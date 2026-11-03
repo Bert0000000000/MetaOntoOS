@@ -10,7 +10,7 @@ export class DomainError extends Error {
 }
 export function conflict(message = '修订冲突，请重新读取后核对。'): never { throw new DomainError(message,409,'REVISION_CONFLICT'); }
 export function emptyModel(): OntologyModel {
-  return { schemaVersion:2, working:{objects:[],relations:[],actions:[],flows:[],bindings:[],rules:[],identityRules:[],valueRules:[]},semantics:{items:[]},releases:[] };
+  return { schemaVersion:2, working:{objects:[],relations:[],actions:[],flows:[],bindings:[],rules:[],identityRules:[],valueRules:[],measures:[]},semantics:{items:[]},releases:[] };
 }
 export function assertRevision(actual: number, expected: number): void {
   if (!Number.isSafeInteger(expected) || expected < 0 || expected !== actual) conflict();

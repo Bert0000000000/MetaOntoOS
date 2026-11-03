@@ -2,7 +2,7 @@ import {DomainError} from './domain.ts';
 import type {OntologyProperty} from '../../../frontend/packages/workbench/src/contracts/ontology.ts';
 import type {BoundObjectReader,BoundRow} from './bound-data.ts';
 import {OBJECT_QUERY_LIMITS,validateObjectQueryShape} from '../../../frontend/packages/workbench/src/contracts/object-query.mjs';
-import type {ObjectFilter,ObjectQueryResult} from '../../../frontend/packages/workbench/src/contracts/object-query.mjs';
+import type {ObjectFilter,ObjectQueryResult,ObjectAggregate} from '../../../frontend/packages/workbench/src/contracts/object-query.mjs';
 
 const fail=(message:string,code='INVALID_OBJECT_QUERY'):never=>{throw new DomainError(message,422,code);};
 export {OBJECT_QUERY_LIMITS};
@@ -40,6 +40,16 @@ export function compareDecimal(a:ExactDecimal,b:ExactDecimal):number{
 export function formatDecimal(value:ExactDecimal):string{
  const {coefficient,scale}=value,sign=coefficient<0n?'-':'',digits=(coefficient<0n?-coefficient:coefficient).toString().padStart(scale+1,'0');
  return sign+(scale?digits.slice(0,-scale)+'.'+digits.slice(-scale):digits);
+}
+/** Rounded long division to `decimalScale` places, half-away-from-zero; denominator is a row count. */
+export function divideDecimal(numerator:ExactDecimal,denominator:bigint):ExactDecimal{
+ if(denominator===0n)return {coefficient:0n,scale:0};
+ const extra=OBJECT_QUERY_LIMITS.decimalScale;
+ const sign=numerator.coefficient<0n?-1n:1n,abs=numerator.coefficient<0n?-numerator.coefficient:numerator.coefficient;
+ const shifted=abs*10n**BigInt(extra);
+ let quotient=shifted/denominator,remainder=shifted%denominator;
+ if(remainder*2n>=denominator)quotient+=1n;
+ return normalized(sign*quotient,numerator.scale+extra);
 }
 export interface CompiledPredicate {propertyId:string;type:string;op:ObjectFilter['op'];value:string|boolean|ExactDecimal}
 export function compilePredicates(properties:OntologyProperty[],filters:ObjectFilter[]):CompiledPredicate[]{
@@ -81,21 +91,46 @@ export async function queryBoundObject(reader:BoundObjectReader,input:unknown):P
  const query=validateObjectQuery(input),selection=reader.selection;
  if(query.objectId!==selection.objectId||query.mode!==selection.mode||query.version!==undefined&&query.version!==reader.modelVersion)fail('查询与已授权读取版本不一致。');
  const fields=reader.fields,predicates=compilePredicates(fields,query.filters);
- for(const aggregate of query.aggregates)if(!fields.some(p=>p.id===aggregate.propertyId&&p.type==='number'))fail('聚合仅支持所选版本的数值属性。','QUERY_PROPERTY_INVALID');
+ for(const aggregate of query.aggregates){
+  const property=fields.find(p=>p.id===aggregate.propertyId);
+  if(!property)fail('聚合属性不属于所选对象版本。','QUERY_PROPERTY_INVALID');
+  if(aggregate.op!=='count'&&property!.type!=='number')fail('聚合仅支持所选版本的数值属性。','QUERY_PROPERTY_INVALID');
+ }
  const referenced=[...query.filters,...query.aggregates].map(item=>item.propertyId);
  if(reader.sources.some(source=>referenced.some(id=>!source.mappedPropertyIds.includes(id))))fail('筛选或聚合字段没有完整来源映射。','QUERY_VALUE_MISSING');
- const totals=new Map(query.aggregates.map(a=>[a.propertyId,decimal('0')])),rows:BoundRow[]=[];
- let matchingCount=0;const offset=(query.page-1)*query.pageSize;
+ const key=(a:ObjectAggregate)=>`${a.op}:${a.propertyId}`;
+ const acc=new Map<string,{op:ObjectAggregate['op'];propertyId:string;sum:ExactDecimal;count:number;min?:ExactDecimal;max?:ExactDecimal}>();
+ for(const a of query.aggregates)acc.set(key(a),{op:a.op,propertyId:a.propertyId,sum:decimal('0'),count:0});
+ const rows:BoundRow[]=[];let matchingCount=0;const offset=(query.page-1)*query.pageSize;
  const evidence=await reader.scan({maxRows:OBJECT_QUERY_LIMITS.maxRows},async batch=>{
   for(const row of batch){
-   // Validate all aggregate inputs, including non-matches: incomplete values never yield a complete total.
-   const values=query.aggregates.map(a=>[a.propertyId,readExactDecimal(row,a.propertyId)] as const);
+   // Validate every non-count aggregate input, including non-matches: incomplete values never yield a complete total.
+   const numeric=new Map<string,ExactDecimal>();
+   for(const a of query.aggregates)if(a.op!=='count')numeric.set(a.propertyId,readExactDecimal(row,a.propertyId));
    if(!matchesPredicates(row,predicates))continue;
    if(matchingCount>=offset&&rows.length<query.pageSize)rows.push(row);
-   matchingCount++;for(const [id,value] of values)totals.set(id,addDecimal(totals.get(id)!,value));
+   matchingCount++;
+   for(const a of query.aggregates){
+    const state=acc.get(key(a))!;
+    if(a.op==='count'){const value=row.values[a.propertyId];if(value!==undefined&&value!==null&&value!=='')state.count++;}
+    else{const value=numeric.get(a.propertyId)!;state.count++;
+     if(a.op==='sum'||a.op==='avg')state.sum=addDecimal(state.sum,value);
+     else if(a.op==='min')state.min=state.min===undefined||compareDecimal(value,state.min)<0?value:state.min;
+     else state.max=state.max===undefined||compareDecimal(value,state.max)>0?value:state.max;
+    }
+   }
   }
  });
- const result:ObjectQueryResult={objectId:query.objectId,mode:query.mode,modelVersion:reader.modelVersion,revision:reader.revision,readAt:new Date().toISOString(),complete:true,page:query.page,pageSize:query.pageSize,totalRows:evidence.totalRows,matchingCount,rows,sums:Object.fromEntries([...totals].map(([id,value])=>[id,formatDecimal(value)])),fields:fields.map(({id,key,name,type,origin})=>({id,key,name,type,origin})),evidence:{...evidence,sources:reader.sources.map(({key,bindingIds,sourceId,sourceEntity,kind,dataSetId,sha256,scope})=>({key,bindingIds,sourceId,sourceEntity,kind,dataSetId,sha256,scope}))},limits:OBJECT_QUERY_LIMITS};
+ const sums:Record<string,string>={},aggregates:Record<string,string>={};
+ for(const a of query.aggregates){
+  const state=acc.get(key(a))!;
+  if(a.op==='count')aggregates[key(a)]=String(state.count);
+  else if(a.op==='sum'){const formatted=formatDecimal(state.sum);sums[a.propertyId]=formatted;aggregates[key(a)]=formatted;}
+  else if(a.op==='min')aggregates[key(a)]=formatDecimal(state.min??decimal('0'));
+  else if(a.op==='max')aggregates[key(a)]=formatDecimal(state.max??decimal('0'));
+  else aggregates[key(a)]=formatDecimal(state.count?divideDecimal(state.sum,BigInt(state.count)):decimal('0'));
+ }
+ const result:ObjectQueryResult={objectId:query.objectId,mode:query.mode,modelVersion:reader.modelVersion,revision:reader.revision,readAt:new Date().toISOString(),complete:true,page:query.page,pageSize:query.pageSize,totalRows:evidence.totalRows,matchingCount,rows,sums,aggregates,fields:fields.map(({id,key,name,type,origin})=>({id,key,name,type,origin})),evidence:{...evidence,sources:reader.sources.map(({key,bindingIds,sourceId,sourceEntity,kind,dataSetId,sha256,scope})=>({key,bindingIds,sourceId,sourceEntity,kind,dataSetId,sha256,scope}))},limits:OBJECT_QUERY_LIMITS};
  if(Buffer.byteLength(JSON.stringify(result),'utf8')>OBJECT_QUERY_LIMITS.responseBytes)fail('查询结果超过响应上限，请缩小页面。','QUERY_RESPONSE_LIMIT');
  return result;
 }

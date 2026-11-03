@@ -11,3 +11,11 @@ test('shared validator rejects malformed authority and priority-source lists rat
     assert.ok(validateOntologyModel(model).some(message=>/列表/.test(message)));
   }
 });
+test('measures reference a numeric property and a known aggregation',()=>{
+  const add=(m)=>{const model=createOntologySeed();model.working.measures=[m];return model;};
+  assert.deepEqual(validateOntologyModel(add({id:'m1',name:'总量',objectId:'partner',propertyId:'partner-quantity',aggregation:'sum'})),[]);
+  assert.deepEqual(validateOntologyModel(add({id:'m1',name:'总数',objectId:'partner',aggregation:'count'})),[]);
+  assert.ok(validateOntologyModel(add({id:'m1',name:'总量',objectId:'partner',propertyId:'partner-name',aggregation:'sum'})).some(m=>/数值属性/.test(m)));
+  assert.ok(validateOntologyModel(add({id:'m1',name:'总量',objectId:'partner',propertyId:'partner-quantity',aggregation:'median'})).some(m=>/聚合方式/.test(m)));
+  assert.ok(validateOntologyModel(add({id:'m1',name:'总量',objectId:'partner',aggregation:'sum'})).some(m=>/统计属性/.test(m)));
+});

@@ -46,7 +46,7 @@ export interface OntologyModel {
     objects: OntologyObject[]; relations: Record<string, unknown>[];
     actions: Record<string, unknown>[]; flows: Record<string, unknown>[];
     bindings: Record<string, unknown>[]; rules: Record<string, unknown>[];
-    identityRules: Record<string, unknown>[]; valueRules: Record<string, unknown>[];
+    identityRules: Record<string, unknown>[]; valueRules: Record<string, unknown>[]; measures: Record<string, unknown>[];
     [key: string]: unknown;
   };
   semantics: { items: OntologySemanticItem[]; [key: string]: unknown };

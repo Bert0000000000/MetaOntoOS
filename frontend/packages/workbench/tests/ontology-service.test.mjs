@@ -16,7 +16,9 @@ function draft(id = 'draft', parentId = '') {
 
 test('canonical seed preserves complete prototype collections and independent instances', () => {
   const seed = createOntologySeed();
-  assert.deepEqual(seed, prototype.createDemo());
+  const expected = structuredClone(prototype.createDemo());
+  expected.working.measures = [];
+  assert.deepEqual(seed, expected);
   assert.equal(seed.working.objects.length, 3);
   assert.equal(seed.working.bindings.length, 9);
   assert.equal(seed.releases.length, 1);

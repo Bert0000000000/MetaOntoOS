@@ -37,7 +37,7 @@ const model = (suffix: string): OntologyModel => ({
     ],
     // Ternary relation: the shape the ADR calls out as unrepresentable by a bare edge.
     relations: [{id: 'engagement', from: 'partner', to: 'work-item', name: '参与', condition: '', direction: 'forward', cardinality: '1:n', description: ''}],
-    actions: [], flows: [], bindings: [], rules: [], identityRules: [], valueRules: [],
+    actions: [], flows: [], bindings: [], rules: [], identityRules: [], valueRules: [], measures: [],
   },
   semantics: {items: []},
   releases: [{version: suffix, snapshot: {}}],

@@ -179,6 +179,21 @@ function validateSections(model:ModelDefinition):void {
       }
     }
   }
+  const measureIds=new Set<string>();
+  for(const measure of sectionEntries(workspace,'measures','INVALID_MEASURE')??[]){
+    identifier(measure.id);if(measureIds.has(measure.id as string))fail('DUPLICATE_DEFINITION');measureIds.add(measure.id as string);
+    requireObject(measure.objectId);
+    const aggregation=String(measure.aggregation);
+    if(!['sum','avg','count','min','max'].includes(aggregation))fail('INVALID_MEASURE');
+    const hasProperty=measure.propertyId!==undefined&&measure.propertyId!=='';
+    if(aggregation==='count'){if(hasProperty)requireProperty(measure.objectId,measure.propertyId);}
+    else{
+      if(!hasProperty)fail('INVALID_MEASURE');
+      requireProperty(measure.objectId,measure.propertyId);
+      const property=model.objectTypes.find(type=>type.id===measure.objectId)?.properties.find(p=>p.id===measure.propertyId);
+      if(property?.kind!=='number')fail('INVALID_MEASURE');
+    }
+  }
 }
 export function validateModel(model:ModelDefinition,publish:boolean):void {
   canonicalDigest(model);shape(model,['modelId','version','objectTypes','relationTypes','sections']);identifier(model?.modelId);identifier(model?.version);

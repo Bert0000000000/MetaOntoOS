@@ -8,7 +8,7 @@ import {validateDefaultRule,validateIdentityRuntime,validatePlatformValue} from 
 export type { OntologyModel, OntologyObject, OntologyProperty, OntologyService, OntologySnapshot } from '../contracts/ontology.ts';
 export const ONTOLOGY_STORAGE_KEY = 'metaontoos-ontology-frontend-v1';
 const LEGACY_KEY = 'metaontoos-ontology-workbench-v2';
-const collections = ['objects', 'relations', 'actions', 'flows', 'bindings', 'rules', 'identityRules', 'valueRules'] as const;
+const collections = ['objects', 'relations', 'actions', 'flows', 'bindings', 'rules', 'identityRules', 'valueRules', 'measures'] as const;
 type RecordValue = Record<string, unknown>;
 const isRecord = (value: unknown): value is RecordValue => typeof value === 'object' && value !== null && !Array.isArray(value);
 const record = (value: unknown): RecordValue => isRecord(value) ? value : {};
@@ -81,7 +81,7 @@ export function validateOntologyModel(model: OntologyModel): string[] {
   }
   const checkWorking = (raw: unknown, path: string, historical = false, externalReferences: RecordValue[] = [], capturedSemantics?: RecordValue[]) => {
     if (!isRecord(raw)) { fail(path, '快照格式无效。'); return; }
-    const w = Object.fromEntries(collections.map(key => [key, checkedRecords(raw[key], `${path} / ${key}`)])) as Record<typeof collections[number], RecordValue[]>;
+    const w = Object.fromEntries(collections.map(key => [key, raw[key]===undefined&&key==='measures'?[]:checkedRecords(raw[key], `${path} / ${key}`)])) as Record<typeof collections[number], RecordValue[]>;
     for (const key of collections) {
       unique(w[key], `${path} / ${key}`, 'id');
       unique(w[key], `${path} / ${key}`, 'key', key === 'objects');
@@ -134,7 +134,7 @@ export function validateOntologyModel(model: OntologyModel): string[] {
     }
     for (const key of collections) for (const item of w[key]) {
       const context = `${path} / ${label(item)}`;
-      const textFields:Record<string,string[]>={objects:[],relations:['direction','cardinality','condition'],actions:['goal','precondition','expectedResult','providerId','maintenanceTarget','confirmation','failureMeaning','unknownMeaning','compensationMeaning'],flows:['goal','trigger','participants','scope','endCondition','exceptionPath'],bindings:['maintenanceLocation'],rules:['kind','expression','scope','exceptionCondition'],identityRules:['matchPolicy','mergeImpact','splitImpact'],valueRules:['condition','exceptionHandling']};
+      const textFields:Record<string,string[]>={objects:[],relations:['direction','cardinality','condition'],actions:['goal','precondition','expectedResult','providerId','maintenanceTarget','confirmation','failureMeaning','unknownMeaning','compensationMeaning'],flows:['goal','trigger','participants','scope','endCondition','exceptionPath'],bindings:['maintenanceLocation'],rules:['kind','expression','scope','exceptionCondition'],identityRules:['matchPolicy','mergeImpact','splitImpact'],valueRules:['condition','exceptionHandling'],measures:[]};
       for(const field of ['description',...textFields[key]!]) if(item[field]!==undefined&&typeof item[field]!=='string') fail(context, `${field}格式无效。`);
       if(key==='rules'&&item.priority!==undefined&&(!Number.isSafeInteger(item.priority)||Number(item.priority)<0)) fail(context, '规则优先级需要非负整数。');
       if (key !== 'objects' && key !== 'relations') definitionRef('objects', item.objectId, context);
@@ -224,6 +224,14 @@ export function validateOntologyModel(model: OntologyModel): string[] {
           if (!w.bindings.some(binding => binding.objectId === item.objectId && binding.sourceId === id && records(binding.mappings).some(mapping => mapping.propertyId === item.propertyId))) fail(context, '取值规则依赖的属性来源绑定不存在。');
         }
       }
+      if (key === 'measures') {
+        const aggregation=String(item.aggregation);
+        if(!['sum','avg','count','min','max'].includes(aggregation)) fail(context, '聚合方式无效。');
+        if(text(item.propertyId)){
+          propertyRef(item.objectId, item.propertyId, context);
+          if(aggregation!=='count'){const property=records(object(item.objectId)?.properties).find(p=>p.id===item.propertyId);if(property?.type!=='number')fail(context,'度量的统计属性必须是数值属性。');}
+        }else if(aggregation!=='count') fail(context, '非计数度量需要指定统计属性。');
+      }
     }
   };
   checkWorking(root.working, '工作草稿');
@@ -277,9 +285,9 @@ export function objectDependencies(model: OntologyModel, objectId: string): stri
     if (object.parentId === objectId) dependencies.push(`子对象“${object.name}”引用该父对象。`);
     for (const prop of object.properties) if ([prop.referenceObjectId, prop.targetObjectId].includes(objectId)) dependencies.push(`对象“${object.name}”的属性“${prop.name}”引用该对象。`);
   }
-  const names = { relations: '关系', actions: '动作', flows: '流程', bindings: '绑定', rules: '业务规则', identityRules: '识别规则', valueRules: '取值规则' };
+  const names = { relations: '关系', actions: '动作', flows: '流程', bindings: '绑定', rules: '业务规则', identityRules: '识别规则', valueRules: '取值规则', measures: '度量' };
   const fileSources=new Set(records((model as Record<string,unknown>).sources).filter(source=>source.mode==='file').map(source=>source.id));
-  for (const key of collections) if (key !== 'objects') for (const item of w[key]) {
+  for (const key of collections) if (key !== 'objects') for (const item of records(w[key])) {
     if(key==='bindings'&&item.objectId===objectId&&((item.assetRef as Record<string,unknown>|undefined)?.provider==='local-file'||fileSources.has(item.sourceId)))continue;
     if ([item.objectId, item.from, item.to].includes(objectId)) dependencies.push(`${names[key]}“${label(item)}”引用该对象。`);
   }
@@ -293,8 +301,8 @@ export function propertyDependencies(model: OntologyModel, objectId: string, pro
   if (prop && object?.identifier === prop.key) dependencies.push(`对象“${object.name}”的业务标识引用该属性。`);
   // propertyIds is validated on every typed collection, so deletion checks must
   // consume every matching prior reference rather than a subset of UI forms.
-  const names = { objects: '对象', relations: '关系', actions: '动作', flows: '流程', bindings: '绑定', rules: '业务规则', identityRules: '识别规则', valueRules: '取值规则' };
-  for (const key of collections) for (const item of model.working[key]) {
+  const names = { objects: '对象', relations: '关系', actions: '动作', flows: '流程', bindings: '绑定', rules: '业务规则', identityRules: '识别规则', valueRules: '取值规则', measures: '度量' };
+  for (const key of collections) for (const item of records(model.working[key])) {
     if (item.objectId === objectId && list(item.propertyIds).includes(propertyId)) dependencies.push(`${names[key]}“${label(item)}”依赖该属性。`);
   }
   for (const other of object?.properties || []) if (list(other.inputPropertyIds).includes(propertyId)) dependencies.push(`推导属性“${other.name}”依赖该属性。`);
@@ -304,6 +312,7 @@ export function propertyDependencies(model: OntologyModel, objectId: string, pro
   for (const item of model.working.rules) if (item.objectId === objectId && list(item.propertyIds).includes(propertyId)) dependencies.push(`业务规则“${label(item)}”依赖该属性。`);
   for (const item of model.working.identityRules) if (item.objectId === objectId && list(item.keys).includes(propertyId)) dependencies.push(`识别规则“${label(item)}”引用该属性。`);
   for (const item of model.working.valueRules) if (item.objectId === objectId && item.propertyId === propertyId) dependencies.push(`取值规则“${label(item)}”引用该属性。`);
+  for (const item of records(model.working.measures)) if (item.objectId === objectId && item.propertyId === propertyId) dependencies.push(`度量“${label(item)}”引用该属性。`);
   return [...new Set(dependencies)];
 }
 
@@ -318,7 +327,7 @@ export function checkTransition(before: OntologyModel, after: OntologyModel): vo
     .sort(([a], [b]) => a.localeCompare(b));
   if (JSON.stringify(publications(before)) !== JSON.stringify(publications(after))) throw new Error('语义发布历史不可通过对象草稿保存修改、删除或新增。');
   assertNoNewDeprecatedReferences(before,after);
-  for(const collection of collections) if(collection!=='objects') for(const item of before.working[collection]) if(!after.working[collection].some(next=>next.id===item.id)) {
+  for(const collection of collections) if(collection!=='objects') for(const item of records(before.working[collection])) if(!records(after.working[collection]).some(next=>next.id===item.id)) {
     const dependencies=definitionDependencies(before,collection,String(item.id));
     if(dependencies.length) throw new Error(`定义“${label(item)}”仍有依赖：\n${dependencies.map(i=>`${i.name}：${i.message}`).join('\n')}`);
   }

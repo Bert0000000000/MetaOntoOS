@@ -674,7 +674,8 @@
         "exceptionHandling": "来源失效或缺失时保留差异并等待专业核对，不静默回退",
         "description": "仅定义采用值含义，不改变写入位置或权限。"
       }
-    ]
+    ],
+    "measures": []
   },
   "releases": [
     {

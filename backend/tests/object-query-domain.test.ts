@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {decimal,addDecimal,compareDecimal,formatDecimal,validateObjectQuery,compilePredicates,matchesPredicates,queryBoundObject} from '../src/ontology/object-query.ts';
+import {decimal,addDecimal,compareDecimal,formatDecimal,divideDecimal,validateObjectQuery,compilePredicates,matchesPredicates,queryBoundObject} from '../src/ontology/object-query.ts';
 
 test('decimal arithmetic uses exact bounded lexical values including exponent notation',()=>{
  assert.equal(formatDecimal(addDecimal(decimal('0.1'),decimal('0.2'))),'0.3');
@@ -31,4 +31,23 @@ test('query refuses unmapped empty fields and waits for complete scan before exp
  reader.sources[0].mappedPropertyIds=['a'];
  reader.scan=async(options:any,consume:any)=>{assert.equal(options.maxRows,50000);await consume([{values:{a:1},rawValues:{a:'1'}}]);throw Error('late source ambiguity');};
  await assert.rejects(queryBoundObject(reader,{objectId:'orders',mode:'draft',aggregates:[{op:'sum',propertyId:'a'}]}),/late source ambiguity/);
+});
+test('division rounds to a bounded scale and grammar accepts the five aggregations',()=>{
+ assert.equal(formatDecimal(divideDecimal(decimal('550001'),5n)),'110000.2');
+ assert.equal(formatDecimal(divideDecimal(decimal('1'),3n)),'0.'+'3'.repeat(100));
+ assert.equal(formatDecimal(divideDecimal(decimal('1'),0n)),'0');
+ const input={objectId:'orders',mode:'draft',aggregates:[{op:'avg',propertyId:'a'},{op:'count',propertyId:'a'},{op:'min',propertyId:'a'},{op:'max',propertyId:'a'}]};
+ assert.equal(validateObjectQuery(input).aggregates.length,4);
+ assert.throws(()=>validateObjectQuery({...input,aggregates:[{op:'median',propertyId:'a'}]}));
+});
+test('query computes sum, avg, min, max and count over matching rows',async()=>{
+ const rows=[{values:{a:80000},rawValues:{a:'80000'}},{values:{a:100000},rawValues:{a:'100000'}},{values:{a:120000},rawValues:{a:'120000'}},{values:{a:150000},rawValues:{a:'150000'}},{values:{a:100001},rawValues:{a:'100001'}}];
+ const reader:any={selection:{objectId:'orders',mode:'draft'},revision:1,modelVersion:null,fields:[{id:'a',type:'number'}],sources:[{mappedPropertyIds:['a']}],scan:async(_o:any,consume:any)=>{await consume(rows);return {complete:true,totalRows:5,scannedRows:5,duplicateRecordIds:[],missingIdentityRows:0};}};
+ const result=await queryBoundObject(reader,{objectId:'orders',mode:'draft',aggregates:[{op:'sum',propertyId:'a'},{op:'avg',propertyId:'a'},{op:'min',propertyId:'a'},{op:'max',propertyId:'a'},{op:'count',propertyId:'a'}]});
+ assert.equal(result.sums.a,'550001');
+ assert.equal(result.aggregates['sum:a'],'550001');
+ assert.equal(result.aggregates['avg:a'],'110000.2');
+ assert.equal(result.aggregates['min:a'],'80000');
+ assert.equal(result.aggregates['max:a'],'150000');
+ assert.equal(result.aggregates['count:a'],'5');
 });

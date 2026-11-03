@@ -1,6 +1,6 @@
 import type {OntologyProperty} from './ontology.ts';
 export interface ObjectFilter {propertyId:string;op:'eq'|'gt'|'gte'|'lt'|'lte';value:string|number|boolean}
-export interface ObjectAggregate {propertyId:string;op:'sum'}
+export interface ObjectAggregate {propertyId:string;op:'sum'|'avg'|'count'|'min'|'max'}
 export interface ObjectQuery {objectId:string;mode:'draft'|'published';version?:string;filters?:ObjectFilter[];page?:number;pageSize?:number;aggregates?:ObjectAggregate[]}
 export type ValidatedObjectQuery=ObjectQuery&{filters:ObjectFilter[];aggregates:ObjectAggregate[];page:number;pageSize:number};
 export interface ObjectQueryRow {
@@ -11,7 +11,7 @@ export interface ObjectQueryRow {
 }
 export interface ObjectQueryResult {
  objectId:string;mode:'draft'|'published';modelVersion:string|null;revision:number;readAt:string;complete:true;
- page:number;pageSize:number;totalRows:number;matchingCount:number;rows:ObjectQueryRow[];sums:Record<string,string>;
+ page:number;pageSize:number;totalRows:number;matchingCount:number;rows:ObjectQueryRow[];sums:Record<string,string>;aggregates:Record<string,string>;
  fields:Pick<OntologyProperty,'id'|'key'|'name'|'type'|'origin'>[];
  evidence:{scannedRows:number;totalRows:number;complete:true;duplicateRecordIds:string[];missingIdentityRows:number;
   sources:{key:string;bindingIds:string[];sourceId:string;sourceEntity:string;kind:'file'|'inline';dataSetId?:string;sha256?:string;scope:string}[]};

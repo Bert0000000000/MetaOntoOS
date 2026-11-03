@@ -5,7 +5,7 @@ export const objectQueryParameters=Object.freeze({
   objectId:{type:'string',minLength:1,maxLength:200},mode:{type:'string',enum:['draft','published']},version:{type:'string',minLength:1,maxLength:100},
   page:{type:'integer',minimum:1,maximum:50000},pageSize:{type:'integer',minimum:1,maximum:100},
   filters:{type:'array',maxItems:10,items:{type:'object',additionalProperties:false,required:['propertyId','op','value'],properties:{propertyId:{type:'string',minLength:1,maxLength:200},op:{type:'string',enum:['eq','gt','gte','lt','lte']},value:{type:['string','number','boolean'],maxLength:1000}}}},
-  aggregates:{type:'array',maxItems:10,items:{type:'object',additionalProperties:false,required:['propertyId','op'],properties:{propertyId:{type:'string',minLength:1,maxLength:200},op:{type:'string',enum:['sum']}}}},
+  aggregates:{type:'array',maxItems:10,items:{type:'object',additionalProperties:false,required:['propertyId','op'],properties:{propertyId:{type:'string',minLength:1,maxLength:200},op:{type:'string',enum:['sum','avg','count','min','max']}}}},
  },
 });
 const fail=()=>{throw Object.assign(new Error('对象查询格式无效或超过限制。'),{status:422,code:'INVALID_OBJECT_QUERY'});};
@@ -24,8 +24,8 @@ export function validateObjectQueryShape(input){
   if(!['eq','gt','gte','lt','lte'].includes(filter.op)||!['string','number','boolean'].includes(typeof filter.value))fail();
   if(typeof filter.value==='string'&&(filter.value.length>1000||/[\x00-\x1f\x7f]/.test(filter.value))||typeof filter.value==='number'&&!Number.isFinite(filter.value))fail();
  }
- for(const aggregate of aggregates){exact(aggregate,['propertyId','op']);text(aggregate.propertyId,200);if(aggregate.op!=='sum')fail();}
- if(new Set(aggregates.map(item=>item.propertyId)).size!==aggregates.length)fail();
+ for(const aggregate of aggregates){exact(aggregate,['propertyId','op']);text(aggregate.propertyId,200);if(!['sum','avg','count','min','max'].includes(aggregate.op))fail();}
+ if(new Set(aggregates.map(item=>`${item.op}:${item.propertyId}`)).size!==aggregates.length)fail();
  return structuredClone({...input,page,pageSize,filters,aggregates});
 }
 export function validateObjectQueryEnvelope(input){exact(input,['request']);validateObjectQueryShape(input.request);return input.request;}

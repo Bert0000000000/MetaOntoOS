@@ -20,6 +20,7 @@ export type BindingDefinition = {id:string;objectId:string;sourceId:string;sourc
 export type RuleDefinition = {id:string;objectId:string;propertyIds?:string[]};
 export type IdentityRuleDefinition = {id:string;objectId:string;keys?:string[]};
 export type ValueRuleDefinition = {id:string;objectId:string;propertyId:string;authoritativeSourceId?:string};
+export type MeasureDefinition = {id:string;objectId:string;propertyId?:string;aggregation:'sum'|'avg'|'count'|'min'|'max';name?:string;description?:string};
 /** `sections` carries the partitions the typed core does not model (actions, flows, bindings, rules). */
 export type ModelDefinition = ModelKey & {objectTypes:ObjectType[];relationTypes:RelationType[];sections?:Record<string,unknown>};
 export type ModelRecord = {definition:ModelDefinition;revision:number;status:'draft'|'published';digest:string};

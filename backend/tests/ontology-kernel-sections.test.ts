@@ -11,7 +11,7 @@ const working=()=>({
  actions:[{id:'a',objectId:'product',parameters:[{name:'name',type:'string',required:true,propertyId:'name'}],providerId:'provider'}],
  flows:[{id:'f',objectId:'product',steps:[{id:'start',kind:'start',nextIds:['act']},{id:'act',kind:'action',actionId:'a',nextIds:['end']},{id:'end',kind:'end',nextIds:[]}]}],
  bindings:[{id:'b',objectId:'product',sourceId:'src',sourceEntity:'product',sourceKey:'id',mappings:[{propertyId:'name',sourceField:'name'}]}],
- rules:[],identityRules:[],valueRules:[],
+ rules:[],identityRules:[],valueRules:[],measures:[] as Record<string,unknown>[],
 });
 const build=(mutate:(value:ReturnType<typeof working>)=>void=(()=>{}),catalog:unknown=sources):ModelDefinition=>{
  const value=working();mutate(value);
@@ -56,4 +56,17 @@ test('bindings must map declared source fields onto real properties without dupl
 
 test('a model without a declared source catalog keeps its bindings instead of being refused',()=>{
  assert.doesNotThrow(()=>validateModel(build(()=>{},[]),true));
+});
+
+test('measures must name a real object and a numeric property for sum/avg/min/max',()=>{
+ const add=(m:any)=>build(value=>{value.measures=[m];});
+ assert.doesNotThrow(()=>validateModel(add({id:'m1',objectId:'product',propertyId:'price',aggregation:'sum'}),true));
+ assert.doesNotThrow(()=>validateModel(add({id:'m1',objectId:'product',aggregation:'count'}),true));
+ assert.doesNotThrow(()=>validateModel(add({id:'m1',objectId:'product',propertyId:'name',aggregation:'count'}),true));
+ rejects(value=>{value.measures=[{id:'m1',objectId:'missing',propertyId:'price',aggregation:'sum'}];},'UNKNOWN_OBJECT_TYPE');
+ rejects(value=>{value.measures=[{id:'m1',objectId:'product',propertyId:'missing',aggregation:'sum'}];},'UNKNOWN_PROPERTY');
+ rejects(value=>{value.measures=[{id:'m1',objectId:'product',propertyId:'name',aggregation:'sum'}];},'INVALID_MEASURE');
+ rejects(value=>{value.measures=[{id:'m1',objectId:'product',propertyId:'price',aggregation:'median'}];},'INVALID_MEASURE');
+ rejects(value=>{value.measures=[{id:'m1',objectId:'product',propertyId:'price',aggregation:'sum'},{id:'m1',objectId:'product',propertyId:'price',aggregation:'avg'}];},'DUPLICATE_DEFINITION');
+ rejects(value=>{value.measures=[{id:'m1',objectId:'product',aggregation:'sum'}];},'INVALID_MEASURE');
 });

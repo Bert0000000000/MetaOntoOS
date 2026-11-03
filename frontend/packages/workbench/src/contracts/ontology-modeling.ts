@@ -1,7 +1,7 @@
 import type { OntologyModel, OntologyObject, OntologySnapshot } from './ontology.ts';
 import type {LocalSourceResult,LocalDataPreview,LocalPreviewPageRequest} from './ontology-local-sources.ts';
 
-export const definitionCollections = ['objects','relations','actions','flows','bindings','rules','identityRules','valueRules'] as const;
+export const definitionCollections = ['objects','relations','actions','flows','bindings','rules','identityRules','valueRules','measures'] as const;
 export type DefinitionCollection = typeof definitionCollections[number];
 /** Extension fields survive patch saves. Definitions describe contracts; none execute. */
 export interface NamedDefinition { id:string; name:string; key?:string; description?:string; [key:string]:unknown }
@@ -18,7 +18,8 @@ export interface BindingDefinition extends NamedDefinition {objectId:string;sour
 export interface BusinessRuleDefinition extends NamedDefinition {objectId:string;kind?:string;expression?:string;propertyIds:string[];priority?:number;scope?:string;exceptionCondition?:string;semanticRefs?:{semanticId:string;version:string}[]}
 export interface IdentityRuleDefinition extends NamedDefinition {objectId:string;keys:string[];runtime?:import('./object-state.ts').IdentityRuntimeRule;matchPolicy?:string;mergeImpact?:string;splitImpact?:string;semanticRefs?:{semanticId:string;version:string}[]}
 export interface ValueRuleDefinition extends NamedDefinition {objectId:string;propertyId:string;authoritativeSourceId:string;prioritySources:string[];condition?:string;exceptionHandling?:string;semanticRefs?:{semanticId:string;version:string}[]}
-export interface DefinitionMap {objects:OntologyObject;relations:RelationDefinition;actions:ActionDefinition;flows:FlowDefinition;bindings:BindingDefinition;rules:BusinessRuleDefinition;identityRules:IdentityRuleDefinition;valueRules:ValueRuleDefinition}
+export interface MeasureDefinition extends NamedDefinition {objectId:string;propertyId?:string;aggregation:'sum'|'avg'|'count'|'min'|'max'}
+export interface DefinitionMap {objects:OntologyObject;relations:RelationDefinition;actions:ActionDefinition;flows:FlowDefinition;bindings:BindingDefinition;rules:BusinessRuleDefinition;identityRules:IdentityRuleDefinition;valueRules:ValueRuleDefinition;measures:MeasureDefinition}
 export type SemanticKind='concept'|'term'|'unit'|'enum'|'time'|'metric';
 export interface SemanticDefinition {
   name:string;id?:string;description?:string;[key:string]:unknown;
