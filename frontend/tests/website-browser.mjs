@@ -140,7 +140,11 @@ try {
     const editor=page.locator('[data-conversation-content] [contenteditable="true"]'),picker=page.getByRole('button',{name:'选择工作区',exact:true});
     await picker.waitFor();
     if(await picker.innerText()!=='默认工作区'||!await editor.isEditable().catch(()=>false)){
-      await picker.click();await page.getByRole('menuitem',{name:'默认工作区',exact:true}).click();
+      await picker.click();
+      // The native workspace menu may decorate the default row (shortcut/check),
+      // so match its text instead of the exact accessible name.
+      const defaultWorkspace=page.getByRole('menuitem',{name:/默认工作区/}).first();
+      try{await defaultWorkspace.waitFor({timeout:6000});await defaultWorkspace.click();}catch{await page.keyboard.press('Escape');}
     }
     await page.locator('[data-conversation-content][data-conversation-session]:not([data-conversation-session=""])').waitFor();await editor.waitFor();
     const session=await page.locator('[data-conversation-content]').getAttribute('data-conversation-session');assert.ok(session);
