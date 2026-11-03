@@ -84,7 +84,7 @@ curl -s http://127.0.0.1:3104/metrics -H "Authorization: Bearer <apiToken>"  # 2
 | 症状 | 先看 | 处理 |
 | --- | --- | --- |
 | 发布卡在 `ensure-embedding` | `state/logs/<sha>.log` 的错误行、`shared/embedding.env` 属主与权限 | 错误只报变量名不报值；补齐必填字段并确认 root/0600 后重新发布 |
-| 发布卡在 `prepare_data` | `state/logs/<sha>.log` | 迁移校验和不一致 → 不要重基线；磁盘/镜像拉取失败 → 恢复环境后重新发布 |
+| 发布卡在 `prepare_data` | `state/logs/<sha>.log` | 迁移校验和不一致 → 不要重基线；基础设施镜像拉取超时会自动重试 3 次，仍失败则检查服务器到 `registry-1.docker.io` 的连通性/镜像加速器，并用**新提交**重新发布（同一 SHA 不能重复发布） |
 | 0030 拒绝执行 | 备份与 `recognition_attachments.storage_key` | 说明仍有原件未外置；不要手工删列，先运行回填 |
 | API 启动失败 | `journalctl -u metaontoos-api` | 配置属主是否为 ubuntu、对象存储配置是否有效 |
 | 登录 5xx | `metaontoos-auth` 容器、`/auth/v1/health` | 重启 auth；检查 DB 连接 |

@@ -46,7 +46,14 @@ prepare_data() {
   fi
   python3 "$selected/infra/tencent/ontology_cloud.py" prepare || return
   local compose=(docker compose --env-file "$root/shared/infrastructure.env" --env-file "$root/shared/ontology.env" -f "$selected/infra/tencent/compose.yml")
-  "${compose[@]}" up -d --wait db auth storage || return
+  # Registry timeouts while pulling storage/db/auth are transient; bounded retries reuse the layers.
+  local attempt
+  for attempt in 1 2 3; do
+    if "${compose[@]}" up -d --wait db auth storage; then break; fi
+    if [[ $attempt == 3 ]]; then return 1; fi
+    echo "Infrastructure containers failed to start (attempt $attempt/3); retrying." >&2
+    sleep 15
+  done
   node "$selected/infra/tencent/storage_bucket.mjs" || return
   local backup="$root/backups/pre-$revision.sql"
   if [[ ! -e $backup ]]; then
