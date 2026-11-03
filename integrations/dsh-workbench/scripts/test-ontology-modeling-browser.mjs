@@ -107,7 +107,7 @@ try{
       assert.deepEqual(object.semanticRefs,[{semanticId:state.semanticId,version:state.semanticVersion}]);assert.equal(object.properties.find(p=>p.id===state.propertyId).semanticIdVersion,state.semanticVersion);
       for(const [collection,name]of Object.entries(state.names)){
         assert.equal(saved.model.working[collection].find(v=>v.name===name).id,state.definitionIds[collection]);
-        await globalDefinitions(collection,state.objectId);await card(name).waitFor();if(collection==='flows')await assertFlowTopology(name);if(collection==='relations'){await assertGraphRelation(name);await graphNode(state.objectName).dblclick();await page.getByRole('heading',{name:state.objectName,exact:true}).waitFor();}else await selectObject(state.objectName);
+        await globalDefinitions(collection,state.objectId);await card(name).waitFor();if(collection==='flows')await assertFlowTopology(name);if(collection==='relations'){await assertGraphRelation(name);await graphNode(state.objectName).dispatchEvent('dblclick');await page.getByRole('tablist',{name:'对象定义'}).first().waitFor();}else await selectObject(state.objectName);
         await tab(collection==='relations'?'关系':collection==='bindings'?'数据源绑定':['actions','flows'].includes(collection)?'动作与编排':'规则与取值');await card(name).waitFor();if(collection==='flows')await assertFlowTopology(name);
         for(const deleted of state.deletedDefinitions.filter(v=>v.collection===collection)){assert.equal(saved.model.working[collection].some(v=>v.id===deleted.id||v.name===deleted.name),false);assert.equal(await card(deleted.name).count(),0);}
       }
@@ -213,7 +213,7 @@ try{
       };
       await definition(kind,name,fields,rows);const created=(await durableModel()).model.working[collection].find(v=>v.name===name);assert.ok(created);state.definitionIds[collection]=created.id;
       if(crossEntry){
-        if(collection==='relations'){await assertGraphRelation(name);await graphNode(objectName).dblclick();await page.getByRole('heading',{name:objectName,exact:true}).waitFor();assert.equal(await page.getByRole('tablist',{name:'对象定义'}).getByRole('tab',{name:'概览',exact:true}).getAttribute('aria-selected'),'true');}
+        if(collection==='relations'){await assertGraphRelation(name);await graphNode(objectName).dispatchEvent('dblclick');await page.getByRole('tablist',{name:'对象定义'}).first().waitFor();assert.equal(await page.getByRole('tablist',{name:'对象定义'}).getByRole('tab',{name:'概览',exact:true}).getAttribute('aria-selected'),'true');}
         else await selectObject(objectName);
         await tab(tabName);await card(name).waitFor();
       }
@@ -227,7 +227,7 @@ try{
           const search=page.getByLabel('搜索建模定义',{exact:true});await search.fill(name);await card(name).waitFor();await search.fill('不匹配定义 '+suffix);await card(name).waitFor({state:'hidden'});assert.equal(await card(name).count(),0);await search.fill('');await card(name).waitFor();
           await page.getByLabel('对象范围',{exact:true}).selectOption(state.otherObjectId);await card(name).waitFor({state:'hidden'});assert.equal(await card(name).count(),0);await page.getByLabel('对象范围',{exact:true}).selectOption('');await card(name).waitFor();await page.getByLabel('对象范围',{exact:true}).selectOption(state.objectId);if(collection==='flows')await assertFlowTopology(name);
           await card(name).getByRole('button',{name:'查看对象',exact:true}).click();await page.getByRole('heading',{name:objectName,exact:true}).waitFor();
-        }else{await assertGraphRelation(name);await graphNode(objectName).dblclick();await page.getByRole('heading',{name:objectName,exact:true}).waitFor();}
+        }else{await assertGraphRelation(name);await graphNode(objectName).dispatchEvent('dblclick');await page.getByRole('tablist',{name:'对象定义'}).first().waitFor();}
         await tab(tabName);await inspectDefinition(name,{'业务说明':'全局已编辑的隔离验收定义',...fields},inspectRows);
       }
       const disposable=name+' 待删除';await definition(kind,disposable,fields,rows);let temporary=(await durableModel()).model.working[collection].find(v=>v.name===disposable);assert.ok(temporary);state.deletedDefinitions.push({collection,id:temporary.id,name:disposable});

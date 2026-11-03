@@ -32,7 +32,18 @@ export async function dismissNativeSetup(page, timeout = 3000) {
  */
 export async function openPlatformHome(page) {
   const home=page.getByTestId('metaontoos-home').first();
-  if(await home.count() && await home.isVisible())await home.click();
+  if(await home.count() && await home.isVisible()){
+    // A native setup/preview overlay can keep fading over the sidebar right
+    // after admission; retry after closing it instead of clicking through it.
+    for(let attempt=0;attempt<3;attempt++){
+      try { await home.click({timeout:2500}); break; }
+      catch {
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(400);
+        if(attempt===2)await home.click({force:true});
+      }
+    }
+  }
   await page.getByTestId('platform-home').waitFor();
 }
 
