@@ -31,6 +31,11 @@ export function findDataElement(tree,predicate){
   if(predicate(tree))return tree;
   return findDataElement(tree.props.children,predicate)||findDataElement(tree.props.footer,predicate);
 }
+export function countDataElements(tree,predicate){
+  if(Array.isArray(tree))return tree.reduce((count,item)=>count+countDataElements(item,predicate),0);
+  if(!React.isValidElement(tree))return 0;
+  return (predicate(tree)?1:0)+countDataElements(tree.props.children,predicate)+countDataElements(tree.props.footer,predicate);
+}
 export function dataText(tree){
   if(Array.isArray(tree))return tree.map(dataText).join('');
   if(React.isValidElement(tree))return dataText(tree.props.children)+dataText(tree.props.footer);

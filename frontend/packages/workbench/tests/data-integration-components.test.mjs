@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {integrationComponentDriver,findDataElement,dataText,dataButton} from './data-integration-component-driver.mjs';
+import {integrationComponentDriver,findDataElement,countDataElements,dataText,dataButton} from './data-integration-component-driver.mjs';
 import {sourceId,datasetId,httpSource,sourceList,dataset,datasetDetail,inspection,run,fields} from './data-integration-fixtures.mjs';
 import {dataCatalog,dataDetail,dataRows,deferredDataResult} from './data-fixtures.mjs';
 import {dataComponentDriver} from './data-component-driver.mjs';
@@ -15,6 +15,14 @@ test('data center retains the asset entry when source management is forbidden an
   assert.ok(findDataElement(view.tree,e=>e.type?.name==='DataPage'));
   for(const label of ['数据目录','数据接入','业务对象','待处理','运行记录','数据服务'])assert.ok(dataText(view.tree).includes(label));
   dataButton(view.tree,'数据接入').props.onClick();await view.flush();assert.ok(findDataElement(view.tree,e=>e.type?.name==='DataSourceManager'));assert.equal(dataText(view.tree).includes('计算成功'),false);view.unmount();
+});
+
+test('the data center root owns the only DATA main marker',async()=>{
+  const view=driver.mount(driver.DataCenterPage,{service:assets,integration:integration()});await view.flush();
+  const root=findDataElement(view.tree,e=>e.props['data-testid']==='data-center');
+  assert.ok(root);assert.equal(root.props['data-metaontoos-main'],'DATA');
+  assert.equal(countDataElements(view.tree,e=>e.props['data-metaontoos-main']==='DATA'),1);
+  view.unmount();
 });
 
 test('source conflicts keep the draft and require a fresh explicit save after readback',async()=>{

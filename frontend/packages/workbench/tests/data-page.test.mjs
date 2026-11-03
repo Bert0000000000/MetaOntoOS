@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {dataComponentDriver,findDataElement,dataButton,dataText} from './data-component-driver.mjs';
+import {dataComponentDriver,findDataElement,countDataElements,dataButton,dataText} from './data-component-driver.mjs';
 import {dataAsset,dataCatalog,dataDetail,editableDataDetail,dataRows,deferredDataResult} from './data-fixtures.mjs';
 
 const driver=dataComponentDriver();
@@ -10,6 +10,14 @@ const choose=async(page,name)=>{const back=findDataElement(page.tree,element=>el
 const tab=(page,name)=>findDataElement(page.tree,element=>element.type==='button'&&element.props.role==='tab'&&dataText(element)===name).props.onClick();
 const change=(page,name,value)=>findDataElement(page.tree,element=>element.props.name===name).props.onChange({target:{value}});
 const service=(overrides={})=>({list:async()=>catalog,get:async()=>dataDetail,rows:async()=>dataRows,save:async()=>editableDataDetail,...overrides});
+
+test('the catalog page keeps its test id but leaves the DATA main marker to the data center root',async()=>{
+  const page=driver.mount(driver.DataPage,{service:service()});await page.flush();
+  const root=findDataElement(page.tree,element=>element.props['data-testid']==='data-frontend');
+  assert.ok(root);assert.equal(root.props['data-metaontoos-main'],undefined);
+  assert.equal(countDataElements(page.tree,element=>element.props['data-metaontoos-main']==='DATA'),0);
+  page.unmount();
+});
 
 test('data page offers actual upload/task registration and refreshes catalog after confirmed save',async()=>{
  let lists=0;const data=service({list:async()=>{lists++;return catalog;}}),recognition={},ontology={};

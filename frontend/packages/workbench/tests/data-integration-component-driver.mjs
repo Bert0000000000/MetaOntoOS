@@ -2,7 +2,7 @@ import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import {compileFunction} from 'node:vm';
 import React from 'react';
-export {findDataElement,dataText,dataButton} from './data-component-driver.mjs';
+export {findDataElement,countDataElements,dataText,dataButton} from './data-component-driver.mjs';
 export function integrationComponentDriver(){
   let active,id=0;
   const ui={Button:'button',Input:'input',Modal:'dialog',Icon:'span'};
