@@ -139,7 +139,7 @@
       <div class="body">
         <div class="row">
           <div class="box"><span class="name">本体中心</span><code>模型编辑与发布</code><span class="status status--done">已有</span></div>
-          <div class="box"><span class="name">数据中心</span><code>资产 · 集成（定时计划） · 治理（覆盖/时效） · 运算（组合检索） · 运行（统一视图） · 服务（调用证据）</code><span class="status status--done">已有</span></div>
+          <div class="box"><span class="name">数据中心</span><code>资产 · 集成（定时计划） · 治理（覆盖/时效） · 运算（组合检索） · 运行（统一视图） · 服务（调用证据） · 映射（快照→本体对象）</code><span class="status status--done">已有</span></div>
           <div class="box"><span class="name">应用中心</span><code>业务动作编排</code><span class="status status--done">已有</span></div>
           <div class="box"><span class="name">AI 中心</span><code>知识用途与检索评测</code><span class="status status--done">已有</span></div>
           <div class="box"><span class="name">Agent 与外部系统</span><code>经语义服务调用</code><span class="status status--done">完成</span></div>
@@ -249,6 +249,7 @@
     <div class="note">
       <h2>仍然存在的边界</h2>
       <p>按工作区切换后端尚未作为配置项固化，目前是"配了内核 / 没配内核"的粗粒度；派生投影已具备重建能力，但未接入读路径。</p>
+      <p>映射（来源快照 → 本体对象）只支持 <code>string</code>/<code>number</code>/<code>boolean</code>：31 个 date 与 3 个 enum 属性没有转换途径，必填 <code>业务状态</code> 是 enum 的三个类型因此完全不能映射。文件资产预检 2026-11-03 实测可通（物料 135 行 0 问题），落对象未验证。</p>
       <p>存量身份键的三处旧排序需要数据迁移才能改，本地没有足够数据做回归比对，需在使用方环境验收。</p>
     </div>
     <div class="note">

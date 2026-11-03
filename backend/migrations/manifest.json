@@ -228,6 +228,12 @@
       "groups": [
         "data"
       ]
+    },
+    {
+      "name": "0035_recognition_data_locking.sql",
+      "groups": [
+        "ontology"
+      ]
     }
   ]
 }

@@ -1375,4 +1375,34 @@ METAONTOOS_ACCEPTANCE_MUTATIONS=true npm run test:recognition
 - 旧维度索引仍需人工确认后删除。
 - 生产仍未部署，生产 ANN 与真实嵌入请求未验证。
 
+## 目标模式第二十四轮：文件资产映射（2026-11-03）
+
+**完成条件**
+
+1. 文件资产预检不再返回 500。
+2. 带表头的工作表不再被判为来源不完整。
+3. 行完整性按存储顺序判定，不依赖表格行号起始值。
+
+**改动**
+
+- `backend/migrations/0035_recognition_data_locking.sql`：给 `metaontoos_ontology.recognition_data_sets` 补 `UPDATE` 授权。`assetSnapshot` 用 `SELECT … FOR SHARE` 冻结工作表，PostgreSQL 的行锁读需要 `UPDATE`，而 0010/0029 只授予 `SELECT,INSERT`，于是每次预检都是 42501 → 500 `PERSISTENCE_FAILED`。该文件与 0029 同组排在 0001 之后，因为 0001 每轮都会 revoke 整库权限再授回自己的四张表。数据集本身仍逻辑不可变，代码里没有更新它的路径。
+- `backend/src/data-mapping/snapshot.ts`：完整性校验改用 `row_index`。原先取 `original_row`（表格自己的行号，有表头时从 2 开始）却按 `index+1` 从 1 起比对，任何带表头的工作表都会 `SOURCE_INCOMPLETE`；`original_row` 仍作为来源证据里的行号写出。
+- `backend/tests/data-mapping-asset.test.ts`：夹具改成真实的 `row_index`/`original_row` 形状，补一个带表头工作表与行号空洞的回归用例。
+
+**实测**
+
+| 检查 | 结果 |
+| --- | --- |
+| 本机真库文件资产预检（物料 135 行 × 14 列） | HTTP 200，`ready`，`validRows 135`，`issueCount 0` |
+| `tests/data-mapping-asset.test.ts` + `tests/data-mapping-validation.test.ts` | 9/9 |
+| 后端类型检查 | `tsc --noEmit` 通过 |
+| 权限对照（临时表，用后已删除） | 仅 `SELECT` 时 `FOR SHARE` 返回 42501；补 `UPDATE` 后通过 |
+
+**边界**
+
+- 只验证到预检，未执行 `apply`，文件资产来源真正落对象未在本轮验证。
+- `date` / `enum` 属性仍不能映射，业务伙伴、业务事项、业务资源因必填的 `业务状态` 是 enum 而完全无法映射。
+- 全量 `npm test` 本轮未跑完。
+
+
 

@@ -31,9 +31,12 @@ export async function assetSnapshot(lease:AuthorizationLease,assetId:string,revi
  const table=(dataset?.metadata.tables??[]).find(item=>item.sheet===sheet),raw=table?.columns??[];
  if(!table||!raw.length||raw.some(column=>!Number.isSafeInteger(column.column)||column.column<1))fail('SOURCE_INCOMPLETE');
  const columns=raw.map(column=>({id:'column-'+column.column,name:String(column.name??'')}));
- const rows=await tx.execute(sql`select original_row as row,values from metaontoos_ontology.recognition_data_rows where workspace_id=${w} and dataset_id=${datasetId} and sheet=${sheet} order by row_index limit 2001`) as unknown as {row:number;values:string[]}[];
- if(rows.length>2000)fail('MAPPING_INPUT_TOO_LARGE');
- if(rows.some((row,index)=>row.row!==index+1||!Array.isArray(row.values)||row.values.length!==columns.length))fail('SOURCE_INCOMPLETE');
+ // `original_row` is the spreadsheet's own row number, so a sheet with a header starts at 2.
+ // Completeness is a property of `row_index`, which counts the stored data rows from 1.
+ const stored=await tx.execute(sql`select row_index,original_row as row,values from metaontoos_ontology.recognition_data_rows where workspace_id=${w} and dataset_id=${datasetId} and sheet=${sheet} order by row_index limit 2001`) as unknown as {row_index:number;row:number;values:string[]}[];
+ if(stored.length>2000)fail('MAPPING_INPUT_TOO_LARGE');
+ if(stored.some((row,index)=>row.row_index!==index+1||!Array.isArray(row.values)||row.values.length!==columns.length))fail('SOURCE_INCOMPLETE');
+ const rows=stored.map(({row,values})=>({row,values}));
  const current=Number(setting?.revision??0);if(current!==revision)fail('SOURCE_NOT_CURRENT');
  return {columns,rows,source:{assetId,assetRevision:current,rowCount:rows.length,inputDigest:canonicalDigest({columns,rows})}};
 }
