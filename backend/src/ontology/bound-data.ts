@@ -34,9 +34,11 @@ export interface BoundObjectReader {
 }
 interface InternalPlan {public:BoundSourcePlan;binding:RecordValue;entity:RecordValue;properties:OntologyProperty[]}
 const fail=(message:string,code='BOUND_SOURCE_UNAVAILABLE'):never=>{throw new DomainError(message,422,code);};
+// Mirrors file-bindings' `clean` so binding field names match stored raw header names.
+const cleanName=(value:unknown)=>String(value??'').trim().replace(/\s+/g,' ');
 const signature=(binding:RecordValue)=>JSON.stringify([binding.sourceKey,records(binding.mappings).map(m=>[m.propertyId,m.sourceField]).sort()]);
 const physicalMapping=(plan:InternalPlan)=>plan.public.kind==='file'
- ?[plan.public.table!.columns.find(column=>column.name===plan.binding.sourceKey)?.column,records(plan.binding.mappings).map(mapping=>[mapping.propertyId,plan.public.table!.columns.find(column=>column.name===mapping.sourceField)?.column]).sort()]
+ ?[plan.public.table!.columns.find(column=>cleanName(column.name)===cleanName(plan.binding.sourceKey))?.column,records(plan.binding.mappings).map(mapping=>[mapping.propertyId,plan.public.table!.columns.find(column=>cleanName(column.name)===cleanName(mapping.sourceField))?.column]).sort()]
  :null;
 function typed(raw:string,property:OntologyProperty):unknown{
  if(property.type==='number'){
@@ -98,7 +100,7 @@ export async function openBoundObjectReader(
    if(resolved.some(r=>r.dataset.id!==dataset.id||r.ref.sha256!==dataset.sha256||r.ref.sheet&&r.ref.sheet!==binding.sourceEntity))fail('来源各层数据集或工作表引用冲突。');
    const table=dataset.metadata.tables.find(t=>t.sheet===binding.sourceEntity);
    if(!table)fail('数据集缺少指定工作表。');
-   plan.public.missingFields=fields.filter(field=>table!.columns.filter(column=>column.name===field).length!==1);
+   plan.public.missingFields=fields.filter(field=>table!.columns.filter(column=>cleanName(column.name)===cleanName(field)).length!==1);
    await assertStoredAssetEnabled(tx,scope.workspaceId,dataset.id,table!.sheet);
    const [count]=await tx.execute(sql`select count(*)::int as n,min(original_row)::int as first,max(original_row)::int as last from metaontoos_ontology.recognition_data_rows where workspace_id=${scope.workspaceId} and dataset_id=${dataset.id} and sheet=${table!.sheet}`) as unknown as {n:number;first:number|null;last:number|null}[];
    for(const {ref} of resolved){
@@ -135,7 +137,7 @@ export async function openBoundObjectReader(
    const missing:string[]=[...p.missingFields],rawValues:Record<string,string>={},values:Record<string,unknown>={};
    const field=(name:string):unknown=>{
     if(p.kind==='inline'){if(!Object.hasOwn(row,name))missing.push(name);return row[name];}
-    const columns=p.table!.columns.filter(column=>column.name===name);
+    const columns=p.table!.columns.filter(column=>cleanName(column.name)===cleanName(name));
     if(columns.length!==1||row.values[columns[0].column-1]===undefined){missing.push(name);return undefined;}
     return row.values[columns[0].column-1];
    };

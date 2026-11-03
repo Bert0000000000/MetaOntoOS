@@ -25,6 +25,14 @@ test('a file asset freezes its saved worksheet rows and exact revision into mapp
  assert.equal(again.source.inputDigest,frozen.source.inputDigest);
 });
 
+test('a worksheet selection starting after column 1 maps its selected cells, not the padding',async()=>{
+ const offset={metadata:{tables:[{sheet,columns:[{column:3,name:'设备编码'},{column:4,name:'设备名称'}]}]}};
+ const padded=[{row_index:1,row:2,values:['','','E-1','空压机']},{row_index:2,row:3,values:['','','E-2','输送线']}];
+ const frozen=await assetSnapshot(lease([[{status:'active',revision:3}],[offset],padded]).value,assetId,3);
+ assert.deepEqual(frozen.columns,[{id:'column-3',name:'设备编码'},{id:'column-4',name:'设备名称'}]);
+ assert.deepEqual(frozen.rows,[{row:2,values:['E-1','空压机']},{row:3,values:['E-2','输送线']}]);
+});
+
 test('rows are proven complete by their stored order, not by the spreadsheet row number',async()=>{
  const frozen=await assetSnapshot(lease([[{status:'active',revision:3}],[table],stored]).value,assetId,3);
  assert.deepEqual(frozen.rows.map(row=>row.row),[2,3]);
