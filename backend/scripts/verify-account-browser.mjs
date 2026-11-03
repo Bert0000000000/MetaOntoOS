@@ -164,7 +164,7 @@ try {
     const model=(await apiCall('/metaontoos-platform/ontology-api/model')).body;
     assert.equal((await apiCall('/metaontoos-platform/ontology-api/modeling/command','POST',{revision:model.revision,command:{type:'save-semantic',id:'account-merge-semantic',draft:{name:'账号与建模接入验收',key:'account_merge_semantic',kind:'concept',definition:'仅用于隔离验收。',scope:'验收工作区',settings:{},changeNote:'首次'}}})).status,200);
     await page.screenshot({path:resolve(out,'members-and-accounts.png')});
-    await page.getByTestId('metaontoos-center-ONTO').click();await page.getByTestId('ontology-frontend').waitFor();
+    await page.getByTestId('metaontoos-center-ONTO').click();await page.getByRole('button',{name:'既有建模'}).first().click();await page.getByTestId('ontology-frontend').waitFor();
     await page.getByRole('navigation',{name:'本体业务导航'}).getByRole('button',{name:'语义与口径',exact:true}).click();
     await page.getByRole('heading',{name:'账号与建模接入验收',exact:false}).waitFor();
     await page.screenshot({path:resolve(out,'merged-ontology.png')});

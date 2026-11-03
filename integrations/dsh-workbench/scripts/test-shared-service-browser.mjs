@@ -22,8 +22,28 @@ async function check(name,run){try{await run();report.checks.push({name,passed:t
 async function open(){const context=await browser.newContext({viewport:{width:1440,height:1000},locale:'zh-CN',timezoneId:'Asia/Shanghai'});contexts.push(context);const p=await context.newPage();p.setDefaultTimeout(12000);
   p.on('pageerror',e=>report.errors.push(clean(e.message)));p.on('request',r=>{if(r.method()==='POST'&&/\b(?:prompt|send-message|chat\/completions|responses)\b/.test(new URL(r.url()).pathname))report.modelRequests.push(new URL(r.url()).pathname);});
   p.on('response',async r=>{if(new URL(r.url()).pathname==='/plugins/'){const body=await r.body().catch(()=>Buffer.alloc(0));report.servedClientMatches ||= body.includes(client);}});
-  await p.goto(runtime.entryUrl,{waitUntil:'networkidle'});const preview=p.getByRole('button',{name:'进入本地预览',exact:true});if(await preview.isVisible())await preview.click();await dismissNativeSetup(p);await p.getByTestId('metaontoos-center-SHARED').click();await p.getByTestId('shared-frontend').waitFor();await p.getByRole('heading',{name:'人员与执行身份',exact:true}).waitFor();return p;
+  await p.goto(runtime.entryUrl,{waitUntil:'networkidle'});await ensurePlatformShell(p);await dismissNativeSetup(p);await openSharedCenter(p);await p.getByRole('heading',{name:'人员与执行身份',exact:true}).waitFor();return p;
 }
+/** The shell login story can reappear after a reload or a native session change; re-enter preview and wait it out. */
+async function ensurePlatformShell(current){
+  for(let attempt=0;attempt<3;attempt++){
+    const preview=current.getByRole('button',{name:'进入本地预览',exact:true});
+    if(await preview.isVisible().catch(()=>false))await preview.click({timeout:4000}).catch(()=>{});
+    const overlay=current.locator('[data-shell-overlay="true"]');
+    if(!await overlay.count())return;
+    try{await overlay.waitFor({state:'hidden',timeout:6000});return;}catch{await current.waitForTimeout(500);}
+  }
+}
+/** Select the shared center, re-entering the shell if a login overlay appears between admission and the click. */
+async function openSharedCenter(current){
+  const shared=current.getByTestId('metaontoos-center-SHARED');
+  for(let attempt=0;attempt<3;attempt++){
+    try{await shared.click({timeout:5000});break;}
+    catch{await ensurePlatformShell(current);await current.waitForTimeout(300);}
+  }
+  await current.getByTestId('shared-frontend').waitFor();
+}
+
 async function api(path,method='GET',payload,current=page){return current.evaluate(async({prefix,path,method,payload})=>{const r=await fetch(prefix+path,{method,credentials:'same-origin',headers:payload===undefined?{}:{'Content-Type':'application/json'},...(payload===undefined?{}:{body:JSON.stringify(payload)})});return {status:r.status,body:await r.json()};},{prefix,path,method,payload});}
 async function state(current=page){const r=await api('/state','GET',undefined,current);assert.equal(r.status,200);return r.body.state;}
 async function dbState(){return sql.begin(async tx=>{await tx`select set_config('metaontoos.workspace_id',${config.workspaceId},true),set_config('metaontoos.operator_id',${config.operatorId},true)`;return (await tx`select state from metaontoos_shared.workspaces where id=${config.workspaceId}`)[0]?.state;});}
@@ -69,12 +89,12 @@ try{
       const result=envelope.result;assert.equal(result?.ok,true,result?.error?.message??'Native session creation failed');const id=result.value.sessionId;assert.match(id,/^session-[a-z0-9-]+$/);
       const editor=page.locator(`[data-conversation-session="${id}"] [contenteditable="true"]`);await editor.waitFor();assert.equal(await editor.isEditable(),true);
       assert.deepEqual(report.modelRequests,[]);await page.screenshot({path:resolve(out,'dsh-native-session.png')});
-      await page.getByTestId('metaontoos-center-SHARED').click();await page.getByTestId('shared-frontend').waitFor();
+      await openSharedCenter(page);
     });
     let finalName='核对后成员 '+suffix;
     await check('第二浏览器修改触发409，输入保留并核对当前值后重试',async()=>{const other=await open();await tab('成员与身份');await page.getByRole('row').filter({hasText:memberName}).getByRole('button',{name:'编辑',exact:true}).click();const d=dialog('编辑身份');await d.getByLabel('名称',{exact:true}).fill(finalName);const current=await state(other),member=current.members.find(x=>x.id===memberId);assert.equal((await api('/commands','POST',{revision:current.revision,action:'member-save',payload:{id:member.id,name:'并发名称 '+suffix,kind:member.kind,email:member.email,roleIds:member.roleIds,delegateId:member.delegateId}},other)).status,200);await d.getByRole('button',{name:'保存草稿与修改',exact:true}).click();await d.getByRole('alert').waitFor();assert.equal(await d.getByLabel('名称',{exact:true}).inputValue(),finalName);await d.getByRole('button',{name:'读取最新配置并核对',exact:true}).click();await d.getByText('当前：并发名称 '+suffix,{exact:false}).waitFor();await d.getByRole('button',{name:'已核对，使用当前配置修订提交',exact:true}).click();await save(d);assert.equal((await dbState()).members.find(x=>x.id===memberId).name,finalName);await other.close();});
     await check('连接失败保留输入，重读核对后提交；未保存输入刷新恢复',async()=>{await page.getByRole('row').filter({hasText:finalName}).getByRole('button',{name:'编辑',exact:true}).click();let d=dialog('编辑身份');finalName='恢复成员 '+suffix;await d.getByLabel('名称',{exact:true}).fill(finalName);await page.route('**/shared-api/commands',route=>route.fulfill({status:503,contentType:'application/json',body:'{"message":"临时连接失败，输入保留。"}'}));await d.getByRole('button',{name:'保存草稿与修改',exact:true}).click();await d.getByRole('alert').waitFor();assert.equal(await d.getByLabel('名称',{exact:true}).inputValue(),finalName);await page.unroute('**/shared-api/commands');await d.getByRole('button',{name:'读取最新配置并核对',exact:true}).click();await d.getByRole('button',{name:'已核对，使用当前配置修订提交',exact:true}).click();await save(d);
-      await page.getByRole('row').filter({hasText:finalName}).getByRole('button',{name:'编辑',exact:true}).click();d=dialog('编辑身份');await d.getByLabel('名称',{exact:true}).fill('未保存恢复 '+suffix);page.once('dialog',dialog=>dialog.accept());await page.reload({waitUntil:'networkidle'});await dismissNativeSetup(page);await page.getByTestId('metaontoos-center-SHARED').click();d=dialog('编辑身份');await d.waitFor();assert.equal(await d.getByLabel('名称',{exact:true}).inputValue(),'未保存恢复 '+suffix);await d.getByRole('button',{name:'取消',exact:true}).click();await dialog('放弃未保存的修改？').getByRole('button',{name:'放弃修改',exact:true}).click();});
+      await page.getByRole('row').filter({hasText:finalName}).getByRole('button',{name:'编辑',exact:true}).click();d=dialog('编辑身份');await d.getByLabel('名称',{exact:true}).fill('未保存恢复 '+suffix);page.once('dialog',dialog=>dialog.accept());await page.reload({waitUntil:'networkidle'});await dismissNativeSetup(page);await openSharedCenter(page);d=dialog('编辑身份');await d.waitFor();assert.equal(await d.getByLabel('名称',{exact:true}).inputValue(),'未保存恢复 '+suffix);await d.getByRole('button',{name:'取消',exact:true}).click();await dialog('放弃未保存的修改？').getByRole('button',{name:'放弃修改',exact:true}).click();});
     await check('390px多规则表单可滚动保存，页面和深浅主题无外部横向溢出',async()=>{await page.setViewportSize({width:390,height:844});await tab('角色与授权');await page.getByRole('row').filter({hasText:roleName}).getByRole('button',{name:'编辑',exact:true}).click();const d=dialog('编辑角色草稿');await d.getByRole('button',{name:'添加授权规则',exact:true}).click();const saveButton=d.getByRole('button',{name:'保存草稿与修改',exact:true});const b=await saveButton.boundingBox();assert.ok(b.y>=0&&b.y+b.height<=844);await save(d);for(const mode of ['dark','light']){await page.emulateMedia({colorScheme:mode});assert.equal(await page.getByTestId('shared-frontend').evaluate(n=>n.scrollWidth<=n.clientWidth+1),true);await page.screenshot({path:resolve(out,'mobile-'+mode+'.png')});}await page.setViewportSize({width:1440,height:1000});});
     await check('跨浏览器与数据库状态一致，变更记录来自真实服务且无模型请求',async()=>{const other=await open();assert.deepEqual(await state(other),await dbState());await other.close();await tab('变更记录');await page.getByRole('heading',{name:'最近100条变更',exact:true}).waitFor();assert.ok((await api('/history')).body.length>10);assert.deepEqual(report.errors,[]);assert.deepEqual(report.modelRequests,[]);await page.screenshot({path:resolve(out,'history.png')});});
     await writeFile(resolve(out,'state.json'),JSON.stringify({memberId,memberName:finalName,platformName},null,2));

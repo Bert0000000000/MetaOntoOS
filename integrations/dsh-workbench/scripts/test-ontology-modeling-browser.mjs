@@ -66,11 +66,11 @@ async function globalDefinitions(collection,objectId=''){
   if(collection!=='bindings')await page.getByRole('tablist',{name:'全局动作与规则'}).getByRole('tab',{name:['actions','flows'].includes(collection)?'动作与语义编排':'规则与取值',exact:true}).click();
   await page.getByLabel('对象范围',{exact:true}).selectOption(objectId);
 }
-const graph=()=>page.getByRole('img',{name:'已保存的本体对象关系图',exact:true});
-const graphNode=name=>graph().locator('[role="button"][aria-label='+JSON.stringify(name)+']');
-const graphEdge=name=>graph().locator('g[aria-label='+JSON.stringify(name+' · 双向')+']');
-async function assertGraphRelation(name,present=true){await page.getByLabel('搜索图谱对象',{exact:true}).fill(state.objectName);await graphNode(state.objectName).waitFor();if(present){await graphEdge(name).waitFor();const path=graphEdge(name).locator('path');assert.ok(await path.getAttribute('marker-start'));assert.ok(await path.getAttribute('marker-end'));}else assert.equal(await graphEdge(name).count(),0);}
-async function assertFlowTopology(name){const c=card(name),summary=c.getByText('查看步骤拓扑 · 2 个步骤',{exact:true});await summary.waitFor();if(await summary.locator('..').getAttribute('open')===null)await summary.click();const topology=c.getByRole('img',{name:'语义编排后续步骤拓扑',exact:true});await topology.waitFor();for(const step of ['核对动作','完成'])await topology.locator('g[aria-label='+JSON.stringify(step)+']').waitFor();assert.ok(await topology.locator('g[aria-label="action · 单向"] path').getAttribute('marker-end'));}
+const graph=()=>page.getByRole('img',{name:'本体类与关系结构图',exact:true});
+const graphNode=name=>graph().getByRole('button',{name:'查看本体类 '+name,exact:true});
+const graphEdge=name=>graph().getByRole('button',{name:new RegExp('^查看关系 '+escapeRegex(name)+'(?:\\s|$)')});
+async function assertGraphRelation(name,present=true){await page.getByLabel('搜索图谱对象',{exact:true}).fill(state.objectName);await graphNode(state.objectName).waitFor();if(present){const edge=graphEdge(name);await edge.waitFor();assert.ok(await edge.locator('polyline[marker-start][marker-end]').count());}else assert.equal(await graphEdge(name).count(),0);}
+async function assertFlowTopology(name){const c=card(name),summary=c.getByText('查看步骤拓扑 · 2 个步骤',{exact:true});await summary.waitFor();if(await summary.locator('..').getAttribute('open')===null)await summary.click();const topology=c.getByRole('group',{name:'语义编排后续步骤拓扑',exact:true});await topology.waitFor();for(const step of ['核对动作','完成'])await topology.locator('g[aria-label='+JSON.stringify(step)+']').waitFor();assert.ok(await topology.locator('g[aria-label="action · 单向"] path[marker-end]').count());}
 async function assertSemanticPin(version,definition){const title=state.semanticName+' · '+(version===DRAFT_SEMANTIC_VERSION?'草稿（随本体发布）':state.objectName+' v'+version);const pinned=card(title);await pinned.waitFor();await pinned.getByText(definition,{exact:true}).waitFor();await pinned.getByRole('button',{name:version===DRAFT_SEMANTIC_VERSION?'查看关联草稿':'查看冻结副本',exact:true}).click();const d=dialog();await assertFields(d,{'规范名称':state.semanticName,'定义':definition});await d.getByRole('button',{name:'关闭详情',exact:true}).click();await d.waitFor({state:'hidden'});}
 async function discardRetained(){const b=page.getByRole('button',{name:'放弃保留输入',exact:true});if(await b.isVisible()){page.once('dialog',d=>d.accept());await b.click();}}
 async function discardPublication(){const b=page.getByRole('button',{name:'放弃发布输入',exact:true});if(await b.isVisible()){page.once('dialog',d=>d.accept());await b.click();}}
@@ -107,7 +107,7 @@ try{
       assert.deepEqual(object.semanticRefs,[{semanticId:state.semanticId,version:state.semanticVersion}]);assert.equal(object.properties.find(p=>p.id===state.propertyId).semanticIdVersion,state.semanticVersion);
       for(const [collection,name]of Object.entries(state.names)){
         assert.equal(saved.model.working[collection].find(v=>v.name===name).id,state.definitionIds[collection]);
-        await globalDefinitions(collection,state.objectId);await card(name).waitFor();if(collection==='flows')await assertFlowTopology(name);if(collection==='relations'){await assertGraphRelation(name);await graphNode(state.objectName).click();await page.getByRole('heading',{name:state.objectName,exact:true}).waitFor();}else await selectObject(state.objectName);
+        await globalDefinitions(collection,state.objectId);await card(name).waitFor();if(collection==='flows')await assertFlowTopology(name);if(collection==='relations'){await assertGraphRelation(name);await graphNode(state.objectName).dispatchEvent('dblclick');await page.getByRole('tablist',{name:'对象定义'}).first().waitFor();}else await selectObject(state.objectName);
         await tab(collection==='relations'?'关系':collection==='bindings'?'数据源绑定':['actions','flows'].includes(collection)?'动作与编排':'规则与取值');await card(name).waitFor();if(collection==='flows')await assertFlowTopology(name);
         for(const deleted of state.deletedDefinitions.filter(v=>v.collection===collection)){assert.equal(saved.model.working[collection].some(v=>v.id===deleted.id||v.name===deleted.name),false);assert.equal(await card(deleted.name).count(),0);}
       }
@@ -213,7 +213,7 @@ try{
       };
       await definition(kind,name,fields,rows);const created=(await durableModel()).model.working[collection].find(v=>v.name===name);assert.ok(created);state.definitionIds[collection]=created.id;
       if(crossEntry){
-        if(collection==='relations'){await assertGraphRelation(name);await graphNode(objectName).click();await page.getByRole('heading',{name:objectName,exact:true}).waitFor();assert.equal(await page.getByRole('tablist',{name:'对象定义'}).getByRole('tab',{name:'概览',exact:true}).getAttribute('aria-selected'),'true');}
+        if(collection==='relations'){await assertGraphRelation(name);await graphNode(objectName).dispatchEvent('dblclick');await page.getByRole('tablist',{name:'对象定义'}).first().waitFor();assert.equal(await page.getByRole('tablist',{name:'对象定义'}).getByRole('tab',{name:'概览',exact:true}).getAttribute('aria-selected'),'true');}
         else await selectObject(objectName);
         await tab(tabName);await card(name).waitFor();
       }
@@ -227,7 +227,7 @@ try{
           const search=page.getByLabel('搜索建模定义',{exact:true});await search.fill(name);await card(name).waitFor();await search.fill('不匹配定义 '+suffix);await card(name).waitFor({state:'hidden'});assert.equal(await card(name).count(),0);await search.fill('');await card(name).waitFor();
           await page.getByLabel('对象范围',{exact:true}).selectOption(state.otherObjectId);await card(name).waitFor({state:'hidden'});assert.equal(await card(name).count(),0);await page.getByLabel('对象范围',{exact:true}).selectOption('');await card(name).waitFor();await page.getByLabel('对象范围',{exact:true}).selectOption(state.objectId);if(collection==='flows')await assertFlowTopology(name);
           await card(name).getByRole('button',{name:'查看对象',exact:true}).click();await page.getByRole('heading',{name:objectName,exact:true}).waitFor();
-        }else{await assertGraphRelation(name);await graphNode(objectName).click();await page.getByRole('heading',{name:objectName,exact:true}).waitFor();}
+        }else{await assertGraphRelation(name);await graphNode(objectName).dispatchEvent('dblclick');await page.getByRole('tablist',{name:'对象定义'}).first().waitFor();}
         await tab(tabName);await inspectDefinition(name,{'业务说明':'全局已编辑的隔离验收定义',...fields},inspectRows);
       }
       const disposable=name+' 待删除';await definition(kind,disposable,fields,rows);let temporary=(await durableModel()).model.working[collection].find(v=>v.name===disposable);assert.ok(temporary);state.deletedDefinitions.push({collection,id:temporary.id,name:disposable});
