@@ -194,7 +194,7 @@
           </div>
           <div class="box box--derived">
             <span class="name">向量检索<span class="status status--part">部分</span></span>
-            <code>pgvector + knowledge 七表 + RLS；全文已上线；本地以真实 MiniLM（384/余弦）验证入库与检索并建 HNSW；生产模型未配置，ANN 随模型维度建；配置经 shared/embedding.env 在发布时注入</code>
+            <code>pgvector + knowledge 七表 + RLS；全文已上线；本地以真实 MiniLM（384/余弦）验证入库与检索并建 HNSW；生产已部署 54142d4d（2026-11-03），模型未配置，ANN 随模型维度建；配置经 shared/embedding.env 在发布时注入</code>
           </div>
           <div class="box box--derived">
             <span class="name">全文检索<span class="status status--done">完成</span></span>
@@ -255,7 +255,7 @@
     <div class="note">
       <h2>已经就位的前置条件</h2>
       <p>工作区单根与外键、派生表只读授权、迁移单一清单、内核授权租约——这些是切换的地基，已经完成。</p>
-      <p>文件已外置到内容寻址的对象存储，主库不再有 bytea 列，对象登记表随上传写入并已回填存量；全文检索具备存储、HTTP 接口与字段级过滤，知识库已有文档入库/切片/引用，向量嵌入已接线但需配置模型；生产配置注入与 ANN 构建已接入发布流程，尚未执行。</p>
+      <p>文件已外置到内容寻址的对象存储，主库不再有 bytea 列，对象登记表随上传写入并已回填存量；全文检索具备存储、HTTP 接口与字段级过滤，知识库已有文档入库/切片/引用，向量嵌入已接线但需配置模型；2026-11-03 生产已部署（嵌入输入未提供），配置注入与 ANN 构建均已接入发布流程。</p>
     </div>
   </section>
 

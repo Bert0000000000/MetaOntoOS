@@ -263,7 +263,7 @@
           </div>
           <div class="box box--derived">
             <span class="name">向量与全文<span class="where">PG 内 · 已就位</span></span>
-            <code>pgvector · knowledge 七表 · pg_trgm GIN · 本地 HNSW(384/cosine)；生产嵌入与 ANN 由发布注入，未部署</code>
+            <code>pgvector · knowledge 七表 · pg_trgm GIN · 本地 HNSW(384/cosine)；生产已部署 54142d4d（2026-11-03），嵌入未配置、ANN 未建</code>
           </div>
         </div>
         <p class="aside">算法升级就整批重算，不做原地修改。派生数据不允许人工编辑，也不允许成为第二份权威。<strong>图并不整体属于这一层</strong>：其中的本体定义、对象与关系是权威（见上一层），只有图内的加速投影可重建。</p>
@@ -313,7 +313,7 @@
     <div class="note">
       <h2>文件与检索已归位</h2>
       <p>原件外置到内容寻址的对象存储，主库的 bytea 列已删除；100 条经产品上传链路往返一致。</p>
-      <p>向量与全文各自具备存储、接口与字段级过滤；嵌入模型选定后再定维度与 ANN 索引。生产配置与索引构建已接入发布脚本（`shared/embedding.env` 注入），尚未在生产执行。</p>
+      <p>向量与全文各自具备存储、接口与字段级过滤；嵌入模型选定后再定维度与 ANN 索引。生产已于 2026-11-03 部署（`54142d4d`），嵌入输入未提供，索引步骤按预期跳过。</p>
     </div>
     <div class="note">
       <h2>三条流向</h2>
