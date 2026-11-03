@@ -105,6 +105,7 @@ curl -s http://127.0.0.1:3104/metrics -H "Authorization: Bearer <apiToken>"  # 2
 
 - 生产尚未配置嵌入模型：`/api/knowledge/similar` 仍返回 `422 EMBEDDING_NOT_CONFIGURED`。发布脚本已支持从 `shared/embedding.env` 注入配置并在迁移后幂等建 HNSW、在验收时核对索引，但**尚未在生产执行**；本地验收用的 `tools/local-embedding`（MiniLM 384/余弦）不是生产选型。
 - Neo4j Community 只有冷备份；恢复窗口等于停写时长。
+- 生产主机到 `registry-1.docker.io` 的 manifest/referrers 接口不可达；MinIO 镜像以已验证 digest（`sha256:9535594…`）的同一镜像在本机导出、校验 sha256 后 `docker load` 导入，compose 以固定 release tag 引用。重建主机时需重新导入该镜像。
 - 对象存储为单机卷，没有跨区复制与生命周期策略。
 - 指标是单进程内存态，`/metrics` 需要宿主令牌；没有分位桶与告警规则。
 - 真实业务数据 UAT 与外部消费方演练尚未完成。
