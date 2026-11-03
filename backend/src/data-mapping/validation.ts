@@ -3,6 +3,7 @@ import {KernelError,type ObjectType,type ModelDefinition} from '../ontology-kern
 import {publicSemanticId} from '../ontology-kernel/controller.ts';
 import {integrationUuid,integrationDatasetId} from '../data/integration-records.ts';
 import {decodeAssetIdentity} from '../data/domain.ts';
+import {restoreOntologyModel} from '../ontology-kernel/model-projection.ts';
 import type {MappingPlan,InternalIssue,Candidate} from './contracts.ts';
 export const mappingObjectId=(datasetId:string,typeId:string,key:string)=>'src_'+canonicalDigest([datasetId,typeId,key]);
 /** A file asset owns objects under a stable key derived from its identity, not its current revision. */
@@ -19,9 +20,22 @@ export function relationBindings(plan:MappingPlan,definition:ModelDefinition){
   return {binding,sourceRole,targetRole};
  });
 }
-export function convertMappingValue(value:unknown,kind:'string'|'number'|'boolean'|'date'|'enum'|'reference'):string|number|boolean {
+/** Allowed enum values per property, read from the lossless model snapshot. */
+export function enumValueSets(definition:ModelDefinition):Map<string,Set<string>> {
+ try{
+  const source=restoreOntologyModel(definition),result=new Map<string,Set<string>>(),items=source.semantics?.items??[];
+  const valuesOf=(semanticId:string,version?:string):Set<string>=>{const item=items.find(i=>i.id===semanticId);if(!item)return new Set();
+   const snap=(item.draft??(version?item.versions.find(v=>v.version===version)?.snapshot:undefined)??item.versions.at(-1)?.snapshot) as Record<string,unknown>|null|undefined;
+   const values=(snap?.settings as Record<string,unknown>|undefined)?.values;if(!Array.isArray(values))return new Set();
+   return new Set(values.map(v=>(v as Record<string,unknown>)?.value).filter((v):v is string=>typeof v==='string'));};
+  for(const object of source.working?.objects??[])for(const property of object.properties??[])if(property.type==='enum'&&typeof property.enumSemanticId==='string'){const set=valuesOf(property.enumSemanticId,property.enumSemanticIdVersion);if(set.size)result.set(property.id,set);}
+  return result;
+ }catch{return new Map();}
+}
+export function convertMappingValue(value:unknown,kind:'string'|'number'|'boolean'|'date'|'enum'|'reference',allowed?:Set<string>):string|number|boolean {
  if(typeof value!=='string')fail('INVALID_VALUE');
- if(kind==='string'||kind==='enum'||kind==='reference')return value;
+ if(kind==='string'||kind==='reference')return value;
+ if(kind==='enum'){if(allowed?.size&&!allowed.has(value))fail('INVALID_VALUE');return value;}
  if(kind==='number'&&/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(value)&&Number.isFinite(Number(value)))return Number(value);
  if(kind==='boolean'&&(value==='true'||value==='false'))return value==='true';
  if(kind==='date'&&Number.isFinite(Date.parse(value)))return value;
@@ -42,7 +56,7 @@ export function validateMappingPlan(input:unknown):MappingPlan {
  if(input.relations!==undefined){if(!Array.isArray(input.relations)||input.relations.length>50)throw new KernelError('INVALID_MAPPING','Invalid relation selection');const relations=new Set<string>();for(const raw of input.relations){const binding=raw as Record<string,unknown>;shape(binding,['relationId','foreignKeyColumnId','targetTypeId','targetIdentityColumnId']);for(const key of ['relationId','foreignKeyColumnId','targetTypeId','targetIdentityColumnId'] as const)publicSemanticId(binding[key]);if(relations.has(binding.relationId as string))throw new KernelError('INVALID_MAPPING','Duplicate relation');relations.add(binding.relationId as string);}}
  return structuredClone(input) as MappingPlan;
 }
-export function scanMapping(plan:MappingPlan,type:ObjectType,columns:{id:string;name:string}[],rows:{row:number;values:string[]}[]){
+export function scanMapping(plan:MappingPlan,type:ObjectType,columns:{id:string;name:string}[],rows:{row:number;values:string[]}[],enumValues?:Map<string,Set<string>>){
  if(rows.length>2000)fail('MAPPING_INPUT_TOO_LARGE');
  const keyIndex=columns.findIndex(c=>c.id===plan.identityColumnId);if(keyIndex<0)fail('UNKNOWN_COLUMN');
  const props=new Map(type.properties.map(p=>[p.id,p]));const fields=new Set<string>();
@@ -55,7 +69,7 @@ export function scanMapping(plan:MappingPlan,type:ObjectType,columns:{id:string;
  for(const row of rows){const key=row.values[keyIndex],keyDigest=validKey(key)?canonicalDigest(key):undefined;if(keyDigest)identities.push(keyDigest);
   let field:string|undefined;try{
    if(!validKey(key))fail('INVALID_IDENTITY');if(counts.get(key)!>1)fail('DUPLICATE_IDENTITY');
-   const values:Candidate['values']={};for(const f of plan.fields){field=f.propertyId;const value=row.values[columns.findIndex(c=>c.id===f.columnId)];if(value===undefined||value===null||value===''){if(props.get(f.propertyId)!.required)fail('REQUIRED_VALUE');continue;}Object.defineProperty(values,f.propertyId,{value:convertMappingValue(value,f.conversion),enumerable:true});}
+   const values:Candidate['values']={};for(const f of plan.fields){field=f.propertyId;const value=row.values[columns.findIndex(c=>c.id===f.columnId)];if(value===undefined||value===null||value===''){if(props.get(f.propertyId)!.required)fail('REQUIRED_VALUE');continue;}Object.defineProperty(values,f.propertyId,{value:convertMappingValue(value,f.conversion,enumValues?.get(f.propertyId)),enumerable:true});}
    objects.push({objectId:mappingObjectId(plan.datasetId,plan.typeId,key),typeId:plan.typeId,model:plan.model,values,row:row.row,keyDigest:keyDigest!});
   }catch(error){if(!(error instanceof KernelError))throw error;issues.push({row:row.row,code:error.code,message:'此行未通过映射检查，请修正来源后重新同步。',...(field?{field}:{}),...(keyDigest?{keyDigest}:{} )});}
  }

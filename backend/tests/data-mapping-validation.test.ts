@@ -20,6 +20,17 @@ test('date, enum and reference conversions map string values; dates must parse',
  const plan={datasetId:'d'.repeat(64),sourceRunId:'00000000-0000-4000-8000-000000000000',model:{modelId:'m',version:'1',digest:'a'.repeat(64)},typeId:'t',identityColumnId:'column-1',fields:[{propertyId:'p1',columnId:'column-2',conversion:'date' as const},{propertyId:'p2',columnId:'column-3',conversion:'enum' as const},{propertyId:'p3',columnId:'column-4',conversion:'reference' as const}]};
  assert.ok(mapping.validateMappingPlan(plan));
 });
+test('enum conversion validates membership when a value set is supplied',()=>{
+ const allowed=new Set(['运行','停机','检修']);
+ assert.equal(mapping.convertMappingValue('运行','enum',allowed),'运行');
+ assert.throws(()=>mapping.convertMappingValue('未知','enum',allowed),{code:'INVALID_VALUE'});
+ assert.equal(mapping.convertMappingValue('运行','enum'),'运行','without a set, enum stays a pass-through string');
+ const def:any={modelId:'m',version:'1',objectTypes:[{id:'partner',properties:[{id:'status',kind:'enum',required:true}]}],relationTypes:[],sections:{source:{
+  working:{objects:[{id:'partner',properties:[{id:'status',type:'enum',required:true,enumSemanticId:'status-enum',enumSemanticIdVersion:'v1'}]}]},
+  semantics:{items:[{id:'status-enum',draft:null,versions:[{version:'v1',snapshot:{kind:'enum',settings:{values:[{id:'a',value:'运行',name:'运行',meaning:''},{id:'b',value:'停机',name:'停机',meaning:''}]}}}]}]}
+ }}};
+ assert.deepEqual([...mapping.enumValueSets(def).get('status')!].sort(),['停机','运行']);
+});
 test('whole snapshot scan blocks duplicate keys and invalid rows; resolved needs present valid identity',()=>{
  assert.equal(typeof mapping.scanMapping,'function');
  const plan={datasetId:'d',sourceRunId:'r',model:{modelId:'m',version:'1',digest:'a'.repeat(64)},typeId:'t',identityColumnId:'key',fields:[{propertyId:'price',columnId:'price',conversion:'number' as const}]};
