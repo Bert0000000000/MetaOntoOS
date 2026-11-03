@@ -61,3 +61,9 @@ test('an unknown cardinality is refused rather than guessed',()=>{
   const broken:OntologyModel={...model,working:{...model.working,relations:[relation('r','a','b','many:many')]}};
   assert.throws(()=>projectOntologyModel(broken,{modelId:'m',version:'1'}),(error:any)=>error.code==='UNSUPPORTED_CARDINALITY');
 });
+
+test('an unspecified cardinality is the same default as a missing one',()=>{
+  const unspecified:OntologyModel={...model,working:{...model.working,relations:[relation('r','partner','work-item','')]}};
+  const definition=projectOntologyModel(unspecified,{modelId:'m',version:'1'});
+  assert.deepEqual(definition.relationTypes[0].roles.map(role=>`${role.id}:${role.min}-${role.max}`),['from:1-9007199254740991','to:0-9007199254740991']);
+});

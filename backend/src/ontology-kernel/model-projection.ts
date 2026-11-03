@@ -56,7 +56,7 @@ function objectType(object: Record<string, any>): ObjectType {
 
 function relationType(relation: Record<string, any>): RelationType {
   if (typeof relation.from !== 'string' || typeof relation.to !== 'string') fail('INVALID_RELATION');
-  const cardinality = text(relation.cardinality) ?? 'n:n';
+  const cardinality = text(relation.cardinality) || 'n:n';
   const {from, to} = bounds(cardinality);
   const roles: RoleDefinition[] = [
     {id: 'from', objectTypeIds: [relation.from], min: 1, max: from},
