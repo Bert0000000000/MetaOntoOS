@@ -59,7 +59,7 @@ try {
     await noOverflow('.moo-home');
     await page.screenshot({ path: resolve(output, 'home-desktop.png') });
   });
-  await check('刷新恢复星图首页，五中心只进入业务页面或未开放状态', async () => {
+  await check('刷新恢复星图首页，五中心都进入各自业务页面', async () => {
     await page.reload();
     await onboarding();
     if(await page.getByTestId('metaontoos-home').count())await page.getByTestId('metaontoos-home').click();
@@ -69,7 +69,8 @@ try {
       if (id === 'ONTO') { await page.getByRole('button',{name:'既有建模'}).click(); await page.getByTestId('ontology-frontend').waitFor(); }
       else if(id==='SHARED')await page.getByTestId('shared-frontend').waitFor();
       else if(id==='AI')await page.getByTestId('ai-frontend').waitFor();
-      else await page.locator(`[data-metaontoos-main="${id}"]`).getByRole('status').filter({hasText:'此功能暂未开放。'}).waitFor();
+      else if(id==='DATA')await page.getByTestId('data-center').waitFor();
+      else await page.getByTestId('application-frontend').waitFor();
       await page.locator(`[data-metaontoos-main="${id}"]`).waitFor();
       assert.equal(await page.locator(`[data-metaontoos-main="${id}"] iframe`).count(),0);
       assert.equal(await page.getByRole('button',{name:/原型/}).count(),0);

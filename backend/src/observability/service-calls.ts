@@ -33,5 +33,6 @@ export class ServiceCallLog {
         values(${workspaceId},${randomUUID()}::uuid,${call.principalId},${call.surface},${call.method},${call.path},${call.status},${call.durationMs},${call.operationId ?? null})`;
     }).catch(error=>{if(process.env.METAONTOOS_DEBUG_SERVICE_CALLS)console.error('service-call log failed:',error);});
   }
-  close():Promise<void> { return this.client.end(); }
+  /** Shutdown is bounded: a fire-and-forget insert may still be connecting when the app closes. */
+  close():Promise<void> { return this.client.end({timeout:5}); }
 }
