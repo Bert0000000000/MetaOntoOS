@@ -7,6 +7,8 @@ import {OBJECT_QUERY_LIMITS,validateObjectQueryEnvelope} from '../../../frontend
 const prefix = '/metaontoos-platform/ontology-api';
 const METHODS = [
   [/^\/objects\/query$/, ['POST']],
+  [/^\/measures\/query$/, ['POST']],
+  [/^\/lineage$/, ['POST']],
   [/^\/recognition\/tasks$/, ['GET','POST']],
   [/^\/recognition\/tasks\/[A-Za-z0-9_-]{1,100}$/, ['GET']],
   [/^\/recognition\/tasks\/[A-Za-z0-9_-]{1,100}\/(?:draft|prepare|start|analyze|candidates|cancel|adopt)$/, ['POST']],
