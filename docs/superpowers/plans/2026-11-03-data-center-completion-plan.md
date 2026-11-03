@@ -1,6 +1,6 @@
 # 数据中心能力补全与生产就绪迭代计划
 
-日期：2026-11-03。状态：**已启动；R0a 完成，R0b 待执行**。
+日期：2026-11-03。状态：**R0a 完成并已合并 main（`ea89f741`）；R0b 待执行；生产未发布**。
 依据：[目标差距分析](../discussions/2026-11-03-data-center-gap-analysis.md)、[功能架构 DATA-01–09](../architecture/functional-architecture-v0.1.md)、[目标数据库架构 0.2](../specs/2026-10-21-ontology-first-database-design.md)、[数据层目标迭代计划](2026-10-30-data-layer-target-iterations.md)、[生产 P0 清单](2026-11-03-data-center-production-p0.md)、[行业基线](../research/2026-11-03-data-platform-landscape.md)。
 执行方式：Claude Code 按轮次开发，Lead 复核每轮证据；跨轮次不并行改同一文件。
 
@@ -28,7 +28,7 @@
 | --- | --- | --- | --- | --- | --- |
 | **R0a** | 数据中心门禁修复（typecheck / 重复标记 / 关闭阻塞） | — | D6 | 无 | **完成（2026-11-03）** |
 | **R0b** | 官方 dsh 浏览器门禁稳定化（6 个既有失败脚本） | — | D6 | R0a | **下一轮** |
-| **R0c** | 合并 + 最新 main 上生产 | — | D6 | R0b + 用户批准 | 待 R0b |
+| **R0c** | 合并 + 最新 main 上生产 | — | D6 | R0b + 用户批准 | **合并完成；发布待 R0b + 批准** |
 | **R1** | 生产基线：备份/回滚/可观测/权限/延迟 | — | D3/D4/D5/D6 | E6/E10/E11/E12（部分可在前） | 待 R0c |
 | **R2** | 数据集成纵深：连接器/增量/漂移 | DATA-01/02/03 | — | 无（真实源 UAT 需 E7） | 待 R1 |
 | **R3** | 治理与契约：质量/契约/SLO/影响分析 | DATA-07/09.03 | — | R2 | 待 R2 |
@@ -330,6 +330,13 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 **边界与异常：**
 
 - 执行期间另一个并发 Claude 会话切换了分支、把 `fix/ci-green-data-center` 合入本地 main 并向 `origin/main` 推送了 `df205d1d`（含两个前端 UI 提交）；Claude 未执行 push main。**多代理同工作区并发写入需要显式协调**，已在 CLAUDE.md 记录约定。
-- 未合并 PR #10、未发布生产（按计划需用户批准）。
 - `backend/scripts/rehearse-g5-models.ts` 是会话前既有的未跟踪文件，未纳入提交。
+
+### R0c 合并记录（2026-11-03）
+
+- **PR #10 已合并**：`gh pr merge 10 --merge`，merge commit **`ea89f741188675783cedd9b40f8c5d57672adb11`**，PR 状态 `MERGED`。
+- `origin/main` = `ea89f741`（本地 main 已 fast-forward 并核对一致；`git push` 返回 everything up-to-date）。
+- 合并后 main 触发 CI run `41645151707`（push，in progress）；预期 `Browser (website and official dsh)` 仍失败，需 R0b 处理。
+- **生产未发布**：仍为 `54142d4d`；等 R0b 全绿 + 用户批准后按 R0c 发布。
+
 
