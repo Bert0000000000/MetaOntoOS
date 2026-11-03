@@ -69,6 +69,7 @@ try {
       if (id === 'ONTO') { await page.getByRole('button',{name:'既有建模'}).click(); await page.getByTestId('ontology-frontend').waitFor(); }
       else if(id==='SHARED')await page.getByTestId('shared-frontend').waitFor();
       else if(id==='AI')await page.getByTestId('ai-frontend').waitFor();
+      else if(id==='DATA')await page.getByTestId('data-center').waitFor();
       else await page.locator(`[data-metaontoos-main="${id}"]`).getByRole('status').filter({hasText:'此功能暂未开放。'}).waitFor();
       await page.locator(`[data-metaontoos-main="${id}"]`).waitFor();
       assert.equal(await page.locator(`[data-metaontoos-main="${id}"] iframe`).count(),0);
