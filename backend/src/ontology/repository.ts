@@ -255,6 +255,28 @@ export class OntologyRepository {
       return queryBoundObject(session?.reader??reader,query);
     });
   }
+  async queryMeasure(input:unknown){
+    const b=(input&&typeof input==='object')?input as Record<string,unknown>:{};
+    const measureId=b.measureId;if(typeof measureId!=='string'||!measureId.trim()||measureId.length>200)throw new DomainError('度量标识无效。',422,'INVALID_MEASURE_QUERY');
+    const mode=b.mode;if(mode!=='draft'&&mode!=='published')throw new DomainError('度量读取模式无效。',422,'INVALID_MEASURE_QUERY');
+    const version=b.version;if(version!==undefined&&(typeof version!=='string'||!version.trim()))throw new DomainError('度量版本无效。',422,'INVALID_MEASURE_QUERY');
+    const filters=b.filters;if(filters!==undefined&&!Array.isArray(filters))throw new DomainError('度量筛选无效。',422,'INVALID_MEASURE_QUERY');
+    const snapshot=await this.load();
+    const measure=(snapshot.model.working.measures??[]).find(m=>m.id===measureId) as {objectId?:string;propertyId?:string;aggregation?:string;name?:string}|undefined;
+    if(!measure)throw new DomainError('度量不存在。',404,'MEASURE_NOT_FOUND');
+    const {objectId,propertyId,aggregation}=measure;
+    if(typeof objectId!=='string'||!objectId||typeof aggregation!=='string'||!['sum','avg','count','min','max'].includes(aggregation))throw new DomainError('度量定义无效。',422,'INVALID_MEASURE');
+    if(aggregation!=='count'&&(typeof propertyId!=='string'||!propertyId))throw new DomainError('度量定义无效。',422,'INVALID_MEASURE');
+    const name=typeof measure.name==='string'&&measure.name?measure.name:measureId;
+    const base={objectId,mode,...(version===undefined?{}:{version}),...(filters===undefined?{}:{filters})};
+    if(aggregation==='count'&&!propertyId){
+      const result=await this.queryObject(base);
+      return {measureId,name,objectId,aggregation,value:String(result.matchingCount),matchingCount:result.matchingCount,mode,modelVersion:result.modelVersion,revision:result.revision};
+    }
+    const result=await this.queryObject({...base,aggregates:[{propertyId,op:aggregation}]});
+    const value=aggregation==='sum'?result.sums[propertyId!]:result.aggregates[`${aggregation}:${propertyId}`];
+    return {measureId,name,objectId,aggregation,propertyId,value,matchingCount:result.matchingCount,mode,modelVersion:result.modelVersion,revision:result.revision};
+  }
   /** Recognition shares the authorization and workspace lock of every model mutation. */
   withRecognitionTransaction<T>(fn:(tx:Tx,snapshot:OntologySnapshot,scope:RuntimeConfig)=>Promise<T>,action:'read'|'write'='write',dataAction:'read'|'write'='read'):Promise<T>{return this.transaction(async(tx,snapshot)=>{if(this.authorize){await requireFullDataAccess(tx,this.config);if(dataAction==='write')await requireFullDataAccess(tx,this.config,'write');}return fn(tx,snapshot,this.config);},action);}
   /** Reader and all scan callbacks are confined to this authorized workspace transaction. */

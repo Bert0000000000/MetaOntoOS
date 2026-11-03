@@ -34,6 +34,7 @@ test('controlled query scans canonical facts once and returns exact complete agg
   const ref={provider:'local-file',taskId:'manual',fileId:file.id,dataSetId:id,sha256:file.sha256,sheet:'CSV'};
   model.sources=[{id:'source',name:'file',status:'available',entities:[{id:'CSV',fields:['id','amount','payment'],records:[],assetRef:ref}]}];
   model.working.bindings=[{id:'binding',name:'binding',objectId:'orders',sourceId:'source',sourceEntity:'CSV',sourceKey:'id',mappings:['id','amount','payment'].map(key=>({propertyId:'p_'+key,sourceField:key}))}];
+  model.working.measures=[{id:'m-amount',name:'总金额',objectId:'orders',propertyId:'p_amount',aggregation:'sum'},{id:'m-count',name:'订单数',objectId:'orders',aggregation:'count'},{id:'m-avg',name:'平均金额',objectId:'orders',propertyId:'p_amount',aggregation:'avg'}];
   let saved=await repo.saveModel(model,0);
   const base={objectId:'orders',mode:'draft',aggregates:[{op:'sum',propertyId:'p_amount'}]};
   const filters=[{propertyId:'p_amount',op:'gt',value:'100000'},{propertyId:'p_payment',op:'eq',value:'未付款'}];
@@ -43,6 +44,12 @@ test('controlled query scans canonical facts once and returns exact complete agg
    assert.equal(all.totalRows,5);assert.equal(all.matchingCount,5);assert.equal(all.sums.p_amount,'550001');assert.equal(all.rows.length,1);assert.equal(all.complete,true);
    assert.equal(all.rows[0].values.p_amount,120000);assert.equal(all.rows[0].rawValues.p_amount,'120000');assert.equal(all.rows[0].values.review,undefined);
    assert.equal(all.fields.find(p=>p.id==='p_amount')?.key,'amount');
+   const sumMeasure=await repo.queryMeasure({measureId:'m-amount',mode:'draft'});
+   assert.equal(sumMeasure.value,'550001');assert.equal(sumMeasure.matchingCount,5);assert.equal(sumMeasure.name,'总金额');
+   const avgMeasure=await repo.queryMeasure({measureId:'m-avg',mode:'draft'});
+   assert.equal(avgMeasure.value,'110000.2');
+   const countMeasure=await repo.queryMeasure({measureId:'m-count',mode:'draft',filters});
+   assert.equal(countMeasure.value,'2');
    let escaped:any;
    await repo.withBoundObjectReader({objectId:'orders',mode:'draft'},async reader=>{
     escaped=reader;reader.fields[0].id='tampered';reader.selection.objectId='other';
