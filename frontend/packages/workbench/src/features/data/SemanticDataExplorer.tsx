@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import type {SemanticDataService,SemanticCatalog,SemanticStatus,SemanticPage,SemanticObject,SemanticRelation,SemanticModelRef} from '../../contracts/semantic-data.ts';
+import type {OntologyService,OntologyLineage} from '../../contracts/ontology.ts';
 import {useWorkbenchUI} from '../../ui/WorkbenchUI';
 
 type Kind='objects'|'relations';
@@ -11,7 +12,7 @@ const entryId=(entry:Entry)=>'objectId' in entry?entry.objectId:entry.relationId
 const matchModel=(a:SemanticModelRef,b:SemanticModelRef)=>a.modelId===b.modelId&&a.version===b.version&&a.digest===b.digest;
 
 /** Read-only data execution surface; definitions remain in the ontology center. */
-export function SemanticDataExplorer({service,identityKey,onOpenDataset}:{service:SemanticDataService;identityKey?:string;onOpenDataset?:(id:string)=>void}){
+export function SemanticDataExplorer({service,ontology,identityKey,onOpenDataset}:{service:SemanticDataService;ontology?:OntologyService;identityKey?:string;onOpenDataset?:(id:string)=>void}){
  const {Button,Input}=useWorkbenchUI();
  const identity=useRef({service,identityKey,generation:0});
  if(identity.current.service!==service||identity.current.identityKey!==identityKey)identity.current={service,identityKey,generation:identity.current.generation+1};
@@ -30,6 +31,8 @@ export function SemanticDataExplorer({service,identityKey,onOpenDataset}:{servic
  const [detail,setDetail]=useState<{selection:typeof selected;value:Entry|null;error?:string}|null>(null);
  const visibleDetail=detail?.selection===selection?detail:null;
  const [revisionText,setRevisionText]=useState(''),[revisionError,setRevisionError]=useState(''),[terms,setTerms]=useState('');
+ const [lineage,setLineage]=useState<{owner:typeof owner;objectId:string;value?:OntologyLineage;error?:string}|null>(null);
+ const currentLineage=lineage?.owner===owner?lineage:null;
  const updateQuery=(next:Partial<typeof q>)=>{setQuery({...q,...next,owner,page:next.page??1});setSelected(null);setRevisionError('');};
  const refresh=()=>{setEpoch(v=>v+1);setQuery({...q,owner,page:1});setSelected(null);};
  const open=(value:Selection)=>{setSelected({owner,queryKey,value});setRevisionText(value.revision===undefined?'':String(value.revision));setRevisionError('');};
@@ -61,6 +64,14 @@ export function SemanticDataExplorer({service,identityKey,onOpenDataset}:{servic
   return()=>{active=false;abort.abort();};
  },[owner,selection,catalog]);
 
+  useEffect(()=>{
+   if(!ontology||!q.typeId)return;
+   const abort=new AbortController();let active=true;
+   setLineage({owner,objectId:q.typeId});
+   void ontology.lineage({objectId:q.typeId,mode:'draft'},abort.signal).then(value=>{if(active&&identity.current===owner)setLineage({owner,objectId:q.typeId,value});},error=>{if(active&&identity.current===owner&&!aborted(error))setLineage({owner,objectId:q.typeId,error:errorText(error)});});
+   return()=>{active=false;abort.abort();};
+  },[owner,ontology,q.typeId,epoch]);
+
  const state=current?.status?.state,types=selectedModel?(q.kind==='objects'?selectedModel.objectTypes:selectedModel.relationTypes):[];
  const page=visible?.page,record=visibleDetail?.value;
  const items=page?.items??[];
@@ -80,6 +91,7 @@ export function SemanticDataExplorer({service,identityKey,onOpenDataset}:{servic
     <label>每页<select name="semantic-page-size" value={q.pageSize} onChange={event=>updateQuery({pageSize:Number(event.target.value)})}>{[10,20,50].map(size=><option key={size} value={size}>{size}</option>)}</select></label>
    </div>
    <div className="moo-dc-type-tabs" role="group" aria-label="对象类型"><Button size="sm" variant={q.typeId===''?'primary':'ghost'} aria-pressed={q.typeId===''} onClick={()=>updateQuery({typeId:''})}>全部类型</Button>{types.map(t=><Button key={t.id} size="sm" variant={q.typeId===t.id?'primary':'ghost'} aria-pressed={q.typeId===t.id} onClick={()=>updateQuery({typeId:t.id})}>{t.id}</Button>)}</div>
+   {ontology&&q.typeId&&<section className="moo-lineage moo-dc-panel" aria-label="属性来源映射"><h3>属性来源映射 · 列级血缘</h3>{currentLineage?.error&&<p role="alert" className="moo-semantic-error">{currentLineage.error}</p>}{!currentLineage&&<p role="status">正在读取来源映射…</p>}{currentLineage?.value&&<dl className="moo-mapping-facts">{currentLineage.value.properties.map(p=><React.Fragment key={p.propertyId}><dt>{p.name}<small> · {p.propertyId} · {p.type}</small></dt><dd>{p.sources.length?p.sources.map(s=>`${s.sourceName} · ${s.sourceEntity} · ${s.sourceField}`).join('；'):'无来源映射'}{p.measures.length?` · 度量：${p.measures.map(m=>`${m.name}(${m.aggregation})`).join('、')}`:''}</dd></React.Fragment>)}</dl>}</section>}
    <form className="moo-dc-object-search" aria-label="搜索业务对象" onSubmit={event=>{event.preventDefault();updateQuery({search:terms.trim(),page:1});}}><span>搜索全部已发布记录</span><div className="moo-dc-object-search-row"><Input name="semantic-search" aria-label="搜索业务对象" placeholder="按编号、名称或字段值" maxLength={100} value={terms} onChange={event=>setTerms(event.target.value)}/><Button size="sm" variant="outline" type="submit">搜索</Button>{q.search&&<Button size="sm" variant="ghost" type="button" onClick={()=>{setTerms('');updateQuery({search:'',page:1});}}>清除</Button>}</div>{q.search&&<small>当前按「{q.search}」过滤全部记录</small>}</form>
    <p className="moo-semantic-revision">数据修订 {page?.dataRevision??catalog.dataRevision} · 授权修订 {page?.authorizationRevision??catalog.authorizationRevision}</p>
    {visible?.error&&<p role="alert" className="moo-semantic-error">{visible.error}。请重新读取以核对当前权限与数据修订。</p>}

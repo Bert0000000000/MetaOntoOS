@@ -1,4 +1,4 @@
-import type { KernelPublication,OntologyModel, OntologyService, OntologySnapshot } from '../contracts/ontology.ts';
+import type { KernelPublication,OntologyModel, OntologyService, OntologySnapshot, OntologyLineage } from '../contracts/ontology.ts';
 import type { DraftCompletion, ObjectCreationDraft, ObjectDraftService } from '../contracts/object-drafts.ts';
 import type { OntologyModelingService,PublicationCheck,DataPreviewResult,ModelingCommand } from '../contracts/ontology-modeling.ts';
 import { validateOntologyModel, ONTOLOGY_STORAGE_KEY } from './ontology-service.ts';
@@ -19,6 +19,11 @@ function snapshot(value: unknown): OntologySnapshot {
 function publication(value: unknown): KernelPublication {
   if (!isRecord(value) || value.published !== true || typeof value.already !== 'boolean' || typeof value.modelId !== 'string' || !value.modelId || typeof value.version !== 'string' || !value.version || !Number.isSafeInteger(value.revision) || Number(value.revision) < 0 || typeof value.digest !== 'string' || !/^[a-f0-9]{64}$/.test(value.digest)) throw new Error('业务服务返回的发布结果无效，请重新读取。');
   return value as unknown as KernelPublication;
+}
+function lineageResult(value: unknown): OntologyLineage {
+  if (!isRecord(value) || typeof value.objectId !== 'string' || !value.objectId || typeof value.objectName !== 'string' || !['draft','published'].includes(String(value.mode)) || value.modelVersion !== null && typeof value.modelVersion !== 'string' || !Number.isSafeInteger(value.revision) || Number(value.revision) < 0 || !Array.isArray(value.properties)) throw new Error('业务服务返回的血缘结果无效，请重新读取。');
+  for (const p of value.properties) if (!isRecord(p) || typeof p.propertyId !== 'string' || typeof p.name !== 'string' || typeof p.type !== 'string' || typeof p.origin !== 'string' || !Array.isArray(p.sources) || p.sources.some((s:unknown) => !isRecord(s) || typeof s.sourceName !== 'string' || typeof s.sourceEntity !== 'string' || typeof s.sourceField !== 'string') || !Array.isArray(p.measures) || p.measures.some((m:unknown) => !isRecord(m) || typeof m.measureId !== 'string' || typeof m.name !== 'string' || typeof m.aggregation !== 'string')) throw new Error('业务服务返回的血缘结果无效，请重新读取。');
+  return value as unknown as OntologyLineage;
 }
 function draft(value: unknown): ObjectCreationDraft {
   if (!isRecord(value) || typeof value.id !== 'string' || !Number.isSafeInteger(value.revision) || Number(value.revision) < 0 || !['draft','removed','completed'].includes(String(value.status)) || !Number.isInteger(value.step) || Number(value.step) < 1 || Number(value.step) > 4 || !Number.isInteger(value.maxStep) || Number(value.maxStep) < Number(value.step) || Number(value.maxStep) > 4 || typeof value.createdAt !== 'string' || typeof value.updatedAt !== 'string' || !isRecord(value.data) || typeof value.data.id !== 'string' || !Array.isArray(value.data.lifecycle) || !Array.isArray(value.data.semanticRefs) || !Array.isArray(value.data.properties)) throw new Error('业务服务返回的创建草稿无效，请重新读取。');
@@ -80,6 +85,12 @@ export function createHttpOntologyServices(options: HttpOntologyOptions = {}): {
         return publish(await request('/import','POST',{...revisionBody(revision), model},signal));
       },
       async publishToKernel(revision, signal) { return publication(await request('/model/publish','POST',revisionBody(revision),signal)); },
+      async lineage(input, signal) {
+        if (!isRecord(input) || typeof input.objectId !== 'string' || !input.objectId.trim() || input.mode !== undefined && !['draft','published'].includes(input.mode) || input.version !== undefined && typeof input.version !== 'string') throw new Error('血缘查询参数无效。');
+        const value = lineageResult(await request('/lineage','POST',{request:input},signal));
+        if (value.objectId !== input.objectId || value.mode !== (input.mode ?? 'draft')) throw new Error('业务服务返回的血缘结果与请求不一致。');
+        return value;
+      },
     },
     drafts: {
       async list(signal) { const value = await request('/drafts','GET',undefined,signal); if (!Array.isArray(value)) throw new Error('业务服务返回的草稿箱无效。'); return value.map(draft); },

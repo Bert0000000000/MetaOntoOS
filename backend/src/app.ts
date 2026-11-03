@@ -189,6 +189,13 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
       if(identity)await identity.assertCurrentSession(request.headers.cookie,request.identity);
       return result;
     }
+    @Post('lineage') @HttpCode(200) async lineage(@Req() request:IdentityRequest,@Body() input:unknown){
+      if(request.url!=='/api/ontology/lineage'||Object.keys(request.headers).some(name=>/^x-(?:account|identity|workspace|user|operator|principal|tenant|role)(?:-|$)/i.test(name)))throw new DomainError('血缘查询不得声明身份或附加路径。');
+      const b=body(input);if(Object.keys(b).length!==1||!Object.hasOwn(b,'request'))throw new DomainError('血缘查询请求格式无效。');
+      const result=await ontologyFor(request).lineage(body(b.request));
+      if(identity)await identity.assertCurrentSession(request.headers.cookie,request.identity);
+      return result;
+    }
     @Post('modeling/command') @HttpCode(200) command(@Req() request:IdentityRequest,@Body() input:unknown){const b=body(input);return ontologyFor(request).command(b.command as ModelingCommand,revision(b.revision));}
     @Post('modeling/check') @HttpCode(200) check(@Req() request:IdentityRequest,@Body() input:unknown){return ontologyFor(request).check(body(input).target as PublicationTarget);}
     @Post('modeling/preview') @HttpCode(200) preview(@Req() request:IdentityRequest,@Body() input:unknown){return ontologyFor(request).preview(body(input).request as DataPreviewRequest);}
@@ -298,7 +305,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     if(context.getClass()===OntologyController){
       // Classify the handler selected by Nest, including encoded read-only POST routes.
       const handler=context.getHandler();
-      const read=[OntologyController.prototype.load,OntologyController.prototype.queryObject,OntologyController.prototype.queryMeasure,OntologyController.prototype.list,OntologyController.prototype.check,OntologyController.prototype.preview,OntologyController.prototype.localSources,OntologyController.prototype.objectLocalSources].includes(handler as never);
+      const read=[OntologyController.prototype.load,OntologyController.prototype.queryObject,OntologyController.prototype.queryMeasure,OntologyController.prototype.lineage,OntologyController.prototype.list,OntologyController.prototype.check,OntologyController.prototype.preview,OntologyController.prototype.localSources,OntologyController.prototype.objectLocalSources].includes(handler as never);
       await sharedFor(request).authorize('ontology',read?'read':'write');
     }
     if(context.getClass()===RecognitionController){

@@ -50,6 +50,11 @@ test('controlled query scans canonical facts once and returns exact complete agg
    assert.equal(avgMeasure.value,'110000.2');
    const countMeasure=await repo.queryMeasure({measureId:'m-count',mode:'draft',filters});
    assert.equal(countMeasure.value,'2');
+   const lineage=await repo.lineage({objectId:'orders',mode:'draft'});
+   assert.equal(lineage.objectName,'订单');
+   const amountProp=lineage.properties.find(p=>p.propertyId==='p_amount')!;
+   assert.deepEqual(amountProp.sources,[{sourceName:'file',sourceEntity:'CSV',sourceField:'amount'}]);
+   assert.deepEqual(amountProp.measures.map(m=>m.aggregation),['sum','avg']);
    let escaped:any;
    await repo.withBoundObjectReader({objectId:'orders',mode:'draft'},async reader=>{
     escaped=reader;reader.fields[0].id='tampered';reader.selection.objectId='other';

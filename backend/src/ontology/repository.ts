@@ -277,6 +277,34 @@ export class OntologyRepository {
     const value=aggregation==='sum'?result.sums[propertyId!]:result.aggregates[`${aggregation}:${propertyId}`];
     return {measureId,name,objectId,aggregation,propertyId,value,matchingCount:result.matchingCount,mode,modelVersion:result.modelVersion,revision:result.revision};
   }
+  async lineage(input:unknown){
+    const b=(input&&typeof input==='object')?input as Record<string,unknown>:{};
+    const objectId=b.objectId;if(typeof objectId!=='string'||!objectId.trim()||objectId.length>200)throw new DomainError('对象标识无效。',422,'INVALID_LINEAGE');
+    const mode=b.mode===undefined?'draft':b.mode;if(mode!=='draft'&&mode!=='published')throw new DomainError('血缘读取模式无效。',422,'INVALID_LINEAGE');
+    const version=b.version;if(version!==undefined&&(typeof version!=='string'||!version.trim()))throw new DomainError('血缘版本无效。',422,'INVALID_LINEAGE');
+    return this.transaction(async(_tx,snapshot)=>{
+      const model=snapshot.model;
+      let working:any=model.working,modelVersion:string|null=null;
+      if(mode==='published'){
+        const releases=formalObjectReleases(model,objectId);
+        const release=version?releases.find(r=>r.version===version):releases.at(-1);
+        if(!release||release.deleted)throw new DomainError('指定正式版本不可读取。',404,'RELEASE_NOT_FOUND');
+        working=release.snapshot??{};modelVersion=release.version;
+      }
+      const object=(working.objects??[]).find((o:any)=>o.id===objectId);
+      if(!object)throw new DomainError('本体不存在。',404,'OBJECT_NOT_FOUND');
+      const bindings=(working.bindings??[]).filter((b:any)=>b.objectId===objectId);
+      const measures=(working.measures??[]).filter((m:any)=>m.objectId===objectId);
+      const sourceName=(id:unknown)=>{const s=((model as any).sources??[]).find((x:any)=>x.id===id);return typeof s?.name==='string'?s.name:String(id);};
+      const properties=(object.properties??[]).map((p:any)=>{
+        const mapped=[] as {sourceName:string;sourceEntity:string;sourceField:string}[];
+        for(const binding of bindings)for(const m of (binding.mappings??[]))if(m.propertyId===p.id)mapped.push({sourceName:sourceName(binding.sourceId),sourceEntity:String(binding.sourceEntity??''),sourceField:String(m.sourceField??'')});
+        const measuresFor=measures.filter((m:any)=>m.propertyId===p.id).map((m:any)=>({measureId:String(m.id),name:typeof m.name==='string'?m.name:String(m.id),aggregation:String(m.aggregation)}));
+        return {propertyId:p.id,name:typeof p.name==='string'?p.name:String(p.id),type:typeof p.type==='string'?p.type:'string',origin:typeof p.origin==='string'?p.origin:'source',sources:mapped,measures:measuresFor};
+      });
+      return {objectId,objectName:typeof object.name==='string'?object.name:objectId,mode,modelVersion,revision:snapshot.revision,properties};
+    },'read');
+  }
   /** Recognition shares the authorization and workspace lock of every model mutation. */
   withRecognitionTransaction<T>(fn:(tx:Tx,snapshot:OntologySnapshot,scope:RuntimeConfig)=>Promise<T>,action:'read'|'write'='write',dataAction:'read'|'write'='read'):Promise<T>{return this.transaction(async(tx,snapshot)=>{if(this.authorize){await requireFullDataAccess(tx,this.config);if(dataAction==='write')await requireFullDataAccess(tx,this.config,'write');}return fn(tx,snapshot,this.config);},action);}
   /** Reader and all scan callbacks are confined to this authorized workspace transaction. */
