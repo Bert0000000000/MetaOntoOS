@@ -70,6 +70,7 @@ export function AppPage({service,ontology,query}:{service:ApplicationService;ont
  const run=(kind:'query'|'create')=>setOperation({key:requestKey,kind,nonce:Date.now()});
  const nextPage=()=>listReader.more();
  return <main className="moo-application" data-testid="application-frontend" data-metaontoos-main="APP" data-clock={clock}>
+  <div className="moo-application-content" data-metaontoos-scroll data-metaontoos-input-bounds>
   <header><p>应用中心 · 正式业务操作</p><h1>提案、人工确认与执行</h1><p>从完整查询定位目标，核对差异后明确确认，再执行并读取实际回执。</p></header>
   <section className="moo-app-compose"><h2>正式动作与查询</h2><label>正式对象版本 / 动作 / 流程<select aria-label="正式动作" value={selectionKey} onChange={e=>{workflow.clear();setSelectionKey(e.target.value);}}><option value="">选择正式动作…</option>{options.map(o=><option key={o.key} value={o.key}>{o.label}</option>)}</select></label>
    {!options.length&&model&&<p>暂无正式动作。请在本体中心定义、核对并发布。</p>}
@@ -81,5 +82,6 @@ export function AppPage({service,ontology,query}:{service:ApplicationService;ont
    {result&&<section data-testid="application-query-result"><h3>完整查询结果</h3><p>全部 {result.totalRows} 条 · 匹配 {result.matchingCount} 条 · complete=true · 版本 {result.modelVersion}</p><p>精确合计：{JSON.stringify(result.sums)}</p><div className="moo-app-scroll"><table><thead><tr>{result.fields.map(f=><th key={f.id}>{f.name} ({f.id})</th>)}</tr></thead><tbody>{result.rows.map(r=><tr key={r.canonicalRowId}>{result.fields.map(f=><td key={f.id}>{printable(r.values[f.id]??null)}</td>)}</tr>)}</tbody></table></div><p>读取于 {result.readAt}。执行后点击查询重新读取。</p></section>}
   </section>
   <div className="moo-app-workspace"><aside><h2>持久化提案</h2><button disabled={listBusy} onClick={()=>setRefresh(v=>v+1)}>刷新提案列表</button>{listBusy&&<p role="status">读取列表…</p>}{listError&&<p role="alert">{listError}</p>}{list?.items.map(p=><button className="moo-app-list-item" key={p.id} aria-pressed={state.id===p.id} onClick={()=>{void workflow.select(p.id);}}><strong>{statuses[p.status]}</strong><span>{p.selection.objectId} v{p.selection.version}</span><span>{p.targetCount} 条 · {p.amount}</span><small>{p.id}</small></button>)}{list?.nextCursor&&<button disabled={listBusy} onClick={()=>void nextPage()}>读取下一页</button>}</aside><ProposalDetail definitions={proposalDefinitions(model,state.view?.proposal.request)} state={state} onConfirm={()=>void workflow.confirm()} onExecute={()=>void workflow.execute()} onRefresh={()=>void workflow.recover()}/></div>
+  </div>
  </main>;
 }
