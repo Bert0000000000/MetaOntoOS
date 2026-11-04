@@ -69,6 +69,15 @@ function table(sheet,rows){
 }
 function columnIndex(reference){const letters=/^([A-Z]+)[1-9][0-9]*$/.exec(reference)?.[1];if(!letters)fail('单元格坐标无效。');let value=0;for(const char of letters)value=value*26+char.charCodeAt(0)-64;limit(value<=L.columns,'单元格列坐标超限。');return value-1;}
 function texts(value){if(value===undefined)return '';if(typeof value==='string'||typeof value==='number')return String(value);if(Array.isArray(value))return value.map(texts).join('');return Object.entries(value).filter(([key])=>!key.startsWith('@')).map(([key,v])=>key==='t'||key==='#text'?texts(v):typeof v==='object'?texts(v):'').join('');}
+/** Builtin Excel number formats that render a date or time. */
+const BUILTIN_TIME_FORMATS=new Set([18,19,20,21,45,46,47]);
+const BUILTIN_DATE_FORMATS=new Set([14,15,16,17,22,27,28,29,30,31,32,33,34,35,36,50,51,52,53,54,55,56,57,58]);
+/** Date detection ignores literals/brackets so a quoted "m" or [Red] cannot fake a date. */
+function dateFormatKind(code){const plain=String(code).replace(/"[^"]*"/g,'').replace(/\\./g,'').replace(/\[[^\]]*\]/g,'').replace(/general/gi,'');if(/[ymd]/i.test(plain))return 'date';if(/[hs]/i.test(plain))return 'time';return undefined;}
+/** Excel serial to ISO text; the 1900 system keeps its leap-day offset, 1904 is a plain epoch. */
+function excelSerial(value,date1904){const n=typeof value==='number'?value:Number(value);if(!Number.isFinite(n)||n<0||n>2958465.99999)return undefined;const epoch=date1904?Date.UTC(1904,0,1):n>=60?Date.UTC(1899,11,30):Date.UTC(1899,11,31);const moment=new Date(epoch+Math.round(n*86400000));if(Number.isNaN(moment.getTime()))return undefined;const iso=moment.toISOString();return iso.slice(11,19)==='00:00:00'?iso.slice(0,10):iso.slice(0,19);}
+/** Time-only cells keep their time-of-day instead of becoming a 1899 date. */
+function excelTime(value){const n=Number(value);if(!Number.isFinite(n)||n<0||n>1)return undefined;const seconds=Math.round((n%1)*86400)%86400,pad=part=>String(part).padStart(2,'0');return `${pad(Math.floor(seconds/3600))}:${pad(Math.floor(seconds%3600/60))}:${pad(seconds%60)}`;}
 async function office(){
   const parts=await archive(),required=key=>{if(!parts.has(key))fail('Office 文档缺少必要内容。');return parts.get(key);};
   if(format==='docx'){
@@ -83,6 +92,10 @@ async function office(){
   const book=xml(required('xl/workbook.xml')),relationships=xml(required('xl/_rels/workbook.xml.rels'));
   const sheets=list(book.workbook?.sheets?.sheet);limit(sheets.length>0&&sheets.length<=L.sheets,`工作表数量需要在1到${L.sheets}之间。`);
   const rels=list(relationships.Relationships?.Relationship),strings=parts.has('xl/sharedStrings.xml')?list(xml(parts.get('xl/sharedStrings.xml')).sst?.si).map(texts):[];
+  const styles=parts.has('xl/styles.xml')?xml(parts.get('xl/styles.xml')):undefined;
+  const date1904=['1','true'].includes(String(book.workbook?.workbookPr?.['@date1904']??'').toLowerCase());
+  const customFormats=new Map(list(styles?.styleSheet?.numFmts?.numFmt).map(item=>[String(item['@numFmtId']??''),dateFormatKind(item['@formatCode']??'')]).filter(([,kind])=>kind));
+  const dateStyles=list(styles?.styleSheet?.cellXfs?.xf).map(item=>{const id=Number(item['@numFmtId']??'0');return BUILTIN_TIME_FORMATS.has(id)?'time':BUILTIN_DATE_FORMATS.has(id)?'date':customFormats.get(String(id));});
   const tables=[];let totalCells=0,totalText=0;
   for(const sheet of sheets){
     const rel=rels.find(r=>r['@Id']===sheet['@id']);if(!rel||rel['@TargetMode']==='External')fail('工作表关系无效。');
@@ -92,6 +105,7 @@ async function office(){
       for(const cell of list(row.c)){const reference=String(cell['@r']),c=columnIndex(reference);if(Number(reference.match(/[0-9]+$/)?.[0])!==n||c<=previous)fail('单元格坐标重复或不属于当前行。');previous=c;
         limit(++totalCells<=L.cells,`工作簿单元格数量超过${L.cells}。`);while(values.length<=c)values.push('');
         let value=cell['@t']==='s'?strings[Number(cell.v)]:cell['@t']==='inlineStr'?texts(cell.is):cell['@t']==='b'?(cell.v==='1'?'true':'false'):cell.v??'';
+        if((cell['@t']===undefined||cell['@t']==='n')&&cell.v!==undefined){const kind=dateStyles[Number(cell['@s']??-1)];if(kind==='time'){const converted=excelTime(cell.v);if(converted!==undefined)value=converted;}else if(kind==='date'){const converted=excelSerial(cell.v,date1904);if(converted!==undefined)value=converted;}}
         if(value===undefined)fail('共享字符串引用无效。');values[c]=String(value);totalText+=values[c].length;limit(totalText<=L.tableText,`表格提取文本超过${L.tableText}字符。`);
       }rows.push({row:n,values});
     }
