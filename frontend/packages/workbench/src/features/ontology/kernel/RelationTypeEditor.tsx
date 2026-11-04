@@ -23,5 +23,17 @@ export function RelationTypeEditor({value,objectTypes,readonly,onChange,onRemove
    </fieldset>;
   })}
   <button type="button" onClick={()=>change(v=>v.roles.push({id:'',objectTypeIds:[],min:1,max:1}))}>添加参与角色</button>
+  <fieldset className="model-relation-properties"><legend>关系属性</legend>
+   <p className="model-muted">关系属性描述这条关联本身（例如 BOM 单台用量、生效日期），不是任一参与对象的属性。</p>
+   {(value.properties??[]).map((property,p)=><div className="model-property-row" key={p}>
+    <label>关系属性 {p+1} 标识<input name={`relation-${index}-property-${p}-id`} maxLength={128} value={property.id} onChange={e=>change(v=>{((v.properties??=[])[p]).id=e.target.value;})}/></label>
+    <label>关系属性 {p+1} 显示名<input name={`relation-${index}-property-${p}-name`} maxLength={120} value={property.name??''} onChange={e=>change(v=>{((v.properties??=[])[p]).name=e.target.value;})}/></label>
+    <label>关系属性 {p+1} 数据类型<select name={`relation-${index}-property-${p}-kind`} value={property.kind} onChange={e=>change(v=>{((v.properties??=[])[p]).kind=e.target.value as NonNullable<RelationType['properties']>[number]['kind'];})}><option value="string">文本</option><option value="number">数字</option><option value="boolean">布尔值</option><option value="date">日期</option><option value="enum">枚举</option><option value="reference">对象引用</option></select></label>
+    <label>关系属性 {p+1} 说明<input name={`relation-${index}-property-${p}-description`} maxLength={240} value={property.description??''} onChange={e=>change(v=>{((v.properties??=[])[p]).description=e.target.value;})}/></label>
+    <label className="model-checkbox"><input type="checkbox" name={`relation-${index}-property-${p}-required`} checked={property.required} onChange={e=>change(v=>{((v.properties??=[])[p]).required=e.target.checked;})}/>是否必填</label>
+    <button type="button" onClick={()=>change(v=>{(v.properties??[]).splice(p,1);if(v.properties?.length===0)delete v.properties;})}>移除关系属性 {property.id||p+1}</button>
+   </div>)}
+   <button type="button" onClick={()=>change(v=>{(v.properties??=[]).push({id:'',kind:'string',required:false});})}>添加关系属性到{value.id||'关系类型 '+(index+1)}</button>
+  </fieldset>
  </fieldset>;
 }

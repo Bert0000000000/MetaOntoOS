@@ -4,7 +4,7 @@ export type PropertyKind = 'string'|'number'|'boolean'|'date'|'enum'|'reference'
 export type PropertyDefinition = {id:string;kind:PropertyKind;required:boolean;name?:string;key?:string;origin?:string;description?:string};
 export type ObjectType = {id:string;properties:PropertyDefinition[];name?:string;key?:string;parentId?:string;description?:string};
 export type RoleDefinition = {id:string;objectTypeIds:string[];min:number;max:number;maxRelationsPerObject?:number};
-export type RelationType = {id:string;roles:RoleDefinition[];name?:string;from?:string;to?:string;cardinality?:string;direction?:string;condition?:string;description?:string};
+export type RelationType = {id:string;roles:RoleDefinition[];properties?:PropertyDefinition[];name?:string;from?:string;to?:string;cardinality?:string;direction?:string;condition?:string;description?:string};
 /**
  * Typed contracts for the model partitions the graph core does not model as nodes.
  * They are validated before a draft or a publication reaches the authority, so an action, flow
@@ -30,7 +30,8 @@ export type ModelCheck = {model:ModelRef;revision:number;status:ModelRecord['sta
 export type ObjectInput = {objectId:string;model:ModelRef;typeId:string;values:Record<string,string|number|boolean>};
 export type SourceRef={kind:'http-snapshot';datasetId:string;sourceId:string;runId:string;row:number;keyDigest:string;inputDigest:string;mappingRunId:string;planDigest:string}|{kind:'file-asset';datasetId:string;assetId:string;row:number;keyDigest:string;inputDigest:string;mappingRunId:string;planDigest:string};
 export type ObjectRecord = ObjectInput & {revision:number;source?:SourceRef};
-export type RelationInput = {relationId:string;model:ModelRef;typeId:string;participants:Array<{roleId:string;objectId:string}>;authority:{kind:'platform'}};
+export type RelationValue = string|number|boolean;
+export type RelationInput = {relationId:string;model:ModelRef;typeId:string;participants:Array<{roleId:string;objectId:string}>;values?:Record<string,RelationValue>;authority:{kind:'platform'}};
 export type RelationRecord = Omit<RelationInput,'participants'> & {revision:number;participants:Array<{roleId:string;objectId:string;objectRevision:number}>};
 export type Command = {workspaceId:string;operationId:string;expectedRevision:number} & (
   | {kind:'saveModel';payload:ModelDefinition}|{kind:'publishModel';payload:ModelKey}

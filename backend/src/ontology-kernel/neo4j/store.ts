@@ -74,9 +74,12 @@ class GraphTransaction implements KernelTransaction {
     const properties=await this.query(`MATCH (m:OntoKernelModelRevision {namespace:$namespace,workspaceId:$workspaceId,key:$key})-[:HAS_OBJECT_TYPE]->(t:OntoKernelObjectType {namespace:$namespace,workspaceId:$workspaceId})-[:HAS_PROPERTY]->(p:OntoKernelPropertyDefinition {namespace:$namespace,workspaceId:$workspaceId}) RETURN t.id AS typeId,properties(p) AS p ORDER BY p.position`,{key:r.key});
     const relations=await this.query(`MATCH (m:OntoKernelModelRevision {namespace:$namespace,workspaceId:$workspaceId,key:$key})-[:HAS_RELATION_TYPE]->(t:OntoKernelRelationType {namespace:$namespace,workspaceId:$workspaceId}) RETURN properties(t) AS t ORDER BY t.position`,{key:r.key});
     const roles=await this.query(`MATCH (m:OntoKernelModelRevision {namespace:$namespace,workspaceId:$workspaceId,key:$key})-[:HAS_RELATION_TYPE]->(t:OntoKernelRelationType {namespace:$namespace,workspaceId:$workspaceId})-[:HAS_ROLE]->(r:OntoKernelRoleDefinition {namespace:$namespace,workspaceId:$workspaceId}) RETURN t.id AS typeId,properties(r) AS r ORDER BY r.position`,{key:r.key});
+    // Revisions written before 2026-11-16 have no relation properties; the list is then empty and
+    // the definition keeps exactly its historical shape.
+    const relationProperties=await this.query(`MATCH (m:OntoKernelModelRevision {namespace:$namespace,workspaceId:$workspaceId,key:$key})-[:HAS_RELATION_TYPE]->(t:OntoKernelRelationType {namespace:$namespace,workspaceId:$workspaceId})-[:HAS_PROPERTY]->(p:OntoKernelPropertyDefinition {namespace:$namespace,workspaceId:$workspaceId}) RETURN t.id AS typeId,properties(p) AS p ORDER BY p.position`,{key:r.key});
     return {revision:r.revision,status:r.status,digest:r.digest,definition:{modelId:r.modelId,version:r.version,
       objectTypes:types.map(({t})=>({id:t.id,properties:properties.filter(p=>p.typeId===t.id).map(({p})=>({id:p.id,kind:p.kind,required:p.required}))})),
-      relationTypes:relations.map(({t})=>({id:t.id,roles:roles.filter(role=>role.typeId===t.id).map(({r})=>({id:r.id,objectTypeIds:r.objectTypeIds,min:r.min,max:r.max,...(r.maxRelationsPerObject===undefined?{}:{maxRelationsPerObject:r.maxRelationsPerObject})}))}))}};
+      relationTypes:relations.map(({t})=>{const declared=relationProperties.filter(property=>property.typeId===t.id).map(({p})=>({id:p.id,kind:p.kind,required:p.required}));return {id:t.id,roles:roles.filter(role=>role.typeId===t.id).map(({r})=>({id:r.id,objectTypeIds:r.objectTypeIds,min:r.min,max:r.max,...(r.maxRelationsPerObject===undefined?{}:{maxRelationsPerObject:r.maxRelationsPerObject})})),...(declared.length?{properties:declared}:{})};})}};
   }
   async hasModelRevision(key:ModelKey,revision:number):Promise<boolean>{
     const [row]=await this.query('MATCH (r:OntoKernelModelRevision {namespace:$namespace,workspaceId:$workspaceId,key:$key}) RETURN count(r) AS n',{key:this.key('modelRevision',key.modelId,key.version,revision)});
@@ -113,6 +116,11 @@ class GraphTransaction implements KernelTransaction {
       await this.query(`MATCH (m:OntoKernelModelRevision {namespace:$namespace,workspaceId:$workspaceId,key:$revisionKey})
         MERGE (t:OntoKernelEntity:OntoKernelRelationType {key:$typeKey}) SET t.namespace=$namespace,t.workspaceId=$workspaceId,t.id=$id,t.position=$position
         MERGE (m)-[:HAS_RELATION_TYPE]->(t)`,{revisionKey,typeKey,id:type.id,position});
+      // Relation properties live on the association type. A distinct key prefix keeps them from
+      // colliding with an object property that happens to share the same type id and property id.
+      for(const [position,p] of (type.properties??[]).entries())await this.query(`MATCH (t:OntoKernelRelationType {namespace:$namespace,workspaceId:$workspaceId,key:$typeKey})
+        MERGE (p:OntoKernelEntity:OntoKernelPropertyDefinition {key:$key}) SET p.namespace=$namespace,p.workspaceId=$workspaceId,p.id=$id,p.kind=$kind,p.required=$required,p.position=$position
+        MERGE (t)-[:HAS_PROPERTY]->(p)`,{typeKey,key:this.key('relationProperty',d.modelId,d.version,record.revision,type.id,p.id),id:p.id,kind:p.kind,required:p.required,position});
       for(const [position,role] of type.roles.entries()){
         const roleKey=this.key('role',d.modelId,d.version,record.revision,type.id,role.id);
         await this.query(`MATCH (t:OntoKernelRelationType {namespace:$namespace,workspaceId:$workspaceId,key:$typeKey})
@@ -154,7 +162,8 @@ class GraphTransaction implements KernelTransaction {
     if(result?.written!==records.length)throw new KernelError('STORE_PROTOCOL_FAILED','Incomplete batch');
   }
   private relation(row:{r:any;participants:any[]}):RelationRecord {
-    const r=row.r;return {relationId:r.relationId,revision:r.revision,typeId:r.typeId,model:{modelId:r.modelId,version:r.modelVersion,digest:r.modelDigest},authority:{kind:r.authorityKind},participants:row.participants};
+    const r=row.r,values=typeof r.valuesJson==='string'?JSON.parse(r.valuesJson) as Record<string,string|number|boolean>:undefined;
+    return {relationId:r.relationId,revision:r.revision,typeId:r.typeId,model:{modelId:r.modelId,version:r.modelVersion,digest:r.modelDigest},...(values&&Object.keys(values).length?{values}:{}),authority:{kind:r.authorityKind},participants:row.participants};
   }
   private async relations(key:string|null,revision?:number):Promise<RelationRecord[]>{
     const rows=await this.query(`MATCH (i:OntoKernelRelation {namespace:$namespace,workspaceId:$workspaceId})-[:HAS_REVISION]->(r:OntoKernelRelationRevision {namespace:$namespace,workspaceId:$workspaceId})
@@ -169,9 +178,9 @@ class GraphTransaction implements KernelTransaction {
     const revisionKey=this.key('relationRevision',record.relationId,record.revision);
     await this.query(`MATCH (m:OntoKernelModelRevision {namespace:$namespace,workspaceId:$workspaceId,modelId:$modelId,version:$modelVersion,digest:$modelDigest,status:'published'})-[:HAS_RELATION_TYPE]->(t:OntoKernelRelationType {namespace:$namespace,workspaceId:$workspaceId,id:$typeId})
       MERGE (i:OntoKernelEntity:OntoKernelRelation {key:$key}) ON CREATE SET i.namespace=$namespace,i.workspaceId=$workspaceId,i.relationId=$relationId
-      CREATE (r:OntoKernelEntity:OntoKernelRelationRevision {key:$revisionKey,namespace:$namespace,workspaceId:$workspaceId,relationId:$relationId,revision:$revision,typeId:$typeId,modelId:$modelId,modelVersion:$modelVersion,modelDigest:$modelDigest,authorityKind:$authorityKind})
+      CREATE (r:OntoKernelEntity:OntoKernelRelationRevision {key:$revisionKey,namespace:$namespace,workspaceId:$workspaceId,relationId:$relationId,revision:$revision,typeId:$typeId,modelId:$modelId,modelVersion:$modelVersion,modelDigest:$modelDigest,authorityKind:$authorityKind,valuesJson:$valuesJson})
       CREATE (i)-[:HAS_REVISION]->(r) CREATE (r)-[:INSTANCE_OF]->(t) CREATE (r)-[:USES_MODEL]->(m) SET i.currentRevision=$revision`,{
-      key:this.key('relation',record.relationId),revisionKey,relationId:record.relationId,revision:record.revision,typeId:record.typeId,modelId:record.model.modelId,modelVersion:record.model.version,modelDigest:record.model.digest,authorityKind:record.authority.kind});
+      key:this.key('relation',record.relationId),revisionKey,relationId:record.relationId,revision:record.revision,typeId:record.typeId,modelId:record.model.modelId,modelVersion:record.model.version,modelDigest:record.model.digest,authorityKind:record.authority.kind,valuesJson:record.values&&Object.keys(record.values).length?JSON.stringify(record.values):null});
     for(const [position,p] of record.participants.entries())await this.query(`MATCH (r:OntoKernelRelationRevision {namespace:$namespace,workspaceId:$workspaceId,key:$revisionKey}), (o:OntoKernelObjectRevision {namespace:$namespace,workspaceId:$workspaceId,key:$objectKey})
       CREATE (r)-[:PARTICIPANT {roleId:$roleId,objectRevision:$objectRevision,position:$position}]->(o)`,{revisionKey,objectKey:this.key('objectRevision',p.objectId,p.objectRevision),...p,position});
   }

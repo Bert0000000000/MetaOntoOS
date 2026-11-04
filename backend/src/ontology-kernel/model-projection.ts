@@ -34,8 +34,9 @@ const bounds = (cardinality: string): {from: number; to: number} => {
 
 const text = (value: unknown) => (typeof value === 'string' ? value : undefined);
 
-function objectType(object: Record<string, any>): ObjectType {
-  const properties: PropertyDefinition[] = (Array.isArray(object.properties) ? object.properties : []).map((property: any) => ({
+/** Object and relation properties share one definition shape; both sides of an association use it. */
+function propertyDefinition(property: any): PropertyDefinition {
+  return {
     id: property.id,
     kind: KINDS[property.type] ?? fail('UNSUPPORTED_PROPERTY_TYPE'),
     required: property.required === true,
@@ -43,7 +44,11 @@ function objectType(object: Record<string, any>): ObjectType {
     ...(text(property.key) === undefined ? {} : {key: property.key}),
     ...(text(property.origin) === undefined ? {} : {origin: property.origin}),
     ...(text(property.description) === undefined ? {} : {description: property.description}),
-  }));
+  };
+}
+
+function objectType(object: Record<string, any>): ObjectType {
+  const properties: PropertyDefinition[] = (Array.isArray(object.properties) ? object.properties : []).map(propertyDefinition);
   return {
     id: object.id,
     properties,
@@ -62,9 +67,11 @@ function relationType(relation: Record<string, any>): RelationType {
     {id: 'from', objectTypeIds: [relation.from], min: 1, max: from},
     {id: 'to', objectTypeIds: [relation.to], min: 0, max: to},
   ];
+  const properties: PropertyDefinition[] = (Array.isArray(relation.properties) ? relation.properties : []).map(propertyDefinition);
   return {
     id: relation.id,
     roles,
+    ...(properties.length ? {properties} : {}),
     ...(text(relation.name) === undefined ? {} : {name: relation.name}),
     from: relation.from,
     to: relation.to,

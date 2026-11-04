@@ -35,6 +35,15 @@ test('relationship editor supports permitted-type selection, cardinalities and o
  value={...value,roles:[{...value.roles[0],objectTypeIds:['旧产品']}]};view.render(props());assert.match(dataText(view.tree),/旧产品.*已移除/);change(view,'role-0-type-1','',false);assert.deepEqual(value.roles[0].objectTypeIds,[]);view.unmount();
 });
 
+test('relationship editor declares typed association properties such as per-unit BOM quantity',()=>{
+ let value={id:'组成',roles:[],properties:[]},view;const props=()=>({value,objectTypes:[{id:'产品',properties:[]}],readonly:false,onChange:v=>{value=v;view.render(props());},onRemove:()=>{}});view=driver.mount(driver.RelationTypeEditor,props());
+ dataButton(view.tree,'添加关系属性到组成').props.onClick();
+ change(view,'relation-0-property-0-id','单台用量');change(view,'relation-0-property-0-kind','number');change(view,'relation-0-property-0-required','',true);change(view,'relation-0-property-0-name','用量');change(view,'relation-0-property-0-description','每台产品的物料用量');
+ assert.deepEqual(value.properties,[{id:'单台用量',kind:'number',required:true,name:'用量',description:'每台产品的物料用量'}]);
+ assert.match(dataText(view.tree),/关系属性 1 标识/);assert.match(dataText(view.tree),/关系属性 1 数据类型/);assert.match(dataText(view.tree),/日期/);
+ dataButton(view.tree,'移除关系属性 单台用量').props.onClick();assert.equal(Object.hasOwn(value,'properties'),false);view.unmount();
+});
+
 test('workspace requires save and server check before explicit confirmation publishes immutable version',async t=>{
  let releaseCommand;
  const gate=new Promise(resolve=>{releaseCommand=resolve;}),calls=[],base=await service();

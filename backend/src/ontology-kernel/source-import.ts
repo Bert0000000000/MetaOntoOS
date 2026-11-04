@@ -33,7 +33,7 @@ export class SourceImportService {
     // no-ops instead of stacking revisions of the same edge.
     if(await tx.getRelation(relation.relationId))continue;
     const participants=relation.participants.map(participant=>{const object=objects.get(participant.objectId);if(!object)fail('OBJECT_NOT_FOUND');return object;});
-    records.push({relationId:relation.relationId,model:relation.model,typeId:relation.typeId,authority:relation.authority,revision:1,participants:validateRelation(relation,definition,participants,existing)});
+    records.push({relationId:relation.relationId,model:relation.model,typeId:relation.typeId,...(relation.values?{values:relation.values}:{}),authority:relation.authority,revision:1,participants:validateRelation(relation,definition,participants,existing)});
   }
   if(records.length)await tx.appendRelations(records);
  }
