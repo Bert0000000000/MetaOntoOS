@@ -40,11 +40,49 @@ export interface DataSourceList {
 }
 export interface DataSourceInspection extends DataSourceCheck {
   sourceId:string;columns:DataColumn[];rows:{row:number;values:string[]}[];
+  connector?:'http-json'|'postgresql';tables?:DataPostgresTable[];
+  serverVersion?:string;readOnly?:boolean;canRead?:boolean;
+  capabilities?:DataConnectorCapability;
+}
+
+/** PostgreSQL connector: password material is always a shared credential reference, never inline. */
+export type DataPostgresTls = {mode:'disable'|'require'|'verify-full'};
+export interface DataPostgresConfig {
+  host:string;port:number;database:string;schema:string;user:string;
+  auth:{kind:'password';credentialRef:string};tls:DataPostgresTls;
+}
+export interface DataPostgresSourceInput {
+  name:string;description:string;status:'active'|'disabled';
+  connector:DataConnectorRef;config:DataPostgresConfig;
+}
+export interface DataPostgresColumn {
+  name:string;dataType:string;udtName:string;nullable:boolean;ordinal:number;primaryKey:boolean;comparable:boolean;
+}
+export interface DataPostgresTable {schema:string;name:string;columns:DataPostgresColumn[];primaryKey:string[]}
+export interface DataPostgresCheck extends DataSourceCheck {
+  connector:'postgresql';serverVersion:string;readOnly:boolean;canRead:boolean;tables:DataPostgresTable[];
+}
+export interface DataPostgresSource extends DataPostgresSourceInput {
+  id:string;revision:number;createdAt:string;updatedAt:string;
+  check:DataPostgresCheck|null;capabilities:DataConnectorCapability;
+}
+export interface DataPostgresSourceList {
+  items:DataPostgresSource[];canManage:boolean;
+  credentials:{id:string;name:string;version:number}[];
+  allowedTargets:{host:string;port:number}[];
+}
+/** A dataset can only select a table that the checked source discovered. */
+export interface DataPostgresSelection {schema:string;table:string;keyColumns:string[];pageSize:number}
+export interface DataPostgresDiscovery {
+  sourceId:string;revision:number;credentialVersion:number|null;checkedAt:string;
+  serverVersion:string;readOnly:boolean;canRead:boolean;tables:DataPostgresTable[];
+  capabilities:DataConnectorCapability;
 }
 export interface DataSchedule {intervalMinutes:number;enabled:boolean}
 export interface DataDatasetInput {
   name:string;description:string;sourceId:string;sourceRevision:number;
   mode:'copy'|'live';fields:DataHttpField[];status:'active'|'disabled';schedule?:DataSchedule;
+  postgres?:DataPostgresSelection;
 }
 export interface DataDatasetSchedule {datasetId:string;name:string;intervalMinutes:number;lastSuccessAt:string|null;nextDueAt:string|null;due:boolean}
 export interface DataScheduleList {now:string;items:DataDatasetSchedule[]}
@@ -62,7 +100,7 @@ export interface DataIntegrationRun {
 }
 export interface DataIntegrationRunListItem extends DataIntegrationRun {datasetName:string}
 export interface DataDatasetDetail {
-  dataset:DataDataset;source:DataHttpSource;columns:DataColumn[];
+  dataset:DataDataset;source:DataHttpSource|DataPostgresSource;columns:DataColumn[];
   runs:DataIntegrationRun[];canManage:boolean;
 }
 export interface DataFileImportInput {requestId:string;files:{name:string;base64:string}[]}
@@ -84,7 +122,14 @@ export interface DataIntegrationService {
   resumeRun(id:string,input:{revision:number},signal?:AbortSignal):Promise<DataIntegrationRun>;
   rows(id:string,input?:{runId?:string;page?:number;pageSize?:number},signal?:AbortSignal):Promise<DataRowPage>;
   importFiles(input:DataFileImportInput,signal?:AbortSignal):Promise<DataFileImportResult>;
+  /** PostgreSQL connector operations are optional for the HTTP-oriented workbench. */
   connectors?(signal?:AbortSignal):Promise<{items:DataConnectorCapability[]}>;
+  postgresSources?(signal?:AbortSignal):Promise<DataPostgresSourceList>;
+  specPostgresConfig?(input:{config:unknown},signal?:AbortSignal):Promise<{connector:DataConnectorRef;config:DataPostgresConfig;capabilities:DataConnectorCapability}>;
+  createPostgresSource?(input:DataPostgresSourceInput&{requestId:string},signal?:AbortSignal):Promise<DataPostgresSource>;
+  savePostgresSource?(id:string,input:DataPostgresSourceInput&{revision:number},signal?:AbortSignal):Promise<DataPostgresSource>;
+  checkPostgresSource?(id:string,input:{revision:number},signal?:AbortSignal):Promise<DataSourceInspection>;
+  discoverPostgresSource?(id:string,input:{revision:number},signal?:AbortSignal):Promise<DataPostgresDiscovery>;
 }
 
 /** Stable integration metadata attached to an asset, separate from file recognition evidence. */

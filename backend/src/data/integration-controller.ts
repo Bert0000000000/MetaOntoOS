@@ -20,6 +20,12 @@ export function dataIntegrationController(resolve:(request:any)=>DataIntegration
  @Controller('api/data/integration')
  class DataIntegrationController {
   @Get('connectors') connectors(@Req() r:any,@Query() q:Record<string,unknown>){noQuery(q);return resolve(r).connectors!();}
+  @Post('connectors/postgresql/spec') @HttpCode(200) specPostgres(@Req() r:any,@Query() q:Record<string,unknown>,@Body() input:any){noQuery(q);return resolve(r).specPostgresConfig!(input);}
+  @Get('connectors/postgresql/sources') postgresSources(@Req() r:any,@Query() q:Record<string,unknown>){noQuery(q);return resolve(r).postgresSources!();}
+  @Post('connectors/postgresql/sources') @HttpCode(200) createPostgresSource(@Req() r:any,@Query() q:Record<string,unknown>,@Body() input:any){noQuery(q);return resolve(r).createPostgresSource!(input);}
+  @Put('connectors/postgresql/sources/:id') savePostgresSource(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>,@Body() input:any){noQuery(q);return resolve(r).savePostgresSource!(id,input);}
+  @Post('connectors/postgresql/sources/:id/check') @HttpCode(200) checkPostgresSource(@Req() r:any,@Res({passthrough:true}) response:any,@Param('id') id:string,@Query() q:Record<string,unknown>,@Body() input:any){noQuery(q);return cancellable(r,response,signal=>resolve(r).checkPostgresSource!(id,input,signal));}
+  @Post('connectors/postgresql/sources/:id/discover') @HttpCode(200) discoverPostgresSource(@Req() r:any,@Res({passthrough:true}) response:any,@Param('id') id:string,@Query() q:Record<string,unknown>,@Body() input:any){noQuery(q);return cancellable(r,response,signal=>resolve(r).discoverPostgresSource!(id,input,signal));}
   @Get('sources') sources(@Req() r:any,@Query() q:Record<string,unknown>){noQuery(q);return resolve(r).sources();}
   @Post('sources') @HttpCode(200) createSource(@Req() r:any,@Query() q:Record<string,unknown>,@Body() input:any){noQuery(q);return resolve(r).createSource(input);}
   @Put('sources/:id') saveSource(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>,@Body() input:any){noQuery(q);return resolve(r).saveSource(id,input);}

@@ -8,13 +8,14 @@ export {dataPostTemplateFingerprint,type DataNetworkPolicy} from './http-network
 type Address={address:string;family:number};
 const policyInvalid=():never=>{throw new DomainError('数据源网络批准配置无效。',422,'DATA_NETWORK_POLICY_INVALID');};
 const blocked=():never=>{throw new DomainError('数据源地址不在获准网络范围。',422,'DATA_DESTINATION_BLOCKED');};
-const canonicalAddress=(address:string):string=>isIP(address)===6?new URL('http://['+address+']/').hostname.slice(1,-1).toLowerCase():address;
+export const canonicalDataAddress=(address:string):string=>isIP(address)===6?new URL('http://['+address+']/').hostname.slice(1,-1).toLowerCase():address;
+const canonicalAddress=canonicalDataAddress;
 
 export function validateDataNetworkPolicy(value:DataNetworkPolicy):void{
   try{validateTrustedDataNetworkPolicy(value);}catch{policyInvalid();}
 }
 
-function publicAddress(address:string):boolean{
+export function publicDataAddress(address:string):boolean{
   if(address==='168.63.129.16')return false;
   if(isIP(address)===4){
     const [a,b]=address.split('.').map(Number) as [number,number];
@@ -26,8 +27,8 @@ function publicAddress(address:string):boolean{
   }
   return false;
 }
-function approvedAddress(address:string):boolean{
-  if(publicAddress(address))return true;
+export function approvedDataAddress(address:string):boolean{
+  if(publicDataAddress(address))return true;
   if(isIP(address)===4){
     const [a,b]=address.split('.').map(Number) as [number,number];
     return a===127||a===10||a===172&&b>=16&&b<=31||a===192&&b===168;
@@ -51,7 +52,7 @@ export async function resolveDataDestination(resource:string,policy?:DataNetwork
   if(!Array.isArray(resolved)||!resolved.length||resolved.length>32||resolved.some(item=>{
     if(!item||!isIP(item.address)||isIP(item.address)!==item.family)return true;
     const address=canonicalAddress(item.address);
-    return pinned?!pinned.includes(address)||!approvedAddress(address):!publicAddress(address);
+    return pinned?!pinned.includes(address)||!approvedDataAddress(address):!publicDataAddress(address);
   }))blocked();
   return {url,address:{address:canonicalAddress(resolved[0]!.address),family:resolved[0]!.family},readOnlyPostTemplates};
 }

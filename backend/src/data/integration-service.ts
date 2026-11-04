@@ -1,12 +1,14 @@
 import {randomUUID} from 'node:crypto';
 import {DomainError} from '../ontology/domain.ts';
 import type {RuntimeConfig} from '../config.ts';
-import type {DataIntegrationService,DataSourceInspection} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
+import type {DataConnectorCapability,DataConnectorRef,DataHttpConfig,DataIntegrationService,DataPostgresCheck,DataPostgresConfig,DataPostgresSelection,DataSourceInspection} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
 import {DataIntegrationRepository} from './integration-repository.ts';
 import {DataIntegrationRunStore} from './integration-runs.ts';
 import {readHttpPage} from './http-transport.ts';
 import {discoverHttpFields,projectHttpRecords} from './http-domain.ts';
-import {connectorCatalog} from './connector-capabilities.ts';
+import {postgresFieldColumns,validatePostgresConfig,validatePostgresSelection} from './postgres-domain.ts';
+import {inspectPostgres,readPostgresPage} from './postgres-transport.ts';
+import {connectorCapability,connectorCatalog,sourceConnectorType} from './connector-capabilities.ts';
 import {integrationObject,integrationUuid,integrationDatasetId,integrationRevision,integrationLimits} from './integration-records.ts';
 
 export class DataIntegrationRuntime {
@@ -29,6 +31,30 @@ export class DataIntegrationServiceImpl implements DataIntegrationService {
  createSource:DataIntegrationService['createSource']=input=>this.repo.createSource(input);
  saveSource:DataIntegrationService['saveSource']=async(id,input)=>{const source=await this.repo.saveSource(id,input);if(source.status==='disabled')this.runtime.cancelSource(this.config.workspaceId,id);return source;};
  connectors:DataIntegrationService['connectors']=async()=>connectorCatalog();
+ postgresSources:DataIntegrationService['postgresSources']=()=>this.repo.postgresSources();
+ specPostgresConfig:DataIntegrationService['specPostgresConfig']=async input=>{
+  integrationObject(input,['config']);
+  const config=validatePostgresConfig(input.config);
+  return {connector:{type:'postgresql',version:1} as DataConnectorRef,config,capabilities:connectorCapability('postgresql') as DataConnectorCapability};
+ };
+ createPostgresSource:DataIntegrationService['createPostgresSource']=input=>this.repo.createPostgresSource(input);
+ savePostgresSource:DataIntegrationService['savePostgresSource']=async(id,input)=>{const source=await this.repo.savePostgresSource(id,input);if(source.status==='disabled')this.runtime.cancelSource(this.config.workspaceId,id);return source;};
+ checkPostgresSource:DataIntegrationService['checkPostgresSource']=async(id,input,signal)=>{
+  integrationUuid(id);integrationObject(input,['revision']);const revision=integrationRevision(input.revision),admitted=await this.repo.inspectionSource(id,revision);
+  if(admitted.source.connector?.type!=='postgresql')throw new DomainError('此来源不是数据库连接器。',422,'DATA_CONNECTOR_MISMATCH');
+  const authorized=await this.repo.authorizeSourceSend(id,revision),inspected=await inspectPostgres(admitted.source.config as DataPostgresConfig,this.config.dataNetwork,authorized.secret!,signal??AbortSignal.timeout(15000));
+  await this.assertSession();
+  return this.repo.saveInspection(id,{sourceId:id,revision,credentialVersion:authorized.version,checkedAt:new Date().toISOString(),fields:[],sampleCount:0,columns:[],rows:[],connector:'postgresql',serverVersion:inspected.serverVersion,readOnly:inspected.readOnly,canRead:inspected.canRead,tables:inspected.tables,capabilities:connectorCapability('postgresql')});
+ };
+ discoverPostgresSource:DataIntegrationService['discoverPostgresSource']=async(id,input,signal)=>{
+  integrationUuid(id);integrationObject(input,['revision']);const revision=integrationRevision(input.revision),admitted=await this.repo.inspectionSource(id,revision);
+  if(admitted.source.connector?.type!=='postgresql')throw new DomainError('此来源不是数据库连接器。',422,'DATA_CONNECTOR_MISMATCH');
+  const check=admitted.source.check as DataPostgresCheck|null;
+  if(check&&check.revision===revision&&check.credentialVersion===admitted.credentialVersion&&Array.isArray(check.tables))return {sourceId:id,revision,credentialVersion:admitted.credentialVersion,checkedAt:check.checkedAt,serverVersion:check.serverVersion,readOnly:check.readOnly,canRead:check.canRead,tables:check.tables,capabilities:connectorCapability('postgresql')};
+  await this.checkPostgresSource!(id,input,signal);
+  const refreshed=(await this.repo.inspectionSource(id,revision)).source.check as DataPostgresCheck;
+  return {sourceId:id,revision,credentialVersion:refreshed.credentialVersion,checkedAt:refreshed.checkedAt,serverVersion:refreshed.serverVersion,readOnly:refreshed.readOnly,canRead:refreshed.canRead,tables:refreshed.tables,capabilities:connectorCapability('postgresql')};
+ };
  datasets:DataIntegrationService['datasets']=()=>this.repo.datasets();
  schedules:DataIntegrationService['schedules']=()=>this.repo.schedules();
  runs:DataIntegrationService['runs']=(query,_signal)=>this.repo.listRuns({page:query?.page??1,pageSize:query?.pageSize??20,datasetId:query?.datasetId,status:query?.status});
@@ -39,11 +65,13 @@ export class DataIntegrationServiceImpl implements DataIntegrationService {
  importFiles:DataIntegrationService['importFiles']=(input,signal)=>this.repo.importFiles(input,signal);
  getRun:DataIntegrationService['getRun']=async id=>{integrationUuid(id);await this.runStore.getRun(id);await this.repo.recoverExpiredRuns();return this.runStore.getRun(id);};
  inspectSource:DataIntegrationService['inspectSource']=async(id,input,signal)=>{
-  integrationUuid(id);integrationObject(input,['revision']);const revision=integrationRevision(input.revision),admitted=await this.repo.inspectionSource(id,revision);let credentialVersion=admitted.credentialVersion;
-  const page=await readHttpPage(admitted.source.config,{policy:this.config.dataNetwork,position:{index:0,cursor:null},signal:signal??AbortSignal.timeout(12000),beforeSend:async()=>{await this.assertSession();const auth=await this.repo.authorizeSourceSend(id,revision);credentialVersion=auth.version;return auth.secret;}});
+  integrationUuid(id);integrationObject(input,['revision']);const revision=integrationRevision(input.revision),admitted=await this.repo.inspectionSource(id,revision);
+  if(admitted.source.connector?.type!=='http-json')throw new DomainError('此来源不是 HTTP 连接器，请使用数据库来源检查接口。',422,'DATA_CONNECTOR_MISMATCH');
+  let credentialVersion=admitted.credentialVersion;
+  const page=await readHttpPage(admitted.source.config as DataHttpConfig,{policy:this.config.dataNetwork,position:{index:0,cursor:null},signal:signal??AbortSignal.timeout(12000),beforeSend:async()=>{await this.assertSession();const auth=await this.repo.authorizeSourceSend(id,revision);credentialVersion=auth.version;return auth.secret;}});
   const fields=discoverHttpFields(page.records.slice(0,20));
   const projected=fields.length?projectHttpRecords(page.records.slice(0,20),fields):{columns:[],rows:page.records.slice(0,20).map((_record,index)=>({row:index+1,values:[]}))};
-  const result:DataSourceInspection={sourceId:id,revision,credentialVersion,checkedAt:new Date().toISOString(),fields,sampleCount:Math.min(page.records.length,20),columns:projected.columns,rows:projected.rows};await this.assertSession();return this.repo.saveInspection(id,result);
+  const result:DataSourceInspection={sourceId:id,revision,credentialVersion,checkedAt:new Date().toISOString(),fields,sampleCount:Math.min(page.records.length,20),columns:projected.columns,rows:projected.rows,connector:'http-json',capabilities:connectorCapability('http-json')};await this.assertSession();return this.repo.saveInspection(id,result);
  };
  private key(id:string){return this.config.workspaceId+':'+id;}
  private schedule(id:string){this.runtime.schedule(this.key(id),signal=>this.execute(id,signal));}
@@ -60,7 +88,15 @@ export class DataIntegrationServiceImpl implements DataIntegrationService {
     if(signal.aborted)throw new DomainError('数据运行已取消或超过执行时限。',409,'DATA_RUN_CANCELLED');
     if(run.checkpoint.done){await this.assertSession();await this.runStore.succeed(id,this.runtime.owner);break;}
     pageStarted=Date.now();
-    const page=await readHttpPage(run.snapshot.source.config,{policy:this.config.dataNetwork,position:{index:run.checkpoint.index,cursor:run.checkpoint.cursor},signal,beforeSend:async()=>{await this.assertSession();return this.runStore.authorizeSend(id,this.runtime.owner);}});
+    const source=run.snapshot.source;let page:Awaited<ReturnType<typeof readHttpPage>>;
+    if(sourceConnectorType(source)==='postgresql'){
+      const selection=run.snapshot.postgres as DataPostgresSelection|undefined,check=source.check as DataPostgresCheck|null;
+      if(!selection||!check||!Array.isArray(check.tables))throw new DomainError('数据库数据集的来源检查已失效，请重新检查来源。',409,'DATA_SOURCE_CHECK_REQUIRED');
+      const admitted=validatePostgresSelection(selection,check.tables),columns=[...new Set([...postgresFieldColumns(run.snapshot.fields,admitted.table),...admitted.selection.keyColumns])];
+      page=await readPostgresPage({config:source.config as DataPostgresConfig,policy:this.config.dataNetwork,table:{schema:admitted.selection.schema,table:admitted.selection.table},columns,keyColumns:admitted.selection.keyColumns,pageSize:admitted.selection.pageSize,fields:run.snapshot.fields,position:{index:run.checkpoint.index,cursor:run.checkpoint.cursor},signal,beforeSend:async()=>{await this.assertSession();return this.runStore.authorizeSend(id,this.runtime.owner);}});
+    }else{
+      page=await readHttpPage(source.config as DataHttpConfig,{policy:this.config.dataNetwork,position:{index:run.checkpoint.index,cursor:run.checkpoint.cursor},signal,beforeSend:async()=>{await this.assertSession();return this.runStore.authorizeSend(id,this.runtime.owner);}});
+    }
     const projected=projectHttpRecords(page.records,run.snapshot.fields,run.row_count+1);
     await this.assertSession();run=await this.runStore.appendPage(id,this.runtime.owner,page,projected,Date.now()-pageStarted);pageStarted=Date.now();
     if(page.done){await this.assertSession();await this.runStore.succeed(id,this.runtime.owner);break;}
@@ -70,7 +106,7 @@ export class DataIntegrationServiceImpl implements DataIntegrationService {
    const closing=this.runtime.isClosing(),cancelled=!closing&&(externalSignal.aborted||errorCode==='DATA_INTEGRATION_DISABLED');
    const status=closing?'interrupted':cancelled?'cancelled':'failed';
    const safe={code:closing?'DATA_RUN_INTERRUPTED':cancelled?'DATA_RUN_CANCELLED':errorCode,message:closing?'执行器关闭，本次运行中断，可核对检查点后恢复。':cancelled?'运行已取消，未更新可用版本。':known?error.message:'数据获取失败，未更新可用版本。'};
-   const retryable=closing||['DATA_HTTP_TIMEOUT','DATA_HTTP_NETWORK_ERROR','DATA_HTTP_RATE_LIMITED','DATA_HTTP_UNAVAILABLE'].includes(errorCode);
+   const retryable=closing||['DATA_HTTP_TIMEOUT','DATA_HTTP_NETWORK_ERROR','DATA_HTTP_RATE_LIMITED','DATA_HTTP_UNAVAILABLE','DATA_POSTGRES_TIMEOUT','DATA_POSTGRES_LOCK_TIMEOUT','DATA_POSTGRES_UNAVAILABLE'].includes(errorCode);
    await this.runStore.fail(id,this.runtime.owner,status,safe,retryable,Date.now()-pageStarted);
   }
  }

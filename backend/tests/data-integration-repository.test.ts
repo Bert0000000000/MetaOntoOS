@@ -15,7 +15,7 @@ import {DataIntegrationRunStore} from '../src/data/integration-runs.ts';
 import {readHttpPage} from '../src/data/http-transport.ts';
 import {projectHttpRecords} from '../src/data/http-domain.ts';
 import {assetIdentity} from '../src/data/domain.ts';
-import type {DataHttpSourceInput,DataIntegrationRun} from '../../frontend/packages/workbench/src/contracts/data-integration.ts';
+import type {DataHttpConfig,DataHttpSourceInput,DataIntegrationRun} from '../../frontend/packages/workbench/src/contracts/data-integration.ts';
 
 const finished=async(service:DataIntegrationServiceImpl,id:string)=>{
  for(let n=0;n<200;n++){const run=await service.getRun(id);if(!['pending','running'].includes(run.status))return run;await new Promise(resolve=>setTimeout(resolve,20));}
@@ -138,7 +138,7 @@ test('independent file and HTTP integration persist real facts, immutable versio
   await t.test('a crash after the terminal page resumes by committing the checkpoint without rereading the source',async()=>{
    const store=new DataIntegrationRunStore(config,repo.connection),owner=randomUUID();
    const started=await store.createRun(dataset.dataset.id,{requestId:randomUUID(),revision:dataset.dataset.revision,kind:'sync'},owner);let held=await store.execution(started.id,owner);assert.ok(held);
-   for(;;){const page=await readHttpPage(held!.snapshot.source.config,{policy:config.dataNetwork,position:{index:held!.checkpoint.index,cursor:held!.checkpoint.cursor},signal:AbortSignal.timeout(12000),beforeSend:()=>store.authorizeSend(started.id,owner)});held=await store.appendPage(started.id,owner,page,projectHttpRecords(page.records,held!.snapshot.fields,held!.row_count+1),1);if(page.done)break;}
+   for(;;){const page=await readHttpPage(held!.snapshot.source.config as DataHttpConfig,{policy:config.dataNetwork,position:{index:held!.checkpoint.index,cursor:held!.checkpoint.cursor},signal:AbortSignal.timeout(12000),beforeSend:()=>store.authorizeSend(started.id,owner)});held=await store.appendPage(started.id,owner,page,projectHttpRecords(page.records,held!.snapshot.fields,held!.row_count+1),1);if(page.done)break;}
    await admin`update metaontoos_data.integration_runs set lease_until=now()-interval '1 second' where workspace_id=${scope} and id=${started.id}`;
    const interrupted=await service.getRun(started.id);assert.equal(interrupted.status,'interrupted');seen.length=0;
    await service.resumeRun(started.id,{revision:interrupted.revision});const committed=await finished(service,started.id);assert.equal(committed.status,'succeeded');assert.equal(committed.rowCount,55);assert.equal(committed.pageCount,3);assert.deepEqual(seen,[]);
@@ -162,7 +162,7 @@ test('independent file and HTTP integration persist real facts, immutable versio
   await t.test('the final version transaction cannot pass an expired absolute execution deadline',async()=>{
    const before=(await service.getDataset(dataset.dataset.id)).dataset.currentRunId,store=new DataIntegrationRunStore(config,repo.connection),owner=randomUUID();
    const started=await store.createRun(dataset.dataset.id,{requestId:randomUUID(),revision:dataset.dataset.revision,kind:'sync'},owner);let held=await store.execution(started.id,owner);
-   for(;;){const page=await readHttpPage(held!.snapshot.source.config,{policy:config.dataNetwork,position:{index:held!.checkpoint.index,cursor:held!.checkpoint.cursor},signal:AbortSignal.timeout(12000),beforeSend:()=>store.authorizeSend(started.id,owner)});held=await store.appendPage(started.id,owner,page,projectHttpRecords(page.records,held!.snapshot.fields,held!.row_count+1),1);if(page.done)break;}
+   for(;;){const page=await readHttpPage(held!.snapshot.source.config as DataHttpConfig,{policy:config.dataNetwork,position:{index:held!.checkpoint.index,cursor:held!.checkpoint.cursor},signal:AbortSignal.timeout(12000),beforeSend:()=>store.authorizeSend(started.id,owner)});held=await store.appendPage(started.id,owner,page,projectHttpRecords(page.records,held!.snapshot.fields,held!.row_count+1),1);if(page.done)break;}
    await admin`update metaontoos_data.integration_runs set attempt_deadline=clock_timestamp()-interval '1 millisecond' where workspace_id=${scope} and id=${started.id}`;
    const priorRequests=seen.length;await assert.rejects(store.authorizeSend(started.id,owner),e=>(e as any).code==='DATA_RUN_LIMIT');assert.equal(seen.length,priorRequests);
    await assert.rejects(store.succeed(started.id,owner),e=>(e as any).code==='DATA_RUN_LIMIT');assert.equal((await service.getDataset(dataset.dataset.id)).dataset.currentRunId,before);

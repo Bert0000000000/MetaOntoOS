@@ -10,6 +10,10 @@ const uuid='[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA
 const uuidValue=new RegExp('^'+uuid+'$');
 const integrationRoutes=[
  [/^\/integration\/connectors$/,['GET']],
+ [/^\/integration\/connectors\/postgresql\/spec$/,['POST']],
+ [/^\/integration\/connectors\/postgresql\/sources$/,['GET','POST']],
+ [new RegExp('^/integration/connectors/postgresql/sources/'+uuid+'$'),['PUT']],
+ [new RegExp('^/integration/connectors/postgresql/sources/'+uuid+'/(?:check|discover)$'),['POST']],
  [/^\/integration\/sources$/,['GET','POST']],
  [new RegExp('^/integration/sources/'+uuid+'$'),['PUT']],
  [new RegExp('^/integration/sources/'+uuid+'/inspect$'),['POST']],

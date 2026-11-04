@@ -1,7 +1,8 @@
 import {isIP} from 'node:net';
 import {DomainError} from '../ontology/domain.ts';
 import type {DataColumn} from '../../../frontend/packages/workbench/src/contracts/data.ts';
-import type {DataDatasetInput,DataHttpAuth,DataHttpConfig,DataHttpField,DataHttpPagination,DataHttpSourceInput,DataJson} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
+import type {DataDatasetInput,DataHttpAuth,DataHttpConfig,DataHttpField,DataHttpPagination,DataHttpSourceInput,DataJson,DataPostgresSelection} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
+import {validatePostgresSelectionShape} from './postgres-domain.ts';
 
 const MAX_FIELDS=50,MAX_CELL_BYTES=16*1024,MAX_CONFIG_BYTES=16*1024;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -134,7 +135,7 @@ function fields(value:unknown,code:string):DataHttpField[]{
 }
 export function validateDatasetInput(value:unknown):DataDatasetInput{
   const code='INVALID_DATA_DATASET_INPUT',input=object(value,code);
-  keys(input,['name','description','sourceId','sourceRevision','mode','fields','status'],['requestId','revision','schedule'],code);metadata(input,code);
+  keys(input,['name','description','sourceId','sourceRevision','mode','fields','status'],['requestId','revision','schedule','postgres'],code);metadata(input,code);
   const labels=label(input,code);
   if(typeof input.sourceId!=='string'||!uuid.test(input.sourceId)||!Number.isSafeInteger(input.sourceRevision)||Number(input.sourceRevision)<0||input.mode!=='copy'&&input.mode!=='live')fail(code,'数据源、检查修订或获取模式无效。');
   let schedule:{intervalMinutes:number;enabled:boolean}|undefined;
@@ -143,7 +144,9 @@ export function validateDatasetInput(value:unknown):DataDatasetInput{
     if(!Number.isSafeInteger(value.intervalMinutes)||Number(value.intervalMinutes)<5||Number(value.intervalMinutes)>10080||typeof value.enabled!=='boolean')fail(code,'定时同步间隔须为 5 至 10080 分钟。');
     schedule={intervalMinutes:Number(value.intervalMinutes),enabled:value.enabled};
   }
-  return {...labels,sourceId:input.sourceId as string,sourceRevision:Number(input.sourceRevision),mode:input.mode as 'copy'|'live',fields:fields(input.fields,code),...(schedule?{schedule}:{})};
+  let postgres:DataPostgresSelection|undefined;
+  try{postgres=input.postgres===undefined?undefined:validatePostgresSelectionShape(input.postgres);}catch(error){if(error instanceof DomainError)fail(code,'数据库读取范围无效。');throw error;}
+  return {...labels,sourceId:input.sourceId as string,sourceRevision:Number(input.sourceRevision),mode:input.mode as 'copy'|'live',fields:fields(input.fields,code),...(schedule?{schedule}:{}),...(postgres?{postgres}:{})};
 }
 
 export function discoverHttpFields(records:unknown[]):DataHttpField[]{

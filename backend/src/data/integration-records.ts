@@ -1,8 +1,8 @@
 import {createHash,randomBytes} from 'node:crypto';
 import {DomainError} from '../ontology/domain.ts';
-import type {DataConnectorCapability,DataConnectorRef,DataDataset,DataDatasetInput,DataHttpSource,DataHttpSourceInput,DataHttpField,DataIntegrationRun} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
-import {connectorRef,sourceCapability} from './connector-capabilities.ts';
+import type {DataConnectorCapability,DataConnectorRef,DataDataset,DataDatasetInput,DataHttpSource,DataHttpSourceInput,DataHttpField,DataIntegrationRun,DataPostgresCheck,DataPostgresSelection,DataPostgresSource,DataPostgresSourceInput,DataSourceCheck} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
 import type {DataColumn} from '../../../frontend/packages/workbench/src/contracts/data.ts';
+import {connectorRef,sourceCapability,sourceConnectorType} from './connector-capabilities.ts';
 
 export const integrationLimits={pages:20,rows:2000,bytes:8*1024*1024,runMs:60000,active:2,attempts:3};
 export const integrationRecords=<T>(result:unknown)=>result as T[];
@@ -15,11 +15,15 @@ export function integrationObject(value:unknown,keys:string[]):Record<string,unk
 export function integrationUuid(value:unknown):string{if(typeof value!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(value))integrationInvalid('请求或来源标识格式无效。');return value as string;}
 export function integrationDatasetId(value:unknown):string{if(typeof value!=='string'||!/^[a-f0-9]{64}$/.test(value))integrationInvalid('数据集标识格式无效。');return value as string;}
 export function integrationRevision(value:unknown):number{if(!Number.isSafeInteger(value)||Number(value)<0)integrationInvalid('修订号格式无效。');return Number(value);}
-export interface SourceRow {id:string;revision:string|number;payload:DataHttpSourceInput&{check:DataHttpSource['check'];connector?:DataConnectorRef;capabilities?:DataConnectorCapability};created_at:Date|string;updated_at:Date|string;creation_fingerprint?:string}
+export type SourcePayload=(DataHttpSourceInput|DataPostgresSourceInput)&{check?:DataSourceCheck|DataPostgresCheck|null;connector?:DataConnectorRef;capabilities?:DataConnectorCapability};
+export interface SourceRow {id:string;revision:string|number;payload:SourcePayload;created_at:Date|string;updated_at:Date|string;creation_fingerprint?:string}
 export interface DatasetRow {id:string;source_id:string;revision:string|number;payload:DataDatasetInput;current_run_id:string|null;last_query_run_id:string|null;current_count:number;current_columns:DataColumn[];created_at:Date|string;updated_at:Date|string;source_name?:string;creation_fingerprint?:string}
-export interface RunSnapshot {source:DataHttpSource;fields:DataHttpField[];mode:'copy'|'live';columns:DataColumn[];actorId:string}
+export interface RunSnapshot {source:DataHttpSource|DataPostgresSource;fields:DataHttpField[];mode:'copy'|'live';columns:DataColumn[];actorId:string;postgres?:DataPostgresSelection}
 export interface RunRow {id:string;dataset_id:string;request_id:string;request_fingerprint:string;revision:string|number;kind:'sync'|'query';status:DataIntegrationRun['status'];actor_id:string;source_revision:string|number;dataset_revision:string|number;credential_version:string|number|null;snapshot:RunSnapshot;checkpoint:{index:number;cursor:string|null;seenCursors:string[];columns:DataColumn[];done?:boolean};attempt:number;page_count:number;row_count:number;total_bytes:number;response_bytes:number;elapsed_ms:number;complete:boolean;error:DataIntegrationRun['error'];resumable:boolean;cancel_requested:boolean;started_at:Date|string;finished_at:Date|string|null;lease_owner:string;lease_until:Date|string;attempt_deadline:Date|string}
-export const sourceView=(row:SourceRow):DataHttpSource=>({...row.payload,id:row.id,revision:Number(row.revision),createdAt:new Date(row.created_at).toISOString(),updatedAt:new Date(row.updated_at).toISOString(),connector:connectorRef(row.payload),capabilities:sourceCapability(row.payload),check:row.payload.check??null});
+export function sourceView(row:SourceRow):DataHttpSource|DataPostgresSource{
+  const connector=connectorRef(row.payload),capabilities=sourceCapability(row.payload),base={...row.payload,id:row.id,revision:Number(row.revision),createdAt:new Date(row.created_at).toISOString(),updatedAt:new Date(row.updated_at).toISOString(),connector,capabilities,check:row.payload.check??null};
+  return (sourceConnectorType(row.payload)==='postgresql'?base:{...base,connector:{type:'http-json',version:connector.version},check:row.payload.check??null}) as DataHttpSource|DataPostgresSource;
+}
 export const datasetView=(row:DatasetRow):DataDataset=>({...row.payload,id:row.id,revision:Number(row.revision),sourceName:row.source_name??'',currentRunId:row.current_run_id,lastQueryRunId:row.last_query_run_id,createdAt:new Date(row.created_at).toISOString(),updatedAt:new Date(row.updated_at).toISOString()});
 export const runView=(row:RunRow):DataIntegrationRun=>({id:row.id,datasetId:row.dataset_id,requestId:row.request_id,revision:Number(row.revision),kind:row.kind,status:row.status,attempt:row.attempt,sourceRevision:Number(row.source_revision),datasetRevision:Number(row.dataset_revision),credentialVersion:row.credential_version===null?null:Number(row.credential_version),startedAt:new Date(row.started_at).toISOString(),finishedAt:row.finished_at?new Date(row.finished_at).toISOString():null,pageCount:row.page_count,rowCount:row.row_count,complete:row.complete,error:row.error,canResume:row.resumable&&['failed','interrupted'].includes(row.status)&&row.attempt<integrationLimits.attempts});
 
