@@ -8,11 +8,16 @@ MetaOntoOS 是面向企业的本体驱动平台。项目先建设平台能力，
 
 当前版本处于 **开发版（pre-1.0）**，已有可运行的官网、登录、dsh 工作台、本体建模、文件数据资产管理与共享配置首批服务；应用中心及部分 AI 能力仍以交互原型或规划形态存在。本文中的“可用”均指开发环境中的实际实现，不代表生产部署完成。
 
+![平台首页：本体星图工作台](docs/assets/readme/platform-home.png)
+
+_平台首页：以本体星图呈现当前工作副本，支持搜索、下钻与对象详情，并在同一工作区发起对话。截图为开发环境示例数据。_
+
 ## 目录
 
 - [项目定位](#项目定位)
 - [设计原则](#设计原则)
 - [当前实现状态](#当前实现状态)
+- [界面样例](#界面样例)
 - [技术栈](#技术栈)
 - [系统架构](#系统架构)
 - [仓库结构](#仓库结构)
@@ -68,6 +73,32 @@ MetaOntoOS 采用“四个业务中心 + 一个共享配置中心”的组织方
 | 企业身份与生产部署 | 规划中 | 企业 SSO/MFA、多租户生产治理、高可用、备份恢复和容量治理仍待实施 |
 
 更细的交付边界和验收记录见 [开发记录](docs/development/) 与 [原型验证](docs/prototypes/verification/)。
+
+## 界面样例
+
+以下截图取自开发环境的实际运行页面，使用本地示例或隔离验收数据，不代表生产部署或真实企业数据；各图采集来源与日期见[截图素材说明](docs/assets/readme/README.md)。2026-10-18 起产品界面品牌名为 HuntianOS，早期验收截图采集时仍显示 MetaOntoOS。
+
+| 官网首页 | 登录平台 |
+| --- | --- |
+| <img src="docs/assets/readme/website-home.png" alt="官网首页" width="420"> | <img src="docs/assets/readme/website-login.png" alt="登录平台" width="420"> |
+| 公开官网：平台定位、问题探索、平台架构与联系入口，并提供进入工作台与登录入口 | 账号密码登录接入 Supabase Auth；业务权限另由共享配置与当前人员实时判定 |
+
+| 本体中心 | 数据中心 |
+| --- | --- |
+| <img src="docs/assets/readme/ontology-center.png" alt="本体中心" width="420"> | <img src="docs/assets/readme/data-center.png" alt="数据中心" width="420"> |
+| 对象目录、属性/关系/语义建模，草稿、核对、发布与恢复 | 按已发布模型读取对象与关系，追溯历史修订与来源物化证据 |
+
+| AI 中心 | 共享配置 |
+| --- | --- |
+| <img src="docs/assets/readme/ai-center.png" alt="AI 中心" width="420"> | <img src="docs/assets/readme/shared-config.png" alt="共享配置" width="420"> |
+| 方法与模型资源、模型登记与参数发布；员工执行与实际提供方调用尚未接通 | 人员与身份、角色与授权、执行确认策略、加密凭据与 dsh 运行配置 |
+
+| 应用中心（交互原型） | 移动端官网 |
+| --- | --- |
+| <img src="docs/assets/readme/application-center.png" alt="应用中心（交互原型）" width="420"> | <img src="docs/assets/readme/website-home-mobile.png" alt="移动端官网" width="220"> |
+| 应用容器、页面设计、流程/表单与动作确认原型；真实业务写执行尚未实现 | 390px 视口的官网布局 |
+
+工作台截图复用既有验收记录中的实际运行截图，完整报告仍保留在对应验证目录；刷新方式见[截图素材说明](docs/assets/readme/README.md)。
 
 ## 技术栈
 
@@ -183,9 +214,9 @@ npm run dev:status
 
 常用地址：
 
-- 官网：`http://127.0.0.1:3103/website/`
-- 登录：`http://127.0.0.1:3103/website/login`
-- 工作台：`http://127.0.0.1:3103/`
+- 官网：`http://127.0.0.1:3103/`
+- 登录：`http://127.0.0.1:3103/login`
+- 工作台：`http://127.0.0.1:3103/workbench`；未登录时跳转到登录页
 - 业务 API：`http://127.0.0.1:3104/`；就绪检查为 `GET /health`
 
 更新代码后使用 `npm run dev:restart`；`npm run dev:stop` 只停止由启动器登记且进程身份匹配的实例，并保留数据库和运行目录。
