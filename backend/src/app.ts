@@ -242,7 +242,8 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   app.getHttpAdapter().getInstance().addHook('onClose',((_instance:any,done:any)=>{void serviceCalls.close().finally(done);}) as any);
   app.getHttpAdapter().getInstance().addHook('onResponse',((request:any,reply:any,done:any)=>{
     // Only a matched Fastify route template is a label; unmatched URLs are never exported raw.
-    const begin=requestStarted.get(request),route=request.routeOptions?.url??request.routerPath??'unmatched';
+    // Fastify 5 exposes it on routeOptions; routerPath is the deprecated alias and is not used.
+    const begin=requestStarted.get(request),route=request.routeOptions?.url??'unmatched';
     const duration=begin===undefined?0:Number(process.hrtime.bigint()-begin)/1e6;
     recordRequest(request.method,route,reply.statusCode,duration);
     finishRequest();
