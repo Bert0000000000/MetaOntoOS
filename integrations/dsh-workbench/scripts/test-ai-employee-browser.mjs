@@ -62,11 +62,12 @@ async function reloadDraft(discard=false){await detail().getByRole('button',{nam
 async function centerRoundTrip(){await page.getByTestId('metaontoos-center-SHARED').click();await page.getByTestId('shared-frontend').waitFor();await page.getByTestId('metaontoos-center-AI').click();await detail().waitFor();}
 try{
  page=await open();
- await check('实际主入口只有三个区域，默认员工空目录，未开放服务有明确状态',async()=>{
-  const nav=page.getByRole('navigation',{name:'AI 中心区域',exact:true});assert.deepEqual(await nav.getByRole('button').allTextContents(),['数字员工','A2A / MCP 连接','任务与测评']);
+ await check('实际主入口只有四个区域，默认员工空目录，未开放服务有明确状态',async()=>{
+  const nav=page.getByRole('navigation',{name:'AI 中心区域',exact:true});assert.deepEqual(await nav.getByRole('button').allTextContents(),['数字员工','知识库','A2A / MCP 连接','任务与测评']);
   assert.equal(await nav.locator('[aria-current="page"]').getAttribute('data-ai-area'),'employees');assert.deepEqual((await api('/resources?kind=employee')).body.resources,[]);
   assert.equal(await page.getByRole('button',{name:'新建模型',exact:true}).count(),0);assert.equal(await page.getByText('智能资源类型',{exact:true}).count(),0);
-  for(const id of ['connections','tasks']){await nav.locator('[data-ai-area="'+id+'"]').click();await page.getByText('暂未开放',{exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'执行任务',exact:true}).count(),0);}
+  await nav.locator('[data-ai-area="connections"]').click();await page.getByText('暂未开放',{exact:true}).waitFor();
+  await nav.locator('[data-ai-area="tasks"]').click();await page.getByRole('region',{name:'任务与测评',exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'执行任务',exact:true}).count(),0);
   await nav.getByRole('button',{name:'数字员工',exact:true}).click();await page.screenshot({path:resolve(out,'employees-empty-desktop.png')});
  });
  await check('员工角色、职责、两项完整技能和执行引用经真实表单保存并数据库读回',async()=>{
@@ -82,7 +83,7 @@ try{
  });
  await check('输入保持焦点，切换区域和中心保留未保存编辑且不会隐式写入',async()=>{
   const before=await stored(employee.id),input='尚未保存职责 '+suffix;await detail().getByLabel('工作指令',{exact:true}).fill(input);assert.equal(await detail().getByLabel('工作指令',{exact:true}).evaluate(n=>n===document.activeElement),true);
-  await page.locator('[data-ai-area="tasks"]').click();await page.getByText('暂未开放',{exact:true}).waitFor();await page.locator('[data-ai-area="employees"]').click();assert.equal(await detail().getByLabel('工作指令',{exact:true}).inputValue(),input);
+  await page.locator('[data-ai-area="tasks"]').click();await page.getByRole('region',{name:'任务与测评',exact:true}).waitFor();await page.locator('[data-ai-area="employees"]').click();assert.equal(await detail().getByLabel('工作指令',{exact:true}).inputValue(),input);
   await centerRoundTrip();assert.equal(await detail().getByLabel('工作指令',{exact:true}).inputValue(),input);assert.deepEqual(await stored(employee.id),before);await reloadDraft(true);await until(async()=>await detail().getByLabel('工作指令',{exact:true}).inputValue()===expectedEmployee.config.instructions,'explicit discard');
  });
  await check('并发保存冲突保留本地输入，显式读取服务端后使用新修订保存',async()=>{
