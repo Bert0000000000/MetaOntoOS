@@ -20,7 +20,17 @@ export function createBindings(ctx,config,{verify=async cookie=>{
   revoke,
   disposeAgent(agent){for(const [id,value]of entries)if(value.agent===agent){value.abort.abort();entries.delete(id);}},
   disposeSession(session){for(const [id,value]of entries)if(value.session===session){value.abort.abort();entries.delete(id);}},
-  async bind(id,cookie){const generation=epoch,agent=ctx.agents.get(id);if(!live(agent))throw failure('BINDING_NOT_READY','当前原生会话尚未准备好，请重新打开会话后重试。',409);const old=entries.get(id);if(old&&live(old.agent)&&old.cookie!==cookie)throw failure('BINDING_CONFLICT','会话账号冲突，请先退出并重新绑定。',409);const verified=await validate(cookie);if(epoch!==generation||!live(agent))throw failure('BINDING_REVOKED',undefined,401);const previous=entries.get(id);if(previous&&previous.cookie!==cookie)throw failure('BINDING_CONFLICT');previous?.abort.abort();const value={agent,session:agent.session,cookie,verified,abort:new AbortController()};entries.set(id,value);return {bound:true,sessionId:id,expiresAt:verified.expiresAt};},
+  async bind(id,cookie){const generation=epoch,agent=ctx.agents.get(id);if(!live(agent))throw failure('BINDING_NOT_READY','当前原生会话尚未准备好，请重新打开会话后重试。',409);
+   // Validate first: a rejected cookie (expired/forbidden/unavailable) must never disturb the live binding.
+   const verified=await validate(cookie);if(epoch!==generation||!live(agent))throw failure('BINDING_REVOKED',undefined,401);
+   const previous=entries.get(id);
+   // A re-login of the same account issues a new cookie. Replace the live binding only when both
+   // public identity fields match; any other account keeps the strict conflict boundary.
+   if(previous&&live(previous.agent)&&previous.cookie!==cookie){
+    const sameAccount=previous.verified?.user?.id===verified.user.id&&previous.verified?.user?.principalId===verified.user.principalId;
+    if(!sameAccount)throw failure('BINDING_CONFLICT','会话账号冲突，请先退出并重新绑定。',409);
+   }
+   previous?.abort.abort();const value={agent,session:agent.session,cookie,verified,abort:new AbortController()};entries.set(id,value);return {bound:true,sessionId:id,expiresAt:verified.expiresAt};},
   async require(agent){const value=agent&&entries.get(agent.id);if(!value||value.agent!==agent||value.session!==agent.session||!live(agent))throw failure('BINDING_REQUIRED','请打开当前会话并等待账号绑定，或重新绑定后重试。');let verified;try{verified=await validate(value.cookie);}catch(error){revoke(value.cookie);throw error;}if(entries.get(agent.id)!==value||value.abort.signal.aborted||!live(agent)||verified.user.id!==value.verified.user.id||verified.user.principalId!==value.verified.user.principalId){revoke(value.cookie);throw failure('BINDING_REVOKED');}value.verified=verified;return value;},
   valid(agent,value){return live(agent)&&entries.get(agent.id)===value&&!value.abort.signal.aborted;},
  };

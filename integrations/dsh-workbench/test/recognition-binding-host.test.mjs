@@ -30,6 +30,41 @@ test('binding endpoint emits allowlisted diagnostics only and classifies connect
  rejection=403;assert.equal((await call()).payload.code,'BINDING_UNAVAILABLE');
  rejection=401;assert.equal((await call()).payload.code,'BINDING_UNAVAILABLE');
 });
+function nativeBindingFixture(){
+ const agent={id:'native-raw',session:{}},ctx={agents:{get:id=>id===agent.id?agent:undefined},sessions:{get:id=>id===agent.id?agent.session:undefined}};
+ const accounts=new Map([['cookie-alice',{id:'alice',principalId:'alice'}],['cookie-alice-new',{id:'alice',principalId:'alice'}],['cookie-bob',{id:'bob',principalId:'bob'}],['cookie-slow',{id:'alice',principalId:'alice'}],['cookie-expired',{id:'alice',principalId:'alice'}]]);
+ const verify=async cookie=>{const user=accounts.get(cookie);if(!user)throw Object.assign(new Error('unauthorized'),{code:'BINDING_UNAUTHORIZED',status:401});return{user:{...user},expiresAt:new Date(Date.now()+(cookie==='cookie-expired'?-60000:60000)).toISOString()};};
+ return {agent,ctx,verify};
+}
+test('same-account re-login replaces the live binding; a different account still conflicts',async()=>{
+ const {agent,ctx,verify}=nativeBindingFixture(),bindings=createBindings(ctx,{authMode:'account'},{verify});
+ await bindings.bind(agent.id,'cookie-alice');
+ const first=await bindings.require(agent);assert.equal(first.cookie,'cookie-alice');
+ const replaced=await bindings.bind(agent.id,'cookie-alice-new');
+ assert.equal(replaced.bound,true);assert.equal(replaced.sessionId,agent.id);
+ assert.equal(first.abort.signal.aborted,true,'the old same-account binding must be aborted');
+ assert.equal(bindings.valid(agent,first),false,'the old cookie identity is no longer usable');
+ assert.equal((await bindings.require(agent)).cookie,'cookie-alice-new');
+ await assert.rejects(bindings.bind(agent.id,'cookie-bob'),{code:'BINDING_CONFLICT',status:409});
+ assert.equal((await bindings.require(agent)).cookie,'cookie-alice-new','a conflicting account must not replace the live binding');
+});
+test('rejected or expired replacement cookies never disturb the live binding',async()=>{
+ const {agent,ctx,verify}=nativeBindingFixture(),bindings=createBindings(ctx,{authMode:'account'},{verify});
+ await bindings.bind(agent.id,'cookie-alice');
+ const before=await bindings.require(agent);
+ await assert.rejects(bindings.bind(agent.id,'cookie-expired'),{code:'BINDING_EXPIRED',status:401});
+ await assert.rejects(bindings.bind(agent.id,'cookie-unknown'),{code:'BINDING_UNAUTHORIZED',status:401});
+ assert.equal(before.abort.signal.aborted,false);
+ assert.equal((await bindings.require(agent)).cookie,'cookie-alice');
+});
+test('revocation during replacement validation still wins over same-account replacement',async()=>{
+ let bindings;const {agent,ctx}=nativeBindingFixture();
+ const verify=async cookie=>{if(cookie==='cookie-slow')bindings.revoke('cookie-alice');return{user:{id:'alice',principalId:'alice'},expiresAt:new Date(Date.now()+60000).toISOString()};};
+ bindings=createBindings(ctx,{authMode:'account'},{verify});
+ await bindings.bind(agent.id,'cookie-alice');
+ await assert.rejects(bindings.bind(agent.id,'cookie-slow'),{code:'BINDING_REVOKED',status:401});
+ await assert.rejects(bindings.require(agent),{code:'BINDING_REQUIRED'});
+});
 test('actual personal-runtime adapter preserves broker auth denial for binding and tool rechecks',async t=>{
  let status=200,diagnostic;
  const backend=await listen(t,(_req,res)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(status===200?{user:{id:'alice',principalId:'alice',email:'alice@example.test',label:'Alice'},expiresAt:new Date(Date.now()+60000).toISOString()}:{code:diagnostic}));});
