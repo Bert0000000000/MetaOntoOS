@@ -1,9 +1,10 @@
 import React,{useEffect,useRef,useState} from 'react';
-import type {DataDatasetDetail,DataIntegrationRun,DataIntegrationService} from '../../contracts/data-integration.ts';
+import type {DataDatasetDetail,DataIntegrationRun,DataIntegrationService,DataPostgresSource} from '../../contracts/data-integration.ts';
 import type {DataRowPage} from '../../contracts/data.ts';
 import {useWorkbenchUI} from '../../ui/WorkbenchUI';
 import {NativeSelect} from '../../ui/NativeSelect';
 import {DataDatasetCreator} from './DataDatasetCreator';
+import {DataPostgresDatasetCreator} from './DataPostgresDatasetCreator';
 import {IntegrationRows,activeRun,integrationError,integrationRunStatus} from './DataIntegrationViews';
 import {dataDate,dataNumber} from './DataAssetViews';
 
@@ -22,7 +23,7 @@ export function DataDatasetPanel({service,datasetId,onBack,onChanged}:{service:D
   const runId=selectedRun?.id??(chosen&&chosen===available?chosen:undefined);
   const actionState=action?.owner===service&&action.id===datasetId?action:null;
   const rowKey=[datasetId,runId,page,pageSize,rowsEpoch].join(':'),currentRows=rowState?.owner===service&&rowState.key===rowKey?rowState:null;
-  const kind=dataset?.mode==='copy'?'sync':'query',isCopy=dataset?.mode==='copy';
+  const kind=dataset?.mode==='copy'?'sync':'query',isCopy=dataset?.mode==='copy',isPostgres=detail?.source.connector?.type==='postgresql';
   const sourceCurrent=detail&&detail.source.status==='active'&&detail.source.revision===dataset?.sourceRevision&&detail.source.check?.revision===dataset?.sourceRevision;
   useEffect(()=>{
     const abort=new AbortController();setState({owner:service,id:datasetId,epoch});
@@ -56,7 +57,7 @@ export function DataDatasetPanel({service,datasetId,onBack,onChanged}:{service:D
   const close=()=>{operation.current?.abort();onBack();};
   return <section className="moo-data-workspace moo-data-dataset-workspace" data-metaontoos-scroll><header className="moo-data-heading"><div><Button variant="ghost" size="sm" onClick={close}>返回资产目录</Button><h1>{dataset?.name??'数据集'}</h1><p>获取与运行 · {isCopy?'同步副本':'按需读取'}</p></div><div className="moo-data-inline-actions"><Button variant="outline" onClick={()=>{setEpoch(v=>v+1);setRowsEpoch(v=>v+1);}}>刷新运行</Button>{detail&&<Button variant="outline" disabled={!detail.canManage||actionState?.busy} onClick={()=>setEditing(true)}>编辑数据集</Button>}</div></header>
     {!current&&<p role="status">正在读取数据集…</p>}{current&&!detail&&!current.error&&<p role="status">正在读取数据集…</p>}{current?.error&&<p role="alert" className="moo-data-error">{current.error}</p>}
-    {detail&&dataset&&<><p className="moo-data-description">{dataset.description||'尚未填写数据集说明。'}</p><dl className="moo-data-facts"><div><dt>HTTP 来源</dt><dd>{detail.source.name}</dd></div><div><dt>配置修订</dt><dd>数据集 {dataset.revision} · 来源 {dataset.sourceRevision}</dd></div><div><dt>获取方式</dt><dd>{isCopy?'显式同步 · 本地副本版本':'显式查询 · 有界查询快照'}</dd></div><div><dt>状态</dt><dd>{dataset.status==='active'?'启用':'已停用'}</dd></div></dl>
+    {detail&&dataset&&<><p className="moo-data-description">{dataset.description||'尚未填写数据集说明。'}</p><dl className="moo-data-facts"><div><dt>{isPostgres?'数据库来源':'HTTP 来源'}</dt><dd>{detail.source.name}</dd></div><div><dt>配置修订</dt><dd>数据集 {dataset.revision} · 来源 {dataset.sourceRevision}</dd></div><div><dt>获取方式</dt><dd>{isCopy?'显式同步 · 本地副本版本':'显式查询 · 有界查询快照'}</dd></div><div><dt>状态</dt><dd>{dataset.status==='active'?'启用':'已停用'}</dd></div></dl>
       <p className="moo-data-scope">{isCopy?'只有完整成功的同步会更新当前副本；失败、取消和中断保留上一可用版本。':'本次查询只覆盖接口配置和运行边界，不表示源系统全量数据；查询快照不计为同步副本。'} 单次最多 20 页／2000 条／60 秒；源未提供一致性令牌时，不保证跨页事务快照。</p>
       {!sourceCurrent&&<p role="alert" className="moo-data-error">来源已停用、修订变化或检查失效。请在数据源中重新检查，再编辑数据集核对来源修订。</p>}
       <div className="moo-data-inline-actions"><Button variant="primary" disabled={actionState?.busy||Boolean(active)||dataset.status!=='active'||!sourceCurrent||isCopy&&!detail.canManage} onClick={()=>void start()}>{actionState?.busy?'正在提交…':isCopy?'同步来源':'查询来源'}</Button>{actionState?.retry&&<Button variant="outline" disabled={actionState.busy} onClick={()=>void start()}>{isCopy?'重试本次同步':'重试本次查询'}</Button>}{active&&<span role="status">{integrationRunStatus(active.status)} · {dataNumber(active.pageCount)} 页／{dataNumber(active.rowCount)} 条</span>}</div>
@@ -68,7 +69,7 @@ export function DataDatasetPanel({service,datasetId,onBack,onChanged}:{service:D
           <p className="moo-data-muted">此处仅分页读取所选成功运行的已保存记录，不会隐式请求来源。</p>{!currentRows?.value&&!currentRows?.error&&<p role="status">正在读取第 {page} 页…</p>}{currentRows?.error&&<div role="alert" className="moo-data-error"><p>{currentRows.error}</p><Button onClick={()=>setRowsEpoch(n=>n+1)}>重试记录页</Button></div>}{currentRows?.value&&<><IntegrationRows columns={currentRows.value.columns} rows={currentRows.value.rows} caption={dataset.name+' · '+(isCopy?'副本记录':'查询快照')}/><nav className="moo-data-pager" aria-label="运行记录分页"><span>第 {page} / {currentRows.value.pagination.totalPages} 页 · {dataNumber(currentRows.value.pagination.total)} 条</span><div><Button size="sm" variant="outline" disabled={page<=1} onClick={()=>setPage(p=>p-1)}>上一页</Button><Button size="sm" variant="outline" disabled={page>=currentRows.value.pagination.totalPages} onClick={()=>setPage(p=>p+1)}>下一页</Button></div></nav></>}
         </>}
       </section></div>
-      {editing&&<DataDatasetCreator key={dataset.id} service={service} detail={detail} onCreated={value=>{setState({owner:service,id:datasetId,epoch,value});setEditing(false);setSelection(null);setPage(1);requestId.current=null;onChanged();}} onImported={()=>{}} onClose={()=>setEditing(false)}/>}
+      {editing&&(isPostgres?<DataPostgresDatasetCreator key={dataset.id} service={service} source={detail.source as DataPostgresSource} detail={detail} canManage={detail.canManage} onCreated={value=>{setState({owner:service,id:datasetId,epoch,value});setEditing(false);setSelection(null);setPage(1);requestId.current=null;onChanged();}} onClose={()=>setEditing(false)}/>:<DataDatasetCreator key={dataset.id} service={service} detail={detail} onCreated={value=>{setState({owner:service,id:datasetId,epoch,value});setEditing(false);setSelection(null);setPage(1);requestId.current=null;onChanged();}} onImported={()=>{}} onClose={()=>setEditing(false)}/>)}
     </>}
   </section>;
 }

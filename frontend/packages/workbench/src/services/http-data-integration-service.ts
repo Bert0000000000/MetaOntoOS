@@ -1,5 +1,5 @@
 import type {DataColumn, DataRowPage} from '../contracts/data.ts';
-import type {DataDataset, DataDatasetDetail, DataDatasetInput, DataFileImportResult, DataHttpConfig, DataHttpField, DataHttpSource, DataHttpSourceInput, DataIntegrationRun, DataIntegrationRunListItem, DataIntegrationService, DataSchedule, DataScheduleList, DataSourceCheck, DataSourceInspection, DataSourceList} from '../contracts/data-integration.ts';
+import type {DataConnectorCapability, DataConnectorOperation, DataDataset, DataDatasetDetail, DataDatasetInput, DataFileImportResult, DataHttpConfig, DataHttpField, DataHttpSource, DataHttpSourceInput, DataIntegrationRun, DataIntegrationRunListItem, DataIntegrationService, DataPostgresCheck, DataPostgresColumn, DataPostgresConfig, DataPostgresDiscovery, DataPostgresSelection, DataPostgresSource, DataPostgresSourceInput, DataPostgresSourceList, DataPostgresTable, DataSchedule, DataScheduleList, DataSourceCheck, DataSourceInspection, DataSourceList} from '../contracts/data-integration.ts';
 
 const record = (v: unknown): v is Record<string, unknown> => Boolean(v && typeof v === 'object' && !Array.isArray(v));
 const text = (v: unknown): v is string => typeof v === 'string';
@@ -36,10 +36,77 @@ function check(v: unknown): v is DataSourceCheck {
 function source(v: unknown): v is DataHttpSource {
   return sourceInput(v) && record(v) && uuid(v.id) && count(v.revision) && date(v.createdAt) && date(v.updatedAt) && (v.check === null || check(v.check) && v.check.revision === v.revision);
 }
+
+const connectorTypes = ['file','http-json','postgresql'];
+const connectorOperations: DataConnectorOperation[] = ['spec','check','discover','read','incremental','delete','upsert','write'];
+function capability(v: unknown): v is DataConnectorCapability {
+  if (!record(v) || !connectorTypes.includes(String(v.type)) || !count(v.version) || v.version < 1 || !['none','configurable','keyset'].includes(String(v.pagination))) return false;
+  const operations = v.operations, limits = v.limits;
+  return record(operations) && keys(operations,connectorOperations) && connectorOperations.every(operation => typeof operations[operation] === 'boolean')
+    && record(limits) && Object.values(limits).every(limit => typeof limit === 'number' && Number.isFinite(limit) && limit >= 0);
+}
+
+function postgresConfig(v: unknown): v is DataPostgresConfig {
+  return record(v) && keys(v,['host','port','database','schema','user','auth','tls'])
+    && text(v.host) && Boolean(v.host) && v.host.length <= 253 && !/[\u0000-\u001f\u007f]/.test(v.host)
+    && count(v.port) && v.port >= 1 && v.port <= 65535
+    && text(v.database) && Boolean(v.database) && v.database.length <= 63 && text(v.schema) && Boolean(v.schema) && v.schema.length <= 63
+    && text(v.user) && Boolean(v.user) && v.user.length <= 63
+    && record(v.auth) && keys(v.auth,['kind','credentialRef']) && v.auth.kind === 'password' && text(v.auth.credentialRef) && Boolean(v.auth.credentialRef) && v.auth.credentialRef.length <= 100
+    && record(v.tls) && keys(v.tls,['mode']) && ['disable','require','verify-full'].includes(String(v.tls.mode));
+}
+function postgresSourceInput(v: unknown): v is DataPostgresSourceInput {
+  return record(v) && text(v.name) && Boolean(v.name.trim()) && v.name.trim().length <= 120 && text(v.description) && v.description.length <= 2000 && status(v.status)
+    && record(v.connector) && keys(v.connector,['type','version']) && v.connector.type === 'postgresql' && v.connector.version === 1 && postgresConfig(v.config);
+}
+function postgresColumn(v: unknown): v is DataPostgresColumn {
+  return record(v) && keys(v,['name','dataType','udtName','nullable','ordinal','primaryKey','comparable'])
+    && text(v.name) && Boolean(v.name) && text(v.dataType) && text(v.udtName) && typeof v.nullable === 'boolean'
+    && count(v.ordinal) && typeof v.primaryKey === 'boolean' && typeof v.comparable === 'boolean';
+}
+function postgresTable(v: unknown): v is DataPostgresTable {
+  return record(v) && keys(v,['schema','name','columns','primaryKey']) && text(v.schema) && Boolean(v.schema) && text(v.name) && Boolean(v.name)
+    && Array.isArray(v.columns) && v.columns.every(postgresColumn)
+    && Array.isArray(v.primaryKey) && v.primaryKey.every(key => text(key) && Boolean(key)) && new Set(v.primaryKey).size === v.primaryKey.length;
+}
+function postgresCheck(v: unknown): v is DataPostgresCheck {
+  return record(v) && check(v) && v.connector === 'postgresql' && text(v.serverVersion) && typeof v.readOnly === 'boolean' && typeof v.canRead === 'boolean'
+    && Array.isArray(v.tables) && v.tables.every(postgresTable) && capability(v.capabilities);
+}
+function postgresSource(v: unknown): v is DataPostgresSource {
+  return postgresSourceInput(v) && record(v) && uuid(v.id) && count(v.revision) && date(v.createdAt) && date(v.updatedAt)
+    && (v.check === null || postgresCheck(v.check) && v.check.revision === v.revision) && capability(v.capabilities);
+}
+function anySource(v: unknown): v is DataHttpSource | DataPostgresSource { return source(v) || postgresSource(v); }
+function postgresSourceList(v: unknown): v is DataPostgresSourceList {
+  return record(v) && Array.isArray(v.items) && v.items.every(postgresSource) && new Set(v.items.map(item => item.id)).size === v.items.length
+    && typeof v.canManage === 'boolean'
+    && Array.isArray(v.credentials) && v.credentials.every(c => record(c) && text(c.id) && Boolean(c.id) && text(c.name) && count(c.version))
+    && Array.isArray(v.allowedTargets) && v.allowedTargets.every(t => record(t) && keys(t,['host','port']) && text(t.host) && Boolean(t.host) && count(t.port) && t.port >= 1 && t.port <= 65535);
+}
+function postgresDiscovery(v: unknown): v is DataPostgresDiscovery {
+  return record(v) && uuid(v.sourceId) && count(v.revision) && (v.credentialVersion === null || count(v.credentialVersion)) && date(v.checkedAt)
+    && text(v.serverVersion) && typeof v.readOnly === 'boolean' && typeof v.canRead === 'boolean'
+    && Array.isArray(v.tables) && v.tables.every(postgresTable) && capability(v.capabilities);
+}
+function postgresInspection(v: unknown, id: string, revision: number): v is DataSourceInspection {
+  return record(v) && check(v) && v.sourceId === id && v.revision === revision && v.connector === 'postgresql'
+    && text(v.serverVersion) && typeof v.readOnly === 'boolean' && typeof v.canRead === 'boolean'
+    && Array.isArray(v.tables) && v.tables.every(postgresTable)
+    && Array.isArray(v.columns) && v.columns.length === 0 && Array.isArray(v.rows) && v.rows.length === 0 && v.sampleCount === 0
+    && capability(v.capabilities);
+}
+function postgresSelection(v: unknown): v is DataPostgresSelection {
+  return record(v) && keys(v,['schema','table','keyColumns','pageSize']) && text(v.schema) && Boolean(v.schema) && text(v.table) && Boolean(v.table)
+    && Array.isArray(v.keyColumns) && v.keyColumns.length >= 1 && v.keyColumns.length <= 8
+    && v.keyColumns.every(key => text(key) && Boolean(key)) && new Set(v.keyColumns).size === v.keyColumns.length
+    && count(v.pageSize) && v.pageSize >= 1 && v.pageSize <= 500;
+}
 function datasetInput(v: unknown): v is DataDatasetInput {
   return record(v) && text(v.name) && Boolean(v.name.trim()) && v.name.trim().length <= 120 && text(v.description) && v.description.length <= 2000
     && uuid(v.sourceId) && count(v.sourceRevision) && mode(v.mode) && fields(v.fields) && v.fields.length > 0 && status(v.status)
-    && (v.schedule===undefined || schedule(v.schedule));
+    && (v.schedule===undefined || schedule(v.schedule))
+    && (v.postgres === undefined || postgresSelection(v.postgres)) && (v.postgres === undefined || v.mode === 'copy');
 }
 function schedule(v: unknown): v is DataSchedule {
   return record(v) && keys(v,['intervalMinutes','enabled']) && count(v.intervalMinutes) && v.intervalMinutes>=5 && v.intervalMinutes<=10080 && typeof v.enabled==='boolean';
@@ -76,7 +143,7 @@ function run(v: unknown): v is DataIntegrationRun {
     && (v.error === null || record(v.error) && text(v.error.code) && text(v.error.message)) && typeof v.canResume === 'boolean';
 }
 function detail(v: unknown, id?: string): v is DataDatasetDetail {
-  return record(v) && dataset(v.dataset) && (!id || v.dataset.id === id) && source(v.source) && v.dataset.sourceId === v.source.id && columns(v.columns)
+  return record(v) && dataset(v.dataset) && (!id || v.dataset.id === id) && anySource(v.source) && v.dataset.sourceId === v.source.id && columns(v.columns)
     && Array.isArray(v.runs) && v.runs.every(r => run(r) && r.datasetId === (v.dataset as DataDataset).id) && new Set(v.runs.map(r=>r.id)).size === v.runs.length && typeof v.canManage === 'boolean';
 }
 function sourceList(v: unknown): v is DataSourceList {
@@ -85,7 +152,8 @@ function sourceList(v: unknown): v is DataSourceList {
     && Array.isArray(v.allowedOrigins) && v.allowedOrigins.every(text);
 }
 const sourceKeys=['name','description','status','config'];
-const datasetKeys=['name','description','sourceId','sourceRevision','mode','fields','status','schedule'];
+const postgresSourceKeys=['name','description','status','config','connector'];
+const datasetKeys=['name','description','sourceId','sourceRevision','mode','fields','status','schedule','postgres'];
 function same(a:unknown,b:unknown):boolean {
   if(a===b)return true;
   if(Array.isArray(a)&&Array.isArray(b))return a.length===b.length&&a.every((v,i)=>same(v,b[i]));
@@ -132,6 +200,40 @@ export function createHttpDataIntegrationService(options: {fetch?: typeof global
     async inspectSource(id,input,signal) {
       const path=identity(id,'source');revisionInput(input);const v=await request(path+'/inspect','POST',input,signal);
       if(!record(v)||!check(v)||v.sourceId!==id||v.revision!==input.revision||!columns(v.columns)||!rows(v.rows,v.columns)||!Array.isArray(v.rows)||v.rows.length!==v.sampleCount)throw invalid();return v as unknown as DataSourceInspection;
+    },
+    async connectors(signal) {
+      const v=await request('/connectors','GET',undefined,signal);
+      if(!record(v)||!Array.isArray(v.items)||!v.items.every(capability)||new Set(v.items.map(item=>item.type)).size!==v.items.length)throw invalid();return {items:v.items};
+    },
+    async postgresSources(signal) {
+      const v=await request('/connectors/postgresql/sources','GET',undefined,signal);if(!postgresSourceList(v))throw invalid();return v;
+    },
+    async specPostgresConfig(input,signal) {
+      if(!record(input)||!keys(input,['config'])||!record(input.config))throw badInput();
+      const v=await request('/connectors/postgresql/spec','POST',{config:input.config},signal);
+      if(!record(v)||!record(v.connector)||!keys(v.connector,['type','version'])||v.connector.type!=='postgresql'||v.connector.version!==1||!postgresConfig(v.config)||!capability(v.capabilities))throw invalid();
+      return {connector:{type:'postgresql',version:1},config:v.config,capabilities:v.capabilities};
+    },
+    async createPostgresSource(input,signal) {
+      if(!postgresSourceInput(input)||!keys(input as unknown as Record<string,unknown>,[...postgresSourceKeys,'requestId'])||!uuid(input.requestId))throw badInput();
+      const body={...input,name:input.name.trim(),config:{...input.config,host:input.config.host.trim()}},v=await request('/connectors/postgresql/sources','POST',body,signal);
+      if(!postgresSource(v)||!matches(v as unknown as Record<string,unknown>,body,postgresSourceKeys))throw invalid();return v;
+    },
+    async savePostgresSource(id,input,signal) {
+      if(!uuid(id))throw badInput();revisionInput(input,[...postgresSourceKeys,'revision']);if(!postgresSourceInput(input))throw badInput();
+      const body={...input,name:input.name.trim(),config:{...input.config,host:input.config.host.trim()}},v=await request('/connectors/postgresql/sources/'+id,'PUT',body,signal);
+      if(!postgresSource(v)||v.id!==id)throw invalid();
+      if(v.revision!==input.revision+1||!matches(v as unknown as Record<string,unknown>,body,postgresSourceKeys))throw readback();return v;
+    },
+    async checkPostgresSource(id,input,signal) {
+      if(!uuid(id))throw badInput();revisionInput(input);
+      const v=await request('/connectors/postgresql/sources/'+id+'/check','POST',input,signal);
+      if(!postgresInspection(v,id,input.revision))throw invalid();return v;
+    },
+    async discoverPostgresSource(id,input,signal) {
+      if(!uuid(id))throw badInput();revisionInput(input);
+      const v=await request('/connectors/postgresql/sources/'+id+'/discover','POST',input,signal);
+      if(!postgresDiscovery(v)||v.sourceId!==id||v.revision!==input.revision)throw invalid();return v;
     },
     async schedules(signal) {const v=await request('/schedules','GET',undefined,signal);if(!scheduleList(v))throw invalid();return v;},
     async datasets(signal) {const v=await request('/datasets','GET',undefined,signal);if(!record(v)||!Array.isArray(v.items)||!v.items.every(dataset)||typeof v.canManage!=='boolean'||new Set(v.items.map(d=>d.id)).size!==v.items.length)throw invalid();return v as unknown as {items:DataDataset[];canManage:boolean};},

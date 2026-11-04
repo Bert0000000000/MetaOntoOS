@@ -420,3 +420,21 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 - 宿主 `data-api-host` 26/26；前端 539/539；frontend build、dsh typecheck 通过。
 
 **边界：** UI 未接入（PG 源/数据集暂不出现在 HTTP 列表）；PG 仅 copy；增量/删除/upsert/写、结构漂移未做；无主键表拒绝读取；生产网络策略需显式配置。详见 `docs/development/2026-11-04-data-connector-r2a.md`。
+
+### R2b（2026-11-04，工作台接入完成，待 PR）
+
+**分支：** `feat/data-connector-r2b`（基线 `main` = `32409710`）。范围：把 R2a 的 PostgreSQL 只读连接器接入正式工作台；不改后端语义与迁移。
+
+**实现：**
+- `http-data-integration-service.ts` 补齐 `connectors/postgresSources/spec/create/save/check/discover` 传输与严格读回；数据集输入支持 `postgres` 选择，PG 仅 `copy`。
+- 数据接入页支持 HTTP/PostgreSQL 类型选择；新增 PG 来源表单、检查/发现、能力矩阵、发现表列表与从主键表建集；只读态与失败态按服务端原因呈现。
+- PG 数据集进入数据目录与资产详情；资产详情/运行记录/数据集面板按来源连接器显示“数据库来源 / 数据库数据集运行”，PG 数据集用数据库表单编辑。
+- `DataPostgresCheck` 契约补齐服务端已有的 `capabilities`。宿主白名单与宿主测试复用 R2a，无需改动。
+
+**验证：**
+- 前端 typecheck 0 error；`node --test frontend/packages/workbench/tests/*.test.mjs` **551/551**；`npm run build --prefix frontend` 通过；宿主 typecheck 通过、宿主测试 **26/26**。
+- 真实 API（当前工作树在 3105 临时进程，固定 3104 未重启）：spec → create → check（`17.6`、只读、可读、发现 `orders` 主键 `id` 与无主键 `imports`）→ discover → 建集（keyset、pageSize 2）→ sync 成功（3 页/5 行）→ 读回保持 `0/''/null/false/numeric` 文本。
+- 负例：无主键建集 422 `DATA_POSTGRES_KEY_REQUIRED`；未批准目标 422 `DATA_POSTGRES_TARGET_NOT_APPROVED`；错误凭据 422 `DATA_POSTGRES_AUTH_REJECTED`。
+- 一次性 schema/角色、临时凭据、来源/数据集/运行记录均已清理。
+
+**边界：** PG 仅同步副本；增量/删除/upsert/写与漂移检测未做；无主键表拒绝建集；未新增浏览器 e2e。详见 `docs/development/2026-11-04-data-connector-r2b.md`。
