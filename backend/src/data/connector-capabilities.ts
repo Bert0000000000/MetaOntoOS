@@ -47,7 +47,7 @@ const definitions: Record<DataConnectorType, DataConnectorCapability> = {
     version: 1,
     operations: operations({spec: true, check: true, discover: true, read: true}),
     pagination: 'keyset',
-    limits: Object.freeze({maxPages: 20, maxRows: 2000, maxBytes: 8 * 1024 * 1024, runMs: 60000, pageSizeMax: 500, connectTimeoutSeconds: 5, statementTimeoutMs: 5000, lockTimeoutMs: 1000, maxTables: 200, maxColumns: 2000, maxFields: 50, maxKeyColumns: 8}),
+    limits: Object.freeze({maxPages: 20, maxRows: 2000, maxBytes: 8 * 1024 * 1024, runMs: 60000, pageSizeMax: 500, responseBytes: 2 * 1024 * 1024, connectTimeoutSeconds: 5, statementTimeoutMs: 5000, lockTimeoutMs: 1000, maxTables: 200, maxColumns: 2000, maxFields: 50, maxKeyColumns: 8}),
   }),
 };
 

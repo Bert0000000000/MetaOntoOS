@@ -71,6 +71,14 @@ test('real PostgreSQL discovery, least-privilege checks and bounded keyset reads
    }finally{await holder.end({timeout:1});}
   });
 
+  await t.test('a single page above two MiB fails closed instead of being stored',async()=>{
+   await admin.unsafe(`create table ${quote(schema)}.big(id integer primary key,payload text)`);
+   await admin.unsafe(`insert into ${quote(schema)}.big values (1,repeat('x',${3*1024*1024}))`);
+   await admin.unsafe(`grant select on ${quote(schema)}.big to ${quote(role)}`);
+   await assert.rejects(readPostgresPage({config,policy,table:{schema,table:'big'},columns:['id','payload'],keyColumns:['id'],pageSize:1,fields:[{name:'编号',path:'/id'}],position:{index:0,cursor:null},secret:password,signal:AbortSignal.timeout(10000)}),code('DATA_POSTGRES_RESPONSE_TOO_LARGE'));
+   await admin.unsafe(`drop table ${quote(schema)}.big`);
+  });
+
   await t.test('callers cannot substitute SQL or select an undiscovered table',async()=>{
    await assert.rejects(Promise.resolve().then(()=>validatePostgresSelection({schema,table:'items; drop table x',keyColumns:['id']},inspection.tables)),code('INVALID_DATA_POSTGRES_SELECTION'));
    await assert.rejects(Promise.resolve().then(()=>validatePostgresSelection({schema,table:'items',keyColumns:['note']},inspection.tables)),code('INVALID_DATA_POSTGRES_SELECTION'));

@@ -27,7 +27,7 @@
 | `write` | false | false | **false** |
 | 分页 | `none` | `configurable`（page/offset/cursor） | `keyset`（内部生成） |
 
-上限（节选）：HTTP 20 页 / 2000 行 / 8 MiB / 60 s / 2 MiB 响应 / 10 s 请求；PostgreSQL 20 页 / 2000 行 / 8 MiB / 60 s / 500 行每页 / 5 s 连接 / 5 s 语句 / 1 s 锁 / 200 表 / 2000 列 / 8 主键列。
+上限（节选）：HTTP 20 页 / 2000 行 / 8 MiB / 60 s / 2 MiB 响应 / 10 s 请求；PostgreSQL 20 页 / 2000 行 / 8 MiB / 60 s / 500 行每页 / 单页 2 MiB / 5 s 连接 / 5 s 语句 / 1 s 锁 / 200 表 / 2000 列 / 8 主键列。
 
 接口：
 
@@ -84,6 +84,7 @@
 - 表必须存在主键，且所选 `keyColumns` 与主键完全一致；无主键表拒绝建集（避免静默漏行）。
 - 类型映射：`numeric`/`int8` 保留驱动字符串；`date/timestamp` 为 ISO 字符串；`bytea` 为 base64；`NaN/Infinity` 为字符串；`null`/`0`/`false` 不丢失。
 - 运行使用既有 `integration_runs`：快照含 `postgres` 表选择，`appendPage` 按主键生成源内主键并查重，失败/取消不更新 `current_run_id`；可用 `resume` 从游标继续。
+- `raw_record` 保存本页所选字段 + 主键列的 JSON 安全值（不是整行所有列），以限制读取范围与泄漏面；未选列不进入原始事实。
 
 ### 3.4 网络策略
 
@@ -170,6 +171,7 @@ METAONTOOS_ACCEPTANCE_MUTATIONS=true \
 - **能力矩阵只声明，不实现**：`incremental`、`delete`、`upsert`、`write` 仍为 `false`；没有对应接口。
 - **无主键表不可读**：为保证有界分页不漏行，建集要求表存在主键且 `keyColumns` 与主键一致。
 - **无结构漂移检测**：T2.4 未做；来源结构变化需重新 check 并核对数据集。
+- **单页上限**：PostgreSQL 单页结果超过 2 MiB 直接失败；请缩小页大小或字段范围。
 - **网络策略默认全拒**：生产必须显式配置 `allowedPostgresTargets`；本机回环需带 `addresses` 固定。
 - **资产 provider 标签**：既有数据资产投影仍把集成数据集标为 `http`，本轮未改 UI 契约；仅影响展示标签，不影响读取。
 - 未执行 `dev:restart`、`migrate:*`、生产发布或生产数据库操作；未改动已应用迁移。

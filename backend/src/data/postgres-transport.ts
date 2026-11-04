@@ -6,7 +6,7 @@ import type {DataHttpField,DataPostgresConfig,DataPostgresTable} from '../../../
 import {approvedDataAddress,canonicalDataAddress,publicDataAddress,type DataNetworkPolicy} from './http-network.ts';
 import {buildPostgresReadQuery,comparablePostgresType,encodePostgresCursor,normalizePostgresRow,postgresPageBytes,validatePostgresConfig} from './postgres-domain.ts';
 
-const CONNECT_TIMEOUT_SECONDS=5,STATEMENT_TIMEOUT_MS=5000,LOCK_TIMEOUT_MS=1000,MAX_DISCOVERED_COLUMNS=2000,MAX_DISCOVERED_TABLES=200;
+const CONNECT_TIMEOUT_SECONDS=5,STATEMENT_TIMEOUT_MS=5000,LOCK_TIMEOUT_MS=1000,MAX_DISCOVERED_COLUMNS=2000,MAX_DISCOVERED_TABLES=200,MAX_PAGE_BYTES=2*1024*1024;
 type Address={address:string;family:number};
 export interface PostgresInspection {serverVersion:string;readOnly:boolean;canRead:boolean;tables:DataPostgresTable[]}
 export interface PostgresPage {records:unknown[];nextCursor:string|null;done:boolean;bytes:number}
@@ -171,6 +171,8 @@ export async function readPostgresPage(input:PostgresReadInput):Promise<Postgres
       });
       nextCursor=encodePostgresCursor(values);
     }
-    return {records,nextCursor,done,bytes:postgresPageBytes(records)};
+    const bytes=postgresPageBytes(records);
+    if(bytes>MAX_PAGE_BYTES)throw failure('DATA_POSTGRES_RESPONSE_TOO_LARGE','数据库单页结果超过两 MiB，请缩小每页行数。',422);
+    return {records,nextCursor,done,bytes};
   });
 }
