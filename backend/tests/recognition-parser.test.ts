@@ -5,13 +5,16 @@ import {zipSync,strToU8} from 'fflate';
 import {parseRecognitionFiles} from '../src/recognition/parser.ts';
 
 export const upload=(name:string,data:string|Uint8Array)=>({name,base64:Buffer.from(data).toString('base64')});
-export function xlsx(sheetXml='<row r="1"><c r="A1" t="inlineStr"><is><t>设备</t></is></c><c r="B1" t="inlineStr"><is><t>数量</t></is></c></row><row r="2"><c r="A2" t="inlineStr"><is><t>泵</t></is></c><c r="B2"><v>2</v></c></row>') {
-  return zipSync(Object.fromEntries(Object.entries({
+export function xlsx(sheetXml='<row r="1"><c r="A1" t="inlineStr"><is><t>设备</t></is></c><c r="B1" t="inlineStr"><is><t>数量</t></is></c></row><row r="2"><c r="A2" t="inlineStr"><is><t>泵</t></is></c><c r="B2"><v>2</v></c></row>', options:{styles?:string;workbookPr?:string}={}) {
+  const workbookPr=options.workbookPr?`<workbookPr ${options.workbookPr}/>`:'';
+  const parts:Record<string,string>={
     '[Content_Types].xml':'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/></Types>',
-    'xl/workbook.xml':'<workbook xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="设备表" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    'xl/workbook.xml':`<workbook xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${workbookPr}<sheets><sheet name="设备表" sheetId="1" r:id="rId1"/></sheets></workbook>`,
     'xl/_rels/workbook.xml.rels':'<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>',
     'xl/worksheets/sheet1.xml':`<worksheet><sheetData>${sheetXml}</sheetData></worksheet>`
-  }).map(([name,value])=>[name,strToU8(value)])));
+  };
+  if(options.styles)parts['xl/styles.xml']=options.styles;
+  return zipSync(Object.fromEntries(Object.entries(parts).map(([name,value])=>[name,strToU8(value)])));
 }
 export function docx(text='客户负责设备') {return zipSync({'[Content_Types].xml':strToU8('<Types/>'),'word/document.xml':strToU8(`<w:document xmlns:w="w"><w:body><w:p><w:r><w:t>${text}</w:t></w:r></w:p><w:tbl><w:tr><w:tc><w:p><w:r><w:t>设备编码</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:body></w:document>`)});}
 export function pdf(text='Customer owns equipment') {
@@ -25,6 +28,18 @@ test('XLSX extraction retains original bytes, sheet and cell coordinates, full s
   assert.equal(file.tables[0].sheet,'设备表');assert.deepEqual(file.tables[0].rows,[{row:1,values:['设备','数量']},{row:2,values:['泵','2']}]);assert.equal(file.tables[0].columns[1].types.number,1);
   const csv='id,label\n'+Array.from({length:35},(_,i)=>`${i},a`).join('\n');const table=(await parseRecognitionFiles([upload('a.csv',csv)])).files[0].tables[0];
   assert.equal(table.rowCount,36);assert.equal(table.sampledRows,20);assert.equal(table.columns[0].nonEmpty,35);assert.equal(table.columns[0].distinct,35);assert.ok(table.rows.length<table.rowCount);
+});
+
+test('XLSX date cells follow their number-format style and the 1900/1904 date systems',async()=>{
+  const styles='<styleSheet><numFmts><numFmt numFmtId="164" formatCode="yyyy&quot;年&quot;m&quot;月&quot;d&quot;日&quot;"/></numFmts><cellXfs><xf numFmtId="0"/><xf numFmtId="14"/><xf numFmtId="164"/><xf numFmtId="22"/><xf numFmtId="20"/></cellXfs></styleSheet>';
+  const sheet='<row r="1"><c r="A1" t="inlineStr"><is><t>交付日期</t></is></c><c r="B1" t="inlineStr"><is><t>自定义</t></is></c><c r="C1" t="inlineStr"><is><t>时刻</t></is></c><c r="D1" t="inlineStr"><is><t>数量</t></is></c><c r="E1" t="inlineStr"><is><t>班次时刻</t></is></c></row><row r="2"><c r="A2" s="1"><v>46037</v></c><c r="B2" s="2"><v>46037</v></c><c r="C2" s="3"><v>46037.5</v></c><c r="D2"><v>46037</v></c><c r="E2" s="4"><v>0.5</v></c></row>';
+  const file=(await parseRecognitionFiles([upload('dates.xlsx',xlsx(sheet,{styles}))])).files[0];
+  assert.equal(file.status,'parsed',file.error?.message??'');
+  assert.deepEqual(file.tables[0].rows[1].values,['2026-01-15','2026-01-15','2026-01-15T12:00:00','46037','12:00:00']);
+  const alt=(await parseRecognitionFiles([upload('dates1904.xlsx',xlsx(sheet,{styles,workbookPr:'date1904="1"'}))])).files[0];
+  assert.equal(alt.status,'parsed',alt.error?.message??'');
+  assert.deepEqual(alt.tables[0].rows[1].values,['2030-01-16','2030-01-16','2030-01-16T12:00:00','46037','12:00:00']);
+  assert.equal(alt.tables[0].columns[3].types.number,1);
 });
 
 function manySheets(count:number){
