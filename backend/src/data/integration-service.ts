@@ -12,6 +12,7 @@ import {datasetSchemaSnapshot,detectPostgresDrift} from './postgres-incremental.
 import type {RunRow} from './integration-records.ts';
 import {connectorCapability,connectorCatalog,sourceConnectorType} from './connector-capabilities.ts';
 import {integrationObject,integrationUuid,integrationDatasetId,integrationRevision,integrationLimits} from './integration-records.ts';
+import {connectorMetricLabel,recordDataRun,recordSchemaDrift} from '../observability/metrics.ts';
 
 export class DataIntegrationRuntime {
  readonly owner=randomUUID();private closing=false;private readonly tasks=new Map<string,{controller:AbortController;promise:Promise<void>;queued?:((signal:AbortSignal)=>Promise<void>);sourceId?:string;datasetId?:string}>();
@@ -94,16 +95,23 @@ export class DataIntegrationServiceImpl implements DataIntegrationService {
    incrementalColumn:run.snapshot.incremental?.config.column??null,
   });
  }
- private async execute(id:string,externalSignal:AbortSignal):Promise<void>{let pageStarted=Date.now();
+ /** Only a date watermark has an unambiguous wall-clock position; numeric/string kinds emit no lag. */
+ private incrementalLagSeconds(run:RunRow):number|null{
+  const evidence=run.checkpoint.incremental?.checkpoint,incremental=run.snapshot.incremental;
+  if(!evidence||!incremental||incremental.config.kind!=='date')return null;
+  const at=Date.parse(String(evidence.lastValue));
+  return Number.isFinite(at)?Math.max(0,(Date.now()-at)/1000):null;
+ }
+ private async execute(id:string,externalSignal:AbortSignal):Promise<void>{const startedAt=Date.now();let pageStarted=Date.now(),run:RunRow|null=null,outcome:'succeeded'|'failed'|'cancelled'|'interrupted'|null=null;
   try{
-   let run=await this.runStore.execution(id,this.runtime.owner);if(!run)return;
+   run=await this.runStore.execution(id,this.runtime.owner);if(!run)return;
    this.runtime.tag(this.key(id),run.snapshot.source.id,run.dataset_id);
    const remaining=Math.min(integrationLimits.runMs-run.elapsed_ms,new Date(run.attempt_deadline).getTime()-Date.now());if(remaining<=0)throw new DomainError('运行执行时间预算已耗尽。',422,'DATA_RUN_LIMIT');
    const signal=AbortSignal.any([externalSignal,AbortSignal.timeout(remaining)]);
    let driftChecked=false;
    for(;;){
     if(signal.aborted)throw new DomainError('数据运行已取消或超过执行时限。',409,'DATA_RUN_CANCELLED');
-    if(run.checkpoint.done){await this.assertSession();await this.runStore.succeed(id,this.runtime.owner);break;}
+    if(run.checkpoint.done){await this.assertSession();await this.runStore.succeed(id,this.runtime.owner);outcome='succeeded';break;}
     pageStarted=Date.now();
     const source=run.snapshot.source;let page:{records:unknown[];nextCursor:string|null;done:boolean;bytes:number;incremental?:{lastValue:string;lastKey:string[]}|null};
     if(sourceConnectorType(source)==='postgresql'){
@@ -114,6 +122,7 @@ export class DataIntegrationServiceImpl implements DataIntegrationService {
        const drift=await this.checkDrift(run,signal);
        if(drift){
         run=await this.runStore.recordDrift(id,this.runtime.owner,drift);
+        if(drift.blocking||drift.reasons.length>0)recordSchemaDrift(drift.blocking);
         if(drift.blocking)throw new DomainError('来源结构已变化，本次运行未读取数据；请核对受影响列后再运行。'+drift.reasons.join('；'),422,'SCHEMA_DRIFT_BLOCKING');
        }
       }
@@ -126,7 +135,7 @@ export class DataIntegrationServiceImpl implements DataIntegrationService {
     }
     const projected=projectHttpRecords(page.records,run.snapshot.fields,run.row_count+1);
     await this.assertSession();run=await this.runStore.appendPage(id,this.runtime.owner,page,projected,Date.now()-pageStarted);pageStarted=Date.now();
-    if(page.done){await this.assertSession();await this.runStore.succeed(id,this.runtime.owner);break;}
+    if(page.done){await this.assertSession();await this.runStore.succeed(id,this.runtime.owner);outcome='succeeded';break;}
    }
   }catch(error){
    const known=error instanceof DomainError,errorCode=known?error.code:'DATA_RUN_FAILED';
@@ -135,6 +144,13 @@ export class DataIntegrationServiceImpl implements DataIntegrationService {
    const safe={code:closing?'DATA_RUN_INTERRUPTED':cancelled?'DATA_RUN_CANCELLED':errorCode,message:closing?'执行器关闭，本次运行中断，可核对检查点后恢复。':cancelled?'运行已取消，未更新可用版本。':known?error.message:'数据获取失败，未更新可用版本。'};
    const retryable=closing||['DATA_HTTP_TIMEOUT','DATA_HTTP_NETWORK_ERROR','DATA_HTTP_RATE_LIMITED','DATA_HTTP_UNAVAILABLE','DATA_POSTGRES_TIMEOUT','DATA_POSTGRES_LOCK_TIMEOUT','DATA_POSTGRES_UNAVAILABLE'].includes(errorCode);
    await this.runStore.fail(id,this.runtime.owner,status,safe,retryable,Date.now()-pageStarted);
+   outcome=status;
+  }finally{
+   // Terminal-state instrumentation only: no dataset id, credential or error message enters a label.
+   if(run&&outcome){
+    const connector=connectorMetricLabel(sourceConnectorType(run.snapshot.source));
+    if(connector)recordDataRun({connector,status:outcome,durationMs:Date.now()-startedAt,rowsIngested:outcome==='succeeded'?Math.max(0,run.row_count-(run.checkpoint.baseRows??0)):0,incrementalLagSeconds:outcome==='succeeded'?this.incrementalLagSeconds(run):null});
+   }
   }
  }
 }

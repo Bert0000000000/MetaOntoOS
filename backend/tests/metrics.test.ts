@@ -19,7 +19,8 @@ test('labels are escaped and the series table is capped',()=>{
   resetMetricsForTest();
   recordRequest('GET','/odd"route\\next',200,1);
   assert.match(renderMetrics(),/route="\/odd\\"route\\\\next"/);
-  for(let index=0;index<500;index++)recordRequest('GET','/route/'+index,200,1);
+  // Numeric segments are normalized to `:id`, so the cap needs distinct non-identifier templates.
+  for(let index=0;index<500;index++)recordRequest('GET','/route/r'+index,200,1);
   const text=renderMetrics();
   assert.match(text,/metaontoos_metrics_series_dropped_total [1-9][0-9]*/);
   const series=text.split('\n').filter(line=>line.startsWith('metaontoos_http_requests_total{')).length;
