@@ -27,6 +27,8 @@
 | `write` | false | false | **false** |
 | 分页 | `none` | `configurable`（page/offset/cursor） | `keyset`（内部生成） |
 
+> 后续变更（R2c，2026-11-05）：`postgresql` 的 `incremental` 已改为 `true`，模式为 `watermark`，并声明 `deleteDetection: 'none'`；`delete/upsert/write` 仍为 `false`。上表是 R2a 当时的快照；R2a 期间创建的来源持久化能力快照仍为 `incremental:false`，需重新保存来源后才会刷新。详见 `2026-11-05-data-connector-r2c.md`。
+
 上限（节选）：HTTP 20 页 / 2000 行 / 8 MiB / 60 s / 2 MiB 响应 / 10 s 请求；PostgreSQL 20 页 / 2000 行 / 8 MiB / 60 s / 500 行每页 / 单页 2 MiB / 5 s 连接 / 5 s 语句 / 1 s 锁 / 200 表 / 2000 列 / 8 主键列。
 
 接口：
