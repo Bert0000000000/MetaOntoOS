@@ -16,6 +16,11 @@ test('protected Nest/Fastify API validates bodies, errors, workflow and persiste
     assert.equal((await server.inject({method:'GET',url:'/metrics'})).statusCode,401);
     const metrics=await server.inject({method:'GET',url:'/metrics',headers:{authorization:`Bearer ${config.apiToken}`}});
     assert.equal(metrics.statusCode,200);assert.match(String(metrics.headers['content-type']),/text\/plain/);assert.match(metrics.body,/metaontoos_http_requests_total/);
+    // End-to-end wiring: the rejected scrape above increments the closed auth reason, and the
+    // exposition includes the histogram/gauge families added for T1.3.
+    assert.match(metrics.body,/metaontoos_http_request_duration_seconds_bucket/);
+    assert.match(metrics.body,/metaontoos_http_requests_in_flight/);
+    assert.match(metrics.body,/metaontoos_auth_failures_total\{reason="unauthenticated"\} [1-9][0-9]*/);
     assert.deepEqual((await request('GET','/model')).json().model,emptyModel());
     let response=await request('PUT','/model',{model:emptyModel(),revision:'bad'});assert.equal(response.statusCode,422);assert.equal(typeof response.json().message,'string');
     const malformed=await server.inject({method:'PUT',url:'/api/ontology/model',payload:'{',headers:{authorization:`Bearer ${config.apiToken}`,'content-type':'application/json'}});
