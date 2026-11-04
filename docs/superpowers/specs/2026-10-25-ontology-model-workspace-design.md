@@ -6,7 +6,7 @@
 
 本体中心默认打开“本体模型”，管理 Neo4j 模型定义和版本；“既有建模”明确打开原有 PostgreSQL 建模和识别功能。两个入口不自动转换、合并或双写；识别/图表对象深链接继续定位既有建模。本轮不迁移已有业务数据，不实现来源关系导入、身份合并或图算法。
 
-新工作区提供模型版本目录、创建草稿、编辑对象类型/属性/关系类型/参与角色、保存、发布校验、显式发布、新版本复制以及指定修订历史读取。标识支持中文，使用内核现有 identifier，不另造 displayName 权威。属性支持 string/number/boolean 和 required；角色保留 objectTypeIds、min、max、可选 maxRelationsPerObject。发布记录只读，复制到新版本后修改。
+新工作区提供模型版本目录、创建草稿、编辑对象类型/属性/关系类型/关系属性/参与角色、保存、发布校验、显式发布、新版本复制以及指定修订历史读取。标识支持中文，使用内核现有 identifier，不另造 displayName 权威。对象属性和关系属性使用同一 PropertyDefinition（string/number/boolean/date/enum/reference + required），关系属性描述关联本身（如 BOM 单台用量），关系实例的值随修订保存；角色保留 objectTypeIds、min、max、可选 maxRelationsPerObject。发布记录只读，复制到新版本后修改。
 
 目录、保存、校验、发布和操作核对都通过平台当前账号和 Shared 授权。浏览器不能提交 workspace/principal/数据库地址。未配置服务显示可重试状态；不得降级到本地假模型或旧存储。
 

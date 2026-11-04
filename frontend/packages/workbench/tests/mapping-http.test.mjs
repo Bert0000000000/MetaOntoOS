@@ -16,6 +16,22 @@ test('mapping plans accept exactly one identity form and preserve composite orde
  await service.check({requestId:mappingId,plan:compositePlan});assert.deepEqual(sent.plan.identityColumnIds,['warehouse','material']);
  for(const bad of [{...compositePlan,identityColumnId:'warehouse'},{...compositePlan,identityColumnIds:[]},{...compositePlan,identityColumnIds:['warehouse','warehouse']},{...compositePlan,identityColumnIds:Array.from({length:9},(_,i)=>'column-'+i)}])await assert.rejects(service.check({requestId:mappingId,plan:bad}));
 });
+test('mapping plans carry relation property columns and context exposes declared relation properties',async()=>{
+ const values=[{propertyId:'quantity',columnId:'quantity',conversion:'number'},{propertyId:'effective',columnId:'effective',conversion:'date'}];
+ const binding={relationId:'bom',foreignKeyColumnId:'material',targetTypeId:'material',targetIdentityColumnId:'material-key',values};
+ const relationPlan={...plan,relations:[binding]},relationRun={...run,plan:relationPlan};
+ const relationContext={...context,targets:[{...context.targets[0],relationTypes:[{id:'bom',properties:[{id:'quantity',kind:'number',required:true},{id:'effective',kind:'date',required:false}],roles:[{id:'from',objectTypeIds:['product'],min:1,max:1},{id:'to',objectTypeIds:['material'],min:1,max:1}]}]}]};
+ let sent;
+ const service=createHttpDataMappingService({fetch:async(url,init)=>{if(String(url).endsWith('/context'))return json(relationContext);sent=JSON.parse(init.body);return json(relationRun);}});
+ assert.deepEqual((await service.context()).targets[0].relationTypes[0].properties,[{id:'quantity',kind:'number',required:true},{id:'effective',kind:'date',required:false}]);
+ await service.check({requestId:mappingId,plan:relationPlan});
+ assert.deepEqual(sent.plan.relations[0].values,values);
+ for(const bad of [
+  {...binding,values:[{propertyId:'quantity',columnId:'quantity',conversion:'nope'}]},
+  {...binding,values:[values[0],values[0]]},
+  {...plan,relations:[{...binding,extra:true}]},
+ ])await assert.rejects(service.check({requestId:mappingId,plan:bad}));
+});
 test('mapping DTOs reject substituted run/model/page/outcome and private fields',async()=>{
  for(const value of [{...run,id:'22222222-2222-4222-8222-222222222222'},{...run,operationId:'other'},{...run,plan:{...plan,model:{...model,digest:'bad'}}},{...run,source:{...run.source,keyDigest:'private'}},{...run,summary:{...run.summary,validRows:3}},{...run,canAct:'yes'}])await assert.rejects(createHttpDataMappingService({fetch:async()=>json(value)}).run(mappingId),e=>e.code==='INVALID_DATA_MAPPING_RESPONSE');
  for(const value of [{...outcome,operationId:'other'},{...outcome,receipt:{...outcome.receipt,revision:2}},{...outcome,receipt:{...outcome.receipt,kind:'putObject'}}]){let calls=0;const result=await createHttpDataMappingService({fetch:async()=>{calls++;return json(value);}}).apply(mappingId,{revision:0});assert.deepEqual(result,{state:'unknown',operationId:'mapping-'+mappingId,reconciliationRequired:true});assert.equal(calls,1);}

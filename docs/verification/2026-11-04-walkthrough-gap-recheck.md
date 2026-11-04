@@ -9,12 +9,12 @@
 
 | 结论 | 数量 | 条目 |
 | --- | --- | --- |
-| **已修复** | 11 | 1（文件资产映射；预检已通，生产 apply 未复跑）、5（同账号重登恢复，见 [修复记录](../development/2026-11-04-walkthrough-gap-5-11-2.md)）、6（前台路径查询）、10、11（组合键身份，同上）、12、13（见 [修复记录](../development/2026-11-04-walkthrough-gap-6-12-13.md)）、14（快速修复）、17（Excel 日期解析）、16、18（建模 UI 与应用中心显示，见 [修复记录](../development/2026-11-04-walkthrough-gap-16-18-ui.md)） |
+| **已修复** | 12 | 1（文件资产映射；预检已通，生产 apply 未复跑）、4（关系属性契约/存储/映射/UI，见 [修复记录](../development/2026-11-04-walkthrough-gap-4-relation-attributes.md)）、5（同账号重登恢复，见 [修复记录](../development/2026-11-04-walkthrough-gap-5-11-2.md)）、6（前台路径查询）、10、11（组合键身份，同上）、12、13（见 [修复记录](../development/2026-11-04-walkthrough-gap-6-12-13.md)）、14（快速修复）、17（Excel 日期解析）、16、18（建模 UI 与应用中心显示，见 [修复记录](../development/2026-11-04-walkthrough-gap-16-18-ui.md)） |
 | **部分修复** | 3 | 2、3、22 |
-| **未修复** | 8 | 4、7、8、9、15、19、20、21 |
+| **未修复** | 7 | 7、8、9、15、19、20、21 |
 | **无法确认** | 1 | 23（非本项目路由，只读无法复现） |
 
-**5 个 P0：** 1、5 已修复（5 待生产账号会话复跑）、2 与 3 部分修复、4 未修复。
+**5 个 P0：** 1、4、5 已修复（5 待生产账号会话复跑）、2 与 3 部分修复。
 **关键判断：** 走查后的大部分提交集中在数据中心能力扩展（映射、聚合、度量、血缘、PG 连接器、数据中心 UI 重建）与 CI/宿主稳定性，**并非针对这 23 条逐项修复**；因此“已修/未修”与提交量不成正比。
 
 ## 2 总表（逐条）
@@ -24,7 +24,7 @@
 | 1 | 数据中心·对象映射：文件资产无法映射为本体实例 | **已修复**（代码/预检） | 映射来源已含文件资产（`data-mapping/service.ts:49-50`），plan 支持 `assetId/assetRevision`（`validation.ts:44-50`），冻结工作表（`snapshot.ts:25-45`），UI 可选“文件数据”（`DataMappingPanel.tsx:42`）；本机真库预检 135 行 `ready`（计划 2026-11-03 第二十四轮；未执行 apply） |
 | 2 | 本体中心：两套建模体系并存且不互通 | **部分修复** | 发布桥已打通（`POST /api/ontology/model/publish` + 按钮）；本轮补齐 `GET /mirror` 状态：未同步/非 Neo4j/pending 时显示“当前修订 N 尚未发布到语义内核，数据中心/应用中心暂不可见”并把发布按钮放在提示旁，发布后刷新；宿主白名单也补上 `GET /mirror` 与 `POST /model/publish`。两套 UI/草稿仍并存，旧草稿需手动发布，无自动迁移（见 [修复记录](../development/2026-11-04-walkthrough-gap-5-11-2.md)） |
 | 3 | AI·对象查询：物料、MRP 查询持续失败 | **部分修复（未复跑）** | 工具已具备完整绑定行集读取与真实对象测试（`backend/tests/object-query.test.ts:166-175`）；周边根因修复：映射类型 `7060244a`、绑定列对齐 `e16226db`、映射缺口 `cb822ee3`；工具层仍统一错误文案（条目 10），502 场景未复跑 |
-| 4 | 本体建模：BOM 无法表达（关系不能带属性） | **未修复** | 内核契约 `RelationType` 只有 roles/cardinality/condition，无属性字段（`ontology-kernel/contracts.ts:7`）；关系编辑器只编辑角色/基数（`RelationTypeEditor.tsx:8-25`）；单台用量仍只能靠中间对象建模 |
+| 4 | 本体建模：BOM 无法表达（关系不能带属性） | **已修复（2026-11-04，关系属性契约/存储/映射/UI）** | `RelationType` 增加可选 `properties`（与对象属性同一 `PropertyDefinition`）；关系实例 `values` 经 `validateRelation` 校验并存 `valuesJson`；映射计划可按来源列转换关系属性，缺必填/转换失败记行问题；`RelationTypeEditor` 可编辑关系属性，关系详情显示值。BOM 170 行真实映射未执行，见 [修复记录](../development/2026-11-04-walkthrough-gap-4-relation-attributes.md) |
 | 5 | 工作台：登录即 BINDING_CONFLICT 409，重试无效 | **已修复（2026-11-04，同账号重登）** | `bind` 先验证新 cookie；旧绑定存活且 cookie 不同时，只有 `user.id` 与 `user.principalId` 都相同才替换（abort 旧绑定并写新 cookie），异账号仍 409；过期/无权的新 cookie 不替换旧绑定；epoch/revocation 竞态保持（`recognition-native.mjs`）。宿主级单测覆盖同账号替换、异账号冲突、过期保留与撤销竞态；客户端仍不自动重试 409，需显式重试。见 [修复记录](../development/2026-11-04-walkthrough-gap-5-11-2.md) |
 | 6 | 数据中心·数据运算：不支持聚合与路径查询 | **已修复（2026-11-04，前台路径查询）** | 聚合完整（`POST /api/data/assets/:id/query` + `DataQueryPanel` + 宿主白名单）；`SemanticDataExplorer` 新增路径查询：起点/终点对象（存在性与模型版本校验）、最大深度 1–4、最多路径、空/加载/错误码/截断态，展示节点、关系类型与跳数，经宿主 `/paths` 只读转发；当前契约无关系类型/方向参数，UI 不提供无效筛选；测试见 [修复记录](../development/2026-11-04-walkthrough-gap-6-12-13.md) |
 | 7 | 数据中心·数据源：HTTP 目标审批入口缺失 | **未修复** | 批准只来自部署期私有 `RuntimeConfig.dataNetwork`（`config.ts:9,19`），无审批 UI/API；原提示仍在（`DataSourceManager.tsx:67`），只读展示已批准目标 |
@@ -82,10 +82,12 @@
 - 边界：无迁移；未在真实库存/BOM 数据上复跑 apply；真库存取由 CI `test:db` 覆盖。
 - **结论口径：** 组合键能力已实现并有单元/前端测试；生产数据未复验。
 
-### 4 BOM 无法表达（关系不能带属性） —— 未修复
-- 内核 `RelationType={id,roles,name,from,to,cardinality,direction,condition,description}`，无属性表（`ontology-kernel/contracts.ts:7`）。
-- 关系编辑器只编辑角色标识/类型/min/max/每对象上限（`RelationTypeEditor.tsx:8-25`）。
-- 单台用量目前只能建“组成项”中间对象绕行，不是原生 BOM 关系属性；BOM 资产 170 行的对象绑定也未做。
+### 4 BOM 无法表达（关系不能带属性） —— 已修复（契约/存储/映射/UI）
+- 内核 `RelationType` 增加可选 `properties`（与对象属性同一 `PropertyDefinition`，支持 string/number/boolean/date/enum/reference、required、显示名/说明）。发布校验覆盖关系属性；Neo4j 模型修订以 `HAS_PROPERTY` 保存并读回。
+- 关系实例 `RelationInput`/`RelationRecord` 增加 `values`；只允许声明属性、必填必须提供、kind 必须一致；Neo4j 关系修订保存 `valuesJson`，历史修订各自保留。
+- 对象映射 `MappingRelationBinding.values` 可按来源列 + conversion 填充关系值；关系类型属性在 `mapping/context` 暴露，`DataMappingPanel` 渲染每个属性的来源列选择；必填缺失/转换失败记 `RELATION_REQUIRED_VALUE`/`RELATION_VALUE_INVALID`，该行不物化。
+- `SemanticDataExplorer` 关系详情显示“关系属性”；无值时不显示空区块。
+- 边界：真实 BOM 170 行未执行映射/物化；当前工作台无“创建关系实例”入口，本轮关系值通过映射写入；真实 Neo4j 往返用例为 opt-in。详见 [修复记录](../development/2026-11-04-walkthrough-gap-4-relation-attributes.md)。
 
 ### 12 执行策略缺失暴露错误码 —— 已修复
 - 后端仍会返回 `APPLICATION_POLICY_UNAVAILABLE`（`application/authority.ts:20-22`），判定未改。
@@ -112,7 +114,7 @@
 | ✅ 已完成 | 14、10、17 | 2026-11-04 快速修复（宿主 `/runs` 放行；对象查询失败原因分类；Excel 日期解析） |
 | ✅ 已完成 | 5 | 同账号重登自动替换旧 cookie 绑定；异账号仍冲突；过期/无权不替换旧绑定（2026-11-04，见 [修复记录](../development/2026-11-04-walkthrough-gap-5-11-2.md)） |
 | P1 | 17 ~~Excel 日期~~ | ✅ 已完成（2026-11-04，解析层；存量数据需重新解析），见 [修复记录](../development/2026-11-04-walkthrough-gap-17-excel-dates.md) |
-| P1 | 4 | 关系属性（或原生“关系属性对象”约定）——模型契约变更，需与本体中心协同 |
+| ✅ 已完成 | 4 | 关系属性契约/存储/映射/UI（2026-11-04，见 [修复记录](../development/2026-11-04-walkthrough-gap-4-relation-attributes.md)）；BOM 170 行真实映射未执行 |
 | ✅ 已完成 | 11 | 组合键对象身份（物料+仓库+批次）：1–8 有序身份列、稳定 objectId/keyDigest、前端有序多选与回显（2026-11-04，见 [修复记录](../development/2026-11-04-walkthrough-gap-5-11-2.md)）；真实库存/BOM apply 未复验 |
 | 🟡 部分完成 | 2 | 发布状态与引导、宿主发布路由已补（2026-11-04）；旧草稿自动迁移/统一 UI 与 Agent 数据范围（与 9 一起）仍未做 |
 | ✅ 已完成 | 16、18 | 内核建模属性/对象元数据 UI、应用中心列头与合计显示（2026-11-04），见 [修复记录](../development/2026-11-04-walkthrough-gap-16-18-ui.md) |

@@ -37,6 +37,26 @@ export function canonicalDigest(value:unknown):string {
 function entries(values:unknown):asserts values is any[]{if(!Array.isArray(values))fail('INVALID_DEFINITION');}
 function unique(values:{id:string}[]){const ids=new Set<string>();for(const item of values){identifier(item?.id);if(ids.has(item.id))fail('DUPLICATE_DEFINITION');ids.add(item.id);}}
 const propertyKinds=['string','number','boolean','date','enum','reference'];
+function propertyDefinition(property:{id:string;kind:string;required:boolean},code:string){
+  shape(property,['id','kind','required','name','key','origin','description']);
+  if(!propertyKinds.includes(property.kind)||typeof property.required!=='boolean')fail(code);
+}
+/**
+ * Object and relation values follow exactly the same rules (declared properties only, required
+ * present, kind-compatible scalar). They differ only in the code returned, so the caller can tell
+ * which side of an association failed.
+ */
+function propertyValues(values:unknown,properties:{id:string;kind:string;required:boolean}[],codes:{invalid:string;required:string;unknown:string;type:string}):void {
+  if(!values||Array.isArray(values)||typeof values!=='object')fail(codes.invalid);
+  const map=values as Record<string,unknown>;
+  if(Object.keys(map).length>200)fail(codes.invalid);
+  for(const property of properties){if(property.required&&!Object.hasOwn(map,property.id))fail(codes.required);}
+  for(const [key,value] of Object.entries(map)){
+    const property=properties.find(candidate=>candidate.id===key);if(!property)fail(codes.unknown);
+    const valid=property.kind==='number'?typeof value==='number'&&Number.isFinite(value):property.kind==='boolean'?typeof value==='boolean':typeof value==='string';
+    if(!valid)fail(codes.type);
+  }
+}
 function sectionEntries(working:Record<string,unknown>,key:string,code:string):Record<string,unknown>[]|undefined{
   const value=working[key];if(value===undefined)return undefined;
   if(!Array.isArray(value)||value.some(item=>!item||typeof item!=='object'||Array.isArray(item)))fail(code);
@@ -199,11 +219,12 @@ export function validateModel(model:ModelDefinition,publish:boolean):void {
   canonicalDigest(model);shape(model,['modelId','version','objectTypes','relationTypes','sections']);identifier(model?.modelId);identifier(model?.version);
   entries(model.objectTypes);entries(model.relationTypes);if(!model.objectTypes.length)fail('EMPTY_MODEL');
   unique(model.objectTypes);unique(model.relationTypes);
-  for(const type of model.objectTypes){shape(type,['id','properties','name','key','parentId','description']);entries(type.properties);unique(type.properties);for(const p of type.properties){
-    shape(p,['id','kind','required','name','key','origin','description']);
-    if(!['string','number','boolean','date','enum','reference'].includes(p.kind)||typeof p.required!=='boolean')fail('INVALID_PROPERTY');
-  }}
-  for(const type of model.relationTypes){shape(type,['id','roles','name','from','to','cardinality','direction','condition','description']);entries(type.roles);unique(type.roles);if(!type.roles.length)fail('EMPTY_ROLES');
+  for(const type of model.objectTypes){shape(type,['id','properties','name','key','parentId','description']);entries(type.properties);unique(type.properties);for(const p of type.properties)propertyDefinition(p,'INVALID_PROPERTY');}
+  for(const type of model.relationTypes){shape(type,['id','roles','properties','name','from','to','cardinality','direction','condition','description']);entries(type.roles);unique(type.roles);if(!type.roles.length)fail('EMPTY_ROLES');
+    // Relation properties are the same value-bearing definitions as object properties; they are
+    // declared on the association type, not on either endpoint.
+    if(type.properties!==undefined){entries(type.properties);unique(type.properties);for(const p of type.properties)propertyDefinition(p,'INVALID_RELATION_PROPERTY');}
+
     for(const role of type.roles){
       shape(role,['id','objectTypeIds','min','max','maxRelationsPerObject']);
       entries(role.objectTypeIds);const seen=new Set<string>();for(const id of role.objectTypeIds){identifier(id);if(seen.has(id))fail('DUPLICATE_DEFINITION');seen.add(id);}
@@ -218,18 +239,16 @@ export function validateObject(input:ObjectInput,model:ModelDefinition):void {
   shape(input,['objectId','model','typeId','values']);identifier(input.objectId);identifier(input.typeId);canonicalDigest(input);modelRef(input.model);
   const type=model.objectTypes.find(t=>t.id===input.typeId);if(!type)fail('UNKNOWN_OBJECT_TYPE');
   if(!input.values||Array.isArray(input.values)||typeof input.values!=='object')fail('INVALID_VALUES');
-  for(const p of type.properties){if(p.required&&!Object.hasOwn(input.values,p.id))fail('REQUIRED_PROPERTY');}
-  for(const [key,value] of Object.entries(input.values)){
-    const p=type.properties.find(p=>p.id===key);if(!p)fail('UNKNOWN_PROPERTY');
-    const valid=p.kind==='number'?typeof value==='number'&&Number.isFinite(value):p.kind==='boolean'?typeof value==='boolean':typeof value==='string';
-    if(!valid)fail('PROPERTY_TYPE');
-  }
+  propertyValues(input.values,type.properties,{invalid:'INVALID_VALUES',required:'REQUIRED_PROPERTY',unknown:'UNKNOWN_PROPERTY',type:'PROPERTY_TYPE'});
 }
 export function validateRelation(input:RelationInput,model:ModelDefinition,objects:ObjectRecord[],relations:RelationRecord[]):RelationRecord['participants'] {
-  shape(input,['relationId','model','typeId','participants','authority']);identifier(input.relationId);identifier(input.typeId);canonicalDigest(input);modelRef(input.model);
+  shape(input,['relationId','model','typeId','participants','values','authority']);identifier(input.relationId);identifier(input.typeId);canonicalDigest(input);modelRef(input.model);
   if(input.authority?.kind!=='platform')fail('AUTHORITY_FORBIDDEN');
   shape(input.authority,['kind']);
   const type=model.relationTypes.find(t=>t.id===input.typeId);if(!type)fail('UNKNOWN_RELATION_TYPE');
+  // An omitted values map is the same as an empty one: required relation properties must still be
+  // present, so a BOM quantity can never disappear silently.
+  propertyValues(input.values??{},type.properties??[],{invalid:'INVALID_RELATION_VALUES',required:'REQUIRED_RELATION_PROPERTY',unknown:'UNKNOWN_RELATION_PROPERTY',type:'RELATION_PROPERTY_TYPE'});
   entries(input.participants);const seen=new Set<string>();
   const participants=input.participants.map(p=>{
     shape(p,['roleId','objectId']);

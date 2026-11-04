@@ -73,11 +73,23 @@ function validCommand(v){
 const exact=(value,keys)=>object(value)&&Object.keys(value).length===keys.length&&keys.every(key=>Object.hasOwn(value,key));
 function validMappingCheck(v){
  if(!exact(v,['requestId','plan',...(Object.hasOwn(v??{},'previousRunId')?['previousRunId']:[])])||!uuid(v.requestId)||v.previousRunId!==undefined&&!uuid(v.previousRunId))return false;
- const p=v.plan,asset=object(p)&&Object.hasOwn(p,'assetId');
- if(!exact(p,asset?['datasetId','sourceRunId','model','typeId','identityColumnId','fields','assetId','assetRevision']:['datasetId','sourceRunId','model','typeId','identityColumnId','fields']))return false;
- if(!digest(p.datasetId)||!uuid(p.sourceRunId)||!exact(p.model,['modelId','version','digest'])||!id(p.model.modelId)||!id(p.model.version)||!digest(p.model.digest)||!id(p.typeId)||!id(p.identityColumnId))return false;
+ const p=v.plan,asset=object(p)&&Object.hasOwn(p,'assetId'),composite=object(p)&&Object.hasOwn(p,'identityColumnIds');
+ if(!exact(p,['datasetId','sourceRunId','model','typeId',composite?'identityColumnIds':'identityColumnId','fields',...(object(p)&&Object.hasOwn(p,'ruleIds')?['ruleIds']:[]),...(object(p)&&Object.hasOwn(p,'relations')?['relations']:[]),...(asset?['assetId','assetRevision']:[])]))return false;
+ if(!digest(p.datasetId)||!uuid(p.sourceRunId)||!exact(p.model,['modelId','version','digest'])||!id(p.model.modelId)||!id(p.model.version)||!digest(p.model.digest)||!id(p.typeId))return false;
+ const unique=(items,key)=>new Set(items.map(key)).size===items.length,convert=x=>['string','number','boolean','date','enum','reference'].includes(x);
+ const identityOk=composite?Array.isArray(p.identityColumnIds)&&p.identityColumnIds.length>=1&&p.identityColumnIds.length<=8&&unique(p.identityColumnIds,x=>x)&&p.identityColumnIds.every(id):id(p.identityColumnId);
+ if(!identityOk)return false;
  if(asset&&(!(typeof p.assetId==='string'&&/^[a-f0-9]{64}\.(?:d|t\.[A-Za-z0-9_-]+)$/.test(p.assetId))||!count(p.assetRevision)))return false;
- return Array.isArray(p.fields)&&p.fields.length<=200&&new Set(p.fields.map(f=>f?.propertyId)).size===p.fields.length&&p.fields.every(f=>exact(f,['propertyId','columnId','conversion'])&&id(f.propertyId)&&id(f.columnId)&&['string','number','boolean'].includes(f.conversion));
+ if(!Array.isArray(p.fields)||p.fields.length>200||!unique(p.fields,f=>f?.propertyId)||!p.fields.every(f=>exact(f,['propertyId','columnId','conversion'])&&id(f.propertyId)&&id(f.columnId)&&convert(f.conversion)))return false;
+ if(Object.hasOwn(p,'ruleIds')&&(!Array.isArray(p.ruleIds)||p.ruleIds.length>50||!unique(p.ruleIds,x=>x)||!p.ruleIds.every(id)))return false;
+ if(Object.hasOwn(p,'relations')){
+  if(!Array.isArray(p.relations)||p.relations.length>50||!unique(p.relations,r=>r?.relationId))return false;
+  for(const r of p.relations){
+   if(!exact(r,['relationId','foreignKeyColumnId','targetTypeId','targetIdentityColumnId',...(object(r)&&Object.hasOwn(r,'values')?['values']:[])])||!id(r.relationId)||!id(r.foreignKeyColumnId)||!id(r.targetTypeId)||!id(r.targetIdentityColumnId))return false;
+   if(Object.hasOwn(r,'values')&&(!Array.isArray(r.values)||r.values.length>50||!unique(r.values,x=>x?.propertyId)||!r.values.every(x=>exact(x,['propertyId','columnId','conversion'])&&id(x.propertyId)&&id(x.columnId)&&convert(x.conversion))))return false;
+  }
+ }
+ return true;
 }
 const errorCode=value=>typeof value==='string'&&value.trim().length>0&&value.length<=256&&!/\p{Cc}/u.test(value);
 function validCommandResult(value,command){

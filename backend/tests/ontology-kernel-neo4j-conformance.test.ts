@@ -36,7 +36,8 @@ const model = (suffix: string): OntologyModel => ({
         properties: [{id: 'work-title', name: '标题', key: 'title', type: 'string', origin: 'source', required: true, description: ''}]},
     ],
     // Ternary relation: the shape the ADR calls out as unrepresentable by a bare edge.
-    relations: [{id: 'engagement', from: 'partner', to: 'work-item', name: '参与', condition: '', direction: 'forward', cardinality: '1:n', description: ''}],
+    relations: [{id: 'engagement', from: 'partner', to: 'work-item', name: '参与', condition: '', direction: 'forward', cardinality: '1:n', description: '',
+      properties: [{id: 'quantity', name: '数量', key: 'quantity', type: 'number', origin: 'source', required: false, description: ''}]}],
     actions: [], flows: [], bindings: [], rules: [], identityRules: [], valueRules: [], measures: [],
   },
   semantics: {items: []},
@@ -181,6 +182,18 @@ test('store-level ADR 0017 conformance against a real graph', {skip}, async t =>
     assert.deepEqual(found.paths.map(path => path.relations.map(relation => relation.relationId)), [['r-p1-p2', 'r-p2-p3']]);
     assert.equal(found.truncated, false);
     assert.deepEqual(findObjectPaths(relations, {from: 'p1', to: 'p3', maxDepth: 1, limit: 5}).paths, []);
+  });
+
+  await t.test('(7) relation type properties and relation instance values round-trip', async () => {
+    const read = await store.transaction(workspace, false, tx => tx.getModel({modelId: 'conformance', version: 'v2'}, 2));
+    const type = read!.definition.relationTypes.find(candidate => candidate.id === 'engagement')!;
+    assert.deepEqual(type.properties?.map(property => [property.id, property.kind]), [['quantity', 'number']]);
+    const live = {modelId: 'conformance', version: 'v2', digest: read!.digest};
+    const [p1] = await store.transaction(workspace, false, tx => tx.getObjects!(['p1']));
+    await store.transaction(workspace, true, tx => tx.appendRelation({relationId: 'r-quantity', typeId: 'engagement', model: live, authority: {kind: 'platform'}, revision: 1,
+      values: {quantity: 2.5}, participants: [{roleId: 'from', objectId: 'p1', objectRevision: p1.revision}, {roleId: 'to', objectId: 'p2', objectRevision: p1.revision}]}));
+    const stored = await store.transaction(workspace, false, tx => tx.getRelation('r-quantity'));
+    assert.deepEqual(stored?.values, {quantity: 2.5});
   });
 
   await t.test('replaying the same revision is a no-op rather than a second version', async () => {

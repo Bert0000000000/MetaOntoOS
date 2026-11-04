@@ -98,6 +98,44 @@ test('relation replacement checks removed participants and preserves relation an
   assert.deepEqual(await limited.execute(actor,removal),{state:'rejected',operationId:'remove',code:'FORBIDDEN'});
   assert.equal(hiddenObjectChecks,1);assert.equal((await service.readRelation(actor,{workspaceId:'w',relationId:'r'}))?.revision,2);
 });
+test('relation type properties use the same rules as object properties and survive save/publish',async()=>{
+ const relationType={id:'has',roles:[{id:'member',objectTypeIds:['thing'],min:0,max:1}],properties:[{id:'qty',kind:'number' as const,required:true}]};
+ const model={...definition,relationTypes:[relationType]};
+ const {service}=await ready(allow,model);
+ const read=await service.readModel(actor,{workspaceId:'w',key:{modelId:'m',version:'1'}});
+ assert.deepEqual(read?.definition.relationTypes[0].properties,[{id:'qty',kind:'number',required:true}]);
+ const duplicate={...definition,relationTypes:[{...relationType,properties:[{id:'qty',kind:'number' as const,required:true},{id:'qty',kind:'string' as const,required:false}]}]};
+ const invalid={...definition,relationTypes:[{...relationType,properties:[{id:'qty',kind:'geometry' as any,required:true}]}]};
+ for(const [value,code] of [[duplicate,'DUPLICATE_DEFINITION'],[invalid,'INVALID_RELATION_PROPERTY']] as const){
+  const fresh=new OntologyKernelService(memoryStore(),allow);
+  assert.deepEqual(await fresh.execute(actor,command('save','saveModel',value as any)),{state:'rejected',operationId:'save',code});
+ }
+});
+test('relation instance values follow declared relation properties and history keeps them',async()=>{
+ const model={...definition,relationTypes:[
+  {id:'has',roles:[{id:'member',objectTypeIds:['thing'],min:0,max:1}],properties:[{id:'quantity',kind:'number' as const,required:true},{id:'note',kind:'string' as const,required:false}]},
+  {id:'plain',roles:[{id:'member',objectTypeIds:['thing'],min:0,max:1}]},
+ ]};
+ const {service}=await ready(allow,model),ref={...object.model,digest:canonicalDigest(model)};
+ await service.execute(actor,command('object','putObject',{...object,model:ref}));
+ const relation={relationId:'r',model:ref,typeId:'has',authority:{kind:'platform' as const},participants:[{roleId:'member',objectId:'o'}],values:{quantity:2}};
+ assert.equal((await service.execute(actor,command('relation','putRelation',relation))).state,'committed');
+ assert.deepEqual((await service.readRelation(actor,{workspaceId:'w',relationId:'r'}))?.values,{quantity:2});
+ assert.equal((await service.execute(actor,command('relation-2','putRelation',{...relation,values:{quantity:3,note:'per-unit'}},1))).state,'committed');
+ assert.deepEqual((await service.readRelation(actor,{workspaceId:'w',relationId:'r',revision:1}))?.values,{quantity:2});
+ assert.deepEqual((await service.readRelation(actor,{workspaceId:'w',relationId:'r'}))?.values,{quantity:3,note:'per-unit'});
+ const invalid:[any,string][]=[
+  [{...relation,values:{}},'REQUIRED_RELATION_PROPERTY'],
+  [{...relation,values:{quantity:2,unknown:1}},'UNKNOWN_RELATION_PROPERTY'],
+  [{...relation,values:{quantity:'2'}},'RELATION_PROPERTY_TYPE'],
+  [{...relation,values:[]},'INVALID_RELATION_VALUES'],
+  [{...relation,typeId:'plain',values:{quantity:2}},'UNKNOWN_RELATION_PROPERTY'],
+  [{...relation,typeId:'missing'},'UNKNOWN_RELATION_TYPE'],
+  [{...relation,model:{...ref,digest:'b'.repeat(64)}},'MODEL_NOT_ACTIVE'],
+ ];
+ for(const [index,[payload,code]] of invalid.entries())assert.deepEqual(await service.execute(actor,command('invalid-'+index,'putRelation',payload,2)),{state:'rejected',operationId:'invalid-'+index,code});
+ assert.deepEqual((await service.readRelation(actor,{workspaceId:'w',relationId:'r'}))?.values,{quantity:3,note:'per-unit'},'a rejected write must not touch the current revision');
+});
 test('replay restores removed-field authorization from original history even after newer writes',async()=>{
   const {store,service}=await ready();await service.execute(actor,command('put','putObject',object));
   const removal=command('remove-secret','putObject',{...object,values:{name:'two'}},1);

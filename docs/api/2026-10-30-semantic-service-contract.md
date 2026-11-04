@@ -77,6 +77,13 @@ x-metaontoos-account / x-identity / x-workspace / … → 422 CALLER_IDENTITY_FO
 - `truncated:true` 表示搜索在达到 `limit` 或展开预算时停止，**不代表**返回的路径就是全部。
 - 起点与终点相同、或 `maxDepth`/`limit` 越界，返回 `422 INVALID_PATH_QUERY`。
 
+### 关系属性（2026-11-04）
+
+- 模型 `RelationType` 可声明可选 `properties`，与对象属性使用同一 `PropertyDefinition`（`string|number|boolean|date|enum|reference`，含 `required`、显示名与说明）；发布校验覆盖关系属性。
+- `GET /relations`、`GET /relations/:id` 以及路径查询中的关系可返回可选 `values: { [propertyId]: string|number|boolean }`；没有值时不出现该字段，旧关系保持原形状。
+- `putRelation` 的 payload 可带可选 `values`：只接受该关系类型已声明的属性，`required` 属性必须提供，值类型必须与属性 `kind` 一致。拒绝码：`INVALID_RELATION_VALUES`、`REQUIRED_RELATION_PROPERTY`、`UNKNOWN_RELATION_PROPERTY`、`RELATION_PROPERTY_TYPE`。
+- 关系属性描述关联本身（例如 BOM 单台用量），不是任一参与对象的字段；权限仍按关系级与参与对象读取校验，不引入关系属性的字段级掩码。
+
 > **发布语义（2026-11-02）：** 工作台镜像在内核中以 `draft` 保存（`flushModelSync`），发布是显式动作：工作台「发布模型到语义内核」调用 `POST /api/ontology/model/publish {revision}`，把该修订置为 `published` 并设为活动版本；外部调用方也可用 `/api/ontology/kernel/commands` 的 `publishModel`。发布幂等：已发布的版本再次发布会返回 `already:true`。后续草稿修订不会自动对外可见。本地 `local-ontology v22` 已于 2026-11-02 发布。
 
 ## 写接口

@@ -20,6 +20,13 @@ test('semantic explorer reads published models, filters and bounded real pages, 
 test('relation detail exposes roles and fixed object revisions, and participant reads use the fixed revision',async()=>{
  const reads=[],view=driver.mount(driver.SemanticDataExplorer,{service:service({object:async(id,revision)=>{reads.push({id,revision});return item;}})});await view.flush();dataButton(view.tree,'关系').props.onClick();await view.flush();record(view,'relation-one').props.onClick();await view.flush();assert.match(dataText(view.tree),/supplier/);assert.match(dataText(view.tree),/固定修订 2/);record(view,'设备一').props.onClick();await view.flush();assert.deepEqual(reads.at(-1),{id:'设备一',revision:2});view.unmount();
 });
+test('relation detail shows association property values, and shows no empty block when absent',async()=>{
+ const valued={...relation,values:{quantity:2.5,effective:'2026-01-15'}};
+ const view=driver.mount(driver.SemanticDataExplorer,{service:service({relations:async()=>page([valued],1,1),relation:async()=>valued})});await view.flush();dataButton(view.tree,'关系').props.onClick();await view.flush();record(view,'relation-one').props.onClick();await view.flush();
+ assert.match(dataText(view.tree),/关系属性/);assert.match(dataText(view.tree),/quantity/);assert.match(dataText(view.tree),/2\.5/);assert.match(dataText(view.tree),/2026-01-15/);view.unmount();
+ const plain=driver.mount(driver.SemanticDataExplorer,{service:service()});await plain.flush();dataButton(plain.tree,'关系').props.onClick();await plain.flush();record(plain,'relation-one').props.onClick();await plain.flush();
+ assert.equal(dataText(plain.tree).includes('关系属性'),false,'a relation without values must not render an empty property block');plain.unmount();
+});
 test('service and identity changes clear visible records immediately and abort old account late responses',async()=>{
  let release;const signals=[],old=service({objects:(_q,signal)=>{signals.push(signal);return new Promise(r=>{release=r;});}}),fresh=service({objects:async()=>page([{...item,objectId:'新账号设备'}])});
  const view=driver.mount(driver.SemanticDataExplorer,{service:old,identityKey:'a'});await view.flush();view.render({service:fresh,identityKey:'b'});assert.equal(dataText(view.tree).includes('设备一'),false);await view.flush();assert.equal(signals[0].aborted,true);release(page([{...item,objectId:'旧账号设备'}]));await view.flush();assert.match(dataText(view.tree),/新账号设备/);assert.equal(dataText(view.tree).includes('旧账号设备'),false);
