@@ -15,7 +15,10 @@ import urllib.parse
 import urllib.request
 
 STATUS_TIMEOUT = 30
-UPLOAD_TIMEOUT = 900
+# The committed tree carries ~150 MB of acceptance screenshots, so the 158 MB bundle upload
+# from a GitHub runner to the Tencent host can exceed 15 minutes; the controller itself has
+# already staged nothing until the full stream is verified, so a longer client timeout is safe.
+UPLOAD_TIMEOUT = 3600
 POLL_DEADLINE = 45 * 60
 
 

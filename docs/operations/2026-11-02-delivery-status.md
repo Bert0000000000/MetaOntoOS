@@ -63,6 +63,9 @@
 
 **生产已于 2026-11-03 部署 `54142d4d`**：经受限控制器直接发布（GitHub CI 门禁因浏览器任务失败未放行，按用户要求绕过）。切换后核对：`/_metaontoos/release.json` 为 `54142d4d`、官网/登录/auth-config 200、匿名工作台 303 跳登录、`/metrics` 与数据库探针通过、对象存储建桶与往返校验通过。上一版本为 `b8458d44`。
 
+**生产已于 2026-11-04 部署 `23988f5a`（main CI 首次全绿后的常规发布）**：main CI run `41761405746` 全绿（8/8 job，含平台浏览器、识别验收、平台浏览器套件、个人运行时与 AI 员工验收）。GitHub 工作流首次尝试因 158 MB bundle 上传超时（`UPLOAD_TIMEOUT=900s`）失败且控制器未创建任务；改为本机直连受限控制器上传（31 秒）后成功：`release_status=success`、`exit_code=0`、`previous_revision=54142d4d`。生产核对：`/_metaontoos/release.json` 为 `23988f5a`、官网 `/` 与 `/login` 200、`ci_client.py --verify-public` 通过、服务端 `verify.mjs` 随回执通过。`UPLOAD_TIMEOUT` 已提高到 3600s（bundle 体积治理另列）。
+
+
 ## D7 迁移（G5）
 
 - 本地模型权威已切到 Neo4j；PG 快照冻结。

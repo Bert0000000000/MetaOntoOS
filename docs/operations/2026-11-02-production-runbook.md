@@ -35,6 +35,13 @@
 
 **2026-11-03 首次生产发布：** 目标 `54142d4d`，经受限 SSH 控制器直接发布（CI 门禁因浏览器任务失败未放行，按用户要求绕过；GitHub 部署密钥已补齐）。回执 `success`，`/_metaontoos/release.json` 与之一致。发布中发现并修复三个问题：`/metrics` 在账户体系下被身份守卫误拦、验收探针未先建共享工作区根、未填关系基数被误判。MinIO 镜像因主机到 Docker Hub 不通，改为本机按已验证 digest 导出、`docker load` 导入。
 
+**2026-11-04 第二次生产发布：** 目标 `23988f5a`（main CI 首次全绿，run `41761405746`）。
+- GitHub 工作流首次尝试失败：bundle **158 MB**，GitHub runner → 腾讯主机上传超过 `ci_client.py` 的 `UPLOAD_TIMEOUT=900s`，报 `transport_or_poll_timeout_no_resubmission`；控制器 `status` 返回 `unknown` 且 `started.json` 不存在，确认未创建任务，可安全重试。
+- 改为**本机直连受限控制器**上传（31 秒），服务端 `release.sh` 运行约 139 秒：`release_status=success`、`revision=23988f5a`、`previous_revision=54142d4d`、`exit_code=0`。
+- 生产验证：`/_metaontoos/release.json` = `23988f5a…`，官网 `/` 200、`/login` 200，`python infra/tencent/ci_client.py --verify-public` 通过，服务端 `verify.mjs` 随成功回执通过。
+- `UPLOAD_TIMEOUT` 已提高到 3600s；bundle 体积主要来自入库的历史验收截图（约 150 MB），后续需治理。
+
+
 ## 3 回滚
 
 ```
