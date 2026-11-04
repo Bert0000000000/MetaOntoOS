@@ -18,6 +18,14 @@ test('formal application detail exposes pinned diff and separate human decisions
  const model={working:{objects:[{id:'orders',properties:[{id:'review',name:'草稿新名字'}]}]},releases:[{objectId:'orders',version:'1.0',publication:'formal',snapshot:{objects:[{id:'orders',properties:[{id:'review',name:'固定正式名称'}]}],actions:[{id:'review',execution:{preconditions:[]}}]}}]};
  assert.equal(module.exports.proposalDefinitions(model,view.proposal.request).fields.review,'固定正式名称');assert.equal(module.exports.proposalDefinitions(model,{...view.proposal.request,version:'9.0'}),undefined);
 });
+test('query result headers use business names and empty aggregates stay hidden',()=>{
+ const result=build({stdin:{contents:"export {fieldHeaderName,sumsText} from './features/application/AppPage.tsx';",resolveDir:fileURLToPath(new URL('../src',import.meta.url)),loader:'tsx'},bundle:true,platform:'node',format:'cjs',write:false,external:['react']});
+ const module={exports:{}};compileFunction(result.outputFiles[0].text,['require','module','exports'])(require,module,module.exports);
+ assert.equal(module.exports.fieldHeaderName({id:'engine_bd95bca9',name:'订单编号'}),'订单编号');
+ assert.equal(module.exports.fieldHeaderName({id:'engine_bd95bca9'}),'engine_bd95bca9');
+ assert.equal(module.exports.sumsText({}),'');assert.equal(module.exports.sumsText(undefined),'');
+ assert.equal(module.exports.sumsText({amount:'220001'}),'精确合计：amount=220001');
+});
 test('expiry disables actionable proposals but never replaces a succeeded or failed receipt',async t=>{
  const result=build({stdin:{contents:"export {ProposalDetail} from './features/application/AppPage.tsx';",resolveDir:fileURLToPath(new URL('../src',import.meta.url)),loader:'tsx'},bundle:true,platform:'node',format:'cjs',write:false,external:['react']});
  const module={exports:{}};compileFunction(result.outputFiles[0].text,['require','module','exports'])(require,module,module.exports);
