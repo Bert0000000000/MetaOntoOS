@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {semanticComponentDriver,dataButton,dataText,findDataElement} from './semantic-component-driver.mjs';
 import {context,run,outcome,mappingId,plan,sourceRunId} from './mapping-fixture.mjs';
-const d=semanticComponentDriver(),runButton=(tree,id)=>findDataElement(tree,e=>e.type==='button'&&dataText(e).includes(id)),change=(v,name,value)=>{const e=findDataElement(v.tree,e=>e.props.name===name);assert.ok(e,name);e.props.onChange({target:{value}});};
+const d=semanticComponentDriver(),runButton=(tree,id)=>findDataElement(tree,e=>e.type==='button'&&dataText(e).includes(id)),change=(v,name,value)=>{const e=findDataElement(v.tree,e=>e.props.name===name);assert.ok(e,name);e.props.onChange({target:{value}});},toggle=(v,name,checked)=>{const e=findDataElement(v.tree,e=>e.props.name===name);assert.ok(e,name);e.props.onChange({target:{value:'',checked}});};
 const service=(extra={})=>({context:async()=>context,runs:async()=>({items:[run],page:1,pageSize:20,total:1}),check:async input=>({...run,id:input.requestId,operationId:'mapping-'+input.requestId,plan:input.plan}),run:async()=>run,apply:async()=>outcome,reconcile:async()=>outcome,...extra});
 test('mapping wizard requires explicit source, published type, key and typed fields before persisted preflight, never auto-applies',async()=>{
  const checks=[];let applies=0;const v=d.mount(d.DataMappingPanel,{service:service({check:async input=>{checks.push(input);return{...run,id:input.requestId,operationId:'mapping-'+input.requestId,plan:input.plan};},apply:async()=>{applies++;return outcome;}})});await v.flush();assert.match(dataText(v.tree),/产品副本/);dataButton(v.tree,'下一步：已发布类型').props.onClick();await v.flush();assert.match(dataText(v.tree),/supply/);dataButton(v.tree,'下一步：字段转换').props.onClick();await v.flush();assert.equal(dataButton(v.tree,'保存并预检').props.disabled,true);change(v,'mapping-identity','key');await v.flush();change(v,'mapping-property-name','name');await v.flush();assert.equal(dataButton(v.tree,'保存并预检').props.disabled,false);dataButton(v.tree,'保存并预检').props.onClick();await v.flush();assert.equal(checks.length,1);assert.deepEqual(checks[0].plan,plan);assert.equal(applies,0);assert.ok(findDataElement(v.tree,e=>e.type===d.MappingRunDetails));v.unmount();
@@ -122,6 +122,30 @@ test('mapping identity supports an ordered composite key and echoes historical s
  assert.equal(findDataElement(echo.tree,element=>element.props.name==='mapping-identity').props.value,'material');
  assert.equal(findDataElement(echo.tree,element=>element.props.name==='mapping-identity-1'),null,'a historical single-column plan must render one identity select');
  echo.unmount();
+});
+test('relation bindings map declared relation properties from explicit source columns',async()=>{
+ const columns=[{id:'key',name:'编号'},{id:'name',name:'名称'},{id:'material',name:'物料'},{id:'material-key',name:'物料编号'},{id:'quantity',name:'单台用量'}];
+ const relationTypes=[
+  {id:'bom',name:'组成',properties:[{id:'quantity',kind:'number',required:true}],roles:[{id:'from',objectTypeIds:['product'],min:1,max:1},{id:'to',objectTypeIds:['material'],min:1,max:1}]},
+  {id:'plain',name:'普通关系',roles:[{id:'from',objectTypeIds:['product'],min:1,max:1},{id:'to',objectTypeIds:['material'],min:1,max:1}]},
+ ];
+ const ctx={...context,sources:[{...context.sources[0],columns}],targets:[{...context.targets[0],relationTypes}]};
+ let input;const v=d.mount(d.DataMappingPanel,{service:service({context:async()=>ctx,check:async value=>{input=value;return{...run,id:value.requestId,operationId:'mapping-'+value.requestId,plan:value.plan};}})});
+ await v.flush();dataButton(v.tree,'下一步：已发布类型').props.onClick();await v.flush();dataButton(v.tree,'下一步：字段转换').props.onClick();await v.flush();
+ change(v,'mapping-identity','key');await v.flush();change(v,'mapping-property-name','name');await v.flush();
+ toggle(v,'mapping-relation-bom',true);await v.flush();
+ assert.ok(findDataElement(v.tree,e=>e.props.name==='mapping-relation-bom-value-quantity'),'declared relation properties expose a source column');
+ assert.match(dataText(v.tree),/关系属性/);assert.equal(dataButton(v.tree,'保存并预检').props.disabled,true,'a required relation value blocks preflight');
+ change(v,'mapping-relation-bom-foreign-key','material');await v.flush();change(v,'mapping-relation-bom-target-identity','material-key');await v.flush();
+ assert.equal(dataButton(v.tree,'保存并预检').props.disabled,true,'the required relation value is still missing');
+ change(v,'mapping-relation-bom-value-quantity','quantity');await v.flush();
+ assert.equal(dataButton(v.tree,'保存并预检').props.disabled,false);
+ toggle(v,'mapping-relation-plain',true);await v.flush();
+ assert.equal(findDataElement(v.tree,e=>String(e.props.name??'').startsWith('mapping-relation-plain-value-')),null,'a relation without properties exposes no value columns');
+ toggle(v,'mapping-relation-plain',false);await v.flush();
+ dataButton(v.tree,'保存并预检').props.onClick();await v.flush();
+ assert.deepEqual(input.plan.relations,[{relationId:'bom',foreignKeyColumnId:'material',targetTypeId:'material',targetIdentityColumnId:'material-key',values:[{propertyId:'quantity',columnId:'quantity',conversion:'number'}]}]);
+ v.unmount();
 });
 test('issue workbench splits open and resolved rechecks and surfaces failed source updates',async()=>{
  const resolved={...run,id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',status:'committed',summary:{...run.summary,issueCount:0},comparison:{previousRunId:'44444444-4444-4444-8444-444444444444',resolved:2,remaining:0,unmatched:0}};
