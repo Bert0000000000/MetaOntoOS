@@ -9,8 +9,8 @@
 
 | 结论 | 数量 | 条目 |
 | --- | --- | --- |
-| **已修复** | 6 | 1（文件资产映射；预检已通，生产 apply 未复跑）、10、14（快速修复）、17（Excel 日期解析）、16、18（建模 UI 与应用中心显示，见 [修复记录](../development/2026-11-04-walkthrough-gap-16-18-ui.md)） |
-| **部分修复** | 6 | 2、3、6、12、13、22 |
+| **已修复** | 9 | 1（文件资产映射；预检已通，生产 apply 未复跑）、6（前台路径查询）、10、12、13（见 [修复记录](../development/2026-11-04-walkthrough-gap-6-12-13.md)）、14（快速修复）、17（Excel 日期解析）、16、18（建模 UI 与应用中心显示，见 [修复记录](../development/2026-11-04-walkthrough-gap-16-18-ui.md)） |
+| **部分修复** | 3 | 2、3、22 |
 | **未修复** | 10 | 4、5、7、8、9、11、15、19、20、21 |
 | **无法确认** | 1 | 23（非本项目路由，只读无法复现） |
 
@@ -26,14 +26,14 @@
 | 3 | AI·对象查询：物料、MRP 查询持续失败 | **部分修复（未复跑）** | 工具已具备完整绑定行集读取与真实对象测试（`backend/tests/object-query.test.ts:166-175`）；周边根因修复：映射类型 `7060244a`、绑定列对齐 `e16226db`、映射缺口 `cb822ee3`；工具层仍统一错误文案（条目 10），502 场景未复跑 |
 | 4 | 本体建模：BOM 无法表达（关系不能带属性） | **未修复** | 内核契约 `RelationType` 只有 roles/cardinality/condition，无属性字段（`ontology-kernel/contracts.ts:7`）；关系编辑器只编辑角色/基数（`RelationTypeEditor.tsx:8-25`）；单台用量仍只能靠中间对象建模 |
 | 5 | 工作台：登录即 BINDING_CONFLICT 409，重试无效 | **未修复** | 冲突按设计终止（`recognition-native.mjs:23`、`recognition-binding-state.mjs:9`），只对 not-ready/unavailable 自动重试（`recognition-navigation.mjs:61-64`），旧 cookie 绑定不随登录清除；浏览器验收把该路由 stub 成 `{"bound":true}`（`test-orbit-home-browser.mjs:23`）；单测固化“terminal until identity replacement” |
-| 6 | 数据中心·数据运算：不支持聚合与路径查询 | **部分修复** | 资产聚合完整（`POST /api/data/assets/:id/query` + `DataQueryPanel` + 宿主白名单）+ 度量查询后端；路径查询只有后端/契约/宿主，**无前台视图**；旧提示语已删（`eea22740`） |
+| 6 | 数据中心·数据运算：不支持聚合与路径查询 | **已修复（2026-11-04，前台路径查询）** | 聚合完整（`POST /api/data/assets/:id/query` + `DataQueryPanel` + 宿主白名单）；`SemanticDataExplorer` 新增路径查询：起点/终点对象（存在性与模型版本校验）、最大深度 1–4、最多路径、空/加载/错误码/截断态，展示节点、关系类型与跳数，经宿主 `/paths` 只读转发；当前契约无关系类型/方向参数，UI 不提供无效筛选；测试见 [修复记录](../development/2026-11-04-walkthrough-gap-6-12-13.md) |
 | 7 | 数据中心·数据源：HTTP 目标审批入口缺失 | **未修复** | 批准只来自部署期私有 `RuntimeConfig.dataNetwork`（`config.ts:9,19`），无审批 UI/API；原提示仍在（`DataSourceManager.tsx:67`），只读展示已批准目标 |
 | 8 | AI·智能问数：5 分钟/96 万 token、退化 shell | **未修复**（项目侧未改） | 走查后工具/提示词/skill 无 diff；`metaontoos-agent.json:34` 使用发起人模型；无问数 token/步数预算；shell 默认开启（`shared/domain.ts:66`） |
 | 9 | AI·智能问数：BOM 明细表断言错误、数据范围受限 | **未修复** | Agent 仍只见“绑定对象预览 + 当前会话附件”（`metaontoos-chart-host.mjs:87-127`、`object-query-host.mjs:9`），无数据中心资产目录工具（`metaontoos-agent.json:50-69`） |
 | 10 | AI·工具：对象查询失败仅通用文案 | **已修复（2026-11-04）** | 工具层保留统一标题、按 `code` 追加可执行原因并暴露 `reason`（`metaontoos-object-query-host.mjs`），不再透传后端调试文本；新增 `BOUND_FIELD_MISSING`/`BOUND_SOURCE_UNAVAILABLE`/`PERSONAL_ACCOUNT_UNAUTHORIZED` 用例 |
 | 11 | 数据绑定：库存对象身份全部 missing，应支持组合键 | **未修复** | 映射仍是单列 `identityColumnId`（`contracts/data-mapping.ts:3`、`validation.ts:61,69-73`、`DataMappingPanel.tsx:44`）；多键识别规则只做校验，不改身份口径 |
-| 12 | 应用中心：执行策略缺失时暴露错误码 | **部分修复** | 页面已显示“状态标签 · code · 无已注册执行能力”（`AppPage.tsx:77`），不再是裸错误码；但 code 仍外露、无配置引导，后端仍返回 `APPLICATION_POLICY_UNAVAILABLE`（`application/authority.ts:20-22`） |
-| 13 | 应用中心：动作无法执行、按钮禁用无原因 | **部分修复** | 能力行解释“仅定义/可查询/可执行 + 无已注册执行能力”，提案按钮按 `capability.status` 禁用（`AppPage.tsx:80`）；执行仍要求 action 已注册 execution（`application/provider.ts:20`），未新增执行能力 |
+| 12 | 应用中心：执行策略缺失时暴露错误码 | **已修复（2026-11-04）** | `capabilityGuidance` 把 `APPLICATION_POLICY_UNAVAILABLE` 转为“执行策略未发布或未覆盖当前动作”，技术码降为次级信息；`CapabilityBadge` 提供“前往共享配置 · 执行策略”入口（宿主 `selectPanel` + `#shared-policies` 定位页签）；无导航回调时只显示路径说明；后端判定不变（`application/authority.ts:20-22`） |
+| 13 | 应用中心：动作无法执行、按钮禁用无原因 | **已修复（2026-11-04，原因提示）** | `proposeDisabledReason` + `ActionBar` 为“仅定义/未绑定数据/未开放/读取中”提供可见原因（`role="note"`），按钮以 `aria-describedby` 关联；`executable` 时不显示原因并保持可用；禁用语义与后端判定不变（`application/provider.ts:20`）；动作本身仍需执行方注册 `execution`，未在本项目新增 |
 | 14 | AI 中心：任务与测评页 `/ai-api/runs?limit=30` 400 | **已修复（2026-11-04）** | 宿主白名单新增 `GET /runs`、`GET /runs/<uuid>` 与 `limit`（1–9999 单值）校验（`ai-api-host.mjs`），宿主测试断言 200 与上游路径；前端调用不变（`RunWorkspace.tsx:13`） |
 | 15 | 权限：业务用户无法进工作台；SSO 未接入 | **未修复（设计内）** | 原生工作台准入=共享配置管理员（`account-webserver.mjs:90-96`、`account-auth-host.mjs:59-67,129-130`），测试与文档固化；SSO 文档标未接入 |
 | 16 | 本体建模：属性类型与字段过少 | **已修复（2026-11-04，建模 UI）** | 既有建模本已支持 6 类属性（`contracts/ontology.ts:3`）；本次把内核契约对齐后端（六类 + 可选显示名/说明/来源），`ModelDefinitionEditor` 增加属性显示名/说明、对象类型显示名/说明与日期/枚举/对象引用选项；枚举取值范围仍来自既有语义定义 |
@@ -74,13 +74,15 @@
 - 关系编辑器只编辑角色标识/类型/min/max/每对象上限（`RelationTypeEditor.tsx:8-25`）。
 - 单台用量目前只能建“组成项”中间对象绕行，不是原生 BOM 关系属性；BOM 资产 170 行的对象绑定也未做。
 
-### 12 执行策略缺失暴露错误码 —— 部分修复
-- 后端仍会给出 `APPLICATION_POLICY_UNAVAILABLE`（`application/authority.ts:20-22`）。
-- 页面现在显示“未开放/可查询/可执行 · code · provider（无已注册执行能力）”（`AppPage.tsx:77`），比裸错误码多了状态解释；但仍无“去共享配置创建执行策略”的引导。
+### 12 执行策略缺失暴露错误码 —— 已修复
+- 后端仍会返回 `APPLICATION_POLICY_UNAVAILABLE`（`application/authority.ts:20-22`），判定未改。
+- `capabilityGuidance` 将其转成“执行策略未发布或未覆盖当前动作”，`CapabilityBadge` 以可执行说明为主文案、技术码为次级信息；策略缺失时显示“前往共享配置 · 执行策略”入口（宿主 `selectPanel` + `#shared-policies` 打开执行策略页签），无导航回调时显示路径说明。
+- 组件与渲染测试见 [修复记录](../development/2026-11-04-walkthrough-gap-6-12-13.md)。
 
-### 13 动作无法执行、按钮禁用无原因 —— 部分修复
-- 执行仍要求动作已注册 `execution`（`application/provider.ts:20` → `APPLICATION_DEFINITION_ONLY`），本次未新增执行能力/注册入口。
-- “生成待确认提案”仍只在 `capability.status==='executable'` 时可用（`AppPage.tsx:80`）；但页面上方能力行现在解释了“仅定义/无已注册执行能力”，不再是“禁用且完全无原因”。
+### 13 动作无法执行、按钮禁用无原因 —— 已修复
+- 执行仍要求动作已注册 `execution`（`application/provider.ts:20` → `APPLICATION_DEFINITION_ONLY`），后端判定未改。
+- `proposeDisabledReason`/`ActionBar` 为“仅定义、未绑定数据、未开放、读取中”提供可见原因（`role="note"`），按钮用 `aria-describedby` 关联；`executable` 时无原因且保持可用。
+- 三种能力状态与原因文案均有渲染测试，见 [修复记录](../development/2026-11-04-walkthrough-gap-6-12-13.md)。
 
 ### 16 属性类型与字段过少 —— 部分修复
 - 既有建模：属性编辑器支持文本/数值/布尔/日期/枚举/对象引用六类，以及属性名称、属性编码、必填、说明、示例（`contracts/ontology.ts:3`、`PropertyEditor.tsx:34-42`）；浏览器门禁有“单位/枚举/时间/指标类型专属结构化表单真实保存并 API 读回”。
@@ -101,7 +103,7 @@
 | P1 | 11 | 组合键对象身份（物料+仓库+批次）——数据模型与映射契约变更 |
 | P2 | 2 | 旧草稿迁移/发布引导 + Agent 数据范围（与 9 一起） |
 | ✅ 已完成 | 16、18 | 内核建模属性/对象元数据 UI、应用中心列头与合计显示（2026-11-04），见 [修复记录](../development/2026-11-04-walkthrough-gap-16-18-ui.md) |
-| P2 | 6、12、13 | 路径查询 UI、执行策略引导、动作注册 |
+| ✅ 已完成 | 6、12、13 | 路径查询 UI、执行策略引导、禁用原因（2026-11-04），见 [修复记录](../development/2026-11-04-walkthrough-gap-6-12-13.md)；动作注册仍属执行方能力，未在本项目新增 |
 
 ## 5 复核边界
 
