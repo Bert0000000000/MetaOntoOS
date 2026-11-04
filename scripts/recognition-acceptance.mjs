@@ -2,6 +2,7 @@ import {spawn,execFileSync} from 'node:child_process';
 import {createRequire} from 'node:module';
 import {mkdir,readFile,writeFile,copyFile,cp,unlink} from 'node:fs/promises';
 import {createServer} from 'node:net';
+import {createServer as createHttpServer} from 'node:http';
 import {resolve} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {randomUUID,randomBytes} from 'node:crypto';
@@ -20,7 +21,27 @@ const platformDir='.local/recognition-acceptance',directory=resolve(integration,
 const out=resolve(integration,'verification/ontology-recognition',live?'live':'fixture');
 const configFile=resolve(home,'api.json'),runtimeFile=resolve(directory,'runtime.json'),credentials=resolve(home,'.credentials.yaml');
 const sourceConfig=JSON.parse(await readFile(process.env.METAONTOOS_API_CONFIG||resolve(root,'backend/.local/runtime-config.json'),'utf8'));
-const config={databaseUrl:sourceConfig.databaseUrl,apiToken:randomBytes(32).toString('hex'),vaultKey:randomBytes(32).toString('base64url'),workspaceId,operatorId:'recognition-ui-operator',port:apiPort,webOrigin:origin};
+// Originals live in object storage since 0030; the fixture owns a loopback S3-compatible
+// endpoint so recognition can write and read back real bytes without external credentials.
+const storagePort=3135,storageObjects=new Map();
+const storageServer=createHttpServer((req,res)=>{
+  req.on('error',()=>{});res.on('error',()=>{});
+  const chunks=[];req.on('data',chunk=>chunks.push(chunk));
+  req.on('end',()=>{
+    const key=decodeURIComponent((req.url||'').split('?')[0]||'');
+    if(req.method==='PUT'){const value=Buffer.concat(chunks);storageObjects.set(key,value);log+=`storage PUT ${key} ${value.length}\n`;res.writeHead(200,{'etag':'"'+randomUUID()+'"'});res.end();return;}
+    if(req.method==='GET'||req.method==='HEAD'){
+      const value=storageObjects.get(key);log+=`storage ${req.method} ${key} ${value?value.length:404}\n`;
+      if(!value){res.writeHead(404,{'content-type':'application/xml'});res.end('<?xml version="1.0" encoding="UTF-8"?><Error><Code>NoSuchKey</Code><Message>The specified key does not exist.</Message></Error>');return;}
+      res.writeHead(200,{'content-type':'application/octet-stream','content-length':String(value.length)});res.end(req.method==='HEAD'?undefined:value);return;
+    }
+    res.writeHead(405);res.end();
+  });
+});
+storageServer.on('clientError',(_error,socket)=>{socket?.destroy();});
+storageServer.on('connection',socket=>socket.on('error',()=>{}));
+const config={databaseUrl:sourceConfig.databaseUrl,apiToken:randomBytes(32).toString('hex'),vaultKey:randomBytes(32).toString('base64url'),workspaceId,operatorId:'recognition-ui-operator',port:apiPort,webOrigin:origin,
+  objectStorage:{provider:'s3',endpoint:`http://127.0.0.1:${storagePort}`,region:'us-east-1',bucket:'originals',accessKeyId:'acceptance',secretAccessKey:'acceptance'}};
 const children=[],report={at:new Date().toISOString(),mode:live?'actual configured model':'isolated inference fixture',origin,workspaceId,checks:[]};
 let log='',api,verifiedAdminConfig;
 const shutdown=new AbortController();
@@ -64,7 +85,8 @@ async function cleanupWorkspace(){
   });report.workspaceCleaned=true;}finally{await sql.end();}
 }
 try{
-  await free(3133);await free(apiPort);
+  await free(3133);await free(apiPort);await free(storagePort);
+  await new Promise((ok,no)=>{storageServer.once('error',no);storageServer.listen(storagePort,'127.0.0.1',ok);});
   await verifyDatabase();shutdown.signal.throwIfAborted();
   await mkdir(resolve(home,'documents'),{recursive:true});await mkdir(out,{recursive:true});
   await writeFile(configFile,JSON.stringify(config),{mode:0o600});
@@ -90,6 +112,7 @@ try{
 }catch(error){process.exitCode=1;report.error=redact(error.message);console.error(report.error);}
 finally{
   const failures=[];for(const child of [...children].reverse())try{await stop(child);}catch(error){failures.push(error.message);}
+  try{await new Promise(ok=>{if(!storageServer.listening)return ok();storageServer.close(()=>ok());});}catch(error){failures.push('Object storage fixture close failed: '+error.message);}
   // dsh may create an empty/default credentials file even without a copied live credential.
   try{await unlink(credentials);}catch(error){if(error.code!=='ENOENT')failures.push(error.message);}
   try{await unlink(configFile);}catch(error){if(error.code!=='ENOENT')failures.push(error.message);}

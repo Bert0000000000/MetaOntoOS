@@ -152,6 +152,9 @@ try{
  await check('modal focus isolation, mobile and light/dark themes',async()=>{await page.evaluate(()=>document.querySelector('.moo-ontology-background button')?.focus());await page.keyboard.press('Tab');assert.equal(await dialog().evaluate(e=>e.contains(document.activeElement)),true);assert.equal(await page.locator('.moo-ontology-background').evaluate(e=>e.inert),true);await page.getByTestId('metaontoos-chat-dock').waitFor({state:'hidden'});await page.setViewportSize({width:390,height:844});for(const theme of ['light','dark']){await page.emulateMedia({colorScheme:theme});await shot('mobile-'+theme+'.png');assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));}await page.setViewportSize({width:1440,height:1000});});
  await check('existing manual creation remains available and single official composer',async()=>{await closeReview();await page.getByRole('button',{name:'+ 创建',exact:true}).click();const manual=page.getByTestId('object-creation');await manual.waitFor();await shot('manual-creation.png');await manual.locator('input[name=name]').fill('保留手动输入');await page.evaluate(id=>{location.hash='ontology-recognition='+id;},t.id);assert.equal(await dialog().count(),0);assert.equal(await manual.locator('input[name=name]').inputValue(),'保留手动输入');const close=manual.getByRole('button',{name:/关闭/}).first();await close.click();await page.getByTestId('object-draft-inbox').getByRole('button',{name:'关闭草稿箱',exact:true}).last().click();await page.getByRole('button',{name:'继续打开文档识别任务',exact:true}).click();await dialog().waitFor();await closeReview();assert.ok(await page.locator('[data-conversation-content] [contenteditable="true"]').count()<=1);});
  if(!live)await check('unpublished adopted file previews its real rows by default without creating bindings or bypassing publication',async()=>{
+  // The manual-creation check leaves the model workspace active; the adopted object
+  // lives in the existing-modeling tree, so open that page before selecting it.
+  if(!(await page.getByTestId('ontology-frontend').count())){await page.getByRole('button',{name:'既有建模'}).first().click();await page.getByTestId('ontology-frontend').waitFor();}
   const before=await model();await page.getByRole('button',{name:'选择'+edited,exact:true}).click();
   const response=page.waitForResponse(r=>new URL(r.url()).pathname===prefix+'/modeling/preview'&&r.request().postDataJSON()?.request?.objectId===chosen.definition.id&&r.request().postDataJSON()?.request?.mode==='local');
   await page.getByRole('tab',{name:'数据预览',exact:true}).click();const read=await response;assert.equal(read.status(),200);const value=await read.json();
@@ -179,7 +182,9 @@ try{
   await publication.getByRole('button',{name:'核对当前保存内容',exact:true}).click();await publication.getByRole('heading',{name:/^核对结果/}).waitFor();
   assert.equal(await publication.getByLabel('发布版本',{exact:true}).getAttribute('aria-invalid'),'true');assert.equal(await publication.getByRole('button',{name:'确认正式发布',exact:true}).isEnabled(),false);
   await publication.getByLabel('发布版本',{exact:true}).fill('1.0.0');await publication.getByRole('button',{name:'确认正式发布',exact:true}).click();await publication.waitFor({state:'hidden'});
-  await page.reload();await page.waitForLoadState('networkidle');await dismissNativeSetup(page);await page.getByRole('button',{name:'本体中心',exact:true}).click();await page.getByRole('button',{name:'选择'+edited,exact:true}).click();
+  await page.reload();await page.waitForLoadState('networkidle');await dismissNativeSetup(page);await page.getByRole('button',{name:'本体中心',exact:true}).click();
+  if(!(await page.getByTestId('ontology-frontend').count())){await page.getByRole('button',{name:'既有建模'}).first().click();await page.getByTestId('ontology-frontend').waitFor();}
+  await page.getByRole('button',{name:'选择'+edited,exact:true}).click();
   await page.getByRole('tab',{name:'数据预览',exact:true}).click();await page.getByRole('cell',{name:'D001',exact:true}).waitFor();assert.equal(await page.getByLabel('预览方式',{exact:true}).inputValue(),'published');
   const response=page.waitForResponse(r=>new URL(r.url()).pathname===prefix+'/modeling/preview'&&r.request().postDataJSON()?.request?.pagination?.page===2);
   await page.getByRole('button',{name:'CSV下一页',exact:true}).click();const read=await response,value=await read.json();assert.equal(value.mode,'published');assert.equal(value.modelVersion,'1.0.0');assert.equal(value.localData.files[0].retrieval,'database');assert.deepEqual(value.sources,[]);await page.getByRole('cell',{name:'D021',exact:true}).waitFor();await shot('published-data-page-two.png');
@@ -194,11 +199,12 @@ try{
   for(const id of [t.id,...(report.native?[report.native.taskId]:[])]){
    const fresh=await getTask(id),rows=await tx`select payload from metaontoos_ontology.recognition_tasks where workspace_id=${config.workspaceId} and id=${id}`;assert.deepEqual(rows[0].payload,fresh);
    assert.equal(fresh.workflow.status,'completed');assert.equal(fresh.workflow.step,4);report.readback.tasks.push({id,status:fresh.workflow.status,step:fresh.workflow.step,adoptedCandidateIds:fresh.workflow.adoptedCandidateIds});
-   const originals=await tx`select id,sha256,original from metaontoos_ontology.recognition_attachments where workspace_id=${config.workspaceId} and task_id=${id}`;
-   for(const original of originals){assert.equal(createHash('sha256').update(original.original).digest('hex'),original.sha256);assert.equal(fresh.files.find(file=>file.id===original.id)?.sha256,original.sha256);}
+   const originals=await tx`select id,sha256,storage_key from metaontoos_ontology.recognition_attachments where workspace_id=${config.workspaceId} and task_id=${id}`;
+   for(const original of originals){assert.equal(original.storage_key,`${config.workspaceId}/${original.sha256}`);assert.equal(fresh.files.find(file=>file.id===original.id)?.sha256,original.sha256);}
+   if(originals.length){const hashes=[...new Set(originals.map(original=>original.sha256))];const registered=await tx`select sha256 from metaontoos_storage.objects where workspace_id=${config.workspaceId} and sha256 in ${tx(hashes)}`;assert.equal(registered.length,hashes.length);}
   }
   const saved=await model(),stored=await tx`select snapshot from metaontoos_ontology.workspaces where id=${config.workspaceId}`;assert.deepEqual(stored[0].snapshot,saved);report.readback.modelRevision=saved.revision;report.readback.snapshotSha256=createHash('sha256').update(JSON.stringify(saved)).digest('hex');
- });report.checks.push('fresh API and scoped PostgreSQL model/tasks/original-byte hashes match');}finally{await sql.end();}
+ });report.checks.push('fresh API and scoped PostgreSQL model/tasks/storage-key hashes match');}finally{await sql.end();}
  assert.deepEqual(report.pageErrors,[]);
 }catch(e){report.error=String(e.message).replace(/([?&](?:token|secret|key|password|auth)[^=]*=)[^&\s"']+/gi,'$1[redacted]');await shot('failure.png').catch(()=>{});console.error(report.error);process.exitCode=1;}
 finally{report.finishedAt=new Date().toISOString();await writeFile(resolve(output,'browser-report.json'),JSON.stringify(report,null,2)+'\n');await browser.close();}
