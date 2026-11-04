@@ -41,6 +41,9 @@
 - 生产验证：`/_metaontoos/release.json` = `23988f5a…`，官网 `/` 200、`/login` 200，`python infra/tencent/ci_client.py --verify-public` 通过，服务端 `verify.mjs` 随成功回执通过。
 - `UPLOAD_TIMEOUT` 已提高到 3600s；bundle 体积主要来自入库的历史验收截图（约 150 MB），后续需治理。
 
+**2026-11-04 第三次生产发布：** 目标 `6bf19bbe`（R2a 连接器能力矩阵 + PostgreSQL 只读连接器，与 R2b 数据库来源工作台）。main CI run `41782628330` 全绿后，仍走**本机直连受限控制器**：bundle 166,247,687 B / `sha256 de9fac25…`，上传约 31 秒、服务端 `release.sh` 约 92 秒，回执 `release_status=success`、`previous_revision=23988f5a`、`exit_code=0`。生产验证：`/_metaontoos/release.json` = `6bf19bbe…`、官网 `/` 200、`/login` 200、`ci_client.py --verify-public` 通过。
+
+
 
 ## 3 回滚
 

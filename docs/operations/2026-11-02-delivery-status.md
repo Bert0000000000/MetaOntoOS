@@ -65,6 +65,9 @@
 
 **生产已于 2026-11-04 部署 `23988f5a`（main CI 首次全绿后的常规发布）**：main CI run `41761405746` 全绿（8/8 job，含平台浏览器、识别验收、平台浏览器套件、个人运行时与 AI 员工验收）。GitHub 工作流首次尝试因 158 MB bundle 上传超时（`UPLOAD_TIMEOUT=900s`）失败且控制器未创建任务；改为本机直连受限控制器上传（31 秒）后成功：`release_status=success`、`exit_code=0`、`previous_revision=54142d4d`。生产核对：`/_metaontoos/release.json` 为 `23988f5a`、官网 `/` 与 `/login` 200、`ci_client.py --verify-public` 通过、服务端 `verify.mjs` 随回执通过。`UPLOAD_TIMEOUT` 已提高到 3600s（bundle 体积治理另列）。
 
+**生产已于 2026-11-04 部署 `6bf19bbe`（R2a + R2b 数据中心能力批次）**：内容包括连接器能力矩阵、PostgreSQL 只读连接器（spec/check/discover/有界 keyset read、目标白名单、只读事务与超时上限）及其数据接入页 UI。main CI run `41782628330` 全绿；本机直连受限控制器发布（bundle 166,247,687 B、上传 31 秒、服务端 92 秒），`release_status=success`、`previous_revision=23988f5a`、`exit_code=0`。生产核对：`/_metaontoos/release.json` 为 `6bf19bbe`、官网 `/` 与 `/login` 200、`verify-public` 通过。**边界：** PostgreSQL 增量/删除/写入/结构漂移尚未实现（能力矩阵如实标 false）；生产仍未配置嵌入模型，真实 UAT 与 G5 迁移仍未做。
+
+
 
 ## D7 迁移（G5）
 

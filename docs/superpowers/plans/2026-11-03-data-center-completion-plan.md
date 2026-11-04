@@ -438,3 +438,11 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 - 一次性 schema/角色、临时凭据、来源/数据集/运行记录均已清理。
 
 **边界：** PG 仅同步副本；增量/删除/upsert/写与漂移检测未做；无主键表拒绝建集；未新增浏览器 e2e。详见 `docs/development/2026-11-04-data-connector-r2b.md`。
+
+### R2 发布记录（2026-11-04）
+
+- R2a（PR #12，merge `32409710`）与 R2b（PR #13，merge `6bf19bbe`）合并后 main CI 全绿（run `41782628330`）。
+- 已发布生产：`revision=6bf19bbe`、`previous_revision=23988f5a`、`release_status=success`、`exit_code=0`（本机直连受限控制器，bundle 166,247,687 B / `sha256 de9fac25…`，上传约 31s、服务端约 92s）。
+- 生产核对：`/_metaontoos/release.json` = `6bf19bbe`、官网 `/` 与 `/login` 200、`ci_client.py --verify-public` 通过。
+- 边界：PostgreSQL 增量/删除/写入/结构漂移尚未实现；生产无嵌入模型、真实 UAT 与 G5 迁移仍未做。
+
