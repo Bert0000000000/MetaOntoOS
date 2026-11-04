@@ -123,8 +123,8 @@ test('data run metrics use only bounded connector and terminal status labels',()
   assert.equal(sample(text,'metaontoos_data_run_duration_seconds_sum{connector="postgres"}'),1.5);
   assert.equal(sample(text,'metaontoos_data_run_duration_seconds_count{connector="postgres"}'),1);
   assert.equal(sample(text,'metaontoos_data_incremental_lag_seconds_bucket{le="3600"}'),1);
-  assert.equal(sample(text,'metaontoos_data_incremental_lag_seconds_sum{}'),3599);
-  assert.equal(sample(text,'metaontoos_data_incremental_lag_seconds_count{}'),1);
+  assert.equal(sample(text,'metaontoos_data_incremental_lag_seconds_sum'),3599);
+  assert.equal(sample(text,'metaontoos_data_incremental_lag_seconds_count'),1);
   assert.ok(!text.includes('mysql'));
   assert.ok(!text.includes('status="pending"'));
 });

@@ -157,8 +157,9 @@ function renderHistogram(
     lines.push(`${name}_bucket{${suffix}le="${bounds[index]}"} ${cumulative}`);
   }
   lines.push(`${name}_bucket{${suffix}le="+Inf"} ${target.count}`);
-  lines.push(`${name}_sum{${labels}} ${target.sum.toFixed(6)}`);
-  lines.push(`${name}_count{${labels}} ${target.count}`);
+  // The exposition grammar requires at least one label inside braces; omit them entirely.
+  lines.push(labels ? `${name}_sum{${labels}} ${target.sum.toFixed(6)}` : `${name}_sum ${target.sum.toFixed(6)}`);
+  lines.push(labels ? `${name}_count{${labels}} ${target.count}` : `${name}_count ${target.count}`);
 }
 
 export function renderMetrics(now = Date.now()): string {
