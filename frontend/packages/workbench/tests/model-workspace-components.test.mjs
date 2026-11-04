@@ -24,7 +24,9 @@ const waitEditor=(view,condition=()=>true)=>view.waitFor(()=>{
 test('structured editor creates and edits object types and typed required properties with meaningful labels',async()=>{
  let value=structuredClone(definition),view;const props=()=>({value,onChange:v=>{value=v;view.render(props());},readonly:false,identityLocked:false});view=driver.mount(driver.ModelDefinitionEditor,props());
  change(view,'model-id','中文模型');assert.equal(value.modelId,'中文模型');dataButton(view.tree,'添加对象类型').props.onClick();assert.equal(value.objectTypes.length,2);change(view,'object-1-id','供应商');dataButton(view.tree,'添加属性到供应商').props.onClick();change(view,'object-1-property-0-id','数量');change(view,'object-1-property-0-kind','number');change(view,'object-1-property-0-required','',true);assert.deepEqual(value.objectTypes[1].properties,[{id:'数量',kind:'number',required:true}]);
- assert.match(dataText(view.tree),/对象类型 2 标识/);assert.match(dataText(view.tree),/属性 1 标识/);assert.match(dataText(view.tree),/是否必填/);view.unmount();
+ change(view,'object-1-name','供应商档案');change(view,'object-1-description','采购对象');change(view,'object-1-property-0-name','数量');change(view,'object-1-property-0-description','订单数量');
+ assert.equal(value.objectTypes[1].name,'供应商档案');assert.equal(value.objectTypes[1].description,'采购对象');assert.equal(value.objectTypes[1].properties[0].name,'数量');assert.equal(value.objectTypes[1].properties[0].description,'订单数量');
+ assert.match(dataText(view.tree),/对象类型 2 标识/);assert.match(dataText(view.tree),/对象类型 2 显示名/);assert.match(dataText(view.tree),/属性 1 标识/);assert.match(dataText(view.tree),/属性 1 显示名/);assert.match(dataText(view.tree),/日期/);assert.match(dataText(view.tree),/枚举/);assert.match(dataText(view.tree),/对象引用/);assert.match(dataText(view.tree),/是否必填/);view.unmount();
 });
 
 test('relationship editor supports permitted-type selection, cardinalities and optional relation limit; removed type references stay visible',()=>{

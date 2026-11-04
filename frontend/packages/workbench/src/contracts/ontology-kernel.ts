@@ -1,11 +1,12 @@
 /** Public model authoring DTOs. The browser never supplies account or workspace authority. */
 export type ModelKey={modelId:string;version:string};
 export type ModelRef=ModelKey&{digest:string};
-export type PropertyDefinition={id:string;kind:'string'|'number'|'boolean';required:boolean};
-export type ObjectType={id:string;properties:PropertyDefinition[]};
+export type PropertyKind='string'|'number'|'boolean'|'date'|'enum'|'reference';
+export type PropertyDefinition={id:string;kind:PropertyKind;required:boolean;name?:string;key?:string;origin?:string;description?:string};
+export type ObjectType={id:string;properties:PropertyDefinition[];name?:string;key?:string;parentId?:string;description?:string};
 export type RoleDefinition={id:string;objectTypeIds:string[];min:number;max:number;maxRelationsPerObject?:number};
-export type RelationType={id:string;roles:RoleDefinition[]};
-export type ModelDefinition=ModelKey&{objectTypes:ObjectType[];relationTypes:RelationType[]};
+export type RelationType={id:string;roles:RoleDefinition[];name?:string;from?:string;to?:string;cardinality?:string;direction?:string;condition?:string;description?:string};
+export type ModelDefinition=ModelKey&{objectTypes:ObjectType[];relationTypes:RelationType[];sections?:Record<string,unknown>};
 export type ModelRecord={definition:ModelDefinition;revision:number;status:'draft'|'published';digest:string};
 export type ModelDirectoryQuery={page?:number;pageSize?:number;dataRevision?:string};
 export type ModelDirectory={engine:'neo4j';dataRevision:string;authorizationRevision:string;items:Array<ModelRef&{revision:number;status:ModelRecord['status'];active:boolean}>;pagination:{page:number;pageSize:number;total:number;totalPages:number}};
