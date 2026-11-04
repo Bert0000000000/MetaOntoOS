@@ -113,6 +113,13 @@ test('data run metrics use only bounded connector and terminal status labels',()
   recordDataRun({connector:'mysql',status:'failed',durationMs:1});
   recordDataRun({connector:'http',status:'pending',durationMs:1});
   const text=renderMetrics();
+  // Three connectors produce three histogram series but only one HELP/TYPE pair.
+  const types=text.split('\n').filter(line=>line.startsWith('# TYPE '));
+  const helps=text.split('\n').filter(line=>line.startsWith('# HELP '));
+  assert.equal(new Set(types).size,types.length,'TYPE declarations must be unique per metric');
+  assert.equal(new Set(helps).size,helps.length,'HELP declarations must be unique per metric');
+  assert.equal(typeCount(text,'metaontoos_data_run_duration_seconds'),1);
+  assert.equal(body(text).filter(line=>line.startsWith('metaontoos_data_run_duration_seconds_bucket{')).length,3*(/* 7 finite buckets */7+1));
   assert.equal(sample(text,'metaontoos_data_runs_total{connector="postgres",status="succeeded"}'),1);
   assert.equal(sample(text,'metaontoos_data_runs_total{connector="http",status="failed"}'),1);
   assert.equal(sample(text,'metaontoos_data_runs_total{connector="file",status="cancelled"}'),1);

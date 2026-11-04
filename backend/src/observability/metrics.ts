@@ -140,16 +140,13 @@ export function recordSchemaDrift(blocking: boolean): void { increment(schemaDri
 export function recordAuthFailure(reason: string): void { if (AUTH_REASONS.has(reason)) increment(authFailures, reason); }
 export function recordHealthSuccess(now = Date.now()): void { healthLastSuccess = now; }
 
-function renderHistogram(
+function renderHistogramSamples(
   lines: string[],
   name: string,
-  help: string,
   bounds: readonly number[],
   labels: string,
   target: Histogram,
 ): void {
-  lines.push(`# HELP ${name} ${help}`);
-  lines.push(`# TYPE ${name} histogram`);
   const suffix = labels ? labels + ',' : '';
   let cumulative = 0;
   for (let index = 0; index < bounds.length; index++) {
@@ -160,6 +157,20 @@ function renderHistogram(
   // The exposition grammar requires at least one label inside braces; omit them entirely.
   lines.push(labels ? `${name}_sum{${labels}} ${target.sum.toFixed(6)}` : `${name}_sum ${target.sum.toFixed(6)}`);
   lines.push(labels ? `${name}_count{${labels}} ${target.count}` : `${name}_count ${target.count}`);
+}
+
+/** HELP/TYPE belong to the metric family, so multi-series callers emit them once and loop samples. */
+function renderHistogram(
+  lines: string[],
+  name: string,
+  help: string,
+  bounds: readonly number[],
+  labels: string,
+  target: Histogram,
+): void {
+  lines.push(`# HELP ${name} ${help}`);
+  lines.push(`# TYPE ${name} histogram`);
+  renderHistogramSamples(lines, name, bounds, labels, target);
 }
 
 export function renderMetrics(now = Date.now()): string {
@@ -209,7 +220,7 @@ export function renderMetrics(now = Date.now()): string {
   lines.push('# HELP metaontoos_data_run_duration_seconds Data integration run wall time by connector.');
   lines.push('# TYPE metaontoos_data_run_duration_seconds histogram');
   for (const [connector, value] of dataRunDurations) {
-    renderHistogram(lines, 'metaontoos_data_run_duration_seconds', 'Data integration run wall time by connector.', DATA_RUN_DURATION_BUCKETS, `connector="${escape(connector)}"`, value);
+    renderHistogramSamples(lines, 'metaontoos_data_run_duration_seconds', DATA_RUN_DURATION_BUCKETS, `connector="${escape(connector)}"`, value);
   }
   lines.push('# HELP metaontoos_data_rows_ingested_total Newly committed data rows by connector.');
   lines.push('# TYPE metaontoos_data_rows_ingested_total counter');
