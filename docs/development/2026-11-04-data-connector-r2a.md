@@ -146,7 +146,7 @@ METAONTOOS_ACCEPTANCE_MUTATIONS=true \
   tests/data-postgres-transport.test.ts tests/data-postgres-integration.test.ts
 ```
 
-结果：**10 / 10 通过**（transport 6、integration 4）。
+结果：**11 / 11 通过**（transport 7、integration 4）。
 
 既有 HTTP 集成回归（同一本机实例、一次性工作区，已清理）：
 
@@ -161,6 +161,7 @@ METAONTOOS_ACCEPTANCE_MUTATIONS=true \
 - 5 行表、每页 2 行 → 3 页，`done`/游标正确；`0`、`false`、`null`、`numeric` 文本保持。
 - 未批准目标 → `DATA_POSTGRES_TARGET_NOT_APPROVED`；错误密码 → `DATA_POSTGRES_AUTH_REJECTED`；撤销 SELECT → `DATA_POSTGRES_PERMISSION_DENIED`。
 - 持有 `ACCESS EXCLUSIVE` 锁 → `DATA_POSTGRES_LOCK_TIMEOUT`（约 1 s）。
+- 单页超过 2 MiB → `DATA_POSTGRES_RESPONSE_TOO_LARGE`，不写入运行结果。
 - 真实服务链路：check → 建集 → 同步运行成功（5 行 / 3 页）→ 读回；撤销权限后新运行失败且 `currentRunId` 不变、`canResume=false`；响应/错误 JSON 不含密码。
 - 未批准目标可登记但 check/read 永远被拒。
 

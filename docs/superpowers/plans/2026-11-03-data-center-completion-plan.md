@@ -416,7 +416,7 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 **验证（真实运行）：**
 - `npm run typecheck --prefix backend` 0 error。
 - `npm test --prefix backend` 365 tests / 348 pass；17 fail 全为既有环境守卫（Dedicated database / workspace opt-in），新增用例全过。
-- 真库一次性 schema/角色：transport 6/6、integration 4/4（discover、有限分页、未批准目标、错误密码、权限撤销、锁超时、运行证据与失败保留版本、密钥不泄漏）。
+- 真库一次性 schema/角色：transport 7/7、integration 4/4（discover、有限分页、未批准目标、错误密码、权限撤销、锁超时、运行证据与失败保留版本、密钥不泄漏）。
 - 宿主 `data-api-host` 26/26；前端 539/539；frontend build、dsh typecheck 通过。
 
 **边界：** UI 未接入（PG 源/数据集暂不出现在 HTTP 列表）；PG 仅 copy；增量/删除/upsert/写、结构漂移未做；无主键表拒绝读取；生产网络策略需显式配置。详见 `docs/development/2026-11-04-data-connector-r2a.md`。
