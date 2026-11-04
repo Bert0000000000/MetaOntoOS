@@ -51,3 +51,8 @@ npm run typecheck --prefix integrations/dsh-workbench
 - 条目 14 修复在宿主代理层；未在真实浏览器重新打开「任务与测评」页截图，但请求路径、方法、参数与前端调用完全一致，且宿主测试覆盖上游路径。
 - 条目 10 只改工具错误文案/分类；未跑真实模型会话验证 Agent 表述，且不改变对象查询本身的失败判定。
 - 未修改后端、未动迁移、未动生产。
+
+## 5 附带：floating-input 验收去抖
+
+本 PR 第一轮 CI 的 `Browser (website and official dsh)` 在 `test-floating-input-browser.mjs` 最后一项失败：`servedClientMatches:false`，其余 12 项 PASS、无页面错误。该断言依赖页面加载期 response 监听器捕获 `/plugins/` 响应，监听存在竞态；现增加确定性兜底：若监听器未命中，则用 `page.request.get(runtime.origin + '/plugins/')` 显式取回实际送达的插件字节再比对，仍不匹配才失败。
+
