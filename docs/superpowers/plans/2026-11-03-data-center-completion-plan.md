@@ -401,3 +401,22 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 
 
 
+
+### R2a（2026-11-04，后端完成，待 PR）
+
+**分支：** `feat/data-connector-r2a`（基线 `main` = `908f3a5c`）。范围：T2.1 能力矩阵 + T2.2 PostgreSQL 只读连接器；不实现增量/删除/upsert/写回/漂移检测。
+
+**实现：**
+- `connector-capabilities.ts`：file/http-json/postgresql 三类显式 8 项操作、分页方式、上限；来源持久化 `connector` + `capabilities` 快照；未声明能力一律 false。
+- `postgres-domain.ts` / `postgres-transport.ts`：配置只接受凭据引用；内部生成 `SELECT`；只读事务 + 5 s 连接/5 s 语句/1 s 锁超时；check 验证只读与权限并发现表/列/类型/主键；keyset 分页、主键必须存在、每页/行/字节上限。
+- `integration-{repository,service,controller,store,records,runs}.ts`：PG 来源/检查/发现、数据集表选择、run 分支复用既有 `integration_runs` 检查点与失败不替换版本；PG 只允许 `copy`。
+- `http-network-config.ts`：`dataNetwork.allowedPostgresTargets` 默认拒绝，私有/回环需固定 `addresses`。
+- 宿主白名单与宿主测试、契约类型；**未新增迁移**（复用 `http_sources.payload`）。
+
+**验证（真实运行）：**
+- `npm run typecheck --prefix backend` 0 error。
+- `npm test --prefix backend` 365 tests / 348 pass；17 fail 全为既有环境守卫（Dedicated database / workspace opt-in），新增用例全过。
+- 真库一次性 schema/角色：transport 7/7、integration 4/4（discover、有限分页、未批准目标、错误密码、权限撤销、锁超时、运行证据与失败保留版本、密钥不泄漏）。
+- 宿主 `data-api-host` 26/26；前端 539/539；frontend build、dsh typecheck 通过。
+
+**边界：** UI 未接入（PG 源/数据集暂不出现在 HTTP 列表）；PG 仅 copy；增量/删除/upsert/写、结构漂移未做；无主键表拒绝读取；生产网络策略需显式配置。详见 `docs/development/2026-11-04-data-connector-r2a.md`。

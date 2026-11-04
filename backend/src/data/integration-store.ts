@@ -46,15 +46,19 @@ export class IntegrationStore {
   const [row]=rows<RunRow>(await tx.execute(sql`select * from metaontoos_data.integration_runs where workspace_id=${this.config.workspaceId} and id=${id}::uuid ${lock?sql`for update`:sql``}`));
   if(!row)throw new DomainError('运行不存在或不在当前工作区。',404,'DATA_RUN_NOT_FOUND');return row;
  }
+ private credentialRef(source:SourceRow):{credentialRef:string}|null{
+  const auth=(source.payload.config as {auth?:{kind?:unknown;credentialRef?:unknown}}).auth;
+  return auth&&auth.kind!=='none'&&typeof auth.credentialRef==='string'?{credentialRef:auth.credentialRef}:null;
+ }
  credentialVersion(state:SharedState,source:SourceRow):number|null{
-  const auth=source.payload.config.auth;if(auth.kind==='none')return null;
+  const auth=this.credentialRef(source);if(!auth)return null;
   const check=checkCredential(state,{id:auth.credentialRef,subjectId:this.actor(),resourceId:'data'});
-  if(!check.ok)throw new DomainError('接口凭据已失效或不在当前身份的数据授权范围内。',403,'DATA_CREDENTIAL_UNAVAILABLE');return check.version!;
+  if(!check.ok)throw new DomainError('数据源凭据已失效或不在当前身份的数据授权范围内。',403,'DATA_CREDENTIAL_UNAVAILABLE');return check.version!;
  }
  async secret(tx:OntologyTransaction,state:SharedState,source:SourceRow):Promise<{secret?:string;version:number|null}>{
-  const version=this.credentialVersion(state,source),auth=source.payload.config.auth;if(auth.kind==='none')return {version};
+  const version=this.credentialVersion(state,source),auth=this.credentialRef(source);if(!auth)return {version};
   const [row]=rows<{envelope:string}>(await tx.execute(sql`select envelope from metaontoos_shared.secrets where workspace_id=${this.config.workspaceId} and id=${auth.credentialRef} and version=${version}`));
-  if(!row)throw new DomainError('接口凭据材料暂不可用。',503,'DATA_CREDENTIAL_UNAVAILABLE');
+  if(!row)throw new DomainError('数据源凭据材料暂不可用。',503,'DATA_CREDENTIAL_UNAVAILABLE');
   return {secret:openSecret(row.envelope,this.config.vaultKey,`${this.config.workspaceId}:${auth.credentialRef}:${version}`),version};
  }
  async admission(tx:OntologyTransaction,state:SharedState,dataset:DatasetRow,run?:RunRow):Promise<{source:SourceRow;credentialVersion:number|null}>{

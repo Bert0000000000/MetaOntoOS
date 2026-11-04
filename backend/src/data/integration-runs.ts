@@ -25,7 +25,7 @@ export class DataIntegrationRunStore extends IntegrationStore {
    const [running]=rows<{id:string}>(await tx.execute(sql`select id from metaontoos_data.integration_runs where workspace_id=${this.config.workspaceId} and dataset_id=${datasetId} and status in('pending','running') limit 1`));if(running)throw new DomainError('此数据集已有未完成运行，请先查看或取消。',409,'DATA_DATASET_RUNNING');
    const [active]=rows<{n:number}>(await tx.execute(sql`select count(*)::int as n from metaontoos_data.integration_runs where workspace_id=${this.config.workspaceId} and status in('pending','running')`));if(active!.n>=integrationLimits.active)throw new DomainError('当前工作区已有两个数据运行，请等待或取消后重试。',409,'DATA_RUN_CONCURRENCY');
    const columns=dataset.payload.fields.map((f,i)=>({id:'column-'+(i+1),column:i+1,name:f.name,types:{}}));
-   const snapshot:RunSnapshot={source:sourceView(admitted.source),fields:dataset.payload.fields,mode:dataset.payload.mode,columns,actorId:this.actor()};
+   const snapshot:RunSnapshot={source:sourceView(admitted.source),fields:dataset.payload.fields,mode:dataset.payload.mode,columns,actorId:this.actor(),...(dataset.payload.postgres?{postgres:dataset.payload.postgres}:{})};
    const [row]=rows<RunRow>(await tx.execute(sql`insert into metaontoos_data.integration_runs(workspace_id,id,dataset_id,request_id,request_fingerprint,kind,status,actor_id,source_revision,dataset_revision,credential_version,snapshot,checkpoint,lease_owner,lease_until) values(${this.config.workspaceId},${randomUUID()}::uuid,${datasetId},${requestId}::uuid,${fingerprint},${kind},'pending',${this.actor()},${admitted.source.revision},${revision},${admitted.credentialVersion},${JSON.stringify(snapshot)}::jsonb,${JSON.stringify({index:0,cursor:null,seenCursors:[],columns})}::jsonb,${owner}::uuid,now()+interval '20 seconds') returning *`));return runView(row!);
   },kind==='sync');
  }
@@ -52,8 +52,16 @@ export class DataIntegrationRunStore extends IntegrationStore {
    if(run.page_count+1>integrationLimits.pages||run.row_count+page.records.length>integrationLimits.rows||run.total_bytes+projectedBytes>integrationLimits.bytes||run.response_bytes+page.bytes>integrationLimits.bytes||run.elapsed_ms+elapsedMs>integrationLimits.runMs||!page.done&&run.page_count+1>=integrationLimits.pages)throw new DomainError('本次获取超过配置运行上限，未提交为完整数据。',422,'DATA_RUN_LIMIT');
    if(!page.done&&page.nextCursor!==null&&(page.nextCursor===run.checkpoint.cursor||run.checkpoint.seenCursors.includes(page.nextCursor)))throw new DomainError('接口重复返回同一游标，已停止循环分页。',422,'DATA_CURSOR_LOOP');
    const mapped=projected.rows.map((record,index)=>{
-    const raw=page.records[index],keyPath=run.snapshot.source.config.keyPath;let sourceKey:string|null=null;
-    if(keyPath){const key=dataPointer(raw,keyPath);if(key===undefined||key===null||!['string','number','boolean'].includes(typeof key)||typeof key==='number'&&!Number.isSafeInteger(key)||typeof key==='string'&&(!key||key.length>1024))throw new DomainError('接口记录缺少有效的源内主键。',422,'DATA_SOURCE_KEY_MISSING');sourceKey=JSON.stringify(key);}
+    const raw=page.records[index];let sourceKey:string|null=null;
+    if(run.snapshot.postgres){
+      if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new DomainError('数据库记录缺少有效的源内主键。',422,'DATA_SOURCE_KEY_MISSING');
+      const key=run.snapshot.postgres.keyColumns.map(column=>(raw as Record<string,unknown>)[column]);
+      if(key.some(value=>value===undefined||value===null||!['string','number','boolean'].includes(typeof value)||typeof value==='number'&&!Number.isFinite(value)||typeof value==='string'&&(!value||value.length>1024)))throw new DomainError('数据库记录缺少有效的源内主键。',422,'DATA_SOURCE_KEY_MISSING');
+      sourceKey=JSON.stringify(key);
+    }else{
+      const keyPath=(run.snapshot.source as {config:{keyPath?:string}}).config.keyPath;
+      if(keyPath){const key=dataPointer(raw,keyPath);if(key===undefined||key===null||!['string','number','boolean'].includes(typeof key)||typeof key==='number'&&!Number.isSafeInteger(key)||typeof key==='string'&&(!key||key.length>1024))throw new DomainError('接口记录缺少有效的源内主键。',422,'DATA_SOURCE_KEY_MISSING');sourceKey=JSON.stringify(key);}
+    }
     return {row_index:run.row_count+index+1,values:record.values,raw_record:raw,source_key:sourceKey};
    });
    const keys=mapped.flatMap(row=>row.source_key===null?[]:[row.source_key]);if(new Set(keys).size!==keys.length)throw new DomainError('同一获取范围内存在重复源内主键。',422,'DATA_SOURCE_KEY_DUPLICATE');
