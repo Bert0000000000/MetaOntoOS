@@ -139,12 +139,12 @@
       <div class="body">
         <div class="row">
           <div class="box"><span class="name">本体中心</span><code>模型编辑与发布</code><span class="status status--done">已有</span></div>
-          <div class="box"><span class="name">数据中心</span><code>资产 · 连接器（文件/HTTP/PostgreSQL 只读 + 能力矩阵 · 工作台登记/检查/发现/建集） · 集成（定时计划） · 治理（覆盖/时效） · 运算（组合检索） · 运行（统一视图） · 服务（调用证据） · 映射（快照→本体对象）</code><span class="status status--done">已有</span></div>
+          <div class="box"><span class="name">数据中心</span><code>资产 · 连接器（文件/HTTP/PostgreSQL 只读 + 能力矩阵 · 工作台登记/检查/发现/建集） · 集成（定时计划） · 治理（覆盖/时效） · 运算（组合检索） · 运行（统一视图） · 服务（调用证据） · 映射（快照→本体对象，单列/有序组合身份）</code><span class="status status--done">已有</span></div>
           <div class="box"><span class="name">应用中心</span><code>业务动作编排</code><span class="status status--done">已有</span></div>
           <div class="box"><span class="name">AI 中心</span><code>知识用途与检索评测</code><span class="status status--done">已有</span></div>
           <div class="box"><span class="name">Agent 与外部系统</span><code>经语义服务调用</code><span class="status status--done">完成</span></div>
         </div>
-        <p class="aside">目标要求调用方只引用语义对象及其版本，不直接依赖 SQL 或 Cypher。四中心都已如此；外部调用方经<strong>宿主转发</strong>使用语义服务，契约已发布并完成版本、限额与限流对齐（<code>docs/api/2026-10-30-semantic-service-contract.md</code>）。平台仍拒绝请求方自报身份（<code>CALLER_IDENTITY_FORBIDDEN</code>）：身份只能来自服务账号会话，宿主令牌是唯一调用边界。<strong>发布是显式动作：工作台「发布模型到语义内核」把当前修订置为 published 并设为活动版本；未发布的草稿修订不对外可见，重复发布幂等。</strong></p>
+        <p class="aside">目标要求调用方只引用语义对象及其版本，不直接依赖 SQL 或 Cypher。四中心都已如此；外部调用方经<strong>宿主转发</strong>使用语义服务，契约已发布并完成版本、限额与限流对齐（<code>docs/api/2026-10-30-semantic-service-contract.md</code>）。平台仍拒绝请求方自报身份（<code>CALLER_IDENTITY_FORBIDDEN</code>）：身份只能来自服务账号会话，宿主令牌是唯一调用边界。<strong>发布是显式动作：工作台「发布模型到语义内核」把当前修订置为 published 并设为活动版本；未发布的草稿修订不对外可见，重复发布幂等。</strong>工作台读取镜像状态（<code>GET /api/ontology/mirror</code>），在修订未同步、来源不是 Neo4j 或仍有待处理意图时明确提示“数据中心/应用中心暂不可见”并把发布动作放在提示旁；只读账号可见原因但无发布按钮。</p>
       </div>
     </section>
 
