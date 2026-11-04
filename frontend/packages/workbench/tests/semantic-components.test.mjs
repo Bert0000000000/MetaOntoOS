@@ -62,6 +62,22 @@ test('a valid cross-model historical response remains invisible after its accoun
  view.render({service:fresh,identityKey:'new'});assert.equal(dataText(view.tree).includes('已授权设备'),false);await view.flush();assert.equal(historySignal.aborted,true);release({...item,revision:1,values:{name:'旧身份历史数据'}});await view.flush();assert.match(dataText(view.tree),/新身份记录/);assert.equal(dataText(view.tree).includes('旧身份历史数据'),false);view.unmount();
 });
 
+const target={...item,objectId:'车间一',typeId:'workshop',values:{name:'装配车间'}};
+const pathRelation={...relation,relationId:'path-rel',typeId:'located-in',participants:[{roleId:'from',objectId:'设备一',objectRevision:2},{roleId:'to',objectId:'车间一',objectRevision:2}]};
+const pathValue={engine:'neo4j',model,dataRevision:'2',authorizationRevision:'auth',paths:[{objects:[item,target],relations:[pathRelation]}],truncated:false,limits:{maxDepth:3,limit:10}};
+const submitPath=async(view,from='设备一',to='车间一')=>{change(view,'path-from',from);change(view,'path-to',to);await view.flush();findDataElement(view.tree,e=>e.type==='form'&&e.props['aria-label']==='路径查询').props.onSubmit({preventDefault(){}});await view.flush();};
+test('path query sends the selected endpoints and bounds and renders readable nodes, relation types and depth',async()=>{
+ const calls=[],view=driver.mount(driver.SemanticDataExplorer,{service:service({objects:async()=>page([item,target],1,2),paths:async q=>{calls.push(q);return pathValue;}})});await view.flush();
+ await submitPath(view);
+ assert.deepEqual(calls[0],{modelId:'supply',version:'1',from:'设备一',to:'车间一',maxDepth:3,limit:10,dataRevision:'2'});
+ const text=dataText(view.tree);assert.match(text,/路径 1 · 1 跳/);assert.match(text,/装配车间/);assert.match(text,/located-in/);assert.match(text,/path-rel/);assert.match(text,/修订 2/);
+ assert.equal(calls.length,1);view.unmount();
+});
+test('path query keeps empty, unreadable endpoint and server error states distinct and never fabricates paths',async()=>{
+ const empty=driver.mount(driver.SemanticDataExplorer,{service:service({objects:async()=>page([item,target],1,2),paths:async()=>({...pathValue,paths:[]})})});await empty.flush();await submitPath(empty);assert.match(dataText(empty.tree),/没有可读路径/);assert.equal(dataText(empty.tree).includes('路径 1'),false);empty.unmount();
+ let deniedReads=0;const denied=driver.mount(driver.SemanticDataExplorer,{service:service({paths:async()=>{deniedReads++;throw Object.assign(Error('当前身份没有此操作的权限。'),{status:403,code:'FORBIDDEN'});}})});await denied.flush();await submitPath(denied);assert.equal(deniedReads,1);assert.match(dataText(denied.tree),/FORBIDDEN/);assert.match(dataText(denied.tree),/403/);assert.equal(dataText(denied.tree).includes('路径 1'),false);denied.unmount();
+ let pathReads=0;const missing=driver.mount(driver.SemanticDataExplorer,{service:service({object:async id=>id==='车间一'?null:item,paths:async()=>{pathReads++;return pathValue;}})});await missing.flush();await submitPath(missing);assert.match(dataText(missing.tree),/OBJECT_NOT_READABLE/);assert.match(dataText(missing.tree),/不存在或当前身份不可读取/);assert.equal(pathReads,0);missing.unmount();
+});
 test('object search queries the whole published set and renders projected fields',async()=>{
  const calls=[],other={...item,objectId:'车间一',values:{name:'装配车间',amount:1,enabled:true}};
  const view=driver.mount(driver.SemanticDataExplorer,{service:service({objects:async query=>{calls.push(query);const items=query.search?[other]:[item,other];return page(items,1,items.length);}})});await view.flush();
