@@ -267,7 +267,7 @@ try {
   const changedCookie=(await contexts[0].cookies()).map((c:any)=>c.name+'='+c.value).join('; ');privateValues.push(changedCookie);
   assert.equal((await rpcRaw({...a,cookie:changedCookie},'settings/describe')).status,409);
   await admin`update metaontoos_identity.sessions set expires_at=created_at+interval '1 millisecond' where workspace_id=${workspaceId} and account_id=${b.accountId}`;
-  assert.equal((await rpcRaw(b,'settings/describe')).status,401);await closed;await pages[1].reload();await pages[1].waitForURL(url=>url.pathname==='/website/login');
+  assert.equal((await rpcRaw(b,'settings/describe')).status,401);await closed;await pages[1].reload();await pages[1].waitForURL(url=>url.pathname==='/login'||url.pathname==='/website/login');
  });
  assert.deepEqual(unexpectedPoolFailures(report.runtimeGenerations,report.poolFailures),[],'Unexpected serving/native pool failure');assert.equal(report.imageClientInspections.length,activationCount,'Every activation must have immutable image/client inspection');assert.equal(new Set(report.imageClientInspections.map((entry:any)=>entry.container)).size,activationCount,'Every recreated immutable container must be inspected');assert.ok(activationCount>=6,'Initial, relogin and cold activations for both owners must be inspected');assert.deepEqual((report.authFailures??[]).filter((event:any)=>!(event.status===401&&['refresh and relogin preserve own provider catalog and own history','account change and expired login stop stale native access'].includes(event.check))),[],'Unexpected authorization diagnostic failures');assert.deepEqual((report.gatewayDiagnostics??[]).filter((event:any)=>event.status>=500),[],'Unexpected native gateway server failures');assert.deepEqual(report.pageErrors,[],'Unexpected browser runtime errors');assert.deepEqual(report.unexpectedDenied,[],'Unexpected denied official browser calls');report.checksCompleted=true;
 }catch(error){report.failure={check:current,message:redact(error)};console.error('Native personal runtime acceptance failed at '+current+'; safe report written.');process.exitCode=1;
@@ -298,6 +298,8 @@ try {
  try{
   const tables=['metaontoos_ai.model_calls','metaontoos_ai.versions','metaontoos_ai.changes','metaontoos_ai.resources','metaontoos_personal_ai.native_credentials','metaontoos_personal_ai.secrets','metaontoos_personal_ai.configs','metaontoos_identity.sessions','metaontoos_identity.accounts','metaontoos_shared.history','metaontoos_shared.secrets'];
   for(const table of tables)await admin`delete from ${admin(table)} where workspace_id=${workspaceId}`;
+  // The ontology workspace row references the shared root (0017/0020), so it must go first.
+  await admin`delete from metaontoos_ontology.workspaces where id=${workspaceId}`;
   await admin`delete from metaontoos_shared.workspaces where id=${workspaceId}`;
   for(const table of tables)assert.equal((await admin`select 1 from ${admin(table)} where workspace_id=${workspaceId}`).length,0);report.cleanup.database=true;
  }catch(error){report.cleanup.databaseFailure=redact(error);process.exitCode=1;}
