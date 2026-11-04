@@ -12,7 +12,7 @@ import {boundedSemanticResult} from '../ontology-kernel/platform-service.ts';
 import {integrationUuid} from '../data/integration-records.ts';
 import {MappingRepository,publicRun} from './repository.ts';
 import {snapshot,assetSnapshot,lockSource,leaseTx} from './snapshot.ts';
-import {validateMappingPlan,scanMapping,compareIssues,enumValueSets,assetMappingDatasetId,assetSnapshotRunId,relationBindings,relationObjectId,mappingObjectId} from './validation.ts';
+import {validateMappingPlan,scanMapping,compareIssues,enumValueSets,assetMappingDatasetId,assetSnapshotRunId,relationBindings,relationObjectId,mappingObjectId,mappingIdentityColumns} from './validation.ts';
 import {assetIdentity,dataPermission} from '../data/domain.ts';
 import type {CheckInput,StoredRun,MappingOutcome,MappingPlan} from './contracts.ts';
 import type {Candidate} from './contracts.ts';
@@ -86,7 +86,7 @@ export class DataMappingService {
       scan.issues.sort((a,b)=>a.row-b.row);
     }
     if(graphRevision!==await tx.getDataRevision())fail('REVISION_CONFLICT');return {scan,expected,graphRevision,relations};});
-   let comparison:CheckInput['comparison']=null;if(input.previousRunId){const previous=await this.repository.get(lease,input.previousRunId);const p=previous.input.plan;if(p.datasetId!==plan.datasetId||p.model.modelId!==plan.model.modelId||p.typeId!==plan.typeId||p.identityColumnId!==plan.identityColumnId)fail('PREVIOUS_RUN_MISMATCH');comparison=compareIssues(previous.id,previous.input.issues,checked.scan);}
+   let comparison:CheckInput['comparison']=null;if(input.previousRunId){const previous=await this.repository.get(lease,input.previousRunId);const p=previous.input.plan,identity=JSON.stringify(mappingIdentityColumns(plan));if(p.datasetId!==plan.datasetId||p.model.modelId!==plan.model.modelId||p.typeId!==plan.typeId||JSON.stringify(mappingIdentityColumns(p))!==identity)fail('PREVIOUS_RUN_MISMATCH');comparison=compareIssues(previous.id,previous.input.issues,checked.scan);}
    const data:CheckInput={plan,source:frozen.source,graphRevision:checked.graphRevision,summary:{totalRows:frozen.rows.length,validRows:checked.scan.objects.length,issueCount:checked.scan.issues.length,createCount:checked.expected.filter(e=>e.revision===0).length,updateCount:checked.expected.filter(e=>e.revision>0).length},issues:checked.scan.issues,expected:checked.expected,relations:checked.relations,comparison,planDigest:canonicalDigest(plan)};
    await mappingAccess(lease,{actorId:lease.principalId,expected:data.expected,relations:data.relations??[]});return publicRun(await this.repository.insert(lease,id,fingerprint,data),lease.principalId);
   });

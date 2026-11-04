@@ -14,10 +14,11 @@ const invalid=()=>Object.assign(Error('对象映射响应无效或与请求不�
 const bad=()=>Error('对象映射参数无效，请核对来源版本、模型与修订。');
 function validPlan(v:unknown):v is MappingPlan{
  if(!record(v))return false;
- const asset=Object.hasOwn(v,'assetId'),keys=['datasetId','sourceRunId','model','typeId','identityColumnId','fields',...(Object.hasOwn(v,'ruleIds')?['ruleIds']:[]),...(Object.hasOwn(v,'relations')?['relations']:[]),...(asset?['assetId','assetRevision']:[])];
+ const asset=Object.hasOwn(v,'assetId'),composite=Object.hasOwn(v,'identityColumnIds'),keys=['datasetId','sourceRunId','model','typeId',composite?'identityColumnIds':'identityColumnId','fields',...(Object.hasOwn(v,'ruleIds')?['ruleIds']:[]),...(Object.hasOwn(v,'relations')?['relations']:[]),...(asset?['assetId','assetRevision']:[])];
+ const identityOk=composite?Array.isArray(v.identityColumnIds)&&v.identityColumnIds.length>=1&&v.identityColumnIds.length<=8&&unique(v.identityColumnIds,x=>x)&&v.identityColumnIds.every(id):id(v.identityColumnId);
  const rulesOk=!Object.hasOwn(v,'ruleIds')||(Array.isArray(v.ruleIds)&&v.ruleIds.length<=50&&unique(v.ruleIds,x=>x)&&v.ruleIds.every(id));
  const relationsOk=!Object.hasOwn(v,'relations')||(Array.isArray(v.relations)&&v.relations.length<=50&&unique(v.relations,x=>x?.relationId)&&v.relations.every(r=>exact(r,['relationId','foreignKeyColumnId','targetTypeId','targetIdentityColumnId'])&&id(r.relationId)&&id(r.foreignKeyColumnId)&&id(r.targetTypeId)&&id(r.targetIdentityColumnId)));
- return exact(v,keys)&&digest(v.datasetId)&&uuid(v.sourceRunId)&&model(v.model)&&id(v.typeId)&&id(v.identityColumnId)&&(!asset||text(v.assetId)&&count(v.assetRevision))&&Array.isArray(v.fields)&&v.fields.length<=200&&unique(v.fields,f=>f?.propertyId)&&v.fields.every(f=>exact(f,['propertyId','columnId','conversion'])&&id(f.propertyId)&&id(f.columnId)&&conversion(f.conversion))&&rulesOk&&relationsOk;
+ return exact(v,keys)&&digest(v.datasetId)&&uuid(v.sourceRunId)&&model(v.model)&&id(v.typeId)&&identityOk&&(!asset||text(v.assetId)&&count(v.assetRevision))&&Array.isArray(v.fields)&&v.fields.length<=200&&unique(v.fields,f=>f?.propertyId)&&v.fields.every(f=>exact(f,['propertyId','columnId','conversion'])&&id(f.propertyId)&&id(f.columnId)&&conversion(f.conversion))&&rulesOk&&relationsOk;
 }
 function validContext(v:unknown):v is MappingContext{
  if(!exact(v,['canManage','sources','targets'])||typeof v.canManage!=='boolean'||!Array.isArray(v.sources)||!Array.isArray(v.targets))return false;
