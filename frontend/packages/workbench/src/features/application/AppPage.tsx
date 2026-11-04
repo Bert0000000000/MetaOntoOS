@@ -15,6 +15,44 @@ export function fieldHeaderName(field:{id:string;name?:string}){return field.nam
 /** Empty aggregates are hidden instead of printing a bare {}. */
 export function sumsText(sums:Record<string,string|number>|undefined){const entries=Object.entries(sums??{});return entries.length?'精确合计：'+entries.map(([id,value])=>`${id}=${value}`).join('；'):'';}
 const errorText=(e:unknown)=>e instanceof Error?e.message:'请求未完成，请重新读取。';
+export type CapabilityLevel='ready'|'attention'|'blocked';
+export interface CapabilityGuidance {level:CapabilityLevel;title:string;hint:string;code:string;center?:'SHARED'}
+/** Turn a capability technical code into an actionable explanation; the raw code stays secondary. */
+export function capabilityGuidance(capability:ApplicationCapability|undefined):CapabilityGuidance {
+ if(!capability)return {level:'attention',title:'正在读取动作能力',hint:'读取完成后这里会说明当前动作可以做什么、还缺什么。',code:'CAPABILITY_PENDING'};
+ if(capability.status==='executable')return {level:'ready',title:'可执行（须人工确认）',hint:'生成待确认提案后，由确认组成员核对目标与变更并明确确认，再显式执行。',code:capability.code};
+ if(capability.status==='queryable')return {level:'attention',title:'可以查询，但尚不能生成提案',hint:'该动作只有定义，尚未注册执行能力；需执行方注册后才能生成待确认提案。',code:capability.code};
+ if(capability.status==='definition-only')return {level:'attention',title:'尚未绑定可读取的数据',hint:'请先为本体对象绑定来源数据并确认映射，再生成待确认提案。',code:capability.code};
+ if(capability.code==='APPLICATION_POLICY_UNAVAILABLE')return {level:'blocked',title:'执行策略未发布或未覆盖当前动作',hint:'请先到「共享配置 · 执行策略」发布覆盖当前动作的策略，再重新读取并重试。',code:capability.code,center:'SHARED'};
+ if(capability.code==='APPLICATION_IDENTITY_UNAVAILABLE')return {level:'blocked',title:'来源对象身份不可用',hint:'请核对对象绑定与来源身份，处理后重新读取。',code:capability.code};
+ return {level:'blocked',title:'当前动作暂不可用',hint:'请按技术码核对共享配置中的执行策略、授权和来源绑定，处理后重新读取。',code:capability.code};
+}
+/** Visible reason for the disabled proposal button; executable actions have none. */
+export function proposeDisabledReason(capability:ApplicationCapability|null|undefined):string|undefined {
+ if(!capability)return '正在读取动作能力；读取完成后才能判断能否生成待确认提案。';
+ if(capability.status==='executable')return undefined;
+ if(capability.status==='queryable')return '该动作只有定义，尚未注册执行能力；需执行方注册后才能生成待确认提案。';
+ if(capability.status==='definition-only')return '该动作尚未绑定可读取的数据；需先绑定来源数据后才能生成待确认提案。';
+ return '当前动作未开放执行；请先按上方说明处理执行策略或权限限制后重试。';
+}
+export const PROPOSE_REASON_ID='application-propose-reason';
+export function CapabilityBadge({capability,onOpenCenter}:{capability?:ApplicationCapability|null;onOpenCenter?:(center:'SHARED')=>void}){
+ const guidance=capabilityGuidance(capability??undefined);
+ return <section className={`moo-app-capability moo-app-capability--${guidance.level}`} data-testid="application-capability" data-level={guidance.level} data-code={guidance.code} aria-live="polite">
+  <p className="moo-app-capability-title">{guidance.title}</p>
+  <p className="moo-app-capability-hint">{guidance.hint}</p>
+  <p className="moo-app-capability-code">技术码 <code title={guidance.code}>{guidance.code}</code>{capability?.provider&&<> · 执行能力 {capability.provider}</>}</p>
+  {guidance.center==='SHARED'&&(onOpenCenter?<button type="button" className="moo-app-capability-link" onClick={()=>onOpenCenter('SHARED')}>前往共享配置 · 执行策略</button>:<p className="moo-app-capability-path">请从侧边栏进入「共享配置」，打开「执行策略」页签。</p>)}
+ </section>;
+}
+export function ActionBar({capability,busy,onQuery,onPropose}:{capability:ApplicationCapability|null;busy:boolean;onQuery:()=>void;onPropose:()=>void}){
+ const reason=proposeDisabledReason(capability);
+ return <div className="moo-app-actions">
+  <button disabled={busy||!capability||!['queryable','executable'].includes(capability.status)} onClick={onQuery}>查询完整匹配结果</button>
+  <button data-testid="application-propose" aria-describedby={reason?PROPOSE_REASON_ID:undefined} disabled={busy||capability?.status!=='executable'} onClick={onPropose}>生成待确认提案</button>
+  {reason&&<p role="note" id={PROPOSE_REASON_ID} className="moo-app-action-reason">{reason}</p>}
+ </div>;
+}
 const eligibilityReasons:Record<string,string>={APPLICATION_TERMINAL:'提案已完成，不能重复确认或执行。',HUMAN_CONFIRMATION_REQUIRED:'核对目标和变更后，由确认组成员明确确认。',EXPLICIT_EXECUTION_REQUIRED:'已收到人工确认；执行前仍会重新核验当前权限和目标状态。',APPLICATION_CONFIRM_GROUP_REQUIRED:'当前账号不在提案要求的人工确认组。',APPLICATION_CONFIRMING_ACCOUNT_REQUIRED:'须由实际确认此提案的账号执行。',APPLICATION_REFRESH_REQUIRED:'提案状态已有变化，请重新读取当前提案。',APPLICATION_HUMAN_REQUIRED:'此操作需要真实人工账号确认。',APPLICATION_PROPOSAL_EXPIRED:'提案已过期，请重新生成提案。',APPLICATION_CONFIRMATION_EXPIRED:'人工确认已过期，请重新核对并生成提案。'};
 interface ReviewDefinitions {fields:Record<string,string>;preconditions:ObjectFilter[]}
 export function proposalDefinitions(model:OntologyModel|null,selection:ApplicationSelection|undefined):ReviewDefinitions|undefined {
@@ -46,7 +84,7 @@ export function ProposalDetail({state,definitions,onConfirm,onExecute,onRefresh}
   </>}
  </section>;
 }
-export function AppPage({service,ontology,query}:{service:ApplicationService;ontology:OntologyService;query:ObjectQueryService}){
+export function AppPage({service,ontology,query,onOpenCenter}:{service:ApplicationService;ontology:OntologyService;query:ObjectQueryService;onOpenCenter?:(center:'SHARED')=>void}){
  const workflow=useMemo(()=>new ApplicationWorkflow(service),[service]),state=useSyncExternalStore(workflow.subscribe,workflow.getSnapshot,workflow.getSnapshot);
  const [model,setModel]=useState<OntologyModel|null>(null),[error,setError]=useState(''),[selectionKey,setSelectionKey]=useState(''),[capability,setCapability]=useState<ApplicationCapability|null>(null);
  const listReader=useMemo(()=>new ApplicationListReader(service),[service]),listState=useSyncExternalStore(listReader.subscribe,listReader.getSnapshot,listReader.getSnapshot),list=listState.value,listBusy=listState.busy,listError=listState.error?.message;
@@ -78,10 +116,10 @@ export function AppPage({service,ontology,query}:{service:ApplicationService;ont
   <header><p>应用中心 · 正式业务操作</p><h1>提案、人工确认与执行</h1><p>从完整查询定位目标，核对差异后明确确认，再执行并读取实际回执。</p></header>
   <section className="moo-app-compose"><h2>正式动作与查询</h2><label>正式对象版本 / 动作 / 流程<select aria-label="正式动作" value={selectionKey} onChange={e=>{workflow.clear();setSelectionKey(e.target.value);}}><option value="">选择正式动作…</option>{options.map(o=><option key={o.key} value={o.key}>{o.label}</option>)}</select></label>
    {!options.length&&model&&<p>暂无正式动作。请在本体中心定义、核对并发布。</p>}
-   {capability&&<p data-testid="application-capability">{({executable:'可执行（须人工确认）',queryable:'可查询',unavailable:'未开放', 'definition-only':'仅定义'})[capability.status]} · {capability.code} · {capability.provider??'无已注册执行能力'}</p>}
+   {selection&&<CapabilityBadge capability={capability} onOpenCenter={onOpenCenter}/>}
    {selection&&<><h3>结构化 AND 筛选</h3>{filters.map((f,i)=><div className="moo-app-filter" key={i}><select aria-label={`筛选属性 ${i+1}`} value={f.propertyId} onChange={e=>setFilters(old=>old.map((x,n)=>n===i?{...x,propertyId:e.target.value}:x))}><option value="">选择属性</option>{selected?.object?.properties.map(p=><option key={p.id} value={p.id}>{p.name} ({p.id})</option>)}</select><select aria-label={`比较操作 ${i+1}`} value={f.op} onChange={e=>setFilters(old=>old.map((x,n)=>n===i?{...x,op:e.target.value as ObjectFilter['op']}:x))}>{['eq','gt','gte','lt','lte'].map(op=><option key={op} value={op}>{({eq:'=',gt:'>',gte:'>=',lt:'<',lte:'<='})[op]}</option>)}</select><PlatformValueInput label={`筛选值 ${i+1}`} property={selected?.object?.properties.find(p=>p.id===f.propertyId)} model={model!} value={f.value} onChange={value=>setFilters(old=>old.map((x,n)=>n===i?{...x,value}:x))}/><button onClick={()=>setFilters(old=>old.filter((_,n)=>n!==i))}>移除</button></div>)}<button disabled={filters.length>=10} onClick={()=>setFilters(old=>[...old,{propertyId:'',op:'eq',value:''}])}>添加筛选</button>
    {selected?.action.parameters?.map(p=><label key={p.name}>{p.name} ({p.type}){p.type==='boolean'?<select aria-label={`参数 ${p.name}`} value={parameters[p.name]===undefined?'':String(parameters[p.name])} onChange={e=>setParameters(v=>({...v,[p.name]:e.target.value==='true'}))}><option value="">选择</option><option value="true">true</option><option value="false">false</option></select>:<input aria-label={`参数 ${p.name}`} value={String(parameters[p.name]??'')} onChange={e=>setParameters(v=>({...v,[p.name]:e.target.value}))}/>}</label>)}
-   <div className="moo-app-actions"><button disabled={busy||!capability||!['queryable','executable'].includes(capability.status)} onClick={()=>run('query')}>查询完整匹配结果</button><button data-testid="application-propose" disabled={busy||capability?.status!=='executable'} onClick={()=>run('create')}>生成待确认提案</button></div></>}
+   <ActionBar capability={capability} busy={busy} onQuery={()=>run('query')} onPropose={()=>run('create')}/></>}
    {busy&&<p role="status">正在请求业务服务…</p>}{error&&<p role="alert">{error}</p>}
    {result&&<section data-testid="application-query-result"><h3>完整查询结果</h3><p>全部 {result.totalRows} 条 · 匹配 {result.matchingCount} 条 · complete=true · 版本 {result.modelVersion}</p>{sumsText(result.sums)?<p>{sumsText(result.sums)}</p>:null}<div className="moo-app-scroll"><table><thead><tr>{result.fields.map(f=><th key={f.id} title={f.id}>{fieldHeaderName(f)}</th>)}</tr></thead><tbody>{result.rows.map(r=><tr key={r.canonicalRowId}>{result.fields.map(f=><td key={f.id}>{printable(r.values[f.id]??null)}</td>)}</tr>)}</tbody></table></div><p>读取于 {result.readAt}。执行后点击查询重新读取。</p></section>}
   </section>

@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import type {SemanticDataService,SemanticCatalog,SemanticStatus,SemanticPage,SemanticObject,SemanticRelation,SemanticModelRef} from '../../contracts/semantic-data.ts';
+import type {SemanticDataService,SemanticCatalog,SemanticStatus,SemanticPage,SemanticObject,SemanticRelation,SemanticModelRef,SemanticPaths} from '../../contracts/semantic-data.ts';
 import type {OntologyService,OntologyLineage} from '../../contracts/ontology.ts';
 import {useWorkbenchUI} from '../../ui/WorkbenchUI';
 
@@ -33,8 +33,13 @@ export function SemanticDataExplorer({service,ontology,identityKey,onOpenDataset
  const [revisionText,setRevisionText]=useState(''),[revisionError,setRevisionError]=useState(''),[terms,setTerms]=useState('');
  const [lineage,setLineage]=useState<{owner:typeof owner;objectId:string;value?:OntologyLineage;error?:string}|null>(null);
  const currentLineage=lineage?.owner===owner?lineage:null;
- const updateQuery=(next:Partial<typeof q>)=>{setQuery({...q,...next,owner,page:next.page??1});setSelected(null);setRevisionError('');};
- const refresh=()=>{setEpoch(v=>v+1);setQuery({...q,owner,page:1});setSelected(null);};
+ const [pathFrom,setPathFrom]=useState(''),[pathTo,setPathTo]=useState(''),[pathDepth,setPathDepth]=useState(3),[pathLimit,setPathLimit]=useState(10),[pathNotice,setPathNotice]=useState('');
+ const [pathRequest,setPathRequest]=useState<{owner:typeof owner;key:string;from:string;to:string;maxDepth:number;limit:number}|null>(null);
+ const [pathResult,setPathResult]=useState<{owner:typeof owner;key:string;from:string;to:string;loading?:boolean;value?:SemanticPaths;error?:string}|null>(null);
+ const pathKey=pathRequest?.owner===owner?pathRequest.key:'';
+ const currentPath=pathResult?.owner===owner&&pathResult.key===pathKey?pathResult:null;
+ const updateQuery=(next:Partial<typeof q>)=>{setQuery({...q,...next,owner,page:next.page??1});setSelected(null);setRevisionError('');setPathRequest(null);setPathResult(null);setPathNotice('');};
+ const refresh=()=>{setEpoch(v=>v+1);setQuery({...q,owner,page:1});setSelected(null);setPathRequest(null);setPathResult(null);setPathNotice('');};
  const open=(value:Selection)=>{setSelected({owner,queryKey,value});setRevisionText(value.revision===undefined?'':String(value.revision));setRevisionError('');};
 
  useEffect(()=>{
@@ -63,6 +68,23 @@ export function SemanticDataExplorer({service,ontology,identityKey,onOpenDataset
   }).catch(error=>{if(active&&identity.current===owner&&!aborted(error))setDetail({selection,value:null,error:errorText(error)});});
   return()=>{active=false;abort.abort();};
  },[owner,selection,catalog]);
+ useEffect(()=>{
+  if(!pathRequest||pathRequest.owner!==owner||!selectedModel)return;
+  const abort=new AbortController();let active=true,key=pathRequest.key;
+  setPathResult({owner,key,from:pathRequest.from,to:pathRequest.to,loading:true});
+  void(async()=>{
+   // The path endpoint returns readable paths only. Verify both ends first so an
+   // unknown or out-of-model identity is reported instead of looking like an empty path.
+   for(const objectId of [pathRequest.from,pathRequest.to]){
+    const record=await service.object(objectId,undefined,abort.signal);
+    if(!record)throw Object.assign(Error(`对象「${objectId}」不存在或当前身份不可读取。`),{code:'OBJECT_NOT_READABLE'});
+    if(!matchModel(record.model,selectedModel.model))throw Object.assign(Error(`对象「${objectId}」不属于当前选择的已发布模型版本。`),{code:'OBJECT_MODEL_MISMATCH'});
+   }
+   const value=await service.paths({modelId:selectedModel.model.modelId,version:selectedModel.model.version,from:pathRequest.from,to:pathRequest.to,maxDepth:pathRequest.maxDepth,limit:pathRequest.limit,dataRevision:catalog?.dataRevision},abort.signal);
+   if(active&&identity.current===owner)setPathResult({owner,key,from:pathRequest.from,to:pathRequest.to,value});
+  })().catch(error=>{if(active&&identity.current===owner&&!aborted(error))setPathResult({owner,key,from:pathRequest.from,to:pathRequest.to,error:errorText(error)});});
+  return()=>{active=false;abort.abort();};
+ },[owner,service,selectedModel,pathRequest,catalog?.dataRevision]);
 
   useEffect(()=>{
    if(!ontology||!q.typeId)return;
@@ -72,9 +94,20 @@ export function SemanticDataExplorer({service,ontology,identityKey,onOpenDataset
    return()=>{active=false;abort.abort();};
   },[owner,ontology,q.typeId,epoch]);
 
+ const queryPaths=(event:React.FormEvent)=>{
+  event.preventDefault();
+  const from=pathFrom.trim(),to=pathTo.trim();
+  setPathResult(null);
+  if(!from||!to){setPathNotice('请输入起点与终点的对象 ID，或从当前页对象中选择。');return;}
+  if(from===to){setPathNotice('起点与终点必须是两个不同的对象。');return;}
+  setPathNotice('');
+  setPathRequest({owner,key:JSON.stringify([selectedModel?.model.modelId,selectedModel?.model.version,from,to,pathDepth,pathLimit,Date.now()]),from,to,maxDepth:pathDepth,limit:pathLimit});
+ };
+
  const state=current?.status?.state,types=selectedModel?(q.kind==='objects'?selectedModel.objectTypes:selectedModel.relationTypes):[];
  const page=visible?.page,record=visibleDetail?.value;
  const items=page?.items??[];
+ const pathOptions=items.flatMap(item=>'values' in item?[{id:entryId(item),typeId:item.typeId,name:String(item.values.name??item.values.code??entryId(item))}]:[]);
  const fieldKeys=q.kind==='objects'?[...new Set((page?.items??[]).flatMap(item=>'values' in item?Object.keys(item.values as Record<string,unknown>):[]))].slice(0,3):[];
  return <section className="moo-semantic moo-data-workspace" data-testid="semantic-data-explorer" data-metaontoos-scroll>
   <header className="moo-dc-page-head"><div><p className="moo-dc-eyebrow">数据中心 / 业务对象</p><h1>业务对象</h1><p className="moo-dc-description">按已发布模型查看业务对象与关系，追溯每项记录来自哪份数据；字段与历史数据均遵守当前权限。</p></div><Button size="sm" variant="outline" onClick={refresh}>重新读取</Button></header>
@@ -106,6 +139,26 @@ export function SemanticDataExplorer({service,ontology,identityKey,onOpenDataset
     {record&&<><p>{record.typeId} · 修订 {record.revision} · 模型 {record.model.modelId} / {record.model.version}</p>{'values' in record?<>{record.source&&<section className="moo-semantic-source"><h3>来源物化 · 只读来源对象</h3><p>{record.source.kind==='file-asset'?'此修订来自已保存的文件数据，普通业务写入不能覆盖。':'此修订来自已保存的 HTTP 快照，普通业务写入不能覆盖。'}</p><dl className="moo-mapping-facts"><dt>{record.source.kind==='file-asset'?'来源数据':'来源数据集'}</dt><dd>{record.source.kind==='file-asset'?record.source.assetId:record.source.datasetId}</dd>{record.source.kind==='http-snapshot'&&<><dt>快照运行</dt><dd>{record.source.runId}</dd></>}<dt>快照行</dt><dd>{record.source.row}</dd><dt>映射运行</dt><dd>{record.source.mappingRunId}</dd></dl>{onOpenDataset&&record.source.kind==='http-snapshot'&&<Button size="sm" variant="outline" onClick={()=>onOpenDataset(record.source!.datasetId)}>查看来源数据集与 HTTP 运行</Button>}</section>}<h3>可读取字段</h3>{Object.keys(record.values).length?<dl className="moo-semantic-values">{Object.entries(record.values).map(([key,value])=><React.Fragment key={key}><dt>{key}</dt><dd>{String(value)}</dd></React.Fragment>)}</dl>:<p>没有可读取的字段。</p>}</>:<><h3>参与者 · 平台权威关系</h3><ul className="moo-semantic-participants">{record.participants.map(p=><li key={p.roleId+'\0'+p.objectId}><strong>{p.roleId}</strong><span>固定修订 {p.objectRevision}</span><Button size="sm" variant="ghost" onClick={()=>open({kind:'objects',id:p.objectId,revision:p.objectRevision,model:record.model})}>{p.objectId} · 修订 {p.objectRevision}</Button></li>)}</ul></>}</>}
    </aside>}
    </div>}
+   <section className="moo-semantic-paths moo-dc-panel" aria-label="路径查询">
+    <h3>路径查询</h3>
+    <p className="moo-semantic-path-note">在已发布模型内查找两个业务对象之间的路径。服务端按当前权限逐节点核验，只返回完整可读路径；当前接口不按关系类型或方向过滤。</p>
+    <form className="moo-semantic-path-form" aria-label="路径查询" onSubmit={queryPaths}>
+     <label>起点对象<Input name="path-from" list="semantic-path-objects" aria-label="路径起点对象 ID" placeholder="从当前页选择或输入对象 ID" maxLength={128} value={pathFrom} onChange={event=>setPathFrom(event.target.value)}/></label>
+     <label>终点对象<Input name="path-to" list="semantic-path-objects" aria-label="路径终点对象 ID" placeholder="从当前页选择或输入对象 ID" maxLength={128} value={pathTo} onChange={event=>setPathTo(event.target.value)}/></label>
+     <label>最大深度<select name="path-depth" value={pathDepth} onChange={event=>setPathDepth(Number(event.target.value))}>{[1,2,3,4].map(depth=><option key={depth} value={depth}>{depth} 跳</option>)}</select></label>
+     <label>最多路径<select name="path-limit" value={pathLimit} onChange={event=>setPathLimit(Number(event.target.value))}>{[5,10,20].map(limit=><option key={limit} value={limit}>{limit} 条</option>)}</select></label>
+     <Button size="sm" variant="outline" type="submit">查询路径</Button>
+    </form>
+    <datalist id="semantic-path-objects">{pathOptions.map(option=><option key={option.id} value={option.id}>{option.name} · {option.typeId}</option>)}</datalist>
+    {pathNotice&&<p role="alert" className="moo-semantic-error">{pathNotice}</p>}
+    {currentPath?.loading&&<p role="status">正在查询路径…</p>}
+    {currentPath?.error&&<p role="alert" className="moo-semantic-error">{currentPath.error}</p>}
+    {currentPath?.value&&<>
+     <p className="moo-semantic-revision">{currentPath.value.paths.length} 条路径 · {currentPath.from} → {currentPath.to} · 最大深度 {currentPath.value.limits.maxDepth} · 上限 {currentPath.value.limits.limit} · 数据修订 {currentPath.value.dataRevision}</p>
+     {currentPath.value.truncated&&<p role="status" className="moo-semantic-path-truncated">结果已截断：服务端只返回上限内的路径；未显示的部分不代表不存在。</p>}
+     {currentPath.value.paths.length===0?<p role="status">当前深度与权限条件下没有可读路径。这可能表示对象之间没有关系，或路径经过当前身份不可读取的节点。</p>:<ol className="moo-semantic-path-list">{currentPath.value.paths.map((path,index)=>{const key=path.objects.map(object=>object.objectId).join('\0')+'|'+path.relations.map(relation=>relation.relationId).join('\0');return <li key={key}><strong>路径 {index+1} · {path.relations.length} 跳</strong><ol className="moo-semantic-path-chain">{path.objects.map((object,position)=><React.Fragment key={object.objectId+'@'+position}><li className="moo-semantic-path-node"><span className="moo-semantic-path-kind">对象</span><strong>{String(object.values.name??object.values.code??object.objectId)}</strong><small>{object.typeId} · {object.objectId} · 修订 {object.revision}</small></li>{position<path.relations.length&&<li className="moo-semantic-path-edge"><span className="moo-semantic-path-kind">关系</span><strong>{path.relations[position].typeId}</strong><small>{path.relations[position].relationId}</small></li>}</React.Fragment>)}</ol></li>;})}</ol>}
+    </>}
+   </section>
   </>}
  </section>;
 }

@@ -40,3 +40,16 @@ test('public identifiers are bounded Unicode UTF-16 units and reject C1 controls
  for(const identifier of ['a\u0085b','\ud800','%2F','a/b','a\\b','😀'.repeat(65)])await assert.rejects(service.object(identifier));
  assert.equal(calls,0);assert.equal(await service.object('😀'.repeat(64)),null);assert.equal(calls,1);
 });
+test('path queries are bounded GET reads with exact model and endpoint parameters',async()=>{
+ const from={...object,objectId:'设备 A'},to={...object,objectId:'车间 B'};
+ const edge={...relation,relationId:'located',typeId:'located-in',participants:[{roleId:'from',objectId:'设备 A',objectRevision:2},{roleId:'to',objectId:'车间 B',objectRevision:2}]};
+ const value={engine:'neo4j',model,dataRevision:'1',authorizationRevision:'a1',paths:[{objects:[from,to],relations:[edge]}],truncated:false,limits:{maxDepth:3,limit:10}};
+ const calls=[],service=createHttpSemanticDataService({fetch:async(url,init)=>{calls.push({url,init});const params=new URL(url,'http://local').searchParams;return json({...value,limits:{maxDepth:Number(params.get('maxDepth')??3),limit:Number(params.get('limit')??10)}});}});
+ assert.deepEqual(await service.paths({modelId:'supply',version:'1',from:'设备 A',to:'车间 B'}),value);
+ assert.equal(calls[0].url,'/metaontoos-platform/semantic-data-api/paths?modelId=supply&version=1&from=%E8%AE%BE%E5%A4%87+A&to=%E8%BD%A6%E9%97%B4+B');
+ assert.equal(calls[0].init.method,'GET');
+ await service.paths({modelId:'supply',version:'1',from:'设备 A',to:'车间 B',maxDepth:4,limit:20,dataRevision:'1'});
+ assert.equal(calls[1].url,'/metaontoos-platform/semantic-data-api/paths?modelId=supply&version=1&from=%E8%AE%BE%E5%A4%87+A&to=%E8%BD%A6%E9%97%B4+B&maxDepth=4&limit=20&dataRevision=1');
+ for(const query of [{modelId:'supply',version:'1',from:'A',to:'A'},{modelId:'supply',version:'1',from:'A',to:'B',maxDepth:5},{modelId:'supply',version:'1',from:'A',to:'B',limit:21}])await assert.rejects(service.paths(query));
+ assert.equal(calls.length,2);
+});
