@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHttpDataIntegrationService} from '../src/services/http-data-integration-service.ts';
-import {sourceId,requestId,runId,datasetId,httpSource,sourceList,dataset,datasetDetail,run,inspection} from './data-integration-fixtures.mjs';
+import {sourceId,requestId,runId,datasetId,httpSource,sourceList,dataset,datasetDetail,run,inspection,pgSourceId,pgConfig,pgSource,pgSourceList,pgInspection,pgDiscovery,pgDataset,pgDatasetDetail,connectors} from './data-integration-fixtures.mjs';
 const response=value=>new Response(JSON.stringify(value),{headers:{'Content-Type':'application/json'}});
 const sourceInput={name:httpSource.name,description:httpSource.description,status:httpSource.status,config:httpSource.config};
 const datasetInput={name:dataset.name,description:dataset.description,status:dataset.status,sourceId,sourceRevision:1,mode:'live',fields:dataset.fields};
@@ -21,6 +21,46 @@ test('HTTP integration transports scoped routes, revisions and request IDs witho
   assert.deepEqual(JSON.parse(calls[4].init.body),{requestId,revision:0,kind:'query'});
   for(const {init} of calls){assert.equal(init.credentials,'same-origin');assert.equal(init.cache,'no-store');assert.equal(init.signal,abort.signal);assert.equal(new Headers(init.headers).has('Authorization'),false);}
   await assert.rejects(service.startRun(datasetId,{requestId,revision:0,kind:'query',accountId:'other'}),/参数/);
+});
+
+test('PostgreSQL connector operations use scoped routes, credential references and explicit capability declarations',async()=>{
+  const calls=[],answers={connectors,pgSourceList,pgSource,pgInspection,pgDiscovery,pgDatasetDetail};
+  let answer=answers.connectors;
+  const service=createHttpDataIntegrationService({fetch:async(path,init)=>{calls.push({path,body:init.body?JSON.parse(init.body):undefined,method:init.method});return response(answer);}});
+  const input={name:pgSource.name,description:pgSource.description,status:pgSource.status,connector:pgSource.connector,config:pgConfig};
+  answer=answers.connectors;assert.deepEqual((await service.connectors()).items.map(item=>item.type).at(-1),'postgresql');
+  answer=answers.pgSourceList;assert.equal((await service.postgresSources()).allowedTargets[0].port,56422);
+  answer={connector:{type:'postgresql',version:1},config:pgConfig,capabilities:answers.pgSourceList.items[0].capabilities};
+  assert.equal((await service.specPostgresConfig({config:pgConfig})).config.database,'postgres');
+  answer=answers.pgSource;await service.createPostgresSource({...input,requestId});
+  answer={...answers.pgSource,revision:2,check:null};await service.savePostgresSource(pgSourceId,{...input,revision:1});
+  answer=answers.pgInspection;assert.equal((await service.checkPostgresSource(pgSourceId,{revision:1})).tables.length,2);
+  answer=answers.pgDiscovery;assert.equal((await service.discoverPostgresSource(pgSourceId,{revision:1})).tables[0].name,'orders');
+  answer=answers.pgDatasetDetail;assert.equal((await service.createDataset({name:pgDataset.name,description:pgDataset.description,status:pgDataset.status,sourceId:pgSourceId,sourceRevision:1,mode:'copy',fields:pgDataset.fields,postgres:pgDataset.postgres,requestId})).dataset.postgres.table,'orders');
+  assert.deepEqual(calls.map(call=>[call.path,call.method]),[
+    ['/metaontoos-platform/data-api/integration/connectors','GET'],
+    ['/metaontoos-platform/data-api/integration/connectors/postgresql/sources','GET'],
+    ['/metaontoos-platform/data-api/integration/connectors/postgresql/spec','POST'],
+    ['/metaontoos-platform/data-api/integration/connectors/postgresql/sources','POST'],
+    ['/metaontoos-platform/data-api/integration/connectors/postgresql/sources/'+pgSourceId,'PUT'],
+    ['/metaontoos-platform/data-api/integration/connectors/postgresql/sources/'+pgSourceId+'/check','POST'],
+    ['/metaontoos-platform/data-api/integration/connectors/postgresql/sources/'+pgSourceId+'/discover','POST'],
+    ['/metaontoos-platform/data-api/integration/datasets','POST']]);
+  assert.deepEqual(calls[2].body,{config:pgConfig});
+  assert.equal(calls[3].body.config.auth.credentialRef,'pg-key');assert.equal(calls[3].body.config.password,undefined);
+  assert.deepEqual(calls[5].body,{revision:1});assert.equal(calls[7].body.postgres.keyColumns[0],'id');
+});
+
+test('PostgreSQL readback rejects mismatched sources, revisions and unconfirmed capability snapshots',async()=>{
+  const foreign=createHttpDataIntegrationService({fetch:async()=>response({...pgSource,id:'55555555-5555-4555-8555-555555555555'})});
+  await assert.rejects(foreign.savePostgresSource(pgSourceId,{name:pgSource.name,description:pgSource.description,status:pgSource.status,connector:pgSource.connector,config:pgConfig,revision:1}),/不一致/);
+  const stale=createHttpDataIntegrationService({fetch:async()=>response({...pgInspection,revision:0})});
+  await assert.rejects(stale.checkPostgresSource(pgSourceId,{revision:1}),/无效/);
+  const missingOperation=createHttpDataIntegrationService({fetch:async()=>response({...pgDiscovery,capabilities:{...pgDiscovery.capabilities,operations:{spec:true,check:true,discover:true,read:true}}})});
+  await assert.rejects(missingOperation.discoverPostgresSource(pgSourceId,{revision:1}),/无效/);
+  await assert.rejects(createHttpDataIntegrationService({fetch:async()=>response({...pgDatasetDetail,dataset:{...pgDatasetDetail.dataset,postgres:undefined}})}).createDataset({name:pgDataset.name,description:pgDataset.description,status:pgDataset.status,sourceId:pgSourceId,sourceRevision:1,mode:'copy',fields:pgDataset.fields,postgres:pgDataset.postgres,requestId}),/无效/);
+  for(const bad of [{...pgConfig,password:'inline-secret'},{...pgConfig,tls:{mode:'off'}},{...pgConfig,auth:{kind:'password'}}])await assert.rejects(createHttpDataIntegrationService({fetch:async()=>response({connector:{type:'postgresql',version:1},config:bad,capabilities:pgSource.capabilities})}).specPostgresConfig({config:bad}),/无效/);
+  await assert.rejects(createHttpDataIntegrationService({fetch:async()=>response(pgSource)}).savePostgresSource('not-a-uuid',{name:pgSource.name,description:pgSource.description,status:pgSource.status,connector:pgSource.connector,config:pgConfig,revision:1}),/参数/);
 });
 
 test('foreign entities, stale inspection and incomplete row pages are rejected before becoming visible',async()=>{

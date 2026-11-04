@@ -11,3 +11,23 @@ export const columns=[{id:'id',column:1,name:'编号',types:{string:1}},{id:'amo
 export const datasetDetail={dataset,source:httpSource,columns,runs:[],canManage:true};
 export const run={id:runId,datasetId,requestId,revision:0,kind:'query',status:'pending',attempt:1,sourceRevision:1,datasetRevision:0,credentialVersion:null,startedAt:'2026-10-20T01:02:00Z',finishedAt:null,pageCount:0,rowCount:0,complete:false,error:null,canResume:false};
 export const inspection={...httpSource.check,sourceId,columns,rows:[{row:1,values:['A1','0']}]};
+
+export const pgSourceId='44444444-4444-4444-8444-444444444444';
+export const postgresCapabilities={type:'postgresql',version:1,operations:{spec:true,check:true,discover:true,read:true,incremental:false,delete:false,upsert:false,write:false},pagination:'keyset',limits:{maxPages:20,maxRows:2000,pageSizeMax:500,maxKeyColumns:8}};
+export const pgConfig={host:'127.0.0.1',port:56422,database:'postgres',schema:'public',user:'reader',auth:{kind:'password',credentialRef:'pg-key'},tls:{mode:'disable'}};
+export const pgColumns=[
+  {name:'id',dataType:'bigint',udtName:'int8',nullable:false,ordinal:1,primaryKey:true,comparable:true},
+  {name:'amount',dataType:'numeric',udtName:'numeric',nullable:true,ordinal:2,primaryKey:false,comparable:true},
+  {name:'note',dataType:'text',udtName:'text',nullable:true,ordinal:3,primaryKey:false,comparable:true},
+];
+export const pgTable={schema:'public',name:'orders',columns:pgColumns,primaryKey:['id']};
+export const pgNoKeyTable={schema:'public',name:'imports',columns:pgColumns.map(column=>({...column,primaryKey:false})),primaryKey:[]};
+export const pgCheck={revision:1,credentialVersion:2,checkedAt:'2026-10-21T01:01:00Z',fields:[],sampleCount:0,connector:'postgresql',serverVersion:'17.0',readOnly:true,canRead:true,tables:[pgTable,pgNoKeyTable],capabilities:postgresCapabilities};
+export const pgSource={id:pgSourceId,name:'业务数据库',description:'订单只读副本',status:'active',connector:{type:'postgresql',version:1},config:pgConfig,revision:1,createdAt:'2026-10-21T01:00:00Z',updatedAt:'2026-10-21T01:00:00Z',check:pgCheck,capabilities:postgresCapabilities};
+export const pgSourceList={items:[pgSource],canManage:true,credentials:[{id:'pg-key',name:'数据库只读凭据',version:2}],allowedTargets:[{host:'127.0.0.1',port:56422}]};
+export const pgInspection={...pgCheck,sourceId:pgSourceId,columns:[],rows:[]};
+export const pgDiscovery={sourceId:pgSourceId,revision:1,credentialVersion:2,checkedAt:'2026-10-21T01:02:00Z',serverVersion:'17.0',readOnly:true,canRead:true,tables:[pgTable,pgNoKeyTable],capabilities:postgresCapabilities};
+export const pgFields=[{name:'id',path:'/id'},{name:'amount',path:'/amount'}];
+export const pgDataset={...dataset,id:'c'.repeat(64),name:'数据库订单',sourceId:pgSourceId,sourceName:pgSource.name,mode:'copy',fields:pgFields,postgres:{schema:'public',table:'orders',keyColumns:['id'],pageSize:200}};
+export const pgDatasetDetail={dataset:pgDataset,source:pgSource,columns:[{id:'id',column:1,name:'id',types:{}},{id:'amount',column:2,name:'amount',types:{}}],runs:[],canManage:true};
+export const connectors={items:[{type:'file',version:1,operations:{spec:true,check:false,discover:true,read:true,incremental:false,delete:false,upsert:false,write:false},pagination:'none',limits:{maxFiles:4}},postgresCapabilities]};
