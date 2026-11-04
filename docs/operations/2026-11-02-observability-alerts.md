@@ -66,7 +66,7 @@
 | `MetaOntoOSHealthStale` | availability | critical | 最近成功 `/health` 超过 300 秒，持续 5 分钟 | 就绪失败通常伴随数据库/授权/内核故障；5 分钟给重启与冷启动留出余量 |
 | `MetaOntoOSHigh5xxRate` | availability | critical | 5 分钟 5xx 比例 > 5%，持续 10 分钟 | 内部平台正常 5xx 接近 0；5% 已代表用户可见故障 |
 | `MetaOntoOSHighLatencyP95` | availability | warning | 全局 p95 > 2 秒，持续 10 分钟 | 本地基线普通请求 p50–p95 约 0.6–1.1 秒（见运行手册容量表）；语义路径已知偏慢，故先 warning |
-| `MetaOntoOSDataSyncFailing` | data | warning | 1 小时内失败 ≥ 3 次且成功为 0 | 单次网络失败不应打扰；3 次且完全没有成功提交说明连接器/凭据/来源持续异常 |
+| `MetaOntoOSDataSyncFailing` | data | warning | 1 小时内失败 ≥ 3 次且成功为 0（无成功序列时同样触发） | 单次网络失败不应打扰；3 次且完全没有成功提交说明连接器/凭据/来源持续异常 |
 | `MetaOntoOSIncrementalLagHigh` | data | warning | 成功增量运行水位 p95 滞后 > 1 小时，持续 15 分钟 | 调度粒度未知，1 小时允许短时补跑；持续滞后说明源停止更新或调度未触发 |
 | `MetaOntoOSSchemaDriftBlocking` | data | critical | 15 分钟内 `blocking="true"` 增加，0 分钟 | 阻断漂移意味着本次没有读取数据且不会替换可用版本，必须人工核对 |
 | `MetaOntoOSAuthFailureSpike` | auth | warning | 按原因聚合的失败率 > 0.5 次/秒，持续 10 分钟 | 内部平台正常鉴权失败远低于此；持续突增可能是暴力尝试或凭据失效 |

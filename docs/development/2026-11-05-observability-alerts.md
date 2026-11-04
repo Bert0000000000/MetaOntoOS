@@ -13,6 +13,8 @@
 | M3 | `b659ecf3` | `test(observability): validate metric exposition and alert rule structure` |
 | M4 | 本文档所在提交 | runbook、交付状态与开发记录 |
 
+评审中修正（同一分支）：`bca7b59c` 失败连接器无成功序列时仍告警；`5ce83b01` 无标签 histogram 的 `_sum/_count` 不输出空花括号；`648c7bce` 每个指标族只输出一次 HELP/TYPE；`8178cb2d` 未匹配请求不再回退原始路径；`781d483a` 真实 API 用例补断言。
+
 ## 1 结论
 
 - `/metrics` 保持原有宿主令牌保护与 Prometheus 文本格式；原有 `recordRequest(method, route, status, durationMs)` 调用点不变。
@@ -137,9 +139,37 @@ $ npx tsx --test --test-concurrency=1 tests/metrics.test.ts
 ℹ fail 0
 ```
 
-既有 `backend/tests/api.test.ts` 仍断言 `/metrics` 无令牌 401、有令牌 200 且包含
-`metaontoos_http_requests_total`；本批次保留同名 counter 与令牌校验，`infra/tencent/verify.mjs`
-的探针契约不变。
+### 4.3 真实 API 接线（本地数据库）
+
+```
+$ npx tsx --test --test-concurrency=1 tests/api.test.ts
+ℹ tests 1
+ℹ pass 1
+ℹ fail 0
+```
+
+该用例对真实 `createApp` 注入请求，验证：
+
+- `/metrics` 无令牌 401、有令牌 200 且 `Content-Type` 为 `text/plain`；
+- 响应包含 `metaontoos_http_requests_total`、`metaontoos_http_request_duration_seconds_bucket`、
+  `metaontoos_http_requests_in_flight`；
+- 前一步未授权抓取使 `metaontoos_auth_failures_total{reason="unauthenticated"}` ≥ 1。
+
+`infra/tencent/verify.mjs` 仍只依赖 `metaontoos_http_requests_total` 与
+`metaontoos_process_uptime_seconds`，探针契约不变。
+
+### 4.4 全量单测
+
+```
+$ npm test --prefix backend
+ℹ tests 391
+ℹ pass 374
+ℹ fail 17
+```
+
+17 个失败与 R2c 记录一致：`Dedicated acceptance database required`、
+`UUID-scope DB mutations require explicit opt-in`、`Disposable-workspace mutation opt-in required`
+以及环境变量断言，均为既有环境守卫，不是本批次回归。本批次新增的 11 个用例全部通过。
 
 ## 5 边界与未验证
 
