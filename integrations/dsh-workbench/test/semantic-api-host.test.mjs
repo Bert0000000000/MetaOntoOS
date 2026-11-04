@@ -89,6 +89,21 @@ test('mapping host accepts asset-bound preflight plans and rejects malformed ass
  for(const bad of [{...plan,assetId:'bad',assetRevision:2},{...plan,assetId,assetRevision:-1},{...plan,assetId}])assert.equal((await send('/checks',{requestId:id,plan:bad})).status,400);
 });
 
+test('mapping host accepts composite identities, rule selections and relation property columns',async t=>{
+ const f=await fixture(t),id='11111111-1111-4111-8111-111111111111';
+ const send=(path,value)=>fetch(f.origin+prefix+'/mapping'+path,{method:'POST',headers:{Origin:f.origin,Cookie:'metaontoos_session=current','Content-Type':'application/json'},body:JSON.stringify(value)});
+ const relation={relationId:'bom',foreignKeyColumnId:'c3',targetTypeId:'material',targetIdentityColumnId:'c4',values:[{propertyId:'quantity',columnId:'c5',conversion:'number'},{propertyId:'effective',columnId:'c6',conversion:'date'}]};
+ const plan={datasetId:'b'.repeat(64),sourceRunId:id,model:{modelId:'m',version:'1',digest:'a'.repeat(64)},typeId:'t',identityColumnIds:['c1','c2'],fields:[{propertyId:'p',columnId:'c1',conversion:'string'}],ruleIds:['rule-1'],relations:[relation]};
+ f.respond(200,JSON.stringify({id}));
+ assert.equal((await send('/checks',{requestId:id,plan})).status,200);
+ for(const bad of [
+  {...plan,identityColumnIds:['c1','c1']},
+  {...plan,relations:[{...relation,values:[{propertyId:'quantity',columnId:'c5',conversion:'nope'}]}]},
+  {...plan,relations:[{...relation,values:[{propertyId:'quantity',columnId:'c5',conversion:'number'},{propertyId:'quantity',columnId:'c6',conversion:'number'}]}]},
+ ])assert.equal((await send('/checks',{requestId:id,plan:bad})).status,400,'malformed relation or identity must be rejected before dispatch');
+ assert.equal(f.seen.length,1);
+});
+
 test('mapping host scopes runs by a canonical asset identity',async t=>{
  const f=await fixture(t),good='a'.repeat(64)+'.t.'+Buffer.from('sheet','utf8').toString('base64url');
  f.respond(200,JSON.stringify({items:[],page:1,pageSize:20,total:0}));

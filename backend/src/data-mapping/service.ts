@@ -12,7 +12,7 @@ import {boundedSemanticResult} from '../ontology-kernel/platform-service.ts';
 import {integrationUuid} from '../data/integration-records.ts';
 import {MappingRepository,publicRun} from './repository.ts';
 import {snapshot,assetSnapshot,lockSource,leaseTx} from './snapshot.ts';
-import {validateMappingPlan,scanMapping,compareIssues,enumValueSets,assetMappingDatasetId,assetSnapshotRunId,relationBindings,relationObjectId,mappingObjectId,mappingIdentityColumns} from './validation.ts';
+import {validateMappingPlan,scanMapping,compareIssues,enumValueSets,assetMappingDatasetId,assetSnapshotRunId,relationBindings,relationValuesForRow,relationObjectId,mappingObjectId,mappingIdentityColumns} from './validation.ts';
 import {assetIdentity,dataPermission} from '../data/domain.ts';
 import type {CheckInput,StoredRun,MappingOutcome,MappingPlan} from './contracts.ts';
 import type {Candidate} from './contracts.ts';
@@ -45,7 +45,7 @@ export class DataMappingService {
  private batch(run:StoredRun,objects:ObjectRecord[]=[],relations:RelationInput[]=run.input.relations??[]):SourceBatch{return {id:run.id,actorId:run.actor_id,graphRevision:run.input.graphRevision,planDigest:run.input.planDigest,inputDigest:run.input.source.inputDigest,model:run.input.plan.model,expected:run.input.expected,objects,relations,digest:canonicalDigest({id:run.id,actorId:run.actor_id,input:run.input})};}
  async context(identity:Identity):Promise<MappingContext>{return this.lease(identity,async(lease,store)=>{
   const rows=await leaseTx(lease).execute(sql`select d.id as dataset_id,d.payload->>'name' as dataset_name,s.payload->>'name' as source_name,r.id as run_id,r.row_count,r.checkpoint,r.snapshot from metaontoos_data.integration_datasets d join metaontoos_data.http_sources s on s.workspace_id=d.workspace_id and s.id=d.source_id join metaontoos_data.integration_runs r on r.workspace_id=d.workspace_id and r.id=d.current_run_id where d.workspace_id=${lease.workspaceId} and d.payload->>'mode'='copy' and d.payload->>'status'='active' and s.payload->>'status'='active' and r.kind='sync' and r.status='succeeded' and r.complete=true order by d.created_at,d.id limit 200`) as unknown as any[];
-  const targets=await store.transaction(lease.workspaceId,false,async tx=>{if(!tx.listPublishedModels)fail('KERNEL_UNAVAILABLE');const result:MappingContext['targets']=[];for(const record of await tx.listPublishedModels()){const d=record.definition,active=await tx.getActiveModel(d.modelId);if(active?.version===d.version&&active.digest===record.digest)result.push({model:active,objectTypes:d.objectTypes.map(t=>({id:t.id,properties:t.properties.map(p=>({id:p.id,kind:p.kind,required:p.required}))})),relationTypes:d.relationTypes.map(r=>({id:r.id,...(r.name!==undefined?{name:r.name}:{}),...(r.from!==undefined?{from:r.from}:{}),...(r.to!==undefined?{to:r.to}:{}),roles:r.roles.map(role=>({id:role.id,objectTypeIds:role.objectTypeIds,min:role.min,max:role.max}))})),rules:ruleOptions(d)});}return result;});
+  const targets=await store.transaction(lease.workspaceId,false,async tx=>{if(!tx.listPublishedModels)fail('KERNEL_UNAVAILABLE');const result:MappingContext['targets']=[];for(const record of await tx.listPublishedModels()){const d=record.definition,active=await tx.getActiveModel(d.modelId);if(active?.version===d.version&&active.digest===record.digest)result.push({model:active,objectTypes:d.objectTypes.map(t=>({id:t.id,properties:t.properties.map(p=>({id:p.id,kind:p.kind,required:p.required}))})),relationTypes:d.relationTypes.map(r=>({id:r.id,...(r.name!==undefined?{name:r.name}:{}),...(r.from!==undefined?{from:r.from}:{}),...(r.to!==undefined?{to:r.to}:{}),...(r.properties?.length?{properties:r.properties.map(p=>({id:p.id,kind:p.kind,required:p.required}))}:{}),roles:r.roles.map(role=>({id:role.id,objectTypeIds:role.objectTypeIds,min:role.min,max:role.max}))})),rules:ruleOptions(d)});}return result;});
   const assets=await assetSources(lease,this.config);
   return {canManage:true,sources:[...rows.map(r=>({kind:'http' as const,datasetId:r.dataset_id,datasetName:r.dataset_name,sourceName:r.source_name,runId:r.run_id,rowCount:r.row_count,columns:(r.checkpoint.columns.length?r.checkpoint.columns:r.snapshot.columns).map((c:any)=>({id:c.id,name:c.name}))})),...assets],targets};
  });}
@@ -59,32 +59,46 @@ export class DataMappingService {
    if(plan.assetId)await assertAssetAccess(lease,this.config);
    const frozen=plan.assetId?await assetSnapshot(lease,plan.assetId,plan.assetRevision!):await snapshot(lease,plan.datasetId,plan.sourceRunId);
    const checked=await store.transaction(lease.workspaceId,false,async tx=>{if(!tx.getDataRevision||!tx.getObjects)fail('BULK_STORE_REQUIRED');const graphRevision=await tx.getDataRevision(),model=await tx.getModel(plan.model),active=await tx.getActiveModel(plan.model.modelId);if(!model||model.status!=='published'||model.digest!==plan.model.digest||canonicalDigest(active)!==canonicalDigest(plan.model))fail('MODEL_NOT_ACTIVE');const type=model.definition.objectTypes.find(t=>t.id===plan.typeId);if(!type)fail('UNKNOWN_TYPE');
-    const scan=scanMapping(plan,type,frozen.columns,frozen.rows,enumValueSets(model.definition));scan.issues.push(...ruleIssues(plan,model.definition,type,scan.objects,frozen.source));const current=new Map((await tx.getObjects(scan.objects.map(o=>o.objectId))).map(o=>[o.objectId,o])),expected:CheckInput['expected']=[];
-    for(const object of scan.objects){const previous=current.get(object.objectId);if(previous&&(!previous.source||previous.source.datasetId!==plan.datasetId||previous.typeId!==plan.typeId||previous.source.keyDigest!==object.keyDigest)){scan.issues.push({row:object.row,keyDigest:object.keyDigest,code:'SOURCE_OWNERSHIP_CONFLICT',message:'此行的对象已被其他权威来源占用。'});continue;}expected.push({objectId:object.objectId,revision:previous?.revision??0,fields:[...new Set([...Object.keys(object.values),...Object.keys(previous?.values??{})])]});}
+    const enums=enumValueSets(model.definition),scan=scanMapping(plan,type,frozen.columns,frozen.rows,enums);scan.issues.push(...ruleIssues(plan,model.definition,type,scan.objects,frozen.source));
+    // Object-level failures are removed before relations resolve; relation-level failures are added
+    // below and remove the whole row afterwards, so every row is either valid or counted once.
     scan.issues.sort((a,b)=>a.row-b.row);const invalidKeys=new Set(scan.issues.map(i=>i.keyDigest));scan.objects=scan.objects.filter(o=>!invalidKeys.has(o.keyDigest));
     // Relations resolve against objects already materialized from the same dataset. The foreign key
     // plus the target type determines the target object id, so no whole-graph lookup is needed.
     const relations:RelationInput[]=[];
     if(plan.relations?.length){
       const rawByRow=new Map(frozen.rows.map(row=>[row.row,row.values])),inBatch=new Set(scan.objects.map(object=>object.objectId));
-      for(const {binding,sourceRole,targetRole} of relationBindings(plan,model.definition)){
+      // One issue per row: the run summary counts rows, and the client rejects duplicate row numbers.
+      const addRowIssue=(issue:{row:number;code:string;message:string;keyDigest?:string})=>{if(!scan.issues.some(existing=>existing.row===issue.row))scan.issues.push(issue);};
+      for(const {binding,sourceRole,targetRole,valueSpecs} of relationBindings(plan,model.definition)){
         const foreignKeyIndex=frozen.columns.findIndex(column=>column.id===binding.foreignKeyColumnId);
         if(foreignKeyIndex<0||!frozen.columns.some(column=>column.id===binding.targetIdentityColumnId))fail('UNKNOWN_COLUMN');
+        for(const spec of valueSpecs)if(!frozen.columns.some(column=>column.id===spec.columnId))fail('UNKNOWN_COLUMN');
         const pairs:{sourceObjectId:string;targetObjectId:string;row:number;keyDigest:string;foreignKey:string}[]=[],targetIds=new Set<string>();
         for(const object of scan.objects){
           const foreignKey=rawByRow.get(object.row)?.[foreignKeyIndex];
-          if(typeof foreignKey!=='string'||!foreignKey.trim()||foreignKey!==foreignKey.trim()||foreignKey.length>512){scan.issues.push({row:object.row,code:'UNRESOLVED_FOREIGN_KEY',message:'外键列为空或格式无效。',keyDigest:object.keyDigest});continue;}
+          if(typeof foreignKey!=='string'||!foreignKey.trim()||foreignKey!==foreignKey.trim()||foreignKey.length>512){addRowIssue({row:object.row,code:'UNRESOLVED_FOREIGN_KEY',message:'外键列为空或格式无效。',keyDigest:object.keyDigest});continue;}
           const targetObjectId=mappingObjectId(plan.datasetId,binding.targetTypeId,foreignKey);
           targetIds.add(targetObjectId);pairs.push({sourceObjectId:object.objectId,targetObjectId,row:object.row,keyDigest:object.keyDigest,foreignKey});
         }
         const existing=new Set((await tx.getObjects([...targetIds])).map(object=>object.objectId));
         for(const pair of pairs){
-          if(!existing.has(pair.targetObjectId)&&!inBatch.has(pair.targetObjectId)){scan.issues.push({row:pair.row,code:'UNRESOLVED_FOREIGN_KEY',message:'外键指向的目标对象不存在；请先用同一数据源映射该目标类型。',keyDigest:pair.keyDigest});continue;}
-          relations.push({relationId:relationObjectId(plan.datasetId,binding.relationId,pair.sourceObjectId,pair.foreignKey),model:plan.model,typeId:binding.relationId,participants:[{roleId:sourceRole.id,objectId:pair.sourceObjectId},{roleId:targetRole.id,objectId:pair.targetObjectId}],authority:{kind:'platform'}});
+          if(!existing.has(pair.targetObjectId)&&!inBatch.has(pair.targetObjectId)){addRowIssue({row:pair.row,code:'UNRESOLVED_FOREIGN_KEY',message:'外键指向的目标对象不存在；请先用同一数据源映射该目标类型。',keyDigest:pair.keyDigest});continue;}
+          // Relation properties are converted here, from the same frozen row as the object values.
+          // A missing required value or failed conversion blocks the row instead of dropping the edge.
+          let values:Record<string,string|number|boolean>|undefined;
+          try{values=relationValuesForRow(valueSpecs,rawByRow.get(pair.row)??[],frozen.columns,enums);}
+          catch(error){if(!(error instanceof KernelError))throw error;addRowIssue({row:pair.row,code:error.code,message:'关系属性值缺失或无法转换，请修正来源后重新同步。',keyDigest:pair.keyDigest});continue;}
+          relations.push({relationId:relationObjectId(plan.datasetId,binding.relationId,pair.sourceObjectId,pair.foreignKey),model:plan.model,typeId:binding.relationId,...(values?{values}:{}),participants:[{roleId:sourceRole.id,objectId:pair.sourceObjectId},{roleId:targetRole.id,objectId:pair.targetObjectId}],authority:{kind:'platform'}});
         }
       }
       scan.issues.sort((a,b)=>a.row-b.row);
     }
+    const blockedRows=new Set(scan.issues.map(issue=>issue.row));scan.objects=scan.objects.filter(object=>!blockedRows.has(object.row));
+    const current=new Map((await tx.getObjects(scan.objects.map(o=>o.objectId))).map(o=>[o.objectId,o])),expected:CheckInput['expected']=[];
+    for(const object of scan.objects){const previous=current.get(object.objectId);if(previous&&(!previous.source||previous.source.datasetId!==plan.datasetId||previous.typeId!==plan.typeId||previous.source.keyDigest!==object.keyDigest)){scan.issues.push({row:object.row,keyDigest:object.keyDigest,code:'SOURCE_OWNERSHIP_CONFLICT',message:'此行的对象已被其他权威来源占用。'});continue;}expected.push({objectId:object.objectId,revision:previous?.revision??0,fields:[...new Set([...Object.keys(object.values),...Object.keys(previous?.values??{})])]});}
+    if(scan.issues.some(issue=>issue.code==='SOURCE_OWNERSHIP_CONFLICT')){const conflicted=new Set(scan.issues.map(issue=>issue.row));scan.objects=scan.objects.filter(object=>!conflicted.has(object.row));}
+    scan.issues.sort((a,b)=>a.row-b.row);
     if(graphRevision!==await tx.getDataRevision())fail('REVISION_CONFLICT');return {scan,expected,graphRevision,relations};});
    let comparison:CheckInput['comparison']=null;if(input.previousRunId){const previous=await this.repository.get(lease,input.previousRunId);const p=previous.input.plan,identity=JSON.stringify(mappingIdentityColumns(plan));if(p.datasetId!==plan.datasetId||p.model.modelId!==plan.model.modelId||p.typeId!==plan.typeId||JSON.stringify(mappingIdentityColumns(p))!==identity)fail('PREVIOUS_RUN_MISMATCH');comparison=compareIssues(previous.id,previous.input.issues,checked.scan);}
    const data:CheckInput={plan,source:frozen.source,graphRevision:checked.graphRevision,summary:{totalRows:frozen.rows.length,validRows:checked.scan.objects.length,issueCount:checked.scan.issues.length,createCount:checked.expected.filter(e=>e.revision===0).length,updateCount:checked.expected.filter(e=>e.revision>0).length},issues:checked.scan.issues,expected:checked.expected,relations:checked.relations,comparison,planDigest:canonicalDigest(plan)};

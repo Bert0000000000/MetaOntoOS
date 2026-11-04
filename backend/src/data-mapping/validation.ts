@@ -1,5 +1,5 @@
 import {canonicalDigest,fail,shape} from '../ontology-kernel/validation.ts';
-import {KernelError,type ObjectType,type ModelDefinition} from '../ontology-kernel/contracts.ts';
+import {KernelError,type ObjectType,type ModelDefinition,type RelationType} from '../ontology-kernel/contracts.ts';
 import {publicSemanticId} from '../ontology-kernel/controller.ts';
 import {integrationUuid,integrationDatasetId} from '../data/integration-records.ts';
 import {decodeAssetIdentity} from '../data/domain.ts';
@@ -15,14 +15,36 @@ export const assetMappingDatasetId=(assetId:string)=>canonicalDigest(['file-asse
 export function assetSnapshotRunId(assetId:string,revision:number){const value=canonicalDigest(['file-asset-run',assetId,revision]);return `${value.slice(0,8)}-${value.slice(8,12)}-4${value.slice(13,16)}-8${value.slice(17,20)}-${value.slice(20,32)}`;}
 /** Relation instances are keyed by the source object and the foreign key, so a replay maps to the same edge. */
 export const relationObjectId=(datasetId:string,relationTypeId:string,sourceObjectId:string,foreignKey:string)=>'relation_'+canonicalDigest([datasetId,relationTypeId,sourceObjectId,foreignKey]);
+export type RelationValueSpec={propertyId:string;columnId:string;conversion:'string'|'number'|'boolean'|'date'|'enum'|'reference';required:boolean};
+/** Plan-level checks that need the model: declared properties, kind match, required mapping. */
+function relationValueSpecs(binding:NonNullable<MappingPlan['relations']>[number],type:RelationType):RelationValueSpec[]{
+ const declared=type.properties??[],specs:RelationValueSpec[]=(binding.values??[]).map(value=>{
+  const property=declared.find(candidate=>candidate.id===value.propertyId);if(!property)fail('UNKNOWN_RELATION_PROPERTY');
+  if(property.kind!==value.conversion)fail('RELATION_PROPERTY_TYPE');
+  return {...value,required:property.required};
+ });
+ for(const property of declared)if(property.required&&!specs.some(spec=>spec.propertyId===property.id))fail('RELATION_REQUIRED_VALUE');
+ return specs;
+}
 export function relationBindings(plan:MappingPlan,definition:ModelDefinition){
  return (plan.relations??[]).map(binding=>{
   const type=definition.relationTypes.find(candidate=>candidate.id===binding.relationId);if(!type)fail('UNKNOWN_RELATION_TYPE');
   const sourceRole=type.roles.find(role=>role.objectTypeIds.includes(plan.typeId));
   const targetRole=type.roles.find(role=>role.id!==sourceRole?.id&&role.objectTypeIds.includes(binding.targetTypeId));
   if(!sourceRole||!targetRole)fail('INVALID_RELATION_BINDING');
-  return {binding,sourceRole,targetRole};
+  return {binding,sourceRole,targetRole,valueSpecs:relationValueSpecs(binding,type)};
  });
+}
+/** Convert one row's relation columns; a missing required value or bad conversion is a row issue. */
+export function relationValuesForRow(specs:RelationValueSpec[],rowValues:(string|undefined)[],columns:{id:string}[],enumValues?:Map<string,Set<string>>):Record<string,string|number|boolean>|undefined{
+ const values:Record<string,string|number|boolean>={};
+ for(const spec of specs){
+  const index=columns.findIndex(column=>column.id===spec.columnId),raw=index<0?undefined:rowValues[index];
+  if(raw===undefined||raw===null||raw===''){if(spec.required)fail('RELATION_REQUIRED_VALUE');continue;}
+  try{values[spec.propertyId]=convertMappingValue(raw,spec.conversion,enumValues?.get(spec.propertyId));}
+  catch(error){if(error instanceof KernelError&&error.code==='INVALID_VALUE')fail('RELATION_VALUE_INVALID');throw error;}
+ }
+ return Object.keys(values).length?values:undefined;
 }
 /** Allowed enum values per property, read from the lossless model snapshot. */
 export function enumValueSets(definition:ModelDefinition):Map<string,Set<string>> {
@@ -32,7 +54,9 @@ export function enumValueSets(definition:ModelDefinition):Map<string,Set<string>
    const snap=(item.draft??(version?item.versions.find(v=>v.version===version)?.snapshot:undefined)??item.versions.at(-1)?.snapshot) as Record<string,unknown>|null|undefined;
    const values=(snap?.settings as Record<string,unknown>|undefined)?.values;if(!Array.isArray(values))return new Set();
    return new Set(values.map(v=>(v as Record<string,unknown>)?.value).filter((v):v is string=>typeof v==='string'));};
-  for(const object of source.working?.objects??[])for(const property of object.properties??[])if(property.type==='enum'&&typeof property.enumSemanticId==='string'){const set=valuesOf(property.enumSemanticId,property.enumSemanticIdVersion);if(set.size)result.set(property.id,set);}
+  const collect=(properties:any[]|undefined)=>{for(const property of properties??[])if(property.type==='enum'&&typeof property.enumSemanticId==='string'){const set=valuesOf(property.enumSemanticId,property.enumSemanticIdVersion);if(set.size)result.set(property.id,set);}};
+  for(const object of source.working?.objects??[])collect(object.properties);
+  for(const relation of (source.working?.relations??[]) as any[])collect(relation.properties);
   return result;
  }catch{return new Map();}
 }
@@ -65,7 +89,10 @@ export function validateMappingPlan(input:unknown):MappingPlan {
  if(!Array.isArray(input.fields)||input.fields.length>200)fail('INVALID_MAPPING');
  const seen=new Set<string>();for(const f of input.fields){shape(f,['propertyId','columnId','conversion']);publicSemanticId(f.propertyId);publicSemanticId(f.columnId);if(!['string','number','boolean','date','enum','reference'].includes(String(f.conversion))||seen.has(f.propertyId as string))fail('INVALID_MAPPING');seen.add(f.propertyId as string);}
  if(input.ruleIds!==undefined){if(!Array.isArray(input.ruleIds)||input.ruleIds.length>50)throw new KernelError('INVALID_MAPPING','Invalid rule selection');const rules=new Set<string>();for(const id of input.ruleIds){publicSemanticId(id);if(rules.has(id))throw new KernelError('INVALID_MAPPING','Duplicate rule');rules.add(id);}}
- if(input.relations!==undefined){if(!Array.isArray(input.relations)||input.relations.length>50)throw new KernelError('INVALID_MAPPING','Invalid relation selection');const relations=new Set<string>();for(const raw of input.relations){const binding=raw as Record<string,unknown>;shape(binding,['relationId','foreignKeyColumnId','targetTypeId','targetIdentityColumnId']);for(const key of ['relationId','foreignKeyColumnId','targetTypeId','targetIdentityColumnId'] as const)publicSemanticId(binding[key]);if(relations.has(binding.relationId as string))throw new KernelError('INVALID_MAPPING','Duplicate relation');relations.add(binding.relationId as string);}}
+ if(input.relations!==undefined){if(!Array.isArray(input.relations)||input.relations.length>50)throw new KernelError('INVALID_MAPPING','Invalid relation selection');const relations=new Set<string>();for(const raw of input.relations){const binding=raw as Record<string,unknown>;shape(binding,['relationId','foreignKeyColumnId','targetTypeId','targetIdentityColumnId','values']);for(const key of ['relationId','foreignKeyColumnId','targetTypeId','targetIdentityColumnId'] as const)publicSemanticId(binding[key]);if(relations.has(binding.relationId as string))throw new KernelError('INVALID_MAPPING','Duplicate relation');relations.add(binding.relationId as string);
+  // Relation property columns are declared per binding. Whether they name a real relation property
+  // and cover every required one needs the model, so `relationBindings` checks that later.
+  if(binding.values!==undefined){if(!Array.isArray(binding.values)||binding.values.length>50)throw new KernelError('INVALID_MAPPING','Invalid relation values');const properties=new Set<string>();for(const rawValue of binding.values){const value=rawValue as Record<string,unknown>;shape(value,['propertyId','columnId','conversion']);publicSemanticId(value.propertyId);publicSemanticId(value.columnId);if(!['string','number','boolean','date','enum','reference'].includes(String(value.conversion))||properties.has(value.propertyId as string))throw new KernelError('INVALID_MAPPING','Invalid relation value');properties.add(value.propertyId as string);}}}}
  return structuredClone(input) as MappingPlan;
 }
 export function scanMapping(plan:MappingPlan,type:ObjectType,columns:{id:string;name:string}[],rows:{row:number;values:string[]}[],enumValues?:Map<string,Set<string>>){

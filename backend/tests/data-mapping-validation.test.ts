@@ -27,10 +27,11 @@ test('enum conversion validates membership when a value set is supplied',()=>{
  assert.throws(()=>mapping.convertMappingValue('未知','enum',allowed),{code:'INVALID_VALUE'});
  assert.equal(mapping.convertMappingValue('运行','enum'),'运行','without a set, enum stays a pass-through string');
  const def:any={modelId:'m',version:'1',objectTypes:[{id:'partner',properties:[{id:'status',kind:'enum',required:true}]}],relationTypes:[],sections:{source:{
-  working:{objects:[{id:'partner',properties:[{id:'status',type:'enum',required:true,enumSemanticId:'status-enum',enumSemanticIdVersion:'v1'}]}]},
+  working:{objects:[{id:'partner',properties:[{id:'status',type:'enum',required:true,enumSemanticId:'status-enum',enumSemanticIdVersion:'v1'}]}],relations:[{id:'bom',properties:[{id:'relation-status',type:'enum',required:false,enumSemanticId:'status-enum',enumSemanticIdVersion:'v1'}]}]},
   semantics:{items:[{id:'status-enum',draft:null,versions:[{version:'v1',snapshot:{kind:'enum',settings:{values:[{id:'a',value:'运行',name:'运行',meaning:''},{id:'b',value:'停机',name:'停机',meaning:''}]}}}]}]}
  }}};
  assert.deepEqual([...mapping.enumValueSets(def).get('status')!].sort(),['停机','运行']);
+ assert.deepEqual([...mapping.enumValueSets(def).get('relation-status')!].sort(),['停机','运行'],'relation enum properties resolve the same semantic value set');
 });
 test('whole snapshot scan blocks duplicate keys and invalid rows; resolved needs present valid identity',()=>{
  assert.equal(typeof mapping.scanMapping,'function');
@@ -110,6 +111,30 @@ test('mapping runs only the rules whose meaning is structured: identity keys and
  assert.deepEqual(evaluateRules(compiled,{...base,identityColumnId:'price'},objects,{sourceId:'src-a'}).map(issue=>issue.code),['RULE_IDENTITY_COLUMN']);
  assert.deepEqual(evaluateRules(compileRules(model,type,['v1']),{...base,fields:[{propertyId:'code',columnId:'code',conversion:'string'}]},[],{sourceId:'src-a'}).map(issue=>issue.code),['RULE_VALUE_PROPERTY']);
  assert.deepEqual(evaluateRules(compiled,base,[{objectId:'c',typeId:'device',model:base.model,values:{code:'C',price:1},row:4,keyDigest:'k3'}],{assetId:'asset'}),[],'a file asset has no source identity, so the value rule cannot be compared');
+});
+test('relation property columns are declared, typed, required and converted from the same row',()=>{
+ const base={datasetId:'d'.repeat(64),sourceRunId:'00000000-0000-4000-8000-000000000000',model:{modelId:'m',version:'1',digest:'a'.repeat(64)},typeId:'product',identityColumnId:'c1',fields:[]};
+ const definition:any={modelId:'m',version:'1',objectTypes:[{id:'product',properties:[]},{id:'material',properties:[]}],relationTypes:[
+  {id:'bom',properties:[{id:'quantity',kind:'number',required:true},{id:'effective',kind:'date',required:false}],roles:[{id:'from',objectTypeIds:['product'],min:1,max:1},{id:'to',objectTypeIds:['material'],min:1,max:1}]},
+  {id:'plain',roles:[{id:'from',objectTypeIds:['product'],min:1,max:1},{id:'to',objectTypeIds:['material'],min:1,max:1}]},
+ ]};
+ const values=[{propertyId:'quantity',columnId:'c4',conversion:'number'},{propertyId:'effective',columnId:'c5',conversion:'date'}];
+ const plan:any={...base,relations:[{relationId:'bom',foreignKeyColumnId:'c2',targetTypeId:'material',targetIdentityColumnId:'c3',values}]};
+ assert.ok(mapping.validateMappingPlan(plan));
+ const [binding]=mapping.relationBindings(plan,definition);
+ assert.deepEqual(binding.valueSpecs.map((spec:any)=>[spec.propertyId,spec.required]),[['quantity',true],['effective',false]]);
+ const columns=[{id:'c4',name:'用量'},{id:'c5',name:'生效日'}];
+ assert.deepEqual(mapping.relationValuesForRow(binding.valueSpecs,['2.5','2026-01-15'],columns),{quantity:2.5,effective:'2026-01-15'});
+ assert.deepEqual(mapping.relationValuesForRow(binding.valueSpecs,['2.5',''],columns),{quantity:2.5},'an optional empty value is omitted, not stored as empty');
+ assert.throws(()=>mapping.relationValuesForRow(binding.valueSpecs,['','2026-01-15'],columns),{code:'RELATION_REQUIRED_VALUE'});
+ assert.throws(()=>mapping.relationValuesForRow(binding.valueSpecs,['not-a-number',''],columns),{code:'RELATION_VALUE_INVALID'});
+ const relation=(patch:any)=>({...plan,relations:[{...plan.relations[0],...patch}]});
+ assert.throws(()=>mapping.relationBindings(relation({values:[{propertyId:'missing',columnId:'c4',conversion:'number'}]}),definition),{code:'UNKNOWN_RELATION_PROPERTY'});
+ assert.throws(()=>mapping.relationBindings(relation({values:[{propertyId:'quantity',columnId:'c4',conversion:'string'}]}),definition),{code:'RELATION_PROPERTY_TYPE'});
+ assert.throws(()=>mapping.relationBindings(relation({values:[{propertyId:'effective',columnId:'c5',conversion:'date'}]}),definition),{code:'RELATION_REQUIRED_VALUE'});
+ assert.throws(()=>mapping.relationBindings(relation({relationId:'plain',values:[{propertyId:'quantity',columnId:'c4',conversion:'number'}]}),definition),{code:'UNKNOWN_RELATION_PROPERTY'});
+ assert.throws(()=>mapping.validateMappingPlan(relation({values:[values[0],values[0]]})),{code:'INVALID_MAPPING'});
+ assert.throws(()=>mapping.validateMappingPlan(relation({values:[{propertyId:'quantity',columnId:'c4',conversion:'nope'}]})),{code:'INVALID_MAPPING'});
 });
 test('relation bindings map a foreign key to a deterministic edge between the two roles',()=>{
  const definition:any={modelId:'m',version:'1',objectTypes:[{id:'order',properties:[]},{id:'customer',properties:[]}],relationTypes:[{id:'placed-by',roles:[{id:'order',objectTypeIds:['order'],min:1,max:1},{id:'customer',objectTypeIds:['customer'],min:1,max:1}]}]};
