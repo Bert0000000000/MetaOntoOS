@@ -26,7 +26,7 @@ import {startModelFixture} from '../../integrations/dsh-workbench/verification/p
 // @ts-ignore fixture activation identity, not reusable Docker name
 import {createActivationInspector} from '../../integrations/dsh-workbench/verification/personal-runtime/activation-inspector.mjs';
 // @ts-ignore official browser helper
-import {loginOwner,configureProviders,nativeChat,captureThemes,safeScreenshot} from '../../integrations/dsh-workbench/verification/personal-runtime/browser.mjs';
+import {loginOwner,openOwnerWorkbench,configureProviders,nativeChat,captureThemes,safeScreenshot} from '../../integrations/dsh-workbench/verification/personal-runtime/browser.mjs';
 // @ts-ignore native WS acceptance
 import {verifyStreamIsolation,connectStream} from '../../integrations/dsh-workbench/verification/personal-runtime/streams.mjs';
 // @ts-ignore meaningful native proof assertions
@@ -221,7 +221,7 @@ try {
   for(let i=0;i<owners.length;i++){const owner=owners[i],catalog=await rpc(owner,'session/modelCatalog');report.nativeDefaultsAfter[owner.id]=catalog.default;for(const channel of owner.channels)assert.ok(JSON.stringify(catalog).includes(channel.model));assert.deepEqual(catalog.default,report.nativeDefaultsBefore[owner.id],'Official saved personal default must survive cold factory restart');
    assert.ok(JSON.stringify(await rpc(owner,'session/list',{_request:{}})).includes(owner.sessionId));const restored=JSON.stringify(await history(owner));for(const channel of owner.channels)assert.ok(restored.includes(channel.answer),'Cold persisted history must include each own channel answer');
    const selected=(await rpc(owner,'session/projections',{request:{sessionId:owner.sessionId}})).values.modelSelection.next;assert.equal(selected.provider,owner.channels[1].route);assert.equal(selected.model,owner.channels[1].model);
-   await pages[i].goto(origin+'/');await pages[i].getByTestId('platform-home').waitFor();for(const [at,channel]of owner.channels.entries()){const chat=await nativeChat(pages[i],owner,{channel,newSession:at===0});await waitTurn(owner,chat.sessionId,chat.requestId,'completed');assert.ok(model.requests.some((request:any)=>request.marker===chat.marker&&request.owner===owner.id&&request.channel===channel.route&&request.modelMatches));}
+   await openOwnerWorkbench(pages[i],origin);for(const [at,channel]of owner.channels.entries()){const chat=await nativeChat(pages[i],owner,{channel,newSession:at===0});await waitTurn(owner,chat.sessionId,chat.requestId,'completed');assert.ok(model.requests.some((request:any)=>request.marker===chat.marker&&request.owner===owner.id&&request.channel===channel.route&&request.modelMatches));}
   }
  });
  await check('guessed cross-owner session/attachment and stale account headers fail closed',async()=>{

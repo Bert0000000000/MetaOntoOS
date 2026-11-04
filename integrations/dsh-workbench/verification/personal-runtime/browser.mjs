@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {resolve} from 'node:path';
 import {randomUUID} from 'node:crypto';
-import {dismissNativeSetup} from '../../scripts/browser-support.mjs';
+import {dismissNativeSetup,openPlatformHome} from '../../scripts/browser-support.mjs';
 
 export async function loginOwner(page,origin,owner,password) {
  await page.goto(origin+'/login');
@@ -10,11 +10,19 @@ export async function loginOwner(page,origin,owner,password) {
  await page.getByRole('button',{name:'登录并进入工作台',exact:true}).click();
  // Native login may cold-start an account container (90s pool budget + 10s admission).
  await page.waitForURL(url=>url.pathname==='/workbench',{waitUntil:'domcontentloaded',timeout:100000});
- await page.getByTestId('platform-home').waitFor();
+ // alpha.5 restores the native session as a panel and can show its preview dialog first;
+ // dismiss it and select the platform home instead of assuming it is the visible panel.
+ await dismissNativeSetup(page,3000);
+ await openPlatformHome(page);
  const session=await page.request.get(origin+'/metaontoos-platform/auth/session',{headers:{Origin:origin}});assert.equal(session.status(),200);assert.equal((await session.json()).user?.id,owner.accountId,'Native home must confirm the intended active owner');
  await page.locator('[data-conversation-session]').waitFor({timeout:30000});
  await page.waitForLoadState('networkidle',{timeout:30000});
  await dismissNativeSetup(page,3000);
+}
+export async function openOwnerWorkbench(page,origin) {
+ await page.goto(origin+'/workbench');
+ await dismissNativeSetup(page,3000);
+ await openPlatformHome(page);
 }
 export async function closeSettings(page) {
  for(let attempt=0;attempt<8;attempt++){
