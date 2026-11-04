@@ -50,3 +50,35 @@ test('an expired confirmed snapshot cannot suggest reproposal while execution is
   assert.equal(/data-testid="application-proposal-status">([^<]*)</.exec(html)?.[1],unknown?'执行结果未知，请先读取提案与回执':'当前操作处理中，请等待读取结果');
  });
 });
+test('capability technical codes become actionable guidance with a real shared-config entry',()=>{
+ const result=build({stdin:{contents:"export {capabilityGuidance,CapabilityBadge} from './features/application/AppPage.tsx';",resolveDir:fileURLToPath(new URL('../src',import.meta.url)),loader:'tsx'},bundle:true,platform:'node',format:'cjs',write:false,external:['react']});
+ const module={exports:{}};compileFunction(result.outputFiles[0].text,['require','module','exports'])(require,module,module.exports);
+ const {capabilityGuidance,CapabilityBadge}=module.exports,selection={objectId:'orders',version:'1.0',actionId:'review',flowId:'flow'};
+ const capability=(status,code,provider)=>({selection,status,code,humanConfirmationRequired:true,...(provider?{provider}:{})});
+ assert.equal(capabilityGuidance(capability('executable','HUMAN_CONFIRMATION_REQUIRED','platform-property-update')).level,'ready');
+ const definitionOnly=capabilityGuidance(capability('queryable','APPLICATION_DEFINITION_ONLY'));
+ assert.equal(definitionOnly.level,'attention');assert.match(definitionOnly.hint,/尚未注册执行能力/);assert.equal(definitionOnly.title.includes('APPLICATION_'),false);
+ const noData=capabilityGuidance(capability('definition-only','APPLICATION_NO_BOUND_DATA'));
+ assert.match(noData.title,/尚未绑定可读取的数据/);
+ const policy=capability('unavailable','APPLICATION_POLICY_UNAVAILABLE'),guidance=capabilityGuidance(policy);
+ assert.equal(guidance.level,'blocked');assert.equal(guidance.center,'SHARED');assert.equal(guidance.code,'APPLICATION_POLICY_UNAVAILABLE');assert.equal(guidance.title.includes('APPLICATION_'),false);assert.match(guidance.hint,/共享配置 · 执行策略/);
+ const html=renderToStaticMarkup(React.createElement(CapabilityBadge,{capability:policy}));
+ assert.match(html,/执行策略未发布或未覆盖当前动作/);assert.match(html,/共享配置 · 执行策略/);assert.match(html,/<code title="APPLICATION_POLICY_UNAVAILABLE">APPLICATION_POLICY_UNAVAILABLE<\/code>/);assert.match(html,/请从侧边栏进入「共享配置」/);assert.equal(html.includes('无已注册执行能力'),false);
+ let opened;const linked=renderToStaticMarkup(React.createElement(CapabilityBadge,{capability:policy,onOpenCenter:center=>{opened=center;}}));
+ assert.match(linked,/前往共享配置 · 执行策略/);assert.match(linked,/data-level="blocked"/);assert.match(linked,/data-code="APPLICATION_POLICY_UNAVAILABLE"/);
+ const findButton=node=>{if(Array.isArray(node)){for(const child of node){const found=findButton(child);if(found)return found;}return null;}if(!node||!React.isValidElement(node))return null;return node.type==='button'?node:findButton(node.props.children);};
+ const entry=findButton(CapabilityBadge({capability:policy,onOpenCenter:center=>{opened=center;}}));assert.ok(entry);entry.props.onClick();assert.equal(opened,'SHARED');
+ assert.equal(capabilityGuidance(undefined).code,'CAPABILITY_PENDING');
+});
+test('disabled proposal buttons expose a visible reason linked by aria-describedby for each capability state',()=>{
+ const result=build({stdin:{contents:"export {ActionBar,PROPOSE_REASON_ID} from './features/application/AppPage.tsx';",resolveDir:fileURLToPath(new URL('../src',import.meta.url)),loader:'tsx'},bundle:true,platform:'node',format:'cjs',write:false,external:['react']});
+ const module={exports:{}};compileFunction(result.outputFiles[0].text,['require','module','exports'])(require,module,module.exports);
+ const {ActionBar,PROPOSE_REASON_ID}=module.exports,selection={objectId:'orders',version:'1.0',actionId:'review',flowId:'flow'};
+ const render=(capability)=>renderToStaticMarkup(React.createElement(ActionBar,{capability,busy:false,onQuery(){},onPropose(){}}));
+ const tag=html=>/<button([^>]*data-testid="application-propose"[^>]*)>/.exec(html)[1];
+ const executable=render({selection,status:'executable',code:'HUMAN_CONFIRMATION_REQUIRED',humanConfirmationRequired:true,provider:'platform-property-update'});
+ assert.equal(tag(executable).includes('disabled'),false);assert.equal(tag(executable).includes('aria-describedby'),false);assert.equal(executable.includes('role="note"'),false);
+ const cases=[['queryable','APPLICATION_DEFINITION_ONLY',/尚未注册执行能力/],['definition-only','APPLICATION_NO_BOUND_DATA',/尚未绑定可读取的数据/],['unavailable','APPLICATION_POLICY_UNAVAILABLE',/当前动作未开放执行/]];
+ for(const [status,code,reason]of cases){const html=render({selection,status,code,humanConfirmationRequired:true});const attributes=tag(html);assert.match(attributes,/disabled=""/,status);assert.match(attributes,new RegExp(`aria-describedby="${PROPOSE_REASON_ID}"`),status);assert.match(html,new RegExp(`id="${PROPOSE_REASON_ID}"[^>]*role="note"|role="note"[^>]*id="${PROPOSE_REASON_ID}"`),status);assert.match(html,reason,status);assert.equal(html.includes('无已注册执行能力'),false,status);}
+ const loading=render(null);assert.match(tag(loading),/aria-describedby="application-propose-reason"/);assert.match(loading,/正在读取动作能力/);
+});
