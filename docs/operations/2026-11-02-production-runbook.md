@@ -105,6 +105,20 @@ curl -s http://127.0.0.1:3104/metrics -H "Authorization: Bearer <apiToken>"  # 2
 | 上传 503 | `metaontoos-storage-1`、桶是否存在 | `node infra/tencent/storage_bucket.mjs` |
 | 证书到期 | `openssl s_client -connect 192.144.136.178:443` | 续期后重跑 `install_runtime.py` |
 
+### 告警响应
+
+指标清单、阈值依据与逐条响应步骤见[可观测性与告警](2026-11-02-observability-alerts.md)；规则在 `ops/prometheus/metaontoos-alerts.yml`。
+
+1. **先确认是告警还是抓取问题。** Prometheus Target 页面看 `metaontoos-api` 是否 `UP`；`up==0` 时先查 API 进程与令牌文件，不要先动业务数据。
+2. **按组分流：**
+   - `metaontoos-availability`：`/health` 失败 → 本文件“故障处理”表；5xx/延迟 → API 日志、数据库/Neo4j/对象存储与最近发布。
+   - `metaontoos-data`：进入运行中心核对失败运行与 `error.code`；阻断漂移不得直接忽略，按漂移报告的 `reasons` 修正来源或基线。
+   - `metaontoos-auth`：先核对宿主令牌与抓取端凭据是否同步；排除凭据问题后再按来源地址排查暴力尝试。
+3. **保留证据。** 处理前保存相关运行记录、日志时间窗与告警截图；指标是单进程内存态，重启会清零。
+4. **回滚仍以应用回滚为准**（见第 3 节），告警本身不触发数据库回滚。
+
+**状态：** 上述规则已在本地代码与测试中具备，生产尚未接入 Prometheus/Alertmanager，也没有生产告警触发记录。
+
 ## 7 凭据与轮换
 
 - `shared/backend-config.json`、`infrastructure.env`、`ontology.env`、`database-admin.json` 均为 0600，属主 ubuntu。
@@ -120,7 +134,7 @@ curl -s http://127.0.0.1:3104/metrics -H "Authorization: Bearer <apiToken>"  # 2
 - Neo4j Community 只有冷备份；恢复窗口等于停写时长。
 - 生产主机到 `registry-1.docker.io` 的 manifest/referrers 接口不可达；MinIO 镜像以已验证 digest（`sha256:9535594…`）的同一镜像在本机导出、校验 sha256 后 `docker load` 导入，compose 以固定 release tag 引用。重建主机时需重新导入该镜像。
 - 对象存储为单机卷，没有跨区复制与生命周期策略。
-- 指标是单进程内存态，`/metrics` 需要宿主令牌；没有分位桶与告警规则。
+- 指标是单进程内存态，`/metrics` 需要宿主令牌；本地代码已具备 HTTP/数据运行 histogram 与 `ops/prometheus/` 告警规则，但**生产尚未接入 Prometheus/Alertmanager**，也没有生产告警实际触发的证据。
 - 真实业务数据 UAT 与外部消费方演练尚未完成。
 
 ## 9 容量与负载（2026-11-02，本地等价环境）
