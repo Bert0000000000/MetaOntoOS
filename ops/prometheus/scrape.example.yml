@@ -2,8 +2,8 @@
 #
 # Copy the `scrape_configs` entry into your Prometheus configuration and load
 # metaontoos-alerts.yml under `rule_files`. The credentials file must contain only the
-# MetaOntoOS host token (the same value as `apiToken`), be owned by the Prometheus user and
-# be mode 0600. Never commit the token or inline it here.
+# MetaOntoOS host token, be owned by the Prometheus user and be mode 0600. Never commit
+# the token or inline it here.
 scrape_configs:
   - job_name: metaontoos-api
     scheme: http
