@@ -103,6 +103,26 @@ test('a saved file asset is offered as a mapping source and sends its frozen rev
  assert.equal(input.plan.assetId,assetId);assert.equal(input.plan.assetRevision,2);assert.equal(input.plan.datasetId,assetSource.datasetId);assert.equal(input.plan.sourceRunId,runId);v.unmount();
 });
 
+test('mapping identity supports an ordered composite key and echoes historical single-column plans',async()=>{
+ const columns=[{id:'material',name:'物料'},{id:'warehouse',name:'仓库'},{id:'batch',name:'批次'},{id:'name',name:'名称'}];
+ const ctx={...context,sources:[{...context.sources[0],columns}],targets:[{...context.targets[0],objectTypes:[{id:'product',properties:[{id:'name',kind:'string',required:true}]}]}]};
+ let input;const v=d.mount(d.DataMappingPanel,{service:service({context:async()=>ctx,check:async value=>{input=value;return{...run,id:value.requestId,operationId:'mapping-'+value.requestId,plan:value.plan};}})});await v.flush();
+ dataButton(v.tree,'下一步：已发布类型').props.onClick();await v.flush();dataButton(v.tree,'下一步：字段转换').props.onClick();await v.flush();
+ change(v,'mapping-identity','material');await v.flush();change(v,'mapping-property-name','name');await v.flush();
+ dataButton(v.tree,'添加身份列').props.onClick();await v.flush();change(v,'mapping-identity-1','warehouse');await v.flush();
+ dataButton(v.tree,'添加身份列').props.onClick();await v.flush();change(v,'mapping-identity-2','batch');await v.flush();
+ dataButton(v.tree,'保存并预检').props.onClick();await v.flush();
+ assert.deepEqual(input.plan.identityColumnIds,['material','warehouse','batch']);assert.equal(Object.hasOwn(input.plan,'identityColumnId'),false);
+ assert.ok(findDataElement(v.tree,element=>element.type===d.MappingRunDetails));
+ const detail=d.mount(d.MappingRunDetails,{service:service(),run:{...run,plan:{...plan,identityColumnId:undefined,identityColumnIds:['material','warehouse','batch']}}});await detail.flush();
+ assert.match(dataText(detail.tree),/组合主键列/);assert.match(dataText(detail.tree),/material \+ warehouse \+ batch/);detail.unmount();
+ v.unmount();
+ const previous={...run,plan:{...plan,identityColumnId:'material'}},echo=d.mount(d.DataMappingPanel,{service:service({context:async()=>ctx}),previousRun:previous});await echo.flush();
+ dataButton(echo.tree,'下一步：已发布类型').props.onClick();await echo.flush();dataButton(echo.tree,'下一步：字段转换').props.onClick();await echo.flush();
+ assert.equal(findDataElement(echo.tree,element=>element.props.name==='mapping-identity').props.value,'material');
+ assert.equal(findDataElement(echo.tree,element=>element.props.name==='mapping-identity-1'),null,'a historical single-column plan must render one identity select');
+ echo.unmount();
+});
 test('issue workbench splits open and resolved rechecks and surfaces failed source updates',async()=>{
  const resolved={...run,id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',status:'committed',summary:{...run.summary,issueCount:0},comparison:{previousRunId:'44444444-4444-4444-8444-444444444444',resolved:2,remaining:0,unmatched:0}};
  const open={...run,id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',status:'blocked',summary:{...run.summary,issueCount:1},comparison:{previousRunId:'44444444-4444-4444-8444-444444444444',resolved:1,remaining:1,unmatched:0}};

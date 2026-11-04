@@ -2,7 +2,7 @@ import type { RecognitionService } from '../../contracts/recognition.ts';
 import { RecognitionReview } from './recognition/RecognitionReview';
 import { safeTaskId } from './recognition/review-state';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import type { OntologyObject, OntologyProperty, OntologyService, OntologySnapshot } from '../../contracts/ontology.ts';
+import type { KernelMirrorStatus, OntologyObject, OntologyProperty, OntologyService, OntologySnapshot } from '../../contracts/ontology.ts';
 import { objectDependencies, propertyDependencies } from '../../services/ontology-service.ts';
 import { useWorkbenchUI } from '../../ui/WorkbenchUI';
 import { ObjectEditor } from './ObjectEditor';
@@ -59,6 +59,7 @@ export function OntologyPage({ service, draftService, modeling, recognition, ses
   // a dismissed editor or suppress the official composer on remount.
   const [editOpen,setEditOpen]=useState(false);
   const [formError, setFormError] = useState(''), [notice, setNotice] = useState(''), [busy, setBusy] = useState(false), [publishing, setPublishing] = useState(false);
+  const [mirror, setMirror] = useState<KernelMirrorStatus | null>(null);
   const [recovery, setRecovery] = useState<EditRecovery | null>(null);
   const [creation, setCreation] = useState<ObjectCreationDraft | null>(null), [inbox, setInbox] = useState(false), [draftCount, setDraftCount] = useState(0);
   const [draftAttempt, setDraftAttempt] = useState(0);
@@ -87,6 +88,8 @@ export function OntologyPage({ service, draftService, modeling, recognition, ses
       if (abort.signal.aborted) return;
       setSnapshot(value); select(current => resolveObjectSelection(value.model.working.objects, current));
     }).catch(error => { if (!abort.signal.aborted) { setSnapshot(null); setLoadError(errorText(error)); } }).finally(() => { if (!abort.signal.aborted) setLoading(false); });
+    // Mirror status is independent of the editable draft: a failure must not block editing.
+    void Promise.resolve(service.mirrorStatus?.(abort.signal)).then(value => { if (!abort.signal.aborted && value) setMirror(value); }, () => { if (!abort.signal.aborted) setMirror(null); });
     return () => abort.abort();
   }, [service, attempt]);
   useEffect(() => { try { window.sessionStorage.setItem(selectionKey, selectedId); } catch { /* Selection remains available in this page. */ } }, [selectionKey, selectedId]);
@@ -136,9 +139,17 @@ export function OntologyPage({ service, draftService, modeling, recognition, ses
     if (!snapshot || busy || publishing || readonly) return;
     if (!window.confirm(`发布当前模型修订 ${snapshot.revision} 到语义内核？发布后外部读接口可见。`)) return;
     setPublishing(true);
-    try { const result = await service.publishToKernel(snapshot.revision); setNotice(result.already ? `模型修订 ${snapshot.revision} 此前已发布到语义内核。` : `已发布模型修订 ${snapshot.revision} 到语义内核。`); }
-    catch (error) { setNotice(error instanceof Error ? error.message : '发布到语义内核失败，请重试。'); }
-    finally { setPublishing(false); }
+    try {
+      const result = await service.publishToKernel(snapshot.revision);
+      // Reflect the new kernel state immediately so the guidance disappears (or stays accurate).
+      let status: KernelMirrorStatus | undefined;
+      try { status = await service.mirrorStatus(); } catch { status = undefined; }
+      if (!active.current) return;
+      if (status) setMirror(status);
+      setNotice(`已发布到语义内核（修订 ${result.revision}）。`);
+    }
+    catch (error) { if (active.current) setNotice(error instanceof Error ? error.message : '发布到语义内核失败，请重试。'); }
+    finally { if (active.current) setPublishing(false); }
   }
   async function reviewLatest() {
     if (!edit || readonly || busy) return;
@@ -218,6 +229,7 @@ export function OntologyPage({ service, draftService, modeling, recognition, ses
   let ancestor = selected;
   while (ancestor && !ancestors.has(ancestor.id)) { ancestors.add(ancestor.id); path.unshift(ancestor.name); ancestor = objects.find(item => item.id === ancestor?.parentId); }
   const stale = Boolean(edit && snapshot && edit.revision !== snapshot.revision);
+  const mirrorNeedsPublish = Boolean(mirror?.configured && (!mirror.inSync || mirror.source !== 'neo4j' || mirror.pending > 0));
   const editError = formError || (stale ? '编辑缓冲来自旧修订，请核对最新修订后继续编辑。' : '');
   const canRecover = stale || formError.includes('修订冲突') || formError.includes('已被移除');
   const panel=(view:string,object?:OntologyObject)=><ModelingPanels view={view} snapshot={snapshot!} object={object} modeling={modeling} service={service} sessionId={sessionId} readonly={readonly} background={background} onSnapshot={setSnapshot} onObject={id=>{select(id);setPage('对象目录');setTab('overview');}} onEditObject={()=>{if(selected)beginObject(selected);}} onVersions={id=>{if(id&&objects.some(item=>item.id===id)){select(id);setPage('对象目录');setTab('versions');}else setPage('版本与发布');}} onEditing={setModelingEditing}/>;
@@ -229,9 +241,10 @@ export function OntologyPage({ service, draftService, modeling, recognition, ses
     <div className="moo-ontology-business-layout">
       <aside className="moo-ontology-business-nav"><p>业务模型与对象 <span>本体中心</span></p><nav aria-label="本体业务导航">{['对象目录', '本体图谱', '语义与口径', '动作与编排', '数据源绑定', '版本与发布'].map((name, index) => <button key={name} className={page===name?'is-active':''} onClick={()=>setPage(name)}><span><OntologyNavIcon index={index} /></span>{name}</button>)}</nav><div className="moo-ontology-nav-note"><span className="moo-object-tag">一体化建模</span><p>围绕同一业务对象维护含义、结构、动作、来源和版本。</p></div></aside>
       <main ref={content} className="moo-object-content" data-page={page} data-metaontoos-scroll="ontology">
-        <header className="moo-workbench-heading"><div><p className="moo-object-eyebrow">ONTOLOGY WORKBENCH</p><h1>本体工作台</h1><p>从业务对象出发，定义含义、结构、业务运转与数据对应。</p></div><div className="moo-object-actions"><Button variant="outline" size="sm" disabled={busy || loading || flowOpen || publishing || readonly || !snapshot} onClick={() => void publishKernel()}>{publishing ? '正在发布…' : '发布模型到语义内核'}</Button><Button variant="outline" size="sm" disabled={busy || loading || flowOpen} onClick={() => { setAttempt(value => value + 1); setDraftAttempt(value => value + 1); setNotice(''); }}>刷新目录</Button></div></header>
+        <header className="moo-workbench-heading"><div><p className="moo-object-eyebrow">ONTOLOGY WORKBENCH</p><h1>本体工作台</h1><p>从业务对象出发，定义含义、结构、业务运转与数据对应。</p></div><div className="moo-object-actions"><Button variant="outline" size="sm" disabled={busy || loading || flowOpen} onClick={() => { setAttempt(value => value + 1); setDraftAttempt(value => value + 1); setNotice(''); }}>刷新目录</Button></div></header>
         {recognitionPending&&recognition&&<Button disabled={flowOpen||editOpen||Boolean(deleting)||modelingEditing} onClick={()=>{rememberLauncher();setRecognitionOpen(true);setRecognitionPending(false);}}>继续打开文档识别任务</Button>}
         {notice && <p className="moo-object-notice" role="status">{notice}</p>}
+        {mirrorNeedsPublish && mirror && <div className="moo-object-notice moo-object-mirror-status"><p role="status">当前修订 {mirror.revision} 尚未发布到语义内核，数据中心/应用中心暂不可见。</p>{!readonly && <Button variant="outline" size="sm" disabled={busy || loading || flowOpen || publishing || !snapshot} onClick={() => void publishKernel()}>{publishing ? '正在发布…' : '发布模型到语义内核'}</Button>}</div>}
         {edit&&!editOpen&&<div className="moo-modeling-retained"><p>“{edit.value.name}”的未提交输入已保留。</p><Button disabled={readonly||busy} onClick={()=>setEditOpen(true)}>继续对象或属性编辑</Button><Button disabled={readonly||busy} onClick={()=>{if(window.confirm('明确放弃这份对象或属性的未提交输入？'))updateEdit(null);}}>放弃保留输入</Button></div>}
         {snapshot&&page!=='对象目录'?page==='动作与编排'?<GlobalModelingView view={globalModelingView} onView={setGlobalModelingView}>{view=>panel(view)}</GlobalModelingView>:panel(({'本体图谱':'graph','语义与口径':'semantics','动作与编排':'actions','数据源绑定':'bindings','版本与发布':'versions'} as Record<string,string>)[page]!):<div className="moo-object-workspace">
         <aside className="moo-object-sidebar"><div className="moo-object-sidebar-heading"><h2>本体对象 <span>{objects.length}</span></h2><Button size="sm" variant="primary" onClick={() => beginObject()} disabled={readonly || loading || busy || !snapshot}>+ 创建</Button></div><Button size="sm" variant="outline" onClick={openInbox} disabled={loading || busy || !snapshot}>查看草稿箱 <span>{draftCount}</span></Button><>{recognition&&<Button size="sm" variant="outline" disabled={loading||busy||!snapshot||flowOpen} onClick={()=>{rememberLauncher();setRecognitionTask(undefined);setRecognitionOpen(true);}}>上传文档识别</Button>}</><div className="moo-object-list-body"><Input placeholder="搜索本体对象" aria-label="搜索对象" value={query} onChange={event => setQuery(event.target.value)} /><p className="moo-object-muted">父子组织层级</p><ObjectTree objects={objects} model={snapshot?.model} selectedId={effectiveSelectedId} query={query} onSelect={id => { if (!flowOpen) { select(id); setTab('overview'); } }} /></div><p className="moo-object-sidebar-note">父子归属不继承属性与动作。</p></aside>

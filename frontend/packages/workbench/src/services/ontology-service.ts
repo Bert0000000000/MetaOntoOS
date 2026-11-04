@@ -406,6 +406,7 @@ export function createOntologyService(storage: Pick<Storage, 'getItem' | 'setIte
       return commit(model, expectedRevision, 'imported', signal);
     },
     async publishToKernel() { throw new Error('当前为浏览器本地模型，未连接语义内核。'); },
+    async mirrorStatus() { return {configured:false,source:'none' as const,revision:0,digest:null,pending:0,inSync:false,hasRevision:false}; },
     async lineage() { throw new Error('当前为浏览器本地模型，未连接语义内核。'); },
   };
 }

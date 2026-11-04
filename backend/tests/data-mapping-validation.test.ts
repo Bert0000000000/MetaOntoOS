@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as mapping from '../src/data-mapping/validation.ts';
 import {compileRules,evaluateRules} from '../src/data-mapping/rules.ts';
+import {canonicalDigest} from '../src/ontology-kernel/validation.ts';
 test('mapping identity is stable and isolated; explicit number and boolean conversions reject partial values',()=>{
  assert.equal(typeof mapping.mappingObjectId,'function');
  assert.equal(mapping.mappingObjectId('d','t','A'),mapping.mappingObjectId('d','t','A'));
@@ -42,6 +43,48 @@ test('whole snapshot scan blocks duplicate keys and invalid rows; resolved needs
  assert.deepEqual(mapping.compareIssues('previous',checked.issues,fixed),{previousRunId:'previous',resolved:1,remaining:0,unmatched:3});
  assert.throws(()=>mapping.validateMappingPlan({...plan,rows:[]}));
  assert.throws(()=>mapping.scanMapping({...plan,fields:[]},type,columns,[{row:1,values:['A','1']}]));
+});
+test('composite identity columns are ordered, unique and mutually exclusive with the legacy column',()=>{
+ const base={datasetId:'d'.repeat(64),sourceRunId:'00000000-0000-4000-8000-000000000000',model:{modelId:'m',version:'1',digest:'a'.repeat(64)},typeId:'t',fields:[]};
+ assert.ok(mapping.validateMappingPlan({...base,identityColumnIds:['material','warehouse','batch']}));
+ assert.ok(mapping.validateMappingPlan({...base,identityColumnId:'material'}),'legacy single-column plans must keep validating');
+ for(const identityColumnIds of [[],['material','material'],Array.from({length:9},(_,i)=>'column-'+i)])assert.throws(()=>mapping.validateMappingPlan({...base,identityColumnIds}),{code:'INVALID_MAPPING'});
+ assert.throws(()=>mapping.validateMappingPlan(base),{code:'INVALID_MAPPING'},'one identity form is mandatory');
+ assert.throws(()=>mapping.validateMappingPlan({...base,identityColumnId:'material',identityColumnIds:['material']}),{code:'INVALID_MAPPING'},'both forms are never accepted');
+});
+test('composite identity scans a unit-separated join, rejects empty parts and duplicate combinations',()=>{
+ const plan:any={datasetId:'d',sourceRunId:'r',model:{modelId:'m',version:'1',digest:'a'.repeat(64)},typeId:'t',identityColumnIds:['material','warehouse','batch'],fields:[{propertyId:'qty',columnId:'qty',conversion:'number'}]};
+ const type:any={id:'t',properties:[{id:'qty',kind:'number',required:false}]};
+ const columns=[{id:'material',name:'物料'},{id:'warehouse',name:'仓库'},{id:'batch',name:'批次'},{id:'qty',name:'数量'}];
+ const rows=[{row:1,values:['M1','W1','B1','1']},{row:2,values:['M1','W2','B1','2']}];
+ const scan=mapping.scanMapping(plan,type,columns,rows),join='M1\u001fW1\u001fB1';
+ assert.equal(scan.objects.length,2);
+ assert.equal(scan.objects[0].objectId,mapping.mappingObjectId('d','t',join));
+ assert.equal(scan.objects[0].keyDigest,canonicalDigest(join));
+ assert.notEqual(scan.objects[0].objectId,scan.objects[1].objectId,'a different warehouse must produce a different object identity');
+ assert.deepEqual(mapping.scanMapping(plan,type,columns,rows).objects.map(object=>object.objectId),scan.objects.map(object=>object.objectId),'composite identities must stay stable across scans');
+ const duplicate=mapping.scanMapping(plan,type,columns,[rows[0],{row:2,values:['M1','W1','B1','2']}]);
+ assert.equal(duplicate.objects.length,0);assert.deepEqual(duplicate.issues.map(issue=>issue.code),['DUPLICATE_IDENTITY','DUPLICATE_IDENTITY']);
+ const empty=mapping.scanMapping(plan,type,columns,[{row:1,values:['M1','','B1','1']}]);
+ assert.equal(empty.objects.length,0);assert.deepEqual(empty.issues.map(issue=>issue.code),['INVALID_IDENTITY']);
+ assert.throws(()=>mapping.scanMapping({...plan,identityColumnIds:['material','missing']},type,columns,rows),{code:'UNKNOWN_COLUMN'});
+});
+test('legacy single-column identity keeps the same object id and digest as before',()=>{
+ const plan:any={datasetId:'d',sourceRunId:'r',model:{modelId:'m',version:'1',digest:'a'.repeat(64)},typeId:'t',identityColumnId:'material',fields:[]};
+ const scan=mapping.scanMapping(plan,{id:'t',properties:[]} as any,[{id:'material',name:'物料'}],[{row:1,values:['M1']}]);
+ assert.equal(scan.objects[0].objectId,mapping.mappingObjectId('d','t','M1'));
+ assert.equal(scan.objects[0].keyDigest,canonicalDigest('M1'));
+ assert.deepEqual(mapping.mappingIdentityColumns(plan),['material']);
+});
+test('composite identity columns must all be named by the object identity rule',()=>{
+ const base:any={datasetId:'d',sourceRunId:'r',model:{modelId:'m',version:'1',digest:'a'.repeat(64)},typeId:'device',identityColumnIds:['material','warehouse'],fields:[{propertyId:'material',columnId:'material',conversion:'string'},{propertyId:'warehouse',columnId:'warehouse',conversion:'string'}],ruleIds:['i1']};
+ const type:any={id:'device',properties:[{id:'material',kind:'string',required:true},{id:'warehouse',kind:'string',required:true}]};
+ const model:any={working:{rules:[],identityRules:[{id:'i1',name:'物料仓库唯一',objectId:'device',keys:['material','warehouse']}],valueRules:[]},sources:[],semantics:{items:[]}};
+ const objects:any[]=[{objectId:'a',typeId:'device',model:base.model,values:{material:'M1',warehouse:'W1'},row:1,keyDigest:'k1'}];
+ assert.deepEqual(evaluateRules(compileRules(model,type,['i1']),base,objects,{sourceId:'src-a'}),[]);
+ const narrowed={...model,working:{...model.working,identityRules:[{id:'i1',name:'物料唯一',objectId:'device',keys:['material']}]}};
+ assert.deepEqual(evaluateRules(compileRules(narrowed,type,['i1']),base,objects,{sourceId:'src-a'}).map(issue=>issue.code),['RULE_IDENTITY_COLUMN'],'every composite identity property must be in the rule keys');
+ assert.deepEqual(evaluateRules(compileRules(model,type,['i1']),base,[...objects,{...objects[0],row:2,keyDigest:'k2'}],{sourceId:'src-a'}).map(issue=>issue.code),['RULE_IDENTITY_KEY'],'the rule checks the ordered combination');
 });
 test('file asset plans bind a stable asset key to the exact frozen revision',()=>{
  const assetId='a'.repeat(64)+'.t.'+Buffer.from('设备台账','utf8').toString('base64url'),datasetId=mapping.assetMappingDatasetId(assetId),runId=mapping.assetSnapshotRunId(assetId,3);

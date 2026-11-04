@@ -67,6 +67,18 @@ for(const [httpStatus,status,code]of [[401,'login-required','BINDING_EXPIRED'],[
   assert.equal(f.states.at(-1).httpStatus,httpStatus);assert.equal(f.states.at(-1).code,code);assert.equal(f.states.at(-1).retryable,true);
  });
 }
+test('a different-account conflict stays terminal, while same-account re-login rebinds on explicit retry',async t=>{
+ let calls=0;const f=bindingFixture(t,async()=>{calls++;return calls===1?reply(409,'BINDING_CONFLICT'):reply(200);},{maxAttempts:3});
+ await until(()=>f.states.at(-1)?.status==='forbidden');await delay(30);
+ assert.equal(calls,1,'a conflict must not be retried automatically');
+ assert.equal(f.states.at(-1).code,'BINDING_CONFLICT');assert.equal(f.states.at(-1).retryable,true);
+ // The native host replaces the old cookie when re-login resolves to the same account, so the
+ // next attempt succeeds without the user opening a new session or manually unbinding.
+ f.bridge.retry();
+ await until(()=>f.states.at(-1)?.bound);
+ assert.equal(calls,2);assert.equal(f.states.at(-1).status,'bound');
+ assert.equal(f.states.filter(state=>state.bound).length,1);
+});
 test('replacement, logout and disposal cancel requests and cannot publish stale completions',async t=>{
  const requests=[];const f=bindingFixture(t,(_url,options)=>new Promise(resolve=>requests.push({options,resolve})));
  await until(()=>requests.length===1);f.session('raw-2');assert.equal(requests[0].options.signal.aborted,true);

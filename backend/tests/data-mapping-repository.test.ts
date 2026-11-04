@@ -24,6 +24,10 @@ test('real isolated PG stores immutable mapping inputs, enforces RLS/CAS and rea
  try{
   await ontology.load();await otherOntology.load();
   const run=await scoped(workspaceId,tx=>repo.insert(lease(tx),id,'fingerprint',input));assert.equal(run.status,'blocked');
+  // Composite identity plans are stored and read back verbatim; the legacy single column stays supported.
+  const compositeId=randomUUID(),compositePlan={datasetId,sourceRunId,model:plan.model,typeId:'t',identityColumnIds:['column-1','column-2'],fields:[]};
+  await scoped(workspaceId,tx=>repo.insert(lease(tx),compositeId,'composite-fingerprint',{...input,plan:compositePlan,planDigest:canonicalDigest(compositePlan)}));
+  const composite=await scoped(workspaceId,tx=>repo.find(lease(tx),compositeId));assert.deepEqual(composite!.input.plan.identityColumnIds,['column-1','column-2']);assert.equal(Object.hasOwn(composite!.input.plan,'identityColumnId'),false);
   const publicValue=publicRun(run,base.operatorId);assert.equal(publicValue.issues.length,200);assert.equal(publicValue.issuesTruncated,true);assert.equal(JSON.stringify(publicValue).includes('private-'),false);
   for(const column of ['input','actor_id','fingerprint','id','workspace_id'])await assert.rejects(scoped(workspaceId,tx=>tx.execute(sql.raw(`update metaontoos_data.mapping_runs set ${column}=${column} where id='${id}'`))),e=>(e as any).cause?.code==='42501');
   await assert.rejects(scoped(workspaceId,tx=>tx.execute(sql`delete from metaontoos_data.mapping_runs where id=${id}::uuid`)),e=>(e as any).cause?.code==='42501');

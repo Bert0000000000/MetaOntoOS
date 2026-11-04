@@ -10,6 +10,12 @@ test('mapping consumer uses exact same-origin routes, preflight identity and rev
  await assert.rejects(service.check({requestId:mappingId,plan,rows:[]}));await assert.rejects(service.apply(mappingId,{revision:0,values:{}}));await assert.rejects(service.runs({page:0}));assert.equal(calls.length,4);
  for(const baseUrl of ['https://evil/api','//evil','/a/../b','/a%2fb'])assert.throws(()=>createHttpDataMappingService({baseUrl}));
 });
+test('mapping plans accept exactly one identity form and preserve composite order',async()=>{
+ const compositePlan={datasetId:plan.datasetId,sourceRunId:plan.sourceRunId,model:plan.model,typeId:plan.typeId,identityColumnIds:['warehouse','material'],fields:plan.fields},compositeRun={...run,plan:compositePlan};
+ let sent;const service=createHttpDataMappingService({fetch:async(_url,init)=>{sent=JSON.parse(init.body);return json(compositeRun);}});
+ await service.check({requestId:mappingId,plan:compositePlan});assert.deepEqual(sent.plan.identityColumnIds,['warehouse','material']);
+ for(const bad of [{...compositePlan,identityColumnId:'warehouse'},{...compositePlan,identityColumnIds:[]},{...compositePlan,identityColumnIds:['warehouse','warehouse']},{...compositePlan,identityColumnIds:Array.from({length:9},(_,i)=>'column-'+i)}])await assert.rejects(service.check({requestId:mappingId,plan:bad}));
+});
 test('mapping DTOs reject substituted run/model/page/outcome and private fields',async()=>{
  for(const value of [{...run,id:'22222222-2222-4222-8222-222222222222'},{...run,operationId:'other'},{...run,plan:{...plan,model:{...model,digest:'bad'}}},{...run,source:{...run.source,keyDigest:'private'}},{...run,summary:{...run.summary,validRows:3}},{...run,canAct:'yes'}])await assert.rejects(createHttpDataMappingService({fetch:async()=>json(value)}).run(mappingId),e=>e.code==='INVALID_DATA_MAPPING_RESPONSE');
  for(const value of [{...outcome,operationId:'other'},{...outcome,receipt:{...outcome.receipt,revision:2}},{...outcome,receipt:{...outcome.receipt,kind:'putObject'}}]){let calls=0;const result=await createHttpDataMappingService({fetch:async()=>{calls++;return json(value);}}).apply(mappingId,{revision:0});assert.deepEqual(result,{state:'unknown',operationId:'mapping-'+mappingId,reconciliationRequired:true});assert.equal(calls,1);}

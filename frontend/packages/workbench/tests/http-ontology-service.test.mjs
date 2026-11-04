@@ -50,6 +50,15 @@ test('HTTP import accepts server-normalized migration provenance without demandi
   const services=createHttpOntologyServices({storage:{getItem:key=>data.get(key)??null},fetch:async()=>new Response(JSON.stringify({...snapshot,model:normalized})),onSnapshot:s=>updates.push(s)});
   const result=await services.ontology.importPrototype(0);assert.equal(result.model.releases[0].publication,'imported');assert.deepEqual(result.model.releases[0].importProvenance.originalRecord,original);assert.equal(updates.length,1);assert.equal(data.get('metaontoos-ontology-frontend-v1'),stored);
 });
+test('mirror status is a validated read and publish reports the semantic revision',async()=>{
+ const mirror={configured:true,source:'neo4j',revision:3,digest:'a'.repeat(64),pending:0,inSync:true,hasRevision:true},calls=[];
+ const services=createHttpOntologyServices({fetch:async(url,init)=>{calls.push({url,init});return new Response(JSON.stringify(url.endsWith('/mirror')?mirror:{published:true,already:false,modelId:'m',version:'3',revision:3,digest:'a'.repeat(64)}));}});
+ assert.deepEqual(await services.ontology.mirrorStatus(),mirror);
+ assert.equal(calls[0].url,'/metaontoos-platform/ontology-api/mirror');assert.equal(calls[0].init.method,'GET');
+ assert.equal((await services.ontology.publishToKernel(3)).revision,3);
+ await assert.rejects(createHttpOntologyServices({fetch:async()=>new Response(JSON.stringify({...mirror,inSync:'yes'}))}).ontology.mirrorStatus(),/镜像状态无效/);
+ await assert.rejects(createHttpOntologyServices({fetch:async()=>new Response(JSON.stringify({message:'镜像暂不可用'}),{status:503})}).ontology.mirrorStatus(),/镜像暂不可用/);
+});
 test('abort signal goes to fetch and no client write is performed',async()=>{
   const abort=new AbortController();abort.abort();
   const services=createHttpOntologyServices({fetch:async(_url,init)=>{init.signal.throwIfAborted();throw new Error('must not continue');}});
