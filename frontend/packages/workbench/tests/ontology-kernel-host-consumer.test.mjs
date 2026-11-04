@@ -9,7 +9,7 @@ import {createSemanticApiHandler} from '../../../../integrations/dsh-workbench/s
 async function listen(t,handler){const server=createServer(handler);server.listen(0,'127.0.0.1');await once(server,'listening');t.after(()=>{server.closeAllConnections();server.close();});return `http://127.0.0.1:${server.address().port}`;}
 
 test('production model client uses the actual account host for draft save/check/publish, pinned history and same-operation reconciliation',async t=>{
- const definition={modelId:'供应模型',version:'v 1',objectTypes:[{id:'产品',properties:[{id:'名称',kind:'string',required:true}]}],relationTypes:[]},digest=await canonicalModelDigest(definition);
+ const definition={modelId:'供应模型',version:'v 1',objectTypes:[{id:'产品',properties:[{id:'名称',kind:'string',required:true}]},{id:'物料',properties:[]}],relationTypes:[{id:'组成',roles:[{id:'from',objectTypeIds:['产品'],min:1,max:1},{id:'to',objectTypeIds:['物料'],min:0,max:1}],properties:[{id:'单台用量',kind:'number',required:true,name:'用量'}]}]},digest=await canonicalModelDigest(definition);
  const seen=[],history=new Map(),operations=new Map();let current=null,loseReceipt=false;
  const upstream=await listen(t,async(req,res)=>{
   let body='';for await(const part of req)body+=part;seen.push({url:req.url,headers:req.headers,body});

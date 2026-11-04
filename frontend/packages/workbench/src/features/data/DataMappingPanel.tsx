@@ -28,8 +28,8 @@ export function DataMappingPanel({service,identityKey,previousRun:originalRun,in
  const relationValuesValid=q.relations.every(binding=>{
   const relation=target?.relationTypes?.find(item=>item.id===binding.relationId);
   if(!relation)return false;
-  const columnOk=(columnId:string)=>Boolean(source?.columns.some(column=>column.id===columnId));
-  return (binding.values??[]).every(value=>columnOk(value.columnId))&&(relation.properties??[]).every(property=>!property.required||binding.values?.some(value=>value.propertyId===property.id&&columnOk(value.columnId)));
+  const columnOk=(columnId:string)=>Boolean(columnId&&source?.columns.some(column=>column.id===columnId));
+  return columnOk(binding.foreignKeyColumnId)&&columnOk(binding.targetIdentityColumnId)&&(binding.values??[]).every(value=>columnOk(value.columnId))&&(relation.properties??[]).every(property=>!property.required||binding.values?.some(value=>value.propertyId===property.id&&columnOk(value.columnId)));
  });
  const valid=Boolean(context?.canManage&&source&&type&&identityValid&&relationValuesValid&&type.properties.every(p=>(!p.required||q.columns[p.id])&&(!q.columns[p.id]||source.columns.some(c=>c.id===q.columns[p.id])&&(q.conversions[p.id]??p.kind)===p.kind)));
  const unchangedSnapshot=source?.kind==='asset'?previousRun?.plan.assetId===source.assetId&&previousRun?.plan.assetRevision===source.assetRevision:previousRun?.plan.sourceRunId===source?.runId;
