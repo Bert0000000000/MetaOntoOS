@@ -19,6 +19,7 @@ async function cancellable<T>(request:any,response:any,work:(signal:AbortSignal)
 export function dataIntegrationController(resolve:(request:any)=>DataIntegrationServiceImpl){
  @Controller('api/data/integration')
  class DataIntegrationController {
+  @Get('connectors') connectors(@Req() r:any,@Query() q:Record<string,unknown>){noQuery(q);return resolve(r).connectors!();}
   @Get('sources') sources(@Req() r:any,@Query() q:Record<string,unknown>){noQuery(q);return resolve(r).sources();}
   @Post('sources') @HttpCode(200) createSource(@Req() r:any,@Query() q:Record<string,unknown>,@Body() input:any){noQuery(q);return resolve(r).createSource(input);}
   @Put('sources/:id') saveSource(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>,@Body() input:any){noQuery(q);return resolve(r).saveSource(id,input);}

@@ -6,6 +6,7 @@ import {DataIntegrationRepository} from './integration-repository.ts';
 import {DataIntegrationRunStore} from './integration-runs.ts';
 import {readHttpPage} from './http-transport.ts';
 import {discoverHttpFields,projectHttpRecords} from './http-domain.ts';
+import {connectorCatalog} from './connector-capabilities.ts';
 import {integrationObject,integrationUuid,integrationDatasetId,integrationRevision,integrationLimits} from './integration-records.ts';
 
 export class DataIntegrationRuntime {
@@ -27,6 +28,7 @@ export class DataIntegrationServiceImpl implements DataIntegrationService {
  sources:DataIntegrationService['sources']=()=>this.repo.sources();
  createSource:DataIntegrationService['createSource']=input=>this.repo.createSource(input);
  saveSource:DataIntegrationService['saveSource']=async(id,input)=>{const source=await this.repo.saveSource(id,input);if(source.status==='disabled')this.runtime.cancelSource(this.config.workspaceId,id);return source;};
+ connectors:DataIntegrationService['connectors']=async()=>connectorCatalog();
  datasets:DataIntegrationService['datasets']=()=>this.repo.datasets();
  schedules:DataIntegrationService['schedules']=()=>this.repo.schedules();
  runs:DataIntegrationService['runs']=(query,_signal)=>this.repo.listRuns({page:query?.page??1,pageSize:query?.pageSize??20,datasetId:query?.datasetId,status:query?.status});

@@ -1,6 +1,16 @@
 import type {DataColumn,DataRowPage} from './data.ts';
 
 export type DataJson = null|boolean|number|string|DataJson[]|{[key:string]:DataJson};
+export type DataConnectorType = 'file'|'http-json'|'postgresql';
+export type DataConnectorOperation = 'spec'|'check'|'discover'|'read'|'incremental'|'delete'|'upsert'|'write';
+/** A connector operation is supported only when its declaration says true. */
+export interface DataConnectorCapability {
+  type:DataConnectorType;version:number;
+  operations:Record<DataConnectorOperation,boolean>;
+  pagination:'none'|'configurable'|'keyset';
+  limits:Record<string,number>;
+}
+export interface DataConnectorRef {type:'http-json'|'postgresql';version:number}
 export type DataHttpAuth = {kind:'none'}|{kind:'bearer';credentialRef:string}|{kind:'header';credentialRef:string;headerName:string};
 export type DataHttpPagination = {kind:'none'}
   |{kind:'page'|'offset';parameter:string;sizeParameter:string;size:number;start:number}
@@ -19,11 +29,14 @@ export interface DataSourceCheck {
 }
 export interface DataHttpSource extends DataHttpSourceInput {
   id:string;revision:number;createdAt:string;updatedAt:string;check:DataSourceCheck|null;
+  connector:DataConnectorRef;capabilities:DataConnectorCapability;
 }
 export interface DataSourceList {
   items:DataHttpSource[];canManage:boolean;
   credentials:{id:string;name:string;version:number}[];
   allowedOrigins:string[];
+  connectors:DataConnectorCapability[];
+  allowedPostgresTargets:string[];
 }
 export interface DataSourceInspection extends DataSourceCheck {
   sourceId:string;columns:DataColumn[];rows:{row:number;values:string[]}[];
@@ -71,6 +84,7 @@ export interface DataIntegrationService {
   resumeRun(id:string,input:{revision:number},signal?:AbortSignal):Promise<DataIntegrationRun>;
   rows(id:string,input?:{runId?:string;page?:number;pageSize?:number},signal?:AbortSignal):Promise<DataRowPage>;
   importFiles(input:DataFileImportInput,signal?:AbortSignal):Promise<DataFileImportResult>;
+  connectors?(signal?:AbortSignal):Promise<{items:DataConnectorCapability[]}>;
 }
 
 /** Stable integration metadata attached to an asset, separate from file recognition evidence. */

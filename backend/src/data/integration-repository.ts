@@ -8,6 +8,7 @@ import {parseRecognitionFiles} from '../recognition/parser.ts';
 import {persistParsedData,boundedRecognitionFile,storedDataSet,parsedDataSetId} from './file-store.ts';
 import {assetIdentity,rowsQuery,visibleColumns,projectRows,dataPermission} from './domain.ts';
 import {validateSourceInput,validateDatasetInput} from './http-domain.ts';
+import {connectorCatalog,connectorCapability} from './connector-capabilities.ts';
 import {IntegrationStore,type IntegrationConnection} from './integration-store.ts';
 import {assertHttpCredentialScope} from './integration-access.ts';
 import type {VerifiedIdentity} from '../identity/service.ts';
@@ -22,24 +23,24 @@ export class DataIntegrationRepository extends IntegrationStore {
  sources():Promise<DataSourceList>{return this.transaction('read',async(tx,state)=>{
   let canManage=false;try{dataPermission(state,this.config,'write');canManage=true;}catch(e){if(!(e instanceof DomainError)||e.status!==403)throw e;}
   const result=rows<SourceRow>(await tx.execute(sql`select * from metaontoos_data.http_sources where workspace_id=${this.config.workspaceId} order by created_at,id limit 100`));
-  return {items:result.map(sourceView),canManage,credentials:canManage?state.credentials.filter(c=>checkCredential(state,{id:c.id,subjectId:this.actor(),resourceId:'data'}).ok).map(({id,name,version})=>({id,name,version})):[],allowedOrigins:canManage?(this.config.dataNetwork?.allowedOrigins??[]).map(p=>p.origin):[]};
+  return {items:result.map(row=>sourceView(row) as DataHttpSource),canManage,credentials:canManage?state.credentials.filter(c=>checkCredential(state,{id:c.id,subjectId:this.actor(),resourceId:'data'}).ok).map(({id,name,version})=>({id,name,version})):[],allowedOrigins:canManage?(this.config.dataNetwork?.allowedOrigins??[]).map(p=>p.origin):[],connectors:connectorCatalog().items,allowedPostgresTargets:canManage?(this.config.dataNetwork?.allowedPostgresTargets??[]).map(t=>`${t.host}:${t.port}`):[]};
  },true);}
  createSource(value:unknown):Promise<DataHttpSource>{
   const input=validateSourceInput(value),requestId=integrationUuid((value as any).requestId),fingerprint=integrationHash(input);
   return this.transaction('write',async(tx,state)=>{
    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${this.config.workspaceId+':integration-config'},0))`);
    const [old]=rows<SourceRow>(await tx.execute(sql`select * from metaontoos_data.http_sources where workspace_id=${this.config.workspaceId} and creation_request_id=${requestId}::uuid`));
-   if(old){if(old.creation_fingerprint!==fingerprint)integrationConflict();return sourceView(old);}
+   if(old){if(old.creation_fingerprint!==fingerprint)integrationConflict();return sourceView(old) as DataHttpSource;}
    this.credentialVersion(state,{payload:input} as SourceRow);
    const [count]=rows<{n:number}>(await tx.execute(sql`select count(*)::int as n from metaontoos_data.http_sources where workspace_id=${this.config.workspaceId}`));
    if(count!.n>=100)throw new DomainError('当前工作区数据源数量已达上限。',422,'DATA_SOURCE_LIMIT');
-   const [row]=rows<SourceRow>(await tx.execute(sql`insert into metaontoos_data.http_sources(workspace_id,id,creation_request_id,creation_fingerprint,payload) values(${this.config.workspaceId},${randomUUID()}::uuid,${requestId}::uuid,${fingerprint},${JSON.stringify({...input,check:null})}::jsonb) returning *`));return sourceView(row!);
+   const [row]=rows<SourceRow>(await tx.execute(sql`insert into metaontoos_data.http_sources(workspace_id,id,creation_request_id,creation_fingerprint,payload) values(${this.config.workspaceId},${randomUUID()}::uuid,${requestId}::uuid,${fingerprint},${JSON.stringify({...input,connector:{type:'http-json',version:1},capabilities:connectorCapability('http-json'),check:null})}::jsonb) returning *`));return sourceView(row!) as DataHttpSource;
   },true);
  }
  saveSource(id:string,value:unknown):Promise<DataHttpSource>{
   integrationUuid(id);const input=validateSourceInput(value),revision=integrationRevision((value as any).revision);
   return this.transaction('write',async(tx,state)=>{const old=await this.source(tx,id,true);if(Number(old.revision)!==revision)integrationConflict();if(input.status==='active')this.credentialVersion(state,{...old,payload:{...input,check:null}});
-   const [row]=rows<SourceRow>(await tx.execute(sql`update metaontoos_data.http_sources set payload=${JSON.stringify({...input,check:null})}::jsonb,revision=revision+1,updated_at=now() where workspace_id=${this.config.workspaceId} and id=${id}::uuid and revision=${revision} returning *`));return sourceView(row!);
+   const [row]=rows<SourceRow>(await tx.execute(sql`update metaontoos_data.http_sources set payload=${JSON.stringify({...input,connector:{type:'http-json',version:1},capabilities:connectorCapability('http-json'),check:null})}::jsonb,revision=revision+1,updated_at=now() where workspace_id=${this.config.workspaceId} and id=${id}::uuid and revision=${revision} returning *`));return sourceView(row!) as DataHttpSource;
   },true);
  }
  inspectionSource(id:string,revision:number){integrationUuid(id);return this.transaction('write',async(tx,state)=>{const row=await this.source(tx,id);if(Number(row.revision)!==revision)integrationConflict();if(row.payload.status!=='active')throw new DomainError('数据源已停用。',409,'DATA_INTEGRATION_DISABLED');return {source:sourceView(row),credentialVersion:this.credentialVersion(state,row)};},true);}
