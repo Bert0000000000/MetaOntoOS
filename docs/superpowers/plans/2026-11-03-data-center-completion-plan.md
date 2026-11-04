@@ -1,6 +1,6 @@
 # 数据中心能力补全与生产就绪迭代计划
 
-日期：2026-11-03（更新至 2026-11-04）。状态：**R0a/R0b/R0b2 已合并 main；main CI 全绿（`23988f5a`，run `41761405746`）；生产待发布（仍 `54142d4d`）**。
+日期：2026-11-03（更新至 2026-11-05）。状态：**R0a/R0b/R0b2 已合并；R2a/R2b 已上线生产（`6bf19bbe`）；2026-10-27 走查修复已全部合并 main（12 已修复/3 部分/7 未决）；R2c（增量与漂移）开发中。⚠️ GitHub Actions 因私有仓库账单/支出上限停摆，新 CI 无法启动，需恢复 Billing & plans 后才能继续合入。**
 依据：[目标差距分析](../discussions/2026-11-03-data-center-gap-analysis.md)、[功能架构 DATA-01–09](../architecture/functional-architecture-v0.1.md)、[目标数据库架构 0.2](../specs/2026-10-21-ontology-first-database-design.md)、[数据层目标迭代计划](2026-10-30-data-layer-target-iterations.md)、[生产 P0 清单](2026-11-03-data-center-production-p0.md)、[行业基线](../research/2026-11-03-data-platform-landscape.md)。
 执行方式：Claude Code 按轮次开发，Lead 复核每轮证据；跨轮次不并行改同一文件。
 
@@ -31,7 +31,7 @@
 | **R0b2** | 后续 CI 步骤稳定化（recognition-acceptance 等） | — | D6 | R0b | **完成（main CI 全绿）** |
 | **R0c** | 合并 + 最新 main 上生产 | — | D6 | R0b2 + 用户批准 | **待发布批准** |
 | **R1** | 生产基线：备份/回滚/可观测/权限/延迟 | — | D3/D4/D5/D6 | E6/E10/E11/E12（部分可在前） | 待 R0c |
-| **R2** | 数据集成纵深：连接器/增量/漂移 | DATA-01/02/03 | — | 无（真实源 UAT 需 E7） | 待 R1 |
+| **R2** | 数据集成纵深：连接器/增量/漂移 | DATA-01/02/03 | — | 无（真实源 UAT 需 E7） | **进行中**：R2a/R2b 已上线；R2c（T2.3 增量 + T2.4 漂移）开发中 |
 | **R3** | 治理与契约：质量/契约/SLO/影响分析 | DATA-07/09.03 | — | R2 | 待 R2 |
 | **R4** | 运算与服务：计算定义/指标语义层/服务发布 | DATA-04/06.04 | — | R3 | 待 R3 |
 | **R5** | 平台记录与源操作 | DATA-05/08 | — | R4（与应用中心协同） | 待 R4 |
@@ -446,3 +446,16 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 - 生产核对：`/_metaontoos/release.json` = `6bf19bbe`、官网 `/` 与 `/login` 200、`ci_client.py --verify-public` 通过。
 - 边界：PostgreSQL 增量/删除/写入/结构漂移尚未实现；生产无嵌入模型、真实 UAT 与 G5 迁移仍未做。
 
+### R2c（2026-11-05，开发中）
+
+**目标：** T2.3 增量同步（watermark/检查点，重复提交不重复累计）+ T2.4 结构漂移检测与影响报告（DATA-02.04）。
+**写范围：** `backend/src/data/integration-*.ts`、`backend/src/data/postgres-transport.ts`、`backend/src/data/postgres-domain.ts`、`backend/src/data/connector-capabilities.ts`、`backend/tests/data-*.test.ts`；前端仅契约/服务的最小改动（UI 下一轮）。**不加迁移**，增量状态与漂移报告放入既有 dataset/run payload JSON。
+**边界：** 删除语义仍不开放（能力声明 delete=false）；不做定时调度（T2.6 后续）；不在真实生产源上执行。
+**验收（本地）：** 增量运行两次不重复累计、检查点恢复、漂移报告可定位受影响列、单测 + 真实 PG 临时 schema 用例；CI 恢复后跑 PR 门禁。
+
+### CI 停摆记录（2026-11-05）
+
+- main 最后一次可执行 CI：PR #21 merge 前（`41861277514` 全绿，47m47s）。
+- 自 `034e8478` 起所有新 job 0 步失败，annotation 明确为 **GitHub Actions 私有仓库账单/支出上限**（“recent account payments have failed or your spending limit needs to be increased”）；非代码问题。
+- 当前 main = `2bccbe49`（仅文档，代码合并 `034e8478` 的 7/7 job 在停摆前已 success）；生产仍 `6bf19bbe`。
+- 恢复 Billing & plans 后：重跑 main CI → 绿 → 发布当前 main（需用户批准）。
