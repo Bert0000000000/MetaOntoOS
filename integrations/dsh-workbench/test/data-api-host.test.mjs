@@ -146,6 +146,29 @@ test('integration routes forward exact business requests with only the host toke
  for(const status of [401,403,422,429,503]){f.respond(status,JSON.stringify({code:'DATA_REJECTED'}));const response=await f.get('/integration/datasets');assert.equal(response.status,status);assert.deepEqual(await response.json(),{code:'DATA_REJECTED'});}
 });
 
+test('postgres connector routes forward only bounded spec, source, check and discover requests',async t=>{
+ const f=await fixture(t),pgSource='44444444-4444-4444-8444-444444444444',pgInput={name:'PG 来源',description:'',status:'active',connector:{type:'postgresql',version:1},config:{host:'127.0.0.1',port:56422,database:'postgres',schema:'public',user:'reader',auth:{kind:'password',credentialRef:'pg-key'},tls:{mode:'disable'}}};
+ const routes=[
+  ['/integration/connectors','GET'],
+  ['/integration/connectors/postgresql/spec','POST',{config:pgInput.config}],
+  ['/integration/connectors/postgresql/sources','GET'],
+  ['/integration/connectors/postgresql/sources','POST',{...pgInput,requestId}],
+  ['/integration/connectors/postgresql/sources/'+pgSource,'PUT',{...pgInput,revision:1}],
+  ['/integration/connectors/postgresql/sources/'+pgSource+'/check','POST',{revision:1}],
+  ['/integration/connectors/postgresql/sources/'+pgSource+'/discover','POST',{revision:1}],
+ ];
+ for(const [path,method,value]of routes){const response=await f.send(path,method,value);assert.equal(response.status,200,method+' '+path);await response.text();}
+ assert.deepEqual(f.seen.map(item=>[item.url,item.method]),routes.map(([path,method])=>['/api/data'+path,method]));
+ assert.ok(f.seen.every(item=>item.authorization==='Bearer synthetic-data-transport'&&item.cookie==='metaontoos_session=current'&&item.operator===undefined));
+ assert.deepEqual(JSON.parse(f.seen[3].body),{...pgInput,requestId});assert.deepEqual(JSON.parse(f.seen[6].body),{revision:1});
+ for(const [path,method]of [['/integration/connectors','POST'],['/integration/connectors/postgresql/sources/'+pgSource+'/check','GET'],['/integration/connectors/postgresql/sources/'+pgSource,'GET']])assert.equal((await f.send(path,method,method==='GET'?undefined:{})).status,405,method+' '+path);
+ for(const path of ['/integration/connectors/postgresql','/integration/connectors/postgresql/sources/not-a-uuid','/integration/connectors/postgresql/sources/'+pgSource+'/rows','/integration/connectors/postgresql/sources/'+pgSource+'/unknown'])assert.equal((await f.get(path)).status,404,path);
+ for(const query of ['?revision=1','?workspaceId=other'])assert.equal((await f.get('/integration/connectors'+query)).status,400,query);
+ assert.equal((await f.send('/integration/connectors/postgresql/spec','POST',{config:pgInput.config}, {'X-Workspace-Id':'other'})).status,400);
+ for(const identity of ['workspaceId','operatorId','accountId','principalId','tenantId'])assert.equal((await f.send('/integration/connectors/postgresql/sources','POST',{...pgInput,requestId,[identity]:'spoof'})).status,400,identity);
+ assert.equal(f.seen.length,routes.length);
+});
+
 test('integration run list accepts only bounded dataset and status scope',async t=>{
  const f=await fixture(t);f.respond(200,JSON.stringify({items:[],page:1,pageSize:20,total:0}));
  assert.equal((await f.get('/integration/runs?page=1&pageSize=20&datasetId='+dataset+'&status=succeeded')).status,200);
