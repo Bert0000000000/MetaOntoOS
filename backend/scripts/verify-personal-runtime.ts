@@ -298,7 +298,10 @@ try {
  try{
   const tables=['metaontoos_ai.model_calls','metaontoos_ai.versions','metaontoos_ai.changes','metaontoos_ai.resources','metaontoos_personal_ai.native_credentials','metaontoos_personal_ai.secrets','metaontoos_personal_ai.configs','metaontoos_identity.sessions','metaontoos_identity.accounts','metaontoos_shared.history','metaontoos_shared.secrets'];
   for(const table of tables)await admin`delete from ${admin(table)} where workspace_id=${workspaceId}`;
-  // The ontology workspace row references the shared root (0017/0020), so it must go first.
+  // The ontology workspace row references the shared root (0020) and several ontology/application
+  // children do not cascade, so clear the non-cascading children before both root rows.
+  const rootChildren=['metaontoos_application.receipts','metaontoos_application.proposals','metaontoos_data.mapping_runs','metaontoos_data.object_state','metaontoos_ontology.model_history','metaontoos_ontology.draft_history','metaontoos_ontology.drafts','metaontoos_ontology.objects','metaontoos_ontology.recognition_tasks'];
+  for(const table of rootChildren){const [row]=await admin`select to_regclass(${table}) as found`;if(row?.found)await admin`delete from ${admin(table)} where workspace_id=${workspaceId}`;}
   await admin`delete from metaontoos_ontology.workspaces where id=${workspaceId}`;
   await admin`delete from metaontoos_shared.workspaces where id=${workspaceId}`;
   for(const table of tables)assert.equal((await admin`select 1 from ${admin(table)} where workspace_id=${workspaceId}`).length,0);report.cleanup.database=true;
