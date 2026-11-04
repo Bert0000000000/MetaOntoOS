@@ -1,13 +1,15 @@
 import {randomUUID} from 'node:crypto';
 import {DomainError} from '../ontology/domain.ts';
 import type {RuntimeConfig} from '../config.ts';
-import type {DataConnectorCapability,DataConnectorRef,DataHttpConfig,DataIntegrationService,DataPostgresCheck,DataPostgresConfig,DataPostgresSelection,DataSourceInspection} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
+import type {DataConnectorCapability,DataConnectorRef,DataHttpConfig,DataIntegrationService,DataPostgresCheck,DataPostgresConfig,DataPostgresSelection,DataSchemaDriftReport,DataSourceInspection} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
 import {DataIntegrationRepository} from './integration-repository.ts';
 import {DataIntegrationRunStore} from './integration-runs.ts';
 import {readHttpPage} from './http-transport.ts';
 import {discoverHttpFields,projectHttpRecords} from './http-domain.ts';
 import {postgresFieldColumns,validatePostgresConfig,validatePostgresSelection} from './postgres-domain.ts';
-import {inspectPostgres,readPostgresPage} from './postgres-transport.ts';
+import {inspectPostgres,readPostgresIncrementalPage,readPostgresPage} from './postgres-transport.ts';
+import {datasetSchemaSnapshot,detectPostgresDrift} from './postgres-incremental.ts';
+import type {RunRow} from './integration-records.ts';
 import {connectorCapability,connectorCatalog,sourceConnectorType} from './connector-capabilities.ts';
 import {integrationObject,integrationUuid,integrationDatasetId,integrationRevision,integrationLimits} from './integration-records.ts';
 
@@ -75,25 +77,50 @@ export class DataIntegrationServiceImpl implements DataIntegrationService {
  };
  private key(id:string){return this.config.workspaceId+':'+id;}
  private schedule(id:string){this.runtime.schedule(this.key(id),signal=>this.execute(id,signal));}
- startRun:DataIntegrationService['startRun']=async(id,input)=>{integrationDatasetId(id);integrationObject(input,['requestId','revision','kind']);integrationUuid(input.requestId);integrationRevision(input.revision);if(!['sync','query'].includes(input.kind))throw new DomainError('运行方式无效。',422,'INVALID_DATA_RUN_KIND');await this.repo.transaction(input.kind==='sync'?'write':'read',async()=>true,input.kind==='sync');await this.repo.recoverExpiredRuns();const run=await this.runStore.createRun(id,input,this.runtime.owner);if(['pending','running'].includes(run.status))this.schedule(run.id);return run;};
+ startRun:DataIntegrationService['startRun']=async(id,input)=>{integrationDatasetId(id);integrationObject(input,['requestId','revision','kind','acknowledgeDrift']);integrationUuid(input.requestId);integrationRevision(input.revision);if(!['sync','query'].includes(input.kind))throw new DomainError('运行方式无效。',422,'INVALID_DATA_RUN_KIND');await this.repo.transaction(input.kind==='sync'?'write':'read',async()=>true,input.kind==='sync');await this.repo.recoverExpiredRuns();const run=await this.runStore.createRun(id,input,this.runtime.owner);if(['pending','running'].includes(run.status))this.schedule(run.id);return run;};
  cancelRun:DataIntegrationService['cancelRun']=async(id,input)=>{const run=await this.runStore.cancel(id,input);this.runtime.cancel(this.key(id));return run;};
  resumeRun:DataIntegrationService['resumeRun']=async(id,input)=>{integrationUuid(id);integrationObject(input,['revision']);integrationRevision(input.revision);await this.runStore.getRun(id);await this.repo.recoverExpiredRuns();const run=await this.runStore.resume(id,input,this.runtime.owner);this.schedule(id);return run;};
+ /** Compare a fresh discovery with the dataset's pinned structure baseline. */
+ private async checkDrift(run:RunRow,signal:AbortSignal):Promise<DataSchemaDriftReport|null>{
+  const baseline=run.snapshot.postgresSchema,selection=run.snapshot.postgres;
+  if(!baseline||!selection)return null;
+  const source=run.snapshot.source,secret=await this.runStore.authorizeSend(run.id,this.runtime.owner);
+  const inspection=await inspectPostgres(source.config as DataPostgresConfig,this.config.dataNetwork,secret!,signal);
+  const table=inspection.tables.find(item=>item.schema===selection.schema&&item.name===selection.table);
+  const observed=table?datasetSchemaSnapshot(table):null;
+  return detectPostgresDrift(baseline,observed,{
+   acknowledgeDrift:run.snapshot.acknowledgeDrift===true,
+   selectedColumns:postgresFieldColumns(run.snapshot.fields,{schema:baseline.schema,name:baseline.table,columns:baseline.columns,primaryKey:baseline.primaryKey}),
+   incrementalColumn:run.snapshot.incremental?.config.column??null,
+  });
+ }
  private async execute(id:string,externalSignal:AbortSignal):Promise<void>{let pageStarted=Date.now();
   try{
    let run=await this.runStore.execution(id,this.runtime.owner);if(!run)return;
    this.runtime.tag(this.key(id),run.snapshot.source.id,run.dataset_id);
    const remaining=Math.min(integrationLimits.runMs-run.elapsed_ms,new Date(run.attempt_deadline).getTime()-Date.now());if(remaining<=0)throw new DomainError('运行执行时间预算已耗尽。',422,'DATA_RUN_LIMIT');
    const signal=AbortSignal.any([externalSignal,AbortSignal.timeout(remaining)]);
+   let driftChecked=false;
    for(;;){
     if(signal.aborted)throw new DomainError('数据运行已取消或超过执行时限。',409,'DATA_RUN_CANCELLED');
     if(run.checkpoint.done){await this.assertSession();await this.runStore.succeed(id,this.runtime.owner);break;}
     pageStarted=Date.now();
-    const source=run.snapshot.source;let page:Awaited<ReturnType<typeof readHttpPage>>;
+    const source=run.snapshot.source;let page:{records:unknown[];nextCursor:string|null;done:boolean;bytes:number;incremental?:{lastValue:string;lastKey:string[]}|null};
     if(sourceConnectorType(source)==='postgresql'){
       const selection=run.snapshot.postgres as DataPostgresSelection|undefined,check=source.check as DataPostgresCheck|null;
       if(!selection||!check||!Array.isArray(check.tables))throw new DomainError('数据库数据集的来源检查已失效，请重新检查来源。',409,'DATA_SOURCE_CHECK_REQUIRED');
-      const admitted=validatePostgresSelection(selection,check.tables),columns=[...new Set([...postgresFieldColumns(run.snapshot.fields,admitted.table),...admitted.selection.keyColumns])];
-      page=await readPostgresPage({config:source.config as DataPostgresConfig,policy:this.config.dataNetwork,table:{schema:admitted.selection.schema,table:admitted.selection.table},columns,keyColumns:admitted.selection.keyColumns,pageSize:admitted.selection.pageSize,fields:run.snapshot.fields,position:{index:run.checkpoint.index,cursor:run.checkpoint.cursor},signal,beforeSend:async()=>{await this.assertSession();return this.runStore.authorizeSend(id,this.runtime.owner);}});
+      if(!driftChecked){
+       driftChecked=true;
+       const drift=await this.checkDrift(run,signal);
+       if(drift){
+        run=await this.runStore.recordDrift(id,this.runtime.owner,drift);
+        if(drift.blocking)throw new DomainError('来源结构已变化，本次运行未读取数据；请核对受影响列后再运行。'+drift.reasons.join('；'),422,'SCHEMA_DRIFT_BLOCKING');
+       }
+      }
+      const admitted=validatePostgresSelection(selection,check.tables),incremental=run.snapshot.incremental;
+      const columns=[...new Set([...postgresFieldColumns(run.snapshot.fields,admitted.table),...admitted.selection.keyColumns,...(incremental?[incremental.watermark.name]:[])])];
+      if(incremental)page=await readPostgresIncrementalPage({config:source.config as DataPostgresConfig,policy:this.config.dataNetwork,table:{schema:admitted.selection.schema,table:admitted.selection.table},columns,pageSize:admitted.selection.pageSize,watermark:incremental.watermark,orderKeys:incremental.orderKeys,start:incremental.from,position:{index:run.checkpoint.index,cursor:run.checkpoint.incremental?.cursor??null},signal,beforeSend:async()=>{await this.assertSession();return this.runStore.authorizeSend(id,this.runtime.owner);}});
+      else page=await readPostgresPage({config:source.config as DataPostgresConfig,policy:this.config.dataNetwork,table:{schema:admitted.selection.schema,table:admitted.selection.table},columns,keyColumns:admitted.selection.keyColumns,pageSize:admitted.selection.pageSize,fields:run.snapshot.fields,position:{index:run.checkpoint.index,cursor:run.checkpoint.cursor},signal,beforeSend:async()=>{await this.assertSession();return this.runStore.authorizeSend(id,this.runtime.owner);}});
     }else{
       page=await readHttpPage(source.config as DataHttpConfig,{policy:this.config.dataNetwork,position:{index:run.checkpoint.index,cursor:run.checkpoint.cursor},signal,beforeSend:async()=>{await this.assertSession();return this.runStore.authorizeSend(id,this.runtime.owner);}});
     }
