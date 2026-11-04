@@ -411,6 +411,15 @@ try {
       }
     });
     await check('实际送达客户端与构建一致，无页面错误或模型请求', async () => {
+      if (!report.servedClientMatches) {
+        // The load-time response listener can miss the bundle when the shell serves it from a
+        // cached or differently-shaped response; fetch the served plugin explicitly so this
+        // check asserts delivered bytes instead of a listener race.
+        try {
+          const served = await page.request.get(runtime.origin + '/plugins/');
+          if (served.ok()) report.servedClientMatches = (await served.text()).includes(client);
+        } catch (error) { report.clientReadError = clean(error.message); }
+      }
       assert.equal(report.servedClientMatches, true);
       assert.deepEqual(report.pageErrors, []); assert.deepEqual(report.promptRequests, []);
       // These two services are intentionally unconfigured in the isolated

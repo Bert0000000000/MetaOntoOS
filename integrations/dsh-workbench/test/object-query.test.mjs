@@ -39,6 +39,10 @@ test('native query never returns incomplete or revoked results and keeps authori
   assert.ok(f.tool);
   await assert.rejects(f.tool.execute(query,f.exec),error=>!error.message.includes('secret debug')&&(!['account','ambiguous','limit'].includes(variant)||error.code===(variant==='account'?'PERSONAL_ACCOUNT_UNAUTHORIZED':variant==='limit'?'BOUND_SCAN_LIMIT':'PERSONAL_RUNTIME_UNAVAILABLE')));
  });
+ for(const [code,needle] of [['BOUND_FIELD_MISSING','属性'],['BOUND_SOURCE_UNAVAILABLE','来源'],['PERSONAL_ACCOUNT_UNAUTHORIZED','登录']])await t.test('reason-'+code,async t=>{
+  const f=await native(t,async(_req,res)=>{res.writeHead(403,{'Content-Type':'application/json'});res.end(JSON.stringify({code,message:'secret debug'}));});
+  await assert.rejects(f.tool.execute(query,f.exec),error=>error.code===code&&error.reason&&error.message.includes(needle)&&!error.message.includes('secret debug'));
+ });
 });
 test('browser host and broker admit only bounded query POST and recheck live grants',async t=>{
  for(const kind of ['host','broker'])await t.test(kind,async t=>{

@@ -25,6 +25,12 @@ test('AI proxy enforces route methods, admission, origin and JSON; strips client
  assert.equal((await fetch(base+'/teams')).status,404);
  assert.equal((await fetch(base+'/resources?kind=model&search=provider')).status,200);assert.equal(seen.url,'/api/ai/resources?kind=model&search=provider');
  for(const query of ['?kind=model&kind=method','?kind=unknown'])assert.equal((await fetch(base+'/resources'+query)).status,400);
+ const runId='5b7d1c6a-3f2e-4b8a-9c1d-2e3f4a5b6c7d';
+ assert.equal((await fetch(base+'/runs')).status,200);assert.equal(seen.url,'/api/ai/runs');
+ assert.equal((await fetch(base+'/runs?limit=30')).status,200);assert.equal(seen.url,'/api/ai/runs?limit=30');
+ for(const query of ['?limit=0','?limit=abc','?limit=10&limit=20','?unknown=1'])assert.equal((await fetch(base+'/runs'+query)).status,400);
+ assert.equal((await fetch(base+'/runs/'+runId)).status,200);assert.equal(seen.url,'/api/ai/runs/'+runId);
+ assert.equal((await fetch(base+'/runs/not-a-uuid')).status,404);
  assert.equal((await fetch(base+'/model-credentials')).status,200);assert.equal(seen.url,'/api/ai/model-credentials');
  assert.equal((await fetch(base+'/model-credentials?subjectId=spoof')).status,400);
  assert.equal((await fetch(base+'/model-credentials',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'})).status,405);
