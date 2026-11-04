@@ -11,6 +11,7 @@ import {createApp} from '../src/app.ts';
 import {readConfig} from '../src/config.ts';
 import {SharedRepository} from '../src/shared/repository.ts';
 import {OntologyRepository} from '../src/ontology/repository.ts';
+import {memoryObjectStore} from './helpers/memory-object-store.ts';
 
 
 test('browser reviews upload and conversation linkage, restores mappings and retries a committed unknown response',async()=>{
@@ -19,7 +20,7 @@ test('browser reviews upload and conversation linkage, restores mappings and ret
  const admin=postgres(JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8')).databaseUrl,{max:1,onnotice:()=>{}}),shared=new SharedRepository(config),ontology=new OntologyRepository(config);
  const require=createRequire(import.meta.url),integration=createRequire(new URL('../../integrations/dsh-workbench/package.json',import.meta.url));
  const {chromium}=require('../../docs/prototypes/tests/browser-runtime.cjs');
- const app=await createApp(config);let browser:any,host:ReturnType<typeof createServer>|undefined;
+ const app=await createApp(config,{objectStore:memoryObjectStore().store});let browser:any,host:ReturnType<typeof createServer>|undefined;
  const csv='id,amount,status\n001,120000.10,unpaid\n002,80000,unpaid\n003,150000,paid\n004,100000,unpaid\n005,100001,unpaid';
  const property=(id:string,type='string',origin='source')=>({id,key:id,name:id,type,origin,required:true,description:''});
  const object={id:'orders',key:'orders',name:'订单',parentId:'',identifier:'订单号',description:'preserve',lifecycle:[],semanticRefs:[],properties:[property('order-id'),property('amount','number'),property('status'),property('review-status','string','platform')]};

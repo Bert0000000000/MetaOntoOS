@@ -10,6 +10,7 @@ import {fileURLToPath} from 'node:url';
 import postgres from 'postgres';
 import {createApp} from '../src/app.ts';
 import {readConfig} from '../src/config.ts';
+import {memoryObjectStore} from './helpers/memory-object-store.ts';
 import {providerFixture} from './identity-provider-fixture.ts';
 import {stateFixture} from './object-state-fixture.ts';
 import {OntologyRepository} from '../src/ontology/repository.ts';
@@ -19,7 +20,7 @@ test('formal React application queries, separately confirms, executes and reconc
  assert.equal(process.env.METAONTOOS_ACCEPTANCE_MUTATIONS,'true');const provider=await providerFixture(),bootstrapToken=randomUUID(),password='C3-Browser-Password-729!';
  const hostPort=await new Promise<number>((accept,reject)=>{const s=createPortServer();s.on('error',reject);s.listen(0,'127.0.0.1',()=>{const port=(s.address() as {port:number}).port;s.close(()=>accept(port));});});
  const config={...await readConfig(),workspaceId:'test-app-browser-'+randomUUID(),auth:{url:provider.url,anonKey:'fixture-anon-key',serviceRoleKey:'fixture-service-key',bootstrapEmail:'admin@example.test',bootstrapTokenHash:createHash('sha256').update(bootstrapToken).digest('hex')},webOrigin:'http://127.0.0.1:'+hostPort};
- const admin=postgres(JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8')).databaseUrl,{max:1,onnotice:()=>{}}),repo=new OntologyRepository(config),app=await createApp(config),server=app.getHttpAdapter().getInstance();let cookie='',browser:any,host:any;
+ const admin=postgres(JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8')).databaseUrl,{max:1,onnotice:()=>{}}),repo=new OntologyRepository(config),app=await createApp(config,{objectStore:memoryObjectStore().store}),server=app.getHttpAdapter().getInstance();let cookie='',browser:any,host:any;
  const call=(method:any,url:string,payload?:any)=>server.inject({method,url,payload,headers:{authorization:'Bearer '+config.apiToken,origin:config.webOrigin,cookie}}),ok=async(p:Promise<any>)=>{const r=await p;assert.equal(r.statusCode,200,r.body);return r.json();};
  try{
   const init=await call('POST','/api/auth/initialize',{email:config.auth.bootstrapEmail,password,bootstrapToken});assert.equal(init.statusCode,200,init.body);cookie=String(init.headers['set-cookie']).split(';')[0]!;
