@@ -46,7 +46,9 @@ groups:
   - name: metaontoos-data
     rules:
       - alert: MetaOntoOSDataSyncFailing
-        expr: 'sum by (connector) (increase(metaontoos_data_runs_total{status="failed"}[1h])) >= 3 and sum by (connector) (increase(metaontoos_data_runs_total{status="succeeded"}[1h])) == 0'
+        # `unless` (not `and`) so a connector that has never succeeded still alerts when its
+        # success series is absent rather than requiring an explicit zero-valued series.
+        expr: 'sum by (connector) (increase(metaontoos_data_runs_total{status="failed"}[1h])) >= 3 unless sum by (connector) (increase(metaontoos_data_runs_total{status="succeeded"}[1h])) > 0'
         for: 10m
         labels:
           severity: warning
