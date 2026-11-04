@@ -10,8 +10,10 @@ test('binding checks exact live Agent, expiry, principal, replacement and revoca
  const ctx={agents:{get:()=>live},sessions:{get:()=>live?.session}};
  const bindings=createBindings(ctx,{authMode:'account'},{verify:async()=>{await pending;if(!permitted)throw Error('denied');return {user:{id:principal,principalId:principal},expiresAt:new Date(Date.now()+60000).toISOString()};}});
  await bindings.bind('s','cookie');assert.equal((await bindings.require(agent)).cookie,'cookie');
- await assert.rejects(bindings.bind('s','other'),{code:'BINDING_CONFLICT'});
- principal='other';await assert.rejects(bindings.require(agent));principal='admin';
+ // A different account presenting a new cookie keeps the strict conflict boundary; the same
+ // account is covered by the dedicated same-account replacement tests.
+ principal='other';await assert.rejects(bindings.bind('s','other'),{code:'BINDING_CONFLICT'});
+ await assert.rejects(bindings.require(agent));principal='admin';
  await bindings.bind('s','cookie');live={id:'s',session:{}};await assert.rejects(bindings.require(agent));live=agent;
  bindings.revoke();let release;pending=new Promise(r=>release=r);const attempt=bindings.bind('s','cookie');bindings.revoke();release();await assert.rejects(attempt,{code:'BINDING_REVOKED',status:401});
 });
