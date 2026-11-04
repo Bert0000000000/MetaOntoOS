@@ -58,16 +58,18 @@ test('relation property columns convert per row; a failed value blocks its row w
  const plan={datasetId,sourceRunId:runId,model:{modelId:'m',version:'1',digest:'b'.repeat(64)},typeId:'product',identityColumnId:'key',fields:[{propertyId:'name',columnId:'name',conversion:'string' as const}],relations:[{relationId:'bom',foreignKeyColumnId:'material',targetTypeId:targetType,targetIdentityColumnId:'materialKey',values:[{propertyId:'quantity',columnId:'quantity',conversion:'number' as const}]}]};
  const definition={objectTypes:[{id:'product',properties:[{id:'name',kind:'string',required:true}]}],relationTypes:[{id:'bom',roles:[{id:'from',objectTypeIds:['product'],min:1,max:1},{id:'to',objectTypeIds:[targetType],min:1,max:1}],properties:[{id:'quantity',kind:'number',required:true}]}]};
  const columns=[{id:'key',name:'编号'},{id:'name',name:'名称'},{id:'material',name:'物料'},{id:'materialKey',name:'物料编号'},{id:'quantity',name:'用量'}];
- for(const [bad,code] of [['bad','RELATION_VALUE_INVALID'],['','RELATION_REQUIRED_VALUE']] as const){
+ for(const [column,bad,code] of [['quantity','bad','RELATION_VALUE_INVALID'],['quantity','','RELATION_REQUIRED_VALUE'],['missing','2.5','UNKNOWN_COLUMN']] as const){
+  const casePlan=column==='quantity'?plan:{...plan,relations:[{...plan.relations[0],values:[{propertyId:'quantity',columnId:'missing',conversion:'number' as const}]}]};
   let inserted:any,step=0;
   const responses=[[],[{source_id:sourceId}],[{id:sourceId,payload:{status:'active'},revision:1}],[{id:datasetId,source_id:sourceId,payload:{mode:'copy',status:'active'},revision:1,current_run_id:runId}],[{dataset_id:datasetId,kind:'sync',status:'succeeded',complete:true,row_count:2,checkpoint:{columns},snapshot:{columns:[]}}],[{row:1,values:['P1','产品一','M1','M1','2.5']},{row:2,values:['P2','产品二','M2','M2',bad]}]];
   const lease={transaction:{execute:async()=>responses[step++]},workspaceId:'w',principalId:'a',authorizationRevision:'1',assertUnexpired:()=>{},authorizer:async()=>({revision:'1'})};
   const targetIds=new Set([mappingObjectId(datasetId,targetType,'M1'),mappingObjectId(datasetId,targetType,'M2')]);
-  const targets=[...targetIds].map(objectId=>({objectId,typeId:targetType,model:plan.model,revision:1,values:{}}));
-  const store={initialize:async()=>{},transaction:async(_w:any,_write:any,fn:any)=>fn({getDataRevision:async()=>'1',getModel:async()=>({status:'published',digest:plan.model.digest,definition}),getActiveModel:async()=>plan.model,getObjects:async(ids:string[])=>targets.filter(target=>ids.includes(target.objectId))})};
+  const targets=[...targetIds].map(objectId=>({objectId,typeId:targetType,model:casePlan.model,revision:1,values:{}}));
+  const store={initialize:async()=>{},transaction:async(_w:any,_write:any,fn:any)=>fn({getDataRevision:async()=>'1',getModel:async()=>({status:'published',digest:casePlan.model.digest,definition}),getActiveModel:async()=>casePlan.model,getObjects:async(ids:string[])=>targets.filter(target=>ids.includes(target.objectId))})};
   const repository={find:async()=>null,insert:async(_l:any,requestId:string,_f:string,data:any)=>{inserted=data;return{id:requestId,actor_id:'a',revision:0,status:'ready',input:data,outcome:null,created_at:new Date(),updated_at:new Date()}}};
   const service=new DataMappingService({ontologyKernel:{}} as any,{withLease:async(_i:any,fn:any)=>fn(lease),close:async()=>{}} as any,repository as any,()=>store as any);
-  await service.check(undefined,{requestId:id,plan});
+  if(code==='UNKNOWN_COLUMN'){await assert.rejects(service.check(undefined,{requestId:id,plan:casePlan}),(error:any)=>error.code==='UNKNOWN_COLUMN');assert.equal(inserted,undefined,'an unknown value column cannot create a run');continue;}
+  await service.check(undefined,{requestId:id,plan:casePlan});
   assert.deepEqual(inserted.relations.map((relation:any)=>relation.values),[{quantity:2.5}],'only the convertible row produces an edge');
   assert.deepEqual(inserted.issues.map((issue:any)=>[issue.row,issue.code]),[[2,code]]);
   assert.deepEqual(inserted.summary,{totalRows:2,validRows:1,issueCount:1,createCount:1,updateCount:0},'the failed row is counted once, not silently dropped');
