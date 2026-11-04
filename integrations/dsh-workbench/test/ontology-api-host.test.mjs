@@ -52,6 +52,17 @@ test('local table collection and object reads cross the authorized host with onl
   assert.equal((await fetch(origin+prefix+'/modeling/local-sources/object-one/extra')).status,404);assert.equal(seen.length,forwarded);
 });
 
+test('mirror status and explicit publish stay behind the authorized host whitelist',async t=>{
+ const seen=[];const upstream=await instance(async(req,res)=>{let body='';for await(const part of req)body+=part;seen.push({path:req.url,method:req.method,body});res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({configured:true,source:'neo4j',revision:3,digest:'a'.repeat(64),pending:0,inSync:true,hasRevision:true}));});t.after(()=>upstream.server.close());
+ let origin;const proxy=await instance(createOntologyApiHandler({config:{origin:upstream.url,token:'private-server-token'},authorize:()=>undefined,origin:()=>origin}));origin=proxy.url;t.after(()=>proxy.server.close());
+ assert.equal((await fetch(origin+prefix+'/mirror')).status,200);
+ assert.equal((await fetch(origin+prefix+'/model/publish',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{"revision":3}'})).status,200);
+ assert.deepEqual(seen,[{path:'/api/ontology/mirror',method:'GET',body:''},{path:'/api/ontology/model/publish',method:'POST',body:'{"revision":3}'}]);
+ assert.equal((await fetch(origin+prefix+'/mirror',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'})).status,405);
+ assert.equal((await fetch(origin+prefix+'/model/publish')).status,405);
+ assert.equal((await fetch(origin+prefix+'/mirror?x=1')).status,400);
+ assert.equal(seen.length,2);
+});
 test('authorized asynchronous recognition start is forwarded without exposing the private service identity',async t=>{
  let seen;const upstream=await instance(async(req,res)=>{for await(const _ of req){}seen={path:req.url,token:req.headers.authorization};res.writeHead(200,{'Content-Type':'application/json'});res.end('{"id":"task-one","status":"running"}');});t.after(()=>upstream.server.close());
  let origin;const proxy=await instance(createOntologyApiHandler({config:{origin:upstream.url,token:'private-server-token'},authorize:()=>undefined,origin:()=>origin}));origin=proxy.url;t.after(()=>proxy.server.close());

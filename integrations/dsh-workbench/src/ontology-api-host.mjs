@@ -14,7 +14,8 @@ const METHODS = [
   [/^\/recognition\/tasks\/[A-Za-z0-9_-]{1,100}\/(?:draft|prepare|start|analyze|candidates|cancel|adopt)$/, ['POST']],
   [/^\/modeling\/(?:command|check|preview)$/, ['POST']],
   [/^\/modeling\/local-sources(?:\/[A-Za-z0-9_-]{1,200})?$/, ['GET']],
-  [/^\/model$/, ['GET','PUT']], [/^\/import$/, ['POST']], [/^\/drafts$/, ['GET','POST']],
+  [/^\/model$/, ['GET','PUT']], [/^\/mirror$/, ['GET']], [/^\/model\/publish$/, ['POST']],
+  [/^\/import$/, ['POST']], [/^\/drafts$/, ['GET','POST']],
   [/^\/drafts\/copy$/, ['POST']], [/^\/drafts\/[A-Za-z0-9_-]+$/, ['PUT']],
   [/^\/drafts\/[A-Za-z0-9_-]+\/(?:remove|restore|complete)$/, ['POST']],
 ];

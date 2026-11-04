@@ -62,6 +62,7 @@ export interface OntologySnapshot {
   source: 'seed' | 'local' | 'imported' | 'database'; model: OntologyModel;
 }
 export interface KernelPublication {published:true;already:boolean;modelId:string;version:string;revision:number;digest:string}
+export interface KernelMirrorStatus {configured:boolean;source:'neo4j'|'pg-bootstrap'|'none';revision:number;digest:string|null;pending:number;inSync:boolean;hasRevision:boolean}
 export interface OntologyLineageSource {sourceName:string;sourceEntity:string;sourceField:string}
 export interface OntologyLineageMeasure {measureId:string;name:string;aggregation:string}
 export interface OntologyLineageProperty {propertyId:string;name:string;type:string;origin:string;sources:OntologyLineageSource[];measures:OntologyLineageMeasure[]}
@@ -71,5 +72,6 @@ export interface OntologyService {
   save(model: OntologyModel, expectedRevision: number, signal?: AbortSignal): Promise<OntologySnapshot>;
   importPrototype(expectedRevision: number, signal?: AbortSignal): Promise<OntologySnapshot>;
   publishToKernel(expectedRevision: number, signal?: AbortSignal): Promise<KernelPublication>;
+  mirrorStatus(signal?: AbortSignal): Promise<KernelMirrorStatus>;
   lineage(input:{objectId:string;mode?:'draft'|'published';version?:string},signal?:AbortSignal):Promise<OntologyLineage>;
 }
