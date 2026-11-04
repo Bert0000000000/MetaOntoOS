@@ -14,12 +14,12 @@ function ScopeNote({scope}: {scope: DataAsset['scope']}) {
     : <p className="moo-data-muted">以下结构与记录来自已保存的数据，保留原始行列位置。</p>;
 }
 
-export function DataOverview({detail}: {detail: DataAssetDetail}) {
+export function DataOverview({detail,sourceKind}: {detail: DataAssetDetail;sourceKind?:'http-json'|'postgresql'}) {
   const {asset} = detail;
   return <div className="moo-data-overview">
     <p className="moo-data-description">{asset.description || '尚未填写资产说明。'}</p>
     <dl className="moo-data-facts">
-      <div><dt>{detail.integration?'HTTP 来源':'来源文件'}</dt><dd>{asset.sourceName}</dd></div>
+      <div><dt>{detail.integration?(sourceKind==='postgresql'?'数据库来源':'HTTP 来源'):'来源文件'}</dt><dd>{asset.sourceName}</dd></div>
       <div><dt>{asset.kind === 'table' ? '工作表' : '内容类型'}</dt><dd>{asset.kind === 'table' ? asset.sheet || '未命名工作表' : '文本段落'}</dd></div>
       <div><dt>资产类型</dt><dd>{dataKind(asset.kind)}</dd></div>
       <div><dt>状态</dt><dd>{dataStatus(asset.status)}</dd></div>
@@ -56,10 +56,10 @@ export function DataRowsView({asset, page, onRow}: {asset: DataAsset; page: Data
   </div>;
 }
 
-export function DataProvenanceView({detail}: {detail: DataAssetDetail}) {
+export function DataProvenanceView({detail,sourceKind}: {detail: DataAssetDetail;sourceKind?:'http-json'|'postgresql'}) {
   return <div className="moo-data-provenance">
     <section><h3>上传与解析来源</h3><p className="moo-data-muted">重复上传作为来源证据保留，不重复累计资产或已保存记录。</p>
-      {detail.sources.length ? <ul className="moo-data-evidence">{detail.sources.map((source, index) => <li key={source.taskId + ':' + source.fileId + ':' + index}><strong>{source.name || detail.asset.sourceName}</strong><p>{source.entry === 'data-import' ? '数据中心导入' : source.entry === 'upload' ? '本体上传创建' : '对话附件'} · {dataDate(source.createdAt)}</p><p>{source.entry==='data-import'?'独立数据导入':`本体识别：${sourceStatus(source.taskStatus)}`} · 文件解析：{sourceStatus(source.fileStatus)}</p><small>{source.originalAvailable ? '原件可用' : '原件当前不可用'}；已保存内容通过数据页读取。</small></li>)}</ul> : <p>{detail.integration?'HTTP 来源的修订和读取范围见“获取与运行”。':'暂无可展示的上传记录。'}</p>}
+      {detail.sources.length ? <ul className="moo-data-evidence">{detail.sources.map((source, index) => <li key={source.taskId + ':' + source.fileId + ':' + index}><strong>{source.name || detail.asset.sourceName}</strong><p>{source.entry === 'data-import' ? '数据中心导入' : source.entry === 'upload' ? '本体上传创建' : '对话附件'} · {dataDate(source.createdAt)}</p><p>{source.entry==='data-import'?'独立数据导入':`本体识别：${sourceStatus(source.taskStatus)}`} · 文件解析：{sourceStatus(source.fileStatus)}</p><small>{source.originalAvailable ? '原件可用' : '原件当前不可用'}；已保存内容通过数据页读取。</small></li>)}</ul> : <p>{detail.integration?(sourceKind==='postgresql'?'数据库来源的修订和读取范围见“获取与运行”。':'HTTP 来源的修订和读取范围见“获取与运行”。'):'暂无可展示的上传记录。'}</p>}
       {detail.omittedSources > 0 && <p className="moo-data-muted">另有 {dataNumber(detail.omittedSources)} 条来源记录未在本页展开。</p>}
     </section>
     <section><h3>本体消费者</h3>

@@ -61,6 +61,7 @@ export interface DataPostgresColumn {
 export interface DataPostgresTable {schema:string;name:string;columns:DataPostgresColumn[];primaryKey:string[]}
 export interface DataPostgresCheck extends DataSourceCheck {
   connector:'postgresql';serverVersion:string;readOnly:boolean;canRead:boolean;tables:DataPostgresTable[];
+  capabilities:DataConnectorCapability;
 }
 export interface DataPostgresSource extends DataPostgresSourceInput {
   id:string;revision:number;createdAt:string;updatedAt:string;

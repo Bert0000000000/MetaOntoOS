@@ -71,7 +71,7 @@ function postgresTable(v: unknown): v is DataPostgresTable {
 }
 function postgresCheck(v: unknown): v is DataPostgresCheck {
   return record(v) && check(v) && v.connector === 'postgresql' && text(v.serverVersion) && typeof v.readOnly === 'boolean' && typeof v.canRead === 'boolean'
-    && Array.isArray(v.tables) && v.tables.every(postgresTable);
+    && Array.isArray(v.tables) && v.tables.every(postgresTable) && capability(v.capabilities);
 }
 function postgresSource(v: unknown): v is DataPostgresSource {
   return postgresSourceInput(v) && record(v) && uuid(v.id) && count(v.revision) && date(v.createdAt) && date(v.updatedAt)
