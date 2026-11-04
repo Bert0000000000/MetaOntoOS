@@ -1,5 +1,5 @@
 import type {DataColumn, DataRowPage} from '../contracts/data.ts';
-import type {DataConnectorCapability, DataConnectorOperation, DataDataset, DataDatasetDetail, DataDatasetInput, DataFileImportResult, DataHttpConfig, DataHttpField, DataHttpSource, DataHttpSourceInput, DataIntegrationRun, DataIntegrationRunListItem, DataIntegrationService, DataPostgresCheck, DataPostgresColumn, DataPostgresConfig, DataPostgresDiscovery, DataPostgresSelection, DataPostgresSource, DataPostgresSourceInput, DataPostgresSourceList, DataPostgresTable, DataSchedule, DataScheduleList, DataSourceCheck, DataSourceInspection, DataSourceList} from '../contracts/data-integration.ts';
+import type {DataConnectorCapability, DataConnectorOperation, DataDataset, DataDatasetDetail, DataDatasetInput, DataFileImportResult, DataHttpConfig, DataHttpField, DataHttpSource, DataHttpSourceInput, DataIncrementalConfig, DataIntegrationRun, DataIntegrationRunListItem, DataIntegrationService, DataPostgresCheck, DataPostgresColumn, DataPostgresConfig, DataPostgresDiscovery, DataPostgresSelection, DataPostgresSource, DataPostgresSourceInput, DataPostgresSourceList, DataPostgresTable, DataSchedule, DataScheduleList, DataSourceCheck, DataSourceInspection, DataSourceList} from '../contracts/data-integration.ts';
 
 const record = (v: unknown): v is Record<string, unknown> => Boolean(v && typeof v === 'object' && !Array.isArray(v));
 const text = (v: unknown): v is string => typeof v === 'string';
@@ -102,11 +102,19 @@ function postgresSelection(v: unknown): v is DataPostgresSelection {
     && v.keyColumns.every(key => text(key) && Boolean(key)) && new Set(v.keyColumns).size === v.keyColumns.length
     && count(v.pageSize) && v.pageSize >= 1 && v.pageSize <= 500;
 }
+function incremental(v: unknown): v is DataIncrementalConfig {
+  return record(v) && keys(v,['column','kind','initialValue','tieBreaker']) && text(v.column) && Boolean(v.column) && v.column.length <= 63
+    && text(v.tieBreaker) && Boolean(v.tieBreaker) && v.tieBreaker.length <= 63
+    && ['number','date','string'].includes(String(v.kind))
+    && (v.kind === 'number' ? typeof v.initialValue === 'number' && Number.isFinite(v.initialValue) : text(v.initialValue) && Boolean(v.initialValue) && v.initialValue.length <= 1024)
+    && (v.kind !== 'date' || (text(v.initialValue) && Number.isFinite(Date.parse(v.initialValue))));
+}
 function datasetInput(v: unknown): v is DataDatasetInput {
   return record(v) && text(v.name) && Boolean(v.name.trim()) && v.name.trim().length <= 120 && text(v.description) && v.description.length <= 2000
     && uuid(v.sourceId) && count(v.sourceRevision) && mode(v.mode) && fields(v.fields) && v.fields.length > 0 && status(v.status)
     && (v.schedule===undefined || schedule(v.schedule))
-    && (v.postgres === undefined || postgresSelection(v.postgres)) && (v.postgres === undefined || v.mode === 'copy');
+    && (v.postgres === undefined || postgresSelection(v.postgres)) && (v.postgres === undefined || v.mode === 'copy')
+    && (v.incremental === undefined || incremental(v.incremental) && v.postgres !== undefined && v.mode === 'copy');
 }
 function schedule(v: unknown): v is DataSchedule {
   return record(v) && keys(v,['intervalMinutes','enabled']) && count(v.intervalMinutes) && v.intervalMinutes>=5 && v.intervalMinutes<=10080 && typeof v.enabled==='boolean';
@@ -140,7 +148,10 @@ function run(v: unknown): v is DataIntegrationRun {
     && ['pending','running','succeeded','failed','cancelled','interrupted'].includes(String(v.status)) && count(v.attempt) && v.attempt >= 1 && v.attempt <= 3
     && count(v.sourceRevision) && count(v.datasetRevision) && (v.credentialVersion === null || count(v.credentialVersion)) && date(v.startedAt) && (v.finishedAt === null || date(v.finishedAt))
     && count(v.pageCount) && count(v.rowCount) && typeof v.complete === 'boolean' && (v.status !== 'succeeded' || v.complete)
-    && (v.error === null || record(v.error) && text(v.error.code) && text(v.error.message)) && typeof v.canResume === 'boolean';
+    && (v.error === null || record(v.error) && text(v.error.code) && text(v.error.message)) && typeof v.canResume === 'boolean'
+    && (v.incremental === undefined || record(v.incremental) && record(v.incremental.from) && (v.incremental.to === null || record(v.incremental.to))
+      && count(v.incremental.rows) && (v.incremental.checkpoint === null || record(v.incremental.checkpoint)))
+    && (v.drift === undefined || v.drift === null || record(v.drift) && Array.isArray(v.drift.added) && Array.isArray(v.drift.removed) && Array.isArray(v.drift.typeChanged) && typeof v.drift.blocking === 'boolean');
 }
 function detail(v: unknown, id?: string): v is DataDatasetDetail {
   return record(v) && dataset(v.dataset) && (!id || v.dataset.id === id) && anySource(v.source) && v.dataset.sourceId === v.source.id && columns(v.columns)
@@ -153,7 +164,7 @@ function sourceList(v: unknown): v is DataSourceList {
 }
 const sourceKeys=['name','description','status','config'];
 const postgresSourceKeys=['name','description','status','config','connector'];
-const datasetKeys=['name','description','sourceId','sourceRevision','mode','fields','status','schedule','postgres'];
+const datasetKeys=['name','description','sourceId','sourceRevision','mode','fields','status','schedule','postgres','incremental'];
 function same(a:unknown,b:unknown):boolean {
   if(a===b)return true;
   if(Array.isArray(a)&&Array.isArray(b))return a.length===b.length&&a.every((v,i)=>same(v,b[i]));
@@ -256,7 +267,8 @@ export function createHttpDataIntegrationService(options: {fetch?: typeof global
     },
     async getDataset(id,signal) {const v=await request(identity(id,'dataset'),'GET',undefined,signal);if(!detail(v,id))throw invalid();return v;},
     async startRun(id,input,signal) {
-      const path=identity(id,'dataset');revisionInput(input,['requestId','revision','kind']);if(!uuid(input.requestId)||!['sync','query'].includes(input.kind))throw badInput();
+      const path=identity(id,'dataset');revisionInput(input,['requestId','revision','kind','acknowledgeDrift']);
+      if(!uuid(input.requestId)||!['sync','query'].includes(input.kind)||input.acknowledgeDrift!==undefined&&typeof input.acknowledgeDrift!=='boolean')throw badInput();
       const v=await request(path+'/runs','POST',input,signal);if(!run(v)||v.datasetId!==id||v.requestId!==input.requestId||v.datasetRevision!==input.revision||v.kind!==input.kind)throw invalid();return v;
     },
     async getRun(id,signal) {const v=await request(identity(id,'run'),'GET',undefined,signal);if(!run(v)||v.id!==id)throw invalid();return v;},

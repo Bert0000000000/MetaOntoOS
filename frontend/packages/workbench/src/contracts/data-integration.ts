@@ -9,6 +9,10 @@ export interface DataConnectorCapability {
   operations:Record<DataConnectorOperation,boolean>;
   pagination:'none'|'configurable'|'keyset';
   limits:Record<string,number>;
+  /** Present only when `incremental` is true: reads start strictly after a monotonic watermark. */
+  incrementalMode?:'watermark';
+  /** Present only when `incremental` is true: source-side deletes are never detected or applied. */
+  deleteDetection?:'none';
 }
 export interface DataConnectorRef {type:'http-json'|'postgresql';version:number}
 export type DataHttpAuth = {kind:'none'}|{kind:'bearer';credentialRef:string}|{kind:'header';credentialRef:string;headerName:string};
@@ -74,6 +78,33 @@ export interface DataPostgresSourceList {
 }
 /** A dataset can only select a table that the checked source discovered. */
 export interface DataPostgresSelection {schema:string;table:string;keyColumns:string[];pageSize:number}
+export type DataIncrementalKind='number'|'date'|'string';
+/**
+ * Watermark configuration for a PostgreSQL copy dataset.
+ * The read starts at `initialValue` and then strictly after the last committed checkpoint.
+ * `tieBreaker` must be a primary-key column; remaining key columns keep the order unique.
+ */
+export interface DataIncrementalConfig {
+  column:string;kind:DataIncrementalKind;initialValue:string|number;tieBreaker:string;
+}
+export type DataIncrementalKey=string|number|boolean;
+/** `lastKey` is the ordered remaining primary-key tuple, or null when no row has been committed. */
+export interface DataIncrementalCheckpoint {lastValue:string|number;lastKey:DataIncrementalKey[]|null}
+export interface DataIncrementalEvidence {
+  from:DataIncrementalCheckpoint;to:DataIncrementalCheckpoint|null;
+  rows:number;checkpoint:DataIncrementalCheckpoint|null;
+}
+/** Structure captured when a dataset was created or last saved; drift is compared against it. */
+export interface DataDatasetSchema {
+  schema:string;table:string;columns:DataPostgresColumn[];primaryKey:string[];capturedAt:string;
+}
+export interface DataSchemaTypeChange {column:string;from:string;to:string}
+export interface DataSchemaDriftReport {
+  added:string[];removed:string[];typeChanged:DataSchemaTypeChange[];
+  keyChanged:{from:string[];to:string[]}|null;
+  blocking:boolean;reasons:string[];checkedAt:string;acknowledged:boolean;
+  observed:DataDatasetSchema|null;deleteDetection:'none';
+}
 export interface DataPostgresDiscovery {
   sourceId:string;revision:number;credentialVersion:number|null;checkedAt:string;
   serverVersion:string;readOnly:boolean;canRead:boolean;tables:DataPostgresTable[];
@@ -84,12 +115,18 @@ export interface DataDatasetInput {
   name:string;description:string;sourceId:string;sourceRevision:number;
   mode:'copy'|'live';fields:DataHttpField[];status:'active'|'disabled';schedule?:DataSchedule;
   postgres?:DataPostgresSelection;
+  /** Optional watermark sync; only valid for a PostgreSQL copy dataset. */
+  incremental?:DataIncrementalConfig;
 }
 export interface DataDatasetSchedule {datasetId:string;name:string;intervalMinutes:number;lastSuccessAt:string|null;nextDueAt:string|null;due:boolean}
 export interface DataScheduleList {now:string;items:DataDatasetSchedule[]}
 export interface DataDataset extends DataDatasetInput {
   id:string;revision:number;createdAt:string;updatedAt:string;
   currentRunId:string|null;lastQueryRunId:string|null;sourceName:string;
+  /** Server-owned: structure baseline used by drift detection (PostgreSQL datasets). */
+  schema?:DataDatasetSchema;
+  /** Server-owned: last committed incremental position; only advanced by a successful sync. */
+  checkpoint?:DataIncrementalCheckpoint;
 }
 export type DataRunStatus='pending'|'running'|'succeeded'|'failed'|'cancelled'|'interrupted';
 export interface DataIntegrationRun {
@@ -98,6 +135,10 @@ export interface DataIntegrationRun {
   sourceRevision:number;datasetRevision:number;credentialVersion:number|null;
   startedAt:string;finishedAt:string|null;pageCount:number;rowCount:number;
   complete:boolean;error:{code:string;message:string}|null;canResume:boolean;
+  /** Present for an incremental sync: committed watermark evidence for this run. */
+  incremental?:DataIncrementalEvidence;
+  /** Present for a PostgreSQL sync: structure comparison against the dataset baseline. */
+  drift?:DataSchemaDriftReport|null;
 }
 export interface DataIntegrationRunListItem extends DataIntegrationRun {datasetName:string}
 export interface DataDatasetDetail {
@@ -117,7 +158,7 @@ export interface DataIntegrationService {
   createDataset(input:DataDatasetInput&{requestId:string},signal?:AbortSignal):Promise<DataDatasetDetail>;
   saveDataset(id:string,input:DataDatasetInput&{revision:number},signal?:AbortSignal):Promise<DataDatasetDetail>;
   getDataset(id:string,signal?:AbortSignal):Promise<DataDatasetDetail>;
-  startRun(id:string,input:{requestId:string;revision:number;kind:'sync'|'query'},signal?:AbortSignal):Promise<DataIntegrationRun>;
+  startRun(id:string,input:{requestId:string;revision:number;kind:'sync'|'query';acknowledgeDrift?:boolean},signal?:AbortSignal):Promise<DataIntegrationRun>;
   getRun(id:string,signal?:AbortSignal):Promise<DataIntegrationRun>;
   cancelRun(id:string,input:{revision:number},signal?:AbortSignal):Promise<DataIntegrationRun>;
   resumeRun(id:string,input:{revision:number},signal?:AbortSignal):Promise<DataIntegrationRun>;

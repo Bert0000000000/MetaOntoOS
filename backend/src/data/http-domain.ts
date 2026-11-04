@@ -1,8 +1,9 @@
 import {isIP} from 'node:net';
 import {DomainError} from '../ontology/domain.ts';
 import type {DataColumn} from '../../../frontend/packages/workbench/src/contracts/data.ts';
-import type {DataDatasetInput,DataHttpAuth,DataHttpConfig,DataHttpField,DataHttpPagination,DataHttpSourceInput,DataJson,DataPostgresSelection} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
+import type {DataDatasetInput,DataHttpAuth,DataHttpConfig,DataHttpField,DataHttpPagination,DataHttpSourceInput,DataIncrementalConfig,DataJson,DataPostgresSelection} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
 import {validatePostgresSelectionShape} from './postgres-domain.ts';
+import {validateIncrementalShape} from './postgres-incremental.ts';
 
 const MAX_FIELDS=50,MAX_CELL_BYTES=16*1024,MAX_CONFIG_BYTES=16*1024;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -135,7 +136,7 @@ function fields(value:unknown,code:string):DataHttpField[]{
 }
 export function validateDatasetInput(value:unknown):DataDatasetInput{
   const code='INVALID_DATA_DATASET_INPUT',input=object(value,code);
-  keys(input,['name','description','sourceId','sourceRevision','mode','fields','status'],['requestId','revision','schedule','postgres'],code);metadata(input,code);
+  keys(input,['name','description','sourceId','sourceRevision','mode','fields','status'],['requestId','revision','schedule','postgres','incremental'],code);metadata(input,code);
   const labels=label(input,code);
   if(typeof input.sourceId!=='string'||!uuid.test(input.sourceId)||!Number.isSafeInteger(input.sourceRevision)||Number(input.sourceRevision)<0||input.mode!=='copy'&&input.mode!=='live')fail(code,'数据源、检查修订或获取模式无效。');
   let schedule:{intervalMinutes:number;enabled:boolean}|undefined;
@@ -146,7 +147,10 @@ export function validateDatasetInput(value:unknown):DataDatasetInput{
   }
   let postgres:DataPostgresSelection|undefined;
   try{postgres=input.postgres===undefined?undefined:validatePostgresSelectionShape(input.postgres);}catch(error){if(error instanceof DomainError)fail(code,'数据库读取范围无效。');throw error;}
-  return {...labels,sourceId:input.sourceId as string,sourceRevision:Number(input.sourceRevision),mode:input.mode as 'copy'|'live',fields:fields(input.fields,code),...(schedule?{schedule}:{}),...(postgres?{postgres}:{})};
+  let incremental:DataIncrementalConfig|undefined;
+  try{incremental=input.incremental===undefined?undefined:validateIncrementalShape(input.incremental);}catch(error){if(error instanceof DomainError)fail(code,'增量同步配置无效。');throw error;}
+  if(incremental&&(postgres===undefined||input.mode!=='copy'))fail(code,'增量同步只适用于数据库同步副本数据集。');
+  return {...labels,sourceId:input.sourceId as string,sourceRevision:Number(input.sourceRevision),mode:input.mode as 'copy'|'live',fields:fields(input.fields,code),...(schedule?{schedule}:{}),...(postgres?{postgres}:{}),...(incremental?{incremental}:{})};
 }
 
 export function discoverHttpFields(records:unknown[]):DataHttpField[]{

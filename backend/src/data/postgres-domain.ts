@@ -88,6 +88,11 @@ export function validatePostgresSelectionShape(value:unknown):DataPostgresSelect
 
 const comparableTypes=new Set(['int2','int4','int8','numeric','float4','float8','text','varchar','bpchar','uuid','date','timestamp','timestamptz','bool','name','oid']);
 export function comparablePostgresType(column:Pick<DataPostgresColumn,'udtName'>):boolean{return comparableTypes.has(column.udtName);}
+/** Allow-listed SQL type token used for an explicit text -> column-type parameter cast. */
+export function postgresComparableSqlType(udtName:string):string{
+  if(!comparableTypes.has(udtName))fail('INVALID_DATA_POSTGRES_IDENTIFIER','数据库列类型不支持有界排序。');
+  return udtName;
+}
 
 /** Exact match against discovered columns; unselected table or column cannot be read. */
 export function validatePostgresSelection(value:unknown,tables:DataPostgresTable[]):{selection:DataPostgresSelection;table:DataPostgresTable;columns:string[]}{
