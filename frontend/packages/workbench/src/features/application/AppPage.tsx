@@ -1,7 +1,9 @@
 import React,{useEffect,useMemo,useState,useSyncExternalStore} from 'react';
-import type {ApplicationService,ApplicationCapability,ApplicationList,ApplicationSelection,ProposalInput} from '../../contracts/application.mjs';
 import type {ObjectFilter,ObjectQueryResult} from '../../contracts/object-query.mjs';
-import type {OntologyModel,OntologyService,OntologyObject} from '../../contracts/ontology.ts';
+import type {OntologyModel,OntologyObject} from '../../contracts/ontology.ts';
+import type {ApplicationService,ApplicationCapability,ApplicationList,ApplicationSelection,ProposalInput} from '../../contracts/application.mjs';
+import type {OntologyKernelService} from '../../contracts/ontology-kernel.ts';
+import {activeKernelModelMessage,loadActiveKernelModel} from '../../services/ontology-kernel-active.ts';
 import type {ActionDefinition,FlowDefinition} from '../../contracts/ontology-modeling.ts';
 import type {ObjectQueryService} from '../../services/http-object-query-service';
 import {formalObjectReleases} from '../../services/object-publication';
@@ -84,7 +86,7 @@ export function ProposalDetail({state,definitions,onConfirm,onExecute,onRefresh}
   </>}
  </section>;
 }
-export function AppPage({service,ontology,query,onOpenCenter}:{service:ApplicationService;ontology:OntologyService;query:ObjectQueryService;onOpenCenter?:(center:'SHARED')=>void}){
+export function AppPage({service,kernel,query,onOpenCenter}:{service:ApplicationService;kernel:OntologyKernelService;query:ObjectQueryService;onOpenCenter?:(center:'SHARED')=>void}){
  const workflow=useMemo(()=>new ApplicationWorkflow(service),[service]),state=useSyncExternalStore(workflow.subscribe,workflow.getSnapshot,workflow.getSnapshot);
  const [model,setModel]=useState<OntologyModel|null>(null),[error,setError]=useState(''),[selectionKey,setSelectionKey]=useState(''),[capability,setCapability]=useState<ApplicationCapability|null>(null);
  const listReader=useMemo(()=>new ApplicationListReader(service),[service]),listState=useSyncExternalStore(listReader.subscribe,listReader.getSnapshot,listReader.getSnapshot),list=listState.value,listBusy=listState.busy,listError=listState.error?.message;
@@ -94,7 +96,7 @@ export function AppPage({service,ontology,query,onOpenCenter}:{service:Applicati
  const options=useMemo(()=>model?formalObjectReleases(model).filter(r=>!r.deleted).flatMap(r=>(r.snapshot.actions as ActionDefinition[]).flatMap(a=>{
   const flows=(r.snapshot.flows as FlowDefinition[]).filter(f=>f.steps?.some(s=>s.actionId===a.id));return flows.map(f=>({key:JSON.stringify([r.objectId,r.version,a.id,f.id]),selection:{objectId:r.objectId!,version:r.version,actionId:a.id,flowId:f.id},label:`${r.objectName??r.objectId} v${r.version} · ${a.name} · ${f.name}`,object:(r.snapshot.objects as OntologyObject[]).find(o=>o.id===r.objectId),action:a}));})):[],[model]);
  const selected=options.find(o=>o.key===selectionKey),selection=selected?.selection;
- useEffect(()=>{const abort=new AbortController();setModel(null);ontology.load(abort.signal).then(s=>{if(!abort.signal.aborted)setModel(s.model);}).catch(e=>{if(!abort.signal.aborted)setError(errorText(e));});return()=>abort.abort();},[ontology]);
+ useEffect(()=>{const abort=new AbortController();setModel(null);setError('');loadActiveKernelModel(kernel,abort.signal).then(active=>{if(!abort.signal.aborted)setModel(active.model);}).catch(e=>{if(!abort.signal.aborted)setError(activeKernelModelMessage(e));});return()=>abort.abort();},[kernel]);
  useEffect(()=>{const timer=setInterval(()=>setClock(v=>v+1),1000);return()=>clearInterval(timer);},[]);
  useEffect(()=>()=>workflow.dispose(),[workflow]);
  useEffect(()=>()=>listReader.dispose(),[listReader]);

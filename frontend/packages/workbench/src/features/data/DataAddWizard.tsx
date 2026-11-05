@@ -2,7 +2,8 @@ import React,{useEffect,useRef,useState} from 'react';
 import type {DataService,RegisterParsedFilesInput} from '../../contracts/data.ts';
 import type {DataHttpSource,DataIntegrationService,DataSourceInspection} from '../../contracts/data-integration.ts';
 import type {RecognitionService,RecognitionTask} from '../../contracts/recognition.ts';
-import type {OntologyService,OntologySnapshot} from '../../contracts/ontology.ts';
+import type {OntologyKernelService} from '../../contracts/ontology-kernel.ts';
+import {loadActiveKernelModel} from '../../services/ontology-kernel-active.ts';
 import {useWorkbenchUI} from '../../ui/WorkbenchUI';
 import {validateUpload} from '../ontology/recognition/review-state.ts';
 import {dataNumber} from './DataAssetViews';
@@ -14,10 +15,10 @@ const steps=['选择来源','预览内容','数据用途','核对保存'];
 const message=(error:unknown)=>error instanceof Error?error.message:'数据服务暂不可用。';
 
 /** Add saved data from files or an authorized connection, preview it, then choose its purpose. */
-export function DataAddWizard({service,integration,recognition,ontology,initialSource='file',initialSourceId='',previousAssetId,onClose,onCompleted}:{service:DataService;integration?:DataIntegrationService;recognition:RecognitionService;ontology:OntologyService;recoveryKey?:string;initialSource?:'file'|'http';initialSourceId?:string;previousAssetId?:string;onClose:()=>void;onCompleted:(result:Result&{purpose:Purpose})=>void}){
+export function DataAddWizard({service,integration,recognition,kernel,initialSource='file',initialSourceId='',previousAssetId,onClose,onCompleted}:{service:DataService;integration?:DataIntegrationService;recognition:RecognitionService;kernel:OntologyKernelService;recoveryKey?:string;initialSource?:'file'|'http';initialSourceId?:string;previousAssetId?:string;onClose:()=>void;onCompleted:(result:Result&{purpose:Purpose})=>void}){
  const {Button,Modal}=useWorkbenchUI();
  const [source,setSource]=useState<'file'|'http'>(previousAssetId?'file':initialSource),[step,setStep]=useState(0),[files,setFiles]=useState<File[]>([]);
- const [task,setTask]=useState<RecognitionTask|null>(null),[model,setModel]=useState<OntologySnapshot|null>(null),[selected,setSelected]=useState<RegisterParsedFilesInput['files']>([],),[preview,setPreview]=useState<{fileId:string;sheet:string}|null>(null);
+ const [task,setTask]=useState<RecognitionTask|null>(null),[modelRevision,setModelRevision]=useState<number|null>(null),[selected,setSelected]=useState<RegisterParsedFilesInput['files']>([],),[preview,setPreview]=useState<{fileId:string;sheet:string}|null>(null);
  const [sources,setSources]=useState<DataHttpSource[]>([]),[httpSourceId,setHttpSourceId]=useState(initialSourceId),[httpName,setHttpName]=useState(''),[httpMode,setHttpMode]=useState<'copy'|'live'>('copy'),[inspection,setInspection]=useState<{value?:DataSourceInspection;error?:string;busy:boolean}|null>(null);
  const [purpose,setPurpose]=useState<Purpose>('save'),[busy,setBusy]=useState(false),[error,setError]=useState(''),[unknown,setUnknown]=useState(false),[result,setResult]=useState<Result|null>(null);
  const uploadRequest=useRef<string|null>(null),registerRequest=useRef<string|null>(null),datasetRequest=useRef<string|null>(null),abort=useRef(new AbortController());
@@ -41,8 +42,11 @@ export function DataAddWizard({service,integration,recognition,ontology,initialS
   if(!uploadRequest.current)uploadRequest.current=crypto.randomUUID();
   const encoded=await Promise.all(files.map(async file=>{const bytes=new Uint8Array(await file.arrayBuffer());let text='';for(let i=0;i<bytes.length;i+=32768)text+=String.fromCharCode(...bytes.subarray(i,i+32768));return {name:file.name,base64:btoa(text)};}));
   const value=await recognition.create({entry:'upload',files:encoded,requestId:uploadRequest.current},signal);
-  const snapshot=await ontology.load(signal);
-  setTask(value);setModel(snapshot);uploadRequest.current=null;
+  // Phase 4: the wizard reads the kernel's active published model instead of the frozen legacy
+  // snapshot. The registration CAS revision is the revision this recognition task was analysed
+  // against; the backend still rejects it if the current model advanced meanwhile.
+  await loadActiveKernelModel(kernel,signal);
+  setTask(value);setModelRevision(value.targetModelRevision);uploadRequest.current=null;
   setSelected(value.files.filter(file=>file.status==='parsed').map(file=>({fileId:file.id,sheets:file.tables.map(table=>table.sheet),includeDocument:file.blocks.length>0})).filter(file=>file.sheets.length||file.includeDocument));
   const first=value.files.find(file=>file.tables.length);
   setPreview(first?{fileId:first.id,sheet:first.tables[0]!.sheet}:null);
@@ -56,10 +60,10 @@ export function DataAddWizard({service,integration,recognition,ontology,initialS
  async function register(){
   const signal=abort.current.signal;
   if(source==='file'){
-   if(!task||!model)throw Error('请先上传并预览文件。');
+   if(!task||modelRevision===null)throw Error('请先上传并预览文件。');
    if(!chosen.length)throw Error('请至少选择一个工作表。');
    if(!registerRequest.current)registerRequest.current=crypto.randomUUID();
-   const receipt=await service.register({requestId:registerRequest.current,taskId:task.id,taskRevision:task.revision,modelRevision:model.revision,files:chosen,...(previousAssetId?{previousAssetId}:{})},signal);
+   const receipt=await service.register({requestId:registerRequest.current,taskId:task.id,taskRevision:task.revision,modelRevision,files:chosen,...(previousAssetId?{previousAssetId}:{})},signal);
    const assetIds=receipt.registered.flatMap(file=>file.assetIds);
    for(const id of assetIds){const detail=await service.get(id,signal);if(detail.asset.status!=='active')throw Error('数据资产读回不一致，无法确认保存结果。');}
    registerRequest.current=null;setResult({assetIds,datasetIds:[]});setStep(4);return;
