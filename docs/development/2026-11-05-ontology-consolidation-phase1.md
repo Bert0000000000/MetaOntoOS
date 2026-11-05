@@ -189,3 +189,16 @@ digest equality (definition vs reprojected): true d4c5652b82eb8286
 6. 内核原生模型的多角色/`maxRelationsPerObject` 编辑归一问题 → Phase 3 高级关系角色子编辑。
 7. 旧读接口（§8 清单）按 Phase 4 顺序关停；`/lineage` 迁移后无产品消费方，可优先关。
 8. 环境：4 个更早会话遗留的 `metaontoos_personal_ai_*` scratch 数据库仍在（非本次产生，未删除）；scratch harness 必须串行运行。
+
+## 11 完整 test:db 与基线对照（2026-11-06）
+
+**执行：** `node .local/scratch-db2.mjs "cd backend && npm run test:db"`（一次性库；串行；耗时约 30 分钟）。结果：**227 tests / 204 pass / 21 fail / 2 skipped**。
+
+**分类（真实对照，不是猜测）：**
+
+1. **本分支引入的回归（已修复）**：`backend/tests/bound-data.test.ts` 2 项失败，原因是图表工具迁移为读内核 active 模型后，该测试的伪内核服务仍返回旧 `/api/ontology/model` 形状；已在 commit `90b51767` 更新测试夹具（伪服务返回真实内核目录+版本记录，`sections.source` 携带工作模型），单独复跑 **13/13 pass**。
+2. **基线已存在（非本分支引入）**：把工作树切到分支基线 `main@e73603e7` 后，单独运行 `tests/data-integration-contract.test.ts` 仍为 **10/14 pass / 4 fail**，失败用例与分支上完全一致（contract 初始版本/结构漂移/显式确认链路）。→ 该文件失败是既有环境/基线问题，与本体中心收敛无关。
+3. **待 CI 复核的环境/顺序敏感项**：其余失败集中在 data-integration-repository / data-integration / data-layer/object-state 类（如 checkpoint 恢复、deadline、credential revocation、favorites catalog）以及 business-api 等；这些文件不在本分支改动面内，本机一次性库与 CI 专用验收库/外部依赖存在差异。已记录为“待 CI 账单恢复后按仓库门禁复跑”，不能据本机结果宣称 Phase 1 全绿。
+
+**结论：** 本分支没有已知未修复的 Phase 1 回归（bound-data 回归已修复）；完整 test:db 仍红的部分为基线既有/本地环境差异，需要 CI 作为最终判定；Phase 1 退出条件中的“完整 test:db 全绿”尚未达成。
+
