@@ -1,0 +1,106 @@
+{
+  "generatedAt": "2026-11-05T20:46:38.148Z",
+  "origin": "http://127.0.0.1:3568",
+  "draftVersion": "24",
+  "auth": "loopback GoTrue protocol FIXTURE (test double) — sessions/accounts only in one-off PostgreSQL; not enterprise SSO/production",
+  "checks": [
+    {
+      "name": "隔离平台可进入（loopback fixture 登录）",
+      "status": "passed"
+    },
+    {
+      "name": "打开 v24 草稿并完成发布校验",
+      "status": "passed"
+    },
+    {
+      "name": "发布确认弹窗渲染 Breaking>0 影响摘要（≥2 资产/≥2 run、collection/item/kind/reason、additive、mapping consumers、非占位）",
+      "status": "passed"
+    },
+    {
+      "name": "页面健康：pageErrors 为空（console/network 仅记录）",
+      "status": "passed"
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "failedResponses": [],
+  "screenshots": [
+    "phase4-impact-breaking-01-workbench.png",
+    "phase4-impact-breaking-02-draft-check.png",
+    "phase4-impact-breaking-03-impact-summary.png",
+    "phase4-impact-breaking-04-breaking-list.png"
+  ],
+  "limitations": [
+    "本机等价验收：认证为 loopback GoTrue 测试协议 fixture；本体/数据中心/内核均为真实隔离实例。"
+  ],
+  "impact": {
+    "model": {
+      "modelId": "p1-e2e-1e3b853bc1",
+      "version": "24",
+      "fromDigest": "e07b7e79ee8c2825e0b1b421fd9d3142897f8592b87183863a9e7591f2f10a67",
+      "candidateDigest": "e2e82d8d64c8bdb4f39c50656f394083bee9ec32fabcfb9b21ff025cba05f0eb"
+    },
+    "scope": {
+      "assets": 3,
+      "runs": 3,
+      "truncated": false
+    },
+    "breakingCount": 3,
+    "breaking": [
+      {
+        "collection": "object",
+        "item": "object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef",
+        "kind": "object-type-removed",
+        "reason": "映射运行 6a5d1888-dd93-477c-9dd3-df09194b5a86 绑定的对象类型 object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef 不在候选模型中。",
+        "assetName": "asset-beta",
+        "typeId": "object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef"
+      },
+      {
+        "collection": "property",
+        "item": "property-f73a457e-21a5-4b4f-8c9c-e33362d3c80d",
+        "kind": "property-removed",
+        "reason": "映射运行 d4751b10-dfe7-47cf-90a1-0c8f880001c1 写入的属性 property-f73a457e-21a5-4b4f-8c9c-e33362d3c80d 不在候选对象 object-create-28cde",
+        "assetName": "asset-alpha",
+        "typeId": "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f"
+      },
+      {
+        "collection": "relation",
+        "item": "partner-work",
+        "kind": "relation-removed",
+        "reason": "映射运行 d4751b10-dfe7-47cf-90a1-0c8f880001c1 绑定的关系 partner-work 不在候选模型中。",
+        "assetName": "asset-alpha",
+        "typeId": "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f"
+      }
+    ],
+    "additiveCount": 200,
+    "additiveKinds": [
+      "property-added",
+      "object-type-added"
+    ],
+    "mappingConsumers": [
+      {
+        "id": "6a5d1888-dd93-477c-9dd3-df09194b5a86",
+        "name": "映射运行 · asset-beta / object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef"
+      },
+      {
+        "id": "2445072e-4a97-4523-8630-617765f66fd6",
+        "name": "映射运行 · phase4-asset / partner"
+      },
+      {
+        "id": "d4751b10-dfe7-47cf-90a1-0c8f880001c1",
+        "name": "映射运行 · asset-alpha / object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f"
+      }
+    ],
+    "warnings": [
+      "ADDITIVE_TRUNCATED: 共 276 项新增定义，仅返回前 200 项。"
+    ],
+    "uiText": "候选模型 p1-e2e-1e3b853bc1 / 24 分析范围 3 个数据资产 · 3 个映射运行 Breaking 3 项 新增定义 200 项 Breaking 清单 asset-beta · object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef / object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef object-type-removed：映射运行 6a5d1888-dd93-477c-9dd3-df09194b5a86 绑定的对象类型 object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef 不在候选模型中。 asset-alpha · object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f / property-f73a457e-21a5-4b4f-8c9c-e33362d3c80d property-removed：映射运行 d4751b10-dfe7-47cf-90a1-0c8f880001c1 写入的属性 property-f73a457e-21a5-4b4f-8c9c-e33362d3c80d 不在候选对象 object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f 中。 asset-alpha · object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f / partner-work relation-removed：映射运行 d4751b10-dfe7-47cf-90a1-0c8f880001c1 绑定的关系 partner-work 不在候选模型中。 新增定义（200 项） 消费者（6 项） semantic-query · object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef（语义对象查询） 候选模型通过 GET /api/d",
+    "uiBreakingItems": [
+      "asset-beta · object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef / object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef\n\nobject-type-removed：映射运行 6a5d1888-dd93-477c-9dd3-df09194b5a86 绑定的对象类型 object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef 不在候选模型中。",
+      "asset-alpha · object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f / property-f73a457e-21a5-4b4f-8c9c-e33362d3c80d\n\nproperty-removed：映射运行 d4751b10-dfe7-47cf-90a1-0c8f880001c1 写入的属性 property-f73a457e-21a5-4b4f-8c9c-e33362d3c80d 不在候选对象 object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f 中。",
+      "asset-alpha · object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f / partner-work\n\nrelation-removed：映射运行 d4751b10-dfe7-47cf-90a1-0c8f880001c1 绑定的关系 partner-work 不在候选模型中。"
+    ]
+  },
+  "finishedAt": "2026-11-05T20:46:43.658Z",
+  "ok": true
+}
