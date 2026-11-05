@@ -49,7 +49,8 @@
 | Phase 3 待办 | ⏳ | 数据中心模型级影响摘要契约（决策+实现）、图表抽屉“数据实例”区 UI+契约二次设计、`link-existing` 关联已有对象 |
 | Phase 4 旧数据只读归档导出/校验 | ✅ 2026-11-06 | `backend/src/ontology-kernel/legacy-archive.ts` + `export/verify-legacy-ontology-archive.ts` + 5/5 单测；固定实例真实只读导出 14 表（model_history 23/model_history…）并校验通过（行数/digest/sha256/内核 active 全一致）。详见 [Phase 4 记录](../development/2026-11-06-ontology-consolidation-phase4.md) |
 | Phase 4 退役默认（legacyModeling=retired） | ✅ 2026-11-06 | commit `8434bdff`：缺省 retired + 20 个测试夹具显式 writable + api 缺省 410/读保留用例；backend typecheck 0、legacy-mode 4/4、一次性库聚焦 **72/72**；显式 writable 仍可用于回滚演练 |
-| Phase 4 剩余 | ⏳ | 旧前端页面/service/测试代码删除（33+17 清单）、R1/R2/R3 回滚演练脚本与证据、旧读接口关停、runbook/delivery status 更新、§6.4 验收清单；CI 四门待账单恢复 |
+| Phase 4 回滚演练 R1/R2/R3 | ✅ 2026-11-06 | commit `8d3b0bb2`：`ontology-rollback-drill.test.ts` 隔离证据 **5/5 pass**（R1 readonly/retired 读保留+写 410；R2 activateModel 回退 active、不增修订、catalog 消费方读回旧版；R3 restoreSnapshotFromKernel 重建 PG 快照并可通过 PG-only load 读回，幂等）；一次性库+隔离 namespace，固定实例零写 |
+| Phase 4 剩余 | ⏳ | 旧前端页面/service/测试代码删除（33+17 清单）、旧读接口关停、runbook/delivery status 更新、§6.4 验收清单；R2 模型级影响 BREAKING 清单待 task-19 接入；CI 四门待账单恢复 |
 
 ## Phase 1–3 状态（2026-11-06）
 
