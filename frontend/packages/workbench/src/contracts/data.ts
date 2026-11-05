@@ -116,6 +116,63 @@ export interface ComputeRun {
 export interface ComputeRunList {items:ComputeRun[]}
 export interface ComputeRunInput {requestId:string}
 export interface ComputeRunQuery {definitionId?:string;limit?:number}
+export type MetricSourceKind='asset'|'dataset';
+export interface MetricSource {kind:MetricSourceKind;id:string}
+export type MetricMeasureType='count'|'sum'|'avg'|'min'|'max';
+/** A named aggregation. `columnId` is required for every type except `count`. */
+export interface MetricMeasure {id:string;name:string;type:MetricMeasureType;columnId?:string}
+/** A named grouping column; ids are query selectors, never expressions. */
+export interface MetricDimension {id:string;name:string;columnId:string}
+export type MetricFilterOp='eq'|'ne'|'gt'|'gte'|'lt'|'lte'|'contains'|'in';
+export type MetricScalar=string|number|boolean;
+export interface MetricFilter {columnId:string;op:MetricFilterOp;value:MetricScalar|MetricScalar[]}
+export type MetricGrainUnit='day'|'week'|'month';
+/** Optional time axis; the reserved output dimension id is `time`. */
+export interface MetricGrain {columnId:string;unit:MetricGrainUnit}
+export interface MetricDefinition {
+  source:MetricSource;measures:MetricMeasure[];dimensions:MetricDimension[];filters:MetricFilter[];grain?:MetricGrain;
+}
+export interface MetricDefinitionView {
+  id:string;name:string;revision:number;definition:MetricDefinition;digest:string;
+  status:'active'|'disabled';createdBy:string;createdAt:string;updatedAt:string;
+}
+export interface MetricVersionSummary {revision:number;digest:string;createdBy:string;createdAt:string}
+export interface MetricVersion {revision:number;definition:MetricDefinition;digest:string;createdBy:string;createdAt:string}
+export interface MetricDefinitionDetail extends MetricDefinitionView {recentVersions:MetricVersionSummary[]}
+export interface MetricDefinitionList {items:MetricDefinitionView[]}
+export interface MetricDefinitionCreateInput {name:string;definition:MetricDefinition}
+export interface MetricDefinitionUpdateInput {revision:number;name?:string;definition?:MetricDefinition;status?:'active'|'disabled'}
+export type MetricMeasureValues=Record<string,string|null>;
+export interface MetricTimeRange {from?:string;to?:string}
+/** Callers may only filter declared columns, group by declared dimensions and cap rows. */
+export interface MetricQueryInput {
+  revision?:number;filters?:MetricFilter[];groupBy?:string[];limit?:number;timeRange?:MetricTimeRange;
+}
+export interface MetricQueryRow {dimensions:Record<string,string>;measures:MetricMeasureValues}
+export interface MetricQueryEvidence {
+  definitionRevision:number;digest:string;sourceDigest:string;rowCount:number;matchedRowCount:number;
+  groupCount:number;truncated:boolean;generatedAt:string;
+}
+export interface MetricQueryResult {
+  rows:MetricQueryRow[];totals:{measures:MetricMeasureValues;rowCount:number};evidence:MetricQueryEvidence;
+}
+export type MetricChangeKind='source'|'measure'|'dimension'|'filter'|'grain';
+export interface MetricVersionChange {
+  kind:MetricChangeKind;change:'added'|'removed'|'modified';id?:string;
+  classification:'BREAKING'|'COMPATIBLE';details:string;
+}
+export interface MetricVersionDiff {
+  from:number;to:number;changes:MetricVersionChange[];summary:{breaking:number;compatible:number};
+}
+export interface MetricConsistencySide {revision:number;digest:string;rowCount:number;groupCount:number}
+export interface MetricConsistencyResult {
+  consistent:boolean;a:MetricConsistencySide;b:MetricConsistencySide;
+  differences:{
+    onlyInA:string[];onlyInB:string[];
+    rows:{group:string;measures:Record<string,{a:string|null;b:string|null}>}[];
+    totals:Record<string,{a:string|null;b:string|null}>;
+  };
+}
 export interface DataService {
   register(input:RegisterParsedFilesInput,signal?:AbortSignal):Promise<ParsedFilesRegistration>;
   list(query?:DataCatalogQuery,signal?:AbortSignal):Promise<DataCatalog>;
@@ -146,4 +203,14 @@ export interface DataService {
   runComputeDefinition?(id:string,input:ComputeRunInput,signal?:AbortSignal):Promise<ComputeRun>;
   computeRuns?(query?:ComputeRunQuery,signal?:AbortSignal):Promise<ComputeRunList>;
   computeRun?(id:string,signal?:AbortSignal):Promise<ComputeRun>;
+  /** Versioned measure/dimension definitions; queries are compiled server-side from declared columns. */
+  metricDefinitions?(signal?:AbortSignal):Promise<MetricDefinitionList>;
+  metricDefinition?(id:string,signal?:AbortSignal):Promise<MetricDefinitionDetail>;
+  createMetricDefinition?(input:MetricDefinitionCreateInput,signal?:AbortSignal):Promise<MetricDefinitionView>;
+  updateMetricDefinition?(id:string,input:MetricDefinitionUpdateInput,signal?:AbortSignal):Promise<MetricDefinitionView>;
+  metricVersions?(id:string,signal?:AbortSignal):Promise<{items:MetricVersionSummary[]}>;
+  metricVersion?(id:string,revision:number,signal?:AbortSignal):Promise<MetricVersion>;
+  queryMetric?(id:string,input?:MetricQueryInput,signal?:AbortSignal):Promise<MetricQueryResult>;
+  diffMetricVersions?(id:string,from:number,to:number,signal?:AbortSignal):Promise<MetricVersionDiff>;
+  checkMetricConsistency?(id:string,input?:MetricQueryInput&{a?:number;b?:number},signal?:AbortSignal):Promise<MetricConsistencyResult>;
 }
