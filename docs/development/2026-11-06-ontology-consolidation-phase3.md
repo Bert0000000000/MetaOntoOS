@@ -125,6 +125,12 @@
 - 测试：新增 `recognition-adoption-link.test.mjs` 4 例（精确 payload、取消保留、LINK_BINDING_CONFLICT 拒绝保留、不完整计划禁用）；workbench **653/653**（后续并行迁移后全量 656/656）。
 - 剩余：浏览器 E2E（需 rebuild/restart）、多来源 UI 未测、relation/semantic 候选仍仅 create/skip；link-existing 成功路径隔离 E2E 由 task-27 补。
 
+### 1.17 `link-existing` 成功路径隔离 E2E（commit `7a0d9c9c`）
+
+- 新增 `recognition-kernel-adoption-link-channel.test.ts`（opt-in：一次性库 + 隔离 namespace；拒绝固定 namespace/workspace）：经生产 `parseRecognitionFiles(persistRows)`+`persistParsedData` 生成真实解析数据集，按 file-bindings 规范登记文件来源（file-<dataSetId前24> + assetRef/provenance/range），发布 active v23（sections 保真），种 ready 对象候选，经生产 `OntologyKernelService.execute` 提交 link-existing payload。
+- 断言：committed receipt、outbox 恰 1 intent + flush 后 `{pending:0,inSync:true}`、内核唯一 `auto-1` draft（sections.source 保真、**不新增对象类型**、target 获得 1 条文件 binding 且 mappings/sourceKey 正确、登记来源保留）、active v23 digest 前后不变（不发布）、adoption 回执 1 条、同 operationId 幂等同 receipt/intent 1/draft rev1；失败路径未登记来源/未知 candidate 稳定拒绝且不新增 intent/draft。
+- 真实运行 **4/4 pass**（seed + success + failure + wrapper）；清理后 PG/内核残留 0、scratch DB 0、配置恢复。剩余：浏览器 UI 走查（需要真实识别任务+文件证据）、多来源 UI、relation/semantic 候选。
+
 ## 2 门禁（本轮）
 
 | 门禁 | 结果 |
