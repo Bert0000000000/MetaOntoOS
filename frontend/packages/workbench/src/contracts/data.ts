@@ -54,6 +54,23 @@ export interface DataOperation {
 export interface DataOperationList {items:DataOperation[];limit:number}
 export interface DataServiceCall {id:string;at:string;principalId:string;surface:'semantic'|'kernel';method:string;path:string;status:number;durationMs:number;operationId:string|null}
 export interface DataServiceCallList {items:DataServiceCall[];limit:number}
+/** In-app inbox for run failures, stale datasets and failed quality evaluations (T6.4). */
+export type DataNotificationKind='run-failed'|'dataset-stale'|'quality-failed';
+export type DataNotificationSeverity='warning'|'critical';
+export type DataNotificationStatus='unread'|'read'|'dismissed';
+export interface DataNotification {
+  id:string;kind:DataNotificationKind;severity:DataNotificationSeverity;title:string;
+  /** Bounded identifiers/counts only; never credentials or source row values. */
+  detail:Record<string,unknown>;datasetId:string|null;runId:string|null;
+  status:DataNotificationStatus;createdAt:string;readAt:string|null;
+}
+export interface DataNotificationQuery {limit?:number;status?:DataNotificationStatus;kind?:DataNotificationKind;cursor?:string}
+export interface DataNotificationList {
+  items:DataNotification[];nextCursor:string|null;unreadCount:number;
+  /** The stale scan worker is disabled by default; the UI states this explicitly. */
+  staleCheck:{enabled:boolean;intervalMs:number};
+}
+export interface DataNotificationReadAll {read:number}
 export interface DataColumnarColumn {id:string;name:string;type:'string'|'number'|'boolean'}
 export type DataColumnarSourceKind='asset'|'dataset'|'mapping-result'|'compute-result';
 /** Snapshot creation sources: a table asset, an integration dataset's committed rows, or a committed mapping run. */
@@ -239,6 +256,11 @@ export interface DataService {
   operations(query?:{limit?:number},signal?:AbortSignal):Promise<DataOperationList>;
   governance(query?:{staleAfterHours?:number},signal?:AbortSignal):Promise<DataGovernanceReport>;
   serviceCalls(query?:{limit?:number},signal?:AbortSignal):Promise<DataServiceCallList>;
+  /** In-app notification inbox; `none` in shared settings means the server never writes rows. */
+  notifications?(query?:DataNotificationQuery,signal?:AbortSignal):Promise<DataNotificationList>;
+  readNotification?(id:string,signal?:AbortSignal):Promise<DataNotification>;
+  readAllNotifications?(signal?:AbortSignal):Promise<DataNotificationReadAll>;
+  dismissNotification?(id:string,signal?:AbortSignal):Promise<DataNotification>;
   exportColumnar(assetId:string,signal?:AbortSignal):Promise<DataColumnarSnapshot>;
   /** Create a snapshot from any supported source; `exportColumnar` stays as the asset-only alias. */
   createColumnar?(input:DataColumnarCreateInput,signal?:AbortSignal):Promise<DataColumnarSnapshot>;

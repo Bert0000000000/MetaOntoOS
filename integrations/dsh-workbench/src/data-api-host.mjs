@@ -74,6 +74,11 @@ function route(path){
  if(record&&validSemanticId(record[1])&&validSemanticId(record[2]))return {kind:'platformRecord',methods:['GET','DELETE']};
  const recordWrite=/^\/records\/([^/]+)$/.exec(path);
  if(recordWrite&&validSemanticId(recordWrite[1]))return {kind:'platformRecordWrite',methods:['POST']};
+ // In-app notification inbox: bounded list and fixed acknowledgement actions only.
+ if(path==='/notifications')return {kind:'notifications',methods:['GET']};
+ if(path==='/notifications/read-all')return {kind:'notificationReadAll',methods:['POST']};
+ const notificationAction=new RegExp('^/notifications/'+uuid+'/(?:read|dismiss)$').exec(path);
+ if(notificationAction)return {kind:'notificationAction',methods:['POST']};
  if(path==='/registrations')return {kind:'registration',methods:['POST']};
  if(path==='/assets')return {kind:'catalog',methods:['GET']};
  if(path==='/operations')return {kind:'operations',methods:['GET']};
@@ -138,6 +143,19 @@ function validQuery(kind,raw,method){
   ||kind==='computeDefinitions'||kind==='computeDefinition'||kind==='computeRunDetail'||kind==='sourceOperationReceipt'
   ||kind==='metricDefinitions'||kind==='metricDefinition'||kind==='metricVersions'||kind==='metricVersion'||kind==='metricDiff'
   ||kind==='dataServices'||kind==='dataService'||kind==='serviceConsumers'||kind==='integrationEvent')return false;
+ if(kind==='notifications'){
+  if(!raw)return true;
+  const query=new URLSearchParams(raw);
+  if(query.toString()!==raw||query.size<1||query.size>4)return false;
+  for(const [key,value]of query){
+   if(!['limit','status','kind','cursor'].includes(key)||query.getAll(key).length!==1)return false;
+   if(key==='limit'&&(!/^[1-9][0-9]*$/.test(value)||!Number.isSafeInteger(Number(value))||Number(value)>100))return false;
+   if(key==='status'&&!['unread','read','dismissed'].includes(value))return false;
+   if(key==='kind'&&!['run-failed','dataset-stale','quality-failed'].includes(value))return false;
+   if(key==='cursor'&&!/^[A-Za-z0-9_-]{1,200}$/.test(value))return false;
+  }
+  return true;
+ }
  if(kind==='integrationEvents'||kind==='integrationEventExport'){
   if(!raw)return true;
   const query=new URLSearchParams(raw),max=kind==='integrationEvents'?100:500;

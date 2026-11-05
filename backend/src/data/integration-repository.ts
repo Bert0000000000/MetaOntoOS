@@ -23,6 +23,8 @@ import type {PersistedCurrentSessionEvidence} from '../identity/current-session.
 import {dataSessionEvidence} from './integration-session.ts';
 import {integrationHash,integrationObject,integrationUuid,integrationDatasetId,integrationRevision,integrationConflict,integrationInvalid,newDatasetId,integrationRecords as rows,integrationLimits,sourceView,datasetView,runView,storedDatasetInput,type SourceRow,type DatasetRow,type DatasetPayload,type RunRow,type RunCheckpoint,type ScheduleState,datasetSchedules} from './integration-records.ts';
 import {appendDatasetEvent} from './lineage-outbox.ts';
+import {notificationMode} from './notifications.ts';
+import {writeQualityFailedNotification} from './notification-writes.ts';
 import type {LineageColumn} from './lineage-events.ts';
 
 /** The contract snapshot already carries the declared (never sampled) type per column. */
@@ -255,6 +257,9 @@ export class DataIntegrationRepository extends IntegrationStore {
    const payload:DatasetPayload={...dataset.payload,qualityRules:rules,qualityPolicy:dataset.payload.qualityPolicy??'off',qualityCheck:bounded};
    const [updated]=rows<DatasetRow>(await tx.execute(sql`update metaontoos_data.integration_datasets set payload=${JSON.stringify(payload)}::jsonb,revision=revision+1,updated_at=now() where workspace_id=${this.config.workspaceId} and id=${id} and revision=${revision} returning *`));
    if(!updated)integrationConflict();
+   // A failed evaluation alerts once per (rules version, structure version) in the same
+   // transaction that stored the check; a rollback leaves neither the check nor the notification.
+   await writeQualityFailedNotification(tx,this.config.workspaceId,updated,{status:bounded.status,ruleVersion:bounded.ruleVersion,structureVersion:bounded.structureVersion,issueCount:bounded.issueCount,truncated:bounded.truncated,evaluatedAt:bounded.evaluatedAt,runId:bounded.runId},notificationMode(state.settings.effective?.notification));
    return {...bounded,datasetRevision:Number(updated.revision)};
   },true);
  }

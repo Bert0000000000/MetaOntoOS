@@ -10,6 +10,7 @@ import {filterPartitionRows,partitionColumnOrdinal,partitionKey,partitionWindow}
 import {compareContract,datasetStructureSnapshot,describeContractChanges} from './dataset-contract.ts';
 import {qualityRulesVersion} from './dataset-quality.ts';
 import {appendRunEvent} from './lineage-outbox.ts';
+import {readNotificationMode,writeRunFailedNotification} from './notification-writes.ts';
 import {integrationRecords as rows,integrationLimits,integrationHash,integrationObject,integrationUuid,integrationDatasetId,integrationRevision,integrationConflict,integrationInvalid,sourceView,runView,type DatasetRow,type RunRow,type RunSnapshot,type RunIncremental,type RunCheckpoint} from './integration-records.ts';
 
 function mergeColumns(before:DataColumn[],incoming:DataColumn[]):DataColumn[]{return incoming.map(column=>({...column,types:Object.fromEntries([...new Set([...Object.keys(before.find(c=>c.id===column.id)?.types??{}),...Object.keys(column.types)])].map(key=>[key,(before.find(c=>c.id===column.id)?.types[key]??0)+(column.types[key]??0)]))}));}
@@ -185,7 +186,15 @@ export class DataIntegrationRunStore extends IntegrationStore {
   // Operational termination must be recorded even if the actor was revoked during the request.
   await this.connection.db.transaction(async tx=>{await tx.execute(sql`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true)`);
    const [updated]=rows<RunRow>(await tx.execute(sql`update metaontoos_data.integration_runs set status=case when cancel_requested then 'cancelled' else ${status} end,error=${JSON.stringify(error)}::jsonb,resumable=case when cancel_requested then false else ${resumable} end,complete=false,revision=revision+1,finished_at=clock_timestamp(),lease_until=clock_timestamp(),elapsed_ms=greatest(elapsed_ms,least(60000,greatest(0,60000-ceil(extract(epoch from(attempt_deadline-clock_timestamp()))*1000)::int))) where workspace_id=${this.config.workspaceId} and id=${id}::uuid and lease_owner=${owner}::uuid and status in('pending','running') returning *`));
-   if(updated)await appendRunEvent(tx,this.config.workspaceId,updated,updated.status==='cancelled'?'ABORT':'FAIL');
+   if(updated){
+    await appendRunEvent(tx,this.config.workspaceId,updated,updated.status==='cancelled'?'ABORT':'FAIL');
+    // Only a real failure/interruption alerts; an operator cancellation is not an incident.
+    if(updated.status!=='cancelled'){
+     const [dataset]=rows<{name:string|null}>(await tx.execute(sql`select payload->>'name' as name from metaontoos_data.integration_datasets where workspace_id=${this.config.workspaceId} and id=${updated.dataset_id}`));
+     const mode=await readNotificationMode(tx,this.config.workspaceId);
+     await writeRunFailedNotification(tx,this.config.workspaceId,updated,dataset?.name??'',mode);
+    }
+   }
   });
  }
  async cancel(id:string,value:unknown):Promise<DataIntegrationRun>{integrationUuid(id);const input=integrationObject(value,['revision']),revision=integrationRevision(input.revision),view=await this.getRun(id);
