@@ -23,7 +23,7 @@ test('model host rejects forged identity, wrong methods, queries, fields and mal
  assert.equal((await f.send('/models',{method:'POST'})).status,405);assert.equal((await f.send('/models/a/versions/1/check')).status,405);
  for(const body of [{},{expectedRevision:-1},{expectedRevision:1.5},{expectedRevision:'1'},{expectedRevision:1,operationId:'forged'},{expectedRevision:1,workspaceId:'other'}])assert.equal((await f.check(body)).status,400);
  for(const headers of [{'X-Workspace-Id':'other'},{'X-Metaontoos-Principal':'other'},{'X-Forwarded-Host':'other'}])assert.equal((await f.check({expectedRevision:1},{headers})).status,400);
- assert.equal((await f.check({expectedRevision:1},{headers:{Origin:'https://foreign.test'}})).status,403);assert.equal((await f.check({expectedRevision:1},{headers:{'Content-Type':'text/plain'}})).status,415);assert.equal((await f.check({expectedRevision:1,padding:'x'.repeat(65536)})).status,413);assert.equal(f.seen.length,0);
+ assert.equal((await f.check({expectedRevision:1},{headers:{Origin:'https://foreign.test'}})).status,403);assert.equal((await f.check({expectedRevision:1},{headers:{'Content-Type':'text/plain'}})).status,415);assert.equal((await f.check({expectedRevision:1,padding:'x'.repeat(256*1024)})).status,413);assert.equal(f.seen.length,0);
 });
 
 test('read-only checks never synthesize unknown on transport failure and recheck host authorization',async t=>{

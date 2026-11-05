@@ -1,6 +1,10 @@
 import {readOntologyApiConfig,sessionCookieHeader} from './ontology-api-host.mjs';
 import {readRequestBody,closeIncompleteRequest} from './recognition-body.mjs';
 const semantic='/metaontoos-platform/semantic-data-api',kernel='/metaontoos-platform/ontology-kernel-api';
+// The backend kernel route and the frontend command preparation both accept a 256 KiB envelope.
+// Keeping a smaller proxy limit here would make real sections-preserving models unsaveable through
+// the product path (observed: ~235 KB save rejected with 413 before the backend saw it).
+const maxCommandBytes=256*1024;
 const identityHeader=/^(?:x-(?:metaontoos-)?(?:account|identity|user|workspace|operator|principal|tenant|role)(?:-|$)|x-forwarded-|forwarded$)/i;
 const identities=new Set(['workspace','workspaceid','account','accountid','user','userid','operator','operatorid','principal','principalid','tenant','tenantid','role','roles','identity','capabilities']);
 const object=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -189,8 +193,8 @@ export function createSemanticApiHandler({config,authorize,origin,timeoutMs=1500
   try{
    let body;if(['command','model-check','mapping-check','mapping-action'].includes(target.kind)){
     if(String(req.headers['content-type']??'').split(';',1)[0].trim().toLowerCase()!=='application/json')return finish(415,'请使用 JSON 业务请求。');
-    if(Number(req.headers['content-length'])>65536)return finish(413,'请求超过 64 KiB。');
-    try{body=await readRequestBody(req,65536,signal);}catch(e){return finish(signal.aborted?503:e.status??400,'请求读取失败。');}
+    if(Number(req.headers['content-length'])>maxCommandBytes)return finish(413,'请求超过 256 KiB。');
+    try{body=await readRequestBody(req,maxCommandBytes,signal);}catch(e){return finish(signal.aborted?503:e.status??400,'请求读取失败。');}
     let value;try{value=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(body));}catch{return finish(400,'本体维护请求无效。');}
     if(target.kind==='command'){if(!validCommand(value))return finish(400,'本体维护请求字段无效。');command=value;operationId=value.operationId;}
     else if(target.kind==='model-check'){if(!exact(value,['expectedRevision'])||!count(value.expectedRevision))return finish(400,'模型校验字段无效。');}

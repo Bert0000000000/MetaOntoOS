@@ -27,7 +27,7 @@ test('kernel commands require same-origin bounded exact envelopes and retain unk
  const f=await fixture(t),command={operationId:'op',expectedRevision:0,kind:'putObject',payload:{objectId:'o',typeId:'thing',model:{modelId:'m',version:'1',digest:'a'.repeat(64)},values:{name:'one'}}};
  f.respond(200,'{"state":"unknown","operationId":"op","reconciliationRequired":true}');const r=await f.post(command);assert.equal(r.status,200);assert.equal((await r.json()).state,'unknown');
  assert.deepEqual(JSON.parse(f.seen[0].body),command);assert.equal(f.seen[0].headers.origin,f.origin);
- for(const c of [{...command,workspaceId:'foreign'},{...command,payload:{...command.payload,principalId:'foreign'}},{...command,kind:'cypher'},{...command,expectedRevision:-1},{...command,payload:{text:'x'.repeat(65536)}}])assert.ok([400,413].includes((await f.post(c)).status));
+ for(const c of [{...command,workspaceId:'foreign'},{...command,payload:{...command.payload,principalId:'foreign'}},{...command,kind:'cypher'},{...command,expectedRevision:-1},{...command,payload:{text:'x'.repeat(256*1024)}}])assert.ok([400,413].includes((await f.post(c)).status));
  assert.equal((await f.post(command,{Origin:''})).status,403);assert.equal(f.seen.length,1);
  f.respond(200,'{"value":"'+'x'.repeat(2*1024*1024)+'"}');assert.equal((await f.get('/status')).status,502);
 });
@@ -60,6 +60,12 @@ test('semantic proxy rejects namespaced identity headers before forwarding any r
 });
 test('semantic proxy uses the same Unicode identifier limits as the backend',async t=>{
  const f=await fixture(t);assert.equal((await f.get('/objects/a%C2%85b')).status,400);assert.equal((await f.get('/objects/'+encodeURIComponent('😀'.repeat(65)))).status,400);assert.equal(f.seen.length,0);assert.equal((await f.get('/objects/'+encodeURIComponent('😀'.repeat(64)))) .status,200);
+});
+test('kernel command envelope follows the backend 256 KiB contract instead of the retired 64 KiB proxy limit',async t=>{
+ const f=await fixture(t),envelope=filler=>({operationId:'big-op',expectedRevision:0,kind:'saveModel',payload:{modelId:'m',version:'1',definition:{filler}}});
+ f.respond(200,JSON.stringify({state:'unknown',operationId:'big-op',reconciliationRequired:true}));
+ const large=envelope('x'.repeat(200*1024));assert.equal((await f.post(large)).status,200);assert.ok(f.seen[0].body.length>65536);assert.equal(f.seen.length,1);
+ const oversized=envelope('x'.repeat(300*1024));assert.equal((await f.post(oversized)).status,413);assert.equal(f.seen.length,1,'an oversized envelope never reaches the backend');
 });
 test('unconfirmable 2xx command receipts reconcile the original operation instead of reporting another commit',async t=>{
  const command={operationId:'requested-op',expectedRevision:3,kind:'putObject',payload:{objectId:'requested-object',typeId:'thing',model:{modelId:'m',version:'1',digest:'a'.repeat(64)},values:{}}};
