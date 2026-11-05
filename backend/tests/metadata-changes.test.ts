@@ -136,3 +136,14 @@ test('the projection checksum is order independent and target sensitive',()=>{
   assert.equal(projectionChecksum(rows),projectionChecksum([...rows].reverse()));
   assert.notEqual(projectionChecksum(rows),projectionChecksum([{...rows[0]!,version:3},rows[1]!]));
 });
+
+test('metadata queries accept adapter query objects with a non-Object prototype',()=>{
+  // The HTTP adapter may hand @Query() an object whose prototype is not Object.prototype; the
+  // strict-key parsers must normalize it instead of reporting every filtered query as invalid.
+  const adapter=Object.assign(Object.create({adapter:true}),{targetKind:'dataset',targetId:'a'.repeat(64)});
+  assert.deepEqual(metadataProjectionQuery(adapter),{limit:1000,targetKind:'dataset',targetId:'a'.repeat(64)});
+  assert.deepEqual(metadataLogQuery({...adapter,limit:'10'}),{limit:10,targetKind:'dataset',targetId:'a'.repeat(64)});
+  assert.equal(metadataProposalQuery({...adapter,limit:'5',status:'draft'}).status,'draft');
+  assert.throws(()=>metadataProjectionQuery({targetKind:'unknown'}),/目标类型无效/);
+  assert.throws(()=>metadataProjectionQuery([{targetKind:'dataset'}]),/格式无效/);
+});
