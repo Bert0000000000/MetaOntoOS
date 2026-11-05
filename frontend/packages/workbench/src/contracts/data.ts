@@ -55,8 +55,22 @@ export interface DataOperationList {items:DataOperation[];limit:number}
 export interface DataServiceCall {id:string;at:string;principalId:string;surface:'semantic'|'kernel';method:string;path:string;status:number;durationMs:number;operationId:string|null}
 export interface DataServiceCallList {items:DataServiceCall[];limit:number}
 export interface DataColumnarColumn {id:string;name:string;type:'string'|'number'|'boolean'}
-export interface DataColumnarSnapshot {id:string;sourceKind:'asset';sourceId:string;sha256:string;storageKey:string;rowCount:number;columns:DataColumnarColumn[];createdAt:string}
+export type DataColumnarSourceKind='asset'|'dataset'|'mapping-result';
+/** Snapshot creation sources: a table asset, an integration dataset's committed rows, or a committed mapping run. */
+export type DataColumnarCreateInput=
+  |{sourceKind:'asset';assetId:string}
+  |{sourceKind:'dataset';datasetId:string}
+  |{sourceKind:'mapping-result';mappingRunId:string};
+export interface DataColumnarSnapshot {
+  id:string;sourceKind:DataColumnarSourceKind;sourceId:string;sourceName:string;
+  sha256:string;storageKey:string;rowCount:number;columns:DataColumnarColumn[];
+  createdAt:string;verifiedAt:string|null;verifiedSha256:string|null;
+}
 export interface DataColumnarList {items:DataColumnarSnapshot[]}
+export interface DataColumnarVerification {match:boolean;storedSha:string;recomputedSha:string;rowCount:number;checkedAt:string}
+/** The Parquet object is content-addressed and deliberately retained; only the manifest row is removed. */
+export interface DataColumnarDeleteReceipt {id:string;deleted:true;objectRetained:true}
+export interface DataColumnarListQuery {sourceKind?:DataColumnarSourceKind}
 export interface DataColumnarQueryResult {
   snapshotId:string;columns:DataColumnarColumn[];rows:{row:number;values:string[]}[];
   pagination:DataPagination;aggregate:{kind:string;columnId:string|null;value:number|null;invalidRows:number}|null;complete:boolean;
@@ -76,6 +90,10 @@ export interface DataService {
   governance(query?:{staleAfterHours?:number},signal?:AbortSignal):Promise<DataGovernanceReport>;
   serviceCalls(query?:{limit?:number},signal?:AbortSignal):Promise<DataServiceCallList>;
   exportColumnar(assetId:string,signal?:AbortSignal):Promise<DataColumnarSnapshot>;
-  columnar(signal?:AbortSignal):Promise<DataColumnarList>;
+  /** Create a snapshot from any supported source; `exportColumnar` stays as the asset-only alias. */
+  createColumnar?(input:DataColumnarCreateInput,signal?:AbortSignal):Promise<DataColumnarSnapshot>;
+  columnar(query?:DataColumnarListQuery,signal?:AbortSignal):Promise<DataColumnarList>;
   queryColumnar(id:string,input?:DataQueryInput,signal?:AbortSignal):Promise<DataColumnarQueryResult>;
+  deleteColumnar?(id:string,signal?:AbortSignal):Promise<DataColumnarDeleteReceipt>;
+  verifyColumnar?(id:string,signal?:AbortSignal):Promise<DataColumnarVerification>;
 }

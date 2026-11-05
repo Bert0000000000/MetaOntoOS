@@ -2,6 +2,7 @@ import type {
   DataAsset, DataAssetDetail, DataAssetUpdate, DataCatalog, DataCatalogQuery, DataColumn,
   DataPagination, DataQueryInput, DataQueryResult, DataRowPage, DataRowsQuery, DataService,
   RegisterParsedFilesInput,ParsedFilesRegistration,DataOperationList,DataGovernanceReport,DataServiceCallList,DataColumnarList,DataColumnarQueryResult,DataColumnarSnapshot,DataColumnarColumn,
+  DataColumnarCreateInput,DataColumnarDeleteReceipt,DataColumnarVerification,DataColumnarSourceKind,
 } from '../contracts/data.ts';
 import type {DataImpactAnalysis,DataImpactQuery} from '../contracts/data-impact.ts';
 
@@ -59,10 +60,33 @@ function validServiceCalls(value: unknown, limit: number): value is DataServiceC
 function validColumnarColumn(value: unknown): value is DataColumnarColumn {
   return record(value) && nonempty(value.id) && text(value.name) && ['string', 'number', 'boolean'].includes(String(value.type));
 }
+const validColumnarKind = (value: unknown): value is DataColumnarSourceKind =>
+  value === 'asset' || value === 'dataset' || value === 'mapping-result';
+const columnarId = (value: unknown): value is string =>
+  typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value);
 function validColumnarSnapshot(value: unknown): value is DataColumnarSnapshot {
-  return record(value) && typeof value.id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value.id)
-    && value.sourceKind === 'asset' && nonempty(value.sourceId) && typeof value.sha256 === 'string' && /^[a-f0-9]{64}$/.test(value.sha256)
-    && nonempty(value.storageKey) && count(value.rowCount) && Array.isArray(value.columns) && value.columns.every(validColumnarColumn) && timestamp(value.createdAt);
+  return record(value) && columnarId(value.id)
+    && validColumnarKind(value.sourceKind) && nonempty(value.sourceId) && nonempty(value.sourceName)
+    && typeof value.sha256 === 'string' && /^[a-f0-9]{64}$/.test(value.sha256)
+    && nonempty(value.storageKey) && count(value.rowCount) && Array.isArray(value.columns) && value.columns.every(validColumnarColumn) && timestamp(value.createdAt)
+    && (value.verifiedAt === null || timestamp(value.verifiedAt))
+    && (value.verifiedSha256 === null || typeof value.verifiedSha256 === 'string' && /^[a-f0-9]{64}$/.test(value.verifiedSha256));
+}
+function validatedColumnarCreate(value: unknown): DataColumnarCreateInput {
+  if (!record(value)) throw Object.assign(new Error('列式快照来源无效。'), {code: 'INVALID_DATA_REQUEST'});
+  if (value.sourceKind === 'asset' && Object.keys(value).length === 2 && nonempty(value.assetId) && value.assetId.length <= 1500) return {sourceKind: 'asset', assetId: value.assetId};
+  if (value.sourceKind === 'dataset' && Object.keys(value).length === 2 && typeof value.datasetId === 'string' && /^[a-f0-9]{64}$/.test(value.datasetId)) return {sourceKind: 'dataset', datasetId: value.datasetId};
+  if (value.sourceKind === 'mapping-result' && Object.keys(value).length === 2 && columnarId(value.mappingRunId)) return {sourceKind: 'mapping-result', mappingRunId: value.mappingRunId};
+  throw Object.assign(new Error('列式快照来源无效。'), {code: 'INVALID_DATA_REQUEST'});
+}
+function validColumnarVerification(value: unknown): value is DataColumnarVerification {
+  return record(value) && typeof value.match === 'boolean'
+    && typeof value.storedSha === 'string' && /^[a-f0-9]{64}$/.test(value.storedSha)
+    && typeof value.recomputedSha === 'string' && /^[a-f0-9]{64}$/.test(value.recomputedSha)
+    && count(value.rowCount) && timestamp(value.checkedAt);
+}
+function validColumnarDelete(value: unknown, id: string): value is DataColumnarDeleteReceipt {
+  return record(value) && value.id === id && value.deleted === true && value.objectRetained === true;
 }
 function validColumnarList(value: unknown): value is DataColumnarList {
   return record(value) && Array.isArray(value.items) && value.items.length <= 100 && value.items.every(validColumnarSnapshot);
@@ -281,7 +305,7 @@ async function boundedJson(response: Response, signal?: AbortSignal): Promise<un
 export function createHttpDataService(options: {fetch?: typeof globalThis.fetch; baseUrl?: string} = {}): DataService {
   const fetcher = options.fetch ?? globalThis.fetch, base = (options.baseUrl ?? '/metaontoos-platform/data-api').replace(/\/$/, '');
   if (!/^\/(?!\/)[^?#]*$/.test(base) || base.includes('\\')) throw new Error('数据服务必须使用同源路径。');
-  async function request(path: string, method: 'GET' | 'PUT' | 'POST', body?: unknown, signal?: AbortSignal): Promise<unknown> {
+  async function request(path: string, method: 'GET' | 'PUT' | 'POST' | 'DELETE', body?: unknown, signal?: AbortSignal): Promise<unknown> {
     signal?.throwIfAborted();
     const response = await fetcher(base + path, {method, credentials: 'same-origin', cache: 'no-store', signal,
       headers: {Accept: 'application/json', ...(body ? {'Content-Type': 'application/json'} : {})},
@@ -315,19 +339,40 @@ export function createHttpDataService(options: {fetch?: typeof globalThis.fetch;
     },
     async exportColumnar(assetId, signal) {
       const value = await request(assetPath(assetId) + '/columnar', 'POST', {}, signal);
-      if (!validColumnarSnapshot(value) || value.sourceId !== assetId) throw invalidResponse();
+      if (!validColumnarSnapshot(value) || value.sourceKind !== 'asset' || value.sourceId !== assetId) throw invalidResponse();
       return value;
     },
-    async columnar(signal) {
-      const value = await request('/columnar', 'GET', undefined, signal);
+    async createColumnar(input, signal) {
+      const source = validatedColumnarCreate(input);
+      const value = await request('/columnar', 'POST', source, signal);
+      const sourceId = source.sourceKind === 'asset' ? source.assetId : source.sourceKind === 'dataset' ? source.datasetId : source.mappingRunId;
+      if (!validColumnarSnapshot(value) || value.sourceKind !== source.sourceKind || value.sourceId !== sourceId) throw invalidResponse();
+      return value;
+    },
+    async columnar(query, signal) {
+      const sourceKind = query?.sourceKind;
+      if (sourceKind !== undefined && !validColumnarKind(sourceKind)) throw Object.assign(new Error('列式快照来源类型无效。'), {code: 'INVALID_DATA_REQUEST'});
+      const value = await request('/columnar' + (sourceKind ? '?sourceKind=' + encodeURIComponent(sourceKind) : ''), 'GET', undefined, signal);
       if (!validColumnarList(value)) throw invalidResponse();
       return value;
     },
     async queryColumnar(id, input, signal) {
-      if (typeof id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id)) throw Object.assign(new Error('列式快照标识无效。'), {code: 'INVALID_DATA_REQUEST'});
+      if (!columnarId(id)) throw Object.assign(new Error('列式快照标识无效。'), {code: 'INVALID_DATA_REQUEST'});
       const query = validatedDataQuery(input);
       const value = await request('/columnar/' + id + '/query', 'POST', query, signal);
       if (!validColumnarQueryResult(value, id, query)) throw invalidResponse();
+      return value;
+    },
+    async deleteColumnar(id, signal) {
+      if (!columnarId(id)) throw Object.assign(new Error('列式快照标识无效。'), {code: 'INVALID_DATA_REQUEST'});
+      const value = await request('/columnar/' + id, 'DELETE', undefined, signal);
+      if (!validColumnarDelete(value, id)) throw invalidResponse();
+      return value;
+    },
+    async verifyColumnar(id, signal) {
+      if (!columnarId(id)) throw Object.assign(new Error('列式快照标识无效。'), {code: 'INVALID_DATA_REQUEST'});
+      const value = await request('/columnar/' + id + '/verify', 'POST', {}, signal);
+      if (!validColumnarVerification(value)) throw invalidResponse();
       return value;
     },
     async governance(input, signal) {

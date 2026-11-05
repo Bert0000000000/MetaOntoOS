@@ -53,7 +53,11 @@ function route(path){
  if(path==='/operations')return {kind:'operations',methods:['GET']};
  if(path==='/governance')return {kind:'governance',methods:['GET']};
  if(path==='/service-calls')return {kind:'service-calls',methods:['GET']};
- if(path==='/columnar')return {kind:'columnar',methods:['GET']};
+ if(path==='/columnar')return {kind:'columnar',methods:['GET','POST']};
+ const columnarVerify=/^\/columnar\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/verify$/.exec(path);
+ if(columnarVerify)return {kind:'columnarVerify',methods:['POST']};
+ const columnarDelete=/^\/columnar\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/.exec(path);
+ if(columnarDelete)return {kind:'columnarDelete',methods:['DELETE']};
  const columnarQuery=/^\/columnar\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/query$/.exec(path);
  if(columnarQuery)return {kind:'columnarQuery',methods:['POST']};
  const match=/^\/assets\/([^/]+)(\/rows|\/query|\/favorite|\/versions|\/columnar|\/impact)?$/.exec(path);
@@ -69,8 +73,13 @@ function route(path){
  return match[2]?{kind:'rows',methods:['GET']}:{kind:'asset',methods:['GET','PUT']};
 }
 function validQuery(kind,raw,method){
- if(method!=='GET'||kind==='asset'||kind==='favorite'||kind==='integration'||kind==='integrationImport')return false;
- if(kind==='columnar'||kind==='columnarExport'||kind==='columnarQuery')return false;
+ if(method!=='GET'||kind==='asset'||kind==='favorite'||kind==='integration'||kind==='integrationImport'||kind==='columnarVerify'||kind==='columnarDelete')return false;
+ if(kind==='columnar'){
+  if(!raw)return true;
+  const query=new URLSearchParams(raw);
+  return query.toString()===raw&&query.size===1&&query.has('sourceKind')&&['asset','dataset','mapping-result'].includes(query.get('sourceKind'));
+ }
+ if(kind==='columnarExport'||kind==='columnarQuery')return false;
  if(kind==='operations'){
   if(!raw)return true;
   const query=new URLSearchParams(raw);
