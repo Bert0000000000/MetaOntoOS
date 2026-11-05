@@ -25,6 +25,7 @@
 6. `docs/operations/2026-11-02-production-runbook.md` — 生产拓扑、发布、回滚、备份
 7. `docs/superpowers/plans/2026-11-03-data-center-completion-plan.md` — **当前迭代计划（本次工作以此为准）**
 8. `docs/discussions/2026-11-03-data-center-gap-analysis.md` — 目标差距分析（为什么做这些）
+9. `docs/superpowers/plans/2026-11-05-ontology-consolidation-phase1-4.md` — 本体中心收敛 Phase 1–4（单工作台/内核唯一模型权威/退役与回滚；记录见 `docs/development/2026-11-0*-ontology-consolidation-phase*.md`）
 
 ## 3 仓库结构与技术栈
 
