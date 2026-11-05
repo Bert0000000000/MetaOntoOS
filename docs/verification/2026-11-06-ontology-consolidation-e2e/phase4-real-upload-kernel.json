@@ -1,19 +1,90 @@
 {
-  "at": "2026-11-05T21:52:32.787Z",
-  "workspaceId": "p1-e2e-f4d0931326",
-  "namespace": "p1-e2e-f4d0931326",
+  "at": "2026-11-05T21:58:28.442Z",
+  "workspaceId": "p1-e2e-cf6f976f16",
+  "namespace": "p1-e2e-cf6f976f16",
   "createResponse": {
     "status": 200,
     "code": null
   },
   "analyzeAttempt": {
-    "status": 422,
-    "code": "VALIDATION",
-    "message": "文字为空或超出允许长度。",
+    "status": 503,
+    "code": "INFERENCE_UNAVAILABLE",
+    "message": "文件已解析；请在服务端配置本体识别 Agent、模型与推理连接后重试。",
     "taskStatus": null,
     "runProvenance": null,
     "runError": null
   },
-  "ok": false,
-  "error": "column \"created_at\" does not exist"
+  "pg": {
+    "task": {
+      "id": "090546ba-85e3-468e-a96a-f3f8f8004f91",
+      "revision": "0",
+      "status": "parsed",
+      "files": [
+        {
+          "name": "phase4-devices.csv",
+          "status": "parsed",
+          "sha256": "c45f39ddb0f476d495ba4c5029d9d7be348f98310e61a3ee4688c58ae3b84d21",
+          "dataSetId": "4ea83b519188250d738949aa95ad38f5588eab404c6d66c9395b6254baf68ae2",
+          "tables": [
+            {
+              "sheet": "CSV",
+              "columns": [
+                "设备编号",
+                "名称",
+                "地点"
+              ],
+              "dataRowCount": 2
+            }
+          ]
+        }
+      ]
+    },
+    "dataset": {
+      "id": "4ea83b519188250d738949aa95ad38f5588eab404c6d66c9395b6254baf68ae2",
+      "sha256": "c45f39ddb0f476d495ba4c5029d9d7be348f98310e61a3ee4688c58ae3b84d21",
+      "scope": "original",
+      "tables": [
+        {
+          "sheet": "CSV",
+          "columns": [
+            "设备编号",
+            "名称",
+            "地点"
+          ],
+          "dataRowCount": 2
+        }
+      ]
+    },
+    "dataRowCount": 2,
+    "datasets": 4
+  },
+  "storage": {
+    "dir": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\.local\\phase3\\e2e\\storage",
+    "records": [
+      {
+        "workspace": "p1-e2e-cf6f976f16",
+        "sha256": "c45f39ddb0f476d495ba4c5029d9d7be348f98310e61a3ee4688c58ae3b84d21",
+        "size": 79
+      },
+      {
+        "workspace": "p1-e2e-f4d0931326",
+        "sha256": "c45f39ddb0f476d495ba4c5029d9d7be348f98310e61a3ee4688c58ae3b84d21",
+        "size": 79
+      }
+    ]
+  },
+  "kernel": {
+    "draftCount": 0,
+    "publishedCount": 1,
+    "active": {
+      "modelId": "p1-e2e-cf6f976f16",
+      "version": "22",
+      "digest": "64ba293c11446d647f6a65c2dc178fd32eea8d4279a898ca49ebb6a9f161d8c1"
+    }
+  },
+  "originalBytes": {
+    "sha256": "c45f39ddb0f476d495ba4c5029d9d7be348f98310e61a3ee4688c58ae3b84d21",
+    "size": 79
+  },
+  "ok": true
 }
