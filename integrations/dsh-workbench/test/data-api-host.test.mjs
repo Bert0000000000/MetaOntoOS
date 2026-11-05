@@ -150,6 +150,39 @@ test('integration routes forward exact business requests with only the host toke
  for(const status of [401,403,422,429,503]){f.respond(status,JSON.stringify({code:'DATA_REJECTED'}));const response=await f.get('/integration/datasets');assert.equal(response.status,status);assert.deepEqual(await response.json(),{code:'DATA_REJECTED'});}
 });
 
+test('source operation routes forward only fixed operation paths and bounded receipt reads',async t=>{
+ const f=await fixture(t),op='op_query',base='/integration/sources/'+source+'/operations/'+op,invoke={revision:1,requestId,input:{sku:'A1'}};
+ const routes=[
+  [base+'/invoke','POST',invoke],
+  [base+'/receipts','GET'],
+  [base+'/receipts?page=2&pageSize=20','GET'],
+  [base+'/receipts/'+requestId,'GET'],
+  [base+'/reconcile','POST',{requestId}],
+ ];
+ for(const [path,method,value]of routes){const response=await f.send(path,method,value);assert.equal(response.status,200,method+' '+path);await response.text();}
+ assert.deepEqual(f.seen.map(item=>[item.url,item.method]),routes.map(([path,method])=>['/api/data'+path,method]));
+ assert.ok(f.seen.every(item=>item.authorization==='Bearer synthetic-data-transport'&&item.cookie==='metaontoos_session=current'&&item.operator===undefined));
+ assert.deepEqual(JSON.parse(f.seen[0].body),invoke);assert.deepEqual(JSON.parse(f.seen[4].body),{requestId});
+ for(const [path,method]of [[base+'/invoke','GET'],[base+'/receipts','POST'],[base+'/receipts/'+requestId,'PUT'],[base+'/reconcile','GET']])assert.equal((await f.send(path,method,method==='GET'?undefined:{})).status,405,method+' '+path);
+ for(const path of [
+  '/integration/sources/'+source+'/operations/op_bad/invoke',
+  '/integration/sources/'+source+'/operations/OP_QUERY/invoke',
+  base+'/receipts/not-a-uuid',
+  base+'/invoke/extra',
+  base+'/receipts/'+requestId+'/extra',
+  '/integration/sources/'+source+'/operations/'+op+'/unknown',
+ ])assert.equal((await f.get(path)).status,404,path);
+ for(const query of ['?page=0','?page=01','?pageSize=21','?pageSize=0','?workspaceId=other','?page=1&page=2','?page=1&extra=1'])assert.equal((await f.get(base+'/receipts'+query)).status,400,query);
+ assert.equal((await f.send(base+'/invoke?requestId='+requestId,'POST',invoke)).status,400);
+ assert.equal((await f.send(base+'/receipts/'+requestId+'?page=1','GET')).status,400);
+ const large=JSON.stringify({revision:1,requestId,input:{value:'x'.repeat(40*1024)}});assert.ok(Buffer.byteLength(large)<64*1024);
+ assert.equal((await f.send(base+'/invoke','POST',large)).status,200);
+ assert.equal((await f.send(base+'/invoke','POST',JSON.stringify({revision:1,requestId,input:{value:'x'.repeat(70*1024)}}))).status,413);
+ for(const identity of ['workspaceId','operatorId','accountId'])assert.equal((await f.send(base+'/invoke','POST',{...invoke,[identity]:'spoof'})).status,400,identity);
+ for(const header of ['X-Workspace-Id','X-Operator-Id','X-User-Id'])assert.equal((await f.send(base+'/invoke','POST',invoke,{[header]:'spoof'})).status,400,header);
+ assert.equal(f.seen.length,routes.length+1);
+});
+
 test('postgres connector routes forward only bounded spec, source, check and discover requests',async t=>{
  const f=await fixture(t),pgSource='44444444-4444-4444-8444-444444444444',pgInput={name:'PG 来源',description:'',status:'active',connector:{type:'postgresql',version:1},config:{host:'127.0.0.1',port:56422,database:'postgres',schema:'public',user:'reader',auth:{kind:'password',credentialRef:'pg-key'},tls:{mode:'disable'}}};
  const routes=[

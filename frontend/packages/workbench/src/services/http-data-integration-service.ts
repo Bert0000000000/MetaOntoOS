@@ -1,5 +1,5 @@
 import type {DataColumn, DataRowPage} from '../contracts/data.ts';
-import type {DataConnectorCapability, DataConnectorOperation, DataContractChange, DataContractColumn, DataContractComparison, DataDataset, DataDatasetContract, DataDatasetDetail, DataDatasetInput, DataFileImportResult, DataHttpConfig, DataHttpField, DataHttpSource, DataHttpSourceInput, DataIncrementalConfig, DataIntegrationRun, DataIntegrationRunListItem, DataIntegrationService, DataPostgresCheck, DataPostgresColumn, DataPostgresConfig, DataPostgresDiscovery, DataPostgresSelection, DataPostgresSource, DataPostgresSourceInput, DataPostgresSourceList, DataPostgresTable, DataQualityCheck, DataQualityCheckResult, DataQualityCheckSummary, DataQualityComparison, DataQualityIssue, DataQualityRule, DataQualityRuleResult, DataSchedule, DataScheduleList, DataSloCheck, DataSloComparison, DataSloConfig, DataSloEvaluation, DataSloEvaluationList, DataSloEvaluationResult, DataSloEvaluationSummary, DataSourceCheck, DataSourceInspection, DataSourceList} from '../contracts/data-integration.ts';
+import type {DataConnectorCapability, DataConnectorOperation, DataContractChange, DataContractColumn, DataContractComparison, DataDataset, DataDatasetContract, DataDatasetDetail, DataDatasetInput, DataFileImportResult, DataHttpConfig, DataHttpField, DataHttpSource, DataHttpSourceInput, DataIncrementalConfig, DataIntegrationRun, DataIntegrationRunListItem, DataIntegrationService, DataPostgresCheck, DataPostgresColumn, DataPostgresConfig, DataPostgresDiscovery, DataPostgresSelection, DataPostgresSource, DataPostgresSourceInput, DataPostgresSourceList, DataPostgresTable, DataQualityCheck, DataQualityCheckResult, DataQualityCheckSummary, DataQualityComparison, DataQualityIssue, DataQualityRule, DataQualityRuleResult, DataSchedule, DataScheduleList, DataSloCheck, DataSloComparison, DataSloConfig, DataSloEvaluation, DataSloEvaluationList, DataSloEvaluationResult, DataSloEvaluationSummary, DataSourceCheck, DataSourceInspection, DataSourceList, DataSourceOperation, DataSourceOperationInputField, DataSourceOperationInvokeResult, DataSourceOperationReceipt, DataSourceOperationReceiptList, DataSourceOperationReconcileResult, DataSourceOperationSummary, DataSourceOperationValue} from '../contracts/data-integration.ts';
 
 const record = (v: unknown): v is Record<string, unknown> => Boolean(v && typeof v === 'object' && !Array.isArray(v));
 const text = (v: unknown): v is string => typeof v === 'string';
@@ -28,13 +28,78 @@ function config(v: unknown): v is DataHttpConfig {
     && (p.kind === 'cursor' ? pointer(p.nextCursorPath) && keys(p,['kind','parameter','sizeParameter','size','nextCursorPath']) : count(p.start) && (p.kind !== 'offset' || p.start === 0) && (p.kind !== 'page' || p.start <= 1) && keys(p,['kind','parameter','sizeParameter','size','start']));
 }
 function sourceInput(v: unknown): v is DataHttpSourceInput {
-  return record(v) && text(v.name) && Boolean(v.name.trim()) && v.name.trim().length <= 120 && text(v.description) && v.description.length <= 2000 && status(v.status) && config(v.config);
+  return record(v) && text(v.name) && Boolean(v.name.trim()) && v.name.trim().length <= 120 && text(v.description) && v.description.length <= 2000 && status(v.status) && config(v.config)
+    && (v.operations === undefined || sourceOperations(v.operations));
 }
 function check(v: unknown): v is DataSourceCheck {
   return record(v) && count(v.revision) && (v.credentialVersion === null || count(v.credentialVersion)) && date(v.checkedAt) && fields(v.fields) && count(v.sampleCount) && v.sampleCount <= 20;
 }
+const operationIdPattern=/^op_[a-z0-9]{4,32}$/,operationInputKey=/^[A-Za-z][A-Za-z0-9_]{0,63}$/;
+function operationPath(v:unknown):v is string {
+  if(!text(v)||v.length<1||v.length>512||!v.startsWith('/')||/[\u0000-\u001f\u007f\\?#\s%]/.test(v))return false;
+  const segments=v.split('/').slice(1);
+  return segments.every((segment,index)=>segment===''?index===segments.length-1:/^[A-Za-z0-9\-._~]+$/.test(segment)&&segment!=='.'&&segment!=='..');
+}
+function operationField(v:unknown):v is DataSourceOperationInputField {
+  if(!record(v)||!keys(v,['type','required','enum','maxLength','description'])||!['string','number','boolean'].includes(String(v.type)))return false;
+  if(v.required!==undefined&&typeof v.required!=='boolean')return false;
+  if(v.maxLength!==undefined&&(v.type!=='string'||!count(v.maxLength)||v.maxLength<1||v.maxLength>1024))return false;
+  if(v.description!==undefined&&(!text(v.description)||v.description.length>200))return false;
+  if(v.enum!==undefined){
+    if(!Array.isArray(v.enum)||v.enum.length<1||v.enum.length>20)return false;
+    const seen=new Set<string>();
+    for(const item of v.enum){if(typeof item!==String(v.type)||typeof item==='number'&&!Number.isFinite(item)||seen.has(String(item)))return false;seen.add(String(item));}
+  }
+  return true;
+}
+function operationInputSchema(v:unknown):boolean {
+  return record(v)&&Object.keys(v).length<=20&&Object.keys(v).every(key=>operationInputKey.test(key)&&operationField(v[key]));
+}
+function sourceOperation(v:unknown):v is DataSourceOperation {
+  return record(v)&&keys(v,['id','name','method','path','input','idempotency','maxResponseBytes','description'])
+    &&text(v.id)&&operationIdPattern.test(v.id)&&text(v.name)&&Boolean(v.name.trim())&&v.name.trim().length<=120
+    &&['GET','POST'].includes(String(v.method))&&operationPath(v.path)&&['requestId','none'].includes(String(v.idempotency))
+    &&(v.input===undefined||operationInputSchema(v.input))
+    &&(v.maxResponseBytes===undefined||count(v.maxResponseBytes)&&v.maxResponseBytes>=1024&&v.maxResponseBytes<=262144)
+    &&(v.description===undefined||text(v.description)&&v.description.length<=500);
+}
+function sourceOperations(v:unknown):v is DataSourceOperation[] {
+  return Array.isArray(v)&&v.length<=20&&v.every(sourceOperation)&&new Set(v.map(item=>item.id)).size===v.length;
+}
+function operationSummary(v:unknown):v is DataSourceOperationSummary {
+  return record(v)&&keys(v,['operations','receipts','unknownReceipts','lastReceiptAt','receiptsEvicted'])
+    &&count(v.operations)&&v.operations<=20&&count(v.receipts)&&v.receipts<=20&&count(v.unknownReceipts)&&v.unknownReceipts<=v.receipts
+    &&(v.lastReceiptAt===null||date(v.lastReceiptAt))&&count(v.receiptsEvicted);
+}
+const operationStatuses=['succeeded','failed','unknown'],operationPreviews=['json','text','empty'],operationCodes=/^[A-Z][A-Z0-9_]{0,79}$/;
+function operationReceipt(v:unknown):v is DataSourceOperationReceipt {
+  return record(v)&&keys(v,['operationId','requestId','inputDigest','status','code','message','statusCode','responseBytes','responseDigest','responseTruncated','previewType','preview','idempotencyHeader','startedAt','finishedAt','sourceRevision','reconciledAt'])
+    &&text(v.operationId)&&operationIdPattern.test(v.operationId)&&uuid(v.requestId)&&text(v.inputDigest)&&/^[a-f0-9]{64}$/.test(v.inputDigest)
+    &&operationStatuses.includes(String(v.status))&&text(v.code)&&operationCodes.test(v.code)&&text(v.message)&&v.message.length<=500
+    &&(v.statusCode===null||count(v.statusCode)&&v.statusCode<=999)&&count(v.responseBytes)
+    &&text(v.responseDigest)&&/^[a-f0-9]{64}$/.test(v.responseDigest)&&typeof v.responseTruncated==='boolean'
+    &&operationPreviews.includes(String(v.previewType))&&text(v.preview)&&v.preview.length<=32768
+    &&typeof v.idempotencyHeader==='boolean'&&date(v.startedAt)&&date(v.finishedAt)&&count(v.sourceRevision)
+    &&(v.reconciledAt===undefined||date(v.reconciledAt));
+}
+function operationReceiptList(v:unknown):v is DataSourceOperationReceiptList {
+  return record(v)&&text(v.operationId)&&operationIdPattern.test(v.operationId)&&Array.isArray(v.items)&&v.items.every(item=>operationReceipt(item)&&item.operationId===v.operationId)
+    &&new Set(v.items.map(item=>(item as DataSourceOperationReceipt).requestId)).size===v.items.length
+    &&count(v.page)&&v.page>=1&&count(v.pageSize)&&v.pageSize>=1&&v.pageSize<=20&&count(v.total)&&v.total<=20&&count(v.evicted)&&v.items.length<=v.pageSize;
+}
+function operationInvokeResult(v:unknown):v is DataSourceOperationInvokeResult {
+  return record(v)&&keys(v,['receipt','replayed','sourceRevision','evicted'])&&operationReceipt(v.receipt)&&typeof v.replayed==='boolean'&&count(v.sourceRevision)&&typeof v.evicted==='boolean';
+}
+function operationReconcileResult(v:unknown):v is DataSourceOperationReconcileResult {
+  return record(v)&&keys(v,['receipt','reconciled','reason','message'])&&operationReceipt(v.receipt)&&typeof v.reconciled==='boolean'
+    &&['ALREADY_FINAL','UPSTREAM_RECONCILE_UNAVAILABLE'].includes(String(v.reason))&&text(v.message)&&v.message.length<=500;
+}
+function operationInputValues(v:unknown):boolean {
+  return record(v)&&Object.keys(v).length<=20&&Object.keys(v).every(key=>operationInputKey.test(key)&&(typeof v[key]==='string'||typeof v[key]==='boolean'||typeof v[key]==='number'&&Number.isFinite(v[key])));
+}
 function source(v: unknown): v is DataHttpSource {
-  return sourceInput(v) && record(v) && uuid(v.id) && count(v.revision) && date(v.createdAt) && date(v.updatedAt) && (v.check === null || check(v.check) && v.check.revision === v.revision);
+  return sourceInput(v) && record(v) && uuid(v.id) && count(v.revision) && date(v.createdAt) && date(v.updatedAt) && (v.check === null || check(v.check) && v.check.revision === v.revision)
+    && (v.operationSummary === undefined || operationSummary(v.operationSummary));
 }
 
 const connectorTypes = ['file','http-json','postgresql'];
@@ -336,7 +401,7 @@ function sourceList(v: unknown): v is DataSourceList {
     && Array.isArray(v.credentials) && v.credentials.every(c=>record(c) && text(c.id) && Boolean(c.id) && text(c.name) && count(c.version))
     && Array.isArray(v.allowedOrigins) && v.allowedOrigins.every(text);
 }
-const sourceKeys=['name','description','status','config'];
+const sourceKeys=['name','description','status','config','operations'];
 const postgresSourceKeys=['name','description','status','config','connector'];
 const datasetKeys=['name','description','sourceId','sourceRevision','mode','fields','status','schedule','postgres','incremental','qualityRules','qualityPolicy','slo'];
 const datasetControlKeys=['contract','acknowledgeBreakingContract','contractApprovalReason'];
@@ -366,7 +431,8 @@ export function createHttpDataIntegrationService(options: {fetch?: typeof global
   if (!/^\/(?!\/)[^?#]*$/.test(base) || base.includes('\\')) throw new Error('数据集成服务必须使用同源路径。');
   async function request(path:string,method:'GET'|'POST'|'PUT',body?:unknown,signal?:AbortSignal):Promise<unknown> {
     signal?.throwIfAborted();const encoded=body === undefined ? undefined : JSON.stringify(body);
-    if (encoded && new TextEncoder().encode(encoded).length > (path === '/imports' ? 24*1024*1024 : 16*1024)) throw new Error('请求配置或文件过大，请缩小后再提交。');
+    const limit=path==='/imports'?24*1024*1024:/\/operations\/op_[a-z0-9]{4,32}\/invoke$/.test(path)?64*1024:16*1024;
+    if (encoded && new TextEncoder().encode(encoded).length > limit) throw new Error('请求配置或文件过大，请缩小后再提交。');
     const response=await fetcher(base+path,{method,credentials:'same-origin',cache:'no-store',signal,headers:{Accept:'application/json',...(encoded ? {'Content-Type':'application/json'} : {})},...(encoded ? {body:encoded} : {})});
     const value=await boundedJson(response,signal);signal?.throwIfAborted();
     if (!response.ok) throw Object.assign(new Error(record(value) && text(value.message) && value.message.length <= 1000 ? value.message : `数据集成请求失败（${response.status}），当前输入仍保留。`),{status:response.status,code:record(value)&&text(value.code)?value.code:'DATA_INTEGRATION_UNAVAILABLE'});
@@ -386,6 +452,30 @@ export function createHttpDataIntegrationService(options: {fetch?: typeof global
     async inspectSource(id,input,signal) {
       const path=identity(id,'source');revisionInput(input);const v=await request(path+'/inspect','POST',input,signal);
       if(!record(v)||!check(v)||v.sourceId!==id||v.revision!==input.revision||!columns(v.columns)||!rows(v.rows,v.columns)||!Array.isArray(v.rows)||v.rows.length!==v.sampleCount)throw invalid();return v as unknown as DataSourceInspection;
+    },
+    async invokeSourceOperation(id,operationId,input,signal) {
+      if(!uuid(id)||!operationIdPattern.test(operationId))throw badInput();
+      if(!record(input)||!keys(input,['revision','requestId','input'])||!count(input.revision)||!uuid(input.requestId)||(input.input!==undefined&&!operationInputValues(input.input)))throw badInput();
+      const v=await request('/sources/'+id+'/operations/'+operationId+'/invoke','POST',input,signal);
+      if(!operationInvokeResult(v)||v.receipt.operationId!==operationId||v.receipt.requestId!==input.requestId)throw invalid();return v;
+    },
+    async sourceOperationReceipts(id,operationId,query={},signal) {
+      if(!uuid(id)||!operationIdPattern.test(operationId))throw badInput();
+      if(!record(query)||Object.keys(query).some(key=>!['page','pageSize'].includes(key)))throw badInput();
+      const page=query.page??1,pageSize=query.pageSize??20;
+      if(!count(page)||page<1||page>1000000||!count(pageSize)||pageSize<1||pageSize>20)throw badInput();
+      const v=await request('/sources/'+id+'/operations/'+operationId+'/receipts?page='+page+'&pageSize='+pageSize,'GET',undefined,signal);
+      if(!operationReceiptList(v)||v.operationId!==operationId||v.page!==page||v.pageSize!==pageSize)throw invalid();return v;
+    },
+    async sourceOperationReceipt(id,operationId,requestId,signal) {
+      if(!uuid(id)||!operationIdPattern.test(operationId)||!uuid(requestId))throw badInput();
+      const v=await request('/sources/'+id+'/operations/'+operationId+'/receipts/'+requestId,'GET',undefined,signal);
+      if(!operationReceipt(v)||v.operationId!==operationId||v.requestId!==requestId)throw invalid();return v;
+    },
+    async reconcileSourceOperation(id,operationId,input,signal) {
+      if(!uuid(id)||!operationIdPattern.test(operationId)||!record(input)||!keys(input,['requestId'])||!uuid(input.requestId))throw badInput();
+      const v=await request('/sources/'+id+'/operations/'+operationId+'/reconcile','POST',{requestId:input.requestId},signal);
+      if(!operationReconcileResult(v)||v.receipt.operationId!==operationId||v.receipt.requestId!==input.requestId)throw invalid();return v;
     },
     async connectors(signal) {
       const v=await request('/connectors','GET',undefined,signal);

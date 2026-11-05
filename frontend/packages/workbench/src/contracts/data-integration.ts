@@ -26,7 +26,53 @@ export interface DataHttpConfig {
   pagination:DataHttpPagination;
 }
 export interface DataHttpField {name:string;path:string}
-export interface DataHttpSourceInput {name:string;description:string;status:'active'|'disabled';config:DataHttpConfig}
+/**
+ * A declared source operation is a fixed-origin, fixed-path HTTP call. Callers may only supply
+ * values for the declared flat input keys; they can never choose a URL, method, header or body
+ * shape. `idempotency=requestId` sends a fixed `Idempotency-Key` header; `none` keeps the request
+ * id local to receipt readback. Receipts live in the source payload (bounded, newest first).
+ */
+export type DataSourceOperationInputType='string'|'number'|'boolean';
+export type DataSourceOperationValue=string|number|boolean;
+export interface DataSourceOperationInputField {
+  type:DataSourceOperationInputType;
+  /** Defaults to true: callers must supply every declared required key. */
+  required?:boolean;
+  /** Optional closed value set; each entry must match `type`. */
+  enum?:DataSourceOperationValue[];
+  /** Strings only, 1–1024 characters. */
+  maxLength?:number;
+  description?:string;
+}
+export interface DataSourceOperation {
+  id:string;name:string;method:'GET'|'POST';path:string;
+  /** At most 20 flat keys; no nested objects or arrays. */
+  input?:Record<string,DataSourceOperationInputField>;
+  idempotency:'requestId'|'none';
+  /** Response preview/digest bound, 1024–262144 bytes; defaults to 262144 (256 KiB). */
+  maxResponseBytes?:number;
+  description?:string;
+}
+export type DataSourceOperationReceiptStatus='succeeded'|'failed'|'unknown';
+export interface DataSourceOperationReceipt {
+  operationId:string;requestId:string;inputDigest:string;
+  status:DataSourceOperationReceiptStatus;
+  /** Stable server code, e.g. `DATA_OPERATION_SUCCEEDED` or `DATA_OPERATION_UNKNOWN_TIMEOUT`. */
+  code:string;message:string;
+  statusCode:number|null;
+  responseBytes:number;responseDigest:string;responseTruncated:boolean;
+  previewType:'json'|'text'|'empty';
+  /** Bounded preview (never the credential); the digest covers the full received body. */
+  preview:string;
+  idempotencyHeader:boolean;
+  startedAt:string;finishedAt:string;sourceRevision:number;
+  reconciledAt?:string;
+}
+export interface DataSourceOperationSummary {
+  operations:number;receipts:number;unknownReceipts:number;
+  lastReceiptAt:string|null;receiptsEvicted:number;
+}
+export interface DataHttpSourceInput {name:string;description:string;status:'active'|'disabled';config:DataHttpConfig;operations?:DataSourceOperation[]}
 export interface DataSourceCheck {
   revision:number;credentialVersion:number|null;checkedAt:string;
   fields:DataHttpField[];sampleCount:number;
@@ -34,6 +80,28 @@ export interface DataSourceCheck {
 export interface DataHttpSource extends DataHttpSourceInput {
   id:string;revision:number;createdAt:string;updatedAt:string;check:DataSourceCheck|null;
   connector:DataConnectorRef;capabilities:DataConnectorCapability;
+  /** Bounded operation/receipt counts; receipt bodies are read from the dedicated endpoints. */
+  operationSummary?:DataSourceOperationSummary;
+}
+export interface DataSourceOperationInvokeInput {revision:number;requestId:string;input?:Record<string,DataSourceOperationValue>}
+export interface DataSourceOperationInvokeResult {
+  receipt:DataSourceOperationReceipt;
+  /** True when the request id already owned a receipt, so no second external call was made. */
+  replayed:boolean;
+  /** The source revision after the receipt write; use it for the next invocation. */
+  sourceRevision:number;
+  /** True when this receipt write evicted the oldest stored receipt. */
+  evicted:boolean;
+}
+export interface DataSourceOperationReceiptList {
+  operationId:string;items:DataSourceOperationReceipt[];
+  page:number;pageSize:number;total:number;evicted:number;
+}
+export interface DataSourceOperationReconcileResult {
+  receipt:DataSourceOperationReceipt;
+  reconciled:boolean;
+  reason:'ALREADY_FINAL'|'UPSTREAM_RECONCILE_UNAVAILABLE';
+  message:string;
 }
 export interface DataSourceList {
   items:DataHttpSource[];canManage:boolean;
@@ -317,6 +385,12 @@ export interface DataIntegrationService {
   createSource(input:DataHttpSourceInput&{requestId:string},signal?:AbortSignal):Promise<DataHttpSource>;
   saveSource(id:string,input:DataHttpSourceInput&{revision:number},signal?:AbortSignal):Promise<DataHttpSource>;
   inspectSource(id:string,input:{revision:number},signal?:AbortSignal):Promise<DataSourceInspection>;
+  /** Invoke a declared operation with a caller request id; duplicate request ids replay the receipt. */
+  invokeSourceOperation(id:string,operationId:string,input:DataSourceOperationInvokeInput,signal?:AbortSignal):Promise<DataSourceOperationInvokeResult>;
+  sourceOperationReceipts(id:string,operationId:string,query?:{page?:number;pageSize?:number},signal?:AbortSignal):Promise<DataSourceOperationReceiptList>;
+  sourceOperationReceipt(id:string,operationId:string,requestId:string,signal?:AbortSignal):Promise<DataSourceOperationReceipt>;
+  /** Only available when the receipt is still unknown; never re-sends the write. */
+  reconcileSourceOperation(id:string,operationId:string,input:{requestId:string},signal?:AbortSignal):Promise<DataSourceOperationReconcileResult>;
   datasets(signal?:AbortSignal):Promise<{items:DataDataset[];canManage:boolean}>;
   runs(query?:{page?:number;pageSize?:number;datasetId?:string;status?:DataRunStatus},signal?:AbortSignal):Promise<{items:DataIntegrationRunListItem[];page:number;pageSize:number;total:number}>;
   createDataset(input:DataDatasetInput&{requestId:string},signal?:AbortSignal):Promise<DataDatasetDetail>;

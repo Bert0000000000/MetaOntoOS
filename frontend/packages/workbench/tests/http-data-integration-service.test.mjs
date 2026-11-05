@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHttpDataIntegrationService} from '../src/services/http-data-integration-service.ts';
-import {sourceId,requestId,runId,datasetId,httpSource,sourceList,dataset,datasetDetail,datasetContract,contractCheck,contractDatasetDetail,run,inspection,pgSourceId,pgConfig,pgSource,pgSourceList,pgInspection,pgDiscovery,pgDataset,pgDatasetDetail,connectors,sloConfig,sloDatasetDetail,sloEvaluationResult,sloEvaluationList} from './data-integration-fixtures.mjs';
+import {sourceId,requestId,runId,datasetId,httpSource,sourceList,dataset,datasetDetail,datasetContract,contractCheck,contractDatasetDetail,run,inspection,pgSourceId,pgConfig,pgSource,pgSourceList,pgInspection,pgDiscovery,pgDataset,pgDatasetDetail,connectors,sloConfig,sloDatasetDetail,sloEvaluationResult,sloEvaluationList,httpConfig,sourceOperation,operationSource,operationInvokeResult,operationReceiptList,operationReceipt,operationReconcileResult} from './data-integration-fixtures.mjs';
 const response=value=>new Response(JSON.stringify(value),{headers:{'Content-Type':'application/json'}});
 const sourceInput={name:httpSource.name,description:httpSource.description,status:httpSource.status,config:httpSource.config};
 const datasetInput={name:dataset.name,description:dataset.description,status:dataset.status,sourceId,sourceRevision:1,mode:'live',fields:dataset.fields};
@@ -220,4 +220,40 @@ test('dataset contract responses require a matching latest check and a bounded o
   {...contractDatasetDetail,contractHistory:Array.from({length:11},(_,i)=>({...datasetContract,version:i+1}))},
   {...contractDatasetDetail,dataset:{...contractDatasetDetail.dataset,contractCheck:{...contractDatasetDetail.dataset.contractCheck,result:'UNKNOWN'}}},
  ])await assert.rejects(service(bad).getDataset(datasetId),/无效|不一致/);
+});
+
+test('source operation routes transport only the declared revision, request id and flat input',async()=>{
+  const calls=[];let answer;
+  const service=createHttpDataIntegrationService({fetch:async(path,init)=>{calls.push({path,method:init.method,body:init.body?JSON.parse(init.body):undefined});return response(answer);}});
+  answer=operationInvokeResult;const invoked=await service.invokeSourceOperation(sourceId,sourceOperation.id,{revision:1,requestId,input:{sku:'A1'}});
+  assert.equal(invoked.receipt.requestId,requestId);assert.equal(invoked.sourceRevision,2);
+  answer=operationReceiptList;const list=await service.sourceOperationReceipts(sourceId,sourceOperation.id,{page:1,pageSize:10});
+  assert.equal(list.total,1);assert.equal(list.operationId,sourceOperation.id);
+  answer=operationReceipt;assert.equal((await service.sourceOperationReceipt(sourceId,sourceOperation.id,requestId)).status,'succeeded');
+  answer=operationReconcileResult;assert.equal((await service.reconcileSourceOperation(sourceId,sourceOperation.id,{requestId})).reason,'UPSTREAM_RECONCILE_UNAVAILABLE');
+  assert.deepEqual(calls.map(call=>[call.path,call.method]),[
+    ['/metaontoos-platform/data-api/integration/sources/'+sourceId+'/operations/'+sourceOperation.id+'/invoke','POST'],
+    ['/metaontoos-platform/data-api/integration/sources/'+sourceId+'/operations/'+sourceOperation.id+'/receipts?page=1&pageSize=10','GET'],
+    ['/metaontoos-platform/data-api/integration/sources/'+sourceId+'/operations/'+sourceOperation.id+'/receipts/'+requestId,'GET'],
+    ['/metaontoos-platform/data-api/integration/sources/'+sourceId+'/operations/'+sourceOperation.id+'/reconcile','POST'],
+  ]);
+  assert.deepEqual(calls[0].body,{revision:1,requestId,input:{sku:'A1'}});
+  assert.deepEqual(calls[3].body,{requestId});
+  await assert.rejects(service.invokeSourceOperation(sourceId,'op_bad',{revision:1,requestId}),/参数/);
+  await assert.rejects(service.invokeSourceOperation(sourceId,sourceOperation.id,{revision:1,requestId,input:{sku:'A1',nested:{}}}),/参数/);
+  await assert.rejects(service.sourceOperationReceipts(sourceId,sourceOperation.id,{pageSize:21}),/参数/);
+  await assert.rejects(service.sourceOperationReceipts(sourceId,sourceOperation.id,{page:0}),/参数/);
+  await assert.rejects(service.sourceOperationReceipt(sourceId,sourceOperation.id,'not-a-uuid'),/参数/);
+  await assert.rejects(service.reconcileSourceOperation(sourceId,sourceOperation.id,{requestId,extra:true}),/参数/);
+  assert.equal(calls.length,4);
+});
+
+test('source saves carry declared operations and read the same declarations back',async()=>{
+  const calls=[];let answer={...operationSource,revision:2,check:null};
+  const service=createHttpDataIntegrationService({fetch:async(path,init)=>{calls.push({path,body:JSON.parse(init.body)});return response(answer);}});
+  const saved=await service.saveSource(sourceId,{name:operationSource.name,description:operationSource.description,status:'active',config:httpConfig,operations:operationSource.operations,revision:1});
+  assert.equal(saved.revision,2);assert.deepEqual(saved.operations,operationSource.operations);assert.equal(saved.operationSummary.operations,1);
+  assert.deepEqual(calls[0].body.operations,operationSource.operations);
+  answer={...operationSource,id:sourceId,revision:0,check:null};
+  await assert.rejects(service.createSource({name:operationSource.name,description:operationSource.description,status:'active',config:httpConfig,operations:[{...sourceOperation,path:'/inventory?scope=1'}],requestId}),/参数/);
 });
