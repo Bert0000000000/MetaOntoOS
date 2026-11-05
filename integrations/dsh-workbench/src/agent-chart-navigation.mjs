@@ -1,7 +1,9 @@
 import {ontologyObjectFromHash,businessObjectFromHash} from '../../../frontend/packages/workbench/src/contracts/agent-chart.mjs';
+/** The frozen legacy archive lives inside the ontology center; its explicit hash must select it. */
+export const legacyArchiveHash=hash=>typeof hash==='string'&&/^#ontology-archive(?:[?#]|$)/.test(hash.trim());
 /** Restrict chart/data navigation to the existing ontology/data centers and our exact fragments. */
 export function observeOntologyObjectNavigation(target,selectPanel){
- const panelFor=hash=>ontologyObjectFromHash(hash)?'metaontoos-center-ONTO':businessObjectFromHash(hash)?'metaontoos-center-DATA':null;
+ const panelFor=hash=>ontologyObjectFromHash(hash)?'metaontoos-center-ONTO':businessObjectFromHash(hash)?'metaontoos-center-DATA':legacyArchiveHash(hash)?'metaontoos-center-ONTO':null;
  const changed=()=>{const panel=panelFor(target.location.hash);if(panel)selectPanel(panel);};
  const clicked=event=>{
   if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
