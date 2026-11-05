@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | backend typecheck | `npx tsc --noEmit` | 0 error |
 | backend 单元全量 | `npm test` | 495 tests / 475 pass / 18 fail / 2 skip；18 项全部为既有环境守卫（AI/account DB opt-in、Dedicated acceptance database、Disposable-workspace opt-in），无产品断言失败 |
-| 前端全量 | `node --test frontend/packages/workbench/tests/*.test.mjs` | **663/663 pass** |
+| 前端全量 | `node --test frontend/packages/workbench/tests/*.test.mjs` | **668/668 pass** |
 | 前端 typecheck/build | `npm run typecheck --workspace @metaontoos/workbench` + `npm run build --prefix frontend` | 0 error / build ✓ |
 | 宿主全量 | `node --test integrations/dsh-workbench/test/*.test.mjs` | **549 pass / 1 skip / 0 fail** |
 | 宿主 typecheck | `npm run typecheck` | 0 error |

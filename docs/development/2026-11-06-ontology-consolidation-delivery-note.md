@@ -24,7 +24,7 @@
 
 - **真实数据库 41/41**（一次性库+隔离 namespace）：R1/R2/R3 5/5、采纳 create 5/5、link 成功 4/4、relation/semantic 7/7、模型影响 4/4、注册上下文 4/4、api/modeling/recognition 12/12。
 - **浏览器（真实 Playwright，隔离环境）**：Phase 1 工作台 9/9；Phase 3 单一入口/深链接 7/7；采纳 create UI 4/4；最终验收 8/8；link 单来源/双来源/多候选/失败分支；影响摘要 Breaking>0 4/4。
-- **本地门禁**：backend typecheck 0；前端 663/663 + build；宿主 549 pass/1 skip；backend 全量 495/475/18（18 项均为既有环境守卫）。
+- **本地门禁**：backend typecheck 0；前端 **668/668** + build；宿主 549 pass/1 skip；backend 全量 495/475/18（18 项均为既有环境守卫）。
 - 汇总与命令：[phase4-final-local-gates.md](../verification/2026-11-06-ontology-consolidation-e2e/phase4-final-local-gates.md)；各阶段记录见 `docs/development/2026-11-0*-ontology-consolidation-phase*.md`。
 
 ## 4 如何复验
