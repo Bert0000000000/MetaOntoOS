@@ -210,3 +210,15 @@ test('ontology center defaults to model workspace, retains it when legacy is sel
  const listeners=new Map(),previous=globalThis.window;globalThis.window={location:{hash:''},addEventListener:(name,f)=>listeners.set(name,f),removeEventListener:name=>listeners.delete(name)};
  try{const props={service:await service(),legacy:React.createElement('div',null,'原建模页面')},view=driver.mount(driver.OntologyCenterPage,props);assert.ok(findDataElement(view.tree,e=>e.type===driver.OntologyModelWorkspace));dataButton(view.tree,'既有建模').props.onClick();await view.flush();assert.ok(findDataElement(view.tree,e=>e.type===driver.OntologyModelWorkspace));assert.equal(findDataElement(view.tree,e=>e.props['aria-label']==='本体模型工作区容器').props.hidden,true);for(const hash of ['#ontology-recognition=11111111-1111-4111-8111-111111111111','#ontology-object=product-1']){dataButton(view.tree,'本体模型').props.onClick();await view.flush();globalThis.window.location.hash=hash;listeners.get('hashchange')();await view.flush();assert.equal(findDataElement(view.tree,e=>e.props['aria-label']==='本体模型工作区容器').props.hidden,true);}view.unmount();}finally{globalThis.window=previous;}
 });
+
+test('an explicit archive hash mounts only the read-only archive and never the model/legacy tabs',async()=>{
+ const listeners=new Map(),previous=globalThis.window;globalThis.window={location:{hash:'#ontology-archive'},addEventListener:(name,f)=>listeners.set(name,f),removeEventListener:name=>listeners.delete(name)};
+ try{const props={service:await service(),legacy:React.createElement('div',null,'原建模页面'),archive:React.createElement('div',null,'归档页面')},view=driver.mount(driver.OntologyCenterPage,props);const archiveSection=findDataElement(view.tree,e=>e.props['aria-label']==='既有建模只读归档');assert.ok(archiveSection);assert.equal(archiveSection.props.hidden,false);assert.equal(findDataElement(view.tree,e=>e.props['aria-label']==='本体模型工作区容器').props.hidden,true);assert.ok(dataText(view.tree).includes('归档页面'));assert.equal(dataText(view.tree).includes('原建模页面'),false);
+  globalThis.window.location.hash='#ontology-object=product-1';listeners.get('hashchange')();await view.flush();assert.equal(findDataElement(view.tree,e=>e.props['aria-label']==='本体模型工作区容器').props.hidden,true,'archive entry does not fall back to the old writable legacy page');
+  view.unmount();}finally{globalThis.window=previous;}
+});
+
+test('without an archive element the archive hash cannot open a blank center',async()=>{
+ const previous=globalThis.window;globalThis.window={location:{hash:'#ontology-archive'},addEventListener:()=>{},removeEventListener:()=>{}};
+ try{const view=driver.mount(driver.OntologyCenterPage,{service:await service(),legacy:React.createElement('div',null,'原建模页面')});assert.equal(findDataElement(view.tree,e=>e.props['aria-label']==='既有建模只读归档')??undefined,undefined);assert.equal(findDataElement(view.tree,e=>e.props['aria-label']==='本体模型工作区容器').props.hidden,false);view.unmount();}finally{globalThis.window=previous;}
+});
