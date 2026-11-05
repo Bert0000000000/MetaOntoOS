@@ -47,8 +47,23 @@ export const runView=(row:RunRow):DataIntegrationRun=>({
 });
 
 export interface ScheduleDataset {id:string;name:string;intervalMinutes:number;lastSuccessAt:string|null}
-/** Pure due-time computation: the scheduler itself is external and calls the idempotent startRun. */
-export function datasetSchedules(datasets:ScheduleDataset[],now:Date):{now:string;items:Array<{datasetId:string;name:string;intervalMinutes:number;lastSuccessAt:string|null;nextDueAt:string|null;due:boolean}>}{
- const items=datasets.map(dataset=>{const last=dataset.lastSuccessAt===null?NaN:Date.parse(dataset.lastSuccessAt);const next=Number.isFinite(last)?new Date(last+dataset.intervalMinutes*60_000).toISOString():null;return {datasetId:dataset.id,name:dataset.name,intervalMinutes:dataset.intervalMinutes,lastSuccessAt:dataset.lastSuccessAt,nextDueAt:next,due:next===null||Date.parse(next)<=now.getTime()};});
+export interface ScheduleState {datasetId:string;name:string;revision:number;enabled:boolean;intervalMinutes:number;lastSuccessAt:string|null}
+export interface DatasetScheduleItem {datasetId:string;name:string;intervalMinutes:number;lastSuccessAt:string|null;nextDueAt:string|null;due:boolean;slot:string;dueAt:string|null;requestId:string}
+/** A UUID-shaped but reproducible request id: one due slot maps to exactly one run request. */
+export function scheduleRequestId(datasetId:string,slot:string):string{const digest=integrationHash([datasetId,slot]);return `${digest.slice(0,8)}-${digest.slice(8,12)}-4${digest.slice(13,16)}-8${digest.slice(17,20)}-${digest.slice(20,32)}`;}
+/**
+ * Pure due-time computation: the scheduler itself is external and calls the idempotent startRun.
+ * A schedule that has succeeded once stays on `lastSuccessAt + interval` until another success
+ * advances it, so repeated polls of the same missed slot keep the same requestId.
+ */
+export function datasetSchedules(datasets:ScheduleDataset[],now:Date):{now:string;items:DatasetScheduleItem[]}{
+ const items=datasets.map(dataset=>{
+  const interval=dataset.intervalMinutes*60_000,last=dataset.lastSuccessAt===null?NaN:Date.parse(dataset.lastSuccessAt),valid=Number.isFinite(interval)&&interval>0;
+  const next=valid&&Number.isFinite(last)?new Date(last+interval).toISOString():null;
+  // A schedule that never succeeded has no anchor; use the interval-aligned clock slot instead.
+  const slot=!valid?'':next??new Date(Math.floor(now.getTime()/interval)*interval).toISOString();
+  const due=valid&&(next===null||Date.parse(next)<=now.getTime());
+  return {datasetId:dataset.id,name:dataset.name,intervalMinutes:dataset.intervalMinutes,lastSuccessAt:dataset.lastSuccessAt,nextDueAt:next,due,slot,dueAt:due?slot:null,requestId:scheduleRequestId(dataset.id,slot)};
+ });
  return {now:now.toISOString(),items};
 }

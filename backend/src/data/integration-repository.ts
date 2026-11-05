@@ -16,7 +16,7 @@ import {assertHttpCredentialScope} from './integration-access.ts';
 import type {VerifiedIdentity} from '../identity/service.ts';
 import type {PersistedCurrentSessionEvidence} from '../identity/current-session.ts';
 import {dataSessionEvidence} from './integration-session.ts';
-import {integrationHash,integrationObject,integrationUuid,integrationDatasetId,integrationRevision,integrationConflict,integrationInvalid,newDatasetId,integrationRecords as rows,sourceView,datasetView,runView,type SourceRow,type DatasetRow,type DatasetPayload,type RunRow,datasetSchedules} from './integration-records.ts';
+import {integrationHash,integrationObject,integrationUuid,integrationDatasetId,integrationRevision,integrationConflict,integrationInvalid,newDatasetId,integrationRecords as rows,sourceView,datasetView,runView,type SourceRow,type DatasetRow,type DatasetPayload,type RunRow,type ScheduleState,datasetSchedules} from './integration-records.ts';
 
 export class DataIntegrationRepository extends IntegrationStore {
  constructor(config:RuntimeConfig,connection?:IntegrationConnection,session?:PersistedCurrentSessionEvidence){super(config,connection,session);}
@@ -85,6 +85,24 @@ export class DataIntegrationRepository extends IntegrationStore {
    return datasetSchedules(result.map(row=>({id:row.id,name:row.name,intervalMinutes:Number(row.interval),lastSuccessAt:row.last_success_at===null?null:new Date(row.last_success_at).toISOString()})),new Date());
   },true);
  }
+ /** One dataset's declared schedule and last successful run; disabled datasets are returned too. */
+ scheduleState(datasetId:string):Promise<ScheduleState>{
+  integrationDatasetId(datasetId);
+  return this.transaction('read',async tx=>{
+   const [row]=rows<{id:string;revision:string|number;name:string;interval:number|null;enabled:boolean|null;last_success_at:string|Date|null}>(await tx.execute(sql`
+    select d.id,d.revision,coalesce(d.payload->>'name','') as name,
+      (d.payload->'schedule'->>'intervalMinutes')::int as interval,
+      case when d.payload->'schedule'->>'enabled'='true' then true else false end as enabled,
+      r.finished_at as last_success_at
+    from metaontoos_data.integration_datasets d
+    left join lateral (select finished_at from metaontoos_data.integration_runs where workspace_id=d.workspace_id and dataset_id=d.id and status='succeeded' and finished_at is not null order by finished_at desc limit 1) r on true
+    where d.workspace_id=${this.config.workspaceId} and d.id=${datasetId}`));
+   if(!row)throw new DomainError('数据集不存在或不在当前工作区。',404,'DATA_DATASET_NOT_FOUND');
+   return {datasetId:row.id,name:row.name,revision:Number(row.revision),enabled:row.enabled===true,intervalMinutes:Number(row.interval),lastSuccessAt:row.last_success_at===null?null:new Date(row.last_success_at).toISOString()};
+  },true);
+ }
+ /** Read a run by its caller-visible request id, so a scheduler retry can reuse the same run. */
+ scheduledRun(requestId:string){integrationUuid(requestId);return this.transaction('read',async tx=>{const [row]=rows<RunRow>(await tx.execute(sql`select * from metaontoos_data.integration_runs where workspace_id=${this.config.workspaceId} and request_id=${requestId}::uuid`));return row?runView(row):null;},true);}
  listRuns(query:{page:number;pageSize:number;datasetId?:string;status?:string}){if(query.datasetId)integrationDatasetId(query.datasetId);
   return this.transaction('read',async tx=>{const where=sql`r.workspace_id=${this.config.workspaceId}${query.datasetId?sql` and r.dataset_id=${query.datasetId}`:sql``}${query.status?sql` and r.status=${query.status}`:sql``}`;
    const [count]=rows<{total:number}>(await tx.execute(sql`select count(*)::int as total from metaontoos_data.integration_runs r where ${where}`));

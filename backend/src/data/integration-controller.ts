@@ -32,6 +32,7 @@ export function dataIntegrationController(resolve:(request:any)=>DataIntegration
   @Post('sources/:id/inspect') @HttpCode(200) inspect(@Req() r:any,@Res({passthrough:true}) response:any,@Param('id') id:string,@Query() q:Record<string,unknown>,@Body() input:any){noQuery(q);return cancellable(r,response,signal=>resolve(r).inspectSource(id,input,signal));}
   @Get('datasets') datasets(@Req() r:any,@Query() q:Record<string,unknown>){noQuery(q);return resolve(r).datasets();}
   @Get('schedules') schedules(@Req() r:any,@Query() q:Record<string,unknown>){noQuery(q);return resolve(r).schedules();}
+  @Post('schedules/run') @HttpCode(200) runSchedule(@Req() r:any,@Query() q:Record<string,unknown>,@Body() input:any){noQuery(q);return resolve(r).runSchedule!(input);}
   @Post('datasets') @HttpCode(200) createDataset(@Req() r:any,@Query() q:Record<string,unknown>,@Body() input:any){noQuery(q);return resolve(r).createDataset(input);}
   @Get('datasets/:id') getDataset(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>){noQuery(q);return resolve(r).getDataset(id);}
   @Put('datasets/:id') saveDataset(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>,@Body() input:any){noQuery(q);return resolve(r).saveDataset(id,input);}
