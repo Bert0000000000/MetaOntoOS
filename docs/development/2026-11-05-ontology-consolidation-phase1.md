@@ -202,3 +202,23 @@ digest equality (definition vs reprojected): true d4c5652b82eb8286
 
 **结论：** 本分支没有已知未修复的 Phase 1 回归（bound-data 回归已修复）；完整 test:db 仍红的部分为基线既有/本地环境差异，需要 CI 作为最终判定；Phase 1 退出条件中的“完整 test:db 全绿”尚未达成。
 
+## 12 Phase 1 退出浏览器走查（2026-11-06，browser-e2e 并行完成）
+
+**结论：** Phase 1 退出条件“打开含 sections 模型 → 编辑对象/属性 → 校验 → 发布新版本 → 消费者读到新版本 → activateModel 回退”已用**真实 Playwright 浏览器**在隔离环境达成（9/9 checks），另有服务层链路交叉证据。详见 [Phase 1 端到端验证报告](../verification/2026-11-06-ontology-consolidation-e2e/report.md)。
+
+**隔离环境（固定实例零写/零重启）：** 一次性 PG（45 迁移）+ 隔离 Neo4j namespace `p1-e2e-<hex>` + 后端 3567 + 官方 dsh 平台 3568 + 一次性库内 loopback GoTrue 协议 fixture 3569；结束后库/namespace/进程全部清理，`fixedInstanceTouched:false`。
+
+**浏览器主链路证据：**
+
+1. 唯一本体工作台目录：v22 已发布 active、v23 草稿；打开 v22 显示六业务页/对象九页签，sections `[source,snapshot]`、33 对象/38 关系/211 属性。
+2. 编辑属性经 UI `saveModel`：命令体 **235,418 B → HTTP 200**；v23 revision 1→2，sections 与 typed core 均 212 属性（digest `a3e09e0b…9677`）。
+3. `checkModel` 通过 → 发布 v23：active 切 v23（rev3，sections 保留）→ 星图消费方读 v23（#stat-objects=33、#stat-properties=212）。
+4. `activateModel` 回退 v22：200 committed，active digest `1d08fce5…994c` 与种子一致、无新修订；重新加载首页消费方读回 v22（211 属性）。
+5. `failedResponses`/`pageErrors`/`consoleErrors` 全空；save/publish/activate 三条命令均 200。
+
+**期间发现并修复的产品缺陷（Lead 修复，commit `dcb2be41`）：** 前端（64→256 KiB，Task 1.1）与后端（256 KiB）已支持含 sections 的大模型命令，但宿主代理 `integrations/dsh-workbench/src/semantic-api-host.mjs` 仍按 **64 KiB** 拦截命令体，导致真实模型 235 KB 保存被 413 挡在后端之前。已统一为 256 KiB 并补宿主测试（200 KiB 信封转发成功、>256 KiB 才 413），浏览器复验保存 200。
+
+**未验证边界（如实标注）：** 认证为 loopback GoTrue 协议 fixture（本机等价，不代表企业 SSO/生产）；数据中心消费者影响摘要接口 Phase 1 未接入（发布核对显示明确未接入）；`#ontology-object=` 自动打开对象版本等深链接浏览器行为属 Phase 3；星图 live snapshot 无 active 回退 push 失效、需重新加载首页（已知行为）。固定实例仍运行 `4189d2b8`，未重启/未重建。
+
+**Phase 1 退出状态更新：** 浏览器隔离走查已完成；完整 `npm run test:db` 仍受基线既有/本地环境差异影响（§11），CI 四门待账单恢复后作为最终判定。因此 Phase 1 可视为“代码与浏览器验收完成、CI 门禁待复核”，不在本机宣称全绿。
+

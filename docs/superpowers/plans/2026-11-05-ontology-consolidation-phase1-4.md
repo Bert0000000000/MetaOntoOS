@@ -31,17 +31,17 @@
 | Task 1.5 `activateModel` 回退 | ✅ 2026-11-05 | commit `d38fa541`；内核/平台/控制器/前端契约/宿主回执校验 + 外部契约文档；单测覆盖指针切换/幂等/未发布/权限/并发冲突 |
 | Task 1.6 消费方读源迁移 | ✅ 2026-11-06 | commit `d04b08cc`；应用中心/图表/星图/数据中心血缘读内核 active；宿主 584 pass/1 skip；记录 §8 |
 | Task 1.7 旧建模只读开关 + 归档骨架 | ✅ 2026-11-06 | commit `ef26c9ac`（410/配置/归档页）+ `00dda289`（`#ontology-archive` 显式挂载）；记录 §7/§9 |
-| Task 1.8 Phase 1 收口与门禁 | ⏳ 进行中 | 代码/单元/宿主/真库聚焦门禁已绿（记录 §9）；**剩余**：隔离环境浏览器端到端走查、完整 `npm run test:db` 与 CI 四门（需构建/启动隔离预览，不重启固定实例） |
+| Task 1.8 Phase 1 收口与门禁 | 🟡 本机可完成项已完成；CI 待复核 | 代码/单元/宿主/真库聚焦门禁绿；**隔离环境真实浏览器 E2E 9/9 PASS**（sections 保存/发布/消费/回退，Phase 1 记录 §12 + [验证报告](../verification/2026-11-06-ontology-consolidation-e2e/report.md)）；修复宿主 64 KiB→256 KiB 命令体缺陷（`dcb2be41`）；完整 `test:db` 受基线既有/本地环境差异未全绿（Phase 1 记录 §11），CI 四门待账单恢复 |
 | Phase 2 dry-run 工具（状态机/报告/CLI） | ✅ 2026-11-06 | `backend/src/ontology-kernel/legacy-migration.ts` + `backend/scripts/migrate-ontology-legacy-to-kernel.ts` + 10/10 单测；固定实例真实 dry-run = `already-consolidated`，digest `d4c5652b82eb…`，`writesPerformed=0`；记录 [Phase 2 开发记录](../development/2026-11-06-ontology-consolidation-phase2.md) |
 | Phase 2 apply 写路径 | ⛔ 未实现（需用户批准 dry-run 报告后另行开工） | `--apply` 明确拒绝（exit 2）；隔离 namespace apply 演练待批准 |
 | Phase 3 起点：图表对象深链接入内核工作台 | ✅ 2026-11-06 | commit `90b51767`：`#ontology-object=` 不再落旧页，改为打开唯一工作台并选中对象类型（`initialObjectId`）；`#ontology-recognition=` 在识别面板落地前保留 legacy 回退；同时修复 chart-host 迁移导致的 bound-data 测试回归（13/13） |
 | Phase 1 完整 test:db | ⚠️ 已执行，未全绿（基线既有/本地环境差异） | 227 tests/204 pass/21 fail；bound-data 回归已修复；data-integration-contract 在基线 main@e73603e7 上同样 4/14 fail；其余待 CI 复核。详见 Phase 1 记录 §11 |
 | Phase 3 数据中心业务对象深链接 | ✅ 2026-11-06 | commit `b54f4ffe`：`#data-object=` 导航 DATA 面板，仅在内核已发布目录校验后打开只读对象详情；契约/导航/semantic 测试全绿。详见 [Phase 3 记录](../development/2026-11-06-ontology-consolidation-phase3.md) |
-| Phase 3 待办 | ⏳ | 移除 legacy tab（待浏览器走查/迁移验收）、识别面板落地、dataPreview/影响摘要接线、图表实例切数据中心契约、深链接浏览器走查 |
+| Phase 3 待办 | ⏳ | 移除 legacy tab（迁移验收后可做）、识别面板落地、dataPreview/影响摘要接线、图表实例切数据中心契约、`#ontology-object=` 未打开模型时的自动选中行为浏览器走查 |
 
 ## Phase 1–3 状态（2026-11-06）
 
-Phase 1 Task 1.1–1.7 已实现并提交；完整 `test:db` 已执行：bound-data 的 chart-host 迁移回归已修复，其余红项与基线 `main@e73603e7` 对照一致或属本地环境差异，待 CI 最终判定；浏览器隔离走查仍未做。Phase 2 dry-run 工具与真实只读报告已完成（状态机含 `needs-activation` 补充），`--apply` 未实现。Phase 3 已开始：`#ontology-object=` 图表深链接已路由到唯一内核工作台并选中对象类型（commit `90b51767`）；剩余 legacy tab 移除、识别面板、数据中心对象深链接与 dataPreview/影响摘要接线。
+Phase 1 Task 1.1–1.7 已实现并提交；**隔离环境真实浏览器 E2E 已完成 9/9**（含 sections 保存→发布→消费→activateModel 回退，认证为 loopback fixture 的本机等价验收），期间修复宿主代理 64 KiB 命令体缺陷（`dcb2be41`）。完整 `test:db` 已执行：bound-data 的 chart-host 迁移回归已修复，其余红项与基线 `main@e73603e7` 对照一致或属本地环境差异，待 CI 最终判定。Phase 2 dry-run 工具与真实只读报告已完成（状态机含 `needs-activation` 补充），`--apply` 未实现。Phase 3 已开始：图表对象深链接与数据中心业务对象深链接（`#data-object=`）已落地；剩余 legacy tab 移除、识别面板、dataPreview/影响摘要接线与深链接浏览器行为。
 
 ## 0 全局约束（每个任务都适用）
 
