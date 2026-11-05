@@ -1,6 +1,6 @@
 # 数据中心能力补全与生产就绪迭代计划
 
-日期：2026-11-03（更新至 2026-11-05）。状态：**R0a/R0b/R0b2 已合并；R2a/R2b 已上线生产（`6bf19bbe`）；2026-10-27 走查修复已全部合并 main（12 已修复/3 部分/7 未决）；R2c（`a6cbf0ae`）、R1b（`d70cf4d1`）、R2d（`e233a65e`）、R3a 数据契约（`83f0dedd`）、R3b 影响分析（`24de9c4c`）、R3c 质量规则（`679bb510`）、R3d SLO（`0b880ebf`）、R4a 运算工作区（`0e4f663c`）、R4b 列式多来源（`98f5e2dd`）、R4c 计算定义（`07131f6a`）、R4d 指标语义层（`e5712401`）均已按用户授权合并 main（本地全量验证通过，CI 待账单恢复）。⚠️ GitHub Actions 因私有仓库账单/支出上限停摆，main CI 仍红，生产未发布新 main。**
+日期：2026-11-03（更新至 2026-11-05）。状态：**R0a/R0b/R0b2 已合并；R2a/R2b 已上线生产（`6bf19bbe`）；2026-10-27 走查修复已全部合并 main（12 已修复/3 部分/7 未决）；R2c（`a6cbf0ae`）、R1b（`d70cf4d1`）、R2d（`e233a65e`）、R3a 数据契约（`83f0dedd`）、R3b 影响分析（`24de9c4c`）、R3c 质量规则（`679bb510`）、R3d SLO（`0b880ebf`）、R4a 运算工作区（`0e4f663c`）、R4b 列式多来源（`98f5e2dd`）、R4c 计算定义（`07131f6a`）、R4d 指标语义层（`e5712401`）均已按用户授权合并 main（本地全量验证通过，CI 待账单恢复）；R4e 数据服务发布面（迁移 0039）本地验证完成，待合并。⚠️ GitHub Actions 因私有仓库账单/支出上限停摆，main CI 仍红，生产未发布新 main。**
 依据：[目标差距分析](../discussions/2026-11-03-data-center-gap-analysis.md)、[功能架构 DATA-01–09](../architecture/functional-architecture-v0.1.md)、[目标数据库架构 0.2](../specs/2026-10-21-ontology-first-database-design.md)、[数据层目标迭代计划](2026-10-30-data-layer-target-iterations.md)、[生产 P0 清单](2026-11-03-data-center-production-p0.md)、[行业基线](../research/2026-11-03-data-platform-landscape.md)。
 执行方式：Claude Code 按轮次开发，Lead 复核每轮证据；跨轮次不并行改同一文件。
 
@@ -33,7 +33,7 @@
 | **R1** | 生产基线：备份/回滚/可观测/权限/延迟 | — | D3/D4/D5/D6 | E6/E10/E11/E12（部分可在前） | **部分完成**：R1b 指标/告警已合并（本地），生产 Prometheus 未接入；备份/恢复演练、按对象 ACL、延迟与 P0 输入待续 |
 | **R2** | 数据集成纵深：连接器/增量/漂移/映射变换/调度 | DATA-01/02/03 | — | 无（真实源 UAT 需 E7） | **完成（T2.1–T2.6 已实现）**：R2a/R2b 上线生产；R2c/R2d 已合并 main（本地验证，CI 待账单）；真实源 UAT 需 E7 |
 | **R3** | 治理与契约：质量/契约/SLO/影响分析 | DATA-07/09.03 | — | R2 | **完成（payload 版，2026-11-05）**：R3a 契约 `83f0dedd`、R3b 影响分析 `24de9c4c`、R3c 质量规则 `679bb510`、R3d SLO `0b880ebf` 均已合并（本地验证；CI 待账单）；T3.5 事件与独立表版本待 CI 恢复后的 R3e |
-| **R4** | 运算与服务：计算定义/指标语义层/服务发布 | DATA-04/06.04 | — | R3 | **进行中（2026-11-05）**：R4a 运算工作区 `0e4f663c`、R4b 列式快照多来源（迁移 0036）`98f5e2dd`、R4c 计算定义（迁移 0037）`07131f6a`、R4d 指标语义层（迁移 0038）`e5712401` 已合并；T4.1/T4.3/T4.5 完成；T4.4 服务发布面待续 |
+| **R4** | 运算与服务：计算定义/指标语义层/服务发布 | DATA-04/06.04 | — | R3 | **完成（本地，2026-11-05；R4e 待合并）**：R4a 运算工作区 `0e4f663c`、R4b 列式快照多来源（迁移 0036）`98f5e2dd`、R4c 计算定义（迁移 0037）`07131f6a`、R4d 指标语义层（迁移 0038）`e5712401`、R4e 数据服务发布面（迁移 0039，本地验证待合并）已实现；T4.1/T4.3/T4.4/T4.5 完成 |
 | **R5** | 平台记录与源操作 | DATA-05/08 | — | R4（与应用中心协同） | 待 R4 |
 | **R6** | 运行与调度：执行器/分区回填/事件/告警 | DATA-09 | — | R3/R5 | 待 R5 |
 | **R7** | 迁移与 UAT | — | D7/D8/P3–P5 | E7/E8/E9/E12 + R0–R6 | 待输入 |
@@ -162,7 +162,7 @@ R1 中不依赖用户输入的部分（备份演练脚本、回滚演练、告�
 | T4.1 | 计算定义：保存的查询/表达式/join（输入资产+版本+分区）、执行、结果数据集、血缘、执行证据 | **完成（2026-11-05，R4c，迁移 0037）**：声明式查询/等值 join + 有界执行 + compute-result 结果快照/血缘/证据；保存→执行→结果复用、跨资产 join、来源/结果超限拒绝均真库验证；任意表达式/调用方 SQL 明确不做 |
 | T4.2 | 数据运算独立工作区入口（与六工作区口径一致，不新建平行目录） | 前端入口 + 浏览器走查 |
 | T4.3 | 指标语义层：measure/dimension/filter 定义 + 版本 + 服务端编译（注入 workspace 谓词与字段掩码），禁止调用方自带 SQL | **完成（2026-11-05，R4d，迁移 0038）**：声明式 measure/dimension/filter/grain + 不可变版本历史 + 服务端编译聚合（只允许声明列过滤/分组）+ 版本 diff（BREAKING/COMPATIBLE）+ 同输入一致性对比；真库验证 CRUD/CAS/历史不可变/查询/diff/一致性/停用/回滚探针；任意 SQL/表达式明确不做 |
-| T4.4 | 数据服务发布面：契约发布、消费方注册、调用证据、配额 | 服务目录页 + 消费方调用记录 |
+| T4.4 | 数据服务发布面：契约发布、消费方注册、调用证据、配额 | **完成（2026-11-05，R4e，迁移 0039）**：只读契约草稿/发布/停用 + 不可变发布版本 + 消费方 pending/active/revoked + 每小时配额 + requestId 幂等 + 服务级调用证据；工作台服务目录页（发布/消费方审批/调用测试/调用记录/配额）；真库验证 CRUD/CAS/发布版本不可变/配额/幂等/失败证据/回滚探针；任意调用方 SQL/表达式明确不做 |
 | T4.5 | 列式快照扩展：支持 dataset/mapping 结果来源；快照删除/重建；与源查询一致 | **完成（2026-11-05，R4b）**：多来源导出 + 一致性核对（迁移 0036） |
 
 **完成条件：** DATA-04.01–04 全部“完全”；指标查询 API 有真实用例。
@@ -645,3 +645,20 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 **提交：** `ae2ce424`（迁移 0038）、`a811b51f`（后端定义/版本/编译查询）、`b8091704`（宿主白名单）、`6cd7b122`（工作台）；测试与文档随 R4d 记录提交。
 
 **合并：** PR #32 → merge `e5712401`（经用户授权，账单停摆期间合并）；Lead 在合并内容上复跑：backend typecheck 0、metric 单元 6/6、一次性库迁移+指标 2/2（含回滚探针）、宿主 data-api 30/30、frontend 615/615 + build、宿主 572 pass/0 fail/1 skip。
+
+### R4e（2026-11-05，本地验证完成，待合并；迁移 0039）
+
+**分支：** `feat/r4e-data-services`（基线 `main` = `bd4403a4`，含 R4d 合并 `e5712401` 与其后文档）。范围：T4.4 数据服务发布面——只读契约草稿/发布/停用、不可变发布版本、消费方注册与批准、每小时配额、幂等调用与调用证据、工作台服务目录页；宿主白名单；迁移 `0039_data_services.sql`（manifest `data` 组，排在 0038 之后）。不改已应用迁移；不提供调用方 SQL/表达式。
+
+**实现：**
+- 迁移 0039（add-only）：`data_services`（revision/CAS、definition JSON、digest、draft/published/retired、published_at）与不可变 `data_service_versions`（PK `(workspace, service, revision)`、触发器拒绝任何角色改写）；`data_service_consumers`（pending/active/revoked、`quota_per_hour` 0–1,000,000，0=不限）；`data_service_invocations`（succeeded/failed/denied/quota_exceeded、唯一 `(workspace,service,consumer,request_id)` 幂等、`(workspace,service,at desc)` 索引、evidence JSON）；四表 RLS FORCE + workspace 策略；回滚注释完整。
+- 定义严格校验：未知键/上限（列 50、过滤 20、`in` 100、`maxRows` 1–1000、说明 500）；来源 `asset/dataset/metric/compute`，指标/计算可固定版本；列必须存在于当前（已按身份掩码）来源结构，指标来源列=已声明度量/维度标识，计算来源列=编译输出列；过滤只能引用可读来源/契约输出列；无调用方 SQL/表达式。
+- 生命周期：POST 草稿 r1；PUT 带 revision CAS，草稿 r+1，已发布修改生成新草稿并清空 `published_at`，停用后拒绝修改；publish 校验来源仍可用并写不可变版本；retire 幂等且历史保留。版本触发器即使 admin 也不能 UPDATE/DELETE。
+- 消费方与调用：注册默认当前身份、非创建者只能注册自己；approve/revoke 仅创建者；仅 published + active 可调用；消费方行 `FOR UPDATE` 后统计最近 60 分钟成功调用，超限写 `quota_exceeded` 并返回 429；requestId 幂等（重复返回冻结结果/同一错误、不重复计数）；失败写 `failed`/`denied` 证据，不伪装成功。
+- 工作台：数据服务页新增服务目录面板（列表/创建编辑草稿/发布停用/消费方注册批准撤销/配额用量/调用测试/调用记录分页/错误态/空态），不提供任意表达式；宿主白名单新增服务、消费方、调用与记录路由并严格校验查询参数。
+
+**验证（真实运行，2026-11-05）：** backend typecheck 0；`tests/service-catalog.test.ts` **6/6**；一次性库 `tests/data-services.test.ts` **2/2**（迁移+回滚探针、CRUD/CAS、发布不可变版本、消费方状态、调用成功/幂等/未发布/未批准/超配额/失败证据、并发同 requestId 只落一条与配额竞争不超上限、指标与计算来源、调用记录分页与时间过滤、只读消费方历史隔离）；宿主 data-api **31/31**；frontend typecheck 0、工作台 **621/621**、build 通过；宿主 typecheck 0；`tests/http-data-service.test.mjs` **13/13**（新增 2）；`npm test --prefix backend` **453 / 436 pass / 17 fail**（全部为既有验收库环境守卫）。未执行 `dev:restart`/`migrate:*`；未做浏览器走查；CI 未运行（账单停摆）；完整 `test:db` 未在本地运行（scratch harness 只覆盖迁移与定向用例）。详见 `docs/development/2026-11-05-r4e-data-services.md`。
+
+**边界：** 来源沿用 R4c 的 `asset`/`integration_datasets`、指标与计算定义；真实 Neo4j/HTTP 来源未在运行实例直播验证；配额是滑动 60 分钟而非自然小时，只统计 succeeded；调用结果冻结在 evidence（≤1 MiB，列表不返回正文）；未发布/未批准在写记录前拒绝，`denied` 用于执行期 403；指标契约列是度量/维度标识，过滤仍引用来源列；计算来源只能固定当前修订；调用请求内同步执行，10 万级数据量耗时未实测；harness 与固定实例环境存在差异。
+
+**提交：** `79cb12e1`（迁移 0039）、`71255e5e`（后端/契约/宿主/单元与 HTTP 测试）、`98ca61dd`（工作台与组件测试）、`a06eddba`（调用事务隔离）、`902561c8`（配额窗口收敛）、`21e60c77`（一次性库真库用例）；文档随 R4e 记录提交。
