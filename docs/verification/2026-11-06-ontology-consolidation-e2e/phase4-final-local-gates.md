@@ -1,0 +1,59 @@
+# Phase 4 本地最终门禁与证据汇总（2026-11-06）
+
+状态：Phase 1–4 本地实现与本地验收完成；生产发布/CI 四门/`--apply` 仍需外部批准。固定实例（`4189d2b8`）未重启、固定库/内核零写入。
+
+## 1 本地门禁（本分支 HEAD，2026-11-06）
+
+| 门禁 | 命令 | 结果 |
+| --- | --- | --- |
+| backend typecheck | `npx tsc --noEmit` | 0 error |
+| backend 单元全量 | `npm test` | 495 tests / 475 pass / 18 fail / 2 skip；18 项全部为既有环境守卫（AI/account DB opt-in、Dedicated acceptance database、Disposable-workspace opt-in），无产品断言失败 |
+| 前端全量 | `node --test frontend/packages/workbench/tests/*.test.mjs` | **663/663 pass** |
+| 前端 typecheck/build | `npm run typecheck --workspace @metaontoos/workbench` + `npm run build --prefix frontend` | 0 error / build ✓ |
+| 宿主全量 | `node --test integrations/dsh-workbench/test/*.test.mjs` | **549 pass / 1 skip / 0 fail** |
+| 宿主 typecheck | `npm run typecheck` | 0 error |
+
+## 2 一次性库 + 隔离 namespace 证据（串行，全部 exit 0）
+
+| 证据 | 测试 | 结果 |
+| --- | --- | --- |
+| R1/R2/R3 回滚演练 | `tests/ontology-rollback-drill.test.ts` | 5/5 pass |
+| 采纳 create + outbox→draft | `tests/recognition-kernel-adoption-channel.test.ts` | 5/5 pass |
+| link-existing 成功路径 | `tests/recognition-kernel-adoption-link-channel.test.ts` | 4/4 pass |
+| relation/semantic 采纳 | `tests/recognition-kernel-adoption-relation-semantic.test.ts` | 7/7 pass |
+| 模型影响摘要真实 DB | `tests/model-impact-http.test.ts` | 4/4 pass |
+| 注册读取契约 | `tests/registration-context.test.ts` | 4/4 pass |
+| api/modeling-repository/recognition-api | `tests/api.test.ts` + `tests/modeling-repository.test.ts` + `tests/recognition-api.test.ts` | 12/12 pass |
+
+合计 **41/41 pass**；每次运行后库/namespace 清理，`backend/.local` 配置恢复 pristine（`/postgres:3106`），固定实例零写入。
+
+## 3 隔离浏览器验收（真实 Playwright，一次性库+隔离 namespace+fixture 登录）
+
+| 验收 | 结果 | 证据 |
+| --- | --- | --- |
+| Phase 1 内核工作台（编辑/保存/发布/消费方读新版本/activateModel 回退） | 9/9 PASS | `phase1-*.png` / `report.md` |
+| Phase 3 单一入口/深链接/归档 | 7/7 PASS | `phase3-single-entry-report.md` |
+| 识别审核+采纳 create | UI 4/4 + 内核 PASS | `phase3-adoption-report.md` |
+| Phase 3/4 最终验收（单入口/深链接/归档/create/影响摘要） | 8/8 PASS | `phase4-final-report.md` |
+| link-existing 单来源提交 | 3/3 + 内核 PASS | `phase4-final-link-submit-kernel.json` |
+| link-existing 双来源提交 | 3/3 + 内核 PASS | `phase4-link-multi-source-kernel.json` |
+| link-existing 多候选同时关联 | 3/3 + 内核 PASS | `phase4-link-multi-candidate-kernel.json` |
+| link-existing 失败分支（LINK_IDENTITY_INVALID） | 5/5 PASS | `phase4-link-failure-report.md` |
+| 影响摘要 Breaking>0 + 多 mapping_run | 4/4 PASS | `phase4-impact-breaking-report.md` |
+
+所有浏览器运行 `fixedInstanceTouched:false`、进程/库/namespace 清理完毕，证据无 secret。
+
+## 4 未完成 / 未验证（不冒充生产就绪）
+
+1. **CI 四门**：GitHub Actions 因私有仓库账单停摆，`main` 未在 CI 跑绿；本地等价门禁已绿，但生产发布工作流仍会拒绝。
+2. **生产演练**：R1/R2/R3 仅本地隔离证据；生产回滚/归档恢复演练需备份窗口与用户批准；生产数据量下的语义对象 p95、影响扫描 200-run 截断未复测。
+3. **迁移 apply**：dry-run 真实只读报告已完成（`already-consolidated`，writesPerformed=0）；`--apply` 未实现/未执行，需用户明确批准与迁移窗口。
+4. **固定实例**：仍运行 `4189d2b8`（旧 revision），未 `dev:restart`/重建；新代码未在生产/固定实例生效。
+5. **真实上传解析链路**：浏览器证据用真实 registration API + 一次性库构造的解析数据集（非真实用户上传→Python 引擎解析→候选全链路）。
+6. **link 其余边界**：`LINK_BINDING_CONFLICT`/`LINK_REQUIRED_MAPPING`/`LINK_SOURCE_CHANGED` 浏览器端、失败后修正重试成功闭环未构造；3+ 候选/候选间依赖未验证。
+7. **旧接口周期删除**：旧写路由仍保留 410 兼容；`GET /api/ontology/model` 仅 archive 使用（计划允许）；一个发布周期后按恢复计划删除。
+8. **全量 `test:db`**：完整套件仍有基线/环境失败；本次以串行聚焦真库 41/41 + 隔离浏览器覆盖收敛核心路径。
+
+## 5 结论
+
+本分支已把**本体中心收敛 Phase 1–4 的本地实现、测试与隔离验收**做到可复核状态：内核唯一模型权威、整模型不可变版本+sections 保真、用户写只经内核命令（410 退役/outbox 幂等）、单一工作台入口、只读归档、消费方读源迁移、R1/R2/R3 回滚演练、link-existing/create/relation/semantic 采纳、模型影响摘要均通过真实数据库或真实浏览器证据。剩余项均依赖外部审批/生产环境/CI 账单，不能在本分支内宣称生产就绪。

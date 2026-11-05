@@ -600,15 +600,15 @@ Phase 1 Task 1.1–1.7 已实现并提交；**隔离环境真实浏览器 E2E �
 
 - [x] 本体中心只有一个建模入口；不存在双入口。✅ Phase 3 单一入口（commit `a004b5f4`）+ 隔离浏览器 7/7 PASS（`phase3-single-entry-report.md`）。
 - [x] 当前旧建模工作模型/草稿去向明确：模型已在内核（本地已发布基线）；草稿/历史只读归档，清单与所有权说明。✅ `/ontology-archive` 只读归档 + `export-legacy-ontology-archive.ts`/`verify`（14 表，固定实例只读证据）→ [Phase 4 记录 §2](../development/2026-11-06-ontology-consolidation-phase4.md)。
-- [x] 识别/图表在新归属可用，旧深链接全部重定向且无空白；识别采纳 create 路径浏览器端到端 PASS；**`link-existing` 仍为后端实现中（task-24）/前端待接**。⚠️ 部分：`#ontology-object=`/`#ontology-recognition=`/`#data-object=`/`#ontology-archive` 浏览器 7/7；图表抽屉已切数据中心语义契约。
+- [x] 识别/图表在新归属可用，旧深链接全部重定向且无空白；识别采纳 create 与 `link-existing`（单来源/双来源/多候选/失败分支）后端、前端、服务层、浏览器均验证；最终隔离浏览器 8/8 PASS。✅ 深链接/归档/图表抽屉/采纳 create/link submit/multi-source/multi-candidate/failure 均有证据；详见 [最终本地门禁汇总](../verification/2026-11-06-ontology-consolidation-e2e/phase4-final-local-gates.md)。
 - [x] 旧 PG 数据只读冻结、导出/校验恢复脚本可用；不删除数据。✅ 归档导出/校验真实只读证据（文件 sha256/14 表 digest/内核 active 一致）。
-- [~] 已发布模型消费（数据中心语义目录/映射/影响分析、应用中心提案、AI 工具）读新 active 版本正常；影响分析无未解释 BREAKING。⚠️ 应用中心/图表/星图/数据中心血缘已迁移并有 E2E；模型级影响摘要已实现（真实 DB 证据 4/4），但 AI 工具消费者范围与生产数据量下的 BREAKING 清单未验证。
+- [~] 已发布模型消费（数据中心语义目录/映射/影响分析、应用中心提案、AI 工具）读新 active 版本正常；影响分析无未解释 BREAKING。⚠️ 应用中心/图表/星图/数据中心血缘已迁移并有 E2E；影响摘要真实 DB 4/4 + Breaking>0/多 run 浏览器 4/4；**AI 工具无持久化模型引用，明确范围外**（不伪造 0 风险）；生产数据量下 BREAKING 未验证。
 - [~] 迁移 dry-run 报告经用户确认；若执行 apply，前后逐类计数差异 0 未解释项 + 内核新版本发布并 active。⚠️ dry-run 已生成真实只读报告（`already-consolidated`，writesPerformed=0）；按约束 **apply 未实现/未执行**，等待用户明确批准。
 - [x] 回滚演练 R1/R2/R3 通过。✅ 隔离证据 `ontology-rollback-drill.test.ts` 5/5 pass（R1/R2/R3；生产演练待备份窗口）。
-- [~] 门禁全绿：typecheck（backend/frontend/宿主）、backend 单测、一次性库真库、前端测试、宿主测试、frontend build、CI 四门。⚠️ 本地 typecheck/聚焦真库/前端/宿主/build 绿；全量 `npm test` 17 项既有环境守卫失败、完整 `test:db` 仍有基线/环境失败、CI 四门因 GitHub 账单未跑；需 CI 最终判定。
+- [~] 门禁全绿：typecheck（backend/frontend/宿主）、backend 单测、一次性库真库、前端测试、宿主测试、frontend build、CI 四门。⚠️ 本地 typecheck/前端 663/宿主 549/聚焦真库 41/41/build 全绿；全量 `npm test` 495/475/18（18 项全为既有环境守卫）；完整 `test:db` 与 CI 四门仍受环境/账单限制，需 CI 最终判定。
 - [x] 生产执行/write 路径/生产数据库操作均未在未经批准时发生；证据记录完整。✅ 本分支仅写任务分支/本地一次性库+隔离 namespace；固定实例与生产库零写入，`dev:status` 仍 `4189d2b8`。
 
-**结论：** 本地可完成项已全部落地；剩余为 `link-existing`（进行中）、AI 影响消费者范围、apply 用户批准、生产演练/CI 四门。
+**结论：** Phase 1–4 本地实现、测试与隔离验收已完成（最终本地门禁汇总见 phase4-final-local-gates.md：真库 41/41、浏览器多轮 PASS）；剩余为外部依赖：apply 用户批准、CI 四门/账单、生产演练与固定实例发布、真实上传解析链路/其余 LINK_* 分支。
 
 ## 7 风险登记
 
