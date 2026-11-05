@@ -32,7 +32,7 @@
 | **R0c** | 合并 + 最新 main 上生产 | — | D6 | R0b2 + 用户批准 | **待发布批准** |
 | **R1** | 生产基线：备份/回滚/可观测/权限/延迟 | — | D3/D4/D5/D6 | E6/E10/E11/E12（部分可在前） | **部分完成**：R1b 指标/告警已合并（本地），生产 Prometheus 未接入；备份/恢复演练、按对象 ACL、延迟与 P0 输入待续 |
 | **R2** | 数据集成纵深：连接器/增量/漂移/映射变换/调度 | DATA-01/02/03 | — | 无（真实源 UAT 需 E7） | **完成（T2.1–T2.6 已实现）**：R2a/R2b 上线生产；R2c/R2d 已合并 main（本地验证，CI 待账单）；真实源 UAT 需 E7 |
-| **R3** | 治理与契约：质量/契约/SLO/影响分析 | DATA-07/09.03 | — | R2 | **进行中（2026-11-05）**：R3a 数据契约 `83f0dedd`、R3b 影响分析 `24de9c4c`、R3c 质量规则 `679bb510` 均已合并（payload 版，本地验证；CI 待账单）；T3.3 SLO 下一批；T3.5 事件与独立表版本待 CI 恢复 |T3.5 待 CI 恢复（需迁移 + test:db）；独立 `quality_run` 表留 R3d |
+| **R3** | 治理与契约：质量/契约/SLO/影响分析 | DATA-07/09.03 | — | R2 | **进行中（2026-11-05）**：R3a 数据契约 `83f0dedd`、R3b 影响分析 `24de9c4c`、R3c 质量规则 `679bb510` 均已合并（payload 版，本地验证；CI 待账单）；R3d-lite 资产级 SLO `fb71a564`/`154f84fe`/`e361e3e8`（分支 `feat/r3d-slo` 待合并）；T3.5 事件与独立表版本待 CI 恢复 |T3.5 待 CI 恢复（需迁移 + test:db）；独立 `asset_slo`/`slo_evaluation` 与 `quality_run` 表留 R3e |
 | **R4** | 运算与服务：计算定义/指标语义层/服务发布 | DATA-04/06.04 | — | R3 | 待 R3 |
 | **R5** | 平台记录与源操作 | DATA-05/08 | — | R4（与应用中心协同） | 待 R4 |
 | **R6** | 运行与调度：执行器/分区回填/事件/告警 | DATA-09 | — | R3/R5 | 待 R5 |
@@ -146,7 +146,9 @@ R1 中不依赖用户输入的部分（备份演练脚本、回滚演练、告�
 
 **R3b（2026-11-05）：** T3.4 影响分析已实现（只读，无迁移）；已合并 `24de9c4c`。
 
-**R3c（2026-11-05，本轮）：** T3.1 质量规则引擎已实现（payload 版，无迁移：规则/策略/最近评估存数据集 payload）；独立质量运行表、调度自动评估与 T3.3/T3.5 仍待 CI 恢复后的 R3d。
+**R3c（2026-11-05）：** T3.1 质量规则引擎已实现（payload 版，无迁移：规则/策略/最近评估存数据集 payload）；独立质量运行表与调度自动评估留 R3e。
+
+**R3d-lite（2026-11-05，本轮）：** T3.3 资产级 SLO 已实现（payload 版，无迁移：配置/最近评估/最多 20 条历史存数据集 payload；breach 指标 + 告警 + 工作台详情/编辑）。独立 `asset_slo`/`slo_evaluation` 表与调度自动评估留 R3e；T3.5 事件仍待 CI 恢复。
 
 **完成条件：** DATA-07.01–04 全部“完全”；G2/G5 有可发布制品与评估记录。
 **回滚：** 新表 add-only；规则/契约停用即回退行为；事件投影可重建。
@@ -549,3 +551,21 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 **边界：** payload 版没有独立质量运行/结果/问题表，不能跨数据集查询历史，只保留最近一次且问题样本最多 100 条；无调度自动评估；同步门禁覆盖上一可用版本，新同步取回的数据仍需再次评估；引用完整性仅同工作区、目标启用且当前结构存在目标列；正则白名单为保守启发式，长于 256 字符的值不执行匹配；warning 问题不影响整体通过。详见 `docs/development/2026-11-05-r3c-quality-rules.md`。
 
 **合并：** PR #27 → merge `679bb510`（经用户授权，账单停摆期间合并）；Lead 在合并内容上复跑：backend typecheck 0、质量域 10/10、真库质量+契约+repository 38/38、全量 448/446 pass（2 个既有专用库守卫）、frontend 587/587 + build、宿主 570 pass/0 fail/1 skip。
+
+### R3d-lite（2026-11-05，分支 `feat/r3d-slo`，待合并；CI 待账单恢复）
+
+**分支：** `feat/r3d-slo`（基线 `main` = `5ef7b412`）。范围：T3.3 资产级 SLO（freshness / volume / schema / quality 配置、评估、最近结果与有界历史、breach 指标与告警、工作台详情与编辑弹窗）；**无迁移**。SLO 配置与最近评估/历史存 `integration_datasets.payload`；独立 `asset_slo` / `slo_evaluation` 表留 R3e。
+
+**实现：**
+- 数据集 payload 新增可选 `slo`：`freshness.maxAgeMinutes`（1–525600）、`volume.minRowsPerRun`（0–1e9）/ `maxDropPercent`（0–100）、`schema.maxBreakingChanges`（0–1000）、`quality.maxIssueCount`（0–1e9）；四类至少一项，未知键/类型/非整数/越界拒绝，空配置返回 `SLO_CONFIG_EMPTY`。无配置的旧数据集完全跳过。
+- `POST /api/data/integration/datasets/:id/slo-evaluations`（`{revision}` CAS）：freshness 取最近完整成功运行完成时间；volume 比较最近/上一次成功运行行数与下降百分比（无上一成功运行 → 子项 `unknown`）；schema 取最近一次运行的契约 BREAKING 数与漂移阻断（无运行或无比较 → `unknown`）；quality 取最近一次质量评估的状态/问题数（从未评估、规则或结构变化 → `unknown`）。总体 `fail > unknown > pass`；每项含稳定 code、依据摘要、来源 runId 与数值证据。
+- 结果保存 `sloEvaluation`（最近一次）与 `sloHistory`（≤20，newest-last）；返回与上次比较的 `newFailures` / `resolved`（只有 fail→pass 才算 resolved）与 `datasetRevision`。`GET .../slo-evaluations` 返回 `{latest,history}`；列表/详情返回配置与 `sloEvaluation` 摘要（含阈值变化后的 `stale`）。
+- 新增 `metaontoos_data_slo_breaches_total{kind}`（four-kind closed set，仅评估 fail 计数）；`ops/prometheus/metaontoos-alerts.yml` 新增 `MetaOntoOSDataSloBreach`（warning，`increase(...[1h]) > 0`），告警测试引用清单同步。
+- 宿主白名单新增 `GET/POST .../slo-evaluations`；前端契约/HTTP 服务严格校验配置、评估、历史与 latest/history 一致性。
+- 工作台数据集详情新增「资产级 SLO」区块（配置摘要、最近状态、逐项证据、历史条数、与上次比较、运行/重新评估、错误码；`unknown` 显示原因）；HTTP 与 PG 编辑弹窗新增四类可选阈值编辑器，非法值保留输入并报错，无配置时不带 `slo` 键；质量规则保存保留已有 SLO 配置；窄屏单列。
+
+**验证（真实运行，2026-11-05）：** backend typecheck 0；`tests/data-slo-domain.test.ts + tests/observability-alerts.test.ts` **13/13**；真库 `tests/data-integration-slo.test.ts` **8/8**（无配置跳过、全 unknown、首次成功运行 volume/quality unknown、质量通过后 pass、行数下降 fail + breach 指标、阈值变化 stale 与 resolved、历史 5 条、CAS 冲突）；`npm test --prefix backend` **432 tests / 415 pass / 17 fail**（全部为既有验收库/`METAONTOOS_ACCEPTANCE_MUTATIONS` 环境守卫）；frontend typecheck 0、工作台 **595/595**、build 通过；宿主 typecheck 0、**571 tests / 570 pass / 1 skip / 0 fail**。未执行 `dev:restart`，新路由未在运行实例上直播验证；未做浏览器走查；CI 未运行（账单停摆）。
+
+**边界：** payload 版没有独立 SLO/评估表，只保留最近一次 + 20 条历史，不能跨数据集查询或做长期趋势；无调度自动评估，运行/质量/契约变化后需显式重评；摘要 `stale` 只反映阈值变化；schema 不向前回退到更早运行；freshness 不使用数据集 `updatedAt`；volume 使用运行物化总行数；SLO 不阻断同步（阻断仍由 qualityPolicy 与契约门禁负责）；`unknown` 不产生 breach 指标。详见 `docs/development/2026-11-05-r3d-slo.md`。
+
+**提交：** `fb71a564`（配置）、`154f84fe`（评估/指标/告警）、`e361e3e8`（工作台）。PR 待创建。
