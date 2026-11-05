@@ -6,6 +6,8 @@ import { definitionDependencies, assertNoNewDeprecatedReferences } from './model
 import { DRAFT_SEMANTIC_VERSION,semanticPinsOf } from './object-publication.ts';
 import {validateDefaultRule,validateIdentityRuntime,validatePlatformValue} from '../contracts/object-state.ts';
 export type { OntologyModel, OntologyObject, OntologyProperty, OntologyService, OntologySnapshot } from '../contracts/ontology.ts';
+/** Legacy in-memory fixture used by tests only; the product reads the kernel/archive instead. */
+export interface LegacyOntologyService {load(signal?:AbortSignal):Promise<OntologySnapshot>;[key:string]:unknown}
 export const ONTOLOGY_STORAGE_KEY = 'metaontoos-ontology-frontend-v1';
 const LEGACY_KEY = 'metaontoos-ontology-workbench-v2';
 const collections = ['objects', 'relations', 'actions', 'flows', 'bindings', 'rules', 'identityRules', 'valueRules', 'measures'] as const;
@@ -364,7 +366,7 @@ export function readOntologyFrontendModel(storage: Pick<Storage, 'getItem'>): On
 }
 
 /** Storage has no atomic cross-document transaction; commit contains no asynchronous gap. */
-export function createOntologyService(storage: Pick<Storage, 'getItem' | 'setItem'>): OntologyService {
+export function createOntologyService(storage: Pick<Storage, 'getItem' | 'setItem'>): LegacyOntologyService {
   const assertImportAvailable = () => {
     if (storage.getItem(ONTOLOGY_STORAGE_KEY) !== null) throw new Error('已有正式前端模型，旧原型导入仅允许首次初始化。');
   };
@@ -391,13 +393,13 @@ export function createOntologyService(storage: Pick<Storage, 'getItem' | 'setIte
   };
   return {
     async load(signal) { await Promise.resolve(); abort(signal); const result = read(); abort(signal); return clone(result); },
-    async save(model, expectedRevision, signal) {
+    async save(model: OntologyModel, expectedRevision: number, signal?: AbortSignal) {
       // Capture the submitted model before yielding to callers that may continue editing.
       const submitted = clone(model);
       await Promise.resolve();
       return commit(submitted, expectedRevision, 'local', signal);
     },
-    async importPrototype(expectedRevision, signal) {
+    async importPrototype(expectedRevision: number, signal?: AbortSignal) {
       await Promise.resolve(); abort(signal);
       assertImportAvailable();
       const raw = storage.getItem(LEGACY_KEY);

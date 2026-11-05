@@ -57,21 +57,19 @@ export interface OntologyObjectReference {id:string;name:string;key:string}
 export type OntologyObjectReleaseSnapshot=OntologyModel['working']&{
   references:OntologyObjectReference[];semantics:OntologyModel['semantics'];sources?:Record<string,unknown>[];
 };
-export interface OntologySnapshot {
-  schemaVersion: 1; revision: number; updatedAt: string;
-  source: 'seed' | 'local' | 'imported' | 'database'; model: OntologyModel;
-}
-export interface KernelPublication {published:true;already:boolean;modelId:string;version:string;revision:number;digest:string}
-export interface KernelMirrorStatus {configured:boolean;source:'neo4j'|'pg-bootstrap'|'none';revision:number;digest:string|null;pending:number;inSync:boolean;hasRevision:boolean}
 export interface OntologyLineageSource {sourceName:string;sourceEntity:string;sourceField:string}
 export interface OntologyLineageMeasure {measureId:string;name:string;aggregation:string}
 export interface OntologyLineageProperty {propertyId:string;name:string;type:string;origin:string;sources:OntologyLineageSource[];measures:OntologyLineageMeasure[]}
 export interface OntologyLineage {objectId:string;objectName:string;mode:'draft'|'published';modelVersion:string|null;revision:number;properties:OntologyLineageProperty[]}
+export interface OntologySnapshot {
+  schemaVersion: 1; revision: number; updatedAt: string;
+  source: 'seed' | 'local' | 'imported' | 'database'; model: OntologyModel;
+}
+/**
+ * The only legacy ontology read still consumed after the modelling page retired: the read-only
+ * archive, data center and application center open the archived snapshot. All writes now go through
+ * the semantic kernel or the data center contracts, so no legacy write/mirror/preview member exists.
+ */
 export interface OntologyService {
   load(signal?: AbortSignal): Promise<OntologySnapshot>;
-  save(model: OntologyModel, expectedRevision: number, signal?: AbortSignal): Promise<OntologySnapshot>;
-  importPrototype(expectedRevision: number, signal?: AbortSignal): Promise<OntologySnapshot>;
-  publishToKernel(expectedRevision: number, signal?: AbortSignal): Promise<KernelPublication>;
-  mirrorStatus(signal?: AbortSignal): Promise<KernelMirrorStatus>;
-  lineage(input:{objectId:string;mode?:'draft'|'published';version?:string},signal?:AbortSignal):Promise<OntologyLineage>;
 }

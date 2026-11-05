@@ -35,7 +35,7 @@ function activate(t,{denial=403,transport}={}){
    if(name.endsWith('agent-chart-navigation.mjs'))return {observeOntologyObjectNavigation:()=>noop};
    if(name.endsWith('application-navigation.mjs'))return {observeProposalNavigation:()=>noop};
    if(name.endsWith('http-application-service'))return {createHttpApplicationService:()=>({dispose:noop})};
-   if(name.endsWith('http-ontology-service'))return {createHttpOntologyServices:()=>({ontology:{load:noop},modeling:{},drafts:{}})};
+   if(name.endsWith('http-ontology-service'))return {createHttpLegacyArchiveServices:()=>({ontology:{load:noop},drafts:{}})};
    if(name.endsWith('http-ontology-kernel-service'))return {createHttpOntologyKernelService:()=>({})};
    // Model authoring is an unrelated center boundary; its account-owned session
    // is constructible and disposable, rather than the generic arrow-function stub.

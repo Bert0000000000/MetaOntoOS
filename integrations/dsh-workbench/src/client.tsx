@@ -43,7 +43,7 @@ import type {ModelDefinition} from '../../../frontend/packages/workbench/src/con
 import type {OntologySnapshot} from '../../../frontend/packages/workbench/src/contracts/ontology';
 import { ModelWorkspaceSession, bindModelWorkspaceReloadProtection } from '../../../frontend/packages/workbench/src/features/ontology/kernel/workspace-state';
 import modelWorkspaceStyles from '../../../frontend/packages/workbench/src/features/ontology/kernel/model-workspace.css';
-import { createHttpOntologyServices } from '../../../frontend/packages/workbench/src/services/http-ontology-service';
+import { createHttpLegacyArchiveServices } from '../../../frontend/packages/workbench/src/services/http-ontology-service';
 import { clearLiveOntology, configureLiveOntology, publishLiveOntology } from './framework/ontology-live-source';
 import { clearAccountEditBuffers, createIdentityFetch, platformIdentityKey } from './framework/auth-client';
 import {createHttpRecognitionService} from '../../../frontend/packages/workbench/src/services/http-recognition-service';
@@ -194,11 +194,11 @@ export function apply(ctx: Context) {
     const fetch = createIdentityFetch(() => identity, globalThis.fetch.bind(globalThis), () => generation === current);
     const kernel=createHttpOntologyKernelService({fetch}),modelWorkspace=new ModelWorkspaceSession(kernel),application=createHttpApplicationService({fetch});
     const stopModelReloadProtection=bindModelWorkspaceReloadProtection(modelWorkspace,window);
-    return { kernel,modelWorkspace,application,dispose(){stopModelReloadProtection();modelWorkspace.dispose();application.dispose();},modelSnapshot:async(signal?:AbortSignal)=>{const snapshot=await loadActiveKernelSnapshot(fetch,signal);publishLiveOntology(snapshot);return snapshot;}, query:createHttpObjectQueryService({fetch}), data:createHttpDataService({fetch}), semantic:createHttpSemanticDataService({fetch}), records:createHttpPlatformRecordsService({fetch}), dataMapping:createHttpDataMappingService({fetch}), dataIntegration:createHttpDataIntegrationService({fetch}), ai:createHttpAiService({fetch}),knowledge:createHttpKnowledgeService({fetch}), employeeRuntime:createEmployeeRuntimeDirectory({catalog:()=>ctx.remote.session.modelCatalog(),current:()=>generation===current,openWorkbench:()=>ctx.layout.selectPanel(HOME),presetCatalog:()=>ctx.remote.agentPresets.list(),presetStatus:async()=>{const response=await fetch('/metaontoos-platform/dsh-runtime',{credentials:'same-origin'});if(!response.ok)throw Error('预设状态不可用。');return response.json();},startPreset:()=>startMetaOntoOSConversation(ctx,{current:()=>generation===current})}), recognition:createHttpRecognitionService({fetch}), ontology: createHttpOntologyServices({ fetch }), shared: createHttpSharedService({ fetch }) };
+    return { kernel,modelWorkspace,application,dispose(){stopModelReloadProtection();modelWorkspace.dispose();application.dispose();},modelSnapshot:async(signal?:AbortSignal)=>{const snapshot=await loadActiveKernelSnapshot(fetch,signal);publishLiveOntology(snapshot);return snapshot;}, query:createHttpObjectQueryService({fetch}), data:createHttpDataService({fetch}), semantic:createHttpSemanticDataService({fetch}), records:createHttpPlatformRecordsService({fetch}), dataMapping:createHttpDataMappingService({fetch}), dataIntegration:createHttpDataIntegrationService({fetch}), ai:createHttpAiService({fetch}),knowledge:createHttpKnowledgeService({fetch}), employeeRuntime:createEmployeeRuntimeDirectory({catalog:()=>ctx.remote.session.modelCatalog(),current:()=>generation===current,openWorkbench:()=>ctx.layout.selectPanel(HOME),presetCatalog:()=>ctx.remote.agentPresets.list(),presetStatus:async()=>{const response=await fetch('/metaontoos-platform/dsh-runtime',{credentials:'same-origin'});if(!response.ok)throw Error('预设状态不可用。');return response.json();},startPreset:()=>startMetaOntoOSConversation(ctx,{current:()=>generation===current})}), recognition:createHttpRecognitionService({fetch}), archive: createHttpLegacyArchiveServices({fetch}), shared: createHttpSharedService({ fetch }) };
   }
   let currentServices = services();
   ctx.effect(()=>()=>currentServices.dispose());
-  let ontologyServices = currentServices.ontology, sharedService = currentServices.shared;
+  let ontologyServices = currentServices.archive, sharedService = currentServices.shared;
   configureLiveOntology(signal => currentServices.modelSnapshot(signal));
   let signOut: () => Promise<void> = async () => {};
   const listeners = new Set<() => void>();
@@ -212,7 +212,7 @@ export function apply(ctx: Context) {
       generation++;
       currentServices.dispose();
       clearLiveOntology();
-      currentServices = services(); ontologyServices = currentServices.ontology; sharedService = currentServices.shared;
+      currentServices = services(); ontologyServices = currentServices.archive; sharedService = currentServices.shared;
     }
     identity = next;
     recognitionBinding?.update();
