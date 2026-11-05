@@ -9,7 +9,7 @@ T3.4 要求「资产 → 映射 → 对象/关系 → 消费者，返回受影�
 本轮实现：
 
 - `GET /api/data/assets/:id/impact`（宿主 `GET /metaontoos-platform/data-api/assets/:id/impact`），只读。
-- 输入为数据资产身份（也允许服务层用 64 位数据集标识，集成数据集会解析为 `接口记录` 资产）；可选 `modelId` + `version` 收窄到某一模型版本。
+- 输入为数据资产身份或 64 位数据集标识（集成数据集解析为 `接口记录` 资产；文件数据集可唯一确定工作表时解析为该资产，多工作表时返回 `IMPACT_ASSET_REQUIRED`）；可选 `modelId` + `version` 收窄到某一模型版本。宿主与后端服务都接受两种标识。
 - 输出固定形状：资产、数据集、映射运行、受影响对象类型/属性、关系类型、模型版本、消费者、显式 warnings、生成时间。
 - 列级定位来自映射 plan 的 `fields[].columnId ↔ propertyId`，列名回查映射运行快照的 checkpoint/snapshot 列；文件资产回查工作表列；找不到时返回空列名并给出 `COLUMN_NAME_UNAVAILABLE`，不编造。
 - 工作台资产详情「业务关联」页新增「影响分析」区块，展示列级对应、对象/关系、模型和消费者，并区分空结果、加载、读取失败、无权限和服务未接入。
@@ -66,7 +66,7 @@ T3.4 要求「资产 → 映射 → 对象/关系 → 消费者，返回受影�
 
 ### 2.5 宿主
 
-`integrations/dsh-workbench/src/data-api-host.mjs` 只新增 `GET /assets/:id/impact` 白名单；查询仅允许 `modelId`、`version`（`version` 必须同时有 `modelId`），沿用身份头拒绝、同源、2 MiB 响应上限与超时。宿主测试新增路由与参数用例。
+`integrations/dsh-workbench/src/data-api-host.mjs` 只新增 `GET /assets/:id/impact` 白名单；`id` 可以是资产身份或 64 位数据集标识；查询仅允许 `modelId`、`version`（`version` 必须同时有 `modelId`），沿用身份头拒绝、同源、2 MiB 响应上限与超时。宿主测试新增路由、数据集标识与参数用例。
 
 ## 3 输出形状
 

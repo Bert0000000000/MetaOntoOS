@@ -521,7 +521,7 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 - `backend/src/data/impact-analysis.ts`：纯函数 `buildImpactAnalysis`（资产/数据集/映射/对象属性/关系/模型/消费者/warnings 固定形状）、`impactRunScope`（资产或数据集 + 可选模型版本过滤）、`impactRequest` / `impactServiceRequest`（参数校验）；只读 `DataImpactService` 走既有 `PlatformAuthority` 租约，先 `dataPermission(...,'read')` 再校验 `model:read`/`object:read`。
 - 列级定位：HTTP 来源按 plan `sourceRunId` 读 `integration_runs.checkpoint|snapshot.columns`，缺失回退数据集当前列并 warning；文件资产读工作表列，资产修订变化给 warning；找不到列名返回空字符串并给 `COLUMN_NAME_UNAVAILABLE`，不编造。数据字段掩码命中时列名不返回。
 - 消费者：已发布模型 `sections.source.working.actions/flows`（按 objectId/actionId）、已发布模型经语义对象/关系端点的暴露、同模型同类型的其他映射运行；明确排除 AI 员工、外部消费方、未发布草稿与跨工作区。
-- 路由 `GET /api/data/assets/:id/impact`；宿主白名单仅放行该 GET 与 `modelId`/`version` 查询；前端 `DataService.impact` + `DataImpactPanel` 挂在资产详情「业务关联」页。
+- 路由 `GET /api/data/assets/:id/impact`（`id` 可为资产身份或 64 位数据集标识）；宿主白名单仅放行该 GET 与 `modelId`/`version` 查询；前端 `DataService.impact` + `DataImpactPanel` 挂在资产详情「业务关联」页。
 - 跨存储失败显式 warning（`KERNEL_UNAVAILABLE`、`APPLICATION_SCAN_UNAVAILABLE`），映射事实仍返回。
 
 **验证（真实运行，2026-11-05）：** backend typecheck 0；新增纯函数用例 **6/6**；`npm test --prefix backend` 410 tests / 393 pass / 17 fail（全部为既有验收库/`METAONTOOS_ACCEPTANCE_MUTATIONS` 环境守卫，与本轮无关）；frontend typecheck 0、工作台 **582/582**、build 通过；宿主 typecheck 0、**570 pass / 1 skip / 0 fail**。未执行 `dev:restart`，新路由未在运行实例上直播验证；CI 未运行（账单停摆）。
