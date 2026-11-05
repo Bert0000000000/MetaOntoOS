@@ -2,7 +2,7 @@ import {readOntologyApiConfig,sessionCookieHeader} from './ontology-api-host.mjs
 import {readRequestBody,closeIncompleteRequest} from './recognition-body.mjs';
 
 const prefix='/metaontoos-platform/data-api';
-const requestBytes=16*1024,importBytes=24*1024*1024,operationBytes=64*1024,responseBytes=2*1024*1024;
+const requestBytes=16*1024,importBytes=24*1024*1024,operationBytes=64*1024,platformRecordBytes=64*1024,responseBytes=2*1024*1024;
 const requestJsonDepth=32,responseJsonDepth=requestJsonDepth+8;
 const identityHeader=/^(?:x-(?:account|user|workspace|operator|principal|tenant|role)(?:-|$)|x-forwarded-|forwarded$)/i;
 const identityFields=new Set(['workspace','workspaceid','account','accountid','user','userid','operator','operatorid','principal','principalid','tenant','tenantid','role','roles','identity','capabilities']);
@@ -53,6 +53,14 @@ function validAssetId(id){
 }
 function route(path){
  for(const [pattern,methods,kind='integration']of integrationRoutes)if(pattern.test(path))return {kind,methods};
+ // Platform record maintenance is a fixed data-center surface: type/object identity only, and the
+ // kernel write path behind it. Unknown shapes fall through to 404 instead of a generic proxy.
+ const recordHistory=/^\/records\/([^/]+)\/([^/]+)\/history$/.exec(path);
+ if(recordHistory&&validSemanticId(recordHistory[1])&&validSemanticId(recordHistory[2]))return {kind:'platformRecordHistory',methods:['GET']};
+ const record=/^\/records\/([^/]+)\/([^/]+)$/.exec(path);
+ if(record&&validSemanticId(record[1])&&validSemanticId(record[2]))return {kind:'platformRecord',methods:['GET','DELETE']};
+ const recordWrite=/^\/records\/([^/]+)$/.exec(path);
+ if(recordWrite&&validSemanticId(recordWrite[1]))return {kind:'platformRecordWrite',methods:['POST']};
  if(path==='/registrations')return {kind:'registration',methods:['POST']};
  if(path==='/assets')return {kind:'catalog',methods:['GET']};
  if(path==='/operations')return {kind:'operations',methods:['GET']};
@@ -112,6 +120,7 @@ function route(path){
  return match[2]?{kind:'rows',methods:['GET']}:{kind:'asset',methods:['GET','PUT']};
 }
 function validQuery(kind,raw,method){
+ if(kind==='platformRecord'||kind==='platformRecordHistory')return !raw;
  if(method!=='GET'||kind==='asset'||kind==='favorite'||kind==='integration'||kind==='integrationImport'||kind==='columnarVerify'||kind==='columnarDelete'
   ||kind==='computeDefinitions'||kind==='computeDefinition'||kind==='computeRunDetail'||kind==='sourceOperationReceipt'
   ||kind==='metricDefinitions'||kind==='metricDefinition'||kind==='metricVersions'||kind==='metricVersion'||kind==='metricDiff'
@@ -268,7 +277,7 @@ export function createDataApiHandler({config,authorize,origin,timeoutMs=15000}){
   try{
    let body;
    if(req.method==='PUT'||req.method==='POST'){
-    const limit=target.kind==='integrationImport'?importBytes:target.kind==='sourceOperationInvoke'?operationBytes:requestBytes;
+    const limit=target.kind==='integrationImport'?importBytes:target.kind==='sourceOperationInvoke'?operationBytes:target.kind==='platformRecordWrite'?platformRecordBytes:requestBytes;
     if(String(req.headers['content-type']??'').split(';',1)[0].trim().toLowerCase()!=='application/json')return finish(415,'请使用 JSON 业务请求。');
     // Let the bounded reader consume imports before closing a rejected large upload.
     // Closing on its headers can reset an active browser upload before it reads 413.

@@ -14,6 +14,7 @@ import {aiController} from './ai/controller.ts';
 import {DataRepository} from './data/repository.ts';
 import {dataController} from './data/controller.ts';
 import {DataImpactService} from './data/impact-analysis.ts';
+import {PlatformRecordService} from './data/platform-records.ts';
 import {DataIntegrationRepository} from './data/integration-repository.ts';
 import {DataIntegrationRuntime,DataIntegrationServiceImpl} from './data/integration-service.ts';
 import {dataIntegrationController} from './data/integration-controller.ts';
@@ -83,9 +84,9 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   const mapping=new DataMappingService(config),DataMappingController=mappingController(mapping);
   const application=new ApplicationRepository(config),ApplicationController=applicationController(application);
   const data=new DataRepository(config);
-  const impact=new DataImpactService(config);
+  const impact=new DataImpactService(config),records=new PlatformRecordService(config);
   const integration=new DataIntegrationRepository(config),integrationRuntime=new DataIntegrationRuntime();
-  const DataController=dataController((request:IdentityRequest)=>request.identity?data.forActor(request.identity):data,(request:IdentityRequest)=>new ParsedFileRegistrationRepository(request.identity?repo.forActor(request.identity):repo),detail=>{if(detail.asset.status==='disabled'&&detail.integration)integrationRuntime.cancelDataset(config.workspaceId,detail.integration.datasetId);},()=>impact);
+  const DataController=dataController((request:IdentityRequest)=>request.identity?data.forActor(request.identity):data,(request:IdentityRequest)=>new ParsedFileRegistrationRepository(request.identity?repo.forActor(request.identity):repo),detail=>{if(detail.asset.status==='disabled'&&detail.integration)integrationRuntime.cancelDataset(config.workspaceId,detail.integration.datasetId);},()=>impact,()=>records);
   const DataIntegrationController=dataIntegrationController((request:IdentityRequest)=>new DataIntegrationServiceImpl(request.identity?integration.forActor(request.identity):integration,integrationRuntime,request.identity?{...config,principalId:request.identity.principalId,sessionCreatedAt:request.identity.createdAt}:config,async()=>{if(identity)await identity.assertCurrentSession(request.headers.cookie,request.identity);}));
   const modelCalls=new ModelCallRepository(config),modelRuntime=new ModelCallRuntime();
   const AiController=aiController((request:IdentityRequest)=>request.identity?ai.forActor(request.identity):ai,(request:IdentityRequest)=>new ModelCallService(request.identity?modelCalls.forActor(request.identity):modelCalls,modelRuntime,config.modelNetwork,async()=>{
@@ -324,6 +325,6 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     return true;
   }};
   app.useGlobalGuards(guard);app.useGlobalFilters(new ApiErrors());
-  app.getHttpAdapter().getInstance().addHook('onClose',async()=>{for(const controller of recognitionRuns.values())controller.abort();recognitionRuns.clear();await Promise.all([modelRuntime.close(),integrationRuntime.close()]);await Promise.all([mapping.close(),semantic.close(),application.close(),repo.close(),shared.close(),ai.close(),data.close(),impact.close(),integration.close(),modelCalls.close(),personalAi.close(),nativeCredentials.close(),identity?.close()]);});
+  app.getHttpAdapter().getInstance().addHook('onClose',async()=>{for(const controller of recognitionRuns.values())controller.abort();recognitionRuns.clear();await Promise.all([modelRuntime.close(),integrationRuntime.close()]);await Promise.all([mapping.close(),semantic.close(),application.close(),repo.close(),shared.close(),ai.close(),data.close(),impact.close(),records.close(),integration.close(),modelCalls.close(),personalAi.close(),nativeCredentials.close(),identity?.close()]);});
   await app.init();await app.getHttpAdapter().getInstance().ready();return app;
 }
