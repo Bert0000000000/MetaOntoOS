@@ -9,6 +9,12 @@ export const sourceList={items:[httpSource],canManage:true,credentials:[{id:'sha
 export const dataset={id:datasetId,revision:0,name:'接口订单',description:'订单数据',sourceId,sourceRevision:1,sourceName:'业务接口',mode:'live',fields,status:'active',createdAt:'2026-10-20T01:00:00Z',updatedAt:'2026-10-20T01:00:00Z',currentRunId:null,lastQueryRunId:null};
 export const columns=[{id:'id',column:1,name:'编号',types:{string:1}},{id:'amount',column:2,name:'金额',types:{number:1}}];
 export const datasetDetail={dataset,source:httpSource,columns,runs:[],canManage:true};
+export const contractColumns=[{id:'/id',name:'编号',type:'unknown',nullable:true,unique:false},{id:'/payment/amount',name:'金额',type:'unknown',nullable:true,unique:false}];
+export const datasetContract={version:1,createdAt:'2026-10-20T01:00:00Z',compatPolicy:'strict',columns:contractColumns,primaryKey:[]};
+export const contractCheck={result:'UNCHANGED',changes:[],checkedAt:'2026-10-20T01:00:00Z',contractVersion:1,policy:'strict',source:'create'};
+export const contractChange={kind:'column-removed',severity:'BREAKING',column:'备注',message:'删除列 备注',noted:false};
+export const contractDataset={...dataset,contract:{...datasetContract,version:3,compatPolicy:'additive'},contractCheck:{...contractCheck,result:'COMPATIBLE',contractVersion:3,policy:'additive',source:'save',changes:[{kind:'column-added',severity:'COMPATIBLE',column:'备注',message:'新增可空列 备注（additive 策略：自动纳入）',noted:false}]}};
+export const contractDatasetDetail={...datasetDetail,dataset:contractDataset,contractHistory:[{...datasetContract,version:1},{...datasetContract,version:2,compatPolicy:'additive'}]};
 export const run={id:runId,datasetId,requestId,revision:0,kind:'query',status:'pending',attempt:1,sourceRevision:1,datasetRevision:0,credentialVersion:null,startedAt:'2026-10-20T01:02:00Z',finishedAt:null,pageCount:0,rowCount:0,complete:false,error:null,canResume:false};
 export const inspection={...httpSource.check,sourceId,columns,rows:[{row:1,values:['A1','0']}]};
 
