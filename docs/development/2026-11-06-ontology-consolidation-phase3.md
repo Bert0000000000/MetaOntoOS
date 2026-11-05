@@ -111,6 +111,13 @@
 - 测试：host 全量 **557 pass / 1 skip / 0 fail**（558）、workbench **715/715**、host/workbench typecheck 0；全仓 `.preview(` 调用点=0，抽屉源码 legacy preview 引用=0。
 - 剩余（Phase 4 关停清单）：`ontology-api-host.mjs` 旧白名单、`personal-runtime-broker.mjs` allowlist、`http-ontology-service.ts` legacy 方法定义与后端 `/modeling/preview` 路由本身（已无产品消费方，可退役删除）；浏览器抽屉 E2E 待收口。
 
+### 1.15 `link-existing` 采纳后端支持（commit `e1854674`）
+
+- **payload（向后兼容、严格 envelope）**：`candidates[]={candidateId,decision:'adopt'|'skip',mode?:'create'|'link-existing',targetObjectId?,sources?}`；link-existing（仅 adopt）必须带 `targetObjectId` + `sources:[{fileId,sheet,sourceKey,mappings:[{candidatePropertyId,targetPropertyId,sourceField}]}]`（1–10 来源、每源 1–50 映射、每源内唯一、目标+文件+工作表不可重复）；create/skip 不得携带 link 字段，旧 payload 完全不变。
+- **实现**：`contracts.ts` 新增 link 类型；`validation.ts` 严格结构/边界/唯一性；`kernel-adoption-selection.ts` 服务端翻译为 legacy selections 并预检候选存在/对象候选/目标对象在当前模型/属性存在且 kind 匹配；`repository.adoptForKernel` link 模式走 `resolveLinkDataSets`→legacy `adoptRecognitionCandidates`→`validateLinkedData`→`persistRecognitionModel`（outbox→`auto-*` draft，不 publish，operationId 幂等不变）；`kernel-adoption.ts` 映射 LINK_*/SOURCE_REGISTRATION_REQUIRED 等稳定码。
+- 测试：backend typecheck 0；新增 `recognition-kernel-adoption-link.test.ts` 5/5 + 既有 adoption/kernel-service **26/26**（create 回归、link 翻译/拒绝、命令单回执）；隔离证据 10/10（create 路径回归 + link 缺登记来源 `LINK_INVALID` 且无 outbox intent + 目标缺失早拒）。
+- 缺口：link-existing **成功路径**隔离 E2E 未覆盖（需登记文件来源+持久化原始数据集 fixture）；前端 UI 尚未发送该 payload（只支持 create）；下一步前端选择器 + 数据登记夹具。
+
 ## 2 门禁（本轮）
 
 | 门禁 | 结果 |

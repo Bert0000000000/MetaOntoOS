@@ -42,6 +42,13 @@
 - **门禁**：backend typecheck 0；一次性库聚焦（api/modeling-repository/recognition-api）**12/12 pass**（含旧路由 404 断言）；host 全量 **549 pass / 1 skip / 0 fail** + typecheck 0；workbench **664/664 pass**（715 − 51 条随旧页删除）、typecheck 0、frontend build ✓。
 - 未完成：`http-ontology-service` 旧 methods/`integrations/client.tsx` legacy service 构造清理、`personal-runtime-broker` 其余旧建模路径、浏览器走查（需 rebuild/restart）。
 
+### 1.4 legacy 前端 ontology service 收缩（commit `ab66a6e1`）
+
+- 以 grep 实际调用点为证据：保留 `OntologyService.load`（archive/DataCenter/AppPage）、`drafts.list`（archive）；删除 `modeling` 服务全部方法与 ontology `save/importPrototype/publishToKernel/mirrorStatus/lineage` 及 validator/helper。
+- `http-ontology-service.ts` 重写为 `createHttpLegacyArchiveServices`（仅 `{ontology:{load},drafts:{list}}`）；`contracts/ontology.ts` 的 `OntologyService` 收缩为 `{load}`，删除 `KernelPublication`/`KernelMirrorStatus`；删除 dead `local-preview-pagination.ts`/`local-source-response.ts` 与 `modeling-http.test.mjs`；`client.tsx` 改为 `archive: createHttpLegacyArchiveServices(...)`，无 modeling 构造；host stub 同步。
+- 门禁：workbench **648/648**（664 − 16 条 dead 用例）、host **549 pass / 1 skip / 0 fail**、host/workbench typecheck 0、frontend build ✓；证据 grep `createHttpOntologyServices`=0、产品调用 `.publishToKernel/.mirrorStatus/.importPrototype/.lineage(`=0。
+- 剩余：后端 `/api/ontology/model/*` 旧读路由仍服务 archive/DataCenter（后续阶段关停）；`services/ontology-service.ts` 内存 fixture 因被测试/seed 复用暂留；`ObjectDraftService` 契约保留（新工作台使用）。
+
 ## 2 真实只读证据（固定实例，未写入）
 
 命令（运行配置自动读取固定实例私有配置，报告不打印凭据）：
