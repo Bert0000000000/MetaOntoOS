@@ -208,6 +208,12 @@
 - 校验分支（中文错误 + **不发 create**，全程 create=1）：`.txt`→“支持 .xlsx、.csv、.docx 和可提取文字的 .pdf。”；9MiB→“每个文件应非空且不超过 8 MiB。”；5 文件→“请选择 1 至 4 个文件。”；pageErrors/consoleErrors/failedResponses 全空；截图 `phase4-ui-upload-01..06`。
 - 未验证：xlsx/docx/pdf 合法上传、合计>16MiB、上传中瞬时禁用抓取；候选生成/采纳仍受服务端识别 Agent/模型推理配置限制（503 INFERENCE_UNAVAILABLE）；认证/存储为 loopback fixture。
 
+### 1.29 真实 UI 上传多文件类型（commit `0795b2a3`）
+
+- 合成夹具（xlsx 1633B / docx 1118B / pdf 719B，均非真实业务数据）经真实 UI `setInputFiles` 一次 3 文件上传 → create **200**、任务 `parsed`、files.length=3 全 parsed（parser ooxml-fxp/csv/pdfjs）、UI 列表出现并自动选中；pageErrors/consoleErrors/failedResponses 全空。
+- 逐类型解析：xlsx 工作表 `设备表`/headerRow=1/列 `设备编码,设备名称,位置编码`/**dataRowCount=2**；docx **11 个正文文本块**（表格不解析，产品既定行为，tables=0）；pdf **1 个文本块**含 ASCII 文本层（真实 pdfjs 提取）；各自 sha256/dataSetId/PG data_sets(scope original, sha 一致)/data_rows 校验通过；原文件按内容寻址写入 loopback Storage；内核 draftCount=0/active v22。
+- 未验证：docx 表格解析（既定不解析）、扫描件/无文本层/加密/损坏 PDF、中文文本层 PDF（本次 ASCII）、逐文件独立任务；候选/采纳仍受 503 `INFERENCE_UNAVAILABLE` 模型配置限制；认证/存储为 loopback fixture。
+
 ## 2 门禁（本轮）
 
 | 门禁 | 结果 |

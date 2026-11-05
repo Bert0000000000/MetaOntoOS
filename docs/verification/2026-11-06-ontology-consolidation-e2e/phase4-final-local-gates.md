@@ -42,6 +42,7 @@
 | 影响摘要 Breaking>0 + 多 mapping_run | 4/4 PASS | `phase4-impact-breaking-report.md` |
 | 真实上传→解析→持久化（host 契约） | 5/5 PASS | `phase4-real-upload-report.md` |
 | 真实 UI 文件选择器上传（setInputFiles） | 6/6 PASS | `phase4-ui-upload-report.md` |
+| 真实 UI 多格式上传（xlsx/docx/pdf） | 3/3 PASS | `phase4-ui-upload-types-report.md` |
 
 所有浏览器运行 `fixedInstanceTouched:false`、进程/库/namespace 清理完毕，证据无 secret。
 
