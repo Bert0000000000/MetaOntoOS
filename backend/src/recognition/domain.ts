@@ -1,5 +1,6 @@
 import {DomainError,validateTransition,type OntologyModel} from '../ontology/domain.ts';
 import {assertNoNewDeprecatedReferences} from '../../../frontend/packages/workbench/src/services/modeling-helpers.ts';
+import {DRAFT_SEMANTIC_VERSION,resolveSemanticDefinition} from '../../../frontend/packages/workbench/src/services/object-publication.ts';
 import {digest} from '../shared/identity.ts';
 import {validateDiscovery} from './engine-adapter.ts';
 import {linkExisting} from './link-existing.ts';
@@ -40,18 +41,63 @@ function evidence(task:RecognitionTask,input:unknown):void{
   }catch{invalid();}
 }
 function definition(candidate:RecognitionCandidate):void{
-  record(candidate.definition);const d=candidate.definition;text(d.id,100);text(d.name,200);text(d.key,100);
-  if(d.id!==d.id.trim()||d.key!==d.key.trim())throw new DomainError('候选标识或编码不能包含首尾空白。');
-  if(candidate.kind==='object'){
-    if(!Array.isArray(candidate.definition.properties)||candidate.definition.properties.length>100)throw new DomainError('属性数量超限或格式无效。');
-  }else if(candidate.kind==='relation'){text(candidate.definition.from,100);text(candidate.definition.to,100);}
-  else if(candidate.kind==='semantic'){
-    const s=candidate.definition;for(const k of ['definition','scope','changeNote'] as const)text(s[k]);
-    if(!['concept','term','unit','enum','time','metric'].includes(s.kind))throw new DomainError('语义类型无效。');record(s.settings);
-    if(s.synonyms!==undefined)stringList(s.synonyms);
-  }else throw new DomainError('候选类型无效。');
+  // Shape failures are candidate-content problems the review UI can fix, so they keep one stable
+  // command-level code (INVALID_CANDIDATE) instead of the generic DomainError VALIDATION default,
+  // which the kernel adoption executor cannot map to a stable rejection.
+  try{
+    record(candidate.definition);const d=candidate.definition;text(d.id,100);text(d.name,200);text(d.key,100);
+    if(d.id!==d.id.trim()||d.key!==d.key.trim())throw new DomainError('候选标识或编码不能包含首尾空白。');
+    if(candidate.kind==='object'){
+      if(!Array.isArray(candidate.definition.properties)||candidate.definition.properties.length>100)throw new DomainError('属性数量超限或格式无效。');
+    }else if(candidate.kind==='relation'){text(candidate.definition.from,100);text(candidate.definition.to,100);}
+    else if(candidate.kind==='semantic'){
+      const s=candidate.definition;for(const k of ['definition','scope','changeNote'] as const)text(s[k]);
+      if(!['concept','term','unit','enum','time','metric'].includes(s.kind))throw new DomainError('语义类型无效。');record(s.settings);
+      if(s.synonyms!==undefined)stringList(s.synonyms);
+    }else throw new DomainError('候选类型无效。');
+  }catch(error){
+    if(error instanceof DomainError&&error.code!=='VALIDATION')throw error;
+    if(error instanceof DomainError)throw new DomainError(error.message,error.status,'INVALID_CANDIDATE');
+    throw new DomainError('候选定义形状无效，请重新分析。',422,'INVALID_CANDIDATE');
+  }
+}
+/**
+ * Planner-level referential integrity for candidate batches (analysis review and adoption share it).
+ *
+ * The generic `validateTransition` path reports these as VALIDATION, which the kernel adoption
+ * executor cannot surface as a stable rejection. Both classes are candidate-content problems found
+ * before any model write:
+ * - a relation candidate must name two endpoints that exist now or are created by the same batch;
+ * - a metric semantic candidate must pin every `settings.inputConcepts` entry to a fixed semantic
+ *   version or to a semantic draft that exists now / is created by the same batch.
+ */
+function candidateIntegrity(candidates:RecognitionCandidate[],model:OntologyModel):void{
+  const invalid=(message:string):never=>{throw new DomainError(message,422,'INVALID_CANDIDATE');};
+  const objectIds=new Set<string>([...model.working.objects.map(item=>String((item as {id:unknown}).id)),...candidates.filter(candidate=>candidate.kind==='object').map(candidate=>String(candidate.definition.id))]);
+  const batchSemantics=new Set(candidates.filter(candidate=>candidate.kind==='semantic').map(candidate=>String(candidate.definition.id)));
+  for(const candidate of candidates){
+    const shape=candidate.definition as Record<string,unknown>;
+    if(candidate.kind==='relation'){
+      const from=typeof shape.from==='string'?shape.from:'',to=typeof shape.to==='string'?shape.to:'';
+      if(!objectIds.has(from)||!objectIds.has(to))invalid('关系候选的起点或终点对象不存在，请重新分析或改选对象候选。');
+    }
+    if(candidate.kind==='semantic'&&shape.kind==='metric'){
+      const settings=shape.settings&&typeof shape.settings==='object'&&!Array.isArray(shape.settings)?shape.settings as Record<string,unknown>:{};
+      const inputs=settings.inputConcepts;
+      if(!Array.isArray(inputs)||!inputs.length)invalid('指标候选缺少输入概念引用，请重新分析。');
+      for(const input of inputs as Record<string,unknown>[]){
+        const semanticId=typeof input.semanticId==='string'?input.semanticId:'',version=typeof input.version==='string'?input.version:'';
+        if(!semanticId||!version)invalid('指标候选的输入概念引用格式无效，请重新分析。');
+        const pinned=resolveSemanticDefinition(model,semanticId,version);
+        const batchDraft=version===DRAFT_SEMANTIC_VERSION&&batchSemantics.has(semanticId);
+        if(!pinned&&!batchDraft)invalid(`指标候选的输入概念 ${semanticId} 的固定版本或草稿不存在，请重新分析。`);
+      }
+    }
+  }
 }
 function appendCandidates(model:OntologyModel,candidates:RecognitionCandidate[],review=false):OntologyModel{
+  for(const candidate of candidates)definition(candidate);
+  candidateIntegrity(candidates,model);
   const next=structuredClone(model);
   for(const candidate of candidates){
     definition(candidate);const d=structuredClone(candidate.definition);

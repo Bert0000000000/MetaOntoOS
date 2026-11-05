@@ -79,9 +79,45 @@ test('the legacy planner appends relation and semantic drafts, keeps skip unappl
  const dupTask=baseTask([duplicateSemantic]) as never;
  assert.throws(()=>adoptRecognitionCandidates(dupTask,{requestId:'dupe-1',revision:0,modelRevision:0,selections:[{candidateId:'candidate-semantic-dupe',mode:'create',definition:duplicateSemantic.definition}]} as never,modelWithSemantic),(error:any)=>error.code==='INVALID_CANDIDATE');
  // A relation candidate whose endpoint does not exist is a planner rejection, not a silent skip.
+ // Task 37: the planner pre-checks endpoints and returns one stable code instead of whichever
+ // generic validateTransition error happens to fire first.
  const uncovered=candidate('candidate-uncovered','relation',relation('engine_rel_missing','缺失端点','missing_endpoint','orders','absent-object'));
  const uncoveredTask=baseTask([uncovered]) as never;
- assert.throws(()=>adoptRecognitionCandidates(uncoveredTask,{requestId:'uncovered-1',revision:0,modelRevision:0,selections:[{candidateId:'candidate-uncovered',mode:'create',definition:uncovered.definition}]} as never,baseModel()),(error:any)=>['ENGINE_RESULT_INVALID','INVALID_CANDIDATE','VALIDATION'].includes(error.code));
+ assert.throws(()=>adoptRecognitionCandidates(uncoveredTask,{requestId:'uncovered-1',revision:0,modelRevision:0,selections:[{candidateId:'candidate-uncovered',mode:'create',definition:uncovered.definition}]} as never,baseModel()),(error:any)=>error.code==='INVALID_CANDIDATE');
+});
+
+test('semantic shape failures keep the stable INVALID_CANDIDATE code instead of generic VALIDATION',()=>{
+ const invalidKind=candidate('candidate-bad-semantic','semantic',{...semantic('engine_sem_bad','坏语义','bad_semantic'),kind:'unknown'});
+ assert.throws(()=>adoptRecognitionCandidates(baseTask([invalidKind]) as never,{requestId:'bad-sem-1',revision:0,modelRevision:0,selections:[{candidateId:'candidate-bad-semantic',mode:'create',definition:invalidKind.definition}]} as never,baseModel()),(error:any)=>error.code==='INVALID_CANDIDATE');
+ const missingText=candidate('candidate-missing-text','semantic',{...semantic('engine_sem_missing','缺字段语义','missing_text'),changeNote:''});
+ assert.throws(()=>adoptRecognitionCandidates(baseTask([missingText]) as never,{requestId:'bad-sem-2',revision:0,modelRevision:0,selections:[{candidateId:'candidate-missing-text',mode:'create',definition:missingText.definition}]} as never,baseModel()),(error:any)=>error.code==='INVALID_CANDIDATE');
+});
+
+test('metric inputConcepts references are validated by the planner with a stable code',()=>{
+ const metric=(id:string,name:string,key:string,inputs:unknown)=>({id,name,key,kind:'metric' as const,definition:'指标口径',scope:'经营范围',settings:{inputConcepts:inputs},changeNote:'识别结果',synonyms:[]});
+ const adoptMetric=(definition:unknown,model=baseModel())=>adoptRecognitionCandidates(baseTask([candidate('candidate-metric','semantic',definition)]) as never,{requestId:'metric-1',revision:0,modelRevision:0,selections:[{candidateId:'candidate-metric',mode:'create',definition}]} as never,model);
+ const missing=metric('engine_metric_missing','缺输入指标','metric_missing',undefined);
+ assert.throws(()=>adoptMetric(missing),(error:any)=>error.code==='INVALID_CANDIDATE');
+ const empty=metric('engine_metric_empty','空输入指标','metric_empty',[]);
+ assert.throws(()=>adoptMetric(empty),(error:any)=>error.code==='INVALID_CANDIDATE');
+ const dangling=metric('engine_metric_dangling','悬空指标','metric_dangling',[{semanticId:'absent_concept',version:'__draft__'}]);
+ assert.throws(()=>adoptMetric(dangling),(error:any)=>error.code==='INVALID_CANDIDATE');
+ const malformed=metric('engine_metric_malformed','格式指标','metric_malformed',[{semanticId:'',version:''}]);
+ assert.throws(()=>adoptMetric(malformed),(error:any)=>error.code==='INVALID_CANDIDATE');
+ // References to a semantic draft that already exists stay valid.
+ const withConcept=baseModel();
+ (withConcept.semantics.items as unknown[])=[{id:'existing_concept',versions:[],draft:{id:'existing_concept',name:'基础概念',key:'base_concept',kind:'term',definition:'概念口径',scope:'范围',settings:{},changeNote:'已保存',synonyms:[]},deprecated:false}];
+ const pinned=metric('engine_metric_pinned','输入指标','metric_pinned',[{semanticId:'existing_concept',version:'__draft__'}]);
+ const result=adoptMetric(pinned,withConcept);
+ assert.equal((result.model.semantics.items as unknown as {id:string;draft:{key:string}}[]).find(item=>item.id==='engine_metric_pinned')?.draft.key,'metric_pinned');
+ // A metric may also reference a semantic candidate adopted in the same batch (draft pin).
+ const batchInput=candidate('candidate-term-input','semantic',semantic('engine_sem_input','输入概念','input_concept'));
+ const batchMetric=candidate('candidate-metric-batch','semantic',metric('engine_metric_batch','批量指标','metric_batch',[{semanticId:'engine_sem_input',version:'__draft__'}]));
+ const batchResult=adoptRecognitionCandidates(baseTask([batchInput,batchMetric]) as never,{requestId:'metric-batch-1',revision:0,modelRevision:0,selections:[
+  {candidateId:'candidate-term-input',mode:'create',definition:batchInput.definition},
+  {candidateId:'candidate-metric-batch',mode:'create',definition:batchMetric.definition},
+ ]} as never,baseModel());
+ assert.ok((batchResult.model.semantics.items as unknown as {id:string}[]).some(item=>item.id==='engine_metric_batch'));
 });
 
 /* -------------------- opt-in isolated end-to-end evidence -------------------- */
