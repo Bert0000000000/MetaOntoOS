@@ -73,6 +73,8 @@
 - 旧数据只能通过显式 `#ontology-archive` 打开只读归档；归档区新增“返回本体工作台”按钮，返回时清除 archive hash（刷新不会重新进入归档）。深链接 `#ontology-object=`、`#ontology-recognition=`、`#data-object=` 全部落新入口（识别/对象进工作台、data-object 进数据中心）。
 - 测试更新（`model-workspace-components.test.mjs` 17/17）：断言不存在「既有建模」tab/legacy 工作区、无 archive 元素时 hash 不产生空白中心、archive→返回→对象深链接链路；workbench 全量 **708/708**、host **587 pass / 1 skip / 0 fail**、host/workbench typecheck 0。
 - 退役范围说明：`OntologyPage.tsx` 及旧 service/写 API 文件仍在仓库、未删（Phase 4 §6.1 的 33+17 清单清理），但已无产品入口/宿主挂载；旧写 API 仍由 `legacyModeling.mode` 控制（默认 writable，Phase 4 改 retired）。
+- **隔离浏览器回归（task-15，7/7 PASS）**：默认唯一工作台（legacy tab 按钮/工作区/旧导航均为 0）；`#ontology-object=` 进工作台且对象可见；`#ontology-recognition` 进工作台识别面板（只读 0 写控件）；`#data-object=` 进数据中心业务对象页（明确空态）；`#ontology-archive` 只读归档 → “返回本体工作台”清 hash 回工作台，刷新不重开；pageErrors/consoleErrors/failedResponses 全空、legacy 文本违规 0。证据 [phase3-single-entry-report.md](../verification/2026-11-06-ontology-consolidation-e2e/phase3-single-entry-report.md) + `phase3-single-01..08`。
+- **回归中发现并修复**：宿主 `agent-chart-navigation.mjs` 只把 `#ontology-object=`/`#data-object=` 路由到面板，未把 `#ontology-archive` 路由回 ONTO；在 DATA 面板后切 archive 不显示归档。已加 `legacyArchiveHash`（含 `?`/`#` 后缀）→ ONTO 面板并补 host 测试（commit `63154e51`）。
 
 ## 2 门禁（本轮）
 

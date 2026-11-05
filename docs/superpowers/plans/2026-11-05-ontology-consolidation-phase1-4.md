@@ -43,8 +43,8 @@
 | Phase 3 隔离浏览器补证 | ✅ 2026-11-06 | task-13 真实 Playwright **8/8 PASS**：识别面板只读/深链接（recognition 列表+详情、data-object、ontology-object、archive）全落正确入口且非 legacy，pageErrors 空；证据 [phase3-browser-report](../verification/2026-11-06-ontology-consolidation-e2e/phase3-browser-report.md) |
 | Phase 3 识别采纳前端确认流 | ✅ 2026-11-06 | commit `1eedf810`：候选勾选→变更摘要 Modal→`adoptRecognitionCandidates` 命令（幂等/unknown 核对/冲突保留/无权限禁用），从不调用 legacy adopt；workbench 708/708；真实写库依赖 task-14 执行器 |
 | Phase 3 识别采纳生产执行器 | ✅ 2026-11-06 | commit `1165b2f3`：`RecognitionKernelAdoption`+`adoptForKernel`+app 注入；服务端候选→PG outbox→唯一 `auto-*` draft（不 publish）、operationId 幂等；隔离证据 4/4 + 单测 5/5 + api 2/2；`link-existing` 暂拒绝待契约扩展 |
-| Phase 3 单一入口（移除 legacy tab） | ✅ 2026-11-06 | commit `a004b5f4`：删除双 tab/legacy 懒挂载与宿主挂载，唯一内核工作台为唯一入口；archive 仅显式 hash 且支持返回清 hash；workbench 708/708、host 587 pass/1 skip；旧代码/写 API 清理留 Phase 4 §6.1 |
-| Phase 3 待办 | ⏳ | 数据中心影响摘要契约、图表实例切数据中心契约、`#ontology-object=` 未打开模型时自动选中行为再走查、采纳写路径浏览器端到端、`link-existing` 关联已有对象；单一入口浏览器回归 task-15 进行中 |
+| Phase 3 单一入口（移除 legacy tab） | ✅ 2026-11-06 | commit `a004b5f4`：删除双 tab/legacy 懒挂载与宿主挂载，唯一内核工作台为唯一入口；archive 仅显式 hash 且支持返回清 hash；隔离浏览器回归 **7/7 PASS**（task-15，含修复 `63154e51` archive→ONTO 面板路由）；workbench 708/708、host 587 pass/1 skip；旧代码/写 API 清理留 Phase 4 §6.1 |
+| Phase 3 待办 | ⏳ | 数据中心影响摘要契约、图表实例切数据中心契约、`#ontology-object=` 未打开模型时自动选中行为再走查、采纳写路径浏览器端到端、`link-existing` 关联已有对象 |
 | Phase 4 旧数据只读归档导出/校验 | ✅ 2026-11-06 | `backend/src/ontology-kernel/legacy-archive.ts` + `export/verify-legacy-ontology-archive.ts` + 5/5 单测；固定实例真实只读导出 14 表（model_history 23/model_history…）并校验通过（行数/digest/sha256/内核 active 全一致）。详见 [Phase 4 记录](../development/2026-11-06-ontology-consolidation-phase4.md) |
 | Phase 4 剩余 | ⏳ | 退役开关默认化与旧代码清理、R1/R2/R3 回滚演练、旧读接口关停、runbook/delivery status 更新、§6.4 验收清单；CI 四门待账单恢复 |
 
