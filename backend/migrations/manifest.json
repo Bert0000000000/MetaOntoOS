@@ -258,6 +258,12 @@
       "groups": [
         "data"
       ]
+    },
+    {
+      "name": "0040_schedule_dispatches.sql",
+      "groups": [
+        "data"
+      ]
     }
   ]
 }

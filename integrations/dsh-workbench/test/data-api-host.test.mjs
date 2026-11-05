@@ -415,6 +415,34 @@ test('a due schedule slot is a POST that forwards only the dataset and expected 
  assert.equal(f.seen.length,1);
 });
 
+test('scheduler dispatch evidence uses bounded filters and explicit cancel/retry routes',async t=>{
+ const f=await fixture(t),slot='2026-11-05T00:00:00.000Z',datasetId=dataset;
+ f.respond(200,JSON.stringify({items:[],page:1,pageSize:20,total:0,worker:{enabled:false,intervalMs:15000,concurrency:2,maxAttempts:3}}));
+ assert.equal((await f.get('/integration/schedules/dispatches')).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/integration/schedules/dispatches');
+ assert.equal((await f.get('/integration/schedules/dispatches?page=1&pageSize=20&datasetId='+dataset+'&state=failed')).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/integration/schedules/dispatches?page=1&pageSize=20&datasetId='+dataset+'&state=failed');
+ for(const query of ['?pageSize=51','?page=0','?state=runningx','?datasetId='+dataset.toUpperCase(),'?unknown=1','?page=1&page=1'])assert.equal((await f.get('/integration/schedules/dispatches'+query)).status,400,query);
+ assert.equal((await f.send('/integration/schedules/dispatches','POST',{})).status,405);
+ const dispatch={datasetId,datasetName:'定时副本',slot,requestId,state:'pending',attempt:0,maxAttempts:3,runId:null,errorCode:null,nextAttemptAt:slot,createdAt:slot,updatedAt:slot};
+ f.respond(200,JSON.stringify(dispatch));
+ const retry={datasetId,slot};
+ assert.equal((await f.send('/integration/schedules/dispatches/retry','POST',retry)).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/integration/schedules/dispatches/retry');
+ assert.deepEqual(JSON.parse(f.seen.at(-1).body),retry);
+ assert.equal((await f.send('/integration/schedules/dispatches/retry','POST',{...retry,workspaceId:'other'})).status,400);
+ assert.equal((await f.send('/integration/schedules/dispatches/retry','POST',{datasetId,slot:'not-a-date'})).status,200,'the host forwards bounded fields; the data service owns slot validation');
+ assert.equal((await f.send('/integration/schedules/dispatches/retry','POST',retry,{Origin:'https://attacker.test'})).status,403);
+ assert.equal((await f.get('/integration/schedules/dispatches/retry')).status,405);
+ f.respond(200,JSON.stringify({cancelled:0,skipped:0,items:[]}));
+ assert.equal((await f.send('/integration/schedules/'+dataset+'/cancel','POST',{})).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/integration/schedules/'+dataset+'/cancel');
+ assert.equal((await f.send('/integration/schedules/'+dataset+'/cancel','POST',{slot,requestId})).status,200);
+ assert.equal((await f.send('/integration/schedules/'+dataset+'/cancel','POST',{workspaceId:'other'})).status,400);
+ assert.equal((await f.send('/integration/schedules/not-a-dataset/cancel','POST',{})).status,404);
+ assert.equal((await f.get('/integration/schedules/'+dataset+'/cancel')).status,405);
+});
+
 test('compute definition CRUD, execution and run evidence use fixed routes',async t=>{
  const f=await fixture(t);
  const definition='44444444-4444-4444-8444-444444444444',computeRun='55555555-5555-4555-8555-555555555555';

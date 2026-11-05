@@ -4,6 +4,7 @@ import type {RuntimeConfig} from '../config.ts';
 import type {DataConnectorCapability,DataConnectorRef,DataContractComparison,DataHttpConfig,DataIntegrationService,DataPostgresCheck,DataPostgresConfig,DataPostgresSelection,DataSchemaDriftReport,DataSourceInspection} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
 import {DataIntegrationRepository} from './integration-repository.ts';
 import {DataIntegrationRunStore} from './integration-runs.ts';
+import {ScheduleDispatchStore} from './scheduler-store.ts';
 import {SourceOperationStore} from './source-operation-store.ts';
 import {readHttpPage} from './http-transport.ts';
 import {discoverHttpFields,projectHttpRecords} from './http-domain.ts';
@@ -37,7 +38,8 @@ export class DataIntegrationRuntime {
 export class DataIntegrationServiceImpl implements DataIntegrationService {
  private readonly runStore:DataIntegrationRunStore;
  private readonly operationStore:SourceOperationStore;
- constructor(private readonly repo:DataIntegrationRepository,private readonly runtime:DataIntegrationRuntime,private readonly config:RuntimeConfig,private readonly assertSession:()=>Promise<void>=async()=>{}){this.runStore=new DataIntegrationRunStore(config,repo.connection,repo.sessionEvidence);this.operationStore=new SourceOperationStore(config,repo.connection,repo.sessionEvidence);}
+ private readonly dispatchStore:ScheduleDispatchStore;
+ constructor(private readonly repo:DataIntegrationRepository,private readonly runtime:DataIntegrationRuntime,private readonly config:RuntimeConfig,private readonly assertSession:()=>Promise<void>=async()=>{}){this.runStore=new DataIntegrationRunStore(config,repo.connection,repo.sessionEvidence);this.operationStore=new SourceOperationStore(config,repo.connection,repo.sessionEvidence);this.dispatchStore=new ScheduleDispatchStore(config,repo.connection,repo.sessionEvidence);}
  sources:DataIntegrationService['sources']=()=>this.repo.sources();
  createSource:DataIntegrationService['createSource']=input=>this.repo.createSource(input);
  saveSource:DataIntegrationService['saveSource']=async(id,input)=>{const source=await this.repo.saveSource(id,input);if(source.status==='disabled')this.runtime.cancelSource(this.config.workspaceId,id);return source;};
@@ -72,6 +74,9 @@ export class DataIntegrationServiceImpl implements DataIntegrationService {
  };
  datasets:DataIntegrationService['datasets']=()=>this.repo.datasets();
  schedules:DataIntegrationService['schedules']=()=>this.repo.schedules();
+ scheduleDispatches:DataIntegrationService['scheduleDispatches']=(query={})=>this.dispatchStore.list(query);
+ cancelScheduleDispatch:DataIntegrationService['cancelScheduleDispatch']=(datasetId,input)=>this.dispatchStore.cancel(datasetId,input??{});
+ retryScheduleDispatch:DataIntegrationService['retryScheduleDispatch']=input=>this.dispatchStore.retry(input);
  /**
   * Execute the current due slot through the existing idempotent startRun. A retry for a slot
   * whose run already exists returns that run, even after a success advanced the next slot.

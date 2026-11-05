@@ -25,6 +25,9 @@ const integrationRoutes=[
  [/^\/integration\/datasets$/,['GET','POST']],
  [/^\/integration\/schedules$/,['GET']],
  [/^\/integration\/schedules\/run$/,['POST']],
+ [/^\/integration\/schedules\/dispatches$/,['GET'],'integrationDispatches'],
+ [/^\/integration\/schedules\/dispatches\/retry$/,['POST'],'integrationDispatchRetry'],
+ [new RegExp('^/integration/schedules/[a-f0-9]{64}/cancel$'),['POST'],'integrationScheduleCancel'],
  [/^\/integration\/datasets\/[a-f0-9]{64}$/,['GET','PUT']],
  [/^\/integration\/datasets\/[a-f0-9]{64}\/runs$/,['POST']],
  [/^\/integration\/datasets\/[a-f0-9]{64}\/rows$/,['GET'],'integrationRows'],
@@ -135,6 +138,18 @@ function validQuery(kind,raw,method){
    if(['from','to'].includes(key)&&!Number.isFinite(Date.parse(value)))return false;
    if(key==='consumerId'&&!/^[A-Za-z0-9][A-Za-z0-9._@-]{0,199}$/.test(value))return false;
    if(key==='status'&&!['succeeded','failed','denied','quota_exceeded'].includes(value))return false;
+  }
+  return true;
+ }
+ if(kind==='integrationDispatches'){
+  if(!raw)return true;
+  const query=new URLSearchParams(raw);
+  if(query.toString()!==raw||query.size<1||query.size>4)return false;
+  for(const [key,value]of query){
+   if(!['page','pageSize','datasetId','state'].includes(key)||query.getAll(key).length!==1)return false;
+   if(['page','pageSize'].includes(key)&&(!/^[1-9][0-9]*$/.test(value)||!Number.isSafeInteger(Number(value))||Number(value)>(key==='page'?1000000:50)))return false;
+   if(key==='datasetId'&&!/^[a-f0-9]{64}$/.test(value))return false;
+   if(key==='state'&&!['pending','leased','running','succeeded','failed','cancelled'].includes(value))return false;
   }
   return true;
  }

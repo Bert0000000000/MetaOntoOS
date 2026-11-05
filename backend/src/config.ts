@@ -6,9 +6,27 @@ import {validateModelNetworkPolicy,type ModelNetworkPolicy} from './ai/model-net
 import {validateDataNetworkPolicy,type DataNetworkPolicy} from './data/http-network-config.ts';
 import {validateObjectStorage,type ObjectStorageConfig} from './storage/object-storage-config.ts';
 export interface EmbeddingConfig {provider?:'openai'|'dashscope';origin:string;path?:string;apiKey:string;model:string;dimension:number;metric:'cosine'|'l2'|'inner_product'}
-export interface RuntimeConfig { databaseUrl:string; apiToken:string; port:number; workspaceId:string; operatorId:string; vaultKey?:string; sharedReadOnly?:boolean;auth?:IdentityConfig;webOrigin?:string;principalId?:string;sessionCreatedAt?:string;sessionAgeMinutes?:number;recognitionBridge?:RecognitionBridgeConfig;modelNetwork?:ModelNetworkPolicy;dataNetwork?:DataNetworkPolicy;ontologyKernel?:{provider:'neo4j';origin:string;username:string;password:string;namespace:string};objectStorage?:ObjectStorageConfig;embedding?:EmbeddingConfig }
+/** Built-in scheduler worker. Disabled unless the runtime explicitly opts in. */
+export interface SchedulerConfig {enabled:boolean;intervalMs:number;concurrency:number;maxAttempts:number;leaseMs:number;backoffMs:number}
+export const schedulerDefaults:SchedulerConfig={enabled:false,intervalMs:15000,concurrency:2,maxAttempts:3,leaseMs:60000,backoffMs:30000};
+const schedulerKeys=['enabled','intervalMs','concurrency','maxAttempts','leaseMs','backoffMs'] as const;
+const schedulerBounds:Record<Exclude<keyof SchedulerConfig,'enabled'>,[number,number]>={intervalMs:[1000,86_400_000],concurrency:[1,8],maxAttempts:[1,10],leaseMs:[5000,600_000],backoffMs:[1000,86_400_000]};
+/** Merge configured values over the safe defaults; every present value is bounded. */
+export function resolveSchedulerConfig(value?:Partial<SchedulerConfig>):SchedulerConfig {
+  if(value===undefined)return {...schedulerDefaults};
+  if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(key=>!schedulerKeys.includes(key as never)))throw new Error('Private scheduler configuration invalid.');
+  if(value.enabled!==undefined&&typeof value.enabled!=='boolean')throw new Error('Private scheduler configuration invalid.');
+  const resolved={...schedulerDefaults,...value};
+  for(const key of Object.keys(schedulerBounds) as (keyof typeof schedulerBounds)[]){
+    const [minimum,maximum]=schedulerBounds[key],selected=resolved[key];
+    if(!Number.isSafeInteger(selected)||selected<minimum||selected>maximum)throw new Error('Private scheduler configuration invalid.');
+  }
+  return resolved;
+}
+export interface RuntimeConfig { databaseUrl:string; apiToken:string; port:number; workspaceId:string; operatorId:string; vaultKey?:string; sharedReadOnly?:boolean;auth?:IdentityConfig;webOrigin?:string;principalId?:string;sessionCreatedAt?:string;sessionAgeMinutes?:number;recognitionBridge?:RecognitionBridgeConfig;modelNetwork?:ModelNetworkPolicy;dataNetwork?:DataNetworkPolicy;scheduler?:Partial<SchedulerConfig>;ontologyKernel?:{provider:'neo4j';origin:string;username:string;password:string;namespace:string};objectStorage?:ObjectStorageConfig;embedding?:EmbeddingConfig }
 export async function readConfig(file:string|URL=process.env.METAONTOOS_API_CONFIG||new URL('../.local/runtime-config.json',import.meta.url)):Promise<RuntimeConfig> {
   const config=JSON.parse(await readFile(file,'utf8')) as RuntimeConfig;
+  if(config.scheduler!==undefined)resolveSchedulerConfig(config.scheduler);
   if(config.ontologyKernel!==undefined){
     try{const k=config.ontologyKernel,url=new URL(k.origin);
       if(!k||typeof k!=='object'||Object.keys(k).length!==5||Object.keys(k).some(key=>!['provider','origin','username','password','namespace'].includes(key))||k.provider!=='neo4j'||url.origin!==k.origin||!['http:','https:'].includes(url.protocol)||url.username||url.password||typeof k.username!=='string'||!k.username||k.username.length>128||typeof k.password!=='string'||!k.password||k.password.length>4096||typeof k.namespace!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(k.namespace))throw new Error();

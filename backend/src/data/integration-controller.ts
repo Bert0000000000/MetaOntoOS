@@ -1,6 +1,7 @@
 import {Body,Controller,Get,HttpCode,Param,Post,Put,Query,Req,Res} from '@nestjs/common';
 import {DomainError} from '../ontology/domain.ts';
 import type {DataIntegrationServiceImpl} from './integration-service.ts';
+import {dispatchQuery} from './scheduler-store.ts';
 
 function noQuery(query:Record<string,unknown>){if(Object.keys(query).length)throw new DomainError('此数据集成接口不接受附加查询参数。',422,'INVALID_DATA_INTEGRATION_REQUEST');}
 function receiptQuery(query:Record<string,unknown>){
@@ -42,6 +43,10 @@ export function dataIntegrationController(resolve:(request:any)=>DataIntegration
   @Get('datasets') datasets(@Req() r:any,@Query() q:Record<string,unknown>){noQuery(q);return resolve(r).datasets();}
   @Get('schedules') schedules(@Req() r:any,@Query() q:Record<string,unknown>){noQuery(q);return resolve(r).schedules();}
   @Post('schedules/run') @HttpCode(200) runSchedule(@Req() r:any,@Query() q:Record<string,unknown>,@Body() input:any){noQuery(q);return resolve(r).runSchedule!(input);}
+  /** Built-in worker evidence; a disabled worker is reported explicitly instead of implied. */
+  @Get('schedules/dispatches') scheduleDispatches(@Req() r:any,@Query() q:Record<string,unknown>){return resolve(r).scheduleDispatches!(dispatchQuery(q));}
+  @Post('schedules/dispatches/retry') @HttpCode(200) retryScheduleDispatch(@Req() r:any,@Query() q:Record<string,unknown>,@Body() input:any){noQuery(q);return resolve(r).retryScheduleDispatch!(input);}
+  @Post('schedules/:datasetId/cancel') @HttpCode(200) cancelScheduleDispatch(@Req() r:any,@Param('datasetId') datasetId:string,@Query() q:Record<string,unknown>,@Body() input:any){noQuery(q);return resolve(r).cancelScheduleDispatch!(datasetId,input??{});}
   @Post('datasets') @HttpCode(200) createDataset(@Req() r:any,@Query() q:Record<string,unknown>,@Body() input:any){noQuery(q);return resolve(r).createDataset(input);}
   @Get('datasets/:id') getDataset(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>){noQuery(q);return resolve(r).getDataset(id);}
   @Put('datasets/:id') saveDataset(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>,@Body() input:any){noQuery(q);return resolve(r).saveDataset(id,input);}

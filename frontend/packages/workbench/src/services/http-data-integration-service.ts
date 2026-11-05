@@ -1,5 +1,5 @@
 import type {DataColumn, DataRowPage} from '../contracts/data.ts';
-import type {DataConnectorCapability, DataConnectorOperation, DataContractChange, DataContractColumn, DataContractComparison, DataDataset, DataDatasetContract, DataDatasetDetail, DataDatasetInput, DataFileImportResult, DataHttpConfig, DataHttpField, DataHttpSource, DataHttpSourceInput, DataIncrementalConfig, DataIntegrationRun, DataIntegrationRunListItem, DataIntegrationService, DataPostgresCheck, DataPostgresColumn, DataPostgresConfig, DataPostgresDiscovery, DataPostgresSelection, DataPostgresSource, DataPostgresSourceInput, DataPostgresSourceList, DataPostgresTable, DataQualityCheck, DataQualityCheckResult, DataQualityCheckSummary, DataQualityComparison, DataQualityIssue, DataQualityRule, DataQualityRuleResult, DataSchedule, DataScheduleList, DataSloCheck, DataSloComparison, DataSloConfig, DataSloEvaluation, DataSloEvaluationList, DataSloEvaluationResult, DataSloEvaluationSummary, DataSourceCheck, DataSourceInspection, DataSourceList, DataSourceOperation, DataSourceOperationInputField, DataSourceOperationInvokeResult, DataSourceOperationReceipt, DataSourceOperationReceiptList, DataSourceOperationReconcileResult, DataSourceOperationSummary, DataSourceOperationValue} from '../contracts/data-integration.ts';
+import type {DataConnectorCapability, DataConnectorOperation, DataContractChange, DataContractColumn, DataContractComparison, DataDataset, DataDatasetContract, DataDatasetDetail, DataDatasetInput, DataFileImportResult, DataHttpConfig, DataHttpField, DataHttpSource, DataHttpSourceInput, DataIncrementalConfig, DataIntegrationRun, DataIntegrationRunListItem, DataIntegrationService, DataPostgresCheck, DataPostgresColumn, DataPostgresConfig, DataPostgresDiscovery, DataPostgresSelection, DataPostgresSource, DataPostgresSourceInput, DataPostgresSourceList, DataPostgresTable, DataQualityCheck, DataQualityCheckResult, DataQualityCheckSummary, DataQualityComparison, DataQualityIssue, DataQualityRule, DataQualityRuleResult, DataSchedule, DataScheduleCancelResult, DataScheduleDispatch, DataScheduleDispatchList, DataScheduleDispatchState, DataScheduleList, DataSloCheck, DataSloComparison, DataSloConfig, DataSloEvaluation, DataSloEvaluationList, DataSloEvaluationResult, DataSloEvaluationSummary, DataSourceCheck, DataSourceInspection, DataSourceList, DataSourceOperation, DataSourceOperationInputField, DataSourceOperationInvokeResult, DataSourceOperationReceipt, DataSourceOperationReceiptList, DataSourceOperationReconcileResult, DataSourceOperationSummary, DataSourceOperationValue} from '../contracts/data-integration.ts';
 
 const record = (v: unknown): v is Record<string, unknown> => Boolean(v && typeof v === 'object' && !Array.isArray(v));
 const text = (v: unknown): v is string => typeof v === 'string';
@@ -347,6 +347,27 @@ function scheduleList(v: unknown): v is DataScheduleList {
     && (item.nextDueAt===null||date(item.nextDueAt)) && typeof item.due==='boolean'
     && date(item.slot) && (item.dueAt===null||date(item.dueAt)) && uuid(item.requestId));
 }
+const dispatchStates:DataScheduleDispatchState[]=['pending','leased','running','succeeded','failed','cancelled'];
+function scheduleDispatch(v:unknown):v is DataScheduleDispatch {
+  return record(v)&&keys(v,['datasetId','datasetName','slot','requestId','state','attempt','maxAttempts','runId','errorCode','nextAttemptAt','createdAt','updatedAt'])
+    &&datasetId(v.datasetId)&&text(v.datasetName)&&date(v.slot)&&uuid(v.requestId)&&dispatchStates.includes(v.state as DataScheduleDispatchState)
+    &&count(v.attempt)&&count(v.maxAttempts)&&v.maxAttempts>=1&&v.maxAttempts<=10&&v.attempt<=v.maxAttempts
+    &&(v.runId===null||uuid(v.runId))&&(v.errorCode===null||text(v.errorCode)&&v.errorCode.length<=80)
+    &&date(v.nextAttemptAt)&&date(v.createdAt)&&date(v.updatedAt);
+}
+function scheduleDispatchList(v:unknown):v is DataScheduleDispatchList {
+  if(!record(v)||!keys(v,['items','page','pageSize','total','worker'])||!Array.isArray(v.items)||!record(v.worker))return false;
+  const worker=v.worker;
+  return keys(worker,['enabled','intervalMs','concurrency','maxAttempts'])&&typeof worker.enabled==='boolean'
+    &&count(worker.intervalMs)&&worker.intervalMs>=1000&&count(worker.concurrency)&&worker.concurrency>=1&&worker.concurrency<=8
+    &&count(worker.maxAttempts)&&worker.maxAttempts>=1&&worker.maxAttempts<=10
+    &&count(v.page)&&v.page>=1&&count(v.pageSize)&&v.pageSize>=1&&v.pageSize<=50&&count(v.total)&&v.items.length<=v.pageSize
+    &&v.items.every(scheduleDispatch)&&new Set(v.items.map(item=>item.datasetId+':'+item.slot)).size===v.items.length;
+}
+function scheduleCancelResult(v:unknown):v is DataScheduleCancelResult {
+  return record(v)&&keys(v,['cancelled','skipped','items'])&&count(v.cancelled)&&count(v.skipped)&&Array.isArray(v.items)
+    &&v.items.every(scheduleDispatch)&&v.items.length===v.cancelled;
+}
 function dataset(v: unknown): v is DataDataset {
   if (!datasetInput(v) || !record(v)) return false;
   const value = v as Record<string, unknown>;
@@ -516,6 +537,30 @@ export function createHttpDataIntegrationService(options: {fetch?: typeof global
       if(!record(input)||!keys(input,['datasetId','expectedDueAt'])||!datasetId(input.datasetId)||input.expectedDueAt!==undefined&&(!text(input.expectedDueAt)||!date(input.expectedDueAt)))throw badInput();
       const v=await request('/schedules/run','POST',input,signal);
       if(!run(v)||v.datasetId!==input.datasetId||v.kind!=='sync')throw invalid();return v;
+    },
+    async scheduleDispatches(query={},signal) {
+      if(!record(query)||!keys(query,['page','pageSize','datasetId','state']))throw badInput();
+      const page=query.page??1,pageSize=query.pageSize??20;
+      if(!count(page)||page<1||page>1000000||!count(pageSize)||pageSize<1||pageSize>50)throw badInput();
+      const scope=query.datasetId===undefined?undefined:String(query.datasetId);if(scope!==undefined&&!datasetId(scope))throw badInput();
+      const state=query.state===undefined?undefined:String(query.state);if(state!==undefined&&!dispatchStates.includes(state as DataScheduleDispatchState))throw badInput();
+      const v=await request('/schedules/dispatches?page='+page+'&pageSize='+pageSize+(scope?'&datasetId='+encodeURIComponent(scope):'')+(state?'&state='+encodeURIComponent(state):''),'GET',undefined,signal);
+      if(!scheduleDispatchList(v)||v.page!==page||v.pageSize!==pageSize||v.items.length!==Math.min(pageSize,Math.max(0,v.total-(page-1)*pageSize)))throw invalid();
+      if(scope!==undefined&&v.items.some(item=>item.datasetId!==scope))throw invalid();
+      if(state!==undefined&&v.items.some(item=>item.state!==state))throw invalid();
+      return v;
+    },
+    async cancelScheduleDispatch(datasetIdValue,input={},signal) {
+      if(!datasetId(datasetIdValue)||!record(input)||!keys(input,['slot','requestId']))throw badInput();
+      if(input.slot!==undefined&&(!text(input.slot)||!date(input.slot)))throw badInput();
+      if(input.requestId!==undefined&&!uuid(input.requestId))throw badInput();
+      const v=await request('/schedules/'+datasetIdValue+'/cancel','POST',input,signal);
+      if(!scheduleCancelResult(v)||v.items.some(item=>item.datasetId!==datasetIdValue))throw invalid();return v;
+    },
+    async retryScheduleDispatch(input,signal) {
+      if(!record(input)||!keys(input,['datasetId','slot'])||!datasetId(input.datasetId)||!text(input.slot)||!date(input.slot))throw badInput();
+      const v=await request('/schedules/dispatches/retry','POST',input,signal);
+      if(!scheduleDispatch(v)||v.datasetId!==input.datasetId||Date.parse(v.slot)!==Date.parse(input.slot))throw invalid();return v;
     },
     async datasets(signal) {const v=await request('/datasets','GET',undefined,signal);if(!record(v)||!Array.isArray(v.items)||!v.items.every(dataset)||typeof v.canManage!=='boolean'||new Set(v.items.map(d=>d.id)).size!==v.items.length)throw invalid();return v as unknown as {items:DataDataset[];canManage:boolean};},
     async runs(query={},signal) {
