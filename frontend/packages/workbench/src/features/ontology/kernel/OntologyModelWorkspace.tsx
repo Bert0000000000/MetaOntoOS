@@ -66,5 +66,5 @@ export function OntologyModelWorkspace({service,identityKey,initialPage,initialT
     </main>
    </div>
   </section>;
- return <>{content}{recognitionOpen&&<RecognitionToolPanel service={recognition} taskId={recognitionTaskId} onClose={closeRecognition}/>}</>;
+ return <>{content}{recognitionOpen&&<RecognitionToolPanel service={recognition} kernel={service} taskId={recognitionTaskId} onClose={closeRecognition}/>}</>;
 }
