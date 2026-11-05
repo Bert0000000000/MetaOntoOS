@@ -14,16 +14,11 @@ const METHODS = [
   [/^\/modeling\/(?:command|check)$/, ['POST']],
   // Read-only registration head: internal auto-* draft first, else active published model.
   [/^\/modeling\/registration-context$/, ['GET']],
-  [/^\/modeling\/local-sources(?:\/[A-Za-z0-9_-]{1,200})?$/, ['GET']],
-  [/^\/model$/, ['GET','PUT']], [/^\/mirror$/, ['GET']], [/^\/model\/publish$/, ['POST']],
+  [/^\/model$/, ['GET','PUT']], [/^\/model\/publish$/, ['POST']],
   [/^\/import$/, ['POST']], [/^\/drafts$/, ['GET','POST']],
   [/^\/drafts\/copy$/, ['POST']], [/^\/drafts\/[A-Za-z0-9_-]+$/, ['PUT']],
   [/^\/drafts\/[A-Za-z0-9_-]+\/(?:remove|restore|complete)$/, ['POST']],
 ];
-function localSourceQuery(path,parameters,method) {
-  const entries=[...parameters.entries()];
-  return method==='GET'&&path==='/modeling/local-sources'&&entries.length===1&&entries[0][0]==='objectId'&&Boolean(entries[0][1].trim())&&entries[0][1].length<=200;
-}
 export async function readOntologyApiConfig(packageRoot) {
   const file = process.env.METAONTOOS_ONTOLOGY_CONFIG || resolve(packageRoot, '../../backend/.local/runtime-config.json');
   let config;
@@ -39,7 +34,7 @@ export function sessionCookieHeader(req) {
   const matches = raw.split(';').map(part => part.trim()).filter(part => part.split('=', 1)[0] === 'metaontoos_session');
   return matches.length === 1 && /^metaontoos_session=[A-Za-z0-9_-]{1,512}$/.test(matches[0]) ? matches[0] : undefined;
 }
-export function createOntologyApiHandler({config, authorize, origin, maxBytes = 1024*1024, responseBytes, queryParameters=localSourceQuery, pathPrefix=prefix, methods=METHODS, upstreamPrefix='/api/ontology',timeoutMs=15000,analyzeTimeoutMs=recognitionPolicy.analysisTimeoutMs+15000}) {
+export function createOntologyApiHandler({config, authorize, origin, maxBytes = 1024*1024, responseBytes, queryParameters, pathPrefix=prefix, methods=METHODS, upstreamPrefix='/api/ontology',timeoutMs=15000,analyzeTimeoutMs=recognitionPolicy.analysisTimeoutMs+15000}) {
   return async (req,res) => {
     const finish = (status,message) => { closeIncompleteRequest(req,res);if(res.destroyed||res.writableEnded||res.headersSent)return;res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify({message})); };
     const rejection=authorize(req);
@@ -48,6 +43,8 @@ export function createOntologyApiHandler({config, authorize, origin, maxBytes = 
     const callerOrigin=typeof origin==='function'?origin():origin;
     if(req.headers.origin && req.headers.origin!==callerOrigin || !['GET','HEAD'].includes(req.method) && req.headers.origin!==callerOrigin) return finish(403,'仅允许当前工作台的同源操作。');
     const rawPath=(req.url||'').slice(pathPrefix.length),separator=rawPath.indexOf('?'),path=separator<0?rawPath:rawPath.slice(0,separator);
+    // No ontology route takes query parameters (Phase 4 removed the legacy local-sources read);
+    // embedded proxies (e.g. the AI host) may still supply their own bounded validator.
     if(path.includes('%') || path.includes('..') || !req.url?.startsWith(pathPrefix)||(separator>=0&&(!queryParameters||!queryParameters(path,new URLSearchParams(rawPath.slice(separator+1)),req.method)))) return finish(400,'请求路径无效。');
     const match=methods.find(([pattern])=>pattern.test(path));
     if(!match) return finish(404,'本体接口不存在。');
@@ -55,8 +52,7 @@ export function createOntologyApiHandler({config, authorize, origin, maxBytes = 
     const recognition=path.startsWith('/recognition/');
     const objectQuery=path==='/objects/query';
     const bodyLimit=objectQuery?OBJECT_QUERY_LIMITS.requestBytes:path==='/recognition/tasks'&&req.method==='POST'?24*1024*1024:recognition&&/\/(?:candidates|adopt)$/.test(path)?2*1024*1024:maxBytes;
-    const localSources=path==='/modeling/local-sources'||path.startsWith('/modeling/local-sources/');
-    const responseLimit=objectQuery?OBJECT_QUERY_LIMITS.responseBytes:recognition?24*1024*1024:responseBytes??(localSources?8*1024*1024:maxBytes*2);
+    const responseLimit=objectQuery?OBJECT_QUERY_LIMITS.responseBytes:recognition?24*1024*1024:responseBytes??maxBytes*2;
     const abort=new AbortController();
     const disconnected=()=>{if(!res.writableEnded)abort.abort();};
     req.once('aborted',disconnected);res.once('close',disconnected);

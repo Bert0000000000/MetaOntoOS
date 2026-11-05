@@ -70,7 +70,8 @@ test('the unset legacyModeling default retires user writes and keeps archive rea
   const request=(method:'GET'|'PUT'|'POST',path:string,payload?:Record<string,unknown>)=>server.inject({method,url:`/api/ontology${path}`,payload,headers});
   try {
     assert.equal((await request('GET','/model')).statusCode,200);
-    assert.equal((await request('GET','/mirror')).statusCode,200);
+    // Phase 4 removed the legacy mirror read route; status is only consumed internally.
+    assert.equal((await request('GET','/mirror')).statusCode,404);
     for(const [method,path,payload] of [
       ['PUT','/model',{model:emptyModel(),revision:0}],
       ['POST','/import',{model:emptyModel(),revision:0}],
@@ -104,9 +105,10 @@ test('legacy modeling readonly mode returns 410 for user writes and keeps archiv
   const headers={authorization:`Bearer ${config.apiToken}`};
   const request=(method:'GET'|'PUT'|'POST',path:string,payload?:Record<string,unknown>)=>server.inject({method,url:`/api/ontology${path}`,payload,headers});
   try {
-    // Archive reads stay: the model, mirror status and the draft list must not be frozen yet (D9).
+    // Archive reads stay: the model and the draft list must not be frozen yet (D9). The legacy
+    // mirror route is removed in Phase 4 (internal status only).
     assert.equal((await request('GET','/model')).statusCode,200);
-    assert.equal((await request('GET','/mirror')).statusCode,200);
+    assert.equal((await request('GET','/mirror')).statusCode,404);
     assert.deepEqual((await request('GET','/drafts')).json(),[]);
     const writes:Array<['GET'|'PUT'|'POST',string,Record<string,unknown>]>=[
       ['PUT','/model',{model:emptyModel(),revision:0}],

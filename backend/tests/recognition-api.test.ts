@@ -136,9 +136,9 @@ test('real recognition API/DB persistence, forced RLS, original readback, select
     const concurrent=(await request('POST',`/tasks/${concurrentCreated.id}/analyze`,{revision:concurrentCreated.revision})).json<RecognitionTask>();assert.equal(concurrent.status,'ready');
     const adopted=await request('POST',`/tasks/${task.id}/adopt`,input);assert.equal(adopted.statusCode,200,adopted.body);assert.equal(adopted.json().snapshot.model.working.objects[0].id,'new-equipment');
     assert.deepEqual((await request('POST',`/tasks/${task.id}/adopt`,input)).json(),adopted.json());
-    const sourceRead=await server.inject({method:'GET',url:'/api/ontology/modeling/local-sources/new-equipment',headers});
-    assert.equal(sourceRead.statusCode,200,sourceRead.body);
-    const localSources=sourceRead.json();assert.equal(localSources.objectId,'new-equipment');assert.equal(localSources.revision,1);
+    // Phase 4 removed the local-sources HTTP route; the retained internal repository method keeps
+    // the read semantics (no product consumer remains).
+    const localSources=await baseRepo.localSources('new-equipment');assert.equal(localSources.objectId,'new-equipment');assert.equal(localSources.revision,1);
     assert.equal(localSources.objects.length,1);assert.equal(localSources.objects[0].origin,'file');
     assert.equal(localSources.objects[0].storage.table,'metaontoos_ontology.objects');assert.equal(localSources.objects[0].storage.objectKey,'equipment');
     assert.equal(localSources.objects[0].storage.definitionRecords,1);assert.equal(localSources.objects[0].storage.businessRecords,null);
@@ -166,23 +166,23 @@ test('real recognition API/DB persistence, forced RLS, original readback, select
     const manual=await baseRepo.createDraft();let savedManual=manual;
     for(const step of [2,3,4])savedManual=await baseRepo.saveDraft(manual.id,{revision:savedManual.revision,step,data:{...savedManual.data,name:'手工本体',key:'manual_source'}});
     const manualObject=await baseRepo.completeDraft(manual.id,savedManual.revision);
-    const manualRead=(await server.inject({method:'GET',url:'/api/ontology/modeling/local-sources/'+manualObject.objectId,headers})).json();
+    const manualRead=await baseRepo.localSources(manualObject.objectId);
     assert.equal(manualRead.objects[0].origin,'system');assert.deepEqual(manualRead.objects[0].files,[]);
     const manualPreview=(await previewResponse(baseRepo,{objectId:manualObject.objectId,mode:'local'})).json();
     assert.equal(manualPreview.status,'empty');assert.equal(manualPreview.localData.origin,'system');assert.deepEqual(manualPreview.localData.files,[]);assert.equal(manualPreview.localData.storage.businessRecords,null);
-    assert.equal((await server.inject({method:'GET',url:'/api/ontology/modeling/local-sources/new-equipment'})).statusCode,401);
-    assert.equal((await server.inject({method:'GET',url:'/api/ontology/modeling/local-sources/absent',headers})).statusCode,404);
-    assert.equal((await server.inject({method:'GET',url:'/api/ontology/modeling/local-sources',headers})).json().objects.length,2);
+    assert.equal((await server.inject({method:'GET',url:'/api/ontology/modeling/local-sources'})).statusCode,404,'Phase 4 removed the legacy local-sources route');
+    await assert.rejects(baseRepo.localSources('absent'),(error:any)=>error.status===404);
+    assert.equal((await baseRepo.localSources()).objects.length,2);
     assert.equal((await request('POST',`/tasks/${task.id}/adopt`,{...input,selections:[{candidateId:'no'}]})).statusCode,409);
     assert.equal((await request('POST',`/tasks/${task.id}/adopt`,{...input,requestId:randomUUID()})).statusCode,409);
     assert.equal((await request('POST',`/tasks/${concurrent.id}/adopt`,{...input,requestId:randomUUID(),revision:concurrent.revision})).statusCode,409);assert.equal((await request('GET',`/tasks/${concurrent.id}`)).json().candidates.length,1);
     const restarted=await repository.begin(task.id,(await repository.get(task.id)).revision);
     await repository.settle(task.id,restarted.runId,undefined,{code:'INFERENCE_UNAVAILABLE',message:'后续分析失败'},(await baseRepo.load()).model);
-    const afterRestart=(await server.inject({method:'GET',url:'/api/ontology/modeling/local-sources/new-equipment',headers})).json();
+    const afterRestart=await baseRepo.localSources('new-equipment');
     assert.equal(afterRestart.objects[0].files[0].sha256,task.files[0].sha256,'a later failed analysis cannot erase an adopted ontology source');
     const latestTask=await repository.get(task.id);
     assert.equal((await request('POST',`/tasks/${task.id}/prepare`,{revision:latestTask.revision,selections:[{fileId:task.files[0].id,sheet:'CSV',headerRow:2,rowStart:3,rowEnd:3}]})).statusCode,200);
-    const frozenSource=(await server.inject({method:'GET',url:'/api/ontology/modeling/local-sources/new-equipment',headers})).json();
+    const frozenSource=await baseRepo.localSources('new-equipment');
     assert.equal(frozenSource.objects[0].files[0].tables[0].headerRow,1,'the new receipt freezes the original parsed table even after the task is prepared differently');
     const [receipt]=await admin`select result from metaontoos_ontology.recognition_adoptions where workspace_id=${scope} and task_id=${task.id}`;
     const budgetLimitedReceipt=structuredClone(receipt.result);
@@ -192,7 +192,7 @@ test('real recognition API/DB persistence, forced RLS, original readback, select
     assert.equal(budgetLimitedPreview.statusCode,200,budgetLimitedPreview.body);assert.equal(budgetLimitedPreview.json().status,'available','old receipts whose frozen sample budget was exhausted must recover trusted source associations');
     assert.equal(budgetLimitedPreview.json().localData.files[0].retrieval,'database');assert.deepEqual(budgetLimitedPreview.json().localData.files[0].tables[0].rows[1],{row:2,values:['泵','A']});
     await admin`update metaontoos_ontology.recognition_adoptions set result=result-'localSources' where workspace_id=${scope} and task_id=${task.id}`;
-    const legacySources=(await server.inject({method:'GET',url:'/api/ontology/modeling/local-sources/new-equipment',headers})).json();
+    const legacySources=await baseRepo.localSources('new-equipment');
     assert.equal(legacySources.objects[0].origin,'file');assert.equal(legacySources.objects[0].files[0].sha256,task.files[0].sha256,'existing file-created ontologies recover source identity from their completed run');
     assert.deepEqual(legacySources.objects[0].files[0].tables,[],'legacy receipts without an immutable parsed snapshot must not present the task current preview as adoption history');
     assert.equal(legacySources.objects[0].files[0].previewStatus,'unavailable');
@@ -209,9 +209,8 @@ test('real recognition API/DB persistence, forced RLS, original readback, select
     assert.equal((await previewResponse(baseRepo,{objectId:'not-an-object',mode:'local'})).statusCode,404);
     const beforeSpecial=await baseRepo.load();
     await baseRepo.command({type:'save-definition',collection:'objects',definition:{...beforeSpecial.model.working.objects[0],id:'o/one.设备',key:'special_source',name:'特殊标识本体'}},beforeSpecial.revision);
-    const specialRead=await server.inject({method:'GET',url:'/api/ontology/modeling/local-sources?objectId='+encodeURIComponent('o/one.设备'),headers});
-    assert.equal(specialRead.statusCode,200);assert.equal(specialRead.json().objectId,'o/one.设备');assert.equal(specialRead.json().objects.length,1);assert.equal(specialRead.json().objects[0].storage.objectKey,'special_source');
-    assert.equal((await server.inject({method:'GET',url:'/api/ontology/modeling/local-sources?objectId=one&objectId=two',headers})).statusCode,422);
+    const specialRead=await baseRepo.localSources('o/one.设备');
+    assert.equal(specialRead.objectId,'o/one.设备');assert.equal(specialRead.objects.length,1);assert.equal(specialRead.objects[0].storage.objectKey,'special_source');
     const foreign=new RecognitionRepository(new OntologyRepository({...local,workspaceId:'test-recognition-other-'+randomUUID()},undefined,{objectStore:fakeStore}),fakeStore);
     try{await assert.rejects(foreign.get(task.id),(e:any)=>e.status===404);}finally{await foreign.ontology.close();}
     const flags=await admin`select relname,relrowsecurity,relforcerowsecurity from pg_class where relnamespace='metaontoos_ontology'::regnamespace and relname in ('recognition_tasks','recognition_attachments','recognition_adoptions')`;assert.equal(flags.length,3);assert.ok(flags.every(row=>row.relrowsecurity&&row.relforcerowsecurity));
@@ -229,8 +228,9 @@ test('real recognition API/DB persistence, forced RLS, original readback, select
     assert.equal((await server.inject({method:'POST',url:'/api/ontology/modeling/preview',payload:{request:{objectId:'new-equipment',mode:'local'}},headers})).statusCode,404,'Phase 4 removed the legacy preview route');
     let sourceState=(await shared.load()).state;
     for(const [action,payload] of [['role-save',{id:'source-read-only',name:'本体只读',grants:[{resourceId:'ontology',actions:['write'],effect:'deny',recordScope:'all',hiddenFields:[]}]}],['role-publish',{id:'source-read-only'}],['member-save',{id:config.operatorId,name:'只读操作员',kind:'human',email:'',roleIds:['administrator','source-read-only']}] ] as const)sourceState=(await shared.command({action,payload,revision:sourceState.revision})).state;
-    assert.equal((await server.inject({method:'GET',url:'/api/ontology/modeling/local-sources',headers})).statusCode,200,'ontology readers can view local table information without write permission');
-    assert.equal((await server.inject({method:'GET',url:'/api/ontology/modeling/local-sources/new-equipment',headers})).statusCode,200);
+    assert.equal((await server.inject({method:'GET',url:'/api/ontology/modeling/local-sources',headers})).statusCode,404,'Phase 4 removed the legacy local-sources route');
+    assert.equal((await server.inject({method:'GET',url:'/api/ontology/modeling/local-sources/new-equipment',headers})).statusCode,404);
+    assert.equal((await baseRepo.localSources()).objects.length>=1,true,'ontology readers can still read local table information through the internal method without write permission');
     assert.equal((await previewResponse(baseRepo,{objectId:'new-equipment',mode:'local'})).statusCode,200,'local preview requires read permission only');
     assert.equal((await request('POST','/tasks',upload)).statusCode,403);
   }finally{
@@ -263,7 +263,7 @@ test('persist running before inference, cancellation wins late settlements, expl
     SharedRepository.prototype.authorize=async function(resource,action){await authorize.call(this,resource,action);if(resource==='ontology'&&!revoked){revoked=true;await command('role-save',{id:'deny',name:'拒绝读写',grants:[{resourceId:'ontology',actions:['read','write'],effect:'deny',recordScope:'all',hiddenFields:[]}]});await command('role-publish',{id:'deny'});}};
     try{assert.equal((await server.inject({method:'GET',url:`/api/%6fntology/recognition/tasks/${initial.id}`,headers})).statusCode,403);assert.equal(revoked,true);}finally{SharedRepository.prototype.authorize=authorize;}
     assert.equal((await server.inject({method:'GET',url:`/api/ontology/recognition/tasks/${initial.id}`,headers})).statusCode,403);
-    assert.equal((await server.inject({method:'GET',url:'/api/ontology/modeling/local-sources',headers})).statusCode,403);
+    assert.equal((await server.inject({method:'GET',url:'/api/ontology/modeling/local-sources',headers})).statusCode,404);
   }finally{
     await app.close();await shared.close();await admin.begin(async tx=>{for(const table of ['recognition_adoptions','recognition_attachments','recognition_tasks','draft_history','model_history','objects','drafts'])await tx.unsafe(`delete from metaontoos_ontology.${table} where workspace_id=$1`,[scope]);await tx`delete from metaontoos_ontology.workspaces where id=${scope}`;await tx.unsafe(`delete from metaontoos_storage.objects where workspace_id=$1`,[scope]);for(const table of ['history','secrets'])await tx.unsafe(`delete from metaontoos_shared.${table} where workspace_id=$1`,[scope]);await tx`delete from metaontoos_shared.workspaces where id=${scope}`;});await admin.end();
   }

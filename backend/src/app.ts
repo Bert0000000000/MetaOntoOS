@@ -31,7 +31,7 @@ import {timingSafeEqual,createHash} from 'node:crypto';
 import {createObjectStore,type ObjectStoreLike} from './storage/object-store.ts';
 import {finishRequest,recordAuthFailure,recordHealthSuccess,recordRequest,renderMetrics,startRequest} from './observability/metrics.ts';
 import {ServiceCallLog,serviceCallSurface} from './observability/service-calls.ts';
-import {Body,Catch,Controller,Get,Header,HttpCode,HttpException,Module,Param,Post,Put,Query,Req,Res,type ArgumentsHost,type CanActivate,type ExceptionFilter,type ExecutionContext,type OnApplicationShutdown} from '@nestjs/common';
+import {Body,Catch,Controller,Get,Header,HttpCode,HttpException,Module,Param,Post,Put,Req,Res,type ArgumentsHost,type CanActivate,type ExceptionFilter,type ExecutionContext,type OnApplicationShutdown} from '@nestjs/common';
 import {NestFactory} from '@nestjs/core';
 import {FastifyAdapter,type NestFastifyApplication} from '@nestjs/platform-fastify';
 import type {FastifyReply} from 'fastify';
@@ -207,7 +207,6 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   class OntologyController {
     @Get('model') load(@Req() request:IdentityRequest){return ontologyFor(request).load();}
     @Get('modeling/registration-context') registrationContext(@Req() request:IdentityRequest){return ontologyFor(request).registrationContext();}
-    @Get('mirror') mirror(@Req() request:IdentityRequest){return ontologyFor(request).kernelMirrorStatus();}
     @Post('model/publish') @HttpCode(200) async publishModel(@Req() request:IdentityRequest,@Body() input:unknown){
       const b=body(input);if(Object.keys(b).length!==1||!Object.hasOwn(b,'revision'))throw new DomainError('发布请求格式无效。',422,'INVALID_REQUEST');
       const expected=revision(b.revision),repository=ontologyFor(request);let status=await repository.kernelMirrorStatus();
@@ -237,8 +236,6 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     }
     @Post('modeling/command') @HttpCode(200) command(@Req() request:IdentityRequest,@Body() input:unknown){const b=body(input);return ontologyFor(request).command(b.command as ModelingCommand,revision(b.revision));}
     @Post('modeling/check') @HttpCode(200) check(@Req() request:IdentityRequest,@Body() input:unknown){return ontologyFor(request).check(body(input).target as PublicationTarget);}
-    @Get('modeling/local-sources') localSources(@Req() request:IdentityRequest,@Query('objectId') objectId?:string){return ontologyFor(request).localSources(objectId);}
-    @Get('modeling/local-sources/:id') objectLocalSources(@Req() request:IdentityRequest,@Param('id') id:string){return ontologyFor(request).localSources(id);}
     @Put('model') save(@Req() request:IdentityRequest,@Body() input:unknown){const b=body(input);return ontologyFor(request).saveModel(b.model as OntologyModel,revision(b.revision));}
     @Post('import') @HttpCode(200) import(@Req() request:IdentityRequest,@Body() input:unknown){const b=body(input);return ontologyFor(request).importModel(b.model as OntologyModel,revision(b.revision));}
     @Get('drafts') list(@Req() request:IdentityRequest){return ontologyFor(request).listDrafts();}
@@ -346,9 +343,10 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     if(context.getClass()===OntologyController){
       // Classify the handler selected by Nest, including encoded read-only POST routes.
       const handler=context.getHandler();
-      // Phase 4: the legacy preview/lineage HTTP routes are removed (no product consumer). The
-      // repository keeps `preview`/`lineage` as internal methods for remaining service tests.
-      const read=[OntologyController.prototype.load,OntologyController.prototype.registrationContext,OntologyController.prototype.mirror,OntologyController.prototype.queryObject,OntologyController.prototype.queryMeasure,OntologyController.prototype.list,OntologyController.prototype.check,OntologyController.prototype.localSources,OntologyController.prototype.objectLocalSources].includes(handler as never);
+      // Phase 4: the legacy preview/lineage/mirror/local-sources HTTP routes are removed (no product
+      // consumer). The repository keeps `preview`/`lineage`/`localSources`/`kernelMirrorStatus` as
+      // internal methods for recognition/data service tests and the publish flow.
+      const read=[OntologyController.prototype.load,OntologyController.prototype.registrationContext,OntologyController.prototype.queryObject,OntologyController.prototype.queryMeasure,OntologyController.prototype.list,OntologyController.prototype.check].includes(handler as never);
       await sharedFor(request).authorize('ontology',read?'read':'write');
       if(!read)assertLegacyWritable();
     }
