@@ -1,6 +1,6 @@
 # 数据中心能力补全与生产就绪迭代计划
 
-日期：2026-11-03（更新至 2026-11-05）。状态：**R0a/R0b/R0b2 已合并；R2a/R2b 已上线生产（`6bf19bbe`）；2026-10-27 走查修复已全部合并 main（12 已修复/3 部分/7 未决）；R2c（`a6cbf0ae`）、R1b（`d70cf4d1`）、R2d（`e233a65e`）、R3a 数据契约（`83f0dedd`）、R3b 影响分析（`24de9c4c`）、R3c 质量规则（`679bb510`）、R3d SLO（`0b880ebf`）、R4a 运算工作区（`0e4f663c`）、R4b 列式多来源（`98f5e2dd`）、R4c 计算定义（`07131f6a`）、R4d 指标语义层（`e5712401`）、R4e 数据服务发布面（`126a785f`）、R5a 受控源操作（`d7f9e207`）、R5b 平台记录（`4a2816ec`）、R6a 内置调度执行器（`a90ff773`）、R6b 分区与回填（`9974a700`）均已按用户授权合并 main（本地全量验证通过，CI 待账单恢复）。⚠️ GitHub Actions 因私有仓库账单/支出上限停摆，main CI 仍红，生产未发布新 main。**
+日期：2026-11-03（更新至 2026-11-05）。状态：**R0a/R0b/R0b2 已合并；R2a/R2b 已上线生产（`6bf19bbe`）；2026-10-27 走查修复已全部合并 main（12 已修复/3 部分/7 未决）；R2c（`a6cbf0ae`）、R1b（`d70cf4d1`）、R2d（`e233a65e`）、R3a 数据契约（`83f0dedd`）、R3b 影响分析（`24de9c4c`）、R3c 质量规则（`679bb510`）、R3d SLO（`0b880ebf`）、R4a 运算工作区（`0e4f663c`）、R4b 列式多来源（`98f5e2dd`）、R4c 计算定义（`07131f6a`）、R4d 指标语义层（`e5712401`）、R4e 数据服务发布面（`126a785f`）、R5a 受控源操作（`d7f9e207`）、R5b 平台记录（`4a2816ec`）、R6a 内置调度执行器（`a90ff773`）、R6b 分区与回填（`9974a700`）、R6c OpenLineage 事件（`3fbfcde9`）均已按用户授权合并 main（本地全量验证通过，CI 待账单恢复）。⚠️ GitHub Actions 因私有仓库账单/支出上限停摆，main CI 仍红，生产未发布新 main。**
 依据：[目标差距分析](../discussions/2026-11-03-data-center-gap-analysis.md)、[功能架构 DATA-01–09](../architecture/functional-architecture-v0.1.md)、[目标数据库架构 0.2](../specs/2026-10-21-ontology-first-database-design.md)、[数据层目标迭代计划](2026-10-30-data-layer-target-iterations.md)、[生产 P0 清单](2026-11-03-data-center-production-p0.md)、[行业基线](../research/2026-11-03-data-platform-landscape.md)。
 执行方式：Claude Code 按轮次开发，Lead 复核每轮证据；跨轮次不并行改同一文件。
 
@@ -35,7 +35,7 @@
 | **R3** | 治理与契约：质量/契约/SLO/影响分析 | DATA-07/09.03 | — | R2 | **完成（payload 版，2026-11-05）**：R3a 契约 `83f0dedd`、R3b 影响分析 `24de9c4c`、R3c 质量规则 `679bb510`、R3d SLO `0b880ebf` 均已合并（本地验证；CI 待账单）；T3.5 事件与独立表版本待 CI 恢复后的 R3e |
 | **R4** | 运算与服务：计算定义/指标语义层/服务发布 | DATA-04/06.04 | — | R3 | **完成（本地，2026-11-05）**：R4a 运算工作区 `0e4f663c`、R4b 列式快照多来源（迁移 0036）`98f5e2dd`、R4c 计算定义（迁移 0037）`07131f6a`、R4d 指标语义层（迁移 0038）`e5712401`、R4e 数据服务发布面（迁移 0039）`126a785f` 均已合并；T4.1/T4.3/T4.4/T4.5 完成；浏览器走查待实例更新 |
 | **R5** | 平台记录与源操作 | DATA-05/08 | — | R4（与应用中心协同） | **进行中（2026-11-05）**：R5a 受控源操作（T5.3，payload 版）`d7f9e207`、R5b 平台记录命令（T5.1，内核写路径）`4a2816ec` 已合并；T5.2 应用中心动作对接（需应用中心协同设计）、T5.4 浏览器走查（需实例更新）待续；R6a 内置调度执行器已在 `feat/r6a-scheduler-worker` 完成本地验证 |
-| **R6** | 运行与调度：执行器/分区回填/事件/告警 | DATA-09 | — | R3/R5 | **进行中（2026-11-05）**：R6a 调度执行器 `a90ff773`、R6b 分区与回填（迁移 0041）`9974a700` 已合并；R6c OpenLineage 事件（T6.3，迁移 0042）本地完成于 `feat/r6c-openlineage`（待合并，CI 待账单）；T6.4 告警、T6.5 运行中心视图待续 |
+| **R6** | 运行与调度：执行器/分区回填/事件/告警 | DATA-09 | — | R3/R5 | **进行中（2026-11-05）**：R6a 调度执行器 `a90ff773`、R6b 分区与回填（迁移 0041）`9974a700`、R6c OpenLineage 事件（迁移 0042）`3fbfcde9` 已合并；T6.4 告警与通知、T6.5 运行中心扩展待续 |
 | **R7** | 迁移与 UAT | — | D7/D8/P3–P5 | E7/E8/E9/E12 + R0–R6 | 待输入 |
 
 排序原则：**先让门禁与生产基线成立（R0/R1），再补能力纵深（R2–R6），最后做迁移与 UAT（R7）。**
@@ -190,7 +190,7 @@ R1 中不依赖用户输入的部分（备份演练脚本、回滚演练、告�
 | --- | --- | --- |
 | T6.1 | 调度执行器：外部契约 + 内置轻量 worker（租约、并发上限、失败重试、取消）二选一或都支持 | **完成（2026-11-05，R6a，迁移 0040）**：外部幂等契约保持兼容 + 内置 worker 默认关闭（租约/SKIP LOCKED/并发上限/指数退避/取消/显式重试）；真库验证到期自动触发、两 worker 竞争只执行一次、租约回收复用 requestId；工作台调度执行区块与宿主白名单；CI 待账单 |
 | T6.2 | 分区与回填：`partition_key` 进入运行唯一键；区间/单分区重跑；分区间独立状态 | **完成（2026-11-05，R6b，迁移 0041）**：日分区运行独立成功/失败，确定性分区 requestId（同请求重放不重复累计，不同请求是修订），分区读取只返回该日最新成功运行，≤31 天串行回填、失败分区显式重试、queued/running 取消，工作台分区/回填面板与宿主白名单；一次性库验证真实 PostgreSQL 3 天回填/空分区/幂等/重试/取消/回滚探针；已合并 `9974a700`，CI 待账单 |
-| T6.3 | OpenLineage 兼容事件出口（run/job/dataset + facets），内部事件总线（outbox） | **完成（2026-11-05，R6c，迁移 0042，本地验证，待合并）**：事务性 outbox 在同事务写 run START/RUNNING/COMPLETE/FAIL/ABORT、dataset 结构/契约变化与 backfill 事件；RunEvent/DatasetEvent + schema/dataSource/partition/dataQualityMetrics facets，payload ≤64 KiB 截断标记；确定性事件 id 去重；`GET events`（游标 ≤100，不含 payload）/详情/`export`（≤500，1.5 MiB 预算）/`replay`（≤3 次，attempts 不清零）；relay 默认关闭、受控 HTTP sink、租约 + `Idempotency-Key`、退避/终态/重放；一次性库验证事务原子性/回滚、9 项 relay/导出用例；工作台事件出口面板与宿主白名单；CI 待账单 |
+| T6.3 | OpenLineage 兼容事件出口（run/job/dataset + facets），内部事件总线（outbox） | **完成（2026-11-05，R6c，迁移 0042）**：事务性 outbox 在同事务写 run START/RUNNING/COMPLETE/FAIL/ABORT、dataset 结构/契约变化与 backfill 事件；RunEvent/DatasetEvent + schema/dataSource/partition/dataQualityMetrics facets，payload ≤64 KiB 截断标记；确定性事件 id 去重；`GET events`（游标 ≤100，不含 payload）/详情/`export`（≤500，1.5 MiB 预算）/`replay`（≤3 次，attempts 不清零）；relay 默认关闭、受控 HTTP sink、租约 + `Idempotency-Key`、退避/终态/重放；一次性库验证事务原子性/回滚、9 项 relay/导出用例；工作台事件出口面板与宿主白名单；已合并 `3fbfcde9`，CI 待账单 |
 | T6.4 | 告警与通知：运行失败、数据过期、质量失败三类接入现有通知/通道 | 触发与去重用例 |
 | T6.5 | 运行中心视图扩展：分区/回填/事件详情与关联 | 前端走查 |
 
@@ -741,7 +741,7 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 
 **合并：** PR #37 → merge `9974a700`（经用户授权，账单停摆期间合并）；Lead 在合并内容上复跑：backend typecheck 0、分区单元 6/6、一次性库分区+回填 6/6（含 0041 回滚探针）、宿主 data-api 35/35、frontend 649/649 + build、宿主 577 pass/0 fail/1 skip。
 
-### R6c（2026-11-05，分支 `feat/r6c-openlineage`，迁移 0042；本地验证，待合并）
+### R6c（2026-11-05，已合并 `3fbfcde9`，PR #38；迁移 0042）
 
 **基线/分支：** `main` = `33496f65`；`feat/r6c-openlineage`。范围：T6.3 OpenLineage 兼容事件出口（run/job/dataset + facets）与内部事件总线（outbox relay）。
 
@@ -756,3 +756,5 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 **验证（真实运行，2026-11-05）：** backend typecheck 0；`lineage-events.test.ts` + `lineage-relay.test.ts` 13/13；一次性库 `openlineage-outbox.test.ts` 9/9（同事务原子性/回滚、START/RUNNING/COMPLETE/FAIL/ABORT、数据集事件只在结构/契约变化时产生、列表/详情/导出游标、relay 首投/退避/终态/replay/并发 claim、0042 回滚探针）；宿主 data-api 36/36；frontend typecheck 0、工作台 653/653、build 通过；宿主 typecheck 0。未执行 `dev:restart`/`migrate:*`，未写固定实例库；CI 因账单停摆未运行。
 
 **边界：** 仅映射现有 run 字段可表达的 facets；sink 为受控 HTTP（无 Kafka/外部 OpenLineage 服务实测）；relay 默认关闭，无跨实例投递压力测试；导出为单页 JSON 数组而非 NDJSON；调度 dispatch 不映射事件、分区运行无 backfill parent facet；未在生产验证。详见 `docs/development/2026-11-05-r6c-openlineage.md`。
+
+**合并：** PR #38 → merge `3fbfcde9`（经用户授权，账单停摆期间合并）；Lead 在合并内容上复跑：backend typecheck 0、lineage 单元 13/13、一次性库 outbox 9/9（含 0042 回滚探针）、宿主 data-api 36/36、frontend 653/653 + build、宿主 578 pass/0 fail/1 skip。
