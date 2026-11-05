@@ -3,6 +3,8 @@ import type {
   DataPagination, DataQueryInput, DataQueryResult, DataRowPage, DataRowsQuery, DataService,
   RegisterParsedFilesInput,ParsedFilesRegistration,DataOperationList,DataGovernanceReport,DataServiceCallList,DataColumnarList,DataColumnarQueryResult,DataColumnarSnapshot,DataColumnarColumn,
   DataColumnarCreateInput,DataColumnarDeleteReceipt,DataColumnarVerification,DataColumnarSourceKind,
+  ComputeDefinition,ComputeDefinitionCreateInput,ComputeDefinitionDeleteReceipt,ComputeDefinitionList,
+  ComputeDefinitionUpdateInput,ComputeDefinitionView,ComputeEvidence,ComputeRun,ComputeRunInput,ComputeRunList,ComputeRunQuery,ComputeScalar,
 } from '../contracts/data.ts';
 import type {DataImpactAnalysis,DataImpactQuery} from '../contracts/data-impact.ts';
 
@@ -61,7 +63,7 @@ function validColumnarColumn(value: unknown): value is DataColumnarColumn {
   return record(value) && nonempty(value.id) && text(value.name) && ['string', 'number', 'boolean'].includes(String(value.type));
 }
 const validColumnarKind = (value: unknown): value is DataColumnarSourceKind =>
-  value === 'asset' || value === 'dataset' || value === 'mapping-result';
+  value === 'asset' || value === 'dataset' || value === 'mapping-result' || value === 'compute-result';
 const columnarId = (value: unknown): value is string =>
   typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value);
 function validColumnarSnapshot(value: unknown): value is DataColumnarSnapshot {
@@ -106,6 +108,91 @@ function validColumnarQueryResult(value: unknown, id: string, query: DataQueryIn
       || (value.aggregate.value !== null && typeof value.aggregate.value !== 'number') || !count(value.aggregate.invalidRows)) return false;
   }
   return true;
+}
+const computeOperators=['eq','ne','gt','gte','lt','lte','contains','in'];
+const computeRef=(value:unknown):value is string=>nonempty(value)&&value.length<=220&&!/[\u0000-\u001f\u007f]/.test(value);
+const computeScalarValue=(value:unknown):value is ComputeScalar=>typeof value==='string'?value.length>0&&value.length<=200:typeof value==='number'?Number.isFinite(value):typeof value==='boolean';
+function validComputeDefinition(value:unknown):value is ComputeDefinition{
+ if(!record(value)||Object.keys(value).some(key=>!['kind','sources','fields','filters','sort','aggregation','joins','limit'].includes(key)))return false;
+ if(value.kind!=='query'&&value.kind!=='join')return false;
+ if(!Array.isArray(value.sources)||!value.sources.length||value.sources.length>(value.kind==='query'?1:4))return false;
+ if(value.kind==='join'&&value.sources.length<2)return false;
+ if(!value.sources.every(source=>record(source)&&Object.keys(source).length===2&&(source.kind==='asset'||source.kind==='dataset')
+  &&nonempty(source.id)&&(source.kind==='asset'?source.id.length<=1500:/^[a-f0-9]{64}$/.test(source.id))))return false;
+ if(!Array.isArray(value.fields)||!value.fields.length||value.fields.length>50||!value.fields.every(computeRef))return false;
+ if(!Array.isArray(value.filters)||value.filters.length>20||!value.filters.every(filter=>record(filter)
+  &&Object.keys(filter).every(key=>['columnId','op','value'].includes(key))&&computeRef(filter.columnId)&&computeOperators.includes(String(filter.op))
+  &&(filter.op==='in'?Array.isArray(filter.value)&&filter.value.length>=1&&filter.value.length<=100&&filter.value.every(computeScalarValue):computeScalarValue(filter.value))))return false;
+ if(!Array.isArray(value.sort)||value.sort.length>5||!value.sort.every(sort=>record(sort)
+  &&Object.keys(sort).every(key=>['columnId','direction'].includes(key))&&computeRef(sort.columnId)&&(sort.direction==='asc'||sort.direction==='desc')))return false;
+ if(value.aggregation!==undefined){
+  const aggregation=value.aggregation;
+  if(!record(aggregation)||Object.keys(aggregation).some(key=>!['type','columnId','groupBy'].includes(key))
+   ||!['count','sum','avg','min','max'].includes(String(aggregation.type))
+   ||(aggregation.type!=='count'&&!computeRef(aggregation.columnId))
+   ||(aggregation.groupBy!==undefined&&(!Array.isArray(aggregation.groupBy)||aggregation.groupBy.length>10||!aggregation.groupBy.every(computeRef))))return false;
+ }
+ if(!count(value.limit)||value.limit<1||value.limit>50_000)return false;
+ if(value.kind==='query')return value.joins===undefined;
+ return Array.isArray(value.joins)&&value.joins.length===value.sources.length-1&&value.joins.length<=3
+  &&value.joins.every(join=>record(join)&&Object.keys(join).length===2&&Object.keys(join).every(key=>['left','right'].includes(key))
+   &&typeof join.left==='string'&&/^s[0-3]\./.test(join.left)&&typeof join.right==='string'&&/^s[0-3]\./.test(join.right));
+}
+function validComputeEvidence(value:unknown):value is ComputeEvidence{
+ if(!record(value)||!nonempty(value.requestId)||!record(value.definition)||!columnarId(value.definition.id)
+  ||!count(value.definition.revision)||value.definition.revision<1||typeof value.definition.digest!=='string'||!/^[a-f0-9]{64}$/.test(value.definition.digest)
+  ||!Array.isArray(value.sources)||!value.sources.every(source=>record(source)&&(source.kind==='asset'||source.kind==='dataset')
+   &&nonempty(source.id)&&text(source.name)&&count(source.rowCount)&&count(source.columnCount))
+  ||!record(value.compiled)||!['query','join'].includes(String(value.compiled.kind))||!count(value.compiled.limit)
+  ||!count(value.compiled.fieldCount)||!count(value.compiled.filterCount)||!count(value.compiled.sortCount)||!count(value.compiled.joinCount)
+  ||typeof value.compiled.aggregation!=='boolean'||!count(value.durationMs))return false;
+ if(value.output!==undefined){
+  if(!record(value.output)||!Array.isArray(value.output.columns)||!value.output.columns.every(validColumnarColumn)
+   ||!count(value.output.rowCount)||typeof value.output.sha256!=='string'||!/^[a-f0-9]{64}$/.test(value.output.sha256)||!nonempty(value.output.storageKey))return false;
+ }
+ return value.error===undefined||record(value.error)&&nonempty(value.error.code)&&text(value.error.message);
+}
+function validComputeDefinitionView(value:unknown):value is ComputeDefinitionView{
+ return record(value)&&columnarId(value.id)&&nonempty(value.name)&&value.name.length<=120
+  &&count(value.revision)&&value.revision>=1&&validComputeDefinition(value.definition)
+  &&typeof value.digest==='string'&&/^[a-f0-9]{64}$/.test(value.digest)&&(value.status==='active'||value.status==='disabled')
+  &&nonempty(value.createdBy)&&timestamp(value.createdAt)&&timestamp(value.updatedAt);
+}
+function validComputeDefinitionList(value:unknown):value is ComputeDefinitionList{
+ return record(value)&&Array.isArray(value.items)&&value.items.length<=100&&value.items.every(validComputeDefinitionView);
+}
+function validComputeRun(value:unknown):value is ComputeRun{
+ return record(value)&&columnarId(value.id)&&columnarId(value.definitionId)&&count(value.definitionRevision)&&value.definitionRevision>=1
+  &&typeof value.definitionDigest==='string'&&/^[a-f0-9]{64}$/.test(value.definitionDigest)
+  &&['pending','running','succeeded','failed'].includes(String(value.status))
+  &&typeof value.requestDigest==='string'&&/^[a-f0-9]{64}$/.test(value.requestDigest)
+  &&(value.resultSnapshotId===null||columnarId(value.resultSnapshotId))&&(value.resultRowCount===null||count(value.resultRowCount))
+  &&(value.errorCode===null||nonempty(value.errorCode))&&validComputeEvidence(value.evidence)
+  &&timestamp(value.createdAt)&&(value.finishedAt===null||timestamp(value.finishedAt));
+}
+function validComputeRunList(value:unknown):value is ComputeRunList{
+ return record(value)&&Array.isArray(value.items)&&value.items.length<=50&&value.items.every(validComputeRun);
+}
+function validComputeDefinitionDelete(value:unknown,id:string):value is ComputeDefinitionDeleteReceipt{
+ return record(value)&&value.id===id&&value.deleted===true;
+}
+function validatedComputeDefinitionCreate(input:ComputeDefinitionCreateInput):ComputeDefinitionCreateInput{
+ if(!record(input)||Object.keys(input).some(key=>!['name','definition'].includes(key))||!nonempty(input.name)||input.name.trim().length>120
+  ||!validComputeDefinition(input.definition))throw Object.assign(new Error('计算定义参数无效，请核对名称、来源和字段。'),{code:'INVALID_DATA_REQUEST'});
+ return {name:input.name.trim(),definition:input.definition};
+}
+function validatedComputeDefinitionUpdate(input:ComputeDefinitionUpdateInput):ComputeDefinitionUpdateInput{
+ if(!record(input)||Object.keys(input).some(key=>!['revision','name','definition','status'].includes(key))
+  ||!count(input.revision)||input.revision<1||input.name===undefined&&input.definition===undefined&&input.status===undefined
+  ||input.name!==undefined&&(!nonempty(input.name)||input.name.trim().length>120)
+  ||input.definition!==undefined&&!validComputeDefinition(input.definition)
+  ||input.status!==undefined&&!['active','disabled'].includes(input.status))throw Object.assign(new Error('计算定义更新参数无效。'),{code:'INVALID_DATA_REQUEST'});
+ return {...input,...(input.name===undefined?{}:{name:input.name.trim()})};
+}
+function validatedComputeRunInput(input:ComputeRunInput):ComputeRunInput{
+ if(!record(input)||Object.keys(input).length!==1||!nonempty(input.requestId)||input.requestId.length>200||/[\u0000-\u001f\u007f]/.test(input.requestId))
+  throw Object.assign(new Error('执行请求需要有效的 requestId。'),{code:'INVALID_DATA_REQUEST'});
+ return {requestId:input.requestId};
 }
 function validGovernance(value: unknown): value is DataGovernanceReport {
   if (!record(value) || !timestamp(value.generatedAt) || (value.modelSource !== 'pg-snapshot' && value.modelSource !== 'kernel')
@@ -373,6 +460,65 @@ export function createHttpDataService(options: {fetch?: typeof globalThis.fetch;
       if (!columnarId(id)) throw Object.assign(new Error('列式快照标识无效。'), {code: 'INVALID_DATA_REQUEST'});
       const value = await request('/columnar/' + id + '/verify', 'POST', {}, signal);
       if (!validColumnarVerification(value)) throw invalidResponse();
+      return value;
+    },
+    async computeDefinitions(signal) {
+      const value = await request('/compute/definitions', 'GET', undefined, signal);
+      if (!validComputeDefinitionList(value)) throw invalidResponse();
+      return value;
+    },
+    async computeDefinition(id, signal) {
+      if (!columnarId(id)) throw Object.assign(new Error('计算定义标识无效。'), {code: 'INVALID_DATA_REQUEST'});
+      const value = await request('/compute/definitions/' + id, 'GET', undefined, signal);
+      if (!validComputeDefinitionView(value) || value.id !== id) throw invalidResponse();
+      return value;
+    },
+    async createComputeDefinition(input, signal) {
+      const body = validatedComputeDefinitionCreate(input);
+      const value = await request('/compute/definitions', 'POST', body, signal);
+      if (!validComputeDefinitionView(value) || value.name !== body.name || value.revision !== 1 || value.status !== 'active') throw invalidResponse();
+      return value;
+    },
+    async updateComputeDefinition(id, input, signal) {
+      if (!columnarId(id)) throw Object.assign(new Error('计算定义标识无效。'), {code: 'INVALID_DATA_REQUEST'});
+      const body = validatedComputeDefinitionUpdate(input);
+      const value = await request('/compute/definitions/' + id, 'PUT', body, signal);
+      if (!validComputeDefinitionView(value) || value.id !== id || value.revision !== body.revision + 1
+        || body.name !== undefined && value.name !== body.name || body.status !== undefined && value.status !== body.status) throw invalidResponse();
+      return value;
+    },
+    async deleteComputeDefinition(id, signal) {
+      if (!columnarId(id)) throw Object.assign(new Error('计算定义标识无效。'), {code: 'INVALID_DATA_REQUEST'});
+      const value = await request('/compute/definitions/' + id, 'DELETE', undefined, signal);
+      if (!validComputeDefinitionDelete(value, id)) throw invalidResponse();
+      return value;
+    },
+    async runComputeDefinition(id, input, signal) {
+      if (!columnarId(id)) throw Object.assign(new Error('计算定义标识无效。'), {code: 'INVALID_DATA_REQUEST'});
+      const body = validatedComputeRunInput(input);
+      const value = await request('/compute/definitions/' + id + '/runs', 'POST', body, signal);
+      if (!validComputeRun(value) || value.definitionId !== id) throw invalidResponse();
+      return value;
+    },
+    async computeRuns(query, signal) {
+      const input = query ?? {};
+      if (!record(input) || Object.keys(input).some(key => !['definitionId', 'limit'].includes(key)))
+        throw Object.assign(new Error('运行记录筛选参数无效。'), {code: 'INVALID_DATA_REQUEST'});
+      const definitionId = input.definitionId, limit = input.limit;
+      if (definitionId !== undefined && !columnarId(definitionId)
+        || limit !== undefined && (typeof limit !== 'number' || !Number.isSafeInteger(limit) || limit < 1 || limit > 50))
+        throw Object.assign(new Error('运行记录筛选参数无效。'), {code: 'INVALID_DATA_REQUEST'});
+      const params = new URLSearchParams();
+      if (definitionId !== undefined) params.set('definitionId', definitionId);
+      if (limit !== undefined && limit !== 50) params.set('limit', String(limit));
+      const value = await request('/compute/runs' + (params.size ? '?' + params.toString() : ''), 'GET', undefined, signal);
+      if (!validComputeRunList(value)) throw invalidResponse();
+      return value;
+    },
+    async computeRun(id, signal) {
+      if (!columnarId(id)) throw Object.assign(new Error('计算运行标识无效。'), {code: 'INVALID_DATA_REQUEST'});
+      const value = await request('/compute/runs/' + id, 'GET', undefined, signal);
+      if (!validComputeRun(value) || value.id !== id) throw invalidResponse();
       return value;
     },
     async governance(input, signal) {

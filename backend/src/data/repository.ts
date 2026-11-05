@@ -10,10 +10,11 @@ import {normalizeSharedState,evaluateAccess} from '../shared/domain.ts';
 import {actorSessionAge} from '../shared/actor-session.ts';
 import type {SharedState,AccessDecision} from '../../../frontend/packages/workbench/src/contracts/shared.ts';
 import type {OntologyModel} from '../../../frontend/packages/workbench/src/contracts/ontology.ts';
-import type {DataAsset,DataAssetDetail,DataAssetKind,DataCatalog,DataColumn,DataConsumer,DataQueryResult,DataRowPage,DataService,DataColumnarColumn,DataColumnarCreateInput,DataColumnarDeleteReceipt,DataColumnarList,DataColumnarQueryResult,DataColumnarSnapshot,DataColumnarSourceKind,DataColumnarVerification,DataQueryInput} from '../../../frontend/packages/workbench/src/contracts/data.ts';
+import type {DataAsset,DataAssetDetail,DataAssetKind,DataCatalog,DataColumn,DataConsumer,DataQueryResult,DataRowPage,DataService,DataColumnarColumn,DataColumnarCreateInput,DataColumnarDeleteReceipt,DataColumnarList,DataColumnarQueryResult,DataColumnarSnapshot,DataColumnarSourceKind,DataColumnarVerification,DataQueryInput,ComputeDefinition,ComputeDefinitionCreateInput,ComputeDefinitionDeleteReceipt,ComputeDefinitionList,ComputeDefinitionUpdateInput,ComputeDefinitionView,ComputeEvidence,ComputeRun,ComputeRunInput,ComputeRunList,ComputeRunQuery,ComputeSource} from '../../../frontend/packages/workbench/src/contracts/data.ts';
 import {assetIdentity,decodeAssetIdentity,catalogQuery,rowsQuery,dataQuery,assetUpdate,visibleColumns,projectRows,dataPermission,escapeLike,operationsQuery,governanceQuery,serviceCallsQuery} from './domain.ts';
 import {sourceCoverage,datasetFreshness} from './governance.ts';
 import {COLUMNAR_LIMITS,assertColumnarRowLimit,columnarCell,columnarDigest,columnarListQuery,columnarSourceInput,decodeColumnar,encodeColumnar,inferColumnarType,queryColumnar} from './columnar.ts';
+import {COMPUTE_LIMITS,compileComputeDefinition,computeDefinitionCreateInput,computeDefinitionDigest,computeDefinitionUpdateInput,computeRequestDigest,computeRunInput,computeRunQuery,executeComputeDefinition,parseComputeDefinition,type ComputeSourceSchema} from './compute.ts';
 import {Neo4jKernelStore} from '../ontology-kernel/neo4j/store.ts';
 import type {KernelStore,ObjectRecord} from '../ontology-kernel/contracts.ts';
 import {randomUUID} from 'node:crypto';
@@ -38,6 +39,13 @@ const snapshotView=(row:SnapshotRow,sourceName:string):DataColumnarSnapshot=>({i
 const sourceKey=(kind:string,id:string)=>kind+'\0'+id;
 const columnOrdinal=(id:unknown,fallback:number)=>{const match=typeof id==='string'?/^column-(\d+)$/.exec(id):null;const value=match?Number(match[1]):fallback;return Number.isSafeInteger(value)&&value>0?value:fallback;};
 const assertColumnarId=(id:string)=>{if(typeof id!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id))throw new DomainError('列式快照标识无效。',422,'INVALID_DATA_REQUEST');};
+const computeId=(id:string)=>{if(typeof id!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id))throw new DomainError('计算定义标识无效。',422,'INVALID_DATA_REQUEST');};
+interface ComputeDefinitionRow{id:string;name:string;revision:number|string;definition:ComputeDefinition;digest:string;status:'active'|'disabled';created_by:string;created_at:Date|string;updated_at:Date|string}
+interface ComputeRunRow{id:string;definition_id:string;definition_revision:number|string;definition_digest:string;status:ComputeRun['status'];request_digest:string;result_snapshot_id:string|null;result_row_count:number|null;error_code:string|null;evidence:ComputeEvidence;created_at:Date|string;finished_at:Date|string|null}
+const computeDefinitionView=(row:ComputeDefinitionRow):ComputeDefinitionView=>({id:row.id,name:row.name,revision:Number(row.revision),definition:row.definition,digest:row.digest,status:row.status,createdBy:row.created_by,createdAt:iso(row.created_at),updatedAt:iso(row.updated_at)});
+const computeRunView=(row:ComputeRunRow):ComputeRun=>({id:row.id,definitionId:row.definition_id,definitionRevision:Number(row.definition_revision),definitionDigest:row.definition_digest,status:row.status,requestDigest:row.request_digest,resultSnapshotId:row.result_snapshot_id,resultRowCount:row.result_row_count===null?null:Number(row.result_row_count),errorCode:row.error_code,evidence:row.evidence??{} as ComputeEvidence,createdAt:iso(row.created_at),finishedAt:row.finished_at?iso(row.finished_at):null});
+const computeRunColumns='id::text,definition_id::text,definition_revision,definition_digest,status,request_digest,result_snapshot_id::text,result_row_count,error_code,evidence,created_at,finished_at';
+const computeDefinitionColumns='id::text,name,revision,definition,digest,status,created_by,created_at,updated_at';
 
 /** Catalog entries come from persisted datasets, including sheets without ontology consumers. */
 function catalog(workspace:string,principal:string,ownerFallback:string):SQL{return sql`with file_pieces as (
@@ -89,14 +97,14 @@ export class DataRepository implements Omit<DataService,'register'> {
   }
   private get principal(){return this.config.principalId??this.config.operatorId;}
   forActor(actor:{principalId:string;createdAt:string}&Partial<VerifiedIdentity>):DataRepository{return new DataRepository({...this.config,principalId:actor.principalId,sessionCreatedAt:actor.createdAt},{client:this.client,db:this.db,objectStore:this.objectStore},dataSessionEvidence(actor),this.makeKernelStore);}
-  private async transaction<T>(run:(tx:OntologyTransaction,state:SharedState,access:AccessDecision)=>Promise<T>,action:'read'|'write'='read'):Promise<T>{
+  private async transaction<T>(run:(tx:OntologyTransaction,state:SharedState,access:AccessDecision)=>Promise<T>,action:'read'|'write'='read',boundedResult=true):Promise<T>{
     try{return await this.db.transaction(async tx=>{
       await tx.execute(sql`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true),set_config('statement_timeout','15000',true)`);
       const [row]=records<{state:SharedState}>(await tx.execute(sql`select state from metaontoos_shared.workspaces where id=${this.config.workspaceId} for share`));
       if(!row)throw new DomainError('共享授权尚未初始化。',503,'AUTHORIZATION_UNAVAILABLE');
       const state=normalizeSharedState(row.state);let assertUnexpired:(()=>void)|undefined;
       if(this.config.auth){if(!this.session?.sessionId)throw new DomainError('请登录后访问工作区。',401,'UNAUTHORIZED');assertUnexpired=await assertPersistedCurrentSession(tx,state,this.config.workspaceId,this.session,{id:this.session.sessionId});}
-      const access=dataPermission(state,this.config,action),result=bounded(await run(tx,state,access));assertUnexpired?.();return result;
+      const access=dataPermission(state,this.config,action),result=await run(tx,state,access);assertUnexpired?.();return boundedResult?bounded(result):result;
     },{isolationLevel:'repeatable read'});}catch(error){const failure=error as {code?:string;cause?:{code?:string}};if((failure.code??failure.cause?.code)==='40001')conflict();throw error;}
   }
   private async lookup(tx:OntologyTransaction,id:string):Promise<AssetRow>{
@@ -421,11 +429,12 @@ export class DataRepository implements Omit<DataService,'register'> {
   }
   /** Names are resolved for display only; a deleted/renamed source still leaves the manifest readable. */
   private async columnarSourceNames(tx:OntologyTransaction,rows:SnapshotRow[]):Promise<Map<string,string>>{
-    const names=new Map<string,string>(),assets:{datasetId:string;kind:DataAssetKind;sheet:string}[]=[],datasets:string[]=[],mappings:string[]=[];
+    const names=new Map<string,string>(),assets:{datasetId:string;kind:DataAssetKind;sheet:string}[]=[],datasets:string[]=[],mappings:string[]=[],computes:string[]=[];
     for(const row of rows){
       if(row.source_kind==='asset'){try{assets.push(decodeAssetIdentity(row.source_id));}catch{}}
       else if(row.source_kind==='dataset')datasets.push(row.source_id);
       else if(row.source_kind==='mapping-result')mappings.push(row.source_id);
+      else if(row.source_kind==='compute-result')computes.push(row.source_id);
     }
     if(assets.length){
       const tuples=assets.map(item=>sql`(${item.datasetId},${item.kind},${item.sheet})`);
@@ -439,6 +448,10 @@ export class DataRepository implements Omit<DataService,'register'> {
     if(mappings.length){
       const found=records<{id:string;type_id:string|null}>(await tx.execute(sql`select id::text,input->'plan'->>'typeId' as type_id from metaontoos_data.mapping_runs where workspace_id=${this.config.workspaceId} and id in (${sql.join(mappings.map(id=>sql`${id}::uuid`),sql`, `)})`));
       for(const item of found)names.set(sourceKey('mapping-result',item.id),item.type_id??item.id);
+    }
+    if(computes.length){
+      const found=records<{id:string;name:string|null}>(await tx.execute(sql`select r.id::text,d.name from metaontoos_data.compute_runs r join metaontoos_data.compute_definitions d on d.workspace_id=r.workspace_id and d.id=r.definition_id where r.workspace_id=${this.config.workspaceId} and r.id in (${sql.join(computes.map(id=>sql`${id}::uuid`),sql`, `)})`));
+      for(const item of found)names.set(sourceKey('compute-result',item.id),item.name?item.name+' · 计算结果':item.id);
     }
     return names;
   }
@@ -462,6 +475,15 @@ export class DataRepository implements Omit<DataService,'register'> {
       if(!row)throw new DomainError('列式快照不存在。',404,'COLUMNAR_NOT_FOUND');
       return row;
     },'write');
+    // A compute result is frozen output, not a reproducible source read: verify the stored object
+    // against the manifest digest and row count instead of re-running the definition.
+    if(meta.source_kind==='compute-result'){
+      const storage=this.storage();if(!storage)throw new DomainError('对象存储尚未配置，不能读取列式快照。',422,'OBJECT_STORAGE_UNAVAILABLE');
+      const bytes=await storage.get(this.config.workspaceId,meta.sha256);if(!bytes)throw new DomainError('列式快照对象缺失。',503,'COLUMNAR_OBJECT_MISSING');
+      const sha256=columnarDigest(bytes),decoded=await decodeColumnar(bytes),rowCount=decoded.rows.length,match=sha256===meta.sha256&&rowCount===Number(meta.row_count),checkedAt=new Date().toISOString();
+      if(match)await this.transaction(async tx=>{await tx.execute(sql`update metaontoos_data.columnar_snapshots set verified_at=now(),verified_sha256=${sha256} where workspace_id=${this.config.workspaceId} and id=${id}::uuid`);return true;},'write');
+      return {match,storedSha:meta.sha256,recomputedSha:sha256,rowCount,checkedAt};
+    }
     const source:DataColumnarCreateInput=meta.source_kind==='asset'?{sourceKind:'asset',assetId:meta.source_id}:meta.source_kind==='dataset'?{sourceKind:'dataset',datasetId:meta.source_id}:{sourceKind:'mapping-result',mappingRunId:meta.source_id};
     const prepared=await this.loadColumnarSource(source);
     const sha256=columnarDigest(encodeColumnar(prepared.columns,prepared.rows)),rowCount=prepared.rows.length;
@@ -484,7 +506,10 @@ export class DataRepository implements Omit<DataService,'register'> {
     });
     const storage=this.storage();if(!storage)throw new DomainError('对象存储尚未配置，不能读取列式快照。',422,'OBJECT_STORAGE_UNAVAILABLE');
     const bytes=await storage.get(this.config.workspaceId,meta.sha256);if(!bytes)throw new DomainError('列式快照对象缺失。',503,'COLUMNAR_OBJECT_MISSING');
-    const decoded=await decodeColumnar(bytes);if(decoded.columns.length!==meta.storedColumns.length)throw new DomainError('列式快照结构与清单不一致。',503,'COLUMNAR_CORRUPT');
+    const decoded=await decodeColumnar(bytes);
+    // An empty Parquet file has no rows, so the writer's schema cannot be recovered; the manifest
+    // remains the authority for the column layout of a zero-row snapshot.
+    if(decoded.rows.length&&decoded.columns.length!==meta.storedColumns.length)throw new DomainError('列式快照结构与清单不一致。',503,'COLUMNAR_CORRUPT');
     const projected=decoded.rows.map(row=>meta.positions.map(index=>row[index]??''));
     return {...queryColumnar(meta.columns,projected,input),snapshotId:id};
   }
@@ -538,6 +563,197 @@ export class DataRepository implements Omit<DataService,'register'> {
       }
       return {items};
     },'read');
+  }
+  // ---- Saved compute definitions and bounded runs -------------------------
+  listComputeDefinitions():Promise<ComputeDefinitionList>{
+    return this.transaction(async tx=>{
+      const rows=records<ComputeDefinitionRow>(await tx.execute(sql`select ${sql.raw(computeDefinitionColumns)} from metaontoos_data.compute_definitions where workspace_id=${this.config.workspaceId} order by updated_at desc,id desc limit ${COMPUTE_LIMITS.definitions}`));
+      return {items:rows.map(computeDefinitionView)};
+    });
+  }
+  getComputeDefinition(id:string):Promise<ComputeDefinitionView>{
+    computeId(id);
+    return this.transaction(async tx=>{
+      const [row]=records<ComputeDefinitionRow>(await tx.execute(sql`select ${sql.raw(computeDefinitionColumns)} from metaontoos_data.compute_definitions where workspace_id=${this.config.workspaceId} and id=${id}::uuid`));
+      if(!row)throw new DomainError('计算定义不存在。',404,'COMPUTE_DEFINITION_NOT_FOUND');
+      return computeDefinitionView(row);
+    });
+  }
+  createComputeDefinition(value:unknown):Promise<ComputeDefinitionView>{
+    const input=computeDefinitionCreateInput(value);
+    return this.transaction(async(tx,_state,access)=>{
+      const schemas=await this.loadComputeSources(tx,input.definition.sources,access.hiddenFields,_state);
+      compileComputeDefinition(input.definition,schemas);
+      const id=randomUUID(),digest=computeDefinitionDigest(input.definition);
+      const [row]=records<ComputeDefinitionRow>(await tx.execute(sql`insert into metaontoos_data.compute_definitions(workspace_id,id,name,revision,definition,digest,status,created_by) values(${this.config.workspaceId},${id}::uuid,${input.name},1,${JSON.stringify(input.definition)}::jsonb,${digest},'active',${this.principal}) returning ${sql.raw(computeDefinitionColumns)}`));
+      return computeDefinitionView(row!);
+    },'write');
+  }
+  updateComputeDefinition(id:string,value:unknown):Promise<ComputeDefinitionView>{
+    computeId(id);const input=computeDefinitionUpdateInput(value);
+    return this.transaction(async(tx,_state,access)=>{
+      const [row]=records<ComputeDefinitionRow>(await tx.execute(sql`select ${sql.raw(computeDefinitionColumns)} from metaontoos_data.compute_definitions where workspace_id=${this.config.workspaceId} and id=${id}::uuid for update`));
+      if(!row)throw new DomainError('计算定义不存在。',404,'COMPUTE_DEFINITION_NOT_FOUND');
+      if(Number(row.revision)!==input.revision)conflict();
+      const definition=input.definition??row.definition;
+      if(input.definition)compileComputeDefinition(input.definition,await this.loadComputeSources(tx,input.definition.sources,access.hiddenFields,_state));
+      const name=input.name??row.name,status=input.status??row.status,digest=computeDefinitionDigest(definition);
+      const [updated]=records<ComputeDefinitionRow>(await tx.execute(sql`update metaontoos_data.compute_definitions set name=${name},definition=${JSON.stringify(definition)}::jsonb,digest=${digest},status=${status},revision=revision+1,updated_at=now() where workspace_id=${this.config.workspaceId} and id=${id}::uuid and revision=${input.revision} returning ${sql.raw(computeDefinitionColumns)}`));
+      if(!updated)conflict();
+      return computeDefinitionView(updated!);
+    },'write');
+  }
+  deleteComputeDefinition(id:string):Promise<ComputeDefinitionDeleteReceipt>{
+    computeId(id);
+    return this.transaction(async tx=>{
+      const [row]=records<{id:string}>(await tx.execute(sql`select id::text from metaontoos_data.compute_definitions where workspace_id=${this.config.workspaceId} and id=${id}::uuid for update`));
+      if(!row)throw new DomainError('计算定义不存在。',404,'COMPUTE_DEFINITION_NOT_FOUND');
+      const [used]=records<{count:number}>(await tx.execute(sql`select count(*)::int as count from metaontoos_data.compute_runs where workspace_id=${this.config.workspaceId} and definition_id=${id}::uuid`));
+      if(Number(used?.count??0)>0)throw new DomainError('计算定义已有运行记录，只能停用，不能删除。',409,'COMPUTE_DEFINITION_IN_USE');
+      await tx.execute(sql`delete from metaontoos_data.compute_definitions where workspace_id=${this.config.workspaceId} and id=${id}::uuid`);
+      return {id,deleted:true as const};
+    },'write');
+  }
+  /**
+   * Create (or reuse) one run and execute it. `requestId` is the idempotency key: the unique
+   * `(definition, request_digest)` index makes a repeated concurrent request return the same run,
+   * including a run that failed. A new attempt must use a new request id.
+   */
+  async runComputeDefinition(id:string,value:unknown):Promise<ComputeRun>{
+    computeId(id);const input=computeRunInput(value),requestDigest=computeRequestDigest(input.requestId);
+    const created=await this.transaction(async tx=>{
+      const [definition]=records<ComputeDefinitionRow>(await tx.execute(sql`select ${sql.raw(computeDefinitionColumns)} from metaontoos_data.compute_definitions where workspace_id=${this.config.workspaceId} and id=${id}::uuid for update`));
+      if(!definition)throw new DomainError('计算定义不存在。',404,'COMPUTE_DEFINITION_NOT_FOUND');
+      if(definition.status!=='active')throw new DomainError('计算定义已停用，不能执行。',409,'COMPUTE_DEFINITION_DISABLED');
+      const [existing]=records<ComputeRunRow>(await tx.execute(sql`select ${sql.raw(computeRunColumns)} from metaontoos_data.compute_runs where workspace_id=${this.config.workspaceId} and definition_id=${id}::uuid and request_digest=${requestDigest}`));
+      if(existing)return {existing:true as const,row:existing};
+      const runId=randomUUID();
+      const evidence:ComputeEvidence={
+        requestId:input.requestId,
+        definition:{id:definition.id,revision:Number(definition.revision),digest:definition.digest},
+        definitionSnapshot:definition.definition,
+        sources:[],compiled:{kind:definition.definition.kind,limit:definition.definition.limit,fieldCount:definition.definition.fields.length,filterCount:definition.definition.filters.length,sortCount:definition.definition.sort.length,joinCount:(definition.definition.joins??[]).length,aggregation:Boolean(definition.definition.aggregation)},
+        durationMs:0,
+      };
+      const [inserted]=records<ComputeRunRow>(await tx.execute(sql`insert into metaontoos_data.compute_runs(workspace_id,id,definition_id,definition_revision,definition_digest,status,request_digest,evidence) values(${this.config.workspaceId},${runId}::uuid,${id}::uuid,${Number(definition.revision)},${definition.digest},'pending',${requestDigest},${JSON.stringify(evidence)}::jsonb) on conflict (workspace_id,definition_id,request_digest) do nothing returning ${sql.raw(computeRunColumns)}`));
+      if(inserted)return {existing:false as const,row:inserted};
+      const [winner]=records<ComputeRunRow>(await tx.execute(sql`select ${sql.raw(computeRunColumns)} from metaontoos_data.compute_runs where workspace_id=${this.config.workspaceId} and definition_id=${id}::uuid and request_digest=${requestDigest}`));
+      return {existing:true as const,row:winner!};
+    },'write');
+    if(created.existing)return computeRunView(created.row);
+
+    const started=Date.now();
+    let definition:ComputeDefinition;
+    try{definition=parseComputeDefinition(created.row.evidence.definitionSnapshot);}
+    catch(error){await this.failComputeRun(created.row,error,Date.now()-started);throw error;}
+    try{
+      const prepared=await this.transaction(async(tx,state,access)=>{
+        const schemas=await this.loadComputeSources(tx,definition.sources,access.hiddenFields,state);
+        return {compiled:compileComputeDefinition(definition,schemas),schemas};
+      },'read',false);
+      await this.transaction(async tx=>{await tx.execute(sql`update metaontoos_data.compute_runs set status='running' where workspace_id=${this.config.workspaceId} and id=${created.row.id}::uuid and status='pending'`);return true;},'write');
+      const execution=executeComputeDefinition(prepared.compiled);
+      const durationMs=Date.now()-started;
+      const snapshot=await this.persistComputeResult(created.row.id,execution.columns,execution.rows);
+      const evidence:ComputeEvidence={
+        ...created.row.evidence,
+        sources:prepared.schemas.map(schema=>({kind:schema.kind,id:schema.id,name:schema.name,rowCount:schema.rows.length,columnCount:schema.columns.length})),
+        output:{columns:execution.columns,rowCount:execution.rowCount,sha256:snapshot.sha256,storageKey:snapshot.storageKey},
+        durationMs,
+      };
+      const [row]=records<ComputeRunRow>(await this.transaction(async tx=>records<ComputeRunRow>(await tx.execute(sql`update metaontoos_data.compute_runs set status='succeeded',result_snapshot_id=${snapshot.id}::uuid,result_row_count=${execution.rowCount},error_code=null,evidence=${JSON.stringify(evidence)}::jsonb,finished_at=now() where workspace_id=${this.config.workspaceId} and id=${created.row.id}::uuid returning ${sql.raw(computeRunColumns)}`)),'write'));
+      return computeRunView(row!);
+    }catch(error){
+      await this.failComputeRun(created.row,error,Date.now()-started);
+      throw error;
+    }
+  }
+  private async failComputeRun(row:ComputeRunRow,error:unknown,durationMs:number):Promise<void>{
+    const failure=error as {code?:string;message?:string};
+    const code=typeof failure?.code==='string'&&failure.code?failure.code:'COMPUTE_FAILED';
+    const evidence:ComputeEvidence={...row.evidence,durationMs,error:{code,message:typeof failure?.message==='string'?failure.message:'计算执行失败。'}};
+    // A failed receipt must never mask the execution error the caller needs to see.
+    try{await this.transaction(async tx=>{await tx.execute(sql`update metaontoos_data.compute_runs set status='failed',error_code=${code},evidence=${JSON.stringify(evidence)}::jsonb,finished_at=now() where workspace_id=${this.config.workspaceId} and id=${row.id}::uuid and status in ('pending','running')`);return true;},'write');}catch{}
+  }
+  listComputeRuns(value:unknown={}):Promise<ComputeRunList>{
+    const query=computeRunQuery(value);
+    return this.transaction(async tx=>{
+      const rows=records<ComputeRunRow>(await tx.execute(sql`select ${sql.raw(computeRunColumns)} from metaontoos_data.compute_runs where workspace_id=${this.config.workspaceId}${query.definitionId?sql` and definition_id=${query.definitionId}::uuid`:sql``} order by created_at desc,id desc limit ${query.limit}`));
+      return {items:rows.map(computeRunView)};
+    });
+  }
+  getComputeRun(id:string):Promise<ComputeRun>{
+    computeId(id);
+    return this.transaction(async tx=>{
+      const [row]=records<ComputeRunRow>(await tx.execute(sql`select ${sql.raw(computeRunColumns)} from metaontoos_data.compute_runs where workspace_id=${this.config.workspaceId} and id=${id}::uuid`));
+      if(!row)throw new DomainError('计算运行不存在。',404,'COMPUTE_RUN_NOT_FOUND');
+      return computeRunView(row);
+    });
+  }
+  private async loadComputeSources(tx:OntologyTransaction,sources:ComputeSource[],hidden:string[],state:SharedState):Promise<ComputeSourceSchema[]>{
+    const schemas:ComputeSourceSchema[]=[];
+    for(const source of sources)schemas.push(await this.loadComputeSource(tx,source,hidden,state));
+    return schemas;
+  }
+  /** Bounded source read shared by validation and execution; never more than 20,000 rows per source. */
+  private async loadComputeSource(tx:OntologyTransaction,source:ComputeSource,hidden:string[],state:SharedState):Promise<ComputeSourceSchema>{
+    const tooLarge=()=>new DomainError('计算来源超过 2 万行上限，请先缩小来源或改用列式快照。',422,'COMPUTE_SOURCE_TOO_LARGE');
+    if(source.kind==='asset'){
+      const row=await this.lookup(tx,source.id);
+      if(row.kind!=='table')throw new DomainError('计算来源仅支持表格式资产。',422,'COMPUTE_SOURCE_UNAVAILABLE');
+      if(row.provider!=='http')await assertStoredAssetEnabled(tx,this.config.workspaceId,row.dataset_id,row.sheet,row.kind);
+      else if(row.status!=='active')throw new DomainError('来源或数据集已停用。',409,'DATA_INTEGRATION_DISABLED');
+      const all=columns(row,[]),visible=columns(row,hidden);
+      if(!visible.length&&all.length)throw new DomainError('当前身份不能读取此计算来源的字段。',403,'COMPUTE_SOURCE_FORBIDDEN');
+      if(!visible.length&&Number(row.row_count))throw new DomainError('计算来源缺少可解释的结构。',422,'COMPUTE_SOURCE_UNAVAILABLE');
+      let raw:{row:number;values:unknown[]}[];
+      if(row.provider==='http'){
+        const runId=row.integration_mode==='copy'?row.integration_current_run_id:row.integration_last_query_run_id;if(!runId)throw new DomainError('来源尚未取得数据，不能执行计算。',409,'COMPUTE_SOURCE_UNAVAILABLE');
+        const [run]=records<{status:string;complete:boolean;snapshot:{source:{config:{auth:DataHttpAuth}}}}>(await tx.execute(sql`select status,complete,snapshot from metaontoos_data.integration_runs where workspace_id=${this.config.workspaceId} and id=${runId}::uuid and dataset_id=${row.dataset_id}`));
+        if(run?.status!=='succeeded'||!run.complete)throw new DomainError('当前运行没有可读取的完整结果。',409,'COMPUTE_SOURCE_UNAVAILABLE');
+        if(row.integration_mode==='live'){const [httpSource]=records<{auth:DataHttpAuth}>(await tx.execute(sql`select payload->'config'->'auth' as auth from metaontoos_data.http_sources where workspace_id=${this.config.workspaceId} and id=${row.integration_source_id}::uuid`));if(!httpSource)unavailable();assertHttpCredentialScope(state,this.principal,httpSource!.auth);assertHttpCredentialScope(state,this.principal,run.snapshot.source.config.auth);}
+        raw=records<{row:number;values:unknown[]}>(await tx.execute(sql`select row_index as row,values from metaontoos_data.integration_run_rows where workspace_id=${this.config.workspaceId} and run_id=${runId}::uuid order by row_index limit ${COMPUTE_LIMITS.sourceRows+1}`));
+      }else{
+        raw=records<{row:number;values:unknown[]}>(await tx.execute(sql`select original_row as row,values from metaontoos_ontology.recognition_data_rows where workspace_id=${this.config.workspaceId} and dataset_id=${row.dataset_id} and sheet=${row.sheet} order by row_index limit ${COMPUTE_LIMITS.sourceRows+1}`));
+      }
+      if(raw.length>COMPUTE_LIMITS.sourceRows)throw tooLarge();
+      const normalized=raw.map(item=>({row:Number(item.row),values:(Array.isArray(item.values)?item.values:[]).map(columnarCell)}));
+      const projected=projectRows(normalized,visible),columnsOut=visible.map((column,index)=>({id:column.id,name:column.name,type:inferColumnarType(projected.map(item=>item.values[index]??''))}));
+      return {kind:'asset',id:source.id,name:row.name,columns:columnsOut,rows:projected};
+    }
+    const [dataset]=records<{payload:{mode?:string;status?:string;name?:string}|null;current_run_id:string|null;last_query_run_id:string|null;source_status:string|null}>(await tx.execute(sql`select d.payload,d.current_run_id,d.last_query_run_id,s.payload->>'status' as source_status from metaontoos_data.integration_datasets d left join metaontoos_data.http_sources s on s.workspace_id=d.workspace_id and s.id=d.source_id where d.workspace_id=${this.config.workspaceId} and d.id=${source.id}`));
+    if(!dataset)throw new DomainError('计算来源数据集不存在或不在当前工作区。',404,'COMPUTE_SOURCE_NOT_FOUND');
+    const payload=dataset.payload??{};
+    if(payload.status!=='active'||dataset.source_status!=='active')throw new DomainError('来源或数据集已停用。',409,'DATA_INTEGRATION_DISABLED');
+    const runId=payload.mode==='copy'?dataset.current_run_id:payload.mode==='live'?dataset.last_query_run_id:null;
+    if(!runId)throw new DomainError('数据集尚无完整成功的运行结果。',409,'COMPUTE_SOURCE_UNAVAILABLE');
+    const [run]=records<{status:string;complete:boolean;row_count:number;checkpoint:{columns?:{id?:unknown;name?:unknown}[]}|null;snapshot:{columns?:{id?:unknown;name?:unknown}[]}|null}>(await tx.execute(sql`select status,complete,row_count,checkpoint,snapshot from metaontoos_data.integration_runs where workspace_id=${this.config.workspaceId} and id=${runId}::uuid and dataset_id=${source.id}`));
+    if(!run||run.status!=='succeeded'||!run.complete)throw new DomainError('当前运行没有可读取的完整结果。',409,'COMPUTE_SOURCE_UNAVAILABLE');
+    const rawColumns=(run.checkpoint?.columns?.length?run.checkpoint.columns:run.snapshot?.columns??[]);
+    const stored=rawColumns.map((column,index)=>({id:typeof column.id==='string'&&column.id?column.id:'column-'+(index+1),name:typeof column.name==='string'?column.name:'',ordinal:columnOrdinal(column.id,index+1)}));
+    if(!stored.length)throw new DomainError('当前运行没有可读取的列结构。',409,'COMPUTE_SOURCE_UNAVAILABLE');
+    const visible=stored.filter(column=>!hidden.includes(column.name)&&!hidden.includes(column.id));
+    if(!visible.length)throw new DomainError('当前身份不能读取此计算来源的字段。',403,'COMPUTE_SOURCE_FORBIDDEN');
+    const raw=records<{row:number;values:unknown[]}>(await tx.execute(sql`with recursive chain(id,base) as (
+      select id,(checkpoint->>'baseRunId')::uuid from metaontoos_data.integration_runs where workspace_id=${this.config.workspaceId} and id=${runId}::uuid
+      union all select r.id,(r.checkpoint->>'baseRunId')::uuid from metaontoos_data.integration_runs r join chain c on r.id=c.base where r.workspace_id=${this.config.workspaceId}
+    ) select row_index as row,values from metaontoos_data.integration_run_rows where workspace_id=${this.config.workspaceId} and run_id in (select id from chain) order by row_index limit ${COMPUTE_LIMITS.sourceRows+1}`));
+    if(raw.length>COMPUTE_LIMITS.sourceRows)throw tooLarge();
+    if(raw.length!==Number(run.row_count))throw new DomainError('运行记录的行数与运行证据不一致，不能执行计算。',409,'COMPUTE_SOURCE_UNAVAILABLE');
+    const rows=raw.map(item=>({row:Number(item.row),values:visible.map(column=>columnarCell(Array.isArray(item.values)?item.values[column.ordinal-1]:undefined))}));
+    const columnsOut=visible.map((column,index)=>({id:column.id,name:column.name,type:inferColumnarType(rows.map(item=>item.values[index]??''))}));
+    return {kind:'dataset',id:source.id,name:payload.name||source.id,columns:columnsOut,rows};
+  }
+  /** Persist one run's result as an immutable compute-result Parquet snapshot. */
+  private async persistComputeResult(runId:string,columns:DataColumnarColumn[],rows:{row:number;values:string[]}[]):Promise<{id:string;sha256:string;storageKey:string}>{
+    const storage=this.storage();if(!storage)throw new DomainError('对象存储尚未配置，不能保存计算结果。',422,'OBJECT_STORAGE_UNAVAILABLE');
+    const bytes=encodeColumnar(columns,rows),sha256=columnarDigest(bytes),storageKey=await storage.put(this.config.workspaceId,sha256,bytes,'application/vnd.apache.parquet'),id=randomUUID();
+    await this.transaction(async tx=>{
+      await tx.execute(sql`insert into metaontoos_data.columnar_snapshots(workspace_id,id,source_kind,source_id,sha256,storage_key,row_count,columns,format) values(${this.config.workspaceId},${id}::uuid,'compute-result',${runId},${sha256},${storageKey},${rows.length},${JSON.stringify(columns)}::jsonb,'parquet')`);
+      await tx.execute(sql`insert into metaontoos_storage.objects(workspace_id,sha256,size,content_type,storage_key) values(${this.config.workspaceId},${sha256},${bytes.byteLength},'application/vnd.apache.parquet',${storageKey}) on conflict (workspace_id,sha256) do nothing`);
+      return true;
+    },'write');
+    return {id,sha256,storageKey};
   }
   close():Promise<void>{return this.client.end();}
 }

@@ -5,12 +5,14 @@ import type {DataMappingService} from '../../contracts/data-mapping.ts';
 import {useWorkbenchUI} from '../../ui/WorkbenchUI';
 import {NativeSelect} from '../../ui/NativeSelect';
 import {DcPageHead} from './DataCenterUI';
+import {DataComputePanel} from './DataComputePanel';
 import {dataDate,dataNumber} from './DataAssetViews';
 
 const operators:[DataQueryOperator,string][]=[['eq','等于'],['contains','包含'],['gt','大于'],['gte','大于等于'],['lt','小于'],['lte','小于等于'],['notEmpty','非空']];
 const aggregateNames:Record<string,string>={count:'计数',sum:'求和',avg:'平均',min:'最小',max:'最大'};
-const sourceKindNames:Record<DataColumnarSourceKind,string>={asset:'资产',dataset:'数据集','mapping-result':'映射结果'};
-const sourceKinds:DataColumnarSourceKind[]=['asset','dataset','mapping-result'];
+const sourceKindNames:Record<DataColumnarSourceKind,string>={asset:'资产',dataset:'数据集','mapping-result':'映射结果','compute-result':'计算结果'};
+const createSourceKinds:DataColumnarSourceKind[]=['asset','dataset','mapping-result'];
+const sourceKinds:DataColumnarSourceKind[]=['asset','dataset','mapping-result','compute-result'];
 const SNAPSHOT_PAGE=10,QUERY_PAGE=20;
 type Filter={columnId:string;op:DataQueryOperator;value:string};
 type Load={owner:DataService;epoch:number;loading:boolean;items?:DataColumnarSnapshot[];error?:string};
@@ -185,7 +187,7 @@ export function DataOperationsWorkspace({service,integration,mapping,onOpenAsset
    <div className="moo-object-section-heading"><h2>创建快照</h2></div>
    <p className="moo-data-muted">资产与数据集快照不包含隐藏字段；映射结果只读取已提交运行物化的对象。来源行数超过 10 万行会被拒绝。</p>
    <div className="moo-dc-filters">
-    <label>来源类型<NativeSelect name="operations-create-kind" aria-label="快照来源类型" value={createKind} onChange={event=>{setCreateKind(event.target.value as DataColumnarSourceKind);setPage(1);}}>{sourceKinds.map(value=><option key={value} value={value}>{sourceKindNames[value]}</option>)}</NativeSelect></label>
+    <label>来源类型<NativeSelect name="operations-create-kind" aria-label="快照来源类型" value={createKind} onChange={event=>{setCreateKind(event.target.value as DataColumnarSourceKind);setPage(1);}}>{createSourceKinds.map(value=><option key={value} value={value}>{sourceKindNames[value]}</option>)}</NativeSelect></label>
     <label>来源<NativeSelect name="operations-create-source" aria-label="快照来源" value={createId} onChange={event=>setCreateId(event.target.value)} disabled={!sourceState?.items?.length}><option value="">{sourceState?.loading?'正在读取来源…':'选择来源'}</option>{(sourceState?.items??[]).map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</NativeSelect></label>
     <Button variant="primary" disabled={creating||!createId} onClick={()=>void createSnapshot()}>{creating?'正在创建…':'创建快照'}</Button>
    </div>
@@ -251,9 +253,10 @@ export function DataOperationsWorkspace({service,integration,mapping,onOpenAsset
     <div className="moo-dc-pager"><Button size="sm" variant="outline" disabled={busy||queryResult.value.pagination.page<=1} onClick={()=>void run(snapshot,{...queryResult.input,page:queryResult.value.pagination.page-1})}>上一页</Button><Button size="sm" variant="outline" disabled={busy||queryResult.value.pagination.page>=queryResult.value.pagination.totalPages} onClick={()=>void run(snapshot,{...queryResult.input,page:queryResult.value.pagination.page+1})}>下一页</Button></div>
    </div>}
   </section>}
+  <DataComputePanel service={service} integration={integration}/>
   <section className="moo-dc-panel moo-data-operations-later">
-   <h2>计算定义与指标语义层</h2>
-   <p className="moo-data-muted">保存的查询/表达式/join、结果数据集与血缘，以及指标 measure/dimension 的版本化与服务端编译，属于后续版本；本页不提供入口，也不展示替代数据。</p>
+   <h2>指标语义层</h2>
+   <p className="moo-data-muted">指标 measure/dimension 的版本化与服务端编译属于后续版本；本页不提供入口，也不展示替代数据。</p>
   </section>
  </section>;
 }

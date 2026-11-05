@@ -14,7 +14,7 @@ import {DomainError} from '../ontology/domain.ts';
 import {dataQuery,decodeAssetIdentity} from './domain.ts';
 
 export const COLUMNAR_LIMITS = {rows: 100_000, responseBytes: 2 * 1024 * 1024} as const;
-export const COLUMNAR_SOURCE_KINDS: readonly DataColumnarSourceKind[] = ['asset','dataset','mapping-result'];
+export const COLUMNAR_SOURCE_KINDS: readonly DataColumnarSourceKind[] = ['asset','dataset','mapping-result','compute-result'];
 
 function invalid(message: string): never { throw new DomainError(message, 422, 'INVALID_DATA_REQUEST'); }
 const uuid = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value);

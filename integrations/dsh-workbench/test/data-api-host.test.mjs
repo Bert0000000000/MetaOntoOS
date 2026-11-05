@@ -359,6 +359,39 @@ test('a due schedule slot is a POST that forwards only the dataset and expected 
  assert.equal(f.seen.length,1);
 });
 
+test('compute definition CRUD, execution and run evidence use fixed routes',async t=>{
+ const f=await fixture(t);
+ const definition='44444444-4444-4444-8444-444444444444',computeRun='55555555-5555-4555-8555-555555555555';
+ const create={name:'订单查询',definition:{kind:'query',sources:[{kind:'asset',id:table}],fields:['column-1'],filters:[],sort:[],limit:100}};
+ assert.equal((await f.get('/compute/definitions')).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/compute/definitions');
+ assert.equal((await f.send('/compute/definitions','POST',create)).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/compute/definitions');assert.equal(f.seen.at(-1).method,'POST');
+ assert.deepEqual(JSON.parse(f.seen.at(-1).body),create);
+ assert.equal((await f.get('/compute/definitions/'+definition)).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/compute/definitions/'+definition);
+ assert.equal((await f.put('/compute/definitions/'+definition,{revision:1,name:'订单查询 v2'})).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/compute/definitions/'+definition);assert.equal(f.seen.at(-1).method,'PUT');
+ assert.equal((await f.send('/compute/definitions/'+definition,'DELETE',undefined)).status,200);
+ assert.equal(f.seen.at(-1).method,'DELETE');
+ assert.equal((await f.send('/compute/definitions/'+definition+'/runs','POST',{requestId:'run-1'})).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/compute/definitions/'+definition+'/runs');
+ assert.deepEqual(JSON.parse(f.seen.at(-1).body),{requestId:'run-1'});
+ assert.equal((await f.get('/compute/runs')).status,200);
+ assert.equal((await f.get('/compute/runs?definitionId='+definition+'&limit=20')).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/compute/runs?definitionId='+definition+'&limit=20');
+ assert.equal((await f.get('/compute/runs/'+computeRun)).status,200);
+ assert.equal((await f.get('/compute/runs?limit=51')).status,400);
+ assert.equal((await f.get('/compute/runs?definitionId=not-a-uuid')).status,400);
+ assert.equal((await f.get('/compute/runs?x=1')).status,400);
+ assert.equal((await f.get('/compute/definitions?x=1')).status,400);
+ assert.equal((await f.send('/compute/definitions/'+definition+'/runs','POST',{requestId:'run-1',workspaceId:'other'})).status,400);
+ assert.equal((await f.get('/compute/definitions/'+definition+'/runs')).status,405);
+ assert.equal((await f.send('/compute/runs/'+computeRun,'POST',{})).status,405);
+ assert.equal((await f.get('/compute/definitions/not-a-uuid')).status,404);
+ assert.equal((await f.get('/compute/definitions/'+definition+'/extra')).status,404);
+});
+
 test('columnar export, listing, creation, verification, deletion and query use fixed routes',async t=>{
  const f=await fixture(t);
  const id='44444444-4444-4444-8444-444444444444';

@@ -55,7 +55,7 @@ export interface DataOperationList {items:DataOperation[];limit:number}
 export interface DataServiceCall {id:string;at:string;principalId:string;surface:'semantic'|'kernel';method:string;path:string;status:number;durationMs:number;operationId:string|null}
 export interface DataServiceCallList {items:DataServiceCall[];limit:number}
 export interface DataColumnarColumn {id:string;name:string;type:'string'|'number'|'boolean'}
-export type DataColumnarSourceKind='asset'|'dataset'|'mapping-result';
+export type DataColumnarSourceKind='asset'|'dataset'|'mapping-result'|'compute-result';
 /** Snapshot creation sources: a table asset, an integration dataset's committed rows, or a committed mapping run. */
 export type DataColumnarCreateInput=
   |{sourceKind:'asset';assetId:string}
@@ -75,6 +75,47 @@ export interface DataColumnarQueryResult {
   snapshotId:string;columns:DataColumnarColumn[];rows:{row:number;values:string[]}[];
   pagination:DataPagination;aggregate:{kind:string;columnId:string|null;value:number|null;invalidRows:number}|null;complete:boolean;
 }
+export type ComputeDefinitionKind='query'|'join';
+export type ComputeSourceKind='asset'|'dataset';
+export interface ComputeSource {kind:ComputeSourceKind;id:string}
+export type ComputeFilterOp='eq'|'ne'|'gt'|'gte'|'lt'|'lte'|'contains'|'in';
+export type ComputeScalar=string|number|boolean;
+export interface ComputeFilter {columnId:string;op:ComputeFilterOp;value:ComputeScalar|ComputeScalar[]}
+export interface ComputeSort {columnId:string;direction:'asc'|'desc'}
+export interface ComputeAggregation {type:'count'|'sum'|'avg'|'min'|'max';columnId?:string;groupBy?:string[]}
+/** An equi-join declaration; refs may need a source qualifier (`s0.column-1`) when ids collide. */
+export interface ComputeJoin {left:string;right:string}
+export interface ComputeDefinition {
+  kind:ComputeDefinitionKind;sources:ComputeSource[];fields:string[];filters:ComputeFilter[];sort:ComputeSort[];
+  aggregation?:ComputeAggregation;joins?:ComputeJoin[];limit:number;
+}
+export interface ComputeDefinitionView {
+  id:string;name:string;revision:number;definition:ComputeDefinition;digest:string;
+  status:'active'|'disabled';createdBy:string;createdAt:string;updatedAt:string;
+}
+export interface ComputeDefinitionList {items:ComputeDefinitionView[]}
+export interface ComputeDefinitionCreateInput {name:string;definition:ComputeDefinition}
+export interface ComputeDefinitionUpdateInput {revision:number;name?:string;definition?:ComputeDefinition;status?:'active'|'disabled'}
+export interface ComputeDefinitionDeleteReceipt {id:string;deleted:true}
+export interface ComputeEvidenceSource {kind:ComputeSourceKind;id:string;name:string;rowCount:number;columnCount:number}
+export interface ComputeEvidence {
+  requestId:string;definition:{id:string;revision:number;digest:string};
+  /** The exact definition JSON frozen when the run was created (old revisions are not queried later). */
+  definitionSnapshot?:ComputeDefinition;
+  sources:ComputeEvidenceSource[];
+  compiled:{kind:ComputeDefinitionKind;limit:number;fieldCount:number;filterCount:number;sortCount:number;joinCount:number;aggregation:boolean};
+  output?:{columns:DataColumnarColumn[];rowCount:number;sha256:string;storageKey:string};
+  durationMs:number;error?:{code:string;message:string};
+}
+export interface ComputeRun {
+  id:string;definitionId:string;definitionRevision:number;definitionDigest:string;
+  status:'pending'|'running'|'succeeded'|'failed';requestDigest:string;
+  resultSnapshotId:string|null;resultRowCount:number|null;errorCode:string|null;
+  evidence:ComputeEvidence;createdAt:string;finishedAt:string|null;
+}
+export interface ComputeRunList {items:ComputeRun[]}
+export interface ComputeRunInput {requestId:string}
+export interface ComputeRunQuery {definitionId?:string;limit?:number}
 export interface DataService {
   register(input:RegisterParsedFilesInput,signal?:AbortSignal):Promise<ParsedFilesRegistration>;
   list(query?:DataCatalogQuery,signal?:AbortSignal):Promise<DataCatalog>;
@@ -96,4 +137,13 @@ export interface DataService {
   queryColumnar(id:string,input?:DataQueryInput,signal?:AbortSignal):Promise<DataColumnarQueryResult>;
   deleteColumnar?(id:string,signal?:AbortSignal):Promise<DataColumnarDeleteReceipt>;
   verifyColumnar?(id:string,signal?:AbortSignal):Promise<DataColumnarVerification>;
+  /** Saved query/join definitions; execution writes a columnar result snapshot and a run receipt. */
+  computeDefinitions?(signal?:AbortSignal):Promise<ComputeDefinitionList>;
+  computeDefinition?(id:string,signal?:AbortSignal):Promise<ComputeDefinitionView>;
+  createComputeDefinition?(input:ComputeDefinitionCreateInput,signal?:AbortSignal):Promise<ComputeDefinitionView>;
+  updateComputeDefinition?(id:string,input:ComputeDefinitionUpdateInput,signal?:AbortSignal):Promise<ComputeDefinitionView>;
+  deleteComputeDefinition?(id:string,signal?:AbortSignal):Promise<ComputeDefinitionDeleteReceipt>;
+  runComputeDefinition?(id:string,input:ComputeRunInput,signal?:AbortSignal):Promise<ComputeRun>;
+  computeRuns?(query?:ComputeRunQuery,signal?:AbortSignal):Promise<ComputeRunList>;
+  computeRun?(id:string,signal?:AbortSignal):Promise<ComputeRun>;
 }

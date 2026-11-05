@@ -240,6 +240,12 @@
       "groups": [
         "data"
       ]
+    },
+    {
+      "name": "0037_compute_definitions.sql",
+      "groups": [
+        "data"
+      ]
     }
   ]
 }
