@@ -20,6 +20,9 @@ import {DataIntegrationRuntime,DataIntegrationServiceImpl} from './data/integrat
 import {dataIntegrationController} from './data/integration-controller.ts';
 import {ScheduleDispatchStore} from './data/scheduler-store.ts';
 import {SchedulerWorker} from './data/scheduler-worker.ts';
+import {EventOutboxStore} from './data/event-store.ts';
+import {EventRelay} from './data/event-relay.ts';
+import {createHttpEventSink} from './data/event-sink.ts';
 import {ParsedFileRegistrationRepository} from './data/registration.ts';
 import {ModelCallRepository} from './ai/model-call-repository.ts';
 import {ModelCallRuntime,ModelCallService} from './ai/model-call-service.ts';
@@ -31,7 +34,7 @@ import {Body,Catch,Controller,Get,Header,HttpCode,HttpException,Module,Param,Pos
 import {NestFactory} from '@nestjs/core';
 import {FastifyAdapter,type NestFastifyApplication} from '@nestjs/platform-fastify';
 import type {FastifyReply} from 'fastify';
-import {resolveSchedulerConfig,type RuntimeConfig} from './config.ts';
+import {resolveEventRelayConfig,resolveSchedulerConfig,type RuntimeConfig} from './config.ts';
 import {OntologyRepository} from './ontology/repository.ts';
 import {OBJECT_QUERY_LIMITS,validateObjectQueryEnvelope} from '../../frontend/packages/workbench/src/contracts/object-query.mjs';
 import {SharedRepository} from './shared/repository.ts';
@@ -60,10 +63,10 @@ function authBody(value:unknown,fields:string[]):Record<string,string> {
   return input as Record<string,string>;
 }
 function revision(value:unknown):number {if(!Number.isSafeInteger(value)||Number(value)<0)throw new DomainError('修订号格式无效。');return value as number;}
-/** One worker per app instance; stopped on both Nest shutdown and Fastify close. */
+/** One instance of each worker per app; stopped on both Nest shutdown and Fastify close. */
 class SchedulerShutdown implements OnApplicationShutdown {
-  constructor(private readonly worker:SchedulerWorker|null){}
-  async onApplicationShutdown():Promise<void>{await this.worker?.stop();}
+  constructor(private readonly workers:{stop:()=>Promise<void>}[]){}
+  async onApplicationShutdown():Promise<void>{await Promise.all(this.workers.map(worker=>worker.stop()));}
 }
 @Catch()
 class ApiErrors implements ExceptionFilter {
@@ -99,6 +102,15 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   const scheduler=schedulerConfig.enabled?(()=>{
     const systemConfig={...config,auth:undefined},repo=new DataIntegrationRepository(systemConfig),service=new DataIntegrationServiceImpl(repo,integrationRuntime,systemConfig);
     return {repo,worker:new SchedulerWorker({port:new ScheduleDispatchStore(systemConfig,repo.connection),schedules:()=>repo.schedules(),runner:{run:item=>service.runSchedule({datasetId:item.datasetId,expectedDueAt:item.slot})},config:schedulerConfig,onError:error=>console.error('[scheduler]',error instanceof Error?error.message:'scheduler error')})};
+  })():null;
+  // The outbox relay has the same posture as the scheduler: one optional worker per app, disabled
+  // by default, acting as the configured operator. A configured sink must be a controlled HTTP
+  // origin approved by dataNetwork; without a sink it is an explicit internal no-op bus.
+  const eventRelayConfig=resolveEventRelayConfig(config.events?.relay);
+  const eventRelay=eventRelayConfig.enabled?(()=>{
+    const systemConfig={...config,auth:undefined},repo=new DataIntegrationRepository(systemConfig);
+    const sink=eventRelayConfig.sinkUrl?createHttpEventSink({url:eventRelayConfig.sinkUrl,policy:config.dataNetwork}):undefined;
+    return {repo,worker:new EventRelay({port:new EventOutboxStore(systemConfig,repo.connection),config:eventRelayConfig,sink,onError:error=>console.error('[events]',error instanceof Error?error.message:'event relay error')})};
   })():null;
   const DataController=dataController((request:IdentityRequest)=>request.identity?data.forActor(request.identity):data,(request:IdentityRequest)=>new ParsedFileRegistrationRepository(request.identity?repo.forActor(request.identity):repo),detail=>{if(detail.asset.status==='disabled'&&detail.integration)integrationRuntime.cancelDataset(config.workspaceId,detail.integration.datasetId);},()=>impact,()=>records);
   const DataIntegrationController=dataIntegrationController((request:IdentityRequest)=>new DataIntegrationServiceImpl(request.identity?integration.forActor(request.identity):integration,integrationRuntime,request.identity?{...config,principalId:request.identity.principalId,sessionCreatedAt:request.identity.createdAt}:config,async()=>{if(identity)await identity.assertCurrentSession(request.headers.cookie,request.identity);}));
@@ -250,7 +262,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   class HealthController { @Get('health') async health(){if(identity){await identity.publicConfig();await repo.ready();}else{await shared.authorize('ontology','read');await repo.load();}recordHealthSuccess();return {ready:true,scope:'local-development-workspace'};} }
   @Controller()
   class MetricsController { @Get('metrics') @Header('Content-Type','text/plain; version=0.0.4; charset=utf-8') metrics(){return renderMetrics();} }
-  @Module({controllers:[DataMappingController,SemanticDataController,OntologyKernelController,KnowledgeController,ApplicationController,DataController,DataIntegrationController,AiController,OntologyController,RecognitionController,SharedController,IdentityController,DshConfigController,PersonalAiController,NativeCredentialController,HealthController,MetricsController],providers:[{provide:'R6_SCHEDULER_SHUTDOWN',useValue:new SchedulerShutdown(scheduler?.worker??null)}]}) class AppModule {}
+  @Module({controllers:[DataMappingController,SemanticDataController,OntologyKernelController,KnowledgeController,ApplicationController,DataController,DataIntegrationController,AiController,OntologyController,RecognitionController,SharedController,IdentityController,DshConfigController,PersonalAiController,NativeCredentialController,HealthController,MetricsController],providers:[{provide:'R6_SCHEDULER_SHUTDOWN',useValue:new SchedulerShutdown([...(scheduler?[scheduler.worker]:[]),...(eventRelay?[eventRelay.worker]:[])])}]}) class AppModule {}
   const app=await NestFactory.create<NestFastifyApplication>(AppModule,new FastifyAdapter({logger:false,bodyLimit:2*1024*1024}),{logger:false});
   // Route templates, not raw URLs: bounded cardinality and no identifiers in labels.
   const requestStarted=new WeakMap<object,bigint>();
@@ -339,8 +351,8 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     return true;
   }};
   app.useGlobalGuards(guard);app.useGlobalFilters(new ApiErrors());
-  app.getHttpAdapter().getInstance().addHook('onClose',async()=>{for(const controller of recognitionRuns.values())controller.abort();recognitionRuns.clear();await scheduler?.worker.stop();await Promise.all([modelRuntime.close(),integrationRuntime.close()]);await Promise.all([mapping.close(),semantic.close(),application.close(),repo.close(),shared.close(),ai.close(),data.close(),impact.close(),records.close(),integration.close(),scheduler?.repo.close(),modelCalls.close(),personalAi.close(),nativeCredentials.close(),identity?.close()]);});
+  app.getHttpAdapter().getInstance().addHook('onClose',async()=>{for(const controller of recognitionRuns.values())controller.abort();recognitionRuns.clear();await Promise.all([scheduler?.worker.stop(),eventRelay?.worker.stop()]);await Promise.all([modelRuntime.close(),integrationRuntime.close()]);await Promise.all([mapping.close(),semantic.close(),application.close(),repo.close(),shared.close(),ai.close(),data.close(),impact.close(),records.close(),integration.close(),scheduler?.repo.close(),eventRelay?.repo.close(),modelCalls.close(),personalAi.close(),nativeCredentials.close(),identity?.close()]);});
   await app.init();await app.getHttpAdapter().getInstance().ready();
-  scheduler?.worker.start();
+  scheduler?.worker.start();eventRelay?.worker.start();
   return app;
 }

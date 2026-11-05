@@ -431,6 +431,24 @@ export interface DataDatasetDetail {
 }
 export interface DataFileImportInput {requestId:string;files:{name:string;base64:string}[]}
 export interface DataFileImportResult {requestId:string;assetIds:string[];reusedAssets:number}
+/** OpenLineage-compatible outbox events. The payload itself is only returned by detail/export. */
+export type DataEventType='START'|'RUNNING'|'COMPLETE'|'FAIL'|'ABORT'|'DATASET';
+export type DataEventStatus='pending'|'delivered'|'failed';
+export type DataEventAggregate='run'|'dataset'|'backfill';
+export interface DataEventListItem {
+  id:string;eventType:DataEventType;occurredAt:string;
+  aggregateKind:DataEventAggregate;aggregateId:string;
+  status:DataEventStatus;attempts:number;replays:number;
+}
+export interface DataEventQuery {limit?:number;type?:DataEventType;aggregateKind?:DataEventAggregate;status?:DataEventStatus;cursor?:string}
+export interface DataEventRelayState {enabled:boolean;intervalMs:number;maxAttempts:number;sinkConfigured:boolean}
+export interface DataEventList {items:DataEventListItem[];nextCursor:string|null;relay:DataEventRelayState}
+export interface DataEventDetail extends DataEventListItem {
+  lastError:string|null;availableAt:string;deliveredAt:string|null;lastReplayedAt:string|null;createdAt:string;
+  /** The full OpenLineage JSON event (bounded to 64 KiB by the server). */
+  payload:Record<string,unknown>;
+}
+export interface DataEventExport {events:Record<string,unknown>[];nextCursor:string|null}
 export interface DataIntegrationService {
   schedules(signal?:AbortSignal):Promise<DataScheduleList>;
   /** Trigger the current due slot with its deterministic requestId; retries are safe. */
@@ -479,6 +497,14 @@ export interface DataIntegrationService {
   runSloEvaluation(id:string,input:{revision:number},signal?:AbortSignal):Promise<DataSloEvaluationResult>;
   /** Read the latest evaluation and up to 20 stored history entries without re-evaluating. */
   sloEvaluations(id:string,signal?:AbortSignal):Promise<DataSloEvaluationList>;
+  /** OpenLineage-compatible outbox events, newest first. Payloads are omitted from this list. */
+  events(query?:DataEventQuery,signal?:AbortSignal):Promise<DataEventList>;
+  /** Full OpenLineage JSON for one event. */
+  event(id:string,signal?:AbortSignal):Promise<DataEventDetail>;
+  /** Bounded OpenLineage JSON array (at most 500 events per page) for external consumers. */
+  exportEvents(query?:DataEventQuery,signal?:AbortSignal):Promise<DataEventExport>;
+  /** Requeue a delivered/failed event; attempts are preserved and at most 3 replays are allowed. */
+  replayEvent(id:string,signal?:AbortSignal):Promise<DataEventDetail>;
   importFiles(input:DataFileImportInput,signal?:AbortSignal):Promise<DataFileImportResult>;
   /** PostgreSQL connector operations are optional for the HTTP-oriented workbench. */
   connectors?(signal?:AbortSignal):Promise<{items:DataConnectorCapability[]}>;

@@ -2,6 +2,7 @@ import {Body,Controller,Get,HttpCode,Param,Post,Put,Query,Req,Res} from '@nestjs
 import {DomainError} from '../ontology/domain.ts';
 import type {DataIntegrationServiceImpl} from './integration-service.ts';
 import {dispatchQuery} from './scheduler-store.ts';
+import {eventExportQuery,eventListQuery} from './event-store.ts';
 
 function noQuery(query:Record<string,unknown>){if(Object.keys(query).length)throw new DomainError('此数据集成接口不接受附加查询参数。',422,'INVALID_DATA_INTEGRATION_REQUEST');}
 function receiptQuery(query:Record<string,unknown>){
@@ -67,6 +68,11 @@ export function dataIntegrationController(resolve:(request:any)=>DataIntegration
   @Post('datasets/:id/slo-evaluations') @HttpCode(200) runSloEvaluation(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>,@Body() input:any){noQuery(q);return resolve(r).runSloEvaluation(id,input);}
   @Get('datasets/:id/slo-evaluations') latestSloEvaluation(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>){noQuery(q);return resolve(r).sloEvaluations(id);}
   @Post('datasets/:id/runs') @HttpCode(200) startRun(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>,@Body() input:any){noQuery(q);return resolve(r).startRun(id,input);}
+  /** OpenLineage outbox surface. `export` is declared before `:id` so Nest does not shadow it. */
+  @Get('events') events(@Req() r:any,@Query() q:Record<string,unknown>){return resolve(r).events(eventListQuery(q));}
+  @Get('events/export') exportEvents(@Req() r:any,@Query() q:Record<string,unknown>){return resolve(r).exportEvents(eventExportQuery(q));}
+  @Get('events/:id') event(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>){noQuery(q);return resolve(r).event(id);}
+  @Post('events/:id/replay') @HttpCode(200) replayEvent(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>){noQuery(q);return resolve(r).replayEvent(id);}
   @Get('runs') listRuns(@Req() r:any,@Query() q:Record<string,unknown>){return resolve(r).runs(runsQuery(q));}
   @Get('runs/:id') getRun(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>){noQuery(q);return resolve(r).getRun(id);}
   @Post('runs/:id/cancel') @HttpCode(200) cancel(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>,@Body() input:any){noQuery(q);return resolve(r).cancelRun(id,input);}
