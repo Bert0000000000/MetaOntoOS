@@ -43,6 +43,11 @@ test('protected Nest/Fastify API validates bodies, errors, workflow and persiste
     const stale=await request('PUT',`/drafts/${copy.id}`,{data:copy.data,revision:0});assert.equal(stale.statusCode,409);assert.equal(stale.json().code,'REVISION_CONFLICT');
     const spoofed=await server.inject({method:'GET',url:'/api/ontology/drafts',headers:{authorization:'Bearer wrong','x-workspace-id':config.workspaceId,'x-operator-id':config.operatorId}});assert.equal(spoofed.statusCode,401);
     assert.equal((await request('GET','/drafts')).json().length,2);
+    // Phase 4: the legacy preview/lineage routes were removed with their host pipes; both are 404
+    // while the product paths (kernel/object query/local sources) stay. The internal repository
+    // preview/lineage methods remain covered by modeling-repository/object-query/bound-data tests.
+    for(const [path,payload] of [['/modeling/preview',{request:{objectId:'absent'}}],['/lineage',{request:{objectId:'absent'}}]] as Array<[string,Record<string,unknown>]>)
+      assert.equal((await request('POST',path,payload)).statusCode,404,path);
   } finally {
     await app.close(); const admin=postgres(adminConfig.databaseUrl,{max:1});
     try{await admin.begin(async tx=>{

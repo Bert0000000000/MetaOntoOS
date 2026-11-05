@@ -8,11 +8,10 @@ const prefix = '/metaontoos-platform/ontology-api';
 const METHODS = [
   [/^\/objects\/query$/, ['POST']],
   [/^\/measures\/query$/, ['POST']],
-  [/^\/lineage$/, ['POST']],
   [/^\/recognition\/tasks$/, ['GET','POST']],
   [/^\/recognition\/tasks\/[A-Za-z0-9_-]{1,100}$/, ['GET']],
   [/^\/recognition\/tasks\/[A-Za-z0-9_-]{1,100}\/(?:draft|prepare|start|analyze|candidates|cancel|adopt)$/, ['POST']],
-  [/^\/modeling\/(?:command|check|preview)$/, ['POST']],
+  [/^\/modeling\/(?:command|check)$/, ['POST']],
   [/^\/modeling\/local-sources(?:\/[A-Za-z0-9_-]{1,200})?$/, ['GET']],
   [/^\/model$/, ['GET','PUT']], [/^\/mirror$/, ['GET']], [/^\/model\/publish$/, ['POST']],
   [/^\/import$/, ['POST']], [/^\/drafts$/, ['GET','POST']],
@@ -72,13 +71,8 @@ export function createOntologyApiHandler({config, authorize, origin, maxBytes = 
         try{validateObjectQueryEnvelope(JSON.parse(body));}catch{return finish(422,'对象查询格式无效。');}
         const rejected=authorize(req);if(rejected!==undefined)return finish(rejected,'当前工作台授权已失效。');
       }
-      // Local preview may reparse up to four saved originals, each bounded to 20s.
-      // Keep request-body and ordinary mapped-preview deadlines unchanged.
-      let localPreview=false;
-      if(req.method==='POST'&&path==='/modeling/preview')try{localPreview=JSON.parse(body)?.request?.mode==='local';}catch{}
-      const upstreamSignal=localPreview?AbortSignal.any([abort.signal,AbortSignal.timeout(90000)]):signal;
       const cookie=config.authMode==='account'?sessionCookieHeader(req):undefined;
-      const response=await fetch(config.origin+upstreamPrefix+rawPath,{method:req.method,headers:{Authorization:`Bearer ${config.token}`,Accept:'application/json',...(cookie?{Cookie:cookie}:{}),...(config.authMode==='account' && !['GET','HEAD'].includes(req.method)?{Origin:callerOrigin}:{}),...(body===undefined?{}:{'Content-Type':'application/json'})},body,redirect:'error',signal:upstreamSignal});
+      const response=await fetch(config.origin+upstreamPrefix+rawPath,{method:req.method,headers:{Authorization:`Bearer ${config.token}`,Accept:'application/json',...(cookie?{Cookie:cookie}:{}),...(config.authMode==='account' && !['GET','HEAD'].includes(req.method)?{Origin:callerOrigin}:{}),...(body===undefined?{}:{'Content-Type':'application/json'})},body,redirect:'error',signal});
       const parts=[];let bytes=0;for await(const part of response.body??[]){bytes+=part.length;if(bytes>responseLimit){abort.abort();return finish(502,'业务服务响应无效，请重试。');}parts.push(part);}
       const payload=Buffer.concat(parts).toString('utf8');
       if(objectQuery){const rejected=authorize(req);if(rejected!==undefined)return finish(rejected,'当前工作台授权已失效。');}

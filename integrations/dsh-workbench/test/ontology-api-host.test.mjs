@@ -9,18 +9,16 @@ import { join } from 'node:path';
 async function instance(handler) { const server=createServer(handler);server.listen(0,'127.0.0.1');await once(server,'listening');return {server,url:`http://127.0.0.1:${server.address().port}`}; }
 const prefix='/metaontoos-platform/ontology-api';
 
-test('local original-file preview survives slow parsing while mapped preview retains its ordinary deadline',async t=>{
-  const upstream=await instance(async(req,res)=>{
-    for await(const _ of req){}
-    const timer=setTimeout(()=>{res.writeHead(200,{'Content-Type':'application/json'});res.end('{"status":"available"}');},16000);
-    timer.unref();res.once('close',()=>clearTimeout(timer));
-  });t.after(()=>upstream.server.close());
+// Phase 4: the legacy preview/lineage routes have no product consumer and are removed from both the
+// backend and this host allowlist; the proxy must answer 404 without contacting the backend.
+test('removed legacy preview and lineage routes are not proxied',async t=>{
+  let upstreamHits=0;const upstream=await instance((_req,res)=>{upstreamHits++;res.writeHead(200,{'Content-Type':'application/json'});res.end('{}');});t.after(()=>upstream.server.close());
   let origin;const proxy=await instance(createOntologyApiHandler({config:{origin:upstream.url,token:'private-server-token'},authorize:()=>undefined,origin:()=>origin}));origin=proxy.url;t.after(()=>proxy.server.close());
-  const preview=mode=>fetch(origin+prefix+'/modeling/preview',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({request:{objectId:'object',mode}})});
-  const [local,mapped]=await Promise.all([preview('local'),preview('draft')]);
-  assert.equal(local.status,200,'a valid bounded local parse must not expire at the mapped preview deadline');
-  assert.deepEqual(await local.json(),{status:'available'});
-  assert.equal(mapped.status,503,'mapped requests retain the ordinary 15-second deadline');
+  for(const path of ['/modeling/preview','/lineage']){
+    const response=await fetch(origin+prefix+path,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{"request":{"objectId":"object"}}'});
+    assert.equal(response.status,404,path);
+  }
+  assert.equal(upstreamHits,0,'removed routes must never reach the backend');
 });
 test('local source response budget admits accumulated Unicode evidence while bounding this endpoint and preserving model limits',async t=>{
   let characters=750000;
@@ -95,11 +93,13 @@ test('unknown paths, method mismatch, excessive payload and no configuration fai
   const noConfig=await instance(createOntologyApiHandler({config:null,authorize:()=>undefined,origin:()=>origin}));t.after(()=>noConfig.server.close());
   assert.equal((await fetch(noConfig.url+prefix+'/model')).status,503);
 });
-test('only the three modeling endpoints are forwarded, preserving private identity binding',async t=>{
+test('only the two modeling endpoints are forwarded, preserving private identity binding',async t=>{
   const seen=[];const upstream=await instance(async(req,res)=>{let body='';for await(const part of req)body+=part;seen.push({url:req.url,body:JSON.parse(body),authorization:req.headers.authorization});res.writeHead(200,{'Content-Type':'application/json'});res.end('{}');});t.after(()=>upstream.server.close());
   let origin;const proxy=await instance(createOntologyApiHandler({config:{origin:upstream.url,token:'private-server-token'},authorize:()=>undefined,origin:()=>origin}));origin=proxy.url;t.after(()=>proxy.server.close());
-  for(const path of ['command','check','preview']) assert.equal((await fetch(origin+prefix+'/modeling/'+path,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'})).status,200);
-  assert.equal(seen.length,3);assert.equal(seen[0].url,'/api/ontology/modeling/command');assert.equal(seen[0].authorization,'Bearer private-server-token');
+  // Phase 4 removed the legacy preview route; command/check stay product endpoints.
+  for(const path of ['command','check']) assert.equal((await fetch(origin+prefix+'/modeling/'+path,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'})).status,200);
+  assert.equal((await fetch(origin+prefix+'/modeling/preview',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'})).status,404);
+  assert.equal(seen.length,2);assert.equal(seen[0].url,'/api/ontology/modeling/command');assert.equal(seen[0].authorization,'Bearer private-server-token');
   assert.equal((await fetch(origin+prefix+'/modeling/arbitrary',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'})).status,404);
   assert.equal((await fetch(origin+prefix+'/modeling/check')).status,405);
   assert.equal((await fetch(origin+prefix+'/modeling/command?workspace=other',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'})).status,400);

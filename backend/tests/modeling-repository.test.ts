@@ -24,6 +24,8 @@ test('real modeling API/DB: source copies, commands, CAS, immutable releases, re
   const before=await inventory(),local={...config,workspaceId:scope},repo=new OntologyRepository(local),app=await createApp(local),server=app.getHttpAdapter().getInstance();
   const request=(path:string,payload:any,authorized=true)=>server.inject({method:'POST',url:`/api/ontology/modeling/${path}`,payload,headers:authorized?{authorization:`Bearer ${config.apiToken}`,'x-workspace-id':'local-ontology'}:{}});
   const service={command:(command:any,revision:number)=>(repo as any).command(command,revision),check:(target:any)=>(repo as any).check(target)};
+  /** Phase 4 removed `POST /modeling/preview`; the same repository read keeps its old observable shape for this fixture. */
+  const previewCall=async(request:any,authorized=true)=>{if(!authorized)return{statusCode:401,body:'',json:()=>({code:'UNAUTHORIZED'})};try{const value=await (repo as any).preview(request.request);return{statusCode:200,body:JSON.stringify(value),json:()=>value};}catch(error){const e=error as any;return{statusCode:e.status??500,body:'',json:()=>({code:e.code??'ERROR'})};}};
   try{
     assert.equal((await request('check',{target:{kind:'model'}},false)).statusCode,401);
     const response=await request('check',{target:{kind:'model'}});assert.equal(response.statusCode,200);
@@ -35,7 +37,7 @@ test('real modeling API/DB: source copies, commands, CAS, immutable releases, re
     let saved=imported.json();
     assert.equal(saved.model.releases[0].publication,'imported');assert.deepEqual(saved.model.releases[0].importProvenance.originalRecord,fixture.releases[0]);
     assert.equal(saved.model.releases[0].importProvenance.kind,'browser-import');assert.ok(Date.parse(saved.model.releases[0].importProvenance.importedAt)>Date.parse('2026-01-01'));
-    for(const input of [{objectId:'o'},{objectId:'o',version:'browser-forged'}]) assert.equal((await request('preview',{request:input})).json().status,'unpublished');
+    for(const input of [{objectId:'o'},{objectId:'o',version:'browser-forged'}]) assert.equal((await previewCall({request:input})).json().status,'unpublished');
     const importedReview=(await request('check',{target:{kind:'restore',version:'browser-forged'}})).json();assert.equal(importedReview.canPublish,false);
     assert.equal((await request('command',{command:{type:'restore-release',version:'browser-forged',reviewToken:importedReview.reviewToken},revision:saved.revision})).statusCode,422);
     assert.deepEqual(await repo.load(),saved);
@@ -74,8 +76,8 @@ test('real modeling API/DB: source copies, commands, CAS, immutable releases, re
     assert.deepEqual(await repo.load(),saved);assert.equal(saved.model.semantics.items[0].versions.length,0);
     saved=await service.command({type:'publish-object',objectId:'o',version:'1.0',scope:'测试',changeNote:'首次',reviewToken:review.reviewToken},saved.revision);
     const aFirst=structuredClone(saved.model.releases.find((release:any)=>release.objectId==='o'&&release.version==='1.0'));
-    assert.equal((await request('preview',{request:{objectId:'other'}})).json().status,'unpublished');
-    assert.equal((await request('preview',{request:{objectId:'other',version:'1.0'}})).json().status,'unpublished');
+    assert.equal((await previewCall({request:{objectId:'other'}})).json().status,'unpublished');
+    assert.equal((await previewCall({request:{objectId:'other',version:'1.0'}})).json().status,'unpublished');
     assert.equal(saved.model.semantics.items[0].versions[0].version,'ontology:o:1.0');assert.equal(saved.model.semantics.items[0].versions[0].objectId,'o');
     saved=await service.command({type:'save-definition',collection:'objects',definition:{...saved.model.working.objects[0],semanticRefs:[{semanticId:'s',version:'ontology:o:1.0',customPin:{keep:true}}]}},saved.revision);
     saved=await service.command({type:'save-definition',collection:'objects',definition:{...saved.model.working.objects[0],semanticRefs:[{semanticId:'s',version:'ontology:o:1.0'}]}},saved.revision);
@@ -86,12 +88,12 @@ test('real modeling API/DB: source copies, commands, CAS, immutable releases, re
     assert.deepEqual((saved.model.semantics.items.find((i:any)=>i.id==='metric').draft.settings.inputConcepts[0]).customPin,{keep:true});
     const previousRef=structuredClone(saved.model.working.objects[0]!.semanticRefs[0]!);
     saved=await service.command({type:'save-semantic',id:'s',objectId:'o',draft:{...semantic,definition:'新含义'}},saved.revision);review=await service.check({kind:'object',objectId:'o'});
-    assert.equal((await request('preview',{request:{objectId:'o'}})).json().modelVersion,'1.0');assert.deepEqual(saved.model.releases.find((release:any)=>release.objectId==='o'&&release.version==='1.0'),aFirst);
+    assert.equal((await previewCall({request:{objectId:'o'}})).json().modelVersion,'1.0');assert.deepEqual(saved.model.releases.find((release:any)=>release.objectId==='o'&&release.version==='1.0'),aFirst);
     saved=await service.command({type:'publish-object',objectId:'o',version:'2.0',scope:'测试',changeNote:'升级',reviewToken:review.reviewToken,acknowledgeBreaking:true},saved.revision);assert.equal(previousRef.version,'ontology:o:1.0');assert.equal(saved.model.working.objects[0]!.semanticRefs[0]!.version,'ontology:o:2.0');
     saved=await service.command({type:'save-semantic',id:'s',objectId:'other',draft:{...semantic,definition:'其他对象引用同一草稿'}},saved.revision);
     review=await service.check({kind:'object',objectId:'other'});saved=await service.command({type:'publish-object',objectId:'other',version:'1.0',scope:'测试',changeNote:'其他对象首次',reviewToken:review.reviewToken},saved.revision);
-    assert.equal((await request('preview',{request:{objectId:'o'}})).json().modelVersion,'2.0');assert.deepEqual(saved.model.releases.find((release:any)=>release.objectId==='o'&&release.version==='1.0'),aFirst);
-    const preview=(await request('preview',{request:{objectId:'o'}})).json();assert.equal(preview.modelVersion,'2.0');assert.deepEqual(preview.sources[0].rows.map((r:any)=>r.values.p),[0,false,null]);assert.equal(preview.sources[0].status,'available');
+    assert.equal((await previewCall({request:{objectId:'o'}})).json().modelVersion,'2.0');assert.deepEqual(saved.model.releases.find((release:any)=>release.objectId==='o'&&release.version==='1.0'),aFirst);
+    const preview=(await previewCall({request:{objectId:'o'}})).json();assert.equal(preview.modelVersion,'2.0');assert.deepEqual(preview.sources[0].rows.map((r:any)=>r.values.p),[0,false,null]);assert.equal(preview.sources[0].status,'available');
     const bad=structuredClone(saved.model);bad.releases.find((release:any)=>release.objectId==='o').snapshot.objects=[];await assert.rejects(repo.saveModel(bad,saved.revision),/发布历史/);
     saved=await service.command({type:'save-definition',collection:'objects',definition:{...saved.model.working.objects[0],description:'新草稿'}},saved.revision);
     const other=structuredClone(saved.model.working.objects.find((entry:any)=>entry.id==='other'));
@@ -108,14 +110,14 @@ test('real modeling API/DB: source copies, commands, CAS, immutable releases, re
     assert.equal((await request('command',{command:{type:'publish-model',version:'forbidden',scope:'测试',changeNote:'拒绝整体发布',reviewToken:review.reviewToken},revision:saved.revision})).statusCode,422);
     saved=await service.command({type:'set-semantic-deprecated',id:'s',deprecated:false},saved.revision);
     for(const [collection,id] of [['flows','f'],['valueRules','v'],['rules','r'],['identityRules','i'],['actions','a'],['bindings','b'],['relations','rel'],['objects','o']])saved=await service.command({type:'delete-definition',collection,id},saved.revision);
-    assert.equal((await request('preview',{request:{objectId:'o'}})).json().modelVersion,'2.0');
+    assert.equal((await previewCall({request:{objectId:'o'}})).json().modelVersion,'2.0');
     review=await service.check({kind:'object',objectId:'o'});saved=await service.command({type:'publish-object',objectId:'o',version:'3.0',scope:'测试',changeNote:'发布删除',reviewToken:review.reviewToken,acknowledgeBreaking:true},saved.revision);
-    assert.equal((await request('preview',{request:{objectId:'o'}})).json().status,'object-missing');assert.equal((await request('preview',{request:{objectId:'o',version:'1.0'}})).json().status,'available');
+    assert.equal((await previewCall({request:{objectId:'o'}})).json().status,'object-missing');assert.equal((await previewCall({request:{objectId:'o',version:'1.0'}})).json().status,'available');
     assert.equal((await service.check({kind:'restore-object',objectId:'o',version:'3.0'})).canPublish,false);
     review=await service.check({kind:'restore-object',objectId:'o',version:'1.0'});saved=await service.command({type:'restore-object-release',objectId:'o',version:'1.0',reviewToken:review.reviewToken,acknowledgeBreaking:true},saved.revision);
     const reopened=new OntologyRepository(local);try{assert.deepEqual(await reopened.load(),saved);assert.equal((await reopened.preview({objectId:'o'})).status,'object-missing');assert.equal((await reopened.preview({objectId:'o',version:'1.0'})).status,'available');}finally{await reopened.close();}
     for(const payload of [{command:{type:'unknown'},revision:saved.revision},{command:null,revision:saved.revision},{command:{type:'save-definition',collection:'__proto__',definition:{}},revision:saved.revision}]) assert.equal((await request('command',payload)).statusCode,422);
-    assert.equal((await request('preview',{request:{objectId:'o',limit:0}})).statusCode,422);
+    assert.equal((await previewCall({request:{objectId:'o',limit:0}})).statusCode,422);
     assert.equal((await request('check',{target:{kind:'unknown'}})).statusCode,422);
     const mirror=await admin`SELECT definition FROM metaontoos_ontology.objects WHERE workspace_id=${scope} ORDER BY id`;assert.deepEqual(mirror.map(r=>r.definition),[...saved.model.working.objects].sort((a:any,b:any)=>a.id.localeCompare(b.id)));
     const history=await admin`SELECT snapshot FROM metaontoos_ontology.model_history WHERE workspace_id=${scope} ORDER BY revision DESC LIMIT 1`;assert.deepEqual(history[0]!.snapshot,saved);
@@ -138,7 +140,7 @@ test('modeling read POSTs use resolved handlers and transaction read authorizati
     await t.test('read-only identity can check and preview including encoded resolved route, but cannot command or draft',async()=>{
       for(const prefix of ['/api/ontology','/api/%6fntology']) {
         assert.equal((await request(prefix+'/modeling/check',{target:{kind:'model'}})).statusCode,200);
-        assert.equal((await request(prefix+'/modeling/preview',{request:{objectId:'absent'}})).statusCode,200);
+        assert.equal((await request(prefix+'/modeling/preview',{request:{objectId:'absent'}})).statusCode,404,'Phase 4 removed the legacy preview route');
         for(const path of ['/modeling/command','/drafts','/import'])assert.equal((await request(prefix+path,{command:{type:'unknown'},revision:0})).statusCode,403);
         assert.equal((await request(prefix+'/model',{},'PUT')).statusCode,403);
       }

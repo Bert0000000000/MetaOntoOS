@@ -14,24 +14,8 @@ const businessPath=path=>/^\/api\/ontology\/(?:model|recognition\/tasks(?:\/[A-Z
 /** Runtime-facing AI reads are exact, query-free, and limited to published employees. */
 const runtimeEmployeePath=path=>path==='/api/ai/employees'||/^\/api\/ai\/employees\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/versions\/[1-9][0-9]*$/i.test(path);
 const runtimeRunEventPath=path=>path==='/api/ai/runs/events';
-const runtimePreviewPath=path=>path==='/api/ontology/modeling/preview';
 const runtimeQueryPath=path=>path==='/api/ontology/objects/query';
 const applicationRoute=path=>path==='/api/application/proposals'?'create':path==='/api/application/capability'?'capability':/^\/api\/application\/proposals\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(path)?'read':null;
-const exactObject=(value,keys)=>value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).every(key=>keys.includes(key));
-/** Bounded read contract only: no identities, arbitrary URLs, or write commands. */
-function validatePreviewBody(body){
- let value;try{value=JSON.parse(body.toString('utf8'));}catch{throw failure(422);}
- if(!exactObject(value,['request'])||!exactObject(value.request,['objectId','mode','version','limit','pagination']))throw failure(422);
- const request=value.request,mode=request.mode===undefined?'published':request.mode;
- if(typeof request.objectId!=='string'||!/^[A-Za-z0-9_-]{1,160}$/.test(request.objectId)||!['local','published','draft'].includes(mode))throw failure(422);
- if(request.version!==undefined&&(mode!=='published'||typeof request.version!=='string'||!request.version.trim()||request.version.length>100))throw failure(422);
- if(request.limit!==undefined&&(!Number.isSafeInteger(request.limit)||request.limit<1||request.limit>100))throw failure(422);
- if(request.pagination!==undefined){
-  const page=request.pagination;
-  if(mode==='draft'||request.limit!==undefined||!exactObject(page,['page','pageSize','target'])||!Number.isSafeInteger(page.page)||page.page<1||page.page>10000||!Number.isSafeInteger(page.pageSize)||page.pageSize<1||page.pageSize>100)throw failure(422);
-  if(page.target!==undefined&&(!exactObject(page.target,['taskId','fileId','sheet'])||['taskId','fileId','sheet'].some(key=>typeof page.target[key]!=='string'||!page.target[key].trim()||page.target[key].length>240)))throw failure(422);
- }
-}
 
 /** Trusted process only. Capabilities never select an owner supplied in a request. */
 export function createRuntimeBroker({config,origin,workspaceId,verify,onEmpty=async()=>{}}){
@@ -106,10 +90,10 @@ export function createRuntimeBroker({config,origin,workspaceId,verify,onEmpty=as
    const path=url.pathname;
    const application=applicationRoute(path);
    if(path.startsWith('/api/application')&&(req.url!==path||Object.keys(req.headers).some(k=>k===APPLICATION_INGRESS_HEADER||/^x-(?:account|identity|workspace|user|operator|principal|tenant|role|channel)(?:-|$)/i.test(k))))throw failure(403);
-   if((runtimePreviewPath(path)||runtimeQueryPath(path))&&req.url!==path)throw failure(400);
-   if(path!=='/credentials'&&path!=='/api/auth/session'&&path!=='/api/internal/dsh/config'&&path!=='/api/internal/dsh/version'&&path!=='/api/internal/dsh/feature'&&!businessPath(path)&&!runtimeEmployeePath(path)&&!runtimeRunEventPath(path)&&!runtimePreviewPath(path)&&!runtimeQueryPath(path)&&!application)throw failure(404);
+   if(runtimeQueryPath(path)&&req.url!==path)throw failure(400);
+   if(path!=='/credentials'&&path!=='/api/auth/session'&&path!=='/api/internal/dsh/config'&&path!=='/api/internal/dsh/version'&&path!=='/api/internal/dsh/feature'&&!businessPath(path)&&!runtimeEmployeePath(path)&&!runtimeRunEventPath(path)&&!runtimeQueryPath(path)&&!application)throw failure(404);
    if(application&&req.method!==(application==='read'?'GET':'POST'))throw failure(405);
-   if(path==='/credentials'&&req.method!=='POST'||['/api/auth/session','/api/internal/dsh/config'].includes(path)&&req.method!=='GET'||path==='/api/internal/dsh/version'&&!['GET','POST'].includes(req.method)||path==='/api/internal/dsh/feature'&&req.method!=='POST'||businessPath(path)&&!['GET','POST'].includes(req.method)||runtimeEmployeePath(path)&&req.method!=='GET'||runtimeRunEventPath(path)&&req.method!=='POST'||(runtimePreviewPath(path)||runtimeQueryPath(path))&&req.method!=='POST')throw failure(405);
+   if(path==='/credentials'&&req.method!=='POST'||['/api/auth/session','/api/internal/dsh/config'].includes(path)&&req.method!=='GET'||path==='/api/internal/dsh/version'&&!['GET','POST'].includes(req.method)||path==='/api/internal/dsh/feature'&&req.method!=='POST'||businessPath(path)&&!['GET','POST'].includes(req.method)||runtimeEmployeePath(path)&&req.method!=='GET'||runtimeRunEventPath(path)&&req.method!=='POST'||runtimeQueryPath(path)&&req.method!=='POST')throw failure(405);
    const requestedCookie=sessionCookieHeader(req);
    let cookie=requestedCookie;
    const hosted=path==='/api/internal/dsh/config'||path==='/api/internal/dsh/version';
@@ -117,13 +101,12 @@ export function createRuntimeBroker({config,origin,workspaceId,verify,onEmpty=as
    if(!hosted){const granted=await grant(entry,requestedCookie,capability);cookie=granted.cookie;identity=granted.identity;}
    currentCapability(entry,capability);
    if(path==='/api/auth/session')return send(res,200,identity);
-   const limit=application?APPLICATION_LIMITS.requestBytes:runtimeQueryPath(path)?OBJECT_QUERY_LIMITS.requestBytes:runtimePreviewPath(path)?16*1024:path==='/credentials'||path==='/api/internal/dsh/version'||path==='/api/internal/dsh/feature'?128*1024:24*1024*1024;
+   const limit=application?APPLICATION_LIMITS.requestBytes:runtimeQueryPath(path)?OBJECT_QUERY_LIMITS.requestBytes:path==='/credentials'||path==='/api/internal/dsh/version'||path==='/api/internal/dsh/feature'?128*1024:24*1024*1024;
    let body;
    if(req.method==='POST'){
     if(String(req.headers['content-type']||'').split(';')[0]!=='application/json')throw failure(415);
     body=await readBody(req,limit);
     if(application)try{validateApplicationRequest(application,JSON.parse(body.toString('utf8')));}catch{throw failure(422);}
-    if(runtimePreviewPath(path))validatePreviewBody(body);
     if(runtimeQueryPath(path))try{validateObjectQueryEnvelope(JSON.parse(body.toString('utf8')));}catch{throw failure(422);}
     if(path==='/credentials'){
      const command=JSON.parse(body.toString('utf8'));

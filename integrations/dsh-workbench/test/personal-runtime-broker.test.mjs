@@ -3,45 +3,44 @@ import assert from 'node:assert/strict';
 import {createServer,request} from 'node:http';
 const mod=await import('../src/personal-runtime-broker.mjs').catch(()=>({}));
 
-test('bounded preview POST crosses the real broker with its live account, and rejects routes, methods and untrusted arguments',async t=>{
+test('bounded object query POST crosses the real broker with its live account, and rejects routes, methods and untrusted arguments',async t=>{
  const seen=[];let valid=true;
  const backend=createServer(async(req,res)=>{let raw='';for await(const part of req)raw+=part;seen.push({path:req.url,method:req.method,body:JSON.parse(raw),cookie:req.headers.cookie,match:req.headers['x-metaontoos-account-match'],authorization:req.headers.authorization});res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({objectId:'orders',status:'empty',sources:[]}));});
  await new Promise(r=>backend.listen(0,'127.0.0.1',r));
  const broker=mod.createRuntimeBroker({config:{origin:'http://127.0.0.1:'+backend.address().port,token:'private-transport'},origin:'http://localhost:3103',workspaceId:'workspace',verify:async()=>{if(!valid)throw Object.assign(Error('denied'),{status:401});return {user:{id:'account-a'},expiresAt:new Date(Date.now()+60000).toISOString()};}});
  const grant=await broker.resolve('metaontoos_session=a'),server=createServer(broker.handler);await new Promise(r=>server.listen(0,'127.0.0.1',r));
  t.after(async()=>{await broker.close();for(const value of [server,backend])value.closeAllConnections();await Promise.all([server,backend].map(value=>new Promise(r=>value.close(r))));});
- const base='http://127.0.0.1:'+server.address().port,path='/api/ontology/modeling/preview';
- const input={request:{objectId:'orders',mode:'local',pagination:{page:1,pageSize:1}}};
+ const base='http://127.0.0.1:'+server.address().port,path='/api/ontology/objects/query';
+ const input={request:{objectId:'orders',mode:'draft'}};
  const call=(body=input,{route=path,method='POST',cookie='metaontoos_session=a',token=grant.owner.capability,contentType='application/json',origin='http://localhost:3103'}={})=>fetch(base+route,{method,headers:{Authorization:'Bearer '+token,Cookie:cookie,Origin:origin,'Content-Type':contentType},...(['GET','HEAD'].includes(method)?{}:{body:typeof body==='string'?body:JSON.stringify(body)})});
  await t.test('forwards only the exact read with trusted account identity',async()=>{
   const response=await call();assert.equal(response.status,200);assert.equal((await response.json()).status,'empty');assert.deepEqual(seen,[{path,method:'POST',body:input,cookie:'metaontoos_session=a',match:'account-a',authorization:'Bearer private-transport'}]);
  });
- await t.test('admits bounded published, draft and targeted local read contracts',async()=>{
-  for(const body of [{request:{objectId:'orders',mode:'published',version:'1.0',limit:100}},{request:{objectId:'orders',mode:'draft',limit:1}},{request:{objectId:'orders'}},{request:{objectId:'orders',mode:'local',pagination:{page:10000,pageSize:100,target:{taskId:'task',fileId:'file',sheet:'订单'}}}}]){assert.equal((await call(body)).status,200);assert.deepEqual(seen.at(-1).body,body);}
+ await t.test('admits bounded published and draft read contracts',async()=>{
+  for(const body of [{request:{objectId:'orders',mode:'published',version:'1.0',page:1,pageSize:100}},{request:{objectId:'orders',mode:'draft',pageSize:1}},{request:{objectId:'orders',mode:'published',filters:[{propertyId:'amount',op:'gte',value:10}]}}]){assert.equal((await call(body)).status,200);assert.deepEqual(seen.at(-1).body,body);}
  });
- await t.test('rejects a raw traversal alias even if URL normalization would match the preview path',async()=>{
+ await t.test('rejects a raw traversal alias even if URL normalization would match the query path',async()=>{
   const before=seen.length;
-  const result=await new Promise((resolve,reject)=>{const upload=request(base,{path:path+'/extra/../../preview',method:'POST',headers:{Authorization:'Bearer '+grant.owner.capability,'Content-Type':'application/json'}},res=>{res.resume();res.on('end',()=>resolve(res.statusCode));});upload.on('error',reject);upload.end(JSON.stringify(input));});
+  const result=await new Promise((resolve,reject)=>{const upload=request(base,{path:path+'/extra/../../query',method:'POST',headers:{Authorization:'Bearer '+grant.owner.capability,'Content-Type':'application/json'}},res=>{res.resume();res.on('end',()=>resolve(res.statusCode));});upload.on('error',reject);upload.end(JSON.stringify(input));});
   assert.equal(result,400);assert.equal(seen.length,before);
  });
  const rejected=[
-  ['unknown route',input,{route:path+'/extra'},404],['encoded path',input,{route:'/api/ontology/modeling/%70review'},400],['query',input,{route:path+'?accountId=b'},400],
+  ['unknown route',input,{route:path+'/extra'},404],['encoded path',input,{route:'/api/ontology/objects/%71uery'},400],['query',input,{route:path+'?accountId=b'},400],
   ['GET',input,{method:'GET'},405],['PUT',input,{method:'PUT'},405],['DELETE',input,{method:'DELETE'},405],
   ['wrong origin',input,{origin:'http://evil.invalid'},403],['other cookie',input,{cookie:'metaontoos_session=b'},403],['no capability',input,{token:'unknown'},401],
   ['wrong content type',input,{contentType:'text/plain'},415],['malformed JSON','{',{},422],['missing request',{}, {},422],['array request',{request:[]},{},422],
   ['outer identity',{...input,accountId:'b'},{},422],['inner identity',{request:{...input.request,workspaceId:'b'}},{},422],['arbitrary URL',{request:{...input.request,url:'http://evil.invalid'}},{},422],
-  ['missing object',{request:{mode:'local'}},{},422],['bad object',{request:{objectId:'../orders',mode:'local'}},{},422],['bad mode',{request:{objectId:'orders',mode:'write'}},{},422],
-  ['null mode',{request:{objectId:'orders',mode:null}},{},422],['draft pagination',{request:{...input.request,mode:'draft'}},{},422],['oversized version',{request:{objectId:'orders',mode:'published',version:'1'.repeat(101)}},{},422],
-  ['local version',{request:{objectId:'orders',mode:'local',version:'1.0'}},{},422],['large limit',{request:{objectId:'orders',mode:'local',limit:101}},{},422],
-  ['negative page',{request:{...input.request,pagination:{page:0,pageSize:1}}},{},422],['unbounded page size',{request:{...input.request,pagination:{page:1,pageSize:101}}},{},422],
-  ['pagination identity',{request:{...input.request,pagination:{page:1,pageSize:1,accountId:'b'}}},{},422],['target identity',{request:{...input.request,pagination:{page:1,pageSize:1,target:{taskId:'task',fileId:'file',sheet:'Sheet',principalId:'b'}}}},{},422],
-  ['limit plus pagination',{request:{...input.request,limit:1}},{},422],['oversized request',JSON.stringify({request:{objectId:'x'.repeat(17000),mode:'local'}}),{},413],
+  ['missing object',{request:{mode:'draft'}},{},422],['bad object',{request:{objectId:'bad\u0000',mode:'draft'}},{},422],['bad mode',{request:{objectId:'orders',mode:'local'}},{},422],
+  ['null mode',{request:{objectId:'orders',mode:null}},{},422],['draft version',{request:{objectId:'orders',mode:'draft',version:'1.0'}},{},422],['oversized version',{request:{objectId:'orders',mode:'published',version:'1'.repeat(101)}},{},422],
+  ['large page size',{request:{objectId:'orders',mode:'draft',pageSize:101}},{},422],['negative page',{request:{objectId:'orders',mode:'draft',page:0}},{},422],
+  ['unknown filter op',{request:{objectId:'orders',mode:'draft',filters:[{propertyId:'amount',op:'like',value:'a'}]}},{},422],
+  ['oversized request',JSON.stringify({request:{objectId:'x'.repeat(17000),mode:'draft'}}),{},413],
  ];
  for(const [name,body,options,status]of rejected)await t.test(name,async()=>{const before=seen.length;assert.equal((await call(body,options)).status,status);assert.equal(seen.length,before,'rejected input must never reach the backend');});
- await t.test('rechecks the live account before forwarding preview',async()=>{valid=false;const before=seen.length;const response=await call();assert.equal(response.status,401);assert.equal((await response.json()).code,'PERSONAL_ACCOUNT_UNAUTHORIZED');assert.equal(seen.length,before);});
+ await t.test('rechecks the live account before forwarding the query',async()=>{valid=false;const before=seen.length;const response=await call();assert.equal(response.status,401);assert.equal((await response.json()).code,'PERSONAL_ACCOUNT_UNAUTHORIZED');assert.equal(seen.length,before);});
 });
 
-for(const path of ['/credentials','/api/ontology/modeling/preview','/api/ontology/objects/query'])for(const rotation of ['suspend','revoke'])for(const boundary of ['request body','buffered response'])test('private old-bearer '+path+' request is invalid after '+boundary+' rotation found by '+rotation,async t=>{
+for(const path of ['/credentials','/api/ontology/objects/query'])for(const rotation of ['suspend','revoke'])for(const boundary of ['request body','buffered response'])test('private old-bearer '+path+' request is invalid after '+boundary+' rotation found by '+rotation,async t=>{
  let hits=0,bodyReading,respond;const reading=new Promise(r=>bodyReading=r),upstreamWaiting=new Promise(r=>respond=r);let finishResponse;
  const backend=createServer(async(req,res)=>{for await(const part of req){}hits++;res.writeHead(200,{'Content-Type':'application/json'});res.write('"synthetic-');finishResponse=()=>res.end('credential"');respond();if(boundary==='request body')finishResponse();});
  await new Promise(r=>backend.listen(0,'127.0.0.1',r));
@@ -49,7 +48,7 @@ for(const path of ['/credentials','/api/ontology/modeling/preview','/api/ontolog
  const initial=await broker.resolve('metaontoos_session=a');
  const server=createServer((req,res)=>{req.on('newListener',event=>{if(event==='readable')queueMicrotask(bodyReading);});return broker.handler(req,res);});await new Promise(r=>server.listen(0,'127.0.0.1',r));
  t.after(async()=>{await broker.close();for(const value of [server,backend])value.closeAllConnections();await Promise.all([server,backend].map(value=>new Promise(r=>value.close(r))));});
- const payload=JSON.stringify(path==='/credentials'?{operation:'resolve',key:'SYNTHETIC_KEY'}:path==='/api/ontology/objects/query'?{request:{objectId:'orders',mode:'draft'}}:{request:{objectId:'orders',mode:'local',pagination:{page:1,pageSize:1}}});let upload;
+ const payload=JSON.stringify(path==='/credentials'?{operation:'resolve',key:'SYNTHETIC_KEY'}:{request:{objectId:'orders',mode:'draft'}});let upload;
  const completed=new Promise((resolve,reject)=>{upload=request('http://127.0.0.1:'+server.address().port+path,{method:'POST',headers:{Authorization:'Bearer '+initial.owner.capability,Cookie:'metaontoos_session=a','Content-Type':'application/json','Content-Length':Buffer.byteLength(payload)}},res=>{let text='';res.on('data',part=>text+=part);res.on('end',()=>resolve({status:res.statusCode,text}));});upload.on('error',reject);upload.write(payload.slice(0,1));});
  if(boundary==='request body')await reading;else{upload.end(payload.slice(1));await upstreamWaiting;}
  await broker[rotation]('metaontoos_session=a');broker.resume('metaontoos_session=a');const nextCookie=rotation==='revoke'?'metaontoos_session=b':'metaontoos_session=a';const replacement=await broker.resolve(nextCookie);assert.notEqual(replacement.owner.capability,initial.owner.capability);
