@@ -104,6 +104,13 @@
 - 测试：backend 纯函数 7/7、typecheck 0；前端组件 5/5、受影响 workbench 51/51、workbench 全量 **715/715**；宿主 **555 pass / 1 skip / 0 fail**（含新白名单用例）+ typecheck 0。
 - 未完成/边界：**未跑真实一次性库/HTTP 端到端**（纯函数/校验/宿主转发已覆盖，DB 扫描+内核基线需 Lead 补隔离证据）；consumers 暂不含 AI 工具/外部消费者（沿用 per-asset 影响分析边界，需另立契约）；扫描上限/跨资产性能未在真实数据量验证。
 
+### 1.14 图表抽屉数据实例切数据中心语义契约（commit `ea1fc2df`）
+
+- 图表卡片点击打开的抽屉（`metaontoos-charts.tsx`/`chart-object-detail.mjs`/`client.tsx` 注入）不再调用 legacy `POST /api/ontology/modeling/preview`：对象类型定义来自内核 active 模型（`loadActiveKernelSnapshot` 附加 `modelRef{modelId,version,digest}`），实例摘要来自 `GET /api/data/semantic/objects?modelId&version&typeId&page=1&pageSize=1`（总数/分页/空态/错误态）；明确标注“数据中心语义对象契约不提供文件行证据”，无数据/未配置/无权限/模型已变给稳定中文空态，**绝不回退 legacy preview**。
+- 注入契约改为 `readObjectInstances({objectTypeId,modelId,version},signal)`（同源 cookie、宿主代理、无身份头、无新后端路由）；删除 `chartObjectPreviewModes`/旧 preview 行计数逻辑与 PreviewRecords 依赖。
+- 测试：host 全量 **557 pass / 1 skip / 0 fail**（558）、workbench **715/715**、host/workbench typecheck 0；全仓 `.preview(` 调用点=0，抽屉源码 legacy preview 引用=0。
+- 剩余（Phase 4 关停清单）：`ontology-api-host.mjs` 旧白名单、`personal-runtime-broker.mjs` allowlist、`http-ontology-service.ts` legacy 方法定义与后端 `/modeling/preview` 路由本身（已无产品消费方，可退役删除）；浏览器抽屉 E2E 待收口。
+
 ## 2 门禁（本轮）
 
 | 门禁 | 结果 |
