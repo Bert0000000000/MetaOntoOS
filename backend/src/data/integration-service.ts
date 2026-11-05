@@ -1,11 +1,13 @@
 import {randomUUID} from 'node:crypto';
 import {DomainError} from '../ontology/domain.ts';
 import type {RuntimeConfig} from '../config.ts';
-import type {DataConnectorCapability,DataConnectorRef,DataContractComparison,DataHttpConfig,DataIntegrationService,DataPostgresCheck,DataPostgresConfig,DataPostgresSelection,DataSchemaDriftReport,DataSourceInspection} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
+import type {DataConnectorCapability,DataConnectorRef,DataContractComparison,DataHttpConfig,DataIntegrationRun,DataIntegrationService,DataPostgresCheck,DataPostgresConfig,DataPostgresSelection,DataSchemaDriftReport,DataSourceInspection} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
 import {DataIntegrationRepository} from './integration-repository.ts';
 import {DataIntegrationRunStore} from './integration-runs.ts';
 import {ScheduleDispatchStore} from './scheduler-store.ts';
 import {SourceOperationStore} from './source-operation-store.ts';
+import {BackfillStore} from './backfill-store.ts';
+import {partitionRequestId} from './dataset-partition.ts';
 import {readHttpPage} from './http-transport.ts';
 import {discoverHttpFields,projectHttpRecords} from './http-domain.ts';
 import {postgresFieldColumns,validatePostgresConfig,validatePostgresSelection} from './postgres-domain.ts';
@@ -39,7 +41,8 @@ export class DataIntegrationServiceImpl implements DataIntegrationService {
  private readonly runStore:DataIntegrationRunStore;
  private readonly operationStore:SourceOperationStore;
  private readonly dispatchStore:ScheduleDispatchStore;
- constructor(private readonly repo:DataIntegrationRepository,private readonly runtime:DataIntegrationRuntime,private readonly config:RuntimeConfig,private readonly assertSession:()=>Promise<void>=async()=>{}){this.runStore=new DataIntegrationRunStore(config,repo.connection,repo.sessionEvidence);this.operationStore=new SourceOperationStore(config,repo.connection,repo.sessionEvidence);this.dispatchStore=new ScheduleDispatchStore(config,repo.connection,repo.sessionEvidence);}
+ private readonly backfillStore:BackfillStore;
+ constructor(private readonly repo:DataIntegrationRepository,private readonly runtime:DataIntegrationRuntime,private readonly config:RuntimeConfig,private readonly assertSession:()=>Promise<void>=async()=>{}){this.runStore=new DataIntegrationRunStore(config,repo.connection,repo.sessionEvidence);this.operationStore=new SourceOperationStore(config,repo.connection,repo.sessionEvidence);this.dispatchStore=new ScheduleDispatchStore(config,repo.connection,repo.sessionEvidence);this.backfillStore=new BackfillStore(config,repo.connection,repo.sessionEvidence);}
  sources:DataIntegrationService['sources']=()=>this.repo.sources();
  createSource:DataIntegrationService['createSource']=input=>this.repo.createSource(input);
  saveSource:DataIntegrationService['saveSource']=async(id,input)=>{const source=await this.repo.saveSource(id,input);if(source.status==='disabled')this.runtime.cancelSource(this.config.workspaceId,id);return source;};
@@ -96,6 +99,18 @@ export class DataIntegrationServiceImpl implements DataIntegrationService {
  saveDataset:DataIntegrationService['saveDataset']=async(id,input)=>{const detail=await this.repo.saveDataset(id,input);if(detail.dataset.status==='disabled')this.runtime.cancelDataset(this.config.workspaceId,id);return detail;};
  getDataset:DataIntegrationService['getDataset']=id=>this.repo.getDataset(id);
  rows:DataIntegrationService['rows']=(id,input)=>this.repo.rows(id,input);
+ partitions:DataIntegrationService['partitions']=(id,query)=>this.repo.partitions(id,query??{});
+ createBackfill:DataIntegrationService['createBackfill']=async(id,input)=>{const backfill=await this.backfillStore.create(id,input);if(backfill.state==='queued')this.scheduleBackfill(backfill.id);return backfill;};
+ getBackfill:DataIntegrationService['getBackfill']=id=>this.backfillStore.get(id);
+ backfills:DataIntegrationService['backfills']=(id,query)=>this.backfillStore.list(id,query??{});
+ retryBackfill:DataIntegrationService['retryBackfill']=async id=>{const backfill=await this.backfillStore.retry(id);this.scheduleBackfill(backfill.id);return backfill;};
+ cancelBackfill:DataIntegrationService['cancelBackfill']=async id=>{
+  const {runIds}=await this.backfillStore.cancel(id);
+  // Running partitions keep the existing cancellation semantics; a terminal run is left as-is.
+  for(const runId of runIds){try{const run=await this.runStore.getRun(runId);await this.runStore.cancel(runId,{revision:run.revision});}catch{/* the run path keeps its own terminal evidence */}}
+  this.runtime.cancel(this.key('backfill:'+id));
+  return this.backfillStore.get(id);
+ };
  runQualityCheck:DataIntegrationService['runQualityCheck']=(id,input)=>this.repo.runQualityCheck(id,input);
  qualityCheck:DataIntegrationService['qualityCheck']=id=>this.repo.latestQualityCheck(id);
  runSloEvaluation:DataIntegrationService['runSloEvaluation']=(id,input)=>this.repo.runSloEvaluation(id,input);
@@ -113,7 +128,54 @@ export class DataIntegrationServiceImpl implements DataIntegrationService {
  };
  private key(id:string){return this.config.workspaceId+':'+id;}
  private schedule(id:string){this.runtime.schedule(this.key(id),signal=>this.execute(id,signal));}
- startRun:DataIntegrationService['startRun']=async(id,input)=>{integrationDatasetId(id);integrationObject(input,['requestId','revision','kind','acknowledgeDrift']);integrationUuid(input.requestId);integrationRevision(input.revision);if(!['sync','query'].includes(input.kind))throw new DomainError('运行方式无效。',422,'INVALID_DATA_RUN_KIND');await this.repo.transaction(input.kind==='sync'?'write':'read',async()=>true,input.kind==='sync');await this.repo.recoverExpiredRuns();const run=await this.runStore.createRun(id,input,this.runtime.owner);if(['pending','running'].includes(run.status))this.schedule(run.id);return run;};
+ private scheduleBackfill(id:string){this.runtime.schedule(this.key('backfill:'+id),signal=>this.executeBackfill(id,signal));}
+ /** Poll the run center until the partition run is terminal; the run owns its own limits. */
+ private async awaitRun(runId:string,signal:AbortSignal):Promise<DataIntegrationRun>{
+  for(let attempt=0;attempt<6000;attempt++){
+   signal.throwIfAborted();
+   const run=await this.getRun(runId);
+   if(!['pending','running'].includes(run.status))return run;
+   await new Promise(resolve=>setTimeout(resolve,50));
+  }
+  throw new DomainError('回填分区运行超时，结果尚未确认。',409,'BACKFILL_RUN_TIMEOUT');
+ }
+ /**
+  * Serial backfill: one partition at a time through the existing idempotent run path. A failed
+  * partition is recorded and does not stop later partitions; a cancelled request creates no new
+  * partition run and keeps `cancelled` instead of being overwritten by a later outcome.
+  */
+ private async executeBackfill(id:string,signal:AbortSignal):Promise<void>{
+  try{
+   const started=await this.backfillStore.begin(id);if(!started)return;
+   for(const planned of started.summary){
+    if(planned.status==='succeeded')continue;
+    if(signal.aborted)throw new DomainError('回填已取消。',409,'DATA_RUN_CANCELLED');
+    const current=await this.backfillStore.get(id);if(current.state==='cancelled')return;
+    const entry=current.summary.find(item=>item.key===planned.key);if(!entry||entry.status==='succeeded')continue;
+    let run;
+    try{
+     const detail=await this.repo.getDataset(started.datasetId),kind=detail.dataset.mode==='copy'?'sync' as const:'query' as const;
+     run=await this.startRun!(started.datasetId,{requestId:partitionRequestId(started.datasetId,planned.key,entry.attempt),revision:detail.dataset.revision,kind,partitionKey:planned.key});
+    }catch(error){
+     const code=error instanceof DomainError?error.code:'BACKFILL_RUN_CREATE_FAILED';
+     await this.backfillStore.record(id,planned.key,{status:'failed',runId:null,rowCount:null,errorCode:code});continue;
+    }
+    await this.backfillStore.record(id,planned.key,{status:'running',runId:run.id,errorCode:null});
+    const outcome=await this.awaitRun(run.id,signal),latest=await this.backfillStore.get(id);
+    if(latest.state==='cancelled'){
+     await this.backfillStore.record(id,planned.key,{status:outcome.status==='succeeded'?'succeeded':'cancelled',runId:run.id,rowCount:outcome.status==='succeeded'?outcome.rowCount:null,errorCode:outcome.status==='succeeded'?null:'DATA_RUN_CANCELLED'});
+     return;
+    }
+    const succeeded=outcome.status==='succeeded';
+    await this.backfillStore.record(id,planned.key,{status:succeeded?'succeeded':'failed',runId:run.id,rowCount:succeeded?outcome.rowCount:null,errorCode:succeeded?null:outcome.error?.code??'DATA_RUN_FAILED'});
+   }
+   await this.backfillStore.finish(id);
+  }catch(error){
+   const code=error instanceof DomainError?error.code:'BACKFILL_FAILED';
+   await this.backfillStore.fail(id,code).catch(()=>undefined);
+  }
+ }
+ startRun:DataIntegrationService['startRun']=async(id,input)=>{integrationDatasetId(id);integrationObject(input,['requestId','revision','kind','acknowledgeDrift','partitionKey']);integrationUuid(input.requestId);integrationRevision(input.revision);if(!['sync','query'].includes(input.kind))throw new DomainError('运行方式无效。',422,'INVALID_DATA_RUN_KIND');await this.repo.transaction(input.kind==='sync'?'write':'read',async()=>true,input.kind==='sync');await this.repo.recoverExpiredRuns();const run=await this.runStore.createRun(id,input,this.runtime.owner);if(['pending','running'].includes(run.status))this.schedule(run.id);return run;};
  cancelRun:DataIntegrationService['cancelRun']=async(id,input)=>{const run=await this.runStore.cancel(id,input);this.runtime.cancel(this.key(id));return run;};
  resumeRun:DataIntegrationService['resumeRun']=async(id,input)=>{integrationUuid(id);integrationObject(input,['revision']);integrationRevision(input.revision);await this.runStore.getRun(id);await this.repo.recoverExpiredRuns();const run=await this.runStore.resume(id,input,this.runtime.owner);this.schedule(id);return run;};
  /**

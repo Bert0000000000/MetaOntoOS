@@ -308,9 +308,13 @@ export interface DataSloEvaluationSummary {overall:DataSloStatus;evaluatedAt:str
 export interface DataSloEvaluationResult extends DataSloEvaluation {datasetRevision:number}
 export interface DataSloEvaluationList {latest:DataSloEvaluationResult|null;history:DataSloEvaluation[]}
 
+/** Optional calendar-day partition on one date/time column of a PostgreSQL dataset. */
+export interface DataDatasetPartitioning {columnId:string;unit:'day'}
 export interface DataDatasetInput {
   name:string;description:string;sourceId:string;sourceRevision:number;
   mode:'copy'|'live';fields:DataHttpField[];status:'active'|'disabled';schedule?:DataSchedule;
+  /** Optional calendar-day partitioning; only a declared date/timestamp column is accepted. */
+  partitioning?:DataDatasetPartitioning;
   postgres?:DataPostgresSelection;
   /** Optional watermark sync; only valid for a PostgreSQL copy dataset. */
   incremental?:DataIncrementalConfig;
@@ -376,6 +380,8 @@ export interface DataIntegrationRun {
   sourceRevision:number;datasetRevision:number;credentialVersion:number|null;
   startedAt:string;finishedAt:string|null;pageCount:number;rowCount:number;
   complete:boolean;error:{code:string;message:string}|null;canResume:boolean;
+  /** Present when this run read exactly one `YYYY-MM-DD` partition. */
+  partitionKey?:string;
   /** Present for an incremental sync: committed watermark evidence for this run. */
   incremental?:DataIncrementalEvidence;
   /** Present for a PostgreSQL sync: structure comparison against the dataset baseline. */
@@ -384,6 +390,39 @@ export interface DataIntegrationRun {
   contract?:DataContractComparison;
 }
 export interface DataIntegrationRunListItem extends DataIntegrationRun {datasetName:string}
+/** One partition's latest successful run plus the state of its newest attempt. */
+export interface DataDatasetPartition {
+  key:string;
+  /** Latest successful complete run for this partition; null when no attempt succeeded yet. */
+  runId:string|null;
+  rowCount:number|null;
+  completedAt:string|null;
+  /** Newest run status, including a pending/running revision. */
+  status:DataRunStatus;
+  latestRunId:string;
+  /** A successful partition with zero rows is still a success, never a failure. */
+  emptyPartition:boolean;
+  updatedAt:string;
+}
+export interface DataDatasetPartitionList {
+  items:DataDatasetPartition[];page:number;pageSize:number;total:number;
+  partitioning:DataDatasetPartitioning|null;
+}
+export type DataBackfillState='queued'|'running'|'succeeded'|'failed'|'cancelled';
+export type DataBackfillPartitionState='queued'|'running'|'succeeded'|'failed'|'cancelled';
+export interface DataBackfillPartition {
+  key:string;status:DataBackfillPartitionState;attempt:number;
+  runId:string|null;rowCount:number|null;errorCode:string|null;
+}
+export interface DataBackfill {
+  id:string;datasetId:string;requestId:string;unit:'day';
+  startDate:string;endDate:string;state:DataBackfillState;
+  plan:string[];summary:DataBackfillPartition[];
+  createdBy:string;createdAt:string;updatedAt:string;
+  counts:{queued:number;running:number;succeeded:number;failed:number;cancelled:number};
+}
+export interface DataBackfillList {items:DataBackfill[];page:number;pageSize:number;total:number}
+export interface DataBackfillCreateInput {requestId:string;revision:number;startDate:string;endDate:string;unit?:'day'}
 export interface DataDatasetDetail {
   dataset:DataDataset;source:DataHttpSource|DataPostgresSource;columns:DataColumn[];
   runs:DataIntegrationRun[];canManage:boolean;
@@ -417,11 +456,21 @@ export interface DataIntegrationService {
   createDataset(input:DataDatasetInput&{requestId:string},signal?:AbortSignal):Promise<DataDatasetDetail>;
   saveDataset(id:string,input:DataDatasetInput&{revision:number},signal?:AbortSignal):Promise<DataDatasetDetail>;
   getDataset(id:string,signal?:AbortSignal):Promise<DataDatasetDetail>;
-  startRun(id:string,input:{requestId:string;revision:number;kind:'sync'|'query';acknowledgeDrift?:boolean},signal?:AbortSignal):Promise<DataIntegrationRun>;
+  startRun(id:string,input:{requestId:string;revision:number;kind:'sync'|'query';acknowledgeDrift?:boolean;partitionKey?:string},signal?:AbortSignal):Promise<DataIntegrationRun>;
   getRun(id:string,signal?:AbortSignal):Promise<DataIntegrationRun>;
   cancelRun(id:string,input:{revision:number},signal?:AbortSignal):Promise<DataIntegrationRun>;
   resumeRun(id:string,input:{revision:number},signal?:AbortSignal):Promise<DataIntegrationRun>;
-  rows(id:string,input?:{runId?:string;page?:number;pageSize?:number},signal?:AbortSignal):Promise<DataRowPage>;
+  rows(id:string,input?:{runId?:string;partition?:string;page?:number;pageSize?:number},signal?:AbortSignal):Promise<DataRowPage>;
+  /** Latest successful run per partition plus any partition currently updating. */
+  partitions(id:string,query?:{page?:number;pageSize?:number},signal?:AbortSignal):Promise<DataDatasetPartitionList>;
+  /** Create a bounded day backfill; a repeated requestId returns the same backfill. */
+  createBackfill(id:string,input:DataBackfillCreateInput,signal?:AbortSignal):Promise<DataBackfill>;
+  getBackfill(id:string,signal?:AbortSignal):Promise<DataBackfill>;
+  backfills(id:string,query?:{page?:number;pageSize?:number},signal?:AbortSignal):Promise<DataBackfillList>;
+  /** Re-run only failed partitions with a new deterministic attempt request id. */
+  retryBackfill(id:string,input?:Record<string,never>,signal?:AbortSignal):Promise<DataBackfill>;
+  /** Cancel queued partitions and the currently running partition through the run path. */
+  cancelBackfill(id:string,input?:Record<string,never>,signal?:AbortSignal):Promise<DataBackfill>;
   /** Evaluate every enabled rule against the current committed rows and replace `qualityCheck`. */
   runQualityCheck(id:string,input:{revision:number},signal?:AbortSignal):Promise<DataQualityCheckResult>;
   /** Read the stored full evaluation (including bounded issues) without re-evaluating. */
