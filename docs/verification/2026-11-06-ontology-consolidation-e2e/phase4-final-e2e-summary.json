@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-11-05T23:27:01.017Z",
-  "dbName": "metaontoos_personal_ai_3bc473b2a3",
-  "namespace": "p1-e2e-3bc473b2a3",
-  "workspaceId": "p1-e2e-3bc473b2a3",
-  "modelId": "p1-e2e-3bc473b2a3",
+  "generatedAt": "2026-11-05T23:37:48.669Z",
+  "dbName": "metaontoos_personal_ai_2ec0dbdb2a",
+  "namespace": "p1-e2e-2ec0dbdb2a",
+  "workspaceId": "p1-e2e-2ec0dbdb2a",
+  "modelId": "p1-e2e-2ec0dbdb2a",
   "seedVersion": "22",
   "apiPort": 3567,
   "dshPort": 3568,
@@ -11,51 +11,51 @@
   "stages": [
     {
       "stage": "ports-free",
-      "at": "2026-11-05T23:27:01.040Z",
+      "at": "2026-11-05T23:37:48.690Z",
       "apiPort": 3567,
       "dshPort": 3568,
       "gotruePort": 3569
     },
     {
       "stage": "database-created",
-      "at": "2026-11-05T23:27:04.969Z",
-      "dbName": "metaontoos_personal_ai_3bc473b2a3",
-      "migrations": 45
+      "at": "2026-11-05T23:37:51.275Z",
+      "dbName": "metaontoos_personal_ai_2ec0dbdb2a",
+      "migrations": 47
     },
     {
       "stage": "auth-fixture-started",
-      "at": "2026-11-05T23:27:05.260Z",
+      "at": "2026-11-05T23:37:51.567Z",
       "origin": "http://127.0.0.1:3569",
       "scope": "loopback GoTrue protocol test double; not enterprise SSO, sessions in one-off PostgreSQL only"
     },
     {
       "stage": "api-config",
-      "at": "2026-11-05T23:27:05.261Z",
+      "at": "2026-11-05T23:37:51.568Z",
       "path": ".local/phase3/e2e/api-config.json",
       "apiOrigin": "http://127.0.0.1:3567",
-      "namespace": "p1-e2e-3bc473b2a3",
-      "workspaceId": "p1-e2e-3bc473b2a3",
+      "namespace": "p1-e2e-2ec0dbdb2a",
+      "workspaceId": "p1-e2e-2ec0dbdb2a",
       "auth": "loopback GoTrue protocol fixture (test double; sessions in one-off DB) — not enterprise SSO"
     },
     {
       "stage": "kernel-seeded",
-      "at": "2026-11-05T23:27:08.668Z",
-      "modelId": "p1-e2e-3bc473b2a3",
+      "at": "2026-11-05T23:37:54.332Z",
+      "modelId": "p1-e2e-2ec0dbdb2a",
       "version": "22",
       "revision": 23,
-      "digest": "56aee5ee0c9b8b6d2385e5211c3f4d9b05ae24e9401e97028d9970a1f6537eb8",
+      "digest": "4cf44b8a34977959a62ff8b11a05a69210394ea634ca86bc072b81498a26b9ed",
       "sectionsKeys": [
         "source",
         "snapshot"
       ],
       "objectTypes": 33,
       "properties": 211,
-      "namespace": "p1-e2e-3bc473b2a3",
+      "namespace": "p1-e2e-2ec0dbdb2a",
       "draft": {
         "version": "23",
         "revision": 1,
         "status": "draft",
-        "digest": "b3053b8fe3bd274d9cca3ed28b431809ac605bfb85f4bc3790611931d72526db",
+        "digest": "2de85a9398d1a28ec17e3d3b7a083f919141c1b4ac6bce49b31e149b04aa0e8c",
         "digestMatches": true,
         "sections": [
           "source",
@@ -66,39 +66,39 @@
     },
     {
       "stage": "platform-built",
-      "at": "2026-11-05T23:27:09.184Z",
+      "at": "2026-11-05T23:37:54.829Z",
       "platformDir": "integrations/dsh-workbench/.local/phase3-e2e",
       "clientOnly": true
     },
     {
       "stage": "identity-initialized",
-      "at": "2026-11-05T23:27:11.374Z",
+      "at": "2026-11-05T23:37:57.554Z",
       "status": 200,
       "code": null,
       "email": "p1-e2e-admin@metaontoos.test"
     },
     {
       "stage": "api-started",
-      "at": "2026-11-05T23:27:11.374Z",
+      "at": "2026-11-05T23:37:57.555Z",
       "apiOrigin": "http://127.0.0.1:3567",
-      "pid": 65968,
+      "pid": 66432,
       "db": "one-off",
-      "namespace": "p1-e2e-3bc473b2a3",
+      "namespace": "p1-e2e-2ec0dbdb2a",
       "authFixture": "http://127.0.0.1:3569"
     },
     {
       "stage": "workspace-bootstrapped",
-      "at": "2026-11-05T23:27:11.599Z",
+      "at": "2026-11-05T23:37:57.764Z",
       "loginStatus": 200,
       "modelStatus": 200,
       "body": "{\"model\":{\"logs\":[],\"meta\":{\"key\":\"enterprise_business\",\"name\":\"企业业务本体\",\"description\":\"以业务对象为主线的一体工作台；完整 CRUD 与版本为模拟原型方案。\"},\"review\":null,\"sources\":[{\"id\":\"source-a\",\"mode\":\"sync\",\"name\":\"示例 A 系统\",\"status\":\"available\",\"entities\":[{\"id\":\"partner\",\"name\":\"业务伙伴示例结构\",\"fields\":[\"id\",\"name\",\"status\",\"quan"
     },
     {
       "stage": "recognition-task-seeded",
-      "at": "2026-11-05T23:27:11.864Z",
+      "at": "2026-11-05T23:37:58.028Z",
       "seeded": true,
-      "workspaceId": "p1-e2e-3bc473b2a3",
-      "taskId": "phase3-adopt-3bc473b2a3",
+      "workspaceId": "p1-e2e-2ec0dbdb2a",
+      "taskId": "phase3-adopt-2ec0dbdb2a",
       "candidateId": "phase3-candidate-object",
       "candidateObjectId": "phase3-recognition-object",
       "candidateKey": "phase3_recognition_object",
@@ -108,10 +108,10 @@
     },
     {
       "stage": "phase4-extras-seeded",
-      "at": "2026-11-05T23:27:12.238Z",
+      "at": "2026-11-05T23:37:58.311Z",
       "seeded": true,
-      "workspaceId": "p1-e2e-3bc473b2a3",
-      "linkTaskId": "phase4-link-3bc473b2a3",
+      "workspaceId": "p1-e2e-2ec0dbdb2a",
+      "linkTaskId": "phase4-link-2ec0dbdb2a",
       "linkCandidateId": "phase4-link-candidate",
       "linkCandidateId2": "phase4-link-candidate-2",
       "fileId": "phase4-link-file",
@@ -133,12 +133,12 @@
         "candidates": 2
       },
       "mappingRun": {
-        "id": "1bf27cde-6f2d-4e46-849a-cb3e52be3532",
+        "id": "9fb72d98-21ca-4a33-86bc-85006beba38e",
         "status": "committed",
-        "model_id": "p1-e2e-3bc473b2a3",
+        "model_id": "p1-e2e-2ec0dbdb2a",
         "model_version": "22"
       },
-      "modelId": "p1-e2e-3bc473b2a3",
+      "modelId": "p1-e2e-2ec0dbdb2a",
       "modelVersion": "22"
     },
     {
@@ -158,20 +158,20 @@
         "body": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
       },
       "stage": "api-probes",
-      "at": "2026-11-05T23:27:12.242Z"
+      "at": "2026-11-05T23:37:58.314Z"
     },
     {
       "stage": "dsh-started",
-      "at": "2026-11-05T23:27:37.165Z",
+      "at": "2026-11-05T23:38:03.625Z",
       "origin": "http://127.0.0.1:3568",
-      "pid": 62500,
+      "pid": 46104,
       "entry": "runtime.json receipt (authenticated URL redacted)",
       "prototypeDigest": "008ccafc35c67c23e66f65431914d36413a918f29c36699a7d39e76b0f1b01ed",
       "platformDir": ".local/phase3-e2e"
     },
     {
       "stage": "browser-walkthrough",
-      "at": "2026-11-05T23:28:08.838Z",
+      "at": "2026-11-05T23:38:34.860Z",
       "checks": [
         "passed:隔离平台可进入（loopback fixture 登录，固定实例零写）",
         "passed:单一入口：唯一工作台，无 legacy tab/工作区",
@@ -186,21 +186,21 @@
     },
     {
       "stage": "adoption-verified",
-      "at": "2026-11-05T23:28:12.998Z",
+      "at": "2026-11-05T23:38:37.324Z",
       "ok": true,
       "intents": [
         {
           "revision": "1",
           "status": "applied",
-          "digest": "cdf97f8f050b1e4e2f785e0910759819136db39d10aba9735bc3f9757f2babad",
-          "applied_at": "2026-11-05T23:27:49.812Z"
+          "digest": "4240a622c22e17fd001243ef13d5c1fb52d16f03600a0fd579c05153e52fe768",
+          "applied_at": "2026-11-05T23:38:15.793Z"
         }
       ],
       "draft": {
-        "modelId": "p1-e2e-3bc473b2a3",
+        "modelId": "p1-e2e-2ec0dbdb2a",
         "version": "auto-1",
         "revision": 1,
-        "digest": "cdf97f8f050b1e4e2f785e0910759819136db39d10aba9735bc3f9757f2babad",
+        "digest": "4240a622c22e17fd001243ef13d5c1fb52d16f03600a0fd579c05153e52fe768",
         "objectTypes": 34,
         "sections": [
           "source",
@@ -212,10 +212,10 @@
       "replay": 1,
       "publish": {
         "state": "committed",
-        "operationId": "phase3-adoption-publish-73b2a3",
+        "operationId": "phase3-adoption-publish-dbdb2a",
         "receipt": {
           "kind": "publishModel",
-          "entityId": "p1-e2e-3bc473b2a3",
+          "entityId": "p1-e2e-2ec0dbdb2a",
           "revision": 2
         }
       }
@@ -225,57 +225,57 @@
     "stoppedProcesses": [
       {
         "label": "adoption-verify",
-        "pid": 67092
+        "pid": 58536
       },
       {
         "label": "browser-check",
-        "pid": 66276
+        "pid": 55928
       },
       {
         "label": "dsh",
-        "pid": 62500
+        "pid": 46104
       },
       {
         "label": "seed-phase4-extras",
-        "pid": 66492
+        "pid": 61864
       },
       {
         "label": "seed-recognition",
-        "pid": 66300
+        "pid": 56456
       },
       {
         "label": "api",
-        "pid": 65968
+        "pid": 66432
       },
       {
         "label": "build-platform",
-        "pid": 65740
+        "pid": 58812
       },
       {
         "label": "seed-kernel",
-        "pid": 64656
+        "pid": 66688
       },
       {
         "label": "fake-gotrue",
-        "pid": 64448
+        "pid": 62588
       }
     ],
     "databaseDropped": true,
-    "dbName": "metaontoos_personal_ai_3bc473b2a3",
+    "dbName": "metaontoos_personal_ai_2ec0dbdb2a",
     "namespaceDropped": true,
-    "namespace": "p1-e2e-3bc473b2a3",
+    "namespace": "p1-e2e-2ec0dbdb2a",
     "fixedInstanceTouched": false
   },
   "output": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\docs\\verification\\2026-11-06-ontology-consolidation-e2e",
   "seed": {
     "seeded": true,
-    "namespace": "p1-e2e-3bc473b2a3",
-    "workspaceId": "p1-e2e-3bc473b2a3",
-    "modelId": "p1-e2e-3bc473b2a3",
+    "namespace": "p1-e2e-2ec0dbdb2a",
+    "workspaceId": "p1-e2e-2ec0dbdb2a",
+    "modelId": "p1-e2e-2ec0dbdb2a",
     "version": "22",
     "revision": 23,
     "status": "published",
-    "digest": "56aee5ee0c9b8b6d2385e5211c3f4d9b05ae24e9401e97028d9970a1f6537eb8",
+    "digest": "4cf44b8a34977959a62ff8b11a05a69210394ea634ca86bc072b81498a26b9ed",
     "digestMatches": true,
     "sectionsKeys": [
       "source",
@@ -285,15 +285,15 @@
     "relationTypes": 38,
     "properties": 211,
     "active": {
-      "modelId": "p1-e2e-3bc473b2a3",
+      "modelId": "p1-e2e-2ec0dbdb2a",
       "version": "22",
-      "digest": "56aee5ee0c9b8b6d2385e5211c3f4d9b05ae24e9401e97028d9970a1f6537eb8"
+      "digest": "4cf44b8a34977959a62ff8b11a05a69210394ea634ca86bc072b81498a26b9ed"
     },
     "draft": {
       "version": "23",
       "revision": 1,
       "status": "draft",
-      "digest": "b3053b8fe3bd274d9cca3ed28b431809ac605bfb85f4bc3790611931d72526db",
+      "digest": "2de85a9398d1a28ec17e3d3b7a083f919141c1b4ac6bce49b31e149b04aa0e8c",
       "digestMatches": true,
       "sections": [
         "source",
@@ -309,8 +309,8 @@
   },
   "recognitionSeed": {
     "seeded": true,
-    "workspaceId": "p1-e2e-3bc473b2a3",
-    "taskId": "phase3-adopt-3bc473b2a3",
+    "workspaceId": "p1-e2e-2ec0dbdb2a",
+    "taskId": "phase3-adopt-2ec0dbdb2a",
     "candidateId": "phase3-candidate-object",
     "candidateObjectId": "phase3-recognition-object",
     "candidateKey": "phase3_recognition_object",
@@ -320,8 +320,8 @@
   },
   "phase4Extras": {
     "seeded": true,
-    "workspaceId": "p1-e2e-3bc473b2a3",
-    "linkTaskId": "phase4-link-3bc473b2a3",
+    "workspaceId": "p1-e2e-2ec0dbdb2a",
+    "linkTaskId": "phase4-link-2ec0dbdb2a",
     "linkCandidateId": "phase4-link-candidate",
     "linkCandidateId2": "phase4-link-candidate-2",
     "fileId": "phase4-link-file",
@@ -343,12 +343,12 @@
       "candidates": 2
     },
     "mappingRun": {
-      "id": "1bf27cde-6f2d-4e46-849a-cb3e52be3532",
+      "id": "9fb72d98-21ca-4a33-86bc-85006beba38e",
       "status": "committed",
-      "model_id": "p1-e2e-3bc473b2a3",
+      "model_id": "p1-e2e-2ec0dbdb2a",
       "model_version": "22"
     },
-    "modelId": "p1-e2e-3bc473b2a3",
+    "modelId": "p1-e2e-2ec0dbdb2a",
     "modelVersion": "22"
   },
   "apiProbes": [
@@ -422,15 +422,15 @@
       "notice": "已写入内核 draft（内部修订 1），需在对象目录保存/发布路径确认",
       "receipt": {
         "kind": "adoptRecognitionCandidates",
-        "entityId": "phase3-adopt-3bc473b2a3",
+        "entityId": "phase3-adopt-2ec0dbdb2a",
         "revision": 1
       },
       "command": {
-        "operationId": "267025d1-1a5e-4d95-a314-1daa99bc08f6",
+        "operationId": "c30af062-ea1c-45db-a40c-a93c561a2425",
         "expectedRevision": 23,
         "payload": {
-          "modelId": "p1-e2e-3bc473b2a3",
-          "taskId": "phase3-adopt-3bc473b2a3",
+          "modelId": "p1-e2e-2ec0dbdb2a",
+          "taskId": "phase3-adopt-2ec0dbdb2a",
           "expectedModelRevision": 23,
           "candidates": [
             {
@@ -467,7 +467,7 @@
       "confirmDisabled": false
     },
     "impact": {
-      "text": "数据中心消费者影响摘要 候选模型 p1-e2e-3bc473b2a3 / 23 分析范围 1 个数据资产 · 1 个映射运行 Breaking 0 项 新增定义 200 项 Breaking 清单 当前分析范围内没有已登记映射运行会被此候选定义破坏；这不代表不存在未登记消费者，请结合下方范围与提示核对。 新增定义（200 项） 消费者（1 项） mapping · 映射运行 · phase4-asset / partner 映射运行 1bf27cde-6f2d-4e46-849a-cb3e52be3532 写入对象类型 partner（资产 phase4-asset）。 不完整/截断提示 ADDITIVE_TRUNCATED: 共 280 项新增定义，仅返回前 200 项。 只读分析，不写库；生成于 2026/11/6 07:28:08。",
+      "text": "数据中心消费者影响摘要 候选模型 p1-e2e-2ec0dbdb2a / 23 分析范围 1 个数据资产 · 1 个映射运行 Breaking 0 项 新增定义 200 项 Breaking 清单 当前分析范围内没有已登记映射运行会被此候选定义破坏；这不代表不存在未登记消费者，请结合下方范围与提示核对。 新增定义（200 项） 消费者（1 项） mapping · 映射运行 · phase4-asset / partner 映射运行 9fb72d98-21ca-4a33-86bc-85006beba38e 写入对象类型 partner（资产 phase4-asset）。 不完整/截断提示 ADDITIVE_TRUNCATED: 共 280 项新增定义，仅返回前 200 项。 只读分析，不写库；生成于 2026/11/6 07:38:34。",
       "hasScope": true,
       "hasBreaking": true,
       "placeholder": false
@@ -477,12 +477,12 @@
     "failedResponses": []
   },
   "adoptionVerify": {
-    "at": "2026-11-05T23:28:09.590Z",
-    "workspaceId": "p1-e2e-3bc473b2a3",
-    "namespace": "p1-e2e-3bc473b2a3",
-    "taskId": "phase3-adopt-3bc473b2a3",
+    "at": "2026-11-05T23:38:35.610Z",
+    "workspaceId": "p1-e2e-2ec0dbdb2a",
+    "namespace": "p1-e2e-2ec0dbdb2a",
+    "taskId": "phase3-adopt-2ec0dbdb2a",
     "command": {
-      "operationId": "267025d1-1a5e-4d95-a314-1daa99bc08f6",
+      "operationId": "c30af062-ea1c-45db-a40c-a93c561a2425",
       "expectedRevision": 23,
       "candidateIds": [
         "phase3-candidate-object"
@@ -493,15 +493,15 @@
         {
           "revision": "1",
           "status": "applied",
-          "digest": "cdf97f8f050b1e4e2f785e0910759819136db39d10aba9735bc3f9757f2babad",
-          "applied_at": "2026-11-05T23:27:49.812Z"
+          "digest": "4240a622c22e17fd001243ef13d5c1fb52d16f03600a0fd579c05153e52fe768",
+          "applied_at": "2026-11-05T23:38:15.793Z"
         }
       ],
       "workspaceRevision": "1",
       "adoptions": [
         {
-          "request_id": "267025d1-1a5e-4d95-a314-1daa99bc08f6",
-          "payload_hash": "5d1ba089e70a3c69655fb2c9dc3c4a053b737bcdc788d3768c11ceeffb702ab0"
+          "request_id": "c30af062-ea1c-45db-a40c-a93c561a2425",
+          "payload_hash": "918e301cbb42cf185cfd4143576ff62a74092f6db8c1e986e3e6fa5bf01159ce"
         }
       ],
       "task": {
@@ -514,10 +514,10 @@
       "publishedCount": 1,
       "draftCount": 1,
       "draft": {
-        "modelId": "p1-e2e-3bc473b2a3",
+        "modelId": "p1-e2e-2ec0dbdb2a",
         "version": "auto-1",
         "revision": 1,
-        "digest": "cdf97f8f050b1e4e2f785e0910759819136db39d10aba9735bc3f9757f2babad",
+        "digest": "4240a622c22e17fd001243ef13d5c1fb52d16f03600a0fd579c05153e52fe768",
         "objectTypes": 34,
         "sections": [
           "source",
@@ -527,16 +527,16 @@
         "candidateInSections": true
       },
       "active": {
-        "modelId": "p1-e2e-3bc473b2a3",
+        "modelId": "p1-e2e-2ec0dbdb2a",
         "version": "22",
-        "digest": "56aee5ee0c9b8b6d2385e5211c3f4d9b05ae24e9401e97028d9970a1f6537eb8"
+        "digest": "4cf44b8a34977959a62ff8b11a05a69210394ea634ca86bc072b81498a26b9ed"
       }
     },
     "idempotency": {
       "replayReceipt": {
         "receipt": {
           "kind": "adoptRecognitionCandidates",
-          "entityId": "phase3-adopt-3bc473b2a3",
+          "entityId": "phase3-adopt-2ec0dbdb2a",
           "revision": 1
         }
       },
@@ -544,10 +544,10 @@
         "publishedCount": 1,
         "draftCount": 1,
         "draft": {
-          "modelId": "p1-e2e-3bc473b2a3",
+          "modelId": "p1-e2e-2ec0dbdb2a",
           "version": "auto-1",
           "revision": 1,
-          "digest": "cdf97f8f050b1e4e2f785e0910759819136db39d10aba9735bc3f9757f2babad",
+          "digest": "4240a622c22e17fd001243ef13d5c1fb52d16f03600a0fd579c05153e52fe768",
           "objectTypes": 34,
           "sections": [
             "source",
@@ -557,9 +557,9 @@
           "candidateInSections": true
         },
         "active": {
-          "modelId": "p1-e2e-3bc473b2a3",
+          "modelId": "p1-e2e-2ec0dbdb2a",
           "version": "22",
-          "digest": "56aee5ee0c9b8b6d2385e5211c3f4d9b05ae24e9401e97028d9970a1f6537eb8"
+          "digest": "4cf44b8a34977959a62ff8b11a05a69210394ea634ca86bc072b81498a26b9ed"
         }
       },
       "pgRevisionAfterReplay": "1"
@@ -567,17 +567,17 @@
     "publish": {
       "result": {
         "state": "committed",
-        "operationId": "phase3-adoption-publish-73b2a3",
+        "operationId": "phase3-adoption-publish-dbdb2a",
         "receipt": {
           "kind": "publishModel",
-          "entityId": "p1-e2e-3bc473b2a3",
+          "entityId": "p1-e2e-2ec0dbdb2a",
           "revision": 2
         }
       },
       "activeAfterPublish": {
-        "modelId": "p1-e2e-3bc473b2a3",
+        "modelId": "p1-e2e-2ec0dbdb2a",
         "version": "auto-1",
-        "digest": "cdf97f8f050b1e4e2f785e0910759819136db39d10aba9735bc3f9757f2babad"
+        "digest": "4240a622c22e17fd001243ef13d5c1fb52d16f03600a0fd579c05153e52fe768"
       },
       "catalogActive": [
         {
@@ -595,54 +595,54 @@
   "processLogs": [
     {
       "label": "fake-gotrue",
-      "pid": 64448,
+      "pid": 62588,
       "tail": "fake-gotrue-ready 3569\n"
     },
     {
       "label": "seed-kernel",
-      "pid": 64656,
-      "tail": "    \"revision\": 1,\n    \"status\": \"draft\",\n    \"digest\": \"b3053b8fe3bd274d9cca3ed28b431809ac605bfb85f4bc3790611931d72526db\",\n    \"digestMatches\": true,\n    \"sections\": [\n      \"source\",\n      \"snapshot\"\n    ],\n    \"properties\": 212\n  }\n}\n"
+      "pid": 66688,
+      "tail": "    \"revision\": 1,\n    \"status\": \"draft\",\n    \"digest\": \"2de85a9398d1a28ec17e3d3b7a083f919141c1b4ac6bce49b31e149b04aa0e8c\",\n    \"digestMatches\": true,\n    \"sections\": [\n      \"source\",\n      \"snapshot\"\n    ],\n    \"properties\": 212\n  }\n}\n"
     },
     {
       "label": "build-platform",
-      "pid": 65740,
+      "pid": 58812,
       "tail": "HuntianOS client built; verified prototype snapshot 008ccafc35c67c23e66f65431914d36413a918f29c36699a7d39e76b0f1b01ed (545 files).\n"
     },
     {
       "label": "api",
-      "pid": 65968,
+      "pid": 66432,
       "tail": "Local platform API ready at 127.0.0.1:3567; Supabase persistence enabled.\n"
     },
     {
       "label": "seed-recognition",
-      "pid": 66300,
-      "tail": "{\n  \"seeded\": true,\n  \"workspaceId\": \"p1-e2e-3bc473b2a3\",\n  \"taskId\": \"phase3-adopt-3bc473b2a3\",\n  \"candidateId\": \"phase3-candidate-object\",\n  \"candidateObjectId\": \"phase3-recognition-object\",\n  \"candidateKey\": \"phase3_recognition_object\",\n  \"revision\": \"1\",\n  \"status\": \"ready\",\n  \"candidates\": 1\n}\n"
+      "pid": 56456,
+      "tail": "{\n  \"seeded\": true,\n  \"workspaceId\": \"p1-e2e-2ec0dbdb2a\",\n  \"taskId\": \"phase3-adopt-2ec0dbdb2a\",\n  \"candidateId\": \"phase3-candidate-object\",\n  \"candidateObjectId\": \"phase3-recognition-object\",\n  \"candidateKey\": \"phase3_recognition_object\",\n  \"revision\": \"1\",\n  \"status\": \"ready\",\n  \"candidates\": 1\n}\n"
     },
     {
       "label": "seed-phase4-extras",
-      "pid": 66492,
-      "tail": "    \"candidates\": 2\n  },\n  \"mappingRun\": {\n    \"id\": \"1bf27cde-6f2d-4e46-849a-cb3e52be3532\",\n    \"status\": \"committed\",\n    \"model_id\": \"p1-e2e-3bc473b2a3\",\n    \"model_version\": \"22\"\n  },\n  \"modelId\": \"p1-e2e-3bc473b2a3\",\n  \"modelVersion\": \"22\"\n}\n"
+      "pid": 61864,
+      "tail": "    \"candidates\": 2\n  },\n  \"mappingRun\": {\n    \"id\": \"9fb72d98-21ca-4a33-86bc-85006beba38e\",\n    \"status\": \"committed\",\n    \"model_id\": \"p1-e2e-2ec0dbdb2a\",\n    \"model_version\": \"22\"\n  },\n  \"modelId\": \"p1-e2e-2ec0dbdb2a\",\n  \"modelVersion\": \"22\"\n}\n"
     },
     {
       "label": "dsh",
-      "pid": 62500,
+      "pid": 46104,
       "tail": ""
     },
     {
       "label": "browser-check",
-      "pid": 66276,
-      "tail": "  },\n  \"impact\": {\n    \"text\": \"数据中心消费者影响摘要 候选模型 p1-e2e-3bc473b2a3 / 23 分析范围 1 个数据资产 · 1 个映射运行 Breaking 0 项 新增定义 200 项 Breaking 清单 当前分析范围内没有已登记映射运行会被此候选定义破坏；这不代表不存在未登记消费者，请结合下方范围与提示核对。 新增定义（200 项） 消费者（1 项） mapping · 映射运行 · phase4-asset / partner 映射运行 1bf27cde-6f2d-4e46-849a-cb3e52be3532 写入对象类型 partner（资产 phase4-asset）。 不完整/截断提示 ADDITIVE_TRUNCATED: 共 280 项新增定义，仅返回前 200 项。 只读分析，不写库；生成于 2026/11/6 07:28:08。\",\n    \"hasScope\": true,\n    \"hasBreaking\": true,\n    \"placeholder\": false\n  },\n  \"pageErrors\": [],\n  \"consoleErrors\": [],\n  \"failedResponses\": []\n}\n"
+      "pid": 55928,
+      "tail": "  },\n  \"impact\": {\n    \"text\": \"数据中心消费者影响摘要 候选模型 p1-e2e-2ec0dbdb2a / 23 分析范围 1 个数据资产 · 1 个映射运行 Breaking 0 项 新增定义 200 项 Breaking 清单 当前分析范围内没有已登记映射运行会被此候选定义破坏；这不代表不存在未登记消费者，请结合下方范围与提示核对。 新增定义（200 项） 消费者（1 项） mapping · 映射运行 · phase4-asset / partner 映射运行 9fb72d98-21ca-4a33-86bc-85006beba38e 写入对象类型 partner（资产 phase4-asset）。 不完整/截断提示 ADDITIVE_TRUNCATED: 共 280 项新增定义，仅返回前 200 项。 只读分析，不写库；生成于 2026/11/6 07:38:34。\",\n    \"hasScope\": true,\n    \"hasBreaking\": true,\n    \"placeholder\": false\n  },\n  \"pageErrors\": [],\n  \"consoleErrors\": [],\n  \"failedResponses\": []\n}\n"
     },
     {
       "label": "adoption-verify",
-      "pid": 67092,
+      "pid": 58536,
       "tail": "        \"version\": \"22\",\n        \"active\": false\n      },\n      {\n        \"version\": \"auto-1\",\n        \"active\": true\n      }\n    ]\n  },\n  \"ok\": true\n}\n"
     },
     {
       "label": "drop-namespace",
-      "pid": 67276,
-      "tail": "{\"droppedNamespace\":\"p1-e2e-3bc473b2a3\"}\n"
+      "pid": 64280,
+      "tail": "{\"droppedNamespace\":\"p1-e2e-2ec0dbdb2a\"}\n"
     }
   ],
-  "finishedAt": "2026-11-05T23:28:15.057Z"
+  "finishedAt": "2026-11-05T23:38:39.425Z"
 }

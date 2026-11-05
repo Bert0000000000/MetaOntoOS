@@ -71,7 +71,8 @@
 | Phase 4 DataCenter/AppPage 读内核 active | ✅ 2026-11-06 | commit `455c7c42`：`loadActiveKernelModel` + AppPage/DataAddWizard/DataCenterPage/client 改读内核 active，无 legacy fallback；workbench 656/656、host 549 pass/1 skip、build 绿；`DataRegistrationPanel` 仍需后端登记读取契约（决策项） |
 | Phase 4 注册读取契约 | ✅ 2026-11-06 | commit `fc54afeb`：`GET /modeling/registration-context`（内部 draft 优先/active fallback，revision 与注册 CAS 同源，无 legacy fallback）+ DataRegistrationPanel 迁移；真实库+隔离 namespace **4/4 pass**；workbench 658/658、host 549 pass/1 skip、build 绿；非 archive legacy load 消费方清零 |
 | Phase 4 剩余（外部依赖） | ⏳ | 旧写路由 410 周期后删除（需发布周期/批准）、archive 长期读取方案（当前仅 archive 读 `/model`，计划允许）、§6.4 生产项、runbook 生产演练；CI 四门待账单恢复；`--apply` 需用户批准；真实模型 provider 分析链路/其余可选边界未验证 |
-| 最终本地门禁汇总 | ✅ 2026-11-06 | 真库 7 组串行 **41/41 pass**（修复后复跑）；workbench 668/668、宿主 549 pass/1 skip、backend typecheck 0、build ✓；浏览器 Phase1 9/9/单入口 7/7/最终 8/8/link 全分支/上传 6/6+3/3/影响 Breaking 4/4；见 [phase4-final-local-gates](../../verification/2026-11-06-ontology-consolidation-e2e/phase4-final-local-gates.md) |
+| 最终本地门禁汇总 | ✅ 2026-11-06 | 真库 7 组串行 **41/41 pass**（修复后复跑）；workbench 668→679/679（合并 main 后）、宿主 549→551 pass/1 skip、backend typecheck 0、build ✓；浏览器 Phase1 9/9/单入口 7/7/最终 8/8/link 全分支/上传 6/6+3/3/影响 Breaking 4/4；见 [phase4-final-local-gates](../../verification/2026-11-06-ontology-consolidation-e2e/phase4-final-local-gates.md) |
+| 合入最新 main | ✅ 2026-11-06 | merge commit `5fd3e682`（main@046b0272；冲突 app.ts/config.ts/semantic-driver/data-api-host 已并集解决）；合并后 backend 500/479/18 环境守卫、workbench 679/679、host 551 pass/1 skip、聚焦真库 41/41、浏览器 8/8 全绿 |
 
 ## Phase 1–4 状态（2026-11-06，滚动更新）
 

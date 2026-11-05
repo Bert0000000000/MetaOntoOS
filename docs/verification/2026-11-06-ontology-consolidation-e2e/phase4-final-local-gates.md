@@ -64,6 +64,19 @@
 
 说明：本地固定实例当前由其他工作运行在 `main@7b920100`，**未切换/未重启/未写入**；本节点验收均使用一次性库与隔离 namespace 的本地等价环境。
 
+## 3.2 2026-11-06 合并最新 main 后复跑（merge commit `5fd3e682`）
+
+为交付准备，将 `main@046b0272` 合入 `feat/ontology-consolidation-p1`（冲突仅 4 个文件：`backend/src/app.ts`、`backend/src/config.ts`、`frontend/packages/workbench/tests/semantic-component-driver.mjs`、`integrations/dsh-workbench/src/data-api-host.mjs`；均为双方新增项合并，无功能取舍冲突）。合并后复跑：
+
+| 项目 | 结果 |
+| --- | --- |
+| backend typecheck / 全量单测 | 0 error / **500 tests / 479 pass / 18 fail / 3 skip**；18 项仍为既有环境守卫 |
+| workbench 全量（含 main 新增组件测试） | **679/679 pass** |
+| host 全量 / typecheck | **552 tests / 551 pass / 1 skip** / 0 error |
+| frontend typecheck / build | 0 error / build ✓ |
+| 聚焦真库 7 组（一次性库+隔离 namespace） | **41/41 pass** |
+| 隔离浏览器最终 8/8 + 采纳内核校验 | PASS（outbox applied、唯一 auto-1 draft rev1、sections 保留、显式 publish 后 active=auto-1；`fixedInstanceTouched:false`） |
+
 ## 4 未完成 / 未验证（不冒充生产就绪）
 
 1. **CI 四门**：GitHub Actions 因私有仓库账单停摆，`main` 未在 CI 跑绿；本地等价门禁已绿，但生产发布工作流仍会拒绝。

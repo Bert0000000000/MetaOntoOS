@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-11-05T23:27:37.466Z",
+  "generatedAt": "2026-11-05T23:38:03.933Z",
   "origin": "http://127.0.0.1:3568",
-  "adoptTaskId": "phase3-adopt-3bc473b2a3",
-  "linkTaskId": "phase4-link-3bc473b2a3",
+  "adoptTaskId": "phase3-adopt-2ec0dbdb2a",
+  "linkTaskId": "phase4-link-2ec0dbdb2a",
   "auth": "loopback GoTrue protocol FIXTURE (test double) — sessions/accounts only in one-off PostgreSQL; not enterprise SSO/production",
   "checks": [
     {
@@ -57,11 +57,11 @@
   ],
   "adoption": {
     "command": {
-      "operationId": "267025d1-1a5e-4d95-a314-1daa99bc08f6",
+      "operationId": "c30af062-ea1c-45db-a40c-a93c561a2425",
       "expectedRevision": 23,
       "payload": {
-        "modelId": "p1-e2e-3bc473b2a3",
-        "taskId": "phase3-adopt-3bc473b2a3",
+        "modelId": "p1-e2e-2ec0dbdb2a",
+        "taskId": "phase3-adopt-2ec0dbdb2a",
         "expectedModelRevision": 23,
         "candidates": [
           {
@@ -73,7 +73,7 @@
     },
     "receipt": {
       "kind": "adoptRecognitionCandidates",
-      "entityId": "phase3-adopt-3bc473b2a3",
+      "entityId": "phase3-adopt-2ec0dbdb2a",
       "revision": 1
     },
     "notice": "已写入内核 draft（内部修订 1），需在对象目录保存/发布路径确认"
@@ -104,7 +104,7 @@
     "confirmDisabled": false
   },
   "impact": {
-    "text": "数据中心消费者影响摘要 候选模型 p1-e2e-3bc473b2a3 / 23 分析范围 1 个数据资产 · 1 个映射运行 Breaking 0 项 新增定义 200 项 Breaking 清单 当前分析范围内没有已登记映射运行会被此候选定义破坏；这不代表不存在未登记消费者，请结合下方范围与提示核对。 新增定义（200 项） 消费者（1 项） mapping · 映射运行 · phase4-asset / partner 映射运行 1bf27cde-6f2d-4e46-849a-cb3e52be3532 写入对象类型 partner（资产 phase4-asset）。 不完整/截断提示 ADDITIVE_TRUNCATED: 共 280 项新增定义，仅返回前 200 项。 只读分析，不写库；生成于 2026/11/6 07:28:08。",
+    "text": "数据中心消费者影响摘要 候选模型 p1-e2e-2ec0dbdb2a / 23 分析范围 1 个数据资产 · 1 个映射运行 Breaking 0 项 新增定义 200 项 Breaking 清单 当前分析范围内没有已登记映射运行会被此候选定义破坏；这不代表不存在未登记消费者，请结合下方范围与提示核对。 新增定义（200 项） 消费者（1 项） mapping · 映射运行 · phase4-asset / partner 映射运行 9fb72d98-21ca-4a33-86bc-85006beba38e 写入对象类型 partner（资产 phase4-asset）。 不完整/截断提示 ADDITIVE_TRUNCATED: 共 280 项新增定义，仅返回前 200 项。 只读分析，不写库；生成于 2026/11/6 07:38:34。",
     "hasScope": true,
     "hasBreaking": true,
     "placeholder": false
@@ -120,14 +120,14 @@
       "hashAfterBack": ""
     }
   },
-  "finishedAt": "2026-11-05T23:28:08.825Z",
+  "finishedAt": "2026-11-05T23:38:34.848Z",
   "ok": true,
   "command": {
-    "operationId": "267025d1-1a5e-4d95-a314-1daa99bc08f6",
+    "operationId": "c30af062-ea1c-45db-a40c-a93c561a2425",
     "expectedRevision": 23,
     "payload": {
-      "modelId": "p1-e2e-3bc473b2a3",
-      "taskId": "phase3-adopt-3bc473b2a3",
+      "modelId": "p1-e2e-2ec0dbdb2a",
+      "taskId": "phase3-adopt-2ec0dbdb2a",
       "expectedModelRevision": 23,
       "candidates": [
         {
