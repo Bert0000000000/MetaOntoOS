@@ -494,9 +494,9 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 
 **合并：** PR #24 → merge `e233a65e`（经用户授权，在账单停摆期间合并）；Lead 在 PR 分支与 main 内容一致（仅文档随后追加）上复跑：backend 395/378 pass、映射 26/26、真实库调度 4/4、frontend 570/570、宿主 569 pass/0 fail/1 skip。
 
-### R3a（2026-11-05，实现完成，待 PR；CI 待账单恢复）
+### R3a（2026-11-05，PR #25；CI 待账单恢复）
 
-**分支：** `feat/r3a-dataset-contract`（基线 `main` = `d820d3bf`）。范围：T3.2 数据契约（结构基线 + 版本 + `compatPolicy` + `BREAKING`/`COMPATIBLE`/`UNCHANGED` diff + 破坏性变更显式批准 + 旧版本可读）；**不加迁移**，契约与有界历史存 `integration_datasets.payload`。T3.1 质量、T3.3 SLO、T3.4 影响分析、T3.5 事件留 R3b。
+**分支：** `feat/r3a-dataset-contract`（基线 `main` = `d820d3bf`；PR #25）。范围：T3.2 数据契约（结构基线 + 版本 + `compatPolicy` + `BREAKING`/`COMPATIBLE`/`UNCHANGED` diff + 破坏性变更显式批准 + 旧版本可读）；**不加迁移**，契约与有界历史存 `integration_datasets.payload`。T3.1 质量、T3.3 SLO、T3.4 影响分析、T3.5 事件留 R3b。
 
 **实现：**
 - 新增 `backend/src/data/dataset-contract.ts`：PostgreSQL 快照（列名 id、`udtName` 类型、可空、主键即唯一）与 HTTP 快照（JSON Pointer 为 id、类型 `unknown`、无主键）；`createContract` / `advanceContract` / `contractHistoryAfter`（保留最近 10 个）；`compareContract` 分类删除/类型变化/可空收窄/主键变化/改名/非空新增为 BREAKING，新增可空列/放宽可空/唯一约束变化/策略变化为 COMPATIBLE；`strict` 对新增列记 `noted` 提醒，`additive` 自动纳入。

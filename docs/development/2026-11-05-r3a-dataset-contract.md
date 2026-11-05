@@ -1,6 +1,6 @@
 # R3a：数据契约版本与变更门禁（T3.2）
 
-**分支：** `feat/r3a-dataset-contract`（基线 `main` = `d820d3bf`）。
+**分支：** `feat/r3a-dataset-contract`（基线 `main` = `d820d3bf`；PR #25）。
 **范围：** T3.2 数据契约：结构基线（列 id/名称/类型/可空/唯一 + 主键）、版本、`compat_policy`、保存/同步前 diff、破坏性变更显式批准、旧版本可读。
 **不加迁移。** 契约、有界历史与最近一次比较存放在既有 `metaontoos_data.integration_datasets.payload` JSON（与 `schedule` / `incremental` / `schema` 同模式）。
 
