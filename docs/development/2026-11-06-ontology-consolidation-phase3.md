@@ -160,6 +160,12 @@
 - 后续：若 AI 中心落地“绑定模型版本/对象类型”的持久引用，必须在同一 `consumers` 契约中新增 `kind:'ai-tool'` 并纳入 breaking/additive 判定；在此之前不新增占位消费者/不伪造 0 风险。
 - 边界：该决策已写入 Phase 4 §6.4 验收清单的未完成项，生产发布前需产品确认。
 
+### 1.22 relation / semantic 候选采纳真实实例验证（commit `01e9f21d`）
+
+- 结论：legacy planner 支持 relation/semantic 的 create+skip（link-existing 仅 object，设计如此）；relation→`working.relations`、semantic→`semantics.items[].draft`，skip 不入模型，receipt 记录 kind。
+- 测试：纯 planner 证明（selection 翻译、追加位置、skip、重复 relation key→CANDIDATE_CONFLICT、重复 semantic id→INVALID_CANDIDATE、端点缺失拒绝）+ opt-in 隔离 E2E；真实运行 **5/5 pass**：经生产 `OntologyKernelService.execute` committed、outbox applied、唯一 auto-* draft（objectTypes 不变、relationTypes 含新关系、semantics draft 落 sections、skip 不落）、active 不变、同 operationId 幂等；失败路径稳定拒绝且不增 intent/draft。
+- 缺口：semantic 形状错误未映射稳定码（会退化为 KERNEL_UNAVAILABLE）、metric inputConcepts 引用完整性无 planner 级校验、relation 端点缺失拒绝码非单一稳定码；建议后续统一 planner 前置校验。
+
 ## 2 门禁（本轮）
 
 | 门禁 | 结果 |

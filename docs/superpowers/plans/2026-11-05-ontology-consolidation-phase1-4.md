@@ -54,7 +54,10 @@
 | Phase 3/4 最终隔离浏览器验收 | ✅ 2026-11-06 | task-29 **8/8 PASS** + task-31 link-existing 实际提交 **UI 3/3 + 内核 PASS**（intents applied、唯一 auto-1 draft、bindings 35→36、objectTypes 33 不变、active 不变）；证据 commit `45493570`/`21a7209f` + `phase4-final-report.md`/`phase4-final-link-submit-kernel.json` |
 | Phase 3 link-existing UI 边界 | ✅ 2026-11-06 | commit `782fdbe2`：多来源 2–10 UI/唯一性/精确 payload、5 类拒绝中文提示+配置保留、relation/semantic create/skip payload；workbench **663/663**；relation/semantic 后端真实实例/多来源浏览器未验证 |
 | Phase 3 影响摘要 Breaking 浏览器证据 | ✅ 2026-11-06 | commit `8667664b`：3 资产/3 mapping_run（取最近）/Breaking 3（object/property/relation removed 带 reason）/additive 200+截断/consumers 3；发布确认弹窗真实渲染，非占位；mapping_runs 为一次性库种子 |
-| Phase 3 待办 | ⏳ | relation/semantic 后端真实采纳验证、多来源浏览器 E2E、真实上传解析链路、影响摘要 AI 工具消费者范围决策 |
+| Phase 3 relation/semantic 采纳验证 | ✅ 2026-11-06 | commit `01e9f21d`：planner 支持 relation/semantic create+skip；隔离 E2E **5/5 pass**（唯一 auto draft/关系进 typed core/语义进 sections/active 不变/幂等）；3 个稳定码缺口待统一 planner |
+| Phase 3 影响摘要 AI 消费者决策 | ✅ 2026-11-06 | commit `c3971e33`：AI 工具/数字员工无持久化 model/version 引用，本阶段不计入 BREAKING（不伪造 0 风险）；后续有引用时扩展 `kind:'ai-tool'` |
+| Phase 4 旧路由清理 | ✅ 2026-11-06 | commit `1f1be383`：删除 `/mirror`、`/modeling/local-sources` HTTP 路由+宿主管道，保留内部方法；聚焦真库 7/7、host 549 pass/1 skip；`GET /model` 仅 archive、旧写 410 留周期 |
+| Phase 3 待办 | ⏳ | link-existing 多来源浏览器 E2E（task-35 进行中）、真实上传解析链路、planner 稳定码统一 |
 | Phase 4 旧数据只读归档导出/校验 | ✅ 2026-11-06 | `backend/src/ontology-kernel/legacy-archive.ts` + `export/verify-legacy-ontology-archive.ts` + 5/5 单测；固定实例真实只读导出 14 表（model_history 23/model_history…）并校验通过（行数/digest/sha256/内核 active 全一致）。详见 [Phase 4 记录](../development/2026-11-06-ontology-consolidation-phase4.md) |
 | Phase 4 退役默认（legacyModeling=retired） | ✅ 2026-11-06 | commit `8434bdff`：缺省 retired + 20 个测试夹具显式 writable + api 缺省 410/读保留用例；backend typecheck 0、legacy-mode 4/4、一次性库聚焦 **72/72**；显式 writable 仍可用于回滚演练 |
 | Phase 4 回滚演练 R1/R2/R3 | ✅ 2026-11-06 | commit `8d3b0bb2`：`ontology-rollback-drill.test.ts` 隔离证据 **5/5 pass**（R1 readonly/retired 读保留+写 410；R2 activateModel 回退 active、不增修订、catalog 消费方读回旧版；R3 restoreSnapshotFromKernel 重建 PG 快照并可通过 PG-only load 读回，幂等）；一次性库+隔离 namespace，固定实例零写 |

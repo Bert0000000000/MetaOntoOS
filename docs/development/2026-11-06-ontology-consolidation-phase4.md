@@ -73,8 +73,8 @@
 | 路径 | 当前消费方 | 处置 |
 | --- | --- | --- |
 | `GET /api/ontology/model` | 只读归档页 | 保留（计划 §6.1 允许极简只读归档）；长期可改导出静态读取 |
-| `GET /api/ontology/mirror` | 无产品消费方（仅测试） | 下一批删除路由/宿主白名单/测试断言 |
-| `GET /api/ontology/modeling/local-sources` | 无产品消费方（旧页删除、注册面板迁移后） | 下一批删除路由/白名单（内部 recognition 逻辑不依赖 HTTP） |
+| `GET /api/ontology/mirror` | 无产品消费方 | **已删除**（commit `1f1be383`；内部 kernelMirrorStatus 保留） |
+| `GET /api/ontology/modeling/local-sources` | 无产品消费方 | **已删除**（commit `1f1be383`；内部 localSources 保留） |
 | `POST /api/ontology/objects/query` | AppPage、`metaontoos_object_query` 工具 | 保留（数据中心语义对象查询覆盖后再评估） |
 | 旧写路由（model/import/modeling/drafts/publish/recognition write） | 无 UI；缺省 retired 返回 410 | 保留 410 一个发布周期；用户批准后删除路由/服务入口 |
 | `POST /modeling/preview`、`POST /lineage` | 无 | 已删除（commit `c3443dc2`） |
@@ -84,6 +84,13 @@
 - `npm test --prefix backend`：**495 tests / 475 pass / 18 fail / 2 skipped**。18 项失败均为既有环境守卫（AI/account UUID-scope DB opt-in、Dedicated acceptance database required、Disposable-workspace mutation opt-in required），非产品断言失败；与 main 已知基线同类（main 391/374/17）。
 - 其中 `recognition-engine-database.test.ts` 原本调用已删除的 `POST /modeling/preview`（404），已改为内部 `OntologyRepository.preview`（数据层读取），该文件 **3/3 pass**；其余相关失败均为缺 DB/验收库环境。
 - 结论：本地单元门禁无新增产品回归；完整真库门禁仍需一次性库环境（本轮已覆盖 api/modeling-repository/recognition-api/registration-context/model-impact/link-channel 等聚焦真库用例）。
+
+## 1.10 删除 `/mirror` 与 `/modeling/local-sources` 旧读路由（commit `1f1be383`）
+
+- 证据：`/mirror` 仅测试断言+宿主白名单；`/modeling/local-sources` 旧页删除、注册面板已迁 `registration-context`、archive service 只暴露 `/model`+`/drafts`；无产品消费方。
+- 删除：backend `@Get('mirror')`、`@Get('modeling/local-sources')`、`@Get('modeling/local-sources/:id')` 及 guard 分类/无用 import；宿主对应白名单/`localSourceQuery`/8MB 预算；保留内部 `kernelMirrorStatus`（publish 流程）与 `localSources`（recognition/data 内部+测试语义），无 HTTP 路由。
+- 测试迁移：api.test 两处 mirror 200→404；recognition-api 的 local-sources HTTP 读取改内部 `localSources(...)`（对象/修订/来源/存储/重启/冻结回执语义保留），仅路由的 401/403/query 分支改 404；宿主改为“removed routes 不代理”。期间修复移除 `queryParameters` 默认值导致嵌入 AI 宿主回归（恢复可选有界校验器）。
+- 门禁：backend typecheck 0；一次性库 `api.test+recognition-api.test` **7/7 pass**；host 全量 **549 pass/1 skip**、typecheck 0。接口矩阵更新：`/mirror`、`/modeling/local-sources` 已删除，`GET /model` 仅 archive、`objects/query` 保留、旧写 410 待周期。
 
 ## 2 真实只读证据（固定实例，未写入）
 
