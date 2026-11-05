@@ -174,6 +174,19 @@
 - 迭代发现（非产品缺陷）：首轮两来源 id 值重复导致产品按 `LINK_IDENTITY_INVALID` 正确拒绝；第二个来源 id 改 3/4 后成功——正向保护有效。
 - 未验证：3+ 来源、多候选同时 link、link-existing 失败分支浏览器端、真实上传解析链路；未发布 draft。
 
+### 1.24 relation/semantic 采纳稳定错误码统一（commit `fb04fcc5`）
+
+- `domain.ts`：`definition()` 形状错误统一重抛 `INVALID_CANDIDATE`（422，保留 message）；新增 `candidateIntegrity(candidates, model)` 在 `appendCandidates` 前置执行——metric semantic 必须有非空 `settings.inputConcepts` 且每个 `{semanticId,version}` 经 `resolveSemanticDefinition` 或同批次 semantic 候选草稿可解析；relation `from/to` 必须在当前模型对象或同批次 object 候选；否则 `INVALID_CANDIDATE`。
+- 错误码选择：三类统一 `INVALID_CANDIDATE`（客户端可修正）；`CANDIDATE_CONFLICT` 仍用于重复 key，`ENGINE_RESULT_INVALID` 用于引擎协议/证据；无需改 kernel-adoption 映射，成功路径/幂等/outbox 不变。
+- 测试：扩展 relation-semantic 测试（端点缺失精确码、semantic 形状非法、metric inputConcepts 缺失/空/悬空/格式错、引用现有/同批次草稿成功）；backend typecheck 0、相关无 DB 31/31；一次性库复跑 `recognition-api` **4/4 pass**、relation-semantic **7/7 pass**（含隔离 E2E）。
+
+### 1.25 link-existing 多候选同时关联浏览器验收（commit `03abd82a`）
+
+- 任务含 2 个对象候选（证据分别 CSV/Q2），2 个已解析文件/工作表经真实 registration 登记；浏览器同时勾选 2 候选、各自 link 目标/来源/标识/映射 → 预检 0 issue → 提交 **HTTP 200 committed rev2**（payload 2 candidates 均 link-existing）→ 成功提示；pageErrors/consoleErrors/failedResponses 全空。
+- 内核/DB：intents rev1/rev2 applied；唯一 auto-1 draft rev2，sections 保留、objectTypes 仍 33、**两个目标各获自己来源的 binding**（bindings 35→37）、active 仍 v22、同 operationId 幂等 unchanged。
+- 迭代发现：候选①原带双证据时 UI 生成 2 来源、未填 Q2 时预检正确报“请选择来源标识/需要映射”（不完整计划拦截正确）。
+- 未验证：3+ 候选、同目标多来源（已由 task-35 单候选双来源覆盖）、候选间依赖/冲突、浏览器失败分支、真实上传解析链路。
+
 ## 2 门禁（本轮）
 
 | 门禁 | 结果 |
