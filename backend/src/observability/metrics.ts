@@ -19,10 +19,12 @@ export const INCREMENTAL_LAG_BUCKETS = [60, 300, 900, 3600, 21600, 86400, 604800
 export type MetricConnector = 'http' | 'postgres' | 'file';
 export type DataRunMetricStatus = 'succeeded' | 'failed' | 'cancelled' | 'interrupted';
 export type AuthFailureReason = 'unauthenticated' | 'forbidden' | 'expired';
+export type SloBreachKind = 'freshness' | 'volume' | 'schema' | 'quality';
 
 const CONNECTORS: ReadonlySet<string> = new Set<MetricConnector>(['http', 'postgres', 'file']);
 const RUN_STATUSES: ReadonlySet<string> = new Set<DataRunMetricStatus>(['succeeded', 'failed', 'cancelled', 'interrupted']);
 const AUTH_REASONS: ReadonlySet<string> = new Set<AuthFailureReason>(['unauthenticated', 'forbidden', 'expired']);
+const SLO_BREACH_KINDS: ReadonlySet<string> = new Set<SloBreachKind>(['freshness', 'volume', 'schema', 'quality']);
 const METHODS: ReadonlySet<string> = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']);
 
 interface Histogram {counts: number[]; sum: number; count: number}
@@ -41,6 +43,7 @@ const rowsIngested = new Map<string, number>();
 const schemaDrift = new Map<string, number>();
 const incrementalLag = newHistogram(INCREMENTAL_LAG_BUCKETS);
 const authFailures = new Map<string, number>();
+const sloBreaches = new Map<string, number>();
 
 const escape = (value: string) => value.replaceAll('\\', '\\\\').replaceAll('"', '\\"').replaceAll('\n', '\\n');
 const finiteNonNegative = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0;
@@ -138,6 +141,8 @@ export function recordDataRun(observation: DataRunObservation): void {
 
 export function recordSchemaDrift(blocking: boolean): void { increment(schemaDrift, blocking ? 'true' : 'false'); }
 export function recordAuthFailure(reason: string): void { if (AUTH_REASONS.has(reason)) increment(authFailures, reason); }
+/** Count one breached SLO metric per evaluation; unknown checks and passes are never counted. */
+export function recordSloBreach(kind: string): void { if (SLO_BREACH_KINDS.has(kind)) increment(sloBreaches, kind); }
 export function recordHealthSuccess(now = Date.now()): void { healthLastSuccess = now; }
 
 function renderHistogramSamples(
@@ -228,6 +233,9 @@ export function renderMetrics(now = Date.now()): string {
   lines.push('# HELP metaontoos_data_schema_drift_total Source structure drift reports by whether they blocked the run.');
   lines.push('# TYPE metaontoos_data_schema_drift_total counter');
   for (const [blocking, count] of schemaDrift) lines.push(`metaontoos_data_schema_drift_total{blocking="${blocking}"} ${count}`);
+  lines.push('# HELP metaontoos_data_slo_breaches_total Asset-level SLO evaluations that breached a configured threshold, by metric kind.');
+  lines.push('# TYPE metaontoos_data_slo_breaches_total counter');
+  for (const [kind, count] of sloBreaches) lines.push(`metaontoos_data_slo_breaches_total{kind="${escape(kind)}"} ${count}`);
   renderHistogram(lines, 'metaontoos_data_incremental_lag_seconds', 'Seconds between the committed checkpoint watermark and the successful run completion.', INCREMENTAL_LAG_BUCKETS, '', incrementalLag);
   lines.push('# HELP metaontoos_auth_failures_total Authentication and authorization failures by bounded reason.');
   lines.push('# TYPE metaontoos_auth_failures_total counter');
@@ -251,4 +259,5 @@ export function resetMetricsForTest(): void {
   incrementalLag.sum = 0;
   incrementalLag.count = 0;
   authFailures.clear();
+  sloBreaches.clear();
 }

@@ -40,6 +40,7 @@
 | `metaontoos_data_run_duration_seconds` | histogram | `connector` | 数据运行墙钟耗时，桶 `1/5/10/30/60/120/300` 秒 | connector 3 种 |
 | `metaontoos_data_rows_ingested_total` | counter | `connector` | 成功运行新提交的行数（增量运行不含基线行） | connector 3 种 |
 | `metaontoos_data_schema_drift_total` | counter | `blocking` | 结构漂移报告数；只在实际发现变化时记录 | `true`/`false` |
+| `metaontoos_data_slo_breaches_total` | counter | `kind` | 资产级 SLO 评估中未通过（fail）的指标数；每次显式评估按失败指标累加，`pass`/`unknown` 不计数 | `freshness`/`volume`/`schema`/`quality` |
 | `metaontoos_data_incremental_lag_seconds` | histogram | 无 | 成功增量运行的检查点水位与完成时间差；桶 `60/300/900/3600/21600/86400/604800` 秒 | 1 |
 | `metaontoos_auth_failures_total` | counter | `reason` | 401/403 失败计数 | `unauthenticated`/`forbidden`/`expired` |
 | `metaontoos_metrics_series_dropped_total` | counter | 无 | HTTP 序列超过 200 上限后丢弃的组合数 | 1 |
@@ -54,6 +55,7 @@
 - **数据运行。** 只记录终态，避免 `pending`/`running` 造成重复计数；失败、取消、中断都不累计行数，也不更新可用版本。
 - **增量滞后。** 只有 `kind=date` 且检查点水位可被 `Date.parse` 解析时才记录。数值型（口径可能是 epoch 秒或毫秒）与字符串型水位不猜测时区/单位，因此不产生滞后样本。
 - **漂移。** 每次 PostgreSQL 同步都会比较结构与基线；只有出现新增/删除/类型变化/主键或水位变化时才增加计数，`blocking` 表示本次是否阻断。无漂移的常规运行不计数。
+- **资产级 SLO。** 只有显式评估成功保存后，`status=fail` 的配置项才累加；`unknown`（无成功运行、无上一成功运行、无结构比较、从未质量评估或评估过期）不计数。SLO 是告警与衡量信号，不阻断同步（阻断仍由质量策略与契约门禁负责）。
 - **健康时间戳。** 健康检查成功后才刷新；抓取目标消失由 `up` 覆盖，进程存活但就绪失败由该 gauge 的停滞覆盖。
 
 ## 3 告警清单
@@ -69,6 +71,7 @@
 | `MetaOntoOSDataSyncFailing` | data | warning | 1 小时内失败 ≥ 3 次且成功为 0（无成功序列时同样触发） | 单次网络失败不应打扰；3 次且完全没有成功提交说明连接器/凭据/来源持续异常 |
 | `MetaOntoOSIncrementalLagHigh` | data | warning | 成功增量运行水位 p95 滞后 > 1 小时，持续 15 分钟 | 调度粒度未知，1 小时允许短时补跑；持续滞后说明源停止更新或调度未触发 |
 | `MetaOntoOSSchemaDriftBlocking` | data | critical | 15 分钟内 `blocking="true"` 增加，0 分钟 | 阻断漂移意味着本次没有读取数据且不会替换可用版本，必须人工核对 |
+| `MetaOntoOSDataSloBreach` | data | warning | 1 小时内按 `kind` 的 SLO 违约计数增加，0 分钟 | 评估是人工显式触发；违约不代表同步失败，但需要核对阈值或来源，不应直接放宽阈值消除告警 |
 | `MetaOntoOSAuthFailureSpike` | auth | warning | 按原因聚合的失败率 > 0.5 次/秒，持续 10 分钟 | 内部平台正常鉴权失败远低于此；持续突增可能是暴力尝试或凭据失效 |
 | `MetaOntoOSCredentialLikelyInvalid` | auth | warning | 30 分钟内 `unauthenticated` > 50 次，持续 5 分钟 | 低流量内部平台 30 分钟 50 次未认证请求已明显异常，常见于令牌轮换未同步 |
 
@@ -115,6 +118,12 @@
 1. 打开该次运行的漂移报告（`reasons`、`added`/`removed`/`typeChanged`/`keyChanged`）。
 2. 主键或水位列变化、选中列删除、表丢失属于不可确认的阻断项；修正来源或重新保存数据集基线。
 3. 其他变化只有在确认影响后才允许带 `acknowledgeDrift` 重跑；不要为了消除告警直接忽略。
+
+### MetaOntoOSDataSloBreach
+
+1. 打开对应数据集的「资产级 SLO」，逐项阅读 `pass`/`fail`/`unknown` 与依据、来源运行；`unknown` 不等于通过，也不是违约。
+2. 按 `kind` 分流：`freshness` 看调度与最近成功运行；`volume` 看来源行数与阈值；`schema` 看最近运行的契约 BREAKING/漂移证据；`quality` 看最近质量评估与是否过期。
+3. 先修来源或触发重评；只有确认业务口径变化后才调整阈值。SLO 不阻断同步，不要为消除告警而关闭质量策略或契约门禁。
 
 ### MetaOntoOSAuthFailureSpike
 

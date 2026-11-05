@@ -1,7 +1,7 @@
 import React from 'react';
 import type {DataColumn} from '../../contracts/data.ts';
-import type {DataContractChange,DataContractComparison,DataDataset,DataQualityPolicy,DataQualityRuleType} from '../../contracts/data-integration.ts';
-const qualityErrorCodes=new Set(['QUALITY_GATE_FAILED','QUALITY_NOT_EVALUATED','QUALITY_RUN_REQUIRED','QUALITY_RUN_UNAVAILABLE','QUALITY_RUN_STRUCTURE_MISMATCH','QUALITY_RULES_EMPTY','QUALITY_RULES_REQUIRED','QUALITY_REFERENCE_UNAVAILABLE','QUALITY_CHECK_TOO_LARGE']);
+import type {DataContractChange,DataContractComparison,DataDataset,DataQualityPolicy,DataQualityRuleType,DataSloKind,DataSloStatus} from '../../contracts/data-integration.ts';
+const qualityErrorCodes=new Set(['QUALITY_GATE_FAILED','QUALITY_NOT_EVALUATED','QUALITY_RUN_REQUIRED','QUALITY_RUN_UNAVAILABLE','QUALITY_RUN_STRUCTURE_MISMATCH','QUALITY_RULES_EMPTY','QUALITY_RULES_REQUIRED','QUALITY_REFERENCE_UNAVAILABLE','QUALITY_CHECK_TOO_LARGE','SLO_CONFIG_REQUIRED','SLO_CONFIG_EMPTY']);
 export function integrationError(reason: unknown): string {
   const failure=reason as {status?:number;code?:string};
   let message:string;
@@ -42,6 +42,13 @@ export function qualityColumnLabel(dataset:Pick<DataDataset,'fields'|'postgres'>
 export function qualityErrorMessage(reason:unknown):string {
   const code=(reason as {code?:string})?.code,message=integrationError(reason);
   return code&&!message.includes(code)?message+'（'+code+'）':message;
+}
+export const sloMetricLabel=(kind:DataSloKind):string=>({freshness:'新鲜度',volume:'行数',schema:'结构',quality:'质量'} as Record<DataSloKind,string>)[kind]??kind;
+/** `unknown` is deliberately not "通过": it means the evidence for the check does not exist yet. */
+export const sloStatusLabel=(status:DataSloStatus):string=>({pass:'通过',fail:'未通过',unknown:'未评估'} as Record<DataSloStatus,string>)[status]??status;
+export function sloErrorMessage(reason:unknown):string {
+  const code=(reason as {code?:string})?.code,message=integrationError(reason);
+  return code&&['SLO_CONFIG_REQUIRED','SLO_CONFIG_EMPTY'].includes(code)&&!message.includes(code)?message+'（'+code+'）':message;
 }
 export function IntegrationRows({columns,rows,caption,empty='本次读取成功，结果没有记录。'}:{columns:DataColumn[];rows:{row:number;values:string[]}[];caption:string;empty?:string}) {
   if(!rows.length)return <div className="moo-data-empty"><h3>本次结果为空</h3><p>{empty}</p></div>;

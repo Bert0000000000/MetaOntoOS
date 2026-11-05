@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHttpDataIntegrationService} from '../src/services/http-data-integration-service.ts';
-import {sourceId,requestId,runId,datasetId,httpSource,sourceList,dataset,datasetDetail,datasetContract,contractCheck,contractDatasetDetail,run,inspection,pgSourceId,pgConfig,pgSource,pgSourceList,pgInspection,pgDiscovery,pgDataset,pgDatasetDetail,connectors} from './data-integration-fixtures.mjs';
+import {sourceId,requestId,runId,datasetId,httpSource,sourceList,dataset,datasetDetail,datasetContract,contractCheck,contractDatasetDetail,run,inspection,pgSourceId,pgConfig,pgSource,pgSourceList,pgInspection,pgDiscovery,pgDataset,pgDatasetDetail,connectors,sloConfig,sloDatasetDetail,sloEvaluationResult,sloEvaluationList} from './data-integration-fixtures.mjs';
 const response=value=>new Response(JSON.stringify(value),{headers:{'Content-Type':'application/json'}});
 const sourceInput={name:httpSource.name,description:httpSource.description,status:httpSource.status,config:httpSource.config};
 const datasetInput={name:dataset.name,description:dataset.description,status:dataset.status,sourceId,sourceRevision:1,mode:'live',fields:dataset.fields};
@@ -163,6 +163,48 @@ test('dataset contract policy and approval controls are validated and sent only 
   {acknowledgeBreakingContract:true,contractApprovalReason:'x'.repeat(241)},
  ])await assert.rejects(service.saveDataset(datasetId,{...datasetInput,revision:0,...patch}),/参数/,JSON.stringify(patch));
  assert.equal(calls.length,2);
+});
+
+test('dataset SLO configuration and summaries are validated strictly and sent only when provided',async()=>{
+ const calls=[];let answer={...datasetDetail,dataset:{...dataset,revision:1}};
+ const service=createHttpDataIntegrationService({fetch:async(path,init)=>{calls.push({path,body:init.body?JSON.parse(init.body):undefined,method:init.method});return response(answer);}});
+ await service.saveDataset(datasetId,{...datasetInput,revision:0});
+ assert.equal(Object.hasOwn(calls[0].body,'slo'),false);
+ answer={...datasetDetail,dataset:{...dataset,revision:1,slo:sloConfig}};
+ await service.saveDataset(datasetId,{...datasetInput,revision:0,slo:sloConfig});
+ assert.deepEqual(calls[1].body.slo,sloConfig);
+ for(const patch of [
+  {slo:{}},{slo:{freshness:{maxAgeMinutes:0}}},{slo:{volume:{minRowsPerRun:1}}},{slo:{volume:{minRowsPerRun:1,maxDropPercent:101}}},
+  {slo:{schema:{maxBreakingChanges:-1}}},{slo:{quality:{maxIssueCount:0},extra:true}},{slo:'freshness'},
+ ])await assert.rejects(service.saveDataset(datasetId,{...datasetInput,revision:0,...patch}),/参数/,JSON.stringify(patch));
+ const c=await createHttpDataIntegrationService({fetch:async()=>response(sloDatasetDetail)}).getDataset(datasetId);
+ assert.deepEqual(c.dataset.slo,sloConfig);assert.equal(c.dataset.sloEvaluation.overall,'fail');
+ for(const bad of [
+  {...sloDatasetDetail,dataset:{...sloDatasetDetail.dataset,slo:{freshness:{maxAgeMinutes:0}}}},
+  {...sloDatasetDetail,dataset:{...sloDatasetDetail.dataset,sloEvaluation:{overall:'degraded',evaluatedAt:'2026-11-05T01:00:00Z',stale:false}}},
+  {...datasetDetail,dataset:{...dataset,sloEvaluation:{overall:'pass',evaluatedAt:'2026-11-05T01:00:00Z',stale:false}}},
+ ])await assert.rejects(createHttpDataIntegrationService({fetch:async()=>response(bad)}).getDataset(datasetId),/无效|不一致/);
+ assert.equal(calls.length,2);
+});
+
+test('SLO evaluations forward CAS revisions and require consistent latest/history responses',async()=>{
+ const calls=[],service=createHttpDataIntegrationService({fetch:async(path,init)=>{calls.push({path,body:init.body?JSON.parse(init.body):undefined,method:init.method});return response(sloEvaluationResult);}});
+ const result=await service.runSloEvaluation(datasetId,{revision:0});
+ assert.equal(result.overall,'fail');assert.equal(result.datasetRevision,1);
+ assert.deepEqual(calls[0],{path:'/metaontoos-platform/data-api/integration/datasets/'+datasetId+'/slo-evaluations',body:{revision:0},method:'POST'});
+ await assert.rejects(service.runSloEvaluation(datasetId,{revision:0,extra:true}),/参数/);
+ await assert.rejects(createHttpDataIntegrationService({fetch:async()=>response(sloEvaluationResult)}).runSloEvaluation(datasetId,{revision:1}),/无效/);
+
+ const list=await createHttpDataIntegrationService({fetch:async()=>response(sloEvaluationList)}).sloEvaluations(datasetId);
+ assert.equal(list.history.length,2);assert.equal(list.latest.overall,'fail');
+ for(const bad of [
+  {...sloEvaluationList,history:[]},
+  {...sloEvaluationList,latest:null},
+  {...sloEvaluationList,history:[sloEvaluationList.history[0]]},
+  {...sloEvaluationList,latest:{...sloEvaluationResult,overall:'pass'}},
+  {...sloEvaluationList,latest:{...sloEvaluationResult,datasetRevision:'1'}},
+  {...sloEvaluationList,history:Array.from({length:21},()=>sloEvaluationList.history[0])},
+ ])await assert.rejects(createHttpDataIntegrationService({fetch:async()=>response(bad)}).sloEvaluations(datasetId),/无效|不一致/);
 });
 
 test('dataset contract responses require a matching latest check and a bounded ordered history',async()=>{

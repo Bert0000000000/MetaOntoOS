@@ -280,6 +280,7 @@
 .moo-data-integration-modal { max-width: 800px; width: 100%; }
 .moo-data-mode-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
 .moo-data-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.moo-data-slo-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .moo-data-fields { border: 1px solid var(--moo-color-border, #e5e7eb); border-radius: 8px; padding: 14px; min-width: 0; }
 .moo-data-fields legend { padding-inline: 5px; }
 .moo-data-field-row { display: grid; grid-template-columns: minmax(90px, 1fr) minmax(120px, 1.4fr) auto; gap: 8px; align-items: end; margin-block: 12px; min-width: 0; }
@@ -312,7 +313,7 @@
   .moo-data-workspace { padding: 16px 12px calc(28px + var(--metaontoos-composer-clearance, 0px)); }
   .moo-data-workspace h1 { font-size: 22px; }
   .moo-data-source-list, .moo-data-source-detail, .moo-data-run-history, .moo-data-run-records { padding: 14px; }
-  .moo-data-form-grid { grid-template-columns: minmax(0, 1fr); }
+  .moo-data-form-grid, .moo-data-slo-grid { grid-template-columns: minmax(0, 1fr); }
   .moo-data-field-row { grid-template-columns: minmax(0, 1fr); gap: 6px; border-bottom: 1px solid var(--moo-color-border, #e5e7eb); padding-bottom: 12px; }
   .moo-data-field-row button { justify-self: end; }
   .moo-data-center-notice { margin-inline: 12px; }

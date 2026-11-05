@@ -1,5 +1,5 @@
 import type {DataColumn, DataRowPage} from '../contracts/data.ts';
-import type {DataConnectorCapability, DataConnectorOperation, DataContractChange, DataContractColumn, DataContractComparison, DataDataset, DataDatasetContract, DataDatasetDetail, DataDatasetInput, DataFileImportResult, DataHttpConfig, DataHttpField, DataHttpSource, DataHttpSourceInput, DataIncrementalConfig, DataIntegrationRun, DataIntegrationRunListItem, DataIntegrationService, DataPostgresCheck, DataPostgresColumn, DataPostgresConfig, DataPostgresDiscovery, DataPostgresSelection, DataPostgresSource, DataPostgresSourceInput, DataPostgresSourceList, DataPostgresTable, DataQualityCheck, DataQualityCheckResult, DataQualityCheckSummary, DataQualityComparison, DataQualityIssue, DataQualityRule, DataQualityRuleResult, DataSchedule, DataScheduleList, DataSourceCheck, DataSourceInspection, DataSourceList} from '../contracts/data-integration.ts';
+import type {DataConnectorCapability, DataConnectorOperation, DataContractChange, DataContractColumn, DataContractComparison, DataDataset, DataDatasetContract, DataDatasetDetail, DataDatasetInput, DataFileImportResult, DataHttpConfig, DataHttpField, DataHttpSource, DataHttpSourceInput, DataIncrementalConfig, DataIntegrationRun, DataIntegrationRunListItem, DataIntegrationService, DataPostgresCheck, DataPostgresColumn, DataPostgresConfig, DataPostgresDiscovery, DataPostgresSelection, DataPostgresSource, DataPostgresSourceInput, DataPostgresSourceList, DataPostgresTable, DataQualityCheck, DataQualityCheckResult, DataQualityCheckSummary, DataQualityComparison, DataQualityIssue, DataQualityRule, DataQualityRuleResult, DataSchedule, DataScheduleList, DataSloCheck, DataSloComparison, DataSloConfig, DataSloEvaluation, DataSloEvaluationList, DataSloEvaluationResult, DataSloEvaluationSummary, DataSourceCheck, DataSourceInspection, DataSourceList} from '../contracts/data-integration.ts';
 
 const record = (v: unknown): v is Record<string, unknown> => Boolean(v && typeof v === 'object' && !Array.isArray(v));
 const text = (v: unknown): v is string => typeof v === 'string';
@@ -216,6 +216,52 @@ function qualityCheckResult(v: unknown): v is DataQualityCheckResult {
   const {datasetRevision,...check}=v;
   return count(datasetRevision)&&qualityCheck(check);
 }
+const sloKinds=['freshness','volume','schema','quality'];
+const sloStatuses=['pass','fail','unknown'];
+const sloCode=/^[A-Z][A-Z0-9_]{0,79}$/;
+const sloThreshold=(v:unknown,min:number,max:number):v is number=>count(v)&&v>=min&&v<=max;
+function sloConfig(v: unknown): v is DataSloConfig {
+  if(!record(v)||!keys(v,['freshness','volume','schema','quality'])||Object.keys(v).length===0)return false;
+  if(v.freshness!==undefined&&(!record(v.freshness)||!keys(v.freshness,['maxAgeMinutes'])||!sloThreshold(v.freshness.maxAgeMinutes,1,525600)))return false;
+  if(v.volume!==undefined&&(!record(v.volume)||!keys(v.volume,['minRowsPerRun','maxDropPercent'])
+    ||!sloThreshold(v.volume.minRowsPerRun,0,1_000_000_000)||!sloThreshold(v.volume.maxDropPercent,0,100)))return false;
+  if(v.schema!==undefined&&(!record(v.schema)||!keys(v.schema,['maxBreakingChanges'])||!sloThreshold(v.schema.maxBreakingChanges,0,1000)))return false;
+  if(v.quality!==undefined&&(!record(v.quality)||!keys(v.quality,['maxIssueCount'])||!sloThreshold(v.quality.maxIssueCount,0,1_000_000_000)))return false;
+  return true;
+}
+function sloCheck(v: unknown): v is DataSloCheck {
+  return record(v)&&keys(v,['kind','status','code','reason','runId','observed','threshold'])
+    &&sloKinds.includes(String(v.kind))&&sloStatuses.includes(String(v.status))
+    &&text(v.code)&&sloCode.test(v.code)&&text(v.reason)&&Boolean(v.reason)&&v.reason.length<=240
+    &&(v.runId===undefined||uuid(v.runId))
+    &&(v.observed===undefined||typeof v.observed==='number'&&Number.isFinite(v.observed))
+    &&(v.threshold===undefined||typeof v.threshold==='number'&&Number.isFinite(v.threshold));
+}
+function sloComparison(v: unknown): v is DataSloComparison {
+  const kinds=(value:unknown): value is string[]=>Array.isArray(value)&&value.every(kind=>sloKinds.includes(String(kind)))&&new Set(value).size===value.length;
+  return record(v)&&keys(v,['newFailures','resolved'])&&kinds(v.newFailures)&&kinds(v.resolved);
+}
+function sloEvaluation(v: unknown): v is DataSloEvaluation {
+  if(!record(v)||!keys(v,['evaluatedAt','overall','checks','configVersion','comparison']))return false;
+  if(!date(v.evaluatedAt)||!sloStatuses.includes(String(v.overall))||!text(v.configVersion)||!sha256.test(v.configVersion))return false;
+  if(!Array.isArray(v.checks)||v.checks.length<1||v.checks.length>4||!v.checks.every(sloCheck)||new Set(v.checks.map(item=>item.kind)).size!==v.checks.length)return false;
+  const statuses=v.checks.map(item=>item.status);
+  const overall=statuses.includes('fail')?'fail':statuses.every(status=>status==='pass')?'pass':'unknown';
+  return v.overall===overall&&(v.comparison===undefined||sloComparison(v.comparison));
+}
+function sloEvaluationResult(v: unknown): v is DataSloEvaluationResult {
+  if(!record(v)||!keys(v,['evaluatedAt','overall','checks','configVersion','comparison','datasetRevision'])||!count(v.datasetRevision))return false;
+  const {datasetRevision,...evaluation}=v;
+  return sloEvaluation(evaluation);
+}
+function sloEvaluationList(v: unknown): v is DataSloEvaluationList {
+  if(!record(v)||!keys(v,['latest','history'])||!Array.isArray(v.history)||v.history.length>20||!v.history.every(sloEvaluation))return false;
+  if(v.latest===null)return v.history.length===0;
+  return sloEvaluationResult(v.latest)&&v.history.length>0&&v.history.at(-1)!.evaluatedAt===v.latest.evaluatedAt;
+}
+function sloSummary(v: unknown): v is DataSloEvaluationSummary {
+  return record(v)&&keys(v,['overall','evaluatedAt','stale'])&&sloStatuses.includes(String(v.overall))&&date(v.evaluatedAt)&&typeof v.stale==='boolean';
+}
 function datasetInput(v: unknown): v is DataDatasetInput {
   return record(v) && text(v.name) && Boolean(v.name.trim()) && v.name.trim().length <= 120 && text(v.description) && v.description.length <= 2000
     && uuid(v.sourceId) && count(v.sourceRevision) && mode(v.mode) && fields(v.fields) && v.fields.length > 0 && status(v.status)
@@ -223,7 +269,8 @@ function datasetInput(v: unknown): v is DataDatasetInput {
     && (v.postgres === undefined || postgresSelection(v.postgres)) && (v.postgres === undefined || v.mode === 'copy')
     && (v.incremental === undefined || incremental(v.incremental) && v.postgres !== undefined && v.mode === 'copy')
     && (v.qualityRules === undefined || qualityRules(v.qualityRules))
-    && (v.qualityPolicy === undefined || qualityPolicies.includes(String(v.qualityPolicy)));
+    && (v.qualityPolicy === undefined || qualityPolicies.includes(String(v.qualityPolicy)))
+    && (v.slo === undefined || sloConfig(v.slo));
 }
 function schedule(v: unknown): v is DataSchedule {
   return record(v) && keys(v,['intervalMinutes','enabled']) && count(v.intervalMinutes) && v.intervalMinutes>=5 && v.intervalMinutes<=10080 && typeof v.enabled==='boolean';
@@ -238,11 +285,14 @@ function scheduleList(v: unknown): v is DataScheduleList {
 function dataset(v: unknown): v is DataDataset {
   if (!datasetInput(v) || !record(v)) return false;
   const value = v as Record<string, unknown>;
-  const contract = value.contract, check = value.contractCheck, quality = value.qualityCheck;
+  const contract = value.contract, check = value.contractCheck, quality = value.qualityCheck, slo = value.slo, sloEvaluation = value.sloEvaluation;
   return datasetId(v.id) && count(v.revision) && date(v.createdAt) && date(v.updatedAt) && text(v.sourceName)
     && (v.currentRunId === null || uuid(v.currentRunId)) && (v.lastQueryRunId === null || uuid(v.lastQueryRunId))
     && (contract === undefined ? check === undefined : datasetContract(contract) && contractComparison(check) && check.contractVersion === contract.version)
-    && (quality === undefined || quality === null || qualitySummary(quality));
+    && (quality === undefined || quality === null || qualitySummary(quality))
+    && (slo === undefined || sloConfig(slo))
+    && (sloEvaluation === undefined || sloEvaluation === null || sloSummary(sloEvaluation))
+    && (sloEvaluation === undefined || slo !== undefined);
 }
 function columns(v: unknown): v is DataColumn[] {
   let previous = 0; const ids = new Set();
@@ -288,7 +338,7 @@ function sourceList(v: unknown): v is DataSourceList {
 }
 const sourceKeys=['name','description','status','config'];
 const postgresSourceKeys=['name','description','status','config','connector'];
-const datasetKeys=['name','description','sourceId','sourceRevision','mode','fields','status','schedule','postgres','incremental','qualityRules','qualityPolicy'];
+const datasetKeys=['name','description','sourceId','sourceRevision','mode','fields','status','schedule','postgres','incremental','qualityRules','qualityPolicy','slo'];
 const datasetControlKeys=['contract','acknowledgeBreakingContract','contractApprovalReason'];
 function same(a:unknown,b:unknown):boolean {
   if(a===b)return true;
@@ -418,6 +468,15 @@ export function createHttpDataIntegrationService(options: {fetch?: typeof global
     async qualityCheck(id,signal) {
       const v=await request(identity(id,'dataset')+'/quality-checks','GET',undefined,signal);
       if(!qualityCheckResult(v))throw invalid();return v;
+    },
+    async runSloEvaluation(id,input,signal) {
+      const path=identity(id,'dataset');revisionInput(input);
+      const v=await request(path+'/slo-evaluations','POST',{revision:input.revision},signal);
+      if(!sloEvaluationResult(v)||v.datasetRevision!==input.revision+1)throw invalid();return v;
+    },
+    async sloEvaluations(id,signal) {
+      const v=await request(identity(id,'dataset')+'/slo-evaluations','GET',undefined,signal);
+      if(!sloEvaluationList(v))throw invalid();return v;
     },
     async importFiles(input,signal) {
       if(!record(input)||!keys(input,['requestId','files'])||!uuid(input.requestId)||!Array.isArray(input.files)||input.files.length<1||input.files.length>4)throw new Error('请选择 1–4 个数据文件。');

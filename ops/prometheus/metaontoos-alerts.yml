@@ -74,6 +74,17 @@ groups:
           summary: 'Source structure drift blocked a data run'
           description: 'A blocking drift report appeared in the last 15 minutes: primary key or watermark change, selected-column removal, or source table loss. The run did not read data and did not replace the usable version.'
           runbook: 'docs/operations/2026-11-02-observability-alerts.md#metaontoosschemadriftblocking'
+      - alert: MetaOntoOSDataSloBreach
+        # One increment per failed metric per evaluation; unknown checks and passes are not counted.
+        # `for: 0m` because an explicit evaluation already reflects a human-triggered check.
+        expr: 'sum by (kind) (increase(metaontoos_data_slo_breaches_total[1h])) > 0'
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Asset SLO breach recorded ({{ $labels.kind }})'
+          description: 'A manual asset-level SLO evaluation breached a configured threshold in the last hour. SLOs are advisory: they never block a sync (the quality policy and contract gate still do). Open the dataset detail, read the per-item evidence, and fix the source or threshold.'
+          runbook: 'docs/operations/2026-11-02-observability-alerts.md#metaontoosdataslobreach'
   - name: metaontoos-auth
     rules:
       - alert: MetaOntoOSAuthFailureSpike

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {integrationComponentDriver,findDataElement,countDataElements,dataText,dataButton} from './data-integration-component-driver.mjs';
-import {sourceId,datasetId,httpSource,sourceList,dataset,datasetDetail,contractDatasetDetail,inspection,run,fields,pgSource,pgDatasetDetail,qualityRules,qualitySummary,qualityCheckResult,qualityDatasetDetail,unassessedQualityDetail,truncatedQualityCheck} from './data-integration-fixtures.mjs';
+import {sourceId,runId,datasetId,httpSource,sourceList,dataset,datasetDetail,contractDatasetDetail,inspection,run,fields,pgSource,pgDatasetDetail,qualityRules,qualitySummary,qualityCheckResult,qualityDatasetDetail,unassessedQualityDetail,truncatedQualityCheck,sloConfig,sloDatasetDetail,sloEvaluationList,sloEvaluationResult,sloPreviousEvaluation} from './data-integration-fixtures.mjs';
 import {dataCatalog,dataDetail,dataRows,deferredDataResult} from './data-fixtures.mjs';
 import {dataComponentDriver} from './data-component-driver.mjs';
 const driver=integrationComponentDriver();
@@ -214,5 +214,86 @@ test('the dataset editor can set the quality policy and preserves existing rules
   await view.flush();
   change(view,'dataset-quality-policy','block');await view.flush();submit(view);await view.flush();
   assert.equal(calls.length,1);assert.equal(calls[0].qualityPolicy,'block');assert.equal(calls[0].qualityRules.length,2);
+  view.unmount();
+});
+
+test('asset SLO panel shows a triggered breach, per-item evidence, unknown reason and history',async()=>{
+  const view=driver.mount(driver.DataSloPanel,{service:integration({sloEvaluations:async()=>sloEvaluationList}),detail:sloDatasetDetail,onSaved(){}});
+  await view.flush();
+  const text=dataText(view.tree);
+  assert.match(text,/资产级 SLO/);assert.match(text,/未通过/);
+  assert.match(text,/新鲜度/);assert.match(text,/最近成功运行距今 10 分钟/);
+  assert.match(text,/最近成功运行 1 行，低于下限 2 行/);
+  assert.match(text,/尚无质量评估，不能视为通过/);
+  assert.match(text,/历史评估/);assert.match(text,/2 条/);
+  assert.match(text,/新增失败 行数 · 已解决 无/);
+  assert.match(text,new RegExp(runId));
+  assert.match(text,/最近评估历史/);assert.match(text,/08:00:00 · 未评估/);
+  view.unmount();
+});
+
+test('asset SLO panel keeps an unevaluated dataset distinct from a pass',async()=>{
+  const detail={...sloDatasetDetail,dataset:{...sloDatasetDetail.dataset,sloEvaluation:null}};
+  const view=driver.mount(driver.DataSloPanel,{service:integration({sloEvaluations:async()=>({latest:null,history:[]})}),detail,onSaved(){}});
+  await view.flush();
+  const text=dataText(view.tree);
+  assert.match(text,/尚未评估/);assert.match(text,/未评估不等于通过/);
+  assert.equal(text.includes('最近评估通过'),false);
+  assert.match(text,/运行 SLO 评估/);
+  view.unmount();
+});
+
+test('asset SLO evaluation submits the current revision and refreshes detail and history',async()=>{
+  const calls=[],saved=[],detail={...sloDatasetDetail,dataset:{...sloDatasetDetail.dataset,sloEvaluation:null}};
+  const updated={...sloDatasetDetail,dataset:{...sloDatasetDetail.dataset,revision:1}};
+  const view=driver.mount(driver.DataSloPanel,{service:integration({
+    sloEvaluations:async()=>calls.length?{latest:{...sloEvaluationResult,datasetRevision:1},history:[sloEvaluationResult]}:{latest:null,history:[]},
+    runSloEvaluation:async(id,input)=>{calls.push([id,input]);return sloEvaluationResult;},
+    getDataset:async()=>updated,
+  }),detail,onSaved:value=>saved.push(value)});
+  await view.flush();
+  dataButton(view.tree,'运行 SLO 评估').props.onClick();await view.flush();
+  assert.deepEqual(calls,[[datasetId,{revision:0}]]);
+  assert.equal(saved.length,1);assert.equal(saved[0].dataset.revision,1);
+  assert.match(dataText(view.tree),/未通过/);
+  view.unmount();
+});
+
+test('the dataset editor round-trips an existing SLO configuration and omits the key when absent',async()=>{
+  const calls=[],withSlo={...datasetDetail,dataset:{...dataset,slo:sloConfig}};
+  const view=driver.mount(driver.DataDatasetCreator,{service:integration({saveDataset:async(id,input)=>{calls.push(input);return withSlo;},sources:async()=>sourceList}),detail:withSlo,onCreated(){},onImported(){},onClose(){}});
+  await view.flush();submit(view);await view.flush();
+  assert.equal(calls.length,1);assert.deepEqual(calls[0].slo,sloConfig);
+  view.unmount();
+
+  const plain=[],second=driver.mount(driver.DataDatasetCreator,{service:integration({saveDataset:async(id,input)=>{plain.push(input);return datasetDetail;},sources:async()=>sourceList}),detail:datasetDetail,onCreated(){},onImported(){},onClose(){}});
+  await second.flush();submit(second);await second.flush();
+  assert.equal(plain.length,1);assert.equal(Object.hasOwn(plain[0],'slo'),false);
+  second.unmount();
+});
+
+test('the SLO editor toggles metrics and reports invalid thresholds instead of silently dropping them',async()=>{
+  const drafts=[],onChange=value=>drafts.push(value);
+  const view=driver.mount(driver.DataSloEditor,{draft:driver.emptySloDraft(),onChange});
+  assert.match(dataText(view.tree),/资产级 SLO/);
+  findDataElement(view.tree,e=>e.props.name==='slo-freshness-enabled').props.onChange({target:{checked:true}});
+  assert.equal(drafts[0].freshness,true);
+  view.render({draft:drafts[0],onChange});
+  change(view,'slo-max-age','30');
+  assert.equal(drafts[1].maxAgeMinutes,'30');
+  assert.deepEqual(driver.buildSloConfig(drafts[1]),{freshness:{maxAgeMinutes:30}});
+  assert.deepEqual(driver.buildSloConfig(driver.sloDraftFromConfig(sloConfig)),sloConfig);
+  assert.equal(driver.buildSloConfig(driver.emptySloDraft()),undefined);
+  assert.match(String(driver.buildSloConfig({...drafts[1],maxAgeMinutes:'0'})),/1 至 525600/);
+  assert.match(String(driver.buildSloConfig({...drafts[1],maxAgeMinutes:''})),/非负整数/);
+  view.unmount();
+});
+
+test('saving quality rules preserves an existing asset SLO configuration',async()=>{
+  const calls=[],detail={...qualityDatasetDetail,dataset:{...qualityDatasetDetail.dataset,slo:sloConfig}};
+  const view=driver.mount(driver.DataQualityPanel,{service:integration({qualityCheck:async()=>qualityCheckResult,saveDataset:async(id,input)=>{calls.push(input);return detail}}),detail,onSaved(){}});
+  await view.flush();
+  dataButton(view.tree,'停用').props.onClick();await view.flush();
+  assert.equal(calls.length,1);assert.deepEqual(calls[0].slo,sloConfig);
   view.unmount();
 });

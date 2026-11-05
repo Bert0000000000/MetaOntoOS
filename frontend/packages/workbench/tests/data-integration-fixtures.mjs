@@ -50,3 +50,18 @@ export const qualityDatasetDetail={...datasetDetail,dataset:qualityDataset};
 export const unassessedQualityDataset={...dataset,contract:datasetContract,contractCheck,qualityRules,qualityPolicy:'warn'};
 export const unassessedQualityDetail={...datasetDetail,dataset:unassessedQualityDataset};
 export const truncatedQualityCheck={...qualityCheckResult,issueCount:150,truncated:true,rules:[{ruleId:'rule_missing1',status:'failed',checked:200,issueCount:150,issues:Array.from({length:100},(_,index)=>({row:index+1,columnIds:['/payment/amount'],message:'必填列为空。'}))}]};
+
+export const sloConfig={freshness:{maxAgeMinutes:60},volume:{minRowsPerRun:2,maxDropPercent:50},schema:{maxBreakingChanges:0},quality:{maxIssueCount:0}};
+export const sloConfigVersion='b'.repeat(64);
+export const sloChecks=[
+  {kind:'freshness',status:'pass',code:'WITHIN_MAX_AGE',reason:'最近成功运行距今 10 分钟，未超过上限 60 分钟。',runId,observed:10,threshold:60},
+  {kind:'volume',status:'fail',code:'ROW_COUNT_BELOW_MIN',reason:'最近成功运行 1 行，低于下限 2 行。',runId,observed:1,threshold:2},
+  {kind:'schema',status:'pass',code:'WITHIN_SCHEMA_BOUNDS',reason:'最近一次运行的契约比较发现 0 项破坏性变更（上限 0）。',runId,observed:0,threshold:0},
+  {kind:'quality',status:'unknown',code:'QUALITY_NOT_EVALUATED',reason:'尚无质量评估，不能视为通过。'},
+];
+export const sloEvaluation={evaluatedAt:'2026-11-05T01:00:00Z',overall:'fail',checks:sloChecks,configVersion:sloConfigVersion,comparison:{newFailures:['volume'],resolved:[]}};
+export const sloEvaluationResult={...sloEvaluation,datasetRevision:1};
+export const sloPreviousEvaluation={evaluatedAt:'2026-11-05T00:00:00Z',overall:'unknown',configVersion:sloConfigVersion,checks:[{kind:'freshness',status:'unknown',code:'NO_SUCCESSFUL_RUN',reason:'尚无成功运行，无法判断数据新鲜度。'}]};
+export const sloEvaluationList={latest:sloEvaluationResult,history:[sloPreviousEvaluation,sloEvaluation]};
+export const sloDataset={...dataset,slo:sloConfig,sloEvaluation:{overall:'fail',evaluatedAt:sloEvaluation.evaluatedAt,stale:false}};
+export const sloDatasetDetail={...datasetDetail,dataset:sloDataset};

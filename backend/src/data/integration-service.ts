@@ -87,6 +87,8 @@ export class DataIntegrationServiceImpl implements DataIntegrationService {
  rows:DataIntegrationService['rows']=(id,input)=>this.repo.rows(id,input);
  runQualityCheck:DataIntegrationService['runQualityCheck']=(id,input)=>this.repo.runQualityCheck(id,input);
  qualityCheck:DataIntegrationService['qualityCheck']=id=>this.repo.latestQualityCheck(id);
+ runSloEvaluation:DataIntegrationService['runSloEvaluation']=(id,input)=>this.repo.runSloEvaluation(id,input);
+ sloEvaluations:DataIntegrationService['sloEvaluations']=id=>this.repo.sloEvaluations(id);
  importFiles:DataIntegrationService['importFiles']=(input,signal)=>this.repo.importFiles(input,signal);
  getRun:DataIntegrationService['getRun']=async id=>{integrationUuid(id);await this.runStore.getRun(id);await this.repo.recoverExpiredRuns();return this.runStore.getRun(id);};
  inspectSource:DataIntegrationService['inspectSource']=async(id,input,signal)=>{

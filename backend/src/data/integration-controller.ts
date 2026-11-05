@@ -39,6 +39,8 @@ export function dataIntegrationController(resolve:(request:any)=>DataIntegration
   @Get('datasets/:id/rows') rows(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>){return resolve(r).rows(id,q);}
   @Post('datasets/:id/quality-checks') @HttpCode(200) runQualityCheck(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>,@Body() input:any){noQuery(q);return resolve(r).runQualityCheck(id,input);}
   @Get('datasets/:id/quality-checks') latestQualityCheck(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>){noQuery(q);return resolve(r).qualityCheck(id);}
+  @Post('datasets/:id/slo-evaluations') @HttpCode(200) runSloEvaluation(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>,@Body() input:any){noQuery(q);return resolve(r).runSloEvaluation(id,input);}
+  @Get('datasets/:id/slo-evaluations') latestSloEvaluation(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>){noQuery(q);return resolve(r).sloEvaluations(id);}
   @Post('datasets/:id/runs') @HttpCode(200) startRun(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>,@Body() input:any){noQuery(q);return resolve(r).startRun(id,input);}
   @Get('runs') listRuns(@Req() r:any,@Query() q:Record<string,unknown>){return resolve(r).runs(runsQuery(q));}
   @Get('runs/:id') getRun(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>){noQuery(q);return resolve(r).getRun(id);}

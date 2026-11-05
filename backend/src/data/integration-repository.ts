@@ -3,7 +3,7 @@ import {sql} from 'drizzle-orm';
 import type {RuntimeConfig} from '../config.ts';
 import {DomainError} from '../ontology/domain.ts';
 import {checkCredential} from '../shared/domain.ts';
-import type {DataContractComparison,DataDatasetContract,DataDatasetDetail,DataDatasetInput,DataHttpSourceInput,DataIncrementalConfig,DataQualityCheck,DataQualityCheckResult,DataQualityPolicy,DataQualityRule,DataSourceInspection,DataFileImportInput,DataFileImportResult,DataSourceList,DataHttpSource,DataPostgresSourceInput,DataPostgresSourceList,DataPostgresSource,DataPostgresSelection,DataPostgresTable} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
+import type {DataContractComparison,DataDatasetContract,DataDatasetDetail,DataDatasetInput,DataHttpSourceInput,DataIncrementalConfig,DataQualityCheck,DataQualityCheckResult,DataQualityPolicy,DataQualityRule,DataSourceInspection,DataFileImportInput,DataFileImportResult,DataSourceList,DataHttpSource,DataPostgresSourceInput,DataPostgresSourceList,DataPostgresSource,DataPostgresSelection,DataPostgresTable,DataSloEvaluation,DataSloEvaluationList,DataSloEvaluationResult} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
 import {parseRecognitionFiles} from '../recognition/parser.ts';
 import {persistParsedData,boundedRecognitionFile,storedDataSet,parsedDataSetId} from './file-store.ts';
 import {assetIdentity,rowsQuery,visibleColumns,projectRows,dataPermission} from './domain.ts';
@@ -13,12 +13,14 @@ import {connectorCatalog,connectorCapability,connectorRef,sourceCapability,sourc
 import {datasetSchemaSnapshot,validateIncrementalConfig} from './postgres-incremental.ts';
 import {advanceContract,compareContract,contractHistoryAfter,createContract,datasetStructureSnapshot,describeContractChanges,fieldsSnapshot,postgresSnapshot,schemaSnapshot,type DataContractSnapshot} from './dataset-contract.ts';
 import {QUALITY_CHECK_BYTES,compareQualityChecks,enabledQualityRules,evaluateQualityRules,qualityCheckSize,qualityReferenceValues,qualityRulesVersion,validateQualityColumns,validateQualityRulesShape,type QualityRow} from './dataset-quality.ts';
+import {compareSloEvaluations,evaluateSlo,sloConfigVersion,sloHistoryAfter,validateSloConfig,type SloEvaluationState} from './dataset-slo.ts';
+import {recordSloBreach} from '../observability/metrics.ts';
 import {IntegrationStore,type IntegrationConnection} from './integration-store.ts';
 import {assertHttpCredentialScope} from './integration-access.ts';
 import type {VerifiedIdentity} from '../identity/service.ts';
 import type {PersistedCurrentSessionEvidence} from '../identity/current-session.ts';
 import {dataSessionEvidence} from './integration-session.ts';
-import {integrationHash,integrationObject,integrationUuid,integrationDatasetId,integrationRevision,integrationConflict,integrationInvalid,newDatasetId,integrationRecords as rows,integrationLimits,sourceView,datasetView,runView,storedDatasetInput,type SourceRow,type DatasetRow,type DatasetPayload,type RunRow,type ScheduleState,datasetSchedules} from './integration-records.ts';
+import {integrationHash,integrationObject,integrationUuid,integrationDatasetId,integrationRevision,integrationConflict,integrationInvalid,newDatasetId,integrationRecords as rows,integrationLimits,sourceView,datasetView,runView,storedDatasetInput,type SourceRow,type DatasetRow,type DatasetPayload,type RunRow,type RunCheckpoint,type ScheduleState,datasetSchedules} from './integration-records.ts';
 
 /** Contract ids are JSON Pointers for HTTP datasets and column names for PostgreSQL datasets. */
 function runFieldIndex(run:RunRow):Map<string,number>{
@@ -146,7 +148,8 @@ export class DataIntegrationRepository extends IntegrationStore {
    const contractState=this.contractState(old,input,connector.table??null,new Date().toISOString());
    const structure=this.structureSnapshot(old,input,connector.table??null),quality=await this.qualityConfig(tx,input,old,structure);
    // The last evaluation is kept as evidence; its rule/structure version marks it stale after a change.
-   const payload:DatasetPayload={...storedDatasetInput(input),qualityRules:quality.rules,qualityPolicy:quality.policy,...(old.payload.qualityCheck?{qualityCheck:old.payload.qualityCheck}:{}),...(connector.incremental?{incremental:connector.incremental}:{}),...(schema?{schema}:{}),...(checkpoint?{checkpoint}:{}),contract:contractState.contract,contractHistory:contractState.history,contractCheck:contractState.check};
+   // Evaluations are kept as evidence; the summary is hidden unless the dataset still has SLO config.
+   const payload:DatasetPayload={...storedDatasetInput(input),qualityRules:quality.rules,qualityPolicy:quality.policy,...(old.payload.qualityCheck?{qualityCheck:old.payload.qualityCheck}:{}),...(old.payload.sloEvaluation?{sloEvaluation:old.payload.sloEvaluation}:{}),...(old.payload.sloHistory?.length?{sloHistory:old.payload.sloHistory}:{}),...(connector.incremental?{incremental:connector.incremental}:{}),...(schema?{schema}:{}),...(checkpoint?{checkpoint}:{}),contract:contractState.contract,contractHistory:contractState.history,contractCheck:contractState.check};
    await tx.execute(sql`update metaontoos_data.integration_datasets set payload=${JSON.stringify(payload)}::jsonb,revision=revision+1,updated_at=now() where workspace_id=${this.config.workspaceId} and id=${id} and revision=${revision}`);return this.detailInTransaction(tx,state,await this.dataset(tx,id));
   },true);
  }
@@ -242,6 +245,43 @@ export class DataIntegrationRepository extends IntegrationStore {
    const dataset=await this.dataset(tx,id),check=dataset.payload.qualityCheck;
    if(!check)throw new DomainError('数据集尚未完成质量评估。',404,'QUALITY_CHECK_NOT_FOUND');
    return {...check,datasetRevision:Number(dataset.revision)};
+  });
+ }
+ /**
+  * Point-in-time evaluation of the configured SLO thresholds. Business data, runs and the
+  * materialized version are only read; the dataset revision advances under CAS to store the
+  * bounded evaluation and history in the payload (no migration). A dataset without `slo` is
+  * rejected instead of being reported as passing.
+  */
+ async runSloEvaluation(id:string,value:unknown):Promise<DataSloEvaluationResult>{
+  integrationDatasetId(id);const input=integrationObject(value,['revision']),revision=integrationRevision(input.revision);
+  const result=await this.transaction('write',async tx=>{
+   const dataset=await this.dataset(tx,id,true);
+   if(Number(dataset.revision)!==revision)integrationConflict();
+   const config=validateSloConfig(dataset.payload.slo);
+   if(!config)throw new DomainError('数据集尚未配置资产级 SLO，未执行评估。',409,'SLO_CONFIG_REQUIRED');
+   const success=rows<{id:string;row_count:number;finished_at:string|Date}>(await tx.execute(sql`select id,row_count,finished_at from metaontoos_data.integration_runs where workspace_id=${this.config.workspaceId} and dataset_id=${id} and status='succeeded' and complete=true and finished_at is not null order by finished_at desc,id desc limit 2`));
+   const [latest]=rows<{id:string;checkpoint:RunCheckpoint}>(await tx.execute(sql`select id,checkpoint from metaontoos_data.integration_runs where workspace_id=${this.config.workspaceId} and dataset_id=${id} order by started_at desc,id desc limit 1`));
+   const evidence=success.map(row=>({id:row.id,finishedAt:new Date(row.finished_at).toISOString(),rowCount:Number(row.row_count)}));
+   const state:SloEvaluationState={now:new Date().toISOString(),lastSuccess:evidence[0],previousSuccess:evidence[1],...(latest?{latestRun:{id:latest.id,...(latest.checkpoint.contract?{contract:latest.checkpoint.contract}:{}),...(latest.checkpoint.drift?{drift:latest.checkpoint.drift}:{})}}:{}),...(dataset.payload.qualityCheck?{qualityCheck:dataset.payload.qualityCheck}:{}),qualityRules:dataset.payload.qualityRules??[],structureVersion:dataset.payload.contract?.version??0};
+   const evaluation=evaluateSlo(config,state),previous=dataset.payload.sloEvaluation,comparison=compareSloEvaluations(previous,evaluation);
+   const record:DataSloEvaluation={evaluatedAt:state.now,overall:evaluation.overall,checks:evaluation.checks,configVersion:sloConfigVersion(config),...(comparison?{comparison}:{})};
+   const payload:DatasetPayload={...dataset.payload,slo:config,sloEvaluation:record,sloHistory:sloHistoryAfter(previous,dataset.payload.sloHistory??[],record)};
+   const [updated]=rows<DatasetRow>(await tx.execute(sql`update metaontoos_data.integration_datasets set payload=${JSON.stringify(payload)}::jsonb,revision=revision+1,updated_at=now() where workspace_id=${this.config.workspaceId} and id=${id} and revision=${revision} returning *`));
+   if(!updated)integrationConflict();
+   return {...record,datasetRevision:Number(updated.revision)};
+  },true);
+  for(const item of result.checks)if(item.status==='fail')recordSloBreach(item.kind);
+  return result;
+ }
+ /** Latest evaluation plus bounded newest-last history; a dataset without configuration is empty. */
+ sloEvaluations(id:string):Promise<DataSloEvaluationList>{
+  integrationDatasetId(id);
+  return this.transaction('read',async tx=>{
+   const dataset=await this.dataset(tx,id);
+   if(!dataset.payload.slo)return {latest:null,history:[]};
+   const history=dataset.payload.sloHistory??[],latest=dataset.payload.sloEvaluation;
+   return {latest:latest?{...latest,datasetRevision:Number(dataset.revision)}:null,history};
   });
  }
  /** The structure this save would publish; a stopped dataset keeps its pinned baseline when possible. */
