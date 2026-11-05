@@ -206,6 +206,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   @Controller('api/ontology')
   class OntologyController {
     @Get('model') load(@Req() request:IdentityRequest){return ontologyFor(request).load();}
+    @Get('modeling/registration-context') registrationContext(@Req() request:IdentityRequest){return ontologyFor(request).registrationContext();}
     @Get('mirror') mirror(@Req() request:IdentityRequest){return ontologyFor(request).kernelMirrorStatus();}
     @Post('model/publish') @HttpCode(200) async publishModel(@Req() request:IdentityRequest,@Body() input:unknown){
       const b=body(input);if(Object.keys(b).length!==1||!Object.hasOwn(b,'revision'))throw new DomainError('发布请求格式无效。',422,'INVALID_REQUEST');
@@ -347,7 +348,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
       const handler=context.getHandler();
       // Phase 4: the legacy preview/lineage HTTP routes are removed (no product consumer). The
       // repository keeps `preview`/`lineage` as internal methods for remaining service tests.
-      const read=[OntologyController.prototype.load,OntologyController.prototype.mirror,OntologyController.prototype.queryObject,OntologyController.prototype.queryMeasure,OntologyController.prototype.list,OntologyController.prototype.check,OntologyController.prototype.localSources,OntologyController.prototype.objectLocalSources].includes(handler as never);
+      const read=[OntologyController.prototype.load,OntologyController.prototype.registrationContext,OntologyController.prototype.mirror,OntologyController.prototype.queryObject,OntologyController.prototype.queryMeasure,OntologyController.prototype.list,OntologyController.prototype.check,OntologyController.prototype.localSources,OntologyController.prototype.objectLocalSources].includes(handler as never);
       await sharedFor(request).authorize('ontology',read?'read':'write');
       if(!read)assertLegacyWritable();
     }

@@ -20,10 +20,10 @@ test('the catalog page keeps its test id but leaves the DATA main marker to the 
 });
 
 test('data page offers actual upload/task registration and refreshes catalog after confirmed save',async()=>{
- let lists=0;const data=service({list:async()=>{lists++;return catalog;}}),recognition={},ontology={};
- const page=driver.mount(driver.DataPage,{service:data,recognition,ontology,recoveryKey:'test-account'});await page.flush();
+ let lists=0;const data=service({list:async()=>{lists++;return catalog;}}),recognition={},registrationContext={};
+ const page=driver.mount(driver.DataPage,{service:data,recognition,registrationContext,recoveryKey:'test-account'});await page.flush();
  const open=dataButton(page.tree,'上传与登记');assert.ok(open,'data center must expose the registration entry');open.props.onClick();await page.flush();
- const panel=findDataElement(page.tree,e=>e.type?.name==='DataRegistrationPanel');assert.ok(panel);assert.equal(panel.props.recognition,recognition);assert.equal(panel.props.ontology,ontology);panel.props.onSaved();await page.flush();assert.equal(lists,2);page.unmount();
+ const panel=findDataElement(page.tree,e=>e.type?.name==='DataRegistrationPanel');assert.ok(panel);assert.equal(panel.props.recognition,recognition);assert.equal(panel.props.context,registrationContext);assert.equal(panel.props.ontology,undefined,'the panel no longer receives a legacy ontology loader');panel.props.onSaved();await page.flush();assert.equal(lists,2);page.unmount();
 });
 
 test('asset changes abort the old detail request and late responses cannot replace the selected asset',async()=>{

@@ -12,6 +12,8 @@ const METHODS = [
   [/^\/recognition\/tasks\/[A-Za-z0-9_-]{1,100}$/, ['GET']],
   [/^\/recognition\/tasks\/[A-Za-z0-9_-]{1,100}\/(?:draft|prepare|start|analyze|candidates|cancel|adopt)$/, ['POST']],
   [/^\/modeling\/(?:command|check)$/, ['POST']],
+  // Read-only registration head: internal auto-* draft first, else active published model.
+  [/^\/modeling\/registration-context$/, ['GET']],
   [/^\/modeling\/local-sources(?:\/[A-Za-z0-9_-]{1,200})?$/, ['GET']],
   [/^\/model$/, ['GET','PUT']], [/^\/mirror$/, ['GET']], [/^\/model\/publish$/, ['POST']],
   [/^\/import$/, ['POST']], [/^\/drafts$/, ['GET','POST']],

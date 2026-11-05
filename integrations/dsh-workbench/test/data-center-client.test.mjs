@@ -71,9 +71,9 @@ test('the actual DATA entry mounts the integration page and both real services u
  while(pending.length){const node=pending.pop();if(Array.isArray(node))pending.push(...node);else if(node?.props){if(node.type===f.DataPage)assetPage=node;pending.push(node.props.children);}}
  assert.ok(assetPage,'the combined center must retain its file asset entry');
  assert.ok(page.props.recognition,'the actual DATA entry must provide file recognition');
- assert.ok(page.props.ontology,'the actual DATA entry must provide the ontology registration context');
+ assert.ok(page.props.registrationContext,'the actual DATA entry must provide the registration context service');
  assert.equal(assetPage.props.recognition,page.props.recognition);
- assert.equal(assetPage.props.ontology,page.props.ontology);
+ assert.equal(assetPage.props.registrationContext,page.props.registrationContext);
  assert.equal(assetPage.props.recoveryKey,'account:a:principal-a');
  assert.deepEqual(await page.props.service.list(),catalog);assert.deepEqual(await page.props.integration.sources(),sourceList);
  assert.deepEqual(await page.props.semantic.status(),{engine:'neo4j',state:'ready'});

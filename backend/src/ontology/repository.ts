@@ -379,6 +379,24 @@ export class OntologyRepository {
     return row.snapshot;
   }
   load():Promise<OntologySnapshot> {return this.transaction(async(_tx,snapshot)=>snapshot,'read');}
+  /**
+   * Read-only registration context: the revision the registration CAS compares against (PostgreSQL
+   * workspace revision) plus the current internal working-model head.
+   *
+   * Head order follows the internal change channel (D7): the reserved `auto-*` draft the outbox is
+   * appending to, else the active published model. A workspace without either head is an explicit
+   * error instead of a legacy snapshot fallback — data registration must never confirm against a
+   * frozen copy. No write, no graph mutation.
+   */
+  async registrationContext():Promise<{revision:number;modelId:string;version:string;digest:string;source:'internal-draft'|'active-published';model:OntologyModel;readAt:string}>{
+   if(!this.config.ontologyKernel)throw new DomainError('语义内核未配置，无法读取注册上下文。',503,'KERNEL_NOT_CONFIGURED');
+   const snapshot=await this.load();
+   const draft=await this.internalDraft();
+   if(draft)return {revision:snapshot.revision,modelId:this.config.workspaceId,version:draft.version,digest:draft.record.digest,source:'internal-draft',model:snapshot.model,readAt:new Date().toISOString()};
+   const active=await this.activeModelRecord();
+   if(active)return {revision:snapshot.revision,modelId:this.config.workspaceId,version:active.definition.version,digest:active.digest,source:'active-published',model:snapshot.model,readAt:new Date().toISOString()};
+   throw new DomainError('当前工作模型没有可读取的 head，请先发布模型或检查内核同步。',503,'MODEL_HEAD_UNAVAILABLE');
+  }
   async queryObject(input:unknown){
     const query=validateObjectQuery(input);
     return this.withBoundObjectReader({objectId:query.objectId,mode:query.mode,...(query.version===undefined?{}:{version:query.version})},async(reader,tx,snapshot)=>{

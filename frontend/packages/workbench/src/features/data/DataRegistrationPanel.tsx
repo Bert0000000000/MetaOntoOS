@@ -1,27 +1,27 @@
 import React,{useEffect,useRef,useState} from 'react';
 import type {DataService,RegisterParsedFilesInput,ParsedFilesRegistration} from '../../contracts/data.ts';
 import type {RecognitionService,RecognitionTask,RecognitionSelection} from '../../contracts/recognition.ts';
-import type {OntologyService,OntologySnapshot} from '../../contracts/ontology.ts';
+import type {RegistrationContext,RegistrationContextService} from '../../contracts/registration-context.ts';
 import {useWorkbenchUI} from '../../ui/WorkbenchUI';
 import {validateUpload,recognitionRanges,recognitionRangeError} from '../ontology/recognition/review-state.ts';
 
 type State='ready'|'busy'|'saved'|'error'|'unknown';
-type Props={service:DataService;recognition:RecognitionService;ontology:OntologyService;recoveryKey?:string;onSaved:()=>void;onClose:()=>void};
+type Props={service:DataService;recognition:RecognitionService;context:RegistrationContextService;recoveryKey?:string;onSaved:()=>void;onClose:()=>void};
 const message=(error:unknown)=>error instanceof Error?error.message:'数据服务暂不可用。';
 /** Upload and conversation tasks share the same parsed-data registration command. */
-export function DataRegistrationPanel({service,recognition,ontology,recoveryKey,onSaved,onClose}:Props){
+export function DataRegistrationPanel({service,recognition,context,recoveryKey,onSaved,onClose}:Props){
  const {Button,Input,Modal}=useWorkbenchUI();
- const ownerRef=useRef({service,recognition,ontology});
- if(ownerRef.current.service!==service||ownerRef.current.recognition!==recognition||ownerRef.current.ontology!==ontology)ownerRef.current={service,recognition,ontology};
+ const ownerRef=useRef({service,recognition,context});
+ if(ownerRef.current.service!==service||ownerRef.current.recognition!==recognition||ownerRef.current.context!==context)ownerRef.current={service,recognition,context};
  const owner=ownerRef.current,abortRef=useRef<AbortController|null>(null);
- const [visibleOwner,setVisibleOwner]=useState(owner),[tasks,setTasks]=useState<RecognitionTask[]>([]),[taskId,setTaskId]=useState(''),[task,setTask]=useState<RecognitionTask|null>(null),[snapshot,setSnapshot]=useState<OntologySnapshot|null>(null);
+ const [visibleOwner,setVisibleOwner]=useState(owner),[tasks,setTasks]=useState<RecognitionTask[]>([]),[taskId,setTaskId]=useState(''),[task,setTask]=useState<RecognitionTask|null>(null),[snapshot,setSnapshot]=useState<RegistrationContext|null>(null);
  const [files,setFiles]=useState<File[]>([]),[selected,setSelected]=useState<RegisterParsedFilesInput['files']>([]),[ranges,setRanges]=useState<RecognitionSelection[]>([]),[state,setState]=useState<State>('ready'),[error,setError]=useState('');
  const pending=useRef<RegisterParsedFilesInput|null>(null),uploadRequest=useRef<{key:string;id:string}|null>(null);
  const receiptReadback=useRef(false);
  const current=()=>ownerRef.current===owner&&!abortRef.current?.signal.aborted;
  const storageKey=recoveryKey?'metaontoos-data-registration:'+recoveryKey:null;
  function remember(input:RegisterParsedFilesInput|null){pending.current=input;if(!input)receiptReadback.current=false;if(storageKey)try{if(input)sessionStorage.setItem(storageKey,JSON.stringify(input));else sessionStorage.removeItem(storageKey);}catch{/* In-memory retry remains available. */}}
- function accept(value:RecognitionTask,model:OntologySnapshot){
+ function accept(value:RecognitionTask,model:RegistrationContext){
   setTask(value);setTaskId(value.id);setSnapshot(model);
   setSelected(value.files.filter(f=>f.status==='parsed').map(f=>({fileId:f.id,sheets:f.tables.map(t=>t.sheet),includeDocument:f.blocks.length>0})).filter(f=>f.sheets.length||f.includeDocument));
   setRanges(recognitionRanges(value));
@@ -31,14 +31,14 @@ export function DataRegistrationPanel({service,recognition,ontology,recoveryKey,
   if(storageKey)try{const raw=sessionStorage.getItem(storageKey);if(raw&&raw.length<=16384){const input=JSON.parse(raw) as RegisterParsedFilesInput;if(typeof input.taskId==='string'&&typeof input.requestId==='string'){pending.current=input;setTaskId(input.taskId);setState('unknown');setError('上次登记结果未知，请重试原登记请求并读回确认。');}}}catch{/* Invalid local recovery never supplies authority. */}
   void recognition.list(abort.signal).then(value=>{if(current())setTasks(value);},reason=>{if(current())setError(message(reason));});
   return()=>{abort.abort();};
- },[service,recognition,ontology,recoveryKey]);
+ },[service,recognition,context,recoveryKey]);
  async function run(action:()=>Promise<void>){
   if(state==='busy')return;setState('busy');setError('');
   try{await action();if(current())setState(previous=>previous==='busy'?'ready':previous);}
   catch(reason){if(!current())return;const failure=reason as {status?:number};const unknown=Boolean(pending.current)&&(receiptReadback.current||!failure.status||failure.status>=500);setState(unknown?'unknown':'error');setError((unknown?(receiptReadback.current?'登记已返回成功回执，后续读回未完成；保留原请求，请重试确认。 ':'登记结果未知；保留原请求，请重试确认。 '):'')+(failure.status===401?'登录已失效，请重新登录。':failure.status===403?'当前账号没有登记所需的本体写入和完整数据读写权限。':message(reason)));if(!unknown)remember(null);}
  }
  async function open(id:string){
-  const signal=abortRef.current!.signal,[value,model]=await Promise.all([recognition.get(id.trim(),signal),ontology.load(signal)]);
+  const signal=abortRef.current!.signal,[value,model]=await Promise.all([recognition.get(id.trim(),signal),context.load(signal)]);
   if(current()){accept(value,model);remember(null);}
  }
  async function upload(){
@@ -46,11 +46,11 @@ export function DataRegistrationPanel({service,recognition,ontology,recoveryKey,
   if(uploadRequest.current?.key!==key)uploadRequest.current={key,id:crypto.randomUUID()};
   const encoded=await Promise.all(files.map(async file=>{const bytes=new Uint8Array(await file.arrayBuffer());let text='';for(let i=0;i<bytes.length;i+=32768)text+=String.fromCharCode(...bytes.subarray(i,i+32768));return {name:file.name,base64:btoa(text)};}));
   const signal=abortRef.current!.signal,value=await recognition.create({entry:'upload',files:encoded,requestId:uploadRequest.current!.id},signal);
-  const model=await ontology.load(signal);if(current()){accept(value,model);setFiles([]);uploadRequest.current=null;}
+  const model=await context.load(signal);if(current()){accept(value,model);setFiles([]);uploadRequest.current=null;}
  }
  async function prepare(){
   const invalid=recognitionRangeError(ranges);if(invalid)throw Error(invalid);
-  const signal=abortRef.current!.signal,value=await recognition.prepare(task!.id,{revision:task!.revision,selections:ranges},signal),model=await ontology.load(signal);
+  const signal=abortRef.current!.signal,value=await recognition.prepare(task!.id,{revision:task!.revision,selections:ranges},signal),model=await context.load(signal);
   if(current())accept(value,model);
  }
  async function register(){
@@ -60,7 +60,7 @@ export function DataRegistrationPanel({service,recognition,ontology,recoveryKey,
   if(!current())return;
   receiptReadback.current=true;
   // A receipt alone is not a UI success. Confirm the current source metadata and canonical assets.
-  const model=await ontology.load(signal);
+  const model=await context.load(signal);
   if(!current())return;
   if(model.revision<result.modelRevision)throw Error('本体修订读回过旧，无法确认登记结果。');
   for(const file of result.registered){

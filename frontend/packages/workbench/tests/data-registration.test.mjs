@@ -11,7 +11,7 @@ const receipt=input=>({requestId:input.requestId,taskId:task.id,taskRevision:3,m
 const change=(page,name,value)=>findDataElement(page.tree,e=>e.props.name===name).props.onChange({target:{value}});
 function fixture(overrides={}){
  let committed=false;const calls=[],saved=[];
- const props={service:{get:async()=>({asset:{id:dataset+'.t.Q1NW',datasetId:dataset,status:'active'}}),register:async input=>{calls.push(input);committed=true;return receipt(input);}},recognition:{list:async()=>[task],get:async()=>task,create:async()=>task},ontology:{load:async()=>committed?registered:snapshot},onSaved:()=>saved.push(true),onClose(){},...overrides};
+ const props={service:{get:async()=>({asset:{id:dataset+'.t.Q1NW',datasetId:dataset,status:'active'}}),register:async input=>{calls.push(input);committed=true;return receipt(input);}},recognition:{list:async()=>[task],get:async()=>task,create:async()=>task},context:{load:async()=>committed?registered:snapshot},onSaved:()=>saved.push(true),onClose(){},...overrides};
  return {props,calls,saved};
 }
 test('data center registration opens conversation task and confirms refreshed sources without adoption',async()=>{
@@ -24,7 +24,7 @@ test('data center registration opens conversation task and confirms refreshed so
 });
 test('unknown registration retries the same request and never reports success before readback',async()=>{
  let calls=[],read=false;const saved=[];
- const f=fixture({service:{get:async()=>({asset:{datasetId:dataset,status:'active'}}),register:async input=>{calls.push(input);if(calls.length===1)throw new TypeError('network disconnected');read=true;return receipt(input);}},ontology:{load:async()=>read?registered:snapshot},onSaved:()=>saved.push(true)});
+ const f=fixture({service:{get:async()=>({asset:{datasetId:dataset,status:'active'}}),register:async input=>{calls.push(input);if(calls.length===1)throw new TypeError('network disconnected');read=true;return receipt(input);}},context:{load:async()=>read?registered:snapshot},onSaved:()=>saved.push(true)});
  const page=driver.mount(driver.DataRegistrationPanel,f.props);await page.flush();change(page,'registration-task-id',task.id);await page.flush();dataButton(page.tree,'打开任务').props.onClick();await page.flush();dataButton(page.tree,'登记为本体来源').props.onClick();await page.flush();
  assert.match(dataText(page.tree),/结果未知/);assert.equal(saved.length,0);dataButton(page.tree,'重试原登记请求').props.onClick();await page.flush();assert.deepEqual(calls[0],calls[1]);assert.equal(saved.length,1);assert.match(dataText(page.tree),/已读回确认/);page.unmount();
 });
@@ -36,7 +36,7 @@ test('permission failure stays explicit and replaced service cannot display old 
 });
 test('successful receipt with failed refresh remains pending and replays instead of claiming no registration',async()=>{
  let calls=0,loads=0;const saved=[],inputs=[];
- const f=fixture({service:{register:async input=>{calls++;inputs.push(input);return receipt(input);},get:async()=>({asset:{datasetId:dataset,status:'active'}})},ontology:{load:async()=>{loads++;if(loads===2)throw Object.assign(Error('readback forbidden'),{status:403});return loads===1?snapshot:registered;}},onSaved:()=>saved.push(true)});
+ const f=fixture({service:{register:async input=>{calls++;inputs.push(input);return receipt(input);},get:async()=>({asset:{datasetId:dataset,status:'active'}})},context:{load:async()=>{loads++;if(loads===2)throw Object.assign(Error('readback forbidden'),{status:403});return loads===1?snapshot:registered;}},onSaved:()=>saved.push(true)});
  const page=driver.mount(driver.DataRegistrationPanel,f.props);await page.flush();change(page,'registration-task-id',task.id);await page.flush();dataButton(page.tree,'打开任务').props.onClick();await page.flush();dataButton(page.tree,'登记为本体来源').props.onClick();await page.flush();
  assert.match(dataText(page.tree),/已返回成功回执/);assert.equal(saved.length,0);dataButton(page.tree,'重试原登记请求').props.onClick();await page.flush();assert.deepEqual(inputs[0],inputs[1]);assert.equal(calls,2);assert.equal(saved.length,1);page.unmount();
 });

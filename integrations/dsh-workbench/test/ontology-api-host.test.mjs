@@ -94,12 +94,18 @@ test('unknown paths, method mismatch, excessive payload and no configuration fai
   assert.equal((await fetch(noConfig.url+prefix+'/model')).status,503);
 });
 test('only the two modeling endpoints are forwarded, preserving private identity binding',async t=>{
-  const seen=[];const upstream=await instance(async(req,res)=>{let body='';for await(const part of req)body+=part;seen.push({url:req.url,body:JSON.parse(body),authorization:req.headers.authorization});res.writeHead(200,{'Content-Type':'application/json'});res.end('{}');});t.after(()=>upstream.server.close());
+  const seen=[];const upstream=await instance(async(req,res)=>{let body='';for await(const part of req)body+=part;seen.push({url:req.url,body:body?JSON.parse(body):null,authorization:req.headers.authorization});res.writeHead(200,{'Content-Type':'application/json'});res.end('{}');});t.after(()=>upstream.server.close());
   let origin;const proxy=await instance(createOntologyApiHandler({config:{origin:upstream.url,token:'private-server-token'},authorize:()=>undefined,origin:()=>origin}));origin=proxy.url;t.after(()=>proxy.server.close());
   // Phase 4 removed the legacy preview route; command/check stay product endpoints.
   for(const path of ['command','check']) assert.equal((await fetch(origin+prefix+'/modeling/'+path,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'})).status,200);
   assert.equal((await fetch(origin+prefix+'/modeling/preview',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'})).status,404);
-  assert.equal(seen.length,2);assert.equal(seen[0].url,'/api/ontology/modeling/command');assert.equal(seen[0].authorization,'Bearer private-server-token');
+  // The read-only registration context is a fixed GET route with no query and no body.
+  assert.equal((await fetch(origin+prefix+'/modeling/registration-context')).status,200);
+  assert.equal(seen.at(-1).url,'/api/ontology/modeling/registration-context');
+  assert.equal(seen.at(-1).authorization,'Bearer private-server-token');
+  assert.equal((await fetch(origin+prefix+'/modeling/registration-context?modelId=other')).status,400);
+  assert.equal((await fetch(origin+prefix+'/modeling/registration-context',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'})).status,405);
+  assert.equal(seen.length,3);assert.equal(seen[0].url,'/api/ontology/modeling/command');
   assert.equal((await fetch(origin+prefix+'/modeling/arbitrary',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'})).status,404);
   assert.equal((await fetch(origin+prefix+'/modeling/check')).status,405);
   assert.equal((await fetch(origin+prefix+'/modeling/command?workspace=other',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'})).status,400);
