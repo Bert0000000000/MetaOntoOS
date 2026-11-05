@@ -1,0 +1,91 @@
+{
+  "generatedAt": "2026-11-05T18:44:57.495Z",
+  "origin": "http://127.0.0.1:3568",
+  "auth": "loopback GoTrue protocol FIXTURE (test double) — sessions/accounts only in one-off PostgreSQL; not enterprise SSO/production",
+  "checks": [
+    {
+      "name": "隔离平台可进入（loopback fixture 登录，固定实例零写）",
+      "status": "passed"
+    },
+    {
+      "name": "本体中心默认唯一工作台：无“既有建模”tab/按钮/legacy 工作区",
+      "status": "passed"
+    },
+    {
+      "name": "#ontology-object= 仍进唯一工作台（对象页/工作区，不落 legacy）",
+      "status": "passed"
+    },
+    {
+      "name": "#ontology-recognition 落在唯一工作台内识别面板（不落 legacy）",
+      "status": "passed"
+    },
+    {
+      "name": "#data-object= 导航到数据中心业务对象页（明确空态，不空白不旧页）",
+      "status": "passed"
+    },
+    {
+      "name": "#ontology-archive 只读归档 + “返回本体工作台”回工作台且清 hash",
+      "status": "passed"
+    },
+    {
+      "name": "全程无 legacy 文本/工作区，pageErrors=[]",
+      "status": "passed"
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "failedResponses": [],
+  "screenshots": [
+    "phase3-single-01-platform-home.png",
+    "phase3-single-02-workbench-default.png",
+    "phase3-single-03-ontology-object.png",
+    "phase3-single-04-recognition.png",
+    "phase3-single-05-data-object.png",
+    "phase3-single-06-archive.png",
+    "phase3-single-07-archive-back.png",
+    "phase3-single-08-refresh-workbench.png"
+  ],
+  "steps": {
+    "defaultEntry": {
+      "heading": "本体工作台",
+      "legacyButton": 0,
+      "legacyRegion": 0,
+      "oldCenterNav": 0,
+      "bodyExcerpt": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 工作区 个人工作区 新会话 工作台操作员 官方网站 更多 NEO4J · 模型定义 本体工作台 打开内核模型版本，在对象主线工作台编辑对象、属性、关系、动作编排、来源绑定与语义；保存与发布只经语义内核命令。 新建模型 识别候选审核 模型版本 刷新目录 正在读取模型目录… 从一个模型开始 选择左侧模型版本，或新建模型。已发布版本与指定修订历史均只读；编辑前请复制新版本。 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 请选择模型"
+    },
+    "ontologyObject": {
+      "objectId": "partner",
+      "workbenchVisible": true,
+      "objectVisible": true
+    },
+    "recognition": {
+      "panelText": "本体中心 · 文件辅助建模 识别候选审核 读取识别任务的文件、候选定义与来源证据；采纳只经内核模型变更命令写入内部 draft，不在此发布。 × 识别任务 任务与候选数据来自识别服务，模型写入走内核命令。 暂无可审核的识别任务。 选择一个识别任务 从左侧选择任务查看文件、候选定义与来源证据。也可以用 #ontology-recognition=<taskId> 直接打开。 采纳只经内核 adoptRecognitionCandidates 命令；不调用旧识别直写草稿接口。 关闭识别审核",
+      "panelHasWriteControls": 0
+    },
+    "dataObject": {
+      "objectId": "partner",
+      "panel": "DATA",
+      "bodyExcerpt": "数据目录 数据接入 业务对象 待处理 数据运算 运行记录 数据服务 添加数据 数据中心 / 业务对象 业务对象 按已发布模型查看业务对象与关系，追溯每项记录来自哪份数据；字段与历史数据均遵守当前权限。 重新读取 本体权威存储 · 已就绪 无法打开深层链接对象：深层链接的对象不存在或当前身份不可读取。 · OBJECT_NOT_READABLE 已发布模型／版本 p1-e2e-d7c339b0f2 · 22 · 当前版本 对象关系 每页 10 20 50 全部类型 partner work-item resource object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0 object-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88 object-excel-demo-device-1015 objec"
+    },
+    "archive": {
+      "hasBackButton": true,
+      "bodyExcerpt": "返回本体工作台 既有建模已冻结为只读归档；旧写入口返回 410，数据可在此查阅或由导出脚本导出。 旧建模归档 只读归档：既有建模的用户写入通道已冻结，数据保留用于查阅与导出，不能在此修改。 归档摘要 当前归档修订 0 · 更新于 2026-11-05T18:45:03.391Z。 业务对象 33 对象属性 211 关系类型 38 动作 1 编排 1 数据源绑定 35 规则 3 身份规则 3 取值规则 9 语义 10 对象级发布 3 来源 5 创建草稿 0 识别任务 0 对象级发布与版本 1.0 · 整模型 · 历史 · 2026-10-14T01:00:00.000Z v1.0 · object-poc-material · formal · 2026-10-16T04:56:24.045Z 1.0.0 · object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0 · formal · 2026-10-26T02:39:14.762Z 创建草稿 没有创建草稿记录。 识别任务 没有识别任务记录。 导出与一致性清单 旧建模数据不删除。只读导出脚本"
+    },
+    "archiveReturn": {
+      "hashAfterBack": "",
+      "workbenchVisible": true
+    },
+    "archiveRefresh": {
+      "hash": "",
+      "workbenchVisible": true,
+      "archiveVisible": false
+    }
+  },
+  "legacyTextViolations": [],
+  "limitations": [
+    "本机等价验收：认证边界为 loopback GoTrue 测试协议 fixture，不代表企业 SSO/生产 GoTrue；本体/数据中心/归档链路与后端均为真实隔离实例。",
+    "固定实例 3103/3104 未重启未写入；固定 Supabase/固定 PG 未写入。"
+  ],
+  "finishedAt": "2026-11-05T18:45:33.495Z",
+  "ok": true
+}
