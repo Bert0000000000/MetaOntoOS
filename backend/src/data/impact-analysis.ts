@@ -227,6 +227,7 @@ export function impactRequest(id:unknown,input:unknown):ImpactRequest {
 }
 
 export function impactServiceRequest(input:ImpactRequest):ImpactRequest {
+ if(!input||typeof input!=='object'||Array.isArray(input))throw new DomainError('影响分析请求格式无效。',422,'INVALID_DATA_REQUEST');
  const assetId=input.assetId,datasetId=input.datasetId;
  if((assetId===undefined)===(datasetId===undefined))throw new DomainError('请提供数据资产或数据集标识。',422,'INVALID_DATA_REQUEST');
  if(assetId!==undefined)decodeAssetIdentity(assetId);
