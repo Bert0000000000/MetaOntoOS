@@ -2,7 +2,7 @@ import {readOntologyApiConfig,sessionCookieHeader} from './ontology-api-host.mjs
 import {readRequestBody,closeIncompleteRequest} from './recognition-body.mjs';
 
 const prefix='/metaontoos-platform/data-api';
-const requestBytes=16*1024,importBytes=24*1024*1024,operationBytes=64*1024,platformRecordBytes=64*1024,modelImpactBytes=512*1024,responseBytes=2*1024*1024;
+const requestBytes=16*1024,metadataProposalBytes=24*1024,importBytes=24*1024*1024,operationBytes=64*1024,platformRecordBytes=64*1024,modelImpactBytes=512*1024,responseBytes=2*1024*1024;
 const requestJsonDepth=32,responseJsonDepth=requestJsonDepth+8;
 const identityHeader=/^(?:x-(?:account|user|workspace|operator|principal|tenant|role)(?:-|$)|x-forwarded-|forwarded$)/i;
 const identityFields=new Set(['workspace','workspaceid','account','accountid','user','userid','operator','operatorid','principal','principalid','tenant','tenantid','role','roles','identity','capabilities']);
@@ -33,11 +33,13 @@ const integrationRoutes=[
  [/^\/integration\/datasets\/[a-f0-9]{64}\/rows$/,['GET'],'integrationRows'],
  [/^\/integration\/datasets\/[a-f0-9]{64}\/partitions$/,['GET'],'integrationPartitions'],
  [/^\/integration\/datasets\/[a-f0-9]{64}\/backfills$/,['GET','POST'],'integrationBackfills'],
+ [/^\/integration\/backfills$/,['GET'],'integrationBackfills'],
  [new RegExp('^/integration/backfills/'+uuid+'$'),['GET']],
  [new RegExp('^/integration/backfills/'+uuid+'/(?:retry|cancel)$'),['POST'],'integrationBackfillAction'],
  [/^\/integration\/datasets\/[a-f0-9]{64}\/quality-checks$/,['GET','POST']],
  [/^\/integration\/datasets\/[a-f0-9]{64}\/slo-evaluations$/,['GET','POST']],
  [/^\/integration\/runs$/,['GET'],'integrationRuns'],
+ [new RegExp('^/integration/runs/'+uuid+'/evidence$'),['GET']],
  [new RegExp('^/integration/runs/'+uuid+'$'),['GET']],
  [new RegExp('^/integration/runs/'+uuid+'/(?:cancel|resume)$'),['POST']],
  // OpenLineage outbox: bounded list/export and one fixed replay action. Export is matched before
@@ -47,6 +49,14 @@ const integrationRoutes=[
  [new RegExp('^/integration/events/'+uuid+'$'),['GET'],'integrationEvent'],
  [new RegExp('^/integration/events/'+uuid+'/replay$'),['POST'],'integrationEventReplay'],
  [/^\/integration\/imports$/,['POST'],'integrationImport'],
+ // Metadata change governance: proposals plus the append-only log and derived projection.
+ [/^\/metadata-changes\/proposals$/,['GET','POST'],'metadataProposals'],
+ [new RegExp('^/metadata-changes/proposals/'+uuid+'$'),['GET'],'metadataProposal'],
+ [new RegExp('^/metadata-changes/proposals/'+uuid+'/(?:approve|reject|apply)$'),['POST'],'metadataProposalAction'],
+ [/^\/metadata-changes\/rebuild$/,['POST'],'metadataRebuild'],
+ [/^\/metadata-changes\/log$/,['GET'],'metadataLog'],
+ [new RegExp('^/metadata-changes/log/'+uuid+'/replay$'),['POST'],'metadataLogReplay'],
+ [/^\/metadata-changes\/projects$/,['GET'],'metadataProjects'],
 ];
 const utf8=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true});
 
@@ -74,6 +84,11 @@ function route(path){
  if(record&&validSemanticId(record[1])&&validSemanticId(record[2]))return {kind:'platformRecord',methods:['GET','DELETE']};
  const recordWrite=/^\/records\/([^/]+)$/.exec(path);
  if(recordWrite&&validSemanticId(recordWrite[1]))return {kind:'platformRecordWrite',methods:['POST']};
+ // In-app notification inbox: bounded list and fixed acknowledgement actions only.
+ if(path==='/notifications')return {kind:'notifications',methods:['GET']};
+ if(path==='/notifications/read-all')return {kind:'notificationReadAll',methods:['POST']};
+ const notificationAction=new RegExp('^/notifications/'+uuid+'/(?:read|dismiss)$').exec(path);
+ if(notificationAction)return {kind:'notificationAction',methods:['POST']};
  if(path==='/registrations')return {kind:'registration',methods:['POST']};
  if(path==='/assets')return {kind:'catalog',methods:['GET']};
  if(path==='/operations')return {kind:'operations',methods:['GET']};
@@ -136,10 +151,38 @@ function route(path){
 }
 function validQuery(kind,raw,method){
  if(kind==='platformRecord'||kind==='platformRecordHistory')return !raw;
+ if(kind==='metadataProposals'||kind==='metadataLog'||kind==='metadataProjects'){
+  if(!raw)return true;
+  const query=new URLSearchParams(raw),allowed=kind==='metadataProposals'?['limit','cursor','targetKind','targetId','status']:kind==='metadataLog'?['limit','cursor','targetKind','targetId']:['limit','targetKind','targetId'];
+  const max=kind==='metadataProjects'?1000:kind==='metadataProposals'?100:100;
+  if(query.toString()!==raw||query.size<1||query.size>allowed.length)return false;
+  for(const [key,value]of query){
+   if(!allowed.includes(key)||query.getAll(key).length!==1)return false;
+   if(key==='limit'&&(!/^[1-9][0-9]*$/.test(value)||!Number.isSafeInteger(Number(value))||Number(value)>max))return false;
+   if(key==='cursor'&&!/^[A-Za-z0-9_-]{1,200}$/.test(value))return false;
+   if(key==='targetKind'&&value!=='dataset')return false;
+   if(key==='targetId'&&!/^[a-f0-9]{64}$/.test(value))return false;
+   if(key==='status'&&!['draft','submitted','approved','rejected','applied'].includes(value))return false;
+  }
+  return !(query.has('targetKind')!==query.has('targetId'));
+ }
  if(method!=='GET'||kind==='asset'||kind==='favorite'||kind==='integration'||kind==='integrationImport'||kind==='columnarVerify'||kind==='columnarDelete'
   ||kind==='computeDefinitions'||kind==='computeDefinition'||kind==='computeRunDetail'||kind==='sourceOperationReceipt'
   ||kind==='metricDefinitions'||kind==='metricDefinition'||kind==='metricVersions'||kind==='metricVersion'||kind==='metricDiff'
-  ||kind==='dataServices'||kind==='dataService'||kind==='serviceConsumers'||kind==='integrationEvent')return false;
+  ||kind==='dataServices'||kind==='dataService'||kind==='serviceConsumers'||kind==='integrationEvent'||kind==='metadataProposal')return false;
+ if(kind==='notifications'){
+  if(!raw)return true;
+  const query=new URLSearchParams(raw);
+  if(query.toString()!==raw||query.size<1||query.size>4)return false;
+  for(const [key,value]of query){
+   if(!['limit','status','kind','cursor'].includes(key)||query.getAll(key).length!==1)return false;
+   if(key==='limit'&&(!/^[1-9][0-9]*$/.test(value)||!Number.isSafeInteger(Number(value))||Number(value)>100))return false;
+   if(key==='status'&&!['unread','read','dismissed'].includes(value))return false;
+   if(key==='kind'&&!['run-failed','dataset-stale','quality-failed'].includes(value))return false;
+   if(key==='cursor'&&!/^[A-Za-z0-9_-]{1,200}$/.test(value))return false;
+  }
+  return true;
+ }
  if(kind==='integrationEvents'||kind==='integrationEventExport'){
   if(!raw)return true;
   const query=new URLSearchParams(raw),max=kind==='integrationEvents'?100:500;
@@ -329,7 +372,7 @@ export function createDataApiHandler({config,authorize,origin,timeoutMs=15000}){
   try{
    let body;
    if(req.method==='PUT'||req.method==='POST'){
-    const limit=target.kind==='integrationImport'?importBytes:target.kind==='modelImpact'?modelImpactBytes:target.kind==='sourceOperationInvoke'?operationBytes:target.kind==='platformRecordWrite'?platformRecordBytes:requestBytes;
+    const limit=target.kind==='integrationImport'?importBytes:target.kind==='metadataProposals'?metadataProposalBytes:target.kind==='modelImpact'?modelImpactBytes:target.kind==='sourceOperationInvoke'?operationBytes:target.kind==='platformRecordWrite'?platformRecordBytes:requestBytes;
     if(String(req.headers['content-type']??'').split(';',1)[0].trim().toLowerCase()!=='application/json')return finish(415,'请使用 JSON 业务请求。');
     // Let the bounded reader consume imports before closing a rejected large upload.
     // Closing on its headers can reset an active browser upload before it reads 413.

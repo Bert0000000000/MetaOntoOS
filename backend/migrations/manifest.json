@@ -276,6 +276,18 @@
       "groups": [
         "data"
       ]
+    },
+    {
+      "name": "0043_notifications.sql",
+      "groups": [
+        "data"
+      ]
+    },
+    {
+      "name": "0044_metadata_change_governance.sql",
+      "groups": [
+        "data"
+      ]
     }
   ]
 }

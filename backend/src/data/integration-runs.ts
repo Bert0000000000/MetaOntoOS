@@ -2,14 +2,16 @@ import {randomUUID} from 'node:crypto';
 import {sql} from 'drizzle-orm';
 import {DomainError} from '../ontology/domain.ts';
 import type {DataColumn} from '../../../frontend/packages/workbench/src/contracts/data.ts';
-import type {DataContractComparison,DataIntegrationRun,DataSchemaDriftReport} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
+import type {DataContractComparison,DataEventStatus,DataEventType,DataIntegrationRun,DataRunEvidence,DataSchemaDriftReport} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
 import {IntegrationStore} from './integration-store.ts';
 import {dataPointer} from './http-domain.ts';
 import {incrementalReadSpec} from './postgres-incremental.ts';
 import {filterPartitionRows,partitionColumnOrdinal,partitionKey,partitionWindow} from './dataset-partition.ts';
 import {compareContract,datasetStructureSnapshot,describeContractChanges} from './dataset-contract.ts';
-import {qualityRulesVersion} from './dataset-quality.ts';
+import {qualityRulesVersion,summarizeQualityCheck} from './dataset-quality.ts';
+import {summarizeSloEvaluation} from './dataset-slo.ts';
 import {appendRunEvent} from './lineage-outbox.ts';
+import {readNotificationMode,writeRunFailedNotification} from './notification-writes.ts';
 import {integrationRecords as rows,integrationLimits,integrationHash,integrationObject,integrationUuid,integrationDatasetId,integrationRevision,integrationConflict,integrationInvalid,sourceView,runView,type DatasetRow,type RunRow,type RunSnapshot,type RunIncremental,type RunCheckpoint} from './integration-records.ts';
 
 function mergeColumns(before:DataColumn[],incoming:DataColumn[]):DataColumn[]{return incoming.map(column=>({...column,types:Object.fromEntries([...new Set([...Object.keys(before.find(c=>c.id===column.id)?.types??{}),...Object.keys(column.types)])].map(key=>[key,(before.find(c=>c.id===column.id)?.types[key]??0)+(column.types[key]??0)]))}));}
@@ -79,6 +81,29 @@ export class DataIntegrationRunStore extends IntegrationStore {
   },kind==='sync');
  }
  getRun(id:string){integrationUuid(id);return this.transaction('read',async tx=>runView(await this.run(tx,id)));}
+ /**
+  * Run-center detail: one read-only projection over evidence that already exists (run checkpoint,
+  * dataset quality/SLO summaries, outbox event ids and the backfill link). It writes nothing and
+  * never re-evaluates quality or fabricates a result.
+  */
+ evidence(id:string):Promise<DataRunEvidence>{
+  integrationUuid(id);
+  return this.transaction('read',async tx=>{
+   const run=await this.run(tx,id),dataset=await this.dataset(tx,run.dataset_id);
+   const quality=summarizeQualityCheck(dataset.payload.qualityCheck,dataset.payload.qualityRules??[],dataset.payload.contract?.version??0)??null;
+   const slo=summarizeSloEvaluation(dataset.payload.sloEvaluation,dataset.payload.slo)??null;
+   const events=rows<{id:string;event_type:DataEventType;occurred_at:Date|string;status:DataEventStatus}>(await tx.execute(sql`select id,event_type,occurred_at,status from metaontoos_data.event_outbox where workspace_id=${this.config.workspaceId} and aggregate_kind='run' and aggregate_id=${id} order by occurred_at,id limit 50`));
+   const [backfill]=rows<{id:string}>(await tx.execute(sql`select b.id from metaontoos_data.backfill_requests b where b.workspace_id=${this.config.workspaceId} and exists(select 1 from jsonb_array_elements(b.summary) item where item->>'runId'=${id}) order by b.created_at desc limit 1`));
+   return {
+    run:{...runView(run),datasetName:dataset.payload.name},
+    dataset:{id:dataset.id,name:dataset.payload.name,revision:Number(dataset.revision),status:dataset.payload.status,mode:dataset.payload.mode,currentRunId:dataset.current_run_id,lastQueryRunId:dataset.last_query_run_id,rowCount:Number(dataset.current_count),updatedAt:new Date(dataset.updated_at).toISOString()},
+    checkpoint:{index:Number(run.checkpoint.index??0),pageCount:Number(run.page_count),rowCount:Number(run.row_count),partitionKey:run.partition_key??null,incrementalRows:run.checkpoint.incremental?Number(run.checkpoint.incremental.rows):null,contractResult:run.checkpoint.contract?.result??null,driftBlocking:run.checkpoint.drift?Boolean(run.checkpoint.drift.blocking):null},
+    quality,slo,
+    events:events.map(event=>({id:event.id,eventType:event.event_type,occurredAt:new Date(event.occurred_at).toISOString(),status:event.status})),
+    backfillId:backfill?.id??null,
+   };
+  });
+ }
  async execution(id:string,owner:string):Promise<RunRow|null>{
   const view=await this.getRun(id);
   return this.transaction(this.action(view),async(tx,state)=>{const run=await this.run(tx,id,true);
@@ -185,7 +210,15 @@ export class DataIntegrationRunStore extends IntegrationStore {
   // Operational termination must be recorded even if the actor was revoked during the request.
   await this.connection.db.transaction(async tx=>{await tx.execute(sql`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true)`);
    const [updated]=rows<RunRow>(await tx.execute(sql`update metaontoos_data.integration_runs set status=case when cancel_requested then 'cancelled' else ${status} end,error=${JSON.stringify(error)}::jsonb,resumable=case when cancel_requested then false else ${resumable} end,complete=false,revision=revision+1,finished_at=clock_timestamp(),lease_until=clock_timestamp(),elapsed_ms=greatest(elapsed_ms,least(60000,greatest(0,60000-ceil(extract(epoch from(attempt_deadline-clock_timestamp()))*1000)::int))) where workspace_id=${this.config.workspaceId} and id=${id}::uuid and lease_owner=${owner}::uuid and status in('pending','running') returning *`));
-   if(updated)await appendRunEvent(tx,this.config.workspaceId,updated,updated.status==='cancelled'?'ABORT':'FAIL');
+   if(updated){
+    await appendRunEvent(tx,this.config.workspaceId,updated,updated.status==='cancelled'?'ABORT':'FAIL');
+    // Only a real failure/interruption alerts; an operator cancellation is not an incident.
+    if(updated.status!=='cancelled'){
+     const [dataset]=rows<{name:string|null}>(await tx.execute(sql`select payload->>'name' as name from metaontoos_data.integration_datasets where workspace_id=${this.config.workspaceId} and id=${updated.dataset_id}`));
+     const mode=await readNotificationMode(tx,this.config.workspaceId);
+     await writeRunFailedNotification(tx,this.config.workspaceId,updated,dataset?.name??'',mode);
+    }
+   }
   });
  }
  async cancel(id:string,value:unknown):Promise<DataIntegrationRun>{integrationUuid(id);const input=integrationObject(value,['revision']),revision=integrationRevision(input.revision),view=await this.getRun(id);

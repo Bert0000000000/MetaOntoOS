@@ -13,6 +13,7 @@ import type {
   DataServiceInvocationQuery,DataServiceInvocationStatus,DataServiceInvokeInput,DataServiceInvokeResult,
   DataServiceList,DataServiceSourceKind,DataServiceStatus,DataServiceUpdateInput,DataServiceVersionSummary,
   DataServiceView,
+  DataNotification,DataNotificationKind,DataNotificationList,DataNotificationQuery,DataNotificationReadAll,DataNotificationStatus,
 } from '../contracts/data.ts';
 import type {DataImpactAnalysis,DataImpactQuery,DataModelImpact,DataModelImpactRequest} from '../contracts/data-impact.ts';
 
@@ -29,6 +30,34 @@ const integrationUuid=(value:unknown)=>typeof value==='string'&&/^[a-f0-9]{8}-[a
 const semanticId=(value:unknown)=>typeof value==='string'&&value.length>0&&value.length<=128&&value.trim()===value&&value!=='.'&&value!=='..'&&!/[\p{Cc}\p{Cs}%\\]/u.test(value);
 const impactStatuses=['blocked','ready','committed','rejected','conflict','unknown','not_committed'];
 const impactConsumerKinds=['application-action','application-flow','semantic-query','mapping'];
+const notificationKinds:DataNotificationKind[]=['run-failed','dataset-stale','quality-failed'];
+const notificationStatuses:DataNotificationStatus[]=['unread','read','dismissed'];
+function validNotification(value:unknown):value is DataNotification {
+  return record(value)&&Object.keys(value).every(key=>['id','kind','severity','title','detail','datasetId','runId','status','createdAt','readAt'].includes(key))
+    &&integrationUuid(value.id)&&notificationKinds.includes(value.kind as DataNotificationKind)
+    &&(value.severity==='warning'||value.severity==='critical')
+    &&text(value.title)&&value.title.length>=1&&value.title.length<=200&&record(value.detail)
+    &&(value.datasetId===null||text(value.datasetId)&&/^[a-f0-9]{64}$/.test(value.datasetId))
+    &&(value.runId===null||integrationUuid(value.runId))&&notificationStatuses.includes(value.status as DataNotificationStatus)
+    &&timestamp(value.createdAt)&&(value.readAt===null||timestamp(value.readAt));
+}
+function validNotificationList(value:unknown):value is DataNotificationList {
+  return record(value)&&Object.keys(value).every(key=>['items','nextCursor','unreadCount','staleCheck'].includes(key))
+    &&Array.isArray(value.items)&&value.items.every(validNotification)&&count(value.unreadCount)
+    &&(value.nextCursor===null||text(value.nextCursor)&&/^[A-Za-z0-9_-]{1,200}$/.test(value.nextCursor))
+    &&record(value.staleCheck)&&Object.keys(value.staleCheck).every(key=>['enabled','intervalMs'].includes(key))
+    &&typeof value.staleCheck.enabled==='boolean'&&count(value.staleCheck.intervalMs);
+}
+function notificationParams(query:DataNotificationQuery|undefined):string {
+  if(query===undefined)return '';
+  if(!record(query)||!Object.keys(query).every(key=>['limit','status','kind','cursor'].includes(key)))throw new Error('通知查询参数无效。');
+  const params=new URLSearchParams();
+  if(query.limit!==undefined){if(!count(query.limit)||query.limit<1||query.limit>100)throw new Error('通知查询参数无效。');params.set('limit',String(query.limit));}
+  if(query.status!==undefined){if(!notificationStatuses.includes(query.status as DataNotificationStatus))throw new Error('通知查询参数无效。');params.set('status',String(query.status));}
+  if(query.kind!==undefined){if(!notificationKinds.includes(query.kind as DataNotificationKind))throw new Error('通知查询参数无效。');params.set('kind',String(query.kind));}
+  if(query.cursor!==undefined){if(!text(query.cursor)||!/^[A-Za-z0-9_-]{1,200}$/.test(query.cursor))throw new Error('通知查询参数无效。');params.set('cursor',query.cursor);}
+  return params.size?'?'+params.toString():'';
+}
 
 function validAsset(value: unknown): value is DataAsset {
   return record(value) && ['id', 'datasetId', 'name', 'sourceName'].every(key => nonempty(value[key]))
@@ -1019,6 +1048,28 @@ export function createHttpDataService(options: {fetch?: typeof globalThis.fetch;
           && (item.createdAt === '' || timestamp(item.createdAt)) && typeof item.current === 'boolean')
         || value.items.filter(item => item.current).length !== 1) throw invalidResponse();
       return value as {items: {assetId: string; name: string; rowCount: number; createdAt: string; current: boolean}[]};
+    },
+    async notifications(query={},signal) {
+      const value=await request('/notifications'+notificationParams(query),'GET',undefined,signal);
+      if(!validNotificationList(value))throw invalidResponse();
+      return value;
+    },
+    async readNotification(id,signal) {
+      if(!integrationUuid(id))throw new Error('通知标识无效。');
+      const value=await request('/notifications/'+id+'/read','POST',{},signal);
+      if(!validNotification(value)||value.id!==id||value.status==='unread')throw invalidResponse();
+      return value;
+    },
+    async readAllNotifications(signal) {
+      const value=await request('/notifications/read-all','POST',{},signal);
+      if(!record(value)||Object.keys(value).length!==1||!count(value.read))throw invalidResponse();
+      return value as unknown as DataNotificationReadAll;
+    },
+    async dismissNotification(id,signal) {
+      if(!integrationUuid(id))throw new Error('通知标识无效。');
+      const value=await request('/notifications/'+id+'/dismiss','POST',{},signal);
+      if(!validNotification(value)||value.id!==id||value.status!=='dismissed')throw invalidResponse();
+      return value;
     },
   };
 }

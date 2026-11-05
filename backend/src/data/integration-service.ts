@@ -8,6 +8,7 @@ import {ScheduleDispatchStore} from './scheduler-store.ts';
 import {SourceOperationStore} from './source-operation-store.ts';
 import {BackfillStore} from './backfill-store.ts';
 import {EventOutboxStore} from './event-store.ts';
+import {MetadataChangeStore} from './metadata-change-store.ts';
 import {partitionRequestId} from './dataset-partition.ts';
 import {readHttpPage} from './http-transport.ts';
 import {discoverHttpFields,projectHttpRecords} from './http-domain.ts';
@@ -44,7 +45,8 @@ export class DataIntegrationServiceImpl implements DataIntegrationService {
  private readonly dispatchStore:ScheduleDispatchStore;
  private readonly backfillStore:BackfillStore;
  private readonly eventStore:EventOutboxStore;
- constructor(private readonly repo:DataIntegrationRepository,private readonly runtime:DataIntegrationRuntime,private readonly config:RuntimeConfig,private readonly assertSession:()=>Promise<void>=async()=>{}){this.runStore=new DataIntegrationRunStore(config,repo.connection,repo.sessionEvidence);this.operationStore=new SourceOperationStore(config,repo.connection,repo.sessionEvidence);this.dispatchStore=new ScheduleDispatchStore(config,repo.connection,repo.sessionEvidence);this.backfillStore=new BackfillStore(config,repo.connection,repo.sessionEvidence);this.eventStore=new EventOutboxStore(config,repo.connection,repo.sessionEvidence);}
+ private readonly metadataStore:MetadataChangeStore;
+ constructor(private readonly repo:DataIntegrationRepository,private readonly runtime:DataIntegrationRuntime,private readonly config:RuntimeConfig,private readonly assertSession:()=>Promise<void>=async()=>{}){this.runStore=new DataIntegrationRunStore(config,repo.connection,repo.sessionEvidence);this.operationStore=new SourceOperationStore(config,repo.connection,repo.sessionEvidence);this.dispatchStore=new ScheduleDispatchStore(config,repo.connection,repo.sessionEvidence);this.backfillStore=new BackfillStore(config,repo.connection,repo.sessionEvidence);this.eventStore=new EventOutboxStore(config,repo.connection,repo.sessionEvidence);this.metadataStore=new MetadataChangeStore(config,repo,repo.connection,repo.sessionEvidence);}
  sources:DataIntegrationService['sources']=()=>this.repo.sources();
  createSource:DataIntegrationService['createSource']=input=>this.repo.createSource(input);
  saveSource:DataIntegrationService['saveSource']=async(id,input)=>{const source=await this.repo.saveSource(id,input);if(source.status==='disabled')this.runtime.cancelSource(this.config.workspaceId,id);return source;};
@@ -105,12 +107,24 @@ export class DataIntegrationServiceImpl implements DataIntegrationService {
  createBackfill:DataIntegrationService['createBackfill']=async(id,input)=>{const backfill=await this.backfillStore.create(id,input);if(backfill.state==='queued')this.scheduleBackfill(backfill.id);return backfill;};
  getBackfill:DataIntegrationService['getBackfill']=id=>this.backfillStore.get(id);
  backfills:DataIntegrationService['backfills']=(id,query)=>this.backfillStore.list(id,query??{});
+ allBackfills:DataIntegrationService['allBackfills']=(query={})=>this.backfillStore.listAll(query);
  retryBackfill:DataIntegrationService['retryBackfill']=async id=>{const backfill=await this.backfillStore.retry(id);this.scheduleBackfill(backfill.id);return backfill;};
  // OpenLineage outbox: list/detail/export are read-only, replay is an explicit write action.
  events:DataIntegrationService['events']=(query={})=>this.eventStore.list(query);
  event:DataIntegrationService['event']=id=>this.eventStore.read(id);
  exportEvents:DataIntegrationService['exportEvents']=(query={})=>this.eventStore.export(query);
  replayEvent:DataIntegrationService['replayEvent']=id=>this.eventStore.replay(id);
+ // Metadata change governance: proposals, the append-only log and the derived projection.
+ metadataProposals:DataIntegrationService['metadataProposals']=(query={})=>this.metadataStore.proposals(query);
+ metadataProposal:DataIntegrationService['metadataProposal']=id=>this.metadataStore.proposal(id);
+ createMetadataProposal:DataIntegrationService['createMetadataProposal']=input=>this.metadataStore.create(input);
+ approveMetadataProposal:DataIntegrationService['approveMetadataProposal']=id=>this.metadataStore.approve(id);
+ rejectMetadataProposal:DataIntegrationService['rejectMetadataProposal']=(id,input)=>this.metadataStore.reject(id,input);
+ applyMetadataProposal:DataIntegrationService['applyMetadataProposal']=(id,input)=>this.metadataStore.apply(id,input??{});
+ metadataChangesLog:DataIntegrationService['metadataChangesLog']=(query={})=>this.metadataStore.log(query);
+ metadataChangesProjection:DataIntegrationService['metadataChangesProjection']=(query={})=>this.metadataStore.projection(query);
+ rebuildMetadataChanges:DataIntegrationService['rebuildMetadataChanges']=(input={})=>this.metadataStore.rebuild(input);
+ replayMetadataChange:DataIntegrationService['replayMetadataChange']=id=>this.metadataStore.replay(id);
  cancelBackfill:DataIntegrationService['cancelBackfill']=async id=>{
   const {runIds}=await this.backfillStore.cancel(id);
   // Running partitions keep the existing cancellation semantics; a terminal run is left as-is.
@@ -124,6 +138,7 @@ export class DataIntegrationServiceImpl implements DataIntegrationService {
  sloEvaluations:DataIntegrationService['sloEvaluations']=id=>this.repo.sloEvaluations(id);
  importFiles:DataIntegrationService['importFiles']=(input,signal)=>this.repo.importFiles(input,signal);
  getRun:DataIntegrationService['getRun']=async id=>{integrationUuid(id);await this.runStore.getRun(id);await this.repo.recoverExpiredRuns();return this.runStore.getRun(id);};
+ runEvidence:DataIntegrationService['runEvidence']=id=>this.runStore.evidence(id);
  inspectSource:DataIntegrationService['inspectSource']=async(id,input,signal)=>{
   integrationUuid(id);integrationObject(input,['revision']);const revision=integrationRevision(input.revision),admitted=await this.repo.inspectionSource(id,revision);
   if(admitted.source.connector?.type!=='http-json')throw new DomainError('此来源不是 HTTP 连接器，请使用数据库来源检查接口。',422,'DATA_CONNECTOR_MISMATCH');

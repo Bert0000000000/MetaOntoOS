@@ -52,7 +52,24 @@ export function resolveEventRelayConfig(value?:Partial<EventRelayConfig>):EventR
 export type LegacyModelingMode='writable'|'readonly'|'retired';
 /** Shared 410 message for every legacy user write route; the internal change channel is unaffected. */
 export const LEGACY_MODELING_RETIRED_MESSAGE='旧建模已冻结为只读归档，用户写入通道已关闭。';
-export interface RuntimeConfig { databaseUrl:string; apiToken:string; port:number; workspaceId:string; operatorId:string; vaultKey?:string; sharedReadOnly?:boolean;auth?:IdentityConfig;webOrigin?:string;principalId?:string;sessionCreatedAt?:string;sessionAgeMinutes?:number;recognitionBridge?:RecognitionBridgeConfig;modelNetwork?:ModelNetworkPolicy;dataNetwork?:DataNetworkPolicy;scheduler?:Partial<SchedulerConfig>;events?:{relay?:Partial<EventRelayConfig>};ontologyKernel?:{provider:'neo4j';origin:string;username:string;password:string;namespace:string};objectStorage?:ObjectStorageConfig;embedding?:EmbeddingConfig;legacyModeling?:{mode:LegacyModelingMode} }
+/** Stale-dataset notification scan. Disabled unless the runtime explicitly opts in. */
+export interface StaleCheckConfig {enabled:boolean;intervalMs:number;batchSize:number}
+export const staleCheckDefaults:StaleCheckConfig={enabled:false,intervalMs:3_600_000,batchSize:200};
+const staleCheckKeys=['enabled','intervalMs','batchSize'] as const;
+const staleCheckBounds:Record<Exclude<keyof StaleCheckConfig,'enabled'>,[number,number]>={intervalMs:[60_000,86_400_000],batchSize:[1,200]};
+/** Merge configured values over the safe defaults; every present value is bounded. */
+export function resolveStaleCheckConfig(value?:Partial<StaleCheckConfig>):StaleCheckConfig {
+  if(value===undefined)return {...staleCheckDefaults};
+  if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(key=>!staleCheckKeys.includes(key as never)))throw new Error('Private notification configuration invalid.');
+  if(value.enabled!==undefined&&typeof value.enabled!=='boolean')throw new Error('Private notification configuration invalid.');
+  const resolved={...staleCheckDefaults,...value};
+  for(const key of Object.keys(staleCheckBounds) as (keyof typeof staleCheckBounds)[]){
+    const [minimum,maximum]=staleCheckBounds[key],selected=resolved[key];
+    if(!Number.isSafeInteger(selected)||selected<minimum||selected>maximum)throw new Error('Private notification configuration invalid.');
+  }
+  return resolved;
+}
+export interface RuntimeConfig { databaseUrl:string; apiToken:string; port:number; workspaceId:string; operatorId:string; vaultKey?:string; sharedReadOnly?:boolean;auth?:IdentityConfig;webOrigin?:string;principalId?:string;sessionCreatedAt?:string;sessionAgeMinutes?:number;recognitionBridge?:RecognitionBridgeConfig;modelNetwork?:ModelNetworkPolicy;dataNetwork?:DataNetworkPolicy;scheduler?:Partial<SchedulerConfig>;events?:{relay?:Partial<EventRelayConfig>};notifications?:{staleCheck?:Partial<StaleCheckConfig>};ontologyKernel?:{provider:'neo4j';origin:string;username:string;password:string;namespace:string};objectStorage?:ObjectStorageConfig;embedding?:EmbeddingConfig;legacyModeling?:{mode:LegacyModelingMode} }
 /** Phase 4: absent configuration retires legacy modeling; explicit `writable` stays available for rollback drills. */
 export function legacyModelingMode(config:Pick<RuntimeConfig,'legacyModeling'>):LegacyModelingMode{return config.legacyModeling?.mode??'retired';}
 export async function readConfig(file:string|URL=process.env.METAONTOOS_API_CONFIG||new URL('../.local/runtime-config.json',import.meta.url)):Promise<RuntimeConfig> {
@@ -63,6 +80,10 @@ export async function readConfig(file:string|URL=process.env.METAONTOOS_API_CONF
     const relay=resolveEventRelayConfig(config.events.relay);
     // A configured sink must already be approved by the controlled data network policy.
     if(relay.sinkUrl&&config.dataNetwork&&!config.dataNetwork.allowedOrigins.some(entry=>entry.origin===new URL(relay.sinkUrl!).origin))throw new Error('Private event relay configuration invalid.');
+  }
+  if(config.notifications!==undefined){
+    if(!config.notifications||typeof config.notifications!=='object'||Array.isArray(config.notifications)||Object.keys(config.notifications).some(key=>key!=='staleCheck'))throw new Error('Private notification configuration invalid.');
+    resolveStaleCheckConfig(config.notifications.staleCheck);
   }
   if(config.ontologyKernel!==undefined){
     try{const k=config.ontologyKernel,url=new URL(k.origin);
