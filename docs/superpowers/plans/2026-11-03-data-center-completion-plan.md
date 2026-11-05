@@ -1,6 +1,6 @@
 # 数据中心能力补全与生产就绪迭代计划
 
-日期：2026-11-03（更新至 2026-11-05）。状态：**R0a/R0b/R0b2 已合并；R2a/R2b 已上线生产（`6bf19bbe`）；2026-10-27 走查修复已全部合并 main（12 已修复/3 部分/7 未决）；R2c（增量与漂移，`a6cbf0ae`）与 R1b（可观测与告警，`d70cf4d1`）已按用户授权合并 main（本地全量验证通过，CI 待账单恢复）。⚠️ GitHub Actions 因私有仓库账单/支出上限停摆，main CI 仍红，生产未发布新 main。**
+日期：2026-11-03（更新至 2026-11-05）。状态：**R0a/R0b/R0b2 已合并；R2a/R2b 已上线生产（`6bf19bbe`）；2026-10-27 走查修复已全部合并 main（12 已修复/3 部分/7 未决）；R2c（增量与漂移，`a6cbf0ae`）、R1b（可观测与告警，`d70cf4d1`）、R2d（映射变换与到期调度，`e233a65e`）已按用户授权合并 main（本地全量验证通过，CI 待账单恢复）。⚠️ GitHub Actions 因私有仓库账单/支出上限停摆，main CI 仍红，生产未发布新 main。**
 依据：[目标差距分析](../discussions/2026-11-03-data-center-gap-analysis.md)、[功能架构 DATA-01–09](../architecture/functional-architecture-v0.1.md)、[目标数据库架构 0.2](../specs/2026-10-21-ontology-first-database-design.md)、[数据层目标迭代计划](2026-10-30-data-layer-target-iterations.md)、[生产 P0 清单](2026-11-03-data-center-production-p0.md)、[行业基线](../research/2026-11-03-data-platform-landscape.md)。
 执行方式：Claude Code 按轮次开发，Lead 复核每轮证据；跨轮次不并行改同一文件。
 
@@ -30,9 +30,9 @@
 | **R0b** | 官方 dsh 浏览器门禁稳定化（6 个既有失败脚本） | — | D6 | R0a | **完成并合并（`5eff4ed2`）** |
 | **R0b2** | 后续 CI 步骤稳定化（recognition-acceptance 等） | — | D6 | R0b | **完成（main CI 全绿）** |
 | **R0c** | 合并 + 最新 main 上生产 | — | D6 | R0b2 + 用户批准 | **待发布批准** |
-| **R1** | 生产基线：备份/回滚/可观测/权限/延迟 | — | D3/D4/D5/D6 | E6/E10/E11/E12（部分可在前） | 待 R0c |
-| **R2** | 数据集成纵深：连接器/增量/漂移/映射变换/调度 | DATA-01/02/03 | — | 无（真实源 UAT 需 E7） | **进行中**：R2a/R2b/R2c 已上线；R2d（T2.5 映射变换 + T2.6 到期调度）实现完成，PR #24 |
-| **R3** | 治理与契约：质量/契约/SLO/影响分析 | DATA-07/09.03 | — | R2 | 待 R2 |
+| **R1** | 生产基线：备份/回滚/可观测/权限/延迟 | — | D3/D4/D5/D6 | E6/E10/E11/E12（部分可在前） | **部分完成**：R1b 指标/告警已合并（本地），生产 Prometheus 未接入；备份/恢复演练、按对象 ACL、延迟与 P0 输入待续 |
+| **R2** | 数据集成纵深：连接器/增量/漂移/映射变换/调度 | DATA-01/02/03 | — | 无（真实源 UAT 需 E7） | **完成（T2.1–T2.6 已实现）**：R2a/R2b 上线生产；R2c/R2d 已合并 main（本地验证，CI 待账单）；真实源 UAT 需 E7 |
+| **R3** | 治理与契约：质量/契约/SLO/影响分析 | DATA-07/09.03 | — | R2 | **下一轮（2026-11-05 启动）** |
 | **R4** | 运算与服务：计算定义/指标语义层/服务发布 | DATA-04/06.04 | — | R3 | 待 R3 |
 | **R5** | 平台记录与源操作 | DATA-05/08 | — | R4（与应用中心协同） | 待 R4 |
 | **R6** | 运行与调度：执行器/分区回填/事件/告警 | DATA-09 | — | R3/R5 | 待 R5 |
@@ -476,7 +476,7 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 - **合并前在合并后的 main 上复跑的证据（Lead，2026-11-05）：** backend typecheck 0；`npm test` 391 tests / 374 pass / 17 fail（均为既有环境守卫，与 PR 记录一致）；真实 PG 增量+传输 **17/17**；metrics/alerts/API **12/12**；frontend typecheck 0、**567/567**、build 通过；宿主 typecheck 0、**568 pass / 0 fail / 1 skip**。
 - 恢复 Billing & plans 后：重跑 main CI → 若有红再修 → 生产发布（需用户批准）。生产仍 `6bf19bbe`。
 
-### R2d（2026-11-05，实现完成，PR #24 / CI 待账单恢复）
+### R2d（2026-11-05，已合并 `e233a65e`，PR #24；CI 待账单恢复）
 
 **分支：** `feat/r2d-mapping-schedule`（基线 `main` = `6f03b86e`）。范围：T2.5 映射扩展（默认值 / 受控查找 / 显式数值换算 / 不支持项拒绝）与 T2.6 到期调度执行（外部 cron 可调用且幂等）；**不加迁移**。
 
@@ -489,3 +489,5 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 **验证（真实运行）：** backend typecheck 0；`npm test` 395 tests / 378 pass / 17 fail（全部既有环境守卫）；映射/调度单测 26/26；真实库 `data-schedules` 3/3、`data-integration-schedule` 1/1（同槽幂等、异槽新运行、未到期/停用/过期槽拒绝）；frontend typecheck 0、工作台 570/570、build 通过；宿主 typecheck 0、570 tests / 569 pass / 1 skip / 0 fail。
 
 **边界：** 单位换算为显式 factor/offset 与审计标签，非单位注册表；查找仅精确匹配；调度器仍为外部 cron（未接 R6 内置执行器）；仅 `sync`；CI 待 GitHub Actions 账单恢复后重跑。详见 `docs/development/2026-11-05-r2d-mapping-schedule.md`。
+
+**合并：** PR #24 → merge `e233a65e`（经用户授权，在账单停摆期间合并）；Lead 在 PR 分支与 main 内容一致（仅文档随后追加）上复跑：backend 395/378 pass、映射 26/26、真实库调度 4/4、frontend 570/570、宿主 569 pass/0 fail/1 skip。
