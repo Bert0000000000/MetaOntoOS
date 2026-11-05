@@ -24,6 +24,7 @@ const adoptionError=(code:string):string=>{
  if(code==='LINK_SOURCE_UNAVAILABLE'||code==='LINK_SOURCE_CHANGED'||code==='SOURCE_REGISTRATION_REQUIRED')return '来源尚未在数据中心登记为可用本体来源，或精确范围已变化，请先在数据中心登记/重新准备。';
  if(code==='LINK_IDENTITY_INVALID')return '来源标识有重复或缺失，请核对来源文件的对象标识列。';
  if(code==='ENGINE_RESULT_INVALID')return '字段映射与候选原始发现来源不一致，请按识别证据选择字段。';
+ if(code==='LINK_INVALID')return '关联计划与当前任务/模型不一致（来源不在任务已保存的工作表、来源标识列不存在或同一文件工作表重复），请重新核对来源与映射。';
  return '';
 };
 
@@ -83,15 +84,19 @@ function discoveredFields(candidate:RecognitionCandidate,fileId:string,sheet:str
  const fields=mappings.flatMap(mapping=>records(mapping.bindings)).filter(binding=>text(binding.propertyId)===propertyId).map(binding=>text(binding.sourceField)).filter(Boolean);
  return fields.length?[...new Set(fields)]:undefined;
 }
+function seedRequiredMappings(candidate:RecognitionCandidate,target:OntologyObject|undefined,properties:{id:string;type:string}[]):LinkMapping[]{
+ const mappings:LinkMapping[]=[];
+ if(!target)return mappings;
+ for(const property of target.properties.filter(item=>item.origin==='source'&&item.required)){
+  const proposed=properties.find(item=>item.type===property.type&&!mappings.some(mapping=>mapping.candidatePropertyId===item.id));
+  if(proposed)mappings.push({candidatePropertyId:proposed.id,targetPropertyId:property.id,sourceField:''});
+ }
+ return mappings;
+}
 function blankLink(candidate:RecognitionCandidate,task:RecognitionTask,targetObjectId:string,model:OntologyModel|null):LinkState{
  const target=linkTargetObjects(model).find(object=>object.id===targetObjectId);
  const properties=candidateProperties(candidate),targets=sourceTargetProperties(target);
- const sources=linkCandidateSources(candidate,task).map(source=>({fileId:source.fileId,sheet:source.sheet,sourceKey:'',mappings:[] as LinkMapping[]}));
- // Seed one mapping for each required source-origin target property so the plan starts reviewable.
- if(target)for(const property of targets.filter(item=>item.required)){
-  const proposed=properties.find(item=>item.type===property.type&&!sources[0]?.mappings.some(mapping=>mapping.candidatePropertyId===item.id));
-  if(proposed&&sources[0])sources[0].mappings.push({candidatePropertyId:proposed.id,targetPropertyId:property.id,sourceField:''});
- }
+ const sources=linkCandidateSources(candidate,task).map(source=>({fileId:source.fileId,sheet:source.sheet,sourceKey:'',mappings:seedRequiredMappings(candidate,target,properties)}));
  return {targetObjectId,sources};
 }
 /** Local preflight of the kernel link envelope; the server re-checks it against the working model. */
@@ -216,7 +221,17 @@ export function RecognitionToolPanel({service,kernel,taskId,onClose}:{service?:R
  const adopted=task?task.candidates.filter(candidate=>selected.has(candidate.id)):[];
  const summarize=()=>adopted.map(candidate=>{const link=candidate.kind==='object'&&modes[candidate.id]==='link-existing'?links[candidate.id]:undefined;const target=link?linkTargetObjects(targets).find(object=>object.id===link.targetObjectId):undefined;return <li key={candidate.id}>{candidateTitle(candidate)} · {candidateKindNames[candidate.kind]??candidate.kind} · decision adopt{link?` · 关联已有对象 ${target?.name??link.targetObjectId} · ${link.sources.length} 个来源`:''}</li>;});
  const linkStates=()=>adopted.filter(candidate=>candidate.kind==='object'&&modes[candidate.id]==='link-existing').map(candidate=>({candidate,link:links[candidate.id]}));
- const planIssues=()=>task?linkStates().flatMap(({candidate,link})=>link?linkProblems(candidate,link,targets,task):['关联已有对象尚未配置。']):[];
+ const planIssues=()=>{
+  if(!task)return [];
+  const issues=linkStates().flatMap(({candidate,link})=>link?linkProblems(candidate,link,targets,task):['关联已有对象尚未配置。']);
+  const seen=new Set<string>();
+  for(const {link} of linkStates())for(const source of link?.sources??[]){
+   const identity=JSON.stringify([link?.targetObjectId,source.fileId,source.sheet]);
+   if(seen.has(identity))issues.push('同一目标对象/文件/工作表在多个候选计划中重复，内核会拒绝该采纳请求。');
+   seen.add(identity);
+  }
+  return issues;
+ };
  const issues=planIssues();
  const buildCommand=():ModelCommand|null=>{
   if(!task||!active||!adopted.length)return null;
@@ -273,7 +288,7 @@ export function RecognitionToolPanel({service,kernel,taskId,onClose}:{service?:R
    <label className="moo-recognition-adopt-choice">已有关联对象<select aria-label={`关联目标对象 ${candidate.id}`} value={link?.targetObjectId??''} onChange={event=>setLinks(current=>({...current,[candidate.id]:blankLink(candidate,task!,event.target.value,targets)}))}><option value="">选择 active 模型中的对象</option>{objects.map(object=><option key={object.id} value={object.id}>{object.name}（来源属性 {object.properties.filter(property=>property.origin==='source').length}）</option>)}</select></label>
    {targetsError&&<p role="alert" className="moo-object-error">{targetsError}</p>}
    {target&&link?link.sources.map(source=>{const known=sourceOptions.find(item=>item.fileId===source.fileId&&item.sheet===source.sheet),fields=known?.columns??[];return <fieldset key={`${source.fileId}:${source.sheet}`} aria-label={`关联来源 ${candidate.id} ${source.fileId} ${source.sheet}`}>
-    <legend>{known?.name||source.fileId} / {source.sheet} · 候选原始证据工作表</legend>
+    <legend>{known?.name||source.fileId} / {source.sheet} · 候选原始证据工作表 <button type="button" aria-label={`移除来源 ${candidate.id} ${source.fileId} ${source.sheet}`} disabled={link.sources.length<=1} onClick={()=>setLinks(current=>{const currentLink=current[candidate.id];if(!currentLink)return current;return {...current,[candidate.id]:{...currentLink,sources:currentLink.sources.filter(item=>!(item.fileId===source.fileId&&item.sheet===source.sheet))}};})}>移除来源</button></legend>
     <label className="moo-recognition-adopt-choice">来源标识字段<select aria-label={`来源标识字段 ${candidate.id} ${source.fileId} ${source.sheet}`} value={source.sourceKey} onChange={event=>{
      const value=event.target.value;
      setLinks(current=>{const currentLink=current[candidate.id];if(!currentLink)return current;return {...current,[candidate.id]:{...currentLink,sources:currentLink.sources.map(item=>item.fileId===source.fileId&&item.sheet===source.sheet?{...item,sourceKey:value,mappings:item.mappings.map(mapping=>mapping.sourceField?mapping:{...mapping,sourceField:mapping.candidatePropertyId===item.mappings[0]?.candidatePropertyId?value:mapping.sourceField})}:item)}};});
@@ -286,6 +301,7 @@ export function RecognitionToolPanel({service,kernel,taskId,onClose}:{service?:R
     </div>)}
     <button type="button" aria-label={`添加映射 ${candidate.id} ${source.fileId} ${source.sheet}`} disabled={source.mappings.length>=50} onClick={()=>setSource(candidate.id,source.fileId,source.sheet,{mappings:[...source.mappings,{candidatePropertyId:'',targetPropertyId:'',sourceField:''}]})}>添加属性映射</button>
    </fieldset>;}) : <p className="moo-object-muted">请选择目标对象；来源文件/工作表来自该候选的真实表格证据（当前 {sourceOptions.length} 个）。</p>}
+   {target&&link&&link.sources.length<Math.min(sourceOptions.length,10)&&<label className="moo-recognition-adopt-choice">添加来源工作表<select aria-label={`添加来源 ${candidate.id}`} value="" onChange={event=>{const option=sourceOptions.find(item=>JSON.stringify([item.fileId,item.sheet])===event.target.value);if(!option)return;setLinks(current=>{const currentLink=current[candidate.id];if(!currentLink||currentLink.sources.length>=10)return current;return {...current,[candidate.id]:{...currentLink,sources:[...currentLink.sources,{fileId:option.fileId,sheet:option.sheet,sourceKey:'',mappings:seedRequiredMappings(candidate,target,properties)}]}};});}}><option value="">选择候选证据中的其他工作表</option>{sourceOptions.filter(option=>!link.sources.some(source=>source.fileId===option.fileId&&source.sheet===option.sheet)).map(option=><option key={`${option.fileId}:${option.sheet}`} value={JSON.stringify([option.fileId,option.sheet])}>{option.name} / {option.sheet}</option>)}</select></label>}
    {available.length>0&&<ul className="moo-recognition-link-issues" role="alert">{available.map((issue,index)=><li key={index}>{issue}</li>)}</ul>}
   </div>;
  }
