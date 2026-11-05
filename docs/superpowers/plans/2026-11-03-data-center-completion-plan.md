@@ -33,8 +33,7 @@
 | **R1** | 生产基线：备份/回滚/可观测/权限/延迟 | — | D3/D4/D5/D6 | E6/E10/E11/E12（部分可在前） | **部分完成**：R1b 指标/告警已合并（本地），生产 Prometheus 未接入；备份/恢复演练、按对象 ACL、延迟与 P0 输入待续 |
 | **R2** | 数据集成纵深：连接器/增量/漂移/映射变换/调度 | DATA-01/02/03 | — | 无（真实源 UAT 需 E7） | **完成（T2.1–T2.6 已实现）**：R2a/R2b 上线生产；R2c/R2d 已合并 main（本地验证，CI 待账单）；真实源 UAT 需 E7 |
 | **R3** | 治理与契约：质量/契约/SLO/影响分析 | DATA-07/09.03 | — | R2 | **完成（payload 版，2026-11-05）**：R3a 契约 `83f0dedd`、R3b 影响分析 `24de9c4c`、R3c 质量规则 `679bb510`、R3d SLO `0b880ebf` 均已合并（本地验证；CI 待账单）；T3.5 事件与独立表版本待 CI 恢复后的 R3e |
-| **R4** | 运算与服务：计算定义/指标语义层/服务发布 | DATA-04/06.04 | — | R3 | **进行中（2026-11-05）**：R4a 列式快照扩展 + 运算工作区入口（无迁移）下一批；T4.1/T4.3/T4.4 待续（部分需迁移/设计） |84fe`/`e361e3e8`（分支 `feat/r3d-slo` 待合并）；T3.5 事件与独立表版本待 CI 恢复 |T3.5 待 CI 恢复（需迁移 + test:db）；独立 `asset_slo`/`slo_evaluation` 与 `quality_run` 表留 R3e |
-| **R4** | 运算与服务：计算定义/指标语义层/服务发布 | DATA-04/06.04 | — | R3 | 待 R3 |
+| **R4** | 运算与服务：计算定义/指标语义层/服务发布 | DATA-04/06.04 | — | R3 | **进行中（2026-11-05）**：R4a 数据运算工作区入口已交付（只读列式快照，无迁移；T4.2 前端入口完成、浏览器走查待实例更新）；T4.1 计算定义、T4.3 指标语义层、T4.4 服务发布面与 R4b 列式来源扩展待续 |
 | **R5** | 平台记录与源操作 | DATA-05/08 | — | R4（与应用中心协同） | 待 R4 |
 | **R6** | 运行与调度：执行器/分区回填/事件/告警 | DATA-09 | — | R3/R5 | 待 R5 |
 | **R7** | 迁移与 UAT | — | D7/D8/P3–P5 | E7/E8/E9/E12 + R0–R6 | 待输入 |
@@ -572,3 +571,18 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 **合并：** PR #28 → merge `0b880ebf`（经用户授权，账单停摆期间合并）；Lead 在合并内容上复跑：backend typecheck 0、SLO 域+告警 13/13、真库 SLO 8/8、全量 460/458 pass（2 个既有专用库守卫）、frontend 595/595 + build、宿主 570 pass/0 fail/1 skip。
 
 **提交：** `fb71a564`（配置）、`154f84fe`（评估/指标/告警）、`e361e3e8`（工作台）、`f6f91ecc`（文档）。**PR #28** 待合并；CI 待账单恢复。
+
+### R4a（2026-11-05，分支 `feat/r4a-data-operations-entry`，PR 待开；CI 待账单恢复）
+
+**分支：** `feat/r4a-data-operations-entry`（基线 `main` = `0d4b3e37`）。范围：T4.2 数据运算独立工作区入口（与六工作区口径一致，不新建平行目录）；**纯前端**，不改后端、宿主白名单或迁移。计算定义/指标语义层/结果数据集留 R4b 及后续。
+
+**实现：**
+- 新增 `frontend/packages/workbench/src/features/data/DataOperationsWorkspace.tsx`：只读列式快照工作区。读取 `service.columnar()` 列表（服务端上限 100 条，一次返回，不假造分页），展示来源资产、行数、列数、创建时间与内容摘要；按来源资产过滤、客户端每页 10 条分页。
+- 选中快照后用 `service.queryColumnar()` 做过滤/排序/聚合（复用 `DataQueryInput` 与既有服务端限制：过滤 ≤20、值 ≤200 字符、pageSize ≤100）；空结果、加载、401/403/失败、服务未接入分别有独立文案；成功读取在刷新失败时保留上一可读列表（401/403 除外），不把瞬时错误显示成“没有快照”。
+- 「打开来源资产」复用现有导航：回调 `DataCenterPage` 的 `setWork('catalog') + refresh(assetId)`，回到目录并打开该资产详情（列式面板所在页），不新增路由。
+- 计算定义/指标语义层只显示“属于后续版本（R4b）”说明，不提供伪入口或 mock 数据；本页不提供快照生成/删除/重建。
+- 数据中心任务入口新增第 5 项「数据运算」（数据目录/数据接入/业务对象/待处理/**数据运算**/运行记录/数据服务），其余入口行为不变；样式复用 `moo-data-workspace`/`moo-dc-panel`/`moo-dc-run-list`/`moo-dc-pager` 与设计令牌，窄屏查询区改单列。
+
+**验证（真实运行，2026-11-05）：** frontend `npm run typecheck` 0 error；`node --test frontend/packages/workbench/tests/*.test.mjs` **601/601**（含新增 `data-operations.test.mjs` **6/6**）；`npm run build --prefix frontend` 通过；`npm run typecheck --prefix integrations/dsh-workbench` 0 error。未执行 `dev:restart`，未在运行实例或浏览器中走查；CI 未运行（账单停摆）。
+
+**边界：** 列式快照只读且不随原表变化；列表分页与来源过滤在客户端完成（服务端一次返回 ≤100 条）；来源资产名取自目录第一页（pageSize 50），未命中时显示短 id，不影响快照读取；无计算定义、指标语义层、结果数据集与血缘；无快照删除/重建；列式来源扩展到 dataset/mapping 结果留 R4b；组件事件测试不渲染嵌套函数组件，导航用例验证入口与 `onOpenAsset` 接线而非子组件内部点击。详见 `docs/development/2026-11-05-r4a-data-operations-entry.md`。
