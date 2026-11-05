@@ -80,6 +80,7 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
  const [creation,setCreation]=useState<ObjectCreationDraft|null>(null),[inbox,setInbox]=useState(false),[draftCount,setDraftCount]=useState(0);
  const [formError,setFormError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
  const [history,setHistory]=useState(''),[copyVersion,setCopyVersion]=useState(''),[publishConfirm,setPublishConfirm]=useState(false);
+ const [linkNoticeDismissed,setLinkNoticeDismissed]=useState(false);
  const store=useRef<MemoryObjectDraftStore|null>(null);
  const background=useRef<HTMLDivElement>(null);
  if(!store.current)store.current=new MemoryObjectDraftStore(()=>({model:session.snapshot.editor?.model??normalizeOntologyModel({schemaVersion:2,working:{objects:[],relations:[],actions:[],flows:[],bindings:[],rules:[],identityRules:[],valueRules:[],measures:[]},semantics:{items:[]},releases:[]}),revision:session.snapshot.editor?.saved?.revision??0,updatedAt:new Date().toISOString()}));
@@ -90,6 +91,9 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
  const model=editor.model,readonly=session.readonly,historical=editor.historical,published=editor.saved?.status==='published';
  const savedRevision=editor.saved?.revision??0,modelKey=editor.key;
  const objects=model.working.objects,effectiveSelectedId=resolveObjectSelection(objects,selectedId);
+ // A chart/AI deep link names an object type from an older version; say so instead of silently
+ // selecting the first object or pretending the model is empty.
+ const missingInitialObject=Boolean(initialObjectId)&&!linkNoticeDismissed&&!objects.some(object=>object.id===initialObjectId);
  const persist=(next:Edit|null)=>{setEdit(next);try{if(next)window.sessionStorage.setItem(bufferKey,JSON.stringify(next));else window.sessionStorage.removeItem(bufferKey);}catch{setNotice('未提交输入暂时只保留在此页面。');}};
  const statusText=historical?'历史修订 · 只读':published?'已发布 · 只读':session.dirty?'草稿 · 未保存':'草稿 · 已保存';
  const canSave=!readonly&&!session.snapshot.pending&&!session.snapshot.busy;
@@ -207,7 +211,7 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
   if(page==='对象目录')return <ObjectDirectoryPage
    model={model} revision={editor.saved?.revision??0} selectedId={effectiveSelectedId} tab={tab} query={query}
    readonly={readonly} busy={busy||Boolean(session.snapshot.busy)} draftCount={draftCount}
-   onSelect={id=>{setSelectedId(id);setTab('overview');}} onTab={setTab} onQuery={setQuery}
+   onSelect={id=>{setSelectedId(id);setLinkNoticeDismissed(true);setTab('overview');}} onTab={setTab} onQuery={setQuery}
    onCreate={()=>void startCreation()} onOpenInbox={()=>setInbox(true)} onRecognition={onOpenRecognition}
    onBeginObject={beginObject} onBeginProperty={beginProperty}
    onRequestDelete={request=>request.kind==='object'?requestDeleteObject(request.object):requestDeleteProperty(request.property)}
@@ -253,6 +257,7 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
     <div className="model-editor-summary"><h2>{editor.key.modelId||'新模型'} / {editor.key.version||'新版本'}</h2><span>{statusText}{editor.saved?' · 修订 '+editor.saved.revision:''}</span>{editor.saved&&<details><summary>定义摘要</summary><code>{editor.saved.digest}</code></details>}</div>
     {notice&&<p className="moo-object-notice" role="status">{notice}</p>}
     {session.snapshot.error&&<p role="alert" className="moo-object-error">{session.snapshot.error}</p>}
+    {missingInitialObject&&<p className="moo-object-notice" role="status" data-testid="deep-link-missing-object">深层链接对象「{initialObjectId}」不在当前模型版本（{editor.key.modelId} / {editor.key.version}）中，可能已归档或版本已切换；请从左下对象树选择当前对象。</p>}
     {pending&&<section className="model-pending" aria-label="操作核对"><strong>{pending.phase==='committed'?'提交已确认，读回待恢复':pending.phase==='unknown'?'提交结果尚未确认':'正在提交'}</strong><p>操作标识 <code>{pending.command.operationId}</code></p>{pending.receipt&&<p>已提交修订 {pending.receipt.revision}</p>}{pending.phase==='unknown'&&<Button disabled={!!session.snapshot.busy} onClick={()=>void session.reconcile()}>核对原操作</Button>}{pending.phase==='committed'&&<Button disabled={!!session.snapshot.busy} onClick={()=>void session.readCommitted()}>重新读取已提交修订</Button>}</section>}
     {session.snapshot.notice&&<p role="status" className="moo-object-notice">{session.snapshot.notice}</p>}
     {check&&<section className="model-check" aria-label="发布校验结果"><strong>{check.valid?'校验通过':'校验未通过'}</strong><p>绑定修订 {check.revision}，修改任一输入后须重新保存与校验。</p>{check.issues.length>0&&<ul>{check.issues.map((issue,index)=><li key={index}>{modelIssue(issue.code)}（{issue.code}）</li>)}</ul>}</section>}

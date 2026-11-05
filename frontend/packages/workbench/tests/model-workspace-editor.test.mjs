@@ -186,6 +186,18 @@ test('data preview is a cross-center read-only placeholder that never fabricates
  }finally{view.unmount();}
 });
 
+test('a chart deep link to an object type absent from the opened version explains it instead of silently selecting another object',async()=>{
+ const {service}=await kernel(),session=await openSession(service),view=driver.mount(driver.OntologyWorkbenchEditor,{session,identityKey:'test',initialObjectId:'object-type-from-an-archived-version'});
+ try{
+  await waitDirectory(view);
+  assert.match(dataText(view.tree),/深层链接对象「object-type-from-an-archived-version」不在当前模型版本/);
+  assert.match(dataText(view.tree),/可能已归档或版本已切换/);
+  findDataElement(view.tree,element=>element.props['data-testid']==='deep-link-missing-object');
+  directoryOf(view).props.onSelect(source.working.objects[0].id);await view.flush();
+  assert.doesNotMatch(dataText(view.tree),/不在当前模型版本/,'the notice clears once the user selects a current object');
+ }finally{view.unmount();}
+});
+
 test('the object directory keeps the four-step creation and the session-local draft inbox wiring',async()=>{
  const {service}=await kernel(),session=await openSession(service),view=mountEditor(session);
  try{
