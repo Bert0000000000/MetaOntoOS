@@ -127,7 +127,7 @@ export class DataRepository implements Omit<DataService,'register'> {
   }
   private get principal(){return this.config.principalId??this.config.operatorId;}
   forActor(actor:{principalId:string;createdAt:string}&Partial<VerifiedIdentity>):DataRepository{return new DataRepository({...this.config,principalId:actor.principalId,sessionCreatedAt:actor.createdAt},{client:this.client,db:this.db,objectStore:this.objectStore},dataSessionEvidence(actor),this.makeKernelStore);}
-  private async transaction<T>(run:(tx:OntologyTransaction,state:SharedState,access:AccessDecision)=>Promise<T>,action:'read'|'write'='read',boundedResult=true):Promise<T>{
+  private async transaction<T>(run:(tx:OntologyTransaction,state:SharedState,access:AccessDecision)=>Promise<T>,action:'read'|'write'='read',boundedResult=true,isolation:'repeatable read'|'read committed'='repeatable read'):Promise<T>{
     try{return await this.db.transaction(async tx=>{
       await tx.execute(sql`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true),set_config('statement_timeout','15000',true)`);
       const [row]=records<{state:SharedState}>(await tx.execute(sql`select state from metaontoos_shared.workspaces where id=${this.config.workspaceId} for share`));
@@ -135,7 +135,7 @@ export class DataRepository implements Omit<DataService,'register'> {
       const state=normalizeSharedState(row.state);let assertUnexpired:(()=>void)|undefined;
       if(this.config.auth){if(!this.session?.sessionId)throw new DomainError('请登录后访问工作区。',401,'UNAUTHORIZED');assertUnexpired=await assertPersistedCurrentSession(tx,state,this.config.workspaceId,this.session,{id:this.session.sessionId});}
       const access=dataPermission(state,this.config,action),result=await run(tx,state,access);assertUnexpired?.();return boundedResult?bounded(result):result;
-    },{isolationLevel:'repeatable read'});}catch(error){const failure=error as {code?:string;cause?:{code?:string}};if((failure.code??failure.cause?.code)==='40001')conflict();throw error;}
+    },{isolationLevel:isolation});}catch(error){const failure=error as {code?:string;cause?:{code?:string}};if((failure.code??failure.cause?.code)==='40001')conflict();throw error;}
   }
   private async lookup(tx:OntologyTransaction,id:string):Promise<AssetRow>{
     const key=decodeAssetIdentity(id);
@@ -1091,7 +1091,7 @@ export class DataRepository implements Omit<DataService,'register'> {
         const [winner]=records<DataServiceInvocationRow>(await tx.execute(sql`select ${sql.raw(dataServiceInvocationColumns)} from metaontoos_data.data_service_invocations where workspace_id=${this.config.workspaceId} and service_id=${id}::uuid and consumer_id=${consumerId} and request_id=${input.requestId}`));
         return {kind:'replay',row:winner!};
       }
-    },'read',false);
+    },'read',false,'read committed');
     if(outcome.kind==='success')return {invocation:dataServiceInvocationView(outcome.row),columns:outcome.result.columns,rows:outcome.result.rows,replayed:false};
     if(outcome.kind==='replay'&&outcome.row.status==='succeeded'&&outcome.row.evidence.result)return {invocation:dataServiceInvocationView(outcome.row),columns:outcome.row.evidence.result.columns,rows:outcome.row.evidence.result.rows,replayed:true};
     throw this.dataServiceInvocationFailure(outcome.row);
