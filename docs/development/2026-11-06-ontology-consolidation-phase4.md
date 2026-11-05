@@ -56,6 +56,11 @@
 - 测试：workbench **656/656**（`ontology-kernel-active` 3/3、`data-add-wizard` 4/4，含“内核读取失败不得回退 legacy”）；host 549 pass/1 skip；typecheck/build 绿。
 - **仍未迁移**：`DataRegistrationPanel` 4 处 `ontology.load`（注册 CAS 依赖 legacy PG workspace revision；登记后来源读回需要当前内部通道模型/draft，而 active published 模型在发布前不含新来源）→ 需后端登记读取契约（登记回执/来源摘要或 current-model-head 只读端点），列为后续决策项；archive 保留 legacy load 属设计允许。
 
+## 1.6 Phase 3/4 最终隔离浏览器验收（task-29，commit `45493570`）
+
+- HEAD `dfaf9d9a` 隔离 Playwright **8/8 PASS**：单入口/深链接/归档、识别采纳 create 全链路（内核 `auto-1` draft + outbox applied）、link-existing UI 计划控件、发布影响摘要真实渲染（scope 1 资产/1 映射运行、Breaking 0、消费者 1，非占位）、页面健康全空。
+- 详细断言、截图与未验证边界见 [Phase 3 记录 §1.18](2026-11-06-ontology-consolidation-phase3.md) 与 [phase4-final-report.md](../verification/2026-11-06-ontology-consolidation-e2e/phase4-final-report.md)。
+
 ## 2 真实只读证据（固定实例，未写入）
 
 命令（运行配置自动读取固定实例私有配置，报告不打印凭据）：

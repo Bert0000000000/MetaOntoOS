@@ -131,6 +131,15 @@
 - 断言：committed receipt、outbox 恰 1 intent + flush 后 `{pending:0,inSync:true}`、内核唯一 `auto-1` draft（sections.source 保真、**不新增对象类型**、target 获得 1 条文件 binding 且 mappings/sourceKey 正确、登记来源保留）、active v23 digest 前后不变（不发布）、adoption 回执 1 条、同 operationId 幂等同 receipt/intent 1/draft rev1；失败路径未登记来源/未知 candidate 稳定拒绝且不新增 intent/draft。
 - 真实运行 **4/4 pass**（seed + success + failure + wrapper）；清理后 PG/内核残留 0、scratch DB 0、配置恢复。剩余：浏览器 UI 走查（需要真实识别任务+文件证据）、多来源 UI、relation/semantic 候选。
 
+### 1.18 Phase 3/4 最终隔离浏览器验收（task-29，2026-11-06，8/8 PASS）
+
+- HEAD `dfaf9d9a` 隔离环境（一次性 PG + 隔离 namespace + fixture 登录 + 官方 dsh/Playwright）重建后 **8/8 PASS**：
+  1. fixture 登录；2. 单一入口（legacy tab/工作区/文案=0）；3. `#ontology-object=` 进工作台、`#ontology-recognition` 进工作台识别面板；4. `#data-object=` 进数据中心业务对象、`#ontology-archive` 只读归档 + 返回清 hash；5. 识别采纳 create 全链路（确认→200 committed→“已写入内核 draft”）；6. **link-existing UI** 目标对象/来源列/来源标识/候选→目标映射控件出现、合法计划后确认可点；7. **发布影响摘要** v23 发布确认渲染「分析范围 1 资产·1 映射运行 / Breaking 0 / 消费者 1」，非“未接入”占位；8. pageErrors/consoleErrors/failedResponses 全空。
+- 内核证据（`phase4-final-adoption-kernel.json`）：outbox rev1 **applied**、隔离 namespace 唯一 `auto-1` draft（34 objectTypes、sections `[source,snapshot]` 保留、候选在 typed core 与 sections）、active 仍 v22、幂等重放不新增 draft/rev；可选 publish 后 active=auto-1。
+- 测试侧修复（非产品缺陷）：识别面板内部滚动使关闭按钮在 viewport 外 → scrollIntoView/force click；发布弹窗两个“取消发布”strict-mode 冲突 → `.first()`。
+- 未验证边界：link-existing 仅验证 UI 计划/确认可点（未在浏览器实际提交，服务层 4/4 证据另存）；影响摘要仅 1 条 mapping_run 且 Breaking 0（breaking>0/多 run 未构造）；识别任务为种子；`#data-object=` 用不可读对象验证空态；认证为 loopback fixture（本机等价）。
+- 证据：[phase4-final-report.md](../verification/2026-11-06-ontology-consolidation-e2e/phase4-final-report.md) + 截图 `phase4-final-01..12`。
+
 ## 2 门禁（本轮）
 
 | 门禁 | 结果 |
