@@ -392,6 +392,40 @@ test('compute definition CRUD, execution and run evidence use fixed routes',asyn
  assert.equal((await f.get('/compute/definitions/'+definition+'/extra')).status,404);
 });
 
+test('metric definitions, queries, version diffs and consistency use fixed routes',async t=>{
+ const f=await fixture(t);
+ const metric='66666666-6666-4666-8666-666666666666';
+ const create={name:'订单指标',definition:{source:{kind:'asset',id:table},measures:[{id:'m1',name:'金额',type:'sum',columnId:'column-2'}],dimensions:[{id:'d1',name:'编号',columnId:'column-1'}],filters:[]}};
+ assert.equal((await f.get('/metrics')).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/metrics');
+ assert.equal((await f.send('/metrics','POST',create)).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/metrics');assert.equal(f.seen.at(-1).method,'POST');
+ assert.deepEqual(JSON.parse(f.seen.at(-1).body),create);
+ assert.equal((await f.get('/metrics/'+metric)).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/metrics/'+metric);
+ assert.equal((await f.put('/metrics/'+metric,{revision:1,status:'disabled'})).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/metrics/'+metric);assert.equal(f.seen.at(-1).method,'PUT');
+ assert.equal((await f.get('/metrics/'+metric+'/versions')).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/metrics/'+metric+'/versions');
+ assert.equal((await f.get('/metrics/'+metric+'/versions/1')).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/metrics/'+metric+'/versions/1');
+ assert.equal((await f.get('/metrics/'+metric+'/versions/1/diff/2')).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/metrics/'+metric+'/versions/1/diff/2');
+ assert.equal((await f.send('/metrics/'+metric+'/query','POST',{groupBy:['d1'],limit:100})).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/metrics/'+metric+'/query');assert.deepEqual(JSON.parse(f.seen.at(-1).body),{groupBy:['d1'],limit:100});
+ assert.equal((await f.send('/metrics/'+metric+'/consistency','POST',{a:1,b:2,filters:[{columnId:'column-1',op:'eq',value:'A'}]})).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/metrics/'+metric+'/consistency');
+ for(const path of ['/metrics/'+metric+'/versions/0','/metrics/'+metric+'/versions/abc','/metrics/'+metric+'/versions/1/diff/0','/metrics/'+metric+'/versions/1/diff/x'])assert.equal((await f.get(path)).status,404,path);
+ assert.equal((await f.get('/metrics?x=1')).status,400);
+ assert.equal((await f.get('/metrics/'+metric+'/versions?x=1')).status,400);
+ assert.equal((await f.get('/metrics/'+metric+'/versions/1/diff/2?x=1')).status,400);
+ assert.equal((await f.get('/metrics/'+metric+'/query')).status,405);
+ assert.equal((await f.send('/metrics/'+metric+'/query','POST',{workspaceId:'other'})).status,400);
+ assert.equal((await f.send('/metrics/'+metric,'DELETE',undefined)).status,405);
+ assert.equal((await f.get('/metrics/not-a-uuid')).status,404);
+ assert.equal((await f.get('/metrics/'+metric+'/extra')).status,404);
+});
+
 test('columnar export, listing, creation, verification, deletion and query use fixed routes',async t=>{
  const f=await fixture(t);
  const id='44444444-4444-4444-8444-444444444444';

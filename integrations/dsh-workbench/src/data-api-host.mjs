@@ -62,6 +62,19 @@ function route(path){
  if(path==='/compute/runs')return {kind:'computeRuns',methods:['GET']};
  const computeRun=new RegExp('^/compute/runs/'+uuid+'$').exec(path);
  if(computeRun)return {kind:'computeRunDetail',methods:['GET']};
+ if(path==='/metrics')return {kind:'metricDefinitions',methods:['GET','POST']};
+ const metricDiff=new RegExp('^/metrics/'+uuid+'/versions/([1-9][0-9]{0,5})/diff/([1-9][0-9]{0,5})$').exec(path);
+ if(metricDiff)return {kind:'metricDiff',methods:['GET']};
+ const metricVersions=new RegExp('^/metrics/'+uuid+'/versions$').exec(path);
+ if(metricVersions)return {kind:'metricVersions',methods:['GET']};
+ const metricVersion=new RegExp('^/metrics/'+uuid+'/versions/([1-9][0-9]{0,5})$').exec(path);
+ if(metricVersion)return {kind:'metricVersion',methods:['GET']};
+ const metricQuery=new RegExp('^/metrics/'+uuid+'/query$').exec(path);
+ if(metricQuery)return {kind:'metricQuery',methods:['POST']};
+ const metricConsistency=new RegExp('^/metrics/'+uuid+'/consistency$').exec(path);
+ if(metricConsistency)return {kind:'metricConsistency',methods:['POST']};
+ const metric=new RegExp('^/metrics/'+uuid+'$').exec(path);
+ if(metric)return {kind:'metricDefinition',methods:['GET','PUT']};
  const columnarVerify=/^\/columnar\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/verify$/.exec(path);
  if(columnarVerify)return {kind:'columnarVerify',methods:['POST']};
  const columnarDelete=/^\/columnar\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/.exec(path);
@@ -82,7 +95,8 @@ function route(path){
 }
 function validQuery(kind,raw,method){
  if(method!=='GET'||kind==='asset'||kind==='favorite'||kind==='integration'||kind==='integrationImport'||kind==='columnarVerify'||kind==='columnarDelete'
-  ||kind==='computeDefinitions'||kind==='computeDefinition'||kind==='computeRunDetail')return false;
+  ||kind==='computeDefinitions'||kind==='computeDefinition'||kind==='computeRunDetail'
+  ||kind==='metricDefinitions'||kind==='metricDefinition'||kind==='metricVersions'||kind==='metricVersion'||kind==='metricDiff')return false;
  if(kind==='computeRuns'){
   if(!raw)return true;
   const query=new URLSearchParams(raw);
