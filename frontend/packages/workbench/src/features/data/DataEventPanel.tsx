@@ -15,7 +15,7 @@ const replayable=(item:Pick<DataEventListItem,'status'|'replays'>)=>item.status!
  * Event export surface in the run center. The list never carries payloads; the detail read is a
  * separate request. Replay is an explicit operator action bounded to three times per event.
  */
-export function DataEventPanel({integration}:{integration:DataIntegrationService}){
+export function DataEventPanel({integration,onOpenRun,onOpenDataset}:{integration:DataIntegrationService;onOpenRun?:(id:string)=>void;onOpenDataset?:(id:string)=>void}){
   const {Button}=useWorkbenchUI();
   const [epoch,setEpoch]=useState(0);
   const [list,setList]=useState<{owner:DataIntegrationService;epoch:number;value?:DataEventList;error?:string}|null>(null);
@@ -58,6 +58,8 @@ export function DataEventPanel({integration}:{integration:DataIntegrationService
         <DcTag tone={tone(item.status)}>{statusLabel(item.status)}</DcTag>
         <span className="moo-dc-run-meta">尝试 {dataNumber(item.attempts)}{item.replays?` · 已重放 ${dataNumber(item.replays)} / 3`:''}</span>
         <time>{dataDate(item.occurredAt)}</time>
+        {item.aggregateKind==='run'&&onOpenRun&&<Button size="sm" variant="ghost" onClick={()=>onOpenRun(item.aggregateId)}>查看运行</Button>}
+        {item.aggregateKind==='dataset'&&onOpenDataset&&<Button size="sm" variant="ghost" onClick={()=>onOpenDataset(item.aggregateId)}>查看数据集</Button>}
         {replayable(item)&&<Button size="sm" variant="outline" disabled={Boolean(currentAction?.busy)} onClick={()=>void replay(item)}>重放事件</Button>}
       </li>)}</ul>:<p role="status">还没有事件记录。运行、保存数据集或创建回填后会在此出现。</p>}
       {currentList.value.nextCursor&&<p className="moo-data-muted">当前展示最近 20 条事件；更早的事件可通过导出接口按游标读取。</p>}

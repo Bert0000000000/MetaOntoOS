@@ -1,5 +1,5 @@
 import type {DataColumn, DataRowPage} from '../contracts/data.ts';
-import type {DataBackfill, DataBackfillList, DataBackfillPartition, DataConnectorCapability, DataConnectorOperation, DataContractChange, DataContractColumn, DataContractComparison, DataDataset, DataDatasetContract, DataDatasetDetail, DataDatasetInput, DataDatasetPartition, DataDatasetPartitionList, DataDatasetPartitioning, DataEventAggregate, DataEventDetail, DataEventExport, DataEventList, DataEventListItem, DataEventQuery, DataEventStatus, DataEventType, DataFileImportResult, DataHttpConfig, DataHttpField, DataHttpSource, DataHttpSourceInput, DataIncrementalConfig, DataIntegrationRun, DataIntegrationRunListItem, DataIntegrationService, DataPostgresCheck, DataPostgresColumn, DataPostgresConfig, DataPostgresDiscovery, DataPostgresSelection, DataPostgresSource, DataPostgresSourceInput, DataPostgresSourceList, DataPostgresTable, DataQualityCheck, DataQualityCheckResult, DataQualityCheckSummary, DataQualityComparison, DataQualityIssue, DataQualityRule, DataQualityRuleResult, DataSchedule, DataScheduleCancelResult, DataScheduleDispatch, DataScheduleDispatchList, DataScheduleDispatchState, DataScheduleList, DataSloCheck, DataSloComparison, DataSloConfig, DataSloEvaluation, DataSloEvaluationList, DataSloEvaluationResult, DataSloEvaluationSummary, DataSourceCheck, DataSourceInspection, DataSourceList, DataSourceOperation, DataSourceOperationInputField, DataSourceOperationInvokeResult, DataSourceOperationReceipt, DataSourceOperationReceiptList, DataSourceOperationReconcileResult, DataSourceOperationSummary, DataSourceOperationValue} from '../contracts/data-integration.ts';
+import type {DataBackfill, DataBackfillList, DataBackfillPartition, DataConnectorCapability, DataConnectorOperation, DataContractChange, DataContractColumn, DataContractComparison, DataDataset, DataDatasetContract, DataDatasetDetail, DataDatasetInput, DataDatasetPartition, DataDatasetPartitionList, DataDatasetPartitioning, DataEventAggregate, DataEventDetail, DataEventExport, DataEventList, DataEventListItem, DataEventQuery, DataEventStatus, DataEventType, DataFileImportResult, DataHttpConfig, DataHttpField, DataHttpSource, DataHttpSourceInput, DataIncrementalConfig, DataIntegrationRun, DataIntegrationRunListItem, DataIntegrationService, DataPostgresCheck, DataPostgresColumn, DataPostgresConfig, DataPostgresDiscovery, DataPostgresSelection, DataPostgresSource, DataPostgresSourceInput, DataPostgresSourceList, DataPostgresTable, DataQualityCheck, DataQualityCheckResult, DataQualityCheckSummary, DataQualityComparison, DataQualityIssue, DataQualityRule, DataQualityRuleResult, DataSchedule, DataScheduleCancelResult, DataScheduleDispatch, DataScheduleDispatchList, DataScheduleDispatchState, DataScheduleList, DataSloCheck, DataSloComparison, DataSloConfig, DataSloEvaluation, DataSloEvaluationList, DataSloEvaluationResult, DataSloEvaluationSummary, DataSourceCheck, DataSourceInspection, DataSourceList, DataSourceOperation, DataSourceOperationInputField, DataSourceOperationInvokeResult, DataSourceOperationReceipt, DataSourceOperationReceiptList, DataSourceOperationReconcileResult, DataSourceOperationSummary, DataSourceOperationValue, DataRunEvidence} from '../contracts/data-integration.ts';
 
 const record = (v: unknown): v is Record<string, unknown> => Boolean(v && typeof v === 'object' && !Array.isArray(v));
 const text = (v: unknown): v is string => typeof v === 'string';
@@ -412,6 +412,35 @@ function run(v: unknown): v is DataIntegrationRun {
     && (v.partitionKey === undefined || text(v.partitionKey) && partitionDay.test(v.partitionKey));
 }
 const runStatuses=['pending','running','succeeded','failed','cancelled','interrupted'];
+const lineageEventTypes=['START','RUNNING','COMPLETE','FAIL','ABORT','DATASET'];
+function runEvidence(v:unknown):v is DataRunEvidence {
+  if(!record(v)||!keys(v,['run','dataset','checkpoint','quality','slo','events','backfillId'])||!record(v.run)||!run(v.run)||!text(v.run.datasetName))return false;
+  const dataset=v.dataset;
+  if(!record(dataset)||!keys(dataset,['id','name','revision','status','mode','currentRunId','lastQueryRunId','rowCount','updatedAt'])
+    ||!datasetId(dataset.id)||!text(dataset.name)||!count(dataset.revision)||!['active','disabled'].includes(String(dataset.status))
+    ||!['copy','live'].includes(String(dataset.mode))||!(dataset.currentRunId===null||uuid(dataset.currentRunId))
+    ||!(dataset.lastQueryRunId===null||uuid(dataset.lastQueryRunId))||!count(dataset.rowCount)||!date(dataset.updatedAt))return false;
+  const checkpoint=v.checkpoint;
+  if(!record(checkpoint)||!keys(checkpoint,['index','pageCount','rowCount','partitionKey','incrementalRows','contractResult','driftBlocking'])
+    ||!count(checkpoint.index)||!count(checkpoint.pageCount)||!count(checkpoint.rowCount)
+    ||!(checkpoint.partitionKey===null||text(checkpoint.partitionKey)&&partitionDay.test(checkpoint.partitionKey))
+    ||!(checkpoint.incrementalRows===null||count(checkpoint.incrementalRows))
+    ||!(checkpoint.contractResult===null||text(checkpoint.contractResult))
+    ||!(checkpoint.driftBlocking===null||typeof checkpoint.driftBlocking==='boolean'))return false;
+  if(v.quality!==null){
+    const quality=v.quality;
+    if(!record(quality)||!['passed','failed'].includes(String(quality.status))||!date(quality.evaluatedAt)||!uuid(quality.runId)
+      ||!count(quality.structureVersion)||!text(quality.ruleVersion)||!count(quality.ruleCount)||!count(quality.issueCount)
+      ||typeof quality.truncated!=='boolean'||!count(quality.failedRules)||typeof quality.stale!=='boolean')return false;
+  }
+  if(v.slo!==null){
+    const slo=v.slo;
+    if(!record(slo)||!['pass','fail','unknown'].includes(String(slo.overall))||!date(slo.evaluatedAt)||typeof slo.stale!=='boolean')return false;
+  }
+  if(!Array.isArray(v.events)||v.events.length>50||!v.events.every(event=>record(event)&&keys(event,['id','eventType','occurredAt','status'])
+    &&uuid(event.id)&&lineageEventTypes.includes(String(event.eventType))&&date(event.occurredAt)&&['pending','delivered','failed'].includes(String(event.status))))return false;
+  return v.backfillId===null||uuid(v.backfillId);
+}
 function partition(v: unknown): v is DataDatasetPartition {
   return record(v) && keys(v,['key','runId','rowCount','completedAt','status','latestRunId','emptyPartition','updatedAt'])
     && text(v.key) && partitionDay.test(v.key) && (v.runId===null||uuid(v.runId)) && (v.rowCount===null||count(v.rowCount))
@@ -662,6 +691,10 @@ export function createHttpDataIntegrationService(options: {fetch?: typeof global
       const v=await request(path+'/runs','POST',input,signal);if(!run(v)||v.datasetId!==id||v.requestId!==input.requestId||v.datasetRevision!==input.revision||v.kind!==input.kind||input.partitionKey!==undefined&&v.partitionKey!==input.partitionKey)throw invalid();return v;
     },
     async getRun(id,signal) {const v=await request(identity(id,'run'),'GET',undefined,signal);if(!run(v)||v.id!==id)throw invalid();return v;},
+    async runEvidence(id,signal) {
+      if(!uuid(id))throw badInput();const v=await request('/runs/'+id+'/evidence','GET',undefined,signal);
+      if(!runEvidence(v)||v.run.id!==id)throw invalid();return v;
+    },
     async cancelRun(id,input,signal) {revisionInput(input);const v=await request(identity(id,'run')+'/cancel','POST',input,signal);if(!run(v)||v.id!==id||v.revision<input.revision)throw invalid();return v;},
     async resumeRun(id,input,signal) {revisionInput(input);const v=await request(identity(id,'run')+'/resume','POST',input,signal);if(!run(v)||v.id!==id||v.revision<input.revision)throw invalid();return v;},
     async rows(id,input={},signal) {
@@ -688,6 +721,13 @@ export function createHttpDataIntegrationService(options: {fetch?: typeof global
     async getBackfill(id,signal) {
       if(!uuid(id))throw badInput();const v=await request('/backfills/'+id,'GET',undefined,signal);
       if(!backfill(v)||v.id!==id)throw invalid();return v;
+    },
+    async allBackfills(query={},signal) {
+      if(!record(query)||!keys(query,['page','pageSize']))throw badInput();
+      const page=query.page??1,pageSize=query.pageSize??20;
+      if(!count(page)||page<1||page>1000000||!count(pageSize)||pageSize<1||pageSize>50)throw badInput();
+      const v=await request('/backfills?page='+page+'&pageSize='+pageSize,'GET',undefined,signal);
+      if(!backfillList(v)||v.page!==page||v.pageSize!==pageSize||v.items.length!==Math.min(pageSize,Math.max(0,v.total-(page-1)*pageSize)))throw invalid();return v;
     },
     async backfills(id,query={},signal) {
       if(!datasetId(id)||!record(query)||!keys(query,['page','pageSize']))throw badInput();

@@ -134,7 +134,9 @@ test('integration routes forward exact business requests with only the host toke
   ['/integration/datasets/'+dataset+'/slo-evaluations','GET'],
   ['/integration/datasets/'+dataset+'/slo-evaluations','POST',{revision:1}],
   ['/integration/runs?page=1&pageSize=20&datasetId='+dataset+'&status=succeeded','GET'],
-  ['/integration/runs/'+run,'GET'],['/integration/runs/'+run+'/cancel','POST',{revision:1}],['/integration/runs/'+run+'/resume','POST',{revision:1}],
+  ['/integration/runs/'+run,'GET'],['/integration/runs/'+run+'/evidence','GET'],
+  ['/integration/backfills?page=1&pageSize=20','GET'],
+  ['/integration/runs/'+run+'/cancel','POST',{revision:1}],['/integration/runs/'+run+'/resume','POST',{revision:1}],
   ['/integration/imports','POST',{requestId,files:[{name:'orders.csv',base64:Buffer.from('id\nA1').toString('base64')}]}],
  ];
  for(const [path,method,value]of routes){
@@ -206,11 +208,29 @@ test('postgres connector routes forward only bounded spec, source, check and dis
  assert.equal(f.seen.length,routes.length);
 });
 
+test('notification inbox routes expose only a bounded list and fixed acknowledgement actions',async t=>{
+ const f=await fixture(t),id='44444444-4444-4444-8444-444444444444';
+ for(const path of ['/notifications','/notifications?limit=20&status=unread&kind=run-failed&cursor=abc_DEF'])assert.equal((await f.get(path)).status,200,path);
+ for(const query of ['?limit=101','?limit=0','?limit=1&limit=2','?status=new','?kind=other','?operatorId=x','?cursor=bad%20cursor'])assert.equal((await f.get('/notifications'+query)).status,400,query);
+ assert.equal((await f.send('/notifications/read-all','POST',{})).status,200);
+ assert.equal((await f.send('/notifications/'+id+'/read','POST',{})).status,200);
+ assert.equal((await f.send('/notifications/'+id+'/dismiss','POST',{})).status,200);
+ assert.equal((await f.send('/notifications/read-all','POST',{workspaceId:'other'})).status,400);
+ assert.equal((await f.send('/notifications/'+id+'/read','GET')).status,405);
+ for(const path of ['/notifications/'+'not-a-uuid'+'/read','/notifications/'+id+'/unknown','/notifications/read','/notifications/'+id+'/read/extra'])assert.ok([400,404,405].includes((await f.get(path)).status),path);
+ const seen=f.seen.map(item=>item.url);
+ for(const path of ['/api/data/notifications','/api/data/notifications/read-all','/api/data/notifications/'+id+'/read','/api/data/notifications/'+id+'/dismiss'])assert.ok(seen.includes(path),path);
+ assert.ok(f.seen.every(item=>item.authorization==='Bearer synthetic-data-transport'&&item.operator===undefined));
+});
+
 test('integration run list accepts only bounded dataset and status scope',async t=>{
  const f=await fixture(t);f.respond(200,JSON.stringify({items:[],page:1,pageSize:20,total:0}));
  assert.equal((await f.get('/integration/runs?page=1&pageSize=20&datasetId='+dataset+'&status=succeeded')).status,200);
  for(const query of ['?page=0','?pageSize=51','?datasetId=bad','?status=bogus','?workspaceId=x','?page=1&page=2','?datasetId='+dataset+'&pageSize=0'])assert.equal((await f.get('/integration/runs'+query)).status,400,query);
- assert.equal(f.seen.length,1);
+ assert.equal((await f.get('/integration/backfills?page=1&pageSize=50')).status,200);
+ for(const query of ['?page=0','?pageSize=51','?datasetId='+dataset,'?workspaceId=x'])assert.equal((await f.get('/integration/backfills'+query)).status,400,query);
+ assert.equal((await f.get('/integration/runs/'+run+'/evidence?limit=1')).status,400);
+ assert.equal(f.seen.length,2,'only the run list and cross-dataset backfill list reach the upstream');
 });
 test('integration rejects unsupported methods, identities and paths before any upstream request',async t=>{
  const f=await fixture(t);

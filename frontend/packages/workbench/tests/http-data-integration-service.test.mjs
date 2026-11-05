@@ -346,3 +346,19 @@ test('OpenLineage event routes are bounded, cursor-based and replay reads the pa
  await assert.rejects(createHttpDataIntegrationService({fetch:async()=>response({...detail,payload:null})}).event(eventId),/无效|不一致/);
  await assert.rejects(createHttpDataIntegrationService({fetch:async()=>response({...detail,status:'pending',replays:0,deliveredAt:null})}).replayEvent(eventId),/无效|不一致/);
 });
+
+test('run evidence and cross-dataset backfills use bounded read-only routes',async()=>{
+  const calls=[];let answer;
+  const service=createHttpDataIntegrationService({fetch:async(path,init)=>{calls.push({path,method:init.method});return response(answer);}});
+  const evidence={run:{...run,datasetName:'订单'},dataset:{id:datasetId,name:'订单',revision:0,status:'active',mode:'live',currentRunId:null,lastQueryRunId:null,rowCount:0,updatedAt:'2026-10-20T01:02:00Z'},checkpoint:{index:0,pageCount:0,rowCount:0,partitionKey:null,incrementalRows:null,contractResult:null,driftBlocking:null},quality:null,slo:null,events:[],backfillId:null};
+  answer=evidence;
+  assert.deepEqual(await service.runEvidence(runId),evidence);
+  assert.deepEqual(calls.at(-1),{path:'/metaontoos-platform/data-api/integration/runs/'+runId+'/evidence',method:'GET'});
+  answer={items:[partitionBackfill],page:1,pageSize:20,total:1};
+  assert.equal((await service.allBackfills({page:1,pageSize:20})).total,1);
+  assert.deepEqual(calls.at(-1),{path:'/metaontoos-platform/data-api/integration/backfills?page=1&pageSize=20',method:'GET'});
+  await assert.rejects(service.allBackfills({pageSize:51}),/参数/);
+  await assert.rejects(service.runEvidence('not-a-uuid'),/参数/);
+  answer={...evidence,backfillId:'not-a-uuid'};
+  await assert.rejects(service.runEvidence(runId),/无效|不一致/);
+});

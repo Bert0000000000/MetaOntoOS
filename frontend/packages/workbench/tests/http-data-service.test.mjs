@@ -191,3 +191,27 @@ test('consumer, invocation and record requests stay bounded and reject substitut
  await assert.rejects(createHttpDataService({fetch:async()=>response(records)}).serviceInvocations(serviceId,{pageSize:101}),/调用记录/);
  await assert.rejects(createHttpDataService({fetch:async()=>response(result)}).invokeDataService(serviceId,{requestId:'req-1',limit:1001}),/调用/);
 });
+
+test('notification inbox routes are bounded and acknowledgement responses are validated',async()=>{
+ let answer;const calls=[];
+ const service=createHttpDataService({fetch:async(url,init)=>{calls.push({url,method:init.method});return response(answer);}});
+ const id='99999999-9999-4999-8999-999999999999';
+ const item={id,kind:'run-failed',severity:'critical',title:'运行失败：订单',detail:{code:'DATA_HTTP_UNAVAILABLE'},datasetId:null,runId:null,status:'unread',createdAt:'2026-11-05T10:00:00.000Z',readAt:null};
+ answer={items:[item],nextCursor:null,unreadCount:1,staleCheck:{enabled:false,intervalMs:3600000}};
+ assert.equal((await service.notifications({limit:20,status:'unread',kind:'run-failed'})).unreadCount,1);
+ assert.equal(calls.at(-1).url,'/metaontoos-platform/data-api/notifications?limit=20&status=unread&kind=run-failed');
+ assert.equal(calls.at(-1).method,'GET');
+ answer={...item,status:'read',readAt:'2026-11-05T10:01:00.000Z'};
+ assert.equal((await service.readNotification(id)).status,'read');
+ assert.equal(calls.at(-1).url,'/metaontoos-platform/data-api/notifications/'+id+'/read');
+ assert.equal(calls.at(-1).method,'POST');
+ answer={read:1};assert.equal((await service.readAllNotifications()).read,1);
+ assert.equal(calls.at(-1).url,'/metaontoos-platform/data-api/notifications/read-all');
+ answer={...item,status:'dismissed',readAt:'2026-11-05T10:02:00.000Z'};
+ assert.equal((await service.dismissNotification(id)).status,'dismissed');
+ assert.equal(calls.at(-1).url,'/metaontoos-platform/data-api/notifications/'+id+'/dismiss');
+ await assert.rejects(service.notifications({limit:101}),/参数/);
+ await assert.rejects(service.readNotification('not-a-uuid'),/标识/);
+ answer={...item,status:'unread',readAt:'2026-11-05T10:01:00.000Z'};
+ await assert.rejects(service.readNotification(id),/无效|不一致/);
+});

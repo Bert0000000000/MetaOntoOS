@@ -390,6 +390,17 @@ export interface DataIntegrationRun {
   contract?:DataContractComparison;
 }
 export interface DataIntegrationRunListItem extends DataIntegrationRun {datasetName:string}
+/** Read-only aggregate for the run-center detail: no new business facts, only existing evidence. */
+export interface DataRunEvidence {
+  run:DataIntegrationRunListItem;
+  dataset:{id:string;name:string;revision:number;status:'active'|'disabled';mode:'copy'|'live';currentRunId:string|null;lastQueryRunId:string|null;rowCount:number;updatedAt:string};
+  checkpoint:{index:number;pageCount:number;rowCount:number;partitionKey:string|null;incrementalRows:number|null;contractResult:string|null;driftBlocking:boolean|null};
+  quality:DataQualityCheckSummary|null;
+  slo:DataSloEvaluationSummary|null;
+  /** Related OpenLineage outbox ids for this run (oldest first, bounded). */
+  events:{id:string;eventType:DataEventType;occurredAt:string;status:DataEventStatus}[];
+  backfillId:string|null;
+}
 /** One partition's latest successful run plus the state of its newest attempt. */
 export interface DataDatasetPartition {
   key:string;
@@ -476,6 +487,10 @@ export interface DataIntegrationService {
   getDataset(id:string,signal?:AbortSignal):Promise<DataDatasetDetail>;
   startRun(id:string,input:{requestId:string;revision:number;kind:'sync'|'query';acknowledgeDrift?:boolean;partitionKey?:string},signal?:AbortSignal):Promise<DataIntegrationRun>;
   getRun(id:string,signal?:AbortSignal):Promise<DataIntegrationRun>;
+  /** Read-only aggregation of existing run/dataset/quality/event evidence for the run center. */
+  runEvidence?(id:string,signal?:AbortSignal):Promise<DataRunEvidence>;
+  /** Backfill requests across all datasets, newest first (run center). */
+  allBackfills?(query?:{page?:number;pageSize?:number},signal?:AbortSignal):Promise<DataBackfillList>;
   cancelRun(id:string,input:{revision:number},signal?:AbortSignal):Promise<DataIntegrationRun>;
   resumeRun(id:string,input:{revision:number},signal?:AbortSignal):Promise<DataIntegrationRun>;
   rows(id:string,input?:{runId?:string;partition?:string;page?:number;pageSize?:number},signal?:AbortSignal):Promise<DataRowPage>;

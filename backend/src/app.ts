@@ -23,6 +23,8 @@ import {SchedulerWorker} from './data/scheduler-worker.ts';
 import {EventOutboxStore} from './data/event-store.ts';
 import {EventRelay} from './data/event-relay.ts';
 import {createHttpEventSink} from './data/event-sink.ts';
+import {NotificationStore,StaleNotificationWorker} from './data/notifications-store.ts';
+import {notificationController} from './data/notifications-controller.ts';
 import {ParsedFileRegistrationRepository} from './data/registration.ts';
 import {ModelCallRepository} from './ai/model-call-repository.ts';
 import {ModelCallRuntime,ModelCallService} from './ai/model-call-service.ts';
@@ -34,7 +36,7 @@ import {Body,Catch,Controller,Get,Header,HttpCode,HttpException,Module,Param,Pos
 import {NestFactory} from '@nestjs/core';
 import {FastifyAdapter,type NestFastifyApplication} from '@nestjs/platform-fastify';
 import type {FastifyReply} from 'fastify';
-import {resolveEventRelayConfig,resolveSchedulerConfig,type RuntimeConfig} from './config.ts';
+import {resolveEventRelayConfig,resolveSchedulerConfig,resolveStaleCheckConfig,type RuntimeConfig} from './config.ts';
 import {OntologyRepository} from './ontology/repository.ts';
 import {OBJECT_QUERY_LIMITS,validateObjectQueryEnvelope} from '../../frontend/packages/workbench/src/contracts/object-query.mjs';
 import {SharedRepository} from './shared/repository.ts';
@@ -112,6 +114,15 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     const sink=eventRelayConfig.sinkUrl?createHttpEventSink({url:eventRelayConfig.sinkUrl,policy:config.dataNetwork}):undefined;
     return {repo,worker:new EventRelay({port:new EventOutboxStore(systemConfig,repo.connection),config:eventRelayConfig,sink,onError:error=>console.error('[events]',error instanceof Error?error.message:'event relay error')})};
   })():null;
+  // The in-app inbox is always readable. The stale scan is a separate opt-in worker because it
+  // reads dataset/run evidence on a schedule; it never writes business facts.
+  const notifications=new NotificationStore(config);
+  const staleCheckConfig=resolveStaleCheckConfig(config.notifications?.staleCheck);
+  const staleNotifications=staleCheckConfig.enabled?(()=>{
+    const systemConfig={...config,auth:undefined};
+    return {worker:new StaleNotificationWorker({store:new NotificationStore(systemConfig),config:staleCheckConfig,onError:error=>console.error('[notifications]',error instanceof Error?error.message:'stale scan error')})};
+  })():null;
+  const NotificationController=notificationController((request:IdentityRequest)=>request.identity?notifications.forActor(request.identity):notifications);
   const DataController=dataController((request:IdentityRequest)=>request.identity?data.forActor(request.identity):data,(request:IdentityRequest)=>new ParsedFileRegistrationRepository(request.identity?repo.forActor(request.identity):repo),detail=>{if(detail.asset.status==='disabled'&&detail.integration)integrationRuntime.cancelDataset(config.workspaceId,detail.integration.datasetId);},()=>impact,()=>records);
   const DataIntegrationController=dataIntegrationController((request:IdentityRequest)=>new DataIntegrationServiceImpl(request.identity?integration.forActor(request.identity):integration,integrationRuntime,request.identity?{...config,principalId:request.identity.principalId,sessionCreatedAt:request.identity.createdAt}:config,async()=>{if(identity)await identity.assertCurrentSession(request.headers.cookie,request.identity);}));
   const modelCalls=new ModelCallRepository(config),modelRuntime=new ModelCallRuntime();
@@ -262,7 +273,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   class HealthController { @Get('health') async health(){if(identity){await identity.publicConfig();await repo.ready();}else{await shared.authorize('ontology','read');await repo.load();}recordHealthSuccess();return {ready:true,scope:'local-development-workspace'};} }
   @Controller()
   class MetricsController { @Get('metrics') @Header('Content-Type','text/plain; version=0.0.4; charset=utf-8') metrics(){return renderMetrics();} }
-  @Module({controllers:[DataMappingController,SemanticDataController,OntologyKernelController,KnowledgeController,ApplicationController,DataController,DataIntegrationController,AiController,OntologyController,RecognitionController,SharedController,IdentityController,DshConfigController,PersonalAiController,NativeCredentialController,HealthController,MetricsController],providers:[{provide:'R6_SCHEDULER_SHUTDOWN',useValue:new SchedulerShutdown([...(scheduler?[scheduler.worker]:[]),...(eventRelay?[eventRelay.worker]:[])])}]}) class AppModule {}
+  @Module({controllers:[DataMappingController,SemanticDataController,OntologyKernelController,KnowledgeController,ApplicationController,DataController,DataIntegrationController,NotificationController,AiController,OntologyController,RecognitionController,SharedController,IdentityController,DshConfigController,PersonalAiController,NativeCredentialController,HealthController,MetricsController],providers:[{provide:'R6_SCHEDULER_SHUTDOWN',useValue:new SchedulerShutdown([...(scheduler?[scheduler.worker]:[]),...(eventRelay?[eventRelay.worker]:[]),...(staleNotifications?[staleNotifications.worker]:[])])}]}) class AppModule {}
   const app=await NestFactory.create<NestFastifyApplication>(AppModule,new FastifyAdapter({logger:false,bodyLimit:2*1024*1024}),{logger:false});
   // Route templates, not raw URLs: bounded cardinality and no identifiers in labels.
   const requestStarted=new WeakMap<object,bigint>();
@@ -353,6 +364,6 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   app.useGlobalGuards(guard);app.useGlobalFilters(new ApiErrors());
   app.getHttpAdapter().getInstance().addHook('onClose',async()=>{for(const controller of recognitionRuns.values())controller.abort();recognitionRuns.clear();await Promise.all([scheduler?.worker.stop(),eventRelay?.worker.stop()]);await Promise.all([modelRuntime.close(),integrationRuntime.close()]);await Promise.all([mapping.close(),semantic.close(),application.close(),repo.close(),shared.close(),ai.close(),data.close(),impact.close(),records.close(),integration.close(),scheduler?.repo.close(),eventRelay?.repo.close(),modelCalls.close(),personalAi.close(),nativeCredentials.close(),identity?.close()]);});
   await app.init();await app.getHttpAdapter().getInstance().ready();
-  scheduler?.worker.start();eventRelay?.worker.start();
+  scheduler?.worker.start();eventRelay?.worker.start();staleNotifications?.worker.start();
   return app;
 }
