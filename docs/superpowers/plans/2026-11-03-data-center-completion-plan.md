@@ -1,6 +1,6 @@
 # 数据中心能力补全与生产就绪迭代计划
 
-日期：2026-11-03（更新至 2026-11-05）。状态：**R0a/R0b/R0b2 已合并；R2a/R2b 已上线生产（`6bf19bbe`）；2026-10-27 走查修复已全部合并 main（12 已修复/3 部分/7 未决）；R2c（`a6cbf0ae`）、R1b（`d70cf4d1`）、R2d（`e233a65e`）、R3a 数据契约（`83f0dedd`）、R3b 影响分析（`24de9c4c`）、R3c 质量规则（`679bb510`）、R3d SLO（`0b880ebf`）、R4a 运算工作区（`0e4f663c`）、R4b 列式多来源（`98f5e2dd`）、R4c 计算定义（`07131f6a`）、R4d 指标语义层（`e5712401`）、R4e 数据服务发布面（`126a785f`）、R5a 受控源操作（`d7f9e207`）、R5b 平台记录（`4a2816ec`）、R6a 内置调度执行器（`a90ff773`）均已按用户授权合并 main（本地全量验证通过，CI 待账单恢复）。⚠️ GitHub Actions 因私有仓库账单/支出上限停摆，main CI 仍红，生产未发布新 main。**
+日期：2026-11-03（更新至 2026-11-05）。状态：**R0a/R0b/R0b2 已合并；R2a/R2b 已上线生产（`6bf19bbe`）；2026-10-27 走查修复已全部合并 main（12 已修复/3 部分/7 未决）；R2c（`a6cbf0ae`）、R1b（`d70cf4d1`）、R2d（`e233a65e`）、R3a 数据契约（`83f0dedd`）、R3b 影响分析（`24de9c4c`）、R3c 质量规则（`679bb510`）、R3d SLO（`0b880ebf`）、R4a 运算工作区（`0e4f663c`）、R4b 列式多来源（`98f5e2dd`）、R4c 计算定义（`07131f6a`）、R4d 指标语义层（`e5712401`）、R4e 数据服务发布面（`126a785f`）、R5a 受控源操作（`d7f9e207`）、R5b 平台记录（`4a2816ec`）、R6a 内置调度执行器（`a90ff773`）均已按用户授权合并 main（本地全量验证通过，CI 待账单恢复）；R6b 分区与回填（迁移 0041）已完成本地全量验证、待合并（CI 待账单）。⚠️ GitHub Actions 因私有仓库账单/支出上限停摆，main CI 仍红，生产未发布新 main。**
 依据：[目标差距分析](../discussions/2026-11-03-data-center-gap-analysis.md)、[功能架构 DATA-01–09](../architecture/functional-architecture-v0.1.md)、[目标数据库架构 0.2](../specs/2026-10-21-ontology-first-database-design.md)、[数据层目标迭代计划](2026-10-30-data-layer-target-iterations.md)、[生产 P0 清单](2026-11-03-data-center-production-p0.md)、[行业基线](../research/2026-11-03-data-platform-landscape.md)。
 执行方式：Claude Code 按轮次开发，Lead 复核每轮证据；跨轮次不并行改同一文件。
 
@@ -35,7 +35,7 @@
 | **R3** | 治理与契约：质量/契约/SLO/影响分析 | DATA-07/09.03 | — | R2 | **完成（payload 版，2026-11-05）**：R3a 契约 `83f0dedd`、R3b 影响分析 `24de9c4c`、R3c 质量规则 `679bb510`、R3d SLO `0b880ebf` 均已合并（本地验证；CI 待账单）；T3.5 事件与独立表版本待 CI 恢复后的 R3e |
 | **R4** | 运算与服务：计算定义/指标语义层/服务发布 | DATA-04/06.04 | — | R3 | **完成（本地，2026-11-05）**：R4a 运算工作区 `0e4f663c`、R4b 列式快照多来源（迁移 0036）`98f5e2dd`、R4c 计算定义（迁移 0037）`07131f6a`、R4d 指标语义层（迁移 0038）`e5712401`、R4e 数据服务发布面（迁移 0039）`126a785f` 均已合并；T4.1/T4.3/T4.4/T4.5 完成；浏览器走查待实例更新 |
 | **R5** | 平台记录与源操作 | DATA-05/08 | — | R4（与应用中心协同） | **进行中（2026-11-05）**：R5a 受控源操作（T5.3，payload 版）`d7f9e207`、R5b 平台记录命令（T5.1，内核写路径）`4a2816ec` 已合并；T5.2 应用中心动作对接（需应用中心协同设计）、T5.4 浏览器走查（需实例更新）待续；R6a 内置调度执行器已在 `feat/r6a-scheduler-worker` 完成本地验证 |
-| **R6** | 运行与调度：执行器/分区回填/事件/告警 | DATA-09 | — | R3/R5 | **进行中（2026-11-05）**：R6a 内置调度执行器（T6.1，迁移 0040）已合并 `a90ff773`；T6.2 分区回填、T6.3 事件、T6.4 告警、T6.5 运行中心视图待续 |
+| **R6** | 运行与调度：执行器/分区回填/事件/告警 | DATA-09 | — | R3/R5 | **进行中（2026-11-05）**：R6a 内置调度执行器（T6.1，迁移 0040）已合并 `a90ff773`；R6b 分区与回填（T6.2，迁移 0041）已完成本地验证、待合并；T6.3 事件、T6.4 告警、T6.5 运行中心视图待续 |
 | **R7** | 迁移与 UAT | — | D7/D8/P3–P5 | E7/E8/E9/E12 + R0–R6 | 待输入 |
 
 排序原则：**先让门禁与生产基线成立（R0/R1），再补能力纵深（R2–R6），最后做迁移与 UAT（R7）。**
@@ -189,7 +189,7 @@ R1 中不依赖用户输入的部分（备份演练脚本、回滚演练、告�
 | 编号 | 任务 | 验收 |
 | --- | --- | --- |
 | T6.1 | 调度执行器：外部契约 + 内置轻量 worker（租约、并发上限、失败重试、取消）二选一或都支持 | **完成（2026-11-05，R6a，迁移 0040）**：外部幂等契约保持兼容 + 内置 worker 默认关闭（租约/SKIP LOCKED/并发上限/指数退避/取消/显式重试）；真库验证到期自动触发、两 worker 竞争只执行一次、租约回收复用 requestId；工作台调度执行区块与宿主白名单；CI 待账单 |
-| T6.2 | 分区与回填：`partition_key` 进入运行唯一键；区间/单分区重跑；分区间独立状态 | 补昨天数据；重复运行不重复累计 |
+| T6.2 | 分区与回填：`partition_key` 进入运行唯一键；区间/单分区重跑；分区间独立状态 | **完成（2026-11-05，R6b，迁移 0041；本地验证、待合并）**：日分区运行独立成功/失败，确定性分区 requestId（同请求重放不重复累计，不同请求是修订），分区读取只返回该日最新成功运行，≤31 天串行回填、失败分区显式重试、queued/running 取消，工作台分区/回填面板与宿主白名单；一次性库验证真实 PostgreSQL 3 天回填/空分区/幂等/重试/取消/回滚探针；CI 待账单 |
 | T6.3 | OpenLineage 兼容事件出口（run/job/dataset + facets），内部事件总线（outbox） | 事件可导出；消费/重放测试 |
 | T6.4 | 告警与通知：运行失败、数据过期、质量失败三类接入现有通知/通道 | 触发与去重用例 |
 | T6.5 | 运行中心视图扩展：分区/回填/事件详情与关联 | 前端走查 |
@@ -720,3 +720,21 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 **边界：** worker 默认关闭且未在生产/多实例环境实测；dispatch 的 `succeeded` 表示运行请求已被接受/复用，数据运行结果仍以运行中心为准；失败重试不自动恢复已创建的失败数据运行；运行中 dispatch 不能在此中止（批量取消如实计入 skipped，显式目标 409）；每轮到期项上限 500；dispatch 历史清理策略未做。详见 `docs/development/2026-11-05-r6a-scheduler-worker.md`。
 
 **合并：** PR #36 → merge `a90ff773`（经用户授权，账单停摆期间合并）；Lead 在合并内容上复跑：backend typecheck 0、worker 单元 8/8、一次性库 dispatch 账本 6/6（含两 worker 竞争与 0040 回滚探针）、宿主 data-api 34/34、frontend 643/643 + build、宿主 576 pass/0 fail/1 skip。
+
+
+### R6b（2026-11-05，本地验证完成，待合并；迁移 0041）
+
+**分支：** `feat/r6b-partitions`（基线 `main` = `6cc7f5ca`）。范围：T6.2 分区与回填——`partition_key` 进入运行模型，区间/单分区重跑，分区间独立状态；工作台分区/回填面板与宿主白名单。**本轮唯一迁移 0041，add-only、可回滚。**
+
+**实现：**
+- 迁移 `0041_run_partitions_backfills.sql`：`integration_runs.partition_key text NULL`（格式约束）+ `(workspace_id,dataset_id,partition_key,started_at DESC)` 索引；新表 `backfill_requests`（`PK(workspace_id,id)`、`UNIQUE(workspace_id,request_id)`、`plan/summary` ≤31、状态 queued/running/succeeded/failed/cancelled、RLS FORCE、SELECT/INSERT/UPDATE）；回滚 `REVOKE`/`DROP TABLE`/`DROP INDEX`/`DROP COLUMN` 并在一次性库事务内探针。
+- `backend/src/data/dataset-partition.ts`：严格日期键与半开窗口、≤31 天计划、`partitionRequestId(datasetId,key,attempt)` 确定性 UUID、日期值过滤（无法解析失败关闭）、列类型校验（PG date/timestamp/timestamptz；HTTP `unknown` 拒绝）。
+- dataset payload 新增可选 `partitioning:{columnId:'column-N',unit:'day'}`；创建/保存校验列存在与类型；分区与增量互斥；旧数据集无该键时行为不变。数据库数据集编辑器新增分区列选择。
+- `createRun` 接受 `partitionKey`：未配置分区拒绝；快照/检查点记录分区窗口；执行前按投影后分区列过滤，记录 kept/dropped，0 行仍成功并标记 `emptyPartition`；同一 requestId 重放返回同一运行，不同 requestId 保留为同分区修订。
+- 读取：`GET /datasets/:id/rows?partition=YYYY-MM-DD` 返回该分区最新成功运行；`GET /datasets/:id/partitions` 返回每分区最新成功运行与最新尝试（分页 ≤100）；运行列表/详情返回 `partitionKey`。不传分区时沿用既有最新运行/增量链行为。
+- 回填：`POST /datasets/:id/backfills`（requestId 幂等、revision CAS、≤31 天）→ 逐日计划、串行调用既有幂等运行路径；`GET /backfills/:id`、`GET /datasets/:id/backfills`；`POST /backfills/:id/retry` 仅重试失败分区（attempt+1，新确定性 requestId）；`POST /backfills/:id/cancel` 取消 queued 并调用既有运行取消处理 running。失败分区不会阻断后续分区，成功分区保留。
+- 宿主新增 5 条固定路由与 `rows?partition` 查询白名单；工作台新增「分区与回填」面板（分区列表/创建回填/回填详情/取消/重试/未配置/空/错误/无权限态），运行记录显示分区键。
+
+**验证（真实运行，2026-11-05）：** backend typecheck 0；`dataset-partition.test.ts` 6/6；一次性库 `partition-backfill.test.ts` 6/6（真实 PostgreSQL 单分区运行与重放、3 天串行回填、空分区、重复回填不新增运行、失败分区重试、queued 取消、非分区行为不变、0041 回滚探针）；宿主 data-api 35/35、全宿主 577 pass/0 fail/1 skip；frontend typecheck 0、工作台 649/649、build 通过；宿主 typecheck 0。未执行 `dev:restart`/`migrate:*`；未写固定实例库；CI 未运行（账单停摆）；未做浏览器走查/生产发布。
+
+**边界：** 默认视图仍取最新运行（分区并集视图留 R6b2）；仅日粒度、仅 PostgreSQL 日期/时间列（HTTP JSON 类型未知禁止）；≤31 天；串行执行、单实例进程内推进（无跨实例租约）；来源读取整表后过滤（未做谓词下推）；无时区 timestamp 按 UTC 归属；真实来源长运行取消时序未走查；未在生产验证。详见 `docs/development/2026-11-05-r6b-partition-backfill.md`。
