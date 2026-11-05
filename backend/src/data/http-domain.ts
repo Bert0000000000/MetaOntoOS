@@ -5,6 +5,7 @@ import type {DataDatasetContractRequest,DataDatasetInput,DataHttpAuth,DataHttpCo
 import {validatePostgresSelectionShape} from './postgres-domain.ts';
 import {validateIncrementalShape} from './postgres-incremental.ts';
 import {validateQualityPolicy,validateQualityRulesShape} from './dataset-quality.ts';
+import {validateSloConfig} from './dataset-slo.ts';
 
 const MAX_FIELDS=50,MAX_CELL_BYTES=16*1024,MAX_CONFIG_BYTES=16*1024;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -144,7 +145,7 @@ function contractRequest(value:unknown):DataDatasetContractRequest|undefined{
 }
 export function validateDatasetInput(value:unknown):DataDatasetInput{
   const code='INVALID_DATA_DATASET_INPUT',input=object(value,code);
-  keys(input,['name','description','sourceId','sourceRevision','mode','fields','status'],['requestId','revision','schedule','postgres','incremental','qualityRules','qualityPolicy','contract','acknowledgeBreakingContract','contractApprovalReason'],code);metadata(input,code);
+  keys(input,['name','description','sourceId','sourceRevision','mode','fields','status'],['requestId','revision','schedule','postgres','incremental','qualityRules','qualityPolicy','slo','contract','acknowledgeBreakingContract','contractApprovalReason'],code);metadata(input,code);
   const contract=contractRequest(input.contract);
   if(input.acknowledgeBreakingContract!==undefined&&typeof input.acknowledgeBreakingContract!=='boolean')fail(code,'破坏性变更确认参数无效。');
   if(input.contractApprovalReason!==undefined&&!text(input.contractApprovalReason,1,240,true))fail(code,'契约批准原因须为一至二百四十个不含首尾空白或控制字符的字符。');
@@ -163,8 +164,8 @@ export function validateDatasetInput(value:unknown):DataDatasetInput{
   let incremental:DataIncrementalConfig|undefined;
   try{incremental=input.incremental===undefined?undefined:validateIncrementalShape(input.incremental);}catch(error){if(error instanceof DomainError)fail(code,'增量同步配置无效。');throw error;}
   if(incremental&&(postgres===undefined||input.mode!=='copy'))fail(code,'增量同步只适用于数据库同步副本数据集。');
-  const qualityRules=input.qualityRules===undefined?undefined:validateQualityRulesShape(input.qualityRules),qualityPolicy=validateQualityPolicy(input.qualityPolicy);
-  return {...labels,sourceId:input.sourceId as string,sourceRevision:Number(input.sourceRevision),mode:input.mode as 'copy'|'live',fields:fields(input.fields,code),...(schedule?{schedule}:{}),...(postgres?{postgres}:{}),...(incremental?{incremental}:{}),...(qualityRules!==undefined?{qualityRules}:{}),...(qualityPolicy!==undefined?{qualityPolicy}:{}),...(contract!==undefined?{contract}:{}),...(input.acknowledgeBreakingContract!==undefined?{acknowledgeBreakingContract:input.acknowledgeBreakingContract as boolean}:{}),...(input.contractApprovalReason!==undefined?{contractApprovalReason:input.contractApprovalReason as string}:{})};
+  const qualityRules=input.qualityRules===undefined?undefined:validateQualityRulesShape(input.qualityRules),qualityPolicy=validateQualityPolicy(input.qualityPolicy),slo=validateSloConfig(input.slo);
+  return {...labels,sourceId:input.sourceId as string,sourceRevision:Number(input.sourceRevision),mode:input.mode as 'copy'|'live',fields:fields(input.fields,code),...(schedule?{schedule}:{}),...(postgres?{postgres}:{}),...(incremental?{incremental}:{}),...(qualityRules!==undefined?{qualityRules}:{}),...(qualityPolicy!==undefined?{qualityPolicy}:{}),...(slo!==undefined?{slo}:{}),...(contract!==undefined?{contract}:{}),...(input.acknowledgeBreakingContract!==undefined?{acknowledgeBreakingContract:input.acknowledgeBreakingContract as boolean}:{}),...(input.contractApprovalReason!==undefined?{contractApprovalReason:input.contractApprovalReason as string}:{})};
 }
 
 export function discoverHttpFields(records:unknown[]):DataHttpField[]{

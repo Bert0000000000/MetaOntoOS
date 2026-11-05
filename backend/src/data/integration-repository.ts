@@ -146,7 +146,8 @@ export class DataIntegrationRepository extends IntegrationStore {
    const contractState=this.contractState(old,input,connector.table??null,new Date().toISOString());
    const structure=this.structureSnapshot(old,input,connector.table??null),quality=await this.qualityConfig(tx,input,old,structure);
    // The last evaluation is kept as evidence; its rule/structure version marks it stale after a change.
-   const payload:DatasetPayload={...storedDatasetInput(input),qualityRules:quality.rules,qualityPolicy:quality.policy,...(old.payload.qualityCheck?{qualityCheck:old.payload.qualityCheck}:{}),...(connector.incremental?{incremental:connector.incremental}:{}),...(schema?{schema}:{}),...(checkpoint?{checkpoint}:{}),contract:contractState.contract,contractHistory:contractState.history,contractCheck:contractState.check};
+   // Evaluations are kept as evidence; the summary is hidden unless the dataset still has SLO config.
+   const payload:DatasetPayload={...storedDatasetInput(input),qualityRules:quality.rules,qualityPolicy:quality.policy,...(old.payload.qualityCheck?{qualityCheck:old.payload.qualityCheck}:{}),...(old.payload.sloEvaluation?{sloEvaluation:old.payload.sloEvaluation}:{}),...(old.payload.sloHistory?.length?{sloHistory:old.payload.sloHistory}:{}),...(connector.incremental?{incremental:connector.incremental}:{}),...(schema?{schema}:{}),...(checkpoint?{checkpoint}:{}),contract:contractState.contract,contractHistory:contractState.history,contractCheck:contractState.check};
    await tx.execute(sql`update metaontoos_data.integration_datasets set payload=${JSON.stringify(payload)}::jsonb,revision=revision+1,updated_at=now() where workspace_id=${this.config.workspaceId} and id=${id} and revision=${revision}`);return this.detailInTransaction(tx,state,await this.dataset(tx,id));
   },true);
  }

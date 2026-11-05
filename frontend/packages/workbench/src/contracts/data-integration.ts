@@ -200,6 +200,46 @@ export interface DataQualityCheckSummary {
 }
 export interface DataQualityCheckResult extends DataQualityCheck {datasetRevision:number}
 
+/**
+ * Asset-level SLO thresholds stored with the dataset (payload version, no migration).
+ * At least one metric must be configured. Every threshold is an inclusive limit:
+ * age ≤ maxAgeMinutes, rows ≥ minRowsPerRun, drop ≤ maxDropPercent,
+ * breaking changes ≤ maxBreakingChanges, issues ≤ maxIssueCount.
+ */
+export interface DataSloConfig {
+  freshness?:{maxAgeMinutes:number};
+  volume?:{minRowsPerRun:number;maxDropPercent:number};
+  schema?:{maxBreakingChanges:number};
+  quality?:{maxIssueCount:number};
+}
+export type DataSloKind='freshness'|'volume'|'schema'|'quality';
+/** `unknown` is never a pass: the evidence needed for the check does not exist yet. */
+export type DataSloStatus='pass'|'fail'|'unknown';
+export interface DataSloCheck {
+  kind:DataSloKind;status:DataSloStatus;
+  /** Stable evidence code, e.g. `NO_SUCCESSFUL_RUN` or `AGE_EXCEEDED`. */
+  code:string;
+  /** Bounded human-readable evidence; never contains cell values. */
+  reason:string;
+  /** Source run when the evidence came from a run. */
+  runId?:string;
+  /** Observed value and configured threshold when both are numeric. */
+  observed?:number;threshold?:number;
+}
+export interface DataSloComparison {newFailures:DataSloKind[];resolved:DataSloKind[]}
+/** One stored evaluation; `history` keeps at most 20 of these, newest last. */
+export interface DataSloEvaluation {
+  evaluatedAt:string;overall:DataSloStatus;checks:DataSloCheck[];
+  /** sha256 of the canonical configured thresholds at evaluation time. */
+  configVersion:string;
+  /** Compared with the previous evaluation of the same dataset. */
+  comparison?:DataSloComparison;
+}
+/** Dataset list/detail expose only the latest status; checks and history are detail-only. */
+export interface DataSloEvaluationSummary {overall:DataSloStatus;evaluatedAt:string;stale:boolean}
+export interface DataSloEvaluationResult extends DataSloEvaluation {datasetRevision:number}
+export interface DataSloEvaluationList {latest:DataSloEvaluationResult|null;history:DataSloEvaluation[]}
+
 export interface DataDatasetInput {
   name:string;description:string;sourceId:string;sourceRevision:number;
   mode:'copy'|'live';fields:DataHttpField[];status:'active'|'disabled';schedule?:DataSchedule;
@@ -210,6 +250,8 @@ export interface DataDatasetInput {
   qualityRules?:DataQualityRule[];
   /** Optional sync gate: `block` refuses a sync unless the current rules have a passing evaluation. */
   qualityPolicy?:DataQualityPolicy;
+  /** Optional asset-level SLO thresholds; at least one metric when present. */
+  slo?:DataSloConfig;
   /** Request-only: choose the policy used when this save creates or advances a contract. */
   contract?:DataDatasetContractRequest;
   /** Request-only: explicitly accept a breaking structural change. */
@@ -241,6 +283,8 @@ export interface DataDataset extends Omit<DataDatasetInput,'contract'|'acknowled
   contractCheck?:DataContractComparison;
   /** Server-owned: bounded summary of the last quality evaluation; null means never evaluated. */
   qualityCheck?:DataQualityCheckSummary|null;
+  /** Server-owned: latest asset-level SLO status; null means configured but never evaluated. */
+  sloEvaluation?:DataSloEvaluationSummary|null;
 }
 export type DataRunStatus='pending'|'running'|'succeeded'|'failed'|'cancelled'|'interrupted';
 export interface DataIntegrationRun {
