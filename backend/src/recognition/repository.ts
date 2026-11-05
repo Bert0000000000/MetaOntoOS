@@ -13,6 +13,7 @@ import {loadEngineInput} from './engine-input.ts';
 import type {ObjectStoreLike} from '../storage/object-store.ts';
 import {legacyDigest} from '../shared/identity.ts';
 import {validateLinkedData,resolveLinkDataSets} from './link-validation.ts';
+import {kernelAdoptionSelections,hasLinkExisting} from './kernel-adoption-selection.ts';
 import type {RecognitionTask,RecognitionRun,RecognitionFile,RecognitionAnalysisResult,RecognitionAdoptionInput,RecognitionAdoptionResult,RecognitionSelection,SaveRecognitionDraftInput,BuildRecognitionIndexInput,SuggestRecognitionIndexInput,RecognitionIndexSuggestion} from '../../../frontend/packages/workbench/src/contracts/recognition.ts';
 import type {AdoptRecognitionCandidatesPayload} from '../ontology-kernel/contracts.ts';
 import policy from '../../../frontend/packages/workbench/src/contracts/recognition-policy.json' with {type:'json'};
@@ -242,21 +243,20 @@ export class RecognitionRepository {
         return {taskId:captured.taskId,revision:prior.result.snapshot.revision,adopted:prior.result.adopted};
       }
       if(task.status!=='ready')throw new DomainError('当前候选未就绪。',409,'TASK_STATE');
-      const selections:RecognitionAdoptionInput['selections']=[];
-      for(const decision of captured.candidates){
-        const candidate=task.candidates.find(item=>item.id===decision.candidateId);
-        if(!candidate)throw new DomainError('候选不存在。',404,'CANDIDATE_NOT_FOUND');
-        if(decision.decision==='skip')continue;
-        // v1 kernel command supports the create path only; link-existing needs the reviewed source
-        // bindings the command does not carry, so it is refused instead of silently narrowing.
-        if((decision.mode??'create')!=='create')throw new DomainError('内核采纳命令暂只支持创建模式；关联已有对象请在识别工作台完成来源核对后采纳。',422,'INVALID_CANDIDATE');
-        selections.push({candidateId:decision.candidateId,mode:'create',definition:structuredClone(candidate.definition)});
-      }
+      // create keeps the v1 contract; link-existing uses the reviewed target/source plan and the
+      // legacy planner validates registration, evidence and binding conflicts server-side.
+      const selections=kernelAdoptionSelections(captured,task,current.model);
       if(!selections.length)throw new DomainError('请至少选择一个可采纳候选。',422,'INVALID_CANDIDATE');
       if(selections.length>50)throw new DomainError('请选择1到50个候选。',422,'INVALID_CANDIDATE');
       const input:RecognitionAdoptionInput={requestId:operationId,revision:task.revision,modelRevision:current.revision,acknowledgeModelChange:true,selections};
-      const next=adoptRecognitionCandidates(task,input,current.model),capturedAt=new Date().toISOString(),capturedSources=captureLocalSources(task,next.adopted,capturedAt,selections);
+      const aliases=hasLinkExisting(captured)?await resolveLinkDataSets(tx,scope,task,current.model):new Map<string,string>();
+      const next=adoptRecognitionCandidates(task,input,current.model,aliases),capturedAt=new Date().toISOString(),capturedSources=captureLocalSources(task,next.adopted,capturedAt,selections);
       const model=ensureFileBindings(next.model,capturedSources.filter(source=>next.adopted.some(item=>item.id===source.objectId)));
+      // Legacy parity: a link-existing selection is fully rechecked against the registered sources and
+      // the stored originals before anything is persisted. The kernel command has no workflow
+      // confirmation payload, so only the data/integrity scan is reused (no confirmation fingerprint
+      // comparison), then the resulting model revision goes through the internal outbox channel.
+      await validateLinkedData(tx,scope,task,input,{...current,model},next.adopted);
       const snapshot=isDeepStrictEqual(model,current.model)?current:await this.ontology.persistRecognitionModel(tx,model,current);
       const result:RecognitionAdoptionResult={requestId:operationId,taskId:captured.taskId,candidateIds:next.adopted.map(item=>item.candidateId),snapshot,adopted:next.adopted,localSources:captureLocalSources(task,next.adopted,snapshot.updatedAt,selections)};
       await tx.execute(sql`insert into metaontoos_ontology.recognition_adoptions(workspace_id,task_id,request_id,payload_hash,result) values(${scope.workspaceId},${captured.taskId},${operationId},${hash},${JSON.stringify(result)}::jsonb) on conflict (workspace_id,task_id,request_id) do nothing`);

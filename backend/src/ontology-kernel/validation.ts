@@ -16,19 +16,45 @@ function modelRef(value:unknown){shape(value,['modelId','version','digest']);ide
  * records a reviewed-but-not-adopted candidate; `mode` is only meaningful for `adopt`, where
  * `create` adds a new definition and `link-existing` binds the candidate to one already present.
  */
-export function adoptionCandidates(value:unknown):{modelId:string;taskId:string;expectedModelRevision:number;candidates:Array<{candidateId:string;decision:'adopt'|'skip';mode?:'create'|'link-existing'}>}{
+export function adoptionCandidates(value:unknown):{modelId:string;taskId:string;expectedModelRevision:number;candidates:Array<{candidateId:string;decision:'adopt'|'skip';mode?:'create'|'link-existing';targetObjectId?:string;sources?:Array<{fileId:string;sheet:string;sourceKey:string;mappings:Array<{candidatePropertyId:string;targetPropertyId:string;sourceField:string}>}>}>}{
   shape(value,['modelId','taskId','expectedModelRevision','candidates']);
   const modelId=value.modelId,taskId=value.taskId,expectedModelRevision=value.expectedModelRevision;
   identifier(modelId);identifier(taskId);
   if(typeof expectedModelRevision!=='number'||!Number.isSafeInteger(expectedModelRevision)||expectedModelRevision<0)fail('INVALID_REVISION');
   if(!Array.isArray(value.candidates)||value.candidates.length<1||value.candidates.length>200)fail('INVALID_CANDIDATE');
-  const seen=new Set<string>(),candidates:Array<{candidateId:string;decision:'adopt'|'skip';mode?:'create'|'link-existing'}>=[];
+  const bounded=(candidate:unknown,max:number):string=>{if(typeof candidate!=='string'||!candidate.trim()||candidate.length>max||/[\u0000-\u001f\u007f]/u.test(candidate))fail('INVALID_CANDIDATE');return candidate;};
+  const seen=new Set<string>(),linkTargets=new Set<string>(),candidates:Array<{candidateId:string;decision:'adopt'|'skip';mode?:'create'|'link-existing';targetObjectId?:string;sources?:Array<{fileId:string;sheet:string;sourceKey:string;mappings:Array<{candidatePropertyId:string;targetPropertyId:string;sourceField:string}>}>}>= [];
   for(const item of value.candidates){
-    shape(item,['candidateId','decision','mode']);
+    const link=item&&typeof item==='object'&&item.decision==='adopt'&&item.mode==='link-existing';
+    shape(item,['candidateId','decision','mode',...(item&&typeof item==='object'&&Object.hasOwn(item,'targetObjectId')?['targetObjectId']:[]),...(item&&typeof item==='object'&&Object.hasOwn(item,'sources')?['sources']:[])]);
     identifier(item.candidateId);if(seen.has(item.candidateId))fail('INVALID_CANDIDATE');seen.add(item.candidateId);
     if(item.decision!=='adopt'&&item.decision!=='skip')fail('INVALID_CANDIDATE');
     if(item.mode!==undefined&&(item.decision!=='adopt'||(item.mode!=='create'&&item.mode!=='link-existing')))fail('INVALID_CANDIDATE');
-    candidates.push({candidateId:item.candidateId,decision:item.decision,...(item.mode===undefined?{}:{mode:item.mode})});
+    if(!link){
+      // Strict envelope: create/skip never carries link fields.
+      if(item.targetObjectId!==undefined||item.sources!==undefined)fail('INVALID_CANDIDATE');
+      candidates.push({candidateId:item.candidateId,decision:item.decision,...(item.mode===undefined?{}:{mode:item.mode})});continue;
+    }
+    if(item.targetObjectId===undefined||item.sources===undefined)fail('INVALID_CANDIDATE');
+    identifier(item.targetObjectId);
+    if(!Array.isArray(item.sources)||item.sources.length<1||item.sources.length>10)fail('INVALID_CANDIDATE');
+    const sources=item.sources.map(source=>{
+      shape(source,['fileId','sheet','sourceKey','mappings']);
+      identifier(source.fileId);const sheet=bounded(source.sheet,240),sourceKey=bounded(source.sourceKey,240);
+      if(!Array.isArray(source.mappings)||source.mappings.length<1||source.mappings.length>50)fail('INVALID_CANDIDATE');
+      const propertySeen=new Set<string>(),targetSeen=new Set<string>();
+      const mappings=source.mappings.map(mapping=>{
+        shape(mapping,['candidatePropertyId','targetPropertyId','sourceField']);
+        identifier(mapping.candidatePropertyId);identifier(mapping.targetPropertyId);const sourceField=bounded(mapping.sourceField,240);
+        if(propertySeen.has(mapping.candidatePropertyId)||targetSeen.has(mapping.targetPropertyId))fail('INVALID_CANDIDATE');
+        propertySeen.add(mapping.candidatePropertyId);targetSeen.add(mapping.targetPropertyId);
+        return {candidatePropertyId:mapping.candidatePropertyId,targetPropertyId:mapping.targetPropertyId,sourceField};
+      });
+      const identity=JSON.stringify([item.targetObjectId,source.fileId,sheet]);
+      if(linkTargets.has(identity))fail('INVALID_CANDIDATE');linkTargets.add(identity);
+      return {fileId:source.fileId,sheet,sourceKey,mappings};
+    });
+    candidates.push({candidateId:item.candidateId,decision:item.decision,mode:item.mode,targetObjectId:item.targetObjectId,sources});
   }
   return {modelId,taskId,expectedModelRevision,candidates};
 }

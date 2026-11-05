@@ -32,7 +32,11 @@ export type ModelCheck = {model:ModelRef;revision:number;status:ModelRecord['sta
  * publication. `adopt` adds/links the candidate into the internal model-change channel; `skip`
  * records the review outcome without changing the model. `mode` only applies to `adopt`.
  */
-export type AdoptionCandidateDecision={candidateId:string;decision:'adopt'|'skip';mode?:'create'|'link-existing'};
+/** One explicit candidate-property → target-property mapping for an existing-object link. */
+export type AdoptionPropertyMapping={candidatePropertyId:string;targetPropertyId:string;sourceField:string};
+/** Reviewed file/sheet/field plan for linking a candidate to an object that already exists. */
+export type AdoptionLinkSource={fileId:string;sheet:string;sourceKey:string;mappings:AdoptionPropertyMapping[]};
+export type AdoptionCandidateDecision={candidateId:string;decision:'adopt'|'skip';mode?:'create'|'link-existing';targetObjectId?:string;sources?:AdoptionLinkSource[]};
 export type AdoptRecognitionCandidatesPayload={modelId:string;taskId:string;expectedModelRevision:number;candidates:AdoptionCandidateDecision[]};
 /**
  * Applies an adoption to the internal model-change channel (PG outbox → kernel saveModel draft on

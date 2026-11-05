@@ -56,7 +56,14 @@ export class RecognitionKernelAdoption implements RecognitionAdoptionExecutor {
     }catch(error){
       // Known adoption rejections travel as kernel rejections (stable command codes) instead of
       // being rethrown as generic domain failures.
-      if(error instanceof DomainError&&['CANDIDATE_NOT_FOUND','INVALID_CANDIDATE','TASK_STATE','OPERATION_CONFLICT'].includes(error.code))throw new KernelError(error.code,error.message);
+      if(error instanceof DomainError&&[
+        // create-path / envelope-level rejections
+        'CANDIDATE_NOT_FOUND','INVALID_CANDIDATE','TASK_STATE','OPERATION_CONFLICT',
+        // legacy link-existing planning/data rejections (stable codes surfaced to the command)
+        'LINK_INVALID','LINK_TYPE_MISMATCH','LINK_TYPE_UNSUPPORTED','LINK_REQUIRED_MAPPING','LINK_BINDING_CONFLICT',
+        'LINK_SOURCE_UNAVAILABLE','LINK_SOURCE_CHANGED','LINK_IDENTITY_INVALID','LINK_REQUIRED_VALUE','LINK_DEPENDENCY_REVIEW',
+        'SOURCE_REGISTRATION_REQUIRED','ENGINE_RESULT_INVALID','CANDIDATE_CONFLICT','REVIEW_CHANGED',
+      ].includes(error.code))throw new KernelError(error.code,error.message);
       throw error;
     }
   }

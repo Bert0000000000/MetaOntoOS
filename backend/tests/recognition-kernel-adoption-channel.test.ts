@@ -101,6 +101,27 @@ test('recognized candidates adopt through the outbox into one auto draft and onl
         t.diagnostic(`catalog active ${draft.definition.version} digest ${draft.digest.slice(0,12)}`);
       }finally{await platform.close();}
     });
+    await t.test('link-existing decisions are server-validated and enqueue no intent when the reviewed source is absent',async()=>{
+      const linkTaskId='task-p1-link',linkCandidateId='candidate-link';
+      const activeRecord=await store.transaction(workspace,false,async tx=>{
+        const ref=await tx.getActiveModel(workspace);
+        return ref?await tx.getModel({modelId:ref.modelId,version:ref.version}):null;
+      });
+      const target=activeRecord!.definition.objectTypes[0]!;
+      const linkCandidate={id:linkCandidateId,kind:'object',confidence:0.9,definition:{id:'object-linked',name:'Linked object',key:'linked_object',parentId:'',description:'',identifier:'unified object identifier',lifecycle:['active'],semanticRefs:[],properties:[{id:'property-linked-name',name:'Name',key:'name',type:'string',origin:'source',required:true,description:''}]},evidence:[]};
+      const linkTask={id:linkTaskId,revision:0,entry:'upload',files:[],selections:[],runs:[],candidates:[linkCandidate],questions:[],createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),status:'ready',targetModelRevision:0};
+      await admin`insert into metaontoos_ontology.recognition_tasks(workspace_id,id,revision,payload) values(${workspace},${linkTaskId},0,${admin.json(linkTask as never)})`;
+      const expectedModelRevision=activeRecord!.revision;
+      const linkCommand={workspaceId:workspace,operationId:'link-op-1',expectedRevision:expectedModelRevision,kind:'adoptRecognitionCandidates' as const,payload:{modelId:workspace,taskId:linkTaskId,expectedModelRevision,candidates:[{candidateId:linkCandidateId,decision:'adopt' as const,mode:'link-existing' as const,targetObjectId:target.id,sources:[{fileId:'missing-file',sheet:'CSV',sourceKey:'name',mappings:[{candidatePropertyId:'property-linked-name',targetPropertyId:target.properties[0]!.id,sourceField:'name'}]}]}]}};
+      const rejected=await kernelService.execute({principalId:'alice'},linkCommand);
+      assert.equal(rejected.state,'rejected');
+      assert.equal((rejected as any).code,'LINK_INVALID','the legacy link planner validates the reviewed source server-side');
+      const [intents]=await admin`select count(*)::int as n from metaontoos_ontology.model_sync_intents where workspace_id=${workspace}`;
+      assert.equal(intents.n,1,'a rejected link plan enqueues no outbox intent');
+      const missingTarget=await kernelService.execute({principalId:'alice'},{...linkCommand,operationId:'link-op-2',payload:{...linkCommand.payload,candidates:[{...linkCommand.payload.candidates[0],targetObjectId:'object-absent'}]}});
+      assert.equal(missingTarget.state,'rejected');
+      assert.equal((missingTarget as any).code,'INVALID_CANDIDATE','a missing link target is rejected before the legacy planner');
+    });
   }finally{
     try{await admin.begin(async tx=>{
       await tx`DELETE FROM metaontoos_ontology.recognition_adoptions WHERE workspace_id=${workspace}`;
