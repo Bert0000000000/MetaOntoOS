@@ -107,7 +107,7 @@ function validOperationList(value: unknown, limit: number): value is DataOperati
     && timestamp(item.at) && (item.rowCount === null || count(item.rowCount)) && (item.problem === null || text(item.problem)));
 }
 function validImpact(value: unknown, id: string): value is DataImpactAnalysis {
- if (!record(value) || !record(value.asset) || !record(value.dataset) || value.asset.id !== id || !text(value.generatedAt) || !timestamp(value.generatedAt)
+ if (!record(value) || !record(value.asset) || !record(value.dataset) || value.asset.id !== id && value.asset.datasetId !== id || !text(value.generatedAt) || !timestamp(value.generatedAt)
   || !Array.isArray(value.mappings) || !Array.isArray(value.objects) || !Array.isArray(value.relations) || !Array.isArray(value.models)
   || !Array.isArray(value.consumers) || !Array.isArray(value.warnings) || !value.warnings.every(text)) return false;
  const asset = value.asset, dataset = value.dataset;

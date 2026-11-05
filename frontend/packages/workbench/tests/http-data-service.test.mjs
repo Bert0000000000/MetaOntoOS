@@ -130,6 +130,7 @@ test('impact analysis forwards only asset identity and model filters and rejects
  assert.equal(request.init.method,'GET');assert.equal(request.init.cache,'no-store');
  assert.equal((await service.impact(assetId,{modelId:'m-device',version:'1.0.0'})).models[0].published,true);
  assert.ok(request.url.endsWith('/impact?modelId=m-device&version=1.0.0'));
+ assert.equal((await service.impact(dataset)).dataset.id,dataset);
  for(const query of [{unknown:'x'},{version:'1.0.0'},{modelId:'..'},{modelId:'m',version:' 1.0.0'}])await assert.rejects(service.impact(assetId,query),/影响分析|模型/);
  for(const bad of [{...impact,asset:{...impact.asset,id:'another-asset'}},{...impact,mappings:[{...impact.mappings[0],columns:[{columnId:'column-2',columnName:'设备',propertyId:'',propertyName:'设备'}]}]},{...impact,consumers:[{kind:'unknown',id:'x',name:'x',evidence:'x'}]},{...impact,models:[{modelId:'m-device',version:'1.0.0',published:'yes'}]}]){
   await assert.rejects(createHttpDataService({fetch:async()=>response(bad)}).impact(assetId),error=>error.code==='INVALID_DATA_RESPONSE');
