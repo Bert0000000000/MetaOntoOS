@@ -49,7 +49,7 @@
 | # | 决策 | 答案 | 代码/数据依据（摘要） |
 | --- | --- | --- | --- |
 | D1 | 历史保留策略 | **A（归档）** | 内核只有整模型 `ModelRecord{definition,revision,status,digest}` 与 4 种命令，无对象级版本载体（`backend/src/ontology-kernel/contracts.ts:25,26,36-42`）；旧 release 仅存 PG 快照/`model_history`，内核模式下快照自切点冻结（`backend/src/ontology/repository.ts:236-252`）。B 需新增对象级类型/命令/存储/API/外部契约，且内核连“列某版本全部修订”都不支持（`store.ts:61-63`）。 |
-| D2 | 识别与图表归属 | **A（修正版）**：图表视图归 AI 中心/宿主，数据源改为内核已发布模型 + 数据中心语义数据面；识别的**任务/附件/解析/候选审核**归数据中心「数据接入」，**候选采纳（写模型定义）**必须经本体中心唯一写入路径（内核命令）执行。旧页深链接改路由到新位置。 | 图表是 Agent 工具运行时输出、无持久化（盘点 §2.6）；图表抽屉强依赖旧 `OntologySnapshot` + `/api/ontology/modeling/preview`（`chart-object-detail.mjs:41-111`；`client.tsx:172`）。识别采纳直接改 `working.objects/relations` 并经 `persistRecognitionModel → writeModel` 写模型（`recognition/repository.ts:197-217`；`ontology/repository.ts:326`）——这是模型写动作，按 CLAUDE.md 边界与 ADR 0008/0014 仍属本体中心写权威。 |
+| D2 | 识别与图表归属 | **A（修正版，已按数据中心设计对齐）**：图表视图归 AI 中心/宿主（定义读内核已发布模型、实例/来源读数据中心）；识别的**数据接入/解析/登记**归数据中心（已有「添加数据」向导），**候选审核/采纳（写模型定义）归本体中心单一工作区**（数据中心页面不得写本体模型）。旧页深链接改为落本体工作区识别面板/对象定义。 | 图表是 Agent 工具运行时输出、无持久化（盘点 §2.6）；图表抽屉强依赖旧 `OntologySnapshot` + `/api/ontology/modeling/preview`（`chart-object-detail.mjs:41-111`；`client.tsx:172`）。识别采纳直接改 `working.objects/relations` 并经 `persistRecognitionModel → writeModel` 写模型（`recognition/repository.ts:197-217`；`ontology/repository.ts:326`）——这是模型写动作，按 CLAUDE.md 边界与 ADR 0008/0014 属本体中心写权威；数据中心设计明确“跨中心不改变其他中心状态”（`docs/superpowers/specs/2026-10-14-data-center-design.md:126`）。详见 [对齐评审](docs/verification/2026-11-05-ontology-data-center-design-alignment.md)。 |
 | D3 | 旧页退役方式 | **A（分两阶段）**：先只读冻结一个发布周期（保留归档入口与导出/回滚），验收后移除「既有建模」tab、旧写 API 返回 410 `LEGACY_MODELING_RETIRED`；旧 PG 数据只读保留、不删除。 | 旧页已有 `readonly` prop（`OntologyPage.tsx:48`）与编辑态标记；后端 `DomainError(message,status,code)` 支持 410（`backend/src/ontology/domain.ts:8-10`）；缺全局写闸与归档页（需 Phase 1/3 新增，见 Phase 1–4 计划）。 |
 | D4 | 迁移范围 | **当前工作模型 + semantics 当前值 + 旧模型未迁移分区原样随 `sections.source` 进入内核；历史对象级 release / 整模型历史 / 对象创建草稿 / 识别附件字节 / 图表 不迁移**（分别只读归档或保持原引用）。本地 `local-ontology` 当前修订已镜像并发布（`model_sync_intents` rev22 applied + 内核 v22 rev23 published），迁移工具在本地以“确认/补齐”为主，不再造新版本。 | 投影已无损（`model-projection.ts:85-103`）；`sections.source` 同时被数据中心映射/影响分析消费（`data-mapping/service.ts:23-37`；`data/impact-analysis.ts:168-187`）。草稿是 4 步对象创建流、不在模型快照内（`object-drafts.ts:3-7`；`repository.ts:480-506`）；识别附件是独立表 + 对象存储引用；图表无持久化。 |
 
@@ -68,13 +68,13 @@
 > - **D8 回滚（已确认）**：按架构 active 指针语义，新增内核 `activateModel` 命令（只切 active、不产生新修订），Phase 1 Task 1.5 实施并更新外部契约文档。
 > - **D9 读依赖顺序（已确认）**：Phase 1 迁读源 → Phase 3 冻页面/关用户写 → Phase 4 关只读旧接口。
 >
-> 唯一非阻塞待确认项：识别采纳页面归属（数据中心 vs 本体中心）。按其写模型定义的性质，Phase 1–4 计划暂定“页面在数据中心、写经本体中心模型通道”；若用户希望整体留在本体中心，只需调整 Phase 3 页面位置。
+> 识别归属已按数据中心设计对齐（2026-11-05）：数据中心的“数据接入/添加数据”保留上传/解析/登记；识别候选审核与采纳放到本体中心单一工作区（写模型定义的动作），数据中心页面只提供跨中心链接、不写本体模型。详见 [对齐评审](docs/verification/2026-11-05-ontology-data-center-design-alignment.md)。
 
 ## 3 目标架构（建议）
 
 - **唯一权威**：Neo4j 语义内核的模型版本（整模型不可变修订），旧 PG 数据仅作为迁移来源与只读归档。
 - **单一入口**：本体中心 = 唯一「本体模型」工作区（对象/属性/关系/角色 + actions/flows/bindings/rules/semantics 分区编辑 + 版本历史/发布状态/发布校验）；不再保留第二个建模 tab。
-- **识别/图表**：图表视图归 AI 中心/宿主（数据源改内核已发布模型 + 数据中心语义数据面）；识别的数据接入/解析/候选审核归数据中心，候选采纳经本体中心唯一模型写路径；旧深链接做重定向映射。
+- **识别/图表**：图表视图归 AI 中心/宿主（定义读内核已发布模型，实例/来源读数据中心）；识别的数据接入/解析/登记归数据中心（已有「添加数据」向导），候选审核/采纳归本体中心单一工作区；数据中心页面不写本体模型；旧深链接做重定向映射。
 - **写入路径**：所有模型定义写入只走内核命令（`saveModel/publishModel`）；旧 PG 建模写入在迁移完成后关闭（API 返回 410/只读错误）。
 - **数据中心/应用中心影响**：数据中心已消费内核已发布模型的 `sections.source`（映射规则/影响分析）；应用中心仍读 PG 冻结快照与对象级 release，必须先迁移读源（见 Phase 1–4 计划 §3）。契约/影响分析确认新版本兼容后即可切换。
 - **版本口径**（Phase 1 固定）：`modelId = workspaceId` 稳定；内核 `version` 为人类可读语义版本（新版本由用户/迁移命名，不再绑定 PG revision）；已发布 `local-ontology@22` 作为迁移基线，不伪造对象级 release 版本。

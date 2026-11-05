@@ -24,6 +24,7 @@
 | --- | --- | --- |
 | Task 1.1 前端契约兼容 `sections` + 256 KiB | ✅ 2026-11-05 | commit `af055124`；真实活动定义预检通过（信封 234,984 B，digest `d4c5652b82eb…`）；记录 `docs/development/2026-11-05-ontology-consolidation-phase1.md` §1 |
 | Task 1.2 工作模型 ↔ 内核投影单一实现 | ✅ 2026-11-05 | commit `fd33e6f7`；真实活动定义 restore→project 后 digest 与内核一致（33 对象/38 关系/1 action/10 semantics/3 releases）；记录同上 §2 |
+| 数据中心设计对齐评审 | ✅ 2026-11-05 | [对齐评审](../verification/2026-11-05-ontology-data-center-design-alignment.md)；据此校正识别/图表/数据预览归属与 Task 1.3/1.6、Phase 3 计划 |
 | Task 1.3 既有工作台 UI 移植 | ⏳ 待开始 | 设计母本与文件清单见 Task 1.3 |
 | Task 1.4–1.8 | ⏳ 待开始 | — |
 
@@ -79,17 +80,34 @@
 | D8 回滚 | **已确认（架构底层）** | 新增内核 `activateModel`（只切 active 指针，不产生新修订）；Phase 1 Task 1.5 实施并更新外部契约文档 |
 | D9 读依赖顺序 | **已确认** | Phase 1 迁读源 → Phase 3 冻页面/关用户写 → Phase 4 关只读旧接口 |
 
-### 1.3 待用户确认项（仅剩 1 项，非阻塞）
+### 1.3 识别归属（已按数据中心设计对齐，2026-11-05）
 
-- 识别采纳的**页面归属**：按 D2 修正版，识别任务/审核页放数据中心「数据接入」，采纳动作调用本体中心模型写通道。若用户更希望识别整体留在本体中心（因为它写模型定义），只需调整 Phase 3 页面位置，不影响 Phase 1 的内核与读源工作；不阻塞 Phase 1 开工。
+- **数据中心**「数据接入 / 添加数据」保留文件上传、解析、登记与数据资产上下文（已实现：`DataCenterPage.tsx:45,56`；`DataAddWizard`/`DataRegistrationPanel`）；数据中心页面**不得直接写本体模型**（数据中心设计 `2026-10-14-data-center-design.md:126`：跨中心不改变其他中心状态）。
+- **本体中心**单一工作区承接识别任务的**候选审核与采纳**（这是模型定义变更，属本体中心建模动作，ADR 0008）；识别任务/候选的只读数据继续来自识别 API；采纳经内核模型写路径（见 Phase 3 §5.3 与 D7）。
+- 因此 `#ontology-recognition=` 深链接落**本体中心**工作区的识别工具面板（不是 DATA 面板）；数据中心数据接入完成后提供“前往本体中心采纳识别候选”的跨中心链接。详见 [对齐评审](../verification/2026-11-05-ontology-data-center-design-alignment.md)。
 
 ### 1.4 Phase 0 关键事实（直接影响排期）
 
 1. `local-ontology@22` 已完成镜像（`model_sync_intents` rev22 applied，digest `d4c5652b82eb…`）并发布为内核修订 23（active）；旧 PG 当前快照 revision 22、33 对象/38 关系/211 属性与内核 typed core 一致。
 2. 内核 `ModelDefinition.sections.source` 已逐字承载整个旧模型（actions 1/flows 1/bindings 35/rules 3/identityRules 3/valueRules 9/semantics 10/releases 3），后端保存/读回完整；数据中心映射/影响分析已消费 `sections.source`。
-3. **前端内核工作区当前打不开/存不了这类模型**：`model-contract-validation.ts:19-20` 精确 shape 拒绝 5 键定义；`:52-55` 64 KiB 预检 < 当前定义 185 KiB；`workspace-state.ts:60,77` 打开/保存同样失败。
+3. **前端内核工作区当前打不开/存不了这类模型**：`model-contract-validation.ts:19-20` 精确 shape 拒绝 5 键定义（Task 1.1 已修）；`:52-55` 64 KiB 预检 < 当前定义 185 KiB（Task 1.1 已修）；`workspace-state.ts:60,77` 打开/保存同样失败（依赖 Task 1.2/1.3）。
 4. 旧读依赖面：图表/对象查询/实例 AI 工具、首页星图、应用中心提案、数据中心血缘仍读 `/api/ontology/model`、`/modeling/preview`、`/objects/query`、`/lineage`；应用中心还直接读 PG `workspaces.snapshot`（I1c 后冻结）并用对象级 release 解析 actions/flows（`backend/src/application/repository.ts:38`；`backend/src/application/provider.ts:13-19`）。
 5. 旧页是唯一能编辑 actions/flows/bindings/rules/semantics/对象级 release/草稿箱的 UI；删除它之前必须完成 D6 的能力承接，否则“合并双入口”会变成丢失编辑能力。
+6. **数据中心设计已确认**：资产主线 + 38 功能点 DATA-01–09；“统一业务对象识别与权威取值由本体中心定义、资产主键不等于统一对象标识”（`2026-10-14-data-center-design.md:23`）；数据中心消费已发布模型，不在数据页编辑本体语义。
+
+### 1.5 数据中心设计对齐结论（2026-11-05 评审批次）
+
+> 完整评审（含 file:line 证据与不做清单）：[2026-11-05 本体中心收敛 vs 数据中心设计对齐](../verification/2026-11-05-ontology-data-center-design-alignment.md)。
+
+**边界**：本体中心 = 模型定义与发布（对象/属性/关系/角色/规则/动作/编排/语义/来源绑定）；数据中心 = 数据资产/记录/实例/解析/质量/运行/数据服务；识别 = 数据中心负责接入/解析/登记，本体中心负责候选审核与采纳（模型定义变更）；图表 = AI 中心/宿主呈现，定义读内核、实例读数据中心。
+
+**对实施的具体约束：**
+1. 本体工作区的“数据预览”页签是**跨中心只读视图**（走数据中心语义数据/平台记录契约 + “打开数据中心”深链接），不在本体中心自建事实数据面。
+2. 对象实例计数/最近来源标注数据中心归属；无权限/不可用显示明确状态，不伪造数字。
+3. 发布前必须展示**数据中心消费者影响摘要**（复用数据中心影响分析 API），不另造口径。
+4. Phase 3 深链接：`#ontology-recognition=` → 本体工作区识别工具面板；`#ontology-object=` → 本体工作区对象类型定义 + “在数据中心查看数据实例/来源”跳转；数据中心 `SemanticDataExplorer` 需支持受控 `objectId` 深链接（Phase 3 最小改动）。
+5. Phase 1 读源迁移要覆盖数据中心 `SemanticDataExplorer.tsx:96` 的旧 `lineage` 调用（改读内核已发布模型/新血缘接口），并保证 `/api/ontology/model` 只读契约在迁移完成前不关闭（D9 顺序）。
+6. 迁移/回滚报告中的“消费者影响”与数据中心 DATA-09.03 使用同一影响分析结果。
 
 ## 2 目标态与不变量
 
@@ -201,6 +219,11 @@
 - 保存：`saveModel` payload = 投影后的完整 `ModelDefinition`（含 `sections.source = model`、`sections.snapshot = {revision, updatedAt}`）；校验/发布沿用内核 `checkModel/publishModel`；发布前必须在“版本与发布”页显示校验结果与影响摘要（沿用既有发布核对交互）。
 - 复制新版本：`copyVersion(label)` 复制当前 `OntologyModel`（含全部 working 分区与扩展键），不清空 `sections`。
 - 历史/发布状态：现有内核 `ModelVersionDirectory` 目录 + 历史修订读取并入“版本与发布”页；对象级 releases 以只读归档卡片展示（不提供发布/恢复按钮）。
+- **数据中心对齐（2026-11-05 评审）**：
+  - “数据预览”对象页签是**跨中心只读视图**：经数据中心语义数据/平台记录契约读取该对象类型的已发布模型版本、对象实例计数与最近来源（标注“数据由数据中心提供”），并提供“打开数据中心 · 业务对象/数据目录”的明确跳转；本体工作区不建第二套事实/实例存储。
+  - 对象概览的“实体数据数量/来源”由数据中心接口提供；不可用/无权限/未发布时显示明确状态，不显示 0 或伪造值。
+  - “版本与发布”页的发布核对增加**数据中心消费者影响摘要**（复用数据中心影响分析 API：映射运行/应用动作/AI 工具），作为发布前可见依据，不另造口径。
+  - 识别工具入口（候选审核/采纳）放在单一工作区内，任务/候选数据只读来自识别 API；采纳按 D7 经内核模型写通道（Phase 3 完成 UI，Phase 1 仅预留入口与契约）。
 - 草稿箱/四步创建：保留既有交互，但对象草稿仅存在于**当前编辑会话内存**（不新增 PG 草稿表）；未完成对象不进入 working 模型，完成后加入模型并走 `saveModel`（如用户确认需要跨刷新草稿，另开任务并在报告中标注）。
 
 - [ ] **Step 1：写失败组件测试**（按既有工作台布局断言）：六个业务导航页与九个对象页签渲染；打开含 sections 的模型 → 各分区计数正确；对象目录搜索/父子层级与既有设计一致；修改对象属性/新增 action → 保存 payload 的 `sections.source.working.actions` 更新且 typed core 同步；保存后 digest 与读回一致；复制新版本保留 sections；已发布版本只读；历史修订只读；空模型/无权限/错误态有既有中文提示。
@@ -262,19 +285,21 @@
 - Create: `backend/src/ontology-kernel/model-reader.ts`（`readActiveWorkbenchModel(identity, modelId)`：读 active published 定义 → `restoreWorkbenchModel`；供应用中心/图表/星图/旧只读页复用）
 - Modify: `backend/src/application/repository.ts`（`:38` 的 PG snapshot 读改为模型读；`provider.ts` 改为基于 active 模型 + releases 归档只读口径——对象级 release 不迁入内核，需明确“应用能力解析 = 已发布整模型 + 归档 release 只读查询”或保留 PG 只读查询但**不**依赖冻结快照的 current 语义）
 - Modify: `integrations/dsh-workbench/src/metaontoos-chart-host.mjs`（`:56,81,100` 读源改为内核 active 模型读取端点/适配器；`:106` preview 改数据中心预览或保留只读旧端点并标注）
-- Modify: `integrations/dsh-workbench/src/client.tsx:172`（`loadSnapshot` 改注入内核模型读取；`preview` 改数据中心数据面）
+- Modify: `integrations/dsh-workbench/src/client.tsx:172`（`loadSnapshot` 改注入内核模型读取；`preview` 改数据中心对象数据/平台记录接口，按数据中心设计把“定义”和“实例”分开）
 - Modify: `integrations/dsh-workbench/src/framework/use-ontology-orbit.ts`（读内核 active 模型统计）
-- Test: `backend/tests/application-*.test.ts`、`integrations/dsh-workbench/test/metaontoos-chart-view.test.mjs`、`frontend/packages/workbench/tests/semantic-components.test.mjs` 增/改；新增 `backend/tests/ontology-kernel-model-reader.test.ts`
+- Modify: `frontend/packages/workbench/src/features/data/SemanticDataExplorer.tsx:96`（数据中心血缘从旧 `ontology.lineage` 改读内核已发布模型/新血缘接口；保持只读与权限校验）
+- Test: `backend/tests/application-*.test.ts`、`integrations/dsh-workbench/test/metaontoos-chart-view.test.mjs`、`frontend/packages/workbench/tests/semantic-components.test.mjs`、`frontend/packages/workbench/tests/data-center-client.test.mjs` 增/改；新增 `backend/tests/ontology-kernel-model-reader.test.ts`
 
 **Interfaces:**
 - 后端内部读：`readActiveWorkbenchModel(identity, modelId): Promise<{model: OntologyModel; modelRef: ModelRef; revision: number; updatedAt?: string}>`（权限 `model:read`；不存在→明确错误码）。
 - 宿主侧读：新增只读适配方法（不得把内核凭据暴露给浏览器；沿用宿主令牌边界），如 `GET /metaontoos-platform/ontology-kernel-api/models/active?modelId=`（需要时新增白名单和测试）。
-- 图表抽屉对象详情 `chartObjectDetail` 输入改为 `{model, modelRef, revision, readAt}`；对象级 release 展示从模型 `releases`（sections.source 内）读取，标“归档只读”。
+- 图表抽屉对象详情 `chartObjectDetail` 输入改为 `{model, modelRef, revision, readAt}`；**定义部分**（属性/关系/动作/编排/绑定/规则/语义 pin）从内核已发布模型读取；**实例/来源/数量**不再从旧 `/modeling/preview` 合成，改走数据中心语义数据/平台记录契约并标注“数据由数据中心提供”；对象级 release 展示从模型 `releases`（sections.source 内）读取，标“归档只读”。
+- 数据中心 `SemanticDataExplorer` 的血缘查询保持只读；若 Phase 1 暂时保留旧 `/api/ontology/lineage`，必须列入 Phase 4 关停清单并在 UI 标注过渡态，不得新增对 PG 冻结快照 current 语义的依赖。
 
-- [ ] **Step 1：写失败测试**：应用中心提案在模型发布新版本后读到新 actions/flows；图表工具/抽屉读新 active 模型并展示 sections 分区；星图统计随新版本变化；无 active 模型时给出明确错误而非空白。
+- [ ] **Step 1：写失败测试**：应用中心提案在模型发布新版本后读到新 actions/flows；图表工具/抽屉读新 active 模型并展示 sections 分区（实例数据来自数据中心契约）；星图统计随新版本变化；数据中心血缘在模型新版本发布后仍可读；无 active 模型时给出明确错误而非空白。
 - [ ] **Step 2：跑测试确认失败**。
-- [ ] **Step 3：实现读源迁移**；对暂时无法迁移的旧读接口（如 `/modeling/preview`）保留只读路径并列入 Phase 4 关停清单，不提前删除。
-- [ ] **Step 4：回归**：后端相关测试 + 宿主测试 + 前端组件测试；`npm run typecheck --prefix integrations/dsh-workbench`。
+- [ ] **Step 3：实现读源迁移**；对暂时无法迁移的旧读接口（如 `/modeling/preview`、`/lineage`）保留只读路径并列入 Phase 4 关停清单，不提前删除。
+- [ ] **Step 4：回归**：后端相关测试 + 宿主测试 + 前端组件测试 + 数据中心客户端测试；`npm run typecheck --prefix integrations/dsh-workbench`。
 - [ ] **Step 5：提交**：`refactor(consumers): read ontology model from kernel active version`。
 
 **验收证据：** 迁移前后对比（同一模型两版，消费者随 active 切换）；宿主边界测试（只读、同源、身份头拒绝）。
@@ -460,24 +485,30 @@
 - [ ] Step 3：浏览器走查（隔离实例）覆盖：单一入口建模全流程、旧深链接不空白、归档只读。
 - [ ] Step 4：提交 `feat(workbench): single ontology modeling entry with read-only archive`。
 
-### 5.2 深链接重定向映射表（必须逐条实现 + 测试）
+### 5.2 深链接重定向映射表（必须逐条实现 + 测试；已按数据中心设计对齐）
 
 | 旧入口 | 新行为 | 测试 |
 | --- | --- | --- |
-| `#ontology-recognition=<taskId>` | 宿主改选 `metaontoos-center-DATA` 并转新 hash `#data-recognition=<id>`；识别页未就绪前落旧页只读归档 | `recognition-navigation.test.mjs` 改；新增宿主重定向测试 |
-| `#ontology-object=<objectId>` | 取消旧页消费；宿主映射 objectId→active 模型 typeId：命中 → ONTO 面板选中对象类型；未命中 → 数据中心「业务对象」深链接；仍找不到显示“已归档”状态 | `agent-chart-navigation.test.mjs` 改；`chart-object-detail` fixture |
+| `#ontology-recognition=<taskId>` | 宿主仍选 `metaontoos-center-ONTO`；单一工作区打开“识别工具”面板并加载该任务（候选/任务只读来自识别 API）；数据中心「数据接入」完成后提供“前往本体中心采纳识别候选”的跨中心链接。**不把识别审核搬进 DATA 面板**（数据中心不写本体模型，`2026-10-14-data-center-design.md:126`） | `recognition-navigation.test.mjs` 改（仍选 ONTO，但目标为工作区识别面板）；新增工作区识别入口组件测试；`recognition-runtime.test.mjs` 链接生成保持不变 |
+| `#ontology-object=<objectId>` | 取消旧页消费；宿主映射 objectId→active 模型 typeId：命中 → ONTO 工作区选中对象类型定义，并给出“在数据中心查看数据实例/来源”的显式链接；未命中 → 数据中心「业务对象」受控深链接（需 Phase 3 为 `SemanticDataExplorer` 增加 `objectId` 入参）；仍找不到显示“已归档”状态 | `agent-chart-navigation.test.mjs` 改；`chart-object-detail` fixture；`SemanticDataExplorer` 深链接测试 |
 | `#ontology-archive`（新增） | 打开只读归档页 | 新增 |
 | `metaontoos-center-ONTO` | 唯一模型工作区（默认 tab） | 既有 panel 测试保持 |
 | `#application-proposal=` / `#shared-policies` | 不变（重构 observer 不误伤） | 既有测试保持 |
-| 图表点击（当前 `openChartObject` 抽屉） | 保留聊天抽屉；数据源改内核（Task 1.6） | `metaontoos-chart-view.test.mjs` |
-| AI 输出中的 reviewLink | 新链接格式由宿主 `reviewLink()` 改为 DATA 面板 + 新 hash；历史链接由映射兜底 | `recognition-runtime.test.mjs` 改 |
+| 图表点击（当前 `openChartObject` 抽屉） | 保留聊天抽屉；**定义部分**改读内核已发布模型（Task 1.6），**实例/来源/数量**走数据中心语义数据/平台记录契约并标注归属；抽屉提供“打开数据中心 · 业务对象”链接 | `metaontoos-chart-view.test.mjs`；新增实例数据归属断言 |
+| AI 输出中的 reviewLink | 链接格式不变（`#ontology-recognition=`，ONTO 面板），落到工作区识别工具面板 | `recognition-runtime.test.mjs` 保持 + 目标断言更新 |
 
-### 5.3 识别迁移（D2/D7）
+### 5.3 识别归属（按数据中心设计校正，D2/D7）
 
-- Move `frontend/packages/workbench/src/features/ontology/recognition/*` → `frontend/packages/workbench/src/features/data/recognition/*`（或保留目录、由数据中心页引用，避免大文件搬迁风险；二选一在开工时按 diff 可读性决定）。
-- 数据中心入口：`DataCenterPage.tsx` 增加「对象识别」工作卡/页签（解析+登记已由 `DataRegistrationPanel` 承接；补 analyze/candidates/adopt + 索引三步的宿主白名单缺口）。
-- 采纳写模型：按 D7 内部通道执行；数据中心页面显示“采纳将生成模型草稿，需在本体模型工作区发布后对下游可见”，并跳转唯一工作区。
-- 后端：识别路由迁至数据中心服务边界（`/api/data/recognition/*` 或保留 `/api/ontology/recognition` 由 data-api 宿主转发——二选一需同步宿主白名单与测试）；识别写入的模型变更仍走 D7 通道。
+- **数据中心保留数据接入**：文件上传、解析、登记、资产上下文继续在 `DataCenterPage`「数据接入 / 添加数据」（`DataCenterPage.tsx:45,56`；`DataAddWizard`/`DataRegistrationPanel`）；**不新增 DATA 识别审核页**，也不把 `RecognitionReview` 整体搬到 `features/data/`。
+- **本体中心承接候选审核/采纳**：把 `RecognitionReview` 组件树迁入单一工作区（建议目录 `features/ontology/kernel/workbench/recognition/`，复用现有组件与严格解析/绑定逻辑），作为工作区内的“识别工具”面板：
+  - 任务列表/任务详情/候选来源为**只读**，来自识别 API；
+  - “采纳”是模型定义变更：理想路径为后端生成 `adoption-plan`（只读，返回将变更的 working 模型与来源绑定、含 digest）→ 工作区展示 diff 并让用户显式确认 → 工作区用内核 `saveModel` 提交（读-改-写 + 修订核对）；禁止从数据中心页面直接写模型。
+  - 若 Phase 3 工期只能先复用现有 `recognition adopt`（内部通道写 draft），必须在报告与 UI 中标注为过渡偏差，并在 Phase 4 前收敛到内核命令路径。
+- **后端**：识别路由继续保留 `/api/ontology/recognition/*`（不迁 data-api）；宿主白名单补齐盘点发现的 3 条缺口（remove file / indexes / index-suggestions）；不新增跨中心写入口。
+- **数据中心最小改动（Phase 3）**：
+  - `SemanticDataExplorer` 增加受控 `initialObjectId/modelId/version` 入参与 hash 解析（沿用同一授权，不得因 objectId 绕过权限），供图表/应用深链接使用；
+  - `DataAddWizard`/`DataRegistrationPanel` 在识别任务存在候选时显示“前往本体中心采纳”链接（仅导航，不写模型）；
+  - 数据接入/业务对象页文案标明“识别候选采纳与模型发布在本体中心完成”。
 
 ### 5.4 后端只读开关与宿主白名单
 
