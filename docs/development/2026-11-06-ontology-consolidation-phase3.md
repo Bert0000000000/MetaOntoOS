@@ -3,7 +3,7 @@
 **分支：** `feat/ontology-consolidation-p1`
 **依据：** [Phase 1–4 计划](../superpowers/plans/2026-11-05-ontology-consolidation-phase1-4.md) §5 · [Phase 1 记录](2026-11-05-ontology-consolidation-phase1.md) · [Phase 2 记录](2026-11-06-ontology-consolidation-phase2.md)
 
-本记录覆盖 Phase 3 已完成的前两批：**入口/深链接收敛**与**工作台内只读识别审核**；legacy tab 移除、识别采纳写路径、dataPreview/影响摘要接线与浏览器走查仍未完成（见 §3）。
+本记录覆盖 Phase 3 已完成的前几批：**入口/深链接收敛、工作台内识别只读审核与采纳、数据中心只读对象预览、单一入口**；数据中心影响摘要契约、`link-existing`、图表实例数据契约、采纳写路径浏览器走查仍未完成（见 §3）。
 
 ## 1 已完成
 
@@ -67,6 +67,13 @@
 - 证据：单元 `recognition-kernel-adoption.test.ts` **5/5**（成功只调一次 outbox、图写标记全 false；无 active/draft-only/跨工作区→MODEL_NOT_ACTIVE；过期 revision→REVISION_CONFLICT；错误码翻译；命令回执只要求 model:write）；隔离 `recognition-kernel-adoption-channel.test.ts` **4/4**（scratch-db2 + 隔离 namespace：种子 active v22 含 sections → adopt → PG outbox applied、reconcile inSync、**唯一 `auto-1` draft rev1**、`sections.source.working.objects` 含采纳对象、active 仍 v22（未发布）→ 同 operationId 重放同回执/intent 数仍 1/draft 修订不变 → 显式 `publishModel` 后 active 切 auto-1，`PlatformKernelService.catalog` active=true/objectTypes=2（digest `92cab39b…`））；`api.test` 2/2、backend typecheck 0。
 - 未完成/边界：`link-existing` decision 在 v1 被拒绝（`INVALID_CANDIDATE`，payload 未携带已核对目标/来源绑定，待契约扩展与前端目标选择器）；legacy `POST /api/ontology/recognition/tasks/:id/adopt` 保留待 Phase 4 移除（新路径不调用）；采纳写路径**浏览器**端到端未跑（隔离服务层证据已覆盖 outbox→draft→显式发布）。
 
+### 1.9 单一入口：移除 legacy tab（commit `a004b5f4`）
+
+- `OntologyCenterPage` 删除「本体模型 / 既有建模」双 tab 与 legacy 懒挂载：唯一内核本体工作台是唯一创作入口；`legacy` prop 与 `OntologyPage` 在宿主中的挂载/import 同步移除。
+- 旧数据只能通过显式 `#ontology-archive` 打开只读归档；归档区新增“返回本体工作台”按钮，返回时清除 archive hash（刷新不会重新进入归档）。深链接 `#ontology-object=`、`#ontology-recognition=`、`#data-object=` 全部落新入口（识别/对象进工作台、data-object 进数据中心）。
+- 测试更新（`model-workspace-components.test.mjs` 17/17）：断言不存在「既有建模」tab/legacy 工作区、无 archive 元素时 hash 不产生空白中心、archive→返回→对象深链接链路；workbench 全量 **708/708**、host **587 pass / 1 skip / 0 fail**、host/workbench typecheck 0。
+- 退役范围说明：`OntologyPage.tsx` 及旧 service/写 API 文件仍在仓库、未删（Phase 4 §6.1 的 33+17 清单清理），但已无产品入口/宿主挂载；旧写 API 仍由 `legacyModeling.mode` 控制（默认 writable，Phase 4 改 retired）。
+
 ## 2 门禁（本轮）
 
 | 门禁 | 结果 |
@@ -78,7 +85,7 @@
 
 ## 3 未完成与边界
 
-1. **legacy tab 移除**：计划决策 3A 要求迁移验收后再移除；当前 `既有建模` tab 仍存在（只读归档已具备），等 Phase 1 浏览器隔离走查与迁移验收后移除。
+1. **legacy tab 移除**：已完成（§1.9）；旧页面/service/写 API 的代码删除与 `legacyModeling.mode='retired'` 默认化属 Phase 4 §6.1，不在 Phase 3 内删除，避免过早失能。
 2. **识别面板**：只读审核（§1.3）、采纳前端确认流（§1.7）与后端生产执行器（§1.8）已落地；写库路径为 PG outbox→`auto-*` draft，发布仍需显式 `publishModel`。剩余：`link-existing` 关联已有对象（v1 拒绝，待契约扩展+目标选择器）、采纳写路径浏览器端到端、legacy adopt 路由 Phase 4 移除。
 3. **dataPreview / 数据中心影响摘要**：对象数据预览已接数据中心只读契约（§1.4）；**数据中心消费者影响摘要**仍只有占位（需把内核模型版本映射到数据中心映射/应用动作消费者的影响分析契约，不能伪造数字）。
 4. **浏览器走查**：Phase 1 退出的隔离环境真实浏览器 E2E 已完成（2026-11-06，任务 `task-9`）：唯一工作台目录→v22→编辑保存→校验→发布 v23→星图消费方读 v23→activateModel 回退 v22 全链路 9/9 PASS；期间发现并修复宿主代理 64 KiB 命令体上限缺陷（commit `dcb2be41`）。认证为 loopback fixture（本机等价，非企业 SSO），固定实例零写。详见 [端到端验证报告](../verification/2026-11-06-ontology-consolidation-e2e/report.md) 与 Phase 1 记录 §12。`#ontology-object=` 在未打开模型版本时的自动选中行为仍记录为 Phase 3 深链接待办（截图 `11-object-deep-link-landing.png`）。
