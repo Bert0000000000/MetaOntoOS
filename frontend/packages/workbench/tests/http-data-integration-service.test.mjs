@@ -128,3 +128,20 @@ test('source and inspection decoders reject incomplete JSON configuration and mi
   await assert.rejects(createHttpDataIntegrationService({fetch:async()=>response({...sourceList,items:[missingBody]})}).sources(),/无效|不一致/);
   await assert.rejects(createHttpDataIntegrationService({fetch:async()=>response({...inspection,sampleCount:2})}).inspectSource(sourceId,{revision:1}),/无效|不一致/);
 });
+
+test('schedule slots carry stable request IDs and the due trigger is scoped to the host route',async()=>{
+ const slot='2026-11-02T12:00:00.000Z',scheduledRequest='55555555-5555-4555-8555-555555555555';
+ let answer={now:slot,items:[{datasetId,name:'定时副本',intervalMinutes:5,lastSuccessAt:null,nextDueAt:null,due:true,slot,dueAt:slot,requestId:scheduledRequest}]};
+ const calls=[],service=createHttpDataIntegrationService({fetch:async(path,init)=>{calls.push({path,init});return response(answer);}});
+ const list=await service.schedules();assert.equal(list.items[0].requestId,scheduledRequest);assert.equal(list.items[0].dueAt,slot);
+ answer={...run,kind:'sync'};
+ const input={datasetId,expectedDueAt:slot},started=await service.runSchedule(input);
+ assert.equal(started.id,runId);
+ assert.deepEqual(calls.map(call=>[call.path,call.init.method]),[
+  ['/metaontoos-platform/data-api/integration/schedules','GET'],
+  ['/metaontoos-platform/data-api/integration/schedules/run','POST']]);
+ assert.deepEqual(JSON.parse(calls[1].init.body),input);
+ await assert.rejects(service.runSchedule({datasetId,expectedDueAt:'not-a-date'}),/参数/);
+ await assert.rejects(service.runSchedule({datasetId,workspaceId:'other'}),/参数/);
+ assert.equal(calls.length,2);
+});

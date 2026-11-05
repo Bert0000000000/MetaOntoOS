@@ -31,7 +31,7 @@
 | **R0b2** | 后续 CI 步骤稳定化（recognition-acceptance 等） | — | D6 | R0b | **完成（main CI 全绿）** |
 | **R0c** | 合并 + 最新 main 上生产 | — | D6 | R0b2 + 用户批准 | **待发布批准** |
 | **R1** | 生产基线：备份/回滚/可观测/权限/延迟 | — | D3/D4/D5/D6 | E6/E10/E11/E12（部分可在前） | 待 R0c |
-| **R2** | 数据集成纵深：连接器/增量/漂移 | DATA-01/02/03 | — | 无（真实源 UAT 需 E7） | **进行中**：R2a/R2b 已上线；R2c（T2.3 增量 + T2.4 漂移）实现完成待 PR |
+| **R2** | 数据集成纵深：连接器/增量/漂移/映射变换/调度 | DATA-01/02/03 | — | 无（真实源 UAT 需 E7） | **进行中**：R2a/R2b/R2c 已上线；R2d（T2.5 映射变换 + T2.6 到期调度）实现完成，PR #24 |
 | **R3** | 治理与契约：质量/契约/SLO/影响分析 | DATA-07/09.03 | — | R2 | 待 R2 |
 | **R4** | 运算与服务：计算定义/指标语义层/服务发布 | DATA-04/06.04 | — | R3 | 待 R3 |
 | **R5** | 平台记录与源操作 | DATA-05/08 | — | R4（与应用中心协同） | 待 R4 |
@@ -475,3 +475,17 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
   - main 当前 head = `d70cf4d1`；该 head 的 main CI 会因账单**继续红**，账单恢复后需重跑确认。
 - **合并前在合并后的 main 上复跑的证据（Lead，2026-11-05）：** backend typecheck 0；`npm test` 391 tests / 374 pass / 17 fail（均为既有环境守卫，与 PR 记录一致）；真实 PG 增量+传输 **17/17**；metrics/alerts/API **12/12**；frontend typecheck 0、**567/567**、build 通过；宿主 typecheck 0、**568 pass / 0 fail / 1 skip**。
 - 恢复 Billing & plans 后：重跑 main CI → 若有红再修 → 生产发布（需用户批准）。生产仍 `6bf19bbe`。
+
+### R2d（2026-11-05，实现完成，PR #24 / CI 待账单恢复）
+
+**分支：** `feat/r2d-mapping-schedule`（基线 `main` = `6f03b86e`）。范围：T2.5 映射扩展（默认值 / 受控查找 / 显式数值换算 / 不支持项拒绝）与 T2.6 到期调度执行（外部 cron 可调用且幂等）；**不加迁移**。
+
+**实现：**
+- 映射 plan 的 `fields[]` 与 `relations[].values[]` 新增可选 `defaultValue` / `lookup` / `unitScale`；旧 plan 完全兼容。应用顺序：来源为空 → 默认值；否则基础转换 → 受控查找（未命中用默认值或 `LOOKUP_UNMATCHED`）→ number `value*factor+offset`。关系属性同规则。
+- 校验 code 区分结构/边界错误 `INVALID_MAPPING` 与不支持项 `UNSUPPORTED_MAPPING_TRANSFORM`；前端契约/读回同步接受并校验；`DataMappingPanel` 新增可折叠“高级变换”，解析错误可见并禁用提交，未使用的变换不进入 payload。
+- `datasetSchedules` 新增 `slot` / `dueAt` / 确定性 `requestId`（`canonicalDigest([datasetId, slot])` 格式化为 UUID 形状）；新增 `POST /api/data/integration/schedules/run`：重算到期、`SCHEDULE_DISABLED` / `SCHEDULE_SLOT_STALE` / `SCHEDULE_NOT_DUE` 明确拒绝、到期以稳定 requestId 复用幂等 `startRun`，同槽重复触发只产生一个运行。
+- 宿主 `data-api-host.mjs` 放行新路由并补宿主测试；文档给出外部 cron 契约（GET 列表 → 对 due 项 POST → 安全重试）。
+
+**验证（真实运行）：** backend typecheck 0；`npm test` 395 tests / 378 pass / 17 fail（全部既有环境守卫）；映射/调度单测 26/26；真实库 `data-schedules` 3/3、`data-integration-schedule` 1/1（同槽幂等、异槽新运行、未到期/停用/过期槽拒绝）；frontend typecheck 0、工作台 570/570、build 通过；宿主 typecheck 0、570 tests / 569 pass / 1 skip / 0 fail。
+
+**边界：** 单位换算为显式 factor/offset 与审计标签，非单位注册表；查找仅精确匹配；调度器仍为外部 cron（未接 R6 内置执行器）；仅 `sync`；CI 待 GitHub Actions 账单恢复后重跑。详见 `docs/development/2026-11-05-r2d-mapping-schedule.md`。

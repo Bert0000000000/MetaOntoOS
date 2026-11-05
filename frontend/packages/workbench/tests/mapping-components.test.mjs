@@ -176,3 +176,30 @@ test('run center lists recent saved imports and opens their asset',async()=>{
  assert.match(dataText(view.tree),/数据导入记录/);assert.match(dataText(view.tree),/设备台账\.xlsx/);
  runButton(view.tree,'设备台账').props.onClick();assert.deepEqual(opened,['asset-imported']);view.unmount();
 });
+
+test('advanced transforms parse into the plan, stay absent when unused, and block invalid input visibly',async()=>{
+ const ctx={...context,sources:[{...context.sources[0],columns:[{id:'key',name:'编号'},{id:'name',name:'名称'},{id:'amount',name:'金额'}]}],targets:[{model:plan.model,objectTypes:[{id:'product',properties:[{id:'name',kind:'string',required:true},{id:'amount',kind:'number',required:false}]}]}]};
+ let input;const s=()=>service({context:async()=>ctx,check:async value=>{input=value;return{...run,id:value.requestId,operationId:'mapping-'+value.requestId,plan:value.plan};}});
+ const v=d.mount(d.DataMappingPanel,{service:s()});await v.flush();
+ dataButton(v.tree,'下一步：已发布类型').props.onClick();await v.flush();dataButton(v.tree,'下一步：字段转换').props.onClick();await v.flush();
+ change(v,'mapping-identity','key');await v.flush();change(v,'mapping-property-name','name');await v.flush();change(v,'mapping-property-amount','amount');await v.flush();
+ for(const [name,value] of [['mapping-default-name','未知'],['mapping-default-amount','0'],['mapping-lookup-amount','1=100\n2=200'],['mapping-factor-amount','0.01'],['mapping-offset-amount','1'],['mapping-unit-from-amount','分'],['mapping-unit-to-amount','元']]){change(v,name,value);await v.flush();}
+ assert.equal(dataButton(v.tree,'保存并预检').props.disabled,false);dataButton(v.tree,'保存并预检').props.onClick();await v.flush();
+ const field=id=>input.plan.fields.find(f=>f.propertyId===id);
+ assert.deepEqual(field('name'),{propertyId:'name',columnId:'name',conversion:'string',defaultValue:'未知'});
+ assert.deepEqual(field('amount'),{propertyId:'amount',columnId:'amount',conversion:'number',defaultValue:0,lookup:[{from:'1',to:'100'},{from:'2',to:'200'}],unitScale:{factor:0.01,offset:1,from:'分',to:'元'}});
+ v.unmount();
+
+ const plain=d.mount(d.DataMappingPanel,{service:s()});await plain.flush();
+ dataButton(plain.tree,'下一步：已发布类型').props.onClick();await plain.flush();dataButton(plain.tree,'下一步：字段转换').props.onClick();await plain.flush();
+ change(plain,'mapping-identity','key');await plain.flush();change(plain,'mapping-property-name','name');await plain.flush();change(plain,'mapping-property-amount','amount');await plain.flush();
+ change(plain,'mapping-factor-amount','0');await plain.flush();
+ assert.equal(dataButton(plain.tree,'保存并预检').props.disabled,true,'an invalid factor blocks submission');
+ assert.match(dataText(plain.tree),/单位换算 factor 必须是有限非零数值/);
+ change(plain,'mapping-factor-amount','');await plain.flush();
+ assert.equal(dataButton(plain.tree,'保存并预检').props.disabled,false);
+ dataButton(plain.tree,'保存并预检').props.onClick();await plain.flush();
+ assert.deepEqual(field('name'),{propertyId:'name',columnId:'name',conversion:'string'},'unused transforms are omitted from the payload');
+ assert.deepEqual(field('amount'),{propertyId:'amount',columnId:'amount',conversion:'number'});
+ plain.unmount();
+});

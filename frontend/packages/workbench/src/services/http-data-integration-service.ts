@@ -123,7 +123,8 @@ function scheduleList(v: unknown): v is DataScheduleList {
   if(!record(v) || !date(v.now) || !Array.isArray(v.items))return false;
   return v.items.every(item=>record(item) && datasetId(item.datasetId) && text(item.name) && count(item.intervalMinutes)
     && item.intervalMinutes>=5 && item.intervalMinutes<=10080 && (item.lastSuccessAt===null||date(item.lastSuccessAt))
-    && (item.nextDueAt===null||date(item.nextDueAt)) && typeof item.due==='boolean');
+    && (item.nextDueAt===null||date(item.nextDueAt)) && typeof item.due==='boolean'
+    && date(item.slot) && (item.dueAt===null||date(item.dueAt)) && uuid(item.requestId));
 }
 function dataset(v: unknown): v is DataDataset {
   return datasetInput(v) && record(v) && datasetId(v.id) && count(v.revision) && date(v.createdAt) && date(v.updatedAt) && text(v.sourceName)
@@ -247,6 +248,11 @@ export function createHttpDataIntegrationService(options: {fetch?: typeof global
       if(!postgresDiscovery(v)||v.sourceId!==id||v.revision!==input.revision)throw invalid();return v;
     },
     async schedules(signal) {const v=await request('/schedules','GET',undefined,signal);if(!scheduleList(v))throw invalid();return v;},
+    async runSchedule(input,signal) {
+      if(!record(input)||!keys(input,['datasetId','expectedDueAt'])||!datasetId(input.datasetId)||input.expectedDueAt!==undefined&&(!text(input.expectedDueAt)||!date(input.expectedDueAt)))throw badInput();
+      const v=await request('/schedules/run','POST',input,signal);
+      if(!run(v)||v.datasetId!==input.datasetId||v.kind!=='sync')throw invalid();return v;
+    },
     async datasets(signal) {const v=await request('/datasets','GET',undefined,signal);if(!record(v)||!Array.isArray(v.items)||!v.items.every(dataset)||typeof v.canManage!=='boolean'||new Set(v.items.map(d=>d.id)).size!==v.items.length)throw invalid();return v as unknown as {items:DataDataset[];canManage:boolean};},
     async runs(query={},signal) {
       if(!record(query)||Object.keys(query).some(k=>!['page','pageSize','datasetId','status'].includes(k)))throw badInput();

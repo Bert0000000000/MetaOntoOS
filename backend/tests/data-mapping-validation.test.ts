@@ -147,3 +147,68 @@ test('relation bindings map a foreign key to a deterministic edge between the tw
  assert.ok(mapping.validateMappingPlan(plan));
  assert.throws(()=>mapping.validateMappingPlan({...plan,relations:[plan.relations[0],plan.relations[0]]}),{code:'INVALID_MAPPING'});
 });
+test('defaults fill empty values, lookup runs after base conversion, and unitScale is explicit factor/offset',()=>{
+ const model={modelId:'m',version:'1',digest:'a'.repeat(64)};
+ const plan:any={datasetId:'d'.repeat(64),sourceRunId:'00000000-0000-4000-8000-000000000000',model,typeId:'t',identityColumnId:'key',fields:[
+  {propertyId:'status',columnId:'status',conversion:'string',defaultValue:'未知'},
+  {propertyId:'amount',columnId:'amount',conversion:'number',lookup:[{from:'1',to:'100'},{from:'2',to:'200'}],unitScale:{factor:0.01,offset:1,from:'分',to:'元'}},
+  {propertyId:'level',columnId:'level',conversion:'number',defaultValue:0},
+ ]};
+ assert.ok(mapping.validateMappingPlan(plan));
+ const type:any={id:'t',properties:[{id:'status',kind:'string',required:true},{id:'amount',kind:'number',required:true},{id:'level',kind:'number',required:false}]};
+ const columns=[{id:'key',name:'编号'},{id:'status',name:'状态'},{id:'amount',name:'金额'},{id:'level',name:'级别'}];
+ const scan=mapping.scanMapping(plan,type,columns,[{row:1,values:['A','','2','']},{row:2,values:['B','done','1','']}]);
+ assert.deepEqual(scan.issues,[]);
+ assert.deepEqual(scan.objects.map(object=>object.values),[{status:'未知',amount:3,level:0},{status:'done',amount:2,level:0}]);
+});
+test('a lookup miss is a row issue unless a default exists; enum defaults must belong to the value set',()=>{
+ const model={modelId:'m',version:'1',digest:'a'.repeat(64)},base={datasetId:'d'.repeat(64),sourceRunId:'00000000-0000-4000-8000-000000000000',model,typeId:'t',identityColumnId:'key'};
+ const type:any={id:'t',properties:[{id:'code',kind:'string',required:true},{id:'amount',kind:'number',required:true}]};
+ const columns=[{id:'key',name:'编号'},{id:'code',name:'代码'},{id:'amount',name:'金额'}];
+ const missing:any={...base,fields:[{propertyId:'code',columnId:'code',conversion:'string',lookup:[{from:'A',to:'甲'}]},{propertyId:'amount',columnId:'amount',conversion:'number',lookup:[{from:'1',to:'10'}]}]};
+ assert.ok(mapping.validateMappingPlan(missing));
+ const scan=mapping.scanMapping(missing,type,columns,[{row:1,values:['K1','Z','3']}]);
+ assert.deepEqual(scan.issues.map(issue=>[issue.field,issue.code]),[['code','LOOKUP_UNMATCHED']]);
+ assert.equal(scan.objects.length,0,'a row with an unmatched lookup is not silently materialized');
+ const fallback:any={...base,fields:[{propertyId:'code',columnId:'code',conversion:'string',lookup:[{from:'A',to:'甲'}],defaultValue:'其他'},{propertyId:'amount',columnId:'amount',conversion:'number',lookup:[{from:'1',to:'10'}],defaultValue:1}]};
+ const used=mapping.scanMapping(fallback,type,columns,[{row:1,values:['K1','Z','3']}]);
+ assert.deepEqual(used.objects[0].values,{code:'其他',amount:1});
+ const enumPlan:any={...base,fields:[{propertyId:'code',columnId:'code',conversion:'enum',defaultValue:'未知'}]};
+ const enumScan=mapping.scanMapping(enumPlan,{id:'t',properties:[{id:'code',kind:'enum',required:true}]} as any,columns,[{row:1,values:['K1','']}],new Map([['code',new Set(['运行','停机'])]]));
+ assert.deepEqual(enumScan.issues.map(issue=>issue.code),['INVALID_VALUE'],'an enum default outside the controlled set is a row issue');
+});
+test('unsupported transforms are rejected with distinct 422-level codes',()=>{
+ const model={modelId:'m',version:'1',digest:'a'.repeat(64)},base:any={datasetId:'d'.repeat(64),sourceRunId:'00000000-0000-4000-8000-000000000000',model,typeId:'t',identityColumnId:'key'};
+ const plan=(field:any)=>({...base,fields:[{propertyId:'p',columnId:'c',conversion:'number',...field}]});
+ assert.ok(mapping.validateMappingPlan(plan({unitScale:{factor:1}})),'a valid number scale is accepted');
+ const invalid:[any,string][]=[
+  [{unitScale:{factor:0}},'INVALID_MAPPING'],
+  [{unitScale:{factor:1e13}},'INVALID_MAPPING'],
+  [{unitScale:{factor:1,offset:Number.POSITIVE_INFINITY}},'INVALID_MAPPING'],
+  [{unitScale:{factor:1,from:'x'.repeat(65)}},'INVALID_MAPPING'],
+  [{defaultValue:'12'},'UNSUPPORTED_MAPPING_TRANSFORM'],
+  [{lookup:[{from:'1',to:'abc'}]},'UNSUPPORTED_MAPPING_TRANSFORM'],
+  [{lookup:[{from:'1',to:'2'},{from:'1',to:'3'}]},'INVALID_MAPPING'],
+  [{lookup:[{from:'',to:'2'}]},'INVALID_MAPPING'],
+  [{lookup:[]},'INVALID_MAPPING'],
+  [{lookup:Array.from({length:201},(_,index)=>({from:String(index),to:'1'}))},'INVALID_MAPPING'],
+  [{lookup:[{from:'1',to:'2',extra:true}]},'INVALID_MAPPING'],
+  [{lookupAt:[]},'INVALID_MAPPING'],
+ ];
+ for(const [patch,code] of invalid)assert.throws(()=>mapping.validateMappingPlan(plan(patch)),{code},JSON.stringify(patch));
+ const stringPlan:any={...base,fields:[{propertyId:'p',columnId:'c',conversion:'string',unitScale:{factor:2}}]};
+ assert.throws(()=>mapping.validateMappingPlan(stringPlan),{code:'UNSUPPORTED_MAPPING_TRANSFORM'},'unit conversion is number-only');
+});
+test('relation property values follow the same default, lookup and scale rules',()=>{
+ const base:any={datasetId:'d'.repeat(64),sourceRunId:'00000000-0000-4000-8000-000000000000',model:{modelId:'m',version:'1',digest:'a'.repeat(64)},typeId:'product',identityColumnId:'c1',fields:[]};
+ const definition:any={modelId:'m',version:'1',objectTypes:[{id:'product',properties:[]},{id:'material',properties:[]}],relationTypes:[{id:'bom',properties:[{id:'quantity',kind:'number',required:true},{id:'effective',kind:'date',required:false}],roles:[{id:'from',objectTypeIds:['product'],min:1,max:1},{id:'to',objectTypeIds:['material'],min:1,max:1}]}]};
+ const values=[{propertyId:'quantity',columnId:'c2',conversion:'number',lookup:[{from:'2',to:'20'}],unitScale:{factor:10}},{propertyId:'effective',columnId:'c3',conversion:'date',defaultValue:'2026-01-01'}];
+ const plan:any={...base,relations:[{relationId:'bom',foreignKeyColumnId:'c4',targetTypeId:'material',targetIdentityColumnId:'c5',values}]};
+ assert.ok(mapping.validateMappingPlan(plan));
+ const [binding]=mapping.relationBindings(plan,definition),columns=[{id:'c2',name:'用量'},{id:'c3',name:'生效日'}];
+ assert.deepEqual(mapping.relationValuesForRow(binding.valueSpecs,['2',''],columns),{quantity:200,effective:'2026-01-01'});
+ assert.throws(()=>mapping.relationValuesForRow(binding.valueSpecs,['',''],columns),{code:'RELATION_REQUIRED_VALUE'});
+ assert.throws(()=>mapping.relationValuesForRow(binding.valueSpecs,['3',''],columns),{code:'LOOKUP_UNMATCHED'});
+ const dateScale:any={...plan,relations:[{...plan.relations[0],values:[values[0],{propertyId:'effective',columnId:'c3',conversion:'date',unitScale:{factor:2}}]}]};
+ assert.throws(()=>mapping.validateMappingPlan(dateScale),{code:'UNSUPPORTED_MAPPING_TRANSFORM'});
+});

@@ -11,8 +11,13 @@ import {inspectPostgres,readPostgresIncrementalPage,readPostgresPage} from './po
 import {datasetSchemaSnapshot,detectPostgresDrift} from './postgres-incremental.ts';
 import type {RunRow} from './integration-records.ts';
 import {connectorCapability,connectorCatalog,sourceConnectorType} from './connector-capabilities.ts';
-import {integrationObject,integrationUuid,integrationDatasetId,integrationRevision,integrationLimits} from './integration-records.ts';
+import {integrationObject,integrationUuid,integrationDatasetId,integrationRevision,integrationLimits,datasetSchedules,scheduleRequestId} from './integration-records.ts';
 import {connectorMetricLabel,recordDataRun,recordSchemaDrift} from '../observability/metrics.ts';
+/** The external scheduler may echo the slot it saw; only a real instant is accepted. */
+function scheduleInstant(value:unknown):string{
+ if(typeof value!=='string'||value.length>40||!Number.isFinite(Date.parse(value)))throw new DomainError('调度槽位时间无效。',422,'INVALID_DATA_INTEGRATION_REQUEST');
+ return new Date(Date.parse(value)).toISOString();
+}
 
 export class DataIntegrationRuntime {
  readonly owner=randomUUID();private closing=false;private readonly tasks=new Map<string,{controller:AbortController;promise:Promise<void>;queued?:((signal:AbortSignal)=>Promise<void>);sourceId?:string;datasetId?:string}>();
@@ -60,6 +65,20 @@ export class DataIntegrationServiceImpl implements DataIntegrationService {
  };
  datasets:DataIntegrationService['datasets']=()=>this.repo.datasets();
  schedules:DataIntegrationService['schedules']=()=>this.repo.schedules();
+ /**
+  * Execute the current due slot through the existing idempotent startRun. A retry for a slot
+  * whose run already exists returns that run, even after a success advanced the next slot.
+  */
+ runSchedule:DataIntegrationService['runSchedule']=async(input)=>{
+  const body=integrationObject(input,['datasetId','expectedDueAt']),datasetId=integrationDatasetId(body.datasetId);
+  const expected=body.expectedDueAt===undefined?undefined:scheduleInstant(body.expectedDueAt),state=await this.repo.scheduleState(datasetId);
+  if(expected!==undefined){const existing=await this.repo.scheduledRun(scheduleRequestId(datasetId,expected));if(existing)return existing;}
+  if(!state.enabled)throw new DomainError('该数据集未启用定时同步。',409,'SCHEDULE_DISABLED');
+  const [item]=datasetSchedules([{id:state.datasetId,name:state.name,intervalMinutes:state.intervalMinutes,lastSuccessAt:state.lastSuccessAt}],new Date()).items;
+  if(expected!==undefined&&Date.parse(expected)!==Date.parse(item.slot))throw new DomainError('调度槽位已变化，请重新读取到期列表。',409,'SCHEDULE_SLOT_STALE');
+  if(!item.due)throw new DomainError('调度尚未到期，未创建运行。',409,'SCHEDULE_NOT_DUE');
+  return this.startRun!(datasetId,{requestId:item.requestId,revision:state.revision,kind:'sync'});
+ };
  runs:DataIntegrationService['runs']=(query,_signal)=>this.repo.listRuns({page:query?.page??1,pageSize:query?.pageSize??20,datasetId:query?.datasetId,status:query?.status});
  createDataset:DataIntegrationService['createDataset']=input=>this.repo.createDataset(input);
  saveDataset:DataIntegrationService['saveDataset']=async(id,input)=>{const detail=await this.repo.saveDataset(id,input);if(detail.dataset.status==='disabled')this.runtime.cancelDataset(this.config.workspaceId,id);return detail;};

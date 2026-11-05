@@ -10,6 +10,30 @@ const digest=(v:unknown):v is string=>typeof v==='string'&&/^[a-f0-9]{64}$/.test
 const model=(v:unknown)=>exact(v,['modelId','version','digest'])&&id(v.modelId)&&id(v.version)&&digest(v.digest);
 const unique=(vs:unknown[],key:(v:any)=>unknown)=>new Set(vs.map(key)).size===vs.length;
 const conversion=(v:unknown)=>v==='string'||v==='number'||v==='boolean'||v==='date'||v==='enum'||v==='reference';
+const transformText=(v:unknown,max:number):v is string=>typeof v==='string'&&v.length>0&&v.length<=max&&v.trim()===v&&!/[\p{Cc}\p{Cs}]/u.test(v);
+const transformKeys=(v:Record<string,unknown>)=>['defaultValue','lookup','unitScale'].filter(key=>Object.hasOwn(v,key));
+/** The additive transform keys stay optional; a plan without them is byte-for-byte the old shape. */
+function transformOk(v:Record<string,unknown>,kind:unknown):boolean{
+ if(Object.hasOwn(v,'defaultValue')){
+  const fallback=v.defaultValue;
+  if(kind==='number'?!Number.isFinite(fallback):kind==='boolean'?typeof fallback!=='boolean':!(transformText(fallback,512)&&(kind!=='date'||Number.isFinite(Date.parse(fallback as string)))))return false;
+ }
+ if(Object.hasOwn(v,'lookup')){
+  const lookup=v.lookup;
+  if(!Array.isArray(lookup)||lookup.length<1||lookup.length>200)return false;
+  const seen=new Set<unknown>();
+  for(const entry of lookup){if(!record(entry)||!exact(entry,['from','to'])||!transformText(entry.from,512)||!transformText(entry.to,512)||seen.has(entry.from))return false;seen.add(entry.from);}
+ }
+ if(Object.hasOwn(v,'unitScale')){
+  if(kind!=='number')return false;
+  const scale=v.unitScale;
+  if(!record(scale)||Object.keys(scale).some(key=>!['factor','offset','from','to'].includes(key)))return false;
+  if(typeof scale.factor!=='number'||!Number.isFinite(scale.factor)||scale.factor===0||Math.abs(scale.factor)>1e12)return false;
+  if(scale.offset!==undefined&&(typeof scale.offset!=='number'||!Number.isFinite(scale.offset)))return false;
+  for(const key of ['from','to'] as const)if(scale[key]!==undefined&&!transformText(scale[key],64))return false;
+ }
+ return true;
+}
 const invalid=()=>Object.assign(Error('对象映射响应无效或与请求不一致，请重新读取。'),{code:'INVALID_DATA_MAPPING_RESPONSE'});
 const bad=()=>Error('对象映射参数无效，请核对来源版本、模型与修订。');
 function validPlan(v:unknown):v is MappingPlan{
@@ -17,9 +41,9 @@ function validPlan(v:unknown):v is MappingPlan{
  const asset=Object.hasOwn(v,'assetId'),composite=Object.hasOwn(v,'identityColumnIds'),keys=['datasetId','sourceRunId','model','typeId',composite?'identityColumnIds':'identityColumnId','fields',...(Object.hasOwn(v,'ruleIds')?['ruleIds']:[]),...(Object.hasOwn(v,'relations')?['relations']:[]),...(asset?['assetId','assetRevision']:[])];
  const identityOk=composite?Array.isArray(v.identityColumnIds)&&v.identityColumnIds.length>=1&&v.identityColumnIds.length<=8&&unique(v.identityColumnIds,x=>x)&&v.identityColumnIds.every(id):id(v.identityColumnId);
  const rulesOk=!Object.hasOwn(v,'ruleIds')||(Array.isArray(v.ruleIds)&&v.ruleIds.length<=50&&unique(v.ruleIds,x=>x)&&v.ruleIds.every(id));
- const relationValuesOk=(r:Record<string,unknown>)=>!Object.hasOwn(r,'values')||(Array.isArray(r.values)&&r.values.length<=50&&unique(r.values,x=>x?.propertyId)&&r.values.every(x=>exact(x,['propertyId','columnId','conversion'])&&id(x.propertyId)&&id(x.columnId)&&conversion(x.conversion)));
+ const relationValuesOk=(r:Record<string,unknown>)=>!Object.hasOwn(r,'values')||(Array.isArray(r.values)&&r.values.length<=50&&unique(r.values,x=>x?.propertyId)&&r.values.every(x=>record(x)&&exact(x,['propertyId','columnId','conversion',...transformKeys(x)])&&id(x.propertyId)&&id(x.columnId)&&conversion(x.conversion)&&transformOk(x,x.conversion)));
  const relationsOk=!Object.hasOwn(v,'relations')||(Array.isArray(v.relations)&&v.relations.length<=50&&unique(v.relations,x=>x?.relationId)&&v.relations.every(r=>exact(r,['relationId','foreignKeyColumnId','targetTypeId','targetIdentityColumnId',...(record(r)&&Object.hasOwn(r,'values')?['values']:[])])&&id(r.relationId)&&id(r.foreignKeyColumnId)&&id(r.targetTypeId)&&id(r.targetIdentityColumnId)&&relationValuesOk(r)));
- return exact(v,keys)&&digest(v.datasetId)&&uuid(v.sourceRunId)&&model(v.model)&&id(v.typeId)&&identityOk&&(!asset||text(v.assetId)&&count(v.assetRevision))&&Array.isArray(v.fields)&&v.fields.length<=200&&unique(v.fields,f=>f?.propertyId)&&v.fields.every(f=>exact(f,['propertyId','columnId','conversion'])&&id(f.propertyId)&&id(f.columnId)&&conversion(f.conversion))&&rulesOk&&relationsOk;
+ return exact(v,keys)&&digest(v.datasetId)&&uuid(v.sourceRunId)&&model(v.model)&&id(v.typeId)&&identityOk&&(!asset||text(v.assetId)&&count(v.assetRevision))&&Array.isArray(v.fields)&&v.fields.length<=200&&unique(v.fields,f=>f?.propertyId)&&v.fields.every(f=>record(f)&&exact(f,['propertyId','columnId','conversion',...transformKeys(f)])&&id(f.propertyId)&&id(f.columnId)&&conversion(f.conversion)&&transformOk(f,f.conversion))&&rulesOk&&relationsOk;
 }
 function validContext(v:unknown):v is MappingContext{
  if(!exact(v,['canManage','sources','targets'])||typeof v.canManage!=='boolean'||!Array.isArray(v.sources)||!Array.isArray(v.targets))return false;

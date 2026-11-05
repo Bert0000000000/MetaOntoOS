@@ -7,7 +7,7 @@ import {readConfig} from '../src/config.ts';
 import {SharedRepository} from '../src/shared/repository.ts';
 import {OntologyRepository} from '../src/ontology/repository.ts';
 import {DataIntegrationRepository} from '../src/data/integration-repository.ts';
-import {datasetSchedules} from '../src/data/integration-records.ts';
+import {datasetSchedules,scheduleRequestId} from '../src/data/integration-records.ts';
 
 test('schedule due-times depend on the last success and the declared interval',()=>{
   const now=new Date('2026-11-02T12:00:00.000Z');
@@ -20,6 +20,24 @@ test('schedule due-times depend on the last success and the declared interval',(
   assert.equal(report.items[0].nextDueAt,'2026-11-02T11:30:00.000Z');
   assert.equal(report.items[1].nextDueAt,null);
   assert.equal(report.now,'2026-11-02T12:00:00.000Z');
+});
+
+test('each due slot has a stable request id and a later slot gets a new one',()=>{
+ const now=new Date('2026-11-02T12:00:00.000Z'),dataset={id:'a'.repeat(64),name:'每小时',intervalMinutes:60,lastSuccessAt:'2026-11-02T10:30:00.000Z'};
+ const first=datasetSchedules([dataset],now).items[0],again=datasetSchedules([dataset],new Date('2026-11-02T12:30:00.000Z')).items[0];
+ assert.equal(first.slot,'2026-11-02T11:30:00.000Z');
+ assert.equal(first.dueAt,first.slot);
+ assert.equal(first.requestId,scheduleRequestId(dataset.id,first.slot));
+ assert.equal(first.requestId,again.requestId,'the same missed slot keeps its request id while waiting');
+ assert.match(first.requestId,/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-8[a-f0-9]{3}-[a-f0-9]{12}$/);
+ const advanced=datasetSchedules([{...dataset,lastSuccessAt:'2026-11-02T12:00:00.000Z'}],now).items[0];
+ assert.equal(advanced.due,false);assert.equal(advanced.dueAt,null);
+ assert.notEqual(advanced.requestId,first.requestId,'a different slot must not collide with the previous run');
+ const never=datasetSchedules([{id:'b'.repeat(64),name:'从未成功',intervalMinutes:60,lastSuccessAt:null}],now).items[0];
+ const neverSame=datasetSchedules([{id:'b'.repeat(64),name:'从未成功',intervalMinutes:60,lastSuccessAt:null}],new Date('2026-11-02T12:59:00.000Z')).items[0];
+ assert.equal(never.slot,'2026-11-02T12:00:00.000Z','an unanchored schedule uses the interval-aligned clock slot');
+ assert.equal(never.requestId,neverSame.requestId,'the same aligned slot is stable across polls');
+ assert.notEqual(datasetSchedules([{id:'b'.repeat(64),name:'从未成功',intervalMinutes:60,lastSuccessAt:null}],new Date('2026-11-02T13:00:00.000Z')).items[0].requestId,never.requestId);
 });
 
 test('only enabled schedules are listed and their last success comes from a real run',async()=>{

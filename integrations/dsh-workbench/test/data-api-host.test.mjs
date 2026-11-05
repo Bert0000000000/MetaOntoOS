@@ -327,6 +327,19 @@ test('integration schedules are a fixed GET route without query parameters',asyn
  assert.equal(f.seen.length,1);
 });
 
+test('a due schedule slot is a POST that forwards only the dataset and expected instant',async t=>{
+ const f=await fixture(t);f.respond(200,JSON.stringify({id:run,datasetId:dataset,requestId,revision:0,kind:'sync',status:'pending',attempt:1,sourceRevision:1,datasetRevision:0,credentialVersion:null,startedAt:'2026-11-02T00:00:00.000Z',finishedAt:null,pageCount:0,rowCount:0,complete:false,error:null,canResume:false}));
+ const body={datasetId:dataset,expectedDueAt:'2026-11-02T00:00:00.000Z'};
+ assert.equal((await f.send('/integration/schedules/run','POST',body)).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/integration/schedules/run');assert.equal(f.seen.at(-1).method,'POST');
+ assert.deepEqual(JSON.parse(f.seen.at(-1).body),body);
+ assert.equal((await f.get('/integration/schedules/run')).status,405);
+ assert.equal((await f.send('/integration/schedules/run','POST',{...body,workspaceId:'other'})).status,400);
+ assert.equal((await f.send('/integration/schedules/run','POST',{datasetId:dataset},{Origin:'https://attacker.test'})).status,403);
+ assert.equal((await f.send('/integration/schedules/run','POST','not-json')).status,400);
+ assert.equal(f.seen.length,1);
+});
+
 test('columnar export, listing and query use fixed routes',async t=>{
  const f=await fixture(t);
  f.respond(200,JSON.stringify({id:'44444444-4444-4444-8444-444444444444',sourceKind:'asset',sourceId:table,sha256:'a'.repeat(64),storageKey:'ws/'+'a'.repeat(64),rowCount:2,columns:[{id:'column-1',name:'编号',type:'string'}],createdAt:'2026-11-02T00:00:00.000Z'}));

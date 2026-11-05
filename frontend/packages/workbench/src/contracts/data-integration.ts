@@ -118,8 +118,17 @@ export interface DataDatasetInput {
   /** Optional watermark sync; only valid for a PostgreSQL copy dataset. */
   incremental?:DataIncrementalConfig;
 }
-export interface DataDatasetSchedule {datasetId:string;name:string;intervalMinutes:number;lastSuccessAt:string|null;nextDueAt:string|null;due:boolean}
+export interface DataDatasetSchedule {
+  datasetId:string;name:string;intervalMinutes:number;lastSuccessAt:string|null;nextDueAt:string|null;due:boolean;
+  /** The current due slot; stays fixed while the schedule waits for a successful run. */
+  slot:string;
+  /** Equal to `slot` only when the schedule is due; null otherwise. */
+  dueAt:string|null;
+  /** Deterministic UUID derived from (datasetId, slot): repeated triggers of one slot are idempotent. */
+  requestId:string;
+}
 export interface DataScheduleList {now:string;items:DataDatasetSchedule[]}
+export interface DataScheduleRunInput {datasetId:string;expectedDueAt?:string}
 export interface DataDataset extends DataDatasetInput {
   id:string;revision:number;createdAt:string;updatedAt:string;
   currentRunId:string|null;lastQueryRunId:string|null;sourceName:string;
@@ -149,6 +158,8 @@ export interface DataFileImportInput {requestId:string;files:{name:string;base64
 export interface DataFileImportResult {requestId:string;assetIds:string[];reusedAssets:number}
 export interface DataIntegrationService {
   schedules(signal?:AbortSignal):Promise<DataScheduleList>;
+  /** Trigger the current due slot with its deterministic requestId; retries are safe. */
+  runSchedule(input:DataScheduleRunInput,signal?:AbortSignal):Promise<DataIntegrationRun>;
   sources(signal?:AbortSignal):Promise<DataSourceList>;
   createSource(input:DataHttpSourceInput&{requestId:string},signal?:AbortSignal):Promise<DataHttpSource>;
   saveSource(id:string,input:DataHttpSourceInput&{revision:number},signal?:AbortSignal):Promise<DataHttpSource>;
