@@ -19,8 +19,8 @@ type Conflict=Extract<CommandResult,{state:'conflict'}>;
  * that would be re-interpreted by a URL parser. Property keys are slightly wider because a kernel
  * model may declare property ids up to 200 characters.
  */
-const publicId=(value:unknown):value is string=>typeof value==='string'&&value.length>0&&value.length<=128&&value.trim()===value&&value!=='.'&&value!=='..'&&!/[\p{Cc}\p{Cs}%\\]/u.test(value);
-const propertyKey=(value:unknown):value is string=>typeof value==='string'&&value.length>0&&value.length<=200&&value.trim()===value&&value!=='.'&&value!=='..'&&!/[\p{Cc}\p{Cs}%\\]/u.test(value);
+const publicId=(value:unknown):value is string=>typeof value==='string'&&value.length>0&&value.length<=128&&value.trim()===value&&value!=='.'&&value!=='..'&&value!=='__proto__'&&!/[\p{Cc}\p{Cs}%\\]/u.test(value);
+const propertyKey=(value:unknown):value is string=>typeof value==='string'&&value.length>0&&value.length<=200&&value.trim()===value&&value!=='.'&&value!=='..'&&value!=='__proto__'&&!/[\p{Cc}\p{Cs}%\\]/u.test(value);
 const invalid=(message='平台记录请求格式无效。'):never=>{throw new DomainError(message,422,'INVALID_PLATFORM_RECORD');};
 
 export function platformRecordWriteInput(value:unknown,typeId:string):PlatformRecordWriteInput {
@@ -144,6 +144,9 @@ export class PlatformRecordService {
  async write(identity:Identity,typeId:string,input:unknown):Promise<PlatformRecordWriteResult>{
   const request=platformRecordWriteInput(input,typeId);
   return this.run(identity,async(lease,store,kernel)=>{
+   // Authorize before probing the operation marker: an unauthorized caller must not be able to
+   // distinguish an existing operation id from an unknown one.
+   await lease.authorizer({workspaceId:lease.workspaceId,principalId:lease.principalId,action:'object:write',resourceId:request.objectId});
    const prior=await store.transaction(lease.workspaceId,false,tx=>tx.getOperation(request.operationId));
    if(prior)return this.replay(lease,store,kernel,typeId,request,prior);
    const active=await this.resolveActiveModel(store,lease,typeId);
