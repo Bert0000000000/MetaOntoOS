@@ -1,0 +1,72 @@
+{
+  "generatedAt": "2026-11-05T19:16:17.480Z",
+  "origin": "http://127.0.0.1:3568",
+  "taskId": "phase3-adopt-12f3eff5ee",
+  "candidateId": "phase3-candidate-object",
+  "auth": "loopback GoTrue protocol FIXTURE (test double) — sessions/accounts only in one-off PostgreSQL; not enterprise SSO/production",
+  "checks": [
+    {
+      "name": "隔离平台可进入（loopback fixture 登录，固定实例零写）",
+      "status": "passed"
+    },
+    {
+      "name": "工作台识别面板列出种子任务与候选（真实隔离识别服务）",
+      "status": "passed"
+    },
+    {
+      "name": "勾选候选并点击“核对采纳变更”打开确认 Modal",
+      "status": "passed"
+    },
+    {
+      "name": "确认采纳 → 命令成功 → 成功提示“已写入内核 draft”",
+      "status": "passed"
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "failedResponses": [],
+  "commandRequest": {
+    "kind": "adoptRecognitionCandidates",
+    "operationId": "e3975c43-39a7-4f59-a5f9-54f4bc99b377",
+    "expectedRevision": 23,
+    "payload": {
+      "modelId": "p1-e2e-12f3eff5ee",
+      "taskId": "phase3-adopt-12f3eff5ee",
+      "expectedModelRevision": 23,
+      "candidates": [
+        {
+          "candidateId": "phase3-candidate-object",
+          "decision": "adopt"
+        }
+      ]
+    },
+    "bytes": 292
+  },
+  "commandResponse": {
+    "state": "committed",
+    "receipt": {
+      "kind": "adoptRecognitionCandidates",
+      "entityId": "phase3-adopt-12f3eff5ee",
+      "revision": 1
+    }
+  },
+  "notices": [
+    "已写入内核 draft（内部修订 1），需在对象目录保存/发布路径确认。"
+  ],
+  "screenshots": [
+    "phase3-adoption-01-platform-home.png",
+    "phase3-adoption-02-recognition-task-detail.png",
+    "phase3-adoption-03-confirm-modal.png",
+    "phase3-adoption-04-written-draft-success.png"
+  ],
+  "limitations": [
+    "本机等价验收：认证边界为 loopback GoTrue 测试协议 fixture，不代表企业 SSO/生产 GoTrue；本体/PG outbox/内核链路与后端均为真实隔离实例。",
+    "识别任务由一次性库种子提供（无上传附件），验证的是采纳写路径而非文件解析/识别引擎质量。",
+    "固定实例 3103/3104 未重启未写入；固定 Supabase/固定 PG 未写入。"
+  ],
+  "taskDetail": {
+    "panelText": "本体中心 · 文件辅助建模 识别候选审核 读取识别任务的文件、候选定义与来源证据；采纳只经内核模型变更命令写入内部 draft，不在此发布。 × 识别任务 任务与候选数据来自识别服务，模型写入走内核命令。 识别任务 phase3-adopt-12f3eff5ee 待审核 · 修订 1 识别任务 phase3-adopt-12f3eff5ee 待审核 任务修订 1 · 目标模型修订 23 · 更新于 2026-11-05T19:16:11.937Z 模型变更摘要 目标模型：p1-e2e-12f3eff5ee · 当前已发布生效修订 23 确认后批量写入内核内部模型变更通道（auto-* draft），不会发布；候选未勾选按跳过记录。 已选择采纳 0 / 1 个候选。 核对采纳变更（0） 任务状态 文件 0 候选项 1 分析运行 0 待确认问题 0 未完成 文件 该任务没有可读取的文件记录。 候选定义 1 候选按对象、关系与语义口径分组呈现；采纳前须由业务人员核对定义与证据。 识别候选业务对象 业务对象 phase3_recognition_object · phase3-candidate-object 证据 0 条 采纳此候选（未勾选的候选按跳过记录） 隔离 E2E 采纳用识别候选（仅契约，不执行企业动作） 隔离 E2E 种子候选，用于验证采纳写路径。 采纳只经内核 adoptRecognitionCandidates 命令；不调用旧识别直写草稿接口。 关闭识别审核"
+  },
+  "finishedAt": "2026-11-05T19:16:25.171Z",
+  "ok": true
+}

@@ -1,0 +1,116 @@
+{
+  "at": "2026-11-05T19:16:25.892Z",
+  "workspaceId": "p1-e2e-12f3eff5ee",
+  "namespace": "p1-e2e-12f3eff5ee",
+  "taskId": "phase3-adopt-12f3eff5ee",
+  "command": {
+    "operationId": "e3975c43-39a7-4f59-a5f9-54f4bc99b377",
+    "expectedRevision": 23,
+    "candidateIds": [
+      "phase3-candidate-object"
+    ]
+  },
+  "pg": {
+    "intents": [
+      {
+        "revision": "1",
+        "status": "applied",
+        "digest": "1c38e6d264d88d124a98b160dcc6f776362f5208400e2a26e65d0e0dd94f055e",
+        "applied_at": "2026-11-05T19:16:24.975Z"
+      }
+    ],
+    "workspaceRevision": "1",
+    "adoptions": [
+      {
+        "request_id": "e3975c43-39a7-4f59-a5f9-54f4bc99b377",
+        "payload_hash": "6aa226f5d64926d4eb75906e7520d7875fc6a312fed11420d766aabee5f59763"
+      }
+    ],
+    "task": {
+      "revision": "2",
+      "status": "ready",
+      "target": "1"
+    }
+  },
+  "kernelBefore": {
+    "publishedCount": 1,
+    "draftCount": 1,
+    "draft": {
+      "modelId": "p1-e2e-12f3eff5ee",
+      "version": "auto-1",
+      "revision": 1,
+      "digest": "1c38e6d264d88d124a98b160dcc6f776362f5208400e2a26e65d0e0dd94f055e",
+      "objectTypes": 34,
+      "sections": [
+        "source",
+        "snapshot"
+      ],
+      "candidateInTypedCore": true,
+      "candidateInSections": true
+    },
+    "active": {
+      "modelId": "p1-e2e-12f3eff5ee",
+      "version": "22",
+      "digest": "0058bb1aca0a1cddbb21db3d158628ecc259ebbcac58c8b1fca9f1a745e94757"
+    }
+  },
+  "idempotency": {
+    "replayReceipt": {
+      "receipt": {
+        "kind": "adoptRecognitionCandidates",
+        "entityId": "phase3-adopt-12f3eff5ee",
+        "revision": 1
+      }
+    },
+    "after": {
+      "publishedCount": 1,
+      "draftCount": 1,
+      "draft": {
+        "modelId": "p1-e2e-12f3eff5ee",
+        "version": "auto-1",
+        "revision": 1,
+        "digest": "1c38e6d264d88d124a98b160dcc6f776362f5208400e2a26e65d0e0dd94f055e",
+        "objectTypes": 34,
+        "sections": [
+          "source",
+          "snapshot"
+        ],
+        "candidateInTypedCore": true,
+        "candidateInSections": true
+      },
+      "active": {
+        "modelId": "p1-e2e-12f3eff5ee",
+        "version": "22",
+        "digest": "0058bb1aca0a1cddbb21db3d158628ecc259ebbcac58c8b1fca9f1a745e94757"
+      }
+    },
+    "pgRevisionAfterReplay": "1"
+  },
+  "publish": {
+    "result": {
+      "state": "committed",
+      "operationId": "phase3-adoption-publish-eff5ee",
+      "receipt": {
+        "kind": "publishModel",
+        "entityId": "p1-e2e-12f3eff5ee",
+        "revision": 2
+      }
+    },
+    "activeAfterPublish": {
+      "modelId": "p1-e2e-12f3eff5ee",
+      "version": "auto-1",
+      "digest": "1c38e6d264d88d124a98b160dcc6f776362f5208400e2a26e65d0e0dd94f055e"
+    },
+    "catalogActive": [
+      {
+        "version": "22",
+        "active": false
+      },
+      {
+        "version": "auto-1",
+        "active": true
+      }
+    ]
+  },
+  "ok": true
+}
