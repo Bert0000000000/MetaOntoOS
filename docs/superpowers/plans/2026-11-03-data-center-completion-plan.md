@@ -1,6 +1,6 @@
 # 数据中心能力补全与生产就绪迭代计划
 
-日期：2026-11-03（更新至 2026-11-05）。状态：**R0a/R0b/R0b2 已合并；R2a/R2b 已上线生产（`6bf19bbe`）；2026-10-27 走查修复已全部合并 main（12 已修复/3 部分/7 未决）；R2c（`a6cbf0ae`）、R1b（`d70cf4d1`）、R2d（`e233a65e`）、R3a 数据契约（`83f0dedd`）、R3b 影响分析（`24de9c4c`）、R3c 质量规则（`679bb510`）、R3d SLO（`0b880ebf`）、R4a 运算工作区（`0e4f663c`）、R4b 列式多来源（`98f5e2dd`）、R4c 计算定义（`07131f6a`）、R4d 指标语义层（`e5712401`）、R4e 数据服务发布面（`126a785f`）均已按用户授权合并 main（本地全量验证通过，CI 待账单恢复）。⚠️ GitHub Actions 因私有仓库账单/支出上限停摆，main CI 仍红，生产未发布新 main。**
+日期：2026-11-03（更新至 2026-11-05）。状态：**R0a/R0b/R0b2 已合并；R2a/R2b 已上线生产（`6bf19bbe`）；2026-10-27 走查修复已全部合并 main（12 已修复/3 部分/7 未决）；R2c（`a6cbf0ae`）、R1b（`d70cf4d1`）、R2d（`e233a65e`）、R3a 数据契约（`83f0dedd`）、R3b 影响分析（`24de9c4c`）、R3c 质量规则（`679bb510`）、R3d SLO（`0b880ebf`）、R4a 运算工作区（`0e4f663c`）、R4b 列式多来源（`98f5e2dd`）、R4c 计算定义（`07131f6a`）、R4d 指标语义层（`e5712401`）、R4e 数据服务发布面（`126a785f`）、R5a 受控源操作（`d7f9e207`）均已按用户授权合并 main（本地全量验证通过，CI 待账单恢复）。⚠️ GitHub Actions 因私有仓库账单/支出上限停摆，main CI 仍红，生产未发布新 main。**
 依据：[目标差距分析](../discussions/2026-11-03-data-center-gap-analysis.md)、[功能架构 DATA-01–09](../architecture/functional-architecture-v0.1.md)、[目标数据库架构 0.2](../specs/2026-10-21-ontology-first-database-design.md)、[数据层目标迭代计划](2026-10-30-data-layer-target-iterations.md)、[生产 P0 清单](2026-11-03-data-center-production-p0.md)、[行业基线](../research/2026-11-03-data-platform-landscape.md)。
 执行方式：Claude Code 按轮次开发，Lead 复核每轮证据；跨轮次不并行改同一文件。
 
@@ -34,7 +34,7 @@
 | **R2** | 数据集成纵深：连接器/增量/漂移/映射变换/调度 | DATA-01/02/03 | — | 无（真实源 UAT 需 E7） | **完成（T2.1–T2.6 已实现）**：R2a/R2b 上线生产；R2c/R2d 已合并 main（本地验证，CI 待账单）；真实源 UAT 需 E7 |
 | **R3** | 治理与契约：质量/契约/SLO/影响分析 | DATA-07/09.03 | — | R2 | **完成（payload 版，2026-11-05）**：R3a 契约 `83f0dedd`、R3b 影响分析 `24de9c4c`、R3c 质量规则 `679bb510`、R3d SLO `0b880ebf` 均已合并（本地验证；CI 待账单）；T3.5 事件与独立表版本待 CI 恢复后的 R3e |
 | **R4** | 运算与服务：计算定义/指标语义层/服务发布 | DATA-04/06.04 | — | R3 | **完成（本地，2026-11-05）**：R4a 运算工作区 `0e4f663c`、R4b 列式快照多来源（迁移 0036）`98f5e2dd`、R4c 计算定义（迁移 0037）`07131f6a`、R4d 指标语义层（迁移 0038）`e5712401`、R4e 数据服务发布面（迁移 0039）`126a785f` 均已合并；T4.1/T4.3/T4.4/T4.5 完成；浏览器走查待实例更新 |
-| **R5** | 平台记录与源操作 | DATA-05/08 | — | R4（与应用中心协同） | **进行中（2026-11-05）**：R5a 受控源操作注册表（T5.3，payload 版无迁移）已完成本地验证、待 PR；T5.1 平台记录命令、T5.2 应用中心动作对接、T5.4 完整前端入口待续 |
+| **R5** | 平台记录与源操作 | DATA-05/08 | — | R4（与应用中心协同） | **进行中（2026-11-05）**：R5a 受控源操作注册表（T5.3，payload 版）已合并 `d7f9e207`；R5b 平台记录命令（T5.1，内核写路径）下一批；T5.2 应用中心动作对接、T5.4 完整前端入口待续 |
 | **R6** | 运行与调度：执行器/分区回填/事件/告警 | DATA-09 | — | R3/R5 | 待 R5 |
 | **R7** | 迁移与 UAT | — | D7/D8/P3–P5 | E7/E8/E9/E12 + R0–R6 | 待输入 |
 
@@ -665,7 +665,7 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 
 **合并：** PR #33 → merge `126a785f`（经用户授权，账单停摆期间合并）；Lead 在合并内容上复跑：backend typecheck 0、service-catalog 单元 6/6、一次性库迁移+数据服务 2/2（含回滚探针）、宿主 data-api 31/31、frontend 621/621 + build、宿主 573 pass/0 fail/1 skip。
 
-### R5a（2026-11-05，本地验证完成，待 PR；无迁移）
+### R5a（2026-11-05，已合并 `d7f9e207`，PR #34；无迁移）
 
 **分支：** `feat/r5a-source-operations`（基线 `main` = `cd2afb3b`，含 R4e 合并 `126a785f` 与其后文档）。范围：T5.3 源操作注册表（payload 版，无迁移）——固定 origin+path 的 GET/POST 操作声明、扁平输入/幂等/响应上限、requestId 幂等调用与有界回执、未知结果核对与读回；工作台来源声明编辑与调用面板；宿主白名单。不改已应用迁移；独立 `source_operation`/`source_operation_run` 表留 R5b。
 
@@ -681,3 +681,5 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 **边界：** payload 回执容量 20 条、单条预览 32 KiB，无独立表/跨来源查询/后台重试/上游声明式核对（R5b）；未知结果只保留本地证据，核对不重发写操作；跨进程同 requestId 并发靠来源行锁 + revision CAS + pending 回执，缺唯一索引兜底；POST 操作是声明内业务动作，不复用只读 POST 模板指纹；真实外部系统 UAT、跨进程压力、浏览器走查、生产发布均未做；T5.1 平台记录命令、T5.2 应用中心动作对接、T5.4 完整记录维护入口留后续。详见 `docs/development/2026-11-05-r5a-source-operations.md`。
 
 **提交：** `5a9fcf1f`（后端/契约/宿主/单元与真库测试）、`d5a1de20`（工作台与组件测试）、`a429386c`（文档、计划与架构图）、`c515e8d4`（boolean 输入必须显式选择）、`0af3cdfe`（回执 message 500 字上限）；PR #34。
+
+**合并：** PR #34 → merge `d7f9e207`（经用户授权，账单停摆期间合并）；Lead 在合并内容上复跑：backend typecheck 0、源操作/HTTP 单元 49/49、真库源操作 1/1、宿主 data-api 32/32、frontend 628/628 + build、宿主 574 pass/0 fail/1 skip。
