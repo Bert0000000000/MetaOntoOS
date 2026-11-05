@@ -8,6 +8,11 @@ import type {
   MetricConsistencyResult,MetricDefinition,MetricDefinitionCreateInput,MetricDefinitionDetail,MetricDefinitionList,
   MetricDefinitionUpdateInput,MetricDefinitionView,MetricFilter,MetricQueryInput,MetricQueryResult,
   MetricVersion,MetricVersionChange,MetricVersionDiff,MetricVersionSummary,
+  DataServiceConsumer,DataServiceConsumerList,DataServiceConsumerRegisterInput,DataServiceCreateInput,
+  DataServiceDefinition,DataServiceDetail,DataServiceFilter,DataServiceInvocation,DataServiceInvocationList,
+  DataServiceInvocationQuery,DataServiceInvocationStatus,DataServiceInvokeInput,DataServiceInvokeResult,
+  DataServiceList,DataServiceSourceKind,DataServiceStatus,DataServiceUpdateInput,DataServiceVersionSummary,
+  DataServiceView,
 } from '../contracts/data.ts';
 import type {DataImpactAnalysis,DataImpactQuery} from '../contracts/data-impact.ts';
 
@@ -312,6 +317,139 @@ function validatedComputeRunInput(input:ComputeRunInput):ComputeRunInput{
  if(!record(input)||Object.keys(input).length!==1||!nonempty(input.requestId)||input.requestId.length>200||/[\u0000-\u001f\u007f]/.test(input.requestId))
   throw Object.assign(new Error('执行请求需要有效的 requestId。'),{code:'INVALID_DATA_REQUEST'});
  return {requestId:input.requestId};
+}
+const serviceSourceKinds=['asset','dataset','metric','compute'];
+const serviceStatuses=['draft','published','retired'];
+const consumerStatuses=['pending','active','revoked'];
+const invocationStatuses=['succeeded','failed','denied','quota_exceeded'];
+const serviceUuid=(value:unknown):value is string=>columnarId(value);
+const serviceConsumerKey=(value:unknown):value is string=>typeof value==='string'&&/^[A-Za-z0-9][A-Za-z0-9._@-]{0,199}$/.test(value);
+function validServiceFilter(value:unknown):value is DataServiceFilter{
+ return record(value)&&Object.keys(value).every(key=>['columnId','op','value'].includes(key))
+  &&computeRef(value.columnId)&&computeOperators.includes(String(value.op))
+  &&(value.op==='in'?Array.isArray(value.value)&&value.value.length>=1&&value.value.length<=100&&value.value.every(computeScalarValue):computeScalarValue(value.value));
+}
+function validServiceDefinition(value:unknown):value is DataServiceDefinition{
+ if(!record(value)||Object.keys(value).some(key=>!['source','columns','filters','maxRows','description'].includes(key)))return false;
+ const source=value.source;
+ if(!record(source)||Object.keys(source).some(key=>!['kind','id','version'].includes(key))
+  ||!serviceSourceKinds.includes(String(source.kind))||typeof source.id!=='string'||!source.id)return false;
+ const sourceKind=String(source.kind),sourceId=source.id;
+ if(sourceKind==='asset'?sourceId.length>1500:sourceKind==='dataset'?!/^[a-f0-9]{64}$/.test(sourceId):!serviceUuid(sourceId))return false;
+ if(source.version!==undefined&&(!count(source.version)||source.version<1||!['metric','compute'].includes(sourceKind)))return false;
+ if(!Array.isArray(value.columns)||value.columns.length<1||value.columns.length>50||!value.columns.every(computeRef)||new Set(value.columns).size!==value.columns.length)return false;
+ if(!Array.isArray(value.filters)||value.filters.length>20||!value.filters.every(validServiceFilter))return false;
+ if(!count(value.maxRows)||value.maxRows<1||value.maxRows>1000)return false;
+ return value.description===undefined||text(value.description)&&value.description.length<=500;
+}
+function validServiceView(value:unknown):value is DataServiceView{
+ return record(value)&&serviceUuid(value.id)&&nonempty(value.name)&&value.name.length<=120
+  &&count(value.revision)&&value.revision>=1&&validServiceDefinition(value.definition)
+  &&typeof value.digest==='string'&&/^[a-f0-9]{64}$/.test(value.digest)&&serviceStatuses.includes(String(value.status))
+  &&nonempty(value.createdBy)&&timestamp(value.createdAt)&&timestamp(value.updatedAt)
+  &&(value.publishedAt===null||timestamp(value.publishedAt))&&count(value.invocationCount);
+}
+function validServiceVersionSummary(value:unknown):value is DataServiceVersionSummary{
+ return record(value)&&count(value.revision)&&value.revision>=1&&typeof value.digest==='string'&&/^[a-f0-9]{64}$/.test(value.digest)
+  &&nonempty(value.createdBy)&&timestamp(value.createdAt);
+}
+function validServiceList(value:unknown):value is DataServiceList{
+ return record(value)&&Array.isArray(value.items)&&value.items.length<=100&&value.items.every(validServiceView);
+}
+function validServiceDetail(value:unknown,id:string):value is DataServiceDetail{
+ if(!validServiceView(value)||value.id!==id)return false;
+ const recent=(value as DataServiceView&{recentVersions?:unknown}).recentVersions;
+ return Array.isArray(recent)&&recent.length<=50&&recent.every(validServiceVersionSummary);
+}
+function validServiceConsumer(value:unknown):value is DataServiceConsumer{
+ return record(value)&&serviceUuid(value.serviceId)&&serviceConsumerKey(value.consumerId)&&text(value.label)&&value.label.length<=120
+  &&consumerStatuses.includes(String(value.status))&&count(value.quotaPerHour)&&value.quotaPerHour<=1_000_000
+  &&count(value.usedLastHour)&&nonempty(value.createdBy)&&timestamp(value.createdAt)
+  &&(value.approvedBy===null||nonempty(value.approvedBy))&&(value.approvedAt===null||timestamp(value.approvedAt));
+}
+function validServiceConsumerList(value:unknown):value is DataServiceConsumerList{
+ return record(value)&&Array.isArray(value.items)&&value.items.length<=100&&value.items.every(validServiceConsumer);
+}
+function validServiceInvocation(value:unknown):value is DataServiceInvocation{
+ if(!record(value)||!serviceUuid(value.id)||!serviceUuid(value.serviceId)||!count(value.serviceRevision)||value.serviceRevision<1
+  ||!serviceConsumerKey(value.consumerId)||!nonempty(value.requestId)||!timestamp(value.at)
+  ||!invocationStatuses.includes(String(value.status))||(value.rowCount!==null&&!count(value.rowCount))
+  ||!count(value.durationMs)||(value.errorCode!==null&&!nonempty(value.errorCode))||!record(value.evidence))return false;
+ const evidence=value.evidence;
+ if(!nonempty(evidence.requestId)||!record(evidence.service)||!serviceUuid(evidence.service.id)||!count(evidence.service.revision)
+  ||typeof evidence.service.digest!=='string'||!/^[a-f0-9]{64}$/.test(evidence.service.digest)
+  ||!record(evidence.source)||!serviceSourceKinds.includes(String(evidence.source.kind))||!nonempty(evidence.source.id)
+  ||(evidence.source.version!==null&&!count(evidence.source.version))||typeof evidence.source.digest!=='string'
+  ||!count(evidence.rowCount)||!Array.isArray(evidence.columns)||!evidence.columns.every(computeRef)
+  ||!Array.isArray(evidence.maskedColumns)||!evidence.maskedColumns.every(text)||!count(evidence.durationMs))return false;
+ const result=evidence.result;
+ if(result!==undefined){
+  if(!record(result)||!Array.isArray(result.columns)||!result.columns.every(validColumnarColumn)
+   ||!Array.isArray(result.rows))return false;
+  const width=result.columns.length;
+  if(!result.rows.every(row=>record(row)&&count(row.row)&&row.row>=1
+   &&Array.isArray(row.values)&&row.values.length===width&&row.values.every(text)))return false;
+ }
+ const error=evidence.error;
+ if(error!==undefined&&(!record(error)||!nonempty(error.code)||!text(error.message)
+  ||(error.status!==undefined&&!count(error.status))))return false;
+ return true;
+}
+function validServiceInvocationList(value:unknown):value is DataServiceInvocationList{
+ if(!record(value)||!Array.isArray(value.items)||!record(value.pagination))return false;
+ const page=value.pagination;
+ const pageNumber=page.page,pageSize=page.pageSize,total=page.total,totalPages=page.totalPages;
+ return value.items.length<=(count(pageSize)?pageSize:0)
+  &&count(pageNumber)&&count(pageSize)&&count(total)&&count(totalPages)
+  &&pageSize>=1&&pageSize<=100
+  &&totalPages===Math.max(1,Math.ceil(total/pageSize));
+}
+function validServiceInvokeResult(value:unknown):value is DataServiceInvokeResult{
+ if(!record(value)||!validServiceInvocation(value.invocation)||typeof value.replayed!=='boolean'
+  ||!Array.isArray(value.columns)||!value.columns.every(validColumnarColumn)||!Array.isArray(value.rows))return false;
+ const width=value.columns.length;
+ return value.rows.every(row=>record(row)&&count(row.row)&&row.row>=1&&Array.isArray(row.values)
+  &&row.values.length===width&&row.values.every(text));
+}
+function validatedServiceCreate(input:DataServiceCreateInput):DataServiceCreateInput{
+ if(!record(input)||Object.keys(input).some(key=>!['name','definition'].includes(key))||!nonempty(input.name)||input.name.trim().length>120
+  ||!validServiceDefinition(input.definition))throw Object.assign(new Error('数据服务参数无效，请核对名称、来源和输出列。'),{code:'INVALID_DATA_REQUEST'});
+ return {name:input.name.trim(),definition:input.definition};
+}
+function validatedServiceUpdate(input:DataServiceUpdateInput):DataServiceUpdateInput{
+ if(!record(input)||Object.keys(input).some(key=>!['revision','name','definition'].includes(key))
+  ||!count(input.revision)||input.revision<1||input.name===undefined&&input.definition===undefined
+  ||input.name!==undefined&&(!nonempty(input.name)||input.name.trim().length>120)
+  ||input.definition!==undefined&&!validServiceDefinition(input.definition))throw Object.assign(new Error('数据服务更新参数无效。'),{code:'INVALID_DATA_REQUEST'});
+ return {...input,...(input.name===undefined?{}:{name:input.name.trim()})};
+}
+function validatedServiceConsumerRegister(input:DataServiceConsumerRegisterInput):DataServiceConsumerRegisterInput{
+ if(!record(input)||Object.keys(input).some(key=>!['consumerId','label','quotaPerHour'].includes(key))
+  ||(input.consumerId!==undefined&&!serviceConsumerKey(input.consumerId))
+  ||(input.label!==undefined&&(!text(input.label)||input.label.length>120))
+  ||(input.quotaPerHour!==undefined&&(!count(input.quotaPerHour)||input.quotaPerHour>1_000_000)))
+  throw Object.assign(new Error('消费方注册参数无效。'),{code:'INVALID_DATA_REQUEST'});
+ return input;
+}
+function validatedServiceInvoke(input:DataServiceInvokeInput):DataServiceInvokeInput{
+ if(!record(input)||Object.keys(input).some(key=>!['requestId','consumerId','filters','limit'].includes(key))
+  ||!nonempty(input.requestId)||input.requestId.length>200||/[\u0000-\u001f\u007f]/.test(input.requestId)
+  ||(input.consumerId!==undefined&&!serviceConsumerKey(input.consumerId))
+  ||(input.filters!==undefined&&(!Array.isArray(input.filters)||input.filters.length>20||!input.filters.every(validServiceFilter)))
+  ||(input.limit!==undefined&&(!count(input.limit)||input.limit<1||input.limit>1000)))
+  throw Object.assign(new Error('数据服务调用参数无效。'),{code:'INVALID_DATA_REQUEST'});
+ return input;
+}
+function validatedServiceInvocationQuery(query:DataServiceInvocationQuery):DataServiceInvocationQuery{
+ if(!record(query)||Object.keys(query).some(key=>!['page','pageSize','from','to','consumerId','status'].includes(key))
+  ||(query.page!==undefined&&(!count(query.page)||query.page<1))
+  ||(query.pageSize!==undefined&&(!count(query.pageSize)||query.pageSize<1||query.pageSize>100))
+  ||(query.from!==undefined&&!timestamp(query.from))||(query.to!==undefined&&!timestamp(query.to))
+  ||(query.from!==undefined&&query.to!==undefined&&query.from>=query.to)
+  ||(query.consumerId!==undefined&&!serviceConsumerKey(query.consumerId))
+  ||(query.status!==undefined&&!invocationStatuses.includes(String(query.status))))
+  throw Object.assign(new Error('调用记录筛选参数无效。'),{code:'INVALID_DATA_REQUEST'});
+ return query;
 }
 function validGovernance(value: unknown): value is DataGovernanceReport {
   if (!record(value) || !timestamp(value.generatedAt) || (value.modelSource !== 'pg-snapshot' && value.modelSource !== 'kernel')
@@ -703,6 +841,92 @@ export function createHttpDataService(options: {fetch?: typeof globalThis.fetch;
         throw Object.assign(new Error('指标一致性对比参数无效。'), {code: 'INVALID_DATA_REQUEST'});
       const value = await request('/metrics/' + id + '/consistency', 'POST', body, signal);
       if (!validMetricConsistency(value)) throw invalidResponse();
+      return value;
+    },
+    async dataServices(signal) {
+      const value = await request('/services', 'GET', undefined, signal);
+      if (!validServiceList(value)) throw invalidResponse();
+      return value;
+    },
+    async dataService(id, signal) {
+      if (!serviceUuid(id)) throw Object.assign(new Error('数据服务标识无效。'), {code: 'INVALID_DATA_REQUEST'});
+      const value = await request('/services/' + id, 'GET', undefined, signal);
+      if (!validServiceDetail(value, id)) throw invalidResponse();
+      return value;
+    },
+    async createDataService(input, signal) {
+      const body = validatedServiceCreate(input);
+      const value = await request('/services', 'POST', body, signal);
+      if (!validServiceView(value) || value.name !== body.name || value.revision !== 1 || value.status !== 'draft') throw invalidResponse();
+      return value;
+    },
+    async updateDataService(id, input, signal) {
+      if (!serviceUuid(id)) throw Object.assign(new Error('数据服务标识无效。'), {code: 'INVALID_DATA_REQUEST'});
+      const body = validatedServiceUpdate(input);
+      const value = await request('/services/' + id, 'PUT', body, signal);
+      if (!validServiceView(value) || value.id !== id || value.revision !== body.revision + 1
+        || body.name !== undefined && value.name !== body.name) throw invalidResponse();
+      return value;
+    },
+    async publishDataService(id, signal) {
+      if (!serviceUuid(id)) throw Object.assign(new Error('数据服务标识无效。'), {code: 'INVALID_DATA_REQUEST'});
+      const value = await request('/services/' + id + '/publish', 'POST', {}, signal);
+      if (!validServiceDetail(value, id) || value.status !== 'published' || value.publishedAt === null) throw invalidResponse();
+      if (!value.recentVersions.some(version => version.revision === value.revision)) throw invalidResponse();
+      return value;
+    },
+    async retireDataService(id, signal) {
+      if (!serviceUuid(id)) throw Object.assign(new Error('数据服务标识无效。'), {code: 'INVALID_DATA_REQUEST'});
+      const value = await request('/services/' + id + '/retire', 'POST', {}, signal);
+      if (!validServiceView(value) || value.id !== id || value.status !== 'retired') throw invalidResponse();
+      return value;
+    },
+    async serviceConsumers(id, signal) {
+      if (!serviceUuid(id)) throw Object.assign(new Error('数据服务标识无效。'), {code: 'INVALID_DATA_REQUEST'});
+      const value = await request('/services/' + id + '/consumers', 'GET', undefined, signal);
+      if (!validServiceConsumerList(value) || !value.items.every(item => item.serviceId === id)) throw invalidResponse();
+      return value;
+    },
+    async registerServiceConsumer(id, input, signal) {
+      if (!serviceUuid(id)) throw Object.assign(new Error('数据服务标识无效。'), {code: 'INVALID_DATA_REQUEST'});
+      const body = validatedServiceConsumerRegister(input ?? {});
+      const value = await request('/services/' + id + '/consumers', 'POST', body, signal);
+      if (!validServiceConsumer(value) || value.serviceId !== id || value.status !== 'pending'
+        || body.consumerId !== undefined && value.consumerId !== body.consumerId
+        || body.quotaPerHour !== undefined && value.quotaPerHour !== body.quotaPerHour) throw invalidResponse();
+      return value;
+    },
+    async approveServiceConsumer(id, consumerId, signal) {
+      if (!serviceUuid(id) || !serviceConsumerKey(consumerId)) throw Object.assign(new Error('数据服务或消费方标识无效。'), {code: 'INVALID_DATA_REQUEST'});
+      const value = await request('/services/' + id + '/consumers/' + encodeURIComponent(consumerId) + '/approve', 'POST', {}, signal);
+      if (!validServiceConsumer(value) || value.serviceId !== id || value.consumerId !== consumerId || value.status !== 'active') throw invalidResponse();
+      return value;
+    },
+    async revokeServiceConsumer(id, consumerId, signal) {
+      if (!serviceUuid(id) || !serviceConsumerKey(consumerId)) throw Object.assign(new Error('数据服务或消费方标识无效。'), {code: 'INVALID_DATA_REQUEST'});
+      const value = await request('/services/' + id + '/consumers/' + encodeURIComponent(consumerId) + '/revoke', 'POST', {}, signal);
+      if (!validServiceConsumer(value) || value.serviceId !== id || value.consumerId !== consumerId || value.status !== 'revoked') throw invalidResponse();
+      return value;
+    },
+    async invokeDataService(id, input, signal) {
+      if (!serviceUuid(id)) throw Object.assign(new Error('数据服务标识无效。'), {code: 'INVALID_DATA_REQUEST'});
+      const body = validatedServiceInvoke(input);
+      const value = await request('/services/' + id + '/invoke', 'POST', body, signal);
+      if (!validServiceInvokeResult(value) || value.invocation.serviceId !== id || value.invocation.requestId !== body.requestId) throw invalidResponse();
+      return value;
+    },
+    async serviceInvocations(id, query, signal) {
+      if (!serviceUuid(id)) throw Object.assign(new Error('数据服务标识无效。'), {code: 'INVALID_DATA_REQUEST'});
+      const input = validatedServiceInvocationQuery(query ?? {});
+      const params = new URLSearchParams();
+      if (input.page !== undefined && input.page !== 1) params.set('page', String(input.page));
+      if (input.pageSize !== undefined && input.pageSize !== 20) params.set('pageSize', String(input.pageSize));
+      if (input.from !== undefined) params.set('from', input.from);
+      if (input.to !== undefined) params.set('to', input.to);
+      if (input.consumerId !== undefined) params.set('consumerId', input.consumerId);
+      if (input.status !== undefined) params.set('status', input.status);
+      const value = await request('/services/' + id + '/invocations' + (params.size ? '?' + params.toString() : ''), 'GET', undefined, signal);
+      if (!validServiceInvocationList(value) || !value.items.every(item => item.serviceId === id)) throw invalidResponse();
       return value;
     },
     async governance(input, signal) {

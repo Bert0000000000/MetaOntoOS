@@ -10,15 +10,16 @@ import {normalizeSharedState,evaluateAccess} from '../shared/domain.ts';
 import {actorSessionAge} from '../shared/actor-session.ts';
 import type {SharedState,AccessDecision} from '../../../frontend/packages/workbench/src/contracts/shared.ts';
 import type {OntologyModel} from '../../../frontend/packages/workbench/src/contracts/ontology.ts';
-import type {DataAsset,DataAssetDetail,DataAssetKind,DataCatalog,DataColumn,DataConsumer,DataQueryResult,DataRowPage,DataService,DataColumnarColumn,DataColumnarCreateInput,DataColumnarDeleteReceipt,DataColumnarList,DataColumnarQueryResult,DataColumnarSnapshot,DataColumnarSourceKind,DataColumnarVerification,DataQueryInput,ComputeDefinition,ComputeDefinitionCreateInput,ComputeDefinitionDeleteReceipt,ComputeDefinitionList,ComputeDefinitionUpdateInput,ComputeDefinitionView,ComputeEvidence,ComputeRun,ComputeRunInput,ComputeRunList,ComputeRunQuery,ComputeSource,MetricDefinition,MetricDefinitionDetail,MetricDefinitionList,MetricDefinitionUpdateInput,MetricDefinitionView,MetricQueryInput,MetricQueryResult,MetricVersion,MetricVersionDiff,MetricVersionSummary,MetricConsistencyResult} from '../../../frontend/packages/workbench/src/contracts/data.ts';
+import type {DataAsset,DataAssetDetail,DataAssetKind,DataCatalog,DataColumn,DataConsumer,DataQueryResult,DataRowPage,DataService,DataColumnarColumn,DataColumnarCreateInput,DataColumnarDeleteReceipt,DataColumnarList,DataColumnarQueryResult,DataColumnarSnapshot,DataColumnarSourceKind,DataColumnarVerification,DataQueryInput,ComputeDefinition,ComputeDefinitionCreateInput,ComputeDefinitionDeleteReceipt,ComputeDefinitionList,ComputeDefinitionUpdateInput,ComputeDefinitionView,ComputeEvidence,ComputeRun,ComputeRunInput,ComputeRunList,ComputeRunQuery,ComputeSource,MetricDefinition,MetricDefinitionDetail,MetricDefinitionList,MetricDefinitionUpdateInput,MetricDefinitionView,MetricQueryInput,MetricQueryResult,MetricVersion,MetricVersionDiff,MetricVersionSummary,MetricConsistencyResult,DataServiceView,DataServiceDetail,DataServiceList,DataServiceDefinition,DataServiceSource,DataServiceConsumer,DataServiceConsumerList,DataServiceVersionSummary,DataServiceInvocation,DataServiceInvocationList,DataServiceInvocationEvidence,DataServiceInvokeResult,DataServiceInvokeInput,DataServiceStatus} from '../../../frontend/packages/workbench/src/contracts/data.ts';
 import {assetIdentity,decodeAssetIdentity,catalogQuery,rowsQuery,dataQuery,assetUpdate,visibleColumns,projectRows,dataPermission,escapeLike,operationsQuery,governanceQuery,serviceCallsQuery} from './domain.ts';
 import {sourceCoverage,datasetFreshness} from './governance.ts';
 import {COLUMNAR_LIMITS,assertColumnarRowLimit,columnarCell,columnarDigest,columnarListQuery,columnarSourceInput,decodeColumnar,encodeColumnar,inferColumnarType,queryColumnar} from './columnar.ts';
-import {COMPUTE_LIMITS,compileComputeDefinition,computeDefinitionCreateInput,computeDefinitionDigest,computeDefinitionUpdateInput,computeRequestDigest,computeRunInput,computeRunQuery,executeComputeDefinition,parseComputeDefinition,type ComputeSourceSchema} from './compute.ts';
-import {METRIC_LIMITS,compileMetricDefinition,diffMetricDefinitions,executeMetricQuery,metricDefinitionCreateInput,metricDefinitionDigest,metricDefinitionUpdateInput,metricQueryId,metricRevision,parseMetricConsistencyInput,parseMetricDefinition,parseMetricQueryInput,resolveMetricQuery,compareMetricResults,type MetricCompiled} from './metric.ts';
+import {COMPUTE_LIMITS,canonicalComputeJson,compileComputeDefinition,computeDefinitionCreateInput,computeDefinitionDigest,computeDefinitionUpdateInput,computeRequestDigest,computeRunInput,computeRunQuery,executeComputeDefinition,parseComputeDefinition,type ComputeSourceSchema} from './compute.ts';
+import {METRIC_LIMITS,compileMetricDefinition,diffMetricDefinitions,executeMetricQuery,metricDefinitionCreateInput,metricDefinitionDigest,metricDefinitionUpdateInput,metricQueryId,metricRevision,metricSourceDigest,parseMetricConsistencyInput,parseMetricDefinition,parseMetricQueryInput,resolveMetricQuery,compareMetricResults,type MetricCompiled,type MetricCompiledMeasure} from './metric.ts';
+import {SERVICE_LIMITS,dataServiceCreateInput,dataServiceDefinitionDigest,dataServiceId,dataServiceInvocationKey,dataServiceInvokeInput,dataServiceInvocationQuery,dataServiceUpdateInput,dataServiceConsumerRegisterInput,dataServiceConsumerId,filterServiceRows,parseDataServiceDefinition,quotaAvailable,quotaWindowStart,resolveServiceFilters,selectServiceColumns} from './service.ts';
 import {Neo4jKernelStore} from '../ontology-kernel/neo4j/store.ts';
 import type {KernelStore,ObjectRecord} from '../ontology-kernel/contracts.ts';
-import {randomUUID} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
 import {assertStoredAssetEnabled,readStoredRows,countStoredRows,sourceDataSetId} from './file-store.ts';
 import {assertHttpCredentialScope} from './integration-access.ts';
 import type {DataHttpAuth} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
@@ -54,6 +55,27 @@ const metricVersionSummary=(row:MetricVersionRow):MetricVersionSummary=>({revisi
 const metricVersionView=(row:MetricVersionRow):MetricVersion=>({revision:Number(row.revision),definition:row.definition,digest:row.digest,createdBy:row.created_by,createdAt:iso(row.created_at)});
 const metricDefinitionColumns='id::text,name,revision,definition,digest,status,created_by,created_at,updated_at';
 const metricVersionColumns='revision,definition,digest,created_by,created_at';
+interface DataServiceRow{id:string;name:string;revision:number|string;definition:DataServiceDefinition;digest:string;status:DataServiceStatus;created_by:string;created_at:Date|string;updated_at:Date|string;published_at:Date|string|null;invocation_count?:number|string}
+interface DataServiceVersionRow{revision:number|string;definition:DataServiceDefinition;digest:string;created_by:string;created_at:Date|string}
+interface DataServiceConsumerRow{service_id:string;consumer_id:string;label:string;status:DataServiceConsumer['status'];quota_per_hour:number|string;created_by:string;created_at:Date|string;approved_by:string|null;approved_at:Date|string|null;used_last_hour?:number|string}
+interface DataServiceInvocationRow{id:string;service_id:string;service_revision:number|string;consumer_id:string;request_id:string;at:Date|string;status:DataServiceInvocation['status'];row_count:number|null;duration_ms:number|string;error_code:string|null;evidence:DataServiceInvocationEvidence}
+const dataServiceColumns='id::text,name,revision,definition,digest,status,created_by,created_at,updated_at,published_at';
+const dataServiceVersionColumns='revision,definition,digest,created_by,created_at';
+const dataServiceInvocationColumns='id::text,service_id::text,service_revision,consumer_id,request_id,at,status,row_count,duration_ms,error_code,evidence';
+const dataServiceView=(row:DataServiceRow,invocationCount=0):DataServiceView=>({id:row.id,name:row.name,revision:Number(row.revision),definition:row.definition,digest:row.digest,status:row.status,createdBy:row.created_by,createdAt:iso(row.created_at),updatedAt:iso(row.updated_at),publishedAt:row.published_at?iso(row.published_at):null,invocationCount});
+const dataServiceVersionSummary=(row:DataServiceVersionRow):DataServiceVersionSummary=>({revision:Number(row.revision),digest:row.digest,createdBy:row.created_by,createdAt:iso(row.created_at)});
+const dataServiceConsumerView=(row:DataServiceConsumerRow):DataServiceConsumer=>({serviceId:row.service_id,consumerId:row.consumer_id,label:row.label,status:row.status,quotaPerHour:Number(row.quota_per_hour),usedLastHour:Number(row.used_last_hour??0),createdBy:row.created_by,createdAt:iso(row.created_at),approvedBy:row.approved_by,approvedAt:row.approved_at?iso(row.approved_at):null});
+const dataServiceInvocationView=(row:DataServiceInvocationRow,includeResult=false):DataServiceInvocation=>({id:row.id,serviceId:row.service_id,serviceRevision:Number(row.service_revision),consumerId:row.consumer_id,requestId:row.request_id,at:iso(row.at),status:row.status,rowCount:row.row_count===null?null:Number(row.row_count),durationMs:Number(row.duration_ms),errorCode:row.error_code,evidence:includeResult?row.evidence:{...row.evidence,result:undefined}});
+interface ServiceSourceRuntime{
+  kind:DataServiceSource['kind'];id:string;version:number|null;digest:string;
+  /** Columns a contract may select (asset/dataset ids, metric dimension/measure ids, compute output ids). */
+  columns:DataColumnarColumn[];
+  /** Columns a service or invocation filter may reference. */
+  filterColumns:DataColumnarColumn[];
+  run:(definition:DataServiceDefinition,invocationFilters:NonNullable<DataServiceInvokeInput['filters']>,limit:number)=>{columns:DataColumnarColumn[];rows:{row:number;values:string[]}[];rowCount:number};
+}
+const combinationDigest=(definitionDigest:string,schemaDigest:string)=>createHash('sha256').update(definitionDigest+':'+schemaDigest).digest('hex');
+const measureContractColumn=(measure:MetricCompiledMeasure):DataColumnarColumn=>({id:measure.id,name:measure.name,type:measure.type==='count'||measure.type==='sum'||measure.type==='avg'?'number':measure.column?.type==='number'?'number':'string'});
 
 /** Catalog entries come from persisted datasets, including sheets without ontology consumers. */
 function catalog(workspace:string,principal:string,ownerFallback:string):SQL{return sql`with file_pieces as (
@@ -105,7 +127,7 @@ export class DataRepository implements Omit<DataService,'register'> {
   }
   private get principal(){return this.config.principalId??this.config.operatorId;}
   forActor(actor:{principalId:string;createdAt:string}&Partial<VerifiedIdentity>):DataRepository{return new DataRepository({...this.config,principalId:actor.principalId,sessionCreatedAt:actor.createdAt},{client:this.client,db:this.db,objectStore:this.objectStore},dataSessionEvidence(actor),this.makeKernelStore);}
-  private async transaction<T>(run:(tx:OntologyTransaction,state:SharedState,access:AccessDecision)=>Promise<T>,action:'read'|'write'='read',boundedResult=true):Promise<T>{
+  private async transaction<T>(run:(tx:OntologyTransaction,state:SharedState,access:AccessDecision)=>Promise<T>,action:'read'|'write'='read',boundedResult=true,isolation:'repeatable read'|'read committed'='repeatable read'):Promise<T>{
     try{return await this.db.transaction(async tx=>{
       await tx.execute(sql`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true),set_config('statement_timeout','15000',true)`);
       const [row]=records<{state:SharedState}>(await tx.execute(sql`select state from metaontoos_shared.workspaces where id=${this.config.workspaceId} for share`));
@@ -113,7 +135,7 @@ export class DataRepository implements Omit<DataService,'register'> {
       const state=normalizeSharedState(row.state);let assertUnexpired:(()=>void)|undefined;
       if(this.config.auth){if(!this.session?.sessionId)throw new DomainError('请登录后访问工作区。',401,'UNAUTHORIZED');assertUnexpired=await assertPersistedCurrentSession(tx,state,this.config.workspaceId,this.session,{id:this.session.sessionId});}
       const access=dataPermission(state,this.config,action),result=await run(tx,state,access);assertUnexpired?.();return boundedResult?bounded(result):result;
-    },{isolationLevel:'repeatable read'});}catch(error){const failure=error as {code?:string;cause?:{code?:string}};if((failure.code??failure.cause?.code)==='40001')conflict();throw error;}
+    },{isolationLevel:isolation});}catch(error){const failure=error as {code?:string;cause?:{code?:string}};if((failure.code??failure.cause?.code)==='40001')conflict();throw error;}
   }
   private async lookup(tx:OntologyTransaction,id:string):Promise<AssetRow>{
     const key=decodeAssetIdentity(id);
@@ -880,6 +902,289 @@ export class DataRepository implements Omit<DataService,'register'> {
       return true;
     },'write');
     return {id,sha256,storageKey};
+  }
+  // ---- Published data services, consumers, quotas and invocation evidence ----------------------
+  listDataServices():Promise<DataServiceList>{
+    return this.transaction(async tx=>{
+      const rows=records<DataServiceRow>(await tx.execute(sql`select ${sql.raw(dataServiceColumns)},(select count(*)::int from metaontoos_data.data_service_invocations i where i.workspace_id=s.workspace_id and i.service_id=s.id) as invocation_count from metaontoos_data.data_services s where s.workspace_id=${this.config.workspaceId} order by s.updated_at desc,s.id desc limit ${SERVICE_LIMITS.services}`));
+      return {items:rows.map(row=>dataServiceView(row,Number(row.invocation_count??0)))};
+    });
+  }
+  dataService(id:string):Promise<DataServiceDetail>{
+    dataServiceId(id);
+    return this.transaction(async tx=>{
+      const [row]=records<DataServiceRow>(await tx.execute(sql`select ${sql.raw(dataServiceColumns)},(select count(*)::int from metaontoos_data.data_service_invocations i where i.workspace_id=s.workspace_id and i.service_id=s.id) as invocation_count from metaontoos_data.data_services s where s.workspace_id=${this.config.workspaceId} and s.id=${id}::uuid`));
+      if(!row)throw new DomainError('数据服务不存在。',404,'DATA_SERVICE_NOT_FOUND');
+      const versions=records<DataServiceVersionRow>(await tx.execute(sql`select ${sql.raw(dataServiceVersionColumns)} from metaontoos_data.data_service_versions where workspace_id=${this.config.workspaceId} and service_id=${id}::uuid order by revision desc limit ${SERVICE_LIMITS.versions}`));
+      return {...dataServiceView(row,Number(row.invocation_count??0)),recentVersions:versions.map(dataServiceVersionSummary)};
+    });
+  }
+  createDataService(value:unknown):Promise<DataServiceView>{
+    const input=dataServiceCreateInput(value);
+    return this.transaction(async(tx,state,access)=>{
+      const runtime=await this.loadDataServiceSource(tx,input.definition.source,access.hiddenFields,state);
+      this.validateDataServiceContract(input.definition,runtime);
+      const id=randomUUID(),digest=dataServiceDefinitionDigest(input.definition);
+      const [row]=records<DataServiceRow>(await tx.execute(sql`insert into metaontoos_data.data_services(workspace_id,id,name,revision,definition,digest,status,created_by) values(${this.config.workspaceId},${id}::uuid,${input.name},1,${JSON.stringify(input.definition)}::jsonb,${digest},'draft',${this.principal}) returning ${sql.raw(dataServiceColumns)}`));
+      return dataServiceView(row!);
+    },'write');
+  }
+  updateDataService(id:string,value:unknown):Promise<DataServiceView>{
+    dataServiceId(id);const input=dataServiceUpdateInput(value);
+    return this.transaction(async(tx,state,access)=>{
+      const [row]=records<DataServiceRow>(await tx.execute(sql`select ${sql.raw(dataServiceColumns)} from metaontoos_data.data_services where workspace_id=${this.config.workspaceId} and id=${id}::uuid for update`));
+      if(!row)throw new DomainError('数据服务不存在。',404,'DATA_SERVICE_NOT_FOUND');
+      this.assertDataServiceOwner(row,'只有数据服务创建者可以修改契约。');
+      if(row.status==='retired')throw new DomainError('数据服务已停用，不能再修改。',409,'SERVICE_RETIRED');
+      if(Number(row.revision)!==input.revision)conflict();
+      const definition=input.definition??row.definition;
+      if(input.definition){
+        const runtime=await this.loadDataServiceSource(tx,input.definition.source,access.hiddenFields,state);
+        this.validateDataServiceContract(input.definition,runtime);
+      }
+      const name=input.name??row.name,digest=dataServiceDefinitionDigest(definition),revision=Number(row.revision)+1;
+      // Editing a published contract starts the next draft revision; it must be published again.
+      const status:DataServiceStatus=row.status==='published'?'draft':row.status;
+      const [updated]=records<DataServiceRow>(await tx.execute(sql`update metaontoos_data.data_services set name=${name},definition=${JSON.stringify(definition)}::jsonb,digest=${digest},status=${status},revision=${revision},published_at=${status==='draft'?null:row.published_at},updated_at=now() where workspace_id=${this.config.workspaceId} and id=${id}::uuid and revision=${input.revision} returning ${sql.raw(dataServiceColumns)}`));
+      if(!updated)conflict();
+      return dataServiceView(updated!);
+    },'write');
+  }
+  publishDataService(id:string):Promise<DataServiceDetail>{
+    dataServiceId(id);
+    return this.transaction(async(tx,state,access)=>{
+      const [row]=records<DataServiceRow>(await tx.execute(sql`select ${sql.raw(dataServiceColumns)} from metaontoos_data.data_services where workspace_id=${this.config.workspaceId} and id=${id}::uuid for update`));
+      if(!row)throw new DomainError('数据服务不存在。',404,'DATA_SERVICE_NOT_FOUND');
+      this.assertDataServiceOwner(row,'只有数据服务创建者可以发布契约。');
+      if(row.status==='published')throw new DomainError('数据服务当前修订已发布。',409,'SERVICE_ALREADY_PUBLISHED');
+      if(row.status==='retired')throw new DomainError('数据服务已停用，不能发布。',409,'SERVICE_RETIRED');
+      const runtime=await this.loadDataServiceSource(tx,row.definition.source,access.hiddenFields,state);
+      this.validateDataServiceContract(row.definition,runtime);
+      await tx.execute(sql`insert into metaontoos_data.data_service_versions(workspace_id,service_id,revision,definition,digest,created_by) values(${this.config.workspaceId},${id}::uuid,${Number(row.revision)},${JSON.stringify(row.definition)}::jsonb,${row.digest},${this.principal}) on conflict(workspace_id,service_id,revision) do nothing`);
+      const [updated]=records<DataServiceRow>(await tx.execute(sql`update metaontoos_data.data_services set status='published',published_at=now(),updated_at=now() where workspace_id=${this.config.workspaceId} and id=${id}::uuid and revision=${Number(row.revision)} returning ${sql.raw(dataServiceColumns)}`));
+      const [count]=records<{count:number}>(await tx.execute(sql`select count(*)::int as count from metaontoos_data.data_service_invocations where workspace_id=${this.config.workspaceId} and service_id=${id}::uuid`));
+      const versions=records<DataServiceVersionRow>(await tx.execute(sql`select ${sql.raw(dataServiceVersionColumns)} from metaontoos_data.data_service_versions where workspace_id=${this.config.workspaceId} and service_id=${id}::uuid order by revision desc limit ${SERVICE_LIMITS.versions}`));
+      return {...dataServiceView(updated!,Number(count?.count??0)),recentVersions:versions.map(dataServiceVersionSummary)};
+    },'write');
+  }
+  retireDataService(id:string):Promise<DataServiceView>{
+    dataServiceId(id);
+    return this.transaction(async tx=>{
+      const [row]=records<DataServiceRow>(await tx.execute(sql`select ${sql.raw(dataServiceColumns)} from metaontoos_data.data_services where workspace_id=${this.config.workspaceId} and id=${id}::uuid for update`));
+      if(!row)throw new DomainError('数据服务不存在。',404,'DATA_SERVICE_NOT_FOUND');
+      this.assertDataServiceOwner(row,'只有数据服务创建者可以停用契约。');
+      if(row.status==='retired')return dataServiceView(row);
+      const [updated]=records<DataServiceRow>(await tx.execute(sql`update metaontoos_data.data_services set status='retired',updated_at=now() where workspace_id=${this.config.workspaceId} and id=${id}::uuid returning ${sql.raw(dataServiceColumns)}`));
+      const [count]=records<{count:number}>(await tx.execute(sql`select count(*)::int as count from metaontoos_data.data_service_invocations where workspace_id=${this.config.workspaceId} and service_id=${id}::uuid`));
+      return dataServiceView(updated!,Number(count?.count??0));
+    },'write');
+  }
+  serviceConsumers(id:string):Promise<DataServiceConsumerList>{
+    dataServiceId(id);
+    return this.transaction(async tx=>{
+      const [service]=records<{created_by:string;status:DataServiceStatus}>(await tx.execute(sql`select created_by,status from metaontoos_data.data_services where workspace_id=${this.config.workspaceId} and id=${id}::uuid`));
+      if(!service)throw new DomainError('数据服务不存在。',404,'DATA_SERVICE_NOT_FOUND');
+      const owner=service.created_by===this.principal;
+      const scoped=owner?sql``:sql` and c.consumer_id=${this.principal}`,windowStart=quotaWindowStart().toISOString();
+      const rows=records<DataServiceConsumerRow>(await tx.execute(sql`select c.service_id::text,c.consumer_id,c.label,c.status,c.quota_per_hour,c.created_by,c.created_at,c.approved_by,c.approved_at,(select count(*)::int from metaontoos_data.data_service_invocations i where i.workspace_id=c.workspace_id and i.service_id=c.service_id and i.consumer_id=c.consumer_id and i.status='succeeded' and i.at > ${windowStart}::timestamptz) as used_last_hour from metaontoos_data.data_service_consumers c where c.workspace_id=${this.config.workspaceId} and c.service_id=${id}::uuid${scoped} order by c.created_at desc,c.consumer_id limit 100`));
+      return {items:rows.map(dataServiceConsumerView)};
+    });
+  }
+  registerServiceConsumer(id:string,value:unknown):Promise<DataServiceConsumer>{
+    dataServiceId(id);const input=dataServiceConsumerRegisterInput(value);
+    return this.transaction(async tx=>{
+      const [service]=records<{created_by:string;status:DataServiceStatus}>(await tx.execute(sql`select created_by,status from metaontoos_data.data_services where workspace_id=${this.config.workspaceId} and id=${id}::uuid for update`));
+      if(!service)throw new DomainError('数据服务不存在。',404,'DATA_SERVICE_NOT_FOUND');
+      if(service.status==='retired')throw new DomainError('数据服务已停用，不能注册消费方。',409,'SERVICE_RETIRED');
+      const consumerId=input.consumerId??this.principal;
+      if(service.created_by!==this.principal&&consumerId!==this.principal)throw new DomainError('只有数据服务创建者可以为其他消费方注册。',403,'SERVICE_FORBIDDEN');
+      const [existing]=records<DataServiceConsumerRow>(await tx.execute(sql`select service_id::text,consumer_id,label,status,quota_per_hour,created_by,created_at,approved_by,approved_at from metaontoos_data.data_service_consumers where workspace_id=${this.config.workspaceId} and service_id=${id}::uuid and consumer_id=${consumerId} for update`));
+      if(existing&&(existing.status==='pending'||existing.status==='active'))throw new DomainError('该消费方已注册此数据服务。',409,'CONSUMER_ALREADY_REGISTERED');
+      const label=input.label??existing?.label??'';
+      const quota=input.quotaPerHour??Number(existing?.quota_per_hour??0);
+      const [row]=records<DataServiceConsumerRow>(await tx.execute(sql`insert into metaontoos_data.data_service_consumers(workspace_id,service_id,consumer_id,label,status,quota_per_hour,created_by) values(${this.config.workspaceId},${id}::uuid,${consumerId},${label},'pending',${quota},${this.principal}) on conflict(workspace_id,service_id,consumer_id) do update set label=excluded.label,status='pending',quota_per_hour=excluded.quota_per_hour,approved_by=null,approved_at=null returning service_id::text,consumer_id,label,status,quota_per_hour,created_by,created_at,approved_by,approved_at`));
+      return dataServiceConsumerView({...row!,used_last_hour:0});
+    },'write');
+  }
+  approveServiceConsumer(id:string,consumer:string):Promise<DataServiceConsumer>{
+    dataServiceId(id);const consumerId=dataServiceConsumerId(consumer);
+    return this.transaction(async tx=>{
+      const [service]=records<{created_by:string}>(await tx.execute(sql`select created_by from metaontoos_data.data_services where workspace_id=${this.config.workspaceId} and id=${id}::uuid for update`));
+      if(!service)throw new DomainError('数据服务不存在。',404,'DATA_SERVICE_NOT_FOUND');
+      if(service.created_by!==this.principal)throw new DomainError('只有数据服务创建者可以批准消费方。',403,'SERVICE_FORBIDDEN');
+      const [existing]=records<DataServiceConsumerRow>(await tx.execute(sql`select service_id::text,consumer_id,label,status,quota_per_hour,created_by,created_at,approved_by,approved_at from metaontoos_data.data_service_consumers where workspace_id=${this.config.workspaceId} and service_id=${id}::uuid and consumer_id=${consumerId} for update`));
+      if(!existing)throw new DomainError('消费方尚未注册，不能批准。',404,'CONSUMER_NOT_FOUND');
+      if(existing.status==='revoked')throw new DomainError('消费方已被撤销，请重新注册后再批准。',409,'CONSUMER_REVOKED');
+      if(existing.status==='active')return dataServiceConsumerView({...existing,used_last_hour:0});
+      const [row]=records<DataServiceConsumerRow>(await tx.execute(sql`update metaontoos_data.data_service_consumers set status='active',approved_by=${this.principal},approved_at=now() where workspace_id=${this.config.workspaceId} and service_id=${id}::uuid and consumer_id=${consumerId} returning service_id::text,consumer_id,label,status,quota_per_hour,created_by,created_at,approved_by,approved_at`));
+      return dataServiceConsumerView({...row!,used_last_hour:0});
+    },'write');
+  }
+  revokeServiceConsumer(id:string,consumer:string):Promise<DataServiceConsumer>{
+    dataServiceId(id);const consumerId=dataServiceConsumerId(consumer);
+    return this.transaction(async tx=>{
+      const [service]=records<{created_by:string}>(await tx.execute(sql`select created_by from metaontoos_data.data_services where workspace_id=${this.config.workspaceId} and id=${id}::uuid for update`));
+      if(!service)throw new DomainError('数据服务不存在。',404,'DATA_SERVICE_NOT_FOUND');
+      if(service.created_by!==this.principal)throw new DomainError('只有数据服务创建者可以撤销消费方。',403,'SERVICE_FORBIDDEN');
+      const [existing]=records<DataServiceConsumerRow>(await tx.execute(sql`select service_id::text,consumer_id,label,status,quota_per_hour,created_by,created_at,approved_by,approved_at from metaontoos_data.data_service_consumers where workspace_id=${this.config.workspaceId} and service_id=${id}::uuid and consumer_id=${consumerId} for update`));
+      if(!existing)throw new DomainError('消费方尚未注册。',404,'CONSUMER_NOT_FOUND');
+      if(existing.status==='revoked')return dataServiceConsumerView({...existing,used_last_hour:0});
+      const [row]=records<DataServiceConsumerRow>(await tx.execute(sql`update metaontoos_data.data_service_consumers set status='revoked' where workspace_id=${this.config.workspaceId} and service_id=${id}::uuid and consumer_id=${consumerId} returning service_id::text,consumer_id,label,status,quota_per_hour,created_by,created_at,approved_by,approved_at`));
+      return dataServiceConsumerView({...row!,used_last_hour:0});
+    },'write');
+  }
+  /**
+   * Invoke a published service as an approved consumer. The contract revision is frozen at call
+   * time; the caller can only add filters over columns the contract/source already exposes. A
+   * repeated (service, consumer, requestId) replays the stored outcome and never consumes quota.
+   */
+  async invokeDataService(id:string,value:unknown):Promise<DataServiceInvokeResult>{
+    dataServiceId(id);const input=dataServiceInvokeInput(value);
+    const started=Date.now();
+    const outcome=await this.transaction(async(tx,state,access):Promise<
+      |{kind:'success';row:DataServiceInvocationRow;result:{columns:DataColumnarColumn[];rows:{row:number;values:string[]}[];rowCount:number}}
+      |{kind:'replay';row:DataServiceInvocationRow}
+      |{kind:'error';row:DataServiceInvocationRow}>=>{
+      const [service]=records<DataServiceRow>(await tx.execute(sql`select ${sql.raw(dataServiceColumns)} from metaontoos_data.data_services where workspace_id=${this.config.workspaceId} and id=${id}::uuid for update`));
+      if(!service)throw new DomainError('数据服务不存在。',404,'DATA_SERVICE_NOT_FOUND');
+      const consumerId=input.consumerId??this.principal;
+      dataServiceInvocationKey(id,consumerId,input.requestId);
+      if(service.created_by!==this.principal&&consumerId!==this.principal)throw new DomainError('只有数据服务创建者可以代其他消费方调用。',403,'SERVICE_FORBIDDEN');
+      const [existing]=records<DataServiceInvocationRow>(await tx.execute(sql`select ${sql.raw(dataServiceInvocationColumns)} from metaontoos_data.data_service_invocations where workspace_id=${this.config.workspaceId} and service_id=${id}::uuid and consumer_id=${consumerId} and request_id=${input.requestId}`));
+      if(existing)return {kind:'replay',row:existing};
+      if(service.status!=='published')throw new DomainError('数据服务尚未发布，不能调用。',409,'SERVICE_NOT_PUBLISHED');
+      const [consumer]=records<DataServiceConsumerRow>(await tx.execute(sql`select service_id::text,consumer_id,label,status,quota_per_hour,created_by,created_at,approved_by,approved_at from metaontoos_data.data_service_consumers where workspace_id=${this.config.workspaceId} and service_id=${id}::uuid and consumer_id=${consumerId} for update`));
+      if(!consumer||consumer.status!=='active')throw new DomainError('消费方尚未获准调用此数据服务。',403,'CONSUMER_NOT_APPROVED');
+      const source:DataServiceInvocationEvidence['source']={kind:service.definition.source.kind,id:service.definition.source.id,version:service.definition.source.version??null,digest:''};
+      const serviceRef={id:service.id,revision:Number(service.revision),digest:service.digest};
+      const quota=Number(consumer.quota_per_hour);
+      if(quota>0){
+        const [used]=records<{count:number}>(await tx.execute(sql`select count(*)::int as count from metaontoos_data.data_service_invocations where workspace_id=${this.config.workspaceId} and service_id=${id}::uuid and consumer_id=${consumerId} and status='succeeded' and at > ${quotaWindowStart().toISOString()}::timestamptz`));
+        if(!quotaAvailable(quota,Number(used?.count??0))){
+          const evidence:DataServiceInvocationEvidence={requestId:input.requestId,service:serviceRef,source,rowCount:0,columns:service.definition.columns,maskedColumns:access.hiddenFields.slice(),durationMs:Date.now()-started,error:{code:'QUOTA_EXCEEDED',message:'消费方每小时调用配额已用尽。',status:429}};
+          const [row]=records<DataServiceInvocationRow>(await tx.execute(sql`insert into metaontoos_data.data_service_invocations(workspace_id,id,service_id,service_revision,consumer_id,request_id,status,row_count,duration_ms,error_code,evidence) values(${this.config.workspaceId},${randomUUID()}::uuid,${id}::uuid,${serviceRef.revision},${consumerId},${input.requestId},'quota_exceeded',null,${evidence.durationMs},'QUOTA_EXCEEDED',${JSON.stringify(evidence)}::jsonb) on conflict(workspace_id,service_id,consumer_id,request_id) do nothing returning ${sql.raw(dataServiceInvocationColumns)}`));
+          if(row)return {kind:'error',row};
+          const [winner]=records<DataServiceInvocationRow>(await tx.execute(sql`select ${sql.raw(dataServiceInvocationColumns)} from metaontoos_data.data_service_invocations where workspace_id=${this.config.workspaceId} and service_id=${id}::uuid and consumer_id=${consumerId} and request_id=${input.requestId}`));
+          return {kind:'replay',row:winner!};
+        }
+      }
+      try{
+        const runtime=await this.loadDataServiceSource(tx,service.definition.source,access.hiddenFields,state);
+        this.validateDataServiceContract(service.definition,runtime);
+        const limit=Math.min(input.limit??service.definition.maxRows,service.definition.maxRows);
+        const result=runtime.run(service.definition,input.filters??[],limit);
+        if(Buffer.byteLength(JSON.stringify(result),'utf8')>1_000_000)throw new DomainError('数据服务返回结果超过 1 MiB，请缩小列或行数。',422,'SERVICE_RESULT_TOO_LARGE');
+        const durationMs=Date.now()-started;
+        const evidence:DataServiceInvocationEvidence={requestId:input.requestId,service:serviceRef,source:{...source,digest:runtime.digest,version:runtime.version??source.version},rowCount:result.rowCount,columns:service.definition.columns,maskedColumns:access.hiddenFields.slice(),durationMs,result:{columns:result.columns,rows:result.rows}};
+        const [row]=records<DataServiceInvocationRow>(await tx.execute(sql`insert into metaontoos_data.data_service_invocations(workspace_id,id,service_id,service_revision,consumer_id,request_id,status,row_count,duration_ms,error_code,evidence) values(${this.config.workspaceId},${randomUUID()}::uuid,${id}::uuid,${serviceRef.revision},${consumerId},${input.requestId},'succeeded',${result.rowCount},${durationMs},null,${JSON.stringify(evidence)}::jsonb) on conflict(workspace_id,service_id,consumer_id,request_id) do nothing returning ${sql.raw(dataServiceInvocationColumns)}`));
+        if(row)return {kind:'success',row,result};
+        const [winner]=records<DataServiceInvocationRow>(await tx.execute(sql`select ${sql.raw(dataServiceInvocationColumns)} from metaontoos_data.data_service_invocations where workspace_id=${this.config.workspaceId} and service_id=${id}::uuid and consumer_id=${consumerId} and request_id=${input.requestId}`));
+        return {kind:'replay',row:winner!};
+      }catch(error){
+        const failure=error as {code?:string;message?:string;status?:number};
+        const code=typeof failure?.code==='string'&&failure.code?failure.code:'SERVICE_INVOCATION_FAILED';
+        const status=typeof failure?.status==='number'?failure.status:422;
+        const durationMs=Date.now()-started;
+        const evidence:DataServiceInvocationEvidence={requestId:input.requestId,service:serviceRef,source,rowCount:0,columns:service.definition.columns,maskedColumns:access.hiddenFields.slice(),durationMs,error:{code,message:typeof failure?.message==='string'?failure.message:'数据服务调用失败。',status}};
+        const [row]=records<DataServiceInvocationRow>(await tx.execute(sql`insert into metaontoos_data.data_service_invocations(workspace_id,id,service_id,service_revision,consumer_id,request_id,status,row_count,duration_ms,error_code,evidence) values(${this.config.workspaceId},${randomUUID()}::uuid,${id}::uuid,${serviceRef.revision},${consumerId},${input.requestId},${status===403?'denied':'failed'},null,${durationMs},${code},${JSON.stringify(evidence)}::jsonb) on conflict(workspace_id,service_id,consumer_id,request_id) do nothing returning ${sql.raw(dataServiceInvocationColumns)}`));
+        if(row)return {kind:'error',row};
+        const [winner]=records<DataServiceInvocationRow>(await tx.execute(sql`select ${sql.raw(dataServiceInvocationColumns)} from metaontoos_data.data_service_invocations where workspace_id=${this.config.workspaceId} and service_id=${id}::uuid and consumer_id=${consumerId} and request_id=${input.requestId}`));
+        return {kind:'replay',row:winner!};
+      }
+    },'read',false,'read committed');
+    if(outcome.kind==='success')return {invocation:dataServiceInvocationView(outcome.row),columns:outcome.result.columns,rows:outcome.result.rows,replayed:false};
+    if(outcome.kind==='replay'&&outcome.row.status==='succeeded'&&outcome.row.evidence.result)return {invocation:dataServiceInvocationView(outcome.row),columns:outcome.row.evidence.result.columns,rows:outcome.row.evidence.result.rows,replayed:true};
+    throw this.dataServiceInvocationFailure(outcome.row);
+  }
+  serviceInvocations(id:string,value:unknown={}):Promise<DataServiceInvocationList>{
+    dataServiceId(id);const query=dataServiceInvocationQuery(value);
+    return this.transaction(async tx=>{
+      const [service]=records<{created_by:string}>(await tx.execute(sql`select created_by from metaontoos_data.data_services where workspace_id=${this.config.workspaceId} and id=${id}::uuid`));
+      if(!service)throw new DomainError('数据服务不存在。',404,'DATA_SERVICE_NOT_FOUND');
+      if(service.created_by!==this.principal&&query.consumerId!==undefined&&query.consumerId!==this.principal)throw new DomainError('只有数据服务创建者可以查看其他消费方的调用记录。',403,'SERVICE_FORBIDDEN');
+      const consumer=service.created_by===this.principal?(query.consumerId??null):this.principal;
+      const filters=sql`workspace_id=${this.config.workspaceId} and service_id=${id}::uuid${consumer?sql` and consumer_id=${consumer}`:sql``}${query.from?sql` and at>=${query.from}::timestamptz`:sql``}${query.to?sql` and at<${query.to}::timestamptz`:sql``}${query.status?sql` and status=${query.status}`:sql``}`;
+      const [total]=records<{count:number}>(await tx.execute(sql`select count(*)::int as count from metaontoos_data.data_service_invocations where ${filters}`));
+      const rows=records<DataServiceInvocationRow>(await tx.execute(sql`select ${sql.raw(dataServiceInvocationColumns)} from metaontoos_data.data_service_invocations where ${filters} order by at desc,id desc limit ${query.pageSize} offset ${(query.page-1)*query.pageSize}`));
+      const count=Number(total?.count??0);
+      return {items:rows.map(row=>dataServiceInvocationView(row)),pagination:{page:query.page,pageSize:query.pageSize,total:count,totalPages:Math.max(1,Math.ceil(count/query.pageSize))}};
+    });
+  }
+  private assertDataServiceOwner(row:Pick<DataServiceRow,'created_by'>,message:string):void{
+    if(row.created_by!==this.principal)throw new DomainError(message,403,'SERVICE_FORBIDDEN');
+  }
+  private dataServiceInvocationFailure(row:DataServiceInvocationRow):DomainError{
+    const error=row.evidence.error;
+    if(row.status==='quota_exceeded')return new DomainError(error?.message??'消费方每小时调用配额已用尽。',429,'QUOTA_EXCEEDED');
+    return new DomainError(error?.message??'数据服务调用失败。',error?.status??422,row.error_code??'SERVICE_INVOCATION_FAILED');
+  }
+  private validateDataServiceContract(definition:DataServiceDefinition,runtime:ServiceSourceRuntime):void{
+    for(const id of definition.columns)if(!runtime.columns.some(column=>column.id===id))throw new DomainError(`输出列 ${id} 不在当前可读来源或输出列中。`,422,'SERVICE_UNKNOWN_COLUMN');
+    resolveServiceFilters(definition.filters??[],runtime.filterColumns);
+  }
+  /** Resolve the contract source against the caller's current authorization and field masks. */
+  private async loadDataServiceSource(tx:OntologyTransaction,source:DataServiceSource,hidden:string[],state:SharedState):Promise<ServiceSourceRuntime>{
+    if(source.kind==='asset'||source.kind==='dataset'){
+      const schema=await this.loadComputeSource(tx,{kind:source.kind,id:source.id},hidden,state);
+      const digest=metricSourceDigest(schema);
+      return {kind:source.kind,id:source.id,version:null,digest,columns:schema.columns,filterColumns:schema.columns,
+        run:(definition,invocationFilters,limit)=>{
+          const filters=resolveServiceFilters([...(definition.filters??[]),...invocationFilters],schema.columns);
+          const rows=filterServiceRows(schema.rows.map(item=>item.values),filters);
+          return selectServiceColumns(schema.columns,rows,definition.columns,limit);
+        }};
+    }
+    if(source.kind==='metric'){
+      metricQueryId(source.id);
+      const [row]=records<MetricDefinitionRow>(await tx.execute(sql`select ${sql.raw(metricDefinitionColumns)} from metaontoos_data.metric_definitions where workspace_id=${this.config.workspaceId} and id=${source.id}::uuid`));
+      if(!row)throw new DomainError('数据服务的指标来源不存在。',404,'SERVICE_SOURCE_NOT_FOUND');
+      if(row.status!=='active')throw new DomainError('数据服务的指标来源已停用。',409,'SERVICE_SOURCE_DISABLED');
+      const current=Number(row.revision),revision=source.version??current;
+      const definition=revision===current?parseMetricDefinition(row.definition):await this.metricDefinitionAt(tx,source.id,revision);
+      const schema=await this.loadComputeSource(tx,definition.source,hidden,state);
+      const compiled=compileMetricDefinition(definition,schema);
+      const contractColumns:DataColumnarColumn[]=[
+        ...compiled.measures.map(measureContractColumn),
+        ...compiled.dimensions.map(dimension=>({id:dimension.id,name:dimension.name,type:'string' as const})),
+        ...(compiled.grain?[{id:'time',name:'时间',type:'string' as const}]:[]),
+      ];
+      if(new Set(contractColumns.map(column=>column.id)).size!==contractColumns.length)throw new DomainError('指标来源的度量与维度标识重复，无法作为数据服务来源。',409,'SERVICE_SOURCE_AMBIGUOUS');
+      const seen=new Set<string>(),filterColumns:DataColumnarColumn[]=[];
+      for(const column of [...compiled.dimensions.map(dimension=>dimension.column),...compiled.measures.map(measure=>measure.column).filter((column):column is NonNullable<typeof column>=>Boolean(column)),...(compiled.grain?[compiled.grain.column]:[])]){
+        if(seen.has(column.id))continue;seen.add(column.id);filterColumns.push({id:column.id,name:column.name,type:column.type});
+      }
+      const digest=combinationDigest(metricDefinitionDigest(definition),metricSourceDigest(schema));
+      return {kind:'metric',id:source.id,version:revision,digest,columns:contractColumns,filterColumns,
+        run:(serviceDefinition,invocationFilters,limit)=>{
+          const selected=serviceDefinition.columns.map(id=>{
+            const column=contractColumns.find(item=>item.id===id);
+            if(!column)throw new DomainError(`输出列 ${id} 不在指标声明中。`,422,'SERVICE_UNKNOWN_COLUMN');
+            return column;
+          });
+          // Definition filters are already compiled into `compiled.filters`; only invocation filters
+          // are added here, so a base filter is never applied twice.
+          const groupBy=serviceDefinition.columns.filter(id=>compiled.dimensions.some(dimension=>dimension.id===id)||(id==='time'&&compiled.grain));
+          const resolved=resolveMetricQuery(compiled,{...(invocationFilters.length?{filters:invocationFilters as never}:{}),...(groupBy.length?{groupBy}:{}),limit});
+          const result=executeMetricQuery(compiled,resolved,revision);
+          return {columns:selected,rows:result.rows.map((row,index)=>({row:index+1,values:serviceDefinition.columns.map(id=>row.dimensions[id]??row.measures[id]??'')})),rowCount:result.rows.length};
+        }};
+    }
+    computeId(source.id);
+    const [row]=records<ComputeDefinitionRow>(await tx.execute(sql`select ${sql.raw(computeDefinitionColumns)} from metaontoos_data.compute_definitions where workspace_id=${this.config.workspaceId} and id=${source.id}::uuid`));
+    if(!row)throw new DomainError('数据服务的计算定义来源不存在。',404,'SERVICE_SOURCE_NOT_FOUND');
+    if(row.status!=='active')throw new DomainError('数据服务的计算定义来源已停用。',409,'SERVICE_SOURCE_DISABLED');
+    if(source.version!==undefined&&source.version!==Number(row.revision))throw new DomainError('计算定义没有该历史版本；只能引用当前修订。',409,'SERVICE_SOURCE_VERSION_UNAVAILABLE');
+    const definition=parseComputeDefinition(row.definition);
+    const schemas=await this.loadComputeSources(tx,definition.sources,hidden,state);
+    const compiled=compileComputeDefinition(definition,schemas);
+    const schemaDigest=createHash('sha256').update(canonicalComputeJson(schemas.map(schema=>({kind:schema.kind,id:schema.id,columns:schema.columns,rowCount:schema.rows.length})))).digest('hex');
+    return {kind:'compute',id:source.id,version:Number(row.revision),digest:combinationDigest(computeDefinitionDigest(definition),schemaDigest),columns:compiled.outputColumns,filterColumns:compiled.outputColumns,
+      run:(serviceDefinition,invocationFilters,limit)=>{
+        const execution=executeComputeDefinition(compiled);
+        const filters=resolveServiceFilters([...(serviceDefinition.filters??[]),...invocationFilters],execution.columns);
+        const rows=filterServiceRows(execution.rows.map(item=>item.values),filters);
+        return selectServiceColumns(execution.columns,rows,serviceDefinition.columns,limit);
+      }};
   }
   close():Promise<void>{return this.client.end();}
 }

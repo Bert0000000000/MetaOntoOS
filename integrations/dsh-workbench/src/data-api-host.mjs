@@ -62,6 +62,19 @@ function route(path){
  if(path==='/compute/runs')return {kind:'computeRuns',methods:['GET']};
  const computeRun=new RegExp('^/compute/runs/'+uuid+'$').exec(path);
  if(computeRun)return {kind:'computeRunDetail',methods:['GET']};
+ if(path==='/services')return {kind:'dataServices',methods:['GET','POST']};
+ const serviceAction=new RegExp('^/services/'+uuid+'/(?:publish|retire)$').exec(path);
+ if(serviceAction)return {kind:'serviceAction',methods:['POST']};
+ const serviceConsumers=new RegExp('^/services/'+uuid+'/consumers$').exec(path);
+ if(serviceConsumers)return {kind:'serviceConsumers',methods:['GET','POST']};
+ const serviceConsumerAction=new RegExp('^/services/'+uuid+'/consumers/[A-Za-z0-9][A-Za-z0-9._@-]{0,199}/(?:approve|revoke)$').exec(path);
+ if(serviceConsumerAction)return {kind:'serviceConsumerAction',methods:['POST']};
+ const serviceInvoke=new RegExp('^/services/'+uuid+'/invoke$').exec(path);
+ if(serviceInvoke)return {kind:'serviceInvoke',methods:['POST']};
+ const serviceInvocations=new RegExp('^/services/'+uuid+'/invocations$').exec(path);
+ if(serviceInvocations)return {kind:'serviceInvocations',methods:['GET']};
+ const service=new RegExp('^/services/'+uuid+'$').exec(path);
+ if(service)return {kind:'dataService',methods:['GET','PUT']};
  if(path==='/metrics')return {kind:'metricDefinitions',methods:['GET','POST']};
  const metricDiff=new RegExp('^/metrics/'+uuid+'/versions/([1-9][0-9]{0,5})/diff/([1-9][0-9]{0,5})$').exec(path);
  if(metricDiff)return {kind:'metricDiff',methods:['GET']};
@@ -96,7 +109,21 @@ function route(path){
 function validQuery(kind,raw,method){
  if(method!=='GET'||kind==='asset'||kind==='favorite'||kind==='integration'||kind==='integrationImport'||kind==='columnarVerify'||kind==='columnarDelete'
   ||kind==='computeDefinitions'||kind==='computeDefinition'||kind==='computeRunDetail'
-  ||kind==='metricDefinitions'||kind==='metricDefinition'||kind==='metricVersions'||kind==='metricVersion'||kind==='metricDiff')return false;
+  ||kind==='metricDefinitions'||kind==='metricDefinition'||kind==='metricVersions'||kind==='metricVersion'||kind==='metricDiff'
+  ||kind==='dataServices'||kind==='dataService'||kind==='serviceConsumers')return false;
+ if(kind==='serviceInvocations'){
+  if(!raw)return true;
+  const query=new URLSearchParams(raw);
+  if(query.toString()!==raw||query.size<1||query.size>6)return false;
+  for(const [key,value]of query){
+   if(!['page','pageSize','from','to','consumerId','status'].includes(key)||query.getAll(key).length!==1)return false;
+   if(['page','pageSize'].includes(key)&&(!/^[1-9][0-9]*$/.test(value)||!Number.isSafeInteger(Number(value))||Number(value)>(key==='page'?1000000:100)))return false;
+   if(['from','to'].includes(key)&&!Number.isFinite(Date.parse(value)))return false;
+   if(key==='consumerId'&&!/^[A-Za-z0-9][A-Za-z0-9._@-]{0,199}$/.test(value))return false;
+   if(key==='status'&&!['succeeded','failed','denied','quota_exceeded'].includes(value))return false;
+  }
+  return true;
+ }
  if(kind==='computeRuns'){
   if(!raw)return true;
   const query=new URLSearchParams(raw);

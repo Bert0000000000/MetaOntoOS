@@ -1,14 +1,16 @@
 import React,{useEffect,useState} from 'react';
 import type {SemanticCatalog,SemanticDataService,SemanticStatus} from '../../contracts/semantic-data.ts';
 import type {DataService,DataServiceCallList} from '../../contracts/data.ts';
+import type {DataIntegrationService} from '../../contracts/data-integration.ts';
 import {useWorkbenchUI} from '../../ui/WorkbenchUI';
 import {DcPageHead} from './DataCenterUI';
+import {DataServiceCatalogPanel} from './DataServiceCatalogPanel';
 
 const stateNames:Record<string,string>={ready:'可用',unavailable:'不可用',unconfigured:'未配置'};
 const shortDigest=(digest:string)=>digest.length>12?digest.slice(0,12)+'…':digest;
 
-/** Read-only service view: status, published models and the external contract boundaries. */
-export function DataServiceWorkspace({service,dataService}:{service?:SemanticDataService;dataService?:DataService}){
+/** Data service catalogue plus the read-only semantic engine status, models and call evidence. */
+export function DataServiceWorkspace({service,dataService,integration}:{service?:SemanticDataService;dataService?:DataService;integration?:DataIntegrationService}){
  const {Button}=useWorkbenchUI();
  const [state,setState]=useState<{service?:SemanticDataService;epoch:number;loading:boolean;status?:SemanticStatus;catalog?:SemanticCatalog;error?:string}>({service,epoch:0,loading:Boolean(service)});
  const [calls,setCalls]=useState<{dataService?:DataService;value?:DataServiceCallList;error?:string}|null>(null);
@@ -26,7 +28,8 @@ export function DataServiceWorkspace({service,dataService}:{service?:SemanticDat
  },[dataService,epoch]);
  const current=state.service===service?state:null,status=current?.status,catalog=current?.catalog;
  return <section className="moo-data-workspace" data-metaontoos-scroll>
-  <DcPageHead eyebrow="数据中心 / 数据服务" title="数据服务" description="查看语义服务的运行状态、已发布的模型版本与对外契约边界；本页只读。" actions={<Button variant="outline" onClick={()=>setState(value=>({...value,epoch:value.epoch+1}))}>刷新状态</Button>}/>
+  <DcPageHead eyebrow="数据中心 / 数据服务" title="数据服务" description="发布只读数据服务契约、注册与批准消费方、按配额调用并保留调用证据；语义服务状态与对外契约边界仍在此只读展示。" actions={<Button variant="outline" onClick={()=>setState(value=>({...value,epoch:value.epoch+1}))}>刷新状态</Button>}/>
+  {dataService&&typeof dataService.dataServices==='function'&&<DataServiceCatalogPanel service={dataService} integration={integration}/>}
   {current?.loading&&<p role="status">正在读取语义服务状态…</p>}
   {current?.error&&<p role="alert" className="moo-data-error">{current.error}</p>}
   <div className="moo-dc-cards">
