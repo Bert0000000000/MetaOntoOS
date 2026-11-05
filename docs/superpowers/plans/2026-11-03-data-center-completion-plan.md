@@ -1,6 +1,6 @@
 # 数据中心能力补全与生产就绪迭代计划
 
-日期：2026-11-03（更新至 2026-11-05）。状态：**R0a/R0b/R0b2 已合并；R2a/R2b 已上线生产（`6bf19bbe`）；2026-10-27 走查修复已全部合并 main（12 已修复/3 部分/7 未决）；R2c（增量与漂移，`a6cbf0ae`）、R1b（可观测与告警，`d70cf4d1`）、R2d（映射变换与到期调度，`e233a65e`）已按用户授权合并 main（本地全量验证通过，CI 待账单恢复）；R3a（数据契约，payload 版无迁移）已本地实现待 PR。⚠️ GitHub Actions 因私有仓库账单/支出上限停摆，main CI 仍红，生产未发布新 main。**
+日期：2026-11-03（更新至 2026-11-05）。状态：**R0a/R0b/R0b2 已合并；R2a/R2b 已上线生产（`6bf19bbe`）；2026-10-27 走查修复已全部合并 main（12 已修复/3 部分/7 未决）；R2c（`a6cbf0ae`）、R1b（`d70cf4d1`）、R2d（`e233a65e`）、R3a 数据契约（`83f0dedd`）均已按用户授权合并 main（本地全量验证通过，CI 待账单恢复）。⚠️ GitHub Actions 因私有仓库账单/支出上限停摆，main CI 仍红，生产未发布新 main。**
 依据：[目标差距分析](../discussions/2026-11-03-data-center-gap-analysis.md)、[功能架构 DATA-01–09](../architecture/functional-architecture-v0.1.md)、[目标数据库架构 0.2](../specs/2026-10-21-ontology-first-database-design.md)、[数据层目标迭代计划](2026-10-30-data-layer-target-iterations.md)、[生产 P0 清单](2026-11-03-data-center-production-p0.md)、[行业基线](../research/2026-11-03-data-platform-landscape.md)。
 执行方式：Claude Code 按轮次开发，Lead 复核每轮证据；跨轮次不并行改同一文件。
 
@@ -32,7 +32,7 @@
 | **R0c** | 合并 + 最新 main 上生产 | — | D6 | R0b2 + 用户批准 | **待发布批准** |
 | **R1** | 生产基线：备份/回滚/可观测/权限/延迟 | — | D3/D4/D5/D6 | E6/E10/E11/E12（部分可在前） | **部分完成**：R1b 指标/告警已合并（本地），生产 Prometheus 未接入；备份/恢复演练、按对象 ACL、延迟与 P0 输入待续 |
 | **R2** | 数据集成纵深：连接器/增量/漂移/映射变换/调度 | DATA-01/02/03 | — | 无（真实源 UAT 需 E7） | **完成（T2.1–T2.6 已实现）**：R2a/R2b 上线生产；R2c/R2d 已合并 main（本地验证，CI 待账单）；真实源 UAT 需 E7 |
-| **R3** | 治理与契约：质量/契约/SLO/影响分析 | DATA-07/09.03 | — | R2 | **进行中（2026-11-05 启动）**：R3a 数据契约已完成待 PR（本地验证，CI 待账单）；R3b 质量/SLO/影响分析/事件待 CI 恢复 |
+| **R3** | 治理与契约：质量/契约/SLO/影响分析 | DATA-07/09.03 | — | R2 | **进行中（2026-11-05）**：R3a 数据契约已合并 `83f0dedd`（本地验证，CI 待账单）；T3.4 影响分析下一批；T3.1/T3.3/T3.5 待 CI 恢复（需迁移 + test:db） |
 | **R4** | 运算与服务：计算定义/指标语义层/服务发布 | DATA-04/06.04 | — | R3 | 待 R3 |
 | **R5** | 平台记录与源操作 | DATA-05/08 | — | R4（与应用中心协同） | 待 R4 |
 | **R6** | 运行与调度：执行器/分区回填/事件/告警 | DATA-09 | — | R3/R5 | 待 R5 |
@@ -494,7 +494,7 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 
 **合并：** PR #24 → merge `e233a65e`（经用户授权，在账单停摆期间合并）；Lead 在 PR 分支与 main 内容一致（仅文档随后追加）上复跑：backend 395/378 pass、映射 26/26、真实库调度 4/4、frontend 570/570、宿主 569 pass/0 fail/1 skip。
 
-### R3a（2026-11-05，PR #25；CI 待账单恢复）
+### R3a（2026-11-05，已合并 `83f0dedd`，PR #25；CI 待账单恢复）
 
 **分支：** `feat/r3a-dataset-contract`（基线 `main` = `d820d3bf`；PR #25）。范围：T3.2 数据契约（结构基线 + 版本 + `compatPolicy` + `BREAKING`/`COMPATIBLE`/`UNCHANGED` diff + 破坏性变更显式批准 + 旧版本可读）；**不加迁移**，契约与有界历史存 `integration_datasets.payload`。T3.1 质量、T3.3 SLO、T3.4 影响分析、T3.5 事件留 R3b。
 
@@ -508,3 +508,5 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 **验证（真实运行，2026-11-05）：** backend typecheck 0；`METAONTOOS_ACCEPTANCE_MUTATIONS=true npm test --prefix backend` 432 tests / 430 pass / 2 fail（均为 `native-credentials` 专用验收库守卫，与本轮无关）；新增契约逻辑 **9/9**；新增真实库 `data-integration-contract` **14/14**（HTTP 版本/门禁/批准/历史/旧数据集；PG 契约 vs 漂移并存、非空新增阻断、批准恢复、删除列保存门禁、存储结构不匹配拒绝创建运行）；既有真实库 repository+postgres integration+incremental **31/31**；frontend typecheck 0、工作台 **576/576**、build 通过；宿主 typecheck 0、**569 pass / 1 skip / 0 fail**。CI 未运行（账单停摆）。
 
 **边界：** payload 版非独立 `dataset_contract` 表，历史固定 10 个版本且不能跨数据集查询；只做结构契约，不做业务数据质量（T3.1）；HTTP 列为 `unknown` 类型、无主键，类型级门禁仅 PG；批准只能经 `PUT /datasets/:id`，`startRun` 不接受批准参数；新增数据集创建即 v1，R2c 漂移套件显式移除契约以继续覆盖旧数据集路径；未接真实生产源、未做浏览器走查；CI 待账单恢复。详见 `docs/development/2026-11-05-r3a-dataset-contract.md`。
+
+**合并：** PR #25 → merge `83f0dedd`（经用户授权，账单停摆期间合并）；Lead 在合并内容上复跑：backend 432 tests / 430 pass（2 个既有专用库守卫）、契约域 9/9、真库契约+repository 31/31、frontend 576/576 + build、宿主 569 pass/0 fail/1 skip。
