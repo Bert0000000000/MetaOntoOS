@@ -38,7 +38,10 @@
 | Phase 1 完整 test:db | ⚠️ 已执行，未全绿（基线既有/本地环境差异） | 227 tests/204 pass/21 fail；bound-data 回归已修复；data-integration-contract 在基线 main@e73603e7 上同样 4/14 fail；其余待 CI 复核。详见 Phase 1 记录 §11 |
 | Phase 3 数据中心业务对象深链接 | ✅ 2026-11-06 | commit `b54f4ffe`：`#data-object=` 导航 DATA 面板，仅在内核已发布目录校验后打开只读对象详情；契约/导航/semantic 测试全绿。详见 [Phase 3 记录](../development/2026-11-06-ontology-consolidation-phase3.md) |
 | Phase 3 工作台内只读识别审核 | ✅ 2026-11-06 | commit `39758a1d`：`RecognitionToolPanel`（任务/文件/候选/证据只读）+ `#ontology-recognition=` 路由进工作台（未开模型也可用）+ 入口接线；workbench 695/695、host 586 pass/1 skip；采纳写路径缺口已记录（需内核 adoption 命令） |
-| Phase 3 待办 | ⏳ | 识别采纳写路径（内核 adoption-plan 命令）、移除 legacy tab、dataPreview/影响摘要接线、图表实例切数据中心契约、`#ontology-object=` 未打开模型时的自动选中行为/识别深链接浏览器走查 |
+| Phase 3 数据中心只读对象预览 | ✅ 2026-11-06 | commit `ec47ba1f`：对象数据页签读数据中心已发布语义契约（有界 5 条/只读/明确空态，不伪造 0），未发布/无服务边界清晰；workbench 700/700 |
+| Phase 3 识别采纳内核命令契约 | ✅ 2026-11-06 | commit `ea2f58bb`：`adoptRecognitionCandidates`（model:write、幂等、outbox→内核 draft、不直接 publish）+ 执行器注入接口 + 宿主白名单/回执；8/8+39/39+21/21+15/15 测试绿；生产执行器 task-14 进行中 |
+| Phase 3 隔离浏览器补证 | ✅ 2026-11-06 | task-13 真实 Playwright **8/8 PASS**：识别面板只读/深链接（recognition 列表+详情、data-object、ontology-object、archive）全落正确入口且非 legacy，pageErrors 空；证据 [phase3-browser-report](../verification/2026-11-06-ontology-consolidation-e2e/phase3-browser-report.md) |
+| Phase 3 待办 | ⏳ | 识别采纳生产执行器 + 前端确认流、移除 legacy tab、数据中心影响摘要契约、图表实例切数据中心契约、`#ontology-object=` 未打开模型时的自动选中行为再走查 |
 | Phase 4 旧数据只读归档导出/校验 | ✅ 2026-11-06 | `backend/src/ontology-kernel/legacy-archive.ts` + `export/verify-legacy-ontology-archive.ts` + 5/5 单测；固定实例真实只读导出 14 表（model_history 23/model_history…）并校验通过（行数/digest/sha256/内核 active 全一致）。详见 [Phase 4 记录](../development/2026-11-06-ontology-consolidation-phase4.md) |
 | Phase 4 剩余 | ⏳ | 退役开关默认化与旧代码清理、R1/R2/R3 回滚演练、旧读接口关停、runbook/delivery status 更新、§6.4 验收清单；CI 四门待账单恢复 |
 
