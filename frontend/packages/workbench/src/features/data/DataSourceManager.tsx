@@ -2,6 +2,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import type {DataConnectorCapability,DataDataset,DataHttpSource,DataIntegrationService,DataPostgresCheck,DataPostgresSource,DataPostgresSourceList,DataPostgresTable,DataSourceInspection,DataSourceList} from '../../contracts/data-integration.ts';
 import {useWorkbenchUI} from '../../ui/WorkbenchUI';
 import {DataSourceEditor} from './DataSourceEditor';
+import {DataSourceOperations} from './DataSourceOperations';
 import {DataPostgresSourceEditor} from './DataPostgresSourceEditor';
 import {DataPostgresDatasetCreator} from './DataPostgresDatasetCreator';
 import {DataConnectorCapabilities} from './DataConnectorCapabilities';
@@ -25,6 +26,7 @@ export function DataSourceManager({service,onOpenDataset,onAddData}:{service:Dat
   const [inspection,setInspection]=useState<{owner:DataIntegrationService;sourceId:string;revision:number;value?:DataSourceInspection;error?:string;busy:boolean}|null>(null),request=useRef<AbortController|null>(null);
   const [pgAction,setPgAction]=useState<{owner:DataIntegrationService;sourceId:string;mode:'check'|'discover';value?:PostgresResult;error?:string;busy:boolean}|null>(null);
   const [pgDataset,setPgDataset]=useState<{owner:DataIntegrationService;source:DataPostgresSource}|null>(null);
+  const [operationSource,setOperationSource]=useState<{owner:DataIntegrationService;source:DataHttpSource}|null>(null);
   const pgAvailable=typeof service.postgresSources==='function';
   const current=state?.owner===service?state:null,list=current?.value;
   const pgCurrent=pgState?.owner===service?pgState:null,pgList=pgCurrent?.value;
@@ -57,7 +59,7 @@ export function DataSourceManager({service,onOpenDataset,onAddData}:{service:Dat
     }
     catch(reason){if(!abort.signal.aborted)setPgAction({owner:service,sourceId:source.id,mode,busy:false,error:integrationError(reason)});}
   }
-  function saved(value:DataHttpSource|DataPostgresSource){request.current?.abort();setEditor(null);setInspection(null);setEpoch(n=>n+1);}
+  function saved(value:DataHttpSource|DataPostgresSource){request.current?.abort();setEditor(null);setOperationSource(null);setInspection(null);setEpoch(n=>n+1);}
   const related=(sourceId:string)=>datasets?.owner===service?datasets.items.filter(d=>d.sourceId===sourceId):[];
   const sourceResult=action?.value;
   return <section className="moo-data-workspace" data-metaontoos-scroll><header className="moo-dc-page-head"><div><p className="moo-dc-eyebrow">数据中心 / 数据接入</p><h1>数据接入</h1><p className="moo-dc-description">登记业务连接与读取范围；获取新版本在对应数据中进行，问题驱动的重新获取在待处理里。</p></div><div className="moo-dc-page-actions">{onAddData&&<Button disabled={!list?.canManage} onClick={()=>onAddData('file')}>上传文件</Button>}<Button variant="primary" disabled={!manageable} onClick={()=>setChooser(true)}>添加业务连接</Button><Button variant="outline" onClick={()=>setEpoch(n=>n+1)}>刷新</Button></div></header>
@@ -80,7 +82,7 @@ export function DataSourceManager({service,onOpenDataset,onAddData}:{service:Dat
         <dl><dt>读取范围</dt><dd>{origin(source.config.url)} · {source.config.method}</dd><dt>关联数据</dt><dd>{dataCountLabel(rows.length,datasets)}</dd><dt>最近检查</dt><dd>{source.check?dataDate(source.check.checkedAt):'尚未检查'}</dd></dl>
         {rows.length>0&&<ul className="moo-dc-connection-links">{rows.map(d=><li key={d.id}><Button size="sm" variant="ghost" onClick={()=>onOpenDataset(d.id)}>{d.name} · {d.mode==='copy'?'同步副本':'按需读取'}</Button></li>)}</ul>}
         {datasets?.owner===service&&datasets.error&&<p role="alert" className="moo-data-error">所属数据集读取失败：{datasets.error} <Button size="sm" onClick={()=>setEpoch(n=>n+1)}>重试读取</Button></p>}
-        <footer><Button disabled={!list.canManage||source.status!=='active'} onClick={()=>onAddData?onAddData('http',source.id):undefined}>从此连接添加数据</Button><Button variant="outline" disabled={!list.canManage||source.status!=='active'||result?.sourceId===source.id&&result.busy} onClick={()=>void inspect(source)}>{result?.sourceId===source.id&&result.busy?'正在检查…':'检查连接'}</Button><Button variant="ghost" disabled={!list.canManage} onClick={()=>setEditor({owner:service,kind:'http',source})}>配置</Button></footer>
+        <footer><Button disabled={!list.canManage||source.status!=='active'} onClick={()=>onAddData?onAddData('http',source.id):undefined}>从此连接添加数据</Button><Button variant="outline" disabled={!list.canManage||source.status!=='active'||result?.sourceId===source.id&&result.busy} onClick={()=>void inspect(source)}>{result?.sourceId===source.id&&result.busy?'正在检查…':'检查连接'}</Button><Button variant="ghost" onClick={()=>setOperationSource({owner:service,source})}>源操作{source.operationSummary?.operations?`（${source.operationSummary.operations}）`:''}</Button><Button variant="ghost" disabled={!list.canManage} onClick={()=>setEditor({owner:service,kind:'http',source})}>配置</Button></footer>
       </article>;})}
       {pgList?.items.map(source=>{const tables=source.check?.tables??[],firstKeyed=tables.findIndex(table=>table.primaryKey.length>0),busyHere=action?.sourceId===source.id&&action.busy;return <article className="moo-dc-connection" key={source.id}>
         <div className="moo-dc-connection-top"><span className="moo-dc-connection-kind">数据库</span><DcTag tone={source.status==='active'?'good':'neutral'}>{source.status==='active'?'可使用':'已停用'}</DcTag></div>
@@ -117,6 +119,7 @@ export function DataSourceManager({service,onOpenDataset,onAddData}:{service:Dat
     {editor?.owner===service&&editor.kind==='http'&&list&&<DataSourceEditor key={editor.source?.id??'new'} service={service} source={editor.source} options={list} onSaved={saved} onClose={()=>setEditor(null)}/>}
     {editor?.owner===service&&editor.kind==='postgresql'&&pgList&&<DataPostgresSourceEditor key={editor.source?.id??'new-pg'} service={service} source={editor.source} options={pgList} onSaved={saved} onClose={()=>setEditor(null)}/>}
     {pgDataset?.owner===service&&<DataPostgresDatasetCreator service={service} source={pgDataset.source} canManage={Boolean(pgList?.canManage)} onCreated={value=>{setPgDataset(null);onOpenDataset(value.dataset.id);}} onClose={()=>setPgDataset(null)}/>}
+    {operationSource?.owner===service&&<DataSourceOperations service={service} source={operationSource.source} canManage={Boolean(list?.canManage)} onClose={()=>setOperationSource(null)} onChanged={()=>setEpoch(n=>n+1)}/>}
   </section>;
 }
 
