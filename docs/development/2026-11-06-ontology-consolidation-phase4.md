@@ -61,6 +61,24 @@
 - HEAD `dfaf9d9a` 隔离 Playwright **8/8 PASS**：单入口/深链接/归档、识别采纳 create 全链路（内核 `auto-1` draft + outbox applied）、link-existing UI 计划控件、发布影响摘要真实渲染（scope 1 资产/1 映射运行、Breaking 0、消费者 1，非占位）、页面健康全空。
 - 详细断言、截图与未验证边界见 [Phase 3 记录 §1.18](2026-11-06-ontology-consolidation-phase3.md) 与 [phase4-final-report.md](../verification/2026-11-06-ontology-consolidation-e2e/phase4-final-report.md)。
 
+## 1.7 注册读取契约：最后一个非 archive legacy read 迁移（commit `fc54afeb`）
+
+- 新增只读 `GET /api/ontology/modeling/registration-context`：`{revision,modelId,version,digest,source:'internal-draft'|'active-published',model,readAt}`；`revision` 与登记 CAS 的 PostgreSQL workspace revision 同源；`model` 为当前工作模型 head（内部 `auto-*` draft 优先，否则 active published，D7 顺序）；只读不写图，无 legacy snapshot fallback；内核未配置 `KERNEL_NOT_CONFIGURED`、无 head `MODEL_HEAD_UNAVAILABLE`。
+- 后端 `OntologyRepository.registrationContext()` + app route（readonly 模式可读）+ 宿主固定 GET 白名单/测试；前端新契约/严格 service + `DataRegistrationPanel` 4 处 `ontology.load` 全删（CAS 用返回 revision），`DataPage`/`DataCenterPage`/client 接线。
+- 证据：opt-in 真实库+隔离 namespace `registration-context.test.ts` **4/4 pass**（active head 只读前后 PG revision/内核节点数不变；内部写后 head→auto-1 draft revision/digest 一致；陈旧 revision 被同一 CAS 守卫拒绝；两条明确错误）；backend/workbench/host typecheck 0；workbench **658/658**、host **549 pass / 1 skip**、frontend build ✓。
+- 剩余 legacy load 消费方：**仅 `LegacyArchivePage`**（只读归档，设计允许）；其余产品调用已清零。
+
+## 1.8 旧接口处置矩阵（2026-11-06）
+
+| 路径 | 当前消费方 | 处置 |
+| --- | --- | --- |
+| `GET /api/ontology/model` | 只读归档页 | 保留（计划 §6.1 允许极简只读归档）；长期可改导出静态读取 |
+| `GET /api/ontology/mirror` | 无产品消费方（仅测试） | 下一批删除路由/宿主白名单/测试断言 |
+| `GET /api/ontology/modeling/local-sources` | 无产品消费方（旧页删除、注册面板迁移后） | 下一批删除路由/白名单（内部 recognition 逻辑不依赖 HTTP） |
+| `POST /api/ontology/objects/query` | AppPage、`metaontoos_object_query` 工具 | 保留（数据中心语义对象查询覆盖后再评估） |
+| 旧写路由（model/import/modeling/drafts/publish/recognition write） | 无 UI；缺省 retired 返回 410 | 保留 410 一个发布周期；用户批准后删除路由/服务入口 |
+| `POST /modeling/preview`、`POST /lineage` | 无 | 已删除（commit `c3443dc2`） |
+
 ## 2 真实只读证据（固定实例，未写入）
 
 命令（运行配置自动读取固定实例私有配置，报告不打印凭据）：
