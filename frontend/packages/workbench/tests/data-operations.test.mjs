@@ -5,12 +5,12 @@ import {dataAsset,dataCatalog,dataDetail,dataRows} from './data-fixtures.mjs';
 
 const driver=integrationComponentDriver();
 const snapshotA={
-  id:'11111111-1111-4111-8111-111111111111',sourceKind:'asset',sourceId:'asset-one',sha256:'a'.repeat(64),
+  id:'11111111-1111-4111-8111-111111111111',sourceKind:'asset',sourceId:'asset-one',sourceName:'设备',sha256:'a'.repeat(64),
   storageKey:'columnar/asset-one/1.parquet',rowCount:1200,
   columns:[{id:'column-one',name:'设备编码',type:'string'},{id:'column-two',name:'数量',type:'number'}],
-  createdAt:'2026-10-26T03:00:00.000Z',
+  createdAt:'2026-10-26T03:00:00.000Z',verifiedAt:null,verifiedSha256:null,
 };
-const snapshotB={...snapshotA,id:'22222222-2222-4222-8222-222222222222',sourceId:'asset-two',sha256:'b'.repeat(64),storageKey:'columnar/asset-two/1.parquet',rowCount:42,createdAt:'2026-10-27T03:00:00.000Z'};
+const snapshotB={...snapshotA,id:'22222222-2222-4222-8222-222222222222',sourceId:'asset-two',sourceName:'生产计划',sha256:'b'.repeat(64),storageKey:'columnar/asset-two/1.parquet',rowCount:42,createdAt:'2026-10-27T03:00:00.000Z'};
 const otherAsset={...dataAsset,id:'asset-two',name:'生产计划'};
 const catalog={...dataCatalog,items:[dataAsset,otherAsset],pagination:{page:1,pageSize:50,total:2,totalPages:1}};
 const columnResult={
@@ -99,7 +99,7 @@ test('unavailable, forbidden and failed snapshot reads each report their own sta
  const offline=driver.mount(driver.DataOperationsWorkspace,{service:service({columnar:async()=>{throw new Error('列式存储不可达');}})});await offline.flush();
  assert.match(dataText(offline.tree),/列式存储不可达/);
  let signal;
- const aborted=driver.mount(driver.DataOperationsWorkspace,{service:service({columnar:async value=>{signal=value;return new Promise(()=>{});}})});await aborted.flush();aborted.unmount();
+ const aborted=driver.mount(driver.DataOperationsWorkspace,{service:service({columnar:async(_query,value)=>{signal=value;return new Promise(()=>{});}})});await aborted.flush();aborted.unmount();
  assert.equal(signal.aborted,true);
  missing.unmount();forbidden.unmount();offline.unmount();
 });
