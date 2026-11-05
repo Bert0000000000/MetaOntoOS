@@ -76,6 +76,11 @@
 - **隔离浏览器回归（task-15，7/7 PASS）**：默认唯一工作台（legacy tab 按钮/工作区/旧导航均为 0）；`#ontology-object=` 进工作台且对象可见；`#ontology-recognition` 进工作台识别面板（只读 0 写控件）；`#data-object=` 进数据中心业务对象页（明确空态）；`#ontology-archive` 只读归档 → “返回本体工作台”清 hash 回工作台，刷新不重开；pageErrors/consoleErrors/failedResponses 全空、legacy 文本违规 0。证据 [phase3-single-entry-report.md](../verification/2026-11-06-ontology-consolidation-e2e/phase3-single-entry-report.md) + `phase3-single-01..08`。
 - **回归中发现并修复**：宿主 `agent-chart-navigation.mjs` 只把 `#ontology-object=`/`#data-object=` 路由到面板，未把 `#ontology-archive` 路由回 ONTO；在 DATA 面板后切 archive 不显示归档。已加 `legacyArchiveHash`（含 `?`/`#` 后缀）→ ONTO 面板并补 host 测试（commit `63154e51`）。
 
+### 1.10 深链接指向已归档对象类型的提示（commit `25a87a62`）
+
+- `#ontology-object=<id>` 的目标对象类型不在当前打开模型版本时，工作台显示明确提示（“深层链接对象「…」不在当前模型版本（modelId / version）中，可能已归档或版本已切换；请从左下对象树选择当前对象”），不再静默回退到第一个对象/空目录；用户选择当前对象后提示清除。
+- 测试：`model-workspace-editor.test.mjs` 新增 case（缺失对象提示 + 选择后清除），13/13 pass。
+
 ## 2 门禁（本轮）
 
 | 门禁 | 结果 |
