@@ -109,7 +109,7 @@ export function ObjectDirectoryPage(props:ObjectDirectoryPageProps){
   <aside className="moo-object-sidebar">
    <div className="moo-object-sidebar-heading"><h2>本体对象 <span>{objects.length}</span></h2><Button size="sm" variant="primary" onClick={onCreate} disabled={readonly||busy}>+ 创建</Button></div>
    <Button size="sm" variant="outline" onClick={onOpenInbox} disabled={busy}>查看草稿箱 <span>{draftCount}</span></Button>
-   <Button size="sm" variant="outline" disabled={readonly||busy||!onRecognition} title={onRecognition?undefined:'文档识别候选审核将在 Phase 3 接入（入口预留）'} onClick={()=>onRecognition?.()}>上传文档识别</Button>
+   <Button size="sm" variant="outline" disabled={readonly||busy||!onRecognition} title={onRecognition?undefined:'识别服务尚未接入，无法打开识别候选审核。'} onClick={()=>onRecognition?.()}>上传文档识别</Button>
    <div className="moo-object-list-body"><Input placeholder="搜索本体对象" aria-label="搜索对象" value={query} onChange={event=>onQuery(event.target.value)} /><p className="moo-object-muted">父子组织层级</p><ObjectTree objects={objects} model={model} selectedId={selectedId} query={query} onSelect={onSelect}/></div>
    <p className="moo-object-sidebar-note">父子归属不继承属性与动作。</p>
   </aside>
