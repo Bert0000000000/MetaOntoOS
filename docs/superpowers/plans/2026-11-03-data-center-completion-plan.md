@@ -1,6 +1,6 @@
 # 数据中心能力补全与生产就绪迭代计划
 
-日期：2026-11-03（更新至 2026-11-05）。状态：**R0a/R0b/R0b2 已合并；R2a/R2b 已上线生产（`6bf19bbe`）；2026-10-27 走查修复已全部合并 main（12 已修复/3 部分/7 未决）；R2c（增量与漂移）实现完成、本地验证通过，待 PR。⚠️ GitHub Actions 因私有仓库账单/支出上限停摆，新 CI 无法启动，需恢复 Billing & plans 后才能继续合入。**
+日期：2026-11-03（更新至 2026-11-05）。状态：**R0a/R0b/R0b2 已合并；R2a/R2b 已上线生产（`6bf19bbe`）；2026-10-27 走查修复已全部合并 main（12 已修复/3 部分/7 未决）；R2c（增量与漂移，`a6cbf0ae`）与 R1b（可观测与告警，`d70cf4d1`）已按用户授权合并 main（本地全量验证通过，CI 待账单恢复）。⚠️ GitHub Actions 因私有仓库账单/支出上限停摆，main CI 仍红，生产未发布新 main。**
 依据：[目标差距分析](../discussions/2026-11-03-data-center-gap-analysis.md)、[功能架构 DATA-01–09](../architecture/functional-architecture-v0.1.md)、[目标数据库架构 0.2](../specs/2026-10-21-ontology-first-database-design.md)、[数据层目标迭代计划](2026-10-30-data-layer-target-iterations.md)、[生产 P0 清单](2026-11-03-data-center-production-p0.md)、[行业基线](../research/2026-11-03-data-platform-landscape.md)。
 执行方式：Claude Code 按轮次开发，Lead 复核每轮证据；跨轮次不并行改同一文件。
 
@@ -465,9 +465,13 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 
 **边界：** 删除未检测（`delete:false`）；不做 upsert（已物化行再次出现以 `DATA_SOURCE_KEY_DUPLICATE` 失败）；要求水位单调，晚到行不重读；增量列非空；在既有全量数据集上启用增量会从 `initialValue` 重新建立基线；不做定时调度（T2.6）与 UI；未在真实生产源/客户库验证。详见 `docs/development/2026-11-05-data-connector-r2c.md`。
 
-### CI 停摆记录（2026-11-05）
+### CI 停摆记录与合并方式（2026-11-05）
 
 - main 最后一次可执行 CI：PR #21 merge 前（`41861277514` 全绿，47m47s）。
 - 自 `034e8478` 起所有新 job 0 步失败，annotation 明确为 **GitHub Actions 私有仓库账单/支出上限**（“recent account payments have failed or your spending limit needs to be increased”）；非代码问题。
-- 当前 main = `2bccbe49`（仅文档，代码合并 `034e8478` 的 7/7 job 在停摆前已 success）；生产仍 `6bf19bbe`。
-- 恢复 Billing & plans 后：重跑 main CI → 绿 → 发布当前 main（需用户批准）。
+- **2026-11-05，经用户明确授权**，在账单恢复前合并两批已本地全量验证的分支（用户名：“先做合并，并推送到main，后续再修复账单”）：
+  - PR #22（R2c 增量与漂移）→ merge `a6cbf0ae`；
+  - PR #23（R1b 可观测与告警，基于 #22）→ merge `d70cf4d1`；
+  - main 当前 head = `d70cf4d1`；该 head 的 main CI 会因账单**继续红**，账单恢复后需重跑确认。
+- **合并前在合并后的 main 上复跑的证据（Lead，2026-11-05）：** backend typecheck 0；`npm test` 391 tests / 374 pass / 17 fail（均为既有环境守卫，与 PR 记录一致）；真实 PG 增量+传输 **17/17**；metrics/alerts/API **12/12**；frontend typecheck 0、**567/567**、build 通过；宿主 typecheck 0、**568 pass / 0 fail / 1 skip**。
+- 恢复 Billing & plans 后：重跑 main CI → 若有红再修 → 生产发布（需用户批准）。生产仍 `6bf19bbe`。
