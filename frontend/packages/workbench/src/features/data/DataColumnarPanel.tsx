@@ -4,7 +4,7 @@ import {useWorkbenchUI} from '../../ui/WorkbenchUI';
 import {NativeSelect} from '../../ui/NativeSelect';
 import {dataDate,dataNumber} from './DataAssetViews';
 
-const sourceKindNames:Record<DataColumnarSnapshot['sourceKind'],string>={asset:'资产',dataset:'数据集','mapping-result':'映射结果'};
+const sourceKindNames:Record<DataColumnarSnapshot['sourceKind'],string>={asset:'资产',dataset:'数据集','mapping-result':'映射结果','compute-result':'计算结果'};
 const verificationText=(value:DataColumnarVerification)=>value.match
   ?'校验通过：摘要与当前来源一致。'
   :'校验不匹配：来源已变化，或快照内容与当前来源不同。';
