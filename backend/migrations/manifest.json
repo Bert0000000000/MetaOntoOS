@@ -246,6 +246,12 @@
       "groups": [
         "data"
       ]
+    },
+    {
+      "name": "0038_metric_definitions.sql",
+      "groups": [
+        "data"
+      ]
     }
   ]
 }
