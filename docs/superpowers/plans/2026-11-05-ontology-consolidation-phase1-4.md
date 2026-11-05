@@ -32,10 +32,12 @@
 | Task 1.6 消费方读源迁移 | ✅ 2026-11-06 | commit `d04b08cc`；应用中心/图表/星图/数据中心血缘读内核 active；宿主 584 pass/1 skip；记录 §8 |
 | Task 1.7 旧建模只读开关 + 归档骨架 | ✅ 2026-11-06 | commit `ef26c9ac`（410/配置/归档页）+ `00dda289`（`#ontology-archive` 显式挂载）；记录 §7/§9 |
 | Task 1.8 Phase 1 收口与门禁 | ⏳ 进行中 | 代码/单元/宿主/真库聚焦门禁已绿（记录 §9）；**剩余**：隔离环境浏览器端到端走查、完整 `npm run test:db` 与 CI 四门（需构建/启动隔离预览，不重启固定实例） |
+| Phase 2 dry-run 工具（状态机/报告/CLI） | ✅ 2026-11-06 | `backend/src/ontology-kernel/legacy-migration.ts` + `backend/scripts/migrate-ontology-legacy-to-kernel.ts` + 10/10 单测；固定实例真实 dry-run = `already-consolidated`，digest `d4c5652b82eb…`，`writesPerformed=0`；记录 [Phase 2 开发记录](../development/2026-11-06-ontology-consolidation-phase2.md) |
+| Phase 2 apply 写路径 | ⛔ 未实现（需用户批准 dry-run 报告后另行开工） | `--apply` 明确拒绝（exit 2）；隔离 namespace apply 演练待批准 |
 
-## Phase 1 状态（2026-11-06）
+## Phase 1–2 状态（2026-11-06）
 
-Task 1.1–1.7 已实现并提交（`af055124`、`fd33e6f7`、`d38fa541`、`11aa84f6`、`ef26c9ac`、`d04b08cc`、`00dda289`）；Task 1.8 剩余浏览器隔离走查与完整真库/CI 门禁，留到下一轮执行。固定实例未重启、未重建，新 UI 尚未在固定实例生效。
+Phase 1 Task 1.1–1.7 已实现并提交；Phase 2 dry-run 工具与真实只读报告已完成（状态机含 `needs-activation` 补充）。下一阶段：Phase 1 退出补证（隔离浏览器走查/完整 test:db/CI）→ Phase 3 单一入口、深链接与归档。
 
 ## 0 全局约束（每个任务都适用）
 
