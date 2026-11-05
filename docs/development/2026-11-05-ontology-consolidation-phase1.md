@@ -106,3 +106,86 @@ digest equality (definition vs reprojected): true d4c5652b82eb8286
 | `npm run test:db --prefix backend` | 未运行（本轮无真库改动；按计划在 Task 1.4 真库联调时用 `.local/scratch-db2.mjs` 跑） |
 | 宿主/前端构建 | 未运行（本轮无宿主结构改动；`npm run build --prefix frontend` 留到 Phase 1 阶段门禁） |
 
+
+## 6 Task 1.3 唯一本体工作台 UI（workbench-ui，压缩后的 2026-11-06 记录）
+
+**目标：** 把既有对象主线本体工作台从旧 PG 建模服务迁到内核数据层，作为本体中心唯一入口。
+
+**改动（commit `11aa84f6`）：**
+- `features/ontology/kernel/workspace-state.ts`：会话状态改为 `{model:OntologyModel,key,saved,historical,definition}`；`definition` 由共享投影现算；保存/校验/发布仍只经内核 `saveModel/checkModel/publishModel`；revision 冲突、unknown 回执核对、读回校验、历史只读、copyVersion 全分区复制保留。
+- `features/ontology/kernel/OntologyModelWorkspace.tsx`：无打开版本时显示内核版本目录，打开后渲染单一工作台。
+- 新增 `features/ontology/kernel/workbench/`：`OntologyWorkbenchEditor.tsx`（六业务导航页 + 九对象页签 + 顶栏保存/校验/发布/新建 + 发布核对 + 导航守卫 + 输入恢复）、`ObjectDirectoryPage.tsx`（对象树/搜索/概览/属性/关系/动作编排/数据源绑定/规则/数据预览只读占位/对象级 release 只读归档）、`sections/{DefinitionsPage,SemanticsPage,ActionsFlowsPage,BindingsPage,ReleasesPage}.tsx`、`workbench-dialogs.tsx`、`record-templates.ts`、`model-draft-store.ts`（会话内四步创建/草稿箱，不新增 PG 草稿表）。
+- 复用既有受控组件（ObjectEditor/PropertyEditor/StructuredModelingForm/ObjectTree/ObjectCreation/ObjectDraftInbox/EditRecoveryDialog/ModelVersionDirectory）不重复造 UI；`model-messages.ts` 补投影错误码中文文案。
+
+**测试：** `node --test tests/model-workspace-{state,components,editor}.test.mjs` → 43/43 pass；相邻回归 8 文件 → 59/59；workbench `tsc --noEmit` 0 error。
+
+**已知边界：** 内核原生（无 sections）模型的多角色/`maxRelationsPerObject` 在编辑态按 from/to+cardinality 归一（真实迁移模型 38 条关系均为 2 角色，无损失）；全保真多角色编辑列入 Phase 3 候选；数据预览/影响摘要/识别入口为注入点，未接真实数据中心接口前明确显示“未接入”，不伪造数字。
+
+## 7 Task 1.4 + 1.7 内部模型变更通道与旧建模只读开关（writer-channel）
+
+**改动（commit `ef26c9ac`）：**
+- 新增 `backend/src/ontology/write-model-channel.ts`：`auto-` 保留版本前缀、目录扫描上限、确定性 draft 选择、重定向后 digest 重算规则。
+- `backend/src/ontology/repository.ts`：kernel 写路径基线改为“当前内部 draft → active 已发布模型 → 旧 String(revision) 回退”；flush 将全部 PG 修订追加到同一个 `auto-<PG revision>` draft（存在复用，发布后新 auto 版本从新 active 派生），按 workspace 串行化；intent 记录最终 digest；`reconcileModelSync`/`kernelMirrorStatus` 用 draft→active→legacy 摘要对账；`GET /model`、`/mirror` 跟随 active/内部版本。
+- `backend/src/config.ts`：`legacyModeling?:{mode:'writable'|'readonly'|'retired'}` 严格校验，默认 writable；`legacyModelingMode()` + 共享 410 文案。
+- `backend/src/app.ts` + 服务层：readonly/retired 下旧建模/识别全部**用户写路由**返回 `410 LEGACY_MODELING_RETIRED`，读路由保留（`/mirror` 归读）；内部通道不受影响。
+- 新增 `features/ontology/archive/{LegacyArchivePage,archive-link}.tsx/.ts`：只读归档摘要（对象/属性/关系/动作/编排/绑定/规则/语义/release/草稿/识别任务 + 导出说明），无任何写控件；`#ontology-archive` 显式入口。
+
+**证据：**
+- scratch-db2：`tests/api.test.ts` 2/2（含 410/读保留），`tests/repository.test.ts` 9/9。
+- 一次性库 + 隔离 Neo4j namespace `p1-internal-channel`：6/6，实测 `active v22 → auto-1@1 → auto-1@2 → 发布 → auto-3@3`，digest 全部 inSync，PG snapshot 保持冻结 rev0。
+- `dual-write` + `mirror-read`：6/6（200 连存 57.7s，断言只有 1 个 `auto-*` 版本）；单测 19/19；backend/workbench typecheck 0；归档页测试 5/5。
+- 固定实例**只读**探测：revision 22 / digest `d4c5652b82eb…` / inSync=true / hasRevision=true。
+
+**语义变更（需在 Phase 3/4 评审）：** kernel 模式下 `POST /api/ontology/model/publish` 改为发布解析后的 `auto-*` 内部版本（旧 String(revision) 仅回退），不再新增用户可见版本；旧页退役后该路由本来就属待关闭入口。
+
+**环境事故与恢复：** 并行 scratch-db2 运行曾抢占 `backend/.local` 配置并挂起；已从 `.local/config-backup` 恢复 pristine（postgres:3106），删除本次产生的残留一次性库，并记录并发运行 scratch harness 会互相污染配置（Phase 2 起改为串行/独立目录）。
+
+## 8 Task 1.6 消费方读源迁移（consumer-migration）
+
+**改动（commit `d04b08cc`）：**
+- 新增 `backend/src/ontology-kernel/model-reader.ts`：读 active published 定义 → `workbenchModelFromDefinition`，权限 `model:read`，错误码 `MODEL_NOT_ACTIVE`/`MODEL_NOT_PUBLISHED`/`MODEL_ACTIVE_MISMATCH`/`SEMANTIC_UNCONFIGURED`，**无 PG 冻结快照回退**。
+- `backend/src/application/{repository,provider}.ts`：应用中心事务读源从 PG `workspaces.snapshot` 改为内核 active 模型；actions/flows/identityRules/来源改读 active 模型 `working`，对象级 release 只作归档版本校验；`app.ts` 增加 `applicationModelReader` 测试注入点（生产默认懒建 reader）。
+- 宿主：`ontology-api-host.mjs` 内部 config 增加 workspaceId（不下发浏览器）；`semantic-api-host.mjs` 新增只读 `GET /metaontoos-platform/ontology-kernel-api/models/active`（组合既有 `/models` + `/models/:id/versions/:v`，无新后端路由、拒绝 query/身份头、同源+会话+宿主令牌、10 页/2MiB 有界、no-store）；`metaontoos-chart-host.mjs` 图表/路径/实例定义改读内核 active；`client.tsx` 图表抽屉/首页星图改内核 active 快照；`metaontoos-charts.tsx` 标注“内核已发布模型 / 数据由数据中心提供”。
+- 数据中心 `SemanticDataExplorer.tsx`：血缘改由内核已发布模型本地推导（只读 + model:read），移除旧 `/lineage` 调用。
+
+**证据：** backend typecheck 0；`ontology-kernel-model-reader` + `application-domain` 10/10；宿主 typecheck 0 + 宿主全量 585（584 pass/1 skip/0 fail）；frontend typecheck 全 workspace 0 + workbench 686/686。
+
+**剩余旧读接口（Phase 4 关停清单）：** `GET /api/ontology/model`（旧页/归档、AppPage/DataPage/DataAddWizard 仍用）、`POST /modeling/preview`（图表实例与 `metaontoos_object_instances` 仍用，已标注数据中心提供）、`POST /objects/query`（AppPage 发布查询与 `metaontoos_object_query`）、`POST /lineage`（迁移后无产品消费方，可先关）、`local-sources`/`mirror`/`recognition/*`（旧页归档/数据接入保留）、`ontology/repository.ts` 的旧读路径（随旧页退役处理）。
+
+## 9 Phase 1 收口：集成与门禁（2026-11-06，Lead）
+
+**集成改动：**
+- `OntologyCenterPage.tsx` 增加可选 `archive` 入口：仅 `#ontology-archive` 显式哈希挂载只读归档（无 archive 时不会出现空白中心）；`client.tsx` 注入 `LegacyArchivePage`（commit `00dda289`）。
+- 组件测试新增归档哈希/无归档元素回退用例：`model-workspace-components.test.mjs` 17/17 pass。
+
+**门禁（安静工作树，2026-11-06）：**
+
+| 门禁 | 结果 |
+| --- | --- |
+| backend / frontend(all workspaces) / host `tsc --noEmit` | 均 0 error |
+| `node --test frontend/packages/workbench/tests/*.test.mjs` | **686/686 pass** |
+| `node --test integrations/dsh-workbench/test/*.test.mjs` | **584 pass / 1 skip / 0 fail**（585） |
+| backend 聚焦集成测试（model-reader/application-domain/legacy-mode/config/kernel/controller） | 34/34 pass |
+| scratch-db2 串行（api + repository + application + application-merged-state） | **26/26 pass**（`--test-concurrency=1`） |
+| scratch-db2 单独 `npm run test:application-browser` | 1/1 pass（Playwright/Chromium 真实浏览器） |
+| backend `npm test`（单元） | 481 tests / 464 pass / **17 fail**（全部为既有环境守卫：专用验收库/`METAONTOOS_ACCEPTANCE_MUTATIONS`/AI fixture；数量与既有基线一致） |
+| `npm run dev:test` | 35/35 pass |
+| `npm run build --prefix frontend` | 通过 |
+
+> 注意：同一 scratch 数据库上把 browser 测试与其余 DB 测试混在一条命令里跑会因 Chromium/资源竞争超时（本次实测一次 60s 超时）；CI 的 `test:db` 与 `test:application-browser` 本就是分开的脚本，Phase 1 收口按分开方式验收。并发运行多个 scratch-db2 还会互相覆盖 `backend/.local` 配置，后续统一串行。
+
+**Phase 1 退出条件差异：**
+- 已满足：唯一工作台能在内核数据层编辑/校验/发布含 sections 模型；activateModel 回退；消费方读源；只读开关与归档骨架；代码/单元/宿主/真库聚焦门禁。
+- 未完成：**隔离环境的浏览器端到端走查**（既有工作台 UI + 内核写 + 发布 + 消费方读回 + 回退）；完整 `npm run test:db`（36 文件）与 CI 四门；这两项需要构建并启动隔离预览/实例，不能在没有确认的情况下重启固定实例，留到下一轮按计划执行。
+- 固定实例未重启、未重建：运行版本仍为 `4189d2b8`，新 UI 尚未在固定实例生效（避免未经确认的 `dev:restart`）。
+
+## 10 当前遗留清单（Phase 1 收口后）
+
+1. 浏览器端到端走查（隔离环境，需构建 dsh 工作台与 backend 或使用现有预览链；不重启固定实例除非用户确认）。
+2. 完整 `npm run test:db` 与 CI 四门（账单恢复后）复跑。
+3. 图表面板入参仍为旧 `OntologySnapshot` 形状（非计划的 `{model,modelRef,revision,readAt}`），modelRef/digest 未展示 → Phase 3 深链接一并处理。
+4. 图表“数据实例”仍可能来自旧 PG 预览（过渡态，已标注“数据由数据中心提供”）；Phase 3 数据中心对象数据契约落地后切换。
+5. ApplicationRepository 懒建独立 `PlatformAuthority`；后续抽公共 reader 以复用租约与关闭。
+6. 内核原生模型的多角色/`maxRelationsPerObject` 编辑归一问题 → Phase 3 高级关系角色子编辑。
+7. 旧读接口（§8 清单）按 Phase 4 顺序关停；`/lineage` 迁移后无产品消费方，可优先关。
+8. 环境：4 个更早会话遗留的 `metaontoos_personal_ai_*` scratch 数据库仍在（非本次产生，未删除）；scratch harness 必须串行运行。
