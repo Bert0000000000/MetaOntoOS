@@ -1,6 +1,6 @@
 # 数据中心能力补全与生产就绪迭代计划
 
-日期：2026-11-03（更新至 2026-11-05）。状态：**R0a/R0b/R0b2 已合并；R2a/R2b 已上线生产（`6bf19bbe`）；2026-10-27 走查修复已全部合并 main（12 已修复/3 部分/7 未决）；R2c（`a6cbf0ae`）、R1b（`d70cf4d1`）、R2d（`e233a65e`）、R3a 数据契约（`83f0dedd`）、R3b 影响分析（`24de9c4c`）、R3c 质量规则（`679bb510`）、R3d SLO（`0b880ebf`）、R4a 运算工作区（`0e4f663c`）均已按用户授权合并 main（本地全量验证通过，CI 待账单恢复）；R4c 计算定义（迁移 0037）实现完成待 PR。⚠️ GitHub Actions 因私有仓库账单/支出上限停摆，main CI 仍红，生产未发布新 main。**
+日期：2026-11-03（更新至 2026-11-05）。状态：**R0a/R0b/R0b2 已合并；R2a/R2b 已上线生产（`6bf19bbe`）；2026-10-27 走查修复已全部合并 main（12 已修复/3 部分/7 未决）；R2c（`a6cbf0ae`）、R1b（`d70cf4d1`）、R2d（`e233a65e`）、R3a 数据契约（`83f0dedd`）、R3b 影响分析（`24de9c4c`）、R3c 质量规则（`679bb510`）、R3d SLO（`0b880ebf`）、R4a 运算工作区（`0e4f663c`）、R4b 列式多来源（`98f5e2dd`）、R4c 计算定义（`07131f6a`）均已按用户授权合并 main（本地全量验证通过，CI 待账单恢复）。⚠️ GitHub Actions 因私有仓库账单/支出上限停摆，main CI 仍红，生产未发布新 main。**
 依据：[目标差距分析](../discussions/2026-11-03-data-center-gap-analysis.md)、[功能架构 DATA-01–09](../architecture/functional-architecture-v0.1.md)、[目标数据库架构 0.2](../specs/2026-10-21-ontology-first-database-design.md)、[数据层目标迭代计划](2026-10-30-data-layer-target-iterations.md)、[生产 P0 清单](2026-11-03-data-center-production-p0.md)、[行业基线](../research/2026-11-03-data-platform-landscape.md)。
 执行方式：Claude Code 按轮次开发，Lead 复核每轮证据；跨轮次不并行改同一文件。
 
@@ -33,7 +33,7 @@
 | **R1** | 生产基线：备份/回滚/可观测/权限/延迟 | — | D3/D4/D5/D6 | E6/E10/E11/E12（部分可在前） | **部分完成**：R1b 指标/告警已合并（本地），生产 Prometheus 未接入；备份/恢复演练、按对象 ACL、延迟与 P0 输入待续 |
 | **R2** | 数据集成纵深：连接器/增量/漂移/映射变换/调度 | DATA-01/02/03 | — | 无（真实源 UAT 需 E7） | **完成（T2.1–T2.6 已实现）**：R2a/R2b 上线生产；R2c/R2d 已合并 main（本地验证，CI 待账单）；真实源 UAT 需 E7 |
 | **R3** | 治理与契约：质量/契约/SLO/影响分析 | DATA-07/09.03 | — | R2 | **完成（payload 版，2026-11-05）**：R3a 契约 `83f0dedd`、R3b 影响分析 `24de9c4c`、R3c 质量规则 `679bb510`、R3d SLO `0b880ebf` 均已合并（本地验证；CI 待账单）；T3.5 事件与独立表版本待 CI 恢复后的 R3e |
-| **R4** | 运算与服务：计算定义/指标语义层/服务发布 | DATA-04/06.04 | — | R3 | **进行中（2026-11-05）**：R4a 运算工作区 `0e4f663c`、R4b 列式快照多来源（迁移 0036）`98f5e2dd` 已合并；R4c 计算定义（迁移 0037）实现完成待 PR；T4.1/T4.5 完成；T4.3 指标语义层、T4.4 服务发布面待续（迁移验证用本地一次性库 harness） |
+| **R4** | 运算与服务：计算定义/指标语义层/服务发布 | DATA-04/06.04 | — | R3 | **进行中（2026-11-05）**：R4a 运算工作区 `0e4f663c`、R4b 列式快照多来源（迁移 0036）`98f5e2dd`、R4c 计算定义（迁移 0037）`07131f6a` 已合并；T4.1/T4.5 完成；T4.3 指标语义层、T4.4 服务发布面待续 |指标语义层、T4.4 服务发布面待续（迁移验证用本地一次性库 harness） |
 | **R5** | 平台记录与源操作 | DATA-05/08 | — | R4（与应用中心协同） | 待 R4 |
 | **R6** | 运行与调度：执行器/分区回填/事件/告警 | DATA-09 | — | R3/R5 | 待 R5 |
 | **R7** | 迁移与 UAT | — | D7/D8/P3–P5 | E7/E8/E9/E12 + R0–R6 | 待输入 |
@@ -607,7 +607,7 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 
 **合并：** PR #30 → merge `98f5e2dd`（经用户授权，账单停摆期间合并）；Lead 在合并内容上复跑：backend typecheck 0、columnar 单元 5/5、一次性库迁移+多来源 2/2（含 0036 回滚探针）、宿主 data-api 28/28、frontend 607/607 + build、宿主 570 pass/0 fail/1 skip。
 
-### R4c（2026-11-05，实现完成待 PR；CI 待账单恢复；迁移 0037）
+### R4c（2026-11-05，已合并 `07131f6a`，PR #31；CI 待账单恢复；迁移 0037）
 
 **分支：** `feat/r4c-compute-definitions`（基线 `main` = `730c59c2`，含 R4b 合并 `98f5e2dd`）。范围：T4.1 保存的计算定义（单来源查询/2–4 来源等值 join）、服务端编译与有界执行、compute-result 结果快照、血缘与执行证据；工作台最小入口；宿主白名单；迁移 `0037_compute_definitions.sql`（manifest `data` 组，排在 0036 之后）。不改已应用迁移；不提供任意表达式或调用方 SQL。
 
@@ -623,3 +623,5 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 **边界：** 来源只支持表资产与 `integration_datasets`；join 固定左深等值连接，不支持非等值/交叉/多键；空值按空字符串匹配；定义 revision 覆盖同一行 JSON，旧 revision 通过运行 evidence 中的定义快照解释；执行在请求内同步完成，未接后台任务/重试队列；10 万级数据量耗时未实测；harness 与固定实例环境存在差异。详见 `docs/development/2026-11-05-r4c-compute-definitions.md`。
 
 **提交：** `516dd67d`（迁移 0037）、`98b98342`（后端/契约/宿主）、`0c67633c`（工作台）；测试与文档随 R4c 记录提交。
+
+**合并：** PR #31 → merge `07131f6a`（经用户授权，账单停摆期间合并）；Lead 在合并内容上复跑：backend typecheck 0、compute 单元 7/7、一次性库迁移+计算定义 2/2（含回滚探针）、宿主 data-api 29/29、frontend 611/611 + build、宿主 571 pass/0 fail/1 skip。
