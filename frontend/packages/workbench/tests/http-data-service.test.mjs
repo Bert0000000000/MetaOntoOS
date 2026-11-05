@@ -112,3 +112,26 @@ test('favorites and version chains use exact routes and reject inconsistent read
  const wrong=createHttpDataService({fetch:async()=>response({favorite:false})});
  await assert.rejects(wrong.favorite('asset-one',true));
 });
+
+test('impact analysis forwards only asset identity and model filters and rejects substituted evidence',async()=>{
+ const dataset='a'.repeat(64),assetId=dataset+'.t.'+Buffer.from('设备清单','utf8').toString('base64url');
+ const impact={asset:{id:assetId,datasetId:dataset,kind:'table',sheet:'设备清单',name:'设备',sourceName:'设备台账.xlsx'},
+  dataset:{id:dataset,name:'设备',mode:'copy',sourceKind:'file'},
+  mappings:[{runId:'11111111-1111-4111-8111-111111111111',model:{modelId:'m-device',version:'1.0.0',digest:'b'.repeat(64)},typeId:'t_device',status:'committed',completedAt:'2026-11-05T01:00:00.000Z',columns:[{columnId:'column-2',columnName:'设备编码',propertyId:'p_code',propertyName:'设备编码'}]}],
+  objects:[{typeId:'t_device',objectTypeName:'设备',properties:[{propertyId:'p_code',propertyName:'设备编码',kind:'string'}]}],
+  relations:[{typeId:'r_site',name:'位于',roles:[{roleId:'from',objectTypeIds:['t_device']}],source:'mapping'}],
+  models:[{modelId:'m-device',version:'1.0.0',published:true}],
+  consumers:[{kind:'application-action',id:'a_update',name:'更新设备',evidence:'模型 m-device@1.0.0 的动作 a_update 引用对象类型 t_device。'}],
+  warnings:[],generatedAt:'2026-11-05T02:00:00.000Z'};
+ let request;
+ const service=createHttpDataService({fetch:async(url,init)=>{request={url,init};return response(impact);}});
+ assert.equal((await service.impact(assetId)).mappings[0].columns[0].columnName,'设备编码');
+ assert.equal(request.url,'/metaontoos-platform/data-api/assets/'+encodeURIComponent(assetId)+'/impact');
+ assert.equal(request.init.method,'GET');assert.equal(request.init.cache,'no-store');
+ assert.equal((await service.impact(assetId,{modelId:'m-device',version:'1.0.0'})).models[0].published,true);
+ assert.ok(request.url.endsWith('/impact?modelId=m-device&version=1.0.0'));
+ for(const query of [{unknown:'x'},{version:'1.0.0'},{modelId:'..'},{modelId:'m',version:' 1.0.0'}])await assert.rejects(service.impact(assetId,query),/影响分析|模型/);
+ for(const bad of [{...impact,asset:{...impact.asset,id:'another-asset'}},{...impact,mappings:[{...impact.mappings[0],columns:[{columnId:'column-2',columnName:'设备',propertyId:'',propertyName:'设备'}]}]},{...impact,consumers:[{kind:'unknown',id:'x',name:'x',evidence:'x'}]},{...impact,models:[{modelId:'m-device',version:'1.0.0',published:'yes'}]}]){
+  await assert.rejects(createHttpDataService({fetch:async()=>response(bad)}).impact(assetId),error=>error.code==='INVALID_DATA_RESPONSE');
+ }
+});
