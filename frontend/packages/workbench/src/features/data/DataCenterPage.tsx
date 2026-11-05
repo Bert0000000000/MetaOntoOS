@@ -17,10 +17,11 @@ import {SemanticWorkspaceGate} from './SemanticWorkspaceGate';
 import {DcPageHead} from './DataCenterUI';
 import {DataAddWizard} from './DataAddWizard';
 import {DataServiceWorkspace} from './DataServiceWorkspace';
+import {DataOperationsWorkspace} from './DataOperationsWorkspace';
 
-type Work='catalog'|'access'|'objects'|'issues'|'runs'|'mapping'|'service';
+type Work='catalog'|'access'|'objects'|'issues'|'operations'|'runs'|'mapping'|'service';
 const works:{id:Exclude<Work,'mapping'>;name:string}[]=[
-  {id:'catalog',name:'数据目录'},{id:'access',name:'数据接入'},{id:'objects',name:'业务对象'},{id:'issues',name:'待处理'},{id:'runs',name:'运行记录'},{id:'service',name:'数据服务'},
+  {id:'catalog',name:'数据目录'},{id:'access',name:'数据接入'},{id:'objects',name:'业务对象'},{id:'issues',name:'待处理'},{id:'operations',name:'数据运算'},{id:'runs',name:'运行记录'},{id:'service',name:'数据服务'},
 ];
 export function DataCenterPage({service,integration,semantic,mapping,recognition,ontology,recoveryKey}:{service:DataService;integration:DataIntegrationService;semantic?:SemanticDataService;mapping?:DataMappingService;recognition?:RecognitionService;ontology?:OntologyService;recoveryKey?:string}) {
   const {Button}=useWorkbenchUI();
@@ -47,6 +48,7 @@ export function DataCenterPage({service,integration,semantic,mapping,recognition
       :current==='objects'?<SemanticWorkspaceGate service={semantic} identityKey={recoveryKey} title="业务对象" onOpenSources={()=>navigate('access')} onOpenFiles={()=>navigate('catalog')}><SemanticDataExplorer service={semantic!} ontology={ontology} identityKey={recoveryKey} onOpenDataset={openDataset}/></SemanticWorkspaceGate>
       :current==='issues'?<SemanticWorkspaceGate service={semantic} identityKey={recoveryKey} title="待处理" onOpenSources={()=>navigate('access')} onOpenFiles={()=>navigate('catalog')}><MappingRunPanel service={mapping!} identityKey={recoveryKey} mode="governance" integration={integration} onOpenDataset={openDataset} onOpenSemantic={openObjects}/></SemanticWorkspaceGate>
       :current==='runs'?<SemanticWorkspaceGate service={semantic} identityKey={recoveryKey} title="运行记录" onOpenSources={()=>navigate('access')} onOpenFiles={()=>navigate('catalog')}><MappingRunPanel service={mapping!} identityKey={recoveryKey} mode="runs" integration={integration} dataService={service} onOpenDataset={openDataset} onOpenSemantic={openObjects} onOpenAsset={id=>{setWork({owner,id:'catalog'});refresh(id);}}/></SemanticWorkspaceGate>
+      :current==='operations'?<DataOperationsWorkspace service={service} onOpenAsset={id=>{setWork({owner,id:'catalog'});refresh(id);}}/>
       :current==='service'?<DataServiceWorkspace service={semantic} dataService={service}/>
       :<section className="moo-data-workspace" data-metaontoos-scroll><DcPageHead eyebrow="数据中心" title="数据中心" description="数据还没有接入当前工作区。" actions={<Button variant="outline" onClick={openIssues}>查看待处理</Button>}/></section>}</div>
     {wizard&&recognition&&ontology&&<DataAddWizard service={service} integration={integration} recognition={recognition} ontology={ontology} recoveryKey={recoveryKey} initialSource={wizard.source} initialSourceId={wizard.sourceId} previousAssetId={wizard.previousAssetId} onClose={()=>setWizard(null)} onCompleted={({assetIds,datasetIds,purpose})=>{setWizard(null);const count=assetIds.length||datasetIds.length;refresh(assetIds[0],`已保存 ${count} 份数据，服务端读回确认。`);if(purpose==='associate')openMapping(datasetIds[0]?{datasetId:datasetIds[0]}:{assetId:assetIds[0]});else if(datasetIds[0])openDataset(datasetIds[0]);else navigate('catalog');}}/>}

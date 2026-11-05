@@ -518,3 +518,15 @@
   .moo-dc-capability-grid { grid-template-columns: minmax(0, 1fr); }
   .moo-dc-connection { padding: 13px; }
 }
+
+/* Data center operations workspace: read-only snapshot list and query builder. */
+.moo-data-operations > .moo-dc-panel + .moo-dc-panel { margin-top: 14px; }
+.moo-data-operations .moo-dc-filters { margin-bottom: 10px; }
+.moo-data-operations .moo-data-query-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-block: 10px; }
+.moo-data-operations .moo-data-query-grid fieldset { margin: 0; min-width: 0; }
+.moo-data-operations .moo-data-query-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; }
+.moo-data-operations .moo-data-query-row > * { min-width: 0; }
+.moo-data-operations .moo-dc-actions { justify-content: flex-start; }
+@media (max-width: 600px) {
+  .moo-data-operations .moo-data-query-grid { grid-template-columns: minmax(0, 1fr); }
+}
