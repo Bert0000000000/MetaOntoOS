@@ -4,7 +4,7 @@ import type {DataColumnarColumn,DataServiceDefinition} from '../../frontend/pack
 import {
   SERVICE_QUOTA_WINDOW_MINUTES,dataServiceConsumerRegisterInput,dataServiceCreateInput,dataServiceDefinitionDigest,
   dataServiceInvocationKey,dataServiceInvocationQuery,dataServiceInvokeInput,dataServiceRevision,dataServiceUpdateInput,
-  filterServiceRows,parseDataServiceDefinition,quotaAvailable,resolveServiceFilters,selectServiceColumns,
+  filterServiceRows,parseDataServiceDefinition,quotaAvailable,quotaWindowStart,resolveServiceFilters,selectServiceColumns,
 } from '../src/data/service.ts';
 
 const assetId='a'.repeat(64)+'.t.b3JkZXJz';
@@ -78,6 +78,7 @@ test('selected columns keep contract order and enforce the row cap',()=>{
 
 test('quota semantics: zero is unlimited, positive values are an inclusive cap',()=>{
   assert.equal(SERVICE_QUOTA_WINDOW_MINUTES,60);
+  assert.equal(quotaWindowStart(new Date('2026-11-05T12:00:00.000Z')).toISOString(),'2026-11-05T11:00:00.000Z');
   assert.equal(quotaAvailable(0,999_999),true);
   assert.equal(quotaAvailable(10,9),true);
   assert.equal(quotaAvailable(10,10),false);

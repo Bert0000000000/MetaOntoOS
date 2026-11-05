@@ -16,7 +16,7 @@ import {sourceCoverage,datasetFreshness} from './governance.ts';
 import {COLUMNAR_LIMITS,assertColumnarRowLimit,columnarCell,columnarDigest,columnarListQuery,columnarSourceInput,decodeColumnar,encodeColumnar,inferColumnarType,queryColumnar} from './columnar.ts';
 import {COMPUTE_LIMITS,canonicalComputeJson,compileComputeDefinition,computeDefinitionCreateInput,computeDefinitionDigest,computeDefinitionUpdateInput,computeRequestDigest,computeRunInput,computeRunQuery,executeComputeDefinition,parseComputeDefinition,type ComputeSourceSchema} from './compute.ts';
 import {METRIC_LIMITS,compileMetricDefinition,diffMetricDefinitions,executeMetricQuery,metricDefinitionCreateInput,metricDefinitionDigest,metricDefinitionUpdateInput,metricQueryId,metricRevision,metricSourceDigest,parseMetricConsistencyInput,parseMetricDefinition,parseMetricQueryInput,resolveMetricQuery,compareMetricResults,type MetricCompiled,type MetricCompiledMeasure} from './metric.ts';
-import {SERVICE_LIMITS,dataServiceCreateInput,dataServiceDefinitionDigest,dataServiceId,dataServiceInvocationKey,dataServiceInvokeInput,dataServiceInvocationQuery,dataServiceUpdateInput,dataServiceConsumerRegisterInput,dataServiceConsumerId,filterServiceRows,parseDataServiceDefinition,quotaAvailable,resolveServiceFilters,selectServiceColumns} from './service.ts';
+import {SERVICE_LIMITS,dataServiceCreateInput,dataServiceDefinitionDigest,dataServiceId,dataServiceInvocationKey,dataServiceInvokeInput,dataServiceInvocationQuery,dataServiceUpdateInput,dataServiceConsumerRegisterInput,dataServiceConsumerId,filterServiceRows,parseDataServiceDefinition,quotaAvailable,quotaWindowStart,resolveServiceFilters,selectServiceColumns} from './service.ts';
 import {Neo4jKernelStore} from '../ontology-kernel/neo4j/store.ts';
 import type {KernelStore,ObjectRecord} from '../ontology-kernel/contracts.ts';
 import {createHash,randomUUID} from 'node:crypto';
@@ -985,8 +985,8 @@ export class DataRepository implements Omit<DataService,'register'> {
       const [service]=records<{created_by:string;status:DataServiceStatus}>(await tx.execute(sql`select created_by,status from metaontoos_data.data_services where workspace_id=${this.config.workspaceId} and id=${id}::uuid`));
       if(!service)throw new DomainError('数据服务不存在。',404,'DATA_SERVICE_NOT_FOUND');
       const owner=service.created_by===this.principal;
-      const scoped=owner?sql``:sql` and c.consumer_id=${this.principal}`;
-      const rows=records<DataServiceConsumerRow>(await tx.execute(sql`select c.service_id::text,c.consumer_id,c.label,c.status,c.quota_per_hour,c.created_by,c.created_at,c.approved_by,c.approved_at,(select count(*)::int from metaontoos_data.data_service_invocations i where i.workspace_id=c.workspace_id and i.service_id=c.service_id and i.consumer_id=c.consumer_id and i.status='succeeded' and i.at > now()-interval '60 minutes') as used_last_hour from metaontoos_data.data_service_consumers c where c.workspace_id=${this.config.workspaceId} and c.service_id=${id}::uuid${scoped} order by c.created_at desc,c.consumer_id limit 100`));
+      const scoped=owner?sql``:sql` and c.consumer_id=${this.principal}`,windowStart=quotaWindowStart().toISOString();
+      const rows=records<DataServiceConsumerRow>(await tx.execute(sql`select c.service_id::text,c.consumer_id,c.label,c.status,c.quota_per_hour,c.created_by,c.created_at,c.approved_by,c.approved_at,(select count(*)::int from metaontoos_data.data_service_invocations i where i.workspace_id=c.workspace_id and i.service_id=c.service_id and i.consumer_id=c.consumer_id and i.status='succeeded' and i.at > ${windowStart}::timestamptz) as used_last_hour from metaontoos_data.data_service_consumers c where c.workspace_id=${this.config.workspaceId} and c.service_id=${id}::uuid${scoped} order by c.created_at desc,c.consumer_id limit 100`));
       return {items:rows.map(dataServiceConsumerView)};
     });
   }
@@ -1059,7 +1059,7 @@ export class DataRepository implements Omit<DataService,'register'> {
       const serviceRef={id:service.id,revision:Number(service.revision),digest:service.digest};
       const quota=Number(consumer.quota_per_hour);
       if(quota>0){
-        const [used]=records<{count:number}>(await tx.execute(sql`select count(*)::int as count from metaontoos_data.data_service_invocations where workspace_id=${this.config.workspaceId} and service_id=${id}::uuid and consumer_id=${consumerId} and status='succeeded' and at > now()-interval '60 minutes'`));
+        const [used]=records<{count:number}>(await tx.execute(sql`select count(*)::int as count from metaontoos_data.data_service_invocations where workspace_id=${this.config.workspaceId} and service_id=${id}::uuid and consumer_id=${consumerId} and status='succeeded' and at > ${quotaWindowStart().toISOString()}::timestamptz`));
         if(!quotaAvailable(quota,Number(used?.count??0))){
           const evidence:DataServiceInvocationEvidence={requestId:input.requestId,service:serviceRef,source,rowCount:0,columns:service.definition.columns,maskedColumns:access.hiddenFields.slice(),durationMs:Date.now()-started,error:{code:'QUOTA_EXCEEDED',message:'消费方每小时调用配额已用尽。',status:429}};
           const [row]=records<DataServiceInvocationRow>(await tx.execute(sql`insert into metaontoos_data.data_service_invocations(workspace_id,id,service_id,service_revision,consumer_id,request_id,status,row_count,duration_ms,error_code,evidence) values(${this.config.workspaceId},${randomUUID()}::uuid,${id}::uuid,${serviceRef.revision},${consumerId},${input.requestId},'quota_exceeded',null,${evidence.durationMs},'QUOTA_EXCEEDED',${JSON.stringify(evidence)}::jsonb) on conflict(workspace_id,service_id,consumer_id,request_id) do nothing returning ${sql.raw(dataServiceInvocationColumns)}`));

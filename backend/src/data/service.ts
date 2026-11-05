@@ -59,7 +59,7 @@ function text(value: unknown, message: string, max: number): string {
   return value;
 }
 function scalar(value: unknown): string {
-  if (typeof value === 'string') return text(value.length ? value : '', '数据服务过滤值无效。', SERVICE_LIMITS.valueLength);
+  if (typeof value === 'string') return text(value, '数据服务过滤值无效。', SERVICE_LIMITS.valueLength);
   if (typeof value === 'number') { if (!Number.isFinite(value)) invalid('数据服务过滤值无效。'); return String(value); }
   if (typeof value === 'boolean') return String(value);
   return invalid('数据服务过滤值无效。');
@@ -146,6 +146,11 @@ export function dataServiceUpdateInput(value: unknown): DataServiceUpdateInput {
 
 export function dataServiceDefinitionDigest(definition: DataServiceDefinition): string {
   return createHash('sha256').update(canonicalComputeJson(definition)).digest('hex');
+}
+
+/** Start of the sliding quota window; invocations strictly after this instant count. */
+export function quotaWindowStart(now: Date = new Date()): Date {
+  return new Date(now.getTime() - SERVICE_QUOTA_WINDOW_MINUTES * 60_000);
 }
 
 /** A positive hourly quota is an inclusive cap; `0` disables the quota entirely. */
