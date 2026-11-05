@@ -98,7 +98,7 @@ export function DataSourceOperations({service,source,canManage,onClose,onChanged
      {notice&&<p role="status" className={'moo-dc-notice '+statusTone(receipt?.status??'')}><span className="moo-dc-notice-body">{notice}</span></p>}
      {(()=>{const fields=Object.entries(active.input??{});return !fields.length?<p className="moo-data-muted">此操作没有输入参数。</p>:<div className="moo-data-operation-inputs">{fields.map(([key,field])=><Field key={key} label={key} hint={field.description??(field.required===false?'可选':'必填')}>
        {field.type==='boolean'
-        ? <NativeSelect name={'operation-input-'+key} value={values[key]??''} onChange={event=>setValue(key,event.target.value)}>{field.required===false&&<option value="">未设置</option>}<option value="true">是</option><option value="false">否</option></NativeSelect>
+        ? <NativeSelect name={'operation-input-'+key} value={values[key]??''} onChange={event=>setValue(key,event.target.value)}><option value="">{field.required===false?'未设置':'请选择'}</option><option value="true">是</option><option value="false">否</option></NativeSelect>
         : field.enum?.length
          ? <NativeSelect name={'operation-input-'+key} value={values[key]??''} onChange={event=>setValue(key,event.target.value)}><option value="">选择{field.required===false?'（可选）':''}</option>{field.enum.map(item=><option key={String(item)} value={String(item)}>{String(item)}</option>)}</NativeSelect>
          : <Input name={'operation-input-'+key} type={field.type==='number'?'number':undefined} value={values[key]??''} onChange={event=>setValue(key,event.target.value)}/>}
