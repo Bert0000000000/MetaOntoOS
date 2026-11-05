@@ -6,6 +6,7 @@ import {NativeSelect} from '../../ui/NativeSelect';
 import {DataDatasetCreator} from './DataDatasetCreator';
 import {DataPostgresDatasetCreator} from './DataPostgresDatasetCreator';
 import {DataQualityPanel} from './DataQualityPanel';
+import {DataSloPanel} from './DataSloPanel';
 import {IntegrationRows,activeRun,contractChangeText,contractSummary,integrationError,integrationRunStatus} from './DataIntegrationViews';
 import {dataDate,dataNumber} from './DataAssetViews';
 
@@ -76,6 +77,7 @@ export function DataDatasetPanel({service,datasetId,onBack,onChanged}:{service:D
         </>:<p className="moo-data-muted">尚未建立契约。保存数据集时会从当前结构生成版本 1；旧数据集在建立契约前维持原有行为。</p>}
       </section>
       <DataQualityPanel service={service} detail={detail} onSaved={value=>{setState({owner:service,id:datasetId,epoch,value});onChanged();}}/>
+      <DataSloPanel service={service} detail={detail} onSaved={value=>{setState({owner:service,id:datasetId,epoch,value});onChanged();}}/>
       <p className="moo-data-scope">{isCopy?'只有完整成功的同步会更新当前副本；失败、取消和中断保留上一可用版本。':'本次查询只覆盖接口配置和运行边界，不表示源系统全量数据；查询快照不计为同步副本。'} 单次最多 20 页／2000 条／60 秒；源未提供一致性令牌时，不保证跨页事务快照。</p>
       {!sourceCurrent&&<p role="alert" className="moo-data-error">来源已停用、修订变化或检查失效。请在数据源中重新检查，再编辑数据集核对来源修订。</p>}
       <div className="moo-data-inline-actions"><Button variant="primary" disabled={actionState?.busy||Boolean(active)||dataset.status!=='active'||!sourceCurrent||isCopy&&!detail.canManage} onClick={()=>void start()}>{actionState?.busy?'正在提交…':isCopy?'同步来源':'查询来源'}</Button>{actionState?.retry&&<Button variant="outline" disabled={actionState.busy} onClick={()=>void start()}>{isCopy?'重试本次同步':'重试本次查询'}</Button>}{active&&<span role="status">{integrationRunStatus(active.status)} · {dataNumber(active.pageCount)} 页／{dataNumber(active.rowCount)} 条</span>}</div>

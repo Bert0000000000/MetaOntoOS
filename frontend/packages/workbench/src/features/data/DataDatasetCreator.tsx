@@ -3,6 +3,7 @@ import type {DataDatasetDetail,DataDatasetInput,DataFileImportResult,DataHttpFie
 import {Field,useWorkbenchUI} from '../../ui/WorkbenchUI';
 import {NativeSelect} from '../../ui/NativeSelect';
 import {IntegrationRows,breakingContractMessage,integrationError,validPointer} from './DataIntegrationViews';
+import {DataSloEditor,buildSloConfig,sloDraftFromConfig,type DataSloDraft} from './DataSloEditor';
 import type {DataSourceInspection} from '../../contracts/data-integration.ts';
 
 function fileBase64(bytes:Uint8Array){let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(binary);}
@@ -11,6 +12,7 @@ export function DataDatasetCreator({service,detail,onCreated,onImported,onClose}
   const [kind,setKind]=useState<'file'|'api'>(detail?'api':'file'),[options,setOptions]=useState<{owner:DataIntegrationService;value?:DataSourceList;error?:string}|null>(null),[epoch,setEpoch]=useState(0);
   const [draft,setDraft]=useState<DataDatasetInput>(()=>detail?{name:detail.dataset.name,description:detail.dataset.description,sourceId:detail.dataset.sourceId,sourceRevision:detail.dataset.sourceRevision,mode:detail.dataset.mode,fields:detail.dataset.fields,status:detail.dataset.status,schedule:detail.dataset.schedule,qualityRules:detail.dataset.qualityRules??[],qualityPolicy:detail.dataset.qualityPolicy??'off'}:{name:'',description:'',sourceId:'',sourceRevision:0,mode:'copy',fields:[],status:'active',qualityRules:[],qualityPolicy:'off'});
   const [files,setFiles]=useState<File[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[inspection,setInspection]=useState<DataSourceInspection|null>(null);
+  const [sloDraft,setSloDraft]=useState<DataSloDraft>(()=>sloDraftFromConfig(detail?.dataset.slo));
   const [breaking,setBreaking]=useState<{message:string;reason:string}|null>(null);
   const [conflict,setConflict]=useState(false),[latest,setLatest]=useState<DataDatasetDetail|null>(null),[checkedRevision,setCheckedRevision]=useState<number|null>(null);
   const operation=useRef<AbortController|null>(null),fileRequest=useRef<string|null>(null),association=useRef<{signature:string;id:string}|null>(null);
@@ -45,8 +47,10 @@ export function DataDatasetCreator({service,detail,onCreated,onImported,onClose}
     if(draft.status==='active'&&(!source||!sourceChecked||source.revision!==draft.sourceRevision)){setError('来源尚未通过当前修订的检查，请先核对来源字段。');return;}
     if(!draft.name.trim()||draft.name.trim().length>120||draft.description.length>2000){setError('请填写 120 字以内的数据集名称，说明最多 2000 字。');return;}
     if(!draft.fields.length||draft.fields.length>50||draft.fields.some(f=>!f.name.trim()||!validPointer(f.path))||new Set(draft.fields.map(f=>f.name.trim())).size!==draft.fields.length||new Set(draft.fields.map(f=>f.path)).size!==draft.fields.length){setError('请选择 1–50 个名称和路径均不重复的字段，路径需使用 JSON Pointer。');return;}
+    // An invalid threshold keeps the draft on screen instead of silently dropping the SLO.
+    const slo=buildSloConfig(sloDraft);if(typeof slo==='string'){setError(slo);return;}
     operation.current?.abort();const abort=new AbortController();operation.current=abort;setBusy(true);setError('');
-    try{const input={...draft,name:draft.name.trim(),fields:draft.fields.map(f=>({...f,name:f.name.trim()}))};let result:DataDatasetDetail;if(detail)result=await service.saveDataset(detail.dataset.id,{...input,...(approvalReason?{acknowledgeBreakingContract:true,contractApprovalReason:approvalReason}:{}),revision:latest?.dataset.revision??detail.dataset.revision},abort.signal);else{const signature=JSON.stringify(input);if(association.current?.signature!==signature)association.current={signature,id:crypto.randomUUID()};result=await service.createDataset({...input,requestId:association.current.id},abort.signal);}if(!abort.signal.aborted)onCreated(result);}
+    try{const input={...draft,name:draft.name.trim(),fields:draft.fields.map(f=>({...f,name:f.name.trim()})),...(slo?{slo}:{})};let result:DataDatasetDetail;if(detail)result=await service.saveDataset(detail.dataset.id,{...input,...(approvalReason?{acknowledgeBreakingContract:true,contractApprovalReason:approvalReason}:{}),revision:latest?.dataset.revision??detail.dataset.revision},abort.signal);else{const signature=JSON.stringify(input);if(association.current?.signature!==signature)association.current={signature,id:crypto.randomUUID()};result=await service.createDataset({...input,requestId:association.current.id},abort.signal);}if(!abort.signal.aborted)onCreated(result);}
     catch(reason){if(abort.signal.aborted)return;const breakingMessage=breakingContractMessage(reason);if(breakingMessage){setBreaking({message:breakingMessage,reason:approvalReason??''});setError('');}else if((reason as {status?:number}).status===409){setConflict(true);setLatest(null);setError('数据集或来源配置已变化，输入已保留。请读取最新配置并重新核对来源字段。');}else setError(integrationError(reason));}finally{if(!abort.signal.aborted)setBusy(false);}
   }
   const close=()=>{operation.current?.abort();onClose();};
@@ -65,6 +69,7 @@ export function DataDatasetCreator({service,detail,onCreated,onImported,onClose}
         <Field label="质量策略" hint="block 会在同步创建前要求当前规则与结构有一次通过的评估；warn 只记录意图，off 不启用门禁。旧数据集默认 off。">
           <NativeSelect name="dataset-quality-policy" value={draft.qualityPolicy??'off'} onChange={e=>change('qualityPolicy',e.target.value as 'off'|'warn'|'block')}><option value="off">关闭（off）</option><option value="warn">提醒（warn，不阻断）</option><option value="block">阻断同步（block）</option></NativeSelect>
         </Field>
+        <DataSloEditor draft={sloDraft} onChange={setSloDraft} disabled={busy||list?.canManage===false}/>
         <Field label="定时同步" hint="外部调度器读取到期计划并用同一请求标识调用运行；工作区不内置计时器，多实例不会重复。">
           <label className="moo-data-inline"><input type="checkbox" checked={Boolean(draft.schedule?.enabled)} onChange={event=>change('schedule',event.target.checked?{intervalMinutes:draft.schedule?.intervalMinutes??60,enabled:true}:undefined)}/> 启用计划</label>
           {draft.schedule?.enabled&&<Input aria-label="同步间隔（分钟）" type="number" min={5} max={10080} value={String(draft.schedule.intervalMinutes)} onChange={event=>change('schedule',{intervalMinutes:Number(event.target.value),enabled:true})}/>}

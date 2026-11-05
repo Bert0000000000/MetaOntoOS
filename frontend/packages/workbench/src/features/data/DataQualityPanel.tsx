@@ -12,6 +12,8 @@ function datasetInput(dataset:DataDataset,qualityRules:DataQualityRule[],quality
     mode:dataset.mode,fields:dataset.fields,status:dataset.status,
     ...(dataset.schedule?{schedule:dataset.schedule}:{}),...(dataset.postgres?{postgres:dataset.postgres}:{}),
     ...(dataset.incremental?{incremental:dataset.incremental}:{}),qualityRules,qualityPolicy,
+    // Saving quality rules must not drop an existing asset-level SLO configuration.
+    ...(dataset.slo?{slo:dataset.slo}:{}),
   };
 }
 interface RuleDraft {
