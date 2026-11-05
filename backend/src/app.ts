@@ -50,6 +50,7 @@ import type {SharedCommand,AccessRequest,SharedState} from '../../frontend/packa
 import {DomainError,type OntologyModel,type OntologyObject} from './ontology/domain.ts';
 import type {ModelingCommand,PublicationTarget,DataPreviewRequest} from '../../frontend/packages/workbench/src/contracts/ontology-modeling.ts';
 import {RecognitionRepository} from './recognition/repository.ts';
+import {RecognitionKernelAdoption} from './recognition/kernel-adoption.ts';
 import {RecognitionServiceImpl,type RecognitionAnalyzer} from './recognition/service.ts';
 import {createRecognitionAnalyzer} from './recognition/transport.ts';
 import type {CreateRecognitionInput,AnalyzeRecognitionInput,PrepareRecognitionInput,SubmitRecognitionInput,RecognitionAdoptionInput,SaveRecognitionDraftInput,BuildRecognitionIndexInput,SuggestRecognitionIndexInput} from '../../frontend/packages/workbench/src/contracts/recognition.ts';
@@ -91,7 +92,10 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   const shared=new SharedRepository(config),personalAi=new PersonalAiRepository(config),nativeCredentials=new NativeCredentialRepository(config),identity=config.auth?new IdentityService(config):null;
   if(identity)await shared.prepare();
   const ai=new AiRepository(config);
-  const semantic=new PlatformKernelService(config),{SemanticDataController,OntologyKernelController}=semanticControllers(semantic);
+  // Phase 3 §5.3: recognition adoption is a kernel command. The executor reads the task/candidates
+  // server-side and enqueues the internal outbox intent; it never writes the graph or publishes.
+  const adoption=new RecognitionKernelAdoption(config);
+  const semantic=new PlatformKernelService(config,undefined,undefined,undefined,adoption),{SemanticDataController,OntologyKernelController}=semanticControllers(semantic);
   const mapping=new DataMappingService(config),DataMappingController=mappingController(mapping);
   const application=new ApplicationRepository(config,options.applicationModelReader),ApplicationController=applicationController(application);
   const data=new DataRepository(config);
@@ -363,7 +367,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     return true;
   }};
   app.useGlobalGuards(guard);app.useGlobalFilters(new ApiErrors());
-  app.getHttpAdapter().getInstance().addHook('onClose',async()=>{for(const controller of recognitionRuns.values())controller.abort();recognitionRuns.clear();await Promise.all([scheduler?.worker.stop(),eventRelay?.worker.stop()]);await Promise.all([modelRuntime.close(),integrationRuntime.close()]);await Promise.all([mapping.close(),semantic.close(),application.close(),repo.close(),shared.close(),ai.close(),data.close(),impact.close(),records.close(),integration.close(),scheduler?.repo.close(),eventRelay?.repo.close(),modelCalls.close(),personalAi.close(),nativeCredentials.close(),identity?.close()]);});
+  app.getHttpAdapter().getInstance().addHook('onClose',async()=>{for(const controller of recognitionRuns.values())controller.abort();recognitionRuns.clear();await Promise.all([scheduler?.worker.stop(),eventRelay?.worker.stop()]);await Promise.all([modelRuntime.close(),integrationRuntime.close()]);await Promise.all([mapping.close(),semantic.close(),application.close(),repo.close(),shared.close(),ai.close(),data.close(),impact.close(),records.close(),integration.close(),scheduler?.repo.close(),eventRelay?.repo.close(),modelCalls.close(),personalAi.close(),nativeCredentials.close(),identity?.close(),adoption.close()]);});
   await app.init();await app.getHttpAdapter().getInstance().ready();
   scheduler?.worker.start();eventRelay?.worker.start();
   return app;

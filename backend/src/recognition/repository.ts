@@ -14,6 +14,7 @@ import type {ObjectStoreLike} from '../storage/object-store.ts';
 import {legacyDigest} from '../shared/identity.ts';
 import {validateLinkedData,resolveLinkDataSets} from './link-validation.ts';
 import type {RecognitionTask,RecognitionRun,RecognitionFile,RecognitionAnalysisResult,RecognitionAdoptionInput,RecognitionAdoptionResult,RecognitionSelection,SaveRecognitionDraftInput,BuildRecognitionIndexInput,SuggestRecognitionIndexInput,RecognitionIndexSuggestion} from '../../../frontend/packages/workbench/src/contracts/recognition.ts';
+import type {AdoptRecognitionCandidatesPayload} from '../ontology-kernel/contracts.ts';
 import policy from '../../../frontend/packages/workbench/src/contracts/recognition-policy.json' with {type:'json'};
 export const recognitionAnalysisLeaseMs=policy.analysisTimeoutMs+60000;
 const rows=<T>(value:unknown)=>value as T[];
@@ -217,4 +218,53 @@ export class RecognitionRepository {
     task.workflow={...(task.workflow??resetRecognitionWorkflow(task,3)),step:4,status:'completed',adoptedCandidateIds:[...new Set([...(task.workflow?.adoptedCandidateIds??[]),...result.candidateIds])],completedAt:now()};
     await save(tx,scope.workspaceId,task);return result;
   });}
+  /**
+   * Production path for the `adoptRecognitionCandidates` kernel command (Phase 3 §5.3, D7).
+   *
+   * The task and its candidates are read server-side (candidate content is never trusted from the
+   * command), the model change is derived by the same pure adoption function the legacy path uses,
+   * and the write goes through the ontology internal model-change channel (PG outbox → kernel
+   * `saveModel` draft on an `auto-*` version). It does not write the graph and never publishes.
+   *
+   * Idempotency marker: the kernel operationId is stored as `recognition_adoptions.request_id`
+   * (immutable INSERT-only table). A replay returns the stored snapshot revision, which is the
+   * receipt the command already reported.
+   */
+  adoptForKernel(operationId:string,payload:AdoptRecognitionCandidatesPayload):Promise<{taskId:string;revision:number;adopted:RecognitionAdoptionResult['adopted']}>{
+    const captured=structuredClone(payload);
+    return this.ontology.withRecognitionTransaction(async(tx,current,scope)=>{
+      text(operationId,100);const task=await taskRow(tx,scope.workspaceId,captured.taskId);
+      // Decision hash (not the whole command) so a replay after the model advanced still matches.
+      const hash=fingerprint({taskId:captured.taskId,candidates:captured.candidates});
+      const [prior]=rows<{payload_hash:string;result:RecognitionAdoptionResult}>(await tx.execute(sql`select payload_hash,result from metaontoos_ontology.recognition_adoptions where workspace_id=${scope.workspaceId} and task_id=${captured.taskId} and request_id=${operationId}`));
+      if(prior){
+        if(prior.payload_hash!==hash)throw new DomainError('同一操作标识不能用于不同的候选内容。',409,'OPERATION_CONFLICT');
+        return {taskId:captured.taskId,revision:prior.result.snapshot.revision,adopted:prior.result.adopted};
+      }
+      if(task.status!=='ready')throw new DomainError('当前候选未就绪。',409,'TASK_STATE');
+      const selections:RecognitionAdoptionInput['selections']=[];
+      for(const decision of captured.candidates){
+        const candidate=task.candidates.find(item=>item.id===decision.candidateId);
+        if(!candidate)throw new DomainError('候选不存在。',404,'CANDIDATE_NOT_FOUND');
+        if(decision.decision==='skip')continue;
+        // v1 kernel command supports the create path only; link-existing needs the reviewed source
+        // bindings the command does not carry, so it is refused instead of silently narrowing.
+        if((decision.mode??'create')!=='create')throw new DomainError('内核采纳命令暂只支持创建模式；关联已有对象请在识别工作台完成来源核对后采纳。',422,'INVALID_CANDIDATE');
+        selections.push({candidateId:decision.candidateId,mode:'create',definition:structuredClone(candidate.definition)});
+      }
+      if(!selections.length)throw new DomainError('请至少选择一个可采纳候选。',422,'INVALID_CANDIDATE');
+      if(selections.length>50)throw new DomainError('请选择1到50个候选。',422,'INVALID_CANDIDATE');
+      const input:RecognitionAdoptionInput={requestId:operationId,revision:task.revision,modelRevision:current.revision,acknowledgeModelChange:true,selections};
+      const next=adoptRecognitionCandidates(task,input,current.model),capturedAt=new Date().toISOString(),capturedSources=captureLocalSources(task,next.adopted,capturedAt,selections);
+      const model=ensureFileBindings(next.model,capturedSources.filter(source=>next.adopted.some(item=>item.id===source.objectId)));
+      const snapshot=isDeepStrictEqual(model,current.model)?current:await this.ontology.persistRecognitionModel(tx,model,current);
+      const result:RecognitionAdoptionResult={requestId:operationId,taskId:captured.taskId,candidateIds:next.adopted.map(item=>item.candidateId),snapshot,adopted:next.adopted,localSources:captureLocalSources(task,next.adopted,snapshot.updatedAt,selections)};
+      await tx.execute(sql`insert into metaontoos_ontology.recognition_adoptions(workspace_id,task_id,request_id,payload_hash,result) values(${scope.workspaceId},${captured.taskId},${operationId},${hash},${JSON.stringify(result)}::jsonb) on conflict (workspace_id,task_id,request_id) do nothing`);
+      // Advance the review base after our own write so remaining candidates can be adopted later.
+      task.targetModelRevision=snapshot.revision;
+      task.workflow={...(task.workflow??resetRecognitionWorkflow(task,3)),step:4,status:'completed',adoptedCandidateIds:[...new Set([...(task.workflow?.adoptedCandidateIds??[]),...result.candidateIds])],completedAt:now()};
+      await save(tx,scope.workspaceId,task);
+      return {taskId:captured.taskId,revision:snapshot.revision,adopted:result.adopted};
+    });
+  }
 }
