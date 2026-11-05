@@ -6,6 +6,7 @@ import 'reflect-metadata';
 import {PlatformKernelService} from './ontology-kernel/platform-service.ts';
 import {semanticControllers,semanticIdentityHeader} from './ontology-kernel/controller.ts';
 import {ApplicationRepository} from './application/repository.ts';
+import type {ActiveModelReader} from './ontology-kernel/model-reader.ts';
 import {applicationController} from './application/controller.ts';
 import {APPLICATION_LIMITS} from '../../frontend/packages/workbench/src/contracts/application.mjs';
 import {AiRepository} from './ai/repository.ts';
@@ -34,7 +35,7 @@ import {Body,Catch,Controller,Get,Header,HttpCode,HttpException,Module,Param,Pos
 import {NestFactory} from '@nestjs/core';
 import {FastifyAdapter,type NestFastifyApplication} from '@nestjs/platform-fastify';
 import type {FastifyReply} from 'fastify';
-import {resolveEventRelayConfig,resolveSchedulerConfig,type RuntimeConfig} from './config.ts';
+import {resolveEventRelayConfig,resolveSchedulerConfig,legacyModelingMode,LEGACY_MODELING_RETIRED_MESSAGE,type RuntimeConfig} from './config.ts';
 import {OntologyRepository} from './ontology/repository.ts';
 import {OBJECT_QUERY_LIMITS,validateObjectQueryEnvelope} from '../../frontend/packages/workbench/src/contracts/object-query.mjs';
 import {SharedRepository} from './shared/repository.ts';
@@ -78,7 +79,7 @@ class ApiErrors implements ExceptionFilter {
     response.status(status===400?422:status).send({message:error instanceof DomainError?error.message:status<500?'请求内容或路径无效。':'持久化操作失败，当前输入仍保留；请重试或重新读取。',code:error instanceof DomainError?error.code:status<500?'INVALID_REQUEST':'PERSISTENCE_FAILED',...(error instanceof DomainError&&error.code==='APPLICATION_COMMIT_UNKNOWN'?{status:'unknown',reconciliation:'read-proposal-and-retry-same-key'}:{})});
   }
 }
-export async function createApp(config:RuntimeConfig,options:{recognitionAnalyzer?:RecognitionAnalyzer;objectStore?:ObjectStoreLike}={}):Promise<NestFastifyApplication> {
+export async function createApp(config:RuntimeConfig,options:{recognitionAnalyzer?:RecognitionAnalyzer;objectStore?:ObjectStoreLike;applicationModelReader?:ActiveModelReader}={}):Promise<NestFastifyApplication> {
   // The recognition write path cannot work without a store: build it from configuration unless a caller injected one.
   const objectStore=options.objectStore??(config.objectStorage?createObjectStore(config.objectStorage):undefined);
   const repo=new OntologyRepository(config,async(tx,action,scope)=>{
@@ -92,7 +93,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   const ai=new AiRepository(config);
   const semantic=new PlatformKernelService(config),{SemanticDataController,OntologyKernelController}=semanticControllers(semantic);
   const mapping=new DataMappingService(config),DataMappingController=mappingController(mapping);
-  const application=new ApplicationRepository(config),ApplicationController=applicationController(application);
+  const application=new ApplicationRepository(config,options.applicationModelReader),ApplicationController=applicationController(application);
   const data=new DataRepository(config);
   const impact=new DataImpactService(config),records=new PlatformRecordService(config);
   const integration=new DataIntegrationRepository(config),integrationRuntime=new DataIntegrationRuntime();
@@ -128,6 +129,10 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     try{return action==='search'?await knowledge.search(input):action==='similar'?await knowledge.similar(input):action==='combined'?await knowledge.combined(input):action==='ingest'?await knowledge.ingest(input):await knowledge.list(input);}finally{await knowledge.close();}
   });
   const requireIdentity=()=>{if(!identity)throw new DomainError('账号服务尚未配置。',503,'IDENTITY_UNAVAILABLE');return identity;};
+  // Legacy modeling retirement (plan §2.5): only user-facing writes are frozen. The internal
+  // model-change channel (outbox flush) and the kernel command routes are outside this gate.
+  const legacyMode=legacyModelingMode(config);
+  const assertLegacyWritable=()=>{if(legacyMode!=='writable')throw new DomainError(LEGACY_MODELING_RETIRED_MESSAGE,410,'LEGACY_MODELING_RETIRED');};
   const liveIdentityReadInFlight=new Map<string,Promise<VerifiedIdentity>>();
   function resolveLiveIdentityRead(cookie:string|undefined):Promise<VerifiedIdentity>{
     const service=requireIdentity();
@@ -200,11 +205,16 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     @Get('mirror') mirror(@Req() request:IdentityRequest){return ontologyFor(request).kernelMirrorStatus();}
     @Post('model/publish') @HttpCode(200) async publishModel(@Req() request:IdentityRequest,@Body() input:unknown){
       const b=body(input);if(Object.keys(b).length!==1||!Object.hasOwn(b,'revision'))throw new DomainError('发布请求格式无效。',422,'INVALID_REQUEST');
-      const expected=revision(b.revision),repository=ontologyFor(request),status=await repository.kernelMirrorStatus();
+      const expected=revision(b.revision),repository=ontologyFor(request);let status=await repository.kernelMirrorStatus();
       if(!status.configured)throw new DomainError('语义内核尚未配置。',409,'KERNEL_NOT_CONFIGURED');
       if(status.revision!==expected)throw new DomainError('模型修订已变化，请重新读取。',409,'SEMANTIC_REVISION_CHANGED');
-      if(!status.hasRevision){await repository.ensureModelMirror();await repository.flushModelSync();if(!(await repository.kernelMirrorStatus()).hasRevision)throw new DomainError('内核镜像尚未同步，请稍后重试。',503,'KERNEL_NOT_READY');}
-      return semantic.publishModelVersion(request.identity,config.workspaceId,String(expected));
+      if(!status.hasRevision){await repository.ensureModelMirror();await repository.flushModelSync();status=await repository.kernelMirrorStatus();if(!status.hasRevision)throw new DomainError('内核镜像尚未同步，请稍后重试。',503,'KERNEL_NOT_READY');}
+      // D7: internal revisions are mirrored into the reserved draft version, so publishing the
+      // legacy page's current revision means publishing that resolved version; older deployments
+      // still mirror under the PostgreSQL revision itself.
+      const channel=await repository.internalChannelVersion();
+      const version=channel&&channel.digest===status.digest?channel.version:String(expected);
+      return semantic.publishModelVersion(request.identity,config.workspaceId,version);
     }
     @Post('objects/query') @HttpCode(200) async queryObject(@Req() request:IdentityRequest,@Body() input:unknown){
       if(request.url!=='/api/ontology/objects/query'||Object.keys(request.headers).some(name=>/^x-(?:account|identity|workspace|user|operator|principal|tenant|role)(?:-|$)/i.test(name)))throw new DomainError('对象查询不得声明身份或附加路径。');
@@ -339,14 +349,16 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     if(context.getClass()===OntologyController){
       // Classify the handler selected by Nest, including encoded read-only POST routes.
       const handler=context.getHandler();
-      const read=[OntologyController.prototype.load,OntologyController.prototype.queryObject,OntologyController.prototype.queryMeasure,OntologyController.prototype.lineage,OntologyController.prototype.list,OntologyController.prototype.check,OntologyController.prototype.preview,OntologyController.prototype.localSources,OntologyController.prototype.objectLocalSources].includes(handler as never);
+      const read=[OntologyController.prototype.load,OntologyController.prototype.mirror,OntologyController.prototype.queryObject,OntologyController.prototype.queryMeasure,OntologyController.prototype.lineage,OntologyController.prototype.list,OntologyController.prototype.check,OntologyController.prototype.preview,OntologyController.prototype.localSources,OntologyController.prototype.objectLocalSources].includes(handler as never);
       await sharedFor(request).authorize('ontology',read?'read':'write');
+      if(!read)assertLegacyWritable();
     }
     if(context.getClass()===RecognitionController){
       const read=[RecognitionController.prototype.list,RecognitionController.prototype.get].includes(context.getHandler() as never);
       await sharedFor(request).authorize('ontology',read?'read':'write');
       await sharedFor(request).authorize('data','read');
       if([RecognitionController.prototype.create,RecognitionController.prototype.prepare].includes(context.getHandler() as never))await sharedFor(request).authorize('data','write');
+      if(!read)assertLegacyWritable();
     }
     return true;
   }};

@@ -9,6 +9,7 @@ import {readConfig} from '../src/config.ts';
 import {OntologyRepository} from '../src/ontology/repository.ts';
 import {providerFixture} from './identity-provider-fixture.ts';
 import {stateFixture} from './object-state-fixture.ts';
+import {publishableModelReader} from './application-model-reader-fixture.ts';
 import {parseRecognitionFiles} from '../src/recognition/parser.ts';
 import {persistParsedData} from '../src/data/file-store.ts';
 import {createHttpApplicationService} from '../../frontend/packages/workbench/src/services/http-application-service.ts';
@@ -28,7 +29,7 @@ test('sequential two-field actions reconcile full CAS state through HTTP and act
  for(const url of [saved.databaseUrl,adminSaved.databaseUrl])assert.equal(new URL(url).pathname,'/'+process.env.METAONTOOS_TEST_DATABASE_NAME);
  const provider=await providerFixture(),bootstrapToken=randomUUID(),password='Application-Merged-Fixture-729!';
  const config={...saved,workspaceId:'app-merged-'+randomUUID(),webOrigin:'http://127.0.0.1:3103',auth:{url:provider.url,anonKey:'fixture-anon-key',serviceRoleKey:'fixture-service-key',bootstrapEmail:'admin@example.test',bootstrapTokenHash:createHash('sha256').update(bootstrapToken).digest('hex')}};
- const admin=postgres(adminSaved.databaseUrl,{max:1,onnotice:()=>{}}),app=await createApp(config),repo=new OntologyRepository(config);
+ const modelReader=publishableModelReader(config.workspaceId),admin=postgres(adminSaved.databaseUrl,{max:1,onnotice:()=>{}}),app=await createApp(config,{applicationModelReader:modelReader}),repo=new OntologyRepository(config);
  const servers:ReturnType<typeof createServer>[]=[],oldOrigin=process.env.METAONTOOS_PUBLIC_ORIGIN;let broker:any,service:any,cookie='';
  const listen=async(handler:any)=>{const server=createServer(handler);servers.push(server);await new Promise<void>(r=>server.listen(0,'127.0.0.1',r));return 'http://127.0.0.1:'+(server.address() as any).port;};
  try{
@@ -52,7 +53,7 @@ test('sequential two-field actions reconcile full CAS state through HTTP and act
   model.working.actions=['both','partial'].map(id=>({id,name:id,objectId:'orders',parameters:[],execution:{provider:'platform-property-update',version:1,resourceId:'application',assignments:[{propertyId:'review',value:id==='both'?'待复核':'已复核'},...(id==='both'?[{propertyId:'note',value:'retained-from-first-action'}]:[])],preconditions:[],amount:{kind:'sum',propertyId:'amount'}}}));
   model.working.flows=['both','partial'].map(id=>({id:id+'-flow',name:id,objectId:'orders',steps:[{id:'step',name:id,kind:'action',actionId:id,nextIds:[]}]}));
   let stored=await repo.saveModel(model,0);const check=await repo.check({kind:'object',objectId:'orders'});
-  stored=await repo.command({type:'publish-object',objectId:'orders',version:'1.0',scope:'fixture',changeNote:'two-field regression',reviewToken:check.reviewToken},stored.revision);
+  stored=await repo.command({type:'publish-object',objectId:'orders',version:'1.0',scope:'fixture',changeNote:'two-field regression',reviewToken:check.reviewToken},stored.revision);modelReader.publish(stored);
   const facts=()=>admin`select row_index,values from metaontoos_ontology.recognition_data_rows where workspace_id=${config.workspaceId} order by row_index`;
   const hash=(v:unknown)=>createHash('sha256').update(JSON.stringify(v)).digest('hex'),before=hash(await facts());
   const humanOrigin=await listen(createApplicationApiHandler({config:backendConfig,origin:config.webOrigin,authorize:()=>undefined}));

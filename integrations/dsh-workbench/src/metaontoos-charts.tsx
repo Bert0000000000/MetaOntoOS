@@ -53,7 +53,7 @@ export function AgentChartView({chart,canNavigate,onOpen}:ChartProps){
  return <section className="moo-agent-chart" data-testid="metaontoos-chart" data-chart-kind={chart.chart}>
   <header><h4>{chart.title}</h4>{chart.unit&&<span>单位：{chart.unit}</span>}</header>
   {chart.points.length?<ChartPlot chart={chart} canNavigate={canNavigate} onOpen={onOpen}/>:<p className="moo-agent-chart-empty" role="status">暂无数据；当前范围没有可统计的对象。</p>}
-  <footer><span>{source.label}</span>{source.kind==='ontology-model'?<span>本体草稿 v{source.revision} · 读取于 {new Date(source.readAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})}</span>:<span className="moo-agent-chart-unverified">用户提供或 Agent 整理，未经平台取数核验</span>}{chart.points.some(p=>p.target)&&<span>点击图形、图例或下表对象，在当前聊天上方打开详情抽屉，不离开对话。</span>}</footer>
+  <footer><span>{source.label}</span>{source.kind==='ontology-model'?<span>内核已发布模型 v{source.revision} · 读取于 {new Date(source.readAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})}</span>:<span className="moo-agent-chart-unverified">用户提供或 Agent 整理，未经平台取数核验</span>}{chart.points.some(p=>p.target)&&<span>点击图形、图例或下表对象，在当前聊天上方打开详情抽屉，不离开对话。</span>}</footer>
   <details><summary>查看数据表（{chart.points.length}项）</summary><div className="moo-agent-chart-table"><table><thead><tr><th scope="col">对象 / 类别</th><th scope="col">数值{chart.unit?`（${chart.unit}）`:''}</th></tr></thead><tbody>{chart.points.map((point,index)=><tr key={index}><th scope="row">{point.target?<button type="button" disabled={!canNavigate} onClick={()=>onOpen(point.target!.objectId)} aria-label={`在本页查看对象详情：${point.label}`}>{point.label}</button>:point.label}</th><td>{number(point.value)}</td></tr>)}</tbody></table></div></details>
  </section>;
 }
@@ -67,7 +67,7 @@ export function AgentPathView({path,canNavigate,onOpen}:{path:AgentPath;canNavig
    <li className="moo-agent-path-node"><button type="button" disabled={!canNavigate} onClick={()=>onOpen(node.objectId)} aria-label={`查看对象：${node.label}`}><strong>{node.label}</strong><small>{node.key||node.objectId}</small></button></li>
    {path.edges[index]&&<li className="moo-agent-path-edge"><span>{path.edges[index].label}</span><i aria-hidden="true">{path.edges[index].traversal==='reverse'?'←':'→'}</i></li>}
   </React.Fragment>)}</ol></div>:<p className="moo-agent-path-empty" role="status">{path.message||'当前本体关系定义中没有可用路径。'}</p>}
-  <footer><span>{path.source.label}</span><span>本体草稿 v{path.source.revision} · 读取于 {new Date(path.source.readAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})}</span><span className="moo-agent-path-boundary">这是本体关系定义路径，不代表已核验的业务实例证据；点击节点可查看对象与实际数据实例。</span></footer>
+  <footer><span>{path.source.label}</span><span>内核已发布模型 v{path.source.revision} · 读取于 {new Date(path.source.readAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})}</span><span className="moo-agent-path-boundary">这是本体关系定义路径，不代表已核验的业务实例证据；点击节点可查看对象与实际数据实例。</span></footer>
  </section>;
 }
 
@@ -87,10 +87,10 @@ function DataInstances({instances,onRetry}:{instances:InstanceResult;onRetry:()=
  const ready=instances.status==='ready'?instances:null,rows=ready?.summary.rows||0,total=ready?.summary.totalRows||0;
  const countText=!ready?'—':rows===0?'暂无数据行':ready.summary.sourceRows>=50?`当前显示 ${rows} 条（接口上限 50 条）`:total>rows?`当前页 ${rows} 条 / 共 ${total} 条`:`共 ${rows} 条`;
  return <section className="moo-chart-drawer-section moo-chart-drawer-instances">
-  <div className="moo-chart-drawer-section-heading"><h3>数据实例</h3><span>{ready?`${ready.summary.modeLabel} · ${countText}`:instances.status==='loading'?'正在读取':'—'}</span></div>
-  {instances.status==='loading'&&<div className="moo-chart-drawer-loading" role="status"><span aria-hidden="true"/><p>正在查询该对象关联的实际数据实例…</p></div>}
+  <div className="moo-chart-drawer-section-heading"><h3>数据实例（数据中心提供）</h3><span>{ready?`${ready.summary.modeLabel} · ${countText}`:instances.status==='loading'?'正在读取':'—'}</span></div>
+  {instances.status==='loading'&&<div className="moo-chart-drawer-loading" role="status"><span aria-hidden="true"/><p>正在从数据中心只读查询该对象关联的实际数据实例…</p></div>}
   {instances.status==='error'&&<div className="moo-chart-drawer-state" role="alert"><h3>数据实例暂时不可用</h3><p>{instances.message}</p><button type="button" onClick={onRetry}>重新查询</button></div>}
-  {ready&&<><p className="moo-chart-drawer-instance-note">{countText}。数据按当前账号可读的本体版本与来源绑定读取；没有绑定数据时回退到已入库文件数据。</p><PreviewRecords snapshot={ready.snapshot} object={ready.object} result={ready.result} loadLocalPage={ready.loadLocalPage}/></>}
+  {ready&&<><p className="moo-chart-drawer-instance-note">{countText}。数据由数据中心提供：按当前账号可读的已发布本体版本与来源绑定只读读取；没有绑定数据时回退到已入库文件数据。对象定义来自内核已发布模型。</p><PreviewRecords snapshot={ready.snapshot} object={ready.object} result={ready.result} loadLocalPage={ready.loadLocalPage}/></>}
  </section>;
 }
 /** Pure drawer body, kept separately so its complete data surface can be rendered in verification. */
@@ -102,7 +102,7 @@ export function ChartObjectDrawerContent({objectId,result,instances,onClose,onRe
     <button ref={closeRef} type="button" className="moo-chart-drawer-close" onClick={onClose} aria-label="关闭对象详情抽屉">×</button>
    </header>
    <div className="moo-chart-drawer-body">
-    {result.status==='loading'&&<div className="moo-chart-drawer-loading" role="status"><span aria-hidden="true"/><p>正在读取当前账号可见的已保存对象详情…</p></div>}
+    {result.status==='loading'&&<div className="moo-chart-drawer-loading" role="status"><span aria-hidden="true"/><p>正在读取当前账号可见的内核已发布模型对象详情…</p></div>}
     {result.status==='missing'&&<div className="moo-chart-drawer-state" role="status"><h3>对象已移除或不在可查看范围</h3><p>图表可能来自较早的修订。当前抽屉不会跳转到其他页面，也不会展示未经授权的数据。</p><button type="button" onClick={onRetry}>重新读取</button></div>}
     {result.status==='error'&&<div className="moo-chart-drawer-state" role="alert"><h3>对象详情暂时不可用</h3><p>{result.message}</p><button type="button" onClick={onRetry}>重新读取</button></div>}
     {result.status==='ready'&&(()=>{const detail=result.detail;return <>
@@ -115,7 +115,7 @@ export function ChartObjectDrawerContent({objectId,result,instances,onClose,onRe
       {([['properties','属性'],['relations','关系'],['actions','动作'],['flows','编排'],['bindings','来源绑定']] as const).map(([key,label])=><div key={key}><strong>{detail.counts[key]}</strong><span>{label}</span></div>)}
      </div>
      <section className="moo-chart-drawer-section">
-      <h3>本体基本信息</h3>
+      <h3>本体基本信息 · 内核已发布模型</h3>
       <dl className="moo-chart-drawer-facts">
        <div><dt>组织路径</dt><dd>{detail.parentPath.join(' / ')||'根对象'}</dd></div>
        <div><dt>对象编码</dt><dd>{detail.key||'未设置'}</dd></div>
@@ -144,7 +144,7 @@ export function ChartObjectDrawerContent({objectId,result,instances,onClose,onRe
       {!detail.semanticRefs.length?<EmptyGroup>当前对象没有对象级语义引用；属性仍可单独引用语义与口径。</EmptyGroup>:<ul className="moo-chart-drawer-tags is-list">{detail.semanticRefs.map(value=><li key={`${value.id}@${value.version}`}>{value.label}</li>)}</ul>}
      </section>
      </details>
-     <footer className="moo-chart-drawer-source"><span>来源：当前账号可读的已保存本体草稿 · 修订 v{detail.revision}</span><span>刷新读取于 {timeText(result.loadedAt)}</span></footer>
+     <footer className="moo-chart-drawer-source"><span>来源：当前账号可读的内核已发布模型 · 修订 v{detail.revision}</span><span>刷新读取于 {timeText(result.loadedAt)}</span></footer>
     </>;})()}
    </div>
   </aside>

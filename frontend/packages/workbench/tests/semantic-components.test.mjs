@@ -94,3 +94,28 @@ test('object search queries the whole published set and renders projected fields
  assert.equal(calls.at(-1).search,'装配');assert.equal(calls.at(-1).page,1);
  assert.equal(dataText(view.tree).includes('设备一'),false);assert.match(dataText(view.tree),/车间一/);view.unmount();
 });
+const publishedModel={schemaVersion:2,working:{
+ objects:[{id:'device',name:'设备',key:'device',parentId:'',description:'',identifier:'',lifecycle:[],semanticRefs:[],properties:[{id:'p1',name:'编号',key:'code',type:'string',origin:'source',required:true,description:''}]}],
+ relations:[],actions:[],flows:[],bindings:[{id:'b1',objectId:'device',name:'设备映射',sourceId:'s1',sourceEntity:'rows',mappings:[{propertyId:'p1',sourceField:'code'}]}],rules:[],identityRules:[],valueRules:[],
+ measures:[{id:'m1',objectId:'device',propertyId:'p1',name:'金额合计',aggregation:'sum'}],
+},sources:[{id:'s1',name:'CRM'}],semantics:{items:[]},releases:[]};
+const publishedDefinition={modelId:'supply',version:'1',objectTypes:[{id:'device',properties:[]}],relationTypes:[],sections:{source:publishedModel}};
+test('property lineage reads the selected kernel published model and keeps the read-only attribution',async()=>{
+ const reads=[],kernel={async model(modelId,version,revision,signal){reads.push({modelId,version,revision});return{definition:publishedDefinition,revision:7,status:'published',digest:'a'.repeat(64)};},async operation(){return null;},async models(){throw Error('unused');}};
+ const view=driver.mount(driver.SemanticDataExplorer,{service:service(),kernel});await view.flush();
+ dataButton(view.tree,'device').props.onClick();await view.flush();
+ assert.deepEqual(reads,[{modelId:'supply',version:'1',revision:undefined}]);
+ const text=dataText(view.tree);assert.match(text,/属性来源映射/);assert.match(text,/只读 · 内核已发布模型 1/);assert.match(text,/CRM/);assert.match(text,/rows · code/);assert.match(text,/金额合计\(sum\)/);
+ view.unmount();
+});
+test('property lineage reports an archived object or denied model read instead of falling back to the legacy draft',async()=>{
+ const archived={async model(){return{definition:{...publishedDefinition,sections:{source:{...publishedModel,working:{...publishedModel.working,objects:[],bindings:[],measures:[]}}}},revision:7,status:'published',digest:'a'.repeat(64)};}};
+ const missing=driver.mount(driver.SemanticDataExplorer,{service:service(),kernel:archived});await missing.flush();
+ dataButton(missing.tree,'device').props.onClick();await missing.flush();
+ assert.match(dataText(missing.tree),/OBJECT_NOT_FOUND/);assert.match(dataText(missing.tree),/没有此对象/);
+ missing.unmount();
+ const denied=driver.mount(driver.SemanticDataExplorer,{service:service(),kernel:{async model(){throw Object.assign(Error('当前身份没有此操作的权限。'),{status:403,code:'FORBIDDEN'});}}});await denied.flush();
+ dataButton(denied.tree,'device').props.onClick();await denied.flush();
+ assert.match(dataText(denied.tree),/FORBIDDEN/);assert.match(dataText(denied.tree),/403/);
+ denied.unmount();
+});

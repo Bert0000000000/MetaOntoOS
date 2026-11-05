@@ -21,7 +21,7 @@ function route(path,isKernel){
   if(m&&uuid(m[1]))return{kind:m[2]?'mapping-action':'static',method:m[2]?'POST':'GET',runId:m[1]};return undefined;
  }
  if(!isKernel){if(path==='/status'||path==='/catalog')return{kind:'static',method:'GET'};if(path==='/objects'||path==='/relations')return{kind:'page',method:'GET'};if(path==='/paths')return{kind:'paths',method:'GET'};const m=/^\/(objects|relations)\/([^/]+)$/.exec(path);if(m&&segment(m[2])!==undefined)return{kind:'detail',method:'GET'};}
- else{if(path==='/models')return{kind:'models',method:'GET'};if(path==='/commands')return{kind:'command',method:'POST'};const m=/^\/models\/([^/]+)\/versions\/([^/]+)(\/check)?$/.exec(path);if(m&&segment(m[1])!==undefined&&segment(m[2])!==undefined)return{kind:m[3]?'model-check':'detail',method:m[3]?'POST':'GET'};const op=/^\/operations\/([^/]+)$/.exec(path);if(op&&segment(op[1])!==undefined)return{kind:'static',method:'GET'};}
+ else{if(path==='/models')return{kind:'models',method:'GET'};if(path==='/models/active')return{kind:'active-model',method:'GET'};if(path==='/commands')return{kind:'command',method:'POST'};const m=/^\/models\/([^/]+)\/versions\/([^/]+)(\/check)?$/.exec(path);if(m&&segment(m[1])!==undefined&&segment(m[2])!==undefined)return{kind:m[3]?'model-check':'detail',method:m[3]?'POST':'GET'};const op=/^\/operations\/([^/]+)$/.exec(path);if(op&&segment(op[1])!==undefined)return{kind:'static',method:'GET'};}
  return undefined;
 }
 function validQuery(kind,raw){
@@ -109,6 +109,18 @@ function validMappingResult(value,runId){
  if(value.state==='committed')return exact(value,['state','operationId','receipt'])&&exact(value.receipt,['kind','entityId','revision'])&&value.receipt.kind==='materializeObjects'&&value.receipt.entityId===runId&&value.receipt.revision===1;
  return validCommandResult(value,{operationId:'mapping-'+runId});
 }
+/** A directory entry the active-model adapter is willing to act on; anything else is ignored. */
+function activeModelEntry(value){
+ if(!object(value)||!id(value.modelId)||!id(value.version)||!count(value.revision)||value.revision<1||!digest(value.digest)||typeof value.active!=='boolean'||!['draft','published'].includes(value.status))return null;
+ return {modelId:value.modelId,version:value.version,revision:value.revision,digest:value.digest,status:value.status,active:value.active};
+}
+/** Strict published ModelRecord binding: definition identity, revision and digest must all agree. */
+function activeModelRecord(value,workspaceId,selected){
+ if(!object(value)||!object(value.definition)||!count(value.revision)||value.revision<1||value.status!=='published'||!digest(value.digest))return false;
+ const definition=value.definition;
+ return object(definition)&&definition.modelId===workspaceId&&id(definition.modelId)&&id(definition.version)&&Array.isArray(definition.objectTypes)&&Array.isArray(definition.relationTypes)
+  &&selected.modelId===definition.modelId&&selected.version===definition.version&&selected.revision===value.revision&&selected.digest===value.digest;
+}
 /** Fixed account-only transport. Backend injects workspace and derives every permission. */
 export function createSemanticApiHandler({config,authorize,origin,timeoutMs=15000}){
  return async(req,res)=>{
@@ -135,6 +147,45 @@ export function createSemanticApiHandler({config,authorize,origin,timeoutMs=1500
    res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
    res.end(JSON.stringify({state:'unknown',operationId,reconciliationRequired:true}));
   };
+  /**
+   * Read-only adapter for the workspace's active published model.
+   *
+   * No new backend kernel route is introduced: the adapter composes the existing model directory
+   * (`GET /api/ontology/kernel/models`) with the immutable version read. The workspace/model identity
+   * is the host's private configuration, never a browser query parameter, and every permission is
+   * still derived by the backend from the forwarded session. Resolves to the validated ModelRecord, or
+   * `undefined` when this function already wrote the response.
+   */
+  const readActiveModel=async()=>{
+   const workspaceId=config.workspaceId;
+   if(!id(workspaceId))return finish(503,'本体数据入口尚未绑定工作区模型。');
+   const read=async path=>{
+    const response=await fetch(config.origin+path,{method:'GET',credentials:'omit',headers:{Authorization:`Bearer ${config.token}`,Accept:'application/json',Cookie:cookie,Origin:callerOrigin},redirect:'error',signal});
+    const parts=[];let size=0;for await(const part of response.body??[]){size+=part.length;if(size>2*1024*1024){abort.abort();return null;}parts.push(part);}
+    if(response.headers.get('content-type')?.split(';',1)[0].trim().toLowerCase()!=='application/json')return null;
+    try{const value=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(parts)));return safeJson(value)?{status:response.status,value}:null;}catch{return null;}
+   };
+   let selected;
+   // A workspace may expose several model ids; only the one named by the private workspace binding is
+   // the workbench model, so no active pointer is ever guessed from ordering. The directory is bounded
+   // so a hostile catalog cannot keep this read open.
+   for(let page=1;page<=10&&!selected;page++){
+    const directory=await read('/api/ontology/kernel/models?page='+page+'&pageSize=50');
+    if(!directory)return finish(502,'本体数据服务响应无效。');
+    if(directory.status!==200)return finish([401,403,404].includes(directory.status)?directory.status:502,'当前账号无法读取已发布模型目录。');
+    const body=directory.value;
+    if(!object(body)||body.engine!=='neo4j'||!Array.isArray(body.items)||!object(body.pagination)||!count(body.pagination.totalPages))return finish(502,'本体数据服务响应无效。');
+    for(const raw of body.items){const entry=activeModelEntry(raw);if(entry&&entry.modelId===workspaceId&&entry.active&&entry.status==='published'){selected=entry;break;}}
+    if(page>=body.pagination.totalPages)break;
+   }
+   if(!selected)return finish(404,'当前工作区没有可读取的已发布 active 模型。');
+   if(abort.signal.aborted)return;
+   const detail=await read('/api/ontology/kernel/models/'+encodeURIComponent(selected.modelId)+'/versions/'+encodeURIComponent(selected.version));
+   if(!detail)return finish(502,'本体数据服务响应无效。');
+   if(detail.status!==200)return finish([401,403,404].includes(detail.status)?detail.status:502,'active 模型版本不可读取。');
+   if(!activeModelRecord(detail.value,workspaceId,selected))return finish(502,'本体数据服务响应与工作区模型不一致。');
+   return detail.value;
+  };
   try{
    let body;if(['command','model-check','mapping-check','mapping-action'].includes(target.kind)){
     if(String(req.headers['content-type']??'').split(';',1)[0].trim().toLowerCase()!=='application/json')return finish(415,'请使用 JSON 业务请求。');
@@ -147,6 +198,15 @@ export function createSemanticApiHandler({config,authorize,origin,timeoutMs=1500
     else{if(!exact(value,['revision'])||!count(value.revision))return finish(400,'对象映射执行字段无效。');operationId='mapping-'+target.runId;}
    }
    const nextRejected=authorize(req);if(nextRejected!==undefined)return finish(nextRejected,'当前工作台授权已失效。');
+   if(target.kind==='active-model'){
+    const value=await readActiveModel();
+    if(value===undefined)return;
+    // Recheck admission after the read, exactly like the generic read path below.
+    const finalRejected=authorize(req);if(finalRejected!==undefined)return finish(finalRejected,'当前工作台授权已失效。');
+    if(res.destroyed||res.writableEnded)return;
+    res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+    res.end(JSON.stringify(value));return;
+   }
    dispatched=target.kind==='command'||target.kind==='mapping-action';
    const response=await fetch(config.origin+(isKernel?'/api/ontology/kernel':'/api/data/semantic')+suffix,{method:req.method,credentials:'omit',headers:{Authorization:`Bearer ${config.token}`,Accept:'application/json',Cookie:cookie,...(body?{'Content-Type':'application/json',Origin:callerOrigin}:{})},body,redirect:'error',signal});
    if(!response.ok)knownHttpStatus=response.status;

@@ -29,7 +29,7 @@ export async function readOntologyApiConfig(packageRoot) {
   try { config = JSON.parse(await readFile(file,'utf8')); } catch(error) { if(error.code==='ENOENT') return null; throw new Error('Ontology service private configuration is unreadable.'); }
   if (!config || !Number.isInteger(config.port) || config.port < 1024 || config.port > 65535 || typeof config.apiToken !== 'string' || config.apiToken.length < 32 || !/^[A-Za-z0-9_-]{1,100}$/.test(config.workspaceId) || !/^[A-Za-z0-9_-]{1,100}$/.test(config.operatorId)) throw new Error('Business service private configuration does not identify a bound operator workspace.');
   if (config.auth !== undefined && (!config.auth || typeof config.auth !== 'object' || Array.isArray(config.auth))) throw new Error('Account service private configuration is invalid.');
-  return {origin:`http://127.0.0.1:${config.port}`,token:config.apiToken,...(config.auth === undefined ? {} : {authMode:'account',...(/^[a-f0-9]{64}$/.test(config.auth.bootstrapTokenHash??'')?{bootstrapTokenHash:config.auth.bootstrapTokenHash}:{})})};
+  return {origin:`http://127.0.0.1:${config.port}`,token:config.apiToken,workspaceId:config.workspaceId,...(config.auth === undefined ? {} : {authMode:'account',...(/^[a-f0-9]{64}$/.test(config.auth.bootstrapTokenHash??'')?{bootstrapTokenHash:config.auth.bootstrapTokenHash}:{})})};
 }
 /** Forward one application session, never the official dsh or caller identity cookies. */
 export function sessionCookieHeader(req) {

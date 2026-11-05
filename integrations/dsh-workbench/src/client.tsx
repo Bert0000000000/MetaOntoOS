@@ -34,8 +34,13 @@ import { registerPlatformTheme } from './framework/theme';
 import { PlatformIcon } from './icons.mjs';
 import { WorkbenchUIProvider } from '../../../frontend/packages/workbench/src/ui/WorkbenchUI';
 import { OntologyPage } from '../../../frontend/packages/workbench/src/features/ontology/OntologyPage';
+import { LegacyArchivePage } from '../../../frontend/packages/workbench/src/features/ontology/archive/LegacyArchivePage';
 import { OntologyCenterPage } from '../../../frontend/packages/workbench/src/features/ontology/kernel/OntologyCenterPage';
 import { createHttpOntologyKernelService } from '../../../frontend/packages/workbench/src/services/http-ontology-kernel-service';
+import {record as kernelRecord,count as kernelCount,digest as kernelDigest,identifier as kernelIdentifier} from '../../../frontend/packages/workbench/src/services/model-contract-validation';
+import {workbenchModelFromDefinition} from '../../../frontend/packages/workbench/src/services/ontology-workbench-projection';
+import type {ModelDefinition} from '../../../frontend/packages/workbench/src/contracts/ontology-kernel';
+import type {OntologySnapshot} from '../../../frontend/packages/workbench/src/contracts/ontology';
 import { ModelWorkspaceSession, bindModelWorkspaceReloadProtection } from '../../../frontend/packages/workbench/src/features/ontology/kernel/workspace-state';
 import modelWorkspaceStyles from '../../../frontend/packages/workbench/src/features/ontology/kernel/model-workspace.css';
 import { createHttpOntologyServices } from '../../../frontend/packages/workbench/src/services/http-ontology-service';
@@ -73,6 +78,30 @@ import {PERSONAL_WORKSPACE_PATH, PERSONAL_WORKSPACE_TITLE} from './personal-work
 export const inject = [...new Set([...workbenchInject, 'theme','uiSession','workspaces','uiWorkspace','sessions','remote','remote.session','remote.agentPresets'])];
 const HOME = 'metaontoos-home' as MainPanelId;
 const WEBSITE = 'metaontoos-website' as MainPanelId;
+const KERNEL_ACTIVE_MODEL = '/metaontoos-platform/ontology-kernel-api/models/active';
+const modelError = (message: string, code: string, status?: number) => Object.assign(Error(message), { code, ...(status === undefined ? {} : { status }) });
+/**
+ * Read the kernel's active published model through the fixed host adapter (host composes the existing
+ * kernel directory + immutable version read; the browser never learns credentials, workspace or
+ * model identities). The returned snapshot is the shape the chart drawer and home orbit already
+ * consume, but its definition comes from the kernel instead of the frozen PostgreSQL copy.
+ */
+async function loadActiveKernelSnapshot(fetcher: typeof fetch, signal?: AbortSignal): Promise<OntologySnapshot> {
+  const response = await fetcher(KERNEL_ACTIVE_MODEL, { method: 'GET', credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' }, redirect: 'error', signal });
+  if (!response.ok) {
+    let message = `内核已发布模型读取失败（${response.status}）。`;
+    try { const value = await response.json() as unknown; if (kernelRecord(value) && typeof value.message === 'string') message = value.message; } catch { /* keep the status message */ }
+    throw modelError(message, 'KERNEL_MODEL_UNAVAILABLE', response.status);
+  }
+  if (response.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase() !== 'application/json') throw modelError('内核已发布模型响应无效。', 'KERNEL_MODEL_INVALID');
+  let value: unknown;
+  try { value = await response.json(); } catch { throw modelError('内核已发布模型响应无效。', 'KERNEL_MODEL_INVALID'); }
+  if (!kernelRecord(value) || !kernelRecord(value.definition) || !kernelCount(value.revision) || value.status !== 'published' || !kernelDigest(value.digest)
+    || !kernelIdentifier(value.definition.modelId) || !Array.isArray(value.definition.objectTypes) || !Array.isArray(value.definition.relationTypes)) throw modelError('内核已发布模型响应无效。', 'KERNEL_MODEL_INVALID');
+  let model;
+  try { model = workbenchModelFromDefinition(value.definition as ModelDefinition); } catch { throw modelError('内核已发布模型定义无法还原。', 'KERNEL_MODEL_INVALID'); }
+  return { schemaVersion: 1, revision: value.revision, updatedAt: new Date().toISOString(), source: 'database', model };
+}
 
 export function apply(ctx: Context) {
   registerPlatformTheme(ctx);
@@ -159,17 +188,17 @@ export function apply(ctx: Context) {
     const fetch = createIdentityFetch(() => identity, globalThis.fetch.bind(globalThis), () => generation === current);
     const kernel=createHttpOntologyKernelService({fetch}),modelWorkspace=new ModelWorkspaceSession(kernel),application=createHttpApplicationService({fetch});
     const stopModelReloadProtection=bindModelWorkspaceReloadProtection(modelWorkspace,window);
-    return { kernel,modelWorkspace,application,dispose(){stopModelReloadProtection();modelWorkspace.dispose();application.dispose();}, query:createHttpObjectQueryService({fetch}), data:createHttpDataService({fetch}), semantic:createHttpSemanticDataService({fetch}), records:createHttpPlatformRecordsService({fetch}), dataMapping:createHttpDataMappingService({fetch}), dataIntegration:createHttpDataIntegrationService({fetch}), ai:createHttpAiService({fetch}),knowledge:createHttpKnowledgeService({fetch}), employeeRuntime:createEmployeeRuntimeDirectory({catalog:()=>ctx.remote.session.modelCatalog(),current:()=>generation===current,openWorkbench:()=>ctx.layout.selectPanel(HOME),presetCatalog:()=>ctx.remote.agentPresets.list(),presetStatus:async()=>{const response=await fetch('/metaontoos-platform/dsh-runtime',{credentials:'same-origin'});if(!response.ok)throw Error('预设状态不可用。');return response.json();},startPreset:()=>startMetaOntoOSConversation(ctx,{current:()=>generation===current})}), recognition:createHttpRecognitionService({fetch}), ontology: createHttpOntologyServices({ fetch, onSnapshot: snapshot => { if (generation === current) publishLiveOntology(snapshot); } }), shared: createHttpSharedService({ fetch }) };
+    return { kernel,modelWorkspace,application,dispose(){stopModelReloadProtection();modelWorkspace.dispose();application.dispose();},modelSnapshot:async(signal?:AbortSignal)=>{const snapshot=await loadActiveKernelSnapshot(fetch,signal);publishLiveOntology(snapshot);return snapshot;}, query:createHttpObjectQueryService({fetch}), data:createHttpDataService({fetch}), semantic:createHttpSemanticDataService({fetch}), records:createHttpPlatformRecordsService({fetch}), dataMapping:createHttpDataMappingService({fetch}), dataIntegration:createHttpDataIntegrationService({fetch}), ai:createHttpAiService({fetch}),knowledge:createHttpKnowledgeService({fetch}), employeeRuntime:createEmployeeRuntimeDirectory({catalog:()=>ctx.remote.session.modelCatalog(),current:()=>generation===current,openWorkbench:()=>ctx.layout.selectPanel(HOME),presetCatalog:()=>ctx.remote.agentPresets.list(),presetStatus:async()=>{const response=await fetch('/metaontoos-platform/dsh-runtime',{credentials:'same-origin'});if(!response.ok)throw Error('预设状态不可用。');return response.json();},startPreset:()=>startMetaOntoOSConversation(ctx,{current:()=>generation===current})}), recognition:createHttpRecognitionService({fetch}), ontology: createHttpOntologyServices({ fetch }), shared: createHttpSharedService({ fetch }) };
   }
   let currentServices = services();
   ctx.effect(()=>()=>currentServices.dispose());
   let ontologyServices = currentServices.ontology, sharedService = currentServices.shared;
-  configureLiveOntology(signal => ontologyServices.ontology.load(signal));
+  configureLiveOntology(signal => currentServices.modelSnapshot(signal));
   let signOut: () => Promise<void> = async () => {};
   const listeners = new Set<() => void>();
   const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
   const useIdentity = () => useSyncExternalStore(subscribe, () => identity);
-  registerMetaOntoOSChartViews(ctx,{subscribe,identityKey:()=>identity?platformIdentityKey(identity)+'@'+generation:undefined,loadSnapshot:signal=>ontologyServices.ontology.load(signal),preview:(request,signal)=>ontologyServices.modeling.preview(request,signal)});
+  registerMetaOntoOSChartViews(ctx,{subscribe,identityKey:()=>identity?platformIdentityKey(identity)+'@'+generation:undefined,loadSnapshot:signal=>currentServices.modelSnapshot(signal),preview:(request,signal)=>ontologyServices.modeling.preview(request,signal)});
   const updateIdentity = (next: PlatformIdentity | null) => {
     if (platformIdentityKey(identity) === platformIdentityKey(next) && identity?.label === next?.label && identity?.email === next?.email && identity?.expiresAt === next?.expiresAt) return;
     if (platformIdentityKey(identity) !== platformIdentityKey(next)) {
@@ -261,7 +290,7 @@ export function apply(ctx: Context) {
     const user = useIdentity();
     if (!user) return <div aria-busy="true" />;
     return <WorkbenchUIProvider value={{ Button, Input, Modal, Icon: PlatformIcon }}>
-      <ApplicationCapabilityContext.Provider value={currentServices.application}><OntologyCenterPage key={platformIdentityKey(user)} service={currentServices.kernel} session={currentServices.modelWorkspace} identityKey={platformIdentityKey(user)+'@'+generation} legacy={<OntologyPage service={ontologyServices.ontology} draftService={ontologyServices.drafts} modeling={ontologyServices.modeling} recognition={currentServices.recognition} sessionId={accountSessionId(user, sessionId)} />} /></ApplicationCapabilityContext.Provider>
+      <ApplicationCapabilityContext.Provider value={currentServices.application}><OntologyCenterPage key={platformIdentityKey(user)} service={currentServices.kernel} session={currentServices.modelWorkspace} identityKey={platformIdentityKey(user)+'@'+generation} legacy={<OntologyPage service={ontologyServices.ontology} draftService={ontologyServices.drafts} modeling={ontologyServices.modeling} recognition={currentServices.recognition} sessionId={accountSessionId(user, sessionId)} />} archive={<LegacyArchivePage service={ontologyServices.ontology} draftService={ontologyServices.drafts} recognition={currentServices.recognition} />} /></ApplicationCapabilityContext.Provider>
     </WorkbenchUIProvider>;
   }
   function PlatformAi(){const user=useIdentity();if(!user)return <div aria-busy="true"/>;return <WorkbenchUIProvider value={{Button,Input,Modal,Icon:PlatformIcon}}><AiHubPage key={platformIdentityKey(user)} service={currentServices.ai} runtime={currentServices.employeeRuntime} knowledge={currentServices.knowledge}/></WorkbenchUIProvider>;}

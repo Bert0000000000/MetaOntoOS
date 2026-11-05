@@ -1,8 +1,9 @@
 import React,{useEffect,useRef,useState} from 'react';
 import type {SemanticDataService,SemanticCatalog,SemanticStatus,SemanticPage,SemanticObject,SemanticRelation,SemanticModelRef,SemanticPaths} from '../../contracts/semantic-data.ts';
-import type {OntologyService,OntologyLineage} from '../../contracts/ontology.ts';
+import type {OntologyModel,OntologyLineage,OntologyService} from '../../contracts/ontology.ts';
 import type {OntologyKernelService} from '../../contracts/ontology-kernel.ts';
 import type {PlatformRecordsService} from '../../contracts/platform-records.ts';
+import {workbenchModelFromDefinition} from '../../services/ontology-workbench-projection.ts';
 import {useWorkbenchUI} from '../../ui/WorkbenchUI';
 import {PlatformRecordsPanel} from './PlatformRecordsPanel';
 
@@ -13,8 +14,34 @@ const errorText=(error:unknown)=>{const e=error as {message?:string;code?:string
 const aborted=(error:unknown)=>(error as {name?:string})?.name==='AbortError';
 const entryId=(entry:Entry)=>'objectId' in entry?entry.objectId:entry.relationId;
 const matchModel=(a:SemanticModelRef,b:SemanticModelRef)=>a.modelId===b.modelId&&a.version===b.version&&a.digest===b.digest;
+interface LineageBinding{objectId?:string;sourceId?:string;sourceEntity?:string;mappings?:{propertyId?:string;sourceField?:string}[]}
+interface LineageMeasure{id?:string;objectId?:string;propertyId?:string;name?:string;aggregation?:string}
+/**
+ * Column-level source mapping derived from the kernel's published model definition.
+ *
+ * The old `/api/ontology/lineage` endpoint read the legacy PostgreSQL working copy. The data center
+ * now reads the same published definition the semantic explorer already uses, keeps the page read-only,
+ * and lets the kernel's `model:read` authorization decide visibility (this derivation never widens it).
+ */
+function publishedObjectLineage(model:OntologyModel,modelVersion:string|null,revision:number,objectId:string):OntologyLineage{
+ const working=model.working,object=working.objects.find(candidate=>candidate.id===objectId);
+ if(!object)throw Object.assign(Error('所选已发布模型中没有此对象，可能已归档或版本已切换。'),{code:'OBJECT_NOT_FOUND'});
+ const bindings=(working.bindings??[]) as LineageBinding[],measures=(working.measures??[]) as LineageMeasure[],sources=((model as unknown as {sources?:{id?:string;name?:string}[]}).sources??[]);
+ const sourceName=(id:unknown)=>{const source=sources.find(item=>item.id===id);return typeof source?.name==='string'?source.name:String(id);};
+ const properties=object.properties.map(property=>{
+  const mapped:{sourceName:string;sourceEntity:string;sourceField:string}[]=[];
+  for(const binding of bindings)if(binding.objectId===objectId)for(const mapping of binding.mappings??[])if(mapping.propertyId===property.id)mapped.push({sourceName:sourceName(binding.sourceId),sourceEntity:String(binding.sourceEntity??''),sourceField:String(mapping.sourceField??'')});
+  const measured=measures.filter(measure=>measure.objectId===objectId&&measure.propertyId===property.id).map(measure=>({measureId:String(measure.id),name:typeof measure.name==='string'?measure.name:String(measure.id),aggregation:String(measure.aggregation)}));
+  return {propertyId:property.id,name:typeof property.name==='string'?property.name:String(property.id),type:typeof property.type==='string'?property.type:'string',origin:typeof property.origin==='string'?property.origin:'source',sources:mapped,measures:measured};
+ });
+ return {objectId,objectName:typeof object.name==='string'?object.name:objectId,mode:'published',modelVersion,revision,properties};
+}
 
-/** Read-only data execution surface; definitions remain in the ontology center. */
+
+/** Read-only data execution surface; definitions remain in the ontology center.
+ * `ontology` is the legacy service kept only so existing mounts keep a stable prop surface; lineage now
+ * reads the kernel published model through `kernel`. Remove the unused prop with the Phase 4 legacy
+ * read endpoints retirement. */
 export function SemanticDataExplorer({service,ontology,records,kernel,identityKey,onOpenDataset}:{service:SemanticDataService;ontology?:OntologyService;records?:PlatformRecordsService;kernel?:OntologyKernelService;identityKey?:string;onOpenDataset?:(id:string)=>void}){
  const {Button,Input}=useWorkbenchUI();
  const identity=useRef({service,identityKey,generation:0});
@@ -90,12 +117,20 @@ export function SemanticDataExplorer({service,ontology,records,kernel,identityKe
  },[owner,service,selectedModel,pathRequest,catalog?.dataRevision]);
 
   useEffect(()=>{
-   if(!ontology||!q.typeId)return;
+   if(!kernel||!q.typeId||!selectedModel)return;
    const abort=new AbortController();let active=true;
    setLineage({owner,objectId:q.typeId});
-   void ontology.lineage({objectId:q.typeId,mode:'draft'},abort.signal).then(value=>{if(active&&identity.current===owner)setLineage({owner,objectId:q.typeId,value});},error=>{if(active&&identity.current===owner&&!aborted(error))setLineage({owner,objectId:q.typeId,error:errorText(error)});});
+   void (async()=>{
+    try{
+     const record=await kernel.model(selectedModel.model.modelId,selectedModel.model.version,undefined,abort.signal);
+     if(!active||identity.current!==owner)return;
+     if(!record)throw Object.assign(Error('所选已发布模型版本不可读取，请重新读取目录。'),{code:'MODEL_NOT_FOUND'});
+     const published=workbenchModelFromDefinition(record.definition);
+     setLineage({owner,objectId:q.typeId,value:publishedObjectLineage(published,selectedModel.model.version,record.revision,q.typeId)});
+    }catch(error){if(active&&identity.current===owner&&!aborted(error))setLineage({owner,objectId:q.typeId,error:errorText(error)});}
+   })();
    return()=>{active=false;abort.abort();};
-  },[owner,ontology,q.typeId,epoch]);
+  },[owner,kernel,q.modelIndex,q.typeId,epoch]);
 
  const queryPaths=(event:React.FormEvent)=>{
   event.preventDefault();
@@ -127,7 +162,7 @@ export function SemanticDataExplorer({service,ontology,records,kernel,identityKe
     <label>每页<select name="semantic-page-size" value={q.pageSize} onChange={event=>updateQuery({pageSize:Number(event.target.value)})}>{[10,20,50].map(size=><option key={size} value={size}>{size}</option>)}</select></label>
    </div>
    <div className="moo-dc-type-tabs" role="group" aria-label="对象类型"><Button size="sm" variant={q.typeId===''?'primary':'ghost'} aria-pressed={q.typeId===''} onClick={()=>updateQuery({typeId:''})}>全部类型</Button>{types.map(t=><Button key={t.id} size="sm" variant={q.typeId===t.id?'primary':'ghost'} aria-pressed={q.typeId===t.id} onClick={()=>updateQuery({typeId:t.id})}>{t.id}</Button>)}</div>
-   {ontology&&q.typeId&&<section className="moo-lineage moo-dc-panel" aria-label="属性来源映射"><h3>属性来源映射 · 列级血缘</h3>{currentLineage?.error&&<p role="alert" className="moo-semantic-error">{currentLineage.error}</p>}{!currentLineage&&<p role="status">正在读取来源映射…</p>}{currentLineage?.value&&<dl className="moo-mapping-facts">{currentLineage.value.properties.map(p=><React.Fragment key={p.propertyId}><dt>{p.name}<small> · {p.propertyId} · {p.type}</small></dt><dd>{p.sources.length?p.sources.map(s=>`${s.sourceName} · ${s.sourceEntity} · ${s.sourceField}`).join('；'):'无来源映射'}{p.measures.length?` · 度量：${p.measures.map(m=>`${m.name}(${m.aggregation})`).join('、')}`:''}</dd></React.Fragment>)}</dl>}</section>}
+   {kernel&&q.typeId&&selectedModel&&<section className="moo-lineage moo-dc-panel" aria-label="属性来源映射"><h3>属性来源映射 · 列级血缘 <small>只读 · 内核已发布模型 {selectedModel.model.version}</small></h3>{currentLineage?.error&&<p role="alert" className="moo-semantic-error">{currentLineage.error}</p>}{!currentLineage&&<p role="status">正在读取已发布模型的来源映射…</p>}{currentLineage?.value&&<dl className="moo-mapping-facts">{currentLineage.value.properties.map(p=><React.Fragment key={p.propertyId}><dt>{p.name}<small> · {p.propertyId} · {p.type}</small></dt><dd>{p.sources.length?p.sources.map(s=>`${s.sourceName} · ${s.sourceEntity} · ${s.sourceField}`).join('；'):'无来源映射'}{p.measures.length?` · 度量：${p.measures.map(m=>`${m.name}(${m.aggregation})`).join('、')}`:''}</dd></React.Fragment>)}</dl>}</section>}
    <form className="moo-dc-object-search" aria-label="搜索业务对象" onSubmit={event=>{event.preventDefault();updateQuery({search:terms.trim(),page:1});}}><span>搜索全部已发布记录</span><div className="moo-dc-object-search-row"><Input name="semantic-search" aria-label="搜索业务对象" placeholder="按编号、名称或字段值" maxLength={100} value={terms} onChange={event=>setTerms(event.target.value)}/><Button size="sm" variant="outline" type="submit">搜索</Button>{q.search&&<Button size="sm" variant="ghost" type="button" onClick={()=>{setTerms('');updateQuery({search:'',page:1});}}>清除</Button>}</div>{q.search&&<small>当前按「{q.search}」过滤全部记录</small>}</form>
    <p className="moo-semantic-revision">数据修订 {page?.dataRevision??catalog.dataRevision} · 授权修订 {page?.authorizationRevision??catalog.authorizationRevision}</p>
    {visible?.error&&<p role="alert" className="moo-semantic-error">{visible.error}。请重新读取以核对当前权限与数据修订。</p>}

@@ -113,12 +113,12 @@ test('private account settings select server mode without returning provider cre
   t.after(async () => { if (previous === undefined) delete process.env.METAONTOOS_ONTOLOGY_CONFIG; else process.env.METAONTOOS_ONTOLOGY_CONFIG = previous; await rm(root, { recursive: true, force: true }); });
   const privateConfig = { port: 3104, apiToken: 'fixture-server-credential-that-is-long-enough', workspaceId: 'workspace', operatorId: 'operator', auth: { url: 'https://provider.example', anonKey: 'fixture-anon-key', serviceRoleKey: 'fixture-service-key', bootstrapEmail: 'admin@example.com', bootstrapTokenHash: 'fixture-hash' } };
   await writeFile(file, JSON.stringify(privateConfig));
-  assert.deepEqual(await readOntologyApiConfig(root), { origin: 'http://127.0.0.1:3104', token: 'fixture-server-credential-that-is-long-enough', authMode: 'account' });
+  assert.deepEqual(await readOntologyApiConfig(root), { origin: 'http://127.0.0.1:3104', token: 'fixture-server-credential-that-is-long-enough', workspaceId: 'workspace', authMode: 'account' });
   await writeFile(file, JSON.stringify({ ...privateConfig, auth: null }));
   await assert.rejects(readOntologyApiConfig(root), /configuration/i);
   delete privateConfig.auth;
   await writeFile(file, JSON.stringify(privateConfig));
-  assert.deepEqual(await readOntologyApiConfig(root), { origin: 'http://127.0.0.1:3104', token: 'fixture-server-credential-that-is-long-enough' });
+  assert.deepEqual(await readOntologyApiConfig(root), { origin: 'http://127.0.0.1:3104', token: 'fixture-server-credential-that-is-long-enough', workspaceId: 'workspace' });
 });
 
 test('account ontology proxy forwards only the controlled business cookie and preserves backend denial', async t => {

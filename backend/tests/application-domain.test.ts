@@ -42,3 +42,42 @@ test('static capability refuses descriptive conditions, multiple steps and sourc
  const steps=(working.flows[0] as any).steps;steps.push({...steps[0],id:'step2'});assert.throws(()=>resolveProvider(snapshot,selection),(e:any)=>e.code==='APPLICATION_FLOW_UNSUPPORTED');steps.pop();
  binding.assignments=[{propertyId:'payment',value:'已付款'}];assert.throws(()=>resolveProvider(snapshot,selection),(e:any)=>e.code==='APPLICATION_PROPERTY_UNSUPPORTED');
 });
+test('application definitions follow the published active model while the object release stays archival only',()=>{
+ const snapshot=stateFixture(),working=snapshot.model.working;
+ const binding={provider:'platform-property-update' as const,version:1 as const,resourceId:'application' as const,assignments:[{propertyId:'review',value:'待复核'}],preconditions:[],amount:{kind:'nonmonetary' as const}};
+ const obsoleteAction={id:'review',name:'Review',objectId:'orders',parameters:[],execution:{...binding,assignments:[{propertyId:'review',value:'旧版本值'}]}};
+ const obsoleteFlow={id:'flow',name:'Review',objectId:'orders',steps:[{id:'step',name:'Update',kind:'action',actionId:'review',nextIds:[]}]};
+ // Object-level releases do not migrate to the kernel: the archived snapshot keeps the old definition.
+ snapshot.model.releases=[{id:'release',publication:'formal',objectId:'orders',version:'1.0',snapshot:{...working,actions:[obsoleteAction],flows:[obsoleteFlow]}} as any];
+ // The active published model already carries the new definition.
+ working.actions=[{...obsoleteAction,execution:{...binding,assignments:[{propertyId:'review',value:'当前发布值'}]}}];
+ working.flows=[obsoleteFlow];
+ const selection={objectId:'orders',version:'1.0',actionId:'review',flowId:'flow'};
+ const resolved=resolveProvider(snapshot,selection);
+ assert.deepEqual((resolved.binding.assignments as any[])[0],{propertyId:'review',value:'当前发布值'});
+ // The archived release still pins the version the UI selected; a stale pin fails closed.
+ assert.throws(()=>resolveProvider(snapshot,{...selection,version:'2.0'}),(e:any)=>e.code==='APPLICATION_VERSION_STALE');
+ snapshot.model.releases=[{...snapshot.model.releases[0],deleted:true} as any];
+ assert.throws(()=>resolveProvider(snapshot,selection),(e:any)=>e.code==='APPLICATION_WITHDRAWN');
+});
+test('application definitions change with the active model and require every bound source to stay available',()=>{
+ const snapshot=stateFixture(),working=snapshot.model.working;
+ const binding={provider:'platform-property-update' as const,version:1 as const,resourceId:'application' as const,assignments:[{propertyId:'review',value:'待复核'}],preconditions:[],amount:{kind:'nonmonetary' as const}};
+ snapshot.model.releases=[{id:'release',publication:'formal',objectId:'orders',version:'1.0',snapshot:working} as any];
+ working.flows=[{id:'flow',name:'Review',objectId:'orders',steps:[{id:'step',name:'Update',kind:'action',actionId:'review',nextIds:[]}]}];
+ // A published action resolves; after the model changes, the pinned definition fingerprint changes.
+ working.actions=[{id:'review',name:'Review',objectId:'orders',parameters:[],execution:binding}];
+ const selection={objectId:'orders',version:'1.0',actionId:'review',flowId:'flow'};
+ const before=resolveProvider(snapshot,selection).definition;
+ working.actions=[{id:'review',name:'Review 改名',objectId:'orders',parameters:[],execution:binding}];
+ const after=resolveProvider(snapshot,selection).definition;
+ assert.notEqual(after,before);
+ // Removing the action from the published model refuses execution instead of using an archived copy.
+ working.actions=[];
+ assert.throws(()=>resolveProvider(snapshot,selection),(e:any)=>e.code==='APPLICATION_DEFINITION_ONLY');
+ // A bound source that is no longer available refuses the capability as well.
+ working.actions=[{id:'review',name:'Review',objectId:'orders',parameters:[],execution:binding}];
+ const sources=snapshot.model.sources as {status:string}[];
+ snapshot.model.sources=[{...sources[0],status:'unavailable'}] as any;
+ assert.throws(()=>resolveProvider(snapshot,selection),(e:any)=>e.code==='APPLICATION_SOURCE_UNAVAILABLE');
+});

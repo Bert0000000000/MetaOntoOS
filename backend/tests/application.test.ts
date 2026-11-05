@@ -12,6 +12,7 @@ import {parseRecognitionFiles} from '../src/recognition/parser.ts';
 import {persistParsedData} from '../src/data/file-store.ts';
 import {sql} from 'drizzle-orm';
 import {ApplicationRepository} from '../src/application/repository.ts';
+import {publishableModelReader} from './application-model-reader-fixture.ts';
 import {IdentityService} from '../src/identity/service.ts';
 import {DataRepository} from '../src/data/repository.ts';
 import {assetIdentity} from '../src/data/domain.ts';
@@ -22,7 +23,8 @@ test('application API current account confirmation, exact state writes and durab
  const provider=await providerFixture(),bootstrapToken=randomUUID(),password='Application-Fixture-729!';
  const config={...await readConfig(),workspaceId:'app-'+randomUUID(),webOrigin:'http://127.0.0.1:3103',auth:{url:provider.url,anonKey:'fixture-anon-key',serviceRoleKey:'fixture-service-key',bootstrapEmail:'admin@example.test',bootstrapTokenHash:createHash('sha256').update(bootstrapToken).digest('hex')}};
  const admin=postgres(JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8')).databaseUrl,{max:3,onnotice:()=>{}});
- let app=await createApp(config);const repo=new OntologyRepository(config);
+ const modelReader=publishableModelReader(config.workspaceId);
+ let app=await createApp(config,{applicationModelReader:modelReader});const repo=new OntologyRepository(config);
  let cookie='';let ingress='human';
  const call=(method:'GET'|'POST',url:string,payload?:unknown,headers:Record<string,string>={})=>app.getHttpAdapter().getInstance().inject({method,url,payload:payload as any,headers:{authorization:'Bearer '+config.apiToken,origin:config.webOrigin,cookie,'x-metaontoos-application-ingress':ingress,...headers}});
  const ok=async(response:Promise<any>)=>{const r=await response;assert.equal(r.statusCode,200,r.body);return r.json();};
@@ -53,6 +55,9 @@ test('application API current account confirmation, exact state writes and durab
   }
   stored=await repo.saveModel(model,0);const check=await repo.check({kind:'object',objectId:'orders'});
   stored=await repo.command({type:'publish-object',objectId:'orders',version:'1.0',scope:'fixture',changeNote:'runtime',reviewToken:check.reviewToken},stored.revision);
+  // The application center reads the kernel active model; this PostgreSQL-only test publishes the same
+  // revision through the fixture reader (product code reads the real kernel active pointer).
+  modelReader.publish(stored);
   assert.equal((await ok(call('POST','/api/application/capability',{objectId:'orders',version:'1.0',actionId:'descriptive',flowId:'flow'}))).status,'queryable');
   assert.equal((await ok(call('POST','/api/application/capability',{objectId:'orders',version:'1.0',actionId:'review-action',flowId:'flow'}))).status,'executable');assert.equal(await count(),0);
   await t.test('create and confirm write zero business rows; same cookie Agent cannot confirm',async()=>{
@@ -76,7 +81,7 @@ test('application API current account confirmation, exact state writes and durab
    assert.deepEqual(await admin`select row_index,values from metaontoos_ontology.recognition_data_rows where workspace_id=${config.workspaceId} order by row_index`,sourceBefore);
    assert.deepEqual(result.audit.map((a:any)=>a.event),['proposed','confirmed','succeeded']);assert.equal(result.audit[0].invocation,'agent');assert.ok(result.audit.every((a:any)=>a.actorId===config.operatorId));
    assert.deepEqual(result.audit.at(-1).result,result.proposal.result,'immutable audit includes the actual execution receipt');
-   await app.close();app=await createApp(config);assert.deepEqual((await ok(call('GET',`/api/application/proposals/${p.id}`))).proposal,result.proposal);
+   await app.close();app=await createApp(config,{applicationModelReader:modelReader});assert.deepEqual((await ok(call('GET',`/api/application/proposals/${p.id}`))).proposal,result.proposal);
    const query=await repo.queryObject({objectId:'orders',mode:'published',filters:[{propertyId:'review',op:'eq',value:'待复核'}],aggregates:[{propertyId:'amount',op:'sum'}]});assert.equal(query.matchingCount,2);assert.equal(query.sums.amount,'220001');
   });
   await t.test('bounded durable summaries and fresh response eligibility never replay stale authority',async()=>{
@@ -251,7 +256,7 @@ test('application API current account confirmation, exact state writes and durab
    }finally{await broker.close();server.closeAllConnections();browser.closeAllConnections();await Promise.all([new Promise<void>(r=>server.close(()=>r())),new Promise<void>(r=>browser.close(()=>r()))]);}
   });
   await t.test('first disabled asset insert wins serialization before execution, including absent settings',async()=>{
-   const p=await confirm(await create()),identity=new IdentityService(config),appRepo=new ApplicationRepository(config),data=new DataRepository(config);
+   const p=await confirm(await create()),identity=new IdentityService(config),appRepo=new ApplicationRepository(config,modelReader),data=new DataRepository(config);
    let release=()=>{},entered=()=>{};const ready=new Promise<void>(r=>{entered=r;}),barrier=new Promise<void>(r=>{release=r;});
    const key=JSON.stringify(['application-assets-v1',config.workspaceId]);
    const holder=admin.begin(async tx=>{await tx`select pg_advisory_xact_lock(hashtextextended(${key},0))`;entered();await barrier;});
@@ -269,7 +274,7 @@ test('application API current account confirmation, exact state writes and durab
    }finally{release();await holder;await identity.close();await appRepo.close();await data.close();}
   });
   await t.test('persisted session revocation and expiry after lock wait reject and record safe failure',async()=>{
-   const identity=new IdentityService(config),appRepo=new ApplicationRepository(config);
+   const identity=new IdentityService(config),appRepo=new ApplicationRepository(config,modelReader);
    try{
     const temp=(await identity.login({email:config.auth.bootstrapEmail,password})).cookie.split(';')[0],actor=await identity.resolve(temp);
     const p=(await appRepo.create({identity:actor,invocation:'human'},input())).proposal;
@@ -309,6 +314,7 @@ test('application API current account confirmation, exact state writes and durab
    assert.equal((await ok(execute(pending))).proposal.status,'succeeded','draft removal alone is pending-deletion');
    const pendingDeletion=await confirm(await create()),check=await repo.check({kind:'object',objectId:'orders'});
    stored=await repo.command({type:'publish-object',objectId:'orders',version:'2.0',scope:'fixture',changeNote:'withdraw',reviewToken:check.reviewToken,acknowledgeBreaking:true},stored.revision);
+   modelReader.publish(stored);
    const removed=await ok(execute(pendingDeletion));assert.equal(removed.proposal.status,'failed');assert.equal(removed.proposal.result.errorCode,'APPLICATION_WITHDRAWN');
    assert.equal((await call('POST','/api/application/proposals',input())).statusCode,409);
   });

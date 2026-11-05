@@ -17,6 +17,7 @@ import {lockWorkspaceAssets} from '../data/asset-lock.ts';
 import {compilePredicates,matchesPredicates,readExactDecimal,addDecimal,decimal,formatDecimal,OBJECT_QUERY_LIMITS} from '../ontology/object-query.ts';
 import {applicationAuthority,applicationReadAuthority} from './authority.ts';
 import {resolveProvider,assignments,fingerprint,reject} from './provider.ts';
+import {createActiveModelReader,type ActiveModelReader} from '../ontology-kernel/model-reader.ts';
 import {DomainError} from '../ontology/domain.ts';
 export interface ApplicationActor {identity:VerifiedIdentity;invocation:'human'|'agent'}
 type Admission={tx:Tx;state:SharedState;snapshot:OntologySnapshot;scope:RuntimeConfig;live:()=>void;actor:ApplicationActor;active:()=>void;commitChecks:(()=>void)[]};
@@ -24,8 +25,10 @@ const rows=<T>(v:unknown)=>v as T[];
 const bounded=<T>(v:T):T=>{if(Buffer.byteLength(JSON.stringify(v))>APPLICATION_LIMITS.responseBytes)reject('APPLICATION_RESPONSE_LIMIT',422);return v;};
 const errorCode=(e:unknown)=>e instanceof DomainError?e.code:'APPLICATION_SQL_FAILED';
 export class ApplicationRepository {
- private readonly client;private readonly db;
- constructor(private readonly config:RuntimeConfig){this.client=postgres(config.databaseUrl,{max:4,onnotice:()=>{}});this.db=drizzle(this.client,{schema});}
+ private readonly client;private readonly db;private activeReader?:ActiveModelReader;
+ constructor(private readonly config:RuntimeConfig,private readonly providedReader?:ActiveModelReader){this.client=postgres(config.databaseUrl,{max:4,onnotice:()=>{}});this.db=drizzle(this.client,{schema});}
+ /** Built lazily so a legacy-only deployment does not open a kernel client/authority pool it never uses. */
+ private modelReader():ActiveModelReader{return this.activeReader??=this.providedReader??createActiveModelReader(this.config);}
  private async transaction<T>(actor:ApplicationActor,run:(a:Admission)=>Promise<T>,capability=false):Promise<T>{
   if(!actor?.identity?.sessionId||!this.config.auth||!['human','agent'].includes(actor.invocation))reject('UNAUTHORIZED',401);
   return this.db.transaction(async tx=>{
@@ -35,12 +38,16 @@ export class ApplicationRepository {
    const state=normalizeSharedState(shared!.state);
    const live=await assertPersistedCurrentSession(tx,state,this.config.workspaceId,actor.identity,{id:actor.identity.sessionId!});
    if(capability)applicationReadAuthority(state,actor.identity.principalId,this.age(actor));else applicationAuthority(state,actor.identity.principalId,'0',this.age(actor));
-   const [workspace]=rows<{snapshot:OntologySnapshot}>(await tx.execute(sql`select snapshot from metaontoos_ontology.workspaces where id=${this.config.workspaceId} for share`));
+   const [workspace]=rows<{id:string}>(await tx.execute(sql`select id from metaontoos_ontology.workspaces where id=${this.config.workspaceId} for share`));
    if(!workspace)reject('APPLICATION_WORKSPACE_UNAVAILABLE',404);
+   // Consumers read the kernel's active published model (D9). The frozen PostgreSQL snapshot stopped
+   // being authoritative at I1c, so it is not read on this path and cannot act as a second authority.
+   const published=await this.modelReader().readActiveWorkbenchModel(actor.identity,this.config.workspaceId);
+   const snapshot:OntologySnapshot={schemaVersion:1,revision:published.revision,source:'database',updatedAt:published.updatedAt??new Date().toISOString(),model:published.model};
    await lockWorkspaceAssets(tx,this.config.workspaceId);live();
    let active=true;const commitChecks:(()=>void)[]=[];
    try{
-    const result=await run({tx,state,snapshot:workspace!.snapshot,scope:{...this.config,principalId:actor.identity.principalId,sessionCreatedAt:actor.identity.createdAt},live,actor,commitChecks,active:()=>{if(!active)reject('BOUND_READER_CLOSED');}});
+    const result=await run({tx,state,snapshot,scope:{...this.config,principalId:actor.identity.principalId,sessionCreatedAt:actor.identity.createdAt},live,actor,commitChecks,active:()=>{if(!active)reject('BOUND_READER_CLOSED');}});
     const response=bounded(result);live();for(const check of commitChecks)check();return response;
    }finally{active=false;}
   },{isolationLevel:'read committed'});
@@ -237,5 +244,5 @@ export class ApplicationRepository {
    throw new DomainError('执行结果尚未确认；请读取提案并使用相同幂等键核对，不能换键重试。',503,'APPLICATION_COMMIT_UNKNOWN');
   }
  }
- close(){return this.client.end();}
+ close(){const reader=this.activeReader?.close?.();return Promise.all([this.client.end(),...(reader===undefined?[]:[reader])]).then(()=>undefined);}
 }

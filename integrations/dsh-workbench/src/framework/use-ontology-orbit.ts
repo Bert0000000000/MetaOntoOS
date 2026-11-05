@@ -5,21 +5,27 @@ import type { OrbitModel } from './ontology-orbit-model';
 import { ONTOLOGY_STORAGE_KEY } from '../../../../frontend/packages/workbench/src/services/ontology-service';
 import { liveOntologyLoader, liveOntologySnapshot, subscribeLiveOntology } from './ontology-live-source';
 
+type LiveSnapshot = NonNullable<ReturnType<typeof liveOntologySnapshot>>;
 export function useOntologyOrbit() {
   const [model,setModel]=useState<OrbitModel>({status:'loading',source:'seed',objects:[],relations:[],message:'正在读取本体模型…'});
   useEffect(()=>{
     const live = liveOntologyLoader();
     if (live) {
       let active = true, abort: AbortController | null = null;
-      const apply = () => {
-        const saved = liveOntologySnapshot();
+      // The loader resolves the kernel active published model; the returned snapshot is authoritative
+      // and the shared live source keeps other published snapshots for the same identity generation.
+      const apply = (snapshot?: LiveSnapshot) => {
+        const saved = snapshot ?? liveOntologySnapshot();
         if (!active || !saved) return;
         setModel(readOntologyOrbit({ getItem: key => key === dashboardStorageKeys.ontology ? JSON.stringify(saved.model) : null }));
       };
       const read = () => {
         abort?.abort(); abort = new AbortController(); const signal = abort.signal;
-        void live(signal).then(() => apply()).catch(() => {
-          if (active && !signal.aborted) setModel({ status: 'unavailable', source: 'saved', objects: [], relations: [], message: '本体业务服务暂不可用，请重新进入或刷新后核对。' });
+        void live(signal).then(snapshot => {
+          if (!active || signal.aborted) return;
+          apply(snapshot);
+        }).catch(() => {
+          if (active && !signal.aborted) setModel({ status: 'unavailable', source: 'saved', objects: [], relations: [], message: '内核已发布的 active 本体模型暂不可用；请在本体中心核对发布状态后重新进入或刷新。' });
         });
       };
       const unsubscribe = subscribeLiveOntology(apply);

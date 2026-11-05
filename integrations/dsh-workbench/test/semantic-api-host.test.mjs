@@ -126,3 +126,55 @@ test('activateModel host accepts a pointer receipt at the target revision and re
  f.respond(200,JSON.stringify(committed));assert.deepEqual(await(await f.post(command)).json(),committed);
  for(const [operationId,receipt]of [['activate-zero',{...committed.receipt,revision:0}],['activate-other',{...committed.receipt,entityId:'other'}]])f.respond(200,JSON.stringify({...committed,operationId,receipt})),assert.deepEqual(await(await f.post({...command,operationId})).json(),{state:'unknown',operationId,reconciliationRequired:true});
 });
+
+const activeWorkspace='workspace',activeDigest='a'.repeat(64);
+const activeDefinition={modelId:activeWorkspace,version:'22',objectTypes:[{id:'orders',properties:[]}],relationTypes:[],sections:{source:{schemaVersion:2,working:{objects:[],relations:[]},semantics:{items:[]},releases:[]}}};
+const activeRecord={definition:activeDefinition,revision:23,status:'published',digest:activeDigest};
+const activeDirectory=(items,totalPages=1)=>({engine:'neo4j',dataRevision:'11',authorizationRevision:'3',items,pagination:{page:1,pageSize:50,total:items.length,totalPages}});
+const activeEntry=(overrides={})=>({modelId:activeWorkspace,version:'22',digest:activeDigest,revision:23,status:'published',active:true,...overrides});
+async function activeModelFixture(t,{directory=activeDirectory([activeEntry()]),record=activeRecord,status=200}={}){
+ const f=await fixture(t,{authMode:'account',workspaceId:activeWorkspace});
+ f.upstream((req,res)=>{
+  const payload=req.url.startsWith('/api/ontology/kernel/models?')?directory:req.url.endsWith('/versions/22')?record:null;
+  res.writeHead(payload===null?404:status,{'Content-Type':'application/json'});res.end(payload===null?'{"message":"unexpected"}':JSON.stringify(payload));
+ });
+ return f;
+}
+const activeGet=(f,path='/models/active')=>fetch(f.origin+kernel+path,{headers:{Cookie:'metaontoos_session=current'}});
+test('active model adapter composes the private workspace directory and immutable published version',async t=>{
+ const f=await activeModelFixture(t,{directory:activeDirectory([activeEntry({modelId:'other-model'}),activeEntry()])});
+ const response=await activeGet(f);assert.equal(response.status,200);
+ const text=await response.text();assert.deepEqual(JSON.parse(text),activeRecord);
+ assert.deepEqual(f.seen.map(s=>s.url),['/api/ontology/kernel/models?page=1&pageSize=50','/api/ontology/kernel/models/'+activeWorkspace+'/versions/22']);
+ for(const seen of f.seen){assert.equal(seen.headers.authorization,'Bearer private-host');assert.equal(seen.headers.cookie,'metaontoos_session=current');assert.equal(seen.headers['x-workspace-id'],undefined);}
+ assert.equal(response.headers.get('cache-control'),'no-store');
+ assert.equal(text.includes('private-host'),false);
+});
+test('active model adapter walks bounded directory pages but only for the bound workspace',async t=>{
+ const pageOne=activeDirectory([activeEntry({modelId:'other-model'})],2),pageTwo=activeDirectory([activeEntry()],2);
+ const f=await fixture(t,{authMode:'account',workspaceId:activeWorkspace});
+ f.upstream((req,res)=>{const value=req.url.endsWith('page=1&pageSize=50')?pageOne:req.url.endsWith('page=2&pageSize=50')?pageTwo:req.url.endsWith('/versions/22')?activeRecord:null;res.writeHead(value===null?404:200,{'Content-Type':'application/json'});res.end(value===null?'{}':JSON.stringify(value));});
+ assert.deepEqual(await(await activeGet(f)).json(),activeRecord);
+ assert.deepEqual(f.seen.map(s=>s.url).slice(0,3),['/api/ontology/kernel/models?page=1&pageSize=50','/api/ontology/kernel/models?page=2&pageSize=50','/api/ontology/kernel/models/'+activeWorkspace+'/versions/22']);
+});
+test('active model adapter fails closed without guessing the workspace model',async t=>{
+ const absent=await activeModelFixture(t,{directory:activeDirectory([activeEntry({modelId:'other-model',active:true})])});assert.equal((await activeGet(absent)).status,404);assert.equal(absent.seen.length,1);
+ const unbound=await fixture(t,{authMode:'account'});assert.equal((await activeGet(unbound)).status,503);assert.equal(unbound.seen.length,0);
+ const denied=await activeModelFixture(t,{status:403});assert.equal((await activeGet(denied)).status,403);
+ const brokenUpstream=await fixture(t,{authMode:'account',workspaceId:activeWorkspace});brokenUpstream.respond(503,'{"code":"SEMANTIC_UNAVAILABLE"}');assert.equal((await activeGet(brokenUpstream)).status,502);
+});
+test('active model adapter rejects malformed identities, queries, methods and inconsistent records',async t=>{
+ const f=await activeModelFixture(t);
+ assert.equal((await activeGet(f,'/models/active?modelId=other')).status,400);
+ assert.equal((await activeGet(f,'/models/active?workspaceId=other')).status,400);
+ assert.equal((await fetch(f.origin+kernel+'/models/active',{method:'POST',headers:{Origin:f.origin,Cookie:'metaontoos_session=current','Content-Type':'application/json'},body:'{}'})).status,405);
+ assert.equal(f.seen.length,0);
+ for(const record of [
+  {...activeRecord,definition:{...activeDefinition,modelId:'other-model'}},
+  {...activeRecord,digest:'b'.repeat(64)},
+  {...activeRecord,revision:24},
+  {...activeRecord,status:'draft'},
+ ]){const invalid=await activeModelFixture(t,{record});assert.equal((await activeGet(invalid)).status,502,JSON.stringify(record));}
+ const noSession=await activeModelFixture(t);assert.equal((await fetch(noSession.origin+kernel+'/models/active')).status,401);
+});
+
