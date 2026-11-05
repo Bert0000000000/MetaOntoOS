@@ -137,7 +137,8 @@
   1. fixture 登录；2. 单一入口（legacy tab/工作区/文案=0）；3. `#ontology-object=` 进工作台、`#ontology-recognition` 进工作台识别面板；4. `#data-object=` 进数据中心业务对象、`#ontology-archive` 只读归档 + 返回清 hash；5. 识别采纳 create 全链路（确认→200 committed→“已写入内核 draft”）；6. **link-existing UI** 目标对象/来源列/来源标识/候选→目标映射控件出现、合法计划后确认可点；7. **发布影响摘要** v23 发布确认渲染「分析范围 1 资产·1 映射运行 / Breaking 0 / 消费者 1」，非“未接入”占位；8. pageErrors/consoleErrors/failedResponses 全空。
 - 内核证据（`phase4-final-adoption-kernel.json`）：outbox rev1 **applied**、隔离 namespace 唯一 `auto-1` draft（34 objectTypes、sections `[source,snapshot]` 保留、候选在 typed core 与 sections）、active 仍 v22、幂等重放不新增 draft/rev；可选 publish 后 active=auto-1。
 - 测试侧修复（非产品缺陷）：识别面板内部滚动使关闭按钮在 viewport 外 → scrollIntoView/force click；发布弹窗两个“取消发布”strict-mode 冲突 → `.first()`。
-- 未验证边界：link-existing 仅验证 UI 计划/确认可点（未在浏览器实际提交，服务层 4/4 证据另存）；影响摘要仅 1 条 mapping_run 且 Breaking 0（breaking>0/多 run 未构造）；识别任务为种子；`#data-object=` 用不可读对象验证空态；认证为 loopback fixture（本机等价）。
+- **追加 link-existing 浏览器实际提交（task-31，UI 3/3 + 内核 PASS）**：经真实 `POST /api/data/registrations` 登记解析 CSV 来源（entity CSV fields id/name/status），面板完成“采纳并关联已有对象”→目标对象/来源标识/映射→确认提交 HTTP 200 committed（rev2，payload 含 mode=link-existing/target/sources/sourceKey/mappings）→“已写入内核 draft（内部修订 2）”。内核/DB：intents rev1（登记）+rev2（采纳）均 applied；唯一 `auto-1` draft rev2，sections 保留、**objectTypes 仍 33（不新增对象）**、候选不在 typed core、**bindings 35→36**（目标对象获 binding-file-…，sourceEntity CSV/sourceKey id/mappings 正确）、active 仍 v22。截图 `phase4-final-13..16`，证据 `phase4-final-link-submit-kernel.json`。Playwright 因内部滚动用 DOM click 触发（非 mock、命令/后端真实）。
+- 未验证边界（更新）：link-existing 浏览器提交已 PASS（UI 3/3 + 内核 auto draft/bindings）；仍缺多来源/绑定冲突/身份重复/必填空值拒绝分支、relation/semantic 候选、真实上传解析链路、breaking>0/多 run 影响场景；`#data-object=` 用不可读对象验证空态；认证为 loopback fixture（本机等价）。
 - 证据：[phase4-final-report.md](../verification/2026-11-06-ontology-consolidation-e2e/phase4-final-report.md) + 截图 `phase4-final-01..12`。
 
 ## 2 门禁（本轮）
