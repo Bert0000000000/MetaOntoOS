@@ -1,0 +1,57 @@
+# 本体中心收敛 Phase 1–4 · 本地交付说明（2026-11-06）
+
+> 分支：`feat/ontology-consolidation-p1`。**本地实现与隔离验收完成，生产发布未执行**；固定实例仍运行旧版本，生产库/内核零写入。
+
+## 1 交付范围
+
+按 [Phase 1–4 计划](../superpowers/plans/2026-11-05-ontology-consolidation-phase1-4.md) 落地：
+
+| Phase | 交付 |
+| --- | --- |
+| Phase 1 | 唯一内核本体工作台（沿用既有六业务页/九对象页签设计）；整模型不可变版本 + sections 保真；用户写只经内核命令（内部写通道 outbox→`auto-*` draft）；`activateModel` 回滚命令；消费方读源迁移（应用中心/图表/星图/数据中心）；旧建模只读开关与门禁 |
+| Phase 2 | 旧建模→内核迁移工具 dry-run（状态机/报告/CLI）；固定实例只读 dry-run=`already-consolidated`（writesPerformed=0）；`--apply` 未实现/未执行 |
+| Phase 3 | 单一入口/深链接（object/recognition/data-object/archive）；只读归档 + 导出/校验脚本；识别 create 与 `link-existing`（单来源/多来源/多候选/失败分支）采纳；relation/semantic 采纳；图表实例/抽屉/对象预览切数据中心语义契约；模型级发布影响摘要（含 Breaking>0/多 run） |
+| Phase 4 | `legacyModeling.mode` 缺省 `retired`（旧写 410、读/归档保留）；旧 `preview`/`lineage`/`mirror`/`local-sources` 路由与宿主管道删除；旧建模页/dead code/legacy service 收缩；DataCenter/AppPage/注册面板读内核 active 或 registration-context；R1/R2/R3 回滚演练；最终隔离浏览器验收 |
+
+## 2 架构落点
+
+- **内核唯一模型权威**：`OntoKernelModel` 不可变记录 + `ActiveModel` 指针 + 操作幂等；`sections.source` 无损快照，六业务页/九页签均从内核投影。
+- **单写通道**：所有模型写经 `OntologyKernelService` 命令；识别采纳/内部变更经 PG `model_sync_intents` outbox → 内核 `auto-*` 内部 draft，不隐式发布；跨存储无全局事务。
+- **PG 辅助**：工作区锁/CAS、outbox、识别数据、冻结旧数据归档；不再作为模型权威。
+- **边界**：旧写 API 410；archive 只读；数据中心/宿主只经白名单/语义契约访问，无直连 Cypher/SQL 的对外入口。
+
+## 3 验证证据（全部本地隔离）
+
+- **真实数据库 41/41**（一次性库+隔离 namespace）：R1/R2/R3 5/5、采纳 create 5/5、link 成功 4/4、relation/semantic 7/7、模型影响 4/4、注册上下文 4/4、api/modeling/recognition 12/12。
+- **浏览器（真实 Playwright，隔离环境）**：Phase 1 工作台 9/9；Phase 3 单一入口/深链接 7/7；采纳 create UI 4/4；最终验收 8/8；link 单来源/双来源/多候选/失败分支；影响摘要 Breaking>0 4/4。
+- **本地门禁**：backend typecheck 0；前端 663/663 + build；宿主 549 pass/1 skip；backend 全量 495/475/18（18 项均为既有环境守卫）。
+- 汇总与命令：[phase4-final-local-gates.md](../verification/2026-11-06-ontology-consolidation-e2e/phase4-final-local-gates.md)；各阶段记录见 `docs/development/2026-11-0*-ontology-consolidation-phase*.md`。
+
+## 4 如何复验
+
+```bash
+# 静态/全量
+npm run typecheck --prefix backend
+node --test frontend/packages/workbench/tests/*.test.mjs
+node --test integrations/dsh-workbench/test/*.test.mjs
+npm run typecheck --prefix integrations/dsh-workbench
+npm run build --prefix frontend
+# 一次性库证据（示例，需私有 Neo4j 配置注入，勿提交秘密）
+$env:METAONTOOS_NEO4J_NAMESPACE='verify-<random>'
+node .local/scratch-db2.mjs "cd backend && npx tsx --test --test-force-exit tests/ontology-rollback-drill.test.ts"
+# 浏览器隔离验收
+$env:E2E_BROWSER_SCRIPT='phase4-final-browser.mjs'; node .local/phase3/e2e/run-e2e.mjs
+```
+
+## 5 未完成 / 需外部批准（不能宣称生产就绪）
+
+1. **CI 四门**：GitHub Actions 因私有仓库账单停摆；本地等价门禁已绿，但 `main` 未全绿，生产发布工作流不会放行。
+2. **迁移 apply**：dry-run 已完成；`--apply` 未实现/未执行，需要用户明确批准与迁移窗口。
+3. **生产/固定实例**：未 `dev:restart`/重建/生产发布；生产回滚 R1/R2/R3、归档恢复演练未执行（需备份窗口/批准）。
+4. **真实上传解析链路**：浏览器证据用真实 registration API + 构造解析数据集；真实用户上传→Python 引擎解析全链路待本地验证结果。
+5. **其余边界**：`LINK_BINDING_CONFLICT`/`LINK_REQUIRED_MAPPING`/`LINK_SOURCE_CHANGED` 浏览器端、失败后修正重试闭环、3+ 候选/候选间依赖；生产数据量下的影响扫描/语义对象 p95 未复测。
+6. **旧接口周期删除**：旧写路由保留 410 兼容一个发布周期；`GET /api/ontology/model` 仅 archive 使用（计划允许）。
+
+## 6 结论
+
+本分支已把本体中心收敛的**实现、测试、隔离验收与记录**做到可复核状态；核心约束（内核唯一模型权威、不可变整模型版本+sections、用户写只经内核命令、PG 只读归档/发件箱、单一工作台入口）均有真实数据库或真实浏览器证据。剩余项全部依赖外部审批/生产环境/CI 账单，需用户决策后进入发布阶段。
