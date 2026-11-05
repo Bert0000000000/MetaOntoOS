@@ -31,6 +31,12 @@ export function DataPostgresDatasetCreator({service,source,detail,canManage,onCr
   const [name,setName]=useState(()=>detail?.dataset.name??source.name+' · '+(table?.name??'数据')),[description,setDescription]=useState(()=>detail?.dataset.description??'');
   const [status,setStatus]=useState<'active'|'disabled'>(()=>detail?.dataset.status??'active');
   const [qualityPolicy,setQualityPolicy]=useState<'off'|'warn'|'block'>(()=>detail?.dataset.qualityPolicy??'off');
+  const [partitionColumn,setPartitionColumn]=useState(()=>{
+    const columnId=detail?.dataset.partitioning?.columnId;
+    if(!columnId)return '';
+    const ordinal=Number(columnId.slice('column-'.length));
+    return detail?.dataset.fields[ordinal-1]?.path.replace(/^\//,'')??'';
+  });
   const [sloDraft,setSloDraft]=useState<DataSloDraft>(()=>sloDraftFromConfig(detail?.dataset.slo));
   const [busy,setBusy]=useState(false),[error,setError]=useState('');
   const [breaking,setBreaking]=useState<{message:string;reason:string}|null>(null);
@@ -38,10 +44,10 @@ export function DataPostgresDatasetCreator({service,source,detail,canManage,onCr
   const sourceCurrent=source.check!==null&&source.check.revision===source.revision;
   useEffect(()=>()=>request.current?.abort(),[service,source.id,detail?.dataset.id]);
   function chooseTable(value:string){
-    const next=tables[Number(value)];setIndex(Number(value));setDraft(initialColumns(next));setError('');
+    const next=tables[Number(value)];setIndex(Number(value));setDraft(initialColumns(next));setPartitionColumn('');setError('');
     if(!detail)setName(source.name+' · '+(next?.name??'数据'));
   }
-  function toggle(column:string,checked:boolean){setDraft(v=>({...v,selected:checked?[...v.selected,column]:v.selected.filter(item=>item!==column)}));setError('');}
+  function toggle(column:string,checked:boolean){setDraft(v=>({...v,selected:checked?[...v.selected,column]:v.selected.filter(item=>item!==column)}));if(!checked&&partitionColumn===column)setPartitionColumn('');setError('');}
   function rename(column:string,value:string){setDraft(v=>({...v,names:{...v.names,[column]:value}}));}
   async function submit(approvalReason?:string){
     if(busy||!canManage)return;
@@ -55,7 +61,14 @@ export function DataPostgresDatasetCreator({service,source,detail,canManage,onCr
     if(fields.some(field=>!field.name)||new Set(fields.map(field=>field.name)).size!==fields.length||new Set(fields.map(field=>field.path)).size!==fields.length){setError('字段名称不能为空或重复。');return;}
     if(!Number.isSafeInteger(pageSize)||pageSize<1||pageSize>500){setError('每页行数须为一至五百。');return;}
     const slo=buildSloConfig(sloDraft);if(typeof slo==='string'){setError(slo);return;}
-    const input={name:name.trim(),description,sourceId:source.id,sourceRevision:source.revision,mode:'copy' as const,fields,status,qualityRules:detail?.dataset.qualityRules??[],qualityPolicy,...(slo?{slo}:{}),postgres:{schema:table.schema,table:table.name,keyColumns:table.primaryKey,pageSize}};
+    let partitioning:{columnId:string;unit:'day'}|undefined;
+    if(partitionColumn){
+      const position=draft.selected.indexOf(partitionColumn),column=table.columns.find(item=>item.name===partitionColumn);
+      if(position<0||!column){setError('分区列必须在所选字段中。');return;}
+      if(!['date','timestamp','timestamptz'].includes(column.udtName)){setError('分区列必须是 date、timestamp 或 timestamptz 类型。');return;}
+      partitioning={columnId:'column-'+(position+1),unit:'day'};
+    }
+    const input={name:name.trim(),description,sourceId:source.id,sourceRevision:source.revision,mode:'copy' as const,fields,status,qualityRules:detail?.dataset.qualityRules??[],qualityPolicy,...(partitioning?{partitioning}:{}),...(slo?{slo}:{}),postgres:{schema:table.schema,table:table.name,keyColumns:table.primaryKey,pageSize}};
     if(typeof service.createDataset!=='function'||detail&&typeof service.saveDataset!=='function'){setError('当前工作台未接入数据集服务。');return;}
     request.current?.abort();const abort=new AbortController();request.current=abort;setBusy(true);setError('');
     try{let result:DataDatasetDetail;if(detail)result=await service.saveDataset!(detail.dataset.id,{...input,...(approvalReason?{acknowledgeBreakingContract:true,contractApprovalReason:approvalReason}:{}),revision:detail.dataset.revision},abort.signal);else{const signature=JSON.stringify(input);if(association.current?.signature!==signature)association.current={signature,id:crypto.randomUUID()};result=await service.createDataset({...input,requestId:association.current.id},abort.signal);}if(!abort.signal.aborted)onCreated(result);}
@@ -75,6 +88,13 @@ export function DataPostgresDatasetCreator({service,source,detail,canManage,onCr
         <Field label="数据库表" hint={detail?'已创建的数据集固定来源表；更换表请新建数据集。':undefined}><NativeSelect name="pg-dataset-table" required disabled={Boolean(detail)||!canManage} value={String(index)} onChange={event=>chooseTable(event.target.value)}><option value="-1">选择已发现的表</option>{tables.map((item,position)=><option key={item.schema+'.'+item.name} value={String(position)} disabled={!item.primaryKey.length}>{item.schema}.{item.name}{item.primaryKey.length?` · 主键 ${item.primaryKey.join(', ')}`:' · 无主键（不能建集）'}</option>)}</NativeSelect></Field>
         <Field label="每页行数" hint="1–500；单页结果上限 2 MiB。"><Input name="pg-dataset-page-size" type="number" min={1} max={500} disabled={!canManage} value={String(pageSize)} onChange={event=>setPageSize(Number(event.target.value))}/></Field>
       </div>
+      <Field label="按天分区列" hint="仅 date / timestamp / timestamptz 列；启用后可为每天单独运行、读取与回填。关闭时行为与旧数据集完全一致。">
+        <NativeSelect name="pg-dataset-partition" disabled={!canManage||Boolean(detail?.dataset.incremental)} value={partitionColumn} onChange={event=>setPartitionColumn(event.target.value)}>
+          <option value="">关闭分区</option>
+          {draft.selected.map(column=>{const item=table?.columns.find(value=>value.name===column);return item&&['date','timestamp','timestamptz'].includes(item.udtName)?<option key={column} value={column}>{column} · {item.dataType}</option>:null;})}
+        </NativeSelect>
+      </Field>
+      {detail?.dataset.incremental&&<p className="moo-data-muted">增量同步数据集不能启用分区；请关闭增量后重新保存。</p>}
       {table&&!table.primaryKey.length&&<p role="alert" className="moo-data-error">该表没有主键，无法保证有界分页不漏行；请先在来源建立主键。</p>}
       {table&&<fieldset className="moo-data-fields"><legend>所选字段（{draft.selected.length}/50）</legend><p className="moo-data-muted">字段路径固定为单个来源列；读取只覆盖这里选择的列与主键。</p>{table.columns.map(column=><div className="moo-data-field-row" key={column.name}><label className="moo-data-inline"><input type="checkbox" aria-label={'选择字段 '+column.name} checked={draft.selected.includes(column.name)} disabled={!canManage} onChange={event=>toggle(column.name,event.target.checked)}/> {column.name} · {column.dataType}{column.primaryKey?' · 主键':''}</label><Field label="显示名称"><Input name={'pg-field-name-'+column.name} maxLength={120} disabled={!canManage||!draft.selected.includes(column.name)} value={draft.names[column.name]??column.name} onChange={event=>rename(column.name,event.target.value)}/></Field></div>)}</fieldset>}
       {detail&&<Field label="数据集状态"><NativeSelect name="pg-dataset-status" disabled={!canManage} value={status} onChange={event=>setStatus(event.target.value as 'active'|'disabled')}><option value="active">启用</option><option value="disabled">停用</option></NativeSelect></Field>}

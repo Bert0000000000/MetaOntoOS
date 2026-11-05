@@ -443,6 +443,37 @@ test('scheduler dispatch evidence uses bounded filters and explicit cancel/retry
  assert.equal((await f.get('/integration/schedules/'+dataset+'/cancel')).status,405);
 });
 
+test('partition reads and bounded backfills use fixed routes and bounded queries',async t=>{
+ const f=await fixture(t),datasetId=dataset,backfill='77777777-7777-4777-8777-777777777777';
+ f.respond(200,'{}');
+ assert.equal((await f.get('/integration/datasets/'+datasetId+'/partitions')).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/integration/datasets/'+datasetId+'/partitions');
+ assert.equal((await f.get('/integration/datasets/'+datasetId+'/partitions?page=1&pageSize=100')).status,200);
+ for(const query of ['?pageSize=101','?page=0','?unknown=1','?page=1&page=1'])assert.equal((await f.get('/integration/datasets/'+datasetId+'/partitions'+query)).status,400,query);
+ assert.equal((await f.send('/integration/datasets/'+datasetId+'/partitions','POST',{})).status,405);
+ assert.equal((await f.get('/integration/datasets/'+datasetId+'/backfills')).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/integration/datasets/'+datasetId+'/backfills');
+ assert.equal((await f.get('/integration/datasets/'+datasetId+'/backfills?page=1&pageSize=50')).status,200);
+ for(const query of ['?pageSize=51','?page=0','?unknown=1'])assert.equal((await f.get('/integration/datasets/'+datasetId+'/backfills'+query)).status,400,query);
+ const create={requestId,revision:0,startDate:'2026-11-04',endDate:'2026-11-06'};
+ assert.equal((await f.send('/integration/datasets/'+datasetId+'/backfills','POST',create)).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/integration/datasets/'+datasetId+'/backfills');
+ assert.deepEqual(JSON.parse(f.seen.at(-1).body),create);
+ assert.equal((await f.send('/integration/datasets/'+datasetId+'/backfills','POST',{...create,workspaceId:'other'})).status,400);
+ assert.equal((await f.get('/integration/backfills/'+backfill)).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/integration/backfills/'+backfill);
+ assert.equal((await f.get('/integration/backfills/not-a-uuid')).status,404);
+ assert.equal((await f.send('/integration/backfills/'+backfill+'/retry','POST',{})).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/integration/backfills/'+backfill+'/retry');
+ assert.equal((await f.send('/integration/backfills/'+backfill+'/cancel','POST',{})).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/integration/backfills/'+backfill+'/cancel');
+ assert.equal((await f.send('/integration/backfills/'+backfill+'/cancel','POST',{workspaceId:'other'})).status,400);
+ assert.equal((await f.get('/integration/backfills/'+backfill+'/retry')).status,405);
+ assert.equal((await f.get('/integration/datasets/'+datasetId+'/rows?partition=2026-11-04&page=1&pageSize=20')).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/integration/datasets/'+datasetId+'/rows?partition=2026-11-04&page=1&pageSize=20');
+ for(const query of ['?partition=11%2F04%2F2026','?partition=2026-02-30x'])assert.equal((await f.get('/integration/datasets/'+datasetId+'/rows'+query)).status,400,query);
+});
+
 test('compute definition CRUD, execution and run evidence use fixed routes',async t=>{
  const f=await fixture(t);
  const definition='44444444-4444-4444-8444-444444444444',computeRun='55555555-5555-4555-8555-555555555555';
