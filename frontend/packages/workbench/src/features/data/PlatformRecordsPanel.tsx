@@ -28,7 +28,7 @@ export function PlatformRecordsPanel({service,kernel,catalog,identityKey}:{servi
  const [form,setForm]=useState<{owner:typeof owner;key:string;values:Record<string,string>}|null>(null);
  const [record,setRecord]=useState<{owner:typeof owner;key:string;loading?:boolean;value?:PlatformRecord|null;error?:string}|null>(null);
  const [history,setHistory]=useState<{owner:typeof owner;key:string;loading?:boolean;value?:PlatformRecordHistory;error?:string}|null>(null);
- const [write,setWrite]=useState<{owner:typeof owner;result?:PlatformRecordWriteResult;error?:string;unknown?:PlatformRecordWriteInput}|null>(null);
+ const [write,setWrite]=useState<{owner:typeof owner;result?:PlatformRecordWriteResult;error?:string;code?:string;unknown?:PlatformRecordWriteInput}|null>(null);
  const [removeError,setRemoveError]=useState('');
  const [notice,setNotice]=useState('');
  const [busy,setBusy]=useState(false);
@@ -105,7 +105,7 @@ export function PlatformRecordsPanel({service,kernel,catalog,identityKey}:{servi
   }catch(error){
    if(identity.current!==owner)return;
    const code=(error as {code?:string}).code;
-   setWrite({owner,error:errorText(error),...(code==='PLATFORM_RECORD_COMMIT_UNKNOWN'?{unknown:payload}:{})});
+   setWrite({owner,error:errorText(error),...(code===undefined?{}:{code}),...(code==='PLATFORM_RECORD_COMMIT_UNKNOWN'?{unknown:payload}:{})});
   }finally{if(identity.current===owner)setBusy(false);}
  };
  const remove=async()=>{
@@ -144,7 +144,7 @@ export function PlatformRecordsPanel({service,kernel,catalog,identityKey}:{servi
      <div className="moo-platform-record-actions"><Button size="sm" variant="primary" type="submit" disabled={busy||readOnly}>{busy?'正在提交…':currentRecord?.value?'提交更新':'创建记录'}</Button>{currentRecord?.error||currentRecord?.value?<Button size="sm" variant="outline" type="button" disabled={busy} onClick={read}>重新读取</Button>:null}</div>
     </form>
     <aside className="moo-platform-record-result" aria-label="平台记录回执">
-     {currentWrite?.error&&<><p role="alert" className="moo-semantic-error">{currentWrite.error}</p>{(currentWrite.error.includes('REVISION_CONFLICT')||currentWrite.error.includes('OPERATION_CONFLICT'))&&<p>其他写入已更新该记录。请重新读取后再提交；本次没有产生新的修订。</p>}{currentWrite.unknown&&<p className="moo-platform-record-warning">结果未知：内核可能已经提交。请使用同一操作标识重试或先读回核对；不要用新操作标识重复写入。</p>}</>}
+     {currentWrite?.error&&<><p role="alert" className="moo-semantic-error">{currentWrite.error}</p>{(currentWrite.code==='REVISION_CONFLICT'||currentWrite.code==='OPERATION_CONFLICT')&&<p>其他写入已更新该记录。请重新读取后再提交；本次没有产生新的修订。</p>}{currentWrite.unknown&&<p className="moo-platform-record-warning">结果未知：内核可能已经提交。请使用同一操作标识重试或先读回核对；不要用新操作标识重复写入。</p>}</>}
      {currentWrite?.result&&<><h3>{currentWrite.result.replayed?'操作已重放':'写入已提交'}</h3><p>操作 {currentWrite.result.operationId} · 回执修订 {currentWrite.result.receipt.revision} · 模型 {currentWrite.result.model.modelId} / {currentWrite.result.model.version}{currentWrite.result.replayed?' · 未产生第二修订':''}</p><dl className="moo-semantic-values">{Object.entries(currentWrite.result.record.values).map(([key,value])=><React.Fragment key={key}><dt>{key}</dt><dd>{String(value)}</dd></React.Fragment>)}</dl></>}
      {!currentWrite&&<p role="status">提交后在这里显示内核回执、读回值与重放状态。</p>}
     </aside>
