@@ -41,7 +41,9 @@
 | Phase 3 数据中心只读对象预览 | ✅ 2026-11-06 | commit `ec47ba1f`：对象数据页签读数据中心已发布语义契约（有界 5 条/只读/明确空态，不伪造 0），未发布/无服务边界清晰；workbench 700/700 |
 | Phase 3 识别采纳内核命令契约 | ✅ 2026-11-06 | commit `ea2f58bb`：`adoptRecognitionCandidates`（model:write、幂等、outbox→内核 draft、不直接 publish）+ 执行器注入接口 + 宿主白名单/回执；8/8+39/39+21/21+15/15 测试绿；生产执行器 task-14 进行中 |
 | Phase 3 隔离浏览器补证 | ✅ 2026-11-06 | task-13 真实 Playwright **8/8 PASS**：识别面板只读/深链接（recognition 列表+详情、data-object、ontology-object、archive）全落正确入口且非 legacy，pageErrors 空；证据 [phase3-browser-report](../verification/2026-11-06-ontology-consolidation-e2e/phase3-browser-report.md) |
-| Phase 3 待办 | ⏳ | 识别采纳生产执行器 + 前端确认流、移除 legacy tab、数据中心影响摘要契约、图表实例切数据中心契约、`#ontology-object=` 未打开模型时的自动选中行为再走查 |
+| Phase 3 识别采纳前端确认流 | ✅ 2026-11-06 | commit `1eedf810`：候选勾选→变更摘要 Modal→`adoptRecognitionCandidates` 命令（幂等/unknown 核对/冲突保留/无权限禁用），从不调用 legacy adopt；workbench 708/708；真实写库依赖 task-14 执行器 |
+| Phase 3 识别采纳生产执行器 | ✅ 2026-11-06 | commit `1165b2f3`：`RecognitionKernelAdoption`+`adoptForKernel`+app 注入；服务端候选→PG outbox→唯一 `auto-*` draft（不 publish）、operationId 幂等；隔离证据 4/4 + 单测 5/5 + api 2/2；`link-existing` 暂拒绝待契约扩展 |
+| Phase 3 待办 | ⏳ | 移除 legacy tab、数据中心影响摘要契约、图表实例切数据中心契约、`#ontology-object=` 未打开模型时自动选中行为再走查、采纳写路径浏览器端到端、`link-existing` 关联已有对象 |
 | Phase 4 旧数据只读归档导出/校验 | ✅ 2026-11-06 | `backend/src/ontology-kernel/legacy-archive.ts` + `export/verify-legacy-ontology-archive.ts` + 5/5 单测；固定实例真实只读导出 14 表（model_history 23/model_history…）并校验通过（行数/digest/sha256/内核 active 全一致）。详见 [Phase 4 记录](../development/2026-11-06-ontology-consolidation-phase4.md) |
 | Phase 4 剩余 | ⏳ | 退役开关默认化与旧代码清理、R1/R2/R3 回滚演练、旧读接口关停、runbook/delivery status 更新、§6.4 验收清单；CI 四门待账单恢复 |
 

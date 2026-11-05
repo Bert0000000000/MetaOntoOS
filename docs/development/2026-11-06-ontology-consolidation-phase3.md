@@ -52,11 +52,26 @@
 - 证据：[phase3-browser-report.md](../verification/2026-11-06-ontology-consolidation-e2e/phase3-browser-report.md)、`phase3-report.json`、`phase3-e2e-summary.json`、截图 `phase3-01..07`。
 - 未验证边界：识别任务为空（真实候选/证据详情 UI 未跑）；`#data-object=` 用不存在对象验证空态（真实对象加载未跑）；采纳写路径按设计未提供（依赖内核 adoption 命令，task-11 契约/执行器进行中）；认证为 loopback fixture（本机等价，不代表企业 SSO）。
 
+### 1.7 识别候选采纳前端显式确认流（commit `1eedf810`）
+
+- `RecognitionToolPanel` 在只读展示上新增受控采纳：候选逐个勾选（未选=skip）→ “核对采纳变更”仅在 有识别服务+内核服务+active published 模型+非 pending/非 FORBIDDEN 且 N>0 时可用 → Modal 展示目标模型/当前已发布修订/将写入内部 `auto-*` draft（不发布）/逐条 decision/skip 数 → 确认后发 `adoptRecognitionCandidates` 内核命令（expectedRevision=active revision、expectedModelRevision=active revision、本地 `prepareModelCommand` 预检、operationId 幂等）。
+- 回执：committed → “已写入内核 draft（内部修订 N），需在对象目录保存/发布路径确认”；unknown → 冻结原命令 + `kernel.operation` 核对（绝不重发）；rejected/conflict → 中文提示并保留选择；FORBIDDEN 禁用后续写入并说明无 model:write。**从不调用 legacy `RecognitionService.adopt`**；无服务/无内核/无 active 模型均明确禁用原因。
+- 测试：新增 `recognition-adoption.test.mjs` 8 例（未选/未确认前 0 写、payload 精确断言且 legacy adopt 未调用、取消保留、unknown 同 operationId 核对不重发、marker 缺失保留 pending、FORBIDDEN/conflict 保留、无内核/无 active 禁用），workbench **708/708**。
+- 未验证边界：真实写库依赖后端 executor 装配（task-14 进行中）；未提供 `mode:'link-existing'` 关联已有对象 UI（建议后续单列）；内部 auto-* draft 需用户在保存/发布路径确认（提示已给）。
+
+### 1.8 识别采纳生产执行器（commit `1165b2f3`）
+
+- `backend/src/recognition/kernel-adoption.ts`（新增）`RecognitionKernelAdoption implements RecognitionAdoptionExecutor`：先用**只读**内核权威判定（`getActiveModel`→`getModel`）：无 active/published → `MODEL_NOT_ACTIVE`；`expectedModelRevision` 不是 active 记录修订 → `REVISION_CONFLICT`（带 actualRevision）；跨工作区/未配置内核 → `MODEL_NOT_ACTIVE`；识别侧 DomainError 映射 `CANDIDATE_NOT_FOUND`/`INVALID_CANDIDATE`/`TASK_STATE`/`OPERATION_CONFLICT`。整个执行器不写图、不 publish。
+- `backend/src/recognition/repository.ts` 新增 `adoptForKernel(operationId,payload)`：服务端按 `FOR UPDATE` 读任务、服务端读取候选定义（不信任客户端内容）；`adopt` decision 转为 legacy `RecognitionAdoptionInput` 选择（skip 跳过），复用纯函数 `adoptRecognitionCandidates`+`captureLocalSources`+`ensureFileBindings`，经 `persistRecognitionModel` 写 PG outbox → `auto-*` 内部 draft；operationId 作为 `recognition_adoptions.request_id`（INSERT-only 唯一键）实现幂等，重放先命中 marker 返回同一 snapshot revision；任务 workflow 推进到 completed（legacy 语义）。
+- `backend/src/app.ts`：`createApp` 构造真实 executor（独立系统级 `OntologyRepository` + `Neo4jKernelStore`，非浏览器授权路径）注入 `PlatformKernelService` 第 5 参并在 shutdown 关闭；权限仍 `model:write`，既有命令语义不变。
+- 证据：单元 `recognition-kernel-adoption.test.ts` **5/5**（成功只调一次 outbox、图写标记全 false；无 active/draft-only/跨工作区→MODEL_NOT_ACTIVE；过期 revision→REVISION_CONFLICT；错误码翻译；命令回执只要求 model:write）；隔离 `recognition-kernel-adoption-channel.test.ts` **4/4**（scratch-db2 + 隔离 namespace：种子 active v22 含 sections → adopt → PG outbox applied、reconcile inSync、**唯一 `auto-1` draft rev1**、`sections.source.working.objects` 含采纳对象、active 仍 v22（未发布）→ 同 operationId 重放同回执/intent 数仍 1/draft 修订不变 → 显式 `publishModel` 后 active 切 auto-1，`PlatformKernelService.catalog` active=true/objectTypes=2（digest `92cab39b…`））；`api.test` 2/2、backend typecheck 0。
+- 未完成/边界：`link-existing` decision 在 v1 被拒绝（`INVALID_CANDIDATE`，payload 未携带已核对目标/来源绑定，待契约扩展与前端目标选择器）；legacy `POST /api/ontology/recognition/tasks/:id/adopt` 保留待 Phase 4 移除（新路径不调用）；采纳写路径**浏览器**端到端未跑（隔离服务层证据已覆盖 outbox→draft→显式发布）。
+
 ## 2 门禁（本轮）
 
 | 门禁 | 结果 |
 | --- | --- |
-| `node --test frontend/packages/workbench/tests/*.test.mjs` | **700/700 pass**（695 + 数据预览 5） |
+| `node --test frontend/packages/workbench/tests/*.test.mjs` | **708/708 pass**（700 + 采纳确认流 8） |
 | `node --test integrations/dsh-workbench/test/*.test.mjs` | **586 pass / 1 skip / 0 fail**（587） |
 | `npm run typecheck --prefix frontend --workspace @metaontoos/workbench` | 0 error |
 | `npm run typecheck --prefix integrations/dsh-workbench` | 0 error |
@@ -64,7 +79,7 @@
 ## 3 未完成与边界
 
 1. **legacy tab 移除**：计划决策 3A 要求迁移验收后再移除；当前 `既有建模` tab 仍存在（只读归档已具备），等 Phase 1 浏览器隔离走查与迁移验收后移除。
-2. **识别面板**：只读审核已落在工作台内（§1.3）；**采纳写路径**仍需新增内核 adoption 命令，现有 legacy `adopt` 直写 PG 草稿不应从工作台调用 → 需要单独任务设计命令契约（含 candidateId/decision/expectedRevision、内部 outbox→内核 draft、审核后显式发布）与浏览器走查。
+2. **识别面板**：只读审核（§1.3）、采纳前端确认流（§1.7）与后端生产执行器（§1.8）已落地；写库路径为 PG outbox→`auto-*` draft，发布仍需显式 `publishModel`。剩余：`link-existing` 关联已有对象（v1 拒绝，待契约扩展+目标选择器）、采纳写路径浏览器端到端、legacy adopt 路由 Phase 4 移除。
 3. **dataPreview / 数据中心影响摘要**：对象数据预览已接数据中心只读契约（§1.4）；**数据中心消费者影响摘要**仍只有占位（需把内核模型版本映射到数据中心映射/应用动作消费者的影响分析契约，不能伪造数字）。
 4. **浏览器走查**：Phase 1 退出的隔离环境真实浏览器 E2E 已完成（2026-11-06，任务 `task-9`）：唯一工作台目录→v22→编辑保存→校验→发布 v23→星图消费方读 v23→activateModel 回退 v22 全链路 9/9 PASS；期间发现并修复宿主代理 64 KiB 命令体上限缺陷（commit `dcb2be41`）。认证为 loopback fixture（本机等价，非企业 SSO），固定实例零写。详见 [端到端验证报告](../verification/2026-11-06-ontology-consolidation-e2e/report.md) 与 Phase 1 记录 §12。`#ontology-object=` 在未打开模型版本时的自动选中行为仍记录为 Phase 3 深链接待办（截图 `11-object-deep-link-landing.png`）。
 5. 图表“对象数据实例”仍过渡使用旧 `/modeling/preview`（已标注数据中心提供）；Phase 3 数据中心对象数据契约落地后切换。
