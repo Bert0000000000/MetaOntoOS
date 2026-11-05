@@ -283,6 +283,18 @@ test('favorites, version chains and previous-version registrations stay on exact
  assert.equal((await post({...registration,previousAssetId:42})).status,400);
 });
 
+test('impact analysis forwards only an asset identity and optional model filters',async t=>{
+ const f=await fixture(t);f.respond(200,'{}');
+ assert.equal((await f.get('/assets/'+table+'/impact')).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/assets/'+table+'/impact');assert.equal(f.seen.at(-1).method,'GET');
+ assert.equal((await f.get('/assets/'+table+'/impact?modelId=m-device&version=1.0.0')).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/assets/'+table+'/impact?modelId=m-device&version=1.0.0');
+ for(const query of ['?version=1.0.0','?modelId=','?modelId=..','?modelId=a%5Cb','?modelId=a&modelId=b','?modelId=a&unknown=1','?modelId=a%20','?modelId=a&version=1&version=2'])assert.equal((await f.get('/assets/'+table+'/impact'+query)).status,400,query);
+ assert.equal((await f.get('/assets/'+dataset+'/impact')).status,404);
+ assert.equal((await f.send('/assets/'+table+'/impact','POST',{})).status,405);
+ assert.equal(f.seen.length,2);
+});
+
 test('operations view forwards only a bounded limit and never accepts a body',async t=>{
  const f=await fixture(t);f.respond(200,JSON.stringify({items:[],limit:20}));
  assert.equal((await f.get('/operations')).status,200);
