@@ -102,7 +102,7 @@
 - 后端：`impact-analysis.ts` 新增纯函数 `buildModelImpactAnalysis` + 严格 envelope；`DataImpactService.modelAnalyze` 读内核 active 基线、扫 workspace 内映射运行（每 asset/type 最近一次，≤200 + truncated），breaking 覆盖对象类型/属性删除、属性类型变化、关系删除；错误码 422/413/503；路由 `POST impact/model` + 宿主 `data-api-host` 固定白名单（无 query、512 KiB）。
 - 前端：`DataModelImpact` 契约 + `DataService.modelImpact` + HTTP 校验；`DataCenterModelImpact` 只读组件（计数/breaking/additive/消费者/截断提示，未接入/缺草稿/错误明确空态，**不显示 0**）；经 `ModelImpactRender` 注入 `OntologyWorkbenchEditor` 发布确认弹窗与 `ReleasesPage` 摘要区，`client.tsx` 用 `currentServices.data` 注入。
 - 测试：backend 纯函数 7/7、typecheck 0；前端组件 5/5、受影响 workbench 51/51、workbench 全量 **715/715**；宿主 **555 pass / 1 skip / 0 fail**（含新白名单用例）+ typecheck 0。
-- 未完成/边界：**未跑真实一次性库/HTTP 端到端**（纯函数/校验/宿主转发已覆盖，DB 扫描+内核基线需 Lead 补隔离证据）；consumers 暂不含 AI 工具/外部消费者（沿用 per-asset 影响分析边界，需另立契约）；扫描上限/跨资产性能未在真实数据量验证。
+- 未完成/边界：HTTP API 级用例因 createApp+身份 fixture 装配成本高未做（路由已由宿主白名单测试 + controller 注册覆盖）；**真实一次性库 + 隔离 namespace service 级证据已补齐**（`model-impact-http.test.ts`：4 条 mapping_runs / 每 asset/type 取最近、breaking=4 含 property/object/relation removed、additive=2、consumers、fromDigest/candidateDigest、不变候选 breaking=0 保留 scope、前后计数证明零写入；**4/4 pass 跑两次一致**）；consumers 暂不含 AI 工具/外部消费者（需另立契约）；扫描上限/真实数据量性能未验证。
 
 ### 1.14 图表抽屉数据实例切数据中心语义契约（commit `ea1fc2df`）
 

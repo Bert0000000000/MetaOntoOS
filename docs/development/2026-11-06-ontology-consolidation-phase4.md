@@ -34,6 +34,14 @@
 - **真实运行**：一次性库 + 隔离 namespace `p1-rollback-drill-verify2`，`npx tsx --test --test-concurrency=1 tests/ontology-rollback-drill.test.ts` → **5/5 pass**（seed + R1 + R2 + R3 + wrapper）；结束后一次性库 drop、namespace 清空、固定实例零写零重启。
 - 边界：R2 的“影响分析 BREAKING 清单”仍待模型级影响契约（task-19）接入后补；R3 恢复的是当前 active 模型（历史 release 走只读归档），不重建已冻结的历史快照。
 
+## 1.3 旧 preview/lineage 路由与旧前端页面清理（Phase 4 §6.1，commit `c3443dc2` + `657cc7c7`）
+
+- **后端**：删除 `POST /api/ontology/modeling/preview` 与 `POST /api/ontology/lineage` HTTP 路由（证据：旧页已不挂载、图表抽屉/对象预览已切数据中心语义契约；内部 `repo.preview`/`repo.lineage` 保留给数据层测试但无 HTTP 入口）；保留 `GET /api/ontology/model`（只读归档用）与旧写路由 410 兼容。
+- **宿主**：`ontology-api-host.mjs` 删除 `/lineage` 与 modeling preview 白名单/90s 慢预览特例；`personal-runtime-broker.mjs` 删除 runtimePreviewPath/validatePreviewBody 与全部 preview 分支；保留 objects/query 等契约。
+- **前端**：按 import 图删除旧建模页 `OntologyPage.tsx` 及仅它使用的 18 个 src 文件（旧建模组件、旧识别 UI 6 件、`modeling-intents`、dead `browser-ontology-service` 等）与 9 个旧 UI 测试；保留新内核工作台共享组件、只读归档页、数据中心/应用中心调用。`http-ontology-service` 旧 methods 暂留（仍由 `integrations/client.tsx` 构造的 legacy service 类型/既有测试引用，建议与 client.tsx 同步清理）。
+- **门禁**：backend typecheck 0；一次性库聚焦（api/modeling-repository/recognition-api）**12/12 pass**（含旧路由 404 断言）；host 全量 **549 pass / 1 skip / 0 fail** + typecheck 0；workbench **664/664 pass**（715 − 51 条随旧页删除）、typecheck 0、frontend build ✓。
+- 未完成：`http-ontology-service` 旧 methods/`integrations/client.tsx` legacy service 构造清理、`personal-runtime-broker` 其余旧建模路径、浏览器走查（需 rebuild/restart）。
+
 ## 2 真实只读证据（固定实例，未写入）
 
 命令（运行配置自动读取固定实例私有配置，报告不打印凭据）：
@@ -65,7 +73,7 @@ npx tsx backend/scripts/verify-legacy-ontology-archive.ts <manifest>
 
 ## 3 未完成与边界
 
-1. **退役开关**：缺省 `legacyModeling.mode='retired'` 已实现并测试（§1.1）；但**旧前端页面/service/测试代码删除**（盘点 33+17 清单）与私有生产配置显式检查未执行——旧页面已无产品入口（Phase 3 单一入口），代码清理留 Phase 4 后续。
+1. **退役开关**：缺省 `legacyModeling.mode='retired'` 已实现并测试（§1.1）；旧前端页面/dead code 已按 import 图删除（§1.3）；剩余 `http-ontology-service` 旧 methods / `integrations/client.tsx` legacy service 构造与其余旧宿主管道待清理。
 2. **回滚演练 R1/R2/R3**：已实现可复跑隔离测试并 **5/5 pass**（§1.2）；R2 的模型级影响 BREAKING 清单待 task-19 契约接入后补；生产环境演练未执行（需备份窗口与用户批准）。
 3. **旧读接口关停**：`GET /api/ontology/model`、`POST /modeling/preview`、`/objects/query`、`/lineage` 等仍在（Phase 3 消费方迁移与旧页退役后关闭）；本归档工具不依赖这些接口。
 4. **归档完整性边界**：附件 `original` bytea（≤8MiB/文件）仅导出 object reference，不复制字节；`recognition_data_rows` 解析行不归档（元数据只读），恢复演练需另行确认原始对象存储/数据行可重建方式；归档未包含 `metaontoos_data`/storage 对象内容。
