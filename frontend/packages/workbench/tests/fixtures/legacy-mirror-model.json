@@ -1,0 +1,99 @@
+{
+  "modelId": "local-ontology",
+  "version": "22",
+  "objectTypes": [
+    {
+      "id": "partner",
+      "name": "业务伙伴",
+      "key": "partner",
+      "description": "测试用对象类型",
+      "properties": [
+        {"id": "partner-name", "kind": "string", "required": true, "name": "名称", "key": "partner_name", "origin": "source", "description": "业务名称"},
+        {"id": "partner-tier", "kind": "enum", "required": false, "name": "等级"},
+        {"id": "partner-since", "kind": "date", "required": false, "name": "合作开始"}
+      ]
+    },
+    {
+      "id": "work-item",
+      "name": "业务事项",
+      "properties": [{"id": "work-title", "kind": "string", "required": true, "name": "标题"}]
+    }
+  ],
+  "relationTypes": [
+    {
+      "id": "partner-work",
+      "name": "业务伙伴参与业务事项",
+      "from": "partner",
+      "to": "work-item",
+      "cardinality": "1:n",
+      "direction": "forward",
+      "roles": [
+        {"id": "from", "objectTypeIds": ["partner"], "min": 1, "max": 1},
+        {"id": "to", "objectTypeIds": ["work-item"], "min": 0, "max": 9007199254740991}
+      ]
+    }
+  ],
+  "sections": {
+    "source": {
+      "schemaVersion": 2,
+      "meta": {"key": "test_model", "name": "测试本体"},
+      "logs": [],
+      "working": {
+        "objects": [
+          {
+            "id": "partner",
+            "name": "业务伙伴",
+            "key": "partner",
+            "parentId": "",
+            "description": "测试用对象类型",
+            "identifier": "统一业务标识",
+            "lifecycle": ["active", "inactive"],
+            "semanticRefs": [{"semanticId": "partner", "version": "1.0"}],
+            "properties": [
+              {"id": "partner-name", "name": "名称", "key": "partner_name", "type": "string", "origin": "source", "required": true, "description": "业务名称"},
+              {"id": "partner-tier", "name": "等级", "key": "partner_tier", "type": "enum", "origin": "source", "required": false, "description": "", "enumSemanticId": "partner-tier", "enumSemanticIdVersion": "1.0"},
+              {"id": "partner-since", "name": "合作开始", "key": "partner_since", "type": "date", "origin": "source", "required": false, "description": ""}
+            ]
+          },
+          {
+            "id": "work-item",
+            "name": "业务事项",
+            "key": "work_item",
+            "parentId": "",
+            "description": "",
+            "identifier": "",
+            "lifecycle": ["active"],
+            "semanticRefs": [],
+            "properties": [{"id": "work-title", "name": "标题", "key": "work_title", "type": "string", "origin": "source", "required": true, "description": ""}]
+          }
+        ],
+        "relations": [
+          {"id": "partner-work", "key": "partner_work", "name": "业务伙伴参与业务事项", "from": "partner", "to": "work-item", "direction": "forward", "cardinality": "1:n", "condition": "", "description": ""}
+        ],
+        "actions": [{"id": "action-maintain-partner", "objectId": "partner", "name": "维护业务伙伴", "key": "maintain_partner", "description": "只定义动作意义"}],
+        "flows": [{"id": "flow-partner-review", "objectId": "partner", "name": "业务伙伴核对流程", "steps": [{"id": "start", "kind": "start", "nextIds": ["end"]}, {"id": "end", "kind": "end", "nextIds": []}]}],
+        "bindings": [{"id": "binding-partner-name", "objectId": "partner", "sourceId": "source-a", "sourceEntity": "partner", "sourceKey": "partner_code", "mappings": [{"propertyId": "partner-name", "sourceField": "partner_name"}]}],
+        "rules": [{"id": "rule-partner-name", "objectId": "partner", "propertyIds": ["partner-name"]}],
+        "identityRules": [{"id": "identity-partner", "objectId": "partner", "keys": ["partner-name"]}],
+        "valueRules": [{"id": "value-partner-name", "objectId": "partner", "propertyId": "partner-name", "authoritativeSourceId": "source-a"}],
+        "measures": []
+      },
+      "semantics": {
+        "items": [
+          {"id": "partner", "versions": [{"version": "1.0", "snapshot": {"name": "业务伙伴"}, "publishedAt": "2026-10-26T02:39:14.762Z"}]},
+          {"id": "partner-tier", "draft": {"name": "伙伴等级"}}
+        ]
+      },
+      "sources": [{"id": "source-a", "name": "示例来源 A", "mode": "http-snapshot", "status": "available", "entities": [{"id": "partner", "fields": ["partner_code", "partner_name"]}]}],
+      "releases": [
+        {"version": "v1.0", "objectId": "partner", "objectName": "业务伙伴", "scope": "全部", "publication": "formal", "publishedAt": "2026-10-16T04:56:24.045Z", "snapshot": {"objects": [], "relations": [], "actions": [], "flows": [], "bindings": [], "rules": [], "identityRules": [], "valueRules": [], "semantics": {"items": []}}}
+      ],
+      "review": null,
+      "candidates": [],
+      "exceptions": [],
+      "archivedSemantics": [],
+      "exampleData": false
+    },
+    "snapshot": {"revision": 22, "updatedAt": "2026-10-26T02:39:14.803Z"}
+  }
+}

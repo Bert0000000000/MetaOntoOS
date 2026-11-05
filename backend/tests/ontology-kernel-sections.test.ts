@@ -1,6 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {validateModel} from '../src/ontology-kernel/validation.ts';
+import {readFileSync} from 'node:fs';
+import {canonicalDigest,validateModel} from '../src/ontology-kernel/validation.ts';
+import {canonicalModelDigest} from '../../frontend/packages/workbench/src/services/model-contract-validation.ts';
 import type {ModelDefinition} from '../src/ontology-kernel/contracts.ts';
 
 const base:ModelDefinition={modelId:'m',version:'1',objectTypes:[
@@ -69,4 +71,10 @@ test('measures must name a real object and a numeric property for sum/avg/min/ma
  rejects(value=>{value.measures=[{id:'m1',objectId:'product',propertyId:'price',aggregation:'median'}];},'INVALID_MEASURE');
  rejects(value=>{value.measures=[{id:'m1',objectId:'product',propertyId:'price',aggregation:'sum'},{id:'m1',objectId:'product',propertyId:'price',aggregation:'avg'}];},'DUPLICATE_DEFINITION');
  rejects(value=>{value.measures=[{id:'m1',objectId:'product',aggregation:'sum'}];},'INVALID_MEASURE');
+});
+
+test('the browser projection fixture is a valid kernel definition and both digest implementations agree',async()=>{
+ const fixture=JSON.parse(readFileSync(new URL('../../frontend/packages/workbench/tests/fixtures/legacy-mirror-model.json',import.meta.url),'utf8')) as ModelDefinition;
+ assert.doesNotThrow(()=>validateModel(fixture,false));
+ assert.equal(canonicalDigest(fixture),await canonicalModelDigest(fixture));
 });

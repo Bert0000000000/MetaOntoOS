@@ -82,5 +82,6 @@ test('bounded model reads reject body/header overflow, invalid content types, de
  await assert.rejects(createHttpOntologyKernelService({fetch:async()=>json({code:'FORBIDDEN',message:'无权限'},{status:403})}).models({}),e=>e.status===403&&e.code==='FORBIDDEN');
  let calls=0;const service=createHttpOntologyKernelService({fetch:async()=>{calls++;return json(null);}}),abort=new AbortController();abort.abort();await assert.rejects(service.model('产品','1',undefined,abort.signal));
  for(const identifier of ['a\u0085b','\ud800','%2F','a/b','😀'.repeat(65)])await assert.rejects(service.model(identifier,'1'));
- const oversized=command();oversized.payload.objectTypes=Array.from({length:4000},(_,i)=>({id:'type-'+i,properties:[]}));await assert.rejects(service.command(oversized));assert.equal(calls,0);
+ const allowed=command();allowed.operationId='save-allowed';allowed.payload.objectTypes=Array.from({length:4000},(_,i)=>({id:'type-'+i,properties:[]}));await service.command(allowed);assert.equal(calls,1);
+ const oversized=command();oversized.operationId='save-oversized';oversized.payload.objectTypes=Array.from({length:9000},(_,i)=>({id:'type-'+i,properties:[]}));await assert.rejects(service.command(oversized),/256 KiB/);assert.equal(calls,1);
 });

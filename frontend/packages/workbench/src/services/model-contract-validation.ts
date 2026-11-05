@@ -17,7 +17,13 @@ const optional=(v:unknown,keys:string[])=>keys.filter(key=>record(v)&&Object.has
 const optionalText=(v:unknown,keys:string[])=>keys.every(key=>!record(v)||!Object.hasOwn(v,key)||typeof v[key]==='string');
 const propertyOk=(p:unknown)=>shape(p,['id','kind','required',...optional(p,['name','key','origin','description'])])&&identifier(p.id)&&typeof p.kind==='string'&&KINDS.includes(p.kind)&&typeof p.required==='boolean'&&optionalText(p,['name','key','origin','description']);
 export function definition(v:unknown):v is ModelDefinition {
- if(!shape(v,['modelId','version','objectTypes','relationTypes'])||!identifier(v.modelId)||!identifier(v.version)||!Array.isArray(v.objectTypes)||!v.objectTypes.length||!Array.isArray(v.relationTypes))return false;
+ // `sections` carries the lossless workbench snapshot (actions/flows/bindings/rules/semantics/
+ // releases). It is validated by the kernel's own validateSections; the browser only proves the
+ // envelope is structurally usable so a legacy-origin model can be opened and round-tripped here.
+ if(!record(v))return false;
+ const definitionKeys=['modelId','version','objectTypes','relationTypes',...(Object.hasOwn(v,'sections')?['sections']:[])];
+ if(!shape(v,definitionKeys)||!identifier(v.modelId)||!identifier(v.version)||!Array.isArray(v.objectTypes)||!v.objectTypes.length||!Array.isArray(v.relationTypes))return false;
+ if(Object.hasOwn(v,'sections')&&!record(v.sections))return false;
  const objectKeys=(t:unknown)=>['id','properties',...optional(t,['name','key','parentId','description'])];
  const relationKeys=(t:unknown)=>['id','roles',...optional(t,['properties','name','from','to','cardinality','direction','condition','description'])];
  return unique(v.objectTypes.map(t=>t?.id))&&unique(v.relationTypes.map(t=>t?.id))&&v.objectTypes.every(t=>shape(t,objectKeys(t))&&identifier(t.id)&&Array.isArray(t.properties)&&unique(t.properties.map(p=>p?.id))&&t.properties.every(propertyOk))&&v.relationTypes.every(t=>shape(t,relationKeys(t))&&identifier(t.id)&&Array.isArray(t.roles)&&t.roles.length>0&&unique(t.roles.map(r=>r?.id))&&t.roles.every(r=>shape(r,['id','objectTypeIds','min','max',...(record(r)&&Object.hasOwn(r,'maxRelationsPerObject')?['maxRelationsPerObject']:[])])&&identifier(r.id)&&Array.isArray(r.objectTypeIds)&&r.objectTypeIds.every(identifier)&&unique(r.objectTypeIds)&&count(r.min)&&count(r.max)&&r.max>=r.min&&(!Object.hasOwn(r,'maxRelationsPerObject')||count(r.maxRelationsPerObject)&&r.maxRelationsPerObject>=1))&&(!record(t)||!Object.hasOwn(t,'properties')||Array.isArray(t.properties)&&unique((t.properties as unknown[]).map(p=>record(p)?p.id:undefined))&&(t.properties as unknown[]).every(propertyOk))&&optionalText(t,['name','from','to','cardinality','direction','condition','description']));
@@ -48,8 +54,12 @@ export function commandResult(v:unknown,operationId:string,command?:ModelCommand
  const r=v.receipt;return typeof r.kind==='string'&&['saveModel','publishModel'].includes(r.kind)&&identifier(r.entityId)&&count(r.revision)&&r.revision>0&&(!command||r.kind===command.kind&&r.entityId===command.payload.modelId&&r.revision===command.expectedRevision+1);
 }
 
-/** Complete local preflight shared by UI and transport, before any command becomes pending. */
+/**
+ * Complete local preflight shared by UI and transport, before any command becomes pending.
+ * The kernel route accepts a 256 KiB envelope (backend/src/app.ts:292); a legacy-origin model
+ * carrying its sections snapshot is ~185 KB, so the former 64 KiB bound made it unsaveable.
+ */
 export function prepareModelCommand(input:ModelCommand):ModelCommand {
  if(!shape(input,['operationId','expectedRevision','kind','payload'])||!identifier(input.operationId)||!count(input.expectedRevision)||!(input.kind==='saveModel'?definition(input.payload):input.kind==='publishModel'&&shape(input.payload,['modelId','version'])&&identifier(input.payload.modelId)&&identifier(input.payload.version)))throw Error('请填写有效的模型标识、类型、属性和角色基数。');
- const frozen=structuredClone(input);if(new TextEncoder().encode(JSON.stringify(frozen)).byteLength>65536)throw Error('模型命令超过 64 KiB，请减少定义后重试。');return frozen;
+ const frozen=structuredClone(input);if(new TextEncoder().encode(JSON.stringify(frozen)).byteLength>256*1024)throw Error('模型命令超过 256 KiB，请减少定义后重试。');return frozen;
 }

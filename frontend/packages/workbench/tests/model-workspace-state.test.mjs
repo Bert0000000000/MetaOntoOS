@@ -34,7 +34,7 @@ test('unsaved version switching requires an explicit keep or discard choice and 
 
 test('oversized local forms fail before dispatch and remain editable; correcting input can save normally',async()=>{
  let writes=0;const base=await makeService(),session=await open({...base,command:async c=>{writes++;return base.command(c);}});
- change(session,{objectTypes:Array.from({length:4000},(_,i)=>({id:'type-'+i,properties:[]}))});await session.save();assert.equal(writes,0);assert.equal(session.snapshot.pending,undefined);assert.equal(session.readonly,false);assert.match(session.snapshot.error,/64 KiB/);assert.equal(session.snapshot.editor.definition.objectTypes.length,4000);
+ change(session,{objectTypes:Array.from({length:9000},(_,i)=>({id:'type-'+i,properties:[]}))});await session.save();assert.equal(writes,0);assert.equal(session.snapshot.pending,undefined);assert.equal(session.readonly,false);assert.match(session.snapshot.error,/256 KiB/);assert.equal(session.snapshot.editor.definition.objectTypes.length,9000);
  change(session,{objectTypes:[{id:'产品',properties:[]}]});await session.save();assert.equal(writes,1);assert.equal(session.snapshot.editor.saved.revision,2);
 });
 

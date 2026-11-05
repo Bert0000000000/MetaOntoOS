@@ -39,18 +39,42 @@
 | D3 | 旧页退役 | **A（分两阶段）**：先只读冻结一个发布周期（归档入口 + 导出/回滚），验收后移除旧 tab、关闭用户写 API（410 `LEGACY_MODELING_RETIRED`），旧数据只读保留不删除 |
 | D4 | 迁移范围 | 当前工作模型 + semantics 当前值 + 旧模型未迁移分区随 `sections.source` 进入内核；历史 release / model_history / 对象创建草稿 / 识别附件字节 / 图表 不迁移；本地当前修订已镜像发布，迁移工具以“确认/补齐”为主 |
 
-### 1.2 待用户确认的衍生决策（阻塞 Phase 1 开工）
+### 1.2 用户确认的设计基线（2026-11-05 指示，Phase 1 开工依据）
 
-| # | 问题 | 建议 | 备选 | 影响 |
-| --- | --- | --- | --- | --- |
-| D6 | 单入口内的 actions/flows/bindings/rules/semantics 编辑能力 | **全量保真**：Phase 1 在唯一工作区补齐这些分区的编辑（ADR 0008/0014 定义权归本体中心） | 收窄为只读展示/推迟 → 旧页不能退役，双入口继续存在 | Phase 1 工作量、Phase 3 能否删 tab |
-| D7 | 识别采纳/数据登记等内部模型变更的写入通道 | **保留 PG 发件箱→内核 `saveModel` draft 作为内部变更通道**（与模型写同事务登记意图、异步收敛、digest 对账；即现状 I1a–I1c 机制），仅关闭用户建模 API | 改为直接内核命令（跨存储失去与 PG 业务行的同事务性，需要补偿/幂等重设计） | Phase 1 写入路径改造范围 |
-| D8 | 回滚语义（Phase 4 验收要求“可按版本回退”） | **新增内核 `activateModel` 命令**（`model:publish` 权限、只切 active 指针、幂等 operation 标记、更新外部契约文档） | 前向回滚（复制旧版本内容到新版本再发布，不改契约但产生新版本号） | 内核契约变更审批、Phase 4 演练口径 |
-| D9 | 旧读接口关闭顺序 | **先迁读源（Phase 1）→ 再冻结页面/关用户写（Phase 3）→ 最后关只读旧接口（Phase 4）**；任何只读接口关闭前必须有替代读源与消费方证据 | 页面与读接口同时退役（会先打断图表/应用中心/星图/血缘） | Phase 3/4 顺序 |
+> 用户指示原文：“UI 按照之前的设计，底层按照架构底层来弄”。
 
-> 未确认 D6/D7/D8 前，Phase 1 只允许做**不改变写入语义**的前置任务（Task 1.1、1.2、1.6、1.7 的测试骨架），不得开始 Task 1.3/1.4/1.5 的实现。
+**UI 基线：沿用既有的“对象主线本体工作台”设计，不新建通用低代码编辑器。** 依据：
+- `docs/adr/0011-object-centered-ontology-workbench.md`（对象主线工作台已确认的交互方向）
+- `docs/discussions/2026-10-14-ontology-workbench-prototype.md`（六个业务导航页、对象页签、四步创建与草稿箱的界面纠正）
+- `docs/prototypes/ontology/workbench-coverage.md`（45 个功能点与工作区映射）
+- 已实现的 React 页面：`frontend/packages/workbench/src/features/ontology/OntologyPage.tsx` 及其子组件（本任务的移植母本）
 
-### 1.3 Phase 0 关键事实（直接影响排期）
+具体信息架构（唯一入口内保留）：
+1. 六个业务导航页：对象目录、本体图谱、语义与口径、动作与编排、数据源绑定、版本与发布；
+2. 对象详情九个页签：概览、属性、关联语义、关系、动作与编排、数据源绑定、规则与取值、数据预览、版本；
+3. 交互保留：对象树+搜索、全屏四步创建与独立草稿箱、对象/属性编辑与依赖删除核对、编辑恢复、文档识别审核入口、发布校验与版本历史、草稿/发布状态提示；
+4. 模型版本/修订/发布状态（内核语义）融合进“版本与发布”页与工作台顶栏，不再单独暴露一套抽象的内核编辑器；`ModelVersionDirectory`/历史修订读取作为版本页的组成部分。
+
+**底层基线：按目标架构底层实现，不保留旧 PG 建模权威语义。** 依据 `docs/superpowers/specs/2026-10-21-ontology-first-database-design.md` §3/§5、ADR 0017、`docs/architecture/data-layer-target-architecture.html`：
+- 模型权威 = Neo4j 内核 `ModelDefinition`（typed core + `sections.source` 保真）+ 不可变整模型修订 + active 指针；
+- 用户模型写入 = 内核命令（`saveModel`→`checkModel`→`publishModel`，operationId 幂等 + expectedRevision）；
+- 跨存储不做全局事务：识别采纳/数据登记等内部模型变更走“PG 发件箱意图 → 内核 `saveModel` draft”机制（CLAUDE.md 允许的 outbox/意图模式），但**不再是旧建模 UI 的写入路径**；
+- PG 只保留审批/审计/版本引用/队列/旧数据只读归档；数据中心/应用中心/AI 工具读内核已发布 active 模型；
+- 回滚按架构语义：模型版本不可变，回滚 = 切换 active 指针到上一已发布版本（Phase 1 Task 1.5 新增 `activateModel`）。
+
+**由此锁定的衍生决策：**
+| # | 状态 | 结论 |
+| --- | --- | --- |
+| D6 编辑能力 | **已确认** | 全量保真：按上述既有 UI 设计提供对象/属性/关系/角色 + actions/flows/bindings/rules/semantics 编辑；不缩水、不保留双入口 |
+| D7 内部变更通道 | **已确认（架构底层）** | 用户写只走内核命令；识别采纳/数据登记经 PG 发件箱意图 → 内核 draft（Phase 1 Task 1.4 按 §2.3 规则改造） |
+| D8 回滚 | **已确认（架构底层）** | 新增内核 `activateModel`（只切 active 指针，不产生新修订）；Phase 1 Task 1.5 实施并更新外部契约文档 |
+| D9 读依赖顺序 | **已确认** | Phase 1 迁读源 → Phase 3 冻页面/关用户写 → Phase 4 关只读旧接口 |
+
+### 1.3 待用户确认项（仅剩 1 项，非阻塞）
+
+- 识别采纳的**页面归属**：按 D2 修正版，识别任务/审核页放数据中心「数据接入」，采纳动作调用本体中心模型写通道。若用户更希望识别整体留在本体中心（因为它写模型定义），只需调整 Phase 3 页面位置，不影响 Phase 1 的内核与读源工作；不阻塞 Phase 1 开工。
+
+### 1.4 Phase 0 关键事实（直接影响排期）
 
 1. `local-ontology@22` 已完成镜像（`model_sync_intents` rev22 applied，digest `d4c5652b82eb…`）并发布为内核修订 23（active）；旧 PG 当前快照 revision 22、33 对象/38 关系/211 属性与内核 typed core 一致。
 2. 内核 `ModelDefinition.sections.source` 已逐字承载整个旧模型（actions 1/flows 1/bindings 35/rules 3/identityRules 3/valueRules 9/semantics 10/releases 3），后端保存/读回完整；数据中心映射/影响分析已消费 `sections.source`。
@@ -146,28 +170,37 @@
 
 **验收证据：** lossless 测试；backend 既有投影/分区测试全绿；typecheck 0。
 
-### Task 1.3 唯一工作区：全量模型定义编辑（D6）
+### Task 1.3 唯一工作区：按既有本体工作台设计全量建模（D6 已确认）
+
+**设计母本（必须对齐，不新建通用编辑器）：**
+- `frontend/packages/workbench/src/features/ontology/OntologyPage.tsx`（六业务导航页/对象页签/抽屉/对话框/状态提示）
+- 其子组件：`ObjectTree`、`ObjectEditor`、`PropertyEditor`、`ModelingPanels`、`GlobalModelingView`、`StructuredModelingForm`、`DefinitionCatalog`、`ObjectCreation`、`ObjectDraftInbox`、`EditRecoveryDialog`、`ObjectVersions`、`recognition/RecognitionReview`
+- 设计依据：`docs/adr/0011-object-centered-ontology-workbench.md`、`docs/discussions/2026-10-14-ontology-workbench-prototype.md`、`docs/prototypes/ontology/workbench-coverage.md`
 
 **Files:**
-- Modify: `frontend/packages/workbench/src/features/ontology/kernel/OntologyModelWorkspace.tsx`、`workspace-state.ts`、`ModelVersionDirectory.tsx`
-- Create: `frontend/packages/workbench/src/features/ontology/kernel/WorkbenchModelEditor.tsx`、`sections/SectionsEditor.tsx`、`sections/DefinitionList.tsx`、`sections/SemanticsEditor.tsx`、`sections/ReleasesArchive.tsx`
-- Move/Modify: `frontend/packages/workbench/src/features/ontology/{ObjectTree,ObjectEditor,PropertyEditor,ModelingPanels,GlobalModelingView,StructuredModelingForm,DefinitionCatalog}.tsx` → 改造为受控组件（输入 `OntologyModel` + `onChange`，不再调用 `OntologyService`/`modeling` 命令；保留原组件给旧只读归档页时删除或复用）
-- Test: `frontend/packages/workbench/tests/model-workspace-editor.test.mjs`（新建，复用 `model-workspace-component-driver.mjs`）
+- Modify: `frontend/packages/workbench/src/features/ontology/kernel/OntologyModelWorkspace.tsx`（工作台外壳：顶栏/面包屑/六页导航/对象详情九页签/状态提示）
+- Modify: `frontend/packages/workbench/src/features/ontology/kernel/workspace-state.ts`（状态改为 `OntologyModel` + 内核 ModelRecord）
+- Create: `frontend/packages/workbench/src/features/ontology/kernel/workbench/OntologyWorkbenchEditor.tsx`（承载既有工作台布局的数据驱动版本）
+- Create: `frontend/packages/workbench/src/features/ontology/kernel/workbench/sections/{DefinitionsPage,SemanticsPage,ActionsFlowsPage,BindingsPage,ReleasesPage}.tsx`（六个业务导航页中除对象目录/图谱外的全局页，按既有原型文案与交互）
+- Modify（改造为受控组件，保留既有视觉与交互）：`frontend/packages/workbench/src/features/ontology/{ObjectTree,ObjectEditor,PropertyEditor,ModelingPanels,GlobalModelingView,StructuredModelingForm,DefinitionCatalog,ObjectCreation,ObjectDraftInbox,EditRecoveryDialog,ObjectVersions}.tsx`
+- Test: `frontend/packages/workbench/tests/model-workspace-editor.test.mjs`（新建，复用 `model-workspace-component-driver.mjs`；补充既有工作台布局断言）
 
 **Interfaces:**
 - `ModelWorkspaceSession` 状态由 `{definition: ModelDefinition}` 改为 `{model: OntologyModel; saved?: ModelRecord; historical: boolean}`；`definition` 在保存/校验时由 `projectWorkbenchModel(model, key, meta)` 现算；`digest` 用 `canonicalModelDigest(definition)` 复算。
+- 工作台外壳 props：`{service: OntologyKernelService; session: ModelWorkspaceSession; identityKey?: string; onOpenArchive?: () => void}`；六个业务导航页与九个对象页签的 `aria` 标签、文案、空状态沿用既有设计（对照 `OntologyPage.tsx:242,258`）。
 - 编辑动作（对象增删改、属性、关系/角色、actions/flows/bindings/rules/identityRules/valueRules/measures/semantics、扩展键）都 mutate `OntologyModel` 深拷贝；`edit()` 仍禁止改变已保存模型的 `modelId/version`（必须“复制到新版本”）。
-- 保存：`saveModel` payload = 投影后的完整 `ModelDefinition`（含 `sections.source = model`、`sections.snapshot = {revision, updatedAt}`）。
-- 复制新版本：`copyVersion(label)` 复制当前 `OntologyModel`（含全部 working 分区与扩展键），不清空 sections。
-- 历史/发布状态：`ModelVersionDirectory` 增加“系统草稿（auto-*）”筛选说明与只读标识；`ReleasesArchive` 展示 `model.releases`（含对象级 release 只读，不提供发布/恢复按钮）。
+- 保存：`saveModel` payload = 投影后的完整 `ModelDefinition`（含 `sections.source = model`、`sections.snapshot = {revision, updatedAt}`）；校验/发布沿用内核 `checkModel/publishModel`；发布前必须在“版本与发布”页显示校验结果与影响摘要（沿用既有发布核对交互）。
+- 复制新版本：`copyVersion(label)` 复制当前 `OntologyModel`（含全部 working 分区与扩展键），不清空 `sections`。
+- 历史/发布状态：现有内核 `ModelVersionDirectory` 目录 + 历史修订读取并入“版本与发布”页；对象级 releases 以只读归档卡片展示（不提供发布/恢复按钮）。
+- 草稿箱/四步创建：保留既有交互，但对象草稿仅存在于**当前编辑会话内存**（不新增 PG 草稿表）；未完成对象不进入 working 模型，完成后加入模型并走 `saveModel`（如用户确认需要跨刷新草稿，另开任务并在报告中标注）。
 
-- [ ] **Step 1：写失败组件测试**：打开含 sections 的模型 → 对象目录/动作/编排/规则/语义各分区渲染计数正确；修改对象属性/新增 action → 点击保存发出的命令 payload 含更新后的 `sections.source.working.actions` 且 typed core 同步；保存后 `digest` 与重新读取的 `ModelRecord.digest` 一致；复制新版本保留 sections；已发布版本只读；历史修订只读。
+- [ ] **Step 1：写失败组件测试**（按既有工作台布局断言）：六个业务导航页与九个对象页签渲染；打开含 sections 的模型 → 各分区计数正确；对象目录搜索/父子层级与既有设计一致；修改对象属性/新增 action → 保存 payload 的 `sections.source.working.actions` 更新且 typed core 同步；保存后 digest 与读回一致；复制新版本保留 sections；已发布版本只读；历史修订只读；空模型/无权限/错误态有既有中文提示。
 - [ ] **Step 2：跑测试确认失败**（新组件缺失/现工作区拒绝 sections）。
-- [ ] **Step 3：实现编辑器**：先做对象/关系（复用 `ObjectTree`/`ObjectEditor`/`PropertyEditor` 改造），再做 sections 五分区；错误提示沿用内核 `modelError` 映射（新增 `INVALID_SECTIONS`/`UNKNOWN_ACTION` 等码的中文文案）。
+- [ ] **Step 3：先移植对象目录/对象详情/概览/属性（复用 ObjectTree/ObjectEditor/PropertyEditor），再移植六个全局页与九页签**；保持既有 CSS 类名与文案，避免用户看到“另一套 UI”。
 - [ ] **Step 4：回归**：`node --test frontend/packages/workbench/tests/model-workspace-*.test.mjs frontend/packages/workbench/tests/ontology-kernel-http.test.mjs`；`npm run typecheck --prefix frontend`。
-- [ ] **Step 5：提交**：`feat(ontology): single model workspace edits full definition including sections`。
+- [ ] **Step 5：提交**：`feat(ontology): rebuild single ontology workspace on kernel authority using existing workbench design`。
 
-**验收证据：** 组件测试 + 手工走查（Phase 1 验收时在隔离环境完成编辑/校验/发布全链路，截图与命令摘要记录）；不得在固定实例做写操作。
+**验收证据：** 组件测试 + 隔离环境浏览器走查（六页/九页签/创建/编辑/校验/发布/历史/回滚），截图与命令摘要记录；旧设计对照检查表（逐页/逐页签“保留/改造/退役”说明）。不得在固定实例做写操作。
 
 ### Task 1.4 模型变更通道统一（D7）
 
