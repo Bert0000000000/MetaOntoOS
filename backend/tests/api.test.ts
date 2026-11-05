@@ -6,6 +6,15 @@ import postgres from 'postgres';
 import { createApp } from '../src/app.ts';
 import { readConfig } from '../src/config.ts';
 import { emptyModel } from '../src/ontology/domain.ts';
+import { ObjectStore } from '../src/storage/object-store.ts';
+// Recognition upload stores originals through the object store; this in-memory fake keeps the
+// retired/readonly intake assertions independent from a configured storage backend.
+const objectMemory = new Map<string, Uint8Array>();
+const objectStore = new ObjectStore({ origin: 'https://store.test', serviceKey: 'k', bucket: 'originals' }, (async (url: any, init: any) => {
+  const key = String(url).split('/object/originals/')[1];
+  if (init?.method === 'POST') { objectMemory.set(key, new Uint8Array(init.body as unknown as Uint8Array)); return new Response('', { status: 200 }); }
+  const value = objectMemory.get(key); return value ? new Response(value as unknown as BodyInit, { status: 200 }) : new Response('', { status: 404 });
+}) as any);
 test('protected Nest/Fastify API validates bodies, errors, workflow and persistence',async()=>{
   const config={...await readConfig(),workspaceId:`test-api-${randomUUID()}`,legacyModeling:{mode:'writable' as const}},adminConfig=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8'));
   const app=await createApp(config),server=app.getHttpAdapter().getInstance();
@@ -65,7 +74,7 @@ test('the unset legacyModeling default retires user writes and keeps archive rea
   const base=await readConfig(),adminConfig=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8'));
   const config={...base,workspaceId:`test-api-retired-${randomUUID()}`};
   assert.equal(config.legacyModeling,undefined,'the fixture must not set an explicit mode');
-  const app=await createApp(config),server=app.getHttpAdapter().getInstance();
+  const app=await createApp(config,{objectStore}),server=app.getHttpAdapter().getInstance();
   const headers={authorization:`Bearer ${config.apiToken}`};
   const request=(method:'GET'|'PUT'|'POST',path:string,payload?:Record<string,unknown>)=>server.inject({method,url:`/api/ontology${path}`,payload,headers});
   try {
@@ -82,14 +91,29 @@ test('the unset legacyModeling default retires user writes and keeps archive rea
       const response=await request(method,path,payload);
       assert.equal(response.statusCode,410,`${method} ${path}`);assert.equal(response.json().code,'LEGACY_MODELING_RETIRED');
     }
-    const recognition=await server.inject({method:'POST',url:'/api/ontology/recognition/tasks',payload:{entry:'upload',files:[]},headers});
-    assert.equal(recognition.statusCode,410);assert.equal(recognition.json().code,'LEGACY_MODELING_RETIRED');
+    // Phase 4 regression fix: recognition intake/analysis is a data-center capability and must keep
+    // working when legacy modeling is retired. Only the legacy direct-model-write `adopt` route stays
+    // frozen at 410 (candidate adoption now goes through the kernel command).
+    const upload={entry:'upload',files:[{name:'retired.csv',base64:Buffer.from('name,code\nWidget,A1').toString('base64')}]};
+    const created=await server.inject({method:'POST',url:'/api/ontology/recognition/tasks',payload:upload,headers});
+    assert.equal(created.statusCode,200,created.body);assert.equal(created.json().status,'parsed');
+    const createdTask=created.json();
+    const adopt=await server.inject({method:'POST',url:`/api/ontology/recognition/tasks/${createdTask.id}/adopt`,payload:{requestId:randomUUID(),revision:0,modelRevision:0,selections:[]},headers});
+    assert.equal(adopt.statusCode,410);assert.equal(adopt.json().code,'LEGACY_MODELING_RETIRED','legacy adopt stays retired');
+    const taskWrites:Array<[string,Record<string,unknown>]>=[['draft',{}],['prepare',{}],['analyze',{revision:0}],['cancel',{revision:0}],['indexes',{}],['index-suggestions',{}],[`files/${createdTask.files[0].id}/remove`,{revision:0}]];
+    for(const [suffix,payload] of taskWrites){
+      const response=await server.inject({method:'POST',url:`/api/ontology/recognition/tasks/${createdTask.id}/${suffix}`,payload,headers});
+      assert.notEqual(response.statusCode,410,`recognition ${suffix} must not be retired: ${response.body}`);
+    }
     const loaded=(await request('GET','/model')).json();assert.equal(loaded.revision,0);assert.deepEqual(loaded.model.working.objects,[]);
   } finally {
     await app.close(); const admin=postgres(adminConfig.databaseUrl,{max:1});
     try{await admin.begin(async tx=>{
       await tx`DELETE FROM metaontoos_ontology.draft_history WHERE workspace_id=${config.workspaceId}`;await tx`DELETE FROM metaontoos_ontology.model_history WHERE workspace_id=${config.workspaceId}`;
       await tx`DELETE FROM metaontoos_ontology.objects WHERE workspace_id=${config.workspaceId}`;await tx`DELETE FROM metaontoos_ontology.drafts WHERE workspace_id=${config.workspaceId}`;
+      // Recognition uploads persist parsed datasets and originals; remove them before the workspace (FKs).
+      for(const table of ['recognition_adoptions','recognition_attachments','recognition_tasks','recognition_data_sets'])await tx.unsafe(`DELETE FROM metaontoos_ontology.${table} WHERE workspace_id=$1`,[config.workspaceId]);
+      await tx`DELETE FROM metaontoos_storage.objects WHERE workspace_id=${config.workspaceId}`;
       await tx`DELETE FROM metaontoos_ontology.model_sync_intents WHERE workspace_id=${config.workspaceId}`;await tx`DELETE FROM metaontoos_ontology.workspaces WHERE id=${config.workspaceId}`;
       await tx`DELETE FROM metaontoos_shared.secrets WHERE workspace_id=${config.workspaceId}`;await tx`DELETE FROM metaontoos_shared.history WHERE workspace_id=${config.workspaceId}`;await tx`DELETE FROM metaontoos_shared.workspaces WHERE id=${config.workspaceId}`;
     });}finally{await admin.end();}
@@ -101,7 +125,7 @@ test('the unset legacyModeling default retires user writes and keeps archive rea
 test('legacy modeling readonly mode returns 410 for user writes and keeps archive reads',async()=>{
   const base=await readConfig(),adminConfig=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8'));
   const config={...base,workspaceId:`test-api-legacy-${randomUUID()}`,legacyModeling:{mode:'readonly' as const}};
-  const app=await createApp(config),server=app.getHttpAdapter().getInstance();
+  const app=await createApp(config,{objectStore}),server=app.getHttpAdapter().getInstance();
   const headers={authorization:`Bearer ${config.apiToken}`};
   const request=(method:'GET'|'PUT'|'POST',path:string,payload?:Record<string,unknown>)=>server.inject({method,url:`/api/ontology${path}`,payload,headers});
   try {
@@ -128,9 +152,19 @@ test('legacy modeling readonly mode returns 410 for user writes and keeps archiv
       assert.equal(response.json().code,'LEGACY_MODELING_RETIRED',`${method} ${path}`);
       assert.match(response.json().message,/只读归档/);
     }
-    const recognition=await server.inject({method:'POST',url:'/api/ontology/recognition/tasks',payload:{entry:'upload',files:[]},headers});
-    assert.equal(recognition.statusCode,410);assert.equal(recognition.json().code,'LEGACY_MODELING_RETIRED');
-    // No rejected write may have produced a side effect: revision 0, empty working model, no drafts.
+    // Phase 4 regression fix: readonly/retired must not freeze recognition intake. Only the legacy
+    // direct-model-write adopt route stays at 410; analysis/draft/prepare/cancel stay reachable.
+    const upload={entry:'upload',files:[{name:'readonly.csv',base64:Buffer.from('name,code\nWidget,A1').toString('base64')}]};
+    const created=await server.inject({method:'POST',url:'/api/ontology/recognition/tasks',payload:upload,headers});
+    assert.equal(created.statusCode,200,created.body);assert.equal(created.json().status,'parsed');
+    const createdTask=created.json();
+    const adopt=await server.inject({method:'POST',url:`/api/ontology/recognition/tasks/${createdTask.id}/adopt`,payload:{requestId:randomUUID(),revision:0,modelRevision:0,selections:[]},headers});
+    assert.equal(adopt.statusCode,410);assert.equal(adopt.json().code,'LEGACY_MODELING_RETIRED');
+    for(const [suffix,payload] of [['draft',{}],['prepare',{}],['analyze',{revision:0}],['cancel',{revision:0}]] as Array<[string,Record<string,unknown>]>){
+      const response=await server.inject({method:'POST',url:`/api/ontology/recognition/tasks/${createdTask.id}/${suffix}`,payload,headers});
+      assert.notEqual(response.statusCode,410,`recognition ${suffix} must not be retired: ${response.body}`);
+    }
+    // No rejected legacy write may have produced a side effect: revision 0, empty working model, no drafts.
     const loaded=(await request('GET','/model')).json();
     assert.equal(loaded.revision,0);assert.deepEqual(loaded.model.working.objects,[]);
     assert.deepEqual((await request('GET','/drafts')).json(),[]);
@@ -139,6 +173,9 @@ test('legacy modeling readonly mode returns 410 for user writes and keeps archiv
     try{await admin.begin(async tx=>{
       await tx`DELETE FROM metaontoos_ontology.draft_history WHERE workspace_id=${config.workspaceId}`;await tx`DELETE FROM metaontoos_ontology.model_history WHERE workspace_id=${config.workspaceId}`;
       await tx`DELETE FROM metaontoos_ontology.objects WHERE workspace_id=${config.workspaceId}`;await tx`DELETE FROM metaontoos_ontology.drafts WHERE workspace_id=${config.workspaceId}`;
+      // Recognition uploads persist parsed datasets and originals; remove them before the workspace (FKs).
+      for(const table of ['recognition_adoptions','recognition_attachments','recognition_tasks','recognition_data_sets'])await tx.unsafe(`DELETE FROM metaontoos_ontology.${table} WHERE workspace_id=$1`,[config.workspaceId]);
+      await tx`DELETE FROM metaontoos_storage.objects WHERE workspace_id=${config.workspaceId}`;
       await tx`DELETE FROM metaontoos_ontology.model_sync_intents WHERE workspace_id=${config.workspaceId}`;await tx`DELETE FROM metaontoos_ontology.workspaces WHERE id=${config.workspaceId}`;
       await tx`DELETE FROM metaontoos_shared.secrets WHERE workspace_id=${config.workspaceId}`;await tx`DELETE FROM metaontoos_shared.history WHERE workspace_id=${config.workspaceId}`;await tx`DELETE FROM metaontoos_shared.workspaces WHERE id=${config.workspaceId}`;
     });}finally{await admin.end();}

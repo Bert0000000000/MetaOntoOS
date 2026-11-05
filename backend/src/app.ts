@@ -355,7 +355,11 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
       await sharedFor(request).authorize('ontology',read?'read':'write');
       await sharedFor(request).authorize('data','read');
       if([RecognitionController.prototype.create,RecognitionController.prototype.prepare].includes(context.getHandler() as never))await sharedFor(request).authorize('data','write');
-      if(!read)assertLegacyWritable();
+      // Recognition intake/analysis is a data-center capability and stays available when legacy
+      // modeling is retired (Phase 3 moved candidate adoption to the kernel command path). Only the
+      // legacy direct-model-write route (`adopt`, which still writes the PG modeling snapshot) keeps
+      // the 410 retirement gate.
+      if(context.getHandler()===RecognitionController.prototype.adopt)assertLegacyWritable();
     }
     return true;
   }};
