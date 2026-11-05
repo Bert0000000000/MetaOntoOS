@@ -199,7 +199,14 @@
 - **发现并修复产品回归**：默认 `retired` 下 `RecognitionController` 守卫的 blanket `assertLegacyWritable()` 把识别上传/创建也 410，真实浏览器 CSV 上传复现；修复为仅 legacy 直写模型路径 `RecognitionController.prototype.adopt` 保留 410，create/upload/analyze/draft/prepare 等在 retired 下恢复（仍走 shared/data 授权）；api.test 真库 3/3（含 retired/readonly 上传 200、legacy adopt 410、无模型写副作用；并修复测试清理 FK 顺序）。
 - **真实链路证据（5/5 PASS）**：在隔离环境经产品宿主边界真实上传 79B CSV（`phase4-devices.csv`，合成数据 2 行）→ 任务 `status:'parsed'`、sha256 `c45f39dd…`、真实 parser `ooxml-fxp-5.11.2/csv-7.0.3/pdfjs-6.4.299-v1`、持久化 `dataSetId` 与 2 data rows/3 columns、原始 bytes 入 storage；识别面板真实列出该任务的文件/工作表/解析表计数。截图 `phase4-real-upload-01..04`。
 - **边界**：真实调用 `/recognition/tasks/<id>/start` 返回 503 `INFERENCE_UNAVAILABLE`（隔离 API 无 `recognitionBridge`/模型推理连接；Python runner 存在但 concepts/mapping/refine 需模型 completion 回调），未生成候选/未采纳/无 auto draft/未发布，未 mock；本链路未闭环，采纳链路由 task-31/35/38 的真实 seed 数据验证；认证/存储为 loopback fixture（协议替身）。
-- **发现产品入口缺口（task-42 修复中）**：单工作台后 `ObjectDirectoryPage`「上传文档识别」只打开识别面板，面板内**无 file input**；用户无法在 UI 选择文件。本次真实上传走 UI 同款 host 服务契约（后端链路真实），但真实文件选择器未验证。task-42 补最小上传入口（多文件/类型/大小/成功刷新/失败状态），完成后由浏览器复验。
+- **发现产品入口缺口（task-42 已修复，commit `bb73c4dc`/`283cb05a`）**：单工作台后“上传文档识别”只开面板、面板无 file input；task-42 补最小上传入口（多文件/类型/大小校验/成功刷新选中/失败保留重试），真实 Playwright `setInputFiles` 复核 **6/6 PASS**（见 §1.28）。
+
+### 1.28 真实 UI 文件选择器上传浏览器验收（commit `283cb05a`）
+
+- task-42 补入口后真实 Playwright `setInputFiles` 验收 **6/6 PASS**：本体工作台→识别面板「上传文档识别」→选 85B CSV→「上传并解析」→ create **200**、任务 `parsed`、面板列表出现且 `aria-pressed=true` 自动选中、成功提示；未选文件按钮禁用、选后启用。
+- 真实解析/持久化：sha256、dataSetId、1 解析表、列 `设备编号/名称/地点`、**dataRowCount=2**；PG tasks.files/data_sets(scope original, sha 一致)/data_rows 一致；原文件 85B 按内容寻址写入 loopback Storage；内核未被隐式写入（draftCount=0、active v22）。
+- 校验分支（中文错误 + **不发 create**，全程 create=1）：`.txt`→“支持 .xlsx、.csv、.docx 和可提取文字的 .pdf。”；9MiB→“每个文件应非空且不超过 8 MiB。”；5 文件→“请选择 1 至 4 个文件。”；pageErrors/consoleErrors/failedResponses 全空；截图 `phase4-ui-upload-01..06`。
+- 未验证：xlsx/docx/pdf 合法上传、合计>16MiB、上传中瞬时禁用抓取；候选生成/采纳仍受服务端识别 Agent/模型推理配置限制（503 INFERENCE_UNAVAILABLE）；认证/存储为 loopback fixture。
 
 ## 2 门禁（本轮）
 
