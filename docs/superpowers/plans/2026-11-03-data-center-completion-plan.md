@@ -1,6 +1,6 @@
 # 数据中心能力补全与生产就绪迭代计划
 
-日期：2026-11-03（更新至 2026-11-05）。状态：**R0a/R0b/R0b2 已合并；R2a/R2b 已上线生产（`6bf19bbe`）；2026-10-27 走查修复已全部合并 main（12 已修复/3 部分/7 未决）；R2c（`a6cbf0ae`）、R1b（`d70cf4d1`）、R2d（`e233a65e`）、R3a 数据契约（`83f0dedd`）、R3b 影响分析（`24de9c4c`）均已按用户授权合并 main；R3c 数据质量规则已在 `feat/r3c-quality-rules` 完成本地验证（待 PR/合并，CI 待账单恢复）。⚠️ GitHub Actions 因私有仓库账单/支出上限停摆，main CI 仍红，生产未发布新 main。**
+日期：2026-11-03（更新至 2026-11-05）。状态：**R0a/R0b/R0b2 已合并；R2a/R2b 已上线生产（`6bf19bbe`）；2026-10-27 走查修复已全部合并 main（12 已修复/3 部分/7 未决）；R2c（`a6cbf0ae`）、R1b（`d70cf4d1`）、R2d（`e233a65e`）、R3a 数据契约（`83f0dedd`）、R3b 影响分析（`24de9c4c`）、R3c 质量规则（`679bb510`）均已按用户授权合并 main（本地全量验证通过，CI 待账单恢复）。⚠️ GitHub Actions 因私有仓库账单/支出上限停摆，main CI 仍红，生产未发布新 main。**
 依据：[目标差距分析](../discussions/2026-11-03-data-center-gap-analysis.md)、[功能架构 DATA-01–09](../architecture/functional-architecture-v0.1.md)、[目标数据库架构 0.2](../specs/2026-10-21-ontology-first-database-design.md)、[数据层目标迭代计划](2026-10-30-data-layer-target-iterations.md)、[生产 P0 清单](2026-11-03-data-center-production-p0.md)、[行业基线](../research/2026-11-03-data-platform-landscape.md)。
 执行方式：Claude Code 按轮次开发，Lead 复核每轮证据；跨轮次不并行改同一文件。
 
@@ -32,7 +32,7 @@
 | **R0c** | 合并 + 最新 main 上生产 | — | D6 | R0b2 + 用户批准 | **待发布批准** |
 | **R1** | 生产基线：备份/回滚/可观测/权限/延迟 | — | D3/D4/D5/D6 | E6/E10/E11/E12（部分可在前） | **部分完成**：R1b 指标/告警已合并（本地），生产 Prometheus 未接入；备份/恢复演练、按对象 ACL、延迟与 P0 输入待续 |
 | **R2** | 数据集成纵深：连接器/增量/漂移/映射变换/调度 | DATA-01/02/03 | — | 无（真实源 UAT 需 E7） | **完成（T2.1–T2.6 已实现）**：R2a/R2b 上线生产；R2c/R2d 已合并 main（本地验证，CI 待账单）；真实源 UAT 需 E7 |
-| **R3** | 治理与契约：质量/契约/SLO/影响分析 | DATA-07/09.03 | — | R2 | **进行中（2026-11-05）**：R3a 数据契约已合并 `83f0dedd`；R3b 影响分析已合并 `24de9c4c`；R3c 质量规则（T3.1，payload 版）已在 `feat/r3c-quality-rules` 本地验证（待 PR，CI 待账单）；T3.3/T3.5 待 CI 恢复（需迁移 + test:db）；独立 `quality_run` 表留 R3d |
+| **R3** | 治理与契约：质量/契约/SLO/影响分析 | DATA-07/09.03 | — | R2 | **进行中（2026-11-05）**：R3a 数据契约 `83f0dedd`、R3b 影响分析 `24de9c4c`、R3c 质量规则 `679bb510` 均已合并（payload 版，本地验证；CI 待账单）；T3.3 SLO 下一批；T3.5 事件与独立表版本待 CI 恢复 |T3.5 待 CI 恢复（需迁移 + test:db）；独立 `quality_run` 表留 R3d |
 | **R4** | 运算与服务：计算定义/指标语义层/服务发布 | DATA-04/06.04 | — | R3 | 待 R3 |
 | **R5** | 平台记录与源操作 | DATA-05/08 | — | R4（与应用中心协同） | 待 R4 |
 | **R6** | 运行与调度：执行器/分区回填/事件/告警 | DATA-09 | — | R3/R5 | 待 R5 |
@@ -532,7 +532,7 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 
 **合并：** PR #26 → merge `24de9c4c`（经用户授权，账单停摆期间合并）；Lead 在合并内容上复跑：backend typecheck 0、纯函数 6/6、全量 410/393 pass（17 个既有环境守卫）、frontend 582/582 + build、宿主 570 pass/0 fail/1 skip。
 
-### R3c（2026-11-05，分支 `feat/r3c-quality-rules`，待 PR/合并；CI 待账单恢复）
+### R3c（2026-11-05，已合并 `679bb510`，PR #27；CI 待账单恢复）
 
 **范围：** T3.1 质量规则引擎（规则模型、执行、行/字段定位、复检、同步门禁、工作台最小 UI）；**无迁移、无业务数据写入**。规则/策略/最近一次评估存 `integration_datasets.payload`；独立 `quality_rule`/`quality_run`/`quality_result`/`quality_issue` 表留 R3d。
 
@@ -547,3 +547,5 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 **验证（真实运行，2026-11-05）：** backend typecheck 0；新增规则/评估单测 **10/10**；真库质量用例 **7/7**（保存校验、引用目标、评估定位、数据变化后的复检、150 条截断、block 门禁与重新评估放行、无配置数据集行为不变）；`tests/data-quality-domain.test.ts + tests/data-integration-repository.test.ts` **27/27**；`npm test --prefix backend` **420 tests / 403 pass / 17 fail**（全部为既有验收库/`METAONTOOS_ACCEPTANCE_MUTATIONS` 环境守卫）；frontend typecheck 0、工作台 **587/587**、build 通过；宿主 typecheck 0、**571 tests / 570 pass / 1 skip / 0 fail**。未执行 `dev:restart`，新路由未在运行实例上直播验证；未做浏览器走查；CI 未运行（账单停摆）。
 
 **边界：** payload 版没有独立质量运行/结果/问题表，不能跨数据集查询历史，只保留最近一次且问题样本最多 100 条；无调度自动评估；同步门禁覆盖上一可用版本，新同步取回的数据仍需再次评估；引用完整性仅同工作区、目标启用且当前结构存在目标列；正则白名单为保守启发式，长于 256 字符的值不执行匹配；warning 问题不影响整体通过。详见 `docs/development/2026-11-05-r3c-quality-rules.md`。
+
+**合并：** PR #27 → merge `679bb510`（经用户授权，账单停摆期间合并）；Lead 在合并内容上复跑：backend typecheck 0、质量域 10/10、真库质量+契约+repository 38/38、全量 448/446 pass（2 个既有专用库守卫）、frontend 587/587 + build、宿主 570 pass/0 fail/1 skip。
