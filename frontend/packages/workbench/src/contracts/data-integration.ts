@@ -111,12 +111,45 @@ export interface DataPostgresDiscovery {
   capabilities:DataConnectorCapability;
 }
 export interface DataSchedule {intervalMinutes:number;enabled:boolean}
+
+/**
+ * Dataset contract: an explicitly approved structural baseline for one dataset.
+ * `strict` records added columns as a reminder; `additive` accepts added columns as part of
+ * the policy. Neither policy makes an added nullable column block a run; removals, type
+ * changes, nullable narrowing, primary-key changes, renames and required additions always do.
+ */
+export type DataContractCompatPolicy='strict'|'additive';
+export interface DataContractColumn {id:string;name:string;type:string;nullable:boolean;unique:boolean}
+export interface DataDatasetContract {
+  version:number;createdAt:string;compatPolicy:DataContractCompatPolicy;
+  columns:DataContractColumn[];primaryKey:string[];
+  approvedAt?:string;approvalReason?:string;
+}
+/** Request-only shape: the client may choose the policy, never the structural baseline. */
+export interface DataDatasetContractRequest {compatPolicy?:DataContractCompatPolicy}
+export type DataContractChangeKind='column-added'|'column-removed'|'column-renamed'|'type-changed'|'nullable-narrowed'|'nullable-widened'|'primary-key-changed'|'unique-added'|'unique-removed'|'policy-changed';
+export interface DataContractChange {
+  kind:DataContractChangeKind;severity:'COMPATIBLE'|'BREAKING';column:string|null;
+  from?:string;to?:string;message:string;noted:boolean;
+}
+export interface DataContractComparison {
+  result:'UNCHANGED'|'COMPATIBLE'|'BREAKING';
+  changes:DataContractChange[];checkedAt:string;contractVersion:number;
+  policy:DataContractCompatPolicy;source:'create'|'save'|'sync';
+}
+
 export interface DataDatasetInput {
   name:string;description:string;sourceId:string;sourceRevision:number;
   mode:'copy'|'live';fields:DataHttpField[];status:'active'|'disabled';schedule?:DataSchedule;
   postgres?:DataPostgresSelection;
   /** Optional watermark sync; only valid for a PostgreSQL copy dataset. */
   incremental?:DataIncrementalConfig;
+  /** Request-only: choose the policy used when this save creates or advances a contract. */
+  contract?:DataDatasetContractRequest;
+  /** Request-only: explicitly accept a breaking structural change. */
+  acknowledgeBreakingContract?:boolean;
+  /** Request-only: reason recorded with an approved breaking change (1–240 characters). */
+  contractApprovalReason?:string;
 }
 export interface DataDatasetSchedule {
   datasetId:string;name:string;intervalMinutes:number;lastSuccessAt:string|null;nextDueAt:string|null;due:boolean;
@@ -129,13 +162,17 @@ export interface DataDatasetSchedule {
 }
 export interface DataScheduleList {now:string;items:DataDatasetSchedule[]}
 export interface DataScheduleRunInput {datasetId:string;expectedDueAt?:string}
-export interface DataDataset extends DataDatasetInput {
+export interface DataDataset extends Omit<DataDatasetInput,'contract'|'acknowledgeBreakingContract'|'contractApprovalReason'> {
   id:string;revision:number;createdAt:string;updatedAt:string;
   currentRunId:string|null;lastQueryRunId:string|null;sourceName:string;
   /** Server-owned: structure baseline used by drift detection (PostgreSQL datasets). */
   schema?:DataDatasetSchema;
   /** Server-owned: last committed incremental position; only advanced by a successful sync. */
   checkpoint?:DataIncrementalCheckpoint;
+  /** Server-owned: current approved contract version, if one has been established. */
+  contract?:DataDatasetContract;
+  /** Server-owned: latest save-time comparison of the structure against the contract. */
+  contractCheck?:DataContractComparison;
 }
 export type DataRunStatus='pending'|'running'|'succeeded'|'failed'|'cancelled'|'interrupted';
 export interface DataIntegrationRun {
@@ -148,11 +185,15 @@ export interface DataIntegrationRun {
   incremental?:DataIncrementalEvidence;
   /** Present for a PostgreSQL sync: structure comparison against the dataset baseline. */
   drift?:DataSchemaDriftReport|null;
+  /** Present for a dataset with a contract: structure comparison against the pinned contract. */
+  contract?:DataContractComparison;
 }
 export interface DataIntegrationRunListItem extends DataIntegrationRun {datasetName:string}
 export interface DataDatasetDetail {
   dataset:DataDataset;source:DataHttpSource|DataPostgresSource;columns:DataColumn[];
   runs:DataIntegrationRun[];canManage:boolean;
+  /** Bounded, newest-last history of superseded contract versions (read-only). */
+  contractHistory?:DataDatasetContract[];
 }
 export interface DataFileImportInput {requestId:string;files:{name:string;base64:string}[]}
 export interface DataFileImportResult {requestId:string;assetIds:string[];reusedAssets:number}

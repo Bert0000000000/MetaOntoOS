@@ -51,6 +51,9 @@ test('a real PostgreSQL watermark advances only on success and a structure drift
   assert.deepEqual(created.dataset.incremental,{column:'updated_at',kind:'date',initialValue:'2026-01-01T00:00:00Z',tieBreaker:'id'});
   assert.deepEqual(created.dataset.schema!.primaryKey,['id']);
   assert.equal(created.dataset.checkpoint,undefined);
+  // This suite keeps covering the R2c legacy path: a dataset created before contracts existed.
+  // R3a contract gating is covered by data-integration-contract.test.ts.
+  await admin`update metaontoos_data.integration_datasets set payload=payload-'contract'-'contractHistory'-'contractCheck' where workspace_id=${scope} and id=${created.dataset.id}`;
 
   await t.test('the first run reads from the configured initial value and commits one checkpoint',async()=>{
    const done=await sync(service,created.dataset.id,created.dataset.revision);

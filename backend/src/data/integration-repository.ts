@@ -3,7 +3,7 @@ import {sql} from 'drizzle-orm';
 import type {RuntimeConfig} from '../config.ts';
 import {DomainError} from '../ontology/domain.ts';
 import {checkCredential} from '../shared/domain.ts';
-import type {DataDatasetDetail,DataDatasetInput,DataHttpSourceInput,DataIncrementalConfig,DataSourceInspection,DataFileImportInput,DataFileImportResult,DataSourceList,DataHttpSource,DataPostgresSourceInput,DataPostgresSourceList,DataPostgresSource,DataPostgresSelection,DataPostgresTable} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
+import type {DataContractComparison,DataDatasetContract,DataDatasetDetail,DataDatasetInput,DataHttpSourceInput,DataIncrementalConfig,DataSourceInspection,DataFileImportInput,DataFileImportResult,DataSourceList,DataHttpSource,DataPostgresSourceInput,DataPostgresSourceList,DataPostgresSource,DataPostgresSelection,DataPostgresTable} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
 import {parseRecognitionFiles} from '../recognition/parser.ts';
 import {persistParsedData,boundedRecognitionFile,storedDataSet,parsedDataSetId} from './file-store.ts';
 import {assetIdentity,rowsQuery,visibleColumns,projectRows,dataPermission} from './domain.ts';
@@ -11,12 +11,13 @@ import {validateSourceInput,validateDatasetInput} from './http-domain.ts';
 import {validatePostgresSourceInput,validatePostgresSelection,postgresFieldColumns} from './postgres-domain.ts';
 import {connectorCatalog,connectorCapability,connectorRef,sourceCapability,sourceConnectorType} from './connector-capabilities.ts';
 import {datasetSchemaSnapshot,validateIncrementalConfig} from './postgres-incremental.ts';
+import {advanceContract,compareContract,contractHistoryAfter,createContract,describeContractChanges,fieldsSnapshot,postgresSnapshot,schemaSnapshot,type DataContractSnapshot} from './dataset-contract.ts';
 import {IntegrationStore,type IntegrationConnection} from './integration-store.ts';
 import {assertHttpCredentialScope} from './integration-access.ts';
 import type {VerifiedIdentity} from '../identity/service.ts';
 import type {PersistedCurrentSessionEvidence} from '../identity/current-session.ts';
 import {dataSessionEvidence} from './integration-session.ts';
-import {integrationHash,integrationObject,integrationUuid,integrationDatasetId,integrationRevision,integrationConflict,integrationInvalid,newDatasetId,integrationRecords as rows,sourceView,datasetView,runView,type SourceRow,type DatasetRow,type DatasetPayload,type RunRow,type ScheduleState,datasetSchedules} from './integration-records.ts';
+import {integrationHash,integrationObject,integrationUuid,integrationDatasetId,integrationRevision,integrationConflict,integrationInvalid,newDatasetId,integrationRecords as rows,sourceView,datasetView,runView,storedDatasetInput,type SourceRow,type DatasetRow,type DatasetPayload,type RunRow,type ScheduleState,datasetSchedules} from './integration-records.ts';
 
 export class DataIntegrationRepository extends IntegrationStore {
  constructor(config:RuntimeConfig,connection?:IntegrationConnection,session?:PersistedCurrentSessionEvidence){super(config,connection,session);}
@@ -115,7 +116,9 @@ export class DataIntegrationRepository extends IntegrationStore {
    const [old]=rows<DatasetRow>(await tx.execute(sql`select d.*,s.payload->>'name' as source_name from metaontoos_data.integration_datasets d join metaontoos_data.http_sources s on s.workspace_id=d.workspace_id and s.id=d.source_id where d.workspace_id=${this.config.workspaceId} and d.creation_request_id=${requestId}::uuid`));if(old){if(old.creation_fingerprint!==fingerprint)integrationConflict();return this.detailInTransaction(tx,state,old);}
    const candidate={source_id:input.sourceId,payload:input} as DatasetRow;const admitted=await this.admission(tx,state,candidate),connector=this.connectorDatasetAdmission(admitted.source,input);
    const [count]=rows<{n:number}>(await tx.execute(sql`select count(*)::int as n from metaontoos_data.integration_datasets where workspace_id=${this.config.workspaceId}`));if(count!.n>=200)throw new DomainError('当前工作区接口数据集数量已达上限。',422,'DATA_DATASET_LIMIT');
-   const payload:DatasetPayload={...input,...(connector.incremental?{incremental:connector.incremental}:{}),...(connector.table?{schema:datasetSchemaSnapshot(connector.table)}:{})};
+   const now=new Date().toISOString(),policy=input.contract?.compatPolicy??'strict';
+   const contract=createContract(connector.table?postgresSnapshot(connector.table):fieldsSnapshot(input.fields),policy,now);
+   const payload:DatasetPayload={...storedDatasetInput(input),...(connector.incremental?{incremental:connector.incremental}:{}),...(connector.table?{schema:datasetSchemaSnapshot(connector.table)}:{}),contract,contractHistory:[],contractCheck:{result:'UNCHANGED',changes:[],checkedAt:now,contractVersion:contract.version,policy,source:'create'}};
    const id=newDatasetId();await tx.execute(sql`insert into metaontoos_data.integration_datasets(workspace_id,id,source_id,creation_request_id,creation_fingerprint,payload) values(${this.config.workspaceId},${id},${input.sourceId}::uuid,${requestId}::uuid,${fingerprint},${JSON.stringify(payload)}::jsonb)`);return this.detailInTransaction(tx,state,await this.dataset(tx,id));
   },true);
  }
@@ -123,14 +126,39 @@ export class DataIntegrationRepository extends IntegrationStore {
   return this.transaction('write',async(tx,state)=>{const old=await this.dataset(tx,id,true);if(Number(old.revision)!==revision)integrationConflict();if(input.sourceId!==old.source_id||input.mode!==old.payload.mode)throw new DomainError('已创建的数据集不能改换来源或读取模式，请新建数据集。',422,'DATA_DATASET_SOURCE_IMMUTABLE');
    // Stopping is always available even when source credentials are no longer valid.
    let connector:{table?:DataPostgresTable;incremental?:DataIncrementalConfig}={};
-   if(input.status==='active'){const admitted=await this.admission(tx,state,{...old,payload:input});connector=this.connectorDatasetAdmission(admitted.source,input);}
+   if(input.status==='active'){const admitted=await this.admission(tx,state,{...old,payload:{...old.payload,...storedDatasetInput(input)}});connector=this.connectorDatasetAdmission(admitted.source,input);}
    // A checkpoint is only meaningful for the same read target, field projection and watermark declaration.
    const sameCheckpointScope=JSON.stringify(old.payload.postgres??null)===JSON.stringify(input.postgres??null)&&JSON.stringify(old.payload.fields??null)===JSON.stringify(input.fields??null)&&JSON.stringify(old.payload.incremental??null)===JSON.stringify(input.incremental??null);
    const checkpoint=sameCheckpointScope?old.payload.checkpoint:undefined;
    const schema=connector.table?datasetSchemaSnapshot(connector.table):old.payload.schema;
-   const payload:DatasetPayload={...input,...(connector.incremental?{incremental:connector.incremental}:{}),...(schema?{schema}:{}),...(checkpoint?{checkpoint}:{})};
+   const contractState=this.contractState(old,input,connector.table??null,new Date().toISOString());
+   const payload:DatasetPayload={...storedDatasetInput(input),...(connector.incremental?{incremental:connector.incremental}:{}),...(schema?{schema}:{}),...(checkpoint?{checkpoint}:{}),contract:contractState.contract,contractHistory:contractState.history,contractCheck:contractState.check};
    await tx.execute(sql`update metaontoos_data.integration_datasets set payload=${JSON.stringify(payload)}::jsonb,revision=revision+1,updated_at=now() where workspace_id=${this.config.workspaceId} and id=${id} and revision=${revision}`);return this.detailInTransaction(tx,state,await this.dataset(tx,id));
   },true);
+ }
+ /** The structure this save would publish; a stopped dataset keeps its pinned baseline when possible. */
+ private structureSnapshot(old:DatasetRow,input:DataDatasetInput,table:DataPostgresTable|null):DataContractSnapshot{
+  if(table)return postgresSnapshot(table);
+  if(old.payload.schema&&JSON.stringify(old.payload.postgres??null)===JSON.stringify(input.postgres??null))return schemaSnapshot(old.payload.schema);
+  return fieldsSnapshot(input.fields);
+ }
+ /**
+  * Contract gate for a dataset save. A structural or policy change advances the version and moves
+  * the previous version to bounded history. A breaking change is rejected unless the request
+  * explicitly acknowledges it with a reason.
+  */
+ private contractState(old:DatasetRow,input:DataDatasetInput,table:DataPostgresTable|null,now:string):{contract:DataDatasetContract;history:DataDatasetContract[];check:DataContractComparison}{
+  const snapshot=this.structureSnapshot(old,input,table),previous=old.payload.contract,history=old.payload.contractHistory??[];
+  const policy=input.contract?.compatPolicy??previous?.compatPolicy??'strict';
+  if(!previous){
+   const contract=createContract(snapshot,policy,now);
+   return {contract,history,check:{result:'UNCHANGED',changes:[],checkedAt:now,contractVersion:contract.version,policy,source:'save'}};
+  }
+  const check=compareContract(previous,snapshot,{policy,checkedAt:now,source:'save'});
+  if(check.result==='BREAKING'&&input.acknowledgeBreakingContract!==true)throw new DomainError('数据契约检测到破坏性结构变更：'+describeContractChanges(check)+'。请核对影响后填写批准原因并显式确认。',422,'CONTRACT_BREAKING_REQUIRES_APPROVAL');
+  if(check.result==='UNCHANGED')return {contract:previous,history,check};
+  const contract=advanceContract(previous,snapshot,policy,now,check.result==='BREAKING'?{reason:input.contractApprovalReason!}:undefined);
+  return {contract,history:contractHistoryAfter(previous,history),check};
  }
  /** A dataset may only read a table and columns that the persisted source check discovered. */
  private connectorDatasetAdmission(source:SourceRow,input:DataDatasetInput):{table?:DataPostgresTable;incremental?:DataIncrementalConfig}{
@@ -154,7 +182,8 @@ export class DataIntegrationRepository extends IntegrationStore {
  private async detailInTransaction(tx:Parameters<Parameters<IntegrationStore['transaction']>[1]>[0],state:Parameters<Parameters<IntegrationStore['transaction']>[1]>[1],dataset:DatasetRow):Promise<DataDatasetDetail>{
   const source=await this.source(tx,dataset.source_id);const runs=rows<RunRow>(await tx.execute(sql`select * from metaontoos_data.integration_runs where workspace_id=${this.config.workspaceId} and dataset_id=${dataset.id} order by started_at desc,id desc limit 20`));
   let canManage=false;try{dataPermission(state,this.config,'write');canManage=true;}catch(e){if(!(e instanceof DomainError)||e.status!==403)throw e;}
-  return {dataset:datasetView(dataset),source:sourceView(source),columns:dataset.current_columns.length?dataset.current_columns:dataset.payload.fields.map((f,i)=>({id:'column-'+(i+1),column:i+1,name:f.name,types:{}})),runs:runs.map(runView),canManage};
+  const contractHistory=dataset.payload.contractHistory;
+  return {dataset:datasetView(dataset),source:sourceView(source),columns:dataset.current_columns.length?dataset.current_columns:dataset.payload.fields.map((f,i)=>({id:'column-'+(i+1),column:i+1,name:f.name,types:{}})),runs:runs.map(runView),canManage,...(contractHistory?.length?{contractHistory}:{})};
  }
  getDataset(id:string){integrationDatasetId(id);return this.transaction('read',async(tx,state)=>this.detailInTransaction(tx,state,await this.dataset(tx,id)),true);}
  rows(id:string,value:unknown={}){integrationDatasetId(id);const input=integrationObject(value,['runId','page','pageSize']);if(input.runId!==undefined)integrationUuid(input.runId);const paging=rowsQuery(Object.fromEntries(Object.entries(input).filter(([key])=>key!=='runId')));

@@ -2,10 +2,11 @@ import {randomUUID} from 'node:crypto';
 import {sql} from 'drizzle-orm';
 import {DomainError} from '../ontology/domain.ts';
 import type {DataColumn} from '../../../frontend/packages/workbench/src/contracts/data.ts';
-import type {DataIntegrationRun,DataSchemaDriftReport} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
+import type {DataContractComparison,DataIntegrationRun,DataSchemaDriftReport} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
 import {IntegrationStore} from './integration-store.ts';
 import {dataPointer} from './http-domain.ts';
 import {incrementalReadSpec} from './postgres-incremental.ts';
+import {compareContract,datasetStructureSnapshot,describeContractChanges} from './dataset-contract.ts';
 import {integrationRecords as rows,integrationLimits,integrationHash,integrationObject,integrationUuid,integrationDatasetId,integrationRevision,integrationConflict,integrationInvalid,sourceView,runView,type RunRow,type RunSnapshot,type RunIncremental,type RunCheckpoint} from './integration-records.ts';
 
 function mergeColumns(before:DataColumn[],incoming:DataColumn[]):DataColumn[]{return incoming.map(column=>({...column,types:Object.fromEntries([...new Set([...Object.keys(before.find(c=>c.id===column.id)?.types??{}),...Object.keys(column.types)])].map(key=>[key,(before.find(c=>c.id===column.id)?.types[key]??0)+(column.types[key]??0)]))}));}
@@ -31,6 +32,14 @@ export class DataIntegrationRunStore extends IntegrationStore {
    const [running]=rows<{id:string}>(await tx.execute(sql`select id from metaontoos_data.integration_runs where workspace_id=${this.config.workspaceId} and dataset_id=${datasetId} and status in('pending','running') limit 1`));if(running)throw new DomainError('此数据集已有未完成运行，请先查看或取消。',409,'DATA_DATASET_RUNNING');
    const [active]=rows<{n:number}>(await tx.execute(sql`select count(*)::int as n from metaontoos_data.integration_runs where workspace_id=${this.config.workspaceId} and status in('pending','running')`));if(active!.n>=integrationLimits.active)throw new DomainError('当前工作区已有两个数据运行，请等待或取消后重试。',409,'DATA_RUN_CONCURRENCY');
    const columns=dataset.payload.fields.map((f,i)=>({id:'column-'+(i+1),column:i+1,name:f.name,types:{}}));
+   // The declared structure is gated before any source read. A PostgreSQL sync also compares a
+   // fresh source inspection later; both reports are kept, never merged into one another.
+   const contract=dataset.payload.contract;
+   let contractCheck:DataContractComparison|undefined;
+   if(contract){
+    contractCheck=compareContract(contract,datasetStructureSnapshot(dataset.payload),{checkedAt:new Date().toISOString(),source:'sync'});
+    if(kind==='sync'&&contractCheck.result==='BREAKING')throw new DomainError('数据契约检测到破坏性结构变更：'+describeContractChanges(contractCheck)+'。请重新保存数据集并显式批准后再同步。',409,'CONTRACT_BREAKING_REQUIRES_APPROVAL');
+   }
    let incremental:RunIncremental|undefined;
    if(kind==='sync'&&dataset.payload.incremental){
     const baseline=dataset.payload.schema;
@@ -42,8 +51,8 @@ export class DataIntegrationRunStore extends IntegrationStore {
     const baseRunId=dataset.payload.checkpoint?dataset.current_run_id:null;
     incremental={...spec,from:dataset.payload.checkpoint??{lastValue:spec.config.initialValue,lastKey:null},baseRunId,baseRows:baseRunId?dataset.current_count:0};
    }
-   const snapshot:RunSnapshot={source:sourceView(admitted.source),fields:dataset.payload.fields,mode:dataset.payload.mode,columns,actorId:this.actor(),...(dataset.payload.postgres?{postgres:dataset.payload.postgres}:{}),...(incremental?{incremental}:{}),...(dataset.payload.schema?{postgresSchema:dataset.payload.schema}:{}),...(acknowledgeDrift?{acknowledgeDrift:true}:{})};
-   const checkpoint:RunCheckpoint={index:0,cursor:null,seenCursors:[],columns,...(incremental?{baseRunId:incremental.baseRunId,baseRows:incremental.baseRows,createdAgainstRunId:dataset.current_run_id,incremental:{from:incremental.from,to:null,rows:0,checkpoint:null,cursor:null}}:{})};
+   const snapshot:RunSnapshot={source:sourceView(admitted.source),fields:dataset.payload.fields,mode:dataset.payload.mode,columns,actorId:this.actor(),...(dataset.payload.postgres?{postgres:dataset.payload.postgres}:{}),...(incremental?{incremental}:{}),...(dataset.payload.schema?{postgresSchema:dataset.payload.schema}:{}),...(acknowledgeDrift?{acknowledgeDrift:true}:{}),...(contract?{contract}:{})};
+   const checkpoint:RunCheckpoint={index:0,cursor:null,seenCursors:[],columns,...(incremental?{baseRunId:incremental.baseRunId,baseRows:incremental.baseRows,createdAgainstRunId:dataset.current_run_id,incremental:{from:incremental.from,to:null,rows:0,checkpoint:null,cursor:null}}:{}),...(contractCheck?{contract:contractCheck}:{})};
    const [row]=rows<RunRow>(await tx.execute(sql`insert into metaontoos_data.integration_runs(workspace_id,id,dataset_id,request_id,request_fingerprint,kind,status,actor_id,source_revision,dataset_revision,credential_version,snapshot,checkpoint,row_count,lease_owner,lease_until) values(${this.config.workspaceId},${randomUUID()}::uuid,${datasetId},${requestId}::uuid,${fingerprint},${kind},'pending',${this.actor()},${admitted.source.revision},${revision},${admitted.credentialVersion},${JSON.stringify(snapshot)}::jsonb,${JSON.stringify(checkpoint)}::jsonb,${incremental?.baseRows??0},${owner}::uuid,now()+interval '20 seconds') returning *`));return runView(row!);
   },kind==='sync');
  }
@@ -98,7 +107,7 @@ export class DataIntegrationRunStore extends IntegrationStore {
    const incremental=run.checkpoint.incremental&&page.incremental
     ?{from:run.checkpoint.incremental.from,to:{lastValue:page.incremental.lastValue,lastKey:page.incremental.lastKey},rows:run.checkpoint.incremental.rows+mapped.length,checkpoint:{lastValue:page.incremental.lastValue,lastKey:page.incremental.lastKey},cursor:page.nextCursor}
     :run.checkpoint.incremental;
-   const checkpoint:RunCheckpoint={index:run.checkpoint.index+1,cursor:page.nextCursor,seenCursors:[...run.checkpoint.seenCursors,...(run.checkpoint.cursor===null?[]:[run.checkpoint.cursor])],columns:mergeColumns(run.checkpoint.columns,projected.columns),done:page.done,...(run.checkpoint.createdAgainstRunId!==undefined?{createdAgainstRunId:run.checkpoint.createdAgainstRunId}:{}),...(run.checkpoint.baseRunId?{baseRunId:run.checkpoint.baseRunId,baseRows}:{}),...(incremental?{incremental}:{}),...(run.checkpoint.drift?{drift:run.checkpoint.drift}:{})};
+   const checkpoint:RunCheckpoint={index:run.checkpoint.index+1,cursor:page.nextCursor,seenCursors:[...run.checkpoint.seenCursors,...(run.checkpoint.cursor===null?[]:[run.checkpoint.cursor])],columns:mergeColumns(run.checkpoint.columns,projected.columns),done:page.done,...(run.checkpoint.createdAgainstRunId!==undefined?{createdAgainstRunId:run.checkpoint.createdAgainstRunId}:{}),...(run.checkpoint.baseRunId?{baseRunId:run.checkpoint.baseRunId,baseRows}:{}),...(incremental?{incremental}:{}),...(run.checkpoint.drift?{drift:run.checkpoint.drift}:{}),...(run.checkpoint.contract?{contract:run.checkpoint.contract}:{})};
    const [result]=rows<RunRow>(await tx.execute(sql`update metaontoos_data.integration_runs set checkpoint=${JSON.stringify(checkpoint)}::jsonb,page_count=page_count+1,row_count=row_count+${mapped.length},total_bytes=total_bytes+${projectedBytes},response_bytes=response_bytes+${page.bytes},elapsed_ms=greatest(elapsed_ms,least(60000,greatest(0,60000-ceil(extract(epoch from(attempt_deadline-clock_timestamp()))*1000)::int))),revision=revision+1,lease_until=clock_timestamp()+interval '20 seconds' where workspace_id=${this.config.workspaceId} and id=${id}::uuid returning *`));this.withinDeadline(result!);return result!;
   },view.kind==='sync');
  }
@@ -122,6 +131,17 @@ export class DataIntegrationRunStore extends IntegrationStore {
   const result=await this.connection.db.transaction(async tx=>{
    await tx.execute(sql`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true)`);
    const [row]=rows<RunRow>(await tx.execute(sql`update metaontoos_data.integration_runs set checkpoint=jsonb_set(checkpoint,'{drift}',${JSON.stringify(drift)}::jsonb,true),revision=revision+1,lease_until=clock_timestamp()+interval '20 seconds' where workspace_id=${this.config.workspaceId} and id=${id}::uuid and lease_owner=${owner}::uuid and actor_id=${this.actor()} and status in('pending','running') returning *`));
+   return row;
+  });
+  if(!result)throw new DomainError('数据运行已取消或中断。',409,'DATA_RUN_CANCELLED');
+  return result;
+ }
+ /** Persist a contract comparison separately from drift evidence; neither report overwrites the other. */
+ async recordContract(id:string,owner:string,contract:DataContractComparison):Promise<RunRow>{
+  integrationUuid(id);
+  const result=await this.connection.db.transaction(async tx=>{
+   await tx.execute(sql`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true)`);
+   const [row]=rows<RunRow>(await tx.execute(sql`update metaontoos_data.integration_runs set checkpoint=jsonb_set(checkpoint,'{contract}',${JSON.stringify(contract)}::jsonb,true),revision=revision+1,lease_until=clock_timestamp()+interval '20 seconds' where workspace_id=${this.config.workspaceId} and id=${id}::uuid and lease_owner=${owner}::uuid and actor_id=${this.actor()} and status in('pending','running') returning *`));
    return row;
   });
   if(!result)throw new DomainError('数据运行已取消或中断。',409,'DATA_RUN_CANCELLED');
