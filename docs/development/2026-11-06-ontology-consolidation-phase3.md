@@ -96,6 +96,14 @@
 - **修复后内核证据（`phase3-adoption-kernel.json`）**：outbox intent `status=applied`+`applied_at`；隔离 namespace 唯一 `auto-1` draft rev1（34 objectTypes、sections `[source,snapshot]`、候选在 typed core 与 sections 中）；active 仍 v22（不发布）；同 operationId 重放同 receipt、draft 不变；显式 `publishModel` 后 active=auto-1、catalog active=true。
 - 未验证边界：认证为 loopback fixture（本机等价）；种子候选为单对象候选（关系/语义候选采纳未跑）；`link-existing` 仍拒绝（待契约扩展）。
 
+### 1.13 模型级只读影响摘要（commit `35469dc8`）
+
+- **契约**：`POST /api/data/impact/model`，body `{modelId,version,candidateDefinition}`（候选定义仅内存分析、不落库，≤256 KiB，标识强校验）；响应 `{model:{fromDigest,candidateDigest}, scope:{assets,runs,truncated}, breaking[], additive[], consumers{applicationActions,applicationFlows,semanticQueries,mappings}, incomplete{warnings}, generatedAt}`。
+- 后端：`impact-analysis.ts` 新增纯函数 `buildModelImpactAnalysis` + 严格 envelope；`DataImpactService.modelAnalyze` 读内核 active 基线、扫 workspace 内映射运行（每 asset/type 最近一次，≤200 + truncated），breaking 覆盖对象类型/属性删除、属性类型变化、关系删除；错误码 422/413/503；路由 `POST impact/model` + 宿主 `data-api-host` 固定白名单（无 query、512 KiB）。
+- 前端：`DataModelImpact` 契约 + `DataService.modelImpact` + HTTP 校验；`DataCenterModelImpact` 只读组件（计数/breaking/additive/消费者/截断提示，未接入/缺草稿/错误明确空态，**不显示 0**）；经 `ModelImpactRender` 注入 `OntologyWorkbenchEditor` 发布确认弹窗与 `ReleasesPage` 摘要区，`client.tsx` 用 `currentServices.data` 注入。
+- 测试：backend 纯函数 7/7、typecheck 0；前端组件 5/5、受影响 workbench 51/51、workbench 全量 **715/715**；宿主 **555 pass / 1 skip / 0 fail**（含新白名单用例）+ typecheck 0。
+- 未完成/边界：**未跑真实一次性库/HTTP 端到端**（纯函数/校验/宿主转发已覆盖，DB 扫描+内核基线需 Lead 补隔离证据）；consumers 暂不含 AI 工具/外部消费者（沿用 per-asset 影响分析边界，需另立契约）；扫描上限/跨资产性能未在真实数据量验证。
+
 ## 2 门禁（本轮）
 
 | 门禁 | 结果 |
@@ -109,7 +117,7 @@
 
 1. **legacy tab 移除**：已完成（§1.9）；旧页面/service/写 API 的代码删除与 `legacyModeling.mode='retired'` 默认化属 Phase 4 §6.1，不在 Phase 3 内删除，避免过早失能。
 2. **识别面板**：只读审核（§1.3）、采纳前端确认流（§1.7）与后端生产执行器（§1.8）已落地；写库路径为 PG outbox→`auto-*` draft，发布仍需显式 `publishModel`。剩余：`link-existing` 关联已有对象（v1 拒绝，待契约扩展+目标选择器）、采纳写路径浏览器端到端、legacy adopt 路由 Phase 4 移除。
-3. **dataPreview / 数据中心影响摘要**：对象数据预览已接数据中心只读契约（§1.4）；图表实例工具已切语义契约（§1.11）；**数据中心消费者影响摘要**仍只有占位——现有影响分析是 per-asset，无法从模型版本推导 BREAKING 清单，需要新只读契约（§1.11 末）与 Lead/用户决策，不能伪造数字。
+3. **dataPreview / 数据中心影响摘要**：对象数据预览（§1.4）、图表实例（§1.11）、模型级发布影响摘要（§1.13）均已接入；剩余：影响摘要真实 DB/HTTP 端到端证据、AI 工具消费者范围决策。
 4. **图表抽屉“数据实例”区**：仍走 legacy `preview`（文件来源/行证据），语义契约不含这些；`/api/ontology/modeling/preview` 仅剩此消费，Phase 4 关停前需 UI+契约二次设计。
 4. **浏览器走查**：Phase 1 退出的隔离环境真实浏览器 E2E 已完成（2026-11-06，任务 `task-9`）：唯一工作台目录→v22→编辑保存→校验→发布 v23→星图消费方读 v23→activateModel 回退 v22 全链路 9/9 PASS；期间发现并修复宿主代理 64 KiB 命令体上限缺陷（commit `dcb2be41`）。认证为 loopback fixture（本机等价，非企业 SSO），固定实例零写。详见 [端到端验证报告](../verification/2026-11-06-ontology-consolidation-e2e/report.md) 与 Phase 1 记录 §12。`#ontology-object=` 在未打开模型版本时的自动选中行为仍记录为 Phase 3 深链接待办（截图 `11-object-deep-link-landing.png`）。
 5. 图表“对象数据实例”仍过渡使用旧 `/modeling/preview`（已标注数据中心提供）；Phase 3 数据中心对象数据契约落地后切换。
