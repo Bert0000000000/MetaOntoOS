@@ -11,6 +11,7 @@ import {DomainError} from '../ontology/domain.ts';
 import {dataPermission} from './domain.ts';
 import {assertPersistedCurrentSession,type PersistedCurrentSessionEvidence} from '../identity/current-session.ts';
 import {integrationRecords as rows,integrationConflict,sourceView,type SourceRow,type DatasetRow,type RunRow} from './integration-records.ts';
+import {appendRunEvent} from './lineage-outbox.ts';
 
 type Database=PostgresJsDatabase<typeof schema>;
 export interface IntegrationConnection {client:ReturnType<typeof postgres>;db:Database}
@@ -73,7 +74,12 @@ export class IntegrationStore {
  async authorizeSourceSend(id:string,revision:number){return this.transaction('write',async(tx,state)=>{const source=await this.source(tx,id);if(source.payload.status!=='active')throw new DomainError('数据源已停用。',409,'DATA_INTEGRATION_DISABLED');if(Number(source.revision)!==revision)integrationConflict();return this.secret(tx,state,source);},true);}
  async recoverExpiredRuns():Promise<void>{
   // Maintenance changes only expired operational leases, never configurations, data or a usable version.
-  await this.connection.db.transaction(async tx=>{await tx.execute(sql`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true),set_config('statement_timeout','15000',true)`);await tx.execute(sql`update metaontoos_data.integration_runs set status=case when cancel_requested then 'cancelled' else 'interrupted' end,finished_at=clock_timestamp(),revision=revision+1,resumable=not cancel_requested and attempt_deadline>clock_timestamp(),elapsed_ms=greatest(elapsed_ms,least(60000,greatest(0,60000-ceil(extract(epoch from(attempt_deadline-clock_timestamp()))*1000)::int))),error=case when attempt_deadline<=clock_timestamp() then jsonb_build_object('code','DATA_RUN_LIMIT','message','上次运行中断且执行预算已耗尽，请核对后新建运行。') else jsonb_build_object('code','DATA_RUN_INTERRUPTED','message','上次运行已中断，可核对检查点后恢复。') end where workspace_id=${this.config.workspaceId} and status in('pending','running') and lease_until<clock_timestamp()`);});
+  await this.connection.db.transaction(async tx=>{await tx.execute(sql`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true),set_config('statement_timeout','15000',true)`);
+   const recovered=rows<RunRow>(await tx.execute(sql`update metaontoos_data.integration_runs set status=case when cancel_requested then 'cancelled' else 'interrupted' end,finished_at=clock_timestamp(),revision=revision+1,resumable=not cancel_requested and attempt_deadline>clock_timestamp(),elapsed_ms=greatest(elapsed_ms,least(60000,greatest(0,60000-ceil(extract(epoch from(attempt_deadline-clock_timestamp()))*1000)::int))),error=case when attempt_deadline<=clock_timestamp() then jsonb_build_object('code','DATA_RUN_LIMIT','message','上次运行中断且执行预算已耗尽，请核对后新建运行。') else jsonb_build_object('code','DATA_RUN_INTERRUPTED','message','上次运行已中断，可核对检查点后恢复。') end where workspace_id=${this.config.workspaceId} and status in('pending','running') and lease_until<clock_timestamp() returning *`));
+   // Lease recovery is a real terminal transition; it emits the same FAIL/ABORT event as an
+   // explicit failure, never a synthetic success.
+   for(const run of recovered)await appendRunEvent(tx,this.config.workspaceId,run,run.status==='cancelled'?'ABORT':'FAIL');
+  });
  }
  close(){return this.connection.client.end();}
 }

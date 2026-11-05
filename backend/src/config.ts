@@ -23,10 +23,41 @@ export function resolveSchedulerConfig(value?:Partial<SchedulerConfig>):Schedule
   }
   return resolved;
 }
-export interface RuntimeConfig { databaseUrl:string; apiToken:string; port:number; workspaceId:string; operatorId:string; vaultKey?:string; sharedReadOnly?:boolean;auth?:IdentityConfig;webOrigin?:string;principalId?:string;sessionCreatedAt?:string;sessionAgeMinutes?:number;recognitionBridge?:RecognitionBridgeConfig;modelNetwork?:ModelNetworkPolicy;dataNetwork?:DataNetworkPolicy;scheduler?:Partial<SchedulerConfig>;ontologyKernel?:{provider:'neo4j';origin:string;username:string;password:string;namespace:string};objectStorage?:ObjectStorageConfig;embedding?:EmbeddingConfig }
+/** OpenLineage outbox relay. Disabled unless the runtime explicitly opts in. */
+export interface EventRelayConfig {enabled:boolean;intervalMs:number;concurrency:number;maxAttempts:number;backoffMs:number;sinkUrl?:string}
+export const eventRelayDefaults:EventRelayConfig={enabled:false,intervalMs:15000,concurrency:2,maxAttempts:5,backoffMs:30000};
+const eventRelayKeys=['enabled','intervalMs','concurrency','maxAttempts','backoffMs','sinkUrl'] as const;
+const eventRelayBounds:Record<Exclude<keyof EventRelayConfig,'enabled'|'sinkUrl'>,[number,number]>={intervalMs:[1000,86_400_000],concurrency:[1,8],maxAttempts:[1,10],backoffMs:[1000,86_400_000]};
+/** Merge configured values over the safe defaults; every present value is bounded. */
+export function resolveEventRelayConfig(value?:Partial<EventRelayConfig>):EventRelayConfig {
+  if(value===undefined)return {...eventRelayDefaults};
+  if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(key=>!eventRelayKeys.includes(key as never)))throw new Error('Private event relay configuration invalid.');
+  if(value.enabled!==undefined&&typeof value.enabled!=='boolean')throw new Error('Private event relay configuration invalid.');
+  if(value.sinkUrl!==undefined){
+    try{
+      const url=new URL(value.sinkUrl);
+      // The sink is a controlled HTTP endpoint. Plain HTTP is accepted only on loopback for local
+      // verification; a production sink must be HTTPS (or pinned through dataNetwork addresses).
+      if(!['http:','https:'].includes(url.protocol)||url.username||url.password||url.search||url.hash||(url.protocol==='http:'&&!['127.0.0.1','localhost','::1'].includes(url.hostname)))throw Error();
+    }catch{throw new Error('Private event relay configuration invalid.');}
+  }
+  const resolved={...eventRelayDefaults,...value};
+  for(const key of Object.keys(eventRelayBounds) as (keyof typeof eventRelayBounds)[]){
+    const [minimum,maximum]=eventRelayBounds[key],selected=resolved[key];
+    if(!Number.isSafeInteger(selected)||selected<minimum||selected>maximum)throw new Error('Private event relay configuration invalid.');
+  }
+  return resolved;
+}
+export interface RuntimeConfig { databaseUrl:string; apiToken:string; port:number; workspaceId:string; operatorId:string; vaultKey?:string; sharedReadOnly?:boolean;auth?:IdentityConfig;webOrigin?:string;principalId?:string;sessionCreatedAt?:string;sessionAgeMinutes?:number;recognitionBridge?:RecognitionBridgeConfig;modelNetwork?:ModelNetworkPolicy;dataNetwork?:DataNetworkPolicy;scheduler?:Partial<SchedulerConfig>;events?:{relay?:Partial<EventRelayConfig>};ontologyKernel?:{provider:'neo4j';origin:string;username:string;password:string;namespace:string};objectStorage?:ObjectStorageConfig;embedding?:EmbeddingConfig }
 export async function readConfig(file:string|URL=process.env.METAONTOOS_API_CONFIG||new URL('../.local/runtime-config.json',import.meta.url)):Promise<RuntimeConfig> {
   const config=JSON.parse(await readFile(file,'utf8')) as RuntimeConfig;
   if(config.scheduler!==undefined)resolveSchedulerConfig(config.scheduler);
+  if(config.events!==undefined){
+    if(!config.events||typeof config.events!=='object'||Array.isArray(config.events)||Object.keys(config.events).some(key=>key!=='relay'))throw new Error('Private event relay configuration invalid.');
+    const relay=resolveEventRelayConfig(config.events.relay);
+    // A configured sink must already be approved by the controlled data network policy.
+    if(relay.sinkUrl&&config.dataNetwork&&!config.dataNetwork.allowedOrigins.some(entry=>entry.origin===new URL(relay.sinkUrl!).origin))throw new Error('Private event relay configuration invalid.');
+  }
   if(config.ontologyKernel!==undefined){
     try{const k=config.ontologyKernel,url=new URL(k.origin);
       if(!k||typeof k!=='object'||Object.keys(k).length!==5||Object.keys(k).some(key=>!['provider','origin','username','password','namespace'].includes(key))||k.provider!=='neo4j'||url.origin!==k.origin||!['http:','https:'].includes(url.protocol)||url.username||url.password||typeof k.username!=='string'||!k.username||k.username.length>128||typeof k.password!=='string'||!k.password||k.password.length>4096||typeof k.namespace!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(k.namespace))throw new Error();

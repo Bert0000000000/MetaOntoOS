@@ -270,6 +270,12 @@
       "groups": [
         "data"
       ]
+    },
+    {
+      "name": "0042_openlineage_event_outbox.sql",
+      "groups": [
+        "data"
+      ]
     }
   ]
 }

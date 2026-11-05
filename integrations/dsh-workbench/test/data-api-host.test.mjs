@@ -474,6 +474,31 @@ test('partition reads and bounded backfills use fixed routes and bounded queries
  for(const query of ['?partition=11%2F04%2F2026','?partition=2026-02-30x'])assert.equal((await f.get('/integration/datasets/'+datasetId+'/rows'+query)).status,400,query);
 });
 
+test('OpenLineage outbox routes are fixed and bounded, and replay only accepts a JSON body',async t=>{
+ const f=await fixture(t),eventId='88888888-8888-4888-8888-888888888888';
+ f.respond(200,'{}');
+ assert.equal((await f.get('/integration/events')).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/integration/events');
+ assert.equal((await f.get('/integration/events?limit=100&type=COMPLETE&aggregateKind=run&status=delivered&cursor=abc_-1')).status,200);
+ for(const query of ['?limit=101','?limit=0','?type=UNKNOWN','?aggregateKind=other','?status=pendingx','?cursor='+'a'.repeat(201),'?unknown=1','?limit=1&limit=1'])assert.equal((await f.get('/integration/events'+query)).status,400,query);
+ assert.equal((await f.send('/integration/events','POST',{})).status,405);
+ assert.equal((await f.get('/integration/events/export?limit=500')).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/integration/events/export?limit=500');
+ for(const query of ['?limit=501','?limit=0','?unknown=1'])assert.equal((await f.get('/integration/events/export'+query)).status,400,query);
+ assert.equal((await f.get('/integration/events/export')).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/integration/events/export');
+ assert.equal((await f.get('/integration/events/'+eventId)).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/integration/events/'+eventId);
+ assert.equal((await f.get('/integration/events/'+eventId+'?x=1')).status,400);
+ assert.equal((await f.get('/integration/events/not-a-uuid')).status,404);
+ assert.equal((await f.send('/integration/events/'+eventId+'/replay','POST',{})).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/integration/events/'+eventId+'/replay');
+ assert.equal((await f.send('/integration/events/'+eventId+'/replay','POST',{workspaceId:'other'})).status,400);
+ assert.equal((await f.send('/integration/events/'+eventId+'/replay','POST',{}, {Origin:'https://attacker.test'})).status,403);
+ assert.equal((await f.send('/integration/events/'+eventId+'/replay','POST','not-json')).status,400);
+ assert.equal((await f.get('/integration/events/'+eventId+'/replay')).status,405);
+});
+
 test('compute definition CRUD, execution and run evidence use fixed routes',async t=>{
  const f=await fixture(t);
  const definition='44444444-4444-4444-8444-444444444444',computeRun='55555555-5555-4555-8555-555555555555';

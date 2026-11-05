@@ -1,5 +1,5 @@
 import type {DataColumn, DataRowPage} from '../contracts/data.ts';
-import type {DataBackfill, DataBackfillList, DataBackfillPartition, DataConnectorCapability, DataConnectorOperation, DataContractChange, DataContractColumn, DataContractComparison, DataDataset, DataDatasetContract, DataDatasetDetail, DataDatasetInput, DataDatasetPartition, DataDatasetPartitionList, DataDatasetPartitioning, DataFileImportResult, DataHttpConfig, DataHttpField, DataHttpSource, DataHttpSourceInput, DataIncrementalConfig, DataIntegrationRun, DataIntegrationRunListItem, DataIntegrationService, DataPostgresCheck, DataPostgresColumn, DataPostgresConfig, DataPostgresDiscovery, DataPostgresSelection, DataPostgresSource, DataPostgresSourceInput, DataPostgresSourceList, DataPostgresTable, DataQualityCheck, DataQualityCheckResult, DataQualityCheckSummary, DataQualityComparison, DataQualityIssue, DataQualityRule, DataQualityRuleResult, DataSchedule, DataScheduleCancelResult, DataScheduleDispatch, DataScheduleDispatchList, DataScheduleDispatchState, DataScheduleList, DataSloCheck, DataSloComparison, DataSloConfig, DataSloEvaluation, DataSloEvaluationList, DataSloEvaluationResult, DataSloEvaluationSummary, DataSourceCheck, DataSourceInspection, DataSourceList, DataSourceOperation, DataSourceOperationInputField, DataSourceOperationInvokeResult, DataSourceOperationReceipt, DataSourceOperationReceiptList, DataSourceOperationReconcileResult, DataSourceOperationSummary, DataSourceOperationValue} from '../contracts/data-integration.ts';
+import type {DataBackfill, DataBackfillList, DataBackfillPartition, DataConnectorCapability, DataConnectorOperation, DataContractChange, DataContractColumn, DataContractComparison, DataDataset, DataDatasetContract, DataDatasetDetail, DataDatasetInput, DataDatasetPartition, DataDatasetPartitionList, DataDatasetPartitioning, DataEventAggregate, DataEventDetail, DataEventExport, DataEventList, DataEventListItem, DataEventQuery, DataEventStatus, DataEventType, DataFileImportResult, DataHttpConfig, DataHttpField, DataHttpSource, DataHttpSourceInput, DataIncrementalConfig, DataIntegrationRun, DataIntegrationRunListItem, DataIntegrationService, DataPostgresCheck, DataPostgresColumn, DataPostgresConfig, DataPostgresDiscovery, DataPostgresSelection, DataPostgresSource, DataPostgresSourceInput, DataPostgresSourceList, DataPostgresTable, DataQualityCheck, DataQualityCheckResult, DataQualityCheckSummary, DataQualityComparison, DataQualityIssue, DataQualityRule, DataQualityRuleResult, DataSchedule, DataScheduleCancelResult, DataScheduleDispatch, DataScheduleDispatchList, DataScheduleDispatchState, DataScheduleList, DataSloCheck, DataSloComparison, DataSloConfig, DataSloEvaluation, DataSloEvaluationList, DataSloEvaluationResult, DataSloEvaluationSummary, DataSourceCheck, DataSourceInspection, DataSourceList, DataSourceOperation, DataSourceOperationInputField, DataSourceOperationInvokeResult, DataSourceOperationReceipt, DataSourceOperationReceiptList, DataSourceOperationReconcileResult, DataSourceOperationSummary, DataSourceOperationValue} from '../contracts/data-integration.ts';
 
 const record = (v: unknown): v is Record<string, unknown> => Boolean(v && typeof v === 'object' && !Array.isArray(v));
 const text = (v: unknown): v is string => typeof v === 'string';
@@ -486,6 +486,41 @@ async function boundedJson(response: Response, signal?: AbortSignal): Promise<un
   finally {signal?.removeEventListener('abort',cancel);reader.releaseLock();}
 }
 
+const eventTypes=['START','RUNNING','COMPLETE','FAIL','ABORT','DATASET'],eventStatuses=['pending','delivered','failed'],eventAggregates=['run','dataset','backfill'];
+const eventCursor=(v:unknown)=>v===null||text(v)&&/^[A-Za-z0-9_-]{1,200}$/.test(v);
+function eventFields(v:Record<string,unknown>):boolean {
+  return uuid(v.id)&&eventTypes.includes(String(v.eventType))&&date(v.occurredAt)&&eventAggregates.includes(String(v.aggregateKind))
+    &&text(v.aggregateId)&&v.aggregateId.length>=1&&v.aggregateId.length<=200&&eventStatuses.includes(String(v.status))
+    &&count(v.attempts)&&count(v.replays)&&v.replays<=3;
+}
+function eventListItem(v:unknown):v is DataEventListItem {
+  return record(v)&&keys(v,['id','eventType','occurredAt','aggregateKind','aggregateId','status','attempts','replays'])&&eventFields(v);
+}
+function eventList(v:unknown):v is DataEventList {
+  return record(v)&&keys(v,['items','nextCursor','relay'])&&Array.isArray(v.items)&&v.items.every(eventListItem)&&eventCursor(v.nextCursor)
+    &&record(v.relay)&&keys(v.relay,['enabled','intervalMs','maxAttempts','sinkConfigured'])
+    &&typeof v.relay.enabled==='boolean'&&count(v.relay.intervalMs)&&count(v.relay.maxAttempts)&&typeof v.relay.sinkConfigured==='boolean';
+}
+function eventDetail(v:unknown):v is DataEventDetail {
+  if(!record(v)||!keys(v,['id','eventType','occurredAt','aggregateKind','aggregateId','status','attempts','replays','lastError','availableAt','deliveredAt','lastReplayedAt','createdAt','payload'])||!eventFields(v))return false;
+  return (v.lastError===null||text(v.lastError)&&v.lastError.length<=240)&&date(v.availableAt)&&date(v.createdAt)
+    &&(v.deliveredAt===null||date(v.deliveredAt))&&(v.lastReplayedAt===null||date(v.lastReplayedAt))&&record(v.payload);
+}
+function eventExport(v:unknown):v is DataEventExport {
+  return record(v)&&keys(v,['events','nextCursor'])&&Array.isArray(v.events)&&v.events.every(record)&&eventCursor(v.nextCursor);
+}
+function eventQuery(query:DataEventQuery|undefined,max:number):string {
+  if(query===undefined)return '';
+  if(!record(query)||!keys(query as Record<string,unknown>,['limit','type','aggregateKind','status','cursor']))throw badInput();
+  const {limit,type,aggregateKind,status:eventStatus,cursor}=query as DataEventQuery,params=new URLSearchParams();
+  if(limit!==undefined){if(!count(limit)||limit<1||limit>max)throw badInput();params.set('limit',String(limit));}
+  if(type!==undefined){if(!eventTypes.includes(type as DataEventType))throw badInput();params.set('type',type);}
+  if(aggregateKind!==undefined){if(!eventAggregates.includes(aggregateKind as DataEventAggregate))throw badInput();params.set('aggregateKind',aggregateKind);}
+  if(eventStatus!==undefined){if(!eventStatuses.includes(eventStatus as DataEventStatus))throw badInput();params.set('status',eventStatus);}
+  if(cursor!==undefined){if(!text(cursor)||!/^[A-Za-z0-9_-]{1,200}$/.test(cursor))throw badInput();params.set('cursor',cursor);}
+  return params.size?'?'+params.toString():'';
+}
+
 /** No browser cache or mock fallback: every accepted result is read from the scoped host API. */
 export function createHttpDataIntegrationService(options: {fetch?: typeof globalThis.fetch; baseUrl?: string} = {}): DataIntegrationService {
   const fetcher=options.fetch ?? globalThis.fetch,base=(options.baseUrl ?? '/metaontoos-platform/data-api/integration').replace(/\/$/,'');
@@ -669,6 +704,20 @@ export function createHttpDataIntegrationService(options: {fetch?: typeof global
     async cancelBackfill(id,input={},signal) {
       if(!uuid(id)||!record(input)||Object.keys(input).length)throw badInput();
       const v=await request('/backfills/'+id+'/cancel','POST',{},signal);if(!backfill(v)||v.id!==id)throw invalid();return v;
+    },
+    async events(query={},signal) {
+      const v=await request('/events'+eventQuery(query,100),'GET',undefined,signal);if(!eventList(v))throw invalid();return v;
+    },
+    async event(id,signal) {
+      if(!uuid(id))throw badInput();const v=await request('/events/'+id,'GET',undefined,signal);
+      if(!eventDetail(v)||v.id!==id)throw invalid();return v;
+    },
+    async exportEvents(query={},signal) {
+      const v=await request('/events/export'+eventQuery(query,500),'GET',undefined,signal);if(!eventExport(v))throw invalid();return v;
+    },
+    async replayEvent(id,signal) {
+      if(!uuid(id))throw badInput();const v=await request('/events/'+id+'/replay','POST',{},signal);
+      if(!eventDetail(v)||v.id!==id||v.status!=='pending'||v.replays<1)throw invalid();return v;
     },
     async runQualityCheck(id,input,signal) {
       const path=identity(id,'dataset');revisionInput(input);

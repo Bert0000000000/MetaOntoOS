@@ -40,6 +40,12 @@ const integrationRoutes=[
  [/^\/integration\/runs$/,['GET'],'integrationRuns'],
  [new RegExp('^/integration/runs/'+uuid+'$'),['GET']],
  [new RegExp('^/integration/runs/'+uuid+'/(?:cancel|resume)$'),['POST']],
+ // OpenLineage outbox: bounded list/export and one fixed replay action. Export is matched before
+ // the id route so the literal path never falls through to a detail read.
+ [/^\/integration\/events$/,['GET'],'integrationEvents'],
+ [/^\/integration\/events\/export$/,['GET'],'integrationEventExport'],
+ [new RegExp('^/integration/events/'+uuid+'$'),['GET'],'integrationEvent'],
+ [new RegExp('^/integration/events/'+uuid+'/replay$'),['POST'],'integrationEventReplay'],
  [/^\/integration\/imports$/,['POST'],'integrationImport'],
 ];
 const utf8=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true});
@@ -131,7 +137,21 @@ function validQuery(kind,raw,method){
  if(method!=='GET'||kind==='asset'||kind==='favorite'||kind==='integration'||kind==='integrationImport'||kind==='columnarVerify'||kind==='columnarDelete'
   ||kind==='computeDefinitions'||kind==='computeDefinition'||kind==='computeRunDetail'||kind==='sourceOperationReceipt'
   ||kind==='metricDefinitions'||kind==='metricDefinition'||kind==='metricVersions'||kind==='metricVersion'||kind==='metricDiff'
-  ||kind==='dataServices'||kind==='dataService'||kind==='serviceConsumers')return false;
+  ||kind==='dataServices'||kind==='dataService'||kind==='serviceConsumers'||kind==='integrationEvent')return false;
+ if(kind==='integrationEvents'||kind==='integrationEventExport'){
+  if(!raw)return true;
+  const query=new URLSearchParams(raw),max=kind==='integrationEvents'?100:500;
+  if(query.toString()!==raw||query.size<1||query.size>5)return false;
+  for(const [key,value]of query){
+   if(!['limit','type','aggregateKind','status','cursor'].includes(key)||query.getAll(key).length!==1)return false;
+   if(key==='limit'&&(!/^[1-9][0-9]*$/.test(value)||!Number.isSafeInteger(Number(value))||Number(value)>max))return false;
+   if(key==='type'&&!['START','RUNNING','COMPLETE','FAIL','ABORT','DATASET'].includes(value))return false;
+   if(key==='aggregateKind'&&!['run','dataset','backfill'].includes(value))return false;
+   if(key==='status'&&!['pending','delivered','failed'].includes(value))return false;
+   if(key==='cursor'&&!/^[A-Za-z0-9_-]{1,200}$/.test(value))return false;
+  }
+  return true;
+ }
  if(kind==='serviceInvocations'){
   if(!raw)return true;
   const query=new URLSearchParams(raw);

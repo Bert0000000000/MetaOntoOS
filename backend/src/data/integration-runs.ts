@@ -9,6 +9,7 @@ import {incrementalReadSpec} from './postgres-incremental.ts';
 import {filterPartitionRows,partitionColumnOrdinal,partitionKey,partitionWindow} from './dataset-partition.ts';
 import {compareContract,datasetStructureSnapshot,describeContractChanges} from './dataset-contract.ts';
 import {qualityRulesVersion} from './dataset-quality.ts';
+import {appendRunEvent} from './lineage-outbox.ts';
 import {integrationRecords as rows,integrationLimits,integrationHash,integrationObject,integrationUuid,integrationDatasetId,integrationRevision,integrationConflict,integrationInvalid,sourceView,runView,type DatasetRow,type RunRow,type RunSnapshot,type RunIncremental,type RunCheckpoint} from './integration-records.ts';
 
 function mergeColumns(before:DataColumn[],incoming:DataColumn[]):DataColumn[]{return incoming.map(column=>({...column,types:Object.fromEntries([...new Set([...Object.keys(before.find(c=>c.id===column.id)?.types??{}),...Object.keys(column.types)])].map(key=>[key,(before.find(c=>c.id===column.id)?.types[key]??0)+(column.types[key]??0)]))}));}
@@ -72,7 +73,9 @@ export class DataIntegrationRunStore extends IntegrationStore {
    }
    const snapshot:RunSnapshot={source:sourceView(admitted.source),fields:dataset.payload.fields,mode:dataset.payload.mode,columns,actorId:this.actor(),...(dataset.payload.postgres?{postgres:dataset.payload.postgres}:{}),...(incremental?{incremental}:{}),...(dataset.payload.schema?{postgresSchema:dataset.payload.schema}:{}),...(acknowledgeDrift?{acknowledgeDrift:true}:{}),...(contract?{contract}:{}),...(partition?{partition}:{})};
    const checkpoint:RunCheckpoint={index:0,cursor:null,seenCursors:[],columns,...(incremental?{baseRunId:incremental.baseRunId,baseRows:incremental.baseRows,createdAgainstRunId:dataset.current_run_id,incremental:{from:incremental.from,to:null,rows:0,checkpoint:null,cursor:null}}:{}),...(contractCheck?{contract:contractCheck}:{}),...(partition?{partition:{...partition,kept:0,dropped:0}}:{})};
-   const [row]=rows<RunRow>(await tx.execute(sql`insert into metaontoos_data.integration_runs(workspace_id,id,dataset_id,request_id,request_fingerprint,kind,status,actor_id,source_revision,dataset_revision,credential_version,partition_key,snapshot,checkpoint,row_count,lease_owner,lease_until) values(${this.config.workspaceId},${randomUUID()}::uuid,${datasetId},${requestId}::uuid,${fingerprint},${kind},'pending',${this.actor()},${admitted.source.revision},${revision},${admitted.credentialVersion},${requestedPartition??null},${JSON.stringify(snapshot)}::jsonb,${JSON.stringify(checkpoint)}::jsonb,${incremental?.baseRows??0},${owner}::uuid,now()+interval '20 seconds') returning *`));return runView(row!);
+   const [row]=rows<RunRow>(await tx.execute(sql`insert into metaontoos_data.integration_runs(workspace_id,id,dataset_id,request_id,request_fingerprint,kind,status,actor_id,source_revision,dataset_revision,credential_version,partition_key,snapshot,checkpoint,row_count,lease_owner,lease_until) values(${this.config.workspaceId},${randomUUID()}::uuid,${datasetId},${requestId}::uuid,${fingerprint},${kind},'pending',${this.actor()},${admitted.source.revision},${revision},${admitted.credentialVersion},${requestedPartition??null},${JSON.stringify(snapshot)}::jsonb,${JSON.stringify(checkpoint)}::jsonb,${incremental?.baseRows??0},${owner}::uuid,now()+interval '20 seconds') returning *`));
+   await appendRunEvent(tx,this.config.workspaceId,row!,'START');
+   return runView(row!);
   },kind==='sync');
  }
  getRun(id:string){integrationUuid(id);return this.transaction('read',async tx=>runView(await this.run(tx,id)));}
@@ -84,7 +87,9 @@ export class DataIntegrationRunStore extends IntegrationStore {
    this.withinDeadline(run);
    const dataset=await this.dataset(tx,run.dataset_id);await this.admission(tx,state,dataset,run);
    this.assertIncrementalBase(run,dataset.current_run_id);
-   const [started]=rows<RunRow>(await tx.execute(sql`update metaontoos_data.integration_runs set status='running',revision=revision+1,lease_until=clock_timestamp()+interval '20 seconds' where workspace_id=${this.config.workspaceId} and id=${id}::uuid and status='pending' returning *`));if(started)this.withinDeadline(started);return started??null;
+   const [started]=rows<RunRow>(await tx.execute(sql`update metaontoos_data.integration_runs set status='running',revision=revision+1,lease_until=clock_timestamp()+interval '20 seconds' where workspace_id=${this.config.workspaceId} and id=${id}::uuid and status='pending' returning *`));
+   if(started){this.withinDeadline(started);await appendRunEvent(tx,this.config.workspaceId,started,'RUNNING');}
+   return started??null;
   },view.kind==='sync');
  }
  async authorizeSend(id:string,owner:string):Promise<string|undefined>{const view=await this.getRun(id);return this.transaction(this.action(view),async(tx,state)=>{
@@ -149,7 +154,10 @@ export class DataIntegrationRunStore extends IntegrationStore {
   // A zero-row partition is recorded as a successful, explicitly empty partition.
   const finalCheckpoint:RunCheckpoint=run.snapshot.partition?{...run.checkpoint,partition:{...run.snapshot.partition,kept:run.row_count,dropped:run.checkpoint.partition?.dropped??0,emptyPartition:run.row_count===0}}:run.checkpoint;
   await tx.execute(sql`update metaontoos_data.integration_datasets set current_run_id=case when ${run.kind}='sync' then ${id}::uuid else current_run_id end,last_query_run_id=case when ${run.kind}='query' then ${id}::uuid else last_query_run_id end,current_count=${run.row_count},current_columns=${JSON.stringify(columns)}::jsonb,payload=payload||case when ${checkpointJson}::jsonb is not null then jsonb_build_object('checkpoint',${checkpointJson}::jsonb) else '{}'::jsonb end||case when ${observedJson}::jsonb is not null then jsonb_build_object('schema',${observedJson}::jsonb) else '{}'::jsonb end,updated_at=now() where workspace_id=${this.config.workspaceId} and id=${run.dataset_id}`);
-  const [result]=rows<RunRow>(await tx.execute(sql`update metaontoos_data.integration_runs set checkpoint=${JSON.stringify(finalCheckpoint)}::jsonb,status='succeeded',complete=true,resumable=false,error=null,revision=revision+1,finished_at=clock_timestamp(),lease_until=clock_timestamp(),elapsed_ms=greatest(elapsed_ms,least(60000,greatest(0,60000-ceil(extract(epoch from(attempt_deadline-clock_timestamp()))*1000)::int))) where workspace_id=${this.config.workspaceId} and id=${id}::uuid returning *`));this.withinDeadline(result!);return runView(result!);
+  const [result]=rows<RunRow>(await tx.execute(sql`update metaontoos_data.integration_runs set checkpoint=${JSON.stringify(finalCheckpoint)}::jsonb,status='succeeded',complete=true,resumable=false,error=null,revision=revision+1,finished_at=clock_timestamp(),lease_until=clock_timestamp(),elapsed_ms=greatest(elapsed_ms,least(60000,greatest(0,60000-ceil(extract(epoch from(attempt_deadline-clock_timestamp()))*1000)::int))) where workspace_id=${this.config.workspaceId} and id=${id}::uuid returning *`));
+  this.withinDeadline(result!);
+  await appendRunEvent(tx,this.config.workspaceId,result!,'COMPLETE');
+  return runView(result!);
  },view.kind==='sync');}
  /** Persist a structure comparison before the run either continues or fails closed. */
  async recordDrift(id:string,owner:string,drift:DataSchemaDriftReport):Promise<RunRow>{
@@ -176,12 +184,15 @@ export class DataIntegrationRunStore extends IntegrationStore {
  async fail(id:string,owner:string,status:'failed'|'interrupted'|'cancelled',error:{code:string;message:string},resumable:boolean,elapsedMs:number):Promise<void>{
   // Operational termination must be recorded even if the actor was revoked during the request.
   await this.connection.db.transaction(async tx=>{await tx.execute(sql`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true)`);
-   await tx.execute(sql`update metaontoos_data.integration_runs set status=case when cancel_requested then 'cancelled' else ${status} end,error=${JSON.stringify(error)}::jsonb,resumable=case when cancel_requested then false else ${resumable} end,complete=false,revision=revision+1,finished_at=clock_timestamp(),lease_until=clock_timestamp(),elapsed_ms=greatest(elapsed_ms,least(60000,greatest(0,60000-ceil(extract(epoch from(attempt_deadline-clock_timestamp()))*1000)::int))) where workspace_id=${this.config.workspaceId} and id=${id}::uuid and lease_owner=${owner}::uuid and status in('pending','running')`);
+   const [updated]=rows<RunRow>(await tx.execute(sql`update metaontoos_data.integration_runs set status=case when cancel_requested then 'cancelled' else ${status} end,error=${JSON.stringify(error)}::jsonb,resumable=case when cancel_requested then false else ${resumable} end,complete=false,revision=revision+1,finished_at=clock_timestamp(),lease_until=clock_timestamp(),elapsed_ms=greatest(elapsed_ms,least(60000,greatest(0,60000-ceil(extract(epoch from(attempt_deadline-clock_timestamp()))*1000)::int))) where workspace_id=${this.config.workspaceId} and id=${id}::uuid and lease_owner=${owner}::uuid and status in('pending','running') returning *`));
+   if(updated)await appendRunEvent(tx,this.config.workspaceId,updated,updated.status==='cancelled'?'ABORT':'FAIL');
   });
  }
  async cancel(id:string,value:unknown):Promise<DataIntegrationRun>{integrationUuid(id);const input=integrationObject(value,['revision']),revision=integrationRevision(input.revision),view=await this.getRun(id);
   return this.transaction(this.action(view),async tx=>{const run=await this.run(tx,id,true);if(run.actor_id!==this.actor())throw new DomainError('仅运行发起人可以取消此运行。',403,'FORBIDDEN');if(revision>Number(run.revision))integrationConflict();if(!['pending','running'].includes(run.status))return runView(run);
-   const [result]=rows<RunRow>(await tx.execute(sql`update metaontoos_data.integration_runs set cancel_requested=true,status='cancelled',complete=false,resumable=false,finished_at=now(),lease_until=now(),revision=revision+1,error=jsonb_build_object('code','DATA_RUN_CANCELLED','message','运行已取消，未更新可用版本。') where workspace_id=${this.config.workspaceId} and id=${id}::uuid returning *`));return runView(result!);
+   const [result]=rows<RunRow>(await tx.execute(sql`update metaontoos_data.integration_runs set cancel_requested=true,status='cancelled',complete=false,resumable=false,finished_at=now(),lease_until=now(),revision=revision+1,error=jsonb_build_object('code','DATA_RUN_CANCELLED','message','运行已取消，未更新可用版本。') where workspace_id=${this.config.workspaceId} and id=${id}::uuid returning *`));
+   await appendRunEvent(tx,this.config.workspaceId,result!,'ABORT');
+   return runView(result!);
   },view.kind==='sync');
  }
  async resume(id:string,value:unknown,owner:string):Promise<DataIntegrationRun>{integrationUuid(id);const input=integrationObject(value,['revision']),revision=integrationRevision(input.revision),view=await this.getRun(id);
