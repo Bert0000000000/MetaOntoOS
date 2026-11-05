@@ -54,6 +54,14 @@ function route(path){
  if(path==='/governance')return {kind:'governance',methods:['GET']};
  if(path==='/service-calls')return {kind:'service-calls',methods:['GET']};
  if(path==='/columnar')return {kind:'columnar',methods:['GET','POST']};
+ if(path==='/compute/definitions')return {kind:'computeDefinitions',methods:['GET','POST']};
+ const computeDefinitionRun=new RegExp('^/compute/definitions/'+uuid+'/runs$').exec(path);
+ if(computeDefinitionRun)return {kind:'computeRunCreate',methods:['POST']};
+ const computeDefinition=new RegExp('^/compute/definitions/'+uuid+'$').exec(path);
+ if(computeDefinition)return {kind:'computeDefinition',methods:['GET','PUT','DELETE']};
+ if(path==='/compute/runs')return {kind:'computeRuns',methods:['GET']};
+ const computeRun=new RegExp('^/compute/runs/'+uuid+'$').exec(path);
+ if(computeRun)return {kind:'computeRunDetail',methods:['GET']};
  const columnarVerify=/^\/columnar\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/verify$/.exec(path);
  if(columnarVerify)return {kind:'columnarVerify',methods:['POST']};
  const columnarDelete=/^\/columnar\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/.exec(path);
@@ -73,7 +81,19 @@ function route(path){
  return match[2]?{kind:'rows',methods:['GET']}:{kind:'asset',methods:['GET','PUT']};
 }
 function validQuery(kind,raw,method){
- if(method!=='GET'||kind==='asset'||kind==='favorite'||kind==='integration'||kind==='integrationImport'||kind==='columnarVerify'||kind==='columnarDelete')return false;
+ if(method!=='GET'||kind==='asset'||kind==='favorite'||kind==='integration'||kind==='integrationImport'||kind==='columnarVerify'||kind==='columnarDelete'
+  ||kind==='computeDefinitions'||kind==='computeDefinition'||kind==='computeRunDetail')return false;
+ if(kind==='computeRuns'){
+  if(!raw)return true;
+  const query=new URLSearchParams(raw);
+  if(query.toString()!==raw||query.size<1||query.size>2)return false;
+  for(const [key,value]of query){
+   if(!['definitionId','limit'].includes(key)||query.getAll(key).length!==1)return false;
+   if(key==='definitionId'&&!uuidValue.test(value))return false;
+   if(key==='limit'&&(!/^[1-9][0-9]*$/.test(value)||Number(value)<1||Number(value)>50))return false;
+  }
+  return true;
+ }
  if(kind==='columnar'){
   if(!raw)return true;
   const query=new URLSearchParams(raw);

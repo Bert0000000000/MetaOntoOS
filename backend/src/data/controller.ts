@@ -17,6 +17,35 @@ export function dataController(service:(request:any)=>DataRepository,registratio
     @Get('operations') operations(@Req() request:any,@Query() input:unknown){return service(request).operations(input);}
     @Get('governance') governance(@Req() request:any,@Query() input:unknown){return service(request).governance(input);}
     @Get('service-calls') serviceCalls(@Req() request:any,@Query() input:unknown){return service(request).serviceCalls(input);}
+    @Get('compute/definitions') computeDefinitions(@Req() request:any,@Query() query:Record<string,unknown>){
+      if(Object.keys(query).length)throw new DomainError('计算定义列表不接受查询参数。',422,'INVALID_DATA_REQUEST');
+      return service(request).listComputeDefinitions();
+    }
+    @Post('compute/definitions') @HttpCode(200) createComputeDefinition(@Req() request:any,@Query() query:Record<string,unknown>,@Body() input:unknown){
+      if(Object.keys(query).length)throw new DomainError('创建计算定义不接受查询参数。',422,'INVALID_DATA_REQUEST');
+      return service(request).createComputeDefinition(input);
+    }
+    @Get('compute/definitions/:id') computeDefinition(@Req() request:any,@Param('id') id:string,@Query() query:Record<string,unknown>){
+      if(Object.keys(query).length)throw new DomainError('计算定义详情不接受查询参数。',422,'INVALID_DATA_REQUEST');
+      return service(request).getComputeDefinition(id);
+    }
+    @Put('compute/definitions/:id') updateComputeDefinition(@Req() request:any,@Param('id') id:string,@Query() query:Record<string,unknown>,@Body() input:unknown){
+      if(Object.keys(query).length)throw new DomainError('更新计算定义不接受查询参数。',422,'INVALID_DATA_REQUEST');
+      return service(request).updateComputeDefinition(id,input);
+    }
+    @Delete('compute/definitions/:id') deleteComputeDefinition(@Req() request:any,@Param('id') id:string,@Query() query:Record<string,unknown>){
+      if(Object.keys(query).length)throw new DomainError('删除计算定义不接受查询参数。',422,'INVALID_DATA_REQUEST');
+      return service(request).deleteComputeDefinition(id);
+    }
+    @Post('compute/definitions/:id/runs') @HttpCode(200) runComputeDefinition(@Req() request:any,@Param('id') id:string,@Query() query:Record<string,unknown>,@Body() input:unknown){
+      if(Object.keys(query).length)throw new DomainError('执行计算定义不接受查询参数。',422,'INVALID_DATA_REQUEST');
+      return service(request).runComputeDefinition(id,input);
+    }
+    @Get('compute/runs') computeRuns(@Req() request:any,@Query() input:unknown){return service(request).listComputeRuns(input);}
+    @Get('compute/runs/:id') computeRun(@Req() request:any,@Param('id') id:string,@Query() query:Record<string,unknown>){
+      if(Object.keys(query).length)throw new DomainError('计算运行详情不接受查询参数。',422,'INVALID_DATA_REQUEST');
+      return service(request).getComputeRun(id);
+    }
     @Post('assets/:id/columnar') @HttpCode(200) exportColumnar(@Req() request:any,@Param('id') id:string,@Query() query:Record<string,unknown>,@Body() input:unknown){
       if(Object.keys(query).length)throw new DomainError('列式导出不接受查询参数。',422,'INVALID_DATA_REQUEST');
       if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).length)throw new DomainError('列式导出请求无效。',422,'INVALID_DATA_REQUEST');
