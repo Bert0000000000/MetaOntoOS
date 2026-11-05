@@ -1,0 +1,96 @@
+# MetaOntoOS API alert rules.
+#
+# Every expression uses only metrics exported by backend/src/observability/metrics.ts
+# (plus Prometheus' own `up`). Labels are closed sets, so no rule needs an object id.
+# Keep alert `for:` values conservative: the API is a single process and a restart makes
+# counters reset, so rate/increase windows must be long enough to survive one scrape gap.
+groups:
+  - name: metaontoos-availability
+    rules:
+      - alert: MetaOntoOSApiDown
+        expr: 'up{job="metaontoos-api"} == 0'
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'MetaOntoOS API scrape target is down'
+          description: 'Prometheus has failed to scrape /metrics for 2 minutes. Check the API process/container, then the host token and network path.'
+          runbook: 'docs/operations/2026-11-02-observability-alerts.md#metaontoosapidown'
+      - alert: MetaOntoOSHealthStale
+        expr: 'time() - metaontoos_health_last_success_timestamp_seconds > 300'
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'MetaOntoOS /health has not succeeded for 5 minutes'
+          description: 'The readiness gauge is initialized at process start and updated only after a successful /health. A growing delta means the database, shared authorization or semantic kernel is failing readiness.'
+          runbook: 'docs/operations/2026-11-02-observability-alerts.md#metaontooshealthstale'
+      - alert: MetaOntoOSHigh5xxRate
+        expr: 'sum(rate(metaontoos_http_requests_total{status=~"5.."}[5m])) / clamp_min(sum(rate(metaontoos_http_requests_total[5m])), 0.001) > 0.05'
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'MetaOntoOS API 5xx ratio above 5%'
+          description: 'The 5-minute 5xx ratio has stayed above 5% for 10 minutes. Check API logs, PostgreSQL/Neo4j/object-store connectivity and the last release.'
+          runbook: 'docs/operations/2026-11-02-observability-alerts.md#metaontooshigh5xxrate'
+      - alert: MetaOntoOSHighLatencyP95
+        expr: 'histogram_quantile(0.95, sum by (le) (rate(metaontoos_http_request_duration_seconds_bucket[5m]))) > 2'
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'MetaOntoOS API p95 latency above 2 seconds'
+          description: 'Global request p95 has exceeded 2 seconds for 10 minutes. This aggregate hides the slow route; break it down by route before deciding whether to roll back.'
+          runbook: 'docs/operations/2026-11-02-observability-alerts.md#metaontooshighlatencyp95'
+  - name: metaontoos-data
+    rules:
+      - alert: MetaOntoOSDataSyncFailing
+        # `unless` (not `and`) so a connector that has never succeeded still alerts when its
+        # success series is absent rather than requiring an explicit zero-valued series.
+        expr: 'sum by (connector) (increase(metaontoos_data_runs_total{status="failed"}[1h])) >= 3 unless sum by (connector) (increase(metaontoos_data_runs_total{status="succeeded"}[1h])) > 0'
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Connector {{ $labels.connector }} keeps failing without a successful run'
+          description: 'At least 3 failed runs and no successful commit in the last hour. Check source reachability, credential version and source-operation evidence. Failed runs never replace the previous usable version.'
+          runbook: 'docs/operations/2026-11-02-observability-alerts.md#metaontoosdatasyncfailing'
+      - alert: MetaOntoOSIncrementalLagHigh
+        expr: 'histogram_quantile(0.95, sum by (le) (rate(metaontoos_data_incremental_lag_seconds_bucket[1h]))) > 3600'
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Incremental checkpoint watermark is more than 1 hour behind'
+          description: 'Successful incremental runs in the last hour committed a date watermark p95 older than one hour. Check whether the schedule fires and whether the source is still producing rows. Numeric and string watermarks do not emit this metric.'
+          runbook: 'docs/operations/2026-11-02-observability-alerts.md#metaontoosincrementallaghigh'
+      - alert: MetaOntoOSSchemaDriftBlocking
+        expr: 'increase(metaontoos_data_schema_drift_total{blocking="true"}[15m]) > 0'
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Source structure drift blocked a data run'
+          description: 'A blocking drift report appeared in the last 15 minutes: primary key or watermark change, selected-column removal, or source table loss. The run did not read data and did not replace the usable version.'
+          runbook: 'docs/operations/2026-11-02-observability-alerts.md#metaontoosschemadriftblocking'
+  - name: metaontoos-auth
+    rules:
+      - alert: MetaOntoOSAuthFailureSpike
+        expr: 'sum by (reason) (rate(metaontoos_auth_failures_total[5m])) > 0.5'
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Authentication failures rising ({{ $labels.reason }})'
+          description: 'Auth failures by reason have stayed above 0.5 per second for 10 minutes. unauthenticated suggests brute force or a client without the host token; expired suggests sessions expired in a batch.'
+          runbook: 'docs/operations/2026-11-02-observability-alerts.md#metaontoosauthfailurespike'
+      - alert: MetaOntoOSCredentialLikelyInvalid
+        expr: 'increase(metaontoos_auth_failures_total{reason="unauthenticated"}[30m]) > 50'
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'More than 50 unauthenticated requests in 30 minutes'
+          description: 'A host or scraper token may have rotated without updating its caller, or an external party is probing. Verify the host token and scraper credential, then inspect the reverse-proxy source addresses.'
+          runbook: 'docs/operations/2026-11-02-observability-alerts.md#metaontooscredentiallikelyinvalid'

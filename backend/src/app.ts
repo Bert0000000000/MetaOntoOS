@@ -21,7 +21,7 @@ import {ModelCallRepository} from './ai/model-call-repository.ts';
 import {ModelCallRuntime,ModelCallService} from './ai/model-call-service.ts';
 import {timingSafeEqual,createHash} from 'node:crypto';
 import {createObjectStore,type ObjectStoreLike} from './storage/object-store.ts';
-import {recordRequest,renderMetrics} from './observability/metrics.ts';
+import {finishRequest,recordAuthFailure,recordHealthSuccess,recordRequest,renderMetrics,startRequest} from './observability/metrics.ts';
 import {ServiceCallLog,serviceCallSurface} from './observability/service-calls.ts';
 import {Body,Catch,Controller,Get,Header,HttpCode,HttpException,Module,Param,Post,Put,Query,Req,Res,type ArgumentsHost,type CanActivate,type ExceptionFilter,type ExecutionContext} from '@nestjs/common';
 import {NestFactory} from '@nestjs/core';
@@ -61,6 +61,8 @@ class ApiErrors implements ExceptionFilter {
   catch(error:unknown,host:ArgumentsHost):void {
     const response=host.switchToHttp().getResponse();
     const status=error instanceof DomainError?error.status:error instanceof HttpException?error.getStatus():500;
+    // Only the closed auth enum enters the metric; messages, headers and identities never do.
+    if(status===401||status===403)recordAuthFailure(status===403?'forbidden':error instanceof DomainError&&error.code==='SESSION_EXPIRED'?'expired':'unauthenticated');
     response.status(status===400?422:status).send({message:error instanceof DomainError?error.message:status<500?'请求内容或路径无效。':'持久化操作失败，当前输入仍保留；请重试或重新读取。',code:error instanceof DomainError?error.code:status<500?'INVALID_REQUEST':'PERSISTENCE_FAILED',...(error instanceof DomainError&&error.code==='APPLICATION_COMMIT_UNKNOWN'?{status:'unknown',reconciliation:'read-proposal-and-retry-same-key'}:{})});
   }
 }
@@ -228,20 +230,23 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     @Post('tasks/:id/adopt') @HttpCode(200) adopt(@Req() request:IdentityRequest,@Param('id') id:string,@Body() input:unknown){return recognitionFor(request).adopt(id,body(input) as unknown as RecognitionAdoptionInput);}
   }
   @Controller()
-  class HealthController { @Get('health') async health(){if(identity){await identity.publicConfig();await repo.ready();}else{await shared.authorize('ontology','read');await repo.load();}return {ready:true,scope:'local-development-workspace'};} }
+  class HealthController { @Get('health') async health(){if(identity){await identity.publicConfig();await repo.ready();}else{await shared.authorize('ontology','read');await repo.load();}recordHealthSuccess();return {ready:true,scope:'local-development-workspace'};} }
   @Controller()
   class MetricsController { @Get('metrics') @Header('Content-Type','text/plain; version=0.0.4; charset=utf-8') metrics(){return renderMetrics();} }
   @Module({controllers:[DataMappingController,SemanticDataController,OntologyKernelController,KnowledgeController,ApplicationController,DataController,DataIntegrationController,AiController,OntologyController,RecognitionController,SharedController,IdentityController,DshConfigController,PersonalAiController,NativeCredentialController,HealthController,MetricsController]}) class AppModule {}
   const app=await NestFactory.create<NestFastifyApplication>(AppModule,new FastifyAdapter({logger:false,bodyLimit:2*1024*1024}),{logger:false});
   // Route templates, not raw URLs: bounded cardinality and no identifiers in labels.
   const requestStarted=new WeakMap<object,bigint>();
-  app.getHttpAdapter().getInstance().addHook('onRequest',((request:any,_reply:any,done:any)=>{requestStarted.set(request,process.hrtime.bigint());done();}) as any);
+  app.getHttpAdapter().getInstance().addHook('onRequest',((request:any,_reply:any,done:any)=>{requestStarted.set(request,process.hrtime.bigint());startRequest();done();}) as any);
   const serviceCalls=new ServiceCallLog({databaseUrl:config.databaseUrl,workspaceId:config.workspaceId});
   app.getHttpAdapter().getInstance().addHook('onClose',((_instance:any,done:any)=>{void serviceCalls.close().finally(done);}) as any);
   app.getHttpAdapter().getInstance().addHook('onResponse',((request:any,reply:any,done:any)=>{
-    const begin=requestStarted.get(request),route=request.routeOptions?.url??request.routerPath??(typeof request.url==='string'?request.url.split('?')[0]:'unmatched');
+    // Only a matched Fastify route template is a label; unmatched URLs are never exported raw.
+    // Fastify 5 exposes it on routeOptions; routerPath is the deprecated alias and is not used.
+    const begin=requestStarted.get(request),route=request.routeOptions?.url??'unmatched';
     const duration=begin===undefined?0:Number(process.hrtime.bigint()-begin)/1e6;
     recordRequest(request.method,route,reply.statusCode,duration);
+    finishRequest();
     const surface=serviceCallSurface(route);
     if(surface){
       const body=request.body&&typeof request.body==='object'?request.body as {operationId?:unknown}:undefined;
