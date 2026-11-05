@@ -1,0 +1,149 @@
+{
+  "generatedAt": "2026-11-05T21:17:52.175Z",
+  "origin": "http://127.0.0.1:3568",
+  "taskId": "phase4-link-aba70d3ff8",
+  "candidates": [
+    {
+      "candidateId": "phase4-link-candidate",
+      "candidatePropertyId": "phase4-link-name",
+      "fileId": "phase4-link-file",
+      "sheet": "CSV",
+      "targetObjectId": "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+      "targetPropertyId": "property-f73a457e-21a5-4b4f-8c9c-e33362d3c80d"
+    },
+    {
+      "candidateId": "phase4-link-candidate-2",
+      "candidatePropertyId": "phase4-link2-name",
+      "fileId": "phase4-link-file-2",
+      "sheet": "Q2",
+      "targetObjectId": "object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef",
+      "targetPropertyId": "property-5164f816-43f1-446d-a781-04a62a7c54c6"
+    }
+  ],
+  "auth": "loopback GoTrue protocol FIXTURE (test double) — sessions/accounts only in one-off PostgreSQL; not enterprise SSO/production",
+  "checks": [
+    {
+      "name": "隔离平台可进入（loopback fixture 登录）",
+      "status": "passed"
+    },
+    {
+      "name": "两个候选同时 link：各自目标/来源/标识/映射，预检 0 issue",
+      "status": "passed"
+    },
+    {
+      "name": "确认提交：2 候选 link payload → 200 committed → 成功提示",
+      "status": "passed"
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "failedResponses": [],
+  "screenshots": [
+    "phase4-link-multi-candidate-01-start.png",
+    "phase4-link-multi-candidate-02-plans.png",
+    "phase4-link-multi-candidate-03-confirm.png",
+    "phase4-link-multi-candidate-04-success.png"
+  ],
+  "plans": [
+    {
+      "candidateId": "phase4-link-candidate",
+      "candidatePropertyId": "phase4-link-name",
+      "fileId": "phase4-link-file",
+      "sheet": "CSV",
+      "targetObjectId": "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+      "targetPropertyId": "property-f73a457e-21a5-4b4f-8c9c-e33362d3c80d",
+      "sourceKey": "id",
+      "sourceField": "id"
+    },
+    {
+      "candidateId": "phase4-link-candidate-2",
+      "candidatePropertyId": "phase4-link2-name",
+      "fileId": "phase4-link-file-2",
+      "sheet": "Q2",
+      "targetObjectId": "object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef",
+      "targetPropertyId": "property-5164f816-43f1-446d-a781-04a62a7c54c6",
+      "sourceKey": "id",
+      "sourceField": "id"
+    }
+  ],
+  "limitations": [
+    "本机等价验收：认证为 loopback GoTrue 测试协议 fixture；识别/来源登记/内核均为真实隔离实例。"
+  ],
+  "planButtonText": "核对采纳变更（2）",
+  "command": {
+    "operationId": "e1379231-9169-45ff-bd32-b8587ab36e58",
+    "expectedRevision": 23,
+    "payload": {
+      "modelId": "p1-e2e-aba70d3ff8",
+      "taskId": "phase4-link-aba70d3ff8",
+      "expectedModelRevision": 23,
+      "candidates": [
+        {
+          "candidateId": "phase4-link-candidate",
+          "decision": "adopt",
+          "mode": "link-existing",
+          "targetObjectId": "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+          "sources": [
+            {
+              "fileId": "phase4-link-file",
+              "sheet": "CSV",
+              "sourceKey": "id",
+              "mappings": [
+                {
+                  "candidatePropertyId": "phase4-link-name",
+                  "targetPropertyId": "property-f73a457e-21a5-4b4f-8c9c-e33362d3c80d",
+                  "sourceField": "id"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "candidateId": "phase4-link-candidate-2",
+          "decision": "adopt",
+          "mode": "link-existing",
+          "targetObjectId": "object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef",
+          "sources": [
+            {
+              "fileId": "phase4-link-file-2",
+              "sheet": "Q2",
+              "sourceKey": "id",
+              "mappings": [
+                {
+                  "candidatePropertyId": "phase4-link2-name",
+                  "targetPropertyId": "property-5164f816-43f1-446d-a781-04a62a7c54c6",
+                  "sourceField": "id"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "commandResponses": [
+    {
+      "status": 200,
+      "body": {
+        "state": "committed",
+        "operationId": "e1379231-9169-45ff-bd32-b8587ab36e58",
+        "receipt": {
+          "kind": "adoptRecognitionCandidates",
+          "entityId": "phase4-link-aba70d3ff8",
+          "revision": 2
+        }
+      }
+    }
+  ],
+  "receipt": {
+    "state": "committed",
+    "receipt": {
+      "kind": "adoptRecognitionCandidates",
+      "entityId": "phase4-link-aba70d3ff8",
+      "revision": 2
+    }
+  },
+  "notice": "已写入内核 draft（内部修订 2），需在对象目录保存/发布路径确认",
+  "finishedAt": "2026-11-05T21:18:02.527Z",
+  "ok": true
+}
