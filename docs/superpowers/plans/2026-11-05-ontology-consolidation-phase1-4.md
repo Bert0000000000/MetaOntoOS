@@ -28,10 +28,9 @@
 | Task 1.5 `activateModel` 回退 | ✅ 2026-11-05 | commit `d38fa541`；内核/平台/控制器/前端契约/宿主回执校验 + 外部契约文档；单测覆盖指针切换/幂等/未发布/权限/并发冲突 |
 | Task 1.3 唯一工作台 UI（既有设计→内核数据层） | ✅ 2026-11-06 | commit `11aa84f6`；六页/九页签/四步创建/草稿箱/发布核对；43/43 + 相邻 59/59；记录 `docs/development/2026-11-05-ontology-consolidation-phase1.md` §6 |
 | Task 1.4 内部模型变更通道统一 | ✅ 2026-11-06 | commit `ef26c9ac`；隔离 namespace 实测 active→auto-* draft 复用/发布后派生；双写 6/6；记录 §7 |
-| Task 1.5 `activateModel` 回退 | ✅ 2026-11-05 | commit `d38fa541`；内核/平台/控制器/前端契约/宿主回执校验 + 外部契约文档；单测覆盖指针切换/幂等/未发布/权限/并发冲突 |
 | Task 1.6 消费方读源迁移 | ✅ 2026-11-06 | commit `d04b08cc`；应用中心/图表/星图/数据中心血缘读内核 active；宿主 584 pass/1 skip；记录 §8 |
 | Task 1.7 旧建模只读开关 + 归档骨架 | ✅ 2026-11-06 | commit `ef26c9ac`（410/配置/归档页）+ `00dda289`（`#ontology-archive` 显式挂载）；记录 §7/§9 |
-| Task 1.8 Phase 1 收口与门禁 | 🟡 本机可完成项已完成；CI 待复核 | 代码/单元/宿主/真库聚焦门禁绿；**隔离环境真实浏览器 E2E 9/9 PASS**（sections 保存/发布/消费/回退，Phase 1 记录 §12 + [验证报告](../verification/2026-11-06-ontology-consolidation-e2e/report.md)）；修复宿主 64 KiB→256 KiB 命令体缺陷（`dcb2be41`）；完整 `test:db` 受基线既有/本地环境差异未全绿（Phase 1 记录 §11），CI 四门待账单恢复 |
+| Task 1.8 Phase 1 收口与门禁 | 🟡 本地完成；CI 外部阻塞 | 代码/单元/宿主/真库聚焦门禁绿；**隔离环境真实浏览器 E2E 9/9 PASS**；修复宿主 64 KiB→256 KiB 命令体缺陷（`dcb2be41`）；完整 `test:db` 红项与基线一致/属环境差异（Phase 1 记录 §11）；CI 四门因账单外部阻塞 |
 | Phase 2 dry-run 工具（状态机/报告/CLI） | ✅ 2026-11-06 | `backend/src/ontology-kernel/legacy-migration.ts` + `backend/scripts/migrate-ontology-legacy-to-kernel.ts` + 10/10 单测；固定实例真实 dry-run = `already-consolidated`，digest `d4c5652b82eb…`，`writesPerformed=0`；记录 [Phase 2 开发记录](../development/2026-11-06-ontology-consolidation-phase2.md) |
 | Phase 2 apply 写路径 | ⛔ 未实现（需用户批准 dry-run 报告后另行开工） | `--apply` 明确拒绝（exit 2）；隔离 namespace apply 演练待批准 |
 | Phase 3 起点：图表对象深链接入内核工作台 | ✅ 2026-11-06 | commit `90b51767`：`#ontology-object=` 不再落旧页，改为打开唯一工作台并选中对象类型（`initialObjectId`）；`#ontology-recognition=` 在识别面板落地前保留 legacy 回退；同时修复 chart-host 迁移导致的 bound-data 测试回归（13/13） |
@@ -48,9 +47,9 @@
 | Phase 3 采纳写路径浏览器 E2E | ✅ 2026-11-06 | task-17 隔离 Playwright：面板→勾选→确认→命令 committed→outbox applied→内核唯一 `auto-1` draft（sections=source+snapshot、候选在 typed core/sections）→重放同 receipt→显式 publish 后 active=auto-1；期间修复面板 pageSize>50（`4a091f0e`）与命令先于镜像 flush（`897224bd`）；证据 `phase3-adoption-*` |
 | Phase 3 模型级影响摘要 | ✅ 2026-11-06 | commit `35469dc8`：只读 `POST /api/data/impact/model`（breaking/additive/consumers/truncated，不落库）+ 宿主白名单 + 工作台发布核对/版本页只读组件；backend 7/7、前端组件 5/5、workbench 715/715、宿主 555 pass/1 skip；真实 DB 证据 commit `ee4fcc48`（隔离 namespace + 一次性库 4/4：breaking=4/additive=2/consumers/零写入） |
 | Phase 3 图表抽屉切语义契约 | ✅ 2026-11-06 | commit `ea1fc2df`：抽屉实例摘要改 `GET /api/data/semantic/objects`（空态/错误稳定中文、文件行证据明确不可用、legacy preview 调用=0）；host 557 pass/1 skip、workbench 715/715；`/modeling/preview` 已无产品消费方（Phase 4 可删路由/白名单） |
-| Phase 3 link-existing 后端 | ✅ 2026-11-06 | commit `e1854674`：payload 扩展（targetObjectId+sources/mappings，向后兼容）、严格校验、服务端翻译+预检+legacy planner→outbox→auto draft（不 publish）；单测 5/5+26/26、隔离 10/10；成功路径隔离 E2E 与前端 UI 待补 |
-| Phase 3 link-existing 前端 | ✅ 2026-11-06 | commit `1718c607`：面板“新建对象/关联已有对象”选择、目标对象/来源/映射编辑器、严格预检与后端 payload 对齐；workbench 653/653（并行迁移后 656/656）；浏览器 E2E 待收口 |
-| Phase 3 link-existing 成功路径 E2E | ✅ 2026-11-06 | commit `7a0d9c9c`：真实一次性库+隔离 namespace **4/4 pass**（登记文件来源+解析数据集种子；link-existing→outbox applied→唯一 auto draft、target 获绑定、sections 保真、不新增对象、active 不变、幂等；失败路径稳定拒绝）；浏览器 UI 走查/多来源待补 |
+| Phase 3 link-existing 后端 | ✅ 2026-11-06 | commit `e1854674`：payload 扩展（targetObjectId+sources/mappings，向后兼容）、严格校验、服务端翻译+预检+legacy planner→outbox→auto draft（不 publish）；单测 5/5+26/26、隔离 10/10；成功路径 E2E `7a0d9c9c`（4/4）、浏览器提交 `21a7209f`/`02df4f8e`/`03abd82a`、失败分支 `773020b2`；planner 稳定码 `fb04fcc5` |
+| Phase 3 link-existing 前端 | ✅ 2026-11-06 | commit `1718c607`（目标对象/来源/映射编辑器）+ `782fdbe2`（多来源 2–10、拒绝码覆盖）；workbench 663→668；浏览器单来源/双来源/多候选/失败分支均 PASS |
+| Phase 3 link-existing 成功路径 E2E | ✅ 2026-11-06 | commit `7a0d9c9c`：真实一次性库+隔离 namespace **4/4 pass**（登记文件来源+解析数据集种子；link-existing→outbox applied→唯一 auto draft、target 获绑定、sections 保真、不新增对象、active 不变、幂等）；浏览器 UI 走查/多来源/多候选/失败分支均补证 |
 | Phase 3/4 最终隔离浏览器验收 | ✅ 2026-11-06 | task-29 **8/8 PASS** + task-31 link-existing 实际提交 **UI 3/3 + 内核 PASS**（intents applied、唯一 auto-1 draft、bindings 35→36、objectTypes 33 不变、active 不变）；证据 commit `45493570`/`21a7209f` + `phase4-final-report.md`/`phase4-final-link-submit-kernel.json` |
 | Phase 3 link-existing UI 边界 | ✅ 2026-11-06 | commit `782fdbe2`：多来源 2–10 UI/唯一性/精确 payload、5 类拒绝中文提示+配置保留、relation/semantic create/skip payload；workbench **663/663**；relation/semantic 后端真实实例/多来源浏览器未验证 |
 | Phase 3 影响摘要 Breaking 浏览器证据 | ✅ 2026-11-06 | commit `8667664b`：3 资产/3 mapping_run（取最近）/Breaking 3（object/property/relation removed 带 reason）/additive 200+截断/consumers 3；发布确认弹窗真实渲染，非占位；mapping_runs 为一次性库种子 |
@@ -71,11 +70,12 @@
 | Phase 4 legacy 前端 service 收缩 | ✅ 2026-11-06 | commit `ab66a6e1`：`createHttpLegacyArchiveServices` 仅 load/list，删除旧 modeling/写/镜像/血缘方法+dead helpers/tests；workbench 648/648、host 549 pass/1 skip、typecheck/build 绿；证据 grep 旧调用=0 |
 | Phase 4 DataCenter/AppPage 读内核 active | ✅ 2026-11-06 | commit `455c7c42`：`loadActiveKernelModel` + AppPage/DataAddWizard/DataCenterPage/client 改读内核 active，无 legacy fallback；workbench 656/656、host 549 pass/1 skip、build 绿；`DataRegistrationPanel` 仍需后端登记读取契约（决策项） |
 | Phase 4 注册读取契约 | ✅ 2026-11-06 | commit `fc54afeb`：`GET /modeling/registration-context`（内部 draft 优先/active fallback，revision 与注册 CAS 同源，无 legacy fallback）+ DataRegistrationPanel 迁移；真实库+隔离 namespace **4/4 pass**；workbench 658/658、host 549 pass/1 skip、build 绿；非 archive legacy load 消费方清零 |
-| Phase 4 剩余 | ⏳ | `/mirror`、`/modeling/local-sources` 等无消费旧路由删除、旧写路由 410 一个周期后删除、archive 长期读取方案、§6.4 验收清单、runbook 生产演练；CI 四门待账单恢复 |
+| Phase 4 剩余（外部依赖） | ⏳ | 旧写路由 410 周期后删除（需发布周期/批准）、archive 长期读取方案（当前仅 archive 读 `/model`，计划允许）、§6.4 生产项、runbook 生产演练；CI 四门待账单恢复；`--apply` 需用户批准；真实模型 provider 分析链路/其余可选边界未验证 |
+| 最终本地门禁汇总 | ✅ 2026-11-06 | 真库 7 组串行 **41/41 pass**（修复后复跑）；workbench 668/668、宿主 549 pass/1 skip、backend typecheck 0、build ✓；浏览器 Phase1 9/9/单入口 7/7/最终 8/8/link 全分支/上传 6/6+3/3/影响 Breaking 4/4；见 [phase4-final-local-gates](../../verification/2026-11-06-ontology-consolidation-e2e/phase4-final-local-gates.md) |
 
-## Phase 1–3 状态（2026-11-06）
+## Phase 1–4 状态（2026-11-06，滚动更新）
 
-Phase 1 Task 1.1–1.7 已实现并提交；**隔离环境真实浏览器 E2E 已完成 9/9**（含 sections 保存→发布→消费→activateModel 回退，认证为 loopback fixture 的本机等价验收），期间修复宿主代理 64 KiB 命令体缺陷（`dcb2be41`）。完整 `test:db` 已执行：bound-data 的 chart-host 迁移回归已修复，其余红项与基线 `main@e73603e7` 对照一致或属本地环境差异，待 CI 最终判定。Phase 2 dry-run 工具与真实只读报告已完成（状态机含 `needs-activation` 补充），`--apply` 未实现。Phase 3 已开始：图表对象深链接与数据中心业务对象深链接（`#data-object=`）已落地；工作台内只读识别审核面板已落地（`#ontology-recognition=` 不再回退 legacy）。剩余识别采纳写路径（需内核 adoption 命令）、legacy tab 移除、dataPreview/影响摘要接线与深链接浏览器行为。
+Phase 1–4 的**本地实现、测试、隔离真库与浏览器验收**已完成：内核唯一模型权威/不可变整模型+sections、单写通道/outbox、单一工作台、只读归档、消费方读源、`activateModel`、识别 create/link-existing（单来源/双来源/多候选/失败分支）、relation/semantic 采纳、模型影响摘要、退役默认与旧路由/旧页清理、R1/R2/R3 回滚演练均有可复核证据（真库 41/41、浏览器多轮 PASS）。**剩余为外部依赖**：CI 四门（GitHub 账单）、生产发布/固定实例重启、`--apply` 与生产演练（需用户批准/窗口）、真实模型 provider 推理连接（隔离环境 503）、以及可选的其余 `LINK_*`/PDF 极端边界。生产库/固定实例零写入。
 
 ## 0 全局约束（每个任务都适用）
 
