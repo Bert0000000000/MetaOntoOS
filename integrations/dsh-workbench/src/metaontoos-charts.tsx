@@ -3,12 +3,8 @@ import type {Context} from '@deepseek-ai/cordis';
 import type {} from '@deepseek-ai/dsh-client-ui-chat/client';
 import type {} from '@deepseek-ai/dsh-client-ui-tool/client';
 import type {PropsRuntime} from '@deepseek-ai/dsh-client-ui-slots';
-import {chartsFromToolData,validChartObjectId,type AgentChart,type ChartPoint} from '../../../frontend/packages/workbench/src/contracts/agent-chart.mjs';
-import type {OntologyObject,OntologySnapshot} from '../../../frontend/packages/workbench/src/contracts/ontology.ts';
-import type {DataPreviewRequest,DataPreviewResult} from '../../../frontend/packages/workbench/src/contracts/ontology-modeling.ts';
-import type {LocalPreviewPageRequest} from '../../../frontend/packages/workbench/src/contracts/ontology-local-sources.ts';
-import {PreviewRecords} from '../../../frontend/packages/workbench/src/features/ontology/ModelingPreview';
-import {chartObjectDetail,chartObjectInstanceSummary,chartObjectPreviewModes,type ChartObjectDetail} from './chart-object-detail.mjs';
+import {chartsFromToolData,validChartObjectId,type AgentChart,type ChartPoint} from '../../../frontend/packages/workbench/src/contracts/agent-chart.mjs';import type {OntologySnapshot} from '../../../frontend/packages/workbench/src/contracts/ontology.ts';
+import {chartObjectDetail,chartObjectInstanceError,chartObjectInstanceSummary,chartObjectModelRef,type ChartObjectDetail,type ChartObjectInstanceSummary} from './chart-object-detail.mjs';
 import {pathsFromToolData,type AgentPath} from '../../../frontend/packages/workbench/src/contracts/agent-path.mjs';
 
 const colors=['var(--moo-color-accent,#dc2626)','#3b82f6','#16a34a','#d97706','#8b5cf6','#0891b2'];
@@ -73,7 +69,7 @@ export function AgentPathView({path,canNavigate,onOpen}:{path:AgentPath;canNavig
 
 type ChartDrawerState={id:string;request:number;owner:string};
 type DrawerResult={status:'loading'}|{status:'ready';detail:ChartObjectDetail;loadedAt:string}|{status:'missing'}|{status:'error';message:string};
-type InstanceResult={status:'loading'}|{status:'error';message:string}|{status:'ready';snapshot:OntologySnapshot;object:OntologyObject;result:DataPreviewResult;summary:ReturnType<typeof chartObjectInstanceSummary>;loadLocalPage?:(pagination:LocalPreviewPageRequest,signal:AbortSignal)=>Promise<DataPreviewResult>};
+type InstanceResult={status:'loading'}|{status:'error';message:string}|{status:'ready';summary:ChartObjectInstanceSummary;readAt:string};
 let chartDrawer:ChartDrawerState|null=null;
 const chartDrawerListeners=new Set<()=>void>();
 const emitChartDrawer=()=>{for(const listener of chartDrawerListeners)listener();};
@@ -83,14 +79,22 @@ export function chartDrawerSnapshot(){return chartDrawer;}
 export function subscribeChartDrawer(listener:()=>void){chartDrawerListeners.add(listener);return()=>{chartDrawerListeners.delete(listener);};}
 
 function EmptyGroup({children}:{children:string}){return <p className="moo-chart-drawer-empty">{children}</p>;}
+function instanceCountText(summary:ChartObjectInstanceSummary){
+ if(!summary.available)return '—';
+ if(!summary.hasRows)return '共 0 条';
+ return summary.pageSize<summary.total?'第 '+summary.page+' 页 '+summary.rows+' 条 / 共 '+summary.total+' 条':'共 '+summary.total+' 条';
+}
 function DataInstances({instances,onRetry}:{instances:InstanceResult;onRetry:()=>void}){
- const ready=instances.status==='ready'?instances:null,rows=ready?.summary.rows||0,total=ready?.summary.totalRows||0;
- const countText=!ready?'—':rows===0?'暂无数据行':ready.summary.sourceRows>=50?`当前显示 ${rows} 条（接口上限 50 条）`:total>rows?`当前页 ${rows} 条 / 共 ${total} 条`:`共 ${rows} 条`;
+ const ready=instances.status==='ready'?instances:null,summary=ready?.summary,countText=summary?instanceCountText(summary):'—';
  return <section className="moo-chart-drawer-section moo-chart-drawer-instances">
-  <div className="moo-chart-drawer-section-heading"><h3>数据实例（数据中心提供）</h3><span>{ready?`${ready.summary.modeLabel} · ${countText}`:instances.status==='loading'?'正在读取':'—'}</span></div>
-  {instances.status==='loading'&&<div className="moo-chart-drawer-loading" role="status"><span aria-hidden="true"/><p>正在从数据中心只读查询该对象关联的实际数据实例…</p></div>}
+  <div className="moo-chart-drawer-section-heading"><h3>数据实例（数据中心语义契约）</h3><span>{summary?summary.modeLabel+' · '+countText:instances.status==='loading'?'正在读取':'—'}</span></div>
+  {instances.status==='loading'&&<div className="moo-chart-drawer-loading" role="status"><span aria-hidden="true"/><p>正在从数据中心只读查询该对象类型的语义实例摘要…</p></div>}
   {instances.status==='error'&&<div className="moo-chart-drawer-state" role="alert"><h3>数据实例暂时不可用</h3><p>{instances.message}</p><button type="button" onClick={onRetry}>重新查询</button></div>}
-  {ready&&<><p className="moo-chart-drawer-instance-note">{countText}。数据由数据中心提供：按当前账号可读的已发布本体版本与来源绑定只读读取；没有绑定数据时回退到已入库文件数据。对象定义来自内核已发布模型。</p><PreviewRecords snapshot={ready.snapshot} object={ready.object} result={ready.result} loadLocalPage={ready.loadLocalPage}/></>}
+  {ready&&summary&&<>
+   <p className="moo-chart-drawer-instance-note">{countText}。数据由数据中心语义对象契约提供（只读 GET /api/data/semantic/objects，按当前已发布本体模型版本与对象类型计数）；{summary.fileEvidenceNote}。</p>
+   {summary.hasRows&&<dl className="moo-chart-drawer-facts"><div><dt>实例总数</dt><dd>{summary.total}</dd></div><div><dt>分页</dt><dd>第 {summary.page} 页 · 每页 {summary.pageSize} 条 · 共 {summary.totalPages} 页</dd></div>{summary.model&&<div><dt>语义模型</dt><dd>{summary.model.modelId} v{summary.model.version}</dd></div>}{summary.dataRevision&&<div><dt>数据修订</dt><dd>{summary.dataRevision}</dd></div>}</dl>}
+   {!summary.hasRows&&<div className="moo-chart-drawer-state" role="status"><h3>数据中心暂无该对象类型的实例记录</h3><p>可能尚未配置数据映射/同步，或该对象类型在当前已发布模型中还没有可读实例。本抽屉不读取旧建模预览，也不显示文件行或伪造数字。</p></div>}
+  </>}
  </section>;
 }
 /** Pure drawer body, kept separately so its complete data surface can be rendered in verification. */
@@ -151,12 +155,12 @@ export function ChartObjectDrawerContent({objectId,result,instances,onClose,onRe
  </div>;
 }
 
-type IdentityOptions={identityKey:()=>string|undefined;subscribe:(listener:()=>void)=>()=>void;loadSnapshot?:(signal?:AbortSignal)=>Promise<unknown>;preview?:(request:DataPreviewRequest,signal?:AbortSignal)=>Promise<DataPreviewResult>};
+type IdentityOptions={identityKey:()=>string|undefined;subscribe:(listener:()=>void)=>()=>void;loadSnapshot?:(signal?:AbortSignal)=>Promise<unknown>;readObjectInstances?:(input:{objectTypeId:string;modelId:string;version:string},signal?:AbortSignal)=>Promise<unknown>};
 /** Frame-wide drawer host; chart clicks open here instead of changing the main panel. */
-export function ChartDrawerHost({identityKey,subscribe,loadSnapshot,preview}:IdentityOptions){
+export function ChartDrawerHost({identityKey,subscribe,loadSnapshot,readObjectInstances}:IdentityOptions){
  const state=useSyncExternalStore(subscribeChartDrawer,chartDrawerSnapshot,chartDrawerSnapshot),identity=useSyncExternalStore(subscribe,identityKey);
  const active=Boolean(state&&identity&&state.owner===identity),closeRef=useRef<HTMLButtonElement>(null),previousFocus=useRef<HTMLElement|SVGElement|null>(null),[attempt,setAttempt]=useState(0),[detailLoad,setDetailLoad]=useState<{key:string;result:DrawerResult}|null>(null),[instanceLoad,setInstanceLoad]=useState<{key:string;instances:InstanceResult}|null>(null);
- const requestKey=state?`${state.id}:${state.request}:${attempt}`:'',result=detailLoad?.key===requestKey?detailLoad.result:{status:'loading'} as DrawerResult,instances=instanceLoad?.key===requestKey?instanceLoad.instances:{status:'loading'} as InstanceResult;
+ const requestKey=state?state.id+':'+state.request+':'+attempt:'',result=detailLoad?.key===requestKey?detailLoad.result:{status:'loading'} as DrawerResult,instances=instanceLoad?.key===requestKey?instanceLoad.instances:{status:'loading'} as InstanceResult;
  useEffect(()=>{if(state&&(!identity||state.owner!==identity))closeChartObject();},[state,identity]);
  useEffect(()=>{
   if(!active)return;
@@ -187,27 +191,18 @@ export function ChartDrawerHost({identityKey,subscribe,loadSnapshot,preview}:Ide
    const detail=chartObjectDetail(snapshot,objectId);
    if(!detail){setDetailLoad({key,result:{status:'missing'}});setInstanceLoad({key,instances:{status:'error',message:'对象已移除或不在当前可查看范围，无法查询数据实例。'}});return;}
    setDetailLoad({key,result:{status:'ready',detail,loadedAt:new Date().toISOString()}});
-   const object=snapshot.model.working.objects.find(item=>item.id===objectId);
-   if(!object){setInstanceLoad({key,instances:{status:'error',message:'对象定义不可用，无法建立实例字段对应。'}});return;}
-   if(!preview){setInstanceLoad({key,instances:{status:'error',message:'数据实例服务尚未就绪，请稍后重试。'}});return;}
-   let selected:DataPreviewResult|undefined,lastError:unknown;
-   for(const mode of chartObjectPreviewModes(snapshot,objectId)){
-    try{
-     const value=await preview({objectId,mode,...(mode==='local'?{pagination:{page:1,pageSize:20}}:{limit:50})},abort.signal);
-     if(abort.signal.aborted)return;
-     if(!selected)selected=value;
-     if(chartObjectInstanceSummary(value).hasRows){selected=value;break;}
-     if(mode==='local')selected=value;
-    }catch(error){if(abort.signal.aborted)return;lastError=error;}
-   }
-   if(!selected)throw lastError instanceof Error?lastError:new Error('没有可读取的数据实例。');
-   const chosen=selected;
-   const loadLocalPage=chosen.localData?async(pagination:LocalPreviewPageRequest,signal:AbortSignal)=>preview!({objectId,mode:chosen.mode,pagination,...(chosen.mode==='published'&&chosen.modelVersion?{version:chosen.modelVersion}:{})},signal):undefined;
-   setInstanceLoad({key,instances:{status:'ready',snapshot,object,result:chosen,summary:chartObjectInstanceSummary(chosen),loadLocalPage}});
+   const ref=chartObjectModelRef(snapshot);
+   if(!ref){setInstanceLoad({key,instances:{status:'error',message:'当前已发布模型的模型引用不可用，无法读取数据实例。'}});return;}
+   if(!readObjectInstances){setInstanceLoad({key,instances:{status:'error',message:'数据实例服务尚未就绪，请稍后重试。'}});return;}
+   try{
+    const page=await readObjectInstances({objectTypeId:objectId,modelId:ref.modelId,version:ref.version},abort.signal);
+    if(abort.signal.aborted)return;
+    setInstanceLoad({key,instances:{status:'ready',summary:chartObjectInstanceSummary(page),readAt:new Date().toISOString()}});
+   }catch(error){if(abort.signal.aborted)return;setInstanceLoad({key,instances:{status:'error',message:chartObjectInstanceError(error)}});}
   }
   read().catch(error=>{if(!abort.signal.aborted)setDetailLoad({key,result:{status:'error',message:error instanceof Error?error.message:'对象详情暂时不可用，请重试。'}});});
   return()=>abort.abort();
- },[active,requestKey,loadSnapshot,preview]);
+ },[active,requestKey,loadSnapshot,readObjectInstances]);
  if(!active||!state)return null;
  return <ChartObjectDrawerContent objectId={state.id} result={result} instances={instances} onClose={closeChartObject} onRetry={()=>setAttempt(value=>value+1)} closeRef={closeRef}/>;
 }
@@ -244,5 +239,5 @@ export function registerMetaOntoOSChartViews(ctx:Context,options:IdentityOptions
  ctx.effect(()=>ctx.slots.inject('tool.call.toolview',()=>{const stops=[ctx.slots.register({name:'tool.call.toolview',key:'metaontoos_ontology_chart'},ToolView),ctx.slots.register({name:'tool.call.toolview',key:'metaontoos_show_chart'},ToolView),ctx.slots.register({name:'tool.call.toolview',key:'metaontoos_ontology_path'},PathToolView)];return()=>stops.forEach(stop=>stop());}));
  ctx.effect(()=>ctx.slots.inject('conversation.chat.turnTail',()=>ctx.slots.register({name:'conversation.chat.turnTail',id:'metaontoos-analysis-charts',order:10},TurnCharts)));
  ctx.effect(()=>ctx.slots.inject('conversation.chat.turnTail',()=>ctx.slots.register({name:'conversation.chat.turnTail',id:'metaontoos-analysis-paths',order:11},TurnPaths)));
- ctx.effect(()=>ctx.slots.inject('shell.overlay',()=>ctx.slots.register({name:'shell.overlay',id:'metaontoos-chart-object-drawer',order:80},()=><ChartDrawerHost identityKey={options.identityKey} subscribe={options.subscribe} loadSnapshot={options.loadSnapshot} preview={options.preview}/>)));
+ ctx.effect(()=>ctx.slots.inject('shell.overlay',()=>ctx.slots.register({name:'shell.overlay',id:'metaontoos-chart-object-drawer',order:80},()=><ChartDrawerHost identityKey={options.identityKey} subscribe={options.subscribe} loadSnapshot={options.loadSnapshot} readObjectInstances={options.readObjectInstances}/>)));
 }

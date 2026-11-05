@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {compileFunction} from 'node:vm';
-import {chartObjectDetail,chartObjectInstanceSummary} from '../src/chart-object-detail.mjs';
+import {chartObjectDetail,chartObjectInstanceError,chartObjectInstanceSummary} from '../src/chart-object-detail.mjs';
+import {readFileSync as readSource} from 'node:fs';
 const require=createRequire(import.meta.url),runtimeRequire=createRequire(new URL('../.local/package.json',import.meta.url)),frontendRequire=createRequire(new URL('../../../frontend/package.json',import.meta.url));
 const {buildSync}=runtimeRequire('esbuild'),React=frontendRequire('react'),{renderToStaticMarkup}=frontendRequire('react-dom/server');
 const bundled=buildSync({entryPoints:[new URL('../src/metaontoos-charts.tsx',import.meta.url).pathname.replace(/^\/([A-Z]:)/,'$1')],bundle:true,platform:'node',format:'cjs',write:false,external:['react']});
@@ -52,16 +53,33 @@ const detailSnapshot={schemaVersion:1,revision:9,updatedAt:'2026-10-17T03:00:00.
  actions:[{id:'a1',objectId:'orders',name:'创建订单',key:'create',goal:'建立订单'}],flows:[],bindings:[{id:'b1',objectId:'orders',name:'订单映射',key:'orders',sourceId:'crm',sourceEntity:'orders'}],
  rules:[],identityRules:[],valueRules:[],
 },sources:[{id:'crm',name:'CRM'}],semantics:{items:[]},releases:[]}};
-test('drawer body renders the related model data in place with no script or remote navigation',()=>{
+test('drawer body renders kernel definitions and the data-center semantic instance summary in place',()=>{
  const detail=chartObjectDetail(detailSnapshot,'orders');assert.ok(detail);
- const preview={revision:9,mode:'draft',modelVersion:null,objectId:'orders',status:'available',message:'只读来源副本，按来源并列展示。',sources:[{bindingId:'b1',sourceId:'crm',sourceName:'CRM',sourceEntity:'orders',example:false,adapter:'persisted-registered-source-copy',status:'available',message:'读取数据库中已登记的来源副本。',missingFields:[],rows:[{recordId:'ORD-001',updatedAt:'2026-10-17T02:00:00.000Z',values:{p1:'A-001'},missingFields:[]}]}]};
- const instances={status:'ready',snapshot:detailSnapshot,object:detailSnapshot.model.working.objects[0],result:preview,summary:chartObjectInstanceSummary(preview)};
+ const page={items:[{objectId:'ORD-001',typeId:'orders',model:{modelId:'local-ontology',version:'22',digest:'a'.repeat(64)},revision:1,values:{}}],model:{modelId:'local-ontology',version:'22',digest:'a'.repeat(64)},dataRevision:'11',authorizationRevision:'auth',pagination:{page:1,pageSize:1,total:42,totalPages:42}};
+ const instances={status:'ready',summary:chartObjectInstanceSummary(page),readAt:'2026-10-17T03:02:00.000Z'};
  const html=renderToStaticMarkup(React.createElement(ChartObjectDrawerContent,{objectId:'orders',result:{status:'ready',detail,loadedAt:'2026-10-17T03:01:00.000Z'},instances,onClose(){},onRetry(){}}));
- for(const text of ['图表关联对象','订单','订单编号','下单客户','客户','创建订单','订单映射','orders · CRM','内核已发布模型','数据实例','数据由数据中心提供','ORD-001','A-001'])assert.ok(html.includes(text),text);
- assert.ok(html.indexOf('基本信息')<html.indexOf('数据实例'));assert.ok(html.includes('查看对象结构'));
+ for(const text of ['图表关联对象','订单','订单编号','下单客户','客户','创建订单','订单映射','orders · CRM','内核已发布模型','数据实例（数据中心语义契约）','数据中心语义对象契约','共 42 条','实例总数','分页','语义模型','local-ontology v22','不提供文件行证据'])assert.ok(html.includes(text),text);
+ assert.ok(html.indexOf('基本信息')<html.indexOf('数据实例'));
  assert.ok(html.includes('role="dialog"'));assert.ok(html.includes('aria-modal="true"'));assert.ok(!html.includes('<script'));assert.ok(!html.includes('<iframe'));assert.ok(!html.includes('https://'));
+ assert.equal(html.includes('ORD-001'),false,'the semantic summary never invents rows from the page item');
+ const empty=renderToStaticMarkup(React.createElement(ChartObjectDrawerContent,{objectId:'orders',result:{status:'ready',detail,loadedAt:'2026-10-17T03:01:00.000Z'},instances:{status:'ready',summary:chartObjectInstanceSummary({items:[],model:{modelId:'local-ontology',version:'22',digest:'a'.repeat(64)},dataRevision:'11',authorizationRevision:'auth',pagination:{page:1,pageSize:1,total:0,totalPages:1}}),readAt:'2026-10-17T03:02:00.000Z'},onClose(){},onRetry(){}}));
+ assert.ok(empty.includes('数据中心暂无该对象类型的实例记录'),'explicit empty state');
+ assert.ok(empty.includes('不读取旧建模预览'),'empty state never falls back to legacy preview');
+ const unavailable=renderToStaticMarkup(React.createElement(ChartObjectDrawerContent,{objectId:'orders',result:{status:'ready',detail,loadedAt:'2026-10-17T03:01:00.000Z'},instances:{status:'error',message:chartObjectInstanceError({code:'SEMANTIC_UNCONFIGURED'})},onClose(){},onRetry(){}}));
+ assert.ok(unavailable.includes('数据实例暂时不可用'));
+ assert.ok(unavailable.includes('尚未配置'));
  const missing=renderToStaticMarkup(React.createElement(ChartObjectDrawerContent,{objectId:'gone',result:{status:'missing'},instances:{status:'error',message:'对象已移除'},onClose(){},onRetry(){}}));
  assert.ok(missing.includes('对象已移除或不在可查看范围'));
+});
+
+test('the chart drawer consumes only the data-center semantic object contract, never the legacy modeling preview',()=>{
+ const charts=readSource(new URL('../src/metaontoos-charts.tsx',import.meta.url),'utf8');
+ const client=readSource(new URL('../src/client.tsx',import.meta.url),'utf8');
+ // The last product consumer of the legacy preview route is gone: no preview import/type/injection.
+ for(const forbidden of ['/api/ontology/modeling/preview','DataPreviewResult','DataPreviewRequest','PreviewRecords','chartObjectPreviewModes','preview:(request','preview={options.preview}','modeling.preview'])assert.equal(charts.includes(forbidden)||client.includes('modeling.preview')&&forbidden==='modeling.preview',false,'legacy preview consumer removed: '+forbidden);
+ assert.ok(charts.includes('readObjectInstances'),'the drawer takes an injected semantic object reader');
+ assert.ok(client.includes('readObjectInstances'),'the host injects the semantic object reader');
+ assert.ok(client.includes("semantic.objects({modelId,version,typeId:objectTypeId,page:1,pageSize:1}"),'the reader calls GET /api/data/semantic/objects page 1 size 1');
 });
 
 const pathFixture={schemaVersion:1,kind:'metaontoos-path',mode:'ontology',status:'complete',title:'订单 → 工单',nodes:[

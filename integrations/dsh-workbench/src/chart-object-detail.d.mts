@@ -13,8 +13,12 @@ export type ChartObjectDetail={
  definitionGroups:{collection:string;title:string;items:ChartObjectDefinition[]}[];
  counts:{properties:number;relations:number;actions:number;flows:number;bindings:number};
 };
-export function chartObjectDetail(snapshot:unknown,objectId:string):ChartObjectDetail|null;
-export function chartObjectPreviewModes(snapshot:unknown,objectId:string):('draft'|'published'|'local')[];
-export function chartObjectInstanceSummary(result:unknown):{
- rows:number;totalRows:number;sourceRows:number;localRows:number;hasRows:boolean;modeLabel:string;
+export type ChartObjectModelRef={modelId:string;version:string;digest:string};
+export type ChartObjectInstanceSummary={
+ available:boolean;hasRows:boolean;total:number;rows:number;page:number;pageSize:number;totalPages:number;
+ model:ChartObjectModelRef|null;dataRevision:string;modeLabel:string;fileEvidence:'unavailable';fileEvidenceNote:string;
 };
+export function chartObjectDetail(snapshot:unknown,objectId:string):ChartObjectDetail|null;
+export function chartObjectModelRef(snapshot:unknown):{modelId:string;version:string;digest:string}|null;
+export function chartObjectInstanceSummary(page:unknown):ChartObjectInstanceSummary;
+export function chartObjectInstanceError(error:unknown):string;

@@ -99,10 +99,14 @@ async function loadActiveKernelSnapshot(fetcher: typeof fetch, signal?: AbortSig
   let value: unknown;
   try { value = await response.json(); } catch { throw modelError('内核已发布模型响应无效。', 'KERNEL_MODEL_INVALID'); }
   if (!kernelRecord(value) || !kernelRecord(value.definition) || !kernelCount(value.revision) || value.status !== 'published' || !kernelDigest(value.digest)
-    || !kernelIdentifier(value.definition.modelId) || !Array.isArray(value.definition.objectTypes) || !Array.isArray(value.definition.relationTypes)) throw modelError('内核已发布模型响应无效。', 'KERNEL_MODEL_INVALID');
+    || !kernelIdentifier(value.definition.modelId) || !kernelIdentifier(value.definition.version) || !Array.isArray(value.definition.objectTypes) || !Array.isArray(value.definition.relationTypes)) throw modelError('内核已发布模型响应无效。', 'KERNEL_MODEL_INVALID');
   let model;
   try { model = workbenchModelFromDefinition(value.definition as ModelDefinition); } catch { throw modelError('内核已发布模型定义无法还原。', 'KERNEL_MODEL_INVALID'); }
-  return { schemaVersion: 1, revision: value.revision, updatedAt: new Date().toISOString(), source: 'database', model };
+  // The drawer addresses the data center semantic object contract by the model identity it renders;
+  // keep that reference with the snapshot so instance reads never fall back to a legacy preview.
+  return Object.assign({ schemaVersion: 1 as const, revision: value.revision, updatedAt: new Date().toISOString(), source: 'database' as const, model }, {
+    modelRef: { modelId: String(value.definition.modelId), version: String(value.definition.version), digest: String(value.digest) },
+  });
 }
 
 export function apply(ctx: Context) {
@@ -200,7 +204,7 @@ export function apply(ctx: Context) {
   const listeners = new Set<() => void>();
   const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
   const useIdentity = () => useSyncExternalStore(subscribe, () => identity);
-  registerMetaOntoOSChartViews(ctx,{subscribe,identityKey:()=>identity?platformIdentityKey(identity)+'@'+generation:undefined,loadSnapshot:signal=>currentServices.modelSnapshot(signal),preview:(request,signal)=>ontologyServices.modeling.preview(request,signal)});
+  registerMetaOntoOSChartViews(ctx,{subscribe,identityKey:()=>identity?platformIdentityKey(identity)+'@'+generation:undefined,loadSnapshot:signal=>currentServices.modelSnapshot(signal),readObjectInstances:({objectTypeId,modelId,version},signal)=>currentServices.semantic.objects({modelId,version,typeId:objectTypeId,page:1,pageSize:1},signal)});
   const updateIdentity = (next: PlatformIdentity | null) => {
     if (platformIdentityKey(identity) === platformIdentityKey(next) && identity?.label === next?.label && identity?.email === next?.email && identity?.expiresAt === next?.expiresAt) return;
     if (platformIdentityKey(identity) !== platformIdentityKey(next)) {

@@ -109,30 +109,45 @@ export function chartObjectDetail(snapshot,objectId){
  };
 }
 
-/** Prefer the chart's working draft, then its formal release, then stored file data. */
-export function chartObjectPreviewModes(snapshot,objectId){
- if(!validChartObjectId(objectId)||!isRecord(snapshot)||!isRecord(snapshot.model)||!isRecord(snapshot.model.working))return ['local'];
- const sources=records(snapshot.model.sources),bindings=records(snapshot.model.working.bindings).filter(binding=>binding.objectId===objectId);
- const fileBound=bindings.some(binding=>sources.find(source=>source.id===binding.sourceId)?.mode==='file'||binding.assetRef?.provider==='local-file');
- const modes=[];
- if(fileBound)modes.push('local');
- else if(bindings.length)modes.push('draft');
- if(records(snapshot.model.releases).some(release=>release.objectId===objectId))modes.push('published');
- modes.push('local');
- return [...new Set(modes)];
+/**
+ * The active published model reference the kernel snapshot was built from. The drawer needs it to
+ * address the data center semantic object contract; a snapshot without it cannot read instances.
+ */
+export function chartObjectModelRef(snapshot){
+ if(!isRecord(snapshot)||!isRecord(snapshot.modelRef))return null;
+ const modelId=text(snapshot.modelRef.modelId),version=text(snapshot.modelRef.version);
+ if(!/^[A-Za-z0-9_-]{1,128}$/.test(modelId)||!/^[A-Za-z0-9_.-]{1,128}$/.test(version))return null;
+ return {modelId,version,digest:text(snapshot.modelRef.digest)};
 }
 
-/** Summarize only rows actually returned by the authorized preview request. */
-export function chartObjectInstanceSummary(result){
- if(!isRecord(result))return {rows:0,totalRows:0,sourceRows:0,localRows:0,hasRows:false,modeLabel:'数据实例'};
- const sourceRows=records(result.sources).reduce((count,source)=>count+records(source.rows).length,0);
- const files=records(result.localData?.files),tables=files.flatMap(file=>records(file.tables));
- const localRows=tables.reduce((count,table)=>count+records(table.rows).filter(row=>row.row!==table.headerRow).length,0);
- const totalLocal=tables.reduce((count,table)=>{
-  const total=table.pagination?.totalRows??table.dataRowCount;
-  return count+(Number.isSafeInteger(total)?Number(total):records(table.rows).filter(row=>row.row!==table.headerRow).length);
- },0);
- const mode=result.mode,version=typeof result.modelVersion==='string'&&result.modelVersion?`v${result.modelVersion.replace(/^v/i,'')}`:'';
- const modeLabel=mode==='draft'?'当前草稿来源数据':mode==='published'?`正式版本${version?' '+version:''}`:'已入库文件数据';
- return {rows:sourceRows||localRows,totalRows:sourceRows||totalLocal,sourceRows,localRows,hasRows:sourceRows>0||localRows>0,modeLabel};
+/**
+ * Summarize one `GET /api/data/semantic/objects` page for the drawer. Only the page the data
+ * center actually returned is described: total comes from its pagination, never from a guess.
+ * File/sheet/row evidence is not part of the semantic object contract, so it is explicitly
+ * reported as unavailable instead of being synthesized from legacy preview data.
+ */
+export function chartObjectInstanceSummary(page){
+ const unavailable={available:false,hasRows:false,total:0,rows:0,page:1,pageSize:1,totalPages:0,model:null,dataRevision:'',modeLabel:'数据中心语义对象契约',fileEvidence:'unavailable',fileEvidenceNote:'数据中心语义对象契约不提供文件行证据'};
+ if(!isRecord(page)||!Array.isArray(page.items))return unavailable;
+ const pagination=isRecord(page.pagination)?page.pagination:{};
+ const count=value=>Number.isSafeInteger(value)&&value>=0;
+ const total=count(pagination.total)?pagination.total:0,pageSize=count(pagination.pageSize)&&pagination.pageSize>0?pagination.pageSize:1;
+ const rows=records(page.items).length;
+ const model=isRecord(page.model)&&text(page.model.modelId)&&text(page.model.version)?{modelId:text(page.model.modelId),version:text(page.model.version),digest:text(page.model.digest)}:null;
+ return {
+  available:true,hasRows:rows>0,total,rows,
+  page:count(pagination.page)&&pagination.page>0?pagination.page:1,
+  pageSize,totalPages:count(pagination.totalPages)?pagination.totalPages:Math.max(1,Math.ceil(total/pageSize)),
+  model,dataRevision:text(page.dataRevision),modeLabel:'数据中心语义对象契约',fileEvidence:'unavailable',fileEvidenceNote:'数据中心语义对象契约不提供文件行证据',
+ };
+}
+
+/** Stable Chinese messages for the semantic object contract failures; backend text never leaks. */
+export function chartObjectInstanceError(error){
+ const code=isRecord(error)?text(error.code):'',status=isRecord(error)?Number(error.status):undefined;
+ if(code==='SEMANTIC_UNCONFIGURED')return '数据中心语义对象服务尚未配置，无法读取该对象的实例摘要。';
+ if(code==='PERSONAL_ACCOUNT_UNAUTHORIZED'||code==='PERSONAL_ACCOUNT_FORBIDDEN'||code==='OBJECT_DATA_BUSINESS_READ_REJECTED'||code==='FORBIDDEN'||status===401||status===403)return '当前账号没有读取该对象实例的权限。';
+ if(code==='MODEL_NOT_FOUND'||code==='MODEL_NOT_ACTIVE'||code==='MODEL_READ_DENIED'||code==='SEMANTIC_REVISION_CHANGED')return '当前已发布本体模型版本已变化，请重新打开抽屉后读取。';
+ if(code==='SEMANTIC_UNAVAILABLE'||code==='SEMANTIC_API_UNAVAILABLE'||code==='OBJECT_DATA_UNAVAILABLE'||status===503)return '数据中心语义对象服务暂不可用，请稍后重试。';
+ return '数据实例读取失败，请稍后重试。';
 }

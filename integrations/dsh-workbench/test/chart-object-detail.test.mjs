@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {chartObjectDetail,chartObjectInstanceSummary,chartObjectPreviewModes} from '../src/chart-object-detail.mjs';
+import {chartObjectDetail,chartObjectInstanceError,chartObjectInstanceSummary,chartObjectModelRef} from '../src/chart-object-detail.mjs';
 
 const readAt='2026-10-17T03:00:00.000Z';
 const snapshot=()=>({
@@ -66,23 +66,38 @@ test('object detail rejects missing, malformed and non-persisted snapshots and s
  assert.deepEqual(chartObjectDetail(cyclic,'partner').parentPath,['客户','业务伙伴']);
 });
 
-test('preview modes prefer the chart draft, then its formal release, then stored files',()=>{
+test('active model reference comes from the kernel snapshot and rejects unusable identities',()=>{
  const value=snapshot();
- assert.deepEqual(chartObjectPreviewModes(value,'partner'),['draft','local']);
- value.model.releases.push({objectId:'partner',version:'1.0',snapshot:{},publishedAt:readAt,publication:'formal'});
- assert.deepEqual(chartObjectPreviewModes(value,'partner'),['draft','published','local']);
- value.model.working.bindings=[];
- assert.deepEqual(chartObjectPreviewModes(value,'partner'),['published','local']);
- value.model.sources=[{id:'file-1',name:'文件：partner.xlsx',mode:'file',status:'available'}];
- value.model.working.bindings=[{objectId:'partner',sourceId:'file-1',assetRef:{provider:'local-file'}}];
- assert.deepEqual(chartObjectPreviewModes(value,'partner'),['local','published']);
- assert.deepEqual(chartObjectPreviewModes({},'partner'),['local']);
+ assert.equal(chartObjectModelRef(value),null,'a plain ontology snapshot has no model reference');
+ assert.deepEqual(chartObjectModelRef({...value,modelRef:{modelId:'local-ontology',version:'22',digest:'a'.repeat(64)}}),{modelId:'local-ontology',version:'22',digest:'a'.repeat(64)});
+ assert.equal(chartObjectModelRef({...value,modelRef:{modelId:'../secret',version:'22',digest:'a'.repeat(64)}}),null);
+ assert.equal(chartObjectModelRef({...value,modelRef:{modelId:'local-ontology',version:'',digest:''}}),null);
+ assert.equal(chartObjectModelRef(null),null);
 });
 
-test('instance summary counts returned source rows or local preview rows without claiming hidden totals',()=>{
- assert.deepEqual(chartObjectInstanceSummary({mode:'draft',modelVersion:null,sources:[{rows:[{recordId:'1'},{recordId:'2'}]}]}),{rows:2,totalRows:2,sourceRows:2,localRows:0,hasRows:true,modeLabel:'当前草稿来源数据'});
- const table={headerRow:1,rows:[{row:1},{row:2},{row:3}],dataRowCount:7,pagination:{totalRows:7}};
- assert.deepEqual(chartObjectInstanceSummary({mode:'local',modelVersion:null,localData:{files:[{tables:[table]}]}}),{rows:2,totalRows:7,sourceRows:0,localRows:2,hasRows:true,modeLabel:'已入库文件数据'});
- assert.equal(chartObjectInstanceSummary({mode:'published',modelVersion:'2.0',sources:[]}).modeLabel,'正式版本 v2.0');
- assert.equal(chartObjectInstanceSummary(null).hasRows,false);
+test('semantic object page summary counts only the returned page and never claims file rows',()=>{
+ const page={items:[{objectId:'partner-1',typeId:'partner',revision:1,model:{modelId:'local-ontology',version:'22',digest:'a'.repeat(64)},values:{}}],model:{modelId:'local-ontology',version:'22',digest:'a'.repeat(64)},dataRevision:'11',authorizationRevision:'auth',pagination:{page:1,pageSize:1,total:37,totalPages:37}};
+ const summary=chartObjectInstanceSummary(page);
+ assert.equal(summary.available,true);assert.equal(summary.hasRows,true);assert.equal(summary.total,37);assert.equal(summary.rows,1);
+ assert.equal(summary.page,1);assert.equal(summary.pageSize,1);assert.equal(summary.totalPages,37);
+ assert.deepEqual(summary.model,{modelId:'local-ontology',version:'22',digest:'a'.repeat(64)});
+ assert.equal(summary.dataRevision,'11');
+ assert.equal(summary.modeLabel,'数据中心语义对象契约');
+ assert.equal(summary.fileEvidence,'unavailable');
+ assert.match(summary.fileEvidenceNote,/不提供文件行证据/);
+ const empty={...page,items:[],pagination:{page:1,pageSize:1,total:0,totalPages:1}};
+ assert.equal(chartObjectInstanceSummary(empty).hasRows,false);
+ assert.equal(chartObjectInstanceSummary(empty).total,0);
+ assert.equal(chartObjectInstanceSummary(null).available,false);
+ assert.equal(chartObjectInstanceSummary({items:'no'}).available,false);
+ assert.equal(chartObjectInstanceSummary({}).hasRows,false);
+});
+
+test('semantic object failures map to stable Chinese states without leaking backend text',()=>{
+ assert.match(chartObjectInstanceError({code:'SEMANTIC_UNCONFIGURED'}),/尚未配置/);
+ assert.match(chartObjectInstanceError({code:'PERSONAL_ACCOUNT_FORBIDDEN',status:403}),/没有读取该对象实例的权限/);
+ assert.match(chartObjectInstanceError({code:'OBJECT_DATA_BUSINESS_READ_REJECTED'}),/权限/);
+ assert.match(chartObjectInstanceError({code:'MODEL_NOT_FOUND'}),/模型版本已变化/);
+ assert.match(chartObjectInstanceError({status:503}),/暂不可用/);
+ assert.match(chartObjectInstanceError(null),/读取失败/);
 });
