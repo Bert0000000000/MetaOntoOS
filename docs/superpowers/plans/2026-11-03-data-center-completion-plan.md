@@ -1,6 +1,6 @@
 # 数据中心能力补全与生产就绪迭代计划
 
-日期：2026-11-03（更新至 2026-11-05）。状态：**R0a/R0b/R0b2 已合并；R2a/R2b 已上线生产（`6bf19bbe`）；2026-10-27 走查修复已全部合并 main（12 已修复/3 部分/7 未决）；R2c（`a6cbf0ae`）、R1b（`d70cf4d1`）、R2d（`e233a65e`）、R3a 数据契约（`83f0dedd`）、R3b 影响分析（`24de9c4c`）、R3c 质量规则（`679bb510`）、R3d SLO（`0b880ebf`）、R4a 运算工作区（`0e4f663c`）、R4b 列式多来源（`98f5e2dd`）、R4c 计算定义（`07131f6a`）、R4d 指标语义层（`e5712401`）、R4e 数据服务发布面（`126a785f`）、R5a 受控源操作（`d7f9e207`）、R5b 平台记录（`4a2816ec`）、R6a 内置调度执行器（`a90ff773`）、R6b 分区与回填（`9974a700`）、R6c OpenLineage 事件（`3fbfcde9`）均已按用户授权合并 main（本地全量验证通过，CI 待账单恢复）；R6d 告警通知与运行中心（迁移 0043）已在 `feat-data-center-r6d` 完成本地验证，待合并。⚠️ GitHub Actions 因私有仓库账单/支出上限停摆，main CI 仍红，生产未发布新 main。**
+日期：2026-11-03（更新至 2026-11-05）。状态：**R0a/R0b/R0b2 已合并；R2a/R2b 已上线生产（`6bf19bbe`）；2026-10-27 走查修复已全部合并 main（12 已修复/3 部分/7 未决）；R2c（`a6cbf0ae`）、R1b（`d70cf4d1`）、R2d（`e233a65e`）、R3a 数据契约（`83f0dedd`）、R3b 影响分析（`24de9c4c`）、R3c 质量规则（`679bb510`）、R3d SLO（`0b880ebf`）、R4a 运算工作区（`0e4f663c`）、R4b 列式多来源（`98f5e2dd`）、R4c 计算定义（`07131f6a`）、R4d 指标语义层（`e5712401`）、R4e 数据服务发布面（`126a785f`）、R5a 受控源操作（`d7f9e207`）、R5b 平台记录（`4a2816ec`）、R6a 内置调度执行器（`a90ff773`）、R6b 分区与回填（`9974a700`）、R6c OpenLineage 事件（`3fbfcde9`）均已按用户授权合并 main（本地全量验证通过，CI 待账单恢复）；R6d 告警通知与运行中心（迁移 0043，已合并 main `1e8d02d6`）、R3e 元数据变更治理（迁移 0044）已在 `feat-data-center-r3e` 完成本地验证，待合并。⚠️ GitHub Actions 因私有仓库账单/支出上限停摆，main CI 仍红，生产未发布新 main。**
 依据：[目标差距分析](../discussions/2026-11-03-data-center-gap-analysis.md)、[功能架构 DATA-01–09](../architecture/functional-architecture-v0.1.md)、[目标数据库架构 0.2](../specs/2026-10-21-ontology-first-database-design.md)、[数据层目标迭代计划](2026-10-30-data-layer-target-iterations.md)、[生产 P0 清单](2026-11-03-data-center-production-p0.md)、[行业基线](../research/2026-11-03-data-platform-landscape.md)。
 执行方式：Claude Code 按轮次开发，Lead 复核每轮证据；跨轮次不并行改同一文件。
 
@@ -32,7 +32,7 @@
 | **R0c** | 合并 + 最新 main 上生产 | — | D6 | R0b2 + 用户批准 | **待发布批准** |
 | **R1** | 生产基线：备份/回滚/可观测/权限/延迟 | — | D3/D4/D5/D6 | E6/E10/E11/E12（部分可在前） | **部分完成**：R1b 指标/告警已合并（本地），生产 Prometheus 未接入；备份/恢复演练、按对象 ACL、延迟与 P0 输入待续 |
 | **R2** | 数据集成纵深：连接器/增量/漂移/映射变换/调度 | DATA-01/02/03 | — | 无（真实源 UAT 需 E7） | **完成（T2.1–T2.6 已实现）**：R2a/R2b 上线生产；R2c/R2d 已合并 main（本地验证，CI 待账单）；真实源 UAT 需 E7 |
-| **R3** | 治理与契约：质量/契约/SLO/影响分析 | DATA-07/09.03 | — | R2 | **完成（payload 版，2026-11-05）**：R3a 契约 `83f0dedd`、R3b 影响分析 `24de9c4c`、R3c 质量规则 `679bb510`、R3d SLO `0b880ebf` 均已合并（本地验证；CI 待账单）；T3.5 事件与独立表版本待 CI 恢复后的 R3e |
+| **R3** | 治理与契约：质量/契约/SLO/影响分析/元数据变更 | DATA-07/09.03 | — | R2 | **完成（2026-11-06）**：R3a 契约 `83f0dedd`、R3b 影响分析 `24de9c4c`、R3c 质量规则 `679bb510`、R3d SLO `0b880ebf` 均已合并；R3e 元数据变更治理（T3.5，迁移 0044）已在 `feat-data-center-r3e` 完成本地验证，待合并；CI 待账单恢复 |
 | **R4** | 运算与服务：计算定义/指标语义层/服务发布 | DATA-04/06.04 | — | R3 | **完成（本地，2026-11-05）**：R4a 运算工作区 `0e4f663c`、R4b 列式快照多来源（迁移 0036）`98f5e2dd`、R4c 计算定义（迁移 0037）`07131f6a`、R4d 指标语义层（迁移 0038）`e5712401`、R4e 数据服务发布面（迁移 0039）`126a785f` 均已合并；T4.1/T4.3/T4.4/T4.5 完成；浏览器走查待实例更新 |
 | **R5** | 平台记录与源操作 | DATA-05/08 | — | R4（与应用中心协同） | **进行中（2026-11-05）**：R5a 受控源操作（T5.3，payload 版）`d7f9e207`、R5b 平台记录命令（T5.1，内核写路径）`4a2816ec` 已合并；T5.2 应用中心动作对接（需应用中心协同设计）、T5.4 浏览器走查（需实例更新）待续；R6a 内置调度执行器已在 `feat/r6a-scheduler-worker` 完成本地验证 |
 | **R6** | 运行与调度：执行器/分区回填/事件/告警 | DATA-09 | — | R3/R5 | **完成（本地，2026-11-05）**：R6a 调度执行器 `a90ff773`、R6b 分区与回填（迁移 0041）`9974a700`、R6c OpenLineage 事件（迁移 0042）`3fbfcde9` 已合并；R6d 告警通知与运行中心（迁移 0043）在 `feat-data-center-r6d` 完成本地验证，待合并；T6.4/T6.5 完成 |
@@ -776,3 +776,21 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 **边界：** 仅应用内通知（无邮件/Webhook/SMS/IM）；过期 worker 默认关闭且未在多实例/生产实测；质量通知通过复检不重新武装；未做通知保留期清理；运行中心为只读聚合；未做浏览器走查、未发布生产。全量宿主 572 pass/5 fail/3 skip，5 个失败均为 worktree 环境既有问题（缺 `.local/prototypes` 与 junction 构建路径），`data-api-host` 全绿。详见 `docs/development/2026-11-05-r6d-notifications-run-center.md`。
 
 **合并：** 待 PR 与合并；提交见分支 `feat-data-center-r6d`（迁移 0043、通知模型、写入/API/宿主、运行中心）。
+
+### R3e（2026-11-06，分支 `feat-data-center-r3e`，待合并；迁移 0044）
+
+**基线/分支：** `main` = `1e8d02d6`（含 R6d 迁移 0043）；`feat-data-center-r3e`。范围：T3.5 元数据变更事件双表——提案 + 只追加变更日志（切面版本）+ 可全量重建的投影索引，以及事件重放。**本轮唯一迁移 0044，add-only、可回滚。**
+
+**实现：**
+- 迁移 `0044_metadata_change_governance.sql`：`metadata_change_proposals`（target_kind/target_id/base_revision/change ≤16 KiB closed-key/digest/status 状态机/reviewed/rejected/applied 字段），`metadata_change_log`（每 target 从 1 递增的 version、`UNIQUE(workspace,target_kind,target_id,version)`、proposal_id 部分唯一、append-only 触发器拒绝 UPDATE/DELETE），`metadata_change_projection`（每 target 只存最新版本，可从日志全量重建，DELETE 仅用于派生索引）；三表 RLS FORCE + workspace 策略；回滚注释完整并经一次性库事务探针验证。
+- `backend/src/data/metadata-changes.ts`：closed-key 变更校验（name/description/contract/partitioning/qualityRules/qualityPolicy/slo，拒绝未知键/业务行/超 16 KiB）、声明/结果/摘要摘要计算、直接保存变化检测、payload→保存入参还原、日志+投影+outbox 同事务写入、确定性 event/replay id、游标与 checksum 纯函数。
+- `backend/src/data/metadata-change-store.ts` + `metadata-changes-controller.ts`：提案创建/列表/详情/批准/拒绝/应用（apply 以提案 id 幂等、`base_revision` CAS、数据集行锁串行化）、日志/投影列表、`rebuild`（≤5000 targets、dryRun checksum、重建幂等）、`log/:id/replay`（≤3 次、不改日志/投影）。
+- 写入路径：`saveDataset` 重构为 `saveDatasetInTransaction`；保存行为/CAS/契约/质量校验不变，仅在元数据摘要变化时同事务追加 `direct-save` 版本并刷新投影；提案 apply 走同一保存函数并写 `proposal-apply` 版本。两条路径共享版本序列。
+- 事件：每次日志写入同事务向 R6c `event_outbox` 写一条 `DATASET`/`dataset` 事件（aggregate_id=target_id），metadata 切面在 payload `_metaontoos`（logId/proposalId/version/changeKind/before-after digest/changedKeys/summary）；超 60 KiB 截断并标记，仍低于 0042 的 64 KiB 上限。
+- 宿主新增 8 条固定路由与有界查询白名单（提案创建体 24 KiB）；前端契约/HTTP 服务严格校验提案/日志/投影/重建/replay 响应；工作台数据集详情新增「元数据变更」区块（字段化提案表单、批准/拒绝原因/应用、日志、投影一致性/重建），窄屏单列。
+
+**验证（真实运行，2026-11-06）：** backend typecheck 0；`metadata-changes.test.ts` **11/11**；一次性库 `metadata-changes-db.test.ts` **11/11**（0044 回滚探针与权限矩阵、提案状态机与幂等 apply、直接保存版本共享、CAS 冲突、同基线并发只成功一个、拒绝、日志不可改写、dryRun/重建一致性/幂等、replay ≤3、5000 targets 上限）；宿主 `data-api-host` **38/38**；frontend typecheck 0、工作台全量通过（新增组件用例 **4/4**）、build 通过；宿主 typecheck 0。未执行 `dev:restart`/`migrate:*`，未写固定实例库；CI 未运行（账单停摆）。
+
+**边界：** target 仅 dataset 元数据；提案只覆盖固定白名单字段（不含 fields/sourceId/mode/status/schedule）；投影只存最新版本且列表不返回日志 event payload；直接保存仍可改元数据（追加 direct-save 版本）；rebuild 上限 5000 targets；replay 为每次一槽（确定性 id 只防并发重复），没有请求级操作 id 幂等；事件复用 DATASET 类型并以 payload facet 区分；未接真实生产源、未做浏览器走查、未做多实例 relay 压测。详见 `docs/development/2026-11-05-r3e-metadata-changes.md`。
+
+**合并：** 待 PR 与合并；提交见分支 `feat-data-center-r3e`（迁移 0044、纯函数/存储/API、宿主、工作台、文档）。

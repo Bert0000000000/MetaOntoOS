@@ -25,6 +25,7 @@ import {EventRelay} from './data/event-relay.ts';
 import {createHttpEventSink} from './data/event-sink.ts';
 import {NotificationStore,StaleNotificationWorker} from './data/notifications-store.ts';
 import {notificationController} from './data/notifications-controller.ts';
+import {metadataChangesController} from './data/metadata-changes-controller.ts';
 import {ParsedFileRegistrationRepository} from './data/registration.ts';
 import {ModelCallRepository} from './ai/model-call-repository.ts';
 import {ModelCallRuntime,ModelCallService} from './ai/model-call-service.ts';
@@ -124,6 +125,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   })():null;
   const NotificationController=notificationController((request:IdentityRequest)=>request.identity?notifications.forActor(request.identity):notifications);
   const DataController=dataController((request:IdentityRequest)=>request.identity?data.forActor(request.identity):data,(request:IdentityRequest)=>new ParsedFileRegistrationRepository(request.identity?repo.forActor(request.identity):repo),detail=>{if(detail.asset.status==='disabled'&&detail.integration)integrationRuntime.cancelDataset(config.workspaceId,detail.integration.datasetId);},()=>impact,()=>records);
+  const MetadataChangesController=metadataChangesController((request:IdentityRequest)=>new DataIntegrationServiceImpl(request.identity?integration.forActor(request.identity):integration,integrationRuntime,request.identity?{...config,principalId:request.identity.principalId,sessionCreatedAt:request.identity.createdAt}:config,async()=>{if(identity)await identity.assertCurrentSession(request.headers.cookie,request.identity);}));
   const DataIntegrationController=dataIntegrationController((request:IdentityRequest)=>new DataIntegrationServiceImpl(request.identity?integration.forActor(request.identity):integration,integrationRuntime,request.identity?{...config,principalId:request.identity.principalId,sessionCreatedAt:request.identity.createdAt}:config,async()=>{if(identity)await identity.assertCurrentSession(request.headers.cookie,request.identity);}));
   const modelCalls=new ModelCallRepository(config),modelRuntime=new ModelCallRuntime();
   const AiController=aiController((request:IdentityRequest)=>request.identity?ai.forActor(request.identity):ai,(request:IdentityRequest)=>new ModelCallService(request.identity?modelCalls.forActor(request.identity):modelCalls,modelRuntime,config.modelNetwork,async()=>{
@@ -273,7 +275,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   class HealthController { @Get('health') async health(){if(identity){await identity.publicConfig();await repo.ready();}else{await shared.authorize('ontology','read');await repo.load();}recordHealthSuccess();return {ready:true,scope:'local-development-workspace'};} }
   @Controller()
   class MetricsController { @Get('metrics') @Header('Content-Type','text/plain; version=0.0.4; charset=utf-8') metrics(){return renderMetrics();} }
-  @Module({controllers:[DataMappingController,SemanticDataController,OntologyKernelController,KnowledgeController,ApplicationController,DataController,DataIntegrationController,NotificationController,AiController,OntologyController,RecognitionController,SharedController,IdentityController,DshConfigController,PersonalAiController,NativeCredentialController,HealthController,MetricsController],providers:[{provide:'R6_SCHEDULER_SHUTDOWN',useValue:new SchedulerShutdown([...(scheduler?[scheduler.worker]:[]),...(eventRelay?[eventRelay.worker]:[]),...(staleNotifications?[staleNotifications.worker]:[])])}]}) class AppModule {}
+  @Module({controllers:[DataMappingController,SemanticDataController,OntologyKernelController,KnowledgeController,ApplicationController,DataController,DataIntegrationController,MetadataChangesController,NotificationController,AiController,OntologyController,RecognitionController,SharedController,IdentityController,DshConfigController,PersonalAiController,NativeCredentialController,HealthController,MetricsController],providers:[{provide:'R6_SCHEDULER_SHUTDOWN',useValue:new SchedulerShutdown([...(scheduler?[scheduler.worker]:[]),...(eventRelay?[eventRelay.worker]:[]),...(staleNotifications?[staleNotifications.worker]:[])])}]}) class AppModule {}
   const app=await NestFactory.create<NestFastifyApplication>(AppModule,new FastifyAdapter({logger:false,bodyLimit:2*1024*1024}),{logger:false});
   // Route templates, not raw URLs: bounded cardinality and no identifiers in labels.
   const requestStarted=new WeakMap<object,bigint>();
@@ -328,7 +330,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
       requireIdentity();
       if(request.headers.origin&&request.headers.origin!==webOrigin)throw new DomainError('仅允许当前平台同源访问。',403,'FORBIDDEN');
     }
-    if([DataController,DataIntegrationController].includes(context.getClass() as never)&&Object.keys(request.headers).some(name=>/^x-(?:account|identity|workspace|user|operator|principal|tenant|role)(?:-|$)/i.test(name)))throw new DomainError('数据请求不得声明工作区或身份。',422,'CALLER_IDENTITY_FORBIDDEN');
+    if([DataController,DataIntegrationController,MetadataChangesController].includes(context.getClass() as never)&&Object.keys(request.headers).some(name=>/^x-(?:account|identity|workspace|user|operator|principal|tenant|role)(?:-|$)/i.test(name)))throw new DomainError('数据请求不得声明工作区或身份。',422,'CALLER_IDENTITY_FORBIDDEN');
     if(context.getClass()===ApplicationController)requireIdentity();
     if(context.getClass()===DshConfigController&&request.method!=='GET'&&!(request.method==='POST'&&['/api/internal/dsh/feature','/api/internal/dsh/version'].includes(request.url)))throw new DomainError('内部配置仅支持读取或指定的宿主写入。',405,'METHOD_NOT_ALLOWED');
     if(context.getClass()===NativeCredentialController){

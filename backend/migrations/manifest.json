@@ -282,6 +282,12 @@
       "groups": [
         "data"
       ]
+    },
+    {
+      "name": "0044_metadata_change_governance.sql",
+      "groups": [
+        "data"
+      ]
     }
   ]
 }
