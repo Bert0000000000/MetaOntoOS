@@ -1,0 +1,525 @@
+# 本体中心收敛 Phase 1–4 实施计划与迁移 dry-run 设计
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:subagent-driven-development`（推荐，逐任务派发 + 两阶段评审）或 `superpowers:executing-plans` 执行本计划。步骤使用 `- [ ]` 复选框跟踪。
+> 本计划**尚未开始实施**；Phase 0 只完成了只读盘点与决策建议。任何写路径（含迁移 apply、旧写接口关闭、生产执行）都必须先取得用户对 §1 决策基线的确认。
+
+**Goal:** 把「既有建模」合并进唯一的「本体模型」工作区，退役旧建模 UI 与用户写入路径，模型权威只留在 Neo4j 语义内核，旧 PG 数据只读归档，识别/图表/数据消费有明确新归属。
+
+**Architecture:** 内核 `ModelDefinition`（typed core + `sections.source` 无损旧模型原文）作为唯一模型权威；所有**用户**模型写入只经内核命令（`saveModel/publishModel`，`operationId` 幂等 + `expectedRevision` 乐观并发）；数据中心的识别采纳/登记通过内部模型变更通道（PG 发件箱 → 内核 `saveModel` draft）产生模型变更，不直接写 Neo4j；旧 PG 快照/历史/草稿/识别表只读归档；深链接与消费者在读源迁移完成后按映射表重定向。
+
+**Tech Stack:** TypeScript, NestJS/Fastify, React, Neo4j HTTP Query API v2, PostgreSQL 17, official dsh workbench host, `tsx --test`。
+
+**Spec / 依据（按顺序读）:**
+1. `docs/superpowers/plans/2026-11-05-ontology-center-consolidation.md`（任务书 + Phase 0 决策记录）
+2. `docs/verification/2026-11-05-ontology-consolidation-inventory.md`（旧数据/内核/深链接/映射盘点，真实证据）
+3. `docs/superpowers/specs/2026-10-25-ontology-model-workspace-design.md`（内核工作区契约边界）
+4. `docs/superpowers/specs/2026-10-21-ontology-first-database-design.md` §3/§5（本体权威内容与版本语义）
+5. `docs/api/2026-10-30-semantic-service-contract.md`（对外语义契约；Phase 1 修改需同步）
+6. `docs/adr/0008`、`docs/adr/0014`、`docs/adr/0017`（职责边界 / 共享本体定义所有权 / Neo4j 权威）
+7. `docs/superpowers/plans/2026-10-30-data-layer-target-iterations.md` I1–I3（既有单写/镜像/回滚实现，别重复已否定做法）
+
+## 0 全局约束（每个任务都适用）
+
+- 分支：每批次独立任务分支（建议 `feat/ontology-consolidation-p1` 等），从 `main` 起；不推 `origin/main`、不合并他人分支、不 `git add -A`；提交前 `git status` 核对只含本任务文件。
+- **禁止写入生产/固定实例数据库**：Phase 1–4 的真库写入验证只用 `.local/scratch-db2.mjs` 一次性库；内核写入验证用**隔离 namespace/workspace**（env 显式传入，不复用 `metaontoos_local/local-ontology`）。固定实例只允许只读查询（dry-run 报告）。
+- 内核连接一律读运行配置（`METAONTOOS_API_CONFIG` / `D:/Hermes/Runtime/MetaOntoOS/development/backend-config.json` 的 `ontologyKernel`），**不硬编码端口/密码**；本地 DB 验证用 `.local/scratch-db2.mjs`。
+- 迁移：不新增数据库迁移优先；若确需新增，必须登记 `backend/migrations/manifest.json`、可回滚、不改已应用迁移（云端按 sha256 记账）。
+- 命令/请求上限：内核命令信封后端 256 KiB（`backend/src/app.ts:292`）；前端预检与之对齐；响应 2 MiB（`platform-service.ts:18`）。
+- 证据：每个任务记录真实命令、输出摘要、构建/运行摘要、截图（浏览器）到 `docs/verification/2026-11-05-ontology-consolidation-*` 或对应开发记录；不把单测/HTTP 200 写成全链路验收。
+- 现有测试门禁（提交前逐项）：`npm run typecheck --prefix backend`、`npm test --prefix backend`、`npm run test:db --prefix backend`（一次性库）、`node --test frontend/packages/workbench/tests/*.test.mjs`、`npm run typecheck --prefix integrations/dsh-workbench`、`node --test integrations/dsh-workbench/test/*.test.mjs`、`npm run build --prefix frontend`。
+
+## 1 决策基线与待确认项
+
+### 1.1 Phase 0 已作答（建议答案，证据见盘点报告；详见任务书 §2.5）
+
+| # | 决策 | 答案 |
+| --- | --- | --- |
+| D1 | 历史保留 | **A**：旧对象级 release/整模型历史只读归档在 PG；迁移只保证当前工作模型 + semantics 当前值进入内核整模型版本；不伪造对象级版本 |
+| D2 | 识别/图表归属 | **A（修正版）**：图表视图归 AI 中心/宿主，数据源改内核已发布模型 + 数据中心语义数据面；识别的数据接入/解析/候选审核归数据中心；**候选采纳是模型写操作**，经唯一模型变更通道执行 |
+| D3 | 旧页退役 | **A（分两阶段）**：先只读冻结一个发布周期（归档入口 + 导出/回滚），验收后移除旧 tab、关闭用户写 API（410 `LEGACY_MODELING_RETIRED`），旧数据只读保留不删除 |
+| D4 | 迁移范围 | 当前工作模型 + semantics 当前值 + 旧模型未迁移分区随 `sections.source` 进入内核；历史 release / model_history / 对象创建草稿 / 识别附件字节 / 图表 不迁移；本地当前修订已镜像发布，迁移工具以“确认/补齐”为主 |
+
+### 1.2 待用户确认的衍生决策（阻塞 Phase 1 开工）
+
+| # | 问题 | 建议 | 备选 | 影响 |
+| --- | --- | --- | --- | --- |
+| D6 | 单入口内的 actions/flows/bindings/rules/semantics 编辑能力 | **全量保真**：Phase 1 在唯一工作区补齐这些分区的编辑（ADR 0008/0014 定义权归本体中心） | 收窄为只读展示/推迟 → 旧页不能退役，双入口继续存在 | Phase 1 工作量、Phase 3 能否删 tab |
+| D7 | 识别采纳/数据登记等内部模型变更的写入通道 | **保留 PG 发件箱→内核 `saveModel` draft 作为内部变更通道**（与模型写同事务登记意图、异步收敛、digest 对账；即现状 I1a–I1c 机制），仅关闭用户建模 API | 改为直接内核命令（跨存储失去与 PG 业务行的同事务性，需要补偿/幂等重设计） | Phase 1 写入路径改造范围 |
+| D8 | 回滚语义（Phase 4 验收要求“可按版本回退”） | **新增内核 `activateModel` 命令**（`model:publish` 权限、只切 active 指针、幂等 operation 标记、更新外部契约文档） | 前向回滚（复制旧版本内容到新版本再发布，不改契约但产生新版本号） | 内核契约变更审批、Phase 4 演练口径 |
+| D9 | 旧读接口关闭顺序 | **先迁读源（Phase 1）→ 再冻结页面/关用户写（Phase 3）→ 最后关只读旧接口（Phase 4）**；任何只读接口关闭前必须有替代读源与消费方证据 | 页面与读接口同时退役（会先打断图表/应用中心/星图/血缘） | Phase 3/4 顺序 |
+
+> 未确认 D6/D7/D8 前，Phase 1 只允许做**不改变写入语义**的前置任务（Task 1.1、1.2、1.6、1.7 的测试骨架），不得开始 Task 1.3/1.4/1.5 的实现。
+
+### 1.3 Phase 0 关键事实（直接影响排期）
+
+1. `local-ontology@22` 已完成镜像（`model_sync_intents` rev22 applied，digest `d4c5652b82eb…`）并发布为内核修订 23（active）；旧 PG 当前快照 revision 22、33 对象/38 关系/211 属性与内核 typed core 一致。
+2. 内核 `ModelDefinition.sections.source` 已逐字承载整个旧模型（actions 1/flows 1/bindings 35/rules 3/identityRules 3/valueRules 9/semantics 10/releases 3），后端保存/读回完整；数据中心映射/影响分析已消费 `sections.source`。
+3. **前端内核工作区当前打不开/存不了这类模型**：`model-contract-validation.ts:19-20` 精确 shape 拒绝 5 键定义；`:52-55` 64 KiB 预检 < 当前定义 185 KiB；`workspace-state.ts:60,77` 打开/保存同样失败。
+4. 旧读依赖面：图表/对象查询/实例 AI 工具、首页星图、应用中心提案、数据中心血缘仍读 `/api/ontology/model`、`/modeling/preview`、`/objects/query`、`/lineage`；应用中心还直接读 PG `workspaces.snapshot`（I1c 后冻结）并用对象级 release 解析 actions/flows（`backend/src/application/repository.ts:38`；`backend/src/application/provider.ts:13-19`）。
+5. 旧页是唯一能编辑 actions/flows/bindings/rules/semantics/对象级 release/草稿箱的 UI；删除它之前必须完成 D6 的能力承接，否则“合并双入口”会变成丢失编辑能力。
+
+## 2 目标态与不变量
+
+### 2.1 模型身份与版本口径（D5，Phase 1 固定）
+
+- `modelId` 固定为 workspaceId（如 `local-ontology`），不因版本变化改变；`version` 是人类可读语义版本（≤128，`identifier()` 允许的字符），如 `22`（迁移基线）或 `2026.11.1`（新版本）。
+- 内核 `revision` 是同一 `(modelId,version)` 的单调不可变修订号；发布只增加修订并切 active，定义内容/digest 不变；已发布版本不可再 `saveModel`（`MODEL_IMMUTABLE`）。
+- **新版本只能经“复制到新版本”创建**（复制整个 `definition`，含 `sections`），之后在其 draft 修订上编辑、校验、发布。
+- 不再把 `version` 绑定 PG `revision` 作为用户可见口径（旧镜像桥的内部版本仍见 §2.3，不进入用户版本列表的默认视图）。
+- `dataRevision`（workspace lockVersion）作为缓存/一致性校验口径保留；客户端目录/校验/发布必须携带并核对。
+
+### 2.2 唯一用户写入路径
+
+- 用户（浏览器 UI）模型写入只有：`POST /api/ontology/kernel/commands` 的 `saveModel` / `publishModel`；对象/关系实例写入是 `putObject/putRelation`（数据中心/应用中心消费，不属于本次收敛）。
+- 每次写入：稳定 `operationId`（UUID）+ `expectedRevision` + `kind` + `payload`；前端输入冻结到回执确认；`unknown` 只能同 `operationId` 核对；`conflict/rejected` 保留输入。
+- 保存前置：`saveModel` → `checkModel`（`valid:true` 且 revision/digest 与已保存一致）→ 用户显式确认 `publishModel`。
+- 内核命令与投影必须保持 `sections` 无损：`canonicalDigest(definition)` 覆盖 `sections`；任何 UI 编辑不得隐式删除未编辑分区。
+
+### 2.3 内部模型变更通道（D7，若采纳建议）
+
+- 数据中心识别采纳/数据登记产生的模型变更：PG 业务事务内写 `model_sync_intents`（含 projected definition payload + digest）→ 后台 `flushModelSync` 以 `saveModel(draft)` 写入内核。
+- 演进要求（Phase 1）：读取基线改为**当前 active 已发布模型**而非 `version=String(revision)` 的旧镜像；内部 draft 版本使用不会与用户版本冲突的前缀（建议 `auto-<当前 PG revision>`）；同一内部 draft 版本存在时复用（追加修订），否则从 active 模型复制并新建；`kernelMirrorStatus` 与 `reconcileModelSync` 继续作为收敛证据。
+- 用户建模 API 关闭后，该通道仍保留（仅系统内部调用），并在文档/审计中标明“内部模型变更通道”，不暴露给浏览器用户。
+
+### 2.4 消费者读取口径
+
+- 数据中心/应用中心/AI 工具读取**内核已发布且 active 的模型定义**（typing core + `sections.source`）；不再新增任何对 PG `workspaces.snapshot` 的模型读依赖。
+- 模型切换后旧版本对象/关系保持各自 ModelRef；旧映射运行/发布引用不重写。
+- 影响分析/契约检查必须能读取新旧两版定义并产出 BREAKING 清单。
+
+### 2.5 退役与归档语义（D3）
+
+- 归档级别（配置）：`legacyModeling.mode: 'writable' | 'readonly' | 'retired'`（新增私有配置项，`readConfig` 校验；默认 `writable`，生产切换 `readonly` 需用户批准）。
+  - `writable`：现状（Phase 1 期间）。
+  - `readonly`：旧页只读归档；旧建模用户写 API 返回 410 `LEGACY_MODELING_RETIRED`；读 API 保留；内部变更通道不受影响。
+  - `retired`：隐藏旧页/归档页入口，只保留导出脚本与只读归档数据；读 API 按 D9 顺序关闭。
+- 旧 PG 数据不删除；导出/备份脚本必须能产出一致性清单（表行数、digest、对象/release/草稿/识别引用）。
+
+### 2.6 回滚语义（D8，若采纳建议）
+
+- `activateModel{modelId, version}`：只允许切到已发布版本（`status='published'` 且存在不可变修订），要求 `model:publish`，写 operation 标记（幂等、可审计），不产生新修订。
+- 迁移/发布回滚 = `activateModel` 到上一个 active 版本；PG 侧回滚 = `restoreSnapshotFromKernel()`（已有，`backend/src/ontology/repository.ts:125-145`）恢复快照后再切回 PG 读模式（同现有 I3 演练口径）。
+- 若用户选择前向回滚：复制旧版本内容到新版本（`copyVersion`）→ 发布；报告中必须记录“回滚产生新版本号”。
+
+## 3 Phase 1：内核能力补齐与读源迁移
+
+**完成定义：** 唯一「本体模型」工作区能打开/编辑/校验/发布带 `sections` 的完整模型（对象/属性/关系/角色 + actions/flows/bindings/rules/semantics + 对象级 release 只读归档视图 + 版本历史/发布状态），保存/发布不丢分区；应用中心/图表/星图/血缘改读内核；旧页在 `readonly` 模式下可用作归档；全部门禁绿。
+
+### Task 1.1 前端本体内核契约兼容 `sections` 与命令上限
+
+**Files:**
+- Modify: `frontend/packages/workbench/src/services/model-contract-validation.ts`（`definition()` 允许可选 `sections`；`prepareModelCommand()` 上限 64 KiB → 256 KiB）
+- Modify: `frontend/packages/workbench/src/contracts/ontology-kernel.ts`（`ModelDefinition.sections?: Record<string, unknown>` 已存在则只补注释）
+- Test: `frontend/packages/workbench/tests/model-contract-sections.test.mjs`（新建）
+
+**Interfaces:**
+- `definition(v: unknown): v is ModelDefinition`：顶层键允许 `['modelId','version','objectTypes','relationTypes', ...(has sections ? ['sections'] : [])]`；`sections` 只校验为普通对象（不做深层 typed 校验，交给内核 `validateSections`）；其余 typed core 校验保持不变。
+- `prepareModelCommand(input): ModelCommand`：`JSON.stringify(frozen)` 的 UTF-8 字节数上限 `256 * 1024`；错误文案改为“模型命令超过 256 KiB，请减少定义后重试。”
+- `modelRecord()` 的 digest 复算继续用 `canonicalModelDigest(v.definition)`（已覆盖全部键，无需改）。
+
+- [ ] **Step 1：写失败测试**：fixture 含 `sections.source.working.actions/flows/bindings/rules` 的合法定义 → `definition()` 必须 true；无 `sections` 的旧定义仍 true；`sections` 为非对象（数组/字符串）→ false；200 KB 合法命令 → `prepareModelCommand` 通过；300 KB → 抛“256 KiB”。
+- [ ] **Step 2：跑测试确认失败**：`node --test frontend/packages/workbench/tests/model-contract-sections.test.mjs`（预期 `definition()` 返回 false / 64 KiB 报错）。
+- [ ] **Step 3：实现**：按 Interfaces 修改两处；新增 fixture `frontend/packages/workbench/tests/fixtures/legacy-mirror-model.json`（**合成**模型：2 个对象/1 关系 + 1 action/1 flow/1 binding/1 rule/1 identityRule/1 valueRule/1 semantics item/1 release；不得使用真实业务数据；体积 < 10 KB）。
+- [ ] **Step 4：跑通并回归**：`node --test frontend/packages/workbench/tests/model-contract-sections.test.mjs frontend/packages/workbench/tests/model-workspace-state.test.mjs frontend/packages/workbench/tests/model-workspace-components.test.mjs` 全绿。
+- [ ] **Step 5：提交**：`fix(ontology): accept sections in model workspace contract envelope`。
+
+**验收证据：** 测试输出；fixture 能通过 `definition()` 且 `canonicalModelDigest` 与内核等价实现一致（用同一 fixture 在 backend 单测里对比一次）。
+
+### Task 1.2 工作区模型投影（旧工作模型 ↔ 内核定义）单一实现
+
+**Files:**
+- Create: `frontend/packages/workbench/src/services/ontology-workbench-projection.ts`
+- Modify: `backend/src/ontology-kernel/model-projection.ts`（改为 re-export/委托共享实现，保留 `projectOntologyModel`/`restoreOntologyModel` 名称）
+- Test: `frontend/packages/workbench/tests/ontology-workbench-projection.test.mjs`（新建）、`backend/tests/ontology-kernel-projection.test.ts`（既有，补 sections 往返用例）
+
+**Interfaces:**
+- `export function projectWorkbenchModel(model: OntologyModel, key: {modelId: string; version: string}, meta?: {revision: number; updatedAt: string}): ModelDefinition` —— 复用现有投影规则（`KINDS`/`bounds`/propertyDefinition）；未知属性类型/基数必须失败（`UNSUPPORTED_PROPERTY_TYPE`/`UNSUPPORTED_CARDINALITY`）。
+- `export function restoreWorkbenchModel(definition: ModelDefinition): OntologyModel` —— 优先 `sections.source`；无 sections 时由 typed core 合成（对象/关系/角色/关系属性 → `working`，`releases: []`、`semantics: {items: []}`、`sources: []`），供内核工作区打开内核原生模型。
+- `export function normalizedWorkbenchModel(model: OntologyModel): OntologyModel` —— 补齐缺失集合（objects/relations/actions/flows/bindings/rules/identityRules/valueRules/measures 缺省 `[]`），与 `backend/src/ontology/modeling-helpers.ts` 的 `normalizeOntologyModel` 语义一致。
+- `export function workbenchModelIsLossless(model: OntologyModel, definition: ModelDefinition): {lossless:boolean; differences:string[]}` —— 用于迁移/测试证明 `restore(project(model))` 与原模型 `isDeepStrictEqual`（时间/顺序无关时给出差异）。
+
+- [ ] **Step 1：写失败测试**：合成含 9 个 working 分区 + semantics + releases + 扩展键 `meta`/`logs` 的模型 → `projectWorkbenchModel` → `restoreWorkbenchModel` → deep equal；无 sections 的 typed-core 定义 → restore 出空分区骨架；未知属性类型 → 抛错。
+- [ ] **Step 2：跑测试确认失败**（文件不存在/函数未导出）。
+- [ ] **Step 3：实现共享投影**：把 `backend/src/ontology-kernel/model-projection.ts` 的纯逻辑迁入前端 service（可以 import frontend contracts 类型），backend 文件改为 `export {projectWorkbenchModel as projectOntologyModel, restoreWorkbenchModel as restoreOntologyModel} from '../../../frontend/packages/workbench/src/services/ontology-workbench-projection.ts'`（沿用 backend→frontend 现有运行时导入先例：`backend/src/ontology/repository.ts:18` 引 `object-publication.ts`）。
+- [ ] **Step 4：回归**：`node --test frontend/packages/workbench/tests/ontology-workbench-projection.test.mjs`；`cd backend && npx tsx --test tests/ontology-kernel-projection.test.ts tests/ontology-kernel-sections.test.ts`；`npm run typecheck --prefix backend`。
+- [ ] **Step 5：提交**：`refactor(ontology): share workbench model projection between kernel and workbench`。
+
+**验收证据：** lossless 测试；backend 既有投影/分区测试全绿；typecheck 0。
+
+### Task 1.3 唯一工作区：全量模型定义编辑（D6）
+
+**Files:**
+- Modify: `frontend/packages/workbench/src/features/ontology/kernel/OntologyModelWorkspace.tsx`、`workspace-state.ts`、`ModelVersionDirectory.tsx`
+- Create: `frontend/packages/workbench/src/features/ontology/kernel/WorkbenchModelEditor.tsx`、`sections/SectionsEditor.tsx`、`sections/DefinitionList.tsx`、`sections/SemanticsEditor.tsx`、`sections/ReleasesArchive.tsx`
+- Move/Modify: `frontend/packages/workbench/src/features/ontology/{ObjectTree,ObjectEditor,PropertyEditor,ModelingPanels,GlobalModelingView,StructuredModelingForm,DefinitionCatalog}.tsx` → 改造为受控组件（输入 `OntologyModel` + `onChange`，不再调用 `OntologyService`/`modeling` 命令；保留原组件给旧只读归档页时删除或复用）
+- Test: `frontend/packages/workbench/tests/model-workspace-editor.test.mjs`（新建，复用 `model-workspace-component-driver.mjs`）
+
+**Interfaces:**
+- `ModelWorkspaceSession` 状态由 `{definition: ModelDefinition}` 改为 `{model: OntologyModel; saved?: ModelRecord; historical: boolean}`；`definition` 在保存/校验时由 `projectWorkbenchModel(model, key, meta)` 现算；`digest` 用 `canonicalModelDigest(definition)` 复算。
+- 编辑动作（对象增删改、属性、关系/角色、actions/flows/bindings/rules/identityRules/valueRules/measures/semantics、扩展键）都 mutate `OntologyModel` 深拷贝；`edit()` 仍禁止改变已保存模型的 `modelId/version`（必须“复制到新版本”）。
+- 保存：`saveModel` payload = 投影后的完整 `ModelDefinition`（含 `sections.source = model`、`sections.snapshot = {revision, updatedAt}`）。
+- 复制新版本：`copyVersion(label)` 复制当前 `OntologyModel`（含全部 working 分区与扩展键），不清空 sections。
+- 历史/发布状态：`ModelVersionDirectory` 增加“系统草稿（auto-*）”筛选说明与只读标识；`ReleasesArchive` 展示 `model.releases`（含对象级 release 只读，不提供发布/恢复按钮）。
+
+- [ ] **Step 1：写失败组件测试**：打开含 sections 的模型 → 对象目录/动作/编排/规则/语义各分区渲染计数正确；修改对象属性/新增 action → 点击保存发出的命令 payload 含更新后的 `sections.source.working.actions` 且 typed core 同步；保存后 `digest` 与重新读取的 `ModelRecord.digest` 一致；复制新版本保留 sections；已发布版本只读；历史修订只读。
+- [ ] **Step 2：跑测试确认失败**（新组件缺失/现工作区拒绝 sections）。
+- [ ] **Step 3：实现编辑器**：先做对象/关系（复用 `ObjectTree`/`ObjectEditor`/`PropertyEditor` 改造），再做 sections 五分区；错误提示沿用内核 `modelError` 映射（新增 `INVALID_SECTIONS`/`UNKNOWN_ACTION` 等码的中文文案）。
+- [ ] **Step 4：回归**：`node --test frontend/packages/workbench/tests/model-workspace-*.test.mjs frontend/packages/workbench/tests/ontology-kernel-http.test.mjs`；`npm run typecheck --prefix frontend`。
+- [ ] **Step 5：提交**：`feat(ontology): single model workspace edits full definition including sections`。
+
+**验收证据：** 组件测试 + 手工走查（Phase 1 验收时在隔离环境完成编辑/校验/发布全链路，截图与命令摘要记录）；不得在固定实例做写操作。
+
+### Task 1.4 模型变更通道统一（D7）
+
+**Files:**
+- Modify: `backend/src/ontology/repository.ts`（`writeModel` kernel 模式：目标版本规则、active 基线、`enqueueModelSync`）
+- Modify: `backend/src/ontology/repository.ts:110-171`（`reconcileModelSync`/`kernelMirrorStatus` 按新版本规则对账；保留 digest 校验）
+- Modify: `backend/src/ontology/domain.ts`/`modeling.ts`（仅在 D7 建议下保留内部路径；用户写 API 的 410 闸门在 Phase 3）
+- Test: `backend/tests/ontology-kernel-dual-write.test.ts`（补用例）、`backend/tests/ontology-kernel-model-workspace.test.ts`（补用例）
+
+**Interfaces（建议方案 D7）:**
+- `writeModel` 在 kernel 模式的版本解析：`resolveInternalDraftVersion(tx)` —— 查 `model_sync_intents`/内核目录，找到当前可写的内部 draft 版本（`auto-*` 且 status='draft'）则复用；否则以 `auto-<newRevision>` 命名新建（内容 = **当前 active published 模型定义** + 本次变更）。
+- `flushModelSync` 的 `saveModel` 目标从 `version:String(revision)` 改为解析后的内部 draft 版本；意图表仍以 PG `revision` 为序号，payload/digest 不变。
+- 对账 `reconcileModelSync`：读取内部 draft 版本当前修订的 digest 与意图 digest 比对；`kernelMirrorStatus.inSync` 语义不变。
+- 只允许 `persistRecognitionModel`/`importModel` 等系统内部调用进入该通道；浏览器用户建模 API 在 Phase 3 统一 410。
+
+- [ ] **Step 1：写失败测试**（一次性库 + 隔离 Neo4j namespace，`METAONTOOS_NEO4J_ORIGIN` opt-in）：active 已发布 v22，识别采纳一次 → 产生 `auto-*` draft 版本、内容=active+采纳对象、digest 对账 inSync；再采纳一次 → 同一 `auto-*` 版本 revision+1，不产生第二个版本；用户发布该 draft 后再次采纳 → 新 `auto-*` 版本从新 active 派生。
+- [ ] **Step 2：跑测试确认失败**。
+- [ ] **Step 3：实现版本解析与 active 基线**；更新 `reconcileModelSync`；确保 `GET /api/ontology/model` 读路径在用户版本发布后不再返回旧版本（改为读 active 模型）。
+- [ ] **Step 4：回归**：`node .local/scratch-db2.mjs "cd backend && npx tsx --test tests/ontology-kernel-dual-write.test.ts tests/ontology-kernel-model-workspace.test.ts tests/repository.test.ts"`（真实命令以仓库现行为准）；`npm run typecheck --prefix backend`。
+- [ ] **Step 5：提交**：`feat(ontology): route internal model mutations through one writable draft version`。
+
+**验收证据：** 一次性库 + 隔离 namespace 的测试输出（含 digest/版本号）；**不得**对固定实例 `local-ontology` 执行写操作。
+
+### Task 1.5 版本口径与回滚能力（D8）
+
+**Files:**
+- Modify: `backend/src/ontology-kernel/contracts.ts`（Command 增加 `activateModel`；`AuthorizationRequest.action` 复用 `model:publish`）
+- Modify: `backend/src/ontology-kernel/service.ts`（`execute` 分支：校验目标已发布、`setActiveModel`、写 operation 标记、不新增修订；幂等重放）
+- Modify: `backend/src/ontology-kernel/platform-service.ts`（`command` 的 action 映射加 `activateModel:'model:publish'`）
+- Modify: `frontend/packages/workbench/src/contracts/ontology-kernel.ts`、`services/model-contract-validation.ts`（命令类型/回执 kind 扩展；仅 UI 提供“回退到已发布版本”动作，需二次确认）
+- Modify: `docs/api/2026-10-30-semantic-service-contract.md`（写接口命令种类 + 回滚语义 + 错误码）
+- Test: `backend/tests/ontology-kernel-service.test.ts`（补）、`backend/tests/ontology-kernel-platform-service.test.ts`（补）、`frontend/packages/workbench/tests/ontology-kernel-http.test.mjs`（补）
+
+**Interfaces:**
+- `type Command = ... | {kind:'activateModel'; payload:{modelId:string;version:string}}`
+- 语义：目标版本必须 `published` 且存在不可变修订；`expectedRevision` 是**调用方上次读到的当前 active 模型记录（ModelRecord）revision**，执行时与当前 active revision 比对，不匹配返回 `conflict/REVISION_CONFLICT`（防止并发发布被静默覆盖）；`operationId` 幂等（同 payload 重放返回同一 committed 结果，不重复写、不新增修订）；成功后 active 指针切到目标 `{modelId,version,digest}`；receipt `{kind:'activateModel',entityId:modelId,revision: target.revision}`。
+- 权限：`model:publish`；审计：operation 标记保留 principal/digest/result。
+
+- [ ] **Step 1：写失败测试**：已发布两版 A/B，active=B → `activateModel A` 成功且 active.digest=A.digest；重放同 operationId 返回同一结果且无新修订；目标未发布 → `rejected/MODEL_NOT_PUBLISHED`；权限拒绝 → `rejected/FORBIDDEN`；并发 expectedRevision 不匹配 → `conflict/REVISION_CONFLICT`。
+- [ ] **Step 2：跑测试确认失败**。
+- [ ] **Step 3：实现命令 + 授权 + 契约文档**；前端只加服务层命令类型（UI 按钮在 Phase 4 回滚演练前接入）。
+- [ ] **Step 4：回归**：后端内核测试全绿、宿主内核白名单测试全绿（`ontology-kernel-host-consumer.test.mjs`、`ontology-api-host.test.mjs`）、前端契约测试全绿；typecheck 两侧。
+- [ ] **Step 5：提交**：`feat(ontology-kernel): activate published model version for rollback`。
+
+**验收证据：** 真实 Neo4j opt-in 用例（隔离 namespace）证明 active 指针切换与幂等；契约文档 diff。
+
+### Task 1.6 消费方读源迁移（D9 第一步）
+
+**Files:**
+- Create: `backend/src/ontology-kernel/model-reader.ts`（`readActiveWorkbenchModel(identity, modelId)`：读 active published 定义 → `restoreWorkbenchModel`；供应用中心/图表/星图/旧只读页复用）
+- Modify: `backend/src/application/repository.ts`（`:38` 的 PG snapshot 读改为模型读；`provider.ts` 改为基于 active 模型 + releases 归档只读口径——对象级 release 不迁入内核，需明确“应用能力解析 = 已发布整模型 + 归档 release 只读查询”或保留 PG 只读查询但**不**依赖冻结快照的 current 语义）
+- Modify: `integrations/dsh-workbench/src/metaontoos-chart-host.mjs`（`:56,81,100` 读源改为内核 active 模型读取端点/适配器；`:106` preview 改数据中心预览或保留只读旧端点并标注）
+- Modify: `integrations/dsh-workbench/src/client.tsx:172`（`loadSnapshot` 改注入内核模型读取；`preview` 改数据中心数据面）
+- Modify: `integrations/dsh-workbench/src/framework/use-ontology-orbit.ts`（读内核 active 模型统计）
+- Test: `backend/tests/application-*.test.ts`、`integrations/dsh-workbench/test/metaontoos-chart-view.test.mjs`、`frontend/packages/workbench/tests/semantic-components.test.mjs` 增/改；新增 `backend/tests/ontology-kernel-model-reader.test.ts`
+
+**Interfaces:**
+- 后端内部读：`readActiveWorkbenchModel(identity, modelId): Promise<{model: OntologyModel; modelRef: ModelRef; revision: number; updatedAt?: string}>`（权限 `model:read`；不存在→明确错误码）。
+- 宿主侧读：新增只读适配方法（不得把内核凭据暴露给浏览器；沿用宿主令牌边界），如 `GET /metaontoos-platform/ontology-kernel-api/models/active?modelId=`（需要时新增白名单和测试）。
+- 图表抽屉对象详情 `chartObjectDetail` 输入改为 `{model, modelRef, revision, readAt}`；对象级 release 展示从模型 `releases`（sections.source 内）读取，标“归档只读”。
+
+- [ ] **Step 1：写失败测试**：应用中心提案在模型发布新版本后读到新 actions/flows；图表工具/抽屉读新 active 模型并展示 sections 分区；星图统计随新版本变化；无 active 模型时给出明确错误而非空白。
+- [ ] **Step 2：跑测试确认失败**。
+- [ ] **Step 3：实现读源迁移**；对暂时无法迁移的旧读接口（如 `/modeling/preview`）保留只读路径并列入 Phase 4 关停清单，不提前删除。
+- [ ] **Step 4：回归**：后端相关测试 + 宿主测试 + 前端组件测试；`npm run typecheck --prefix integrations/dsh-workbench`。
+- [ ] **Step 5：提交**：`refactor(consumers): read ontology model from kernel active version`。
+
+**验收证据：** 迁移前后对比（同一模型两版，消费者随 active 切换）；宿主边界测试（只读、同源、身份头拒绝）。
+
+### Task 1.7 只读归档开关与归档入口骨架
+
+**Files:**
+- Modify: `backend/src/config.ts`（新增可选 `legacyModeling?: {mode:'writable'|'readonly'|'retired'}`，严格校验，默认 writable）
+- Modify: `backend/src/app.ts`（`OntologyController`/`RecognitionController` 用户写路由统一闸门：mode!=='writable' 时 `DomainError(...,410,'LEGACY_MODELING_RETIRED')`；读路由保留）
+- Modify: `backend/src/ontology/repository.ts`（服务层同样拒绝用户写入口，防绕过）
+- Create: `frontend/packages/workbench/src/features/ontology/archive/LegacyArchivePage.tsx`（或给 `OntologyPage` 增加 `mode:'archive'`；只读展示对象/属性/关系/动作/编排/规则/语义/release/草稿/识别任务摘要 + 导出入口）
+- Modify: `OntologyCenterPage.tsx`（`legacy` prop 保留但仅从显式归档入口/深链接挂载；Phase 3 再删 tab）
+- Test: `backend/tests/api.test.ts`（补 410 用例）、`frontend/packages/workbench/tests/ontology-archive.test.mjs`（新建）、宿主白名单测试保持
+
+- [ ] **Step 1：写失败测试**：配置 `readonly` 时 `PUT /api/ontology/model`、`POST /api/ontology/modeling/command`、drafts 写、识别写均返回 410 且不产生副作用；读路由 200；归档页只读渲染且无写按钮。
+- [ ] **Step 2：跑测试确认失败**。
+- [ ] **Step 3：实现配置/闸门/归档骨架**。
+- [ ] **Step 4：回归**：后端 HTTP 测试 + 前端测试 + 宿主测试；typecheck。
+- [ ] **Step 5：提交**：`feat(ontology): add read-only archive mode for legacy modeling`。
+
+**验收证据：** 410 响应体（code/message）；归档页截图；配置示例只写 `.example`（秘密不落仓库）。
+
+### Task 1.8 Phase 1 门禁与交付记录
+
+- 全量门禁：§0 的全部命令 + `npm run build --prefix frontend` + 宿主测试；真实库用例用 `.local/scratch-db2.mjs`；内核 opt-in 用隔离 namespace。
+- 更新文档：`docs/development/2026-11-05-ontology-consolidation-phase1.md`（实测证据、边界、未完成项）。
+- 提交示例：`docs(ontology): record phase 1 kernel capability and consumer migration evidence`。
+- **Phase 1 退出条件：** Task 1.1–1.7 全绿；隔离环境完成“打开含 sections 模型 → 编辑对象+action → 校验 → 发布新版本 → 消费者读到新版本 → activateModel 回退”端到端走查；未完成项清单明确。
+
+## 4 Phase 2：迁移工具与 dry-run 设计
+
+**本期边界：** 只交付 dry-run 设计 + 脚本骨架（默认只读），**不实现 apply 写路径**；apply 在用户批准 dry-run 报告后另行开工。
+
+### 4.1 工具与安全边界
+
+- 入口：`backend/scripts/migrate-ontology-legacy-to-kernel.ts`（`npx tsx`），以及可复用模块 `backend/src/ontology-kernel/legacy-migration.ts`（纯函数：投影、状态判定、报告构建，可单测）。
+- 默认 `--dry-run`（缺省即 dry-run）；`--apply` 必须同时给 `--workspace=<id> --expected-revision=<n> --confirm=<workspace>:<revision>` 且输出计划后要求二次确认（本期不实现执行体，只留 `throw new Error('apply not implemented in phase 0/2 design')`）。
+- 读取：
+  - PG：运行配置 `databaseUrl`（app 角色，设置 `metaontoos.workspace_id/operator_id` GUC 以通过 RLS；dry-run 只 SELECT）；若需要读取归档类表可只读使用 `backend/.local/migration-admin.json`（本机私有）。
+  - 内核：运行配置 `ontologyKernel`（origin/namespace/username/password），只读事务（Query API v2 open → MATCH/RETURN → DELETE 回滚）。
+  - 不硬编码端口/密码；写报告不含秘密。
+- 输出：stdout 摘要 + `--report=<path>` JSON + Markdown 报告；默认路径 `.local/migration-reports/ontology-consolidation-<timestamp>.<json|md>`（gitignored）。
+
+### 4.2 状态机（只读判定，dry-run 输出）
+
+| 状态 | 条件 | 计划动作 |
+| --- | --- | --- |
+| `already-consolidated` | 内核存在 `version=String(sourceRevision)` 的 published 且 active 修订，`digest === canonicalDigest(project(sourceSnapshot))`，且无 pending intent | 无写入；报告“已迁移/无需操作” |
+| `needs-publish` | 存在 `version=String(sourceRevision)` 的 draft，digest 一致，但未 published/未 active | 计划 `publishModel(expectedRevision=draft.revision)`（Phase 2 apply 未实现） |
+| `needs-mirror` | 内核没有该版本记录，且不存在冲突的 active 新版本 | 计划 `saveModel(draft)` → `checkModel` → `publishModel` |
+| `needs-mirror-with-draft` | 存在 `auto-*` 内部 draft 且内容已收敛 | 报告内部 draft 与迁移目标冲突，交人工决策（不自动选择） |
+| `blocked-diverged` | 同一 `modelId` 的 active 版本存在但不是 `version=String(sourceRevision)`（内核工作区已发布新命名版本） | **中止**：两套 UI 已分叉，先按 §2.1 版本口径人工收敛 |
+| `blocked-drift` | PG 快照 revision ≠ `workspaces.revision`（I1c 冻结不一致）或 pending intent 存在 | 中止并报告 pending/digest 差异 |
+| `blocked-invalid` | 投影校验失败（未知属性类型/基数、引用悬空、sections 校验失败） | 中止并输出逐项 issue |
+
+- 判定顺序：`blocked-*` 优先；`already-consolidated` 必须先确认 active digest；任何不确定（读失败、版本重复）都按 blocked 处理，不猜测。
+
+### 4.3 dry-run 报告 JSON schema（v1）
+
+```json
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-11-05T15:00:00.000Z",
+  "mode": "dry-run",
+  "tool": "migrate-ontology-legacy-to-kernel@0.1.0",
+  "source": {
+    "workspaceId": "local-ontology",
+    "revision": 22,
+    "snapshotRevision": 22,
+    "snapshotUpdatedAt": "2026-10-26T02:39:14.803Z",
+    "snapshotBytes": 43823,
+    "sourceDigest": "<sha256 of projected definition>",
+    "normalized": true
+  },
+  "target": {
+    "namespace": "metaontoos_local",
+    "workspaceId": "local-ontology",
+    "dataRevision": "11",
+    "models": [{"modelId": "local-ontology", "version": "22", "currentRevision": 23}],
+    "active": {"modelId": "local-ontology", "version": "22", "digest": "d4c5652b…"},
+    "pendingIntents": 0
+  },
+  "state": "already-consolidated",
+  "mapping": {
+    "counts": {
+      "objectTypes": {"source": 33, "projected": 33},
+      "properties": {"source": 211, "projected": 211},
+      "relationTypes": {"source": 38, "projected": 38},
+      "roles": {"source": 76, "projected": 76},
+      "actions": {"source": 1, "inSections": 1},
+      "flows": {"source": 1, "inSections": 1},
+      "bindings": {"source": 35, "inSections": 35},
+      "rules": {"source": 3, "inSections": 3},
+      "identityRules": {"source": 3, "inSections": 3},
+      "valueRules": {"source": 9, "inSections": 9},
+      "measures": {"source": 0, "inSections": 0},
+      "semanticsItems": {"source": 10, "inSections": 10},
+      "releases": {"source": 3, "objectLevel": 2, "wholeModelLegacy": 1, "migrated": false},
+      "sources": {"source": 5, "inSections": 5}
+    },
+    "differences": [],
+    "unmappedFields": [{"path": "working.releases[0].importProvenance", "reason": "NO_KERNEL_FIELD", "preservedIn": "sections.source"}],
+    "invariantChecks": [
+      {"code": "KEY_UNIQUENESS", "checked": true, "result": "pass"},
+      {"code": "PARENT_EXISTENCE", "checked": true, "result": "pass"},
+      {"code": "PARENT_ACYCLIC", "checked": true, "result": "pass"},
+      {"code": "ORIGIN_ENUM", "checked": true, "result": "info"},
+      {"code": "REFERENCE_TARGET", "checked": true, "result": "pass"},
+      {"code": "SEMANTIC_PINS", "checked": true, "result": "pass"}
+    ]
+  },
+  "archiveOnly": {
+    "releases": [{"version": "v1.0", "objectId": "object-poc-material", "publication": "formal", "publishedAt": "2026-10-16T04:56:24.045Z"}],
+    "modelHistory": {"revisions": 23, "range": [0, 22]},
+    "drafts": {"total": 13, "draft": 8, "completed": 4, "removed": 1},
+    "recognition": {"tasks": 6, "dataSets": 103, "dataRows": 13571, "attachments": 6, "adoptions": 4, "aliases": 102}
+  },
+  "versionPolicy": {
+    "modelId": "local-ontology",
+    "baselineVersion": "22",
+    "plannedVersion": null,
+    "reason": "already published and active; no new version required"
+  },
+  "plannedCommands": [],
+  "idempotency": {
+    "operationIdScheme": "consolidate:<workspaceId>:<revision>:<kind>:v1",
+    "existingOperationMarkers": [{"operationId": "publish-model:local-ontology:22", "kind": "publishModel"}]
+  },
+  "checks": [{"code": "SNAPSHOT_REVISION_MATCH", "level": "pass", "detail": "workspaces.revision=22, snapshot.revision=22"}],
+  "abortConditions": [],
+  "writesPerformed": 0,
+  "result": "ready"
+}
+```
+
+- `result` 枚举：`ready`（可进入 apply 审批）、`no-op`（already-consolidated）、`blocked`（任一 abortConditions）、`error`（工具/连接失败）。
+- 报告必须回答：①旧/新逐类计数与差异；②未映射字段及保留位置；③旧不变量自检结果；④归档范围与数量；⑤版本策略；⑥计划命令（kind/operationId/expectedRevision/payloadDigest）；⑦现有 operation 标记；⑧中止条件；⑨`writesPerformed=0` 声明。
+- Markdown 报告把 counts/differences/plannedCommands/abort 以表格呈现，附复跑命令与环境（不写秘密）。
+
+### 4.4 转换规则（与 Phase 0 映射分析一致）
+
+- `R1 归一化`：`normalizeOntologyModel(snapshot.model)`（补缺失集合，`measures → []`）。
+- `R2 对象类型`：`id/name/key/parentId/description/properties`；属性 `type → kind` 显式映射（string/number/boolean/date/enum/reference），未知类型 `FAIL UNSUPPORTED_PROPERTY_TYPE`。
+- `R3 关系类型`：`from/to/cardinality` 合成 `roles`（`from:min1,max=from`、`to:min0,max=to`；`bounds()` 与内核投影一致），携带 `name/from/to/cardinality/direction/condition/description` 与关系属性。
+- `R4 sections`：`{source: 整个旧 OntologyModel verbatim, snapshot:{revision, updatedAt}}`；**不得**按字段重建 actions/flows/bindings/rules/semantics/releases。
+- `R5 版本`：基线 `version=String(sourceRevision)`；`already-consolidated/needs-publish/needs-mirror` 三态由 §4.2 判定；不新建命名版本（除用户另行要求）。
+- `R6 写入（apply，本期不实现）`：严格 `saveModel`（draft，operationId 稳定）→ 只读 `checkModel(publish=true)` → `publishModel`；每步记录 receipt/digest；任一步失败即中止，不留下半发布（publish 失败不改 active）。
+- `R7 归档`：迁移前导出 `workspaces.snapshot` + `model_history` + `drafts` + `recognition_*` 元数据为只读归档（JSON+gzip+sha256 清单），不删除原表数据。
+- `R8 幂等`：`operationId = "consolidate:<workspace>:<sourceRevision>:saveModel:v1"`；重复运行先查 `GET /api/ontology/kernel/operations/:id`，已 committed 则跳过并核对 digest。
+- `R9 失败**：所有读取/投影/校验失败都输出 issue 并以非 0 退出（状态码：0 成功/无操作，2 blocked，3 连接或工具错误），禁止部分写入后继续。
+
+### 4.5 验证方法（真实证据）
+
+| 场景 | 方法 | 期望 |
+| --- | --- | --- |
+| 本地固定实例 dry-run | 只读 PG + 只读内核；`node backend/scripts/... --dry-run --report=.local/migration-reports/local.json` | `already-consolidated`；`writesPerformed:0`；与 Phase 0 盘点数字一致 |
+| 一次性库 + 隔离内核 namespace 端到端 | `node .local/scratch-db2.mjs "<tsx 脚本>"`，env 指向隔离 namespace（如 `metaontoos_consolidation_<hex>`）与一次性库；先造 legacy 工作区 → dry-run → （未来）apply → 计数/digest/active 核对 | 报告 `ready/no-op` 与真实结果一致；无写入固定实例 |
+| 漂移/分叉负例 | 构造 pending intent、快照 revision 不一致、内核 active 为其他命名版本 | 分别判 `blocked-drift`/`blocked-diverged` 并中止 |
+| 幂等 | 重复 dry-run；apply 后重跑 dry-run | 报告与首次一致，无新增计划命令 |
+
+- **本轮只做 dry-run 与骨架**：在固定实例上跑 dry-run 并记录报告（只读）；apply 相关测试只有在用户批准后才写。
+
+### 4.6 Phase 2 验收标准
+
+- dry-run 报告字段/状态机/转换规则有单测（`backend/tests/legacy-migration.test.ts`）覆盖：三态判定、差异报告、未知属性类型失败、pending/drift 中止、幂等 operationId。
+- 固定实例 dry-run 报告真实生成并归档，结果为 `already-consolidated/no-op`（与 Phase 0 证据一致）。
+- 一次性库 + 隔离 namespace 的端到端演练在**不含 apply 写路径**的前提下完成（dry-run 一致性 + 状态判定）。
+- **不写迁移写路径**（`--apply` 仅抛“未实现/待批准”）。
+
+## 5 Phase 3：单一入口与只读归档
+
+**完成定义：** 本体中心只剩一个建模入口；旧页仅归档模式可达；深链接按映射表重定向且无死链；识别/图表功能在新归属可用；旧用户写 API 返回 410；数据中心/应用中心/AI 工具读新 active 模型正常。
+
+### 5.1 前端入口收敛
+
+- Modify `frontend/packages/workbench/src/features/ontology/kernel/OntologyCenterPage.tsx`：删除 `model-center-tabs` 双 tab；直接渲染唯一 `OntologyModelWorkspace`；保留 hidden 的 archive 挂载点（仅 `#ontology-archive` / `?legacy=readonly` 显式进入）。
+- `legacyLink()` 改为 `archiveLink()`：只接受 `#ontology-archive`；旧 `#ontology-recognition=`/`#ontology-object=` 交给宿主重定向映射（§5.2）。
+- Modify `integrations/dsh-workbench/src/client.tsx`：`legacy` prop 改为按需加载归档页；`ApplicationCapabilityContext` 继续包唯一工作区。
+- Modify 旧页 `OntologyPage.tsx`：仅归档模式使用；删除/停用写按钮与发布到内核横幅（保留只读展示）；`readonly` 强制 true。
+
+- [ ] Step 1：写失败测试（`model-workspace-components.test.mjs` 改断言：无「既有建模」tab；旧 hash 不再切 tab；归档入口只在显式 hash 打开）。
+- [ ] Step 2：实现 + 更新 33 个受影响测试/脚本清单（见盘点 §4：必改 11 + 浏览器 9 + 后端 HTTP 13）。
+- [ ] Step 3：浏览器走查（隔离实例）覆盖：单一入口建模全流程、旧深链接不空白、归档只读。
+- [ ] Step 4：提交 `feat(workbench): single ontology modeling entry with read-only archive`。
+
+### 5.2 深链接重定向映射表（必须逐条实现 + 测试）
+
+| 旧入口 | 新行为 | 测试 |
+| --- | --- | --- |
+| `#ontology-recognition=<taskId>` | 宿主改选 `metaontoos-center-DATA` 并转新 hash `#data-recognition=<id>`；识别页未就绪前落旧页只读归档 | `recognition-navigation.test.mjs` 改；新增宿主重定向测试 |
+| `#ontology-object=<objectId>` | 取消旧页消费；宿主映射 objectId→active 模型 typeId：命中 → ONTO 面板选中对象类型；未命中 → 数据中心「业务对象」深链接；仍找不到显示“已归档”状态 | `agent-chart-navigation.test.mjs` 改；`chart-object-detail` fixture |
+| `#ontology-archive`（新增） | 打开只读归档页 | 新增 |
+| `metaontoos-center-ONTO` | 唯一模型工作区（默认 tab） | 既有 panel 测试保持 |
+| `#application-proposal=` / `#shared-policies` | 不变（重构 observer 不误伤） | 既有测试保持 |
+| 图表点击（当前 `openChartObject` 抽屉） | 保留聊天抽屉；数据源改内核（Task 1.6） | `metaontoos-chart-view.test.mjs` |
+| AI 输出中的 reviewLink | 新链接格式由宿主 `reviewLink()` 改为 DATA 面板 + 新 hash；历史链接由映射兜底 | `recognition-runtime.test.mjs` 改 |
+
+### 5.3 识别迁移（D2/D7）
+
+- Move `frontend/packages/workbench/src/features/ontology/recognition/*` → `frontend/packages/workbench/src/features/data/recognition/*`（或保留目录、由数据中心页引用，避免大文件搬迁风险；二选一在开工时按 diff 可读性决定）。
+- 数据中心入口：`DataCenterPage.tsx` 增加「对象识别」工作卡/页签（解析+登记已由 `DataRegistrationPanel` 承接；补 analyze/candidates/adopt + 索引三步的宿主白名单缺口）。
+- 采纳写模型：按 D7 内部通道执行；数据中心页面显示“采纳将生成模型草稿，需在本体模型工作区发布后对下游可见”，并跳转唯一工作区。
+- 后端：识别路由迁至数据中心服务边界（`/api/data/recognition/*` 或保留 `/api/ontology/recognition` 由 data-api 宿主转发——二选一需同步宿主白名单与测试）；识别写入的模型变更仍走 D7 通道。
+
+### 5.4 后端只读开关与宿主白名单
+
+- 默认配置 `legacyModeling.mode: 'readonly'` 在 Phase 3 验收后生效（部署配置/本地 `.local` 私有配置；仓库只留 `.example`）。
+- 用户写路由 410（Task 1.7 已实现）；读路由保留（D9 顺序），但标注 deprecated 计划。
+- 宿主：补齐 3 条缺失识别写路由或明确删除对应 UI 能力（盘点 §4.3）；旧建模写 pattern 在 `retired` 模式下可移出白名单（配合路由 410 双保险）。
+- 测试：`ontology-api-host.test.mjs` 逐 pattern；410 用例；同源/身份头拒绝保持。
+
+### 5.5 Phase 3 门禁与验收
+
+- 前端/宿主/后端全部测试 + 浏览器走查（CI `platform` 套件更新）；typecheck/build。
+- 验收：单一入口可完成对象/属性/关系/角色/actions/flows/bindings/rules/semantics 编辑、校验、发布、历史、回退；旧深链接 11 条逐条验证；识别/图表可用；数据中心/应用中心读新版本正常；旧写 API 410。
+- 证据：浏览器截图 + 控制台/page error 断言 + HTTP 回执 + 测试输出，写入 `docs/development/2026-11-05-ontology-consolidation-phase3.md`。
+
+## 6 Phase 4：退役与验收
+
+**完成定义：** 旧建模 UI 与用户写入路径退役；旧数据只读归档可导出/恢复；内核为唯一模型权威；回滚演练通过；文档/运维更新；全部门禁绿。
+
+### 6.1 关闭写入与入口
+
+- 配置默认 `legacyModeling.mode='retired'`；`readonly/retired` 下用户写 API 410（含旧 drafts/import/modeling/recognition 写入口）；内部变更通道保留（若 D7 建议通过）。
+- 前端删除 `OntologyCenterPage` 的 legacy/archive 懒挂载与旧页路由入口；归档查询改为独立极简只读页（可保留但默认隐藏，需显式 hash）。
+- 移除旧写前端代码/service/测试（按盘点 §4.5 的 33+17 清单分批），避免死代码与误触。
+
+### 6.2 归档、导出与回滚脚本
+
+- `backend/scripts/export-legacy-ontology-archive.ts`：只读导出 `workspaces`（当前+历史 snapshot）、`model_history`、`drafts`、`draft_history`、`objects`、`model_sync_intents`、`recognition_*` 元数据、对象存储引用清单；输出 JSON+gzip+`manifest.sha256.json`；默认落 `.local/archive/`，不得提交。
+- `backend/scripts/verify-legacy-ontology-archive.ts`：校验导出清单与 DB 行数/digest 一致；只读。
+- 回滚演练（隔离环境）：
+  - **R1 只读归档回滚**：`mode` 改回 `readonly`，归档页可浏览（不写）。
+  - **R2 模型版本回退**：`activateModel` 切回上一已发布版本（D8），验证数据中心/应用中心读旧版本、影响分析 BREAKING 清单；
+  - **R3 PG 快照回滚**：`restoreSnapshotFromKernel()` + 切回 PG 读模式（沿用 I3 演练），验证 `load()` 与历史可读。
+- 演练成功标准：每步有命令、回执、读回证据与截图；记录“回滚产生新版本号”情况（前向回滚时）。
+
+### 6.3 文档与运维
+
+- 更新 `docs/operations/2026-11-02-production-runbook.md`（回收步骤、归档恢复、回滚层级）、`docs/operations/2026-11-02-delivery-status.md`、`CLAUDE.md` 必读清单（如新增本计划）。
+- 新增 `docs/development/2026-11-05-ontology-consolidation-phase4.md`（退役清单、真实证据、边界）。
+- 外部契约变更（`activateModel`/回执 kind）同步 `docs/api/2026-10-30-semantic-service-contract.md`，注明 API 版本策略（破坏性才递增；命令新增按评审决定）。
+
+### 6.4 Phase 4 最终验收清单
+
+- [ ] 本体中心侧边栏只有一个建模入口；不存在双入口。
+- [ ] 当前旧建模工作模型/草稿去向明确：模型已在内核（本地已发布基线）；草稿/历史只读归档，清单与所有权说明。
+- [ ] 识别/图表在新归属可用，旧深链接全部重定向且无空白。
+- [ ] 旧 PG 数据只读冻结、导出/校验/恢复脚本可用；不删除数据。
+- [ ] 已发布模型消费（数据中心语义目录/映射/影响分析、应用中心提案、AI 工具）读新 active 版本正常；影响分析无未解释 BREAKING。
+- [ ] 迁移 dry-run 报告经用户确认；若执行 apply，前后逐类计数差异 0 未解释项 + 内核新版本发布并 active。
+- [ ] 回滚演练 R1/R2/R3 通过。
+- [ ] 门禁全绿：typecheck（backend/frontend/宿主）、backend 单测、一次性库真库、前端测试、宿主测试、frontend build、CI 四门（main 全绿才发布）。
+- [ ] 生产执行/write 路径/生产数据库操作均未在未经批准时发生；证据记录完整。
+
+## 7 风险登记
+
+| 风险 | 影响 | 缓解 |
+| --- | --- | --- |
+| 前端 sections 兼容未修就迁移 | 新 UI 打不开旧模型，误操作丢分区 | Task 1.1 先行；fixture + digest 复算测试；迁移前禁止用新 UI 打开旧模型（readonly 兜底） |
+| 版本口径分叉（旧镜像 numeric vs 用户版本） | 消费者读到错误版本；迁移误判 | §2.1/§2.3 规则 + dry-run `blocked-diverged` 中止；active 读取统一 |
+| 内部变更通道与用户版本交错 | 版本/修订混乱、active 不可控 | D7 版本解析规则（active 基线 + auto-* 复用）+ digest 对账 + 报告显式列出 |
+| 应用中心仍读 PG 冻结快照 | 应用提案/执行链断裂 | Task 1.6 先迁；Phase 3 验收包含发布新版本后 AppPage 读新 actions/flows |
+| 旧页删除导致能力丢失（D6 收窄） | 本体中心无法维护规则/动作/语义，违反 ADR 0008/0014 | Phase 1 Task 1.3 全量编辑；未完成不得进入 Phase 3 |
+| 迁移写坏数据/部分发布 | 权威数据分叉 | 默认 dry-run、状态机、operationId 幂等、失败中止、归档先行、用户批准 |
+| 回滚不可用 | Phase 4 验收失败 | D8 `activateModel`；R1/R2/R3 演练 |
+| 宿主白名单缺口/深链接死链 | AI 对话出现 404 | 盘点清单逐条补齐/重定向 + 测试 |
+| 固定实例被误写 | 违反约束、污染基线 | 真库只用 scratch-db2 + 隔离 namespace；固定实例仅只读 dry-run；脚本默认拒绝非隔离目标 |
+
+## 8 证据与验证矩阵
+
+| Phase | 命令（示例） | 期望证据 |
+| --- | --- | --- |
+| Phase 1 | `node --test frontend/packages/workbench/tests/model-contract-sections.test.mjs ...`；`node .local/scratch-db2.mjs "cd backend && npx tsx --test tests/ontology-kernel-dual-write.test.ts"`；隔离 namespace 内核用例 | 测试输出、typecheck 0、命令回执/摘要、隔离环境走查截图 |
+| Phase 2 | `node backend/scripts/migrate-ontology-legacy-to-kernel.ts --dry-run --report=...`（固定实例只读）；scratch-db2 + 隔离 namespace 端到端 | 报告 JSON/MD、`writesPerformed:0`、状态/计数/digest、复跑命令 |
+| Phase 3 | 前端/宿主/后端测试 + CI platform 浏览器套件 | 深链接逐条回执、410 响应、截图、page error 断言 |
+| Phase 4 | 归档导出/校验脚本、回滚演练脚本、全量门禁 | 导出清单 sha256、回滚回执/读回证据、验收清单逐项勾选、文档 diff |
+
+## 9 执行交接
+
+- 开工前：用户确认 §1.2 的 D6/D7/D8（以及 §1.1 四项答案）；确认后按 Task 1.1 → 1.8 顺序用 `superpowers:subagent-driven-development` 逐任务实施，每个任务两阶段评审（实现 + 测试/证据）。
+- 分支建议：`feat/ontology-consolidation-p1`（Phase 1）、`feat/ontology-consolidation-p2`（Phase 2 骨架/后续 apply）、`feat/ontology-consolidation-p3`（Phase 3）、`feat/ontology-consolidation-p4`（Phase 4）；每分支独立门禁，不跨阶段混提交。
+- 任何阶段发现与 Phase 0 盘点不一致的事实（表行数/深链接/消费者），先更新盘点报告与本文档，再改代码；不猜测、不跳过验证。
+- Phase 4 结束使用 `superpowers:finishing-a-development-branch`；生产发布/迁移 apply 必须按 CLAUDE.md 走用户批准 + dry-run 报告 + 备份/回滚证据。
+
+## 10 本轮（Phase 0）交付边界声明
+
+- 已交付：决策建议 + 只读盘点（PG/内核/深链接/映射）+ 本实施计划 + dry-run 设计。
+- **未做**：任何迁移写路径（`--apply` 不存在）、任何产品代码修改、任何固定实例/生产库写入、任何 `dev:restart`/migrate 执行。
+- 证据均为 2026-11-05 本机只读实测；生产/CI 行为需在各 Phase 验收中复跑，不以本地等价验收冒充生产就绪。
