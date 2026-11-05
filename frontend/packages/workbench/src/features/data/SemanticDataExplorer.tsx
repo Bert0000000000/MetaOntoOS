@@ -1,7 +1,10 @@
 import React,{useEffect,useRef,useState} from 'react';
 import type {SemanticDataService,SemanticCatalog,SemanticStatus,SemanticPage,SemanticObject,SemanticRelation,SemanticModelRef,SemanticPaths} from '../../contracts/semantic-data.ts';
 import type {OntologyService,OntologyLineage} from '../../contracts/ontology.ts';
+import type {OntologyKernelService} from '../../contracts/ontology-kernel.ts';
+import type {PlatformRecordsService} from '../../contracts/platform-records.ts';
 import {useWorkbenchUI} from '../../ui/WorkbenchUI';
+import {PlatformRecordsPanel} from './PlatformRecordsPanel';
 
 type Kind='objects'|'relations';
 type Entry=SemanticObject|SemanticRelation;
@@ -12,7 +15,7 @@ const entryId=(entry:Entry)=>'objectId' in entry?entry.objectId:entry.relationId
 const matchModel=(a:SemanticModelRef,b:SemanticModelRef)=>a.modelId===b.modelId&&a.version===b.version&&a.digest===b.digest;
 
 /** Read-only data execution surface; definitions remain in the ontology center. */
-export function SemanticDataExplorer({service,ontology,identityKey,onOpenDataset}:{service:SemanticDataService;ontology?:OntologyService;identityKey?:string;onOpenDataset?:(id:string)=>void}){
+export function SemanticDataExplorer({service,ontology,records,kernel,identityKey,onOpenDataset}:{service:SemanticDataService;ontology?:OntologyService;records?:PlatformRecordsService;kernel?:OntologyKernelService;identityKey?:string;onOpenDataset?:(id:string)=>void}){
  const {Button,Input}=useWorkbenchUI();
  const identity=useRef({service,identityKey,generation:0});
  if(identity.current.service!==service||identity.current.identityKey!==identityKey)identity.current={service,identityKey,generation:identity.current.generation+1};
@@ -160,5 +163,6 @@ export function SemanticDataExplorer({service,ontology,identityKey,onOpenDataset
     </>}
    </section>
   </>}
+  {catalog&&records&&<PlatformRecordsPanel service={records} kernel={kernel} catalog={catalog} identityKey={identityKey}/>}
  </section>;
 }
