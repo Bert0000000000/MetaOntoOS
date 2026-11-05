@@ -16,6 +16,14 @@
 | `backend/tests/legacy-archive.test.ts`（新增） | 5 个纯函数用例：表/行确定性 JSON、对象引用排序、payload/manifest、干净校验通过、篡改行/行数/digest/跨工作区/内核 active 漂移全部被检出、附件字节不导出 |
 | `backend/package.json` | 增加 `archive:ontology:export` / `archive:ontology:verify` 脚本 |
 
+## 1.1 退役默认：legacyModeling 缺省 retired（commit `8434bdff`）
+
+- `backend/src/config.ts`：`legacyModelingMode` 缺省从 `writable` 翻转为 **`retired`**（注释更新）；三值严格校验、app/repository 的 410 gate 与内部 outbox 通道不变。显式 `{mode:'writable'}` 仍可用于回滚/隔离测试。
+- **缺省配置行为**：旧建模用户写 API（PUT /model、/import、modeling/command、model/publish、drafts 写、识别写）返回 410 `LEGACY_MODELING_RETIRED`；旧读 API（GET /model、/mirror、objects/query、preview 等）与归档保留；识别采纳/data registration 等内部通道不受影响。
+- 测试夹具：20 个执行旧写路径的 backend 测试显式设置 `legacyModeling:{mode:'writable'}`（仅测试；不放宽生产 gate）；`legacy-modeling-mode.test.ts` 缺省断言改 retired；`api.test.ts` 新增缺省 retired 410/读保留用例，并顺带把 bound-data 的图表实例测试夹具切到数据中心语义契约（legacy preview 调用数=0）。
+- **真实门禁（Lead 复跑）**：backend `tsc --noEmit` 0；`legacy-modeling-mode.test.ts` 4/4；一次性库聚焦真库 **72/72 pass**（api、repository、modeling-repository、object-query、object-state、bound-data、application、application-merged-state，`--test-concurrency=1`）；全量 `npm test`：**489 tests / 471 pass / 17 fail / 1 skipped**，17 项与既有环境守卫基线完全一致（无新增失败，新增 8 项通过）；`npm run test:db` 其余文件仍未全量复跑（基线既有失败+环境挂起）。
+- 注意：若私有生产配置显式写了 `legacyModeling:{mode:'writable'}`，新缺省不会覆盖；运维手册需在 Phase 4 发布时明确“默认 retired，回滚才显式 writable”。
+
 ## 2 真实只读证据（固定实例，未写入）
 
 命令（运行配置自动读取固定实例私有配置，报告不打印凭据）：
@@ -47,7 +55,7 @@ npx tsx backend/scripts/verify-legacy-ontology-archive.ts <manifest>
 
 ## 3 未完成与边界
 
-1. **退役开关与旧写路径删除**：`legacyModeling.mode='retired'` 默认化、旧 UI/service/测试清理（盘点的 33+17 清单）未执行；需 Phase 3 单一入口完成后进行。
+1. **退役开关**：缺省 `legacyModeling.mode='retired'` 已实现并测试（§1.1）；但**旧前端页面/service/测试代码删除**（盘点 33+17 清单）与私有生产配置显式检查未执行——旧页面已无产品入口（Phase 3 单一入口），代码清理留 Phase 4 后续。
 2. **回滚演练 R1/R2/R3**：只读归档回滚、`activateModel` 版本回退演练、PG 快照恢复演练均未执行（需隔离环境；R2 已有 Phase 1 E2E 的 activateModel 回退证据可复用，但未形成演练脚本）。
 3. **旧读接口关停**：`GET /api/ontology/model`、`POST /modeling/preview`、`/objects/query`、`/lineage` 等仍在（Phase 3 消费方迁移与旧页退役后关闭）；本归档工具不依赖这些接口。
 4. **归档完整性边界**：附件 `original` bytea（≤8MiB/文件）仅导出 object reference，不复制字节；`recognition_data_rows` 解析行不归档（元数据只读），恢复演练需另行确认原始对象存储/数据行可重建方式；归档未包含 `metaontoos_data`/storage 对象内容。
