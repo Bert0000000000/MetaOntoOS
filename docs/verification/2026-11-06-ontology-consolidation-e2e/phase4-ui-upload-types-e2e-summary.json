@@ -1,0 +1,776 @@
+{
+  "generatedAt": "2026-11-05T22:06:48.063Z",
+  "dbName": "metaontoos_personal_ai_2fdd2d841d",
+  "namespace": "p1-e2e-2fdd2d841d",
+  "workspaceId": "p1-e2e-2fdd2d841d",
+  "modelId": "p1-e2e-2fdd2d841d",
+  "seedVersion": "22",
+  "apiPort": 3567,
+  "dshPort": 3568,
+  "platformDir": "integrations/dsh-workbench/.local/phase3-e2e",
+  "stages": [
+    {
+      "stage": "ports-free",
+      "at": "2026-11-05T22:06:48.082Z",
+      "apiPort": 3567,
+      "dshPort": 3568,
+      "gotruePort": 3569,
+      "storagePort": 3570
+    },
+    {
+      "stage": "database-created",
+      "at": "2026-11-05T22:06:50.219Z",
+      "dbName": "metaontoos_personal_ai_2fdd2d841d",
+      "migrations": 45
+    },
+    {
+      "stage": "auth-fixture-started",
+      "at": "2026-11-05T22:06:50.513Z",
+      "origin": "http://127.0.0.1:3569",
+      "scope": "loopback GoTrue protocol test double; not enterprise SSO, sessions in one-off PostgreSQL only"
+    },
+    {
+      "stage": "storage-fixture-started",
+      "at": "2026-11-05T22:06:50.786Z",
+      "origin": "http://127.0.0.1:3570",
+      "scope": "loopback Supabase Storage protocol test double; uploaded originals stay under .local/phase3/e2e/storage"
+    },
+    {
+      "stage": "api-config",
+      "at": "2026-11-05T22:06:50.787Z",
+      "path": ".local/phase3/e2e/api-config.json",
+      "apiOrigin": "http://127.0.0.1:3567",
+      "namespace": "p1-e2e-2fdd2d841d",
+      "workspaceId": "p1-e2e-2fdd2d841d",
+      "auth": "loopback GoTrue protocol fixture (test double; sessions in one-off DB) — not enterprise SSO"
+    },
+    {
+      "stage": "kernel-seeded",
+      "at": "2026-11-05T22:06:53.920Z",
+      "modelId": "p1-e2e-2fdd2d841d",
+      "version": "22",
+      "revision": 23,
+      "digest": "1a6f038deb07c7a558d128428181f9059d08f6d1565b9041bf8e1fca1780a6e5",
+      "sectionsKeys": [
+        "source",
+        "snapshot"
+      ],
+      "objectTypes": 33,
+      "properties": 211,
+      "namespace": "p1-e2e-2fdd2d841d",
+      "draft": {
+        "version": "23",
+        "revision": 1,
+        "status": "draft",
+        "digest": "e81e452ca11a85dfbeaa4348b4c0d998ce1107fc8777df476dc4ce08eac4a7b7",
+        "digestMatches": true,
+        "sections": [
+          "source",
+          "snapshot"
+        ],
+        "properties": 212
+      }
+    },
+    {
+      "stage": "platform-built",
+      "at": "2026-11-05T22:06:54.367Z",
+      "platformDir": "integrations/dsh-workbench/.local/phase3-e2e",
+      "clientOnly": true
+    },
+    {
+      "stage": "identity-initialized",
+      "at": "2026-11-05T22:06:56.640Z",
+      "status": 200,
+      "code": null,
+      "email": "p1-e2e-admin@metaontoos.test"
+    },
+    {
+      "stage": "api-started",
+      "at": "2026-11-05T22:06:56.640Z",
+      "apiOrigin": "http://127.0.0.1:3567",
+      "pid": 45372,
+      "db": "one-off",
+      "namespace": "p1-e2e-2fdd2d841d",
+      "authFixture": "http://127.0.0.1:3569"
+    },
+    {
+      "stage": "workspace-bootstrapped",
+      "at": "2026-11-05T22:06:56.833Z",
+      "loginStatus": 200,
+      "modelStatus": 200,
+      "body": "{\"model\":{\"logs\":[],\"meta\":{\"key\":\"enterprise_business\",\"name\":\"企业业务本体\",\"description\":\"以业务对象为主线的一体工作台；完整 CRUD 与版本为模拟原型方案。\"},\"review\":null,\"sources\":[{\"id\":\"source-a\",\"mode\":\"sync\",\"name\":\"示例 A 系统\",\"status\":\"available\",\"entities\":[{\"id\":\"partner\",\"name\":\"业务伙伴示例结构\",\"fields\":[\"id\",\"name\",\"status\",\"quan"
+    },
+    {
+      "stage": "recognition-task-seeded",
+      "at": "2026-11-05T22:06:57.088Z",
+      "seeded": true,
+      "workspaceId": "p1-e2e-2fdd2d841d",
+      "taskId": "phase3-adopt-2fdd2d841d",
+      "candidateId": "phase3-candidate-object",
+      "candidateObjectId": "phase3-recognition-object",
+      "candidateKey": "phase3_recognition_object",
+      "revision": "1",
+      "status": "ready",
+      "candidates": 1
+    },
+    {
+      "stage": "phase4-extras-seeded",
+      "at": "2026-11-05T22:06:57.338Z",
+      "seeded": true,
+      "workspaceId": "p1-e2e-2fdd2d841d",
+      "linkTaskId": "phase4-link-2fdd2d841d",
+      "linkCandidateId": "phase4-link-candidate",
+      "linkCandidateId2": "phase4-link-candidate-2",
+      "fileId": "phase4-link-file",
+      "sheet": "CSV",
+      "fileId2": "phase4-link-file-2",
+      "sheet2": "Q2",
+      "failureTaskId": "phase4-link-failure-task",
+      "failureCandidateId": "phase4-link-failure-candidate",
+      "dupFileId": "phase4-link-file-dup",
+      "dupSheet": "DUP",
+      "tableColumns": [
+        "id",
+        "name",
+        "status"
+      ],
+      "linkTask": {
+        "revision": "1",
+        "status": "ready",
+        "candidates": 2
+      },
+      "mappingRun": {
+        "id": "75f80317-33e8-4440-a72e-46b75afba8fc",
+        "status": "committed",
+        "model_id": "p1-e2e-2fdd2d841d",
+        "model_version": "22"
+      },
+      "modelId": "p1-e2e-2fdd2d841d",
+      "modelVersion": "22"
+    },
+    {
+      "0": {
+        "path": "/api/ontology/kernel/models?page=1&pageSize=20",
+        "status": 401,
+        "body": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      },
+      "1": {
+        "path": "/api/ontology/recognition/tasks",
+        "status": 401,
+        "body": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      },
+      "2": {
+        "path": "/api/data/semantic/status",
+        "status": 401,
+        "body": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      },
+      "stage": "api-probes",
+      "at": "2026-11-05T22:06:57.341Z"
+    },
+    {
+      "stage": "dsh-started",
+      "at": "2026-11-05T22:07:02.513Z",
+      "origin": "http://127.0.0.1:3568",
+      "pid": 53408,
+      "entry": "runtime.json receipt (authenticated URL redacted)",
+      "prototypeDigest": "008ccafc35c67c23e66f65431914d36413a918f29c36699a7d39e76b0f1b01ed",
+      "platformDir": ".local/phase3-e2e"
+    },
+    {
+      "stage": "browser-walkthrough",
+      "at": "2026-11-05T22:07:12.746Z",
+      "checks": [
+        "passed:隔离平台可进入（loopback fixture 登录）",
+        "passed:真实 UI 选择 xlsx+docx+pdf → 一次“上传并解析” → create 200 且三文件各自 parsed",
+        "passed:页面健康：pageErrors 为空"
+      ],
+      "screenshotDir": "docs/verification/2026-11-06-ontology-consolidation-e2e"
+    },
+    {
+      "stage": "real-upload-verified",
+      "at": "2026-11-05T22:07:13.098Z",
+      "ok": true,
+      "pg": {
+        "task": {
+          "id": "20fec550-a414-4bf6-a180-ea0e8127b54e",
+          "revision": "0",
+          "status": "parsed",
+          "files": [
+            {
+              "name": "phase4-equipment.xlsx",
+              "status": "parsed",
+              "sha256": "d967e9094c11434c62248d7d631f454ec9375618f32ea7e73827b53c7766fb5e",
+              "dataSetId": "9e320ac1695dfc06d1545691fee46345cd38335821ea5de82c586ec2db560d98",
+              "tables": [
+                {
+                  "sheet": "设备表",
+                  "columns": [
+                    "设备编码",
+                    "设备名称",
+                    "位置编码"
+                  ],
+                  "dataRowCount": 2
+                }
+              ]
+            },
+            {
+              "name": "phase4-equipment.docx",
+              "status": "parsed",
+              "sha256": "750e71f3d106785a61723d12419aac5786b63715484f5554fadc3e72e129a544",
+              "dataSetId": "30b241c77950eadbaa7bcccfee1d066ace2bc6d76bf92464430f0d643b2c1c67",
+              "tables": []
+            },
+            {
+              "name": "phase4-devices.pdf",
+              "status": "parsed",
+              "sha256": "7680709c54191dd9ca824288fa18677d95c323a22d8be1b3a72ca9eb4e0ac768",
+              "dataSetId": "6c4dc74f280cb5e75a8037028ae0289dbd289bcb29f69cfdb3fef4b16f4f2818",
+              "tables": []
+            }
+          ]
+        },
+        "dataset": {
+          "id": "9e320ac1695dfc06d1545691fee46345cd38335821ea5de82c586ec2db560d98",
+          "sha256": "d967e9094c11434c62248d7d631f454ec9375618f32ea7e73827b53c7766fb5e",
+          "scope": "original",
+          "tables": [
+            {
+              "sheet": "设备表",
+              "columns": [
+                "设备编码",
+                "设备名称",
+                "位置编码"
+              ],
+              "dataRowCount": 2
+            }
+          ]
+        },
+        "dataRowCount": 2,
+        "datasets": 6
+      },
+      "storage": {
+        "dir": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\.local\\phase3\\e2e\\storage",
+        "records": [
+          {
+            "workspace": "p1-e2e-2fdd2d841d",
+            "sha256": "750e71f3d106785a61723d12419aac5786b63715484f5554fadc3e72e129a544",
+            "size": 1118
+          },
+          {
+            "workspace": "p1-e2e-2fdd2d841d",
+            "sha256": "7680709c54191dd9ca824288fa18677d95c323a22d8be1b3a72ca9eb4e0ac768",
+            "size": 719
+          },
+          {
+            "workspace": "p1-e2e-2fdd2d841d",
+            "sha256": "d967e9094c11434c62248d7d631f454ec9375618f32ea7e73827b53c7766fb5e",
+            "size": 1633
+          },
+          {
+            "workspace": "p1-e2e-57e6cbb646",
+            "sha256": "038d5a84f40cc82d2f1ac626dee2d01c227db33c4ab53dc670d054e6617c407b",
+            "size": 85
+          }
+        ]
+      },
+      "kernel": {
+        "draftCount": 0,
+        "publishedCount": 1,
+        "active": {
+          "modelId": "p1-e2e-2fdd2d841d",
+          "version": "22",
+          "digest": "1a6f038deb07c7a558d128428181f9059d08f6d1565b9041bf8e1fca1780a6e5"
+        }
+      }
+    }
+  ],
+  "cleanup": {
+    "stoppedProcesses": [
+      {
+        "label": "real-upload-verify",
+        "pid": 58948
+      },
+      {
+        "label": "browser-check",
+        "pid": 59384
+      },
+      {
+        "label": "dsh",
+        "pid": 53408
+      },
+      {
+        "label": "seed-phase4-extras",
+        "pid": 60204
+      },
+      {
+        "label": "seed-recognition",
+        "pid": 55352
+      },
+      {
+        "label": "api",
+        "pid": 45372
+      },
+      {
+        "label": "build-platform",
+        "pid": 53628
+      },
+      {
+        "label": "seed-kernel",
+        "pid": 57620
+      },
+      {
+        "label": "fake-storage",
+        "pid": 62332
+      },
+      {
+        "label": "fake-gotrue",
+        "pid": 61828
+      }
+    ],
+    "databaseDropped": true,
+    "dbName": "metaontoos_personal_ai_2fdd2d841d",
+    "namespaceDropped": true,
+    "namespace": "p1-e2e-2fdd2d841d",
+    "fixedInstanceTouched": false
+  },
+  "output": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\docs\\verification\\2026-11-06-ontology-consolidation-e2e",
+  "seed": {
+    "seeded": true,
+    "namespace": "p1-e2e-2fdd2d841d",
+    "workspaceId": "p1-e2e-2fdd2d841d",
+    "modelId": "p1-e2e-2fdd2d841d",
+    "version": "22",
+    "revision": 23,
+    "status": "published",
+    "digest": "1a6f038deb07c7a558d128428181f9059d08f6d1565b9041bf8e1fca1780a6e5",
+    "digestMatches": true,
+    "sectionsKeys": [
+      "source",
+      "snapshot"
+    ],
+    "objectTypes": 33,
+    "relationTypes": 38,
+    "properties": 211,
+    "active": {
+      "modelId": "p1-e2e-2fdd2d841d",
+      "version": "22",
+      "digest": "1a6f038deb07c7a558d128428181f9059d08f6d1565b9041bf8e1fca1780a6e5"
+    },
+    "draft": {
+      "version": "23",
+      "revision": 1,
+      "status": "draft",
+      "digest": "e81e452ca11a85dfbeaa4348b4c0d998ce1107fc8777df476dc4ce08eac4a7b7",
+      "digestMatches": true,
+      "sections": [
+        "source",
+        "snapshot"
+      ],
+      "properties": 212
+    }
+  },
+  "workspaceBootstrap": {
+    "loginStatus": 200,
+    "modelStatus": 200,
+    "body": "{\"model\":{\"logs\":[],\"meta\":{\"key\":\"enterprise_business\",\"name\":\"企业业务本体\",\"description\":\"以业务对象为主线的一体工作台；完整 CRUD 与版本为模拟原型方案。\"},\"review\":null,\"sources\":[{\"id\":\"source-a\",\"mode\":\"sync\",\"name\":\"示例 A 系统\",\"status\":\"available\",\"entities\":[{\"id\":\"partner\",\"name\":\"业务伙伴示例结构\",\"fields\":[\"id\",\"name\",\"status\",\"quan"
+  },
+  "recognitionSeed": {
+    "seeded": true,
+    "workspaceId": "p1-e2e-2fdd2d841d",
+    "taskId": "phase3-adopt-2fdd2d841d",
+    "candidateId": "phase3-candidate-object",
+    "candidateObjectId": "phase3-recognition-object",
+    "candidateKey": "phase3_recognition_object",
+    "revision": "1",
+    "status": "ready",
+    "candidates": 1
+  },
+  "phase4Extras": {
+    "seeded": true,
+    "workspaceId": "p1-e2e-2fdd2d841d",
+    "linkTaskId": "phase4-link-2fdd2d841d",
+    "linkCandidateId": "phase4-link-candidate",
+    "linkCandidateId2": "phase4-link-candidate-2",
+    "fileId": "phase4-link-file",
+    "sheet": "CSV",
+    "fileId2": "phase4-link-file-2",
+    "sheet2": "Q2",
+    "failureTaskId": "phase4-link-failure-task",
+    "failureCandidateId": "phase4-link-failure-candidate",
+    "dupFileId": "phase4-link-file-dup",
+    "dupSheet": "DUP",
+    "tableColumns": [
+      "id",
+      "name",
+      "status"
+    ],
+    "linkTask": {
+      "revision": "1",
+      "status": "ready",
+      "candidates": 2
+    },
+    "mappingRun": {
+      "id": "75f80317-33e8-4440-a72e-46b75afba8fc",
+      "status": "committed",
+      "model_id": "p1-e2e-2fdd2d841d",
+      "model_version": "22"
+    },
+    "modelId": "p1-e2e-2fdd2d841d",
+    "modelVersion": "22"
+  },
+  "apiProbes": [
+    {
+      "path": "/api/ontology/kernel/models?page=1&pageSize=20",
+      "status": 401,
+      "body": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
+    },
+    {
+      "path": "/api/ontology/recognition/tasks",
+      "status": 401,
+      "body": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
+    },
+    {
+      "path": "/api/data/semantic/status",
+      "status": 401,
+      "body": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
+    }
+  ],
+  "browser": {
+    "ok": true,
+    "checks": [
+      {
+        "name": "隔离平台可进入（loopback fixture 登录）",
+        "status": "passed"
+      },
+      {
+        "name": "真实 UI 选择 xlsx+docx+pdf → 一次“上传并解析” → create 200 且三文件各自 parsed",
+        "status": "passed"
+      },
+      {
+        "name": "页面健康：pageErrors 为空",
+        "status": "passed"
+      }
+    ],
+    "createResponse": {
+      "status": 200,
+      "id": "20fec550-a414-4bf6-a180-ea0e8127b54e",
+      "taskStatus": "parsed",
+      "fileCount": 3
+    },
+    "task": {
+      "id": "20fec550-a414-4bf6-a180-ea0e8127b54e",
+      "revision": 0,
+      "status": "parsed",
+      "files": [
+        {
+          "name": "phase4-equipment.xlsx",
+          "format": "xlsx",
+          "parser": "ooxml-fxp-5.11.2/csv-7.0.3/pdfjs-6.4.299-v1",
+          "status": "parsed",
+          "size": 1633,
+          "sha256": "d967e9094c11434c62248d7d631f454ec9375618f32ea7e73827b53c7766fb5e",
+          "dataSetId": "9e320ac1695dfc06d1545691fee46345cd38335821ea5de82c586ec2db560d98",
+          "sheets": [
+            {
+              "sheet": "设备表",
+              "firstRow": 1,
+              "lastRow": 3,
+              "columns": 3
+            }
+          ],
+          "tables": [
+            {
+              "sheet": "设备表",
+              "headerRow": 1,
+              "columns": [
+                "设备编码",
+                "设备名称",
+                "位置编码"
+              ],
+              "dataRowCount": 2
+            }
+          ],
+          "blocks": 0,
+          "firstBlocks": []
+        },
+        {
+          "name": "phase4-equipment.docx",
+          "format": "docx",
+          "parser": "ooxml-fxp-5.11.2/csv-7.0.3/pdfjs-6.4.299-v1",
+          "status": "parsed",
+          "size": 1118,
+          "sha256": "750e71f3d106785a61723d12419aac5786b63715484f5554fadc3e72e129a544",
+          "dataSetId": "30b241c77950eadbaa7bcccfee1d066ace2bc6d76bf92464430f0d643b2c1c67",
+          "sheets": [],
+          "tables": [],
+          "blocks": 11,
+          "firstBlocks": [
+            "设备台账（合成测试数据）",
+            "设备编号",
+            "名称"
+          ]
+        },
+        {
+          "name": "phase4-devices.pdf",
+          "format": "pdf",
+          "parser": "ooxml-fxp-5.11.2/csv-7.0.3/pdfjs-6.4.299-v1",
+          "status": "parsed",
+          "size": 719,
+          "sha256": "7680709c54191dd9ca824288fa18677d95c323a22d8be1b3a72ca9eb4e0ac768",
+          "dataSetId": "6c4dc74f280cb5e75a8037028ae0289dbd289bcb29f69cfdb3fef4b16f4f2818",
+          "sheets": [],
+          "tables": [],
+          "blocks": 1,
+          "firstBlocks": [
+            "Equipment Ledger (synthetic test data)\nCode Name Site\nDEV-301 TestBenchA Site-1\nDEV-302 DisconnectorB Site-2"
+          ]
+        }
+      ]
+    },
+    "selectedText": "上传文档识别 支持 .xlsx/.csv/.docx/.pdf；1–4 个文件，单文件 ≤8 MiB，合计 ≤16 MiB。 已选择 3 个文件：phase4-equipment.xlsx、phase4-equipment.docx、phase4-devices.pdf 上传并解析",
+    "expectedFiles": [
+      {
+        "name": "phase4-equipment.xlsx",
+        "format": "xlsx",
+        "bytes": 1633,
+        "sha256": "d967e9094c11434c62248d7d631f454ec9375618f32ea7e73827b53c7766fb5e",
+        "tables": [
+          {
+            "sheet": "设备表",
+            "columns": [
+              "设备编码",
+              "设备名称",
+              "位置编码"
+            ],
+            "dataRowCount": 2
+          }
+        ],
+        "blocks": 0,
+        "firstBlock": null,
+        "blockContains": null
+      },
+      {
+        "name": "phase4-equipment.docx",
+        "format": "docx",
+        "bytes": 1118,
+        "sha256": "750e71f3d106785a61723d12419aac5786b63715484f5554fadc3e72e129a544",
+        "tables": [],
+        "blocks": 11,
+        "firstBlock": "设备台账（合成测试数据）",
+        "blockContains": null
+      },
+      {
+        "name": "phase4-devices.pdf",
+        "format": "pdf",
+        "bytes": 719,
+        "sha256": "7680709c54191dd9ca824288fa18677d95c323a22d8be1b3a72ca9eb4e0ac768",
+        "tables": [],
+        "blocks": 1,
+        "firstBlock": null,
+        "blockContains": "DEV-301"
+      }
+    ],
+    "screenshots": [
+      "phase4-ui-upload-types-01-workbench.png",
+      "phase4-ui-upload-types-02-files-selected.png",
+      "phase4-ui-upload-types-03-task-created.png"
+    ],
+    "pageErrors": [],
+    "consoleErrors": [],
+    "failedResponses": []
+  },
+  "realUploadVerify": {
+    "at": "2026-11-05T22:07:12.983Z",
+    "workspaceId": "p1-e2e-2fdd2d841d",
+    "namespace": "p1-e2e-2fdd2d841d",
+    "createResponse": {
+      "status": 200,
+      "id": "20fec550-a414-4bf6-a180-ea0e8127b54e",
+      "taskStatus": "parsed",
+      "fileCount": 3
+    },
+    "analyzeAttempt": null,
+    "pg": {
+      "task": {
+        "id": "20fec550-a414-4bf6-a180-ea0e8127b54e",
+        "revision": "0",
+        "status": "parsed",
+        "files": [
+          {
+            "name": "phase4-equipment.xlsx",
+            "status": "parsed",
+            "sha256": "d967e9094c11434c62248d7d631f454ec9375618f32ea7e73827b53c7766fb5e",
+            "dataSetId": "9e320ac1695dfc06d1545691fee46345cd38335821ea5de82c586ec2db560d98",
+            "tables": [
+              {
+                "sheet": "设备表",
+                "columns": [
+                  "设备编码",
+                  "设备名称",
+                  "位置编码"
+                ],
+                "dataRowCount": 2
+              }
+            ]
+          },
+          {
+            "name": "phase4-equipment.docx",
+            "status": "parsed",
+            "sha256": "750e71f3d106785a61723d12419aac5786b63715484f5554fadc3e72e129a544",
+            "dataSetId": "30b241c77950eadbaa7bcccfee1d066ace2bc6d76bf92464430f0d643b2c1c67",
+            "tables": []
+          },
+          {
+            "name": "phase4-devices.pdf",
+            "status": "parsed",
+            "sha256": "7680709c54191dd9ca824288fa18677d95c323a22d8be1b3a72ca9eb4e0ac768",
+            "dataSetId": "6c4dc74f280cb5e75a8037028ae0289dbd289bcb29f69cfdb3fef4b16f4f2818",
+            "tables": []
+          }
+        ]
+      },
+      "dataset": {
+        "id": "9e320ac1695dfc06d1545691fee46345cd38335821ea5de82c586ec2db560d98",
+        "sha256": "d967e9094c11434c62248d7d631f454ec9375618f32ea7e73827b53c7766fb5e",
+        "scope": "original",
+        "tables": [
+          {
+            "sheet": "设备表",
+            "columns": [
+              "设备编码",
+              "设备名称",
+              "位置编码"
+            ],
+            "dataRowCount": 2
+          }
+        ]
+      },
+      "dataRowCount": 2,
+      "datasets": 6
+    },
+    "storage": {
+      "dir": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\.local\\phase3\\e2e\\storage",
+      "records": [
+        {
+          "workspace": "p1-e2e-2fdd2d841d",
+          "sha256": "750e71f3d106785a61723d12419aac5786b63715484f5554fadc3e72e129a544",
+          "size": 1118
+        },
+        {
+          "workspace": "p1-e2e-2fdd2d841d",
+          "sha256": "7680709c54191dd9ca824288fa18677d95c323a22d8be1b3a72ca9eb4e0ac768",
+          "size": 719
+        },
+        {
+          "workspace": "p1-e2e-2fdd2d841d",
+          "sha256": "d967e9094c11434c62248d7d631f454ec9375618f32ea7e73827b53c7766fb5e",
+          "size": 1633
+        },
+        {
+          "workspace": "p1-e2e-57e6cbb646",
+          "sha256": "038d5a84f40cc82d2f1ac626dee2d01c227db33c4ab53dc670d054e6617c407b",
+          "size": 85
+        }
+      ]
+    },
+    "kernel": {
+      "draftCount": 0,
+      "publishedCount": 1,
+      "active": {
+        "modelId": "p1-e2e-2fdd2d841d",
+        "version": "22",
+        "digest": "1a6f038deb07c7a558d128428181f9059d08f6d1565b9041bf8e1fca1780a6e5"
+      }
+    },
+    "multiFile": {
+      "checked": [
+        {
+          "name": "phase4-equipment.xlsx",
+          "format": "xlsx",
+          "sha256": "d967e9094c11434c62248d7d631f454ec9375618f32ea7e73827b53c7766fb5e",
+          "dataSetId": "9e320ac1695dfc06d1545691fee46345cd38335821ea5de82c586ec2db560d98",
+          "storedBytes": 1633,
+          "tables": 1,
+          "blocks": 0
+        },
+        {
+          "name": "phase4-equipment.docx",
+          "format": "docx",
+          "sha256": "750e71f3d106785a61723d12419aac5786b63715484f5554fadc3e72e129a544",
+          "dataSetId": "30b241c77950eadbaa7bcccfee1d066ace2bc6d76bf92464430f0d643b2c1c67",
+          "storedBytes": 1118,
+          "tables": 0,
+          "blocks": 11
+        },
+        {
+          "name": "phase4-devices.pdf",
+          "format": "pdf",
+          "sha256": "7680709c54191dd9ca824288fa18677d95c323a22d8be1b3a72ca9eb4e0ac768",
+          "dataSetId": "6c4dc74f280cb5e75a8037028ae0289dbd289bcb29f69cfdb3fef4b16f4f2818",
+          "storedBytes": 719,
+          "tables": 0,
+          "blocks": 1
+        }
+      ]
+    },
+    "ok": true
+  },
+  "processLogs": [
+    {
+      "label": "fake-gotrue",
+      "pid": 61828,
+      "tail": "fake-gotrue-ready 3569\n"
+    },
+    {
+      "label": "fake-storage",
+      "pid": 62332,
+      "tail": "fake-supabase-storage-ready 3570\n"
+    },
+    {
+      "label": "seed-kernel",
+      "pid": 57620,
+      "tail": "    \"revision\": 1,\n    \"status\": \"draft\",\n    \"digest\": \"e81e452ca11a85dfbeaa4348b4c0d998ce1107fc8777df476dc4ce08eac4a7b7\",\n    \"digestMatches\": true,\n    \"sections\": [\n      \"source\",\n      \"snapshot\"\n    ],\n    \"properties\": 212\n  }\n}\n"
+    },
+    {
+      "label": "build-platform",
+      "pid": 53628,
+      "tail": "HuntianOS client built; verified prototype snapshot 008ccafc35c67c23e66f65431914d36413a918f29c36699a7d39e76b0f1b01ed (545 files).\n"
+    },
+    {
+      "label": "api",
+      "pid": 45372,
+      "tail": "Local platform API ready at 127.0.0.1:3567; Supabase persistence enabled.\n"
+    },
+    {
+      "label": "seed-recognition",
+      "pid": 55352,
+      "tail": "{\n  \"seeded\": true,\n  \"workspaceId\": \"p1-e2e-2fdd2d841d\",\n  \"taskId\": \"phase3-adopt-2fdd2d841d\",\n  \"candidateId\": \"phase3-candidate-object\",\n  \"candidateObjectId\": \"phase3-recognition-object\",\n  \"candidateKey\": \"phase3_recognition_object\",\n  \"revision\": \"1\",\n  \"status\": \"ready\",\n  \"candidates\": 1\n}\n"
+    },
+    {
+      "label": "seed-phase4-extras",
+      "pid": 60204,
+      "tail": "    \"candidates\": 2\n  },\n  \"mappingRun\": {\n    \"id\": \"75f80317-33e8-4440-a72e-46b75afba8fc\",\n    \"status\": \"committed\",\n    \"model_id\": \"p1-e2e-2fdd2d841d\",\n    \"model_version\": \"22\"\n  },\n  \"modelId\": \"p1-e2e-2fdd2d841d\",\n  \"modelVersion\": \"22\"\n}\n"
+    },
+    {
+      "label": "dsh",
+      "pid": 53408,
+      "tail": ""
+    },
+    {
+      "label": "browser-check",
+      "pid": 59384,
+      "tail": "    }\n  ],\n  \"screenshots\": [\n    \"phase4-ui-upload-types-01-workbench.png\",\n    \"phase4-ui-upload-types-02-files-selected.png\",\n    \"phase4-ui-upload-types-03-task-created.png\"\n  ],\n  \"pageErrors\": [],\n  \"consoleErrors\": [],\n  \"failedResponses\": []\n}\n"
+    },
+    {
+      "label": "real-upload-verify",
+      "pid": 58948,
+      "tail": "        \"format\": \"pdf\",\n        \"sha256\": \"7680709c54191dd9ca824288fa18677d95c323a22d8be1b3a72ca9eb4e0ac768\",\n        \"dataSetId\": \"6c4dc74f280cb5e75a8037028ae0289dbd289bcb29f69cfdb3fef4b16f4f2818\",\n        \"storedBytes\": 719,\n        \"tables\": 0,\n        \"blocks\": 1\n      }\n    ]\n  },\n  \"ok\": true\n}\n"
+    },
+    {
+      "label": "drop-namespace",
+      "pid": 50508,
+      "tail": "{\"droppedNamespace\":\"p1-e2e-2fdd2d841d\"}\n"
+    }
+  ],
+  "finishedAt": "2026-11-05T22:07:15.235Z"
+}

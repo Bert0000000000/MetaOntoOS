@@ -1,0 +1,195 @@
+{
+  "generatedAt": "2026-11-05T22:07:02.800Z",
+  "origin": "http://127.0.0.1:3568",
+  "files": [
+    {
+      "name": "phase4-equipment.xlsx",
+      "format": "xlsx",
+      "bytes": 1633,
+      "sha256": "d967e9094c11434c62248d7d631f454ec9375618f32ea7e73827b53c7766fb5e",
+      "tables": [
+        {
+          "sheet": "设备表",
+          "columns": [
+            "设备编码",
+            "设备名称",
+            "位置编码"
+          ],
+          "dataRowCount": 2
+        }
+      ],
+      "blocks": 0,
+      "firstBlock": null,
+      "blockContains": null
+    },
+    {
+      "name": "phase4-equipment.docx",
+      "format": "docx",
+      "bytes": 1118,
+      "sha256": "750e71f3d106785a61723d12419aac5786b63715484f5554fadc3e72e129a544",
+      "tables": [],
+      "blocks": 11,
+      "firstBlock": "设备台账（合成测试数据）",
+      "blockContains": null
+    },
+    {
+      "name": "phase4-devices.pdf",
+      "format": "pdf",
+      "bytes": 719,
+      "sha256": "7680709c54191dd9ca824288fa18677d95c323a22d8be1b3a72ca9eb4e0ac768",
+      "tables": [],
+      "blocks": 1,
+      "firstBlock": null,
+      "blockContains": "DEV-301"
+    }
+  ],
+  "auth": "loopback GoTrue protocol FIXTURE (test double) — sessions/accounts only in one-off PostgreSQL; not enterprise SSO/production",
+  "storage": "loopback Supabase Storage protocol FIXTURE — uploaded original bytes stay in .local/phase3/e2e/storage",
+  "checks": [
+    {
+      "name": "隔离平台可进入（loopback fixture 登录）",
+      "status": "passed"
+    },
+    {
+      "name": "真实 UI 选择 xlsx+docx+pdf → 一次“上传并解析” → create 200 且三文件各自 parsed",
+      "status": "passed"
+    },
+    {
+      "name": "页面健康：pageErrors 为空",
+      "status": "passed"
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "failedResponses": [],
+  "screenshots": [
+    "phase4-ui-upload-types-01-workbench.png",
+    "phase4-ui-upload-types-02-files-selected.png",
+    "phase4-ui-upload-types-03-task-created.png"
+  ],
+  "expectedFiles": [
+    {
+      "name": "phase4-equipment.xlsx",
+      "format": "xlsx",
+      "bytes": 1633,
+      "sha256": "d967e9094c11434c62248d7d631f454ec9375618f32ea7e73827b53c7766fb5e",
+      "tables": [
+        {
+          "sheet": "设备表",
+          "columns": [
+            "设备编码",
+            "设备名称",
+            "位置编码"
+          ],
+          "dataRowCount": 2
+        }
+      ],
+      "blocks": 0,
+      "firstBlock": null,
+      "blockContains": null
+    },
+    {
+      "name": "phase4-equipment.docx",
+      "format": "docx",
+      "bytes": 1118,
+      "sha256": "750e71f3d106785a61723d12419aac5786b63715484f5554fadc3e72e129a544",
+      "tables": [],
+      "blocks": 11,
+      "firstBlock": "设备台账（合成测试数据）",
+      "blockContains": null
+    },
+    {
+      "name": "phase4-devices.pdf",
+      "format": "pdf",
+      "bytes": 719,
+      "sha256": "7680709c54191dd9ca824288fa18677d95c323a22d8be1b3a72ca9eb4e0ac768",
+      "tables": [],
+      "blocks": 1,
+      "firstBlock": null,
+      "blockContains": "DEV-301"
+    }
+  ],
+  "limitations": [
+    "本机等价验收：认证/对象存储为 loopback 协议 fixture；上传入口/多格式真实解析/持久化为真实后端链路。",
+    "docx 解析器仅抽取正文段落文本块（不解析表格），pdf 抽取文本层；属产品既定行为。"
+  ],
+  "selectedText": "上传文档识别 支持 .xlsx/.csv/.docx/.pdf；1–4 个文件，单文件 ≤8 MiB，合计 ≤16 MiB。 已选择 3 个文件：phase4-equipment.xlsx、phase4-equipment.docx、phase4-devices.pdf 上传并解析",
+  "createResponse": {
+    "status": 200,
+    "id": "20fec550-a414-4bf6-a180-ea0e8127b54e",
+    "taskStatus": "parsed",
+    "fileCount": 3
+  },
+  "task": {
+    "id": "20fec550-a414-4bf6-a180-ea0e8127b54e",
+    "revision": 0,
+    "status": "parsed",
+    "files": [
+      {
+        "name": "phase4-equipment.xlsx",
+        "format": "xlsx",
+        "parser": "ooxml-fxp-5.11.2/csv-7.0.3/pdfjs-6.4.299-v1",
+        "status": "parsed",
+        "size": 1633,
+        "sha256": "d967e9094c11434c62248d7d631f454ec9375618f32ea7e73827b53c7766fb5e",
+        "dataSetId": "9e320ac1695dfc06d1545691fee46345cd38335821ea5de82c586ec2db560d98",
+        "sheets": [
+          {
+            "sheet": "设备表",
+            "firstRow": 1,
+            "lastRow": 3,
+            "columns": 3
+          }
+        ],
+        "tables": [
+          {
+            "sheet": "设备表",
+            "headerRow": 1,
+            "columns": [
+              "设备编码",
+              "设备名称",
+              "位置编码"
+            ],
+            "dataRowCount": 2
+          }
+        ],
+        "blocks": 0,
+        "firstBlocks": []
+      },
+      {
+        "name": "phase4-equipment.docx",
+        "format": "docx",
+        "parser": "ooxml-fxp-5.11.2/csv-7.0.3/pdfjs-6.4.299-v1",
+        "status": "parsed",
+        "size": 1118,
+        "sha256": "750e71f3d106785a61723d12419aac5786b63715484f5554fadc3e72e129a544",
+        "dataSetId": "30b241c77950eadbaa7bcccfee1d066ace2bc6d76bf92464430f0d643b2c1c67",
+        "sheets": [],
+        "tables": [],
+        "blocks": 11,
+        "firstBlocks": [
+          "设备台账（合成测试数据）",
+          "设备编号",
+          "名称"
+        ]
+      },
+      {
+        "name": "phase4-devices.pdf",
+        "format": "pdf",
+        "parser": "ooxml-fxp-5.11.2/csv-7.0.3/pdfjs-6.4.299-v1",
+        "status": "parsed",
+        "size": 719,
+        "sha256": "7680709c54191dd9ca824288fa18677d95c323a22d8be1b3a72ca9eb4e0ac768",
+        "dataSetId": "6c4dc74f280cb5e75a8037028ae0289dbd289bcb29f69cfdb3fef4b16f4f2818",
+        "sheets": [],
+        "tables": [],
+        "blocks": 1,
+        "firstBlocks": [
+          "Equipment Ledger (synthetic test data)\nCode Name Site\nDEV-301 TestBenchA Site-1\nDEV-302 DisconnectorB Site-2"
+        ]
+      }
+    ]
+  },
+  "finishedAt": "2026-11-05T22:07:12.732Z",
+  "ok": true
+}

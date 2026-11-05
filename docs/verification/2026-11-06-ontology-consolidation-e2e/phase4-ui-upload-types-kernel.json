@@ -1,0 +1,136 @@
+{
+  "at": "2026-11-05T22:07:12.983Z",
+  "workspaceId": "p1-e2e-2fdd2d841d",
+  "namespace": "p1-e2e-2fdd2d841d",
+  "createResponse": {
+    "status": 200,
+    "id": "20fec550-a414-4bf6-a180-ea0e8127b54e",
+    "taskStatus": "parsed",
+    "fileCount": 3
+  },
+  "analyzeAttempt": null,
+  "pg": {
+    "task": {
+      "id": "20fec550-a414-4bf6-a180-ea0e8127b54e",
+      "revision": "0",
+      "status": "parsed",
+      "files": [
+        {
+          "name": "phase4-equipment.xlsx",
+          "status": "parsed",
+          "sha256": "d967e9094c11434c62248d7d631f454ec9375618f32ea7e73827b53c7766fb5e",
+          "dataSetId": "9e320ac1695dfc06d1545691fee46345cd38335821ea5de82c586ec2db560d98",
+          "tables": [
+            {
+              "sheet": "设备表",
+              "columns": [
+                "设备编码",
+                "设备名称",
+                "位置编码"
+              ],
+              "dataRowCount": 2
+            }
+          ]
+        },
+        {
+          "name": "phase4-equipment.docx",
+          "status": "parsed",
+          "sha256": "750e71f3d106785a61723d12419aac5786b63715484f5554fadc3e72e129a544",
+          "dataSetId": "30b241c77950eadbaa7bcccfee1d066ace2bc6d76bf92464430f0d643b2c1c67",
+          "tables": []
+        },
+        {
+          "name": "phase4-devices.pdf",
+          "status": "parsed",
+          "sha256": "7680709c54191dd9ca824288fa18677d95c323a22d8be1b3a72ca9eb4e0ac768",
+          "dataSetId": "6c4dc74f280cb5e75a8037028ae0289dbd289bcb29f69cfdb3fef4b16f4f2818",
+          "tables": []
+        }
+      ]
+    },
+    "dataset": {
+      "id": "9e320ac1695dfc06d1545691fee46345cd38335821ea5de82c586ec2db560d98",
+      "sha256": "d967e9094c11434c62248d7d631f454ec9375618f32ea7e73827b53c7766fb5e",
+      "scope": "original",
+      "tables": [
+        {
+          "sheet": "设备表",
+          "columns": [
+            "设备编码",
+            "设备名称",
+            "位置编码"
+          ],
+          "dataRowCount": 2
+        }
+      ]
+    },
+    "dataRowCount": 2,
+    "datasets": 6
+  },
+  "storage": {
+    "dir": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\.local\\phase3\\e2e\\storage",
+    "records": [
+      {
+        "workspace": "p1-e2e-2fdd2d841d",
+        "sha256": "750e71f3d106785a61723d12419aac5786b63715484f5554fadc3e72e129a544",
+        "size": 1118
+      },
+      {
+        "workspace": "p1-e2e-2fdd2d841d",
+        "sha256": "7680709c54191dd9ca824288fa18677d95c323a22d8be1b3a72ca9eb4e0ac768",
+        "size": 719
+      },
+      {
+        "workspace": "p1-e2e-2fdd2d841d",
+        "sha256": "d967e9094c11434c62248d7d631f454ec9375618f32ea7e73827b53c7766fb5e",
+        "size": 1633
+      },
+      {
+        "workspace": "p1-e2e-57e6cbb646",
+        "sha256": "038d5a84f40cc82d2f1ac626dee2d01c227db33c4ab53dc670d054e6617c407b",
+        "size": 85
+      }
+    ]
+  },
+  "kernel": {
+    "draftCount": 0,
+    "publishedCount": 1,
+    "active": {
+      "modelId": "p1-e2e-2fdd2d841d",
+      "version": "22",
+      "digest": "1a6f038deb07c7a558d128428181f9059d08f6d1565b9041bf8e1fca1780a6e5"
+    }
+  },
+  "multiFile": {
+    "checked": [
+      {
+        "name": "phase4-equipment.xlsx",
+        "format": "xlsx",
+        "sha256": "d967e9094c11434c62248d7d631f454ec9375618f32ea7e73827b53c7766fb5e",
+        "dataSetId": "9e320ac1695dfc06d1545691fee46345cd38335821ea5de82c586ec2db560d98",
+        "storedBytes": 1633,
+        "tables": 1,
+        "blocks": 0
+      },
+      {
+        "name": "phase4-equipment.docx",
+        "format": "docx",
+        "sha256": "750e71f3d106785a61723d12419aac5786b63715484f5554fadc3e72e129a544",
+        "dataSetId": "30b241c77950eadbaa7bcccfee1d066ace2bc6d76bf92464430f0d643b2c1c67",
+        "storedBytes": 1118,
+        "tables": 0,
+        "blocks": 11
+      },
+      {
+        "name": "phase4-devices.pdf",
+        "format": "pdf",
+        "sha256": "7680709c54191dd9ca824288fa18677d95c323a22d8be1b3a72ca9eb4e0ac768",
+        "dataSetId": "6c4dc74f280cb5e75a8037028ae0289dbd289bcb29f69cfdb3fef4b16f4f2818",
+        "storedBytes": 719,
+        "tables": 0,
+        "blocks": 1
+      }
+    ]
+  },
+  "ok": true
+}
