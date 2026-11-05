@@ -88,6 +88,14 @@
 - 剩余：浏览器图表抽屉“数据实例”区仍走 legacy `preview`（依赖 sources/localData/文件行证据，语义契约不含这些；需 UI+契约二次设计），`/api/ontology/modeling/preview` 现仅剩该抽屉消费，保留在 Phase 4 关停清单。
 - `dataCenterImpact` 评估：现有 `GET /api/data/assets/:id/impact` 严格 per-asset（强制 asset/dataset id，只扫该资产 mapping_runs≤201 + otherRuns≤50），**无法低成本从内核模型版本推导 BREAKING 清单**；需新只读契约（建议 `POST /api/data/impact/model` body `{modelId,version,candidateDefinition?}`，扫描 workspace 内 plan.model=目标的 mapping_runs、输出 breaking/additive/consumers/incomplete，有界+truncated）。候选定义来源、跨资产扫描上限、应用消费者扫描、权限口径待 Lead/用户决策；本轮**未实现、不伪造数字**。
 
+### 1.12 采纳写路径浏览器端到端 + 两处真实缺陷修复（2026-11-06）
+
+- **浏览器链路（task-17，隔离环境真实 Playwright，4/4 PASS）**：种子识别任务/候选 → 工作台识别面板列出任务与候选 → 勾选 → 核对采纳变更 Modal → 确认 → 命令 200 committed → 成功提示“已写入内核 draft（内部修订 1）”；截图 `phase3-adoption-01..04`。
+- **缺陷 1（面板找 active 模型）**：`RecognitionToolPanel` 用 `kernel.models({page:1,pageSize:100})`，而契约 pageSize 上限 50 → “模型目录参数无效”、候选勾选框不渲染。修复（`4a091f0e`）：有界分页 pageSize=50、最多 10 页查找 active；回归测试覆盖第 2 页 active 与请求参数。
+- **缺陷 2（命令先于镜像完成）**：命令 committed 时只写了 PG outbox intent，未同步 flush 到内核 `auto-*` draft；`model_sync_intents` 仍 pending、kernel draftCount=0，UI“已写入内核 draft”与事实不符。修复（`897224bd`）：executor 在返回 receipt 前等待 `flushModelSync()`；flush 失败拒绝 `SEMANTIC_UNAVAILABLE`（同 operationId 可重试，intent 不丢）；单测 6/6。
+- **修复后内核证据（`phase3-adoption-kernel.json`）**：outbox intent `status=applied`+`applied_at`；隔离 namespace 唯一 `auto-1` draft rev1（34 objectTypes、sections `[source,snapshot]`、候选在 typed core 与 sections 中）；active 仍 v22（不发布）；同 operationId 重放同 receipt、draft 不变；显式 `publishModel` 后 active=auto-1、catalog active=true。
+- 未验证边界：认证为 loopback fixture（本机等价）；种子候选为单对象候选（关系/语义候选采纳未跑）；`link-existing` 仍拒绝（待契约扩展）。
+
 ## 2 门禁（本轮）
 
 | 门禁 | 结果 |
