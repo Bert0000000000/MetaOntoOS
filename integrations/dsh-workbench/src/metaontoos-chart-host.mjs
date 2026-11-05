@@ -8,34 +8,26 @@ const fail=(message='图表请求无效。',code='INVALID_CHART')=>Object.assign
 const pathFail=(message='图谱路径请求无效。',code='INVALID_PATH')=>Object.assign(new Error(message),{code});
 const instanceFail=(message='对象数据查询无效。',code='INVALID_OBJECT_DATA')=>Object.assign(new Error(message),{code});
 const objectReadCodes=['PERSONAL_RUNTIME_UNAVAILABLE','PERSONAL_ACCOUNT_UNAUTHORIZED','PERSONAL_ACCOUNT_FORBIDDEN'];
-async function objectReadRejection(response,signal){
+const semanticSafeCodes=new Set([...objectReadCodes,'SEMANTIC_REVISION_CHANGED','MODEL_NOT_FOUND','SEMANTIC_UNCONFIGURED']);
+/** Stable failure categories for the data center semantic object contract; backend messages never leak. */
+async function semanticRejection(response,signal){
  let payload;try{if(response.headers.get('content-type')?.includes('application/json'))payload=await boundedJson(response.body,64*1024,signal);else await response.body?.cancel();}catch(error){if(signal.aborted)throw error;}
- return {code:objectReadCodes.includes(payload?.code)?payload.code:[401,403].includes(response.status)?'OBJECT_DATA_BUSINESS_READ_REJECTED':'OBJECT_DATA_UNAVAILABLE',status:response.status};
+ const backendCode=typeof payload?.code==='string'?payload.code:undefined;
+ const code=semanticSafeCodes.has(backendCode)?backendCode:[401,403].includes(response.status)?'OBJECT_DATA_BUSINESS_READ_REJECTED':response.status===404?'OBJECT_DATA_MODEL_NOT_FOUND':response.status===409?'OBJECT_DATA_REVISION_CHANGED':'OBJECT_DATA_UNAVAILABLE';
+ return {code,status:response.status};
 }
-function instanceSummary(data,bindings,sources){
- const local=data.localData,rawFiles=Array.isArray(local?.files)?local.files:[];
- const files=rawFiles.map(file=>({name:file.name,previewStatus:file.previewStatus,sheets:(Array.isArray(file.tables)?file.tables:[]).map(table=>{
-  // A saved sample or one page of rows never establishes the full row count.
-  const value=table.pagination?table.pagination.scope==='original'?table.pagination.totalRows:null:table.dataRowCount;
-  return {sheet:table.sheet,totalRows:Number.isSafeInteger(value)&&value>=0?value:null};
- })}));
- // Local previews enumerate adopted files, not every modeled source. A bound
- // inline/unresolved source cannot disappear from the object total as zero.
- const covered=bindings.filter(binding=>{
-  const source=sources.find(source=>source.id===binding.sourceId),entity=source?.entities?.find(entity=>entity.id===binding.sourceEntity);
-  const reference=binding.assetRef??entity?.assetRef??source?.assetRef;
-  if(source?.status!=='available'||source.mode!=='file'||!entity||reference?.provider!=='local-file'||reference.sheet&&reference.sheet!==binding.sourceEntity)return false;
-  return rawFiles.some(file=>{
-   const sameData=reference.dataSetId!==undefined?typeof reference.dataSetId==='string'&&reference.dataSetId.length>0&&reference.dataSetId===file.dataSetId:typeof reference.taskId==='string'&&reference.taskId.length>0&&typeof reference.fileId==='string'&&reference.fileId.length>0&&reference.taskId===file.taskId&&reference.fileId===file.fileId;
-   return sameData&&typeof reference.sha256==='string'&&reference.sha256===file.sha256&&file.tables?.some(table=>table.sheet===binding.sourceEntity);
-  });
- });
- const complete=local?.boundDataComplete!==false&&files.length>0&&covered.length===bindings.length&&['available','empty'].includes(data.status)&&Array.isArray(data.sources)&&data.sources.every(source=>['available','empty'].includes(source?.status)&&covered.some(binding=>binding.id===source.bindingId&&binding.sourceId===source.sourceId&&binding.sourceEntity===source.sourceEntity))&&local?.storage?.status==='available'&&local.omittedFiles===0&&Array.isArray(local.files)&&rawFiles.every((file,index)=>{
-  const sheets=files[index].sheets;
-  return file.available!==false&&file.previewStatus==='saved'&&sheets.length>0&&sheets.every(table=>table.totalRows!==null)&&(!Array.isArray(file.tableSheets)||file.tableSheets.every(sheet=>sheets.some(table=>table.sheet===sheet)));
- });
- const count=complete?files.reduce((sum,file)=>sum+file.sheets.reduce((total,table)=>total+table.totalRows,0),0):null;
- return {totalRows:Number.isSafeInteger(count)?count:null,files};
+/** Validate one `GET /api/data/semantic/objects` page before any number reaches the agent. */
+function semanticPage(value){
+ if(!value||typeof value!=='object'||Array.isArray(value)||!Array.isArray(value.items))return null;
+ const model=value.model,pagination=value.pagination;
+ if(!model||typeof model!=='object'||!modelIdPattern.test(String(model.modelId??''))||!/^[A-Za-z0-9_.-]{1,128}$/.test(String(model.version??''))||!digestPattern.test(String(model.digest??'')))return null;
+ if(!pagination||typeof pagination!=='object'||!Number.isSafeInteger(pagination.total)||pagination.total<0||pagination.total>10000000||!Number.isSafeInteger(pagination.page)||pagination.page<1||!Number.isSafeInteger(pagination.pageSize)||pagination.pageSize<1||pagination.pageSize>50)return null;
+ if(typeof value.dataRevision!=='string'||typeof value.authorizationRevision!=='string')return null;
+ return {model:{modelId:String(model.modelId),version:String(model.version),digest:String(model.digest)},total:pagination.total,page:pagination.page,pageSize:pagination.pageSize,totalPages:Number.isSafeInteger(pagination.totalPages)?pagination.totalPages:null,dataRevision:value.dataRevision,authorizationRevision:value.authorizationRevision};
+}
+/** File/sheet/row evidence is not part of the semantic object contract yet; report it as unavailable. */
+function instanceData(instances){
+ return {totalRows:instances?instances.total:null,files:[],filesAvailable:false,mode:'semantic-object',modeLabel:'数据中心语义对象契约',...(instances?{instances}:{})};
 }
 const exactArgs=(args,names)=>{if(!args||typeof args!=='object'||Array.isArray(args)||Object.keys(args).some(key=>!names.includes(key)))throw fail();};
 const modelIdPattern=/^[A-Za-z0-9_-]{1,128}$/,digestPattern=/^[a-f0-9]{64}$/;
@@ -144,7 +136,7 @@ export function registerMetaOntoOSCharts(ctx,{config,origin,bindings}){
  }));
  ctx.effect(()=>ctx.tools.register({
   name:'metaontoos_object_instances',
-  description:'查询当前账号可读对象的实际数据实例摘要：来源绑定、数据状态、文件/工作表和总行数。定义来自内核已发布 active 本体模型，实例/来源由数据中心只读提供。未绑定或未发布不等于无数据；判断对象是否有数据前应先调用本工具。只返回摘要，不返回原始行。',
+  description:'查询当前账号可读对象的实际数据实例摘要：来源绑定、数据状态与可读实例总数。定义来自内核已发布 active 本体模型，实例由数据中心语义对象契约只读提供；文件/工作表行数证据暂不在该契约中，会明确显示为不可用而不是 0。未绑定或未发布不等于无数据；判断对象是否有数据前应先调用本工具。只返回摘要，不返回原始行。',
   parameters:{type:'object',properties:{objectIds:{type:'array',items:{type:'string',pattern:'^[A-Za-z0-9_-]{1,160}$'},minItems:1,maxItems:20,uniqueItems:true}},required:['objectIds'],additionalProperties:false},
   timeoutMs:30000,
   output:{schema:{type:'object'},render:(_args,value)=>[{type:'text',text:JSON.stringify(value)}]},
@@ -158,18 +150,21 @@ export function registerMetaOntoOSCharts(ctx,{config,origin,bindings}){
    let resolved;
    try{resolved=await readActiveSnapshot(reader,binding,signal);}
    catch(error){if(signal.aborted)throw error;const code=objectReadCodes.includes(error?.code)?error.code:[401,403].includes(error?.status)?'OBJECT_DATA_BUSINESS_READ_REJECTED':'OBJECT_DATA_UNAVAILABLE';throw Object.assign(instanceFail('当前账号无法读取内核已发布的本体模型，请核对登录与业务权限。',code),error?.status===undefined?{}:{status:error.status});}
-   const snapshot=resolved.snapshot;
+   const snapshot=resolved.snapshot,modelRef=resolved.modelRef;
    const working=snapshot?.model?.working,objects=Array.isArray(working?.objects)?working.objects:[],sources=Array.isArray(snapshot?.model?.sources)?snapshot.model.sources:[];
-   // Data center ownership: instance/source facts stay behind the read-only preview contract until the
-   // dedicated data center object-data contract lands (legacy endpoint retained for Phase 4 retirement).
-   const readData=async objectId=>{
+   // Data center ownership: instances come from the read-only semantic object contract bound to the
+   // kernel active model/version. The legacy PG preview is never called as a fallback.
+   const readInstances=async objectId=>{
+    const query='?modelId='+encodeURIComponent(modelRef.modelId)+'&version='+encodeURIComponent(modelRef.version)+'&typeId='+encodeURIComponent(objectId)+'&page=1&pageSize=1';
     try{
-     const result=await fetch(config.origin+'/api/ontology/modeling/preview',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({request:{objectId,mode:'local',pagination:{page:1,pageSize:1}}}),redirect:'error',signal:AbortSignal.any([signal,AbortSignal.timeout(20000)])});
-     if(!result.ok||!result.headers.get('content-type')?.includes('application/json'))return {status:'unavailable',message:'数据预览请求被拒绝或业务服务不可用。',error:await objectReadRejection(result,signal)};
-     const data=await boundedJson(result.body,8*1024*1024,signal);await requireLive();
-     if(!data||typeof data!=='object'||Array.isArray(data))throw instanceFail();
-     return {status:data.status,message:data.message,sources:data.sources,localData:data.localData};
-    }catch(error){if(signal.aborted)throw error;return {status:'unavailable',message:'数据预览暂时不可用。',error:{code:'OBJECT_DATA_UNAVAILABLE'}};}
+     const result=await fetch(config.origin+'/api/data/semantic/objects'+query,{method:'GET',headers,redirect:'error',signal:AbortSignal.any([signal,AbortSignal.timeout(20000)])});
+     if(!result.ok||!result.headers.get('content-type')?.includes('application/json'))return {status:'unavailable',message:'数据中心语义对象契约请求被拒绝或暂不可用。',error:await semanticRejection(result,signal)};
+     const data=await boundedJson(result.body,2*1024*1024,signal);await requireLive();
+     const page=semanticPage(data);
+     if(!page)return {status:'unavailable',message:'数据中心语义对象契约响应无效。',error:{code:'OBJECT_DATA_RESPONSE_INVALID'}};
+     if(page.model.modelId!==modelRef.modelId||page.model.version!==modelRef.version||page.model.digest!==modelRef.digest)return {status:'unavailable',message:'数据中心语义对象契约返回的模型版本与当前 active 模型不一致。',error:{code:'OBJECT_DATA_MODEL_MISMATCH'}};
+     return {status:page.total===0?'empty':'available',message:page.total===0?'数据中心语义对象契约：当前 active 模型版本下没有可读实例。':`数据中心语义对象契约：共 ${page.total} 条可读实例。`,instances:page};
+    }catch(error){if(signal.aborted)throw error;return {status:'unavailable',message:'数据中心语义对象契约暂时不可用。',error:{code:'OBJECT_DATA_UNAVAILABLE'}};}
    };
    const values=[];for(const objectId of args.objectIds){
     const object=objects.find(item=>item.id===objectId);
@@ -179,11 +174,11 @@ export function registerMetaOntoOSCharts(ctx,{config,origin,bindings}){
      const source=sources.find(value=>value.id===item.sourceId);
      return {id:item.id,name:item.name,sourceId:item.sourceId,sourceName:source?.name||item.sourceId,sourceMode:source?.mode||item.assetRef?.provider||'unknown',sourceEntity:item.sourceEntity,mappings:Array.isArray(item.mappings)?item.mappings.length:0};
     });
-    const data=await readData(objectId);
-    values.push({objectId,name:object.name,key:object.key,status:data.status||'unavailable',message:data.message||'',bindings:objectBindings,data:instanceSummary(data,currentBindings,sources),...(data.error?{error:data.error}:{})});
+    const data=await readInstances(objectId);
+    values.push({objectId,name:object.name,key:object.key,status:data.status||'unavailable',message:data.message||'',bindings:objectBindings,data:instanceData(data.instances),...(data.error?{error:data.error}:{})});
    }
    await requireLive();
-   return {revision:snapshot.revision,readAt:new Date().toISOString(),provenance:{definition:'ontology-kernel:active-published-model',instances:'data-center:read-only-preview'},objects:values};
+   return {revision:snapshot.revision,readAt:new Date().toISOString(),modelRef,provenance:{definition:'ontology-kernel:active-published-model',instances:'data-center:semantic-object-contract'},objects:values};
   }
  }));
 }

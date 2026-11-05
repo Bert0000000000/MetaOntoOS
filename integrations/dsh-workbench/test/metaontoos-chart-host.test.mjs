@@ -7,10 +7,14 @@ import {registerMetaOntoOSCharts} from '../src/metaontoos-chart-host.mjs';
 const workspaceId='local-ontology',modelVersion='22',modelDigest='a'.repeat(64);
 const modelRecord=snapshot=>({definition:{modelId:workspaceId,version:modelVersion,objectTypes:[],relationTypes:[],sections:{source:snapshot.model,snapshot:{revision:snapshot.revision,updatedAt:'2026-11-06T00:00:00.000Z'}}},revision:snapshot.revision,status:'published',digest:modelDigest});
 const modelDirectory=revision=>({engine:'neo4j',dataRevision:'3',authorizationRevision:'2',items:[{modelId:workspaceId,version:modelVersion,digest:modelDigest,revision,status:'published',active:true}],pagination:{page:1,pageSize:50,total:1,totalPages:1}});
+/** One valid `GET /api/data/semantic/objects` page for the active fixture model. */
+function semanticPage({total=2,model={modelId:workspaceId,version:modelVersion,digest:modelDigest}}={}){
+ return {items:[],model,dataRevision:'3',authorizationRevision:'2',pagination:{page:1,pageSize:1,total,totalPages:Math.max(1,total)}};
+}
 /** The kernel-backed tools read the active directory first and then the immutable published revision. */
-async function fixture(t,handler,{snapshot=model,kernelFailure=null,kernelHook=null,directory=null}={}){
+async function fixture(t,handler,{snapshot=model,kernelFailure=null,kernelHook=null,directory=null,semantic=null,semanticFailure=null}={}){
  const kernelPaths=new Set(['/api/ontology/kernel/models?page=1&pageSize=50','/api/ontology/kernel/models/'+workspaceId+'/versions/'+modelVersion]);
- let kernelRequests=0;
+ let kernelRequests=0;const semanticRequests=[];
  const server=createServer((req,res)=>{
   if(req.method==='GET'&&kernelPaths.has(req.url)){
    kernelRequests++;
@@ -19,6 +23,11 @@ async function fixture(t,handler,{snapshot=model,kernelFailure=null,kernelHook=n
    if(kernelHook){void kernelHook(req,res,payload).then(handled=>{if(!handled){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(payload));}});return;}
    res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(payload));return;
   }
+  if(req.method==='GET'&&req.url.startsWith('/api/data/semantic/objects')){
+   semanticRequests.push(req.url);
+   if(semanticFailure){res.writeHead(semanticFailure.status,{'Content-Type':'application/json'});res.end(JSON.stringify(semanticFailure.body??{}));return;}
+   res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(semantic??semanticPage()));return;
+  }
   return handler(req,res);
  });
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));t.after(()=>new Promise(resolve=>server.close(resolve)));
@@ -26,7 +35,7 @@ async function fixture(t,handler,{snapshot=model,kernelFailure=null,kernelHook=n
  const ctx={agents:{get:id=>id===agent.id?agent:undefined},sessions:{get:id=>id===agent.id?session:undefined},effect:run=>run(),tools:{register:tool=>{tools.set(tool.name,tool);return()=>tools.delete(tool.name);}}};
  const bindings=createBindings(ctx,config,{verify:async()=>({user:{id:'account-a',principalId:'person-a'},expiresAt:new Date(Date.now()+60000).toISOString()})});
  registerMetaOntoOSCharts(ctx,{config,origin:'http://127.0.0.1:3103',bindings});
- return {config,ctx,tools,agent,bindings,kernelRequests:()=>kernelRequests,exec:(signal=new AbortController().signal)=>({agent,signal,callId:'call-1'})};
+ return {config,ctx,tools,agent,bindings,kernelRequests:()=>kernelRequests,semanticRequests:()=>semanticRequests.slice(),exec:(signal=new AbortController().signal)=>({agent,signal,callId:'call-1'})};
 }
 const model={schemaVersion:1,revision:4,source:'database',model:{working:{objects:[{id:'orders',name:'订单',properties:[{},{}]}],relations:[]}}};
 const pathModel={schemaVersion:1,revision:5,source:'database',model:{working:{
@@ -88,110 +97,76 @@ test('kernel without an active published workspace model fails explicitly instea
  await assert.rejects(f.tools.get('metaontoos_ontology_path').execute({from:'订单',to:'工单'},f.exec()),error=>error.code==='PATH_MODEL_UNAVAILABLE');
  await assert.rejects(f.tools.get('metaontoos_object_instances').execute({objectIds:['orders']},f.exec()),error=>error.code==='OBJECT_DATA_UNAVAILABLE');
 });
-test('object data tool reports file bindings and actual stored row totals',async t=>{
- const summaryModel={schemaVersion:1,revision:6,source:'database',model:{working:{
-  objects:[{id:'orders',name:'订单',key:'order',properties:[]}],relations:[],bindings:[{id:'binding-file-1',objectId:'orders',name:'文件来源',sourceId:'file-1',sourceEntity:'订单',sourceKey:'订单号',mappings:[{propertyId:'p1',sourceField:'订单号'}],assetRef:{provider:'local-file',taskId:'t1',fileId:'f1',sha256:'a'.repeat(64),sheet:'订单'}}],
- },sources:[{id:'file-1',name:'文件：orders.xlsx',mode:'file',status:'available',entities:[{id:'订单',name:'订单',fields:['订单号'],records:[]}]}]}};
- let previews=0;const f=await fixture(t,async(req,res)=>{
-  if(req.method==='POST'&&req.url==='/api/ontology/modeling/preview'){previews++;for await(const _chunk of req){}res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({revision:6,mode:'local',modelVersion:null,objectId:'orders',status:'available',message:'只读来源副本，按来源并列展示。',sources:[],localData:{objectId:'orders',objectName:'订单',propertyCount:0,origin:'file',omittedFiles:0,storage:{table:'metaontoos_ontology.objects',objectKey:'order',status:'available',definitionRecords:1,businessRecords:null,columns:[],fields:[]},files:[{taskId:'t1',fileId:'f1',name:'orders.xlsx',sha256:'a'.repeat(64),size:1,format:'xlsx',entry:'upload',adoptedAt:'2026-10-18T01:00:00.000Z',available:true,previewStatus:'saved',retrieval:'database',message:'读取已入库文件数据。',tables:[{sheet:'订单',headerRow:1,columnStart:1,rowCount:3,dataRowCount:2,columnCount:1,sampledRows:1,sampleLimit:2,columns:[{column:1,name:'订单号',nonEmpty:2,distinct:2,types:{}},],rows:[],pagination:{page:1,pageSize:1,totalRows:2,totalPages:2,scope:'original'}}],excerpts:[]}]}}));return;}
-  if(req.method==='POST'){for await(const _chunk of req){}}
-  res.writeHead(404);res.end();
- },{snapshot:summaryModel});
- await f.bindings.bind(f.agent.id,'session=account-a');const tool=f.tools.get('metaontoos_object_instances');
- const result=await tool.execute({objectIds:['orders']},f.exec());
- assert.equal(previews,1);
+
+const instancesModel={schemaVersion:1,revision:6,source:'database',model:{working:{
+ objects:[{id:'orders',name:'订单',key:'order',properties:[]},{id:'customers',name:'客户',key:'customer',properties:[]}],relations:[],
+ bindings:[{id:'binding-file-1',objectId:'orders',name:'文件来源',sourceId:'file-1',sourceEntity:'订单',sourceKey:'订单号',mappings:[{propertyId:'p1',sourceField:'订单号'}],assetRef:{provider:'local-file',taskId:'t1',fileId:'f1',sha256:'a'.repeat(64),sheet:'订单'}}],
+},sources:[{id:'file-1',name:'文件：orders.xlsx',mode:'file',status:'available',entities:[{id:'订单',name:'订单',fields:['订单号'],records:[]}]}]}};
+test('object instance tool reads the data center semantic object contract for the active model version',async t=>{
+ let legacy=0;const f=await fixture(t,(req,res)=>{if(req.method==='POST')legacy++;res.writeHead(404);res.end();},{snapshot:instancesModel,semantic:semanticPage({total:2})});
+ await f.bindings.bind(f.agent.id,'session=account-a');
+ const result=await f.tools.get('metaontoos_object_instances').execute({objectIds:['orders']},f.exec());
+ assert.equal(legacy,0,'legacy PG preview must never be called');
+ assert.deepEqual(f.semanticRequests(),['/api/data/semantic/objects?modelId='+workspaceId+'&version='+modelVersion+'&typeId=orders&page=1&pageSize=1']);
  assert.equal(result.revision,6);
- assert.deepEqual(result.provenance,{definition:'ontology-kernel:active-published-model',instances:'data-center:read-only-preview'});
- assert.equal(result.objects[0].name,'订单');
- assert.equal(result.objects[0].data.totalRows,2);
- assert.equal(result.objects[0].bindings[0].sourceMode,'file');
- assert.equal(tool.output.render({},result)[0].text.includes('orders.xlsx'),true);
+ assert.deepEqual(result.modelRef,{modelId:workspaceId,version:modelVersion,digest:modelDigest});
+ assert.deepEqual(result.provenance,{definition:'ontology-kernel:active-published-model',instances:'data-center:semantic-object-contract'});
+ const object=result.objects[0];
+ assert.equal(object.objectId,'orders');assert.equal(object.name,'订单');assert.equal(object.key,'order');
+ assert.equal(object.status,'available');assert.match(object.message,/数据中心语义对象契约/);
+ assert.equal(object.bindings[0].sourceMode,'file');
+ assert.equal(object.data.totalRows,2);assert.equal(object.data.mode,'semantic-object');assert.equal(object.data.filesAvailable,false);assert.deepEqual(object.data.files,[]);
+ assert.deepEqual(object.data.instances,{model:{modelId:workspaceId,version:modelVersion,digest:modelDigest},total:2,page:1,pageSize:1,totalPages:2,dataRevision:'3',authorizationRevision:'2'});
+ assert.equal(JSON.stringify(result).includes('modeling/preview'),false);
 });
-
-test('object data counts require complete evidence and distinguish unknown from truly empty',async t=>{
- const file={name:'orders.xlsx',available:true,previewStatus:'saved',retrieval:'database',tables:[{sheet:'订单',dataRowCount:5,rows:[],pagination:{page:1,pageSize:1,totalRows:5,totalPages:5,scope:'original'}}]};
- const preview={status:'available',sources:[],localData:{storage:{status:'available'},omittedFiles:0,files:[file]}};
- const cases=[
-  ['complete persisted count',preview,5],
-  ['bound range union is not proven',{...preview,localData:{...preview.localData,boundDataComplete:false}},null],
-  ['empty persisted sheet',{...preview,status:'empty',localData:{...preview.localData,files:[{...file,tables:[{sheet:'订单',dataRowCount:0,rows:[],pagination:{page:1,pageSize:1,totalRows:0,totalPages:1,scope:'original'}}]}]}},0],
-  ['file-less preview lacks affirmative empty evidence',{...preview,status:'empty',localData:{...preview.localData,files:[]}},null],
-  ['unavailable response',{status:'unavailable',message:'来源暂不可用。'},null],
-  ['unbound response',{status:'unbound',sources:[]},null],
-  ['partial source denial',{...preview,sources:[{status:'unavailable'}]},null],
-  ['partial missing fields',{...preview,sources:[{status:'missing-field'}]},null],
-  ['available source without a complete count',{...preview,sources:[{bindingId:'other-binding',sourceId:'inline',sourceEntity:'订单',status:'available',rows:[{recordId:'001',values:{}}]}]},null],
-  ['omitted files',{...preview,localData:{...preview.localData,omittedFiles:1}},null],
-  ['omitted bound sheet',{...preview,localData:{...preview.localData,files:[{...file,tableSheets:['订单','订单明细']}]}},null],
-  ['missing source evidence',{...preview,sources:undefined},null],
-  ['safe total overflow',{...preview,localData:{...preview.localData,files:[{...file,tables:[{sheet:'订单',dataRowCount:Number.MAX_SAFE_INTEGER},{sheet:'订单明细',dataRowCount:1}]}]}},null],
-  ['missing storage evidence',{...preview,localData:{omittedFiles:0,files:[file]}},null],
-  ['unavailable file',{...preview,localData:{...preview.localData,files:[file,{name:'unreadable.xlsx',previewStatus:'unavailable',tables:[]}]}},null],
-  ['sample page is not a total',{...preview,localData:{...preview.localData,files:[{...file,tables:[{sheet:'订单',dataRowCount:5,pagination:{totalRows:1,scope:'saved-sample'},rows:[{}]}]}]}},null],
-  ['sample length is not a total',{...preview,localData:{...preview.localData,files:[{...file,tables:[{sheet:'订单',rows:[{},{}]}]}]}},null],
-  ['text source lacks a row count',{...preview,localData:{...preview.localData,files:[{...file,tables:[],excerpts:[{text:'订单记录'}]}]}},null],
-  ['negative total',{...preview,localData:{...preview.localData,files:[{...file,tables:[{sheet:'订单',pagination:{totalRows:-1,scope:'original'}}]}]}},null],
-  ['complete count without pagination',{...preview,localData:{...preview.localData,files:[{...file,tables:[{sheet:'订单',dataRowCount:5,rows:[{row:1,values:['订单号']},{row:2,values:['001']}]}]}]}},5],
-  ['complete multiple sheet counts',{...preview,localData:{...preview.localData,files:[{...file,tables:[{sheet:'订单',dataRowCount:5},{sheet:'订单明细',dataRowCount:2}]}]}},7],
-  ['malformed response',null,null],
- ];
- for(const [name,data,totalRows]of cases)await t.test(name,async t=>{
-  const f=await fixture(t,async(req,res)=>{for await(const _chunk of req){}res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(data));});await f.bindings.bind(f.agent.id,'session=account-a');
-  const result=await f.tools.get('metaontoos_object_instances').execute({objectIds:['orders']},f.exec());assert.equal(result.objects[0].data.totalRows,totalRows);
+test('empty semantic page is affirmative and every requested object is read independently',async t=>{
+ const f=await fixture(t,(_req,res)=>{res.writeHead(500);res.end();},{snapshot:instancesModel,semantic:semanticPage({total:0})});
+ await f.bindings.bind(f.agent.id,'session=account-a');
+ const result=await f.tools.get('metaontoos_object_instances').execute({objectIds:['orders','customers']},f.exec());
+ assert.equal(f.semanticRequests().length,2);
+ for(const object of result.objects){
+  assert.equal(object.status,'empty');assert.equal(object.data.totalRows,0);assert.equal(object.data.instances.total,0);assert.match(object.message,/没有可读实例/);
+ }
+});
+test('semantic contract failures stay explicit and never fall back to the legacy preview',async t=>{
+ for(const [status,code,want]of [
+  [503,'PERSONAL_RUNTIME_UNAVAILABLE','PERSONAL_RUNTIME_UNAVAILABLE'],
+  [401,'PERSONAL_ACCOUNT_UNAUTHORIZED','PERSONAL_ACCOUNT_UNAUTHORIZED'],
+  [403,'PERSONAL_ACCOUNT_FORBIDDEN','PERSONAL_ACCOUNT_FORBIDDEN'],
+  [403,'FORBIDDEN','OBJECT_DATA_BUSINESS_READ_REJECTED'],
+  [404,'MODEL_NOT_FOUND','MODEL_NOT_FOUND'],
+  [409,'SEMANTIC_REVISION_CHANGED','SEMANTIC_REVISION_CHANGED'],
+  [503,'SEMANTIC_UNCONFIGURED','SEMANTIC_UNCONFIGURED'],
+  [500,'sensitive-debug-value','OBJECT_DATA_UNAVAILABLE'],
+ ])await t.test(code,async t=>{
+  let legacy=0;const f=await fixture(t,(req,res)=>{if(req.method==='POST')legacy++;res.writeHead(404);res.end();},{snapshot:instancesModel,semanticFailure:{status,body:{code,message:'sensitive-debug-value'}}});
+  await f.bindings.bind(f.agent.id,'session=account-a');
+  const result=await f.tools.get('metaontoos_object_instances').execute({objectIds:['orders']},f.exec());
+  const object=result.objects[0];
+  assert.equal(object.status,'unavailable');assert.equal(object.data.totalRows,null);assert.deepEqual(object.error,{code:want,status});
+  assert.equal(legacy,0,'legacy PG preview must never be called');
+  assert.equal(JSON.stringify(result).includes('sensitive-debug-value'),false);
  });
 });
-
-test('object data preview keeps safe failure categories without exposing backend messages',async t=>{
- for(const [httpStatus,code,want]of [[503,'PERSONAL_RUNTIME_UNAVAILABLE','PERSONAL_RUNTIME_UNAVAILABLE'],[401,'PERSONAL_ACCOUNT_UNAUTHORIZED','PERSONAL_ACCOUNT_UNAUTHORIZED'],[403,'PERSONAL_ACCOUNT_FORBIDDEN','PERSONAL_ACCOUNT_FORBIDDEN'],[403,'FORBIDDEN','OBJECT_DATA_BUSINESS_READ_REJECTED'],[500,'sensitive-debug-value','OBJECT_DATA_UNAVAILABLE']])await t.test(code,async t=>{
-  const f=await fixture(t,async(req,res)=>{for await(const _chunk of req){}res.writeHead(httpStatus,{'Content-Type':'application/json'});res.end(JSON.stringify({code,message:'sensitive-debug-value'}));});await f.bindings.bind(f.agent.id,'session=account-a');
-  const result=await f.tools.get('metaontoos_object_instances').execute({objectIds:['orders']},f.exec());const object=result.objects[0];assert.equal(object.status,'unavailable');assert.equal(object.data.totalRows,null);assert.deepEqual(object.error,{code:want,status:httpStatus});assert.equal(JSON.stringify(result).includes('sensitive-debug-value'),false);
- });
+test('semantic response must be a validated page bound to the active model version',async t=>{
+ const mismatch=await fixture(t,(_req,res)=>{res.writeHead(404);res.end();},{snapshot:instancesModel,semantic:semanticPage({total:2,model:{modelId:workspaceId,version:modelVersion,digest:'b'.repeat(64)}})});
+ await mismatch.bindings.bind(mismatch.agent.id,'session=account-a');
+ let result=await mismatch.tools.get('metaontoos_object_instances').execute({objectIds:['orders']},mismatch.exec());
+ assert.deepEqual(result.objects[0].error,{code:'OBJECT_DATA_MODEL_MISMATCH'});assert.equal(result.objects[0].data.totalRows,null);
+ const malformed=await fixture(t,(_req,res)=>{res.writeHead(404);res.end();},{snapshot:instancesModel,semantic:{items:[],model:{modelId:workspaceId,version:modelVersion,digest:modelDigest}}});
+ await malformed.bindings.bind(malformed.agent.id,'session=account-a');
+ result=await malformed.tools.get('metaontoos_object_instances').execute({objectIds:['orders']},malformed.exec());
+ assert.deepEqual(result.objects[0].error,{code:'OBJECT_DATA_RESPONSE_INVALID'});assert.equal(result.objects[0].data.totalRows,null);
 });
-
+test('an object absent from the active model is reported without an instance query',async t=>{
+ const f=await fixture(t,(_req,res)=>{res.writeHead(404);res.end();},{snapshot:instancesModel});
+ await f.bindings.bind(f.agent.id,'session=account-a');
+ const result=await f.tools.get('metaontoos_object_instances').execute({objectIds:['roadmap']},f.exec());
+ assert.equal(result.objects[0].status,'missing');assert.equal(result.objects[0].data,null);assert.deepEqual(result.objects[0].bindings,[]);
+ assert.equal(f.semanticRequests().length,0);
+});
 test('object data definition denial keeps proven account/runtime categories and safe text',async t=>{
  const f=await fixture(t,(_req,res)=>{res.writeHead(500);res.end();},{kernelFailure:{status:403,body:{code:'PERSONAL_RUNTIME_UNAVAILABLE',message:'sensitive-debug-value'}}});
  await f.bindings.bind(f.agent.id,'session=account-a');
  await assert.rejects(f.tools.get('metaontoos_object_instances').execute({objectIds:['orders']},f.exec()),error=>error.code==='PERSONAL_RUNTIME_UNAVAILABLE'&&error.status===403&&!error.message.includes('sensitive-debug-value'));
-});
-test('object data instance source is labelled as data center read-only preview',async t=>{
- const f=await fixture(t,async(req,res)=>{for await(const _chunk of req){}res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({status:'empty',sources:[],localData:{storage:{status:'available'},omittedFiles:0,files:[]}}));});
- await f.bindings.bind(f.agent.id,'session=account-a');
- const result=await f.tools.get('metaontoos_object_instances').execute({objectIds:['orders']},f.exec());
- assert.equal(JSON.stringify(result).includes('data-center:read-only-preview'),true);
- assert.equal(result.objects[0].data.totalRows,null);
-});
-
-test('object data total requires coverage of every current binding, including file-less and mixed sources',async t=>{
- const reference={provider:'local-file',taskId:'t1',fileId:'f1',dataSetId:'dataset-1',sha256:'a'.repeat(64),sheet:'订单'};
- const fileBinding={id:'binding-file',objectId:'orders',name:'文件来源',sourceId:'file-1',sourceEntity:'订单',sourceKey:'订单号',mappings:[{propertyId:'p1',sourceField:'订单号'}],assetRef:reference};
- const fileSource={id:'file-1',name:'文件：orders.xlsx',mode:'file',status:'available',entities:[{id:'订单',name:'订单',fields:['订单号'],records:[],assetRef:reference}],assetRef:{...reference,sheet:''}};
- const inlineBinding={...fileBinding,id:'binding-inline',sourceId:'inline-1',assetRef:undefined};
- const inlineSource={id:'inline-1',name:'登记订单',mode:'inline',status:'available',entities:[{id:'订单',name:'订单',fields:['订单号'],records:[{'订单号':'001'},{'订单号':'002'}]}]};
- const storage={table:'metaontoos_ontology.objects',objectKey:'order',status:'available',definitionRecords:1,businessRecords:null,columns:[],fields:[]};
- const fileless={revision:4,mode:'local',modelVersion:null,objectId:'orders',status:'empty',message:'本体字段已入库，尚无文件数据行。',sources:[],localData:{objectId:'orders',objectName:'订单',propertyCount:0,origin:'unknown',storage,files:[],omittedFiles:0}};
- const file={...reference,name:'orders.xlsx',available:true,previewStatus:'saved',retrieval:'database',tableSheets:['订单'],tables:[{sheet:'订单',dataRowCount:0,rows:[],pagination:{page:1,pageSize:1,totalRows:0,totalPages:1,scope:'original'}}]};
- const emptyFile={...fileless,localData:{...fileless.localData,origin:'file',files:[file]}};
- const fiveRows={...emptyFile,status:'available',localData:{...emptyFile.localData,files:[{...file,tables:[{sheet:'订单',dataRowCount:5,rows:[],pagination:{page:1,pageSize:1,totalRows:5,totalPages:5,scope:'original'}}]}]}};
- const cases=[
-  ['inline records absent from local file preview',[inlineBinding],[inlineSource],fileless,null],
-  ['unresolved file binding absent from local file preview',[fileBinding],[fileSource],fileless,null],
-  ['mixed file and inline bindings',[fileBinding,inlineBinding],[fileSource,inlineSource],fiveRows,null],
-  ['unresolved second file binding',[fileBinding,{...fileBinding,id:'missing-binding',sourceId:'missing-file',assetRef:{...reference,taskId:'t2',fileId:'f2',dataSetId:'dataset-2'}}],[fileSource,{...fileSource,id:'missing-file'}],fiveRows,null],
-  ['available non-file preview source lacks a full count',[fileBinding,inlineBinding],[fileSource,inlineSource],{...fiveRows,sources:[{bindingId:'binding-inline',sourceId:'inline-1',sourceEntity:'订单',status:'available',rows:[{recordId:'001',values:{p1:'001'}}]}]},null],
-  ['matching complete persisted empty sheet',[fileBinding],[fileSource],emptyFile,0],
-  ['matching complete persisted populated sheet',[fileBinding],[fileSource],fiveRows,5],
-  ['same sheet with different file identity',[{...fileBinding,assetRef:{...reference,taskId:'t2',fileId:'f2',dataSetId:'dataset-2'}}],[fileSource],fiveRows,null],
-  ['same file with different checksum',[{...fileBinding,assetRef:{...reference,sha256:'b'.repeat(64)}}],[fileSource],fiveRows,null],
-  ['same upload but different dataset scope',[{...fileBinding,assetRef:{...reference,dataSetId:'different-range'}}],[fileSource],fiveRows,null],
-  ['canonical dataset shared by upload aliases',[{...fileBinding,assetRef:{...reference,taskId:'old-task',fileId:'old-file'}}],[fileSource],emptyFile,0],
-  ['disabled registered source',[fileBinding],[{...fileSource,status:'unavailable'}],fiveRows,null],
-  ['file reference without checksum',[{...fileBinding,assetRef:{...reference,sha256:undefined}}],[fileSource],fiveRows,null],
-  ['file reference from bound entity',[{...fileBinding,assetRef:undefined}],[fileSource],emptyFile,0],
- ];
- for(const [name,bindings,sources,preview,total]of cases)await t.test(name,async t=>{
-  const snapshot={...model,model:{...model.model,working:{...model.model.working,bindings},sources}};
-  const f=await fixture(t,async(req,res)=>{if(req.method==='POST'){let raw='';for await(const part of req)raw+=part;assert.deepEqual(JSON.parse(raw),{request:{objectId:'orders',mode:'local',pagination:{page:1,pageSize:1}}});}res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(preview));},{snapshot});
-  await f.bindings.bind(f.agent.id,'session=account-a');
-  const result=await f.tools.get('metaontoos_object_instances').execute({objectIds:['orders']},f.exec());assert.equal(result.objects[0].data.totalRows,total);assert.equal(result.objects[0].bindings.length,bindings.length);
- });
 });
