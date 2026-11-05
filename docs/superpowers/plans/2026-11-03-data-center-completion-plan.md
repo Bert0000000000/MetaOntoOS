@@ -552,7 +552,7 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 
 **合并：** PR #27 → merge `679bb510`（经用户授权，账单停摆期间合并）；Lead 在合并内容上复跑：backend typecheck 0、质量域 10/10、真库质量+契约+repository 38/38、全量 448/446 pass（2 个既有专用库守卫）、frontend 587/587 + build、宿主 570 pass/0 fail/1 skip。
 
-### R3d-lite（2026-11-05，分支 `feat/r3d-slo`，待合并；CI 待账单恢复）
+### R3d-lite（2026-11-05，PR #28，分支 `feat/r3d-slo`，待合并；CI 待账单恢复）
 
 **分支：** `feat/r3d-slo`（基线 `main` = `5ef7b412`）。范围：T3.3 资产级 SLO（freshness / volume / schema / quality 配置、评估、最近结果与有界历史、breach 指标与告警、工作台详情与编辑弹窗）；**无迁移**。SLO 配置与最近评估/历史存 `integration_datasets.payload`；独立 `asset_slo` / `slo_evaluation` 表留 R3e。
 
@@ -568,4 +568,4 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 
 **边界：** payload 版没有独立 SLO/评估表，只保留最近一次 + 20 条历史，不能跨数据集查询或做长期趋势；无调度自动评估，运行/质量/契约变化后需显式重评；摘要 `stale` 只反映阈值变化；schema 不向前回退到更早运行；freshness 不使用数据集 `updatedAt`；volume 使用运行物化总行数；SLO 不阻断同步（阻断仍由 qualityPolicy 与契约门禁负责）；`unknown` 不产生 breach 指标。详见 `docs/development/2026-11-05-r3d-slo.md`。
 
-**提交：** `fb71a564`（配置）、`154f84fe`（评估/指标/告警）、`e361e3e8`（工作台）。PR 待创建。
+**提交：** `fb71a564`（配置）、`154f84fe`（评估/指标/告警）、`e361e3e8`（工作台）、`f6f91ecc`（文档）。**PR #28** 待合并；CI 待账单恢复。
