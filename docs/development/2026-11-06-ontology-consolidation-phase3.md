@@ -166,6 +166,14 @@
 - 测试：纯 planner 证明（selection 翻译、追加位置、skip、重复 relation key→CANDIDATE_CONFLICT、重复 semantic id→INVALID_CANDIDATE、端点缺失拒绝）+ opt-in 隔离 E2E；真实运行 **5/5 pass**：经生产 `OntologyKernelService.execute` committed、outbox applied、唯一 auto-* draft（objectTypes 不变、relationTypes 含新关系、semantics draft 落 sections、skip 不落）、active 不变、同 operationId 幂等；失败路径稳定拒绝且不增 intent/draft。
 - 缺口：semantic 形状错误未映射稳定码（会退化为 KERNEL_UNAVAILABLE）、metric inputConcepts 引用完整性无 planner 级校验、relation 端点缺失拒绝码非单一稳定码；建议后续统一 planner 前置校验。
 
+### 1.23 link-existing 多来源浏览器验收（commit `02df4f8e`）
+
+- 任务种子扩展 2 个已解析文件/工作表（phase4-orders.csv/CSV、phase4-orders-q2.csv/Q2，各含 id/name/status+表头证据），一次真实 `POST /api/data/registrations` 登记双来源（sourceId file-bbbb…/file-cccc…），active v22。
+- 浏览器：link 模式选择 2 个来源各自来源标识+映射 → 预检 0 issue → 确认提交 **HTTP 200 committed rev2**（payload sources.length=2）→ 成功提示；pageErrors/consoleErrors/failedResponses 全空。
+- 内核/DB：intents rev1（双来源登记）/rev2（多来源采纳）均 applied；唯一 `auto-1` draft rev2，sections 保留、**objectTypes 仍 33（不新增）**、target 获 **2 条 binding**（CSV/Q2 各自 sourceKey id+mapping）、active 仍 v22、**同 operationId 幂等**（receipt/draft/绑定/PG revision/adoption 记录数均不变）。
+- 迭代发现（非产品缺陷）：首轮两来源 id 值重复导致产品按 `LINK_IDENTITY_INVALID` 正确拒绝；第二个来源 id 改 3/4 后成功——正向保护有效。
+- 未验证：3+ 来源、多候选同时 link、link-existing 失败分支浏览器端、真实上传解析链路；未发布 draft。
+
 ## 2 门禁（本轮）
 
 | 门禁 | 结果 |

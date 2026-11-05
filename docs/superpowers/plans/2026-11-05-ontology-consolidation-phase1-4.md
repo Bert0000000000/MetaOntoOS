@@ -57,7 +57,8 @@
 | Phase 3 relation/semantic 采纳验证 | ✅ 2026-11-06 | commit `01e9f21d`：planner 支持 relation/semantic create+skip；隔离 E2E **5/5 pass**（唯一 auto draft/关系进 typed core/语义进 sections/active 不变/幂等）；3 个稳定码缺口待统一 planner |
 | Phase 3 影响摘要 AI 消费者决策 | ✅ 2026-11-06 | commit `c3971e33`：AI 工具/数字员工无持久化 model/version 引用，本阶段不计入 BREAKING（不伪造 0 风险）；后续有引用时扩展 `kind:'ai-tool'` |
 | Phase 4 旧路由清理 | ✅ 2026-11-06 | commit `1f1be383`：删除 `/mirror`、`/modeling/local-sources` HTTP 路由+宿主管道，保留内部方法；聚焦真库 7/7、host 549 pass/1 skip；`GET /model` 仅 archive、旧写 410 留周期 |
-| Phase 3 待办 | ⏳ | link-existing 多来源浏览器 E2E（task-35 进行中）、真实上传解析链路、planner 稳定码统一 |
+| Phase 3 link-existing 多来源浏览器 | ✅ 2026-11-06 | commit `02df4f8e`：2 个已登记来源/工作表 → 浏览器提交 **200 committed**，唯一 auto-1 draft、objectTypes 仍 33、bindings 35→37、active 不变、同 operationId 幂等；重复 id 被 LINK_IDENTITY_INVALID 正确拒绝 |
+| Phase 3 待办 | ⏳ | 3+ 来源/多候选同时 link/link 失败分支浏览器、真实上传解析链路、planner 稳定码统一 |
 | Phase 4 旧数据只读归档导出/校验 | ✅ 2026-11-06 | `backend/src/ontology-kernel/legacy-archive.ts` + `export/verify-legacy-ontology-archive.ts` + 5/5 单测；固定实例真实只读导出 14 表（model_history 23/model_history…）并校验通过（行数/digest/sha256/内核 active 全一致）。详见 [Phase 4 记录](../development/2026-11-06-ontology-consolidation-phase4.md) |
 | Phase 4 退役默认（legacyModeling=retired） | ✅ 2026-11-06 | commit `8434bdff`：缺省 retired + 20 个测试夹具显式 writable + api 缺省 410/读保留用例；backend typecheck 0、legacy-mode 4/4、一次性库聚焦 **72/72**；显式 writable 仍可用于回滚演练 |
 | Phase 4 回滚演练 R1/R2/R3 | ✅ 2026-11-06 | commit `8d3b0bb2`：`ontology-rollback-drill.test.ts` 隔离证据 **5/5 pass**（R1 readonly/retired 读保留+写 410；R2 activateModel 回退 active、不增修订、catalog 消费方读回旧版；R3 restoreSnapshotFromKernel 重建 PG 快照并可通过 PG-only load 读回，幂等）；一次性库+隔离 namespace，固定实例零写 |
