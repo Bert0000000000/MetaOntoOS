@@ -147,7 +147,7 @@ test('notifications use the real disposable database',async t=>{
    server.setRecords('ok');
    const changedCheck=await service.runQualityCheck(datasetId,{revision:(await service.getDataset(datasetId)).dataset.revision});
    assert.equal(changedCheck.status,'failed');
-   rows=await admin`select dedupe_key from metaontoos_data.notifications where workspace_id=${scope} and kind='quality-failed'` as unknown as {dedupe_key:string}[];
+   rows=await admin`select detail,dedupe_key from metaontoos_data.notifications where workspace_id=${scope} and kind='quality-failed'` as unknown as {detail:any;dedupe_key:string}[];
    assert.equal(rows.length,2);assert.notEqual(rows[0]!.dedupe_key,rows[1]!.dedupe_key);
   });
 

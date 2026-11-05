@@ -134,7 +134,9 @@ test('integration routes forward exact business requests with only the host toke
   ['/integration/datasets/'+dataset+'/slo-evaluations','GET'],
   ['/integration/datasets/'+dataset+'/slo-evaluations','POST',{revision:1}],
   ['/integration/runs?page=1&pageSize=20&datasetId='+dataset+'&status=succeeded','GET'],
-  ['/integration/runs/'+run,'GET'],['/integration/runs/'+run+'/cancel','POST',{revision:1}],['/integration/runs/'+run+'/resume','POST',{revision:1}],
+  ['/integration/runs/'+run,'GET'],['/integration/runs/'+run+'/evidence','GET'],
+  ['/integration/backfills?page=1&pageSize=20','GET'],
+  ['/integration/runs/'+run+'/cancel','POST',{revision:1}],['/integration/runs/'+run+'/resume','POST',{revision:1}],
   ['/integration/imports','POST',{requestId,files:[{name:'orders.csv',base64:Buffer.from('id\nA1').toString('base64')}]}],
  ];
  for(const [path,method,value]of routes){
@@ -225,7 +227,10 @@ test('integration run list accepts only bounded dataset and status scope',async 
  const f=await fixture(t);f.respond(200,JSON.stringify({items:[],page:1,pageSize:20,total:0}));
  assert.equal((await f.get('/integration/runs?page=1&pageSize=20&datasetId='+dataset+'&status=succeeded')).status,200);
  for(const query of ['?page=0','?pageSize=51','?datasetId=bad','?status=bogus','?workspaceId=x','?page=1&page=2','?datasetId='+dataset+'&pageSize=0'])assert.equal((await f.get('/integration/runs'+query)).status,400,query);
- assert.equal(f.seen.length,1);
+ assert.equal((await f.get('/integration/backfills?page=1&pageSize=50')).status,200);
+ for(const query of ['?page=0','?pageSize=51','?datasetId='+dataset,'?workspaceId=x'])assert.equal((await f.get('/integration/backfills'+query)).status,400,query);
+ assert.equal((await f.get('/integration/runs/'+run+'/evidence?limit=1')).status,400);
+ assert.equal(f.seen.length,2,'only the run list and cross-dataset backfill list reach the upstream');
 });
 test('integration rejects unsupported methods, identities and paths before any upstream request',async t=>{
  const f=await fixture(t);

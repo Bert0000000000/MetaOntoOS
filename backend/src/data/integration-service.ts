@@ -105,6 +105,7 @@ export class DataIntegrationServiceImpl implements DataIntegrationService {
  createBackfill:DataIntegrationService['createBackfill']=async(id,input)=>{const backfill=await this.backfillStore.create(id,input);if(backfill.state==='queued')this.scheduleBackfill(backfill.id);return backfill;};
  getBackfill:DataIntegrationService['getBackfill']=id=>this.backfillStore.get(id);
  backfills:DataIntegrationService['backfills']=(id,query)=>this.backfillStore.list(id,query??{});
+ allBackfills:DataIntegrationService['allBackfills']=(query={})=>this.backfillStore.listAll(query);
  retryBackfill:DataIntegrationService['retryBackfill']=async id=>{const backfill=await this.backfillStore.retry(id);this.scheduleBackfill(backfill.id);return backfill;};
  // OpenLineage outbox: list/detail/export are read-only, replay is an explicit write action.
  events:DataIntegrationService['events']=(query={})=>this.eventStore.list(query);
@@ -124,6 +125,7 @@ export class DataIntegrationServiceImpl implements DataIntegrationService {
  sloEvaluations:DataIntegrationService['sloEvaluations']=id=>this.repo.sloEvaluations(id);
  importFiles:DataIntegrationService['importFiles']=(input,signal)=>this.repo.importFiles(input,signal);
  getRun:DataIntegrationService['getRun']=async id=>{integrationUuid(id);await this.runStore.getRun(id);await this.repo.recoverExpiredRuns();return this.runStore.getRun(id);};
+ runEvidence:DataIntegrationService['runEvidence']=id=>this.runStore.evidence(id);
  inspectSource:DataIntegrationService['inspectSource']=async(id,input,signal)=>{
   integrationUuid(id);integrationObject(input,['revision']);const revision=integrationRevision(input.revision),admitted=await this.repo.inspectionSource(id,revision);
   if(admitted.source.connector?.type!=='http-json')throw new DomainError('此来源不是 HTTP 连接器，请使用数据库来源检查接口。',422,'DATA_CONNECTOR_MISMATCH');

@@ -60,6 +60,8 @@ export function dataIntegrationController(resolve:(request:any)=>DataIntegration
   @Get('datasets/:id/partitions') partitions(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>){return resolve(r).partitions(id,pagedQuery(q,100,'分区列表'));}
   @Post('datasets/:id/backfills') @HttpCode(200) createBackfill(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>,@Body() input:any){noQuery(q);return resolve(r).createBackfill(id,input);}
   @Get('datasets/:id/backfills') backfills(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>){return resolve(r).backfills(id,pagedQuery(q,50,'回填列表'));}
+  /** Cross-dataset backfill list for the run center; literal route before `backfills/:id`. */
+  @Get('backfills') allBackfills(@Req() r:any,@Query() q:Record<string,unknown>){return resolve(r).allBackfills!(pagedQuery(q,50,'回填列表'));}
   @Get('backfills/:id') getBackfill(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>){noQuery(q);return resolve(r).getBackfill(id);}
   @Post('backfills/:id/retry') @HttpCode(200) retryBackfill(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>,@Body() input:any){noQuery(q);return resolve(r).retryBackfill(id,input??{});}
   @Post('backfills/:id/cancel') @HttpCode(200) cancelBackfill(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>,@Body() input:any){noQuery(q);return resolve(r).cancelBackfill(id,input??{});}
@@ -74,6 +76,7 @@ export function dataIntegrationController(resolve:(request:any)=>DataIntegration
   @Get('events/:id') event(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>){noQuery(q);return resolve(r).event(id);}
   @Post('events/:id/replay') @HttpCode(200) replayEvent(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>){noQuery(q);return resolve(r).replayEvent(id);}
   @Get('runs') listRuns(@Req() r:any,@Query() q:Record<string,unknown>){return resolve(r).runs(runsQuery(q));}
+  @Get('runs/:id/evidence') runEvidence(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>){noQuery(q);return resolve(r).runEvidence!(id);}
   @Get('runs/:id') getRun(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>){noQuery(q);return resolve(r).getRun(id);}
   @Post('runs/:id/cancel') @HttpCode(200) cancel(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>,@Body() input:any){noQuery(q);return resolve(r).cancelRun(id,input);}
   @Post('runs/:id/resume') @HttpCode(200) resume(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>,@Body() input:any){noQuery(q);return resolve(r).resumeRun(id,input);}

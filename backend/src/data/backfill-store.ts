@@ -69,6 +69,16 @@ export class BackfillStore extends IntegrationStore {
     integrationUuid(id);
     return this.transaction('read',async tx=>backfillView(await this.locked(tx,id,false)));
   }
+  /** Cross-dataset run-center view; bounded like the per-dataset list and never joins business rows. */
+  listAll(query:{page?:number;pageSize?:number}={}):Promise<DataBackfillList>{
+    const page=query.page??1,pageSize=query.pageSize??20;
+    if(!Number.isSafeInteger(page)||page<1||page>1000000||!Number.isSafeInteger(pageSize)||pageSize<1||pageSize>50)integrationInvalid('回填列表分页参数无效。');
+    return this.transaction('read',async tx=>{
+      const [count]=rows<{total:number}>(await tx.execute(sql`select count(*)::int as total from metaontoos_data.backfill_requests where workspace_id=${this.config.workspaceId}`));
+      const result=rows<BackfillRow>(await tx.execute(sql`select * from metaontoos_data.backfill_requests where workspace_id=${this.config.workspaceId} order by created_at desc,id desc limit ${pageSize} offset ${(page-1)*pageSize}`));
+      return {items:result.map(backfillView),page,pageSize,total:count!.total};
+    });
+  }
   list(datasetId:string,query:{page?:number;pageSize?:number}={}):Promise<DataBackfillList>{
     integrationDatasetId(datasetId);const page=query.page??1,pageSize=query.pageSize??20;
     if(!Number.isSafeInteger(page)||page<1||page>1000000||!Number.isSafeInteger(pageSize)||pageSize<1||pageSize>50)integrationInvalid('回填列表分页参数无效。');

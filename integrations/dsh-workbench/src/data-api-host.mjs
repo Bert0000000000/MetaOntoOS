@@ -33,11 +33,13 @@ const integrationRoutes=[
  [/^\/integration\/datasets\/[a-f0-9]{64}\/rows$/,['GET'],'integrationRows'],
  [/^\/integration\/datasets\/[a-f0-9]{64}\/partitions$/,['GET'],'integrationPartitions'],
  [/^\/integration\/datasets\/[a-f0-9]{64}\/backfills$/,['GET','POST'],'integrationBackfills'],
+ [/^\/integration\/backfills$/,['GET'],'integrationBackfills'],
  [new RegExp('^/integration/backfills/'+uuid+'$'),['GET']],
  [new RegExp('^/integration/backfills/'+uuid+'/(?:retry|cancel)$'),['POST'],'integrationBackfillAction'],
  [/^\/integration\/datasets\/[a-f0-9]{64}\/quality-checks$/,['GET','POST']],
  [/^\/integration\/datasets\/[a-f0-9]{64}\/slo-evaluations$/,['GET','POST']],
  [/^\/integration\/runs$/,['GET'],'integrationRuns'],
+ [new RegExp('^/integration/runs/'+uuid+'/evidence$'),['GET']],
  [new RegExp('^/integration/runs/'+uuid+'$'),['GET']],
  [new RegExp('^/integration/runs/'+uuid+'/(?:cancel|resume)$'),['POST']],
  // OpenLineage outbox: bounded list/export and one fixed replay action. Export is matched before
