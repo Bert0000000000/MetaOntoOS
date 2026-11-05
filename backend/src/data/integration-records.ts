@@ -1,6 +1,6 @@
 import {createHash,randomBytes} from 'node:crypto';
 import {DomainError} from '../ontology/domain.ts';
-import type {DataConnectorCapability,DataConnectorRef,DataContractComparison,DataDataset,DataDatasetContract,DataDatasetInput,DataDatasetSchema,DataHttpSource,DataHttpSourceInput,DataHttpField,DataIncrementalCheckpoint,DataIncrementalConfig,DataIntegrationRun,DataPostgresCheck,DataPostgresSelection,DataPostgresSource,DataPostgresSourceInput,DataQualityCheck,DataQualityPolicy,DataQualityRule,DataSchemaDriftReport,DataSourceCheck,DataSloEvaluation} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
+import type {DataConnectorCapability,DataConnectorRef,DataContractComparison,DataDataset,DataDatasetContract,DataDatasetInput,DataDatasetSchema,DataHttpSource,DataHttpSourceInput,DataHttpField,DataIncrementalCheckpoint,DataIncrementalConfig,DataIntegrationRun,DataPostgresCheck,DataPostgresSelection,DataPostgresSource,DataPostgresSourceInput,DataQualityCheck,DataQualityPolicy,DataQualityRule,DataSchemaDriftReport,DataSourceCheck,DataSourceOperation,DataSourceOperationReceipt,DataSloEvaluation} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
 import type {DataColumn} from '../../../frontend/packages/workbench/src/contracts/data.ts';
 import {connectorRef,sourceCapability,sourceConnectorType} from './connector-capabilities.ts';
 import {summarizeQualityCheck} from './dataset-quality.ts';
@@ -17,7 +17,7 @@ export function integrationObject(value:unknown,keys:string[]):Record<string,unk
 export function integrationUuid(value:unknown):string{if(typeof value!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(value))integrationInvalid('请求或来源标识格式无效。');return value as string;}
 export function integrationDatasetId(value:unknown):string{if(typeof value!=='string'||!/^[a-f0-9]{64}$/.test(value))integrationInvalid('数据集标识格式无效。');return value as string;}
 export function integrationRevision(value:unknown):number{if(!Number.isSafeInteger(value)||Number(value)<0)integrationInvalid('修订号格式无效。');return Number(value);}
-export type SourcePayload=(DataHttpSourceInput|DataPostgresSourceInput)&{check?:DataSourceCheck|DataPostgresCheck|null;connector?:DataConnectorRef;capabilities?:DataConnectorCapability};
+export type SourcePayload=(DataHttpSourceInput|DataPostgresSourceInput)&{check?:DataSourceCheck|DataPostgresCheck|null;connector?:DataConnectorRef;capabilities?:DataConnectorCapability;operations?:DataSourceOperation[];operationReceipts?:DataSourceOperationReceipt[];operationReceiptsEvicted?:number};
 export interface SourceRow {id:string;revision:string|number;payload:SourcePayload;created_at:Date|string;updated_at:Date|string;creation_fingerprint?:string}
 /** Request-only control keys never enter the stored payload; the derived contract does. */
 export type DatasetStoredInput=Omit<DataDatasetInput,'contract'|'acknowledgeBreakingContract'|'contractApprovalReason'>;
@@ -39,9 +39,19 @@ export interface RunSnapshot {source:DataHttpSource|DataPostgresSource;fields:Da
 export interface RunIncrementalEvidence {from:DataIncrementalCheckpoint;to:DataIncrementalCheckpoint|null;rows:number;checkpoint:DataIncrementalCheckpoint|null;cursor:string|null}
 export interface RunCheckpoint {index:number;cursor:string|null;seenCursors:string[];columns:DataColumn[];done?:boolean;baseRunId?:string|null;baseRows?:number;createdAgainstRunId?:string|null;incremental?:RunIncrementalEvidence;drift?:DataSchemaDriftReport;contract?:DataContractComparison}
 export interface RunRow {id:string;dataset_id:string;request_id:string;request_fingerprint:string;revision:string|number;kind:'sync'|'query';status:DataIntegrationRun['status'];actor_id:string;source_revision:string|number;dataset_revision:string|number;credential_version:string|number|null;snapshot:RunSnapshot;checkpoint:RunCheckpoint;attempt:number;page_count:number;row_count:number;total_bytes:number;response_bytes:number;elapsed_ms:number;complete:boolean;error:DataIntegrationRun['error'];resumable:boolean;cancel_requested:boolean;started_at:Date|string;finished_at:Date|string|null;lease_owner:string;lease_until:Date|string;attempt_deadline:Date|string}
+/** Bounded counts only; receipt bodies never enter the list/detail view. */
+function operationSummary(payload:SourcePayload):DataHttpSource['operationSummary']{
+ const operations=Array.isArray(payload.operations)?payload.operations.length:0,receipts=Array.isArray(payload.operationReceipts)?payload.operationReceipts:[];
+ if(!operations&&!receipts.length)return undefined;
+ const unknown=receipts.filter(receipt=>receipt?.status==='unknown').length;
+ const times=receipts.map(receipt=>Date.parse(String(receipt?.finishedAt??''))).filter(Number.isFinite);
+ return {operations,receipts:receipts.length,unknownReceipts:unknown,lastReceiptAt:times.length?new Date(Math.max(...times)).toISOString():null,receiptsEvicted:Number(payload.operationReceiptsEvicted??0)};
+}
 export function sourceView(row:SourceRow):DataHttpSource|DataPostgresSource{
-  const connector=connectorRef(row.payload),capabilities=sourceCapability(row.payload),base={...row.payload,id:row.id,revision:Number(row.revision),createdAt:new Date(row.created_at).toISOString(),updatedAt:new Date(row.updated_at).toISOString(),connector,capabilities,check:row.payload.check??null};
-  return (sourceConnectorType(row.payload)==='postgresql'?base:{...base,connector:{type:'http-json',version:connector.version},check:row.payload.check??null}) as DataHttpSource|DataPostgresSource;
+  const {operationReceipts:_receipts,operationReceiptsEvicted:_evicted,...stored}=row.payload;
+  const connector=connectorRef(stored),capabilities=sourceCapability(stored),base={...stored,id:row.id,revision:Number(row.revision),createdAt:new Date(row.created_at).toISOString(),updatedAt:new Date(row.updated_at).toISOString(),connector,capabilities,check:stored.check??null};
+  const summary=operationSummary(row.payload),withSummary={...base,...(summary?{operationSummary:summary}:{})};
+  return (sourceConnectorType(stored)==='postgresql'?withSummary:{...withSummary,connector:{type:'http-json',version:connector.version},check:stored.check??null}) as DataHttpSource|DataPostgresSource;
 }
 /**
  * List and detail views share the head contract and bounded quality/SLO summaries; the histories

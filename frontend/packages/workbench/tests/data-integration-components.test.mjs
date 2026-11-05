@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {integrationComponentDriver,findDataElement,countDataElements,dataText,dataButton} from './data-integration-component-driver.mjs';
-import {sourceId,runId,datasetId,httpSource,sourceList,dataset,datasetDetail,contractDatasetDetail,inspection,run,fields,pgSource,pgDatasetDetail,qualityRules,qualitySummary,qualityCheckResult,qualityDatasetDetail,unassessedQualityDetail,truncatedQualityCheck,sloConfig,sloDatasetDetail,sloEvaluationList,sloEvaluationResult,sloPreviousEvaluation} from './data-integration-fixtures.mjs';
+import {sourceId,runId,datasetId,httpSource,sourceList,dataset,datasetDetail,contractDatasetDetail,inspection,run,fields,pgSource,pgDatasetDetail,qualityRules,qualitySummary,qualityCheckResult,qualityDatasetDetail,unassessedQualityDetail,truncatedQualityCheck,sloConfig,sloDatasetDetail,sloEvaluationList,sloEvaluationResult,sloPreviousEvaluation,sourceOperation,operationSource,operationReceipt,operationReceiptList,operationUnknownReceipt,operationInvokeResult,operationReconcileResult} from './data-integration-fixtures.mjs';
 import {dataCatalog,dataDetail,dataRows,deferredDataResult} from './data-fixtures.mjs';
 import {dataComponentDriver} from './data-component-driver.mjs';
 const driver=integrationComponentDriver();
@@ -295,5 +295,74 @@ test('saving quality rules preserves an existing asset SLO configuration',async(
   await view.flush();
   dataButton(view.tree,'停用').props.onClick();await view.flush();
   assert.equal(calls.length,1);assert.deepEqual(calls[0].slo,sloConfig);
+  view.unmount();
+});
+
+test('source editor declares only fixed-path GET/POST operations and rejects query-string paths',async()=>{
+  const calls=[];
+  const view=driver.mount(driver.DataSourceEditor,{service:integration({saveSource:async(id,input)=>{calls.push(input);return {...httpSource,...input,revision:2,check:null};}}),source:httpSource,options:sourceList,onSaved(){},onClose(){}});
+  await view.flush();
+  dataButton(view.tree,'添加操作').props.onClick();await view.flush();
+  change(view,'operation-name-0','查询库存');change(view,'operation-path-0','/inventory?scope=all');change(view,'operation-input-0','{"sku":{"type":"string"}}');
+  await view.flush();submit(view);await view.flush();
+  assert.equal(calls.length,0);assert.match(dataText(view.tree),/查询串/);
+  change(view,'operation-path-0','/inventory');change(view,'operation-method-0','POST');change(view,'operation-idempotency-0','none');
+  await view.flush();submit(view);await view.flush();
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].operations.length,1);
+  assert.equal(calls[0].operations[0].method,'POST');assert.equal(calls[0].operations[0].path,'/inventory');assert.equal(calls[0].operations[0].idempotency,'none');
+  assert.deepEqual(calls[0].operations[0].input,{sku:{type:'string'}});
+  assert.equal(Object.hasOwn(calls[0].operations[0],'url'),false);
+  view.unmount();
+});
+
+test('source operations invoke with typed flat input and display the frozen receipt',async()=>{
+  const calls=[];
+  const view=driver.mount(driver.DataSourceOperations,{service:integration({invokeSourceOperation:async(id,operationId,input)=>{calls.push({id,operationId,input});return operationInvokeResult;},sourceOperationReceipts:async()=>operationReceiptList,sourceOperationReceipt:async()=>operationReceipt,reconcileSourceOperation:async()=>operationReconcileResult}),source:operationSource,canManage:true,onClose(){},onChanged(){}});
+  await view.flush();
+  change(view,'operation-input-sku','A1');await view.flush();
+  dataButton(view.tree,'调用操作').props.onClick();await view.flush();
+  assert.equal(calls.length,1);assert.equal(calls[0].id,sourceId);assert.equal(calls[0].operationId,sourceOperation.id);
+  assert.equal(calls[0].input.revision,1);assert.deepEqual(calls[0].input.input,{sku:'A1'});assert.match(calls[0].input.requestId,/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+  const text=dataText(view.tree);assert.match(text,/成功/);assert.match(text,/DATA_OPERATION_SUCCEEDED/);assert.match(text,/ok/);assert.match(text,/requestId/);
+  view.unmount();
+});
+
+test('unknown source-operation results stay explicit and reconciliation never re-invokes the write',async()=>{
+  const invokes=[],reconciles=[];
+  const view=driver.mount(driver.DataSourceOperations,{service:integration({invokeSourceOperation:async(id,operationId,input)=>{invokes.push({id,operationId,input});return{...operationInvokeResult,receipt:{...operationUnknownReceipt,requestId:input.requestId}};},sourceOperationReceipts:async()=>({...operationReceiptList,items:[operationUnknownReceipt]}),sourceOperationReceipt:async()=>operationUnknownReceipt,reconcileSourceOperation:async(id,operationId,input)=>{reconciles.push({id,operationId,input});return operationReconcileResult;}}),source:operationSource,canManage:true,onClose(){},onChanged(){}});
+  await view.flush();
+  change(view,'operation-input-sku','A1');await view.flush();
+  dataButton(view.tree,'调用操作').props.onClick();await view.flush();
+  assert.match(dataText(view.tree),/结果未知/);assert.match(dataText(view.tree),/不会自动重试/);
+  dataButton(view.tree,'核对结果').props.onClick();await view.flush();
+  assert.equal(invokes.length,1);assert.equal(reconciles.length,1);assert.equal(reconciles[0].id,sourceId);assert.equal(reconciles[0].operationId,sourceOperation.id);
+  assert.equal(reconciles[0].input.requestId,invokes[0].input.requestId);
+  assert.match(dataText(view.tree),/未重试写操作/);
+  view.unmount();
+});
+
+test('duplicate invocation keeps the same request id and reports a replayed receipt',async()=>{
+  const calls=[];
+  const view=driver.mount(driver.DataSourceOperations,{service:integration({invokeSourceOperation:async(id,operationId,input)=>{calls.push(input);return{...operationInvokeResult,replayed:calls.length>1};},sourceOperationReceipts:async()=>operationReceiptList,sourceOperationReceipt:async()=>operationReceipt,reconcileSourceOperation:async()=>operationReconcileResult}),source:operationSource,canManage:true,onClose(){},onChanged(){}});
+  await view.flush();
+  change(view,'operation-input-sku','A1');await view.flush();
+  dataButton(view.tree,'调用操作').props.onClick();await view.flush();
+  dataButton(view.tree,'调用操作').props.onClick();await view.flush();
+  assert.equal(calls.length,2);assert.equal(calls[0].requestId,calls[1].requestId);
+  assert.match(dataText(view.tree),/未重复调用上游/);
+  view.unmount();
+});
+
+test('operation receipts can be read back by request id and read-only users cannot invoke',async()=>{
+  const reads=[];
+  const service=integration({invokeSourceOperation:async()=>operationInvokeResult,sourceOperationReceipts:async()=>operationReceiptList,sourceOperationReceipt:async(id,operationId,requestId)=>{reads.push({id,operationId,requestId});return operationReceipt;},reconcileSourceOperation:async()=>operationReconcileResult});
+  const view=driver.mount(driver.DataSourceOperations,{service,source:operationSource,canManage:false,onClose(){},onChanged(){}});
+  await view.flush();
+  assert.equal(dataButton(view.tree,'调用操作').props.disabled,true);assert.match(dataText(view.tree),/需要完整数据读写权限/);
+  change(view,'operation-readback-id',operationReceipt.requestId);await view.flush();
+  dataButton(view.tree,'读回回执').props.onClick();await view.flush();
+  assert.equal(reads.length,1);assert.deepEqual(reads[0],{id:sourceId,operationId:sourceOperation.id,requestId:operationReceipt.requestId});
+  assert.match(dataText(view.tree),/已按 requestId 读取回执/);
   view.unmount();
 });

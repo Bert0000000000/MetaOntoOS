@@ -3,6 +3,11 @@ import {DomainError} from '../ontology/domain.ts';
 import type {DataIntegrationServiceImpl} from './integration-service.ts';
 
 function noQuery(query:Record<string,unknown>){if(Object.keys(query).length)throw new DomainError('此数据集成接口不接受附加查询参数。',422,'INVALID_DATA_INTEGRATION_REQUEST');}
+function receiptQuery(query:Record<string,unknown>){
+ for(const key of Object.keys(query))if(!['page','pageSize'].includes(key)||Array.isArray(query[key]))throw new DomainError('操作回执分页参数无效。',422,'INVALID_DATA_INTEGRATION_REQUEST');
+ const number=(key:string,fallback:number,max:number)=>{const raw=query[key];if(raw===undefined)return fallback;if(typeof raw!=='string'||!/^[1-9]\d*$/.test(raw)||Number(raw)>max)throw new DomainError('操作回执分页参数无效。',422,'INVALID_DATA_INTEGRATION_REQUEST');return Number(raw);};
+ return {page:number('page',1,1000000),pageSize:number('pageSize',20,20)};
+}
 function runsQuery(query:Record<string,unknown>){
  for(const key of Object.keys(query))if(!['page','pageSize','datasetId','status'].includes(key))throw new DomainError('运行列表查询参数无效。',422,'INVALID_DATA_INTEGRATION_REQUEST');
  for(const key of ['page','pageSize','datasetId','status'])if(Array.isArray(query[key]))throw new DomainError('运行列表查询参数无效。',422,'INVALID_DATA_INTEGRATION_REQUEST');
@@ -30,6 +35,10 @@ export function dataIntegrationController(resolve:(request:any)=>DataIntegration
   @Post('sources') @HttpCode(200) createSource(@Req() r:any,@Query() q:Record<string,unknown>,@Body() input:any){noQuery(q);return resolve(r).createSource(input);}
   @Put('sources/:id') saveSource(@Req() r:any,@Param('id') id:string,@Query() q:Record<string,unknown>,@Body() input:any){noQuery(q);return resolve(r).saveSource(id,input);}
   @Post('sources/:id/inspect') @HttpCode(200) inspect(@Req() r:any,@Res({passthrough:true}) response:any,@Param('id') id:string,@Query() q:Record<string,unknown>,@Body() input:any){noQuery(q);return cancellable(r,response,signal=>resolve(r).inspectSource(id,input,signal));}
+  @Post('sources/:id/operations/:operationId/invoke') @HttpCode(200) invokeSourceOperation(@Req() r:any,@Param('id') id:string,@Param('operationId') operationId:string,@Query() q:Record<string,unknown>,@Body() input:any){noQuery(q);return resolve(r).invokeSourceOperation(id,operationId,input);}
+  @Get('sources/:id/operations/:operationId/receipts') sourceOperationReceipts(@Req() r:any,@Param('id') id:string,@Param('operationId') operationId:string,@Query() q:Record<string,unknown>){return resolve(r).sourceOperationReceipts(id,operationId,receiptQuery(q));}
+  @Get('sources/:id/operations/:operationId/receipts/:requestId') sourceOperationReceipt(@Req() r:any,@Param('id') id:string,@Param('operationId') operationId:string,@Param('requestId') requestId:string,@Query() q:Record<string,unknown>){noQuery(q);return resolve(r).sourceOperationReceipt(id,operationId,requestId);}
+  @Post('sources/:id/operations/:operationId/reconcile') @HttpCode(200) reconcileSourceOperation(@Req() r:any,@Param('id') id:string,@Param('operationId') operationId:string,@Query() q:Record<string,unknown>,@Body() input:any){noQuery(q);return resolve(r).reconcileSourceOperation(id,operationId,input);}
   @Get('datasets') datasets(@Req() r:any,@Query() q:Record<string,unknown>){noQuery(q);return resolve(r).datasets();}
   @Get('schedules') schedules(@Req() r:any,@Query() q:Record<string,unknown>){noQuery(q);return resolve(r).schedules();}
   @Post('schedules/run') @HttpCode(200) runSchedule(@Req() r:any,@Query() q:Record<string,unknown>,@Body() input:any){noQuery(q);return resolve(r).runSchedule!(input);}

@@ -2,11 +2,12 @@ import {readOntologyApiConfig,sessionCookieHeader} from './ontology-api-host.mjs
 import {readRequestBody,closeIncompleteRequest} from './recognition-body.mjs';
 
 const prefix='/metaontoos-platform/data-api';
-const requestBytes=16*1024,importBytes=24*1024*1024,responseBytes=2*1024*1024;
+const requestBytes=16*1024,importBytes=24*1024*1024,operationBytes=64*1024,responseBytes=2*1024*1024;
 const requestJsonDepth=32,responseJsonDepth=requestJsonDepth+8;
 const identityHeader=/^(?:x-(?:account|user|workspace|operator|principal|tenant|role)(?:-|$)|x-forwarded-|forwarded$)/i;
 const identityFields=new Set(['workspace','workspaceid','account','accountid','user','userid','operator','operatorid','principal','principalid','tenant','tenantid','role','roles','identity','capabilities']);
 const uuid='[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}';
+const operation='op_[a-z0-9]{4,32}';
 const uuidValue=new RegExp('^'+uuid+'$');
 const integrationRoutes=[
  [/^\/integration\/connectors$/,['GET']],
@@ -17,6 +18,10 @@ const integrationRoutes=[
  [/^\/integration\/sources$/,['GET','POST']],
  [new RegExp('^/integration/sources/'+uuid+'$'),['PUT']],
  [new RegExp('^/integration/sources/'+uuid+'/inspect$'),['POST']],
+ [new RegExp('^/integration/sources/'+uuid+'/operations/'+operation+'/invoke$'),['POST'],'sourceOperationInvoke'],
+ [new RegExp('^/integration/sources/'+uuid+'/operations/'+operation+'/receipts$'),['GET'],'sourceOperationReceipts'],
+ [new RegExp('^/integration/sources/'+uuid+'/operations/'+operation+'/receipts/'+uuid+'$'),['GET'],'sourceOperationReceipt'],
+ [new RegExp('^/integration/sources/'+uuid+'/operations/'+operation+'/reconcile$'),['POST'],'sourceOperationReconcile'],
  [/^\/integration\/datasets$/,['GET','POST']],
  [/^\/integration\/schedules$/,['GET']],
  [/^\/integration\/schedules\/run$/,['POST']],
@@ -108,7 +113,7 @@ function route(path){
 }
 function validQuery(kind,raw,method){
  if(method!=='GET'||kind==='asset'||kind==='favorite'||kind==='integration'||kind==='integrationImport'||kind==='columnarVerify'||kind==='columnarDelete'
-  ||kind==='computeDefinitions'||kind==='computeDefinition'||kind==='computeRunDetail'
+  ||kind==='computeDefinitions'||kind==='computeDefinition'||kind==='computeRunDetail'||kind==='sourceOperationReceipt'
   ||kind==='metricDefinitions'||kind==='metricDefinition'||kind==='metricVersions'||kind==='metricVersion'||kind==='metricDiff'
   ||kind==='dataServices'||kind==='dataService'||kind==='serviceConsumers')return false;
  if(kind==='serviceInvocations'){
@@ -147,6 +152,16 @@ function validQuery(kind,raw,method){
   if(query.toString()!==raw||query.size!==1||!query.has('limit'))return false;
   const value=query.get('limit');
   return /^[1-9][0-9]*$/.test(value)&&Number(value)>=1&&Number(value)<=50;
+ }
+ if(kind==='sourceOperationReceipts'){
+  if(!raw)return true;
+  const query=new URLSearchParams(raw);
+  if(query.toString()!==raw||query.size<1||query.size>2)return false;
+  for(const [key,value]of query){
+   if(!['page','pageSize'].includes(key)||query.getAll(key).length!==1)return false;
+   if(!/^[1-9][0-9]*$/.test(value)||!Number.isSafeInteger(Number(value))||Number(value)>(key==='page'?1000000:20))return false;
+  }
+  return true;
  }
  if(kind==='service-calls'){
   if(!raw)return true;
@@ -253,7 +268,7 @@ export function createDataApiHandler({config,authorize,origin,timeoutMs=15000}){
   try{
    let body;
    if(req.method==='PUT'||req.method==='POST'){
-    const limit=target.kind==='integrationImport'?importBytes:requestBytes;
+    const limit=target.kind==='integrationImport'?importBytes:target.kind==='sourceOperationInvoke'?operationBytes:requestBytes;
     if(String(req.headers['content-type']??'').split(';',1)[0].trim().toLowerCase()!=='application/json')return finish(415,'请使用 JSON 业务请求。');
     // Let the bounded reader consume imports before closing a rejected large upload.
     // Closing on its headers can reset an active browser upload before it reads 413.

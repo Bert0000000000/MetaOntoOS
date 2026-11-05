@@ -6,6 +6,7 @@ import {validatePostgresSelectionShape} from './postgres-domain.ts';
 import {validateIncrementalShape} from './postgres-incremental.ts';
 import {validateQualityPolicy,validateQualityRulesShape} from './dataset-quality.ts';
 import {validateSloConfig} from './dataset-slo.ts';
+import {validateSourceOperations} from './source-operations.ts';
 
 const MAX_FIELDS=50,MAX_CELL_BYTES=16*1024,MAX_CONFIG_BYTES=16*1024;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -122,9 +123,9 @@ function label(input:Record<string,unknown>,code:string):{name:string;descriptio
 }
 export function validateSourceInput(value:unknown):DataHttpSourceInput{
   const code='INVALID_DATA_SOURCE_INPUT',input=object(value,code);
-  keys(input,['name','description','status','config'],['requestId','revision'],code);metadata(input,code);
-  const fields=label(input,code);
-  try{return {...fields,config:validateHttpConfig(input.config)};}catch(error){if(error instanceof DomainError)fail(code,'HTTP 数据源配置无效。');throw error;}
+  keys(input,['name','description','status','config'],['requestId','revision','operations'],code);metadata(input,code);
+  const fields=label(input,code),operations=input.operations===undefined?undefined:validateSourceOperations(input.operations);
+  try{return {...fields,config:validateHttpConfig(input.config),...(operations!==undefined?{operations}:{})};}catch(error){if(error instanceof DomainError)fail(code,'HTTP 数据源配置无效。');throw error;}
 }
 function fields(value:unknown,code:string):DataHttpField[]{
   if(!Array.isArray(value)||!value.length||value.length>MAX_FIELDS)fail(code,'请选择一至五十个字段。');

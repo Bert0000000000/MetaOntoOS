@@ -4,6 +4,7 @@ import type {RuntimeConfig} from '../config.ts';
 import type {DataConnectorCapability,DataConnectorRef,DataContractComparison,DataHttpConfig,DataIntegrationService,DataPostgresCheck,DataPostgresConfig,DataPostgresSelection,DataSchemaDriftReport,DataSourceInspection} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
 import {DataIntegrationRepository} from './integration-repository.ts';
 import {DataIntegrationRunStore} from './integration-runs.ts';
+import {SourceOperationStore} from './source-operation-store.ts';
 import {readHttpPage} from './http-transport.ts';
 import {discoverHttpFields,projectHttpRecords} from './http-domain.ts';
 import {postgresFieldColumns,validatePostgresConfig,validatePostgresSelection} from './postgres-domain.ts';
@@ -35,10 +36,15 @@ export class DataIntegrationRuntime {
 }
 export class DataIntegrationServiceImpl implements DataIntegrationService {
  private readonly runStore:DataIntegrationRunStore;
- constructor(private readonly repo:DataIntegrationRepository,private readonly runtime:DataIntegrationRuntime,private readonly config:RuntimeConfig,private readonly assertSession:()=>Promise<void>=async()=>{}){this.runStore=new DataIntegrationRunStore(config,repo.connection,repo.sessionEvidence);}
+ private readonly operationStore:SourceOperationStore;
+ constructor(private readonly repo:DataIntegrationRepository,private readonly runtime:DataIntegrationRuntime,private readonly config:RuntimeConfig,private readonly assertSession:()=>Promise<void>=async()=>{}){this.runStore=new DataIntegrationRunStore(config,repo.connection,repo.sessionEvidence);this.operationStore=new SourceOperationStore(config,repo.connection,repo.sessionEvidence);}
  sources:DataIntegrationService['sources']=()=>this.repo.sources();
  createSource:DataIntegrationService['createSource']=input=>this.repo.createSource(input);
  saveSource:DataIntegrationService['saveSource']=async(id,input)=>{const source=await this.repo.saveSource(id,input);if(source.status==='disabled')this.runtime.cancelSource(this.config.workspaceId,id);return source;};
+ invokeSourceOperation:DataIntegrationService['invokeSourceOperation']=(id,operationId,input)=>this.operationStore.invoke(id,operationId,input);
+ sourceOperationReceipts:DataIntegrationService['sourceOperationReceipts']=(id,operationId,query)=>this.operationStore.list(id,operationId,query??{});
+ sourceOperationReceipt:DataIntegrationService['sourceOperationReceipt']=(id,operationId,requestId)=>this.operationStore.read(id,operationId,requestId);
+ reconcileSourceOperation:DataIntegrationService['reconcileSourceOperation']=(id,operationId,input)=>this.operationStore.reconcile(id,operationId,input);
  connectors:DataIntegrationService['connectors']=async()=>connectorCatalog();
  postgresSources:DataIntegrationService['postgresSources']=()=>this.repo.postgresSources();
  specPostgresConfig:DataIntegrationService['specPostgresConfig']=async input=>{
