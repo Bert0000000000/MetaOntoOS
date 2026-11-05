@@ -46,6 +46,42 @@ export function dataController(service:(request:any)=>DataRepository,registratio
       if(Object.keys(query).length)throw new DomainError('计算运行详情不接受查询参数。',422,'INVALID_DATA_REQUEST');
       return service(request).getComputeRun(id);
     }
+    @Get('metrics') metricDefinitions(@Req() request:any,@Query() query:Record<string,unknown>){
+      if(Object.keys(query).length)throw new DomainError('指标定义列表不接受查询参数。',422,'INVALID_DATA_REQUEST');
+      return service(request).metricDefinitions();
+    }
+    @Post('metrics') @HttpCode(200) createMetricDefinition(@Req() request:any,@Query() query:Record<string,unknown>,@Body() input:unknown){
+      if(Object.keys(query).length)throw new DomainError('创建指标定义不接受查询参数。',422,'INVALID_DATA_REQUEST');
+      return service(request).createMetricDefinition(input);
+    }
+    @Get('metrics/:id') metricDefinition(@Req() request:any,@Param('id') id:string,@Query() query:Record<string,unknown>){
+      if(Object.keys(query).length)throw new DomainError('指标定义详情不接受查询参数。',422,'INVALID_DATA_REQUEST');
+      return service(request).getMetricDefinition(id);
+    }
+    @Put('metrics/:id') updateMetricDefinition(@Req() request:any,@Param('id') id:string,@Query() query:Record<string,unknown>,@Body() input:unknown){
+      if(Object.keys(query).length)throw new DomainError('更新指标定义不接受查询参数。',422,'INVALID_DATA_REQUEST');
+      return service(request).updateMetricDefinition(id,input);
+    }
+    @Get('metrics/:id/versions') metricVersions(@Req() request:any,@Param('id') id:string,@Query() query:Record<string,unknown>){
+      if(Object.keys(query).length)throw new DomainError('指标版本列表不接受查询参数。',422,'INVALID_DATA_REQUEST');
+      return service(request).metricVersions(id);
+    }
+    @Get('metrics/:id/versions/:from/diff/:to') diffMetricVersions(@Req() request:any,@Param('id') id:string,@Param('from') from:string,@Param('to') to:string,@Query() query:Record<string,unknown>){
+      if(Object.keys(query).length)throw new DomainError('指标版本对比不接受查询参数。',422,'INVALID_DATA_REQUEST');
+      return service(request).diffMetricVersions(id,Number(from),Number(to));
+    }
+    @Get('metrics/:id/versions/:revision') metricVersion(@Req() request:any,@Param('id') id:string,@Param('revision') revision:string,@Query() query:Record<string,unknown>){
+      if(Object.keys(query).length)throw new DomainError('指标版本详情不接受查询参数。',422,'INVALID_DATA_REQUEST');
+      return service(request).metricVersion(id,Number(revision));
+    }
+    @Post('metrics/:id/query') @HttpCode(200) queryMetric(@Req() request:any,@Param('id') id:string,@Query() query:Record<string,unknown>,@Body() input:unknown){
+      if(Object.keys(query).length)throw new DomainError('指标查询不接受查询参数。',422,'INVALID_DATA_REQUEST');
+      return service(request).queryMetric(id,input);
+    }
+    @Post('metrics/:id/consistency') @HttpCode(200) metricConsistency(@Req() request:any,@Param('id') id:string,@Query() query:Record<string,unknown>,@Body() input:unknown){
+      if(Object.keys(query).length)throw new DomainError('指标一致性对比不接受查询参数。',422,'INVALID_DATA_REQUEST');
+      return service(request).checkMetricConsistency(id,input);
+    }
     @Post('assets/:id/columnar') @HttpCode(200) exportColumnar(@Req() request:any,@Param('id') id:string,@Query() query:Record<string,unknown>,@Body() input:unknown){
       if(Object.keys(query).length)throw new DomainError('列式导出不接受查询参数。',422,'INVALID_DATA_REQUEST');
       if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).length)throw new DomainError('列式导出请求无效。',422,'INVALID_DATA_REQUEST');

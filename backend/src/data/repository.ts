@@ -10,11 +10,12 @@ import {normalizeSharedState,evaluateAccess} from '../shared/domain.ts';
 import {actorSessionAge} from '../shared/actor-session.ts';
 import type {SharedState,AccessDecision} from '../../../frontend/packages/workbench/src/contracts/shared.ts';
 import type {OntologyModel} from '../../../frontend/packages/workbench/src/contracts/ontology.ts';
-import type {DataAsset,DataAssetDetail,DataAssetKind,DataCatalog,DataColumn,DataConsumer,DataQueryResult,DataRowPage,DataService,DataColumnarColumn,DataColumnarCreateInput,DataColumnarDeleteReceipt,DataColumnarList,DataColumnarQueryResult,DataColumnarSnapshot,DataColumnarSourceKind,DataColumnarVerification,DataQueryInput,ComputeDefinition,ComputeDefinitionCreateInput,ComputeDefinitionDeleteReceipt,ComputeDefinitionList,ComputeDefinitionUpdateInput,ComputeDefinitionView,ComputeEvidence,ComputeRun,ComputeRunInput,ComputeRunList,ComputeRunQuery,ComputeSource} from '../../../frontend/packages/workbench/src/contracts/data.ts';
+import type {DataAsset,DataAssetDetail,DataAssetKind,DataCatalog,DataColumn,DataConsumer,DataQueryResult,DataRowPage,DataService,DataColumnarColumn,DataColumnarCreateInput,DataColumnarDeleteReceipt,DataColumnarList,DataColumnarQueryResult,DataColumnarSnapshot,DataColumnarSourceKind,DataColumnarVerification,DataQueryInput,ComputeDefinition,ComputeDefinitionCreateInput,ComputeDefinitionDeleteReceipt,ComputeDefinitionList,ComputeDefinitionUpdateInput,ComputeDefinitionView,ComputeEvidence,ComputeRun,ComputeRunInput,ComputeRunList,ComputeRunQuery,ComputeSource,MetricDefinition,MetricDefinitionDetail,MetricDefinitionList,MetricDefinitionUpdateInput,MetricDefinitionView,MetricQueryInput,MetricQueryResult,MetricVersion,MetricVersionDiff,MetricVersionSummary,MetricConsistencyResult} from '../../../frontend/packages/workbench/src/contracts/data.ts';
 import {assetIdentity,decodeAssetIdentity,catalogQuery,rowsQuery,dataQuery,assetUpdate,visibleColumns,projectRows,dataPermission,escapeLike,operationsQuery,governanceQuery,serviceCallsQuery} from './domain.ts';
 import {sourceCoverage,datasetFreshness} from './governance.ts';
 import {COLUMNAR_LIMITS,assertColumnarRowLimit,columnarCell,columnarDigest,columnarListQuery,columnarSourceInput,decodeColumnar,encodeColumnar,inferColumnarType,queryColumnar} from './columnar.ts';
 import {COMPUTE_LIMITS,compileComputeDefinition,computeDefinitionCreateInput,computeDefinitionDigest,computeDefinitionUpdateInput,computeRequestDigest,computeRunInput,computeRunQuery,executeComputeDefinition,parseComputeDefinition,type ComputeSourceSchema} from './compute.ts';
+import {METRIC_LIMITS,compileMetricDefinition,diffMetricDefinitions,executeMetricQuery,metricDefinitionCreateInput,metricDefinitionDigest,metricDefinitionUpdateInput,metricQueryId,metricRevision,parseMetricConsistencyInput,parseMetricDefinition,parseMetricQueryInput,resolveMetricQuery,compareMetricResults,type MetricCompiled} from './metric.ts';
 import {Neo4jKernelStore} from '../ontology-kernel/neo4j/store.ts';
 import type {KernelStore,ObjectRecord} from '../ontology-kernel/contracts.ts';
 import {randomUUID} from 'node:crypto';
@@ -46,6 +47,13 @@ const computeDefinitionView=(row:ComputeDefinitionRow):ComputeDefinitionView=>({
 const computeRunView=(row:ComputeRunRow):ComputeRun=>({id:row.id,definitionId:row.definition_id,definitionRevision:Number(row.definition_revision),definitionDigest:row.definition_digest,status:row.status,requestDigest:row.request_digest,resultSnapshotId:row.result_snapshot_id,resultRowCount:row.result_row_count===null?null:Number(row.result_row_count),errorCode:row.error_code,evidence:row.evidence??{} as ComputeEvidence,createdAt:iso(row.created_at),finishedAt:row.finished_at?iso(row.finished_at):null});
 const computeRunColumns='id::text,definition_id::text,definition_revision,definition_digest,status,request_digest,result_snapshot_id::text,result_row_count,error_code,evidence,created_at,finished_at';
 const computeDefinitionColumns='id::text,name,revision,definition,digest,status,created_by,created_at,updated_at';
+interface MetricDefinitionRow{id:string;name:string;revision:number|string;definition:MetricDefinition;digest:string;status:'active'|'disabled';created_by:string;created_at:Date|string;updated_at:Date|string}
+interface MetricVersionRow{revision:number|string;definition:MetricDefinition;digest:string;created_by:string;created_at:Date|string}
+const metricDefinitionView=(row:MetricDefinitionRow):MetricDefinitionView=>({id:row.id,name:row.name,revision:Number(row.revision),definition:row.definition,digest:row.digest,status:row.status,createdBy:row.created_by,createdAt:iso(row.created_at),updatedAt:iso(row.updated_at)});
+const metricVersionSummary=(row:MetricVersionRow):MetricVersionSummary=>({revision:Number(row.revision),digest:row.digest,createdBy:row.created_by,createdAt:iso(row.created_at)});
+const metricVersionView=(row:MetricVersionRow):MetricVersion=>({revision:Number(row.revision),definition:row.definition,digest:row.digest,createdBy:row.created_by,createdAt:iso(row.created_at)});
+const metricDefinitionColumns='id::text,name,revision,definition,digest,status,created_by,created_at,updated_at';
+const metricVersionColumns='revision,definition,digest,created_by,created_at';
 
 /** Catalog entries come from persisted datasets, including sheets without ontology consumers. */
 function catalog(workspace:string,principal:string,ownerFallback:string):SQL{return sql`with file_pieces as (
@@ -689,6 +697,124 @@ export class DataRepository implements Omit<DataService,'register'> {
       if(!row)throw new DomainError('计算运行不存在。',404,'COMPUTE_RUN_NOT_FOUND');
       return computeRunView(row);
     });
+  }
+  // ---- Versioned metric definitions and server-compiled queries --------------------------------
+  async metricDefinitions():Promise<MetricDefinitionList>{
+    return this.transaction(async tx=>{
+      const rows=records<MetricDefinitionRow>(await tx.execute(sql`select ${sql.raw(metricDefinitionColumns)} from metaontoos_data.metric_definitions where workspace_id=${this.config.workspaceId} order by updated_at desc,id desc limit ${METRIC_LIMITS.definitions}`));
+      return {items:rows.map(metricDefinitionView)};
+    });
+  }
+  async getMetricDefinition(id:string):Promise<MetricDefinitionDetail>{
+    metricQueryId(id);
+    return this.transaction(async tx=>{
+      const [row]=records<MetricDefinitionRow>(await tx.execute(sql`select ${sql.raw(metricDefinitionColumns)} from metaontoos_data.metric_definitions where workspace_id=${this.config.workspaceId} and id=${id}::uuid`));
+      if(!row)throw new DomainError('指标定义不存在。',404,'METRIC_DEFINITION_NOT_FOUND');
+      const versions=records<MetricVersionRow>(await tx.execute(sql`select ${sql.raw(metricVersionColumns)} from metaontoos_data.metric_definition_versions where workspace_id=${this.config.workspaceId} and definition_id=${id}::uuid order by revision desc limit ${METRIC_LIMITS.versions}`));
+      return {...metricDefinitionView(row),recentVersions:versions.map(metricVersionSummary)};
+    });
+  }
+  async createMetricDefinition(value:unknown):Promise<MetricDefinitionView>{
+    const input=metricDefinitionCreateInput(value);
+    return this.transaction(async(tx,state,access)=>{
+      const schema=await this.loadComputeSource(tx,input.definition.source,access.hiddenFields,state);
+      compileMetricDefinition(input.definition,schema);
+      const id=randomUUID(),digest=metricDefinitionDigest(input.definition);
+      const [row]=records<MetricDefinitionRow>(await tx.execute(sql`insert into metaontoos_data.metric_definitions(workspace_id,id,name,revision,definition,digest,status,created_by) values(${this.config.workspaceId},${id}::uuid,${input.name},1,${JSON.stringify(input.definition)}::jsonb,${digest},'active',${this.principal}) returning ${sql.raw(metricDefinitionColumns)}`));
+      await tx.execute(sql`insert into metaontoos_data.metric_definition_versions(workspace_id,definition_id,revision,definition,digest,created_by) values(${this.config.workspaceId},${id}::uuid,1,${JSON.stringify(input.definition)}::jsonb,${digest},${this.principal})`);
+      return metricDefinitionView(row!);
+    },'write');
+  }
+  async updateMetricDefinition(id:string,value:unknown):Promise<MetricDefinitionView>{
+    metricQueryId(id);const input=metricDefinitionUpdateInput(value);
+    return this.transaction(async(tx,state,access)=>{
+      const [row]=records<MetricDefinitionRow>(await tx.execute(sql`select ${sql.raw(metricDefinitionColumns)} from metaontoos_data.metric_definitions where workspace_id=${this.config.workspaceId} and id=${id}::uuid for update`));
+      if(!row)throw new DomainError('指标定义不存在。',404,'METRIC_DEFINITION_NOT_FOUND');
+      if(Number(row.revision)!==input.revision)conflict();
+      const definition=input.definition??row.definition;
+      if(input.definition){const schema=await this.loadComputeSource(tx,input.definition.source,access.hiddenFields,state);compileMetricDefinition(input.definition,schema);}
+      const name=input.name??row.name,status=input.status??row.status,digest=metricDefinitionDigest(definition),revision=Number(row.revision)+1;
+      const [updated]=records<MetricDefinitionRow>(await tx.execute(sql`update metaontoos_data.metric_definitions set name=${name},definition=${JSON.stringify(definition)}::jsonb,digest=${digest},status=${status},revision=${revision},updated_at=now() where workspace_id=${this.config.workspaceId} and id=${id}::uuid and revision=${input.revision} returning ${sql.raw(metricDefinitionColumns)}`));
+      if(!updated)conflict();
+      await tx.execute(sql`insert into metaontoos_data.metric_definition_versions(workspace_id,definition_id,revision,definition,digest,created_by) values(${this.config.workspaceId},${id}::uuid,${revision},${JSON.stringify(definition)}::jsonb,${digest},${this.principal})`);
+      return metricDefinitionView(updated!);
+    },'write');
+  }
+  async metricVersions(id:string):Promise<{items:MetricVersionSummary[]}>{
+    metricQueryId(id);
+    return this.transaction(async tx=>{
+      await this.assertMetricDefinition(tx,id);
+      const rows=records<MetricVersionRow>(await tx.execute(sql`select ${sql.raw(metricVersionColumns)} from metaontoos_data.metric_definition_versions where workspace_id=${this.config.workspaceId} and definition_id=${id}::uuid order by revision desc limit ${METRIC_LIMITS.versions}`));
+      return {items:rows.map(metricVersionSummary)};
+    });
+  }
+  async metricVersion(id:string,revisionValue:number):Promise<MetricVersion>{
+    metricQueryId(id);const revision=metricRevision(revisionValue);
+    return this.transaction(async tx=>{
+      await this.assertMetricDefinition(tx,id);
+      const [row]=records<MetricVersionRow>(await tx.execute(sql`select ${sql.raw(metricVersionColumns)} from metaontoos_data.metric_definition_versions where workspace_id=${this.config.workspaceId} and definition_id=${id}::uuid and revision=${revision}`));
+      if(!row)throw new DomainError('指标版本不存在。',404,'METRIC_VERSION_NOT_FOUND');
+      return metricVersionView(row);
+    });
+  }
+  /**
+   * Compile and execute the requested definition revision. The definition is always re-resolved
+   * against the current source structure with this identity's hidden fields removed; callers can
+   * only filter declared columns and group by declared dimensions.
+   */
+  async queryMetric(id:string,value:unknown):Promise<MetricQueryResult>{
+    metricQueryId(id);const query=parseMetricQueryInput(value);
+    return this.transaction(async(tx,state,access)=>{
+      const [row]=records<MetricDefinitionRow>(await tx.execute(sql`select ${sql.raw(metricDefinitionColumns)} from metaontoos_data.metric_definitions where workspace_id=${this.config.workspaceId} and id=${id}::uuid`));
+      if(!row)throw new DomainError('指标定义不存在。',404,'METRIC_DEFINITION_NOT_FOUND');
+      if(row.status!=='active')throw new DomainError('指标定义已停用，不能查询。',409,'METRIC_DEFINITION_DISABLED');
+      const revision=query.revision??Number(row.revision);
+      const definition=revision===Number(row.revision)?row.definition:await this.metricDefinitionAt(tx,id,revision);
+      return this.executeMetric(tx,definition,revision,query,access.hiddenFields,state);
+    },'read');
+  }
+  async diffMetricVersions(id:string,fromValue:number,toValue:number):Promise<MetricVersionDiff>{
+    metricQueryId(id);const from=metricRevision(fromValue),to=metricRevision(toValue);
+    return this.transaction(async tx=>{
+      await this.assertMetricDefinition(tx,id);
+      const [left]=records<MetricVersionRow>(await tx.execute(sql`select ${sql.raw(metricVersionColumns)} from metaontoos_data.metric_definition_versions where workspace_id=${this.config.workspaceId} and definition_id=${id}::uuid and revision=${from}`));
+      const [right]=records<MetricVersionRow>(await tx.execute(sql`select ${sql.raw(metricVersionColumns)} from metaontoos_data.metric_definition_versions where workspace_id=${this.config.workspaceId} and definition_id=${id}::uuid and revision=${to}`));
+      if(!left||!right)throw new DomainError('指标版本不存在。',404,'METRIC_VERSION_NOT_FOUND');
+      return diffMetricDefinitions(from,to,parseMetricDefinition(left.definition),parseMetricDefinition(right.definition));
+    });
+  }
+  async checkMetricConsistency(id:string,value:unknown):Promise<MetricConsistencyResult>{
+    metricQueryId(id);const input=parseMetricConsistencyInput(value);
+    return this.transaction(async(tx,state,access)=>{
+      const [row]=records<MetricDefinitionRow>(await tx.execute(sql`select ${sql.raw(metricDefinitionColumns)} from metaontoos_data.metric_definitions where workspace_id=${this.config.workspaceId} and id=${id}::uuid`));
+      if(!row)throw new DomainError('指标定义不存在。',404,'METRIC_DEFINITION_NOT_FOUND');
+      if(row.status!=='active')throw new DomainError('指标定义已停用，不能做一致性对比。',409,'METRIC_DEFINITION_DISABLED');
+      const current=Number(row.revision),a=input.a??Math.max(1,current-1),b=input.b??current;
+      const left=await this.compileMetricRevision(tx,row,a,access.hiddenFields,state);
+      const right=await this.compileMetricRevision(tx,row,b,access.hiddenFields,state);
+      const leftResult=executeMetricQuery(left,resolveMetricQuery(left,input.query),a);
+      const rightResult=executeMetricQuery(right,resolveMetricQuery(right,input.query),b);
+      return compareMetricResults(leftResult,rightResult);
+    },'read');
+  }
+  private async assertMetricDefinition(tx:OntologyTransaction,id:string):Promise<void>{
+    const [row]=records<{id:string}>(await tx.execute(sql`select id::text from metaontoos_data.metric_definitions where workspace_id=${this.config.workspaceId} and id=${id}::uuid`));
+    if(!row)throw new DomainError('指标定义不存在。',404,'METRIC_DEFINITION_NOT_FOUND');
+  }
+  private async metricDefinitionAt(tx:OntologyTransaction,id:string,revision:number):Promise<MetricDefinition>{
+    const [row]=records<MetricVersionRow>(await tx.execute(sql`select ${sql.raw(metricVersionColumns)} from metaontoos_data.metric_definition_versions where workspace_id=${this.config.workspaceId} and definition_id=${id}::uuid and revision=${revision}`));
+    if(!row)throw new DomainError('指标版本不存在。',404,'METRIC_VERSION_NOT_FOUND');
+    return parseMetricDefinition(row.definition);
+  }
+  private async compileMetricRevision(tx:OntologyTransaction,row:MetricDefinitionRow,revision:number,hidden:string[],state:SharedState):Promise<MetricCompiled>{
+    const definition=revision===Number(row.revision)?parseMetricDefinition(row.definition):await this.metricDefinitionAt(tx,row.id,revision);
+    const schema=await this.loadComputeSource(tx,definition.source,hidden,state);
+    return compileMetricDefinition(definition,schema);
+  }
+  private async executeMetric(tx:OntologyTransaction,definition:MetricDefinition,revision:number,query:MetricQueryInput,hidden:string[],state:SharedState):Promise<MetricQueryResult>{
+    const schema=await this.loadComputeSource(tx,definition.source,hidden,state);
+    const compiled=compileMetricDefinition(definition,schema);
+    return executeMetricQuery(compiled,resolveMetricQuery(compiled,query),revision);
   }
   private async loadComputeSources(tx:OntologyTransaction,sources:ComputeSource[],hidden:string[],state:SharedState):Promise<ComputeSourceSchema[]>{
     const schemas:ComputeSourceSchema[]=[];

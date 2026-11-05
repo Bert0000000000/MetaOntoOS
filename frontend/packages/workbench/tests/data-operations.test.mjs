@@ -31,7 +31,7 @@ test('operations workspace lists immutable snapshots with their source asset, si
  assert.match(text,/1,200 行 · 2 列/);assert.match(text,/42 行 · 2 列/);
  assert.ok(text.includes(new Date(snapshotA.createdAt).toLocaleString('zh-CN')));
  assert.match(text,/服务端一次最多返回 100 条快照/);
- assert.match(text,/本页不提供入口，也不展示替代数据/);
+ assert.ok(findDataElement(view.tree,element=>typeof element.type==='function'&&element.type.name==='DataMetricPanel'),'the metric workspace is part of the operations workspace');
  assert.equal(dataButton(view.tree,'添加过滤'),null,'the query builder only appears after a snapshot is selected');
  view.unmount();
 });

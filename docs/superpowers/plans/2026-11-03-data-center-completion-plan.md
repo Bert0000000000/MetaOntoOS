@@ -33,7 +33,7 @@
 | **R1** | 生产基线：备份/回滚/可观测/权限/延迟 | — | D3/D4/D5/D6 | E6/E10/E11/E12（部分可在前） | **部分完成**：R1b 指标/告警已合并（本地），生产 Prometheus 未接入；备份/恢复演练、按对象 ACL、延迟与 P0 输入待续 |
 | **R2** | 数据集成纵深：连接器/增量/漂移/映射变换/调度 | DATA-01/02/03 | — | 无（真实源 UAT 需 E7） | **完成（T2.1–T2.6 已实现）**：R2a/R2b 上线生产；R2c/R2d 已合并 main（本地验证，CI 待账单）；真实源 UAT 需 E7 |
 | **R3** | 治理与契约：质量/契约/SLO/影响分析 | DATA-07/09.03 | — | R2 | **完成（payload 版，2026-11-05）**：R3a 契约 `83f0dedd`、R3b 影响分析 `24de9c4c`、R3c 质量规则 `679bb510`、R3d SLO `0b880ebf` 均已合并（本地验证；CI 待账单）；T3.5 事件与独立表版本待 CI 恢复后的 R3e |
-| **R4** | 运算与服务：计算定义/指标语义层/服务发布 | DATA-04/06.04 | — | R3 | **进行中（2026-11-05）**：R4a 运算工作区 `0e4f663c`、R4b 列式快照多来源（迁移 0036）`98f5e2dd`、R4c 计算定义（迁移 0037）`07131f6a` 已合并；T4.1/T4.5 完成；T4.3 指标语义层、T4.4 服务发布面待续 |指标语义层、T4.4 服务发布面待续（迁移验证用本地一次性库 harness） |
+| **R4** | 运算与服务：计算定义/指标语义层/服务发布 | DATA-04/06.04 | — | R3 | **进行中（2026-11-05）**：R4a 运算工作区 `0e4f663c`、R4b 列式快照多来源（迁移 0036）`98f5e2dd`、R4c 计算定义（迁移 0037）`07131f6a` 已合并；R4d 指标语义层（迁移 0038）已在 `feat/r4d-metric-layer` 实现、PR 待合并；T4.1/T4.3/T4.5 完成；T4.4 服务发布面待续 |指标语义层、T4.4 服务发布面待续（迁移验证用本地一次性库 harness） |
 | **R5** | 平台记录与源操作 | DATA-05/08 | — | R4（与应用中心协同） | 待 R4 |
 | **R6** | 运行与调度：执行器/分区回填/事件/告警 | DATA-09 | — | R3/R5 | 待 R5 |
 | **R7** | 迁移与 UAT | — | D7/D8/P3–P5 | E7/E8/E9/E12 + R0–R6 | 待输入 |
@@ -161,7 +161,7 @@ R1 中不依赖用户输入的部分（备份演练脚本、回滚演练、告�
 | --- | --- | --- |
 | T4.1 | 计算定义：保存的查询/表达式/join（输入资产+版本+分区）、执行、结果数据集、血缘、执行证据 | **完成（2026-11-05，R4c，迁移 0037）**：声明式查询/等值 join + 有界执行 + compute-result 结果快照/血缘/证据；保存→执行→结果复用、跨资产 join、来源/结果超限拒绝均真库验证；任意表达式/调用方 SQL 明确不做 |
 | T4.2 | 数据运算独立工作区入口（与六工作区口径一致，不新建平行目录） | 前端入口 + 浏览器走查 |
-| T4.3 | 指标语义层：measure/dimension/filter 定义 + 版本 + 服务端编译（注入 workspace 谓词与字段掩码），禁止调用方自带 SQL | 指标查询 API + 口径版本 diff + 一致性对比 |
+| T4.3 | 指标语义层：measure/dimension/filter 定义 + 版本 + 服务端编译（注入 workspace 谓词与字段掩码），禁止调用方自带 SQL | **完成（2026-11-05，R4d，迁移 0038）**：声明式 measure/dimension/filter/grain + 不可变版本历史 + 服务端编译聚合（只允许声明列过滤/分组）+ 版本 diff（BREAKING/COMPATIBLE）+ 同输入一致性对比；真库验证 CRUD/CAS/历史不可变/查询/diff/一致性/停用/回滚探针；任意 SQL/表达式明确不做 |
 | T4.4 | 数据服务发布面：契约发布、消费方注册、调用证据、配额 | 服务目录页 + 消费方调用记录 |
 | T4.5 | 列式快照扩展：支持 dataset/mapping 结果来源；快照删除/重建；与源查询一致 | **完成（2026-11-05，R4b）**：多来源导出 + 一致性核对（迁移 0036） |
 
@@ -625,3 +625,21 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 **提交：** `516dd67d`（迁移 0037）、`98b98342`（后端/契约/宿主）、`0c67633c`（工作台）；测试与文档随 R4c 记录提交。
 
 **合并：** PR #31 → merge `07131f6a`（经用户授权，账单停摆期间合并）；Lead 在合并内容上复跑：backend typecheck 0、compute 单元 7/7、一次性库迁移+计算定义 2/2（含回滚探针）、宿主 data-api 29/29、frontend 611/611 + build、宿主 571 pass/0 fail/1 skip。
+
+### R4d（2026-11-05，`feat/r4d-metric-layer`，PR 待合并；CI 待账单恢复；迁移 0038）
+
+**分支：** `feat/r4d-metric-layer`（基线 `main` = `40251892`，含 R4c 合并 `07131f6a` 与其后文档）。范围：T4.3 指标语义层——声明式 measure/dimension/filter/grain 定义、不可变版本历史、服务端编译聚合、版本 diff 与同输入一致性对比；工作台指标定义入口；宿主白名单；迁移 `0038_metric_definitions.sql`（manifest `data` 组，排在 0037 之后）。不改已应用迁移；不提供调用方 SQL/表达式。
+
+**实现：**
+- 迁移 0038（add-only）：`metric_definitions`（revision/CAS、definition JSON、digest、active/disabled）与 `metric_definition_versions`（PK `(workspace, definition, revision)`、FK 定义 `ON DELETE RESTRICT`）；两表 RLS FORCE + workspace 策略；定义表应用角色 `SELECT/INSERT/UPDATE`，版本表仅 `SELECT/INSERT`，并加 `BEFORE UPDATE OR DELETE` 触发器拒绝任何角色改写历史；回滚注释含撤销授权、删触发器/函数/两表。
+- 定义严格校验：未知键/上限（度量 10、维度 20、过滤 20、`in` 100）、来源形态、度量/维度标识、保留 `time`、grain 单位；列必须存在于当前（已按身份隐藏字段过滤的）来源结构；`sum/avg` 仅数值列、`min/max` 非布尔、大小比较仅数值列、`contains` 仅文本列；`digest=sha256(规范化 JSON)`。PUT 带 `revision` CAS，每次更新 revision+1 并追加不可变版本；无物理删除（`status` 停用）。
+- 查询编译：输入只允许 `revision`（缺省当前）、`filters`（只能引用已声明 dimension/measure 列或 grain 列）、`groupBy`（已声明 dimension id 子集，grain 存在时可含保留 `time`）、`limit`（≤1000）、`timeRange`（仅 grain 存在，YYYY-MM-DD，起点含、终点不含）；服务端读取来源（资产 20,000 行上限，隐藏字段剔除）后编译过滤→分组/时间桶→聚合→稳定排序→截断；返回 rows/totals 与证据 `{definitionRevision,digest,sourceDigest,rowCount,matchedRowCount,groupCount,truncated,generatedAt}`；分组数超过 limit 时 `truncated=true`，不伪装成完整结果。
+- 版本 diff：source/measure/dimension/filter/grain 的新增/删除/修改；新增度量/维度或仅改名称 = `COMPATIBLE`；删除、改类型/列/分组/过滤/来源/时间粒度 = `BREAKING`。
+- 一致性：同一查询输入分别以版本 a/b 执行，比较行数、维度分组集合、逐组度量与合计；返回 `consistent` 与 `onlyInA/onlyInB/rows/totals` 差异样本，不做“假装一致”。
+- 工作台：数据运算工作区新增“指标定义”面板——列表、创建/编辑（度量/维度/过滤/时间粒度）、版本历史、版本 diff、按版本查询（过滤/分组/limit）、一致性对比；不提供任意表达式；停用/无权限/超限/未知列/类型不符均有明确状态。宿主白名单新增指标 CRUD、版本、diff、查询与一致性路由，GET 不接受查询参数。
+
+**验证（真实运行，2026-11-05）：** backend typecheck 0；`tests/metric.test.ts` **6/6**；一次性库 `tests/metric-layer.test.ts` **2/2**（CRUD/CAS、版本历史与不可变触发器、当前/历史版本查询、过滤/分组/时间桶/时间范围/截断、未声明列/未知维度/超限拒绝、版本 diff、一致性同/异结果、停用后不可查询但历史可读、0038 回滚探针）；宿主 **30/30**；frontend typecheck 0、工作台 **615/615**、build 通过；宿主 typecheck 0；`npm test --prefix backend` **447 / 430 pass / 17 fail**（全部为既有 `METAONTOOS_ACCEPTANCE_MUTATIONS` 环境守卫）。未执行 `dev:restart`/`migrate:*`；未做浏览器走查；CI 未运行（账单停摆）；完整 `test:db` 未在本地运行（scratch harness 只覆盖迁移与定向用例）。
+
+**边界：** 来源只支持表资产与 `integration_datasets`；单来源、无 join；grain 只支持 day/week/month 文本日期列，时间范围按 UTC 日粒度（起点含、终点不含）；count 计数分组行数（含空值行），sum/avg 跳过空值并统计非数值单元格；`time` 为保留维度标识；版本 diff 只比较定义，不比较名称/状态；停用后所有查询/一致性被拒绝，历史与 diff 仍可读；指标查询不持久化运行记录（只返回证据）；10 万级数据量耗时未实测；harness 与固定实例环境存在差异。详见 `docs/development/2026-11-05-r4d-metric-layer.md`。
+
+**提交：** `ae2ce424`（迁移 0038）、`a811b51f`（后端定义/版本/编译查询）、`b8091704`（宿主白名单）、`6cd7b122`（工作台）；测试与文档随 R4d 记录提交。
