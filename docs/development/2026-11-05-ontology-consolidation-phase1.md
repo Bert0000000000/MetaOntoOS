@@ -68,3 +68,16 @@ digest equality (definition vs reprojected): true d4c5652b82eb8286
 - 未开始 Task 1.3 起的工作（既有工作台 UI 移植、单写通道统一、activateModel、消费方读源迁移、只读归档开关）。
 - Phase 1 门禁中的真库用例（`.local/scratch-db2.mjs`）与隔离内核 namespace 用例尚未涉及，因本轮改动只在前端契约/纯投影层。
 - 工作树非本任务产出的未跟踪文件 `backend/scripts/rehearse-g5-models.ts` 保持未触碰。
+
+## 4 门禁结果（2026-11-05，任务 1.1/1.2 合并后）
+
+| 门禁 | 结果 |
+| --- | --- |
+| `npm run typecheck --prefix backend` | 0 error |
+| `npm run typecheck --workspace @metaontoos/workbench`（在 frontend 下） | 0 error |
+| `node --test frontend/packages/workbench/tests/*.test.mjs` | 665/665 pass |
+| `npx tsx --test backend/tests/ontology-kernel-projection.test.ts tests/ontology-kernel-sections.test.ts` | 16/16 pass |
+| `npm test --prefix backend` | 475 tests / 458 pass / **17 fail**；17 项均为既有环境守卫（专用验收库 / `METAONTOOS_ACCEPTANCE_MUTATIONS` / AI fixture），与 [2026-11-04 记录](2026-11-04-walkthrough-gap-5-11-2.md) 同类且数量一致（该记录基线同为 17 项），本次未扩修。完整日志：`.local/phase0/backend-test-after-task1.2.log` |
+| `npm run test:db --prefix backend` | 未运行（本轮无真库改动；按计划在 Task 1.4/1.5 用 `.local/scratch-db2.mjs` 跑） |
+| 宿主/前端构建 | 未运行（本轮无宿主改动；`npm run build --prefix frontend` 留到 Phase 1 阶段门禁） |
+
