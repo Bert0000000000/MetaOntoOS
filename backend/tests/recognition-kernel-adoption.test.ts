@@ -14,13 +14,13 @@ const kernelConfig:any={databaseUrl:'postgresql://user:pass@127.0.0.1:56422/unus
 const payload={modelId:'ws',taskId:'task-1',expectedModelRevision:22,candidates:[{candidateId:'c1',decision:'adopt' as const}]};
 const active={modelId:'ws',version:'22',digest:'a'.repeat(64)};
 const published={revision:22,status:'published'};
-function fixture(state:{active?:any;record?:any;failure?:Error}={active,record:published}){
-  const writes:boolean[]=[],closed:boolean[]=[];
+function fixture(state:{active?:any;record?:any;failure?:Error;flushFailure?:boolean}={active,record:published}){
+  const writes:boolean[]=[],closed:boolean[]=[],flushes:number[]=[];
   const store={transaction:async(_workspace:string,write:boolean,run:(tx:any)=>Promise<any>)=>{writes.push(write);return run({getActiveModel:async()=>state.active??null,getModel:async()=>state.record??null});}};
   const recognition={calls:[] as any[],adoptForKernel:async(operationId:string,value:any)=>{recognition.calls.push([operationId,value]);if(state.failure)throw state.failure;return {taskId:'task-1',revision:7,adopted:[]};}};
-  const ontology={close:async()=>{closed.push(true);}};
+  const ontology={close:async()=>{closed.push(true);},flushModelSync:async()=>{flushes.push(1);return state.flushFailure?{applied:0,superseded:0,failed:1}:{applied:1,superseded:0,failed:0};}};
   const executor=new RecognitionKernelAdoption(kernelConfig,{ontology:ontology as never,recognition:recognition as never,store});
-  return {executor,recognition,writes,closed};
+  return {executor,recognition,writes,closed,flushes};
 }
 
 test('a valid adoption enqueues one outbox intent and reports the task receipt without graph writes',async()=>{
@@ -28,7 +28,15 @@ test('a valid adoption enqueues one outbox intent and reports the task receipt w
   assert.deepEqual(result,{receipt:{kind:'adoptRecognitionCandidates',entityId:'task-1',revision:7}});
   assert.deepEqual(f.recognition.calls,[['adopt-op',payload]]);
   assert.ok(f.writes.every(write=>write===false),'the executor only reads the graph');
+  assert.deepEqual(f.flushes,[1],'the outbox intent is flushed before the command reports success');
   await f.executor.close();assert.deepEqual(f.closed,[true]);
+});
+
+test('a failed kernel mirror flush is reported as SEMANTIC_UNAVAILABLE instead of claiming a draft',async()=>{
+  const f=fixture({active,record:published,flushFailure:true});
+  await assert.rejects(f.executor.adopt({workspaceId:'ws',principalId:'alice',operationId:'adopt-op',payload}),{code:'SEMANTIC_UNAVAILABLE'});
+  assert.deepEqual(f.recognition.calls,[['adopt-op',payload]],'the adoption intent was written before the failed mirror step');
+  assert.deepEqual(f.flushes,[1]);
 });
 
 test('no active published model is MODEL_NOT_ACTIVE and never reaches recognition writes',async()=>{

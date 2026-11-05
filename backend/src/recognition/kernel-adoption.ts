@@ -42,6 +42,16 @@ export class RecognitionKernelAdoption implements RecognitionAdoptionExecutor {
     if(record.revision!==payload.expectedModelRevision)throw new KernelError('REVISION_CONFLICT','Active model revision changed',record.revision);
     try{
       const written=await this.recognition.adoptForKernel(input.operationId,payload);
+      // The command receipt is only truthful once the internal outbox intent has actually been
+      // mirrored into the kernel draft: the workbench shows "已写入内核 draft", so the executor must
+      // not return before that mirror step. A failed flush stays retryable via the same operationId.
+      try{
+        const flush=await this.ontology.flushModelSync();
+        if(flush.failed>0)throw new KernelError('SEMANTIC_UNAVAILABLE','内核镜像同步失败，请核对原操作后重试。');
+      }catch(error){
+        if(error instanceof KernelError)throw error;
+        throw new KernelError('SEMANTIC_UNAVAILABLE',error instanceof Error?error.message:'内核镜像同步失败，请核对原操作后重试。');
+      }
       return {receipt:{kind:'adoptRecognitionCandidates',entityId:payload.taskId,revision:written.revision}};
     }catch(error){
       // Known adoption rejections travel as kernel rejections (stable command codes) instead of
