@@ -338,6 +338,21 @@ export interface DataDatasetSchedule {
 }
 export interface DataScheduleList {now:string;items:DataDatasetSchedule[]}
 export interface DataScheduleRunInput {datasetId:string;expectedDueAt?:string}
+/** Built-in worker state for one due slot; the row is evidence, not a second data store. */
+export type DataScheduleDispatchState='pending'|'leased'|'running'|'succeeded'|'failed'|'cancelled';
+export interface DataScheduleDispatch {
+  datasetId:string;datasetName:string;slot:string;requestId:string;state:DataScheduleDispatchState;
+  attempt:number;maxAttempts:number;runId:string|null;errorCode:string|null;
+  nextAttemptAt:string;createdAt:string;updatedAt:string;
+}
+export interface DataScheduleDispatchWorker {enabled:boolean;intervalMs:number;concurrency:number;maxAttempts:number}
+export interface DataScheduleDispatchList {
+  items:DataScheduleDispatch[];page:number;pageSize:number;total:number;worker:DataScheduleDispatchWorker;
+}
+export interface DataScheduleDispatchQuery {page?:number;pageSize?:number;datasetId?:string;state?:DataScheduleDispatchState}
+export interface DataScheduleCancelInput {slot?:string;requestId?:string}
+export interface DataScheduleCancelResult {cancelled:number;skipped:number;items:DataScheduleDispatch[]}
+export interface DataScheduleRetryInput {datasetId:string;slot:string}
 export interface DataDataset extends Omit<DataDatasetInput,'contract'|'acknowledgeBreakingContract'|'contractApprovalReason'> {
   id:string;revision:number;createdAt:string;updatedAt:string;
   currentRunId:string|null;lastQueryRunId:string|null;sourceName:string;
@@ -381,6 +396,12 @@ export interface DataIntegrationService {
   schedules(signal?:AbortSignal):Promise<DataScheduleList>;
   /** Trigger the current due slot with its deterministic requestId; retries are safe. */
   runSchedule(input:DataScheduleRunInput,signal?:AbortSignal):Promise<DataIntegrationRun>;
+  /** Built-in worker evidence; `worker.enabled` says whether due slots run without an external cron. */
+  scheduleDispatches(query?:DataScheduleDispatchQuery,signal?:AbortSignal):Promise<DataScheduleDispatchList>;
+  /** Cancel pending/retryable dispatches; a running dispatch cannot be aborted here. */
+  cancelScheduleDispatch(datasetId:string,input?:DataScheduleCancelInput,signal?:AbortSignal):Promise<DataScheduleCancelResult>;
+  /** Explicitly requeue a failed dispatch with a fresh attempt budget. */
+  retryScheduleDispatch(input:DataScheduleRetryInput,signal?:AbortSignal):Promise<DataScheduleDispatch>;
   sources(signal?:AbortSignal):Promise<DataSourceList>;
   createSource(input:DataHttpSourceInput&{requestId:string},signal?:AbortSignal):Promise<DataHttpSource>;
   saveSource(id:string,input:DataHttpSourceInput&{revision:number},signal?:AbortSignal):Promise<DataHttpSource>;

@@ -257,3 +257,29 @@ test('source saves carry declared operations and read the same declarations back
   answer={...operationSource,id:sourceId,revision:0,check:null};
   await assert.rejects(service.createSource({name:operationSource.name,description:operationSource.description,status:'active',config:httpConfig,operations:[{...sourceOperation,path:'/inventory?scope=1'}],requestId}),/参数/);
 });
+
+test('scheduler dispatch list, cancel and retry use bounded routes and read the payload back',async()=>{
+ const slot='2026-11-05T00:00:00.000Z',scheduledRequest='55555555-5555-4555-8555-555555555555';
+ const dispatch={datasetId,datasetName:'定时副本',slot,requestId:scheduledRequest,state:'failed',attempt:1,maxAttempts:3,runId:null,errorCode:'DATA_SOURCE_CHECK_REQUIRED',nextAttemptAt:slot,createdAt:slot,updatedAt:slot};
+ const worker={enabled:false,intervalMs:15000,concurrency:2,maxAttempts:3};
+ const calls=[];let answer={items:[dispatch],page:1,pageSize:20,total:1,worker};
+ const service=createHttpDataIntegrationService({fetch:async(path,init)=>{calls.push({path,body:init.body?JSON.parse(init.body):undefined,method:init.method});return response(answer);}});
+ const list=await service.scheduleDispatches({page:1,pageSize:20,state:'failed'});
+ assert.equal(list.worker.enabled,false);assert.equal(list.items[0].errorCode,'DATA_SOURCE_CHECK_REQUIRED');
+ answer={...dispatch,state:'pending',attempt:0,errorCode:null};
+ const retried=await service.retryScheduleDispatch({datasetId,slot});
+ assert.equal(retried.state,'pending');assert.equal(retried.attempt,0);
+ answer={cancelled:1,skipped:0,items:[{...dispatch,state:'cancelled'}]};
+ const cancelled=await service.cancelScheduleDispatch(datasetId,{slot,requestId:scheduledRequest});
+ assert.equal(cancelled.cancelled,1);assert.equal(cancelled.items[0].state,'cancelled');
+ assert.deepEqual(calls.map(call=>[call.path,call.method]),[
+  ['/metaontoos-platform/data-api/integration/schedules/dispatches?page=1&pageSize=20&state=failed','GET'],
+  ['/metaontoos-platform/data-api/integration/schedules/dispatches/retry','POST'],
+  ['/metaontoos-platform/data-api/integration/schedules/'+datasetId+'/cancel','POST']]);
+ assert.deepEqual(calls[1].body,{datasetId,slot});assert.deepEqual(calls[2].body,{slot,requestId:scheduledRequest});
+ await assert.rejects(service.scheduleDispatches({state:'running',pageSize:51}),/参数/);
+ await assert.rejects(service.scheduleDispatches({datasetId:'not-a-dataset'}),/参数/);
+ await assert.rejects(service.retryScheduleDispatch({datasetId,slot:'not-a-date'}),/参数/);
+ await assert.rejects(service.cancelScheduleDispatch(datasetId,{state:'failed'}),/参数/);
+ await assert.rejects(createHttpDataIntegrationService({fetch:async()=>response({...answer,worker:{...worker,enabled:'no'}})}).cancelScheduleDispatch(datasetId,{slot}),/无效/);
+});
