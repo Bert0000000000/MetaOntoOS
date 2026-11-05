@@ -300,14 +300,14 @@ export class DataImpactService {
  private async mappingRuns(lease:AuthorizationLease,resolved:ResolvedAsset,query:ImpactRequest):Promise<MappingRunRow[]>{
   const scope=resolved.integration?sql`input->'plan'->>'datasetId'=${resolved.asset.datasetId} and input->'plan'->>'assetId' is null`:sql`input->'plan'->>'assetId'=${resolved.asset.id}`;
   const model=query.modelId===undefined?sql``:sql` and input->'plan'->'model'->>'modelId'=${query.modelId}${query.version===undefined?sql``:sql` and input->'plan'->'model'->>'version'=${query.version}`}`;
-  return leaseTx(lease).execute(sql`select id,status,updated_at,input from metaontoos_data.mapping_runs where workspace_id=${lease.workspaceId} and ${scope}${model} order by updated_at desc,id desc limit 201`) as unknown as MappingRunRow[];
+  return leaseTx(lease).execute(sql`select id,status,updated_at,input from metaontoos_data.mapping_runs where workspace_id=${lease.workspaceId} and ${scope}${model} order by created_at desc,id desc limit 201`) as unknown as MappingRunRow[];
  }
  private async otherRuns(lease:AuthorizationLease,resolved:ResolvedAsset,runs:MappingRunRow[]):Promise<ImpactOtherRunInput[]>{
   const combos=new Map<string,{modelId:string;version:string;typeId:string}>();
   for(const run of runs)combos.set(run.input.plan.model.modelId+'@'+run.input.plan.model.version+':'+run.input.plan.typeId,{modelId:run.input.plan.model.modelId,version:run.input.plan.model.version,typeId:run.input.plan.typeId});
   if(!combos.size)return [];
   const conditions=[...combos.values()].map(combo=>sql`(input->'plan'->'model'->>'modelId'=${combo.modelId} and input->'plan'->'model'->>'version'=${combo.version} and input->'plan'->>'typeId'=${combo.typeId})`);
-  const rows=await leaseTx(lease).execute(sql`select id,input->'plan'->>'typeId' as type_id,input->'plan'->'model'->>'modelId' as model_id,input->'plan'->'model'->>'version' as version,input->'plan'->>'assetId' as asset_id,input->'plan'->>'datasetId' as dataset_id from metaontoos_data.mapping_runs where workspace_id=${lease.workspaceId} and (${sql.join(conditions,sql` or `)}) order by updated_at desc,id desc limit 101`) as unknown as OtherRunRow[];
+  const rows=await leaseTx(lease).execute(sql`select id,input->'plan'->>'typeId' as type_id,input->'plan'->'model'->>'modelId' as model_id,input->'plan'->'model'->>'version' as version,input->'plan'->>'assetId' as asset_id,input->'plan'->>'datasetId' as dataset_id from metaontoos_data.mapping_runs where workspace_id=${lease.workspaceId} and (${sql.join(conditions,sql` or `)}) order by created_at desc,id desc limit 101`) as unknown as OtherRunRow[];
   const current=new Set(runs.map(run=>run.id));
   return rows.filter(row=>!current.has(row.id)&&row.asset_id!==resolved.asset.id&&!(row.asset_id===null&&row.dataset_id===resolved.asset.datasetId)).slice(0,50).map(row=>({id:row.id,typeId:row.type_id,model:{modelId:row.model_id,version:row.version}}));
  }
