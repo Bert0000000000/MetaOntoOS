@@ -7,6 +7,7 @@ import {DataDatasetCreator} from './DataDatasetCreator';
 import {DataPostgresDatasetCreator} from './DataPostgresDatasetCreator';
 import {DataQualityPanel} from './DataQualityPanel';
 import {DataSloPanel} from './DataSloPanel';
+import {DataMetadataChangePanel} from './DataMetadataChangePanel';
 import {DataPartitionPanel} from './DataPartitionPanel';
 import {IntegrationRows,activeRun,contractChangeText,contractSummary,integrationError,integrationRunStatus} from './DataIntegrationViews';
 import {dataDate,dataNumber} from './DataAssetViews';
@@ -79,6 +80,7 @@ export function DataDatasetPanel({service,datasetId,onBack,onChanged}:{service:D
       </section>
       <DataQualityPanel service={service} detail={detail} onSaved={value=>{setState({owner:service,id:datasetId,epoch,value});onChanged();}}/>
       <DataSloPanel service={service} detail={detail} onSaved={value=>{setState({owner:service,id:datasetId,epoch,value});onChanged();}}/>
+      <DataMetadataChangePanel service={service} detail={detail} onSaved={value=>{setState({owner:service,id:datasetId,epoch,value});onChanged();}}/>
       <DataPartitionPanel service={service} dataset={dataset} canManage={detail.canManage} onOpenRun={runId=>{setSelection({owner:service,datasetId,id:runId});setPage(1);}}/>
       <p className="moo-data-scope">{isCopy?'只有完整成功的同步会更新当前副本；失败、取消和中断保留上一可用版本。':'本次查询只覆盖接口配置和运行边界，不表示源系统全量数据；查询快照不计为同步副本。'} 单次最多 20 页／2000 条／60 秒；源未提供一致性令牌时，不保证跨页事务快照。</p>
       {!sourceCurrent&&<p role="alert" className="moo-data-error">来源已停用、修订变化或检查失效。请在数据源中重新检查，再编辑数据集核对来源修订。</p>}
