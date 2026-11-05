@@ -187,6 +187,13 @@
 - 迭代发现：候选①原带双证据时 UI 生成 2 来源、未填 Q2 时预检正确报“请选择来源标识/需要映射”（不完整计划拦截正确）。
 - 未验证：3+ 候选、同目标多来源（已由 task-35 单候选双来源覆盖）、候选间依赖/冲突、浏览器失败分支、真实上传解析链路。
 
+### 1.26 link-existing 失败分支浏览器验收（commit `773020b2`）
+
+- 构造确定性失败：第三来源 DUP（身份值 1/2 与 CSV 重复）+ 失败任务/候选（两来源证据 CSV+DUP，结构合法），经真实 registration API 单独登记。
+- 浏览器：link 模式填合法结构 → 预检 0 issue → 确认提交 → 内核命令返回 **HTTP 200 + state='rejected' + code=`LINK_IDENTITY_INVALID`** → UI 显示具体中文“来源标识有重复或缺失，请核对来源文件的对象标识列”（非通用 KERNEL_UNAVAILABLE）；**保留 mode/目标/来源标识/映射**，确认按钮可用；1.5s 静默窗口请求数仍 1（无自动重发），显式重试请求数 2 且两次均同一 reject；pageErrors/consoleErrors/failedResponses 全空（业务拒绝非 HTTP 错误）。
+- 测试语义：内核命令业务拒绝是 HTTP 200 + command result `state/code`，UI 按 command result 呈现。
+- 未验证：其余失败码（LINK_BINDING_CONFLICT/LINK_REQUIRED_MAPPING/LINK_SOURCE_CHANGED）浏览器端、失败后修正重试成功闭环；失败种子为构造数据集（非真实上传解析）。
+
 ## 2 门禁（本轮）
 
 | 门禁 | 结果 |
