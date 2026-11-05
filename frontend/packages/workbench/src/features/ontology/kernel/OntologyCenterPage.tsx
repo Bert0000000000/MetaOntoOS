@@ -1,6 +1,7 @@
 import React,{useEffect,useState} from 'react';
 import type {OntologyKernelService} from '../../../contracts/ontology-kernel.ts';
 import type {RecognitionService} from '../../../contracts/recognition.ts';
+import type {OntologyDataPreviewContent} from '../../data/OntologyObjectDataPreview.tsx';
 import {safeTaskId} from '../recognition/review-state';
 import {ontologyObjectFromHash} from '../../../contracts/agent-chart.mjs';
 import {isLegacyArchiveHash} from '../archive/archive-link.ts';
@@ -28,7 +29,7 @@ export function OntologyCenterPage({
 }:{
  service:OntologyKernelService;identityKey?:string;legacy:React.ReactNode;archive?:React.ReactNode;session?:ModelWorkspaceSession;recognition?:RecognitionService;
  initialPage?:BusinessPage;initialTab?:ObjectTab;initialObjectId?:string;
- onOpenDataCenter?:()=>void;onOpenRecognition?:()=>void;dataPreview?:React.ReactNode;dataCenterImpact?:React.ReactNode;
+ onOpenDataCenter?:()=>void;onOpenRecognition?:()=>void;dataPreview?:OntologyDataPreviewContent;dataCenterImpact?:React.ReactNode;
 }){
  const archiveAvailable=archive!==undefined;
  const [tab,setTab]=useState<'model'|'legacy'|'archive'>(()=>archiveAvailable&&archiveLink()?'archive':'model');

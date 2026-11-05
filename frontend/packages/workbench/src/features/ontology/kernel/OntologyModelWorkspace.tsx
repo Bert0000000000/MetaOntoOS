@@ -1,6 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import type {OntologyKernelService} from '../../../contracts/ontology-kernel.ts';
 import type {RecognitionService} from '../../../contracts/recognition.ts';
+import type {OntologyDataPreviewContent} from '../../data/OntologyObjectDataPreview.tsx';
 import {ModelWorkspaceSession,bindModelWorkspaceReloadProtection} from './workspace-state.ts';
 import {ModelVersionDirectory} from './ModelVersionDirectory';
 import {OntologyWorkbenchEditor} from './workbench/OntologyWorkbenchEditor.tsx';
@@ -20,7 +21,7 @@ export interface OntologyModelWorkspaceProps{
  recognition?:RecognitionService;
  initialRecognitionTaskId?:string;
  initialRecognitionOpen?:boolean;
- dataPreview?:React.ReactNode;
+ dataPreview?:OntologyDataPreviewContent;
  dataCenterImpact?:React.ReactNode;
 }
 const clearRecognitionHash=()=>{

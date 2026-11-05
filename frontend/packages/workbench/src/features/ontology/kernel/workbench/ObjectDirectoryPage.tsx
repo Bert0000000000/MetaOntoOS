@@ -9,6 +9,7 @@ import {propertyOriginNames} from '../../PropertyEditor';
 import {LegacyReleaseArchive} from './workbench-dialogs.tsx';
 import {recordLabel,type RecordCollection} from './record-templates.ts';
 import type {FormRecord} from '../../modeling-fields.ts';
+import type {OntologyDataPreviewContent} from '../../../data/OntologyObjectDataPreview.tsx';
 import {objectTabs} from './record-templates.ts';
 import type {ObjectTab} from './record-templates.ts';
 
@@ -25,12 +26,13 @@ export interface ObjectDirectoryPageProps{
  onCreateRecord:(collection:RecordCollection)=>void;
  onEditRecord:(collection:RecordCollection,value:FormRecord)=>void;
  onDeleteRecord:(collection:RecordCollection,id:string,name:string)=>void;
- onOpenReleases:()=>void;onOpenDataCenter?:()=>void;dataPreview?:React.ReactNode;
+ onOpenReleases:()=>void;onOpenDataCenter?:()=>void;dataPreview?:OntologyDataPreviewContent;
+ modelKey?:{modelId:string;version:string};
 }
 const copy=<T,>(value:T):T=>structuredClone(value);
 
 export function ObjectDirectoryPage(props:ObjectDirectoryPageProps){
- const {model,revision,selectedId,tab,query,readonly,busy,draftCount,onSelect,onTab,onQuery,onCreate,onOpenInbox,onRecognition,onBeginObject,onBeginProperty,onRequestDelete,onCreateRecord,onEditRecord,onDeleteRecord,onOpenReleases,onOpenDataCenter,dataPreview}=props;
+ const {model,revision,selectedId,tab,query,readonly,busy,draftCount,onSelect,onTab,onQuery,onCreate,onOpenInbox,onRecognition,onBeginObject,onBeginProperty,onRequestDelete,onCreateRecord,onEditRecord,onDeleteRecord,onOpenReleases,onOpenDataCenter,dataPreview,modelKey}=props;
  const {Button,Input}=useWorkbenchUI();
  const objects=model.working.objects;
  const selected=objects.find(object=>object.id===selectedId);
@@ -93,9 +95,10 @@ export function ObjectDirectoryPage(props:ObjectDirectoryPageProps){
    <div className="moo-object-section-heading"><div><h2>规则与取值</h2><p>业务规则、识别规则与取值规则共同定义取值口径；保存后随整模型版本发布。</p></div><div className="moo-object-actions"><Button variant="primary" disabled={readonly||busy} onClick={()=>onCreateRecord('rules')}>创建业务规则</Button><Button variant="primary" disabled={readonly||busy} onClick={()=>onCreateRecord('identityRules')}>创建识别规则</Button><Button variant="primary" disabled={readonly||busy} onClick={()=>onCreateRecord('valueRules')}>创建取值规则</Button></div></div>
    {[...ownRules,...ownIdentityRules,...ownValueRules].length?<div className="moo-modeling-cards">{ownRules.map(record=>recordCard('rules',record))}{ownIdentityRules.map(record=>recordCard('identityRules',record))}{ownValueRules.map(record=>recordCard('valueRules',record))}</div>:<p className="moo-object-muted">尚未定义规则与取值。</p>}
   </section>;
+  const dataPreviewContent=typeof dataPreview==='function'?(selected&&modelKey?dataPreview({...modelKey,objectId:selected.id}):undefined):dataPreview;
   if(id==='data')return <section role="tabpanel" id="moo-object-data" className="moo-modeling-panel" aria-label="对象数据预览">
    <div className="moo-object-section-heading"><div><h2>数据预览</h2><p>跨中心只读视图：数据由数据中心提供，本体中心不保存业务事实。</p></div></div>
-   {dataPreview??<div className="moo-object-empty" role="status"><h3>数据中心数据尚未接入</h3><p>本页签是跨中心只读占位：实例数量、最近来源与预览记录由数据中心语义数据/平台记录契约提供。未接入时不显示 0 或伪造数字。</p>{onOpenDataCenter&&<Button variant="primary" onClick={onOpenDataCenter}>打开数据中心 · 业务对象/数据目录</Button>}</div>}
+   {dataPreviewContent??<div className="moo-object-empty" role="status"><h3>数据中心数据尚未接入</h3><p>本页签是跨中心只读占位：实例数量、最近来源与预览记录由数据中心语义数据/平台记录契约提供。未接入时不显示 0 或伪造数字。</p>{onOpenDataCenter&&<Button variant="primary" onClick={onOpenDataCenter}>打开数据中心 · 业务对象/数据目录</Button>}</div>}
   </section>;
   if(id==='versions')return <section role="tabpanel" id="moo-object-versions" className="moo-modeling-panel" aria-label="对象版本">
    <div className="moo-object-section-heading"><div><h2>本体版本</h2><p role="status">{objectPublicationLabel(model,selected.id)}</p><p>对象级正式版本为只读归档；整模型版本在“版本与发布”页维护。</p></div><Button variant="outline" onClick={onOpenReleases}>整模型版本与发布</Button></div>

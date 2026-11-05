@@ -28,6 +28,7 @@ import {
 } from './record-templates.ts';
 import type {FormRecord} from '../../modeling-fields.ts';
 import type {ObjectCreationDraft} from '../../../../contracts/object-drafts.ts';
+import type {OntologyDataPreviewContent} from '../../../data/OntologyObjectDataPreview.tsx';
 
 const clone=<T,>(value:T):T=>structuredClone(value);
 const errorText=(error:unknown)=>error instanceof Error?error.message:'操作未完成，请重试。';
@@ -54,7 +55,7 @@ export interface OntologyWorkbenchEditorProps{
  onOpenArchive?:()=>void;
  onOpenDataCenter?:()=>void;
  onOpenRecognition?:()=>void;
- dataPreview?:React.ReactNode;
+ dataPreview?:OntologyDataPreviewContent;
  dataCenterImpact?:React.ReactNode;
 }
 
@@ -212,7 +213,7 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
    onRequestDelete={request=>request.kind==='object'?requestDeleteObject(request.object):requestDeleteProperty(request.property)}
    onCreateRecord={collection=>beginRecord(collection)} onEditRecord={(collection,value)=>beginRecord(collection,value)}
    onDeleteRecord={requestDeleteRecord} onOpenReleases={()=>setPage('版本与发布')}
-   onOpenDataCenter={onOpenDataCenter} dataPreview={dataPreview}/>;
+   onOpenDataCenter={onOpenDataCenter} dataPreview={dataPreview} modelKey={editor.key}/>;
   if(page==='本体图谱')return <DefinitionsPage model={model} onObject={id=>{setSelectedId(id);setTab('overview');setPage('对象目录');}}/>;
   if(page==='语义与口径')return <SemanticsPage model={model} readonly={readonly} busy={busy}
    onCreate={()=>beginRecord('semantics')} onEdit={value=>beginRecord('semantics',value)}
