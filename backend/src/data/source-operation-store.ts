@@ -43,7 +43,7 @@ export class SourceOperationStore extends IntegrationStore {
   return {operationId:operation.id,requestId,inputDigest:digest,status:'unknown',code:'OPERATION_IN_FLIGHT',message:'操作调用已登记，结果尚未确认。',statusCode:null,responseBytes:0,responseDigest:emptyDigest,responseTruncated:false,previewType:'empty',preview:'',idempotencyHeader:operation.idempotency==='requestId',startedAt:now,finishedAt:now,sourceRevision:revision};
  }
  private resultReceipt(operation:DataSourceOperation,requestId:string,digest:string,revision:number,result:OperationCallResult):DataSourceOperationReceipt{
-  return {operationId:operation.id,requestId,inputDigest:digest,status:result.status,code:result.code,message:result.message,statusCode:result.statusCode,responseBytes:result.responseBytes,responseDigest:result.responseDigest,responseTruncated:result.responseTruncated,previewType:result.previewType,preview:result.preview,idempotencyHeader:result.idempotencyHeader,startedAt:result.startedAt,finishedAt:result.finishedAt,sourceRevision:revision};
+  return {operationId:operation.id,requestId,inputDigest:digest,status:result.status,code:result.code,message:result.message.slice(0,500),statusCode:result.statusCode,responseBytes:result.responseBytes,responseDigest:result.responseDigest,responseTruncated:result.responseTruncated,previewType:result.previewType,preview:result.preview,idempotencyHeader:result.idempotencyHeader,startedAt:result.startedAt,finishedAt:result.finishedAt,sourceRevision:revision};
  }
  /** Replace the reserved receipt in place, or prepend when it was already evicted; oldest receipts fall off first. */
  private async saveReceipt(tx:Parameters<Parameters<IntegrationStore['transaction']>[1]>[0],source:SourceRow,item:DataSourceOperationReceipt):Promise<{row:SourceRow;evicted:boolean}>{
@@ -95,7 +95,7 @@ export class SourceOperationStore extends IntegrationStore {
   }catch(error){
    const failure=error instanceof DomainError?error:new DomainError('源操作请求无法发出。',502,'DATA_OPERATION_NETWORK_ERROR');
    // The reservation is kept as evidence, but a pre-dispatch failure is recorded as failed, not unknown.
-   try{await this.transaction('write',async tx=>{const source=await this.source(tx,id,true);await this.saveReceipt(tx,source,this.resultReceipt(reserved.operation,requestId,reserved.digest,Number(reserved.source.revision),{status:'failed',code:'DATA_OPERATION_PREFLIGHT_FAILED',message:failure.message,statusCode:null,responseBytes:0,responseDigest:emptyDigest,responseTruncated:false,previewType:'empty',preview:'',idempotencyHeader:reserved.operation.idempotency==='requestId',startedAt:new Date().toISOString(),finishedAt:new Date().toISOString()}));},true);}catch{/* the pending receipt remains unknown */ }
+   try{await this.transaction('write',async tx=>{const source=await this.source(tx,id,true);await this.saveReceipt(tx,source,this.resultReceipt(reserved.operation,requestId,reserved.digest,Number(reserved.source.revision),{status:'failed',code:'DATA_OPERATION_PREFLIGHT_FAILED',message:failure.message.slice(0,500),statusCode:null,responseBytes:0,responseDigest:emptyDigest,responseTruncated:false,previewType:'empty',preview:'',idempotencyHeader:reserved.operation.idempotency==='requestId',startedAt:new Date().toISOString(),finishedAt:new Date().toISOString()}));},true);}catch{/* the pending receipt remains unknown */ }
    throw failure;
   }
   try{
