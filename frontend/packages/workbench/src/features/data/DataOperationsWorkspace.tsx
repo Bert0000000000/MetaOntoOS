@@ -6,6 +6,7 @@ import {useWorkbenchUI} from '../../ui/WorkbenchUI';
 import {NativeSelect} from '../../ui/NativeSelect';
 import {DcPageHead} from './DataCenterUI';
 import {DataComputePanel} from './DataComputePanel';
+import {DataMetricPanel} from './DataMetricPanel';
 import {dataDate,dataNumber} from './DataAssetViews';
 
 const operators:[DataQueryOperator,string][]=[['eq','等于'],['contains','包含'],['gt','大于'],['gte','大于等于'],['lt','小于'],['lte','小于等于'],['notEmpty','非空']];
@@ -254,9 +255,6 @@ export function DataOperationsWorkspace({service,integration,mapping,onOpenAsset
    </div>}
   </section>}
   <DataComputePanel service={service} integration={integration}/>
-  <section className="moo-dc-panel moo-data-operations-later">
-   <h2>指标语义层</h2>
-   <p className="moo-data-muted">指标 measure/dimension 的版本化与服务端编译属于后续版本；本页不提供入口，也不展示替代数据。</p>
-  </section>
+  <DataMetricPanel service={service} integration={integration}/>
  </section>;
 }

@@ -5,6 +5,9 @@ import type {
   DataColumnarCreateInput,DataColumnarDeleteReceipt,DataColumnarVerification,DataColumnarSourceKind,
   ComputeDefinition,ComputeDefinitionCreateInput,ComputeDefinitionDeleteReceipt,ComputeDefinitionList,
   ComputeDefinitionUpdateInput,ComputeDefinitionView,ComputeEvidence,ComputeRun,ComputeRunInput,ComputeRunList,ComputeRunQuery,ComputeScalar,
+  MetricConsistencyResult,MetricDefinition,MetricDefinitionCreateInput,MetricDefinitionDetail,MetricDefinitionList,
+  MetricDefinitionUpdateInput,MetricDefinitionView,MetricFilter,MetricQueryInput,MetricQueryResult,
+  MetricVersion,MetricVersionChange,MetricVersionDiff,MetricVersionSummary,
 } from '../contracts/data.ts';
 import type {DataImpactAnalysis,DataImpactQuery} from '../contracts/data-impact.ts';
 
@@ -175,6 +178,122 @@ function validComputeRunList(value:unknown):value is ComputeRunList{
 }
 function validComputeDefinitionDelete(value:unknown,id:string):value is ComputeDefinitionDeleteReceipt{
  return record(value)&&value.id===id&&value.deleted===true;
+}
+const metricId=(value:unknown):value is string=>columnarId(value);
+const metricKey=(value:unknown):value is string=>typeof value==='string'&&/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(value);
+const metricMeasures=['count','sum','avg','min','max'];
+const metricGrainUnits=['day','week','month'];
+function validMetricFilter(value:unknown):value is MetricFilter{
+ return record(value)&&Object.keys(value).every(key=>['columnId','op','value'].includes(key))
+  &&computeRef(value.columnId)&&computeOperators.includes(String(value.op))
+  &&(value.op==='in'?Array.isArray(value.value)&&value.value.length>=1&&value.value.length<=100&&value.value.every(computeScalarValue):computeScalarValue(value.value));
+}
+function validMetricDefinition(value:unknown):value is MetricDefinition{
+ if(!record(value)||Object.keys(value).some(key=>!['source','measures','dimensions','filters','grain'].includes(key)))return false;
+ if(!record(value.source)||Object.keys(value.source).length!==2||(value.source.kind!=='asset'&&value.source.kind!=='dataset')
+  ||!nonempty(value.source.id)||(value.source.kind==='asset'?value.source.id.length>1500:!/^[a-f0-9]{64}$/.test(value.source.id)))return false;
+ if(!Array.isArray(value.measures)||value.measures.length<1||value.measures.length>10)return false;
+ const measureIds=new Set<string>();
+ if(!value.measures.every(measure=>{
+  if(!record(measure)||Object.keys(measure).some(key=>!['id','name','type','columnId'].includes(key))||!metricKey(measure.id)||measureIds.has(measure.id)
+   ||!nonempty(measure.name)||measure.name.length>120||!metricMeasures.includes(String(measure.type)))return false;
+  measureIds.add(measure.id);
+  return measure.type==='count'?measure.columnId===undefined:computeRef(measure.columnId);
+ }))return false;
+ if(!Array.isArray(value.dimensions)||value.dimensions.length>20)return false;
+ const dimensionIds=new Set<string>();
+ if(!value.dimensions.every(dimension=>record(dimension)&&Object.keys(dimension).every(key=>['id','name','columnId'].includes(key))
+  &&metricKey(dimension.id)&&!dimensionIds.has(dimension.id)&&(dimension.id!=='time')&&nonempty(dimension.name)&&dimension.name.length<=120
+  &&computeRef(dimension.columnId)&&(dimensionIds.add(dimension.id),true)))return false;
+ if(!Array.isArray(value.filters)||value.filters.length>20||!value.filters.every(validMetricFilter))return false;
+ if(value.grain!==undefined&&(!record(value.grain)||Object.keys(value.grain).some(key=>!['columnId','unit'].includes(key))
+  ||!computeRef(value.grain.columnId)||!metricGrainUnits.includes(String(value.grain.unit))))return false;
+ return true;
+}
+function validMetricDefinitionView(value:unknown):value is MetricDefinitionView{
+ return record(value)&&metricId(value.id)&&nonempty(value.name)&&value.name.length<=120
+  &&count(value.revision)&&value.revision>=1&&validMetricDefinition(value.definition)
+  &&typeof value.digest==='string'&&/^[a-f0-9]{64}$/.test(value.digest)&&(value.status==='active'||value.status==='disabled')
+  &&nonempty(value.createdBy)&&timestamp(value.createdAt)&&timestamp(value.updatedAt);
+}
+function validMetricVersionSummary(value:unknown):value is MetricVersionSummary{
+ return record(value)&&count(value.revision)&&value.revision>=1&&typeof value.digest==='string'&&/^[a-f0-9]{64}$/.test(value.digest)
+  &&nonempty(value.createdBy)&&timestamp(value.createdAt);
+}
+function validMetricDefinitionList(value:unknown):value is MetricDefinitionList{
+ return record(value)&&Array.isArray(value.items)&&value.items.length<=100&&value.items.every(validMetricDefinitionView);
+}
+function validMetricDefinitionDetail(value:unknown,id:string):value is MetricDefinitionDetail{
+ if(!validMetricDefinitionView(value)||value.id!==id)return false;
+ const recent=(value as MetricDefinitionView&{recentVersions?:unknown}).recentVersions;
+ return Array.isArray(recent)&&recent.length<=50&&recent.every(validMetricVersionSummary);
+}
+function validMetricVersion(value:unknown,revision:number):value is MetricVersion{
+ return record(value)&&count(value.revision)&&value.revision===revision&&validMetricDefinition(value.definition)
+  &&typeof value.digest==='string'&&/^[a-f0-9]{64}$/.test(value.digest)&&nonempty(value.createdBy)&&timestamp(value.createdAt);
+}
+function validMetricTimeRange(value:unknown):value is {from?:string;to?:string}{
+ return record(value)&&Object.keys(value).every(key=>['from','to'].includes(key))
+  &&(value.from===undefined||typeof value.from==='string'&&/^\d{4}-\d{2}-\d{2}/.test(value.from))
+  &&(value.to===undefined||typeof value.to==='string'&&/^\d{4}-\d{2}-\d{2}/.test(value.to));
+}
+function validatedMetricQuery(input:unknown):MetricQueryInput{
+ if(input===undefined)return {};
+ if(!record(input)||Object.keys(input).some(key=>!['revision','filters','groupBy','limit','timeRange'].includes(key)))
+  throw Object.assign(new Error('指标查询参数无效。'),{code:'INVALID_DATA_REQUEST'});
+ if(input.revision!==undefined&&(!count(input.revision)||input.revision<1)
+  ||input.filters!==undefined&&(!Array.isArray(input.filters)||input.filters.length>20||!input.filters.every(validMetricFilter))
+  ||input.groupBy!==undefined&&(!Array.isArray(input.groupBy)||input.groupBy.length>20||!input.groupBy.every(computeRef)||new Set(input.groupBy).size!==input.groupBy.length)
+  ||input.limit!==undefined&&(!count(input.limit)||input.limit<1||input.limit>1000)
+  ||input.timeRange!==undefined&&!validMetricTimeRange(input.timeRange))
+  throw Object.assign(new Error('指标查询参数无效。'),{code:'INVALID_DATA_REQUEST'});
+ return input as MetricQueryInput;
+}
+function validMetricQueryResult(value:unknown):value is MetricQueryResult{
+ const measures=(input:unknown)=>{if(!record(input))return false;return Object.values(input).every(item=>item===null||typeof item==='string');};
+ if(!record(value)||!Array.isArray(value.rows)||value.rows.length>1000
+  ||!value.rows.every(row=>record(row)&&record(row.dimensions)&&Object.values(row.dimensions).every(text)&&measures(row.measures)))return false;
+ if(!record(value.totals)||!measures(value.totals.measures)||!count(value.totals.rowCount))return false;
+ const evidence=value.evidence;
+ return record(evidence)&&count(evidence.definitionRevision)&&evidence.definitionRevision>=1
+  &&typeof evidence.digest==='string'&&/^[a-f0-9]{64}$/.test(evidence.digest)
+  &&typeof evidence.sourceDigest==='string'&&/^[a-f0-9]{64}$/.test(evidence.sourceDigest)
+  &&count(evidence.rowCount)&&count(evidence.matchedRowCount)&&count(evidence.groupCount)
+  &&typeof evidence.truncated==='boolean'&&timestamp(evidence.generatedAt);
+}
+function validMetricVersionChange(value:unknown):value is MetricVersionChange{
+ return record(value)&&['source','measure','dimension','filter','grain'].includes(String(value.kind))
+  &&['added','removed','modified'].includes(String(value.change))
+  &&(value.id===undefined||metricKey(value.id))
+  &&(value.classification==='BREAKING'||value.classification==='COMPATIBLE')&&text(value.details);
+}
+function validMetricVersionDiff(value:unknown,from:number,to:number):value is MetricVersionDiff{
+ return record(value)&&value.from===from&&value.to===to&&Array.isArray(value.changes)&&value.changes.every(validMetricVersionChange)
+  &&record(value.summary)&&count(value.summary.breaking)&&count(value.summary.compatible)
+  &&value.summary.breaking+value.summary.compatible===value.changes.length;
+}
+function validMetricConsistency(value:unknown):value is MetricConsistencyResult{
+ const side=(input:unknown)=>record(input)&&count(input.revision)&&input.revision>=1
+  &&typeof input.digest==='string'&&/^[a-f0-9]{64}$/.test(input.digest)&&count(input.rowCount)&&count(input.groupCount);
+ const differences=(input:unknown)=>record(input)&&Array.isArray(input.onlyInA)&&input.onlyInA.every(text)
+  &&Array.isArray(input.onlyInB)&&input.onlyInB.every(text)&&Array.isArray(input.rows)
+  &&input.rows.every(row=>record(row)&&text(row.group)&&record(row.measures)
+   &&Object.values(row.measures).every(item=>record(item)&&(item.a===null||text(item.a))&&(item.b===null||text(item.b))))
+  &&record(input.totals)&&Object.values(input.totals).every(item=>record(item)&&(item.a===null||text(item.a))&&(item.b===null||text(item.b)));
+ return record(value)&&typeof value.consistent==='boolean'&&side(value.a)&&side(value.b)&&differences(value.differences);
+}
+function validatedMetricDefinitionCreate(input:MetricDefinitionCreateInput):MetricDefinitionCreateInput{
+ if(!record(input)||Object.keys(input).some(key=>!['name','definition'].includes(key))||!nonempty(input.name)||input.name.trim().length>120
+  ||!validMetricDefinition(input.definition))throw Object.assign(new Error('指标定义参数无效，请核对名称、度量和维度。'),{code:'INVALID_DATA_REQUEST'});
+ return {name:input.name.trim(),definition:input.definition};
+}
+function validatedMetricDefinitionUpdate(input:MetricDefinitionUpdateInput):MetricDefinitionUpdateInput{
+ if(!record(input)||Object.keys(input).some(key=>!['revision','name','definition','status'].includes(key))
+  ||!count(input.revision)||input.revision<1||input.name===undefined&&input.definition===undefined&&input.status===undefined
+  ||input.name!==undefined&&(!nonempty(input.name)||input.name.trim().length>120)
+  ||input.definition!==undefined&&!validMetricDefinition(input.definition)
+  ||input.status!==undefined&&!['active','disabled'].includes(input.status))throw Object.assign(new Error('指标定义更新参数无效。'),{code:'INVALID_DATA_REQUEST'});
+ return {...input,...(input.name===undefined?{}:{name:input.name.trim()})};
 }
 function validatedComputeDefinitionCreate(input:ComputeDefinitionCreateInput):ComputeDefinitionCreateInput{
  if(!record(input)||Object.keys(input).some(key=>!['name','definition'].includes(key))||!nonempty(input.name)||input.name.trim().length>120
@@ -519,6 +638,71 @@ export function createHttpDataService(options: {fetch?: typeof globalThis.fetch;
       if (!columnarId(id)) throw Object.assign(new Error('计算运行标识无效。'), {code: 'INVALID_DATA_REQUEST'});
       const value = await request('/compute/runs/' + id, 'GET', undefined, signal);
       if (!validComputeRun(value) || value.id !== id) throw invalidResponse();
+      return value;
+    },
+    async metricDefinitions(signal) {
+      const value = await request('/metrics', 'GET', undefined, signal);
+      if (!validMetricDefinitionList(value)) throw invalidResponse();
+      return value;
+    },
+    async metricDefinition(id, signal) {
+      if (!metricId(id)) throw Object.assign(new Error('指标定义标识无效。'), {code: 'INVALID_DATA_REQUEST'});
+      const value = await request('/metrics/' + id, 'GET', undefined, signal);
+      if (!validMetricDefinitionDetail(value, id)) throw invalidResponse();
+      return value;
+    },
+    async createMetricDefinition(input, signal) {
+      const body = validatedMetricDefinitionCreate(input);
+      const value = await request('/metrics', 'POST', body, signal);
+      if (!validMetricDefinitionView(value) || value.name !== body.name || value.revision !== 1 || value.status !== 'active') throw invalidResponse();
+      return value;
+    },
+    async updateMetricDefinition(id, input, signal) {
+      if (!metricId(id)) throw Object.assign(new Error('指标定义标识无效。'), {code: 'INVALID_DATA_REQUEST'});
+      const body = validatedMetricDefinitionUpdate(input);
+      const value = await request('/metrics/' + id, 'PUT', body, signal);
+      if (!validMetricDefinitionView(value) || value.id !== id || value.revision !== body.revision + 1
+        || body.name !== undefined && value.name !== body.name || body.status !== undefined && value.status !== body.status) throw invalidResponse();
+      return value;
+    },
+    async metricVersions(id, signal) {
+      if (!metricId(id)) throw Object.assign(new Error('指标定义标识无效。'), {code: 'INVALID_DATA_REQUEST'});
+      const value = await request('/metrics/' + id + '/versions', 'GET', undefined, signal);
+      if (!record(value) || !Array.isArray(value.items) || value.items.length > 50 || !value.items.every(validMetricVersionSummary)) throw invalidResponse();
+      return value as {items: MetricVersionSummary[]};
+    },
+    async metricVersion(id, revision, signal) {
+      if (!metricId(id) || !count(revision) || revision < 1) throw Object.assign(new Error('指标版本参数无效。'), {code: 'INVALID_DATA_REQUEST'});
+      const value = await request('/metrics/' + id + '/versions/' + revision, 'GET', undefined, signal);
+      if (!validMetricVersion(value, revision)) throw invalidResponse();
+      return value;
+    },
+    async queryMetric(id, input, signal) {
+      if (!metricId(id)) throw Object.assign(new Error('指标定义标识无效。'), {code: 'INVALID_DATA_REQUEST'});
+      const body = validatedMetricQuery(input);
+      const value = await request('/metrics/' + id + '/query', 'POST', body, signal);
+      if (!validMetricQueryResult(value)) throw invalidResponse();
+      return value;
+    },
+    async diffMetricVersions(id, from, to, signal) {
+      if (!metricId(id) || !count(from) || from < 1 || !count(to) || to < 1) throw Object.assign(new Error('指标版本参数无效。'), {code: 'INVALID_DATA_REQUEST'});
+      const value = await request('/metrics/' + id + '/versions/' + from + '/diff/' + to, 'GET', undefined, signal);
+      if (!validMetricVersionDiff(value, from, to)) throw invalidResponse();
+      return value;
+    },
+    async checkMetricConsistency(id, input, signal) {
+      if (!metricId(id)) throw Object.assign(new Error('指标定义标识无效。'), {code: 'INVALID_DATA_REQUEST'});
+      const body = record(input) ? input : {};
+      if (Object.keys(body).some(key => !['a', 'b', 'filters', 'groupBy', 'limit', 'timeRange'].includes(key))
+        || body.a !== undefined && (!count(body.a) || body.a < 1)
+        || body.b !== undefined && (!count(body.b) || body.b < 1)
+        || body.filters !== undefined && (!Array.isArray(body.filters) || body.filters.length > 20 || !body.filters.every(validMetricFilter))
+        || body.groupBy !== undefined && (!Array.isArray(body.groupBy) || body.groupBy.length > 20 || !body.groupBy.every(computeRef) || new Set(body.groupBy).size !== body.groupBy.length)
+        || body.limit !== undefined && (!count(body.limit) || body.limit < 1 || body.limit > 1000)
+        || body.timeRange !== undefined && !validMetricTimeRange(body.timeRange))
+        throw Object.assign(new Error('指标一致性对比参数无效。'), {code: 'INVALID_DATA_REQUEST'});
+      const value = await request('/metrics/' + id + '/consistency', 'POST', body, signal);
+      if (!validMetricConsistency(value)) throw invalidResponse();
       return value;
     },
     async governance(input, signal) {
