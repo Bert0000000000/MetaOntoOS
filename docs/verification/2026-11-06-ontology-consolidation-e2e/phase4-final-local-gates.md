@@ -48,16 +48,32 @@
 
 所有浏览器运行 `fixedInstanceTouched:false`、进程/库/namespace 清理完毕，证据无 secret。
 
+## 3.1 2026-11-06 本地重跑（分支 `feat/ontology-consolidation-p1` @ `462441cd`）
+
+按用户要求“先本地跑”，在当前分支重新执行真实本地链路：
+
+| 项目 | 结果 |
+| --- | --- |
+| 隔离官方 dsh + Playwright（一次性库/隔离 namespace，本地随机端口） | **8/8 PASS** + 采纳内核校验 PASS（outbox applied、唯一 `auto-1` draft rev1、34 objectTypes、sections 保留、显式 publish 后 active=auto-1）；`fixedInstanceTouched:false`，库/namespace/进程清理 |
+| backend typecheck | 0 error |
+| backend 全量单测（`npm test`，前序记录） | 495 / 475 pass / 18 fail / 2 skip；18 项均为既有环境守卫 |
+| 完整本地真库 `test:db`（`.local/scratch-db2.mjs` 一次性库） | **227 tests / 205 pass / 20 fail / 2 skip**；20 项集中在 Phase 1 §11 已记录的基线/环境失败族（data-integration-contract/repository、data-layer/object-state、business-api/favorites 等），**未出现在本次改动面**；相对 Phase 1 基线（204/21）少 1 项失败，无新增失败证据 |
+| 前端全量 / typecheck / build | **668/668 pass** / 0 error / build ✓ |
+| 宿主全量 / typecheck | **549 pass / 1 skip** / 0 error |
+| `npm run dev:test` | 35/35 pass |
+
+说明：本地固定实例当前由其他工作运行在 `main@7b920100`，**未切换/未重启/未写入**；本节点验收均使用一次性库与隔离 namespace 的本地等价环境。
+
 ## 4 未完成 / 未验证（不冒充生产就绪）
 
 1. **CI 四门**：GitHub Actions 因私有仓库账单停摆，`main` 未在 CI 跑绿；本地等价门禁已绿，但生产发布工作流仍会拒绝。
 2. **生产演练**：R1/R2/R3 仅本地隔离证据；生产回滚/归档恢复演练需备份窗口与用户批准；生产数据量下的语义对象 p95、影响扫描 200-run 截断未复测。
 3. **迁移 apply**：dry-run 真实只读报告已完成（`already-consolidated`，writesPerformed=0）；`--apply` 未实现/未执行，需用户明确批准与迁移窗口。
-4. **固定实例**：仍运行 `4189d2b8`（旧 revision），未 `dev:restart`/重建；新代码未在生产/固定实例生效。
+4. **固定实例**：当前运行 `main@7b920100`（其他工作切换/重启；本收敛分支未在其上运行），本分支从未触发 `dev:restart`/重建；固定库/内核零写入。
 5. **真实上传解析链路**：浏览器证据用真实 registration API + 一次性库构造的解析数据集（非真实用户上传→Python 引擎解析→候选全链路）。
 6. **link 其余边界**：`LINK_BINDING_CONFLICT`/`LINK_REQUIRED_MAPPING`/`LINK_SOURCE_CHANGED` 浏览器端、失败后修正重试成功闭环未构造；3+ 候选/候选间依赖未验证。
 7. **旧接口周期删除**：旧写路由仍保留 410 兼容；`GET /api/ontology/model` 仅 archive 使用（计划允许）；一个发布周期后按恢复计划删除。
-8. **全量 `test:db`**：完整套件仍有基线/环境失败；本次以串行聚焦真库 41/41 + 隔离浏览器覆盖收敛核心路径。
+8. **全量 `test:db`**：完整套件仍有基线/环境失败（本轮 20 项，均为既有基线/环境族）；核心路径由串行聚焦真库 41/41 + 隔离浏览器覆盖。
 
 ## 5 结论
 
