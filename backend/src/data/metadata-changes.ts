@@ -43,6 +43,15 @@ function object(value:unknown,code:string,what:string):Record<string,unknown>{
 function strictKeys(input:Record<string,unknown>,allowed:readonly string[],code:string,what:string):void{
   if(Reflect.ownKeys(input).some(key=>typeof key!=='string'||!allowed.includes(key)))fail(code,what+'包含不支持的参数。');
 }
+/**
+ * HTTP query objects come from the framework adapter and are not guaranteed to have
+ * `Object.prototype` as their prototype. Copy their own enumerable string keys into a plain record
+ * before the strict-key validation, without relaxing the checks used for JSON bodies.
+ */
+function queryObject(value:unknown,code:string,what:string):Record<string,unknown>{
+  if(!value||typeof value!=='object'||Array.isArray(value))fail(code,what+'格式无效。');
+  return {...(value as Record<string,unknown>)};
+}
 function instant(value:unknown):boolean{return typeof value==='string'&&Number.isFinite(Date.parse(value));}
 const canonical=(value:unknown):unknown=>Array.isArray(value)?value.map(canonical):value!==null&&typeof value==='object'?Object.fromEntries(Object.entries(value).sort(([a],[b])=>a<b?-1:a>b?1:0).map(([key,item])=>[key,canonical(item)])):value;
 const digestOf=(value:unknown):string=>createHash('sha256').update(JSON.stringify(canonical(value))).digest('hex');
@@ -210,7 +219,7 @@ function queryTarget(query:Record<string,unknown>,label:string):{targetKind?:Dat
 }
 /** `GET /metadata-changes/proposals` query. */
 export function metadataProposalQuery(value:unknown):DataMetadataProposalQuery{
-  const query=value===undefined?{}:object(value,'INVALID_METADATA_CHANGE','提案查询');
+  const query=value===undefined?{}:queryObject(value,'INVALID_METADATA_CHANGE','提案查询');
   strictKeys(query,['limit','cursor','targetKind','targetId','status'],'INVALID_METADATA_CHANGE','提案查询');
   const status=query.status===undefined?undefined:String(query.status);
   if(status!==undefined&&!PROPOSAL_STATUSES.includes(status as never))fail('INVALID_METADATA_CHANGE','提案状态筛选无效。');
@@ -218,14 +227,14 @@ export function metadataProposalQuery(value:unknown):DataMetadataProposalQuery{
 }
 /** `GET /metadata-changes/log` query. */
 export function metadataLogQuery(value:unknown):DataMetadataLogQueryResult{
-  const query=value===undefined?{}:object(value,'INVALID_METADATA_CHANGE','变更日志查询');
+  const query=value===undefined?{}:queryObject(value,'INVALID_METADATA_CHANGE','变更日志查询');
   strictKeys(query,['limit','cursor','targetKind','targetId'],'INVALID_METADATA_CHANGE','变更日志查询');
   return {limit:pageLimit(query.limit,50,METADATA_LOG_PAGE_MAX),...(cursorValue(query.cursor)?{cursor:String(query.cursor)}:{}),...queryTarget(query,'变更日志')};
 }
 export interface DataMetadataLogQueryResult {limit:number;targetKind?:DataMetadataTargetKind;targetId?:string;cursor?:string}
 /** `GET /metadata-changes/projects` query. */
 export function metadataProjectionQuery(value:unknown):DataMetadataProjectionQuery{
-  const query=value===undefined?{}:object(value,'INVALID_METADATA_CHANGE','投影查询');
+  const query=value===undefined?{}:queryObject(value,'INVALID_METADATA_CHANGE','投影查询');
   strictKeys(query,['limit','targetKind','targetId'],'INVALID_METADATA_CHANGE','投影查询');
   return {limit:pageLimit(query.limit,METADATA_PROJECTION_PAGE_MAX,METADATA_PROJECTION_PAGE_MAX),...queryTarget(query,'投影')};
 }
