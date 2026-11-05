@@ -72,9 +72,13 @@ for(const identityCase of ['single','composite','unresolved'] as const)test('dat
     assert.ok((saved.discovery as any).mappings[0].bindings.some((m:any)=>m.propertyId===location.id&&m.sourceField==='采集地'),'pending mapping proposals survive adoption');
    }
   }finally{await fresh.close();}
-  const preview=await server.inject({method:'POST',url:'/api/ontology/modeling/preview',headers,payload:{request:{objectId:object.id,mode:'local',pagination:{page:2,pageSize:20,target:{taskId:task.id,fileId:task.files[0].id,sheet:'CSV'}}}}});
-  assert.equal(preview.statusCode,200,preview.body);const table=preview.json().localData.files[0].tables[0];
-  assert.equal(table.pagination.totalRows,35);assert.ok(table.rows.some((r:any)=>r.row===36&&r.values[0]==='0035'&&r.values[1]==='地点35'),'record beyond upload preview remains retrievable from DB after adoption');
+  // Phase 4 removed `POST /modeling/preview`; the same repository read stays available to the data layer.
+  const previewRepo=new OntologyRepository(local);
+  try{
+   const preview=await previewRepo.preview({objectId:object.id,mode:'local',pagination:{page:2,pageSize:20,target:{taskId:task.id,fileId:task.files[0].id,sheet:'CSV'}}}) as any;
+   const table=preview.localData.files[0].tables[0];
+   assert.equal(table.pagination.totalRows,35);assert.ok(table.rows.some((r:any)=>r.row===36&&r.values[0]==='0035'&&r.values[1]==='地点35'),'record beyond upload preview remains retrievable from DB after adoption');
+  }finally{await previewRepo.close();}
  }finally{
   await app.close();await ontology.close();await shared.close();await new Promise<void>((resolve,reject)=>bridge.close(error=>error?reject(error):resolve()));
   await admin.begin(async tx=>{
