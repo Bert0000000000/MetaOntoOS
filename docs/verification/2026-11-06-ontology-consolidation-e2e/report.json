@@ -1,0 +1,301 @@
+{
+  "generatedAt": "2026-11-05T18:11:11.087Z",
+  "origin": "http://127.0.0.1:3568",
+  "platformDir": "integrations/dsh-workbench/.local/phase3-e2e",
+  "modelId": "p1-e2e-b93ac3b613",
+  "seedVersion": "22",
+  "draftVersion": "23",
+  "auth": "loopback GoTrue protocol FIXTURE (test double) — accounts/sessions only in one-off PostgreSQL; not enterprise SSO/production",
+  "checks": [
+    {
+      "name": "隔离平台可进入：loopback GoTrue 协议 fixture 登录（会话只落一次性库）",
+      "status": "passed"
+    },
+    {
+      "name": "唯一本体工作台目录：隔离模型 v22 已发布 active + v23 草稿",
+      "status": "passed"
+    },
+    {
+      "name": "打开 v22：六个业务页、对象九页签可显示，sections/typed core 与种子一致",
+      "status": "passed"
+    },
+    {
+      "name": "打开 v23 草稿：编辑属性并经 UI saveModel 成功落盘（sections 未丢、typed/section 同步）",
+      "status": "passed"
+    },
+    {
+      "name": "发布校验通过（内核 checkModel）",
+      "status": "passed"
+    },
+    {
+      "name": "发布新版本 v23：active 指针切到 v23，sections 保留",
+      "status": "passed"
+    },
+    {
+      "name": "消费方（星图首页 live source）读取新 active v23，属性计数 +1",
+      "status": "passed"
+    },
+    {
+      "name": "activateModel 回退 v22：active 切回、digest 不变、无新修订；消费方读回 v22",
+      "status": "passed"
+    },
+    {
+      "name": "可选：记录 #ontology-object= 深链接路由行为（不作门禁）",
+      "status": "passed"
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "failedResponses": [],
+  "commandRequests": [
+    {
+      "kind": "saveModel",
+      "bytes": 235418
+    },
+    {
+      "kind": "publishModel",
+      "bytes": 154
+    },
+    {
+      "kind": "activateModel",
+      "bytes": 141
+    }
+  ],
+  "commandResponses": [
+    {
+      "status": 200,
+      "at": "2026-11-05T18:11:19.456Z"
+    },
+    {
+      "status": 200,
+      "at": "2026-11-05T18:11:21.772Z"
+    },
+    {
+      "status": 200,
+      "at": "2026-11-05T18:11:23.213Z"
+    }
+  ],
+  "modelCommands": [
+    "saveModel"
+  ],
+  "consumerReads": [
+    {
+      "at": "2026-11-05T18:11:17.045Z",
+      "version": "22",
+      "revision": 23,
+      "digest": "1d08fce5bb1f6a704ad4edc4407b60dfd09a90729f1daba8b7d962154f6d994c",
+      "objectTypes": 33,
+      "properties": 211,
+      "sections": [
+        "source",
+        "snapshot"
+      ]
+    },
+    {
+      "at": "2026-11-05T18:11:21.974Z",
+      "version": "22",
+      "revision": 23,
+      "digest": "1d08fce5bb1f6a704ad4edc4407b60dfd09a90729f1daba8b7d962154f6d994c",
+      "objectTypes": 33,
+      "properties": 211,
+      "sections": [
+        "source",
+        "snapshot"
+      ]
+    },
+    {
+      "at": "2026-11-05T18:11:22.448Z",
+      "version": "23",
+      "revision": 3,
+      "digest": "a3e09e0b02e6675d95fc91df18664a5c482f31dca757daf0cba2da04b7e39677",
+      "objectTypes": 33,
+      "properties": 212,
+      "sections": [
+        "source",
+        "snapshot"
+      ]
+    },
+    {
+      "at": "2026-11-05T18:11:22.712Z",
+      "version": "23",
+      "revision": 3,
+      "digest": "a3e09e0b02e6675d95fc91df18664a5c482f31dca757daf0cba2da04b7e39677",
+      "objectTypes": 33,
+      "properties": 212,
+      "sections": [
+        "source",
+        "snapshot"
+      ]
+    },
+    {
+      "at": "2026-11-05T18:11:23.097Z",
+      "version": "23",
+      "revision": 3,
+      "digest": "a3e09e0b02e6675d95fc91df18664a5c482f31dca757daf0cba2da04b7e39677",
+      "objectTypes": 33,
+      "properties": 212,
+      "sections": [
+        "source",
+        "snapshot"
+      ]
+    },
+    {
+      "at": "2026-11-05T18:11:23.426Z",
+      "version": "22",
+      "revision": 23,
+      "digest": "1d08fce5bb1f6a704ad4edc4407b60dfd09a90729f1daba8b7d962154f6d994c",
+      "objectTypes": 33,
+      "properties": 211,
+      "sections": [
+        "source",
+        "snapshot"
+      ]
+    },
+    {
+      "at": "2026-11-05T18:11:29.451Z",
+      "version": "22",
+      "revision": 23,
+      "digest": "1d08fce5bb1f6a704ad4edc4407b60dfd09a90729f1daba8b7d962154f6d994c",
+      "objectTypes": 33,
+      "properties": 211,
+      "sections": [
+        "source",
+        "snapshot"
+      ]
+    }
+  ],
+  "screenshots": [
+    "01-platform-home-signed-in.png",
+    "02-ontology-landing-directory.png",
+    "03-workbench-v22-objects.png",
+    "03-page-%E8%AF%AD%E4%B9%89%E4%B8%8E%E5%8F%A3%E5%BE%84.png",
+    "03-page-%E5%8A%A8%E4%BD%9C%E4%B8%8E%E7%BC%96%E6%8E%92.png",
+    "03-page-%E6%95%B0%E6%8D%AE%E6%BA%90%E7%BB%91%E5%AE%9A.png",
+    "04-releases-page-v22.png",
+    "05-v23-property-saved.png",
+    "06-publication-check-passed.png",
+    "07-publish-confirm-dialog.png",
+    "08-published-v23.png",
+    "09-consumer-star-map-v23.png",
+    "10-consumer-star-map-rollback-v22.png",
+    "11-object-deep-link-landing.png"
+  ],
+  "limitations": [
+    "本机等价验收：认证边界为 loopback GoTrue 测试协议 fixture（会话/账号只落一次性 PostgreSQL 库），不代表企业 SSO/生产 GoTrue；本体链路全部真实（真实隔离 PG + 真实隔离 Neo4j namespace + 真实 UI/Playwright）。",
+    "固定实例 3103/3104 未被重启或写入；固定 Supabase/固定 PG/生产环境未被写入。",
+    "数据中心影响分析接口为 Phase 1 预留契约，发布核对中显示“尚未接入”，不伪造消费者影响数字。"
+  ],
+  "mode": "account mode via loopback GoTrue protocol fixture (sessions in one-off DB only)",
+  "directory": [
+    "模型版本",
+    "刷新目录",
+    "共 2 个版本 · 本页 2 个",
+    "p1-e2e-b93ac3b613",
+    "版本 22 · 修订 23",
+    "已发布 · 当前生效",
+    "p1-e2e-b93ac3b613",
+    "版本 23 · 修订 1",
+    "草稿",
+    "上一页",
+    "1 / 1",
+    "下一页"
+  ],
+  "seededActive": {
+    "version": "22",
+    "revision": 23,
+    "objectTypes": 33,
+    "properties": 211,
+    "sections": [
+      "source",
+      "snapshot"
+    ]
+  },
+  "seededObjectId": "partner",
+  "draftBeforeSave": {
+    "revision": 1,
+    "status": "draft",
+    "digest": "c9d228c02d9209ba10a911520b7af335ced93df73a571a3c26f9b3380c68ded0"
+  },
+  "uiSave": {
+    "commandStatus": 200,
+    "commandRequestBytes": 235418,
+    "revisionBefore": 1,
+    "revisionAfter": 2,
+    "digestAfter": "a3e09e0b02e6675d95fc91df18664a5c482f31dca757daf0cba2da04b7e39677",
+    "sections": [
+      "source",
+      "snapshot"
+    ],
+    "typedProperties": 212,
+    "sectionProperties": 212,
+    "editedDescriptionsInSections": 1,
+    "hostProxyLimitAfterFix": "256 KiB — integrations/dsh-workbench/src/semantic-api-host.mjs (Lead fix; previously 64 KiB and returned 413)"
+  },
+  "check": "校验通过 绑定修订 2，修改任一输入后须重新保存与校验。",
+  "publishedActive": {
+    "version": "23",
+    "revision": 3,
+    "digest": "a3e09e0b02e6675d95fc91df18664a5c482f31dca757daf0cba2da04b7e39677",
+    "sections": [
+      "source",
+      "snapshot"
+    ],
+    "properties": 212
+  },
+  "consumer": {
+    "afterPublish": {
+      "read": {
+        "at": "2026-11-05T18:11:22.712Z",
+        "version": "23",
+        "revision": 3,
+        "digest": "a3e09e0b02e6675d95fc91df18664a5c482f31dca757daf0cba2da04b7e39677",
+        "objectTypes": 33,
+        "properties": 212,
+        "sections": [
+          "source",
+          "snapshot"
+        ]
+      },
+      "statProperties": 212,
+      "statObjects": 33
+    },
+    "afterRollback": {
+      "read": {
+        "at": "2026-11-05T18:11:23.426Z",
+        "version": "22",
+        "revision": 23,
+        "digest": "1d08fce5bb1f6a704ad4edc4407b60dfd09a90729f1daba8b7d962154f6d994c",
+        "objectTypes": 33,
+        "properties": 211,
+        "sections": [
+          "source",
+          "snapshot"
+        ]
+      },
+      "statProperties": 211,
+      "note": "fresh home load after active-pointer rollback (no push invalidation contract observed)"
+    }
+  },
+  "rollback": {
+    "status": 200,
+    "state": "committed",
+    "receipt": {
+      "kind": "activateModel",
+      "entityId": "p1-e2e-b93ac3b613",
+      "revision": 23
+    }
+  },
+  "rolledBackActive": {
+    "version": "22",
+    "revision": 23,
+    "digest": "1d08fce5bb1f6a704ad4edc4407b60dfd09a90729f1daba8b7d962154f6d994c"
+  },
+  "deepLink": {
+    "objectId": "partner",
+    "landingVisible": true,
+    "workbenchVisible": false,
+    "note": "深链接只设置对象选择；未先打开模型版本时仍停留在版本目录（Phase 3 深链条目，本次不作为 Phase 1 门禁）。"
+  },
+  "finishedAt": "2026-11-05T18:11:30.973Z",
+  "ok": true
+}

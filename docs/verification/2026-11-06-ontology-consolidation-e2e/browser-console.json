@@ -1,0 +1,122 @@
+{
+  "pageErrors": [],
+  "consoleErrors": [],
+  "failedResponses": [],
+  "commandRequests": [
+    {
+      "kind": "saveModel",
+      "bytes": 235418
+    },
+    {
+      "kind": "publishModel",
+      "bytes": 154
+    },
+    {
+      "kind": "activateModel",
+      "bytes": 141
+    }
+  ],
+  "commandResponses": [
+    {
+      "status": 200,
+      "at": "2026-11-05T18:11:19.456Z"
+    },
+    {
+      "status": 200,
+      "at": "2026-11-05T18:11:21.772Z"
+    },
+    {
+      "status": 200,
+      "at": "2026-11-05T18:11:23.213Z"
+    }
+  ],
+  "modelCommands": [
+    "saveModel"
+  ],
+  "consumerReads": [
+    {
+      "at": "2026-11-05T18:11:17.045Z",
+      "version": "22",
+      "revision": 23,
+      "digest": "1d08fce5bb1f6a704ad4edc4407b60dfd09a90729f1daba8b7d962154f6d994c",
+      "objectTypes": 33,
+      "properties": 211,
+      "sections": [
+        "source",
+        "snapshot"
+      ]
+    },
+    {
+      "at": "2026-11-05T18:11:21.974Z",
+      "version": "22",
+      "revision": 23,
+      "digest": "1d08fce5bb1f6a704ad4edc4407b60dfd09a90729f1daba8b7d962154f6d994c",
+      "objectTypes": 33,
+      "properties": 211,
+      "sections": [
+        "source",
+        "snapshot"
+      ]
+    },
+    {
+      "at": "2026-11-05T18:11:22.448Z",
+      "version": "23",
+      "revision": 3,
+      "digest": "a3e09e0b02e6675d95fc91df18664a5c482f31dca757daf0cba2da04b7e39677",
+      "objectTypes": 33,
+      "properties": 212,
+      "sections": [
+        "source",
+        "snapshot"
+      ]
+    },
+    {
+      "at": "2026-11-05T18:11:22.712Z",
+      "version": "23",
+      "revision": 3,
+      "digest": "a3e09e0b02e6675d95fc91df18664a5c482f31dca757daf0cba2da04b7e39677",
+      "objectTypes": 33,
+      "properties": 212,
+      "sections": [
+        "source",
+        "snapshot"
+      ]
+    },
+    {
+      "at": "2026-11-05T18:11:23.097Z",
+      "version": "23",
+      "revision": 3,
+      "digest": "a3e09e0b02e6675d95fc91df18664a5c482f31dca757daf0cba2da04b7e39677",
+      "objectTypes": 33,
+      "properties": 212,
+      "sections": [
+        "source",
+        "snapshot"
+      ]
+    },
+    {
+      "at": "2026-11-05T18:11:23.426Z",
+      "version": "22",
+      "revision": 23,
+      "digest": "1d08fce5bb1f6a704ad4edc4407b60dfd09a90729f1daba8b7d962154f6d994c",
+      "objectTypes": 33,
+      "properties": 211,
+      "sections": [
+        "source",
+        "snapshot"
+      ]
+    },
+    {
+      "at": "2026-11-05T18:11:29.451Z",
+      "version": "22",
+      "revision": 23,
+      "digest": "1d08fce5bb1f6a704ad4edc4407b60dfd09a90729f1daba8b7d962154f6d994c",
+      "objectTypes": 33,
+      "properties": 211,
+      "sections": [
+        "source",
+        "snapshot"
+      ]
+    }
+  ]
+}

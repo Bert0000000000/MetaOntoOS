@@ -1,0 +1,244 @@
+{
+  "generatedAt": "2026-11-05T18:10:56.024Z",
+  "dbName": "metaontoos_personal_ai_b93ac3b613",
+  "namespace": "p1-e2e-b93ac3b613",
+  "workspaceId": "p1-e2e-b93ac3b613",
+  "modelId": "p1-e2e-b93ac3b613",
+  "seedVersion": "22",
+  "apiPort": 3567,
+  "dshPort": 3568,
+  "platformDir": "integrations/dsh-workbench/.local/phase3-e2e",
+  "stages": [
+    {
+      "stage": "ports-free",
+      "at": "2026-11-05T18:10:56.045Z",
+      "apiPort": 3567,
+      "dshPort": 3568,
+      "gotruePort": 3569
+    },
+    {
+      "stage": "database-created",
+      "at": "2026-11-05T18:10:58.514Z",
+      "dbName": "metaontoos_personal_ai_b93ac3b613",
+      "migrations": 45
+    },
+    {
+      "stage": "auth-fixture-started",
+      "at": "2026-11-05T18:10:58.808Z",
+      "origin": "http://127.0.0.1:3569",
+      "scope": "loopback GoTrue protocol test double; not enterprise SSO, sessions in one-off PostgreSQL only"
+    },
+    {
+      "stage": "api-config",
+      "at": "2026-11-05T18:10:58.809Z",
+      "path": ".local/phase3/e2e/api-config.json",
+      "apiOrigin": "http://127.0.0.1:3567",
+      "namespace": "p1-e2e-b93ac3b613",
+      "workspaceId": "p1-e2e-b93ac3b613",
+      "auth": "loopback GoTrue protocol fixture (test double; sessions in one-off DB) — not enterprise SSO"
+    },
+    {
+      "stage": "kernel-seeded",
+      "at": "2026-11-05T18:11:01.291Z",
+      "modelId": "p1-e2e-b93ac3b613",
+      "version": "22",
+      "revision": 23,
+      "digest": "1d08fce5bb1f6a704ad4edc4407b60dfd09a90729f1daba8b7d962154f6d994c",
+      "sectionsKeys": [
+        "source",
+        "snapshot"
+      ],
+      "objectTypes": 33,
+      "properties": 211,
+      "namespace": "p1-e2e-b93ac3b613",
+      "draft": {
+        "version": "23",
+        "revision": 1,
+        "status": "draft",
+        "digest": "c9d228c02d9209ba10a911520b7af335ced93df73a571a3c26f9b3380c68ded0",
+        "digestMatches": true,
+        "sections": [
+          "source",
+          "snapshot"
+        ],
+        "properties": 212
+      }
+    },
+    {
+      "stage": "platform-built",
+      "at": "2026-11-05T18:11:01.725Z",
+      "platformDir": "integrations/dsh-workbench/.local/phase3-e2e",
+      "clientOnly": true
+    },
+    {
+      "stage": "identity-initialized",
+      "at": "2026-11-05T18:11:05.602Z",
+      "status": 200,
+      "code": null,
+      "email": "p1-e2e-admin@metaontoos.test"
+    },
+    {
+      "stage": "api-started",
+      "at": "2026-11-05T18:11:05.602Z",
+      "apiOrigin": "http://127.0.0.1:3567",
+      "pid": 50356,
+      "db": "one-off",
+      "namespace": "p1-e2e-b93ac3b613",
+      "authFixture": "http://127.0.0.1:3569"
+    },
+    {
+      "stage": "dsh-started",
+      "at": "2026-11-05T18:11:10.805Z",
+      "origin": "http://127.0.0.1:3568",
+      "pid": 45640,
+      "entry": "runtime.json receipt (authenticated URL redacted)",
+      "prototypeDigest": "008ccafc35c67c23e66f65431914d36413a918f29c36699a7d39e76b0f1b01ed",
+      "platformDir": ".local/phase3-e2e"
+    },
+    {
+      "stage": "browser-walkthrough",
+      "at": "2026-11-05T18:11:30.990Z",
+      "checks": [
+        "passed:隔离平台可进入：loopback GoTrue 协议 fixture 登录（会话只落一次性库）",
+        "passed:唯一本体工作台目录：隔离模型 v22 已发布 active + v23 草稿",
+        "passed:打开 v22：六个业务页、对象九页签可显示，sections/typed core 与种子一致",
+        "passed:打开 v23 草稿：编辑属性并经 UI saveModel 成功落盘（sections 未丢、typed/section 同步）",
+        "passed:发布校验通过（内核 checkModel）",
+        "passed:发布新版本 v23：active 指针切到 v23，sections 保留",
+        "passed:消费方（星图首页 live source）读取新 active v23，属性计数 +1",
+        "passed:activateModel 回退 v22：active 切回、digest 不变、无新修订；消费方读回 v22",
+        "passed:可选：记录 #ontology-object= 深链接路由行为（不作门禁）"
+      ],
+      "screenshotDir": "docs/verification/2026-11-06-ontology-consolidation-e2e"
+    }
+  ],
+  "cleanup": {
+    "stoppedProcesses": [
+      {
+        "label": "browser-check",
+        "pid": 49468
+      },
+      {
+        "label": "dsh",
+        "pid": 45640
+      },
+      {
+        "label": "api",
+        "pid": 50356
+      },
+      {
+        "label": "build-platform",
+        "pid": 15144
+      },
+      {
+        "label": "seed-kernel",
+        "pid": 47480
+      },
+      {
+        "label": "fake-gotrue",
+        "pid": 51928
+      }
+    ],
+    "databaseDropped": true,
+    "dbName": "metaontoos_personal_ai_b93ac3b613",
+    "namespaceDropped": true,
+    "namespace": "p1-e2e-b93ac3b613",
+    "fixedInstanceTouched": false
+  },
+  "output": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\docs\\verification\\2026-11-06-ontology-consolidation-e2e",
+  "seed": {
+    "seeded": true,
+    "namespace": "p1-e2e-b93ac3b613",
+    "workspaceId": "p1-e2e-b93ac3b613",
+    "modelId": "p1-e2e-b93ac3b613",
+    "version": "22",
+    "revision": 23,
+    "status": "published",
+    "digest": "1d08fce5bb1f6a704ad4edc4407b60dfd09a90729f1daba8b7d962154f6d994c",
+    "digestMatches": true,
+    "sectionsKeys": [
+      "source",
+      "snapshot"
+    ],
+    "objectTypes": 33,
+    "relationTypes": 38,
+    "properties": 211,
+    "active": {
+      "modelId": "p1-e2e-b93ac3b613",
+      "version": "22",
+      "digest": "1d08fce5bb1f6a704ad4edc4407b60dfd09a90729f1daba8b7d962154f6d994c"
+    },
+    "draft": {
+      "version": "23",
+      "revision": 1,
+      "status": "draft",
+      "digest": "c9d228c02d9209ba10a911520b7af335ced93df73a571a3c26f9b3380c68ded0",
+      "digestMatches": true,
+      "sections": [
+        "source",
+        "snapshot"
+      ],
+      "properties": 212
+    }
+  },
+  "browser": {
+    "ok": true,
+    "checks": [
+      {
+        "name": "隔离平台可进入：loopback GoTrue 协议 fixture 登录（会话只落一次性库）",
+        "status": "passed"
+      },
+      {
+        "name": "唯一本体工作台目录：隔离模型 v22 已发布 active + v23 草稿",
+        "status": "passed"
+      },
+      {
+        "name": "打开 v22：六个业务页、对象九页签可显示，sections/typed core 与种子一致",
+        "status": "passed"
+      },
+      {
+        "name": "打开 v23 草稿：编辑属性并经 UI saveModel 成功落盘（sections 未丢、typed/section 同步）",
+        "status": "passed"
+      },
+      {
+        "name": "发布校验通过（内核 checkModel）",
+        "status": "passed"
+      },
+      {
+        "name": "发布新版本 v23：active 指针切到 v23，sections 保留",
+        "status": "passed"
+      },
+      {
+        "name": "消费方（星图首页 live source）读取新 active v23，属性计数 +1",
+        "status": "passed"
+      },
+      {
+        "name": "activateModel 回退 v22：active 切回、digest 不变、无新修订；消费方读回 v22",
+        "status": "passed"
+      },
+      {
+        "name": "可选：记录 #ontology-object= 深链接路由行为（不作门禁）",
+        "status": "passed"
+      }
+    ],
+    "screenshots": [
+      "01-platform-home-signed-in.png",
+      "02-ontology-landing-directory.png",
+      "03-workbench-v22-objects.png",
+      "03-page-%E8%AF%AD%E4%B9%89%E4%B8%8E%E5%8F%A3%E5%BE%84.png",
+      "03-page-%E5%8A%A8%E4%BD%9C%E4%B8%8E%E7%BC%96%E6%8E%92.png",
+      "03-page-%E6%95%B0%E6%8D%AE%E6%BA%90%E7%BB%91%E5%AE%9A.png",
+      "04-releases-page-v22.png",
+      "05-v23-property-saved.png",
+      "06-publication-check-passed.png",
+      "07-publish-confirm-dialog.png",
+      "08-published-v23.png",
+      "09-consumer-star-map-v23.png",
+      "10-consumer-star-map-rollback-v22.png",
+      "11-object-deep-link-landing.png"
+    ],
+    "saveDefect": null,
+    "pageErrors": []
+  },
+  "finishedAt": "2026-11-05T18:11:32.941Z"
+}

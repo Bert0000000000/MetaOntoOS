@@ -1,0 +1,171 @@
+{
+  "generatedAt": "2026-11-05T17:41:04.464Z",
+  "dbName": "metaontoos_personal_ai_572585deec",
+  "namespace": "p1-e2e-572585deec",
+  "seedVersion": "22",
+  "cleanup": {
+    "databaseDropped": true,
+    "dbName": "metaontoos_personal_ai_572585deec",
+    "namespaceDropped": true,
+    "namespace": "p1-e2e-572585deec",
+    "fixedInstanceTouched": false
+  },
+  "seed": {
+    "seeded": true,
+    "namespace": "p1-e2e-572585deec",
+    "workspaceId": "p1-e2e-572585deec",
+    "modelId": "p1-e2e-572585deec",
+    "version": "22",
+    "revision": 23,
+    "status": "published",
+    "digest": "f403e55f699e69c9a6578f3f0be57b8d5817e6a3f0a746a13a3b2e3a0ece9a41",
+    "digestMatches": true,
+    "sectionsKeys": [
+      "source",
+      "snapshot"
+    ],
+    "objectTypes": 33,
+    "relationTypes": 38,
+    "properties": 211,
+    "active": {
+      "modelId": "p1-e2e-572585deec",
+      "version": "22",
+      "digest": "f403e55f699e69c9a6578f3f0be57b8d5817e6a3f0a746a13a3b2e3a0ece9a41"
+    }
+  },
+  "evidence": {
+    "namespace": "p1-e2e-572585deec",
+    "workspaceId": "p1-e2e-572585deec",
+    "modelId": "p1-e2e-572585deec",
+    "seedVersion": "22",
+    "at": "2026-11-05T17:41:09.491Z",
+    "limitation": "fake authorizer at the auth boundary only; kernel store, PostgreSQL one-off database and model chain are real",
+    "seededActive": {
+      "directory": [
+        {
+          "modelId": "p1-e2e-572585deec",
+          "version": "22",
+          "digest": "f403e55f699e69c9a6578f3f0be57b8d5817e6a3f0a746a13a3b2e3a0ece9a41",
+          "revision": 23,
+          "status": "published",
+          "active": true
+        }
+      ],
+      "digest": "f403e55f699e69c9a6578f3f0be57b8d5817e6a3f0a746a13a3b2e3a0ece9a41",
+      "status": "published",
+      "revision": 23,
+      "objectTypes": 33,
+      "properties": 211,
+      "sections": [
+        "source",
+        "snapshot"
+      ]
+    },
+    "savedDraft23": {
+      "state": "committed",
+      "receipt": {
+        "kind": "saveModel",
+        "entityId": "p1-e2e-572585deec",
+        "revision": 1
+      },
+      "revision": 1,
+      "status": "draft",
+      "digest": "986c197f672c347785584354bcf739b849f8f911d285844472c632a2a847f427",
+      "sections": [
+        "source",
+        "snapshot"
+      ],
+      "properties": 212
+    },
+    "checkModel": {
+      "model": {
+        "modelId": "p1-e2e-572585deec",
+        "version": "23",
+        "digest": "986c197f672c347785584354bcf739b849f8f911d285844472c632a2a847f427"
+      },
+      "revision": 1,
+      "status": "draft",
+      "valid": true,
+      "issues": []
+    },
+    "publishedV23": {
+      "state": "committed",
+      "receipt": {
+        "kind": "publishModel",
+        "entityId": "p1-e2e-572585deec",
+        "revision": 2
+      },
+      "active": {
+        "modelId": "p1-e2e-572585deec",
+        "version": "23",
+        "digest": "986c197f672c347785584354bcf739b849f8f911d285844472c632a2a847f427"
+      },
+      "recordRevision": 2,
+      "status": "published",
+      "digest": "986c197f672c347785584354bcf739b849f8f911d285844472c632a2a847f427",
+      "sections": [
+        "source",
+        "snapshot"
+      ]
+    },
+    "consumerRead": {
+      "catalogModels": [
+        {
+          "version": "22",
+          "active": false,
+          "objectTypes": 33
+        },
+        {
+          "version": "23",
+          "active": true,
+          "objectTypes": 33
+        }
+      ],
+      "directoryActive": true,
+      "typedProperties": 212,
+      "sectionProperties": 212,
+      "digest": "986c197f672c347785584354bcf739b849f8f911d285844472c632a2a847f427"
+    },
+    "rollbackToV22": {
+      "state": "committed",
+      "receipt": {
+        "kind": "activateModel",
+        "entityId": "p1-e2e-572585deec",
+        "revision": 23
+      },
+      "replayState": "committed",
+      "replayReceipt": {
+        "kind": "activateModel",
+        "entityId": "p1-e2e-572585deec",
+        "revision": 23
+      },
+      "active": {
+        "modelId": "p1-e2e-572585deec",
+        "version": "22",
+        "digest": "f403e55f699e69c9a6578f3f0be57b8d5817e6a3f0a746a13a3b2e3a0ece9a41"
+      },
+      "activeDigestMatchesSeed": true,
+      "catalogActive": [
+        {
+          "version": "22",
+          "active": true
+        },
+        {
+          "version": "23",
+          "active": false
+        }
+      ],
+      "v23RecordRevisionAfterRollback": 2
+    }
+  },
+  "ok": true,
+  "log": [
+    "STEP seededActive {\"directory\":[{\"modelId\":\"p1-e2e-572585deec\",\"version\":\"22\",\"digest\":\"f403e55f699e69c9a6578f3f0be57b8d5817e6a3f0a746a13a3b2e3a0ece9a41\",\"revision\":23,\"status\":\"published\",\"active\":true}],\"digest\":\"f403e55f699e69c9a6578f3f0be57b8d5817e6a3f0a746a13a3b2e3a0ece9a41\",\"status\":\"published\",\"revision\":23,\"objectTypes\":33,\"properties\":211,\"sections\":[\"source\",\"snapshot\"]}",
+    "STEP savedDraft23 {\"state\":\"committed\",\"receipt\":{\"kind\":\"saveModel\",\"entityId\":\"p1-e2e-572585deec\",\"revision\":1},\"revision\":1,\"status\":\"draft\",\"digest\":\"986c197f672c347785584354bcf739b849f8f911d285844472c632a2a847f427\",\"sections\":[\"source\",\"snapshot\"],\"properties\":212}",
+    "STEP checkModel {\"model\":{\"modelId\":\"p1-e2e-572585deec\",\"version\":\"23\",\"digest\":\"986c197f672c347785584354bcf739b849f8f911d285844472c632a2a847f427\"},\"revision\":1,\"status\":\"draft\",\"valid\":true,\"issues\":[]}",
+    "STEP publishedV23 {\"state\":\"committed\",\"receipt\":{\"kind\":\"publishModel\",\"entityId\":\"p1-e2e-572585deec\",\"revision\":2},\"active\":{\"modelId\":\"p1-e2e-572585deec\",\"version\":\"23\",\"digest\":\"986c197f672c347785584354bcf739b849f8f911d285844472c632a2a847f427\"},\"recordRevision\":2,\"status\":\"published\",\"digest\":\"986c197f672c347785584354bcf739b849f8f911d285844472c632a2a847f427\",\"sections\":[\"source\",\"snapshot\"]}",
+    "STEP consumerRead {\"catalogModels\":[{\"version\":\"22\",\"active\":false,\"objectTypes\":33},{\"version\":\"23\",\"active\":true,\"objectTypes\":33}],\"directoryActive\":true,\"typedProperties\":212,\"sectionProperties\":212,\"digest\":\"986c197f672c347785584354bcf739b849f8f911d285844472c632a2a847f427\"}",
+    "STEP rollbackToV22 {\"state\":\"committed\",\"receipt\":{\"kind\":\"activateModel\",\"entityId\":\"p1-e2e-572585deec\",\"revision\":23},\"replayState\":\"committed\",\"replayReceipt\":{\"kind\":\"activateModel\",\"entityId\":\"p1-e2e-572585deec\",\"revision\":23},\"active\":{\"modelId\":\"p1-e2e-572585deec\",\"version\":\"22\",\"digest\":\"f403e55f699e69c9a6578f3f0be57b8d5817e6a3f0a746a13a3b2e3a0ece9a41\"},\"activeDigestMatchesSeed\":true,\"catalogActive\":[{\"version\":\"22\",\"active\":true},{\"version\":\"23\",\"active\":false}],\"v23RecordRevisionAfterRollback\":2}"
+  ],
+  "finishedAt": "2026-11-05T17:41:15.154Z"
+}
