@@ -78,8 +78,9 @@ type MappingFieldTransform = {
 ```text
 npm run typecheck --prefix backend            # 0 error
 npm test --prefix backend                     # 395 tests / 378 pass / 17 fail（全部为既有环境守卫，见下）
-npx tsx --test tests/data-mapping-validation.test.ts tests/data-mapping-service.test.ts tests/data-schedules.test.ts
+npx tsx --test tests/data-mapping-validation.test.ts tests/data-mapping-service.test.ts
                                               # 26 / 26 pass
+npx tsx --test tests/data-schedules.test.ts   # 3 tests；无 opt-in 时 1 个守卫失败（预期）
 METAONTOOS_ACCEPTANCE_MUTATIONS=true npx tsx --test tests/data-schedules.test.ts
                                               # 3 / 3 pass（真实库）
 METAONTOOS_ACCEPTANCE_MUTATIONS=true npx tsx --test tests/data-integration-schedule.test.ts
