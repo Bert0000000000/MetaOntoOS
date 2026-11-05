@@ -18,6 +18,15 @@
 6. `docs/adr/0008`、`docs/adr/0014`、`docs/adr/0017`（职责边界 / 共享本体定义所有权 / Neo4j 权威）
 7. `docs/superpowers/plans/2026-10-30-data-layer-target-iterations.md` I1–I3（既有单写/镜像/回滚实现，别重复已否定做法）
 
+## 实施进度（滚动更新）
+
+| 任务 | 状态 | 证据 |
+| --- | --- | --- |
+| Task 1.1 前端契约兼容 `sections` + 256 KiB | ✅ 2026-11-05 | commit `af055124`；真实活动定义预检通过（信封 234,984 B，digest `d4c5652b82eb…`）；记录 `docs/development/2026-11-05-ontology-consolidation-phase1.md` §1 |
+| Task 1.2 工作模型 ↔ 内核投影单一实现 | ✅ 2026-11-05 | commit `fd33e6f7`；真实活动定义 restore→project 后 digest 与内核一致（33 对象/38 关系/1 action/10 semantics/3 releases）；记录同上 §2 |
+| Task 1.3 既有工作台 UI 移植 | ⏳ 待开始 | 设计母本与文件清单见 Task 1.3 |
+| Task 1.4–1.8 | ⏳ 待开始 | — |
+
 ## 0 全局约束（每个任务都适用）
 
 - 分支：每批次独立任务分支（建议 `feat/ontology-consolidation-p1` 等），从 `main` 起；不推 `origin/main`、不合并他人分支、不 `git add -A`；提交前 `git status` 核对只含本任务文件。
@@ -159,7 +168,7 @@
 **Interfaces:**
 - `export function projectWorkbenchModel(model: OntologyModel, key: {modelId: string; version: string}, meta?: {revision: number; updatedAt: string}): ModelDefinition` —— 复用现有投影规则（`KINDS`/`bounds`/propertyDefinition）；未知属性类型/基数必须失败（`UNSUPPORTED_PROPERTY_TYPE`/`UNSUPPORTED_CARDINALITY`）。
 - `export function restoreWorkbenchModel(definition: ModelDefinition): OntologyModel` —— 优先 `sections.source`；无 sections 时由 typed core 合成（对象/关系/角色/关系属性 → `working`，`releases: []`、`semantics: {items: []}`、`sources: []`），供内核工作区打开内核原生模型。
-- `export function normalizedWorkbenchModel(model: OntologyModel): OntologyModel` —— 补齐缺失集合（objects/relations/actions/flows/bindings/rules/identityRules/valueRules/measures 缺省 `[]`），与 `backend/src/ontology/modeling-helpers.ts` 的 `normalizeOntologyModel` 语义一致。
+- `export function normalizedWorkbenchModel(model: OntologyModel): OntologyModel` —— 补齐缺失集合（objects/relations/actions/flows/bindings/rules/identityRules/valueRules/measures 缺省 `[]`），与 `frontend/packages/workbench/src/services/modeling-helpers.ts` 的 `normalizeOntologyModel` 语义一致（实现时直接复用该函数，不重复实现）。
 - `export function workbenchModelIsLossless(model: OntologyModel, definition: ModelDefinition): {lossless:boolean; differences:string[]}` —— 用于迁移/测试证明 `restore(project(model))` 与原模型 `isDeepStrictEqual`（时间/顺序无关时给出差异）。
 
 - [ ] **Step 1：写失败测试**：合成含 9 个 working 分区 + semantics + releases + 扩展键 `meta`/`logs` 的模型 → `projectWorkbenchModel` → `restoreWorkbenchModel` → deep equal；无 sections 的 typed-core 定义 → restore 出空分区骨架；未知属性类型 → 抛错。

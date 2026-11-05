@@ -1,0 +1,70 @@
+# 本体中心收敛 Phase 1 开发记录（2026-11-05 起）
+
+**分支：** `feat/ontology-consolidation-p1`（从 Phase 0 文档分支 `docs/ontology-consolidation-phase0` 起）
+**上游：** [交接计划](../superpowers/plans/2026-11-05-ontology-center-consolidation.md) · [Phase 1–4 计划](../superpowers/plans/2026-11-05-ontology-consolidation-phase1-4.md) · [Phase 0 盘点](../verification/2026-11-05-ontology-consolidation-inventory.md)
+**用户设计基线（2026-11-05 指示）：** “UI 按照之前的设计，底层按照架构底层来弄”。即单一入口沿用既有对象主线本体工作台设计（六业务导航页 + 九对象页签 + 四步创建/草稿箱等既有交互），底层以 Neo4j 语义内核整模型版本/命令/sections 为唯一模型权威；已记录在 Phase 1–4 计划 §1.2。
+
+**本轮范围：** Phase 1 Task 1.1（前端内核契约兼容 `sections` 与命令上限）+ Task 1.2（工作模型 ↔ 内核定义投影单一实现）。未开始 Task 1.3（既有工作台 UI 移植）、1.4–1.8。
+
+## 1 Task 1.1 前端内核契约兼容 `sections` 与命令上限
+
+**问题（Phase 0 证据）：** 内核活动定义 `local-ontology@22` 携带 `sections`（185,203 字符 JSON，命令信封 234,984 B），但前端：
+1. `model-contract-validation.ts` 的 `definition()` 用精确 `shape(['modelId','version','objectTypes','relationTypes'])`，5 键定义被判无效 → 内核工作区打不开镜像模型；
+2. `prepareModelCommand()` 上限 64 KiB → 即使能打开也保存不了。
+
+**改动：**
+- `frontend/packages/workbench/src/services/model-contract-validation.ts`：`definition()` 允许可选 `sections`（仅校验为普通对象，深度校验由内核 `validateSections` 负责）；`prepareModelCommand()` 上限 64 KiB → 256 KiB，与后端内核路由 bodyLimit 对齐（`backend/src/app.ts:292`）。
+- `frontend/packages/workbench/tests/fixtures/legacy-mirror-model.json`（新增）：合成投影形状 fixture，含 objects/relations/actions/flows/bindings/rules/identityRules/valueRules/semantics/releases/sources/扩展键，不含真实业务数据。
+- `frontend/packages/workbench/tests/model-contract-sections.test.mjs`（新增）：sections 接受/拒绝、~150 KB 通过/超 256 KiB 拒绝、digest 覆盖 sections 篡改检测。
+- 更新 `model-workspace-state.test.mjs` 与 `ontology-kernel-http.test.mjs` 的旧 64 KiB 断言（现 256 KiB；并新增 ~130 KB 命令可进入传输的断言）。
+- `backend/tests/ontology-kernel-sections.test.ts`：新增“前端 fixture 是合法内核定义且两套 canonicalDigest 一致”用例（后端 tsx 环境可跨包导入前端纯函数）。
+
+**真实证据（只读，无 DB 写入）：**
+```text
+node .local/phase0/real-definition-preflight.mjs
+top keys: modelId,objectTypes,relationTypes,sections,version
+definition() accepts real active definition: true
+prepareModelCommand: PASS; envelope bytes = 234984
+digest: d4c5652b82eb8286
+```
+即：Phase 0 从内核只读导出的真实活动定义（33 对象/38 关系/211 属性 + sections）现在能通过前端契约与命令预检，且 digest 与内核存储值 `d4c5652b82eb…` 一致。
+
+**测试：**
+- `node --test frontend/packages/workbench/tests/model-contract-sections.test.mjs`：5/5
+- `node --test frontend/packages/workbench/tests/model-workspace-state.test.mjs`：16/16
+- `npx tsx --test backend/tests/ontology-kernel-sections.test.ts`：7/7
+- 前端 workbench 全量：659/659（本任务提交时）
+- `tsc --noEmit`（workbench / backend）：0 error
+
+**提交：** `af055124 fix(ontology): accept sections in model workspace contract envelope`
+
+## 2 Task 1.2 工作模型 ↔ 内核定义投影单一实现
+
+**改动：**
+- 新增 `frontend/packages/workbench/src/services/ontology-workbench-projection.ts`：`projectWorkbenchModel`（旧工作模型 → typed core + `sections.source` 无损）、`restoreWorkbenchModel`（严格逆投影，缺 sections 抛 `SECTIONS_MISSING`）、`workbenchModelFromDefinition`（UI 打开模型：优先 sections，内核原生无 sections 模型按 typed core 合成）、`synthesizeWorkbenchModel`、`ProjectionError`（错误码与内核契约一致）。
+- `backend/src/ontology-kernel/model-projection.ts` 改为薄适配层：调用共享实现并把 `ProjectionError.code` 翻译为 `KernelError`，保持后端原有错误码与测试契约不变。
+- `frontend/packages/workbench/tests/ontology-workbench-projection.test.mjs`（新增，6 项）：往返无损、typed core 派生规则、未知属性类型/基数/关系拒绝、严格 restore 拒绝无 sections、无 sections 内核模型可合成打开、sections 保真字段（action/identityRules/semantics/releases/identifier）。
+
+**真实证据（只读）：**
+```text
+node .local/phase0/real-definition-roundtrip.mjs
+restored: { objects: 33, relations: 38, actions: 1, semantics: 10, releases: 3 }
+sections.snapshot: {"revision":22,"updatedAt":"2026-10-26T02:39:14.803Z"}
+digest equality (definition vs reprojected): true d4c5652b82eb8286
+```
+即：真实内核活动定义经共享投影 restore 后再 project，canonicalDigest 与内核存储 digest 完全一致 —— 迁移/UI 往返不会丢分区、不会变摘要。
+
+**测试：**
+- `node --test frontend/packages/workbench/tests/ontology-workbench-projection.test.mjs`：6/6
+- `npx tsx --test backend/tests/ontology-kernel-projection.test.ts tests/ontology-kernel-sections.test.ts`：16/16
+- 前端 workbench 全量：665/665
+- `tsc --noEmit`（workbench / backend）：0 error
+
+**提交：** `fd33e6f7 refactor(ontology): share workbench projection between kernel and browser`
+
+## 3 边界与未做事项
+
+- 未写任何数据库/内核：真实证据均来自 Phase 0 只读导出的 `.local/phase0/kernel/active-definition.json`；固定实例未写入、未 `dev:restart`、未跑迁移。
+- 未开始 Task 1.3 起的工作（既有工作台 UI 移植、单写通道统一、activateModel、消费方读源迁移、只读归档开关）。
+- Phase 1 门禁中的真库用例（`.local/scratch-db2.mjs`）与隔离内核 namespace 用例尚未涉及，因本轮改动只在前端契约/纯投影层。
+- 工作树非本任务产出的未跟踪文件 `backend/scripts/rehearse-g5-models.ts` 保持未触碰。
