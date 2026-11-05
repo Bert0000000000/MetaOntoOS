@@ -200,12 +200,12 @@ function pageLimit(value:unknown,fallback:number,max:number):number{
   if(typeof value!=='string'||!/^[1-9]\d*$/.test(value)||Number(value)>max)fail('INVALID_METADATA_CHANGE','分页参数无效。');
   return Number(value);
 }
-function queryTarget(query:Record<string,unknown>,allowed:string[],label:string):{targetKind?:DataMetadataTargetKind;targetId?:string}{
+function queryTarget(query:Record<string,unknown>,label:string):{targetKind?:DataMetadataTargetKind;targetId?:string}{
   const kind=query.targetKind===undefined?undefined:String(query.targetKind);
   const id=query.targetId===undefined?undefined:String(query.targetId);
   if(kind!==undefined&&!TARGET_KINDS.includes(kind as DataMetadataTargetKind))fail('INVALID_METADATA_CHANGE',label+'目标类型无效。');
   if(id!==undefined&&!DATASET_ID.test(id))fail('INVALID_METADATA_CHANGE',label+'目标标识无效。');
-  if((kind===undefined)!==(id===undefined)&&allowed.includes('targetKind'))fail('INVALID_METADATA_CHANGE',label+'目标类型与标识须同时提供。');
+  if((kind===undefined)!==(id===undefined))fail('INVALID_METADATA_CHANGE',label+'目标类型与标识须同时提供。');
   return {...(kind!==undefined?{targetKind:kind as DataMetadataTargetKind}:{}),...(id!==undefined?{targetId:id as string}:{})};
 }
 /** `GET /metadata-changes/proposals` query. */
@@ -214,20 +214,20 @@ export function metadataProposalQuery(value:unknown):DataMetadataProposalQuery{
   strictKeys(query,['limit','cursor','targetKind','targetId','status'],'INVALID_METADATA_CHANGE','提案查询');
   const status=query.status===undefined?undefined:String(query.status);
   if(status!==undefined&&!PROPOSAL_STATUSES.includes(status as never))fail('INVALID_METADATA_CHANGE','提案状态筛选无效。');
-  return {limit:pageLimit(query.limit,50,METADATA_PROPOSAL_PAGE_MAX),...(status?{status:status as DataMetadataProposalQuery['status']}:{}),...(cursorValue(query.cursor)?{cursor:String(query.cursor)}:{}),...queryTarget(query,['targetKind'],'提案')};
+  return {limit:pageLimit(query.limit,50,METADATA_PROPOSAL_PAGE_MAX),...(status?{status:status as DataMetadataProposalQuery['status']}:{}),...(cursorValue(query.cursor)?{cursor:String(query.cursor)}:{}),...queryTarget(query,'提案')};
 }
 /** `GET /metadata-changes/log` query. */
 export function metadataLogQuery(value:unknown):DataMetadataLogQueryResult{
   const query=value===undefined?{}:object(value,'INVALID_METADATA_CHANGE','变更日志查询');
   strictKeys(query,['limit','cursor','targetKind','targetId'],'INVALID_METADATA_CHANGE','变更日志查询');
-  return {limit:pageLimit(query.limit,50,METADATA_LOG_PAGE_MAX),...(cursorValue(query.cursor)?{cursor:String(query.cursor)}:{}),...queryTarget(query,['targetKind'],'变更日志')};
+  return {limit:pageLimit(query.limit,50,METADATA_LOG_PAGE_MAX),...(cursorValue(query.cursor)?{cursor:String(query.cursor)}:{}),...queryTarget(query,'变更日志')};
 }
 export interface DataMetadataLogQueryResult {limit:number;targetKind?:DataMetadataTargetKind;targetId?:string;cursor?:string}
 /** `GET /metadata-changes/projects` query. */
 export function metadataProjectionQuery(value:unknown):DataMetadataProjectionQuery{
   const query=value===undefined?{}:object(value,'INVALID_METADATA_CHANGE','投影查询');
   strictKeys(query,['limit','targetKind','targetId'],'INVALID_METADATA_CHANGE','投影查询');
-  return {limit:pageLimit(query.limit,METADATA_PROJECTION_PAGE_MAX,METADATA_PROJECTION_PAGE_MAX),...queryTarget(query,['targetKind'],'投影')};
+  return {limit:pageLimit(query.limit,METADATA_PROJECTION_PAGE_MAX,METADATA_PROJECTION_PAGE_MAX),...queryTarget(query,'投影')};
 }
 /** `POST /metadata-changes/rebuild` body. */
 export function validateMetadataRebuildInput(value:unknown):{dryRun:boolean}{
