@@ -46,8 +46,17 @@ test('non-string property kinds fail local command preflight before HTTP dispatc
  assert.equal(calls,0);assert.equal((await service.command(command())).state,'committed');assert.equal(calls,1);
 });
 
+test('activateModel command is accepted with a target revision receipt independent of expectedRevision',async()=>{
+ let sent;const service=createHttpOntologyKernelService({fetch:async(_url,init)=>{sent=JSON.parse(init.body);return json({state:'committed',operationId:'act-1',receipt:{kind:'activateModel',entityId:definition.modelId,revision:7}});}});
+ const activate={operationId:'act-1',expectedRevision:2,kind:'activateModel',payload:{modelId:definition.modelId,version:'1'}};
+ assert.deepEqual(await service.command(activate),{state:'committed',operationId:'act-1',receipt:{kind:'activateModel',entityId:definition.modelId,revision:7}});
+ assert.deepEqual(sent,activate);
+ for(const bad of [{...activate,payload:{...activate.payload,digest:'a'.repeat(64)}},{...activate,payload:{modelId:definition.modelId}},{...activate,payload:{modelId:definition.modelId,version:'1',selection:'x'}},{...activate,expectedRevision:-1}])await assert.rejects(service.command(bad));
+ for(const value of [{kind:'publishModel',entityId:definition.modelId,revision:7},{kind:'activateModel',entityId:'other',revision:7}])assert.deepEqual(await createHttpOntologyKernelService({fetch:async()=>json({state:'committed',operationId:'act-1',receipt:value})}).command(activate),{state:'unknown',operationId:'act-1',reconciliationRequired:true});
+});
+
 test('operation reads without a retained command reject coerced non-string receipt kind enums',async()=>{
- for(const kind of [['saveModel'],['publishModel']]){
+ for(const kind of [['saveModel'],['publishModel'],['activateModel']]){
   const value={operationId:'save-1',principalId:'account',digest:'b'.repeat(64),result:{...receipt(),receipt:{...receipt().receipt,kind}}};
   await assert.rejects(createHttpOntologyKernelService({fetch:async()=>json(value)}).operation('save-1'),e=>e.code==='INVALID_MODEL_RESPONSE');
  }

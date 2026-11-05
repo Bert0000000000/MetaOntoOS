@@ -35,6 +35,7 @@ export type RelationInput = {relationId:string;model:ModelRef;typeId:string;part
 export type RelationRecord = Omit<RelationInput,'participants'> & {revision:number;participants:Array<{roleId:string;objectId:string;objectRevision:number}>};
 export type Command = {workspaceId:string;operationId:string;expectedRevision:number} & (
   | {kind:'saveModel';payload:ModelDefinition}|{kind:'publishModel';payload:ModelKey}
+  | {kind:'activateModel';payload:ModelKey}
   | {kind:'putObject';payload:ObjectInput}|{kind:'putRelation';payload:RelationInput});
 export type Receipt = {kind:Command['kind']|'materializeObjects';entityId:string;revision:number};
 export type CommandResult = {state:'committed';operationId:string;receipt:Receipt}

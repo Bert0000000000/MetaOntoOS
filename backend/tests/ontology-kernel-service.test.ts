@@ -5,7 +5,7 @@ import {KernelError, type KernelStore,type KernelTransaction,type Command,type M
 import {canonicalDigest} from '../src/ontology-kernel/validation.ts';
 
 // A transaction test double exercises service rollback/authorization; engine locking is verified on Neo4j.
-function memoryStore():KernelStore{
+function memoryStore():KernelStore&{activeOf:(workspaceId:string,modelId:string)=>any}{
   let state=new Map<string,any>();
   return {async transaction(workspaceId,write,callback){
     const pending=structuredClone(state),key=(kind:string,id:string)=>JSON.stringify([workspaceId,kind,id]);
@@ -17,7 +17,7 @@ function memoryStore():KernelStore{
       listRelations:async()=>[...pending.entries()].filter(([k])=>{const [w,t]=JSON.parse(k);return w===workspaceId&&t==='relation';}).map(([,v])=>v.at(-1)),
       getOperation:async id=>pending.get(key('operation',id))??null,saveOperation:async r=>{pending.set(key('operation',r.operationId),structuredClone(r));}};
     const result=await callback(tx);if(write)state=pending;return result;
-  }};
+  },activeOf:(workspaceId:string,modelId:string)=>structuredClone(state.get(JSON.stringify([workspaceId,'active',modelId]))??null)};
 }
 const actor={principalId:'alice'};
 const definition:ModelDefinition={modelId:'m',version:'1',objectTypes:[{id:'thing',properties:[{id:'name',kind:'string',required:true},{id:'secret',kind:'string',required:false}]}],relationTypes:[]};
@@ -147,4 +147,38 @@ test('replay restores removed-field authorization from original history even aft
   assert.equal(secretFieldChecks,1);assert.equal((await service.readObject(actor,{workspaceId:'w',objectId:'o'}))?.revision,3);
   assert.deepEqual(await service.readOperation(actor,{workspaceId:'w',operationId:'remove-secret'}),marker);
   assert.deepEqual(Object.keys(marker!).sort(),['digest','operationId','principalId','result']);
+});
+test('activateModel moves the active pointer to a published version without rewriting history',async()=>{
+  const {store,service}=await ready();
+  const second={...definition,version:'2'};
+  assert.equal((await service.execute(actor,command('save-2','saveModel',second,0))).state,'committed');
+  assert.equal((await service.execute(actor,command('publish-2','publishModel',{modelId:'m',version:'2'},1))).state,'committed');
+  assert.deepEqual(store.activeOf('w','m'),{modelId:'m',version:'2',digest:canonicalDigest(second)});
+  const third={...definition,version:'3'};
+  await service.execute(actor,command('save-3','saveModel',third,0));
+  // Not-yet-published target is refused; missing target is distinguished.
+  assert.deepEqual(await service.execute(actor,command('activate-unpublished','activateModel',{modelId:'m',version:'3'},2)),{state:'rejected',operationId:'activate-unpublished',code:'MODEL_NOT_PUBLISHED'});
+  assert.deepEqual(await service.execute(actor,command('activate-missing','activateModel',{modelId:'m',version:'9'},2)),{state:'rejected',operationId:'activate-missing',code:'MODEL_NOT_FOUND'});
+  // Stale expectedRevision pins the current active record (m@2 published revision 2) and conflicts instead of overwriting it.
+  assert.deepEqual(await service.execute(actor,command('activate-stale','activateModel',{modelId:'m',version:'1'},0)),{state:'conflict',operationId:'activate-stale',code:'REVISION_CONFLICT',actualRevision:2});
+  const rollback=command('rollback-1','activateModel',{modelId:'m',version:'1'},2);
+  const committed=await service.execute(actor,rollback);
+  assert.deepEqual(committed,{state:'committed',operationId:'rollback-1',receipt:{kind:'activateModel',entityId:'m',revision:2}});
+  assert.deepEqual(store.activeOf('w','m'),{modelId:'m',version:'1',digest:canonicalDigest(definition)});
+  // Both versions remain published/immutable and replay is idempotent (no second marker write).
+  assert.equal((await service.readModel(actor,{workspaceId:'w',key:{modelId:'m',version:'2'}}))?.status,'published');
+  assert.deepEqual(await service.execute(actor,rollback),committed);
+  assert.equal((await service.readOperation(actor,{workspaceId:'w',operationId:'rollback-1'}))?.result.receipt.kind,'activateModel');
+  // A new operation can move the pointer forward again (no MODEL_IMMUTABLE for the pointer itself).
+  assert.equal((await service.execute(actor,command('rollback-forward','activateModel',{modelId:'m',version:'2'},2))).state,'committed');
+  assert.deepEqual(store.activeOf('w','m'),{modelId:'m',version:'2',digest:canonicalDigest(second)});
+});
+test('activateModel requires model:publish and cannot write without authorization',async()=>{
+  const {store,service}=await ready();
+  const second={...definition,version:'2'};await service.execute(actor,command('save-2','saveModel',second,0));await service.execute(actor,command('publish-2','publishModel',{modelId:'m',version:'2'},1));
+  const seen:string[]=[];const denied=new OntologyKernelService(store,async r=>{seen.push(r.action);if(r.action==='model:publish')throw new KernelError('FORBIDDEN','Denied');return {revision:'1'};});
+  assert.deepEqual(await denied.execute(actor,command('activate-denied','activateModel',{modelId:'m',version:'1'},2)),{state:'rejected',operationId:'activate-denied',code:'FORBIDDEN'});
+  assert.deepEqual(seen,['model:publish']);
+  assert.equal(await denied.readOperation(actor,{workspaceId:'w',operationId:'activate-denied'}),null);
+  assert.deepEqual(store.activeOf('w','m'),{modelId:'m',version:'2',digest:canonicalDigest(second)});
 });

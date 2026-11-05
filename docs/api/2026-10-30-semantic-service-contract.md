@@ -95,7 +95,7 @@ x-metaontoos-account / x-identity / x-workspace / … → 422 CALLER_IDENTITY_FO
 命令信封：
 
 ```json
-{ "kind": "saveModel|publishModel|putObject|putRelation",
+{ "kind": "saveModel|publishModel|activateModel|putObject|putRelation",
   "operationId": "<调用方生成的稳定标识>",
   "expectedRevision": 0,
   "payload": { } }
@@ -103,6 +103,14 @@ x-metaontoos-account / x-identity / x-workspace / … → 422 CALLER_IDENTITY_FO
 
 `operationId` 是幂等键：同一个 `operationId` 重放返回同一结果，不会产生第二次写入。
 `expectedRevision` 是乐观并发控制，不匹配返回冲突而不是覆盖。
+
+### 模型回退（2026-11-05）
+
+- `activateModel` 把 active 指针切回一个**已发布**的模型版本，用于回退；它不新增模型修订、不修改历史定义，payload 为 `{ "modelId": "<id>", "version": "<已发布版本>" }`，`kind` 为 `"activateModel"`。
+- `expectedRevision` 固定的是**当前 active 模型记录**的修订号：不匹配返回 `conflict/REVISION_CONFLICT`（带 `actualRevision`），防止并发发布被回退静默覆盖。
+- 成功回执：`{state:'committed', operationId, receipt:{kind:'activateModel', entityId:modelId, revision:<目标版本已发布修订号>}}`。注意回执 `revision` 是**目标版本修订号**，不等于 `expectedRevision+1`。
+- 拒绝码：`MODEL_NOT_FOUND`（目标版本不存在）、`MODEL_NOT_PUBLISHED`（目标未发布）、`MODEL_NOT_ACTIVE`（当前无 active 记录）、`FORBIDDEN`（缺 `model:publish`）。
+- 回退是显式、可审计操作：operation 标记保留 principal/digest/result；重复同一 `operationId` 幂等，不产生第二个回执。
 
 ### 模型分区校验（2026-11-02）
 
@@ -126,6 +134,7 @@ x-metaontoos-account / x-identity / x-workspace / … → 422 CALLER_IDENTITY_FO
 | 403 | `FORBIDDEN` | 当前身份无该资源/字段权限 | 不要重试，联系管理员调整授权 |
 | 409 | `REVISION_CONFLICT` | `expectedRevision` 不匹配 | 重新读取后重试 |
 | 409 | `MODEL_NOT_ACTIVE` | 引用的模型版本未生效 | 重新读取发布状态 |
+| 422 | `MODEL_NOT_PUBLISHED` | `activateModel` 的目标版本尚未发布 | 先发布该版本，或选择已发布版本回退 |
 | 413 | `SEMANTIC_RESPONSE_TOO_LARGE` | 读取结果超出上限 | 缩小 `pageSize` 或范围，不要重试原请求 |
 | 422 | 各自具体码 | 请求形状或语义不合法 | 修正请求，不要重试 |
 | 429 | `RATE_LIMITED` | 超出调用频率 | 等待 `Retry-After` 秒后重试 |

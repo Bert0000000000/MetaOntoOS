@@ -32,13 +32,15 @@ export function semanticRequest(request:Pick<Request,'url'|'headers'>,kind:'none
 }
 export function semanticCommand(input:unknown):Omit<Command,'workspaceId'> {
  if(!input||typeof input!=='object'||Array.isArray(input))invalid();const value=input as Record<string,unknown>;
- if(Object.keys(value).length!==4||Object.keys(value).some(key=>!['operationId','expectedRevision','kind','payload'].includes(key))||typeof value.kind!=='string'||!['saveModel','publishModel','putObject','putRelation'].includes(value.kind)||!Number.isSafeInteger(value.expectedRevision)||Number(value.expectedRevision)<0||Buffer.byteLength(JSON.stringify(value),'utf8')>256*1024)invalid();publicSemanticId(value.operationId);
+ if(Object.keys(value).length!==4||Object.keys(value).some(key=>!['operationId','expectedRevision','kind','payload'].includes(key))||typeof value.kind!=='string'||!['saveModel','publishModel','activateModel','putObject','putRelation'].includes(value.kind)||!Number.isSafeInteger(value.expectedRevision)||Number(value.expectedRevision)<0||Buffer.byteLength(JSON.stringify(value),'utf8')>256*1024)invalid();publicSemanticId(value.operationId);
  const visit=(node:unknown)=>{if(!node||typeof node!=='object')return;for(const [key,item] of Object.entries(node)){
   if(['id','modelId','version','typeId','objectId','relationId','roleId'].includes(key))publicSemanticId(item);
   else if(key==='digest'&&(typeof item!=='string'||!/^[a-f0-9]{64}$/.test(item)))invalid();
   else if(key==='objectTypeIds'){if(!Array.isArray(item))invalid();(item as unknown[]).forEach(publicSemanticId);}
   else if(key!=='values')visit(item);
- }};visit(value.payload);return value as Omit<Command,'workspaceId'>;
+ }};visit(value.payload);
+ if(value.kind==='activateModel'&&(!value.payload||typeof value.payload!=='object'||Object.keys(value.payload).length!==2||!Object.hasOwn(value.payload,'modelId')||!Object.hasOwn(value.payload,'version')))invalid();
+ return value as Omit<Command,'workspaceId'>;
 }
 function modelCheckRevision(input:unknown):number {
  if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).length!==1||!Object.hasOwn(input,'expectedRevision')||Buffer.byteLength(JSON.stringify(input),'utf8')>65536)invalid();

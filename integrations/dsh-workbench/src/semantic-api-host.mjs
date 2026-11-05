@@ -65,7 +65,7 @@ function validQuery(kind,raw){
  return kind!=='page'||params.has('modelId')&&params.has('version');
 }
 function validCommand(v){
- if(!object(v)||Object.keys(v).length!==4||!['operationId','expectedRevision','kind','payload'].every(k=>Object.hasOwn(v,k))||!id(v.operationId)||!count(v.expectedRevision)||!['saveModel','publishModel','putObject','putRelation'].includes(v.kind)||!object(v.payload)||!safeJson(v))return false;
+ if(!object(v)||Object.keys(v).length!==4||!['operationId','expectedRevision','kind','payload'].every(k=>Object.hasOwn(v,k))||!id(v.operationId)||!count(v.expectedRevision)||!['saveModel','publishModel','activateModel','putObject','putRelation'].includes(v.kind)||!object(v.payload)||!safeJson(v))return false;
  // Payloads are business data, but authority cannot be attached to their envelope.
  if(Object.keys(v.payload).some(k=>identities.has(k.replaceAll(/[-_]/g,'').toLowerCase())))return false;
  return true;
@@ -99,7 +99,10 @@ function validCommandResult(value,command){
  if(value.state==='conflict')return exact(value,['state','operationId','code',...(Object.hasOwn(value,'actualRevision')?['actualRevision']:[])])&&errorCode(value.code)&&(!Object.hasOwn(value,'actualRevision')||count(value.actualRevision));
  if(value.state!=='committed'||!exact(value,['state','operationId','receipt'])||!exact(value.receipt,['kind','entityId','revision']))return false;
  const entityId=command.kind==='putObject'?command.payload.objectId:command.kind==='putRelation'?command.payload.relationId:command.payload.modelId;
- return id(entityId)&&value.receipt.kind===command.kind&&value.receipt.entityId===entityId&&count(value.receipt.revision)&&value.receipt.revision===command.expectedRevision+1;
+ // activateModel is a pointer move: its receipt reports the target revision, which is unrelated to
+ // expectedRevision+1 (that pin only guards the current active record on the server).
+ const revisionOk=command.kind==='activateModel'?count(value.receipt.revision)&&value.receipt.revision>0:value.receipt.revision===command.expectedRevision+1;
+ return id(entityId)&&value.receipt.kind===command.kind&&value.receipt.entityId===entityId&&count(value.receipt.revision)&&value.receipt.revision>0&&revisionOk;
 }
 function validMappingResult(value,runId){
  if(!object(value)||value.operationId!=='mapping-'+runId)return false;

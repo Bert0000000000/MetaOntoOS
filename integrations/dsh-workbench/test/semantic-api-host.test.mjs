@@ -119,3 +119,10 @@ test('mapping host exposes a bounded asset coverage summary',async t=>{
  for(const query of ['','?assetIds=bad','?assetIds='+encodeURIComponent(id+','+id),'?x=1'])assert.equal((await f.get('/mapping/coverage'+query)).status,400,query);
  assert.equal(f.seen.length,1);
 });
+
+test('activateModel host accepts a pointer receipt at the target revision and rejects malformed receipts',async t=>{
+ const f=await fixture(t),command={operationId:'activate-1',expectedRevision:3,kind:'activateModel',payload:{modelId:'m',version:'1'}};
+ const committed={state:'committed',operationId:command.operationId,receipt:{kind:'activateModel',entityId:'m',revision:9}};
+ f.respond(200,JSON.stringify(committed));assert.deepEqual(await(await f.post(command)).json(),committed);
+ for(const [operationId,receipt]of [['activate-zero',{...committed.receipt,revision:0}],['activate-other',{...committed.receipt,entityId:'other'}]])f.respond(200,JSON.stringify({...committed,operationId,receipt})),assert.deepEqual(await(await f.post({...command,operationId})).json(),{state:'unknown',operationId,reconciliationRequired:true});
+});

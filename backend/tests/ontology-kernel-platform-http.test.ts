@@ -38,4 +38,7 @@ test('public command envelope disallows caller scope and applies public identity
  assert.throws(()=>api.semanticCommand({...command,kind:{toString:'saveModel'}}),{status:422});
  assert.throws(()=>api.semanticCommand({...command,payload:{...command.payload,modelId:'x'.repeat(129)}}),{status:422});
  assert.throws(()=>api.semanticCommand({operationId:'o',expectedRevision:0,kind:'putObject',payload:{objectId:'o',typeId:'t',model:{modelId:'m',version:'1',digest:'bad'},values:{}}}),{status:422});
+ const activate={operationId:'act',expectedRevision:2,kind:'activateModel',payload:{modelId:'m',version:'1'}};
+ assert.deepEqual(api.semanticCommand(activate),activate);
+ for(const bad of [{...activate,payload:{modelId:'m'}},{...activate,payload:{modelId:'m',version:'1',extra:true}},{...activate,payload:{modelId:'../m',version:'1'}}])assert.throws(()=>api.semanticCommand(bad),{status:422});
 });

@@ -30,7 +30,7 @@ export class OntologyKernelService {
     try{
       canonicalDigest(input);shape(input,['workspaceId','operationId','expectedRevision','kind','payload']);const command=structuredClone(input);identifier(command.operationId);revision(command.expectedRevision);
       const principal={...actor},auth=this.authorization(principal,command.workspaceId);
-      const actions={saveModel:'model:write',publishModel:'model:publish',putObject:'object:write',putRelation:'relation:write'} as const;
+      const actions={saveModel:'model:write',publishModel:'model:publish',activateModel:'model:publish',putObject:'object:write',putRelation:'relation:write'} as const;
       if(!Object.hasOwn(actions,command.kind))fail('INVALID_COMMAND');
       const entityId=command.kind==='putObject'?command.payload.objectId:command.kind==='putRelation'?command.payload.relationId:command.payload.modelId;
       identifier(entityId);await auth.check(actions[command.kind],entityId);
@@ -67,6 +67,18 @@ export class OntologyKernelService {
           if(!previous)fail('MODEL_NOT_FOUND');if(previous.status==='published')fail('MODEL_IMMUTABLE');validateModel(previous.definition,true);
           const next={...previous,status:'published' as const,revision:previous.revision+1};await tx.saveModel(next);
           await tx.setActiveModel({...command.payload,digest:next.digest});receipt={kind:command.kind,entityId,revision:next.revision};
+        }else if(command.kind==='activateModel'){
+          // Rollback is a pointer move, not a new model revision: the published target stays immutable.
+          // `expectedRevision` pins the current active record so a concurrent publish cannot be
+          // silently overwritten; the operation marker keeps a repeated request idempotent.
+          shape(command.payload,['modelId','version']);identifier(command.payload.version);
+          const target=await tx.getModel(command.payload);if(!target)fail('MODEL_NOT_FOUND');
+          if(target.status!=='published')fail('MODEL_NOT_PUBLISHED');
+          const active=await tx.getActiveModel(command.payload.modelId);if(!active)fail('MODEL_NOT_ACTIVE');
+          const activeRecord=await tx.getModel({modelId:active.modelId,version:active.version});if(!activeRecord)fail('MODEL_NOT_ACTIVE');
+          this.expected(command.expectedRevision,activeRecord.revision);
+          await tx.setActiveModel({modelId:target.definition.modelId,version:target.definition.version,digest:target.digest});
+          receipt={kind:command.kind,entityId,revision:target.revision};
         }else if(command.kind==='putObject'){
           const model=await this.published(tx,command.payload.model);validateObject(command.payload,model);
           const previous=await tx.getObject(entityId);if(previous?.source)fail('SOURCE_OBJECT_READ_ONLY');this.expected(command.expectedRevision,previous?.revision??0);
