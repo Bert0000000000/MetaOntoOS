@@ -1,6 +1,6 @@
 # 数据中心能力补全与生产就绪迭代计划
 
-日期：2026-11-03（更新至 2026-11-05）。状态：**R0a/R0b/R0b2 已合并；R2a/R2b 已上线生产（`6bf19bbe`）；2026-10-27 走查修复已全部合并 main（12 已修复/3 部分/7 未决）；R2c（`a6cbf0ae`）、R1b（`d70cf4d1`）、R2d（`e233a65e`）、R3a 数据契约（`83f0dedd`）、R3b 影响分析（`24de9c4c`）、R3c 质量规则（`679bb510`）、R3d SLO（`0b880ebf`）均已按用户授权合并 main（本地全量验证通过，CI 待账单恢复）。⚠️ GitHub Actions 因私有仓库账单/支出上限停摆，main CI 仍红，生产未发布新 main。**
+日期：2026-11-03（更新至 2026-11-05）。状态：**R0a/R0b/R0b2 已合并；R2a/R2b 已上线生产（`6bf19bbe`）；2026-10-27 走查修复已全部合并 main（12 已修复/3 部分/7 未决）；R2c（`a6cbf0ae`）、R1b（`d70cf4d1`）、R2d（`e233a65e`）、R3a 数据契约（`83f0dedd`）、R3b 影响分析（`24de9c4c`）、R3c 质量规则（`679bb510`）、R3d SLO（`0b880ebf`）、R4a 运算工作区（`0e4f663c`）均已按用户授权合并 main（本地全量验证通过，CI 待账单恢复）。⚠️ GitHub Actions 因私有仓库账单/支出上限停摆，main CI 仍红，生产未发布新 main。**
 依据：[目标差距分析](../discussions/2026-11-03-data-center-gap-analysis.md)、[功能架构 DATA-01–09](../architecture/functional-architecture-v0.1.md)、[目标数据库架构 0.2](../specs/2026-10-21-ontology-first-database-design.md)、[数据层目标迭代计划](2026-10-30-data-layer-target-iterations.md)、[生产 P0 清单](2026-11-03-data-center-production-p0.md)、[行业基线](../research/2026-11-03-data-platform-landscape.md)。
 执行方式：Claude Code 按轮次开发，Lead 复核每轮证据；跨轮次不并行改同一文件。
 
@@ -572,7 +572,7 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 
 **提交：** `fb71a564`（配置）、`154f84fe`（评估/指标/告警）、`e361e3e8`（工作台）、`f6f91ecc`（文档）。**PR #28** 待合并；CI 待账单恢复。
 
-### R4a（2026-11-05，PR #29；CI 待账单恢复）
+### R4a（2026-11-05，已合并 `0e4f663c`，PR #29；CI 待账单恢复）
 
 **分支：** `feat/r4a-data-operations-entry`（基线 `main` = `0d4b3e37`）。范围：T4.2 数据运算独立工作区入口（与六工作区口径一致，不新建平行目录）；**纯前端**，不改后端、宿主白名单或迁移。计算定义/指标语义层/结果数据集留 R4b 及后续。
 
@@ -586,3 +586,5 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 **验证（真实运行，2026-11-05）：** frontend `npm run typecheck` 0 error；`node --test frontend/packages/workbench/tests/*.test.mjs` **601/601**（含新增 `data-operations.test.mjs` **6/6**）；`npm run build --prefix frontend` 通过；`npm run typecheck --prefix integrations/dsh-workbench` 0 error。未执行 `dev:restart`，未在运行实例或浏览器中走查；CI 未运行（账单停摆）。
 
 **边界：** 列式快照只读且不随原表变化；列表分页与来源过滤在客户端完成（服务端一次返回 ≤100 条）；来源资产名取自目录第一页（pageSize 50），未命中时显示短 id，不影响快照读取；无计算定义、指标语义层、结果数据集与血缘；无快照删除/重建；列式来源扩展到 dataset/mapping 结果留 R4b；组件事件测试不渲染嵌套函数组件，导航用例验证入口与 `onOpenAsset` 接线而非子组件内部点击。详见 `docs/development/2026-11-05-r4a-data-operations-entry.md`。
+
+**合并：** PR #29 → merge `0e4f663c`（经用户授权，账单停摆期间合并）；Lead 复跑 frontend typecheck 0、工作台 **601/601**、build 通过、宿主 typecheck 0。
