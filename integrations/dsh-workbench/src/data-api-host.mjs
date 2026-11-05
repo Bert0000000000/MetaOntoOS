@@ -2,7 +2,7 @@ import {readOntologyApiConfig,sessionCookieHeader} from './ontology-api-host.mjs
 import {readRequestBody,closeIncompleteRequest} from './recognition-body.mjs';
 
 const prefix='/metaontoos-platform/data-api';
-const requestBytes=16*1024,importBytes=24*1024*1024,operationBytes=64*1024,platformRecordBytes=64*1024,responseBytes=2*1024*1024;
+const requestBytes=16*1024,importBytes=24*1024*1024,operationBytes=64*1024,platformRecordBytes=64*1024,modelImpactBytes=512*1024,responseBytes=2*1024*1024;
 const requestJsonDepth=32,responseJsonDepth=requestJsonDepth+8;
 const identityHeader=/^(?:x-(?:account|user|workspace|operator|principal|tenant|role)(?:-|$)|x-forwarded-|forwarded$)/i;
 const identityFields=new Set(['workspace','workspaceid','account','accountid','user','userid','operator','operatorid','principal','principalid','tenant','tenantid','role','roles','identity','capabilities']);
@@ -79,6 +79,8 @@ function route(path){
  if(path==='/operations')return {kind:'operations',methods:['GET']};
  if(path==='/governance')return {kind:'governance',methods:['GET']};
  if(path==='/service-calls')return {kind:'service-calls',methods:['GET']};
+ // Model-level publish impact: read-only comparison of a candidate definition against existing runs.
+ if(path==='/impact/model')return {kind:'modelImpact',methods:['POST']};
  if(path==='/columnar')return {kind:'columnar',methods:['GET','POST']};
  if(path==='/compute/definitions')return {kind:'computeDefinitions',methods:['GET','POST']};
  const computeDefinitionRun=new RegExp('^/compute/definitions/'+uuid+'/runs$').exec(path);
@@ -327,7 +329,7 @@ export function createDataApiHandler({config,authorize,origin,timeoutMs=15000}){
   try{
    let body;
    if(req.method==='PUT'||req.method==='POST'){
-    const limit=target.kind==='integrationImport'?importBytes:target.kind==='sourceOperationInvoke'?operationBytes:target.kind==='platformRecordWrite'?platformRecordBytes:requestBytes;
+    const limit=target.kind==='integrationImport'?importBytes:target.kind==='modelImpact'?modelImpactBytes:target.kind==='sourceOperationInvoke'?operationBytes:target.kind==='platformRecordWrite'?platformRecordBytes:requestBytes;
     if(String(req.headers['content-type']??'').split(';',1)[0].trim().toLowerCase()!=='application/json')return finish(415,'请使用 JSON 业务请求。');
     // Let the bounded reader consume imports before closing a rejected large upload.
     // Closing on its headers can reset an active browser upload before it reads 413.

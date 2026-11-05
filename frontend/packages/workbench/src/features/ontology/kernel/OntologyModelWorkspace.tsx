@@ -7,6 +7,7 @@ import {ModelVersionDirectory} from './ModelVersionDirectory';
 import {OntologyWorkbenchEditor} from './workbench/OntologyWorkbenchEditor.tsx';
 import {RecognitionToolPanel} from './workbench/RecognitionToolPanel.tsx';
 import type {BusinessPage,ObjectTab} from './workbench/record-templates.ts';
+import type {ModelImpactRender} from '../../../contracts/model-impact-injection.ts';
 
 export interface OntologyModelWorkspaceProps{
  service:OntologyKernelService;
@@ -22,7 +23,7 @@ export interface OntologyModelWorkspaceProps{
  initialRecognitionTaskId?:string;
  initialRecognitionOpen?:boolean;
  dataPreview?:OntologyDataPreviewContent;
- dataCenterImpact?:React.ReactNode;
+ dataCenterImpact?:ModelImpactRender;
 }
 const clearRecognitionHash=()=>{
  try{if(typeof window!=='undefined'&&/^#ontology-recognition(=|$)/.test(window.location.hash))window.history.replaceState(null,'',window.location.pathname+window.location.search);}catch{/* Hash clearing is optional. */}

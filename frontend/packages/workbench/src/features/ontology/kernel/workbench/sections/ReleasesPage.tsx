@@ -7,6 +7,7 @@ import {ModelVersionDirectory} from '../../ModelVersionDirectory';
 import type {ModelWorkspaceSession} from '../../workspace-state.ts';
 import {LegacyReleaseArchive} from '../workbench-dialogs.tsx';
 import type {ModelDirectory,ModelCheck} from '../../../../../contracts/ontology-kernel.ts';
+import type {ModelImpactRender} from '../../../../../contracts/model-impact-injection.ts';
 
 /**
  * 版本与发布: model identity, kernel version directory, revision history, publication check and
@@ -21,7 +22,7 @@ export function ReleasesPage({session,model,directory,directoryBusy,directoryErr
  history:string;onHistory:(value:string)=>void;onReadHistory:()=>void;
  copyVersion:string;onCopyVersionChange:(value:string)=>void;onCopyVersion:()=>void;
  onOpenDirectory:(key:ModelKey)=>void;onPageDirectory:(page:number)=>void;onRefreshDirectory:()=>void;
- dataCenterImpact?:React.ReactNode;onOpenArchive?:()=>void;
+ dataCenterImpact?:ModelImpactRender;onOpenArchive?:()=>void;
 }){
  const {Button,Input}=useWorkbenchUI();
  const releases=formalObjectReleases(model);
@@ -33,7 +34,11 @@ export function ReleasesPage({session,model,directory,directoryBusy,directoryErr
    {check&&<section className="model-check" aria-label="发布校验结果"><strong>{check.valid?'校验通过':'校验未通过'}</strong><p>绑定修订 {check.revision}；修改任一输入后须重新保存与校验。</p>{check.issues.length>0&&<ul>{check.issues.map((issue,index)=><li key={index}>{issue.code}</li>)}</ul>}</section>}
    <section className="moo-release-impact" aria-label="数据中心消费者影响摘要">
     <h3>数据中心消费者影响摘要</h3>
-    {dataCenterImpact??<p className="moo-object-muted" role="status">数据中心影响分析接口尚未接入（Phase 1 预留契约）。发布前请到数据中心核对映射运行、应用动作与 AI 工具引用；本面板不伪造影响数字。</p>}
+    {(()=>{
+     const editor=session.snapshot.editor;
+     const impact=editor?dataCenterImpact?.({modelId:editor.key.modelId,version:editor.key.version,candidateDefinition:editor.definition}):undefined;
+     return impact??<p className="moo-object-muted" role="status">数据中心影响分析接口尚未接入；发布前请到数据中心核对映射运行、应用动作与 AI 工具引用；本面板不伪造影响数字。</p>;
+    })()}
    </section>
    <div className="model-history-tools">
     <div className="model-fields"><label>历史修订号<Input name="model-history-revision" type="number" min="0" step="1" value={history} disabled={busy} onChange={event=>onHistory(event.target.value)}/></label><Button type="button" disabled={busy} onClick={onReadHistory}>读取历史修订</Button></div>

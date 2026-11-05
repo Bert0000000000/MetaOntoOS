@@ -1,4 +1,4 @@
-import type {DataImpactAnalysis,DataImpactQuery} from './data-impact.ts';
+import type {DataImpactAnalysis,DataImpactQuery,DataModelImpact,DataModelImpactRequest} from './data-impact.ts';
 import type {DataIntegrationAssetInfo} from './data-integration.ts';
 export type DataAssetKind='table'|'document';
 export type DataAssetStatus='active'|'disabled';
@@ -230,7 +230,8 @@ export interface DataService {
   list(query?:DataCatalogQuery,signal?:AbortSignal):Promise<DataCatalog>;
   get(id:string,signal?:AbortSignal):Promise<DataAssetDetail>;
   /** Read-only asset -> mapping -> object/relation -> consumer traversal (HTTP data service only). */
-  impact?(id:string,query?:DataImpactQuery,signal?:AbortSignal):Promise<DataImpactAnalysis>;
+  impact?(id:string,query?:DataImpactQuery,signal?:AbortSignal):Promise<DataImpactAnalysis>
+  modelImpact?(input:DataModelImpactRequest,signal?:AbortSignal):Promise<DataModelImpact>;
   rows(id:string,query?:DataRowsQuery,signal?:AbortSignal):Promise<DataRowPage>;
   query(id:string,input?:DataQueryInput,signal?:AbortSignal):Promise<DataQueryResult>;
   save(id:string,input:DataAssetUpdate,signal?:AbortSignal):Promise<DataAssetDetail>;

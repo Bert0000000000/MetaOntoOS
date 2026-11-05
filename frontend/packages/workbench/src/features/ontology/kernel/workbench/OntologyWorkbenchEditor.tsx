@@ -29,6 +29,7 @@ import {
 import type {FormRecord} from '../../modeling-fields.ts';
 import type {ObjectCreationDraft} from '../../../../contracts/object-drafts.ts';
 import type {OntologyDataPreviewContent} from '../../../data/OntologyObjectDataPreview.tsx';
+import type {ModelImpactRender} from '../../../../contracts/model-impact-injection.ts';
 
 const clone=<T,>(value:T):T=>structuredClone(value);
 const errorText=(error:unknown)=>error instanceof Error?error.message:'操作未完成，请重试。';
@@ -56,7 +57,7 @@ export interface OntologyWorkbenchEditorProps{
  onOpenDataCenter?:()=>void;
  onOpenRecognition?:()=>void;
  dataPreview?:OntologyDataPreviewContent;
- dataCenterImpact?:React.ReactNode;
+ dataCenterImpact?:ModelImpactRender;
 }
 
 /**
@@ -279,7 +280,7 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
     footer={<><Button onClick={()=>setPublishConfirm(false)}>取消发布</Button><Button variant="primary" onClick={()=>void publish()}>确认发布</Button></>}>
     <h2>发布 {editor.key.modelId} / {editor.key.version}</h2>
     <p>发布后此版本只读，并成为当前生效版本。需要修改时，请复制新版本。</p>
-    <section className="moo-release-impact" aria-label="数据中心消费者影响摘要"><h3>数据中心消费者影响摘要</h3>{dataCenterImpact??<p className="moo-object-muted" role="status">数据中心影响分析接口尚未接入（Phase 1 预留契约）。发布前请到数据中心核对映射运行、应用动作与 AI 工具引用。</p>}</section>
+    <section className="moo-release-impact" aria-label="数据中心消费者影响摘要"><h3>数据中心消费者影响摘要</h3>{dataCenterImpact?.({modelId:editor.key.modelId,version:editor.key.version,candidateDefinition:editor.definition})??<p className="moo-object-muted" role="status">数据中心影响分析接口尚未接入；发布前请到数据中心核对映射运行、应用动作与 AI 工具引用。本面板不显示 0 或伪造影响数字。</p>}</section>
    </Modal>}
   {session.snapshot.navigation&&<Modal open title="保留未保存输入" closeLabel="关闭保留输入核对" className="model-dialog" onClose={()=>void session.resolveNavigation('keep')}
     footer={<><Button autoFocus onClick={()=>void session.resolveNavigation('keep')}>保留输入，取消切换</Button><Button onClick={()=>void session.resolveNavigation('discard')}>放弃输入并切换</Button></>}>

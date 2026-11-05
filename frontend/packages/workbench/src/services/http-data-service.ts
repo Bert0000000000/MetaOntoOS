@@ -14,7 +14,7 @@ import type {
   DataServiceList,DataServiceSourceKind,DataServiceStatus,DataServiceUpdateInput,DataServiceVersionSummary,
   DataServiceView,
 } from '../contracts/data.ts';
-import type {DataImpactAnalysis,DataImpactQuery} from '../contracts/data-impact.ts';
+import type {DataImpactAnalysis,DataImpactQuery,DataModelImpact,DataModelImpactRequest} from '../contracts/data-impact.ts';
 
 const RESPONSE_LIMIT = 2 * 1024 * 1024;
 const record = (value: unknown): value is Record<string, unknown> => Boolean(value && typeof value === 'object' && !Array.isArray(value));
@@ -473,6 +473,27 @@ function validOperationList(value: unknown, limit: number): value is DataOperati
     && nonempty(item.id) && nonempty(item.kind) && nonempty(item.status) && text(item.label)
     && count(item.attempt) && item.attempt >= 1 && (item.operationId === null || nonempty(item.operationId))
     && timestamp(item.at) && (item.rowCount === null || count(item.rowCount)) && (item.problem === null || text(item.problem)));
+}
+function validModelImpact(value: unknown, modelId: string, version: string): value is DataModelImpact {
+ const consumer = (item: unknown, kind: string) => record(item) && item.kind === kind && nonempty(item.id) && text(item.name) && text(item.evidence);
+ const breaking = (item: unknown) => record(item) && (item.assetId === null || typeof item.assetId === 'string') && typeof item.assetName === 'string' && typeof item.datasetId === 'string'
+  && typeof item.typeId === 'string' && typeof item.runId === 'string' && ['object','property','relation'].includes(String(item.collection))
+  && typeof item.item === 'string' && typeof item.kind === 'string' && text(item.reason);
+ const additive = (item: unknown) => record(item) && ['object','property','relation'].includes(String(item.collection)) && typeof item.item === 'string' && typeof item.kind === 'string' && text(item.reason);
+ if (!record(value) || !record(value.model) || value.model.modelId !== modelId || value.model.version !== version
+  || !(value.model.fromDigest === null || typeof value.model.fromDigest === 'string' && /^[a-f0-9]{64}$/.test(value.model.fromDigest))
+  || typeof value.model.candidateDigest !== 'string' || !/^[a-f0-9]{64}$/.test(value.model.candidateDigest)
+  || !record(value.scope) || !Number.isSafeInteger(value.scope.assets) || Number(value.scope.assets) < 0
+  || !Number.isSafeInteger(value.scope.runs) || Number(value.scope.runs) < 0 || typeof value.scope.truncated !== 'boolean'
+  || !Array.isArray(value.breaking) || !value.breaking.every(breaking) || !Array.isArray(value.additive) || !value.additive.every(additive)
+  || !record(value.consumers) || !record(value.incomplete) || !Array.isArray(value.incomplete.warnings) || !value.incomplete.warnings.every(text)
+  || !text(value.generatedAt) || !timestamp(value.generatedAt)) return false;
+ const consumers = value.consumers;
+ if (!Array.isArray(consumers.applicationActions) || !consumers.applicationActions.every(item => consumer(item, 'application-action'))
+  || !Array.isArray(consumers.applicationFlows) || !consumers.applicationFlows.every(item => consumer(item, 'application-flow'))
+  || !Array.isArray(consumers.semanticQueries) || !consumers.semanticQueries.every(item => consumer(item, 'semantic-query'))
+  || !Array.isArray(consumers.mappings) || !consumers.mappings.every(item => consumer(item, 'mapping'))) return false;
+ return true;
 }
 function validImpact(value: unknown, id: string): value is DataImpactAnalysis {
  if (!record(value) || !record(value.asset) || !record(value.dataset) || value.asset.id !== id && value.asset.datasetId !== id || !text(value.generatedAt) || !timestamp(value.generatedAt)
@@ -957,6 +978,16 @@ export function createHttpDataService(options: {fetch?: typeof globalThis.fetch;
       if (typed.version !== undefined) params.set('version', typed.version);
       const value = await request(assetPath(id) + '/impact' + (params.size ? '?' + params.toString() : ''), 'GET', undefined, signal);
       if (!validImpact(value, id)) throw invalidResponse();
+      return value;
+    },
+    async modelImpact(input, signal) {
+      if (!record(input)) throw Object.assign(new Error('模型影响分析请求无效。'), {code: 'INVALID_DATA_REQUEST'});
+      const {modelId, version, candidateDefinition} = input as DataModelImpactRequest;
+      if (!semanticId(modelId) || !semanticId(version)) throw Object.assign(new Error('模型标识或版本无效，请先保存草稿。'), {code: 'INVALID_DATA_REQUEST'});
+      if (!record(candidateDefinition)) throw Object.assign(new Error('候选模型定义无效。'), {code: 'INVALID_MODEL_DEFINITION'});
+      if (JSON.stringify(candidateDefinition).length > 512 * 1024) throw Object.assign(new Error('候选模型定义超过 512 KiB。'), {code: 'MODEL_IMPACT_TOO_LARGE'});
+      const value = await request('/impact/model', 'POST', {modelId, version, candidateDefinition}, signal);
+      if (!validModelImpact(value, modelId, version)) throw invalidResponse();
       return value;
     },
     async rows(id, input, signal) {

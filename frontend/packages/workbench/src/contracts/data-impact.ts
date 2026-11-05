@@ -5,6 +5,8 @@
  * exist. It walks asset -> mapping -> object/relation -> consumer and never writes anything.
  * AI employees and external consumers are explicitly out of scope.
  */
+import type {ModelDefinition} from './ontology-kernel.ts';
+
 export type DataImpactConsumerKind = 'application-action' | 'application-flow' | 'semantic-query' | 'mapping';
 
 export interface DataImpactAsset {
@@ -70,3 +72,44 @@ export interface DataImpactAnalysis {
 }
 
 export interface DataImpactQuery {modelId?: string; version?: string}
+
+/** Model-level (publish check) read-only summary: which existing mapping runs a candidate would break. */
+export type DataModelImpactCollection = 'object' | 'property' | 'relation';
+export interface DataModelImpactBreaking {
+  assetId: string | null;
+  assetName: string;
+  datasetId: string;
+  typeId: string;
+  runId: string;
+  collection: DataModelImpactCollection;
+  item: string;
+  kind: string;
+  reason: string;
+}
+export interface DataModelImpactAdditive {
+  collection: DataModelImpactCollection;
+  item: string;
+  kind: string;
+  reason: string;
+}
+export interface DataModelImpactConsumers {
+  applicationActions: DataImpactConsumer[];
+  applicationFlows: DataImpactConsumer[];
+  semanticQueries: DataImpactConsumer[];
+  mappings: DataImpactConsumer[];
+}
+export interface DataModelImpact {
+  model: {modelId: string; version: string; fromDigest: string | null; candidateDigest: string};
+  scope: {assets: number; runs: number; truncated: boolean};
+  breaking: DataModelImpactBreaking[];
+  additive: DataModelImpactAdditive[];
+  consumers: DataModelImpactConsumers;
+  incomplete: {warnings: string[]};
+  generatedAt: string;
+}
+export interface DataModelImpactRequest {
+  modelId: string;
+  version: string;
+  /** The unsaved workbench candidate; the analysis never persists it. */
+  candidateDefinition: ModelDefinition;
+}

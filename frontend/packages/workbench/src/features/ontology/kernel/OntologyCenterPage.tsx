@@ -8,6 +8,7 @@ import {isLegacyArchiveHash} from '../archive/archive-link.ts';
 import {OntologyModelWorkspace} from './OntologyModelWorkspace';
 import type {ModelWorkspaceSession} from './workspace-state.ts';
 import type {BusinessPage,ObjectTab} from './workbench/record-templates.ts';
+import type {ModelImpactRender} from '../../../contracts/model-impact-injection.ts';
 
 /** `#ontology-recognition` opens the in-workbench tool; the id form opens one recognition task. */
 const recognitionLink=():{taskId?:string}|undefined=>{
@@ -29,7 +30,7 @@ export function OntologyCenterPage({
 }:{
  service:OntologyKernelService;identityKey?:string;archive?:React.ReactNode;session?:ModelWorkspaceSession;recognition?:RecognitionService;
  initialPage?:BusinessPage;initialTab?:ObjectTab;initialObjectId?:string;
- onOpenDataCenter?:()=>void;onOpenRecognition?:()=>void;dataPreview?:OntologyDataPreviewContent;dataCenterImpact?:React.ReactNode;
+ onOpenDataCenter?:()=>void;onOpenRecognition?:()=>void;dataPreview?:OntologyDataPreviewContent;dataCenterImpact?:ModelImpactRender;
 }){
  const archiveAvailable=archive!==undefined;
  const [tab,setTab]=useState<'model'|'archive'>(()=>archiveAvailable&&archiveLink()?'archive':'model');

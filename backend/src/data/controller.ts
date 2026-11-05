@@ -193,6 +193,12 @@ export function dataController(service:(request:any)=>DataRepository,registratio
       if(!impact)throw new DomainError('影响分析服务尚未配置。',503,'KERNEL_UNAVAILABLE');
       return impact(request).analyze(request.identity,impactRequest(id,input) as ImpactRequest);
     }
+    /** Model-level publish check: read-only scan of existing mapping runs against a candidate definition. */
+    @Post('impact/model') @HttpCode(200) modelImpact(@Req() request:any,@Body() input:unknown,@Query() query:Record<string,unknown>){
+      if(!impact)throw new DomainError('影响分析服务尚未配置。',503,'KERNEL_UNAVAILABLE');
+      if(Object.keys(query).length)throw new DomainError('模型影响分析不接受附加查询参数。',422,'INVALID_DATA_REQUEST');
+      return impact(request).modelAnalyze(request.identity,input);
+    }
     @Get('assets/:id/rows') rows(@Req() request:any,@Param('id') id:string,@Query() input:unknown){return service(request).rows(id,input);}
     @Post('assets/:id/query') @HttpCode(200) query(@Req() request:any,@Param('id') id:string,@Body() input:unknown,@Query() query:Record<string,unknown>){
       if(Object.keys(query).length)throw new DomainError('查询不接受附加查询参数。',422,'INVALID_DATA_REQUEST');

@@ -4,12 +4,14 @@ import type {PersistedCurrentSessionEvidence} from '../identity/current-session.
 import {PlatformAuthority,type AuthorizationLease} from '../ontology-kernel/platform-authority.ts';
 import {Neo4jKernelStore} from '../ontology-kernel/neo4j/store.ts';
 import type {KernelStore,ModelDefinition,ModelRecord} from '../ontology-kernel/contracts.ts';
+import {KernelError} from '../ontology-kernel/contracts.ts';
+import {canonicalDigest,validateModel} from '../ontology-kernel/validation.ts';
 import {publicSemanticId} from '../ontology-kernel/controller.ts';
 import {DomainError} from '../ontology/domain.ts';
 import {dataPermission,decodeAssetIdentity} from './domain.ts';
 import {leaseTx} from '../data-mapping/snapshot.ts';
 import type {DataColumn} from '../../../frontend/packages/workbench/src/contracts/data.ts';
-import type {DataImpactAnalysis,DataImpactAsset,DataImpactColumn,DataImpactConsumer,DataImpactDataset,DataImpactMapping,DataImpactModel,DataImpactModelRef,DataImpactObjectType,DataImpactProperty,DataImpactQuery,DataImpactRelationType} from '../../../frontend/packages/workbench/src/contracts/data-impact.ts';
+import type {DataImpactAnalysis,DataImpactAsset,DataImpactColumn,DataImpactConsumer,DataImpactDataset,DataImpactMapping,DataImpactModel,DataImpactModelRef,DataImpactObjectType,DataImpactProperty,DataImpactQuery,DataImpactRelationType,DataModelImpact,DataModelImpactAdditive,DataModelImpactBreaking,DataModelImpactRequest} from '../../../frontend/packages/workbench/src/contracts/data-impact.ts';
 
 /** The subset of a mapping plan the report needs; persisted plans contain more keys. */
 export interface ImpactPlan {
@@ -370,5 +372,161 @@ export class DataImpactService {
    return buildImpactAnalysis({asset:resolved.asset,dataset:resolved.dataset,runs,models:kernel.models,publishedModels:kernel.published,otherRuns:others,hiddenFields:access.hiddenFields,warnings:[...warnings,...kernel.warnings],modelLookup:kernel.modelLookup,publishedLookup:kernel.publishedLookup});
   });
  }
+ /**
+  * Model-level read-only publish impact.
+  *
+  * The per-asset analysis cannot answer "what breaks if this candidate version is published", so this
+  * method scans the workspace mapping runs that reference the model (bounded, latest run per
+  * asset/type), reads the current active published definition from the kernel for the baseline digest
+  * and compares both against the caller-supplied candidate. Nothing is persisted: the candidate
+  * definition arrives in the request body and every read stays model:read / data read scoped.
+  */
+ async modelAnalyze(identity:Identity,input:unknown):Promise<DataModelImpact>{
+  const request=modelImpactRequest(input);
+  return this.authority.withLease(identity,async lease=>{
+   const [shared]=await leaseTx(lease).execute(sql`select state from metaontoos_shared.workspaces where id=${lease.workspaceId} for share`) as unknown as {state:Parameters<typeof dataPermission>[0]}[];
+   if(!shared)throw new DomainError('共享授权尚未初始化。',503,'AUTHORIZATION_UNAVAILABLE');
+   const access=dataPermission(shared.state,{...this.config,principalId:lease.principalId},'read');
+   await lease.authorizer({workspaceId:lease.workspaceId,principalId:lease.principalId,action:'model:read'});
+   await lease.authorizer({workspaceId:lease.workspaceId,principalId:lease.principalId,action:'object:read'});
+   let candidate:ModelDefinition;
+   try{validateModel(request.candidateDefinition,true);candidate=request.candidateDefinition;}
+   catch(error){if(error instanceof KernelError)throw new DomainError('候选模型定义无效：'+error.code,422,'INVALID_MODEL_DEFINITION');throw error;}
+   const warnings:string[]=[];
+   let fromDigest:string|null=null;
+   if(!this.config.ontologyKernel)throw new DomainError('语义存储尚未配置。',503,'SEMANTIC_UNCONFIGURED');
+   let active:ModelRecord|null=null;
+   try{
+    const store=await this.ready();
+    active=await store.transaction(lease.workspaceId,false,async tx=>{
+     const pointer=await tx.getActiveModel(request.modelId);
+     return pointer?tx.getModel({modelId:pointer.modelId,version:pointer.version}):null;
+    });
+   }catch{throw new DomainError('语义内核读取失败，无法生成影响摘要。',503,'KERNEL_UNAVAILABLE');}
+   if(active)fromDigest=active.digest;else warnings.push('BASELINE_UNAVAILABLE: 当前模型尚无 active 已发布版本，breaking 以候选定义本身为基准。');
+   const rows=await leaseTx(lease).execute(sql`select r.id,r.status,r.updated_at,r.input->'plan'->>'assetId' as asset_id,r.input->'plan'->>'datasetId' as dataset_id,r.input->'plan'->>'typeId' as type_id,
+     coalesce(r.input->'plan'->'fields','[]'::jsonb) as fields,coalesce(r.input->'plan'->'relations','[]'::jsonb) as relations,
+     coalesce(d.payload->>'name',r.input->'plan'->>'assetId',r.input->'plan'->>'datasetId') as asset_name
+     from metaontoos_data.mapping_runs r
+     left join metaontoos_data.integration_datasets d on d.workspace_id=r.workspace_id and d.id=r.input->'plan'->>'datasetId'
+     where r.workspace_id=${lease.workspaceId} and r.input->'plan'->'model'->>'modelId'=${request.modelId}
+     order by r.created_at desc,r.id desc limit ${MODEL_IMPACT_LIMITS.runs+1}`) as unknown as ModelImpactRunRow[];
+   const truncated=rows.length>MODEL_IMPACT_LIMITS.runs;
+   if(truncated)warnings.push(`MAPPING_RUNS_TRUNCATED: 引用该模型的映射运行超过 ${MODEL_IMPACT_LIMITS.runs} 次，仅分析最近 ${MODEL_IMPACT_LIMITS.runs} 次。`);
+   // Latest run per (asset/dataset, type) is the authoritative existing mapping the publish would affect.
+   const seen=new Set<string>(),runs:ModelImpactRunInput[]=[];
+   for(const row of rows.slice(0,MODEL_IMPACT_LIMITS.runs)){
+    const key=String(row.asset_id??row.dataset_id)+'\0'+String(row.type_id);
+    if(seen.has(key))continue;seen.add(key);
+    const fields=Array.isArray(row.fields)?row.fields as Record<string,unknown>[]:[];
+    const relations=Array.isArray(row.relations)?row.relations as Record<string,unknown>[]:[];
+    runs.push({runId:String(row.id),status:String(row.status),updatedAt:new Date(row.updated_at).toISOString(),assetId:typeof row.asset_id==='string'?row.asset_id:null,assetName:String(row.asset_name??row.asset_id??row.dataset_id),datasetId:String(row.dataset_id??''),typeId:String(row.type_id??''),
+      propertyIds:fields.map(field=>String(field.propertyId??'')).filter(Boolean),propertyConversions:Object.fromEntries(fields.filter(field=>typeof field.propertyId==='string'&&typeof field.conversion==='string').map(field=>[String(field.propertyId),String(field.conversion)])),
+      relations:relations.map(relation=>String(relation.relationId??'')).filter(Boolean).map(relationId=>({relationId,targetTypeId:''}))});
+   }
+   if(!runs.length)warnings.push('NO_MAPPING_RUNS: 当前工作区没有引用该模型的映射运行，breaking 清单为空只表示没有已登记消费者。');
+   return buildModelImpactAnalysis({modelId:request.modelId,version:request.version,fromDigest,candidateDefinition:candidate,runs,truncated,hiddenFields:access.hiddenFields,warnings,generatedAt:new Date().toISOString()});
+  });
+ }
  close(){return this.authority.close();}
+}
+
+/** Bounded model-level scan limits; every list is capped so one publish check cannot flood the UI. */
+export const MODEL_IMPACT_LIMITS={runs:200,consumers:200,additive:200,warnings:100};
+export interface ModelImpactRunInput {runId:string;status:string;updatedAt:string;assetId:string|null;assetName:string;datasetId:string;typeId:string;propertyIds:string[];propertyConversions:Record<string,string>;relations:{relationId:string;targetTypeId:string}[]}
+interface ModelImpactRunRow {id:string;status:string;updated_at:string|Date;asset_id:string|null;dataset_id:string|null;asset_name:string|null;type_id:string|null;fields:unknown;relations:unknown}
+
+/** Validate the read-only request envelope; the candidate stays in memory only. */
+export function modelImpactRequest(input:unknown):DataModelImpactRequest{
+ if(!input||typeof input!=='object'||Array.isArray(input))throw new DomainError('模型影响分析请求格式无效。',422,'INVALID_DATA_REQUEST');
+ const values=input as Record<string,unknown>;
+ if(Object.keys(values).length!==3||!Object.hasOwn(values,'modelId')||!Object.hasOwn(values,'version')||!Object.hasOwn(values,'candidateDefinition'))throw new DomainError('模型影响分析请求字段无效。',422,'INVALID_DATA_REQUEST');
+ const modelId=publicSemanticId(values.modelId),version=publicSemanticId(values.version);
+ if(!values.candidateDefinition||typeof values.candidateDefinition!=='object'||Array.isArray(values.candidateDefinition))throw new DomainError('候选模型定义无效。',422,'INVALID_MODEL_DEFINITION');
+ if(Buffer.byteLength(JSON.stringify(values.candidateDefinition),'utf8')>256*1024)throw new DomainError('候选模型定义超过 256 KiB。',413,'MODEL_IMPACT_TOO_LARGE');
+ const candidate=values.candidateDefinition as Record<string,unknown>;
+ if(candidate.modelId!==modelId||candidate.version!==version||!Array.isArray(candidate.objectTypes)||!Array.isArray(candidate.relationTypes))throw new DomainError('候选模型定义与请求标识不一致。',422,'INVALID_MODEL_DEFINITION');
+ return {modelId,version,candidateDefinition:values.candidateDefinition as ModelDefinition};
+}
+
+/**
+ * Pure comparison of a candidate definition against the mapping runs that reference the model.
+ * Breaking means an existing plan binds an object property/relation the candidate no longer accepts;
+ * additive lists candidate definitions no scanned run uses yet. No numbers are guessed: an empty
+ * breaking list is accompanied by the consumer/run evidence that produced it.
+ */
+export function buildModelImpactAnalysis(input:{modelId:string;version:string;fromDigest:string|null;candidateDefinition:ModelDefinition;runs:ModelImpactRunInput[];truncated:boolean;hiddenFields?:string[];warnings?:string[];generatedAt?:string}):DataModelImpact{
+ const warnings=[...(input.warnings??[])],warn=(message:string)=>{if(!warnings.includes(message))warnings.push(message);};
+ // JSON normalization drops `undefined` optional keys (e.g. absent sections) before digesting the candidate.
+ const candidate=JSON.parse(JSON.stringify(input.candidateDefinition)) as ModelDefinition;
+ const cryptoDigest=canonicalDigest(candidate);
+ const types=new Map(candidate.objectTypes.map(type=>[type.id,type] as const));
+ const relations=new Map(candidate.relationTypes.map(relation=>[relation.id,relation] as const));
+ const breaking:DataModelImpactBreaking[]=[];
+ const affectedTypes=new Set<string>(),affectedRelations=new Set<string>(),usedTypes=new Set<string>(),usedRelations=new Set<string>();
+ for(const run of input.runs){
+  usedTypes.add(run.typeId);
+  const type=types.get(run.typeId);
+  if(!type){
+   breaking.push({assetId:run.assetId,assetName:run.assetName,datasetId:run.datasetId,typeId:run.typeId,runId:run.runId,collection:'object',item:run.typeId,kind:'object-type-removed',reason:`映射运行 ${run.runId} 绑定的对象类型 ${run.typeId} 不在候选模型中。`});
+   affectedTypes.add(run.typeId);
+   continue;
+  }
+  for(const propertyId of run.propertyIds){
+   const property=type.properties.find(candidate=>candidate.id===propertyId);
+   if(!property){
+    breaking.push({assetId:run.assetId,assetName:run.assetName,datasetId:run.datasetId,typeId:run.typeId,runId:run.runId,collection:'property',item:propertyId,kind:'property-removed',reason:`映射运行 ${run.runId} 写入的属性 ${propertyId} 不在候选对象 ${run.typeId} 中。`});
+    affectedTypes.add(run.typeId);
+    continue;
+   }
+   const conversion=run.propertyConversions[propertyId];
+   if(conversion!==undefined&&conversion!==property.kind){
+    breaking.push({assetId:run.assetId,assetName:run.assetName,datasetId:run.datasetId,typeId:run.typeId,runId:run.runId,collection:'property',item:propertyId,kind:'property-kind-changed',reason:`属性 ${run.typeId}.${propertyId} 的类型由 ${conversion} 变为 ${property.kind}，映射转换需重新核对。`});
+    affectedTypes.add(run.typeId);
+   }
+  }
+  for(const relation of run.relations){
+   usedRelations.add(relation.relationId);
+   if(!relations.has(relation.relationId)){
+    breaking.push({assetId:run.assetId,assetName:run.assetName,datasetId:run.datasetId,typeId:run.typeId,runId:run.runId,collection:'relation',item:relation.relationId,kind:'relation-removed',reason:`映射运行 ${run.runId} 绑定的关系 ${relation.relationId} 不在候选模型中。`});
+    affectedRelations.add(relation.relationId);
+   }
+  }
+ }
+ const additive:DataModelImpactAdditive[]=[];
+ for(const type of candidate.objectTypes){
+  if(!usedTypes.has(type.id))additive.push({collection:'object',item:type.id,kind:'object-type-added',reason:`候选模型新增对象类型 ${type.name??type.id}，当前没有映射运行使用它。`});
+  for(const property of type.properties)if(!input.runs.some(run=>run.propertyIds.includes(property.id)))additive.push({collection:'property',item:type.id+'.'+property.id,kind:'property-added',reason:`候选模型新增属性 ${type.id}.${property.name??property.id}，当前没有映射运行写入它。`});
+ }
+ for(const relation of candidate.relationTypes)if(!usedRelations.has(relation.id))additive.push({collection:'relation',item:relation.id,kind:'relation-added',reason:`候选模型新增关系 ${relation.name??relation.id}，当前没有映射运行绑定它。`});
+ const working=(candidate.sections as Record<string,unknown>|undefined)?.source as {working?:Record<string,unknown>}|undefined;
+ const actions=Array.isArray(working?.working?.actions)?working!.working!.actions as Record<string,unknown>[]:[];
+ const flows=Array.isArray(working?.working?.flows)?working!.working!.flows as Record<string,unknown>[]:[];
+ if(!working)warn('APPLICATION_SCAN_UNAVAILABLE: 候选模型缺少 sections.source，应用动作与流程未纳入影响分析。');
+ const applicationActions:DataImpactConsumer[]=[],applicationFlows:DataImpactConsumer[]=[];
+ for(const action of actions){
+  const objectId=typeof action.objectId==='string'?action.objectId:'',id=typeof action.id==='string'?action.id:'';
+  if(!id||!affectedTypes.has(objectId))continue;
+  applicationActions.push({kind:'application-action',id:input.modelId+':'+id,name:typeof action.name==='string'?action.name:id,evidence:`候选模型动作 ${id} 引用受影响对象类型 ${objectId}。`});
+ }
+ for(const flow of flows){
+  const objectId=typeof flow.objectId==='string'?flow.objectId:'',id=typeof flow.id==='string'?flow.id:'';
+  if(!id)continue;
+  const steps=Array.isArray(flow.steps)?flow.steps as Record<string,unknown>[]:[];
+  const referencesAction=steps.some(step=>typeof step.actionId==='string'&&applicationActions.some(consumer=>consumer.id===input.modelId+':'+step.actionId));
+  if(!affectedTypes.has(objectId)&&!referencesAction)continue;
+  applicationFlows.push({kind:'application-flow',id:input.modelId+':'+id,name:typeof flow.name==='string'?flow.name:id,evidence:affectedTypes.has(objectId)?`候选模型流程 ${id} 引用受影响对象类型 ${objectId}。`:`候选模型流程 ${id} 引用受影响的应用动作。`});
+ }
+ const semanticQueries:DataImpactConsumer[]=[];
+ for(const typeId of affectedTypes)semanticQueries.push({kind:'semantic-query',id:'object:'+input.modelId+':'+typeId,name:`${types.get(typeId)?.name??typeId}（语义对象查询）`,evidence:`候选模型通过 GET /api/data/semantic/objects 暴露对象类型 ${typeId}。`});
+ for(const relationId of affectedRelations)semanticQueries.push({kind:'semantic-query',id:'relation:'+input.modelId+':'+relationId,name:`${relations.get(relationId)?.name??relationId}（语义关系查询）`,evidence:`候选模型通过 GET /api/data/semantic/relations 暴露关系类型 ${relationId}。`});
+ const mappings:DataImpactConsumer[]=input.runs.map(run=>({kind:'mapping',id:run.runId,name:`映射运行 · ${run.assetName} / ${run.typeId}`,evidence:`映射运行 ${run.runId} 写入对象类型 ${run.typeId}（资产 ${run.assetName}）。`}));
+ const boundedConsumers=(items:DataImpactConsumer[]):DataImpactConsumer[]=>{const selected=items.slice(0,MODEL_IMPACT_LIMITS.consumers);if(items.length>selected.length)warn(`CONSUMERS_TRUNCATED: 共 ${items.length} 项消费者，仅返回前 ${selected.length} 项。`);return selected;};
+ const boundedAdditive=additive.slice(0,MODEL_IMPACT_LIMITS.additive);
+ if(additive.length>boundedAdditive.length)warn(`ADDITIVE_TRUNCATED: 共 ${additive.length} 项新增定义，仅返回前 ${boundedAdditive.length} 项。`);
+ if(input.hiddenFields?.length)warn('HIDDEN_COLUMNS: 部分来源列按当前数据权限隐藏，摘要不返回列名。');
+ const boundedWarnings=warnings.slice(0,MODEL_IMPACT_LIMITS.warnings);
+ if(warnings.length>boundedWarnings.length)boundedWarnings.push(`WARNINGS_TRUNCATED: 共 ${warnings.length} 条提示，仅返回前 ${boundedWarnings.length} 条。`);
+ const assets=new Set(input.runs.map(run=>run.assetId??run.datasetId));
+ return {model:{modelId:input.modelId,version:input.version,fromDigest:input.fromDigest,candidateDigest:cryptoDigest},scope:{assets:assets.size,runs:input.runs.length,truncated:input.truncated},breaking:breaking.slice(0,MODEL_IMPACT_LIMITS.consumers),additive:boundedAdditive,consumers:{applicationActions:boundedConsumers(applicationActions),applicationFlows:boundedConsumers(applicationFlows),semanticQueries:boundedConsumers(semanticQueries),mappings:boundedConsumers(mappings)},incomplete:{warnings:boundedWarnings},generatedAt:input.generatedAt??new Date().toISOString()};
 }

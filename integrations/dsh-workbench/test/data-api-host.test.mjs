@@ -357,6 +357,21 @@ test('impact analysis forwards an asset identity or dataset id and optional mode
  assert.equal((await f.send('/assets/'+table+'/impact','POST',{})).status,405);
  assert.equal(f.seen.length,3);
 });
+test('model-level impact is a bounded POST route with no query and host-only authority',async t=>{
+ const f=await fixture(t);f.respond(200,'{}');
+ const definition={modelId:'m-device',version:'2.0.0',objectTypes:[],relationTypes:[]};
+ const body={modelId:'m-device',version:'2.0.0',candidateDefinition:definition};
+ const forwarded=await f.send('/impact/model','POST',body);assert.equal(forwarded.status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/impact/model');assert.equal(f.seen.at(-1).method,'POST');
+ assert.deepEqual(JSON.parse(f.seen.at(-1).body),body,'the candidate definition reaches the backend verbatim');
+ for(const query of ['?modelId=m-device','?version=2.0.0','?modelId=m-device&version=2.0.0','?modelId=m-device&unknown=1'])assert.equal((await f.send('/impact/model'+query,'POST',body)).status,400,query);
+ assert.equal((await f.get('/impact/model')).status,405);
+ assert.equal((await f.send('/impact/model','POST',{...body,workspaceId:'other'})).status,400);
+ assert.equal((await f.send('/impact/model','POST',{...body,principalId:'other'})).status,400);
+ const oversized={...body,candidateDefinition:{...definition,objectTypes:[{id:'device',properties:Array.from({length:6000},(_item,index)=>({id:'p'+index,kind:'string',required:false,description:'x'.repeat(64)}))}]}};
+ assert.equal((await f.send('/impact/model','POST',oversized)).status,413);
+ assert.equal(f.seen.length,1);
+});
 
 test('operations view forwards only a bounded limit and never accepts a body',async t=>{
  const f=await fixture(t);f.respond(200,JSON.stringify({items:[],limit:20}));
