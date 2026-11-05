@@ -37,7 +37,9 @@
 | Phase 3 起点：图表对象深链接入内核工作台 | ✅ 2026-11-06 | commit `90b51767`：`#ontology-object=` 不再落旧页，改为打开唯一工作台并选中对象类型（`initialObjectId`）；`#ontology-recognition=` 在识别面板落地前保留 legacy 回退；同时修复 chart-host 迁移导致的 bound-data 测试回归（13/13） |
 | Phase 1 完整 test:db | ⚠️ 已执行，未全绿（基线既有/本地环境差异） | 227 tests/204 pass/21 fail；bound-data 回归已修复；data-integration-contract 在基线 main@e73603e7 上同样 4/14 fail；其余待 CI 复核。详见 Phase 1 记录 §11 |
 | Phase 3 数据中心业务对象深链接 | ✅ 2026-11-06 | commit `b54f4ffe`：`#data-object=` 导航 DATA 面板，仅在内核已发布目录校验后打开只读对象详情；契约/导航/semantic 测试全绿。详见 [Phase 3 记录](../development/2026-11-06-ontology-consolidation-phase3.md) |
-| Phase 3 待办 | ⏳ | 移除 legacy tab（迁移验收后可做）、识别面板落地、dataPreview/影响摘要接线、图表实例切数据中心契约、`#ontology-object=` 未打开模型时的自动选中行为浏览器走查 |
+| Phase 3 待办 | ⏳ | 移除 legacy tab（迁移验收后可做）、识别面板落地（进行中：workbench-ui）、dataPreview/影响摘要接线、图表实例切数据中心契约、`#ontology-object=` 未打开模型时的自动选中行为浏览器走查 |
+| Phase 4 旧数据只读归档导出/校验 | ✅ 2026-11-06 | `backend/src/ontology-kernel/legacy-archive.ts` + `export/verify-legacy-ontology-archive.ts` + 5/5 单测；固定实例真实只读导出 14 表（model_history 23/model_history…）并校验通过（行数/digest/sha256/内核 active 全一致）。详见 [Phase 4 记录](../development/2026-11-06-ontology-consolidation-phase4.md) |
+| Phase 4 剩余 | ⏳ | 退役开关默认化与旧代码清理、R1/R2/R3 回滚演练、旧读接口关停、runbook/delivery status 更新、§6.4 验收清单；CI 四门待账单恢复 |
 
 ## Phase 1–3 状态（2026-11-06）
 
