@@ -141,6 +141,18 @@
 - 未验证边界（更新）：link-existing 浏览器提交已 PASS（UI 3/3 + 内核 auto draft/bindings）；仍缺多来源/绑定冲突/身份重复/必填空值拒绝分支、relation/semantic 候选、真实上传解析链路、breaking>0/多 run 影响场景；`#data-object=` 用不可读对象验证空态；认证为 loopback fixture（本机等价）。
 - 证据：[phase4-final-report.md](../verification/2026-11-06-ontology-consolidation-e2e/phase4-final-report.md) + 截图 `phase4-final-01..12`。
 
+### 1.19 link-existing UI 多来源与拒绝分支覆盖（commit `782fdbe2`）
+
+- `RecognitionToolPanel`：每张候选证据工作表独立来源 fieldset；添加来源（仅候选证据，≤10）/移除（≥1）；跨候选唯一性校验（同 target+file+sheet 重复中文 issue+禁用）；`LINK_INVALID` 中文映射补齐。
+- 测试：新增 `recognition-adoption-link-coverage.test.mjs` 5 例（2 来源精确 payload、移除到 1 可提交、重新添加后未配置禁用、跨候选重复拦截、5 个拒绝码文案+配置保留+可重试、relation/semantic create/skip payload 无 link 字段）；识别相关 20/20、workbench **663/663**、typecheck 0。
+- 未覆盖：多来源 UI 测到 2 个（上限 10 未逐一）；relation/semantic 后端真实实例采纳未验证（后端 create 分支 kind-agnostic、前端 envelope 已测）；未做浏览器多来源 E2E。
+
+### 1.20 发布影响摘要 Breaking>0 + 多 mapping_run 浏览器验收（commit `8667664b`）
+
+- 一次性库+隔离 namespace：active v22；候选 v24 删除被映射对象/属性/关系并新增类型；3 条 mapping_runs（asset-alpha 旧/新同 type 验证取最近、asset-beta 另一 type，另 1 条 phase4-final）。
+- 浏览器发布确认弹窗真实渲染：分析范围 **3 资产 · 3 映射运行 / Breaking 3 项 / 新增定义 200 项**；Breaking 3 条 collection/item/kind/reason 齐全（object-type-removed、property-removed、relation-removed）；additive 200 + `ADDITIVE_TRUNCATED` 截断提示；consumers.mappings=3 + semantic-query；fromDigest=active v22/candidateDigest=v24；非“未接入”占位；页面健康全空。
+- 证据：`phase4-impact-breaking-report.md` + 截图 01..04；未验证：mapping_runs 为一次性库种子、200 runs 截断（MAPPING_RUNS_TRUNCATED）、property-kind-changed/APPLICATION_SCAN_UNAVAILABLE/隐藏字段分支、候选经 typed 定义复制构造。
+
 ## 2 门禁（本轮）
 
 | 门禁 | 结果 |
