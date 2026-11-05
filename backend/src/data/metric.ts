@@ -47,12 +47,12 @@ const datePrefix = /^(\d{4})-(\d{2})-(\d{2})/;
 
 function invalid(message: string, code = 'INVALID_METRIC_DEFINITION'): never { throw new DomainError(message, 422, code); }
 
-function record(value: unknown, message: string): Record<string, unknown> {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) invalid(message);
+function record(value: unknown, message: string, code = 'INVALID_METRIC_DEFINITION'): Record<string, unknown> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) invalid(message, code);
   return value as Record<string, unknown>;
 }
-function exactKeys(input: Record<string, unknown>, allowed: string[], message: string): void {
-  if (Object.keys(input).some(key => !allowed.includes(key))) invalid(message);
+function exactKeys(input: Record<string, unknown>, allowed: string[], message: string, code = 'INVALID_METRIC_DEFINITION'): void {
+  if (Object.keys(input).some(key => !allowed.includes(key))) invalid(message, code);
 }
 function text(value: unknown, message: string, max: number = METRIC_LIMITS.valueLength): string {
   if (typeof value !== 'string' || !value.length || value.length > max || control.test(value)) invalid(message);
@@ -250,8 +250,8 @@ function queryRevision(value: unknown): number | undefined {
 }
 /** Parse the caller-supplied query shape; declared-column checks happen in `resolveMetricQuery`. */
 export function parseMetricQueryInput(value: unknown): MetricQueryInput {
-  const input = value === undefined ? {} : record(value, '指标查询格式无效。');
-  exactKeys(input, ['revision','filters','groupBy','limit','timeRange'], '指标查询包含不支持的参数。');
+  const input = value === undefined ? {} : record(value, '指标查询格式无效。', 'INVALID_METRIC_QUERY');
+  exactKeys(input, ['revision','filters','groupBy','limit','timeRange'], '指标查询包含不支持的参数。', 'INVALID_METRIC_QUERY');
   const revision = queryRevision(input.revision);
 
   let filters: MetricFilter[] | undefined;
@@ -270,8 +270,8 @@ export function parseMetricQueryInput(value: unknown): MetricQueryInput {
 
   let timeRange: MetricQueryInput['timeRange'];
   if (input.timeRange !== undefined) {
-    const range = record(input.timeRange, '指标查询时间范围无效。');
-    exactKeys(range, ['from','to'], '指标查询时间范围包含不支持的参数。');
+    const range = record(input.timeRange, '指标查询时间范围无效。', 'INVALID_METRIC_QUERY');
+    exactKeys(range, ['from','to'], '指标查询时间范围包含不支持的参数。', 'INVALID_METRIC_QUERY');
     const from = range.from === undefined ? undefined : text(range.from, '时间范围起点无效。', 40);
     const to = range.to === undefined ? undefined : text(range.to, '时间范围终点无效。', 40);
     if (from && to && from >= to) invalid('时间范围起点必须早于终点。', 'INVALID_METRIC_QUERY');
@@ -282,8 +282,8 @@ export function parseMetricQueryInput(value: unknown): MetricQueryInput {
 
 /** Consistency input carries two revisions plus the exact same query for both. */
 export function parseMetricConsistencyInput(value: unknown): {a?: number; b?: number; query: MetricQueryInput} {
-  const input = value === undefined ? {} : record(value, '一致性对比请求格式无效。');
-  exactKeys(input, ['a','b','filters','groupBy','limit','timeRange'], '一致性对比请求包含不支持的参数。');
+  const input = value === undefined ? {} : record(value, '一致性对比请求格式无效。', 'INVALID_METRIC_QUERY');
+  exactKeys(input, ['a','b','filters','groupBy','limit','timeRange'], '一致性对比请求包含不支持的参数。', 'INVALID_METRIC_QUERY');
   const a = queryRevision(input.a), b = queryRevision(input.b);
   const query = parseMetricQueryInput({
     ...(input.filters === undefined ? {} : {filters: input.filters}),
@@ -556,7 +556,8 @@ export function compareMetricResults(a: MetricQueryResult, b: MetricQueryResult)
     if (av !== bv) totals[id] = {a: av, b: bv};
   }
   const consistent = !onlyInA.length && !onlyInB.length && !rows.length && !Object.keys(totals).length
-    && a.totals.rowCount === b.totals.rowCount;
+    && a.totals.rowCount === b.totals.rowCount && a.evidence.groupCount === b.evidence.groupCount
+    && a.rows.length === b.rows.length;
   return {
     consistent,
     a: {revision: a.evidence.definitionRevision, digest: a.evidence.digest, rowCount: a.totals.rowCount, groupCount: a.evidence.groupCount},

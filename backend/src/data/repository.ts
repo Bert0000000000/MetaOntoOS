@@ -699,13 +699,13 @@ export class DataRepository implements Omit<DataService,'register'> {
     });
   }
   // ---- Versioned metric definitions and server-compiled queries --------------------------------
-  listMetricDefinitions():Promise<MetricDefinitionList>{
+  async metricDefinitions():Promise<MetricDefinitionList>{
     return this.transaction(async tx=>{
       const rows=records<MetricDefinitionRow>(await tx.execute(sql`select ${sql.raw(metricDefinitionColumns)} from metaontoos_data.metric_definitions where workspace_id=${this.config.workspaceId} order by updated_at desc,id desc limit ${METRIC_LIMITS.definitions}`));
       return {items:rows.map(metricDefinitionView)};
     });
   }
-  getMetricDefinition(id:string):Promise<MetricDefinitionDetail>{
+  async getMetricDefinition(id:string):Promise<MetricDefinitionDetail>{
     metricQueryId(id);
     return this.transaction(async tx=>{
       const [row]=records<MetricDefinitionRow>(await tx.execute(sql`select ${sql.raw(metricDefinitionColumns)} from metaontoos_data.metric_definitions where workspace_id=${this.config.workspaceId} and id=${id}::uuid`));
@@ -714,7 +714,7 @@ export class DataRepository implements Omit<DataService,'register'> {
       return {...metricDefinitionView(row),recentVersions:versions.map(metricVersionSummary)};
     });
   }
-  createMetricDefinition(value:unknown):Promise<MetricDefinitionView>{
+  async createMetricDefinition(value:unknown):Promise<MetricDefinitionView>{
     const input=metricDefinitionCreateInput(value);
     return this.transaction(async(tx,state,access)=>{
       const schema=await this.loadComputeSource(tx,input.definition.source,access.hiddenFields,state);
@@ -725,7 +725,7 @@ export class DataRepository implements Omit<DataService,'register'> {
       return metricDefinitionView(row!);
     },'write');
   }
-  updateMetricDefinition(id:string,value:unknown):Promise<MetricDefinitionView>{
+  async updateMetricDefinition(id:string,value:unknown):Promise<MetricDefinitionView>{
     metricQueryId(id);const input=metricDefinitionUpdateInput(value);
     return this.transaction(async(tx,state,access)=>{
       const [row]=records<MetricDefinitionRow>(await tx.execute(sql`select ${sql.raw(metricDefinitionColumns)} from metaontoos_data.metric_definitions where workspace_id=${this.config.workspaceId} and id=${id}::uuid for update`));
@@ -740,7 +740,7 @@ export class DataRepository implements Omit<DataService,'register'> {
       return metricDefinitionView(updated!);
     },'write');
   }
-  metricVersions(id:string):Promise<{items:MetricVersionSummary[]}>{
+  async metricVersions(id:string):Promise<{items:MetricVersionSummary[]}>{
     metricQueryId(id);
     return this.transaction(async tx=>{
       await this.assertMetricDefinition(tx,id);
@@ -748,7 +748,7 @@ export class DataRepository implements Omit<DataService,'register'> {
       return {items:rows.map(metricVersionSummary)};
     });
   }
-  metricVersion(id:string,revisionValue:number):Promise<MetricVersion>{
+  async metricVersion(id:string,revisionValue:number):Promise<MetricVersion>{
     metricQueryId(id);const revision=metricRevision(revisionValue);
     return this.transaction(async tx=>{
       await this.assertMetricDefinition(tx,id);
@@ -762,7 +762,7 @@ export class DataRepository implements Omit<DataService,'register'> {
    * against the current source structure with this identity's hidden fields removed; callers can
    * only filter declared columns and group by declared dimensions.
    */
-  queryMetric(id:string,value:unknown):Promise<MetricQueryResult>{
+  async queryMetric(id:string,value:unknown):Promise<MetricQueryResult>{
     metricQueryId(id);const query=parseMetricQueryInput(value);
     return this.transaction(async(tx,state,access)=>{
       const [row]=records<MetricDefinitionRow>(await tx.execute(sql`select ${sql.raw(metricDefinitionColumns)} from metaontoos_data.metric_definitions where workspace_id=${this.config.workspaceId} and id=${id}::uuid`));
@@ -773,7 +773,7 @@ export class DataRepository implements Omit<DataService,'register'> {
       return this.executeMetric(tx,definition,revision,query,access.hiddenFields,state);
     },'read');
   }
-  diffMetricVersions(id:string,fromValue:number,toValue:number):Promise<MetricVersionDiff>{
+  async diffMetricVersions(id:string,fromValue:number,toValue:number):Promise<MetricVersionDiff>{
     metricQueryId(id);const from=metricRevision(fromValue),to=metricRevision(toValue);
     return this.transaction(async tx=>{
       await this.assertMetricDefinition(tx,id);
@@ -783,7 +783,7 @@ export class DataRepository implements Omit<DataService,'register'> {
       return diffMetricDefinitions(from,to,parseMetricDefinition(left.definition),parseMetricDefinition(right.definition));
     });
   }
-  checkMetricConsistency(id:string,value:unknown):Promise<MetricConsistencyResult>{
+  async checkMetricConsistency(id:string,value:unknown):Promise<MetricConsistencyResult>{
     metricQueryId(id);const input=parseMetricConsistencyInput(value);
     return this.transaction(async(tx,state,access)=>{
       const [row]=records<MetricDefinitionRow>(await tx.execute(sql`select ${sql.raw(metricDefinitionColumns)} from metaontoos_data.metric_definitions where workspace_id=${this.config.workspaceId} and id=${id}::uuid`));

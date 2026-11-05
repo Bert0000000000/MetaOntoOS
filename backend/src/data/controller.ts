@@ -48,7 +48,7 @@ export function dataController(service:(request:any)=>DataRepository,registratio
     }
     @Get('metrics') metricDefinitions(@Req() request:any,@Query() query:Record<string,unknown>){
       if(Object.keys(query).length)throw new DomainError('指标定义列表不接受查询参数。',422,'INVALID_DATA_REQUEST');
-      return service(request).listMetricDefinitions();
+      return service(request).metricDefinitions();
     }
     @Post('metrics') @HttpCode(200) createMetricDefinition(@Req() request:any,@Query() query:Record<string,unknown>,@Body() input:unknown){
       if(Object.keys(query).length)throw new DomainError('创建指标定义不接受查询参数。',422,'INVALID_DATA_REQUEST');
