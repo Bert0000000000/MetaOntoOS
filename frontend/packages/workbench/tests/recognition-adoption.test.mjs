@@ -56,6 +56,26 @@ test('no command is sent before a candidate is selected and the confirmation is 
  }finally{view.unmount();}
 });
 
+test('the adoption target is found through bounded directory pages using the contract page size',async()=>{
+ const recognition=recognitionFor(),calls=[];
+ const inactive={modelId:'旧模型',version:'21',digest:'b'.repeat(64),revision:7,status:'published',active:false};
+ const activeModel={modelId:'供应模型',version:'22',digest:'a'.repeat(64),revision:23,status:'published',active:true};
+ const pages=[
+  {engine:'neo4j',dataRevision:'1',authorizationRevision:'auth',items:[inactive],pagination:{page:1,pageSize:50,total:2,totalPages:2}},
+  {engine:'neo4j',dataRevision:'1',authorizationRevision:'auth',items:[activeModel],pagination:{page:2,pageSize:50,total:2,totalPages:2}},
+ ];
+ const kernel={...kernelFor(),models:async query=>{calls.push(query);return pages[query.page-1];}};
+ const view=mountPanel(recognition,kernel);
+ try{
+  await waitTask(view);
+  assert.deepEqual(calls.map(query=>({page:query.page,pageSize:query.pageSize})),[{page:1,pageSize:50},{page:2,pageSize:50}]);
+  assert.doesNotMatch(dataText(view.tree),/模型目录参数无效/,'the contract page-size cap is respected');
+  assert.doesNotMatch(dataText(view.tree),/未找到已发布生效的模型版本/);
+  toggle(view,0);await view.flush();
+  assert.equal(buttonContaining(view.tree,'核对采纳变更（1）').props.disabled,false);
+ }finally{view.unmount();}
+});
+
 test('confirming sends one adoptRecognitionCandidates kernel command with the active published revision and never calls legacy adopt',async()=>{
  const recognition=recognitionFor(),kernel=kernelFor({command:async c=>({state:'committed',operationId:c.operationId,receipt:{kind:'adoptRecognitionCandidates',entityId:c.payload.taskId,revision:5}})});
  const view=mountPanel(recognition,kernel);

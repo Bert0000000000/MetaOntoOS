@@ -77,12 +77,21 @@ export function RecognitionToolPanel({service,kernel,taskId,onClose}:{service?:R
  useEffect(()=>{
   if(!kernel){setActive(null);setActiveError('');return;}
   const abort=new AbortController();setActiveError('');
-  void kernel.models({page:1,pageSize:100},abort.signal).then(directory=>{
-   if(abort.signal.aborted)return;
-   const item=directory.items.find(entry=>entry.active);
-   setActive(item?{modelId:item.modelId,revision:item.revision}:null);
-   if(!item)setActiveError('未找到已发布生效的模型版本，暂不能采纳候选。');
-  },cause=>{if(!abort.signal.aborted){setActive(null);setActiveError(modelError(cause));}});
+  // The directory contract caps pageSize at 50, so the active pointer is located through the same
+  // bounded page walk the host adapters use instead of asking for one oversized page.
+  void (async()=>{
+   let found:{modelId:string;revision:number}|null=null,seen=0;
+   for(let page=1;page<=10&&!found;page++){
+    const directory=await kernel.models({page,pageSize:50},abort.signal);
+    if(abort.signal.aborted)return;
+    seen+=directory.items.length;
+    const item=directory.items.find(entry=>entry.active);
+    if(item)found={modelId:item.modelId,revision:item.revision};
+    if(page>=directory.pagination.totalPages)break;
+   }
+   setActive(found);
+   if(!found)setActiveError('未找到已发布生效的模型版本，暂不能采纳候选。');
+  })().catch(cause=>{if(!abort.signal.aborted){setActive(null);setActiveError(modelError(cause));}});
   return()=>abort.abort();
  },[kernel]);
  useEffect(()=>{setSelected(new Set());setWriteError('');setWriteNotice('');setPending(null);setConfirming(false);setForbidden(false);},[task?.id]);
