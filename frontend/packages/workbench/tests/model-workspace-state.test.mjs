@@ -64,20 +64,20 @@ test('unknown freezes original command, blocks all writes and navigation, missin
 });
 
 test('committed readback failure retains receipt and only rereads it; never sends a second command',async()=>{
- let fail=true,writes=0;const base=await makeService(),reads=[],session=await open({...base,model:async(id,version,revision)=>{reads.push(revision);if(revision!==undefined&&fail)throw Error('read unavailable');return saved(revision??(writes?2:1));},command:async c=>{writes++;return{state:'committed',operationId:c.operationId,receipt:{kind:c.kind,entityId:c.payload.modelId,revision:2}};}});
+ let fail=true,writes=0,written;const base=await makeService(),reads=[],session=await open({...base,model:async(id,version,revision)=>{reads.push(revision);if(revision!==undefined&&fail)throw Error('read unavailable');return saved(revision??(written?2:1),'draft',written??definition);},command:async c=>{writes++;written=c.payload;return{state:'committed',operationId:c.operationId,receipt:{kind:c.kind,entityId:c.payload.modelId,revision:2}};}});
  await session.save();assert.equal(session.snapshot.pending.phase,'committed');assert.equal(session.snapshot.pending.receipt.revision,2);assert.match(session.snapshot.notice,/提交已确认/);await session.save();assert.equal(writes,1);fail=false;await session.readCommitted();assert.equal(session.snapshot.pending,undefined);assert.equal(writes,1);assert.deepEqual(reads,[undefined,2,2,undefined]);
 });
 
 test('receipt revision readback that has since advanced stays historical and requires current-version reread',async()=>{
  // Start at revision 3, receipt revision is 4, latest has advanced to 5.
- let latest=false;
- const service=await makeService({model:async(_id,_version,r)=>saved(r??(latest?5:3)),command:async c=>{latest=true;return{state:'committed',operationId:c.operationId,receipt:{kind:c.kind,entityId:c.payload.modelId,revision:4}};}}),actual=await open(service);
+ let latest=false,written;
+ const service=await makeService({model:async(_id,_version,r)=>saved(r??(latest?5:3),'draft',written??definition),command:async c=>{written=c.payload;latest=true;return{state:'committed',operationId:c.operationId,receipt:{kind:c.kind,entityId:c.payload.modelId,revision:4}};}}),actual=await open(service);
  await actual.save();assert.equal(actual.snapshot.editor.saved.revision,4);assert.equal(actual.snapshot.editor.historical,true);assert.equal(actual.readonly,true);assert.match(actual.snapshot.notice,/当前版本已变化/);
 });
 
 test('regressed or substituted current readback keeps the confirmed receipt locked for recovery',async()=>{
- let written=false;const session=await open(await makeService({model:async(_id,_version,revision)=>saved(revision??1),command:async c=>{written=true;return{state:'committed',operationId:c.operationId,receipt:{kind:c.kind,entityId:c.payload.modelId,revision:2}};}}));
- await session.save();assert.equal(written,true);assert.equal(session.snapshot.pending?.phase,'committed');assert.equal(session.readonly,true);assert.match(session.snapshot.error,/当前模型/);
+ let written;const session=await open(await makeService({model:async(_id,_version,revision)=>saved(revision??1,'draft',written??definition),command:async c=>{written=c.payload;return{state:'committed',operationId:c.operationId,receipt:{kind:c.kind,entityId:c.payload.modelId,revision:2}};}}));
+ await session.save();assert.ok(written);assert.equal(session.snapshot.pending?.phase,'committed');assert.equal(session.readonly,true);assert.match(session.snapshot.error,/当前模型/);
 });
 
 test('known conflict/rejection keeps all user input and unlocks editing with readable business errors',async()=>{

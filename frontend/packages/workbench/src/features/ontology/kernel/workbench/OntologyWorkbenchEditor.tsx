@@ -1,0 +1,285 @@
+import React,{useEffect,useRef,useState} from 'react';
+import type {OntologyModel,OntologyObject,OntologyProperty} from '../../../../contracts/ontology.ts';
+import type {ModelKey} from '../../../../contracts/ontology-kernel.ts';
+import {objectDependencies,propertyDependencies} from '../../../../services/ontology-service.ts';
+import {normalizeOntologyModel} from '../../../../services/modeling-helpers.ts';
+import {useWorkbenchUI} from '../../../../ui/WorkbenchUI.tsx';
+import {ObjectEditor} from '../../ObjectEditor';
+import {PropertyEditor} from '../../PropertyEditor';
+import {ObjectCreation} from '../../ObjectCreation';
+import {ObjectDraftInbox} from '../../ObjectDraftInbox';
+import {EditRecoveryDialog} from '../../EditRecoveryDialog';
+import {previewEditRecovery} from '../../edit-recovery';
+import type {OntologyEdit as Edit, EditRecovery} from '../../edit-recovery';
+import {resolveObjectSelection} from '../../object-selection';
+import {modelIssue} from '../model-messages.ts';
+import {snapshotOf,type ModelWorkspaceSession} from '../workspace-state.ts';
+import {MemoryObjectDraftStore,blankObject} from './model-draft-store.ts';
+import {ObjectDirectoryPage} from './ObjectDirectoryPage.tsx';
+import {RecordEditorDialog,DeleteRecordDialog} from './workbench-dialogs.tsx';
+import {DefinitionsPage} from './sections/DefinitionsPage.tsx';
+import {SemanticsPage} from './sections/SemanticsPage.tsx';
+import {ActionsFlowsPage} from './sections/ActionsFlowsPage.tsx';
+import {BindingsPage} from './sections/BindingsPage.tsx';
+import {ReleasesPage} from './sections/ReleasesPage.tsx';
+import {
+ businessPages,newRecord,recordDependencies,recordLabels,withObject,withProperty,withRecord,withoutObject,withoutProperty,withoutRecord,
+ type BusinessPage,type ObjectTab,type RecordCollection,
+} from './record-templates.ts';
+import type {FormRecord} from '../../modeling-fields.ts';
+import type {ObjectCreationDraft} from '../../../../contracts/object-drafts.ts';
+
+const clone=<T,>(value:T):T=>structuredClone(value);
+const errorText=(error:unknown)=>error instanceof Error?error.message:'操作未完成，请重试。';
+const bufferKeyOf=(identity:string)=>`metaontoos-kernel-edit-buffer-v1:${encodeURIComponent(identity)}`;
+function restoreBuffer(key:string):Edit|null{
+ try{
+  const raw=window.sessionStorage.getItem(key);if(raw===null)return null;
+  const value=JSON.parse(raw) as Edit;
+  if(!['object','property'].includes(value.kind)||!value.value||typeof value.value.id!=='string'||typeof value.value.name!=='string'||typeof value.value.key!=='string'||typeof value.value.description!=='string'||typeof value.isNew!=='boolean'||!Number.isInteger(value.revision)||value.revision<0)return null;
+  if(value.kind==='object'&&(!Array.isArray(value.value.lifecycle)||!Array.isArray(value.value.semanticRefs)||!Array.isArray(value.value.properties)))return null;
+  if(value.kind==='property'&&(typeof value.ownerId!=='string'||typeof value.value.type!=='string'))return null;
+  return value;
+ }catch{return null;}
+}
+
+type RecordEditState={collection:RecordCollection;value:FormRecord;isNew:boolean};
+type DeleteState={kind:'object';object:OntologyObject}|{kind:'property';property:OntologyProperty}|{kind:'record';collection:RecordCollection;id:string;name:string};
+export interface OntologyWorkbenchEditorProps{
+ session:ModelWorkspaceSession;
+ identityKey?:string;
+ initialPage?:BusinessPage;
+ initialTab?:ObjectTab;
+ initialObjectId?:string;
+ onOpenArchive?:()=>void;
+ onOpenDataCenter?:()=>void;
+ onOpenRecognition?:()=>void;
+ dataPreview?:React.ReactNode;
+ dataCenterImpact?:React.ReactNode;
+}
+
+/**
+ * The single object-centered ontology workbench, editing the kernel model in the browser.
+ * Layout, copy and aria labels follow the existing workbench design (six business pages, nine
+ * object tabs, object tree, four-step creation, draft inbox, publication review); the data
+ * authority is the kernel session: every save/check/publish goes through `ModelWorkspaceSession`.
+ */
+export function OntologyWorkbenchEditor({session,identityKey='workspace',initialPage='对象目录',initialTab='overview',initialObjectId='',onOpenArchive,onOpenDataCenter,onOpenRecognition,dataPreview,dataCenterImpact}:OntologyWorkbenchEditorProps){
+ const {Button,Modal}=useWorkbenchUI();
+ const bufferKey=bufferKeyOf(identityKey);
+ const [,redraw]=useState(0);
+ const [page,setPage]=useState<BusinessPage>(initialPage);
+ const [tab,setTab]=useState<ObjectTab>(initialTab);
+ const [selectedId,setSelectedId]=useState(initialObjectId);
+ const [query,setQuery]=useState('');
+ const [edit,setEdit]=useState<Edit|null>(()=>restoreBuffer(bufferKey));
+ const [editOpen,setEditOpen]=useState(false),[recovery,setRecovery]=useState<EditRecovery|null>(null);
+ const [recordEdit,setRecordEdit]=useState<RecordEditState|null>(null);
+ const [deleting,setDeleting]=useState<DeleteState|null>(null);
+ const [creation,setCreation]=useState<ObjectCreationDraft|null>(null),[inbox,setInbox]=useState(false),[draftCount,setDraftCount]=useState(0);
+ const [formError,setFormError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
+ const [history,setHistory]=useState(''),[copyVersion,setCopyVersion]=useState(''),[publishConfirm,setPublishConfirm]=useState(false);
+ const store=useRef<MemoryObjectDraftStore|null>(null);
+ const background=useRef<HTMLDivElement>(null);
+ if(!store.current)store.current=new MemoryObjectDraftStore(()=>({model:session.snapshot.editor?.model??normalizeOntologyModel({schemaVersion:2,working:{objects:[],relations:[],actions:[],flows:[],bindings:[],rules:[],identityRules:[],valueRules:[],measures:[]},semantics:{items:[]},releases:[]}),revision:session.snapshot.editor?.saved?.revision??0,updatedAt:new Date().toISOString()}));
+ useEffect(()=>session.subscribe(()=>redraw(value=>value+1)),[session]);
+ useEffect(()=>{void store.current?.list().then(list=>setDraftCount(list.filter(item=>item.status==='draft').length),()=>{});},[]);
+ const editor=session.snapshot.editor;
+ if(!editor)return null;
+ const model=editor.model,readonly=session.readonly,historical=editor.historical,published=editor.saved?.status==='published';
+ const savedRevision=editor.saved?.revision??0,modelKey=editor.key;
+ const objects=model.working.objects,effectiveSelectedId=resolveObjectSelection(objects,selectedId);
+ const persist=(next:Edit|null)=>{setEdit(next);try{if(next)window.sessionStorage.setItem(bufferKey,JSON.stringify(next));else window.sessionStorage.removeItem(bufferKey);}catch{setNotice('未提交输入暂时只保留在此页面。');}};
+ const statusText=historical?'历史修订 · 只读':published?'已发布 · 只读':session.dirty?'草稿 · 未保存':'草稿 · 已保存';
+ const canSave=!readonly&&!session.snapshot.pending&&!session.snapshot.busy;
+ const refreshDrafts=()=>{void store.current?.list().then(list=>setDraftCount(list.filter(item=>item.status==='draft').length),()=>{});};
+
+ function beginObject(value?:OntologyObject,parentId=''){
+  if(readonly||busy)return;
+  if(edit){setNotice('已有对象或属性输入保留，请先继续编辑或明确放弃输入。');return;}
+  setFormError('');
+  persist({kind:'object',value:value?clone(value):blankObject(parentId),isNew:!value,revision:savedRevision});
+  setEditOpen(true);
+ }
+ function beginProperty(value?:OntologyProperty){
+  if(readonly||busy)return;
+  if(edit){setNotice('已有对象或属性输入保留，请先继续编辑或明确放弃输入。');return;}
+  const owner=objects.find(object=>object.id===effectiveSelectedId);if(!owner)return;
+  setFormError('');
+  persist({kind:'property',ownerId:owner.id,value:value?clone(value):{id:`property-${crypto.randomUUID()}`,name:'',key:'',type:'string',origin:'source',required:false,description:''},isNew:!value,revision:savedRevision});
+  setEditOpen(true);
+ }
+ function cancelEdit(){if(session.snapshot.busy)return;setEditOpen(false);setRecovery(null);setFormError('');}
+ function discardRetained(){if(window.confirm('明确放弃这份对象或属性的未提交输入？')){persist(null);setEditOpen(false);setRecovery(null);setFormError('');}}
+ function beginRecord(collection:RecordCollection,value?:FormRecord){
+  if(readonly||busy)return;
+  setFormError('');
+  setRecordEdit({collection,value:value?clone(value):newRecord(collection,effectiveSelectedId),isNew:!value});
+ }
+ async function saveNow():Promise<boolean>{const ok=await session.save();if(!ok)setFormError(session.snapshot.error||'保存未完成，输入已保留。');return ok;}
+ async function commitEdit(){
+  if(!edit||readonly||busy)return;
+  setBusy(true);setFormError('');
+  try{
+   const revision=savedRevision;
+   if(edit.revision!==revision)setNotice('编辑缓冲来自旧修订，已按当前修订重放本次输入。');
+   if(edit.kind==='object')session.editModel(current=>withObject(current,edit.value));
+   else session.editModel(current=>withProperty(current,edit.ownerId,edit.value));
+   const ok=await saveNow();
+   if(ok){persist(null);setEditOpen(false);setRecovery(null);setNotice(edit.kind==='object'?'本体对象草稿已保存到语义内核，尚未发布。':'属性草稿已保存到语义内核，尚未发布。');}
+  }catch(error){setFormError(errorText(error));}
+  finally{setBusy(false);}
+ }
+ function reviewLatest(){
+  if(!edit)return;
+  const latest=snapshotOf(session);if(!latest)return;
+  setRecovery(previewEditRecovery(edit,latest));
+ }
+ function acceptRecovery(){
+  if(!recovery)return;
+  const next=recovery.edit;
+  if(recovery.missing&&next.kind==='object'){void startCreation();setRecovery(null);return;}
+  if(next.kind==='object')session.editModel(current=>withObject(current,next.value));
+  else session.editModel(current=>withProperty(current,next.ownerId,next.value));
+  persist(next);setRecovery(null);setFormError('');setNotice('已采用最新修订内容继续编辑，保存后写入语义内核。');
+ }
+ async function commitRecord(){
+  if(!recordEdit||readonly||busy)return;
+  if(recordEdit.collection!=='semantics'&&!String(recordEdit.value.name||'').trim()){setFormError('请填写定义名称。');return;}
+  setBusy(true);setFormError('');
+  try{
+   const collection=recordEdit.collection,value=recordEdit.value;
+   session.editModel(current=>withRecord(current,collection,value));
+   const ok=await saveNow();
+   if(ok){setRecordEdit(null);setNotice('定义草稿已保存到语义内核，尚未发布。');}
+  }catch(error){setFormError(errorText(error));}
+  finally{setBusy(false);}
+ }
+ function requestDeleteObject(object:OntologyObject){if(readonly||busy)return;setFormError('');setDeleting({kind:'object',object});}
+ function requestDeleteProperty(property:OntologyProperty){if(readonly||busy)return;setFormError('');setDeleting({kind:'property',property});}
+ function requestDeleteRecord(collection:RecordCollection,id:string,name:string){if(readonly||busy)return;setFormError('');setDeleting({kind:'record',collection,id,name});}
+ async function commitDelete(){
+  if(!deleting||readonly||busy)return;
+  if(deleting.kind==='record'&&recordDependencies(model,deleting.collection,deleting.id).length)return;
+  setBusy(true);setFormError('');
+  try{
+   if(deleting.kind==='object')session.editModel(current=>withoutObject(current,deleting.object.id));
+   else if(deleting.kind==='property')session.editModel(current=>withoutProperty(current,effectiveSelectedId,deleting.property.id));
+   else session.editModel(current=>withoutRecord(current,deleting.collection,deleting.id));
+   const ok=await saveNow();
+   if(ok){setDeleting(null);setNotice('已从当前编辑会话移除，正式历史继续保留；发布新版本后对外生效。');}
+  }catch(error){setFormError(errorText(error));}
+  finally{setBusy(false);}
+ }
+ async function startCreation(parentId=''){
+  if(readonly||busy||!store.current)return;
+  setBusy(true);setNotice('');
+  try{const draft=await store.current.create(parentId);setCreation(draft);setInbox(false);refreshDrafts();}
+  catch(error){setNotice(errorText(error));}
+  finally{setBusy(false);}
+ }
+ function completeCreation(result:{draft:ObjectCreationDraft;objectId:string}){
+  session.editModel(current=>withObject(current,result.draft.data));
+  setSelectedId(result.objectId);setTab('overview');setPage('对象目录');setCreation(null);setInbox(false);refreshDrafts();
+  setNotice('本体对象已加入当前编辑会话；保存后写入语义内核，尚未发布。');
+ }
+ async function publish(){
+  setPublishConfirm(false);
+  const ok=await session.publish();
+  if(ok)setNotice('模型版本已发布为语义内核当前生效版本。');
+ }
+ async function saveDraft(){const ok=await session.save();setNotice(ok?'模型草稿已保存，尚未发布。':session.snapshot.error||'保存未完成，输入已保留。');}
+ function readHistory(){
+  if(!session.snapshot.editor?.saved){setNotice('当前模型尚未保存，读取历史修订前请先保存草稿。');return;}
+  if(!/^(0|[1-9][0-9]*)$/.test(history)||!Number.isSafeInteger(Number(history))){setNotice('请输入有效的非负整数修订号。');return;}
+  setNotice('');
+  void session.open({modelId:modelKey.modelId,version:modelKey.version},Number(history));
+ }
+ function copyToVersion(){
+  setNotice('');
+  if(!copyVersion){setNotice('请输入不同的有效新版本标识。');return;}
+  session.copyVersion(copyVersion);
+ }
+ const selected=objects.find(object=>object.id===effectiveSelectedId);
+ const deletionDependencies=deleting?.kind==='object'?objectDependencies(model,deleting.object.id):deleting?.kind==='property'?propertyDependencies(model,effectiveSelectedId,deleting.property.id):deleting?.kind==='record'?recordDependencies(model,deleting.collection,deleting.id).map(item=>({name:item.name,message:item.message})):[];
+ const pageContent=()=>{
+  if(page==='对象目录')return <ObjectDirectoryPage
+   model={model} revision={editor.saved?.revision??0} selectedId={effectiveSelectedId} tab={tab} query={query}
+   readonly={readonly} busy={busy||Boolean(session.snapshot.busy)} draftCount={draftCount}
+   onSelect={id=>{setSelectedId(id);setTab('overview');}} onTab={setTab} onQuery={setQuery}
+   onCreate={()=>void startCreation()} onOpenInbox={()=>setInbox(true)} onRecognition={onOpenRecognition}
+   onBeginObject={beginObject} onBeginProperty={beginProperty}
+   onRequestDelete={request=>request.kind==='object'?requestDeleteObject(request.object):requestDeleteProperty(request.property)}
+   onCreateRecord={collection=>beginRecord(collection)} onEditRecord={(collection,value)=>beginRecord(collection,value)}
+   onDeleteRecord={requestDeleteRecord} onOpenReleases={()=>setPage('版本与发布')}
+   onOpenDataCenter={onOpenDataCenter} dataPreview={dataPreview}/>;
+  if(page==='本体图谱')return <DefinitionsPage model={model} onObject={id=>{setSelectedId(id);setTab('overview');setPage('对象目录');}}/>;
+  if(page==='语义与口径')return <SemanticsPage model={model} readonly={readonly} busy={busy}
+   onCreate={()=>beginRecord('semantics')} onEdit={value=>beginRecord('semantics',value)}
+   onDelete={(id,name)=>requestDeleteRecord('semantics',id,name)}
+   onToggleDeprecated={(id,deprecated)=>{session.editModel(current=>{const next=clone(current);const item=next.semantics.items.find(entry=>entry.id===id);if(item)item.deprecated=deprecated;return next;});void saveNow();}}/>;
+  if(page==='动作与编排')return <ActionsFlowsPage model={model} readonly={readonly} busy={busy}
+   onCreate={collection=>beginRecord(collection)} onEdit={(collection,value)=>beginRecord(collection,value)}
+   onDelete={requestDeleteRecord} onObject={id=>{setSelectedId(id);setTab('overview');setPage('对象目录');}}/>;
+  if(page==='数据源绑定')return <BindingsPage model={model} readonly={readonly} busy={busy}
+   onCreate={collection=>beginRecord(collection)} onEdit={(collection,value)=>beginRecord(collection,value)}
+   onDelete={requestDeleteRecord} onObject={id=>{setSelectedId(id);setTab('overview');setPage('对象目录');}}/>;
+  return <ReleasesPage session={session} model={model} directory={session.snapshot.directory} directoryBusy={session.snapshot.directoryBusy} directoryError={session.snapshot.directoryError}
+   check={session.snapshot.check} busy={busy} identityLocked={Boolean(editor.saved)}
+   history={history} onHistory={setHistory} onReadHistory={readHistory}
+   copyVersion={copyVersion} onCopyVersionChange={setCopyVersion} onCopyVersion={copyToVersion}
+   onOpenDirectory={key=>{setNotice('');void session.open(key);}} onPageDirectory={pageIndex=>void session.loadDirectory(pageIndex)} onRefreshDirectory={()=>void session.loadDirectory(1,true)}
+   dataCenterImpact={dataCenterImpact} onOpenArchive={onOpenArchive}/>;
+ };
+ const pending=session.snapshot.pending,check=session.snapshot.check;
+ return <section className="moo-ontology moo-kernel-workbench" data-testid="ontology-kernel-workbench" data-page={page}>
+  <div ref={background} className="moo-ontology-background">
+  <header className="moo-object-topbar">
+   <nav aria-label="面包屑"><span>本体中心</span><span aria-hidden="true">/</span><span>{page}</span>{selected&&page==='对象目录'&&<><span aria-hidden="true">/</span><strong>{selected.name}</strong></>}</nav>
+   <div className="moo-object-actions"><Button variant="outline" size="sm" disabled={busy||Boolean(session.snapshot.busy)} onClick={()=>void session.loadDirectory(1,true)}>刷新目录</Button></div>
+  </header>
+  <div className="moo-ontology-business-layout">
+   <aside className="moo-ontology-business-nav"><p>业务模型与对象 <span>本体中心</span></p><nav aria-label="本体业务导航">{businessPages.map(name=><button key={name} type="button" className={page===name?'is-active':''} aria-current={page===name?'page':undefined} onClick={()=>setPage(name)}>{name}</button>)}</nav><div className="moo-ontology-nav-note"><span className="moo-object-tag">一体化建模</span><p>围绕同一业务对象维护含义、结构、动作、来源和版本。</p></div></aside>
+   <main className="moo-object-content" data-page={page} data-metaontoos-scroll="ontology">
+    <header className="moo-workbench-heading"><div><p className="moo-object-eyebrow">ONTOLOGY WORKBENCH</p><h1>本体工作台</h1><p>从业务对象出发，定义含义、结构、业务运转与数据对应。</p></div>
+     <div className="moo-object-actions">
+      <Button variant="outline" size="sm" disabled={Boolean(pending)} onClick={()=>{setNotice('');session.create();setPage('版本与发布');}}>新建模型</Button>
+      <Button variant="outline" size="sm" disabled={!canSave} onClick={()=>void saveDraft()}>保存草稿</Button>
+      <Button variant="outline" size="sm" disabled={!canSave||session.dirty||!editor.saved} onClick={()=>void session.check()}>发布校验</Button>
+      <Button variant="primary" size="sm" disabled={!session.canPublish} onClick={()=>setPublishConfirm(true)}>发布版本</Button>
+     </div>
+    </header>
+    <div className="model-editor-summary"><h2>{editor.key.modelId||'新模型'} / {editor.key.version||'新版本'}</h2><span>{statusText}{editor.saved?' · 修订 '+editor.saved.revision:''}</span>{editor.saved&&<details><summary>定义摘要</summary><code>{editor.saved.digest}</code></details>}</div>
+    {notice&&<p className="moo-object-notice" role="status">{notice}</p>}
+    {session.snapshot.error&&<p role="alert" className="moo-object-error">{session.snapshot.error}</p>}
+    {pending&&<section className="model-pending" aria-label="操作核对"><strong>{pending.phase==='committed'?'提交已确认，读回待恢复':pending.phase==='unknown'?'提交结果尚未确认':'正在提交'}</strong><p>操作标识 <code>{pending.command.operationId}</code></p>{pending.receipt&&<p>已提交修订 {pending.receipt.revision}</p>}{pending.phase==='unknown'&&<Button disabled={!!session.snapshot.busy} onClick={()=>void session.reconcile()}>核对原操作</Button>}{pending.phase==='committed'&&<Button disabled={!!session.snapshot.busy} onClick={()=>void session.readCommitted()}>重新读取已提交修订</Button>}</section>}
+    {session.snapshot.notice&&<p role="status" className="moo-object-notice">{session.snapshot.notice}</p>}
+    {check&&<section className="model-check" aria-label="发布校验结果"><strong>{check.valid?'校验通过':'校验未通过'}</strong><p>绑定修订 {check.revision}，修改任一输入后须重新保存与校验。</p>{check.issues.length>0&&<ul>{check.issues.map((issue,index)=><li key={index}>{modelIssue(issue.code)}（{issue.code}）</li>)}</ul>}</section>}
+    {edit&&!editOpen&&<div className="moo-modeling-retained"><p>“{edit.value.name||edit.value.key}”的未提交输入已保留。</p><Button disabled={readonly||busy} onClick={()=>setEditOpen(true)}>继续对象或属性编辑</Button><Button disabled={readonly||busy} onClick={discardRetained}>放弃保留输入</Button></div>}
+    {pageContent()}
+   </main>
+  </div>
+  </div>
+  {!readonly&&editOpen&&!recovery&&edit?.kind==='object'&&<ObjectEditor key={`${edit.value.id}:${edit.revision}`} value={edit.value} model={model} isNew={edit.isNew} error={formError} busy={busy||Boolean(session.snapshot.busy)} onRecover={edit.revision!==(editor.saved?.revision??0)||Boolean(formError)?reviewLatest:undefined} onChange={value=>persist({...edit,value})} onSave={()=>void commitEdit()} onCancel={cancelEdit}/>}
+  {!readonly&&editOpen&&!recovery&&edit?.kind==='property'&&<PropertyEditor key={`${edit.value.id}:${edit.revision}`} value={edit.value} model={model} isNew={edit.isNew} error={formError} busy={busy||Boolean(session.snapshot.busy)} onRecover={edit.revision!==(editor.saved?.revision??0)||Boolean(formError)?reviewLatest:undefined} onChange={value=>persist({...edit,value})} onSave={()=>void commitEdit()} onCancel={cancelEdit}/>}
+  {recovery&&<EditRecoveryDialog recovery={recovery} onBack={()=>setRecovery(null)} onAccept={acceptRecovery} onCopy={recovery.missing&&recovery.edit.kind==='object'?acceptRecovery:undefined}/>}
+  {!readonly&&recordEdit&&<RecordEditorDialog collection={recordEdit.collection} value={recordEdit.value} model={model} isNew={recordEdit.isNew} busy={busy||Boolean(session.snapshot.busy)} error={formError} readonly={readonly} onChange={value=>setRecordEdit({...recordEdit,value})} onSave={()=>void commitRecord()} onClose={()=>{setRecordEdit(null);setFormError('');}}/>}
+  {deleting&&deleting.kind!=='record'?<Modal open title={deleting.kind==='object'?'删除对象':'删除属性'} closeLabel="关闭删除核对" className="moo-ontology-dialog" onClose={()=>{if(!busy)setDeleting(null);}}
+    footer={<><Button disabled={busy} onClick={()=>setDeleting(null)}>取消</Button><Button variant="primary" disabled={busy||readonly||deletionDependencies.length>0} onClick={()=>void commitDelete()}>确认删除</Button></>}>
+    <p>核对“{deleting.kind==='object'?deleting.object.name:deleting.property.name}”的当前草稿引用。</p>{deletionDependencies.length?<><p className="moo-object-error">存在以下依赖，请先处理后再删除。</p><ul className="moo-object-dependencies">{deletionDependencies.map((item,index)=><li key={index}>{typeof item==='string'?item:`${item.name} · ${item.message}`}</li>)}</ul></>:<p>当前草稿未发现阻止删除的引用。确认后从当前编辑会话移除，正式历史继续保留。</p>}{formError&&<p role="alert" className="moo-object-error">{formError}</p>}
+   </Modal>:null}
+  {deleting?.kind==='record'&&<DeleteRecordDialog title={`删除${recordLabels[deleting.collection]}`} name={deleting.name} dependencies={deletionDependencies as {name:string;message:string}[]} busy={busy} error={formError} onCancel={()=>setDeleting(null)} onConfirm={()=>void commitDelete()}/>}
+  {publishConfirm&&<Modal open title="确认发布模型版本" closeLabel="取消发布" className="model-dialog" onClose={()=>setPublishConfirm(false)}
+    footer={<><Button onClick={()=>setPublishConfirm(false)}>取消发布</Button><Button variant="primary" onClick={()=>void publish()}>确认发布</Button></>}>
+    <h2>发布 {editor.key.modelId} / {editor.key.version}</h2>
+    <p>发布后此版本只读，并成为当前生效版本。需要修改时，请复制新版本。</p>
+    <section className="moo-release-impact" aria-label="数据中心消费者影响摘要"><h3>数据中心消费者影响摘要</h3>{dataCenterImpact??<p className="moo-object-muted" role="status">数据中心影响分析接口尚未接入（Phase 1 预留契约）。发布前请到数据中心核对映射运行、应用动作与 AI 工具引用。</p>}</section>
+   </Modal>}
+  {session.snapshot.navigation&&<Modal open title="保留未保存输入" closeLabel="关闭保留输入核对" className="model-dialog" onClose={()=>void session.resolveNavigation('keep')}
+    footer={<><Button autoFocus onClick={()=>void session.resolveNavigation('keep')}>保留输入，取消切换</Button><Button onClick={()=>void session.resolveNavigation('discard')}>放弃输入并切换</Button></>}>
+    <h2>存在未保存输入</h2><p>保留输入将取消本次切换；放弃输入后读取所选版本。</p>
+   </Modal>}
+  {creation&&<ObjectCreation key={creation.id} background={background} returnFocus={null} draft={creation} service={store.current!} model={model} sessionId={identityKey} onClose={()=>{setCreation(null);setInbox(true);refreshDrafts();}} onComplete={completeCreation}/>}
+  {inbox&&!creation&&<ObjectDraftInbox background={background} returnFocus={null} service={store.current!} readonly={readonly} onClose={()=>{setInbox(false);refreshDrafts();}} onCreate={()=>void startCreation()} onContinue={draft=>{setCreation(draft);setInbox(false);}} onChanged={refreshDrafts}/>}
+ </section>;
+}

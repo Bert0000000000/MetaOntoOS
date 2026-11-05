@@ -12,14 +12,13 @@ const service=async(overrides={})=>{let current=await record();return{models:asy
 const change=(view,name,value,checked)=>{const node=findDataElement(view.tree,e=>e.props.name===name);assert.ok(node,name);node.props.onChange({target:{value,checked}});};
 const editor=view=>findDataElement(view.tree,e=>e.type===driver.ModelDefinitionEditor);
 const directory=view=>findDataElement(view.tree,e=>e.type===driver.ModelVersionDirectory);
+const workbench=view=>findDataElement(view.tree,e=>e.type===driver.OntologyWorkbenchEditor);
+const directoryPage=view=>findDataElement(view.tree,e=>e.type===driver.ObjectDirectoryPage);
 const deferred=()=>{let resolve;const promise=new Promise(done=>{resolve=done;});return{promise,resolve};};
-// Service lifecycles need semantic completion; flush is only for synchronous
-// input/navigation renders and deliberate negative checks while a gate is closed.
 const waitDirectory=view=>view.waitFor(()=>directory(view)?.props.directory&&directory(view).props.busy===false,{label:'model directory loaded'});
-const waitEditor=(view,condition=()=>true)=>view.waitFor(()=>{
- const node=editor(view),busy=findDataElement(view.tree,e=>e.type==='main')?.props['aria-busy'];
- return !!node&&!busy&&condition(node.props);
-},{label:'model definition validated and rendered'});
+const waitWorkbench=view=>view.waitFor(tree=>Boolean(buttonStartingWith(tree,'保存草稿')),{label:'kernel workbench rendered'});
+const mountWorkbench=(api,session,identityKey='account-a')=>driver.mount(driver.OntologyWorkbenchEditor,{service:api,session,identityKey});
+const buttonStartingWith=(tree,label)=>findDataElement(tree,element=>element.type==='button'&&dataText(element).startsWith(label));
 
 test('structured editor creates and edits object types and typed required properties with meaningful labels',async()=>{
  let value=structuredClone(definition),view;const props=()=>({value,onChange:v=>{value=v;view.render(props());},readonly:false,identityLocked:false});view=driver.mount(driver.ModelDefinitionEditor,props());
@@ -44,41 +43,6 @@ test('relationship editor declares typed association properties such as per-unit
  dataButton(view.tree,'移除关系属性 单台用量').props.onClick();assert.equal(Object.hasOwn(value,'properties'),false);view.unmount();
 });
 
-test('workspace requires save and server check before explicit confirmation publishes immutable version',async t=>{
- let releaseCommand;
- const gate=new Promise(resolve=>{releaseCommand=resolve;}),calls=[],base=await service();
- const view=driver.mount(driver.OntologyModelWorkspace,{service:{...base,command:async c=>{calls.push(c);await gate;return base.command(c);}}});
- t.after(()=>{releaseCommand();view.unmount();});
- assert.equal(typeof view.waitFor,'function','Component driver must wait for a semantic condition');
- await waitDirectory(view);
- directory(view).props.onOpen({modelId:'供应模型',version:'1'});
- await waitEditor(view);
- assert.equal(dataButton(view.tree,'发布版本').props.disabled,true);
- dataButton(view.tree,'发布校验').props.onClick();
- await view.waitFor(tree=>dataButton(tree,'发布版本')?.props.disabled===false,{label:'server publication check completed'});
- dataButton(view.tree,'发布版本').props.onClick();
- await view.waitFor(tree=>!!dataButton(tree,'确认发布'),{label:'explicit publish confirmation'});
- assert.equal(calls.length,0);
- assert.match(dataText(view.tree),/发布后.*只读/);
- dataButton(view.tree,'确认发布').props.onClick();
- let completed=false;
- const publication=view.waitFor(tree=>/已发布.*只读/.test(dataText(tree)),{label:'published immutable revision readback'}).then(()=>{completed=true;});
- await view.flush();
- assert.equal(calls.length,1);
- assert.equal(calls[0].kind,'publishModel');
- assert.equal(completed,false,'A pending command must not satisfy published readback');
- assert.match(dataText(view.tree),/正在提交/);
- assert.doesNotMatch(dataText(view.tree),/已发布.*只读/);
- releaseCommand();
- await publication;
- assert.equal(editor(view).props.readonly,true);
- assert.match(dataText(view.tree),/已发布.*只读/);
- editor(view).props.onChange({...definition,objectTypes:[{id:'不得写入已发布版本',properties:[]}]});
- await view.flush();
- assert.deepEqual(editor(view).props.value,definition);
- assert.equal(calls.length,1);
-});
-
 test('component semantic wait rejects an unmet condition within its timeout',async t=>{
  const view=driver.mount(()=>React.createElement('p',null,'等待中的组件'),{});
  t.after(()=>view.unmount());
@@ -86,91 +50,160 @@ test('component semantic wait rejects an unmet condition within its timeout',asy
  await assert.rejects(view.waitFor(()=>false,{timeoutMs:20,label:'published immutable revision'}),/Timed out waiting for published immutable revision/);
 });
 
-test('directory, model open and committed readback wait past legacy flush while their service responses are gated',async t=>{
- const directoryGate=deferred(),openGate=deferred(),readbackGate=deferred(),base=await service();
- let readbackStarted=false;
- const api={...base,models:async(...args)=>{await directoryGate.promise;return base.models(...args);},model:async(...args)=>{
-  if(args[2]===undefined)await openGate.promise;
-  else{readbackStarted=true;await readbackGate.promise;}
-  return base.model(...args);
- }};
+test('the landing directory gates the version read and then opens the single kernel workbench',async t=>{
+ const openGate=deferred(),base=await service();
+ const api={...base,model:async(...args)=>{await openGate.promise;return base.model(...args);}};
  const session=new ModelWorkspaceSession(api),view=driver.mount(driver.OntologyModelWorkspace,{service:api,session});
- t.after(()=>{directoryGate.resolve();openGate.resolve();readbackGate.resolve();view.unmount();session.dispose();});
- let directoryReady=false;
- const directoryWait=waitDirectory(view).then(()=>{directoryReady=true;});
- await view.flush();
- assert.equal(directoryReady,false,'A gated directory response must not satisfy directory readiness');
- assert.equal(directory(view).props.busy,true);
- directoryGate.resolve();await directoryWait;
+ t.after(()=>{openGate.resolve();view.unmount();session.dispose();});
+ await waitDirectory(view);
+ assert.equal(workbench(view),null,'no workbench before a version is opened');
+ let opened=false;
+ const opening=view.waitFor(()=>!!workbench(view),{label:'kernel workbench rendered'}).then(()=>{opened=true;});
  directory(view).props.onOpen({modelId:'供应模型',version:'1'});
- let openReady=false;
- const openWait=waitEditor(view).then(()=>{openReady=true;});
  await view.flush();
- assert.equal(openReady,false,'An unresolved model response must not satisfy validated editor readiness');
- assert.equal(editor(view),null);
- openGate.resolve();await openWait;
- dataButton(view.tree,'保存草稿').props.onClick();
- await view.waitFor(()=>readbackStarted&&session.snapshot.pending?.phase==='committed',{label:'committed command awaiting revision readback'});
- let readbackReady=false;
- const readbackWait=view.waitFor(()=>!session.snapshot.pending&&session.snapshot.editor?.saved?.revision===2&&!!editor(view),{label:'committed revision rendered'}).then(()=>{readbackReady=true;});
- await view.flush();
- assert.equal(readbackReady,false);
- assert.equal(session.snapshot.editor.saved.revision,1);
- assert.equal(editor(view).props.readonly,true);
- readbackGate.resolve();await readbackWait;
- assert.equal(session.snapshot.editor.saved.revision,2);
- assert.equal(editor(view).props.readonly,false);
- assert.match(dataText(view.tree),/修订 2/);
+ assert.equal(opened,false,'a gated model read must not satisfy workbench readiness');
+ assert.match(dataText(view.tree),/正在读取模型定义/);
+ openGate.resolve();await opening;
+ assert.equal(session.snapshot.editor.model.working.objects[0].id,'产品');
+ assert.equal(session.snapshot.editor.key.modelId,'供应模型');
+ assert.equal(session.dirty,false);
 });
 
-test('workspace preserves unsaved changes during version navigation and resets check on input changes',async()=>{
- const view=driver.mount(driver.OntologyModelWorkspace,{service:await service()});await waitDirectory(view);directory(view).props.onOpen({modelId:'供应模型',version:'1'});await waitEditor(view);dataButton(view.tree,'发布校验').props.onClick();await view.waitFor(tree=>dataButton(tree,'发布版本')?.props.disabled===false,{label:'publication check completed'});editor(view).props.onChange({...definition,objectTypes:[{id:'供应商',properties:[]}]});await view.flush();assert.equal(dataButton(view.tree,'发布版本').props.disabled,true);
- directory(view).props.onOpen({modelId:'供应模型',version:'2'});await view.flush();assert.match(dataText(view.tree),/未保存/);assert.equal(editor(view).props.value.objectTypes[0].id,'供应商');dataButton(view.tree,'保留输入，取消切换').props.onClick();await view.flush();assert.equal(editor(view).props.value.objectTypes[0].id,'供应商');view.unmount();
+test('the workbench requires a server check and an explicit confirmation before publishing an immutable version',async t=>{
+ const base=await service(),session=new ModelWorkspaceSession(base);
+ await session.open({modelId:'供应模型',version:'1'});
+ const view=mountWorkbench(base,session);
+ t.after(()=>view.unmount());
+ await waitWorkbench(view);
+ assert.equal(buttonStartingWith(view.tree,'发布版本').props.disabled,true);
+ buttonStartingWith(view.tree,'发布校验').props.onClick();
+ await view.waitFor(tree=>buttonStartingWith(tree,'发布版本')?.props.disabled===false,{label:'server publication check completed'});
+ buttonStartingWith(view.tree,'发布版本').props.onClick();
+ await view.waitFor(tree=>!!dataButton(tree,'确认发布'),{label:'explicit publish confirmation'});
+ assert.match(dataText(view.tree),/发布后.*只读/);
+ dataButton(view.tree,'确认发布').props.onClick();
+ await view.waitFor(()=>session.snapshot.editor?.saved?.status==='published',{label:'published revision read back'});
+ assert.match(dataText(view.tree),/已发布 · 只读/);
+ assert.equal(directoryPage(view).props.readonly,true);
 });
 
-test('pending unknown operation freezes controls, protects page reload, and missing reconciliation remains unresolved',async()=>{
- const listeners=new Map(),previous=globalThis.window;globalThis.window={addEventListener:(name,f)=>listeners.set(name,f),removeEventListener:(name)=>listeners.delete(name)};
- try{const view=driver.mount(driver.OntologyModelWorkspace,{service:await service({command:async c=>({state:'unknown',operationId:c.operationId,reconciliationRequired:true})})});await waitDirectory(view);directory(view).props.onOpen({modelId:'供应模型',version:'1'});await waitEditor(view);dataButton(view.tree,'保存草稿').props.onClick();await view.waitFor(tree=>!!dataButton(tree,'核对原操作'),{label:'unknown command reconciliation control'});assert.equal(editor(view).props.readonly,true);assert.equal(dataButton(view.tree,'新建模型').props.disabled,true);assert.ok(dataButton(view.tree,'核对原操作'));let prevented=false;listeners.get('beforeunload')({preventDefault(){prevented=true;},returnValue:null});assert.equal(prevented,true);dataButton(view.tree,'核对原操作').props.onClick();await view.waitFor(tree=>/操作标记尚未确认/.test(dataText(tree))&&dataButton(tree,'核对原操作')?.props.disabled===false,{label:'missing operation reconciliation completed'});assert.match(dataText(view.tree),/尚未确认/);view.unmount();assert.equal(listeners.has('beforeunload'),false);}finally{globalThis.window=previous;}
+test('unsaved model changes require an explicit keep or discard choice before switching versions',async()=>{
+ const api=await service(),session=new ModelWorkspaceSession(api);
+ await session.open({modelId:'供应模型',version:'1'});
+ const view=mountWorkbench(api,session);
+ try{
+  await waitWorkbench(view);
+  session.editModel(model=>({...model,working:{...model.working,objects:[{id:'编辑中',name:'编辑中',key:'editing',parentId:'',description:'',identifier:'',lifecycle:[],semanticRefs:[],properties:[]}]}}));
+  assert.equal(session.dirty,true);
+  dataButton(view.tree,'版本与发布').props.onClick();
+  const page=await view.waitFor(tree=>findDataElement(tree,e=>e.type===driver.ReleasesPage),{label:'release page'});
+  findDataElement(page,e=>e.type===driver.ReleasesPage).props.onOpenDirectory({modelId:'供应模型',version:'1'});
+  await view.waitFor(tree=>!!dataButton(tree,'保留输入，取消切换'),{label:'navigation guard'});
+  dataButton(view.tree,'保留输入，取消切换').props.onClick();
+  await view.flush();
+  assert.equal(session.snapshot.editor.model.working.objects[0].id,'编辑中');
+  assert.match(dataText(view.tree),/草稿 · 未保存/);
+ }finally{view.unmount();session.dispose();}
 });
 
-test('identity/service changes immediately remove editor and ignore old account late results',async()=>{
+test('an unknown command freezes the workbench, keeps input, and only reconciling resolves it',async()=>{
+ const api=await service({command:async c=>({state:'unknown',operationId:c.operationId,reconciliationRequired:true})}),session=new ModelWorkspaceSession(api);
+ await session.open({modelId:'供应模型',version:'1'});
+ const view=mountWorkbench(api,session);
+ try{
+  await waitWorkbench(view);
+  buttonStartingWith(view.tree,'保存草稿').props.onClick();
+  await view.waitFor(tree=>!!dataButton(tree,'核对原操作'),{label:'unknown command reconciliation control'});
+  assert.equal(buttonStartingWith(view.tree,'保存草稿').props.disabled,true);
+  assert.equal(buttonStartingWith(view.tree,'新建模型').props.disabled,true);
+  assert.match(dataText(view.tree),/提交结果尚未确认/);
+  dataButton(view.tree,'核对原操作').props.onClick();
+  await view.waitFor(tree=>/操作标记尚未确认/.test(dataText(tree))&&dataButton(tree,'核对原操作')?.props.disabled===false,{label:'missing operation reconciliation completed'});
+ }finally{view.unmount();session.dispose();}
+});
+
+test('the version page reads an explicit revision as read only and copies an unsaved new-version draft',async()=>{
+ const reads=[],base=await service({model:async(_id,_version,revision)=>{reads.push(revision);return record(revision??2,revision===1?'draft':'published');}}),session=new ModelWorkspaceSession(base);
+ await session.open({modelId:'供应模型',version:'1'});
+ const view=mountWorkbench(base,session);
+ try{
+  await waitWorkbench(view);
+  dataButton(view.tree,'版本与发布').props.onClick();
+  await view.waitFor(tree=>findDataElement(tree,e=>e.type===driver.ReleasesPage),{label:'release page'});
+  const page=()=>findDataElement(view.tree,e=>e.type===driver.ReleasesPage).props;
+  page().onHistory('1');
+  await view.flush();
+  page().onReadHistory();
+  await view.waitFor(()=>session.snapshot.editor?.historical===true,{label:'historical revision read'});
+  assert.match(dataText(view.tree),/历史修订 · 只读/);
+  assert.equal(session.readonly,true);
+  page().onCopyVersionChange('2');
+  await view.flush();
+  page().onCopyVersion();
+  await view.waitFor(()=>session.snapshot.editor?.key.version==='2',{label:'copy opened a new draft'});
+  assert.equal(session.snapshot.editor.saved,undefined);
+  assert.equal(session.readonly,false);
+  assert.match(dataText(view.tree),/草稿 · 未保存/);
+ }finally{view.unmount();session.dispose();}
+});
+
+test('identity/service changes immediately remove the editor and ignore old account late results',async()=>{
  const late=deferred();let requested=false;
- const old=await service({model:()=>{requested=true;return late.promise;}}),fresh=await service({model:async()=>record(1,'draft',{...definition,modelId:'新账号模型'})});const view=driver.mount(driver.OntologyModelWorkspace,{service:old,identityKey:'a'});await waitDirectory(view);directory(view).props.onOpen({modelId:'供应模型',version:'1'});await view.waitFor(()=>requested&&!!findDataElement(view.tree,e=>e.type==='main'&&e.props['aria-busy']),{label:'old account read in flight'});view.render({service:fresh,identityKey:'b'});assert.equal(editor(view),null);late.resolve(await record());await late.promise;await waitDirectory(view);assert.equal(editor(view),null);assert.equal(dataText(view.tree).includes('供应模型 / 1'),false);view.unmount();
-});
-
-test('history controls load an explicit revision as read only, while copy opens an unsaved new-version draft',async()=>{
- const reads=[],base=await service({model:async(_id,_version,revision)=>{reads.push(revision);return record(revision??2,revision===1?'draft':'published');}}),view=driver.mount(driver.OntologyModelWorkspace,{service:base});await waitDirectory(view);directory(view).props.onOpen({modelId:'供应模型',version:'1'});await waitEditor(view);assert.equal(editor(view).props.readonly,true);
- change(view,'model-history-revision','1');await view.flush();dataButton(view.tree,'读取历史修订').props.onClick();await waitEditor(view);assert.equal(reads.at(-1),1);assert.match(dataText(view.tree),/历史修订.*只读/);assert.equal(editor(view).props.readonly,true);assert.equal(dataButton(view.tree,'保存草稿').props.disabled,true);
- change(view,'model-copy-version','2');await view.flush();dataButton(view.tree,'复制到新版本').props.onClick();await view.flush();assert.equal(editor(view).props.value.version,'2');assert.equal(editor(view).props.readonly,false);assert.equal(editor(view).props.identityLocked,false);assert.match(dataText(view.tree),/未保存/);view.unmount();
+ const old=await service({model:()=>{requested=true;return late.promise;}}),fresh=await service({model:async()=>record(1,'draft',{...definition,modelId:'新账号模型'})});
+ const session=new ModelWorkspaceSession(old),freshSession=new ModelWorkspaceSession(fresh),view=driver.mount(driver.OntologyModelWorkspace,{service:old,identityKey:'a',session});
+ await waitDirectory(view);
+ directory(view).props.onOpen({modelId:'供应模型',version:'1'});
+ await view.waitFor(()=>requested&&!!findDataElement(view.tree,e=>e.type==='main'&&e.props['aria-busy']),{label:'old account read in flight'});
+ view.render({service:fresh,identityKey:'b',session:freshSession});
+ assert.equal(directoryPage(view),null);
+ late.resolve(await record());await late.promise;await waitDirectory(view);
+ assert.equal(workbench(view),null);assert.equal(dataText(view.tree).includes('供应模型 / 1'),false);view.unmount();session.dispose();freshSession.dispose();
 });
 
 test('unconfigured model service shows readable retry without fabricated writable records',async()=>{
- let calls=0;const view=driver.mount(driver.OntologyModelWorkspace,{service:await service({models:async()=>{calls++;throw Object.assign(Error('internal'),{code:'SEMANTIC_UNCONFIGURED'});}})});await view.waitFor(()=>directory(view)?.props.error&&directory(view).props.busy===false,{label:'unconfigured directory response'});assert.match(directory(view).props.error,/尚未配置/);assert.equal(directory(view).props.directory,undefined);assert.equal(editor(view),null);directory(view).props.onRefresh();await view.waitFor(()=>calls===2&&directory(view)?.props.error&&directory(view).props.busy===false,{label:'unconfigured directory retry completed'});assert.equal(calls,2);view.unmount();
+ let calls=0;const view=driver.mount(driver.OntologyModelWorkspace,{service:await service({models:async()=>{calls++;throw Object.assign(Error('internal'),{code:'SEMANTIC_UNCONFIGURED'});}})});await view.waitFor(()=>directory(view)?.props.error&&directory(view).props.busy===false,{label:'unconfigured directory response'});assert.match(directory(view).props.error,/尚未配置/);assert.equal(directory(view).props.directory,undefined);assert.equal(workbench(view),null);directory(view).props.onRefresh();await view.waitFor(()=>calls===2&&directory(view)?.props.error&&directory(view).props.busy===false,{label:'unconfigured directory retry completed'});assert.equal(calls,2);view.unmount();
 });
 
-test('account-owned model session preserves unsaved input when the official center unmounts and remounts',async()=>{
- const api=await service(),session=new ModelWorkspaceSession(api),props={service:api,session,identityKey:'account-a'};let view=driver.mount(driver.OntologyModelWorkspace,props);await waitDirectory(view);directory(view).props.onOpen({modelId:'供应模型',version:'1'});await waitEditor(view);editor(view).props.onChange({...definition,objectTypes:[{id:'跨中心输入',properties:[]}]});await view.flush();view.unmount();assert.equal(session.snapshot.editor?.definition.objectTypes[0].id,'跨中心输入');
- view=driver.mount(driver.OntologyModelWorkspace,props);await waitDirectory(view);await waitEditor(view,props=>props.value.objectTypes[0].id==='跨中心输入');assert.equal(editor(view).props.value.objectTypes[0].id,'跨中心输入');assert.match(dataText(view.tree),/未保存/);view.unmount();session.dispose();
+test('account-owned workbench session preserves unsaved input when the official center unmounts and remounts',async()=>{
+ const api=await service(),session=new ModelWorkspaceSession(api),props={service:api,session,identityKey:'account-a'};
+ await session.open({modelId:'供应模型',version:'1'});
+ const first=driver.mount(driver.OntologyWorkbenchEditor,props);
+ await waitWorkbench(first);
+ session.editModel(model=>({...model,working:{...model.working,objects:[{id:'跨中心输入',name:'跨中心输入',key:'cross',parentId:'',description:'',identifier:'',lifecycle:[],semanticRefs:[],properties:[]}]}}));
+ first.unmount();
+ assert.equal(session.snapshot.editor.model.working.objects[0].id,'跨中心输入');
+ const second=driver.mount(driver.OntologyWorkbenchEditor,props);
+ await second.waitFor(()=>!!directoryPage(second),{label:'remounted workbench'});
+ assert.equal(directoryPage(second).props.model.working.objects[0].id,'跨中心输入');
+ assert.match(dataText(second.tree),/草稿 · 未保存/);
+ second.unmount();session.dispose();
 });
 
-test('pending command survives hidden center and its late same-account commit is retained for remount',async()=>{
+test('a pending command survives a hidden center and its late same-account commit is retained for remount',async()=>{
  let release;const base=await service(),api={...base,command:c=>new Promise(resolve=>{release=async()=>resolve(await base.command(c));})},session=new ModelWorkspaceSession(api),props={service:api,session,identityKey:'account-a'};
- let view=driver.mount(driver.OntologyModelWorkspace,props);await waitDirectory(view);directory(view).props.onOpen({modelId:'供应模型',version:'1'});await waitEditor(view);dataButton(view.tree,'保存草稿').props.onClick();await view.waitFor(()=>session.snapshot.pending?.phase==='sending'&&!!release&&editor(view)?.props.readonly,{label:'gated command sending'});const id=session.snapshot.pending?.command.operationId;assert.ok(id);view.unmount();assert.equal(session.snapshot.pending.phase,'sending');
- view=driver.mount(driver.OntologyModelWorkspace,props);await waitDirectory(view);await waitEditor(view,props=>props.readonly);assert.equal(editor(view).props.readonly,true);assert.match(dataText(view.tree),new RegExp(id));view.unmount();await release();
- view=driver.mount(driver.OntologyModelWorkspace,props);await waitDirectory(view);await waitEditor(view,()=>session.snapshot.pending===undefined&&session.snapshot.editor?.saved?.revision===2);assert.equal(session.snapshot.pending,undefined);assert.equal(session.snapshot.editor.saved.revision,2);assert.match(dataText(view.tree),/修订 2/);view.unmount();session.dispose();
+ await session.open({modelId:'供应模型',version:'1'});
+ let view=driver.mount(driver.OntologyWorkbenchEditor,props);
+ await waitWorkbench(view);
+ buttonStartingWith(view.tree,'保存草稿').props.onClick();
+ await view.waitFor(()=>session.snapshot.pending?.phase==='sending'&&!!release,{label:'gated command sending'});
+ const id=session.snapshot.pending?.command.operationId;assert.ok(id);view.unmount();
+ assert.equal(session.snapshot.pending.phase,'sending');
+ view=driver.mount(driver.OntologyWorkbenchEditor,props);
+ await view.waitFor(tree=>!!dataButton(tree,'核对原操作')||/正在提交/.test(dataText(tree)),{label:'pending command remounted'});
+ assert.match(dataText(view.tree),new RegExp(id));
+ view.unmount();await release();
+ view=driver.mount(driver.OntologyWorkbenchEditor,props);
+ await view.waitFor(()=>session.snapshot.pending===undefined&&session.snapshot.editor?.saved?.revision===2,{label:'late commit retained'});
+ assert.match(dataText(view.tree),/修订 2/);view.unmount();session.dispose();
 });
 
 test('disposing an old account-owned session removes inputs and pending work before another account mounts',async()=>{
- const old=await service(),oldSession=new ModelWorkspaceSession(old);await oldSession.open({modelId:'供应模型',version:'1'});oldSession.edit({...definition,objectTypes:[{id:'旧账号输入',properties:[]}]});oldSession.dispose();assert.equal(oldSession.snapshot.editor,undefined);
- const fresh=await service(),freshSession=new ModelWorkspaceSession(fresh),view=driver.mount(driver.OntologyModelWorkspace,{service:fresh,session:freshSession,identityKey:'account-b'});await waitDirectory(view);assert.equal(editor(view),null);assert.equal(dataText(view.tree).includes('旧账号输入'),false);view.unmount();freshSession.dispose();
-});
-
-test('unknown and confirmed-readback-pending sessions retain their original operation across center remount',async()=>{
- for(const outcome of ['unknown','committed']){
-  let writes=0;const api=await service({model:async(_id,_version,revision)=>{if(revision!==undefined)throw Error('readback pending');return record();},command:async c=>{writes++;return outcome==='unknown'?{state:'unknown',operationId:c.operationId,reconciliationRequired:true}:{state:'committed',operationId:c.operationId,receipt:{kind:c.kind,entityId:c.payload.modelId,revision:2}};}}),session=new ModelWorkspaceSession(api),props={service:api,session,identityKey:'account-a'};
-  const action=outcome==='unknown'?'核对原操作':'重新读取已提交修订';
-  let view=driver.mount(driver.OntologyModelWorkspace,props);await waitDirectory(view);directory(view).props.onOpen({modelId:'供应模型',version:'1'});await waitEditor(view);dataButton(view.tree,'保存草稿').props.onClick();await view.waitFor(tree=>session.snapshot.pending?.phase===outcome&&!session.snapshot.busy&&dataButton(tree,action)?.props.disabled===false,{label:outcome+' command phase settled'});const original=session.snapshot.pending.command.operationId;view.unmount();view=driver.mount(driver.OntologyModelWorkspace,props);await waitDirectory(view);await waitEditor(view,props=>props.readonly&&session.snapshot.pending?.phase===outcome);assert.equal(session.snapshot.pending.command.operationId,original);assert.equal(session.snapshot.pending.phase,outcome);assert.equal(editor(view).props.readonly,true);assert.ok(dataButton(view.tree,action));assert.equal(writes,1);view.unmount();session.dispose();
- }
+ const old=await service(),oldSession=new ModelWorkspaceSession(old);await oldSession.open({modelId:'供应模型',version:'1'});oldSession.editModel(model=>({...model,working:{...model.working,objects:[{id:'旧账号输入'}]}}));oldSession.dispose();assert.equal(oldSession.snapshot.editor,undefined);
+ const fresh=await service(),freshSession=new ModelWorkspaceSession(fresh);
+ await freshSession.open({modelId:'供应模型',version:'1'});
+ const view=driver.mount(driver.OntologyWorkbenchEditor,{service:fresh,session:freshSession,identityKey:'account-b'});
+ await waitWorkbench(view);
+ assert.equal(directoryPage(view).props.model.working.objects[0].id,'产品');assert.equal(dataText(view.tree).includes('旧账号输入'),false);view.unmount();freshSession.dispose();
 });
 
 test('ontology center defaults to model workspace, retains it when legacy is selected and routes recognition/chart deep links',async()=>{

@@ -13,6 +13,10 @@ const messages:Record<string,string>={
  AUTHORIZATION_UNAVAILABLE:'权限服务暂不可用，请稍后重新读取。',
  MODEL_API_UNAVAILABLE:'模型服务暂不可用，请重新读取。',INVALID_MODEL_RESPONSE:'模型响应与请求不一致，请重新读取。',
  MODEL_RESPONSE_TOO_LARGE:'模型响应超过 2 MiB，请缩小页面后重试。',
+ UNSUPPORTED_PROPERTY_TYPE:'属性业务类型不受语义内核支持，请改为文本、数值、布尔、日期、枚举或对象引用。',
+ UNSUPPORTED_CARDINALITY:'关系的数量约束不受语义内核支持，请改为 1:1、1:n、n:1 或 n:n。',
+ INVALID_RELATION:'关系缺少起点或终点对象，请补全后重试。',
+ SECTIONS_MISSING:'模型缺少可编辑的工作区内容，请重新读取模型版本。',
 };
 export function modelIssue(code:string):string{return messages[code]??'模型操作未完成，请核对输入或重新读取。';}
 export function modelError(error:unknown):string{

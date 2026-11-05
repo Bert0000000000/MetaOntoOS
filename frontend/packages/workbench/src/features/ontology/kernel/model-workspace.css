@@ -23,3 +23,27 @@
 .model-dialog-backdrop{position:fixed;inset:0;z-index:1100;background:#0f172a66;display:flex;align-items:center;justify-content:center;padding:20px}.model-dialog{width:min(100%,520px);background:var(--bg-primary,#fff);border-radius:14px;padding:24px;box-shadow:0 20px 70px #0f172a33}.model-dialog p{margin:16px 0}.model-legacy-note{font-size:12px;color:var(--text-secondary,#64748b);padding:8px 24px;margin:0;border-bottom:1px solid var(--border-color,#e2e8f0)}
 @media(max-width:1000px){.model-property-row{grid-template-columns:minmax(100px,1fr) minmax(90px,1fr)}.model-history-tools{grid-template-columns:1fr}.model-role-numbers>label{min-width:120px}.model-workspace-layout{grid-template-columns:220px minmax(0,1fr);gap:16px}}
 @media(max-width:700px){.ontology-model-workspace{padding:16px}.model-center-tabs{padding:10px 16px}.model-workspace-header{align-items:flex-start;gap:12px}.model-workspace-header h1{font-size:23px}.model-workspace-header .model-muted{font-size:12px}.model-workspace-layout{grid-template-columns:1fr}.model-directory ul{max-height:240px;overflow:auto}.model-fields{gap:10px}.model-property-row{gap:10px}.model-type-card{padding:12px}.model-role{padding:10px}.model-history-tools .model-fields{align-items:stretch}.model-history-tools button{align-self:flex-end}.model-workspace-header>.model-primary{flex-shrink:0}.model-fields>label{min-width:120px}.model-dialog{padding:20px}.model-role-numbers{display:grid;grid-template-columns:1fr 1fr}.model-role-numbers>label:last-child{grid-column:1/-1}.model-toolbar>button{flex-grow:1}}
+/* Object-centered kernel workbench: the existing ontology layout rendered on kernel model data. */
+.ontology-model-landing{padding:24px;max-width:1600px;margin:0 auto;font-size:14px;line-height:1.6;height:100%;overflow:auto}
+.ontology-model-landing h1,.ontology-model-landing h2{margin:0;font-weight:600;line-height:1.35}
+.ontology-model-landing .model-workspace-header p{margin:6px 0}
+.moo-kernel-workbench .moo-object-topbar{min-height:0;padding:12px 24px;align-items:center}
+.moo-kernel-workbench .moo-ontology-business-layout{min-height:0}
+.moo-kernel-workbench .moo-object-content{padding-top:18px}
+.moo-kernel-workbench .moo-workbench-heading{align-items:flex-start}
+.moo-kernel-workbench .moo-object-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.moo-kernel-workbench .model-editor-summary{margin:0 0 14px}
+.moo-kernel-workbench .model-editor-summary h2{font-size:16px}
+.moo-kernel-workbench .model-editor-summary>span{display:block;color:#64748b;margin:4px 0}
+.moo-kernel-workbench .model-check ul{margin:8px 0 0;padding-left:18px}
+.moo-kernel-workbench .model-secondary{font:inherit;color:inherit;background:transparent;border:1px solid var(--border-color,#cbd5e1);border-radius:8px;padding:6px 10px;cursor:pointer}
+.moo-kernel-workbench .moo-object-content select,.moo-kernel-workbench .moo-object-content input{font:inherit}
+.moo-releases-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,270px);gap:20px;align-items:start}
+.moo-releases-layout .moo-release-archive{grid-column:1/-1}
+.moo-release-panel{min-width:0}
+.moo-model-identity{margin:14px 0 20px}
+.moo-release-impact{margin:16px 0;padding:14px 16px;border:1px dashed var(--border-color,#cbd5e1);border-radius:10px}
+.moo-release-impact h3{margin:0 0 8px;font-size:15px}
+.moo-flow-preview summary{cursor:pointer;color:#64748b}
+.moo-ontology-graph-page{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,360px);gap:18px;align-items:start}
+@media(max-width:1100px){.moo-releases-layout,.moo-ontology-graph-page{grid-template-columns:1fr}}

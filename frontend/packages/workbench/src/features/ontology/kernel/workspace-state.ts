@@ -1,13 +1,76 @@
-import type {OntologyKernelService,ModelDefinition,ModelRecord,ModelKey,ModelDirectory,ModelCheck,ModelCommand,ModelReceipt,ModelCommandResult} from '../../../contracts/ontology-kernel.ts';
-import {canonicalModelDigest,definition,identifier,sameKey,commandResult,modelRecord,prepareModelCommand} from '../../../services/model-contract-validation.ts';
+import type {OntologyModel} from '../../../contracts/ontology.ts';
+import type {OntologyKernelService,ModelDefinition,ModelRecord,ModelKey,ModelDirectory,ModelCheck,ModelCommand,ModelReceipt,ModelCommandResult,PropertyDefinition,PropertyKind} from '../../../contracts/ontology-kernel.ts';
+import {canonicalModelDigest,definition,identifier,commandResult,modelRecord,prepareModelCommand,record as isRecord} from '../../../services/model-contract-validation.ts';
+import {projectWorkbenchModel,synthesizeWorkbenchModel,workbenchModelFromDefinition} from '../../../services/ontology-workbench-projection.ts';
+import {normalizeOntologyModel} from '../../../services/modeling-helpers.ts';
 import {modelError} from './model-messages.ts';
 
-type Navigation={kind:'open';key:ModelKey;revision?:number}|{kind:'create';definition:ModelDefinition};
-export type ModelEditorState={definition:ModelDefinition;saved?:ModelRecord;historical:boolean};
+type Navigation={kind:'open';key:ModelKey;revision?:number}|{kind:'create';model:OntologyModel;key:ModelKey};
+/**
+ * The workbench edits one `OntologyModel`; the kernel-shaped definition is projected from it.
+ * `definition` is kept as a value (not a getter) so redraws and tests can read it without
+ * re-projecting, and so an unsupported local form stays visible instead of throwing mid-render.
+ */
+export type ModelEditorState={model:OntologyModel;key:ModelKey;saved?:ModelRecord;historical:boolean;definition:ModelDefinition};
 export type PendingModelCommand={command:ModelCommand;phase:'sending'|'unknown'|'committed';receipt?:ModelReceipt};
 export type ModelWorkspaceState={directory?:ModelDirectory;directoryBusy:boolean;directoryError?:string;editor?:ModelEditorState;check?:ModelCheck;pending?:PendingModelCommand;busy?:'read'|'check'|'reconcile'|'readback';navigation?:Navigation;error?:string;notice?:string};
-const empty=():ModelDefinition=>({modelId:'',version:'',objectTypes:[],relationTypes:[]});
 const clone=<T>(v:T):T=>structuredClone(v);
+const SNAPSHOT_TIME=()=>new Date().toISOString();
+const emptyModel=():OntologyModel=>normalizeOntologyModel({schemaVersion:2,working:{objects:[],relations:[],actions:[],flows:[],bindings:[],rules:[],identityRules:[],valueRules:[],measures:[]},semantics:{items:[]},releases:[]});
+const isWorkbenchModel=(value:unknown):value is OntologyModel=>isRecord(value)&&isRecord((value as OntologyModel).working);
+/** Snapshot metadata the kernel definition carries so a read can rebuild the old workbench header. */
+const snapshotMeta=(saved?:ModelRecord):{revision:number;updatedAt:string}|undefined=>{
+ const sections=(saved?.definition.sections??{}) as Record<string,unknown>,snapshot=sections.snapshot;
+ return isRecord(snapshot)&&typeof snapshot.revision==='number'&&typeof snapshot.updatedAt==='string'?{revision:snapshot.revision,updatedAt:snapshot.updatedAt}:undefined;
+};
+/** Extra `sections` partitions the typed core cannot express; a save must never drop them. */
+const extraSections=(saved?:ModelRecord):Record<string,unknown>=>{
+ const sections=(saved?.definition.sections??{}) as Record<string,unknown>;
+ return Object.fromEntries(Object.entries(sections).filter(([key])=>key!=='source'&&key!=='snapshot'));
+};
+/**
+ * Projection used for display and payloads. A local form the kernel refuses (unknown property
+ * type/cardinality) is kept visible instead of crashing the editor; the strict projection still
+ * gates the actual save, so nothing invalid can be written.
+ */
+const KINDS=new Set(['string','number','boolean','date','enum','reference']);
+const CARDINALITIES=new Set(['1:1','1:n','n:1','n:n']);
+const property = (value: unknown) => (isRecord(value) ? value : {});
+/**
+ * Unsupported local forms are caught on the model itself: the projection coerces e.g. a
+ * non-string `type` through `String(...)`, so validating only the projected definition would
+ * silently accept an array kind. The editor must refuse to project, not rewrite, such input.
+ */
+function unsupportedModel(model:OntologyModel):string|undefined{
+ const objects=Array.isArray(model.working?.objects)?model.working.objects:[];
+ if(objects.some(object=>(Array.isArray(object.properties)?object.properties:[]).some(item=>{const value=property(item);return typeof value.type!=='string'||!KINDS.has(value.type);})))return 'UNSUPPORTED_PROPERTY_TYPE';
+ const relations=Array.isArray(model.working?.relations)?model.working.relations:[];
+ return relations.some(item=>{const relation=property(item);return typeof relation.from!=='string'||typeof relation.to!=='string'||typeof relation.id!=='string'||!CARDINALITIES.has(typeof relation.cardinality==='string'?relation.cardinality:'n:n');})?'UNSUPPORTED_CARDINALITY':undefined;
+}
+function deriveDefinition(model:OntologyModel,key:ModelKey,saved?:ModelRecord):ModelDefinition{
+ const meta=snapshotMeta(saved),unsupported=unsupportedModel(model);
+ if(!unsupported)return projectWorkbenchModel(model,key,meta);
+ const properties=(value:unknown):PropertyDefinition[]=>(Array.isArray(value)?value:[]).map(item=>{
+  const value=property(item);
+  return {id:String(value.id??''),kind:(value.type as PropertyKind),required:value.required===true,
+   ...(typeof value.name==='string'?{name:value.name}:{}),...(typeof value.key==='string'?{key:value.key}:{}),
+   ...(typeof value.origin==='string'?{origin:value.origin}:{}),...(typeof value.description==='string'?{description:value.description}:{})};
+ });
+ const objects=Array.isArray(model.working?.objects)?model.working.objects:[];
+ return {modelId:key.modelId,version:key.version,
+  objectTypes:objects.map(object=>({id:String(object.id),properties:properties(object.properties),...(typeof object.name==='string'?{name:object.name}:{}),...(typeof object.key==='string'?{key:object.key}:{}),...(typeof object.parentId==='string'?{parentId:object.parentId}:{}),...(typeof object.description==='string'?{description:object.description}:{})})),
+  relationTypes:[],sections:{source:model,...(meta?{snapshot:meta}:{})}};
+}
+/** Build the save payload: the whole workbench model in `sections.source` plus its typed core. */
+function payloadFor(editor:ModelEditorState):ModelDefinition{
+ const unsupported=unsupportedModel(editor.model);
+ if(unsupported)throw Object.assign(new Error('unsupported local form'),{code:unsupported});
+ const projected=projectWorkbenchModel(editor.model,editor.key,snapshotMeta(editor.saved)??{revision:editor.saved?.revision??0,updatedAt:SNAPSHOT_TIME()});
+ const extra=extraSections(editor.saved);
+ if(!Object.keys(extra).length)return projected;
+ return {...projected,sections:{...extra,...projected.sections}};
+}
+const editorState=(model:OntologyModel,key:ModelKey,saved?:ModelRecord,historical=false):ModelEditorState=>({model,key,...(saved?{saved}:{}),historical,definition:deriveDefinition(model,key,saved)});
 
 /** An account-generation scoped, memory-only session. All late results are selection guarded. */
 export class ModelWorkspaceSession {
@@ -23,10 +86,10 @@ export class ModelWorkspaceSession {
  constructor(service:OntologyKernelService){this.service=service;}
  subscribe(listener:()=>void){this.listeners.add(listener);return()=>{this.listeners.delete(listener);};}
  private set(patch:Partial<ModelWorkspaceState>){if(this.disposed)return;this.snapshot={...this.snapshot,...patch};for(const listener of this.listeners)listener();}
- get dirty(){const e=this.snapshot.editor;return !!e&&(!e.saved||JSON.stringify(e.definition)!==JSON.stringify(e.saved.definition));}
+ get dirty(){const e=this.snapshot.editor;return !!e&&(!e.saved||JSON.stringify(e.model)!==JSON.stringify(workbenchModelFromDefinition(e.saved.definition)));}
  get readonly(){const e=this.snapshot.editor;return !e||e.historical||e.saved?.status==='published'||!!this.snapshot.pending;}
  get protected(){return this.dirty||!!this.snapshot.pending;}
- get canPublish(){const s=this.snapshot,e=s.editor,c=s.check;return !this.readonly&&!this.dirty&&!s.busy&&!!e?.saved&&!!c?.valid&&c.status==='draft'&&c.revision===e.saved.revision&&c.model.digest===e.saved.digest&&sameKey(c.model,e.definition);}
+ get canPublish(){const s=this.snapshot,e=s.editor,c=s.check;return !this.readonly&&!this.dirty&&!s.busy&&!!e?.saved&&!!c?.valid&&c.status==='draft'&&c.revision===e.saved.revision&&c.model.digest===e.saved.digest&&c.model.modelId===e.key.modelId&&c.model.version===e.key.version;}
  private cancelRead(){this.readAbort?.abort();this.task++;}
  dispose(){this.disposed=true;this.cancelRead();this.directoryAbort?.abort();this.writeAbort?.abort();this.listeners.clear();this.snapshot={directoryBusy:false};}
 
@@ -45,49 +108,89 @@ export class ModelWorkspaceSession {
   await this.performNavigation(intent);
  }
  async open(key:ModelKey,revision?:number){await this.navigate({kind:'open',key:clone(key),...(revision===undefined?{}:{revision})});}
- create(){void this.navigate({kind:'create',definition:empty()});}
- copyVersion(version:string){const e=this.snapshot.editor;if(!e||this.snapshot.pending)return;if(!identifier(version)||version===e.definition.version){this.set({error:'请输入不同的有效新版本标识。'});return;}void this.navigate({kind:'create',definition:{...clone(e.definition),version}});}
+ /** Start an empty model; the version page collects the model identifier before the first save. */
+ create(){void this.navigate({kind:'create',model:emptyModel(),key:{modelId:'',version:'1'}});}
+ /** Only the identity of an unsaved model can still change; a saved model must be copied. */
+ setKey(patch:Partial<ModelKey>){
+  const e=this.snapshot.editor;if(!e||this.readonly)return;
+  const key={modelId:patch.modelId??e.key.modelId,version:patch.version??e.key.version};
+  if(e.saved&&(key.modelId!==e.key.modelId||key.version!==e.key.version)){this.set({error:'已保存模型的标识和版本不能更换，请使用复制到新版本。'});return;}
+  this.cancelRead();this.set({editor:editorState(e.model,key,e.saved,e.historical),check:undefined,busy:undefined,error:undefined,notice:undefined});
+ }
+ /** A new version copies the whole workbench model (all partitions and extra sections). */
+ copyVersion(version:string){const e=this.snapshot.editor;if(!e||this.snapshot.pending)return;if(!identifier(version)||version===e.key.version){this.set({error:'请输入不同的有效新版本标识。'});return;}void this.navigate({kind:'create',model:clone(e.model),key:{modelId:e.key.modelId,version}});}
  async resolveNavigation(choice:'keep'|'discard'){
   const intent=this.snapshot.navigation;this.set({navigation:undefined});if(choice==='discard'&&intent)await this.performNavigation(intent);
  }
  private async performNavigation(intent:Navigation){
   this.cancelRead();this.set({editor:undefined,check:undefined,error:undefined,notice:undefined,busy:undefined,navigation:undefined});
-  if(intent.kind==='create'){this.set({editor:{definition:clone(intent.definition),historical:false}});return;}
+  if(intent.kind==='create'){this.set({editor:editorState(clone(intent.model),clone(intent.key))});return;}
   const abort=new AbortController();this.readAbort=abort;const token=this.task;this.set({busy:'read'});
   try{const result=await this.service.model(intent.key.modelId,intent.key.version,intent.revision,abort.signal);
    if(this.disposed||token!==this.task||abort.signal.aborted)return;
    if(!result)throw Error('模型版本或指定修订不存在。');
    if(!await modelRecord(result,intent.key,intent.revision))throw Error('模型标识、修订或定义摘要与请求不一致。');
    if(this.disposed||token!==this.task||abort.signal.aborted)return;
-   this.set({editor:{definition:clone(result.definition),saved:clone(result),historical:intent.revision!==undefined}});
+   const model=normalizeOntologyModel(workbenchModelFromDefinition(result.definition));
+   this.set({editor:{model,key:clone(intent.key),saved:clone(result),historical:intent.revision!==undefined,definition:clone(result.definition)}});
   }catch(error){if(!this.disposed&&token===this.task&&!abort.signal.aborted)this.set({error:modelError(error)});}
   finally{if(!this.disposed&&token===this.task)this.set({busy:undefined});}
  }
- edit(value:ModelDefinition){if(this.readonly||this.snapshot.busy==='readback')return;const saved=this.snapshot.editor?.saved;if(saved&&!sameKey(saved.definition,value)){this.set({error:'已保存模型的标识和版本不能更换，请使用复制到新版本。'});return;}this.cancelRead();this.set({editor:{...this.snapshot.editor!,definition:clone(value)},check:undefined,busy:undefined,error:undefined,notice:undefined});}
+ /**
+  * Apply a whole workbench model (object/relation/definition partitions) to the editor.
+  * A kernel definition may also be passed for headless callers and tests; it is opened through
+  * the shared projection so the editor always edits one shape.
+  */
+ edit(value:OntologyModel|ModelDefinition){
+  const e=this.snapshot.editor;if(this.readonly||this.snapshot.busy==='readback')return;
+  let model:OntologyModel,key:ModelKey=e?.key??{modelId:'',version:''};
+  if(isWorkbenchModel(value))model=normalizeOntologyModel(clone(value));
+  else{
+   // Typed-core shaped input (headless callers and tests). The live model keeps the lossless
+   // `sections` partitions, so a definition-shaped edit is read as its typed core only.
+   const value2=value as ModelDefinition;
+   if(e?.saved&&(value2.modelId!==key.modelId||value2.version!==key.version)){this.set({error:'已保存模型的标识和版本不能更换，请使用复制到新版本。'});return;}
+   key={modelId:value2.modelId??key.modelId,version:value2.version??key.version};
+   model=normalizeOntologyModel(synthesizeWorkbenchModel(value2));
+  }
+  this.cancelRead();
+  this.set({editor:editorState(model,key,e?.saved,e?.historical??false),check:undefined,busy:undefined,error:undefined,notice:undefined});
+ }
+ /** Convenience for the editor's object/property/collection mutations. */
+ editModel(mutate:(model:OntologyModel)=>OntologyModel){
+  const e=this.snapshot.editor;if(!e)return;this.edit(mutate(clone(e.model)));
+ }
  async check(){
   const e=this.snapshot.editor;if(!e?.saved||this.readonly||this.dirty||this.snapshot.busy)return;
   this.cancelRead();const token=this.task,abort=new AbortController();this.readAbort=abort;this.set({busy:'check',error:undefined,check:undefined});
-  try{const result=await this.service.checkModel(e.definition.modelId,e.definition.version,e.saved.revision,abort.signal);
+  try{const result=await this.service.checkModel(e.key.modelId,e.key.version,e.saved.revision,abort.signal);
    if(this.disposed||token!==this.task||abort.signal.aborted)return;
-   if(!sameKey(result.model,e.definition)||result.revision!==e.saved.revision||result.model.digest!==e.saved.digest||result.status!=='draft')throw Error('校验结果与已保存模型的版本、修订或摘要不一致，请重新读取。');
+   if(result.model.modelId!==e.key.modelId||result.model.version!==e.key.version||result.revision!==e.saved.revision||result.model.digest!==e.saved.digest||result.status!=='draft')throw Error('校验结果与已保存模型的版本、修订或摘要不一致，请重新读取。');
    this.set({check:clone(result),notice:result.valid?'发布校验通过，确认后可发布。':'发布校验未通过，请修正以下问题。'});
   }catch(error){if(!this.disposed&&token===this.task&&!abort.signal.aborted)this.set({error:modelError(error)});}
   finally{if(!this.disposed&&token===this.task)this.set({busy:undefined});}
  }
- async save(){const e=this.snapshot.editor;if(!e||this.readonly||this.snapshot.busy)return;if(!definition(e.definition)){this.set({error:'请填写有效的模型标识、版本及至少一个对象类型；属性、角色标识不能重复，角色基数须有效。'});return;}await this.send({operationId:crypto.randomUUID(),expectedRevision:e.saved?.revision??0,kind:'saveModel',payload:clone(e.definition)});}
- async publish(){if(!this.canPublish)return;const e=this.snapshot.editor!;await this.send({operationId:crypto.randomUUID(),expectedRevision:e.saved!.revision,kind:'publishModel',payload:{modelId:e.definition.modelId,version:e.definition.version}});}
- private async send(command:ModelCommand){
-  let frozen:ModelCommand;try{frozen=prepareModelCommand(command);}catch(error){this.set({error:modelError(error)});return;}
+ /** Save the current editor through the one kernel command; resolves after the revision is read back. */
+ async save():Promise<boolean>{
+  const e=this.snapshot.editor;if(!e||this.readonly||this.snapshot.busy)return false;
+  let payload:ModelDefinition;
+  try{payload=payloadFor(e);}catch(error){this.set({error:modelError(error)});return false;}
+  if(!definition(payload)){this.set({error:'请填写有效的模型标识、版本及至少一个对象类型；属性、角色标识不能重复，角色基数须有效。'});return false;}
+  return this.send({operationId:crypto.randomUUID(),expectedRevision:e.saved?.revision??0,kind:'saveModel',payload});
+ }
+ async publish():Promise<boolean>{if(!this.canPublish)return false;const e=this.snapshot.editor!;return this.send({operationId:crypto.randomUUID(),expectedRevision:e.saved!.revision,kind:'publishModel',payload:{modelId:e.key.modelId,version:e.key.version}});}
+ private async send(command:ModelCommand):Promise<boolean>{
+  let frozen:ModelCommand;try{frozen=prepareModelCommand(command);}catch(error){this.set({error:modelError(error)});return false;}
   this.cancelRead();const abort=new AbortController();this.writeAbort=abort;
   this.set({pending:{command:frozen,phase:'sending'},check:undefined,error:undefined,notice:'正在提交，输入已冻结。'});
   let result:ModelCommandResult;try{result=await this.service.command(clone(frozen),abort.signal);}catch{result={state:'unknown',operationId:frozen.operationId,reconciliationRequired:true};}
-  if(this.disposed||this.snapshot.pending?.command!==frozen)return;
-  await this.acceptResult(frozen,result);
+  if(this.disposed||this.snapshot.pending?.command!==frozen)return false;
+  return this.acceptResult(frozen,result);
  }
- private async acceptResult(command:ModelCommand,result:ModelCommandResult){
-  if(!commandResult(result,command.operationId,command)||result.state==='unknown'){this.set({pending:{command,phase:'unknown'},notice:'提交结果尚未确认。请核对原操作，核对前不能编辑或提交新操作。',busy:undefined});return;}
-  if(result.state==='rejected'||result.state==='conflict'){this.set({pending:undefined,busy:undefined,error:modelError({code:result.code}),notice:'服务已明确拒绝此操作，输入已保留。'});return;}
-  this.set({pending:{command,phase:'committed',receipt:clone(result.receipt)},busy:undefined,notice:'提交已确认，正在读取指定修订。'});await this.readCommitted();
+ private async acceptResult(command:ModelCommand,result:ModelCommandResult):Promise<boolean>{
+  if(!commandResult(result,command.operationId,command)||result.state==='unknown'){this.set({pending:{command,phase:'unknown'},notice:'提交结果尚未确认。请核对原操作，核对前不能编辑或提交新操作。',busy:undefined});return false;}
+  if(result.state==='rejected'||result.state==='conflict'){this.set({pending:undefined,busy:undefined,error:modelError({code:result.code}),notice:'服务已明确拒绝此操作，输入已保留。'});return false;}
+  this.set({pending:{command,phase:'committed',receipt:clone(result.receipt)},busy:undefined,notice:'提交已确认，正在读取指定修订。'});return this.readCommitted();
  }
  async reconcile(){
   const p=this.snapshot.pending;if(!p||p.phase!=='unknown'||this.snapshot.busy)return;const abort=new AbortController();this.writeAbort=abort;this.set({busy:'reconcile',error:undefined});
@@ -97,24 +200,26 @@ export class ModelWorkspaceSession {
    await this.acceptResult(p.command,marker.result);
   }catch(error){if(!this.disposed&&this.snapshot.pending?.command===p.command)this.set({busy:undefined,error:modelError(error),notice:'结果尚未确认，请继续核对原操作。'});}
  }
- async readCommitted(){
-  const p=this.snapshot.pending;if(!p||p.phase!=='committed'||!p.receipt||this.snapshot.busy)return;
-  const abort=new AbortController();this.writeAbort=abort;this.set({busy:'readback',error:undefined});const key=p.command.payload;
+ async readCommitted():Promise<boolean>{
+  const p=this.snapshot.pending;if(!p||p.phase!=='committed'||!p.receipt||this.snapshot.busy)return false;
+  const abort=new AbortController();this.writeAbort=abort;this.set({busy:'readback',error:undefined});const key=p.command.payload as ModelKey;
   try{
    const result=await this.service.model(key.modelId,key.version,p.receipt.revision,abort.signal);
-   if(this.disposed||this.snapshot.pending?.command!==p.command)return;
+   if(this.disposed||this.snapshot.pending?.command!==p.command)return false;
    const expectedDigest=p.command.kind==='saveModel'?await canonicalModelDigest(p.command.payload):this.snapshot.editor?.saved?.digest;
-   if(this.disposed||this.snapshot.pending?.command!==p.command)return;
+   if(this.disposed||this.snapshot.pending?.command!==p.command)return false;
    if(!result||!await modelRecord(result,key,p.receipt.revision)||result.digest!==expectedDigest||result.status!==(p.command.kind==='publishModel'?'published':'draft'))throw Error('已提交修订的模型标识、状态或摘要不一致。');
-   if(this.disposed||this.snapshot.pending?.command!==p.command)return;
+   if(this.disposed||this.snapshot.pending?.command!==p.command)return false;
    const latest=await this.service.model(key.modelId,key.version,undefined,abort.signal);
-   if(this.disposed||this.snapshot.pending?.command!==p.command)return;
+   if(this.disposed||this.snapshot.pending?.command!==p.command)return false;
    if(!latest||!await modelRecord(latest,key)||latest.revision<result.revision||latest.revision===result.revision&&(latest.digest!==result.digest||latest.status!==result.status))throw Error('当前模型修订、状态或摘要读回未确认，请重试。');
-   if(this.disposed||this.snapshot.pending?.command!==p.command)return;
+   if(this.disposed||this.snapshot.pending?.command!==p.command)return false;
    const historical=latest.revision!==result.revision||latest.digest!==result.digest||latest.status!==result.status;
-   this.set({editor:{definition:clone(result.definition),saved:clone(result),historical},pending:undefined,busy:undefined,notice:historical?'提交修订已读回；当前版本已变化，此修订仅供历史查看，请读取当前版本继续。':'提交已确认并读回修订 '+result.revision+'。'});
+   const model=normalizeOntologyModel(workbenchModelFromDefinition(result.definition));
+   this.set({editor:{model,key:clone(key),saved:clone(result),historical,definition:clone(result.definition)},pending:undefined,busy:undefined,notice:historical?'提交修订已读回；当前版本已变化，此修订仅供历史查看，请读取当前版本继续。':'提交已确认并读回修订 '+result.revision+'。'});
    void this.loadDirectory(1,true);
-  }catch(error){if(!this.disposed&&this.snapshot.pending?.command===p.command)this.set({busy:undefined,error:modelError(error),notice:'提交已确认，读回待恢复。请重新读取已提交修订，不要重新提交。'});}
+   return true;
+  }catch(error){if(!this.disposed&&this.snapshot.pending?.command===p.command)this.set({busy:undefined,error:modelError(error),notice:'提交已确认，读回待恢复。请重新读取已提交修订，不要重新提交。'});return false;}
  }
 }
 
@@ -122,4 +227,10 @@ export class ModelWorkspaceSession {
 export function bindModelWorkspaceReloadProtection(session:ModelWorkspaceSession,target:Pick<Window,'addEventListener'|'removeEventListener'>){
  const guard=(event:BeforeUnloadEvent)=>{if(session.protected){event.preventDefault();event.returnValue='';}};
  target.addEventListener('beforeunload',guard);return()=>target.removeEventListener('beforeunload',guard);
+}
+
+/** A snapshot-shaped view used by the existing read-only publication helpers. */
+export function snapshotOf(session:ModelWorkspaceSession){
+ const editor=session.snapshot.editor;if(!editor)return undefined;
+ return {schemaVersion:1 as const,revision:editor.saved?.revision??0,updatedAt:snapshotMeta(editor.saved)?.updatedAt??'',source:'database' as const,model:editor.model};
 }
