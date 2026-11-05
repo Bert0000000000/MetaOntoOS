@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {randomUUID} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import postgres from 'postgres';
 import {readConfig} from '../src/config.ts';
@@ -17,13 +17,20 @@ import {objectPublicationState} from '../../frontend/packages/workbench/src/serv
 import {createServer} from 'node:http';
 
 /** Actual registered tool consuming production envelopes; only transport/session fixtures are substituted. */
-async function summarizePreview(snapshot:unknown,preview:unknown){
+async function summarizePreview(snapshot:unknown,preview:unknown,workspaceId:string){
  const {registerMetaOntoOSCharts}=await import(new URL('../../integrations/dsh-workbench/src/metaontoos-chart-host.mjs',import.meta.url).href);
- const server=createServer((req,res)=>{res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(req.url==='/api/ontology/model'?snapshot:preview));});
+ // The tool now reads the kernel's active published model; the fake server serves the same three
+ // shapes the real kernel routes return, with the lossless workbench snapshot in sections.source.
+ const live=snapshot as {model:unknown;revision:number;updatedAt?:string};
+ const definition={modelId:workspaceId,version:'1',objectTypes:[],relationTypes:[],sections:{source:live.model,snapshot:{revision:live.revision,updatedAt:live.updatedAt??'2026-01-01T00:00:00Z'}}};
+ const digest=createHash('sha256').update(JSON.stringify(definition)).digest('hex');
+ const record={definition,revision:live.revision,status:'published',digest};
+ const directory={engine:'neo4j',dataRevision:'1',authorizationRevision:'auth',items:[{modelId:workspaceId,version:'1',digest,revision:live.revision,status:'published',active:true}],pagination:{page:1,pageSize:50,total:1,totalPages:1}};
+ const server=createServer((req,res)=>{res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(req.url?.startsWith('/api/ontology/kernel/models?')?directory:req.url?.startsWith('/api/ontology/kernel/models/')?record:preview));});
  await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));
  try{
   const tools=new Map<string,any>(),binding={cookie:'session=fixture',abort:new AbortController()};
-  registerMetaOntoOSCharts({effect:(run:()=>unknown)=>run(),tools:{register:(tool:any)=>tools.set(tool.name,tool)}},{config:{origin:`http://127.0.0.1:${(server.address() as any).port}`,token:'fixture'},origin:'http://127.0.0.1',bindings:{require:async()=>binding,valid:()=>true}});
+  registerMetaOntoOSCharts({effect:(run:()=>unknown)=>run(),tools:{register:(tool:any)=>tools.set(tool.name,tool)}},{config:{origin:`http://127.0.0.1:${(server.address() as any).port}`,token:'fixture',workspaceId},origin:'http://127.0.0.1',bindings:{require:async()=>binding,valid:()=>true}});
   return await tools.get('metaontoos_object_instances').execute({objectIds:['orders']},{agent:{id:'fixture'},signal:new AbortController().signal});
  }finally{await new Promise<void>((resolve,reject)=>server.close(error=>error?reject(error):resolve()));}
 }
@@ -207,7 +214,7 @@ test('manual bindings read five persisted rows in draft/local/releases with empt
    const next=structuredClone(saved.model),source=(next.sources as any[])[0];source.mode='file';source.assetRef={...ref,dataSetId:partialId,sheet:''};source.entities[0].assetRef={...ref,dataSetId:partialId};
    saved=await repo.saveModel(next,saved.revision);
    const baseline=await repo.preview({objectId:'orders',mode:'local'});
-   assert.equal((await summarizePreview(saved,baseline)).objects[0].data.totalRows,3,'positive control uses the real tool and current binding');
+   assert.equal((await summarizePreview(saved,baseline,config.workspaceId)).objects[0].data.totalRows,3,'positive control uses the real tool and current binding');
    const receiptFile={...local.localData!.files[0],taskId:'receipt-task',tableSheets:['CSV'],textBlockIds:[]};
    await repo.withRecognitionTransaction(async tx=>{
     await tx.execute(sql`insert into metaontoos_ontology.recognition_tasks(workspace_id,id,revision,payload) values(${config.workspaceId},'receipt-task',0,'{}')`);
@@ -219,7 +226,7 @@ test('manual bindings read five persisted rows in draft/local/releases with empt
    for(const mode of ['local','published'] as const){
     const preview=await repo.preview({objectId:'orders',mode,...(mode==='published'?{version:'3.0'}:{})});
     assert.deepEqual(preview.localData!.files.map(file=>file.tables[0].dataRowCount).sort(),[3,5]);
-    assert.equal((await summarizePreview(saved,preview)).objects[0].data.totalRows,null,mode);
+    assert.equal((await summarizePreview(saved,preview,config.workspaceId)).objects[0].data.totalRows,null,mode);
     assert.equal(preview.localData!.boundDataComplete,false,mode);
     await repo.withBoundObjectReader({objectId:'orders',mode:mode==='local'?'draft':'published',version:mode==='published'?'3.0':undefined},async reader=>{assert.equal((await reader.scan({maxRows:10},async()=>{})).totalRows,3);});
    }
