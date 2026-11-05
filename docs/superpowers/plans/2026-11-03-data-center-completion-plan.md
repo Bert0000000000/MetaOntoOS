@@ -572,7 +572,7 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 
 **提交：** `fb71a564`（配置）、`154f84fe`（评估/指标/告警）、`e361e3e8`（工作台）、`f6f91ecc`（文档）。**PR #28** 待合并；CI 待账单恢复。
 
-### R4a（2026-11-05，分支 `feat/r4a-data-operations-entry`，PR 待开；CI 待账单恢复）
+### R4a（2026-11-05，PR #29；CI 待账单恢复）
 
 **分支：** `feat/r4a-data-operations-entry`（基线 `main` = `0d4b3e37`）。范围：T4.2 数据运算独立工作区入口（与六工作区口径一致，不新建平行目录）；**纯前端**，不改后端、宿主白名单或迁移。计算定义/指标语义层/结果数据集留 R4b 及后续。
 

@@ -1,7 +1,7 @@
 # R4a 数据运算工作区入口（T4.2，纯前端，无迁移）
 
 日期：2026-11-05
-分支：`feat/r4a-data-operations-entry`（基线 `main` = `0d4b3e37`）
+分支：`feat/r4a-data-operations-entry`（基线 `main` = `0d4b3e37`）；PR：<https://github.com/Bert0000000000/MetaOntoOS/pull/29>
 范围：数据中心的“数据运算”独立工作区入口，覆盖只读列式快照的列表、来源过滤与筛选/排序/聚合查询。
 本文记录真实实现、实际运行输出与仍然存在的边界；未验证的内容不作为生产就绪证据。
 
