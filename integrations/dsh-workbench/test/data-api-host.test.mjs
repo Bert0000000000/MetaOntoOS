@@ -129,6 +129,8 @@ test('integration routes forward exact business requests with only the host toke
   ['/integration/datasets/'+dataset,'GET'],['/integration/datasets/'+dataset,'PUT',{...datasetInput,revision:1}],
   ['/integration/datasets/'+dataset+'/runs','POST',{requestId,revision:1,kind:'sync'}],
   ['/integration/datasets/'+dataset+'/rows?runId='+run+'&page=2&pageSize=100','GET'],
+  ['/integration/datasets/'+dataset+'/quality-checks','GET'],
+  ['/integration/datasets/'+dataset+'/quality-checks','POST',{revision:1}],
   ['/integration/runs?page=1&pageSize=20&datasetId='+dataset+'&status=succeeded','GET'],
   ['/integration/runs/'+run,'GET'],['/integration/runs/'+run+'/cancel','POST',{revision:1}],['/integration/runs/'+run+'/resume','POST',{revision:1}],
   ['/integration/imports','POST',{requestId,files:[{name:'orders.csv',base64:Buffer.from('id\nA1').toString('base64')}]}],
@@ -177,8 +179,8 @@ test('integration run list accepts only bounded dataset and status scope',async 
 });
 test('integration rejects unsupported methods, identities and paths before any upstream request',async t=>{
  const f=await fixture(t);
- for(const [path,method]of [['/integration/sources','DELETE'],['/integration/sources/'+source,'GET'],['/integration/sources/'+source+'/inspect','GET'],['/integration/datasets/'+dataset+'/runs','GET'],['/integration/datasets/'+dataset+'/rows','POST'],['/integration/runs/'+run,'PUT'],['/integration/runs/'+run+'/resume','GET'],['/integration/imports','GET']])assert.equal((await f.send(path,method,method==='GET'?undefined:{})).status,405,method+' '+path);
- for(const path of ['/integration','/integration/','/integration/sources/not-a-uuid','/integration/sources/'+source+'/rows','/integration/datasets/'+dataset.toUpperCase(),'/integration/datasets/'+table,'/integration/runs/'+dataset,'/integration/imports/','/integration/proxy?url=https://attacker.test'])assert.equal((await f.get(path)).status,404,path);
+ for(const [path,method]of [['/integration/sources','DELETE'],['/integration/sources/'+source,'GET'],['/integration/sources/'+source+'/inspect','GET'],['/integration/datasets/'+dataset+'/runs','GET'],['/integration/datasets/'+dataset+'/rows','POST'],['/integration/datasets/'+dataset+'/quality-checks','PUT'],['/integration/runs/'+run,'PUT'],['/integration/runs/'+run+'/resume','GET'],['/integration/imports','GET']])assert.equal((await f.send(path,method,method==='GET'?undefined:{})).status,405,method+' '+path);
+ for(const path of ['/integration','/integration/','/integration/sources/not-a-uuid','/integration/sources/'+source+'/rows','/integration/datasets/'+dataset.toUpperCase(),'/integration/datasets/'+table,'/integration/datasets/'+dataset+'/quality-checks/extra','/integration/runs/'+dataset,'/integration/imports/','/integration/proxy?url=https://attacker.test'])assert.equal((await f.get(path)).status,404,path);
  for(const path of ['/%69ntegration/sources','/integration/sources/%31'+source.slice(1),'/integration/datasets/'+dataset+'%2fruns'])assert.equal((await f.get(path)).status,400,path);
  for(const header of ['X-Account-Id','X-User-Id','X-Workspace-Id','X-Operator-Id','X-Principal-Id','X-Tenant-Id','X-Role','X-Forwarded-Host','Forwarded'])assert.equal((await f.get('/integration/sources',{[header]:'spoof'})).status,400,header);
  for(const identity of ['workspaceId','workspace_id','accountId','userId','operatorId','principalId','tenantId','role','roles','identity','capabilities'])assert.equal((await f.send('/integration/sources','POST',{...sourceInput,[identity]:'spoof'})).status,400,identity);
@@ -193,8 +195,9 @@ test('integration permits only unique row runId and positive bounded page querie
  const f=await fixture(t),rows='/integration/datasets/'+dataset+'/rows';
  const queries=['?workspaceId=other','?operatorId=spoof','?runId=not-uuid','?runId='+run+'&runId='+run,'?runId='+run+'&%72unId='+run,'?page=0','?page=-1','?page=01','?page=1.5','?page=1e2','?page=9007199254740992','?pageSize=101','?pageSize=0','?pageSize=01','?page=1&page=2','?search=orders','?page=1%0A','?runId=%FF','?page=%'];
  for(const query of queries)assert.equal((await f.get(rows+query)).status,400,query);
- for(const path of ['/integration/sources?','/integration/sources?page=1','/integration/datasets?runId='+run,'/integration/datasets/'+dataset+'?page=1','/integration/runs/'+run+'?page=1'])assert.equal((await f.get(path)).status,400,path);
+ for(const path of ['/integration/sources?','/integration/sources?page=1','/integration/datasets?runId='+run,'/integration/datasets/'+dataset+'?page=1','/integration/datasets/'+dataset+'/quality-checks?revision=1','/integration/runs/'+run+'?page=1'])assert.equal((await f.get(path)).status,400,path);
  assert.equal((await f.send('/integration/sources?requestId='+requestId,'POST',sourceInput)).status,400);
+ assert.equal((await f.send('/integration/datasets/'+dataset+'/quality-checks?revision=1','POST',{revision:1})).status,400);
  assert.equal(f.seen.length,0);
  for(const query of ['','?runId='+run,'?page=1000001&pageSize=100','?page=9007199254740991&pageSize=1'])assert.equal((await f.get(rows+query)).status,200,query);
 });

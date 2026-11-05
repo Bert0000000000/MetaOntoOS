@@ -3,7 +3,7 @@ import {sql} from 'drizzle-orm';
 import type {RuntimeConfig} from '../config.ts';
 import {DomainError} from '../ontology/domain.ts';
 import {checkCredential} from '../shared/domain.ts';
-import type {DataContractComparison,DataDatasetContract,DataDatasetDetail,DataDatasetInput,DataHttpSourceInput,DataIncrementalConfig,DataSourceInspection,DataFileImportInput,DataFileImportResult,DataSourceList,DataHttpSource,DataPostgresSourceInput,DataPostgresSourceList,DataPostgresSource,DataPostgresSelection,DataPostgresTable} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
+import type {DataContractComparison,DataDatasetContract,DataDatasetDetail,DataDatasetInput,DataHttpSourceInput,DataIncrementalConfig,DataQualityCheck,DataQualityCheckResult,DataQualityPolicy,DataQualityRule,DataSourceInspection,DataFileImportInput,DataFileImportResult,DataSourceList,DataHttpSource,DataPostgresSourceInput,DataPostgresSourceList,DataPostgresSource,DataPostgresSelection,DataPostgresTable} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
 import {parseRecognitionFiles} from '../recognition/parser.ts';
 import {persistParsedData,boundedRecognitionFile,storedDataSet,parsedDataSetId} from './file-store.ts';
 import {assetIdentity,rowsQuery,visibleColumns,projectRows,dataPermission} from './domain.ts';
@@ -11,13 +11,24 @@ import {validateSourceInput,validateDatasetInput} from './http-domain.ts';
 import {validatePostgresSourceInput,validatePostgresSelection,postgresFieldColumns} from './postgres-domain.ts';
 import {connectorCatalog,connectorCapability,connectorRef,sourceCapability,sourceConnectorType} from './connector-capabilities.ts';
 import {datasetSchemaSnapshot,validateIncrementalConfig} from './postgres-incremental.ts';
-import {advanceContract,compareContract,contractHistoryAfter,createContract,describeContractChanges,fieldsSnapshot,postgresSnapshot,schemaSnapshot,type DataContractSnapshot} from './dataset-contract.ts';
+import {advanceContract,compareContract,contractHistoryAfter,createContract,datasetStructureSnapshot,describeContractChanges,fieldsSnapshot,postgresSnapshot,schemaSnapshot,type DataContractSnapshot} from './dataset-contract.ts';
+import {QUALITY_CHECK_BYTES,compareQualityChecks,enabledQualityRules,evaluateQualityRules,qualityCheckSize,qualityReferenceValues,qualityRulesVersion,validateQualityColumns,validateQualityRulesShape,type QualityRow} from './dataset-quality.ts';
 import {IntegrationStore,type IntegrationConnection} from './integration-store.ts';
 import {assertHttpCredentialScope} from './integration-access.ts';
 import type {VerifiedIdentity} from '../identity/service.ts';
 import type {PersistedCurrentSessionEvidence} from '../identity/current-session.ts';
 import {dataSessionEvidence} from './integration-session.ts';
-import {integrationHash,integrationObject,integrationUuid,integrationDatasetId,integrationRevision,integrationConflict,integrationInvalid,newDatasetId,integrationRecords as rows,sourceView,datasetView,runView,storedDatasetInput,type SourceRow,type DatasetRow,type DatasetPayload,type RunRow,type ScheduleState,datasetSchedules} from './integration-records.ts';
+import {integrationHash,integrationObject,integrationUuid,integrationDatasetId,integrationRevision,integrationConflict,integrationInvalid,newDatasetId,integrationRecords as rows,integrationLimits,sourceView,datasetView,runView,storedDatasetInput,type SourceRow,type DatasetRow,type DatasetPayload,type RunRow,type ScheduleState,datasetSchedules} from './integration-records.ts';
+
+/** Contract ids are JSON Pointers for HTTP datasets and column names for PostgreSQL datasets. */
+function runFieldIndex(run:RunRow):Map<string,number>{
+  const postgres=Boolean(run.snapshot.postgres)||sourceConnectorType(run.snapshot.source)==='postgresql',index=new Map<string,number>();
+  run.snapshot.fields.forEach((field,position)=>{
+    if(postgres){if(!field.path.startsWith('/')||field.path.slice(1).includes('/'))return;index.set(field.path.slice(1).replace(/~1/g,'/').replace(/~0/g,'~'),position);}
+    else index.set(field.path===''?'(root)':field.path,position);
+  });
+  return index;
+}
 
 export class DataIntegrationRepository extends IntegrationStore {
  constructor(config:RuntimeConfig,connection?:IntegrationConnection,session?:PersistedCurrentSessionEvidence){super(config,connection,session);}
@@ -117,8 +128,9 @@ export class DataIntegrationRepository extends IntegrationStore {
    const candidate={source_id:input.sourceId,payload:input} as DatasetRow;const admitted=await this.admission(tx,state,candidate),connector=this.connectorDatasetAdmission(admitted.source,input);
    const [count]=rows<{n:number}>(await tx.execute(sql`select count(*)::int as n from metaontoos_data.integration_datasets where workspace_id=${this.config.workspaceId}`));if(count!.n>=200)throw new DomainError('当前工作区接口数据集数量已达上限。',422,'DATA_DATASET_LIMIT');
    const now=new Date().toISOString(),policy=input.contract?.compatPolicy??'strict';
-   const contract=createContract(connector.table?postgresSnapshot(connector.table):fieldsSnapshot(input.fields),policy,now);
-   const payload:DatasetPayload={...storedDatasetInput(input),...(connector.incremental?{incremental:connector.incremental}:{}),...(connector.table?{schema:datasetSchemaSnapshot(connector.table)}:{}),contract,contractHistory:[],contractCheck:{result:'UNCHANGED',changes:[],checkedAt:now,contractVersion:contract.version,policy,source:'create'}};
+   const structure=connector.table?postgresSnapshot(connector.table):fieldsSnapshot(input.fields);
+   const contract=createContract(structure,policy,now),quality=await this.qualityConfig(tx,input,undefined,structure);
+   const payload:DatasetPayload={...storedDatasetInput(input),qualityRules:quality.rules,qualityPolicy:quality.policy,...(connector.incremental?{incremental:connector.incremental}:{}),...(connector.table?{schema:datasetSchemaSnapshot(connector.table)}:{}),contract,contractHistory:[],contractCheck:{result:'UNCHANGED',changes:[],checkedAt:now,contractVersion:contract.version,policy,source:'create'}};
    const id=newDatasetId();await tx.execute(sql`insert into metaontoos_data.integration_datasets(workspace_id,id,source_id,creation_request_id,creation_fingerprint,payload) values(${this.config.workspaceId},${id},${input.sourceId}::uuid,${requestId}::uuid,${fingerprint},${JSON.stringify(payload)}::jsonb)`);return this.detailInTransaction(tx,state,await this.dataset(tx,id));
   },true);
  }
@@ -132,9 +144,105 @@ export class DataIntegrationRepository extends IntegrationStore {
    const checkpoint=sameCheckpointScope?old.payload.checkpoint:undefined;
    const schema=connector.table?datasetSchemaSnapshot(connector.table):old.payload.schema;
    const contractState=this.contractState(old,input,connector.table??null,new Date().toISOString());
-   const payload:DatasetPayload={...storedDatasetInput(input),...(connector.incremental?{incremental:connector.incremental}:{}),...(schema?{schema}:{}),...(checkpoint?{checkpoint}:{}),contract:contractState.contract,contractHistory:contractState.history,contractCheck:contractState.check};
+   const structure=this.structureSnapshot(old,input,connector.table??null),quality=await this.qualityConfig(tx,input,old,structure);
+   // The last evaluation is kept as evidence; its rule/structure version marks it stale after a change.
+   const payload:DatasetPayload={...storedDatasetInput(input),qualityRules:quality.rules,qualityPolicy:quality.policy,...(old.payload.qualityCheck?{qualityCheck:old.payload.qualityCheck}:{}),...(connector.incremental?{incremental:connector.incremental}:{}),...(schema?{schema}:{}),...(checkpoint?{checkpoint}:{}),contract:contractState.contract,contractHistory:contractState.history,contractCheck:contractState.check};
    await tx.execute(sql`update metaontoos_data.integration_datasets set payload=${JSON.stringify(payload)}::jsonb,revision=revision+1,updated_at=now() where workspace_id=${this.config.workspaceId} and id=${id} and revision=${revision}`);return this.detailInTransaction(tx,state,await this.dataset(tx,id));
   },true);
+ }
+ /**
+  * Shape validation happened in the request parser. Column existence, range type compatibility and
+  * reference targets are checked here against the structure this save would publish. A `block`
+  * policy without an enabled rule would be a gate that can never be evaluated, so it is rejected.
+  */
+ private async qualityConfig(tx:Parameters<Parameters<IntegrationStore['transaction']>[1]>[0],input:DataDatasetInput,old:DatasetRow|undefined,structure:DataContractSnapshot):Promise<{rules:DataQualityRule[];policy:DataQualityPolicy}>{
+  const rules=input.qualityRules??old?.payload.qualityRules??[],policy=input.qualityPolicy??old?.payload.qualityPolicy??'off';
+  validateQualityColumns(rules,structure.columns);
+  if(policy==='block'&&!enabledQualityRules(rules).length)throw new DomainError('质量策略 block 需要至少一条启用的质量规则。',422,'QUALITY_RULES_REQUIRED');
+  const targets=[...new Set(rules.filter(rule=>rule.type==='reference').map(rule=>rule.params.datasetId!))];
+  for(const targetId of targets){
+   let columns:DataContractSnapshot['columns'];
+   if(old?.id===targetId)columns=structure.columns;
+   else{
+    let target:DatasetRow;
+    try{target=await this.dataset(tx,targetId);}catch(error){if(error instanceof DomainError&&error.status===404)throw new DomainError('质量规则引用的目标数据集不存在或不在当前工作区。',422,'QUALITY_REFERENCE_UNAVAILABLE');throw error;}
+    if(target.payload.status!=='active')throw new DomainError('质量规则引用的目标数据集已停用。',422,'QUALITY_REFERENCE_UNAVAILABLE');
+    columns=datasetStructureSnapshot(target.payload).columns;
+   }
+   const known=new Set(columns.map(column=>column.id));
+   for(const rule of rules)if(rule.type==='reference'&&rule.params.datasetId===targetId)
+    for(const id of rule.params.columnIds!)if(!known.has(id))throw new DomainError('质量规则引用的目标列不存在：'+id+'。',422,'QUALITY_REFERENCE_UNAVAILABLE');
+  }
+  return {rules,policy};
+ }
+ /** Every committed row of the materialized version, bounded exactly like the row reader. */
+ private async committedQualityRows(tx:Parameters<Parameters<IntegrationStore['transaction']>[1]>[0],runId:string):Promise<QualityRow[]>{
+  return rows<QualityRow>(await tx.execute(sql`with recursive chain(id,base) as (select id,(checkpoint->>'baseRunId')::uuid from metaontoos_data.integration_runs where workspace_id=${this.config.workspaceId} and id=${runId}::uuid union all select r.id,(r.checkpoint->>'baseRunId')::uuid from metaontoos_data.integration_runs r join chain c on r.id=c.base where r.workspace_id=${this.config.workspaceId}) select row_index as row,values from metaontoos_data.integration_run_rows where workspace_id=${this.config.workspaceId} and run_id in (select id from chain) order by row_index limit ${integrationLimits.rows}`));
+ }
+ /** The same usable-version rules as the row reader: only a complete successful run is evaluated. */
+ private async qualityRun(tx:Parameters<Parameters<IntegrationStore['transaction']>[1]>[0],dataset:DatasetRow):Promise<{run:RunRow;rows:QualityRow[];index:Map<string,number>}>{
+  const runId=dataset.payload.mode==='copy'?dataset.current_run_id:dataset.last_query_run_id;
+  if(!runId)throw new DomainError('尚未取得数据，请先执行同步或查询后再评估质量。',409,'QUALITY_RUN_REQUIRED');
+  const run=await this.run(tx,runId);
+  if(run.dataset_id!==dataset.id||run.status!=='succeeded'||!run.complete)throw new DomainError('当前可用版本不是完整成功的运行结果，不能用于质量评估。',409,'QUALITY_RUN_UNAVAILABLE');
+  const rows=await this.committedQualityRows(tx,run.id),width=run.snapshot.fields.length;
+  if(rows.length!==run.row_count||rows.some(row=>!Array.isArray(row.values)||row.values.length!==width))throw new DomainError('运行记录的行数或列数与运行证据不一致，未执行质量评估。',409,'QUALITY_RUN_UNAVAILABLE');
+  return {run,rows,index:runFieldIndex(run)};
+ }
+ private async qualityReference(tx:Parameters<Parameters<IntegrationStore['transaction']>[1]>[0],rule:DataQualityRule):Promise<{values:Set<string>}>{
+  const fallback=()=>new DomainError('质量规则的引用目标不可用：目标数据集、可用版本或目标列缺失。',409,'QUALITY_REFERENCE_UNAVAILABLE');
+  let target:DatasetRow;
+  try{target=await this.dataset(tx,rule.params.datasetId!);}catch(error){if(error instanceof DomainError&&error.status===404)throw fallback();throw error;}
+  if(target.payload.status!=='active')throw fallback();
+  const {rows,index}=await this.qualityRun(tx,target);
+  const positions=rule.params.columnIds!.map(id=>index.get(id));
+  if(positions.some(position=>position===undefined))throw fallback();
+  return {values:qualityReferenceValues(rows,positions as number[])};
+ }
+ /**
+  * Evaluate every enabled rule against all committed rows of the current usable version and replace
+  * the last `qualityCheck`. The dataset revision advances under CAS so a concurrent save cannot be
+  * silently overwritten; no business data is modified.
+  */
+ runQualityCheck(id:string,value:unknown):Promise<DataQualityCheckResult>{
+  integrationDatasetId(id);const input=integrationObject(value,['revision']),revision=integrationRevision(input.revision);
+  return this.transaction('write',async(tx,state)=>{
+   const dataset=await this.dataset(tx,id,true);
+   if(Number(dataset.revision)!==revision)integrationConflict();
+   const structure=datasetStructureSnapshot(dataset.payload),rules=validateQualityRulesShape(dataset.payload.qualityRules??[]);
+   validateQualityColumns(rules,structure.columns);
+   const enabled=enabledQualityRules(rules);
+   if(!enabled.length)throw new DomainError('没有启用的质量规则，未执行评估；不能把空规则报告为通过。',422,'QUALITY_RULES_EMPTY');
+   const current=await this.qualityRun(tx,dataset);
+   for(const rule of enabled)for(const columnId of rule.columnIds)if(!current.index.has(columnId))throw new DomainError('质量规则引用的列不在当前可用版本中，未执行评估。',409,'QUALITY_RUN_STRUCTURE_MISMATCH');
+   const references=new Map<string,{values:Set<string>}>();
+   for(const rule of enabled)if(rule.type==='reference')references.set(rule.id,await this.qualityReference(tx,rule));
+   const evaluation=evaluateQualityRules(enabled,current.rows,current.index,references);
+   const structureVersion=dataset.payload.contract?.version??0,check:DataQualityCheck={
+    status:evaluation.failed?'failed':'passed',evaluatedAt:new Date().toISOString(),runId:current.run.id,
+    scope:'all-committed-rows',rowCount:current.rows.length,structureVersion,ruleVersion:qualityRulesVersion(rules),
+    ruleCount:enabled.length,issueCount:evaluation.issueCount,truncated:evaluation.truncated,rules:evaluation.rules,
+    comparison:compareQualityChecks(dataset.payload.qualityCheck,evaluation),
+   };
+   let bounded=check;
+   if(qualityCheckSize(bounded)>QUALITY_CHECK_BYTES){
+    // The counts and per-rule status stay authoritative; only the stored issue sample shrinks.
+    bounded={...bounded,truncated:true,rules:bounded.rules.map(rule=>({...rule,issues:[]}))};
+    if(qualityCheckSize(bounded)>QUALITY_CHECK_BYTES)throw new DomainError('质量评估结果超过 50 KiB，无法保存；请减少启用规则或缩小规则范围。',422,'QUALITY_CHECK_TOO_LARGE');
+   }
+   const payload:DatasetPayload={...dataset.payload,qualityRules:rules,qualityPolicy:dataset.payload.qualityPolicy??'off',qualityCheck:bounded};
+   const [updated]=rows<DatasetRow>(await tx.execute(sql`update metaontoos_data.integration_datasets set payload=${JSON.stringify(payload)}::jsonb,revision=revision+1,updated_at=now() where workspace_id=${this.config.workspaceId} and id=${id} and revision=${revision} returning *`));
+   if(!updated)integrationConflict();
+   return {...bounded,datasetRevision:Number(updated.revision)};
+  },true);
+ }
+ latestQualityCheck(id:string):Promise<DataQualityCheckResult>{
+  integrationDatasetId(id);
+  return this.transaction('read',async tx=>{
+   const dataset=await this.dataset(tx,id),check=dataset.payload.qualityCheck;
+   if(!check)throw new DomainError('数据集尚未完成质量评估。',404,'QUALITY_CHECK_NOT_FOUND');
+   return {...check,datasetRevision:Number(dataset.revision)};
+  });
  }
  /** The structure this save would publish; a stopped dataset keeps its pinned baseline when possible. */
  private structureSnapshot(old:DatasetRow,input:DataDatasetInput,table:DataPostgresTable|null):DataContractSnapshot{
