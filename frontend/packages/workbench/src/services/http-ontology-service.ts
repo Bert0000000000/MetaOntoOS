@@ -4,6 +4,7 @@ import type { OntologyModelingService,PublicationCheck,DataPreviewResult,Modelin
 import { validateOntologyModel, ONTOLOGY_STORAGE_KEY } from './ontology-service.ts';
 import { definitionCollections } from '../contracts/ontology-modeling.ts';
 import { DRAFT_SEMANTIC_VERSION,formalObjectReleases } from './object-publication.ts';
+import {normalizeOntologyModel} from './modeling-helpers.ts';
 import {validLocalSourceResult} from './local-source-response.ts';
 import {validLocalPreviewPage} from './local-preview-pagination.ts';
 
@@ -13,8 +14,9 @@ export interface HttpOntologyOptions {
 }
 const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value && typeof value === 'object' && !Array.isArray(value));
 function snapshot(value: unknown): OntologySnapshot {
-  if (!isRecord(value) || value.schemaVersion !== 1 || !Number.isSafeInteger(value.revision) || Number(value.revision) < 0 || value.source !== 'database' || typeof value.updatedAt !== 'string' || !Number.isFinite(Date.parse(value.updatedAt)) || validateOntologyModel(value.model as OntologyModel).length) throw new Error('业务服务返回的模型快照无效，无法确认持久化结果。');
-  return value as unknown as OntologySnapshot;
+  const candidate = isRecord(value) && isRecord(value.model) ? {...value, model: normalizeOntologyModel(value.model as OntologyModel)} : value;
+  if (!isRecord(candidate) || candidate.schemaVersion !== 1 || !Number.isSafeInteger(candidate.revision) || Number(candidate.revision) < 0 || candidate.source !== 'database' || typeof candidate.updatedAt !== 'string' || !Number.isFinite(Date.parse(candidate.updatedAt)) || validateOntologyModel(candidate.model as OntologyModel).length) throw new Error('业务服务返回的模型快照无效，无法确认持久化结果。');
+  return candidate as unknown as OntologySnapshot;
 }
 function publication(value: unknown): KernelPublication {
   if (!isRecord(value) || value.published !== true || typeof value.already !== 'boolean' || typeof value.modelId !== 'string' || !value.modelId || typeof value.version !== 'string' || !value.version || !Number.isSafeInteger(value.revision) || Number(value.revision) < 0 || typeof value.digest !== 'string' || !/^[a-f0-9]{64}$/.test(value.digest)) throw new Error('业务服务返回的发布结果无效，请重新读取。');
@@ -124,15 +126,15 @@ function contains(actual:unknown,expected:unknown):boolean {
 }
 function commandReadback(command:ModelingCommand,model:OntologyModel):boolean {
   switch(command.type){
-    case 'save-definition':return contains(model.working[command.collection].find(d=>d.id===command.definition.id),command.definition);
-    case 'delete-definition':return !model.working[command.collection].some(d=>d.id===command.id);
+    case 'save-definition':return contains((model.working[command.collection]??[]).find(d=>d.id===command.definition.id),command.definition);
+    case 'delete-definition':return !(model.working[command.collection]??[]).some(d=>d.id===command.id);
     case 'save-semantic':return contains(model.semantics.items.find(i=>i.id===command.id)?.draft,command.draft)&&(!command.objectId||model.working.objects.find(object=>object.id===command.objectId)?.semanticRefs.some(pin=>pin.semanticId===command.id&&pin.version===DRAFT_SEMANTIC_VERSION)===true);
     case 'delete-semantic':return !model.semantics.items.find(i=>i.id===command.id)?.draft;
     case 'set-semantic-deprecated':return model.semantics.items.find(i=>i.id===command.id)?.deprecated===command.deprecated;
     case 'publish-object':return formalObjectReleases(model,command.objectId).some(r=>r.version===command.version&&r.scope===command.scope&&r.note===command.changeNote);
     case 'restore-object-release':{
       const release=formalObjectReleases(model,command.objectId).find(r=>r.version===command.version);
-      return Boolean(release&&!release.deleted&&definitionCollections.every(collection=>contains(model.working[collection].filter(item=>collection==='objects'?item.id===command.objectId:collection==='relations'?item.from===command.objectId:item.objectId===command.objectId),release.snapshot[collection])));
+      return Boolean(release&&!release.deleted&&definitionCollections.every(collection=>contains((model.working[collection]??[]).filter(item=>collection==='objects'?item.id===command.objectId:collection==='relations'?item.from===command.objectId:item.objectId===command.objectId),release.snapshot[collection])));
     }
     case 'publish-semantic':case 'publish-model':case 'restore-release':return false;
     default:return false;

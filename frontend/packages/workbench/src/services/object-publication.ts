@@ -1,6 +1,6 @@
 import type {OntologyModel,OntologyObjectReleaseSnapshot,OntologyRelease} from '../contracts/ontology.ts';
 import {definitionCollections} from '../contracts/ontology-modeling.ts';
-import {formalReleases,isRecord,modelDiff,records} from './modeling-helpers.ts';
+import {formalReleases,isRecord,modelDiff,normalizeOntologyModel,records} from './modeling-helpers.ts';
 
 /** A reference to a durable semantic draft, never a separately published version. */
 export const DRAFT_SEMANTIC_VERSION='__draft__';
@@ -43,9 +43,14 @@ export function semanticPinsOf(value:unknown):SemanticPin[]{
 }
 /** Extract one object's draft. Referenced objects contribute labels, never their definitions. */
 export function objectDraftSnapshot(model:OntologyModel,objectId:string):OntologyObjectReleaseSnapshot|null{
+  model=normalizeOntologyModel(model);
   const owner=model.working.objects.find(object=>object.id===objectId);if(!owner)return null;
   const selected:Record<string,unknown>={objects:[structuredClone(owner)]};
-  for(const key of definitionCollections)if(key!=='objects')selected[key]=structuredClone(model.working[key].filter(item=>key==='relations'?item.from===objectId:item.objectId===objectId));
+  for(const key of definitionCollections)if(key!=='objects'){
+    const collection=model.working[key];
+    if(!Array.isArray(collection))continue;
+    selected[key]=structuredClone(collection.filter(item=>key==='relations'?item.from===objectId:item.objectId===objectId));
+  }
   const external=new Set<string>();
   function references(value:unknown){
     if(Array.isArray(value)){value.forEach(references);return;}
