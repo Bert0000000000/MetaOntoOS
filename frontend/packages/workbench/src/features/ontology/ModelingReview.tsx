@@ -3,7 +3,7 @@ import type { ModelingDiff,PublicationCheck } from '../../contracts/ontology-mod
 import type { OntologyModel } from '../../contracts/ontology.ts';
 import { isRecord } from '../../services/modeling-helpers.ts';
 import { DRAFT_SEMANTIC_VERSION,formalObjectReleases } from '../../services/object-publication.ts';
-import { displayValue } from './ModelingPreview';
+const displayValue=(v:unknown):string=>v===null?'空值':v===undefined?'未提供':typeof v==='object'?JSON.stringify(v):String(v);
 function readableDefinition(value:unknown,model?:OntologyModel):unknown{
   if(value===DRAFT_SEMANTIC_VERSION)return '草稿（随本体发布）';
   if(typeof value==='string'&&value.startsWith('ontology:')){
