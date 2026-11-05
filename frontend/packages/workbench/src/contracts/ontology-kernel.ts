@@ -11,7 +11,10 @@ export type ModelRecord={definition:ModelDefinition;revision:number;status:'draf
 export type ModelDirectoryQuery={page?:number;pageSize?:number;dataRevision?:string};
 export type ModelDirectory={engine:'neo4j';dataRevision:string;authorizationRevision:string;items:Array<ModelRef&{revision:number;status:ModelRecord['status'];active:boolean}>;pagination:{page:number;pageSize:number;total:number;totalPages:number}};
 export type ModelCheck={model:ModelRef;revision:number;status:ModelRecord['status'];valid:boolean;issues:Array<{code:string}>};
-export type ModelCommand={operationId:string;expectedRevision:number}&({kind:'saveModel';payload:ModelDefinition}|{kind:'publishModel';payload:ModelKey}|{kind:'activateModel';payload:ModelKey});
+/** Recognition candidate decisions are model-change requests; publication stays a separate command. */
+export type AdoptionCandidateDecision={candidateId:string;decision:'adopt'|'skip';mode?:'create'|'link-existing'};
+export type AdoptRecognitionCandidatesPayload={modelId:string;taskId:string;expectedModelRevision:number;candidates:AdoptionCandidateDecision[]};
+export type ModelCommand={operationId:string;expectedRevision:number}&({kind:'saveModel';payload:ModelDefinition}|{kind:'publishModel';payload:ModelKey}|{kind:'activateModel';payload:ModelKey}|{kind:'adoptRecognitionCandidates';payload:AdoptRecognitionCandidatesPayload});
 export type ModelReceipt={kind:ModelCommand['kind'];entityId:string;revision:number};
 export type ModelCommandResult={state:'committed';operationId:string;receipt:ModelReceipt}|{state:'rejected';operationId:string;code:string}|{state:'conflict';operationId:string;code:string;actualRevision?:number}|{state:'unknown';operationId:string;reconciliationRequired:true};
 export type ModelOperation={operationId:string;principalId:string;digest:string;result:Extract<ModelCommandResult,{state:'committed'}>};

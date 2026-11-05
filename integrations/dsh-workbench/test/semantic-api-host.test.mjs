@@ -31,6 +31,17 @@ test('kernel commands require same-origin bounded exact envelopes and retain unk
  assert.equal((await f.post(command,{Origin:''})).status,403);assert.equal(f.seen.length,1);
  f.respond(200,'{"value":"'+'x'.repeat(2*1024*1024)+'"}');assert.equal((await f.get('/status')).status,502);
 });
+test('kernel adoption command is whitelisted and its receipt must name the recognition task',async t=>{
+ const f=await fixture(t);
+ const command={operationId:'adopt-op',expectedRevision:3,kind:'adoptRecognitionCandidates',payload:{modelId:'m',taskId:'task-1',expectedModelRevision:3,candidates:[{candidateId:'c1',decision:'adopt',mode:'create'},{candidateId:'c2',decision:'skip'}]}};
+ const receipt={state:'committed',operationId:'adopt-op',receipt:{kind:'adoptRecognitionCandidates',entityId:'task-1',revision:10}};
+ f.respond(200,JSON.stringify(receipt));const ok=await f.post(command);assert.equal(ok.status,200);assert.deepEqual(await ok.json(),receipt);assert.deepEqual(JSON.parse(f.seen.at(-1).body),command);
+ // A committed adoption receipt reports the recognition task and the internal outbox revision, not
+ // the model command's expectedRevision+1; a receipt naming another task is not trusted.
+ for(const bad of [{...receipt,receipt:{...receipt.receipt,entityId:'task-2'}},{...receipt,receipt:{...receipt.receipt,kind:'publishModel'}},{...receipt,receipt:{...receipt.receipt,revision:0}}]){
+  f.respond(200,JSON.stringify(bad));assert.deepEqual(await(await f.post(command)).json(),{state:'unknown',operationId:'adopt-op',reconciliationRequired:true});
+ }
+});
 test('semantic registration mounts both prefixes with existing connection guard',async()=>{const routes=[];await registerSemanticApiHost({connection:{requestRejection:()=>401},webServer:{port:56653,register:r=>{routes.push(r);}},effect:f=>f()},{config:null});assert.deepEqual(routes.map(r=>r.path),[prefix,kernel]);});
 
 test('mapping host routes are fixed, revision-only and validate original materialization receipts',async t=>{

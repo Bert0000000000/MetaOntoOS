@@ -32,7 +32,7 @@ export function semanticRequest(request:Pick<Request,'url'|'headers'>,kind:'none
 }
 export function semanticCommand(input:unknown):Omit<Command,'workspaceId'> {
  if(!input||typeof input!=='object'||Array.isArray(input))invalid();const value=input as Record<string,unknown>;
- if(Object.keys(value).length!==4||Object.keys(value).some(key=>!['operationId','expectedRevision','kind','payload'].includes(key))||typeof value.kind!=='string'||!['saveModel','publishModel','activateModel','putObject','putRelation'].includes(value.kind)||!Number.isSafeInteger(value.expectedRevision)||Number(value.expectedRevision)<0||Buffer.byteLength(JSON.stringify(value),'utf8')>256*1024)invalid();publicSemanticId(value.operationId);
+ if(Object.keys(value).length!==4||Object.keys(value).some(key=>!['operationId','expectedRevision','kind','payload'].includes(key))||typeof value.kind!=='string'||!['saveModel','publishModel','activateModel','adoptRecognitionCandidates','putObject','putRelation'].includes(value.kind)||!Number.isSafeInteger(value.expectedRevision)||Number(value.expectedRevision)<0||Buffer.byteLength(JSON.stringify(value),'utf8')>256*1024)invalid();publicSemanticId(value.operationId);
  const visit=(node:unknown)=>{if(!node||typeof node!=='object')return;for(const [key,item] of Object.entries(node)){
   if(['id','modelId','version','typeId','objectId','relationId','roleId'].includes(key))publicSemanticId(item);
   else if(key==='digest'&&(typeof item!=='string'||!/^[a-f0-9]{64}$/.test(item)))invalid();
@@ -40,6 +40,12 @@ export function semanticCommand(input:unknown):Omit<Command,'workspaceId'> {
   else if(key!=='values')visit(item);
  }};visit(value.payload);
  if(value.kind==='activateModel'&&(!value.payload||typeof value.payload!=='object'||Object.keys(value.payload).length!==2||!Object.hasOwn(value.payload,'modelId')||!Object.hasOwn(value.payload,'version')))invalid();
+ if(value.kind==='adoptRecognitionCandidates'){
+  // Envelope check only: semantic validation (closed decisions, unique candidates) lives in
+  // validation.adoptionCandidates, which the kernel service runs before the executor is called.
+  const p=value.payload;
+  if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).sort().join(',')!=='candidates,expectedModelRevision,modelId,taskId'||!Array.isArray((p as Record<string,unknown>).candidates)||((p as Record<string,unknown>).candidates as unknown[]).length<1)invalid();
+ }
  return value as Omit<Command,'workspaceId'>;
 }
 function modelCheckRevision(input:unknown):number {

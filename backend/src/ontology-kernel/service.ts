@@ -1,9 +1,9 @@
-import {KernelError,StoreOutcomeUnknown,type Actor,type Authorizer,type AuthorizationRequest,type Command,type CommandResult,type KernelStore,type KernelTransaction,type ModelKey,type ModelRef,type ObjectRecord,type Receipt} from './contracts.ts';
-import {canonicalDigest,fail,identifier,revision,shape,validateModel,validateObject,validateRelation} from './validation.ts';
+import {KernelError,StoreOutcomeUnknown,type Actor,type Authorizer,type AuthorizationRequest,type Command,type CommandResult,type KernelStore,type KernelTransaction,type ModelKey,type ModelRef,type ObjectRecord,type Receipt,type RecognitionAdoptionExecutor} from './contracts.ts';
+import {adoptionCandidates,canonicalDigest,fail,identifier,revision,shape,validateModel,validateObject,validateRelation} from './validation.ts';
 
 /** Trusted server code supplies both the actor and authorizer; this class is not an HTTP authentication layer. */
 export class OntologyKernelService {
-  constructor(private readonly store:KernelStore,private readonly authorizer:Authorizer){if(typeof authorizer!=='function')fail('AUTHORIZER_REQUIRED');}
+  constructor(private readonly store:KernelStore,private readonly authorizer:Authorizer,private readonly adoptionExecutor?:RecognitionAdoptionExecutor){if(typeof authorizer!=='function')fail('AUTHORIZER_REQUIRED');}
   private authorization(actor:Actor,workspaceId:string){
     identifier(actor?.principalId);identifier(workspaceId);
     const requests:AuthorizationRequest[]=[];let revision:string|undefined;
@@ -30,13 +30,25 @@ export class OntologyKernelService {
     try{
       canonicalDigest(input);shape(input,['workspaceId','operationId','expectedRevision','kind','payload']);const command=structuredClone(input);identifier(command.operationId);revision(command.expectedRevision);
       const principal={...actor},auth=this.authorization(principal,command.workspaceId);
-      const actions={saveModel:'model:write',publishModel:'model:publish',activateModel:'model:publish',putObject:'object:write',putRelation:'relation:write'} as const;
+      const actions={saveModel:'model:write',publishModel:'model:publish',activateModel:'model:publish',adoptRecognitionCandidates:'model:write',putObject:'object:write',putRelation:'relation:write'} as const;
+      // Adoption only enqueues a draft model change, so `model:write` is the correct authority;
+      // publication remains a separate `publishModel` action requiring `model:publish`.
       if(!Object.hasOwn(actions,command.kind))fail('INVALID_COMMAND');
-      const entityId=command.kind==='putObject'?command.payload.objectId:command.kind==='putRelation'?command.payload.relationId:command.payload.modelId;
-      identifier(entityId);await auth.check(actions[command.kind],entityId);
+      const entityId=command.kind==='putObject'?command.payload.objectId:command.kind==='putRelation'?command.payload.relationId:command.kind==='adoptRecognitionCandidates'?command.payload.taskId:command.payload.modelId;
+      identifier(entityId);await auth.check(actions[command.kind],command.kind==='adoptRecognitionCandidates'?command.payload.modelId:entityId);
       if(command.kind==='putObject'){for(const field of Object.keys(command.payload.values??{}))await auth.check('object:write',entityId,field);}
       if(command.kind==='putRelation'){if(!Array.isArray(command.payload.participants))fail('INVALID_PARTICIPANTS');for(const p of command.payload.participants){identifier(p.objectId);await auth.check('object:read',p.objectId);}}
       const digest=canonicalDigest(command);
+      if(command.kind==='adoptRecognitionCandidates'){
+        // The external executor owns the cross-store write (PostgreSQL outbox → kernel saveModel
+        // draft) and its operationId deduplication, so the kernel graph is never written here.
+        // Without a configured executor the command is rejected: there is no legacy fallback.
+        const payload=adoptionCandidates(command.payload);
+        if(!this.adoptionExecutor)throw new KernelError('RECOGNITION_ADOPTION_UNAVAILABLE','Adoption executor unavailable');
+        await auth.recheck();
+        const {receipt}=await this.adoptionExecutor.adopt({workspaceId:command.workspaceId,principalId:principal.principalId,operationId:command.operationId,payload});
+        return {state:'committed',operationId:command.operationId,receipt};
+      }
       return await this.store.transaction(command.workspaceId,true,async tx=>{
         const prior=await tx.getOperation(command.operationId);
         if(prior){

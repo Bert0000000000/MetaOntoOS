@@ -11,6 +11,27 @@ export function shape(value:unknown,allowed:string[]):asserts value is Record<st
   if(Object.keys(value).some(key=>!allowed.includes(key)))fail('UNKNOWN_FIELD');
 }
 function modelRef(value:unknown){shape(value,['modelId','version','digest']);identifier(value.modelId);identifier(value.version);identifier(value.digest);}
+/**
+ * Phase 3 adoption payload: a closed decision set keeps the command auditable. `skip` explicitly
+ * records a reviewed-but-not-adopted candidate; `mode` is only meaningful for `adopt`, where
+ * `create` adds a new definition and `link-existing` binds the candidate to one already present.
+ */
+export function adoptionCandidates(value:unknown):{modelId:string;taskId:string;expectedModelRevision:number;candidates:Array<{candidateId:string;decision:'adopt'|'skip';mode?:'create'|'link-existing'}>}{
+  shape(value,['modelId','taskId','expectedModelRevision','candidates']);
+  const modelId=value.modelId,taskId=value.taskId,expectedModelRevision=value.expectedModelRevision;
+  identifier(modelId);identifier(taskId);
+  if(typeof expectedModelRevision!=='number'||!Number.isSafeInteger(expectedModelRevision)||expectedModelRevision<0)fail('INVALID_REVISION');
+  if(!Array.isArray(value.candidates)||value.candidates.length<1||value.candidates.length>200)fail('INVALID_CANDIDATE');
+  const seen=new Set<string>(),candidates:Array<{candidateId:string;decision:'adopt'|'skip';mode?:'create'|'link-existing'}>=[];
+  for(const item of value.candidates){
+    shape(item,['candidateId','decision','mode']);
+    identifier(item.candidateId);if(seen.has(item.candidateId))fail('INVALID_CANDIDATE');seen.add(item.candidateId);
+    if(item.decision!=='adopt'&&item.decision!=='skip')fail('INVALID_CANDIDATE');
+    if(item.mode!==undefined&&(item.decision!=='adopt'||(item.mode!=='create'&&item.mode!=='link-existing')))fail('INVALID_CANDIDATE');
+    candidates.push({candidateId:item.candidateId,decision:item.decision,...(item.mode===undefined?{}:{mode:item.mode})});
+  }
+  return {modelId,taskId,expectedModelRevision,candidates};
+}
 export function canonicalDigest(value:unknown):string {
   const seen=new Set<object>();
   function canonical(v:unknown):string {

@@ -27,6 +27,22 @@ export type ModelRecord = {definition:ModelDefinition;revision:number;status:'dr
 export type ModelDirectoryQuery = {page?:number;pageSize?:number;dataRevision?:string};
 export type ModelDirectory = {engine:'neo4j';dataRevision:string;authorizationRevision:string;items:Array<ModelRef&{revision:number;status:ModelRecord['status'];active:boolean}>;pagination:{page:number;pageSize:number;total:number;totalPages:number}};
 export type ModelCheck = {model:ModelRef;revision:number;status:ModelRecord['status'];valid:boolean;issues:Array<{code:string}>};
+/**
+ * Phase 3 recognition adoption (D7): a candidate decision is a model-change request, not a
+ * publication. `adopt` adds/links the candidate into the internal model-change channel; `skip`
+ * records the review outcome without changing the model. `mode` only applies to `adopt`.
+ */
+export type AdoptionCandidateDecision={candidateId:string;decision:'adopt'|'skip';mode?:'create'|'link-existing'};
+export type AdoptRecognitionCandidatesPayload={modelId:string;taskId:string;expectedModelRevision:number;candidates:AdoptionCandidateDecision[]};
+/**
+ * Applies an adoption to the internal model-change channel (PG outbox → kernel saveModel draft on
+ * an `auto-*` version). It never publishes: publication stays an explicit `publishModel` command.
+ * The executor owns the cross-store idempotency key (the operationId) because the outbox lives in
+ * PostgreSQL while the kernel store is a separate transaction.
+ */
+export interface RecognitionAdoptionExecutor {
+  adopt(input:{workspaceId:string;principalId:string;operationId:string;payload:AdoptRecognitionCandidatesPayload}):Promise<{receipt:Receipt}>;
+}
 export type ObjectInput = {objectId:string;model:ModelRef;typeId:string;values:Record<string,string|number|boolean>};
 export type SourceRef={kind:'http-snapshot';datasetId:string;sourceId:string;runId:string;row:number;keyDigest:string;inputDigest:string;mappingRunId:string;planDigest:string}|{kind:'file-asset';datasetId:string;assetId:string;row:number;keyDigest:string;inputDigest:string;mappingRunId:string;planDigest:string};
 export type ObjectRecord = ObjectInput & {revision:number;source?:SourceRef};
@@ -36,6 +52,7 @@ export type RelationRecord = Omit<RelationInput,'participants'> & {revision:numb
 export type Command = {workspaceId:string;operationId:string;expectedRevision:number} & (
   | {kind:'saveModel';payload:ModelDefinition}|{kind:'publishModel';payload:ModelKey}
   | {kind:'activateModel';payload:ModelKey}
+  | {kind:'adoptRecognitionCandidates';payload:AdoptRecognitionCandidatesPayload}
   | {kind:'putObject';payload:ObjectInput}|{kind:'putRelation';payload:RelationInput});
 export type Receipt = {kind:Command['kind']|'materializeObjects';entityId:string;revision:number};
 export type CommandResult = {state:'committed';operationId:string;receipt:Receipt}
