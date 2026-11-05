@@ -8,6 +8,8 @@ import type {OntologyTransaction} from '../ontology/repository.ts';
 import type {PersistedCurrentSessionEvidence} from '../identity/current-session.ts';
 import {integrationConflict,integrationDatasetId,integrationInvalid,integrationObject,integrationRevision,integrationRecords as rows,integrationUuid} from './integration-records.ts';
 import {partitionPlan} from './dataset-partition.ts';
+import {appendBackfillEvent} from './lineage-outbox.ts';
+import type {BackfillLineageInput} from './lineage-events.ts';
 
 export interface BackfillRow {
   workspace_id:string;id:string;dataset_id:string;request_id:string;unit:'day';
@@ -21,6 +23,16 @@ export function backfillView(row:BackfillRow):DataBackfill{
   const summary=Array.isArray(row.summary)?row.summary:[],counts={queued:0,running:0,succeeded:0,failed:0,cancelled:0};
   for(const item of summary)counts[item.status]+=1;
   return {id:row.id,datasetId:row.dataset_id,requestId:row.request_id,unit:row.unit,startDate:day(row.start_date),endDate:day(row.end_date),state:row.state,plan:Array.isArray(row.plan)?row.plan:[],summary,createdBy:row.created_by,createdAt:instant(row.created_at),updatedAt:instant(row.updated_at),counts};
+}
+/**
+ * A backfill is an orchestration job, not a data run: its OpenLineage RunEvent uses the
+ * deterministic backfill request id as the run id and `backfill:<datasetId>` as the job name.
+ * Partition runs emit their own dataset run events; they do not carry a backfill parent facet
+ * because the run creation path does not know about the orchestrator.
+ */
+function backfillLineage(workspaceId:string,row:BackfillRow,eventType:'START'|'COMPLETE'|'FAIL'|'ABORT'):BackfillLineageInput{
+  const view=backfillView(row);
+  return {workspaceId,eventType,eventTime:new Date().toISOString(),backfillId:view.id,requestId:view.requestId,datasetId:view.datasetId,startDate:view.startDate,endDate:view.endDate,counts:view.counts};
 }
 
 /**
@@ -49,6 +61,7 @@ export class BackfillStore extends IntegrationStore {
       if(old){if(old.dataset_id!==datasetId)integrationConflict();return backfillView(old);}
       const summary:DataBackfillPartition[]=plan.map(window=>({key:window.key,status:'queued',attempt:0,runId:null,rowCount:null,errorCode:null}));
       const [row]=rows<BackfillRow>(await tx.execute(sql`insert into metaontoos_data.backfill_requests(workspace_id,id,dataset_id,request_id,unit,start_date,end_date,state,plan,summary,created_by,created_at,updated_at) values(${this.config.workspaceId},${randomUUID()}::uuid,${datasetId},${requestId}::uuid,'day',${day(plan[0]!.start)}::date,${day(plan[plan.length-1]!.endExclusive)}::date,'queued',${JSON.stringify(plan.map(window=>window.key))}::jsonb,${JSON.stringify(summary)}::jsonb,${this.actor()},now(),now()) returning *`));
+      await appendBackfillEvent(tx,backfillLineage(this.config.workspaceId,row!,'START'));
       return backfillView(row!);
     },true);
   }
@@ -96,6 +109,7 @@ export class BackfillStore extends IntegrationStore {
       const summary=row.summary??[],failed=summary.some(item=>item.status==='failed'),pending=summary.some(item=>['queued','running'].includes(item.status));
       const state:DataBackfillState=failed?'failed':pending?'queued':'succeeded';
       const [updated]=rows<BackfillRow>(await tx.execute(sql`update metaontoos_data.backfill_requests set state=${state},updated_at=now() where workspace_id=${this.config.workspaceId} and id=${id}::uuid returning *`));
+      if(state==='succeeded'||state==='failed')await appendBackfillEvent(tx,backfillLineage(this.config.workspaceId,updated!,state==='succeeded'?'COMPLETE':'FAIL'));
       return backfillView(updated!);
     },true);
   }
@@ -108,6 +122,7 @@ export class BackfillStore extends IntegrationStore {
       const code=errorCode.slice(0,80)||'BACKFILL_FAILED';
       const summary=(row.summary??[]).map(item=>['queued','running'].includes(item.status)?{...item,status:'failed' as const,errorCode:code}:item);
       const [updated]=rows<BackfillRow>(await tx.execute(sql`update metaontoos_data.backfill_requests set state='failed',summary=${JSON.stringify(summary)}::jsonb,updated_at=now() where workspace_id=${this.config.workspaceId} and id=${id}::uuid returning *`));
+      await appendBackfillEvent(tx,backfillLineage(this.config.workspaceId,updated!,'FAIL'));
       return backfillView(updated!);
     },true);
   }
@@ -136,6 +151,7 @@ export class BackfillStore extends IntegrationStore {
       const runIds=(row.summary??[]).flatMap(item=>item.status==='running'&&item.runId?[item.runId]:[]);
       const summary=(row.summary??[]).map(item=>['queued','running'].includes(item.status)?{...item,status:'cancelled' as const,errorCode:'DATA_RUN_CANCELLED',...(item.runId?{}:{rowCount:null})}:item);
       const [updated]=rows<BackfillRow>(await tx.execute(sql`update metaontoos_data.backfill_requests set state='cancelled',summary=${JSON.stringify(summary)}::jsonb,updated_at=now() where workspace_id=${this.config.workspaceId} and id=${id}::uuid returning *`));
+      await appendBackfillEvent(tx,backfillLineage(this.config.workspaceId,updated!,'ABORT'));
       return {backfill:backfillView(updated!),runIds};
     },true);
   }

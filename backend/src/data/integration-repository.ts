@@ -22,6 +22,11 @@ import type {VerifiedIdentity} from '../identity/service.ts';
 import type {PersistedCurrentSessionEvidence} from '../identity/current-session.ts';
 import {dataSessionEvidence} from './integration-session.ts';
 import {integrationHash,integrationObject,integrationUuid,integrationDatasetId,integrationRevision,integrationConflict,integrationInvalid,newDatasetId,integrationRecords as rows,integrationLimits,sourceView,datasetView,runView,storedDatasetInput,type SourceRow,type DatasetRow,type DatasetPayload,type RunRow,type RunCheckpoint,type ScheduleState,datasetSchedules} from './integration-records.ts';
+import {appendDatasetEvent} from './lineage-outbox.ts';
+import type {LineageColumn} from './lineage-events.ts';
+
+/** The contract snapshot already carries the declared (never sampled) type per column. */
+const contractLineageColumns=(snapshot:DataContractSnapshot):LineageColumn[]=>snapshot.columns.map(column=>({name:column.name,type:column.type}));
 
 /** Contract ids are JSON Pointers for HTTP datasets and column names for PostgreSQL datasets. */
 function runFieldIndex(run:RunRow):Map<string,number>{
@@ -137,7 +142,10 @@ export class DataIntegrationRepository extends IntegrationStore {
    const structure=connector.table?postgresSnapshot(connector.table):fieldsSnapshot(input.fields);
    const contract=createContract(structure,policy,now),quality=await this.qualityConfig(tx,input,undefined,structure);
    const payload:DatasetPayload={...storedDatasetInput(input),qualityRules:quality.rules,qualityPolicy:quality.policy,...(connector.incremental?{incremental:connector.incremental}:{}),...(connector.table?{schema:datasetSchemaSnapshot(connector.table)}:{}),contract,contractHistory:[],contractCheck:{result:'UNCHANGED',changes:[],checkedAt:now,contractVersion:contract.version,policy,source:'create'}};
-   const id=newDatasetId();await tx.execute(sql`insert into metaontoos_data.integration_datasets(workspace_id,id,source_id,creation_request_id,creation_fingerprint,payload) values(${this.config.workspaceId},${id},${input.sourceId}::uuid,${requestId}::uuid,${fingerprint},${JSON.stringify(payload)}::jsonb)`);return this.detailInTransaction(tx,state,await this.dataset(tx,id));
+   const id=newDatasetId();await tx.execute(sql`insert into metaontoos_data.integration_datasets(workspace_id,id,source_id,creation_request_id,creation_fingerprint,payload) values(${this.config.workspaceId},${id},${input.sourceId}::uuid,${requestId}::uuid,${fingerprint},${JSON.stringify(payload)}::jsonb)`);
+   const created=await this.dataset(tx,id);
+   await appendDatasetEvent(tx,{workspaceId:this.config.workspaceId,eventTime:now,datasetId:id,revision:Number(created.revision),source:{id:input.sourceId,connector:connector.table?'postgresql':'http-json'},columns:contractLineageColumns(structure),contract:{version:contract.version,compatPolicy:contract.compatPolicy,primaryKey:contract.primaryKey},historyVersions:0});
+   return this.detailInTransaction(tx,state,created);
   },true);
  }
  saveDataset(id:string,value:unknown):Promise<DataDatasetDetail>{integrationDatasetId(id);const input=validateDatasetInput(value),revision=integrationRevision((value as any).revision);
@@ -155,7 +163,13 @@ export class DataIntegrationRepository extends IntegrationStore {
    // The last evaluation is kept as evidence; its rule/structure version marks it stale after a change.
    // Evaluations are kept as evidence; the summary is hidden unless the dataset still has SLO config.
    const payload:DatasetPayload={...storedDatasetInput(input),qualityRules:quality.rules,qualityPolicy:quality.policy,...(old.payload.qualityCheck?{qualityCheck:old.payload.qualityCheck}:{}),...(old.payload.sloEvaluation?{sloEvaluation:old.payload.sloEvaluation}:{}),...(old.payload.sloHistory?.length?{sloHistory:old.payload.sloHistory}:{}),...(connector.incremental?{incremental:connector.incremental}:{}),...(schema?{schema}:{}),...(checkpoint?{checkpoint}:{}),contract:contractState.contract,contractHistory:contractState.history,contractCheck:contractState.check};
-   await tx.execute(sql`update metaontoos_data.integration_datasets set payload=${JSON.stringify(payload)}::jsonb,revision=revision+1,updated_at=now() where workspace_id=${this.config.workspaceId} and id=${id} and revision=${revision}`);return this.detailInTransaction(tx,state,await this.dataset(tx,id));
+   await tx.execute(sql`update metaontoos_data.integration_datasets set payload=${JSON.stringify(payload)}::jsonb,revision=revision+1,updated_at=now() where workspace_id=${this.config.workspaceId} and id=${id} and revision=${revision}`);
+   const updated=await this.dataset(tx,id);
+   // A name/description-only save keeps the contract version and emits no dataset event. A
+   // structure or compat-policy change advances the version and is exported once.
+   if(!old.payload.contract||Number(updated.payload.contract?.version)!==Number(old.payload.contract.version))
+    await appendDatasetEvent(tx,{workspaceId:this.config.workspaceId,eventTime:new Date().toISOString(),datasetId:id,revision:Number(updated.revision),source:{id:old.source_id,connector:old.payload.postgres?'postgresql':'http-json'},columns:contractLineageColumns(structure),contract:{version:contractState.contract.version,compatPolicy:contractState.contract.compatPolicy,primaryKey:contractState.contract.primaryKey},historyVersions:contractState.history.length});
+   return this.detailInTransaction(tx,state,updated);
   },true);
  }
  /**
