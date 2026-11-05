@@ -34,7 +34,6 @@ import websitePanelStyles from './framework/website-panel.css';
 import { registerPlatformTheme } from './framework/theme';
 import { PlatformIcon } from './icons.mjs';
 import { WorkbenchUIProvider } from '../../../frontend/packages/workbench/src/ui/WorkbenchUI';
-import { OntologyPage } from '../../../frontend/packages/workbench/src/features/ontology/OntologyPage';
 import { LegacyArchivePage } from '../../../frontend/packages/workbench/src/features/ontology/archive/LegacyArchivePage';
 import { OntologyCenterPage } from '../../../frontend/packages/workbench/src/features/ontology/kernel/OntologyCenterPage';
 import { createHttpOntologyKernelService } from '../../../frontend/packages/workbench/src/services/http-ontology-kernel-service';
@@ -46,7 +45,7 @@ import { ModelWorkspaceSession, bindModelWorkspaceReloadProtection } from '../..
 import modelWorkspaceStyles from '../../../frontend/packages/workbench/src/features/ontology/kernel/model-workspace.css';
 import { createHttpOntologyServices } from '../../../frontend/packages/workbench/src/services/http-ontology-service';
 import { clearLiveOntology, configureLiveOntology, publishLiveOntology } from './framework/ontology-live-source';
-import { accountSessionId, clearAccountEditBuffers, createIdentityFetch, platformIdentityKey } from './framework/auth-client';
+import { clearAccountEditBuffers, createIdentityFetch, platformIdentityKey } from './framework/auth-client';
 import {createHttpRecognitionService} from '../../../frontend/packages/workbench/src/services/http-recognition-service';
 import recognitionStyles from '../../../frontend/packages/workbench/src/features/ontology/recognition/recognition.css';
 import schemaGraphStyles from '../../../frontend/packages/workbench/src/features/ontology/schema/schema-graph.css';
@@ -292,7 +291,7 @@ export function apply(ctx: Context) {
     const user = useIdentity();
     if (!user) return <div aria-busy="true" />;
     return <WorkbenchUIProvider value={{ Button, Input, Modal, Icon: PlatformIcon }}>
-      <ApplicationCapabilityContext.Provider value={currentServices.application}><OntologyCenterPage key={platformIdentityKey(user)} service={currentServices.kernel} session={currentServices.modelWorkspace} recognition={currentServices.recognition} identityKey={platformIdentityKey(user)+'@'+generation} legacy={<OntologyPage service={ontologyServices.ontology} draftService={ontologyServices.drafts} modeling={ontologyServices.modeling} recognition={currentServices.recognition} sessionId={accountSessionId(user, sessionId)} />} archive={<LegacyArchivePage service={ontologyServices.ontology} draftService={ontologyServices.drafts} recognition={currentServices.recognition} />} onOpenDataCenter={()=>ctx.layout.selectPanel('metaontoos-center-DATA' as MainPanelId)} dataPreview={({modelId,version,objectId})=>currentServices.semantic?<OntologyObjectDataPreview service={currentServices.semantic} modelId={modelId} version={version} objectId={objectId} identityKey={platformIdentityKey(user)+'@'+generation} onOpenDataCenter={()=>ctx.layout.selectPanel('metaontoos-center-DATA' as MainPanelId)} />:undefined} /></ApplicationCapabilityContext.Provider>
+      <ApplicationCapabilityContext.Provider value={currentServices.application}><OntologyCenterPage key={platformIdentityKey(user)} service={currentServices.kernel} session={currentServices.modelWorkspace} recognition={currentServices.recognition} identityKey={platformIdentityKey(user)+'@'+generation} archive={<LegacyArchivePage service={ontologyServices.ontology} draftService={ontologyServices.drafts} recognition={currentServices.recognition} />} onOpenDataCenter={()=>ctx.layout.selectPanel('metaontoos-center-DATA' as MainPanelId)} dataPreview={({modelId,version,objectId})=>currentServices.semantic?<OntologyObjectDataPreview service={currentServices.semantic} modelId={modelId} version={version} objectId={objectId} identityKey={platformIdentityKey(user)+'@'+generation} onOpenDataCenter={()=>ctx.layout.selectPanel('metaontoos-center-DATA' as MainPanelId)} />:undefined} /></ApplicationCapabilityContext.Provider>
     </WorkbenchUIProvider>;
   }
   function PlatformAi(){const user=useIdentity();if(!user)return <div aria-busy="true"/>;return <WorkbenchUIProvider value={{Button,Input,Modal,Icon:PlatformIcon}}><AiHubPage key={platformIdentityKey(user)} service={currentServices.ai} runtime={currentServices.employeeRuntime} knowledge={currentServices.knowledge}/></WorkbenchUIProvider>;}
