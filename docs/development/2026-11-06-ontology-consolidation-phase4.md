@@ -49,6 +49,13 @@
 - 门禁：workbench **648/648**（664 − 16 条 dead 用例）、host **549 pass / 1 skip / 0 fail**、host/workbench typecheck 0、frontend build ✓；证据 grep `createHttpOntologyServices`=0、产品调用 `.publishToKernel/.mirrorStatus/.importPrototype/.lineage(`=0。
 - 剩余：后端 `/api/ontology/model/*` 旧读路由仍服务 archive/DataCenter（后续阶段关停）；`services/ontology-service.ts` 内存 fixture 因被测试/seed 复用暂留；`ObjectDraftService` 契约保留（新工作台使用）。
 
+### 1.5 DataCenter/AppPage 模型读取迁内核 active（commit `455c7c42`）
+
+- 新增 `services/ontology-kernel-active.ts`：`loadActiveKernelModel(kernel)` 读内核目录→active 条目→不可变当前 ModelRecord→`workbenchModelFromDefinition`，返回 `{modelId,version,revision,digest,model,snapshot}`；目录不可读/无 active/记录缺失/定义无法还原给明确中文错误，**无 legacy fallback 代码路径**。
+- 迁移：AppPage `ontology`→`kernel` 读 active；DataAddWizard `ontology`→`kernel`（上传校验内核 active；注册 CAS 修订改用识别任务 `targetModelRevision`）；DataCenterPage 向导向传 kernel；client.tsx PlatformApplication 传 `currentServices.kernel`。
+- 测试：workbench **656/656**（`ontology-kernel-active` 3/3、`data-add-wizard` 4/4，含“内核读取失败不得回退 legacy”）；host 549 pass/1 skip；typecheck/build 绿。
+- **仍未迁移**：`DataRegistrationPanel` 4 处 `ontology.load`（注册 CAS 依赖 legacy PG workspace revision；登记后来源读回需要当前内部通道模型/draft，而 active published 模型在发布前不含新来源）→ 需后端登记读取契约（登记回执/来源摘要或 current-model-head 只读端点），列为后续决策项；archive 保留 legacy load 属设计允许。
+
 ## 2 真实只读证据（固定实例，未写入）
 
 命令（运行配置自动读取固定实例私有配置，报告不打印凭据）：

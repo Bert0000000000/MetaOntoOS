@@ -49,13 +49,15 @@
 | Phase 3 模型级影响摘要 | ✅ 2026-11-06 | commit `35469dc8`：只读 `POST /api/data/impact/model`（breaking/additive/consumers/truncated，不落库）+ 宿主白名单 + 工作台发布核对/版本页只读组件；backend 7/7、前端组件 5/5、workbench 715/715、宿主 555 pass/1 skip；真实 DB 证据 commit `ee4fcc48`（隔离 namespace + 一次性库 4/4：breaking=4/additive=2/consumers/零写入） |
 | Phase 3 图表抽屉切语义契约 | ✅ 2026-11-06 | commit `ea1fc2df`：抽屉实例摘要改 `GET /api/data/semantic/objects`（空态/错误稳定中文、文件行证据明确不可用、legacy preview 调用=0）；host 557 pass/1 skip、workbench 715/715；`/modeling/preview` 已无产品消费方（Phase 4 可删路由/白名单） |
 | Phase 3 link-existing 后端 | ✅ 2026-11-06 | commit `e1854674`：payload 扩展（targetObjectId+sources/mappings，向后兼容）、严格校验、服务端翻译+预检+legacy planner→outbox→auto draft（不 publish）；单测 5/5+26/26、隔离 10/10；成功路径隔离 E2E 与前端 UI 待补 |
-| Phase 3 待办 | ⏳ | link-existing 前端选择器 + 成功路径隔离 E2E、图表抽屉/对象缺失提示浏览器走查、影响摘要 AI 工具消费者范围决策 |
+| Phase 3 link-existing 前端 | ✅ 2026-11-06 | commit `1718c607`：面板“新建对象/关联已有对象”选择、目标对象/来源/映射编辑器、严格预检与后端 payload 对齐；workbench 653/653（并行迁移后 656/656）；浏览器 E2E 待收口 |
+| Phase 3 待办 | ⏳ | link-existing 成功路径隔离 E2E（task-27）、图表抽屉/对象缺失提示/采纳浏览器走查、影响摘要 AI 工具消费者范围决策 |
 | Phase 4 旧数据只读归档导出/校验 | ✅ 2026-11-06 | `backend/src/ontology-kernel/legacy-archive.ts` + `export/verify-legacy-ontology-archive.ts` + 5/5 单测；固定实例真实只读导出 14 表（model_history 23/model_history…）并校验通过（行数/digest/sha256/内核 active 全一致）。详见 [Phase 4 记录](../development/2026-11-06-ontology-consolidation-phase4.md) |
 | Phase 4 退役默认（legacyModeling=retired） | ✅ 2026-11-06 | commit `8434bdff`：缺省 retired + 20 个测试夹具显式 writable + api 缺省 410/读保留用例；backend typecheck 0、legacy-mode 4/4、一次性库聚焦 **72/72**；显式 writable 仍可用于回滚演练 |
 | Phase 4 回滚演练 R1/R2/R3 | ✅ 2026-11-06 | commit `8d3b0bb2`：`ontology-rollback-drill.test.ts` 隔离证据 **5/5 pass**（R1 readonly/retired 读保留+写 410；R2 activateModel 回退 active、不增修订、catalog 消费方读回旧版；R3 restoreSnapshotFromKernel 重建 PG 快照并可通过 PG-only load 读回，幂等）；一次性库+隔离 namespace，固定实例零写 |
 | Phase 4 旧 preview/lineage 路由与旧前端页面清理 | ✅ 2026-11-06 | commit `c3443dc2`：删除 `POST /modeling/preview`、`POST /lineage` 后端路由 + 宿主管道/watchdog；一次性库聚焦 12/12、host 549 pass/1 skip。commit `657cc7c7`：按 import 图删除旧建模页 18 个 src 文件 + 9 个旧测试，保留新工作台/归档/数据中心；workbench 664/664、typecheck/build ✓ |
 | Phase 4 legacy 前端 service 收缩 | ✅ 2026-11-06 | commit `ab66a6e1`：`createHttpLegacyArchiveServices` 仅 load/list，删除旧 modeling/写/镜像/血缘方法+dead helpers/tests；workbench 648/648、host 549 pass/1 skip、typecheck/build 绿；证据 grep 旧调用=0 |
-| Phase 4 剩余 | ⏳ | 后端 `/api/ontology/model/*` 旧读路由（archive/DataCenter 仍用）关停方案、`services/ontology-service.ts` 内存 fixture/`ObjectDraftService` 契约清理、§6.4 验收清单、runbook 生产演练；CI 四门待账单恢复 |
+| Phase 4 DataCenter/AppPage 读内核 active | ✅ 2026-11-06 | commit `455c7c42`：`loadActiveKernelModel` + AppPage/DataAddWizard/DataCenterPage/client 改读内核 active，无 legacy fallback；workbench 656/656、host 549 pass/1 skip、build 绿；`DataRegistrationPanel` 仍需后端登记读取契约（决策项） |
+| Phase 4 剩余 | ⏳ | `DataRegistrationPanel` 注册读取契约、后端 `/api/ontology/model/*` 旧读路由（archive 仍用）处置、`services/ontology-service.ts` 内存 fixture/`ObjectDraftService` 契约清理、§6.4 验收清单、runbook 生产演练；CI 四门待账单恢复 |
 
 ## Phase 1–3 状态（2026-11-06）
 

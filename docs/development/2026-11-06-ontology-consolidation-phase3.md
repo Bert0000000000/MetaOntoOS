@@ -118,6 +118,13 @@
 - 测试：backend typecheck 0；新增 `recognition-kernel-adoption-link.test.ts` 5/5 + 既有 adoption/kernel-service **26/26**（create 回归、link 翻译/拒绝、命令单回执）；隔离证据 10/10（create 路径回归 + link 缺登记来源 `LINK_INVALID` 且无 outbox intent + 目标缺失早拒）。
 - 缺口：link-existing **成功路径**隔离 E2E 未覆盖（需登记文件来源+持久化原始数据集 fixture）；前端 UI 尚未发送该 payload（只支持 create）；下一步前端选择器 + 数据登记夹具。
 
+### 1.16 `link-existing` 前端选择器（commit `1718c607`）
+
+- `contracts/ontology-kernel.ts` 新增 `AdoptionPropertyMapping`/`AdoptionLinkSource` 与 `targetObjectId?/sources?`；`model-contract-validation.ts` 的 `adoptionCommand` 严格镜像后端信封（create/skip 禁带 link 字段；link 需 target + 1–10 唯一 file/sheet 来源 + 每源 1–50 唯一映射 + 长度/控制字符）。
+- `RecognitionToolPanel` 对象候选新增“采纳方式：新建对象 / 采纳并关联已有对象”：目标对象来自 active published 模型（优先含 `origin:'source'` 属性对象），来源仅限候选真实表格证据，`sourceKey`=该表对象标识列名且必须出现在映射 sourceField 中（已按后端/legacy planner 核实），映射编辑器按 discovery 证据限制字段、类型/必填/唯一性本地预检，问题列表禁用确认；提交沿用确认 Modal/幂等/unknown/FORBIDDEN，成功后仅提示 draft。
+- 测试：新增 `recognition-adoption-link.test.mjs` 4 例（精确 payload、取消保留、LINK_BINDING_CONFLICT 拒绝保留、不完整计划禁用）；workbench **653/653**（后续并行迁移后全量 656/656）。
+- 剩余：浏览器 E2E（需 rebuild/restart）、多来源 UI 未测、relation/semantic 候选仍仅 create/skip；link-existing 成功路径隔离 E2E 由 task-27 补。
+
 ## 2 门禁（本轮）
 
 | 门禁 | 结果 |
