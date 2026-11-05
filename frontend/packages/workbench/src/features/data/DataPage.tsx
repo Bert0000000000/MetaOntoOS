@@ -9,6 +9,7 @@ import type {DataMappingService,MappingCoverage,MappingRun} from '../../contract
 import type {DataDatasetDetail,DataIntegrationService} from '../../contracts/data-integration.ts';
 import type {OntologyService} from '../../contracts/ontology.ts';
 import {DataOverview, DataProvenanceView, DataRowsView, DataSchemaView, dataDate, dataKind, dataNumber, dataStatus} from './DataAssetViews';
+import {DataImpactPanel} from './DataImpactPanel';
 import {DataQueryPanel} from './DataQueryPanel';
 import {DataColumnarPanel} from './DataColumnarPanel';
 import {DcTag} from './DataCenterUI';
@@ -224,6 +225,7 @@ export function DataPage({service,openAssetId,onOpenIntegration,onOpenMapping,on
             {detail.asset.kind === 'table' && <DataColumnarPanel service={service} asset={detail.asset} canEdit={detail.canEdit}/>}
           </div>)}
           {tab === 'business' && <div className="moo-dc-association">
+            <DataImpactPanel service={service} assetId={detail.asset.id}/>
             {latestCommit&&<div className="moo-dc-association-card"><div><DcTag tone="good">已关联业务对象</DcTag><strong>{latestCommit.plan.typeId}</strong><small>最近确认 {dataDate(latestCommit.updatedAt)} · 新增 {dataNumber(latestCommit.summary.createCount)} · 更新 {dataNumber(latestCommit.summary.updateCount)}</small></div><div className="moo-dc-actions">{onOpenObjects&&<Button variant="outline" onClick={onOpenObjects}>查看业务对象</Button>}{onOpenMapping&&<Button variant="ghost" disabled={!detail.canEdit} onClick={()=>onOpenMapping(detail.asset.id)}>重新关联</Button>}</div></div>}
             {detail.consumers.length ? <><p className="moo-data-muted">以下已发布本体对象引用了这份数据。</p><ul className="moo-data-evidence">{detail.consumers.map((consumer, index) => <li key={consumer.objectId + ':' + consumer.version + ':' + index}><strong>{consumer.name || '未命名对象'}</strong><p>{consumer.version ? `已发布版本 ${consumer.version}` : '本体工作草稿'} · {dataNumber(consumer.bindingCount)} 个来源绑定</p></li>)}</ul></> : !latestCommit && <div className="moo-dc-empty"><h3>还没有可见的本体引用</h3><p>可以现在选择已发布的业务类型，核对字段和检查结果后明确确认；关联结果在业务对象与运行记录中查看。</p>{onOpenMapping && detail.asset.kind === 'table' && <div className="moo-dc-empty-action"><Button variant="primary" disabled={!detail.canEdit} onClick={()=>onOpenMapping(detail.asset.id)}>关联业务对象</Button></div>}</div>}
             {detail.consumersRestricted && <p className="moo-data-scope">当前账号没有完整的本体读取权限，消费者信息不可见。</p>}

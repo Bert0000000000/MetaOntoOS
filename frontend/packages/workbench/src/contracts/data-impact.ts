@@ -1,0 +1,72 @@
+/**
+ * Read-only impact analysis for one data asset.
+ *
+ * Scope (R3b): the current workspace, published model versions and mapping runs that already
+ * exist. It walks asset -> mapping -> object/relation -> consumer and never writes anything.
+ * AI employees and external consumers are explicitly out of scope.
+ */
+export type DataImpactConsumerKind = 'application-action' | 'application-flow' | 'semantic-query' | 'mapping';
+
+export interface DataImpactAsset {
+  id: string; datasetId: string; kind: 'table' | 'document'; sheet: string;
+  name: string; sourceName: string;
+}
+
+/** `sourceKind` identifies the stored source; file assets are stored copies. */
+export interface DataImpactDataset {
+  id: string; name: string; mode: 'copy' | 'live'; sourceKind: 'file' | 'http-json' | 'postgresql';
+}
+
+export interface DataImpactModelRef {modelId: string; version: string; digest: string}
+
+/** One plan field resolved to its source column and target property. */
+export interface DataImpactColumn {
+  columnId: string;
+  /** Empty when the column name cannot be recovered (see warnings) or is hidden by permissions. */
+  columnName: string;
+  propertyId: string;
+  propertyName: string;
+}
+
+export interface DataImpactMapping {
+  runId: string; model: DataImpactModelRef; typeId: string; status: string;
+  /** Mapping-run confirmation time (the run's last update); not the source sync time. */
+  completedAt: string;
+  columns: DataImpactColumn[];
+}
+
+export interface DataImpactProperty {propertyId: string; propertyName: string; kind: string}
+
+export interface DataImpactObjectType {
+  typeId: string; objectTypeName: string; properties: DataImpactProperty[];
+}
+
+export interface DataImpactRole {roleId: string; objectTypeIds: string[]}
+
+export interface DataImpactRelationType {
+  typeId: string; name: string; roles: DataImpactRole[];
+  /** `mapping` when a run binds this relation; `model` when only the model definition references an affected type. */
+  source: 'mapping' | 'model';
+}
+
+export interface DataImpactModel {modelId: string; version: string; published: boolean}
+
+export interface DataImpactConsumer {
+  kind: DataImpactConsumerKind; id: string; name: string; evidence: string;
+}
+
+export interface DataImpactAnalysis {
+  asset: DataImpactAsset;
+  dataset: DataImpactDataset;
+  mappings: DataImpactMapping[];
+  /** Affected object types; each property is one the mapping actually writes. */
+  objects: DataImpactObjectType[];
+  relations: DataImpactRelationType[];
+  models: DataImpactModel[];
+  consumers: DataImpactConsumer[];
+  /** Explicit gaps, e.g. an unrecoverable column name or an unavailable kernel read. */
+  warnings: string[];
+  generatedAt: string;
+}
+
+export interface DataImpactQuery {modelId?: string; version?: string}

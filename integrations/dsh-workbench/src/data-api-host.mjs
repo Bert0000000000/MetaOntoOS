@@ -30,6 +30,10 @@ const integrationRoutes=[
 ];
 const utf8=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true});
 
+function validSemanticId(value){
+ if(typeof value!=='string'||!value||value.length>128||value.trim()!==value||value==='.'||value==='..'||/[\p{Cc}\p{Cs}%\\]/u.test(value))return false;
+ return true;
+}
 function validAssetId(id){
  if(id.length>1500)return false;
  if(/^[a-f0-9]{64}\.d$/.test(id))return true;
@@ -50,12 +54,16 @@ function route(path){
  if(path==='/columnar')return {kind:'columnar',methods:['GET']};
  const columnarQuery=/^\/columnar\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/query$/.exec(path);
  if(columnarQuery)return {kind:'columnarQuery',methods:['POST']};
- const match=/^\/assets\/([^/]+)(\/rows|\/query|\/favorite|\/versions|\/columnar)?$/.exec(path);
- if(!match||!validAssetId(match[1]))return undefined;
+ const match=/^\/assets\/([^/]+)(\/rows|\/query|\/favorite|\/versions|\/columnar|\/impact)?$/.exec(path);
+ if(!match)return undefined;
+ // Impact analysis also accepts a 64-hex integration dataset id; every other asset route needs the full identity.
+ if(match[2]==='/impact'&&/^[a-f0-9]{64}$/.test(match[1]))return {kind:'impact',methods:['GET']};
+ if(!validAssetId(match[1]))return undefined;
  if(match[2]==='/favorite')return {kind:'favorite',methods:['POST']};
  if(match[2]==='/query')return {kind:'query',methods:['POST']};
  if(match[2]==='/columnar')return {kind:'columnarExport',methods:['POST']};
  if(match[2]==='/versions')return {kind:'asset',methods:['GET']};
+ if(match[2]==='/impact')return {kind:'impact',methods:['GET']};
  return match[2]?{kind:'rows',methods:['GET']}:{kind:'asset',methods:['GET','PUT']};
 }
 function validQuery(kind,raw,method){
@@ -81,6 +89,16 @@ function validQuery(kind,raw,method){
   if(query.toString()!==raw||query.size!==1||!query.has('staleAfterHours'))return false;
   const value=query.get('staleAfterHours');
   return /^[1-9][0-9]*$/.test(value)&&Number(value)>=1&&Number(value)<=720;
+ }
+ if(kind==='impact'){
+  if(!raw)return true;
+  const query=new URLSearchParams(raw);
+  if(query.toString()!==raw||query.size<1||query.size>2)return false;
+  for(const [key,value]of query){
+   if(!['modelId','version'].includes(key)||query.getAll(key).length!==1)return false;
+   if(!validSemanticId(value))return false;
+  }
+  return !query.has('version')||query.has('modelId');
  }
  try{decodeURIComponent(raw.replaceAll('+',' '));}catch{return false;}
  const query=new URLSearchParams(raw);

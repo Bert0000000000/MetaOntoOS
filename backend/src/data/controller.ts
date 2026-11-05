@@ -1,10 +1,12 @@
 import {Body,Controller,Get,Param,Post,HttpCode,Put,Query,Req} from '@nestjs/common';
 import type {ParsedFileRegistrationRepository} from './registration.ts';
 import type {DataRepository} from './repository.ts';
+import type {DataImpactService,ImpactRequest} from './impact-analysis.ts';
+import {impactRequest} from './impact-analysis.ts';
 import {DomainError} from '../ontology/domain.ts';
 import type {DataAssetDetail} from '../../../frontend/packages/workbench/src/contracts/data.ts';
 
-export function dataController(service:(request:any)=>DataRepository,registrations:(request:any)=>ParsedFileRegistrationRepository,onSaved?:(detail:DataAssetDetail)=>void){
+export function dataController(service:(request:any)=>DataRepository,registrations:(request:any)=>ParsedFileRegistrationRepository,onSaved?:(detail:DataAssetDetail)=>void,impact?:(request:any)=>DataImpactService){
   @Controller('api/data')
   class DataController {
     @Post('registrations') @HttpCode(200) register(@Req() request:any,@Body() input:unknown,@Query() query:Record<string,unknown>){
@@ -31,6 +33,10 @@ export function dataController(service:(request:any)=>DataRepository,registratio
     @Get('assets/:id') get(@Req() request:any,@Param('id') id:string,@Query() query:Record<string,unknown>){
       if(Object.keys(query).length)throw new DomainError('资产详情不接受附加查询参数。',422,'INVALID_DATA_REQUEST');
       return service(request).get(id);
+    }
+    @Get('assets/:id/impact') impactAnalysis(@Req() request:any,@Param('id') id:string,@Query() input:unknown){
+      if(!impact)throw new DomainError('影响分析服务尚未配置。',503,'KERNEL_UNAVAILABLE');
+      return impact(request).analyze(request.identity,impactRequest(id,input) as ImpactRequest);
     }
     @Get('assets/:id/rows') rows(@Req() request:any,@Param('id') id:string,@Query() input:unknown){return service(request).rows(id,input);}
     @Post('assets/:id/query') @HttpCode(200) query(@Req() request:any,@Param('id') id:string,@Body() input:unknown,@Query() query:Record<string,unknown>){

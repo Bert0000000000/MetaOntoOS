@@ -3,6 +3,7 @@ import type {
   DataPagination, DataQueryInput, DataQueryResult, DataRowPage, DataRowsQuery, DataService,
   RegisterParsedFilesInput,ParsedFilesRegistration,DataOperationList,DataGovernanceReport,DataServiceCallList,DataColumnarList,DataColumnarQueryResult,DataColumnarSnapshot,DataColumnarColumn,
 } from '../contracts/data.ts';
+import type {DataImpactAnalysis,DataImpactQuery} from '../contracts/data-impact.ts';
 
 const RESPONSE_LIMIT = 2 * 1024 * 1024;
 const record = (value: unknown): value is Record<string, unknown> => Boolean(value && typeof value === 'object' && !Array.isArray(value));
@@ -14,6 +15,9 @@ const scope = (value: unknown) => value === 'original' || value === 'saved-sampl
 const status = (value: unknown) => value === 'active' || value === 'disabled';
 const kind = (value: unknown) => value === 'table' || value === 'document';
 const integrationUuid=(value:unknown)=>typeof value==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(value);
+const semanticId=(value:unknown)=>typeof value==='string'&&value.length>0&&value.length<=128&&value.trim()===value&&value!=='.'&&value!=='..'&&!/[\p{Cc}\p{Cs}%\\]/u.test(value);
+const impactStatuses=['blocked','ready','committed','rejected','conflict','unknown','not_committed'];
+const impactConsumerKinds=['application-action','application-flow','semantic-query','mapping'];
 
 function validAsset(value: unknown): value is DataAsset {
   return record(value) && ['id', 'datasetId', 'name', 'sourceName'].every(key => nonempty(value[key]))
@@ -101,6 +105,36 @@ function validOperationList(value: unknown, limit: number): value is DataOperati
     && nonempty(item.id) && nonempty(item.kind) && nonempty(item.status) && text(item.label)
     && count(item.attempt) && item.attempt >= 1 && (item.operationId === null || nonempty(item.operationId))
     && timestamp(item.at) && (item.rowCount === null || count(item.rowCount)) && (item.problem === null || text(item.problem)));
+}
+function validImpact(value: unknown, id: string): value is DataImpactAnalysis {
+ if (!record(value) || !record(value.asset) || !record(value.dataset) || value.asset.id !== id && value.asset.datasetId !== id || !text(value.generatedAt) || !timestamp(value.generatedAt)
+  || !Array.isArray(value.mappings) || !Array.isArray(value.objects) || !Array.isArray(value.relations) || !Array.isArray(value.models)
+  || !Array.isArray(value.consumers) || !Array.isArray(value.warnings) || !value.warnings.every(text)) return false;
+ const asset = value.asset, dataset = value.dataset;
+ if (!nonempty(asset.id) || typeof asset.datasetId !== 'string' || !/^[a-f0-9]{64}$/.test(asset.datasetId)
+  || !kind(asset.kind) || !text(asset.sheet) || !text(asset.name) || !text(asset.sourceName)) return false;
+ if (!nonempty(dataset.id) || !/^[a-f0-9]{64}$/.test(dataset.id) || !text(dataset.name)
+  || !['copy', 'live'].includes(String(dataset.mode)) || !['file', 'http-json', 'postgresql'].includes(String(dataset.sourceKind))) return false;
+ const runIds = new Set<string>();
+ if (!value.mappings.every(mapping => record(mapping) && nonempty(mapping.runId) && !runIds.has(mapping.runId) && (runIds.add(mapping.runId), true)
+  && record(mapping.model) && semanticId(mapping.model.modelId) && semanticId(mapping.model.version) && text(mapping.model.digest) && /^[a-f0-9]{64}$/.test(mapping.model.digest)
+  && nonempty(mapping.typeId) && impactStatuses.includes(String(mapping.status)) && timestamp(mapping.completedAt)
+  && Array.isArray(mapping.columns) && mapping.columns.every(column => record(column) && nonempty(column.columnId) && text(column.columnName)
+   && nonempty(column.propertyId) && text(column.propertyName)))) return false;
+ if (!value.objects.every(object => record(object) && nonempty(object.typeId) && text(object.objectTypeName)
+  && Array.isArray(object.properties) && object.properties.every(property => record(property) && nonempty(property.propertyId)
+   && text(property.propertyName) && nonempty(property.kind)))) return false;
+ if (!value.relations.every(relation => record(relation) && nonempty(relation.typeId) && text(relation.name)
+  && ['mapping', 'model'].includes(String(relation.source)) && Array.isArray(relation.roles)
+  && relation.roles.every(role => record(role) && nonempty(role.roleId) && Array.isArray(role.objectTypeIds)
+   && role.objectTypeIds.every(typeId => nonempty(typeId))))) return false;
+ const modelKeys = new Set<string>();
+ if (!value.models.every(model => record(model) && semanticId(model.modelId) && semanticId(model.version) && typeof model.published === 'boolean'
+  && !modelKeys.has(model.modelId + '@' + model.version) && (modelKeys.add(model.modelId + '@' + model.version), true))) return false;
+ const consumerKeys = new Set<string>();
+ return value.consumers.every(consumer => record(consumer) && impactConsumerKinds.includes(String(consumer.kind))
+  && nonempty(consumer.id) && text(consumer.name) && text(consumer.evidence)
+  && !consumerKeys.has(consumer.kind + ':' + consumer.id) && (consumerKeys.add(consumer.kind + ':' + consumer.id), true));
 }
 function validDetail(value: unknown, id: string): value is DataAssetDetail {
   if (!record(value) || !validAsset(value.asset) || value.asset.id !== id || !validColumns(value.columns)
@@ -311,6 +345,19 @@ export function createHttpDataService(options: {fetch?: typeof globalThis.fetch;
     async get(id, signal) {
       const value = await request(assetPath(id), 'GET', undefined, signal);
       if (!validDetail(value, id)) throw invalidResponse();
+      return value;
+    },
+    async impact(id, query = {}, signal) {
+      if (!nonempty(id) || id.length > 1500) throw Object.assign(new Error('资产标识无效，请重新选择。'), {code: 'INVALID_DATA_REQUEST'});
+      if (!record(query) || Object.keys(query).some(key => !['modelId', 'version'].includes(key))) throw Object.assign(new Error('影响分析查询参数无效。'), {code: 'INVALID_DATA_REQUEST'});
+      const typed = query as DataImpactQuery;
+      if (typed.modelId !== undefined && !semanticId(typed.modelId) || typed.version !== undefined && !semanticId(typed.version)
+        || typed.version !== undefined && typed.modelId === undefined) throw Object.assign(new Error('模型筛选参数无效。'), {code: 'INVALID_DATA_REQUEST'});
+      const params = new URLSearchParams();
+      if (typed.modelId !== undefined) params.set('modelId', typed.modelId);
+      if (typed.version !== undefined) params.set('version', typed.version);
+      const value = await request(assetPath(id) + '/impact' + (params.size ? '?' + params.toString() : ''), 'GET', undefined, signal);
+      if (!validImpact(value, id)) throw invalidResponse();
       return value;
     },
     async rows(id, input, signal) {
