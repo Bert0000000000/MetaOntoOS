@@ -173,6 +173,58 @@ export interface MetricConsistencyResult {
     totals:Record<string,{a:string|null;b:string|null}>;
   };
 }
+export type DataServiceSourceKind='asset'|'dataset'|'metric'|'compute';
+/** A published service reads one existing source; metric/compute may pin a definition revision. */
+export interface DataServiceSource {kind:DataServiceSourceKind;id:string;version?:number}
+export type DataServiceFilterOp='eq'|'ne'|'gt'|'gte'|'lt'|'lte'|'contains'|'in';
+export type DataServiceScalar=string|number|boolean;
+export interface DataServiceFilter {columnId:string;op:DataServiceFilterOp;value:DataServiceScalar|DataServiceScalar[]}
+/** Read-only contract: selected columns, optional base filters and a row cap. No SQL/expressions. */
+export interface DataServiceDefinition {
+  source:DataServiceSource;columns:string[];filters?:DataServiceFilter[];maxRows:number;description?:string;
+}
+export type DataServiceStatus='draft'|'published'|'retired';
+export interface DataServiceView {
+  id:string;name:string;revision:number;definition:DataServiceDefinition;digest:string;
+  status:DataServiceStatus;createdBy:string;createdAt:string;updatedAt:string;publishedAt:string|null;
+  invocationCount:number;
+}
+export interface DataServiceVersionSummary {revision:number;digest:string;createdBy:string;createdAt:string}
+export interface DataServiceDetail extends DataServiceView {recentVersions:DataServiceVersionSummary[]}
+export interface DataServiceList {items:DataServiceView[]}
+export interface DataServiceCreateInput {name:string;definition:DataServiceDefinition}
+export interface DataServiceUpdateInput {revision:number;name?:string;definition?:DataServiceDefinition}
+export type DataServiceConsumerStatus='pending'|'active'|'revoked';
+export interface DataServiceConsumer {
+  serviceId:string;consumerId:string;label:string;status:DataServiceConsumerStatus;
+  quotaPerHour:number;usedLastHour:number;createdBy:string;createdAt:string;
+  approvedBy:string|null;approvedAt:string|null;
+}
+export interface DataServiceConsumerList {items:DataServiceConsumer[]}
+export interface DataServiceConsumerRegisterInput {consumerId?:string;label?:string;quotaPerHour?:number}
+export type DataServiceInvocationStatus='succeeded'|'failed'|'denied'|'quota_exceeded';
+export interface DataServiceInvocationEvidence {
+  requestId:string;
+  service:{id:string;revision:number;digest:string};
+  source:{kind:DataServiceSourceKind;id:string;version:number|null;digest:string};
+  rowCount:number;columns:string[];maskedColumns:string[];durationMs:number;
+  /** Frozen bounded result so a repeated request id returns exactly the same rows. */
+  result?:{columns:DataColumnarColumn[];rows:{row:number;values:string[]}[]};
+  error?:{code:string;message:string;status?:number};
+}
+export interface DataServiceInvocation {
+  id:string;serviceId:string;serviceRevision:number;consumerId:string;requestId:string;at:string;
+  status:DataServiceInvocationStatus;rowCount:number|null;durationMs:number;errorCode:string|null;
+  evidence:DataServiceInvocationEvidence;
+}
+export interface DataServiceInvocationList {items:DataServiceInvocation[];pagination:DataPagination}
+export interface DataServiceInvokeInput {requestId:string;consumerId?:string;filters?:DataServiceFilter[];limit?:number}
+export interface DataServiceInvokeResult {
+  invocation:DataServiceInvocation;columns:DataColumnarColumn[];rows:{row:number;values:string[]}[];replayed:boolean;
+}
+export interface DataServiceInvocationQuery {
+  page?:number;pageSize?:number;from?:string;to?:string;consumerId?:string;status?:DataServiceInvocationStatus;
+}
 export interface DataService {
   register(input:RegisterParsedFilesInput,signal?:AbortSignal):Promise<ParsedFilesRegistration>;
   list(query?:DataCatalogQuery,signal?:AbortSignal):Promise<DataCatalog>;
@@ -213,4 +265,17 @@ export interface DataService {
   queryMetric?(id:string,input?:MetricQueryInput,signal?:AbortSignal):Promise<MetricQueryResult>;
   diffMetricVersions?(id:string,from:number,to:number,signal?:AbortSignal):Promise<MetricVersionDiff>;
   checkMetricConsistency?(id:string,input?:MetricQueryInput&{a?:number;b?:number},signal?:AbortSignal):Promise<MetricConsistencyResult>;
+  /** Published read-only service contracts, registered consumers, quotas and invocation evidence. */
+  dataServices?(signal?:AbortSignal):Promise<DataServiceList>;
+  dataService?(id:string,signal?:AbortSignal):Promise<DataServiceDetail>;
+  createDataService?(input:DataServiceCreateInput,signal?:AbortSignal):Promise<DataServiceView>;
+  updateDataService?(id:string,input:DataServiceUpdateInput,signal?:AbortSignal):Promise<DataServiceView>;
+  publishDataService?(id:string,signal?:AbortSignal):Promise<DataServiceDetail>;
+  retireDataService?(id:string,signal?:AbortSignal):Promise<DataServiceView>;
+  serviceConsumers?(id:string,signal?:AbortSignal):Promise<DataServiceConsumerList>;
+  registerServiceConsumer?(id:string,input:DataServiceConsumerRegisterInput,signal?:AbortSignal):Promise<DataServiceConsumer>;
+  approveServiceConsumer?(id:string,consumerId:string,signal?:AbortSignal):Promise<DataServiceConsumer>;
+  revokeServiceConsumer?(id:string,consumerId:string,signal?:AbortSignal):Promise<DataServiceConsumer>;
+  invokeDataService?(id:string,input:DataServiceInvokeInput,signal?:AbortSignal):Promise<DataServiceInvokeResult>;
+  serviceInvocations?(id:string,query?:DataServiceInvocationQuery,signal?:AbortSignal):Promise<DataServiceInvocationList>;
 }

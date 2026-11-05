@@ -136,3 +136,58 @@ test('impact analysis forwards only asset identity and model filters and rejects
   await assert.rejects(createHttpDataService({fetch:async()=>response(bad)}).impact(assetId),error=>error.code==='INVALID_DATA_RESPONSE');
  }
 });
+
+const serviceId='33333333-3333-4333-8333-333333333333';
+const serviceAsset='a'.repeat(64)+'.t.Q1NW';
+const serviceDefinition={source:{kind:'asset',id:serviceAsset},columns:['column-1'],filters:[],maxRows:100};
+const serviceView=(overrides={})=>({id:serviceId,name:'订单服务',revision:1,definition:serviceDefinition,digest:'a'.repeat(64),status:'draft',createdBy:'owner',createdAt:'2026-11-05T00:00:00.000Z',updatedAt:'2026-11-05T00:00:00.000Z',publishedAt:null,invocationCount:0,...overrides});
+const serviceVersion=(revision=1)=>({revision,digest:'a'.repeat(64),createdBy:'owner',createdAt:'2026-11-05T00:00:00.000Z'});
+const serviceConsumer=(overrides={})=>({serviceId,consumerId:'analyst',label:'分析组',status:'pending',quotaPerHour:5,usedLastHour:2,createdBy:'owner',createdAt:'2026-11-05T00:00:00.000Z',approvedBy:null,approvedAt:null,...overrides});
+const serviceInvocation=(overrides={})=>({id:'44444444-4444-4444-8444-444444444444',serviceId,serviceRevision:1,consumerId:'analyst',requestId:'req-1',at:'2026-11-05T00:00:00.000Z',status:'succeeded',rowCount:1,durationMs:4,errorCode:null,
+ evidence:{requestId:'req-1',service:{id:serviceId,revision:1,digest:'a'.repeat(64)},source:{kind:'asset',id:serviceAsset,version:null,digest:'b'.repeat(64)},rowCount:1,columns:['column-1'],maskedColumns:[],durationMs:4},...overrides});
+
+test('data service catalogue requests use fixed paths, bounded bodies and validated responses',async()=>{
+ let request;
+ const call=async(value,run)=>{const service=createHttpDataService({fetch:async(url,init)=>{request={url,init};return response(value);}});return run(service);};
+ assert.equal((await call({items:[serviceView()]},service=>service.dataServices())).items.length,1);
+ assert.equal(request.url,'/metaontoos-platform/data-api/services');assert.equal(request.init.method,'GET');
+ assert.equal((await call({...serviceView(),recentVersions:[serviceVersion()]},service=>service.dataService(serviceId))).id,serviceId);
+ assert.equal(request.url,'/metaontoos-platform/data-api/services/'+serviceId);
+ assert.equal((await call(serviceView(),service=>service.createDataService({name:'订单服务',definition:serviceDefinition}))).status,'draft');
+ assert.equal(request.init.method,'POST');assert.deepEqual(JSON.parse(request.init.body),{name:'订单服务',definition:serviceDefinition});
+ assert.equal((await call(serviceView({revision:2,name:'订单服务 v2'}),service=>service.updateDataService(serviceId,{revision:1,name:'订单服务 v2'}))).revision,2);
+ assert.equal(request.init.method,'PUT');assert.equal(request.url,'/metaontoos-platform/data-api/services/'+serviceId);
+ assert.equal((await call({...serviceView({revision:2,status:'published',publishedAt:'2026-11-05T01:00:00.000Z'}),recentVersions:[serviceVersion(2)]},service=>service.publishDataService(serviceId))).status,'published');
+ assert.equal(request.url,'/metaontoos-platform/data-api/services/'+serviceId+'/publish');assert.equal(request.init.method,'POST');assert.deepEqual(JSON.parse(request.init.body),{});
+ assert.equal((await call(serviceView({status:'retired'}),service=>service.retireDataService(serviceId))).status,'retired');
+ assert.equal(request.url,'/metaontoos-platform/data-api/services/'+serviceId+'/retire');
+ await assert.rejects(createHttpDataService({fetch:async()=>response(serviceView({status:'published',publishedAt:'2026-11-05T01:00:00.000Z'}))}).createDataService({name:'订单服务',definition:serviceDefinition}),error=>error.code==='INVALID_DATA_RESPONSE');
+ await assert.rejects(createHttpDataService({fetch:async()=>response(serviceView({invocationCount:-1}))}).dataServices(),error=>error.code==='INVALID_DATA_RESPONSE');
+ await assert.rejects(createHttpDataService({fetch:async()=>response(serviceView())}).createDataService({name:'订单服务',definition:{...serviceDefinition,columns:[]}}),/数据服务/);
+});
+
+test('consumer, invocation and record requests stay bounded and reject substituted evidence',async()=>{
+ let request;
+ const call=async(value,run)=>{const service=createHttpDataService({fetch:async(url,init)=>{request={url,init};return response(value);}});return run(service);};
+ assert.equal((await call({items:[serviceConsumer()]},service=>service.serviceConsumers(serviceId))).items[0].consumerId,'analyst');
+ assert.equal(request.url,'/metaontoos-platform/data-api/services/'+serviceId+'/consumers');
+ assert.equal((await call(serviceConsumer(),service=>service.registerServiceConsumer(serviceId,{consumerId:'analyst',quotaPerHour:5}))).status,'pending');
+ assert.equal(request.init.method,'POST');assert.deepEqual(JSON.parse(request.init.body),{consumerId:'analyst',quotaPerHour:5});
+ assert.equal((await call(serviceConsumer({status:'active'}),service=>service.approveServiceConsumer(serviceId,'analyst'))).status,'active');
+ assert.equal(request.url,'/metaontoos-platform/data-api/services/'+serviceId+'/consumers/analyst/approve');
+ assert.equal((await call(serviceConsumer({status:'revoked'}),service=>service.revokeServiceConsumer(serviceId,'analyst'))).status,'revoked');
+ assert.equal(request.url,'/metaontoos-platform/data-api/services/'+serviceId+'/consumers/analyst/revoke');
+ const columns=[{id:'column-1',name:'客户',type:'string'}];
+ const result={invocation:serviceInvocation(),columns,rows:[{row:1,values:['A']}],replayed:false};
+ assert.equal((await call(result,service=>service.invokeDataService(serviceId,{requestId:'req-1',consumerId:'analyst',filters:[{columnId:'column-1',op:'eq',value:'A'}],limit:5}))).rows.length,1);
+ assert.equal(request.url,'/metaontoos-platform/data-api/services/'+serviceId+'/invoke');assert.equal(request.init.method,'POST');
+ assert.deepEqual(JSON.parse(request.init.body),{requestId:'req-1',consumerId:'analyst',filters:[{columnId:'column-1',op:'eq',value:'A'}],limit:5});
+ const records={items:[serviceInvocation()],pagination:{page:2,pageSize:20,total:21,totalPages:2}};
+ assert.equal((await call(records,service=>service.serviceInvocations(serviceId,{page:2,from:'2026-11-01T00:00:00.000Z',status:'succeeded'}))).pagination.total,21);
+ assert.equal(request.url,'/metaontoos-platform/data-api/services/'+serviceId+'/invocations?page=2&from=2026-11-01T00%3A00%3A00.000Z&status=succeeded');
+ for(const bad of [{...result,rows:[{row:1,values:['A','B']}]},{...result,invocation:serviceInvocation({serviceId:'55555555-5555-4555-8555-555555555555'})},{...result,invocation:serviceInvocation({evidence:{...serviceInvocation().evidence,service:{id:serviceId,revision:1,digest:'x'}}})}]){
+  await assert.rejects(createHttpDataService({fetch:async()=>response(bad)}).invokeDataService(serviceId,{requestId:'req-1'}),error=>error.code==='INVALID_DATA_RESPONSE');
+ }
+ await assert.rejects(createHttpDataService({fetch:async()=>response(records)}).serviceInvocations(serviceId,{pageSize:101}),/调用记录/);
+ await assert.rejects(createHttpDataService({fetch:async()=>response(result)}).invokeDataService(serviceId,{requestId:'req-1',limit:1001}),/调用/);
+});

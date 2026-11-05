@@ -426,6 +426,50 @@ test('metric definitions, queries, version diffs and consistency use fixed route
  assert.equal((await f.get('/metrics/'+metric+'/extra')).status,404);
 });
 
+test('data service contracts, consumers, invocation and records use fixed routes',async t=>{
+ const f=await fixture(t);
+ const service='77777777-7777-4777-8777-777777777777';
+ const create={name:'订单服务',definition:{source:{kind:'asset',id:table},columns:['column-1'],filters:[],maxRows:100}};
+ assert.equal((await f.get('/services')).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/services');
+ assert.equal((await f.send('/services','POST',create)).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/services');assert.equal(f.seen.at(-1).method,'POST');
+ assert.deepEqual(JSON.parse(f.seen.at(-1).body),create);
+ assert.equal((await f.get('/services/'+service)).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/services/'+service);
+ assert.equal((await f.put('/services/'+service,{revision:1,name:'订单服务 v2'})).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/services/'+service);assert.equal(f.seen.at(-1).method,'PUT');
+ assert.equal((await f.send('/services/'+service+'/publish','POST',{})).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/services/'+service+'/publish');
+ assert.equal((await f.send('/services/'+service+'/retire','POST',{})).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/services/'+service+'/retire');
+ assert.equal((await f.get('/services/'+service+'/consumers')).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/services/'+service+'/consumers');
+ assert.equal((await f.send('/services/'+service+'/consumers','POST',{consumerId:'analyst',quotaPerHour:10})).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/services/'+service+'/consumers');
+ assert.equal((await f.send('/services/'+service+'/consumers/analyst/approve','POST',{})).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/services/'+service+'/consumers/analyst/approve');
+ assert.equal((await f.send('/services/'+service+'/consumers/analyst/revoke','POST',{})).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/services/'+service+'/consumers/analyst/revoke');
+ assert.equal((await f.send('/services/'+service+'/invoke','POST',{requestId:'req-1',consumerId:'analyst',limit:10})).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/services/'+service+'/invoke');
+ assert.equal((await f.get('/services/'+service+'/invocations')).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/services/'+service+'/invocations');
+ const rangeQuery='?page=2&pageSize=50&from='+encodeURIComponent('2026-11-01T00:00:00.000Z')+'&to='+encodeURIComponent('2026-11-06T00:00:00.000Z')+'&consumerId=analyst&status=succeeded';
+ assert.equal((await f.get('/services/'+service+'/invocations'+rangeQuery)).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/services/'+service+'/invocations'+rangeQuery);
+ for(const query of ['?pageSize=101','?page=0','?status=pending','?consumerId=../x','?from=nope','?from=2026-11-06T00:00:00.000Z&to=2026-11-01T00:00:00.000Z','?x=1'])assert.equal((await f.get('/services/'+service+'/invocations'+query)).status,400,query);
+ assert.equal((await f.get('/services?x=1')).status,400);
+ assert.equal((await f.get('/services/'+service+'/consumers?x=1')).status,400);
+ assert.equal((await f.send('/services/'+service+'/invoke','POST',{requestId:'req-2',workspaceId:'other'})).status,400);
+ assert.equal((await f.get('/services/'+service+'/invoke')).status,405);
+ assert.equal((await f.send('/services/'+service+'/consumers/analyst/approve','POST',{workspaceId:'other'})).status,400);
+ assert.equal((await f.get('/services/'+service+'/consumers/analyst/approve')).status,405);
+ assert.equal((await f.get('/services/not-a-uuid')).status,404);
+ assert.equal((await f.get('/services/'+service+'/extra')).status,404);
+ assert.equal((await f.send('/services','DELETE',undefined)).status,405);
+});
+
 test('columnar export, listing, creation, verification, deletion and query use fixed routes',async t=>{
  const f=await fixture(t);
  const id='44444444-4444-4444-8444-444444444444';

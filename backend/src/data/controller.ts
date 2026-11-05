@@ -82,6 +82,57 @@ export function dataController(service:(request:any)=>DataRepository,registratio
       if(Object.keys(query).length)throw new DomainError('指标一致性对比不接受查询参数。',422,'INVALID_DATA_REQUEST');
       return service(request).checkMetricConsistency(id,input);
     }
+    @Get('services') dataServices(@Req() request:any,@Query() query:Record<string,unknown>){
+      if(Object.keys(query).length)throw new DomainError('数据服务列表不接受查询参数。',422,'INVALID_DATA_REQUEST');
+      return service(request).listDataServices();
+    }
+    @Post('services') @HttpCode(200) createDataService(@Req() request:any,@Query() query:Record<string,unknown>,@Body() input:unknown){
+      if(Object.keys(query).length)throw new DomainError('创建数据服务不接受查询参数。',422,'INVALID_DATA_REQUEST');
+      return service(request).createDataService(input);
+    }
+    @Get('services/:id') dataService(@Req() request:any,@Param('id') id:string,@Query() query:Record<string,unknown>){
+      if(Object.keys(query).length)throw new DomainError('数据服务详情不接受查询参数。',422,'INVALID_DATA_REQUEST');
+      return service(request).dataService(id);
+    }
+    @Put('services/:id') updateDataService(@Req() request:any,@Param('id') id:string,@Query() query:Record<string,unknown>,@Body() input:unknown){
+      if(Object.keys(query).length)throw new DomainError('更新数据服务不接受查询参数。',422,'INVALID_DATA_REQUEST');
+      return service(request).updateDataService(id,input);
+    }
+    @Post('services/:id/publish') @HttpCode(200) publishDataService(@Req() request:any,@Param('id') id:string,@Query() query:Record<string,unknown>,@Body() input:unknown){
+      if(Object.keys(query).length)throw new DomainError('发布数据服务不接受查询参数。',422,'INVALID_DATA_REQUEST');
+      if(input&&typeof input==='object'&&!Array.isArray(input)&&Object.keys(input).length)throw new DomainError('发布数据服务请求无效。',422,'INVALID_DATA_REQUEST');
+      return service(request).publishDataService(id);
+    }
+    @Post('services/:id/retire') @HttpCode(200) retireDataService(@Req() request:any,@Param('id') id:string,@Query() query:Record<string,unknown>,@Body() input:unknown){
+      if(Object.keys(query).length)throw new DomainError('停用数据服务不接受查询参数。',422,'INVALID_DATA_REQUEST');
+      if(input&&typeof input==='object'&&!Array.isArray(input)&&Object.keys(input).length)throw new DomainError('停用数据服务请求无效。',422,'INVALID_DATA_REQUEST');
+      return service(request).retireDataService(id);
+    }
+    @Get('services/:id/consumers') serviceConsumers(@Req() request:any,@Param('id') id:string,@Query() query:Record<string,unknown>){
+      if(Object.keys(query).length)throw new DomainError('消费方列表不接受查询参数。',422,'INVALID_DATA_REQUEST');
+      return service(request).serviceConsumers(id);
+    }
+    @Post('services/:id/consumers') @HttpCode(200) registerServiceConsumer(@Req() request:any,@Param('id') id:string,@Query() query:Record<string,unknown>,@Body() input:unknown){
+      if(Object.keys(query).length)throw new DomainError('注册消费方不接受查询参数。',422,'INVALID_DATA_REQUEST');
+      return service(request).registerServiceConsumer(id,input);
+    }
+    @Post('services/:id/consumers/:consumer/approve') @HttpCode(200) approveServiceConsumer(@Req() request:any,@Param('id') id:string,@Param('consumer') consumer:string,@Query() query:Record<string,unknown>,@Body() input:unknown){
+      if(Object.keys(query).length)throw new DomainError('批准消费方不接受查询参数。',422,'INVALID_DATA_REQUEST');
+      if(input&&typeof input==='object'&&!Array.isArray(input)&&Object.keys(input).length)throw new DomainError('批准消费方请求无效。',422,'INVALID_DATA_REQUEST');
+      return service(request).approveServiceConsumer(id,consumer);
+    }
+    @Post('services/:id/consumers/:consumer/revoke') @HttpCode(200) revokeServiceConsumer(@Req() request:any,@Param('id') id:string,@Param('consumer') consumer:string,@Query() query:Record<string,unknown>,@Body() input:unknown){
+      if(Object.keys(query).length)throw new DomainError('撤销消费方不接受查询参数。',422,'INVALID_DATA_REQUEST');
+      if(input&&typeof input==='object'&&!Array.isArray(input)&&Object.keys(input).length)throw new DomainError('撤销消费方请求无效。',422,'INVALID_DATA_REQUEST');
+      return service(request).revokeServiceConsumer(id,consumer);
+    }
+    @Post('services/:id/invoke') @HttpCode(200) invokeDataService(@Req() request:any,@Param('id') id:string,@Query() query:Record<string,unknown>,@Body() input:unknown){
+      if(Object.keys(query).length)throw new DomainError('调用数据服务不接受查询参数。',422,'INVALID_DATA_REQUEST');
+      return service(request).invokeDataService(id,input);
+    }
+    @Get('services/:id/invocations') serviceInvocations(@Req() request:any,@Param('id') id:string,@Query() input:unknown){
+      return service(request).serviceInvocations(id,input);
+    }
     @Post('assets/:id/columnar') @HttpCode(200) exportColumnar(@Req() request:any,@Param('id') id:string,@Query() query:Record<string,unknown>,@Body() input:unknown){
       if(Object.keys(query).length)throw new DomainError('列式导出不接受查询参数。',422,'INVALID_DATA_REQUEST');
       if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).length)throw new DomainError('列式导出请求无效。',422,'INVALID_DATA_REQUEST');
