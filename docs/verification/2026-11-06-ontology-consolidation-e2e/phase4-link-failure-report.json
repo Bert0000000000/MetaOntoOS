@@ -1,0 +1,125 @@
+{
+  "generatedAt": "2026-11-05T21:34:18.862Z",
+  "origin": "http://127.0.0.1:3568",
+  "taskId": "phase4-link-failure-task",
+  "candidateId": "phase4-link-failure-candidate",
+  "targetObjectId": "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+  "sources": [
+    {
+      "fileId": "phase4-link-file",
+      "sheet": "CSV"
+    },
+    {
+      "fileId": "phase4-link-file-dup",
+      "sheet": "DUP"
+    }
+  ],
+  "auth": "loopback GoTrue protocol FIXTURE (test double) — sessions/accounts only in one-off PostgreSQL; not enterprise SSO/production",
+  "checks": [
+    {
+      "name": "隔离平台可进入（loopback fixture 登录）",
+      "status": "passed"
+    },
+    {
+      "name": "构造结构合法但身份重复的两来源 link 计划（预检 0 issue）",
+      "status": "passed"
+    },
+    {
+      "name": "提交被后端拒绝：LINK_IDENTITY_INVALID + 中文错误，保留选择、不自动重发",
+      "status": "passed"
+    },
+    {
+      "name": "显式重试：再次提交仍被拒绝（可重试且无自动重发）",
+      "status": "passed"
+    },
+    {
+      "name": "页面健康：pageErrors 为空",
+      "status": "passed"
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "failedResponses": [],
+  "commandResponses": [
+    {
+      "status": 200,
+      "body": {
+        "state": "rejected",
+        "operationId": "8c809d5e-f81a-4443-8de9-cde6fcc365ec",
+        "code": "LINK_IDENTITY_INVALID"
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "state": "rejected",
+        "operationId": "83af128f-501b-4132-b989-f3bf87f04839",
+        "code": "LINK_IDENTITY_INVALID"
+      }
+    }
+  ],
+  "screenshots": [
+    "phase4-link-failure-01-start.png",
+    "phase4-link-failure-02-plan.png",
+    "phase4-link-failure-03-confirm.png",
+    "phase4-link-failure-04-error-retained.png",
+    "phase4-link-failure-05-retry-rejected.png"
+  ],
+  "plan": {
+    "targetObjectId": "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+    "sources": [
+      {
+        "fileId": "phase4-link-file",
+        "sheet": "CSV"
+      },
+      {
+        "fileId": "phase4-link-file-dup",
+        "sheet": "DUP"
+      }
+    ],
+    "issues": "",
+    "confirmButton": "核对采纳变更（1）",
+    "confirmDisabled": false
+  },
+  "limitations": [
+    "本机等价验收：认证为 loopback GoTrue 测试协议 fixture；识别/来源登记/内核均为真实隔离实例。"
+  ],
+  "lastCommand": {
+    "kind": "adoptRecognitionCandidates",
+    "operationId": "83af128f-501b-4132-b989-f3bf87f04839",
+    "candidates": [
+      "phase4-link-failure-candidate"
+    ]
+  },
+  "rejection": {
+    "httpStatus": 200,
+    "state": "rejected",
+    "code": "LINK_IDENTITY_INVALID"
+  },
+  "uiError": "来源标识有重复或缺失，请核对来源文件的对象标识列",
+  "retained": {
+    "mode": "link-existing",
+    "target": "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+    "sourceKey": "id",
+    "sourceField": "id",
+    "confirmDisabled": false
+  },
+  "commandRequestCountAfterRejection": 1,
+  "retry": {
+    "commandRequestCount": 2,
+    "responses": [
+      {
+        "httpStatus": 200,
+        "state": "rejected",
+        "code": "LINK_IDENTITY_INVALID"
+      },
+      {
+        "httpStatus": 200,
+        "state": "rejected",
+        "code": "LINK_IDENTITY_INVALID"
+      }
+    ]
+  },
+  "finishedAt": "2026-11-05T21:34:29.922Z",
+  "ok": true
+}
