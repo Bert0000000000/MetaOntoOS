@@ -25,6 +25,7 @@
 | Task 1.1 前端契约兼容 `sections` + 256 KiB | ✅ 2026-11-05 | commit `af055124`；真实活动定义预检通过（信封 234,984 B，digest `d4c5652b82eb…`）；记录 `docs/development/2026-11-05-ontology-consolidation-phase1.md` §1 |
 | Task 1.2 工作模型 ↔ 内核投影单一实现 | ✅ 2026-11-05 | commit `fd33e6f7`；真实活动定义 restore→project 后 digest 与内核一致（33 对象/38 关系/1 action/10 semantics/3 releases）；记录同上 §2 |
 | 数据中心设计对齐评审 | ✅ 2026-11-05 | [对齐评审](../verification/2026-11-05-ontology-data-center-design-alignment.md)；据此校正识别/图表/数据预览归属与 Task 1.3/1.6、Phase 3 计划 |
+| Task 1.5 `activateModel` 回退 | ✅ 2026-11-05 | commit `d38fa541`；内核/平台/控制器/前端契约/宿主回执校验 + 外部契约文档；单测覆盖指针切换/幂等/未发布/权限/并发冲突 |
 | Task 1.3 既有工作台 UI 移植 | ⏳ 待开始 | 设计母本与文件清单见 Task 1.3 |
 | Task 1.4–1.8 | ⏳ 待开始 | — |
 

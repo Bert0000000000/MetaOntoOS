@@ -62,22 +62,47 @@ digest equality (definition vs reprojected): true d4c5652b82eb8286
 
 **提交：** `fd33e6f7 refactor(ontology): share workbench projection between kernel and browser`
 
-## 3 边界与未做事项
+## 3 Task 1.5 模型回退命令 `activateModel`（Lead 实施）
+
+**问题：** Phase 4 验收要求“可按版本回退”，但内核只有 `publishModel` 会设置 active；已发布版本再发布会 `MODEL_IMMUTABLE`，没有把 active 指针切回旧已发布版本的能力。
+
+**实现：**
+- `backend/src/ontology-kernel/contracts.ts`：`Command` 增加 `{kind:'activateModel';payload:ModelKey}`。
+- `backend/src/ontology-kernel/service.ts`：新分支在事务内校验目标 `published`、读取当前 active 记录并用 `expectedRevision` 做并发钉住（不匹配 `REVISION_CONFLICT` + `actualRevision`），随后只 `setActiveModel` 到目标 digest；不新增修订、不改历史定义；`operationId` 幂等（重放返回同一 committed 结果，无第二个 operation 写入）；权限 `model:publish`。
+- `backend/src/ontology-kernel/platform-service.ts`：命令动作映射 `activateModel → model:publish`。
+- `backend/src/ontology-kernel/controller.ts`：公共命令信封允许 `activateModel` 并严格校验 payload 仅 `{modelId,version}`。
+- 前端 `contracts/ontology-kernel.ts` + `services/model-contract-validation.ts`：命令/回执类型与预检支持 `activateModel`；回执 `revision` 是**目标版本修订号**，不再强制 `expectedRevision+1`（其他命令保持原规则）。
+- 宿主 `integrations/dsh-workbench/src/semantic-api-host.mjs`：命令白名单与回执校验支持 `activateModel`（指针移动语义），其余命令仍要求 `revision===expectedRevision+1`。
+- 外部契约 `docs/api/2026-10-30-semantic-service-contract.md`：新增“模型回退（2026-11-05）”一节，列 payload、`expectedRevision` 语义、receipt revision 规则、拒绝码（`MODEL_NOT_FOUND`/`MODEL_NOT_PUBLISHED`/`MODEL_NOT_ACTIVE`/`FORBIDDEN`）与幂等/审计要求。
+
+**测试（真实输出摘要）：**
+- `cd backend && npx tsx --test tests/ontology-kernel-service.test.ts tests/ontology-kernel-platform-http.test.ts tests/ontology-kernel-platform-service.test.ts` → 23/23 pass；新增用例覆盖：两版发布后激活旧版、active digest 切换、未发布目标 `MODEL_NOT_PUBLISHED`、不存在 `MODEL_NOT_FOUND`、陈旧 `expectedRevision` → `conflict/REVISION_CONFLICT(actualRevision=2)`、同 operationId 幂等且保留 operation 标记、再次向前激活、缺 `model:publish` 拒绝且不写 active/标记。
+- `cd frontend && npm run typecheck --workspace @metaontoos/workbench` → 0 error；`node --test tests/ontology-kernel-http.test.mjs tests/model-workspace-state.test.mjs` → 27/27 pass（含新 activateModel 预检/回执/unknown 用例）。
+- `cd integrations/dsh-workbench && node --test test/semantic-api-host.test.mjs` → 15/15 pass（含 activateModel 指针回执、零修订/错 entity 归 unknown）。
+- backend typecheck 0 error。
+
+**提交：** `d38fa541 feat(ontology-kernel): add activateModel rollback command`
+
+**边界：** 本轮只加命令与契约/校验，不接 UI 回退按钮（Phase 4 回滚演练前接入）；未对固定实例改写 active（单测用内存 store，未触碰真实内核）。
+
+## 4 边界与未做事项（任务 1.1/1.2）
 
 - 未写任何数据库/内核：真实证据均来自 Phase 0 只读导出的 `.local/phase0/kernel/active-definition.json`；固定实例未写入、未 `dev:restart`、未跑迁移。
-- 未开始 Task 1.3 起的工作（既有工作台 UI 移植、单写通道统一、activateModel、消费方读源迁移、只读归档开关）。
-- Phase 1 门禁中的真库用例（`.local/scratch-db2.mjs`）与隔离内核 namespace 用例尚未涉及，因本轮改动只在前端契约/纯投影层。
+- Task 1.3 起的工作（既有工作台 UI 移植、单写通道统一、消费方读源迁移、只读归档开关）在并行任务中进行；activateModel 已由本记录 §3 完成。
+- Phase 1 门禁中的真库用例（`.local/scratch-db2.mjs`）与隔离内核 namespace 用例尚未涉及，因本轮改动只在前端契约/纯投影层与内核单测层。
 - 工作树非本任务产出的未跟踪文件 `backend/scripts/rehearse-g5-models.ts` 保持未触碰。
 
-## 4 门禁结果（2026-11-05，任务 1.1/1.2 合并后）
+## 5 门禁结果（2026-11-05，任务 1.1/1.2/1.5 实施后）
 
 | 门禁 | 结果 |
 | --- | --- |
 | `npm run typecheck --prefix backend` | 0 error |
 | `npm run typecheck --workspace @metaontoos/workbench`（在 frontend 下） | 0 error |
-| `node --test frontend/packages/workbench/tests/*.test.mjs` | 665/665 pass |
+| `node --test frontend/packages/workbench/tests/*.test.mjs` | 665/665 pass（Task 1.2 后）；Task 1.5 聚焦 27/27 |
 | `npx tsx --test backend/tests/ontology-kernel-projection.test.ts tests/ontology-kernel-sections.test.ts` | 16/16 pass |
+| `npx tsx --test backend/tests/ontology-kernel-service.test.ts tests/ontology-kernel-platform-http.test.ts tests/ontology-kernel-platform-service.test.ts` | 23/23 pass（Task 1.5） |
+| `node --test integrations/dsh-workbench/test/semantic-api-host.test.mjs` | 15/15 pass（Task 1.5） |
 | `npm test --prefix backend` | 475 tests / 458 pass / **17 fail**；17 项均为既有环境守卫（专用验收库 / `METAONTOOS_ACCEPTANCE_MUTATIONS` / AI fixture），与 [2026-11-04 记录](2026-11-04-walkthrough-gap-5-11-2.md) 同类且数量一致（该记录基线同为 17 项），本次未扩修。完整日志：`.local/phase0/backend-test-after-task1.2.log` |
-| `npm run test:db --prefix backend` | 未运行（本轮无真库改动；按计划在 Task 1.4/1.5 用 `.local/scratch-db2.mjs` 跑） |
-| 宿主/前端构建 | 未运行（本轮无宿主改动；`npm run build --prefix frontend` 留到 Phase 1 阶段门禁） |
+| `npm run test:db --prefix backend` | 未运行（本轮无真库改动；按计划在 Task 1.4 真库联调时用 `.local/scratch-db2.mjs` 跑） |
+| 宿主/前端构建 | 未运行（本轮无宿主结构改动；`npm run build --prefix frontend` 留到 Phase 1 阶段门禁） |
 
