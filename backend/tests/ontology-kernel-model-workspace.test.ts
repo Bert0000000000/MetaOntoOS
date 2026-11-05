@@ -7,6 +7,7 @@ import {canonicalDigest} from '../src/ontology-kernel/validation.ts';
 import {Neo4jKernelStore} from '../src/ontology-kernel/neo4j/store.ts';
 import {initialSharedState} from '../src/shared/domain.ts';
 import {platformAuthorizer} from '../src/ontology-kernel/platform-authority.ts';
+import {INTERNAL_DRAFT_PREFIX,internalDraftVersionName,retargetInternalDefinition,selectInternalDraft} from '../src/ontology/write-model-channel.ts';
 
 const identity={id:'a',principalId:'alice',email:'a@example.test',label:'a',createdAt:new Date().toISOString(),expiresAt:new Date(Date.now()+60000).toISOString(),sessionAgeMinutes:0,sessionId:'s'};
 function record(modelId:string,version:string,status:'draft'|'published'='draft'):ModelRecord {
@@ -87,8 +88,7 @@ test('model directory query and check controller enforce exact fields and map mi
  await assert.rejects(controller.checkModel(req('/check'),'a','1',{expectedRevision:0}),{status:409,code:'REVISION_CONFLICT'});await assert.rejects(controller.checkModel(req('/check'),'missing','1',{expectedRevision:0}),{status:404,code:'MODEL_NOT_FOUND'});
 });
 
-test('Neo4j model listing uses scoped current revisions, stable ordering, parameterized bounds and full records',async()=>{
- const queries:any[]=[];const fetcher=(async(url:any,init:any)=>{
+test('Neo4j model listing uses scoped current revisions, stable ordering, parameterized bounds and full records',async()=>{ const queries:any[]=[];const fetcher=(async(url:any,init:any)=>{
   if(String(url).endsWith('/tx'))return new Response(JSON.stringify({transaction:{id:'test'}}),{status:202});
   if(String(url).endsWith('/commit'))return new Response(JSON.stringify({bookmarks:['ok']}),{status:202});
   const q=JSON.parse(init.body);queries.push(q);let data;
@@ -102,4 +102,25 @@ test('Neo4j model listing uses scoped current revisions, stable ordering, parame
  const result=await store.transaction('w',false,tx=>tx.listModels!({offset:1,limit:1}));assert.equal(result.total,2);assert.equal(result.items[0].status,'draft');assert.equal(result.items[0].revision,1);
  const listing=queries.find(q=>q.statement.includes('RETURN i.modelId'));assert.match(listing.statement,/r.revision=i.currentRevision/);assert.match(listing.statement,/ORDER BY modelId,version SKIP \$offset LIMIT \$limit/);assert.doesNotMatch(listing.statement,/status='published'/);assert.deepEqual(listing.parameters,{namespace:'model-test',workspaceId:'w',offset:1,limit:1});assert.ok(queries.every(q=>!/(CREATE|MERGE|SET|DELETE)\s/.test(q.statement)));
  await assert.rejects(store.transaction('w',false,tx=>tx.listModels!({offset:0,limit:51})),{code:'INVALID_REQUEST'});
+});
+
+test('the internal change channel reuses one reserved draft and retargeting keeps the digest evidence correct',()=>{
+ const definition=(version:string)=>({modelId:'m',version,objectTypes:[{id:'type-a',properties:[]}],relationTypes:[]});
+ const record=(version:string,revision:number,status:'draft'|'published')=>({definition:definition(version),revision,status,digest:canonicalDigest(definition(version))});
+ // A published user version and a stale extra draft must not be chosen; the newest draft wins.
+ const selected=selectInternalDraft([record('1',9,'published'),record('auto-2',2,'draft'),record('auto-9',7,'draft'),record('auto-5',7,'published')],'m');
+ assert.equal(INTERNAL_DRAFT_PREFIX,'auto-');
+ assert.deepEqual(selected,{version:'auto-9',record:record('auto-9',7,'draft')});
+ assert.equal(selectInternalDraft([record('1',9,'published')],'m'),null);
+ assert.equal(selectInternalDraft([record('auto-1',3,'draft')],'other'),null,'other models are never a target');
+ assert.equal(internalDraftVersionName(23),'auto-23');
+ assert.throws(()=>internalDraftVersionName(-1));
+ assert.throws(()=>internalDraftVersionName(1.5));
+ // The version participates in canonicalDigest, so re-pointing a queued definition changes the
+ // digest and the caller must persist the recomputed value for reconciliation.
+ const queued=definition('auto-7'),retargeted=retargetInternalDefinition(queued,'m','auto-2');
+ assert.equal(retargeted.version,'auto-2');assert.equal(retargeted.modelId,'m');
+ assert.deepEqual(retargeted.objectTypes,queued.objectTypes);
+ assert.notEqual(canonicalDigest(retargeted),canonicalDigest(queued));
+ assert.equal(canonicalDigest(retargeted),canonicalDigest(definition('auto-2')));
 });

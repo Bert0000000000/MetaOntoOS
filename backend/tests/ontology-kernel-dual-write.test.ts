@@ -5,6 +5,8 @@ import postgres from 'postgres';
 import {OntologyRepository} from '../src/ontology/repository.ts';
 import {emptyModel,type OntologyModel} from '../src/ontology/domain.ts';
 import {readConfig} from '../src/config.ts';
+import {Neo4jKernelStore} from '../src/ontology-kernel/neo4j/store.ts';
+import {INTERNAL_DRAFT_PREFIX} from '../src/ontology/write-model-channel.ts';
 
 /**
  * I2's acceptance standard, as chosen on 2026-10-30: 200 consecutive model saves with zero
@@ -34,12 +36,14 @@ const buildModel = (n: number): OntologyModel => {
 
 test(`${SAVES} consecutive model saves diverge zero times`, {skip, timeout: 600_000}, async t => {
   const config = await readConfig();
+  const namespace = process.env.METAONTOOS_NEO4J_NAMESPACE ?? 'dual-write';
+  if (namespace === 'metaontoos_local') throw new Error('refusing the fixed kernel namespace metaontoos_local');
   const kernel = {
     provider: 'neo4j' as const,
     origin: origin!,
     username: process.env.METAONTOOS_NEO4J_USER ?? 'neo4j',
     password: process.env.METAONTOOS_NEO4J_PASSWORD ?? '',
-    namespace: 'dual-write',
+    namespace,
   };
   const workspace = `probe-dual-${Date.now().toString(36)}`;
   const repo = new OntologyRepository({...config, workspaceId: workspace, operatorId: 'probe-op', ontologyKernel: kernel});
@@ -72,6 +76,19 @@ test(`${SAVES} consecutive model saves diverge zero times`, {skip, timeout: 600_
       const loaded = await repo.load();
       assert.equal(loaded.revision, revision);
       assert.equal(loaded.model.working.objects.length, 1 + (SAVES % 4));
+    });
+    // D7: all internal revisions append to one reserved draft version instead of creating a new
+    // kernel model version per PostgreSQL revision.
+    await t.test('every mirrored revision lands in one reserved internal draft version', async () => {
+      const store = new Neo4jKernelStore(kernel);
+      const page = await store.transaction(workspace, false, tx => tx.listModels!({ offset: 0, limit: 50 }));
+      const records = page.items.filter(record => record.definition.modelId === workspace);
+      assert.equal(records.length, 1, 'one internal draft version holds the whole history');
+      assert.ok(records[0]!.definition.version.startsWith(INTERNAL_DRAFT_PREFIX), records[0]!.definition.version);
+      assert.equal(records[0]!.status, 'draft');
+      assert.equal(records[0]!.revision, revision);
+      const [intent] = await admin`select digest from metaontoos_ontology.model_sync_intents where workspace_id=${workspace} and revision=${revision}`;
+      assert.equal(intent!.digest, records[0]!.digest, 'intent digest matches the kernel record');
     });
   } finally {
     for (const table of ['objects', 'drafts', 'draft_history', 'model_history', 'model_sync_intents']) {

@@ -53,3 +53,51 @@ test('protected Nest/Fastify API validates bodies, errors, workflow and persiste
     });}finally{await admin.end();}
   }
 });
+
+// Phase 1 Task 1.7: readonly freezes every legacy browser write path with 410 while the archive
+// reads stay available. The retired mode shares the same gate (config unit test covers both).
+test('legacy modeling readonly mode returns 410 for user writes and keeps archive reads',async()=>{
+  const base=await readConfig(),adminConfig=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8'));
+  const config={...base,workspaceId:`test-api-legacy-${randomUUID()}`,legacyModeling:{mode:'readonly' as const}};
+  const app=await createApp(config),server=app.getHttpAdapter().getInstance();
+  const headers={authorization:`Bearer ${config.apiToken}`};
+  const request=(method:'GET'|'PUT'|'POST',path:string,payload?:Record<string,unknown>)=>server.inject({method,url:`/api/ontology${path}`,payload,headers});
+  try {
+    // Archive reads stay: the model, mirror status and the draft list must not be frozen yet (D9).
+    assert.equal((await request('GET','/model')).statusCode,200);
+    assert.equal((await request('GET','/mirror')).statusCode,200);
+    assert.deepEqual((await request('GET','/drafts')).json(),[]);
+    const writes:Array<['GET'|'PUT'|'POST',string,Record<string,unknown>]>=[
+      ['PUT','/model',{model:emptyModel(),revision:0}],
+      ['POST','/import',{model:emptyModel(),revision:0}],
+      ['POST','/modeling/command',{command:{type:'add-object'},revision:0}],
+      ['POST','/model/publish',{revision:0}],
+      ['POST','/drafts',{}],
+      ['POST','/drafts/copy',{data:emptyModel().working.objects[0]??{}}],
+      ['PUT','/drafts/draft-id',{data:{},revision:0}],
+      ['POST','/drafts/draft-id/remove',{revision:0}],
+      ['POST','/drafts/draft-id/restore',{revision:0}],
+      ['POST','/drafts/draft-id/complete',{revision:0}],
+    ];
+    for(const [method,path,payload] of writes){
+      const response=await request(method,path,payload);
+      assert.equal(response.statusCode,410,`${method} ${path}`);
+      assert.equal(response.json().code,'LEGACY_MODELING_RETIRED',`${method} ${path}`);
+      assert.match(response.json().message,/只读归档/);
+    }
+    const recognition=await server.inject({method:'POST',url:'/api/ontology/recognition/tasks',payload:{entry:'upload',files:[]},headers});
+    assert.equal(recognition.statusCode,410);assert.equal(recognition.json().code,'LEGACY_MODELING_RETIRED');
+    // No rejected write may have produced a side effect: revision 0, empty working model, no drafts.
+    const loaded=(await request('GET','/model')).json();
+    assert.equal(loaded.revision,0);assert.deepEqual(loaded.model.working.objects,[]);
+    assert.deepEqual((await request('GET','/drafts')).json(),[]);
+  } finally {
+    await app.close(); const admin=postgres(adminConfig.databaseUrl,{max:1});
+    try{await admin.begin(async tx=>{
+      await tx`DELETE FROM metaontoos_ontology.draft_history WHERE workspace_id=${config.workspaceId}`;await tx`DELETE FROM metaontoos_ontology.model_history WHERE workspace_id=${config.workspaceId}`;
+      await tx`DELETE FROM metaontoos_ontology.objects WHERE workspace_id=${config.workspaceId}`;await tx`DELETE FROM metaontoos_ontology.drafts WHERE workspace_id=${config.workspaceId}`;
+      await tx`DELETE FROM metaontoos_ontology.model_sync_intents WHERE workspace_id=${config.workspaceId}`;await tx`DELETE FROM metaontoos_ontology.workspaces WHERE id=${config.workspaceId}`;
+      await tx`DELETE FROM metaontoos_shared.secrets WHERE workspace_id=${config.workspaceId}`;await tx`DELETE FROM metaontoos_shared.history WHERE workspace_id=${config.workspaceId}`;await tx`DELETE FROM metaontoos_shared.workspaces WHERE id=${config.workspaceId}`;
+    });}finally{await admin.end();}
+  }
+});

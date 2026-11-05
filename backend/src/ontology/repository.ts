@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { drizzle,type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { and,eq,asc,sql } from 'drizzle-orm';
-import type { RuntimeConfig } from '../config.ts';
+import {legacyModelingMode,LEGACY_MODELING_RETIRED_MESSAGE,type RuntimeConfig } from '../config.ts';
 import type { DraftSaveInput,DraftCompletion } from '../../../frontend/packages/workbench/src/contracts/object-drafts.ts';
 import type { OntologySnapshot,OntologyRelease } from '../../../frontend/packages/workbench/src/contracts/ontology.ts';
 import type { ModelingCommand,PublicationTarget,DataPreviewRequest } from '../../../frontend/packages/workbench/src/contracts/ontology-modeling.ts';
@@ -26,9 +26,14 @@ import {routeRead} from './query-routing.ts';
 import {createObjectStore,type ObjectStoreLike} from '../storage/object-store.ts';
 import {canonicalDigest,validateModel as validateKernelModel} from '../ontology-kernel/validation.ts';
 import {Neo4jKernelStore} from '../ontology-kernel/neo4j/store.ts';
-import type {ModelDefinition} from '../ontology-kernel/contracts.ts';
+import type {ModelDefinition,ModelRecord} from '../ontology-kernel/contracts.ts';
+import {INTERNAL_DRAFT_SCAN_LIMIT,internalDraftVersionName,retargetInternalDefinition,selectInternalDraft} from './write-model-channel.ts';
 type Database=PostgresJsDatabase<typeof schema>;
 type Tx=Parameters<Parameters<Database['transaction']>[0]>[0];
+/** One flush per workspace at a time: overlapping flushes could each create a different internal draft. */
+const modelSyncFlushes=new Map<string,Promise<unknown>>();
+/** Last resolved internal draft version; the kernel directory remains the source of truth and is re-probed. */
+const internalDrafts=new Map<string,string>();
 export type OntologyTransaction=Tx;
 export interface ObjectLineageSource{sourceName:string;sourceEntity:string;sourceField:string}
 export interface ObjectLineageMeasure{measureId:string;name:string;aggregation:string}
@@ -71,15 +76,45 @@ export class OntologyRepository {
     const digest=canonicalDigest(definition);
     await this.scoped(tx=>tx.execute(sql`insert into metaontoos_ontology.model_sync_intents(workspace_id,revision,status,payload,digest) values(${this.config.workspaceId},${revision},'pending',${JSON.stringify(definition)}::jsonb,${digest}) on conflict (workspace_id,revision) do nothing`));
   }
-  /** Applies pending model-mirror intents to Neo4j. The PostgreSQL snapshot stays authoritative until I1c. */
+  /**
+   * Applies pending model-mirror intents to Neo4j.
+   *
+   * D7: the internal channel never names its target after the PostgreSQL revision alone. It appends
+   * every internal revision to one reserved draft version, reusing that draft while it exists and
+   * creating a new one from the current active published model otherwise. The new workbench writes
+   * through kernel commands instead; once the legacy page is retired this channel's only callers are
+   * system-internal (recognition adoption, data registration, import).
+   */
   async flushModelSync():Promise<{applied:number;superseded:number;failed:number}>{
     const kernel=this.config.ontologyKernel;if(!kernel)return {applied:0,superseded:0,failed:0};
+    // Two overlapping flushes could each see "no internal draft yet" and create different versions
+    // for the same channel, so flushes are serialized per workspace inside this process.
+    const prior=modelSyncFlushes.get(this.channelKey)?.catch(()=>{}),next=(prior??Promise.resolve()).then(()=>this.applyModelSync());
+    modelSyncFlushes.set(this.channelKey,next);
+    try{return await next;}finally{if(modelSyncFlushes.get(this.channelKey)===next)modelSyncFlushes.delete(this.channelKey);}
+  }
+  private async applyModelSync():Promise<{applied:number;superseded:number;failed:number}>{
     // Every database step runs in its own short workspace-scoped transaction: without
     // `set_config` the row-level policies hide these rows entirely, and holding one transaction
     // across the kernel calls would keep a workspace connection open for a network round trip.
     const pending=await this.scoped(tx=>tx.execute(sql`select revision,attempts,payload from metaontoos_ontology.model_sync_intents where workspace_id=${this.config.workspaceId} and status='pending' order by revision`)) as unknown as {revision:string|number;attempts:number;payload:ModelDefinition|null}[];
     if(!pending.length)return {applied:0,superseded:0,failed:0};
     const store=this.store(),current=await this.currentRevision();
+    // Resolve one target for the whole batch: a backlog must append to the same draft version.
+    let draftVersion:string|null=null;
+    const fresh=pending.filter(row=>Number(row.revision)>=current);
+    if(fresh.length){
+      const existing=await this.internalDraft();
+      if(existing)draftVersion=existing.version;
+      else{
+        const version=internalDraftVersionName(Number(fresh[0]!.revision));
+        // A published/user model already using the reserved name would make future appends silent
+        // no-ops in the graph; fail the flush (and surface it in the mirror status) instead.
+        const collision=await store.transaction(this.config.workspaceId,false,tx=>tx.getModel({modelId:this.config.workspaceId,version}));
+        if(collision)throw new DomainError('内部模型变更版本已被占用，请人工核对内核目录。',409,'KERNEL_REVISION_CONFLICT');
+        draftVersion=version;
+      }
+    }
     let applied=0,superseded=0,failed=0;
     for(const row of pending){
       const revision=Number(row.revision),attempts=Number(row.attempts);
@@ -89,23 +124,87 @@ export class OntologyRepository {
       // A write flush and a start-up flush can overlap; only the claim winner touches the kernel.
       if(!await this.claimIntent(revision,attempts))continue;
       try{
+        const version=draftVersion!;
         // Intents written under I1c carry the projected definition; older ones fall back to the
         // snapshot, which those deployments still write.
         let definition:ModelDefinition;
-        if(row.payload)definition=row.payload;
+        if(row.payload)definition=retargetInternalDefinition(row.payload,this.config.workspaceId,version);
         else{
           const [snapshotRow]=await this.scoped(tx=>tx.execute(sql`select snapshot->'model' as model,snapshot->>'updatedAt' as updated_at from metaontoos_ontology.workspaces where id=${this.config.workspaceId}`)) as unknown as {model:unknown;updated_at:string|null}[];
-          definition=projectOntologyModel(snapshotRow.model as never,{modelId:this.config.workspaceId,version:String(revision)},{revision,updatedAt:snapshotRow.updated_at??new Date().toISOString()});
+          definition=projectOntologyModel(snapshotRow.model as never,{modelId:this.config.workspaceId,version},{revision,updatedAt:snapshotRow.updated_at??new Date().toISOString()});
         }
         validateKernelModel(definition,false);
+        // The version participates in canonicalDigest, so the final digest is computed after the
+        // queued definition was re-pointed at the resolved internal draft version.
         const digest=canonicalDigest(definition);
         await store.transaction(this.config.workspaceId,true,tx=>tx.saveModel({definition,revision,status:'draft',digest}));
-        await this.finishIntent(revision,'applied',null);applied++;
+        await this.finishIntent(revision,'applied',null,digest);applied++;
       }catch(error){
         failed++;await this.finishIntent(revision,attempts+1>=5?'failed':'pending',String((error as Error)?.message??error).slice(0,500));
       }
     }
+    if(applied&&draftVersion)internalDrafts.set(this.channelKey,draftVersion);
     return {applied,superseded,failed};
+  }
+  private get channelKey():string{return `${this.config.ontologyKernel?.namespace??''}/${this.config.workspaceId}`;}
+  /** Kernel directory pages, bounded; `null` means the configured adapter cannot browse the catalog. */
+  private async kernelDirectory():Promise<ModelRecord[]|null>{
+    const store=this.store(),collected:ModelRecord[]=[];
+    for(let page=0;page<=Math.ceil(INTERNAL_DRAFT_SCAN_LIMIT/50);page++){
+      const result=await store.transaction(this.config.workspaceId,false,tx=>typeof tx.listModels==='function'?tx.listModels({offset:page*50,limit:50}):Promise.resolve(null));
+      if(!result)return collected.length?collected:null;
+      if(result.total>INTERNAL_DRAFT_SCAN_LIMIT)throw new DomainError('内核模型目录过大，无法确定内部变更通道版本，请先审计模型版本。',503,'KERNEL_NOT_READY');
+      collected.push(...result.items);
+      if(collected.length>=result.total||!result.items.length)return collected;
+    }
+    throw new DomainError('内核模型目录过大，无法确定内部变更通道版本，请先审计模型版本。',503,'KERNEL_NOT_READY');
+  }
+  /** The reserved draft the internal channel currently appends to, if one exists. */
+  private async internalDraft():Promise<{version:string;record:ModelRecord}|null>{
+    const cached=internalDrafts.get(this.channelKey);
+    if(cached!==undefined){
+      const record=await this.store().transaction(this.config.workspaceId,false,tx=>tx.getModel({modelId:this.config.workspaceId,version:cached}));
+      if(record&&record.status==='draft')return {version:cached,record};
+      internalDrafts.delete(this.channelKey);
+    }
+    const directory=await this.kernelDirectory();
+    if(!directory)return null;
+    const selected=selectInternalDraft(directory,this.config.workspaceId);
+    if(selected)internalDrafts.set(this.channelKey,selected.version);
+    return selected;
+  }
+  /** The model currently published as active; pointer moves do not move PostgreSQL's revision counter. */
+  private async activeModelRecord():Promise<ModelRecord|null>{
+    const store=this.store();
+    const ref=await store.transaction(this.config.workspaceId,false,tx=>typeof tx.getActiveModel==='function'?tx.getActiveModel(this.config.workspaceId):Promise.resolve(null));
+    if(!ref)return null;
+    return store.transaction(this.config.workspaceId,false,tx=>tx.getModel({modelId:ref.modelId,version:ref.version}));
+  }
+  /** Proves the kernel already holds the content this PostgreSQL revision describes. */
+  private async kernelProof(expected:string,revision:number):Promise<ModelRecord|null>{
+    const draft=await this.internalDraft();
+    if(draft?.record.digest===expected)return draft.record;
+    const active=await this.activeModelRecord();
+    if(active?.digest===expected)return active;
+    // Pre-1.4 mirrors were keyed by the PostgreSQL revision; keep reading them until closed.
+    const legacy=await this.store().transaction(this.config.workspaceId,false,tx=>tx.getModel({modelId:this.config.workspaceId,version:String(revision)}));
+    return legacy?.digest===expected?legacy:null;
+  }
+  /** Wait briefly for the asynchronous mirror, then fail loudly instead of serving a stale model. */
+  private async waitForChannelRecord(version:string,revision:number):Promise<ModelRecord>{
+    const store=this.store();
+    for(let attempt=0;attempt<3;attempt++){
+      const record=await store.transaction(this.config.workspaceId,false,tx=>tx.getModel({modelId:this.config.workspaceId,version}));
+      if(record&&record.revision>=revision)return record;
+      await new Promise(resolve=>setTimeout(resolve,100));
+    }
+    throw new DomainError('本体镜像尚未同步到当前修订，请稍后重试。',503,'KERNEL_NOT_READY');
+  }
+  /** Publication target for the legacy publish route: the internal draft mirroring the current revision. */
+  async internalChannelVersion():Promise<{modelId:string;version:string;digest:string}|null>{
+    if(!this.config.ontologyKernel)return null;
+    const draft=await this.internalDraft();
+    return draft?{modelId:this.config.workspaceId,version:draft.version,digest:draft.record.digest}:null;
   }
   /** Whether the kernel mirror matches the authoritative snapshot. */
   async reconcileModelSync():Promise<{pending:number;inSync:boolean}>{
@@ -119,8 +218,7 @@ export class OntologyRepository {
     // this revision; older deployments still derive it from the snapshot.
     const expected=row.digest??(row.model?canonicalDigest(projectOntologyModel(row.model as never,{modelId:this.config.workspaceId,version:String(revision)},{revision,updatedAt:row.updated_at??new Date().toISOString()})):null);
     if(!expected)return {pending,inSync:false};
-    const record=await this.store().transaction(this.config.workspaceId,false,tx=>tx.getModel({modelId:this.config.workspaceId,version:String(revision)}));
-    return {pending,inSync:record?.digest===expected};
+    return {pending,inSync:Boolean(await this.kernelProof(expected,revision))};
   }
   /**
    * Writes the kernel's current model back into the PostgreSQL snapshot.
@@ -143,14 +241,29 @@ export class OntologyRepository {
     });
     return {revision};
   }
-  /** Kernel-served model for a revision. A missing mirror record is an error, never a silent fallback. */
+  /**
+   * Kernel-served model for a revision.
+   *
+   * D7 order: (1) the internal draft the outbox appends PostgreSQL revisions to, (2) the active
+   * published model (publish/pointer moves are the authority and do not advance PostgreSQL), and
+   * (3) the pre-1.4 mirror keyed by the PostgreSQL revision. A missing mirror is an error, never a
+   * silent fallback to the frozen snapshot.
+   */
   private async kernelModel(revision:number,snapshot:OntologySnapshot):Promise<OntologyModel>{
-    const key={modelId:this.config.workspaceId,version:String(revision)};
+    const store=this.store(),key={modelId:this.config.workspaceId,version:String(revision)};
     // Undefined means the adapter cannot tell; only an explicit `false` proves the mirror is absent.
-    const present=await this.store().transaction(this.config.workspaceId,false,tx=>tx.hasModelRevision?tx.hasModelRevision(key,revision):Promise.resolve(undefined));
-    if(present!==false)for(let attempt=0;attempt<3;attempt++){
-      const record=await this.store().transaction(this.config.workspaceId,false,tx=>tx.getModel(key));
-      if(record)return restoreOntologyModel(record.definition);
+    const present=await store.transaction(this.config.workspaceId,false,tx=>tx.hasModelRevision?tx.hasModelRevision(key,revision):Promise.resolve(undefined));
+    for(let attempt=0;attempt<3;attempt++){
+      const draft=await this.internalDraft();
+      if(draft)return restoreOntologyModel((await this.waitForChannelRecord(draft.version,revision)).definition);
+      const active=await this.activeModelRecord();
+      if(active)return restoreOntologyModel(active.definition);
+      if(present!==false){
+        const record=await store.transaction(this.config.workspaceId,false,tx=>tx.getModel(key));
+        if(record)return restoreOntologyModel(record.definition);
+      }
+      // An explicit absence cannot become present by waiting: nothing will write that legacy key.
+      if(present===false)break;
       await new Promise(resolve=>setTimeout(resolve,100));
     }
     // Bootstrap: nothing has ever been mirrored for this revision and PostgreSQL still holds exactly
@@ -165,9 +278,9 @@ export class OntologyRepository {
     const revision=Number(row?.revision??0);
     if(!this.config.ontologyKernel)return {configured:false,source:'none',revision,digest:null,pending:0,inSync:false,hasRevision:false};
     const expected=row?.digest??(row?.model?canonicalDigest(projectOntologyModel(row.model as never,{modelId:this.config.workspaceId,version:String(revision)},{revision,updatedAt:row.updated_at??new Date().toISOString()})):null);
-    const hasRevision=await this.store().transaction(this.config.workspaceId,false,tx=>tx.hasModelRevision?tx.hasModelRevision({modelId:this.config.workspaceId,version:String(revision)},revision):Promise.resolve(true));
+    const proof=expected?await this.kernelProof(expected,revision):null;
     const {pending,inSync}=await this.reconcileModelSync();
-    return {configured:true,source:hasRevision?'neo4j':'pg-bootstrap',revision,digest:expected,pending,inSync,hasRevision};
+    return {configured:true,source:proof?'neo4j':'pg-bootstrap',revision,digest:expected,pending,inSync,hasRevision:proof!==null};
   }
   private store():Neo4jKernelStore{return this.kernelStore??=new Neo4jKernelStore(this.config.ontologyKernel!);}
   private storage():ObjectStoreLike|null{if(this.objectStore)return this.objectStore;const config=this.config.objectStorage;if(!config)return null;return this.objectStore=createObjectStore(config);}
@@ -186,8 +299,20 @@ export class OntologyRepository {
     const claimed=await this.scoped(tx=>tx.execute(sql`update metaontoos_ontology.model_sync_intents set attempts=attempts+1 where workspace_id=${this.config.workspaceId} and revision=${revision} and status='pending' and attempts=${attempts} returning revision`)) as unknown as unknown[];
     return claimed.length>0;
   }
-  private finishIntent(revision:number,status:'applied'|'failed'|'pending',error:string|null):Promise<unknown>{
-    return this.scoped(tx=>tx.execute(sql`update metaontoos_ontology.model_sync_intents set status=${status},applied_at=case when ${status}='applied' then now() else applied_at end,payload=case when ${status}='applied' then null else payload end,last_error=${error} where workspace_id=${this.config.workspaceId} and revision=${revision}`));
+  private finishIntent(revision:number,status:'applied'|'failed'|'pending',error:string|null,digest:string|null=null):Promise<unknown>{
+    // The applied digest is the final one (after the definition was re-pointed at the resolved
+    // internal draft version); reconciliation compares it with the kernel record digest.
+    return this.scoped(tx=>digest===null
+      ?tx.execute(sql`update metaontoos_ontology.model_sync_intents set status=${status},applied_at=case when ${status}='applied' then now() else applied_at end,payload=case when ${status}='applied' then null else payload end,last_error=${error} where workspace_id=${this.config.workspaceId} and revision=${revision}`)
+      :tx.execute(sql`update metaontoos_ontology.model_sync_intents set status=${status},applied_at=now(),payload=null,last_error=${error},digest=${digest} where workspace_id=${this.config.workspaceId} and revision=${revision}`));
+  }
+  /**
+   * Legacy modeling retirement gate (plan §2.5). Browser user writes must fail here as well as at the
+   * HTTP layer, so a second controller cannot bypass the read-only freeze. The internal change
+   * channel (`persistRecognitionModel`, outbox flush) deliberately does not call this gate.
+   */
+  private assertLegacyWritable():void{
+    if(legacyModelingMode(this.config)!=='writable')throw new DomainError(LEGACY_MODELING_RETIRED_MESSAGE,410,'LEGACY_MODELING_RETIRED');
   }
   private get kernelMode():boolean{return Boolean(this.config.ontologyKernel);}
   /** Workspace this repository is scoped to; object storage keys are namespaced by it. */
@@ -242,7 +367,9 @@ export class OntologyRepository {
     if(this.kernelMode){
       // I1c: the snapshot stops being written; the kernel is the authority. The intent carries the
       // projected definition because nothing else in PostgreSQL still holds this revision's model.
-      const definition=projectOntologyModel(snapshot.model,{modelId:this.config.workspaceId,version:String(snapshot.revision)},{revision:snapshot.revision,updatedAt:snapshot.updatedAt});
+      // Its version is a placeholder: `flushModelSync` re-points it at the resolved internal draft
+      // version and records the final digest (the version participates in canonicalDigest).
+      const definition=projectOntologyModel(snapshot.model,{modelId:this.config.workspaceId,version:internalDraftVersionName(snapshot.revision)},{revision:snapshot.revision,updatedAt:snapshot.updatedAt});
       await tx.execute(sql`insert into metaontoos_ontology.model_sync_intents(workspace_id,revision,status,payload,digest) values(${this.config.workspaceId},${snapshot.revision},'pending',${JSON.stringify(definition)}::jsonb,${canonicalDigest(definition)}) on conflict (workspace_id,revision) do nothing`);
       return snapshot;
     }
@@ -326,6 +453,7 @@ export class OntologyRepository {
   persistRecognitionModel(tx:Tx,model:OntologyModel,current:OntologySnapshot):Promise<OntologySnapshot>{validateTransition(current.model,model);return this.writeModel(tx,model,current);}
   private modelingContext() {return {secret:this.config.apiToken,workspaceId:this.config.workspaceId};}
   command(command:ModelingCommand,revision:number):Promise<OntologySnapshot> {
+    this.assertLegacyWritable();
     const captured=structuredClone(command);
     return this.transaction(async(tx,current)=>{
       assertRevision(current.revision,revision);const model=applyModelingCommand(current,captured,this.modelingContext());
@@ -480,6 +608,7 @@ export class OntologyRepository {
   listDrafts():Promise<ObjectCreationDraft[]> {return this.transaction(async tx=>(await tx.select().from(schema.drafts).where(eq(schema.drafts.workspaceId,this.config.workspaceId)).orderBy(asc(schema.drafts.id))).map(x=>x.payload),'read');}
 
   private insertDraft(draft:ObjectCreationDraft):Promise<ObjectCreationDraft> {
+    this.assertLegacyWritable();
     return this.transaction(async tx=>{
       const [row]=await tx.insert(schema.drafts).values({workspaceId:this.config.workspaceId,id:draft.id,revision:0,payload:draft}).returning();
       await tx.insert(schema.draftHistory).values({workspaceId:this.config.workspaceId,id:draft.id,revision:0,payload:draft});return row!.payload;
@@ -487,10 +616,11 @@ export class OntologyRepository {
   }
   createDraft(parentId=''):Promise<ObjectCreationDraft> {return this.insertDraft(makeDraft(parentId));}
   copyDraft(data:OntologyObject):Promise<ObjectCreationDraft> {return this.insertDraft(copyDraft(data));}
-  saveDraft(id:string,input:DraftSaveInput):Promise<ObjectCreationDraft> {return this.transaction(async(tx,snapshot)=>this.writeDraft(tx,saveDraft((await this.lockedDraft(tx,id)).payload,input,snapshot.model)));}
-  removeDraft(id:string,revision:number):Promise<ObjectCreationDraft> {return this.transaction(async tx=>this.writeDraft(tx,changeStatus((await this.lockedDraft(tx,id)).payload,revision,'remove')));}
-  restoreDraft(id:string,revision:number):Promise<ObjectCreationDraft> {return this.transaction(async tx=>this.writeDraft(tx,changeStatus((await this.lockedDraft(tx,id)).payload,revision,'restore')));}
+  saveDraft(id:string,input:DraftSaveInput):Promise<ObjectCreationDraft> {this.assertLegacyWritable();return this.transaction(async(tx,snapshot)=>this.writeDraft(tx,saveDraft((await this.lockedDraft(tx,id)).payload,input,snapshot.model)));}
+  removeDraft(id:string,revision:number):Promise<ObjectCreationDraft> {this.assertLegacyWritable();return this.transaction(async tx=>this.writeDraft(tx,changeStatus((await this.lockedDraft(tx,id)).payload,revision,'remove')));}
+  restoreDraft(id:string,revision:number):Promise<ObjectCreationDraft> {this.assertLegacyWritable();return this.transaction(async tx=>this.writeDraft(tx,changeStatus((await this.lockedDraft(tx,id)).payload,revision,'restore')));}
   completeDraft(id:string,revision:number):Promise<DraftCompletion> {
+    this.assertLegacyWritable();
     return this.transaction(async(tx,snapshot)=>{
       const row=await this.lockedDraft(tx,id);
       if(row.payload.status==='completed') {
@@ -505,10 +635,12 @@ export class OntologyRepository {
     });
   }
   saveModel(model:OntologyModel,revision:number):Promise<OntologySnapshot> {
+    this.assertLegacyWritable();
     const captured=structuredClone(model);
     return this.transaction(async(tx,current)=>{assertRevision(current.revision,revision);validateTransition(current.model,captured);return this.writeModel(tx,captured,current);});
   }
   importModel(model:OntologyModel,revision:number):Promise<OntologySnapshot> {
+    this.assertLegacyWritable();
     const captured=structuredClone(model);
     return this.transaction(async(tx,current)=>{
       assertRevision(current.revision,revision);
