@@ -1,5 +1,5 @@
 import type {DataColumn, DataRowPage} from '../contracts/data.ts';
-import type {DataConnectorCapability, DataConnectorOperation, DataDataset, DataDatasetDetail, DataDatasetInput, DataFileImportResult, DataHttpConfig, DataHttpField, DataHttpSource, DataHttpSourceInput, DataIncrementalConfig, DataIntegrationRun, DataIntegrationRunListItem, DataIntegrationService, DataPostgresCheck, DataPostgresColumn, DataPostgresConfig, DataPostgresDiscovery, DataPostgresSelection, DataPostgresSource, DataPostgresSourceInput, DataPostgresSourceList, DataPostgresTable, DataSchedule, DataScheduleList, DataSourceCheck, DataSourceInspection, DataSourceList} from '../contracts/data-integration.ts';
+import type {DataConnectorCapability, DataConnectorOperation, DataContractChange, DataContractColumn, DataContractComparison, DataDataset, DataDatasetContract, DataDatasetDetail, DataDatasetInput, DataFileImportResult, DataHttpConfig, DataHttpField, DataHttpSource, DataHttpSourceInput, DataIncrementalConfig, DataIntegrationRun, DataIntegrationRunListItem, DataIntegrationService, DataPostgresCheck, DataPostgresColumn, DataPostgresConfig, DataPostgresDiscovery, DataPostgresSelection, DataPostgresSource, DataPostgresSourceInput, DataPostgresSourceList, DataPostgresTable, DataSchedule, DataScheduleList, DataSourceCheck, DataSourceInspection, DataSourceList} from '../contracts/data-integration.ts';
 
 const record = (v: unknown): v is Record<string, unknown> => Boolean(v && typeof v === 'object' && !Array.isArray(v));
 const text = (v: unknown): v is string => typeof v === 'string';
@@ -109,6 +109,46 @@ function incremental(v: unknown): v is DataIncrementalConfig {
     && (v.kind === 'number' ? typeof v.initialValue === 'number' && Number.isFinite(v.initialValue) : text(v.initialValue) && Boolean(v.initialValue) && v.initialValue.length <= 1024)
     && (v.kind !== 'date' || (text(v.initialValue) && Number.isFinite(Date.parse(v.initialValue))));
 }
+const contractPolicies = ['strict','additive'];
+const contractKinds = ['column-added','column-removed','column-renamed','type-changed','nullable-narrowed','nullable-widened','primary-key-changed','unique-added','unique-removed','policy-changed'];
+function contractColumn(v: unknown): v is DataContractColumn {
+  return record(v) && keys(v,['id','name','type','nullable','unique']) && text(v.id) && Boolean(v.id) && v.id.length <= 1024
+    && text(v.name) && Boolean(v.name) && v.name.length <= 120 && text(v.type) && Boolean(v.type) && v.type.length <= 120
+    && typeof v.nullable === 'boolean' && typeof v.unique === 'boolean';
+}
+function datasetContract(v: unknown): v is DataDatasetContract {
+  return record(v) && keys(v,['version','createdAt','compatPolicy','columns','primaryKey','approvedAt','approvalReason'])
+    && count(v.version) && v.version >= 1 && date(v.createdAt) && contractPolicies.includes(String(v.compatPolicy))
+    && Array.isArray(v.columns) && v.columns.length <= 1000 && v.columns.every(contractColumn) && new Set(v.columns.map(column => column.id)).size === v.columns.length
+    && Array.isArray(v.primaryKey) && v.primaryKey.every(key => text(key) && Boolean(key)) && new Set(v.primaryKey).size === v.primaryKey.length
+    && (v.approvedAt === undefined || date(v.approvedAt))
+    && (v.approvalReason === undefined || text(v.approvalReason) && v.approvalReason.length >= 1 && v.approvalReason.length <= 240 && v.approvalReason.trim() === v.approvalReason);
+}
+function contractChange(v: unknown): v is DataContractChange {
+  return record(v) && keys(v,['kind','severity','column','from','to','message','noted'])
+    && contractKinds.includes(String(v.kind)) && ['COMPATIBLE','BREAKING'].includes(String(v.severity))
+    && (v.column === null || text(v.column) && Boolean(v.column)) && (v.from === undefined || text(v.from)) && (v.to === undefined || text(v.to))
+    && text(v.message) && Boolean(v.message) && v.message.length <= 2000 && typeof v.noted === 'boolean';
+}
+function contractComparison(v: unknown): v is DataContractComparison {
+  return record(v) && keys(v,['result','changes','checkedAt','contractVersion','policy','source'])
+    && ['UNCHANGED','COMPATIBLE','BREAKING'].includes(String(v.result))
+    && Array.isArray(v.changes) && v.changes.length <= 1000 && v.changes.every(contractChange)
+    && date(v.checkedAt) && count(v.contractVersion) && v.contractVersion >= 1
+    && contractPolicies.includes(String(v.policy)) && ['create','save','sync'].includes(String(v.source));
+}
+function contractRequest(v: unknown): boolean {
+  return record(v) && keys(v,['compatPolicy']) && (v.compatPolicy === undefined || contractPolicies.includes(String(v.compatPolicy)));
+}
+/** Request-only control keys; the structural baseline is always derived by the server. */
+function contractControl(v: Record<string, unknown>): boolean {
+  if (v.contract !== undefined && !contractRequest(v.contract)) return false;
+  if (v.acknowledgeBreakingContract !== undefined && typeof v.acknowledgeBreakingContract !== 'boolean') return false;
+  if (v.contractApprovalReason !== undefined && (!text(v.contractApprovalReason) || !v.contractApprovalReason.trim() || v.contractApprovalReason.trim() !== v.contractApprovalReason || v.contractApprovalReason.length > 240)) return false;
+  if (v.acknowledgeBreakingContract === true && v.contractApprovalReason === undefined) return false;
+  if (v.contractApprovalReason !== undefined && v.acknowledgeBreakingContract !== true) return false;
+  return true;
+}
 function datasetInput(v: unknown): v is DataDatasetInput {
   return record(v) && text(v.name) && Boolean(v.name.trim()) && v.name.trim().length <= 120 && text(v.description) && v.description.length <= 2000
     && uuid(v.sourceId) && count(v.sourceRevision) && mode(v.mode) && fields(v.fields) && v.fields.length > 0 && status(v.status)
@@ -127,8 +167,12 @@ function scheduleList(v: unknown): v is DataScheduleList {
     && date(item.slot) && (item.dueAt===null||date(item.dueAt)) && uuid(item.requestId));
 }
 function dataset(v: unknown): v is DataDataset {
-  return datasetInput(v) && record(v) && datasetId(v.id) && count(v.revision) && date(v.createdAt) && date(v.updatedAt) && text(v.sourceName)
-    && (v.currentRunId === null || uuid(v.currentRunId)) && (v.lastQueryRunId === null || uuid(v.lastQueryRunId));
+  if (!datasetInput(v) || !record(v)) return false;
+  const value = v as Record<string, unknown>;
+  const contract = value.contract, check = value.contractCheck;
+  return datasetId(v.id) && count(v.revision) && date(v.createdAt) && date(v.updatedAt) && text(v.sourceName)
+    && (v.currentRunId === null || uuid(v.currentRunId)) && (v.lastQueryRunId === null || uuid(v.lastQueryRunId))
+    && (contract === undefined ? check === undefined : datasetContract(contract) && contractComparison(check) && check.contractVersion === contract.version);
 }
 function columns(v: unknown): v is DataColumn[] {
   let previous = 0; const ids = new Set();
@@ -152,11 +196,20 @@ function run(v: unknown): v is DataIntegrationRun {
     && (v.error === null || record(v.error) && text(v.error.code) && text(v.error.message)) && typeof v.canResume === 'boolean'
     && (v.incremental === undefined || record(v.incremental) && record(v.incremental.from) && (v.incremental.to === null || record(v.incremental.to))
       && count(v.incremental.rows) && (v.incremental.checkpoint === null || record(v.incremental.checkpoint)))
-    && (v.drift === undefined || v.drift === null || record(v.drift) && Array.isArray(v.drift.added) && Array.isArray(v.drift.removed) && Array.isArray(v.drift.typeChanged) && typeof v.drift.blocking === 'boolean');
+    && (v.drift === undefined || v.drift === null || record(v.drift) && Array.isArray(v.drift.added) && Array.isArray(v.drift.removed) && Array.isArray(v.drift.typeChanged) && typeof v.drift.blocking === 'boolean')
+    && (v.contract === undefined || contractComparison(v.contract));
 }
 function detail(v: unknown, id?: string): v is DataDatasetDetail {
-  return record(v) && dataset(v.dataset) && (!id || v.dataset.id === id) && anySource(v.source) && v.dataset.sourceId === v.source.id && columns(v.columns)
-    && Array.isArray(v.runs) && v.runs.every(r => run(r) && r.datasetId === (v.dataset as DataDataset).id) && new Set(v.runs.map(r=>r.id)).size === v.runs.length && typeof v.canManage === 'boolean';
+  if (!record(v) || !dataset(v.dataset) || (id && v.dataset.id !== id) || !anySource(v.source) || v.dataset.sourceId !== v.source.id || !columns(v.columns)
+    || !Array.isArray(v.runs) || !v.runs.every(r => run(r) && r.datasetId === (v.dataset as DataDataset).id) || new Set(v.runs.map(r=>r.id)).size !== v.runs.length || typeof v.canManage !== 'boolean') return false;
+  if (v.contractHistory === undefined) return true;
+  if (!Array.isArray(v.contractHistory) || v.contractHistory.length > 10 || !v.contractHistory.every(datasetContract)) return false;
+  let previous = 0;
+  for (const item of v.contractHistory) {
+    if (item.version <= previous || item.version >= v.dataset.contract!.version) return false;
+    previous = item.version;
+  }
+  return v.dataset.contract !== undefined;
 }
 function sourceList(v: unknown): v is DataSourceList {
   return record(v) && Array.isArray(v.items) && v.items.every(source) && new Set(v.items.map(i=>i.id)).size === v.items.length && typeof v.canManage === 'boolean'
@@ -166,6 +219,7 @@ function sourceList(v: unknown): v is DataSourceList {
 const sourceKeys=['name','description','status','config'];
 const postgresSourceKeys=['name','description','status','config','connector'];
 const datasetKeys=['name','description','sourceId','sourceRevision','mode','fields','status','schedule','postgres','incremental'];
+const datasetControlKeys=['contract','acknowledgeBreakingContract','contractApprovalReason'];
 function same(a:unknown,b:unknown):boolean {
   if(a===b)return true;
   if(Array.isArray(a)&&Array.isArray(b))return a.length===b.length&&a.every((v,i)=>same(v,b[i]));
@@ -264,11 +318,11 @@ export function createHttpDataIntegrationService(options: {fetch?: typeof global
       return v as unknown as {items:DataIntegrationRunListItem[];page:number;pageSize:number;total:number};
     },
     async createDataset(input,signal) {
-      if(!datasetInput(input)||!keys(input as unknown as Record<string,unknown>,[...datasetKeys,'requestId'])||!uuid(input.requestId))throw badInput();
+      if(!datasetInput(input)||!contractControl(input as unknown as Record<string,unknown>)||!keys(input as unknown as Record<string,unknown>,[...datasetKeys,...datasetControlKeys,'requestId'])||!uuid(input.requestId))throw badInput();
       const body={...input,name:input.name.trim()},v=await request('/datasets','POST',body,signal);if(!detail(v)||!matches(v.dataset as unknown as Record<string,unknown>,body,datasetKeys))throw invalid();return v;
     },
     async saveDataset(id,input,signal) {
-      const path=identity(id,'dataset');revisionInput(input,[...datasetKeys,'revision']);if(!datasetInput(input))throw badInput();const body={...input,name:input.name.trim()},v=await request(path,'PUT',body,signal);
+      const path=identity(id,'dataset');revisionInput(input,[...datasetKeys,...datasetControlKeys,'revision']);if(!datasetInput(input)||!contractControl(input as unknown as Record<string,unknown>))throw badInput();const body={...input,name:input.name.trim()},v=await request(path,'PUT',body,signal);
       if(!detail(v,id))throw invalid();if(v.dataset.revision!==input.revision+1||!matches(v.dataset as unknown as Record<string,unknown>,body,datasetKeys))throw readback();return v;
     },
     async getDataset(id,signal) {const v=await request(identity(id,'dataset'),'GET',undefined,signal);if(!detail(v,id))throw invalid();return v;},

@@ -1,7 +1,7 @@
 import {isIP} from 'node:net';
 import {DomainError} from '../ontology/domain.ts';
 import type {DataColumn} from '../../../frontend/packages/workbench/src/contracts/data.ts';
-import type {DataDatasetInput,DataHttpAuth,DataHttpConfig,DataHttpField,DataHttpPagination,DataHttpSourceInput,DataIncrementalConfig,DataJson,DataPostgresSelection} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
+import type {DataDatasetContractRequest,DataDatasetInput,DataHttpAuth,DataHttpConfig,DataHttpField,DataHttpPagination,DataHttpSourceInput,DataIncrementalConfig,DataJson,DataPostgresSelection} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
 import {validatePostgresSelectionShape} from './postgres-domain.ts';
 import {validateIncrementalShape} from './postgres-incremental.ts';
 
@@ -134,9 +134,21 @@ function fields(value:unknown,code:string):DataHttpField[]{
     return {name,path:field.path};
   });
 }
+/** The request may choose the policy only; the structural baseline is always server-derived. */
+function contractRequest(value:unknown):DataDatasetContractRequest|undefined{
+  const code='INVALID_DATA_DATASET_INPUT';if(value===undefined)return undefined;
+  const input=object(value,code);keys(input,[],['compatPolicy'],code);
+  if(input.compatPolicy!==undefined&&input.compatPolicy!=='strict'&&input.compatPolicy!=='additive')fail(code,'契约兼容策略须为 strict 或 additive。');
+  return input.compatPolicy===undefined?{}:{compatPolicy:input.compatPolicy as 'strict'|'additive'};
+}
 export function validateDatasetInput(value:unknown):DataDatasetInput{
   const code='INVALID_DATA_DATASET_INPUT',input=object(value,code);
-  keys(input,['name','description','sourceId','sourceRevision','mode','fields','status'],['requestId','revision','schedule','postgres','incremental'],code);metadata(input,code);
+  keys(input,['name','description','sourceId','sourceRevision','mode','fields','status'],['requestId','revision','schedule','postgres','incremental','contract','acknowledgeBreakingContract','contractApprovalReason'],code);metadata(input,code);
+  const contract=contractRequest(input.contract);
+  if(input.acknowledgeBreakingContract!==undefined&&typeof input.acknowledgeBreakingContract!=='boolean')fail(code,'破坏性变更确认参数无效。');
+  if(input.contractApprovalReason!==undefined&&!text(input.contractApprovalReason,1,240,true))fail(code,'契约批准原因须为一至二百四十个不含首尾空白或控制字符的字符。');
+  if(input.acknowledgeBreakingContract===true&&input.contractApprovalReason===undefined)fail('CONTRACT_APPROVAL_REASON_REQUIRED','确认破坏性变更时必须填写批准原因（不超过 240 字）。');
+  if(input.contractApprovalReason!==undefined&&input.acknowledgeBreakingContract!==true)fail(code,'批准原因只能与确认破坏性变更同时提交。');
   const labels=label(input,code);
   if(typeof input.sourceId!=='string'||!uuid.test(input.sourceId)||!Number.isSafeInteger(input.sourceRevision)||Number(input.sourceRevision)<0||input.mode!=='copy'&&input.mode!=='live')fail(code,'数据源、检查修订或获取模式无效。');
   let schedule:{intervalMinutes:number;enabled:boolean}|undefined;
@@ -150,7 +162,7 @@ export function validateDatasetInput(value:unknown):DataDatasetInput{
   let incremental:DataIncrementalConfig|undefined;
   try{incremental=input.incremental===undefined?undefined:validateIncrementalShape(input.incremental);}catch(error){if(error instanceof DomainError)fail(code,'增量同步配置无效。');throw error;}
   if(incremental&&(postgres===undefined||input.mode!=='copy'))fail(code,'增量同步只适用于数据库同步副本数据集。');
-  return {...labels,sourceId:input.sourceId as string,sourceRevision:Number(input.sourceRevision),mode:input.mode as 'copy'|'live',fields:fields(input.fields,code),...(schedule?{schedule}:{}),...(postgres?{postgres}:{}),...(incremental?{incremental}:{})};
+  return {...labels,sourceId:input.sourceId as string,sourceRevision:Number(input.sourceRevision),mode:input.mode as 'copy'|'live',fields:fields(input.fields,code),...(schedule?{schedule}:{}),...(postgres?{postgres}:{}),...(incremental?{incremental}:{}),...(contract!==undefined?{contract}:{}),...(input.acknowledgeBreakingContract!==undefined?{acknowledgeBreakingContract:input.acknowledgeBreakingContract as boolean}:{}),...(input.contractApprovalReason!==undefined?{contractApprovalReason:input.contractApprovalReason as string}:{})};
 }
 
 export function discoverHttpFields(records:unknown[]):DataHttpField[]{

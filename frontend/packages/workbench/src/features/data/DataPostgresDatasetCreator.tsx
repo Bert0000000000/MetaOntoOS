@@ -2,7 +2,7 @@ import React,{useEffect,useId,useRef,useState} from 'react';
 import type {DataDatasetDetail,DataIntegrationService,DataPostgresSource,DataPostgresTable} from '../../contracts/data-integration.ts';
 import {Field,useWorkbenchUI} from '../../ui/WorkbenchUI';
 import {NativeSelect} from '../../ui/NativeSelect';
-import {integrationError} from './DataIntegrationViews';
+import {breakingContractMessage,integrationError} from './DataIntegrationViews';
 import {DataConnectorCapabilities} from './DataConnectorCapabilities';
 
 function tablesOf(source:DataPostgresSource):DataPostgresTable[] {
@@ -30,6 +30,7 @@ export function DataPostgresDatasetCreator({service,source,detail,canManage,onCr
   const [name,setName]=useState(()=>detail?.dataset.name??source.name+' · '+(table?.name??'数据')),[description,setDescription]=useState(()=>detail?.dataset.description??'');
   const [status,setStatus]=useState<'active'|'disabled'>(()=>detail?.dataset.status??'active');
   const [busy,setBusy]=useState(false),[error,setError]=useState('');
+  const [breaking,setBreaking]=useState<{message:string;reason:string}|null>(null);
   const request=useRef<AbortController|null>(null),association=useRef<{signature:string;id:string}|null>(null);
   const sourceCurrent=source.check!==null&&source.check.revision===source.revision;
   useEffect(()=>()=>request.current?.abort(),[service,source.id,detail?.dataset.id]);
@@ -39,8 +40,9 @@ export function DataPostgresDatasetCreator({service,source,detail,canManage,onCr
   }
   function toggle(column:string,checked:boolean){setDraft(v=>({...v,selected:checked?[...v.selected,column]:v.selected.filter(item=>item!==column)}));setError('');}
   function rename(column:string,value:string){setDraft(v=>({...v,names:{...v.names,[column]:value}}));}
-  async function submit(){
+  async function submit(approvalReason?:string){
     if(busy||!canManage)return;
+    setBreaking(null);
     if(!sourceCurrent){setError('来源尚未通过当前修订的连接检查。请先在数据接入中重新检查数据库来源。');return;}
     if(!table){setError('请选择已发现的数据库表。');return;}
     if(!table.primaryKey.length){setError('来源表没有主键，无法保证有界分页的完整性；请先在来源建立主键。');return;}
@@ -52,8 +54,8 @@ export function DataPostgresDatasetCreator({service,source,detail,canManage,onCr
     const input={name:name.trim(),description,sourceId:source.id,sourceRevision:source.revision,mode:'copy' as const,fields,status,postgres:{schema:table.schema,table:table.name,keyColumns:table.primaryKey,pageSize}};
     if(typeof service.createDataset!=='function'||detail&&typeof service.saveDataset!=='function'){setError('当前工作台未接入数据集服务。');return;}
     request.current?.abort();const abort=new AbortController();request.current=abort;setBusy(true);setError('');
-    try{let result:DataDatasetDetail;if(detail)result=await service.saveDataset!(detail.dataset.id,{...input,revision:detail.dataset.revision},abort.signal);else{const signature=JSON.stringify(input);if(association.current?.signature!==signature)association.current={signature,id:crypto.randomUUID()};result=await service.createDataset({...input,requestId:association.current.id},abort.signal);}if(!abort.signal.aborted)onCreated(result);}
-    catch(reason){if(!abort.signal.aborted)setError(integrationError(reason));}
+    try{let result:DataDatasetDetail;if(detail)result=await service.saveDataset!(detail.dataset.id,{...input,...(approvalReason?{acknowledgeBreakingContract:true,contractApprovalReason:approvalReason}:{}),revision:detail.dataset.revision},abort.signal);else{const signature=JSON.stringify(input);if(association.current?.signature!==signature)association.current={signature,id:crypto.randomUUID()};result=await service.createDataset({...input,requestId:association.current.id},abort.signal);}if(!abort.signal.aborted)onCreated(result);}
+    catch(reason){if(abort.signal.aborted)return;const breakingMessage=breakingContractMessage(reason);if(breakingMessage){setBreaking({message:breakingMessage,reason:approvalReason??''});setError('');}else setError(integrationError(reason));}
     finally{if(!abort.signal.aborted)setBusy(false);}
   }
   const close=()=>{request.current?.abort();onClose();};
@@ -61,6 +63,7 @@ export function DataPostgresDatasetCreator({service,source,detail,canManage,onCr
     <form id={formId} className="moo-data-editor" onSubmit={event=>{event.preventDefault();void submit();}}>
       {!canManage&&<p role="alert" className="moo-data-error">当前账号可以查看数据库连接；创建和编辑数据集需要完整数据读写权限。</p>}
       {error&&<p role="alert" className="moo-data-error">{error}</p>}
+      {breaking&&<div role="alert" className="moo-data-error"><p>{breaking.message}</p><p>确认后本次保存会写入新契约版本，并把批准时间与原因记录在版本中。</p><label>批准原因<textarea name="contract-approval-reason" rows={2} maxLength={240} value={breaking.reason} onChange={event=>setBreaking(value=>value?{...value,reason:event.target.value}:value)}/></label><Button type="button" variant="outline" disabled={busy||!breaking.reason.trim()||breaking.reason!==breaking.reason.trim()} onClick={()=>void submit(breaking.reason)}>确认破坏性变更</Button></div>}
       {!sourceCurrent&&<p role="alert" className="moo-data-error">来源修订 {source.revision} 尚未完成连接检查。请先在数据接入中检查连接并发现结构。</p>}
       <Field label="数据集名称"><Input name="pg-dataset-name" required maxLength={120} disabled={!canManage} value={name} onChange={event=>setName(event.target.value)}/></Field>
       <Field label="说明"><textarea name="pg-dataset-description" rows={2} maxLength={2000} disabled={!canManage} value={description} onChange={event=>setDescription(event.target.value)}/></Field>

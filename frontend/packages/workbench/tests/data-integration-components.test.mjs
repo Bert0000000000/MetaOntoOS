@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {integrationComponentDriver,findDataElement,countDataElements,dataText,dataButton} from './data-integration-component-driver.mjs';
-import {sourceId,datasetId,httpSource,sourceList,dataset,datasetDetail,inspection,run,fields} from './data-integration-fixtures.mjs';
+import {sourceId,datasetId,httpSource,sourceList,dataset,datasetDetail,contractDatasetDetail,inspection,run,fields,pgSource,pgDatasetDetail} from './data-integration-fixtures.mjs';
 import {dataCatalog,dataDetail,dataRows,deferredDataResult} from './data-fixtures.mjs';
 import {dataComponentDriver} from './data-component-driver.mjs';
 const driver=integrationComponentDriver();
@@ -112,4 +112,43 @@ test('data center retains the directory view across workspace switches instead o
   dataButton(view.tree,'数据目录').props.onClick();await view.flush();
   page=findDataElement(view.tree,e=>e.type?.name==='DataPage');
   assert.deepEqual(page.props.view.query,{page:3,pageSize:50,search:'订单'});assert.equal(page.props.view.search,'订单');view.unmount();
+});
+
+test('dataset detail shows the contract version, policy, latest comparison and readable history count',async()=>{
+ const view=driver.mount(driver.DataDatasetPanel,{service:integration({getDataset:async()=>contractDatasetDetail,rows:async()=>dataRows}),datasetId,onBack(){},onChanged(){}});await view.flush();
+ const text=dataText(view.tree);
+ assert.match(text,/数据契约/);assert.match(text,/v3/);assert.match(text,/增量（additive）/);assert.match(text,/兼容变更 · 1 项变更/);
+ assert.match(text,/历史版本/);assert.match(text,/2 个/);assert.match(text,/新增可空列 备注（additive 策略：自动纳入）/);
+ view.unmount();
+});
+
+test('a dataset without a contract states that the first save establishes version 1',async()=>{
+ const view=driver.mount(driver.DataDatasetPanel,{service:integration(),datasetId,onBack(){},onChanged(){}});await view.flush();
+ assert.match(dataText(view.tree),/尚未建立契约/);assert.match(dataText(view.tree),/版本 1/);
+ view.unmount();
+});
+
+test('a breaking HTTP dataset save requires a reason and resubmits with explicit approval only then',async()=>{
+ const calls=[],service=integration({saveDataset:async(id,input)=>{calls.push(input);if(!input.acknowledgeBreakingContract)throw Object.assign(new Error('数据契约检测到破坏性结构变更：删除列 备注'),{status:422,code:'CONTRACT_BREAKING_REQUIRES_APPROVAL'});return datasetDetail;}});
+ const view=driver.mount(driver.DataDatasetCreator,{service,detail:datasetDetail,onCreated(){},onImported(){},onClose(){}});await view.flush();
+ submit(view);await view.flush();
+ assert.equal(calls.length,1);
+ assert.equal(Object.hasOwn(calls[0],'contract'),false);assert.equal(Object.hasOwn(calls[0],'acknowledgeBreakingContract'),false);assert.equal(Object.hasOwn(calls[0],'contractApprovalReason'),false);
+ assert.match(dataText(view.tree),/CONTRACT_BREAKING_REQUIRES_APPROVAL/);assert.match(dataText(view.tree),/删除列 备注/);
+ assert.equal(dataButton(view.tree,'确认破坏性变更').props.disabled,true);
+ findDataElement(view.tree,e=>e.props.name==='contract-approval-reason').props.onChange({target:{value:'已核对下游消费方'}});await view.flush();
+ dataButton(view.tree,'确认破坏性变更').props.onClick();await view.flush();
+ assert.equal(calls.length,2);assert.equal(calls[1].acknowledgeBreakingContract,true);assert.equal(calls[1].contractApprovalReason,'已核对下游消费方');
+ view.unmount();
+});
+
+test('a breaking PostgreSQL dataset save uses the same explicit approval before submitting',async()=>{
+ const calls=[],service=integration({saveDataset:async(id,input)=>{calls.push(input);if(!input.acknowledgeBreakingContract)throw Object.assign(new Error('数据契约检测到破坏性结构变更：删除列 note'),{status:422,code:'CONTRACT_BREAKING_REQUIRES_APPROVAL'});return pgDatasetDetail;}});
+ const view=driver.mount(driver.DataPostgresDatasetCreator,{service,source:pgSource,detail:pgDatasetDetail,canManage:true,onCreated(){},onClose(){}});await view.flush();
+ submit(view);await view.flush();
+ assert.equal(calls.length,1);assert.match(dataText(view.tree),/CONTRACT_BREAKING_REQUIRES_APPROVAL/);
+ findDataElement(view.tree,e=>e.props.name==='contract-approval-reason').props.onChange({target:{value:'上游确认删除'}});await view.flush();
+ dataButton(view.tree,'确认破坏性变更').props.onClick();await view.flush();
+ assert.equal(calls.length,2);assert.equal(calls[1].acknowledgeBreakingContract,true);assert.equal(calls[1].contractApprovalReason,'上游确认删除');
+ view.unmount();
 });

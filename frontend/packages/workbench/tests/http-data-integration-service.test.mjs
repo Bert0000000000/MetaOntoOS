@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHttpDataIntegrationService} from '../src/services/http-data-integration-service.ts';
-import {sourceId,requestId,runId,datasetId,httpSource,sourceList,dataset,datasetDetail,run,inspection,pgSourceId,pgConfig,pgSource,pgSourceList,pgInspection,pgDiscovery,pgDataset,pgDatasetDetail,connectors} from './data-integration-fixtures.mjs';
+import {sourceId,requestId,runId,datasetId,httpSource,sourceList,dataset,datasetDetail,datasetContract,contractCheck,contractDatasetDetail,run,inspection,pgSourceId,pgConfig,pgSource,pgSourceList,pgInspection,pgDiscovery,pgDataset,pgDatasetDetail,connectors} from './data-integration-fixtures.mjs';
 const response=value=>new Response(JSON.stringify(value),{headers:{'Content-Type':'application/json'}});
 const sourceInput={name:httpSource.name,description:httpSource.description,status:httpSource.status,config:httpSource.config};
 const datasetInput={name:dataset.name,description:dataset.description,status:dataset.status,sourceId,sourceRevision:1,mode:'live',fields:dataset.fields};
@@ -144,4 +144,38 @@ test('schedule slots carry stable request IDs and the due trigger is scoped to t
  await assert.rejects(service.runSchedule({datasetId,expectedDueAt:'not-a-date'}),/参数/);
  await assert.rejects(service.runSchedule({datasetId,workspaceId:'other'}),/参数/);
  assert.equal(calls.length,2);
+});
+
+test('dataset contract policy and approval controls are validated and sent only when provided',async()=>{
+ const calls=[],answer={...datasetDetail,dataset:{...dataset,revision:1}};
+ const service=createHttpDataIntegrationService({fetch:async(path,init)=>{calls.push({path,body:init.body?JSON.parse(init.body):undefined});return response(answer);}});
+ await service.saveDataset(datasetId,{...datasetInput,revision:0});
+ assert.equal(Object.hasOwn(calls[0].body,'contract'),false);
+ assert.equal(Object.hasOwn(calls[0].body,'acknowledgeBreakingContract'),false);
+ assert.equal(Object.hasOwn(calls[0].body,'contractApprovalReason'),false);
+ await service.saveDataset(datasetId,{...datasetInput,revision:0,contract:{compatPolicy:'additive'},acknowledgeBreakingContract:true,contractApprovalReason:'已核对下游消费方'});
+ assert.deepEqual(calls[1].body.contract,{compatPolicy:'additive'});
+ assert.equal(calls[1].body.acknowledgeBreakingContract,true);
+ assert.equal(calls[1].body.contractApprovalReason,'已核对下游消费方');
+ for(const patch of [
+  {contract:{compatPolicy:'strict',columns:[]}},{contract:{compatPolicy:'lenient'}},{contract:'strict'},
+  {acknowledgeBreakingContract:true},{contractApprovalReason:'原因'},{acknowledgeBreakingContract:true,contractApprovalReason:' 原因 '},
+  {acknowledgeBreakingContract:true,contractApprovalReason:'x'.repeat(241)},
+ ])await assert.rejects(service.saveDataset(datasetId,{...datasetInput,revision:0,...patch}),/参数/,JSON.stringify(patch));
+ assert.equal(calls.length,2);
+});
+
+test('dataset contract responses require a matching latest check and a bounded ordered history',async()=>{
+ const service=value=>createHttpDataIntegrationService({fetch:async()=>response(value)});
+ assert.equal((await service(contractDatasetDetail).getDataset(datasetId)).dataset.contract.version,3);
+ assert.equal((await service(contractDatasetDetail).getDataset(datasetId)).contractHistory.length,2);
+ assert.equal((await service({...datasetDetail,dataset:{...dataset,contract:datasetContract,contractCheck}}).getDataset(datasetId)).dataset.contract.version,1);
+ for(const bad of [
+  {...datasetDetail,dataset:{...dataset,contract:datasetContract}},
+  {...datasetDetail,dataset:{...dataset,contract:datasetContract,contractCheck:{...contractCheck,contractVersion:2}}},
+  {...contractDatasetDetail,contractHistory:[{...datasetContract,version:3}]},
+  {...contractDatasetDetail,contractHistory:[{...datasetContract,version:2},{...datasetContract,version:1}]},
+  {...contractDatasetDetail,contractHistory:Array.from({length:11},(_,i)=>({...datasetContract,version:i+1}))},
+  {...contractDatasetDetail,dataset:{...contractDatasetDetail.dataset,contractCheck:{...contractDatasetDetail.dataset.contractCheck,result:'UNKNOWN'}}},
+ ])await assert.rejects(service(bad).getDataset(datasetId),/无效|不一致/);
 });

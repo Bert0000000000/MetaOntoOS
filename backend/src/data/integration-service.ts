@@ -1,7 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {DomainError} from '../ontology/domain.ts';
 import type {RuntimeConfig} from '../config.ts';
-import type {DataConnectorCapability,DataConnectorRef,DataHttpConfig,DataIntegrationService,DataPostgresCheck,DataPostgresConfig,DataPostgresSelection,DataSchemaDriftReport,DataSourceInspection} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
+import type {DataConnectorCapability,DataConnectorRef,DataContractComparison,DataHttpConfig,DataIntegrationService,DataPostgresCheck,DataPostgresConfig,DataPostgresSelection,DataSchemaDriftReport,DataSourceInspection} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
 import {DataIntegrationRepository} from './integration-repository.ts';
 import {DataIntegrationRunStore} from './integration-runs.ts';
 import {readHttpPage} from './http-transport.ts';
@@ -9,6 +9,7 @@ import {discoverHttpFields,projectHttpRecords} from './http-domain.ts';
 import {postgresFieldColumns,validatePostgresConfig,validatePostgresSelection} from './postgres-domain.ts';
 import {inspectPostgres,readPostgresIncrementalPage,readPostgresPage} from './postgres-transport.ts';
 import {datasetSchemaSnapshot,detectPostgresDrift} from './postgres-incremental.ts';
+import {compareContract,describeContractChanges,schemaSnapshot} from './dataset-contract.ts';
 import type {RunRow} from './integration-records.ts';
 import {connectorCapability,connectorCatalog,sourceConnectorType} from './connector-capabilities.ts';
 import {integrationObject,integrationUuid,integrationDatasetId,integrationRevision,integrationLimits,datasetSchedules,scheduleRequestId} from './integration-records.ts';
@@ -100,19 +101,26 @@ export class DataIntegrationServiceImpl implements DataIntegrationService {
  startRun:DataIntegrationService['startRun']=async(id,input)=>{integrationDatasetId(id);integrationObject(input,['requestId','revision','kind','acknowledgeDrift']);integrationUuid(input.requestId);integrationRevision(input.revision);if(!['sync','query'].includes(input.kind))throw new DomainError('运行方式无效。',422,'INVALID_DATA_RUN_KIND');await this.repo.transaction(input.kind==='sync'?'write':'read',async()=>true,input.kind==='sync');await this.repo.recoverExpiredRuns();const run=await this.runStore.createRun(id,input,this.runtime.owner);if(['pending','running'].includes(run.status))this.schedule(run.id);return run;};
  cancelRun:DataIntegrationService['cancelRun']=async(id,input)=>{const run=await this.runStore.cancel(id,input);this.runtime.cancel(this.key(id));return run;};
  resumeRun:DataIntegrationService['resumeRun']=async(id,input)=>{integrationUuid(id);integrationObject(input,['revision']);integrationRevision(input.revision);await this.runStore.getRun(id);await this.repo.recoverExpiredRuns();const run=await this.runStore.resume(id,input,this.runtime.owner);this.schedule(id);return run;};
- /** Compare a fresh discovery with the dataset's pinned structure baseline. */
- private async checkDrift(run:RunRow,signal:AbortSignal):Promise<DataSchemaDriftReport|null>{
+ /**
+  * Compare a fresh discovery with both the pinned drift baseline and the pinned contract.
+  * Drift answers "what changed since the last accepted version"; the contract answers "does this
+  * still match the explicitly approved structure". Both reports are kept side by side.
+  */
+ private async inspectStructure(run:RunRow,signal:AbortSignal):Promise<{drift:DataSchemaDriftReport|null;contract:DataContractComparison|null}>{
   const baseline=run.snapshot.postgresSchema,selection=run.snapshot.postgres;
-  if(!baseline||!selection)return null;
+  if(!baseline||!selection)return {drift:null,contract:null};
   const source=run.snapshot.source,secret=await this.runStore.authorizeSend(run.id,this.runtime.owner);
   const inspection=await inspectPostgres(source.config as DataPostgresConfig,this.config.dataNetwork,secret!,signal);
   const table=inspection.tables.find(item=>item.schema===selection.schema&&item.name===selection.table);
-  const observed=table?datasetSchemaSnapshot(table):null;
-  return detectPostgresDrift(baseline,observed,{
+  const observed=table?datasetSchemaSnapshot(table):null,checkedAt=new Date().toISOString();
+  const drift=detectPostgresDrift(baseline,observed,{
    acknowledgeDrift:run.snapshot.acknowledgeDrift===true,
    selectedColumns:postgresFieldColumns(run.snapshot.fields,{schema:baseline.schema,name:baseline.table,columns:baseline.columns,primaryKey:baseline.primaryKey}),
    incrementalColumn:run.snapshot.incremental?.config.column??null,
+   checkedAt,
   });
+  const contract=run.snapshot.contract?compareContract(run.snapshot.contract,observed?schemaSnapshot(observed):{columns:[],primaryKey:[]},{checkedAt,source:'sync'}):null;
+  return {drift,contract};
  }
  /** Only a date watermark has an unambiguous wall-clock position; numeric/string kinds emit no lag. */
  private incrementalLagSeconds(run:RunRow):number|null{
@@ -138,12 +146,16 @@ export class DataIntegrationServiceImpl implements DataIntegrationService {
       if(!selection||!check||!Array.isArray(check.tables))throw new DomainError('数据库数据集的来源检查已失效，请重新检查来源。',409,'DATA_SOURCE_CHECK_REQUIRED');
       if(!driftChecked){
        driftChecked=true;
-       const drift=await this.checkDrift(run,signal);
+       const checked=await this.inspectStructure(run,signal),drift=checked.drift;
        if(drift){
         run=await this.runStore.recordDrift(id,this.runtime.owner,drift);
         if(drift.blocking||drift.reasons.length>0)recordSchemaDrift(drift.blocking);
-        if(drift.blocking)throw new DomainError('来源结构已变化，本次运行未读取数据；请核对受影响列后再运行。'+drift.reasons.join('；'),422,'SCHEMA_DRIFT_BLOCKING');
        }
+       if(checked.contract){
+        run=await this.runStore.recordContract(id,this.runtime.owner,checked.contract);
+        if(checked.contract.result==='BREAKING')throw new DomainError('数据契约检测到破坏性结构变更：'+describeContractChanges(checked.contract)+'。本次运行未读取数据；请重新保存数据集并显式批准后再同步。',422,'CONTRACT_BREAKING_REQUIRES_APPROVAL');
+       }
+       if(drift?.blocking)throw new DomainError('来源结构已变化，本次运行未读取数据；请核对受影响列后再运行。'+drift.reasons.join('；'),422,'SCHEMA_DRIFT_BLOCKING');
       }
       const admitted=validatePostgresSelection(selection,check.tables),incremental=run.snapshot.incremental;
       const columns=[...new Set([...postgresFieldColumns(run.snapshot.fields,admitted.table),...admitted.selection.keyColumns,...(incremental?[incremental.watermark.name]:[])])];

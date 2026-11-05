@@ -2,7 +2,7 @@ import React,{useEffect,useId,useRef,useState} from 'react';
 import type {DataDatasetDetail,DataDatasetInput,DataFileImportResult,DataHttpField,DataIntegrationService,DataSourceList} from '../../contracts/data-integration.ts';
 import {Field,useWorkbenchUI} from '../../ui/WorkbenchUI';
 import {NativeSelect} from '../../ui/NativeSelect';
-import {IntegrationRows,integrationError,validPointer} from './DataIntegrationViews';
+import {IntegrationRows,breakingContractMessage,integrationError,validPointer} from './DataIntegrationViews';
 import type {DataSourceInspection} from '../../contracts/data-integration.ts';
 
 function fileBase64(bytes:Uint8Array){let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(binary);}
@@ -11,6 +11,7 @@ export function DataDatasetCreator({service,detail,onCreated,onImported,onClose}
   const [kind,setKind]=useState<'file'|'api'>(detail?'api':'file'),[options,setOptions]=useState<{owner:DataIntegrationService;value?:DataSourceList;error?:string}|null>(null),[epoch,setEpoch]=useState(0);
   const [draft,setDraft]=useState<DataDatasetInput>(()=>detail?{name:detail.dataset.name,description:detail.dataset.description,sourceId:detail.dataset.sourceId,sourceRevision:detail.dataset.sourceRevision,mode:detail.dataset.mode,fields:detail.dataset.fields,status:detail.dataset.status,schedule:detail.dataset.schedule}:{name:'',description:'',sourceId:'',sourceRevision:0,mode:'copy',fields:[],status:'active'});
   const [files,setFiles]=useState<File[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[inspection,setInspection]=useState<DataSourceInspection|null>(null);
+  const [breaking,setBreaking]=useState<{message:string;reason:string}|null>(null);
   const [conflict,setConflict]=useState(false),[latest,setLatest]=useState<DataDatasetDetail|null>(null),[checkedRevision,setCheckedRevision]=useState<number|null>(null);
   const operation=useRef<AbortController|null>(null),fileRequest=useRef<string|null>(null),association=useRef<{signature:string;id:string}|null>(null);
   const list=options?.owner===service?options.value:undefined,source=list?.items.find(s=>s.id===draft.sourceId);
@@ -30,8 +31,9 @@ export function DataDatasetCreator({service,detail,onCreated,onImported,onClose}
     try{const [next,sources]=await Promise.all([detail?service.getDataset(detail.dataset.id,abort.signal):Promise.resolve(null),service.sources(abort.signal)]);if(!abort.signal.aborted){setLatest(next);setOptions({owner:service,value:sources});setCheckedRevision(null);const selected=sources.items.find(s=>s.id===draft.sourceId);setDraft(v=>({...v,sourceRevision:selected?.revision??v.sourceRevision}));setError('最新配置已读取，当前输入保留。请核对来源字段，再明确保存。');if(!detail)setConflict(false);}}
     catch(reason){if(!abort.signal.aborted)setError(integrationError(reason));}finally{if(!abort.signal.aborted)setBusy(false);}
   }
-  async function submit(){
+  async function submit(approvalReason?:string){
     if(busy||list?.canManage===false)return;
+    setBreaking(null);
     if(kind==='file'){
       if(files.length<1||files.length>4){setError('请选择 1–4 个数据文件。');return;}
       if(files.some(f=>!f.size||f.size>8*1024*1024||!/\.(xlsx|csv|docx|pdf)$/i.test(f.name))||files.reduce((sum,f)=>sum+f.size,0)>16*1024*1024){setError('支持 XLSX、CSV、DOCX、PDF；单个文件不超过 8 MiB，合计不超过 16 MiB。');return;}
@@ -44,14 +46,16 @@ export function DataDatasetCreator({service,detail,onCreated,onImported,onClose}
     if(!draft.name.trim()||draft.name.trim().length>120||draft.description.length>2000){setError('请填写 120 字以内的数据集名称，说明最多 2000 字。');return;}
     if(!draft.fields.length||draft.fields.length>50||draft.fields.some(f=>!f.name.trim()||!validPointer(f.path))||new Set(draft.fields.map(f=>f.name.trim())).size!==draft.fields.length||new Set(draft.fields.map(f=>f.path)).size!==draft.fields.length){setError('请选择 1–50 个名称和路径均不重复的字段，路径需使用 JSON Pointer。');return;}
     operation.current?.abort();const abort=new AbortController();operation.current=abort;setBusy(true);setError('');
-    try{const input={...draft,name:draft.name.trim(),fields:draft.fields.map(f=>({...f,name:f.name.trim()}))};let result:DataDatasetDetail;if(detail)result=await service.saveDataset(detail.dataset.id,{...input,revision:latest?.dataset.revision??detail.dataset.revision},abort.signal);else{const signature=JSON.stringify(input);if(association.current?.signature!==signature)association.current={signature,id:crypto.randomUUID()};result=await service.createDataset({...input,requestId:association.current.id},abort.signal);}if(!abort.signal.aborted)onCreated(result);}
-    catch(reason){if(abort.signal.aborted)return;if((reason as {status?:number}).status===409){setConflict(true);setLatest(null);setError('数据集或来源配置已变化，输入已保留。请读取最新配置并重新核对来源字段。');}else setError(integrationError(reason));}finally{if(!abort.signal.aborted)setBusy(false);}
+    try{const input={...draft,name:draft.name.trim(),fields:draft.fields.map(f=>({...f,name:f.name.trim()}))};let result:DataDatasetDetail;if(detail)result=await service.saveDataset(detail.dataset.id,{...input,...(approvalReason?{acknowledgeBreakingContract:true,contractApprovalReason:approvalReason}:{}),revision:latest?.dataset.revision??detail.dataset.revision},abort.signal);else{const signature=JSON.stringify(input);if(association.current?.signature!==signature)association.current={signature,id:crypto.randomUUID()};result=await service.createDataset({...input,requestId:association.current.id},abort.signal);}if(!abort.signal.aborted)onCreated(result);}
+    catch(reason){if(abort.signal.aborted)return;const breakingMessage=breakingContractMessage(reason);if(breakingMessage){setBreaking({message:breakingMessage,reason:approvalReason??''});setError('');}else if((reason as {status?:number}).status===409){setConflict(true);setLatest(null);setError('数据集或来源配置已变化，输入已保留。请读取最新配置并重新核对来源字段。');}else setError(integrationError(reason));}finally{if(!abort.signal.aborted)setBusy(false);}
   }
   const close=()=>{operation.current?.abort();onClose();};
   return <Modal open title={detail?'编辑数据集配置':'新建数据集'} closeLabel="关闭新建数据集" description="独立导入文件或从 HTTP 来源建集，成功后回到同一份数据资产。" className="moo-data-modal moo-data-integration-modal" contentClassName="moo-data-modal-content" onClose={close} footer={<div className="moo-data-editor-actions"><Button onClick={close}>取消</Button>{conflict&&<Button disabled={busy} onClick={()=>void readLatest()}>读取最新配置</Button>}<Button type="submit" form={formId} variant="primary" disabled={busy||list?.canManage===false||kind==='api'&&(!source||conflict&&!latest)}>{busy?'正在处理…':kind==='file'?'导入文件':detail?'保存数据集':'创建数据集'}</Button></div>}>
     {!detail&&<div className="moo-data-mode-tabs" aria-label="数据集创建方式"><Button variant={kind==='file'?'primary':'outline'} aria-pressed={kind==='file'} onClick={()=>{operation.current?.abort();setBusy(false);setKind('file');setError('');}}>文件导入</Button><Button variant={kind==='api'?'primary':'outline'} aria-pressed={kind==='api'} onClick={()=>{operation.current?.abort();setBusy(false);setKind('api');setError('');}}>HTTP API</Button></div>}
     <form id={formId} className="moo-data-editor" onSubmit={e=>{e.preventDefault();void submit();}}>
-      {error&&<p role="alert" className="moo-data-error">{error}</p>}{latest&&<div className="moo-data-latest"><strong>最新数据集：{latest.dataset.name}</strong><p>修订 {latest.dataset.revision} · 来源修订 {latest.dataset.sourceRevision}</p><p>{latest.dataset.description}</p></div>}
+      {error&&<p role="alert" className="moo-data-error">{error}</p>}
+      {breaking&&<div role="alert" className="moo-data-error"><p>{breaking.message}</p><p>确认后本次保存会写入新契约版本，并把批准时间与原因记录在版本中。</p><label>批准原因<textarea name="contract-approval-reason" rows={2} maxLength={240} value={breaking.reason} onChange={e=>setBreaking(v=>v?{...v,reason:e.target.value}:v)}/></label><Button type="button" variant="outline" disabled={busy||!breaking.reason.trim()||breaking.reason!==breaking.reason.trim()} onClick={()=>void submit(breaking.reason)}>确认破坏性变更</Button></div>}
+      {latest&&<div className="moo-data-latest"><strong>最新数据集：{latest.dataset.name}</strong><p>修订 {latest.dataset.revision} · 来源修订 {latest.dataset.sourceRevision}</p><p>{latest.dataset.description}</p></div>}
       {kind==='file'?<><Field label="选择数据文件" hint="1–4 个文件，单个不超过 8 MiB，合计不超过 16 MiB。"><Input name="dataset-files" type="file" multiple accept=".xlsx,.csv,.docx,.pdf" onChange={e=>{operation.current?.abort();setBusy(false);fileRequest.current=null;setFiles(Array.from(e.target.files??[]));setError('');}}/></Field>{files.length>0&&<ul className="moo-data-evidence">{files.map((f,i)=><li key={i}>{f.name} · {(f.size/1024).toFixed(1)} KiB</li>)}</ul>}<p className="moo-data-scope">文件直接保存为数据资产。重复内容复用已保存记录，并保留本次导入来源；此入口不发起本体识别。</p></>:<>
         {options?.owner===service&&options.error&&<div role="alert" className="moo-data-error"><p>{options.error}</p><Button type="button" onClick={()=>setEpoch(n=>n+1)}>重试来源列表</Button></div>}
         <Field label="数据集名称"><Input name="dataset-name" required maxLength={120} value={draft.name} onChange={e=>change('name',e.target.value)}/></Field><Field label="说明"><textarea name="dataset-description" rows={2} maxLength={2000} value={draft.description} onChange={e=>change('description',e.target.value)}/></Field>
