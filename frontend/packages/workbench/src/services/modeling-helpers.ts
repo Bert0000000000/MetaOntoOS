@@ -2,6 +2,15 @@ import type { OntologyModel } from '../contracts/ontology.ts';
 import { definitionCollections,type DefinitionCollection,type ModelingDiff,type ModelingImpact } from '../contracts/ontology-modeling.ts';
 export const isRecord=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 export const records=(v:unknown):Record<string,unknown>[]=>Array.isArray(v)?v.filter(isRecord):[];
+/**
+ * Legacy snapshots saved before a definition collection existed may miss that array. Every read
+ * path iterates all collections, so normalize once at the boundary instead of guessing per view.
+ */
+export function normalizeOntologyModel(model:OntologyModel):OntologyModel{
+  const working={...model.working} as Record<string,unknown>;
+  for(const key of definitionCollections)if(!Array.isArray(working[key]))working[key]=[];
+  return {...model,working:working as OntologyModel['working']};
+}
 /** Imported simulated releases are never queryable as formal models. */
 export const formalReleases=(model:OntologyModel)=>model.releases.filter(r=>r.publication==='formal'&&r.simulated!==true&&r.importProvenance?.kind!=='browser-import');
 export function modelDiff(before:unknown,after:unknown,path=''):ModelingDiff[]{
@@ -24,7 +33,7 @@ function refers(value:unknown,collection:DefinitionCollection,id:string):boolean
 /** Only current drafts block editing. Immutable historical definitions remain intact. */
 export function definitionDependencies(model:OntologyModel,collection:DefinitionCollection,id:string):ModelingImpact[]{
   const impacts:ModelingImpact[]=[];
-  for(const key of definitionCollections) for(const item of model.working[key]) if(!(key===collection&&item.id===id)&&refers(item,collection,id)) impacts.push({collection:key,id:String(item.id),name:String(item.name),message:'定义仍引用此项。'});
+  for(const key of definitionCollections) for(const item of model.working[key]??[]) if(!(key===collection&&item.id===id)&&refers(item,collection,id)) impacts.push({collection:key,id:String(item.id),name:String(item.name),message:'定义仍引用此项。'});
   // Value rules depend on concrete source/property bindings even without bindingId.
   if(collection==='bindings'){
     const binding=model.working.bindings.find(b=>b.id===id);

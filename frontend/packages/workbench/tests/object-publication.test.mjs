@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createOntologySeed,validateOntologyModel,checkTransition} from '../src/services/ontology-service.ts';
 import {DRAFT_SEMANTIC_VERSION,formalObjectReleases,objectDraftSnapshot,objectSnapshotValidationModel,objectPublicationState,resolveSemanticDefinition,semanticReferenceLabel,semanticPinsOf} from '../src/services/object-publication.ts';
+import {definitionDependencies} from '../src/services/modeling-helpers.ts';
 const object=(id)=>({id,name:id,key:id,parentId:'',description:'draft '+id,identifier:'id',lifecycle:[],semanticRefs:[],properties:[]});
 function model(){const m=createOntologySeed();m.working={objects:[object('a'),{...object('b'),description:'B_PRIVATE_DRAFT'}],relations:[{id:'ab',name:'A to B',from:'a',to:'b'},{id:'ba',name:'B to A',from:'b',to:'a'}],actions:[{id:'a-action',name:'A action',objectId:'a',parameters:[]},{id:'b-action',name:'B action',objectId:'b',parameters:[]}],flows:[],bindings:[],rules:[],identityRules:[],valueRules:[],measures:[]};m.releases=[];m.semantics={items:[]};return m;}
 const publish=(m,id,version='1.0')=>m.releases.push({objectId:id,objectName:id,version,publication:'formal',snapshot:objectDraftSnapshot(m,id)});
@@ -50,4 +51,11 @@ test('dual semantic version fields cannot hide an unfrozen transitive metric inp
   const pin={semanticId:'c',version:DRAFT_SEMANTIC_VERSION,semanticIdVersion:'old'};assert.equal(semanticPinsOf(pin).length,2);
   const m=model();m.semantics.items=[{id:'c',draft:{kind:'concept',name:'concept draft'},versions:[{version:'old',snapshot:{kind:'concept',name:'old concept'}}]},{id:'metric',versions:[{version:'fixed',snapshot:{kind:'metric',name:'metric',settings:{inputConcepts:[pin]}}}]}];m.working.objects[0].semanticRefs=[{semanticId:'metric',version:'fixed'}];publish(m,'a');
   const errors=validateOntologyModel(m).join('\n');assert.match(errors,/必须引用固定版本/);assert.match(errors,/版本字段不一致/);
+});
+test('legacy model missing a definition collection keeps snapshot and dependency checks working',()=>{
+  const m=model();delete m.working.measures;
+  const snapshot=objectDraftSnapshot(m,'a');
+  assert.deepEqual(snapshot.measures,[]);
+  assert.equal(objectPublicationState(m,'a').status,'draft');
+  assert.doesNotThrow(()=>definitionDependencies(m,'objects','a'));
 });

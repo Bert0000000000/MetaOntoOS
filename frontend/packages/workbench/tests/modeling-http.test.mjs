@@ -98,3 +98,10 @@ test('legacy aggregate or semantic history cannot become a successful publicatio
   const service=createHttpOntologyServices({fetch:async()=>new Response(JSON.stringify({...snapshot,model}))}).modeling;
   for(const command of [{type:'publish-model',version:'1.0',scope:'测试',changeNote:'旧历史'},{type:'publish-semantic',id:semantic.id,version:fixed.version,scope:'测试',changeNote:'旧历史'},{type:'restore-release',version:'1.0'}])await assert.rejects(service.command(command,3),/读回/);
 });
+
+test('legacy snapshots missing a definition collection are normalized before views iterate them',async()=>{
+  const model=createOntologySeed();
+  delete model.working.measures;
+  const loaded=await createHttpOntologyServices({fetch:async()=>new Response(JSON.stringify({...snapshot,model}))}).ontology.load();
+  assert.deepEqual(loaded.model.working.measures,[]);
+});
