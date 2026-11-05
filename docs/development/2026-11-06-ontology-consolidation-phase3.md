@@ -153,6 +153,13 @@
 - 浏览器发布确认弹窗真实渲染：分析范围 **3 资产 · 3 映射运行 / Breaking 3 项 / 新增定义 200 项**；Breaking 3 条 collection/item/kind/reason 齐全（object-type-removed、property-removed、relation-removed）；additive 200 + `ADDITIVE_TRUNCATED` 截断提示；consumers.mappings=3 + semantic-query；fromDigest=active v22/candidateDigest=v24；非“未接入”占位；页面健康全空。
 - 证据：`phase4-impact-breaking-report.md` + 截图 01..04；未验证：mapping_runs 为一次性库种子、200 runs 截断（MAPPING_RUNS_TRUNCATED）、property-kind-changed/APPLICATION_SCAN_UNAVAILABLE/隐藏字段分支、候选经 typed 定义复制构造。
 
+### 1.21 影响摘要 AI 工具消费者范围决策（2026-11-06）
+
+- 现状：`buildModelImpactAnalysis` 的 consumers 覆盖数据中心映射运行/映射、应用中心 actions/flows、语义查询；`backend/src/ai` 无持久化 `modelId/modelVersion` 引用（AI 中心工具/数字员工在运行时读取 active 模型，不绑定版本）。
+- 决策：**本阶段 AI 工具/数字员工不计入模型级 BREAKING 扫描**——没有可版本化的引用就无法判断候选版本是否破坏；强行按 active 读入会伪造“无影响”。已在发布确认中保留 mapping/application/semantic 消费者计数，AI 侧明确为范围外。
+- 后续：若 AI 中心落地“绑定模型版本/对象类型”的持久引用，必须在同一 `consumers` 契约中新增 `kind:'ai-tool'` 并纳入 breaking/additive 判定；在此之前不新增占位消费者/不伪造 0 风险。
+- 边界：该决策已写入 Phase 4 §6.4 验收清单的未完成项，生产发布前需产品确认。
+
 ## 2 门禁（本轮）
 
 | 门禁 | 结果 |
