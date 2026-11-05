@@ -1,5 +1,6 @@
 import React,{useEffect,useState} from 'react';
-import type {RecognitionCandidate,RecognitionEvidence,RecognitionFile,RecognitionService,RecognitionTask} from '../../../../contracts/recognition.ts';
+import type {CreateRecognitionInput,RecognitionCandidate,RecognitionEvidence,RecognitionFile,RecognitionService,RecognitionTask} from '../../../../contracts/recognition.ts';
+import {validateUpload} from '../../recognition/review-state.ts';
 import type {AdoptRecognitionCandidatesPayload,AdoptionCandidateDecision,AdoptionLinkSource,ModelCommand,ModelCommandResult,ModelReceipt,OntologyKernelService} from '../../../../contracts/ontology-kernel.ts';
 import type {OntologyModel,OntologyObject} from '../../../../contracts/ontology.ts';
 import {commandResult,prepareModelCommand} from '../../../../services/model-contract-validation.ts';
@@ -28,6 +29,16 @@ const adoptionError=(code:string):string=>{
  return '';
 };
 
+/** Read one selected file as base64 without the data-url prefix the recognition contract expects. */
+export function readFileBase64(file:{name:string}):Promise<string>{
+ return new Promise((resolve,reject)=>{
+  if(typeof FileReader==='undefined'){reject(new Error('当前浏览器不支持读取文件内容，请使用受支持的浏览器。'));return;}
+  const reader=new FileReader();
+  reader.onload=()=>{const value=String(reader.result??''),comma=value.indexOf(',');resolve(comma>=0?value.slice(comma+1):value);};
+  reader.onerror=()=>reject(new Error('读取文件内容失败，请重新选择文件。'));
+  reader.readAsDataURL(file as unknown as Blob);
+ });
+}
 export function candidateTitle(candidate:RecognitionCandidate):string{
  const definition=candidate.definition as Record<string,unknown>;
  return String(definition.name||definition.key||definition.id||candidate.id);
@@ -179,6 +190,7 @@ export function RecognitionToolPanel({service,kernel,taskId,onClose}:{service?:R
  const [confirming,setConfirming]=useState(false);
  const [pending,setPending]=useState<{command:ModelCommand;phase:'sending'|'unknown';receipt?:ModelReceipt}|null>(null);
  const [writeError,setWriteError]=useState(''),[writeNotice,setWriteNotice]=useState(''),[forbidden,setForbidden]=useState(false);
+ const [uploadFiles,setUploadFiles]=useState<File[]>([]),[uploading,setUploading]=useState(false),[uploadError,setUploadError]=useState(''),[uploadNotice,setUploadNotice]=useState(''),[uploadInputKey,setUploadInputKey]=useState(0);
  useEffect(()=>{setActiveId(taskId??'');},[taskId]);
  useEffect(()=>{
   if(!service){setLoading(false);setTask(null);setTasks([]);return;}
@@ -217,6 +229,25 @@ export function RecognitionToolPanel({service,kernel,taskId,onClose}:{service?:R
  },[kernel]);
  useEffect(()=>{setSelected(new Set());setModes({});setLinks({});setWriteError('');setWriteNotice('');setPending(null);setConfirming(false);setForbidden(false);},[task?.id]);
  const open=(id:string)=>{setActiveId(id);setLoading(true);setError('');};
+ function chooseUploadFiles(files:File[]){
+  setUploadError('');setUploadNotice('');
+  try{validateUpload(files.map(file=>({name:file.name,size:file.size})));}
+  catch(cause){setUploadError(cause instanceof Error?cause.message:'文件选择无效，请重新选择。');setUploadFiles([]);setUploadInputKey(value=>value+1);return;}
+  setUploadFiles(files);
+ }
+ async function uploadFilesNow(){
+  if(!service||uploading||!uploadFiles.length)return;
+  setUploading(true);setUploadError('');setUploadNotice('正在读取文件并上传…');
+  try{
+   const files=await Promise.all(uploadFiles.map(async file=>({name:file.name,base64:await readFileBase64(file)})));
+   const created=await service.create({entry:'upload',files} satisfies CreateRecognitionInput);
+   setUploadFiles([]);setUploadInputKey(value=>value+1);
+   const refreshed=await service.list().catch(()=>null);
+   const next=refreshed?refreshed.some(item=>item.id===created.id)?refreshed:[created,...refreshed]:[created,...tasks];
+   setTasks(next);setUploadNotice('已上传并解析识别任务，正在读取任务…');setActiveId(created.id);setLoading(true);setError('');
+  }catch(cause){setUploadError(cause instanceof Error?cause.message:'识别文件上传失败，请保留所选文件后重试。');}
+  finally{setUploading(false);}
+ }
  const adoptionAvailable=Boolean(service&&kernel&&active&&!forbidden&&!pending&&task);
  const adopted=task?task.candidates.filter(candidate=>selected.has(candidate.id)):[];
  const summarize=()=>adopted.map(candidate=>{const link=candidate.kind==='object'&&modes[candidate.id]==='link-existing'?links[candidate.id]:undefined;const target=link?linkTargetObjects(targets).find(object=>object.id===link.targetObjectId):undefined;return <li key={candidate.id}>{candidateTitle(candidate)} · {candidateKindNames[candidate.kind]??candidate.kind} · decision adopt{link?` · 关联已有对象 ${target?.name??link.targetObjectId} · ${link.sources.length} 个来源`:''}</li>;});
@@ -311,6 +342,15 @@ export function RecognitionToolPanel({service,kernel,taskId,onClose}:{service?:R
   <header className="moo-flow-header"><div><p className="moo-object-eyebrow">本体中心 · 文件辅助建模</p><h1 id="recognition-tool-title">识别候选审核</h1><p>读取识别任务的文件、候选定义与来源证据；采纳只经内核模型变更命令写入内部 draft，不在此发布。对象候选可新建对象，也可关联 active 模型中的已有对象并登记来源。</p></div><button type="button" aria-label="关闭识别审核" className="moo-recognition-close" onClick={onClose}>×</button></header>
   <div className="moo-flow-body moo-recognition-body">
    <aside className="moo-recognition-tasks"><h2>识别任务</h2><p className="moo-object-muted">任务与候选数据来自识别服务，模型写入走内核命令。</p>
+    {service&&<section className="moo-recognition-upload" aria-label="上传识别文件">
+     <h3>上传文档识别</h3>
+     <p className="moo-object-muted">支持 .xlsx/.csv/.docx/.pdf；1–4 个文件，单文件 ≤8 MiB，合计 ≤16 MiB。</p>
+     <input key={uploadInputKey} type="file" multiple accept=".xlsx,.csv,.docx,.pdf" aria-label="选择识别文件" disabled={uploading} onChange={event=>chooseUploadFiles(Array.from(event.target.files??[]))}/>
+     {uploadFiles.length>0&&<p role="status" className="moo-object-muted">已选择 {uploadFiles.length} 个文件：{uploadFiles.map(file=>file.name).join('、')}</p>}
+     <button type="button" disabled={!uploadFiles.length||uploading} title={!uploadFiles.length?'请先选择 1–4 个识别文件':undefined} onClick={()=>void uploadFilesNow()}>{uploading?'正在上传并解析…':'上传并解析'}</button>
+     {uploadError&&<p role="alert" className="moo-object-error">{uploadError}</p>}
+     {uploadNotice&&<p role="status" className="moo-object-notice">{uploadNotice}</p>}
+    </section>}
     {!service&&<p className="moo-object-muted">识别服务尚未接入。</p>}
     {service&&tasks.length===0&&!loading&&<p className="moo-object-muted">暂无可审核的识别任务。</p>}
     {tasks.map(item=><button key={item.id} type="button" aria-pressed={activeId===item.id} onClick={()=>open(item.id)}><span>{taskTitle(item)}<small>{taskStatusNames[item.status]??item.status} · 修订 {item.revision}</small></span></button>)}

@@ -53,7 +53,9 @@ test('the read-only panel renders files, candidates, evidence and task status fr
   assert.match(text,/是否需要维护折旧年限/);assert.match(text,/设备台账是否覆盖全部产线/);
   assert.match(text,/采纳只经内核模型变更命令/);
   // Read-only boundary: no adoption/save controls and no editable inputs.
-  assert.equal(allElements(view.tree,element=>element.type==='input').length,0);
+  const inputs=allElements(view.tree,element=>element.type==='input');
+  assert.equal(inputs.filter(element=>element.props.type==='file'&&element.props['aria-label']==='选择识别文件').length,1,'the upload entry exposes one file selector');
+  assert.equal(inputs.filter(element=>element.props.type!=='file').length,0,'no model-write inputs before confirmation');
   const labels=buttons(view.tree).map(button=>dataText(button));
   for(const forbidden of ['确认采纳','保存','提交','发布'])assert.ok(!labels.some(label=>label.includes(forbidden)),'no confirmed write control: '+forbidden);
   assert.ok(labels.some(label=>label.includes('核对采纳变更')&&label.includes('（0）')),'adoption plan requires a selection');
