@@ -156,7 +156,7 @@ test('a rejected adoption keeps the selection and a forbidden response disables 
   buttonContaining(view.tree,'核对采纳变更（1）').props.onClick();await view.flush();
   dataButton(view.tree,'确认采纳并写入内核').props.onClick();
   await view.waitFor(tree=>/没有模型写入权限/.test(dataText(tree)),{label:'forbidden reason rendered'});
-  assert.match(dataText(view.tree),/候选选择已保留/);
+  assert.match(dataText(view.tree),/候选选择.*已保留/);
   assert.equal(buttonContaining(view.tree,'核对采纳变更（1）').props.disabled,true,'forbidden disables further adoption');
   assert.equal(kernel.calls.length,1);
  }finally{view.unmount();}
@@ -169,7 +169,7 @@ test('a conflict keeps the input and reports the model revision conflict in Chin
   await waitTask(view);toggle(view,0);await view.flush();
   buttonContaining(view.tree,'核对采纳变更（1）').props.onClick();await view.flush();
   dataButton(view.tree,'确认采纳并写入内核').props.onClick();
-  await view.waitFor(tree=>/修订/.test(dataText(tree))&&/候选选择已保留/.test(dataText(tree)),{label:'conflict message rendered'});
+  await view.waitFor(tree=>/修订/.test(dataText(tree))&&/候选选择.*已保留/.test(dataText(tree)),{label:'conflict message rendered'});
   assert.equal(buttonContaining(view.tree,'核对采纳变更（1）').props.disabled,false,'conflict keeps the selection retryable');
  }finally{view.unmount();}
 });

@@ -12,7 +12,10 @@ export type ModelDirectoryQuery={page?:number;pageSize?:number;dataRevision?:str
 export type ModelDirectory={engine:'neo4j';dataRevision:string;authorizationRevision:string;items:Array<ModelRef&{revision:number;status:ModelRecord['status'];active:boolean}>;pagination:{page:number;pageSize:number;total:number;totalPages:number}};
 export type ModelCheck={model:ModelRef;revision:number;status:ModelRecord['status'];valid:boolean;issues:Array<{code:string}>};
 /** Recognition candidate decisions are model-change requests; publication stays a separate command. */
-export type AdoptionCandidateDecision={candidateId:string;decision:'adopt'|'skip';mode?:'create'|'link-existing'};
+export type AdoptionPropertyMapping={candidatePropertyId:string;targetPropertyId:string;sourceField:string};
+/** Reviewed file/sheet/field plan for linking an object candidate onto an existing object. */
+export type AdoptionLinkSource={fileId:string;sheet:string;sourceKey:string;mappings:AdoptionPropertyMapping[]};
+export type AdoptionCandidateDecision={candidateId:string;decision:'adopt'|'skip';mode?:'create'|'link-existing';targetObjectId?:string;sources?:AdoptionLinkSource[]};
 export type AdoptRecognitionCandidatesPayload={modelId:string;taskId:string;expectedModelRevision:number;candidates:AdoptionCandidateDecision[]};
 export type ModelCommand={operationId:string;expectedRevision:number}&({kind:'saveModel';payload:ModelDefinition}|{kind:'publishModel';payload:ModelKey}|{kind:'activateModel';payload:ModelKey}|{kind:'adoptRecognitionCandidates';payload:AdoptRecognitionCandidatesPayload});
 export type ModelReceipt={kind:ModelCommand['kind'];entityId:string;revision:number};

@@ -58,13 +58,43 @@ export function commandResult(v:unknown,operationId:string,command?:ModelCommand
  * Phase 3 adoption contract: closed decisions, unique candidate ids and a bounded request. The
  * server owns the model change and its digest; the browser only prepares the intent envelope.
  */
+const bounded=(value:unknown,max:number):value is string=>typeof value==='string'&&value.trim().length>0&&value.length<=max&&!/[\u0000-\u001f\u007f]/u.test(value);
+/**
+ * Phase 3 adoption contract: closed decisions, unique candidate ids and a bounded request. The
+ * server owns the model change and its digest; the browser only prepares the intent envelope.
+ * link-existing keeps the kernel envelope strict: create/skip never carry link fields and a link
+ * plan needs 1–10 unique sources, 1–50 unique mappings per source and a mapped source key field.
+ */
 export function adoptionCommand(value:unknown):boolean {
  if(!shape(value,['modelId','taskId','expectedModelRevision','candidates'])||!identifier(value.modelId)||!identifier(value.taskId)||!count(value.expectedModelRevision)||!Array.isArray(value.candidates)||value.candidates.length<1||value.candidates.length>200)return false;
- const seen=new Set<string>();
- return value.candidates.every(item=>{const keys=['candidateId','decision',...optional(item,['mode'])],candidateId=record(item)?item.candidateId:undefined;
-  if(!shape(item,keys)||!identifier(candidateId)||seen.has(candidateId))return false;seen.add(candidateId);
-  const decision=record(item)?item.decision:undefined,mode=record(item)?item.mode:undefined;
-  return (decision==='adopt'||decision==='skip')&&(mode===undefined||(decision==='adopt'&&(mode==='create'||mode==='link-existing')));});
+ const seen=new Set<string>(),linkTargets=new Set<string>();
+ return value.candidates.every(item=>{
+  if(!record(item))return false;
+  const link=item.decision==='adopt'&&item.mode==='link-existing';
+  const keys=['candidateId','decision',...optional(item,['mode']),...optional(item,['targetObjectId']),...optional(item,['sources'])];
+  if(!shape(item,keys)||!identifier(item.candidateId)||seen.has(item.candidateId))return false;
+  seen.add(item.candidateId);
+  if(item.decision!=='adopt'&&item.decision!=='skip')return false;
+  if(item.mode!==undefined&&item.mode!=='create'&&item.mode!=='link-existing')return false;
+  if(!link){
+   // Strict envelope: create/skip never carries link fields.
+   return item.targetObjectId===undefined&&item.sources===undefined;
+  }
+  if(!identifier(item.targetObjectId)||!Array.isArray(item.sources)||item.sources.length<1||item.sources.length>10)return false;
+  return item.sources.every(source=>{
+   if(!record(source)||!shape(source,['fileId','sheet','sourceKey','mappings'])||!identifier(source.fileId)||!bounded(source.sheet,240)||!bounded(source.sourceKey,240))return false;
+   if(!Array.isArray(source.mappings)||source.mappings.length<1||source.mappings.length>50)return false;
+   const identity=JSON.stringify([item.targetObjectId,source.fileId,source.sheet]);
+   if(linkTargets.has(identity))return false;linkTargets.add(identity);
+   const candidateSeen=new Set<string>(),targetSeen=new Set<string>();
+   return source.mappings.every(mapping=>{
+    if(!record(mapping)||!shape(mapping,['candidatePropertyId','targetPropertyId','sourceField'])||!identifier(mapping.candidatePropertyId)||!identifier(mapping.targetPropertyId)||!bounded(mapping.sourceField,240))return false;
+    if(candidateSeen.has(mapping.candidatePropertyId)||targetSeen.has(mapping.targetPropertyId))return false;
+    candidateSeen.add(mapping.candidatePropertyId);targetSeen.add(mapping.targetPropertyId);
+    return true;
+   });
+  });
+ });
 }
 
 /**
