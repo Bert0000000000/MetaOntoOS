@@ -60,3 +60,28 @@
 .moo-semantic-path-form{align-items:stretch;flex-direction:column}
 .moo-semantic-path-form label,.moo-semantic-path-form input{width:100%}
 }
+
+.moo-platform-records{margin-top:20px}
+.moo-platform-records-head p{font-size:12px;color:var(--moo-color-muted,#687182)}
+.moo-platform-records-controls{display:flex;align-items:end;flex-wrap:wrap;gap:12px}
+.moo-platform-records-controls input{min-width:200px}
+.moo-platform-record-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.moo-platform-record-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(240px,1fr);gap:18px;margin-top:14px}
+.moo-platform-record-form,.moo-platform-record-result,.moo-platform-record-current,.moo-platform-record-history,.moo-platform-record-delete{min-width:0;border:1px solid var(--moo-color-border,rgba(128,128,128,.25));border-radius:8px;padding:14px;overflow-wrap:anywhere}
+.moo-platform-record-form{display:flex;flex-direction:column;gap:10px}
+.moo-platform-record-form label{display:flex;flex-direction:column;gap:4px;font-size:12px}
+.moo-platform-record-form input,.moo-platform-record-form select{max-width:100%}
+.moo-platform-record-form small,.moo-platform-record-current small,.moo-platform-record-revisions small{color:var(--moo-color-muted,#687182);font-size:11px;overflow-wrap:anywhere}
+.moo-platform-record-current{margin-top:12px}
+.moo-platform-record-result p{font-size:12px}
+.moo-platform-record-history{margin-top:14px}
+.moo-platform-record-revisions{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.moo-platform-record-revisions>li{display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--moo-color-border,rgba(128,128,128,.18));padding-top:10px}
+.moo-platform-record-delete{margin-top:14px}
+.moo-platform-record-warning{border-left:3px solid #b45309;padding:8px 12px;font-size:12px;overflow-wrap:anywhere}
+@media(max-width:760px){
+ .moo-platform-record-grid{grid-template-columns:minmax(0,1fr)}
+ .moo-platform-records-controls{align-items:stretch;flex-direction:column}
+ .moo-platform-records-controls label,.moo-platform-records-controls input{width:100%}
+ .moo-platform-record-actions{width:100%}
+}

@@ -3,10 +3,22 @@ import type {ParsedFileRegistrationRepository} from './registration.ts';
 import type {DataRepository} from './repository.ts';
 import type {DataImpactService,ImpactRequest} from './impact-analysis.ts';
 import {impactRequest} from './impact-analysis.ts';
+import type {PlatformRecordService} from './platform-records.ts';
 import {DomainError} from '../ontology/domain.ts';
 import type {DataAssetDetail} from '../../../frontend/packages/workbench/src/contracts/data.ts';
 
-export function dataController(service:(request:any)=>DataRepository,registrations:(request:any)=>ParsedFileRegistrationRepository,onSaved?:(detail:DataAssetDetail)=>void,impact?:(request:any)=>DataImpactService){
+function platformRecordLimit(query:unknown):number {
+ if(!query||typeof query!=='object'||Array.isArray(query))throw new DomainError('平台记录历史请求无效。',422,'INVALID_PLATFORM_RECORD');
+ const input=query as Record<string,unknown>,keys=Object.keys(input);
+ if(keys.length===0)return 20;
+ if(keys.length!==1||keys[0]!=='limit')throw new DomainError('平台记录历史只接受 limit 参数。',422,'INVALID_PLATFORM_RECORD');
+ const value=input.limit;
+ if(typeof value!=='string'||!/^(?:[1-9]|1[0-9]|20)$/.test(value))throw new DomainError('历史读取条数必须在 1 到 20 之间。',422,'INVALID_PLATFORM_RECORD');
+ return Number(value);
+}
+const platformRecordConfigured=(records?:(request:any)=>PlatformRecordService)=>{if(!records)throw new DomainError('平台记录服务尚未配置。',503,'KERNEL_UNAVAILABLE');return records;};
+
+export function dataController(service:(request:any)=>DataRepository,registrations:(request:any)=>ParsedFileRegistrationRepository,onSaved?:(detail:DataAssetDetail)=>void,impact?:(request:any)=>DataImpactService,records?:(request:any)=>PlatformRecordService){
   @Controller('api/data')
   class DataController {
     @Post('registrations') @HttpCode(200) register(@Req() request:any,@Body() input:unknown,@Query() query:Record<string,unknown>){
@@ -157,6 +169,21 @@ export function dataController(service:(request:any)=>DataRepository,registratio
     @Post('columnar/:id/query') @HttpCode(200) queryColumnar(@Req() request:any,@Param('id') id:string,@Query() query:Record<string,unknown>,@Body() input:unknown){
       if(Object.keys(query).length)throw new DomainError('列式查询不接受查询参数。',422,'INVALID_DATA_REQUEST');
       return service(request).queryColumnar(id, input as never);
+    }
+    @Post('records/:typeId') @HttpCode(200) writePlatformRecord(@Req() request:any,@Param('typeId') typeId:string,@Query() query:Record<string,unknown>,@Body() input:unknown){
+      if(Object.keys(query).length)throw new DomainError('平台记录写入不接受查询参数。',422,'INVALID_PLATFORM_RECORD');
+      return platformRecordConfigured(records)(request).write(request.identity,typeId,input);
+    }
+    @Get('records/:typeId/:objectId/history') platformRecordHistory(@Req() request:any,@Param('typeId') typeId:string,@Param('objectId') objectId:string,@Query() query:Record<string,unknown>){
+      return platformRecordConfigured(records)(request).history(request.identity,typeId,objectId,platformRecordLimit(query));
+    }
+    @Get('records/:typeId/:objectId') platformRecord(@Req() request:any,@Param('typeId') typeId:string,@Param('objectId') objectId:string,@Query() query:Record<string,unknown>){
+      if(Object.keys(query).length)throw new DomainError('平台记录读取不接受查询参数。',422,'INVALID_PLATFORM_RECORD');
+      return platformRecordConfigured(records)(request).read(request.identity,typeId,objectId);
+    }
+    @Delete('records/:typeId/:objectId') deletePlatformRecord(@Req() request:any,@Param('typeId') typeId:string,@Param('objectId') objectId:string,@Query() query:Record<string,unknown>){
+      if(Object.keys(query).length)throw new DomainError('平台记录删除不接受查询参数。',422,'INVALID_PLATFORM_RECORD');
+      return platformRecordConfigured(records)(request).remove(request.identity,typeId,objectId);
     }
     @Get('assets/:id') get(@Req() request:any,@Param('id') id:string,@Query() query:Record<string,unknown>){
       if(Object.keys(query).length)throw new DomainError('资产详情不接受附加查询参数。',422,'INVALID_DATA_REQUEST');

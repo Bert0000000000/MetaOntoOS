@@ -34,7 +34,7 @@
 | **R2** | 数据集成纵深：连接器/增量/漂移/映射变换/调度 | DATA-01/02/03 | — | 无（真实源 UAT 需 E7） | **完成（T2.1–T2.6 已实现）**：R2a/R2b 上线生产；R2c/R2d 已合并 main（本地验证，CI 待账单）；真实源 UAT 需 E7 |
 | **R3** | 治理与契约：质量/契约/SLO/影响分析 | DATA-07/09.03 | — | R2 | **完成（payload 版，2026-11-05）**：R3a 契约 `83f0dedd`、R3b 影响分析 `24de9c4c`、R3c 质量规则 `679bb510`、R3d SLO `0b880ebf` 均已合并（本地验证；CI 待账单）；T3.5 事件与独立表版本待 CI 恢复后的 R3e |
 | **R4** | 运算与服务：计算定义/指标语义层/服务发布 | DATA-04/06.04 | — | R3 | **完成（本地，2026-11-05）**：R4a 运算工作区 `0e4f663c`、R4b 列式快照多来源（迁移 0036）`98f5e2dd`、R4c 计算定义（迁移 0037）`07131f6a`、R4d 指标语义层（迁移 0038）`e5712401`、R4e 数据服务发布面（迁移 0039）`126a785f` 均已合并；T4.1/T4.3/T4.4/T4.5 完成；浏览器走查待实例更新 |
-| **R5** | 平台记录与源操作 | DATA-05/08 | — | R4（与应用中心协同） | **进行中（2026-11-05）**：R5a 受控源操作注册表（T5.3，payload 版）已合并 `d7f9e207`；R5b 平台记录命令（T5.1，内核写路径）下一批；T5.2 应用中心动作对接、T5.4 完整前端入口待续 |
+| **R5** | 平台记录与源操作 | DATA-05/08 | — | R4（与应用中心协同） | **进行中（2026-11-05）**：R5a 受控源操作注册表（T5.3，payload 版）已合并 `d7f9e207`；R5b 平台记录命令（T5.1，内核写路径，无迁移）已本地实现并通过验证（分支 `feat/r5b-platform-records`，PR #35 待合并；CI 待账单）；T5.2 应用中心动作对接、T5.4 完整入口与浏览器走查待续 |
 | **R6** | 运行与调度：执行器/分区回填/事件/告警 | DATA-09 | — | R3/R5 | 待 R5 |
 | **R7** | 迁移与 UAT | — | D7/D8/P3–P5 | E7/E8/E9/E12 + R0–R6 | 待输入 |
 
@@ -174,10 +174,10 @@ R1 中不依赖用户输入的部分（备份演练脚本、回滚演练、告�
 
 | 编号 | 任务 | 验收 |
 | --- | --- | --- |
-| T5.1 | 平台记录命令：创建/更新/删除（依据已发布模型；契约校验；并发 CAS；模型版本；读回） | 合法写入 + 非法拒绝 + 并发冲突 + 历史读回 |
+| T5.1 | 平台记录命令：创建/更新/删除（依据已发布模型；契约校验；并发 CAS；模型版本；读回） | **实现完成，待合并（2026-11-05，R5b，无迁移）**：创建/更新走内核 `putObject`、活动已发布模型唯一解析、`validateObject` 契约校验、revision CAS、operationId 幂等重放、写后读回、最近 ≤20 revision 历史；删除明确返回 `PLATFORM_RECORD_DELETE_UNSUPPORTED`（内核无删除命令，需 ADR）；工作台平台记录维护入口。本地验证通过，CI 待账单 |
 | T5.2 | 与应用中心动作契约对接：应用组织授权/确认，数据中心实施并回执；不绕过应用 | 端到端动作用例（应用→数据中心→读回） |
 | T5.3 | 源操作注册表：操作声明（输入/输出/幂等/限制）、调用、回执、未知结果核对、读回 | **完成（2026-11-05，R5a，payload 版无迁移）**：固定 origin+path 的 GET/POST 声明（扁平输入、幂等头、响应上限）+ requestId 回执冻结/读回 + unknown 不重试 + reconcile 明确不可用；工作台声明编辑与调用面板；真库验证重复请求/未知/淘汰/停用/未获准 origin；独立表与上游核对留 R5b |
-| T5.4 | 前端：记录维护入口与回执/读回界面 | 浏览器走查 + 截图 |
+| T5.4 | 前端：记录维护入口与回执/读回界面 | **部分完成（2026-11-05，R5b）**：业务对象页平台记录面板（按活动模型生成表单、创建/更新、CAS 冲突、回执/读回、历史、删除不支持说明、无权限/错误态、窄屏单列）；浏览器走查与截图待做 |
 
 **完成条件：** DATA-05.01–05、DATA-08.01–05 全部“完全”；无真实源时用受控测试源并标注边界。
 **回滚：** 写路径开关；失败不产生部分写入；回执保留。
@@ -683,3 +683,20 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 **提交：** `5a9fcf1f`（后端/契约/宿主/单元与真库测试）、`d5a1de20`（工作台与组件测试）、`a429386c`（文档、计划与架构图）、`c515e8d4`（boolean 输入必须显式选择）、`0af3cdfe`（回执 message 500 字上限）；PR #34。
 
 **合并：** PR #34 → merge `d7f9e207`（经用户授权，账单停摆期间合并）；Lead 在合并内容上复跑：backend typecheck 0、源操作/HTTP 单元 49/49、真库源操作 1/1、宿主 data-api 32/32、frontend 628/628 + build、宿主 574 pass/0 fail/1 skip。
+
+### R5b（2026-11-05，本地实现，待 PR 合并；无迁移）
+
+**分支：** `feat/r5b-platform-records`（基线 `main` = `617e8fab`，含 R5a 合并 `d7f9e207` 与其后文档）。范围：T5.1 平台记录命令——按当前活动已发布模型创建/更新对象，`validateObject` 契约校验、revision CAS、operationId 幂等重放、写后读回、最近修订历史；工作台业务对象页平台记录维护入口；宿主白名单。不改已应用迁移；不新增 PG 表。
+
+**实现：**
+- 内核 `KernelTransaction` 新增可选 `objectRevisionIds(objectId, limit)`：Neo4j store 按 `HAS_REVISION` 节点倒序返回 revision 号，limit 1..50 预检、身份参数化、坏行失败；`getObject` 语义不变。不实现的 store 返回 `503 HISTORY_UNAVAILABLE`，不伪造历史。
+- `POST /api/data/records/:typeId`：严格四键 body（objectId/values/expectedRevision/operationId）；活动模型唯一解析（0 个 404、多个 409 歧义）；`validateObject` 拒绝未声明/缺必填/类型错误；写入只经内核 `putObject`（字段级 `object:write` 授权，不直接写 Neo4j/PG）；成功返回内核回执 + 最新读回 + 模型引用。同一 operationId 从原 revision 重建 payload，重放返回同一回执且不产生第二 revision；不同内容 409 `OPERATION_CONFLICT`；旧 expectedRevision 409 `REVISION_CONFLICT`；未知结果 503 `PLATFORM_RECORD_COMMIT_UNKNOWN`。
+- `GET /api/data/records/:typeId/:objectId`：内核读回（字段投影、来源对象只读标记）；不存在/类型不符 404。`GET .../history?limit=1..20`：最近 ≤20 revision 倒序值/模型；超出上限 `truncated=true`；历史不可用明确 503。
+- `DELETE /api/data/records/:typeId/:objectId`：核验 `object:write` 后返回 `501 PLATFORM_RECORD_DELETE_UNSUPPORTED`；内核 `Command` 尚无删除语义，禁止 fake 删除或直接改 store。
+- 工作台「业务对象」新增平台记录面板：按活动模型定义生成属性表单（必填/类型提示）、创建/更新、CAS 冲突与重新读取、回执/读回/重放状态、历史修订、删除不支持说明、无权限/模型定义不可用错误态、窄屏单列。宿主新增三条固定路由（POST/ GET|DELETE / GET history），身份/查询/方法/64 KiB 上限白名单校验。
+
+**验证（真实运行，2026-11-05）：** backend typecheck 0；`tests/platform-records.test.ts` **10/10**；`tests/ontology-kernel*.test.ts` **81 tests / 78 pass / 0 fail / 3 skip**（skip 为未设置 `METAONTOOS_NEO4J_ORIGIN` 的真库套件）；宿主 data-api **33/33**；frontend typecheck 0、工作台 **639/639**、build 通过；宿主 typecheck 0；`npm test --prefix backend` **453 / 436 pass / 17 fail**（全部为既有 `METAONTOOS_ACCEPTANCE_MUTATIONS` 环境守卫）。未执行 `dev:restart`/`migrate:*`；真实 Neo4j 历史端到端、浏览器走查、生产发布均未做；CI 未运行（账单停摆）。
+
+**边界：** 删除未支持（需内核命令扩展与 ADR）；历史读取是可选 store 能力，Neo4j 实现以注入 transport 验证、未跑固定实例端到端；活动模型解析依赖 `listPublishedModels`（>1000 版本拒绝）且多活动模型歧义时明确拒绝；更新是整条替换而非 patch；关系记录、跨记录查询、PG 审计未做；T5.2 应用中心动作对接、T5.4 完整入口与浏览器截图待续。详见 `docs/development/2026-11-05-r5b-platform-records.md`。
+
+**提交：** `8a46cc63`（内核历史读取）、`c9b8386a`（后端服务/路由/宿主/单元测试）、`2a58a82b`（工作台/HTTP 服务/组件测试）、`7ec4a4cb`（重放探测前先核验写权限）、`956b8ee6`（冲突提示使用稳定 code）；文档随本记录提交。**PR #35（待合并）。**

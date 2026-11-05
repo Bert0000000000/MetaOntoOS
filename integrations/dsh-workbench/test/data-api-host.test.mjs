@@ -322,6 +322,29 @@ test('favorites, version chains and previous-version registrations stay on exact
  assert.equal((await post({...registration,previousAssetId:42})).status,400);
 });
 
+test('platform record routes forward only fixed type and object identities',async t=>{
+ const f=await fixture(t),write={objectId:'device-1',values:{name:'设备一',amount:2,enabled:true},expectedRevision:0,operationId:'op_create'};
+ const routes=[['/records/device','POST',write],['/records/device/device-1','GET'],['/records/device/device-1/history','GET'],['/records/device/device-1','DELETE']];
+ for(const [path,method,value]of routes){const response=await f.send(path,method,value);assert.equal(response.status,200,method+' '+path);await response.text();}
+ assert.deepEqual(f.seen.map(item=>[item.url,item.method]),routes.map(([path,method])=>['/api/data'+path,method]));
+ assert.ok(f.seen.every(item=>item.authorization==='Bearer synthetic-data-transport'&&item.cookie==='metaontoos_session=current'&&item.operator===undefined));
+ assert.deepEqual(JSON.parse(f.seen[0].body),write);
+ f.respond(409,'{"code":"REVISION_CONFLICT","message":"请读回后重新提交。"}');
+ const conflict=await f.send('/records/device','POST',{...write,expectedRevision:1});assert.equal(conflict.status,409);assert.equal((await conflict.json()).code,'REVISION_CONFLICT');
+ f.respond(501,'{"code":"PLATFORM_RECORD_DELETE_UNSUPPORTED","message":"内核尚无删除命令。"}');
+ const unsupported=await f.send('/records/device/device-1','DELETE');assert.equal(unsupported.status,501);assert.equal((await unsupported.json()).code,'PLATFORM_RECORD_DELETE_UNSUPPORTED');
+ for(const [path,method]of [['/records/device','GET'],['/records/device','PUT'],['/records/device/device-1','POST'],['/records/device/device-1/history','POST']])assert.equal((await f.send(path,method,method==='GET'?undefined:{})).status,405,method+' '+path);
+ for(const path of ['/records','/records/','/records/device/','/records/device/device-1/extra','/records/device/device-1/history/extra','/records/device/object/extra','/records/../device','/records/device/%2e%2e'])assert.ok([400,404].includes((await f.get(path)).status),path);
+ for(const query of ['?limit=5','?page=1','?workspaceId=other'])assert.equal((await f.get('/records/device/device-1'+query)).status,400,query);
+ assert.equal((await f.get('/records/device/device-1/history?limit=5')).status,400);
+ assert.equal((await f.send('/records/device?requestId=op_create','POST',write)).status,400);
+ assert.equal((await f.send('/records/device','POST',{...write,workspaceId:'other'})).status,400);
+ assert.equal((await f.send('/records/device','POST',{...write,operatorId:'other'})).status,400);
+ assert.equal((await f.send('/records/device','POST',write,{'X-Workspace-Id':'other'})).status,400);
+ f.respond(200,'{}');
+ const forwarded=await f.send('/records/device','POST',{...write,unknownBusinessField:1});assert.equal(forwarded.status,200);assert.equal(JSON.parse(f.seen.at(-1).body).unknownBusinessField,1,'business shape remains the backend contract');
+ const oversized=JSON.stringify({...write,values:{name:'x'.repeat(64*1024)}});assert.equal((await f.send('/records/device','POST',oversized)).status,413);
+});
 test('impact analysis forwards an asset identity or dataset id and optional model filters',async t=>{
  const f=await fixture(t);f.respond(200,'{}');
  assert.equal((await f.get('/assets/'+table+'/impact')).status,200);

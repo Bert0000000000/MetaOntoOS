@@ -148,6 +148,19 @@ class GraphTransaction implements KernelTransaction {
     const rows=await this.query(`UNWIND $keys AS key MATCH (i:OntoKernelObject {namespace:$namespace,workspaceId:$workspaceId,key:key})-[:HAS_REVISION]->(r:OntoKernelObjectRevision {namespace:$namespace,workspaceId:$workspaceId}) WHERE r.revision=i.currentRevision RETURN properties(r) AS r`,{keys:objectIds.map(id=>this.key('object',id))});
     return rows.map(row=>this.object(row.r));
   }
+  /**
+   * History is read from the immutable revision nodes only; `getObject` keeps its current-revision
+   * semantics. The limit is enforced before the query so a caller cannot request an unbounded scan.
+   */
+  async objectRevisionIds(objectId:string,limit:number):Promise<number[]>{
+    identifier(objectId);
+    if(!Number.isSafeInteger(limit)||limit<1||limit>50)throw new KernelError('INVALID_REQUEST','Invalid history limit');
+    const rows=await this.query(`MATCH (i:OntoKernelObject {namespace:$namespace,workspaceId:$workspaceId,key:$key})-[:HAS_REVISION]->(r:OntoKernelObjectRevision {namespace:$namespace,workspaceId:$workspaceId}) RETURN r.revision AS revision ORDER BY r.revision DESC LIMIT $limit`,{key:this.key('object',objectId),limit});
+    return rows.map(row=>{
+      if(!Number.isSafeInteger(row.revision)||row.revision<1)throw new KernelError('STORE_PROTOCOL_FAILED','Invalid object revision');
+      return row.revision as number;
+    });
+  }
   async appendObject(record:ObjectRecord):Promise<void>{return this.appendObjects([record]);}
   async appendObjects(records:ObjectRecord[]):Promise<void>{
     if(records.length>2000)throw new KernelError('MAPPING_INPUT_TOO_LARGE','Batch too large');
