@@ -1,6 +1,6 @@
 # 数据中心能力补全与生产就绪迭代计划
 
-日期：2026-11-03（更新至 2026-11-05）。状态：**R0a/R0b/R0b2 已合并；R2a/R2b 已上线生产（`6bf19bbe`）；2026-10-27 走查修复已全部合并 main（12 已修复/3 部分/7 未决）；R2c（增量与漂移，`a6cbf0ae`）、R1b（可观测与告警，`d70cf4d1`）、R2d（映射变换与到期调度，`e233a65e`）已按用户授权合并 main（本地全量验证通过，CI 待账单恢复）。⚠️ GitHub Actions 因私有仓库账单/支出上限停摆，main CI 仍红，生产未发布新 main。**
+日期：2026-11-03（更新至 2026-11-05）。状态：**R0a/R0b/R0b2 已合并；R2a/R2b 已上线生产（`6bf19bbe`）；2026-10-27 走查修复已全部合并 main（12 已修复/3 部分/7 未决）；R2c（增量与漂移，`a6cbf0ae`）、R1b（可观测与告警，`d70cf4d1`）、R2d（映射变换与到期调度，`e233a65e`）已按用户授权合并 main（本地全量验证通过，CI 待账单恢复）；R3a（数据契约，payload 版无迁移）已本地实现待 PR。⚠️ GitHub Actions 因私有仓库账单/支出上限停摆，main CI 仍红，生产未发布新 main。**
 依据：[目标差距分析](../discussions/2026-11-03-data-center-gap-analysis.md)、[功能架构 DATA-01–09](../architecture/functional-architecture-v0.1.md)、[目标数据库架构 0.2](../specs/2026-10-21-ontology-first-database-design.md)、[数据层目标迭代计划](2026-10-30-data-layer-target-iterations.md)、[生产 P0 清单](2026-11-03-data-center-production-p0.md)、[行业基线](../research/2026-11-03-data-platform-landscape.md)。
 执行方式：Claude Code 按轮次开发，Lead 复核每轮证据；跨轮次不并行改同一文件。
 
@@ -32,7 +32,7 @@
 | **R0c** | 合并 + 最新 main 上生产 | — | D6 | R0b2 + 用户批准 | **待发布批准** |
 | **R1** | 生产基线：备份/回滚/可观测/权限/延迟 | — | D3/D4/D5/D6 | E6/E10/E11/E12（部分可在前） | **部分完成**：R1b 指标/告警已合并（本地），生产 Prometheus 未接入；备份/恢复演练、按对象 ACL、延迟与 P0 输入待续 |
 | **R2** | 数据集成纵深：连接器/增量/漂移/映射变换/调度 | DATA-01/02/03 | — | 无（真实源 UAT 需 E7） | **完成（T2.1–T2.6 已实现）**：R2a/R2b 上线生产；R2c/R2d 已合并 main（本地验证，CI 待账单）；真实源 UAT 需 E7 |
-| **R3** | 治理与契约：质量/契约/SLO/影响分析 | DATA-07/09.03 | — | R2 | **下一轮（2026-11-05 启动）** |
+| **R3** | 治理与契约：质量/契约/SLO/影响分析 | DATA-07/09.03 | — | R2 | **进行中（2026-11-05 启动）**：R3a 数据契约已完成待 PR（本地验证，CI 待账单）；R3b 质量/SLO/影响分析/事件待 CI 恢复 |
 | **R4** | 运算与服务：计算定义/指标语义层/服务发布 | DATA-04/06.04 | — | R3 | 待 R3 |
 | **R5** | 平台记录与源操作 | DATA-05/08 | — | R4（与应用中心协同） | 待 R4 |
 | **R6** | 运行与调度：执行器/分区回填/事件/告警 | DATA-09 | — | R3/R5 | 待 R5 |
@@ -141,6 +141,8 @@ R1 中不依赖用户输入的部分（备份演练脚本、回滚演练、告�
 | T3.3 | 资产级 SLO：`asset_slo`（freshness/volume/schema/quality）+ `slo_evaluation`；“未评估”与“通过”严格区分；联动告警 | 阈值触发/未触发两种用例；评估记录可查 |
 | T3.4 | 影响分析：血缘遍历 API（资产→映射→对象/关系→消费者），返回受影响清单与依据 | 真实映射链路；列级定位 |
 | T3.5 | 元数据变更事件双表（提案 + 变更日志，切面版本；异步投影索引，可全量重建） | 事件可重放；索引重建后一致 |
+
+**R3a（2026-11-05，本轮）：** T3.2 已实现（payload 版，无迁移）；T3.1/T3.3/T3.4/T3.5 留到 CI 恢复后的 R3b。
 
 **完成条件：** DATA-07.01–04 全部“完全”；G2/G5 有可发布制品与评估记录。
 **回滚：** 新表 add-only；规则/契约停用即回退行为；事件投影可重建。
@@ -491,3 +493,18 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 **边界：** 单位换算为显式 factor/offset 与审计标签，非单位注册表；查找仅精确匹配；调度器仍为外部 cron（未接 R6 内置执行器）；仅 `sync`；CI 待 GitHub Actions 账单恢复后重跑。详见 `docs/development/2026-11-05-r2d-mapping-schedule.md`。
 
 **合并：** PR #24 → merge `e233a65e`（经用户授权，在账单停摆期间合并）；Lead 在 PR 分支与 main 内容一致（仅文档随后追加）上复跑：backend 395/378 pass、映射 26/26、真实库调度 4/4、frontend 570/570、宿主 569 pass/0 fail/1 skip。
+
+### R3a（2026-11-05，实现完成，待 PR；CI 待账单恢复）
+
+**分支：** `feat/r3a-dataset-contract`（基线 `main` = `d820d3bf`）。范围：T3.2 数据契约（结构基线 + 版本 + `compatPolicy` + `BREAKING`/`COMPATIBLE`/`UNCHANGED` diff + 破坏性变更显式批准 + 旧版本可读）；**不加迁移**，契约与有界历史存 `integration_datasets.payload`。T3.1 质量、T3.3 SLO、T3.4 影响分析、T3.5 事件留 R3b。
+
+**实现：**
+- 新增 `backend/src/data/dataset-contract.ts`：PostgreSQL 快照（列名 id、`udtName` 类型、可空、主键即唯一）与 HTTP 快照（JSON Pointer 为 id、类型 `unknown`、无主键）；`createContract` / `advanceContract` / `contractHistoryAfter`（保留最近 10 个）；`compareContract` 分类删除/类型变化/可空收窄/主键变化/改名/非空新增为 BREAKING，新增可空列/放宽可空/唯一约束变化/策略变化为 COMPATIBLE；`strict` 对新增列记 `noted` 提醒，`additive` 自动纳入。
+- 数据契约在创建/首次保存时生成 v1；保存时结构或策略变化升版并把旧版移入历史；破坏性变更默认 422 `CONTRACT_BREAKING_REQUIRES_APPROVAL`（message 附变更明细），`acknowledgeBreakingContract:true` + `contractApprovalReason`（≤240）才允许并写入 `approvedAt`/`approvalReason`；缺原因 `CONTRACT_APPROVAL_REASON_REQUIRED`；请求 `contract` 只接受 `compatPolicy`，未知键拒绝。
+- 同步门禁：`createRun` 先用数据集固定结构比较契约（BREAKING → 409，不创建运行）；PG 同步执行前重新 discover，漂移报告与契约比较分别写入 `run.checkpoint.drift` / `run.checkpoint.contract`，契约 BREAKING 在读取任何行前失败；运行快照固定当次契约。无契约旧数据集完全跳过。
+- `GET /datasets/:id` 返回 `contract`、`contractCheck` 与完整 `contractHistory`（≤10）；列表仅返回头部契约与比较。运行 `GET /runs/:id` 新增 `contract` 比较。
+- 工作台：数据集详情新增契约区块（版本/策略/最新比较+明细/历史数/最近批准）与运行级比较摘要；HTTP 与 PG 编辑弹窗在破坏性错误时显示错误码与变更明细，必须输入批准原因后才可「确认破坏性变更」；常规保存不发送任何新键。宿主无新增路由，无需白名单变更。
+
+**验证（真实运行，2026-11-05）：** backend typecheck 0；`METAONTOOS_ACCEPTANCE_MUTATIONS=true npm test --prefix backend` 432 tests / 430 pass / 2 fail（均为 `native-credentials` 专用验收库守卫，与本轮无关）；新增契约逻辑 **9/9**；新增真实库 `data-integration-contract` **14/14**（HTTP 版本/门禁/批准/历史/旧数据集；PG 契约 vs 漂移并存、非空新增阻断、批准恢复、删除列保存门禁、存储结构不匹配拒绝创建运行）；既有真实库 repository+postgres integration+incremental **31/31**；frontend typecheck 0、工作台 **576/576**、build 通过；宿主 typecheck 0、**569 pass / 1 skip / 0 fail**。CI 未运行（账单停摆）。
+
+**边界：** payload 版非独立 `dataset_contract` 表，历史固定 10 个版本且不能跨数据集查询；只做结构契约，不做业务数据质量（T3.1）；HTTP 列为 `unknown` 类型、无主键，类型级门禁仅 PG；批准只能经 `PUT /datasets/:id`，`startRun` 不接受批准参数；新增数据集创建即 v1，R2c 漂移套件显式移除契约以继续覆盖旧数据集路径；未接真实生产源、未做浏览器走查；CI 待账单恢复。详见 `docs/development/2026-11-05-r3a-dataset-contract.md`。
