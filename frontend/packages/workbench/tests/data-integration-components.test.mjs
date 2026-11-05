@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {integrationComponentDriver,findDataElement,countDataElements,dataText,dataButton} from './data-integration-component-driver.mjs';
-import {sourceId,runId,datasetId,httpSource,sourceList,dataset,datasetDetail,contractDatasetDetail,inspection,run,fields,pgSource,pgDatasetDetail,qualityRules,qualitySummary,qualityCheckResult,qualityDatasetDetail,unassessedQualityDetail,truncatedQualityCheck,sloConfig,sloDatasetDetail,sloEvaluationList,sloEvaluationResult,sloPreviousEvaluation,sourceOperation,operationSource,operationReceipt,operationReceiptList,operationUnknownReceipt,operationInvokeResult,operationReconcileResult} from './data-integration-fixtures.mjs';
+import {sourceId,runId,datasetId,httpSource,sourceList,dataset,datasetDetail,contractDatasetDetail,inspection,run,fields,pgSource,pgDatasetDetail,qualityRules,qualitySummary,qualityCheckResult,qualityDatasetDetail,unassessedQualityDetail,truncatedQualityCheck,sloConfig,sloDatasetDetail,sloEvaluationList,sloEvaluationResult,sloPreviousEvaluation,sourceOperation,operationSource,operationReceipt,operationReceiptList,operationUnknownReceipt,operationInvokeResult,operationReconcileResult,partitionDatasetId,partitionRun,partitionDataset,partitionDatasetDetail,partitionList,partitionBackfill,failedBackfill,queuedBackfill,partitionBackfillId,failedBackfillId,queuedBackfillId} from './data-integration-fixtures.mjs';
 import {dataCatalog,dataDetail,dataRows,deferredDataResult} from './data-fixtures.mjs';
 import {dataComponentDriver} from './data-component-driver.mjs';
 const driver=integrationComponentDriver();
@@ -364,5 +364,78 @@ test('operation receipts can be read back by request id and read-only users cann
   dataButton(view.tree,'读回回执').props.onClick();await view.flush();
   assert.equal(reads.length,1);assert.deepEqual(reads[0],{id:sourceId,operationId:sourceOperation.id,requestId:operationReceipt.requestId});
   assert.match(dataText(view.tree),/已按 requestId 读取回执/);
+  view.unmount();
+});
+
+test('partition panel lists partitions, shows empty partitions and creates a bounded backfill with a stable request id',async()=>{
+  const calls=[];
+  const service=integration({
+    partitions:async(id,query)=>{calls.push(['partitions',id,query]);return partitionList;},
+    backfills:async(id,query)=>{calls.push(['backfills',id,query]);return{items:[failedBackfill],page:1,pageSize:10,total:1};},
+    createBackfill:async(id,input)=>{calls.push(['create',id,input]);return{...partitionBackfill,id:queuedBackfillId,state:'queued',requestId:input.requestId,startDate:input.startDate,endDate:input.endDate};},
+    retryBackfill:async id=>{calls.push(['retry',id]);return{...failedBackfill,state:'queued'};},
+    cancelBackfill:async id=>{calls.push(['cancel',id]);return{...partitionBackfill,state:'cancelled'};},
+  });
+  const view=driver.mount(driver.DataPartitionPanel,{service,dataset:partitionDataset,canManage:true});await view.flush();
+  const text=dataText(view.tree);
+  assert.match(text,/分区与回填/);assert.match(text,/2026-11-04/);assert.match(text,/空分区（成功）/);
+  assert.match(text,/最多 31 天/);
+  assert.deepEqual(calls.find(call=>call[0]==='partitions').slice(1),[partitionDatasetId,{page:1,pageSize:20}]);
+  dataButton(view.tree,'详情').props.onClick();await view.flush();
+  assert.match(dataText(view.tree),/DATA_RUN_FAILED/);
+  assert.match(dataText(view.tree),/回填详情 · 有失败分区/);
+  dataButton(view.tree,'重试失败分区').props.onClick();await view.flush();
+  assert.deepEqual(calls.find(call=>call[0]==='retry'),['retry',failedBackfillId]);
+  change(view,'backfill-start','2026-11-10');await view.flush();change(view,'backfill-end','2026-11-13');await view.flush();
+  submit(view);await view.flush();
+  const create=calls.find(call=>call[0]==='create');
+  assert.ok(create);assert.equal(create[1],partitionDatasetId);
+  assert.equal(create[2].revision,partitionDatasetDetail.dataset.revision);
+  assert.equal(create[2].startDate,'2026-11-10');assert.equal(create[2].endDate,'2026-11-13');
+  assert.match(create[2].requestId,/^[0-9a-f-]{36}$/);
+  assert.match(dataText(view.tree),/已提交 2 个分区的回填/);
+  view.unmount();
+});
+
+test('partition panel rejects an over-31-day range locally and never submits it',async()=>{
+  const calls=[];
+  const service=integration({partitions:async()=>partitionList,backfills:async()=>({items:[],page:1,pageSize:10,total:0}),createBackfill:async()=>{calls.push('create');return partitionBackfill;}});
+  const view=driver.mount(driver.DataPartitionPanel,{service,dataset:partitionDataset,canManage:true});await view.flush();
+  change(view,'backfill-start','2026-11-01');await view.flush();change(view,'backfill-end','2026-12-05');await view.flush();
+  submit(view);await view.flush();
+  assert.equal(calls.length,0);assert.match(dataText(view.tree),/最多覆盖 31 天/);
+  view.unmount();
+});
+
+test('a queued backfill can be cancelled and a partition read error is shown without fabricating rows',async()=>{
+  const calls=[];
+  const service=integration({
+    partitions:async()=>{throw Object.assign(new Error('分区读取失败'),{status:409,code:'PARTITION_RUN_REQUIRED'});},
+    backfills:async()=>({items:[queuedBackfill],page:1,pageSize:10,total:1}),
+    cancelBackfill:async id=>{calls.push(['cancel',id]);return{...queuedBackfill,state:'cancelled'};},
+  });
+  const view=driver.mount(driver.DataPartitionPanel,{service,dataset:partitionDataset,canManage:true});await view.flush();
+  assert.match(dataText(view.tree),/分区读取失败/);
+  dataButton(view.tree,'取消').props.onClick();await view.flush();
+  assert.deepEqual(calls,[['cancel',queuedBackfillId]]);
+  assert.match(dataText(view.tree),/已取消待执行分区/);
+  view.unmount();
+});
+
+test('an unconfigured dataset keeps the previous behaviour and offers no backfill controls',async()=>{
+  let partitionReads=0;
+  const service=integration({partitions:async()=>{partitionReads++;return partitionList;},backfills:async()=>({items:[],page:1,pageSize:10,total:0})});
+  const view=driver.mount(driver.DataPartitionPanel,{service,dataset,canManage:true});await view.flush();
+  assert.match(dataText(view.tree),/此数据集未配置分区/);
+  assert.equal(partitionReads,0,'no partition API is called for a non-partitioned dataset');
+  assert.equal(dataText(view.tree).includes('创建回填'),false);
+  view.unmount();
+});
+
+test('run history labels the partition key of a partitioned run',async()=>{
+  const service=integration({getDataset:async()=>partitionDatasetDetail,rows:async()=>dataRows,partitions:async()=>partitionList,backfills:async()=>({items:[],page:1,pageSize:10,total:0})});
+  const view=driver.mount(driver.DataDatasetPanel,{service,datasetId:partitionDatasetId,onBack(){},onChanged(){}});await view.flush();
+  assert.match(dataText(view.tree),/分区 2026-11-04/);
+  assert.ok(partitionRun.partitionKey);
   view.unmount();
 });

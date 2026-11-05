@@ -264,6 +264,12 @@
       "groups": [
         "data"
       ]
+    },
+    {
+      "name": "0041_run_partitions_backfills.sql",
+      "groups": [
+        "data"
+      ]
     }
   ]
 }

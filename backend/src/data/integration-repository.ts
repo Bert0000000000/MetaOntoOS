@@ -3,7 +3,8 @@ import {sql} from 'drizzle-orm';
 import type {RuntimeConfig} from '../config.ts';
 import {DomainError} from '../ontology/domain.ts';
 import {checkCredential} from '../shared/domain.ts';
-import type {DataContractComparison,DataDatasetContract,DataDatasetDetail,DataDatasetInput,DataHttpSourceInput,DataIncrementalConfig,DataQualityCheck,DataQualityCheckResult,DataQualityPolicy,DataQualityRule,DataSourceInspection,DataFileImportInput,DataFileImportResult,DataSourceList,DataHttpSource,DataPostgresSourceInput,DataPostgresSourceList,DataPostgresSource,DataPostgresSelection,DataPostgresTable,DataSloEvaluation,DataSloEvaluationList,DataSloEvaluationResult} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
+import type {DataContractComparison,DataDatasetContract,DataDatasetDetail,DataDatasetInput,DataDatasetPartitionList,DataHttpSourceInput,DataIntegrationRun,DataIncrementalConfig,DataQualityCheck,DataQualityCheckResult,DataQualityPolicy,DataQualityRule,DataSourceInspection,DataFileImportInput,DataFileImportResult,DataSourceList,DataHttpSource,DataPostgresSourceInput,DataPostgresSourceList,DataPostgresSource,DataPostgresSelection,DataPostgresTable,DataSloEvaluation,DataSloEvaluationList,DataSloEvaluationResult} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
+import {partitionKey,validatePartitioningStructure} from './dataset-partition.ts';
 import {parseRecognitionFiles} from '../recognition/parser.ts';
 import {persistParsedData,boundedRecognitionFile,storedDataSet,parsedDataSetId} from './file-store.ts';
 import {assetIdentity,rowsQuery,visibleColumns,projectRows,dataPermission} from './domain.ts';
@@ -131,6 +132,7 @@ export class DataIntegrationRepository extends IntegrationStore {
    const [old]=rows<DatasetRow>(await tx.execute(sql`select d.*,s.payload->>'name' as source_name from metaontoos_data.integration_datasets d join metaontoos_data.http_sources s on s.workspace_id=d.workspace_id and s.id=d.source_id where d.workspace_id=${this.config.workspaceId} and d.creation_request_id=${requestId}::uuid`));if(old){if(old.creation_fingerprint!==fingerprint)integrationConflict();return this.detailInTransaction(tx,state,old);}
    const candidate={source_id:input.sourceId,payload:input} as DatasetRow;const admitted=await this.admission(tx,state,candidate),connector=this.connectorDatasetAdmission(admitted.source,input);
    const [count]=rows<{n:number}>(await tx.execute(sql`select count(*)::int as n from metaontoos_data.integration_datasets where workspace_id=${this.config.workspaceId}`));if(count!.n>=200)throw new DomainError('当前工作区接口数据集数量已达上限。',422,'DATA_DATASET_LIMIT');
+   if(input.partitioning)validatePartitioningStructure(input.partitioning,{connector:sourceConnectorType(admitted.source.payload),fields:input.fields,table:connector.table??null});
    const now=new Date().toISOString(),policy=input.contract?.compatPolicy??'strict';
    const structure=connector.table?postgresSnapshot(connector.table):fieldsSnapshot(input.fields);
    const contract=createContract(structure,policy,now),quality=await this.qualityConfig(tx,input,undefined,structure);
@@ -147,6 +149,7 @@ export class DataIntegrationRepository extends IntegrationStore {
    const sameCheckpointScope=JSON.stringify(old.payload.postgres??null)===JSON.stringify(input.postgres??null)&&JSON.stringify(old.payload.fields??null)===JSON.stringify(input.fields??null)&&JSON.stringify(old.payload.incremental??null)===JSON.stringify(input.incremental??null);
    const checkpoint=sameCheckpointScope?old.payload.checkpoint:undefined;
    const schema=connector.table?datasetSchemaSnapshot(connector.table):old.payload.schema;
+   if(input.partitioning){const sourceRow=await this.source(tx,old.source_id);validatePartitioningStructure(input.partitioning,{connector:sourceConnectorType(sourceRow.payload),fields:input.fields,table:connector.table??null,schema});}
    const contractState=this.contractState(old,input,connector.table??null,new Date().toISOString());
    const structure=this.structureSnapshot(old,input,connector.table??null),quality=await this.qualityConfig(tx,input,old,structure);
    // The last evaluation is kept as evidence; its rule/structure version marks it stale after a change.
@@ -336,9 +339,18 @@ export class DataIntegrationRepository extends IntegrationStore {
   return {dataset:datasetView(dataset),source:sourceView(source),columns:dataset.current_columns.length?dataset.current_columns:dataset.payload.fields.map((f,i)=>({id:'column-'+(i+1),column:i+1,name:f.name,types:{}})),runs:runs.map(runView),canManage,...(contractHistory?.length?{contractHistory}:{})};
  }
  getDataset(id:string){integrationDatasetId(id);return this.transaction('read',async(tx,state)=>this.detailInTransaction(tx,state,await this.dataset(tx,id)),true);}
- rows(id:string,value:unknown={}){integrationDatasetId(id);const input=integrationObject(value,['runId','page','pageSize']);if(input.runId!==undefined)integrationUuid(input.runId);const paging=rowsQuery(Object.fromEntries(Object.entries(input).filter(([key])=>key!=='runId')));
+ rows(id:string,value:unknown={}){integrationDatasetId(id);const input=integrationObject(value,['runId','partition','page','pageSize']);if(input.runId!==undefined)integrationUuid(input.runId);const partition=input.partition===undefined?undefined:partitionKey(input.partition);if(partition&&input.runId!==undefined)throw new DomainError('分区读取与指定运行不能同时使用。',422,'INVALID_DATA_INTEGRATION_REQUEST');const paging=rowsQuery(Object.fromEntries(Object.entries(input).filter(([key])=>!['runId','partition'].includes(key))));
   return this.transaction('read',async(tx,state,access)=>{const dataset=await this.dataset(tx,id),source=await this.source(tx,dataset.source_id);if(dataset.payload.status!=='active'||source.payload.status!=='active')throw new DomainError('来源或数据集已停用。',409,'DATA_INTEGRATION_DISABLED');
-   const runId=input.runId as string|undefined??(dataset.payload.mode==='copy'?dataset.current_run_id:dataset.last_query_run_id);if(!runId)throw new DomainError('尚未取得数据，请先执行同步或查询。',409,'DATA_RUN_REQUIRED');
+   let runId=input.runId as string|undefined??(dataset.payload.mode==='copy'?dataset.current_run_id:dataset.last_query_run_id);
+   if(partition){
+    if(!dataset.payload.partitioning)throw new DomainError('此数据集未配置分区，不能按分区读取。',422,'PARTITION_NOT_CONFIGURED');
+    // The partition view is the partition's newest successful complete run; no parameter keeps the
+    // existing latest-run/incremental-chain behaviour untouched.
+    const [latest]=rows<{id:string}>(await tx.execute(sql`select id from metaontoos_data.integration_runs where workspace_id=${this.config.workspaceId} and dataset_id=${id} and partition_key=${partition} and status='succeeded' and complete=true order by finished_at desc nulls last,started_at desc,id desc limit 1`));
+    if(!latest)throw new DomainError('该分区还没有完整成功的运行，请先执行或回填该分区。',409,'PARTITION_RUN_REQUIRED');
+    runId=latest.id;
+   }
+   if(!runId)throw new DomainError('尚未取得数据，请先执行同步或查询。',409,'DATA_RUN_REQUIRED');
    const run=await this.run(tx,runId);if(run.dataset_id!==id||run.status!=='succeeded'||!run.complete)throw new DomainError('所选运行没有可读取的完整结果。',409,'DATA_RUN_UNAVAILABLE');
    if(dataset.payload.mode==='live'){
     if(sourceConnectorType(source.payload)!=='http-json')throw new DomainError('数据库来源当前仅支持同步副本读取。',409,'DATA_CONNECTOR_MODE_UNSUPPORTED');
@@ -351,6 +363,32 @@ export class DataIntegrationRepository extends IntegrationStore {
    // An incremental run owns only its delta; its committed base runs form the materialized version.
    const result=rows<{row:number;values:string[]}>(await tx.execute(sql`with recursive chain(id,base) as (select id,(checkpoint->>'baseRunId')::uuid from metaontoos_data.integration_runs where workspace_id=${this.config.workspaceId} and id=${runId}::uuid union all select r.id,(r.checkpoint->>'baseRunId')::uuid from metaontoos_data.integration_runs r join chain c on r.id=c.base where r.workspace_id=${this.config.workspaceId}) select row_index as row,values from metaontoos_data.integration_run_rows where workspace_id=${this.config.workspaceId} and run_id in (select id from chain) order by row_index limit ${paging.pageSize} offset ${(paging.page-1)*paging.pageSize}`));
    return {assetId:assetIdentity(id,'table','接口记录'),columns,rows:projectRows(result,columns),pagination:{...paging,total,totalPages},scope:'original' as const};
+  });
+ }
+ /** Latest successful run per partition plus the newest attempt's status; bounded and newest-first. */
+ partitions(id:string,query:{page?:number;pageSize?:number}={}):Promise<DataDatasetPartitionList>{
+  integrationDatasetId(id);const page=query.page??1,pageSize=query.pageSize??20;
+  if(!Number.isSafeInteger(page)||page<1||page>1000000||!Number.isSafeInteger(pageSize)||pageSize<1||pageSize>100)integrationInvalid('分区列表分页参数无效。');
+  return this.transaction('read',async tx=>{
+   const dataset=await this.dataset(tx,id),partitioning=dataset.payload.partitioning??null;
+   const [count]=rows<{total:number}>(await tx.execute(sql`select count(distinct partition_key)::int as total from metaontoos_data.integration_runs where workspace_id=${this.config.workspaceId} and dataset_id=${id} and partition_key is not null`));
+   const result=rows<{partition_key:string;latest_run_id:string;status:DataIntegrationRun['status'];started_at:Date|string;run_id:string|null;row_count:number|null;finished_at:Date|string|null;empty_partition:boolean}>(await tx.execute(sql`
+     with latest as (
+       select distinct on (r.partition_key) r.partition_key,r.id,r.status,r.started_at,r.checkpoint
+       from metaontoos_data.integration_runs r
+       where r.workspace_id=${this.config.workspaceId} and r.dataset_id=${id} and r.partition_key is not null
+       order by r.partition_key,r.started_at desc,r.id desc
+     ), success as (
+       select distinct on (r.partition_key) r.partition_key,r.id,r.row_count,r.finished_at
+       from metaontoos_data.integration_runs r
+       where r.workspace_id=${this.config.workspaceId} and r.dataset_id=${id} and r.partition_key is not null and r.status='succeeded' and r.complete=true
+       order by r.partition_key,r.finished_at desc nulls last,r.started_at desc,r.id desc
+     )
+     select l.partition_key,l.id as latest_run_id,l.status,l.started_at,s.id as run_id,s.row_count,s.finished_at,
+       coalesce((l.checkpoint->'partition'->>'emptyPartition')::boolean,false) as empty_partition
+     from latest l left join success s on s.partition_key=l.partition_key
+     order by l.partition_key desc limit ${pageSize} offset ${(page-1)*pageSize}`));
+   return {items:result.map(row=>({key:row.partition_key,runId:row.run_id,rowCount:row.row_count===null?null:Number(row.row_count),completedAt:row.finished_at?new Date(row.finished_at).toISOString():null,status:row.status,latestRunId:row.latest_run_id,emptyPartition:row.empty_partition,updatedAt:new Date(row.started_at).toISOString()})),page,pageSize,total:count!.total,partitioning};
   });
  }
  async importFiles(input:DataFileImportInput,signal?:AbortSignal):Promise<DataFileImportResult>{integrationObject(input,['requestId','files']);const requestId=integrationUuid(input.requestId);await this.assertManage();

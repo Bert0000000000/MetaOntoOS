@@ -35,10 +35,12 @@ export interface RunIncremental {
   baseRunId:string|null;
   baseRows:number;
 }
-export interface RunSnapshot {source:DataHttpSource|DataPostgresSource;fields:DataHttpField[];mode:'copy'|'live';columns:DataColumn[];actorId:string;postgres?:DataPostgresSelection;incremental?:RunIncremental;postgresSchema?:DataDatasetSchema;acknowledgeDrift?:boolean;contract?:DataDatasetContract}
+export interface RunPartition {key:string;columnId:string;start:string;endExclusive:string}
+export interface RunPartitionEvidence extends RunPartition {kept:number;dropped:number;emptyPartition?:boolean}
+export interface RunSnapshot {source:DataHttpSource|DataPostgresSource;fields:DataHttpField[];mode:'copy'|'live';columns:DataColumn[];actorId:string;postgres?:DataPostgresSelection;incremental?:RunIncremental;postgresSchema?:DataDatasetSchema;acknowledgeDrift?:boolean;contract?:DataDatasetContract;partition?:RunPartition}
 export interface RunIncrementalEvidence {from:DataIncrementalCheckpoint;to:DataIncrementalCheckpoint|null;rows:number;checkpoint:DataIncrementalCheckpoint|null;cursor:string|null}
-export interface RunCheckpoint {index:number;cursor:string|null;seenCursors:string[];columns:DataColumn[];done?:boolean;baseRunId?:string|null;baseRows?:number;createdAgainstRunId?:string|null;incremental?:RunIncrementalEvidence;drift?:DataSchemaDriftReport;contract?:DataContractComparison}
-export interface RunRow {id:string;dataset_id:string;request_id:string;request_fingerprint:string;revision:string|number;kind:'sync'|'query';status:DataIntegrationRun['status'];actor_id:string;source_revision:string|number;dataset_revision:string|number;credential_version:string|number|null;snapshot:RunSnapshot;checkpoint:RunCheckpoint;attempt:number;page_count:number;row_count:number;total_bytes:number;response_bytes:number;elapsed_ms:number;complete:boolean;error:DataIntegrationRun['error'];resumable:boolean;cancel_requested:boolean;started_at:Date|string;finished_at:Date|string|null;lease_owner:string;lease_until:Date|string;attempt_deadline:Date|string}
+export interface RunCheckpoint {index:number;cursor:string|null;seenCursors:string[];columns:DataColumn[];done?:boolean;baseRunId?:string|null;baseRows?:number;createdAgainstRunId?:string|null;incremental?:RunIncrementalEvidence;drift?:DataSchemaDriftReport;contract?:DataContractComparison;partition?:RunPartitionEvidence}
+export interface RunRow {id:string;dataset_id:string;request_id:string;request_fingerprint:string;revision:string|number;kind:'sync'|'query';status:DataIntegrationRun['status'];actor_id:string;source_revision:string|number;dataset_revision:string|number;credential_version:string|number|null;partition_key?:string|null;snapshot:RunSnapshot;checkpoint:RunCheckpoint;attempt:number;page_count:number;row_count:number;total_bytes:number;response_bytes:number;elapsed_ms:number;complete:boolean;error:DataIntegrationRun['error'];resumable:boolean;cancel_requested:boolean;started_at:Date|string;finished_at:Date|string|null;lease_owner:string;lease_until:Date|string;attempt_deadline:Date|string}
 /** Bounded counts only; receipt bodies never enter the list/detail view. */
 function operationSummary(payload:SourcePayload):DataHttpSource['operationSummary']{
  const operations=Array.isArray(payload.operations)?payload.operations.length:0,receipts=Array.isArray(payload.operationReceipts)?payload.operationReceipts:[];
@@ -69,6 +71,7 @@ export const runView=(row:RunRow):DataIntegrationRun=>({
  sourceRevision:Number(row.source_revision),datasetRevision:Number(row.dataset_revision),credentialVersion:row.credential_version===null?null:Number(row.credential_version),
  startedAt:new Date(row.started_at).toISOString(),finishedAt:row.finished_at?new Date(row.finished_at).toISOString():null,pageCount:row.page_count,rowCount:row.row_count,complete:row.complete,error:row.error,
  canResume:row.resumable&&['failed','interrupted'].includes(row.status)&&row.attempt<integrationLimits.attempts,
+ ...(row.partition_key?{partitionKey:row.partition_key}:row.snapshot.partition?{partitionKey:row.snapshot.partition.key}:{}),
  ...(row.checkpoint.incremental?{incremental:{from:row.checkpoint.incremental.from,to:row.checkpoint.incremental.to,rows:row.checkpoint.incremental.rows,checkpoint:row.checkpoint.incremental.checkpoint}}:{}),
  ...(row.checkpoint.drift?{drift:row.checkpoint.drift}:{}),
  ...(row.checkpoint.contract?{contract:row.checkpoint.contract}:{}),

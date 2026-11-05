@@ -1,7 +1,7 @@
 import {isIP} from 'node:net';
 import {DomainError} from '../ontology/domain.ts';
 import type {DataColumn} from '../../../frontend/packages/workbench/src/contracts/data.ts';
-import type {DataDatasetContractRequest,DataDatasetInput,DataHttpAuth,DataHttpConfig,DataHttpField,DataHttpPagination,DataHttpSourceInput,DataIncrementalConfig,DataJson,DataPostgresSelection} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
+import type {DataDatasetContractRequest,DataDatasetInput,DataDatasetPartitioning,DataHttpAuth,DataHttpConfig,DataHttpField,DataHttpPagination,DataHttpSourceInput,DataIncrementalConfig,DataJson,DataPostgresSelection} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
 import {validatePostgresSelectionShape} from './postgres-domain.ts';
 import {validateIncrementalShape} from './postgres-incremental.ts';
 import {validateQualityPolicy,validateQualityRulesShape} from './dataset-quality.ts';
@@ -144,9 +144,18 @@ function contractRequest(value:unknown):DataDatasetContractRequest|undefined{
   if(input.compatPolicy!==undefined&&input.compatPolicy!=='strict'&&input.compatPolicy!=='additive')fail(code,'契约兼容策略须为 strict 或 additive。');
   return input.compatPolicy===undefined?{}:{compatPolicy:input.compatPolicy as 'strict'|'additive'};
 }
+/** Shape only; column existence and date/time type are checked against the source structure on save. */
+function partitioningRequest(value:unknown,fieldCount:number):DataDatasetPartitioning|undefined{
+  const code='INVALID_DATA_DATASET_INPUT';if(value===undefined)return undefined;
+  const input=object(value,code);keys(input,['columnId','unit'],[],code);
+  if(input.unit!=='day')fail(code,'分区单位当前仅支持 day。');
+  const match=typeof input.columnId==='string'?/^column-([1-9]\d{0,2})$/.exec(input.columnId):null;
+  if(!match||Number(match[1])>fieldCount)fail('PARTITION_COLUMN_UNKNOWN','分区列不在当前字段投影中。');
+  return {columnId:input.columnId as string,unit:'day'};
+}
 export function validateDatasetInput(value:unknown):DataDatasetInput{
   const code='INVALID_DATA_DATASET_INPUT',input=object(value,code);
-  keys(input,['name','description','sourceId','sourceRevision','mode','fields','status'],['requestId','revision','schedule','postgres','incremental','qualityRules','qualityPolicy','slo','contract','acknowledgeBreakingContract','contractApprovalReason'],code);metadata(input,code);
+  keys(input,['name','description','sourceId','sourceRevision','mode','fields','status'],['requestId','revision','schedule','postgres','incremental','partitioning','qualityRules','qualityPolicy','slo','contract','acknowledgeBreakingContract','contractApprovalReason'],code);metadata(input,code);
   const contract=contractRequest(input.contract);
   if(input.acknowledgeBreakingContract!==undefined&&typeof input.acknowledgeBreakingContract!=='boolean')fail(code,'破坏性变更确认参数无效。');
   if(input.contractApprovalReason!==undefined&&!text(input.contractApprovalReason,1,240,true))fail(code,'契约批准原因须为一至二百四十个不含首尾空白或控制字符的字符。');
@@ -165,8 +174,10 @@ export function validateDatasetInput(value:unknown):DataDatasetInput{
   let incremental:DataIncrementalConfig|undefined;
   try{incremental=input.incremental===undefined?undefined:validateIncrementalShape(input.incremental);}catch(error){if(error instanceof DomainError)fail(code,'增量同步配置无效。');throw error;}
   if(incremental&&(postgres===undefined||input.mode!=='copy'))fail(code,'增量同步只适用于数据库同步副本数据集。');
+  const parsedFields=fields(input.fields,code),partitioning=partitioningRequest(input.partitioning,parsedFields.length);
+  if(partitioning&&incremental)fail('PARTITION_INCREMENTAL_UNSUPPORTED','分区运行与增量同步不能同时启用；请使用非增量数据集。');
   const qualityRules=input.qualityRules===undefined?undefined:validateQualityRulesShape(input.qualityRules),qualityPolicy=validateQualityPolicy(input.qualityPolicy),slo=validateSloConfig(input.slo);
-  return {...labels,sourceId:input.sourceId as string,sourceRevision:Number(input.sourceRevision),mode:input.mode as 'copy'|'live',fields:fields(input.fields,code),...(schedule?{schedule}:{}),...(postgres?{postgres}:{}),...(incremental?{incremental}:{}),...(qualityRules!==undefined?{qualityRules}:{}),...(qualityPolicy!==undefined?{qualityPolicy}:{}),...(slo!==undefined?{slo}:{}),...(contract!==undefined?{contract}:{}),...(input.acknowledgeBreakingContract!==undefined?{acknowledgeBreakingContract:input.acknowledgeBreakingContract as boolean}:{}),...(input.contractApprovalReason!==undefined?{contractApprovalReason:input.contractApprovalReason as string}:{})};
+  return {...labels,sourceId:input.sourceId as string,sourceRevision:Number(input.sourceRevision),mode:input.mode as 'copy'|'live',fields:parsedFields,...(schedule?{schedule}:{}),...(postgres?{postgres}:{}),...(incremental?{incremental}:{}),...(partitioning?{partitioning}:{}),...(qualityRules!==undefined?{qualityRules}:{}),...(qualityPolicy!==undefined?{qualityPolicy}:{}),...(slo!==undefined?{slo}:{}),...(contract!==undefined?{contract}:{}),...(input.acknowledgeBreakingContract!==undefined?{acknowledgeBreakingContract:input.acknowledgeBreakingContract as boolean}:{}),...(input.contractApprovalReason!==undefined?{contractApprovalReason:input.contractApprovalReason as string}:{})};
 }
 
 export function discoverHttpFields(records:unknown[]):DataHttpField[]{

@@ -31,6 +31,10 @@ const integrationRoutes=[
  [/^\/integration\/datasets\/[a-f0-9]{64}$/,['GET','PUT']],
  [/^\/integration\/datasets\/[a-f0-9]{64}\/runs$/,['POST']],
  [/^\/integration\/datasets\/[a-f0-9]{64}\/rows$/,['GET'],'integrationRows'],
+ [/^\/integration\/datasets\/[a-f0-9]{64}\/partitions$/,['GET'],'integrationPartitions'],
+ [/^\/integration\/datasets\/[a-f0-9]{64}\/backfills$/,['GET','POST'],'integrationBackfills'],
+ [new RegExp('^/integration/backfills/'+uuid+'$'),['GET']],
+ [new RegExp('^/integration/backfills/'+uuid+'/(?:retry|cancel)$'),['POST'],'integrationBackfillAction'],
  [/^\/integration\/datasets\/[a-f0-9]{64}\/quality-checks$/,['GET','POST']],
  [/^\/integration\/datasets\/[a-f0-9]{64}\/slo-evaluations$/,['GET','POST']],
  [/^\/integration\/runs$/,['GET'],'integrationRuns'],
@@ -153,6 +157,16 @@ function validQuery(kind,raw,method){
   }
   return true;
  }
+ if(kind==='integrationPartitions'||kind==='integrationBackfills'){
+  if(!raw)return true;
+  const query=new URLSearchParams(raw),max=kind==='integrationPartitions'?100:50;
+  if(query.toString()!==raw||query.size<1||query.size>2)return false;
+  for(const [key,value]of query){
+   if(!['page','pageSize'].includes(key)||query.getAll(key).length!==1)return false;
+   if(!/^[1-9][0-9]*$/.test(value)||!Number.isSafeInteger(Number(value))||Number(value)>(key==='page'?1000000:max))return false;
+  }
+  return true;
+ }
  if(kind==='computeRuns'){
   if(!raw)return true;
   const query=new URLSearchParams(raw);
@@ -222,12 +236,13 @@ function validQuery(kind,raw,method){
   }
   return true;
  }
- const allowed=kind==='catalog'?['page','pageSize','search','kind','status','category','favorite','history','recent','mine']:kind==='integrationRows'?['runId','page','pageSize']:['page','pageSize'];
+ const allowed=kind==='catalog'?['page','pageSize','search','kind','status','category','favorite','history','recent','mine']:kind==='integrationRows'?['runId','partition','page','pageSize']:['page','pageSize'];
  const maxPage=kind==='integrationRows'?Number.MAX_SAFE_INTEGER:1000000,maxSize=kind==='catalog'?50:100;
  for(const [key,value]of query){
   if(!allowed.includes(key)||query.getAll(key).length!==1)return false;
   if(['page','pageSize'].includes(key)&&(!/^[1-9][0-9]*$/.test(value)||!Number.isSafeInteger(Number(value))||Number(value)>(key==='page'?maxPage:maxSize)))return false;
   if(key==='runId'&&!uuidValue.test(value))return false;
+  if(key==='partition'&&!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
   if(key==='search'&&value.trim().length>200)return false;
   if(key==='kind'&&!['table','document'].includes(value))return false;
   if(key==='status'&&!['active','disabled'].includes(value))return false;

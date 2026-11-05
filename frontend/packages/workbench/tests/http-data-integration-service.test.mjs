@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHttpDataIntegrationService} from '../src/services/http-data-integration-service.ts';
-import {sourceId,requestId,runId,datasetId,httpSource,sourceList,dataset,datasetDetail,datasetContract,contractCheck,contractDatasetDetail,run,inspection,pgSourceId,pgConfig,pgSource,pgSourceList,pgInspection,pgDiscovery,pgDataset,pgDatasetDetail,connectors,sloConfig,sloDatasetDetail,sloEvaluationResult,sloEvaluationList,httpConfig,sourceOperation,operationSource,operationInvokeResult,operationReceiptList,operationReceipt,operationReconcileResult} from './data-integration-fixtures.mjs';
+import {sourceId,requestId,runId,datasetId,httpSource,sourceList,dataset,datasetDetail,datasetContract,contractCheck,contractDatasetDetail,run,inspection,pgSourceId,pgConfig,pgSource,pgSourceList,pgInspection,pgDiscovery,pgDataset,pgDatasetDetail,connectors,sloConfig,sloDatasetDetail,sloEvaluationResult,sloEvaluationList,httpConfig,sourceOperation,operationSource,operationInvokeResult,operationReceiptList,operationReceipt,operationReconcileResult,partitionDatasetId,partitionList,partitionBackfill,failedBackfill,partitionBackfillId,failedBackfillId} from './data-integration-fixtures.mjs';
 const response=value=>new Response(JSON.stringify(value),{headers:{'Content-Type':'application/json'}});
 const sourceInput={name:httpSource.name,description:httpSource.description,status:httpSource.status,config:httpSource.config};
 const datasetInput={name:dataset.name,description:dataset.description,status:dataset.status,sourceId,sourceRevision:1,mode:'live',fields:dataset.fields};
@@ -282,4 +282,35 @@ test('scheduler dispatch list, cancel and retry use bounded routes and read the 
  await assert.rejects(service.retryScheduleDispatch({datasetId,slot:'not-a-date'}),/参数/);
  await assert.rejects(service.cancelScheduleDispatch(datasetId,{state:'failed'}),/参数/);
  await assert.rejects(createHttpDataIntegrationService({fetch:async()=>response({...answer,worker:{...worker,enabled:'no'}})}).cancelScheduleDispatch(datasetId,{slot}),/无效/);
+});
+
+
+test('partition and backfill routes are bounded, idempotent and read the payload back',async()=>{
+ const calls=[];let answer=partitionList;
+ const service=createHttpDataIntegrationService({fetch:async(path,init)=>{calls.push({path,body:init.body?JSON.parse(init.body):undefined,method:init.method});return response(answer);}});
+ const partitions=await service.partitions(partitionDatasetId,{page:1,pageSize:20});
+ assert.equal(partitions.items[0].emptyPartition,true);assert.equal(partitions.partitioning.columnId,'column-1');
+ answer={items:[failedBackfill],page:1,pageSize:10,total:1};
+ assert.equal((await service.backfills(partitionDatasetId,{page:1,pageSize:10})).items[0].state,'failed');
+ const createInput={requestId:'aaaa1111-2222-4333-8444-555566667777',revision:0,startDate:'2026-11-04',endDate:'2026-11-06'};
+ answer={...partitionBackfill,requestId:createInput.requestId,startDate:createInput.startDate,endDate:createInput.endDate};
+ assert.equal((await service.createBackfill(partitionDatasetId,createInput)).plan.length,2);
+ answer={...failedBackfill,state:'queued'};assert.equal((await service.retryBackfill(failedBackfillId)).state,'queued');
+ answer={...partitionBackfill,state:'cancelled'};assert.equal((await service.cancelBackfill(partitionBackfillId)).state,'cancelled');
+ answer=partitionBackfill;assert.equal((await service.getBackfill(partitionBackfillId)).id,partitionBackfillId);
+ assert.deepEqual(calls.map(call=>[call.path,call.method]),[
+  ['/metaontoos-platform/data-api/integration/datasets/'+partitionDatasetId+'/partitions?page=1&pageSize=20','GET'],
+  ['/metaontoos-platform/data-api/integration/datasets/'+partitionDatasetId+'/backfills?page=1&pageSize=10','GET'],
+  ['/metaontoos-platform/data-api/integration/datasets/'+partitionDatasetId+'/backfills','POST'],
+  ['/metaontoos-platform/data-api/integration/backfills/'+failedBackfillId+'/retry','POST'],
+  ['/metaontoos-platform/data-api/integration/backfills/'+partitionBackfillId+'/cancel','POST'],
+  ['/metaontoos-platform/data-api/integration/backfills/'+partitionBackfillId,'GET']]);
+ assert.deepEqual(calls[2].body,createInput);assert.deepEqual(calls[3].body,{});assert.deepEqual(calls[4].body,{});
+ await assert.rejects(service.createBackfill(partitionDatasetId,{...createInput,startDate:'11/04/2026'}),/参数/);
+ await assert.rejects(service.createBackfill(partitionDatasetId,{...createInput,unit:'week'}),/参数/);
+ await assert.rejects(service.partitions(partitionDatasetId,{pageSize:101}),/参数/);
+ await assert.rejects(service.backfills(partitionDatasetId,{pageSize:51}),/参数/);
+ await assert.rejects(service.retryBackfill(partitionBackfillId,{extra:true}),/参数/);
+ await assert.rejects(service.rows(partitionDatasetId,{partition:'11/04/2026'}),/参数/);
+ await assert.rejects(service.rows(partitionDatasetId,{partition:'2026-11-04',runId}),/参数/);
 });
