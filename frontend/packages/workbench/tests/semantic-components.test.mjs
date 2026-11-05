@@ -119,3 +119,19 @@ test('property lineage reports an archived object or denied model read instead o
  assert.match(dataText(denied.tree),/FORBIDDEN/);assert.match(dataText(denied.tree),/403/);
  denied.unmount();
 });
+test('a chart object deep link opens the verified published object and filters the list to its type',async()=>{
+ const calls=[],reads=[],view=driver.mount(driver.SemanticDataExplorer,{service:service({objects:async q=>{calls.push(q);return page();},object:async(id,revision)=>{reads.push({id,revision});return item;}}),initialObject:{objectId:'设备一'}});
+ await view.flush();
+ assert.deepEqual(reads[0],{id:'设备一',revision:undefined});
+ assert.ok(calls.some(call=>call.typeId==='device'&&call.modelId==='supply'));
+ assert.match(dataText(view.tree),/已授权设备/);
+ assert.equal(dataText(view.tree).includes('无法打开深层链接对象'),false);
+ view.unmount();
+});
+test('a deep link whose object belongs to another published version is reported instead of guessed',async()=>{
+ const view=driver.mount(driver.SemanticDataExplorer,{service:service({object:async()=>({...item,model:{...model,digest:'b'.repeat(64)}})}),initialObject:{objectId:'设备一',modelId:'supply',version:'1'}});
+ await view.flush();
+ assert.match(dataText(view.tree),/深层链接的对象不属于该已发布模型版本/);
+ assert.match(dataText(view.tree),/无法打开深层链接对象/);
+ view.unmount();
+});

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {validateAgentChart,ontologyChart,providedChart,chartsFromToolData,ontologyObjectFromHash,ontologyObjectHash} from '../../../frontend/packages/workbench/src/contracts/agent-chart.mjs';
+import {validateAgentChart,ontologyChart,providedChart,chartsFromToolData,ontologyObjectFromHash,ontologyObjectHash,businessObjectFromHash,businessObjectHash} from '../../../frontend/packages/workbench/src/contracts/agent-chart.mjs';
 
 const readAt='2026-10-16T06:00:00.000Z';
 const snapshot=()=>({schemaVersion:1,revision:7,updatedAt:'2026-10-16T05:00:00.000Z',source:'database',model:{schemaVersion:2,working:{objects:[{id:'orders',name:'订单',properties:[{id:'id'},{id:'amount'}]},{id:'customer',name:'客户',properties:[{id:'id'}]}],relations:[{from:'orders',to:'customer'},{from:'orders',to:'orders'}]}}});
@@ -43,4 +43,9 @@ test('object navigation is exact, encoded and rejects other fragments or injecte
  assert.equal(ontologyObjectHash('orders'),'#ontology-object=orders');assert.equal(ontologyObjectFromHash('#ontology-object=orders'),'orders');
  for(const value of ['#ontology-recognition=orders','#ontology-object=orders&url=evil','#ontology-object=..%2Fsecret','#ontology-object=%00','#ontology-object=https%3A%2F%2Fevil'])assert.equal(ontologyObjectFromHash(value),undefined);
  assert.throws(()=>ontologyObjectHash('../secret'));
+});
+test('data center business-object deep links stay in the read-only data surface and are exact',()=>{
+ assert.equal(businessObjectHash('record-1'),'#data-object=record-1');assert.equal(businessObjectFromHash('#data-object=record-1'),'record-1');
+ for(const value of ['#ontology-object=record-1','#data-object=record-1&url=evil','#data-object=..%2Fsecret','#data-object=%00'])assert.equal(businessObjectFromHash(value),undefined);
+ assert.throws(()=>businessObjectHash('../secret'));
 });

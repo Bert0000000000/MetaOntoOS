@@ -42,12 +42,14 @@ function publishedObjectLineage(model:OntologyModel,modelVersion:string|null,rev
  * `ontology` is the legacy service kept only so existing mounts keep a stable prop surface; lineage now
  * reads the kernel published model through `kernel`. Remove the unused prop with the Phase 4 legacy
  * read endpoints retirement. */
-export function SemanticDataExplorer({service,ontology,records,kernel,identityKey,onOpenDataset}:{service:SemanticDataService;ontology?:OntologyService;records?:PlatformRecordsService;kernel?:OntologyKernelService;identityKey?:string;onOpenDataset?:(id:string)=>void}){
+export function SemanticDataExplorer({service,ontology,records,kernel,identityKey,onOpenDataset,initialObject}:{service:SemanticDataService;ontology?:OntologyService;records?:PlatformRecordsService;kernel?:OntologyKernelService;identityKey?:string;onOpenDataset?:(id:string)=>void;initialObject?:{objectId:string;modelId?:string;version?:string}}){
  const {Button,Input}=useWorkbenchUI();
  const identity=useRef({service,identityKey,generation:0});
  if(identity.current.service!==service||identity.current.identityKey!==identityKey)identity.current={service,identityKey,generation:identity.current.generation+1};
  const owner=identity.current;
  const [epoch,setEpoch]=useState(0);
+ const [deepLink,setDeepLink]=useState<{owner:typeof owner;status:'resolving'|'pending-open'|'opened'|'error';objectId:string;record?:SemanticObject;error?:string}|null>(null);
+ const deepLinkStarted=useRef('');
  const [snapshot,setSnapshot]=useState<{owner:typeof owner;epoch:number;status?:SemanticStatus;catalog?:SemanticCatalog;error?:string}|null>(null);
  const current=snapshot?.owner===owner&&snapshot.epoch===epoch?snapshot:null,catalog=current?.catalog;
  const [query,setQuery]=useState<{owner:typeof owner;modelIndex:number;kind:Kind;typeId:string;page:number;pageSize:number;search:string}|null>(null);
@@ -71,6 +73,38 @@ export function SemanticDataExplorer({service,ontology,records,kernel,identityKe
  const updateQuery=(next:Partial<typeof q>)=>{setQuery({...q,...next,owner,page:next.page??1});setSelected(null);setRevisionError('');setPathRequest(null);setPathResult(null);setPathNotice('');};
  const refresh=()=>{setEpoch(v=>v+1);setQuery({...q,owner,page:1});setSelected(null);setPathRequest(null);setPathResult(null);setPathNotice('');};
  const open=(value:Selection)=>{setSelected({owner,queryKey,value});setRevisionText(value.revision===undefined?'':String(value.revision));setRevisionError('');};
+
+ // A chart/AI deep link names one object; resolve it against the verified published catalog first,
+ // then filter the object list to its type and open the same read-only detail the user could click.
+ useEffect(()=>{
+  if(!initialObject||!catalog||published.length===0)return;
+  const key=JSON.stringify([initialObject.objectId,initialObject.modelId??'',initialObject.version??'']);
+  if(deepLinkStarted.current===key)return;
+  deepLinkStarted.current=key;
+  let index=initialObject.modelId&&initialObject.version?published.findIndex(entry=>entry.model.modelId===initialObject.modelId&&entry.model.version===initialObject.version):-1;
+  if(index<0)index=published.findIndex(entry=>entry.active===true);
+  if(index<0)index=0;
+  const target=published[index]!;
+  const abort=new AbortController();let active=true;
+  setDeepLink({owner,status:'resolving',objectId:initialObject.objectId});
+  void(async()=>{
+   try{
+    const record=await service.object(initialObject.objectId,undefined,abort.signal);
+    if(!active||identity.current!==owner)return;
+    if(!record)throw Object.assign(Error('深层链接的对象不存在或当前身份不可读取。'),{code:'OBJECT_NOT_READABLE'});
+    if(!matchModel(record.model,target.model))throw Object.assign(Error('深层链接的对象不属于该已发布模型版本，可能已归档或版本已切换。'),{code:'OBJECT_MODEL_MISMATCH'});
+    setQuery({owner,modelIndex:index,kind:'objects',typeId:record.typeId,page:1,pageSize:20,search:''});
+    setDeepLink({owner,status:'pending-open',objectId:record.objectId,record});
+   }catch(error){if(active&&identity.current===owner&&!aborted(error))setDeepLink({owner,status:'error',objectId:initialObject.objectId,error:errorText(error)});}
+  })();
+  return()=>{active=false;abort.abort();};
+ },[owner,catalog,initialObject,service,identityKey,published]);
+ useEffect(()=>{
+  if(deepLink?.owner!==owner||deepLink.status!=='pending-open'||!deepLink.record)return;
+  if(q.typeId!==deepLink.record.typeId)return;
+  open({kind:'objects',id:deepLink.record.objectId,revision:deepLink.record.revision,model:deepLink.record.model});
+  setDeepLink({...deepLink,status:'opened'});
+ },[owner,deepLink,q.typeId,queryKey]);
 
  useEffect(()=>{
   const abort=new AbortController();let active=true;
@@ -150,6 +184,8 @@ export function SemanticDataExplorer({service,ontology,records,kernel,identityKe
  return <section className="moo-semantic moo-data-workspace" data-testid="semantic-data-explorer" data-metaontoos-scroll>
   <header className="moo-dc-page-head"><div><p className="moo-dc-eyebrow">数据中心 / 业务对象</p><h1>业务对象</h1><p className="moo-dc-description">按已发布模型查看业务对象与关系，追溯每项记录来自哪份数据；字段与历史数据均遵守当前权限。</p></div><Button size="sm" variant="outline" onClick={refresh}>重新读取</Button></header>
   <p className="moo-semantic-storage" role="status">本体权威存储 · {state==='ready'?'已就绪':state==='unconfigured'?'未配置':state==='unavailable'?'暂不可用':current?.error?'读取失败':'正在检查'}</p>
+  {deepLink?.owner===owner&&deepLink.status==='resolving'&&<p role="status" className="moo-semantic-storage">正在打开深层链接对象 {deepLink.objectId}…</p>}
+  {deepLink?.owner===owner&&deepLink.status==='error'&&<p role="alert" className="moo-semantic-error">无法打开深层链接对象：{deepLink.error}</p>}
   {current?.error&&<p role="alert" className="moo-semantic-error">{current.error}</p>}
   {state==='unconfigured'&&<p>平台尚未配置本体权威存储，请联系管理员完成配置后重新读取。</p>}
   {state==='unavailable'&&<p>本体权威存储暂不可用，请稍后重新读取。</p>}

@@ -10,3 +10,5 @@ export function providedChart(args:unknown):AgentChart;
 export function chartsFromToolData(data:unknown):{callId:string;chart:AgentChart}[];
 export function ontologyObjectHash(objectId:string):string;
 export function ontologyObjectFromHash(hash:unknown):string|undefined;
+export function businessObjectHash(objectId:string):string;
+export function businessObjectFromHash(hash:unknown):string|undefined;

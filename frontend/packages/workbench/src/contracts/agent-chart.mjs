@@ -72,3 +72,6 @@ export function chartsFromToolData(data){
 }
 export function ontologyObjectHash(objectId){if(!validChartObjectId(objectId))fail();return '#ontology-object='+encodeURIComponent(objectId);}
 export function ontologyObjectFromHash(hash){if(typeof hash!=='string'||!hash.startsWith('#ontology-object='))return undefined;try{const id=decodeURIComponent(hash.slice('#ontology-object='.length));return validChartObjectId(id)?id:undefined;}catch{return undefined;}}
+/** Phase 3 deep link into the data center's business-object page (read-only object instances). */
+export function businessObjectHash(objectId){if(!validChartObjectId(objectId))fail();return '#data-object='+encodeURIComponent(objectId);}
+export function businessObjectFromHash(hash){if(typeof hash!=='string'||!hash.startsWith('#data-object='))return undefined;try{const id=decodeURIComponent(hash.slice('#data-object='.length));return validChartObjectId(id)?id:undefined;}catch{return undefined;}}
