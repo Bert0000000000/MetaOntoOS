@@ -10,10 +10,12 @@ import {normalizeSharedState,evaluateAccess} from '../shared/domain.ts';
 import {actorSessionAge} from '../shared/actor-session.ts';
 import type {SharedState,AccessDecision} from '../../../frontend/packages/workbench/src/contracts/shared.ts';
 import type {OntologyModel} from '../../../frontend/packages/workbench/src/contracts/ontology.ts';
-import type {DataAsset,DataAssetDetail,DataAssetKind,DataCatalog,DataColumn,DataConsumer,DataQueryResult,DataRowPage,DataService,DataColumnarColumn,DataColumnarList,DataColumnarQueryResult,DataQueryInput} from '../../../frontend/packages/workbench/src/contracts/data.ts';
+import type {DataAsset,DataAssetDetail,DataAssetKind,DataCatalog,DataColumn,DataConsumer,DataQueryResult,DataRowPage,DataService,DataColumnarColumn,DataColumnarCreateInput,DataColumnarDeleteReceipt,DataColumnarList,DataColumnarQueryResult,DataColumnarSnapshot,DataColumnarSourceKind,DataColumnarVerification,DataQueryInput} from '../../../frontend/packages/workbench/src/contracts/data.ts';
 import {assetIdentity,decodeAssetIdentity,catalogQuery,rowsQuery,dataQuery,assetUpdate,visibleColumns,projectRows,dataPermission,escapeLike,operationsQuery,governanceQuery,serviceCallsQuery} from './domain.ts';
 import {sourceCoverage,datasetFreshness} from './governance.ts';
-import {COLUMNAR_LIMITS,columnarDigest,decodeColumnar,encodeColumnar,inferColumnarType,queryColumnar} from './columnar.ts';
+import {COLUMNAR_LIMITS,assertColumnarRowLimit,columnarCell,columnarDigest,columnarListQuery,columnarSourceInput,decodeColumnar,encodeColumnar,inferColumnarType,queryColumnar} from './columnar.ts';
+import {Neo4jKernelStore} from '../ontology-kernel/neo4j/store.ts';
+import type {KernelStore,ObjectRecord} from '../ontology-kernel/contracts.ts';
 import {randomUUID} from 'node:crypto';
 import {assertStoredAssetEnabled,readStoredRows,countStoredRows,sourceDataSetId} from './file-store.ts';
 import {assertHttpCredentialScope} from './integration-access.ts';
@@ -31,6 +33,11 @@ const unavailable=()=>{throw new DomainError('数据资产不存在或不在当�
 const conflict=()=>{throw new DomainError('资产配置已更新，请重新读取并核对当前修改。',409,'REVISION_CONFLICT');};
 function columns(row:AssetRow,hidden:string[]):DataColumn[]{return visibleColumns({columns:row.kind==='document'?[{column:1,name:'位置',types:{text:row.row_count}},{column:2,name:'原文',types:{text:row.row_count}}]:row.structure.columns??[]},hidden);}
 function asset(row:AssetRow,_hidden:string[],ownerFallback:string):DataAsset{return {id:assetIdentity(row.dataset_id,row.kind,row.sheet),datasetId:row.dataset_id,kind:row.kind,sheet:row.sheet,name:row.name,description:row.description,sourceName:row.source_name,rowCount:Number(row.row_count),columnCount:columns(row,[]).length,status:row.status,revision:Number(row.revision),createdAt:iso(row.created_at),updatedAt:row.updated_at?iso(row.updated_at):null,scope:row.structure.scope==='original'?'original':'saved-sample',category:row.category??'',owner:row.owner??ownerFallback,favorite:Boolean(row.favorite)};}
+interface SnapshotRow {id:string;source_kind:DataColumnarSourceKind;source_id:string;sha256:string;storage_key:string;row_count:number;columns:DataColumnarColumn[];created_at:Date|string;verified_at:Date|string|null;verified_sha256:string|null}
+const snapshotView=(row:SnapshotRow,sourceName:string):DataColumnarSnapshot=>({id:row.id,sourceKind:row.source_kind,sourceId:row.source_id,sourceName,sha256:row.sha256,storageKey:row.storage_key,rowCount:Number(row.row_count),columns:row.columns,createdAt:iso(row.created_at),verifiedAt:row.verified_at?iso(row.verified_at):null,verifiedSha256:row.verified_sha256});
+const sourceKey=(kind:string,id:string)=>kind+'\0'+id;
+const columnOrdinal=(id:unknown,fallback:number)=>{const match=typeof id==='string'?/^column-(\d+)$/.exec(id):null;const value=match?Number(match[1]):fallback;return Number.isSafeInteger(value)&&value>0?value:fallback;};
+const assertColumnarId=(id:string)=>{if(typeof id!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id))throw new DomainError('列式快照标识无效。',422,'INVALID_DATA_REQUEST');};
 
 /** Catalog entries come from persisted datasets, including sheets without ontology consumers. */
 function catalog(workspace:string,principal:string,ownerFallback:string):SQL{return sql`with file_pieces as (
@@ -68,12 +75,20 @@ function catalog(workspace:string,principal:string,ownerFallback:string):SQL{ret
 }
 
 import {createObjectStore,type ObjectStoreLike} from '../storage/object-store.ts';
+type KernelStoreWithInit=KernelStore&{initialize():Promise<void>};
+type ColumnarSource={sourceKind:DataColumnarSourceKind;sourceId:string;sourceName:string;columns:DataColumnarColumn[];rows:{row:number;values:string[]}[]};
 export class DataRepository implements Omit<DataService,'register'> {
-  private readonly client:ReturnType<typeof postgres>;private readonly db:Database;private objectStore?:ObjectStoreLike;
-  constructor(private readonly config:RuntimeConfig,connection?:{client:ReturnType<typeof postgres>;db:Database;objectStore?:ObjectStoreLike},private readonly session?:PersistedCurrentSessionEvidence){this.client=connection?.client??postgres(config.databaseUrl,{max:4,onnotice:()=>{}});this.db=connection?.db??postgresDrizzle(this.client,{schema});this.objectStore=connection?.objectStore;}
+  private readonly client:ReturnType<typeof postgres>;private readonly db:Database;private objectStore?:ObjectStoreLike;private kernelStore?:Promise<KernelStoreWithInit>;
+  constructor(private readonly config:RuntimeConfig,connection?:{client:ReturnType<typeof postgres>;db:Database;objectStore?:ObjectStoreLike},private readonly session?:PersistedCurrentSessionEvidence,private readonly makeKernelStore:(config:NonNullable<RuntimeConfig['ontologyKernel']>)=>KernelStoreWithInit=config=>new Neo4jKernelStore(config)){this.client=connection?.client??postgres(config.databaseUrl,{max:4,onnotice:()=>{}});this.db=connection?.db??postgresDrizzle(this.client,{schema});this.objectStore=connection?.objectStore;}
   private storage():ObjectStoreLike|null{if(this.objectStore)return this.objectStore;if(!this.config.objectStorage)return null;return this.objectStore=createObjectStore(this.config.objectStorage);}
+  /** Mapping-result sources need the ontology kernel; absent configuration is an explicit refusal. */
+  private kernel():Promise<KernelStoreWithInit>{
+    if(!this.config.ontologyKernel)return Promise.reject(new DomainError('本体内核尚未配置，不能读取映射结果快照。',503,'COLUMNAR_SOURCE_UNAVAILABLE'));
+    if(!this.kernelStore){const pending=Promise.resolve().then(async()=>{const store=this.makeKernelStore(this.config.ontologyKernel!);await store.initialize();return store;});this.kernelStore=pending;void pending.catch(()=>{if(this.kernelStore===pending)this.kernelStore=undefined;});}
+    return this.kernelStore;
+  }
   private get principal(){return this.config.principalId??this.config.operatorId;}
-  forActor(actor:{principalId:string;createdAt:string}&Partial<VerifiedIdentity>):DataRepository{return new DataRepository({...this.config,principalId:actor.principalId,sessionCreatedAt:actor.createdAt},{client:this.client,db:this.db,objectStore:this.objectStore},dataSessionEvidence(actor));}
+  forActor(actor:{principalId:string;createdAt:string}&Partial<VerifiedIdentity>):DataRepository{return new DataRepository({...this.config,principalId:actor.principalId,sessionCreatedAt:actor.createdAt},{client:this.client,db:this.db,objectStore:this.objectStore},dataSessionEvidence(actor),this.makeKernelStore);}
   private async transaction<T>(run:(tx:OntologyTransaction,state:SharedState,access:AccessDecision)=>Promise<T>,action:'read'|'write'='read'):Promise<T>{
     try{return await this.db.transaction(async tx=>{
       await tx.execute(sql`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true),set_config('statement_timeout','15000',true)`);
@@ -275,51 +290,184 @@ export class DataRepository implements Omit<DataService,'register'> {
       return {items:rows.map(row=>({id:row.id,at:new Date(row.at).toISOString(),principalId:row.principal_id,surface:row.surface,method:row.method,path:row.path,status:Number(row.status),durationMs:Number(row.duration_ms),operationId:row.operation_id})),limit:query.limit};
     });
   }
-  /**
-   * Export one table asset to an immutable Parquet snapshot in object storage. Hidden columns never
-   * enter the export; the manifest keeps source, digest, layout and row count, and the rows stay in
-   * the object store instead of a second PostgreSQL copy.
-   */
-  async exportColumnar(assetId:string):Promise<import('../../../frontend/packages/workbench/src/contracts/data.ts').DataColumnarSnapshot>{
+  /** Legacy asset-only entry point; the general route names its source explicitly. */
+  exportColumnar(assetId:string):Promise<DataColumnarSnapshot>{
     decodeAssetIdentity(assetId);
-    const prepared=await this.transaction(async(tx,state,access)=>{
-      const row=await this.lookup(tx,assetId);
-      if(row.kind!=='table')throw new DomainError('列式快照仅支持表格式资产。',422,'COLUMNAR_TABLE_ONLY');
-      if(row.provider!=='http')await assertStoredAssetEnabled(tx,this.config.workspaceId,row.dataset_id,row.sheet,row.kind);
-      else if(row.status!=='active')throw new DomainError('来源或数据集已停用。',409,'DATA_INTEGRATION_DISABLED');
-      const visible=columns(row,access.hiddenFields);
-      if(!visible.length)throw new DomainError('此数据资产没有可导出的字段。',403,'DATA_FIELDS_FORBIDDEN');
-      let result:{row:number;values:string[]}[];
-      if(row.provider==='http'){
-        const runId=row.integration_mode==='copy'?row.integration_current_run_id:row.integration_last_query_run_id;if(!runId)throw new DomainError('尚未取得数据，请先执行同步或查询。',409,'DATA_RUN_REQUIRED');
-        const [run]=records<{status:string;complete:boolean}>(await tx.execute(sql`select status,complete from metaontoos_data.integration_runs where workspace_id=${this.config.workspaceId} and id=${runId}::uuid and dataset_id=${row.dataset_id}`));
-        if(run?.status!=='succeeded'||!run.complete)throw new DomainError('当前运行没有可读取的完整结果。',409,'DATA_RUN_UNAVAILABLE');
-        result=records<{row:number;values:string[]}>(await tx.execute(sql`select row_index as row,values from metaontoos_data.integration_run_rows where workspace_id=${this.config.workspaceId} and run_id=${runId}::uuid order by row_index limit ${COLUMNAR_LIMITS.rows+1}`));
-      }else{
-        result=records<{row:number;values:string[]}>(await tx.execute(sql`select original_row as row,values from metaontoos_ontology.recognition_data_rows where workspace_id=${this.config.workspaceId} and dataset_id=${row.dataset_id} and sheet=${row.sheet} order by row_index limit ${COLUMNAR_LIMITS.rows+1}`));
-      }
-      if(result.length>COLUMNAR_LIMITS.rows)throw new DomainError('数据超过列式快照上限（10 万行）。',422,'COLUMNAR_TOO_LARGE');
-      const projected=projectRows(result,visible),columnarColumns:DataColumnarColumn[]=visible.map((column,index)=>({id:column.id,name:column.name,type:inferColumnarType(projected.map(item=>item.values[index]??''))}));
-      return {columns:columnarColumns,rows:projected,sourceId:assetId};
-    });
+    return this.exportColumnarSource({sourceKind:'asset',assetId});
+  }
+  /**
+   * Export one of three sources to an immutable Parquet snapshot in object storage. Hidden columns
+   * never enter an asset or dataset export; the manifest keeps kind, source, digest, layout, row
+   * count and verification evidence, while rows stay in the object store.
+   */
+  async exportColumnarSource(value:unknown):Promise<DataColumnarSnapshot>{
+    const source=columnarSourceInput(value),prepared=await this.loadColumnarSource(source);
     const storage=this.storage();if(!storage)throw new DomainError('对象存储尚未配置，不能创建列式快照。',422,'OBJECT_STORAGE_UNAVAILABLE');
     const bytes=encodeColumnar(prepared.columns,prepared.rows),sha256=columnarDigest(bytes);
     const storageKey=await storage.put(this.config.workspaceId,sha256,bytes,'application/vnd.apache.parquet');
     const id=randomUUID();
     return this.transaction(async tx=>{
-      const [existing]=records<{id:string;created_at:string|Date}>(await tx.execute(sql`select id::text,created_at from metaontoos_data.columnar_snapshots where workspace_id=${this.config.workspaceId} and source_id=${prepared.sourceId} and sha256=${sha256} limit 1`));
-      if(existing)return {id:existing.id,sourceKind:'asset' as const,sourceId:prepared.sourceId,sha256,storageKey,rowCount:prepared.rows.length,columns:prepared.columns,createdAt:new Date(existing.created_at).toISOString()};
-      await tx.execute(sql`insert into metaontoos_data.columnar_snapshots(workspace_id,id,source_kind,source_id,sha256,storage_key,row_count,columns,format) values(${this.config.workspaceId},${id}::uuid,'asset',${prepared.sourceId},${sha256},${storageKey},${prepared.rows.length},${JSON.stringify(prepared.columns)}::jsonb,'parquet')`);
+      const [existing]=records<SnapshotRow>(await tx.execute(sql`select id::text,source_kind,source_id,sha256,storage_key,row_count,columns,created_at,verified_at,verified_sha256 from metaontoos_data.columnar_snapshots where workspace_id=${this.config.workspaceId} and source_kind=${source.sourceKind} and source_id=${prepared.sourceId} and sha256=${sha256} limit 1`));
+      if(existing)return snapshotView(existing,prepared.sourceName);
+      await tx.execute(sql`insert into metaontoos_data.columnar_snapshots(workspace_id,id,source_kind,source_id,sha256,storage_key,row_count,columns,format) values(${this.config.workspaceId},${id}::uuid,${source.sourceKind},${prepared.sourceId},${sha256},${storageKey},${prepared.rows.length},${JSON.stringify(prepared.columns)}::jsonb,'parquet')`);
       await tx.execute(sql`insert into metaontoos_storage.objects(workspace_id,sha256,size,content_type,storage_key) values(${this.config.workspaceId},${sha256},${bytes.byteLength},'application/vnd.apache.parquet',${storageKey}) on conflict (workspace_id,sha256) do nothing`);
-      const [row]=records<{created_at:string|Date}>(await tx.execute(sql`select created_at from metaontoos_data.columnar_snapshots where workspace_id=${this.config.workspaceId} and id=${id}::uuid`));
-      return {id,sourceKind:'asset' as const,sourceId:prepared.sourceId,sha256,storageKey,rowCount:prepared.rows.length,columns:prepared.columns,createdAt:new Date(row!.created_at).toISOString()};
+      const [row]=records<SnapshotRow>(await tx.execute(sql`select id::text,source_kind,source_id,sha256,storage_key,row_count,columns,created_at,verified_at,verified_sha256 from metaontoos_data.columnar_snapshots where workspace_id=${this.config.workspaceId} and id=${id}::uuid`));
+      return snapshotView(row!,prepared.sourceName);
     },'write');
   }
-  columnar():Promise<DataColumnarList>{
-    return this.transaction(async tx=>{
-      const rows=records<{id:string;source_id:string;sha256:string;storage_key:string;row_count:number;columns:DataColumnarColumn[];created_at:string|Date}>(await tx.execute(sql`select id::text,source_id,sha256,storage_key,row_count,columns,created_at from metaontoos_data.columnar_snapshots where workspace_id=${this.config.workspaceId} order by created_at desc,id desc limit 100`));
-      return {items:rows.map(row=>({id:row.id,sourceKind:'asset' as const,sourceId:row.source_id,sha256:row.sha256,storageKey:row.storage_key,rowCount:Number(row.row_count),columns:row.columns,createdAt:new Date(row.created_at).toISOString()}))};
+  private loadColumnarSource(source:DataColumnarCreateInput):Promise<ColumnarSource>{
+    return this.transaction(async(tx,state,access)=>{
+      if(source.sourceKind==='asset'){
+        const row=await this.lookup(tx,source.assetId);
+        if(row.kind!=='table')throw new DomainError('列式快照仅支持表格式资产。',422,'COLUMNAR_TABLE_ONLY');
+        if(row.provider!=='http')await assertStoredAssetEnabled(tx,this.config.workspaceId,row.dataset_id,row.sheet,row.kind);
+        else if(row.status!=='active')throw new DomainError('来源或数据集已停用。',409,'DATA_INTEGRATION_DISABLED');
+        const visible=columns(row,access.hiddenFields);
+        if(!visible.length)throw new DomainError('此数据资产没有可导出的字段。',403,'DATA_FIELDS_FORBIDDEN');
+        let result:{row:number;values:string[]}[];
+        if(row.provider==='http'){
+          const runId=row.integration_mode==='copy'?row.integration_current_run_id:row.integration_last_query_run_id;if(!runId)throw new DomainError('尚未取得数据，请先执行同步或查询。',409,'DATA_RUN_REQUIRED');
+          const [run]=records<{status:string;complete:boolean}>(await tx.execute(sql`select status,complete from metaontoos_data.integration_runs where workspace_id=${this.config.workspaceId} and id=${runId}::uuid and dataset_id=${row.dataset_id}`));
+          if(run?.status!=='succeeded'||!run.complete)throw new DomainError('当前运行没有可读取的完整结果。',409,'DATA_RUN_UNAVAILABLE');
+          result=records<{row:number;values:string[]}>(await tx.execute(sql`select row_index as row,values from metaontoos_data.integration_run_rows where workspace_id=${this.config.workspaceId} and run_id=${runId}::uuid order by row_index limit ${COLUMNAR_LIMITS.rows+1}`));
+        }else{
+          result=records<{row:number;values:string[]}>(await tx.execute(sql`select original_row as row,values from metaontoos_ontology.recognition_data_rows where workspace_id=${this.config.workspaceId} and dataset_id=${row.dataset_id} and sheet=${row.sheet} order by row_index limit ${COLUMNAR_LIMITS.rows+1}`));
+        }
+        assertColumnarRowLimit(result.length);
+        const projected=projectRows(result,visible),columnarColumns:DataColumnarColumn[]=visible.map((column,index)=>({id:column.id,name:column.name,type:inferColumnarType(projected.map(item=>item.values[index]??''))}));
+        return {sourceKind:'asset',sourceName:row.name,sourceId:source.assetId,columns:columnarColumns,rows:projected};
+      }
+      if(source.sourceKind==='dataset')return this.datasetColumnarSource(tx,source.datasetId,access.hiddenFields);
+      // Semantic properties cannot be matched against data-column masks, so a partial read scope
+      // must not export mapping results.
+      if(access.hiddenFields.length)throw new DomainError('映射结果快照需要完整的数据读取权限。',403,'DATA_FIELDS_FORBIDDEN');
+      return this.mappingColumnarSource(tx,source.mappingRunId);
     });
+  }
+  /**
+   * A dataset source is the committed row version of one integration dataset, including the
+   * incremental chain. Only a complete successful run is readable; the checkpoint carries the
+   * accepted columns, and a row-count mismatch is treated as an incomplete source.
+   */
+  private async datasetColumnarSource(tx:OntologyTransaction,id:string,hidden:string[]):Promise<ColumnarSource>{
+    const [dataset]=records<{payload:{mode?:string;status?:string;name?:string}|null;current_run_id:string|null;last_query_run_id:string|null;source_status:string|null}>(await tx.execute(sql`select d.payload,d.current_run_id,d.last_query_run_id,s.payload->>'status' as source_status from metaontoos_data.integration_datasets d left join metaontoos_data.http_sources s on s.workspace_id=d.workspace_id and s.id=d.source_id where d.workspace_id=${this.config.workspaceId} and d.id=${id}`));
+    if(!dataset)throw new DomainError('数据集不存在或不在当前工作区。',404,'COLUMNAR_SOURCE_NOT_FOUND');
+    const payload=dataset.payload??{};
+    if(payload.status!=='active'||dataset.source_status!=='active')throw new DomainError('来源或数据集已停用。',409,'DATA_INTEGRATION_DISABLED');
+    const runId=payload.mode==='copy'?dataset.current_run_id:payload.mode==='live'?dataset.last_query_run_id:null;
+    if(!runId)throw new DomainError('数据集尚无完整成功的运行结果，不能创建快照。',409,'COLUMNAR_SOURCE_UNAVAILABLE');
+    const [run]=records<{status:string;complete:boolean;row_count:number;checkpoint:{columns?:{id?:unknown;name?:unknown}[]}|null;snapshot:{columns?:{id?:unknown;name?:unknown}[]}|null}>(await tx.execute(sql`select status,complete,row_count,checkpoint,snapshot from metaontoos_data.integration_runs where workspace_id=${this.config.workspaceId} and id=${runId}::uuid and dataset_id=${id}`));
+    if(!run||run.status!=='succeeded'||!run.complete)throw new DomainError('当前运行没有可读取的完整结果。',409,'COLUMNAR_SOURCE_UNAVAILABLE');
+    const rawColumns=(run.checkpoint?.columns?.length?run.checkpoint.columns:run.snapshot?.columns??[]);
+    const stored=rawColumns.map((column,index)=>({id:typeof column.id==='string'&&column.id?column.id:'column-'+(index+1),name:typeof column.name==='string'?column.name:'',ordinal:columnOrdinal(column.id,index+1)}));
+    if(!stored.length)throw new DomainError('当前运行没有可导出的列结构。',409,'COLUMNAR_SOURCE_UNAVAILABLE');
+    const visible=stored.filter(column=>!hidden.includes(column.name)&&!hidden.includes(column.id));
+    if(!visible.length)throw new DomainError('此数据集没有可导出的字段。',403,'DATA_FIELDS_FORBIDDEN');
+    const raw=records<{row:number;values:unknown[]}>(await tx.execute(sql`with recursive chain(id,base) as (
+      select id,(checkpoint->>'baseRunId')::uuid from metaontoos_data.integration_runs where workspace_id=${this.config.workspaceId} and id=${runId}::uuid
+      union all select r.id,(r.checkpoint->>'baseRunId')::uuid from metaontoos_data.integration_runs r join chain c on r.id=c.base where r.workspace_id=${this.config.workspaceId}
+    ) select row_index as row,values from metaontoos_data.integration_run_rows where workspace_id=${this.config.workspaceId} and run_id in (select id from chain) order by row_index limit ${COLUMNAR_LIMITS.rows+1}`));
+    assertColumnarRowLimit(raw.length);
+    if(raw.length!==Number(run.row_count))throw new DomainError('运行记录的行数与运行证据不一致，不能创建快照。',409,'COLUMNAR_SOURCE_UNAVAILABLE');
+    const rows=raw.map(row=>({row:Number(row.row),values:visible.map(column=>columnarCell(Array.isArray(row.values)?row.values[column.ordinal-1]:undefined))}));
+    const columnarColumns:DataColumnarColumn[]=visible.map((column,index)=>({id:column.id,name:column.name,type:inferColumnarType(rows.map(item=>item.values[index]??''))}));
+    return {sourceKind:'dataset',sourceName:payload.name||id,sourceId:id,columns:columnarColumns,rows};
+  }
+  /**
+   * A mapping-result source reads the objects materialized by one committed mapping run. The run's
+   * frozen `expected` ids and `plan.fields` decide the layout; the kernel is the only object reader.
+   * Missing kernel capability or a missing object is a refusal, never a partial export.
+   */
+  private async mappingColumnarSource(tx:OntologyTransaction,runId:string):Promise<ColumnarSource>{
+    const [run]=records<{status:string;outcome:{state?:string}|null;input:{plan?:{typeId?:unknown;fields?:unknown};expected?:unknown}|null}>(await tx.execute(sql`select status,outcome,input from metaontoos_data.mapping_runs where workspace_id=${this.config.workspaceId} and id=${runId}::uuid`));
+    if(!run)throw new DomainError('映射运行不存在或不在当前工作区。',404,'COLUMNAR_SOURCE_NOT_FOUND');
+    if(run.status!=='committed'||run.outcome?.state!=='committed')throw new DomainError('只有已提交的映射运行才能创建快照。',409,'COLUMNAR_SOURCE_UNAVAILABLE');
+    const plan=run.input?.plan,fields=plan?.fields,expected=run.input?.expected;
+    if(!Array.isArray(fields)||!fields.length||!Array.isArray(expected)||!expected.length)throw new DomainError('映射运行没有可导出的物化对象。',409,'COLUMNAR_SOURCE_UNAVAILABLE');
+    const propertyIds:string[]=[];
+    for(const field of fields){
+      const propertyId=field&&typeof field==='object'?(field as {propertyId?:unknown}).propertyId:undefined;
+      if(typeof propertyId!=='string'||!propertyId||propertyIds.includes(propertyId))throw new DomainError('映射运行的字段结构无效，不能创建快照。',409,'COLUMNAR_SOURCE_UNAVAILABLE');
+      propertyIds.push(propertyId);
+    }
+    const objectIds=expected.map(item=>item&&typeof item==='object'?(item as {objectId?:unknown}).objectId:undefined);
+    if(objectIds.some(id=>typeof id!=='string'||!id))throw new DomainError('映射运行的对象结构无效，不能创建快照。',409,'COLUMNAR_SOURCE_UNAVAILABLE');
+    assertColumnarRowLimit(objectIds.length);
+    const objects=new Map<string,ObjectRecord>();
+    try{
+      const store=await this.kernel();
+      await store.transaction(this.config.workspaceId,false,async kernel=>{
+        if(!kernel.getObjects)throw new DomainError('本体内核不支持批量读取，不能创建映射结果快照。',503,'COLUMNAR_SOURCE_UNAVAILABLE');
+        for(let offset=0;offset<objectIds.length;offset+=5000){
+          for(const object of await kernel.getObjects(objectIds.slice(offset,offset+5000) as string[]))objects.set(object.objectId,object);
+        }
+      });
+    }catch(error){
+      if(error instanceof DomainError)throw error;
+      throw new DomainError('本体内核不可用，不能读取映射结果。',503,'COLUMNAR_SOURCE_UNAVAILABLE');
+    }
+    if(objectIds.some(id=>!objects.has(id as string)))throw new DomainError('映射结果对象缺失或已变化，不能创建快照。',503,'COLUMNAR_SOURCE_UNAVAILABLE');
+    const rows=objectIds.map((id,index)=>({row:index+1,values:propertyIds.map(propertyId=>columnarCell(objects.get(id as string)!.values[propertyId]))}));
+    const columnarColumns:DataColumnarColumn[]=propertyIds.map((propertyId,index)=>({id:propertyId,name:propertyId,type:inferColumnarType(rows.map(item=>item.values[index]??''))}));
+    return {sourceKind:'mapping-result',sourceName:typeof plan?.typeId==='string'&&plan.typeId?plan.typeId:runId,sourceId:runId,columns:columnarColumns,rows};
+  }
+  async columnar(input:unknown={}):Promise<DataColumnarList>{
+    const query=columnarListQuery(input);
+    return this.transaction(async tx=>{
+      const rows=records<SnapshotRow>(await tx.execute(sql`select id::text,source_kind,source_id,sha256,storage_key,row_count,columns,created_at,verified_at,verified_sha256 from metaontoos_data.columnar_snapshots where workspace_id=${this.config.workspaceId}${query.sourceKind?sql` and source_kind=${query.sourceKind}`:sql``} order by created_at desc,id desc limit 100`));
+      const names=await this.columnarSourceNames(tx,rows);
+      return {items:rows.map(row=>snapshotView(row,names.get(sourceKey(row.source_kind,row.source_id))??row.source_id))};
+    });
+  }
+  /** Names are resolved for display only; a deleted/renamed source still leaves the manifest readable. */
+  private async columnarSourceNames(tx:OntologyTransaction,rows:SnapshotRow[]):Promise<Map<string,string>>{
+    const names=new Map<string,string>(),assets:{datasetId:string;kind:DataAssetKind;sheet:string}[]=[],datasets:string[]=[],mappings:string[]=[];
+    for(const row of rows){
+      if(row.source_kind==='asset'){try{assets.push(decodeAssetIdentity(row.source_id));}catch{}}
+      else if(row.source_kind==='dataset')datasets.push(row.source_id);
+      else if(row.source_kind==='mapping-result')mappings.push(row.source_id);
+    }
+    if(assets.length){
+      const tuples=assets.map(item=>sql`(${item.datasetId},${item.kind},${item.sheet})`);
+      const found=records<{dataset_id:string;kind:DataAssetKind;sheet:string;name:string}>(await tx.execute(sql`${catalog(this.config.workspaceId,this.principal,this.config.operatorId)} select dataset_id,kind,sheet,name from named where (dataset_id,kind,sheet) in (${sql.join(tuples,sql`, `)})`));
+      for(const item of found)names.set(sourceKey('asset',assetIdentity(item.dataset_id,item.kind,item.sheet)),item.name);
+    }
+    if(datasets.length){
+      const found=records<{id:string;name:string|null}>(await tx.execute(sql`select id,payload->>'name' as name from metaontoos_data.integration_datasets where workspace_id=${this.config.workspaceId} and id in (${sql.join(datasets.map(id=>sql`${id}`),sql`, `)})`));
+      for(const item of found)names.set(sourceKey('dataset',item.id),item.name??item.id);
+    }
+    if(mappings.length){
+      const found=records<{id:string;type_id:string|null}>(await tx.execute(sql`select id::text,input->'plan'->>'typeId' as type_id from metaontoos_data.mapping_runs where workspace_id=${this.config.workspaceId} and id in (${sql.join(mappings.map(id=>sql`${id}::uuid`),sql`, `)})`));
+      for(const item of found)names.set(sourceKey('mapping-result',item.id),item.type_id??item.id);
+    }
+    return names;
+  }
+  async deleteColumnar(id:string):Promise<DataColumnarDeleteReceipt>{
+    assertColumnarId(id);
+    return this.transaction(async tx=>{
+      const [row]=records<{id:string}>(await tx.execute(sql`delete from metaontoos_data.columnar_snapshots where workspace_id=${this.config.workspaceId} and id=${id}::uuid returning id::text`));
+      if(!row)throw new DomainError('列式快照不存在。',404,'COLUMNAR_NOT_FOUND');
+      return {id:row.id,deleted:true as const,objectRetained:true as const};
+    },'write');
+  }
+  /**
+   * Recompute the snapshot from its current source and compare digest plus row count with the
+   * manifest. A readable but changed source returns `match:false`; an unreadable source is an
+   * explicit error. Only a matching verification is written back as evidence.
+   */
+  async verifyColumnar(id:string):Promise<DataColumnarVerification>{
+    assertColumnarId(id);
+    const meta=await this.transaction(async tx=>{
+      const [row]=records<{source_kind:DataColumnarSourceKind;source_id:string;sha256:string;row_count:number}>(await tx.execute(sql`select source_kind,source_id,sha256,row_count from metaontoos_data.columnar_snapshots where workspace_id=${this.config.workspaceId} and id=${id}::uuid`));
+      if(!row)throw new DomainError('列式快照不存在。',404,'COLUMNAR_NOT_FOUND');
+      return row;
+    },'write');
+    const source:DataColumnarCreateInput=meta.source_kind==='asset'?{sourceKind:'asset',assetId:meta.source_id}:meta.source_kind==='dataset'?{sourceKind:'dataset',datasetId:meta.source_id}:{sourceKind:'mapping-result',mappingRunId:meta.source_id};
+    const prepared=await this.loadColumnarSource(source);
+    const sha256=columnarDigest(encodeColumnar(prepared.columns,prepared.rows)),rowCount=prepared.rows.length;
+    const match=sha256===meta.sha256&&rowCount===Number(meta.row_count),checkedAt=new Date().toISOString();
+    if(match)await this.transaction(async tx=>{await tx.execute(sql`update metaontoos_data.columnar_snapshots set verified_at=now(),verified_sha256=${sha256} where workspace_id=${this.config.workspaceId} and id=${id}::uuid`);return true;},'write');
+    return {match,storedSha:meta.sha256,recomputedSha:sha256,rowCount,checkedAt};
   }
   async queryColumnar(id:string,input:DataQueryInput={}):Promise<DataColumnarQueryResult>{
     if(typeof id!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id))throw new DomainError('列式快照标识无效。',422,'INVALID_DATA_REQUEST');

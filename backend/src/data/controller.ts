@@ -1,4 +1,4 @@
-import {Body,Controller,Get,Param,Post,HttpCode,Put,Query,Req} from '@nestjs/common';
+import {Body,Controller,Delete,Get,Param,Post,HttpCode,Put,Query,Req} from '@nestjs/common';
 import type {ParsedFileRegistrationRepository} from './registration.ts';
 import type {DataRepository} from './repository.ts';
 import type {DataImpactService,ImpactRequest} from './impact-analysis.ts';
@@ -23,8 +23,20 @@ export function dataController(service:(request:any)=>DataRepository,registratio
       return service(request).exportColumnar(id);
     }
     @Get('columnar') columnar(@Req() request:any,@Query() query:Record<string,unknown>){
-      if(Object.keys(query).length)throw new DomainError('列式快照列表不接受查询参数。',422,'INVALID_DATA_REQUEST');
-      return service(request).columnar();
+      return service(request).columnar(query);
+    }
+    @Post('columnar') @HttpCode(200) createColumnar(@Req() request:any,@Query() query:Record<string,unknown>,@Body() input:unknown){
+      if(Object.keys(query).length)throw new DomainError('创建列式快照不接受查询参数。',422,'INVALID_DATA_REQUEST');
+      return service(request).exportColumnarSource(input);
+    }
+    @Delete('columnar/:id') deleteColumnar(@Req() request:any,@Param('id') id:string,@Query() query:Record<string,unknown>){
+      if(Object.keys(query).length)throw new DomainError('删除列式快照不接受查询参数。',422,'INVALID_DATA_REQUEST');
+      return service(request).deleteColumnar(id);
+    }
+    @Post('columnar/:id/verify') @HttpCode(200) verifyColumnar(@Req() request:any,@Param('id') id:string,@Query() query:Record<string,unknown>,@Body() input:unknown){
+      if(Object.keys(query).length)throw new DomainError('校验列式快照不接受查询参数。',422,'INVALID_DATA_REQUEST');
+      if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).length)throw new DomainError('校验列式快照请求无效。',422,'INVALID_DATA_REQUEST');
+      return service(request).verifyColumnar(id);
     }
     @Post('columnar/:id/query') @HttpCode(200) queryColumnar(@Req() request:any,@Param('id') id:string,@Query() query:Record<string,unknown>,@Body() input:unknown){
       if(Object.keys(query).length)throw new DomainError('列式查询不接受查询参数。',422,'INVALID_DATA_REQUEST');

@@ -9,11 +9,68 @@
 import {createHash} from 'node:crypto';
 import {parquetWriteBuffer} from 'hyparquet-writer';
 import {parquetReadObjects} from 'hyparquet';
-import type {DataColumnarColumn,DataColumnarQueryResult,DataQueryInput} from '../../../frontend/packages/workbench/src/contracts/data.ts';
+import type {DataColumnarColumn,DataColumnarCreateInput,DataColumnarListQuery,DataColumnarQueryResult,DataColumnarSourceKind,DataQueryInput} from '../../../frontend/packages/workbench/src/contracts/data.ts';
 import {DomainError} from '../ontology/domain.ts';
-import {dataQuery} from './domain.ts';
+import {dataQuery,decodeAssetIdentity} from './domain.ts';
 
 export const COLUMNAR_LIMITS = {rows: 100_000, responseBytes: 2 * 1024 * 1024} as const;
+export const COLUMNAR_SOURCE_KINDS: readonly DataColumnarSourceKind[] = ['asset','dataset','mapping-result'];
+
+function invalid(message: string): never { throw new DomainError(message, 422, 'INVALID_DATA_REQUEST'); }
+const uuid = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value);
+const datasetId = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+
+/** Parse one explicit snapshot source. Legacy asset-only callers keep using the asset fields. */
+export function columnarSourceInput(value: unknown): DataColumnarCreateInput {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) invalid('列式快照来源格式无效。');
+  const input = value as Record<string, unknown>;
+  if (Object.keys(input).some(key => !['sourceKind', 'assetId', 'datasetId', 'mappingRunId'].includes(key))) invalid('列式快照来源包含不支持的参数。');
+  if (input.sourceKind === 'asset') {
+    if (Object.keys(input).length !== 2) invalid('请提供有效的来源资产标识。');
+    const assetId = input.assetId;
+    if (typeof assetId !== 'string') invalid('请提供有效的来源资产标识。');
+    decodeAssetIdentity(assetId);
+    return {sourceKind: 'asset', assetId};
+  }
+  if (input.sourceKind === 'dataset') {
+    if (Object.keys(input).length !== 2) invalid('请提供有效的数据集标识。');
+    const value = input.datasetId;
+    if (!datasetId(value)) invalid('请提供有效的数据集标识。');
+    return {sourceKind: 'dataset', datasetId: value};
+  }
+  if (input.sourceKind === 'mapping-result') {
+    if (Object.keys(input).length !== 2) invalid('请提供有效的映射运行标识。');
+    const value = input.mappingRunId;
+    if (!uuid(value)) invalid('请提供有效的映射运行标识。');
+    return {sourceKind: 'mapping-result', mappingRunId: value};
+  }
+  return invalid('列式快照来源类型无效。');
+}
+
+/** Optional list filter; absence means every source kind. */
+export function columnarListQuery(value: unknown): DataColumnarListQuery {
+  if (value === undefined) return {};
+  if (!value || typeof value !== 'object' || Array.isArray(value)) invalid('列式快照筛选格式无效。');
+  const input = value as Record<string, unknown>;
+  if (Object.keys(input).some(key => key !== 'sourceKind')) invalid('列式快照筛选包含不支持的参数。');
+  if (input.sourceKind === undefined) return {};
+  if (typeof input.sourceKind !== 'string' || !COLUMNAR_SOURCE_KINDS.includes(input.sourceKind as DataColumnarSourceKind)) invalid('列式快照来源类型无效。');
+  return {sourceKind: input.sourceKind as DataColumnarSourceKind};
+}
+
+/** The 100k ceiling is enforced before encoding, so an oversized source never reaches object storage. */
+export function assertColumnarRowLimit(count: number): void {
+  if (!Number.isSafeInteger(count) || count < 0) throw new DomainError('列式快照行数无效。', 422, 'COLUMNAR_SOURCE_UNAVAILABLE');
+  if (count > COLUMNAR_LIMITS.rows) throw new DomainError('数据超过列式快照上限（10 万行）。', 422, 'COLUMNAR_TOO_LARGE');
+}
+
+/** Kernel object values are scalar; the Parquet boundary stays string-valued and empty means null. */
+export function columnarCell(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  return '';
+}
 
 export function columnarDigest(bytes: Uint8Array): string {
   return createHash('sha256').update(bytes).digest('hex');

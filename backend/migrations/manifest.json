@@ -234,6 +234,12 @@
       "groups": [
         "ontology"
       ]
+    },
+    {
+      "name": "0036_columnar_sources.sql",
+      "groups": [
+        "data"
+      ]
     }
   ]
 }

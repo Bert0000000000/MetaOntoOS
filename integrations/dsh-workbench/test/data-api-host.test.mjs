@@ -359,20 +359,39 @@ test('a due schedule slot is a POST that forwards only the dataset and expected 
  assert.equal(f.seen.length,1);
 });
 
-test('columnar export, listing and query use fixed routes',async t=>{
+test('columnar export, listing, creation, verification, deletion and query use fixed routes',async t=>{
  const f=await fixture(t);
- f.respond(200,JSON.stringify({id:'44444444-4444-4444-8444-444444444444',sourceKind:'asset',sourceId:table,sha256:'a'.repeat(64),storageKey:'ws/'+'a'.repeat(64),rowCount:2,columns:[{id:'column-1',name:'编号',type:'string'}],createdAt:'2026-11-02T00:00:00.000Z'}));
+ const id='44444444-4444-4444-8444-444444444444';
+ f.respond(200,JSON.stringify({id,sourceKind:'asset',sourceId:table,sourceName:'订单',sha256:'a'.repeat(64),storageKey:'ws/'+'a'.repeat(64),rowCount:2,columns:[{id:'column-1',name:'编号',type:'string'}],createdAt:'2026-11-02T00:00:00.000Z',verifiedAt:null,verifiedSha256:null}));
  assert.equal((await f.send('/assets/'+table+'/columnar','POST',{})).status,200);
  assert.equal(f.seen.at(-1).url,'/api/data/assets/'+table+'/columnar');
  assert.equal(f.seen.at(-1).method,'POST');
+ assert.equal((await f.send('/columnar','POST',{sourceKind:'dataset',datasetId:dataset})).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/columnar');
+ assert.deepEqual(JSON.parse(f.seen.at(-1).body),{sourceKind:'dataset',datasetId:dataset});
  f.respond(200,JSON.stringify({items:[]}));
  assert.equal((await f.get('/columnar')).status,200);
  assert.equal(f.seen.at(-1).url,'/api/data/columnar');
- f.respond(200,JSON.stringify({snapshotId:'44444444-4444-4444-8444-444444444444',columns:[{id:'column-1',name:'编号',type:'string'}],rows:[],pagination:{page:1,pageSize:20,total:0,totalPages:1},aggregate:null,complete:true}));
- assert.equal((await f.send('/columnar/44444444-4444-4444-8444-444444444444/query','POST',{page:1,pageSize:20})).status,200);
- assert.equal(f.seen.at(-1).url,'/api/data/columnar/44444444-4444-4444-8444-444444444444/query');
- assert.equal((await f.get('/assets/'+table+'/columnar')).status,405);
+ assert.equal((await f.get('/columnar?sourceKind=dataset')).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/columnar?sourceKind=dataset');
+ assert.equal((await f.get('/columnar?sourceKind=other')).status,400);
  assert.equal((await f.get('/columnar?x=1')).status,400);
+ f.respond(200,JSON.stringify({match:true,storedSha:'a'.repeat(64),recomputedSha:'a'.repeat(64),rowCount:2,checkedAt:'2026-11-02T00:00:00.000Z'}));
+ assert.equal((await f.send('/columnar/'+id+'/verify','POST',{})).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/columnar/'+id+'/verify');
+ assert.equal(f.seen.at(-1).method,'POST');
+ f.respond(200,JSON.stringify({id,deleted:true,objectRetained:true}));
+ assert.equal((await f.send('/columnar/'+id,'DELETE',undefined)).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/columnar/'+id);
+ assert.equal(f.seen.at(-1).method,'DELETE');
+ f.respond(200,JSON.stringify({snapshotId:id,columns:[{id:'column-1',name:'编号',type:'string'}],rows:[],pagination:{page:1,pageSize:20,total:0,totalPages:1},aggregate:null,complete:true}));
+ assert.equal((await f.send('/columnar/'+id+'/query','POST',{page:1,pageSize:20})).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/columnar/'+id+'/query');
+ assert.equal((await f.get('/assets/'+table+'/columnar')).status,405);
+ assert.equal((await f.get('/columnar/'+id)).status,405);
  assert.equal((await f.get('/columnar/not-a-uuid/query')).status,404);
- assert.equal(f.seen.length,3);
+ assert.equal((await f.get('/columnar/not-a-uuid/verify')).status,404);
+ assert.equal((await f.get('/columnar/'+id+'/verify')).status,405);
+ assert.equal((await f.send('/columnar/'+id,'POST',{})).status,405);
+ assert.equal(f.seen.length,7);
 });

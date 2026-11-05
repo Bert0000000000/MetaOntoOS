@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {encodeColumnar,decodeColumnar,queryColumnar,inferColumnarType,columnarDigest} from '../src/data/columnar.ts';
+import {encodeColumnar,decodeColumnar,queryColumnar,inferColumnarType,columnarDigest,columnarSourceInput,columnarListQuery,assertColumnarRowLimit,columnarCell} from '../src/data/columnar.ts';
 import type {DataColumnarColumn} from '../../frontend/packages/workbench/src/contracts/data.ts';
 
 const columns:DataColumnarColumn[]=[
@@ -28,6 +28,27 @@ test('column types are inferred only when every present value fits',()=>{
   assert.equal(inferColumnarType(['1','x']),'string');
   assert.equal(inferColumnarType(['true','false']),'boolean');
   assert.equal(inferColumnarType(['','']),'string');
+});
+
+test('snapshot sources accept exactly one explicit kind and validate their identifiers',()=>{
+  assert.deepEqual(columnarSourceInput({sourceKind:'asset',assetId:'a'.repeat(64)+'.t.'+Buffer.from('Sheet 1').toString('base64url')}),{sourceKind:'asset',assetId:'a'.repeat(64)+'.t.'+Buffer.from('Sheet 1').toString('base64url')});
+  assert.deepEqual(columnarSourceInput({sourceKind:'dataset',datasetId:'b'.repeat(64)}),{sourceKind:'dataset',datasetId:'b'.repeat(64)});
+  const mappingRunId='11111111-1111-4111-8111-111111111111';
+  assert.deepEqual(columnarSourceInput({sourceKind:'mapping-result',mappingRunId}),{sourceKind:'mapping-result',mappingRunId});
+  for(const bad of [undefined,null,{},[],{sourceKind:'asset'},{sourceKind:'asset',assetId:'not-an-asset'},{sourceKind:'asset',assetId:'a'.repeat(64)+'.t.'+Buffer.from('x').toString('base64url'),datasetId:'b'.repeat(64)},{sourceKind:'dataset',datasetId:'short'},{sourceKind:'dataset',datasetId:'b'.repeat(64),assetId:'x'},{sourceKind:'mapping-result',mappingRunId:'not-a-uuid'},{sourceKind:'other',assetId:'x'}])assert.throws(()=>columnarSourceInput(bad),{status:422,code:'INVALID_DATA_REQUEST'});
+  assert.deepEqual(columnarListQuery(undefined),{});
+  assert.deepEqual(columnarListQuery({}),{});
+  assert.deepEqual(columnarListQuery({sourceKind:'dataset'}),{sourceKind:'dataset'});
+  assert.throws(()=>columnarListQuery({sourceKind:'other'}),{status:422});
+  assert.throws(()=>columnarListQuery({x:'1'}),{status:422});
+});
+
+test('the 100k ceiling and scalar cells are enforced before encoding',()=>{
+  assert.doesNotThrow(()=>assertColumnarRowLimit(100_000));
+  assert.throws(()=>assertColumnarRowLimit(100_001),{status:422,code:'COLUMNAR_TOO_LARGE'});
+  assert.throws(()=>assertColumnarRowLimit(-1),{status:422,code:'COLUMNAR_SOURCE_UNAVAILABLE'});
+  assert.equal(columnarCell(null),'');assert.equal(columnarCell(undefined),'');assert.equal(columnarCell('x'),'x');
+  assert.equal(columnarCell(12),'12');assert.equal(columnarCell(false),'false');assert.equal(columnarCell({}),'');
 });
 
 test('columnar queries filter, sort and aggregate with exact invalid-cell accounting',()=>{
