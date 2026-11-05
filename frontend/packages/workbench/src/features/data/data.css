@@ -561,3 +561,5 @@
   .moo-data-operation-layout { grid-template-columns: minmax(0, 1fr); }
   .moo-data-operation-receipt dl { grid-template-columns: minmax(0, 1fr); }
 }
+/* OpenLineage event detail: read-only payloads stay bounded and wrap on narrow screens. */
+.moo-data-event-payload { margin: 8px 0 0; padding: 10px 12px; max-height: 320px; overflow: auto; border: 1px solid var(--moo-color-border, #e5e7eb); border-radius: 8px; background: var(--moo-color-surface-soft, #f8fafb); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }

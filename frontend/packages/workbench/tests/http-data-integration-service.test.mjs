@@ -314,3 +314,35 @@ test('partition and backfill routes are bounded, idempotent and read the payload
  await assert.rejects(service.rows(partitionDatasetId,{partition:'11/04/2026'}),/参数/);
  await assert.rejects(service.rows(partitionDatasetId,{partition:'2026-11-04',runId}),/参数/);
 });
+
+test('OpenLineage event routes are bounded, cursor-based and replay reads the payload back',async()=>{
+ const calls=[],eventId='88888888-8888-4888-8888-888888888888';
+ const item={id:eventId,eventType:'COMPLETE',occurredAt:'2026-11-05T12:00:00.000Z',aggregateKind:'run',aggregateId:'run-1',status:'delivered',attempts:1,replays:0};
+ const list={items:[item],nextCursor:null,relay:{enabled:false,intervalMs:15000,maxAttempts:5,sinkConfigured:false}};
+ const detail={...item,lastError:null,availableAt:'2026-11-05T12:00:01.000Z',deliveredAt:'2026-11-05T12:00:02.000Z',lastReplayedAt:null,createdAt:'2026-11-05T12:00:00.000Z',payload:{eventType:'COMPLETE',run:{runId:'run-1'}}};
+ let answer=list;
+ const service=createHttpDataIntegrationService({fetch:async(path,init)=>{calls.push({path,method:init.method,body:init.body?JSON.parse(init.body):undefined});return response(answer);}});
+ const events=await service.events({limit:20,type:'COMPLETE',aggregateKind:'run'});
+ assert.equal(events.items[0].id,eventId);assert.equal(events.relay.enabled,false);
+ const cursorList={...list,nextCursor:'abc_-1'};answer=cursorList;
+ assert.equal((await service.events({cursor:'abc_-1'})).nextCursor,'abc_-1');
+ answer=detail;assert.equal((await service.event(eventId)).payload.eventType,'COMPLETE');
+ answer={events:[detail.payload],nextCursor:null};assert.equal((await service.exportEvents({limit:500})).events.length,1);
+ answer={...detail,status:'pending',deliveredAt:null,replays:1};
+ const replayed=await service.replayEvent(eventId);assert.equal(replayed.status,'pending');assert.equal(replayed.replays,1);
+ assert.deepEqual(calls.map(call=>[call.path,call.method]),[
+  ['/metaontoos-platform/data-api/integration/events?limit=20&type=COMPLETE&aggregateKind=run','GET'],
+  ['/metaontoos-platform/data-api/integration/events?cursor=abc_-1','GET'],
+  ['/metaontoos-platform/data-api/integration/events/'+eventId,'GET'],
+  ['/metaontoos-platform/data-api/integration/events/export?limit=500','GET'],
+  ['/metaontoos-platform/data-api/integration/events/'+eventId+'/replay','POST']]);
+ assert.deepEqual(calls.at(-1).body,{});
+ await assert.rejects(service.events({limit:101}),/参数/);
+ await assert.rejects(service.exportEvents({limit:501}),/参数/);
+ await assert.rejects(service.events({cursor:'bad cursor'}),/参数/);
+ await assert.rejects(service.events({status:'unknown'}),/参数/);
+ await assert.rejects(service.event('not-a-uuid'),/参数/);
+ await assert.rejects(createHttpDataIntegrationService({fetch:async()=>response({...list,items:[{...item,eventType:'UNKNOWN'}]})}).events(),/无效|不一致/);
+ await assert.rejects(createHttpDataIntegrationService({fetch:async()=>response({...detail,payload:null})}).event(eventId),/无效|不一致/);
+ await assert.rejects(createHttpDataIntegrationService({fetch:async()=>response({...detail,status:'pending',replays:0,deliveredAt:null})}).replayEvent(eventId),/无效|不一致/);
+});
