@@ -15,7 +15,7 @@ import type {SharedState} from '../../frontend/packages/workbench/src/contracts/
 
 test('formal platform state: projected defaults, atomic internal CAS, persistence, schema and RLS',async t=>{
  assert.equal(process.env.METAONTOOS_ACCEPTANCE_MUTATIONS,'true');
- const config={...await readConfig(),workspaceId:'test-state-'+randomUUID()},repo=new OntologyRepository(config);
+ const config={...await readConfig(),legacyModeling:{mode:'writable' as const},workspaceId:'test-state-'+randomUUID()},repo=new OntologyRepository(config);
  const admin=postgres(JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8')).databaseUrl,{max:1,onnotice:()=>{}});
  const query={objectId:'orders',mode:'published',aggregates:[{op:'sum',propertyId:'amount'}]};
  let saved=await repo.load();
@@ -192,7 +192,7 @@ test('formal platform state: projected defaults, atomic internal CAS, persistenc
 
 test('identity safety validates complete canonical population before any write, even outside filters',async t=>{
  assert.equal(process.env.METAONTOOS_ACCEPTANCE_MUTATIONS,'true');
- const config={...await readConfig(),workspaceId:'test-state-identities-'+randomUUID()},repo=new OntologyRepository(config);
+ const config={...await readConfig(),legacyModeling:{mode:'writable' as const},workspaceId:'test-state-identities-'+randomUUID()},repo=new OntologyRepository(config);
  const admin=postgres(JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8')).databaseUrl,{max:1,onnotice:()=>{}});
  let saved=await repo.load(),version=0;
  const install=async(model:any)=>{

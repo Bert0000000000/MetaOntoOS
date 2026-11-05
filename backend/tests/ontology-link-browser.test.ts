@@ -16,7 +16,7 @@ import {memoryObjectStore} from './helpers/memory-object-store.ts';
 
 test('browser reviews upload and conversation linkage, restores mappings and retries a committed unknown response',async()=>{
  if(process.env.METAONTOOS_ACCEPTANCE_MUTATIONS!=='true')throw Error('Disposable-workspace mutation opt-in required');
- const config={...await readConfig(),workspaceId:'test-link-browser-'+randomUUID(),auth:undefined},scope=config.workspaceId;
+ const config={...await readConfig(),legacyModeling:{mode:'writable' as const},workspaceId:'test-link-browser-'+randomUUID(),auth:undefined},scope=config.workspaceId;
  const admin=postgres(JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8')).databaseUrl,{max:1,onnotice:()=>{}}),shared=new SharedRepository(config),ontology=new OntologyRepository(config);
  const require=createRequire(import.meta.url),integration=createRequire(new URL('../../integrations/dsh-workbench/package.json',import.meta.url));
  const {chromium}=require('../../docs/prototypes/tests/browser-runtime.cjs');

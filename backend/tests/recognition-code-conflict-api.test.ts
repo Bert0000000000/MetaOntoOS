@@ -9,7 +9,7 @@ import {SharedRepository} from '../src/shared/repository.ts';
 import {OntologyRepository} from '../src/ontology/repository.ts';
 import type {RecognitionTask,RecognitionAnalysisResult} from '../../frontend/packages/workbench/src/contracts/recognition.ts';
 import {memoryObjectStore} from './helpers/memory-object-store.ts';
-const config=await readConfig(),adminConfig=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8'));
+const config={...await readConfig(),legacyModeling:{mode:'writable' as const}},adminConfig=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8'));
 
 test('duplicate-code candidates persist unchanged; unresolved selected conflicts roll back while select-one and edited-code adoption succeed',async()=>{
   for(const strategy of ['one','edited'] as const){

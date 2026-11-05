@@ -11,7 +11,7 @@ import type {SharedState} from '../../frontend/packages/workbench/src/contracts/
 import {sql} from 'drizzle-orm';
 
 test('authenticated actors share the fixed database owner but permissions and audit use the actual person',async()=>{
-  const config={...await readConfig(),workspaceId:'test-account-permissions-'+randomUUID()};
+  const config={...await readConfig(),legacyModeling:{mode:'writable' as const},workspaceId:'test-account-permissions-'+randomUUID()};
   const shared=new SharedRepository(config);
   const ontology=new OntologyRepository(config,async(tx,action,scope)=>{
     const rows=await tx.execute(sql`select state from metaontoos_shared.workspaces where id=${config.workspaceId} for share`) as unknown as {state:SharedState}[];

@@ -21,7 +21,7 @@ import {createServer} from 'node:http';
 test('application API current account confirmation, exact state writes and durable receipts',async t=>{
  assert.equal(process.env.METAONTOOS_ACCEPTANCE_MUTATIONS,'true');
  const provider=await providerFixture(),bootstrapToken=randomUUID(),password='Application-Fixture-729!';
- const config={...await readConfig(),workspaceId:'app-'+randomUUID(),webOrigin:'http://127.0.0.1:3103',auth:{url:provider.url,anonKey:'fixture-anon-key',serviceRoleKey:'fixture-service-key',bootstrapEmail:'admin@example.test',bootstrapTokenHash:createHash('sha256').update(bootstrapToken).digest('hex')}};
+ const config={...await readConfig(),legacyModeling:{mode:'writable' as const},workspaceId:'app-'+randomUUID(),webOrigin:'http://127.0.0.1:3103',auth:{url:provider.url,anonKey:'fixture-anon-key',serviceRoleKey:'fixture-service-key',bootstrapEmail:'admin@example.test',bootstrapTokenHash:createHash('sha256').update(bootstrapToken).digest('hex')}};
  const admin=postgres(JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8')).databaseUrl,{max:3,onnotice:()=>{}});
  const modelReader=publishableModelReader(config.workspaceId);
  let app=await createApp(config,{applicationModelReader:modelReader});const repo=new OntologyRepository(config);

@@ -14,7 +14,7 @@ import {createRecognitionAnalyzer} from '../src/recognition/transport.ts';
 import {memoryObjectStore} from './helpers/memory-object-store.ts';
 
 for(const identityCase of ['single','composite','unresolved'] as const)test('database upload, reviewed adoption and reload with '+identityCase+' identity',async()=>{
- const config=await readConfig(),scope='test-engine-db-'+randomUUID(),local={...config,workspaceId:scope};
+ const config={...await readConfig(),legacyModeling:{mode:'writable' as const}},scope='test-engine-db-'+randomUUID(),local={...config,workspaceId:scope};
  const adminConfig=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8'));
  const admin=postgres(adminConfig.databaseUrl,{max:1,onnotice:()=>{}}),shared=new SharedRepository(local),ontology=new OntologyRepository(local);
  const stages:string[]=[],bridgeErrors:unknown[]=[];

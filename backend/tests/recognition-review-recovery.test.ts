@@ -11,7 +11,7 @@ import {memoryObjectStore} from './helpers/memory-object-store.ts';
 import type {RecognitionTask,RecognitionAnalysisResult} from '../../frontend/packages/workbench/src/contracts/recognition.ts';
 
 test('partial adoption remains reviewable and external model changes require explicit refreshed acknowledgement',async()=>{
-  const config=await readConfig(),workspaceId='test-recognition-review-'+randomUUID();
+  const config={...await readConfig(),legacyModeling:{mode:'writable' as const}},workspaceId='test-recognition-review-'+randomUUID();
   const adminConfig=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8'));
   const admin=postgres(adminConfig.databaseUrl,{max:1,onnotice:()=>{}});
   const ontology=new OntologyRepository({...config,workspaceId}),repository=new RecognitionRepository(ontology,memoryObjectStore().store),service=new RecognitionServiceImpl(repository);

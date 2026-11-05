@@ -19,7 +19,7 @@ import {memoryObjectStore} from './helpers/memory-object-store.ts';
 
 test('registered five-row file links existing object through durable confirmation, authoritative scan, CAS and idempotent receipt',async t=>{
  if(process.env.METAONTOOS_ACCEPTANCE_MUTATIONS!=='true')throw Error('Disposable-workspace mutation opt-in required');
- const config={...await readConfig(),workspaceId:'test-recognition-link-'+randomUUID(),auth:undefined},scope=config.workspaceId;
+ const config={...await readConfig(),legacyModeling:{mode:'writable' as const},workspaceId:'test-recognition-link-'+randomUUID(),auth:undefined},scope=config.workspaceId;
  const admin=postgres(JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8')).databaseUrl,{max:1,onnotice:()=>{}});
  const shared=new SharedRepository(config),ontology=new OntologyRepository(config),objects=memoryObjectStore();let app=await createApp(config,{objectStore:objects.store});
  let server=app.getHttpAdapter().getInstance();const headers={authorization:'Bearer '+config.apiToken};
@@ -112,7 +112,7 @@ test('registered five-row file links existing object through durable confirmatio
 
 for(const scenario of ['source-alias','dataset-alias','two-sheets'])test(`link receipt consumer regression: ${scenario}`,async()=>{
  if(process.env.METAONTOOS_ACCEPTANCE_MUTATIONS!=='true')throw Error('Disposable-workspace mutation opt-in required');
- const config={...await readConfig(),workspaceId:'test-link-fix-'+randomUUID()},scope=config.workspaceId;
+ const config={...await readConfig(),legacyModeling:{mode:'writable' as const},workspaceId:'test-link-fix-'+randomUUID()},scope=config.workspaceId;
  const admin=postgres(JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8')).databaseUrl,{max:1,onnotice:()=>{}});
  const ontology=new OntologyRepository(config),repo=new RecognitionRepository(ontology,memoryObjectStore().store),service=new RecognitionServiceImpl(repo);
  const sheets=scenario==='two-sheets'?['January','February']:['January'];

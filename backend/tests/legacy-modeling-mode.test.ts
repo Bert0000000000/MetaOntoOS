@@ -19,8 +19,8 @@ async function withConfig<T>(value:unknown,run:(config:Record<string,unknown>)=>
   finally{await rm(directory,{recursive:true,force:true});}
 }
 
-test('legacyModeling accepts exactly the three documented modes and defaults to writable',async()=>{
-  assert.equal(legacyModelingMode({}),'writable');
+test('legacyModeling accepts exactly the three documented modes and defaults to retired',async()=>{
+  assert.equal(legacyModelingMode({}),'retired');
   assert.equal(legacyModelingMode({legacyModeling:{mode:'readonly'}}),'readonly');
   assert.equal(legacyModelingMode({legacyModeling:{mode:'retired'}}),'retired');
   for(const mode of ['writable','readonly','retired'] as const)
@@ -28,8 +28,9 @@ test('legacyModeling accepts exactly the three documented modes and defaults to 
       assert.deepEqual(config.legacyModeling,{mode});
       assert.equal(legacyModelingMode(config as never),mode);
     });
-  // The bare base configuration (no key) stays valid and therefore writable, so deploys do not change.
-  await withConfig(baseConfig,async config=>assert.equal(legacyModelingMode(config as never),'writable'));
+  // The bare base configuration (no key) is valid and now retires legacy writes by default; an
+  // explicit writable mode remains the only way to re-enable the browser write paths.
+  await withConfig(baseConfig,async config=>assert.equal(legacyModelingMode(config as never),'retired'));
 });
 
 test('invalid legacyModeling configurations are rejected like every other private config block',async()=>{
@@ -37,9 +38,10 @@ test('invalid legacyModeling configurations are rejected like every other privat
     await assert.rejects(withConfig({...baseConfig,legacyModeling},async()=>'accepted'),/legacy modeling configuration invalid/,JSON.stringify(legacyModeling));
 });
 
-test('readonly and retired modes deny every legacy model write at the service layer without touching storage',async()=>{
-  for(const mode of ['readonly','retired'] as const){
-    const repo=new OntologyRepository({...baseConfig,databaseUrl:'postgresql://user:pass@127.0.0.1:56422/unused',legacyModeling:{mode}} as never);
+test('readonly, retired and the unset default deny every legacy model write at the service layer without touching storage',async()=>{
+  const modes:Array<'readonly'|'retired'|undefined>=['readonly','retired',undefined];
+  for(const mode of modes){
+    const repo=new OntologyRepository({...baseConfig,databaseUrl:'postgresql://user:pass@127.0.0.1:56422/unused',...(mode===undefined?{}:{legacyModeling:{mode}})} as never);
     try{
       // The gate throws before any storage call is attempted; invoke each method lazily so the
       // synchronous rejection is what the assertion observes.
@@ -65,10 +67,10 @@ test('readonly and retired modes deny every legacy model write at the service la
   }
 });
 
-test('the internal model-change channel is not frozen by the legacy modeling mode',async t=>{
-  // persistRecognitionModel is the internal outbox entry point; it must keep working in readonly
-  // mode so recognition adoption/data registration are not blocked by the UI freeze (plan §2.5).
-  const repo=new OntologyRepository({...baseConfig,databaseUrl:'postgresql://user:pass@127.0.0.1:56422/unused',legacyModeling:{mode:'readonly'}} as never);
+test('the internal model-change channel is not frozen by the default retired mode',async t=>{
+  // persistRecognitionModel is the internal outbox entry point; it must keep working while legacy
+  // browser writes are retired, so recognition adoption/data registration are not blocked.
+  const repo=new OntologyRepository({...baseConfig,databaseUrl:'postgresql://user:pass@127.0.0.1:56422/unused'} as never);
   try{
     const model=emptyModel(),snapshot={schemaVersion:1 as const,revision:0,source:'database' as const,updatedAt:new Date().toISOString(),model:emptyModel()};
     let reachedStorage=false;

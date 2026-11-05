@@ -7,7 +7,7 @@ import { createApp } from '../src/app.ts';
 import { readConfig } from '../src/config.ts';
 import { emptyModel } from '../src/ontology/domain.ts';
 test('protected Nest/Fastify API validates bodies, errors, workflow and persistence',async()=>{
-  const config={...await readConfig(),workspaceId:`test-api-${randomUUID()}`},adminConfig=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8'));
+  const config={...await readConfig(),workspaceId:`test-api-${randomUUID()}`,legacyModeling:{mode:'writable' as const}},adminConfig=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8'));
   const app=await createApp(config),server=app.getHttpAdapter().getInstance();
   const request=async(method:'GET'|'PUT'|'POST',path:string,payload?:Record<string,unknown>,authorized=true)=>server.inject({method,url:`/api/ontology${path}`,payload,headers:authorized?{authorization:`Bearer ${config.apiToken}`}:{}});
   try {
@@ -49,6 +49,42 @@ test('protected Nest/Fastify API validates bodies, errors, workflow and persiste
       // Ontology rows reference the shared root, so they must go first.
       await tx`DELETE FROM metaontoos_ontology.draft_history WHERE workspace_id=${config.workspaceId}`;await tx`DELETE FROM metaontoos_ontology.model_history WHERE workspace_id=${config.workspaceId}`;
       await tx`DELETE FROM metaontoos_ontology.objects WHERE workspace_id=${config.workspaceId}`;await tx`DELETE FROM metaontoos_ontology.drafts WHERE workspace_id=${config.workspaceId}`;await tx`DELETE FROM metaontoos_ontology.workspaces WHERE id=${config.workspaceId}`;
+      await tx`DELETE FROM metaontoos_shared.secrets WHERE workspace_id=${config.workspaceId}`;await tx`DELETE FROM metaontoos_shared.history WHERE workspace_id=${config.workspaceId}`;await tx`DELETE FROM metaontoos_shared.workspaces WHERE id=${config.workspaceId}`;
+    });}finally{await admin.end();}
+  }
+});
+
+// Phase 4: with no `legacyModeling` key the configuration default is retired, so the legacy browser
+// write routes answer 410 while reads stay available. This is the production default.
+test('the unset legacyModeling default retires user writes and keeps archive reads',async()=>{
+  const base=await readConfig(),adminConfig=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8'));
+  const config={...base,workspaceId:`test-api-retired-${randomUUID()}`};
+  assert.equal(config.legacyModeling,undefined,'the fixture must not set an explicit mode');
+  const app=await createApp(config),server=app.getHttpAdapter().getInstance();
+  const headers={authorization:`Bearer ${config.apiToken}`};
+  const request=(method:'GET'|'PUT'|'POST',path:string,payload?:Record<string,unknown>)=>server.inject({method,url:`/api/ontology${path}`,payload,headers});
+  try {
+    assert.equal((await request('GET','/model')).statusCode,200);
+    assert.equal((await request('GET','/mirror')).statusCode,200);
+    for(const [method,path,payload] of [
+      ['PUT','/model',{model:emptyModel(),revision:0}],
+      ['POST','/import',{model:emptyModel(),revision:0}],
+      ['POST','/modeling/command',{command:{type:'add-object'},revision:0}],
+      ['POST','/model/publish',{revision:0}],
+      ['POST','/drafts',{}],
+    ] as Array<['PUT'|'POST',string,Record<string,unknown>]>){
+      const response=await request(method,path,payload);
+      assert.equal(response.statusCode,410,`${method} ${path}`);assert.equal(response.json().code,'LEGACY_MODELING_RETIRED');
+    }
+    const recognition=await server.inject({method:'POST',url:'/api/ontology/recognition/tasks',payload:{entry:'upload',files:[]},headers});
+    assert.equal(recognition.statusCode,410);assert.equal(recognition.json().code,'LEGACY_MODELING_RETIRED');
+    const loaded=(await request('GET','/model')).json();assert.equal(loaded.revision,0);assert.deepEqual(loaded.model.working.objects,[]);
+  } finally {
+    await app.close(); const admin=postgres(adminConfig.databaseUrl,{max:1});
+    try{await admin.begin(async tx=>{
+      await tx`DELETE FROM metaontoos_ontology.draft_history WHERE workspace_id=${config.workspaceId}`;await tx`DELETE FROM metaontoos_ontology.model_history WHERE workspace_id=${config.workspaceId}`;
+      await tx`DELETE FROM metaontoos_ontology.objects WHERE workspace_id=${config.workspaceId}`;await tx`DELETE FROM metaontoos_ontology.drafts WHERE workspace_id=${config.workspaceId}`;
+      await tx`DELETE FROM metaontoos_ontology.model_sync_intents WHERE workspace_id=${config.workspaceId}`;await tx`DELETE FROM metaontoos_ontology.workspaces WHERE id=${config.workspaceId}`;
       await tx`DELETE FROM metaontoos_shared.secrets WHERE workspace_id=${config.workspaceId}`;await tx`DELETE FROM metaontoos_shared.history WHERE workspace_id=${config.workspaceId}`;await tx`DELETE FROM metaontoos_shared.workspaces WHERE id=${config.workspaceId}`;
     });}finally{await admin.end();}
   }

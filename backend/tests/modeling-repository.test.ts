@@ -10,7 +10,7 @@ import { emptyModel } from '../src/ontology/domain.ts';
 import { SharedRepository } from '../src/shared/repository.ts';
 import { assertSharedAccess } from '../src/shared/domain.ts';
 import { sql } from 'drizzle-orm';
-const config=await readConfig(),adminConfig=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8'));
+const config={...await readConfig(),legacyModeling:{mode:'writable' as const}},adminConfig=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8'));
 test('real modeling API/DB: source copies, commands, CAS, immutable releases, restart readback and preservation',async()=>{
   const admin=postgres(adminConfig.databaseUrl,{max:1,onnotice:()=>{}}),scope=`test-modeling-${randomUUID()}`;
   const inventory=async()=>{

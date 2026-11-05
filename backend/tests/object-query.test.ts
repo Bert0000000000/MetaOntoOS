@@ -20,7 +20,7 @@ import {queryBoundObject} from '../src/ontology/object-query.ts';
 
 test('controlled query scans canonical facts once and returns exact complete aggregates through API',async t=>{
  assert.equal(process.env.METAONTOOS_ACCEPTANCE_MUTATIONS,'true');
- const config={...await readConfig(),workspaceId:'test-query-'+randomUUID()},repo=new OntologyRepository(config);
+ const config={...await readConfig(),legacyModeling:{mode:'writable' as const},workspaceId:'test-query-'+randomUUID()},repo=new OntologyRepository(config);
  const admin=postgres(JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8')).databaseUrl,{max:1,onnotice:()=>{}});
  let app:Awaited<ReturnType<typeof createApp>>|undefined;
  try{

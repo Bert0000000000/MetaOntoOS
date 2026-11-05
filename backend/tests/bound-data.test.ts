@@ -17,27 +17,35 @@ import {objectPublicationState} from '../../frontend/packages/workbench/src/serv
 import {createServer} from 'node:http';
 
 /** Actual registered tool consuming production envelopes; only transport/session fixtures are substituted. */
-async function summarizePreview(snapshot:unknown,preview:unknown,workspaceId:string){
- const {registerMetaOntoOSCharts}=await import(new URL('../../integrations/dsh-workbench/src/metaontoos-chart-host.mjs',import.meta.url).href);
- // The tool now reads the kernel's active published model; the fake server serves the same three
- // shapes the real kernel routes return, with the lossless workbench snapshot in sections.source.
- const live=snapshot as {model:unknown;revision:number;updatedAt?:string};
- const definition={modelId:workspaceId,version:'1',objectTypes:[],relationTypes:[],sections:{source:live.model,snapshot:{revision:live.revision,updatedAt:live.updatedAt??'2026-01-01T00:00:00Z'}}};
- const digest=createHash('sha256').update(JSON.stringify(definition)).digest('hex');
- const record={definition,revision:live.revision,status:'published',digest};
- const directory={engine:'neo4j',dataRevision:'1',authorizationRevision:'auth',items:[{modelId:workspaceId,version:'1',digest,revision:live.revision,status:'published',active:true}],pagination:{page:1,pageSize:50,total:1,totalPages:1}};
- const server=createServer((req,res)=>{res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(req.url?.startsWith('/api/ontology/kernel/models?')?directory:req.url?.startsWith('/api/ontology/kernel/models/')?record:preview));});
- await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));
- try{
-  const tools=new Map<string,any>(),binding={cookie:'session=fixture',abort:new AbortController()};
-  registerMetaOntoOSCharts({effect:(run:()=>unknown)=>run(),tools:{register:(tool:any)=>tools.set(tool.name,tool)}},{config:{origin:`http://127.0.0.1:${(server.address() as any).port}`,token:'fixture',workspaceId},origin:'http://127.0.0.1',bindings:{require:async()=>binding,valid:()=>true}});
-  return await tools.get('metaontoos_object_instances').execute({objectIds:['orders']},{agent:{id:'fixture'},signal:new AbortController().signal});
- }finally{await new Promise<void>((resolve,reject)=>server.close(error=>error?reject(error):resolve()));}
+async function summarizePreview(snapshot:unknown,semanticTotal:number,workspaceId:string){
+  const {registerMetaOntoOSCharts}=await import(new URL('../../integrations/dsh-workbench/src/metaontoos-chart-host.mjs',import.meta.url).href);
+  // The tool reads the kernel's active published model and the data-center semantic object contract;
+  // the fake server serves those exact shapes and counts any legacy draft-preview call as a failure.
+  const live=snapshot as {model:unknown;revision:number;updatedAt?:string};
+  const definition={modelId:workspaceId,version:'1',objectTypes:[],relationTypes:[],sections:{source:live.model,snapshot:{revision:live.revision,updatedAt:live.updatedAt??'2026-01-01T00:00:00Z'}}};
+  const digest=createHash('sha256').update(JSON.stringify(definition)).digest('hex');
+  const record={definition,revision:live.revision,status:'published',digest};
+  const directory={engine:'neo4j',dataRevision:'1',authorizationRevision:'auth',items:[{modelId:workspaceId,version:'1',digest,revision:live.revision,status:'published',active:true}],pagination:{page:1,pageSize:50,total:1,totalPages:1}};
+  const model={modelId:workspaceId,version:'1',digest};
+  const semantic={items:semanticTotal>0?[{objectId:'instance-1',typeId:'orders',model,revision:1,values:{id:'001'}}]:[],model,dataRevision:'1',authorizationRevision:'auth',pagination:{page:1,pageSize:1,total:semanticTotal,totalPages:Math.max(1,Math.ceil(semanticTotal/1))}};
+  let legacyPreviewCalls=0;
+  const server=createServer((req,res)=>{res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(
+    req.url?.startsWith('/api/ontology/kernel/models?')?directory
+    :req.url?.startsWith('/api/ontology/kernel/models/')?record
+    :req.url?.startsWith('/api/data/semantic/objects')?semantic
+    :(legacyPreviewCalls++,'{}')));});
+  await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));
+  try{
+   const tools=new Map<string,any>(),binding={cookie:'session=fixture',abort:new AbortController()};
+   registerMetaOntoOSCharts({effect:(run:()=>unknown)=>run(),tools:{register:(tool:any)=>tools.set(tool.name,tool)}},{config:{origin:`http://127.0.0.1:${(server.address() as any).port}`,token:'fixture',workspaceId},origin:'http://127.0.0.1',bindings:{require:async()=>binding,valid:()=>true}});
+   const value=await tools.get('metaontoos_object_instances').execute({objectIds:['orders']},{agent:{id:'fixture'},signal:new AbortController().signal});
+   return {value,legacyPreviewCalls:()=>legacyPreviewCalls};
+  }finally{await new Promise<void>((resolve,reject)=>server.close(error=>error?reject(error):resolve()));}
 }
 
 test('manual bindings read five persisted rows in draft/local/releases with empty inline records',async t=>{
  assert.equal(process.env.METAONTOOS_ACCEPTANCE_MUTATIONS,'true');
- const config={...await readConfig(),workspaceId:'test-bound-'+randomUUID()},repo=new OntologyRepository(config);
+ const config={...await readConfig(),legacyModeling:{mode:'writable' as const},workspaceId:'test-bound-'+randomUUID()},repo=new OntologyRepository(config);
  const admin=postgres(JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8')).databaseUrl,{max:1,onnotice:()=>{}});
  try{
   await repo.load();
@@ -208,13 +216,15 @@ test('manual bindings read five persisted rows in draft/local/releases with empt
    }
   });
   await restore();
-  await t.test('preserved full-range adoption evidence cannot inflate a partial binding in local or published tool summaries',async()=>{
+  await t.test('chart instance summaries come from the data-center semantic contract and never inflate legacy draft totals',async()=>{
    const partial=structuredClone(file);partial.tables[0].rows=partial.tables[0].rows.slice(0,4);partial.tables[0].rowCount=4;
    const partialId=await repo.withRecognitionTransaction(tx=>persistParsedData(tx,config.workspaceId,partial,[{sheet:'CSV',headerRow:1,rowStart:2,rowEnd:4}]));
    const next=structuredClone(saved.model),source=(next.sources as any[])[0];source.mode='file';source.assetRef={...ref,dataSetId:partialId,sheet:''};source.entities[0].assetRef={...ref,dataSetId:partialId};
    saved=await repo.saveModel(next,saved.revision);
-   const baseline=await repo.preview({objectId:'orders',mode:'local'});
-   assert.equal((await summarizePreview(saved,baseline,config.workspaceId)).objects[0].data.totalRows,3,'positive control uses the real tool and current binding');
+   const positive=await summarizePreview(saved,3,config.workspaceId);
+   assert.equal(positive.value.objects[0].data.totalRows,3,'the tool reports the semantic contract count');
+   assert.equal(positive.value.provenance.instances,'data-center:semantic-object-contract');
+   assert.equal(positive.legacyPreviewCalls(),0,'the tool never calls the legacy draft preview');
    const receiptFile={...local.localData!.files[0],taskId:'receipt-task',tableSheets:['CSV'],textBlockIds:[]};
    await repo.withRecognitionTransaction(async tx=>{
     await tx.execute(sql`insert into metaontoos_ontology.recognition_tasks(workspace_id,id,revision,payload) values(${config.workspaceId},'receipt-task',0,'{}')`);
@@ -226,7 +236,10 @@ test('manual bindings read five persisted rows in draft/local/releases with empt
    for(const mode of ['local','published'] as const){
     const preview=await repo.preview({objectId:'orders',mode,...(mode==='published'?{version:'3.0'}:{})});
     assert.deepEqual(preview.localData!.files.map(file=>file.tables[0].dataRowCount).sort(),[3,5]);
-    assert.equal((await summarizePreview(saved,preview,config.workspaceId)).objects[0].data.totalRows,null,mode);
+    const summary=await summarizePreview(saved,0,config.workspaceId);
+    assert.equal(summary.value.objects[0].data.totalRows,0,'the semantic contract owns the instance count, not the legacy draft files');
+    assert.equal(summary.value.objects[0].data.filesAvailable,false,'raw file evidence is explicitly unavailable in this contract');
+    assert.equal(summary.legacyPreviewCalls(),0,mode);
     assert.equal(preview.localData!.boundDataComplete,false,mode);
     await repo.withBoundObjectReader({objectId:'orders',mode:mode==='local'?'draft':'published',version:mode==='published'?'3.0':undefined},async reader=>{assert.equal((await reader.scan({maxRows:10},async()=>{})).totalRows,3);});
    }

@@ -19,7 +19,7 @@ import {definitionFields,rowFields} from '../../frontend/packages/workbench/src/
 
 test('parsed files register sources before adoption atomically, reuse facts and survive restart',async t=>{
  if(process.env.METAONTOOS_ACCEPTANCE_MUTATIONS!=='true')throw Error('Disposable-workspace mutation opt-in required');
- const config={...await readConfig(),workspaceId:'test-registration-'+randomUUID(),auth:undefined};
+ const config={...await readConfig(),legacyModeling:{mode:'writable' as const},workspaceId:'test-registration-'+randomUUID(),auth:undefined};
  const admin=postgres(JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8')).databaseUrl,{max:1,onnotice:()=>{}});
  const shared=new SharedRepository(config),ontology=new OntologyRepository(config);
  const objectStore=memoryObjectStore().store;let app=await createApp(config,{objectStore}),server=app.getHttpAdapter().getInstance();

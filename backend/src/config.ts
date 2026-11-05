@@ -53,8 +53,8 @@ export type LegacyModelingMode='writable'|'readonly'|'retired';
 /** Shared 410 message for every legacy user write route; the internal change channel is unaffected. */
 export const LEGACY_MODELING_RETIRED_MESSAGE='旧建模已冻结为只读归档，用户写入通道已关闭。';
 export interface RuntimeConfig { databaseUrl:string; apiToken:string; port:number; workspaceId:string; operatorId:string; vaultKey?:string; sharedReadOnly?:boolean;auth?:IdentityConfig;webOrigin?:string;principalId?:string;sessionCreatedAt?:string;sessionAgeMinutes?:number;recognitionBridge?:RecognitionBridgeConfig;modelNetwork?:ModelNetworkPolicy;dataNetwork?:DataNetworkPolicy;scheduler?:Partial<SchedulerConfig>;events?:{relay?:Partial<EventRelayConfig>};ontologyKernel?:{provider:'neo4j';origin:string;username:string;password:string;namespace:string};objectStorage?:ObjectStorageConfig;embedding?:EmbeddingConfig;legacyModeling?:{mode:LegacyModelingMode} }
-/** Absent configuration keeps the historic writable behavior, so existing deployments are unchanged. */
-export function legacyModelingMode(config:Pick<RuntimeConfig,'legacyModeling'>):LegacyModelingMode{return config.legacyModeling?.mode??'writable';}
+/** Phase 4: absent configuration retires legacy modeling; explicit `writable` stays available for rollback drills. */
+export function legacyModelingMode(config:Pick<RuntimeConfig,'legacyModeling'>):LegacyModelingMode{return config.legacyModeling?.mode??'retired';}
 export async function readConfig(file:string|URL=process.env.METAONTOOS_API_CONFIG||new URL('../.local/runtime-config.json',import.meta.url)):Promise<RuntimeConfig> {
   const config=JSON.parse(await readFile(file,'utf8')) as RuntimeConfig;
   if(config.scheduler!==undefined)resolveSchedulerConfig(config.scheduler);

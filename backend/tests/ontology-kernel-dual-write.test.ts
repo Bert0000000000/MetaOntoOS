@@ -46,7 +46,7 @@ test(`${SAVES} consecutive model saves diverge zero times`, {skip, timeout: 600_
     namespace,
   };
   const workspace = `probe-dual-${Date.now().toString(36)}`;
-  const repo = new OntologyRepository({...config, workspaceId: workspace, operatorId: 'probe-op', ontologyKernel: kernel});
+  const repo = new OntologyRepository({...config, workspaceId: workspace, operatorId: 'probe-op', ontologyKernel: kernel, legacyModeling: {mode: 'writable'}});
   const admin = postgres(JSON.parse(await readFile(new URL('../.local/migration-admin.json', import.meta.url), 'utf8')).databaseUrl, {max: 1, onnotice: () => {}});
   let revision = 0;
   const diverged: Array<{save: number; reason: string}> = [];

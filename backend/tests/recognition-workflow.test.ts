@@ -11,7 +11,7 @@ import {RecognitionRepository} from '../src/recognition/repository.ts';
 import {memoryObjectStore} from './helpers/memory-object-store.ts';
 
 test('four-step drafts survive a fresh repository and only explicit final commit writes ontology',async()=>{
- const config=await readConfig(),scope='test-recognition-workflow-'+randomUUID(),local={...config,workspaceId:scope};
+ const config={...await readConfig(),legacyModeling:{mode:'writable' as const}},scope='test-recognition-workflow-'+randomUUID(),local={...config,workspaceId:scope};
  const adminConfig=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8'));
  const admin=postgres(adminConfig.databaseUrl,{max:1,onnotice:()=>{}}),shared=new SharedRepository(local),ontology=new OntologyRepository(local);
  const app=await createApp(local,{objectStore:memoryObjectStore().store,recognitionAnalyzer:async task=>({candidates:[{id:'candidate-one',kind:'object',definition:{id:'workflow-object',key:'workflow_object',name:'设备',parentId:'',identifier:'编码',description:'待确认',lifecycle:[],semanticRefs:[],properties:[]},evidence:[{fileId:task.files[0].id,sha256:task.files[0].sha256,location:{kind:'table',sheet:'CSV',rowStart:1,rowEnd:1,columnStart:1,columnEnd:2},quote:'设备\t编码',kind:'inference',explanation:'来自表头。'}],rationale:'文件建议',questions:[]}],questions:[],execution:{provider:'test',model:'test',runId:randomUUID()}})});

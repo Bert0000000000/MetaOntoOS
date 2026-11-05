@@ -8,7 +8,7 @@ import {readConfig} from '../src/config.ts';
 import {providerFixture} from './identity-provider-fixture.ts';
 test('HTTP login binds real verified account to each business call and logout cannot fall back to the host owner',async()=>{
   const provider=await providerFixture(),bootstrapToken=randomUUID(),password='HTTP-Fixture-Password-729!';
-  const config={...await readConfig(),workspaceId:'test-account-http-'+randomUUID(),webOrigin:'http://127.0.0.1:3103',auth:{url:provider.url,anonKey:'fixture-anon-key',serviceRoleKey:'fixture-service-key',bootstrapEmail:'admin@example.test',bootstrapTokenHash:createHash('sha256').update(bootstrapToken).digest('hex')}};
+  const config={...await readConfig(),legacyModeling:{mode:'writable' as const},workspaceId:'test-account-http-'+randomUUID(),webOrigin:'http://127.0.0.1:3103',auth:{url:provider.url,anonKey:'fixture-anon-key',serviceRoleKey:'fixture-service-key',bootstrapEmail:'admin@example.test',bootstrapTokenHash:createHash('sha256').update(bootstrapToken).digest('hex')}};
   const app=await createApp(config),server=app.getHttpAdapter().getInstance();
   const call=(method:'GET'|'POST'|'PUT',url:string,payload?:Record<string,unknown>,cookie?:string,origin=config.webOrigin)=>server.inject({method,url,payload,headers:{authorization:'Bearer '+config.apiToken,origin,...(cookie?{cookie}:{}),'x-operator-id':config.operatorId}});
   try {
@@ -91,7 +91,7 @@ test('accounts GET coalesces only pending valid-cookie verification and rechecks
  assert.equal(process.env.METAONTOOS_ACCEPTANCE_MUTATIONS,'true');
  const {randomBytes}=await import('node:crypto'),{SharedRepository}=await import('../src/shared/repository.ts'),{IdentityService}=await import('../src/identity/service.ts');
  const provider=await providerFixture(),bootstrapToken=randomUUID(),password='HTTP-Fixture-Password-729!';
- const config={...await readConfig(),vaultKey:randomBytes(32).toString('base64url'),workspaceId:'test-account-coalesce-'+randomUUID(),webOrigin:'http://127.0.0.1:3103',auth:{url:provider.url,anonKey:'fixture-anon-key',serviceRoleKey:'fixture-service-key',bootstrapEmail:'admin@example.test',bootstrapTokenHash:createHash('sha256').update(bootstrapToken).digest('hex')}};
+ const config={...await readConfig(),legacyModeling:{mode:'writable' as const},vaultKey:randomBytes(32).toString('base64url'),workspaceId:'test-account-coalesce-'+randomUUID(),webOrigin:'http://127.0.0.1:3103',auth:{url:provider.url,anonKey:'fixture-anon-key',serviceRoleKey:'fixture-service-key',bootstrapEmail:'admin@example.test',bootstrapTokenHash:createHash('sha256').update(bootstrapToken).digest('hex')}};
  const app=await createApp(config),server=app.getHttpAdapter().getInstance(),shared=new SharedRepository(config),identity=new IdentityService(config),admin=postgres(JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8')).databaseUrl,{max:1,onnotice:()=>{}});
  const read=(cookie?:string)=>server.inject({method:'GET',url:'/api/auth/accounts',headers:{authorization:'Bearer '+config.apiToken,...(cookie?{cookie}:{})}});
  const wait=async(check:()=>boolean)=>{for(let i=0;i<200&&!check();i++)await new Promise(r=>setTimeout(r,5));assert.ok(check(),'fixture barrier reached');};

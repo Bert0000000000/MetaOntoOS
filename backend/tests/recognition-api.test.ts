@@ -21,7 +21,7 @@ const fakeStore=new ObjectStore({origin:'https://store.test',serviceKey:'k',buck
 }) as any);
 const originalKey=(scope:string,base64:string)=>`${scope}/${createHash('sha256').update(Buffer.from(base64,'base64')).digest('hex')}`;
 
-const config=await readConfig(),adminConfig=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8'));
+const config={...await readConfig(),legacyModeling:{mode:'writable' as const}},adminConfig=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8'));
 const upload={entry:'upload',files:[{name:'设备.csv',base64:Buffer.from('设备,编码\n泵,A\n电机,B').toString('base64')}]};
 const candidateResult=(task:RecognitionTask):RecognitionAnalysisResult=>({candidates:[{id:'object-candidate',kind:'object',definition:{id:'new-equipment',key:'equipment',name:'设备',parentId:'',identifier:'待确认的设备身份',description:'文件推断',lifecycle:['active'],semanticRefs:[],properties:[]},evidence:[{fileId:task.files[0].id,sha256:task.files[0].sha256,location:{kind:'table',sheet:'CSV',rowStart:1,rowEnd:1,columnStart:1,columnEnd:2},quote:'设备\t编码',kind:'inference',explanation:'文件表头提示设备定义，需要业务确认。'}],rationale:'受控测试分析器结果',questions:['编码是否唯一？']}],questions:[],execution:{provider:'injected-test',model:'controlled-test',runId:randomUUID()}});
 

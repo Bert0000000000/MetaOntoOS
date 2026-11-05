@@ -24,7 +24,7 @@ const {personalApplicationTools}=await import(new URL('../../integrations/dsh-wo
 const dedicatedTest=process.env.NODE_ENV==='test'&&/^metaontoos_personal_ai_[a-f0-9]{10}$/.test(process.env.METAONTOOS_TEST_DATABASE_NAME??'');
 test('sequential two-field actions reconcile full CAS state through HTTP and actual broker tools',{skip: !dedicatedTest},async t=>{
  assert.equal(process.env.METAONTOOS_ACCEPTANCE_MUTATIONS,'true');assert.equal(process.env.NODE_ENV,'test');
- const saved=await readConfig(),adminSaved=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8'));
+ const saved={...await readConfig(),legacyModeling:{mode:'writable' as const}},adminSaved=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8'));
  assert.match(process.env.METAONTOOS_TEST_DATABASE_NAME??'',/^metaontoos_personal_ai_[a-f0-9]{10}$/);
  for(const url of [saved.databaseUrl,adminSaved.databaseUrl])assert.equal(new URL(url).pathname,'/'+process.env.METAONTOOS_TEST_DATABASE_NAME);
  const provider=await providerFixture(),bootstrapToken=randomUUID(),password='Application-Merged-Fixture-729!';

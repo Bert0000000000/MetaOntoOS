@@ -6,7 +6,7 @@ import postgres from 'postgres';
 import { readConfig } from '../src/config.ts';
 import { OntologyRepository } from '../src/ontology/repository.ts';
 import { emptyModel, type ObjectCreationDraft } from '../src/ontology/domain.ts';
-const config=await readConfig(),adminConfig=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8'));
+const config={...await readConfig(),legacyModeling:{mode:'writable' as const}},adminConfig=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8'));
 const admin=postgres(adminConfig.databaseUrl,{max:1,onnotice:()=>{}});
 const counts=async()=> {
   const core=(await admin`SELECT (SELECT count(*) FROM metaontoos_ontology.workspaces) as workspaces,(SELECT count(*) FROM metaontoos_ontology.drafts) as drafts,(SELECT count(*) FROM metaontoos_ontology.objects) as objects`)[0];
