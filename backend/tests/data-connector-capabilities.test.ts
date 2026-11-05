@@ -13,9 +13,12 @@ test('every connector declares all operations explicitly and undeclared write se
   }
   const http=catalog.items.find(item=>item.type==='http-json')!,postgres=catalog.items.find(item=>item.type==='postgresql')!,file=catalog.items.find(item=>item.type==='file')!;
   assert.deepEqual({...http.operations},{spec:true,check:true,discover:true,read:true,incremental:false,delete:false,upsert:false,write:false});
-  assert.deepEqual({...postgres.operations},{spec:true,check:true,discover:true,read:true,incremental:false,delete:false,upsert:false,write:false});
+  assert.deepEqual({...postgres.operations},{spec:true,check:true,discover:true,read:true,incremental:true,delete:false,upsert:false,write:false});
   assert.equal(file.operations.check,false);assert.equal(file.operations.read,true);assert.equal(file.operations.write,false);
   assert.equal(http.pagination,'configurable');assert.equal(postgres.pagination,'keyset');assert.equal(file.pagination,'none');
+  // Incremental is explicitly watermark-only and never claims source delete detection.
+  assert.equal(postgres.incrementalMode,'watermark');assert.equal(postgres.deleteDetection,'none');
+  assert.equal(http.incrementalMode,undefined);assert.equal(http.deleteDetection,undefined);
   assert.equal(postgres.limits.pageSizeMax,500);assert.equal(postgres.limits.maxRows,2000);
 });
 

@@ -14,6 +14,10 @@ export interface DataConnectorCapability {
   operations: Record<DataConnectorOperation, boolean>;
   pagination: 'none' | 'configurable' | 'keyset';
   limits: Record<string, number>;
+  /** Declared only with `incremental: true`; reads advance strictly after a monotonic watermark. */
+  incrementalMode?: 'watermark';
+  /** Declared only with `incremental: true`; source-side deletes are not detected. */
+  deleteDetection?: 'none';
 }
 
 export interface DataConnectorRef {
@@ -45,8 +49,12 @@ const definitions: Record<DataConnectorType, DataConnectorCapability> = {
   postgresql: Object.freeze({
     type: 'postgresql',
     version: 1,
-    operations: operations({spec: true, check: true, discover: true, read: true}),
+    // Incremental reads require a monotonic watermark column and a stable key tuple.
+    // Source-side deletes are not detected: a removed source row stays in the materialized version.
+    operations: operations({spec: true, check: true, discover: true, read: true, incremental: true}),
     pagination: 'keyset',
+    incrementalMode: 'watermark',
+    deleteDetection: 'none',
     limits: Object.freeze({maxPages: 20, maxRows: 2000, maxBytes: 8 * 1024 * 1024, runMs: 60000, pageSizeMax: 500, responseBytes: 2 * 1024 * 1024, connectTimeoutSeconds: 5, statementTimeoutMs: 5000, lockTimeoutMs: 1000, maxTables: 200, maxColumns: 2000, maxFields: 50, maxKeyColumns: 8}),
   }),
 };

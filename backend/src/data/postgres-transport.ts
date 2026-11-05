@@ -4,7 +4,8 @@ import postgres from 'postgres';
 import {DomainError} from '../ontology/domain.ts';
 import type {DataHttpField,DataPostgresConfig,DataPostgresTable} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
 import {approvedDataAddress,canonicalDataAddress,publicDataAddress,type DataNetworkPolicy} from './http-network.ts';
-import {buildPostgresReadQuery,comparablePostgresType,encodePostgresCursor,normalizePostgresRow,postgresPageBytes,validatePostgresConfig} from './postgres-domain.ts';
+import {buildPostgresReadQuery,comparablePostgresType,decodePostgresCursor,encodePostgresCursor,normalizePostgresRow,postgresPageBytes,validatePostgresConfig} from './postgres-domain.ts';
+import {buildPostgresIncrementalQuery} from './postgres-incremental.ts';
 
 const CONNECT_TIMEOUT_SECONDS=5,STATEMENT_TIMEOUT_MS=5000,LOCK_TIMEOUT_MS=1000,MAX_DISCOVERED_COLUMNS=2000,MAX_DISCOVERED_TABLES=200,MAX_PAGE_BYTES=2*1024*1024;
 type Address={address:string;family:number};
@@ -174,5 +175,60 @@ export async function readPostgresPage(input:PostgresReadInput):Promise<Postgres
     const bytes=postgresPageBytes(records);
     if(bytes>MAX_PAGE_BYTES)throw failure('DATA_POSTGRES_RESPONSE_TOO_LARGE','数据库单页结果超过两 MiB，请缩小每页行数。',422);
     return {records,nextCursor,done,bytes};
+  });
+}
+
+export interface PostgresIncrementalReadInput {
+  config:DataPostgresConfig;policy?:DataNetworkPolicy;
+  table:{schema:string;table:string};columns:string[];pageSize:number;
+  watermark:{name:string;udtName:string};orderKeys:{name:string;udtName:string}[];
+  start:{lastValue:string|number;lastKey:(string|number|boolean)[]|null};
+  position:{index:number;cursor:string|null};
+  secret?:string;beforeSend?:()=>Promise<string|undefined>;signal:AbortSignal;
+}
+export interface PostgresIncrementalPage extends PostgresPage {
+  /** Last included row's watermark tuple, always as PostgreSQL text so dates never cross the Node time zone. */
+  incremental:{lastValue:string;lastKey:string[]}|null;
+}
+
+/**
+ * One bounded watermark page: rows strictly after the committed checkpoint (or at/after the
+ * configured initial value on the first run). Order is `watermark, remaining key columns`.
+ */
+export async function readPostgresIncrementalPage(input:PostgresIncrementalReadInput):Promise<PostgresIncrementalPage>{
+  if(input.signal.aborted)throw cancelled();
+  const config=validatePostgresConfig(input.config);
+  if(!Number.isSafeInteger(input.position.index)||input.position.index<0||input.position.cursor!==null&&(typeof input.position.cursor!=='string'||!input.position.cursor||input.position.cursor.length>2048))throw failure('INVALID_DATA_POSTGRES_POSITION','数据库读取位置无效。',422);
+  if(!Number.isSafeInteger(input.pageSize)||input.pageSize<1||input.pageSize>500)throw failure('INVALID_DATA_POSTGRES_POSITION','数据库每页行数无效。',422);
+  if(!Array.isArray(input.columns)||!input.columns.length)throw failure('INVALID_DATA_POSTGRES_POSITION','数据库读取列无效。',422);
+  if(!Array.isArray(input.orderKeys)||input.orderKeys.length>7)throw failure('INVALID_DATA_POSTGRES_POSITION','数据库增量排序键无效。',422);
+  const width=1+input.orderKeys.length;
+  const position=input.position.cursor!==null
+    ?{mode:'after' as const,values:decodePostgresCursor(input.position.cursor,width)}
+    :input.start.lastKey!==null&&input.start.lastKey!==undefined
+      ?{mode:'after' as const,values:[input.start.lastValue,...input.start.lastKey]}
+      :{mode:'start' as const,value:input.start.lastValue};
+  const query=buildPostgresIncrementalQuery({schema:input.table.schema,table:input.table.table,columns:input.columns,watermark:input.watermark,orderKeys:input.orderKeys,position,limit:input.pageSize+1});
+  const resolved=input.beforeSend?await input.beforeSend():input.secret;
+  if(input.signal.aborted)throw cancelled();
+  const secret=credential(resolved);
+  return withClient(config,input.policy,secret,input.signal,async sql=>{
+    const result=await sql.unsafe(query.text,query.params as never[]);
+    const done=result.length<=input.pageSize;
+    const normalized=result.slice(0,input.pageSize).map(normalizePostgresRow);
+    const last=normalized.at(-1);
+    let incremental:{lastValue:string;lastKey:string[]}|null=null;
+    if(last){
+      const lastValue=last[query.aliases.watermark],lastKey=query.aliases.keys.map(alias=>last[alias]);
+      if(typeof lastValue!=='string'||!lastValue||lastKey.some(value=>typeof value!=='string'||!value))throw failure('DATA_INCREMENTAL_VALUE_MISSING','增量水位列或对照键返回了空值，无法保存检查点。',422);
+      incremental={lastValue,lastKey:lastKey as string[]};
+    }
+    const aliases=new Set([query.aliases.watermark,...query.aliases.keys]);
+    const records=normalized.map(record=>{for(const alias of aliases)delete record[alias];return record;});
+    const nextCursor=!done&&incremental!==null?encodePostgresCursor([incremental.lastValue,...incremental.lastKey]):null;
+    if(!done&&incremental===null)throw failure('DATA_INCREMENTAL_VALUE_MISSING','增量分页缺少可保存的水位值。',422);
+    const bytes=postgresPageBytes(records);
+    if(bytes>MAX_PAGE_BYTES)throw failure('DATA_POSTGRES_RESPONSE_TOO_LARGE','数据库单页结果超过两 MiB，请缩小每页行数。',422);
+    return {records,nextCursor,done,bytes,incremental};
   });
 }

@@ -1,6 +1,6 @@
 # 数据中心能力补全与生产就绪迭代计划
 
-日期：2026-11-03（更新至 2026-11-05）。状态：**R0a/R0b/R0b2 已合并；R2a/R2b 已上线生产（`6bf19bbe`）；2026-10-27 走查修复已全部合并 main（12 已修复/3 部分/7 未决）；R2c（增量与漂移）开发中。⚠️ GitHub Actions 因私有仓库账单/支出上限停摆，新 CI 无法启动，需恢复 Billing & plans 后才能继续合入。**
+日期：2026-11-03（更新至 2026-11-05）。状态：**R0a/R0b/R0b2 已合并；R2a/R2b 已上线生产（`6bf19bbe`）；2026-10-27 走查修复已全部合并 main（12 已修复/3 部分/7 未决）；R2c（增量与漂移）实现完成、本地验证通过，待 PR。⚠️ GitHub Actions 因私有仓库账单/支出上限停摆，新 CI 无法启动，需恢复 Billing & plans 后才能继续合入。**
 依据：[目标差距分析](../discussions/2026-11-03-data-center-gap-analysis.md)、[功能架构 DATA-01–09](../architecture/functional-architecture-v0.1.md)、[目标数据库架构 0.2](../specs/2026-10-21-ontology-first-database-design.md)、[数据层目标迭代计划](2026-10-30-data-layer-target-iterations.md)、[生产 P0 清单](2026-11-03-data-center-production-p0.md)、[行业基线](../research/2026-11-03-data-platform-landscape.md)。
 执行方式：Claude Code 按轮次开发，Lead 复核每轮证据；跨轮次不并行改同一文件。
 
@@ -31,7 +31,7 @@
 | **R0b2** | 后续 CI 步骤稳定化（recognition-acceptance 等） | — | D6 | R0b | **完成（main CI 全绿）** |
 | **R0c** | 合并 + 最新 main 上生产 | — | D6 | R0b2 + 用户批准 | **待发布批准** |
 | **R1** | 生产基线：备份/回滚/可观测/权限/延迟 | — | D3/D4/D5/D6 | E6/E10/E11/E12（部分可在前） | 待 R0c |
-| **R2** | 数据集成纵深：连接器/增量/漂移 | DATA-01/02/03 | — | 无（真实源 UAT 需 E7） | **进行中**：R2a/R2b 已上线；R2c（T2.3 增量 + T2.4 漂移）开发中 |
+| **R2** | 数据集成纵深：连接器/增量/漂移 | DATA-01/02/03 | — | 无（真实源 UAT 需 E7） | **进行中**：R2a/R2b 已上线；R2c（T2.3 增量 + T2.4 漂移）实现完成待 PR |
 | **R3** | 治理与契约：质量/契约/SLO/影响分析 | DATA-07/09.03 | — | R2 | 待 R2 |
 | **R4** | 运算与服务：计算定义/指标语义层/服务发布 | DATA-04/06.04 | — | R3 | 待 R3 |
 | **R5** | 平台记录与源操作 | DATA-05/08 | — | R4（与应用中心协同） | 待 R4 |
@@ -446,12 +446,24 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 - 生产核对：`/_metaontoos/release.json` = `6bf19bbe`、官网 `/` 与 `/login` 200、`ci_client.py --verify-public` 通过。
 - 边界：PostgreSQL 增量/删除/写入/结构漂移尚未实现；生产无嵌入模型、真实 UAT 与 G5 迁移仍未做。
 
-### R2c（2026-11-05，开发中）
+### R2c（2026-11-05，实现完成，待 PR / CI 待账单恢复）
 
-**目标：** T2.3 增量同步（watermark/检查点，重复提交不重复累计）+ T2.4 结构漂移检测与影响报告（DATA-02.04）。
-**写范围：** `backend/src/data/integration-*.ts`、`backend/src/data/postgres-transport.ts`、`backend/src/data/postgres-domain.ts`、`backend/src/data/connector-capabilities.ts`、`backend/tests/data-*.test.ts`；前端仅契约/服务的最小改动（UI 下一轮）。**不加迁移**，增量状态与漂移报告放入既有 dataset/run payload JSON。
-**边界：** 删除语义仍不开放（能力声明 delete=false）；不做定时调度（T2.6 后续）；不在真实生产源上执行。
-**验收（本地）：** 增量运行两次不重复累计、检查点恢复、漂移报告可定位受影响列、单测 + 真实 PG 临时 schema 用例；CI 恢复后跑 PR 门禁。
+**分支：** `feat/data-connector-r2c`（基线 `main` = `a8614261`，即 `2bccbe49` 之后的仅文档提交）。范围：T2.3 增量同步 + T2.4 结构漂移检测与影响报告（DATA-02.04）；**不加迁移**，增量状态、结构基线与漂移报告放入既有 dataset/run payload JSON；前端仅契约/服务最小改动（无 UI）。
+
+**实现：**
+- `postgresql` 能力矩阵 `incremental: true`，显式 `incrementalMode: 'watermark'`、`deleteDetection: 'none'`；`delete/upsert/write` 仍 false。旧来源持久化快照保持 false，需重新保存来源。
+- 数据集可选 `incremental:{column,kind,initialValue,tieBreaker}`：按已发现结构校验（存在、非空、类型匹配、`tieBreaker` 是主键列），只允许 PG copy 数据集；保存在 `integration_datasets.payload`，与服务端 `schema`/`checkpoint` 同 JSON。
+- `readPostgresIncrementalPage`：`(watermark, key...) > (lastValue, lastKey...)` 有界分页；水位/键以 `::text` 别名读出、`$n::text::<udt>` 回投，避免日期时区往返偏移。
+- 运行生命周期：检查点与 `current_run_id/current_count` 同一事务提交；失败/取消不推进；`requestId` 幂等；同一数据集单运行约束沿用；增量运行只存 delta，`rows()` 沿 `baseRunId` 链读取历史行；可用版本在运行期间变化时拒绝提交。
+- 结构漂移：每次 PG 同步先重新 discover，与数据集固定基线 diff；主键/增量列/选中列删除或类型变化、表消失始终阻断；其他删除/类型变化/新增非空列需 `acknowledgeDrift:true`；仅新增可空列放行。阻断返回 `SCHEMA_DRIFT_BLOCKING`，报告存 `run.drift` 并由 `GET /runs/:id`、`GET /datasets/:id` 回显。
+
+**验证（真实运行）：**
+- 真实 PG 临时 schema/角色：`tests/data-postgres-incremental.test.ts` 10/10（首次/二次/零新增、重复 requestId、更新行拒绝、四种漂移阻断/放行、删除不检测、主键/水位关键漂移即使确认也阻断）。
+- `npm run typecheck --prefix backend` 0 error；`npm test --prefix backend` 380 tests / 363 pass，17 fail 全为既有环境守卫；transport+capabilities 10/10；postgres integration 4/4；data-integration-repository 17/17（一次既有的租约恢复时序抖动，复跑通过）。
+- 前端 typecheck 0、工作台测试 567/567、build 通过；宿主 typecheck 0、宿主测试 568 pass / 1 skip / 0 fail。
+- CI 未运行（GitHub Actions 账单停摆），PR 门禁待恢复。
+
+**边界：** 删除未检测（`delete:false`）；不做 upsert（已物化行再次出现以 `DATA_SOURCE_KEY_DUPLICATE` 失败）；要求水位单调，晚到行不重读；增量列非空；在既有全量数据集上启用增量会从 `initialValue` 重新建立基线；不做定时调度（T2.6）与 UI；未在真实生产源/客户库验证。详见 `docs/development/2026-11-05-data-connector-r2c.md`。
 
 ### CI 停摆记录（2026-11-05）
 

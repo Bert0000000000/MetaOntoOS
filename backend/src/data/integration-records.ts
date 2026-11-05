@@ -1,6 +1,6 @@
 import {createHash,randomBytes} from 'node:crypto';
 import {DomainError} from '../ontology/domain.ts';
-import type {DataConnectorCapability,DataConnectorRef,DataDataset,DataDatasetInput,DataHttpSource,DataHttpSourceInput,DataHttpField,DataIntegrationRun,DataPostgresCheck,DataPostgresSelection,DataPostgresSource,DataPostgresSourceInput,DataSourceCheck} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
+import type {DataConnectorCapability,DataConnectorRef,DataDataset,DataDatasetInput,DataDatasetSchema,DataHttpSource,DataHttpSourceInput,DataHttpField,DataIncrementalCheckpoint,DataIncrementalConfig,DataIntegrationRun,DataPostgresCheck,DataPostgresSelection,DataPostgresSource,DataPostgresSourceInput,DataSchemaDriftReport,DataSourceCheck} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
 import type {DataColumn} from '../../../frontend/packages/workbench/src/contracts/data.ts';
 import {connectorRef,sourceCapability,sourceConnectorType} from './connector-capabilities.ts';
 
@@ -17,15 +17,34 @@ export function integrationDatasetId(value:unknown):string{if(typeof value!=='st
 export function integrationRevision(value:unknown):number{if(!Number.isSafeInteger(value)||Number(value)<0)integrationInvalid('修订号格式无效。');return Number(value);}
 export type SourcePayload=(DataHttpSourceInput|DataPostgresSourceInput)&{check?:DataSourceCheck|DataPostgresCheck|null;connector?:DataConnectorRef;capabilities?:DataConnectorCapability};
 export interface SourceRow {id:string;revision:string|number;payload:SourcePayload;created_at:Date|string;updated_at:Date|string;creation_fingerprint?:string}
-export interface DatasetRow {id:string;source_id:string;revision:string|number;payload:DataDatasetInput;current_run_id:string|null;last_query_run_id:string|null;current_count:number;current_columns:DataColumn[];created_at:Date|string;updated_at:Date|string;source_name?:string;creation_fingerprint?:string}
-export interface RunSnapshot {source:DataHttpSource|DataPostgresSource;fields:DataHttpField[];mode:'copy'|'live';columns:DataColumn[];actorId:string;postgres?:DataPostgresSelection}
-export interface RunRow {id:string;dataset_id:string;request_id:string;request_fingerprint:string;revision:string|number;kind:'sync'|'query';status:DataIntegrationRun['status'];actor_id:string;source_revision:string|number;dataset_revision:string|number;credential_version:string|number|null;snapshot:RunSnapshot;checkpoint:{index:number;cursor:string|null;seenCursors:string[];columns:DataColumn[];done?:boolean};attempt:number;page_count:number;row_count:number;total_bytes:number;response_bytes:number;elapsed_ms:number;complete:boolean;error:DataIntegrationRun['error'];resumable:boolean;cancel_requested:boolean;started_at:Date|string;finished_at:Date|string|null;lease_owner:string;lease_until:Date|string;attempt_deadline:Date|string}
+/** Server-owned `schema` and `checkpoint` live in the same payload JSON (no migration). */
+export type DatasetPayload=DataDatasetInput&{schema?:DataDatasetSchema;checkpoint?:DataIncrementalCheckpoint};
+export interface DatasetRow {id:string;source_id:string;revision:string|number;payload:DatasetPayload;current_run_id:string|null;last_query_run_id:string|null;current_count:number;current_columns:DataColumn[];created_at:Date|string;updated_at:Date|string;source_name?:string;creation_fingerprint?:string}
+export interface RunIncremental {
+  config:DataIncrementalConfig;
+  watermark:{name:string;udtName:string};
+  orderKeys:{name:string;udtName:string}[];
+  from:DataIncrementalCheckpoint;
+  baseRunId:string|null;
+  baseRows:number;
+}
+export interface RunSnapshot {source:DataHttpSource|DataPostgresSource;fields:DataHttpField[];mode:'copy'|'live';columns:DataColumn[];actorId:string;postgres?:DataPostgresSelection;incremental?:RunIncremental;postgresSchema?:DataDatasetSchema;acknowledgeDrift?:boolean}
+export interface RunIncrementalEvidence {from:DataIncrementalCheckpoint;to:DataIncrementalCheckpoint|null;rows:number;checkpoint:DataIncrementalCheckpoint|null;cursor:string|null}
+export interface RunCheckpoint {index:number;cursor:string|null;seenCursors:string[];columns:DataColumn[];done?:boolean;baseRunId?:string|null;baseRows?:number;createdAgainstRunId?:string|null;incremental?:RunIncrementalEvidence;drift?:DataSchemaDriftReport}
+export interface RunRow {id:string;dataset_id:string;request_id:string;request_fingerprint:string;revision:string|number;kind:'sync'|'query';status:DataIntegrationRun['status'];actor_id:string;source_revision:string|number;dataset_revision:string|number;credential_version:string|number|null;snapshot:RunSnapshot;checkpoint:RunCheckpoint;attempt:number;page_count:number;row_count:number;total_bytes:number;response_bytes:number;elapsed_ms:number;complete:boolean;error:DataIntegrationRun['error'];resumable:boolean;cancel_requested:boolean;started_at:Date|string;finished_at:Date|string|null;lease_owner:string;lease_until:Date|string;attempt_deadline:Date|string}
 export function sourceView(row:SourceRow):DataHttpSource|DataPostgresSource{
   const connector=connectorRef(row.payload),capabilities=sourceCapability(row.payload),base={...row.payload,id:row.id,revision:Number(row.revision),createdAt:new Date(row.created_at).toISOString(),updatedAt:new Date(row.updated_at).toISOString(),connector,capabilities,check:row.payload.check??null};
   return (sourceConnectorType(row.payload)==='postgresql'?base:{...base,connector:{type:'http-json',version:connector.version},check:row.payload.check??null}) as DataHttpSource|DataPostgresSource;
 }
 export const datasetView=(row:DatasetRow):DataDataset=>({...row.payload,id:row.id,revision:Number(row.revision),sourceName:row.source_name??'',currentRunId:row.current_run_id,lastQueryRunId:row.last_query_run_id,createdAt:new Date(row.created_at).toISOString(),updatedAt:new Date(row.updated_at).toISOString()});
-export const runView=(row:RunRow):DataIntegrationRun=>({id:row.id,datasetId:row.dataset_id,requestId:row.request_id,revision:Number(row.revision),kind:row.kind,status:row.status,attempt:row.attempt,sourceRevision:Number(row.source_revision),datasetRevision:Number(row.dataset_revision),credentialVersion:row.credential_version===null?null:Number(row.credential_version),startedAt:new Date(row.started_at).toISOString(),finishedAt:row.finished_at?new Date(row.finished_at).toISOString():null,pageCount:row.page_count,rowCount:row.row_count,complete:row.complete,error:row.error,canResume:row.resumable&&['failed','interrupted'].includes(row.status)&&row.attempt<integrationLimits.attempts});
+export const runView=(row:RunRow):DataIntegrationRun=>({
+ id:row.id,datasetId:row.dataset_id,requestId:row.request_id,revision:Number(row.revision),kind:row.kind,status:row.status,attempt:row.attempt,
+ sourceRevision:Number(row.source_revision),datasetRevision:Number(row.dataset_revision),credentialVersion:row.credential_version===null?null:Number(row.credential_version),
+ startedAt:new Date(row.started_at).toISOString(),finishedAt:row.finished_at?new Date(row.finished_at).toISOString():null,pageCount:row.page_count,rowCount:row.row_count,complete:row.complete,error:row.error,
+ canResume:row.resumable&&['failed','interrupted'].includes(row.status)&&row.attempt<integrationLimits.attempts,
+ ...(row.checkpoint.incremental?{incremental:{from:row.checkpoint.incremental.from,to:row.checkpoint.incremental.to,rows:row.checkpoint.incremental.rows,checkpoint:row.checkpoint.incremental.checkpoint}}:{}),
+ ...(row.checkpoint.drift?{drift:row.checkpoint.drift}:{}),
+});
 
 export interface ScheduleDataset {id:string;name:string;intervalMinutes:number;lastSuccessAt:string|null}
 /** Pure due-time computation: the scheduler itself is external and calls the idempotent startRun. */

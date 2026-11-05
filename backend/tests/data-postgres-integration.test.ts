@@ -40,7 +40,7 @@ test('a real PostgreSQL source becomes a checked dataset, an immutable run versi
 
   const input={name:'PG 订单',description:'只读数据库来源',status:'active' as const,connector:{type:'postgresql' as const,version:1},config:{host:'127.0.0.1',port:56422,database:'postgres',schema,user:role,auth:{kind:'password' as const,credentialRef:'pg-key'},tls:{mode:'disable' as const}}};
   const source=await service.createPostgresSource!({...input,requestId:randomUUID()});
-  assert.equal(source.connector.type,'postgresql');assert.equal(source.capabilities.operations.read,true);assert.equal(source.capabilities.operations.incremental,false);assert.equal(source.capabilities.operations.delete,false);assert.equal(source.capabilities.operations.upsert,false);assert.equal(source.capabilities.operations.write,false);
+  assert.equal(source.connector.type,'postgresql');assert.equal(source.capabilities.operations.read,true);assert.equal(source.capabilities.operations.incremental,true);assert.equal(source.capabilities.incrementalMode,'watermark');assert.equal(source.capabilities.operations.delete,false);assert.equal(source.capabilities.operations.upsert,false);assert.equal(source.capabilities.operations.write,false);
   assert.deepEqual((await service.connectors!()).items.map(item=>item.type),['file','http-json','postgresql']);
   assert.equal((await service.sources()).items.length,0,'PostgreSQL sources stay out of the HTTP-oriented list');
   assert.deepEqual((await service.postgresSources!()).items.map(item=>item.id),[source.id]);
