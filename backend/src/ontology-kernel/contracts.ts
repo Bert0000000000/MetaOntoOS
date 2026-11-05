@@ -58,6 +58,12 @@ export interface KernelTransaction {
   getObjects?(objectIds:string[]):Promise<ObjectRecord[]>;
   appendObjects?(records:ObjectRecord[]):Promise<void>;
   getObject(objectId:string,revision?:number):Promise<ObjectRecord|null>;
+  /**
+   * Optional history browse used by platform record maintenance. Returns revision numbers newest
+   * first, bounded by the caller (≤50). Adapters that cannot browse history omit it; the service
+   * then reports HISTORY_UNAVAILABLE instead of inventing versions.
+   */
+  objectRevisionIds?(objectId:string,limit:number):Promise<number[]>;
   appendObject(record:ObjectRecord):Promise<void>;
   getRelation(relationId:string,revision?:number):Promise<RelationRecord|null>;
   appendRelation(record:RelationRecord):Promise<void>;
