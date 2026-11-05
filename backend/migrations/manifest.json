@@ -276,6 +276,12 @@
       "groups": [
         "data"
       ]
+    },
+    {
+      "name": "0043_notifications.sql",
+      "groups": [
+        "data"
+      ]
     }
   ]
 }
