@@ -25,6 +25,7 @@ const METRICS = new Set([
   'metaontoos_data_run_duration_seconds',
   'metaontoos_data_rows_ingested_total',
   'metaontoos_data_schema_drift_total',
+  'metaontoos_data_slo_breaches_total',
   'metaontoos_data_incremental_lag_seconds',
   'metaontoos_auth_failures_total',
   'metaontoos_metrics_series_dropped_total',
@@ -32,7 +33,7 @@ const METRICS = new Set([
 const baseMetric = (name: string) => name.replace(/_(?:bucket|sum|count)$/, '');
 const REQUIRED = [
   'MetaOntoOSApiDown', 'MetaOntoOSHealthStale', 'MetaOntoOSHigh5xxRate', 'MetaOntoOSHighLatencyP95',
-  'MetaOntoOSDataSyncFailing', 'MetaOntoOSIncrementalLagHigh', 'MetaOntoOSSchemaDriftBlocking',
+  'MetaOntoOSDataSyncFailing', 'MetaOntoOSIncrementalLagHigh', 'MetaOntoOSSchemaDriftBlocking', 'MetaOntoOSDataSloBreach',
   'MetaOntoOSAuthFailureSpike', 'MetaOntoOSCredentialLikelyInvalid',
 ];
 

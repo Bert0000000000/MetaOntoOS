@@ -8,6 +8,7 @@ import {
   recordHealthSuccess,
   recordRequest,
   recordSchemaDrift,
+  recordSloBreach,
   renderMetrics,
   resetMetricsForTest,
   startRequest,
@@ -134,6 +135,18 @@ test('data run metrics use only bounded connector and terminal status labels',()
   assert.equal(sample(text,'metaontoos_data_incremental_lag_seconds_count'),1);
   assert.ok(!text.includes('mysql'));
   assert.ok(!text.includes('status="pending"'));
+});
+
+test('SLO breach counters use only the four closed metric kinds',()=>{
+  resetMetricsForTest();
+  recordSloBreach('freshness');recordSloBreach('volume');recordSloBreach('volume');recordSloBreach('bogus');recordSloBreach('schema');
+  const text=renderMetrics();
+  assert.equal(sample(text,'metaontoos_data_slo_breaches_total{kind="freshness"}'),1);
+  assert.equal(sample(text,'metaontoos_data_slo_breaches_total{kind="volume"}'),2);
+  assert.equal(sample(text,'metaontoos_data_slo_breaches_total{kind="schema"}'),1);
+  assert.ok(!text.includes('bogus'));
+  assert.ok(!text.includes('kind="quality"'),'only evaluated fail entries are exported');
+  assert.equal(body(text).filter(line=>line.startsWith('metaontoos_data_slo_breaches_total{')).length,3);
 });
 
 test('drift and authentication labels are closed enums',()=>{

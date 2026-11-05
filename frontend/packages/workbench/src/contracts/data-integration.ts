@@ -331,6 +331,10 @@ export interface DataIntegrationService {
   runQualityCheck(id:string,input:{revision:number},signal?:AbortSignal):Promise<DataQualityCheckResult>;
   /** Read the stored full evaluation (including bounded issues) without re-evaluating. */
   qualityCheck(id:string,signal?:AbortSignal):Promise<DataQualityCheckResult>;
+  /** Evaluate the configured SLO thresholds against the current state and append bounded history. */
+  runSloEvaluation(id:string,input:{revision:number},signal?:AbortSignal):Promise<DataSloEvaluationResult>;
+  /** Read the latest evaluation and up to 20 stored history entries without re-evaluating. */
+  sloEvaluations(id:string,signal?:AbortSignal):Promise<DataSloEvaluationList>;
   importFiles(input:DataFileImportInput,signal?:AbortSignal):Promise<DataFileImportResult>;
   /** PostgreSQL connector operations are optional for the HTTP-oriented workbench. */
   connectors?(signal?:AbortSignal):Promise<{items:DataConnectorCapability[]}>;
