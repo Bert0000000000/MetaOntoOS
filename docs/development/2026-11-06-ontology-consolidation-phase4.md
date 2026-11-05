@@ -24,6 +24,16 @@
 - **真实门禁（Lead 复跑）**：backend `tsc --noEmit` 0；`legacy-modeling-mode.test.ts` 4/4；一次性库聚焦真库 **72/72 pass**（api、repository、modeling-repository、object-query、object-state、bound-data、application、application-merged-state，`--test-concurrency=1`）；全量 `npm test`：**489 tests / 471 pass / 17 fail / 1 skipped**，17 项与既有环境守卫基线完全一致（无新增失败，新增 8 项通过）；`npm run test:db` 其余文件仍未全量复跑（基线既有失败+环境挂起）。
 - 注意：若私有生产配置显式写了 `legacyModeling:{mode:'writable'}`，新缺省不会覆盖；运维手册需在 Phase 4 发布时明确“默认 retired，回滚才显式 writable”。
 
+## 1.2 回滚演练 R1/R2/R3（隔离证据，commit 待提交）
+
+新增 `backend/tests/ontology-rollback-drill.test.ts`（opt-in：`METAONTOOS_NEO4J_ORIGIN/USER/PASSWORD/NAMESPACE` + `.local/scratch-db2.mjs` 一次性库；拒绝固定 namespace/workspace），把计划 §6.2 的三步回滚做成可复跑证据：
+
+- **R1 只读/退役模式**：`legacyModelingMode({})==='retired'`；`{mode:'readonly'|'retired'}` 下归档读（`repo.load()`）仍返回内核 active 模型，旧用户写命令 410 `LEGACY_MODELING_RETIRED`。
+- **R2 模型版本回退**：隔离 namespace 种 v22/v23 两个 published（v22 active）→ `activateModel` 前向切 v23（指针移动、不产生修订）→ `activateModel` 回 v22：active 回到 v22 且 digest 与种子一致、v23 修订号不变、幂等重放同 receipt；`PlatformKernelService.catalog` 断言 v22 active=true / v23 active=false（消费方读回旧版本）。
+- **R3 PG 快照回滚**：PG 冻结在 revision 22 且快照是 stale model → `restoreSnapshotFromKernel()` 用内核 active 重建 PG snapshot 与 model_history，重复执行幂等；随后**无内核配置**的 `OntologyRepository.load()` 读回 revision 22 与内核模型（对象与内核一致）。
+- **真实运行**：一次性库 + 隔离 namespace `p1-rollback-drill-verify2`，`npx tsx --test --test-concurrency=1 tests/ontology-rollback-drill.test.ts` → **5/5 pass**（seed + R1 + R2 + R3 + wrapper）；结束后一次性库 drop、namespace 清空、固定实例零写零重启。
+- 边界：R2 的“影响分析 BREAKING 清单”仍待模型级影响契约（task-19）接入后补；R3 恢复的是当前 active 模型（历史 release 走只读归档），不重建已冻结的历史快照。
+
 ## 2 真实只读证据（固定实例，未写入）
 
 命令（运行配置自动读取固定实例私有配置，报告不打印凭据）：
@@ -56,7 +66,7 @@ npx tsx backend/scripts/verify-legacy-ontology-archive.ts <manifest>
 ## 3 未完成与边界
 
 1. **退役开关**：缺省 `legacyModeling.mode='retired'` 已实现并测试（§1.1）；但**旧前端页面/service/测试代码删除**（盘点 33+17 清单）与私有生产配置显式检查未执行——旧页面已无产品入口（Phase 3 单一入口），代码清理留 Phase 4 后续。
-2. **回滚演练 R1/R2/R3**：只读归档回滚、`activateModel` 版本回退演练、PG 快照恢复演练均未执行（需隔离环境；R2 已有 Phase 1 E2E 的 activateModel 回退证据可复用，但未形成演练脚本）。
+2. **回滚演练 R1/R2/R3**：已实现可复跑隔离测试并 **5/5 pass**（§1.2）；R2 的模型级影响 BREAKING 清单待 task-19 契约接入后补；生产环境演练未执行（需备份窗口与用户批准）。
 3. **旧读接口关停**：`GET /api/ontology/model`、`POST /modeling/preview`、`/objects/query`、`/lineage` 等仍在（Phase 3 消费方迁移与旧页退役后关闭）；本归档工具不依赖这些接口。
 4. **归档完整性边界**：附件 `original` bytea（≤8MiB/文件）仅导出 object reference，不复制字节；`recognition_data_rows` 解析行不归档（元数据只读），恢复演练需另行确认原始对象存储/数据行可重建方式；归档未包含 `metaontoos_data`/storage 对象内容。
 5. **生产操作**：本工具只在本机固定实例上只读运行过；生产导出/恢复未执行，需用户批准与备份窗口。
