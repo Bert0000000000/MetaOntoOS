@@ -1,12 +1,15 @@
 import React from 'react';
 import type {DataColumn} from '../../contracts/data.ts';
-import type {DataContractChange,DataContractComparison} from '../../contracts/data-integration.ts';
+import type {DataContractChange,DataContractComparison,DataDataset,DataQualityPolicy,DataQualityRuleType} from '../../contracts/data-integration.ts';
+const qualityErrorCodes=new Set(['QUALITY_GATE_FAILED','QUALITY_NOT_EVALUATED','QUALITY_RUN_REQUIRED','QUALITY_RUN_UNAVAILABLE','QUALITY_RUN_STRUCTURE_MISMATCH','QUALITY_RULES_EMPTY','QUALITY_RULES_REQUIRED','QUALITY_REFERENCE_UNAVAILABLE','QUALITY_CHECK_TOO_LARGE']);
 export function integrationError(reason: unknown): string {
   const failure=reason as {status?:number;code?:string};
-  if(failure?.code==='DATA_ORIGIN_NOT_APPROVED')return '该 HTTP 目标尚未获准。请由管理员在数据网络配置中批准目标后重试。';
-  if(failure?.status===401)return '登录已失效，请重新登录。当前输入仍保留。';
-  if(failure?.status===403)return '当前账号没有此操作需要的数据权限，或来源凭据与网络目标未获准。';
-  return reason instanceof Error ? reason.message : '数据集成服务暂不可用，请重试。';
+  let message:string;
+  if(failure?.code==='DATA_ORIGIN_NOT_APPROVED')message='该 HTTP 目标尚未获准。请由管理员在数据网络配置中批准目标后重试。';
+  else if(failure?.status===401)message='登录已失效，请重新登录。当前输入仍保留。';
+  else if(failure?.status===403)message='当前账号没有此操作需要的数据权限，或来源凭据与网络目标未获准。';
+  else message=reason instanceof Error ? reason.message : '数据集成服务暂不可用，请重试。';
+  return failure?.code&&qualityErrorCodes.has(failure.code)&&!message.includes(failure.code)?message+'（'+failure.code+'）':message;
 }
 /** A breaking contract error is the only failure that offers an explicit approval action. */
 export function breakingContractMessage(reason: unknown): string|undefined {
@@ -23,6 +26,22 @@ export function contractChangeText(change:DataContractChange):string {
 export function contractSummary(check:DataContractComparison|undefined):string {
   if(!check)return '尚未比较';
   return contractResultLabel(check.result)+(check.changes.length?' · '+check.changes.length+' 项变更':'');
+}
+export const qualityRuleTypeLabel=(type:DataQualityRuleType):string=>({
+  missing:'必填',duplicate:'重复记录',format:'格式',range:'范围',unique:'唯一',reference:'引用完整性',
+} as Record<string,string>)[type]??type;
+export const qualityStatusLabel=(status:string):string=>({passed:'通过',failed:'未通过',warning:'提醒',pending:'未评估'} as Record<string,string>)[status]??status;
+export const qualityPolicyLabel=(policy:DataQualityPolicy|undefined):string=>({off:'关闭',warn:'提醒（不阻断）',block:'阻断同步'} as Record<string,string>)[policy??'off']??'关闭';
+/** Contract ids are JSON Pointers for HTTP datasets and column names for PostgreSQL datasets. */
+export function qualityColumnLabel(dataset:Pick<DataDataset,'fields'|'postgres'>,id:string):string {
+  if(dataset.postgres)return dataset.fields.find(field=>field.path.slice(1)===id)?.name??id;
+  if(id==='(root)')return dataset.fields.find(field=>field.path==='')?.name??'根值';
+  return dataset.fields.find(field=>field.path===id)?.name??id;
+}
+/** Quality failures keep the stable server error code visible next to the human message. */
+export function qualityErrorMessage(reason:unknown):string {
+  const code=(reason as {code?:string})?.code,message=integrationError(reason);
+  return code&&!message.includes(code)?message+'（'+code+'）':message;
 }
 export function IntegrationRows({columns,rows,caption,empty='本次读取成功，结果没有记录。'}:{columns:DataColumn[];rows:{row:number;values:string[]}[];caption:string;empty?:string}) {
   if(!rows.length)return <div className="moo-data-empty"><h3>本次结果为空</h3><p>{empty}</p></div>;

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {integrationComponentDriver,findDataElement,countDataElements,dataText,dataButton} from './data-integration-component-driver.mjs';
-import {sourceId,datasetId,httpSource,sourceList,dataset,datasetDetail,contractDatasetDetail,inspection,run,fields,pgSource,pgDatasetDetail} from './data-integration-fixtures.mjs';
+import {sourceId,datasetId,httpSource,sourceList,dataset,datasetDetail,contractDatasetDetail,inspection,run,fields,pgSource,pgDatasetDetail,qualityRules,qualitySummary,qualityCheckResult,qualityDatasetDetail,unassessedQualityDetail,truncatedQualityCheck} from './data-integration-fixtures.mjs';
 import {dataCatalog,dataDetail,dataRows,deferredDataResult} from './data-fixtures.mjs';
 import {dataComponentDriver} from './data-component-driver.mjs';
 const driver=integrationComponentDriver();
@@ -151,4 +151,68 @@ test('a breaking PostgreSQL dataset save uses the same explicit approval before 
  dataButton(view.tree,'确认破坏性变更').props.onClick();await view.flush();
  assert.equal(calls.length,2);assert.equal(calls[1].acknowledgeBreakingContract,true);assert.equal(calls[1].contractApprovalReason,'上游确认删除');
  view.unmount();
+});
+
+test('quality panel keeps an unassessed dataset distinct from a pass and shows issue locations after evaluation',async()=>{
+  const calls=[],saved=[],updated={...unassessedQualityDetail,dataset:{...unassessedQualityDetail.dataset,revision:1,qualityCheck:qualitySummary}};
+  const view=driver.mount(driver.DataQualityPanel,{service:integration({runQualityCheck:async(id,input)=>{calls.push([id,input]);return qualityCheckResult;},getDataset:async()=>updated}),detail:unassessedQualityDetail,onSaved:value=>saved.push(value)});
+  await view.flush();
+  assert.match(dataText(view.tree),/尚未评估/);
+  assert.match(dataText(view.tree),/未评估不等于通过/);
+  assert.equal(dataText(view.tree).includes('最近评估通过'),false);
+  dataButton(view.tree,'运行质量评估').props.onClick();await view.flush();
+  assert.deepEqual(calls,[[datasetId,{revision:0}]]);
+  assert.equal(saved.length,1);assert.equal(saved[0].dataset.qualityCheck.status,'failed');
+  assert.match(dataText(view.tree),/第 2 行/);
+  assert.match(dataText(view.tree),/必填列为空/);
+  assert.match(dataText(view.tree),/已解决 1 · 仍存在 2 · 新增 0/);
+  assert.match(dataText(view.tree),/金额必填/);assert.match(dataText(view.tree),/启用/);
+  view.unmount();
+});
+
+test('quality panel renders a passing evaluation without inventing issues',async()=>{
+  const passed={...qualityCheckResult,status:'passed',issueCount:0,rules:[{ruleId:'rule_missing1',status:'passed',checked:4,issueCount:0,issues:[]}],comparison:undefined};
+  const detail={...qualityDatasetDetail,dataset:{...qualityDatasetDetail.dataset,qualityCheck:{...qualitySummary,status:'passed',issueCount:0,failedRules:0}}};
+  const view=driver.mount(driver.DataQualityPanel,{service:integration({qualityCheck:async()=>passed}),detail,onSaved(){}});
+  await view.flush();
+  assert.match(dataText(view.tree),/通过/);
+  assert.match(dataText(view.tree),/没有定位到问题/);
+  assert.equal(dataText(view.tree).includes('未通过'),false);
+  view.unmount();
+});
+
+test('quality panel marks failed, truncated and stale evaluations explicitly',async()=>{
+  const failed=driver.mount(driver.DataQualityPanel,{service:integration({qualityCheck:async()=>qualityCheckResult}),detail:qualityDatasetDetail,onSaved(){}});
+  await failed.flush();
+  assert.match(dataText(failed.tree),/未通过/);assert.match(dataText(failed.tree),/第 2 行/);assert.match(dataText(failed.tree),/值超出允许的数字范围/);
+  failed.unmount();
+
+  const truncated=driver.mount(driver.DataQualityPanel,{service:integration({qualityCheck:async()=>truncatedQualityCheck}),detail:{...qualityDatasetDetail,dataset:{...qualityDatasetDetail.dataset,qualityCheck:{...qualitySummary,issueCount:150,truncated:true}}},onSaved(){}});
+  await truncated.flush();
+  assert.match(dataText(truncated.tree),/问题数超过存储上限/);
+  assert.match(dataText(truncated.tree),/150/);
+  truncated.unmount();
+
+  const stale=driver.mount(driver.DataQualityPanel,{service:integration({qualityCheck:async()=>qualityCheckResult}),detail:{...qualityDatasetDetail,dataset:{...qualityDatasetDetail.dataset,qualityCheck:{...qualitySummary,stale:true}}},onSaved(){}});
+  await stale.flush();
+  assert.match(dataText(stale.tree),/该结果已过期/);
+  stale.unmount();
+});
+
+test('a quality gate refusal keeps the stable error code visible and the dataset unchanged',async()=>{
+  const detail={...datasetDetail,dataset:{...dataset,mode:'copy',currentRunId:null,contract:qualityDatasetDetail.dataset.contract,contractCheck:qualityDatasetDetail.dataset.contractCheck,qualityRules,qualityPolicy:'block',qualityCheck:qualitySummary}};
+  const view=driver.mount(driver.DataDatasetPanel,{service:integration({getDataset:async()=>detail,qualityCheck:async()=>qualityCheckResult,startRun:async()=>{throw Object.assign(new Error('最近一次质量评估未通过。'),{status:409,code:'QUALITY_GATE_FAILED'});}}),datasetId,onBack(){},onChanged(){}});
+  await view.flush();
+  dataButton(view.tree,'同步来源').props.onClick();await view.flush();
+  assert.match(dataText(view.tree),/最近一次质量评估未通过/);
+  assert.match(dataText(view.tree),/QUALITY_GATE_FAILED/);
+  view.unmount();
+});
+
+test('the dataset editor can set the quality policy and preserves existing rules',async()=>{
+  const calls=[],view=driver.mount(driver.DataDatasetCreator,{service:integration({saveDataset:async(id,input)=>{calls.push(input);return qualityDatasetDetail;},sources:async()=>sourceList}),detail:qualityDatasetDetail,onCreated(){},onImported(){},onClose(){}});
+  await view.flush();
+  change(view,'dataset-quality-policy','block');await view.flush();submit(view);await view.flush();
+  assert.equal(calls.length,1);assert.equal(calls[0].qualityPolicy,'block');assert.equal(calls[0].qualityRules.length,2);
+  view.unmount();
 });
