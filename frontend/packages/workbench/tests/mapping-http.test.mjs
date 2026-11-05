@@ -72,3 +72,18 @@ test('coverage queries bound asset identities and validate the returned summary'
  assert.ok(urls[0].includes('assetIds='+encodeURIComponent(assetId)));
  await assert.rejects(service.coverage([]));await assert.rejects(service.coverage([assetId,'bad']));assert.equal(urls.length,1);
 });
+
+test('mapping transport accepts additive transforms and rejects malformed ones before dispatch',async()=>{
+ const numeric={...plan,fields:[{propertyId:'name',columnId:'name',conversion:'number',defaultValue:0,lookup:[{from:'1',to:'100'}],unitScale:{factor:0.01,offset:1,from:'分',to:'元'}}]};
+ let calls=0;const ok=createHttpDataMappingService({fetch:async()=>{calls++;return json({...run,plan:numeric});}});
+ assert.deepEqual((await ok.check({requestId:mappingId,plan:numeric})).plan,numeric);
+ const bad=[
+  {...numeric,fields:[{...numeric.fields[0],unitScale:{factor:0}}]},
+  {...numeric,fields:[{...numeric.fields[0],lookup:[{from:'1',to:'2'},{from:'1',to:'3'}]}]},
+  {...numeric,fields:[{...numeric.fields[0],defaultValue:'0'}]},
+  {...numeric,fields:[{...numeric.fields[0],lookup:[{from:'1',to:'x',extra:true}]}]},
+  {...plan,fields:[{propertyId:'name',columnId:'name',conversion:'string',unitScale:{factor:2}}]},
+ ];
+ for(const badPlan of bad)await assert.rejects(createHttpDataMappingService({fetch:async()=>json(run)}).check({requestId:mappingId,plan:badPlan}));
+ assert.equal(calls,1);
+});
