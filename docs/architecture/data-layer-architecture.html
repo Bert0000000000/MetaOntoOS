@@ -216,7 +216,7 @@
           <div class="box"><span class="name">身份校验</span><code>GoTrue · 持久会话</code></div>
           <div class="box"><span class="name">权限判定</span><code>evaluateAccess</code></div>
           <div class="box"><span class="name">语义读服务</span><code>对象 · 关系 · 多跳路径 · 逐点授权</code></div>
-          <div class="box"><span class="name">数据中心服务</span><code>连接器（文件 / HTTP / PostgreSQL 只读 + 能力矩阵 · 工作台登记/检查/发现/建集 · 增量 watermark 检查点 · 结构漂移阻断） · 统一运行 · 覆盖/时效 · 组合检索 · 列式快照只读工作区 · 调用证据 · 映射（快照→本体对象，单列/有序组合身份） · 影响分析（资产→映射→对象/关系→消费者，只读、列级定位） · 质量规则与资产级 SLO（freshness/volume/schema/quality，未评估≠通过，违约指标）</code></div>
+          <div class="box"><span class="name">数据中心服务</span><code>连接器（文件 / HTTP / PostgreSQL 只读 + 能力矩阵 · 工作台登记/检查/发现/建集 · 增量 watermark 检查点 · 结构漂移阻断） · 统一运行 · 覆盖/时效 · 组合检索 · 列式快照工作区（asset/dataset/mapping-result 来源 · 创建/删除清单/源一致性校验） · 调用证据 · 映射（快照→本体对象，单列/有序组合身份） · 影响分析（资产→映射→对象/关系→消费者，只读、列级定位） · 质量规则与资产级 SLO（freshness/volume/schema/quality，未评估≠通过，违约指标）</code></div>
           <div class="box"><span class="name">事务编排</span><code>行锁 · 修订号 CAS</code></div>
           <div class="box"><span class="name">本体写入契约</span><code>动作 · 编排 · 绑定 · 规则 · 内核实校验</code></div>
           <div class="box"><span class="name">迁移与验收</span><code>单一清单 · 云端账本 · 探针</code></div>
@@ -277,7 +277,7 @@
         <div class="row">
           <div class="box box--derived"><span class="name">对象存储<span class="where">独立服务 · 本地 Supabase / 生产 S3·MinIO</span></span><code>私有 bucket · {workspace_id}/{sha256} 内容寻址 · 发布前建桶并校验往返</code></div>
           <div class="box"><span class="name">主库只存引用</span><code>recognition_attachments.storage_key · 无 bytea 列 · storage.objects 登记</code></div>
-          <div class="box box--derived"><span class="name">列式事实快照<span class="where">对象存储 · 已接入</span></span><code>Parquet · 清单 data.columnar_snapshots · 过滤/排序/聚合 · 隐藏字段不进入快照</code></div>
+          <div class="box box--derived"><span class="name">列式事实快照<span class="where">对象存储 · 已接入</span></span><code>Parquet · 清单 data.columnar_snapshots · asset/dataset/mapping-result 来源 · 过滤/排序/聚合 · 隐藏字段不进入快照 · 删除只删清单保留对象 · 从源重算校验</code></div>
         </div>
         <p class="aside">原件留在主库会拖慢备份与恢复，而恢复速度恰恰是数据层最要紧的指标。现在原件已在对象存储，主库只保留摘要与键。生产栈新增只绑定 loopback 的 MinIO；`0030` 删列前先把剩余字节上传、读回校验、写入登记行。演练结果：对象级备份还原 100/100，PostgreSQL 17 张关键表行数一致，Neo4j 节点计数一致。</p>
       </div>

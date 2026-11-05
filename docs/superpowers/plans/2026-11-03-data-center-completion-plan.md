@@ -33,7 +33,7 @@
 | **R1** | 生产基线：备份/回滚/可观测/权限/延迟 | — | D3/D4/D5/D6 | E6/E10/E11/E12（部分可在前） | **部分完成**：R1b 指标/告警已合并（本地），生产 Prometheus 未接入；备份/恢复演练、按对象 ACL、延迟与 P0 输入待续 |
 | **R2** | 数据集成纵深：连接器/增量/漂移/映射变换/调度 | DATA-01/02/03 | — | 无（真实源 UAT 需 E7） | **完成（T2.1–T2.6 已实现）**：R2a/R2b 上线生产；R2c/R2d 已合并 main（本地验证，CI 待账单）；真实源 UAT 需 E7 |
 | **R3** | 治理与契约：质量/契约/SLO/影响分析 | DATA-07/09.03 | — | R2 | **完成（payload 版，2026-11-05）**：R3a 契约 `83f0dedd`、R3b 影响分析 `24de9c4c`、R3c 质量规则 `679bb510`、R3d SLO `0b880ebf` 均已合并（本地验证；CI 待账单）；T3.5 事件与独立表版本待 CI 恢复后的 R3e |
-| **R4** | 运算与服务：计算定义/指标语义层/服务发布 | DATA-04/06.04 | — | R3 | **进行中（2026-11-05）**：R4a 数据运算工作区入口已交付（只读列式快照，无迁移；T4.2 前端入口完成、浏览器走查待实例更新）；T4.1 计算定义、T4.3 指标语义层、T4.4 服务发布面与 R4b 列式来源扩展待续 |
+| **R4** | 运算与服务：计算定义/指标语义层/服务发布 | DATA-04/06.04 | — | R3 | **进行中（2026-11-05）**：R4a 数据运算工作区入口已交付；R4b 列式快照来源扩展已交付（dataset/mapping-result 来源、删除清单、源一致性校验，迁移 0036；T4.5 完成，浏览器走查待实例更新）；T4.1 计算定义、T4.3 指标语义层、T4.4 服务发布面待续 |
 | **R5** | 平台记录与源操作 | DATA-05/08 | — | R4（与应用中心协同） | 待 R4 |
 | **R6** | 运行与调度：执行器/分区回填/事件/告警 | DATA-09 | — | R3/R5 | 待 R5 |
 | **R7** | 迁移与 UAT | — | D7/D8/P3–P5 | E7/E8/E9/E12 + R0–R6 | 待输入 |
@@ -163,7 +163,7 @@ R1 中不依赖用户输入的部分（备份演练脚本、回滚演练、告�
 | T4.2 | 数据运算独立工作区入口（与六工作区口径一致，不新建平行目录） | 前端入口 + 浏览器走查 |
 | T4.3 | 指标语义层：measure/dimension/filter 定义 + 版本 + 服务端编译（注入 workspace 谓词与字段掩码），禁止调用方自带 SQL | 指标查询 API + 口径版本 diff + 一致性对比 |
 | T4.4 | 数据服务发布面：契约发布、消费方注册、调用证据、配额 | 服务目录页 + 消费方调用记录 |
-| T4.5 | 列式快照扩展：支持 dataset/mapping 结果来源；快照删除/重建；与源查询一致 | 多来源导出 + 一致性核对 |
+| T4.5 | 列式快照扩展：支持 dataset/mapping 结果来源；快照删除/重建；与源查询一致 | **完成（2026-11-05，R4b）**：多来源导出 + 一致性核对（迁移 0036） |
 
 **完成条件：** DATA-04.01–04 全部“完全”；指标查询 API 有真实用例。
 **回滚：** 计算定义/结果数据集可停用；指标版本可回退到上一版。
@@ -588,3 +588,19 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 **边界：** 列式快照只读且不随原表变化；列表分页与来源过滤在客户端完成（服务端一次返回 ≤100 条）；来源资产名取自目录第一页（pageSize 50），未命中时显示短 id，不影响快照读取；无计算定义、指标语义层、结果数据集与血缘；无快照删除/重建；列式来源扩展到 dataset/mapping 结果留 R4b；组件事件测试不渲染嵌套函数组件，导航用例验证入口与 `onOpenAsset` 接线而非子组件内部点击。详见 `docs/development/2026-11-05-r4a-data-operations-entry.md`。
 
 **合并：** PR #29 → merge `0e4f663c`（经用户授权，账单停摆期间合并）；Lead 复跑 frontend typecheck 0、工作台 **601/601**、build 通过、宿主 typecheck 0。
+
+### R4b（2026-11-05，本地验证；CI 待账单恢复）
+
+**分支：** `feat/r4b-columnar-sources`（基线 `main` = `7eee71f3`）。范围：T4.5 列式快照来源扩展——`asset` / `dataset` / `mapping-result` 三种来源、删除清单、从源重算的一致性校验；**R4 的首个迁移** `0036_columnar_sources.sql`（manifest `data` 组，按全局顺序排在 0035 之后）。不改已应用迁移。
+
+**实现：**
+- 迁移 0036（add-only）：`source_kind` CHECK 放宽为 `asset`/`dataset`/`mapping-result`；新增 `verified_at`、`verified_sha256`（命名 CHECK）；应用角色补 `DELETE` 与列级 `UPDATE(verified_at,verified_sha256)`；RLS/`workspace_scope` 不变；旧行内容不变。回滚注释含恢复旧 CHECK（`NOT VALID`，避免新来源阻塞回滚）、撤销授权与删除新增列；Parquet 对象不参与回滚/删除。
+- `POST /api/data/columnar` 通用创建：asset 等价原行为；dataset 读取 `integration_datasets` 当前成功运行的完整行（checkpoint 列、递归 `baseRunId` 增量链、10 万行上限、未完成/空结果/行数不一致明确拒绝）；mapping-result 读取已提交映射运行的 `plan.expected` 对象（kernel store 批量 `getObjects`，列取 `plan.fields.propertyId`；内核缺失/不可用/对象缺失一律 `COLUMNAR_SOURCE_UNAVAILABLE`，不降级）。保留 `POST /api/data/assets/:id/columnar`。
+- `DELETE /api/data/columnar/:id` 只删 manifest（对象内容寻址保留），重复删除 404；`POST /api/data/columnar/:id/verify` 从源重算摘要与行数，返回 `{match,storedSha,recomputedSha,rowCount,checkedAt}`，仅 `match:true` 写回校验回执；源不可读为明确错误。列表返回来源类型/来源名/校验时间并支持 `sourceKind` 过滤。
+- 宿主白名单放行 `POST/DELETE/verify` 与 `sourceKind` 查询；前端 `DataOperationsWorkspace` 新增创建/删除（行内确认）/校验，资产详情列式面板同步展示来源与校验状态并提供按权限操作；映射服务/内核不可用显示明确原因。HTTP 服务严格校验新响应形状。
+
+**验证（真实运行，2026-11-05）：** backend typecheck 0；一次性库 `tests/columnar-sources.test.ts` **2/2**（asset/dataset/mapping-result 导出与源查询一致、增量链、幂等去重、行数不匹配拒绝、校验匹配/源变化不匹配、删除只删清单、重复删除 404、0036 回滚探针）；`tests/columnar.test.ts` **5/5**；宿主 **28/28**；frontend typecheck 0、工作台 **607/607**、build 通过；宿主 typecheck 0；`npm test --prefix backend` 434 / 417 pass / 17 fail（全部为既有 `METAONTOOS_ACCEPTANCE_MUTATIONS` 环境守卫）。未执行 `dev:restart` / `migrate:*`；未做浏览器走查；CI 未运行（账单停摆）；完整 `test:db` 未在本地运行（scratch harness 只覆盖迁移与定向用例）。详见 `docs/development/2026-11-05-r4b-columnar-sources.md`。
+
+**边界：** 数据集来源只覆盖 `integration_datasets`（连接器物化），文件上传仍用 asset 来源；映射结果依赖本体内核，真库用例使用注入的 fake kernel store，真实 Neo4j 端到端导出未在运行实例直播验证；“重建”通过来源变化后再次创建新清单实现，不提供原地覆盖同一快照 id；列表来源名为当前来源名，来源删除后回退短 id；10 万行上限仅由单元用例覆盖，未做大数据量实测。
+
+**提交：** `300e9409`（迁移 0036）、`6457fb70`（后端/契约/宿主）、`915005e0`（工作台）；文档随 R4b 记录提交。
