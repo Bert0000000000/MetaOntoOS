@@ -1,0 +1,19 @@
+{
+  "at": "2026-11-05T21:52:32.787Z",
+  "workspaceId": "p1-e2e-f4d0931326",
+  "namespace": "p1-e2e-f4d0931326",
+  "createResponse": {
+    "status": 200,
+    "code": null
+  },
+  "analyzeAttempt": {
+    "status": 422,
+    "code": "VALIDATION",
+    "message": "文字为空或超出允许长度。",
+    "taskStatus": null,
+    "runProvenance": null,
+    "runError": null
+  },
+  "ok": false,
+  "error": "column \"created_at\" does not exist"
+}

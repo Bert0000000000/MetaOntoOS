@@ -1,0 +1,381 @@
+{
+  "generatedAt": "2026-11-05T21:57:17.749Z",
+  "dbName": "metaontoos_personal_ai_f195f8406d",
+  "namespace": "p1-e2e-f195f8406d",
+  "workspaceId": "p1-e2e-f195f8406d",
+  "modelId": "p1-e2e-f195f8406d",
+  "seedVersion": "22",
+  "apiPort": 3567,
+  "dshPort": 3568,
+  "platformDir": "integrations/dsh-workbench/.local/phase3-e2e",
+  "stages": [
+    {
+      "stage": "ports-free",
+      "at": "2026-11-05T21:57:17.768Z",
+      "apiPort": 3567,
+      "dshPort": 3568,
+      "gotruePort": 3569,
+      "storagePort": 3570
+    },
+    {
+      "stage": "database-created",
+      "at": "2026-11-05T21:57:19.754Z",
+      "dbName": "metaontoos_personal_ai_f195f8406d",
+      "migrations": 45
+    },
+    {
+      "stage": "auth-fixture-started",
+      "at": "2026-11-05T21:57:20.050Z",
+      "origin": "http://127.0.0.1:3569",
+      "scope": "loopback GoTrue protocol test double; not enterprise SSO, sessions in one-off PostgreSQL only"
+    },
+    {
+      "stage": "storage-fixture-started",
+      "at": "2026-11-05T21:57:20.326Z",
+      "origin": "http://127.0.0.1:3570",
+      "scope": "loopback Supabase Storage protocol test double; uploaded originals stay under .local/phase3/e2e/storage"
+    },
+    {
+      "stage": "api-config",
+      "at": "2026-11-05T21:57:20.327Z",
+      "path": ".local/phase3/e2e/api-config.json",
+      "apiOrigin": "http://127.0.0.1:3567",
+      "namespace": "p1-e2e-f195f8406d",
+      "workspaceId": "p1-e2e-f195f8406d",
+      "auth": "loopback GoTrue protocol fixture (test double; sessions in one-off DB) — not enterprise SSO"
+    },
+    {
+      "stage": "kernel-seeded",
+      "at": "2026-11-05T21:57:22.974Z",
+      "modelId": "p1-e2e-f195f8406d",
+      "version": "22",
+      "revision": 23,
+      "digest": "81a71b12cd9c5d89f3715ed9088ce3f96f7a7fc36dd8c755e7e9f690530ebe2b",
+      "sectionsKeys": [
+        "source",
+        "snapshot"
+      ],
+      "objectTypes": 33,
+      "properties": 211,
+      "namespace": "p1-e2e-f195f8406d",
+      "draft": {
+        "version": "23",
+        "revision": 1,
+        "status": "draft",
+        "digest": "5e91273ce2ba5be924dce6861d10872cc14570869acb8db6d3e9d317eb989989",
+        "digestMatches": true,
+        "sections": [
+          "source",
+          "snapshot"
+        ],
+        "properties": 212
+      }
+    },
+    {
+      "stage": "platform-built",
+      "at": "2026-11-05T21:57:23.442Z",
+      "platformDir": "integrations/dsh-workbench/.local/phase3-e2e",
+      "clientOnly": true
+    },
+    {
+      "stage": "identity-initialized",
+      "at": "2026-11-05T21:57:25.759Z",
+      "status": 200,
+      "code": null,
+      "email": "p1-e2e-admin@metaontoos.test"
+    },
+    {
+      "stage": "api-started",
+      "at": "2026-11-05T21:57:25.759Z",
+      "apiOrigin": "http://127.0.0.1:3567",
+      "pid": 53744,
+      "db": "one-off",
+      "namespace": "p1-e2e-f195f8406d",
+      "authFixture": "http://127.0.0.1:3569"
+    },
+    {
+      "stage": "workspace-bootstrapped",
+      "at": "2026-11-05T21:57:25.962Z",
+      "loginStatus": 200,
+      "modelStatus": 200,
+      "body": "{\"model\":{\"logs\":[],\"meta\":{\"key\":\"enterprise_business\",\"name\":\"企业业务本体\",\"description\":\"以业务对象为主线的一体工作台；完整 CRUD 与版本为模拟原型方案。\"},\"review\":null,\"sources\":[{\"id\":\"source-a\",\"mode\":\"sync\",\"name\":\"示例 A 系统\",\"status\":\"available\",\"entities\":[{\"id\":\"partner\",\"name\":\"业务伙伴示例结构\",\"fields\":[\"id\",\"name\",\"status\",\"quan"
+    },
+    {
+      "stage": "recognition-task-seeded",
+      "at": "2026-11-05T21:57:26.232Z",
+      "seeded": true,
+      "workspaceId": "p1-e2e-f195f8406d",
+      "taskId": "phase3-adopt-f195f8406d",
+      "candidateId": "phase3-candidate-object",
+      "candidateObjectId": "phase3-recognition-object",
+      "candidateKey": "phase3_recognition_object",
+      "revision": "1",
+      "status": "ready",
+      "candidates": 1
+    },
+    {
+      "stage": "phase4-extras-seeded",
+      "at": "2026-11-05T21:57:26.498Z",
+      "seeded": true,
+      "workspaceId": "p1-e2e-f195f8406d",
+      "linkTaskId": "phase4-link-f195f8406d",
+      "linkCandidateId": "phase4-link-candidate",
+      "linkCandidateId2": "phase4-link-candidate-2",
+      "fileId": "phase4-link-file",
+      "sheet": "CSV",
+      "fileId2": "phase4-link-file-2",
+      "sheet2": "Q2",
+      "failureTaskId": "phase4-link-failure-task",
+      "failureCandidateId": "phase4-link-failure-candidate",
+      "dupFileId": "phase4-link-file-dup",
+      "dupSheet": "DUP",
+      "tableColumns": [
+        "id",
+        "name",
+        "status"
+      ],
+      "linkTask": {
+        "revision": "1",
+        "status": "ready",
+        "candidates": 2
+      },
+      "mappingRun": {
+        "id": "6ba04d61-3b4e-499c-85e8-6a19b75984b8",
+        "status": "committed",
+        "model_id": "p1-e2e-f195f8406d",
+        "model_version": "22"
+      },
+      "modelId": "p1-e2e-f195f8406d",
+      "modelVersion": "22"
+    },
+    {
+      "0": {
+        "path": "/api/ontology/kernel/models?page=1&pageSize=20",
+        "status": 401,
+        "body": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      },
+      "1": {
+        "path": "/api/ontology/recognition/tasks",
+        "status": 401,
+        "body": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      },
+      "2": {
+        "path": "/api/data/semantic/status",
+        "status": 401,
+        "body": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      },
+      "stage": "api-probes",
+      "at": "2026-11-05T21:57:26.501Z"
+    },
+    {
+      "stage": "dsh-started",
+      "at": "2026-11-05T21:57:31.745Z",
+      "origin": "http://127.0.0.1:3568",
+      "pid": 48524,
+      "entry": "runtime.json receipt (authenticated URL redacted)",
+      "prototypeDigest": "008ccafc35c67c23e66f65431914d36413a918f29c36699a7d39e76b0f1b01ed",
+      "platformDir": ".local/phase3-e2e"
+    }
+  ],
+  "cleanup": {
+    "stoppedProcesses": [
+      {
+        "label": "browser-check",
+        "pid": 60652
+      },
+      {
+        "label": "dsh",
+        "pid": 48524
+      },
+      {
+        "label": "seed-phase4-extras",
+        "pid": 46360
+      },
+      {
+        "label": "seed-recognition",
+        "pid": 61676
+      },
+      {
+        "label": "api",
+        "pid": 53744
+      },
+      {
+        "label": "build-platform",
+        "pid": 58948
+      },
+      {
+        "label": "seed-kernel",
+        "pid": 59628
+      },
+      {
+        "label": "fake-storage",
+        "pid": 59080
+      },
+      {
+        "label": "fake-gotrue",
+        "pid": 31520
+      }
+    ],
+    "databaseDropped": true,
+    "dbName": "metaontoos_personal_ai_f195f8406d",
+    "namespaceDropped": true,
+    "namespace": "p1-e2e-f195f8406d",
+    "fixedInstanceTouched": false
+  },
+  "output": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\docs\\verification\\2026-11-06-ontology-consolidation-e2e",
+  "seed": {
+    "seeded": true,
+    "namespace": "p1-e2e-f195f8406d",
+    "workspaceId": "p1-e2e-f195f8406d",
+    "modelId": "p1-e2e-f195f8406d",
+    "version": "22",
+    "revision": 23,
+    "status": "published",
+    "digest": "81a71b12cd9c5d89f3715ed9088ce3f96f7a7fc36dd8c755e7e9f690530ebe2b",
+    "digestMatches": true,
+    "sectionsKeys": [
+      "source",
+      "snapshot"
+    ],
+    "objectTypes": 33,
+    "relationTypes": 38,
+    "properties": 211,
+    "active": {
+      "modelId": "p1-e2e-f195f8406d",
+      "version": "22",
+      "digest": "81a71b12cd9c5d89f3715ed9088ce3f96f7a7fc36dd8c755e7e9f690530ebe2b"
+    },
+    "draft": {
+      "version": "23",
+      "revision": 1,
+      "status": "draft",
+      "digest": "5e91273ce2ba5be924dce6861d10872cc14570869acb8db6d3e9d317eb989989",
+      "digestMatches": true,
+      "sections": [
+        "source",
+        "snapshot"
+      ],
+      "properties": 212
+    }
+  },
+  "workspaceBootstrap": {
+    "loginStatus": 200,
+    "modelStatus": 200,
+    "body": "{\"model\":{\"logs\":[],\"meta\":{\"key\":\"enterprise_business\",\"name\":\"企业业务本体\",\"description\":\"以业务对象为主线的一体工作台；完整 CRUD 与版本为模拟原型方案。\"},\"review\":null,\"sources\":[{\"id\":\"source-a\",\"mode\":\"sync\",\"name\":\"示例 A 系统\",\"status\":\"available\",\"entities\":[{\"id\":\"partner\",\"name\":\"业务伙伴示例结构\",\"fields\":[\"id\",\"name\",\"status\",\"quan"
+  },
+  "recognitionSeed": {
+    "seeded": true,
+    "workspaceId": "p1-e2e-f195f8406d",
+    "taskId": "phase3-adopt-f195f8406d",
+    "candidateId": "phase3-candidate-object",
+    "candidateObjectId": "phase3-recognition-object",
+    "candidateKey": "phase3_recognition_object",
+    "revision": "1",
+    "status": "ready",
+    "candidates": 1
+  },
+  "phase4Extras": {
+    "seeded": true,
+    "workspaceId": "p1-e2e-f195f8406d",
+    "linkTaskId": "phase4-link-f195f8406d",
+    "linkCandidateId": "phase4-link-candidate",
+    "linkCandidateId2": "phase4-link-candidate-2",
+    "fileId": "phase4-link-file",
+    "sheet": "CSV",
+    "fileId2": "phase4-link-file-2",
+    "sheet2": "Q2",
+    "failureTaskId": "phase4-link-failure-task",
+    "failureCandidateId": "phase4-link-failure-candidate",
+    "dupFileId": "phase4-link-file-dup",
+    "dupSheet": "DUP",
+    "tableColumns": [
+      "id",
+      "name",
+      "status"
+    ],
+    "linkTask": {
+      "revision": "1",
+      "status": "ready",
+      "candidates": 2
+    },
+    "mappingRun": {
+      "id": "6ba04d61-3b4e-499c-85e8-6a19b75984b8",
+      "status": "committed",
+      "model_id": "p1-e2e-f195f8406d",
+      "model_version": "22"
+    },
+    "modelId": "p1-e2e-f195f8406d",
+    "modelVersion": "22"
+  },
+  "apiProbes": [
+    {
+      "path": "/api/ontology/kernel/models?page=1&pageSize=20",
+      "status": 401,
+      "body": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
+    },
+    {
+      "path": "/api/ontology/recognition/tasks",
+      "status": 401,
+      "body": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
+    },
+    {
+      "path": "/api/data/semantic/status",
+      "status": 401,
+      "body": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
+    }
+  ],
+  "error": "browser-check exited with 1: PASS 隔离平台可进入（loopback fixture 登录）\n{\n  \"ok\": false,\n  \"checks\": [\n    {\n      \"name\": \"隔离平台可进入（loopback fixture 登录）\",\n      \"status\": \"passed\"\n    },\n    {\n      \"name\": \"真实上传 CSV：产品宿主边界创建识别任务，真实解析器产出文件/表/数据行/对象持久化\",\n      \"status\": \"failed\",\n      \"error\": \"task create failed: {\\\"status\\\":500,\\\"body\\\":{\\\"message\\\":\\\"持久化操作失败，当前输入仍保留；请重试或重新读取。\\\",\\\"code\\\":\\\"PERSISTENCE_FAILED\\\"}}\"\n    }\n  ],\n  \"failure\": \"task create failed: {\\\"status\\\":500,\\\"body\\\":{\\\"message\\\":\\\"持久化操作失败，当前输入仍保留；请重试或重新读取。\\\",\\\"code\\\":\\\"PERSISTENCE_FAILED\\\"}}\",\n  \"task\": null,\n  \"createResponse\": {\n    \"status\": 500,\n    \"code\": \"PERSISTENCE_FAILED\"\n  },\n  \"screenshots\": [\n    \"phase4-real-upload-01-workbench.png\"\n  ],\n  \"pageErrors\": [],\n  \"consoleErrors\": [\n    \"Failed to load resource: net::ERR_INCOMPLETE_CHUNKED_ENCODING\",\n    \"WebSocket connection to 'ws://127.0.0.1:3568/api/remote.mux' failed: Error during WebSocket handshake: Unexpected response code: 503\",\n    \"WebSocket connection to 'ws://127.0.0.1:3568/api/remote.mux' failed: Error during WebSocket handshake: Unexpected response code: 503\",\n    \"Failed to load resource: the server responded with a status of 502 (Bad Gateway)\",\n    \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\n    \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\"\n  ],\n  \"failedResponses\": [\n    {\n      \"status\": 502,\n      \"path\": \"/metaontoos-platform/ontology-kernel-api/models/active\"\n    },\n    {\n      \"status\": 500,\n      \"path\": \"/metaontoos-platform/ontology-kernel-api/models\"\n    },\n    {\n      \"status\": 500,\n      \"path\": \"/metaontoos-platform/ontology-api/recognition/tasks\"\n    }\n  ]\n}\n",
+  "processLogs": [
+    {
+      "label": "fake-gotrue",
+      "pid": 31520,
+      "tail": "fake-gotrue-ready 3569\n"
+    },
+    {
+      "label": "fake-storage",
+      "pid": 59080,
+      "tail": "fake-supabase-storage-ready 3570\n"
+    },
+    {
+      "label": "seed-kernel",
+      "pid": 59628,
+      "tail": "    \"revision\": 1,\n    \"status\": \"draft\",\n    \"digest\": \"5e91273ce2ba5be924dce6861d10872cc14570869acb8db6d3e9d317eb989989\",\n    \"digestMatches\": true,\n    \"sections\": [\n      \"source\",\n      \"snapshot\"\n    ],\n    \"properties\": 212\n  }\n}\n"
+    },
+    {
+      "label": "build-platform",
+      "pid": 58948,
+      "tail": "HuntianOS client built; verified prototype snapshot 008ccafc35c67c23e66f65431914d36413a918f29c36699a7d39e76b0f1b01ed (545 files).\n"
+    },
+    {
+      "label": "api",
+      "pid": 53744,
+      "tail": "Local platform API ready at 127.0.0.1:3567; Supabase persistence enabled.\n"
+    },
+    {
+      "label": "seed-recognition",
+      "pid": 61676,
+      "tail": "{\n  \"seeded\": true,\n  \"workspaceId\": \"p1-e2e-f195f8406d\",\n  \"taskId\": \"phase3-adopt-f195f8406d\",\n  \"candidateId\": \"phase3-candidate-object\",\n  \"candidateObjectId\": \"phase3-recognition-object\",\n  \"candidateKey\": \"phase3_recognition_object\",\n  \"revision\": \"1\",\n  \"status\": \"ready\",\n  \"candidates\": 1\n}\n"
+    },
+    {
+      "label": "seed-phase4-extras",
+      "pid": 46360,
+      "tail": "    \"candidates\": 2\n  },\n  \"mappingRun\": {\n    \"id\": \"6ba04d61-3b4e-499c-85e8-6a19b75984b8\",\n    \"status\": \"committed\",\n    \"model_id\": \"p1-e2e-f195f8406d\",\n    \"model_version\": \"22\"\n  },\n  \"modelId\": \"p1-e2e-f195f8406d\",\n  \"modelVersion\": \"22\"\n}\n"
+    },
+    {
+      "label": "dsh",
+      "pid": 48524,
+      "tail": ""
+    },
+    {
+      "label": "browser-check",
+      "pid": 60652,
+      "tail": "    },\n    {\n      \"status\": 500,\n      \"path\": \"/metaontoos-platform/ontology-kernel-api/models\"\n    },\n    {\n      \"status\": 500,\n      \"path\": \"/metaontoos-platform/ontology-api/recognition/tasks\"\n    }\n  ]\n}\n"
+    },
+    {
+      "label": "drop-namespace",
+      "pid": 61988,
+      "tail": "{\"droppedNamespace\":\"p1-e2e-f195f8406d\"}\n"
+    }
+  ],
+  "finishedAt": "2026-11-05T21:57:44.326Z"
+}
