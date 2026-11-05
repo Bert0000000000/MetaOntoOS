@@ -23,6 +23,8 @@
     "migrate:personal-ai": "node scripts/migrate-personal-ai.mjs",
     "migrate:knowledge": "node scripts/migrate-knowledge.mjs",
     "migrate:ontology:dry-run": "tsx scripts/migrate-ontology-legacy-to-kernel.ts --dry-run",
+    "archive:ontology:export": "tsx scripts/export-legacy-ontology-archive.ts",
+    "archive:ontology:verify": "tsx scripts/verify-legacy-ontology-archive.ts",
     "test:recognition": "tsx --test --test-concurrency=1 tests/recognition*.test.ts",
     "test:data-registration-browser": "tsx --test --test-concurrency=1 tests/data-registration-browser.test.ts",
     "test:recognition-link-browser": "tsx --test --test-concurrency=1 tests/ontology-link-browser.test.ts",
