@@ -580,17 +580,19 @@ Phase 1 Task 1.1–1.7 已实现并提交；**隔离环境真实浏览器 E2E �
 - 新增 `docs/development/2026-11-05-ontology-consolidation-phase4.md`（退役清单、真实证据、边界）。
 - 外部契约变更（`activateModel`/回执 kind）同步 `docs/api/2026-10-30-semantic-service-contract.md`，注明 API 版本策略（破坏性才递增；命令新增按评审决定）。
 
-### 6.4 Phase 4 最终验收清单
+### 6.4 Phase 4 最终验收清单（2026-11-06 本地状态）
 
-- [ ] 本体中心侧边栏只有一个建模入口；不存在双入口。
-- [ ] 当前旧建模工作模型/草稿去向明确：模型已在内核（本地已发布基线）；草稿/历史只读归档，清单与所有权说明。
-- [ ] 识别/图表在新归属可用，旧深链接全部重定向且无空白。
-- [ ] 旧 PG 数据只读冻结、导出/校验/恢复脚本可用；不删除数据。
-- [ ] 已发布模型消费（数据中心语义目录/映射/影响分析、应用中心提案、AI 工具）读新 active 版本正常；影响分析无未解释 BREAKING。
-- [ ] 迁移 dry-run 报告经用户确认；若执行 apply，前后逐类计数差异 0 未解释项 + 内核新版本发布并 active。
-- [ ] 回滚演练 R1/R2/R3 通过。
-- [ ] 门禁全绿：typecheck（backend/frontend/宿主）、backend 单测、一次性库真库、前端测试、宿主测试、frontend build、CI 四门（main 全绿才发布）。
-- [ ] 生产执行/write 路径/生产数据库操作均未在未经批准时发生；证据记录完整。
+- [x] 本体中心只有一个建模入口；不存在双入口。✅ Phase 3 单一入口（commit `a004b5f4`）+ 隔离浏览器 7/7 PASS（`phase3-single-entry-report.md`）。
+- [x] 当前旧建模工作模型/草稿去向明确：模型已在内核（本地已发布基线）；草稿/历史只读归档，清单与所有权说明。✅ `/ontology-archive` 只读归档 + `export-legacy-ontology-archive.ts`/`verify`（14 表，固定实例只读证据）→ [Phase 4 记录 §2](../development/2026-11-06-ontology-consolidation-phase4.md)。
+- [x] 识别/图表在新归属可用，旧深链接全部重定向且无空白；识别采纳 create 路径浏览器端到端 PASS；**`link-existing` 仍为后端实现中（task-24）/前端待接**。⚠️ 部分：`#ontology-object=`/`#ontology-recognition=`/`#data-object=`/`#ontology-archive` 浏览器 7/7；图表抽屉已切数据中心语义契约。
+- [x] 旧 PG 数据只读冻结、导出/校验恢复脚本可用；不删除数据。✅ 归档导出/校验真实只读证据（文件 sha256/14 表 digest/内核 active 一致）。
+- [~] 已发布模型消费（数据中心语义目录/映射/影响分析、应用中心提案、AI 工具）读新 active 版本正常；影响分析无未解释 BREAKING。⚠️ 应用中心/图表/星图/数据中心血缘已迁移并有 E2E；模型级影响摘要已实现（真实 DB 证据 4/4），但 AI 工具消费者范围与生产数据量下的 BREAKING 清单未验证。
+- [~] 迁移 dry-run 报告经用户确认；若执行 apply，前后逐类计数差异 0 未解释项 + 内核新版本发布并 active。⚠️ dry-run 已生成真实只读报告（`already-consolidated`，writesPerformed=0）；按约束 **apply 未实现/未执行**，等待用户明确批准。
+- [x] 回滚演练 R1/R2/R3 通过。✅ 隔离证据 `ontology-rollback-drill.test.ts` 5/5 pass（R1/R2/R3；生产演练待备份窗口）。
+- [~] 门禁全绿：typecheck（backend/frontend/宿主）、backend 单测、一次性库真库、前端测试、宿主测试、frontend build、CI 四门。⚠️ 本地 typecheck/聚焦真库/前端/宿主/build 绿；全量 `npm test` 17 项既有环境守卫失败、完整 `test:db` 仍有基线/环境失败、CI 四门因 GitHub 账单未跑；需 CI 最终判定。
+- [x] 生产执行/write 路径/生产数据库操作均未在未经批准时发生；证据记录完整。✅ 本分支仅写任务分支/本地一次性库+隔离 namespace；固定实例与生产库零写入，`dev:status` 仍 `4189d2b8`。
+
+**结论：** 本地可完成项已全部落地；剩余为 `link-existing`（进行中）、AI 影响消费者范围、apply 用户批准、生产演练/CI 四门。
 
 ## 7 风险登记
 
