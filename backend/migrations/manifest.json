@@ -252,6 +252,12 @@
       "groups": [
         "data"
       ]
+    },
+    {
+      "name": "0039_data_services.sql",
+      "groups": [
+        "data"
+      ]
     }
   ]
 }
