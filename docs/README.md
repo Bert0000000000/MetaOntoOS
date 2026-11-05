@@ -16,6 +16,7 @@
 - [AI 中心交互原型](prototypes/ai-center.html)：用户确认按智能资源主线完成制作，包含资源目录、数字员工与团队、智能任务、评测及 dsh 配置读取 / SKILL 装载预览。[设计](prototypes/ai/design.md)、[49 项功能映射](prototypes/ai/coverage.md)及[验证与截图](prototypes/verification/ai/README.md)记录已完成的前端原型范围；107 项状态 / 集成、26 组 AI 浏览器、5 组相关回归与 3 项导航检查通过。配置消费和业务服务仍为模拟，页面待反馈。
 - [4 中心 + 1 共享功能架构 · v0.1](architecture/functional-architecture-v0.1.md)：按本次用户要求逐层展开 47 个模块、200 个功能点，明确主责、输入输出、15 组边界与 12 项协作契约；细化方案仍待共识。
 - [渐进式 HTML 阅读器](architecture/functional-architecture-v0.1.html)：可从中心下钻到功能点，搜索编号，核对协作链并记录本地意见；本地笔记不代表文档已确认。
+- [本体中心目标架构（2026-11-05）](architecture/ontology-center-target-architecture.md)：唯一入口为既有对象主线本体工作台，唯一模型权威为 Neo4j 内核不可变整模型版本；含分层架构、关键流程、不变量与实施状态，配套[可浏览版](architecture/ontology-center-target-architecture.html)与[高清图](assets/architecture/ontology-center-target-architecture.png)。
 - [本轮已确认需求与设计状态](architecture/overview.md)：仅记录本轮用户输入和当前未确定事项。
 - [四个业务中心与共享配置中心评估](discussions/2026-10-14-centers-architecture.md)：记录中心范围及资源库，评估职责和接口；本体与数据的 Q-01 主责边界已确认，其他细化仍待讨论。
 - [业务描述、模块关系与执行讨论](discussions/2026-10-14-business-description.md)：包括能力职责图、记录归属、取值规则、模型发布、流程迁移及接口输入输出，作为中心结构的细化依据，尚未确认为设计。

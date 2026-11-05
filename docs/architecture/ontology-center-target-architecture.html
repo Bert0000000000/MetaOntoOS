@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>本体中心目标架构 · MetaOntoOS</title>
+<style>
+  :root{
+    --ink:#14232a; --muted:#5d6f77; --rule:#d3dde1; --paper:#f6f8f9;
+    --auth:#0b3d4d; --auth-bg:#eaf1f4;
+    --derived:#8a5a13; --derived-bg:#faf3e6;
+    --accent:#087ea4; --accent-bg:#e8f5f9;
+    --alert:#a3271f; --alert-bg:#fbeceb;
+    --done:#0b6b3a; --done-bg:#e7f4ec;
+    --archive:#59656b; --archive-bg:#eef1f2;
+    --sans:"Microsoft YaHei","PingFang SC","Noto Sans SC","Hiragino Sans GB",sans-serif;
+    --mono:"Cascadia Mono",Consolas,"SF Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.68;-webkit-font-smoothing:antialiased}
+  .page{max-width:1120px;margin:0 auto;padding:56px 32px 72px}
+  .masthead{border-bottom:2px solid var(--ink);padding-bottom:20px;margin-bottom:8px}
+  h1{font-size:34px;line-height:1.2;font-weight:700;letter-spacing:-.01em;margin:0 0 10px}
+  .lede{margin:0;color:var(--muted);max-width:86ch}
+  .source{margin:10px 0 0;font-size:12.5px;color:var(--muted);font-family:var(--mono)}
+  .legend{display:flex;flex-wrap:wrap;gap:18px;padding:14px 0 20px;border-bottom:1px solid var(--rule);font-size:13px;color:var(--muted)}
+  .legend span{display:inline-flex;align-items:center;gap:8px}
+  .swatch{width:26px;height:12px;display:inline-block;border-radius:2px}
+  .swatch--auth{background:var(--auth-bg);border:1.5px solid var(--auth)}
+  .swatch--derived{background:var(--derived-bg);border:1.5px dashed var(--derived)}
+  .swatch--cross{background:var(--accent-bg);border:1.5px dashed var(--accent)}
+  .swatch--archive{background:var(--archive-bg);border:1.5px dashed var(--archive)}
+  .stack{padding-top:8px}
+  .layer{display:grid;grid-template-columns:172px 1fr;gap:24px;padding:20px 0 22px}
+  .rail{border-left:2px solid var(--rule);padding-left:16px;position:relative;font-size:13px;line-height:1.5}
+  .rail::before{content:"";position:absolute;left:-6px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+  .rail b{display:block;font-size:14px;color:var(--ink);margin-bottom:2px}
+  .rail i{font-style:normal;color:var(--muted);font-size:12px}
+  .body{min-width:0}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}
+  .box{border:1.5px solid var(--auth);background:var(--auth-bg);border-radius:3px;padding:9px 13px;min-width:0}
+  .box .name{font-size:14px;font-weight:600;display:block}
+  .box code{font-family:var(--mono);font-size:11.5px;color:var(--muted);display:block;margin-top:2px;word-break:break-word}
+  .box code.b{font-family:var(--sans);font-size:12px;line-height:1.5}
+  .box--derived{border:1.5px dashed var(--derived);background:var(--derived-bg)}
+  .box--cross{border:1.5px dashed var(--accent);background:var(--accent-bg)}
+  .box--archive{border:1.5px dashed var(--archive);background:var(--archive-bg)}
+  .box--retired{border:1.5px dashed var(--alert);background:var(--alert-bg)}
+  .box--retired code{color:#7d3a34}
+  .box--wide{flex:1 1 100%}
+  .box--grow{flex:1 1 300px}
+  .status{display:inline-block;margin-left:8px;font-size:10.5px;font-weight:600;border-radius:2px;padding:0 5px;vertical-align:2px;border:1px solid currentColor;white-space:nowrap}
+  .status--done{color:var(--done);background:var(--done-bg)}
+  .status--part{color:var(--derived);background:var(--derived-bg)}
+  .status--target{color:var(--accent);background:var(--accent-bg)}
+  .status--retire{color:var(--alert);background:var(--alert-bg)}
+  .unit{margin:0 0 9px;font-size:12.5px;color:var(--muted);font-family:var(--mono)}
+  .aside{margin:12px 0 0;font-size:13px;color:var(--muted);max-width:84ch}
+  .aside strong{color:var(--ink);font-weight:600}
+  .aside code{font-family:var(--mono);font-size:12px;color:var(--ink)}
+  .band-sep{border-top:1px solid var(--rule)}
+  .lane{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;font-size:12.5px;color:var(--muted)}
+  .lane b{color:var(--ink);font-weight:600}
+  .flow{border:1.5px dashed var(--accent);background:#fff;border-radius:3px;padding:16px 18px;margin-top:6px}
+  .flow-title{font-size:13px;font-weight:600;color:var(--accent);margin:0 0 12px}
+  .chain{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  .chip{border:1px solid var(--rule);background:var(--paper);border-radius:2px;padding:6px 11px;font-size:13px}
+  .chip .mono{font-family:var(--mono);font-size:11px;color:var(--muted);display:block}
+  .chip--core{border-color:var(--auth);background:var(--auth-bg)}
+  .chip--gate{border-color:var(--alert);color:var(--alert);background:var(--alert-bg)}
+  .chip--ok{border-color:var(--done);color:var(--done);background:var(--done-bg)}
+  .arrow{color:var(--muted);font-size:14px}
+  .notes{margin-top:40px;border-top:2px solid var(--ink);padding-top:24px;display:grid;grid-template-columns:repeat(3,1fr);gap:32px}
+  .note h2{font-size:13px;font-weight:700;margin:0 0 8px;color:var(--ink)}
+  .note p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.65}
+  .note p+p{margin-top:8px}
+  .note code{font-family:var(--mono);font-size:11.5px;color:var(--ink)}
+  @media (max-width:820px){
+    .page{padding:36px 20px 56px}
+    h1{font-size:26px}
+    .layer{grid-template-columns:1fr;gap:10px}
+    .rail{border-left:none;padding-left:26px}
+    .rail::before{left:2px;top:5px}
+    .notes{grid-template-columns:1fr;gap:22px}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="masthead">
+    <h1>本体中心目标架构</h1>
+    <p class="lede">唯一入口是既有的对象主线本体工作台；唯一模型权威是 Neo4j 语义内核的不可变整模型版本。模型定义与数据事实分属本体中心与数据中心；旧 PostgreSQL 建模数据只读归档，不再有任何用户写入路径。</p>
+    <p class="source">目标态 · 2026-11-05 · 依据：交接计划决策记录 §2.5 / Phase 1–4 计划 / Phase 0 只读盘点 / 数据中心设计对齐 / ADR 0008·0014·0017</p>
+  </header>
+
+  <div class="legend">
+    <span><i class="swatch swatch--auth"></i>权威 · 模型唯一来源</span>
+    <span><i class="swatch swatch--derived"></i>派生 / 可重建视图</span>
+    <span><i class="swatch swatch--cross"></i>跨中心只读（明确契约）</span>
+    <span><i class="swatch swatch--archive"></i>只读归档（不可写）</span>
+    <span><i class="swatch swatch--derived" style="border-color:var(--alert);background:var(--alert-bg)"></i>退役 / 410</span>
+  </div>
+
+  <div class="stack">
+
+    <section class="layer">
+      <div class="rail"><b>调用方与入口</b><i>只引用语义对象与版本<br>不直连 SQL / Cypher</i></div>
+      <div class="body">
+        <div class="row">
+          <div class="box box--grow"><span class="name">dsh 官方工作台<span class="status status--done">已有</span></span><code>五中心导航 · 主面板 metaontoos-center-ONTO · 右侧业务面板</code></div>
+          <div class="box box--cross box--grow"><span class="name">数据中心<span class="status status--done">已有</span></span><code>数据资产 · 数据接入 · 业务对象 · 待处理 · 运行 · 数据服务</code></div>
+          <div class="box box--cross box--grow"><span class="name">应用中心 / AI 中心<span class="status status--done">已有</span></span><code>提案与动作执行 / 图表、路径、对象查询工具</code></div>
+          <div class="box box--cross box--grow"><span class="name">Agent 与外部系统<span class="status status--done">已有</span></span><code>只经宿主转发 + 服务账号会话 + 语义服务契约</code></div>
+        </div>
+        <p class="aside">调用方不持有内核凭据；宿主令牌是唯一调用边界（<code>docs/api/2026-10-30-semantic-service-contract.md</code>）。</p>
+      </div>
+    </section>
+
+    <section class="layer band-sep">
+      <div class="rail"><b>本体中心唯一入口</b><i>沿用既有对象主线工作台设计<br>不再有双 tab</i></div>
+      <div class="body">
+        <p class="unit">Ontology Center · 一个建模入口 · 六业务导航页 + 九对象页签</p>
+        <div class="row">
+          <div class="box box--wide">
+            <span class="name">对象主线本体工作台<span class="status status--part">Phase 1 迁移中</span></span>
+            <code class="b">对象目录（对象树 / 搜索 / 四步创建 / 草稿箱） · 本体图谱 · 语义与口径 · 动作与编排 · 数据源绑定 · 版本与发布<br>对象详情：概览 / 属性 / 关联语义 / 关系 / 动作与编排 / 数据源绑定 / 规则与取值 / 数据预览（跨中心只读） / 版本</code>
+          </div>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <div class="box box--grow"><span class="name">版本与发布<span class="status status--target">已有骨架</span></span><code>版本目录 / 历史修订（只读）/ 只读发布 / 复制新版本 / 发布校验 / 影响摘要 / 回退</code></div>
+          <div class="box box--cross box--grow"><span class="name">数据预览 · 跨中心只读<span class="status status--target">Phase 1</span></span><code>经数据中心语义数据 / 平台记录契约读取；标注“数据由数据中心提供”；不建第二套数据面</code></div>
+          <div class="box box--grow"><span class="name">识别工具面板<span class="status status--target">Phase 3</span></span><code>识别任务 / 候选只读；采纳 → 采纳方案 diff → 内核 saveModel（用户显式确认）</code></div>
+          <div class="box box--archive box--grow"><span class="name">旧建模只读归档<span class="status status--target">Phase 3</span></span><code>对象级 release / 旧快照历史 / 草稿箱记录只读；导出与校验；不可写</code></div>
+        </div>
+        <p class="aside"><strong>编辑态</strong>是“工作模型（OntologyModel 形状）”，保存时投影为内核 <code>ModelDefinition</code>：typed core + <code>sections.source</code> 无损原文；<strong>未编辑的分区（动作/编排/绑定/规则/语义/对象级 release）不得被 UI 隐式丢弃</strong>。数据预览、识别工具与回退分别见 Task 1.6、Phase 3、Task 1.5。</p>
+      </div>
+    </section>
+
+    <section class="layer band-sep">
+      <div class="rail"><b>宿主边界</b><i>严格同源 + 宿主令牌<br>浏览器不能提交身份/地址</i></div>
+      <div class="body">
+        <div class="row">
+          <div class="box box--grow"><span class="name">ontology-kernel-api</span><code>模型目录 / 版本读取 / 只读校验 / commands / operations</code></div>
+          <div class="box box--grow"><span class="name">ontology-api（只读 + 识别）</span><code>旧建模只读端点 / mirror / 识别任务只读与采纳方案；旧用户写入口 → 410 LEGACY_MODELING_RETIRED</code></div>
+          <div class="box box--cross box--grow"><span class="name">semantic-data-api</span><code>数据中心语义数据只读：业务对象 / 实例 / 关系 / 路径 / 血缘</code></div>
+        </div>
+        <div class="lane"><b>安全边界</b><span>同源校验 · <code>Authorization: Bearer &lt;host token&gt;</code> · 平台会话 Cookie 身份 · 请求体上限 256 KiB（内核命令） · 响应 2 MiB</span></div>
+      </div>
+    </section>
+
+    <section class="layer band-sep">
+      <div class="rail"><b>本体中心服务</b><i>后端 NestJS / Fastify<br>单一模型写路径</i></div>
+      <div class="body">
+        <div class="row">
+          <div class="box box--grow"><span class="name">PlatformKernelService<span class="status status--done">已有</span></span><code>models / checkModel / model / operation；command = saveModel · publishModel · activateModel（Phase 1 Task 1.5）</code></div>
+          <div class="box box--grow"><span class="name">工作区状态与投影<span class="status status--part">Phase 1</span></span><code>ModelWorkspaceSession（读-改-写、dirty、historical、pending 冻结）；workbenchModel ⇄ ModelDefinition 共享投影</code></div>
+          <div class="box box--cross box--grow"><span class="name">采纳方案服务<span class="status status--target">Phase 3</span></span><code>只读生成候选→对象/属性/来源绑定的变更方案 + diff/digest；用户确认后走 saveModel</code></div>
+          <div class="box box--grow"><span class="name">内部模型变更通道<span class="status status--part">改造中</span></span><code>PG 发件箱意图 → 内核 saveModel(draft)；用于数据中心登记/过渡期采纳，不暴露给浏览器用户</code></div>
+          <div class="box box--cross box--grow"><span class="name">影响摘要 / 授权<span class="status status--done">已有</span></span><code>复用数据中心影响分析（映射/应用/AI 消费者）；当前会话 + 字段级授权 + 授权租约</code></div>
+        </div>
+        <p class="aside">用户模型写入只有一种：<code>POST /api/ontology/kernel/commands</code>（<code>operationId</code> 幂等 + <code>expectedRevision</code> 并发）。保存 → 校验 → 用户显式发布；未知结果只核对同一 <code>operationId</code>，不重发新命令。</p>
+      </div>
+    </section>
+
+    <section class="layer band-sep">
+      <div class="rail"><b>模型权威</b><i>删了就是丢了<br>不可变版本 + active 指针</i></div>
+      <div class="body">
+        <div class="row">
+          <div class="box box--wide">
+            <span class="name">Neo4j 语义内核 · 本体域唯一写入权威<span class="status status--done">已有</span></span>
+            <code class="b">OntoKernelModel / OntoKernelModelRevision（不可变；definition JSON = typed core + sections.source 无损原文） · OntoKernelActiveModel（按 modelId 的当前生效指针） · OntoKernelOperation（幂等标记） · workspace lockVersion（dataRevision）</code>
+          </div>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <div class="box box--derived box--grow"><span class="name">typed core 节点（派生视图）<span class="status status--done">已有</span></span><code>ObjectType / PropertyDefinition / RelationType / RoleDefinition；随定义重建，供图查询与授权投影</code></div>
+          <div class="box box--grow"><span class="name">对象 / 关系实例<span class="status status--done">已有</span></span><code>OntoKernelObject(+Revision) / Relation(+Revision)；来源绑定、固定模型版本与 digest</code></div>
+          <div class="box box--cross box--grow"><span class="name">语义读接口<span class="status status--done">已有</span></span><code>/api/data/semantic/*：catalog / objects / relations / paths；只暴露已发布且 active 版本</code></div>
+        </div>
+        <p class="aside">发布只增加修订并切 active；已发布版本不可改。回退 = 把 active 指针切回上一已发布版本（<code>activateModel</code>），不伪造对象级版本。</p>
+      </div>
+    </section>
+
+    <section class="layer band-sep">
+      <div class="rail"><b>辅助存储</b><i>不承载第二份模型权威</i></div>
+      <div class="body">
+        <div class="row">
+          <div class="box box--grow"><span class="name">PostgreSQL<span class="status status--done">已有</span></span><code>工作区锁 / CAS 锚点 · model_sync_intents 发件箱 · 识别任务/数据集/附件元数据 · 审计与审批 · 旧建模只读归档</code></div>
+          <div class="box box--archive box--grow"><span class="name">旧建模归档（只读）</span><code>workspaces 冻结快照 · model_history(0..22) · drafts/draft_history · 对象级 release 原文；导出 + 校验，不删除</code></div>
+          <div class="box box--grow"><span class="name">对象存储<span class="status status--done">已有</span></span><code>原始附件 / 解析数据集字节 / 列式快照；内容寻址，元数据在各自领域</code></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="layer band-sep">
+      <div class="rail"><b>数据事实侧</b><i>数据中心读写<br>本体中心只读消费</i></div>
+      <div class="body">
+        <div class="row">
+          <div class="box box--cross box--grow"><span class="name">数据接入<span class="status status--done">已有</span></span><code>上传 / 解析 / 登记 / 添加数据向导；识别任务由数据中心发起</code></div>
+          <div class="box box--cross box--grow"><span class="name">业务对象 / 语义数据<span class="status status--done">已有</span></span><code>SemanticDataExplorer：已发布模型下的对象/关系实例、路径、来源、无权限状态</code></div>
+          <div class="box box--cross box--grow"><span class="name">映射 / 运行 / 质量 / 服务<span class="status status--done">已有</span></span><code>技术映射、运行证据、影响分析（DATA-09.03）；消费本体已发布版本</code></div>
+        </div>
+        <p class="aside">数据中心页面<strong>不写本体模型</strong>；本体工作区的“数据预览/实例计数/影响摘要”只读调用数据中心明确契约。资产主键 ≠ 统一对象标识（<code>2026-10-14-data-center-design.md:23</code>）。</p>
+      </div>
+    </section>
+
+    <section class="layer band-sep">
+      <div class="rail"><b>横切能力</b><i>决定能否退役旧建模</i></div>
+      <div class="body">
+        <div class="row">
+          <div class="box box--grow"><span class="name">身份与授权<span class="status status--done">已有</span></span><code>平台会话 + 字段级掩码 + RLS；内核授权租约与逐点路径校验</code></div>
+          <div class="box box--grow"><span class="name">发布 / 回退<span class="status status--part">回退待做</span></span><code>saveModel → checkModel → publishModel；activateModel（Phase 1 Task 1.5）；PG 快照恢复 restoreSnapshotFromKernel</code></div>
+          <div class="box box--grow"><span class="name">迁移与归档<span class="status status--target">Phase 2</span></span><code>默认 dry-run；只经内核命令；operationId 幂等；状态机 / 报告 schema；导出 + 校验</code></div>
+          <div class="box box--grow"><span class="name">深链接映射<span class="status status--target">Phase 3</span></span><code>#ontology-recognition → 工作区识别面板；#ontology-object → 对象定义 + 数据中心实例；#ontology-archive</code></div>
+        </div>
+        <div class="lane"><b>退役路径</b><span>旧写 API 410 → 旧页只读归档 → 导出/回滚演练 → 旧表只读保留（不删除）</span></div>
+      </div>
+    </section>
+
+  </div>
+
+  <section class="flow" style="margin-top:26px">
+    <p class="flow-title">关键流程</p>
+    <div class="chain">
+      <span class="chip chip--core">① 编辑工作模型<span class="mono">OntologyModel（sections 保真）</span></span><span class="arrow">→</span>
+      <span class="chip">投影 ModelDefinition<span class="mono">typed core + sections.source</span></span><span class="arrow">→</span>
+      <span class="chip">saveModel(draft)<span class="mono">operationId + expectedRevision</span></span><span class="arrow">→</span>
+      <span class="chip">checkModel<span class="mono">validateModel(publish=true)</span></span><span class="arrow">→</span>
+      <span class="chip chip--ok">publishModel<span class="mono">active 指针切换</span></span><span class="arrow">→</span>
+      <span class="chip">消费方读新版本<span class="mono">数据中心 / 应用中心 / AI</span></span>
+    </div>
+    <div class="chain" style="margin-top:10px">
+      <span class="chip chip--cross">② 数据中心上传/解析/登记</span><span class="arrow">→</span>
+      <span class="chip">识别任务 / 候选（只读）</span><span class="arrow">→</span>
+      <span class="chip chip--core">本体工作区审核 + 采纳方案</span><span class="arrow">→</span>
+      <span class="chip">saveModel → check → publish</span><span class="arrow">→</span>
+      <span class="chip chip--ok">数据中心业务对象可见</span>
+    </div>
+    <div class="chain" style="margin-top:10px">
+      <span class="chip chip--gate">③ 回退</span><span class="arrow">→</span>
+      <span class="chip">activateModel(上一已发布版本)</span><span class="arrow">/</span>
+      <span class="chip">restoreSnapshotFromKernel + 切 PG 读模式</span><span class="arrow">→</span>
+      <span class="chip chip--ok">读回 active 与历史证据</span>
+    </div>
+    <div class="chain" style="margin-top:10px">
+      <span class="chip chip--cross">④ 图表 / 数据预览</span><span class="arrow">→</span>
+      <span class="chip">定义：内核已发布模型</span><span class="arrow">+</span>
+      <span class="chip">实例/来源/数量：数据中心语义数据</span><span class="arrow">→</span>
+      <span class="chip">标注归属，不伪造完整/实时</span>
+    </div>
+    <div class="chain" style="margin-top:10px">
+      <span class="chip chip--gate">⑤ 旧数据处置</span><span class="arrow">→</span>
+      <span class="chip">PG 只读归档 + 导出/校验</span><span class="arrow">→</span>
+      <span class="chip">只读归档页浏览</span><span class="arrow">→</span>
+      <span class="chip chip--gate">不参与任何权威读/写</span>
+    </div>
+  </section>
+
+  <div class="notes">
+    <div class="note">
+      <h2>不变量</h2>
+      <p>本体域只有 Neo4j 内核一个模型写入权威；用户写只经内核命令，模型版本不可变、发布切 active。</p>
+      <p>跨存储无全局事务：用发件箱意图、<code>operationId</code> 幂等与可核对回执；<code>unknown</code> 只核对不重发。</p>
+      <p><code>sections.source</code> 逐字保真，任何 UI/迁移/投影都不得隐式丢弃未编辑分区。</p>
+    </div>
+    <div class="note">
+      <h2>边界</h2>
+      <p>本体中心 = 定义与发布；数据中心 = 数据资产、记录、实例、映射、运行与服务；识别：接入在数据中心、采纳在本体中心。</p>
+      <p>数据中心不编辑业务语义；本体中心不建第二套事实数据面；应用中心执行业务动作但不拥有共享本体定义。</p>
+      <p>旧 PG 建模只读归档，旧写 API 返回 410；资产主键不等于统一对象标识。</p>
+    </div>
+    <div class="note">
+      <h2>实施状态</h2>
+      <p>Phase 0 只读盘点与决策已完成；Phase 1 Task 1.1（前端契约兼容 sections / 256 KiB）与 Task 1.2（共享投影）已实现并有真实只读证据。</p>
+      <p>本图是<strong>目标态</strong>：Task 1.3–1.8（既有工作台 UI 移植、单写通道、<code>activateModel</code>、消费方读源、只读开关）、Phase 2–4 尚未完成。</p>
+      <p>回退口径：R1 只读归档 / R2 版本回退 / R3 PG 快照恢复；生产执行需 dry-run 报告经用户批准。</p>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
