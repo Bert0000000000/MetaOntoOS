@@ -680,4 +680,4 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 
 **边界：** payload 回执容量 20 条、单条预览 32 KiB，无独立表/跨来源查询/后台重试/上游声明式核对（R5b）；未知结果只保留本地证据，核对不重发写操作；跨进程同 requestId 并发靠来源行锁 + revision CAS + pending 回执，缺唯一索引兜底；POST 操作是声明内业务动作，不复用只读 POST 模板指纹；真实外部系统 UAT、跨进程压力、浏览器走查、生产发布均未做；T5.1 平台记录命令、T5.2 应用中心动作对接、T5.4 完整记录维护入口留后续。详见 `docs/development/2026-11-05-r5a-source-operations.md`。
 
-**提交：** `5a9fcf1f`（后端/契约/宿主/单元与真库测试）、`d5a1de20`（工作台与组件测试）；文档、计划与架构图随本记录提交。
+**提交：** `5a9fcf1f`（后端/契约/宿主/单元与真库测试）、`d5a1de20`（工作台与组件测试）、`a429386c`（文档、计划与架构图）、`c515e8d4`（boolean 输入必须显式选择）、`0af3cdfe`（回执 message 500 字上限）；PR #34。
