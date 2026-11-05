@@ -1,6 +1,6 @@
 # 数据中心能力补全与生产就绪迭代计划
 
-日期：2026-11-03（更新至 2026-11-05）。状态：**R0a/R0b/R0b2 已合并；R2a/R2b 已上线生产（`6bf19bbe`）；2026-10-27 走查修复已全部合并 main（12 已修复/3 部分/7 未决）；R2c（`a6cbf0ae`）、R1b（`d70cf4d1`）、R2d（`e233a65e`）、R3a 数据契约（`83f0dedd`）、R3b 影响分析（`24de9c4c`）、R3c 质量规则（`679bb510`）、R3d SLO（`0b880ebf`）、R4a 运算工作区（`0e4f663c`）、R4b 列式多来源（`98f5e2dd`）、R4c 计算定义（`07131f6a`）、R4d 指标语义层（`e5712401`）、R4e 数据服务发布面（`126a785f`）、R5a 受控源操作（`d7f9e207`）、R5b 平台记录（`4a2816ec`）均已按用户授权合并 main（本地全量验证通过，CI 待账单恢复）；R6a 内置调度执行器（T6.1，迁移 0040）已在 `feat/r6a-scheduler-worker` 完成本地验证，待复核/合并。⚠️ GitHub Actions 因私有仓库账单/支出上限停摆，main CI 仍红，生产未发布新 main。**
+日期：2026-11-03（更新至 2026-11-05）。状态：**R0a/R0b/R0b2 已合并；R2a/R2b 已上线生产（`6bf19bbe`）；2026-10-27 走查修复已全部合并 main（12 已修复/3 部分/7 未决）；R2c（`a6cbf0ae`）、R1b（`d70cf4d1`）、R2d（`e233a65e`）、R3a 数据契约（`83f0dedd`）、R3b 影响分析（`24de9c4c`）、R3c 质量规则（`679bb510`）、R3d SLO（`0b880ebf`）、R4a 运算工作区（`0e4f663c`）、R4b 列式多来源（`98f5e2dd`）、R4c 计算定义（`07131f6a`）、R4d 指标语义层（`e5712401`）、R4e 数据服务发布面（`126a785f`）、R5a 受控源操作（`d7f9e207`）、R5b 平台记录（`4a2816ec`）、R6a 内置调度执行器（`a90ff773`）均已按用户授权合并 main（本地全量验证通过，CI 待账单恢复）。⚠️ GitHub Actions 因私有仓库账单/支出上限停摆，main CI 仍红，生产未发布新 main。**
 依据：[目标差距分析](../discussions/2026-11-03-data-center-gap-analysis.md)、[功能架构 DATA-01–09](../architecture/functional-architecture-v0.1.md)、[目标数据库架构 0.2](../specs/2026-10-21-ontology-first-database-design.md)、[数据层目标迭代计划](2026-10-30-data-layer-target-iterations.md)、[生产 P0 清单](2026-11-03-data-center-production-p0.md)、[行业基线](../research/2026-11-03-data-platform-landscape.md)。
 执行方式：Claude Code 按轮次开发，Lead 复核每轮证据；跨轮次不并行改同一文件。
 
@@ -35,7 +35,7 @@
 | **R3** | 治理与契约：质量/契约/SLO/影响分析 | DATA-07/09.03 | — | R2 | **完成（payload 版，2026-11-05）**：R3a 契约 `83f0dedd`、R3b 影响分析 `24de9c4c`、R3c 质量规则 `679bb510`、R3d SLO `0b880ebf` 均已合并（本地验证；CI 待账单）；T3.5 事件与独立表版本待 CI 恢复后的 R3e |
 | **R4** | 运算与服务：计算定义/指标语义层/服务发布 | DATA-04/06.04 | — | R3 | **完成（本地，2026-11-05）**：R4a 运算工作区 `0e4f663c`、R4b 列式快照多来源（迁移 0036）`98f5e2dd`、R4c 计算定义（迁移 0037）`07131f6a`、R4d 指标语义层（迁移 0038）`e5712401`、R4e 数据服务发布面（迁移 0039）`126a785f` 均已合并；T4.1/T4.3/T4.4/T4.5 完成；浏览器走查待实例更新 |
 | **R5** | 平台记录与源操作 | DATA-05/08 | — | R4（与应用中心协同） | **进行中（2026-11-05）**：R5a 受控源操作（T5.3，payload 版）`d7f9e207`、R5b 平台记录命令（T5.1，内核写路径）`4a2816ec` 已合并；T5.2 应用中心动作对接（需应用中心协同设计）、T5.4 浏览器走查（需实例更新）待续；R6a 内置调度执行器已在 `feat/r6a-scheduler-worker` 完成本地验证 |
-| **R6** | 运行与调度：执行器/分区回填/事件/告警 | DATA-09 | — | R3/R5 | **进行中（2026-11-05）**：R6a 内置调度执行器（T6.1，迁移 0040）在 `feat/r6a-scheduler-worker` 完成本地验证；T6.2 分区回填、T6.3 事件、T6.4 告警、T6.5 运行中心视图待续 |
+| **R6** | 运行与调度：执行器/分区回填/事件/告警 | DATA-09 | — | R3/R5 | **进行中（2026-11-05）**：R6a 内置调度执行器（T6.1，迁移 0040）已合并 `a90ff773`；T6.2 分区回填、T6.3 事件、T6.4 告警、T6.5 运行中心视图待续 |
 | **R7** | 迁移与 UAT | — | D7/D8/P3–P5 | E7/E8/E9/E12 + R0–R6 | 待输入 |
 
 排序原则：**先让门禁与生产基线成立（R0/R1），再补能力纵深（R2–R6），最后做迁移与 UAT（R7）。**
@@ -703,7 +703,7 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 
 **合并：** PR #35 → merge `4a2816ec`（经用户授权，账单停摆期间合并）；Lead 在合并内容上复跑：backend typecheck 0、平台记录单元 10/10、内核套件 78 pass/0 fail/3 skip、宿主 data-api 33/33、frontend 639/639 + build、宿主 575 pass/0 fail/1 skip。
 
-### R6a（2026-11-05，分支 `feat/r6a-scheduler-worker`；迁移 0040）
+### R6a（2026-11-05，已合并 `a90ff773`，PR #36；迁移 0040）
 
 **分支：** `feat/r6a-scheduler-worker`（基线 `main` = `c1741d4a`，含 R5b 合并 `4a2816ec` 与其后文档）。范围：T6.1 调度执行器——在既有外部幂等契约（`GET /schedules` + `POST /schedules/run`）之上增加内置轻量 worker（租约、并发上限、失败重试、取消）；工作台运行中心调度执行区块；宿主白名单。**本轮唯一迁移 0040，add-only、可回滚。**
 
@@ -718,3 +718,5 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 **验证（真实运行，2026-11-05）：** backend typecheck 0；`scheduler-worker.test.ts` 8/8（含默认关闭/边界、到期入队、两 worker 竞争、退避到上限、租约回收、终态过期租约、并发与每数据集上限、停机）；一次性库 `scheduler-dispatches.test.ts` 6/6（真实入队→幂等运行、两 worker 只执行一次、跨实例每数据集仅一个在途、失败/取消/重试、租约回收同 requestId、0040 回滚探针）；一次性库 `scheduler-worker + data-integration-schedule` 9/9；宿主 data-api 34/34、全宿主 576 pass/0 fail/1 skip；frontend typecheck 0、工作台 643/643、build 通过；宿主 typecheck 0。未执行 `dev:restart`/`migrate:*`；CI 未运行（账单停摆）；生产未发布。
 
 **边界：** worker 默认关闭且未在生产/多实例环境实测；dispatch 的 `succeeded` 表示运行请求已被接受/复用，数据运行结果仍以运行中心为准；失败重试不自动恢复已创建的失败数据运行；运行中 dispatch 不能在此中止（批量取消如实计入 skipped，显式目标 409）；每轮到期项上限 500；dispatch 历史清理策略未做。详见 `docs/development/2026-11-05-r6a-scheduler-worker.md`。
+
+**合并：** PR #36 → merge `a90ff773`（经用户授权，账单停摆期间合并）；Lead 在合并内容上复跑：backend typecheck 0、worker 单元 8/8、一次性库 dispatch 账本 6/6（含两 worker 竞争与 0040 回滚探针）、宿主 data-api 34/34、frontend 643/643 + build、宿主 576 pass/0 fail/1 skip。
