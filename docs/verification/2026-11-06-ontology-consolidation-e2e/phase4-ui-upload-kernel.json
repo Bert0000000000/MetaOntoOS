@@ -1,0 +1,101 @@
+{
+  "at": "2026-11-05T22:03:10.737Z",
+  "workspaceId": "p1-e2e-57e6cbb646",
+  "namespace": "p1-e2e-57e6cbb646",
+  "createResponse": {
+    "status": 200,
+    "id": "95213380-6a78-49be-ace4-f0f055c0d3f4",
+    "taskStatus": "parsed",
+    "file": {
+      "name": "phase4-ui-devices.csv",
+      "status": "parsed",
+      "sha256": "038d5a84f40cc82d2f1ac626dee2d01c227db33c4ab53dc670d054e6617c407b",
+      "dataSetId": "ff65319d7b01547d3e4daea870eda2031166bcb400ac93abcecd57a3bf051ea5",
+      "tables": [
+        {
+          "sheet": "CSV",
+          "columns": [
+            "设备编号",
+            "名称",
+            "地点"
+          ],
+          "dataRowCount": 2
+        }
+      ]
+    }
+  },
+  "analyzeAttempt": null,
+  "pg": {
+    "task": {
+      "id": "95213380-6a78-49be-ace4-f0f055c0d3f4",
+      "revision": "0",
+      "status": "parsed",
+      "files": [
+        {
+          "name": "phase4-ui-devices.csv",
+          "status": "parsed",
+          "sha256": "038d5a84f40cc82d2f1ac626dee2d01c227db33c4ab53dc670d054e6617c407b",
+          "dataSetId": "ff65319d7b01547d3e4daea870eda2031166bcb400ac93abcecd57a3bf051ea5",
+          "tables": [
+            {
+              "sheet": "CSV",
+              "columns": [
+                "设备编号",
+                "名称",
+                "地点"
+              ],
+              "dataRowCount": 2
+            }
+          ]
+        }
+      ]
+    },
+    "dataset": {
+      "id": "ff65319d7b01547d3e4daea870eda2031166bcb400ac93abcecd57a3bf051ea5",
+      "sha256": "038d5a84f40cc82d2f1ac626dee2d01c227db33c4ab53dc670d054e6617c407b",
+      "scope": "original",
+      "tables": [
+        {
+          "sheet": "CSV",
+          "columns": [
+            "设备编号",
+            "名称",
+            "地点"
+          ],
+          "dataRowCount": 2
+        }
+      ]
+    },
+    "dataRowCount": 2,
+    "datasets": 4
+  },
+  "storage": {
+    "dir": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\.local\\phase3\\e2e\\storage",
+    "records": [
+      {
+        "workspace": "p1-e2e-124c033791",
+        "sha256": "038d5a84f40cc82d2f1ac626dee2d01c227db33c4ab53dc670d054e6617c407b",
+        "size": 85
+      },
+      {
+        "workspace": "p1-e2e-57e6cbb646",
+        "sha256": "038d5a84f40cc82d2f1ac626dee2d01c227db33c4ab53dc670d054e6617c407b",
+        "size": 85
+      }
+    ]
+  },
+  "kernel": {
+    "draftCount": 0,
+    "publishedCount": 1,
+    "active": {
+      "modelId": "p1-e2e-57e6cbb646",
+      "version": "22",
+      "digest": "3ffe8fe4ad73d100d32a051b113b95efa60908cbdbd222cd255305fd2417a374"
+    }
+  },
+  "originalBytes": {
+    "sha256": "038d5a84f40cc82d2f1ac626dee2d01c227db33c4ab53dc670d054e6617c407b",
+    "size": 85
+  },
+  "ok": true
+}

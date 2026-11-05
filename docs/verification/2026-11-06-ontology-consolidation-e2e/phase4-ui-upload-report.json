@@ -1,0 +1,110 @@
+{
+  "generatedAt": "2026-11-05T22:02:59.078Z",
+  "origin": "http://127.0.0.1:3568",
+  "csvName": "phase4-ui-devices.csv",
+  "csvBytes": 85,
+  "auth": "loopback GoTrue protocol FIXTURE (test double) — sessions/accounts only in one-off PostgreSQL; not enterprise SSO/production",
+  "storage": "loopback Supabase Storage protocol FIXTURE — uploaded original bytes stay in .local/phase3/e2e/storage",
+  "checks": [
+    {
+      "name": "隔离平台可进入（loopback fixture 登录）",
+      "status": "passed"
+    },
+    {
+      "name": "真实 UI 文件选择器：setInputFiles 选 CSV → 上传并解析 → 200 parsed 且列表自动选中",
+      "status": "passed"
+    },
+    {
+      "name": "校验分支 .txt：中文错误且不发 create",
+      "status": "passed"
+    },
+    {
+      "name": "校验分支超大文件（>8 MiB）：中文错误且不发 create",
+      "status": "passed"
+    },
+    {
+      "name": "校验分支超过 4 个文件：中文错误且不发 create",
+      "status": "passed"
+    },
+    {
+      "name": "页面健康：pageErrors 为空",
+      "status": "passed"
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "failedResponses": [],
+  "commandRequests": [
+    {
+      "path": "/metaontoos-platform/ontology-api/recognition/tasks",
+      "postData": "{\"entry\":\"upload\",\"files\":[{\"name\":\"phase4-ui-devices.csv\",\"base64\":\"6K6+5aSH57yW5Y+3LOWQjeensCzlnLDngrkKREVWLTEwMSzlhrf"
+    }
+  ],
+  "screenshots": [
+    "phase4-ui-upload-01-workbench.png",
+    "phase4-ui-upload-02-file-selected.png",
+    "phase4-ui-upload-03-task-created.png",
+    "phase4-ui-upload-04-invalid-txt.png",
+    "phase4-ui-upload-05-oversized.png",
+    "phase4-ui-upload-06-too-many.png"
+  ],
+  "limitations": [
+    "本机等价验收：认证/对象存储为 loopback 协议 fixture；上传入口/解析/持久化为真实后端链路。",
+    "分析步骤仍受服务端模型配置限制（预期 503 INFERENCE_UNAVAILABLE）。"
+  ],
+  "buttonDisabledBeforeSelect": true,
+  "selectedText": "上传文档识别 支持 .xlsx/.csv/.docx/.pdf；1–4 个文件，单文件 ≤8 MiB，合计 ≤16 MiB。 已选择 1 个文件：phase4-ui-devices.csv 上传并解析",
+  "createResponse": {
+    "status": 200,
+    "id": "95213380-6a78-49be-ace4-f0f055c0d3f4",
+    "taskStatus": "parsed",
+    "file": {
+      "name": "phase4-ui-devices.csv",
+      "status": "parsed",
+      "sha256": "038d5a84f40cc82d2f1ac626dee2d01c227db33c4ab53dc670d054e6617c407b",
+      "dataSetId": "ff65319d7b01547d3e4daea870eda2031166bcb400ac93abcecd57a3bf051ea5",
+      "tables": [
+        {
+          "sheet": "CSV",
+          "columns": [
+            "设备编号",
+            "名称",
+            "地点"
+          ],
+          "dataRowCount": 2
+        }
+      ]
+    }
+  },
+  "task": {
+    "id": "95213380-6a78-49be-ace4-f0f055c0d3f4",
+    "revision": 0,
+    "status": "parsed",
+    "file": {
+      "name": "phase4-ui-devices.csv",
+      "status": "parsed",
+      "sha256": "038d5a84f40cc82d2f1ac626dee2d01c227db33c4ab53dc670d054e6617c407b",
+      "dataSetId": "ff65319d7b01547d3e4daea870eda2031166bcb400ac93abcecd57a3bf051ea5",
+      "tables": [
+        {
+          "sheet": "CSV",
+          "columns": [
+            "设备编号",
+            "名称",
+            "地点"
+          ],
+          "dataRowCount": 2
+        }
+      ]
+    }
+  },
+  "uploadNotice": "已上传并解析识别任务，正在读取任务",
+  "validation": {
+    "txt": "支持 .xlsx、.csv、.docx 和可提取文字的 .pdf。",
+    "oversized": "每个文件应非空且不超过 8 MiB。",
+    "tooMany": "请选择 1 至 4 个文件。"
+  },
+  "createRequestCount": 1,
+  "finishedAt": "2026-11-05T22:03:10.455Z",
+  "ok": true
+}
