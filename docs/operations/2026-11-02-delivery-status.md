@@ -84,6 +84,15 @@
 - 2026-11-03 已完成生产公共面冒烟（官网/登录/匿名工作台/`release.json`）与发布内验证；限流、权限拒绝、故障恢复与生产回滚演练仍未做。
 - 本地冒烟：运行中心/治理/调用证据/组合检索/路径/指标与宿主代理均为 200（见迭代计划）。
 
+## D9 本体中心收敛（Phase 1–4，2026-11-06，本地实现状态）
+
+- Phase 1（唯一内核本体工作台、单内部写通道、activateModel、消费方读源、只读开关、门禁）已实现并提交；应用内浏览器隔离验收 **9/9 PASS**（含 sections 模型编辑保存→发布→消费方读新版本→activateModel 回退），期间修复宿主代理 64 KiB→256 KiB 命令体缺陷。
+- Phase 2 迁移工具 dry-run 已交付（状态机/报告/CLI），固定实例只读 dry-run = `already-consolidated`（revision 22，digest `d4c5652b…`，writesPerformed=0）；`--apply` 未实现，需用户批准后另开写路径。
+- Phase 3 单一入口已落地：legacy tab 移除、单工作台唯一入口、显式 `#ontology-archive` 只读归档；`#ontology-object=`/`#ontology-recognition=`/`#data-object=` 深链接在隔离浏览器回归 **7/7 PASS**；识别审核+采纳走内核命令（outbox→`auto-*` draft，不隐式发布），浏览器端到端 **UI 4/4 + 内核校验 PASS**；图表实例与对象数据预览切数据中心语义契约；模型级影响摘要 `POST /api/data/impact/model` 已实现并接工作台。
+- Phase 4 退役默认：`legacyModeling.mode` 缺省 **retired**（旧写 API 410、读/归档/内部通道保留，显式 writable 仅回滚窗口）；旧数据只读归档导出/校验脚本已交付并在固定实例只读验证（14 表、model_history 23、drafts 13，文件 sha256/表 digest/内核 active digest 全一致）；R1/R2/R3 回滚演练隔离 **5/5 PASS**。
+- **未完成**：固定实例未重启/重建（仍运行旧版本，需用户批准后 `dev:restart`/生产发布）；CI 四门待账单恢复；完整 `npm run test:db` 仍有基线既有/本地环境失败；旧前端页面/service/测试代码删除（Phase 4 §6.1 的 33+17 清单）与旧读接口关停未做；图表抽屉数据实例、`link-existing`、影响摘要真实 DB/HTTP 证据、runbook 生产演练未完成。
+- 证据入口：[Phase 1](../development/2026-11-05-ontology-consolidation-phase1.md)、[Phase 2](../development/2026-11-06-ontology-consolidation-phase2.md)、[Phase 3](../development/2026-11-06-ontology-consolidation-phase3.md)、[Phase 4](../development/2026-11-06-ontology-consolidation-phase4.md)、[浏览器 E2E](../verification/2026-11-06-ontology-consolidation-e2e/report.md)。
+
 ## 遗留风险
 
 1. CI 浏览器门禁未全绿，生产发布工作流因此不会自动放行。本次为绕过门禁的直接发布；GitHub 部署密钥已补齐，但需 CI 转绿后工作流才会自动发布。

@@ -56,6 +56,16 @@ gh workflow run tencent-deploy.yml -f operation=rollback
 - 回滚后再次发布同一个旧 SHA 会被拒绝；需要新的 main 提交。
 - 当前生产数据库已前移；回滚到 `b8458d44` 会在验收探针撞 `workspaces_shared_root_fk` 而失败。当前策略是向前修复，不轻易回滚。
 
+### 3.1 本体中心模型回滚（Phase 4，2026-11-06）
+
+本体中心收敛后，模型定义回滚不再是应用回滚的附带效果，按层级执行：
+
+1. **退役/只读层（R1）**：`legacyModeling.mode` 缺省已为 `retired`（Phase 4）。只读归档仍可通过 `#ontology-archive` 查看；旧写 API 返回 410。需要临时恢复旧写入时，仅在隔离/回滚窗口显式配置 `{mode:'writable'}`，**不要**在生产缺省配置里长期保留。
+2. **模型版本回滚（R2）**：用内核 `activateModel` 把 active 指回上一已发布版本（不产生新修订、幂等；需要 `model:publish` 权限与当前 active 修订作 `expectedRevision`）。回滚后消费者（数据中心/应用中心/图表）读取旧 active；发布前影响摘要（`POST /api/data/impact/model`）应显示 breaking 清单。
+3. **PG 快照回滚（R3）**：仅在确实要切回 PostgreSQL 权威时，先运行 `ontologyRepository.restoreSnapshotFromKernel()` 用内核 active 重建 PG 快照与 `model_history`（幂等），再切换读模式；不恢复会读到冻结的旧模型。
+4. **演练**：`backend/tests/ontology-rollback-drill.test.ts` 是 R1/R2/R3 的可复跑隔离证据（需一次性库 + 隔离 namespace，禁止固定实例），本地等价运行 5/5 通过；生产演练需备份窗口与用户批准。
+5. **边界**：R3 恢复的是当前 active 模型，不重建历史 release 快照；历史以只读归档与导出清单为准。
+
 ## 4 备份与恢复
 
 | 权威 | 备份 | 位置 |
@@ -79,6 +89,18 @@ docker compose ... exec -T db pg_restore -U postgres -d restore_probe --no-owner
 在新 MinIO 实例建桶后 `mc mirror` 回去 → 逐对象读回并校验 sha256。
 
 2026-11-02 本地等价演练：对象 100/100、PostgreSQL 17 张表行数一致、Neo4j 5,618 实体 / 96 派生节点一致。
+
+**旧建模只读归档（Phase 4）：**
+
+```
+# 只读导出（不写固定库；默认输出 .local/archive/<workspace>/，不入库）
+npx tsx backend/scripts/export-legacy-ontology-archive.ts --out=.local/archive
+# 只读校验：文件 sha256/表行数与 digest/源快照 digest/内核 active digest
+npx tsx backend/scripts/verify-legacy-ontology-archive.ts <manifest>
+```
+
+- 导出覆盖 `metaontoos_ontology` 14 张表（workspaces、model_history、drafts、draft_history、objects、model_sync_intents、recognition_* 元数据等）；识别附件 `original` 字节**只导出 object reference（sha256）**，解析行 `recognition_data_rows` 仅保留元数据边界，恢复附件/解析行需另行从对象存储/数据接入侧确认。
+- 归档为本地私有产物（`.local` 不入库）；生产导出/恢复需用户批准、备份窗口与脱敏检查。
 
 ## 5 冒烟检查
 
