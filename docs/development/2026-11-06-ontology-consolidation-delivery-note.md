@@ -48,7 +48,7 @@ $env:E2E_BROWSER_SCRIPT='phase4-final-browser.mjs'; node .local/phase3/e2e/run-e
 1. **CI 四门**：GitHub Actions 因私有仓库账单停摆；本地等价门禁已绿，但 `main` 未全绿，生产发布工作流不会放行。
 2. **迁移 apply**：dry-run 已完成；`--apply` 未实现/未执行，需要用户明确批准与迁移窗口。
 3. **生产/固定实例**：未 `dev:restart`/重建/生产发布；生产回滚 R1/R2/R3、归档恢复演练未执行（需备份窗口/批准）。
-4. **真实上传解析链路**：浏览器证据用真实 registration API + 构造解析数据集；真实用户上传→Python 引擎解析全链路待本地验证结果。
+4. **真实上传解析链路**：真实浏览器上传→解析→任务/数据集/面板已验证（79B CSV、真 parser、2 data rows，5/5 PASS）；但“分析→候选→采纳”的 Python 引擎段因隔离环境未接模型 provider 网络记录 422（未 mock），采纳链路由 seed 数据另证；真实企业模型 provider 联动未验证。此轮还发现并修复了 retired 误拦识别接入的回归（仅 legacy adopt 保留 410）。
 5. **其余边界**：`LINK_BINDING_CONFLICT`/`LINK_REQUIRED_MAPPING`/`LINK_SOURCE_CHANGED` 浏览器端、失败后修正重试闭环、3+ 候选/候选间依赖；生产数据量下的影响扫描/语义对象 p95 未复测。
 6. **旧接口周期删除**：旧写路由保留 410 兼容一个发布周期；`GET /api/ontology/model` 仅 archive 使用（计划允许）。
 

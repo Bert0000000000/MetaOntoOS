@@ -194,6 +194,12 @@
 - 测试语义：内核命令业务拒绝是 HTTP 200 + command result `state/code`，UI 按 command result 呈现。
 - 未验证：其余失败码（LINK_BINDING_CONFLICT/LINK_REQUIRED_MAPPING/LINK_SOURCE_CHANGED）浏览器端、失败后修正重试成功闭环；失败种子为构造数据集（非真实上传解析）。
 
+### 1.27 真实上传解析浏览器链路（commit `30a73dba`，修复 `88385f93`）
+
+- **发现并修复产品回归**：默认 `retired` 下 `RecognitionController` 守卫的 blanket `assertLegacyWritable()` 把识别上传/创建也 410，真实浏览器 CSV 上传复现；修复为仅 legacy 直写模型路径 `RecognitionController.prototype.adopt` 保留 410，create/upload/analyze/draft/prepare 等在 retired 下恢复（仍走 shared/data 授权）；api.test 真库 3/3（含 retired/readonly 上传 200、legacy adopt 410、无模型写副作用；并修复测试清理 FK 顺序）。
+- **真实链路证据（5/5 PASS）**：在隔离环境经产品宿主边界真实上传 79B CSV（`phase4-devices.csv`，合成数据 2 行）→ 任务 `status:'parsed'`、sha256 `c45f39dd…`、真实 parser `ooxml-fxp-5.11.2/csv-7.0.3/pdfjs-6.4.299-v1`、持久化 `dataSetId` 与 2 data rows/3 columns、原始 bytes 入 storage；识别面板真实列出该任务的文件/工作表/解析表计数。截图 `phase4-real-upload-01..04`。
+- **边界**：Python 引擎分析尝试记录 422 `VALIDATION`（隔离配置未接模型 provider 网络，未 mock 候选）；本链路未完成“分析→候选→采纳”闭环，采纳链路另由 task-31/35/38 的真实 seed 数据验证；认证/存储为 loopback fixture。
+
 ## 2 门禁（本轮）
 
 | 门禁 | 结果 |

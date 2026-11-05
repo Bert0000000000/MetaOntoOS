@@ -92,6 +92,12 @@
 - 测试迁移：api.test 两处 mirror 200→404；recognition-api 的 local-sources HTTP 读取改内部 `localSources(...)`（对象/修订/来源/存储/重启/冻结回执语义保留），仅路由的 401/403/query 分支改 404；宿主改为“removed routes 不代理”。期间修复移除 `queryParameters` 默认值导致嵌入 AI 宿主回归（恢复可选有界校验器）。
 - 门禁：backend typecheck 0；一次性库 `api.test+recognition-api.test` **7/7 pass**；host 全量 **549 pass/1 skip**、typecheck 0。接口矩阵更新：`/mirror`、`/modeling/local-sources` 已删除，`GET /model` 仅 archive、`objects/query` 保留、旧写 410 待周期。
 
+## 1.11 retired 网关边界修复：识别接入不被冻结（commit `88385f93`）
+
+- 真实上传补证发现回归：`RecognitionController` 守卫 blanket `if(!read)assertLegacyWritable()` 在默认 retired 下把识别上传/创建/分析等全部 410；识别接入是数据中心能力，候选采纳已走内核命令，不应随旧建模冻结。
+- 修复：仅 `RecognitionController.prototype.adopt`（仍写 PG 建模快照的 legacy 直写）保留 retired/readonly 410；其余识别任务写恢复，仍经 shared `ontology:write`/`data:read`/`data:write` 授权；仓库层 legacy guard 与 kernel 命令路径未动。
+- 测试：api.test retired/readonly 上传 CSV → 200 parsed、legacy adopt → 410、draft/prepare/analyze/cancel/indexes/remove 均非 410、无模型写副作用；一次性库 **3/3 pass**（含清理 FK 顺序修复）；真实浏览器重跑上传链路 5/5 PASS（真 parser/数据集/面板；分析因未接 provider 网络记录 422，不 mock）。
+
 ## 2 真实只读证据（固定实例，未写入）
 
 命令（运行配置自动读取固定实例私有配置，报告不打印凭据）：
