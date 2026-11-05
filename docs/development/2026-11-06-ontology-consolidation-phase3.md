@@ -81,6 +81,13 @@
 - `#ontology-object=<id>` 的目标对象类型不在当前打开模型版本时，工作台显示明确提示（“深层链接对象「…」不在当前模型版本（modelId / version）中，可能已归档或版本已切换；请从左下对象树选择当前对象”），不再静默回退到第一个对象/空目录；用户选择当前对象后提示清除。
 - 测试：`model-workspace-editor.test.mjs` 新增 case（缺失对象提示 + 选择后清除），13/13 pass。
 
+### 1.11 图表实例工具切数据中心语义契约（commit `384424c9`）
+
+- `metaontoos_object_instances` 从 legacy `POST /api/ontology/modeling/preview` 改读 `GET /api/data/semantic/objects?modelId=<active>&version=<active>&typeId=<objectId>&page=1&pageSize=1`（直连后端，沿用宿主令牌+同源+会话 cookie，无身份头）：输出 `objectId/name/key/status/message/bindings/data` 兼容，`data.totalRows` 为契约可读实例总数（空态 0、失败 null，不伪造），新增 `instances` 分页/数据修订与 `filesAvailable:false` 明确“文件明细不在该契约”；`provenance.instances='data-center:semantic-object-contract'`；错误分类覆盖未配置/权限/模型不匹配/响应非法，**测试显式断言 legacy preview 请求数=0，绝不回退**。
+- 测试：`metaontoos-chart-host.test.mjs` 20/20；宿主全量 **554 pass / 1 skip / 0 fail**（拆分/重写后测试数减少）；host/backend typecheck 0。
+- 剩余：浏览器图表抽屉“数据实例”区仍走 legacy `preview`（依赖 sources/localData/文件行证据，语义契约不含这些；需 UI+契约二次设计），`/api/ontology/modeling/preview` 现仅剩该抽屉消费，保留在 Phase 4 关停清单。
+- `dataCenterImpact` 评估：现有 `GET /api/data/assets/:id/impact` 严格 per-asset（强制 asset/dataset id，只扫该资产 mapping_runs≤201 + otherRuns≤50），**无法低成本从内核模型版本推导 BREAKING 清单**；需新只读契约（建议 `POST /api/data/impact/model` body `{modelId,version,candidateDefinition?}`，扫描 workspace 内 plan.model=目标的 mapping_runs、输出 breaking/additive/consumers/incomplete，有界+truncated）。候选定义来源、跨资产扫描上限、应用消费者扫描、权限口径待 Lead/用户决策；本轮**未实现、不伪造数字**。
+
 ## 2 门禁（本轮）
 
 | 门禁 | 结果 |
@@ -94,7 +101,8 @@
 
 1. **legacy tab 移除**：已完成（§1.9）；旧页面/service/写 API 的代码删除与 `legacyModeling.mode='retired'` 默认化属 Phase 4 §6.1，不在 Phase 3 内删除，避免过早失能。
 2. **识别面板**：只读审核（§1.3）、采纳前端确认流（§1.7）与后端生产执行器（§1.8）已落地；写库路径为 PG outbox→`auto-*` draft，发布仍需显式 `publishModel`。剩余：`link-existing` 关联已有对象（v1 拒绝，待契约扩展+目标选择器）、采纳写路径浏览器端到端、legacy adopt 路由 Phase 4 移除。
-3. **dataPreview / 数据中心影响摘要**：对象数据预览已接数据中心只读契约（§1.4）；**数据中心消费者影响摘要**仍只有占位（需把内核模型版本映射到数据中心映射/应用动作消费者的影响分析契约，不能伪造数字）。
+3. **dataPreview / 数据中心影响摘要**：对象数据预览已接数据中心只读契约（§1.4）；图表实例工具已切语义契约（§1.11）；**数据中心消费者影响摘要**仍只有占位——现有影响分析是 per-asset，无法从模型版本推导 BREAKING 清单，需要新只读契约（§1.11 末）与 Lead/用户决策，不能伪造数字。
+4. **图表抽屉“数据实例”区**：仍走 legacy `preview`（文件来源/行证据），语义契约不含这些；`/api/ontology/modeling/preview` 仅剩此消费，Phase 4 关停前需 UI+契约二次设计。
 4. **浏览器走查**：Phase 1 退出的隔离环境真实浏览器 E2E 已完成（2026-11-06，任务 `task-9`）：唯一工作台目录→v22→编辑保存→校验→发布 v23→星图消费方读 v23→activateModel 回退 v22 全链路 9/9 PASS；期间发现并修复宿主代理 64 KiB 命令体上限缺陷（commit `dcb2be41`）。认证为 loopback fixture（本机等价，非企业 SSO），固定实例零写。详见 [端到端验证报告](../verification/2026-11-06-ontology-consolidation-e2e/report.md) 与 Phase 1 记录 §12。`#ontology-object=` 在未打开模型版本时的自动选中行为仍记录为 Phase 3 深链接待办（截图 `11-object-deep-link-landing.png`）。
 5. 图表“对象数据实例”仍过渡使用旧 `/modeling/preview`（已标注数据中心提供）；Phase 3 数据中心对象数据契约落地后切换。
 
