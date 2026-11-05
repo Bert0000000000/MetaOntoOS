@@ -1,6 +1,6 @@
 # 数据中心能力补全与生产就绪迭代计划
 
-日期：2026-11-03（更新至 2026-11-05）。状态：**R0a/R0b/R0b2 已合并；R2a/R2b 已上线生产（`6bf19bbe`）；2026-10-27 走查修复已全部合并 main（12 已修复/3 部分/7 未决）；R2c（`a6cbf0ae`）、R1b（`d70cf4d1`）、R2d（`e233a65e`）、R3a 数据契约（`83f0dedd`）均已按用户授权合并 main（本地全量验证通过，CI 待账单恢复）。⚠️ GitHub Actions 因私有仓库账单/支出上限停摆，main CI 仍红，生产未发布新 main。**
+日期：2026-11-03（更新至 2026-11-05）。状态：**R0a/R0b/R0b2 已合并；R2a/R2b 已上线生产（`6bf19bbe`）；2026-10-27 走查修复已全部合并 main（12 已修复/3 部分/7 未决）；R2c（`a6cbf0ae`）、R1b（`d70cf4d1`）、R2d（`e233a65e`）、R3a 数据契约（`83f0dedd`）均已按用户授权合并 main；R3b 影响分析已实现（本地验证，PR 待创建；CI 待账单）。⚠️ GitHub Actions 因私有仓库账单/支出上限停摆，main CI 仍红，生产未发布新 main。**
 依据：[目标差距分析](../discussions/2026-11-03-data-center-gap-analysis.md)、[功能架构 DATA-01–09](../architecture/functional-architecture-v0.1.md)、[目标数据库架构 0.2](../specs/2026-10-21-ontology-first-database-design.md)、[数据层目标迭代计划](2026-10-30-data-layer-target-iterations.md)、[生产 P0 清单](2026-11-03-data-center-production-p0.md)、[行业基线](../research/2026-11-03-data-platform-landscape.md)。
 执行方式：Claude Code 按轮次开发，Lead 复核每轮证据；跨轮次不并行改同一文件。
 
@@ -32,7 +32,7 @@
 | **R0c** | 合并 + 最新 main 上生产 | — | D6 | R0b2 + 用户批准 | **待发布批准** |
 | **R1** | 生产基线：备份/回滚/可观测/权限/延迟 | — | D3/D4/D5/D6 | E6/E10/E11/E12（部分可在前） | **部分完成**：R1b 指标/告警已合并（本地），生产 Prometheus 未接入；备份/恢复演练、按对象 ACL、延迟与 P0 输入待续 |
 | **R2** | 数据集成纵深：连接器/增量/漂移/映射变换/调度 | DATA-01/02/03 | — | 无（真实源 UAT 需 E7） | **完成（T2.1–T2.6 已实现）**：R2a/R2b 上线生产；R2c/R2d 已合并 main（本地验证，CI 待账单）；真实源 UAT 需 E7 |
-| **R3** | 治理与契约：质量/契约/SLO/影响分析 | DATA-07/09.03 | — | R2 | **进行中（2026-11-05）**：R3a 数据契约已合并 `83f0dedd`（本地验证，CI 待账单）；T3.4 影响分析下一批；T3.1/T3.3/T3.5 待 CI 恢复（需迁移 + test:db） |
+| **R3** | 治理与契约：质量/契约/SLO/影响分析 | DATA-07/09.03 | — | R2 | **进行中（2026-11-05）**：R3a 数据契约已合并 `83f0dedd`；R3b 影响分析已实现（本地验证，PR 待创建；CI 待账单）；T3.1/T3.3/T3.5 待 CI 恢复（需迁移 + test:db） |
 | **R4** | 运算与服务：计算定义/指标语义层/服务发布 | DATA-04/06.04 | — | R3 | 待 R3 |
 | **R5** | 平台记录与源操作 | DATA-05/08 | — | R4（与应用中心协同） | 待 R4 |
 | **R6** | 运行与调度：执行器/分区回填/事件/告警 | DATA-09 | — | R3/R5 | 待 R5 |
@@ -142,7 +142,9 @@ R1 中不依赖用户输入的部分（备份演练脚本、回滚演练、告�
 | T3.4 | 影响分析：血缘遍历 API（资产→映射→对象/关系→消费者），返回受影响清单与依据 | 真实映射链路；列级定位 |
 | T3.5 | 元数据变更事件双表（提案 + 变更日志，切面版本；异步投影索引，可全量重建） | 事件可重放；索引重建后一致 |
 
-**R3a（2026-11-05，本轮）：** T3.2 已实现（payload 版，无迁移）；T3.1/T3.3/T3.4/T3.5 留到 CI 恢复后的 R3b。
+**R3a（2026-11-05）：** T3.2 已实现（payload 版，无迁移）；T3.1/T3.3/T3.4/T3.5 留到 CI 恢复后的 R3b。
+
+**R3b（2026-11-05，本轮）：** T3.4 影响分析已实现（只读，无迁移）；T3.1/T3.3/T3.5 仍待 CI 恢复。
 
 **完成条件：** DATA-07.01–04 全部“完全”；G2/G5 有可发布制品与评估记录。
 **回滚：** 新表 add-only；规则/契约停用即回退行为；事件投影可重建。
@@ -510,3 +512,18 @@ gh workflow run tencent-deploy.yml -f operation=deploy   # 需批准
 **边界：** payload 版非独立 `dataset_contract` 表，历史固定 10 个版本且不能跨数据集查询；只做结构契约，不做业务数据质量（T3.1）；HTTP 列为 `unknown` 类型、无主键，类型级门禁仅 PG；批准只能经 `PUT /datasets/:id`，`startRun` 不接受批准参数；新增数据集创建即 v1，R2c 漂移套件显式移除契约以继续覆盖旧数据集路径；未接真实生产源、未做浏览器走查；CI 待账单恢复。详见 `docs/development/2026-11-05-r3a-dataset-contract.md`。
 
 **合并：** PR #25 → merge `83f0dedd`（经用户授权，账单停摆期间合并）；Lead 在合并内容上复跑：backend 432 tests / 430 pass（2 个既有专用库守卫）、契约域 9/9、真库契约+repository 31/31、frontend 576/576 + build、宿主 569 pass/0 fail/1 skip。
+
+### R3b（2026-11-05，本地验证；PR 待创建；CI 待账单恢复）
+
+**分支：** `feat/r3b-impact-analysis`（基线 `main` = `826c16d6`）。范围：T3.4 影响分析（只读血缘遍历 API + 工作台资产详情区块）；**无迁移、无写路径**。T3.1 质量、T3.3 SLO、T3.5 事件仍待 CI 恢复。
+
+**实现：**
+- `backend/src/data/impact-analysis.ts`：纯函数 `buildImpactAnalysis`（资产/数据集/映射/对象属性/关系/模型/消费者/warnings 固定形状）、`impactRunScope`（资产或数据集 + 可选模型版本过滤）、`impactRequest` / `impactServiceRequest`（参数校验）；只读 `DataImpactService` 走既有 `PlatformAuthority` 租约，先 `dataPermission(...,'read')` 再校验 `model:read`/`object:read`。
+- 列级定位：HTTP 来源按 plan `sourceRunId` 读 `integration_runs.checkpoint|snapshot.columns`，缺失回退数据集当前列并 warning；文件资产读工作表列，资产修订变化给 warning；找不到列名返回空字符串并给 `COLUMN_NAME_UNAVAILABLE`，不编造。数据字段掩码命中时列名不返回。
+- 消费者：已发布模型 `sections.source.working.actions/flows`（按 objectId/actionId）、已发布模型经语义对象/关系端点的暴露、同模型同类型的其他映射运行；明确排除 AI 员工、外部消费方、未发布草稿与跨工作区。
+- 路由 `GET /api/data/assets/:id/impact`；宿主白名单仅放行该 GET 与 `modelId`/`version` 查询；前端 `DataService.impact` + `DataImpactPanel` 挂在资产详情「业务关联」页。
+- 跨存储失败显式 warning（`KERNEL_UNAVAILABLE`、`APPLICATION_SCAN_UNAVAILABLE`），映射事实仍返回。
+
+**验证（真实运行，2026-11-05）：** backend typecheck 0；新增纯函数用例 **6/6**；`npm test --prefix backend` 410 tests / 393 pass / 17 fail（全部为既有验收库/`METAONTOOS_ACCEPTANCE_MUTATIONS` 环境守卫，与本轮无关）；frontend typecheck 0、工作台 **582/582**、build 通过；宿主 typecheck 0、**570 pass / 1 skip / 0 fail**。未执行 `dev:restart`，新路由未在运行实例上直播验证；CI 未运行（账单停摆）。
+
+**边界：** 只读当前影响面，不是变更前后 diff；同工作区、已发布模型、已有映射；文件资产无法还原历史工作表列名；字段掩码用户可能因 `model:read` 完整权限要求被拒绝；消费者不含 AI 员工/外部调用方。详见 `docs/development/2026-11-05-r3b-impact-analysis.md`。
