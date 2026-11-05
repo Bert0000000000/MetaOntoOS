@@ -666,3 +666,38 @@ test('columnar export, listing, creation, verification, deletion and query use f
  assert.equal((await f.send('/columnar/'+id,'POST',{})).status,405);
  assert.equal(f.seen.length,7);
 });
+
+test('metadata change routes are allowlisted with bounded queries and no caller identity',async t=>{
+ const f=await fixture(t),proposal='44444444-4444-4444-8444-444444444444',log='55555555-5555-4555-8555-555555555555';
+ const base={targetKind:'dataset',targetId:dataset,baseRevision:1,status:'submitted'};
+ assert.equal((await f.send('/metadata-changes/proposals','POST',{...base,change:{name:'新名称'}})).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/metadata-changes/proposals');assert.equal(f.seen.at(-1).method,'POST');
+ assert.equal((await f.get('/metadata-changes/proposals?targetKind=dataset&targetId='+dataset+'&status=approved&limit=50')).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/metadata-changes/proposals?targetKind=dataset&targetId='+dataset+'&status=approved&limit=50');
+ assert.equal((await f.get('/metadata-changes/proposals/'+proposal)).status,200);
+ assert.equal((await f.send('/metadata-changes/proposals/'+proposal+'/approve','POST',{})).status,200);
+ assert.equal((await f.send('/metadata-changes/proposals/'+proposal+'/reject','POST',{reason:'不符合规范'})).status,200);
+ assert.equal((await f.send('/metadata-changes/proposals/'+proposal+'/apply','POST',{})).status,200);
+ assert.equal((await f.get('/metadata-changes/log?targetKind=dataset&targetId='+dataset+'&limit=100')).status,200);
+ assert.equal((await f.send('/metadata-changes/log/'+log+'/replay','POST',{})).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/metadata-changes/log/'+log+'/replay');
+ assert.equal((await f.get('/metadata-changes/projects?targetKind=dataset&targetId='+dataset)).status,200);
+ assert.equal((await f.send('/metadata-changes/rebuild','POST',{dryRun:true})).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/metadata-changes/rebuild');
+ // Closed query keys, page bounds, target pairing and status vocabulary are enforced by the host.
+ for(const query of ['?limit=101','?status=unknown','?targetKind=dataset','?targetId='+dataset,'?page=1','?targetKind=other&targetId='+dataset,'?targetKind=dataset&targetId='+dataset+'&cursor=bad%20cursor'])assert.equal((await f.get('/metadata-changes/proposals'+query)).status,400,query);
+ assert.equal((await f.get('/metadata-changes/projects?limit=1001')).status,400);
+ assert.equal((await f.get('/metadata-changes/projects?limit=1000')).status,200);
+ assert.equal((await f.get('/metadata-changes/log?status=approved')).status,400);
+ // Caller identity and oversized bodies are rejected before any upstream dispatch.
+ assert.equal((await f.send('/metadata-changes/proposals','POST',{...base,change:{name:'x'},workspaceId:'other'})).status,400);
+ assert.equal((await f.send('/metadata-changes/proposals','POST',{...base,change:{description:'x'.repeat(25_000)}})).status,413);
+ assert.equal((await f.send('/metadata-changes/proposals','POST',{...base,change:{name:'x'}},{'X-Workspace-Id':'other'})).status,400);
+ assert.equal((await f.get('/metadata-changes/proposals/'+proposal+'/approve')).status,405);
+ assert.equal((await f.send('/metadata-changes/proposals/'+proposal,'POST',{})).status,405);
+ assert.equal((await f.get('/metadata-changes/log/'+log+'/replay')).status,405);
+ assert.equal((await f.get('/metadata-changes/unknown')).status,404);
+ // The last accepted request reaches the backend; the rejected ones never did.
+ assert.equal(f.seen.at(-1).url,'/api/data/metadata-changes/projects?limit=1000');
+ assert.equal(f.seen.at(-1).authorization,'Bearer synthetic-data-transport');
+});

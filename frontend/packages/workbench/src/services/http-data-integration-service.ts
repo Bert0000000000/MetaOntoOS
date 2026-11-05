@@ -1,5 +1,5 @@
 import type {DataColumn, DataRowPage} from '../contracts/data.ts';
-import type {DataBackfill, DataBackfillList, DataBackfillPartition, DataConnectorCapability, DataConnectorOperation, DataContractChange, DataContractColumn, DataContractComparison, DataDataset, DataDatasetContract, DataDatasetDetail, DataDatasetInput, DataDatasetPartition, DataDatasetPartitionList, DataDatasetPartitioning, DataEventAggregate, DataEventDetail, DataEventExport, DataEventList, DataEventListItem, DataEventQuery, DataEventStatus, DataEventType, DataFileImportResult, DataHttpConfig, DataHttpField, DataHttpSource, DataHttpSourceInput, DataIncrementalConfig, DataIntegrationRun, DataIntegrationRunListItem, DataIntegrationService, DataPostgresCheck, DataPostgresColumn, DataPostgresConfig, DataPostgresDiscovery, DataPostgresSelection, DataPostgresSource, DataPostgresSourceInput, DataPostgresSourceList, DataPostgresTable, DataQualityCheck, DataQualityCheckResult, DataQualityCheckSummary, DataQualityComparison, DataQualityIssue, DataQualityRule, DataQualityRuleResult, DataSchedule, DataScheduleCancelResult, DataScheduleDispatch, DataScheduleDispatchList, DataScheduleDispatchState, DataScheduleList, DataSloCheck, DataSloComparison, DataSloConfig, DataSloEvaluation, DataSloEvaluationList, DataSloEvaluationResult, DataSloEvaluationSummary, DataSourceCheck, DataSourceInspection, DataSourceList, DataSourceOperation, DataSourceOperationInputField, DataSourceOperationInvokeResult, DataSourceOperationReceipt, DataSourceOperationReceiptList, DataSourceOperationReconcileResult, DataSourceOperationSummary, DataSourceOperationValue, DataRunEvidence} from '../contracts/data-integration.ts';
+import type {DataBackfill, DataBackfillList, DataBackfillPartition, DataConnectorCapability, DataConnectorOperation, DataContractChange, DataContractColumn, DataContractComparison, DataDataset, DataDatasetContract, DataDatasetDetail, DataDatasetInput, DataDatasetPartition, DataDatasetPartitionList, DataDatasetPartitioning, DataEventAggregate, DataEventDetail, DataEventExport, DataEventList, DataEventListItem, DataEventQuery, DataEventStatus, DataEventType, DataFileImportResult, DataMetadataApplyResult, DataMetadataChange, DataMetadataLogItem, DataMetadataLogList, DataMetadataProjectionItem, DataMetadataProjectionList, DataMetadataProposalDetail, DataMetadataProposalList, DataMetadataRebuildResult, DataMetadataReplayResult, DataMetadataSummary, DataHttpConfig, DataHttpField, DataHttpSource, DataHttpSourceInput, DataIncrementalConfig, DataIntegrationRun, DataIntegrationRunListItem, DataIntegrationService, DataPostgresCheck, DataPostgresColumn, DataPostgresConfig, DataPostgresDiscovery, DataPostgresSelection, DataPostgresSource, DataPostgresSourceInput, DataPostgresSourceList, DataPostgresTable, DataQualityCheck, DataQualityCheckResult, DataQualityCheckSummary, DataQualityComparison, DataQualityIssue, DataQualityRule, DataQualityRuleResult, DataSchedule, DataScheduleCancelResult, DataScheduleDispatch, DataScheduleDispatchList, DataScheduleDispatchState, DataScheduleList, DataSloCheck, DataSloComparison, DataSloConfig, DataSloEvaluation, DataSloEvaluationList, DataSloEvaluationResult, DataSloEvaluationSummary, DataSourceCheck, DataSourceInspection, DataSourceList, DataSourceOperation, DataSourceOperationInputField, DataSourceOperationInvokeResult, DataSourceOperationReceipt, DataSourceOperationReceiptList, DataSourceOperationReconcileResult, DataSourceOperationSummary, DataSourceOperationValue, DataRunEvidence} from '../contracts/data-integration.ts';
 
 const record = (v: unknown): v is Record<string, unknown> => Boolean(v && typeof v === 'object' && !Array.isArray(v));
 const text = (v: unknown): v is string => typeof v === 'string';
@@ -538,6 +538,76 @@ function eventDetail(v:unknown):v is DataEventDetail {
 function eventExport(v:unknown):v is DataEventExport {
   return record(v)&&keys(v,['events','nextCursor'])&&Array.isArray(v.events)&&v.events.every(record)&&eventCursor(v.nextCursor);
 }
+const digestPattern=/^[a-f0-9]{64}$/,metadataStatuses=['draft','submitted','approved','rejected','applied'] as const,metadataKinds=['dataset'] as const;
+function metadataSummary(v:unknown):v is DataMetadataSummary {
+  return record(v)&&keys(v,['name','description','contractVersion','contractPolicy','partitioning','qualityRuleCount','qualityPolicy','slo','schemaColumns'])
+    &&text(v.name)&&text(v.description)&&(v.contractVersion===null||count(v.contractVersion))
+    &&(v.contractPolicy===null||['strict','additive'].includes(String(v.contractPolicy)))
+    &&(v.partitioning===null||text(v.partitioning))&&count(v.qualityRuleCount)
+    &&['off','warn','block'].includes(String(v.qualityPolicy))&&typeof v.slo==='boolean'&&(v.schemaColumns===null||count(v.schemaColumns));
+}
+function metadataChangeShape(v:unknown):v is DataMetadataChange {
+  return record(v)&&Object.keys(v).length>0&&keys(v,['name','description','contract','partitioning','qualityRules','qualityPolicy','slo'])
+    &&(v.name===undefined||text(v.name)&&v.name.trim().length>0&&v.name.length<=120)
+    &&(v.description===undefined||text(v.description)&&v.description.length<=2000)
+    &&(v.contract===undefined||record(v.contract)&&keys(v.contract,['compatPolicy'])&&(v.contract.compatPolicy===undefined||['strict','additive'].includes(String(v.contract.compatPolicy))))
+    &&(v.partitioning===undefined||record(v.partitioning)&&keys(v.partitioning,['columnId','unit'])&&text(v.partitioning.columnId)&&v.partitioning.unit==='day')
+    &&(v.qualityRules===undefined||Array.isArray(v.qualityRules)&&v.qualityRules.length<=50&&v.qualityRules.every(record))
+    &&(v.qualityPolicy===undefined||['off','warn','block'].includes(String(v.qualityPolicy)))
+    &&(v.slo===undefined||record(v.slo));
+}
+function metadataProposal(v:unknown):boolean {
+  return record(v)&&keys(v,['id','targetKind','targetId','baseRevision','digest','status','proposedBy','proposedAt','reviewedBy','reviewedAt','rejectionReason','appliedRevision','createdAt','updatedAt'])
+    &&uuid(v.id)&&metadataKinds.includes(v.targetKind as never)&&datasetId(v.targetId)&&count(v.baseRevision)
+    &&text(v.digest)&&digestPattern.test(v.digest)&&metadataStatuses.includes(v.status as never)
+    &&text(v.proposedBy)&&date(v.proposedAt)&&(v.reviewedBy===null||text(v.reviewedBy))&&(v.reviewedAt===null||date(v.reviewedAt))
+    &&(v.rejectionReason===null||text(v.rejectionReason))&&(v.appliedRevision===null||count(v.appliedRevision))&&date(v.createdAt)&&date(v.updatedAt);
+}
+function metadataProposalDetail(v:unknown):v is DataMetadataProposalDetail {return metadataProposal(v)&&record(v)&&(v as Record<string,unknown>).change!==undefined&&metadataChangeShape((v as Record<string,unknown>).change);}
+function metadataProposalList(v:unknown):v is DataMetadataProposalList {
+  return record(v)&&keys(v,['items','nextCursor'])&&Array.isArray(v.items)&&v.items.every(metadataProposal)&&(v.nextCursor===null||text(v.nextCursor)&&/^[A-Za-z0-9_-]{1,200}$/.test(v.nextCursor));
+}
+function metadataLogItem(v:unknown):v is DataMetadataLogItem {
+  return record(v)&&keys(v,['id','proposalId','targetKind','targetId','version','changeKind','beforeDigest','afterDigest','actorId','at'])
+    &&uuid(v.id)&&(v.proposalId===null||uuid(v.proposalId))&&metadataKinds.includes(v.targetKind as never)&&datasetId(v.targetId)
+    &&count(v.version)&&v.version>=1&&['direct-save','proposal-apply'].includes(String(v.changeKind))
+    &&text(v.beforeDigest)&&digestPattern.test(v.beforeDigest)&&text(v.afterDigest)&&digestPattern.test(v.afterDigest)&&text(v.actorId)&&date(v.at);
+}
+function metadataLogList(v:unknown):v is DataMetadataLogList {
+  return record(v)&&keys(v,['items','nextCursor'])&&Array.isArray(v.items)&&v.items.every(metadataLogItem)&&(v.nextCursor===null||text(v.nextCursor)&&/^[A-Za-z0-9_-]{1,200}$/.test(v.nextCursor));
+}
+function metadataProjectionItem(v:unknown):v is DataMetadataProjectionItem {
+  return record(v)&&keys(v,['targetKind','targetId','version','digest','summary','updatedAt'])&&metadataKinds.includes(v.targetKind as never)&&datasetId(v.targetId)
+    &&count(v.version)&&text(v.digest)&&digestPattern.test(v.digest)&&metadataSummary(v.summary)&&date(v.updatedAt);
+}
+function metadataProjectionList(v:unknown):v is DataMetadataProjectionList {
+  return record(v)&&keys(v,['items','nextCursor','total'])&&Array.isArray(v.items)&&v.items.every(metadataProjectionItem)&&v.nextCursor===null&&count(v.total);
+}
+function metadataRebuild(v:unknown):v is DataMetadataRebuildResult {
+  return record(v)&&keys(v,['targets','checksum','dryRun','rebuilt','consistent'])&&count(v.targets)&&text(v.checksum)&&digestPattern.test(v.checksum)&&typeof v.dryRun==='boolean'&&count(v.rebuilt)&&typeof v.consistent==='boolean';
+}
+function metadataReplay(v:unknown):v is DataMetadataReplayResult {
+  return record(v)&&keys(v,['logId','replay','eventId'])&&uuid(v.logId)&&count(v.replay)&&v.replay>=1&&v.replay<=3&&uuid(v.eventId);
+}
+function metadataQuery(query:unknown,kind:'proposals'|'log'|'projects',max:number):string {
+  if(query===undefined)return '';
+  if(!record(query))throw badInput();
+  const allowed=kind==='proposals'?['limit','cursor','targetKind','targetId','status']:kind==='log'?['limit','cursor','targetKind','targetId']:['limit','targetKind','targetId'];
+  if(!keys(query,allowed))throw badInput();
+  const params=new URLSearchParams();
+  for(const [key,value]of Object.entries(query)){
+    if(value===undefined)continue;
+    if(key==='limit'&&(!count(value)||Number(value)<1||Number(value)>max))throw badInput();
+    if(key==='cursor'&&(!text(value)||!/^[A-Za-z0-9_-]{1,200}$/.test(value)))throw badInput();
+    if(key==='targetKind'&&value!=='dataset')throw badInput();
+    if(key==='targetId'&&!datasetId(value))throw badInput();
+    if(key==='status'&&!metadataStatuses.includes(value as never))throw badInput();
+    params.set(key,String(value));
+  }
+  if(params.has('targetKind')!==params.has('targetId'))throw badInput();
+  return params.size?'?'+params.toString():'';
+}
+
 function eventQuery(query:DataEventQuery|undefined,max:number):string {
   if(query===undefined)return '';
   if(!record(query)||!keys(query as Record<string,unknown>,['limit','type','aggregateKind','status','cursor']))throw badInput();
@@ -562,6 +632,22 @@ export function createHttpDataIntegrationService(options: {fetch?: typeof global
     const value=await boundedJson(response,signal);signal?.throwIfAborted();
     if (!response.ok) throw Object.assign(new Error(record(value) && text(value.message) && value.message.length <= 1000 ? value.message : `数据集成请求失败（${response.status}），当前输入仍保留。`),{status:response.status,code:record(value)&&text(value.code)?value.code:'DATA_INTEGRATION_UNAVAILABLE'});
     return value;
+  }
+  // Metadata change governance lives at /data-api/metadata-changes, not under /integration.
+  const root=base.endsWith('/integration')?base.slice(0,-'/integration'.length):base;
+  async function metaRequest(path:string,method:'GET'|'POST',body?:unknown,signal?:AbortSignal):Promise<unknown> {
+    signal?.throwIfAborted();const encoded=body===undefined?undefined:JSON.stringify(body);
+    const limit=path==='/metadata-changes/proposals'?24*1024:16*1024;
+    if(encoded&&new TextEncoder().encode(encoded).length>limit)throw new Error('元数据变更请求过大，请缩小后再提交。');
+    const response=await fetcher(root+path,{method,credentials:'same-origin',cache:'no-store',signal,headers:{Accept:'application/json',...(encoded?{'Content-Type':'application/json'}:{})},...(encoded?{body:encoded}:{})});
+    const value=await boundedJson(response,signal);signal?.throwIfAborted();
+    if(!response.ok)throw Object.assign(new Error(record(value)&&text(value.message)&&value.message.length<=1000?value.message:`元数据变更请求失败（${response.status}），当前输入仍保留。`),{status:response.status,code:record(value)&&text(value.code)?value.code:'METADATA_CHANGE_UNAVAILABLE'});
+    return value;
+  }
+  function proposalBody(input:unknown):void {
+    if(!record(input)||!keys(input,['targetKind','targetId','baseRevision','change','status'])||input.targetKind!=='dataset'||!datasetId(input.targetId)||!count(input.baseRevision))throw badInput();
+    if(input.status!==undefined&&!['draft','submitted'].includes(String(input.status)))throw badInput();
+    if(!metadataChangeShape(input.change))throw badInput();
   }
   const readback=()=>Object.assign(new Error('配置保存读回不一致，无法确认结果；当前输入仍保留。'),{code:'DATA_SAVE_READBACK_MISMATCH'});
   return {
@@ -758,6 +844,51 @@ export function createHttpDataIntegrationService(options: {fetch?: typeof global
     async replayEvent(id,signal) {
       if(!uuid(id))throw badInput();const v=await request('/events/'+id+'/replay','POST',{},signal);
       if(!eventDetail(v)||v.id!==id||v.status!=='pending'||v.replays<1)throw invalid();return v;
+    },
+    async metadataProposals(query={},signal) {
+      const v=await metaRequest('/metadata-changes/proposals'+metadataQuery(query,'proposals',100),'GET',undefined,signal);
+      if(!metadataProposalList(v))throw invalid();return v;
+    },
+    async metadataProposal(id,signal) {
+      if(!uuid(id))throw badInput();const v=await metaRequest('/metadata-changes/proposals/'+id,'GET',undefined,signal);
+      if(!metadataProposalDetail(v)||v.id!==id)throw invalid();return v;
+    },
+    async createMetadataProposal(input,signal) {
+      proposalBody(input);
+      const v=await metaRequest('/metadata-changes/proposals','POST',input,signal);
+      if(!metadataProposalDetail(v)||v.targetKind!==input.targetKind||v.targetId!==input.targetId||v.baseRevision!==input.baseRevision)throw invalid();return v;
+    },
+    async approveMetadataProposal(id,signal) {
+      if(!uuid(id))throw badInput();const v=await metaRequest('/metadata-changes/proposals/'+id+'/approve','POST',{},signal);
+      if(!metadataProposalDetail(v)||v.id!==id||!['approved','applied'].includes(v.status))throw invalid();return v;
+    },
+    async rejectMetadataProposal(id,input,signal) {
+      if(!uuid(id)||!record(input)||!keys(input,['reason'])||!text(input.reason)||input.reason.trim().length<1||input.reason.trim().length>500)throw badInput();
+      const v=await metaRequest('/metadata-changes/proposals/'+id+'/reject','POST',{reason:input.reason.trim()},signal);
+      if(!metadataProposalDetail(v)||v.id!==id||v.status!=='rejected'||v.rejectionReason!==input.reason.trim())throw invalid();return v;
+    },
+    async applyMetadataProposal(id,input={},signal) {
+      if(!uuid(id)||!record(input)||!keys(input,['operationId'])||(input.operationId!==undefined&&!uuid(input.operationId)))throw badInput();
+      const v=await metaRequest('/metadata-changes/proposals/'+id+'/apply','POST',input,signal);
+      if(!record(v)||!keys(v,['proposal','datasetRevision'])||!metadataProposalDetail(v.proposal)||v.proposal.id!==id||v.proposal.status!=='applied'||!count(v.datasetRevision)||v.proposal.appliedRevision!==v.datasetRevision)throw invalid();
+      return v as unknown as DataMetadataApplyResult;
+    },
+    async metadataChangesLog(query={},signal) {
+      const v=await metaRequest('/metadata-changes/log'+metadataQuery(query,'log',100),'GET',undefined,signal);
+      if(!metadataLogList(v))throw invalid();return v;
+    },
+    async metadataChangesProjection(query={},signal) {
+      const v=await metaRequest('/metadata-changes/projects'+metadataQuery(query,'projects',1000),'GET',undefined,signal);
+      if(!metadataProjectionList(v)||v.items.length>Number((query as {limit?:number}).limit??1000))throw invalid();return v;
+    },
+    async rebuildMetadataChanges(input={},signal) {
+      if(!record(input)||!keys(input,['dryRun'])||(input.dryRun!==undefined&&typeof input.dryRun!=='boolean'))throw badInput();
+      const v=await metaRequest('/metadata-changes/rebuild','POST',input,signal);
+      if(!metadataRebuild(v)||v.dryRun!==(input.dryRun===true))throw invalid();return v;
+    },
+    async replayMetadataChange(logId,signal) {
+      if(!uuid(logId))throw badInput();const v=await metaRequest('/metadata-changes/log/'+logId+'/replay','POST',{},signal);
+      if(!metadataReplay(v)||v.logId!==logId)throw invalid();return v;
     },
     async runQualityCheck(id,input,signal) {
       const path=identity(id,'dataset');revisionInput(input);

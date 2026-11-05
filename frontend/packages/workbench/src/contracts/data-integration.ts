@@ -460,6 +460,60 @@ export interface DataEventDetail extends DataEventListItem {
   payload:Record<string,unknown>;
 }
 export interface DataEventExport {events:Record<string,unknown>[];nextCursor:string|null}
+
+/** Metadata change governance (R3e): proposals, append-only log and rebuildable projection. */
+export type DataMetadataTargetKind='dataset';
+export type DataMetadataChangeStatus='draft'|'submitted'|'approved'|'rejected'|'applied';
+export type DataMetadataChangeKind='direct-save'|'proposal-apply';
+/**
+ * A closed-key partial declaration. Present keys replace the dataset metadata value; there is no
+ * arbitrary JSON/SQL field and no business-row write.
+ */
+export interface DataMetadataChange {
+  name?:string;
+  description?:string;
+  contract?:DataDatasetContractRequest;
+  partitioning?:DataDatasetPartitioning;
+  qualityRules?:DataQualityRule[];
+  qualityPolicy?:DataQualityPolicy;
+  slo?:DataSloConfig;
+}
+export interface DataMetadataProposal {
+  id:string;targetKind:DataMetadataTargetKind;targetId:string;baseRevision:number;
+  digest:string;status:DataMetadataChangeStatus;proposedBy:string;proposedAt:string;
+  reviewedBy:string|null;reviewedAt:string|null;rejectionReason:string|null;
+  appliedRevision:number|null;createdAt:string;updatedAt:string;
+}
+export interface DataMetadataProposalDetail extends DataMetadataProposal {change:DataMetadataChange}
+export interface DataMetadataProposalQuery {
+  limit?:number;cursor?:string;targetKind?:DataMetadataTargetKind;targetId?:string;status?:DataMetadataChangeStatus;
+}
+export interface DataMetadataProposalList {items:DataMetadataProposal[];nextCursor:string|null}
+export interface DataMetadataProposalCreateInput {
+  targetKind:DataMetadataTargetKind;targetId:string;baseRevision:number;change:DataMetadataChange;status?:'draft'|'submitted';
+}
+export interface DataMetadataApplyResult {proposal:DataMetadataProposalDetail;datasetRevision:number}
+export interface DataMetadataLogItem {
+  id:string;proposalId:string|null;targetKind:DataMetadataTargetKind;targetId:string;
+  version:number;changeKind:DataMetadataChangeKind;beforeDigest:string;afterDigest:string;
+  actorId:string;at:string;
+}
+export interface DataMetadataLogQuery {limit?:number;cursor?:string;targetKind?:DataMetadataTargetKind;targetId?:string}
+export interface DataMetadataLogList {items:DataMetadataLogItem[];nextCursor:string|null}
+/** Bounded projection summary; history lives only in the append-only log. */
+export interface DataMetadataSummary {
+  name:string;description:string;contractVersion:number|null;
+  contractPolicy:DataContractCompatPolicy|null;partitioning:string|null;
+  qualityRuleCount:number;qualityPolicy:DataQualityPolicy;slo:boolean;schemaColumns:number|null;
+}
+export interface DataMetadataProjectionItem {
+  targetKind:DataMetadataTargetKind;targetId:string;version:number;digest:string;
+  summary:DataMetadataSummary;updatedAt:string;
+}
+export interface DataMetadataProjectionQuery {limit?:number;targetKind?:DataMetadataTargetKind;targetId?:string}
+export interface DataMetadataProjectionList {items:DataMetadataProjectionItem[];nextCursor:string|null;total:number}
+export interface DataMetadataRebuildResult {targets:number;checksum:string;dryRun:boolean;rebuilt:number;consistent:boolean}
+export interface DataMetadataReplayResult {logId:string;replay:number;eventId:string}
 export interface DataIntegrationService {
   schedules(signal?:AbortSignal):Promise<DataScheduleList>;
   /** Trigger the current due slot with its deterministic requestId; retries are safe. */
@@ -520,6 +574,22 @@ export interface DataIntegrationService {
   exportEvents(query?:DataEventQuery,signal?:AbortSignal):Promise<DataEventExport>;
   /** Requeue a delivered/failed event; attempts are preserved and at most 3 replays are allowed. */
   replayEvent(id:string,signal?:AbortSignal):Promise<DataEventDetail>;
+  /** Metadata change proposals for one target (newest first); the declaration is omitted from the list. */
+  metadataProposals?(query?:DataMetadataProposalQuery,signal?:AbortSignal):Promise<DataMetadataProposalList>;
+  metadataProposal?(id:string,signal?:AbortSignal):Promise<DataMetadataProposalDetail>;
+  createMetadataProposal?(input:DataMetadataProposalCreateInput,signal?:AbortSignal):Promise<DataMetadataProposalDetail>;
+  approveMetadataProposal?(id:string,signal?:AbortSignal):Promise<DataMetadataProposalDetail>;
+  rejectMetadataProposal?(id:string,input:{reason:string},signal?:AbortSignal):Promise<DataMetadataProposalDetail>;
+  /** Apply an approved proposal with a compare-and-swap against `baseRevision`; keyed by proposal id. */
+  applyMetadataProposal?(id:string,input?:{operationId?:string},signal?:AbortSignal):Promise<DataMetadataApplyResult>;
+  /** Append-only log, newest first; bounded list without the event payload. */
+  metadataChangesLog?(query?:DataMetadataLogQuery,signal?:AbortSignal):Promise<DataMetadataLogList>;
+  /** Current projection index (latest version per target). */
+  metadataChangesProjection?(query?:DataMetadataProjectionQuery,signal?:AbortSignal):Promise<DataMetadataProjectionList>;
+  /** Rebuild the projection from the log; `dryRun` only computes the checksum. */
+  rebuildMetadataChanges?(input?:{dryRun?:boolean},signal?:AbortSignal):Promise<DataMetadataRebuildResult>;
+  /** Re-deliver one log entry to the outbox (at most 3 times); the log is never modified. */
+  replayMetadataChange?(logId:string,signal?:AbortSignal):Promise<DataMetadataReplayResult>;
   importFiles(input:DataFileImportInput,signal?:AbortSignal):Promise<DataFileImportResult>;
   /** PostgreSQL connector operations are optional for the HTTP-oriented workbench. */
   connectors?(signal?:AbortSignal):Promise<{items:DataConnectorCapability[]}>;

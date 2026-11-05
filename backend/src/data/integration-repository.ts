@@ -3,7 +3,7 @@ import {sql} from 'drizzle-orm';
 import type {RuntimeConfig} from '../config.ts';
 import {DomainError} from '../ontology/domain.ts';
 import {checkCredential} from '../shared/domain.ts';
-import type {DataContractComparison,DataDatasetContract,DataDatasetDetail,DataDatasetInput,DataDatasetPartitionList,DataHttpSourceInput,DataIntegrationRun,DataIncrementalConfig,DataQualityCheck,DataQualityCheckResult,DataQualityPolicy,DataQualityRule,DataSourceInspection,DataFileImportInput,DataFileImportResult,DataSourceList,DataHttpSource,DataPostgresSourceInput,DataPostgresSourceList,DataPostgresSource,DataPostgresSelection,DataPostgresTable,DataSloEvaluation,DataSloEvaluationList,DataSloEvaluationResult} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
+import type {DataContractComparison,DataDatasetContract,DataDatasetDetail,DataDatasetInput,DataDatasetPartitionList,DataHttpSourceInput,DataIntegrationRun,DataIncrementalConfig,DataMetadataLogItem,DataQualityCheck,DataQualityCheckResult,DataQualityPolicy,DataQualityRule,DataSourceInspection,DataFileImportInput,DataFileImportResult,DataSourceList,DataHttpSource,DataPostgresSourceInput,DataPostgresSourceList,DataPostgresSource,DataPostgresSelection,DataPostgresTable,DataSloEvaluation,DataSloEvaluationList,DataSloEvaluationResult} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
 import {partitionKey,validatePartitioningStructure} from './dataset-partition.ts';
 import {parseRecognitionFiles} from '../recognition/parser.ts';
 import {persistParsedData,boundedRecognitionFile,storedDataSet,parsedDataSetId} from './file-store.ts';
@@ -23,6 +23,7 @@ import type {PersistedCurrentSessionEvidence} from '../identity/current-session.
 import {dataSessionEvidence} from './integration-session.ts';
 import {integrationHash,integrationObject,integrationUuid,integrationDatasetId,integrationRevision,integrationConflict,integrationInvalid,newDatasetId,integrationRecords as rows,integrationLimits,sourceView,datasetView,runView,storedDatasetInput,type SourceRow,type DatasetRow,type DatasetPayload,type RunRow,type RunCheckpoint,type ScheduleState,datasetSchedules} from './integration-records.ts';
 import {appendDatasetEvent} from './lineage-outbox.ts';
+import {appendMetadataChange,changedMetadataKeys,metadataDigest,metadataSummary,type MetadataLogInput} from './metadata-changes.ts';
 import {notificationMode} from './notifications.ts';
 import {writeQualityFailedNotification} from './notification-writes.ts';
 import type {LineageColumn} from './lineage-events.ts';
@@ -150,8 +151,18 @@ export class DataIntegrationRepository extends IntegrationStore {
    return this.detailInTransaction(tx,state,created);
   },true);
  }
- saveDataset(id:string,value:unknown):Promise<DataDatasetDetail>{integrationDatasetId(id);const input=validateDatasetInput(value),revision=integrationRevision((value as any).revision);
-  return this.transaction('write',async(tx,state)=>{const old=await this.dataset(tx,id,true);if(Number(old.revision)!==revision)integrationConflict();if(input.sourceId!==old.source_id||input.mode!==old.payload.mode)throw new DomainError('已创建的数据集不能改换来源或读取模式，请新建数据集。',422,'DATA_DATASET_SOURCE_IMMUTABLE');
+ saveDataset(id:string,value:unknown):Promise<DataDatasetDetail>{
+  integrationDatasetId(id);
+  return this.transaction('write',async(tx,state)=>(await this.saveDatasetInTransaction(tx,state,id,value)).detail,true);
+ }
+ /**
+  * The save itself, callable from a proposal-apply transaction. `origin` selects the change kind
+  * for the metadata log: a direct save only logs when a metadata field actually changed, while an
+  * approved proposal always appends its `proposal-apply` version.
+  */
+ async saveDatasetInTransaction(tx:Parameters<Parameters<IntegrationStore['transaction']>[1]>[0],state:Parameters<Parameters<IntegrationStore['transaction']>[1]>[1],id:string,value:unknown,origin:{kind:'direct-save'}|{kind:'proposal-apply';proposalId:string}={kind:'direct-save'}):Promise<{detail:DataDatasetDetail;log:DataMetadataLogItem|null}>{
+  const input=validateDatasetInput(value),revision=integrationRevision((value as any).revision);
+  {const old=await this.dataset(tx,id,true);if(Number(old.revision)!==revision)integrationConflict();if(input.sourceId!==old.source_id||input.mode!==old.payload.mode)throw new DomainError('已创建的数据集不能改换来源或读取模式，请新建数据集。',422,'DATA_DATASET_SOURCE_IMMUTABLE');
    // Stopping is always available even when source credentials are no longer valid.
    let connector:{table?:DataPostgresTable;incremental?:DataIncrementalConfig}={};
    if(input.status==='active'){const admitted=await this.admission(tx,state,{...old,payload:{...old.payload,...storedDatasetInput(input)}});connector=this.connectorDatasetAdmission(admitted.source,input);}
@@ -171,8 +182,20 @@ export class DataIntegrationRepository extends IntegrationStore {
    // structure or compat-policy change advances the version and is exported once.
    if(!old.payload.contract||Number(updated.payload.contract?.version)!==Number(old.payload.contract.version))
     await appendDatasetEvent(tx,{workspaceId:this.config.workspaceId,eventTime:new Date().toISOString(),datasetId:id,revision:Number(updated.revision),source:{id:old.source_id,connector:old.payload.postgres?'postgresql':'http-json'},columns:contractLineageColumns(structure),contract:{version:contractState.contract.version,compatPolicy:contractState.contract.compatPolicy,primaryKey:contractState.contract.primaryKey},historyVersions:contractState.history.length});
-   return this.detailInTransaction(tx,state,updated);
-  },true);
+   const detail=await this.detailInTransaction(tx,state,updated);
+   // Both paths share one version sequence: a direct save logs only a real metadata change, while
+   // an approved proposal always appends its apply version (even if the value happens to match).
+   const beforeDigest=metadataDigest(old.payload),afterDigest=metadataDigest(updated.payload),changedKeys=changedMetadataKeys(old.payload,updated.payload);
+   let log:DataMetadataLogItem|null=null;
+   if(origin.kind==='proposal-apply'||changedKeys.length){
+    log=await appendMetadataChange(tx,{
+     workspaceId:this.config.workspaceId,targetKind:'dataset',targetId:id,changeKind:origin.kind,
+     proposalId:origin.kind==='proposal-apply'?origin.proposalId:null,actorId:this.actor(),
+     beforeDigest,afterDigest,summary:metadataSummary(updated.payload),changedKeys,
+    } satisfies MetadataLogInput);
+   }
+   return {detail,log};
+  }
  }
  /**
   * Shape validation happened in the request parser. Column existence, range type compatibility and
