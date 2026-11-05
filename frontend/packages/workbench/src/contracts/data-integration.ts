@@ -138,12 +138,78 @@ export interface DataContractComparison {
   policy:DataContractCompatPolicy;source:'create'|'save'|'sync';
 }
 
+/**
+ * Data quality rules are stored with the dataset (payload version, no migration).
+ *
+ * `missing`   selected columns must not be empty;
+ * `unique`    every non-empty combination must occur once; every row in a duplicate group is reported;
+ * `duplicate` the same comparison, but only the extra occurrences after the first are reported;
+ * `format`    date / number / a server-whitelisted regular expression;
+ * `range`     inclusive numeric min/max or date from/to;
+ * `reference` values must exist in another readable dataset's paired columns.
+ *
+ * Empty cells are ignored by uniqueness and referential checks; use a `missing` rule for those.
+ */
+export type DataQualityRuleType='missing'|'duplicate'|'format'|'range'|'unique'|'reference';
+export type DataQualitySeverity='error'|'warning';
+export type DataQualityPolicy='off'|'warn'|'block';
+/**
+ * The shape is type-dependent and strictly validated by the server:
+ * - missing / duplicate / unique: {}
+ * - format: {kind:'date'} | {kind:'number'} | {kind:'regex',pattern}
+ * - range: {kind:'number',min?,max?} | {kind:'date',from?,to?}
+ * - reference: {datasetId,columnIds} (paired one-to-one with the rule columnIds)
+ */
+export interface DataQualityRuleParams {
+  kind?:'date'|'number'|'regex';
+  pattern?:string;
+  min?:number;
+  max?:number;
+  from?:string;
+  to?:string;
+  datasetId?:string;
+  columnIds?:string[];
+}
+export interface DataQualityRule {
+  id:string;name:string;type:DataQualityRuleType;columnIds:string[];
+  severity:DataQualitySeverity;enabled:boolean;params:DataQualityRuleParams;
+}
+export interface DataQualityIssue {row:number;columnIds:string[];message:string}
+export interface DataQualityRuleResult {
+  ruleId:string;status:'passed'|'failed'|'warning';checked:number;issueCount:number;issues:DataQualityIssue[];
+}
+/** Counts compared with the previous evaluation of the same rule version; partial when either was truncated. */
+export interface DataQualityComparison {resolved:number;remains:number;new:number;partial:boolean}
+/** The full stored evaluation returned by the quality-check endpoints. */
+export interface DataQualityCheck {
+  status:'passed'|'failed';evaluatedAt:string;runId:string;
+  /** The server always evaluates every committed row of the current successful run (bounded by run limits). */
+  scope:'all-committed-rows';rowCount:number;
+  structureVersion:number;ruleVersion:string;ruleCount:number;
+  issueCount:number;truncated:boolean;
+  rules:DataQualityRuleResult[];
+  comparison?:DataQualityComparison;
+}
+/** Dataset list/detail expose only this bounded summary; issues come from the quality-check endpoint. */
+export interface DataQualityCheckSummary {
+  status:'passed'|'failed';evaluatedAt:string;runId:string;
+  structureVersion:number;ruleVersion:string;ruleCount:number;
+  issueCount:number;truncated:boolean;failedRules:number;
+  /** The rules or the declared structure changed after this evaluation. */
+  stale:boolean;
+}
+export interface DataQualityCheckResult extends DataQualityCheck {datasetRevision:number}
+
 export interface DataDatasetInput {
   name:string;description:string;sourceId:string;sourceRevision:number;
   mode:'copy'|'live';fields:DataHttpField[];status:'active'|'disabled';schedule?:DataSchedule;
   postgres?:DataPostgresSelection;
   /** Optional watermark sync; only valid for a PostgreSQL copy dataset. */
   incremental?:DataIncrementalConfig;
+  /** Optional quality rule configuration (0–50 rules) saved with the dataset. */
+  qualityRules?:DataQualityRule[];
+  /** Optional sync gate: `block` refuses a sync unless the current rules have a passing evaluation. */
+  qualityPolicy?:DataQualityPolicy;
   /** Request-only: choose the policy used when this save creates or advances a contract. */
   contract?:DataDatasetContractRequest;
   /** Request-only: explicitly accept a breaking structural change. */
@@ -173,6 +239,8 @@ export interface DataDataset extends Omit<DataDatasetInput,'contract'|'acknowled
   contract?:DataDatasetContract;
   /** Server-owned: latest save-time comparison of the structure against the contract. */
   contractCheck?:DataContractComparison;
+  /** Server-owned: bounded summary of the last quality evaluation; null means never evaluated. */
+  qualityCheck?:DataQualityCheckSummary|null;
 }
 export type DataRunStatus='pending'|'running'|'succeeded'|'failed'|'cancelled'|'interrupted';
 export interface DataIntegrationRun {
@@ -215,6 +283,10 @@ export interface DataIntegrationService {
   cancelRun(id:string,input:{revision:number},signal?:AbortSignal):Promise<DataIntegrationRun>;
   resumeRun(id:string,input:{revision:number},signal?:AbortSignal):Promise<DataIntegrationRun>;
   rows(id:string,input?:{runId?:string;page?:number;pageSize?:number},signal?:AbortSignal):Promise<DataRowPage>;
+  /** Evaluate every enabled rule against the current committed rows and replace `qualityCheck`. */
+  runQualityCheck(id:string,input:{revision:number},signal?:AbortSignal):Promise<DataQualityCheckResult>;
+  /** Read the stored full evaluation (including bounded issues) without re-evaluating. */
+  qualityCheck(id:string,signal?:AbortSignal):Promise<DataQualityCheckResult>;
   importFiles(input:DataFileImportInput,signal?:AbortSignal):Promise<DataFileImportResult>;
   /** PostgreSQL connector operations are optional for the HTTP-oriented workbench. */
   connectors?(signal?:AbortSignal):Promise<{items:DataConnectorCapability[]}>;

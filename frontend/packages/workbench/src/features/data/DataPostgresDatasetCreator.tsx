@@ -29,6 +29,7 @@ export function DataPostgresDatasetCreator({service,source,detail,canManage,onCr
   const [draft,setDraft]=useState(()=>initialColumns(table,detail));
   const [name,setName]=useState(()=>detail?.dataset.name??source.name+' · '+(table?.name??'数据')),[description,setDescription]=useState(()=>detail?.dataset.description??'');
   const [status,setStatus]=useState<'active'|'disabled'>(()=>detail?.dataset.status??'active');
+  const [qualityPolicy,setQualityPolicy]=useState<'off'|'warn'|'block'>(()=>detail?.dataset.qualityPolicy??'off');
   const [busy,setBusy]=useState(false),[error,setError]=useState('');
   const [breaking,setBreaking]=useState<{message:string;reason:string}|null>(null);
   const request=useRef<AbortController|null>(null),association=useRef<{signature:string;id:string}|null>(null);
@@ -51,7 +52,7 @@ export function DataPostgresDatasetCreator({service,source,detail,canManage,onCr
     const fields=draft.selected.map(column=>({name:(draft.names[column]??column).trim(),path:'/'+column}));
     if(fields.some(field=>!field.name)||new Set(fields.map(field=>field.name)).size!==fields.length||new Set(fields.map(field=>field.path)).size!==fields.length){setError('字段名称不能为空或重复。');return;}
     if(!Number.isSafeInteger(pageSize)||pageSize<1||pageSize>500){setError('每页行数须为一至五百。');return;}
-    const input={name:name.trim(),description,sourceId:source.id,sourceRevision:source.revision,mode:'copy' as const,fields,status,postgres:{schema:table.schema,table:table.name,keyColumns:table.primaryKey,pageSize}};
+    const input={name:name.trim(),description,sourceId:source.id,sourceRevision:source.revision,mode:'copy' as const,fields,status,qualityRules:detail?.dataset.qualityRules??[],qualityPolicy,postgres:{schema:table.schema,table:table.name,keyColumns:table.primaryKey,pageSize}};
     if(typeof service.createDataset!=='function'||detail&&typeof service.saveDataset!=='function'){setError('当前工作台未接入数据集服务。');return;}
     request.current?.abort();const abort=new AbortController();request.current=abort;setBusy(true);setError('');
     try{let result:DataDatasetDetail;if(detail)result=await service.saveDataset!(detail.dataset.id,{...input,...(approvalReason?{acknowledgeBreakingContract:true,contractApprovalReason:approvalReason}:{}),revision:detail.dataset.revision},abort.signal);else{const signature=JSON.stringify(input);if(association.current?.signature!==signature)association.current={signature,id:crypto.randomUUID()};result=await service.createDataset({...input,requestId:association.current.id},abort.signal);}if(!abort.signal.aborted)onCreated(result);}
@@ -74,6 +75,7 @@ export function DataPostgresDatasetCreator({service,source,detail,canManage,onCr
       {table&&!table.primaryKey.length&&<p role="alert" className="moo-data-error">该表没有主键，无法保证有界分页不漏行；请先在来源建立主键。</p>}
       {table&&<fieldset className="moo-data-fields"><legend>所选字段（{draft.selected.length}/50）</legend><p className="moo-data-muted">字段路径固定为单个来源列；读取只覆盖这里选择的列与主键。</p>{table.columns.map(column=><div className="moo-data-field-row" key={column.name}><label className="moo-data-inline"><input type="checkbox" aria-label={'选择字段 '+column.name} checked={draft.selected.includes(column.name)} disabled={!canManage} onChange={event=>toggle(column.name,event.target.checked)}/> {column.name} · {column.dataType}{column.primaryKey?' · 主键':''}</label><Field label="显示名称"><Input name={'pg-field-name-'+column.name} maxLength={120} disabled={!canManage||!draft.selected.includes(column.name)} value={draft.names[column.name]??column.name} onChange={event=>rename(column.name,event.target.value)}/></Field></div>)}</fieldset>}
       {detail&&<Field label="数据集状态"><NativeSelect name="pg-dataset-status" disabled={!canManage} value={status} onChange={event=>setStatus(event.target.value as 'active'|'disabled')}><option value="active">启用</option><option value="disabled">停用</option></NativeSelect></Field>}
+      <Field label="质量策略" hint="block 会在同步创建前要求当前规则与结构有一次通过的评估；warn 只记录意图，off 不启用门禁。旧数据集默认 off。"><NativeSelect name="pg-dataset-quality-policy" disabled={!canManage} value={qualityPolicy} onChange={event=>setQualityPolicy(event.target.value as 'off'|'warn'|'block')}><option value="off">关闭（off）</option><option value="warn">提醒（warn，不阻断）</option><option value="block">阻断同步（block）</option></NativeSelect></Field>
       <DataConnectorCapabilities capability={source.capabilities} title="数据库读取能力"/>
       <p className="moo-data-muted">创建后到“获取与运行”显式同步；失败、取消或中断不会替换上一可用副本。数据库来源当前只支持同步副本。</p>
     </form>

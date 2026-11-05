@@ -1,8 +1,9 @@
 import {createHash,randomBytes} from 'node:crypto';
 import {DomainError} from '../ontology/domain.ts';
-import type {DataConnectorCapability,DataConnectorRef,DataContractComparison,DataDataset,DataDatasetContract,DataDatasetInput,DataDatasetSchema,DataHttpSource,DataHttpSourceInput,DataHttpField,DataIncrementalCheckpoint,DataIncrementalConfig,DataIntegrationRun,DataPostgresCheck,DataPostgresSelection,DataPostgresSource,DataPostgresSourceInput,DataSchemaDriftReport,DataSourceCheck} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
+import type {DataConnectorCapability,DataConnectorRef,DataContractComparison,DataDataset,DataDatasetContract,DataDatasetInput,DataDatasetSchema,DataHttpSource,DataHttpSourceInput,DataHttpField,DataIncrementalCheckpoint,DataIncrementalConfig,DataIntegrationRun,DataPostgresCheck,DataPostgresSelection,DataPostgresSource,DataPostgresSourceInput,DataQualityCheck,DataQualityPolicy,DataQualityRule,DataSchemaDriftReport,DataSourceCheck} from '../../../frontend/packages/workbench/src/contracts/data-integration.ts';
 import type {DataColumn} from '../../../frontend/packages/workbench/src/contracts/data.ts';
 import {connectorRef,sourceCapability,sourceConnectorType} from './connector-capabilities.ts';
+import {summarizeQualityCheck} from './dataset-quality.ts';
 
 export const integrationLimits={pages:20,rows:2000,bytes:8*1024*1024,runMs:60000,active:2,attempts:3};
 export const integrationRecords=<T>(result:unknown)=>result as T[];
@@ -22,8 +23,8 @@ export type DatasetStoredInput=Omit<DataDatasetInput,'contract'|'acknowledgeBrea
 export function storedDatasetInput(input:DataDatasetInput):DatasetStoredInput{
   const {contract:_contract,acknowledgeBreakingContract:_acknowledge,contractApprovalReason:_reason,...stored}=input;return stored;
 }
-/** Server-owned `schema`, `checkpoint` and contract evidence live in the same payload JSON (no migration). */
-export type DatasetPayload=DatasetStoredInput&{schema?:DataDatasetSchema;checkpoint?:DataIncrementalCheckpoint;contract?:DataDatasetContract;contractHistory?:DataDatasetContract[];contractCheck?:DataContractComparison};
+/** Server-owned `schema`, `checkpoint`, contract and quality evidence live in the same payload JSON (no migration). */
+export type DatasetPayload=DatasetStoredInput&{schema?:DataDatasetSchema;checkpoint?:DataIncrementalCheckpoint;contract?:DataDatasetContract;contractHistory?:DataDatasetContract[];contractCheck?:DataContractComparison;qualityRules?:DataQualityRule[];qualityPolicy?:DataQualityPolicy;qualityCheck?:DataQualityCheck};
 export interface DatasetRow {id:string;source_id:string;revision:string|number;payload:DatasetPayload;current_run_id:string|null;last_query_run_id:string|null;current_count:number;current_columns:DataColumn[];created_at:Date|string;updated_at:Date|string;source_name?:string;creation_fingerprint?:string}
 export interface RunIncremental {
   config:DataIncrementalConfig;
@@ -41,10 +42,14 @@ export function sourceView(row:SourceRow):DataHttpSource|DataPostgresSource{
   const connector=connectorRef(row.payload),capabilities=sourceCapability(row.payload),base={...row.payload,id:row.id,revision:Number(row.revision),createdAt:new Date(row.created_at).toISOString(),updatedAt:new Date(row.updated_at).toISOString(),connector,capabilities,check:row.payload.check??null};
   return (sourceConnectorType(row.payload)==='postgresql'?base:{...base,connector:{type:'http-json',version:connector.version},check:row.payload.check??null}) as DataHttpSource|DataPostgresSource;
 }
-/** List and detail views share the head contract; the bounded history is detail-only. */
+/**
+ * List and detail views share the head contract and a bounded quality summary; the history and
+ * issue list are detail-only and come from dedicated endpoints.
+ */
 export const datasetView=(row:DatasetRow):DataDataset=>{
-  const {contractHistory:_history,...payload}=row.payload;
-  return {...payload,id:row.id,revision:Number(row.revision),sourceName:row.source_name??'',currentRunId:row.current_run_id,lastQueryRunId:row.last_query_run_id,createdAt:new Date(row.created_at).toISOString(),updatedAt:new Date(row.updated_at).toISOString()};
+  const {contractHistory:_history,qualityCheck,...payload}=row.payload;
+  const summary=summarizeQualityCheck(qualityCheck,payload.qualityRules??[],payload.contract?.version??0);
+  return {...payload,qualityCheck:summary??null,id:row.id,revision:Number(row.revision),sourceName:row.source_name??'',currentRunId:row.current_run_id,lastQueryRunId:row.last_query_run_id,createdAt:new Date(row.created_at).toISOString(),updatedAt:new Date(row.updated_at).toISOString()};
 };
 export const runView=(row:RunRow):DataIntegrationRun=>({
  id:row.id,datasetId:row.dataset_id,requestId:row.request_id,revision:Number(row.revision),kind:row.kind,status:row.status,attempt:row.attempt,

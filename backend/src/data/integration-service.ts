@@ -85,6 +85,8 @@ export class DataIntegrationServiceImpl implements DataIntegrationService {
  saveDataset:DataIntegrationService['saveDataset']=async(id,input)=>{const detail=await this.repo.saveDataset(id,input);if(detail.dataset.status==='disabled')this.runtime.cancelDataset(this.config.workspaceId,id);return detail;};
  getDataset:DataIntegrationService['getDataset']=id=>this.repo.getDataset(id);
  rows:DataIntegrationService['rows']=(id,input)=>this.repo.rows(id,input);
+ runQualityCheck:DataIntegrationService['runQualityCheck']=(id,input)=>this.repo.runQualityCheck(id,input);
+ qualityCheck:DataIntegrationService['qualityCheck']=id=>this.repo.latestQualityCheck(id);
  importFiles:DataIntegrationService['importFiles']=(input,signal)=>this.repo.importFiles(input,signal);
  getRun:DataIntegrationService['getRun']=async id=>{integrationUuid(id);await this.runStore.getRun(id);await this.repo.recoverExpiredRuns();return this.runStore.getRun(id);};
  inspectSource:DataIntegrationService['inspectSource']=async(id,input,signal)=>{

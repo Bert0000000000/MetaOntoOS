@@ -23,6 +23,7 @@ const integrationRoutes=[
  [/^\/integration\/datasets\/[a-f0-9]{64}$/,['GET','PUT']],
  [/^\/integration\/datasets\/[a-f0-9]{64}\/runs$/,['POST']],
  [/^\/integration\/datasets\/[a-f0-9]{64}\/rows$/,['GET'],'integrationRows'],
+ [/^\/integration\/datasets\/[a-f0-9]{64}\/quality-checks$/,['GET','POST']],
  [/^\/integration\/runs$/,['GET'],'integrationRuns'],
  [new RegExp('^/integration/runs/'+uuid+'$'),['GET']],
  [new RegExp('^/integration/runs/'+uuid+'/(?:cancel|resume)$'),['POST']],

@@ -37,3 +37,16 @@ export const pgFields=[{name:'id',path:'/id'},{name:'amount',path:'/amount'}];
 export const pgDataset={...dataset,id:'c'.repeat(64),name:'数据库订单',sourceId:pgSourceId,sourceName:pgSource.name,mode:'copy',fields:pgFields,postgres:{schema:'public',table:'orders',keyColumns:['id'],pageSize:200}};
 export const pgDatasetDetail={dataset:pgDataset,source:pgSource,columns:[{id:'id',column:1,name:'id',types:{}},{id:'amount',column:2,name:'amount',types:{}}],runs:[],canManage:true};
 export const connectors={items:[{type:'file',version:1,operations:{spec:true,check:false,discover:true,read:true,incremental:false,delete:false,upsert:false,write:false},pagination:'none',limits:{maxFiles:4}},postgresCapabilities]};
+
+export const qualityRuleVersion='a'.repeat(64);
+export const qualityRule={id:'rule_missing1',name:'金额必填',type:'missing',columnIds:['/payment/amount'],severity:'error',enabled:true,params:{}};
+export const qualityRuleWarning={id:'rule_range1',name:'金额范围',type:'range',columnIds:['/payment/amount'],severity:'warning',enabled:true,params:{kind:'number',min:0,max:100}};
+export const qualityRules=[qualityRule,qualityRuleWarning];
+export const qualitySummary={status:'failed',evaluatedAt:'2026-11-05T00:00:00Z',runId,structureVersion:1,ruleVersion:qualityRuleVersion,ruleCount:2,issueCount:3,truncated:false,failedRules:1,stale:false};
+export const qualityIssues=[{row:2,columnIds:['/payment/amount'],message:'必填列为空。'},{row:4,columnIds:['/payment/amount'],message:'必填列为空。'}];
+export const qualityCheckResult={status:'failed',evaluatedAt:'2026-11-05T00:00:00Z',runId,scope:'all-committed-rows',rowCount:4,structureVersion:1,ruleVersion:qualityRuleVersion,ruleCount:2,issueCount:3,truncated:false,rules:[{ruleId:'rule_missing1',status:'failed',checked:4,issueCount:2,issues:qualityIssues},{ruleId:'rule_range1',status:'warning',checked:4,issueCount:1,issues:[{row:3,columnIds:['/payment/amount'],message:'值超出允许的数字范围。'}]}],comparison:{resolved:1,remains:2,new:0,partial:false},datasetRevision:1};
+export const qualityDataset={...dataset,contract:datasetContract,contractCheck,qualityRules,qualityPolicy:'warn',qualityCheck:qualitySummary};
+export const qualityDatasetDetail={...datasetDetail,dataset:qualityDataset};
+export const unassessedQualityDataset={...dataset,contract:datasetContract,contractCheck,qualityRules,qualityPolicy:'warn'};
+export const unassessedQualityDetail={...datasetDetail,dataset:unassessedQualityDataset};
+export const truncatedQualityCheck={...qualityCheckResult,issueCount:150,truncated:true,rules:[{ruleId:'rule_missing1',status:'failed',checked:200,issueCount:150,issues:Array.from({length:100},(_,index)=>({row:index+1,columnIds:['/payment/amount'],message:'必填列为空。'}))}]};

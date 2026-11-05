@@ -1,5 +1,5 @@
 import type {DataColumn, DataRowPage} from '../contracts/data.ts';
-import type {DataConnectorCapability, DataConnectorOperation, DataContractChange, DataContractColumn, DataContractComparison, DataDataset, DataDatasetContract, DataDatasetDetail, DataDatasetInput, DataFileImportResult, DataHttpConfig, DataHttpField, DataHttpSource, DataHttpSourceInput, DataIncrementalConfig, DataIntegrationRun, DataIntegrationRunListItem, DataIntegrationService, DataPostgresCheck, DataPostgresColumn, DataPostgresConfig, DataPostgresDiscovery, DataPostgresSelection, DataPostgresSource, DataPostgresSourceInput, DataPostgresSourceList, DataPostgresTable, DataSchedule, DataScheduleList, DataSourceCheck, DataSourceInspection, DataSourceList} from '../contracts/data-integration.ts';
+import type {DataConnectorCapability, DataConnectorOperation, DataContractChange, DataContractColumn, DataContractComparison, DataDataset, DataDatasetContract, DataDatasetDetail, DataDatasetInput, DataFileImportResult, DataHttpConfig, DataHttpField, DataHttpSource, DataHttpSourceInput, DataIncrementalConfig, DataIntegrationRun, DataIntegrationRunListItem, DataIntegrationService, DataPostgresCheck, DataPostgresColumn, DataPostgresConfig, DataPostgresDiscovery, DataPostgresSelection, DataPostgresSource, DataPostgresSourceInput, DataPostgresSourceList, DataPostgresTable, DataQualityCheck, DataQualityCheckResult, DataQualityCheckSummary, DataQualityComparison, DataQualityIssue, DataQualityRule, DataQualityRuleResult, DataSchedule, DataScheduleList, DataSourceCheck, DataSourceInspection, DataSourceList} from '../contracts/data-integration.ts';
 
 const record = (v: unknown): v is Record<string, unknown> => Boolean(v && typeof v === 'object' && !Array.isArray(v));
 const text = (v: unknown): v is string => typeof v === 'string';
@@ -149,12 +149,81 @@ function contractControl(v: Record<string, unknown>): boolean {
   if (v.contractApprovalReason !== undefined && v.acknowledgeBreakingContract !== true) return false;
   return true;
 }
+const qualityRuleTypes=['missing','duplicate','format','range','unique','reference'];
+const qualitySeverities=['error','warning'];
+const qualityPolicies=['off','warn','block'];
+const qualityRuleId=/^rule_[a-z0-9]{4,32}$/;
+const sha256=/^[a-f0-9]{64}$/;
+function qualityColumnIds(v: unknown): v is string[] {
+  return Array.isArray(v)&&v.length>=1&&v.length<=8&&v.every(id=>text(id)&&Boolean(id)&&id.length<=1024)&&new Set(v).size===v.length;
+}
+function qualityRuleParams(v: unknown,type: string,columnCount: number): boolean {
+  if(!record(v))return false;
+  if(type==='missing'||type==='duplicate'||type==='unique')return keys(v,[]);
+  if(type==='reference')return keys(v,['datasetId','columnIds'])&&datasetId(v.datasetId)&&qualityColumnIds(v.columnIds)&&v.columnIds.length===columnCount;
+  if(type==='format'){
+    if(!keys(v,['kind','pattern']))return false;
+    if(v.kind==='regex')return text(v.pattern)&&v.pattern.length>=1&&v.pattern.length<=200&&!/[\u0000-\u001f\u007f]/.test(v.pattern);
+    return (v.kind==='date'||v.kind==='number')&&v.pattern===undefined;
+  }
+  if(!keys(v,['kind','min','max','from','to']))return false;
+  if(v.kind==='number')return (typeof v.min==='number'&&Number.isFinite(v.min)||typeof v.max==='number'&&Number.isFinite(v.max))&&(v.min===undefined||typeof v.min==='number'&&Number.isFinite(v.min))&&(v.max===undefined||typeof v.max==='number'&&Number.isFinite(v.max))&&v.from===undefined&&v.to===undefined&&(typeof v.min!=='number'||typeof v.max!=='number'||v.min<=v.max);
+  if(v.kind==='date'){
+    const fromOk=v.from===undefined||date(v.from),toOk=v.to===undefined||date(v.to);
+    return (v.from!==undefined||v.to!==undefined)&&fromOk&&toOk&&v.min===undefined&&v.max===undefined
+      &&(typeof v.from!=='string'||typeof v.to!=='string'||Date.parse(v.from)<=Date.parse(v.to));
+  }
+  return false;
+}
+function qualityRule(v: unknown): v is DataQualityRule {
+  return record(v)&&keys(v,['id','name','type','columnIds','severity','enabled','params'])
+    &&text(v.id)&&qualityRuleId.test(v.id)&&text(v.name)&&Boolean(v.name.trim())&&v.name.length<=120&&v.name===v.name.trim()
+    &&qualityRuleTypes.includes(String(v.type))&&qualitySeverities.includes(String(v.severity))&&typeof v.enabled==='boolean'
+    &&qualityColumnIds(v.columnIds)&&qualityRuleParams(v.params,String(v.type),v.columnIds.length);
+}
+function qualityRules(v: unknown): v is DataQualityRule[] {
+  return Array.isArray(v)&&v.length<=50&&v.every(qualityRule)&&new Set(v.map(rule=>rule.id)).size===v.length;
+}
+function qualityIssue(v: unknown): v is DataQualityIssue {
+  return record(v)&&keys(v,['row','columnIds','message'])&&count(v.row)&&v.row>=1
+    &&qualityColumnIds(v.columnIds)&&text(v.message)&&Boolean(v.message)&&v.message.length<=160;
+}
+function qualityRuleResult(v: unknown): v is DataQualityRuleResult {
+  return record(v)&&keys(v,['ruleId','status','checked','issueCount','issues'])
+    &&text(v.ruleId)&&qualityRuleId.test(v.ruleId)&&['passed','failed','warning'].includes(String(v.status))
+    &&count(v.checked)&&count(v.issueCount)&&Array.isArray(v.issues)&&v.issues.length<=100&&v.issues.length<=v.issueCount&&v.issues.every(qualityIssue);
+}
+function qualityComparison(v: unknown): v is DataQualityComparison {
+  return record(v)&&keys(v,['resolved','remains','new','partial'])&&count(v.resolved)&&count(v.remains)&&count(v.new)&&typeof v.partial==='boolean';
+}
+function qualityCheck(v: unknown): v is DataQualityCheck {
+  if(!record(v)||!keys(v,['status','evaluatedAt','runId','scope','rowCount','structureVersion','ruleVersion','ruleCount','issueCount','truncated','rules','comparison']))return false;
+  if(!['passed','failed'].includes(String(v.status))||!date(v.evaluatedAt)||!uuid(v.runId)||v.scope!=='all-committed-rows')return false;
+  if(!count(v.rowCount)||!count(v.structureVersion)||!text(v.ruleVersion)||!sha256.test(v.ruleVersion)||!count(v.ruleCount)||v.ruleCount>50||!count(v.issueCount)||typeof v.truncated!=='boolean')return false;
+  if(!Array.isArray(v.rules)||v.rules.length>50||!v.rules.every(qualityRuleResult))return false;
+  const issues=v.rules.reduce((total,rule)=>total+rule.issueCount,0),stored=v.rules.reduce((total,rule)=>total+rule.issues.length,0);
+  if(issues!==v.issueCount||stored>v.issueCount||v.truncated!==(v.issueCount>stored))return false;
+  return v.comparison===undefined||qualityComparison(v.comparison);
+}
+function qualitySummary(v: unknown): v is DataQualityCheckSummary {
+  return record(v)&&keys(v,['status','evaluatedAt','runId','structureVersion','ruleVersion','ruleCount','issueCount','truncated','failedRules','stale'])
+    &&['passed','failed'].includes(String(v.status))&&date(v.evaluatedAt)&&uuid(v.runId)
+    &&count(v.structureVersion)&&text(v.ruleVersion)&&sha256.test(v.ruleVersion)&&count(v.ruleCount)&&v.ruleCount<=50
+    &&count(v.issueCount)&&typeof v.truncated==='boolean'&&count(v.failedRules)&&v.failedRules<=v.ruleCount&&typeof v.stale==='boolean';
+}
+function qualityCheckResult(v: unknown): v is DataQualityCheckResult {
+  if(!record(v)||!keys(v,['status','evaluatedAt','runId','scope','rowCount','structureVersion','ruleVersion','ruleCount','issueCount','truncated','rules','comparison','datasetRevision'])||!count(v.datasetRevision))return false;
+  const {datasetRevision,...check}=v;
+  return count(datasetRevision)&&qualityCheck(check);
+}
 function datasetInput(v: unknown): v is DataDatasetInput {
   return record(v) && text(v.name) && Boolean(v.name.trim()) && v.name.trim().length <= 120 && text(v.description) && v.description.length <= 2000
     && uuid(v.sourceId) && count(v.sourceRevision) && mode(v.mode) && fields(v.fields) && v.fields.length > 0 && status(v.status)
     && (v.schedule===undefined || schedule(v.schedule))
     && (v.postgres === undefined || postgresSelection(v.postgres)) && (v.postgres === undefined || v.mode === 'copy')
-    && (v.incremental === undefined || incremental(v.incremental) && v.postgres !== undefined && v.mode === 'copy');
+    && (v.incremental === undefined || incremental(v.incremental) && v.postgres !== undefined && v.mode === 'copy')
+    && (v.qualityRules === undefined || qualityRules(v.qualityRules))
+    && (v.qualityPolicy === undefined || qualityPolicies.includes(String(v.qualityPolicy)));
 }
 function schedule(v: unknown): v is DataSchedule {
   return record(v) && keys(v,['intervalMinutes','enabled']) && count(v.intervalMinutes) && v.intervalMinutes>=5 && v.intervalMinutes<=10080 && typeof v.enabled==='boolean';
@@ -169,10 +238,11 @@ function scheduleList(v: unknown): v is DataScheduleList {
 function dataset(v: unknown): v is DataDataset {
   if (!datasetInput(v) || !record(v)) return false;
   const value = v as Record<string, unknown>;
-  const contract = value.contract, check = value.contractCheck;
+  const contract = value.contract, check = value.contractCheck, quality = value.qualityCheck;
   return datasetId(v.id) && count(v.revision) && date(v.createdAt) && date(v.updatedAt) && text(v.sourceName)
     && (v.currentRunId === null || uuid(v.currentRunId)) && (v.lastQueryRunId === null || uuid(v.lastQueryRunId))
-    && (contract === undefined ? check === undefined : datasetContract(contract) && contractComparison(check) && check.contractVersion === contract.version);
+    && (contract === undefined ? check === undefined : datasetContract(contract) && contractComparison(check) && check.contractVersion === contract.version)
+    && (quality === undefined || quality === null || qualitySummary(quality));
 }
 function columns(v: unknown): v is DataColumn[] {
   let previous = 0; const ids = new Set();
@@ -218,7 +288,7 @@ function sourceList(v: unknown): v is DataSourceList {
 }
 const sourceKeys=['name','description','status','config'];
 const postgresSourceKeys=['name','description','status','config','connector'];
-const datasetKeys=['name','description','sourceId','sourceRevision','mode','fields','status','schedule','postgres','incremental'];
+const datasetKeys=['name','description','sourceId','sourceRevision','mode','fields','status','schedule','postgres','incremental','qualityRules','qualityPolicy'];
 const datasetControlKeys=['contract','acknowledgeBreakingContract','contractApprovalReason'];
 function same(a:unknown,b:unknown):boolean {
   if(a===b)return true;
@@ -339,6 +409,15 @@ export function createHttpDataIntegrationService(options: {fetch?: typeof global
       const query=new URLSearchParams();for(const [k,v] of Object.entries(input))if(v!==undefined)query.set(k,String(v));const v=await request(path+'/rows'+(query.size?'?'+query:''),'GET',undefined,signal);
       if(!record(v)||v.assetId!==id+'.t.5o6l5Y-j6K6w5b2V'||!columns(v.columns)||!rows(v.rows,v.columns)||!Array.isArray(v.rows)||!record(v.pagination)||!['original','saved-sample'].includes(String(v.scope)))throw invalid();
       const p=v.pagination;if(!count(p.page)||p.page!==(input.page??1)||!count(p.pageSize)||p.pageSize<1||p.pageSize>100||input.pageSize!==undefined&&p.pageSize!==input.pageSize||!count(p.total)||!count(p.totalPages)||p.totalPages!==Math.max(1,Math.ceil(p.total/p.pageSize))||p.page>p.totalPages||v.rows.length!==Math.min(p.pageSize,Math.max(0,p.total-(p.page-1)*p.pageSize)))throw invalid();return v as unknown as DataRowPage;
+    },
+    async runQualityCheck(id,input,signal) {
+      const path=identity(id,'dataset');revisionInput(input);
+      const v=await request(path+'/quality-checks','POST',{revision:input.revision},signal);
+      if(!qualityCheckResult(v)||v.datasetRevision!==input.revision+1)throw invalid();return v;
+    },
+    async qualityCheck(id,signal) {
+      const v=await request(identity(id,'dataset')+'/quality-checks','GET',undefined,signal);
+      if(!qualityCheckResult(v))throw invalid();return v;
     },
     async importFiles(input,signal) {
       if(!record(input)||!keys(input,['requestId','files'])||!uuid(input.requestId)||!Array.isArray(input.files)||input.files.length<1||input.files.length>4)throw new Error('请选择 1–4 个数据文件。');

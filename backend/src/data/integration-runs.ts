@@ -7,12 +7,25 @@ import {IntegrationStore} from './integration-store.ts';
 import {dataPointer} from './http-domain.ts';
 import {incrementalReadSpec} from './postgres-incremental.ts';
 import {compareContract,datasetStructureSnapshot,describeContractChanges} from './dataset-contract.ts';
-import {integrationRecords as rows,integrationLimits,integrationHash,integrationObject,integrationUuid,integrationDatasetId,integrationRevision,integrationConflict,integrationInvalid,sourceView,runView,type RunRow,type RunSnapshot,type RunIncremental,type RunCheckpoint} from './integration-records.ts';
+import {qualityRulesVersion} from './dataset-quality.ts';
+import {integrationRecords as rows,integrationLimits,integrationHash,integrationObject,integrationUuid,integrationDatasetId,integrationRevision,integrationConflict,integrationInvalid,sourceView,runView,type DatasetRow,type RunRow,type RunSnapshot,type RunIncremental,type RunCheckpoint} from './integration-records.ts';
 
 function mergeColumns(before:DataColumn[],incoming:DataColumn[]):DataColumn[]{return incoming.map(column=>({...column,types:Object.fromEntries([...new Set([...Object.keys(before.find(c=>c.id===column.id)?.types??{}),...Object.keys(column.types)])].map(key=>[key,(before.find(c=>c.id===column.id)?.types[key]??0)+(column.types[key]??0)]))}));}
 export class DataIntegrationRunStore extends IntegrationStore {
  private action(run:Pick<RunRow,'kind'>){return run.kind==='sync'?'write' as const:'read' as const;}
  private withinDeadline(run:RunRow){if(!Number.isFinite(Date.parse(String(run.attempt_deadline)))||Date.now()>=new Date(run.attempt_deadline).getTime()||run.elapsed_ms>=integrationLimits.runMs)throw new DomainError('运行执行时间预算已耗尽，未提交为可用版本。',422,'DATA_RUN_LIMIT');}
+ /**
+  * A `block` policy refuses a sync unless the current rule set and structure have a passing
+  * evaluation. The gate covers the last committed version, not the rows the new sync will fetch;
+  * new data must be evaluated again. Datasets without the key keep the previous behaviour.
+  */
+ private qualityGate(dataset:DatasetRow):void{
+  const policy=dataset.payload.qualityPolicy??'off';
+  if(policy!=='block')return;
+  const rules=dataset.payload.qualityRules??[],check=dataset.payload.qualityCheck,version=qualityRulesVersion(rules),structure=dataset.payload.contract?.version??0;
+  if(!check||check.ruleVersion!==version||check.structureVersion!==structure)throw new DomainError('质量策略要求先完成当前规则与结构的评估（QUALITY_NOT_EVALUATED）。请运行质量评估后再同步。',409,'QUALITY_NOT_EVALUATED');
+  if(check.status==='failed')throw new DomainError('最近一次质量评估未通过（QUALITY_GATE_FAILED）：'+check.issueCount+' 个问题。请处置后重新评估。',409,'QUALITY_GATE_FAILED');
+ }
  /** The dataset's usable version must not have changed since this incremental run was created. */
  private assertIncrementalBase(run:RunRow,currentRunId:string|null):void{
   if(run.snapshot.incremental&&(run.checkpoint.createdAgainstRunId??null)!==(currentRunId??null))throw new DomainError('数据集的可用版本已变化，请新建运行并重新核对检查点。',409,'DATA_RUN_SNAPSHOT_CHANGED');
@@ -28,6 +41,7 @@ export class DataIntegrationRunStore extends IntegrationStore {
    if(old){if(old.request_fingerprint!==fingerprint||old.actor_id!==this.actor())integrationConflict();return runView(old);}
    const dataset=await this.dataset(tx,datasetId,true);if(Number(dataset.revision)!==revision)integrationConflict();
    if(kind==='sync'&&dataset.payload.mode!=='copy'||kind==='query'&&dataset.payload.mode!=='live')throw new DomainError('运行方式与数据集读取模式不符。',422,'DATA_RUN_MODE_MISMATCH');
+   if(kind==='sync')this.qualityGate(dataset);
    const admitted=await this.admission(tx,state,dataset);
    const [running]=rows<{id:string}>(await tx.execute(sql`select id from metaontoos_data.integration_runs where workspace_id=${this.config.workspaceId} and dataset_id=${datasetId} and status in('pending','running') limit 1`));if(running)throw new DomainError('此数据集已有未完成运行，请先查看或取消。',409,'DATA_DATASET_RUNNING');
    const [active]=rows<{n:number}>(await tx.execute(sql`select count(*)::int as n from metaontoos_data.integration_runs where workspace_id=${this.config.workspaceId} and status in('pending','running')`));if(active!.n>=integrationLimits.active)throw new DomainError('当前工作区已有两个数据运行，请等待或取消后重试。',409,'DATA_RUN_CONCURRENCY');
