@@ -61,8 +61,8 @@
 | Phase 3 planner 稳定码统一 | ✅ 2026-11-06 | commit `fb04fcc5`：semantic 形状→INVALID_CANDIDATE、metric inputConcepts 前置校验、relation 端点前置校验；无 DB 31/31、一次性库 recognition-api 4/4、relation-semantic 7/7（含隔离 E2E） |
 | Phase 3 多候选 link 浏览器 | ✅ 2026-11-06 | commit `03abd82a`：2 候选/2 目标/2 来源同时 link → 200 committed、唯一 auto-1 draft、objectTypes 33 不变、两目标各自 binding（35→37）、active 不变、幂等 |
 | Phase 3 link 失败分支浏览器 | ✅ 2026-11-06 | 浏览器提交重复身份 → HTTP 200/rejected/LINK_IDENTITY_INVALID + 具体中文错误、选择保留、无自动重发、显式重试仍拒；其余失败码/修正后重试未构造 |
-| Phase 3 真实上传解析链路 | ✅ 2026-11-06 | commit `30a73dba` + fix `88385f93`：真实 CSV 上传→任务 parsed/真 parser/数据集/data rows/面板 **5/5 PASS**；发现并修复 retired 误拦识别接入（仅 legacy adopt 410，api 真库 3/3）；分析段因未接 provider 记录 422（不 mock），未闭环采纳 |
-| Phase 3 待办 | ⏳ | 真实模型 provider 下分析→候选→采纳闭环、其余 LINK_* 失败分支/修正重试、3+ 候选/依赖 |
+| Phase 3 真实上传解析链路 | ✅ 2026-11-06 | commits `30a73dba`/`18a29cab` + fix `88385f93`：真实 CSV 上传→任务 parsed/真 parser/数据集/data rows/面板 **5/5 PASS**；修复 retired 误拦识别接入（仅 legacy adopt 410，api 真库 3/3）；分析因无模型推理连接返回 503 INFERENCE_UNAVAILABLE（不 mock）；**发现 UI 无文件选择入口（task-42 修复中）** |
+| Phase 3 待办 | ⏳ | task-42 上传入口 + 浏览器文件选择器验证；真实模型 provider 下分析→候选→采纳闭环；其余 LINK_* 失败分支/修正重试、3+ 候选/依赖 |
 | Phase 4 旧数据只读归档导出/校验 | ✅ 2026-11-06 | `backend/src/ontology-kernel/legacy-archive.ts` + `export/verify-legacy-ontology-archive.ts` + 5/5 单测；固定实例真实只读导出 14 表（model_history 23/model_history…）并校验通过（行数/digest/sha256/内核 active 全一致）。详见 [Phase 4 记录](../development/2026-11-06-ontology-consolidation-phase4.md) |
 | Phase 4 退役默认（legacyModeling=retired） | ✅ 2026-11-06 | commit `8434bdff`：缺省 retired + 20 个测试夹具显式 writable + api 缺省 410/读保留用例；backend typecheck 0、legacy-mode 4/4、一次性库聚焦 **72/72**；显式 writable 仍可用于回滚演练 |
 | Phase 4 回滚演练 R1/R2/R3 | ✅ 2026-11-06 | commit `8d3b0bb2`：`ontology-rollback-drill.test.ts` 隔离证据 **5/5 pass**（R1 readonly/retired 读保留+写 410；R2 activateModel 回退 active、不增修订、catalog 消费方读回旧版；R3 restoreSnapshotFromKernel 重建 PG 快照并可通过 PG-only load 读回，幂等）；一次性库+隔离 namespace，固定实例零写 |
