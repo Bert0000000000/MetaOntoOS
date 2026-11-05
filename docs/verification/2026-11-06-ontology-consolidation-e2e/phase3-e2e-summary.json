@@ -1,0 +1,265 @@
+{
+  "generatedAt": "2026-11-05T18:29:27.271Z",
+  "dbName": "metaontoos_personal_ai_aadd1bba4b",
+  "namespace": "p1-e2e-aadd1bba4b",
+  "workspaceId": "p1-e2e-aadd1bba4b",
+  "modelId": "p1-e2e-aadd1bba4b",
+  "seedVersion": "22",
+  "apiPort": 3567,
+  "dshPort": 3568,
+  "platformDir": "integrations/dsh-workbench/.local/phase3-e2e",
+  "stages": [
+    {
+      "stage": "ports-free",
+      "at": "2026-11-05T18:29:27.290Z",
+      "apiPort": 3567,
+      "dshPort": 3568,
+      "gotruePort": 3569
+    },
+    {
+      "stage": "database-created",
+      "at": "2026-11-05T18:29:29.171Z",
+      "dbName": "metaontoos_personal_ai_aadd1bba4b",
+      "migrations": 45
+    },
+    {
+      "stage": "auth-fixture-started",
+      "at": "2026-11-05T18:29:29.463Z",
+      "origin": "http://127.0.0.1:3569",
+      "scope": "loopback GoTrue protocol test double; not enterprise SSO, sessions in one-off PostgreSQL only"
+    },
+    {
+      "stage": "api-config",
+      "at": "2026-11-05T18:29:29.463Z",
+      "path": ".local/phase3/e2e/api-config.json",
+      "apiOrigin": "http://127.0.0.1:3567",
+      "namespace": "p1-e2e-aadd1bba4b",
+      "workspaceId": "p1-e2e-aadd1bba4b",
+      "auth": "loopback GoTrue protocol fixture (test double; sessions in one-off DB) — not enterprise SSO"
+    },
+    {
+      "stage": "kernel-seeded",
+      "at": "2026-11-05T18:29:32.954Z",
+      "modelId": "p1-e2e-aadd1bba4b",
+      "version": "22",
+      "revision": 23,
+      "digest": "0ef1a9940ab5252714262c309de9a1e620cfa955e70694d0337dfa28b321c94a",
+      "sectionsKeys": [
+        "source",
+        "snapshot"
+      ],
+      "objectTypes": 33,
+      "properties": 211,
+      "namespace": "p1-e2e-aadd1bba4b",
+      "draft": {
+        "version": "23",
+        "revision": 1,
+        "status": "draft",
+        "digest": "74e45db49442ba7d31b3b06604c1d86348dffdeed0f7900853e5bf3fb3fc465f",
+        "digestMatches": true,
+        "sections": [
+          "source",
+          "snapshot"
+        ],
+        "properties": 212
+      }
+    },
+    {
+      "stage": "platform-built",
+      "at": "2026-11-05T18:29:33.397Z",
+      "platformDir": "integrations/dsh-workbench/.local/phase3-e2e",
+      "clientOnly": true
+    },
+    {
+      "stage": "identity-initialized",
+      "at": "2026-11-05T18:29:36.266Z",
+      "status": 200,
+      "code": null,
+      "email": "p1-e2e-admin@metaontoos.test"
+    },
+    {
+      "stage": "api-started",
+      "at": "2026-11-05T18:29:36.266Z",
+      "apiOrigin": "http://127.0.0.1:3567",
+      "pid": 53536,
+      "db": "one-off",
+      "namespace": "p1-e2e-aadd1bba4b",
+      "authFixture": "http://127.0.0.1:3569"
+    },
+    {
+      "stage": "dsh-started",
+      "at": "2026-11-05T18:29:41.729Z",
+      "origin": "http://127.0.0.1:3568",
+      "pid": 55244,
+      "entry": "runtime.json receipt (authenticated URL redacted)",
+      "prototypeDigest": "008ccafc35c67c23e66f65431914d36413a918f29c36699a7d39e76b0f1b01ed",
+      "platformDir": ".local/phase3-e2e"
+    },
+    {
+      "stage": "browser-script",
+      "at": "2026-11-05T18:29:41.729Z",
+      "script": ".local/phase3/e2e/phase3-browser.mjs"
+    },
+    {
+      "stage": "browser-walkthrough",
+      "at": "2026-11-05T18:29:51.584Z",
+      "checks": [
+        "passed:隔离平台可进入（loopback fixture 登录，固定实例零写）",
+        "passed:工作台内识别入口：识别候选审核面板出现，只读无写控件，无 legacy 跳转",
+        "passed:#ontology-recognition（无 taskId）落在工作台内：列表态、模型页保持激活、无 legacy",
+        "passed:#ontology-recognition=<taskId> 落在工作台内：详情态/明确错误态、无 legacy",
+        "passed:#data-object=<id> 导航到数据中心业务对象页（明确空态/不可读，不空白、不旧页）",
+        "passed:#ontology-object=<id> 仍进入本体工作台（非 legacy）",
+        "passed:#ontology-archive 显示只读归档（非空白、非写页）",
+        "passed:Phase 3 页面无 pageErrors（console/network 仅记录）"
+      ],
+      "screenshotDir": "docs/verification/2026-11-06-ontology-consolidation-e2e"
+    }
+  ],
+  "cleanup": {
+    "stoppedProcesses": [
+      {
+        "label": "browser-check",
+        "pid": 46848
+      },
+      {
+        "label": "dsh",
+        "pid": 55244
+      },
+      {
+        "label": "api",
+        "pid": 53536
+      },
+      {
+        "label": "build-platform",
+        "pid": 14136
+      },
+      {
+        "label": "seed-kernel",
+        "pid": 52576
+      },
+      {
+        "label": "fake-gotrue",
+        "pid": 17864
+      }
+    ],
+    "databaseDropped": true,
+    "dbName": "metaontoos_personal_ai_aadd1bba4b",
+    "namespaceDropped": true,
+    "namespace": "p1-e2e-aadd1bba4b",
+    "fixedInstanceTouched": false
+  },
+  "output": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\docs\\verification\\2026-11-06-ontology-consolidation-e2e",
+  "seed": {
+    "seeded": true,
+    "namespace": "p1-e2e-aadd1bba4b",
+    "workspaceId": "p1-e2e-aadd1bba4b",
+    "modelId": "p1-e2e-aadd1bba4b",
+    "version": "22",
+    "revision": 23,
+    "status": "published",
+    "digest": "0ef1a9940ab5252714262c309de9a1e620cfa955e70694d0337dfa28b321c94a",
+    "digestMatches": true,
+    "sectionsKeys": [
+      "source",
+      "snapshot"
+    ],
+    "objectTypes": 33,
+    "relationTypes": 38,
+    "properties": 211,
+    "active": {
+      "modelId": "p1-e2e-aadd1bba4b",
+      "version": "22",
+      "digest": "0ef1a9940ab5252714262c309de9a1e620cfa955e70694d0337dfa28b321c94a"
+    },
+    "draft": {
+      "version": "23",
+      "revision": 1,
+      "status": "draft",
+      "digest": "74e45db49442ba7d31b3b06604c1d86348dffdeed0f7900853e5bf3fb3fc465f",
+      "digestMatches": true,
+      "sections": [
+        "source",
+        "snapshot"
+      ],
+      "properties": 212
+    }
+  },
+  "browser": {
+    "ok": true,
+    "checks": [
+      {
+        "name": "隔离平台可进入（loopback fixture 登录，固定实例零写）",
+        "status": "passed"
+      },
+      {
+        "name": "工作台内识别入口：识别候选审核面板出现，只读无写控件，无 legacy 跳转",
+        "status": "passed"
+      },
+      {
+        "name": "#ontology-recognition（无 taskId）落在工作台内：列表态、模型页保持激活、无 legacy",
+        "status": "passed"
+      },
+      {
+        "name": "#ontology-recognition=<taskId> 落在工作台内：详情态/明确错误态、无 legacy",
+        "status": "passed"
+      },
+      {
+        "name": "#data-object=<id> 导航到数据中心业务对象页（明确空态/不可读，不空白、不旧页）",
+        "status": "passed"
+      },
+      {
+        "name": "#ontology-object=<id> 仍进入本体工作台（非 legacy）",
+        "status": "passed"
+      },
+      {
+        "name": "#ontology-archive 显示只读归档（非空白、非写页）",
+        "status": "passed"
+      },
+      {
+        "name": "Phase 3 页面无 pageErrors（console/network 仅记录）",
+        "status": "passed"
+      }
+    ],
+    "screenshots": [
+      "phase3-01-platform-home.png",
+      "phase3-02-recognition-panel-list.png",
+      "phase3-03-recognition-hash-list.png",
+      "phase3-04-recognition-hash-taskid.png",
+      "phase3-05-data-object.png",
+      "phase3-06-ontology-object.png",
+      "phase3-07-ontology-archive.png"
+    ],
+    "recognition": {
+      "list": {
+        "panelText": "本体中心 · 文件辅助建模 识别候选审核 只读查看识别任务的文件、候选定义与来源证据；采纳写路径待内核模型变更命令接入，本轮不提供写入。 × 识别任务 任务与候选数据来自识别服务，本工作台只读呈现。 暂无可审核的识别任务。 选择一个识别任务 从左侧选择任务查看文件、候选定义与来源证据。也可以用 #ontology-recognition=<taskId> 直接打开。 写路径缺口：缺少内核 adoption-plan 命令；现有识别采纳直写旧建模草稿属过渡偏差，不从本工作台调用。 关闭识别审核",
+        "emptyOrUnavailable": true,
+        "entry": "工作台“识别候选审核”按钮"
+      },
+      "bareHash": {
+        "panelText": "本体中心 · 文件辅助建模 识别候选审核 只读查看识别任务的文件、候选定义与来源证据；采纳写路径待内核模型变更命令接入，本轮不提供写入。 × 识别任务 任务与候选数据来自识别服务，本工作台只读呈现。 暂无可审核的识别任务。 选择一个识别任务 从左侧选择任务查看文件、候选定义与来源证据。也可以用 #ontology-recognition=<taskId> 直接打开。 写路径缺口：缺少内核 adoption-plan 命令；现有识别采纳直写旧建模草稿属过渡偏差，不从本工作台调用。 关闭识别审核",
+        "urlHashAfterOpen": "#ontology-recognition"
+      },
+      "taskIdHash": {
+        "detailState": "explicit-empty-or-error",
+        "panelText": "本体中心 · 文件辅助建模 识别候选审核 只读查看识别任务的文件、候选定义与来源证据；采纳写路径待内核模型变更命令接入，本轮不提供写入。 × 识别任务 任务与候选数据来自识别服务，本工作台只读呈现。 暂无可审核的识别任务。 识别任务不存在。 重新读取识别任务 写路径缺口：缺少内核 adoption-plan 命令；现有识别采纳直写旧建模草稿属过渡偏差，不从本工作台调用。 关闭识别审核"
+      }
+    },
+    "deepLinks": [
+      "dataObject",
+      "ontologyObject",
+      "archive"
+    ],
+    "failedResponses": [
+      {
+        "status": 404,
+        "path": "/metaontoos-platform/ontology-api/recognition/tasks/phase3-task-0001"
+      }
+    ],
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "pageErrors": []
+  },
+  "finishedAt": "2026-11-05T18:29:53.750Z"
+}

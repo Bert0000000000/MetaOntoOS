@@ -1,0 +1,95 @@
+{
+  "generatedAt": "2026-11-05T18:29:42.030Z",
+  "origin": "http://127.0.0.1:3568",
+  "auth": "loopback GoTrue protocol FIXTURE (test double) — sessions/accounts only in one-off PostgreSQL; not enterprise SSO/production",
+  "checks": [
+    {
+      "name": "隔离平台可进入（loopback fixture 登录，固定实例零写）",
+      "status": "passed"
+    },
+    {
+      "name": "工作台内识别入口：识别候选审核面板出现，只读无写控件，无 legacy 跳转",
+      "status": "passed"
+    },
+    {
+      "name": "#ontology-recognition（无 taskId）落在工作台内：列表态、模型页保持激活、无 legacy",
+      "status": "passed"
+    },
+    {
+      "name": "#ontology-recognition=<taskId> 落在工作台内：详情态/明确错误态、无 legacy",
+      "status": "passed"
+    },
+    {
+      "name": "#data-object=<id> 导航到数据中心业务对象页（明确空态/不可读，不空白、不旧页）",
+      "status": "passed"
+    },
+    {
+      "name": "#ontology-object=<id> 仍进入本体工作台（非 legacy）",
+      "status": "passed"
+    },
+    {
+      "name": "#ontology-archive 显示只读归档（非空白、非写页）",
+      "status": "passed"
+    },
+    {
+      "name": "Phase 3 页面无 pageErrors（console/network 仅记录）",
+      "status": "passed"
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "failedResponses": [
+    {
+      "status": 404,
+      "path": "/metaontoos-platform/ontology-api/recognition/tasks/phase3-task-0001"
+    }
+  ],
+  "screenshots": [
+    "phase3-01-platform-home.png",
+    "phase3-02-recognition-panel-list.png",
+    "phase3-03-recognition-hash-list.png",
+    "phase3-04-recognition-hash-taskid.png",
+    "phase3-05-data-object.png",
+    "phase3-06-ontology-object.png",
+    "phase3-07-ontology-archive.png"
+  ],
+  "recognition": {
+    "list": {
+      "panelText": "本体中心 · 文件辅助建模 识别候选审核 只读查看识别任务的文件、候选定义与来源证据；采纳写路径待内核模型变更命令接入，本轮不提供写入。 × 识别任务 任务与候选数据来自识别服务，本工作台只读呈现。 暂无可审核的识别任务。 选择一个识别任务 从左侧选择任务查看文件、候选定义与来源证据。也可以用 #ontology-recognition=<taskId> 直接打开。 写路径缺口：缺少内核 adoption-plan 命令；现有识别采纳直写旧建模草稿属过渡偏差，不从本工作台调用。 关闭识别审核",
+      "emptyOrUnavailable": true,
+      "entry": "工作台“识别候选审核”按钮"
+    },
+    "bareHash": {
+      "panelText": "本体中心 · 文件辅助建模 识别候选审核 只读查看识别任务的文件、候选定义与来源证据；采纳写路径待内核模型变更命令接入，本轮不提供写入。 × 识别任务 任务与候选数据来自识别服务，本工作台只读呈现。 暂无可审核的识别任务。 选择一个识别任务 从左侧选择任务查看文件、候选定义与来源证据。也可以用 #ontology-recognition=<taskId> 直接打开。 写路径缺口：缺少内核 adoption-plan 命令；现有识别采纳直写旧建模草稿属过渡偏差，不从本工作台调用。 关闭识别审核",
+      "urlHashAfterOpen": "#ontology-recognition"
+    },
+    "taskIdHash": {
+      "detailState": "explicit-empty-or-error",
+      "panelText": "本体中心 · 文件辅助建模 识别候选审核 只读查看识别任务的文件、候选定义与来源证据；采纳写路径待内核模型变更命令接入，本轮不提供写入。 × 识别任务 任务与候选数据来自识别服务，本工作台只读呈现。 暂无可审核的识别任务。 识别任务不存在。 重新读取识别任务 写路径缺口：缺少内核 adoption-plan 命令；现有识别采纳直写旧建模草稿属过渡偏差，不从本工作台调用。 关闭识别审核"
+    }
+  },
+  "deepLinks": {
+    "dataObject": {
+      "objectId": "partner",
+      "panel": "DATA",
+      "bodyText": "数据目录 数据接入 业务对象 待处理 数据运算 运行记录 数据服务 添加数据 数据中心 / 业务对象 业务对象 按已发布模型查看业务对象与关系，追溯每项记录来自哪份数据；字段与历史数据均遵守当前权限。 重新读取 本体权威存储 · 已就绪 无法打开深层链接对象：深层链接的对象不存在或当前身份不可读取。 · OBJECT_NOT_READABLE 已发布模型／版本 p1-e2e-aadd1bba4b · 22 · 当前版本 对象关系 每页 10 20 50 全部类型 partner work-item resource object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0 object-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88 object-excel-demo-device-1015 object-excel-demo-workshop-1015 object-poc-material object-poc-finished-product object-poc-bom object-poc"
+    },
+    "ontologyObject": {
+      "objectId": "partner",
+      "workbenchVisible": true,
+      "legacy": false
+    },
+    "archive": {
+      "panelText": "既有建模已冻结为只读归档；旧写入口返回 410，数据可从旧记录查看或导出。 旧建模归档 只读归档：既有建模的用户写入通道已冻结，数据保留用于查阅与导出，不能在此修改。 归档摘要 当前归档修订 0 · 更新于 2026-11-05T18:29:47.153Z。 业务对象 33 对象属性 211 关系类型 38 动作 1 编排 1 数据源绑定 35 规则 3 身份规则 3 取值规则 9 语义 10 对象级发布 3 来源 5 创建草稿 0 识别任务 0 对象级发布与版本 1.0 · 整模型 · 历史 · 2026-10-14T01:00:00.000Z v1.0 · object-poc-material · formal · 2026-10-16T04:56:24.045Z 1.0.0 · object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0 · formal · 2026-10-26T02:39:14.762Z 创建草稿 没有创建草稿记录。 识别任务 没有识别任务记录。 导出与一致性清单 旧建模数据不删除。只读导出脚本（Phase 4）将输出当前与历史工作模型快照、模型历史、创建草稿、识别元数据与对象存储引用，并生成包含表行数、digest 与对象/release/草稿/识别引用计数的清单文件。 归档页与导出脚本都只读；恢复与回滚按运维"
+    }
+  },
+  "limitations": [
+    "本机等价验收：认证边界为 loopback GoTrue 测试协议 fixture，不代表企业 SSO/生产 GoTrue；本体/数据中心链路与后端均为真实隔离实例。",
+    "识别任务可为空；空态明确即通过（识别服务未配置时面板显示“识别服务尚未接入”，亦为明确空态）。",
+    "固定实例 3103/3104 未重启未写入；固定 Supabase/固定 PG 未写入。"
+  ],
+  "finishedAt": "2026-11-05T18:29:51.566Z",
+  "ok": true
+}
