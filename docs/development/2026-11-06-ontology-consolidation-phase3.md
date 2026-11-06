@@ -224,6 +224,12 @@
 - 未验证：真实慢网络/取消/失败恢复、非 CSV 边界文件；候选/采纳仍受 503 模型配置限制。
 - **服务端合计上限补证**：新增 parser 层测试（3×6MiB，单文件<8MiB）→ `413 FILE_LIMIT` 且消息含“合计”；`recognition-parser.test.ts` **11/11 pass**，证明服务端独立聚合 16MiB 校验（非仅 UI 拦截）。
 
+### 1.31 link-existing 3 候选同时关联浏览器验收（证据 `phase4-link-triple-candidate-*`）
+
+- 3 个对象候选 + 3 个真实登记来源（CSV/Q2/Q3，来源 id 值不重复）+ 3 个不同 active 目标对象；浏览器勾选 3 候选、各自 link 目标/来源/映射 → 预检 0 issue → **HTTP 200 committed rev2**（payload 3 candidates 均 link-existing）→ 成功提示；pageErrors/consoleErrors/failedResponses 全空。
+- 内核/DB：intents rev1（三来源登记）/rev2（三候选采纳）均 applied；唯一 `auto-1` draft rev2，sections 保留、**objectTypes 仍 33**、bindings **35→38**、**3 个目标各 1 条 binding**（CSV/Q2/Q3，sourceKey id+sourceField id）、active 仍 v22、同 operationId 幂等不变。
+- 未验证：4+ 候选、候选间同目标/同来源冲突、目标已有绑定/冲突分支（单候选多来源已由 §1.23 覆盖）；来源为真实 registration API 数据集（非真实上传解析）；未发布 draft。
+
 ## 2 门禁（本轮）
 
 | 门禁 | 结果 |
