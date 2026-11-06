@@ -111,8 +111,10 @@ export function ObjectDirectoryPage(props:ObjectDirectoryPageProps){
  return <div className="moo-object-workspace">
   <aside className="moo-object-sidebar">
    <div className="moo-object-sidebar-heading"><h2>本体对象 <span>{objects.length}</span></h2><Button size="sm" variant="primary" onClick={onCreate} disabled={readonly||busy}>+ 创建</Button></div>
-   <Button size="sm" variant="outline" onClick={onOpenInbox} disabled={busy}>查看草稿箱 <span>{draftCount}</span></Button>
-   <Button size="sm" variant="outline" disabled={readonly||busy||!onRecognition} title={onRecognition?undefined:'识别服务尚未接入，无法打开识别候选审核。'} onClick={()=>onRecognition?.()}>上传文档识别</Button>
+   <div className="moo-object-sidebar-actions" aria-label="对象目录操作">
+    <Button size="sm" variant="outline" onClick={onOpenInbox} disabled={busy}><span className="moo-object-action-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M4 6h16v12H4z"/><path d="M4 8l8 5 8-5"/></svg></span>查看草稿箱 <span className="moo-object-action-count">{draftCount}</span></Button>
+    <Button size="sm" variant="outline" className="moo-object-sidebar-upload" disabled={readonly||busy||!onRecognition} title={onRecognition?undefined:'识别服务尚未接入，无法打开识别候选审核。'} onClick={()=>onRecognition?.()}><span className="moo-object-action-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></span>上传文档识别</Button>
+   </div>
    <div className="moo-object-list-body"><Input placeholder="搜索本体对象" aria-label="搜索对象" value={query} onChange={event=>onQuery(event.target.value)} /><p className="moo-object-muted">父子组织层级</p><ObjectTree objects={objects} model={model} selectedId={selectedId} query={query} onSelect={onSelect}/></div>
    <p className="moo-object-sidebar-note">父子归属不继承属性与动作。</p>
   </aside>

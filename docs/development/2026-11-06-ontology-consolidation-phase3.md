@@ -245,6 +245,15 @@
 - 真实行为：改回既有签名 → planner 判定签名一致 → 复用既有 binding，模型无变化 → 幂等成功（无新 intent、无 revision 前进）；“换另一已登记来源”路径（+1 binding/revision 前进）未构造。
 - 未验证：换来源修正路径、真实上传解析链、未发布 draft。
 
+### 1.34 本体工作台 UI 视觉打磨（用户反馈，commit 待提交）
+
+- 用户反馈新本体中心 UI 效果差；按截图定位并修复：landing 大面积空白/层级弱、对象目录“上传文档识别”像禁用小灰框、识别面板裸露原生 file input 与顶部空隙。
+- 改动（4 文件，功能/文案/aria/data-testid 不变）：
+  - landing：米色 hero + 金色主 CTA/outlined 刷新；模型版本卡片网格（版本/修订/状态徽标、分页保留）；右侧“从文件识别开始（上传文档识别直接可见）/识别候选审核/新建模型版本”三张快速入口卡，移除 dashed 空框；
+  - 对象目录：侧栏操作组标准 outlined 按钮（查看草稿箱 N + 上传文档识别，38px/图标/金色强调）；
+  - 识别面板：`moo-recognition-overlay` 全视口覆盖，header 独立滚动；上传区样式化 dropzone（隐藏原生 input、保留 aria-label；拖拽/格式/大小提示/已选文件/金色 primary 按钮）；任务卡片化+选中态；统一 alert/空态；≤1080/900/700px 响应式。
+- 验证：workbench **679/679**、typecheck 0、frontend build ✓；隔离 Playwright 最终 8/8 PASS + adoption 内核校验 PASS（新截图 `phase4-final-01..12`）；待用户本地/线上视觉确认。
+
 ## 2 门禁（本轮）
 
 | 门禁 | 结果 |

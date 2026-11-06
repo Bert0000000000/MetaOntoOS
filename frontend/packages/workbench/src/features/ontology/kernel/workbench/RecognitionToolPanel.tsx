@@ -190,7 +190,7 @@ export function RecognitionToolPanel({service,kernel,taskId,onClose}:{service?:R
  const [confirming,setConfirming]=useState(false);
  const [pending,setPending]=useState<{command:ModelCommand;phase:'sending'|'unknown';receipt?:ModelReceipt}|null>(null);
  const [writeError,setWriteError]=useState(''),[writeNotice,setWriteNotice]=useState(''),[forbidden,setForbidden]=useState(false);
- const [uploadFiles,setUploadFiles]=useState<File[]>([]),[uploading,setUploading]=useState(false),[uploadError,setUploadError]=useState(''),[uploadNotice,setUploadNotice]=useState(''),[uploadInputKey,setUploadInputKey]=useState(0);
+ const [uploadFiles,setUploadFiles]=useState<File[]>([]),[uploading,setUploading]=useState(false),[uploadError,setUploadError]=useState(''),[uploadNotice,setUploadNotice]=useState(''),[uploadInputKey,setUploadInputKey]=useState(0),[uploadDrag,setUploadDrag]=useState(false);
  useEffect(()=>{setActiveId(taskId??'');},[taskId]);
  useEffect(()=>{
   if(!service){setLoading(false);setTask(null);setTasks([]);return;}
@@ -338,18 +338,24 @@ export function RecognitionToolPanel({service,kernel,taskId,onClose}:{service?:R
  }
  const disabledReason=!service?'识别服务尚未接入。':!kernel?'缺少内核模型服务，不能采纳候选。':activeError||(!active?'未找到已发布生效的模型版本，暂不能采纳候选。':'')||(forbidden?'当前账号没有模型写入权限。':'');
 
- return <section role="dialog" aria-modal="true" aria-labelledby="recognition-tool-title" className="moo-object-fullscreen moo-recognition moo-recognition-readonly" data-testid="ontology-recognition">
+ return <section role="dialog" aria-modal="true" aria-labelledby="recognition-tool-title" className="moo-object-fullscreen moo-recognition moo-recognition-readonly moo-recognition-overlay" data-testid="ontology-recognition">
   <header className="moo-flow-header"><div><p className="moo-object-eyebrow">本体中心 · 文件辅助建模</p><h1 id="recognition-tool-title">识别候选审核</h1><p>读取识别任务的文件、候选定义与来源证据；采纳只经内核模型变更命令写入内部 draft，不在此发布。对象候选可新建对象，也可关联 active 模型中的已有对象并登记来源。</p></div><button type="button" aria-label="关闭识别审核" className="moo-recognition-close" onClick={onClose}>×</button></header>
   <div className="moo-flow-body moo-recognition-body">
    <aside className="moo-recognition-tasks"><h2>识别任务</h2><p className="moo-object-muted">任务与候选数据来自识别服务，模型写入走内核命令。</p>
     {service&&<section className="moo-recognition-upload" aria-label="上传识别文件">
-     <h3>上传文档识别</h3>
-     <p className="moo-object-muted">支持 .xlsx/.csv/.docx/.pdf；1–4 个文件，单文件 ≤8 MiB，合计 ≤16 MiB。</p>
-     <input key={uploadInputKey} type="file" multiple accept=".xlsx,.csv,.docx,.pdf" aria-label="选择识别文件" disabled={uploading} onChange={event=>chooseUploadFiles(Array.from(event.target.files??[]))}/>
-     {uploadFiles.length>0&&<p role="status" className="moo-object-muted">已选择 {uploadFiles.length} 个文件：{uploadFiles.map(file=>file.name).join('、')}</p>}
-     <button type="button" disabled={!uploadFiles.length||uploading} title={!uploadFiles.length?'请先选择 1–4 个识别文件':undefined} onClick={()=>void uploadFilesNow()}>{uploading?'正在上传并解析…':'上传并解析'}</button>
-     {uploadError&&<p role="alert" className="moo-object-error">{uploadError}</p>}
-     {uploadNotice&&<p role="status" className="moo-object-notice">{uploadNotice}</p>}
+     <div className="moo-recognition-upload-head"><h3>上传文档识别</h3><span>从文件开始建模</span></div>
+     <label className={'moo-recognition-dropzone'+(uploadDrag?' is-dragging':'')} onDragOver={event=>{event.preventDefault();setUploadDrag(true);}} onDragLeave={()=>setUploadDrag(false)} onDrop={event=>{event.preventDefault();setUploadDrag(false);chooseUploadFiles(Array.from(event.dataTransfer?.files??[]));}}>
+      <input key={uploadInputKey} className="moo-recognition-file-input" type="file" multiple accept=".xlsx,.csv,.docx,.pdf" aria-label="选择识别文件" disabled={uploading} onChange={event=>chooseUploadFiles(Array.from(event.target.files??[]))}/>
+      <span className="moo-recognition-dropzone-icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></span>
+      <strong>选择或拖拽识别文件</strong>
+      <small>支持 .xlsx/.csv/.docx/.pdf</small>
+      <small>1–4 个文件 · 单文件 ≤8 MiB · 合计 ≤16 MiB</small>
+     </label>
+     {uploadFiles.length>0&&<p role="status" className="moo-recognition-upload-selected">已选择 {uploadFiles.length} 个文件：{uploadFiles.map(file=>file.name).join('、')}</p>}
+     <button type="button" className="moo-recognition-upload-go" disabled={!uploadFiles.length||uploading} title={!uploadFiles.length?'请先选择 1–4 个识别文件':undefined} onClick={()=>void uploadFilesNow()}>{uploading?'正在上传并解析…':'上传并解析'}</button>
+     <p className="moo-recognition-upload-hint">上传后自动解析并生成识别任务；未完成的任务保留在识别任务列表中。</p>
+     {uploadError&&<p role="alert" className="moo-object-error moo-recognition-alert is-error">{uploadError}</p>}
+     {uploadNotice&&<p role="status" className="moo-object-notice moo-recognition-alert is-success">{uploadNotice}</p>}
     </section>}
     {!service&&<p className="moo-object-muted">识别服务尚未接入。</p>}
     {service&&tasks.length===0&&!loading&&<p className="moo-object-muted">暂无可审核的识别任务。</p>}

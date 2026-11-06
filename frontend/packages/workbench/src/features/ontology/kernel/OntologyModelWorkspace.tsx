@@ -1,12 +1,12 @@
 import React,{useEffect,useRef,useState} from 'react';
 import type {OntologyKernelService} from '../../../contracts/ontology-kernel.ts';
 import type {RecognitionService} from '../../../contracts/recognition.ts';
-import type {OntologyDataPreviewContent} from '../../data/OntologyObjectDataPreview.tsx';
 import {ModelWorkspaceSession,bindModelWorkspaceReloadProtection} from './workspace-state.ts';
 import {ModelVersionDirectory} from './ModelVersionDirectory';
 import {OntologyWorkbenchEditor} from './workbench/OntologyWorkbenchEditor.tsx';
 import {RecognitionToolPanel} from './workbench/RecognitionToolPanel.tsx';
 import type {BusinessPage,ObjectTab} from './workbench/record-templates.ts';
+import type {OntologyDataPreviewContent} from '../../data/OntologyObjectDataPreview.tsx';
 import type {ModelImpactRender} from '../../../contracts/model-impact-injection.ts';
 
 export interface OntologyModelWorkspaceProps{
@@ -28,11 +28,14 @@ export interface OntologyModelWorkspaceProps{
 const clearRecognitionHash=()=>{
  try{if(typeof window!=='undefined'&&/^#ontology-recognition(=|$)/.test(window.location.hash))window.history.replaceState(null,'',window.location.pathname+window.location.search);}catch{/* Hash clearing is optional. */}
 };
+function UploadIcon(){return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>;}
+function ReviewIcon(){return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3h9l5 5v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M14 3v6h6"/><path d="m9 15 2 2 4-4"/></svg>;}
+function NewModelIcon(){return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></svg>;}
 
 /**
  * The only ontology model workspace: kernel model versions are opened/edited through one session.
- * With no version open it shows the kernel version directory; with an open model it renders the
- * existing object-centered workbench layout on top of the same session.
+ * With no version open it shows a task-oriented landing page (model version cards + quick entries);
+ * with an open model it renders the existing object-centered workbench layout on top of the session.
  *
  * The read-only recognition tool panel is owned here, not by the editor, so a
  * `#ontology-recognition=<taskId>` deep link opens it even before a model version is selected.
@@ -55,16 +58,41 @@ export function OntologyModelWorkspace({service,identityKey,initialPage,initialT
  const content=editor
   ?<OntologyWorkbenchEditor session={session} identityKey={identityKey} initialPage={initialPage} initialTab={initialTab} initialObjectId={initialObjectId} onOpenArchive={onOpenArchive} onOpenDataCenter={onOpenDataCenter} onOpenRecognition={openRecognition} dataPreview={dataPreview} dataCenterImpact={dataCenterImpact}/>
   :<section className="ontology-model-landing" aria-label="本体模型工作区">
-   <header className="model-workspace-header"><div><p className="model-eyebrow">NEO4J · 模型定义</p><h1>本体工作台</h1><p className="model-muted">打开内核模型版本，在对象主线工作台编辑对象、属性、关系、动作编排、来源绑定与语义；保存与发布只经语义内核命令。</p></div><div className="moo-object-actions"><button type="button" className="model-primary" disabled={!!session.snapshot.pending} onClick={()=>session.create()}>新建模型</button>{recognition&&<button type="button" className="model-secondary" onClick={()=>openRecognition?.()}>识别候选审核</button>}</div></header>
-   <div className="model-workspace-layout">
-    <ModelVersionDirectory directory={session.snapshot.directory} busy={session.snapshot.directoryBusy} error={session.snapshot.directoryError} disabled={!!session.snapshot.pending} onOpen={key=>void session.open(key)} onPage={page=>void session.loadDirectory(page)} onRefresh={()=>void session.loadDirectory(1,true)}/>
-    <main className="model-workspace-main" aria-busy={!!session.snapshot.busy}>
+   <header className="model-landing-hero">
+    <div className="model-landing-hero-copy"><p className="model-eyebrow">NEO4J · 模型定义</p><h1>本体工作台</h1><p className="model-landing-lead">从业务对象出发，维护含义、结构、业务运转与数据对应。选择下方任一模型版本继续建模，或从文件识别开始一个新的业务对象。</p></div>
+    <div className="model-landing-hero-actions"><button type="button" className="model-primary model-landing-cta" disabled={!!session.snapshot.pending} onClick={()=>session.create()}>新建模型</button><button type="button" className="model-outline model-landing-cta" onClick={()=>void session.loadDirectory(1,true)}>刷新目录</button></div>
+   </header>
+   <div className="model-landing-grid">
+    <main className="model-landing-panel model-landing-versions model-workspace-main" aria-label="模型版本" aria-busy={!!session.snapshot.busy}>
+     <header className="model-landing-panel-head"><div><h2>模型版本</h2><p>内核整模型版本：已发布版本只读，草稿可继续编辑；新版本请复制后发布。</p></div></header>
      {session.snapshot.error&&<p role="alert" className="model-error">{session.snapshot.error}</p>}
      {session.snapshot.notice&&<p role="status" className="model-notice">{session.snapshot.notice}</p>}
      {session.snapshot.pending&&<section className="model-pending" aria-label="操作核对"><strong>{session.snapshot.pending.phase==='committed'?'提交已确认，读回待恢复':session.snapshot.pending.phase==='unknown'?'提交结果尚未确认':'正在提交'}</strong><p>操作标识 <code>{session.snapshot.pending.command.operationId}</code></p>{session.snapshot.pending.phase==='unknown'&&<button type="button" disabled={!!session.snapshot.busy} onClick={()=>void session.reconcile()}>核对原操作</button>}{session.snapshot.pending.phase==='committed'&&<button type="button" disabled={!!session.snapshot.busy} onClick={()=>void session.readCommitted()}>重新读取已提交修订</button>}</section>}
-     {session.snapshot.busy==='read'&&<p role="status">正在读取模型定义…</p>}
-     <div className="model-empty"><h2>从一个模型开始</h2><p>选择左侧模型版本，或新建模型。已发布版本与指定修订历史均只读；编辑前请复制新版本。</p></div>
+     {session.snapshot.busy==='read'&&<p role="status" className="model-landing-loading">正在读取模型定义…</p>}
+     <ModelVersionDirectory directory={session.snapshot.directory} busy={session.snapshot.directoryBusy} error={session.snapshot.directoryError} disabled={!!session.snapshot.pending} onOpen={key=>void session.open(key)} onPage={page=>void session.loadDirectory(page)} onRefresh={()=>void session.loadDirectory(1,true)}/>
+     <p className="model-landing-note">从一个模型开始：选择模型版本打开对象工作台；已发布版本与指定修订历史均只读，编辑前请复制新版本。</p>
     </main>
+    <div className="model-landing-side" aria-label="快速开始">
+     <section className="model-landing-card model-landing-card-upload">
+      <span className="model-landing-card-icon" aria-hidden="true"><UploadIcon/></span>
+      <h3>从文件识别开始</h3>
+      <p>上传 Excel / CSV / Word / PDF 台账，识别业务对象、属性与来源证据，再逐条审核采纳。</p>
+      {recognition?<button type="button" className="model-primary model-landing-card-action" onClick={()=>openRecognition?.()}>上传文档识别</button>:<button type="button" className="model-outline model-landing-card-action" disabled title="识别服务尚未接入，无法上传文件。">上传文档识别</button>}
+      <small>{recognition?'支持 .xlsx/.csv/.docx/.pdf · 1–4 个文件 · 合计 ≤16 MiB':'识别服务尚未接入，当前无法上传文件。'}</small>
+     </section>
+     <section className="model-landing-card">
+      <span className="model-landing-card-icon" aria-hidden="true"><ReviewIcon/></span>
+      <h3>识别候选审核</h3>
+      <p>查看识别任务的文件、候选定义与来源证据，确认后经内核命令写入模型变更 draft。</p>
+      {recognition?<button type="button" className="model-outline model-landing-card-action" onClick={()=>openRecognition?.()}>识别候选审核</button>:<button type="button" className="model-outline model-landing-card-action" disabled title="识别服务尚未接入。">识别候选审核</button>}
+     </section>
+     <section className="model-landing-card">
+      <span className="model-landing-card-icon" aria-hidden="true"><NewModelIcon/></span>
+      <h3>新建模型版本</h3>
+      <p>从空模型开始定义对象类型、属性与关系，保存后经发布校验成为当前生效版本。</p>
+      <button type="button" className="model-outline model-landing-card-action" disabled={!!session.snapshot.pending} onClick={()=>session.create()}>新建模型</button>
+     </section>
+    </div>
    </div>
   </section>;
  return <>{content}{recognitionOpen&&<RecognitionToolPanel service={recognition} kernel={service} taskId={recognitionTaskId} onClose={closeRecognition}/>}</>;
