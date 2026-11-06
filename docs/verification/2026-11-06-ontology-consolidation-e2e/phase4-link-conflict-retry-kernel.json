@@ -1,0 +1,77 @@
+{
+  "at": "2026-11-06T00:35:48.093Z",
+  "workspaceId": "p1-e2e-7fd693f4c4",
+  "namespace": "p1-e2e-7fd693f4c4",
+  "taskId": "phase4-link-conflict-task",
+  "phase2": {
+    "httpStatus": 200,
+    "state": "rejected",
+    "code": "LINK_BINDING_CONFLICT"
+  },
+  "retryCommand": {
+    "operationId": "c33ff8ae-a563-40b9-9966-0d5ea87326e3",
+    "candidates": [
+      "phase4-link-conflict-candidate-a",
+      "phase4-link-conflict-candidate-b"
+    ]
+  },
+  "pg": {
+    "intents": [
+      {
+        "revision": "1",
+        "status": "applied",
+        "digest": "e9f50951cbb0814d5049ff1f541ee4e9ecd5ee4793f703a305def3f5d413208a",
+        "applied_at": "2026-11-06T00:35:30.101Z"
+      },
+      {
+        "revision": "2",
+        "status": "applied",
+        "digest": "b2d4358958785817ded92f597926ae462b1232fdfdd5cdf072878a18671d9ef4",
+        "applied_at": "2026-11-06T00:35:44.902Z"
+      }
+    ],
+    "adoptions": 2,
+    "workspaceRevision": "2"
+  },
+  "kernel": {
+    "draftCount": 1,
+    "draft": {
+      "version": "auto-1",
+      "revision": 2,
+      "objectTypes": 33,
+      "sections": [
+        "source",
+        "snapshot"
+      ],
+      "bindingCount": 36,
+      "targetBindings": [
+        {
+          "sourceEntity": "CSV",
+          "sourceKey": "id",
+          "mappings": [
+            {
+              "propertyId": "property-f73a457e-21a5-4b4f-8c9c-e33362d3c80d",
+              "sourceField": "id"
+            }
+          ]
+        }
+      ]
+    },
+    "active": {
+      "modelId": "p1-e2e-7fd693f4c4",
+      "version": "22",
+      "digest": "5eafe5c041a7164fee22bedd4b3711bc0bae08c0117202ac3a5ca5eb08aef6b2"
+    }
+  },
+  "idempotency": {
+    "replayReceipt": {
+      "receipt": {
+        "kind": "adoptRecognitionCandidates",
+        "entityId": "phase4-link-conflict-task",
+        "revision": 2
+      }
+    },
+    "unchanged": true
+  },
+  "ok": true
+}

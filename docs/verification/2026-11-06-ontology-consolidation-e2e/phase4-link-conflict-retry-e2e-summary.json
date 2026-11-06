@@ -1,0 +1,661 @@
+{
+  "generatedAt": "2026-11-06T00:35:19.941Z",
+  "dbName": "metaontoos_personal_ai_7fd693f4c4",
+  "namespace": "p1-e2e-7fd693f4c4",
+  "workspaceId": "p1-e2e-7fd693f4c4",
+  "modelId": "p1-e2e-7fd693f4c4",
+  "seedVersion": "22",
+  "apiPort": 3567,
+  "dshPort": 3568,
+  "platformDir": "integrations/dsh-workbench/.local/phase3-e2e",
+  "stages": [
+    {
+      "stage": "ports-free",
+      "at": "2026-11-06T00:35:19.961Z",
+      "apiPort": 3567,
+      "dshPort": 3568,
+      "gotruePort": 3569
+    },
+    {
+      "stage": "database-created",
+      "at": "2026-11-06T00:35:22.203Z",
+      "dbName": "metaontoos_personal_ai_7fd693f4c4",
+      "migrations": 47
+    },
+    {
+      "stage": "auth-fixture-started",
+      "at": "2026-11-06T00:35:22.497Z",
+      "origin": "http://127.0.0.1:3569",
+      "scope": "loopback GoTrue protocol test double; not enterprise SSO, sessions in one-off PostgreSQL only"
+    },
+    {
+      "stage": "api-config",
+      "at": "2026-11-06T00:35:22.498Z",
+      "path": ".local/phase3/e2e/api-config.json",
+      "apiOrigin": "http://127.0.0.1:3567",
+      "namespace": "p1-e2e-7fd693f4c4",
+      "workspaceId": "p1-e2e-7fd693f4c4",
+      "auth": "loopback GoTrue protocol fixture (test double; sessions in one-off DB) — not enterprise SSO"
+    },
+    {
+      "stage": "kernel-seeded",
+      "at": "2026-11-06T00:35:25.271Z",
+      "modelId": "p1-e2e-7fd693f4c4",
+      "version": "22",
+      "revision": 23,
+      "digest": "5eafe5c041a7164fee22bedd4b3711bc0bae08c0117202ac3a5ca5eb08aef6b2",
+      "sectionsKeys": [
+        "source",
+        "snapshot"
+      ],
+      "objectTypes": 33,
+      "properties": 211,
+      "namespace": "p1-e2e-7fd693f4c4",
+      "draft": {
+        "version": "23",
+        "revision": 1,
+        "status": "draft",
+        "digest": "fb53ad4cddcafbe72f2106128caeb0dd4ccf0bce4da6504777910128f5b4d3d0",
+        "digestMatches": true,
+        "sections": [
+          "source",
+          "snapshot"
+        ],
+        "properties": 212
+      }
+    },
+    {
+      "stage": "platform-built",
+      "at": "2026-11-06T00:35:25.732Z",
+      "platformDir": "integrations/dsh-workbench/.local/phase3-e2e",
+      "clientOnly": true
+    },
+    {
+      "stage": "identity-initialized",
+      "at": "2026-11-06T00:35:27.982Z",
+      "status": 200,
+      "code": null,
+      "email": "p1-e2e-admin@metaontoos.test"
+    },
+    {
+      "stage": "api-started",
+      "at": "2026-11-06T00:35:27.982Z",
+      "apiOrigin": "http://127.0.0.1:3567",
+      "pid": 56872,
+      "db": "one-off",
+      "namespace": "p1-e2e-7fd693f4c4",
+      "authFixture": "http://127.0.0.1:3569"
+    },
+    {
+      "stage": "workspace-bootstrapped",
+      "at": "2026-11-06T00:35:28.183Z",
+      "loginStatus": 200,
+      "modelStatus": 200,
+      "body": "{\"model\":{\"logs\":[],\"meta\":{\"key\":\"enterprise_business\",\"name\":\"企业业务本体\",\"description\":\"以业务对象为主线的一体工作台；完整 CRUD 与版本为模拟原型方案。\"},\"review\":null,\"sources\":[{\"id\":\"source-a\",\"mode\":\"sync\",\"name\":\"示例 A 系统\",\"status\":\"available\",\"entities\":[{\"id\":\"partner\",\"name\":\"业务伙伴示例结构\",\"fields\":[\"id\",\"name\",\"status\",\"quan"
+    },
+    {
+      "stage": "recognition-task-seeded",
+      "at": "2026-11-06T00:35:28.448Z",
+      "seeded": true,
+      "workspaceId": "p1-e2e-7fd693f4c4",
+      "taskId": "phase3-adopt-7fd693f4c4",
+      "candidateId": "phase3-candidate-object",
+      "candidateObjectId": "phase3-recognition-object",
+      "candidateKey": "phase3_recognition_object",
+      "revision": "1",
+      "status": "ready",
+      "candidates": 1
+    },
+    {
+      "stage": "phase4-extras-seeded",
+      "at": "2026-11-06T00:35:28.714Z",
+      "seeded": true,
+      "workspaceId": "p1-e2e-7fd693f4c4",
+      "taskId": "phase4-link-conflict-task",
+      "candidateAId": "phase4-link-conflict-candidate-a",
+      "candidateBId": "phase4-link-conflict-candidate-b",
+      "fileId": "phase4-link-file",
+      "sheet": "CSV",
+      "dataSetId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+      "stage": "link-source-registered",
+      "at": "2026-11-06T00:35:29.023Z",
+      "modelRevisionBefore": 0,
+      "status": 200,
+      "code": null,
+      "registered": [
+        {
+          "fileId": "phase4-link-file",
+          "sourceId": "file-bbbbbbbbbbbbbbbbbbbbbbbb",
+          "dataSetId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "assetIds": [
+            "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.t.Q1NW"
+          ],
+          "entities": [
+            {
+              "id": "CSV",
+              "sheet": "CSV",
+              "fields": [
+                "id",
+                "name",
+                "status"
+              ]
+            }
+          ]
+        }
+      ],
+      "requestId": "1b5a4467-cc56-4eda-ac01-d6d942d7741e"
+    },
+    {
+      "0": {
+        "path": "/api/ontology/kernel/models?page=1&pageSize=20",
+        "status": 401,
+        "body": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      },
+      "1": {
+        "path": "/api/ontology/recognition/tasks",
+        "status": 401,
+        "body": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      },
+      "2": {
+        "path": "/api/data/semantic/status",
+        "status": 401,
+        "body": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      },
+      "stage": "api-probes",
+      "at": "2026-11-06T00:35:29.027Z"
+    },
+    {
+      "stage": "dsh-started",
+      "at": "2026-11-06T00:35:34.442Z",
+      "origin": "http://127.0.0.1:3568",
+      "pid": 67492,
+      "entry": "runtime.json receipt (authenticated URL redacted)",
+      "prototypeDigest": "008ccafc35c67c23e66f65431914d36413a918f29c36699a7d39e76b0f1b01ed",
+      "platformDir": ".local/phase3-e2e"
+    },
+    {
+      "stage": "browser-walkthrough",
+      "at": "2026-11-06T00:35:47.292Z",
+      "checks": [
+        "passed:隔离平台可进入（loopback fixture 登录）",
+        "passed:阶段1：候选A link 成功建立既有绑定（committed）",
+        "passed:阶段2：候选B 同目标/同来源不同签名 → LINK_BINDING_CONFLICT + 中文错误 + 保留配置 + 无自动重发",
+        "passed:阶段3：UI 修正计划为既有签名 → 200 committed + 成功提示 + 选择清空",
+        "passed:页面健康：pageErrors 为空"
+      ],
+      "screenshotDir": "docs/verification/2026-11-06-ontology-consolidation-e2e"
+    },
+    {
+      "stage": "link-conflict-retry-verified",
+      "at": "2026-11-06T00:35:48.394Z",
+      "ok": true,
+      "pg": {
+        "intents": [
+          {
+            "revision": "1",
+            "status": "applied",
+            "digest": "e9f50951cbb0814d5049ff1f541ee4e9ecd5ee4793f703a305def3f5d413208a",
+            "applied_at": "2026-11-06T00:35:30.101Z"
+          },
+          {
+            "revision": "2",
+            "status": "applied",
+            "digest": "b2d4358958785817ded92f597926ae462b1232fdfdd5cdf072878a18671d9ef4",
+            "applied_at": "2026-11-06T00:35:44.902Z"
+          }
+        ],
+        "adoptions": 2,
+        "workspaceRevision": "2"
+      },
+      "kernel": {
+        "draftCount": 1,
+        "draft": {
+          "version": "auto-1",
+          "revision": 2,
+          "objectTypes": 33,
+          "sections": [
+            "source",
+            "snapshot"
+          ],
+          "bindingCount": 36,
+          "targetBindings": [
+            {
+              "sourceEntity": "CSV",
+              "sourceKey": "id",
+              "mappings": [
+                {
+                  "propertyId": "property-f73a457e-21a5-4b4f-8c9c-e33362d3c80d",
+                  "sourceField": "id"
+                }
+              ]
+            }
+          ]
+        },
+        "active": {
+          "modelId": "p1-e2e-7fd693f4c4",
+          "version": "22",
+          "digest": "5eafe5c041a7164fee22bedd4b3711bc0bae08c0117202ac3a5ca5eb08aef6b2"
+        }
+      },
+      "idempotency": {
+        "replayReceipt": {
+          "receipt": {
+            "kind": "adoptRecognitionCandidates",
+            "entityId": "phase4-link-conflict-task",
+            "revision": 2
+          }
+        },
+        "unchanged": true
+      }
+    }
+  ],
+  "cleanup": {
+    "stoppedProcesses": [
+      {
+        "label": "link-conflict-retry-verify",
+        "pid": 66424
+      },
+      {
+        "label": "browser-check",
+        "pid": 64252
+      },
+      {
+        "label": "dsh",
+        "pid": 67492
+      },
+      {
+        "label": "seed-phase4-conflict",
+        "pid": 66148
+      },
+      {
+        "label": "seed-recognition",
+        "pid": 67508
+      },
+      {
+        "label": "api",
+        "pid": 56872
+      },
+      {
+        "label": "build-platform",
+        "pid": 51968
+      },
+      {
+        "label": "seed-kernel",
+        "pid": 66100
+      },
+      {
+        "label": "fake-gotrue",
+        "pid": 66728
+      }
+    ],
+    "databaseDropped": true,
+    "dbName": "metaontoos_personal_ai_7fd693f4c4",
+    "namespaceDropped": true,
+    "namespace": "p1-e2e-7fd693f4c4",
+    "fixedInstanceTouched": false
+  },
+  "output": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\docs\\verification\\2026-11-06-ontology-consolidation-e2e",
+  "seed": {
+    "seeded": true,
+    "namespace": "p1-e2e-7fd693f4c4",
+    "workspaceId": "p1-e2e-7fd693f4c4",
+    "modelId": "p1-e2e-7fd693f4c4",
+    "version": "22",
+    "revision": 23,
+    "status": "published",
+    "digest": "5eafe5c041a7164fee22bedd4b3711bc0bae08c0117202ac3a5ca5eb08aef6b2",
+    "digestMatches": true,
+    "sectionsKeys": [
+      "source",
+      "snapshot"
+    ],
+    "objectTypes": 33,
+    "relationTypes": 38,
+    "properties": 211,
+    "active": {
+      "modelId": "p1-e2e-7fd693f4c4",
+      "version": "22",
+      "digest": "5eafe5c041a7164fee22bedd4b3711bc0bae08c0117202ac3a5ca5eb08aef6b2"
+    },
+    "draft": {
+      "version": "23",
+      "revision": 1,
+      "status": "draft",
+      "digest": "fb53ad4cddcafbe72f2106128caeb0dd4ccf0bce4da6504777910128f5b4d3d0",
+      "digestMatches": true,
+      "sections": [
+        "source",
+        "snapshot"
+      ],
+      "properties": 212
+    }
+  },
+  "workspaceBootstrap": {
+    "loginStatus": 200,
+    "modelStatus": 200,
+    "body": "{\"model\":{\"logs\":[],\"meta\":{\"key\":\"enterprise_business\",\"name\":\"企业业务本体\",\"description\":\"以业务对象为主线的一体工作台；完整 CRUD 与版本为模拟原型方案。\"},\"review\":null,\"sources\":[{\"id\":\"source-a\",\"mode\":\"sync\",\"name\":\"示例 A 系统\",\"status\":\"available\",\"entities\":[{\"id\":\"partner\",\"name\":\"业务伙伴示例结构\",\"fields\":[\"id\",\"name\",\"status\",\"quan"
+  },
+  "recognitionSeed": {
+    "seeded": true,
+    "workspaceId": "p1-e2e-7fd693f4c4",
+    "taskId": "phase3-adopt-7fd693f4c4",
+    "candidateId": "phase3-candidate-object",
+    "candidateObjectId": "phase3-recognition-object",
+    "candidateKey": "phase3_recognition_object",
+    "revision": "1",
+    "status": "ready",
+    "candidates": 1
+  },
+  "phase4Extras": {
+    "seeded": true,
+    "workspaceId": "p1-e2e-7fd693f4c4",
+    "taskId": "phase4-link-conflict-task",
+    "candidateAId": "phase4-link-conflict-candidate-a",
+    "candidateBId": "phase4-link-conflict-candidate-b",
+    "fileId": "phase4-link-file",
+    "sheet": "CSV",
+    "dataSetId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "linkSourceRegistration": {
+    "modelRevisionBefore": 0,
+    "status": 200,
+    "code": null,
+    "registered": [
+      {
+        "fileId": "phase4-link-file",
+        "sourceId": "file-bbbbbbbbbbbbbbbbbbbbbbbb",
+        "dataSetId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "assetIds": [
+          "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.t.Q1NW"
+        ],
+        "entities": [
+          {
+            "id": "CSV",
+            "sheet": "CSV",
+            "fields": [
+              "id",
+              "name",
+              "status"
+            ]
+          }
+        ]
+      }
+    ],
+    "requestId": "1b5a4467-cc56-4eda-ac01-d6d942d7741e"
+  },
+  "apiProbes": [
+    {
+      "path": "/api/ontology/kernel/models?page=1&pageSize=20",
+      "status": 401,
+      "body": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
+    },
+    {
+      "path": "/api/ontology/recognition/tasks",
+      "status": 401,
+      "body": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
+    },
+    {
+      "path": "/api/data/semantic/status",
+      "status": 401,
+      "body": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
+    }
+  ],
+  "browser": {
+    "ok": true,
+    "checks": [
+      {
+        "name": "隔离平台可进入（loopback fixture 登录）",
+        "status": "passed"
+      },
+      {
+        "name": "阶段1：候选A link 成功建立既有绑定（committed）",
+        "status": "passed"
+      },
+      {
+        "name": "阶段2：候选B 同目标/同来源不同签名 → LINK_BINDING_CONFLICT + 中文错误 + 保留配置 + 无自动重发",
+        "status": "passed"
+      },
+      {
+        "name": "阶段3：UI 修正计划为既有签名 → 200 committed + 成功提示 + 选择清空",
+        "status": "passed"
+      },
+      {
+        "name": "页面健康：pageErrors 为空",
+        "status": "passed"
+      }
+    ],
+    "phase1": {
+      "httpStatus": 200,
+      "state": "committed",
+      "code": null,
+      "receipt": {
+        "kind": "adoptRecognitionCandidates",
+        "entityId": "phase4-link-conflict-task",
+        "revision": 2
+      }
+    },
+    "phase2": {
+      "httpStatus": 200,
+      "state": "rejected",
+      "code": "LINK_BINDING_CONFLICT"
+    },
+    "plannerAllowed": false,
+    "uiError": " 该对象对同一来源已有不同映射，请先在数据源绑定中核对冲突",
+    "retained": {
+      "mode": "link-existing",
+      "target": "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+      "sourceKey": "name",
+      "sourceField": "name"
+    },
+    "fixedPlan": {
+      "sourceKey": "id",
+      "sourceField": "id"
+    },
+    "phase3": {
+      "httpStatus": 200,
+      "state": "committed",
+      "receipt": {
+        "kind": "adoptRecognitionCandidates",
+        "entityId": "phase4-link-conflict-task",
+        "revision": 2
+      },
+      "operationId": "c33ff8ae-a563-40b9-9966-0d5ea87326e3",
+      "command": {
+        "operationId": "c33ff8ae-a563-40b9-9966-0d5ea87326e3",
+        "kind": "adoptRecognitionCandidates",
+        "payload": {
+          "modelId": "p1-e2e-7fd693f4c4",
+          "taskId": "phase4-link-conflict-task",
+          "expectedModelRevision": 23,
+          "candidates": [
+            {
+              "candidateId": "phase4-link-conflict-candidate-a",
+              "decision": "skip"
+            },
+            {
+              "candidateId": "phase4-link-conflict-candidate-b",
+              "decision": "adopt",
+              "mode": "link-existing",
+              "targetObjectId": "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+              "sources": [
+                {
+                  "fileId": "phase4-link-file",
+                  "sheet": "CSV",
+                  "sourceKey": "id",
+                  "mappings": [
+                    {
+                      "candidatePropertyId": "phase4-conflict-b-name",
+                      "targetPropertyId": "property-f73a457e-21a5-4b4f-8c9c-e33362d3c80d",
+                      "sourceField": "id"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "receiptAdvances": false
+    },
+    "notice": "已写入内核 draft（内部修订 2），需在对象目录保存/发布路径确认",
+    "selectionsCleared": true,
+    "commandResponses": [
+      {
+        "status": 200,
+        "state": "committed"
+      },
+      {
+        "status": 200,
+        "state": "rejected",
+        "code": "LINK_BINDING_CONFLICT"
+      },
+      {
+        "status": 200,
+        "state": "committed"
+      }
+    ],
+    "commandRequestsAfterRejection": 2,
+    "screenshots": [
+      "phase4-link-conflict-retry-01-start.png",
+      "phase4-link-conflict-retry-02-phase1-committed.png",
+      "phase4-link-conflict-retry-03-error-retained.png",
+      "phase4-link-conflict-retry-04-fixed-plan.png",
+      "phase4-link-conflict-retry-05-retry-committed.png"
+    ],
+    "pageErrors": [],
+    "consoleErrors": [],
+    "failedResponses": []
+  },
+  "linkConflictRetryVerify": {
+    "at": "2026-11-06T00:35:48.093Z",
+    "workspaceId": "p1-e2e-7fd693f4c4",
+    "namespace": "p1-e2e-7fd693f4c4",
+    "taskId": "phase4-link-conflict-task",
+    "phase2": {
+      "httpStatus": 200,
+      "state": "rejected",
+      "code": "LINK_BINDING_CONFLICT"
+    },
+    "retryCommand": {
+      "operationId": "c33ff8ae-a563-40b9-9966-0d5ea87326e3",
+      "candidates": [
+        "phase4-link-conflict-candidate-a",
+        "phase4-link-conflict-candidate-b"
+      ]
+    },
+    "pg": {
+      "intents": [
+        {
+          "revision": "1",
+          "status": "applied",
+          "digest": "e9f50951cbb0814d5049ff1f541ee4e9ecd5ee4793f703a305def3f5d413208a",
+          "applied_at": "2026-11-06T00:35:30.101Z"
+        },
+        {
+          "revision": "2",
+          "status": "applied",
+          "digest": "b2d4358958785817ded92f597926ae462b1232fdfdd5cdf072878a18671d9ef4",
+          "applied_at": "2026-11-06T00:35:44.902Z"
+        }
+      ],
+      "adoptions": 2,
+      "workspaceRevision": "2"
+    },
+    "kernel": {
+      "draftCount": 1,
+      "draft": {
+        "version": "auto-1",
+        "revision": 2,
+        "objectTypes": 33,
+        "sections": [
+          "source",
+          "snapshot"
+        ],
+        "bindingCount": 36,
+        "targetBindings": [
+          {
+            "sourceEntity": "CSV",
+            "sourceKey": "id",
+            "mappings": [
+              {
+                "propertyId": "property-f73a457e-21a5-4b4f-8c9c-e33362d3c80d",
+                "sourceField": "id"
+              }
+            ]
+          }
+        ]
+      },
+      "active": {
+        "modelId": "p1-e2e-7fd693f4c4",
+        "version": "22",
+        "digest": "5eafe5c041a7164fee22bedd4b3711bc0bae08c0117202ac3a5ca5eb08aef6b2"
+      }
+    },
+    "idempotency": {
+      "replayReceipt": {
+        "receipt": {
+          "kind": "adoptRecognitionCandidates",
+          "entityId": "phase4-link-conflict-task",
+          "revision": 2
+        }
+      },
+      "unchanged": true
+    },
+    "ok": true
+  },
+  "processLogs": [
+    {
+      "label": "fake-gotrue",
+      "pid": 66728,
+      "tail": "fake-gotrue-ready 3569\n"
+    },
+    {
+      "label": "seed-kernel",
+      "pid": 66100,
+      "tail": "    \"revision\": 1,\n    \"status\": \"draft\",\n    \"digest\": \"fb53ad4cddcafbe72f2106128caeb0dd4ccf0bce4da6504777910128f5b4d3d0\",\n    \"digestMatches\": true,\n    \"sections\": [\n      \"source\",\n      \"snapshot\"\n    ],\n    \"properties\": 212\n  }\n}\n"
+    },
+    {
+      "label": "build-platform",
+      "pid": 51968,
+      "tail": "HuntianOS client built; verified prototype snapshot 008ccafc35c67c23e66f65431914d36413a918f29c36699a7d39e76b0f1b01ed (545 files).\n"
+    },
+    {
+      "label": "api",
+      "pid": 56872,
+      "tail": "Local platform API ready at 127.0.0.1:3567; Supabase persistence enabled.\n"
+    },
+    {
+      "label": "seed-recognition",
+      "pid": 67508,
+      "tail": "{\n  \"seeded\": true,\n  \"workspaceId\": \"p1-e2e-7fd693f4c4\",\n  \"taskId\": \"phase3-adopt-7fd693f4c4\",\n  \"candidateId\": \"phase3-candidate-object\",\n  \"candidateObjectId\": \"phase3-recognition-object\",\n  \"candidateKey\": \"phase3_recognition_object\",\n  \"revision\": \"1\",\n  \"status\": \"ready\",\n  \"candidates\": 1\n}\n"
+    },
+    {
+      "label": "seed-phase4-conflict",
+      "pid": 66148,
+      "tail": "{\"seeded\":true,\"workspaceId\":\"p1-e2e-7fd693f4c4\",\"taskId\":\"phase4-link-conflict-task\",\"candidateAId\":\"phase4-link-conflict-candidate-a\",\"candidateBId\":\"phase4-link-conflict-candidate-b\",\"fileId\":\"phase4-link-file\",\"sheet\":\"CSV\",\"dataSetId\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}\n"
+    },
+    {
+      "label": "dsh",
+      "pid": 67492,
+      "tail": ""
+    },
+    {
+      "label": "browser-check",
+      "pid": 64252,
+      "tail": "  \"screenshots\": [\n    \"phase4-link-conflict-retry-01-start.png\",\n    \"phase4-link-conflict-retry-02-phase1-committed.png\",\n    \"phase4-link-conflict-retry-03-error-retained.png\",\n    \"phase4-link-conflict-retry-04-fixed-plan.png\",\n    \"phase4-link-conflict-retry-05-retry-committed.png\"\n  ],\n  \"pageErrors\": [],\n  \"consoleErrors\": [],\n  \"failedResponses\": []\n}\n"
+    },
+    {
+      "label": "link-conflict-retry-verify",
+      "pid": 66424,
+      "tail": "    \"replayReceipt\": {\n      \"receipt\": {\n        \"kind\": \"adoptRecognitionCandidates\",\n        \"entityId\": \"phase4-link-conflict-task\",\n        \"revision\": 2\n      }\n    },\n    \"unchanged\": true\n  },\n  \"ok\": true\n}\n"
+    },
+    {
+      "label": "drop-namespace",
+      "pid": 61028,
+      "tail": "{\"droppedNamespace\":\"p1-e2e-7fd693f4c4\"}\n"
+    }
+  ],
+  "finishedAt": "2026-11-06T00:35:50.406Z"
+}

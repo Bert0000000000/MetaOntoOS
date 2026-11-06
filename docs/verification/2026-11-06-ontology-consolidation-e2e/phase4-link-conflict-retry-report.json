@@ -1,0 +1,285 @@
+{
+  "generatedAt": "2026-11-06T00:35:34.739Z",
+  "origin": "http://127.0.0.1:3568",
+  "taskId": "phase4-link-conflict-task",
+  "targetObjectId": "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+  "targetPropertyId": "property-f73a457e-21a5-4b4f-8c9c-e33362d3c80d",
+  "fileId": "phase4-link-file",
+  "sheet": "CSV",
+  "plans": [
+    {
+      "candidateId": "phase4-link-conflict-candidate-a",
+      "candidatePropertyId": "phase4-conflict-a-name",
+      "sourceKey": "id",
+      "sourceField": "id"
+    },
+    {
+      "candidateId": "phase4-link-conflict-candidate-b",
+      "candidatePropertyId": "phase4-conflict-b-name",
+      "sourceKey": "name",
+      "sourceField": "name"
+    },
+    {
+      "candidateId": "phase4-link-conflict-candidate-a",
+      "candidatePropertyId": "phase4-conflict-a-name",
+      "sourceKey": "status",
+      "sourceField": "status"
+    }
+  ],
+  "auth": "loopback GoTrue protocol FIXTURE (test double) — sessions/accounts only in one-off PostgreSQL; not enterprise SSO/production",
+  "checks": [
+    {
+      "name": "隔离平台可进入（loopback fixture 登录）",
+      "status": "passed"
+    },
+    {
+      "name": "阶段1：候选A link 成功建立既有绑定（committed）",
+      "status": "passed"
+    },
+    {
+      "name": "阶段2：候选B 同目标/同来源不同签名 → LINK_BINDING_CONFLICT + 中文错误 + 保留配置 + 无自动重发",
+      "status": "passed"
+    },
+    {
+      "name": "阶段3：UI 修正计划为既有签名 → 200 committed + 成功提示 + 选择清空",
+      "status": "passed"
+    },
+    {
+      "name": "页面健康：pageErrors 为空",
+      "status": "passed"
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "failedResponses": [],
+  "commandResponses": [
+    {
+      "status": 200,
+      "body": {
+        "state": "committed",
+        "operationId": "2a6f591e-42e1-49c8-8cfb-f57cbeea515e",
+        "receipt": {
+          "kind": "adoptRecognitionCandidates",
+          "entityId": "phase4-link-conflict-task",
+          "revision": 2
+        }
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "state": "rejected",
+        "operationId": "186df40b-c923-4b45-9b9f-f6ee1c74d642",
+        "code": "LINK_BINDING_CONFLICT"
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "state": "committed",
+        "operationId": "c33ff8ae-a563-40b9-9966-0d5ea87326e3",
+        "receipt": {
+          "kind": "adoptRecognitionCandidates",
+          "entityId": "phase4-link-conflict-task",
+          "revision": 2
+        }
+      }
+    }
+  ],
+  "screenshots": [
+    "phase4-link-conflict-retry-01-start.png",
+    "phase4-link-conflict-retry-02-phase1-committed.png",
+    "phase4-link-conflict-retry-03-error-retained.png",
+    "phase4-link-conflict-retry-04-fixed-plan.png",
+    "phase4-link-conflict-retry-05-retry-committed.png"
+  ],
+  "limitations": [
+    "本机等价验收：认证为 loopback GoTrue 协议 fixture；任务/来源登记/内核均为真实隔离实例。",
+    "冲突构造为“先提交一个签名建立既有绑定，再提交同目标/同来源不同签名”；两阶段均经真实浏览器提交。"
+  ],
+  "commandRequests": 3,
+  "commandBodies": [
+    {
+      "operationId": "2a6f591e-42e1-49c8-8cfb-f57cbeea515e",
+      "kind": "adoptRecognitionCandidates",
+      "payload": {
+        "modelId": "p1-e2e-7fd693f4c4",
+        "taskId": "phase4-link-conflict-task",
+        "expectedModelRevision": 23,
+        "candidates": [
+          {
+            "candidateId": "phase4-link-conflict-candidate-a",
+            "decision": "adopt",
+            "mode": "link-existing",
+            "targetObjectId": "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+            "sources": [
+              {
+                "fileId": "phase4-link-file",
+                "sheet": "CSV",
+                "sourceKey": "id",
+                "mappings": [
+                  {
+                    "candidatePropertyId": "phase4-conflict-a-name",
+                    "targetPropertyId": "property-f73a457e-21a5-4b4f-8c9c-e33362d3c80d",
+                    "sourceField": "id"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "candidateId": "phase4-link-conflict-candidate-b",
+            "decision": "skip"
+          }
+        ]
+      }
+    },
+    {
+      "operationId": "186df40b-c923-4b45-9b9f-f6ee1c74d642",
+      "kind": "adoptRecognitionCandidates",
+      "payload": {
+        "modelId": "p1-e2e-7fd693f4c4",
+        "taskId": "phase4-link-conflict-task",
+        "expectedModelRevision": 23,
+        "candidates": [
+          {
+            "candidateId": "phase4-link-conflict-candidate-a",
+            "decision": "skip"
+          },
+          {
+            "candidateId": "phase4-link-conflict-candidate-b",
+            "decision": "adopt",
+            "mode": "link-existing",
+            "targetObjectId": "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+            "sources": [
+              {
+                "fileId": "phase4-link-file",
+                "sheet": "CSV",
+                "sourceKey": "name",
+                "mappings": [
+                  {
+                    "candidatePropertyId": "phase4-conflict-b-name",
+                    "targetPropertyId": "property-f73a457e-21a5-4b4f-8c9c-e33362d3c80d",
+                    "sourceField": "name"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "operationId": "c33ff8ae-a563-40b9-9966-0d5ea87326e3",
+      "kind": "adoptRecognitionCandidates",
+      "payload": {
+        "modelId": "p1-e2e-7fd693f4c4",
+        "taskId": "phase4-link-conflict-task",
+        "expectedModelRevision": 23,
+        "candidates": [
+          {
+            "candidateId": "phase4-link-conflict-candidate-a",
+            "decision": "skip"
+          },
+          {
+            "candidateId": "phase4-link-conflict-candidate-b",
+            "decision": "adopt",
+            "mode": "link-existing",
+            "targetObjectId": "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+            "sources": [
+              {
+                "fileId": "phase4-link-file",
+                "sheet": "CSV",
+                "sourceKey": "id",
+                "mappings": [
+                  {
+                    "candidatePropertyId": "phase4-conflict-b-name",
+                    "targetPropertyId": "property-f73a457e-21a5-4b4f-8c9c-e33362d3c80d",
+                    "sourceField": "id"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "phase1": {
+    "httpStatus": 200,
+    "state": "committed",
+    "code": null,
+    "receipt": {
+      "kind": "adoptRecognitionCandidates",
+      "entityId": "phase4-link-conflict-task",
+      "revision": 2
+    }
+  },
+  "phase2": {
+    "httpStatus": 200,
+    "state": "rejected",
+    "code": "LINK_BINDING_CONFLICT"
+  },
+  "uiError": " 该对象对同一来源已有不同映射，请先在数据源绑定中核对冲突",
+  "retained": {
+    "mode": "link-existing",
+    "target": "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+    "sourceKey": "name",
+    "sourceField": "name"
+  },
+  "commandRequestsAfterRejection": 2,
+  "fixedPlan": {
+    "sourceKey": "id",
+    "sourceField": "id"
+  },
+  "phase3": {
+    "httpStatus": 200,
+    "state": "committed",
+    "receipt": {
+      "kind": "adoptRecognitionCandidates",
+      "entityId": "phase4-link-conflict-task",
+      "revision": 2
+    },
+    "operationId": "c33ff8ae-a563-40b9-9966-0d5ea87326e3",
+    "command": {
+      "operationId": "c33ff8ae-a563-40b9-9966-0d5ea87326e3",
+      "kind": "adoptRecognitionCandidates",
+      "payload": {
+        "modelId": "p1-e2e-7fd693f4c4",
+        "taskId": "phase4-link-conflict-task",
+        "expectedModelRevision": 23,
+        "candidates": [
+          {
+            "candidateId": "phase4-link-conflict-candidate-a",
+            "decision": "skip"
+          },
+          {
+            "candidateId": "phase4-link-conflict-candidate-b",
+            "decision": "adopt",
+            "mode": "link-existing",
+            "targetObjectId": "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+            "sources": [
+              {
+                "fileId": "phase4-link-file",
+                "sheet": "CSV",
+                "sourceKey": "id",
+                "mappings": [
+                  {
+                    "candidatePropertyId": "phase4-conflict-b-name",
+                    "targetPropertyId": "property-f73a457e-21a5-4b4f-8c9c-e33362d3c80d",
+                    "sourceField": "id"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "receiptAdvances": false
+  },
+  "notice": "已写入内核 draft（内部修订 2），需在对象目录保存/发布路径确认",
+  "selectionsCleared": true,
+  "finishedAt": "2026-11-06T00:35:47.278Z",
+  "ok": true
+}
