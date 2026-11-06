@@ -1,0 +1,148 @@
+{
+  "at": "2026-11-06T00:25:51.376Z",
+  "workspaceId": "p1-e2e-1ec10df141",
+  "namespace": "p1-e2e-1ec10df141",
+  "taskId": "phase4-link-1ec10df141",
+  "expected": [
+    {
+      "candidateId": "phase4-link-candidate",
+      "targetObjectId": "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+      "targetPropertyId": "property-f73a457e-21a5-4b4f-8c9c-e33362d3c80d",
+      "fileId": "phase4-link-file",
+      "sheet": "CSV"
+    },
+    {
+      "candidateId": "phase4-link-candidate-2",
+      "targetObjectId": "object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef",
+      "targetPropertyId": "property-5164f816-43f1-446d-a781-04a62a7c54c6",
+      "fileId": "phase4-link-file-2",
+      "sheet": "Q2"
+    },
+    {
+      "candidateId": "phase4-link-candidate-3",
+      "targetObjectId": "object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0",
+      "targetPropertyId": "property-da64b1d0-56d5-426d-ab8c-e1ea41bfff41",
+      "fileId": "phase4-link-file-3",
+      "sheet": "Q3"
+    }
+  ],
+  "command": {
+    "operationId": "8aabc5bf-553c-46f4-b480-3a5fb650c48d",
+    "expectedRevision": 23,
+    "candidates": [
+      "phase4-link-candidate",
+      "phase4-link-candidate-2",
+      "phase4-link-candidate-3"
+    ]
+  },
+  "pg": {
+    "intents": [
+      {
+        "revision": "1",
+        "status": "applied",
+        "digest": "c7bfe3c5304688b143aefc66a1c16dce7957cf444fde387bab4fcf353f1d76be",
+        "applied_at": "2026-11-06T00:25:34.235Z"
+      },
+      {
+        "revision": "2",
+        "status": "applied",
+        "digest": "42798c0eb70244c7ca2e220ce5f6244958085b52744414209e1266abf3844da0",
+        "applied_at": "2026-11-06T00:25:50.463Z"
+      }
+    ],
+    "workspaceRevision": "2"
+  },
+  "kernel": {
+    "draftCount": 1,
+    "draft": {
+      "version": "auto-1",
+      "revision": 2,
+      "status": "draft",
+      "digest": "42798c0eb70244c7ca2e220ce5f6244958085b52744414209e1266abf3844da0",
+      "objectTypes": 33,
+      "sections": [
+        "source",
+        "snapshot"
+      ],
+      "bindingCount": 38,
+      "targetBindings": [
+        {
+          "candidateId": "phase4-link-candidate",
+          "targetObjectId": "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+          "targetPropertyId": "property-f73a457e-21a5-4b4f-8c9c-e33362d3c80d",
+          "fileId": "phase4-link-file",
+          "sheet": "CSV",
+          "bindings": [
+            {
+              "id": "binding-file-ce9e3050caec97312cc98898",
+              "sourceEntity": "CSV",
+              "sourceKey": "id",
+              "mappings": [
+                {
+                  "propertyId": "property-f73a457e-21a5-4b4f-8c9c-e33362d3c80d",
+                  "sourceField": "id"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "candidateId": "phase4-link-candidate-2",
+          "targetObjectId": "object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef",
+          "targetPropertyId": "property-5164f816-43f1-446d-a781-04a62a7c54c6",
+          "fileId": "phase4-link-file-2",
+          "sheet": "Q2",
+          "bindings": [
+            {
+              "id": "binding-file-2ba26c982cf8ae12ae81a84e",
+              "sourceEntity": "Q2",
+              "sourceKey": "id",
+              "mappings": [
+                {
+                  "propertyId": "property-5164f816-43f1-446d-a781-04a62a7c54c6",
+                  "sourceField": "id"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "candidateId": "phase4-link-candidate-3",
+          "targetObjectId": "object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0",
+          "targetPropertyId": "property-da64b1d0-56d5-426d-ab8c-e1ea41bfff41",
+          "fileId": "phase4-link-file-3",
+          "sheet": "Q3",
+          "bindings": [
+            {
+              "id": "binding-file-df563f8a0823f07f25cb1bc2",
+              "sourceEntity": "Q3",
+              "sourceKey": "id",
+              "mappings": [
+                {
+                  "propertyId": "property-da64b1d0-56d5-426d-ab8c-e1ea41bfff41",
+                  "sourceField": "id"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "active": {
+      "modelId": "p1-e2e-1ec10df141",
+      "version": "22",
+      "digest": "181179bd9019da0fdb8924758ea4371deb6589ee19feacdf10619808eaaceedd"
+    }
+  },
+  "idempotency": {
+    "replayReceipt": {
+      "receipt": {
+        "kind": "adoptRecognitionCandidates",
+        "entityId": "phase4-link-1ec10df141",
+        "revision": 2
+      }
+    },
+    "unchanged": true
+  },
+  "ok": true
+}
