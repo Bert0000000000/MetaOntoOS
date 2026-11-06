@@ -230,6 +230,14 @@
 - 内核/DB：intents rev1（三来源登记）/rev2（三候选采纳）均 applied；唯一 `auto-1` draft rev2，sections 保留、**objectTypes 仍 33**、bindings **35→38**、**3 个目标各 1 条 binding**（CSV/Q2/Q3，sourceKey id+sourceField id）、active 仍 v22、同 operationId 幂等不变。
 - 未验证：4+ 候选、候选间同目标/同来源冲突、目标已有绑定/冲突分支（单候选多来源已由 §1.23 覆盖）；来源为真实 registration API 数据集（非真实上传解析）；未发布 draft。
 
+### 1.32 link-existing 绑定冲突失败分支浏览器验收（证据 `phase4-link-binding-conflict-*`）
+
+- 读 planner 确认 `LINK_BINDING_CONFLICT` 触发条件：同目标对象+同来源工作表、既有 binding 签名（`[sourceKey, propertyId/sourceField]`）≠ 本计划签名；同提交内重复 [目标,文件,工作表] 由面板预检拦截。
+- 两阶段真实提交：阶段1 候选A link 目标+CSV（id）→ 200 committed（auto-1 draft rev2、bindings 35→36 建立既有绑定）；阶段2 候选B 同目标/同来源但改为 `sourceKey=name`/映射 name → **HTTP 200 `state=rejected`、code=`LINK_BINDING_CONFLICT`**。
+- UI：具体中文“该对象对同一来源已有不同映射，请先在数据源绑定中核对冲突。”；保留 mode/目标/sourceKey/sourceField，可重试；1.5s 内命令数 2（无自动重发），显式重试第 3 次同码拒绝；pageErrors/consoleErrors/failedResponses 全空。
+- 内核/DB：intents rev1/rev2 applied；adoptions=1（阶段2未落）；唯一 auto-1 draft rev2 未推进、objectTypes 33、bindings 36、active v22 —— 冲突为 planner 级拒绝且未写内核/PG。
+- 未验证：冲突修正后重试成功闭环、其它 LINK_* 形态；来源为构造数据集（非真实上传解析）；未发布 draft。私有 harness 的 `seed-phase4-extras.ts` 在本次被文本改写损坏（未跟踪 `.local` 文件，不影响已提交证据/产品代码）；重跑多来源旧 harness 前需重建。
+
 ## 2 门禁（本轮）
 
 | 门禁 | 结果 |
