@@ -14,6 +14,20 @@
 | 当前 active | `a2b0ea9611c46d2714708590f8c2db671fa87f1e` |
 | 结果 | `success`（release_status=success, exit_code=0） |
 
+### 1.1 第二次发布（UI 视觉打磨，2026-11-06）
+
+| 项 | 值 |
+| --- | --- |
+| 发布 SHA | `961d17766c099b1ad461990ad4aa57a32d4a9b2b`（`main`，已推送 `origin/main`） |
+| 发布包 | `.local/metaontoos-source-961d1776.tar.gz`（179,583,572 B） |
+| 发布包 sha256 | `0fa9fa99a5f87ac19333a7ca198beced567ffcc05211f8491913dc0b24ac1739` |
+| 控制器回执 job | `c09d1157f7f5416e8d891a2e65b9e414` |
+| 前一版本 | `a2b0ea9611c46d2714708590f8c2db671fa87f1e` |
+| 当前 active | `961d17766c099b1ad461990ad4aa57a32d4a9b2b` |
+| 结果 | `success`（release_status=success, exit_code=0） |
+
+本次内容：本体工作台 landing 视觉重构（hero/版本卡/快速入口）、对象目录上传按钮升级、识别面板全屏覆盖+dropzone/卡片化任务/统一 alert；同版本已在本地固定实例 `961d1776` 验证（workbench 679/679、隔离浏览器 8/8）。
+
 ## 2 CI 绕过方式（按用户明确决定）
 
 - GitHub Actions CI 因账单停摆；用户 2026-11-06 明确“跳过 CI”，并要求完成合并与腾讯云部署。
@@ -27,7 +41,7 @@
 
 ```
 curl -s https://192.144.136.178/_metaontoos/release.json
-{"revision":"a2b0ea9611c46d2714708590f8c2db671fa87f1e"}
+{"revision":"961d17766c099b1ad461990ad4aa57a32d4a9b2b"}
 
 https://192.144.136.178/          -> 200
 https://192.144.136.178/login     -> 200
