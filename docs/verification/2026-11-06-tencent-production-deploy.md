@@ -28,6 +28,20 @@
 
 本次内容：本体工作台 landing 视觉重构（hero/版本卡/快速入口）、对象目录上传按钮升级、识别面板全屏覆盖+dropzone/卡片化任务/统一 alert；同版本已在本地固定实例 `961d1776` 验证（workbench 679/679、隔离浏览器 8/8）。
 
+### 1.2 第三次发布（上传文档识别入口开放，2026-11-06）
+
+| 项 | 值 |
+| --- | --- |
+| 发布 SHA | `71e6107ea6beec98a6f17afe58bbc53619d9e6da`（`main`，已推送 `origin/main`） |
+| 发布包 | `.local/metaontoos-source-71e6107e.tar.gz`（179,584,480 B） |
+| 发布包 sha256 | `e767916970fc1b3873358a8910420227030d4d724d144af681fc68a4cfb0f513` |
+| 控制器回执 job | `99431ad3cb684593a054728c610b3ade` |
+| 前一版本 | `961d17766c099b1ad461990ad4aa57a32d4a9b2b` |
+| 当前 active | `71e6107ea6beec98a6f17afe58bbc53619d9e6da` |
+| 结果 | `success`（release_status=success, exit_code=0） |
+
+本次内容：landing hero 主按钮与 editor 顶栏新增“上传文档识别”入口（对象目录侧栏保留），打开识别面板后即为 dropzone 上传区；本地与隔离浏览器验证通过。
+
 ## 2 CI 绕过方式（按用户明确决定）
 
 - GitHub Actions CI 因账单停摆；用户 2026-11-06 明确“跳过 CI”，并要求完成合并与腾讯云部署。
@@ -41,7 +55,7 @@
 
 ```
 curl -s https://192.144.136.178/_metaontoos/release.json
-{"revision":"961d17766c099b1ad461990ad4aa57a32d4a9b2b"}
+{"revision":"71e6107ea6beec98a6f17afe58bbc53619d9e6da"}
 
 https://192.144.136.178/          -> 200
 https://192.144.136.178/login     -> 200
