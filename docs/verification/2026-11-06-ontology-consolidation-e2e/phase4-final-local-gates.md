@@ -77,6 +77,8 @@
 | 聚焦真库 7 组（一次性库+隔离 namespace） | **41/41 pass** |
 | 隔离浏览器最终 8/8 + 采纳内核校验 | PASS（outbox applied、唯一 auto-1 draft rev1、sections 保留、显式 publish 后 active=auto-1；`fixedInstanceTouched:false`） |
 
+**合并 main 后的完整 `test:db` 本地尝试（未作为本分支门禁结论）：** 一次性库运行约 28 分钟无 summary，进程在 `openlineage-outbox.test.ts` 结束后挂起；加 `--test-force-exit` 该文件为 **7/9 pass / 2 fail**。根因是合并进来的 main 新特性 `metadata_change_log`（append-only 触发器 + 直接 dataset save 追加事件）使既有 openlineage 测试的“事件数量=2”断言变为 3，且清理删除 workspace 触发 append-only 触发器拒绝（失败事务留下连接 → 进程不退出）。该测试/迁移来自 main 新提交，**不是本收敛分支改动**；本分支聚焦真库 41/41 与浏览器证据不受影响。建议在 main 侧更新该测试的断言与清理（或提供受控清理函数）后再跑完整 `test:db`。
+
 ## 4 未完成 / 未验证（不冒充生产就绪）
 
 1. **CI 四门**：GitHub Actions 因私有仓库账单停摆，`main` 未在 CI 跑绿；本地等价门禁已绿，但生产发布工作流仍会拒绝。
