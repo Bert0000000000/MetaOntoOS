@@ -52,6 +52,8 @@
 
 所有浏览器运行 `fixedInstanceTouched:false`、进程/库/namespace 清理完毕，证据无 secret。
 
+> 最终复跑（HEAD `d9446e21` 后、合并 main + CI 用户跳过）：重建私有 seed 后再次执行 `phase4-final-browser.mjs` → **8/8 PASS** + adoption 内核校验 PASS（intent applied、唯一 auto-1 draft rev1、candidateInTypedCore/Sections=true、重放幂等、publish rev2）；证据文件已刷新提交，`fixedInstanceTouched:false`。
+
 ## 3.1 2026-11-06 本地重跑（分支 `feat/ontology-consolidation-p1` @ `462441cd`）
 
 按用户要求“先本地跑”，在当前分支重新执行真实本地链路：
