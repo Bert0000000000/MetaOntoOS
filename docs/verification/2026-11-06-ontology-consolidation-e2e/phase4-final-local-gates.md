@@ -7,10 +7,10 @@
 | 门禁 | 命令 | 结果 |
 | --- | --- | --- |
 | backend typecheck | `npx tsc --noEmit` | 0 error |
-| backend 单元全量 | `npm test` | 495 tests / 475 pass / 18 fail / 2 skip；18 项全部为既有环境守卫（AI/account DB opt-in、Dedicated acceptance database、Disposable-workspace opt-in），无产品断言失败 |
-| 前端全量 | `node --test frontend/packages/workbench/tests/*.test.mjs` | **668/668 pass** |
+| backend 单元全量 | `npm test` | **500 tests / 479 pass / 18 fail / 3 skip**（合并 main 后）；18 项全部为既有环境守卫（AI/account DB opt-in、Dedicated acceptance database、Disposable-workspace opt-in），无产品断言失败 |
+| 前端全量 | `node --test frontend/packages/workbench/tests/*.test.mjs` | **679/679 pass** |
 | 前端 typecheck/build | `npm run typecheck --workspace @metaontoos/workbench` + `npm run build --prefix frontend` | 0 error / build ✓ |
-| 宿主全量 | `node --test integrations/dsh-workbench/test/*.test.mjs` | **549 pass / 1 skip / 0 fail** |
+| 宿主全量 | `node --test integrations/dsh-workbench/test/*.test.mjs` | **552 tests / 551 pass / 1 skip / 0 fail** |
 | 宿主 typecheck | `npm run typecheck` | 0 error |
 
 ## 2 一次性库 + 隔离 namespace 证据（串行，全部 exit 0）
@@ -45,6 +45,10 @@
 | 真实上传→解析→持久化（host 契约） | 5/5 PASS | `phase4-real-upload-report.md` |
 | 真实 UI 文件选择器上传（setInputFiles） | 6/6 PASS | `phase4-ui-upload-report.md` |
 | 真实 UI 多格式上传（xlsx/docx/pdf） | 3/3 PASS | `phase4-ui-upload-types-report.md` |
+| 真实 UI 上传边界/上传中状态 | 5/5 PASS | `phase4-ui-upload-boundary-report.md` |
+| link-existing 3 候选同时关联 | 3/3 + 内核 PASS | `phase4-link-triple-candidate-kernel.json` |
+| link-existing 绑定冲突失败分支 | 5/5 PASS | `phase4-link-binding-conflict-report.md` |
+| link-existing 冲突修正后重试成功 | 5/5 PASS | `phase4-link-conflict-retry-report.md` |
 
 所有浏览器运行 `fixedInstanceTouched:false`、进程/库/namespace 清理完毕，证据无 secret。
 
