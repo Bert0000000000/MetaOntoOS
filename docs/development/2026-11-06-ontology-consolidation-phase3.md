@@ -255,6 +255,12 @@
 - 验证：workbench **679/679**、typecheck 0、frontend build ✓；隔离 Playwright 最终 8/8 PASS + adoption 内核校验 PASS（新截图 `phase4-final-01..12`）；待用户本地/线上视觉确认。
 - **追加暴露入口**（用户要求“上传文档识别功能开放出来”）：landing hero 主按钮直接为「上传文档识别」，editor 顶栏也新增 primary「上传文档识别」按钮（更明显于对象目录侧栏）；workbench 679/679、隔离浏览器 8/8 复跑通过。
 
+### 1.35 修复生产上传 503“本体业务服务暂不可用”（commit 待提交）
+
+- 用户线上上传报 `本体业务服务暂不可用，请重试；当前输入仍保留。`；定位为宿主 `ontology-api-host` 对所有 POST 使用 **15s** 上游超时，而 `POST /recognition/tasks`（真实解析）和 `/prepare`（重新解析原件）可能超过 15s → abort → 通用 503。
+- 修复：宿主新增 `uploadTimeoutMs=120000`，仅用于 `POST /recognition/tasks` 与 `/recognition/tasks/:id/prepare`；`/analyze` 仍用既有分析超时；其余请求保持 15s。
+- 测试：新增慢上游（300ms；timeout 40ms/upload 1500ms）断言 tasks/prepare 成功；更新 deadline 测试显式传 `uploadTimeoutMs:25`；host 全量 **553 tests / 552 pass / 1 skip**、typecheck 0。
+
 ## 2 门禁（本轮）
 
 | 门禁 | 结果 |

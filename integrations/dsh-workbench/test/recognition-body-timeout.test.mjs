@@ -35,7 +35,7 @@ test('ontology proxy deadline interrupts a partial upload before any upstream re
  let calls=0;
  const upstream=await serve(t,(_req,res)=>{calls++;res.end('{}');});
  let origin;
- const proxy=await serve(t,createOntologyApiHandler({config:{origin:upstream.origin,token:'private'},authorize:()=>undefined,origin:()=>origin,timeoutMs:25}));origin=proxy.origin;
+ const proxy=await serve(t,createOntologyApiHandler({config:{origin:upstream.origin,token:'private'},authorize:()=>undefined,origin:()=>origin,timeoutMs:25,uploadTimeoutMs:25}));origin=proxy.origin;
  const {outcome}=await incomplete(t,origin+'/metaontoos-platform/ontology-api/recognition/tasks',{'Content-Type':'application/json',Origin:origin});
  const result=await within(outcome);
  assert.equal(result.timedOut,undefined,'proxy deadline must wake a blocked inbound read');

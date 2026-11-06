@@ -34,7 +34,7 @@ export function sessionCookieHeader(req) {
   const matches = raw.split(';').map(part => part.trim()).filter(part => part.split('=', 1)[0] === 'metaontoos_session');
   return matches.length === 1 && /^metaontoos_session=[A-Za-z0-9_-]{1,512}$/.test(matches[0]) ? matches[0] : undefined;
 }
-export function createOntologyApiHandler({config, authorize, origin, maxBytes = 1024*1024, responseBytes, queryParameters, pathPrefix=prefix, methods=METHODS, upstreamPrefix='/api/ontology',timeoutMs=15000,analyzeTimeoutMs=recognitionPolicy.analysisTimeoutMs+15000}) {
+export function createOntologyApiHandler({config, authorize, origin, maxBytes = 1024*1024, responseBytes, queryParameters, pathPrefix=prefix, methods=METHODS, upstreamPrefix='/api/ontology',timeoutMs=15000,uploadTimeoutMs=120000,analyzeTimeoutMs=recognitionPolicy.analysisTimeoutMs+15000}) {
   return async (req,res) => {
     const finish = (status,message) => { closeIncompleteRequest(req,res);if(res.destroyed||res.writableEnded||res.headersSent)return;res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify({message})); };
     const rejection=authorize(req);
@@ -56,7 +56,8 @@ export function createOntologyApiHandler({config, authorize, origin, maxBytes = 
     const abort=new AbortController();
     const disconnected=()=>{if(!res.writableEnded)abort.abort();};
     req.once('aborted',disconnected);res.once('close',disconnected);
-    const signal=AbortSignal.any([abort.signal,AbortSignal.timeout(path.endsWith('/analyze')?analyzeTimeoutMs:timeoutMs)]);
+    const slowRecognition=recognition&&req.method==='POST'&&(path==='/recognition/tasks'||path.endsWith('/prepare'));
+    const signal=AbortSignal.any([abort.signal,AbortSignal.timeout(path.endsWith('/analyze')?analyzeTimeoutMs:slowRecognition?uploadTimeoutMs:timeoutMs)]);
     try {
       let body;
       if(req.method!=='GET') {

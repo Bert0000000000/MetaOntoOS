@@ -138,3 +138,31 @@ test('account business mutations forward only their validated same origin to the
   t.after(() => host.server.close());
   assert.equal((await fetch(origin + prefix + '/drafts', { method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json', Cookie: 'metaontoos_session=fixture-session' }, body: '{}' })).status, 200);
 });
+
+test('recognition upload and prepare use an extended upstream timeout', async t => {
+  const upstream = await instance(async (req, res) => {
+    for await (const _ of req) {}
+    await new Promise(resolve => setTimeout(resolve, 300));
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end('{"status":"parsed"}');
+  });
+  t.after(() => upstream.server.close());
+  let origin;
+  const host = await instance(createOntologyApiHandler({
+    config: { origin: upstream.url, token: 'fixture-transport' },
+    authorize: () => undefined,
+    origin: () => origin,
+    timeoutMs: 40,
+    uploadTimeoutMs: 1500,
+  }));
+  origin = host.url;
+  t.after(() => host.server.close());
+  for (const path of ['/recognition/tasks', '/recognition/tasks/t1/prepare']) {
+    const response = await fetch(origin + prefix + path, {
+      method: 'POST',
+      headers: { Origin: origin, 'Content-Type': 'application/json' },
+      body: '{"files":[{"name":"a.csv","base64":"YQ=="}]}',
+    });
+    assert.equal(response.status, 200, path + ' ' + await response.text());
+  }
+});
