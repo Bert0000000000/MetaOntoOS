@@ -42,6 +42,20 @@
 
 本次内容：landing hero 主按钮与 editor 顶栏新增“上传文档识别”入口（对象目录侧栏保留），打开识别面板后即为 dropzone 上传区；本地与隔离浏览器验证通过。
 
+### 1.3 第四次发布（修复生产上传 503 超时，2026-11-06）
+
+| 项 | 值 |
+| --- | --- |
+| 发布 SHA | `a48dfc28d756f671c3a4a9036bfee8bc5731b7a9`（`main`，已推送 `origin/main`） |
+| 发布包 | `.local/metaontoos-source-a48dfc28.tar.gz`（179,585,715 B） |
+| 发布包 sha256 | `9bd471eea77c13ee984f755378f4e77b6f99f48c9eed0024204810b87a249633` |
+| 控制器回执 job | `8a887f313ded48c5ae67949e39306e99` |
+| 前一版本 | `71e6107ea6beec98a6f17afe58bbc53619d9e6da` |
+| 当前 active | `a48dfc28d756f671c3a4a9036bfee8bc5731b7a9` |
+| 结果 | `success`（release_status=success, exit_code=0） |
+
+内容：`ontology-api-host` 的上传/准备上游超时由 15s 提升到 120s（仅 `POST /recognition/tasks` 与 `/prepare`），修复真实文件解析超过 15s 时被宿主中断、前端显示“本体业务服务暂不可用，请重试；当前输入仍保留。”的问题；host 全量 553 tests / 552 pass / 1 skip。
+
 ## 2 CI 绕过方式（按用户明确决定）
 
 - GitHub Actions CI 因账单停摆；用户 2026-11-06 明确“跳过 CI”，并要求完成合并与腾讯云部署。
@@ -55,7 +69,7 @@
 
 ```
 curl -s https://192.144.136.178/_metaontoos/release.json
-{"revision":"71e6107ea6beec98a6f17afe58bbc53619d9e6da"}
+{"revision":"a48dfc28d756f671c3a4a9036bfee8bc5731b7a9"}
 
 https://192.144.136.178/          -> 200
 https://192.144.136.178/login     -> 200
