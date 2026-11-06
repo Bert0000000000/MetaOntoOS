@@ -191,6 +191,7 @@ export function RecognitionToolPanel({service,kernel,taskId,onClose}:{service?:R
  const [pending,setPending]=useState<{command:ModelCommand;phase:'sending'|'unknown';receipt?:ModelReceipt}|null>(null);
  const [writeError,setWriteError]=useState(''),[writeNotice,setWriteNotice]=useState(''),[forbidden,setForbidden]=useState(false);
  const [uploadFiles,setUploadFiles]=useState<File[]>([]),[uploading,setUploading]=useState(false),[uploadError,setUploadError]=useState(''),[uploadNotice,setUploadNotice]=useState(''),[uploadInputKey,setUploadInputKey]=useState(0),[uploadDrag,setUploadDrag]=useState(false);
+ const [analysisBusy,setAnalysisBusy]=useState(false),[analysisError,setAnalysisError]=useState(''),[analysisNotice,setAnalysisNotice]=useState('');
  useEffect(()=>{setActiveId(taskId??'');},[taskId]);
  useEffect(()=>{
   if(!service){setLoading(false);setTask(null);setTasks([]);return;}
@@ -245,9 +246,38 @@ export function RecognitionToolPanel({service,kernel,taskId,onClose}:{service?:R
    const refreshed=await service.list().catch(()=>null);
    const next=refreshed?refreshed.some(item=>item.id===created.id)?refreshed:[created,...refreshed]:[created,...tasks];
    setTasks(next);setUploadNotice('已上传并解析识别任务，正在读取任务…');setActiveId(created.id);setLoading(true);setError('');
-  }catch(cause){setUploadError(cause instanceof Error?cause.message:'识别文件上传失败，请保留所选文件后重试。');}
-  finally{setUploading(false);}
- }
+   setAnalysisError('');setAnalysisNotice('');
+ }catch(cause){setUploadError(cause instanceof Error?cause.message:'识别文件上传失败，请保留所选文件后重试。');}
+ finally{setUploading(false);}
+}
+/** Start (or restart) the server-side AI analysis and follow the asynchronous run to completion. */
+async function analyzeNow(){
+ if(!service||!task||analysisBusy||task.status==='running')return;
+ setAnalysisBusy(true);setAnalysisError('');setAnalysisNotice(task.candidates.length?'正在重新分析，将替换本任务尚未采纳的候选…':'正在启动 AI 分析…');
+ try{
+  let current=await service.analyze(task.id,{revision:task.revision});
+  setTask(current);setTasks(previous=>previous.map(item=>item.id===current.id?current:item));
+  const deadline=Date.now()+180000;
+  while(current.status==='running'&&Date.now()<deadline){
+   await new Promise(resolve=>setTimeout(resolve,1500));
+   current=await service.get(task.id);
+   setTask(current);setTasks(previous=>previous.map(item=>item.id===current.id?current:item));
+  }
+  if(current.status==='ready')setAnalysisNotice(`AI 分析完成：${current.candidates.length} 个候选待审核。`);
+  else if(current.status==='failed'||current.status==='interrupted')setAnalysisError(current.error?`${current.error.code}：${current.error.message}`:'AI 分析失败，请重试或稍后刷新任务。');
+  else if(current.status==='running')setAnalysisNotice('AI 分析仍在进行，可稍后点“刷新任务”查看结果。');
+  else setAnalysisNotice('AI 分析已结束，请检查任务状态与候选。');
+ }catch(cause){setAnalysisError(cause instanceof Error?cause.message:'AI 分析启动失败，请重试。');}
+ finally{setAnalysisBusy(false);}
+}
+/** Re-read the selected task without changing its analysis state. */
+async function refreshTask(){
+ if(!service||!activeId)return;
+ setLoading(true);setError('');
+ try{const current=await service.get(activeId);setTask(current);setTasks(previous=>previous.map(item=>item.id===current.id?current:item));}
+ catch(cause){setTask(null);setError(cause instanceof Error?cause.message:'识别任务读取失败，请重试。');}
+ finally{setLoading(false);}
+}
  const adoptionAvailable=Boolean(service&&kernel&&active&&!forbidden&&!pending&&task);
  const adopted=task?task.candidates.filter(candidate=>selected.has(candidate.id)):[];
  const summarize=()=>adopted.map(candidate=>{const link=candidate.kind==='object'&&modes[candidate.id]==='link-existing'?links[candidate.id]:undefined;const target=link?linkTargetObjects(targets).find(object=>object.id===link.targetObjectId):undefined;return <li key={candidate.id}>{candidateTitle(candidate)} · {candidateKindNames[candidate.kind]??candidate.kind} · decision adopt{link?` · 关联已有对象 ${target?.name??link.targetObjectId} · ${link.sources.length} 个来源`:''}</li>;});
@@ -368,6 +398,15 @@ export function RecognitionToolPanel({service,kernel,taskId,onClose}:{service?:R
     {service&&!loading&&!error&&!task&&<section className="moo-object-empty" role="status"><h2>选择一个识别任务</h2><p>从左侧选择任务查看文件、候选定义与来源证据。也可以用 #ontology-recognition=&lt;taskId&gt; 直接打开。</p></section>}
     {service&&task&&<>
      <header className="moo-object-section-heading"><div><h2>{taskTitle(task)}</h2><p role="status"><span className="moo-object-tag">{taskStatusNames[task.status]??task.status}</span> 任务修订 {task.revision} · 目标模型修订 {task.targetModelRevision} · 更新于 {task.updatedAt}</p></div></header>
+     <section className="moo-recognition-analysis" aria-label="AI 分析">
+      <div><h2>AI 分析</h2><p className="moo-object-muted">文件已解析。确认文件与表格无误后开始 AI 分析，生成业务对象、关系与语义口径候选；分析只生成候选，不会直接写入模型。</p></div>
+      <div className="moo-object-actions">
+       {task.status==='running'?<span role="status" className="moo-object-notice">AI 正在分析，完成前请勿关闭面板…</span>:<button type="button" className="model-primary" disabled={analysisBusy||task.files.length===0||task.files.some(file=>file.status!=='parsed')} title={task.files.some(file=>file.status!=='parsed')?'存在未成功解析的文件，请先重新上传。':undefined} onClick={()=>void analyzeNow()}>{analysisBusy?'正在启动…':task.status==='ready'?'重新分析':'开始 AI 分析'}</button>}
+       <button type="button" disabled={analysisBusy} onClick={()=>void refreshTask()}>刷新任务</button>
+      </div>
+      {analysisError&&<p role="alert" className="moo-object-error moo-recognition-alert is-error">{analysisError}</p>}
+      {analysisNotice&&<p role="status" className="moo-object-notice moo-recognition-alert is-success">{analysisNotice}</p>}
+     </section>
      <section className="moo-recognition-adoption" aria-label="采纳候选">
       <div><h3>模型变更摘要</h3><p className="moo-object-muted">{active?`目标模型：${active.modelId} · 当前已发布生效修订 ${active.revision}`:'尚未确定目标模型。'}</p><p className="moo-object-muted">确认后批量写入内核内部模型变更通道（auto-* draft），不会发布；候选未勾选按跳过记录。关联已有对象会登记文件来源绑定，不改写目标对象定义。</p></div>
       {disabledReason&&<p className="moo-object-notice" role="status">{disabledReason}</p>}

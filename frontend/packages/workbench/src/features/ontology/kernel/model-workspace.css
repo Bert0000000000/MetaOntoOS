@@ -147,6 +147,14 @@
 .moo-recognition-overlay .moo-recognition-main h2{font-size:16px;color:#332c24}
 .moo-recognition-overlay .moo-recognition-main h3{font-size:14px}
 .moo-recognition-overlay .moo-recognition-adoption{border:1px solid #e9dfcd;border-radius:16px;background:#fff;padding:18px 20px;box-shadow:0 1px 2px rgba(74,56,29,.04)}
+.moo-recognition-overlay .moo-recognition-analysis{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;border:1px solid #e9dfcd;border-radius:16px;background:#fff;padding:16px 20px;box-shadow:0 1px 2px rgba(74,56,29,.04)}
+.moo-recognition-overlay .moo-recognition-analysis>div:first-child{flex:1;min-width:240px}
+.moo-recognition-overlay .moo-recognition-analysis h2{margin:0 0 4px;font-size:16px}
+.moo-recognition-overlay .moo-recognition-analysis p{margin:0;font-size:12px;line-height:1.6}
+.moo-recognition-overlay .moo-recognition-analysis .moo-object-actions{flex:none;align-items:center}
+.moo-recognition-overlay .moo-recognition-analysis .moo-object-actions>button:not(.model-primary){height:36px;padding:0 14px;border-radius:9px;border:1px solid #d8c9ab;background:#fff;color:#5c5142;font-size:12.5px;cursor:pointer}
+.moo-recognition-overlay .moo-recognition-analysis .moo-object-actions>button:disabled{opacity:.5;cursor:default}
+.moo-recognition-overlay .moo-recognition-analysis>.moo-recognition-alert{flex-basis:100%}
 .moo-recognition-overlay .moo-recognition-adoption h3{margin:0 0 4px;font-size:16px}
 .moo-recognition-overlay .moo-recognition-adoption>div>p{margin:4px 0}
 .moo-recognition-overlay .moo-recognition-adoption>button{height:36px;padding:0 15px;border-radius:9px;border:1px solid #9d7f4b;background:linear-gradient(180deg,#c2a06b,#a98a52);color:#fff;font-size:12.5px;font-weight:600;cursor:pointer}

@@ -261,6 +261,12 @@
 - 修复：宿主新增 `uploadTimeoutMs=120000`，仅用于 `POST /recognition/tasks` 与 `/recognition/tasks/:id/prepare`；`/analyze` 仍用既有分析超时；其余请求保持 15s。
 - 测试：新增慢上游（300ms；timeout 40ms/upload 1500ms）断言 tasks/prepare 成功；更新 deadline 测试显式传 `uploadTimeoutMs:25`；host 全量 **553 tests / 552 pass / 1 skip**、typecheck 0。
 
+### 1.36 修复识别面板缺少 AI 分析动作（用户反馈“Excel 已解析但无法继续”，commit 待提交）
+
+- 根因：新单工作台识别面板只做了任务/候选审核，**没有暴露旧版“AI 分析”步骤**；上传成功后任务停在 `parsed`（已解析），不会产生候选，用户看起来像“解析有问题”。
+- 修复：识别任务详情新增 **AI 分析** 卡片——展示文件已解析状态，提供「开始 AI 分析」/「重新分析」与「刷新任务」；点击调用 `service.analyze(id,{revision})` 并轮询任务到 `ready/failed`，成功提示候选数，失败展示服务端错误码/消息；存在未解析文件时禁用并提示。上传成功提示也改为引导下一步分析。
+- 测试：新增 `tests/recognition-analysis.test.mjs`（parsed 任务可启动分析并显示完成候选；parse-failed 文件禁用）；workbench **681/681**、typecheck 0、build ✓；隔离浏览器最终 8/8 + adoption 内核校验 PASS。
+
 ## 2 门禁（本轮）
 
 | 门禁 | 结果 |
