@@ -238,6 +238,13 @@
 - 内核/DB：intents rev1/rev2 applied；adoptions=1（阶段2未落）；唯一 auto-1 draft rev2 未推进、objectTypes 33、bindings 36、active v22 —— 冲突为 planner 级拒绝且未写内核/PG。
 - 未验证：冲突修正后重试成功闭环、其它 LINK_* 形态；来源为构造数据集（非真实上传解析）；未发布 draft。私有 harness 的 `seed-phase4-extras.ts` 在本次被文本改写损坏（未跟踪 `.local` 文件，不影响已提交证据/产品代码）；重跑多来源旧 harness 前需重建。
 
+### 1.33 绑定冲突修正后重试成功闭环（证据 `phase4-link-conflict-retry-*`）
+
+- 真实浏览器三阶段：阶段1 建立既有绑定（committed，bindings 35→36）→ 阶段2 同目标/来源不同签名被 `LINK_BINDING_CONFLICT` 拒绝（配置保留）→ **UI 内修正回既有签名**（sourceKey/sourceField=id）→ 重新核对提交 **200 committed**（幂等 no-op，receipt 仍 rev2、`receiptAdvances=false`），成功提示并清空选择；页面健康全空。
+- 内核/DB：intents rev1/rev2 applied；adoptions=2；唯一 auto-1 draft rev2、sections 保留、objectTypes 33、**bindings 36（未重复）**、目标仍 1 条既有 binding、active v22；修正命令同 operationId 重放返回同一 receipt，intents/adoptions/workspace revision/draft 全不变。
+- 真实行为：改回既有签名 → planner 判定签名一致 → 复用既有 binding，模型无变化 → 幂等成功（无新 intent、无 revision 前进）；“换另一已登记来源”路径（+1 binding/revision 前进）未构造。
+- 未验证：换来源修正路径、真实上传解析链、未发布 draft。
+
 ## 2 门禁（本轮）
 
 | 门禁 | 结果 |

@@ -65,7 +65,8 @@
 | Phase 3 上传边界与状态 | ✅ 2026-11-06 | 真实 UI **5/5 PASS**：合计>16MiB 中文拦截零 create、4 文件合法上限 parsed/选中、上传中 disabled+文案/无重复提交；服务端 parser 聚合 16MiB 补测 11/11；慢网取消/非 CSV 边界未验证 |
 | Phase 3 3 候选 link | ✅ 2026-11-06 | 浏览器 3/3 PASS：3 候选/3 目标/3 来源同时 link → 200 committed、唯一 auto-1 draft、objectTypes 33 不变、bindings 35→38（3 目标各 1 条）、active 不变、幂等；4+ 候选/同目标冲突未验证 |
 | Phase 3 绑定冲突失败分支 | ✅ 2026-11-06 | 两阶段真实提交：先建立既有绑定，再同目标/来源不同签名 → HTTP 200 rejected `LINK_BINDING_CONFLICT`、具体中文、配置保留、无自动重发、内核/PG 未写；修正后重试成功未构造 |
-| Phase 3 待办 | ⏳ | 真实模型 provider 下分析→候选→采纳闭环；冲突修正后重试、4+ 候选/同目标冲突、慢网取消/扫描件 PDF |
+| Phase 3 冲突修正重试闭环 | ✅ 2026-11-06 | 浏览器三阶段：既有绑定→冲突拒绝→UI 改回既有签名→幂等 committed（bindings 未重复、无新 intent/rev、adoptions=2）；换来源修正路径未构造 |
+| Phase 3 待办 | ⏳ | 真实模型 provider 下分析→候选→采纳闭环；换来源修正、4+ 候选/同目标冲突、慢网取消/扫描件 PDF |
 | Phase 4 旧数据只读归档导出/校验 | ✅ 2026-11-06 | `backend/src/ontology-kernel/legacy-archive.ts` + `export/verify-legacy-ontology-archive.ts` + 5/5 单测；固定实例真实只读导出 14 表（model_history 23/model_history…）并校验通过（行数/digest/sha256/内核 active 全一致）。详见 [Phase 4 记录](../development/2026-11-06-ontology-consolidation-phase4.md) |
 | Phase 4 退役默认（legacyModeling=retired） | ✅ 2026-11-06 | commit `8434bdff`：缺省 retired + 20 个测试夹具显式 writable + api 缺省 410/读保留用例；backend typecheck 0、legacy-mode 4/4、一次性库聚焦 **72/72**；显式 writable 仍可用于回滚演练 |
 | Phase 4 回滚演练 R1/R2/R3 | ✅ 2026-11-06 | commit `8d3b0bb2`：`ontology-rollback-drill.test.ts` 隔离证据 **5/5 pass**（R1 readonly/retired 读保留+写 410；R2 activateModel 回退 active、不增修订、catalog 消费方读回旧版；R3 restoreSnapshotFromKernel 重建 PG 快照并可通过 PG-only load 读回，幂等）；一次性库+隔离 namespace，固定实例零写 |
