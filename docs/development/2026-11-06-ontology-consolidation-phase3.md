@@ -253,6 +253,7 @@
   - 对象目录：侧栏操作组标准 outlined 按钮（查看草稿箱 N + 上传文档识别，38px/图标/金色强调）；
   - 识别面板：`moo-recognition-overlay` 全视口覆盖，header 独立滚动；上传区样式化 dropzone（隐藏原生 input、保留 aria-label；拖拽/格式/大小提示/已选文件/金色 primary 按钮）；任务卡片化+选中态；统一 alert/空态；≤1080/900/700px 响应式。
 - 验证：workbench **679/679**、typecheck 0、frontend build ✓；隔离 Playwright 最终 8/8 PASS + adoption 内核校验 PASS（新截图 `phase4-final-01..12`）；待用户本地/线上视觉确认。
+- **追加暴露入口**（用户要求“上传文档识别功能开放出来”）：landing hero 主按钮直接为「上传文档识别」，editor 顶栏也新增 primary「上传文档识别」按钮（更明显于对象目录侧栏）；workbench 679/679、隔离浏览器 8/8 复跑通过。
 
 ## 2 门禁（本轮）
 

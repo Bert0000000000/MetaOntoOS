@@ -60,7 +60,7 @@ export function OntologyModelWorkspace({service,identityKey,initialPage,initialT
   :<section className="ontology-model-landing" aria-label="本体模型工作区">
    <header className="model-landing-hero">
     <div className="model-landing-hero-copy"><p className="model-eyebrow">NEO4J · 模型定义</p><h1>本体工作台</h1><p className="model-landing-lead">从业务对象出发，维护含义、结构、业务运转与数据对应。选择下方任一模型版本继续建模，或从文件识别开始一个新的业务对象。</p></div>
-    <div className="model-landing-hero-actions"><button type="button" className="model-primary model-landing-cta" disabled={!!session.snapshot.pending} onClick={()=>session.create()}>新建模型</button><button type="button" className="model-outline model-landing-cta" onClick={()=>void session.loadDirectory(1,true)}>刷新目录</button></div>
+    <div className="model-landing-hero-actions">{recognition?<button type="button" className="model-primary model-landing-cta" onClick={()=>openRecognition?.()}>上传文档识别</button>:<button type="button" className="model-primary model-landing-cta" disabled title="识别服务尚未接入，无法上传文件。">上传文档识别</button>}<button type="button" className="model-outline model-landing-cta" disabled={!!session.snapshot.pending} onClick={()=>session.create()}>新建模型</button><button type="button" className="model-outline model-landing-cta" onClick={()=>void session.loadDirectory(1,true)}>刷新目录</button></div>
    </header>
    <div className="model-landing-grid">
     <main className="model-landing-panel model-landing-versions model-workspace-main" aria-label="模型版本" aria-busy={!!session.snapshot.busy}>

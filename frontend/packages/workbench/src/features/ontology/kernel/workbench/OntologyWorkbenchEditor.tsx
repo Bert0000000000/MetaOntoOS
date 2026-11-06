@@ -249,6 +249,7 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
    <main className="moo-object-content" data-page={page} data-metaontoos-scroll="ontology">
     <header className="moo-workbench-heading"><div><p className="moo-object-eyebrow">ONTOLOGY WORKBENCH</p><h1>本体工作台</h1><p>从业务对象出发，定义含义、结构、业务运转与数据对应。</p></div>
      <div className="moo-object-actions">
+      {onOpenRecognition&&<Button variant="primary" size="sm" disabled={Boolean(pending)} onClick={onOpenRecognition}>上传文档识别</Button>}
       <Button variant="outline" size="sm" disabled={Boolean(pending)} onClick={()=>{setNotice('');session.create();setPage('版本与发布');}}>新建模型</Button>
       <Button variant="outline" size="sm" disabled={!canSave} onClick={()=>void saveDraft()}>保存草稿</Button>
       <Button variant="outline" size="sm" disabled={!canSave||session.dirty||!editor.saved} onClick={()=>void session.check()}>发布校验</Button>
