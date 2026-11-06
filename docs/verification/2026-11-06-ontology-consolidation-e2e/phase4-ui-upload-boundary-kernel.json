@@ -1,0 +1,97 @@
+{
+  "at": "2026-11-06T00:22:02.050Z",
+  "workspaceId": "p1-e2e-3e4f2e40b3",
+  "namespace": "p1-e2e-3e4f2e40b3",
+  "createResponse": {
+    "status": 200,
+    "id": "6371f0e4-547f-46b9-b18f-d0f032db6d65",
+    "taskStatus": "parsed",
+    "fileCount": 1
+  },
+  "analyzeAttempt": null,
+  "pg": {
+    "task": {
+      "id": "6371f0e4-547f-46b9-b18f-d0f032db6d65",
+      "revision": "0",
+      "status": "parsed",
+      "files": [
+        {
+          "name": "phase4-inflight.csv",
+          "status": "parsed",
+          "sha256": "492d5ea496056f1a6a6592241032fab764c321596317930b4fa0e1e8bc3b7470",
+          "dataSetId": "bf359f51d913156afd4ea44c01f5beffdc4640ce6a926a804fb06a24bf394148",
+          "tables": [
+            {
+              "sheet": "CSV",
+              "columns": [
+                "a",
+                "b"
+              ],
+              "dataRowCount": 1
+            }
+          ]
+        }
+      ]
+    },
+    "dataset": {
+      "id": "bf359f51d913156afd4ea44c01f5beffdc4640ce6a926a804fb06a24bf394148",
+      "sha256": "492d5ea496056f1a6a6592241032fab764c321596317930b4fa0e1e8bc3b7470",
+      "scope": "original",
+      "tables": [
+        {
+          "sheet": "CSV",
+          "columns": [
+            "a",
+            "b"
+          ],
+          "dataRowCount": 1
+        }
+      ]
+    },
+    "dataRowCount": 1,
+    "datasets": 4
+  },
+  "storage": {
+    "dir": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\.local\\phase3\\e2e\\storage",
+    "records": [
+      {
+        "workspace": "p1-e2e-2fdd2d841d",
+        "sha256": "750e71f3d106785a61723d12419aac5786b63715484f5554fadc3e72e129a544",
+        "size": 1118
+      },
+      {
+        "workspace": "p1-e2e-2fdd2d841d",
+        "sha256": "7680709c54191dd9ca824288fa18677d95c323a22d8be1b3a72ca9eb4e0ac768",
+        "size": 719
+      },
+      {
+        "workspace": "p1-e2e-2fdd2d841d",
+        "sha256": "d967e9094c11434c62248d7d631f454ec9375618f32ea7e73827b53c7766fb5e",
+        "size": 1633
+      },
+      {
+        "workspace": "p1-e2e-3e4f2e40b3",
+        "sha256": "492d5ea496056f1a6a6592241032fab764c321596317930b4fa0e1e8bc3b7470",
+        "size": 8
+      },
+      {
+        "workspace": "p1-e2e-d9267dba1c",
+        "sha256": "492d5ea496056f1a6a6592241032fab764c321596317930b4fa0e1e8bc3b7470",
+        "size": 8
+      }
+    ]
+  },
+  "kernel": {
+    "draftCount": 0,
+    "publishedCount": 1,
+    "active": {
+      "modelId": "p1-e2e-3e4f2e40b3",
+      "version": "22",
+      "digest": "3856ed62743321906860bb20218cbd5f1fb6deb78f02794609927361cc39c966"
+    }
+  },
+  "multiFile": {
+    "checked": []
+  },
+  "ok": true
+}
