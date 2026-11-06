@@ -1,0 +1,52 @@
+# 腾讯云生产发布记录（2026-11-06，手动绕过 CI）
+
+## 1 发布来源
+
+| 项 | 值 |
+| --- | --- |
+| 分支 | `main`（`feat/ontology-consolidation-p1` 已合入并推送） |
+| 发布 SHA | `a2b0ea9611c46d2714708590f8c2db671fa87f1e` |
+| 远端 | `origin/main` 已更新至同一 SHA |
+| 发布包 | `.local/metaontoos-source-a2b0ea96.tar.gz`（仅 git 对象，179,108,568 B） |
+| 发布包 sha256 | `b15d8730f13872df5388095a09fff972125015f4ef974afcdaa7469d3304663f` |
+| 控制器回执 job | `0e2c135e02ee474d9676657afb452e08` |
+| 前一版本 | `6bf19bbeb168642b09eb2db61b8286033438e3ac` |
+| 当前 active | `a2b0ea9611c46d2714708590f8c2db671fa87f1e` |
+| 结果 | `success`（release_status=success, exit_code=0） |
+
+## 2 CI 绕过方式（按用户明确决定）
+
+- GitHub Actions CI 因账单停摆；用户 2026-11-06 明确“跳过 CI”，并要求完成合并与腾讯云部署。
+- 未修改 `ci.yml`/`ci_gate.py`/deployment workflow，也未伪造 CI 结果；改用**既有的服务器受限命令接收器手动发布路径**：
+  - 本地 `~/.ssh/id_ed25519` + `.local/tencent-known-hosts` → `metaontoos-ci@192.144.136.178`（forced command，仅允许 `release <SHA> <sha256>`、`status <SHA>`、`rollback`）；
+  - `.local/deploy-release.py` 上传 bundle 并轮询回执，**跳过 GitHub 侧 `ci_gate.py` 的“当前 main + 最新成功 CI”检查**；
+  - 服务器仍校验：完整 SHA、bundle sha256、git 归档 revision、大小/路径、发布台账与互斥锁、发布后运行验证。
+- 该路径不影响 GitHub 工作流；后续 CI 恢复后仍可走正常 `Tencent Deploy`（环境变量 `TENCENT_DEPLOY_ENABLED`/secrets 未改）。
+
+## 3 发布后验证（公网真实请求）
+
+```
+curl -s https://192.144.136.178/_metaontoos/release.json
+{"revision":"a2b0ea9611c46d2714708590f8c2db671fa87f1e"}
+
+https://192.144.136.178/          -> 200
+https://192.144.136.178/login     -> 200
+https://192.144.136.178/website/  -> 200
+https://192.144.136.178/workbench -> 401（未登录正确拒绝）
+```
+
+发布控制器在切换前后执行既有 `verify.mjs` 验收（官网/账号配置/匿名拒绝/跨域拒绝/应用数据库非特权角色/事务写入读回/RLS/数据与语义存储门禁），回执 `status=success`。
+
+## 4 风险与回滚
+
+- **CI 跳过**：本次没有 CI 证据，仅有本地等价门禁（backend typecheck/unit、workbench、host、build、聚焦真库 41/41、隔离浏览器多轮 PASS）与服务器发布验证；生产运行风险由用户承担。
+- **数据库迁移**：发布脚本自动执行并校验迁移（含 main 新增 0043/0044）；**应用回滚不会自动回退数据库迁移**，回滚前需按运行手册评估 `pg_dumpall`/`pre-<sha>.sql`。
+- **应用回滚**：受限接收器 `rollback` 命令恢复 `previous`（`6bf19bbe…`），保留当前数据库与应用重验证；或 CI 恢复后使用 `Tencent Deploy` 工作流 `operation=rollback`（rollback 不需要 CI 成功）。
+- 本次未做真实业务 UAT、未验证生产模型推理链路；监控告警按既有运行手册执行。
+
+## 5 证据位置
+
+- 本地回执：`.local/deploy-receipt-a2b0ea96.json`（私有，不入库）
+- 部署日志：`.local/deploy-a2b0ea96.log`
+- 发布包与校验：`.local/metaontoos-source-a2b0ea96.tar.gz(.sha256)`
+- 公网验收：上述 curl 结果（2026-11-06）
