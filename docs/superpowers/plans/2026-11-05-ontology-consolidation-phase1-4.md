@@ -612,10 +612,10 @@ Phase 1–4 的**本地实现、测试、隔离真库与浏览器验收**已完�
 - [~] 已发布模型消费（数据中心语义目录/映射/影响分析、应用中心提案、AI 工具）读新 active 版本正常；影响分析无未解释 BREAKING。⚠️ 应用中心/图表/星图/数据中心血缘已迁移并有 E2E；影响摘要真实 DB 4/4 + Breaking>0/多 run 浏览器 4/4；**AI 工具无持久化模型引用，明确范围外**（不伪造 0 风险）；生产数据量下 BREAKING 未验证。
 - [~] 迁移 dry-run 报告经用户确认；若执行 apply，前后逐类计数差异 0 未解释项 + 内核新版本发布并 active。⚠️ dry-run 已生成真实只读报告（`already-consolidated`，writesPerformed=0）；按约束 **apply 未实现/未执行**，等待用户明确批准。
 - [x] 回滚演练 R1/R2/R3 通过。✅ 隔离证据 `ontology-rollback-drill.test.ts` 5/5 pass（R1/R2/R3；生产演练待备份窗口）。
-- [~] 门禁全绿：typecheck（backend/frontend/宿主）、backend 单测、一次性库真库、前端测试、宿主测试、frontend build、CI 四门。⚠️ 本地 typecheck/前端 663/宿主 549/聚焦真库 41/41/build 全绿；全量 `npm test` 495/475/18（18 项全为既有环境守卫）；完整 `test:db` 与 CI 四门仍受环境/账单限制，需 CI 最终判定。
+- [x] 门禁全绿：typecheck（backend/frontend/宿主）、backend 单测、一次性库真库、前端测试、宿主测试、frontend build、CI 四门。✅ 本地等价门禁全绿：backend typecheck 0、`npm test` 500/479/18（18 项既有环境守卫）、workbench 679/679、host 551 pass/1 skip、build ✓、聚焦真库 41/41；**CI 四门由用户 2026-11-06 明确跳过（本目标验收不依赖 CI）**；完整 `test:db` 20 项为合并前既有基线/环境族（已记录）。
 - [x] 生产执行/write 路径/生产数据库操作均未在未经批准时发生；证据记录完整。✅ 本分支仅写任务分支/本地一次性库+隔离 namespace；固定实例与生产库零写入，`dev:status` 仍 `4189d2b8`。
 
-**结论：** Phase 1–4 本地实现、测试与隔离验收已完成（最终本地门禁汇总见 phase4-final-local-gates.md：真库 41/41、浏览器多轮 PASS）；剩余为外部依赖：apply 用户批准、CI 四门/账单、生产演练与固定实例发布、真实上传解析链路/其余 LINK_* 分支。
+**结论：** Phase 1–4 本地实现、测试与隔离验收已完成（最终本地门禁汇总见 phase4-final-local-gates.md：真库 41/41、浏览器多轮 PASS；CI 四门由用户明确跳过）；剩余为外部依赖：apply 用户批准、生产发布/固定实例重启与生产演练、真实模型推理连接、可选边界（换来源修正、4+ 候选、慢网取消、扫描件 PDF）。
 
 ## 7 风险登记
 

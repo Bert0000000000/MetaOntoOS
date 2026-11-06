@@ -46,7 +46,7 @@ $env:E2E_BROWSER_SCRIPT='phase4-final-browser.mjs'; node .local/phase3/e2e/run-e
 
 ## 5 未完成 / 需外部批准（不能宣称生产就绪）
 
-1. **CI 四门**：GitHub Actions 因私有仓库账单停摆；本地等价门禁已绿，但 `main` 未全绿，生产发布工作流不会放行。
+1. **CI**：用户 2026-11-06 已明确**跳过 CI**（本目标验收不依赖 CI）；本地等价门禁全绿并已记录（typecheck/unit/前端/宿主/build/聚焦真库 41/41/浏览器多轮 PASS）。
 2. **迁移 apply**：dry-run 已完成；`--apply` 未实现/未执行，需要用户明确批准与迁移窗口。
 3. **生产/固定实例**：未 `dev:restart`/重建/生产发布；生产回滚 R1/R2/R3、归档恢复演练未执行（需备份窗口/批准）。
 4. **真实上传解析链路**：真实浏览器上传→解析→任务/数据集/面板已验证（`setInputFiles` 85B CSV、真 parser、2 data rows、UI 自动选中，6/6 PASS；host 契约上传 5/5）；但“分析→候选→采纳”的 Python 引擎段因隔离环境无模型推理连接返回 503 `INFERENCE_UNAVAILABLE`（未 mock），采纳链路由 seed 数据另证；真实企业模型 provider 联动未验证。此轮还发现并修复了 retired 误拦识别接入的回归（仅 legacy adopt 保留 410）并补齐了缺失的 UI 文件选择入口。
