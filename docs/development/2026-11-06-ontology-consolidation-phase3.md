@@ -214,6 +214,15 @@
 - 逐类型解析：xlsx 工作表 `设备表`/headerRow=1/列 `设备编码,设备名称,位置编码`/**dataRowCount=2**；docx **11 个正文文本块**（表格不解析，产品既定行为，tables=0）；pdf **1 个文本块**含 ASCII 文本层（真实 pdfjs 提取）；各自 sha256/dataSetId/PG data_sets(scope original, sha 一致)/data_rows 校验通过；原文件按内容寻址写入 loopback Storage；内核 draftCount=0/active v22。
 - 未验证：docx 表格解析（既定不解析）、扫描件/无文本层/加密/损坏 PDF、中文文本层 PDF（本次 ASCII）、逐文件独立任务；候选/采纳仍受 503 `INFERENCE_UNAVAILABLE` 模型配置限制；认证/存储为 loopback fixture。
 
+### 1.30 真实 UI 上传边界与上传中状态（commit 待提交，证据 `phase4-ui-upload-boundary-*`）
+
+- 真实 Playwright UI 验收 **5/5 PASS**：
+  1. 合计 >16MiB：3×6MiB（单文件≤8、数量≤4）→ 同步中文错误“文件合计不能超过 16 MiB。”、已选清空、按钮回禁用、**create=0**；
+  2. 4 文件合法上限：create 200、任务 parsed、files.length=4 全 parsed、UI 列表自动选中；
+  3. 上传中状态：route 延迟 create 1500ms → 按钮 disabled +“正在上传并解析…” + 文件输入 disabled，完成后恢复；延迟 POST=1、完成后无自动重发；
+  4. 任务/PG/Storage 校验：文件 sha/dataSetId、data_sets scope=original、data_rows 计数、原文件入 Storage；内核 draftCount=0/active v22；pageErrors/consoleErrors/failedResponses 全空。
+- 未验证：合计上限仅 UI 客户端拦截（未验证服务端独立 16MiB 校验）、真实慢网络/取消/失败恢复、非 CSV 边界文件；候选/采纳仍受 503 模型配置限制。
+
 ## 2 门禁（本轮）
 
 | 门禁 | 结果 |
