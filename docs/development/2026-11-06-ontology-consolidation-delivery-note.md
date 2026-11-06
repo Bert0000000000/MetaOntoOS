@@ -26,7 +26,7 @@
 - **浏览器（真实 Playwright，隔离环境）**：Phase 1 工作台 9/9；Phase 3 单一入口/深链接 7/7；采纳 create UI 4/4；最终验收 8/8；link 单来源/双来源/多候选/失败分支；影响摘要 Breaking>0 4/4。
 - **本地门禁**：backend typecheck 0；前端 **668/668** + build；宿主 549 pass/1 skip；backend 全量 495/475/18（18 项均为既有环境守卫）。
 - 汇总与命令：[phase4-final-local-gates.md](../verification/2026-11-06-ontology-consolidation-e2e/phase4-final-local-gates.md)；各阶段记录见 `docs/development/2026-11-0*-ontology-consolidation-phase*.md`。
-- **分支已合入最新 `main@046b0272`**（merge commit `5fd3e682`；冲突 4 文件均为双方新增合并），合并后复跑：backend 500/479/18（环境守卫）、workbench 679/679、host 551 pass/1 skip、聚焦真库 41/41、隔离浏览器 8/8，均通过。
+- **分支已合入最新 `main@046b0272`**（merge commit `5fd3e682`；冲突 4 文件均为双方新增合并），合并后复跑：backend 500/479/18（环境守卫）、workbench 679/679、host 551 pass/1 skip、聚焦真库 41/41、隔离浏览器 8/8，均通过。合并 main 带来的 `metadata_change_log` 与既有 openlineage 测试夹具不匹配已修复（测试夹具：过滤元数据事件+受控清理 append-only log），完整本地 `test:db` 现可正常跑完：227/205/20（20 项为基线/环境族）。
 
 ## 4 如何复验
 

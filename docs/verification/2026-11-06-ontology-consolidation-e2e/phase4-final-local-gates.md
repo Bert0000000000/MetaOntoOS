@@ -77,7 +77,7 @@
 | 聚焦真库 7 组（一次性库+隔离 namespace） | **41/41 pass** |
 | 隔离浏览器最终 8/8 + 采纳内核校验 | PASS（outbox applied、唯一 auto-1 draft rev1、sections 保留、显式 publish 后 active=auto-1；`fixedInstanceTouched:false`） |
 
-**合并 main 后的完整 `test:db` 本地尝试（未作为本分支门禁结论）：** 一次性库运行约 28 分钟无 summary，进程在 `openlineage-outbox.test.ts` 结束后挂起；加 `--test-force-exit` 该文件为 **7/9 pass / 2 fail**。根因是合并进来的 main 新特性 `metadata_change_log`（append-only 触发器 + 直接 dataset save 追加事件）使既有 openlineage 测试的“事件数量=2”断言变为 3，且清理删除 workspace 触发 append-only 触发器拒绝（失败事务留下连接 → 进程不退出）。该测试/迁移来自 main 新提交，**不是本收敛分支改动**；本分支聚焦真库 41/41 与浏览器证据不受影响。建议在 main 侧更新该测试的断言与清理（或提供受控清理函数）后再跑完整 `test:db`。
+**合并 main 后的完整 `test:db`（一次性库，串行）：** 首次运行因 main 新特性 `metadata_change_log`（append-only + 直接 dataset save 追加事件）与既有 `openlineage-outbox.test.ts` 的断言/清理不匹配而挂起（force-exit 下该文件 7/9 pass / 2 fail，其中清理删除 workspace 被 append-only 触发器拒绝、失败事务留下连接导致进程不退出）。已修复该测试夹具：过滤 `_metaontoos` 元数据变更事件后再做 schema 事件断言；清理事务中受控 `disable trigger metadata_change_log_immutable` 后删除 log/projection/proposals，再删除 workspace。修复后该文件 **9/9 pass 且进程正常退出**；完整 `npm run test:db`（非 force-exit）正常跑完：**227 tests / 205 pass / 20 fail / 2 skip**，20 项与合并前基线为同一失败族，无新增；本修复仅测试夹具，无产品代码改动。
 
 ## 4 未完成 / 未验证（不冒充生产就绪）
 

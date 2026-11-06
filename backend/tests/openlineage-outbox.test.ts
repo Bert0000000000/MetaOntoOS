@@ -66,7 +66,9 @@ test('the OpenLineage outbox uses the real disposable database',async t=>{
   const inspection=await service.inspectSource(source.id,{revision:source.revision});
   const created=await service.createDataset({requestId:randomUUID(),name:'事件数据集',description:'',sourceId:source.id,sourceRevision:source.revision,mode:'copy',fields:inspection.fields,status:'active'});
   datasetId=created.dataset.id;
-  const datasetEvents=async()=>admin`select * from metaontoos_data.event_outbox where workspace_id=${scope} and aggregate_kind='dataset' order by occurred_at,id`;
+  // Metadata-change evidence (0044) writes its own DATASET events; schema lineage assertions
+  // deliberately ignore those `_metaontoos` events.
+  const datasetEvents=async()=>admin`select * from metaontoos_data.event_outbox where workspace_id=${scope} and aggregate_kind='dataset' and not (payload ? '_metaontoos') order by occurred_at,id`;
 
   await t.test('dataset creation writes a DATASET event in the same transaction and a run emits START/RUNNING/COMPLETE',async()=>{
    const initial=await datasetEvents();
@@ -236,6 +238,13 @@ test('the OpenLineage outbox uses the real disposable database',async t=>{
   await Promise.all([repo.close(),shared.close(),ontology.close()]);
   await server.close();
   await admin.begin(async tx=>{
+   // The metadata-change log is append-only (0044): a test workspace can only be removed by
+   // disabling its immutability trigger for this bounded cleanup transaction.
+   await tx`alter table metaontoos_data.metadata_change_log disable trigger metadata_change_log_immutable`;
+   await tx`delete from metaontoos_data.metadata_change_log where workspace_id=${scope}`;
+   await tx`alter table metaontoos_data.metadata_change_log enable trigger metadata_change_log_immutable`;
+   await tx`delete from metaontoos_data.metadata_change_projection where workspace_id=${scope}`;
+   await tx`delete from metaontoos_data.metadata_change_proposals where workspace_id=${scope}`;
    await tx`delete from metaontoos_data.event_delivery_attempts where workspace_id=${scope}`;
    await tx`delete from metaontoos_data.event_outbox where workspace_id=${scope}`;
    await tx`delete from metaontoos_data.backfill_requests where workspace_id=${scope}`;
