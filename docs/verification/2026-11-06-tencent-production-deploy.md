@@ -56,6 +56,20 @@
 
 内容：`ontology-api-host` 的上传/准备上游超时由 15s 提升到 120s（仅 `POST /recognition/tasks` 与 `/prepare`），修复真实文件解析超过 15s 时被宿主中断、前端显示“本体业务服务暂不可用，请重试；当前输入仍保留。”的问题；host 全量 553 tests / 552 pass / 1 skip。
 
+### 1.4 第五次发布（恢复识别“AI 分析”动作，2026-11-06）
+
+| 项 | 值 |
+| --- | --- |
+| 发布 SHA | `943658dfe5a3a84f09f2a1be0987fcff48fdd9e2`（`main`，已推送 `origin/main`） |
+| 发布包 | `.local/metaontoos-source-943658df.tar.gz`（179,588,121 B） |
+| 发布包 sha256 | `58d67a47d3139c4ce710e2dfc253270db44ea3157a0a759966506666df505858` |
+| 控制器回执 job | `34063e61aefb4dbfb900bb54a5063386` |
+| 前一版本 | `a48dfc28d756f671c3a4a9036bfee8bc5731b7a9` |
+| 当前 active | `943658dfe5a3a84f09f2a1be0987fcff48fdd9e2` |
+| 结果 | `success`（release_status=success, exit_code=0） |
+
+内容：识别任务详情新增“AI 分析”卡片（开始/重新分析 + 刷新任务，轮询到 ready/failed），修复上传成功停在“已解析”但面板没有分析入口、用户看起来像“解析有问题”的功能缺失；workbench **681/681**、隔离浏览器 8/8 + adoption 校验 PASS。
+
 ## 2 CI 绕过方式（按用户明确决定）
 
 - GitHub Actions CI 因账单停摆；用户 2026-11-06 明确“跳过 CI”，并要求完成合并与腾讯云部署。
@@ -69,7 +83,7 @@
 
 ```
 curl -s https://192.144.136.178/_metaontoos/release.json
-{"revision":"a48dfc28d756f671c3a4a9036bfee8bc5731b7a9"}
+{"revision":"943658dfe5a3a84f09f2a1be0987fcff48fdd9e2"}
 
 https://192.144.136.178/          -> 200
 https://192.144.136.178/login     -> 200
