@@ -82,6 +82,11 @@ test('unsupported, corrupt, scanned/empty PDFs and malformed UTF-8 receive expli
   assert.deepEqual(files.map(f=>f.status),['unsupported','parse-failed','unsupported','parse-failed']);assert.equal(files[2].error?.code,'UNSUPPORTED_CONTENT');
   assert.equal(files[0].size,5);assert.ok(files.every(f=>f.sha256.length===64));
 });
+test('rejects aggregate uploads above 16 MiB even when each file is under 8 MiB',async()=>{
+  // Encoded length maps to 6 MiB per file, so three files violate only the aggregate 16 MiB bound.
+  const big='A'.repeat(8*1024*1024);
+  await assert.rejects(parseRecognitionFiles([{name:'a.csv',base64:big},{name:'b.csv',base64:big},{name:'c.csv',base64:big}]),(error:any)=>error.status===413&&/合计/.test(error.message));
+});
 test('rejects oversized/invalid uploads and caps actual archive expansion and sparse cell dimensions',async()=>{
   await assert.rejects(parseRecognitionFiles([upload('a.csv',Buffer.alloc(8*1024*1024+1))]),(e:any)=>e.status===413);
   await assert.rejects(parseRecognitionFiles(Array.from({length:5},()=>upload('a.csv','a'))),(e:any)=>e.status===413);

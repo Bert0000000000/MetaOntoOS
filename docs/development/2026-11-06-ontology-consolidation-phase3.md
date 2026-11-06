@@ -221,7 +221,8 @@
   2. 4 文件合法上限：create 200、任务 parsed、files.length=4 全 parsed、UI 列表自动选中；
   3. 上传中状态：route 延迟 create 1500ms → 按钮 disabled +“正在上传并解析…” + 文件输入 disabled，完成后恢复；延迟 POST=1、完成后无自动重发；
   4. 任务/PG/Storage 校验：文件 sha/dataSetId、data_sets scope=original、data_rows 计数、原文件入 Storage；内核 draftCount=0/active v22；pageErrors/consoleErrors/failedResponses 全空。
-- 未验证：合计上限仅 UI 客户端拦截（未验证服务端独立 16MiB 校验）、真实慢网络/取消/失败恢复、非 CSV 边界文件；候选/采纳仍受 503 模型配置限制。
+- 未验证：真实慢网络/取消/失败恢复、非 CSV 边界文件；候选/采纳仍受 503 模型配置限制。
+- **服务端合计上限补证**：新增 parser 层测试（3×6MiB，单文件<8MiB）→ `413 FILE_LIMIT` 且消息含“合计”；`recognition-parser.test.ts` **11/11 pass**，证明服务端独立聚合 16MiB 校验（非仅 UI 拦截）。
 
 ## 2 门禁（本轮）
 
