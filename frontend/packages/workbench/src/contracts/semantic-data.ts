@@ -5,7 +5,15 @@ export type SemanticProvenance = SemanticSourceRef | SemanticAssetSourceRef;
 export interface SemanticObject {source?:SemanticProvenance;objectId:string;typeId:string;model:SemanticModelRef;revision:number;values:Record<string,string|number|boolean>}
 export interface SemanticRelation {relationId:string;typeId:string;model:SemanticModelRef;revision:number;authority:{kind:'platform'};participants:Array<{roleId:string;objectId:string;objectRevision:number}>;values?:Record<string,string|number|boolean>}
 export interface SemanticStatus {engine:'neo4j';state:'ready'|'unconfigured'|'unavailable'}
-export interface SemanticCatalog {engine:'neo4j';dataRevision:string;authorizationRevision:string;models:Array<{model:SemanticModelRef;active:boolean;objectTypes:Array<{id:string;propertyCount:number}>;relationTypes:Array<{id:string;roles:Array<{id:string;objectTypeIds:string[];min:number;max:number}>}>}>}
+/**
+ * One published catalog entry. `active` is the kernel's per-`modelId` active pointer, so several
+ * entries may be active in a workspace that exposes several model ids. `workspaceActive` is the
+ * additive platform-wide marker: at most one entry, and only for the bound workspace model.
+ * Both explicit fields are optional so a consumer can still read an older backend response;
+ * when they are absent, consumers fall back to the legacy `active` selection.
+ */
+export interface SemanticCatalogModel {model:SemanticModelRef;active:boolean;activeInModel?:boolean;workspaceActive?:boolean;objectTypes:Array<{id:string;propertyCount:number}>;relationTypes:Array<{id:string;roles:Array<{id:string;objectTypeIds:string[];min:number;max:number}>}>}
+export interface SemanticCatalog {engine:'neo4j';dataRevision:string;authorizationRevision:string;models:SemanticCatalogModel[]}
 export interface SemanticQuery {modelId:string;version:string;typeId?:string;page?:number;pageSize?:number;dataRevision?:string;search?:string}
 export interface SemanticPage<T> {items:T[];model:SemanticModelRef;dataRevision:string;authorizationRevision:string;pagination:{page:number;pageSize:number;total:number;totalPages:number}}
 /** Depth is measured in relations; `limit` caps returned paths, not the search space. */

@@ -17,6 +17,37 @@ test('semantic explorer reads published models, filters and bounded real pages, 
  dataButton(view.tree,'下一页').props.onClick();await view.flush();assert.equal(calls.at(-1).page,2);assert.equal(dataText(view.tree).includes('历史设备'),false);assert.match(dataText(view.tree),/最后设备/);
  dataButton(view.tree,'device').props.onClick();await view.flush();assert.equal(calls.at(-1).typeId,'device');assert.equal(calls.at(-1).page,1);view.unmount();
 });
+const otherCatalogModel={model:{modelId:'外部模型',version:'9',digest:'b'.repeat(64)},active:true,activeInModel:true,workspaceActive:false,objectTypes:[{id:'external',propertyCount:1}],relationTypes:[]};
+const workspaceCatalogModel={model:{modelId:'工作区模型',version:'22',digest:'c'.repeat(64)},active:true,activeInModel:true,workspaceActive:true,objectTypes:[{id:'device',propertyCount:3}],relationTypes:[]};
+test('the explorer defaults to the workspaceActive model rather than the first active directory entry',async()=>{
+ const calls=[],value={...catalog,models:[otherCatalogModel,workspaceCatalogModel]};
+ const view=driver.mount(driver.SemanticDataExplorer,{service:service({catalog:async()=>value,objects:async query=>{calls.push(query);return{...page([{...item,model:workspaceCatalogModel.model}],1,1),model:workspaceCatalogModel.model};}})});await view.flush();
+ assert.equal(calls[0].modelId,'工作区模型');assert.equal(calls[0].version,'22');
+ const select=findDataElement(view.tree,e=>e.props.name==='semantic-model');assert.equal(String(select.props.value),'1');
+ assert.match(dataText(view.tree),/当前生效/);assert.equal(dataText(view.tree).includes('外部模型 · 9 · 当前'),false);
+ view.unmount();
+});
+test('a declared workspaceActive:false never falls back to another active model',async()=>{
+ let reads=0;const value={...catalog,models:[otherCatalogModel]};
+ const view=driver.mount(driver.SemanticDataExplorer,{service:service({catalog:async()=>value,objects:async()=>{reads++;return page();}})});await view.flush();
+ assert.equal(reads,0,'nothing may be read until the user explicitly chooses a published model');
+ assert.match(dataText(view.tree),/尚无已发布生效模型/);
+ const select=findDataElement(view.tree,e=>e.props.name==='semantic-model');assert.equal(select.props.value,'');
+ assert.equal(dataText(view.tree).includes('当前生效'),false);view.unmount();
+});
+test('a legacy catalog without the marker field still defaults to its active entry',async()=>{
+ const legacy={model:{modelId:'旧后端模型',version:'1',digest:'d'.repeat(64)},active:true,objectTypes:[{id:'device',propertyCount:3}],relationTypes:[]},calls=[];
+ const view=driver.mount(driver.SemanticDataExplorer,{service:service({catalog:async()=>({...catalog,models:[legacy]}),objects:async query=>{calls.push(query);return{...page(),model:legacy.model};}})});await view.flush();
+ assert.equal(calls[0].modelId,'旧后端模型');assert.match(dataText(view.tree),/当前版本/);view.unmount();
+});
+test('data service workspace labels only the workspaceActive model as current',async()=>{
+ const value={...catalog,models:[otherCatalogModel,workspaceCatalogModel]};
+ const view=driver.mount(driver.DataServiceWorkspace,{service:service({catalog:async()=>value})});await view.flush();
+ const text=dataText(view.tree);assert.match(text,/当前工作区生效模型：工作区模型 · 22/);assert.equal((text.match(/当前生效/g)??[]).length,1);view.unmount();
+ const falseOnly={...catalog,models:[{...otherCatalogModel,workspaceActive:false}]};
+ const empty=driver.mount(driver.DataServiceWorkspace,{service:service({catalog:async()=>falseOnly})});await empty.flush();
+ assert.match(dataText(empty.tree),/当前工作区尚无生效的已发布模型/);assert.equal((dataText(empty.tree).match(/当前生效/g)??[]).length,0);empty.unmount();
+});
 test('relation detail exposes roles and fixed object revisions, and participant reads use the fixed revision',async()=>{
  const reads=[],view=driver.mount(driver.SemanticDataExplorer,{service:service({object:async(id,revision)=>{reads.push({id,revision});return item;}})});await view.flush();dataButton(view.tree,'关系').props.onClick();await view.flush();record(view,'relation-one').props.onClick();await view.flush();assert.match(dataText(view.tree),/supplier/);assert.match(dataText(view.tree),/固定修订 2/);record(view,'设备一').props.onClick();await view.flush();assert.deepEqual(reads.at(-1),{id:'设备一',revision:2});view.unmount();
 });

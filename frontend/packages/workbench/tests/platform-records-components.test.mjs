@@ -37,6 +37,18 @@ test('create submits every declared field with revision 0 and shows the kernel r
  view.unmount();
 });
 
+test('platform records target the workspaceActive model instead of the first active entry',async()=>{
+ const marked={...catalog,models:[
+  {model:{modelId:'外部模型',version:'9',digest:'b'.repeat(64)},active:true,activeInModel:true,workspaceActive:false,objectTypes:[{id:'device',propertyCount:3}],relationTypes:[]},
+  {model:{modelId:'工作区模型',version:'22',digest:'a'.repeat(64)},active:true,activeInModel:true,workspaceActive:true,objectTypes:[{id:'device',propertyCount:3}],relationTypes:[]},
+ ]};
+ const reads=[],markedKernel={model:async(modelId,version)=>{reads.push({modelId,version});return{definition:{...definition,modelId,version},revision:1,status:'published',digest:'a'.repeat(64)};}};
+ const view=mount({},{catalog:marked,kernel:markedKernel});await view.flush();
+ assert.deepEqual(reads,[{modelId:'工作区模型',version:'22'}]);assert.match(dataText(view.tree),/活动模型 工作区模型 · 22/);view.unmount();
+ const falseOnly={...catalog,models:[{...marked.models[0],workspaceActive:false}]},none=[];const noneKernel={model:async(...args)=>{none.push(args);return{definition,revision:1,status:'published',digest:model.digest};}};
+ const empty=mount({},{catalog:falseOnly,kernel:noneKernel});await empty.flush();
+ assert.match(dataText(empty.tree),/当前工作区没有生效的已发布模型/);assert.deepEqual(none,[]);empty.unmount();
+});
 test('reading an existing record prefills the form and update carries its current revision',async()=>{
  const calls=[],view=mount({read:async()=>record,write:async(typeId,input)=>{calls.push({typeId,input});return result(input,3);}});await view.flush();
  change(view,'platform-record-object','d1');await view.flush();dataButton(view.tree,'读取记录').props.onClick();await view.flush();

@@ -17,7 +17,7 @@
 
 | 切片 | 目标 | 状态 |
 | --- | --- | --- |
-| Slice 1 | `workspaceActive` 契约（后端目录 + 宿主 + 前端消费方） | ✅ 本轮实现（本地验证） |
+| Slice 1 | `workspaceActive` 契约（内核目录 + semantic catalog + 宿主 + 前端消费方） | ✅ Slice 1a/1b 已实现（本地验证） |
 | Slice 2 | 内部模型变更 kernel-first 写入 | ⏳ 未开始 |
 | Slice 3 | 内核修订与登记/采纳 CAS 统一 | ⏳ 未开始 |
 | Slice 4 | 旧读归档（archive-only）与消费方清零 | ⏳ 未开始 |
@@ -25,11 +25,12 @@
 
 ---
 
-## Slice 1：workspaceActive 契约（本轮）
+## Slice 1：workspaceActive 契约（Slice 1a/1b，本轮）
 
 ### 目标
 
-- 后端目录 item 显式返回 `activeInModel` 与 `workspaceActive`。
+- 后端内核目录 item 显式返回 `activeInModel` 与 `workspaceActive`。
+- semantic catalog 的 `models[]` 返回同一组可选字段，覆盖数据中心业务对象、平台记录与数据服务页面。
 - 宿主/工作台/数据中心/识别/图表在字段存在时只认 `workspaceActive === true`。
 - 字段缺失（旧后端）保持既有回退，不破坏现有调用方。
 - 无 active 时明确失败/不自动打开，不猜测其他 active 模型。
@@ -59,23 +60,32 @@
    - `ModelVersionDirectory.tsx` 优先 `item.workspaceActive` 显示“当前生效”，旧响应回退 `workspaceModel` / `item.active`。
    - `services/ontology-kernel-active.ts`、`RecognitionToolPanel.tsx` 同步“marker 优先、旧响应回退”。
 5. **文档**：ADR 0018 定义字段语义、无 active 行为、兼容与部署边界。
+6. **Slice 1b：semantic catalog 与其数据中台消费方**（2026-11-09 补齐）
+   - 后端 `PlatformKernelService.catalog()` 每个 model 增加 `activeInModel` / `workspaceActive`；`active` 保持按 `modelId` 的原义，响应为加性扩展。
+   - 宿主 `semantic-api-host.mjs` 的 `/catalog` 仍透传可选字段，但对已声明的 marker 做严格校验：boolean、`activeInModel === active`、`workspaceActive === true` 必须 `active === true`、单目录最多一个 true；不合规返回 502，旧目录（无字段）不受影响。
+   - 前端 `contracts/semantic-data.ts`、`http-semantic-data-service.ts` 校验可选字段与不变量；新增 `services/semantic-model-selection.ts` 统一“marker 优先、旧 `active` 回退、声明后无 marker 不猜测”。
+   - `SemanticDataExplorer` 默认模型与下拉标签、`PlatformRecordsPanel` 活动模型、`DataServiceWorkspace` 状态标记全部改用该选择规则；声明了 marker 但没有 true 时显示“尚无已发布生效模型”，不自动读取其他 active 模型。
+   - 契约文档 `docs/api/2026-10-30-semantic-service-contract.md` 增补 semantic catalog 字段表与兼容规则。
 
 ### 验收（本轮）
 
 - 后端 `npm run typecheck --prefix backend` 0 error。
-- 后端聚焦测试：目录区分 `activeInModel` / `workspaceActive`；其他 active 排前不影响工作区选择；既有 `active` 断言仍通过。
+- 后端聚焦测试：内核目录与 semantic catalog 都区分 `activeInModel` / `workspaceActive`；其他 active 排前不影响工作区选择；既有 `active` 断言仍通过。
 - 宿主测试：
   - 其他 active 模型排前面仍选工作区模型；
   - `workspaceActive:false` 不误选（404/明确失败）；
   - 非 boolean / 与 `active` 不一致被拒绝；
+  - semantic `/catalog` 透传可选字段，声明后不合规返回 502；
   - 旧目录（无字段）仍走原回退。
 - 前端测试：
   - 目录首项是其他 active、工作区模型排后且 `workspaceActive:true` 时首屏打开工作区模型；
   - marker 在后续页时通过 `activeModel()` 打开；
   - 版本目录只有工作区模型显示“当前生效”；
+  - 数据中心的业务对象默认模型、平台记录目标、数据服务状态只认 marker；
+  - 声明 marker 但全部 `false` 时不读取/不显示其他 active 模型；
   - 识别采纳目标只认 marker；
-  - HTTP 契约接受可选 marker、拒绝非法组合；
-  - 旧的 682+ 工作台测试保持通过。
+  - HTTP 契约接受可选 marker、拒绝非法组合，旧目录仍可读；
+  - 旧的工作台测试保持通过。
 - `node --test frontend/packages/workbench/tests/*.test.mjs`、workbench typecheck、`npm run build --prefix frontend` 通过。
 - 固定实例/生产库零写入；无 `dev:restart`/`migrate:*`。
 
@@ -89,7 +99,8 @@
 
 - 宿主/前端多个选择点若漏改，仍可能取错模型；本轮用测试覆盖已知消费方，Slice 5 再加跨界面不变量。
 - 目录页大小 ≤50 且最多 10 页是有界保护，不保证超过 500 个版本时 marker 仍在回退范围内；超出时应由 `activeModel()` 解析（宿主已有适配器）。
-- **未纳入本轮**：`GET /api/data/semantic/catalog` 的 `models[].active` 仍是按 `modelId` 的事实，`DataServiceWorkspace`、`PlatformRecordsPanel`、`SemanticDataExplorer` 等消费方仍可能把它当成工作区当前模型。需要单独给 semantic catalog 增加同样显式字段并迁移这些页面；本轮不改，避免扩大契约面。
+- ~~未纳入本轮：`GET /api/data/semantic/catalog` 的 `models[].active` 仍是按 `modelId` 的事实，`DataServiceWorkspace`、`PlatformRecordsPanel`、`SemanticDataExplorer` 等消费方仍可能把它当成工作区当前模型。~~ **Slice 1b 已闭合**：catalog 增加 `activeInModel` / `workspaceActive`，三个页面统一 marker 优先、声明后不猜测；仍待 Slice 5 做跨界面不变量。
+- semantic catalog 无分页：`workspaceActive` 由后端按工作区计算，消费方不需要跨页查找；但目录很大时仍是单次响应（受 2 MiB 响应上限保护）。
 
 ---
 

@@ -12,6 +12,22 @@ test('public source provenance accepts exact fields and rejects internal key dig
  assert.deepEqual(await createHttpSemanticDataService({fetch:async()=>json(value)}).object(object.objectId,2),value);
  for(const extra of [{keyDigest:'private'},{key:'private'},{rawKey:'private'},{row:0},{datasetId:'wrong'}])await assert.rejects(createHttpSemanticDataService({fetch:async()=>json({...value,source:{...source,...extra}})}).object(object.objectId,2),e=>e.code==='INVALID_SEMANTIC_RESPONSE');
 });
+const catalogModel=(overrides={})=>({model,active:true,objectTypes:[],relationTypes:[],...overrides});
+const catalogBody=models=>({engine:'neo4j',dataRevision:'1',authorizationRevision:'auth',models});
+test('semantic catalog accepts the optional workspace marker, rejects untruthful values and keeps the legacy shape',async()=>{
+ const legacy=catalogBody([catalogModel()]);
+ assert.deepEqual(await createHttpSemanticDataService({fetch:async()=>json(legacy)}).catalog(),legacy,'an older catalog without the additive fields is still accepted');
+ const marked=catalogBody([catalogModel({model:{...model,modelId:'other'},activeInModel:true,workspaceActive:false}),catalogModel({activeInModel:true,workspaceActive:true})]);
+ assert.deepEqual(await createHttpSemanticDataService({fetch:async()=>json(marked)}).catalog(),marked,'the workspace marker and its explicit per-model twin are preserved');
+ for(const models of [
+  [catalogModel({workspaceActive:'yes'})],
+  [catalogModel({workspaceActive:true,active:false})],
+  [catalogModel({activeInModel:'yes'})],
+  [catalogModel({activeInModel:false,active:true})],
+  [catalogModel({activeInModel:true,workspaceActive:true}),catalogModel({model:{...model,modelId:'other'},activeInModel:true,workspaceActive:true})],
+  [catalogModel({private:true})],
+ ])await assert.rejects(createHttpSemanticDataService({fetch:async()=>json(catalogBody(models))}).catalog(),e=>e.code==='INVALID_SEMANTIC_RESPONSE',JSON.stringify(models));
+});
 test('semantic consumer uses bounded same-origin reads and exact encoded identities without caller authority',async()=>{
  const calls=[],service=createHttpSemanticDataService({fetch:async(url,init)=>{calls.push({url,init});return json(url.includes('/objects/')?object:page([object]));}});
  assert.deepEqual(await service.objects({modelId:'supply',version:'1'}),page([object]));

@@ -42,6 +42,27 @@ test('catalog exposes model types and projected property counts; response budget
  assert.throws(()=>service.boundedSemanticResult({data:'a'.repeat(2*1024*1024)}),{status:413,code:'SEMANTIC_RESPONSE_TOO_LARGE'});
  const list=f.tx.listPublishedModels;f.tx.listPublishedModels=async()=>{f.setRevision('2');return list();};await assert.rejects(api.catalog(identity),{code:'SEMANTIC_REVISION_CHANGED'});
 });
+test('semantic catalog separates per-model active pointers from the bound workspace model',async()=>{
+ const f=fixture();
+ const other={definition:{modelId:'other',version:'1',objectTypes:[],relationTypes:[]},digest:'b'.repeat(64),revision:1,status:'published'};
+ const workspace={definition:{modelId:'w',version:'9',objectTypes:[],relationTypes:[]},digest:'c'.repeat(64),revision:2,status:'published'};
+ f.tx.listPublishedModels=async()=>[other,workspace];
+ (f.tx as any).getActiveModel=async(id:string)=>id==='other'?{modelId:'other',version:'1',digest:other.digest}:{modelId:'w',version:'9',digest:workspace.digest};
+ const api=new service.PlatformKernelService({ontologyKernel:{provider:'neo4j'},workspaceId:'w'},f.authority,()=>f.store);
+ const catalog=await api.catalog(identity);
+ assert.deepEqual(catalog.models.map((m:any)=>({id:m.model.modelId,active:m.active,activeInModel:m.activeInModel,workspaceActive:m.workspaceActive})),[
+  {id:'other',active:true,activeInModel:true,workspaceActive:false},
+  {id:'w',active:true,activeInModel:true,workspaceActive:true},
+ ]);
+ // `active` keeps its per-modelId pointer meaning: two model ids can both be active here.
+ assert.equal(catalog.models.filter((m:any)=>m.active).length,2);
+ assert.equal(catalog.models.filter((m:any)=>m.workspaceActive).length,1,'only one entry is the platform current model');
+ // The workspace model is listed last, so list order cannot be used to find it.
+ assert.equal(catalog.models.at(-1).model.modelId,'w');
+ const unbound=new service.PlatformKernelService({ontologyKernel:{provider:'neo4j'},workspaceId:'elsewhere'},f.authority,()=>f.store);
+ const withoutCurrent=await unbound.catalog(identity);
+ assert.ok(withoutCurrent.models.every((m:any)=>m.active&&m.activeInModel&&!m.workspaceActive),'no bound model means no workspace marker, not another active model');
+});
 test('the derived projection is reachable through the service and rebuilding requires model write',async()=>{
  const f=fixture();f.state.roles[0]!.effective!.grants[0]!.hiddenFields=[];let counted=0,rebuilt=0;
  const projection={count:async()=>{counted++;return 4;},rebuild:async()=>{rebuilt++;return {facts:4};}};

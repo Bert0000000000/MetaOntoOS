@@ -1,6 +1,6 @@
 # ADR 0018：工作区当前模型的显式契约（workspaceActive）
 
-日期：2026-11-09。状态：**已决定，Slice 1 已在本分支实施（本地验证，未发布）。**
+日期：2026-11-09。状态：**已决定，Slice 1a/1b 已在本分支实施（本地验证，未发布）。**
 
 ## 背景
 
@@ -27,6 +27,8 @@
 
 原有 `active` **保持原义不变**：它仍表示“该 `modelId` 的 active 指针匹配这个已发布修订”，等价于 `activeInModel`。不把 `active` 改成工作区语义，避免破坏既有内核消费方。
 
+`GET /api/data/semantic/catalog` 的 `models[]` 是同一事实的加性投影：`active` 不变，并可选携带 `activeInModel` 与 `workspaceActive`。这样数据中心的业务对象、平台记录、数据服务页面不必再用 `models.find(item => item.active)` 推断工作区当前模型；字段缺失时仍按旧语义回退。
+
 ### 2. 不变量
 
 - `workspaceActive === true` ⇒ `active === true` ⇒ `status === 'published'`。
@@ -52,6 +54,7 @@
 | 本体中心首屏 | 当前页有 `workspaceActive === true` 直接用；没有则回退 `activeModel()`；再不行才用旧 `find(active)` | 回退 `activeModel()` 或旧 `find(active)` |
 | 版本目录“当前生效” | 优先 `item.workspaceActive` | 回退 `workspaceModel` / `item.active` |
 | `loadActiveKernelModel`、识别采纳、图表工具 | 存在该字段时只认 `workspaceActive === true`，不拿其他 active 顶替 | 回退原有 active 查找 |
+| semantic catalog 消费方（业务对象/平台记录/数据服务） | 字段存在时只认 `workspaceActive === true`；全部 `false` 时明确“无生效模型”，不自动读取其他 active | 回退 `models.find(item => item.active)` |
 
 部署边界：新前端兼容旧后端；**旧前端不会兼容新后端**（旧目录校验是严格字段集合）。因此后端与工作台必须作为同一发布批次升级，宿主代理对两种形态都兼容。
 

@@ -127,6 +127,24 @@ function activeModelEntry(value){
  if(value.workspaceActive===true&&value.active!==true)return null;
  return {modelId:value.modelId,version:value.version,revision:value.revision,digest:value.digest,status:value.status,active:value.active,...(value.workspaceActive===undefined?{}:{workspaceActive:value.workspaceActive})};
 }
+/**
+ * The semantic catalog is forwarded as an opaque projection, but the additive workspace marker
+ * must be truthful when a backend emits it. Catalogs that omit both fields keep working unchanged.
+ * Strictly boolean, `activeInModel` agrees with `active`, a true marker implies `active`, and at
+ * most one entry may be the workspace model.
+ */
+function catalogWorkspaceMarkers(value){
+ if(!object(value)||!Array.isArray(value.models))return true;
+ let marked=0;
+ for(const item of value.models){
+  if(!object(item))continue;
+  if(item.activeInModel!==undefined&&(typeof item.activeInModel!=='boolean'||item.activeInModel!==item.active))return false;
+  if(item.workspaceActive===undefined)continue;
+  if(typeof item.workspaceActive!=='boolean')return false;
+  if(item.workspaceActive===true){if(item.active!==true||++marked>1)return false;}
+ }
+ return true;
+}
 /** Strict published ModelRecord binding: definition identity, revision and digest must all agree. */
 function activeModelRecord(value,workspaceId,selected){
  if(!object(value)||!object(value.definition)||!count(value.revision)||value.revision<1||value.status!=='published'||!digest(value.digest))return false;
@@ -234,6 +252,7 @@ export function createSemanticApiHandler({config,authorize,origin,timeoutMs=1500
    const parts=[];let size=0;for await(const part of response.body??[]){size+=part.length;if(size>2*1024*1024){abort.abort();return unavailable(502,'响应超过 2 MiB，请缩小页面后重试。');}parts.push(part);}
    if(response.headers.get('content-type')?.split(';',1)[0].trim().toLowerCase()!=='application/json')return unavailable(502,'本体数据服务响应无效。');
    let payload,value;try{payload=new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(parts));value=JSON.parse(payload);if(!safeJson(value))throw Error();}catch{return unavailable(502,'本体数据服务响应无效。');}
+   if(!isKernel&&path==='/catalog'&&!catalogWorkspaceMarkers(value))return unavailable(502,'本体数据服务响应无效。');
    if(dispatched&&response.ok&&!(target.kind==='mapping-action'?validMappingResult(value,target.runId):validCommandResult(value,command)))return unavailable(502,'本体维护回执与请求不一致。');
    // Never replace a known command receipt after dispatch; backend holds its authorization lease.
    if(!dispatched){const finalRejected=authorize(req);if(finalRejected!==undefined)return finish(finalRejected,'当前工作台授权已失效。');}
