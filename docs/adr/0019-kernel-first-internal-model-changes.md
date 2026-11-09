@@ -1,6 +1,6 @@
 # ADR 0019：内部模型变更的 kernel-first 写入
 
-日期：2026-11-09。状态：**已决定；Slice 2A 基础写入器已实现；Slice 2B 识别采纳已接入服务端开关（默认 legacy，本地单测 + 隔离一次性库证据；真实 Neo4j E2E 待下一轮）。登记接入未开始；未发布。**
+日期：2026-11-09（2026-11-10 更新 Slice 2C）。状态：**已决定；Slice 2A 基础写入器已实现；Slice 2B 识别采纳已接入服务端开关（默认 legacy）；Slice 2C 已在隔离 Neo4j + 一次性 PostgreSQL 上完成 E2E（5/5）。已确认边界：从 active-published 同时新建 draft 的不同 operationId 可能产生两个 `auto-kf-*` draft，待 Slice 3 收紧。登记接入未开始；未发布。**
 
 ## 背景
 
@@ -151,6 +151,12 @@ recordKernelAdoption`，并使用 `OntologyRepository` 新增的只读/写入事
 
 - 同一 head 上的两个并发采纳：后写者因 `expectedRevision` CAS 得到 `REVISION_CONFLICT`，不产生修订；
   若二者使用同一 operationId，内核 operation marker 使后者返回原 receipt（不产生第二修订）。
+  **Slice 2C 实测边界（2026-11-10）：** 该“后写者冲突”只在**已有唯一 `auto-*` draft head** 时成立
+  （两个 operationId 追加同一 version）。若尚无 draft、两个采纳同时从 active-published 新建版本，
+  目标 version 按 operationId 各自派生为不同 `auto-kf-*`，内核 CAS 是 `(modelId, version)` 维度，
+  二者都以 `expectedRevision=0` 通过，探针实测两个都提交并产生两个 draft；随后 `head` 会
+  `INTERNAL_DRAFT_AMBIGUOUS`。修复留 Slice 3（workspace 级固定 target，或 `saveModel` 增加
+  “该 model 无其他 draft”的唯一性前置条件）。
 - 与用户 `publishModel`/`activateModel` 并发：head 复核或内核 CAS 返回冲突；active 指针只由显式
   发布命令移动，采纳不会静默覆盖。
 - PG task 状态在计划后被其他操作改变：PG applied 仍会记录（内核已提交）；任务推进读取最新行并合并
@@ -210,7 +216,20 @@ Slice 2B 隔离一次性库证据（`recognition-kernel-first-adoption-db.test.t
 - applied 只写 immutable adoption receipt（含 kernel receipt，不含模型内容）与 task；
 - 重复记录幂等（adoption 1 行、task 不重复推进）；不同 hash → `OPERATION_CONFLICT`。
 
-未验证：真实 Neo4j 上的 CAS/并发与跨存储恢复、数据登记接入、生产启用。Neo4j 隔离 E2E 见验证记录。
+Slice 2C 隔离真库 E2E（`backend/tests/recognition-kernel-first-adoption-channel.test.ts`，
+真实 Neo4j namespace + `.local/scratch-db2.mjs` 一次性库，**5/5 pass**）：
+
+- 主采纳只产生一个 `auto-kf-*` draft，active 不变，PG 无模型快照/`model_sync_intents`/objects，
+  receipt 含 kernel version/revision/digest/receipt；同 operationId 重放不产生第二修订，不同
+  payload 为 `OPERATION_CONFLICT`；
+- 唯一 draft head 上并发不同 operationId：一个提交、一个 `REVISION_CONFLICT`；
+- 计划窗口内插入真实 `publishModel`/`activateModel`：采纳 `REVISION_CONFLICT`，且不移动 active；
+- PG applied 失败后同 operationId 从内核 operation marker 恢复并补写 receipt，内核修订仍为 1，
+  `sections.source` 无损。
+
+未验证/未修复：从 active-published 同时新建 draft 的双 operationId 窗口（§7.3，可能产生两个
+draft）、数据登记接入、生产启用。证据记录：
+`docs/verification/2026-11-10-phase5-slice2c-kernel-first-adoption-e2e.md`。
 
 ## 后果
 

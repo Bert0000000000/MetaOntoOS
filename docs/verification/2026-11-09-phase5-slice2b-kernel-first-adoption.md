@@ -120,10 +120,9 @@ node .local/scratch-db2.mjs "npx --prefix backend tsx --test --test-concurrency=
 
 ## 5 未验证与下一轮
 
-- **真实 Neo4j E2E**：本轮未连接 Neo4j。单测用 fake store 覆盖 CAS/operation marker；隔离库只验证 PG 边界。
-  下一轮在隔离 namespace（非 `metaontoos_local`）+ 一次性库上运行：
-  `node .local/scratch-db2.mjs "METAONTOOS_NEO4J_ORIGIN=<isolated> METAONTOOS_NEO4J_NAMESPACE=p5-kf METAONTOOS_NEO4J_USER=<u> METAONTOOS_NEO4J_PASSWORD=<p> npx --prefix backend tsx --test --test-concurrency=1 backend/tests/recognition-kernel-first-adoption-channel.test.ts"`
-  （需新增对应 E2E 文件；运行器只在隔离 namespace/workspace 内清理）。
-- **并发 publish/activate 的真实时窗**：单测用 head 变化模拟；未做真实并发压测。
+- **真实 Neo4j E2E**：**已由 Slice 2C 补齐**（`docs/verification/2026-11-10-phase5-slice2c-kernel-first-adoption-e2e.md`：
+  隔离 namespace + 一次性库，5/5 pass）。并发“单赢家”的断言覆盖唯一 `auto-*` draft head 的稳定态；
+  从 active-published 同时新建 draft 的不同 operationId 窗口实测可能产生两个 draft，列 Slice 3。
+- **并发 publish/activate 的真实时窗**：Slice 2C 用真实内核命令 + 确定性插入点覆盖；未做 OS 级随机时序压测。
 - **数据登记**：尚未接入 writer。
 - **生产启用**：未部署、未改固定实例、未执行 `dev:restart`/`migrate:*`、未推送/合并 main。

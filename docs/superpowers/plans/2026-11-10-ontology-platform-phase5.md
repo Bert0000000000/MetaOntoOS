@@ -4,7 +4,7 @@
 
 **Architecture:** 内核（Neo4j）仍是模型与对象/关系的唯一权威；目录契约显式区分 `activeInModel`（按 `modelId` 的 active 指针）与 `workspaceActive`（绑定工作区的当前模型）。后续切片在同一权威下补齐内部写通道、内核修订 CAS、旧读归档与不变量测试，不引入第二份可独立修改的当前模型。
 
-**当前范围（2026-11-09/10）：Slice 1 已完成；Slice 2A 已完成（基础写入器）；Slice 2B 识别采纳已接入服务端开关（默认 legacy，本地单测 + 隔离一次性库证据；真实 Neo4j E2E 待下一轮）。** 数据登记接入与 Slice 3–5 仍只给出目标、非目标、验收和迁移边界。
+**当前范围（2026-11-09/10）：Slice 1 已完成；Slice 2A 已完成（基础写入器）；Slice 2B 识别采纳已接入服务端开关（默认 legacy）；Slice 2C 已在真实隔离 Neo4j + 一次性 PostgreSQL 上完成 E2E（5/5），并确认“从 active-published 同时新建 draft”的并发边界待 Slice 3 收紧。** 数据登记接入与 Slice 3–5 仍只给出目标、非目标、验收和迁移边界。
 
 **依据：**
 1. `docs/superpowers/specs/2026-10-21-ontology-first-database-design.md` §3–§5
@@ -18,7 +18,7 @@
 | 切片 | 目标 | 状态 |
 | --- | --- | --- |
 | Slice 1 | `workspaceActive` 契约（内核目录 + semantic catalog + 宿主 + 前端消费方） | ✅ Slice 1a/1b 已实现（本地验证） |
-| Slice 2 | 内部模型变更 kernel-first 写入 | 🟡 2A 内部写入器 + ADR 0019；2B 识别采纳已接入服务端开关（默认 legacy，单测 + 隔离 PG 证据；Neo4j E2E 待下一轮）；登记待接入 |
+| Slice 2 | 内部模型变更 kernel-first 写入 | 🟡 2A 内部写入器 + ADR 0019；2B 识别采纳已接入服务端开关（默认 legacy）；2C 真实隔离 Neo4j + 一次性 PG E2E 5/5；active-published 并发新建 draft 边界待 Slice 3；登记待接入 |
 | Slice 3 | 内核修订与登记/采纳 CAS 统一 | ⏳ 未开始 |
 | Slice 4 | 旧读归档（archive-only）与消费方清零 | ⏳ 未开始 |
 | Slice 5 | 权威矩阵与跨界面不变量测试 | ⏳ 未开始 |
@@ -149,7 +149,14 @@
 - `backend/src/app.ts`：`METAONTOOS_RECOGNITION_ADOPTION_CHANNEL` 缺省/空/`legacy` → 旧执行器；仅 `kernel-first` → 新执行器；其他值启动失败。浏览器不能控制。
 - 回滚：关闭 flag 回 legacy；已写 `auto-*` draft/operation marker/adoption receipt 不删除、不发布。
 - 验证记录：`docs/verification/2026-11-09-phase5-slice2b-kernel-first-adoption.md`（typecheck 0 error、专项单测 14/14、写入器 11/11、平台 67/67、既有采纳 6/6 + 通道/链接 3 skip、隔离一次性库 1/1）。
-- 未验证：真实 Neo4j 的 CAS/并发与跨存储恢复；下一轮用隔离 namespace + 一次性库补 E2E。
+- 未验证（2B 当时）：真实 Neo4j 的 CAS/并发与跨存储恢复；**已由 Slice 2C 补齐，见下方**。
+
+**Slice 2C：隔离 Neo4j + 一次性 PostgreSQL E2E（本轮已完成）**
+
+- 新增 `backend/tests/recognition-kernel-first-adoption-channel.test.ts`：真实隔离 Neo4j namespace（非 `metaontoos_local`）+ `.local/scratch-db2.mjs` 一次性库；通过 `OntologyKernelService.execute` / `KernelFirstRecognitionAdoption` 走生产链路。
+- 覆盖：主采纳（唯一 `auto-kf-*` draft、active 不变、PG 无 snapshot/intents/objects、receipt 含 kernel 指针）、同 operationId 重放、不同 payload `OPERATION_CONFLICT`、唯一 draft head 上并发不同 operationId 单赢家、publish/activate 插入导致 `REVISION_CONFLICT` 且 active 不被采纳覆盖、PG applied 失败后同 operationId 从内核 marker 恢复且 `sections.source` 无损。
+- 真实结果：E2E **5/5**；typecheck 0；legacy 采纳 + 2B 单测 + 写入器 **31/31**；kernel platform **67/67**。记录：`docs/verification/2026-11-10-phase5-slice2c-kernel-first-adoption-e2e.md`。
+- **已确认边界**：两个采纳同时从 active-published head 新建版本（无既有 `auto-*` draft、operationId 不同）时，按 operationId 派生的两个 `auto-kf-*` version 各自以 `expectedRevision=0` 通过 `(modelId,version)` CAS，探针实测两个都提交并产生两个 draft；随后 head 会 `INTERNAL_DRAFT_AMBIGUOUS`。本轮并发“单赢家”断言只覆盖唯一 draft head 的稳定态；修复留 Slice 3（workspace 级固定 target 或内核“无其他 draft”唯一性前置条件），未改生产语义。
 
 **数据登记：下一轮**
 
