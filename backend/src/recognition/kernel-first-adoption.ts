@@ -1,0 +1,187 @@
+import {createHash} from 'node:crypto';
+import type {RuntimeConfig} from '../config.ts';
+import {DomainError,type OntologyModel} from '../ontology/domain.ts';
+import {KernelError,StoreOutcomeUnknown,type AdoptRecognitionCandidatesPayload,type Authorizer,type ModelDefinition,type Receipt,type RecognitionAdoptionExecutor} from '../ontology-kernel/contracts.ts';
+import {createInternalModelWriter,type InternalModelHead} from '../ontology-kernel/internal-model-writer.ts';
+import {projectOntologyModel} from '../ontology-kernel/model-projection.ts';
+import {identifier} from '../ontology-kernel/validation.ts';
+import {OntologyRepository} from '../ontology/repository.ts';
+import {fingerprint} from './domain.ts';
+import {RecognitionRepository} from './repository.ts';
+import type {
+  CommittedInternalOperation,
+  KernelAdoptionReceipt,
+  KernelInternalWriterPort,
+  RecognitionAdoptionPlan,
+  RecognitionAdoptionReadStore,
+  RecognitionAdoptionWriteStore,
+} from './kernel-adoption-contracts.ts';
+
+/**
+ * Phase 5 Slice 2B: kernel-first recognition adoption.
+ *
+ * Order of operations:
+ * 1. resolve an already-applied PostgreSQL receipt (fast idempotent replay);
+ * 2. resolve a kernel `saveModel` operation this adoption already committed (PG applied failed);
+ * 3. check the reviewed active revision and the current kernel head (read-only);
+ * 4. read task/candidates/sources from PostgreSQL read-only and compute the next model;
+ * 5. re-read the head and require it to equal the planning baseline;
+ * 6. commit one `auto-*` draft through `InternalModelWriter` (kernel owns CAS + operation marker);
+ * 7. only after `committed`, write the immutable adoption receipt and advance the task in PostgreSQL.
+ *
+ * It never writes the PostgreSQL model snapshot or `model_sync_intents`, never flushes the outbox and
+ * never publishes. PostgreSQL keeps the business receipt (operationId, kernel version/revision/digest
+ * and receipt); the kernel remains the only model authority.
+ *
+ * The channel is selected by server-side environment only. Browser input cannot choose it; the
+ * default is `legacy`, where the existing `RecognitionKernelAdoption` is used unchanged.
+ */
+export const RECOGNITION_ADOPTION_CHANNEL_ENV='METAONTOOS_RECOGNITION_ADOPTION_CHANNEL';
+export type RecognitionAdoptionChannel='legacy'|'kernel-first';
+
+/** Server-owned feature flag. Absent/empty keeps the legacy outbox channel. */
+export function recognitionAdoptionChannel(environment:NodeJS.ProcessEnv=process.env):RecognitionAdoptionChannel{
+  const value=environment[RECOGNITION_ADOPTION_CHANNEL_ENV];
+  if(value===undefined||value==='')return 'legacy';
+  if(value==='legacy'||value==='kernel-first')return value;
+  throw new Error('Private recognition adoption channel configuration invalid.');
+}
+
+/** Deterministic, URL-safe version for a new internal draft started from an active published head. */
+export function kernelAdoptionDraftVersion(operationId:string):string{
+  return 'auto-kf-'+createHash('sha256').update(operationId).digest('hex').slice(0,24);
+}
+
+/**
+ * Server-trusted authorizer for the internal writer. The adoption command already passed host
+ * authentication, `model:write` authorization and the post-execution recheck; this gate only proves
+ * the writer is acting for that same principal and cannot be reached with a browser-supplied actor.
+ */
+function internalWriterAuthorizer(principalId:string):Authorizer{
+  return async request=>{
+    if(request.principalId!==principalId||!['model:read','model:write'].includes(request.action))throw new KernelError('FORBIDDEN','Internal writer identity mismatch');
+    return {revision:'internal'};
+  };
+}
+
+/**
+ * Re-project the adopted workbench model while preserving every unedited `sections` partition.
+ * `sections.source`/`sections.snapshot` come from the new projection; other partitions are carried
+ * over verbatim from the head definition so an internal write cannot silently drop them.
+ */
+export function projectAdoptionDefinition(input:{model:OntologyModel;workspaceId:string;version:string;base:ModelDefinition;workspaceRevision:number;adoptedAt:string}):ModelDefinition{
+  const projected=projectOntologyModel(input.model,{modelId:input.workspaceId,version:input.version},{revision:input.workspaceRevision,updatedAt:input.adoptedAt});
+  const extra=Object.fromEntries(Object.entries(input.base.sections??{}).filter(([key])=>key!=='source'&&key!=='snapshot'));
+  return Object.keys(extra).length?{...projected,sections:{...extra,...projected.sections}}:projected;
+}
+
+/** Stable command-level codes from the legacy executor: they become kernel `rejected` results. */
+const stableDomainCodes=new Set([
+  'CANDIDATE_NOT_FOUND','INVALID_CANDIDATE','TASK_STATE','OPERATION_CONFLICT','MODEL_DEFINITION_INVALID',
+  'LINK_INVALID','LINK_TYPE_MISMATCH','LINK_TYPE_UNSUPPORTED','LINK_REQUIRED_MAPPING','LINK_BINDING_CONFLICT',
+  'LINK_SOURCE_UNAVAILABLE','LINK_SOURCE_CHANGED','LINK_IDENTITY_INVALID','LINK_REQUIRED_VALUE','LINK_DEPENDENCY_REVIEW',
+  'SOURCE_REGISTRATION_REQUIRED','ENGINE_RESULT_INVALID','CANDIDATE_CONFLICT','REVIEW_CHANGED',
+]);
+
+type ProductionDeps={
+  ontology?:OntologyRepository;
+  writer?:(principalId:string)=>KernelInternalWriterPort;
+  reader?:RecognitionAdoptionReadStore;
+  records?:RecognitionAdoptionWriteStore;
+};
+
+/** Adapts the repository methods to the executor ports; both stay workspace-scoped server-side. */
+class RepositoryAdoptionStore implements RecognitionAdoptionReadStore,RecognitionAdoptionWriteStore{
+  constructor(private readonly repository:RecognitionRepository){}
+  findApplied(input:{taskId:string;operationId:string}){return this.repository.findKernelAdoption(input);}
+  plan(input:{operationId:string;payload:AdoptRecognitionCandidatesPayload;base:InternalModelHead}){return this.repository.planKernelAdoption(input);}
+  recover(input:{operationId:string;payload:AdoptRecognitionCandidatesPayload;committed:CommittedInternalOperation}){return this.repository.recoverKernelAdoption(input);}
+  recordApplied(input:{operationId:string;payloadHash:string;plan:RecognitionAdoptionPlan;kernel:KernelAdoptionReceipt}){return this.repository.recordKernelAdoption(input);}
+}
+
+export class KernelFirstRecognitionAdoption implements RecognitionAdoptionExecutor{
+  private readonly ontology:OntologyRepository;private readonly ownsOntology:boolean;
+  private readonly writer:(principalId:string)=>KernelInternalWriterPort;
+  private readonly reader:RecognitionAdoptionReadStore;private readonly records:RecognitionAdoptionWriteStore;
+  constructor(private readonly config:RuntimeConfig,deps:ProductionDeps={}){
+    this.ontology=deps.ontology??new OntologyRepository(config);
+    this.ownsOntology=deps.ontology===undefined;
+    const store=deps.reader&&deps.records?null:new RepositoryAdoptionStore(new RecognitionRepository(this.ontology));
+    this.reader=deps.reader??store!;
+    this.records=deps.records??store!;
+    this.writer=deps.writer??(principalId=>{
+      if(!config.ontologyKernel)throw new KernelError('MODEL_NOT_ACTIVE','Semantic kernel is not configured');
+      return createInternalModelWriter(config,internalWriterAuthorizer(principalId),{principalId});
+    });
+  }
+
+  async adopt(input:{workspaceId:string;principalId:string;operationId:string;payload:AdoptRecognitionCandidatesPayload}):Promise<{receipt:Receipt}>{
+    const payload=structuredClone(input.payload);
+    identifier(input.workspaceId);identifier(input.principalId);identifier(input.operationId);
+    if(!payload||typeof payload!=='object')throw new KernelError('INVALID_CANDIDATE','Adoption payload is invalid');
+    // One workspace exposes one model to this channel; multi-model workspaces are not guessable.
+    if(input.workspaceId!==this.config.workspaceId||payload.modelId!==input.workspaceId)throw new KernelError('MODEL_NOT_ACTIVE','Workspace has no active model');
+    const writer=this.writer(input.principalId),payloadHash=fingerprint({taskId:payload.taskId,candidates:payload.candidates});
+    try{
+      const prior=await this.reader.findApplied({taskId:payload.taskId,operationId:input.operationId});
+      if(prior){
+        if(prior.payloadHash!==payloadHash)throw new KernelError('OPERATION_CONFLICT','Operation id was used for different candidates');
+        return {receipt:prior.receipt};
+      }
+      // The kernel may already hold this operation from a previous attempt whose PostgreSQL receipt
+      // write failed. Read it back instead of recomputing (which would double-apply) or re-writing.
+      const committed=await writer.committedOperation({workspaceId:input.workspaceId,operationId:input.operationId,modelId:payload.modelId,principalId:input.principalId});
+      if(committed){
+        let recovered:RecognitionAdoptionPlan;
+        try{recovered=await this.reader.recover({operationId:input.operationId,payload,committed});}
+        catch(error){
+          if(error instanceof KernelError)throw error;
+          // The kernel write exists, so a local reconstruction failure is an unknown outcome, never a rejection.
+          throw new StoreOutcomeUnknown();
+        }
+        return this.recordApplied(input.operationId,recovered,{version:committed.version,revision:committed.revision,digest:committed.digest,receipt:committed.receipt});
+      }
+      // Legacy parity: the reviewed active revision must not have moved while the user was reviewing.
+      const active=await writer.active({workspaceId:input.workspaceId,modelId:payload.modelId});
+      if(!active)throw new KernelError('MODEL_NOT_ACTIVE','Workspace has no active model');
+      if(active.modelId!==payload.modelId)throw new KernelError('MODEL_NOT_ACTIVE','Workspace has no active model');
+      if(active.revision!==payload.expectedModelRevision)throw new KernelError('REVISION_CONFLICT','Active model revision changed',active.revision);
+      const head=await writer.head({workspaceId:input.workspaceId,modelId:payload.modelId});
+      if(head.modelId!==payload.modelId)throw new KernelError('MODEL_NOT_ACTIVE','Workspace has no active model');
+      // Read-only plan: task/candidates/sources plus the pure adoption/link validators. Nothing is written.
+      const plan=await this.reader.plan({operationId:input.operationId,payload,base:head});
+      // A concurrent internal write or publish invalidates the baseline the plan was computed from.
+      const verified=await writer.head({workspaceId:input.workspaceId,modelId:payload.modelId});
+      if(verified.source!==head.source||verified.version!==head.version||verified.revision!==head.revision||verified.digest!==head.digest)throw new KernelError('REVISION_CONFLICT','Model head changed while planning the adoption',verified.revision);
+      const version=head.source==='internal-draft'?head.version:kernelAdoptionDraftVersion(input.operationId);
+      const expectedRevision=head.source==='internal-draft'?head.revision:0;
+      const definition=projectAdoptionDefinition({model:plan.model,workspaceId:input.workspaceId,version,base:head.definition,workspaceRevision:plan.workspaceRevision,adoptedAt:plan.adoptedAt});
+      const result=await writer.saveInternalDraft({workspaceId:input.workspaceId,modelId:payload.modelId,operationId:input.operationId,expectedRevision,definition});
+      if(result.state==='conflict')throw new KernelError(result.code,'Kernel model revision changed',result.actualRevision);
+      if(result.state==='rejected')throw new KernelError(result.code,'Kernel rejected the internal draft');
+      if(result.state==='unknown')throw new StoreOutcomeUnknown();
+      return await this.recordApplied(input.operationId,plan,{version:result.version,revision:result.revision,digest:result.digest,receipt:{kind:'adoptRecognitionCandidates',entityId:payload.taskId,revision:result.revision}});
+    }catch(error){
+      // Known adoption rejections travel as kernel rejections (stable command codes), not HTTP failures.
+      if(error instanceof DomainError&&stableDomainCodes.has(error.code))throw new KernelError(error.code,error.message);
+      throw error;
+    }
+  }
+
+  /**
+   * PostgreSQL bookkeeping happens strictly after kernel commit. Any failure here must not be
+   * reported as a rejection: the command outcome is unknown and the same operationId can reconcile
+   * from the kernel operation marker without a second write.
+   */
+  private async recordApplied(operationId:string,plan:RecognitionAdoptionPlan,kernel:KernelAdoptionReceipt):Promise<{receipt:Receipt}>{
+    try{
+      return await this.records.recordApplied({operationId,payloadHash:plan.payloadHash,plan,kernel});
+    }catch(error){
+      if(error instanceof StoreOutcomeUnknown)throw error;
+      throw new StoreOutcomeUnknown();
+    }
+  }
+
+  /** Closes the dedicated system repository; an injected repository belongs to the caller. */
+  async close():Promise<void>{if(this.ownsOntology)await this.ontology.close();}
+}

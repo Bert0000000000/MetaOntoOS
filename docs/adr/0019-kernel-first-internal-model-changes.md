@@ -1,6 +1,6 @@
 # ADR 0019：内部模型变更的 kernel-first 写入
 
-日期：2026-11-09。状态：**已决定；Slice 2A 基础写入器已在本分支实现（本地单测，未接入识别采纳/登记，未发布）。**
+日期：2026-11-09。状态：**已决定；Slice 2A 基础写入器已实现；Slice 2B 识别采纳已接入服务端开关（默认 legacy，本地单测 + 隔离一次性库证据；真实 Neo4j E2E 待下一轮）。登记接入未开始；未发布。**
 
 ## 背景
 
@@ -92,9 +92,9 @@ head 同时返回 `version / revision / digest / definition`。调用方必须�
 - 发布仍是显式 `publishModel` 命令，需要 `model:publish` 授权；
 - “已写入内核 draft”是产品文案的准确边界，不能写成“已生效”。
 
-### 6. Slice 2A 的范围与边界
+### 6. Slice 2A 的范围与边界（已完成）
 
-本轮只实现基础抽象：
+Slice 2A 只实现基础抽象（Slice 2B 的接入见 §7）：
 
 - `backend/src/ontology-kernel/internal-model-writer.ts`：`InternalModelWriter.saveInternalDraft` 与只读 `head`；
 - 使用 `KernelStore` + `OntologyKernelService` + 可信服务端 `Authorizer`，不经过 HTTP，不接受浏览器传入的 actor/authorizer；
@@ -102,9 +102,72 @@ head 同时返回 `version / revision / digest / definition`。调用方必须�
 - 识别采纳 `RecognitionKernelAdoption.adopt` 行为不变，仍走 PG outbox；不新增默认开启的开关；
 - 真实库、真实 Neo4j、调用方接入和跨存储对账留到 Slice 2B。
 
-### 7. 调用方迁移顺序与回滚
+### 7. Slice 2B：识别采纳接入（服务端开关，默认 legacy）
 
-迁移顺序（Slice 2B 起）：
+实现位于 `backend/src/recognition/kernel-first-adoption.ts`（执行器）与
+`backend/src/recognition/kernel-adoption-contracts.ts`（端口）；生产 PostgreSQL 读写通过
+`RecognitionRepository` 的 `planKernelAdoption / findKernelAdoption / recoverKernelAdoption /
+recordKernelAdoption`，并使用 `OntologyRepository` 新增的只读/写入事务边界。
+
+#### 7.1 通道选择
+
+- 服务端环境变量 `METAONTOOS_RECOGNITION_ADOPTION_CHANNEL`：
+  - 缺省、空串或 `legacy` → 现有 `RecognitionKernelAdoption`（PG outbox → `flushModelSync`），行为不变；
+  - 仅显式 `kernel-first` → `KernelFirstRecognitionAdoption`；
+  - 其他值 → 应用启动即失败（不静默回退）。
+- 浏览器请求、命令 payload 和工作台均不能选择通道；`app.ts` 只在服务端装配时读取一次。
+
+#### 7.2 顺序与幂等
+
+1. **PG 已 applied**：按 `(taskId, operationId)` 查 `recognition_adoptions`。命中且决策 hash 相同 →
+   直接返回原 receipt，不触内核；hash 不同 → `OPERATION_CONFLICT`。
+2. **内核已 committed、PG 未 applied**：按同一 operationId 读内核 `saveModel` operation marker。
+   命中 → 只读重建业务回执并补写 PG applied，**不二次写内核**。marker 属于其他 principal 或
+   其他命令 → `FORBIDDEN` / `OPERATION_CONFLICT`；无法唯一定位已提交修订 → `RECONCILIATION_REQUIRED`。
+3. **active 基线**：读取 active published 记录，保留 legacy 语义：无 active、`modelId` 不匹配 →
+   `MODEL_NOT_ACTIVE`；active revision 与 `payload.expectedModelRevision` 不同 → `REVISION_CONFLICT`
+   （带 `actualRevision`）。
+4. **只读 head**：`InternalModelWriter.head` 解析唯一 `auto-*` draft（优先）或 active published。
+5. **只读计划**：在 `withRecognitionPlanTransaction` 内读取 task/candidates/sources，复用
+   `kernelAdoptionSelections`、`adoptRecognitionCandidates`、`captureLocalSources`、
+   `ensureFileBindings`、`validateLinkedData`；`adoptedAt = task.updatedAt`，使同一 operationId 重放
+   可复现相同内核命令 digest。该事务不引导工作区、不锁行、不读 PG 快照/内核、不写任何表。
+6. **head 复核**：写入前再次 `head`，逐项比较 `source/version/revision/digest`；变化 →
+   `REVISION_CONFLICT`，任务保留原状、可重试。
+7. **目标版本**：已有唯一 draft → 复用 `version`，`expectedRevision = draft.revision`；active
+   published → 新建 `auto-kf-<sha256(operationId) 前 24 位>`，`expectedRevision = 0`。
+8. **内核提交**：`saveInternalDraft({operationId: 采纳命令 operationId, expectedRevision, definition})`；
+   `sections.source` 与未编辑 sections 原样保留（投影只替换 `source`/`snapshot`，其余 sections 从
+   head 定义合并）。只接受 `committed`；`conflict` → `REVISION_CONFLICT`/`OPERATION_CONFLICT`，
+   `rejected` → 稳定拒绝码，`unknown` → 命令结果 `unknown`。
+9. **PG applied**：仅 committed 后在 `withRecognitionRecordTransaction` 内写 immutable
+   `recognition_adoptions`（含 `kernel.version/revision/digest/receipt`，**不含模型内容**）并推进任务
+   workflow（step 4 / completed / adoptedCandidateIds），锁 workspace 后再锁 task。
+   任何 PG 失败 → 命令结果 `unknown`；同 operationId 重放走第 2 步恢复。
+
+不写 `workspaces.snapshot`、不写 `model_sync_intents`、不 flush、不 publish；PG 不保存第二份模型内容。
+
+#### 7.3 head 变化与并发
+
+- 同一 head 上的两个并发采纳：后写者因 `expectedRevision` CAS 得到 `REVISION_CONFLICT`，不产生修订；
+  若二者使用同一 operationId，内核 operation marker 使后者返回原 receipt（不产生第二修订）。
+- 与用户 `publishModel`/`activateModel` 并发：head 复核或内核 CAS 返回冲突；active 指针只由显式
+  发布命令移动，采纳不会静默覆盖。
+- PG task 状态在计划后被其他操作改变：PG applied 仍会记录（内核已提交）；任务推进读取最新行并合并
+  `adoptedCandidateIds`，不覆盖并发字段。
+
+#### 7.4 回滚
+
+- 关闭 / 移除 `METAONTOOS_RECOGNITION_ADOPTION_CHANNEL`（或设为 `legacy`）即回到旧 outbox 路径；
+  不需要数据迁移。
+- 已写入的 `auto-*` draft、内核 operation marker、`recognition_adoptions` receipt **不删除、不发布**；
+  未发布的 draft 不影响 active/`workspaceActive`，仍可由显式 `publishModel` 决定去留。
+- 回滚前对账：PG 没有 applied 的 operationId 会用内核 marker 在读路径恢复；`RECONCILIATION_REQUIRED`
+  表示无法唯一识别已提交修订，需要人工核对内核目录，不得直接重放。
+
+### 8. 调用方迁移顺序与回滚
+
+迁移顺序：
 
 1. **识别采纳**：在默认关闭的 feature flag 后，把 `RecognitionKernelAdoption` 的写入从 PG outbox 切到 `InternalModelWriter`；flag 关闭时保持现有行为。PG 只记录采纳业务结果与 applied receipt。
 2. **数据登记**：登记上下文改为只读内核 head；提交时先用 writer 写内核 draft，成功后才记录 applied。
@@ -117,7 +180,7 @@ head 同时返回 `version / revision / digest / definition`。调用方必须�
 - 回滚前先对账 `pending/unknown` 业务记录与内核 receipt；确认已 committed 的补记 applied，未 committed 的保留可重试状态。
 - 不新增 PG 表、不做跨库事务；本轮无迁移文件。
 
-### 8. 验证
+### 9. 验证
 
 Slice 2A 本地单测（fake store/authorizer，不连接真实库）覆盖：
 
@@ -129,14 +192,32 @@ Slice 2A 本地单测（fake store/authorizer，不连接真实库）覆盖：
 - 非 `auto-*` 版本、workspace/model 不一致 → 拒绝；
 - 模块不依赖 `OntologyRepository`、`postgres`、`model_sync_intents` 或发布命令。
 
-未验证：真实 Neo4j 上的 CAS/并发、PG applied 对账、识别采纳/登记接入、生产启用。这些属于 Slice 2B。
+Slice 2B 本地单测（fake writer/read store/record store）覆盖：
+
+- committed → PG applied，且 applied 在 `save` 之后；
+- 内核 conflict/rejected/unknown → 不写 applied；
+- PG applied 失败 → 命令 `unknown`；同 operationId 重放只读内核 marker 并补写 applied，不二次写内核；
+- 已 applied 的 operationId 重放直接返回 receipt，不触内核；
+- 同 operationId 不同候选 → `OPERATION_CONFLICT`；
+- head 在计划后变化 → `REVISION_CONFLICT`；active revision 变化在计划前 → `REVISION_CONFLICT`；
+- 已有 draft 追加使用 `expectedRevision=draft.revision`；active 新建使用 `auto-kf-*` + `expectedRevision=0`；
+- `sections.source` 与未编辑 sections 保留；
+- 执行器不依赖 snapshot/outbox/publish 代码路径。
+
+Slice 2B 隔离一次性库证据（`recognition-kernel-first-adoption-db.test.ts`）：
+
+- 计划阶段不改 `workspaces.snapshot/revision`、不写 `objects`/`model_sync_intents`/`recognition_adoptions`；
+- applied 只写 immutable adoption receipt（含 kernel receipt，不含模型内容）与 task；
+- 重复记录幂等（adoption 1 行、task 不重复推进）；不同 hash → `OPERATION_CONFLICT`。
+
+未验证：真实 Neo4j 上的 CAS/并发与跨存储恢复、数据登记接入、生产启用。Neo4j 隔离 E2E 见验证记录。
 
 ## 后果
 
 - 内部模型变更有了与用户建模命令相同的内核事务、幂等键和冲突语义，不再有“PG 已变、内核未变”的静默窗口。
 - 调用方必须显式处理 head、expectedRevision、operationId 和四类结果；不能再把入队当成功。
 - PG 业务记录与内核 receipt 的差异成为可核对的运维事实，而不是需要猜测的同步延迟。
-- 在 Slice 2B 接入前，生产行为保持不变；本 ADR 不宣称内部写通道已经切换。
+- Slice 2B 后识别采纳可在服务端开关后走新通道；默认仍是 legacy，因此本 ADR 不宣称生产已经切换。
 
 ## 依据
 

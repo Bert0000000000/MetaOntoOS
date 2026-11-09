@@ -4,7 +4,7 @@
 
 **Architecture:** 内核（Neo4j）仍是模型与对象/关系的唯一权威；目录契约显式区分 `activeInModel`（按 `modelId` 的 active 指针）与 `workspaceActive`（绑定工作区的当前模型）。后续切片在同一权威下补齐内部写通道、内核修订 CAS、旧读归档与不变量测试，不引入第二份可独立修改的当前模型。
 
-**当前范围（2026-11-09/10）：Slice 1 已完成；Slice 2A 已完成（基础写入器，未接入调用方）。** Slice 2B–5 只给出目标、非目标、验收和迁移边界。
+**当前范围（2026-11-09/10）：Slice 1 已完成；Slice 2A 已完成（基础写入器）；Slice 2B 识别采纳已接入服务端开关（默认 legacy，本地单测 + 隔离一次性库证据；真实 Neo4j E2E 待下一轮）。** 数据登记接入与 Slice 3–5 仍只给出目标、非目标、验收和迁移边界。
 
 **依据：**
 1. `docs/superpowers/specs/2026-10-21-ontology-first-database-design.md` §3–§5
@@ -18,7 +18,7 @@
 | 切片 | 目标 | 状态 |
 | --- | --- | --- |
 | Slice 1 | `workspaceActive` 契约（内核目录 + semantic catalog + 宿主 + 前端消费方） | ✅ Slice 1a/1b 已实现（本地验证） |
-| Slice 2 | 内部模型变更 kernel-first 写入 | 🟡 2A 内部写入器 + ADR 0019 已实现（本地单测，未接入调用方）；2B 待接入识别采纳/登记 |
+| Slice 2 | 内部模型变更 kernel-first 写入 | 🟡 2A 内部写入器 + ADR 0019；2B 识别采纳已接入服务端开关（默认 legacy，单测 + 隔离 PG 证据；Neo4j E2E 待下一轮）；登记待接入 |
 | Slice 3 | 内核修订与登记/采纳 CAS 统一 | ⏳ 未开始 |
 | Slice 4 | 旧读归档（archive-only）与消费方清零 | ⏳ 未开始 |
 | Slice 5 | 权威矩阵与跨界面不变量测试 | ⏳ 未开始 |
@@ -134,10 +134,26 @@
 - **未接入**：`RecognitionKernelAdoption.adopt`、`OntologyRepository.writeModel/flushModelSync`、数据登记均未改；生产行为不变。
 - **验证记录**：`docs/verification/2026-11-09-phase5-slice2a-internal-model-writer.md`（typecheck 0 error、专项 9/9、平台 65/65、采纳相关 8/8 + 6/6）。
 
-### Slice 2B：接入识别采纳与登记（下一轮）
+### Slice 2B：接入识别采纳与登记
 
-1. 识别采纳：在默认关闭的 feature flag 后，将 outbox 写入改为 `head → saveInternalDraft → PG 业务记录 applied`；flag 关闭保持 legacy。
-2. 数据登记：登记上下文改用只读内核 head（内核 revision/digest），提交走 writer；PG 只保留业务记录与 receipt。
+**识别采纳：已实现（服务端 flag，默认 legacy；本轮）**
+
+- `backend/src/recognition/kernel-first-adoption.ts`
+  - `KernelFirstRecognitionAdoption`：PG 已 applied 重放 → 内核 operation marker 恢复 → active/head 校验 → 只读计划 → head 复核 → `saveInternalDraft` → committed 后 PG applied。
+  - 目标版本：已有唯一 `auto-*` draft 追加（`expectedRevision=draft.revision`）；active published 新建 `auto-kf-<sha256(operationId)>`（`expectedRevision=0`）。
+  - `sections.source` 与未编辑 sections 保留；不写 snapshot/outbox，不 publish。
+- `backend/src/recognition/kernel-adoption-contracts.ts`：执行器与 PG 仓储之间的端口。
+- `backend/src/recognition/repository.ts`：`planKernelAdoption / findKernelAdoption / recoverKernelAdoption / recordKernelAdoption`。
+- `backend/src/ontology/repository.ts`：`withRecognitionPlanTransaction`（无引导/无锁/无快照的内核只读规划）与 `withRecognitionRecordTransaction`（仅写 receipt/task）。
+- `backend/src/ontology-kernel/internal-model-writer.ts`：新增 `active`（active 指针只读）与 `committedOperation`（按 operation marker 的 command digest 在目录中唯一定位已提交修订）。
+- `backend/src/app.ts`：`METAONTOOS_RECOGNITION_ADOPTION_CHANNEL` 缺省/空/`legacy` → 旧执行器；仅 `kernel-first` → 新执行器；其他值启动失败。浏览器不能控制。
+- 回滚：关闭 flag 回 legacy；已写 `auto-*` draft/operation marker/adoption receipt 不删除、不发布。
+- 验证记录：`docs/verification/2026-11-09-phase5-slice2b-kernel-first-adoption.md`（typecheck 0 error、专项单测 14/14、写入器 11/11、平台 67/67、既有采纳 6/6 + 通道/链接 3 skip、隔离一次性库 1/1）。
+- 未验证：真实 Neo4j 的 CAS/并发与跨存储恢复；下一轮用隔离 namespace + 一次性库补 E2E。
+
+**数据登记：下一轮**
+
+2. 登记上下文改用只读内核 head（内核 revision/digest），提交走 writer；PG 只保留业务记录与 receipt。
 3. 失败/未知：按 ADR 0019 的 `pending/conflict/failed/unknown` 与 operationId 对账；不为同一逻辑变更换新 key。
 4. 迁移完成后旧 `writeModel`/`flushModelSync` 只作归档/兼容，不在同一变更上双写。
 

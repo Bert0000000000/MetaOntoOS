@@ -456,6 +456,42 @@ export class OntologyRepository {
   }
   /** Recognition shares the authorization and workspace lock of every model mutation. */
   withRecognitionTransaction<T>(fn:(tx:Tx,snapshot:OntologySnapshot,scope:RuntimeConfig)=>Promise<T>,action:'read'|'write'='write',dataAction:'read'|'write'='read'):Promise<T>{return this.transaction(async(tx,snapshot)=>{if(this.authorize){await requireFullDataAccess(tx,this.config);if(dataAction==='write')await requireFullDataAccess(tx,this.config,'write');}return fn(tx,snapshot,this.config);},action);}
+  /**
+   * Read-only recognition planning transaction.
+   *
+   * Kernel-first adoption must read the task/candidates/sources without bootstrapping a workspace,
+   * locking the workspace row, reading the legacy snapshot or enqueueing any mirror intent. This
+   * opens an authorized, workspace-scoped transaction that only exposes the PostgreSQL revision
+   * (business metadata) and the caller's read scope. It writes nothing.
+   */
+  withRecognitionPlanTransaction<T>(fn:(tx:Tx,scope:RuntimeConfig,workspaceRevision:number)=>Promise<T>):Promise<T>{
+    return this.db.transaction(async tx=>{
+      await tx.execute(sql`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true)`);
+      await this.authorize?.(tx,'read',this.config);
+      if(this.authorize)await requireFullDataAccess(tx,this.config);
+      const [row]=await tx.execute(sql`select revision from metaontoos_ontology.workspaces where id=${this.config.workspaceId}`) as unknown as {revision:string|number}[];
+      if(!row)throw new DomainError('当前操作员无权访问此工作区。',403,'FORBIDDEN');
+      return fn(tx,this.config,Number(row.revision));
+    });
+  }
+  /**
+   * Write transaction for kernel-first recognition bookkeeping (adoption receipt + task advance).
+   *
+   * The kernel is already committed when this runs, so it deliberately does not read the kernel or
+   * the legacy snapshot and does not enqueue/flush `model_sync_intents`. It takes the workspace lock
+   * before the task row so it cannot interleave with a legacy model write, and it never writes
+   * `workspaces.snapshot`.
+   */
+  withRecognitionRecordTransaction<T>(fn:(tx:Tx,scope:RuntimeConfig,workspaceRevision:number)=>Promise<T>):Promise<T>{
+    return this.db.transaction(async tx=>{
+      await tx.execute(sql`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true)`);
+      await this.authorize?.(tx,'write',this.config);
+      if(this.authorize){await requireFullDataAccess(tx,this.config);await requireFullDataAccess(tx,this.config,'write');}
+      const [row]=await tx.execute(sql`select revision from metaontoos_ontology.workspaces where id=${this.config.workspaceId} for update`) as unknown as {revision:string|number}[];
+      if(!row)throw new DomainError('当前操作员无权访问此工作区。',403,'FORBIDDEN');
+      return fn(tx,this.config,Number(row.revision));
+    });
+  }
   /** Reader and all scan callbacks are confined to this authorized workspace transaction. */
   withBoundObjectReader<T>(selection:BoundSelection,consume:(reader:BoundObjectReader,tx:Tx,snapshot:OntologySnapshot)=>Promise<T>):Promise<T>{
     const captured=structuredClone(selection);

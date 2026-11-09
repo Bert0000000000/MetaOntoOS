@@ -41,6 +41,19 @@ export type InternalDraftResult=
   |{state:'rejected';operationId:string;modelId:string;version?:string;digest?:string;expectedRevision?:number;code:string}
   |{state:'unknown';operationId:string;modelId:string;version:string;digest:string;expectedRevision:number;reconciliationRequired:true};
 
+/** Published active pointer plus the immutable revision it names. */
+export type InternalActiveModel={modelId:string;version:string;revision:number;digest:string};
+
+/**
+ * A `saveModel` operation marker written by this writer under the caller's operationId. The exact
+ * revision is read from kernel history (not recomputed), so a caller that lost its PostgreSQL write
+ * after a successful commit can recover version/revision/digest/definition without a second write.
+ */
+export type InternalCommittedOperation={
+  operationId:string;principalId:string;receipt:Receipt;commandDigest:string;
+  version:string;revision:number;digest:string;definition:ModelDefinition;
+};
+
 function unsafeOperationId(input:unknown):string{
   return input&&typeof input==='object'&&typeof (input as {operationId?:unknown}).operationId==='string'?(input as {operationId:string}).operationId:'';
 }
@@ -104,6 +117,75 @@ export class InternalModelWriter{
     if(result.state==='conflict')return {state:'conflict',operationId:result.operationId,modelId:input.modelId,version:definition.version,digest,expectedRevision:input.expectedRevision,code:result.code,...(result.actualRevision===undefined?{}:{actualRevision:result.actualRevision})};
     if(result.state==='rejected')return {state:'rejected',operationId:result.operationId,modelId:input.modelId,version:definition.version,digest,expectedRevision:input.expectedRevision,code:result.code};
     return {state:'unknown',operationId:result.operationId,modelId:input.modelId,version:definition.version,digest,expectedRevision:input.expectedRevision,reconciliationRequired:true};
+  }
+
+  /**
+   * Read-only published active pointer. Recognition adoption keeps the legacy guard that the active
+   * revision named by the reviewed command has not moved; the draft head is resolved separately.
+   */
+  async active(input:{workspaceId:string;modelId:string}):Promise<InternalActiveModel|null>{
+    const scope=structuredClone(input);
+    shape(scope,['workspaceId','modelId']);
+    identifier(scope.workspaceId);identifier(scope.modelId);
+    if(scope.workspaceId!==scope.modelId)fail('INVALID_WORKSPACE_MODEL');
+    await this.authorizeRead(scope.workspaceId,scope.modelId);
+    const result=await this.store.transaction(scope.workspaceId,false,async tx=>{
+      const active=await tx.getActiveModel(scope.modelId);
+      if(!active)return null;
+      const record=await tx.getModel({modelId:active.modelId,version:active.version});
+      if(!record||record.status!=='published'||record.digest!==active.digest||record.definition.modelId!==scope.modelId)throw new KernelError('MODEL_NOT_ACTIVE','Active model is missing or not published');
+      return {modelId:record.definition.modelId,version:record.definition.version,revision:record.revision,digest:record.digest};
+    });
+    await this.authorizeRead(scope.workspaceId,scope.modelId);
+    return result;
+  }
+
+  /**
+   * Reads back a `saveModel` operation this writer committed under `operationId`.
+   *
+   * Used by callers whose PostgreSQL bookkeeping failed after the kernel commit: replaying the same
+   * kernel command would return the original receipt, but recomputing the business model could not
+   * reproduce it (and would double-apply). The exact immutable revision is located by scanning the
+   * kernel directory for a record at the receipt's revision whose reconstructed command digest equals
+   * the operation marker's digest; anything else is `RECONCILIATION_REQUIRED`, never a guessed head.
+   */
+  async committedOperation(input:{workspaceId:string;operationId:string;modelId:string;principalId:string}):Promise<InternalCommittedOperation|null>{
+    const scope=structuredClone(input);
+    shape(scope,['workspaceId','operationId','modelId','principalId']);
+    identifier(scope.workspaceId);identifier(scope.operationId);identifier(scope.modelId);identifier(scope.principalId);
+    if(scope.workspaceId!==scope.modelId)fail('INVALID_WORKSPACE_MODEL');
+    await this.authorizeRead(scope.workspaceId,scope.modelId);
+    const result=await this.store.transaction(scope.workspaceId,false,async tx=>{
+      const operation=await tx.getOperation(scope.operationId);
+      if(!operation)return null;
+      if(operation.principalId!==scope.principalId)throw new KernelError('FORBIDDEN','Operation belongs to a different principal');
+      if(operation.result.state!=='committed'||operation.result.receipt.kind!=='saveModel')throw new KernelError('OPERATION_CONFLICT','Operation id was used by a different command');
+      const revision=operation.result.receipt.revision;
+      const records=await this.directory(tx),versions=[...new Set(records.filter(record=>record.definition?.modelId===scope.modelId).map(record=>record.definition.version))],matches:ModelRecord[]=[];
+      for(const version of versions){
+        const record=await tx.getModel({modelId:scope.modelId,version},revision);
+        if(record&&this.matchesOperation(scope,operation,record))matches.push(record);
+      }
+      if(matches.length!==1)throw new KernelError('RECONCILIATION_REQUIRED','Committed revision cannot be uniquely identified from the operation marker');
+      const record=matches[0]!;
+      return {
+        operationId:operation.operationId,principalId:operation.principalId,receipt:operation.result.receipt,commandDigest:operation.digest,
+        version:record.definition.version,revision:record.revision,digest:record.digest,definition:structuredClone(record.definition),
+      };
+    });
+    await this.authorizeRead(scope.workspaceId,scope.modelId);
+    return result;
+  }
+
+  /** Reconstructs the kernel command digest for a candidate revision and compares it to the marker. */
+  private matchesOperation(scope:{workspaceId:string;operationId:string},operation:{digest:string},record:ModelRecord):boolean{
+    // A new version expects revision 0; an append expects the previous revision of that version.
+    for(const expectedRevision of new Set([0,record.revision-1])){
+      try{
+        if(canonicalDigest({workspaceId:scope.workspaceId,operationId:scope.operationId,expectedRevision,kind:'saveModel',payload:record.definition})===operation.digest)return true;
+      }catch{return false;}
+    }
+    return false;
   }
 
   private async resolveHead(tx:KernelTransaction,modelId:string):Promise<InternalModelHead>{

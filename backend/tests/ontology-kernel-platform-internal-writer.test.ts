@@ -103,6 +103,29 @@ test('commits one internal draft through the kernel saveModel command',async()=>
   assert.ok(requests.some(request=>request.action==='model:write'&&request.resourceId==='w'),'the kernel command checks model:write');
 });
 
+test('reads the published active pointer without writing',async()=>{
+  const memory=memoryStore(),writer=new InternalModelWriter(memory,allow),definition=model('22'),published=record(definition,22,'published');
+  memory.seed('w',published,{modelId:'w',version:'22',digest:published.digest});
+  assert.deepEqual(await writer.active({workspaceId:'w',modelId:'w'}),{modelId:'w',version:'22',revision:22,digest:published.digest});
+  assert.equal(memory.operations('w').length,0,'active is a read');
+  const empty=memoryStore(),none=new InternalModelWriter(empty,allow);
+  assert.equal(await none.active({workspaceId:'w',modelId:'w'}),null);
+});
+
+test('reads back a committed saveModel operation for PostgreSQL recovery',async()=>{
+  const memory=memoryStore(),writer=new InternalModelWriter(memory,allow),definition=model('auto-1');
+  assert.equal((await writer.saveInternalDraft(input({definition}))).state,'committed');
+  const committed=await writer.committedOperation({workspaceId:'w',operationId:'op-1',modelId:'w',principalId:INTERNAL_MODEL_WRITER_PRINCIPAL});
+  assert.ok(committed);
+  assert.equal(committed!.version,'auto-1');
+  assert.equal(committed!.revision,1);
+  assert.equal(committed!.digest,canonicalDigest(definition));
+  assert.deepEqual(committed!.definition,definition);
+  assert.deepEqual(committed!.receipt,{kind:'saveModel',entityId:'w',revision:1});
+  assert.equal(await writer.committedOperation({workspaceId:'w',operationId:'absent',modelId:'w',principalId:INTERNAL_MODEL_WRITER_PRINCIPAL}),null);
+  await assert.rejects(writer.committedOperation({workspaceId:'w',operationId:'op-1',modelId:'w',principalId:'alice'}),{code:'FORBIDDEN'});
+});
+
 test('replays the same operationId without a second revision and refuses a different payload',async()=>{
   const memory=memoryStore(),writer=new InternalModelWriter(memory,allow),definition=model('auto-1');
   const first=await writer.saveInternalDraft(input({definition}));

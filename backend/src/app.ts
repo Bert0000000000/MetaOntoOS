@@ -54,6 +54,7 @@ import {DomainError,type OntologyModel,type OntologyObject} from './ontology/dom
 import type {ModelingCommand,PublicationTarget} from '../../frontend/packages/workbench/src/contracts/ontology-modeling.ts';
 import {RecognitionRepository} from './recognition/repository.ts';
 import {RecognitionKernelAdoption} from './recognition/kernel-adoption.ts';
+import {KernelFirstRecognitionAdoption,recognitionAdoptionChannel} from './recognition/kernel-first-adoption.ts';
 import {RecognitionServiceImpl,type RecognitionAnalyzer} from './recognition/service.ts';
 import {createRecognitionAnalyzer} from './recognition/transport.ts';
 import type {CreateRecognitionInput,AnalyzeRecognitionInput,PrepareRecognitionInput,SubmitRecognitionInput,RecognitionAdoptionInput,SaveRecognitionDraftInput,BuildRecognitionIndexInput,SuggestRecognitionIndexInput} from '../../frontend/packages/workbench/src/contracts/recognition.ts';
@@ -95,9 +96,12 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   const shared=new SharedRepository(config),personalAi=new PersonalAiRepository(config),nativeCredentials=new NativeCredentialRepository(config),identity=config.auth?new IdentityService(config):null;
   if(identity)await shared.prepare();
   const ai=new AiRepository(config);
-  // Phase 3 §5.3: recognition adoption is a kernel command. The executor reads the task/candidates
-  // server-side and enqueues the internal outbox intent; it never writes the graph or publishes.
-  const adoption=new RecognitionKernelAdoption(config);
+  // Phase 3 §5.3: recognition adoption is a kernel command. Slice 2B puts the kernel-first executor
+  // behind a server-only environment flag; the default remains the legacy PostgreSQL outbox channel.
+  // Browser input cannot select the channel, and a rollback only switches wiring back to legacy.
+  const adoptionChannel=recognitionAdoptionChannel();
+  if(adoptionChannel==='kernel-first')console.info('[recognition] adoption channel kernel-first');
+  const adoption=adoptionChannel==='kernel-first'?new KernelFirstRecognitionAdoption(config):new RecognitionKernelAdoption(config);
   const semantic=new PlatformKernelService(config,undefined,undefined,undefined,adoption),{SemanticDataController,OntologyKernelController}=semanticControllers(semantic);
   const mapping=new DataMappingService(config),DataMappingController=mappingController(mapping);
   const application=new ApplicationRepository(config,options.applicationModelReader),ApplicationController=applicationController(application);
