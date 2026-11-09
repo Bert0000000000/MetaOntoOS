@@ -149,7 +149,11 @@ export class PlatformKernelService {
     const totalPages=Math.max(1,Math.ceil(selected.total/pageSize));if(page>totalPages)throw new DomainError('页码超出当前范围。',422,'SEMANTIC_PAGE_OUT_OF_RANGE');
     const items:ModelDirectory['items']=[];
     for(const record of selected.items){const d=record.definition;await this.modelAccess(lease,d.modelId);const active=await tx.getActiveModel(d.modelId);
-     items.push({modelId:d.modelId,version:d.version,digest:record.digest,revision:record.revision,status:record.status,active:record.status==='published'&&active?.version===d.version&&active.digest===record.digest});
+     // `active` is the kernel's per-modelId pointer and must keep its existing meaning. The
+     // explicit fields separate that fact from the platform-wide workspace model: several model
+     // ids may each be active in one workspace, but only the bound workspace id is "current".
+     const activeInModel=record.status==='published'&&active?.version===d.version&&active.digest===record.digest;
+     items.push({modelId:d.modelId,version:d.version,digest:record.digest,revision:record.revision,status:record.status,active:activeInModel,activeInModel,workspaceActive:activeInModel&&d.modelId===this.config.workspaceId});
     }
     return {dataRevision,items,pagination:{page,pageSize,total:selected.total,totalPages}};
    });

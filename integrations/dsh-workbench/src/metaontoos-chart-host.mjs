@@ -64,7 +64,11 @@ async function readActiveSnapshot({config,origin,workspaceId},binding,signal){
   const directory=await readKernel('/models?page='+page+'&pageSize=50');
   const items=Array.isArray(directory?.items)?directory.items:[];
   if(!directory||!Array.isArray(directory.items)||!directory.pagination||!Number.isSafeInteger(directory.pagination.totalPages)||directory.pagination.totalPages<1)throw modelReadError();
-  selected=items.find(item=>item&&item.modelId===workspaceId&&item.active===true&&item.status==='published'&&typeof item.version==='string'&&modelIdPattern.test(item.version)&&Number.isSafeInteger(item.revision)&&Number.isSafeInteger(item.revision)&&typeof item.digest==='string'&&digestPattern.test(item.digest));
+  // New directories mark the platform current model explicitly. Older ones omit the field and keep
+  // the previous per-model pointer fallback; a present flag must be boolean.
+  if(items.some(item=>item&&item.workspaceActive!==undefined&&typeof item.workspaceActive!=='boolean'))throw modelReadError();
+  const declaredWorkspace=items.some(item=>item&&typeof item.workspaceActive==='boolean');
+  selected=items.find(item=>item&&item.modelId===workspaceId&&item.active===true&&item.status==='published'&&(!declaredWorkspace||item.workspaceActive===true)&&typeof item.version==='string'&&modelIdPattern.test(item.version)&&Number.isSafeInteger(item.revision)&&Number.isSafeInteger(item.revision)&&typeof item.digest==='string'&&digestPattern.test(item.digest));
   if(page>=directory.pagination.totalPages)break;
  }
  if(!selected)throw modelReadError('MODEL_NOT_ACTIVE',404);

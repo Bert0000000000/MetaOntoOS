@@ -14,23 +14,36 @@ function record(modelId:string,version:string,status:'draft'|'published'='draft'
  const definition={modelId,version,objectTypes:[{id:'产品',properties:[]}],relationTypes:[]};
  return {definition,revision:status==='draft'?1:2,status,digest:canonicalDigest(definition)};
 }
-function fixture(records=[record('a','1'),record('a','2','published'),record('b','1')]){
+function fixture(records=[record('a','1'),record('a','2','published'),record('b','1')],workspaceId='w'){
  let graphRevision='3',initializes=0,transactions=0,writes=0,expired=false;const requests:any[]=[];
  const lease={workspaceId:'w',principalId:'alice',authorizationRevision:'7',assertUnexpired:()=>{if(expired)throw new KernelError('FORBIDDEN','expired');},authorizer:async(request:any)=>{requests.push(request);return {revision:'7'};}};
  const tx:any={getDataRevision:async()=>graphRevision,listModels:async({offset,limit}:any)=>({items:records.slice(offset,offset+limit),total:records.length}),getModel:async(key:any)=>records.find(r=>r.definition.modelId===key.modelId&&r.definition.version===key.version)??null,getActiveModel:async(modelId:string)=>{const r=records.find(r=>r.definition.modelId===modelId&&r.status==='published');return r?{modelId,version:r.definition.version,digest:r.digest}:null;}};
  const store:any={initialize:async()=>{initializes++;},transaction:async(workspaceId:string,write:boolean,run:any)=>{assert.equal(workspaceId,'w');transactions++;if(write)writes++;return run(tx);}};
  const authority:any={withLease:async(evidence:any,run:any)=>{assert.equal(evidence,identity);return run(lease);},close:async()=>{}};
- const api:any=new PlatformKernelService({ontologyKernel:{provider:'neo4j'}} as any,authority,()=>store);
+ const api:any=new PlatformKernelService({workspaceId,ontologyKernel:{provider:'neo4j'}} as any,authority,()=>store);
  return {api,lease,tx,records,requests,initializes:()=>initializes,transactions:()=>transactions,writes:()=>writes,setRevision:(v:string)=>{graphRevision=v;},expire:()=>{expired=true;}};
 }
 
 test('model directory includes drafts and published current versions with stable bounded pages and active markers',async()=>{
  const f=fixture(),first=await f.api.models(identity,{page:1,pageSize:2});
  assert.equal(first.items[0].status,'draft');
- assert.deepEqual(first,{engine:'neo4j',dataRevision:'3',authorizationRevision:'7',items:[{modelId:'a',version:'1',digest:f.records[0].digest,revision:1,status:'draft',active:false},{modelId:'a',version:'2',digest:f.records[1].digest,revision:2,status:'published',active:true}],pagination:{page:1,pageSize:2,total:3,totalPages:2}});
+ assert.deepEqual(first,{engine:'neo4j',dataRevision:'3',authorizationRevision:'7',items:[{modelId:'a',version:'1',digest:f.records[0].digest,revision:1,status:'draft',active:false,activeInModel:false,workspaceActive:false},{modelId:'a',version:'2',digest:f.records[1].digest,revision:2,status:'published',active:true,activeInModel:true,workspaceActive:false}],pagination:{page:1,pageSize:2,total:3,totalPages:2}});
  const second=await f.api.models(identity,{page:2,pageSize:2,dataRevision:'3'});assert.equal(second.items[0].modelId,'b');assert.equal(second.items.length,1);
  const empty=fixture([]);assert.deepEqual((await empty.api.models(identity,{})).pagination,{page:1,pageSize:20,total:0,totalPages:1});
  await assert.rejects(empty.api.models(identity,{page:2}),{code:'SEMANTIC_PAGE_OUT_OF_RANGE'});assert.equal(f.writes(),0);
+});
+
+test('directory separates the per-model active pointer from the bound workspace active model',async()=>{
+ // Two model ids each have their own active pointer. Only the model id bound to the workspace is
+ // the platform's current model; consumers must not infer that from directory ordering.
+ const f=fixture([record('w','1'),record('w','2','published'),record('other','1','published')],'w');
+ const page=await f.api.models(identity,{});
+ const item=(modelId:string,version:string)=>page.items.find((entry:any)=>entry.modelId===modelId&&entry.version===version)!;
+ const draft=item('w','1'),current=item('w','2'),other=item('other','1');
+ assert.deepEqual({active:draft.active,activeInModel:draft.activeInModel,workspaceActive:draft.workspaceActive},{active:false,activeInModel:false,workspaceActive:false});
+ assert.deepEqual({active:current.active,activeInModel:current.activeInModel,workspaceActive:current.workspaceActive},{active:true,activeInModel:true,workspaceActive:true});
+ assert.deepEqual({active:other.active,activeInModel:other.activeInModel,workspaceActive:other.workspaceActive},{active:true,activeInModel:true,workspaceActive:false});
+ assert.equal(page.items.filter((entry:any)=>entry.workspaceActive).length,1,'the directory exposes at most one workspace-active model');
 });
 
 test('directory rejects stale or changing Graph revisions and checks permission again before returning',async()=>{

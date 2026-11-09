@@ -116,10 +116,16 @@ function validMappingResult(value,runId){
  if(value.state==='committed')return exact(value,['state','operationId','receipt'])&&exact(value.receipt,['kind','entityId','revision'])&&value.receipt.kind==='materializeObjects'&&value.receipt.entityId===runId&&value.receipt.revision===1;
  return validCommandResult(value,{operationId:'mapping-'+runId});
 }
-/** A directory entry the active-model adapter is willing to act on; anything else is ignored. */
+/**
+ * A directory entry the active-model adapter is willing to act on; anything else is ignored.
+ * `workspaceActive` is optional for backward compatibility, but when present it must be a strict
+ * boolean and a true flag may never disagree with the per-model `active` pointer.
+ */
 function activeModelEntry(value){
  if(!object(value)||!id(value.modelId)||!id(value.version)||!count(value.revision)||value.revision<1||!digest(value.digest)||typeof value.active!=='boolean'||!['draft','published'].includes(value.status))return null;
- return {modelId:value.modelId,version:value.version,revision:value.revision,digest:value.digest,status:value.status,active:value.active};
+ if(value.workspaceActive!==undefined&&typeof value.workspaceActive!=='boolean')return null;
+ if(value.workspaceActive===true&&value.active!==true)return null;
+ return {modelId:value.modelId,version:value.version,revision:value.revision,digest:value.digest,status:value.status,active:value.active,...(value.workspaceActive===undefined?{}:{workspaceActive:value.workspaceActive})};
 }
 /** Strict published ModelRecord binding: definition identity, revision and digest must all agree. */
 function activeModelRecord(value,workspaceId,selected){
@@ -182,7 +188,15 @@ export function createSemanticApiHandler({config,authorize,origin,timeoutMs=1500
     if(directory.status!==200)return finish([401,403,404].includes(directory.status)?directory.status:502,'当前账号无法读取已发布模型目录。');
     const body=directory.value;
     if(!object(body)||body.engine!=='neo4j'||!Array.isArray(body.items)||!object(body.pagination)||!count(body.pagination.totalPages))return finish(502,'本体数据服务响应无效。');
-    for(const raw of body.items){const entry=activeModelEntry(raw);if(entry&&entry.modelId===workspaceId&&entry.active&&entry.status==='published'){selected=entry;break;}}
+    // The field is additive: when a backend emits it, only a workspace model explicitly marked
+    // `workspaceActive === true` may be selected. Older backends omit it, so those directories keep
+    // the previous `modelId === workspaceId` + per-model active fallback.
+    for(const raw of body.items){
+     const entry=activeModelEntry(raw);
+     if(!entry||entry.modelId!==workspaceId||!entry.active||entry.status!=='published')continue;
+     if(entry.workspaceActive!==undefined&&entry.workspaceActive!==true)continue;
+     selected=entry;break;
+    }
     if(page>=body.pagination.totalPages)break;
    }
    if(!selected)return finish(404,'当前工作区没有可读取的已发布 active 模型。');

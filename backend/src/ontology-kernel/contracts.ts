@@ -25,7 +25,20 @@ export type MeasureDefinition = {id:string;objectId:string;propertyId?:string;ag
 export type ModelDefinition = ModelKey & {objectTypes:ObjectType[];relationTypes:RelationType[];sections?:Record<string,unknown>};
 export type ModelRecord = {definition:ModelDefinition;revision:number;status:'draft'|'published';digest:string};
 export type ModelDirectoryQuery = {page?:number;pageSize?:number;dataRevision?:string};
-export type ModelDirectory = {engine:'neo4j';dataRevision:string;authorizationRevision:string;items:Array<ModelRef&{revision:number;status:ModelRecord['status'];active:boolean}>;pagination:{page:number;pageSize:number;total:number;totalPages:number}};
+/**
+ * One directory entry. The kernel keeps one active pointer per `modelId`, so a workspace that
+ * exposes several model ids can have several items with `active === true`.
+ *
+ * - `active` / `activeInModel`: this exact revision is the published record the kernel's
+ *   `modelId`-scoped active pointer names. `active` is the original directory field and keeps
+ *   that meaning; `activeInModel` is the same fact under an explicit name.
+ * - `workspaceActive`: the platform's current model for the bound workspace, i.e. `activeInModel`
+ *   AND `modelId === config.workspaceId`. It is at most one item per directory.
+ */
+export type ModelDirectoryItem = ModelRef & {
+  revision:number;status:ModelRecord['status'];active:boolean;activeInModel:boolean;workspaceActive:boolean;
+};
+export type ModelDirectory = {engine:'neo4j';dataRevision:string;authorizationRevision:string;items:ModelDirectoryItem[];pagination:{page:number;pageSize:number;total:number;totalPages:number}};
 export type ModelCheck = {model:ModelRef;revision:number;status:ModelRecord['status'];valid:boolean;issues:Array<{code:string}>};
 /**
  * Phase 3 recognition adoption (D7): a candidate decision is a model-change request, not a

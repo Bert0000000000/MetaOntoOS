@@ -174,6 +174,27 @@ test('active model adapter walks bounded directory pages but only for the bound 
  assert.deepEqual(await(await activeGet(f)).json(),activeRecord);
  assert.deepEqual(f.seen.map(s=>s.url).slice(0,3),['/api/ontology/kernel/models?page=1&pageSize=50','/api/ontology/kernel/models?page=2&pageSize=50','/api/ontology/kernel/models/'+activeWorkspace+'/versions/22']);
 });
+test('active model adapter selects the workspace-marked entry even when another active model is listed first',async t=>{
+ // A workspace may contain several per-model active pointers. The explicit workspaceActive flag is
+ // authoritative; listing order and other model ids must never decide the platform current model.
+ const f=await activeModelFixture(t,{directory:activeDirectory([
+  activeEntry({modelId:'other-model',active:true,workspaceActive:false}),
+  activeEntry({workspaceActive:true}),
+ ])});
+ assert.deepEqual(await(await activeGet(f)).json(),activeRecord);
+ assert.deepEqual(f.seen.map(s=>s.url),['/api/ontology/kernel/models?page=1&pageSize=50','/api/ontology/kernel/models/'+activeWorkspace+'/versions/22']);
+});
+test('a workspace entry marked workspaceActive:false is not treated as the current model',async t=>{
+ const f=await activeModelFixture(t,{directory:activeDirectory([activeEntry({workspaceActive:false})])});
+ assert.equal((await activeGet(f)).status,404);
+ assert.equal(f.seen.length,1);
+});
+test('workspaceActive must be a boolean and agree with the active pointer',async t=>{
+ for(const entry of [activeEntry({workspaceActive:'yes'}),activeEntry({workspaceActive:true,active:false})]){
+  const f=await activeModelFixture(t,{directory:activeDirectory([entry])});
+  assert.equal((await activeGet(f)).status,404,JSON.stringify(entry));
+ }
+});
 test('active model adapter fails closed without guessing the workspace model',async t=>{
  const absent=await activeModelFixture(t,{directory:activeDirectory([activeEntry({modelId:'other-model',active:true})])});assert.equal((await activeGet(absent)).status,404);assert.equal(absent.seen.length,1);
  const unbound=await fixture(t,{authMode:'account'});assert.equal((await activeGet(unbound)).status,503);assert.equal(unbound.seen.length,0);

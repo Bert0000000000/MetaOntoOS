@@ -89,6 +89,13 @@ test('native ontology path tool reads the authorized kernel model and preserves 
  assert.ok(tool.output.render({},result)[0].text.includes('has_work_order'));
  await assert.rejects(tool.execute({from:'订单',to:'工单',url:'https://evil.invalid'},f.exec()));assert.equal(f.kernelRequests(),2);
 });
+test('chart host does not treat a workspaceActive:false entry as the platform current model',async t=>{
+ const directory={...modelDirectory(4),items:[{modelId:workspaceId,version:modelVersion,digest:modelDigest,revision:4,status:'published',active:true,workspaceActive:false}]};
+ const f=await fixture(t,(_req,res)=>{res.writeHead(500);res.end();},{directory});
+ await f.bindings.bind(f.agent.id,'session=account-a');
+ await assert.rejects(f.tools.get('metaontoos_ontology_chart').execute({chart:'bar',metric:'properties'},f.exec()),error=>error.code==='CHART_MODEL_UNAVAILABLE');
+ await assert.rejects(f.tools.get('metaontoos_ontology_path').execute({from:'订单',to:'工单'},f.exec()),error=>error.code==='PATH_MODEL_UNAVAILABLE');
+});
 test('kernel without an active published workspace model fails explicitly instead of rendering blank data',async t=>{
  const empty={...modelDirectory(4),items:[]};
  const f=await fixture(t,(_req,res)=>{res.writeHead(500);res.end();},{directory:empty});
