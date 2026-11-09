@@ -84,6 +84,20 @@
 
 内容：进入本体中心存在 active 模型时，首屏自动打开该模型的对象目录；工作台顶栏新增「模型版本」返回版本目录/新建/复制版本；无 active 模型时保留版本目录 + 快速入口页。
 
+### 1.6 第七次发布（跨界面 active 模型一致性，2026-11-09）
+
+| 项 | 值 |
+| --- | --- |
+| 发布 SHA | `b3d6f78d9d229aaad12f374d3601c93470d1404c`（`main`，已推送 `origin/main`） |
+| 发布包 | `.local/metaontoos-source-b3d6f78d.tar.gz`（180,123,250 B） |
+| 发布包 sha256 | `d8d469a53a1f26bec96cf25935fec21767580d63f000bf3718dc04d5c2706dd1` |
+| 控制器回执 job | `4a4843b648514817a760fc70af58f1ce` |
+| 前一版本 | `54202efafe253ff244b49aaac8244932a36a764d` |
+| 当前 active | `b3d6f78d9d229aaad12f374d3601c93470d1404c` |
+| 结果 | `success`（release_status=success, exit_code=0） |
+
+内容：本体中心首屏改用宿主 `models/active`（工作区绑定模型）而非目录中第一个 active 模型；版本目录仅对该工作区模型标“当前生效”；修复平台首页星图/本体中心首屏/对象目录可能对应不同 modelId 的数据不一致。本地实测首页与首屏均为 33 对象。
+
 ## 2 CI 绕过方式（按用户明确决定）
 
 - GitHub Actions CI 因账单停摆；用户 2026-11-06 明确“跳过 CI”，并要求完成合并与腾讯云部署。
@@ -97,7 +111,7 @@
 
 ```
 curl -s https://192.144.136.178/_metaontoos/release.json
-{"revision":"54202efafe253ff244b49aaac8244932a36a764d"}
+{"revision":"b3d6f78d9d229aaad12f374d3601c93470d1404c"}
 
 https://192.144.136.178/          -> 200
 https://192.144.136.178/login     -> 200
