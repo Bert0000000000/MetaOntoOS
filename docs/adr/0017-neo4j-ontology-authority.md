@@ -1,6 +1,6 @@
 # ADR 0017：采用 Neo4j 承载本体权威存储
 
-日期：2026-10-23。状态：**已决定，用户明确选择 Neo4j；实施中，尚未通过生产启用验收。**
+日期：2026-10-23。状态：**已决定，用户明确选择 Neo4j；实施中，尚未通过生产启用验收。** Phase 5 Slice 5 已补充可执行的权威矩阵与跨界面不变量测试（`docs/architecture/2026-11-10-ontology-authority-matrix.md`、`docs/verification/2026-11-10-phase5-final.md`）；生产默认仍走 legacy，未启用任何新写通道。
 
 实施进展：首批独立后端闭环已完成定义／发布、对象与角色关系、历史及可靠写入的真实验收，见 [内核报告](../verification/2026-10-23-neo4j-kernel/README.md)。随后已把实际平台身份、持久会话、已发布 Shared 权限及正式数据中心组件接入新服务，在隔离环境验证，见 [平台接入报告](../verification/2026-10-25-neo4j-platform-entry/README.md)。主工作台和业务数据尚未切换。
 

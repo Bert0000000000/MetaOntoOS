@@ -1,6 +1,6 @@
 # ADR 0019：内部模型变更的 kernel-first 写入
 
-日期：2026-11-09（2026-11-10 更新 Slice 2C/3A/3B）。状态：**已决定；Slice 2A 基础写入器已实现；Slice 2B 识别采纳已接入服务端开关（默认 legacy）；Slice 2C 已在隔离 Neo4j + 一次性 PostgreSQL 上完成 E2E（5/5）；Slice 3A 已用 PostgreSQL session advisory lock 串行化 workspace/model 级临界区，修复 active-published 同时新建 draft 的双赢家问题，E2E 6/6；Slice 3B 数据登记已接入服务端开关（默认 legacy），登记上下文显式区分 PostgreSQL workspace revision 与内核 model revision/digest，隔离 E2E 3/3。未发布。**
+日期：2026-11-09（2026-11-10 更新 Slice 2C/3A/3B/5）。状态：**已决定；Slice 2A 基础写入器已实现；Slice 2B 识别采纳已接入服务端开关（默认 legacy）；Slice 2C 已在隔离 Neo4j + 一次性 PostgreSQL 上完成 E2E（5/5）；Slice 3A 已用 PostgreSQL session advisory lock 串行化 workspace/model 级临界区，修复 active-published 同时新建 draft 的双赢家问题，E2E 6/6；Slice 3B 数据登记已接入服务端开关（默认 legacy），登记上下文显式区分 PostgreSQL workspace revision 与内核 model revision/digest，隔离 E2E 3/3；Slice 5 已完成权威矩阵与跨界面不变量测试（`docs/architecture/2026-11-10-ontology-authority-matrix.md`）。生产默认仍为 legacy，未启用、未发布。**
 
 ## 背景
 

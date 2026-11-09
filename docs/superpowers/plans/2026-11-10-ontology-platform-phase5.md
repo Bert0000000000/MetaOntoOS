@@ -4,7 +4,7 @@
 
 **Architecture:** 内核（Neo4j）仍是模型与对象/关系的唯一权威；目录契约显式区分 `activeInModel`（按 `modelId` 的 active 指针）与 `workspaceActive`（绑定工作区的当前模型）。后续切片在同一权威下补齐内部写通道、内核修订 CAS、旧读归档与不变量测试，不引入第二份可独立修改的当前模型。
 
-**当前范围（2026-11-09/10）：Slice 1 已完成；Slice 2A 已完成（基础写入器）；Slice 2B 识别采纳已接入服务端开关（默认 legacy）；Slice 2C 已在真实隔离 Neo4j + 一次性 PostgreSQL 上完成 E2E（5/5）；Slice 3A 已用 PostgreSQL session advisory lock 串行化 workspace/model 级采纳临界区，修复“从 active-published 同时新建 draft”的双赢家问题，隔离 E2E 6/6；Slice 3B 数据登记已接入服务端开关（默认 legacy），登记上下文显式区分 PG workspace revision 与内核 model revision/digest，隔离 E2E 3/3；Slice 4 旧读归档已完成（独立只读归档端点、普通 `/model` 读退役、host 白名单与消费方清零）。** Slice 5 仍只给出目标、非目标、验收和迁移边界。
+**当前范围（2026-11-09/10）：Slice 1 已完成；Slice 2A 已完成（基础写入器）；Slice 2B 识别采纳已接入服务端开关（默认 legacy）；Slice 2C 已在真实隔离 Neo4j + 一次性 PostgreSQL 上完成 E2E（5/5）；Slice 3A 已用 PostgreSQL session advisory lock 串行化 workspace/model 级采纳临界区，修复“从 active-published 同时新建 draft”的双赢家问题，隔离 E2E 6/6；Slice 3B 数据登记已接入服务端开关（默认 legacy），登记上下文显式区分 PG workspace revision 与内核 model revision/digest，隔离 E2E 3/3；Slice 4 旧读归档已完成（独立只读归档端点、普通 `/model` 读退役、host 白名单与消费方清零）；Slice 5 权威矩阵与跨界面不变量测试已完成（本地门禁通过，生产未启用）。** 本计划不宣称任何生产开关已切换或生产发布已完成。
 
 **依据：**
 1. `docs/superpowers/specs/2026-10-21-ontology-first-database-design.md` §3–§5
@@ -21,7 +21,7 @@
 | Slice 2 | 内部模型变更 kernel-first 写入 | 🟡 2A 内部写入器 + ADR 0019；2B 识别采纳已接入服务端开关（默认 legacy）；2C 真实隔离 Neo4j + 一次性 PG E2E 5/5；active-published 并发新建 draft 边界待 Slice 3；登记待接入 |
 | Slice 3 | 内核修订与登记/采纳 CAS 统一 | 🟡 3A 采纳并发串行化（E2E 6/6）与 3B 登记 kernel-first + revision/CAS 已完成（单测 16/16、隔离 E2E 3/3）；生产未启用 |
 | Slice 4 | 旧读归档（archive-only）与消费方清零 | ✅ 独立只读归档端点、`/model` 410、host 白名单收敛、数据中心 props 清零（本地门禁通过） |
-| Slice 5 | 权威矩阵与跨界面不变量测试 | ⏳ 未开始 |
+| Slice 5 | 权威矩阵与跨界面不变量测试 | ✅ 权威矩阵 + 目录/catalog/宿主/前端一致性不变量测试（本地门禁通过；生产未启用） |
 
 ---
 
@@ -298,6 +298,16 @@
 ### 迁移边界
 
 - 文档 + 测试为主；若发现第二个写权威，先出 ADR/计划，不在本切片直接改存储。
+
+### 完成记录（2026-11-10，本地未发布）
+
+- **权威矩阵**：`docs/architecture/2026-11-10-ontology-authority-matrix.md`，覆盖模型定义/修订/active/草稿、对象身份/平台关系、业务事实/数据集/文件原件、识别任务/候选/回执、应用/共享/AI 数据、派生索引与旧归档；明确唯一写权威、只读投影、允许的跨存储事件与禁止的双写，并给出 kernel-first/legacy 通道、`workspaceActive`、两套 revision、归档只读、启用顺序与回滚边界。
+- **新增不变量测试**：
+  - `backend/tests/ontology-authority-invariants.test.ts`（4/4）：目录与 semantic catalog 的 `active === activeInModel`、`workspaceActive ⇒ activeInModel ⇒ active`、workspaceActive 必须 published、单页/单目录最多一个、分页跨页唯一、其他 modelId active 不是 workspaceActive、draft 不是 workspaceActive、无绑定工作区时全 false 不回退。
+  - `frontend/packages/workbench/tests/workspace-model-selection-consistency.test.mjs`（3/3）：目录顺序误导时，本体中心首屏、semantic catalog 选择与宿主 `/models/active` 选同一 workspaceActive 修订；声明 marker 但全 false 时三处一致失败；旧目录无 marker 时保留旧回退。
+- **复用的既有证据**：`ontology-kernel-model-workspace.test.ts`、`ontology-kernel-platform-service.test.ts`、`semantic-api-host.test.mjs`、`ontology-api-host.test.mjs`、`api.test.ts`、`registration-context.test.ts`、`recognition-kernel-first-adoption-channel.test.ts`、`data-registration-kernel-first-channel.test.ts`。
+- **真实门禁**：backend typecheck 0 error；内核平台 67/67；写入器/采纳/登记聚焦单测 46/46；一次性库 + 隔离 Neo4j 16/16（含登记上下文 4/4、采纳 E2E 6/6、登记 E2E 3/3、API 归档/410）；workbench 701/701、typecheck 通过；frontend build 通过；host 聚焦 59/59、typecheck 通过。
+- **未做/未验证**：生产开关切换与生产发布、宿主+固定实例浏览器端到端、宿主全量套件、双通道混跑、旧写控制器路由删除。生产默认仍是 legacy；启用是独立发布决定。详见 `docs/verification/2026-11-10-phase5-final.md`。
 
 ---
 
