@@ -1,0 +1,210 @@
+# 本体平台 Phase 5：工作区当前模型与后续收敛五切片（2026-11-10）
+
+**Goal:** 把“平台当前模型”从隐含约定变成可验证契约，并依次收敛内部模型写入、跨存储修订 CAS、旧读归档和权威矩阵，使数据中心/应用中心/本体中心对“当前模型”只有一个可解释来源。
+
+**Architecture:** 内核（Neo4j）仍是模型与对象/关系的唯一权威；目录契约显式区分 `activeInModel`（按 `modelId` 的 active 指针）与 `workspaceActive`（绑定工作区的当前模型）。后续切片在同一权威下补齐内部写通道、内核修订 CAS、旧读归档与不变量测试，不引入第二份可独立修改的当前模型。
+
+**本轮范围（2026-11-09/10）：只实现 Slice 1。** Slice 2–5 只给出目标、非目标、验收和迁移边界，未开工。
+
+**依据：**
+1. `docs/superpowers/specs/2026-10-21-ontology-first-database-design.md` §3–§5
+2. `docs/adr/0017-neo4j-ontology-authority.md`
+3. `docs/adr/0018-workspace-active-model-contract.md`（本轮新增）
+4. `docs/verification/2026-11-09-ontology-persistence-chain.md`
+5. `docs/superpowers/plans/2026-11-05-ontology-consolidation-phase1-4.md` §2.1/§2.4/§2.5
+
+## 状态总览
+
+| 切片 | 目标 | 状态 |
+| --- | --- | --- |
+| Slice 1 | `workspaceActive` 契约（后端目录 + 宿主 + 前端消费方） | ✅ 本轮实现（本地验证） |
+| Slice 2 | 内部模型变更 kernel-first 写入 | ⏳ 未开始 |
+| Slice 3 | 内核修订与登记/采纳 CAS 统一 | ⏳ 未开始 |
+| Slice 4 | 旧读归档（archive-only）与消费方清零 | ⏳ 未开始 |
+| Slice 5 | 权威矩阵与跨界面不变量测试 | ⏳ 未开始 |
+
+---
+
+## Slice 1：workspaceActive 契约（本轮）
+
+### 目标
+
+- 后端目录 item 显式返回 `activeInModel` 与 `workspaceActive`。
+- 宿主/工作台/数据中心/识别/图表在字段存在时只认 `workspaceActive === true`。
+- 字段缺失（旧后端）保持既有回退，不破坏现有调用方。
+- 无 active 时明确失败/不自动打开，不猜测其他 active 模型。
+
+### 非目标
+
+- 不改变内核 active 指针语义、`activateModel` 行为或命令回执。
+- 不新增后端路由、数据库迁移或生产写操作。
+- 不解决 PG revision 与内核 revision 口径（Slice 3）。
+- 不把 `workspaceActive` 变成可写字段。
+
+### 实现边界（已落地）
+
+1. **后端契约**：`backend/src/ontology-kernel/contracts.ts` 增加 `ModelDirectoryItem`；`platform-service.models()` 计算
+   `activeInModel = published && active pointer matches`，
+   `workspaceActive = activeInModel && modelId === config.workspaceId`；
+   `active` 保持原义（等价 `activeInModel`）。
+2. **宿主**：`integrations/dsh-workbench/src/semantic-api-host.mjs`
+   - `activeModelEntry` 可选严格 boolean；`workspaceActive === true` 必须 `active === true`；
+   - `readActiveModel` 字段存在时只接受 `workspaceActive === true`，字段缺失回退 `modelId === workspaceId && active && published`。
+   - `metaontoos-chart-host.mjs` 采用同一选择规则。
+3. **前端契约**：`frontend/packages/workbench/src/contracts/ontology-kernel.ts`
+   - `workspaceActive?: boolean`（兼容旧后端）；
+   - `model-contract-validation.ts` 严格校验类型、`workspaceActive ⇒ active`、单页最多一个 marker。
+4. **前端消费方**：
+   - `OntologyModelWorkspace.tsx` 首屏优先当前页 `workspaceActive`；没有则 `activeModel()`；旧响应才 `find(active)`；marker 在后续页时当前页无结果则回退 `activeModel()`，无该适配器时做有界分页。
+   - `ModelVersionDirectory.tsx` 优先 `item.workspaceActive` 显示“当前生效”，旧响应回退 `workspaceModel` / `item.active`。
+   - `services/ontology-kernel-active.ts`、`RecognitionToolPanel.tsx` 同步“marker 优先、旧响应回退”。
+5. **文档**：ADR 0018 定义字段语义、无 active 行为、兼容与部署边界。
+
+### 验收（本轮）
+
+- 后端 `npm run typecheck --prefix backend` 0 error。
+- 后端聚焦测试：目录区分 `activeInModel` / `workspaceActive`；其他 active 排前不影响工作区选择；既有 `active` 断言仍通过。
+- 宿主测试：
+  - 其他 active 模型排前面仍选工作区模型；
+  - `workspaceActive:false` 不误选（404/明确失败）；
+  - 非 boolean / 与 `active` 不一致被拒绝；
+  - 旧目录（无字段）仍走原回退。
+- 前端测试：
+  - 目录首项是其他 active、工作区模型排后且 `workspaceActive:true` 时首屏打开工作区模型；
+  - marker 在后续页时通过 `activeModel()` 打开；
+  - 版本目录只有工作区模型显示“当前生效”；
+  - 识别采纳目标只认 marker；
+  - HTTP 契约接受可选 marker、拒绝非法组合；
+  - 旧的 682+ 工作台测试保持通过。
+- `node --test frontend/packages/workbench/tests/*.test.mjs`、workbench typecheck、`npm run build --prefix frontend` 通过。
+- 固定实例/生产库零写入；无 `dev:restart`/`migrate:*`。
+
+### 迁移边界
+
+- 加性读字段；无数据库迁移。
+- 新前端兼容旧后端；旧前端（严格字段集合）不兼容新后端，后端与工作台需同批发布；宿主代理两种形态都兼容。
+- `workspaceActive` 可能不在目录第一页；消费方不得用“当前页没有 marker”改选其他 active。
+
+### 风险与遗留
+
+- 宿主/前端多个选择点若漏改，仍可能取错模型；本轮用测试覆盖已知消费方，Slice 5 再加跨界面不变量。
+- 目录页大小 ≤50 且最多 10 页是有界保护，不保证超过 500 个版本时 marker 仍在回退范围内；超出时应由 `activeModel()` 解析（宿主已有适配器）。
+- **未纳入本轮**：`GET /api/data/semantic/catalog` 的 `models[].active` 仍是按 `modelId` 的事实，`DataServiceWorkspace`、`PlatformRecordsPanel`、`SemanticDataExplorer` 等消费方仍可能把它当成工作区当前模型。需要单独给 semantic catalog 增加同样显式字段并迁移这些页面；本轮不改，避免扩大契约面。
+
+---
+
+## Slice 2：内部模型变更 kernel-first 写入
+
+### 目标
+
+数据中心识别采纳、数据登记等**内部模型变更**不再先写 PG 快照再异步镜像，而是以内核为第一写入权威：PG 只保存业务意图、幂等键与可核对回执；内核 `saveModel(draft)` 成功后 PG 再标记 applied。失败不产生“PG 已变、内核未变”的可见状态。
+
+### 当前问题清单（Slice 2 输入）
+
+1. **双写顺序**：`backend/src/ontology/repository.ts` 的 `writeModel` 先提交 PG `workspaces.snapshot` + `model_sync_intents`，再由 `flushModelSync` 调内核；PG 事务成功后内核失败时，旧读/登记可能先看到 PG 新模型。
+2. **绕过内核命令账本**：`flushModelSync` 直接 `store.transaction(...tx.saveModel)`，没有 `operationId`/operation marker，也没有内核 `expectedRevision` CAS；与用户 `saveModel/publishModel/activateModel` 并发时可能互相覆盖。
+3. **draft 选择/追加竞态**：`internalDraft()` 只选一个 `auto-*` draft，新增时做版本碰撞检查，但追加时没有“当前 draft revision”前置条件；并发 flush 只有进程内 `modelSyncFlushes` 串行化，多实例仍可竞争。
+4. **重定向 digest**：`retargetInternalDefinition` 修改 `version` 后 digest 需要重算；若内核提交成功、PG `finishIntent` 前崩溃，重放可能按不同 draft 版本写入并产生不同 digest。
+5. **跨存储幂等键缺失**：PG 用 `revision`/intent 行，内核没有共享 `operationId`；无法用同一键核对“PG 已 applied、内核是否提交”。
+6. **revision 口径混用**：`currentRevision()` / intent revision 来自 PG，内核模型 revision 是另一计数器；`revision < current` 被标记 superseded，可能静默丢弃仍有效的变更意图。
+7. **启动/失败处理**：`ready()` 两次 `flushModelSync` 且只 `console.error`；失败 intent 5 次后置 `failed`，但缺少面向运维的核对/重放入口。
+8. **sections 保真**：内部通道必须继续保留 `sections.source` 与未编辑分区；重定向/投影不得隐式删分区。
+9. **发布语义**：内部变更只写 draft、不自动发布是产品规则；kernel-first 后仍必须显式发布，且登记 head 与 active 的切换要可解释。
+10. **失败可见性**：调用方需要明确 `pending/applied/conflict/failed` 与可核对回执，不能把“已入队”显示成“已生效”。
+
+### 验收
+
+- 内部采纳/登记在隔离一次性库上：内核 saveModel 成功 → PG applied；内核失败/冲突 → PG 保持 pending/conflict，业务读不到“已生效”。
+- 同一 `operationId` 重放不产生第二个内核修订；并发两个 flush 只一个提交。
+- 与用户 `publishModel`/`activateModel` 并发时返回明确 conflict，不静默覆盖 active。
+- sections 无损（digest 与来源快照一致）；有真实隔离证据。
+
+### 迁移边界
+
+- 只改内部写通道；用户建模命令路径不变。
+- 需要新增/调整 PG 表或状态时先出迁移设计并登记 manifest，默认不新增迁移。
+- 固定实例/生产库零写入；用隔离 namespace + 一次性库验证。
+
+---
+
+## Slice 3：内核修订与登记/采纳 CAS 统一
+
+### 目标
+
+所有“基于当前模型修订”的读—改—写路径使用**内核模型修订**作为 CAS 依据；登记上下文返回内核 revision/version/digest，而不是 PG 管理 revision。跨存储不做全局事务，但冲突必须显式、可核对。
+
+### 问题
+
+- `registrationContext()` 返回 `revision: snapshot.revision`（PG 工作区 revision，本地实测 22），而内核 active 模型 revision 是 23；调用方若用该值做 CAS，比较的是两套计数器。
+- 识别采纳的 `expectedModelRevision` 来自内核目录 revision，但链路前面可能经过 PG revision 的 intent。
+- `dataRevision`、`authorizationRevision` 与内核 revision 的职责需要写清楚，避免前端把“版本 22 / 修订 23”误读成两份数据。
+- 旧 intent / 旧登记在模型已切换后应被拒绝还是 superseded，需要契约化。
+
+### 验收
+
+- `registrationContext` 明确返回内核 `modelRevision`（或等价字段）与 digest，PG revision 单独命名。
+- 登记/采纳在模型 pointer 或 revision 变化后返回稳定冲突码，不写入。
+- 并发测试：读上下文后 active 被切换/发布 → 提交被拒；重试新 revision 成功。
+- 不再把 PG revision 展示为用户可见“内核修订”。
+
+### 迁移边界
+
+- 可能修改登记上下文响应（加性字段优先）；前端/宿主同步。
+- 不做跨库事务；只做 CAS + 幂等 + 核对。
+
+---
+
+## Slice 4：旧读归档（archive-only）
+
+### 目标
+
+旧 PG 模型快照只作为**显式归档/导出**读取，不再作为任何产品页面的当前模型 fallback；`GET /api/ontology/model` 等旧读路径仅由归档入口使用，其他消费方清零。
+
+### 问题
+
+- Phase 4 后仍有归档读 `/model` 的保留路径；需要证明无产品消费方，或将其改名/加显式 archive 标记。
+- 归档读与内核 active 的 digest/行数核对属于离线证据，不应在正常会话中隐式触发。
+- 旧写路由 410 周期、删除计划需要发布周期批准。
+
+### 验收
+
+- 静态/测试证明产品代码不调用旧模型读（仅 archive 模块/显式 hash）。
+- 归档导出/校验脚本可重复运行；与内核 active 对账一致。
+- 无 active 时不回退归档快照。
+
+### 迁移边界
+
+- 不改旧数据、不删表；只收紧读入口和调用方。
+- 生产删除/关闭路由需单独批准与发布窗口。
+
+---
+
+## Slice 5：权威矩阵与跨界面不变量
+
+### 目标
+
+把“每个数据域只有一个写入权威、读取有明确 head”写成可执行矩阵，并用契约级测试锁定：
+平台首页星图 active 模型 == 本体中心首屏模型 == 登记上下文 head（版本/摘要一致）；目录最多一个 `workspaceActive`；宿主 `models/active` 与目录 marker 一致。
+
+### 验收
+
+- 新增权威矩阵文档（模型/对象关系/原始事实/文件/向量/PG 管理事务）。
+- 不变量测试覆盖：
+  - 多 modelId active 目录下 `workspaceActive` 唯一且与宿主选择一致；
+  - 无 active 时三处都明确失败，不互相 fallback；
+  - 发布/回退后三处同步变化（隔离环境）；
+  - 消费方不得仅用 `item.active` 选平台当前模型（代码检索/契约测试）。
+- 记录真实证据与未验证边界。
+
+### 迁移边界
+
+- 文档 + 测试为主；若发现第二个写权威，先出 ADR/计划，不在本切片直接改存储。
+
+---
+
+## 执行约定
+
+- 每个切片独立任务分支，从 `main` 起；不推 `origin/main`、不合并他人分支、不 `git add -A`。
+- 禁止写生产/固定实例数据库；真库验证只用一次性库 + 隔离 namespace。
+- 提交前核对 `git status` 只含本切片文件；保留 `backend/scripts/rehearse-g5-models.ts` 等非本任务未跟踪文件不动。
+- 每个切片同步：实现、测试、`docs/` 计划/记录（含真实命令与输出摘要）、边界与未验证项。
