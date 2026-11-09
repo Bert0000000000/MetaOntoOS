@@ -245,7 +245,10 @@ recoverKernelRegistration / recordKernelRegistration`，并复用 Slice 3A 的
 2. **数据登记**：登记上下文改为只读内核 head；提交时先用 writer 写内核 draft，成功后才记录 applied。
    **Slice 3B 已完成**（服务端开关，默认 legacy；登记上下文显式返回内核 revision/digest 与 PG
    workspace revision；见 §7.6）。
-3. **旧建模/内部 `writeModel`/`flushModelSync`**：降为归档/兼容路径，不再作为内部模型变更的写权威；Slice 4 再收紧旧读入口。
+3. **旧建模/内部 `writeModel`/`flushModelSync`**：降为归档/兼容路径，不再作为内部模型变更的写权威；
+   **Slice 4 已收紧旧读入口**：普通 `GET /api/ontology/model` 在默认 `retired`/`readonly` 下返回 410，
+   归档页改读独立只读端点 `GET /api/ontology/archive/model`，宿主不再代理旧读/旧写路由；控制器与数据未删除，
+   生产删除仍需单独发布窗口（见 `docs/development/2026-11-10-ontology-platform-phase5-slice4.md`）。
 
 边界：
 

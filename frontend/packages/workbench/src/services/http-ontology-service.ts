@@ -8,7 +8,7 @@ export interface HttpOntologyOptions {
   onSnapshot?: (snapshot: OntologySnapshot) => void;
 }
 
-/** Read-only ontology snapshot the legacy archive, data center and application center still open. */
+/** Read-only frozen snapshot, used only by the explicit legacy archive. */
 export interface LegacyArchiveOntologyService {
   load(signal?: AbortSignal): Promise<OntologySnapshot>;
 }
@@ -31,9 +31,10 @@ function draft(value: unknown): ObjectCreationDraft {
 /**
  * Read-only legacy readers kept after the legacy modeling page was deleted.
  *
- * The archived PostgreSQL snapshot is still read by the only-read archive and by the data/application
- * centers that show the old object context; no legacy write, mirror, publication or preview method is
- * constructed here anymore. Every write goes through the kernel or the data center contracts.
+ * Only the explicit archive consumes the frozen PostgreSQL snapshot, and it reads it from the
+ * dedicated archive endpoint — never from the retired ordinary `/model` read. The data/application
+ * centers use the semantic kernel or their own contracts. No legacy write, mirror, publication or
+ * preview method is constructed here.
  */
 export function createHttpLegacyArchiveServices(options: HttpOntologyOptions = {}): { ontology: LegacyArchiveOntologyService; drafts: LegacyArchiveDraftService } {
   const fetcher = options.fetch ?? globalThis.fetch;
@@ -50,7 +51,7 @@ export function createHttpLegacyArchiveServices(options: HttpOntologyOptions = {
   return {
     ontology: {
       async load(signal) {
-        const result = snapshot(await request('/model', signal));
+        const result = snapshot(await request('/archive/model', signal));
         options.onSnapshot?.(result);
         return result;
       },

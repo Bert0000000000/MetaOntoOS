@@ -5,19 +5,21 @@ import recognitionPolicy from '../../../frontend/packages/workbench/src/contract
 import {OBJECT_QUERY_LIMITS,validateObjectQueryEnvelope} from '../../../frontend/packages/workbench/src/contracts/object-query.mjs';
 
 const prefix = '/metaontoos-platform/ontology-api';
+// Phase 5 Slice 4: the ordinary model read (`/model`) and every legacy modeling write route are no
+// longer proxied. The read-only archive is the only consumer left: frozen model snapshot + drafts.
+// Kernel/modeling writes go through the semantic kernel host, not this legacy proxy.
 const METHODS = [
   [/^\/objects\/query$/, ['POST']],
   [/^\/measures\/query$/, ['POST']],
   [/^\/recognition\/tasks$/, ['GET','POST']],
   [/^\/recognition\/tasks\/[A-Za-z0-9_-]{1,100}$/, ['GET']],
   [/^\/recognition\/tasks\/[A-Za-z0-9_-]{1,100}\/(?:draft|prepare|start|analyze|candidates|cancel|adopt)$/, ['POST']],
-  [/^\/modeling\/(?:command|check)$/, ['POST']],
   // Read-only registration head: internal auto-* draft first, else active published model.
   [/^\/modeling\/registration-context$/, ['GET']],
-  [/^\/model$/, ['GET','PUT']], [/^\/model\/publish$/, ['POST']],
-  [/^\/import$/, ['POST']], [/^\/drafts$/, ['GET','POST']],
-  [/^\/drafts\/copy$/, ['POST']], [/^\/drafts\/[A-Za-z0-9_-]+$/, ['PUT']],
-  [/^\/drafts\/[A-Za-z0-9_-]+\/(?:remove|restore|complete)$/, ['POST']],
+  // Explicit archive read: the frozen PostgreSQL snapshot, never the current model.
+  [/^\/archive\/model$/, ['GET']],
+  // The archive page's read-only draft list. No draft write route survives.
+  [/^\/drafts$/, ['GET']],
 ];
 export async function readOntologyApiConfig(packageRoot) {
   const file = process.env.METAONTOOS_ONTOLOGY_CONFIG || resolve(packageRoot, '../../backend/.local/runtime-config.json');

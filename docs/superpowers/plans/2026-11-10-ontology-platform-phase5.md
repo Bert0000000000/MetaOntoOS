@@ -4,7 +4,7 @@
 
 **Architecture:** 内核（Neo4j）仍是模型与对象/关系的唯一权威；目录契约显式区分 `activeInModel`（按 `modelId` 的 active 指针）与 `workspaceActive`（绑定工作区的当前模型）。后续切片在同一权威下补齐内部写通道、内核修订 CAS、旧读归档与不变量测试，不引入第二份可独立修改的当前模型。
 
-**当前范围（2026-11-09/10）：Slice 1 已完成；Slice 2A 已完成（基础写入器）；Slice 2B 识别采纳已接入服务端开关（默认 legacy）；Slice 2C 已在真实隔离 Neo4j + 一次性 PostgreSQL 上完成 E2E（5/5）；Slice 3A 已用 PostgreSQL session advisory lock 串行化 workspace/model 级采纳临界区，修复“从 active-published 同时新建 draft”的双赢家问题，隔离 E2E 6/6；Slice 3B 数据登记已接入服务端开关（默认 legacy），登记上下文显式区分 PG workspace revision 与内核 model revision/digest，隔离 E2E 3/3。** Slice 4–5 仍只给出目标、非目标、验收和迁移边界。
+**当前范围（2026-11-09/10）：Slice 1 已完成；Slice 2A 已完成（基础写入器）；Slice 2B 识别采纳已接入服务端开关（默认 legacy）；Slice 2C 已在真实隔离 Neo4j + 一次性 PostgreSQL 上完成 E2E（5/5）；Slice 3A 已用 PostgreSQL session advisory lock 串行化 workspace/model 级采纳临界区，修复“从 active-published 同时新建 draft”的双赢家问题，隔离 E2E 6/6；Slice 3B 数据登记已接入服务端开关（默认 legacy），登记上下文显式区分 PG workspace revision 与内核 model revision/digest，隔离 E2E 3/3；Slice 4 旧读归档已完成（独立只读归档端点、普通 `/model` 读退役、host 白名单与消费方清零）。** Slice 5 仍只给出目标、非目标、验收和迁移边界。
 
 **依据：**
 1. `docs/superpowers/specs/2026-10-21-ontology-first-database-design.md` §3–§5
@@ -20,7 +20,7 @@
 | Slice 1 | `workspaceActive` 契约（内核目录 + semantic catalog + 宿主 + 前端消费方） | ✅ Slice 1a/1b 已实现（本地验证） |
 | Slice 2 | 内部模型变更 kernel-first 写入 | 🟡 2A 内部写入器 + ADR 0019；2B 识别采纳已接入服务端开关（默认 legacy）；2C 真实隔离 Neo4j + 一次性 PG E2E 5/5；active-published 并发新建 draft 边界待 Slice 3；登记待接入 |
 | Slice 3 | 内核修订与登记/采纳 CAS 统一 | 🟡 3A 采纳并发串行化（E2E 6/6）与 3B 登记 kernel-first + revision/CAS 已完成（单测 16/16、隔离 E2E 3/3）；生产未启用 |
-| Slice 4 | 旧读归档（archive-only）与消费方清零 | ⏳ 未开始 |
+| Slice 4 | 旧读归档（archive-only）与消费方清零 | ✅ 独立只读归档端点、`/model` 410、host 白名单收敛、数据中心 props 清零（本地门禁通过） |
 | Slice 5 | 权威矩阵与跨界面不变量测试 | ⏳ 未开始 |
 
 ---
@@ -266,6 +266,15 @@
 
 - 不改旧数据、不删表；只收紧读入口和调用方。
 - 生产删除/关闭路由需单独批准与发布窗口。
+
+### 完成记录（2026-11-10，本地未发布）
+
+- 新增 `GET /api/ontology/archive/model`：只读 PostgreSQL 冻结快照，不经过内核投影/head、不 bootstrap、不写；无快照返回 `404 ARCHIVE_SNAPSHOT_UNAVAILABLE`；保留原 `load` 的 legacy 数据完整授权检查。
+- `GET /api/ontology/model` 在 `readonly`/`retired`（默认）返回 `410 LEGACY_MODEL_READ_RETIRED`；仅显式 `writable` 回滚模式仍可读。路由与表均未删除。
+- host 白名单只保留归档读、`/drafts` 只读列表、登记上下文、对象/度量查询与识别任务；`/model`、`/import`、`/model/publish`、`/modeling/(command|check)`、草稿写路由均不再代理（404，且不触达后端）。
+- `LegacyArchiveOntologyService` 改读 `/archive/model`；`DataCenterPage`/`SemanticDataExplorer`/`client.tsx` 删除未使用的 `ontology` prop；识别原生 `read_ontology` 工具移除（曾直连旧 `/model`）。
+- 验证：backend typecheck、workbench typecheck + 698 tests、host typecheck + 定点测试、frontend build；真库用例在一次性 `.local/scratch-db2.mjs` 库上通过（不写固定/生产库）。详见 `docs/development/2026-11-10-ontology-platform-phase5-slice4.md`。
+- 未验证：生产开关切换、浏览器端到端、旧写路由的最终删除（需发布窗口批准）。
 
 ---
 

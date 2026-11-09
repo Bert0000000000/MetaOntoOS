@@ -380,6 +380,28 @@ export class OntologyRepository {
   }
   load():Promise<OntologySnapshot> {return this.transaction(async(_tx,snapshot)=>snapshot,'read');}
   /**
+   * Explicit read-only archive of the frozen PostgreSQL snapshot.
+   *
+   * This is the only product read that still returns the legacy snapshot, and it is deliberately
+   * separate from `load()`: no kernel projection, no head resolution, no bootstrap and no write.
+   * The snapshot is returned exactly as frozen (its own `revision` is the archived revision, not the
+   * live PostgreSQL workspace revision), so it can never be mistaken for the current model. A
+   * workspace without a readable frozen snapshot fails explicitly instead of fabricating one.
+   */
+  async archiveSnapshot():Promise<OntologySnapshot>{
+    return this.db.transaction(async tx=>{
+      await tx.execute(sql`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true)`);
+      await this.authorize?.(tx,'read',this.config);
+      const [row]=await tx.execute(sql`select snapshot from metaontoos_ontology.workspaces where id=${this.config.workspaceId}`) as unknown as {snapshot:OntologySnapshot|null}[];
+      const snapshot=row?.snapshot;
+      if(!snapshot||snapshot.schemaVersion!==1||!Number.isSafeInteger(snapshot.revision)||snapshot.revision<0||typeof snapshot.updatedAt!=='string'||!Number.isFinite(Date.parse(snapshot.updatedAt))||!snapshot.model||typeof snapshot.model!=='object')throw new DomainError('旧建模归档快照不存在或不可读。',404,'ARCHIVE_SNAPSHOT_UNAVAILABLE');
+      // The archive carries the same legacy source rows as the old read; keep full-data authorization
+      // (record scope / hidden fields / legacy data masks) identical instead of widening visibility.
+      if(this.authorize&&includesLegacyData(snapshot))await requireFullDataAccess(tx,this.config);
+      return snapshot;
+    });
+  }
+  /**
    * Read-only registration context: the revision the registration CAS compares against (PostgreSQL
    * workspace revision) plus the current internal working-model head.
    *

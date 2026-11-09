@@ -5,10 +5,10 @@ import {workbenchModelFromDefinition} from './ontology-workbench-projection.ts';
 /**
  * Read the kernel's active published workbench model.
  *
- * Phase 4 moved the data-center/application model reads off the frozen legacy
- * `GET /api/ontology/model` snapshot. The browser only needs the same read-only surface the
- * ontology workbench uses: the model directory (with active markers) and the immutable current
- * version record. Failures are explicit — there is no legacy fallback in this helper.
+ * Phase 4 moved the data-center/application model reads off the frozen legacy snapshot, and Phase 5
+ * Slice 4 retired the ordinary `GET /api/ontology/model` route entirely. The browser only needs the
+ * same read-only surface the ontology workbench uses: the model directory (with active markers) and
+ * the immutable current version record. Failures are explicit — there is no legacy fallback here.
  */
 export interface ActiveKernelModel {
   modelId: string;

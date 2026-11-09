@@ -68,9 +68,9 @@ test('protected Nest/Fastify API validates bodies, errors, workflow and persiste
   }
 });
 
-// Phase 4: with no `legacyModeling` key the configuration default is retired, so the legacy browser
-// write routes answer 410 while reads stay available. This is the production default.
-test('the unset legacyModeling default retires user writes and keeps archive reads',async()=>{
+// Phase 5 Slice 4: the ordinary model read is retired together with the browser write routes; only
+// the explicit archive read (frozen PostgreSQL snapshot) stays available. This is the production default.
+test('the unset legacyModeling default retires the ordinary model read and user writes but keeps the archive read',async()=>{
   const base=await readConfig(),adminConfig=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8'));
   const config={...base,workspaceId:`test-api-retired-${randomUUID()}`};
   assert.equal(config.legacyModeling,undefined,'the fixture must not set an explicit mode');
@@ -78,7 +78,12 @@ test('the unset legacyModeling default retires user writes and keeps archive rea
   const headers={authorization:`Bearer ${config.apiToken}`};
   const request=(method:'GET'|'PUT'|'POST',path:string,payload?:Record<string,unknown>)=>server.inject({method,url:`/api/ontology${path}`,payload,headers});
   try {
-    assert.equal((await request('GET','/model')).statusCode,200);
+    const retiredRead=await request('GET','/model');
+    assert.equal(retiredRead.statusCode,410);assert.equal(retiredRead.json().code,'LEGACY_MODEL_READ_RETIRED');
+    // The archive read is strictly read-only and never bootstraps a workspace; initialize the
+    // isolated workspace through the still-allowed draft list before opening the archive.
+    assert.deepEqual((await request('GET','/drafts')).json(),[]);
+    assert.equal((await request('GET','/archive/model')).statusCode,200,'the explicit archive read stays available');
     // Phase 4 removed the legacy mirror read route; status is only consumed internally.
     assert.equal((await request('GET','/mirror')).statusCode,404);
     for(const [method,path,payload] of [
@@ -105,7 +110,7 @@ test('the unset legacyModeling default retires user writes and keeps archive rea
       const response=await server.inject({method:'POST',url:`/api/ontology/recognition/tasks/${createdTask.id}/${suffix}`,payload,headers});
       assert.notEqual(response.statusCode,410,`recognition ${suffix} must not be retired: ${response.body}`);
     }
-    const loaded=(await request('GET','/model')).json();assert.equal(loaded.revision,0);assert.deepEqual(loaded.model.working.objects,[]);
+    const loaded=(await request('GET','/archive/model')).json();assert.equal(loaded.revision,0);assert.deepEqual(loaded.model.working.objects,[]);
   } finally {
     await app.close(); const admin=postgres(adminConfig.databaseUrl,{max:1});
     try{await admin.begin(async tx=>{
@@ -129,11 +134,12 @@ test('legacy modeling readonly mode returns 410 for user writes and keeps archiv
   const headers={authorization:`Bearer ${config.apiToken}`};
   const request=(method:'GET'|'PUT'|'POST',path:string,payload?:Record<string,unknown>)=>server.inject({method,url:`/api/ontology${path}`,payload,headers});
   try {
-    // Archive reads stay: the model and the draft list must not be frozen yet (D9). The legacy
-    // mirror route is removed in Phase 4 (internal status only).
-    assert.equal((await request('GET','/model')).statusCode,200);
-    assert.equal((await request('GET','/mirror')).statusCode,404);
+    // The archive read and draft list stay; the ordinary model read is retired. The legacy mirror
+    // route is removed in Phase 4 (internal status only).
+    assert.equal((await request('GET','/model')).statusCode,410);
     assert.deepEqual((await request('GET','/drafts')).json(),[]);
+    assert.equal((await request('GET','/archive/model')).statusCode,200);
+    assert.equal((await request('GET','/mirror')).statusCode,404);
     const writes:Array<['GET'|'PUT'|'POST',string,Record<string,unknown>]>=[
       ['PUT','/model',{model:emptyModel(),revision:0}],
       ['POST','/import',{model:emptyModel(),revision:0}],
@@ -165,7 +171,7 @@ test('legacy modeling readonly mode returns 410 for user writes and keeps archiv
       assert.notEqual(response.statusCode,410,`recognition ${suffix} must not be retired: ${response.body}`);
     }
     // No rejected legacy write may have produced a side effect: revision 0, empty working model, no drafts.
-    const loaded=(await request('GET','/model')).json();
+    const loaded=(await request('GET','/archive/model')).json();
     assert.equal(loaded.revision,0);assert.deepEqual(loaded.model.working.objects,[]);
     assert.deepEqual((await request('GET','/drafts')).json(),[]);
   } finally {

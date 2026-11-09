@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import type {SemanticDataService,SemanticCatalog,SemanticStatus,SemanticPage,SemanticObject,SemanticRelation,SemanticModelRef,SemanticPaths} from '../../contracts/semantic-data.ts';
-import type {OntologyModel,OntologyLineage,OntologyService} from '../../contracts/ontology.ts';
+import type {OntologyModel,OntologyLineage} from '../../contracts/ontology.ts';
 import type {OntologyKernelService} from '../../contracts/ontology-kernel.ts';
 import type {PlatformRecordsService} from '../../contracts/platform-records.ts';
 import {workbenchModelFromDefinition} from '../../services/ontology-workbench-projection.ts';
@@ -40,10 +40,9 @@ function publishedObjectLineage(model:OntologyModel,modelVersion:string|null,rev
 
 
 /** Read-only data execution surface; definitions remain in the ontology center.
- * `ontology` is the legacy service kept only so existing mounts keep a stable prop surface; lineage now
- * reads the kernel published model through `kernel`. Remove the unused prop with the Phase 4 legacy
- * read endpoints retirement. */
-export function SemanticDataExplorer({service,ontology,records,kernel,identityKey,onOpenDataset,initialObject}:{service:SemanticDataService;ontology?:OntologyService;records?:PlatformRecordsService;kernel?:OntologyKernelService;identityKey?:string;onOpenDataset?:(id:string)=>void;initialObject?:{objectId:string;modelId?:string;version?:string}}){
+ * The published model and lineage come from the semantic kernel; there is no legacy ontology reader
+ * on this surface anymore. */
+export function SemanticDataExplorer({service,records,kernel,identityKey,onOpenDataset,initialObject}:{service:SemanticDataService;records?:PlatformRecordsService;kernel?:OntologyKernelService;identityKey?:string;onOpenDataset?:(id:string)=>void;initialObject?:{objectId:string;modelId?:string;version?:string}}){
  const {Button,Input}=useWorkbenchUI();
  const identity=useRef({service,identityKey,generation:0});
  if(identity.current.service!==service||identity.current.identityKey!==identityKey)identity.current={service,identityKey,generation:identity.current.generation+1};

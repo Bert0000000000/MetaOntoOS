@@ -40,7 +40,7 @@ import {Body,Catch,Controller,Get,Header,HttpCode,HttpException,Module,Param,Pos
 import {NestFactory} from '@nestjs/core';
 import {FastifyAdapter,type NestFastifyApplication} from '@nestjs/platform-fastify';
 import type {FastifyReply} from 'fastify';
-import {resolveEventRelayConfig,resolveSchedulerConfig,resolveStaleCheckConfig,legacyModelingMode,LEGACY_MODELING_RETIRED_MESSAGE,type RuntimeConfig} from './config.ts';
+import {resolveEventRelayConfig,resolveSchedulerConfig,resolveStaleCheckConfig,legacyModelingMode,LEGACY_MODELING_RETIRED_MESSAGE,LEGACY_MODEL_READ_RETIRED_MESSAGE,LEGACY_MODEL_READ_RETIRED_CODE,type RuntimeConfig} from './config.ts';
 import {OntologyRepository} from './ontology/repository.ts';
 import {OBJECT_QUERY_LIMITS,validateObjectQueryEnvelope} from '../../frontend/packages/workbench/src/contracts/object-query.mjs';
 import {SharedRepository} from './shared/repository.ts';
@@ -236,7 +236,15 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   }
   @Controller('api/ontology')
   class OntologyController {
-    @Get('model') load(@Req() request:IdentityRequest){return ontologyFor(request).load();}
+    // Phase 5 Slice 4: the ordinary model read is retired for product consumers. It remains
+    // reachable only in the explicit writable rollback mode; every other mode answers 410 and the
+    // host no longer proxies this path. The frozen snapshot lives on `archive/model` (read-only).
+    @Get('model') load(@Req() request:IdentityRequest){
+      if(legacyMode!=='writable')throw new DomainError(LEGACY_MODEL_READ_RETIRED_MESSAGE,410,LEGACY_MODEL_READ_RETIRED_CODE);
+      return ontologyFor(request).load();
+    }
+    // Explicit archive read: PostgreSQL frozen snapshot only, no kernel projection or head fallback.
+    @Get('archive/model') archiveModel(@Req() request:IdentityRequest){return ontologyFor(request).archiveSnapshot();}
     @Get('modeling/registration-context') registrationContext(@Req() request:IdentityRequest){return ontologyFor(request).registrationContext();}
     @Post('model/publish') @HttpCode(200) async publishModel(@Req() request:IdentityRequest,@Body() input:unknown){
       const b=body(input);if(Object.keys(b).length!==1||!Object.hasOwn(b,'revision'))throw new DomainError('发布请求格式无效。',422,'INVALID_REQUEST');
@@ -377,7 +385,9 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
       // Phase 4: the legacy preview/lineage/mirror/local-sources HTTP routes are removed (no product
       // consumer). The repository keeps `preview`/`lineage`/`localSources`/`kernelMirrorStatus` as
       // internal methods for recognition/data service tests and the publish flow.
-      const read=[OntologyController.prototype.load,OntologyController.prototype.registrationContext,OntologyController.prototype.queryObject,OntologyController.prototype.queryMeasure,OntologyController.prototype.list,OntologyController.prototype.check].includes(handler as never);
+      // `load` stays a read for authorization so the retirement answer is 410 after access is
+      // resolved, not a misleading write/authorization failure; the handler itself gates the mode.
+      const read=[OntologyController.prototype.load,OntologyController.prototype.archiveModel,OntologyController.prototype.registrationContext,OntologyController.prototype.queryObject,OntologyController.prototype.queryMeasure,OntologyController.prototype.list,OntologyController.prototype.check].includes(handler as never);
       await sharedFor(request).authorize('ontology',read?'read':'write');
       if(!read)assertLegacyWritable();
     }

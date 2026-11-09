@@ -22,10 +22,12 @@ test('shared HTTP API enforces authentication, validation, secrecy, stale confli
     assert.equal((await command('role-save',{id:'block-ontology',name:'拒绝本体',grants:[{resourceId:'ontology',actions:['read','write'],effect:'deny',recordScope:'all',hiddenFields:[]}]})).statusCode,200);
     await command('role-publish',{id:'block-ontology'});
     await command('member-save',{id:config.operatorId,name:'操作员',email:'',kind:'human',roleIds:['administrator','block-ontology']});
-    const denied=await server.inject({method:'GET',url:'/api/ontology/model',headers:{authorization:`Bearer ${config.apiToken}`}});assert.equal(denied.statusCode,403);
-    assert.equal((await server.inject({method:'GET',url:'/api/%6fntology/model',headers:{authorization:`Bearer ${config.apiToken}`}})).statusCode,403);
+    const denied=await server.inject({method:'GET',url:'/api/ontology/archive/model',headers:{authorization:`Bearer ${config.apiToken}`}});assert.equal(denied.statusCode,403);
+    assert.equal((await server.inject({method:'GET',url:'/api/%6fntology/archive/model',headers:{authorization:`Bearer ${config.apiToken}`}})).statusCode,403);
     await command('member-save',{id:config.operatorId,name:'操作员',email:'',kind:'human',roleIds:['administrator']});
-    assert.equal((await server.inject({method:'GET',url:'/api/ontology/model',headers:{authorization:`Bearer ${config.apiToken}`}})).statusCode,200);
+    // The archive read does not bootstrap; initialize the isolated workspace via the read-only draft list.
+    assert.equal((await server.inject({method:'GET',url:'/api/ontology/drafts',headers:{authorization:`Bearer ${config.apiToken}`}})).statusCode,200);
+    assert.equal((await server.inject({method:'GET',url:'/api/ontology/archive/model',headers:{authorization:`Bearer ${config.apiToken}`}})).statusCode,200);
     const readonly=await createApp({...config,sharedReadOnly:true});try{const ro=readonly.getHttpAdapter().getInstance();assert.equal((await ro.inject({method:'GET',url:'/api/shared/state',headers:{authorization:`Bearer ${config.apiToken}`}})).json().canManage,false);assert.equal((await ro.inject({method:'POST',url:'/api/shared/commands',payload:{action:'settings-publish',revision:state.revision,payload:{}},headers:{authorization:`Bearer ${config.apiToken}`}})).statusCode,403);}finally{await readonly.close();}
   }finally{
     await app.close();const saved=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8')),admin=postgres(saved.databaseUrl,{max:1});

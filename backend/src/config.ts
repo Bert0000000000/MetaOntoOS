@@ -52,6 +52,9 @@ export function resolveEventRelayConfig(value?:Partial<EventRelayConfig>):EventR
 export type LegacyModelingMode='writable'|'readonly'|'retired';
 /** Shared 410 message for every legacy user write route; the internal change channel is unaffected. */
 export const LEGACY_MODELING_RETIRED_MESSAGE='旧建模已冻结为只读归档，用户写入通道已关闭。';
+/** Phase 5 Slice 4: the ordinary legacy model read is retired; only the explicit archive read remains. */
+export const LEGACY_MODEL_READ_RETIRED_MESSAGE='旧模型读路径已退役，请使用本体内核当前模型或只读归档。';
+export const LEGACY_MODEL_READ_RETIRED_CODE='LEGACY_MODEL_READ_RETIRED';
 /** Stale-dataset notification scan. Disabled unless the runtime explicitly opts in. */
 export interface StaleCheckConfig {enabled:boolean;intervalMs:number;batchSize:number}
 export const staleCheckDefaults:StaleCheckConfig={enabled:false,intervalMs:3_600_000,batchSize:200};

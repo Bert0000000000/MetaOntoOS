@@ -21,6 +21,6 @@ test('native tools execute through the installed public registry on a real exact
  const result={candidates:[],questions:[]};
  assert.equal((await execute('submit_candidates',{taskId:'task-1',revision:1,result})).isError,false);assert.deepEqual(requests[1].body.result.candidates,[]);assert.equal(requests[1].body.result.execution.provider,'native-agent-caller-reported');assert.equal(requests[1].body.result.execution.agentId,agent.id);assert.equal(requests[1].headers.authorization,'Bearer private-test-service-bearer');assert.equal(requests[1].headers.cookie,undefined);
  const analyzed=await execute('analyze_task',{taskId:'task-1',revision:2,instructions:'识别设备'});assert.equal(analyzed.isError,false);assert.ok(JSON.stringify(analyzed).includes('http://127.0.0.1:3131/workbench#ontology-recognition=task-1'),'the final analysis tool must return the authoritative review link');assert.equal(requests[2].path,'/api/ontology/recognition/tasks/task-1/analyze');assert.deepEqual(requests[2].body,{revision:2,instructions:'识别设备'});
- bindings.revoke();assert.equal((await execute('read_ontology',{})).isError,true);assert.equal(requests.length,3);
- const names=ctx.tools.schemas(agent).filter(tool=>tool.name.startsWith('ontology_recognition_')).map(tool=>tool.name);assert.equal(names.length,7);assert.ok(!names.some(name=>/adopt|publish/.test(name)));
+ bindings.revoke();assert.equal((await execute('get_task',{taskId:'task-1'})).isError,true);assert.equal(requests.length,3);
+ const names=ctx.tools.schemas(agent).filter(tool=>tool.name.startsWith('ontology_recognition_')).map(tool=>tool.name);assert.equal(names.length,6);assert.ok(!names.some(name=>/adopt|publish|read_ontology/.test(name)),'the retired legacy ontology read is not exposed as a tool');
 });
