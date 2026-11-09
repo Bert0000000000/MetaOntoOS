@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {emptyModel,type OntologyModel} from '../src/ontology/domain.ts';
 import {KernelError,StoreOutcomeUnknown,type AdoptRecognitionCandidatesPayload,type Receipt} from '../src/ontology-kernel/contracts.ts';
 import type {InternalDraftInput,InternalDraftResult,InternalModelHead} from '../src/ontology-kernel/internal-model-writer.ts';
+import type {ModelChangeLock} from '../src/ontology-kernel/model-change-lock.ts';
 import {canonicalDigest} from '../src/ontology-kernel/validation.ts';
 import {projectOntologyModel} from '../src/ontology-kernel/model-projection.ts';
 import {fingerprint} from '../src/recognition/domain.ts';
@@ -71,6 +72,7 @@ type State={
   committed:CommittedInternalOperation|null;
   result:InternalDraftResult;
   prior:StoredKernelAdoption|null;
+  priorAfterWait:StoredKernelAdoption|null;
   failApplied:number;
   applied:{operationId:string;payloadHash:string;plan:RecognitionAdoptionPlan;kernel:KernelAdoptionReceipt}[];
   saveInputs:InternalDraftInput[];
@@ -82,9 +84,10 @@ function fixture(overrides:Partial<State>={}){
   const state:State={
     events:[],head:head(),active:active(),committed:null,
     result:{state:'committed',operationId:'op-1',modelId:'w',version:'auto-kf-x',revision:1,digest:'e'.repeat(64),expectedRevision:0,receipt:committedReceipt()},
-    prior:null,failApplied:0,applied:[],saveInputs:[],saveCalls:0,
+    prior:null,priorAfterWait:null,failApplied:0,applied:[],saveInputs:[],saveCalls:0,
     ...overrides,
   };
+  let appliedReads=0;
   const writer:KernelInternalWriterPort={
     async head(){state.events.push('head');return state.headAfter&&state.events.filter(event=>event==='head').length>1?state.headAfter:state.head;},
     async active(){state.events.push('active');return state.active;},
@@ -100,10 +103,13 @@ function fixture(overrides:Partial<State>={}){
     async committedOperation(){state.events.push('committed-operation');return state.committed;},
   };
   const reader:RecognitionAdoptionReadStore={
-    async findApplied(){state.events.push('find-applied');return state.prior;},
+    // Read layout per attempt: the fast-path read, then the re-check inside the lock. Index 1 is the
+    // in-lock read, which is where a duplicate that finished while waiting becomes visible.
+    async findApplied(){state.events.push('find-applied');const index=appliedReads++;return index===1?state.priorAfterWait:state.prior;},
     async plan(input){state.events.push('plan');if(state.planError)throw state.planError;assert.equal(input.base.version,state.head.version);return plan();},
     async recover(){state.events.push('recover');return plan();},
   };
+  const lock:ModelChangeLock={async run(_scope,callback){state.events.push('lock-enter');try{return await callback();}finally{state.events.push('lock-exit');}}};
   const records:RecognitionAdoptionWriteStore={
     async recordApplied(input){
       state.events.push('record');
@@ -114,7 +120,7 @@ function fixture(overrides:Partial<State>={}){
     },
   };
   const executor=new KernelFirstRecognitionAdoption({workspaceId:'w'} as never,{
-    ontology:{close:async()=>{}} as never,writer:()=>writer,reader,records,
+    ontology:{close:async()=>{}} as never,writer:()=>writer,reader,records,lock,
   });
   return {executor,state};
 }
@@ -123,7 +129,7 @@ test('commits one internal draft and records applied only after the kernel commi
   const {executor,state}=fixture();
   const result=await executor.adopt({workspaceId:'w',principalId:'alice',operationId:'op-1',payload:payload()});
   assert.deepEqual(result,{receipt:{kind:'adoptRecognitionCandidates',entityId:'task-1',revision:1}});
-  assert.deepEqual(state.events,['find-applied','committed-operation','active','head','plan','head','save','record']);
+  assert.deepEqual(state.events,['find-applied','committed-operation','lock-enter','find-applied','active','head','plan','head','save','record','lock-exit']);
   assert.equal(state.saveCalls,1);
   const input=state.saveInputs[0]!;
   assert.equal(input.operationId,'op-1');
@@ -187,6 +193,17 @@ test('a stored applied receipt replays idempotently without touching the kernel'
   assert.deepEqual(replay,first);
   assert.equal(state.saveCalls,1);
   assert.deepEqual(state.events,['find-applied']);
+});
+
+test('a duplicate that completed while waiting for the lock returns the stored receipt',async()=>{
+  // The first fast-path read misses; the same operation finished while this caller waited for the
+  // workspace/model lock, so the re-check inside the lock must return its receipt without writing.
+  const {executor,state}=fixture({priorAfterWait:{payloadHash:fingerprint({taskId:'task-1',candidates:payload().candidates}),receipt:committedReceipt(1)}});
+  const result=await executor.adopt({workspaceId:'w',principalId:'alice',operationId:'op-1',payload:payload()});
+  assert.deepEqual(result,{receipt:committedReceipt(1)});
+  assert.equal(state.saveCalls,0,'no second kernel write');
+  assert.equal(state.applied.length,0,'the winner already wrote the receipt');
+  assert.deepEqual(state.events,['find-applied','committed-operation','lock-enter','find-applied','lock-exit']);
 });
 
 test('the same operationId with different candidates is an operation conflict',async()=>{

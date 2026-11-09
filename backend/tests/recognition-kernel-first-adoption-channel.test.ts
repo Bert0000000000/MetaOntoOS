@@ -8,6 +8,7 @@ import {emptyModel,type OntologyModel,type OntologyObject} from '../src/ontology
 import {OntologyRepository} from '../src/ontology/repository.ts';
 import {RecognitionRepository} from '../src/recognition/repository.ts';
 import {KernelFirstRecognitionAdoption,kernelAdoptionDraftVersion} from '../src/recognition/kernel-first-adoption.ts';
+import {PostgresModelChangeLock,type ModelChangeLock} from '../src/ontology-kernel/model-change-lock.ts';
 import type {RecognitionAdoptionReadStore,RecognitionAdoptionWriteStore} from '../src/recognition/kernel-adoption-contracts.ts';
 import {OntologyKernelService} from '../src/ontology-kernel/service.ts';
 import type {Command,CommandResult} from '../src/ontology-kernel/contracts.ts';
@@ -27,7 +28,9 @@ import {Neo4jClient} from '../src/ontology-kernel/neo4j/client.ts';
  *   snapshot and no `model_sync_intents`;
  * - the adoption receipt carries the kernel version/revision/digest/receipt;
  * - the same operationId replays without a second kernel revision; a different payload conflicts;
- * - concurrent different operationIds on the unique draft leave exactly one winner;
+ * - concurrent different operationIds are serialized by the workspace/model advisory lock: both
+ *   append to the unique draft (from a draft head) and, from the active published head, both create
+ *   exactly one `auto-kf-*` draft instead of two;
  * - a publish/activate that moves the head during planning makes the adoption conflict and never
  *   lets the adoption move the active pointer;
  * - a PostgreSQL applied failure leaves one kernel revision and the same operationId backfills the
@@ -56,9 +59,10 @@ type Rig={
   client:Neo4jClient;
   ontology:OntologyRepository;
   repository:RecognitionRepository;
+  locks:PostgresModelChangeLock[];
 };
 
-type Hooks={plan?:{run?:()=>Promise<void>};planGate?:{arrive:()=>Promise<void>};failApplied?:{remaining:number}};
+type Hooks={plan?:{run?:()=>Promise<void>};beforeLock?:{arrive:()=>Promise<void>};failApplied?:{remaining:number}};
 
 /** Releases every caller only after `total` arrivals, so concurrent executions overlap deterministically. */
 function createGate(total:number){let arrived=0;let release!:()=>void;const released=new Promise<void>((resolve,reject)=>{release=resolve;setTimeout(()=>reject(new Error(`plan gate timed out after ${arrived}/${total} arrivals`)),30_000).unref();});return {arrive:async()=>{arrived+=1;if(arrived>=total)release();await released;}};}
@@ -73,10 +77,11 @@ async function createRig(label:string):Promise<Rig>{
   const admin=postgres(JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8')).databaseUrl,{max:1,onnotice:()=>{}});
   const store=new Neo4jKernelStore(kernel),client=new Neo4jClient(kernel);
   const ontology=new OntologyRepository(config),repository=new RecognitionRepository(ontology);
-  return {workspace,config,admin,store,client,ontology,repository};
+  return {workspace,config,admin,store,client,ontology,repository,locks:[]};
 }
 
 async function destroy(rig:Rig):Promise<void>{
+  await Promise.all(rig.locks.map(lock=>lock.close().catch(()=>{})));
   await rig.ontology.close().catch(()=>{});
   try{
     await rig.admin.begin(async tx=>{
@@ -123,7 +128,7 @@ function buildExecutor(rig:Rig,hooks:Hooks={}){
   const findApplied=(input:{taskId:string;operationId:string})=>rig.repository.findKernelAdoption(input);
   const reader:RecognitionAdoptionReadStore={
     findApplied,
-    async plan(input){const planned=await rig.repository.planKernelAdoption(input);const run=hooks.plan?.run;if(run){hooks.plan!.run=undefined;await run();}if(hooks.planGate)await hooks.planGate.arrive();return planned;},
+    async plan(input){const planned=await rig.repository.planKernelAdoption(input);const run=hooks.plan?.run;if(run){hooks.plan!.run=undefined;await run();}return planned;},
     recover:input=>rig.repository.recoverKernelAdoption(input),
   };
   const records:RecognitionAdoptionWriteStore={
@@ -132,7 +137,11 @@ function buildExecutor(rig:Rig,hooks:Hooks={}){
       return rig.repository.recordKernelAdoption(input);
     },
   };
-  const executor=new KernelFirstRecognitionAdoption(rig.config,{ontology:rig.ontology,reader,records});
+  // A real advisory-lock client per executor (its own PostgreSQL session), so two executors behave
+  // like two processes: the gate lets both reach the lock before either takes it.
+  const realLock=new PostgresModelChangeLock(rig.config);rig.locks.push(realLock);
+  const lock:ModelChangeLock={run:async(scope,run)=>{if(hooks.beforeLock)await hooks.beforeLock.arrive();return realLock.run(scope,run);},close:()=>realLock.close()};
+  const executor=new KernelFirstRecognitionAdoption(rig.config,{ontology:rig.ontology,reader,records,lock});
   const service=new OntologyKernelService(rig.store,async()=>({revision:'7'}),executor);
   return {executor,service};
 }
@@ -221,7 +230,7 @@ test('kernel-first adoption commits one auto draft and keeps PostgreSQL free of 
   }finally{await destroy(rig);}
 });
 
-test('concurrent different operationIds leave exactly one winner on the unique draft',{skip,timeout:180_000},async()=>{
+test('concurrent different operationIds serialize onto the unique draft',{skip,timeout:180_000},async()=>{
   const rig=await createRig('concurrent');
   const firstTask=`task-${hex()}`,firstOperation=`op-first-${hex()}`,taskA=`task-${hex()}`,taskB=`task-${hex()}`,operationA=`op-a-${hex()}`,operationB=`op-b-${hex()}`;
   try{
@@ -235,25 +244,67 @@ test('concurrent different operationIds leave exactly one winner on the unique d
 
     await insertReadyTask(rig,taskA,'concurrent-a',22);
     await insertReadyTask(rig,taskB,'concurrent-b',22);
-    // Both adoptions plan on the same draft revision before either writes; exactly one CAS wins.
-    hooks.planGate=createGate(2);
+    // Both reach the workspace/model lock before either proceeds. Serially they are two ordinary
+    // appends to the unique draft; the second plan reads the head the first one committed.
+    hooks.beforeLock=createGate(2);
     const run=(operationId:string,taskId:string)=>service.execute({principalId:'alice'},adoptCommand(rig.workspace,operationId,taskId,22));
     const settled=await Promise.allSettled([run(operationA,taskA),run(operationB,taskB)]);
     for(const item of settled)if(item.status==='rejected')throw item.reason;
     const results=settled.map(item=>(item as PromiseFulfilledResult<CommandResult>).value);
     const shape=results.map(result=>({state:result.state,code:'code' in result?result.code:undefined,actualRevision:'actualRevision' in result?result.actualRevision:undefined}));
-    assert.equal(results.filter(result=>result.state==='committed').length,1,`one adoption commits: ${JSON.stringify(shape)} autos=${JSON.stringify((await autoRecords(rig)).map(record=>[record.definition.version,record.revision]))}`);
-    const conflicts=results.filter(result=>result.state==='conflict');
-    assert.equal(conflicts.length,1,'the other adoption conflicts');
-    assert.equal((conflicts[0] as Extract<CommandResult,{state:'conflict'}>).code,'REVISION_CONFLICT');
+    assert.equal(results.filter(result=>result.state==='committed').length,2,`both serialized adoptions commit: ${JSON.stringify(shape)}`);
 
     const autos=await autoRecords(rig);
     assert.equal(autos.length,1,'the unique draft is the only internal version');
-    assert.equal(autos[0]!.revision,2,'exactly one concurrent append');
+    assert.equal(autos[0]!.revision,3,'each serialized adoption appended one revision');
+    const sections=(autos[0]!.definition.sections??{}) as Record<string,any>;
+    for(const id of ['object-first','object-concurrent-a','object-concurrent-b'])
+      assert.ok(sections.source?.working?.objects?.some((item:{id:string})=>item.id===id),`${id} survives the serialized appends`);
+    assert.equal((await activeRef(rig))!.version,'22','adoption never moves the active pointer');
     const [adopted]=await rig.admin`select count(*)::int as n from metaontoos_ontology.recognition_adoptions where workspace_id=${rig.workspace} and request_id in (${operationA},${operationB})`;
-    assert.equal(adopted.n,1,'only the winner writes a receipt');
+    assert.equal(adopted.n,2,'each serialized adoption writes its own receipt');
     const tasks=await rig.admin`select payload from metaontoos_ontology.recognition_tasks where workspace_id=${rig.workspace} and id in (${taskA},${taskB})`;
-    assert.equal(tasks.filter((row:any)=>row.payload.workflow?.step===4).length,1,'only the winner advances its task');
+    assert.equal(tasks.filter((row:any)=>row.payload.workflow?.step===4).length,2,'both tasks complete');
+    assert.ok(await operation(rig,operationA));assert.ok(await operation(rig,operationB));
+  }finally{await destroy(rig);}
+});
+
+test('concurrent adoptions starting from active published create exactly one auto draft',{skip,timeout:180_000},async()=>{
+  const rig=await createRig('active-race');
+  const taskA=`task-${hex()}`,taskB=`task-${hex()}`,operationA=`op-a-${hex()}`,operationB=`op-b-${hex()}`;
+  try{
+    await seedPublished(rig,'22',22,true);
+    await rig.ontology.load();
+    await insertReadyTask(rig,taskA,'active-a',22);
+    await insertReadyTask(rig,taskB,'active-b',22);
+    // Slice 2C used this window to produce two `auto-kf-*` drafts (different versions derived from
+    // two operationIds, both passing `(modelId, version)` CAS at revision 0). The workspace/model
+    // lock must turn it into one draft with two appends, with no INTERNAL_DRAFT_AMBIGUOUS head.
+    const hooks:Hooks={beforeLock:createGate(2)};
+    const {service}=buildExecutor(rig,hooks);
+    const run=(operationId:string,taskId:string)=>service.execute({principalId:'alice'},adoptCommand(rig.workspace,operationId,taskId,22));
+    const settled=await Promise.allSettled([run(operationA,taskA),run(operationB,taskB)]);
+    for(const item of settled)if(item.status==='rejected')throw item.reason;
+    const results=settled.map(item=>(item as PromiseFulfilledResult<CommandResult>).value);
+    const shape=results.map(result=>({state:result.state,code:'code' in result?result.code:undefined}));
+    assert.equal(results.filter(result=>result.state==='committed').length,2,`both adoptions commit: ${JSON.stringify(shape)}`);
+    assert.equal(results.some(result=>'code' in result&&result.code==='INTERNAL_DRAFT_AMBIGUOUS'),false,'no ambiguous draft head');
+
+    const autos=await autoRecords(rig);
+    assert.equal(autos.length,1,'exactly one auto draft exists');
+    const draft=autos[0]!;
+    assert.ok([kernelAdoptionDraftVersion(operationA),kernelAdoptionDraftVersion(operationB)].includes(draft.definition.version),'the draft version is derived from one of the serialized operations');
+    assert.equal(draft.revision,2,'the second adoption appended to the first draft instead of creating another');
+    assert.equal(draft.definition.objectTypes.length,3,'baseline + both adopted candidates');
+    const sections=(draft.definition.sections??{}) as Record<string,any>;
+    for(const id of ['object-a','object-active-a','object-active-b'])
+      assert.ok(sections.source?.working?.objects?.some((item:{id:string})=>item.id===id),`${id} survives the serialized appends`);
+    assert.equal((await activeRef(rig))!.version,'22','the active pointer does not move');
+    const [receipts]=await rig.admin`select count(*)::int as n from metaontoos_ontology.recognition_adoptions where workspace_id=${rig.workspace} and request_id in (${operationA},${operationB})`;
+    assert.equal(receipts.n,2,'both operationIds have an applied receipt');
+    const tasks=await rig.admin`select payload from metaontoos_ontology.recognition_tasks where workspace_id=${rig.workspace} and id in (${taskA},${taskB})`;
+    assert.equal(tasks.filter((row:any)=>row.payload.workflow?.step===4).length,2,'both tasks complete');
+    assert.ok(await operation(rig,operationA));assert.ok(await operation(rig,operationB));
   }finally{await destroy(rig);}
 });
 

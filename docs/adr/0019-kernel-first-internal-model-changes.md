@@ -1,6 +1,6 @@
 # ADR 0019：内部模型变更的 kernel-first 写入
 
-日期：2026-11-09（2026-11-10 更新 Slice 2C）。状态：**已决定；Slice 2A 基础写入器已实现；Slice 2B 识别采纳已接入服务端开关（默认 legacy）；Slice 2C 已在隔离 Neo4j + 一次性 PostgreSQL 上完成 E2E（5/5）。已确认边界：从 active-published 同时新建 draft 的不同 operationId 可能产生两个 `auto-kf-*` draft，待 Slice 3 收紧。登记接入未开始；未发布。**
+日期：2026-11-09（2026-11-10 更新 Slice 2C/3A）。状态：**已决定；Slice 2A 基础写入器已实现；Slice 2B 识别采纳已接入服务端开关（默认 legacy）；Slice 2C 已在隔离 Neo4j + 一次性 PostgreSQL 上完成 E2E（5/5）；Slice 3A 已用 PostgreSQL session advisory lock 串行化 workspace/model 级临界区，修复 active-published 同时新建 draft 的双赢家问题，E2E 6/6。登记接入未开始；未发布。**
 
 ## 背景
 
@@ -149,23 +149,50 @@ recordKernelAdoption`，并使用 `OntologyRepository` 新增的只读/写入事
 
 #### 7.3 head 变化与并发
 
-- 同一 head 上的两个并发采纳：后写者因 `expectedRevision` CAS 得到 `REVISION_CONFLICT`，不产生修订；
-  若二者使用同一 operationId，内核 operation marker 使后者返回原 receipt（不产生第二修订）。
-  **Slice 2C 实测边界（2026-11-10）：** 该“后写者冲突”只在**已有唯一 `auto-*` draft head** 时成立
-  （两个 operationId 追加同一 version）。若尚无 draft、两个采纳同时从 active-published 新建版本，
-  目标 version 按 operationId 各自派生为不同 `auto-kf-*`，内核 CAS 是 `(modelId, version)` 维度，
-  二者都以 `expectedRevision=0` 通过，探针实测两个都提交并产生两个 draft；随后 `head` 会
-  `INTERNAL_DRAFT_AMBIGUOUS`。修复留 Slice 3（workspace 级固定 target，或 `saveModel` 增加
-  “该 model 无其他 draft”的唯一性前置条件）。
-- 与用户 `publishModel`/`activateModel` 并发：head 复核或内核 CAS 返回冲突；active 指针只由显式
-  发布命令移动，采纳不会静默覆盖。
+- **串行化（Slice 3A）**：kernel-first 采纳的“读取 head → 只读计划 → 二次 head 复核 →
+  `saveInternalDraft` → PG applied”临界区按 `(workspaceId, modelId)` 串行（实现见 §7.5）。
+  同一 head 上的两个并发采纳按顺序执行：从唯一 `auto-*` draft 开始时，两者都提交并各追加一个
+  内核修订；从 active-published 开始时，先到者新建 `auto-kf-*`，后到者在锁内读到该 draft 后追加，
+  只有**一个** `auto-*` 版本，不会出现 `INTERNAL_DRAFT_AMBIGUOUS`。这与“两次顺序采纳”的产品语义
+  一致，而不是把其中一次变成冲突。
+- **同一 operationId 的并发重复**：先到者完成并写入 PG applied；后到者在锁内再次按
+  `(taskId, operationId)` 查询 applied，命中则直接返回原 receipt，不二次规划/写入（保留 2B 的
+  applied 重放语义）。若先到者内核已提交但 PG applied 失败（命令 `unknown`），后到者仍可正常规划
+  并用同一 operationId 提交，内核 operation marker 返回原 receipt，随后补写 PG applied。
+- **与用户 `publishModel`/`activateModel` 并发**：发布/激活不获取该锁（锁只协调内部采纳），head
+  复核或内核 CAS 返回冲突；active 指针只由显式发布命令移动，采纳不会静默覆盖。
+- **锁不是全局写入互斥**：legacy `flushModelSync`、用户 `saveModel`、数据登记等未接入该锁的写入者
+  不会被串行化；它们与 kernel-first 采纳的竞争仍由内核 CAS / head 复核显式暴露。不得把本锁当成
+  “内核只有一个 writer”的证明。
+- **锁等待超时**：等待 session 或锁的总时长有上限（默认 15s），超时返回
+  `MODEL_CHANGE_LOCK_TIMEOUT`（命令 `rejected`），不写内核、不写 PG receipt，可重试。
 - PG task 状态在计划后被其他操作改变：PG applied 仍会记录（内核已提交）；任务推进读取最新行并合并
   `adoptedCandidateIds`，不覆盖并发字段。
+
+#### 7.5 Slice 3A：workspace/model 串行化实现
+
+实现：`backend/src/ontology-kernel/model-change-lock.ts`，由 `KernelFirstRecognitionAdoption`
+在已 applied 重放/内核 marker 恢复的快速路径之后、读取 active/head 之前获取锁。
+
+- `modelChangeLockKey(workspaceId, modelId)`：SHA-256 派生两个 int4，作为
+  `pg_try_advisory_lock(int4, int4)` 的会话锁键；跨进程、跨重启稳定。相同 workspaceId 在不同内核
+  namespace 下会共享锁键，结果只是多串行、不会漏串行。
+- `PostgresModelChangeLock.run(scope, callback)`：从**独立 PostgreSQL 客户端**（默认 `max=4`，
+  与 `OntologyRepository` 的识别读写连接池分开）reserve 一条会话，轮询 `pg_try_advisory_lock`，
+  成功后执行 callback；`finally` 中 `pg_advisory_unlock` 并 `release()`。正常返回、异常、冲突、
+  超时都会释放；reserve 与轮询共享一个总 deadline，超时抛 `MODEL_CHANGE_LOCK_TIMEOUT`；超时后才
+  完成的 reserve 会被显式 release，避免连接泄漏。
+- 锁内只做：重新查 PG applied、内核 active/head 读、PG 只读计划（任务/候选/来源/绑定校验）、
+  二次 head 复核、`saveInternalDraft`、PG applied 写入。**不调用**外部 AI/解析/网络长任务。
+- advisory lock 仅是协调原语：模型权威、修订、幂等与 operation marker 仍在内核；PG 不保存模型内容，
+  也不因锁新增表/迁移。
 
 #### 7.4 回滚
 
 - 关闭 / 移除 `METAONTOOS_RECOGNITION_ADOPTION_CHANNEL`（或设为 `legacy`）即回到旧 outbox 路径；
   不需要数据迁移。
+- 串行化锁是会话级协调状态，不是持久数据：回滚不需要清理；进程退出或会话结束时 PostgreSQL 自动
+  释放 advisory lock，显式路径也会在 `finally` 中解锁并归还连接。
 - 已写入的 `auto-*` draft、内核 operation marker、`recognition_adoptions` receipt **不删除、不发布**；
   未发布的 draft 不影响 active/`workspaceActive`，仍可由显式 `publishModel` 决定去留。
 - 回滚前对账：PG 没有 applied 的 operationId 会用内核 marker 在读路径恢复；`RECONCILIATION_REQUIRED`
@@ -222,19 +249,32 @@ Slice 2C 隔离真库 E2E（`backend/tests/recognition-kernel-first-adoption-cha
 - 主采纳只产生一个 `auto-kf-*` draft，active 不变，PG 无模型快照/`model_sync_intents`/objects，
   receipt 含 kernel version/revision/digest/receipt；同 operationId 重放不产生第二修订，不同
   payload 为 `OPERATION_CONFLICT`；
-- 唯一 draft head 上并发不同 operationId：一个提交、一个 `REVISION_CONFLICT`；
+- 唯一 draft head 上并发不同 operationId：一个提交、一个 `REVISION_CONFLICT`
+  （**Slice 2C 当时的断言；Slice 3A 串行化后语义改为两者都提交并各追加一个修订，见下**）；
 - 计划窗口内插入真实 `publishModel`/`activateModel`：采纳 `REVISION_CONFLICT`，且不移动 active；
 - PG applied 失败后同 operationId 从内核 operation marker 恢复并补写 receipt，内核修订仍为 1，
   `sections.source` 无损。
 
-未验证/未修复：从 active-published 同时新建 draft 的双 operationId 窗口（§7.3，可能产生两个
-draft）、数据登记接入、生产启用。证据记录：
-`docs/verification/2026-11-10-phase5-slice2c-kernel-first-adoption-e2e.md`。
+Slice 3A 隔离真库 E2E（同一文件，**6/6 pass**）：
+
+- 新增“两个不同 operationId 从 active-published 同时开始”：两个都 `committed`，恰好一个
+  `auto-kf-*` draft、revision 1→2，两个任务都完成、两条 receipt、两个内核 operation marker；
+  active 仍为 v22，无 `INTERNAL_DRAFT_AMBIGUOUS`，`sections.source` 含基线对象与两个采纳对象；
+- 原唯一 draft head 并发场景改为串行语义：两个都 `committed`，draft revision 1→2→3；
+- 主的单采纳、publish/activate 插入、PG applied 恢复（同 operationId 不二次写内核、`sections.source`
+  无损）断言全部保留并通过。
+
+未验证/未修复：数据登记接入、生产启用；锁只覆盖 kernel-first 采纳，不覆盖 legacy flush/用户
+`saveModel` 等其他写入者（§7.3）。证据记录：
+`docs/verification/2026-11-10-phase5-slice2c-kernel-first-adoption-e2e.md`、
+`docs/verification/2026-11-10-phase5-slice3a-active-adoption-serialization.md`。
 
 ## 后果
 
 - 内部模型变更有了与用户建模命令相同的内核事务、幂等键和冲突语义，不再有“PG 已变、内核未变”的静默窗口。
 - 调用方必须显式处理 head、expectedRevision、operationId 和四类结果；不能再把入队当成功。
+- 并发内部采纳不再能创建第二个 `auto-*` draft：workspace/model 级串行化把并发变成确定的顺序语义；
+  锁只做协调，不改变内核的模型权威、修订或幂等。
 - PG 业务记录与内核 receipt 的差异成为可核对的运维事实，而不是需要猜测的同步延迟。
 - Slice 2B 后识别采纳可在服务端开关后走新通道；默认仍是 legacy，因此本 ADR 不宣称生产已经切换。
 

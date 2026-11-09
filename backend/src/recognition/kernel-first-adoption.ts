@@ -3,6 +3,7 @@ import type {RuntimeConfig} from '../config.ts';
 import {DomainError,type OntologyModel} from '../ontology/domain.ts';
 import {KernelError,StoreOutcomeUnknown,type AdoptRecognitionCandidatesPayload,type Authorizer,type ModelDefinition,type Receipt,type RecognitionAdoptionExecutor} from '../ontology-kernel/contracts.ts';
 import {createInternalModelWriter,type InternalModelHead} from '../ontology-kernel/internal-model-writer.ts';
+import {PostgresModelChangeLock,type ModelChangeLock} from '../ontology-kernel/model-change-lock.ts';
 import {projectOntologyModel} from '../ontology-kernel/model-projection.ts';
 import {identifier} from '../ontology-kernel/validation.ts';
 import {OntologyRepository} from '../ontology/repository.ts';
@@ -88,6 +89,7 @@ type ProductionDeps={
   writer?:(principalId:string)=>KernelInternalWriterPort;
   reader?:RecognitionAdoptionReadStore;
   records?:RecognitionAdoptionWriteStore;
+  lock?:ModelChangeLock;
 };
 
 /** Adapts the repository methods to the executor ports; both stay workspace-scoped server-side. */
@@ -103,12 +105,17 @@ export class KernelFirstRecognitionAdoption implements RecognitionAdoptionExecut
   private readonly ontology:OntologyRepository;private readonly ownsOntology:boolean;
   private readonly writer:(principalId:string)=>KernelInternalWriterPort;
   private readonly reader:RecognitionAdoptionReadStore;private readonly records:RecognitionAdoptionWriteStore;
+  private readonly lock:ModelChangeLock;private readonly ownsLock:boolean;
   constructor(private readonly config:RuntimeConfig,deps:ProductionDeps={}){
     this.ontology=deps.ontology??new OntologyRepository(config);
     this.ownsOntology=deps.ontology===undefined;
     const store=deps.reader&&deps.records?null:new RepositoryAdoptionStore(new RecognitionRepository(this.ontology));
     this.reader=deps.reader??store!;
     this.records=deps.records??store!;
+    // A dedicated PostgreSQL session, not the recognition read/write pool: the lock is held while
+    // planning transactions open, and sharing one pool would let lock holders starve themselves.
+    this.lock=deps.lock??new PostgresModelChangeLock(config);
+    this.ownsLock=deps.lock===undefined;
     this.writer=deps.writer??(principalId=>{
       if(!config.ontologyKernel)throw new KernelError('MODEL_NOT_ACTIVE','Semantic kernel is not configured');
       return createInternalModelWriter(config,internalWriterAuthorizer(principalId),{principalId});
@@ -141,26 +148,38 @@ export class KernelFirstRecognitionAdoption implements RecognitionAdoptionExecut
         }
         return this.recordApplied(input.operationId,recovered,{version:committed.version,revision:committed.revision,digest:committed.digest,receipt:committed.receipt});
       }
-      // Legacy parity: the reviewed active revision must not have moved while the user was reviewing.
-      const active=await writer.active({workspaceId:input.workspaceId,modelId:payload.modelId});
-      if(!active)throw new KernelError('MODEL_NOT_ACTIVE','Workspace has no active model');
-      if(active.modelId!==payload.modelId)throw new KernelError('MODEL_NOT_ACTIVE','Workspace has no active model');
-      if(active.revision!==payload.expectedModelRevision)throw new KernelError('REVISION_CONFLICT','Active model revision changed',active.revision);
-      const head=await writer.head({workspaceId:input.workspaceId,modelId:payload.modelId});
-      if(head.modelId!==payload.modelId)throw new KernelError('MODEL_NOT_ACTIVE','Workspace has no active model');
-      // Read-only plan: task/candidates/sources plus the pure adoption/link validators. Nothing is written.
-      const plan=await this.reader.plan({operationId:input.operationId,payload,base:head});
-      // A concurrent internal write or publish invalidates the baseline the plan was computed from.
-      const verified=await writer.head({workspaceId:input.workspaceId,modelId:payload.modelId});
-      if(verified.source!==head.source||verified.version!==head.version||verified.revision!==head.revision||verified.digest!==head.digest)throw new KernelError('REVISION_CONFLICT','Model head changed while planning the adoption',verified.revision);
-      const version=head.source==='internal-draft'?head.version:kernelAdoptionDraftVersion(input.operationId);
-      const expectedRevision=head.source==='internal-draft'?head.revision:0;
-      const definition=projectAdoptionDefinition({model:plan.model,workspaceId:input.workspaceId,version,base:head.definition,workspaceRevision:plan.workspaceRevision,adoptedAt:plan.adoptedAt});
-      const result=await writer.saveInternalDraft({workspaceId:input.workspaceId,modelId:payload.modelId,operationId:input.operationId,expectedRevision,definition});
-      if(result.state==='conflict')throw new KernelError(result.code,'Kernel model revision changed',result.actualRevision);
-      if(result.state==='rejected')throw new KernelError(result.code,'Kernel rejected the internal draft');
-      if(result.state==='unknown')throw new StoreOutcomeUnknown();
-      return await this.recordApplied(input.operationId,plan,{version:result.version,revision:result.revision,digest:result.digest,receipt:{kind:'adoptRecognitionCandidates',entityId:payload.taskId,revision:result.revision}});
+      // Serialize the whole read-modify-write per workspace/model. Without this, two adoptions that
+      // start from the active published head choose two `auto-kf-*` versions and both pass the
+      // `(modelId, version)` CAS at revision 0, producing two drafts (`INTERNAL_DRAFT_AMBIGUOUS`).
+      // PostgreSQL advisory locks coordinate processes; the kernel still owns every model revision.
+      return await this.lock.run({workspaceId:input.workspaceId,modelId:payload.modelId},async()=>{
+        // A duplicate of this operation may have completed while we waited for the lock.
+        const waited=await this.reader.findApplied({taskId:payload.taskId,operationId:input.operationId});
+        if(waited){
+          if(waited.payloadHash!==payloadHash)throw new KernelError('OPERATION_CONFLICT','Operation id was used for different candidates');
+          return {receipt:waited.receipt};
+        }
+        // Legacy parity: the reviewed active revision must not have moved while the user was reviewing.
+        const active=await writer.active({workspaceId:input.workspaceId,modelId:payload.modelId});
+        if(!active)throw new KernelError('MODEL_NOT_ACTIVE','Workspace has no active model');
+        if(active.modelId!==payload.modelId)throw new KernelError('MODEL_NOT_ACTIVE','Workspace has no active model');
+        if(active.revision!==payload.expectedModelRevision)throw new KernelError('REVISION_CONFLICT','Active model revision changed',active.revision);
+        const head=await writer.head({workspaceId:input.workspaceId,modelId:payload.modelId});
+        if(head.modelId!==payload.modelId)throw new KernelError('MODEL_NOT_ACTIVE','Workspace has no active model');
+        // Read-only plan: task/candidates/sources plus the pure adoption/link validators. Nothing is written.
+        const plan=await this.reader.plan({operationId:input.operationId,payload,base:head});
+        // A concurrent internal write or publish invalidates the baseline the plan was computed from.
+        const verified=await writer.head({workspaceId:input.workspaceId,modelId:payload.modelId});
+        if(verified.source!==head.source||verified.version!==head.version||verified.revision!==head.revision||verified.digest!==head.digest)throw new KernelError('REVISION_CONFLICT','Model head changed while planning the adoption',verified.revision);
+        const version=head.source==='internal-draft'?head.version:kernelAdoptionDraftVersion(input.operationId);
+        const expectedRevision=head.source==='internal-draft'?head.revision:0;
+        const definition=projectAdoptionDefinition({model:plan.model,workspaceId:input.workspaceId,version,base:head.definition,workspaceRevision:plan.workspaceRevision,adoptedAt:plan.adoptedAt});
+        const result=await writer.saveInternalDraft({workspaceId:input.workspaceId,modelId:payload.modelId,operationId:input.operationId,expectedRevision,definition});
+        if(result.state==='conflict')throw new KernelError(result.code,'Kernel model revision changed',result.actualRevision);
+        if(result.state==='rejected')throw new KernelError(result.code,'Kernel rejected the internal draft');
+        if(result.state==='unknown')throw new StoreOutcomeUnknown();
+        return await this.recordApplied(input.operationId,plan,{version:result.version,revision:result.revision,digest:result.digest,receipt:{kind:'adoptRecognitionCandidates',entityId:payload.taskId,revision:result.revision}});
+      });
     }catch(error){
       // Known adoption rejections travel as kernel rejections (stable command codes), not HTTP failures.
       if(error instanceof DomainError&&stableDomainCodes.has(error.code))throw new KernelError(error.code,error.message);
@@ -182,6 +201,6 @@ export class KernelFirstRecognitionAdoption implements RecognitionAdoptionExecut
     }
   }
 
-  /** Closes the dedicated system repository; an injected repository belongs to the caller. */
-  async close():Promise<void>{if(this.ownsOntology)await this.ontology.close();}
+  /** Closes the dedicated system repository and lock client; injected dependencies stay owned by the caller. */
+  async close():Promise<void>{if(this.ownsOntology)await this.ontology.close();if(this.ownsLock)await this.lock.close?.();}
 }

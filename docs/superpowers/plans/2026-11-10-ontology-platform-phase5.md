@@ -4,7 +4,7 @@
 
 **Architecture:** 内核（Neo4j）仍是模型与对象/关系的唯一权威；目录契约显式区分 `activeInModel`（按 `modelId` 的 active 指针）与 `workspaceActive`（绑定工作区的当前模型）。后续切片在同一权威下补齐内部写通道、内核修订 CAS、旧读归档与不变量测试，不引入第二份可独立修改的当前模型。
 
-**当前范围（2026-11-09/10）：Slice 1 已完成；Slice 2A 已完成（基础写入器）；Slice 2B 识别采纳已接入服务端开关（默认 legacy）；Slice 2C 已在真实隔离 Neo4j + 一次性 PostgreSQL 上完成 E2E（5/5），并确认“从 active-published 同时新建 draft”的并发边界待 Slice 3 收紧。** 数据登记接入与 Slice 3–5 仍只给出目标、非目标、验收和迁移边界。
+**当前范围（2026-11-09/10）：Slice 1 已完成；Slice 2A 已完成（基础写入器）；Slice 2B 识别采纳已接入服务端开关（默认 legacy）；Slice 2C 已在真实隔离 Neo4j + 一次性 PostgreSQL 上完成 E2E（5/5）；Slice 3A 已用 PostgreSQL session advisory lock 串行化 workspace/model 级采纳临界区，修复“从 active-published 同时新建 draft”的双赢家问题，隔离 E2E 6/6。** 数据登记接入、登记 revision/CAS 统一与 Slice 4–5 仍只给出目标、非目标、验收和迁移边界。
 
 **依据：**
 1. `docs/superpowers/specs/2026-10-21-ontology-first-database-design.md` §3–§5
@@ -19,7 +19,7 @@
 | --- | --- | --- |
 | Slice 1 | `workspaceActive` 契约（内核目录 + semantic catalog + 宿主 + 前端消费方） | ✅ Slice 1a/1b 已实现（本地验证） |
 | Slice 2 | 内部模型变更 kernel-first 写入 | 🟡 2A 内部写入器 + ADR 0019；2B 识别采纳已接入服务端开关（默认 legacy）；2C 真实隔离 Neo4j + 一次性 PG E2E 5/5；active-published 并发新建 draft 边界待 Slice 3；登记待接入 |
-| Slice 3 | 内核修订与登记/采纳 CAS 统一 | ⏳ 未开始 |
+| Slice 3 | 内核修订与登记/采纳 CAS 统一 | 🟡 3A 采纳并发串行化已完成（E2E 6/6）；登记 revision 口径与 CAS 未开始 |
 | Slice 4 | 旧读归档（archive-only）与消费方清零 | ⏳ 未开始 |
 | Slice 5 | 权威矩阵与跨界面不变量测试 | ⏳ 未开始 |
 
@@ -156,7 +156,7 @@
 - 新增 `backend/tests/recognition-kernel-first-adoption-channel.test.ts`：真实隔离 Neo4j namespace（非 `metaontoos_local`）+ `.local/scratch-db2.mjs` 一次性库；通过 `OntologyKernelService.execute` / `KernelFirstRecognitionAdoption` 走生产链路。
 - 覆盖：主采纳（唯一 `auto-kf-*` draft、active 不变、PG 无 snapshot/intents/objects、receipt 含 kernel 指针）、同 operationId 重放、不同 payload `OPERATION_CONFLICT`、唯一 draft head 上并发不同 operationId 单赢家、publish/activate 插入导致 `REVISION_CONFLICT` 且 active 不被采纳覆盖、PG applied 失败后同 operationId 从内核 marker 恢复且 `sections.source` 无损。
 - 真实结果：E2E **5/5**；typecheck 0；legacy 采纳 + 2B 单测 + 写入器 **31/31**；kernel platform **67/67**。记录：`docs/verification/2026-11-10-phase5-slice2c-kernel-first-adoption-e2e.md`。
-- **已确认边界**：两个采纳同时从 active-published head 新建版本（无既有 `auto-*` draft、operationId 不同）时，按 operationId 派生的两个 `auto-kf-*` version 各自以 `expectedRevision=0` 通过 `(modelId,version)` CAS，探针实测两个都提交并产生两个 draft；随后 head 会 `INTERNAL_DRAFT_AMBIGUOUS`。本轮并发“单赢家”断言只覆盖唯一 draft head 的稳定态；修复留 Slice 3（workspace 级固定 target 或内核“无其他 draft”唯一性前置条件），未改生产语义。
+- **已确认边界（已由 Slice 3A 修复）**：两个采纳同时从 active-published head 新建版本（无既有 `auto-*` draft、operationId 不同）时，按 operationId 派生的两个 `auto-kf-*` version 各自以 `expectedRevision=0` 通过 `(modelId,version)` CAS，探针实测两个都提交并产生两个 draft；随后 head 会 `INTERNAL_DRAFT_AMBIGUOUS`。Slice 3A 用 workspace/model 级 advisory lock 串行化该临界区后，冲突窗口消失，E2E 断言改为“两个都提交、只有一个 draft”（见上方 Slice 3A）。
 
 **数据登记：下一轮**
 
@@ -184,6 +184,23 @@
 ### 目标
 
 所有“基于当前模型修订”的读—改—写路径使用**内核模型修订**作为 CAS 依据；登记上下文返回内核 revision/version/digest，而不是 PG 管理 revision。跨存储不做全局事务，但冲突必须显式、可核对。
+
+### Slice 3A：采纳并发串行化（2026-11-10 已完成）
+
+- **问题**：两个不同 operationId 同时从 active-published 新建时，目标 version 按 operationId 各自派生为不同 `auto-kf-*`；内核 CAS 是 `(modelId, version)` 维度，二者都以 `expectedRevision=0` 通过，产生两个 draft，随后 head `INTERNAL_DRAFT_AMBIGUOUS`。
+- **实现**：`backend/src/ontology-kernel/model-change-lock.ts`
+  - `modelChangeLockKey(workspaceId, modelId)` 用 SHA-256 派生两个 int4；`PostgresModelChangeLock`
+    使用**独立 PostgreSQL 客户端**（与识别读写连接池分开）reserve 会话，轮询
+    `pg_try_advisory_lock(int4,int4)`；`finally` 中解锁并 `release()`。
+  - reserve 与轮询共用一个总 deadline（默认 15s），超时抛 `MODEL_CHANGE_LOCK_TIMEOUT`（命令
+    `rejected`）；超时后才完成的 reserve 会显式 release，避免连接泄漏。
+  - `KernelFirstRecognitionAdoption` 在 applied 重放/内核 marker 恢复之后、读取 active/head 之前
+    获取锁；锁内只做 PG applied 复查、内核 active/head、只读计划、二次 head 复核、
+    `saveInternalDraft` 与 PG applied。锁内不调用外部 AI/解析/网络长任务。
+  - 同一 operationId 的并发重复在锁内再次查询 PG applied，命中直接返回原 receipt。
+- **并发语义**：从 active 同时开始的两个不同 operationId 串行后**都提交**，只有一个 `auto-*` draft（先到者新建、后到者追加）；从唯一 draft 同时开始则各追加一个修订。发布/激活不获取该锁，仍由 head 复核返回 `REVISION_CONFLICT`。
+- **边界**：锁只覆盖 kernel-first 采纳；legacy `flushModelSync`、用户 `saveModel`、数据登记等未接入的写入者不参与串行化，竞争仍由内核 CAS/head 复核暴露。默认通道仍为 legacy。
+- **验证**：隔离 Neo4j + 一次性 PostgreSQL E2E **6/6**；新增锁单测 6 项；既有 legacy 采纳 + 2B 单测 + 写入器 **38/38**；kernel platform **67/67**；typecheck 0 error。记录：`docs/verification/2026-11-10-phase5-slice3a-active-adoption-serialization.md`。
 
 ### 问题
 
