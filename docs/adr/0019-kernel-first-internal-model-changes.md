@@ -1,6 +1,6 @@
 # ADR 0019：内部模型变更的 kernel-first 写入
 
-日期：2026-11-09（2026-11-10 更新 Slice 2C/3A）。状态：**已决定；Slice 2A 基础写入器已实现；Slice 2B 识别采纳已接入服务端开关（默认 legacy）；Slice 2C 已在隔离 Neo4j + 一次性 PostgreSQL 上完成 E2E（5/5）；Slice 3A 已用 PostgreSQL session advisory lock 串行化 workspace/model 级临界区，修复 active-published 同时新建 draft 的双赢家问题，E2E 6/6。登记接入未开始；未发布。**
+日期：2026-11-09（2026-11-10 更新 Slice 2C/3A/3B）。状态：**已决定；Slice 2A 基础写入器已实现；Slice 2B 识别采纳已接入服务端开关（默认 legacy）；Slice 2C 已在隔离 Neo4j + 一次性 PostgreSQL 上完成 E2E（5/5）；Slice 3A 已用 PostgreSQL session advisory lock 串行化 workspace/model 级临界区，修复 active-published 同时新建 draft 的双赢家问题，E2E 6/6；Slice 3B 数据登记已接入服务端开关（默认 legacy），登记上下文显式区分 PostgreSQL workspace revision 与内核 model revision/digest，隔离 E2E 3/3。未发布。**
 
 ## 背景
 
@@ -187,10 +187,49 @@ recordKernelAdoption`，并使用 `OntologyRepository` 新增的只读/写入事
 - advisory lock 仅是协调原语：模型权威、修订、幂等与 operation marker 仍在内核；PG 不保存模型内容，
   也不因锁新增表/迁移。
 
+#### 7.6 Slice 3B：数据登记接入（服务端开关，默认 legacy）
+
+实现位于 `backend/src/data/kernel-first-registration.ts`（执行器）与
+`backend/src/data/registration-contracts.ts`（端口）；生产 PostgreSQL 读写通过
+`ParsedFileRegistrationRepository` 的 `findKernelRegistration / planKernelRegistration /
+recoverKernelRegistration / recordKernelRegistration`，并复用 Slice 3A 的
+`PostgresModelChangeLock`。
+
+- **通道选择**：`METAONTOOS_DATA_REGISTRATION_CHANNEL` 缺省/空/`legacy` → 现有
+  `ParsedFileRegistrationRepository.register`（PG snapshot + outbox），行为不变；仅显式
+  `kernel-first` → `KernelFirstParsedFileRegistration`；其他值启动失败。启用 kernel-first 但未配置
+  语义内核时启动失败。浏览器不可选择通道。
+- **顺序**：已 applied 回执重放（读 task 内登记回执，不触内核）→ 按派生 operationId 读内核
+  operation marker 恢复 → workspace/model advisory lock → 读内核 head → 用调用方
+  `modelRevision` + `modelDigest` 做 CAS → 只读读取 task/文件/数据集并执行既有行数、sha、sheet、
+  来源与范围校验 → `ensureRegisteredFileSources` 计算新模型 → 二次 head 复核 →
+  `saveInternalDraft` → committed 后写登记回执并推进 task revision。
+- **operationId**：由服务端从 `workspaceId + taskId + requestId` 派生
+  `reg-<sha256 前 40 位>`；同一 `requestId` 重试不会换新 key。新版本从 active published 新建时为
+  `auto-reg-<sha256(operationId) 前 24 位>`；已有唯一 `auto-*` draft 则追加。
+- **revision/CAS 口径**：`registrationContext` 同时返回 PostgreSQL `workspaceRevision`（旧
+  `revision` 保留为别名）与内核 `modelRevision/modelVersion/modelDigest`；登记的
+  `modelRevision` 在 kernel-first 通道表示**内核 head revision**，`modelDigest` 必填且必须匹配同一
+  head。legacy 通道仍以 PostgreSQL workspace revision 做 CAS（新前端显式发送
+  `workspaceRevision`，旧输入保持原样）。
+- **no-op**：文档资料或重复登记不改变模型时**不写内核 draft**，回执直接指向当前 head
+  revision/digest，仍推进 task revision。
+- **失败语义**：内核 conflict/rejected → 409/422 稳定码且不写 PG applied；内核 unknown / PG
+  applied 失败 → 503 `REGISTRATION_RESULT_UNKNOWN`，同一 `requestId` 重放从内核 marker 取回原回执
+  再补记；同一 `requestId` 不同内容 → 409 `IDEMPOTENCY_CONFLICT`。
+- **授权**：只读 plan 事务以 `write` 动作执行授权检查（`authorize(...,'write')` 与
+  `requireFullDataAccess(...,'write')`），保证无写权限的调用方不能先触发内核写入再在 PG 记录时
+  才失败；锁内不做长解析/外部 AI。
+- **sections 保真**：`projectRegistrationDefinition` 只替换 `sections.source/snapshot`，其余分区从
+  head definition 原样保留；digest 覆盖整个 definition。
+- **不写**：`workspaces.snapshot`、`model_sync_intents`、`objects`、不 flush、不 publish、不新增
+  PG 表/迁移。
+
 #### 7.4 回滚
 
-- 关闭 / 移除 `METAONTOOS_RECOGNITION_ADOPTION_CHANNEL`（或设为 `legacy`）即回到旧 outbox 路径；
-  不需要数据迁移。
+- 关闭 / 移除 `METAONTOOS_RECOGNITION_ADOPTION_CHANNEL` 或
+  `METAONTOOS_DATA_REGISTRATION_CHANNEL`（或设为 `legacy`）即回到旧 outbox/同步 PG 路径；不需要
+  数据迁移。
 - 串行化锁是会话级协调状态，不是持久数据：回滚不需要清理；进程退出或会话结束时 PostgreSQL 自动
   释放 advisory lock，显式路径也会在 `finally` 中解锁并归还连接。
 - 已写入的 `auto-*` draft、内核 operation marker、`recognition_adoptions` receipt **不删除、不发布**；
@@ -204,6 +243,8 @@ recordKernelAdoption`，并使用 `OntologyRepository` 新增的只读/写入事
 
 1. **识别采纳**：在默认关闭的 feature flag 后，把 `RecognitionKernelAdoption` 的写入从 PG outbox 切到 `InternalModelWriter`；flag 关闭时保持现有行为。PG 只记录采纳业务结果与 applied receipt。
 2. **数据登记**：登记上下文改为只读内核 head；提交时先用 writer 写内核 draft，成功后才记录 applied。
+   **Slice 3B 已完成**（服务端开关，默认 legacy；登记上下文显式返回内核 revision/digest 与 PG
+   workspace revision；见 §7.6）。
 3. **旧建模/内部 `writeModel`/`flushModelSync`**：降为归档/兼容路径，不再作为内部模型变更的写权威；Slice 4 再收紧旧读入口。
 
 边界：
@@ -264,10 +305,28 @@ Slice 3A 隔离真库 E2E（同一文件，**6/6 pass**）：
 - 主的单采纳、publish/activate 插入、PG applied 恢复（同 operationId 不二次写内核、`sections.source`
   无损）断言全部保留并通过。
 
-未验证/未修复：数据登记接入、生产启用；锁只覆盖 kernel-first 采纳，不覆盖 legacy flush/用户
-`saveModel` 等其他写入者（§7.3）。证据记录：
+Slice 3B 本地单测（`backend/tests/data-registration-kernel-first.test.ts`，fake
+writer/lock/repos，**16/16**）覆盖：committed → applied；已有唯一 draft 追加/active 新建；
+已 applied 重放与锁内重复；同 requestId 不同内容；head revision/digest 变化；内核
+conflict/rejected/unknown 不写 applied；PG applied 失败后同 requestId 从 marker 恢复且不二次写内核；
+文档/重复登记 no-op；sections 保真；通道缺省/非法值；执行器无 snapshot/outbox/publish 依赖。
+
+Slice 3B 隔离真库 E2E（`backend/tests/data-registration-kernel-first-channel.test.ts`，真实隔离
+Neo4j namespace + `.local/scratch-db2.mjs` 一次性库，**3/3 pass**）覆盖：单个 `auto-reg-*` draft、
+active 不变、PG 无 snapshot/intents/objects、回执含 kernel 指针与独立 workspaceRevision、task
+revision 只推进一次；同 requestId 重放不产生第二修订/第二回执；不同内容与 stale
+revision/digest 拒绝；重复登记 no-op 不写 draft；PG applied 失败后同 requestId 从内核 marker 补写
+且 `sections.source` 无损。
+
+登记上下文真库用例（`backend/tests/registration-context.test.ts`，**4/4**）新增断言：active head
+的 `modelRevision=22`、draft head 的 `modelRevision=draft.revision`，两者与
+`workspaceRevision`/`revision`（PG 计数器）分别返回。
+
+未验证/未修复：生产启用、浏览器端到端（宿主+固定实例）与跨渠道混跑；锁只覆盖 kernel-first
+采纳/登记，不覆盖 legacy flush/用户 `saveModel` 等其他写入者（§7.3）。证据记录：
 `docs/verification/2026-11-10-phase5-slice2c-kernel-first-adoption-e2e.md`、
-`docs/verification/2026-11-10-phase5-slice3a-active-adoption-serialization.md`。
+`docs/verification/2026-11-10-phase5-slice3a-active-adoption-serialization.md`、
+`docs/verification/2026-11-10-phase5-slice3b-kernel-first-registration.md`。
 
 ## 后果
 

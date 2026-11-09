@@ -1,5 +1,5 @@
 import {Body,Controller,Delete,Get,Param,Post,HttpCode,Put,Query,Req} from '@nestjs/common';
-import type {ParsedFileRegistrationRepository} from './registration.ts';
+import type {RegistrationExecutor} from './registration.ts';
 import type {DataRepository} from './repository.ts';
 import type {DataImpactService,ImpactRequest} from './impact-analysis.ts';
 import {impactRequest} from './impact-analysis.ts';
@@ -18,7 +18,7 @@ function platformRecordLimit(query:unknown):number {
 }
 const platformRecordConfigured=(records?:(request:any)=>PlatformRecordService)=>{if(!records)throw new DomainError('平台记录服务尚未配置。',503,'KERNEL_UNAVAILABLE');return records;};
 
-export function dataController(service:(request:any)=>DataRepository,registrations:(request:any)=>ParsedFileRegistrationRepository,onSaved?:(detail:DataAssetDetail)=>void,impact?:(request:any)=>DataImpactService,records?:(request:any)=>PlatformRecordService){
+export function dataController(service:(request:any)=>DataRepository,registrations:(request:any)=>RegistrationExecutor,onSaved?:(detail:DataAssetDetail)=>void,impact?:(request:any)=>DataImpactService,records?:(request:any)=>PlatformRecordService){
   @Controller('api/data')
   class DataController {
     @Post('registrations') @HttpCode(200) register(@Req() request:any,@Body() input:unknown,@Query() query:Record<string,unknown>){

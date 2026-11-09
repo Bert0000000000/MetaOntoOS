@@ -28,6 +28,8 @@ import {NotificationStore,StaleNotificationWorker} from './data/notifications-st
 import {notificationController} from './data/notifications-controller.ts';
 import {metadataChangesController} from './data/metadata-changes-controller.ts';
 import {ParsedFileRegistrationRepository} from './data/registration.ts';
+import {KernelFirstParsedFileRegistration,dataRegistrationChannel} from './data/kernel-first-registration.ts';
+import {PostgresModelChangeLock} from './ontology-kernel/model-change-lock.ts';
 import {ModelCallRepository} from './ai/model-call-repository.ts';
 import {ModelCallRuntime,ModelCallService} from './ai/model-call-service.ts';
 import {timingSafeEqual,createHash} from 'node:crypto';
@@ -102,6 +104,15 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   const adoptionChannel=recognitionAdoptionChannel();
   if(adoptionChannel==='kernel-first')console.info('[recognition] adoption channel kernel-first');
   const adoption=adoptionChannel==='kernel-first'?new KernelFirstRecognitionAdoption(config):new RecognitionKernelAdoption(config);
+  // Slice 3B: data registration has the same server-only channel switch. When kernel-first is
+  // selected, registrations append an internal draft before PostgreSQL records the receipt; the
+  // default remains the legacy synchronous PG channel. Browser input cannot choose it.
+  const registrationChannel=dataRegistrationChannel();
+  if(registrationChannel==='kernel-first'&&!config.ontologyKernel)throw new Error('Data registration kernel-first channel requires a semantic kernel.');
+  if(registrationChannel==='kernel-first')console.info('[data] registration channel kernel-first');
+  // One dedicated advisory-lock client per app (separate from the ontology pool), shared by every
+  // request; the executor itself is per-request because PostgreSQL reads are actor-scoped.
+  const registrationLock=registrationChannel==='kernel-first'?new PostgresModelChangeLock(config):null;
   const semantic=new PlatformKernelService(config,undefined,undefined,undefined,adoption),{SemanticDataController,OntologyKernelController}=semanticControllers(semantic);
   const mapping=new DataMappingService(config),DataMappingController=mappingController(mapping);
   const application=new ApplicationRepository(config,options.applicationModelReader),ApplicationController=applicationController(application);
@@ -133,7 +144,10 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     return {worker:new StaleNotificationWorker({store:new NotificationStore(systemConfig),config:staleCheckConfig,onError:error=>console.error('[notifications]',error instanceof Error?error.message:'stale scan error')})};
   })():null;
   const NotificationController=notificationController((request:IdentityRequest)=>request.identity?notifications.forActor(request.identity):notifications);
-  const DataController=dataController((request:IdentityRequest)=>request.identity?data.forActor(request.identity):data,(request:IdentityRequest)=>new ParsedFileRegistrationRepository(request.identity?repo.forActor(request.identity):repo),detail=>{if(detail.asset.status==='disabled'&&detail.integration)integrationRuntime.cancelDataset(config.workspaceId,detail.integration.datasetId);},()=>impact,()=>records);
+  const DataController=dataController((request:IdentityRequest)=>request.identity?data.forActor(request.identity):data,(request:IdentityRequest)=>{
+    const repository=request.identity?repo.forActor(request.identity):repo;
+    return registrationChannel==='kernel-first'?new KernelFirstParsedFileRegistration(config,{ontology:repository,lock:registrationLock!}):new ParsedFileRegistrationRepository(repository);
+  },detail=>{if(detail.asset.status==='disabled'&&detail.integration)integrationRuntime.cancelDataset(config.workspaceId,detail.integration.datasetId);},()=>impact,()=>records);
   const MetadataChangesController=metadataChangesController((request:IdentityRequest)=>new DataIntegrationServiceImpl(request.identity?integration.forActor(request.identity):integration,integrationRuntime,request.identity?{...config,principalId:request.identity.principalId,sessionCreatedAt:request.identity.createdAt}:config,async()=>{if(identity)await identity.assertCurrentSession(request.headers.cookie,request.identity);}));
   const DataIntegrationController=dataIntegrationController((request:IdentityRequest)=>new DataIntegrationServiceImpl(request.identity?integration.forActor(request.identity):integration,integrationRuntime,request.identity?{...config,principalId:request.identity.principalId,sessionCreatedAt:request.identity.createdAt}:config,async()=>{if(identity)await identity.assertCurrentSession(request.headers.cookie,request.identity);}));
   const modelCalls=new ModelCallRepository(config),modelRuntime=new ModelCallRuntime();
@@ -381,7 +395,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     return true;
   }};
   app.useGlobalGuards(guard);app.useGlobalFilters(new ApiErrors());
-  app.getHttpAdapter().getInstance().addHook('onClose',async()=>{for(const controller of recognitionRuns.values())controller.abort();recognitionRuns.clear();await Promise.all([scheduler?.worker.stop(),eventRelay?.worker.stop()]);await Promise.all([modelRuntime.close(),integrationRuntime.close()]);await Promise.all([mapping.close(),semantic.close(),application.close(),repo.close(),shared.close(),ai.close(),data.close(),impact.close(),records.close(),integration.close(),scheduler?.repo.close(),eventRelay?.repo.close(),modelCalls.close(),personalAi.close(),nativeCredentials.close(),identity?.close(),adoption.close()]);});
+  app.getHttpAdapter().getInstance().addHook('onClose',async()=>{for(const controller of recognitionRuns.values())controller.abort();recognitionRuns.clear();await Promise.all([scheduler?.worker.stop(),eventRelay?.worker.stop()]);await Promise.all([modelRuntime.close(),integrationRuntime.close()]);await Promise.all([mapping.close(),semantic.close(),application.close(),repo.close(),shared.close(),ai.close(),data.close(),impact.close(),records.close(),integration.close(),scheduler?.repo.close(),eventRelay?.repo.close(),modelCalls.close(),personalAi.close(),nativeCredentials.close(),identity?.close(),adoption.close(),registrationLock?.close()]);});
   await app.init();await app.getHttpAdapter().getInstance().ready();
   scheduler?.worker.start();eventRelay?.worker.start();staleNotifications?.worker.start();
   return app;

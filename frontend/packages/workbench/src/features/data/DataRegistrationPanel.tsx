@@ -55,14 +55,26 @@ export function DataRegistrationPanel({service,recognition,context,recoveryKey,o
  }
  async function register(){
   const signal=abortRef.current!.signal;
-  if(!pending.current){const chosen=selected.filter(f=>f.sheets.length||f.includeDocument);if(!task||!snapshot||!chosen.length)throw Error('请先打开已解析任务并选择工作表。');remember({requestId:crypto.randomUUID(),taskId:task.id,taskRevision:task.revision,modelRevision:snapshot.revision,files:chosen});}
+  if(!pending.current){
+   const chosen=selected.filter(f=>f.sheets.length||f.includeDocument);if(!task||!snapshot||!chosen.length)throw Error('请先打开已解析任务并选择工作表。');
+   // New backends expose the kernel head revision/digest separately from the PostgreSQL workspace
+   // revision. Send both; an old backend omits them and keeps the legacy `modelRevision` meaning.
+   const kernelHead=snapshot.modelRevision!==undefined&&snapshot.modelDigest!==undefined;
+   remember({requestId:crypto.randomUUID(),taskId:task.id,taskRevision:task.revision,modelRevision:kernelHead?snapshot.modelRevision!:snapshot.revision,...(kernelHead?{modelDigest:snapshot.modelDigest,workspaceRevision:snapshot.workspaceRevision??snapshot.revision}:{}),files:chosen});
+  }
   const result:ParsedFilesRegistration=await service.register(pending.current!,signal);
   if(!current())return;
   receiptReadback.current=true;
   // A receipt alone is not a UI success. Confirm the current source metadata and canonical assets.
   const model=await context.load(signal);
   if(!current())return;
-  if(model.revision<result.modelRevision)throw Error('本体修订读回过旧，无法确认登记结果。');
+  // Compare the counter the receipt actually used: the kernel revision on the kernel-first channel,
+  // the PostgreSQL workspace revision on legacy. Never compare one counter against the other.
+  const kernelFirst=result.channel==='kernel-first';
+  const expectedRevision=kernelFirst?result.modelRevision:result.workspaceRevision??result.modelRevision;
+  const actualRevision=kernelFirst?model.modelRevision??model.revision:model.workspaceRevision??model.revision;
+  if(actualRevision<expectedRevision)throw Error('本体修订读回过旧，无法确认登记结果。');
+  if(kernelFirst&&result.modelDigest&&model.modelDigest&&result.modelDigest!==model.modelDigest)throw Error('模型摘要读回不一致，无法确认登记结果。');
   for(const file of result.registered){
    if(file.sourceId){const source=(model.model.sources as any[]|undefined)?.find(s=>s.id===file.sourceId);if(!source||!file.entities.every(entity=>source.entities?.some((e:any)=>e.id===entity.id&&e.assetRef?.dataSetId===file.dataSetId&&entity.fields.every(field=>e.fields?.includes(field)))))throw Error('来源登记读回不一致，无法确认结果。');}
    for(const id of file.assetIds){const detail=await service.get(id,signal);if(detail.asset.datasetId!==file.dataSetId||detail.asset.status!=='active')throw Error('数据资产读回不一致，无法确认结果。');}

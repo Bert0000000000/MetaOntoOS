@@ -388,13 +388,16 @@ export class OntologyRepository {
    * error instead of a legacy snapshot fallback — data registration must never confirm against a
    * frozen copy. No write, no graph mutation.
    */
-  async registrationContext():Promise<{revision:number;modelId:string;version:string;digest:string;source:'internal-draft'|'active-published';model:OntologyModel;readAt:string}>{
+  async registrationContext():Promise<{revision:number;workspaceRevision:number;modelRevision:number;modelId:string;version:string;digest:string;modelVersion:string;modelDigest:string;source:'internal-draft'|'active-published';model:OntologyModel;readAt:string}>{
    if(!this.config.ontologyKernel)throw new DomainError('语义内核未配置，无法读取注册上下文。',503,'KERNEL_NOT_CONFIGURED');
-   const snapshot=await this.load();
+   const snapshot=await this.load(),readAt=new Date().toISOString();
+   // `revision`/`workspaceRevision` are PostgreSQL workspace counters (business metadata);
+   // `modelRevision`/`modelVersion`/`modelDigest` are the kernel head the registration CAS uses.
+   // They are different counters and must never be substituted for one another.
    const draft=await this.internalDraft();
-   if(draft)return {revision:snapshot.revision,modelId:this.config.workspaceId,version:draft.version,digest:draft.record.digest,source:'internal-draft',model:snapshot.model,readAt:new Date().toISOString()};
+   if(draft)return {revision:snapshot.revision,workspaceRevision:snapshot.revision,modelRevision:draft.record.revision,modelId:this.config.workspaceId,version:draft.version,digest:draft.record.digest,modelVersion:draft.version,modelDigest:draft.record.digest,source:'internal-draft',model:snapshot.model,readAt};
    const active=await this.activeModelRecord();
-   if(active)return {revision:snapshot.revision,modelId:this.config.workspaceId,version:active.definition.version,digest:active.digest,source:'active-published',model:snapshot.model,readAt:new Date().toISOString()};
+   if(active)return {revision:snapshot.revision,workspaceRevision:snapshot.revision,modelRevision:active.revision,modelId:this.config.workspaceId,version:active.definition.version,digest:active.digest,modelVersion:active.definition.version,modelDigest:active.digest,source:'active-published',model:snapshot.model,readAt};
    throw new DomainError('当前工作模型没有可读取的 head，请先发布模型或检查内核同步。',503,'MODEL_HEAD_UNAVAILABLE');
   }
   async queryObject(input:unknown){
@@ -464,11 +467,11 @@ export class OntologyRepository {
    * opens an authorized, workspace-scoped transaction that only exposes the PostgreSQL revision
    * (business metadata) and the caller's read scope. It writes nothing.
    */
-  withRecognitionPlanTransaction<T>(fn:(tx:Tx,scope:RuntimeConfig,workspaceRevision:number)=>Promise<T>):Promise<T>{
+  withRecognitionPlanTransaction<T>(fn:(tx:Tx,scope:RuntimeConfig,workspaceRevision:number)=>Promise<T>,action:'read'|'write'='read'):Promise<T>{
     return this.db.transaction(async tx=>{
       await tx.execute(sql`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true)`);
-      await this.authorize?.(tx,'read',this.config);
-      if(this.authorize)await requireFullDataAccess(tx,this.config);
+      await this.authorize?.(tx,action,this.config);
+      if(this.authorize){await requireFullDataAccess(tx,this.config);if(action==='write')await requireFullDataAccess(tx,this.config,'write');}
       const [row]=await tx.execute(sql`select revision from metaontoos_ontology.workspaces where id=${this.config.workspaceId}`) as unknown as {revision:string|number}[];
       if(!row)throw new DomainError('当前操作员无权访问此工作区。',403,'FORBIDDEN');
       return fn(tx,this.config,Number(row.revision));

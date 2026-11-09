@@ -17,6 +17,14 @@ export function registrationContext(value:unknown):RegistrationContext{
  const v=value as Partial<RegistrationContext>|null;
  if(!v||typeof v!=='object'||Array.isArray(v)||!Number.isSafeInteger(v.revision)||Number(v.revision)<0||!(v.source==='internal-draft'||v.source==='active-published')
   ||!text(v.modelId)||!text(v.version)||typeof v.digest!=='string'||!/^[a-f0-9]{64}$/.test(v.digest)||!iso(v.readAt)||!model(v.model))throw invalid();
+ // Additive kernel/PG revision fields: old backends omit them, new backends must keep the two
+ // counters distinct and the kernel aliases consistent with `version`/`digest`.
+ if(v.workspaceRevision!==undefined&&(!Number.isSafeInteger(v.workspaceRevision)||Number(v.workspaceRevision)<0||v.workspaceRevision!==v.revision))throw invalid();
+ const kernelFields=[v.modelRevision,v.modelVersion,v.modelDigest];
+ if(kernelFields.some(field=>field!==undefined)){
+  if(!Number.isSafeInteger(v.modelRevision)||Number(v.modelRevision)<0||!text(v.modelVersion)||typeof v.modelDigest!=='string'||!/^[a-f0-9]{64}$/.test(v.modelDigest))throw invalid();
+  if(v.modelVersion!==v.version||v.modelDigest!==v.digest)throw invalid();
+ }
  return v as RegistrationContext;
 }
 /** Read-only registration head. The same-origin platform account fetch is the only authority. */

@@ -9,9 +9,12 @@ const compiled={exports:{}};compileFunction(bundle.outputFiles[0].text,['require
 const {registrationContext,createHttpRegistrationContextService}=compiled.exports;
 const digest='a'.repeat(64);
 const model={schemaVersion:2,working:{objects:[],relations:[],actions:[],flows:[],bindings:[],rules:[],identityRules:[],valueRules:[],measures:[]},semantics:{items:[]},releases:[]};
-const head={revision:7,modelId:'supply',version:'auto-3',digest,source:'internal-draft',model,readAt:'2026-11-06T00:00:00.000Z'};
+const head={revision:7,workspaceRevision:7,modelRevision:12,modelId:'supply',version:'auto-3',digest,modelVersion:'auto-3',modelDigest:digest,source:'internal-draft',model,readAt:'2026-11-06T00:00:00.000Z'};
 test('the registration context envelope accepts only the internal-head contract, never a legacy snapshot',()=>{
  assert.deepEqual(registrationContext(structuredClone(head)),head);
+ // Old backends omit the additive revision fields; those responses keep working.
+ const legacy={revision:7,modelId:'supply',version:'auto-3',digest,source:'internal-draft',model,readAt:'2026-11-06T00:00:00.000Z'};
+ assert.deepEqual(registrationContext(legacy),legacy);
  for(const invalid of [
   null,
   {schemaVersion:1,revision:7,source:'database',model},
@@ -21,6 +24,13 @@ test('the registration context envelope accepts only the internal-head contract,
   {...head,version:'  '},
   {...head,digest:'xyz'},
   {...head,source:'active'},
+  {...head,workspaceRevision:8},
+  {...head,modelRevision:undefined},
+  {...head,modelVersion:undefined},
+  {...head,modelDigest:undefined},
+  {...head,modelVersion:'auto-4'},
+  {...head,modelDigest:'b'.repeat(64)},
+  {...head,modelRevision:-1},
   {...head,model:{schemaVersion:1,revision:1,source:'database',model:{}}},
   {...head,model:{...model,working:{...model.working,bindings:undefined}}},
   {...head,readAt:'not-a-date'},
