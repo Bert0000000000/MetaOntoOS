@@ -70,6 +70,20 @@
 
 内容：识别任务详情新增“AI 分析”卡片（开始/重新分析 + 刷新任务，轮询到 ready/failed），修复上传成功停在“已解析”但面板没有分析入口、用户看起来像“解析有问题”的功能缺失；workbench **681/681**、隔离浏览器 8/8 + adoption 校验 PASS。
 
+### 1.5 第六次发布（本体中心对象优先首屏，2026-11-09）
+
+| 项 | 值 |
+| --- | --- |
+| 发布 SHA | `54202efafe253ff244b49aaac8244932a36a764d`（`main`，已推送 `origin/main`） |
+| 发布包 | `.local/metaontoos-source-54202efa.tar.gz`（179,971,229 B） |
+| 发布包 sha256 | `0193f70bb44083ab1e54f88e49cee06f989bf728de729fa9b08ce74c33638b5f` |
+| 控制器回执 job | `029677aa6fc848c1b2b05bce86602b27` |
+| 前一版本 | `8a42424d3a3881707a939656993421d42a658ad0` |
+| 当前 active | `54202efafe253ff244b49aaac8244932a36a764d` |
+| 结果 | `success`（release_status=success, exit_code=0） |
+
+内容：进入本体中心存在 active 模型时，首屏自动打开该模型的对象目录；工作台顶栏新增「模型版本」返回版本目录/新建/复制版本；无 active 模型时保留版本目录 + 快速入口页。
+
 ## 2 CI 绕过方式（按用户明确决定）
 
 - GitHub Actions CI 因账单停摆；用户 2026-11-06 明确“跳过 CI”，并要求完成合并与腾讯云部署。
@@ -83,7 +97,7 @@
 
 ```
 curl -s https://192.144.136.178/_metaontoos/release.json
-{"revision":"943658dfe5a3a84f09f2a1be0987fcff48fdd9e2"}
+{"revision":"54202efafe253ff244b49aaac8244932a36a764d"}
 
 https://192.144.136.178/          -> 200
 https://192.144.136.178/login     -> 200
