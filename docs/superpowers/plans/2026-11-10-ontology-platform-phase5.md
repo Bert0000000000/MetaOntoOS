@@ -4,7 +4,7 @@
 
 **Architecture:** 内核（Neo4j）仍是模型与对象/关系的唯一权威；目录契约显式区分 `activeInModel`（按 `modelId` 的 active 指针）与 `workspaceActive`（绑定工作区的当前模型）。后续切片在同一权威下补齐内部写通道、内核修订 CAS、旧读归档与不变量测试，不引入第二份可独立修改的当前模型。
 
-**本轮范围（2026-11-09/10）：只实现 Slice 1。** Slice 2–5 只给出目标、非目标、验收和迁移边界，未开工。
+**当前范围（2026-11-09/10）：Slice 1 已完成；Slice 2A 已完成（基础写入器，未接入调用方）。** Slice 2B–5 只给出目标、非目标、验收和迁移边界。
 
 **依据：**
 1. `docs/superpowers/specs/2026-10-21-ontology-first-database-design.md` §3–§5
@@ -18,7 +18,7 @@
 | 切片 | 目标 | 状态 |
 | --- | --- | --- |
 | Slice 1 | `workspaceActive` 契约（内核目录 + semantic catalog + 宿主 + 前端消费方） | ✅ Slice 1a/1b 已实现（本地验证） |
-| Slice 2 | 内部模型变更 kernel-first 写入 | ⏳ 未开始 |
+| Slice 2 | 内部模型变更 kernel-first 写入 | 🟡 2A 内部写入器 + ADR 0019 已实现（本地单测，未接入调用方）；2B 待接入识别采纳/登记 |
 | Slice 3 | 内核修订与登记/采纳 CAS 统一 | ⏳ 未开始 |
 | Slice 4 | 旧读归档（archive-only）与消费方清零 | ⏳ 未开始 |
 | Slice 5 | 权威矩阵与跨界面不变量测试 | ⏳ 未开始 |
@@ -122,6 +122,24 @@
 8. **sections 保真**：内部通道必须继续保留 `sections.source` 与未编辑分区；重定向/投影不得隐式删分区。
 9. **发布语义**：内部变更只写 draft、不自动发布是产品规则；kernel-first 后仍必须显式发布，且登记 head 与 active 的切换要可解释。
 10. **失败可见性**：调用方需要明确 `pending/applied/conflict/failed` 与可核对回执，不能把“已入队”显示成“已生效”。
+
+### Slice 2A：基础写入器（本轮已落地）
+
+- **ADR**：`docs/adr/0019-kernel-first-internal-model-changes.md` 定义 kernel-first 顺序、head/`expectedRevision`、operationId 幂等、PG applied 与内核 receipt 对账、失败可见性、sections 保真、只写 draft、迁移与回滚。
+- **实现**：`backend/src/ontology-kernel/internal-model-writer.ts`
+  - `InternalModelWriter.saveInternalDraft({workspaceId,modelId,operationId,expectedRevision,definition})`：严格校验（`shape`/`identifier`/`revision`/`validateModel`/`canonicalDigest`），要求目标 version 为 `auto-*`、`workspaceId === modelId`、`definition.modelId === modelId`；调用内核 `saveModel` 命令，返回 `committed/conflict/rejected/unknown`，带 `version/revision/digest/receipt`（或 `code/actualRevision`）。
+  - `InternalModelWriter.head({workspaceId,modelId})`：只读解析唯一 `auto-*` draft（优先）或 active published，返回 `source/version/revision/digest/definition`；多 draft → `INTERNAL_DRAFT_AMBIGUOUS`，无 head → `MODEL_HEAD_UNAVAILABLE`，不按目录顺序猜、不回退 PG。
+  - 使用 `OntologyKernelService` + `Neo4jKernelStore` + 可信服务端 `Authorizer`；`createInternalModelWriter` 仅供服务端装配。不写 PG、不写 `model_sync_intents`、不 publish。
+- **测试**：`backend/tests/ontology-kernel-platform-internal-writer.test.ts`（fake store/authorizer，无真实库）：成功提交、同 operationId 重放、不同 payload 冲突、`expectedRevision` 冲突、非法 target 拒绝、active/draft head、多 draft/无 head 显式失败、模块无 PG/outbox/publish 依赖。
+- **未接入**：`RecognitionKernelAdoption.adopt`、`OntologyRepository.writeModel/flushModelSync`、数据登记均未改；生产行为不变。
+- **验证记录**：`docs/verification/2026-11-09-phase5-slice2a-internal-model-writer.md`（typecheck 0 error、专项 9/9、平台 65/65、采纳相关 8/8 + 6/6）。
+
+### Slice 2B：接入识别采纳与登记（下一轮）
+
+1. 识别采纳：在默认关闭的 feature flag 后，将 outbox 写入改为 `head → saveInternalDraft → PG 业务记录 applied`；flag 关闭保持 legacy。
+2. 数据登记：登记上下文改用只读内核 head（内核 revision/digest），提交走 writer；PG 只保留业务记录与 receipt。
+3. 失败/未知：按 ADR 0019 的 `pending/conflict/failed/unknown` 与 operationId 对账；不为同一逻辑变更换新 key。
+4. 迁移完成后旧 `writeModel`/`flushModelSync` 只作归档/兼容，不在同一变更上双写。
 
 ### 验收
 
