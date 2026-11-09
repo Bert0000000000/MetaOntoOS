@@ -46,8 +46,22 @@ export function OntologyModelWorkspace({service,identityKey,initialPage,initialT
  const session=owner.current.session;const [,redraw]=useState(0);
  const [recognitionTaskId,setRecognitionTaskId]=useState(initialRecognitionTaskId);
  const [recognitionOpen,setRecognitionOpen]=useState(Boolean(initialRecognitionOpen||initialRecognitionTaskId));
+ const [directoryOpen,setDirectoryOpen]=useState(false);
+ const autoOpenedActive=useRef(false);
  useEffect(()=>{const stop=session.subscribe(()=>redraw(value=>value+1));void session.loadDirectory(1,true);return()=>{stop();if(!providedSession)session.dispose();};},[session,providedSession]);
  useEffect(()=>{if(providedSession||typeof window==='undefined')return;return bindModelWorkspaceReloadProtection(session,window);},[session,providedSession]);
+ // Object-first entry: when the directory is loaded and the center is not opened through a
+ // version choice, land on the active model's object directory instead of a version picker.
+ // The version picker remains one click away (topbar "模型版本") for switching/creating versions.
+ useEffect(()=>{
+  if(autoOpenedActive.current||directoryOpen||session.snapshot.editor)return;
+  const directory=session.snapshot.directory;
+  if(!directory||session.snapshot.directoryBusy)return;
+  const active=directory.items.find(item=>item.active);
+  if(!active)return;
+  autoOpenedActive.current=true;
+  void session.open({modelId:active.modelId,version:active.version});
+ },[session,directoryOpen,session.snapshot.directory,session.snapshot.directoryBusy,session.snapshot.editor]);
  useEffect(()=>{
   if(initialRecognitionTaskId!==undefined){setRecognitionTaskId(initialRecognitionTaskId);setRecognitionOpen(true);}
   else if(initialRecognitionOpen){setRecognitionTaskId(undefined);setRecognitionOpen(true);}
@@ -55,12 +69,12 @@ export function OntologyModelWorkspace({service,identityKey,initialPage,initialT
  const openRecognition=recognition||onOpenRecognition?()=>{if(!recognition){onOpenRecognition?.();return;}setRecognitionTaskId(undefined);setRecognitionOpen(true);}:undefined;
  const closeRecognition=()=>{setRecognitionOpen(false);setRecognitionTaskId(undefined);clearRecognitionHash();};
  const editor=session.snapshot.editor;
- const content=editor
-  ?<OntologyWorkbenchEditor session={session} identityKey={identityKey} initialPage={initialPage} initialTab={initialTab} initialObjectId={initialObjectId} onOpenArchive={onOpenArchive} onOpenDataCenter={onOpenDataCenter} onOpenRecognition={openRecognition} dataPreview={dataPreview} dataCenterImpact={dataCenterImpact}/>
+ const content=editor&&!directoryOpen
+  ?<OntologyWorkbenchEditor session={session} identityKey={identityKey} initialPage={initialPage} initialTab={initialTab} initialObjectId={initialObjectId} onOpenArchive={onOpenArchive} onOpenDataCenter={onOpenDataCenter} onOpenRecognition={openRecognition} onOpenVersions={()=>setDirectoryOpen(true)} dataPreview={dataPreview} dataCenterImpact={dataCenterImpact}/>
   :<section className="ontology-model-landing" aria-label="本体模型工作区">
    <header className="model-landing-hero">
     <div className="model-landing-hero-copy"><p className="model-eyebrow">NEO4J · 模型定义</p><h1>本体工作台</h1><p className="model-landing-lead">从业务对象出发，维护含义、结构、业务运转与数据对应。选择下方任一模型版本继续建模，或从文件识别开始一个新的业务对象。</p></div>
-    <div className="model-landing-hero-actions">{recognition?<button type="button" className="model-primary model-landing-cta" onClick={()=>openRecognition?.()}>上传文档识别</button>:<button type="button" className="model-primary model-landing-cta" disabled title="识别服务尚未接入，无法上传文件。">上传文档识别</button>}<button type="button" className="model-outline model-landing-cta" disabled={!!session.snapshot.pending} onClick={()=>session.create()}>新建模型</button><button type="button" className="model-outline model-landing-cta" onClick={()=>void session.loadDirectory(1,true)}>刷新目录</button></div>
+    <div className="model-landing-hero-actions">{recognition?<button type="button" className="model-primary model-landing-cta" onClick={()=>openRecognition?.()}>上传文档识别</button>:<button type="button" className="model-primary model-landing-cta" disabled title="识别服务尚未接入，无法上传文件。">上传文档识别</button>}<button type="button" className="model-outline model-landing-cta" disabled={!!session.snapshot.pending} onClick={()=>{setDirectoryOpen(false);session.create();}}>新建模型</button><button type="button" className="model-outline model-landing-cta" onClick={()=>void session.loadDirectory(1,true)}>刷新目录</button></div>
    </header>
    <div className="model-landing-grid">
     <main className="model-landing-panel model-landing-versions model-workspace-main" aria-label="模型版本" aria-busy={!!session.snapshot.busy}>
@@ -69,7 +83,7 @@ export function OntologyModelWorkspace({service,identityKey,initialPage,initialT
      {session.snapshot.notice&&<p role="status" className="model-notice">{session.snapshot.notice}</p>}
      {session.snapshot.pending&&<section className="model-pending" aria-label="操作核对"><strong>{session.snapshot.pending.phase==='committed'?'提交已确认，读回待恢复':session.snapshot.pending.phase==='unknown'?'提交结果尚未确认':'正在提交'}</strong><p>操作标识 <code>{session.snapshot.pending.command.operationId}</code></p>{session.snapshot.pending.phase==='unknown'&&<button type="button" disabled={!!session.snapshot.busy} onClick={()=>void session.reconcile()}>核对原操作</button>}{session.snapshot.pending.phase==='committed'&&<button type="button" disabled={!!session.snapshot.busy} onClick={()=>void session.readCommitted()}>重新读取已提交修订</button>}</section>}
      {session.snapshot.busy==='read'&&<p role="status" className="model-landing-loading">正在读取模型定义…</p>}
-     <ModelVersionDirectory directory={session.snapshot.directory} busy={session.snapshot.directoryBusy} error={session.snapshot.directoryError} disabled={!!session.snapshot.pending} onOpen={key=>void session.open(key)} onPage={page=>void session.loadDirectory(page)} onRefresh={()=>void session.loadDirectory(1,true)}/>
+     <ModelVersionDirectory directory={session.snapshot.directory} busy={session.snapshot.directoryBusy} error={session.snapshot.directoryError} disabled={!!session.snapshot.pending} onOpen={key=>{setDirectoryOpen(false);void session.open(key);}} onPage={page=>void session.loadDirectory(page)} onRefresh={()=>void session.loadDirectory(1,true)}/>
      <p className="model-landing-note">从一个模型开始：选择模型版本打开对象工作台；已发布版本与指定修订历史均只读，编辑前请复制新版本。</p>
     </main>
     <div className="model-landing-side" aria-label="快速开始">
@@ -90,7 +104,7 @@ export function OntologyModelWorkspace({service,identityKey,initialPage,initialT
       <span className="model-landing-card-icon" aria-hidden="true"><NewModelIcon/></span>
       <h3>新建模型版本</h3>
       <p>从空模型开始定义对象类型、属性与关系，保存后经发布校验成为当前生效版本。</p>
-      <button type="button" className="model-outline model-landing-card-action" disabled={!!session.snapshot.pending} onClick={()=>session.create()}>新建模型</button>
+      <button type="button" className="model-outline model-landing-card-action" disabled={!!session.snapshot.pending} onClick={()=>{setDirectoryOpen(false);session.create();}}>新建模型</button>
      </section>
     </div>
    </div>
