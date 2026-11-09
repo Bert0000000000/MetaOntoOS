@@ -30,6 +30,14 @@ export function createHttpOntologyKernelService(options:{fetch?:typeof globalThi
  }
  function path(modelId:string,version:string){if(!identifier(modelId)||!identifier(version))throw Error('模型标识或版本无效。');return '/models/'+encodeURIComponent(modelId)+'/versions/'+encodeURIComponent(version);}
  return {
+  async activeModel(signal){
+   let value:unknown;
+   try{value=await request('/models/active',signal);}
+   catch(error){if((error as {status?:number}).status===404)return null;throw error;}
+   if(value===null)return null;
+   if(!record(value)||value.status!=='published'||!record(value.definition)||!identifier(value.definition.modelId)||!identifier(value.definition.version)||!await modelRecord(value,{modelId:value.definition.modelId,version:value.definition.version}))throw invalid();
+   signal?.throwIfAborted();return value as ModelRecord;
+  },
   async models(input,signal){const q=query(input),params=new URLSearchParams();for(const k of ['page','pageSize','dataRevision'] as const)if(q[k]!==undefined)params.set(k,String(q[k]));const value=await request('/models'+(params.size?'?'+params.toString():''),signal);if(!directory(value,q))throw invalid();return value;},
   async model(modelId,version,revision,signal){const url=path(modelId,version);if(revision!==undefined&&!count(revision))throw Error('模型修订无效。');const value=await request(url+(revision===undefined?'':'?revision='+revision),signal);if(value===null)return null;if(!await modelRecord(value,{modelId,version},revision))throw invalid();signal?.throwIfAborted();return value as ModelRecord;},
   async checkModel(modelId,version,expectedRevision,signal){const url=path(modelId,version);if(!count(expectedRevision))throw Error('模型修订无效。');const value=await request(url+'/check',signal,{expectedRevision});

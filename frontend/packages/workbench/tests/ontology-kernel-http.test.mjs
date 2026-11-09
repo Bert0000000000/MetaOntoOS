@@ -94,3 +94,13 @@ test('bounded model reads reject body/header overflow, invalid content types, de
  const allowed=command();allowed.operationId='save-allowed';allowed.payload.objectTypes=Array.from({length:4000},(_,i)=>({id:'type-'+i,properties:[]}));await service.command(allowed);assert.equal(calls,1);
  const oversized=command();oversized.operationId='save-oversized';oversized.payload.objectTypes=Array.from({length:9000},(_,i)=>({id:'type-'+i,properties:[]}));await assert.rejects(service.command(oversized),/256 KiB/);assert.equal(calls,1);
 });
+
+test('active model client uses the workspace-bound published record and treats a missing pointer as no active model', async () => {
+ const published={...record,status:'published'};
+ const service=createHttpOntologyKernelService({fetch:async url=>{assert.match(url,/\models\/active$/);return json(published);}});
+ assert.deepEqual(await service.activeModel(),published);
+ const missing=createHttpOntologyKernelService({fetch:async()=>json({message:'missing'},{status:404})});
+ assert.equal(await missing.activeModel(),null);
+ const malformed=createHttpOntologyKernelService({fetch:async()=>json({...record,status:'draft'})});
+ await assert.rejects(malformed.activeModel(),e=>e.code==='INVALID_MODEL_RESPONSE');
+});

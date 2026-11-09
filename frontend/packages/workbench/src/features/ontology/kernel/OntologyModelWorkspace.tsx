@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import type {OntologyKernelService} from '../../../contracts/ontology-kernel.ts';
+import type {OntologyKernelService,ModelKey} from '../../../contracts/ontology-kernel.ts';
 import type {RecognitionService} from '../../../contracts/recognition.ts';
 import {ModelWorkspaceSession,bindModelWorkspaceReloadProtection} from './workspace-state.ts';
 import {ModelVersionDirectory} from './ModelVersionDirectory';
@@ -47,21 +47,39 @@ export function OntologyModelWorkspace({service,identityKey,initialPage,initialT
  const [recognitionTaskId,setRecognitionTaskId]=useState(initialRecognitionTaskId);
  const [recognitionOpen,setRecognitionOpen]=useState(Boolean(initialRecognitionOpen||initialRecognitionTaskId));
  const [directoryOpen,setDirectoryOpen]=useState(false);
+ const [workspaceModel,setWorkspaceModel]=useState<ModelKey|undefined>(undefined);
  const autoOpenedActive=useRef(false);
  useEffect(()=>{const stop=session.subscribe(()=>redraw(value=>value+1));void session.loadDirectory(1,true);return()=>{stop();if(!providedSession)session.dispose();};},[session,providedSession]);
  useEffect(()=>{if(providedSession||typeof window==='undefined')return;return bindModelWorkspaceReloadProtection(session,window);},[session,providedSession]);
  // Object-first entry: when the directory is loaded and the center is not opened through a
  // version choice, land on the active model's object directory instead of a version picker.
- // The version picker remains one click away (topbar "模型版本") for switching/creating versions.
+ // The active model must be the workspace-bound model used by the platform home/semantic APIs;
+ // a directory may contain several model ids with their own active pointers, so the first
+ // `active` entry is not a safe choice. The version picker remains one click away (topbar
+ // "模型版本") for switching/creating versions.
  useEffect(()=>{
   if(autoOpenedActive.current||directoryOpen||session.snapshot.editor)return;
   const directory=session.snapshot.directory;
   if(!directory||session.snapshot.directoryBusy)return;
-  const active=directory.items.find(item=>item.active);
-  if(!active)return;
-  autoOpenedActive.current=true;
-  void session.open({modelId:active.modelId,version:active.version});
- },[session,directoryOpen,session.snapshot.directory,session.snapshot.directoryBusy,session.snapshot.editor]);
+  let cancelled=false;
+  const open=async()=>{
+   let active:ModelKey|undefined;
+   if(service.activeModel){
+    try{const record=await service.activeModel();if(record)active={modelId:record.definition.modelId,version:record.definition.version};}
+    catch{if(cancelled)return;autoOpenedActive.current=true;return;}
+   }else{
+    const item=directory.items.find(entry=>entry.active);
+    if(item)active={modelId:item.modelId,version:item.version};
+   }
+   if(cancelled||autoOpenedActive.current)return;
+   autoOpenedActive.current=true;
+   if(!active)return;
+   setWorkspaceModel(active);
+   void session.open(active);
+  };
+  void open();
+  return ()=>{cancelled=true;};
+ },[service,directoryOpen,session.snapshot.directory,session.snapshot.directoryBusy,session.snapshot.editor]);
  useEffect(()=>{
   if(initialRecognitionTaskId!==undefined){setRecognitionTaskId(initialRecognitionTaskId);setRecognitionOpen(true);}
   else if(initialRecognitionOpen){setRecognitionTaskId(undefined);setRecognitionOpen(true);}
@@ -83,7 +101,7 @@ export function OntologyModelWorkspace({service,identityKey,initialPage,initialT
      {session.snapshot.notice&&<p role="status" className="model-notice">{session.snapshot.notice}</p>}
      {session.snapshot.pending&&<section className="model-pending" aria-label="操作核对"><strong>{session.snapshot.pending.phase==='committed'?'提交已确认，读回待恢复':session.snapshot.pending.phase==='unknown'?'提交结果尚未确认':'正在提交'}</strong><p>操作标识 <code>{session.snapshot.pending.command.operationId}</code></p>{session.snapshot.pending.phase==='unknown'&&<button type="button" disabled={!!session.snapshot.busy} onClick={()=>void session.reconcile()}>核对原操作</button>}{session.snapshot.pending.phase==='committed'&&<button type="button" disabled={!!session.snapshot.busy} onClick={()=>void session.readCommitted()}>重新读取已提交修订</button>}</section>}
      {session.snapshot.busy==='read'&&<p role="status" className="model-landing-loading">正在读取模型定义…</p>}
-     <ModelVersionDirectory directory={session.snapshot.directory} busy={session.snapshot.directoryBusy} error={session.snapshot.directoryError} disabled={!!session.snapshot.pending} onOpen={key=>{setDirectoryOpen(false);void session.open(key);}} onPage={page=>void session.loadDirectory(page)} onRefresh={()=>void session.loadDirectory(1,true)}/>
+     <ModelVersionDirectory directory={session.snapshot.directory} workspaceModel={workspaceModel} busy={session.snapshot.directoryBusy} error={session.snapshot.directoryError} disabled={!!session.snapshot.pending} onOpen={key=>{setDirectoryOpen(false);void session.open(key);}} onPage={page=>void session.loadDirectory(page)} onRefresh={()=>void session.loadDirectory(1,true)}/>
      <p className="model-landing-note">从一个模型开始：选择模型版本打开对象工作台；已发布版本与指定修订历史均只读，编辑前请复制新版本。</p>
     </main>
     <div className="model-landing-side" aria-label="快速开始">

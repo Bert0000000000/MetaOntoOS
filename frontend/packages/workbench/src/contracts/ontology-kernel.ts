@@ -22,6 +22,8 @@ export type ModelReceipt={kind:ModelCommand['kind'];entityId:string;revision:num
 export type ModelCommandResult={state:'committed';operationId:string;receipt:ModelReceipt}|{state:'rejected';operationId:string;code:string}|{state:'conflict';operationId:string;code:string;actualRevision?:number}|{state:'unknown';operationId:string;reconciliationRequired:true};
 export type ModelOperation={operationId:string;principalId:string;digest:string;result:Extract<ModelCommandResult,{state:'committed'}>};
 export interface OntologyKernelService {
+ /** The workspace-bound published active model, exactly as the platform home/semantic APIs resolve it. */
+ activeModel?(signal?:AbortSignal):Promise<ModelRecord|null>;
  models(query:ModelDirectoryQuery,signal?:AbortSignal):Promise<ModelDirectory>;
  model(modelId:string,version:string,revision?:number,signal?:AbortSignal):Promise<ModelRecord|null>;
  checkModel(modelId:string,version:string,expectedRevision:number,signal?:AbortSignal):Promise<ModelCheck>;
