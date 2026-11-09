@@ -249,14 +249,16 @@ test('raw absolute, authority and decoded separator targets never reach native o
 
 test('business reads and writes require frozen page account to equal the current verified cookie owner',async t=>{
  const f=await boundaryFixture(t);
- for(const [path,method]of [['ontology-api/model','GET'],['ontology-api/model','PUT'],['shared-api/state','GET'],['shared-api/commands','POST'],['ai-api/resources','GET'],['ai-api/resources','POST']]){
+ // Slice 4 retired the ordinary model read/write proxy. The archive read and registration context
+ // are the surviving ontology business routes, and they still exercise the frozen-account gate.
+ for(const [path,method]of [['ontology-api/archive/model','GET'],['ontology-api/modeling/registration-context','GET'],['shared-api/state','GET'],['shared-api/commands','POST'],['ai-api/resources','GET'],['ai-api/resources','POST']]){
   const headers={Cookie:'metaontoos_session=b',Origin:f.origin,'Content-Type':'application/json','X-MetaOntoOS-Account-Match':'a'};
   const options={method,headers,...(method==='GET'?{}:{body:'{}'})};
   assert.equal((await fetch(f.origin+'/metaontoos-platform/'+path,options)).status,409,path+' stale A page with B cookie');
   delete headers['X-MetaOntoOS-Account-Match'];assert.equal((await fetch(f.origin+'/metaontoos-platform/'+path,options)).status,409,path+' missing frozen account');
   assert.equal(f.hits.business.length,0);
  }
- for(const [path,method]of [['ontology-api/model','GET'],['ontology-api/model','PUT'],['shared-api/state','GET'],['shared-api/commands','POST'],['ai-api/resources','GET'],['ai-api/resources','POST']]){
+ for(const [path,method]of [['ontology-api/archive/model','GET'],['ontology-api/modeling/registration-context','GET'],['shared-api/state','GET'],['shared-api/commands','POST'],['ai-api/resources','GET'],['ai-api/resources','POST']]){
   const response=await fetch(f.origin+'/metaontoos-platform/'+path,{method,headers:{Cookie:'metaontoos_session=b',Origin:f.origin,'Content-Type':'application/json','X-MetaOntoOS-Account-Match':'b'},...(method==='GET'?{}:{body:'{}'})});
   assert.equal(response.status,200);assert.equal(f.hits.business.at(-1).cookie,'metaontoos_session=b');
  }
@@ -324,11 +326,11 @@ test('only authenticated private recognition inference uses the full analysis de
  assert.deepEqual(deadlines,[120000,615000]);
 });
 
-for(const path of ['ontology-api/model','shared-api/commands','ai-api/resources'])test('logout during a partial '+path+' body prevents backend dispatch',async t=>{
+for(const path of ['ontology-api/recognition/tasks','shared-api/commands','ai-api/resources'])test('logout during a partial '+path+' body prevents backend dispatch',async t=>{
  const f=await boundaryFixture(t);let reading;const started=new Promise(r=>{reading=r;});f.onReading(()=>reading());
  let upload;
  const result=new Promise(resolve=>{
-  upload=request(f.origin+'/metaontoos-platform/'+path,{method:path.startsWith('ontology')?'PUT':'POST',headers:{Cookie:'metaontoos_session=a',Origin:f.origin,'Content-Type':'application/json','X-MetaOntoOS-Account-Match':'a','Content-Length':4}},res=>{res.resume();res.on('end',()=>resolve(res.statusCode));});
+  upload=request(f.origin+'/metaontoos-platform/'+path,{method:'POST',headers:{Cookie:'metaontoos_session=a',Origin:f.origin,'Content-Type':'application/json','X-MetaOntoOS-Account-Match':'a','Content-Length':4}},res=>{res.resume();res.on('end',()=>resolve(res.statusCode));});
   upload.on('error',()=>resolve('closed'));upload.write('{');
  });
  await started;
