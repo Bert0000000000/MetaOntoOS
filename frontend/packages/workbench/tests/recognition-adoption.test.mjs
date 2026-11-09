@@ -76,6 +76,32 @@ test('the adoption target is found through bounded directory pages using the con
  }finally{view.unmount();}
 });
 
+test('the adoption target follows the explicit workspaceActive marker instead of the first active entry',async()=>{
+ const recognition=recognitionFor();
+ const other={modelId:'其他模型',version:'9',digest:'b'.repeat(64),revision:7,status:'published',active:true,workspaceActive:false};
+ const workspace={modelId:'供应模型',version:'22',digest:'a'.repeat(64),revision:23,status:'published',active:true,workspaceActive:true};
+ const kernel={...kernelFor(),models:async()=>({engine:'neo4j',dataRevision:'1',authorizationRevision:'auth',items:[other,workspace],pagination:{page:1,pageSize:50,total:2,totalPages:1}})};
+ const view=mountPanel(recognition,kernel);
+ try{
+  await waitTask(view);
+  toggle(view,0);await view.flush();
+  buttonContaining(view.tree,'核对采纳变更（1）').props.onClick();await view.flush();
+  assert.match(dataText(view.tree),/目标模型 供应模型 · 当前已发布生效修订 23/);
+  assert.doesNotMatch(dataText(view.tree),/目标模型 其他模型/);
+ }finally{view.unmount();}
+});
+
+test('a workspaceActive:false entry never becomes the adoption target',async()=>{
+ const recognition=recognitionFor();
+ const other={modelId:'其他模型',version:'9',digest:'b'.repeat(64),revision:7,status:'published',active:true,workspaceActive:false};
+ const kernel={...kernelFor(),models:async()=>({engine:'neo4j',dataRevision:'1',authorizationRevision:'auth',items:[other],pagination:{page:1,pageSize:50,total:1,totalPages:1}})};
+ const view=mountPanel(recognition,kernel);
+ try{
+  await view.waitFor(tree=>/未找到已发布生效的模型版本/.test(dataText(tree)),{label:'missing workspace-active adoption target'});
+  assert.equal(buttonContaining(view.tree,'核对采纳变更（0）').props.disabled,true);
+ }finally{view.unmount();}
+});
+
 test('confirming sends one adoptRecognitionCandidates kernel command with the active published revision and never calls legacy adopt',async()=>{
  const recognition=recognitionFor(),kernel=kernelFor({command:async c=>({state:'committed',operationId:c.operationId,receipt:{kind:'adoptRecognitionCandidates',entityId:c.payload.taskId,revision:5}})});
  const view=mountPanel(recognition,kernel);

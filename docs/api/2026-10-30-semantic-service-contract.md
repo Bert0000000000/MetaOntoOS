@@ -64,6 +64,8 @@ x-metaontoos-account / x-identity / x-workspace / … → 422 CALLER_IDENTITY_FO
 
 读接口只暴露**已发布且当前生效**的模型版本。草稿、未发布版本不在对外范围内。
 
+`GET /api/ontology/kernel/models` 的条目包含 `active`（该 `modelId` 的 active 指针是否指向此已发布修订）、`activeInModel`（同义显式字段）与 `workspaceActive`（`activeInModel` 且 `modelId` 等于绑定工作区）。`workspaceActive` 是加性字段；旧后端可省略，消费方此时回退原有 `active` 选择。单个目录最多一个 `workspaceActive === true`，且它必然同时 `active === true`。
+
 ### 路径查询（2026-11-02）
 
 `GET /api/data/semantic/paths` 返回 `{engine, model, dataRevision, authorizationRevision, paths, truncated, limits}`，

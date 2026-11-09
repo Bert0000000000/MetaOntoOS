@@ -2,7 +2,9 @@ import React from 'react';
 import type {ModelDirectory,ModelKey} from '../../../contracts/ontology-kernel.ts';
 
 export function ModelVersionDirectory({directory,workspaceModel,busy,error,onOpen,onPage,onRefresh,disabled=false}:{directory?:ModelDirectory;workspaceModel?:ModelKey;busy:boolean;error?:string;onOpen:(key:ModelKey)=>void;onPage:(page:number)=>void;onRefresh:()=>void;disabled?:boolean}){
- const isWorkspaceActive=(item:ModelDirectory['items'][number])=>workspaceModel?item.modelId===workspaceModel.modelId&&item.version===workspaceModel.version:item.active;
+ // The explicit backend marker wins; older responses fall back to the opened workspace model and
+ // finally to the per-model active flag.
+ const isWorkspaceActive=(item:ModelDirectory['items'][number])=>typeof item.workspaceActive==='boolean'?item.workspaceActive:workspaceModel?item.modelId===workspaceModel.modelId&&item.version===workspaceModel.version:item.active;
  return <aside className="model-directory" aria-label="模型版本目录" aria-busy={busy}>
   <div className="model-section-heading"><h2>模型版本</h2><button type="button" onClick={onRefresh} disabled={busy}>刷新目录</button></div>
   {error&&<div role="alert" className="model-error">{error}<button type="button" onClick={onRefresh}>重新读取目录</button></div>}

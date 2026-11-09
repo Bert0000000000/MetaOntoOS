@@ -29,7 +29,13 @@ export async function loadActiveKernelModel(
   let directory;
   try { directory = await kernel.models({}, signal); }
   catch (reason) { throw modelError('无法读取本体内核模型目录，请稍后重试。', 'KERNEL_MODEL_UNAVAILABLE'); }
-  const active = directory.items.find(item => item.active);
+  // The directory may contain several per-`modelId` active pointers. When the backend emits the
+  // explicit workspace marker, only that entry is the platform current model; a legacy response
+  // without the field keeps the previous single-active fallback.
+  const declaredWorkspace = directory.items.some(item => typeof item.workspaceActive === 'boolean');
+  const active = declaredWorkspace
+    ? directory.items.find(item => item.workspaceActive === true && item.active)
+    : directory.items.find(item => item.active);
   if (!active) throw modelError('本体中心尚无已发布并激活的模型，请先在本体中心完成发布。', 'KERNEL_MODEL_ABSENT');
   let record;
   try { record = await kernel.model(active.modelId, active.version, undefined, signal); }

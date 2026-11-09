@@ -9,7 +9,13 @@ export type RelationType={id:string;roles:RoleDefinition[];properties?:PropertyD
 export type ModelDefinition=ModelKey&{objectTypes:ObjectType[];relationTypes:RelationType[];sections?:Record<string,unknown>};
 export type ModelRecord={definition:ModelDefinition;revision:number;status:'draft'|'published';digest:string};
 export type ModelDirectoryQuery={page?:number;pageSize?:number;dataRevision?:string};
-export type ModelDirectory={engine:'neo4j';dataRevision:string;authorizationRevision:string;items:Array<ModelRef&{revision:number;status:ModelRecord['status'];active:boolean}>;pagination:{page:number;pageSize:number;total:number;totalPages:number}};
+/**
+ * One directory entry. `active` is the kernel's per-`modelId` active pointer. `workspaceActive`
+ * is optional so an older backend remains readable; when present it marks exactly one entry as the
+ * bound workspace's current model, and `workspaceActive === true` implies `active === true`.
+ */
+export type ModelDirectoryItem=ModelRef&{revision:number;status:ModelRecord['status'];active:boolean;activeInModel?:boolean;workspaceActive?:boolean};
+export type ModelDirectory={engine:'neo4j';dataRevision:string;authorizationRevision:string;items:ModelDirectoryItem[];pagination:{page:number;pageSize:number;total:number;totalPages:number}};
 export type ModelCheck={model:ModelRef;revision:number;status:ModelRecord['status'];valid:boolean;issues:Array<{code:string}>};
 /** Recognition candidate decisions are model-change requests; publication stays a separate command. */
 export type AdoptionPropertyMapping={candidatePropertyId:string;targetPropertyId:string;sourceField:string};
