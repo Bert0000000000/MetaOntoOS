@@ -1,0 +1,122 @@
+{
+  "generatedAt": "2026-11-05T20:35:04.101Z",
+  "origin": "http://127.0.0.1:3568",
+  "taskId": "phase4-link-701677c37a",
+  "candidateId": "phase4-link-candidate",
+  "fileId": "phase4-link-file",
+  "sheet": "CSV",
+  "targetObjectId": "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+  "auth": "loopback GoTrue protocol FIXTURE (test double) — sessions/accounts only in one-off PostgreSQL; not enterprise SSO/production",
+  "checks": [
+    {
+      "name": "隔离平台可进入（loopback fixture 登录）",
+      "status": "passed"
+    },
+    {
+      "name": "关联已有对象计划：目标/来源标识/字段映射合法且无预检 issue",
+      "status": "passed"
+    },
+    {
+      "name": "确认提交：确认 Modal → 命令 committed → 成功提示“已写入内核 draft”",
+      "status": "passed"
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "failedResponses": [],
+  "screenshots": [
+    "phase4-final-13-link-submit-start.png",
+    "phase4-final-14-link-submit-plan.png",
+    "phase4-final-15-link-submit-confirm.png",
+    "phase4-final-16-link-submit-success.png"
+  ],
+  "plan": {
+    "targetObjectId": "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+    "targetPropertyId": "property-f73a457e-21a5-4b4f-8c9c-e33362d3c80d",
+    "targetOptionLabels": [
+      "选择 active 模型中的对象",
+      "业务伙伴（来源属性 2）",
+      "业务事项（来源属性 2）",
+      "业务资源（来源属性 2）",
+      "演示设备 5fbd5a56（来源属性 1）",
+      "演示设备 9c30255e（来源属性 1）",
+      "演示设备 6e899ccb（来源属性 1）",
+      "演示设备 ed14793c（来源属性 1）",
+      "Excel演示设备1015（来源属性 6）",
+      "Excel演示车间1015（来源属性 2）",
+      "物料（来源属性 14）",
+      "产成品（来源属性 7）"
+    ],
+    "sourceKey": "id",
+    "mappingCount": 1,
+    "mappingSourceField": "id",
+    "issues": "",
+    "confirmButton": "核对采纳变更（1）",
+    "confirmDisabled": false
+  },
+  "limitations": [
+    "本机等价验收：认证为 loopback GoTrue 测试协议 fixture；识别/来源登记/内核均为真实隔离实例。"
+  ],
+  "command": {
+    "operationId": "a46da53f-61e4-4fb3-8b1c-baf351229f8e",
+    "expectedRevision": 23,
+    "payload": {
+      "modelId": "p1-e2e-701677c37a",
+      "taskId": "phase4-link-701677c37a",
+      "expectedModelRevision": 23,
+      "candidates": [
+        {
+          "candidateId": "phase4-link-candidate",
+          "decision": "adopt",
+          "mode": "link-existing",
+          "targetObjectId": "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+          "sources": [
+            {
+              "fileId": "phase4-link-file",
+              "sheet": "CSV",
+              "sourceKey": "id",
+              "mappings": [
+                {
+                  "candidatePropertyId": "phase4-link-name",
+                  "targetPropertyId": "property-f73a457e-21a5-4b4f-8c9c-e33362d3c80d",
+                  "sourceField": "id"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "receipt": {
+    "state": "committed",
+    "receipt": {
+      "kind": "adoptRecognitionCandidates",
+      "entityId": "phase4-link-701677c37a",
+      "revision": 2
+    }
+  },
+  "notice": "已写入内核 draft（内部修订 2），需在对象目录保存/发布路径确认",
+  "sentSelection": {
+    "candidateId": "phase4-link-candidate",
+    "decision": "adopt",
+    "mode": "link-existing",
+    "targetObjectId": "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+    "sources": [
+      {
+        "fileId": "phase4-link-file",
+        "sheet": "CSV",
+        "sourceKey": "id",
+        "mappings": [
+          {
+            "candidatePropertyId": "phase4-link-name",
+            "targetPropertyId": "property-f73a457e-21a5-4b4f-8c9c-e33362d3c80d",
+            "sourceField": "id"
+          }
+        ]
+      }
+    ]
+  },
+  "finishedAt": "2026-11-05T20:35:11.562Z",
+  "ok": true
+}

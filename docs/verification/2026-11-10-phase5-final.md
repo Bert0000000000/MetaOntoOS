@@ -51,6 +51,7 @@
 | frontend build | `npm run build --prefix frontend` | 通过（vite build 完成） |
 | host 聚焦 | `node --test integrations/dsh-workbench/test/semantic-api-host.test.mjs integrations/dsh-workbench/test/ontology-api-host.test.mjs integrations/dsh-workbench/test/metaontoos-chart-host.test.mjs` | **59/59 pass** |
 | host typecheck | `npm run typecheck --prefix integrations/dsh-workbench` | 通过 |
+| 隔离浏览器 E2E | `E2E_BROWSER_SCRIPT=phase4-final-browser.mjs node .local/phase3/e2e/run-e2e.mjs` | **8/8 pass**；证据见 `docs/verification/2026-11-10-phase5-browser-e2e/` |
 
 ### 3.1 Slice 5 测试具体断言
 
@@ -85,7 +86,7 @@
 1. **生产启用**：未设置任何 `kernel-first` 服务端 flag，未在生产/固定实例开启新通道；`dev:restart`、`migrate:*`、生产发布均未执行。
 2. **未合并 `main`、未部署**：本分支未推送/未合并；生产仍运行既有版本。
 3. **双通道混跑未验证**：同一逻辑变更只允许走一条通道；但 legacy `flushModelSync`、用户 `saveModel` 与 kernel-first 写入者之间没有全局互斥，advisory lock 只覆盖 kernel-first 采纳/登记。竞争仍由内核 CAS/head 复核暴露，未做长时间混跑压测。
-4. **浏览器端到端未走查**：宿主 + 固定实例的浏览器验收未执行；组件/HTTP 契约测试不等于浏览器验收。
+4. **固定实例/生产浏览器未走查**：隔离环境浏览器 E2E 已 8/8 通过（一次性 PG + 隔离 Neo4j + loopback auth，固定实例零写）；固定实例与生产环境的浏览器验收仍未执行。
 5. **宿主全量套件未作为证据**：本切片只记录 focused 宿主测试（59/59）；全量宿主套件可能耗时/超时，未宣称通过。
 6. **旧写路由未删除**：`PUT /model`、`/import`、`/model/publish`、`/modeling/(command|check)`、草稿写路由仍保留在控制器并由 `legacyMode` 返回 410；真正删除需单独发布窗口批准。
 7. **归档与内核 active 的对账是离线证据**：`archive:ontology:verify` 可重复运行，但正常会话不隐式核对；归档快照可能滞后于内核 active，这是设计边界，不是当前模型 fallback。
