@@ -99,3 +99,13 @@ test('account-scoped reload protection stays active without a mounted center and
 test('account disposal clears frozen writes and ignores their late committed result',async()=>{
  let release;const session=await open(await makeService({command:c=>new Promise(resolve=>{release=()=>resolve({state:'committed',operationId:c.operationId,receipt:{kind:c.kind,entityId:c.payload.modelId,revision:2}});})}));const saving=session.save();assert.equal(session.snapshot.pending.phase,'sending');session.dispose();assert.equal(session.snapshot.pending,undefined);assert.equal(session.snapshot.editor,undefined);release();await saving;assert.equal(session.snapshot.pending,undefined);assert.equal(session.snapshot.editor,undefined);
 });
+
+test('creating a version keeps the ontology identity and copies the active ontology content',async()=>{
+ const definition={modelId:'supply',version:'22',objectTypes:[{id:'product',properties:[]}],relationTypes:[]};
+ const session=new ModelWorkspaceSession(await makeService({model:async()=>saved(23,'published',definition)}));
+ assert.equal(await session.createVersion({modelId:'supply',version:'22'},'23'),true);
+ assert.equal(session.snapshot.editor.key.modelId,'supply');
+ assert.equal(session.snapshot.editor.key.version,'23');
+ assert.equal(session.snapshot.editor.saved,undefined);
+ assert.equal(session.snapshot.editor.definition.objectTypes.length,1);assert.equal(session.snapshot.editor.definition.objectTypes[0].id,'product');
+});

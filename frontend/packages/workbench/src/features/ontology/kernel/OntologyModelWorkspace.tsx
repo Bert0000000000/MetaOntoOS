@@ -48,6 +48,8 @@ export function OntologyModelWorkspace({service,identityKey,initialPage,initialT
  const [recognitionOpen,setRecognitionOpen]=useState(Boolean(initialRecognitionOpen||initialRecognitionTaskId));
  const [directoryOpen,setDirectoryOpen]=useState(false);
  const [workspaceModel,setWorkspaceModel]=useState<ModelKey|undefined>(undefined);
+  const [newVersionOpen,setNewVersionOpen]=useState(false);
+  const [newVersion,setNewVersion]=useState('');
  const autoOpenedActive=useRef(false);
  useEffect(()=>{const stop=session.subscribe(()=>redraw(value=>value+1));void session.loadDirectory(1,true);return()=>{stop();if(!providedSession)session.dispose();};},[session,providedSession]);
  useEffect(()=>{if(providedSession||typeof window==='undefined')return;return bindModelWorkspaceReloadProtection(session,window);},[session,providedSession]);
@@ -102,6 +104,8 @@ export function OntologyModelWorkspace({service,identityKey,initialPage,initialT
   else if(initialRecognitionOpen){setRecognitionTaskId(undefined);setRecognitionOpen(true);}
  },[initialRecognitionTaskId,initialRecognitionOpen]);
  const openRecognition=recognition||onOpenRecognition?()=>{if(!recognition){onOpenRecognition?.();return;}setRecognitionTaskId(undefined);setRecognitionOpen(true);}:undefined;
+ const openNewVersion=()=>{if(!workspaceModel){session.create();return;}setNewVersion(/^\d+$/.test(workspaceModel.version)?String(Number(workspaceModel.version)+1):'');setNewVersionOpen(true);};
+ const confirmNewVersion=async(event:React.FormEvent)=>{event.preventDefault();if(!workspaceModel)return;if(await session.createVersion(workspaceModel,newVersion.trim())){setNewVersionOpen(false);setDirectoryOpen(false);}};
  const closeRecognition=()=>{setRecognitionOpen(false);setRecognitionTaskId(undefined);clearRecognitionHash();};
  const editor=session.snapshot.editor;
  const content=editor&&!directoryOpen
@@ -109,9 +113,15 @@ export function OntologyModelWorkspace({service,identityKey,initialPage,initialT
   :<section className="ontology-model-landing" aria-label="本体模型工作区">
    <header className="model-landing-hero">
     <div className="model-landing-hero-copy"><p className="model-eyebrow">NEO4J · 本体定义</p><h1>本体工作台</h1><p className="model-landing-lead">从业务对象出发，维护含义、结构、业务运转与数据对应。选择下方任一本体版本继续建模，或从文件识别开始一个新的业务对象。</p></div>
-    <div className="model-landing-hero-actions">{recognition?<button type="button" className="model-primary model-landing-cta" onClick={()=>openRecognition?.()}>上传文档识别</button>:<button type="button" className="model-primary model-landing-cta" disabled title="识别服务尚未接入，无法上传文件。">上传文档识别</button>}<button type="button" className="model-outline model-landing-cta" disabled={!!session.snapshot.pending} onClick={()=>{setDirectoryOpen(false);session.create();}}>新建本体版本</button><button type="button" className="model-outline model-landing-cta" onClick={()=>void session.loadDirectory(1,true)}>刷新目录</button></div>
+    <div className="model-landing-hero-actions">{recognition?<button type="button" className="model-primary model-landing-cta" onClick={()=>openRecognition?.()}>上传文档识别</button>:<button type="button" className="model-primary model-landing-cta" disabled title="识别服务尚未接入，无法上传文件。">上传文档识别</button>}<button type="button" className="model-outline model-landing-cta" disabled={!!session.snapshot.pending} onClick={openNewVersion}>{workspaceModel?'新建版本':'新建本体'}</button><button type="button" className="model-outline model-landing-cta" onClick={()=>void session.loadDirectory(1,true)}>刷新目录</button></div>
    </header>
-   <div className="model-landing-grid">
+   {newVersionOpen&&workspaceModel&&<form className="model-version-create" onSubmit={confirmNewVersion} aria-label="新建本体版本">
+     <h3>新建版本</h3><p>本体 <strong>{workspaceModel.modelId}</strong> 保持不变；内容复制当前版本 {workspaceModel.version}，保存后显式发布。</p>
+     <label>新版本标识<input autoFocus name="new-version" maxLength={128} value={newVersion} onChange={event=>setNewVersion(event.target.value)} placeholder="例如：23"/></label>
+     <div className="model-landing-hero-actions"><button type="submit" className="model-primary model-landing-cta" disabled={!newVersion.trim()||!!session.snapshot.busy}>创建版本</button><button type="button" className="model-outline model-landing-cta" onClick={()=>setNewVersionOpen(false)}>取消</button></div>
+     {session.snapshot.error&&<p role="alert" className="model-error">{session.snapshot.error}</p>}
+    </form>}
+    <div className="model-landing-grid">
     <main className="model-landing-panel model-landing-versions model-workspace-main" aria-label="本体版本" aria-busy={!!session.snapshot.busy}>
      <header className="model-landing-panel-head"><div><h2>本体版本</h2><p>内核本体版本：已发布版本只读，草稿可继续编辑；新版本请复制后发布。</p></div></header>
      {session.snapshot.error&&<p role="alert" className="model-error">{session.snapshot.error}</p>}
@@ -137,9 +147,9 @@ export function OntologyModelWorkspace({service,identityKey,initialPage,initialT
      </section>
      <section className="model-landing-card">
       <span className="model-landing-card-icon" aria-hidden="true"><NewModelIcon/></span>
-      <h3>新建本体版本</h3>
-      <p>从空模型开始定义对象类型、属性与关系，保存后经发布校验成为当前生效版本。</p>
-      <button type="button" className="model-outline model-landing-card-action" disabled={!!session.snapshot.pending} onClick={()=>{setDirectoryOpen(false);session.create();}}>新建本体版本</button>
+      <h3>{workspaceModel?'新建版本':'新建本体'}</h3>
+      <p>{workspaceModel?'在同一个本体下复制当前内容，输入新版本标识，保存后显式发布。':'从空本体开始定义对象类型、属性与关系，保存后经发布校验成为当前生效版本。'}</p>
+      <button type="button" className="model-outline model-landing-card-action" disabled={!!session.snapshot.pending} onClick={openNewVersion}>{workspaceModel?'新建版本':'新建本体'}</button>
      </section>
     </div>
    </div>

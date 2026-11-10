@@ -81,7 +81,7 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
  const [deleting,setDeleting]=useState<DeleteState|null>(null);
  const [creation,setCreation]=useState<ObjectCreationDraft|null>(null),[inbox,setInbox]=useState(false),[draftCount,setDraftCount]=useState(0);
  const [formError,setFormError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
- const [history,setHistory]=useState(''),[copyVersion,setCopyVersion]=useState(''),[publishConfirm,setPublishConfirm]=useState(false);
+ const [history,setHistory]=useState(''),[copyVersion,setCopyVersion]=useState(''),[publishConfirm,setPublishConfirm]=useState(false),[newVersionOpen,setNewVersionOpen]=useState(false);
  const [linkNoticeDismissed,setLinkNoticeDismissed]=useState(false);
  const store=useRef<MemoryObjectDraftStore|null>(null);
  const background=useRef<HTMLDivElement>(null);
@@ -232,7 +232,7 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
    onCreate={collection=>beginRecord(collection)} onEdit={(collection,value)=>beginRecord(collection,value)}
    onDelete={requestDeleteRecord} onObject={id=>{setSelectedId(id);setTab('overview');setPage('对象目录');}}/>;
   return <ReleasesPage session={session} model={model} directory={session.snapshot.directory} directoryBusy={session.snapshot.directoryBusy} directoryError={session.snapshot.directoryError}
-   check={session.snapshot.check} busy={busy} identityLocked={Boolean(editor.saved)}
+   check={session.snapshot.check} busy={busy} identityLocked={Boolean(editor.saved)||Boolean(editor.key.modelId)}
    history={history} onHistory={setHistory} onReadHistory={readHistory}
    copyVersion={copyVersion} onCopyVersionChange={setCopyVersion} onCopyVersion={copyToVersion}
    onOpenDirectory={key=>{setNotice('');void session.open(key);}} onPageDirectory={pageIndex=>void session.loadDirectory(pageIndex)} onRefreshDirectory={()=>void session.loadDirectory(1,true)}
@@ -251,7 +251,7 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
     <header className="moo-workbench-heading"><div><p className="moo-object-eyebrow">ONTOLOGY WORKBENCH</p><h1>本体工作台</h1><p>从业务对象出发，定义含义、结构、业务运转与数据对应。</p></div>
      <div className="moo-object-actions">
       {onOpenRecognition&&<Button variant="primary" size="sm" disabled={Boolean(pending)} onClick={onOpenRecognition}>上传文档识别</Button>}
-      <Button variant="outline" size="sm" disabled={Boolean(pending)} onClick={()=>{setNotice('');session.create();setPage('版本与发布');}}>新建本体版本</Button>
+      <Button variant="outline" size="sm" disabled={Boolean(pending)} onClick={()=>{setNotice('');setCopyVersion('');setNewVersionOpen(true);}}>新建版本</Button>
       <Button variant="outline" size="sm" disabled={!canSave} onClick={()=>void saveDraft()}>保存草稿</Button>
       <Button variant="outline" size="sm" disabled={!canSave||session.dirty||!editor.saved} onClick={()=>void session.check()}>发布校验</Button>
       <Button variant="primary" size="sm" disabled={!session.canPublish} onClick={()=>setPublishConfirm(true)}>发布版本</Button>
@@ -284,6 +284,13 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
     <p>发布后此版本只读，并成为当前生效版本。需要修改时，请复制新版本。</p>
     <section className="moo-release-impact" aria-label="数据中心消费者影响摘要"><h3>数据中心消费者影响摘要</h3>{dataCenterImpact?.({modelId:editor.key.modelId,version:editor.key.version,candidateDefinition:editor.definition})??<p className="moo-object-muted" role="status">数据中心影响分析接口尚未接入；发布前请到数据中心核对映射运行、应用动作与 AI 工具引用。本面板不显示 0 或伪造影响数字。</p>}</section>
    </Modal>}
+  {newVersionOpen&&<Modal open title="新建本体版本" closeLabel="取消新建版本" className="model-dialog" onClose={()=>setNewVersionOpen(false)}
+    footer={<><Button onClick={()=>setNewVersionOpen(false)}>取消</Button><Button variant="primary" disabled={!copyVersion} onClick={()=>copyToVersion()}>创建版本</Button></>}>
+    <h2>新建本体版本</h2>
+    <p>本体标识 <strong>{editor.key.modelId||'未命名本体'}</strong> 保持不变；将复制当前编辑内容创建新版本，保存后仍需显式发布。</p>
+    <label>新版本标识<input autoFocus className="moo-input" maxLength={128} value={copyVersion} onChange={event=>setCopyVersion(event.target.value)}/></label>
+    {session.snapshot.error&&<p role="alert" className="moo-object-error">{session.snapshot.error}</p>}
+  </Modal>}
   {session.snapshot.navigation&&<Modal open title="保留未保存输入" closeLabel="关闭保留输入核对" className="model-dialog" onClose={()=>void session.resolveNavigation('keep')}
     footer={<><Button autoFocus onClick={()=>void session.resolveNavigation('keep')}>保留输入，取消切换</Button><Button onClick={()=>void session.resolveNavigation('discard')}>放弃输入并切换</Button></>}>
     <h2>存在未保存输入</h2><p>保留输入将取消本次切换；放弃输入后读取所选版本。</p>

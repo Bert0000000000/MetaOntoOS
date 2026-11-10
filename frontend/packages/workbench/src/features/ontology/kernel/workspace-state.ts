@@ -108,8 +108,25 @@ export class ModelWorkspaceSession {
   await this.performNavigation(intent);
  }
  async open(key:ModelKey,revision?:number){await this.navigate({kind:'open',key:clone(key),...(revision===undefined?{}:{revision})});}
- /** Start an empty model; the version page collects the model identifier before the first save. */
+ /** Start a new ontology (not a version); the version page collects the ontology identifier. */
  create(){void this.navigate({kind:'create',model:emptyModel(),key:{modelId:'',version:'1'}});}
+ /**
+  * Create a version of an existing ontology. The ontology identity never changes; only the
+  * version label is new. Content is copied from the selected published/active version so the
+  * new version is a real successor, not a separate model that happens to have a similar name.
+  */
+ async createVersion(base:ModelKey,version:string):Promise<boolean>{
+  if(this.disposed||this.snapshot.pending)return false;
+  if(!identifier(base.modelId)||!identifier(base.version)){this.set({error:'本体版本不存在，无法创建新版本。'});return false;}
+  if(!identifier(version)||version===base.version){this.set({error:'请输入不同的有效新版本标识。'});return false;}
+  try{
+   const record=await this.service.model(base.modelId,base.version);
+   if(!record)throw Error('本体版本不存在，无法创建新版本。');
+   const model=normalizeOntologyModel(workbenchModelFromDefinition(record.definition));
+   await this.navigate({kind:'create',model,key:{modelId:base.modelId,version}});
+   return true;
+  }catch(error){this.set({error:modelError(error)});return false;}
+ }
  /** Only the identity of an unsaved model can still change; a saved model must be copied. */
  setKey(patch:Partial<ModelKey>){
   const e=this.snapshot.editor;if(!e||this.readonly)return;
@@ -118,7 +135,7 @@ export class ModelWorkspaceSession {
   this.cancelRead();this.set({editor:editorState(e.model,key,e.saved,e.historical),check:undefined,busy:undefined,error:undefined,notice:undefined});
  }
  /** A new version copies the whole workbench model (all partitions and extra sections). */
- copyVersion(version:string){const e=this.snapshot.editor;if(!e||this.snapshot.pending)return;if(!identifier(version)||version===e.key.version){this.set({error:'请输入不同的有效新版本标识。'});return;}void this.navigate({kind:'create',model:clone(e.model),key:{modelId:e.key.modelId,version}});}
+ copyVersion(version:string){const e=this.snapshot.editor;if(!e||this.snapshot.pending)return;if(!identifier(e.key.modelId)){this.set({error:'请先保存本体标识，再创建新版本。'});return;}if(!identifier(version)||version===e.key.version){this.set({error:'请输入不同的有效新版本标识。'});return;}void this.navigate({kind:'create',model:clone(e.model),key:{modelId:e.key.modelId,version}});}
  async resolveNavigation(choice:'keep'|'discard'){
   const intent=this.snapshot.navigation;this.set({navigation:undefined});if(choice==='discard'&&intent)await this.performNavigation(intent);
  }

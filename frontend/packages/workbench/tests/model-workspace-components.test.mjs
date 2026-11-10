@@ -169,7 +169,7 @@ test('an unknown command freezes the workbench, keeps input, and only reconcilin
   buttonStartingWith(view.tree,'保存草稿').props.onClick();
   await view.waitFor(tree=>!!dataButton(tree,'核对原操作'),{label:'unknown command reconciliation control'});
   assert.equal(buttonStartingWith(view.tree,'保存草稿').props.disabled,true);
-  assert.equal(buttonStartingWith(view.tree,'新建本体版本').props.disabled,true);
+  assert.equal(buttonStartingWith(view.tree,'新建版本').props.disabled,true);
   assert.match(dataText(view.tree),/提交结果尚未确认/);
   dataButton(view.tree,'核对原操作').props.onClick();
   await view.waitFor(tree=>/操作标记尚未确认/.test(dataText(tree))&&dataButton(tree,'核对原操作')?.props.disabled===false,{label:'missing operation reconciliation completed'});
