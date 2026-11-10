@@ -68,7 +68,7 @@ export function ObjectDirectoryPage(props:ObjectDirectoryPageProps){
    {selected.properties.length?<div className="moo-object-table-wrap"><table className="moo-object-table"><thead><tr><th>属性</th><th>业务类型</th><th>来源</th><th>条件</th><th>操作</th></tr></thead><tbody>{selected.properties.map(property=><tr key={property.id}><td><strong>{property.name}</strong><small>{property.key}</small><p>{property.description}</p></td><td>{ontologyPropertyTypeNames[property.type]||property.type}</td><td>{propertyOriginNames[property.origin]||property.origin}</td><td>{property.required?'必填':'可选'}</td><td><Button size="sm" disabled={readonly||busy} onClick={()=>onBeginProperty(property)}>编辑</Button><Button size="sm" disabled={readonly||busy} onClick={()=>onRequestDelete({kind:'property',property})}>删除</Button></td></tr>)}</tbody></table></div>:<div className="moo-object-empty"><h3>尚无自身属性</h3><p>新子对象不复制父对象属性，可按业务含义添加。</p></div>}
   </section>;
   if(id==='semantics')return <section role="tabpanel" id="moo-object-semantics" aria-label="对象关联语义" className="moo-modeling-panel">
-   <div className="moo-object-section-heading"><div><h2>关联语义</h2><p>对象可关联语义草稿或历史副本；随整模型版本发布冻结副本。</p></div></div>
+   <div className="moo-object-section-heading"><div><h2>关联语义</h2><p>对象可关联语义草稿或历史副本；随本体版本发布冻结副本。</p></div></div>
    <div className="moo-modeling-toolbar">{selected.semanticRefs.map(ref=><span className="moo-object-tag" key={`${ref.semanticId}@${ref.version}`}>{semanticReferenceLabel(model,ref.semanticId,ref.version)}<button type="button" aria-label={`解除语义${ref.semanticId}`} disabled={readonly||busy} onClick={()=>onBeginObject({...copy(selected),semanticRefs:selected.semanticRefs.filter(item=>item!==ref)})}>×</button></span>)}</div>
    <p className="moo-object-muted">在“维护对象”→关联语义中编辑固定引用版本。</p>
    <Button variant="primary" disabled={readonly||busy} onClick={()=>onBeginObject(selected)}>维护关联语义</Button>
@@ -80,7 +80,7 @@ export function ObjectDirectoryPage(props:ObjectDirectoryPageProps){
    {ownRelations.length?<div className="moo-modeling-cards">{ownRelations.map(record=>recordCard('relations',record))}</div>:<p className="moo-object-muted">尚无关系定义。</p>}
   </section>;
   if(id==='actions')return <section role="tabpanel" id="moo-object-actions" className="moo-modeling-panel" aria-label="对象动作与编排">
-   <div className="moo-object-section-heading"><div><h2>动作与编排</h2><p>定义动作契约、参数与步骤拓扑；保存后随整模型版本发布。</p></div><div className="moo-object-actions"><Button variant="primary" disabled={readonly||busy} onClick={()=>onCreateRecord('actions')}>创建动作</Button><Button variant="primary" disabled={readonly||busy} onClick={()=>onCreateRecord('flows')}>创建语义编排</Button></div></div>
+   <div className="moo-object-section-heading"><div><h2>动作与编排</h2><p>定义动作契约、参数与步骤拓扑；保存后随本体版本发布。</p></div><div className="moo-object-actions"><Button variant="primary" disabled={readonly||busy} onClick={()=>onCreateRecord('actions')}>创建动作</Button><Button variant="primary" disabled={readonly||busy} onClick={()=>onCreateRecord('flows')}>创建语义编排</Button></div></div>
    <h3>动作 <span className="moo-modeling-count">{ownActions.length}</span></h3>
    {ownActions.length?<div className="moo-modeling-cards">{ownActions.map(record=>recordCard('actions',record))}</div>:<p className="moo-object-muted">尚未定义动作。</p>}
    <h3>语义编排 <span className="moo-modeling-count">{ownFlows.length}</span></h3>
@@ -92,7 +92,7 @@ export function ObjectDirectoryPage(props:ObjectDirectoryPageProps){
    {ownBindings.length?<div className="moo-modeling-cards">{ownBindings.map(record=>recordCard('bindings',record))}</div>:<p className="moo-object-muted">尚无数据源绑定。绑定前请先在数据中心登记来源。</p>}
   </section>;
   if(id==='rules')return <section role="tabpanel" id="moo-object-rules" className="moo-modeling-panel" aria-label="对象规则与取值">
-   <div className="moo-object-section-heading"><div><h2>规则与取值</h2><p>业务规则、识别规则与取值规则共同定义取值口径；保存后随整模型版本发布。</p></div><div className="moo-object-actions"><Button variant="primary" disabled={readonly||busy} onClick={()=>onCreateRecord('rules')}>创建业务规则</Button><Button variant="primary" disabled={readonly||busy} onClick={()=>onCreateRecord('identityRules')}>创建识别规则</Button><Button variant="primary" disabled={readonly||busy} onClick={()=>onCreateRecord('valueRules')}>创建取值规则</Button></div></div>
+   <div className="moo-object-section-heading"><div><h2>规则与取值</h2><p>业务规则、识别规则与取值规则共同定义取值口径；保存后随本体版本发布。</p></div><div className="moo-object-actions"><Button variant="primary" disabled={readonly||busy} onClick={()=>onCreateRecord('rules')}>创建业务规则</Button><Button variant="primary" disabled={readonly||busy} onClick={()=>onCreateRecord('identityRules')}>创建识别规则</Button><Button variant="primary" disabled={readonly||busy} onClick={()=>onCreateRecord('valueRules')}>创建取值规则</Button></div></div>
    {[...ownRules,...ownIdentityRules,...ownValueRules].length?<div className="moo-modeling-cards">{ownRules.map(record=>recordCard('rules',record))}{ownIdentityRules.map(record=>recordCard('identityRules',record))}{ownValueRules.map(record=>recordCard('valueRules',record))}</div>:<p className="moo-object-muted">尚未定义规则与取值。</p>}
   </section>;
   const dataPreviewContent=typeof dataPreview==='function'?(selected&&modelKey?dataPreview({...modelKey,objectId:selected.id}):undefined):dataPreview;
@@ -101,7 +101,7 @@ export function ObjectDirectoryPage(props:ObjectDirectoryPageProps){
    {dataPreviewContent??<div className="moo-object-empty" role="status"><h3>数据中心数据尚未接入</h3><p>本页签是跨中心只读占位：实例数量、最近来源与预览记录由数据中心语义数据/平台记录契约提供。未接入时不显示 0 或伪造数字。</p>{onOpenDataCenter&&<Button variant="primary" onClick={onOpenDataCenter}>打开数据中心 · 业务对象/数据目录</Button>}</div>}
   </section>;
   if(id==='versions')return <section role="tabpanel" id="moo-object-versions" className="moo-modeling-panel" aria-label="对象版本">
-   <div className="moo-object-section-heading"><div><h2>本体版本</h2><p role="status">{objectPublicationLabel(model,selected.id)}</p><p>对象级正式版本为只读归档；整模型版本在“版本与发布”页维护。</p></div><Button variant="outline" onClick={onOpenReleases}>整模型版本与发布</Button></div>
+   <div className="moo-object-section-heading"><div><h2>本体版本</h2><p role="status">{objectPublicationLabel(model,selected.id)}</p><p>对象级正式版本为只读归档；本体版本在“版本与发布”页维护。</p></div><Button variant="outline" onClick={onOpenReleases}>本体版本与发布</Button></div>
    <LegacyReleaseArchive releases={formalObjectReleases(model,selected.id).map(release=>({version:release.version,objectName:release.objectName??selected.name,scope:release.scope,note:release.note,publishedAt:release.publishedAt,deleted:release.deleted}))}/>
   </section>;
   return null;

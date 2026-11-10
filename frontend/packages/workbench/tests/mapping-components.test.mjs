@@ -65,7 +65,7 @@ test('recheck binds the previous model identity across reordered current targets
 
 test('unavailable recheck model or type never silently selects another target and requires a new mapping',async()=>{
  for(const targets of [[{...context.targets[0],model:{...plan.model,modelId:'other-model'}}],[{...context.targets[0],objectTypes:[{...context.targets[0].objectTypes[0],id:'other-type'}]}]]){
-  let checks=0;const v=d.mount(d.DataMappingPanel,{previousRun:run,service:service({context:async()=>({...context,sources:[{...context.sources[0],runId:'44444444-4444-4444-8444-444444444444'}],targets}),check:async value=>{checks++;return{...run,plan:value.plan};}})});await v.flush();dataButton(v.tree,'下一步：已发布类型').props.onClick();await v.flush();assert.match(dataText(v.tree),/原模型或对象类型当前不可用/);assert.equal(dataButton(v.tree,'下一步：字段转换').props.disabled,true);assert.equal(checks,0);assert.ok(dataButton(v.tree,'开始独立映射'));v.unmount();
+  let checks=0;const v=d.mount(d.DataMappingPanel,{previousRun:run,service:service({context:async()=>({...context,sources:[{...context.sources[0],runId:'44444444-4444-4444-8444-444444444444'}],targets}),check:async value=>{checks++;return{...run,plan:value.plan};}})});await v.flush();dataButton(v.tree,'下一步：已发布类型').props.onClick();await v.flush();assert.match(dataText(v.tree),/原本体版本或对象类型当前不可用/);assert.equal(dataButton(v.tree,'下一步：字段转换').props.disabled,true);assert.equal(checks,0);assert.ok(dataButton(v.tree,'开始独立映射'));v.unmount();
  }
 });
 
@@ -90,7 +90,7 @@ test('field edits and context refresh abort pending preflight and discard its la
 });
 
 test('refresh removing the original recheck model at the field step keeps the missing target explicit',async()=>{
- let available=true;const v=d.mount(d.DataMappingPanel,{previousRun:run,service:service({context:async()=>({...context,sources:[{...context.sources[0],runId:'44444444-4444-4444-8444-444444444444'}],targets:available?context.targets:[]})})});await v.flush();dataButton(v.tree,'下一步：已发布类型').props.onClick();await v.flush();dataButton(v.tree,'下一步：字段转换').props.onClick();await v.flush();available=false;dataButton(v.tree,'刷新映射依据').props.onClick();await v.flush();assert.match(dataText(v.tree),/原模型或对象类型当前不可用/);assert.ok(dataButton(v.tree,'开始独立映射'));assert.equal(dataButton(v.tree,'保存并预检'),null);v.unmount();
+ let available=true;const v=d.mount(d.DataMappingPanel,{previousRun:run,service:service({context:async()=>({...context,sources:[{...context.sources[0],runId:'44444444-4444-4444-8444-444444444444'}],targets:available?context.targets:[]})})});await v.flush();dataButton(v.tree,'下一步：已发布类型').props.onClick();await v.flush();dataButton(v.tree,'下一步：字段转换').props.onClick();await v.flush();available=false;dataButton(v.tree,'刷新映射依据').props.onClick();await v.flush();assert.match(dataText(v.tree),/原本体版本或对象类型当前不可用/);assert.ok(dataButton(v.tree,'开始独立映射'));assert.equal(dataButton(v.tree,'保存并预检'),null);v.unmount();
 });
 
 test('a saved file asset is offered as a mapping source and sends its frozen revision',async()=>{

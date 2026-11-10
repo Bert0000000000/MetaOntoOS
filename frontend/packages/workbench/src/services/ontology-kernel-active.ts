@@ -28,7 +28,7 @@ export async function loadActiveKernelModel(
 ): Promise<ActiveKernelModel> {
   let directory;
   try { directory = await kernel.models({}, signal); }
-  catch (reason) { throw modelError('无法读取本体内核模型目录，请稍后重试。', 'KERNEL_MODEL_UNAVAILABLE'); }
+  catch (reason) { throw modelError('无法读取本体内核版本目录，请稍后重试。', 'KERNEL_MODEL_UNAVAILABLE'); }
   // The directory may contain several per-`modelId` active pointers. When the backend emits the
   // explicit workspace marker, only that entry is the platform current model; a legacy response
   // without the field keeps the previous single-active fallback.
@@ -39,11 +39,11 @@ export async function loadActiveKernelModel(
   if (!active) throw modelError('本体中心尚无已发布并激活的模型，请先在本体中心完成发布。', 'KERNEL_MODEL_ABSENT');
   let record;
   try { record = await kernel.model(active.modelId, active.version, undefined, signal); }
-  catch (reason) { throw modelError('内核已发布模型的当前版本读取失败，请稍后重试。', 'KERNEL_MODEL_UNAVAILABLE'); }
-  if (!record) throw modelError('内核已发布模型的当前版本不可用，请稍后重试。', 'KERNEL_MODEL_ABSENT');
+  catch (reason) { throw modelError('内核当前生效本体版本读取失败，请稍后重试。', 'KERNEL_MODEL_UNAVAILABLE'); }
+  if (!record) throw modelError('内核当前生效本体版本不可用，请稍后重试。', 'KERNEL_MODEL_ABSENT');
   let model: OntologyModel;
   try { model = workbenchModelFromDefinition(record.definition); }
-  catch { throw modelError('内核已发布模型定义无法还原，请联系管理员。', 'KERNEL_MODEL_INVALID'); }
+  catch { throw modelError('内核已发布本体版本定义无法还原，请联系管理员。', 'KERNEL_MODEL_INVALID'); }
   return {
     modelId: active.modelId, version: active.version, revision: record.revision, digest: record.digest, model,
     snapshot: {schemaVersion: 1, revision: record.revision, updatedAt: new Date().toISOString(), source: 'database', model},
@@ -52,5 +52,5 @@ export async function loadActiveKernelModel(
 
 /** Explicit Chinese message for the UI, never a silent legacy read. */
 export function activeKernelModelMessage(error: unknown): string {
-  return error instanceof Error && error.message ? error.message : '内核已发布模型读取失败，请稍后重试。';
+  return error instanceof Error && error.message ? error.message : '内核已发布本体版本读取失败，请稍后重试。';
 }

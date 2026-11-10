@@ -190,11 +190,11 @@ test('a chart deep link to an object type absent from the opened version explain
  const {service}=await kernel(),session=await openSession(service),view=driver.mount(driver.OntologyWorkbenchEditor,{session,identityKey:'test',initialObjectId:'object-type-from-an-archived-version'});
  try{
   await waitDirectory(view);
-  assert.match(dataText(view.tree),/深层链接对象「object-type-from-an-archived-version」不在当前模型版本/);
+  assert.match(dataText(view.tree),/深层链接对象「object-type-from-an-archived-version」不在当前本体版本/);
   assert.match(dataText(view.tree),/可能已归档或版本已切换/);
   findDataElement(view.tree,element=>element.props['data-testid']==='deep-link-missing-object');
   directoryOf(view).props.onSelect(source.working.objects[0].id);await view.flush();
-  assert.doesNotMatch(dataText(view.tree),/不在当前模型版本/,'the notice clears once the user selects a current object');
+  assert.doesNotMatch(dataText(view.tree),/不在当前本体版本/,'the notice clears once the user selects a current object');
  }finally{view.unmount();}
 });
 
@@ -229,7 +229,7 @@ test('kernel failures and missing models surface readable Chinese errors on the 
   findDataElement(view.tree,element=>element.type===driver.ModelVersionDirectory).props.onRefresh();
   await view.waitFor(()=>calls===2,{label:'directory retried'});
   session.open(key);
-  await view.waitFor(()=>/模型版本或指定修订不存在/.test(dataText(view.tree)),{label:'missing model error rendered'});
+  await view.waitFor(()=>/本体版本或指定修订不存在/.test(dataText(view.tree)),{label:'missing model error rendered'});
  }finally{view.unmount();session.dispose();}
 });
 

@@ -1,6 +1,8 @@
-# ADR 0018：工作区当前模型的显式契约（workspaceActive）
+# ADR 0018：工作区当前本体版本的显式契约（workspaceActive）
 
 日期：2026-11-09。状态：**已决定，Slice 1a/1b 与 Phase 5 Slice 5 不变量测试已在本分支实施（本地验证，未发布；生产默认仍未启用任何新写通道）。**
+
+> 术语：本文的 `modelId` / `ModelRecord` 是内核兼容实现名；产品语义见 [ADR 0020](0020-ontology-version-terminology.md)：版本属于**本体版本**，`revision` 是内核**本体修订**，模型只是本体版本中的结构内容，本身没有版本。
 
 ## 背景
 

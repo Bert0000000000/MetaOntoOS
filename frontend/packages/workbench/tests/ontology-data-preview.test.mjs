@@ -12,7 +12,7 @@ test('object data preview reads only the published data-center contract and rend
  const view=driver.mount(driver.OntologyObjectDataPreview,props({service}));await view.flush();
  assert.deepEqual(calls[0].query,{modelId:'supply',version:'3',typeId:'device',page:1,pageSize:5});
  const text=dataText(view.tree);
- assert.match(text,/数据来源：数据中心已发布模型 supply · 3/);
+ assert.match(text,/数据来源：数据中心已发布本体 supply · 3/);
  assert.match(text,/已读取 1 \/ 共 1 条实例/);
  assert.match(text,/设备一/);assert.match(text,/D-1/);
  assert.equal(text.includes('hidden'),false,'only bounded visible fields are rendered');
@@ -31,7 +31,7 @@ test('empty published data is reported without fabricated zero or records',async
 });
 
 test('draft/unpublished or denied reads stay explicit and never fake a row count',async()=>{
- const view=driver.mount(driver.OntologyObjectDataPreview,props({service:{objects:async()=>{throw Object.assign(Error('当前模型版本尚未发布。'),{status:404,code:'MODEL_NOT_ACTIVE'});}}}));await view.flush();
+ const view=driver.mount(driver.OntologyObjectDataPreview,props({service:{objects:async()=>{throw Object.assign(Error('当前本体版本尚未发布。'),{status:404,code:'MODEL_NOT_ACTIVE'});}}}));await view.flush();
  const text=dataText(view.tree);
  assert.match(text,/数据中心对象实例暂不可读/);
  assert.match(text,/当前编辑版本可能尚未发布/);

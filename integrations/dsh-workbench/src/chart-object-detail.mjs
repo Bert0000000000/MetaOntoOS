@@ -147,7 +147,7 @@ export function chartObjectInstanceError(error){
  const code=isRecord(error)?text(error.code):'',status=isRecord(error)?Number(error.status):undefined;
  if(code==='SEMANTIC_UNCONFIGURED')return '数据中心语义对象服务尚未配置，无法读取该对象的实例摘要。';
  if(code==='PERSONAL_ACCOUNT_UNAUTHORIZED'||code==='PERSONAL_ACCOUNT_FORBIDDEN'||code==='OBJECT_DATA_BUSINESS_READ_REJECTED'||code==='FORBIDDEN'||status===401||status===403)return '当前账号没有读取该对象实例的权限。';
- if(code==='MODEL_NOT_FOUND'||code==='MODEL_NOT_ACTIVE'||code==='MODEL_READ_DENIED'||code==='SEMANTIC_REVISION_CHANGED')return '当前已发布本体模型版本已变化，请重新打开抽屉后读取。';
+ if(code==='MODEL_NOT_FOUND'||code==='MODEL_NOT_ACTIVE'||code==='MODEL_READ_DENIED'||code==='SEMANTIC_REVISION_CHANGED')return '当前已发布本体版本已变化，请重新打开抽屉后读取。';
  if(code==='SEMANTIC_UNAVAILABLE'||code==='SEMANTIC_API_UNAVAILABLE'||code==='OBJECT_DATA_UNAVAILABLE'||status===503)return '数据中心语义对象服务暂不可用，请稍后重试。';
  return '数据实例读取失败，请稍后重试。';
 }

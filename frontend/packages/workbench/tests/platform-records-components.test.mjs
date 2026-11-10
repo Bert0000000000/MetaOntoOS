@@ -47,7 +47,7 @@ test('platform records target the workspaceActive model instead of the first act
  assert.deepEqual(reads,[{modelId:'工作区模型',version:'22'}]);assert.match(dataText(view.tree),/活动模型 工作区模型 · 22/);view.unmount();
  const falseOnly={...catalog,models:[{...marked.models[0],workspaceActive:false}]},none=[];const noneKernel={model:async(...args)=>{none.push(args);return{definition,revision:1,status:'published',digest:model.digest};}};
  const empty=mount({},{catalog:falseOnly,kernel:noneKernel});await empty.flush();
- assert.match(dataText(empty.tree),/当前工作区没有生效的已发布模型/);assert.deepEqual(none,[]);empty.unmount();
+ assert.match(dataText(empty.tree),/当前工作区没有生效的已发布本体/);assert.deepEqual(none,[]);empty.unmount();
 });
 test('reading an existing record prefills the form and update carries its current revision',async()=>{
  const calls=[],view=mount({read:async()=>record,write:async(typeId,input)=>{calls.push({typeId,input});return result(input,3);}});await view.flush();
@@ -86,7 +86,7 @@ test('delete stays visible, states the kernel gap and never renders a fake succe
 test('permission denial and missing model definitions remain actionable error states',async()=>{
  const denied=mount({write:async()=>{throw Object.assign(Error('当前身份没有此操作的权限。'),{status:403,code:'FORBIDDEN'});}});await denied.flush();change(denied,'platform-record-object','d1');change(denied,'platform-record-name','x');await denied.flush();submit(denied);await denied.flush();
  const text=dataText(denied.tree);assert.match(text,/FORBIDDEN/);assert.match(text,/403/);assert.equal(text.includes('写入已提交'),false);denied.unmount();
- const unavailable=driver.mount(driver.PlatformRecordsPanel,{service:service(),catalog});await unavailable.flush();assert.match(dataText(unavailable.tree),/模型定义读取不可用/);assert.equal(Boolean(findDataElement(unavailable.tree,e=>e.type==='form'&&e.props['aria-label']==='维护平台记录')),false);unavailable.unmount();
+ const unavailable=driver.mount(driver.PlatformRecordsPanel,{service:service(),catalog});await unavailable.flush();assert.match(dataText(unavailable.tree),/本体定义读取不可用/);assert.equal(Boolean(findDataElement(unavailable.tree,e=>e.type==='form'&&e.props['aria-label']==='维护平台记录')),false);unavailable.unmount();
 });
 
 test('the business-object work entry mounts platform record maintenance',async()=>{

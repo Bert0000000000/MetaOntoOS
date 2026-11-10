@@ -1,9 +1,9 @@
 const messages:Record<string,string>={
- REVISION_CONFLICT:'模型修订已变化。输入已保留，请明确放弃后读取当前版本，再合并修改。',
- MODEL_IMMUTABLE:'已发布版本不可修改，请复制新版本。',MODEL_NOT_FOUND:'模型版本不存在，请刷新目录。',
+ REVISION_CONFLICT:'本体修订已变化。输入已保留，请明确放弃后读取当前版本，再合并修改。',
+ MODEL_IMMUTABLE:'已发布版本不可修改，请复制新版本。',MODEL_NOT_FOUND:'本体版本不存在，请刷新目录。',
  FORBIDDEN:'当前账号没有此操作的权限，请联系管理员。',AUTHORIZATION_CHANGED:'权限已变化，请重新读取后再操作。',
- SEMANTIC_REVISION_CHANGED:'模型目录已变化，请刷新目录。',MODEL_DIRECTORY_UNAVAILABLE:'模型目录暂不可用，请重试。',
- SEMANTIC_UNCONFIGURED:'模型服务尚未配置，请配置 Neo4j 后重新读取。',SEMANTIC_UNAVAILABLE:'模型服务暂不可用，请重新读取。',
+ SEMANTIC_REVISION_CHANGED:'本体版本目录已变化，请刷新目录。',MODEL_DIRECTORY_UNAVAILABLE:'本体版本目录暂不可用，请重试。',
+ SEMANTIC_UNCONFIGURED:'语义内核尚未配置，请配置 Neo4j 后重新读取。',SEMANTIC_UNAVAILABLE:'本体服务暂不可用，请重新读取。',
  EMPTY_MODEL:'至少需要一个对象类型。',DUPLICATE_DEFINITION:'同一范围内的类型、属性或角色标识不能重复。',
  INVALID_IDENTIFIER:'标识不能为空，最长 128 字，且不能包含路径符号、百分号或控制字符。',
  INVALID_PROPERTY:'属性类型须为文本、数字或布尔值，并选择是否必填。',EMPTY_ROLES:'每个关系类型至少需要一个参与角色。',
@@ -11,14 +11,14 @@ const messages:Record<string,string>={
  UNKNOWN_OBJECT_TYPE:'角色包含未选择或已移除的对象类型，请在允许对象类型中修正。',
  OPERATION_CONFLICT:'操作标识已对应其他命令，请保留输入并核对原操作。',
  AUTHORIZATION_UNAVAILABLE:'权限服务暂不可用，请稍后重新读取。',
- MODEL_API_UNAVAILABLE:'模型服务暂不可用，请重新读取。',INVALID_MODEL_RESPONSE:'模型响应与请求不一致，请重新读取。',
+ MODEL_API_UNAVAILABLE:'本体服务暂不可用，请重新读取。',INVALID_MODEL_RESPONSE:'模型响应与请求不一致，请重新读取。',
  MODEL_RESPONSE_TOO_LARGE:'模型响应超过 2 MiB，请缩小页面后重试。',
  UNSUPPORTED_PROPERTY_TYPE:'属性业务类型不受语义内核支持，请改为文本、数值、布尔、日期、枚举或对象引用。',
  UNSUPPORTED_CARDINALITY:'关系的数量约束不受语义内核支持，请改为 1:1、1:n、n:1 或 n:n。',
  INVALID_RELATION:'关系缺少起点或终点对象，请补全后重试。',
- SECTIONS_MISSING:'模型缺少可编辑的工作区内容，请重新读取模型版本。',
+ SECTIONS_MISSING:'模型缺少可编辑的工作区内容，请重新读取本体版本。',
 };
-export function modelIssue(code:string):string{return messages[code]??'模型操作未完成，请核对输入或重新读取。';}
+export function modelIssue(code:string):string{return messages[code]??'本体操作未完成，请核对输入或重新读取。';}
 export function modelError(error:unknown):string{
- const e=error as {code?:string;message?:string};return e?.code?modelIssue(e.code)+'（'+e.code+'）':e?.message??'模型操作未完成，请重试。';
+ const e=error as {code?:string;message?:string};return e?.code?modelIssue(e.code)+'（'+e.code+'）':e?.message??'本体操作未完成，请重试。';
 }

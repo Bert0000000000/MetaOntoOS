@@ -44,7 +44,7 @@ test('the read-only panel renders files, candidates, evidence and task status fr
   await view.waitFor(tree=>/设备台账\.xlsx/.test(dataText(tree)),{label:'recognition task detail rendered'});
   const text=dataText(view.tree);
   assert.match(text,/设备台账\.xlsx/);assert.match(text,/已解析/);assert.match(text,/2 KiB/);assert.match(text,/1 个工作表/);
-  assert.match(text,/待审核/);assert.match(text,/任务修订 3 · 目标模型修订 2/);
+  assert.match(text,/待审核/);assert.match(text,/任务修订 3 · 目标本体修订 2/);
   assert.match(text,/设备/);assert.match(text,/设备产出产品/);assert.match(text,/设备状态口径/);
   assert.match(text,/业务对象/);assert.match(text,/关系/);assert.match(text,/语义口径/);
   assert.match(text,/台账每行是一台设备/);assert.match(text,/设备编号 设备名称/);

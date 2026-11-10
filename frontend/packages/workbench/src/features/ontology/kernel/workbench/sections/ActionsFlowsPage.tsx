@@ -44,14 +44,14 @@ export function ActionsFlowsPage({model,readonly,busy,onCreate,onEdit,onDelete,o
  const {Button}=useWorkbenchUI(),[view,setView]=useState<GlobalModelingSubview>('actions'),[scope,setScope]=useState('');
  return <GlobalModelingView view={view} onView={setView}>{active=>active==='actions'
   ?<section className="moo-modeling-panel">
-    <div className="moo-object-section-heading"><div><h2>动作与编排</h2><p>定义动作契约、参数与步骤拓扑，供业务流程引用；此处保存后随整模型版本发布。</p></div><div className="moo-object-actions"><ObjectScope model={model} scope={scope} onScope={setScope}/><Button variant="primary" disabled={readonly||busy} onClick={()=>onCreate('actions')}>创建动作</Button><Button variant="primary" disabled={readonly||busy} onClick={()=>onCreate('flows')}>创建语义编排</Button></div></div>
+    <div className="moo-object-section-heading"><div><h2>动作与编排</h2><p>定义动作契约、参数与步骤拓扑，供业务流程引用；此处保存后随本体版本发布。</p></div><div className="moo-object-actions"><ObjectScope model={model} scope={scope} onScope={setScope}/><Button variant="primary" disabled={readonly||busy} onClick={()=>onCreate('actions')}>创建动作</Button><Button variant="primary" disabled={readonly||busy} onClick={()=>onCreate('flows')}>创建语义编排</Button></div></div>
     <h3>动作 <span className="moo-modeling-count">{model.working.actions.length}</span></h3>
     <DefinitionCards model={model} collection="actions" scope={scope} readonly={readonly} busy={busy} onEdit={value=>onEdit('actions',value)} onDelete={(id,name)=>onDelete('actions',id,name)} onObject={onObject}/>
     <h3>语义编排 <span className="moo-modeling-count">{model.working.flows.length}</span></h3>
     <DefinitionCards model={model} collection="flows" scope={scope} readonly={readonly} busy={busy} onEdit={value=>onEdit('flows',value)} onDelete={(id,name)=>onDelete('flows',id,name)} onObject={onObject}/>
    </section>
   :<section className="moo-modeling-panel">
-    <div className="moo-object-section-heading"><div><h2>规则与取值</h2><p>业务规则、识别规则与取值规则共同定义取值口径；保存后随整模型版本发布。</p></div><div className="moo-object-actions"><ObjectScope model={model} scope={scope} onScope={setScope}/><Button variant="primary" disabled={readonly||busy} onClick={()=>onCreate('rules')}>创建业务规则</Button><Button variant="primary" disabled={readonly||busy} onClick={()=>onCreate('identityRules')}>创建识别规则</Button><Button variant="primary" disabled={readonly||busy} onClick={()=>onCreate('valueRules')}>创建取值规则</Button></div></div>
+    <div className="moo-object-section-heading"><div><h2>规则与取值</h2><p>业务规则、识别规则与取值规则共同定义取值口径；保存后随本体版本发布。</p></div><div className="moo-object-actions"><ObjectScope model={model} scope={scope} onScope={setScope}/><Button variant="primary" disabled={readonly||busy} onClick={()=>onCreate('rules')}>创建业务规则</Button><Button variant="primary" disabled={readonly||busy} onClick={()=>onCreate('identityRules')}>创建识别规则</Button><Button variant="primary" disabled={readonly||busy} onClick={()=>onCreate('valueRules')}>创建取值规则</Button></div></div>
     <h3>业务规则 <span className="moo-modeling-count">{model.working.rules.length}</span></h3>
     <DefinitionCards model={model} collection="rules" scope={scope} readonly={readonly} busy={busy} onEdit={value=>onEdit('rules',value)} onDelete={(id,name)=>onDelete('rules',id,name)} onObject={onObject}/>
     <h3>识别规则 <span className="moo-modeling-count">{model.working.identityRules.length}</span></h3>

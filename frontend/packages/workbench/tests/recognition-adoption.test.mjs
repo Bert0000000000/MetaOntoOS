@@ -49,7 +49,7 @@ test('no command is sent before a candidate is selected and the confirmation is 
   buttonContaining(view.tree,'核对采纳变更（1）').props.onClick();
   await view.flush();
   assert.match(dataText(view.tree),/确认采纳 1 个识别候选/);
-  assert.match(dataText(view.tree),/目标模型 供应模型 · 当前已发布生效修订 23/);
+  assert.match(dataText(view.tree),/目标本体版本 供应模型 · 当前已发布生效修订 23/);
   assert.match(dataText(view.tree),/设备 · 业务对象 · decision adopt/);
   assert.match(dataText(view.tree),/auto-\* draft/);
   assert.equal(kernel.calls.length,0,'opening the confirmation does not write');
@@ -69,8 +69,8 @@ test('the adoption target is found through bounded directory pages using the con
  try{
   await waitTask(view);
   assert.deepEqual(calls.map(query=>({page:query.page,pageSize:query.pageSize})),[{page:1,pageSize:50},{page:2,pageSize:50}]);
-  assert.doesNotMatch(dataText(view.tree),/模型目录参数无效/,'the contract page-size cap is respected');
-  assert.doesNotMatch(dataText(view.tree),/未找到已发布生效的模型版本/);
+  assert.doesNotMatch(dataText(view.tree),/本体版本目录参数无效/,'the contract page-size cap is respected');
+  assert.doesNotMatch(dataText(view.tree),/未找到已发布生效的本体版本/);
   toggle(view,0);await view.flush();
   assert.equal(buttonContaining(view.tree,'核对采纳变更（1）').props.disabled,false);
  }finally{view.unmount();}
@@ -86,8 +86,8 @@ test('the adoption target follows the explicit workspaceActive marker instead of
   await waitTask(view);
   toggle(view,0);await view.flush();
   buttonContaining(view.tree,'核对采纳变更（1）').props.onClick();await view.flush();
-  assert.match(dataText(view.tree),/目标模型 供应模型 · 当前已发布生效修订 23/);
-  assert.doesNotMatch(dataText(view.tree),/目标模型 其他模型/);
+  assert.match(dataText(view.tree),/目标本体版本 供应模型 · 当前已发布生效修订 23/);
+  assert.doesNotMatch(dataText(view.tree),/目标本体版本 其他模型/);
  }finally{view.unmount();}
 });
 
@@ -97,7 +97,7 @@ test('a workspaceActive:false entry never becomes the adoption target',async()=>
  const kernel={...kernelFor(),models:async()=>({engine:'neo4j',dataRevision:'1',authorizationRevision:'auth',items:[other],pagination:{page:1,pageSize:50,total:1,totalPages:1}})};
  const view=mountPanel(recognition,kernel);
  try{
-  await view.waitFor(tree=>/未找到已发布生效的模型版本/.test(dataText(tree)),{label:'missing workspace-active adoption target'});
+  await view.waitFor(tree=>/未找到已发布生效的本体版本/.test(dataText(tree)),{label:'missing workspace-active adoption target'});
   assert.equal(buttonContaining(view.tree,'核对采纳变更（0）').props.disabled,true);
  }finally{view.unmount();}
 });
@@ -181,7 +181,7 @@ test('a rejected adoption keeps the selection and a forbidden response disables 
   await waitTask(view);toggle(view,0);await view.flush();
   buttonContaining(view.tree,'核对采纳变更（1）').props.onClick();await view.flush();
   dataButton(view.tree,'确认采纳并写入内核').props.onClick();
-  await view.waitFor(tree=>/没有模型写入权限/.test(dataText(tree)),{label:'forbidden reason rendered'});
+  await view.waitFor(tree=>/没有本体写入权限/.test(dataText(tree)),{label:'forbidden reason rendered'});
   assert.match(dataText(view.tree),/候选选择.*已保留/);
   assert.equal(buttonContaining(view.tree,'核对采纳变更（1）').props.disabled,true,'forbidden disables further adoption');
   assert.equal(kernel.calls.length,1);
@@ -206,12 +206,12 @@ test('without a kernel service or an active published model adoption is disabled
  try{
   await readOnly.waitFor(tree=>/任务修订 3/.test(dataText(tree)),{label:'task detail without kernel'});
   assert.equal(buttonContaining(readOnly.tree,'核对采纳变更').props.disabled,true);
-  assert.match(dataText(readOnly.tree),/缺少内核模型服务/);
+  assert.match(dataText(readOnly.tree),/缺少内核服务/);
   assert.equal(checkboxes(readOnly.tree).length,0,'no adoption choices without a kernel service');
  }finally{readOnly.unmount();}
  const noActive=kernelFor({active:false}),view=mountPanel(recognition,noActive);
  try{
-  await view.waitFor(tree=>/未找到已发布生效的模型版本/.test(dataText(tree)),{label:'missing active model reason'});
+  await view.waitFor(tree=>/未找到已发布生效的本体版本/.test(dataText(tree)),{label:'missing active model reason'});
   assert.equal(buttonContaining(view.tree,'核对采纳变更').props.disabled,true);
   assert.equal(checkboxes(view.tree).length,0);
  }finally{view.unmount();}
