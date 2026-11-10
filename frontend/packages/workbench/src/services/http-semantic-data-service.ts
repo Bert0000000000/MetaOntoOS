@@ -19,9 +19,18 @@ const valuesOk=(v:unknown)=>record(v)&&Object.entries(v).every(([k,value])=>id(k
 function relation(v:unknown):v is SemanticRelation{return shape(v,['relationId','typeId','model','revision','authority','participants',...(record(v)&&Object.hasOwn(v,'values')?['values']:[])])&&id(v.relationId)&&id(v.typeId)&&model(v.model)&&count(v.revision)&&shape(v.authority,['kind'])&&v.authority.kind==='platform'&&Array.isArray(v.participants)&&v.participants.every(p=>shape(p,['roleId','objectId','objectRevision'])&&id(p.roleId)&&id(p.objectId)&&count(p.objectRevision))&&new Set(v.participants.map(p=>p.roleId+'\0'+p.objectId)).size===v.participants.length&&(!Object.hasOwn(v,'values')||valuesOk(v.values));}
 function catalog(v:unknown):v is SemanticCatalog{
  if(!shape(v,['engine','dataRevision','authorizationRevision','models'])||v.engine!=='neo4j'||!dataRevision(v.dataRevision)||!tag(v.authorizationRevision)||!Array.isArray(v.models))return false;
- const seen=new Set<string>(),active=new Set<string>();
+ const seen=new Set<string>(),active=new Set<string>();let workspaceMarker=false;
  return v.models.every(m=>{
-  if(!shape(m,['model','active','objectTypes','relationTypes'])||!model(m.model)||typeof m.active!=='boolean'||!Array.isArray(m.objectTypes)||!Array.isArray(m.relationTypes))return false;
+  // The two explicit facts are optional (older backends omit them) but must be truthful when
+  // present: strict booleans, `activeInModel` equals the legacy `active` pointer, a workspace
+  // marker implies `active`, and at most one catalog entry may be the workspace model.
+  if(!record(m)||Object.keys(m).some(k=>!['model','active','objectTypes','relationTypes','activeInModel','workspaceActive'].includes(k))||!Object.hasOwn(m,'model')||!Object.hasOwn(m,'active')||!Object.hasOwn(m,'objectTypes')||!Object.hasOwn(m,'relationTypes'))return false;
+  if(!model(m.model)||typeof m.active!=='boolean'||!Array.isArray(m.objectTypes)||!Array.isArray(m.relationTypes))return false;
+  if(Object.hasOwn(m,'activeInModel')&&(typeof m.activeInModel!=='boolean'||m.activeInModel!==m.active))return false;
+  if(Object.hasOwn(m,'workspaceActive')){
+   if(typeof m.workspaceActive!=='boolean')return false;
+   if(m.workspaceActive===true){if(m.active!==true||workspaceMarker)return false;workspaceMarker=true;}
+  }
   const key=m.model.modelId+'\0'+m.model.version;if(seen.has(key)||m.active&&active.has(m.model.modelId))return false;seen.add(key);if(m.active)active.add(m.model.modelId);
   if(!m.objectTypes.every(t=>shape(t,['id','propertyCount'])&&id(t.id)&&count(t.propertyCount))||new Set(m.objectTypes.map(t=>t.id)).size!==m.objectTypes.length)return false;
   return new Set(m.relationTypes.map(t=>t?.id)).size===m.relationTypes.length&&m.relationTypes.every(t=>shape(t,['id','roles'])&&id(t.id)&&Array.isArray(t.roles)&&new Set(t.roles.map(r=>r?.id)).size===t.roles.length&&t.roles.every(r=>shape(r,['id','objectTypeIds','min','max'])&&id(r.id)&&Array.isArray(r.objectTypeIds)&&r.objectTypeIds.every(id)&&new Set(r.objectTypeIds).size===r.objectTypeIds.length&&count(r.min)&&count(r.max)&&r.max>=r.min));

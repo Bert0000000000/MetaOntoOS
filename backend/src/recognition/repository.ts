@@ -14,8 +14,11 @@ import type {ObjectStoreLike} from '../storage/object-store.ts';
 import {legacyDigest} from '../shared/identity.ts';
 import {validateLinkedData,resolveLinkDataSets} from './link-validation.ts';
 import {kernelAdoptionSelections,hasLinkExisting} from './kernel-adoption-selection.ts';
+import {restoreOntologyModel} from '../ontology-kernel/model-projection.ts';
 import type {RecognitionTask,RecognitionRun,RecognitionFile,RecognitionAnalysisResult,RecognitionAdoptionInput,RecognitionAdoptionResult,RecognitionSelection,SaveRecognitionDraftInput,BuildRecognitionIndexInput,SuggestRecognitionIndexInput,RecognitionIndexSuggestion} from '../../../frontend/packages/workbench/src/contracts/recognition.ts';
-import type {AdoptRecognitionCandidatesPayload} from '../ontology-kernel/contracts.ts';
+import type {AdoptRecognitionCandidatesPayload,ModelDefinition,Receipt} from '../ontology-kernel/contracts.ts';
+import type {InternalModelHead} from '../ontology-kernel/internal-model-writer.ts';
+import type {CommittedInternalOperation,KernelAdoptionReceipt,RecognitionAdoptionPlan,StoredKernelAdoption} from './kernel-adoption-contracts.ts';
 import policy from '../../../frontend/packages/workbench/src/contracts/recognition-policy.json' with {type:'json'};
 export const recognitionAnalysisLeaseMs=policy.analysisTimeoutMs+60000;
 const rows=<T>(value:unknown)=>value as T[];
@@ -32,6 +35,48 @@ function recover(task:RecognitionTask):RecognitionTask{
 async function taskRow(tx:OntologyTransaction,workspace:string,id:string):Promise<RecognitionTask>{
   text(id,100);const result=rows<{payload:RecognitionTask}>(await tx.execute(sql`select payload from metaontoos_ontology.recognition_tasks where workspace_id=${workspace} and id=${id} for update`));
   if(!result[0])throw new DomainError('识别任务不存在。',404,'NOT_FOUND');return recover(result[0].payload);
+}
+/** Same task read without the row lock: kernel-first planning must not take write locks. */
+async function taskRowRead(tx:OntologyTransaction,workspace:string,id:string):Promise<RecognitionTask>{
+  text(id,100);const result=rows<{payload:RecognitionTask}>(await tx.execute(sql`select payload from metaontoos_ontology.recognition_tasks where workspace_id=${workspace} and id=${id}`));
+  if(!result[0])throw new DomainError('识别任务不存在。',404,'NOT_FOUND');return recover(result[0].payload);
+}
+/** A stored adoption receipt must still identify a positive kernel (or legacy PG) revision. */
+function storedAdoptionReceipt(result:unknown,taskId:string):Receipt|null{
+  const value=result&&typeof result==='object'?result as Record<string,any>:{};
+  const receipt=value.kernel?.receipt;
+  if(receipt&&typeof receipt.revision==='number'&&Number.isSafeInteger(receipt.revision)&&receipt.revision>0)return {kind:'adoptRecognitionCandidates',entityId:taskId,revision:receipt.revision};
+  const revision=value.snapshot?.revision;
+  if(typeof revision==='number'&&Number.isSafeInteger(revision)&&revision>0)return {kind:'adoptRecognitionCandidates',entityId:taskId,revision};
+  return null;
+}
+/**
+ * Rebuilds the adopted entries from a committed kernel definition. No model is re-applied: the
+ * candidate identities come from the immutable task, and link binding ids are read from the written
+ * model. Used only when the PostgreSQL applied write failed after the kernel commit.
+ */
+function recoverAdopted(task:RecognitionTask,model:import('../ontology/domain.ts').OntologyModel,selections:RecognitionAdoptionInput['selections']):RecognitionAdoptionResult['adopted']{
+  const adopted:RecognitionAdoptionResult['adopted']=[];
+  for(const selection of selections){
+    const candidate=task.candidates.find(item=>item.id===selection.candidateId);
+    if(!candidate)throw new DomainError('候选不存在。',404,'CANDIDATE_NOT_FOUND');
+    if(selection.mode==='link-existing'){
+      const sources=(model.sources??[]) as any[],bindings=(model.working.bindings??[]) as any[],ids=new Set<string>();
+      for(const selected of selection.sources){
+        const file=task.files.find(item=>item.id===selected.fileId);
+        if(!file)continue;
+        for(const binding of bindings){
+          if(binding.objectId!==selection.targetObjectId||binding.sourceEntity!==selected.sheet)continue;
+          const source=sources.find(item=>item.id===binding.sourceId);
+          const provenance=source?.provenance?.some((entry:any)=>entry.taskId===task.id&&entry.fileId===file.id);
+          const sha=source?.assetRef?.sha256??source?.entities?.find((entry:any)=>entry.id===selected.sheet)?.assetRef?.sha256;
+          if(provenance&&(sha===undefined||sha===file.sha256))ids.add(String(binding.id));
+        }
+      }
+      adopted.push({candidateId:selection.candidateId,kind:'object',id:selection.targetObjectId,mode:'link-existing',bindingIds:[...ids]});
+    }else adopted.push({candidateId:selection.candidateId,kind:candidate.kind,id:String(candidate.definition.id)});
+  }
+  return adopted;
 }
 async function save(tx:OntologyTransaction,workspace:string,task:RecognitionTask):Promise<RecognitionTask>{
   task.revision++;task.updatedAt=now();
@@ -219,6 +264,87 @@ export class RecognitionRepository {
     task.workflow={...(task.workflow??resetRecognitionWorkflow(task,3)),step:4,status:'completed',adoptedCandidateIds:[...new Set([...(task.workflow?.adoptedCandidateIds??[]),...result.candidateIds])],completedAt:now()};
     await save(tx,scope.workspaceId,task);return result;
   });}
+  /**
+   * Slice 2B read-only plan: task/candidates/sources live in PostgreSQL, the base model is the
+   * kernel head supplied by the caller. The legacy outbox, snapshot and mirror are never touched.
+   */
+  planKernelAdoption(input:{operationId:string;payload:AdoptRecognitionCandidatesPayload;base:InternalModelHead}):Promise<RecognitionAdoptionPlan>{
+    const captured=structuredClone(input.payload),base=structuredClone(input.base);
+    return this.ontology.withRecognitionPlanTransaction(async(tx,scope,workspaceRevision)=>{
+      text(input.operationId,100);
+      const task=await taskRowRead(tx,scope.workspaceId,captured.taskId);
+      if(task.status!=='ready')throw new DomainError('当前候选未就绪。',409,'TASK_STATE');
+      const model=restoreOntologyModel(base.definition);
+      const selections=kernelAdoptionSelections(captured,task,model);
+      if(!selections.length)throw new DomainError('请至少选择一个可采纳候选。',422,'INVALID_CANDIDATE');
+      if(selections.length>50)throw new DomainError('请选择1到50个候选。',422,'INVALID_CANDIDATE');
+      const adoptionInput:RecognitionAdoptionInput={requestId:input.operationId,revision:task.revision,modelRevision:base.revision,acknowledgeModelChange:true,selections};
+      const aliases=hasLinkExisting(captured)?await resolveLinkDataSets(tx,scope,task,model):new Map<string,string>();
+      const next=adoptRecognitionCandidates(task,adoptionInput,model,aliases);
+      // Deterministic business timestamp: a replay of the same operation must reproduce the same
+      // kernel command digest even if it runs after the PostgreSQL applied write failed.
+      const adoptedAt=task.updatedAt,capturedSources=captureLocalSources(task,next.adopted,adoptedAt,selections);
+      const nextModel=ensureFileBindings(next.model,capturedSources.filter(source=>next.adopted.some(item=>item.id===source.objectId)));
+      // Source storage/identity scan only; read-only and confined to this authorized transaction.
+      await validateLinkedData(tx,scope,task,adoptionInput,{schemaVersion:1,revision:workspaceRevision,source:'database',updatedAt:adoptedAt,model:nextModel},next.adopted);
+      return {task,taskRevision:task.revision,workspaceRevision,payloadHash:fingerprint({taskId:captured.taskId,candidates:captured.candidates}),selections,adopted:next.adopted,localSources:captureLocalSources(task,next.adopted,adoptedAt,selections),model:nextModel,adoptedAt};
+    });
+  }
+  /**
+   * Rebuilds the business receipt from the committed kernel revision after a PG applied failure.
+   * The written definition is only read back; the model is neither re-adopted nor re-projected.
+   */
+  recoverKernelAdoption(input:{operationId:string;payload:AdoptRecognitionCandidatesPayload;committed:CommittedInternalOperation}):Promise<RecognitionAdoptionPlan>{
+    const captured=structuredClone(input.payload),committed=input.committed;
+    return this.ontology.withRecognitionPlanTransaction(async(tx,scope,workspaceRevision)=>{
+      text(input.operationId,100);
+      const task=await taskRowRead(tx,scope.workspaceId,captured.taskId);
+      const model=restoreOntologyModel(committed.definition);
+      const selections=kernelAdoptionSelections(captured,task,model);
+      if(!selections.length)throw new DomainError('请至少选择一个可采纳候选。',422,'INVALID_CANDIDATE');
+      const adoptedAt=task.updatedAt,adopted=recoverAdopted(task,model,selections);
+      return {task,taskRevision:task.revision,workspaceRevision,payloadHash:fingerprint({taskId:captured.taskId,candidates:captured.candidates}),selections,adopted,localSources:captureLocalSources(task,adopted,adoptedAt,selections),model,adoptedAt};
+    });
+  }
+  /** Immutable adoption receipt written after a kernel commit; `null` means no PG applied record. */
+  findKernelAdoption(input:{taskId:string;operationId:string}):Promise<StoredKernelAdoption|null>{
+    return this.ontology.withRecognitionPlanTransaction(async(tx,scope)=>{
+      text(input.operationId,100);
+      const [row]=rows<{payload_hash:string;result:unknown}>(await tx.execute(sql`select payload_hash,result from metaontoos_ontology.recognition_adoptions where workspace_id=${scope.workspaceId} and task_id=${input.taskId} and request_id=${input.operationId}`));
+      if(!row)return null;
+      const receipt=storedAdoptionReceipt(row.result,input.taskId);
+      if(!receipt)throw new DomainError('已记录的采纳回执不完整，请人工核对。',503,'RECONCILIATION_REQUIRED');
+      return {payloadHash:row.payload_hash,receipt};
+    });
+  }
+  /**
+   * PostgreSQL applied write: one immutable adoption row plus the task workflow advance. Runs after
+   * the kernel committed, in a transaction that never reads the kernel, never writes the snapshot and
+   * never enqueues/flushes mirror intents. A concurrent duplicate returns the first stored receipt.
+   */
+  recordKernelAdoption(input:{operationId:string;payloadHash:string;plan:RecognitionAdoptionPlan;kernel:KernelAdoptionReceipt}):Promise<{receipt:Receipt}>{
+    const plan=input.plan,kernel=input.kernel,candidateIds=input.plan.adopted.map(item=>item.candidateId);
+    return this.ontology.withRecognitionRecordTransaction(async(tx,scope)=>{
+      text(input.operationId,100);
+      // No model content is stored here: the receipt points at the kernel revision (the authority).
+      const stored={requestId:input.operationId,taskId:plan.task.id,candidateIds,adopted:plan.adopted,localSources:plan.localSources,snapshot:{updatedAt:plan.adoptedAt},kernel,schemaVersion:1};
+      const inserted=rows<{request_id:string}>(await tx.execute(sql`insert into metaontoos_ontology.recognition_adoptions(workspace_id,task_id,request_id,payload_hash,result) values(${scope.workspaceId},${plan.task.id},${input.operationId},${input.payloadHash},${JSON.stringify(stored)}::jsonb) on conflict (workspace_id,task_id,request_id) do nothing returning request_id`));
+      if(!inserted.length){
+        // The table is insert-only for the runtime role (no UPDATE grant), so the existing row is
+        // immutable and never needs a lock; the primary key already serializes the insert.
+        const [prior]=rows<{payload_hash:string;result:unknown}>(await tx.execute(sql`select payload_hash,result from metaontoos_ontology.recognition_adoptions where workspace_id=${scope.workspaceId} and task_id=${plan.task.id} and request_id=${input.operationId}`));
+        if(!prior||prior.payload_hash!==input.payloadHash)throw new DomainError('同一采纳操作标识不能用于不同内容。',409,'OPERATION_CONFLICT');
+        return {receipt:storedAdoptionReceipt(prior.result,plan.task.id)??kernel.receipt};
+      }
+      const task=await taskRow(tx,scope.workspaceId,plan.task.id);
+      // The kernel revision is the authoritative "target" after kernel-first adoption; the legacy PG
+      // revision did not advance. Workflow ids are merged so a duplicate replay is harmless.
+      task.targetModelRevision=kernel.revision;
+      task.workflow={...(task.workflow??resetRecognitionWorkflow(task,3)),step:4,status:'completed',adoptedCandidateIds:[...new Set([...(task.workflow?.adoptedCandidateIds??[]),...candidateIds])],completedAt:plan.adoptedAt};
+      await save(tx,scope.workspaceId,task);
+      return {receipt:kernel.receipt};
+    });
+  }
   /**
    * Production path for the `adoptRecognitionCandidates` kernel command (Phase 3 §5.3, D7).
    *

@@ -3,6 +3,7 @@ import type {ModelDefinition,ObjectType,OntologyKernelService,PropertyDefinition
 import type {SemanticCatalog} from '../../contracts/semantic-data.ts';
 import type {PlatformRecord,PlatformRecordHistory,PlatformRecordValues,PlatformRecordWriteInput,PlatformRecordWriteResult,PlatformRecordsService} from '../../contracts/platform-records.ts';
 import {useWorkbenchUI} from '../../ui/WorkbenchUI';
+import {workspaceActiveModel} from '../../services/semantic-model-selection.ts';
 
 const errorText=(error:unknown)=>{const value=error as {message?:string;code?:string;status?:number};return [value.message??'平台记录请求失败。',value.status,value.code].filter(Boolean).join(' · ');};
 const aborted=(error:unknown)=>(error as {name?:string})?.name==='AbortError';
@@ -20,7 +21,9 @@ export function PlatformRecordsPanel({service,kernel,catalog,identityKey}:{servi
  const identity=useRef({service,kernel,catalog,identityKey,generation:0});
  if(identity.current.service!==service||identity.current.kernel!==kernel||identity.current.catalog!==catalog||identity.current.identityKey!==identityKey)identity.current={service,kernel,catalog,identityKey,generation:identity.current.generation+1};
  const owner=identity.current;
- const active=catalog.models.find(model=>model.active);
+ // Marker first; a backend that declares `workspaceActive` but has no workspace model must not
+ // silently fall back to another model id's per-model active pointer.
+ const active=workspaceActiveModel(catalog.models);
  const modelKey=active?active.model.modelId+'@'+active.model.version:'';
  const [definition,setDefinition]=useState<{owner:typeof owner;key:string;loading?:boolean;value?:ModelDefinition;error?:string}|null>(null);
  const [type,setType]=useState<{owner:typeof owner;key:string;id:string}|null>(null);
@@ -118,7 +121,7 @@ export function PlatformRecordsPanel({service,kernel,catalog,identityKey}:{servi
 
  return <section className="moo-platform-records moo-dc-panel" data-testid="platform-records" aria-label="平台记录维护">
   <header className="moo-platform-records-head"><div><h2>平台记录</h2><p>按当前活动模型创建或更新业务对象。写入只经语义内核命令路径，带并发修订核对与字段级授权；提交后以服务端读回为准。</p></div></header>
-  {!active&&<p role="status">当前没有活动模型，无法维护平台记录。</p>}
+  {!active&&<p role="status">当前工作区没有生效的已发布模型，无法维护平台记录。</p>}
   {active&&currentDefinition?.loading&&<p role="status">正在读取活动模型定义…</p>}
   {active&&currentDefinition?.error&&<p role="alert" className="moo-semantic-error">{currentDefinition.error}</p>}
   {active&&currentDefinition?.value&&selectedType&&<>

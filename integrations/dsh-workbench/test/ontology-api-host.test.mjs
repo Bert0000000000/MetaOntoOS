@@ -41,14 +41,16 @@ test('registration context reads cross the authorized host with only the control
   assert.equal(seen.length,1);
 });
 
-test('explicit publish stays behind the authorized host whitelist while the removed mirror read is 404',async t=>{
- const seen=[];const upstream=await instance(async(req,res)=>{let body='';for await(const part of req)body+=part;seen.push({path:req.url,method:req.method,body});res.writeHead(200,{'Content-Type':'application/json'});res.end('{"published":true,"already":false,"modelId":"m","version":"1","revision":4,"digest":"'+'a'.repeat(64)+'"}');});t.after(()=>upstream.server.close());
+test('the retired ordinary model read, publish and mirror routes are 404; only the explicit archive read is proxied',async t=>{
+ const seen=[];const upstream=await instance(async(req,res)=>{let body='';for await(const part of req)body+=part;seen.push({path:req.url,method:req.method,body});res.writeHead(200,{'Content-Type':'application/json'});res.end('{"schemaVersion":1,"revision":4,"updatedAt":"2026-11-10T00:00:00Z","source":"database","model":{}}');});t.after(()=>upstream.server.close());
  let origin;const proxy=await instance(createOntologyApiHandler({config:{origin:upstream.url,token:'private-server-token'},authorize:()=>undefined,origin:()=>origin}));origin=proxy.url;t.after(()=>proxy.server.close());
- assert.equal((await fetch(origin+prefix+'/mirror')).status,404);
- assert.equal((await fetch(origin+prefix+'/model/publish',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{"revision":3}'})).status,200);
- assert.deepEqual(seen,[{path:'/api/ontology/model/publish',method:'POST',body:'{"revision":3}'}]);
- assert.equal((await fetch(origin+prefix+'/model/publish')).status,405);
- assert.equal(seen.length,1);
+ for(const [method,path,body] of [['GET','/mirror'],['GET','/model'],['POST','/model/publish','{"revision":3}'],['PUT','/model','{"revision":3}'],['POST','/import','{"revision":0}']]){
+  const options=method==='GET'?{}:{method,headers:{Origin:origin,'Content-Type':'application/json'},body};
+  assert.equal((await fetch(origin+prefix+path,options)).status,404,`${method} ${path} must not be proxied`);
+ }
+ assert.equal(seen.length,0,'retired routes must never reach the backend');
+ assert.equal((await fetch(origin+prefix+'/archive/model')).status,200);
+ assert.deepEqual(seen,[{path:'/api/ontology/archive/model',method:'GET',body:''}]);
 });
 test('authorized asynchronous recognition start is forwarded without exposing the private service identity',async t=>{
  let seen;const upstream=await instance(async(req,res)=>{for await(const _ of req){}seen={path:req.url,token:req.headers.authorization};res.writeHead(200,{'Content-Type':'application/json'});res.end('{"id":"task-one","status":"running"}');});t.after(()=>upstream.server.close());
@@ -68,36 +70,35 @@ test('unauthenticated and hostile-origin mutations never reach the backend',asyn
 });
 test('same-origin authorized proxy adds only private service credential and returns JSON',async t=>{
   let seen;
-  const upstream=await instance(async(req,res)=>{let body='';for await(const part of req)body+=part;seen={url:req.url,auth:req.headers.authorization,scope:req.headers['x-workspace-id'],body};res.writeHead(200,{'Content-Type':'application/json','X-Private-Token':'must-not-forward'});res.end('{"status":"draft"}');});t.after(()=>upstream.server.close());
+  const upstream=await instance(async(req,res)=>{let body='';for await(const part of req)body+=part;seen={url:req.url,auth:req.headers.authorization,scope:req.headers['x-workspace-id'],body};res.writeHead(200,{'Content-Type':'application/json','X-Private-Token':'must-not-forward'});res.end('{"schemaVersion":1,"revision":2}');});t.after(()=>upstream.server.close());
   let origin;const proxy=await instance(createOntologyApiHandler({config:{origin:upstream.url,token:'private-server-token'},authorize:()=>undefined,origin:()=>origin}));origin=proxy.url;t.after(()=>proxy.server.close());
-  const response=await fetch(proxy.url+prefix+'/drafts',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',Authorization:'Bearer untrusted-client','X-Workspace-Id':'another'},body:'{}'});
-  assert.equal(response.status,200);assert.deepEqual(await response.json(),{status:'draft'});assert.equal(response.headers.get('X-Private-Token'),null);
-  assert.equal(seen.url,'/api/ontology/drafts');assert.equal(seen.auth,'Bearer private-server-token');assert.equal(seen.scope,undefined);
+  const response=await fetch(proxy.url+prefix+'/archive/model',{headers:{Authorization:'Bearer untrusted-client','X-Workspace-Id':'another'}});
+  assert.equal(response.status,200);assert.deepEqual(await response.json(),{schemaVersion:1,revision:2});assert.equal(response.headers.get('X-Private-Token'),null);
+  assert.equal(seen.url,'/api/ontology/archive/model');assert.equal(seen.auth,'Bearer private-server-token');assert.equal(seen.scope,undefined);assert.equal(seen.body,'');
 });
 test('unknown paths, method mismatch, excessive payload and no configuration fail closed',async t=>{
   let origin;const proxy=await instance(createOntologyApiHandler({config:{origin:'http://127.0.0.1:1',token:'private-server-token'},authorize:()=>undefined,origin:()=>origin,maxBytes:64}));origin=proxy.url;t.after(()=>proxy.server.close());
   assert.equal((await fetch(origin+prefix+'/drafts?workspace=other')).status,400);
-  assert.equal((await fetch(origin+prefix+'/model',{method:'DELETE',headers:{Origin:origin}})).status,405);
-  assert.equal((await fetch(origin+prefix+'/drafts',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'x'.repeat(65)})).status,413);
+  assert.equal((await fetch(origin+prefix+'/model',{method:'DELETE',headers:{Origin:origin}})).status,404,'the retired model read is not proxied at all');
+  assert.equal((await fetch(origin+prefix+'/archive/model',{method:'DELETE',headers:{Origin:origin}})).status,405,'the archive read is strictly GET');
+  assert.equal((await fetch(origin+prefix+'/recognition/tasks/task-one/draft',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'x'.repeat(65)})).status,413);
   const noConfig=await instance(createOntologyApiHandler({config:null,authorize:()=>undefined,origin:()=>origin}));t.after(()=>noConfig.server.close());
   assert.equal((await fetch(noConfig.url+prefix+'/model')).status,503);
 });
-test('only the two modeling endpoints are forwarded, preserving private identity binding',async t=>{
+test('only the read-only registration context modeling route is forwarded, preserving private identity binding',async t=>{
   const seen=[];const upstream=await instance(async(req,res)=>{let body='';for await(const part of req)body+=part;seen.push({url:req.url,body:body?JSON.parse(body):null,authorization:req.headers.authorization});res.writeHead(200,{'Content-Type':'application/json'});res.end('{}');});t.after(()=>upstream.server.close());
   let origin;const proxy=await instance(createOntologyApiHandler({config:{origin:upstream.url,token:'private-server-token'},authorize:()=>undefined,origin:()=>origin}));origin=proxy.url;t.after(()=>proxy.server.close());
-  // Phase 4 removed the legacy preview route; command/check stay product endpoints.
-  for(const path of ['command','check']) assert.equal((await fetch(origin+prefix+'/modeling/'+path,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'})).status,200);
-  assert.equal((await fetch(origin+prefix+'/modeling/preview',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'})).status,404);
-  // The read-only registration context is a fixed GET route with no query and no body.
+  // Phase 5 Slice 4: the legacy modeling write routes (command/check/import/publish) are retired
+  // from the product host; the read-only registration head remains.
+  for(const path of ['command','check','preview']) assert.equal((await fetch(origin+prefix+'/modeling/'+path,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'})).status,404,path);
   assert.equal((await fetch(origin+prefix+'/modeling/registration-context')).status,200);
   assert.equal(seen.at(-1).url,'/api/ontology/modeling/registration-context');
   assert.equal(seen.at(-1).authorization,'Bearer private-server-token');
   assert.equal((await fetch(origin+prefix+'/modeling/registration-context?modelId=other')).status,400);
   assert.equal((await fetch(origin+prefix+'/modeling/registration-context',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'})).status,405);
-  assert.equal(seen.length,3);assert.equal(seen[0].url,'/api/ontology/modeling/command');
+  assert.equal(seen.length,1);
   assert.equal((await fetch(origin+prefix+'/modeling/arbitrary',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'})).status,404);
-  assert.equal((await fetch(origin+prefix+'/modeling/check')).status,405);
-  assert.equal((await fetch(origin+prefix+'/modeling/command?workspace=other',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'})).status,400);
+  assert.equal((await fetch(origin+prefix+'/modeling/command?workspace=other',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'})).status,400,'query parameters are rejected before route matching');
 });
 
 test('private account settings select server mode without returning provider credentials', async t => {
@@ -122,12 +123,12 @@ test('account ontology proxy forwards only the controlled business cookie and pr
   t.after(() => upstream.server.close());
   const host = await instance(createOntologyApiHandler({ config: { origin: upstream.url, token: 'fixture-transport', authMode: 'account' }, authorize: () => undefined, origin: 'unused' }));
   t.after(() => host.server.close());
-  const response = await fetch(host.url + prefix + '/model', { headers: { Cookie: 'dsh_fixture=official; metaontoos_session=fixture-session; other=discard', Authorization: 'Bearer caller', 'X-User-Id': 'spoof' } });
+  const response = await fetch(host.url + prefix + '/archive/model', { headers: { Cookie: 'dsh_fixture=official; metaontoos_session=fixture-session; other=discard', Authorization: 'Bearer caller', 'X-User-Id': 'spoof' } });
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('authorization'), null);
   assert.deepEqual(seen, { auth: 'Bearer fixture-transport', cookie: 'metaontoos_session=fixture-session', user: undefined });
-  assert.equal((await fetch(host.url + prefix + '/model', { headers: { Cookie: 'dsh_fixture=official' } })).status, 401);
-  assert.equal((await fetch(host.url + prefix + '/model', { headers: { Cookie: 'metaontoos_session=one; metaontoos_session=two' } })).status, 401);
+  assert.equal((await fetch(host.url + prefix + '/archive/model', { headers: { Cookie: 'dsh_fixture=official' } })).status, 401);
+  assert.equal((await fetch(host.url + prefix + '/archive/model', { headers: { Cookie: 'metaontoos_session=one; metaontoos_session=two' } })).status, 401);
 });
 
 test('account business mutations forward only their validated same origin to the strict API guard', async t => {
@@ -136,7 +137,7 @@ test('account business mutations forward only their validated same origin to the
   t.after(() => upstream.server.close());
   const host = await instance(createOntologyApiHandler({ config: { origin: upstream.url, token: 'fixture-transport', authMode: 'account' }, authorize: () => undefined, origin: () => origin })); origin = host.url;
   t.after(() => host.server.close());
-  assert.equal((await fetch(origin + prefix + '/drafts', { method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json', Cookie: 'metaontoos_session=fixture-session' }, body: '{}' })).status, 200);
+  assert.equal((await fetch(origin + prefix + '/recognition/tasks', { method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json', Cookie: 'metaontoos_session=fixture-session' }, body: '{}' })).status, 200);
 });
 
 test('recognition upload and prepare use an extended upstream timeout', async t => {

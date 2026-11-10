@@ -1,9 +1,10 @@
 import React,{useEffect,useRef,useState} from 'react';
 import type {SemanticDataService,SemanticCatalog,SemanticStatus,SemanticPage,SemanticObject,SemanticRelation,SemanticModelRef,SemanticPaths} from '../../contracts/semantic-data.ts';
-import type {OntologyModel,OntologyLineage,OntologyService} from '../../contracts/ontology.ts';
+import type {OntologyModel,OntologyLineage} from '../../contracts/ontology.ts';
 import type {OntologyKernelService} from '../../contracts/ontology-kernel.ts';
 import type {PlatformRecordsService} from '../../contracts/platform-records.ts';
 import {workbenchModelFromDefinition} from '../../services/ontology-workbench-projection.ts';
+import {declaresWorkspaceActive,isWorkspaceActive,workspaceActiveIndex} from '../../services/semantic-model-selection.ts';
 import {useWorkbenchUI} from '../../ui/WorkbenchUI';
 import {PlatformRecordsPanel} from './PlatformRecordsPanel';
 
@@ -39,10 +40,9 @@ function publishedObjectLineage(model:OntologyModel,modelVersion:string|null,rev
 
 
 /** Read-only data execution surface; definitions remain in the ontology center.
- * `ontology` is the legacy service kept only so existing mounts keep a stable prop surface; lineage now
- * reads the kernel published model through `kernel`. Remove the unused prop with the Phase 4 legacy
- * read endpoints retirement. */
-export function SemanticDataExplorer({service,ontology,records,kernel,identityKey,onOpenDataset,initialObject}:{service:SemanticDataService;ontology?:OntologyService;records?:PlatformRecordsService;kernel?:OntologyKernelService;identityKey?:string;onOpenDataset?:(id:string)=>void;initialObject?:{objectId:string;modelId?:string;version?:string}}){
+ * The published model and lineage come from the semantic kernel; there is no legacy ontology reader
+ * on this surface anymore. */
+export function SemanticDataExplorer({service,records,kernel,identityKey,onOpenDataset,initialObject}:{service:SemanticDataService;records?:PlatformRecordsService;kernel?:OntologyKernelService;identityKey?:string;onOpenDataset?:(id:string)=>void;initialObject?:{objectId:string;modelId?:string;version?:string}}){
  const {Button,Input}=useWorkbenchUI();
  const identity=useRef({service,identityKey,generation:0});
  if(identity.current.service!==service||identity.current.identityKey!==identityKey)identity.current={service,identityKey,generation:identity.current.generation+1};
@@ -53,8 +53,12 @@ export function SemanticDataExplorer({service,ontology,records,kernel,identityKe
  const [snapshot,setSnapshot]=useState<{owner:typeof owner;epoch:number;status?:SemanticStatus;catalog?:SemanticCatalog;error?:string}|null>(null);
  const current=snapshot?.owner===owner&&snapshot.epoch===epoch?snapshot:null,catalog=current?.catalog;
  const [query,setQuery]=useState<{owner:typeof owner;modelIndex:number;kind:Kind;typeId:string;page:number;pageSize:number;search:string}|null>(null);
- const q=query?.owner===owner?query:{owner,modelIndex:0,kind:'objects' as Kind,typeId:'',page:1,pageSize:20,search:''};
- const published=catalog?.models??[],selectedModel=published[q.modelIndex]??published[0];
+ // -1 means "no explicit user choice yet"; the workspace marker (or the legacy active fallback)
+ // supplies the default. Never use list order as a proxy for the platform current model.
+ const q=query?.owner===owner?query:{owner,modelIndex:-1,kind:'objects' as Kind,typeId:'',page:1,pageSize:20,search:''};
+ const published=catalog?.models??[],markerDeclared=declaresWorkspaceActive(published),preferredIndex=workspaceActiveIndex(published);
+ const selectedIndex=q.modelIndex>=0&&q.modelIndex<published.length?q.modelIndex:preferredIndex;
+ const selectedModel=selectedIndex>=0?published[selectedIndex]:undefined;
  const queryKey=JSON.stringify([epoch,selectedModel?.model,q.kind,q.typeId,q.page,q.pageSize,q.search]);
  const [result,setResult]=useState<{owner:typeof owner;key:string;page?:SemanticPage<Entry>;error?:string}|null>(null);
  const visible=result?.owner===owner&&result.key===queryKey?result:null;
@@ -82,8 +86,11 @@ export function SemanticDataExplorer({service,ontology,records,kernel,identityKe
   if(deepLinkStarted.current===key)return;
   deepLinkStarted.current=key;
   let index=initialObject.modelId&&initialObject.version?published.findIndex(entry=>entry.model.modelId===initialObject.modelId&&entry.model.version===initialObject.version):-1;
-  if(index<0)index=published.findIndex(entry=>entry.active===true);
-  if(index<0)index=0;
+  if(index<0)index=preferredIndex;
+  // Legacy catalogs (no marker field) keep the historical first-model fallback; a backend that
+  // declares the marker but has no workspace model must not silently open another model id.
+  if(index<0&&!markerDeclared)index=0;
+  if(index<0){setDeepLink({owner,status:'error',objectId:initialObject.objectId,error:'当前工作区尚无已发布生效模型，无法打开深层链接对象。'});return;}
   const target=published[index]!;
   const abort=new AbortController();let active=true;
   setDeepLink({owner,status:'resolving',objectId:initialObject.objectId});
@@ -98,7 +105,7 @@ export function SemanticDataExplorer({service,ontology,records,kernel,identityKe
    }catch(error){if(active&&identity.current===owner&&!aborted(error))setDeepLink({owner,status:'error',objectId:initialObject.objectId,error:errorText(error)});}
   })();
   return()=>{active=false;abort.abort();};
- },[owner,catalog,initialObject,service,identityKey,published]);
+ },[owner,catalog,initialObject,service,identityKey,published,preferredIndex,markerDeclared]);
  useEffect(()=>{
   if(deepLink?.owner!==owner||deepLink.status!=='pending-open'||!deepLink.record)return;
   if(q.typeId!==deepLink.record.typeId)return;
@@ -177,6 +184,8 @@ export function SemanticDataExplorer({service,ontology,records,kernel,identityKe
  };
 
  const state=current?.status?.state,types=selectedModel?(q.kind==='objects'?selectedModel.objectTypes:selectedModel.relationTypes):[];
+ const currentLabel=(item:SemanticCatalog['models'][number])=>isWorkspaceActive(item,markerDeclared)?(markerDeclared?' · 当前生效':' · 当前版本'):'';
+ const modelSelect=<label>已发布模型／版本<select name="semantic-model" value={selectedIndex>=0?selectedIndex:''} onChange={event=>updateQuery({modelIndex:Number(event.target.value),typeId:''})}>{selectedIndex<0&&<option value="" disabled>请选择已发布模型</option>}{published.map((m,index)=><option key={m.model.modelId+'@'+m.model.version} value={index}>{m.model.modelId} · {m.model.version}{currentLabel(m)}</option>)}</select></label>;
  const page=visible?.page,record=visibleDetail?.value;
  const items=page?.items??[];
  const pathOptions=items.flatMap(item=>'objectId' in item?[{id:entryId(item),typeId:item.typeId,name:String(item.values.name??item.values.code??entryId(item))}]:[]);
@@ -191,9 +200,13 @@ export function SemanticDataExplorer({service,ontology,records,kernel,identityKe
   {state==='unavailable'&&<p>本体权威存储暂不可用，请稍后重新读取。</p>}
   {state==='ready'&&!catalog&&!current?.error&&<p role="status">正在读取已发布模型…</p>}
   {catalog&&published.length===0&&<p role="status">没有可读取的已发布模型。</p>}
+  {catalog&&published.length>0&&!selectedModel&&<>
+   <div className="moo-semantic-controls">{modelSelect}</div>
+   <p role="status">当前工作区尚无已发布生效模型；请从已发布版本中明确选择要浏览的模型。</p>
+  </>}
   {catalog&&selectedModel&&<>
    <div className="moo-semantic-controls">
-    <label>已发布模型／版本<select name="semantic-model" value={Math.min(q.modelIndex,published.length-1)} onChange={event=>updateQuery({modelIndex:Number(event.target.value),typeId:''})}>{published.map((m,index)=><option key={m.model.modelId+'@'+m.model.version} value={index}>{m.model.modelId} · {m.model.version}{m.active?' · 当前版本':''}</option>)}</select></label>
+    {modelSelect}
     <div role="group" aria-label="本体记录类别"><Button size="sm" variant={q.kind==='objects'?'primary':'ghost'} aria-pressed={q.kind==='objects'} onClick={()=>updateQuery({kind:'objects',typeId:''})}>对象</Button><Button size="sm" variant={q.kind==='relations'?'primary':'ghost'} aria-pressed={q.kind==='relations'} onClick={()=>updateQuery({kind:'relations',typeId:''})}>关系</Button></div>
     <label>每页<select name="semantic-page-size" value={q.pageSize} onChange={event=>updateQuery({pageSize:Number(event.target.value)})}>{[10,20,50].map(size=><option key={size} value={size}>{size}</option>)}</select></label>
    </div>

@@ -208,11 +208,14 @@ export function RecognitionToolPanel({service,kernel,taskId,onClose}:{service?:R
   // The directory contract caps pageSize at 50, so the active pointer is located through the same
   // bounded page walk the host adapters use instead of asking for one oversized page.
   void (async()=>{
-   let found:{modelId:string;version:string;revision:number}|null=null;
+   let found:{modelId:string;version:string;revision:number}|null=null,declaredWorkspace=false;
    for(let page=1;page<=10&&!found;page++){
     const directory=await kernel.models({page,pageSize:50},abort.signal);
     if(abort.signal.aborted)return;
-    const item=directory.items.find(entry=>entry.active);
+    // Prefer the explicit workspace marker; only an older directory without the field may fall
+    // back to the first per-model active entry.
+    declaredWorkspace=declaredWorkspace||directory.items.some(entry=>typeof entry.workspaceActive==='boolean');
+    const item=directory.items.find(entry=>entry.workspaceActive===true&&entry.active)??(declaredWorkspace?undefined:directory.items.find(entry=>entry.active));
     if(item)found={modelId:item.modelId,version:item.version,revision:item.revision};
     if(page>=directory.pagination.totalPages)break;
    }

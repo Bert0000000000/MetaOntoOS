@@ -26,13 +26,32 @@ export interface DataQueryFilter {columnId:string;op:DataQueryOperator;value?:st
 export interface DataQueryInput {filters?:DataQueryFilter[];sort?:{columnId:string;direction:'asc'|'desc'};aggregate?:{kind:'count'|'sum'|'avg'|'min'|'max';columnId?:string};page?:number;pageSize?:number}
 export interface DataQueryResult {assetId:string;columns:DataColumn[];rows:{row:number;values:string[]}[];pagination:DataPagination;aggregate:{kind:string;columnId:string|null;value:number|null;invalidRows:number}|null;scope:'original'|'saved-sample';complete:boolean}
 export interface DataAssetUpdate {revision:number;name:string;description:string;status:DataAssetStatus;category:string}
-/** Only task selections are caller supplied; dataset identity and coordinates are server resolved. */
+/**
+ * Only task selections are caller supplied; dataset identity and coordinates are server resolved.
+ *
+ * `modelRevision` is the reviewed head revision of the channel in use: the kernel model revision on
+ * the kernel-first channel (`modelDigest` is required there) and the PostgreSQL workspace revision
+ * on legacy inputs. New clients send `workspaceRevision` explicitly so a legacy server still has the
+ * PostgreSQL counter even though `modelRevision` now carries the kernel head revision.
+ */
 export interface RegisterParsedFilesInput {
   requestId:string;taskId:string;taskRevision:number;modelRevision:number;
+  /** Kernel head digest; mandatory on the kernel-first channel, ignored by legacy inputs. */
+  modelDigest?:string;
+  /** PostgreSQL workspace revision (business metadata), explicit for cross-channel compatibility. */
+  workspaceRevision?:number;
   files:{fileId:string;sheets:string[];includeDocument:boolean}[];previousAssetId?:string;
 }
 export interface ParsedFilesRegistration {
   requestId:string;taskId:string;taskRevision:number;modelRevision:number;
+  /** PostgreSQL workspace revision at applied time; legacy receipts alias `modelRevision`. */
+  workspaceRevision?:number;
+  /** Which server-side channel produced this receipt. Absent on old backends (treat as legacy). */
+  channel?:'legacy'|'kernel-first';
+  /** Kernel head version/digest this receipt points at (kernel-first; also set for no-op writes). */
+  modelVersion?:string;modelDigest?:string;
+  /** Present when the registration appended a kernel draft; absent for a document-only no-op. */
+  kernel?:{version:string;revision:number;digest:string;receipt:{kind:string;entityId:string;revision:number}};
   registered:{fileId:string;sourceId:string|null;dataSetId:string;assetIds:string[];entities:{id:string;sheet:string;fields:string[]}[]}[];
 }
 export interface AssetVersion {assetId:string;name:string;rowCount:number;createdAt:string;current:boolean}

@@ -38,6 +38,24 @@ test('missing active model, unreadable directory and invalid definitions fail wi
   await assert.rejects(loadActiveKernelModel(missing),/当前版本不可用/);
 });
 
+test('the explicit workspace marker wins over another per-model active entry',async()=>{
+ const other={...directory.items[0],modelId:'other',version:'9',active:true,workspaceActive:false};
+ const workspace={...directory.items[0],workspaceActive:true};
+ const calls=[];
+ const kernel={
+  models:async()=>({...directory,items:[other,workspace]}),
+  model:async(modelId,version)=>{calls.push([modelId,version]);return {...record,definition:{...definition,modelId,version}};},
+ };
+ const active=await loadActiveKernelModel(kernel);
+ assert.equal(active.modelId,'supply');
+ assert.equal(active.version,'1');
+ assert.deepEqual(calls,[['supply','1']]);
+});
+test('a directory that declares the marker but has none active fails instead of picking another model',async()=>{
+ const kernel={models:async()=>({...directory,items:[{...directory.items[0],modelId:'other',active:true,workspaceActive:false}]}),model:async()=>record};
+ await assert.rejects(loadActiveKernelModel(kernel),/尚无已发布并激活的模型/);
+});
+
 test('there is no legacy fallback path in the helper contract',async()=>{
   // The helper only accepts the kernel read surface. A failing kernel must throw, never resolve to a
   // legacy snapshot; the error message helper keeps the explicit Chinese text for the UI.

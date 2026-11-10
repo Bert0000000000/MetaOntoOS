@@ -7,11 +7,11 @@ import {normalizeOntologyModel} from '../../../services/modeling-helpers.ts';
 /**
  * Read-only archive of the legacy modeling center (Phase 1 Task 1.7 skeleton, plan §2.5).
  *
- * The legacy page keeps its data in PostgreSQL only as a read-only archive after `readonly` mode is
- * switched on; this page is the explicit archive entry. It intentionally renders no write control:
- * the user write APIs answer 410 LEGACY_MODELING_RETIRED and the export/consistency scripts arrive
- * in Phase 4. Summary counts are derived from the same snapshot the legacy page reads, so the
- * archive never presents a second source of truth.
+ * PostgreSQL holds the legacy model only as a frozen read-only snapshot; this page is the explicit
+ * archive entry and reads it from `GET /api/ontology/archive/model` (never the retired ordinary
+ * model read). It intentionally renders no write control: the user write APIs answer 410
+ * LEGACY_MODELING_RETIRED. Summary counts use that frozen snapshot, so the archive is never
+ * presented as the current model.
  */
 
 export interface LegacyArchiveSummary {

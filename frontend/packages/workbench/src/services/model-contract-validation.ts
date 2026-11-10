@@ -41,9 +41,14 @@ export async function modelRecord(v:unknown,key:ModelKey,revision?:number):Promi
 export function directory(v:unknown,q:ModelDirectoryQuery):v is ModelDirectory {
  if(!shape(v,['engine','dataRevision','authorizationRevision','items','pagination'])||v.engine!=='neo4j'||!dataRevision(v.dataRevision)||q.dataRevision!==undefined&&q.dataRevision!==v.dataRevision||!tag(v.authorizationRevision)||!Array.isArray(v.items)||!shape(v.pagination,['page','pageSize','total','totalPages']))return false;
  const p=v.pagination;if(!count(p.page)||p.page!==(q.page??1)||p.page>1000000||!count(p.pageSize)||p.pageSize!==(q.pageSize??20)||!count(p.total)||!count(p.totalPages)||p.totalPages!==Math.max(1,Math.ceil(p.total/p.pageSize))||p.page>p.totalPages||v.items.length!==Math.min(p.pageSize,Math.max(0,p.total-(p.page-1)*p.pageSize)))return false;
- const seen=new Set<string>(),active=new Set<string>();
- return v.items.every(m=>{if(!shape(m,['modelId','version','digest','revision','status','active'])||!identifier(m.modelId)||!identifier(m.version)||!digest(m.digest)||!count(m.revision)||m.revision<1||!status(m.status)||typeof m.active!=='boolean'||m.active&&m.status!=='published')return false;
-  const key=JSON.stringify([m.modelId,m.version]);if(seen.has(key)||m.active&&active.has(m.modelId))return false;seen.add(key);if(m.active)active.add(m.modelId);return true;});
+ const seen=new Set<string>(),active=new Set<string>();let workspaceActive=false;
+ return v.items.every(m=>{if(!shape(m,['modelId','version','digest','revision','status','active',...(Object.hasOwn(m,'activeInModel')?['activeInModel']:[]),...(Object.hasOwn(m,'workspaceActive')?['workspaceActive']:[])])||!identifier(m.modelId)||!identifier(m.version)||!digest(m.digest)||!count(m.revision)||m.revision<1||!status(m.status)||typeof m.active!=='boolean'||m.active&&m.status!=='published')return false;
+  // The fields are optional for older backends; when present they are strict booleans and must
+  // agree with the kernel's per-model active pointer.
+  if(Object.hasOwn(m,'activeInModel')&&(typeof m.activeInModel!=='boolean'||m.activeInModel!==m.active))return false;
+  if(Object.hasOwn(m,'workspaceActive')&&typeof m.workspaceActive!=='boolean'||m.workspaceActive===true&&m.active!==true)return false;
+  const key=JSON.stringify([m.modelId,m.version]);if(seen.has(key)||m.active&&active.has(m.modelId))return false;seen.add(key);if(m.active)active.add(m.modelId);
+  if(m.workspaceActive===true){if(workspaceActive)return false;workspaceActive=true;}return true;});
 }
 export function commandResult(v:unknown,operationId:string,command?:ModelCommand):v is ModelCommandResult {
  if(!record(v)||v.operationId!==operationId)return false;

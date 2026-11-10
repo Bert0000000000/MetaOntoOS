@@ -50,6 +50,60 @@ test('component semantic wait rejects an unmet condition within its timeout',asy
  await assert.rejects(view.waitFor(()=>false,{timeoutMs:20,label:'published immutable revision'}),/Timed out waiting for published immutable revision/);
 });
 
+test('the landing screen opens the workspaceActive entry rather than the first active model',async t=>{
+ const workspaceDefinition={modelId:'工作区模型',version:'22',objectTypes:[{id:'工作区对象',properties:[]}],relationTypes:[]};
+ const otherDefinition={modelId:'外部模型',version:'9',objectTypes:[{id:'外部对象',properties:[]}],relationTypes:[]};
+ const workspaceDigest=await canonicalModelDigest(workspaceDefinition),otherDigest=await canonicalModelDigest(otherDefinition);
+ const workspaceRecord={definition:workspaceDefinition,revision:4,status:'published',digest:workspaceDigest};
+ const otherRecord={definition:otherDefinition,revision:3,status:'published',digest:otherDigest};
+ const records=new Map([['工作区模型/22',workspaceRecord],['外部模型/9',otherRecord]]);
+ const api={models:async()=>({engine:'neo4j',dataRevision:'1',authorizationRevision:'auth',items:[
+  {modelId:'外部模型',version:'9',digest:otherDigest,revision:3,status:'published',active:true,workspaceActive:false},
+  {modelId:'工作区模型',version:'22',digest:workspaceDigest,revision:4,status:'published',active:true,workspaceActive:true},
+ ],pagination:{page:1,pageSize:20,total:2,totalPages:1}}),model:async(modelId,version)=>records.get(modelId+'/'+version)};
+ const session=new ModelWorkspaceSession(api);
+ const view=driver.mount(driver.OntologyModelWorkspace,{service:api,session});
+ try{
+  await view.waitFor(()=>!!workbench(view),{label:'workspace-active model opened'});
+  assert.equal(session.snapshot.editor.model.working.objects[0].id,'工作区对象');
+ }finally{view.unmount();session.dispose();}
+});
+
+test('a workspaceActive marker on a later page still opens through the single-model fallback',async t=>{
+ const definition={modelId:'工作区模型',version:'22',objectTypes:[{id:'工作区对象',properties:[]}],relationTypes:[]};
+ const digest=await canonicalModelDigest(definition),recordValue={definition,revision:4,status:'published',digest};
+ const other={modelId:'外部模型',version:'9',digest:'b'.repeat(64),revision:3,status:'published',active:true,workspaceActive:false};
+ const workspace={modelId:'工作区模型',version:'22',digest,revision:4,status:'published',active:true,workspaceActive:true};
+ const pages=[
+  {engine:'neo4j',dataRevision:'1',authorizationRevision:'auth',items:[other],pagination:{page:1,pageSize:20,total:2,totalPages:2}},
+  {engine:'neo4j',dataRevision:'1',authorizationRevision:'auth',items:[workspace],pagination:{page:2,pageSize:20,total:2,totalPages:2}},
+ ];
+ let activeCalls=0;
+ const api={models:async({page})=>pages[page-1],model:async()=>recordValue,activeModel:async()=>{activeCalls++;return recordValue;}};
+ const session=new ModelWorkspaceSession(api);
+ const view=driver.mount(driver.OntologyModelWorkspace,{service:api,session});
+ try{
+  await view.waitFor(()=>!!workbench(view),{label:'paged workspace-active model opened'});
+  assert.equal(activeCalls,1,'the single-model adapter resolves the workspace model outside page one');
+  assert.equal(session.snapshot.editor.model.working.objects[0].id,'工作区对象');
+ }finally{view.unmount();session.dispose();}
+});
+
+test('the version directory marks only the workspaceActive entry as current',()=>{
+ const directoryValue={engine:'neo4j',dataRevision:'1',authorizationRevision:'auth',items:[
+  {modelId:'外部模型',version:'9',digest:'b'.repeat(64),revision:3,status:'published',active:true,workspaceActive:false},
+  {modelId:'工作区模型',version:'22',digest:'a'.repeat(64),revision:4,status:'published',active:true,workspaceActive:true},
+  {modelId:'旧响应模型',version:'1',digest:'c'.repeat(64),revision:1,status:'published',active:true},
+ ],pagination:{page:1,pageSize:20,total:3,totalPages:1}};
+ const view=driver.mount(driver.ModelVersionDirectory,{directory:directoryValue,busy:false,onOpen(){},onPage(){},onRefresh(){}});
+ try{
+  const button=modelId=>findDataElement(view.tree,element=>element.type==='button'&&dataText(element).includes(modelId));
+  assert.doesNotMatch(dataText(button('外部模型')),/当前生效/);
+  assert.match(dataText(button('工作区模型')),/当前生效/);
+  assert.match(dataText(button('旧响应模型')),/当前生效/,'legacy active entries keep the old fallback');
+ }finally{view.unmount();}
+});
+
 test('the landing directory gates the version read and then opens the single kernel workbench',async t=>{
  const openGate=deferred(),base=await service();
  const api={...base,model:async(...args)=>{await openGate.promise;return base.model(...args);}};

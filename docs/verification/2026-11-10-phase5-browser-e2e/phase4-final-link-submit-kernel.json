@@ -1,0 +1,89 @@
+{
+  "at": "2026-11-05T20:35:11.818Z",
+  "workspaceId": "p1-e2e-701677c37a",
+  "namespace": "p1-e2e-701677c37a",
+  "taskId": "phase4-link-701677c37a",
+  "targetObjectId": "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+  "command": {
+    "operationId": "a46da53f-61e4-4fb3-8b1c-baf351229f8e",
+    "expectedRevision": 23,
+    "candidate": {
+      "candidateId": "phase4-link-candidate",
+      "decision": "adopt",
+      "mode": "link-existing",
+      "targetObjectId": "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+      "sources": [
+        {
+          "fileId": "phase4-link-file",
+          "sheet": "CSV",
+          "sourceKey": "id",
+          "mappings": [
+            {
+              "candidatePropertyId": "phase4-link-name",
+              "targetPropertyId": "property-f73a457e-21a5-4b4f-8c9c-e33362d3c80d",
+              "sourceField": "id"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "pg": {
+    "intents": [
+      {
+        "revision": "1",
+        "status": "applied",
+        "digest": "5f2cd8f481a2c955644dedc66f17bd7c8e290979edab730f01a77332231dfaca",
+        "applied_at": "2026-11-05T20:35:00.178Z"
+      },
+      {
+        "revision": "2",
+        "status": "applied",
+        "digest": "033d6530af8ffbad2b77f2f209379a4958aaa2aec0f808167e8e234c1bd790eb",
+        "applied_at": "2026-11-05T20:35:11.418Z"
+      }
+    ],
+    "workspaceRevision": "2",
+    "adoptions": [
+      {
+        "request_id": "a46da53f-61e4-4fb3-8b1c-baf351229f8e",
+        "payload_hash": "ab7b21b4fa212b8889723dbc4fa24b6fe3534c33ab676e651d8ffa98ca335a46"
+      }
+    ]
+  },
+  "kernel": {
+    "publishedCount": 1,
+    "draftCount": 1,
+    "draft": {
+      "version": "auto-1",
+      "revision": 2,
+      "status": "draft",
+      "digest": "033d6530af8ffbad2b77f2f209379a4958aaa2aec0f808167e8e234c1bd790eb",
+      "objectTypes": 33,
+      "sections": [
+        "source",
+        "snapshot"
+      ],
+      "candidateInTypedCore": false,
+      "bindings": 36
+    },
+    "active": {
+      "modelId": "p1-e2e-701677c37a",
+      "version": "22",
+      "digest": "9e9113a7f736973412788d7b9bcc2a8bc95448c3d5a401d1661da7ba24e92cea"
+    },
+    "targetBinding": {
+      "id": "binding-file-ce9e3050caec97312cc98898",
+      "objectId": "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+      "sourceEntity": "CSV",
+      "sourceKey": "id",
+      "mappings": [
+        {
+          "propertyId": "property-f73a457e-21a5-4b4f-8c9c-e33362d3c80d",
+          "sourceField": "id"
+        }
+      ]
+    }
+  },
+  "ok": true
+}

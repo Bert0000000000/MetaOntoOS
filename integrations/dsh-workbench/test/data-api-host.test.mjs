@@ -23,6 +23,20 @@ test('registration POST forwards only task selections with the same session and 
  assert.equal((await f.get('/registrations')).status,405);assert.equal(f.seen.length,1);
 });
 
+test('registration forwards optional kernel head revision and digest but rejects malformed values',async t=>{
+ const f=await fixture(t),post=value=>fetch(f.origin+prefix+'/registrations',{method:'POST',headers:{Origin:f.origin,'Content-Type':'application/json',Cookie:'metaontoos_session=current'},body:JSON.stringify(value)}),digest='b'.repeat(64);
+ const kernelFirst={...registration,modelRevision:12,modelDigest:digest,workspaceRevision:3};
+ assert.equal((await post(kernelFirst)).status,200);
+ assert.deepEqual(JSON.parse(f.seen[0].body),kernelFirst,'the additive SDK fields pass through unchanged');
+ for(const bad of [
+  {...kernelFirst,modelDigest:'xyz'},
+  {...kernelFirst,modelDigest:'B'.repeat(64)},
+  {...kernelFirst,workspaceRevision:-1},
+  {...kernelFirst,workspaceRevision:1.5},
+  {...kernelFirst,modelDigest:digest,workspaceRevision:3,unknown:true},
+ ])assert.equal((await post(bad)).status,400);
+});
+
 async function listen(t,handler){
  const server=createServer(handler);server.listen(0,'127.0.0.1');await once(server,'listening');
  t.after(()=>{server.closeAllConnections();server.close();});

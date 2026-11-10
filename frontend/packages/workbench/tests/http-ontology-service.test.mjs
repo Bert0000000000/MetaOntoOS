@@ -10,7 +10,7 @@ test('the archive reader loads the snapshot with same-origin credentials and no 
   const services = createHttpLegacyArchiveServices({ fetch: async (url, init) => { calls.push({ url, init }); return new Response(JSON.stringify(snapshot), { status: 200 }); }, onSnapshot: value => updates.push(value) });
   const readback = await services.ontology.load();
   assert.equal(readback.source, 'database'); assert.equal(updates.length, 1);
-  assert.equal(calls[0].url, '/metaontoos-platform/ontology-api/model');
+  assert.equal(calls[0].url, '/metaontoos-platform/ontology-api/archive/model', 'the retired ordinary model read must not be called');
   assert.equal(calls[0].init.method, 'GET'); assert.equal(calls[0].init.credentials, 'same-origin');
   assert.equal(new Headers(calls[0].init.headers).has('Authorization'), false);
   assert.deepEqual(Object.keys(services.ontology), ['load'], 'no legacy write/mirror/publication member survives');

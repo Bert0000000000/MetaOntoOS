@@ -32,6 +32,24 @@ test('model client rejects wrong identity, revision, canonical digest, extra fie
  for(const value of [{...directory,items:[item,item]}, {...directory,items:[{...item,active:true}]},{...directory,items:[{...item,principalId:'secret'}]},{...directory,pagination:{...directory.pagination,total:2}},{...directory,dataRevision:'2'}])await assert.rejects(createHttpOntologyKernelService({fetch:async()=>json(value)}).models({dataRevision:'1'}));
 });
 
+test('the model directory accepts an optional strict workspaceActive marker without changing the legacy shape',async()=>{
+ const published={...item,status:'published',active:true};
+ const directoryFor=items=>({...directory,items,pagination:{page:1,pageSize:20,total:items.length,totalPages:1}});
+ const read=items=>createHttpOntologyKernelService({fetch:async()=>json(directoryFor(items))}).models({});
+ assert.equal((await read([published])).items[0].active,true,'legacy entries without the marker still validate');
+ assert.equal((await read([{...published,activeInModel:true,workspaceActive:true}])).items[0].workspaceActive,true,'the full new backend shape is accepted');
+ const other={...published,modelId:'其他模型',version:'9'};
+ // The markers are strict: non-boolean, disagreement with `active`, or more than one workspace
+ // marker per page is an invalid directory rather than a silently mis-selected current model.
+ for(const items of [
+  [{...published,workspaceActive:'yes'}],
+  [{...published,workspaceActive:true,active:false}],
+  [{...published,activeInModel:false}],
+  [{...published,activeInModel:'yes'}],
+  [{...published,workspaceActive:true},{...other,workspaceActive:true}],
+ ])await assert.rejects(read(items),e=>e.code==='INVALID_MODEL_RESPONSE',JSON.stringify(items));
+});
+
 test('digest-matching model reads reject non-string property kind enums',async()=>{
  for(const kind of [['string'],['number'],['boolean'],[['string']],null,true,1]){
   const malformed=structuredClone(definition);malformed.objectTypes[0].properties[0].kind=kind;

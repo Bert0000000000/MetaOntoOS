@@ -341,7 +341,11 @@ function validFavorite(value){
 }
 function validRegistration(value){
  const object=v=>!!v&&typeof v==='object'&&!Array.isArray(v),text=v=>typeof v==='string'&&v.trim().length>0&&v.length<=100,revision=v=>Number.isSafeInteger(v)&&v>=0;
- return object(value)&&[5,6].includes(Object.keys(value).length)&&Object.keys(value).every(k=>['requestId','taskId','taskRevision','modelRevision','files','previousAssetId'].includes(k))&&text(value.requestId)&&text(value.taskId)&&revision(value.taskRevision)&&revision(value.modelRevision)
+ // Additive Slice 3B fields: `modelDigest` is the kernel head digest and `workspaceRevision` the
+ // explicit PostgreSQL counter. Both stay optional so old workbench clients keep working.
+ return object(value)&&Object.keys(value).length>=5&&Object.keys(value).length<=8&&Object.keys(value).every(k=>['requestId','taskId','taskRevision','modelRevision','modelDigest','workspaceRevision','files','previousAssetId'].includes(k))&&text(value.requestId)&&text(value.taskId)&&revision(value.taskRevision)&&revision(value.modelRevision)
+  &&(value.modelDigest===undefined||(typeof value.modelDigest==='string'&&/^[a-f0-9]{64}$/.test(value.modelDigest)))
+  &&(value.workspaceRevision===undefined||revision(value.workspaceRevision))
   &&(value.previousAssetId===undefined||(typeof value.previousAssetId==='string'&&value.previousAssetId.length>0&&value.previousAssetId.length<=1500))
   &&Array.isArray(value.files)&&value.files.length>0&&value.files.length<=4&&new Set(value.files.map(f=>f?.fileId)).size===value.files.length&&value.files.every(f=>object(f)&&Object.keys(f).length===3&&Object.keys(f).every(k=>['fileId','sheets','includeDocument'].includes(k))&&text(f.fileId)&&typeof f.includeDocument==='boolean'&&Array.isArray(f.sheets)&&f.sheets.length<=100&&new Set(f.sheets).size===f.sheets.length&&f.sheets.every(s=>typeof s==='string'&&s.length>0&&s.length<=200&&!s.includes('\0'))&&(f.sheets.length>0||f.includeDocument));
 }

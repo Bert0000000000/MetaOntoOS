@@ -83,8 +83,12 @@ export class PlatformKernelService {
   await this.readAccess(lease);const dataRevision=await store.transaction(lease.workspaceId,false,tx=>browse(tx).getDataRevision());
   const models=await store.transaction(lease.workspaceId,false,async tx=>{const models=[];for(const record of await browse(tx).listPublishedModels()){
    const d=record.definition,active=await tx.getActiveModel(d.modelId),objectTypes=[];
+   // `active` keeps its original per-modelId pointer meaning. The explicit fields separate that
+   // fact from the platform's current workspace model: several model ids may be active here, but
+   // only the bound workspace id is "current".
+   const activeInModel=active?.version===d.version&&active.digest===record.digest;
    for(const type of d.objectTypes){let propertyCount=0;for(const p of type.properties){try{await lease.authorizer({workspaceId:lease.workspaceId,principalId:lease.principalId,action:'object:read',field:p.id});propertyCount++;}catch(error){if(!(error instanceof KernelError&&error.code==='FORBIDDEN'))throw error;}}objectTypes.push({id:type.id,propertyCount});}
-   models.push({model:{modelId:d.modelId,version:d.version,digest:record.digest},active:active?.version===d.version&&active.digest===record.digest,objectTypes,relationTypes:d.relationTypes.map(type=>({id:type.id,roles:type.roles.map(role=>({id:role.id,objectTypeIds:role.objectTypeIds,min:role.min,max:role.max}))}))});
+   models.push({model:{modelId:d.modelId,version:d.version,digest:record.digest},active:activeInModel,activeInModel,workspaceActive:activeInModel&&d.modelId===this.config.workspaceId,objectTypes,relationTypes:d.relationTypes.map(type=>({id:type.id,roles:type.roles.map(role=>({id:role.id,objectTypeIds:role.objectTypeIds,min:role.min,max:role.max}))}))});
   }return models;});
   if(dataRevision!==await store.transaction(lease.workspaceId,false,tx=>browse(tx).getDataRevision()))changed();lease.assertUnexpired();return {engine:'neo4j',dataRevision,authorizationRevision:lease.authorizationRevision,models};
  });}
@@ -149,7 +153,11 @@ export class PlatformKernelService {
     const totalPages=Math.max(1,Math.ceil(selected.total/pageSize));if(page>totalPages)throw new DomainError('页码超出当前范围。',422,'SEMANTIC_PAGE_OUT_OF_RANGE');
     const items:ModelDirectory['items']=[];
     for(const record of selected.items){const d=record.definition;await this.modelAccess(lease,d.modelId);const active=await tx.getActiveModel(d.modelId);
-     items.push({modelId:d.modelId,version:d.version,digest:record.digest,revision:record.revision,status:record.status,active:record.status==='published'&&active?.version===d.version&&active.digest===record.digest});
+     // `active` is the kernel's per-modelId pointer and must keep its existing meaning. The
+     // explicit fields separate that fact from the platform-wide workspace model: several model
+     // ids may each be active in one workspace, but only the bound workspace id is "current".
+     const activeInModel=record.status==='published'&&active?.version===d.version&&active.digest===record.digest;
+     items.push({modelId:d.modelId,version:d.version,digest:record.digest,revision:record.revision,status:record.status,active:activeInModel,activeInModel,workspaceActive:activeInModel&&d.modelId===this.config.workspaceId});
     }
     return {dataRevision,items,pagination:{page,pageSize,total:selected.total,totalPages}};
    });

@@ -51,7 +51,7 @@ try{
  await check('own isolated account, published policy and persisted ontology fixture',async()=>{
   const initialized=await api('/api/auth/initialize','POST',{email:config.auth.bootstrapEmail,password,bootstrapToken},undefined);cookie=initialized.cookie;secrets.push(cookie);accountId=(await api('/api/auth/session')).value.user.id;
   let state=(await api('/api/shared/state')).value.state;state=(await api('/api/shared/commands','POST',{revision:state.revision,action:'dsh-publish',payload:{}})).value.state;
-  snapshot=(await api('/api/ontology/model')).value;
+  snapshot=(await api('/api/ontology/archive/model')).value;
   const next=structuredClone(snapshot.model),prop=(id,name,key)=>({id,name,key,type:'string',origin:'platform',required:true,description:''}),object=(id,name,key,properties)=>({id,name,key,parentId:'',description:'Generated isolated acceptance fixture',identifier:properties[0].id,lifecycle:['active'],semanticRefs:[],properties});
   next.working.objects=[object('acceptance-orders','订单','AcceptanceOrder',[prop('order-id','订单号','orderId'),prop('order-total','金额','total')]),object('acceptance-customer','客户','AcceptanceCustomer',[prop('customer-id','客户号','customerId')])];
   snapshot=(await api('/api/ontology/model','PUT',{revision:snapshot.revision,model:next})).value;

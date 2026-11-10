@@ -64,6 +64,18 @@ x-metaontoos-account / x-identity / x-workspace / … → 422 CALLER_IDENTITY_FO
 
 读接口只暴露**已发布且当前生效**的模型版本。草稿、未发布版本不在对外范围内。
 
+`GET /api/ontology/kernel/models` 的条目包含 `active`（该 `modelId` 的 active 指针是否指向此已发布修订）、`activeInModel`（同义显式字段）与 `workspaceActive`（`activeInModel` 且 `modelId` 等于绑定工作区）。`workspaceActive` 是加性字段；旧后端可省略，消费方此时回退原有 `active` 选择。单个目录最多一个 `workspaceActive === true`，且它必然同时 `active === true`。
+
+`GET /api/data/semantic/catalog` 的 `models[]` 使用同一组事实：
+
+| 字段 | 含义 |
+| --- | --- |
+| `active` | 该 `model` 的 active 指针是否指向这个已发布版本。仍是**按 `modelId`** 的事实，不是工作区当前模型。 |
+| `activeInModel?` | `active` 的同义显式字段；出现时必须是严格 boolean 且与 `active` 相等。 |
+| `workspaceActive?` | 平台当前模型：`activeInModel` 且 `model.modelId` 等于宿主私有绑定的工作区。单个目录最多一个 `true`。 |
+
+两个显式字段都是**加性可选字段**：旧后端可省略，前端/宿主此时回退旧 `active` 选择；一旦后端声明了 `workspaceActive`（即使全部为 `false`），消费方只认 `workspaceActive === true`，不得用其他 `modelId` 的 `active` 顶替。`workspaceActive === true` 必然同时 `active === true`。数据中心的业务对象、平台记录与数据服务页面按此规则选择默认模型；目录顺序不参与选择。
+
 ### 路径查询（2026-11-02）
 
 `GET /api/data/semantic/paths` 返回 `{engine, model, dataRevision, authorizationRevision, paths, truncated, limits}`，

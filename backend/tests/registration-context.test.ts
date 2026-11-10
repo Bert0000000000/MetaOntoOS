@@ -51,7 +51,11 @@ test('registration context reads the internal draft head first, else active publ
    const head=await repo.registrationContext();
    assert.equal(head.source,'active-published');
    assert.equal(head.version,'22');assert.equal(head.digest,digest);assert.equal(head.modelId,workspace);
-   assert.equal(head.revision,beforeRevision,'head revision is the PostgreSQL workspace revision the registration CAS uses');
+   assert.equal(head.revision,beforeRevision,'legacy revision alias is the PostgreSQL workspace revision');
+   assert.equal(head.workspaceRevision,beforeRevision,'workspaceRevision is the PostgreSQL workspace revision');
+   assert.equal(head.modelRevision,22,'modelRevision is the kernel active revision, not the PG counter');
+   assert.equal(head.modelVersion,'22');
+   assert.equal(head.modelDigest,digest);
    assert.deepEqual(head.model.working.objects.map(item=>item.id),['orders']);
    assert.equal(Number.isNaN(Date.parse(head.readAt)),false);
    assert.equal(await revision(workspace),beforeRevision,'reading the context does not advance the revision');
@@ -71,7 +75,11 @@ test('registration context reads the internal draft head first, else active publ
    assert.equal(head.version,drafts[0]!.definition.version);
    assert.match(head.version,/^auto-/);
    assert.equal(head.digest,drafts[0]!.digest);
-   assert.equal(head.revision,currentRevision,'draft head still reports the CAS revision');
+   assert.equal(head.revision,currentRevision,'legacy revision alias stays the PostgreSQL counter');
+   assert.equal(head.workspaceRevision,currentRevision,'workspaceRevision stays the PostgreSQL counter');
+   assert.equal(head.modelRevision,drafts[0]!.revision,'modelRevision is the kernel draft revision');
+   assert.equal(head.modelVersion,drafts[0]!.definition.version);
+   assert.equal(head.modelDigest,drafts[0]!.digest);
    assert.deepEqual(head.model.working.objects.map(item=>item.id),['orders','shipments'],'head keeps the un-published internal change');
    // CAS probe: the same revision guard the registration command uses rejects a stale revision.
    let staleCode:string|undefined;try{await repo.saveModel(baseModel(),0);}catch(error){staleCode=(error as {code?:string}).code;}

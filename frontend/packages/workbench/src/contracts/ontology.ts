@@ -66,9 +66,11 @@ export interface OntologySnapshot {
   source: 'seed' | 'local' | 'imported' | 'database'; model: OntologyModel;
 }
 /**
- * The only legacy ontology read still consumed after the modelling page retired: the read-only
- * archive, data center and application center open the archived snapshot. All writes now go through
- * the semantic kernel or the data center contracts, so no legacy write/mirror/preview member exists.
+ * The only legacy ontology read still consumed after the modelling page retired: the explicit
+ * read-only archive. It reads the frozen snapshot from `GET /api/ontology/archive/model`, never the
+ * retired ordinary model read; data/application centers use the semantic kernel instead. All writes
+ * go through the semantic kernel or the data center contracts, so no legacy write/mirror/preview
+ * member exists.
  */
 export interface OntologyService {
   load(signal?: AbortSignal): Promise<OntologySnapshot>;

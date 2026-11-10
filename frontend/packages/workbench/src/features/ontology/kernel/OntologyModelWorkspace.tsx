@@ -64,11 +64,28 @@ export function OntologyModelWorkspace({service,identityKey,initialPage,initialT
   let cancelled=false;
   const open=async()=>{
    let active:ModelKey|undefined;
-   if(service.activeModel){
+   const items=directory.items;
+   const declaredWorkspace=items.some(entry=>typeof entry.workspaceActive==='boolean');
+   // The directory can list several per-`modelId` active entries. The explicit workspace marker is
+   // the only safe first-screen choice when present; older backends omit it and keep the previous
+   // single-active fallback (the workspace adapter is still preferred when it is available).
+   const marked=items.find(entry=>entry.workspaceActive===true&&entry.active);
+   if(marked)active={modelId:marked.modelId,version:marked.version};
+   else if(service.activeModel){
     try{const record=await service.activeModel();if(record)active={modelId:record.definition.modelId,version:record.definition.version};}
     catch{if(cancelled)return;autoOpenedActive.current=true;return;}
+   }else if(declaredWorkspace){
+    // The workspace model may be on a later page. Walk the bounded directory so a fresh backend
+    // still opens the right model even without the single-model adapter.
+    for(let page=2;page<=10&&!active;page++){
+     const next=await service.models({page,pageSize:20});
+     if(cancelled)return;
+     const item=next.items.find(entry=>entry.workspaceActive===true&&entry.active);
+     if(item)active={modelId:item.modelId,version:item.version};
+     if(page>=next.pagination.totalPages)break;
+    }
    }else{
-    const item=directory.items.find(entry=>entry.active);
+    const item=items.find(entry=>entry.active);
     if(item)active={modelId:item.modelId,version:item.version};
    }
    if(cancelled||autoOpenedActive.current)return;

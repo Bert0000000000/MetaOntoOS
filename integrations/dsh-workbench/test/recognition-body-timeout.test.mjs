@@ -47,9 +47,9 @@ test('early media-type and declared-size refusal closes an unfinished upload and
  for(const kind of ['inference','proxy']){
  for(const refusal of ['media','size']){
   let origin;
-  const handler=kind==='inference'?createInferenceHandler({token:'s'.repeat(40),timeoutMs:25,infer:async()=>{throw Error('must not infer');}}):createOntologyApiHandler({config:{origin:'http://127.0.0.1:1',token:'private'},authorize:()=>undefined,origin:()=>origin,maxBytes:32,timeoutMs:25});
+  const handler=kind==='inference'?createInferenceHandler({token:'s'.repeat(40),timeoutMs:25,infer:async()=>{throw Error('must not infer');}}):createOntologyApiHandler({config:{origin:'http://127.0.0.1:1',token:'private'},authorize:()=>undefined,origin:()=>origin,maxBytes:32,timeoutMs:25,uploadTimeoutMs:25});
   const host=await serve(t,handler);origin=host.origin;
-  const path=kind==='inference'?'/metaontoos-platform/recognition-inference':'/metaontoos-platform/ontology-api/drafts';
+  const path=kind==='inference'?'/metaontoos-platform/recognition-inference':'/metaontoos-platform/ontology-api/recognition/tasks/task-123/prepare';
   const {client,outcome}=await incomplete(t,origin+path,{'Content-Length':refusal==='size'?'5000000':'100','Content-Type':refusal==='media'?'text/plain':'application/json',Origin:kind==='proxy'?origin:undefined,Authorization:kind==='inference'?'Bearer '+'s'.repeat(40):undefined});
   const result=await within(outcome);assert.equal(result.status,refusal==='media'?415:413);
   if(!client.closed)assert.equal((await within(once(client,'close'))).timedOut,undefined);
@@ -61,8 +61,8 @@ test('early media-type and declared-size refusal closes an unfinished upload and
 
 test('stream overflow and peer disconnect release paused request reads without dispatch',async t=>{
  let calls=0,origin;
- const proxy=await serve(t,createOntologyApiHandler({config:{origin:'http://127.0.0.1:1',token:'private'},authorize:()=>undefined,origin:()=>origin,maxBytes:32,timeoutMs:1000}));origin=proxy.origin;
- const upload=await incomplete(t,origin+'/metaontoos-platform/ontology-api/drafts',{'Content-Length':undefined,'Transfer-Encoding':'chunked','Content-Type':'application/json',Origin:origin});
+ const proxy=await serve(t,createOntologyApiHandler({config:{origin:'http://127.0.0.1:1',token:'private'},authorize:()=>undefined,origin:()=>origin,maxBytes:32,timeoutMs:1000,uploadTimeoutMs:1000}));origin=proxy.origin;
+ const upload=await incomplete(t,origin+'/metaontoos-platform/ontology-api/recognition/tasks/task-123/prepare',{'Content-Length':undefined,'Transfer-Encoding':'chunked','Content-Type':'application/json',Origin:origin});
  upload.client.write('x'.repeat(64));assert.equal((await within(upload.outcome)).status,413);assert.equal(proxy.settled,true);assert.equal(proxy.req.listenerCount('data'),0);
  const inference=await serve(t,createInferenceHandler({token:'s'.repeat(40),timeoutMs:1000,infer:async()=>{calls++;return {};}}));
  const peer=await incomplete(t,inference.origin+'/metaontoos-platform/recognition-inference',{'Content-Type':'application/json',Authorization:'Bearer '+'s'.repeat(40)});

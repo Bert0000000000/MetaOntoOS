@@ -101,7 +101,7 @@ test('the actual DATA entry replaces both services on account change and refuses
  f.hold();const old=a.props.integration.sources();
  f.signIn('b');const b=f.page();
  assert.equal(b.key,'account:b:principal-b');assert.notEqual(a.props.service,b.props.service);assert.notEqual(a.props.integration,b.props.integration);
- assert.notEqual(a.props.recognition,b.props.recognition);assert.notEqual(a.props.ontology,b.props.ontology);assert.notEqual(a.props.recoveryKey,b.props.recoveryKey);
+ assert.notEqual(a.props.recognition,b.props.recognition);assert.notEqual(a.props.recoveryKey,b.props.recoveryKey);
  f.release();await assert.rejects(old,error=>error.name==='AbortError');
  assert.deepEqual(await b.props.integration.sources(),sourceList);assert.deepEqual(await b.props.service.list(),catalog);
 });

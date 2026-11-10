@@ -1,0 +1,140 @@
+{
+  "generatedAt": "2026-11-09T17:30:47.560Z",
+  "origin": "http://127.0.0.1:3568",
+  "adoptTaskId": "phase3-adopt-6b8cd27faf",
+  "linkTaskId": "phase4-link-6b8cd27faf",
+  "auth": "loopback GoTrue protocol FIXTURE (test double) — sessions/accounts only in one-off PostgreSQL; not enterprise SSO/production",
+  "checks": [
+    {
+      "name": "隔离平台可进入（loopback fixture 登录，固定实例零写）",
+      "status": "passed"
+    },
+    {
+      "name": "单一入口：唯一工作台，无 legacy tab/工作区",
+      "status": "passed"
+    },
+    {
+      "name": "深链接：#ontology-object= 进工作台，#ontology-recognition 进识别面板",
+      "status": "passed"
+    },
+    {
+      "name": "深链接：#data-object= 进数据中心业务对象，#ontology-archive 只读归档 + 返回清 hash",
+      "status": "passed"
+    },
+    {
+      "name": "识别采纳 create：勾选 → 核对 → 确认 → 内核 draft 成功提示",
+      "status": "passed"
+    },
+    {
+      "name": "link-existing UI：目标对象/来源工作表/字段映射控件出现，合法计划后确认可点",
+      "status": "passed"
+    },
+    {
+      "name": "发布影响摘要：v23 草稿发布确认渲染数据中心消费者影响（scope/breaking，不是未接入占位）",
+      "status": "passed"
+    },
+    {
+      "name": "页面健康：pageErrors 为空（console/network 仅记录）",
+      "status": "passed"
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "failedResponses": [],
+  "screenshots": [
+    "phase4-final-01-platform-home.png",
+    "phase4-final-02-single-entry.png",
+    "phase4-final-03-ontology-object.png",
+    "phase4-final-04-recognition-link.png",
+    "phase4-final-05-data-object.png",
+    "phase4-final-06-archive.png",
+    "phase4-final-07-archive-back.png",
+    "phase4-final-08-adoption-task.png",
+    "phase4-final-09-adoption-confirm.png",
+    "phase4-final-10-adoption-success.png",
+    "phase4-final-11-link-existing-plan.png",
+    "phase4-final-12-publish-impact-summary.png"
+  ],
+  "adoption": {
+    "command": {
+      "operationId": "8a50d0b9-12d8-4235-a55d-acdd744bd11a",
+      "expectedRevision": 23,
+      "payload": {
+        "modelId": "p1-e2e-6b8cd27faf",
+        "taskId": "phase3-adopt-6b8cd27faf",
+        "expectedModelRevision": 23,
+        "candidates": [
+          {
+            "candidateId": "phase3-candidate-object",
+            "decision": "adopt"
+          }
+        ]
+      }
+    },
+    "receipt": {
+      "kind": "adoptRecognitionCandidates",
+      "entityId": "phase3-adopt-6b8cd27faf",
+      "revision": 1
+    },
+    "notice": "已写入内核 draft（内部修订 1），需在对象目录保存/发布路径确认"
+  },
+  "linkExisting": {
+    "targetObject": "partner",
+    "targetOptions": [
+      "选择 active 模型中的对象",
+      "业务伙伴（来源属性 2）",
+      "业务事项（来源属性 2）",
+      "业务资源（来源属性 2）",
+      "演示设备 5fbd5a56（来源属性 1）",
+      "演示设备 9c30255e（来源属性 1）",
+      "演示设备 6e899ccb（来源属性 1）",
+      "演示设备 ed14793c（来源属性 1）",
+      "Excel演示设备1015（来源属性 6）",
+      "Excel演示车间1015（来源属性 2）"
+    ],
+    "sourceKeyOptions": [
+      "选择工作表列",
+      "id",
+      "name",
+      "status"
+    ],
+    "mappingCount": 1,
+    "issues": "",
+    "confirmButton": "核对采纳变更（1）",
+    "confirmDisabled": false
+  },
+  "impact": {
+    "text": "数据中心消费者影响摘要 候选模型 p1-e2e-6b8cd27faf / 23 分析范围 1 个数据资产 · 1 个映射运行 Breaking 0 项 新增定义 200 项 Breaking 清单 当前分析范围内没有已登记映射运行会被此候选定义破坏；这不代表不存在未登记消费者，请结合下方范围与提示核对。 新增定义（200 项） 消费者（1 项） mapping · 映射运行 · phase4-asset / partner 映射运行 b825bc13-9b82-4885-8763-8aa879168cd1 写入对象类型 partner（资产 phase4-asset）。 不完整/截断提示 ADDITIVE_TRUNCATED: 共 280 项新增定义，仅返回前 200 项。 只读分析，不写库；生成于 2026/11/10 01:31:11。",
+    "hasScope": true,
+    "hasBreaking": true,
+    "placeholder": false
+  },
+  "limitations": [
+    "本机等价验收：认证边界为 loopback GoTrue 测试协议 fixture，不代表企业 SSO/生产 GoTrue；本体/数据中心/内核链路均为真实隔离实例。",
+    "识别任务与 mapping_run 为一次性库种子；link-existing 提交成功不在本任务硬性要求（服务层已有隔离证据）。",
+    "固定实例 3103/3104 未重启未写入；固定 Supabase/固定 PG 未写入。"
+  ],
+  "singleEntry": {
+    "object": "#ontology-object=partner",
+    "archive": {
+      "hashAfterBack": ""
+    }
+  },
+  "finishedAt": "2026-11-09T17:31:11.745Z",
+  "ok": true,
+  "command": {
+    "operationId": "8a50d0b9-12d8-4235-a55d-acdd744bd11a",
+    "expectedRevision": 23,
+    "payload": {
+      "modelId": "p1-e2e-6b8cd27faf",
+      "taskId": "phase3-adopt-6b8cd27faf",
+      "expectedModelRevision": 23,
+      "candidates": [
+        {
+          "candidateId": "phase3-candidate-object",
+          "decision": "adopt"
+        }
+      ]
+    }
+  }
+}

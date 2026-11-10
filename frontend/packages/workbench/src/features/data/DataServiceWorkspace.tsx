@@ -5,6 +5,7 @@ import type {DataIntegrationService} from '../../contracts/data-integration.ts';
 import {useWorkbenchUI} from '../../ui/WorkbenchUI';
 import {DcPageHead} from './DataCenterUI';
 import {DataServiceCatalogPanel} from './DataServiceCatalogPanel';
+import {declaresWorkspaceActive,isWorkspaceActive,workspaceActiveModel} from '../../services/semantic-model-selection.ts';
 
 const stateNames:Record<string,string>={ready:'可用',unavailable:'不可用',unconfigured:'未配置'};
 const shortDigest=(digest:string)=>digest.length>12?digest.slice(0,12)+'…':digest;
@@ -27,6 +28,7 @@ export function DataServiceWorkspace({service,dataService,integration}:{service?
   return()=>abort.abort();
  },[dataService,epoch]);
  const current=state.service===service?state:null,status=current?.status,catalog=current?.catalog;
+ const markerDeclared=catalog?declaresWorkspaceActive(catalog.models):false,activeModel=catalog?workspaceActiveModel(catalog.models):undefined;
  return <section className="moo-data-workspace" data-metaontoos-scroll>
   <DcPageHead eyebrow="数据中心 / 数据服务" title="数据服务" description="发布只读数据服务契约、注册与批准消费方、按配额调用并保留调用证据；语义服务状态与对外契约边界仍在此只读展示。" actions={<Button variant="outline" onClick={()=>setState(value=>({...value,epoch:value.epoch+1}))}>刷新状态</Button>}/>
   {dataService&&typeof dataService.dataServices==='function'&&<DataServiceCatalogPanel service={dataService} integration={integration}/>}
@@ -38,7 +40,8 @@ export function DataServiceWorkspace({service,dataService,integration}:{service?
   </div>
   {dataService&&calls?.dataService===dataService&&<section className="moo-dc-panel"><div className="moo-object-section-heading"><h2>调用证据 <span>{calls.value?.items.length??0}</span></h2></div><p className="moo-data-muted">语义与内核调用的路由模板、状态与时延；不保存查询串、请求体或凭据。</p>{calls.error&&<p role="alert" className="moo-data-error">{calls.error}</p>}{calls.value&&(calls.value.items.length?<ul className="moo-dc-run-list">{calls.value.items.map(item=><li key={item.id}><span className="moo-dc-run-title"><strong>{item.surface==='semantic'?'语义服务':'本体内核'} · {item.method} {item.path}</strong><small>{item.principalId}{item.operationId?` · ${item.operationId}`:''}</small></span><span className="moo-dc-run-meta">{item.status} · {item.durationMs} ms</span><time>{new Date(item.at).toLocaleString('zh-CN')}</time></li>)}</ul>:<p role="status">还没有调用证据。</p>)}</section>}
   {catalog&&<section className="moo-dc-service-models"><div className="moo-object-section-heading"><h2>已发布模型 <span>{catalog.models.length}</span></h2></div>
-   {catalog.models.length?<div className="moo-object-table-wrap"><table className="moo-object-table"><thead><tr><th>模型</th><th>版本</th><th>摘要</th><th>对象类型</th><th>关系类型</th><th>状态</th></tr></thead><tbody>{catalog.models.map(item=><tr key={`${item.model.modelId}@${item.model.version}`}><td>{item.model.modelId}</td><td>{item.model.version}</td><td><code>{shortDigest(item.model.digest)}</code></td><td>{item.objectTypes.length}</td><td>{item.relationTypes.length}</td><td>{item.active?'当前生效':'已发布'}</td></tr>)}</tbody></table></div>:<p className="moo-data-muted">语义内核还没有已发布的模型版本。请先在本体工作台发布模型。</p>}
+   {activeModel?<p className="moo-data-muted" role="status">当前工作区生效模型：{activeModel.model.modelId} · {activeModel.model.version}</p>:catalog.models.length>0&&<p className="moo-data-muted" role="status">当前工作区尚无生效的已发布模型。</p>}
+   {catalog.models.length?<div className="moo-object-table-wrap"><table className="moo-object-table"><thead><tr><th>模型</th><th>版本</th><th>摘要</th><th>对象类型</th><th>关系类型</th><th>状态</th></tr></thead><tbody>{catalog.models.map(item=><tr key={`${item.model.modelId}@${item.model.version}`}><td>{item.model.modelId}</td><td>{item.model.version}</td><td><code>{shortDigest(item.model.digest)}</code></td><td>{item.objectTypes.length}</td><td>{item.relationTypes.length}</td><td>{isWorkspaceActive(item,markerDeclared)?'当前生效':'已发布'}</td></tr>)}</tbody></table></div>:<p className="moo-data-muted">语义内核还没有已发布的模型版本。请先在本体工作台发布模型。</p>}
    <p className="moo-data-muted">数据版本 {catalog.dataRevision} · 授权修订 {catalog.authorizationRevision}</p>
   </section>}
  </section>;
