@@ -38,12 +38,12 @@ export function PlatformRecordsPanel({service,kernel,catalog,identityKey}:{servi
 
  useEffect(()=>{
   if(!active)return;
-  if(!kernel){setDefinition({owner,key:modelKey,error:'模型定义读取不可用，无法按已发布模型生成平台记录表单。'});return;}
+  if(!kernel){setDefinition({owner,key:modelKey,error:'本体定义读取不可用，无法按已发布本体版本生成平台记录表单。'});return;}
   const abort=new AbortController();let live=true;
   setDefinition({owner,key:modelKey,loading:true});setType(null);setObjectId(null);setForm(null);setRecord(null);setHistory(null);setWrite(null);setRemoveError('');setNotice('');
   void kernel.model(active.model.modelId,active.model.version,undefined,abort.signal).then(value=>{
    if(!live||identity.current!==owner)return;
-   if(!value||value.status!=='published')setDefinition({owner,key:modelKey,error:'活动模型版本不可读或尚未发布，请重新读取。'});
+   if(!value||value.status!=='published')setDefinition({owner,key:modelKey,error:'当前本体版本不可读或尚未发布，请重新读取。'});
    else setDefinition({owner,key:modelKey,value:value.definition});
   },error=>{if(live&&identity.current===owner&&!aborted(error))setDefinition({owner,key:modelKey,error:errorText(error)});});
   return()=>{live=false;abort.abort();};
@@ -120,9 +120,9 @@ export function PlatformRecordsPanel({service,kernel,catalog,identityKey}:{servi
  };
 
  return <section className="moo-platform-records moo-dc-panel" data-testid="platform-records" aria-label="平台记录维护">
-  <header className="moo-platform-records-head"><div><h2>平台记录</h2><p>按当前活动模型创建或更新业务对象。写入只经语义内核命令路径，带并发修订核对与字段级授权；提交后以服务端读回为准。</p></div></header>
-  {!active&&<p role="status">当前工作区没有生效的已发布模型，无法维护平台记录。</p>}
-  {active&&currentDefinition?.loading&&<p role="status">正在读取活动模型定义…</p>}
+  <header className="moo-platform-records-head"><div><h2>平台记录</h2><p>按当前本体版本创建或更新业务对象。写入只经语义内核命令路径，带并发修订核对与字段级授权；提交后以服务端读回为准。</p></div></header>
+  {!active&&<p role="status">当前工作区没有生效的已发布本体，无法维护平台记录。</p>}
+  {active&&currentDefinition?.loading&&<p role="status">正在读取当前本体版本定义…</p>}
   {active&&currentDefinition?.error&&<p role="alert" className="moo-semantic-error">{currentDefinition.error}</p>}
   {active&&currentDefinition?.value&&selectedType&&<>
    <div className="moo-platform-records-controls">

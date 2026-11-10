@@ -2,6 +2,8 @@
 
 日期：2026-11-09（2026-11-10 更新 Slice 2C/3A/3B/5）。状态：**已决定；Slice 2A 基础写入器已实现；Slice 2B 识别采纳已接入服务端开关（默认 legacy）；Slice 2C 已在隔离 Neo4j + 一次性 PostgreSQL 上完成 E2E（5/5）；Slice 3A 已用 PostgreSQL session advisory lock 串行化 workspace/model 级临界区，修复 active-published 同时新建 draft 的双赢家问题，E2E 6/6；Slice 3B 数据登记已接入服务端开关（默认 legacy），登记上下文显式区分 PostgreSQL workspace revision 与内核 model revision/digest，隔离 E2E 3/3；Slice 5 已完成权威矩阵与跨界面不变量测试（`docs/architecture/2026-11-10-ontology-authority-matrix.md`）。生产默认仍为 legacy，未启用、未发布。**
 
+> 术语：本文的 `modelId` / `ModelRecord` / `version` 是内核兼容实现名；产品语义见 [ADR 0020](0020-ontology-version-terminology.md)：版本属于**本体版本**，`revision` 是内核**本体修订**，模型只是本体版本中的结构内容，本身没有版本。
+
 ## 背景
 
 Phase 5 Slice 2 的输入问题已经明确（见 `docs/superpowers/plans/2026-11-10-ontology-platform-phase5.md`）：

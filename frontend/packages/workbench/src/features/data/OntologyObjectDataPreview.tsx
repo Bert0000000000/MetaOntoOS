@@ -30,7 +30,7 @@ export function OntologyObjectDataPreview({service,modelId,version,objectId,iden
   setState({owner,key,status:'loading'});
   void service.objects({modelId,version,typeId:objectId,page:1,pageSize:5},abort.signal).then(page=>{
    if(!active||identity.current!==owner)return;
-   if(page.model.modelId!==modelId||page.model.version!==version)throw Object.assign(Error('数据中心返回的对象数据与当前已发布模型版本不一致。'),{code:'MODEL_MISMATCH'});
+   if(page.model.modelId!==modelId||page.model.version!==version)throw Object.assign(Error('数据中心返回的对象数据与当前已发布本体版本不一致。'),{code:'MODEL_MISMATCH'});
    setState({owner,key,status:'ready',page});
   }).catch(error=>{if(active&&identity.current===owner&&!aborted(error))setState({owner,key,status:'error',error:errorText(error)});});
   return()=>{active=false;abort.abort();};
@@ -39,10 +39,10 @@ export function OntologyObjectDataPreview({service,modelId,version,objectId,iden
  const records=current?.status==='ready'?current.page.items:[];
  return <section className="moo-object-data-preview" aria-label="对象数据预览" data-testid="ontology-object-data-preview">
   <header className="moo-object-section-heading"><div><h2>数据预览</h2><p>跨中心只读视图：定义在本体中心维护，实例、来源与版本由数据中心提供；本体中心不保存业务事实。</p></div>{onOpenDataCenter&&<button type="button" className="model-secondary" onClick={onOpenDataCenter}>打开数据中心 · 业务对象</button>}</header>
-  <p className="moo-object-muted" role="status">数据来源：数据中心已发布模型 {modelId} · {version}；对象类型 {objectId}。{total!==null?`已读取 ${records.length} / 共 ${total} 条实例（有界只读）。`:''}</p>
+  <p className="moo-object-muted" role="status">数据来源：数据中心已发布本体 {modelId} · {version}；对象类型 {objectId}。{total!==null?`已读取 ${records.length} / 共 ${total} 条实例（有界只读）。`:''}</p>
   {!service&&<div className="moo-object-empty" role="status"><h3>数据中心语义服务尚未接入</h3><p>当前会话没有可用的数据中心语义数据服务；接入后此处只读显示该对象类型的业务实例摘要，不显示伪造数字。</p></div>}
   {service&&current?.status==='loading'&&<p role="status">正在读取数据中心对象实例…</p>}
-  {service&&current?.status==='error'&&<div className="moo-object-empty" role="status"><h3>数据中心对象实例暂不可读</h3><p>{current.error}</p><p className="moo-object-muted">当前编辑版本可能尚未发布：数据中心只读预览仅覆盖已发布模型版本；请先发布或切换到已发布版本查看。</p></div>}
+  {service&&current?.status==='error'&&<div className="moo-object-empty" role="status"><h3>数据中心对象实例暂不可读</h3><p>{current.error}</p><p className="moo-object-muted">当前编辑版本可能尚未发布：数据中心只读预览仅覆盖已发布本体版本；请先发布或切换到已发布版本查看。</p></div>}
   {service&&current?.status==='ready'&&(records.length?<div className="moo-object-data-preview-records">{records.map(record=><article key={record.objectId} className="moo-object-card">
    <h3>{String(record.values.name??record.values.code??record.objectId)} <span className="moo-object-tag">修订 {record.revision}</span></h3>
    <p className="moo-object-muted">{record.objectId} · 类型 {record.typeId}</p>

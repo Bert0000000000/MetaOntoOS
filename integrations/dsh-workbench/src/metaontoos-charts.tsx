@@ -91,7 +91,7 @@ function DataInstances({instances,onRetry}:{instances:InstanceResult;onRetry:()=
   {instances.status==='loading'&&<div className="moo-chart-drawer-loading" role="status"><span aria-hidden="true"/><p>正在从数据中心只读查询该对象类型的语义实例摘要…</p></div>}
   {instances.status==='error'&&<div className="moo-chart-drawer-state" role="alert"><h3>数据实例暂时不可用</h3><p>{instances.message}</p><button type="button" onClick={onRetry}>重新查询</button></div>}
   {ready&&summary&&<>
-   <p className="moo-chart-drawer-instance-note">{countText}。数据由数据中心语义对象契约提供（只读 GET /api/data/semantic/objects，按当前已发布本体模型版本与对象类型计数）；{summary.fileEvidenceNote}。</p>
+   <p className="moo-chart-drawer-instance-note">{countText}。数据由数据中心语义对象契约提供（只读 GET /api/data/semantic/objects，按当前已发布本体版本与对象类型计数）；{summary.fileEvidenceNote}。</p>
    {summary.hasRows&&<dl className="moo-chart-drawer-facts"><div><dt>实例总数</dt><dd>{summary.total}</dd></div><div><dt>分页</dt><dd>第 {summary.page} 页 · 每页 {summary.pageSize} 条 · 共 {summary.totalPages} 页</dd></div>{summary.model&&<div><dt>语义模型</dt><dd>{summary.model.modelId} v{summary.model.version}</dd></div>}{summary.dataRevision&&<div><dt>数据修订</dt><dd>{summary.dataRevision}</dd></div>}</dl>}
    {!summary.hasRows&&<div className="moo-chart-drawer-state" role="status"><h3>数据中心暂无该对象类型的实例记录</h3><p>可能尚未配置数据映射/同步，或该对象类型在当前已发布模型中还没有可读实例。本抽屉不读取旧建模预览，也不显示文件行或伪造数字。</p></div>}
   </>}

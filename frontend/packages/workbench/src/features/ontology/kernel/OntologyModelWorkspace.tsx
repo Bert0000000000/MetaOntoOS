@@ -56,7 +56,7 @@ export function OntologyModelWorkspace({service,identityKey,initialPage,initialT
  // The active model must be the workspace-bound model used by the platform home/semantic APIs;
  // a directory may contain several model ids with their own active pointers, so the first
  // `active` entry is not a safe choice. The version picker remains one click away (topbar
- // "模型版本") for switching/creating versions.
+ // "本体版本") for switching/creating versions.
  useEffect(()=>{
   if(autoOpenedActive.current||directoryOpen||session.snapshot.editor)return;
   const directory=session.snapshot.directory;
@@ -108,18 +108,18 @@ export function OntologyModelWorkspace({service,identityKey,initialPage,initialT
   ?<OntologyWorkbenchEditor session={session} identityKey={identityKey} initialPage={initialPage} initialTab={initialTab} initialObjectId={initialObjectId} onOpenArchive={onOpenArchive} onOpenDataCenter={onOpenDataCenter} onOpenRecognition={openRecognition} onOpenVersions={()=>setDirectoryOpen(true)} dataPreview={dataPreview} dataCenterImpact={dataCenterImpact}/>
   :<section className="ontology-model-landing" aria-label="本体模型工作区">
    <header className="model-landing-hero">
-    <div className="model-landing-hero-copy"><p className="model-eyebrow">NEO4J · 模型定义</p><h1>本体工作台</h1><p className="model-landing-lead">从业务对象出发，维护含义、结构、业务运转与数据对应。选择下方任一模型版本继续建模，或从文件识别开始一个新的业务对象。</p></div>
-    <div className="model-landing-hero-actions">{recognition?<button type="button" className="model-primary model-landing-cta" onClick={()=>openRecognition?.()}>上传文档识别</button>:<button type="button" className="model-primary model-landing-cta" disabled title="识别服务尚未接入，无法上传文件。">上传文档识别</button>}<button type="button" className="model-outline model-landing-cta" disabled={!!session.snapshot.pending} onClick={()=>{setDirectoryOpen(false);session.create();}}>新建模型</button><button type="button" className="model-outline model-landing-cta" onClick={()=>void session.loadDirectory(1,true)}>刷新目录</button></div>
+    <div className="model-landing-hero-copy"><p className="model-eyebrow">NEO4J · 本体定义</p><h1>本体工作台</h1><p className="model-landing-lead">从业务对象出发，维护含义、结构、业务运转与数据对应。选择下方任一本体版本继续建模，或从文件识别开始一个新的业务对象。</p></div>
+    <div className="model-landing-hero-actions">{recognition?<button type="button" className="model-primary model-landing-cta" onClick={()=>openRecognition?.()}>上传文档识别</button>:<button type="button" className="model-primary model-landing-cta" disabled title="识别服务尚未接入，无法上传文件。">上传文档识别</button>}<button type="button" className="model-outline model-landing-cta" disabled={!!session.snapshot.pending} onClick={()=>{setDirectoryOpen(false);session.create();}}>新建本体版本</button><button type="button" className="model-outline model-landing-cta" onClick={()=>void session.loadDirectory(1,true)}>刷新目录</button></div>
    </header>
    <div className="model-landing-grid">
-    <main className="model-landing-panel model-landing-versions model-workspace-main" aria-label="模型版本" aria-busy={!!session.snapshot.busy}>
-     <header className="model-landing-panel-head"><div><h2>模型版本</h2><p>内核整模型版本：已发布版本只读，草稿可继续编辑；新版本请复制后发布。</p></div></header>
+    <main className="model-landing-panel model-landing-versions model-workspace-main" aria-label="本体版本" aria-busy={!!session.snapshot.busy}>
+     <header className="model-landing-panel-head"><div><h2>本体版本</h2><p>内核本体版本：已发布版本只读，草稿可继续编辑；新版本请复制后发布。</p></div></header>
      {session.snapshot.error&&<p role="alert" className="model-error">{session.snapshot.error}</p>}
      {session.snapshot.notice&&<p role="status" className="model-notice">{session.snapshot.notice}</p>}
      {session.snapshot.pending&&<section className="model-pending" aria-label="操作核对"><strong>{session.snapshot.pending.phase==='committed'?'提交已确认，读回待恢复':session.snapshot.pending.phase==='unknown'?'提交结果尚未确认':'正在提交'}</strong><p>操作标识 <code>{session.snapshot.pending.command.operationId}</code></p>{session.snapshot.pending.phase==='unknown'&&<button type="button" disabled={!!session.snapshot.busy} onClick={()=>void session.reconcile()}>核对原操作</button>}{session.snapshot.pending.phase==='committed'&&<button type="button" disabled={!!session.snapshot.busy} onClick={()=>void session.readCommitted()}>重新读取已提交修订</button>}</section>}
-     {session.snapshot.busy==='read'&&<p role="status" className="model-landing-loading">正在读取模型定义…</p>}
+     {session.snapshot.busy==='read'&&<p role="status" className="model-landing-loading">正在读取本体定义…</p>}
      <ModelVersionDirectory directory={session.snapshot.directory} workspaceModel={workspaceModel} busy={session.snapshot.directoryBusy} error={session.snapshot.directoryError} disabled={!!session.snapshot.pending} onOpen={key=>{setDirectoryOpen(false);void session.open(key);}} onPage={page=>void session.loadDirectory(page)} onRefresh={()=>void session.loadDirectory(1,true)}/>
-     <p className="model-landing-note">从一个模型开始：选择模型版本打开对象工作台；已发布版本与指定修订历史均只读，编辑前请复制新版本。</p>
+     <p className="model-landing-note">从一个模型开始：选择本体版本打开对象工作台；已发布版本与指定修订历史均只读，编辑前请复制新版本。</p>
     </main>
     <div className="model-landing-side" aria-label="快速开始">
      <section className="model-landing-card model-landing-card-upload">
@@ -132,14 +132,14 @@ export function OntologyModelWorkspace({service,identityKey,initialPage,initialT
      <section className="model-landing-card">
       <span className="model-landing-card-icon" aria-hidden="true"><ReviewIcon/></span>
       <h3>识别候选审核</h3>
-      <p>查看识别任务的文件、候选定义与来源证据，确认后经内核命令写入模型变更 draft。</p>
+      <p>查看识别任务的文件、候选定义与来源证据，确认后经内核命令写入本体版本变更 draft。</p>
       {recognition?<button type="button" className="model-outline model-landing-card-action" onClick={()=>openRecognition?.()}>识别候选审核</button>:<button type="button" className="model-outline model-landing-card-action" disabled title="识别服务尚未接入。">识别候选审核</button>}
      </section>
      <section className="model-landing-card">
       <span className="model-landing-card-icon" aria-hidden="true"><NewModelIcon/></span>
-      <h3>新建模型版本</h3>
+      <h3>新建本体版本</h3>
       <p>从空模型开始定义对象类型、属性与关系，保存后经发布校验成为当前生效版本。</p>
-      <button type="button" className="model-outline model-landing-card-action" disabled={!!session.snapshot.pending} onClick={()=>{setDirectoryOpen(false);session.create();}}>新建模型</button>
+      <button type="button" className="model-outline model-landing-card-action" disabled={!!session.snapshot.pending} onClick={()=>{setDirectoryOpen(false);session.create();}}>新建本体版本</button>
      </section>
     </div>
    </div>

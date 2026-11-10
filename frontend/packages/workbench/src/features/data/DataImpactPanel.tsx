@@ -39,7 +39,7 @@ export function DataImpactPanel({service,assetId}:{service:DataService;assetId:s
  const value=current?.value;
  return <section className="moo-dc-panel moo-impact-analysis" aria-labelledby={headingId}>
   <div className="moo-object-section-heading"><h2 id={headingId}>影响分析</h2>{value&&<span>{value.mappings.length} 次映射 · {value.consumers.length} 项消费者</span>}</div>
-  <p className="moo-data-muted">只读遍历：数据资产 → 映射运行 → 对象/关系 → 消费者。范围仅限当前工作区、已发布模型与已有映射；AI 员工与外部消费方不在本轮范围。</p>
+  <p className="moo-data-muted">只读遍历：数据资产 → 映射运行 → 对象/关系 → 消费者。范围仅限当前工作区、已发布本体与已有映射；AI 员工与外部消费方不在本轮范围。</p>
   {current?.loading&&<p role="status" className="moo-data-loading">正在读取影响分析…</p>}
   {current?.error!==undefined&&<div role="alert" className="moo-data-error"><p>{message(current.error)}</p><Button size="sm" variant="outline" onClick={()=>setEpoch(value=>value+1)}>重试读取</Button></div>}
   {value&&<>
@@ -61,7 +61,7 @@ export function DataImpactPanel({service,assetId}:{service:DataService;assetId:s
    </li>)}</ul></section>}
    {value.objects.length>0&&<section><h3>受影响对象类型</h3><ul className="moo-data-evidence">{value.objects.map(object=><li key={object.typeId}><strong>{object.objectTypeName}</strong><p>{object.properties.map(property=>`${property.propertyName}（${property.kind}）`).join(' · ')||'没有受影响属性'}</p><small>{object.typeId}</small></li>)}</ul></section>}
    {value.relations.length>0&&<section><h3>受影响关系类型</h3><ul className="moo-data-evidence">{value.relations.map(relation=><li key={relation.typeId}><strong>{relation.name}</strong><p>{relation.roles.map(role=>`${role.roleId}: ${role.objectTypeIds.join('、')}`).join(' · ')||'没有角色定义'}</p><small>{relation.typeId} · {relation.source==='mapping'?'映射绑定':'模型引用'}</small></li>)}</ul></section>}
-   {value.models.length>0&&<section><h3>模型版本</h3><ul className="moo-data-evidence">{value.models.map(model=><li key={model.modelId+'@'+model.version}><strong>{model.modelId}@{model.version}</strong><p>{model.published?'已发布':'未确认已发布'}</p></li>)}</ul></section>}
+   {value.models.length>0&&<section><h3>本体版本</h3><ul className="moo-data-evidence">{value.models.map(model=><li key={model.modelId+'@'+model.version}><strong>{model.modelId}@{model.version}</strong><p>{model.published?'已发布':'未确认已发布'}</p></li>)}</ul></section>}
    {value.consumers.length>0&&<section><h3>消费者</h3><ul className="moo-data-evidence">{value.consumers.map(consumer=><li key={consumer.kind+':'+consumer.id}><strong>{consumer.name}</strong><p>{consumerKindText[consumer.kind]} · {consumer.evidence}</p><small>{consumer.id}</small></li>)}</ul></section>}
    {value.warnings.length>0&&<section><h3>读取提示</h3><ul className="moo-data-evidence">{value.warnings.map((warning,index)=><li key={index}><p>{warning}</p></li>)}</ul></section>}
    <p className="moo-data-muted">生成于 {when(value.generatedAt)}。此结果只用于核对影响范围，不表示已执行任何变更。</p>

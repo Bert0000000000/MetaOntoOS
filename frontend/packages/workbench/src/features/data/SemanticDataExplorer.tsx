@@ -26,7 +26,7 @@ interface LineageMeasure{id?:string;objectId?:string;propertyId?:string;name?:st
  */
 function publishedObjectLineage(model:OntologyModel,modelVersion:string|null,revision:number,objectId:string):OntologyLineage{
  const working=model.working,object=working.objects.find(candidate=>candidate.id===objectId);
- if(!object)throw Object.assign(Error('所选已发布模型中没有此对象，可能已归档或版本已切换。'),{code:'OBJECT_NOT_FOUND'});
+ if(!object)throw Object.assign(Error('所选已发布本体版本中没有此对象，可能已归档或版本已切换。'),{code:'OBJECT_NOT_FOUND'});
  const bindings=(working.bindings??[]) as LineageBinding[],measures=(working.measures??[]) as LineageMeasure[],sources=((model as unknown as {sources?:{id?:string;name?:string}[]}).sources??[]);
  const sourceName=(id:unknown)=>{const source=sources.find(item=>item.id===id);return typeof source?.name==='string'?source.name:String(id);};
  const properties=object.properties.map(property=>{
@@ -90,7 +90,7 @@ export function SemanticDataExplorer({service,records,kernel,identityKey,onOpenD
   // Legacy catalogs (no marker field) keep the historical first-model fallback; a backend that
   // declares the marker but has no workspace model must not silently open another model id.
   if(index<0&&!markerDeclared)index=0;
-  if(index<0){setDeepLink({owner,status:'error',objectId:initialObject.objectId,error:'当前工作区尚无已发布生效模型，无法打开深层链接对象。'});return;}
+  if(index<0){setDeepLink({owner,status:'error',objectId:initialObject.objectId,error:'当前工作区尚无已发布生效本体版本，无法打开深层链接对象。'});return;}
   const target=published[index]!;
   const abort=new AbortController();let active=true;
   setDeepLink({owner,status:'resolving',objectId:initialObject.objectId});
@@ -99,7 +99,7 @@ export function SemanticDataExplorer({service,records,kernel,identityKey,onOpenD
     const record=await service.object(initialObject.objectId,undefined,abort.signal);
     if(!active||identity.current!==owner)return;
     if(!record)throw Object.assign(Error('深层链接的对象不存在或当前身份不可读取。'),{code:'OBJECT_NOT_READABLE'});
-    if(!matchModel(record.model,target.model))throw Object.assign(Error('深层链接的对象不属于该已发布模型版本，可能已归档或版本已切换。'),{code:'OBJECT_MODEL_MISMATCH'});
+    if(!matchModel(record.model,target.model))throw Object.assign(Error('深层链接的对象不属于该已发布本体版本，可能已归档或版本已切换。'),{code:'OBJECT_MODEL_MISMATCH'});
     setQuery({owner,modelIndex:index,kind:'objects',typeId:record.typeId,page:1,pageSize:20,search:''});
     setDeepLink({owner,status:'pending-open',objectId:record.objectId,record});
    }catch(error){if(active&&identity.current===owner&&!aborted(error))setDeepLink({owner,status:'error',objectId:initialObject.objectId,error:errorText(error)});}
@@ -149,7 +149,7 @@ export function SemanticDataExplorer({service,records,kernel,identityKey,onOpenD
    for(const objectId of [pathRequest.from,pathRequest.to]){
     const record=await service.object(objectId,undefined,abort.signal);
     if(!record)throw Object.assign(Error(`对象「${objectId}」不存在或当前身份不可读取。`),{code:'OBJECT_NOT_READABLE'});
-    if(!matchModel(record.model,selectedModel.model))throw Object.assign(Error(`对象「${objectId}」不属于当前选择的已发布模型版本。`),{code:'OBJECT_MODEL_MISMATCH'});
+    if(!matchModel(record.model,selectedModel.model))throw Object.assign(Error(`对象「${objectId}」不属于当前选择的已发布本体版本。`),{code:'OBJECT_MODEL_MISMATCH'});
    }
    const value=await service.paths({modelId:selectedModel.model.modelId,version:selectedModel.model.version,from:pathRequest.from,to:pathRequest.to,maxDepth:pathRequest.maxDepth,limit:pathRequest.limit,dataRevision:catalog?.dataRevision},abort.signal);
    if(active&&identity.current===owner)setPathResult({owner,key,from:pathRequest.from,to:pathRequest.to,value});
@@ -165,7 +165,7 @@ export function SemanticDataExplorer({service,records,kernel,identityKey,onOpenD
     try{
      const record=await kernel.model(selectedModel.model.modelId,selectedModel.model.version,undefined,abort.signal);
      if(!active||identity.current!==owner)return;
-     if(!record)throw Object.assign(Error('所选已发布模型版本不可读取，请重新读取目录。'),{code:'MODEL_NOT_FOUND'});
+     if(!record)throw Object.assign(Error('所选已发布本体版本不可读取，请重新读取目录。'),{code:'MODEL_NOT_FOUND'});
      const published=workbenchModelFromDefinition(record.definition);
      setLineage({owner,objectId:q.typeId,value:publishedObjectLineage(published,selectedModel.model.version,record.revision,q.typeId)});
     }catch(error){if(active&&identity.current===owner&&!aborted(error))setLineage({owner,objectId:q.typeId,error:errorText(error)});}
@@ -185,24 +185,24 @@ export function SemanticDataExplorer({service,records,kernel,identityKey,onOpenD
 
  const state=current?.status?.state,types=selectedModel?(q.kind==='objects'?selectedModel.objectTypes:selectedModel.relationTypes):[];
  const currentLabel=(item:SemanticCatalog['models'][number])=>isWorkspaceActive(item,markerDeclared)?(markerDeclared?' · 当前生效':' · 当前版本'):'';
- const modelSelect=<label>已发布模型／版本<select name="semantic-model" value={selectedIndex>=0?selectedIndex:''} onChange={event=>updateQuery({modelIndex:Number(event.target.value),typeId:''})}>{selectedIndex<0&&<option value="" disabled>请选择已发布模型</option>}{published.map((m,index)=><option key={m.model.modelId+'@'+m.model.version} value={index}>{m.model.modelId} · {m.model.version}{currentLabel(m)}</option>)}</select></label>;
+ const modelSelect=<label>已发布本体版本<select name="semantic-model" value={selectedIndex>=0?selectedIndex:''} onChange={event=>updateQuery({modelIndex:Number(event.target.value),typeId:''})}>{selectedIndex<0&&<option value="" disabled>请选择已发布本体版本</option>}{published.map((m,index)=><option key={m.model.modelId+'@'+m.model.version} value={index}>{m.model.modelId} · {m.model.version}{currentLabel(m)}</option>)}</select></label>;
  const page=visible?.page,record=visibleDetail?.value;
  const items=page?.items??[];
  const pathOptions=items.flatMap(item=>'objectId' in item?[{id:entryId(item),typeId:item.typeId,name:String(item.values.name??item.values.code??entryId(item))}]:[]);
  const fieldKeys=q.kind==='objects'?[...new Set((page?.items??[]).flatMap(item=>'objectId' in item?Object.keys(item.values as Record<string,unknown>):[]))].slice(0,3):[];
  return <section className="moo-semantic moo-data-workspace" data-testid="semantic-data-explorer" data-metaontoos-scroll>
-  <header className="moo-dc-page-head"><div><p className="moo-dc-eyebrow">数据中心 / 业务对象</p><h1>业务对象</h1><p className="moo-dc-description">按已发布模型查看业务对象与关系，追溯每项记录来自哪份数据；字段与历史数据均遵守当前权限。</p></div><Button size="sm" variant="outline" onClick={refresh}>重新读取</Button></header>
+  <header className="moo-dc-page-head"><div><p className="moo-dc-eyebrow">数据中心 / 业务对象</p><h1>业务对象</h1><p className="moo-dc-description">按已发布本体版本查看业务对象与关系，追溯每项记录来自哪份数据；字段与历史数据均遵守当前权限。</p></div><Button size="sm" variant="outline" onClick={refresh}>重新读取</Button></header>
   <p className="moo-semantic-storage" role="status">本体权威存储 · {state==='ready'?'已就绪':state==='unconfigured'?'未配置':state==='unavailable'?'暂不可用':current?.error?'读取失败':'正在检查'}</p>
   {deepLink?.owner===owner&&deepLink.status==='resolving'&&<p role="status" className="moo-semantic-storage">正在打开深层链接对象 {deepLink.objectId}…</p>}
   {deepLink?.owner===owner&&deepLink.status==='error'&&<p role="alert" className="moo-semantic-error">无法打开深层链接对象：{deepLink.error}</p>}
   {current?.error&&<p role="alert" className="moo-semantic-error">{current.error}</p>}
   {state==='unconfigured'&&<p>平台尚未配置本体权威存储，请联系管理员完成配置后重新读取。</p>}
   {state==='unavailable'&&<p>本体权威存储暂不可用，请稍后重新读取。</p>}
-  {state==='ready'&&!catalog&&!current?.error&&<p role="status">正在读取已发布模型…</p>}
-  {catalog&&published.length===0&&<p role="status">没有可读取的已发布模型。</p>}
+  {state==='ready'&&!catalog&&!current?.error&&<p role="status">正在读取已发布本体版本…</p>}
+  {catalog&&published.length===0&&<p role="status">没有可读取的已发布本体版本。</p>}
   {catalog&&published.length>0&&!selectedModel&&<>
    <div className="moo-semantic-controls">{modelSelect}</div>
-   <p role="status">当前工作区尚无已发布生效模型；请从已发布版本中明确选择要浏览的模型。</p>
+   <p role="status">当前工作区尚无已发布生效本体版本；请从已发布版本中明确选择要浏览的本体版本。</p>
   </>}
   {catalog&&selectedModel&&<>
    <div className="moo-semantic-controls">
@@ -211,7 +211,7 @@ export function SemanticDataExplorer({service,records,kernel,identityKey,onOpenD
     <label>每页<select name="semantic-page-size" value={q.pageSize} onChange={event=>updateQuery({pageSize:Number(event.target.value)})}>{[10,20,50].map(size=><option key={size} value={size}>{size}</option>)}</select></label>
    </div>
    <div className="moo-dc-type-tabs" role="group" aria-label="对象类型"><Button size="sm" variant={q.typeId===''?'primary':'ghost'} aria-pressed={q.typeId===''} onClick={()=>updateQuery({typeId:''})}>全部类型</Button>{types.map(t=><Button key={t.id} size="sm" variant={q.typeId===t.id?'primary':'ghost'} aria-pressed={q.typeId===t.id} onClick={()=>updateQuery({typeId:t.id})}>{t.id}</Button>)}</div>
-   {kernel&&q.typeId&&selectedModel&&<section className="moo-lineage moo-dc-panel" aria-label="属性来源映射"><h3>属性来源映射 · 列级血缘 <small>只读 · 内核已发布模型 {selectedModel.model.version}</small></h3>{currentLineage?.error&&<p role="alert" className="moo-semantic-error">{currentLineage.error}</p>}{!currentLineage&&<p role="status">正在读取已发布模型的来源映射…</p>}{currentLineage?.value&&<dl className="moo-mapping-facts">{currentLineage.value.properties.map(p=><React.Fragment key={p.propertyId}><dt>{p.name}<small> · {p.propertyId} · {p.type}</small></dt><dd>{p.sources.length?p.sources.map(s=>`${s.sourceName} · ${s.sourceEntity} · ${s.sourceField}`).join('；'):'无来源映射'}{p.measures.length?` · 度量：${p.measures.map(m=>`${m.name}(${m.aggregation})`).join('、')}`:''}</dd></React.Fragment>)}</dl>}</section>}
+   {kernel&&q.typeId&&selectedModel&&<section className="moo-lineage moo-dc-panel" aria-label="属性来源映射"><h3>属性来源映射 · 列级血缘 <small>只读 · 内核已发布本体版本 {selectedModel.model.version}</small></h3>{currentLineage?.error&&<p role="alert" className="moo-semantic-error">{currentLineage.error}</p>}{!currentLineage&&<p role="status">正在读取已发布本体的来源映射…</p>}{currentLineage?.value&&<dl className="moo-mapping-facts">{currentLineage.value.properties.map(p=><React.Fragment key={p.propertyId}><dt>{p.name}<small> · {p.propertyId} · {p.type}</small></dt><dd>{p.sources.length?p.sources.map(s=>`${s.sourceName} · ${s.sourceEntity} · ${s.sourceField}`).join('；'):'无来源映射'}{p.measures.length?` · 度量：${p.measures.map(m=>`${m.name}(${m.aggregation})`).join('、')}`:''}</dd></React.Fragment>)}</dl>}</section>}
    <form className="moo-dc-object-search" aria-label="搜索业务对象" onSubmit={event=>{event.preventDefault();updateQuery({search:terms.trim(),page:1});}}><span>搜索全部已发布记录</span><div className="moo-dc-object-search-row"><Input name="semantic-search" aria-label="搜索业务对象" placeholder="按编号、名称或字段值" maxLength={100} value={terms} onChange={event=>setTerms(event.target.value)}/><Button size="sm" variant="outline" type="submit">搜索</Button>{q.search&&<Button size="sm" variant="ghost" type="button" onClick={()=>{setTerms('');updateQuery({search:'',page:1});}}>清除</Button>}</div>{q.search&&<small>当前按「{q.search}」过滤全部记录</small>}</form>
    <p className="moo-semantic-revision">数据修订 {page?.dataRevision??catalog.dataRevision} · 授权修订 {page?.authorizationRevision??catalog.authorizationRevision}</p>
    {visible?.error&&<p role="alert" className="moo-semantic-error">{visible.error}。请重新读取以核对当前权限与数据修订。</p>}
@@ -228,7 +228,7 @@ export function SemanticDataExplorer({service,records,kernel,identityKey,onOpenD
    </div>}
    <section className="moo-semantic-paths moo-dc-panel" aria-label="路径查询">
     <h3>路径查询</h3>
-    <p className="moo-semantic-path-note">在已发布模型内查找两个业务对象之间的路径。服务端按当前权限逐节点核验，只返回完整可读路径；当前接口不按关系类型或方向过滤。</p>
+    <p className="moo-semantic-path-note">在已发布本体版本内查找两个业务对象之间的路径。服务端按当前权限逐节点核验，只返回完整可读路径；当前接口不按关系类型或方向过滤。</p>
     <form className="moo-semantic-path-form" aria-label="路径查询" onSubmit={queryPaths}>
      <label>起点对象<Input name="path-from" list="semantic-path-objects" aria-label="路径起点对象 ID" placeholder="从当前页选择或输入对象 ID" maxLength={128} value={pathFrom} onChange={event=>setPathFrom(event.target.value)}/></label>
      <label>终点对象<Input name="path-to" list="semantic-path-objects" aria-label="路径终点对象 ID" placeholder="从当前页选择或输入对象 ID" maxLength={128} value={pathTo} onChange={event=>setPathTo(event.target.value)}/></label>

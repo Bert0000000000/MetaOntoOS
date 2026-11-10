@@ -114,7 +114,7 @@ export class ModelWorkspaceSession {
  setKey(patch:Partial<ModelKey>){
   const e=this.snapshot.editor;if(!e||this.readonly)return;
   const key={modelId:patch.modelId??e.key.modelId,version:patch.version??e.key.version};
-  if(e.saved&&(key.modelId!==e.key.modelId||key.version!==e.key.version)){this.set({error:'已保存模型的标识和版本不能更换，请使用复制到新版本。'});return;}
+  if(e.saved&&(key.modelId!==e.key.modelId||key.version!==e.key.version)){this.set({error:'已保存本体版本的标识和版本不能更换，请使用复制到新版本。'});return;}
   this.cancelRead();this.set({editor:editorState(e.model,key,e.saved,e.historical),check:undefined,busy:undefined,error:undefined,notice:undefined});
  }
  /** A new version copies the whole workbench model (all partitions and extra sections). */
@@ -128,8 +128,8 @@ export class ModelWorkspaceSession {
   const abort=new AbortController();this.readAbort=abort;const token=this.task;this.set({busy:'read'});
   try{const result=await this.service.model(intent.key.modelId,intent.key.version,intent.revision,abort.signal);
    if(this.disposed||token!==this.task||abort.signal.aborted)return;
-   if(!result)throw Error('模型版本或指定修订不存在。');
-   if(!await modelRecord(result,intent.key,intent.revision))throw Error('模型标识、修订或定义摘要与请求不一致。');
+   if(!result)throw Error('本体版本或指定修订不存在。');
+   if(!await modelRecord(result,intent.key,intent.revision))throw Error('本体版本标识、修订或定义摘要与请求不一致。');
    if(this.disposed||token!==this.task||abort.signal.aborted)return;
    const model=normalizeOntologyModel(workbenchModelFromDefinition(result.definition));
    this.set({editor:{model,key:clone(intent.key),saved:clone(result),historical:intent.revision!==undefined,definition:clone(result.definition)}});
@@ -149,7 +149,7 @@ export class ModelWorkspaceSession {
    // Typed-core shaped input (headless callers and tests). The live model keeps the lossless
    // `sections` partitions, so a definition-shaped edit is read as its typed core only.
    const value2=value as ModelDefinition;
-   if(e?.saved&&(value2.modelId!==key.modelId||value2.version!==key.version)){this.set({error:'已保存模型的标识和版本不能更换，请使用复制到新版本。'});return;}
+   if(e?.saved&&(value2.modelId!==key.modelId||value2.version!==key.version)){this.set({error:'已保存本体版本的标识和版本不能更换，请使用复制到新版本。'});return;}
    key={modelId:value2.modelId??key.modelId,version:value2.version??key.version};
    model=normalizeOntologyModel(synthesizeWorkbenchModel(value2));
   }
@@ -175,7 +175,7 @@ export class ModelWorkspaceSession {
   const e=this.snapshot.editor;if(!e||this.readonly||this.snapshot.busy)return false;
   let payload:ModelDefinition;
   try{payload=payloadFor(e);}catch(error){this.set({error:modelError(error)});return false;}
-  if(!definition(payload)){this.set({error:'请填写有效的模型标识、版本及至少一个对象类型；属性、角色标识不能重复，角色基数须有效。'});return false;}
+  if(!definition(payload)){this.set({error:'请填写有效的本体标识、版本及至少一个对象类型；属性、角色标识不能重复，角色基数须有效。'});return false;}
   return this.send({operationId:crypto.randomUUID(),expectedRevision:e.saved?.revision??0,kind:'saveModel',payload});
  }
  async publish():Promise<boolean>{if(!this.canPublish)return false;const e=this.snapshot.editor!;return this.send({operationId:crypto.randomUUID(),expectedRevision:e.saved!.revision,kind:'publishModel',payload:{modelId:e.key.modelId,version:e.key.version}});}
@@ -208,11 +208,11 @@ export class ModelWorkspaceSession {
    if(this.disposed||this.snapshot.pending?.command!==p.command)return false;
    const expectedDigest=p.command.kind==='saveModel'?await canonicalModelDigest(p.command.payload):this.snapshot.editor?.saved?.digest;
    if(this.disposed||this.snapshot.pending?.command!==p.command)return false;
-   if(!result||!await modelRecord(result,key,p.receipt.revision)||result.digest!==expectedDigest||result.status!==(p.command.kind==='publishModel'?'published':'draft'))throw Error('已提交修订的模型标识、状态或摘要不一致。');
+   if(!result||!await modelRecord(result,key,p.receipt.revision)||result.digest!==expectedDigest||result.status!==(p.command.kind==='publishModel'?'published':'draft'))throw Error('已提交修订的本体版本标识、状态或摘要不一致。');
    if(this.disposed||this.snapshot.pending?.command!==p.command)return false;
    const latest=await this.service.model(key.modelId,key.version,undefined,abort.signal);
    if(this.disposed||this.snapshot.pending?.command!==p.command)return false;
-   if(!latest||!await modelRecord(latest,key)||latest.revision<result.revision||latest.revision===result.revision&&(latest.digest!==result.digest||latest.status!==result.status))throw Error('当前模型修订、状态或摘要读回未确认，请重试。');
+   if(!latest||!await modelRecord(latest,key)||latest.revision<result.revision||latest.revision===result.revision&&(latest.digest!==result.digest||latest.status!==result.status))throw Error('当前本体修订、状态或摘要读回未确认，请重试。');
    if(this.disposed||this.snapshot.pending?.command!==p.command)return false;
    const historical=latest.revision!==result.revision||latest.digest!==result.digest||latest.status!==result.status;
    const model=normalizeOntologyModel(workbenchModelFromDefinition(result.definition));

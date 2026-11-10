@@ -72,7 +72,7 @@ test('a failed kernel active-model read fails explicitly without the legacy fall
  const view=driver.mount(driver.DataAddWizard,{service,recognition,kernel:failing,onClose(){},onCompleted(){}});await view.flush();
  findDataElement(view.tree,e=>e.props['aria-label']==='选择数据文件').props.onChange({target:{files:[{name:'设备台账.xlsx',size:3,arrayBuffer:async()=>new Uint8Array([1,2,3]).buffer}]}});await view.flush();
  dataButton(view.tree,'预览内容').props.onClick();await view.flush();
- assert.match(dataText(view.tree),/无法读取本体内核模型目录/);
+ assert.match(dataText(view.tree),/无法读取本体内核版本目录/);
  assert.equal(registers.length,0,'a failed kernel read must not reach the legacy path');
  view.unmount();
 });

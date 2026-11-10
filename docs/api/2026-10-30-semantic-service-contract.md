@@ -48,21 +48,23 @@ x-metaontoos-account / x-identity / x-workspace / … → 422 CALLER_IDENTITY_FO
 
 ## 读接口
 
+> 术语：`modelId` / `ModelRecord` 是内核兼容实现名。产品语义以 [ADR 0020](../adr/0020-ontology-version-terminology.md) 为准：版本属于**本体版本**，`revision` 是内核**本体修订**；模型只是某个本体版本中的结构内容，本身没有版本。
+
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
 | GET | `/api/data/semantic/status` | 引擎状态：`{engine:'neo4j', state:'ready'\|'unavailable'\|'unconfigured'}` |
-| GET | `/api/data/semantic/catalog` | 已发布模型与类型目录，字段级权限已投影 |
+| GET | `/api/data/semantic/catalog` | 已发布本体版本与类型目录，字段级权限已投影 |
 | GET | `/api/data/semantic/objects` | 对象分页；`modelId`(必填)、`version`(必填)、`page`、`pageSize`(≤50)、`typeId`、`search`、`dataRevision` |
 | GET | `/api/data/semantic/relations` | 关系分页，参数同上 |
 | GET | `/api/data/semantic/objects/:id` | 单个对象；可选 `revision` |
 | GET | `/api/data/semantic/relations/:id` | 单个关系；可选 `revision` |
 | GET | `/api/data/semantic/paths` | 两个对象之间的多跳路径；`modelId`、`version`、`from`、`to` 必填，`maxDepth`(≤4，默认 3)、`limit`(≤20，默认 10)、`dataRevision` |
-| GET | `/api/ontology/kernel/models` | 模型目录；`page`、`pageSize`(≤50)、`dataRevision` |
-| GET | `/api/ontology/kernel/models/:modelId/versions/:version` | 单个模型版本；可选 `revision` |
+| GET | `/api/ontology/kernel/models` | 本体版本目录；`page`、`pageSize`(≤50)、`dataRevision` |
+| GET | `/api/ontology/kernel/models/:modelId/versions/:version` | 单个本体版本；可选 `revision` |
 | POST | `/api/ontology/kernel/models/:modelId/versions/:version/check` | 只读校验；body `{expectedRevision}` |
 | GET | `/api/ontology/kernel/operations/:id` | 读取幂等操作标记，`unknown` 后用它核对 |
 
-读接口只暴露**已发布且当前生效**的模型版本。草稿、未发布版本不在对外范围内。
+读接口只暴露**已发布且当前生效**的本体版本。草稿、未发布版本不在对外范围内。
 
 `GET /api/ontology/kernel/models` 的条目包含 `active`（该 `modelId` 的 active 指针是否指向此已发布修订）、`activeInModel`（同义显式字段）与 `workspaceActive`（`activeInModel` 且 `modelId` 等于绑定工作区）。`workspaceActive` 是加性字段；旧后端可省略，消费方此时回退原有 `active` 选择。单个目录最多一个 `workspaceActive === true`，且它必然同时 `active === true`。
 
@@ -82,7 +84,7 @@ x-metaontoos-account / x-identity / x-workspace / … → 422 CALLER_IDENTITY_FO
 每条路径是 `{objects:[...], relations:[...]}`，`objects[i]` 与 `objects[i+1]` 由 `relations[i]` 相连。
 
 - 深度按**关系**计；`maxDepth` 上限 4，`limit` 上限 20，搜索展开上限 2000 次。
-- 只搜索请求的**已发布模型版本**内的关系；其他版本的关系不参与。
+- 只搜索请求的**已发布本体版本**内的关系；其他版本的关系不参与。
 - **每个中间对象与关系都按单条读取的同一授权逐点校验**；返回的对象同样做字段掩码。
   任一中间节点或关系不可读，**整条路径被丢弃**——不返回"可读的那一段"，因为那会同时暴露
   该节点的存在与它在路径中的位置。调用方看到的是"没有可读路径"，不是"某处被拒绝"。
@@ -118,7 +120,7 @@ x-metaontoos-account / x-identity / x-workspace / … → 422 CALLER_IDENTITY_FO
 
 ### 模型回退（2026-11-05）
 
-- `activateModel` 把 active 指针切回一个**已发布**的模型版本，用于回退；它不新增模型修订、不修改历史定义，payload 为 `{ "modelId": "<id>", "version": "<已发布版本>" }`，`kind` 为 `"activateModel"`。
+- `activateModel` 把 active 指针切回一个**已发布**的本体版本，用于回退；它不新增模型修订、不修改历史定义，payload 为 `{ "modelId": "<id>", "version": "<已发布版本>" }`，`kind` 为 `"activateModel"`。
 - `expectedRevision` 固定的是**当前 active 模型记录**的修订号：不匹配返回 `conflict/REVISION_CONFLICT`（带 `actualRevision`），防止并发发布被回退静默覆盖。
 - 成功回执：`{state:'committed', operationId, receipt:{kind:'activateModel', entityId:modelId, revision:<目标版本已发布修订号>}}`。注意回执 `revision` 是**目标版本修订号**，不等于 `expectedRevision+1`。
 - 拒绝码：`MODEL_NOT_FOUND`（目标版本不存在）、`MODEL_NOT_PUBLISHED`（目标未发布）、`MODEL_NOT_ACTIVE`（当前无 active 记录）、`FORBIDDEN`（缺 `model:publish`）。
@@ -145,7 +147,7 @@ x-metaontoos-account / x-identity / x-workspace / … → 422 CALLER_IDENTITY_FO
 | --- | --- | --- | --- |
 | 403 | `FORBIDDEN` | 当前身份无该资源/字段权限 | 不要重试，联系管理员调整授权 |
 | 409 | `REVISION_CONFLICT` | `expectedRevision` 不匹配 | 重新读取后重试 |
-| 409 | `MODEL_NOT_ACTIVE` | 引用的模型版本未生效 | 重新读取发布状态 |
+| 409 | `MODEL_NOT_ACTIVE` | 引用的本体版本未生效 | 重新读取发布状态 |
 | 422 | `MODEL_NOT_PUBLISHED` | `activateModel` 的目标版本尚未发布 | 先发布该版本，或选择已发布版本回退 |
 | 413 | `SEMANTIC_RESPONSE_TOO_LARGE` | 读取结果超出上限 | 缩小 `pageSize` 或范围，不要重试原请求 |
 | 422 | 各自具体码 | 请求形状或语义不合法 | 修正请求，不要重试 |

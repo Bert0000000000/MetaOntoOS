@@ -45,6 +45,6 @@ export function LegacyReleaseArchive({releases}:{releases:{version:string;object
   <h3>{release.objectName||'对象'} v{release.version.replace(/^v/i,'')} <span className="moo-object-tag">{release.deleted?'归档删除版本':'归档只读'}</span></h3>
   <p>{release.publishedAt||'未记录发布时间'} · 生效范围：{release.scope||'未记录范围'}</p>
   <p>{release.note||'未记录变更说明'}</p>
-  <p className="moo-object-muted">对象级版本只读归档，不作为内核模型版本，也不提供发布或恢复操作。</p>
+  <p className="moo-object-muted">对象级版本只读归档，不作为内核本体版本，也不提供发布或恢复操作。</p>
  </article>)}</div>;
 }

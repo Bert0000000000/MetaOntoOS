@@ -33,9 +33,9 @@ test('missing active model, unreadable directory and invalid definitions fail wi
   const noActive={models:async()=>({...directory,items:[{...directory.items[0],active:false}]}),model:async()=>record};
   await assert.rejects(loadActiveKernelModel(noActive),/尚无已发布并激活的模型/);
   const unreadable={models:async()=>{throw Error('offline');},model:async()=>record};
-  await assert.rejects(loadActiveKernelModel(unreadable),/无法读取本体内核模型目录/);
+  await assert.rejects(loadActiveKernelModel(unreadable),/无法读取本体内核版本目录/);
   const missing={models:async()=>directory,model:async()=>null};
-  await assert.rejects(loadActiveKernelModel(missing),/当前版本不可用/);
+  await assert.rejects(loadActiveKernelModel(missing),/本体版本不可用/);
 });
 
 test('the explicit workspace marker wins over another per-model active entry',async()=>{
@@ -61,7 +61,7 @@ test('there is no legacy fallback path in the helper contract',async()=>{
   // legacy snapshot; the error message helper keeps the explicit Chinese text for the UI.
   const failing={models:async()=>{throw Object.assign(Error('内核不可用'),{code:'KERNEL_MODEL_UNAVAILABLE'});}};
   await assert.rejects(loadActiveKernelModel(failing),error=>{
-    assert.equal(activeKernelModelMessage(error),'无法读取本体内核模型目录，请稍后重试。');
+    assert.equal(activeKernelModelMessage(error),'无法读取本体内核版本目录，请稍后重试。');
     return true;
   });
 });

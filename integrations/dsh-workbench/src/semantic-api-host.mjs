@@ -221,7 +221,7 @@ export function createSemanticApiHandler({config,authorize,origin,timeoutMs=1500
    if(abort.signal.aborted)return;
    const detail=await read('/api/ontology/kernel/models/'+encodeURIComponent(selected.modelId)+'/versions/'+encodeURIComponent(selected.version));
    if(!detail)return finish(502,'本体数据服务响应无效。');
-   if(detail.status!==200)return finish([401,403,404].includes(detail.status)?detail.status:502,'active 模型版本不可读取。');
+   if(detail.status!==200)return finish([401,403,404].includes(detail.status)?detail.status:502,'active 本体版本不可读取。');
    if(!activeModelRecord(detail.value,workspaceId,selected))return finish(502,'本体数据服务响应与工作区模型不一致。');
    return detail.value;
   };

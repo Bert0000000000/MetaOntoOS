@@ -5,9 +5,9 @@ import {RelationTypeEditor} from './RelationTypeEditor';
 export function ModelDefinitionEditor({value,onChange,readonly,identityLocked}:{value:ModelDefinition;onChange:(v:ModelDefinition)=>void;readonly:boolean;identityLocked:boolean}){
  const change=(edit:(v:ModelDefinition)=>void)=>{if(readonly)return;const next=structuredClone(value);edit(next);onChange(next);};
  return <fieldset className="model-definition" disabled={readonly}>
-  <legend>模型定义</legend>
+  <legend>本体定义</legend>
   <div className="model-fields">
-   <label>模型标识<input name="model-id" maxLength={128} value={value.modelId} disabled={identityLocked} onChange={e=>change(v=>{v.modelId=e.target.value;})} placeholder="例如：供应模型"/></label>
+   <label>本体标识<input name="model-id" maxLength={128} value={value.modelId} disabled={identityLocked} onChange={e=>change(v=>{v.modelId=e.target.value;})} placeholder="例如：供应本体"/></label>
    <label>版本标识<input name="model-version" maxLength={128} value={value.version} disabled={identityLocked} onChange={e=>change(v=>{v.version=e.target.value;})} placeholder="例如：1"/></label>
   </div>
   <div className="model-section-heading"><h3>对象类型 <small>{value.objectTypes.length}</small></h3><button type="button" onClick={()=>change(v=>v.objectTypes.push({id:'',properties:[]}))}>添加对象类型</button></div>

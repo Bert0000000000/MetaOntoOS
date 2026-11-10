@@ -97,7 +97,7 @@ test('semantic object failures map to stable Chinese states without leaking back
  assert.match(chartObjectInstanceError({code:'SEMANTIC_UNCONFIGURED'}),/尚未配置/);
  assert.match(chartObjectInstanceError({code:'PERSONAL_ACCOUNT_FORBIDDEN',status:403}),/没有读取该对象实例的权限/);
  assert.match(chartObjectInstanceError({code:'OBJECT_DATA_BUSINESS_READ_REJECTED'}),/权限/);
- assert.match(chartObjectInstanceError({code:'MODEL_NOT_FOUND'}),/模型版本已变化/);
+ assert.match(chartObjectInstanceError({code:'MODEL_NOT_FOUND'}),/本体版本已变化/);
  assert.match(chartObjectInstanceError({status:503}),/暂不可用/);
  assert.match(chartObjectInstanceError(null),/读取失败/);
 });

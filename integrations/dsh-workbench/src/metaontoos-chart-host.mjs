@@ -166,8 +166,8 @@ export function registerMetaOntoOSCharts(ctx,{config,origin,bindings}){
      const data=await boundedJson(result.body,2*1024*1024,signal);await requireLive();
      const page=semanticPage(data);
      if(!page)return {status:'unavailable',message:'数据中心语义对象契约响应无效。',error:{code:'OBJECT_DATA_RESPONSE_INVALID'}};
-     if(page.model.modelId!==modelRef.modelId||page.model.version!==modelRef.version||page.model.digest!==modelRef.digest)return {status:'unavailable',message:'数据中心语义对象契约返回的模型版本与当前 active 模型不一致。',error:{code:'OBJECT_DATA_MODEL_MISMATCH'}};
-     return {status:page.total===0?'empty':'available',message:page.total===0?'数据中心语义对象契约：当前 active 模型版本下没有可读实例。':`数据中心语义对象契约：共 ${page.total} 条可读实例。`,instances:page};
+     if(page.model.modelId!==modelRef.modelId||page.model.version!==modelRef.version||page.model.digest!==modelRef.digest)return {status:'unavailable',message:'数据中心语义对象契约返回的本体版本与当前 active 模型不一致。',error:{code:'OBJECT_DATA_MODEL_MISMATCH'}};
+     return {status:page.total===0?'empty':'available',message:page.total===0?'数据中心语义对象契约：当前 active 本体版本下没有可读实例。':`数据中心语义对象契约：共 ${page.total} 条可读实例。`,instances:page};
     }catch(error){if(signal.aborted)throw error;return {status:'unavailable',message:'数据中心语义对象契约暂时不可用。',error:{code:'OBJECT_DATA_UNAVAILABLE'}};}
    };
    const values=[];for(const objectId of args.objectIds){

@@ -31,7 +31,7 @@ test('a declared workspaceActive:false never falls back to another active model'
  let reads=0;const value={...catalog,models:[otherCatalogModel]};
  const view=driver.mount(driver.SemanticDataExplorer,{service:service({catalog:async()=>value,objects:async()=>{reads++;return page();}})});await view.flush();
  assert.equal(reads,0,'nothing may be read until the user explicitly chooses a published model');
- assert.match(dataText(view.tree),/尚无已发布生效模型/);
+ assert.match(dataText(view.tree),/尚无已发布生效本体版本/);
  const select=findDataElement(view.tree,e=>e.props.name==='semantic-model');assert.equal(select.props.value,'');
  assert.equal(dataText(view.tree).includes('当前生效'),false);view.unmount();
 });
@@ -43,10 +43,10 @@ test('a legacy catalog without the marker field still defaults to its active ent
 test('data service workspace labels only the workspaceActive model as current',async()=>{
  const value={...catalog,models:[otherCatalogModel,workspaceCatalogModel]};
  const view=driver.mount(driver.DataServiceWorkspace,{service:service({catalog:async()=>value})});await view.flush();
- const text=dataText(view.tree);assert.match(text,/当前工作区生效模型：工作区模型 · 22/);assert.equal((text.match(/当前生效/g)??[]).length,1);view.unmount();
+ const text=dataText(view.tree);assert.match(text,/当前工作区生效本体版本：工作区模型 · 22/);assert.equal((text.match(/当前生效/g)??[]).length,1);view.unmount();
  const falseOnly={...catalog,models:[{...otherCatalogModel,workspaceActive:false}]};
  const empty=driver.mount(driver.DataServiceWorkspace,{service:service({catalog:async()=>falseOnly})});await empty.flush();
- assert.match(dataText(empty.tree),/当前工作区尚无生效的已发布模型/);assert.equal((dataText(empty.tree).match(/当前生效/g)??[]).length,0);empty.unmount();
+ assert.match(dataText(empty.tree),/当前工作区尚无生效的已发布本体/);assert.equal((dataText(empty.tree).match(/当前生效/g)??[]).length,0);empty.unmount();
 });
 test('relation detail exposes roles and fixed object revisions, and participant reads use the fixed revision',async()=>{
  const reads=[],view=driver.mount(driver.SemanticDataExplorer,{service:service({object:async(id,revision)=>{reads.push({id,revision});return item;}})});await view.flush();dataButton(view.tree,'关系').props.onClick();await view.flush();record(view,'relation-one').props.onClick();await view.flush();assert.match(dataText(view.tree),/supplier/);assert.match(dataText(view.tree),/固定修订 2/);record(view,'设备一').props.onClick();await view.flush();assert.deepEqual(reads.at(-1),{id:'设备一',revision:2});view.unmount();
@@ -65,7 +65,7 @@ test('service and identity changes clear visible records immediately and abort o
 });
 test('unconfigured, unavailable, empty and revision-conflict states remain actionable without fabricated results',async()=>{
  for(const state of ['unconfigured','unavailable']){let queried=false;const view=driver.mount(driver.SemanticDataExplorer,{service:service({status:async()=>({engine:'neo4j',state}),catalog:async()=>{queried=true;return catalog;}})});await view.flush();assert.match(dataText(view.tree),state==='unconfigured'?/未配置/:/不可用/);assert.ok(dataButton(view.tree,'重新读取'));assert.equal(queried,false);view.unmount();}
- const empty=driver.mount(driver.SemanticDataExplorer,{service:service({catalog:async()=>({...catalog,models:[]})})});await empty.flush();assert.match(dataText(empty.tree),/没有可读取的已发布模型/);empty.unmount();
+ const empty=driver.mount(driver.SemanticDataExplorer,{service:service({catalog:async()=>({...catalog,models:[]})})});await empty.flush();assert.match(dataText(empty.tree),/没有可读取的已发布本体版本/);empty.unmount();
  const failure=driver.mount(driver.SemanticDataExplorer,{service:service({objects:async()=>{throw Object.assign(Error('数据修订已变化'),{status:409,code:'SEMANTIC_REVISION_CHANGED'});}})});await failure.flush();assert.match(dataText(failure.tree),/SEMANTIC_REVISION_CHANGED/);assert.equal(dataText(failure.tree).includes('设备一'),false);assert.ok(dataButton(failure.tree,'重新读取'));failure.unmount();
 });
 test('formal data center retains files and adds semantic asset and actual query entry points',async()=>{
@@ -136,7 +136,7 @@ test('property lineage reads the selected kernel published model and keeps the r
  const view=driver.mount(driver.SemanticDataExplorer,{service:service(),kernel});await view.flush();
  dataButton(view.tree,'device').props.onClick();await view.flush();
  assert.deepEqual(reads,[{modelId:'supply',version:'1',revision:undefined}]);
- const text=dataText(view.tree);assert.match(text,/属性来源映射/);assert.match(text,/只读 · 内核已发布模型 1/);assert.match(text,/CRM/);assert.match(text,/rows · code/);assert.match(text,/金额合计\(sum\)/);
+ const text=dataText(view.tree);assert.match(text,/属性来源映射/);assert.match(text,/只读 · 内核已发布本体版本 1/);assert.match(text,/CRM/);assert.match(text,/rows · code/);assert.match(text,/金额合计\(sum\)/);
  view.unmount();
 });
 test('property lineage reports an archived object or denied model read instead of falling back to the legacy draft',async()=>{
@@ -162,7 +162,7 @@ test('a chart object deep link opens the verified published object and filters t
 test('a deep link whose object belongs to another published version is reported instead of guessed',async()=>{
  const view=driver.mount(driver.SemanticDataExplorer,{service:service({object:async()=>({...item,model:{...model,digest:'b'.repeat(64)}})}),initialObject:{objectId:'设备一',modelId:'supply',version:'1'}});
  await view.flush();
- assert.match(dataText(view.tree),/深层链接的对象不属于该已发布模型版本/);
+ assert.match(dataText(view.tree),/深层链接的对象不属于该已发布本体版本/);
  assert.match(dataText(view.tree),/无法打开深层链接对象/);
  view.unmount();
 });

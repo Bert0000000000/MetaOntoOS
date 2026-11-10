@@ -116,7 +116,7 @@ test('the landing directory gates the version read and then opens the single ker
  directory(view).props.onOpen({modelId:'供应模型',version:'1'});
  await view.flush();
  assert.equal(opened,false,'a gated model read must not satisfy workbench readiness');
- assert.match(dataText(view.tree),/正在读取模型定义/);
+ assert.match(dataText(view.tree),/正在读取本体定义/);
  openGate.resolve();await opening;
  assert.equal(session.snapshot.editor.model.working.objects[0].id,'产品');
  assert.equal(session.snapshot.editor.key.modelId,'供应模型');
@@ -169,7 +169,7 @@ test('an unknown command freezes the workbench, keeps input, and only reconcilin
   buttonStartingWith(view.tree,'保存草稿').props.onClick();
   await view.waitFor(tree=>!!dataButton(tree,'核对原操作'),{label:'unknown command reconciliation control'});
   assert.equal(buttonStartingWith(view.tree,'保存草稿').props.disabled,true);
-  assert.equal(buttonStartingWith(view.tree,'新建模型').props.disabled,true);
+  assert.equal(buttonStartingWith(view.tree,'新建本体版本').props.disabled,true);
   assert.match(dataText(view.tree),/提交结果尚未确认/);
   dataButton(view.tree,'核对原操作').props.onClick();
   await view.waitFor(tree=>/操作标记尚未确认/.test(dataText(tree))&&dataButton(tree,'核对原操作')?.props.disabled===false,{label:'missing operation reconciliation completed'});

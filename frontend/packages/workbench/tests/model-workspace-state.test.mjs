@@ -77,7 +77,7 @@ test('receipt revision readback that has since advanced stays historical and req
 
 test('regressed or substituted current readback keeps the confirmed receipt locked for recovery',async()=>{
  let written;const session=await open(await makeService({model:async(_id,_version,revision)=>saved(revision??1,'draft',written??definition),command:async c=>{written=c.payload;return{state:'committed',operationId:c.operationId,receipt:{kind:c.kind,entityId:c.payload.modelId,revision:2}};}}));
- await session.save();assert.ok(written);assert.equal(session.snapshot.pending?.phase,'committed');assert.equal(session.readonly,true);assert.match(session.snapshot.error,/当前模型/);
+ await session.save();assert.ok(written);assert.equal(session.snapshot.pending?.phase,'committed');assert.equal(session.readonly,true);assert.match(session.snapshot.error,/当前本体/);
 });
 
 test('known conflict/rejection keeps all user input and unlocks editing with readable business errors',async()=>{
