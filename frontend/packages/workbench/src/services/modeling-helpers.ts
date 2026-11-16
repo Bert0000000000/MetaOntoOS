@@ -12,7 +12,7 @@ export function normalizeOntologyModel(model:OntologyModel):OntologyModel{
   return {...model,working:working as OntologyModel['working']};
 }
 /** Imported simulated releases are never queryable as formal models. */
-export const formalReleases=(model:OntologyModel)=>model.releases.filter(r=>r.publication==='formal'&&r.simulated!==true&&r.importProvenance?.kind!=='browser-import');
+export const formalReleases=(model:OntologyModel)=>(model.releases??[]).filter(r=>r.publication==='formal'&&r.simulated!==true&&r.importProvenance?.kind!=='browser-import');
 export function modelDiff(before:unknown,after:unknown,path=''):ModelingDiff[]{
   if(JSON.stringify(before)===JSON.stringify(after)) return [];
   if(isRecord(before)&&isRecord(after)) return [...new Set([...Object.keys(before),...Object.keys(after)])].sort().flatMap(k=>modelDiff(before[k],after[k],path?`${path}.${k}`:k));

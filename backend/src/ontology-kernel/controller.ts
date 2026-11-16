@@ -70,6 +70,7 @@ export function semanticControllers(service:PlatformKernelService){
  @Controller('api/ontology/kernel')
  class OntologyKernelController {
   @Get('models') models(@Req() request:Request){const query=semanticRequest(request,'models') as ModelDirectoryQuery;return response(()=>service.models(request.identity,query));}
+  @Get('models/active') activeModel(@Req() request:Request){semanticRequest(request,'none');return response(()=>service.activeModel(request.identity));}
   @Post('models/:modelId/versions/:version/check') @HttpCode(200) checkModel(@Req() request:Request,@Param('modelId') modelId:string,@Param('version') version:string,@Body() input:unknown){semanticRequest(request,'none');const expected=modelCheckRevision(input);return response(()=>service.checkModel(request.identity,id(modelId),id(version),expected));}
   @Post('commands') @HttpCode(200) command(@Req() request:Request,@Body() input:unknown){semanticRequest(request,'none');const command=semanticCommand(input);return response(()=>service.command(request.identity,command));}
   @Get('models/:modelId/versions/:version') model(@Req() request:Request,@Param('modelId') modelId:string,@Param('version') version:string){const r=revision(request);return response(()=>service.model(request.identity,id(modelId),id(version),r));}

@@ -212,7 +212,7 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
   setBusy(true);setFormError('');
   try{
    const ok=await session.publishObjectRelease(object.id,objectVersion.trim(),objectNote);
-   if(ok){setObjectPublishOpen(false);setNotice(session.snapshot.notice||'对象版本已发布，并生成新的当前生效快照。');}
+   if(ok)setObjectPublishOpen(false);
    else setFormError(session.snapshot.error||'对象发布未完成。');
   }finally{setBusy(false);}
  }
@@ -227,6 +227,7 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
   setNotice('');
   if(!copyVersion){setNotice('请输入不同的有效新版本标识。');return;}
   session.copyVersion(copyVersion);
+  setNewVersionOpen(false);
  }
  const selected=objects.find(object=>object.id===effectiveSelectedId);
  const deletionDependencies=deleting?.kind==='object'?objectDependencies(model,deleting.object.id):deleting?.kind==='property'?propertyDependencies(model,effectiveSelectedId,deleting.property.id):deleting?.kind==='record'?recordDependencies(model,deleting.collection,deleting.id).map(item=>({name:item.name,message:item.message})):[];

@@ -59,6 +59,14 @@ test('a formal object release reads back as published rather than a draft',()=>{
   assert.equal(objectPublicationState(projected,'产品').status,'published');
 });
 
+test('projection tolerates a model without a release log',()=>{
+  const source=structuredClone(definition.sections.source);
+  delete source.releases;
+  const projected=workbenchModelFromDefinition({modelId:'供应模型',version:'2',objectTypes:[],relationTypes:[],sections:{source}});
+  assert.deepEqual(projected.releases,[]);
+  assert.equal(objectPublicationState(projected,'产品').status,'draft');
+});
+
 test('object release rejects a malformed object version before dispatch',async()=>{
   const draft=await record(2,'draft',definition),active=await record(3,'published',{...definition,version:'3'});
   let writes=0;

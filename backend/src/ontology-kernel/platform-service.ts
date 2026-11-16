@@ -2,7 +2,7 @@ import type {RuntimeConfig} from '../config.ts';
 import type {PersistedCurrentSessionEvidence} from '../identity/current-session.ts';
 import type {SemanticCatalog,SemanticPage,SemanticObject,SemanticRelation,SemanticQuery,SemanticStatus,SemanticPathQuery,SemanticPaths,SemanticPath} from '../../../frontend/packages/workbench/src/contracts/semantic-data.ts';
 import {DomainError} from '../ontology/domain.ts';
-import {KernelError,type AuthorizationRequest,type Command,type KernelStore,type KernelTransaction,type ModelDirectoryQuery,type ModelDirectory,type ModelCheck,type RecognitionAdoptionExecutor} from './contracts.ts';
+import {KernelError,type AuthorizationRequest,type Command,type KernelStore,type KernelTransaction,type ModelDirectoryQuery,type ModelDirectory,type ModelCheck,type ModelRecord,type RecognitionAdoptionExecutor} from './contracts.ts';
 import {identifier,revision,validateModel} from './validation.ts';
 import {PATH_LIMITS,findObjectPaths} from './path-query.ts';
 import {Neo4jKernelStore} from './neo4j/store.ts';
@@ -139,6 +139,10 @@ export class PlatformKernelService {
  object(identity:Identity,id:string,revision?:number){return this.run(identity,(lease,_store,kernel)=>kernel.readObject(lease,{workspaceId:lease.workspaceId,objectId:id,revision}));}
  relation(identity:Identity,id:string,revision?:number){return this.run(identity,(lease,_store,kernel)=>kernel.readRelation(lease,{workspaceId:lease.workspaceId,relationId:id,revision}));}
  model(identity:Identity,modelId:string,version:string,revision?:number){return this.run(identity,(lease,_store,kernel)=>kernel.readModel(lease,{workspaceId:lease.workspaceId,key:{modelId,version},revision}),'model:read');}
+ activeModel(identity:Identity):Promise<ModelRecord|null>{return this.run(identity,async(lease,store,kernel)=>{
+  const ref=await store.transaction(lease.workspaceId,false,tx=>tx.getActiveModel(this.config.workspaceId));
+  return ref?kernel.readModel(lease,{workspaceId:lease.workspaceId,key:{modelId:ref.modelId,version:ref.version}}):null;
+ },'model:read');}
  private async modelAccess(lease:AuthorizationLease,resourceId?:string){
   const decision=await lease.authorizer({workspaceId:lease.workspaceId,principalId:lease.principalId,action:'model:read',...(resourceId===undefined?{}:{resourceId})});
   if(decision.revision!==lease.authorizationRevision)throw new KernelError('AUTHORIZATION_CHANGED','Authorization changed');

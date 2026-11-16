@@ -33,6 +33,18 @@ test('model directory includes drafts and published current versions with stable
  await assert.rejects(empty.api.models(identity,{page:2}),{code:'SEMANTIC_PAGE_OUT_OF_RANGE'});assert.equal(f.writes(),0);
 });
 
+test('active model read follows the workspace active pointer and returns null when unpublished',async()=>{
+ const f=fixture([record('a','1'),record('a','2','published')],'a'),active=await f.api.activeModel(identity);
+ assert.equal(active.definition.version,'2');assert.ok(f.requests.every(request=>request.action==='model:read'));
+ const empty=fixture([record('a','1')],'a');assert.equal(await empty.api.activeModel(identity),null);
+});
+test('active model controller reads only the workspace bound model',async()=>{
+ const f=fixture([record('a','1'),record('a','2','published')],'a');
+ const {OntologyKernelController}=semanticControllers(f.api),controller:any=new OntologyKernelController();
+ const active=await controller.activeModel({url:'/api/ontology/kernel/models/active',headers:{},identity});
+ assert.equal(active.definition.version,'2');
+});
+
 test('directory separates the per-model active pointer from the bound workspace active model',async()=>{
  // Two model ids each have their own active pointer. Only the model id bound to the workspace is
  // the platform's current model; consumers must not infer that from directory ordering.

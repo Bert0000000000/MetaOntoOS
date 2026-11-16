@@ -134,8 +134,10 @@ export function restoreWorkbenchModel(definition: ModelDefinition): OntologyMode
 export function workbenchModelFromDefinition(definition: ModelDefinition): OntologyModel {
   const sections = (definition.sections ?? {}) as Record<string, unknown>;
   const source = sections.source;
-  if (source && typeof source === 'object' && !Array.isArray(source)) return normalizeOntologyModel(source as OntologyModel);
-  return normalizeOntologyModel(synthesizeWorkbenchModel(definition));
+  const model = source && typeof source === 'object' && !Array.isArray(source)
+    ? normalizeOntologyModel(source as OntologyModel)
+    : normalizeOntologyModel(synthesizeWorkbenchModel(definition));
+  return {...model,releases:Array.isArray(model.releases)?model.releases:[]};
 }
 
 /** The inverse direction only used as a fallback for kernel-origin models without sections. */
