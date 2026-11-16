@@ -278,6 +278,18 @@ test('an explicit archive hash mounts only the read-only archive and its back ac
   view.unmount();}finally{globalThis.window=previous;}
 });
 
+test('a clean draft exposes object release and the modal fixes the object identity',async()=>{
+ const api=await service(),session=new ModelWorkspaceSession(api);
+ await session.open({modelId:'供应模型',version:'1'});
+ const view=driver.mount(driver.OntologyWorkbenchEditor,{service:api,session,identityKey:'account-a'});
+ try{
+  await waitWorkbench(view);
+  const button=buttonStartingWith(view.tree,'发布对象版本');assert.ok(button);assert.equal(button.props.disabled,false);
+  button.props.onClick();await view.flush();
+  const text=dataText(view.tree);assert.match(text,/发布对象版本/);assert.match(text,/只发布当前对象的新版本/);assert.match(text,/历史快照与旧对象版本保持只读/);
+ }finally{view.unmount();session.dispose();}
+});
+
 test('without an archive element the archive hash cannot open a blank center',async()=>{
  const previous=globalThis.window;globalThis.window={location:{hash:'#ontology-archive'},addEventListener:()=>{},removeEventListener:()=>{}};
  try{const view=driver.mount(driver.OntologyCenterPage,{service:await service()});assert.equal(findDataElement(view.tree,e=>e.props['aria-label']==='既有建模只读归档')??undefined,undefined);assert.equal(findDataElement(view.tree,e=>e.props['aria-label']==='本体模型工作区容器').props.hidden,false);assert.equal(findDataElement(view.tree,e=>e.type==='button'&&dataText(e)==='既有建模'),null);view.unmount();}finally{globalThis.window=previous;}

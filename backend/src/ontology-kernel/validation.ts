@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-import {KernelError, type ModelDefinition,type ObjectInput,type ObjectRecord,type RelationInput,type RelationRecord} from './contracts.ts';
+import {KernelError, type ModelDefinition,type ObjectInput,type ObjectRecord,type PublishObjectReleasePayload,type RelationInput,type RelationRecord} from './contracts.ts';
 
 export function fail(code:string):never {throw new KernelError(code,'Semantic request rejected');}
 export function identifier(value:unknown):asserts value is string {
@@ -57,6 +57,50 @@ export function adoptionCandidates(value:unknown):{modelId:string;taskId:string;
     candidates.push({candidateId:item.candidateId,decision:item.decision,mode:item.mode,targetObjectId:item.targetObjectId,sources});
   }
   return {modelId,taskId,expectedModelRevision,candidates};
+}
+/**
+ * One object release is a closed payload: exactly one target object version is published, and the
+ * workbench-captured object projection travels with it. The server rejects unknown fields so a
+ * client cannot smuggle a second object change or overwrite the authoritative release metadata.
+ */
+export function publishObjectRelease(value:unknown):PublishObjectReleasePayload{
+  const code='INVALID_OBJECT_RELEASE';
+  const versionText=(candidate:unknown):candidate is string=>typeof candidate==='string'&&candidate.length<=32&&/^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*))?$/.test(candidate);
+  const optionalText=(candidate:unknown,max:number):string|undefined=>{
+    if(candidate===undefined)return undefined;
+    if(typeof candidate!=='string'||candidate.length>max||/[\u0000-\u001f\u007f]/u.test(candidate))fail(code);
+    return candidate;
+  };
+  shape(value,['modelId','objectId','version','source','release']);
+  identifier(value.modelId);identifier(value.objectId);
+  if(!versionText(value.version))fail(code);
+  shape(value.source,['modelId','version','revision']);
+  const source=value.source as Record<string,unknown>;
+  identifier(source.modelId);identifier(source.version);revision(source.revision);
+  if(source.modelId!==value.modelId)fail(code);
+  shape(value.release,['objectId','objectName','objectKey','version','note','scope','publication','snapshot']);
+  const release=value.release as Record<string,unknown>;
+  identifier(release.objectId);identifier(release.version);
+  if(release.objectId!==value.objectId||release.version!==value.version)fail(code);
+  if(release.publication!==undefined&&release.publication!=='formal')fail(code);
+  const objectName=release.objectName===undefined?undefined:(()=>{identifier(release.objectName);return release.objectName;})();
+  const objectKey=release.objectKey===undefined?undefined:(()=>{identifier(release.objectKey);return release.objectKey;})();
+  const note=optionalText(release.note,2000);
+  const scope=optionalText(release.scope,2000);
+  const snapshot=release.snapshot;
+  if(!snapshot||typeof snapshot!=='object'||Array.isArray(snapshot)||(Object.getPrototypeOf(snapshot)!==Object.prototype&&Object.getPrototypeOf(snapshot)!==null))fail(code);
+  try{canonicalDigest(snapshot);}catch{fail(code);}
+  if(Buffer.byteLength(JSON.stringify(snapshot))>256*1024)fail(code);
+  return {
+    modelId:value.modelId,objectId:value.objectId,version:value.version,
+    source:{modelId:source.modelId,version:source.version,revision:source.revision as number},
+    release:{
+      objectId:release.objectId,version:release.version,...(objectName===undefined?{}:{objectName}),
+      ...(objectKey===undefined?{}:{objectKey}),...(note===undefined?{}:{note}),...(scope===undefined?{}:{scope}),
+      ...(release.publication===undefined?{}:{publication:'formal' as const}),
+      snapshot:snapshot as Record<string,unknown>,
+    },
+  };
 }
 export function canonicalDigest(value:unknown):string {
   const seen=new Set<object>();

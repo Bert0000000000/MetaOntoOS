@@ -3,6 +3,7 @@ import type {OntologyKernelService,ModelDefinition,ModelRecord,ModelKey,ModelDir
 import {canonicalModelDigest,definition,identifier,commandResult,modelRecord,prepareModelCommand,record as isRecord} from '../../../services/model-contract-validation.ts';
 import {projectWorkbenchModel,synthesizeWorkbenchModel,workbenchModelFromDefinition} from '../../../services/ontology-workbench-projection.ts';
 import {normalizeOntologyModel} from '../../../services/modeling-helpers.ts';
+import {objectDraftSnapshot} from '../../../services/object-publication.ts';
 import {modelError} from './model-messages.ts';
 
 type Navigation={kind:'open';key:ModelKey;revision?:number}|{kind:'create';model:OntologyModel;key:ModelKey};
@@ -196,6 +197,29 @@ export class ModelWorkspaceSession {
   return this.send({operationId:crypto.randomUUID(),expectedRevision:e.saved?.revision??0,kind:'saveModel',payload});
  }
  async publish():Promise<boolean>{if(!this.canPublish)return false;const e=this.snapshot.editor!;return this.send({operationId:crypto.randomUUID(),expectedRevision:e.saved!.revision,kind:'publishModel',payload:{modelId:e.key.modelId,version:e.key.version}});}
+ /**
+  * Publish one object version from the saved draft and let the kernel derive the next whole-model
+  * snapshot. The draft must be clean so the server can prove no other object changed.
+  */
+ async publishObjectRelease(objectId:string,version:string,note=''):Promise<boolean>{
+  const e=this.snapshot.editor;
+  if(!e?.saved||e.saved.status!=='draft'||this.dirty||this.snapshot.pending||this.snapshot.busy){this.set({error:'请先保存当前草稿；对象发布要求工作区没有未保存输入。'});return false;}
+  if(!/^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*))?$/.test(version)||version.length>32){this.set({error:'对象版本须为 1.2 或 1.2.3 形式。'});return false;}
+  const object=e.model.working.objects.find(item=>item.id===objectId);
+  if(!object){this.set({error:'当前编辑会话中找不到要发布的对象。'});return false;}
+  if(!this.service.activeModel){this.set({error:'当前服务不支持读取当前生效快照。'});return false;}
+  try{
+   const active=await this.service.activeModel();
+   if(!active||active.definition.modelId!==e.key.modelId)throw Error('当前生效快照与编辑对象不一致，请刷新目录后重试。');
+   if(active.status!=='published')throw Error('当前生效快照不可用，请刷新目录后重试。');
+   const snapshot=objectDraftSnapshot(e.model,objectId) as unknown as Record<string,unknown>;
+   return this.send({operationId:crypto.randomUUID(),expectedRevision:active.revision,kind:'publishObjectRelease',payload:{
+    modelId:e.key.modelId,objectId,version,
+    source:{modelId:e.key.modelId,version:e.key.version,revision:e.saved.revision},
+    release:{objectId,version,...(object.name?{objectName:object.name}:{}),...(object.key?{objectKey:object.key}:{}),...(note.trim()?{note:note.trim()}:{}),publication:'formal',snapshot},
+   }});
+  }catch(error){this.set({error:modelError(error)});return false;}
+ }
  private async send(command:ModelCommand):Promise<boolean>{
   let frozen:ModelCommand;try{frozen=prepareModelCommand(command);}catch(error){this.set({error:modelError(error)});return false;}
   this.cancelRead();const abort=new AbortController();this.writeAbort=abort;
@@ -219,13 +243,21 @@ export class ModelWorkspaceSession {
  }
  async readCommitted():Promise<boolean>{
   const p=this.snapshot.pending;if(!p||p.phase!=='committed'||!p.receipt||this.snapshot.busy)return false;
-  const abort=new AbortController();this.writeAbort=abort;this.set({busy:'readback',error:undefined});const key=p.command.payload as ModelKey;
+  const abort=new AbortController();this.writeAbort=abort;this.set({busy:'readback',error:undefined});
   try{
+   let key:ModelKey;
+   if(p.command.kind==='publishObjectRelease'){
+    if(!this.service.activeModel)throw Error('当前服务不支持读取当前生效快照。');
+    const active=await this.service.activeModel(abort.signal);
+    if(!active)throw Error('对象版本已提交，但当前生效快照尚未可读。');
+    key={modelId:active.definition.modelId,version:active.definition.version};
+   }else key=p.command.payload as ModelKey;
    const result=await this.service.model(key.modelId,key.version,p.receipt.revision,abort.signal);
    if(this.disposed||this.snapshot.pending?.command!==p.command)return false;
-   const expectedDigest=p.command.kind==='saveModel'?await canonicalModelDigest(p.command.payload):this.snapshot.editor?.saved?.digest;
+   const expectedDigest=p.command.kind==='saveModel'?await canonicalModelDigest(p.command.payload):p.command.kind==='publishObjectRelease'?undefined:this.snapshot.editor?.saved?.digest;
    if(this.disposed||this.snapshot.pending?.command!==p.command)return false;
-   if(!result||!await modelRecord(result,key,p.receipt.revision)||result.digest!==expectedDigest||result.status!==(p.command.kind==='publishModel'?'published':'draft'))throw Error('已提交修订的本体版本标识、状态或摘要不一致。');
+   const expectedStatus=p.command.kind==='publishModel'||p.command.kind==='publishObjectRelease'?'published':'draft';
+   if(!result||!await modelRecord(result,key,p.receipt.revision)||(expectedDigest!==undefined&&result.digest!==expectedDigest)||result.status!==expectedStatus)throw Error('已提交修订的本体版本标识、状态或摘要不一致。');
    if(this.disposed||this.snapshot.pending?.command!==p.command)return false;
    const latest=await this.service.model(key.modelId,key.version,undefined,abort.signal);
    if(this.disposed||this.snapshot.pending?.command!==p.command)return false;
@@ -233,7 +265,7 @@ export class ModelWorkspaceSession {
    if(this.disposed||this.snapshot.pending?.command!==p.command)return false;
    const historical=latest.revision!==result.revision||latest.digest!==result.digest||latest.status!==result.status;
    const model=normalizeOntologyModel(workbenchModelFromDefinition(result.definition));
-   this.set({editor:{model,key:clone(key),saved:clone(result),historical,definition:clone(result.definition)},pending:undefined,busy:undefined,notice:historical?'提交修订已读回；当前版本已变化，此修订仅供历史查看，请读取当前版本继续。':'提交已确认并读回修订 '+result.revision+'。'});
+   this.set({editor:{model,key:clone(key),saved:clone(result),historical,definition:clone(result.definition)},pending:undefined,busy:undefined,notice:historical?'提交修订已读回；当前版本已变化，此修订仅供历史查看，请读取当前版本继续。':p.command.kind==='publishObjectRelease'?'对象版本已发布，并生成当前生效快照 '+key.version+'。':'提交已确认并读回修订 '+result.revision+'。'});
    void this.loadDirectory(1,true);
    return true;
   }catch(error){if(!this.disposed&&this.snapshot.pending?.command===p.command)this.set({busy:undefined,error:modelError(error),notice:'提交已确认，读回待恢复。请重新读取已提交修订，不要重新提交。'});return false;}

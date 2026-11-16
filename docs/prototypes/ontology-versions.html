@@ -1,0 +1,1434 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>对象版本与发布快照 · MetaOntoOS 产品原型</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f3f0e7;
+    --surface: #fffdf8;
+    --surface-2: #f8f4ea;
+    --surface-3: #f2ecdf;
+    --ink: #1d2a25;
+    --ink-soft: #40504a;
+    --muted: #737c74;
+    --line: #e4ddd0;
+    --line-strong: #d4cab8;
+    --teal: #0f5b4d;
+    --teal-deep: #0b3f36;
+    --teal-soft: #e8f2ed;
+    --gold: #a87832;
+    --gold-soft: #f8ecd8;
+    --green: #2c6a51;
+    --green-soft: #e9f4ee;
+    --red: #a34a3e;
+    --red-soft: #fbeeec;
+    --blue: #3b6b83;
+    --blue-soft: #eaf2f6;
+    --sidebar: #12211d;
+    --sidebar-2: #0c1815;
+    --sidebar-ink: #eee8db;
+    --sidebar-muted: #9eaaa2;
+    --radius: 14px;
+    --radius-sm: 9px;
+    --shadow: 0 1px 0 rgba(29, 42, 37, .03), 0 12px 32px rgba(29, 42, 37, .04);
+    --sans: "Inter", "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --serif: "Noto Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
+    --mono: "SFMono-Regular", "Cascadia Code", Consolas, "Liberation Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  html { min-width: 360px; scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
+  button, input, textarea, select { font: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; opacity: .48; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+  h1, h2, h3, h4, p { margin-top: 0; }
+  h1, h2, h3, h4 { line-height: 1.3; }
+  a { color: var(--teal); }
+  code { font-family: var(--mono); font-size: .92em; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  [hidden] { display: none !important; }
+
+  .app-shell { display: grid; grid-template-columns: 252px minmax(0, 1fr); min-height: 100vh; }
+  .sidebar {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; flex-direction: column; gap: 22px;
+    height: 100vh; padding: 22px 16px 18px;
+    color: var(--sidebar-ink);
+    background: radial-gradient(1200px 500px at -20% 0%, #1d3a31 0%, transparent 55%), linear-gradient(180deg, var(--sidebar), var(--sidebar-2));
+    border-right: 1px solid rgba(255, 255, 255, .05);
+  }
+  .brand { display: flex; align-items: center; gap: 11px; padding: 2px 6px 18px; border-bottom: 1px solid rgba(255, 255, 255, .08); }
+  .brand-mark {
+    display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0;
+    border: 1px solid rgba(218, 189, 137, .34); border-radius: 10px;
+    color: #e6c98f; background: rgba(218, 189, 137, .08);
+    font-family: var(--serif); font-size: 20px; line-height: 1;
+  }
+  .brand-text strong { display: block; font-family: var(--serif); font-size: 17px; font-weight: 600; letter-spacing: .2px; }
+  .brand-text span { display: block; margin-top: 3px; color: var(--sidebar-muted); font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; }
+  .side-group { display: flex; flex-direction: column; gap: 7px; }
+  .side-label { padding: 0 8px; color: #84948c; font-size: 10px; font-weight: 700; letter-spacing: 1.3px; text-transform: uppercase; }
+  .side-nav { display: flex; flex-direction: column; gap: 3px; }
+  .side-nav button {
+    display: flex; align-items: center; gap: 10px; width: 100%; min-height: 38px;
+    padding: 8px 10px; border: 1px solid transparent; border-radius: 9px;
+    color: #c9d2cc; background: transparent; text-align: left; font-size: 13px;
+    transition: background .15s, color .15s, border-color .15s;
+  }
+  .side-nav button:hover { color: #fff; background: rgba(255, 255, 255, .055); }
+  .side-nav button.active { color: #fff8ea; background: rgba(214, 185, 132, .12); border-color: rgba(214, 185, 132, .18); box-shadow: inset 3px 0 0 #c9a35b; }
+  .side-nav button .nav-icon { display: grid; place-items: center; width: 18px; height: 18px; color: #91a49a; font-size: 14px; }
+  .side-nav button.active .nav-icon { color: #e4c88e; }
+  .side-nav .nav-count { margin-left: auto; display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; color: #1c2a24; background: #d9bc83; font-size: 9px; font-weight: 800; }
+  .sidebar-card {
+    margin-top: auto; padding: 13px; border: 1px solid rgba(255, 255, 255, .08); border-radius: 11px;
+    background: rgba(255, 255, 255, .035);
+  }
+  .sidebar-card .eyebrow { color: #c7a96f; font-size: 9px; letter-spacing: 1.3px; }
+  .sidebar-card strong { display: block; margin: 5px 0 3px; font-size: 13px; font-weight: 600; }
+  .sidebar-card p { margin: 0; color: var(--sidebar-muted); font-size: 10px; line-height: 1.7; }
+  .sidebar-card code { color: #e9dfcd; background: rgba(255, 255, 255, .07); padding: 1px 4px; border-radius: 4px; }
+  .sidebar-foot { display: flex; justify-content: space-between; gap: 8px; padding: 0 4px; color: #7d8e85; font-size: 9px; letter-spacing: .4px; }
+
+  .main { min-width: 0; display: flex; flex-direction: column; }
+  .topbar {
+    position: sticky; top: 0; z-index: 15;
+    display: flex; align-items: center; justify-content: space-between; gap: 18px;
+    min-height: 62px; padding: 0 30px;
+    border-bottom: 1px solid rgba(212, 202, 184, .7);
+    background: rgba(243, 240, 231, .9); backdrop-filter: blur(12px);
+  }
+  .breadcrumb { display: flex; align-items: center; gap: 7px; min-width: 0; color: var(--muted); font-size: 11px; }
+  .breadcrumb strong { color: var(--ink-soft); font-weight: 600; }
+  .breadcrumb .sep { color: #b5ad9f; }
+  .topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px; min-height: 29px; padding: 4px 10px;
+    border: 1px solid var(--line); border-radius: 999px; color: var(--ink-soft); background: rgba(255, 253, 248, .7);
+    font-size: 10px; font-weight: 600; white-space: nowrap;
+  }
+  .pill .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px rgba(44, 106, 81, .12); }
+  .pill.button { cursor: pointer; }
+  .pill.button:hover { border-color: var(--line-strong); background: var(--surface); }
+  .content { width: 100%; max-width: 1560px; margin: 0 auto; padding: 28px 30px 56px; }
+
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 22px; }
+  .page-head > div:first-child { min-width: 0; }
+  .eyebrow { margin: 0 0 5px; color: var(--gold); font-size: 10px; font-weight: 800; letter-spacing: 1.7px; text-transform: uppercase; }
+  h1 { margin: 0 0 8px; font-family: var(--serif); font-size: clamp(27px, 3vw, 36px); font-weight: 600; letter-spacing: -.6px; }
+  .page-head p { max-width: 760px; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.75; }
+  .page-actions { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    min-height: 34px; padding: 6px 13px; border: 1px solid var(--line-strong); border-radius: 8px;
+    color: var(--ink); background: var(--surface); font-size: 11px; font-weight: 650; white-space: nowrap;
+    transition: background .15s, border-color .15s, transform .15s;
+  }
+  .btn:hover { border-color: #bdb19d; background: #fff; }
+  .btn:active { transform: translateY(1px); }
+  .btn.primary { border-color: var(--teal); color: #fff; background: var(--teal); }
+  .btn.primary:hover { background: var(--teal-deep); border-color: var(--teal-deep); }
+  .btn.ghost { background: transparent; }
+  .btn.ghost:hover { background: var(--surface); }
+  .btn.soft { border-color: transparent; background: var(--surface-2); }
+  .btn.soft:hover { background: var(--surface-3); }
+  .btn.small { min-height: 28px; padding: 4px 9px; font-size: 10px; border-radius: 7px; }
+  .btn.danger { color: var(--red); border-color: #e6c7c1; background: #fff; }
+  .btn.danger:hover { background: var(--red-soft); }
+  .icon-btn {
+    display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
+    border: 1px solid var(--line); border-radius: 8px; color: var(--muted); background: transparent; font-size: 17px;
+  }
+  .icon-btn:hover { color: var(--ink); background: var(--surface-2); }
+
+  .stat-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .stat {
+    min-width: 0; padding: 13px 15px; border: 1px solid var(--line); border-radius: 11px;
+    background: rgba(255, 253, 248, .66);
+  }
+  .stat span { display: block; color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: .9px; text-transform: uppercase; }
+  .stat strong { display: block; margin-top: 3px; font-family: var(--serif); font-size: 22px; font-weight: 600; letter-spacing: -.2px; }
+  .stat small { display: block; margin-top: 2px; color: var(--muted); font-size: 9px; }
+
+  .workspace-grid { display: grid; grid-template-columns: 260px minmax(0, 1fr) 292px; align-items: start; gap: 16px; }
+  .card { min-width: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+  .card.pad { padding: 18px; }
+  .card.soft { background: linear-gradient(180deg, #fffdf8, #faf6ed); }
+  .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .card-head h2, .card-head h3 { margin: 0; font-size: 13px; font-weight: 700; }
+  .card-head .muted { color: var(--muted); font-size: 10px; }
+  .card h3 { font-size: 13px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 10px; }
+  .mono { font-family: var(--mono); }
+  .divider { height: 1px; margin: 13px 0; background: var(--line); }
+
+  .object-rail { position: sticky; top: 78px; overflow: hidden; }
+  .rail-head { padding: 15px 14px 12px; border-bottom: 1px solid var(--line); }
+  .rail-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 9px; }
+  .rail-title strong { font-size: 12px; }
+  .rail-title span { color: var(--muted); font-size: 10px; }
+  .search { position: relative; }
+  .search input {
+    width: 100%; min-height: 33px; padding: 7px 10px 7px 30px;
+    border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--surface-2); font-size: 11px;
+  }
+  .search input::placeholder { color: #a39c8f; }
+  .search .search-icon { position: absolute; top: 8px; left: 10px; color: #8d938c; font-size: 13px; }
+  .object-list { display: flex; flex-direction: column; gap: 3px; max-height: calc(100vh - 250px); padding: 8px; overflow: auto; }
+  .object-item {
+    display: flex; align-items: center; gap: 9px; width: 100%; min-width: 0;
+    padding: 8px 9px; border: 1px solid transparent; border-radius: 9px;
+    color: var(--ink-soft); background: transparent; text-align: left;
+  }
+  .object-item:hover { background: var(--surface-2); }
+  .object-item.active { border-color: #cbdcd3; color: var(--teal-deep); background: var(--teal-soft); }
+  .object-avatar {
+    display: grid; place-items: center; width: 28px; height: 28px; flex-shrink: 0;
+    border: 1px solid #e0d8c9; border-radius: 8px; color: #7e786c; background: #fffdf7;
+    font-family: var(--serif); font-size: 12px;
+  }
+  .object-item.active .object-avatar { border-color: #bcd6c8; color: var(--teal); background: #fff; }
+  .object-item-main { min-width: 0; flex: 1; }
+  .object-item-main strong { display: block; overflow: hidden; font-size: 12px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+  .object-item-main small { display: block; margin-top: 1px; overflow: hidden; color: var(--muted); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+  .object-item .draft-dot { width: 6px; height: 6px; flex-shrink: 0; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 3px var(--gold-soft); }
+  .rail-foot { padding: 10px 13px 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 9px; line-height: 1.6; }
+  .empty-inline { padding: 22px 14px; color: var(--muted); font-size: 11px; text-align: center; }
+
+  .object-main { overflow: hidden; }
+  .object-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; padding: 20px 22px 17px; border-bottom: 1px solid var(--line); }
+  .object-head > div:first-child { min-width: 0; }
+  .object-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .object-title-row h2 { margin: 0; font-family: var(--serif); font-size: 27px; font-weight: 600; letter-spacing: -.4px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px;
+    border: 1px solid var(--line); border-radius: 999px; color: var(--muted); background: var(--surface-2);
+    font-size: 9px; font-weight: 700; line-height: 1.45; white-space: nowrap;
+  }
+  .badge.current { border-color: #c9e0d3; color: var(--green); background: var(--green-soft); }
+  .badge.draft { border-color: #ead4ad; color: #855812; background: var(--gold-soft); }
+  .badge.baseline { border-color: #d9c9a6; color: #7d622c; background: #f7eedb; }
+  .badge.neutral { color: var(--ink-soft); background: #f5f2ea; }
+  .badge.info { border-color: #c9dce6; color: var(--blue); background: var(--blue-soft); }
+  .object-code { margin: 7px 0 0; color: var(--muted); font-size: 10px; }
+  .object-code code { color: var(--ink-soft); }
+  .object-desc { max-width: 620px; margin: 8px 0 0; color: var(--ink-soft); font-size: 12px; line-height: 1.7; }
+  .object-meta-line { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; color: var(--muted); font-size: 9px; }
+  .object-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; padding-top: 3px; }
+
+  .tabs { display: flex; gap: 2px; padding: 0 16px; overflow-x: auto; border-bottom: 1px solid var(--line); background: rgba(250, 247, 239, .55); }
+  .tab {
+    flex-shrink: 0; padding: 11px 10px 10px; border: 0; border-bottom: 2px solid transparent;
+    color: var(--muted); background: transparent; font-size: 11px; font-weight: 600; white-space: nowrap;
+  }
+  .tab:hover { color: var(--ink); }
+  .tab.active { color: var(--teal); border-bottom-color: var(--teal); }
+  .tab .tab-count { margin-left: 4px; color: #9b9487; font-weight: 500; }
+  .object-body { padding: 19px 22px 24px; }
+
+  .overview-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 13px; }
+  .overview-grid .card { padding: 16px; box-shadow: none; }
+  .overview-grid .card h3 { margin-bottom: 8px; }
+  .tag-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 11px; }
+  .tag { padding: 2px 7px; border: 1px solid var(--line); border-radius: 5px; color: var(--muted); background: var(--surface-2); font-size: 9px; }
+  .big-version { margin: 2px 0 2px; font-family: var(--serif); font-size: 34px; font-weight: 600; letter-spacing: -1px; }
+  .version-state-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }
+  .kv { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 10px; }
+  .kv:first-of-type { border-top: 0; }
+  .kv span { color: var(--muted); }
+  .kv strong { font-weight: 650; text-align: right; }
+  .consumer-line { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 10px; }
+  .consumer-line:first-of-type { border-top: 0; }
+  .consumer-icon { display: grid; place-items: center; width: 23px; height: 23px; flex-shrink: 0; border-radius: 6px; color: var(--teal); background: var(--teal-soft); font-size: 10px; font-weight: 700; }
+  .consumer-line strong { font-size: 10px; font-weight: 650; }
+  .consumer-line span { margin-left: auto; color: var(--muted); font-size: 9px; }
+  .change-line { display: flex; gap: 8px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 10px; }
+  .change-line:first-of-type { border-top: 0; }
+  .change-line .change-kind { flex-shrink: 0; width: 15px; color: var(--gold); font-weight: 800; }
+  .change-line strong { display: block; font-size: 10px; font-weight: 650; }
+  .change-line small { display: block; margin-top: 1px; color: var(--muted); font-size: 9px; line-height: 1.5; }
+
+  .draft-banner {
+    display: flex; align-items: flex-start; gap: 13px; margin-bottom: 16px; padding: 15px 16px;
+    border: 1px solid #ead4ad; border-radius: 12px; background: linear-gradient(100deg, #fffaf0, #fbf2df);
+  }
+  .draft-banner .draft-symbol {
+    display: grid; place-items: center; width: 30px; height: 30px; flex-shrink: 0;
+    border-radius: 8px; color: #80530f; background: #f4dfb9; font-family: var(--serif); font-size: 16px; font-weight: 700;
+  }
+  .draft-banner > div:nth-child(2) { min-width: 0; flex: 1; }
+  .draft-banner h3 { margin: 5px 0 3px; font-size: 13px; }
+  .draft-banner p { margin: 0; color: #7c6a4e; font-size: 10px; line-height: 1.65; }
+  .draft-actions { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 3px; }
+  .empty-banner { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; padding: 14px 16px; border: 1px solid #cfe3d7; border-radius: 12px; background: var(--green-soft); }
+  .empty-banner .check-symbol { display: grid; place-items: center; width: 27px; height: 27px; flex-shrink: 0; border-radius: 50%; color: #fff; background: var(--green); font-size: 12px; font-weight: 800; }
+  .empty-banner > div:nth-child(2) { flex: 1; min-width: 0; }
+  .empty-banner strong { display: block; font-size: 11px; }
+  .empty-banner p { margin: 2px 0 0; color: #557462; font-size: 10px; }
+  .version-timeline { position: relative; margin: 0; padding: 0; list-style: none; }
+  .version-timeline::before { position: absolute; top: 7px; bottom: 9px; left: 7px; width: 1px; background: var(--line-strong); content: ""; }
+  .version-row { position: relative; display: flex; gap: 15px; padding: 0 0 17px; }
+  .version-row:last-child { padding-bottom: 0; }
+  .version-marker { position: relative; z-index: 1; width: 15px; height: 15px; flex-shrink: 0; margin-top: 6px; border: 3px solid var(--surface); border-radius: 50%; background: #b7b0a3; box-shadow: 0 0 0 1px var(--line-strong); }
+  .version-row.current .version-marker { background: var(--teal); box-shadow: 0 0 0 1px var(--teal); }
+  .version-row.baseline .version-marker { background: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+  .version-card { flex: 1; min-width: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: #fffdf9; }
+  .version-row.current .version-card { border-color: #c8ddd1; background: #fbfefb; }
+  .version-card-head { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+  .version-card-head strong { font-family: var(--serif); font-size: 17px; font-weight: 600; }
+  .version-date { margin-left: auto; color: var(--muted); font-size: 9px; white-space: nowrap; }
+  .version-author { color: var(--muted); font-size: 9px; }
+  .version-note { margin: 7px 0 4px; color: var(--ink-soft); font-size: 11px; line-height: 1.65; }
+  .version-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; color: var(--muted); font-size: 9px; }
+  .version-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; }
+  .link-button { padding: 0; border: 0; color: var(--teal); background: transparent; font-size: 9px; font-weight: 650; text-decoration: underline; text-underline-offset: 2px; }
+  .link-button:hover { color: var(--teal-deep); }
+
+  .data-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+  .data-table { width: 100%; border-collapse: collapse; font-size: 10px; }
+  .data-table th { padding: 9px 11px; border-bottom: 1px solid var(--line); color: var(--muted); background: var(--surface-2); font-size: 9px; font-weight: 700; letter-spacing: .3px; text-align: left; white-space: nowrap; }
+  .data-table td { padding: 10px 11px; border-bottom: 1px solid #eee8dc; vertical-align: middle; }
+  .data-table tr:last-child td { border-bottom: 0; }
+  .data-table tbody tr:hover { background: #fdfaf3; }
+  .data-table .name-cell { display: flex; align-items: center; gap: 8px; min-width: 150px; }
+  .data-table .name-cell strong { display: block; font-size: 10px; font-weight: 650; }
+  .data-table .name-cell small { display: block; margin-top: 1px; color: var(--muted); font-size: 8px; }
+  .data-table .row-actions { display: flex; justify-content: flex-end; gap: 5px; white-space: nowrap; }
+  .table-note { margin: 9px 2px 0; color: var(--muted); font-size: 9px; line-height: 1.65; }
+  .status-dot { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .status-dot::before { width: 5px; height: 5px; border-radius: 50%; background: currentColor; content: ""; }
+  .status-dot.green { color: var(--green); }
+  .status-dot.gold { color: var(--gold); }
+  .status-dot.muted { color: var(--muted); }
+
+  .context-column { position: sticky; top: 78px; display: flex; flex-direction: column; gap: 12px; }
+  .context-column .card { padding: 15px; box-shadow: none; }
+  .context-column h3 { margin-bottom: 9px; }
+  .rule-item { display: flex; gap: 9px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 10px; }
+  .rule-item:first-of-type { border-top: 0; padding-top: 0; }
+  .rule-icon { display: grid; place-items: center; width: 20px; height: 20px; flex-shrink: 0; border-radius: 5px; color: var(--teal); background: var(--teal-soft); font-size: 9px; font-weight: 800; }
+  .rule-item strong { display: block; font-size: 10px; font-weight: 650; }
+  .rule-item p { margin: 2px 0 0; color: var(--muted); font-size: 9px; line-height: 1.55; }
+  .snapshot-mini { padding: 11px; border: 1px solid #cbdcd3; border-radius: 9px; background: var(--teal-soft); }
+  .snapshot-mini .snapshot-mini-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
+  .snapshot-mini strong { font-family: var(--serif); font-size: 16px; font-weight: 600; }
+  .snapshot-mini p { margin: 0; color: #507263; font-size: 9px; line-height: 1.55; }
+  .snapshot-mini code { display: block; margin: 7px 0 8px; color: #3f5f51; font-size: 8px; overflow-wrap: anywhere; }
+  .migration-note { padding: 10px 11px; border: 1px dashed #ddcfb3; border-radius: 9px; color: #796a4f; background: #fbf6ea; font-size: 9px; line-height: 1.65; }
+
+  .release-layout { display: grid; grid-template-columns: minmax(0, 1fr) 318px; align-items: start; gap: 14px; }
+  .snapshot-list { display: flex; flex-direction: column; gap: 9px; }
+  .snapshot-card {
+    display: block; width: 100%; padding: 15px 16px; border: 1px solid var(--line); border-radius: 11px;
+    color: var(--ink); background: var(--surface); text-align: left; box-shadow: none;
+  }
+  .snapshot-card:hover { border-color: #c4b9a6; background: #fff; }
+  .snapshot-card.active { border-color: #a9c9b8; background: linear-gradient(100deg, #fbfefb, #f1f8f3); box-shadow: inset 3px 0 0 var(--teal); }
+  .snapshot-card-top { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+  .snapshot-card-top strong { font-family: var(--serif); font-size: 18px; font-weight: 600; }
+  .snapshot-card-top .time { margin-left: auto; color: var(--muted); font-size: 9px; }
+  .snapshot-trigger { margin: 6px 0 7px; color: var(--ink-soft); font-size: 10px; }
+  .snapshot-trigger strong { font-weight: 650; }
+  .snapshot-card-stats { display: flex; flex-wrap: wrap; gap: 6px 12px; color: var(--muted); font-size: 9px; }
+  .snapshot-card code { display: block; margin-top: 8px; color: #7e786c; font-size: 8px; overflow-wrap: anywhere; }
+  .side-stack { display: flex; flex-direction: column; gap: 12px; }
+  .side-stack .card { padding: 15px; box-shadow: none; }
+  .review-list { margin: 0; padding: 0; list-style: none; }
+  .review-list li { position: relative; padding: 7px 0 7px 18px; border-top: 1px solid var(--line); color: var(--ink-soft); font-size: 10px; line-height: 1.6; }
+  .review-list li:first-child { border-top: 0; padding-top: 0; }
+  .review-list li::before { position: absolute; top: 12px; left: 1px; color: var(--gold); content: "?"; font-weight: 800; }
+  .review-list li:first-child::before { top: 7px; }
+  .step-list { margin: 0; padding-left: 19px; }
+  .step-list li { padding: 6px 0; border-top: 1px solid var(--line); color: var(--ink-soft); font-size: 10px; line-height: 1.65; }
+  .step-list li:first-child { border-top: 0; padding-top: 0; }
+  .step-list li::marker { color: var(--gold); font-weight: 800; }
+
+  .snapshot-hero { display: grid; grid-template-columns: 1.4fr 1fr 1fr .8fr; gap: 10px; margin-bottom: 14px; }
+  .snapshot-hero .hero-cell { min-width: 0; padding: 13px 15px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255, 253, 248, .72); }
+  .snapshot-hero span { display: block; color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; }
+  .snapshot-hero strong { display: block; margin-top: 4px; font-size: 12px; font-weight: 650; overflow-wrap: anywhere; }
+  .snapshot-hero code { display: block; margin-top: 4px; color: var(--ink-soft); font-size: 9px; overflow-wrap: anywhere; }
+  .snapshot-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; align-items: start; gap: 14px; }
+  .snapshot-grid .card { padding: 16px; box-shadow: none; }
+  .check-list { margin: 0; padding: 0; list-style: none; }
+  .check-list li { display: flex; align-items: flex-start; gap: 8px; padding: 7px 0; border-top: 1px solid var(--line); color: var(--ink-soft); font-size: 10px; line-height: 1.55; }
+  .check-list li:first-child { border-top: 0; padding-top: 0; }
+  .check-mark { display: grid; place-items: center; width: 17px; height: 17px; flex-shrink: 0; margin-top: 1px; border-radius: 50%; color: #fff; background: var(--green); font-size: 9px; font-weight: 800; }
+  .consumer-card { display: flex; align-items: center; gap: 9px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 10px; }
+  .consumer-card:first-of-type { border-top: 0; padding-top: 0; }
+  .consumer-card .consumer-icon { width: 25px; height: 25px; }
+  .consumer-card strong { display: block; font-size: 10px; }
+  .consumer-card small { display: block; color: var(--muted); font-size: 8px; }
+  .consumer-card .status-dot { margin-left: auto; font-size: 9px; }
+  .diff-card { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); }
+  .diff-card h3 { margin-bottom: 4px; }
+  .diff-line { display: flex; align-items: baseline; gap: 8px; padding: 5px 0; border-top: 1px solid #e8e0d1; font-size: 10px; }
+  .diff-line:first-of-type { border-top: 0; }
+  .diff-line .diff-op { width: 12px; color: var(--green); font-weight: 800; }
+  .diff-line .diff-op.remove { color: var(--red); }
+  .diff-line .diff-op.change { color: var(--gold); }
+  .baseline-callout { display: flex; gap: 10px; margin-top: 12px; padding: 12px 14px; border: 1px dashed #d8c8a8; border-radius: 10px; color: #76674f; background: #fbf5e8; font-size: 10px; line-height: 1.65; }
+  .baseline-callout strong { display: block; color: #5f5039; font-size: 10px; }
+  .baseline-callout .seal { display: grid; place-items: center; width: 26px; height: 26px; flex-shrink: 0; border: 1px solid #d8c8a8; border-radius: 50%; color: #8a6b31; font-family: var(--serif); font-size: 12px; }
+
+  .footer-note { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--line); color: #8c8579; font-size: 9px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+
+  .modal-backdrop { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 22px; background: rgba(15, 28, 23, .48); backdrop-filter: blur(2px); }
+  .modal { width: min(680px, 100%); max-height: calc(100vh - 44px); overflow: auto; border: 1px solid #ded4c3; border-radius: 16px; background: var(--surface); box-shadow: 0 28px 80px rgba(12, 24, 19, .24); }
+  .modal.wide { width: min(760px, 100%); }
+  .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 20px 22px 15px; border-bottom: 1px solid var(--line); }
+  .modal-head h2 { margin: 0 0 4px; font-family: var(--serif); font-size: 23px; font-weight: 600; letter-spacing: -.3px; }
+  .modal-head p { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.65; }
+  .modal-body { padding: 18px 22px; }
+  .modal-foot { display: flex; align-items: center; justify-content: flex-end; gap: 7px; padding: 14px 22px 18px; border-top: 1px solid var(--line); background: #fdfaf3; }
+  .modal-foot .hint { margin-right: auto; color: var(--muted); font-size: 9px; }
+  .publish-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .field { margin-bottom: 13px; }
+  .field label, .field-label { display: block; margin-bottom: 5px; color: var(--ink-soft); font-size: 10px; font-weight: 650; }
+  .field input, .field textarea, .field select, .readonly {
+    width: 100%; min-height: 36px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 8px;
+    color: var(--ink); background: #fffdf9; font-size: 11px;
+  }
+  .field textarea { min-height: 70px; resize: vertical; line-height: 1.6; }
+  .field input:focus, .field textarea:focus, .field select:focus { border-color: var(--teal); outline: 0; box-shadow: 0 0 0 3px rgba(15, 91, 77, .1); }
+  .field small { display: block; margin-top: 4px; color: var(--muted); font-size: 9px; }
+  .readonly { display: flex; align-items: center; color: var(--ink-soft); background: var(--surface-2); }
+  .checklist { padding: 13px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); }
+  .check-row { display: flex; align-items: flex-start; gap: 9px; padding: 7px 0; border-top: 1px solid #e9e1d3; font-size: 10px; line-height: 1.5; }
+  .check-row:first-child { border-top: 0; padding-top: 0; }
+  .check-row:last-child { padding-bottom: 0; }
+  .check-row .check { display: grid; place-items: center; width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px; border-radius: 50%; color: #fff; background: var(--green); font-size: 8px; font-weight: 800; }
+  .check-row .check.gold { color: #6d4c13; background: #ecd3a5; }
+  .check-row .check.arrow { color: var(--teal); background: var(--teal-soft); }
+  .check-row .check-label { width: 70px; flex-shrink: 0; color: var(--muted); }
+  .check-row strong { font-weight: 650; }
+  .confirm-row { display: flex; align-items: flex-start; gap: 8px; margin-top: 13px; color: var(--ink-soft); font-size: 10px; line-height: 1.55; }
+  .confirm-row input { margin-top: 2px; accent-color: var(--teal); }
+  .error { min-height: 16px; margin: 8px 0 0; color: var(--red); font-size: 10px; }
+  .diff-list { margin: 0; padding: 0; list-style: none; }
+  .diff-list li { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 11px; }
+  .diff-list li:first-child { border-top: 0; padding-top: 0; }
+  .diff-badge { display: grid; place-items: center; width: 21px; height: 21px; flex-shrink: 0; border-radius: 6px; color: var(--green); background: var(--green-soft); font-size: 12px; font-weight: 800; }
+  .diff-badge.change { color: var(--gold); background: var(--gold-soft); }
+  .diff-list strong { display: block; font-size: 11px; }
+  .diff-list small { display: block; margin-top: 2px; color: var(--muted); font-size: 9px; line-height: 1.5; }
+  .help-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .help-card { padding: 13px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); }
+  .help-card h3 { margin-bottom: 5px; font-size: 11px; }
+  .help-card p, .help-card li { color: var(--ink-soft); font-size: 10px; line-height: 1.65; }
+  .help-card p { margin: 0; }
+  .help-card ul { margin: 0; padding-left: 16px; }
+  .help-card li { margin: 3px 0; }
+  .help-note { margin: 13px 0 0; padding: 10px 12px; border: 1px dashed #d9c9a8; border-radius: 8px; color: #77684e; background: #fbf5e8; font-size: 10px; line-height: 1.65; }
+
+  .toast {
+    position: fixed; right: 24px; bottom: 24px; z-index: 120;
+    display: flex; align-items: flex-start; gap: 9px; max-width: min(430px, calc(100vw - 32px));
+    padding: 12px 14px; border: 1px solid #bcd6c8; border-radius: 11px;
+    color: #244d3b; background: #f3fbf6; box-shadow: 0 16px 44px rgba(15, 40, 31, .18);
+    font-size: 10px; line-height: 1.55;
+  }
+  .toast .toast-check { display: grid; place-items: center; width: 18px; height: 18px; flex-shrink: 0; border-radius: 50%; color: #fff; background: var(--green); font-size: 9px; font-weight: 800; }
+  .toast button { margin-left: auto; border: 0; color: #6b8a7b; background: transparent; font-size: 14px; line-height: 1; }
+  .toast button:hover { color: var(--ink); }
+
+  @media (max-width: 1280px) {
+    .workspace-grid { grid-template-columns: 238px minmax(0, 1fr); }
+    .context-column { grid-column: 1 / -1; position: static; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .context-column .card { height: 100%; }
+  }
+  @media (max-width: 1040px) {
+    .stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .release-layout, .snapshot-grid { grid-template-columns: 1fr; }
+    .side-stack { display: grid; grid-template-columns: 1fr 1fr; }
+    .snapshot-hero { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 840px) {
+    .app-shell { grid-template-columns: 1fr; }
+    .sidebar { position: static; height: auto; padding: 14px 14px 12px; gap: 12px; min-width: 0; }
+    .side-group, .side-nav { min-width: 0; max-width: 100%; }
+    .brand { padding-bottom: 11px; }
+    .side-nav { flex-direction: row; overflow-x: auto; padding-bottom: 2px; }
+    .side-nav button { width: auto; min-width: max-content; }
+    .side-nav button .nav-count { display: none; }
+    .sidebar-card, .sidebar-foot { display: none; }
+    .topbar { padding: 0 16px; min-height: 54px; }
+    .topbar .breadcrumb { display: block; max-width: 44vw; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .topbar-actions .pill { display: none; }
+    .topbar-actions .btn { padding: 5px 8px; }
+    .content { padding: 20px 16px 44px; }
+    .page-head { align-items: flex-start; flex-direction: column; gap: 12px; }
+    .page-actions { justify-content: flex-start; }
+    .workspace-grid { grid-template-columns: 1fr; }
+    .object-rail, .context-column { position: static; }
+    .object-list { max-height: 230px; }
+    .context-column, .side-stack { display: grid; grid-template-columns: 1fr; }
+    .overview-grid, .help-grid { grid-template-columns: 1fr; }
+    .object-head { flex-direction: column; gap: 12px; }
+    .object-actions { justify-content: flex-start; }
+    .object-body { padding: 16px; }
+    .tabs { padding: 0 10px; }
+    .snapshot-hero { grid-template-columns: 1fr; }
+    .snapshot-card-top .time { margin-left: 0; }
+    .publish-grid { grid-template-columns: 1fr; }
+    .modal-backdrop { padding: 10px; align-items: flex-end; }
+    .modal { max-height: calc(100vh - 20px); border-radius: 16px 16px 0 0; }
+  }
+  @media (max-width: 540px) {
+    .stat-strip { grid-template-columns: 1fr 1fr; }
+    .topbar .breadcrumb { max-width: 52vw; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; display: block; }
+    .object-title-row h2 { font-size: 23px; }
+    .version-date { width: 100%; margin-left: 0; }
+    .draft-banner { flex-wrap: wrap; }
+    .draft-actions { width: 100%; padding-left: 43px; }
+    .empty-banner { flex-wrap: wrap; }
+    .empty-banner .btn { margin-left: 39px; }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" aria-label="本体中心导航">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">M</div>
+      <div class="brand-text">
+        <strong>MetaOntoOS</strong>
+        <span>Ontology Center</span>
+      </div>
+    </div>
+
+    <div class="side-group">
+      <div class="side-label">本体中心</div>
+      <nav class="side-nav" id="side-nav" aria-label="本体中心功能"></nav>
+    </div>
+
+    <div class="sidebar-card">
+      <div class="eyebrow">当前工作区</div>
+      <strong>企业业务本体</strong>
+      <p>本体标识 <code>local-ontology</code><br>当前生效快照 <code id="side-snapshot">#23</code></p>
+    </div>
+    <div class="sidebar-foot"><span>原型 · 示例数据</span><span>C 方案</span></div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="breadcrumb" id="breadcrumb"></div>
+      <div class="topbar-actions">
+        <button class="pill button" data-action="help" title="查看原型说明"><span class="dot"></span>当前快照 <span id="top-snapshot">#23</span></button>
+        <button class="btn ghost small" data-action="reset">重置演示</button>
+        <button class="btn ghost small" data-action="help">原型说明</button>
+      </div>
+    </header>
+    <main class="content" id="app"></main>
+  </div>
+</div>
+
+<div id="modal-root"></div>
+<div id="toast-root"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  const ONTOLOGY = {
+    name: '企业业务本体',
+    id: 'local-ontology',
+    workspace: '本地开发工作区'
+  };
+
+  const CONSUMERS = [
+    { name: '数据中心', detail: '4 个映射', icon: '数' },
+    { name: '应用中心', detail: '2 个流程', icon: '应' },
+    { name: 'AI 中心', detail: '1 个工具', icon: 'AI' }
+  ];
+
+  function makeObjects() {
+    return [
+      {
+        id: 'partner',
+        name: '业务伙伴',
+        code: 'partner',
+        icon: '业',
+        description: '中性的跨行业业务描述，不限定首个业务场景。',
+        current: '1.2',
+        counts: { attributes: 6, relations: 1, actions: 1, bindings: 3, rules: 2 },
+        consumers: [
+          { name: '数据中心', detail: '1 个映射', icon: '数' },
+          { name: '应用中心', detail: '1 个流程', icon: '应' },
+          { name: 'AI 中心', detail: '1 个工具', icon: 'AI' }
+        ],
+        draft: [
+          { kind: 'add', type: '属性', name: '统一社会信用代码', detail: 'string · 必填 · 唯一', summary: '新增统一社会信用代码' },
+          { kind: 'change', type: '关系', name: '供应商 → 业务伙伴', detail: '基数 1:N → N:M', summary: '调整供应商关系基数' },
+          { kind: 'change', type: '动作', name: '维护业务伙伴', detail: '核对要求增加“统一社会信用代码非空”', summary: '更新动作核对要求' }
+        ],
+        versions: [
+          { version: '1.2', publishedAt: '2026-11-14 10:32', author: '王敏', note: '新增统一社会信用代码；调整供应商关系基数', snapshot: 23, current: true },
+          { version: '1.1', publishedAt: '2026-10-29 16:18', author: '王敏', note: '补充来源绑定与取值规则', snapshot: 22 },
+          { version: '1.0', publishedAt: '2026-10-16 09:00', author: '迁移工具', note: '迁移基线：来自旧整模型 v22 的当前内容', snapshot: 21, baseline: true }
+        ]
+      },
+      {
+        id: 'material',
+        name: '物料',
+        code: 'material',
+        icon: '物',
+        description: '物料主数据，覆盖采购、库存与生产共用的物料定义。',
+        current: '2.0',
+        counts: { attributes: 9, relations: 2, actions: 1, bindings: 2, rules: 1 },
+        consumers: [
+          { name: '数据中心', detail: '1 个映射', icon: '数' },
+          { name: '应用中心', detail: '1 个流程', icon: '应' },
+          { name: 'AI 中心', detail: '0 个工具', icon: 'AI' }
+        ],
+        draft: [],
+        versions: [
+          { version: '2.0', publishedAt: '2026-11-05 14:20', author: '李哲', note: '新增批次、有效期与保质期属性', snapshot: 22, current: true },
+          { version: '1.0', publishedAt: '2026-10-16 09:00', author: '迁移工具', note: '迁移基线：来自旧整模型 v22 的当前内容', snapshot: 21, baseline: true }
+        ]
+      },
+      {
+        id: 'supplier',
+        name: '供应商',
+        code: 'supplier',
+        icon: '供',
+        description: '供应商准入、联系人角色与来源系统映射。',
+        current: '1.4',
+        counts: { attributes: 7, relations: 1, actions: 1, bindings: 2, rules: 2 },
+        consumers: [
+          { name: '数据中心', detail: '1 个映射', icon: '数' },
+          { name: '应用中心', detail: '1 个流程', icon: '应' },
+          { name: 'AI 中心', detail: '0 个工具', icon: 'AI' }
+        ],
+        draft: [],
+        versions: [
+          { version: '1.4', publishedAt: '2026-11-08 17:40', author: '周宁', note: '补充准入状态与联系人角色', snapshot: 22, current: true },
+          { version: '1.0', publishedAt: '2026-10-16 09:00', author: '迁移工具', note: '迁移基线：来自旧整模型 v22 的当前内容', snapshot: 21, baseline: true }
+        ]
+      },
+      {
+        id: 'purchase_order',
+        name: '采购订单',
+        code: 'purchase_order',
+        icon: '采',
+        description: '采购订单主体与订单行、审批及来源记录。',
+        current: '3.1',
+        counts: { attributes: 12, relations: 3, actions: 2, bindings: 2, rules: 3 },
+        consumers: [
+          { name: '数据中心', detail: '1 个映射', icon: '数' },
+          { name: '应用中心', detail: '0 个流程', icon: '应' },
+          { name: 'AI 中心', detail: '0 个工具', icon: 'AI' }
+        ],
+        draft: [],
+        versions: [
+          { version: '3.1', publishedAt: '2026-11-02 11:05', author: '王敏', note: '调整订单行金额口径', snapshot: 22, current: true },
+          { version: '3.0', publishedAt: '2026-10-16 09:00', author: '迁移工具', note: '迁移基线：来自旧整模型 v22 的当前内容', snapshot: 21, baseline: true }
+        ]
+      },
+      {
+        id: 'purchase_order_line',
+        name: '采购订单明细',
+        code: 'purchase_order_line',
+        icon: '行',
+        description: '采购订单行项目，随采购订单定义一起消费。',
+        current: '1.0',
+        counts: { attributes: 6, relations: 1, actions: 0, bindings: 1, rules: 1 },
+        consumers: [
+          { name: '数据中心', detail: '1 个映射', icon: '数' },
+          { name: '应用中心', detail: '0 个流程', icon: '应' },
+          { name: 'AI 中心', detail: '0 个工具', icon: 'AI' }
+        ],
+        draft: [],
+        versions: [
+          { version: '1.0', publishedAt: '2026-10-16 09:00', author: '迁移工具', note: '迁移基线：来自旧整模型 v22 的当前内容', snapshot: 21, current: true, baseline: true }
+        ]
+      },
+      {
+        id: 'goods_receipt',
+        name: '入库单',
+        code: 'goods_receipt',
+        icon: '入',
+        description: '到货与入库结果，关联质检与库存变动。',
+        current: '1.1',
+        counts: { attributes: 8, relations: 2, actions: 1, bindings: 2, rules: 1 },
+        consumers: [
+          { name: '数据中心', detail: '1 个映射', icon: '数' },
+          { name: '应用中心', detail: '0 个流程', icon: '应' },
+          { name: 'AI 中心', detail: '0 个工具', icon: 'AI' }
+        ],
+        draft: [],
+        versions: [
+          { version: '1.1', publishedAt: '2026-11-06 09:45', author: '李哲', note: '补充质检结果关联', snapshot: 22, current: true },
+          { version: '1.0', publishedAt: '2026-10-16 09:00', author: '迁移工具', note: '迁移基线：来自旧整模型 v22 的当前内容', snapshot: 21, baseline: true }
+        ]
+      },
+      {
+        id: 'inventory',
+        name: '库存',
+        code: 'inventory',
+        icon: '库',
+        description: '按仓库与货位的库存数量与可用状态。',
+        current: '1.0',
+        counts: { attributes: 5, relations: 1, actions: 0, bindings: 1, rules: 1 },
+        consumers: [
+          { name: '数据中心', detail: '1 个映射', icon: '数' },
+          { name: '应用中心', detail: '0 个流程', icon: '应' },
+          { name: 'AI 中心', detail: '0 个工具', icon: 'AI' }
+        ],
+        draft: [],
+        versions: [
+          { version: '1.0', publishedAt: '2026-10-16 09:00', author: '迁移工具', note: '迁移基线：来自旧整模型 v22 的当前内容', snapshot: 21, current: true, baseline: true }
+        ]
+      },
+      {
+        id: 'warehouse',
+        name: '仓库',
+        code: 'warehouse',
+        icon: '仓',
+        description: '仓库与货位组织，支撑库存与入库定位。',
+        current: '1.0',
+        counts: { attributes: 4, relations: 0, actions: 0, bindings: 1, rules: 0 },
+        consumers: [
+          { name: '数据中心', detail: '0 个映射', icon: '数' },
+          { name: '应用中心', detail: '0 个流程', icon: '应' },
+          { name: 'AI 中心', detail: '0 个工具', icon: 'AI' }
+        ],
+        draft: [],
+        versions: [
+          { version: '1.0', publishedAt: '2026-10-16 09:00', author: '迁移工具', note: '迁移基线：来自旧整模型 v22 的当前内容', snapshot: 21, current: true, baseline: true }
+        ]
+      }
+    ];
+  }
+
+  function makeSnapshots() {
+    return [
+      {
+        id: 23,
+        active: true,
+        createdAt: '2026-11-14 10:32',
+        trigger: '业务伙伴 v1.2',
+        triggerObject: 'partner',
+        digest: '8f3a9c2e7b41d6a0c5e8f2b7d41c9a63f6b8e1d4a7c2f9e0b3d6a8c5e2f7b41d',
+        kernelRevision: 41,
+        versions: { partner: '1.2', material: '2.0', supplier: '1.4', purchase_order: '3.1', purchase_order_line: '1.0', goods_receipt: '1.1', inventory: '1.0', warehouse: '1.0' }
+      },
+      {
+        id: 22,
+        active: false,
+        createdAt: '2026-11-08 17:40',
+        trigger: '供应商 v1.4',
+        triggerObject: 'supplier',
+        digest: '5c7d1e9a3b62f084d1a6c8e4b7f2a9d3e5c1b8f6a4d2e7c9b3f1a8d6e4c2b7f0',
+        kernelRevision: 38,
+        versions: { partner: '1.1', material: '2.0', supplier: '1.4', purchase_order: '3.1', purchase_order_line: '1.0', goods_receipt: '1.1', inventory: '1.0', warehouse: '1.0' }
+      },
+      {
+        id: 21,
+        active: false,
+        createdAt: '2026-10-16 09:00',
+        trigger: '迁移基线',
+        triggerObject: null,
+        digest: 'b21e7f4c9a3d6082e5b1c7f9a4d2e8b6c3f0a7d5e2b9c4f1a8d6e3b0c7f5a2d9',
+        kernelRevision: 31,
+        baseline: true,
+        versions: { partner: '1.0', material: '1.0', supplier: '1.0', purchase_order: '3.0', purchase_order_line: '1.0', goods_receipt: '1.0', inventory: '1.0', warehouse: '1.0' }
+      }
+    ];
+  }
+
+  function createInitialState() {
+    return {
+      ontology: { ...ONTOLOGY },
+      objects: makeObjects(),
+      snapshots: makeSnapshots(),
+      ui: {
+        view: 'object',
+        selected: 'partner',
+        tab: 'overview',
+        releaseTab: 'snapshots',
+        query: '',
+        modal: null,
+        snapshotId: 23,
+        toast: null
+      }
+    };
+  }
+
+  let state = createInitialState();
+  let toastTimer = null;
+
+  function getObject(id) {
+    return state.objects.find(function (item) { return item.id === id; });
+  }
+  function activeSnapshot() {
+    return state.snapshots.find(function (item) { return item.active; }) || state.snapshots[0];
+  }
+  function getSnapshot(id) {
+    return state.snapshots.find(function (item) { return item.id === id; });
+  }
+  function objectVersion(obj, version) {
+    return obj.versions.find(function (item) { return item.version === version; });
+  }
+  function displayVersion(version) {
+    return version ? 'v' + version : '';
+  }
+  function shortDigest(digest) {
+    return digest.slice(0, 12) + '…' + digest.slice(-4);
+  }
+  function pad(value) {
+    return String(value).padStart(2, '0');
+  }
+  function nowLabel() {
+    var date = new Date();
+    return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) + ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes());
+  }
+  function normalizeVersion(value) {
+    var raw = String(value || '').trim().replace(/^v/i, '');
+    if (!/^\d+\.\d+(\.\d+)?$/.test(raw)) return null;
+    return raw;
+  }
+  function nextVersion(obj) {
+    var parts = obj.versions.map(function (item) { return item.version.split('.').map(Number); });
+    var major = Math.max.apply(null, parts.map(function (part) { return part[0]; }));
+    var minors = parts.filter(function (part) { return part[0] === major; }).map(function (part) { return part[1] || 0; });
+    var minor = Math.max.apply(null, minors) + 1;
+    return major + '.' + minor;
+  }
+  function makeDigest(seed) {
+    var hash = 2166136261;
+    var text = String(seed);
+    for (var index = 0; index < text.length; index += 1) {
+      hash ^= text.charCodeAt(index);
+      hash = Math.imul(hash, 16777619);
+    }
+    var out = '';
+    var value = hash >>> 0;
+    for (var i = 0; i < 16; i += 1) {
+      value = Math.imul(value ^ (value >>> 13), 1274126177);
+      out += (value >>> 0).toString(16).padStart(8, '0');
+    }
+    return out.slice(0, 64);
+  }
+  function esc(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function showToast(message) {
+    if (toastTimer) clearTimeout(toastTimer);
+    state.ui.toast = message;
+    renderToast();
+    toastTimer = setTimeout(function () {
+      state.ui.toast = null;
+      renderToast();
+    }, 5200);
+  }
+  function renderToast() {
+    var root = document.getElementById('toast-root');
+    if (!state.ui.toast) {
+      root.innerHTML = '';
+      return;
+    }
+    root.innerHTML = '<div class="toast" role="status" aria-live="polite"><span class="toast-check">✓</span><span>' + esc(state.ui.toast) + '</span><button type="button" data-action="dismiss-toast" aria-label="关闭提示">×</button></div>';
+  }
+
+  function sidebarTemplate() {
+    var active = state.ui.view === 'object' || state.ui.view === 'objects' ? 'objects' : 'releases';
+    var draftCount = state.objects.filter(function (obj) { return obj.draft.length > 0; }).length;
+    var items = [
+      { id: 'objects', label: '对象目录', icon: '◇' },
+      { id: 'graph', label: '本体图谱', icon: '⌘' },
+      { id: 'semantics', label: '语义与口径', icon: '≡' },
+      { id: 'actions', label: '动作与编排', icon: '↗' },
+      { id: 'bindings', label: '数据源绑定', icon: '⇄' },
+      { id: 'releases', label: '版本与发布', icon: '◷', count: draftCount }
+    ];
+    return items.map(function (item) {
+      var isActive = item.id === active;
+      var count = item.count ? '<span class="nav-count">' + item.count + '</span>' : '';
+      return '<button type="button" class="' + (isActive ? 'active' : '') + '" data-action="' + (item.id === 'releases' ? 'nav-releases' : item.id === 'objects' ? 'nav-objects' : 'stub') + '" data-label="' + esc(item.label) + '"><span class="nav-icon" aria-hidden="true">' + item.icon + '</span><span>' + esc(item.label) + '</span>' + count + '</button>';
+    }).join('');
+  }
+
+  function breadcrumbTemplate() {
+    if (state.ui.view === 'snapshot') {
+      var snap = getSnapshot(state.ui.snapshotId) || activeSnapshot();
+      return '<span>本体中心</span><span class="sep">/</span><span>版本与发布</span><span class="sep">/</span><strong>快照 #' + snap.id + '</strong>';
+    }
+    if (state.ui.view === 'releases') {
+      return '<span>本体中心</span><span class="sep">/</span><strong>版本与发布</strong>';
+    }
+    var obj = getObject(state.ui.selected) || state.objects[0];
+    return '<span>本体中心</span><span class="sep">/</span><span>对象目录</span><span class="sep">/</span><strong>' + esc(obj.name) + '</strong>';
+  }
+
+  function pageHeadTemplate(eyebrow, title, description, actions) {
+    return '<section class="page-head"><div><p class="eyebrow">' + esc(eyebrow) + '</p><h1>' + esc(title) + '</h1><p>' + description + '</p></div><div class="page-actions">' + (actions || '') + '</div></section>';
+  }
+
+  function statTemplate(label, value, note) {
+    return '<div class="stat"><span>' + esc(label) + '</span><strong>' + value + '</strong><small>' + esc(note || '') + '</small></div>';
+  }
+
+  function renderObjectRail() {
+    var query = state.ui.query.trim().toLowerCase();
+    var objects = state.objects.filter(function (obj) {
+      if (!query) return true;
+      return (obj.name + ' ' + obj.code).toLowerCase().indexOf(query) >= 0;
+    });
+    var rows = objects.map(function (obj) {
+      var isSelected = obj.id === state.ui.selected;
+      return '<button type="button" class="object-item ' + (isSelected ? 'active' : '') + '" data-action="select-object" data-id="' + obj.id + '" aria-pressed="' + isSelected + '">' +
+        '<span class="object-avatar" aria-hidden="true">' + esc(obj.icon) + '</span>' +
+        '<span class="object-item-main"><strong>' + esc(obj.name) + '</strong><small>' + esc(obj.code) + ' · v' + esc(obj.current) + '</small></span>' +
+        (obj.draft.length ? '<span class="draft-dot" title="有未发布草稿"></span>' : '') +
+        '</button>';
+    }).join('');
+    return '<aside class="object-rail card" aria-label="对象目录">' +
+      '<div class="rail-head"><div class="rail-title"><strong>对象目录</strong><span>' + state.objects.length + ' 个对象</span></div>' +
+      '<div class="search"><span class="search-icon" aria-hidden="true">⌕</span><input id="object-search" value="' + esc(state.ui.query) + '" placeholder="搜索对象名称或标识" aria-label="搜索对象"></div></div>' +
+      '<div class="object-list">' + (rows || '<div class="empty-inline">没有匹配的对象</div>') + '</div>' +
+      '<div class="rail-foot">目录只显示当前本体 <code>' + esc(state.ontology.id) + '</code> 的对象；对象版本独立发布。</div>' +
+      '</aside>';
+  }
+
+  function tabsTemplate(obj) {
+    var tabs = [
+      ['overview', '概览', ''],
+      ['attributes', '属性', obj.counts.attributes],
+      ['relations', '关系', obj.counts.relations],
+      ['actions', '动作', obj.counts.actions],
+      ['bindings', '数据源绑定', obj.counts.bindings],
+      ['rules', '规则', obj.counts.rules],
+      ['versions', '版本', obj.versions.length]
+    ];
+    return '<div class="tabs" role="tablist" aria-label="对象定义">' + tabs.map(function (tab) {
+      var active = state.ui.tab === tab[0];
+      return '<button type="button" class="tab ' + (active ? 'active' : '') + '" role="tab" aria-selected="' + active + '" data-action="set-tab" data-tab="' + tab[0] + '">' + esc(tab[1]) + (tab[2] !== '' ? '<span class="tab-count">' + tab[2] + '</span>' : '') + '</button>';
+    }).join('') + '</div>';
+  }
+
+  function objectHeaderTemplate(obj) {
+    var draftBadge = obj.draft.length ? '<span class="badge draft">' + obj.draft.length + ' 项草稿变更</span>' : '<span class="badge current">已发布 · 无草稿</span>';
+    var snapshot = activeSnapshot();
+    return '<div class="object-head"><div>' +
+      '<p class="eyebrow" style="margin-bottom:3px">OBJECT DEFINITION</p>' +
+      '<div class="object-title-row"><h2>' + esc(obj.name) + '</h2><span class="badge current">当前 v' + esc(obj.current) + '</span>' + draftBadge + '</div>' +
+      '<p class="object-code"><code>' + esc(obj.code) + '</code> · 组织路径：' + esc(obj.name) + ' · 被快照 <button type="button" class="link-button" data-action="open-snapshot" data-id="' + snapshot.id + '">#' + snapshot.id + '</button> 使用</p>' +
+      '<p class="object-desc">' + esc(obj.description) + '</p>' +
+      '<div class="object-meta-line"><span>' + obj.counts.attributes + ' 个属性</span><span>' + obj.counts.relations + ' 个关系</span><span>' + obj.counts.actions + ' 个动作</span><span>' + obj.counts.bindings + ' 个来源绑定</span><span>' + obj.counts.rules + ' 条规则</span></div>' +
+      '</div><div class="object-actions">' +
+      (obj.draft.length ? '<button type="button" class="btn ghost" data-action="open-diff" data-id="' + obj.id + '">查看差异</button>' : '') +
+      '<button type="button" class="btn primary" data-action="open-publish" data-id="' + obj.id + '">发布新版本</button>' +
+      '</div></div>';
+  }
+
+  function overviewTab(obj) {
+    var snapshot = activeSnapshot();
+    var recent = obj.versions[0];
+    return '<div class="overview-grid">' +
+      '<div class="card"><h3>对象的业务含义</h3><p class="muted" style="margin-bottom:9px;font-size:11px;line-height:1.7">' + esc(obj.description) + '</p>' +
+      '<div class="tag-row"><span class="tag">' + esc(obj.code) + '</span><span class="tag">active</span><span class="tag">inactive</span><span class="tag">统一业务标识</span></div>' +
+      '<div class="divider"></div><div class="kv"><span>来源绑定</span><strong>' + obj.counts.bindings + ' 项 · 数据中心提供</strong></div>' +
+      '<div class="kv"><span>版本策略</span><strong>对象独立发布</strong></div></div>' +
+      '<div class="card"><div class="card-head"><h3>版本状态</h3><span class="badge current">已发布</span></div>' +
+      '<div class="big-version">v' + esc(obj.current) + '</div>' +
+      '<div class="version-state-line">' + (obj.draft.length ? '<span class="badge draft">' + obj.draft.length + ' 项草稿变更</span>' : '<span class="badge current">无未发布变更</span>') + '<span class="badge neutral">被快照 #' + snapshot.id + ' 使用</span></div>' +
+      '<div class="kv"><span>最近发布</span><strong>' + esc(recent ? recent.publishedAt : '—') + '</strong></div>' +
+      '<div class="kv"><span>发布人</span><strong>' + esc(recent ? recent.author : '—') + '</strong></div>' +
+      '<div class="kv"><span>历史版本</span><strong>' + obj.versions.length + ' 个</strong></div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:11px"><button type="button" class="btn small" data-action="set-tab" data-tab="versions">查看版本历史</button><button type="button" class="btn small primary" data-action="open-publish" data-id="' + obj.id + '">发布新版本</button></div></div>' +
+      '<div class="card"><h3>消费方</h3>' + obj.consumers.map(function (consumer) {
+        return '<div class="consumer-line"><span class="consumer-icon">' + esc(consumer.icon) + '</span><div><strong>' + esc(consumer.name) + '</strong></div><span>' + esc(consumer.detail) + '</span></div>';
+      }).join('') + '<p class="table-note">消费方读取的是发布快照，不是对象草稿。</p></div>' +
+      '<div class="card"><h3>最近变化</h3>' + (obj.draft.length ? obj.draft.map(function (item) {
+        return '<div class="change-line"><span class="change-kind">' + (item.kind === 'add' ? '+' : '~') + '</span><div><strong>' + esc(item.name) + '</strong><small>' + esc(item.detail) + '</small></div></div>';
+      }).join('') : '<p class="muted" style="font-size:10px;margin:0">当前版本发布后没有新的草稿变更。</p>') + '</div>' +
+      '</div>';
+  }
+
+  function attributesTab(obj) {
+    if (obj.id !== 'partner') {
+      return genericTab(obj, '属性', obj.counts.attributes, ['标识', '名称', '状态', '来源', '更新时间']);
+    }
+    var rows = [
+      ['partner_id', '业务伙伴标识', 'string', '必填 · 唯一', '已发布'],
+      ['name', '名称', 'string', '必填', '已发布'],
+      ['credit_code', '统一社会信用代码', 'string', '必填 · 唯一', '草稿新增'],
+      ['status', '状态', 'enum', 'active / inactive', '已发布'],
+      ['source_system', '来源系统', 'string', '来源映射', '已发布'],
+      ['updated_at', '更新时间', 'datetime', '平台维护', '已发布']
+    ];
+    return '<div class="data-table-wrap"><table class="data-table"><thead><tr><th>属性</th><th>标识</th><th>类型</th><th>规则</th><th>状态</th></tr></thead><tbody>' + rows.map(function (row) {
+      return '<tr><td><div class="name-cell"><span class="consumer-icon">' + (row[4] === '草稿新增' ? '+' : '·') + '</span><div><strong>' + esc(row[1]) + '</strong><small>' + esc(row[0]) + '</small></div></div></td><td><code>' + esc(row[0]) + '</code></td><td>' + esc(row[2]) + '</td><td>' + esc(row[3]) + '</td><td><span class="status-dot ' + (row[4] === '草稿新增' ? 'gold' : 'green') + '">' + esc(row[4]) + '</span></td></tr>';
+    }).join('') + '</tbody></table></div><p class="table-note">属性随对象版本一起发布；草稿新增的属性不会进入当前发布快照 #' + activeSnapshot().id + '。</p>';
+  }
+
+  function relationsTab(obj) {
+    if (obj.id !== 'partner') return genericTab(obj, '关系', obj.counts.relations, ['起点对象', '关系', '终点对象', '基数']);
+    return '<div class="data-table-wrap"><table class="data-table"><thead><tr><th>起点对象</th><th>关系</th><th>终点对象</th><th>基数</th><th>状态</th></tr></thead><tbody>' +
+      '<tr><td>供应商</td><td>供应业务伙伴</td><td>业务伙伴</td><td>1:N <span class="muted">→ 草稿 N:M</span></td><td><span class="status-dot gold">草稿修改</span></td></tr>' +
+      '</tbody></table></div><p class="table-note">出边关系随起点对象发布；关系两端必须存在于同一个发布快照中。</p>';
+  }
+
+  function actionsTab(obj) {
+    if (obj.id !== 'partner') return genericTab(obj, '动作', obj.counts.actions, ['动作', '所属对象', '目标', '状态']);
+    return '<div class="data-table-wrap"><table class="data-table"><thead><tr><th>动作</th><th>所属对象</th><th>契约</th><th>状态</th></tr></thead><tbody>' +
+      '<tr><td><strong>维护业务伙伴</strong></td><td>业务伙伴</td><td>修改基本信息；结果需核对</td><td><span class="status-dot gold">草稿修改</span></td></tr>' +
+      '</tbody></table></div><p class="table-note">动作只定义契约；实际业务执行由应用中心组织、数据中心实施。发布新版本会把核对要求一起冻结。</p>';
+  }
+
+  function bindingsTab(obj) {
+    if (obj.id !== 'partner') return genericTab(obj, '数据源绑定', obj.counts.bindings, ['来源', '源实体', '字段映射', '状态']);
+    var rows = [
+      ['CRM 客户主数据', 'customer', '3 个字段', '可用'],
+      ['ERP 供应商主数据', 'supplier_master', '2 个字段', '可用'],
+      ['数据中台业务伙伴宽表', 'partner_wide', '4 个字段', '可用']
+    ];
+    return '<div class="data-table-wrap"><table class="data-table"><thead><tr><th>来源</th><th>源实体</th><th>字段映射</th><th>状态</th></tr></thead><tbody>' + rows.map(function (row) {
+      return '<tr><td><strong>' + esc(row[0]) + '</strong></td><td><code>' + esc(row[1]) + '</code></td><td>' + esc(row[2]) + '</td><td><span class="status-dot green">' + esc(row[3]) + '</span></td></tr>';
+    }).join('') + '</tbody></table></div><p class="table-note">来源绑定由数据中心提供；本体中心只维护对象与来源的对应定义。</p>';
+  }
+
+  function rulesTab(obj) {
+    if (obj.id !== 'partner') return genericTab(obj, '规则', obj.counts.rules, ['规则', '类型', '范围', '状态']);
+    return '<div class="data-table-wrap"><table class="data-table"><thead><tr><th>规则</th><th>类型</th><th>范围</th><th>状态</th></tr></thead><tbody>' +
+      '<tr><td><strong>统一社会信用代码必填</strong></td><td>业务规则</td><td>业务伙伴 · 全部来源</td><td><span class="status-dot gold">草稿新增</span></td></tr>' +
+      '<tr><td><strong>业务伙伴合并</strong></td><td>识别规则</td><td>统一标识 + 名称</td><td><span class="status-dot green">已发布</span></td></tr>' +
+      '</tbody></table></div><p class="table-note">规则引用的属性必须属于当前对象；发布时与对象版本一起冻结。</p>';
+  }
+
+  function genericTab(obj, label, count, columns) {
+    return '<div class="card soft" style="padding:18px"><div class="card-head"><h3>' + esc(label) + '</h3><span class="badge neutral">' + count + ' 项</span></div>' +
+      '<p class="muted" style="font-size:10px;line-height:1.7;margin-bottom:10px">此原型聚焦对象版本与发布快照链路，' + esc(label) + '保留现有工作台结构，此处仅展示摘要。</p>' +
+      '<div class="tag-row">' + columns.map(function (column) { return '<span class="tag">' + esc(column) + '</span>'; }).join('') + '</div>' +
+      '<p class="table-note">示例对象：' + esc(obj.name) + ' · 当前 v' + esc(obj.current) + '</p></div>';
+  }
+
+  function draftBanner(obj) {
+    if (!obj.draft.length) {
+      return '<div class="empty-banner"><span class="check-symbol">✓</span><div><strong>当前版本已发布，没有未发布变更</strong><p>基于当前版本新建时，会复制 v' + esc(obj.current) + ' 的内容，发布后仍需显式生成新快照。</p></div><button type="button" class="btn small" data-action="open-publish" data-id="' + obj.id + '">基于当前版本新建</button></div>';
+    }
+    return '<div class="draft-banner"><span class="draft-symbol">!</span><div><span class="badge draft">未发布草稿</span><h3>' + obj.draft.length + ' 项变更等待发布</h3><p>草稿不会影响当前快照 #' + activeSnapshot().id + '；发布时内核会校验引用并组合新的发布快照。</p></div><div class="draft-actions"><button type="button" class="btn small ghost" data-action="open-diff" data-id="' + obj.id + '">查看差异</button><button type="button" class="btn small primary" data-action="open-publish" data-id="' + obj.id + '">发布新版本</button></div></div>';
+  }
+
+  function versionsTab(obj) {
+    var timeline = obj.versions.map(function (version) {
+      var isCurrent = version.version === obj.current;
+      var rowClass = isCurrent ? 'current' : (version.baseline ? 'baseline' : '');
+      var badges = '';
+      if (isCurrent) badges += '<span class="badge current">当前生效</span>';
+      if (version.baseline) badges += '<span class="badge baseline">迁移基线</span>';
+      if (version.rollbackOf) badges += '<span class="badge info">回退自 v' + esc(version.rollbackOf) + '</span>';
+      var snapshotLink = version.snapshot ? '<button type="button" class="link-button" data-action="open-snapshot" data-id="' + version.snapshot + '">被快照 #' + version.snapshot + ' 使用</button>' : '<span class="muted">未组合快照</span>';
+      var actions = '';
+      if (!isCurrent) {
+        if (version.baseline) {
+          actions = '<button type="button" class="btn small ghost" disabled title="迁移基线仅用于追溯">仅追溯</button>';
+        } else {
+          actions = '<button type="button" class="btn small ghost" data-action="open-rollback" data-id="' + obj.id + '" data-version="' + version.version + '">回退到此版本</button>';
+        }
+      } else {
+        actions = '<button type="button" class="btn small ghost" data-action="stub" data-label="对象定义">查看对象定义</button>';
+      }
+      actions += '<button type="button" class="btn small ghost" data-action="open-snapshot" data-id="' + (version.snapshot || activeSnapshot().id) + '">查看快照</button>';
+      return '<li class="version-row ' + rowClass + '"><span class="version-marker" aria-hidden="true"></span><div class="version-card">' +
+        '<div class="version-card-head"><strong>v' + esc(version.version) + '</strong>' + badges + '<span class="version-date">' + esc(version.publishedAt) + '</span></div>' +
+        '<p class="version-note">' + esc(version.note) + '</p>' +
+        '<div class="version-meta"><span>' + esc(version.author) + '</span><span>·</span>' + snapshotLink + '</div>' +
+        '<div class="version-actions">' + actions + '</div></div></li>';
+    }).join('');
+    return draftBanner(obj) +
+      '<div class="card-head" style="margin:2px 0 12px"><h3 style="margin:0">版本历史</h3><span class="muted">' + obj.versions.length + ' 个版本 · 对象维度</span></div>' +
+      '<ol class="version-timeline">' + timeline + '</ol>' +
+      '<p class="table-note">回退不会修改历史版本：系统会以目标版本的内容创建一个新版本，校验通过后生成新的发布快照。</p>';
+  }
+
+  function contextColumn(obj) {
+    var snapshot = activeSnapshot();
+    return '<aside class="context-column">' +
+      '<div class="card"><h3>版本规则</h3>' +
+      '<div class="rule-item"><span class="rule-icon">1</span><div><strong>对象版本</strong><p>发布单元。每个对象独立发布，历史不可变。</p></div></div>' +
+      '<div class="rule-item"><span class="rule-icon">2</span><div><strong>发布快照</strong><p>内核组合结果。只读，供数据中心、应用中心与 AI 消费。</p></div></div>' +
+      '<div class="rule-item"><span class="rule-icon">3</span><div><strong>内核修订</strong><p>技术写入序号，不等于用户看到的对象版本。</p></div></div></div>' +
+      '<div class="card"><h3>所属快照</h3><div class="snapshot-mini"><div class="snapshot-mini-top"><strong>#' + snapshot.id + '</strong><span class="badge current">当前生效</span></div><p>快照使用 ' + esc(obj.name) + ' v' + esc(snapshot.versions[obj.id] || obj.current) + '；包含 ' + Object.keys(snapshot.versions).length + ' 个对象版本。</p><code>' + esc(shortDigest(snapshot.digest)) + '</code><button type="button" class="btn small soft" data-action="open-snapshot" data-id="' + snapshot.id + '">查看组合</button></div></div>' +
+      '<div class="card"><h3>迁移基线</h3><div class="migration-note">快照 #21 由旧整模型 v22 的当前内容生成。更早的对象级发布保留在只读归档，不在此目录混排。</div></div>' +
+      '</aside>';
+  }
+
+  function objectView() {
+    var obj = getObject(state.ui.selected) || state.objects[0];
+    var tab = state.ui.tab;
+    var body = '';
+    if (tab === 'overview') body = overviewTab(obj);
+    else if (tab === 'attributes') body = attributesTab(obj);
+    else if (tab === 'relations') body = relationsTab(obj);
+    else if (tab === 'actions') body = actionsTab(obj);
+    else if (tab === 'bindings') body = bindingsTab(obj);
+    else if (tab === 'rules') body = rulesTab(obj);
+    else body = versionsTab(obj);
+
+    var actions = '<button type="button" class="btn ghost" data-action="nav-releases">版本与发布</button><button type="button" class="btn primary" data-action="open-publish" data-id="' + obj.id + '">发布新版本</button>';
+    return pageHeadTemplate('ONTOLOGY WORKBENCH', '本体工作台', '对象版本独立发布；整模型快照由内核组合生成，供数据、应用与 AI 消费。', actions) +
+      '<div class="stat-strip">' +
+      statTemplate('对象', state.objects.length, '当前本体') +
+      statTemplate('待发布草稿', state.objects.filter(function (item) { return item.draft.length > 0; }).length + ' 个', '对象维度') +
+      statTemplate('当前快照', '#' + activeSnapshot().id, activeSnapshot().active ? '工作区生效' : '历史') +
+      statTemplate('消费方', '7', '数据中心 · 应用 · AI') +
+      '</div>' +
+      '<div class="workspace-grid">' + renderObjectRail() +
+      '<section class="object-main card" aria-label="对象定义">' + objectHeaderTemplate(obj) + tabsTemplate(obj) + '<div class="object-body">' + body + '</div></section>' +
+      contextColumn(obj) + '</div>';
+  }
+
+  function snapshotCard(snapshot) {
+    var active = snapshot.active;
+    var trigger = snapshot.triggerObject ? '由 <strong>' + esc(snapshot.trigger) + '</strong> 触发' : '<strong>' + esc(snapshot.trigger) + '</strong>';
+    var baseline = snapshot.baseline ? '<span class="badge baseline">迁移基线</span>' : '';
+    return '<button type="button" class="snapshot-card ' + (active ? 'active' : '') + '" data-action="open-snapshot" data-id="' + snapshot.id + '">' +
+      '<div class="snapshot-card-top"><strong>快照 #' + snapshot.id + '</strong>' + (active ? '<span class="badge current">当前生效</span>' : '') + baseline + '<span class="time">' + esc(snapshot.createdAt) + '</span></div>' +
+      '<div class="snapshot-trigger">' + trigger + '</div>' +
+      '<div class="snapshot-card-stats"><span>' + Object.keys(snapshot.versions).length + ' 个对象版本</span><span>数据中心 4 · 应用中心 2 · AI 1</span><span>内核修订 ' + snapshot.kernelRevision + '</span></div>' +
+      '<code>digest ' + esc(shortDigest(snapshot.digest)) + '</code></button>';
+  }
+
+  function objectVersionRows() {
+    return state.objects.map(function (obj) {
+      var active = activeSnapshot();
+      var currentVersion = obj.current;
+      var status = obj.draft.length ? '<span class="status-dot gold">有草稿变更</span>' : '<span class="status-dot green">已发布</span>';
+      var latest = obj.versions[0];
+      return '<tr><td><div class="name-cell"><span class="object-avatar">' + esc(obj.icon) + '</span><div><strong>' + esc(obj.name) + '</strong><small>' + esc(obj.code) + '</small></div></div></td>' +
+        '<td><strong>v' + esc(currentVersion) + '</strong>' + (obj.draft.length ? '<div class="small muted">' + obj.draft.length + ' 项待发布</div>' : '') + '</td>' +
+        '<td>' + status + '</td><td>' + esc(latest ? latest.publishedAt : '—') + '</td>' +
+        '<td><button type="button" class="link-button" data-action="open-snapshot" data-id="' + active.id + '">#' + active.id + '</button>' + (active.versions[obj.id] !== currentVersion ? '<div class="small muted">快照使用 v' + esc(active.versions[obj.id]) + '</div>' : '') + '</td>' +
+        '<td><div class="row-actions"><button type="button" class="btn small ghost" data-action="select-object" data-id="' + obj.id + '">查看对象</button>' + (obj.draft.length ? '<button type="button" class="btn small primary" data-action="open-publish" data-id="' + obj.id + '">发布</button>' : '<button type="button" class="btn small ghost" data-action="open-publish" data-id="' + obj.id + '">新建版本</button>') + '</div></td></tr>';
+    }).join('');
+  }
+
+  function releaseView() {
+    var active = activeSnapshot();
+    var draftObjects = state.objects.filter(function (obj) { return obj.draft.length > 0; });
+    var tab = state.ui.releaseTab;
+    var snapshots = state.snapshots.map(snapshotCard).join('');
+    var objectRows = objectVersionRows();
+    var content = '';
+    if (tab === 'snapshots') {
+      content = '<div class="release-layout"><div class="snapshot-list">' + snapshots + '</div>' +
+        '<div class="side-stack"><div class="card"><h3>版本规则</h3>' +
+        '<div class="rule-item"><span class="rule-icon">1</span><div><strong>对象版本是权威</strong><p>每个对象独立发布，版本号在该对象内唯一。</p></div></div>' +
+        '<div class="rule-item"><span class="rule-icon">2</span><div><strong>快照是派生只读</strong><p>内核把对象版本组合成快照，供消费方固定读取。</p></div></div>' +
+        '<div class="rule-item"><span class="rule-icon">3</span><div><strong>发布即组合</strong><p>对象发布成功后生成新快照；失败则不替换上一可用快照。</p></div></div></div>' +
+        '<div class="card"><h3>评审焦点</h3><ul class="review-list"><li>对象版本号由用户手填，还是按发布自动递增？</li><li>每次对象发布都自动生成快照，还是允许攒成发布批次？</li><li>旧对象级 release 的只读归档入口放在哪里？</li></ul></div></div></div>';
+    } else {
+      content = '<div class="release-layout"><div class="card" style="padding:0;overflow:hidden"><div class="data-table-wrap" style="border:0;border-radius:0"><table class="data-table"><thead><tr><th>对象</th><th>当前版本</th><th>状态</th><th>最近发布</th><th>使用快照</th><th></th></tr></thead><tbody>' + objectRows + '</tbody></table></div></div>' +
+        '<div class="side-stack"><div class="card"><h3>如何发布</h3><ol class="step-list"><li>在对象版本页确认草稿差异。</li><li>发布对象版本，内核校验引用。</li><li>组合新的整模型快照，替换当前生效。</li></ol><p class="table-note">发布失败时保留上一可用快照，不暴露部分结果。</p></div>' +
+        '<div class="card"><h3>当前状态</h3><div class="kv"><span>当前快照</span><strong>#' + active.id + '</strong></div><div class="kv"><span>待发布对象</span><strong>' + draftObjects.length + ' 个</strong></div><div class="kv"><span>消费方</span><strong>7 个</strong></div><button type="button" class="btn small ghost" style="margin-top:9px" data-action="open-snapshot" data-id="' + active.id + '">查看当前快照</button></div></div></div>';
+    }
+    return pageHeadTemplate('VERSIONS & RELEASES', '版本与发布', '对象版本是唯一的发布单元；发布快照是内核校验后生成的只读组合，不是可编辑版本。', '<button type="button" class="btn ghost" data-action="nav-objects">返回对象目录</button><button type="button" class="btn primary" data-action="open-snapshot" data-id="' + active.id + '">查看当前快照</button>') +
+      '<div class="stat-strip">' +
+      statTemplate('当前快照', '#' + active.id, '工作区生效') +
+      statTemplate('对象版本', state.objects.length + ' 个', '对象维度') +
+      statTemplate('待发布草稿', draftObjects.length + ' 个对象', '不影响当前快照') +
+      statTemplate('消费方', '7 个', '数据中心 · 应用 · AI') +
+      '</div>' +
+      '<div class="tabs" role="tablist" aria-label="版本与发布"><button type="button" class="tab ' + (tab === 'snapshots' ? 'active' : '') + '" role="tab" aria-selected="' + (tab === 'snapshots') + '" data-action="set-release-tab" data-tab="snapshots">发布快照<span class="tab-count">' + state.snapshots.length + '</span></button><button type="button" class="tab ' + (tab === 'objects' ? 'active' : '') + '" role="tab" aria-selected="' + (tab === 'objects') + '" data-action="set-release-tab" data-tab="objects">对象版本<span class="tab-count">' + state.objects.length + '</span></button></div>' +
+      '<div style="margin-top:14px">' + content + '</div>';
+  }
+
+  function snapshotView() {
+    var snapshot = getSnapshot(state.ui.snapshotId) || activeSnapshot();
+    var index = state.snapshots.findIndex(function (item) { return item.id === snapshot.id; });
+    var previous = index >= 0 && index + 1 < state.snapshots.length ? state.snapshots[index + 1] : null;
+    var rows = state.objects.map(function (obj) {
+      var version = snapshot.versions[obj.id];
+      var entry = objectVersion(obj, version);
+      var currentDiff = obj.current !== version ? '<div class="small muted">工作区当前 v' + esc(obj.current) + '</div>' : '';
+      return '<tr><td><div class="name-cell"><span class="object-avatar">' + esc(obj.icon) + '</span><div><strong>' + esc(obj.name) + '</strong><small>' + esc(obj.code) + '</small></div></div></td>' +
+        '<td><strong>v' + esc(version || '—') + '</strong>' + currentDiff + '</td>' +
+        '<td>' + esc(entry ? entry.publishedAt : '—') + '</td><td>' + esc(entry ? entry.author : '—') + '</td></tr>';
+    }).join('');
+    var changes = previous ? state.objects.map(function (obj) {
+      var from = previous.versions[obj.id];
+      var to = snapshot.versions[obj.id];
+      if (from === to) return '';
+      return '<div class="diff-line"><span class="diff-op ' + (from ? 'change' : '') + '">' + (from ? '~' : '+') + '</span><span><strong>' + esc(obj.name) + '</strong> ' + (from ? 'v' + esc(from) + ' → ' : '新增 ') + 'v' + esc(to) + '</span></div>';
+    }).join('') : '';
+    var baselineCallout = snapshot.baseline ? '<div class="baseline-callout"><span class="seal">基</span><div><strong>迁移基线快照</strong>由旧整模型 v22 的当前内容生成；更早的对象级发布保留在只读归档，不在此目录混排。首批对象版本从当前内容建立 v1.0 基线，不伪造历史。</div></div>' : '';
+    var activeBadge = snapshot.active ? '<span class="badge current">当前生效</span>' : '<span class="badge neutral">历史快照</span>';
+    return '<section class="page-head"><div><button type="button" class="link-button" style="font-size:10px;margin-bottom:8px" data-action="nav-releases">← 版本与发布</button><p class="eyebrow">DERIVED RELEASE SNAPSHOT</p><h1>发布快照 #' + snapshot.id + '</h1><p>由 ' + Object.keys(snapshot.versions).length + ' 个对象版本组合而成；只读，供数据中心、应用中心与 AI 中心消费。</p></div><div class="page-actions">' + activeBadge + '<button type="button" class="btn ghost" data-action="copy-digest" data-digest="' + esc(snapshot.digest) + '">复制 digest</button><button type="button" class="btn ghost" data-action="stub" data-label="导出清单">导出清单</button></div></section>' +
+      '<div class="snapshot-hero">' +
+      '<div class="hero-cell"><span>Digest</span><code>' + esc(shortDigest(snapshot.digest)) + '</code><small class="muted" style="display:block;margin-top:3px;font-size:8px">完整值可复制；快照内容不可变</small></div>' +
+      '<div class="hero-cell"><span>触发</span><strong>' + esc(snapshot.trigger) + '</strong></div>' +
+      '<div class="hero-cell"><span>生成时间</span><strong>' + esc(snapshot.createdAt) + '</strong></div>' +
+      '<div class="hero-cell"><span>内核修订</span><strong>' + snapshot.kernelRevision + '</strong></div></div>' +
+      '<div class="snapshot-grid"><div class="card"><div class="card-head"><h2>组合来源</h2><span class="badge neutral">' + Object.keys(snapshot.versions).length + ' 个对象版本</span></div><div class="data-table-wrap"><table class="data-table"><thead><tr><th>对象</th><th>快照版本</th><th>发布时间</th><th>发布人</th></tr></thead><tbody>' + rows + '</tbody></table></div><p class="table-note">快照固定每个对象的版本；对象之后发布的新版本不会自动改变已有快照。</p>' +
+      (changes ? '<div class="diff-card"><h3>对比上一快照 #' + previous.id + '</h3>' + changes + '</div>' : '<div class="diff-card"><h3>对比上一快照</h3><p class="muted" style="margin:0;font-size:10px">这是首个组合快照，没有可对比的上一快照。</p></div>') + baselineCallout + '</div>' +
+      '<aside class="side-stack"><div class="card"><div class="card-head"><h2>消费方</h2><span class="badge current">已核对</span></div>' + CONSUMERS.map(function (consumer) {
+        return '<div class="consumer-card"><span class="consumer-icon">' + esc(consumer.icon) + '</span><div><strong>' + esc(consumer.name) + '</strong><small>' + esc(consumer.detail) + '固定读取此快照</small></div><span class="status-dot green">可用</span></div>';
+      }).join('') + '<p class="table-note">消费方不读取对象草稿；快照失败时保留上一可用快照。</p></div>' +
+      '<div class="card"><div class="card-head"><h2>一致性核对</h2><span class="badge current">通过</span></div><ul class="check-list"><li><span class="check-mark">✓</span><span>' + Object.keys(snapshot.versions).length + '/' + Object.keys(snapshot.versions).length + ' 个对象版本可解析</span></li><li><span class="check-mark">✓</span><span>关系端点均存在于同一快照</span></li><li><span class="check-mark">✓</span><span>3 个来源绑定可用</span></li><li><span class="check-mark">✓</span><span>无重复对象版本</span></li></ul></div>' +
+      '<div class="card"><h3>如何回退</h3><p class="table-note" style="margin:0">快照本身不可编辑。回退通过对象版本发布完成：选择历史版本 → 创建新版本 → 校验 → 组合新快照。</p><button type="button" class="btn small ghost" style="margin-top:9px" data-action="nav-objects">去对象版本</button></div></aside></div>' +
+      '<div class="footer-note"><span>C 方案产品原型 · 对象版本唯一权威，发布快照为派生只读</span><span>示例数据，不连接后端</span></div>';
+  }
+
+  function render() {
+    document.getElementById('side-nav').innerHTML = sidebarTemplate();
+    document.getElementById('breadcrumb').innerHTML = breadcrumbTemplate();
+    var snapshot = activeSnapshot();
+    document.getElementById('top-snapshot').textContent = '#' + snapshot.id;
+    document.getElementById('side-snapshot').textContent = '#' + snapshot.id;
+    var app = document.getElementById('app');
+    if (state.ui.view === 'releases') app.innerHTML = releaseView();
+    else if (state.ui.view === 'snapshot') app.innerHTML = snapshotView();
+    else app.innerHTML = objectView();
+    renderModal();
+    renderToast();
+  }
+
+  function modalTemplate() {
+    var modal = state.ui.modal;
+    if (!modal) return '';
+    if (modal.type === 'diff') return diffModal(modal);
+    if (modal.type === 'help') return helpModal();
+    return publishModal(modal);
+  }
+
+  function publishModal(modal) {
+    var obj = getObject(modal.objectId);
+    if (!obj) return '';
+    var isRollback = Boolean(modal.rollbackOf);
+    var title = isRollback ? '以 v' + esc(modal.rollbackOf) + ' 创建新版本' : '发布 ' + esc(obj.name) + ' 的新版本';
+    var description = isRollback
+      ? '不会修改 v' + esc(modal.rollbackOf) + ' 或当前 v' + esc(obj.current) + ' 的历史；将复制目标版本的内容创建新版本，并组合新的发布快照。'
+      : '发布后，内核会校验 ' + Object.keys(activeSnapshot().versions).length + ' 个对象版本的引用并组合新的发布快照。';
+    var note = modal.note || '';
+    var versionValue = modal.version || nextVersion(obj);
+    var nextSnapshotId = Math.max.apply(null, state.snapshots.map(function (item) { return item.id; })) + 1;
+    var impact = obj.consumers.filter(function (item) { return item.detail.indexOf('0 个') < 0; }).map(function (item) { return item.name + ' ' + item.detail; }).join(' · ') || '无直接消费方';
+    return '<div class="modal-backdrop" data-action="close-modal"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" data-modal>' +
+      '<div class="modal-head"><div><p class="eyebrow">PUBLISH OBJECT VERSION</p><h2 id="modal-title">' + title + '</h2><p>' + description + '</p></div><button type="button" class="icon-btn" data-action="close-modal" aria-label="关闭">×</button></div>' +
+      '<div class="modal-body">' +
+      '<div class="publish-grid"><div class="field"><label for="publish-version">对象版本</label><input id="publish-version" value="v' + esc(versionValue) + '" autocomplete="off"><small>版本号在对象内唯一；发布后不可修改。</small></div>' +
+      '<div class="field"><label>生效范围</label><div class="readonly">工作区当前快照</div><small>发布成功后替换当前生效快照。</small></div></div>' +
+      '<div class="field"><label for="publish-note">变更说明</label><textarea id="publish-note" placeholder="说明本次对象版本的变化">' + esc(note) + '</textarea></div>' +
+      '<div class="checklist"><div class="check-row"><span class="check">✓</span><span class="check-label">结构定义</span><span><strong>' + obj.counts.attributes + ' 属性 · ' + obj.counts.relations + ' 关系 · ' + obj.counts.actions + ' 动作 · ' + obj.counts.bindings + ' 绑定 · ' + obj.counts.rules + ' 规则</strong></span></div>' +
+      '<div class="check-row"><span class="check">✓</span><span class="check-label">引用校验</span><span><strong>' + Object.keys(activeSnapshot().versions).length + ' 个对象版本互相引用完整</strong></span></div>' +
+      '<div class="check-row"><span class="check gold">!</span><span class="check-label">消费方影响</span><span><strong>' + esc(impact) + '</strong>，需核对</span></div>' +
+      '<div class="check-row"><span class="check arrow">→</span><span class="check-label">组合结果</span><span><strong>生成快照 #' + nextSnapshotId + '</strong>，替换当前生效 #' + activeSnapshot().id + '</span></div></div>' +
+      '<label class="confirm-row"><input type="checkbox" id="publish-confirm"> 我已核对消费方影响与变更说明</label>' +
+      '<p class="error" id="publish-error" role="alert"></p></div>' +
+      '<div class="modal-foot"><span class="hint">' + (isRollback ? '历史版本保持不变' : '失败不替换上一可用快照') + '</span><button type="button" class="btn ghost" data-action="close-modal">取消</button><button type="button" class="btn primary" data-action="submit-publish">' + (isRollback ? '创建并发布' : '发布并生成快照') + '</button></div></div></div>';
+  }
+
+  function diffModal(modal) {
+    var obj = getObject(modal.objectId);
+    if (!obj) return '';
+    var rows = obj.draft.map(function (item) {
+      return '<li><span class="diff-badge ' + (item.kind === 'add' ? '' : 'change') + '">' + (item.kind === 'add' ? '+' : '~') + '</span><div><strong>' + esc(item.name) + '</strong><small>' + esc(item.type) + ' · ' + esc(item.detail) + '</small></div></li>';
+    }).join('');
+    return '<div class="modal-backdrop" data-action="close-modal"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" data-modal><div class="modal-head"><div><p class="eyebrow">DRAFT DIFF</p><h2 id="modal-title">' + esc(obj.name) + ' · 草稿变更</h2><p>与当前 v' + esc(obj.current) + ' 对比；草稿尚未进入快照 #' + activeSnapshot().id + '。</p></div><button type="button" class="icon-btn" data-action="close-modal" aria-label="关闭">×</button></div><div class="modal-body"><ul class="diff-list">' + rows + '</ul><p class="help-note">发布时这些变更会一起冻结为新的对象版本；属性、关系、动作、绑定和规则不能分开发布。</p></div><div class="modal-foot"><span class="hint">草稿只影响编辑视图</span><button type="button" class="btn ghost" data-action="close-modal">关闭</button><button type="button" class="btn primary" data-action="open-publish" data-id="' + obj.id + '">去发布</button></div></div></div>';
+  }
+
+  function helpModal() {
+    return '<div class="modal-backdrop" data-action="close-modal"><div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="modal-title" data-modal><div class="modal-head"><div><p class="eyebrow">PROTOTYPE NOTES</p><h2 id="modal-title">C 方案原型说明</h2><p>对象级版本唯一权威；整模型快照由内核组合生成，只读供消费。</p></div><button type="button" class="icon-btn" data-action="close-modal" aria-label="关闭">×</button></div><div class="modal-body"><div class="help-grid">' +
+      '<div class="help-card"><h3>对象版本</h3><p>每个对象独立发布，A v1.0 与 B v1.0 可以并存。发布冻结对象及其属性、出边关系、动作、绑定和规则；历史不可修改。</p></div>' +
+      '<div class="help-card"><h3>发布快照</h3><p>对象发布成功后，内核校验引用并组合新的整模型快照。数据中心、应用中心与 AI 固定读取快照，不读取草稿。</p></div>' +
+      '<div class="help-card"><h3>回退</h3><p>选择历史对象版本，以它的内容创建一个新版本，再发布并组合新快照。历史版本和旧快照都不会被改写。</p></div>' +
+      '<div class="help-card"><h3>迁移基线</h3><p>快照 #21 来自旧整模型 v22 的当前内容；更早的对象级发布保留在只读归档，不与对象版本目录混排。</p></div></div>' +
+      '<p class="help-note">本原型不连接后端。发布、回退、复制 digest 等操作只改变当前页面状态，刷新或点击“重置演示”即恢复。评审焦点：版本号手填/自动、快照自动/批次、旧对象级 release 的归档入口。</p></div><div class="modal-foot"><span class="hint">所有数据为示例</span><button type="button" class="btn primary" data-action="close-modal">开始评审</button></div></div></div>';
+  }
+
+  function renderModal() {
+    document.getElementById('modal-root').innerHTML = modalTemplate();
+  }
+
+  function closeModal() {
+    if (state.ui.modal && state.ui.modal.busy) return;
+    state.ui.modal = null;
+    renderModal();
+  }
+
+  function setModalError(message) {
+    var error = document.getElementById('publish-error');
+    if (error) error.textContent = message;
+  }
+
+  function completePublish(obj, version, note, rollbackOf) {
+    var snapshotId = Math.max.apply(null, state.snapshots.map(function (item) { return item.id; })) + 1;
+    var prev = activeSnapshot();
+    var createdAt = nowLabel();
+    var previousVersion = obj.current;
+    obj.versions.forEach(function (item) { item.current = false; });
+    obj.versions.unshift({
+      version: version,
+      publishedAt: createdAt,
+      author: '王敏',
+      note: note || (rollbackOf ? '回退：恢复 v' + rollbackOf + ' 的内容' : '发布对象变更'),
+      snapshot: snapshotId,
+      current: true,
+      rollbackOf: rollbackOf || null
+    });
+    obj.current = version;
+    obj.draft = [];
+    var versions = {};
+    state.objects.forEach(function (item) { versions[item.id] = item.current; });
+    state.snapshots.forEach(function (item) { item.active = false; });
+    state.snapshots.unshift({
+      id: snapshotId,
+      active: true,
+      createdAt: createdAt,
+      trigger: obj.name + ' v' + version,
+      triggerObject: obj.id,
+      digest: makeDigest(snapshotId + ':' + createdAt + ':' + obj.id + ':' + version),
+      kernelRevision: Math.max.apply(null, state.snapshots.map(function (item) { return item.kernelRevision; })) + 1,
+      versions: versions
+    });
+    state.ui.modal = null;
+    state.ui.view = 'snapshot';
+    state.ui.snapshotId = snapshotId;
+    state.ui.toast = (rollbackOf ? '已回退 ' : '已发布 ') + obj.name + ' v' + version + '，生成快照 #' + snapshotId;
+    render();
+    renderToast();
+    toastTimer = setTimeout(function () {
+      state.ui.toast = null;
+      renderToast();
+    }, 5200);
+  }
+
+  function submitPublish() {
+    var modal = state.ui.modal;
+    if (!modal || modal.type !== 'publish' || modal.busy) return;
+    var obj = getObject(modal.objectId);
+    if (!obj) return;
+    var input = document.getElementById('publish-version');
+    var noteInput = document.getElementById('publish-note');
+    var confirm = document.getElementById('publish-confirm');
+    var version = normalizeVersion(input ? input.value : '');
+    if (!version) { setModalError('请输入有效版本号，例如 v1.3。'); return; }
+    if (obj.versions.some(function (item) { return item.version === version; })) { setModalError('版本 v' + version + ' 已存在；对象版本号必须在对象内唯一。'); return; }
+    if (!confirm || !confirm.checked) { setModalError('请先勾选“我已核对消费方影响与变更说明”。'); return; }
+    var note = noteInput ? noteInput.value.trim() : '';
+    var rollbackOf = modal.rollbackOf || null;
+    modal.busy = true;
+    var button = document.querySelector('[data-action="submit-publish"]');
+    if (button) { button.disabled = true; button.textContent = '校验引用…'; }
+    setModalError('');
+    var error = document.getElementById('publish-error');
+    if (error) { error.style.color = '#3f5f51'; error.textContent = '正在校验对象引用与来源绑定…'; }
+    setTimeout(function () {
+      if (button) button.textContent = '组合快照…';
+      var message = document.getElementById('publish-error');
+      if (message) message.textContent = '校验通过，正在组合新的整模型快照…';
+    }, 650);
+    setTimeout(function () {
+      completePublish(obj, version, note, rollbackOf);
+    }, 1300);
+  }
+
+  function resetDemo() {
+    state = createInitialState();
+    if (toastTimer) clearTimeout(toastTimer);
+    render();
+    showToast('已重置演示数据。');
+  }
+
+  function copyDigest(digest) {
+    if (!digest) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(digest).then(function () { showToast('digest 已复制。'); }).catch(function () { showToast('digest：' + digest); });
+    } else {
+      showToast('digest：' + digest);
+    }
+  }
+
+  document.addEventListener('click', function (event) {
+    var target = event.target.closest('[data-action]');
+    if (!target) return;
+    var action = target.getAttribute('data-action');
+    var id = target.getAttribute('data-id');
+    var tab = target.getAttribute('data-tab');
+    if (action === 'close-modal') {
+      if (event.target.closest('.modal') && target.classList.contains('modal-backdrop')) return;
+      closeModal();
+      return;
+    }
+    if (action === 'select-object') {
+      state.ui.view = 'object';
+      state.ui.selected = id;
+      state.ui.tab = 'overview';
+      render();
+      return;
+    }
+    if (action === 'set-tab') { state.ui.tab = tab; render(); return; }
+    if (action === 'nav-objects') { state.ui.view = 'object'; render(); return; }
+    if (action === 'nav-releases') { state.ui.view = 'releases'; state.ui.releaseTab = 'snapshots'; render(); return; }
+    if (action === 'set-release-tab') { state.ui.releaseTab = tab; render(); return; }
+    if (action === 'open-snapshot') { state.ui.view = 'snapshot'; state.ui.snapshotId = Number(id); render(); return; }
+    if (action === 'open-publish') {
+      var obj = getObject(id);
+      if (!obj) return;
+      state.ui.modal = {
+        type: 'publish',
+        objectId: id,
+        version: nextVersion(obj),
+        note: obj.draft.map(function (item) { return item.summary; }).join('；'),
+        error: ''
+      };
+      renderModal();
+      return;
+    }
+    if (action === 'open-rollback') {
+      var rollbackObj = getObject(id);
+      if (!rollbackObj) return;
+      state.ui.modal = {
+        type: 'publish',
+        objectId: id,
+        version: nextVersion(rollbackObj),
+        note: '回退：恢复 v' + target.getAttribute('data-version') + ' 的内容',
+        rollbackOf: target.getAttribute('data-version'),
+        error: ''
+      };
+      renderModal();
+      return;
+    }
+    if (action === 'open-diff') {
+      var diffObj = getObject(id);
+      if (!diffObj || !diffObj.draft.length) { showToast('当前对象没有草稿变更。'); return; }
+      state.ui.modal = { type: 'diff', objectId: id };
+      renderModal();
+      return;
+    }
+    if (action === 'submit-publish') { submitPublish(); return; }
+    if (action === 'copy-digest') { copyDigest(target.getAttribute('data-digest')); return; }
+    if (action === 'help') { state.ui.modal = { type: 'help' }; renderModal(); return; }
+    if (action === 'reset') { resetDemo(); return; }
+    if (action === 'dismiss-toast') { state.ui.toast = null; renderToast(); return; }
+    if (action === 'stub') { showToast('此原型聚焦对象版本与发布快照；“' + (target.getAttribute('data-label') || '该页面') + '”保留现有工作台结构。'); return; }
+  });
+
+  document.addEventListener('input', function (event) {
+    if (event.target && event.target.id === 'object-search') {
+      state.ui.query = event.target.value;
+      render();
+      var input = document.getElementById('object-search');
+      if (input) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
+    }
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') closeModal();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

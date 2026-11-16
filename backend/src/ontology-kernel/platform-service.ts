@@ -184,6 +184,6 @@ export class PlatformKernelService {
   },'model:read');
  }
  operation(identity:Identity,operationId:string){return this.run(identity,(lease,_store,kernel)=>kernel.readOperation(lease,{workspaceId:lease.workspaceId,operationId}),'operation:read');}
- command(identity:Identity,input:Omit<Command,'workspaceId'>){const action={saveModel:'model:write',publishModel:'model:publish',activateModel:'model:publish',adoptRecognitionCandidates:'model:write',putObject:'object:write',putRelation:'relation:write'} as const;return this.run(identity,(lease,_store,kernel)=>kernel.execute(lease,{...input,workspaceId:lease.workspaceId} as Command),action[input.kind]);}
+ command(identity:Identity,input:Omit<Command,'workspaceId'>){const action={saveModel:'model:write',publishModel:'model:publish',activateModel:'model:publish',adoptRecognitionCandidates:'model:write',putObject:'object:write',putRelation:'relation:write',publishObjectRelease:'model:publish'} as const;return this.run(identity,(lease,_store,kernel)=>kernel.execute(lease,{...input,workspaceId:lease.workspaceId} as Command),action[input.kind]);}
  close(){return this.authority.close();}
 }

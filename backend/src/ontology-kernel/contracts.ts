@@ -66,11 +66,24 @@ export type ObjectRecord = ObjectInput & {revision:number;source?:SourceRef};
 export type RelationValue = string|number|boolean;
 export type RelationInput = {relationId:string;model:ModelRef;typeId:string;participants:Array<{roleId:string;objectId:string}>;values?:Record<string,RelationValue>;authority:{kind:'platform'}};
 export type RelationRecord = Omit<RelationInput,'participants'> & {revision:number;participants:Array<{roleId:string;objectId:string;objectRevision:number}>};
+/** One object-level formal release. The snapshot is the object draft projection captured by the workbench. */
+export type ObjectRelease = {
+  objectId:string;objectName?:string;objectKey?:string;version:string;note?:string;scope?:string;
+  publication:'formal';simulated:false;publishedAt:string;publishedBy:string;
+  snapshotVersion:string;snapshotRevision:number;snapshotDigest:string;
+  snapshot:Record<string,unknown>;
+};
+export type PublishObjectReleasePayload = {
+  modelId:string;objectId:string;version:string;
+  source:{modelId:string;version:string;revision:number};
+  release:{objectId:string;objectName?:string;objectKey?:string;version:string;note?:string;scope?:string;publication?:'formal';snapshot:Record<string,unknown>};
+};
 export type Command = {workspaceId:string;operationId:string;expectedRevision:number} & (
   | {kind:'saveModel';payload:ModelDefinition}|{kind:'publishModel';payload:ModelKey}
   | {kind:'activateModel';payload:ModelKey}
   | {kind:'adoptRecognitionCandidates';payload:AdoptRecognitionCandidatesPayload}
-  | {kind:'putObject';payload:ObjectInput}|{kind:'putRelation';payload:RelationInput});
+  | {kind:'putObject';payload:ObjectInput}|{kind:'putRelation';payload:RelationInput}
+  | {kind:'publishObjectRelease';payload:PublishObjectReleasePayload});
 export type Receipt = {kind:Command['kind']|'materializeObjects';entityId:string;revision:number};
 export type CommandResult = {state:'committed';operationId:string;receipt:Receipt}
   |{state:'rejected';operationId:string;code:string}|{state:'conflict';operationId:string;code:string;actualRevision?:number}

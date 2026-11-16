@@ -69,7 +69,7 @@ function validQuery(kind,raw){
  return kind!=='page'||params.has('modelId')&&params.has('version');
 }
 function validCommand(v){
- if(!object(v)||Object.keys(v).length!==4||!['operationId','expectedRevision','kind','payload'].every(k=>Object.hasOwn(v,k))||!id(v.operationId)||!count(v.expectedRevision)||!['saveModel','publishModel','activateModel','adoptRecognitionCandidates','putObject','putRelation'].includes(v.kind)||!object(v.payload)||!safeJson(v))return false;
+ if(!object(v)||Object.keys(v).length!==4||!['operationId','expectedRevision','kind','payload'].every(k=>Object.hasOwn(v,k))||!id(v.operationId)||!count(v.expectedRevision)||!['saveModel','publishModel','activateModel','adoptRecognitionCandidates','putObject','putRelation','publishObjectRelease'].includes(v.kind)||!object(v.payload)||!safeJson(v))return false;
  // Payloads are business data, but authority cannot be attached to their envelope.
  if(Object.keys(v.payload).some(k=>identities.has(k.replaceAll(/[-_]/g,'').toLowerCase())))return false;
  return true;

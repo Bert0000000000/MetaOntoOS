@@ -31,6 +31,15 @@ test('kernel commands require same-origin bounded exact envelopes and retain unk
  assert.equal((await f.post(command,{Origin:''})).status,403);assert.equal(f.seen.length,1);
  f.respond(200,'{"value":"'+'x'.repeat(2*1024*1024)+'"}');assert.equal((await f.get('/status')).status,502);
 });
+test('object release command is whitelisted and its receipt names the model revision',async t=>{
+ const f=await fixture(t);
+ const command={operationId:'release-op',expectedRevision:22,kind:'publishObjectRelease',payload:{modelId:'m',objectId:'thing',version:'1.1',source:{modelId:'m',version:'2',revision:23},release:{objectId:'thing',version:'1.1',snapshot:{}}}};
+ const receipt={state:'committed',operationId:'release-op',receipt:{kind:'publishObjectRelease',entityId:'m',revision:23}};
+ f.respond(200,JSON.stringify(receipt));const ok=await f.post(command);assert.equal(ok.status,200);assert.deepEqual(await ok.json(),receipt);assert.deepEqual(JSON.parse(f.seen.at(-1).body),command);
+ for(const bad of [{...receipt,receipt:{...receipt.receipt,entityId:'other'}},{...receipt,receipt:{...receipt.receipt,kind:'publishModel'}},{...receipt,receipt:{...receipt.receipt,revision:22}}]){
+  f.respond(200,JSON.stringify(bad));assert.deepEqual(await(await f.post(command)).json(),{state:'unknown',operationId:'release-op',reconciliationRequired:true});
+ }
+});
 test('kernel adoption command is whitelisted and its receipt must name the recognition task',async t=>{
  const f=await fixture(t);
  const command={operationId:'adopt-op',expectedRevision:3,kind:'adoptRecognitionCandidates',payload:{modelId:'m',taskId:'task-1',expectedModelRevision:3,candidates:[{candidateId:'c1',decision:'adopt',mode:'create'},{candidateId:'c2',decision:'skip'}]}};

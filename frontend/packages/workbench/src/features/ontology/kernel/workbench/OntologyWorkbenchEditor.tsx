@@ -3,6 +3,7 @@ import type {OntologyModel,OntologyObject,OntologyProperty} from '../../../../co
 import type {ModelKey} from '../../../../contracts/ontology-kernel.ts';
 import {objectDependencies,propertyDependencies} from '../../../../services/ontology-service.ts';
 import {normalizeOntologyModel} from '../../../../services/modeling-helpers.ts';
+import {formalObjectReleases} from '../../../../services/object-publication.ts';
 import {useWorkbenchUI} from '../../../../ui/WorkbenchUI.tsx';
 import {ObjectEditor} from '../../ObjectEditor';
 import {PropertyEditor} from '../../PropertyEditor';
@@ -33,6 +34,14 @@ import type {ModelImpactRender} from '../../../../contracts/model-impact-injecti
 
 const clone=<T,>(value:T):T=>structuredClone(value);
 const errorText=(error:unknown)=>error instanceof Error?error.message:'操作未完成，请重试。';
+/** Next minor object version from the last formal release; the server still owns the final check. */
+function nextObjectVersion(model:OntologyModel,objectId:string):string{
+ const latest=formalObjectReleases(model,objectId).at(-1),raw=typeof latest?.version==='string'?latest.version.replace(/^v/,''):'1.0';
+ const parts=raw.split('.').map(value=>Number(value));
+ if(parts.length<2||parts.slice(0,2).some(value=>!Number.isSafeInteger(value)||value<0))return '1.1';
+ if(parts.length>=3&&(!Number.isSafeInteger(parts[2])||parts[2]<0))return `${parts[0]}.${parts[1]+1}`;
+ return parts.length>=3?`${parts[0]}.${parts[1]}.${parts[2]+1}`:`${parts[0]}.${parts[1]+1}`;
+}
 const bufferKeyOf=(identity:string)=>`metaontoos-kernel-edit-buffer-v1:${encodeURIComponent(identity)}`;
 function restoreBuffer(key:string):Edit|null{
  try{
@@ -82,6 +91,7 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
  const [creation,setCreation]=useState<ObjectCreationDraft|null>(null),[inbox,setInbox]=useState(false),[draftCount,setDraftCount]=useState(0);
  const [formError,setFormError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
  const [history,setHistory]=useState(''),[copyVersion,setCopyVersion]=useState(''),[publishConfirm,setPublishConfirm]=useState(false),[newVersionOpen,setNewVersionOpen]=useState(false);
+ const [objectPublishOpen,setObjectPublishOpen]=useState(false),[objectVersion,setObjectVersion]=useState(''),[objectNote,setObjectNote]=useState('');
  const [linkNoticeDismissed,setLinkNoticeDismissed]=useState(false);
  const store=useRef<MemoryObjectDraftStore|null>(null);
  const background=useRef<HTMLDivElement>(null);
@@ -99,6 +109,7 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
  const persist=(next:Edit|null)=>{setEdit(next);try{if(next)window.sessionStorage.setItem(bufferKey,JSON.stringify(next));else window.sessionStorage.removeItem(bufferKey);}catch{setNotice('未提交输入暂时只保留在此页面。');}};
  const statusText=historical?'历史修订 · 只读':published?'已发布 · 只读':session.dirty?'草稿 · 未保存':'草稿 · 已保存';
  const canSave=!readonly&&!session.snapshot.pending&&!session.snapshot.busy;
+ const canPublishObject=!readonly&&!session.dirty&&!session.snapshot.pending&&!!editor.saved&&editor.saved.status==='draft';
  const refreshDrafts=()=>{void store.current?.list().then(list=>setDraftCount(list.filter(item=>item.status==='draft').length),()=>{});};
 
  function beginObject(value?:OntologyObject,parentId=''){
@@ -195,6 +206,16 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
   const ok=await session.publish();
   if(ok)setNotice('本体版本已发布为语义内核当前生效版本。');
  }
+ async function publishObject(){
+  const object=objects.find(item=>item.id===effectiveSelectedId);
+  if(!object)return;
+  setBusy(true);setFormError('');
+  try{
+   const ok=await session.publishObjectRelease(object.id,objectVersion.trim(),objectNote);
+   if(ok){setObjectPublishOpen(false);setNotice(session.snapshot.notice||'对象版本已发布，并生成新的当前生效快照。');}
+   else setFormError(session.snapshot.error||'对象发布未完成。');
+  }finally{setBusy(false);}
+ }
  async function saveDraft(){const ok=await session.save();setNotice(ok?'本体草稿已保存，尚未发布。':session.snapshot.error||'保存未完成，输入已保留。');}
  function readHistory(){
   if(!session.snapshot.editor?.saved){setNotice('当前编辑内容尚未保存，读取历史修订前请先保存草稿。');return;}
@@ -251,6 +272,7 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
     <header className="moo-workbench-heading"><div><p className="moo-object-eyebrow">ONTOLOGY WORKBENCH</p><h1>本体工作台</h1><p>从业务对象出发，定义含义、结构、业务运转与数据对应。</p></div>
      <div className="moo-object-actions">
       {onOpenRecognition&&<Button variant="primary" size="sm" disabled={Boolean(pending)} onClick={onOpenRecognition}>上传文档识别</Button>}
+      {page==='对象目录'&&selected&&<Button variant="outline" size="sm" disabled={!canPublishObject} onClick={()=>{setFormError('');setObjectVersion(nextObjectVersion(model,selected.id));setObjectNote('');setObjectPublishOpen(true);}}>发布对象版本</Button>}
       <Button variant="outline" size="sm" disabled={Boolean(pending)} onClick={()=>{setNotice('');setCopyVersion('');setNewVersionOpen(true);}}>新建版本</Button>
       <Button variant="outline" size="sm" disabled={!canSave} onClick={()=>void saveDraft()}>保存草稿</Button>
       <Button variant="outline" size="sm" disabled={!canSave||session.dirty||!editor.saved} onClick={()=>void session.check()}>发布校验</Button>
@@ -284,6 +306,16 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
     <p>发布后此版本只读，并成为当前生效版本。需要修改时，请复制新版本。</p>
     <section className="moo-release-impact" aria-label="数据中心消费者影响摘要"><h3>数据中心消费者影响摘要</h3>{dataCenterImpact?.({modelId:editor.key.modelId,version:editor.key.version,candidateDefinition:editor.definition})??<p className="moo-object-muted" role="status">数据中心影响分析接口尚未接入；发布前请到数据中心核对映射运行、应用动作与 AI 工具引用。本面板不显示 0 或伪造影响数字。</p>}</section>
    </Modal>}
+  {objectPublishOpen&&selected&&<Modal open title="发布对象版本" closeLabel="取消发布对象版本" className="model-dialog" onClose={()=>{if(!busy)setObjectPublishOpen(false);}}
+    footer={<><Button disabled={busy} onClick={()=>setObjectPublishOpen(false)}>取消</Button><Button variant="primary" disabled={busy||!objectVersion.trim()} onClick={()=>void publishObject()}>发布并生成快照</Button></>}>
+    <h2>{selected.name} · v{objectVersion||'…'}</h2>
+    <p>只发布当前对象的新版本。内核会校验其他对象没有改动，并把当前快照与本次对象版本组合成新的整模型快照。</p>
+    <label>对象版本<input autoFocus className="moo-input" maxLength={32} value={objectVersion} onChange={event=>setObjectVersion(event.target.value)}/></label>
+    <label>变更说明<input className="moo-input" maxLength={2000} value={objectNote} onChange={event=>setObjectNote(event.target.value)} placeholder="可选，例如：新增统一社会信用代码"/></label>
+    <p className="moo-object-muted">发布后当前生效快照会更新；历史快照与旧对象版本保持只读。回退通过历史版本创建新版本完成，不修改历史。</p>
+    {session.dirty&&<p className="moo-object-error" role="alert">当前有未保存输入，请先保存草稿；对象发布不能包含未保存内容。</p>}
+    {formError&&<p className="moo-object-error" role="alert">{formError}</p>}
+  </Modal>}
   {newVersionOpen&&<Modal open title="新建本体版本" closeLabel="取消新建版本" className="model-dialog" onClose={()=>setNewVersionOpen(false)}
     footer={<><Button onClick={()=>setNewVersionOpen(false)}>取消</Button><Button variant="primary" disabled={!copyVersion} onClick={()=>copyToVersion()}>创建版本</Button></>}>
     <h2>新建本体版本</h2>

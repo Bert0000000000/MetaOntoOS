@@ -23,7 +23,9 @@ export type AdoptionPropertyMapping={candidatePropertyId:string;targetPropertyId
 export type AdoptionLinkSource={fileId:string;sheet:string;sourceKey:string;mappings:AdoptionPropertyMapping[]};
 export type AdoptionCandidateDecision={candidateId:string;decision:'adopt'|'skip';mode?:'create'|'link-existing';targetObjectId?:string;sources?:AdoptionLinkSource[]};
 export type AdoptRecognitionCandidatesPayload={modelId:string;taskId:string;expectedModelRevision:number;candidates:AdoptionCandidateDecision[]};
-export type ModelCommand={operationId:string;expectedRevision:number}&({kind:'saveModel';payload:ModelDefinition}|{kind:'publishModel';payload:ModelKey}|{kind:'activateModel';payload:ModelKey}|{kind:'adoptRecognitionCandidates';payload:AdoptRecognitionCandidatesPayload});
+/** A single object-level formal release on top of the active whole-model snapshot. */
+export type PublishObjectReleasePayload={modelId:string;objectId:string;version:string;source:{modelId:string;version:string;revision:number};release:{objectId:string;objectName?:string;objectKey?:string;version:string;note?:string;scope?:string;publication?:'formal';snapshot:Record<string,unknown>}};
+export type ModelCommand={operationId:string;expectedRevision:number}&({kind:'saveModel';payload:ModelDefinition}|{kind:'publishModel';payload:ModelKey}|{kind:'activateModel';payload:ModelKey}|{kind:'adoptRecognitionCandidates';payload:AdoptRecognitionCandidatesPayload}|{kind:'publishObjectRelease';payload:PublishObjectReleasePayload});
 export type ModelReceipt={kind:ModelCommand['kind'];entityId:string;revision:number};
 export type ModelCommandResult={state:'committed';operationId:string;receipt:ModelReceipt}|{state:'rejected';operationId:string;code:string}|{state:'conflict';operationId:string;code:string;actualRevision?:number}|{state:'unknown';operationId:string;reconciliationRequired:true};
 export type ModelOperation={operationId:string;principalId:string;digest:string;result:Extract<ModelCommandResult,{state:'committed'}>};

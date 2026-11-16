@@ -41,4 +41,8 @@ test('public command envelope disallows caller scope and applies public identity
  const activate={operationId:'act',expectedRevision:2,kind:'activateModel',payload:{modelId:'m',version:'1'}};
  assert.deepEqual(api.semanticCommand(activate),activate);
  for(const bad of [{...activate,payload:{modelId:'m'}},{...activate,payload:{modelId:'m',version:'1',extra:true}},{...activate,payload:{modelId:'../m',version:'1'}}])assert.throws(()=>api.semanticCommand(bad),{status:422});
+ const release={operationId:'release',expectedRevision:2,kind:'publishObjectRelease',payload:{modelId:'m',objectId:'thing',version:'1.1',source:{modelId:'m',version:'2',revision:1},release:{objectId:'thing',version:'1.1',snapshot:{objectId:'',nested:{version:'not-an-id'}}}}};
+ assert.deepEqual(api.semanticCommand(release),release);
+ assert.throws(()=>api.semanticCommand({...release,payload:{...release.payload,objectId:''}}),{status:422});
+ assert.throws(()=>api.semanticCommand({...release,payload:{...release.payload,source:{...release.payload.source,modelId:'../m'}}}),{status:422});
 });

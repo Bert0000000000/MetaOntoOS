@@ -50,13 +50,32 @@ export function directory(v:unknown,q:ModelDirectoryQuery):v is ModelDirectory {
   const key=JSON.stringify([m.modelId,m.version]);if(seen.has(key)||m.active&&active.has(m.modelId))return false;seen.add(key);if(m.active)active.add(m.modelId);
   if(m.workspaceActive===true){if(workspaceActive)return false;workspaceActive=true;}return true;});
 }
+const objectReleaseVersion=(v:unknown):v is string=>typeof v==='string'&&v.length<=32&&/^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*))?$/.test(v);
+const boundedText=(v:unknown,max:number):v is string=>typeof v==='string'&&v.length<=max&&!/[\u0000-\u001f\u007f]/u.test(v);
+/**
+ * Object release is one object version plus one derived whole-model snapshot. The browser mirrors
+ * the kernel's closed envelope so an invalid shape never becomes a pending reconciliation.
+ */
+export function objectReleaseCommand(v:unknown):boolean {
+ if(!record(v)||!shape(v,['modelId','objectId','version','source','release'])||!identifier(v.modelId)||!identifier(v.objectId)||!objectReleaseVersion(v.version))return false;
+ const source=v.source,release=v.release;
+ if(!record(source)||!shape(source,['modelId','version','revision'])||source.modelId!==v.modelId||!identifier(source.version)||!count(source.revision))return false;
+ if(!record(release)||!shape(release,['objectId','version','snapshot',...optional(release,['objectName','objectKey','note','scope','publication'])]))return false;
+ if(release.objectId!==v.objectId||release.version!==v.version||!record(release.snapshot))return false;
+ if(release.publication!==undefined&&release.publication!=='formal')return false;
+ if(release.objectName!==undefined&&!identifier(release.objectName))return false;
+ if(release.objectKey!==undefined&&!identifier(release.objectKey))return false;
+ if(release.note!==undefined&&!boundedText(release.note,2000))return false;
+ if(release.scope!==undefined&&!boundedText(release.scope,2000))return false;
+ try{return JSON.stringify(release.snapshot)!==undefined;}catch{return false;}
+}
 export function commandResult(v:unknown,operationId:string,command?:ModelCommand):v is ModelCommandResult {
  if(!record(v)||v.operationId!==operationId)return false;
  if(v.state==='unknown')return shape(v,['state','operationId','reconciliationRequired'])&&v.reconciliationRequired===true;
  if(v.state==='rejected')return shape(v,['state','operationId','code'])&&tag(v.code);
  if(v.state==='conflict')return shape(v,['state','operationId','code',...(Object.hasOwn(v,'actualRevision')?['actualRevision']:[])])&&tag(v.code)&&(!Object.hasOwn(v,'actualRevision')||count(v.actualRevision));
  if(v.state!=='committed'||!shape(v,['state','operationId','receipt'])||!shape(v.receipt,['kind','entityId','revision']))return false;
- const r=v.receipt;return typeof r.kind==='string'&&['saveModel','publishModel','activateModel','adoptRecognitionCandidates'].includes(r.kind)&&identifier(r.entityId)&&count(r.revision)&&r.revision>0&&(!command||r.kind===command.kind&&r.entityId===(command.kind==='adoptRecognitionCandidates'?command.payload.taskId:command.payload.modelId)&&(command.kind==='activateModel'||command.kind==='adoptRecognitionCandidates'||r.revision===command.expectedRevision+1));
+ const r=v.receipt;return typeof r.kind==='string'&&['saveModel','publishModel','activateModel','adoptRecognitionCandidates','publishObjectRelease'].includes(r.kind)&&identifier(r.entityId)&&count(r.revision)&&r.revision>0&&(!command||r.kind===command.kind&&r.entityId===(command.kind==='adoptRecognitionCandidates'?command.payload.taskId:command.payload.modelId)&&(command.kind==='activateModel'||command.kind==='adoptRecognitionCandidates'||r.revision===command.expectedRevision+1));
 }
 
 /**
@@ -108,6 +127,6 @@ export function adoptionCommand(value:unknown):boolean {
  * carrying its sections snapshot is ~185 KB, so the former 64 KiB bound made it unsaveable.
  */
 export function prepareModelCommand(input:ModelCommand):ModelCommand {
- if(!shape(input,['operationId','expectedRevision','kind','payload'])||!identifier(input.operationId)||!count(input.expectedRevision)||!(input.kind==='saveModel'?definition(input.payload):input.kind==='adoptRecognitionCandidates'?adoptionCommand(input.payload):(input.kind==='publishModel'||input.kind==='activateModel')&&shape(input.payload,['modelId','version'])&&identifier(input.payload.modelId)&&identifier(input.payload.version)))throw Error('请填写有效的模型标识、类型、属性和角色基数。');
+ if(!shape(input,['operationId','expectedRevision','kind','payload'])||!identifier(input.operationId)||!count(input.expectedRevision)||!(input.kind==='saveModel'?definition(input.payload):input.kind==='adoptRecognitionCandidates'?adoptionCommand(input.payload):input.kind==='publishObjectRelease'?objectReleaseCommand(input.payload):(input.kind==='publishModel'||input.kind==='activateModel')&&shape(input.payload,['modelId','version'])&&identifier(input.payload.modelId)&&identifier(input.payload.version)))throw Error('请填写有效的模型标识、类型、属性和角色基数。');
  const frozen=structuredClone(input);if(new TextEncoder().encode(JSON.stringify(frozen)).byteLength>256*1024)throw Error('模型命令超过 256 KiB，请减少定义后重试。');return frozen;
 }
