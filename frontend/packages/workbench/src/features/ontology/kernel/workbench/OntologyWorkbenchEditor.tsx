@@ -212,7 +212,7 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
   setBusy(true);setFormError('');
   try{
    const ok=await session.publishObjectRelease(object.id,objectVersion.trim(),objectNote);
-   if(ok)setObjectPublishOpen(false);
+   if(ok){setObjectPublishOpen(false);setNotice('');}
    else setFormError(session.snapshot.error||'对象发布未完成。');
   }finally{setBusy(false);}
  }
