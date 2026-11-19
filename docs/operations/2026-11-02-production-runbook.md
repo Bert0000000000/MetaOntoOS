@@ -19,7 +19,7 @@
 
 ## 2 发布
 
-1. `main` 上 CI 通过（source、prototype-browser、platform-browser 全绿）。
+1. `main` 上 CI 通过（workflow-validation、source、prototype-browser、platform-browser、quality-gate 五门全绿）。
 2. 把仓库变量 `TENCENT_DEPLOY_ENABLED` 设为 `true`。
 3. 手动触发：`gh workflow run tencent-deploy.yml -f operation=deploy`。
 4. 工作流会：核对当前 main 与同 SHA 的成功 CI → 只打包已提交对象 → 走受限 SSH 控制器 → 服务器上依次执行

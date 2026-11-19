@@ -2,7 +2,7 @@
 
 > 本文档由三位技术架构师对仓库进行只读审计后相互审核校验得出（2026-11-19）。
 > 审计范围：`CLAUDE.md`、`docs/adr/` 全部决策、领域代码、迁移清单、宿主代理与 CI 配置。
-> 门禁实现：`scripts/quality-gate.mjs`，接入 `.github/workflows/ci.yml` 的 `quality-gate` job，每次合并（PR）都执行。
+> 门禁实现：`scripts/quality-gate.mjs`，接入 `.github/workflows/ci.yml` 的 `quality-gate` job。PR（`pull_request[main]`）与直推 main（`push[main]`）都执行：push 事件由 CI 注入 `QUALITY_GATE_BASE=${{ github.event.before }}` 作为增量基线，避免 `origin/main` 已前移导致的门禁空跑。
 > 目标：把曾经发生过的错误（迁移清单漂移导致生产缺表、宿主代理白名单漏配、出站调用绕过网络策略等）变成机械可查的失败项，防止再次发生。
 
 ## 1. 约束总表
@@ -29,7 +29,7 @@
 
 | 编号 | 约束陈述 | 证据 | 可机械检查 |
 | --- | --- | --- | --- |
-| C-B1 | 宿主令牌是唯一边界：后端全部请求走 `timingSafeEqual(sha256)` 全局守卫，唯一豁免 `GET /health` | `backend/src/app.ts:353-357`；`docs/api/2026-10-30-semantic-service-contract.md:13-19,21`；`docs/operations/2026-11-02-production-runbook.md:150`；`integrations/dsh-workbench/src/ontology-api-host.mjs:45-50` | 是 |
+| C-B1 | 宿主令牌是唯一边界：后端全部请求走 `timingSafeEqual(sha256)` 全局守卫，豁免集合 = `GET /health` + `POST /api/internal/dsh/feature` + `POST /api/internal/dsh/version`（登记集合，`NET-03` 校验） | `backend/src/app.ts:353-357,365`；`docs/api/2026-10-30-semantic-service-contract.md:13-19,21`；`docs/operations/2026-11-02-production-runbook.md:150`；`integrations/dsh-workbench/src/ontology-api-host.mjs:45-50` | 是 |
 | C-B2 | 出站调用必须经网络策略批准（allowedOrigins 精确批准 + 地址钉扎/公网校验 + DNS 数量限制） | `backend/src/ai/model-network.ts:20-29`；`backend/src/data/http-network.ts:41-57`（:49 屏蔽 metadata 主机）；`backend/src/config.ts:84-85` | 部分 |
 | C-B3 | 外部 PG 只读连接器：连接级只读 + 连接后强制断言，调用方不得提供 SQL | `backend/src/data/postgres-transport.ts:63-67,122-125,150`（`DATA_POSTGRES_NOT_READ_ONLY`） | 是 |
 | C-B4 | 不新增直连 Cypher/SQL 的对外入口 | 契约 `:186`；`docs/adr/0017*:39`；`backend/src/data/postgres-transport.ts:150`；`integrations/dsh-workbench/src/semantic-api-host.mjs:71-76` | 部分 |
@@ -105,13 +105,15 @@
 | 检查项 | 来源编号 | gate 检查 ID | 语义 |
 | --- | --- | --- | --- |
 | 迁移清单一致 + 登记 | C-C1/G1 + A-M10 | `MIG-01` | manifest 与目录一致，无重复 |
-| 迁移不可变 + 回滚标记 + backfill 标记 | C-C2/G2/G3 + C-C14 | `MIG-02`/`MIG-03` | 已应用迁移被改即失败；新增迁移须回滚标记 |
-| 路由-宿主白名单 + 测试 + 上游令牌 | C-C3/G4/G5 + C-B1/NET-12 + C-C15 | `NET-05` | 新路由必须出现在宿主 METHODS 白名单与宿主测试 |
-| 前端契约配套 | C-C4/G6 | 警告级（无消费方需 PR 声明） | `REL-03` |
-| CI 四门自检 + 同 SHA | C-C5/G9 | `REL-02` | ci.yml 自检 |
+| 迁移不可变 + 回滚标记 | C-C2/G2/G3 | `MIG-02`/`MIG-03` | 已应用迁移被改即失败（含改名移出，`--no-renames` 捕获）；新增迁移须回滚标记 |
+| backfill 两阶段标记 | C-C14 | 第二批 | `requiresOriginalBackfill` 检查未实现，如实登记 |
+| 路由-宿主白名单 + 宿主测试 | C-C3/G4/G5 | `NET-05` | 新路由必须出现在宿主 METHODS 白名单与宿主测试（改名按新增处理） |
+| 宿主上游令牌 + 测试断言转发 URL | C-B1/NET-12 + C-C15 | 第二批 | v1 未实现，如实登记 |
+| 前端契约配套 | C-C4/G6 | 第二批 | `REL-03` 仅含文档同步与 mock 告警，无契约检查 |
+| CI 四门自检 + 同 SHA | C-C5/G9 | `REL-02` | ci.yml 结构自检（无条件执行，含 needs 全量校验） |
 | Conventional Commits | C-C6/G7 | `REL-01` | 提交信息正则 |
 | 文档同步 | C-C7/G8 | `REL-03` | 警告级 |
-| mock 回退告警 | C-C10 | `REL-03` | 警告级 |
+| mock 回退告警 | C-C10 | `REL-03` | 警告级：新增实现行含 mock/stub 关键词即告警 |
 | 出站收口 | B-NET-01（C-B2/C-B9） | `NET-01` | 9 文件允许清单 + embedding 豁免（R-B1） |
 | 秘密 + 私有配置 | B-NET-05/06（C-B5） | `NET-02` | 新增行秘密扫描 + 私有路径边界 |
 | 守卫豁免面 | B-NET-09（C-B6） | `NET-03` | app.ts 变更时锚点校验 |
@@ -126,17 +128,35 @@
 | 发件箱同事务 | A-M7（C-A3） | 第二批 | — |
 | 稳定 requestId | A-M8 | 第二批 | 禁 randomUUID（业务写路径） |
 | 回执在 committed 之后 | A-M9 | 第二批 | — |
-| 通道 fail-closed | A-M11 | `DA-05` | 通道配置非法必须抛错 |
-| 模型出站钉扎 + 策略接线 | B-NET-10 | `NET-01`（并入） | 策略校验被跳过即失败 |
+| 通道 fail-closed | A-M11 | `DA-05` | 通道配置非法必须抛错（adoption + registration 两处，锚点文件已按实际路径登记） |
+| 模型出站钉扎 + 策略接线 | B-NET-10 | 第二批 | `NET-01` 只检查出站原语位置；钉扎语义检查未实现，如实登记 |
 | 前端同源 | B-NET-11 | 第二批 | 白名单先行 |
 | ADR/契约登记 | C-C13 | 第二批 | — |
 
-**第一批（P0，已实现于 v1 gate）**：`MIG-01`、`MIG-02`、`MIG-03`、`NET-01`、`NET-02`、`NET-03`、`NET-04`、`NET-05`、`DA-01`、`DA-02`、`DA-03`、`DA-04`、`DA-05`、`REL-01`、`REL-02`、`REL-03`（警告）。
-**第二批（P1，需先建豁免清单/治理）**：表-模块归属登记（R2/R3 豁免）、授权豁免清单、模型内容退役追踪、发件箱同事务、稳定 requestId、回执时序、前端同源白名单、ADR 登记。
+**第一批（P0，已实现于 v1 gate）**：`MIG-01`、`MIG-02`、`MIG-03`、`NET-01`、`NET-02`、`NET-03`、`NET-04`、`NET-05`、`DA-01`、`DA-02`、`DA-03`、`DA-04`、`DA-05`、`REL-01`、`REL-02`、`REL-03`（警告，含 mock 关键词告警）。
+**第二批（P1，需先建豁免清单/治理）**：表-模块归属登记（R2/R3 豁免）、授权豁免清单、模型内容退役追踪、发件箱同事务、稳定 requestId、回执时序、前端同源白名单、ADR 登记、backfill 两阶段标记（C-C14）、宿主上游令牌与转发 URL 断言（C-C15）、前端契约检查（C-C4）、模型出站钉扎语义（B-NET-10）。
 
 ## 4. 上线前提与边界
 
-1. **diff 语义**：门禁以 `git merge-base(origin/main, HEAD)` 为基线，只检查本次 PR 的**新增改动**，不做全仓全绿（main 上 17 个既有环境守卫失败先例仍在处置中）。
-2. **现存违规豁免登记**：R-B1（`embedding.ts`）、R1（legacy flush）、R2（recognition_tasks 双写）、R5（0029 组-表漂移）、R4（objects/drafts 副本）在 v1 中登记为豁免并注明跟踪，处置后移除豁免。
-3. **门禁自身演进**：新增/修改约束必须同步更新本文档与 `scripts/quality-gate.mjs`，并补 gate 自测（`node --test scripts/tests/quality-gate.test.mjs`）。
-4. **不可机械化的约束**（C-C8 Lead 复核、C-C12 多代理纪律等）保留人工执行，不在 gate 中强做。
+1. **diff 语义**：门禁以 `git merge-base(origin/main, HEAD)` 为基线，只检查本次 PR 的**新增改动**，不做全仓全绿（main 上 17 个既有环境守卫失败先例仍在处置中）。push 到 main 时由 CI 注入 `QUALITY_GATE_BASE=github.event.before` 作为基线（首次推送的 40 个 0 自动回退 merge-base）。
+2. **现存违规豁免登记**：R-B1（`embedding.ts`）在 `NET-01` 的 `EGRESS_EXEMPT` 中登记豁免；R1/R2/R4/R5/R6 属表级归属与 legacy 治理范畴，v1 无对应检查可豁免，登记在本文档 §2 风险表、由第二批检查（A-M2 等）覆盖后限期处置。脚本内另有固定豁免：秘密扫描豁免 `tests/fixture/snapshots` 路径，守卫豁免集合 = `GET /health` + 2 个 `/api/internal/dsh/*`（镜像 `app.ts:355,365` 现状）。
+3. **扫描域边界**：`NET-01` 只扫 `backend/src/**/*.ts`；`integrations/`、`frontend/`、`scripts/` 不在扫描域（R-B4/R-B5 的「豁免」因此不适用，改为登记跟踪）。锚点类检查（`NET-03/NET-04/DA-*`）在剥离行注释与块注释后匹配，注释里的锚点串不视为实现证据；但等价改写（加空格/换行）会触发误报，属已知代价。
+4. **信任边界**：`quality-gate` job 执行的是 PR 合并引用内的脚本版本，PR 可篡改脚本自证清白；`.github/CODEOWNERS` 将工作流与门禁脚本纳入必需评审目录，分支保护（必需检查）仍需仓库管理员在 GitHub 侧启用。
+5. **门禁自身演进**：新增/修改约束必须同步更新本文档与 `scripts/quality-gate.mjs`，并补 gate 自测（`node --test scripts/tests/quality-gate.test.mjs`）。
+6. **不可机械化的约束**（C-C8 Lead 复核、C-C12 多代理纪律等）保留人工执行，不在 gate 中强做。
+
+## 5. 交叉验证与修复记录（2026-11-19）
+
+门禁上线后由两路只读交叉验证（DSH 子代理「文档↔实现一致性」+ Claude Code CLI「CI 集成与运维」）复核，发现并修复：
+
+| 问题 | 严重度 | 修复 |
+| --- | --- | --- |
+| `DA-05b` 锚点文件路径登记错误（`recognition/kernel-first-registration.ts` 不存在，实际在 `data/`），死检查 | P0 | 改正路径；新增「ANCHOR_CHECKS 文件存在性」单测 |
+| `push[main]` 下 `origin/main == HEAD` 使门禁空跑（16/18 项假绿） | P0 | CI 注入 `QUALITY_GATE_BASE=github.event.before`；脚本支持 env 覆盖并校验提交有效性 |
+| `REL-02` 的 ci 聚合 job 切片失效（字面量 split + CRLF + 全文件回退），后续 job 的 needs 可冒充 | P1 | 重写为 `analyzeCiYaml` 纯函数：LF 归一、job 块解析、needs 全量校验（含块序列写法）、缺聚合 job 直接失败、无条件执行；补 4 组单测 |
+| 锚点检查可被「注释保留锚点、删除实现」绕过 | P1 | 所有锚点/出站/秘密检查先剥离行注释与块注释 |
+| 本地自测看不到工作树/暂存新增行；改名（R）绕过 NET-05、MIG-02 | P1 | `addedLines` 合并三个 diff 源；`collectChanged` 用 `--no-renames`；`NET-05` 把 R 按 A 处理 |
+| `NET-01` 模式外原语（`http.get`/`dgram`/`WebSocket`/`globalThis.fetch` 等）漏检 | P2 | 扩充 `EGRESS_PATTERNS` |
+| `REL-03` 无 mock 检测（文档声称已实现） | P2 | 新增 `checkMockKeywords` 警告级检测 |
+| 文档与实现不符（C-C4/C-C10/C-C14/B-NET-10/NET-05 上游令牌、R1/R2/R4/R5 豁免、C-B1 豁免集合） | P2 | 本文档 §1/§3/§4 如实修订；未实现项降级为第二批 |
+| 门禁脚本可被被测 PR 篡改 | P3 | 新增 `.github/CODEOWNERS`（工作流+门禁脚本+约束文档目录）；信任边界写入 §4.4 |

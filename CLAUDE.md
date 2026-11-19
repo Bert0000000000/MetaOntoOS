@@ -77,9 +77,11 @@ npm run test:db --prefix backend              # 真库用例（需要一次性�
 node --test frontend/packages/workbench/tests/*.test.mjs   # 前端测试
 npm run typecheck --prefix integrations/dsh-workbench
 npm run build --prefix frontend
+node scripts/quality-gate.mjs                 # 合并质量门禁（本地自测，任一 FAIL 即退出 1）
+node --test scripts/tests/quality-gate.test.mjs   # 门禁自身单测
 ```
 
-CI（`.github/workflows/ci.yml`）共四个门：`Source tests and builds`、`Browser (prototype-*)`、`Browser (website and official dsh)`、`Workflow validation`。
+CI（`.github/workflows/ci.yml`）共五个门：`Source tests and builds`、`Browser (prototype-*)`、`Browser (website and official dsh)`、`Workflow validation`、`Merge quality gate`（`scripts/quality-gate.mjs`，检查技术约束清单，见 `docs/quality/technical-constraints.md`）。
 **main 必须全绿才允许发布**；Tencent 部署工作流会核对「当前 main + 同 SHA 成功的 CI」。
 
 已知约定：

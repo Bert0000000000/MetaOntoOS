@@ -1,7 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync, writeFileSync, rmSync, mkdirSync} from 'node:fs';
-import {join} from 'node:path';
+import {mkdtempSync, writeFileSync, rmSync, mkdirSync, existsSync} from 'node:fs';
+import {join, dirname} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {tmpdir} from 'node:os';
 import {
   COMMIT_RE,
@@ -9,6 +10,7 @@ import {
   SECRET_RE,
   ASSIGN_SECRET_RE,
   stripLineComments,
+  stripComments,
   isSecretExemptPath,
   parseRoutes,
   normalizePath,
@@ -17,6 +19,8 @@ import {
   templateCovers,
   extractTemplates,
   manifestCheck,
+  analyzeCiYaml,
+  ANCHOR_CHECKS,
 } from '../quality-gate.mjs';
 
 test('Conventional Commits 正则接受规范提交', () => {
@@ -131,4 +135,125 @@ test('manifestCheck 一致/缺失/未登记三种情形', () => {
   } finally {
     rmSync(dir, {recursive: true, force: true});
   }
+});
+
+test('stripComments 剥离行注释与块注释', () => {
+  assert.equal(stripComments('const a = 1; // token = "abcdefgh"'), 'const a = 1; ');
+  assert.equal(stripComments('/* sk-ABCDEFGHIJKLMNOPQRSTUVWXYZ123 */\nconst b = 2;'), ' \nconst b = 2;');
+  assert.equal(stripComments('const url = "https://api.deepseek.com"; // note'), 'const url = "https://api.deepseek.com"; ');
+});
+
+test('parseRoutes 支持 {path} 对象形式', () => {
+  const src = `@Controller({ path: 'api/data/ops' })
+export class OpsController {
+  @Get('ping')
+  ping() {}
+}`;
+  assert.deepEqual(parseRoutes(src), [{method: 'GET', path: '/api/data/ops/ping'}]);
+});
+
+test('ANCHOR_CHECKS 登记的文件全部存在（防死检查）', () => {
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+  for (const {id, file} of ANCHOR_CHECKS) {
+    assert.equal(existsSync(join(root, ...file.split('/'))), true, `${id} 锚点文件不存在：${file}`);
+  }
+});
+
+test('analyzeCiYaml：完整结构通过', () => {
+  const yaml = [
+    'on:',
+    '  push:',
+    '    branches: [main]',
+    'jobs:',
+    '  workflow-validation:',
+    '    name: wv',
+    '  source:',
+    '    name: s',
+    '    steps:',
+    '      - run: npm run typecheck --prefix backend',
+    '      - run: npm test --prefix backend',
+    '      - run: npm run test:db --prefix backend',
+    '      - run: node --test scripts/tests/quality-gate.test.mjs',
+    '      - run: npm run typecheck --prefix integrations/dsh-workbench',
+    '      - run: npm run build --prefix frontend',
+    '  prototype-browser:',
+    '    name: pb',
+    '  platform-browser:',
+    '    name: plb',
+    '  quality-gate:',
+    '    name: qg',
+    '  ci:',
+    '    needs: [workflow-validation, source, prototype-browser, platform-browser, quality-gate]',
+    '    runs-on: ubuntu-24.04',
+    '  after-ci:',
+    '    needs: [quality-gate]',
+    '',
+  ].join('\n');
+  const {problems} = analyzeCiYaml(yaml);
+  assert.deepEqual(problems, []);
+});
+
+test('analyzeCiYaml：块序列 needs 合法、CRLF 兼容', () => {
+  const yaml = [
+    'jobs:',
+    '  ci:',
+    '    needs:',
+    '      - workflow-validation',
+    '      - source',
+    '      - prototype-browser',
+    '      - platform-browser',
+    '      - quality-gate',
+    '  quality-gate:',
+    '    name: qg',
+    '  source:',
+    '    steps:',
+    '      - run: npm run typecheck --prefix backend',
+    '      - run: npm test --prefix backend',
+    '      - run: npm run test:db --prefix backend',
+    '      - run: node --test',
+    '      - run: npm run typecheck --prefix integrations/dsh-workbench',
+    '      - run: npm run build --prefix frontend',
+    '  workflow-validation:',
+    '    name: wv',
+    '  prototype-browser:',
+    '    name: pb',
+    '  platform-browser:',
+    '    name: plb',
+    '',
+  ].join('\r\n');
+  const {problems} = analyzeCiYaml(yaml);
+  assert.deepEqual(problems, []);
+});
+
+test('analyzeCiYaml：后续 job 的 needs 不能冒充聚合 needs', () => {
+  const yaml = [
+    'jobs:',
+    '  ci:',
+    '    needs: [workflow-validation, source]',
+    '    runs-on: ubuntu-24.04',
+    '  after-ci:',
+    '    needs: [quality-gate]',
+    '  source:',
+    '    steps:',
+    '      - run: npm run typecheck --prefix backend',
+    '  quality-gate:',
+    '    name: qg',
+    '',
+  ].join('\n');
+  const {problems} = analyzeCiYaml(yaml);
+  assert.ok(problems.some((p) => /needs 未包含/.test(p)), `应报 needs 缺失：${problems.join('；')}`);
+});
+
+test('analyzeCiYaml：缺 ci 聚合 job 直接失败', () => {
+  const yaml = [
+    'jobs:',
+    '  source:',
+    '    steps:',
+    '      - run: npm run typecheck --prefix backend',
+    '  quality-gate:',
+    '    name: qg',
+    '',
+  ].join('\n');
+  const {problems} = analyzeCiYaml(yaml);
+  assert.ok(problems.some((p) => p.includes('聚合 job')), `应报缺少聚合 job：${problems.join('；')}`);
 });

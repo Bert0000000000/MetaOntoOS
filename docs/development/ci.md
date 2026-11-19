@@ -5,6 +5,7 @@
 检查包括：
 
 - actionlint 校验工作流语法、表达式和 shell 命令。
+- 合并质量门禁 `quality-gate`：`node scripts/quality-gate.mjs` 对 `base..HEAD` 增量做 18 项机械检查（迁移清单/不可变、宿主白名单同步、出站收口、秘密、守卫豁免面、幂等/失败不推进/完整性锚点、Conventional Commits、CI 自检等，清单见 [`docs/quality/technical-constraints.md`](../quality/technical-constraints.md)）。PR 以 `merge-base(origin/main, HEAD)` 为基线；`push[main]` 注入 `github.event.before` 防基线空跑。
 - 官网、dsh 插件及原型的全部 Node 测试，官网与正式工作台的类型检查，以及官网、旧工作台和正式工作台构建。
 - 本体、应用、数据及共享配置、AI 四个原型浏览器套件，覆盖当前独立原型的回归脚本。
 - 独立官方 dsh + Vite 实例上的官网登记、登录入口、星图首页、五中心导航、悬浮输入、动效及移动布局回归，以及共享配置正式页面的数据库写入、跨浏览器、重启读回和服务端只读验证。

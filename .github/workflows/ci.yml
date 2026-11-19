@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -248,6 +249,9 @@ jobs:
     name: Merge quality gate
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    env:
+      # push 到 main 时 origin/main 已前移，merge-base 会空跑；注入 before 作为增量基线。
+      QUALITY_GATE_BASE: ${{ github.event_name == 'push' && github.event.before || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

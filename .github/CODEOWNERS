@@ -1,0 +1,9 @@
+# 门禁信任边界：以下路径的任何改动必须经仓库所有者评审。
+# 质量门禁 job 执行的是 PR 合并引用内的脚本版本，
+# 因此门禁脚本、工作流与约束文档自身必须纳入必需评审，
+# 防止被测 PR 篡改门禁自证清白（见 docs/quality/technical-constraints.md §4.4）。
+
+.github/workflows/                          @Bert0000000000
+scripts/quality-gate.mjs                    @Bert0000000000
+scripts/tests/quality-gate.test.mjs         @Bert0000000000
+docs/quality/                               @Bert0000000000
