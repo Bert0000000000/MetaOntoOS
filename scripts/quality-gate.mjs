@@ -1,0 +1,574 @@
+#!/usr/bin/env node
+/**
+ * MetaOntoOS 合并质量门禁（merge quality gate）。
+ *
+ * 每次合并前对 base..HEAD 的增量做机械检查，防止历史错误再次发生。
+ * 设计依据：docs/quality/technical-constraints.md（三架构师互审产物）。
+ *
+ * 运行：node scripts/quality-gate.mjs（在仓库根执行；任一 FAIL 以退出码 1 结束）
+ *
+ * 检查集：
+ *   MIG-01 迁移清单权威（manifest 与目录一致、无重复）
+ *   MIG-02 已应用迁移不可变（M/D/R 即失败）
+ *   MIG-03 新增迁移必须登记 + 携带回滚标记（-- Rollback: / -- No-rollback: / -- 回滚:）
+ *   NET-01 出站收口（backend/src 内网络原语只允许出现在登记清单，embedding 为 R-B1 豁免）
+ *   NET-02 秘密与私有配置不落仓库
+ *   NET-03 守卫豁免面最小化（app.ts 的豁免路由集合必须保持在登记范围内）
+ *   NET-04 外部 PG 只读连接器断言
+ *   NET-05 新路由必须同步宿主白名单与宿主测试（前缀→宿主文件映射）
+ *   DA-01 语义内核单写权威锚点
+ *   DA-02 失败不推进版本指针
+ *   DA-03 幂等写入（on conflict + OPERATION_CONFLICT）
+ *   DA-04 完整性错误码（DATA_RUN_UNAVAILABLE / DATA_INCOMPLETE）
+ *   DA-05 通道 env fail-closed
+ *   REL-01 Conventional Commits
+ *   REL-02 CI 门禁自检（ci.yml 结构、聚合 needs、§5 六命令；部署流程 ci_gate）
+ *   REL-03 实现改动未伴随文档更新（警告级）
+ *
+ * 纯 Node ESM、零依赖、无网络访问。git 一律以 execFileSync 数组参数调用。
+ */
+import {execFileSync} from 'node:child_process';
+import {readFileSync, readdirSync, existsSync, mkdtempSync, rmSync} from 'node:fs';
+import {join, resolve, dirname, relative, sep} from 'node:path';
+import {fileURLToPath, pathToFileURL} from 'node:url';
+import {tmpdir} from 'node:os';
+
+const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
+const isMain = process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
+
+// ---------------------------------------------------------------- 仓库根与 git
+
+export function findRoot(start = process.cwd()) {
+  let dir = resolve(start);
+  for (;;) {
+    if (existsSync(join(dir, '.git'))) return dir;
+    const parent = dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  let d = SCRIPT_DIR;
+  for (;;) {
+    if (existsSync(join(d, '.git'))) return d;
+    const p = dirname(d);
+    if (p === d) break;
+    d = p;
+  }
+  throw new Error('未找到仓库根（.git 目录）。');
+}
+
+const ROOT = findRoot();
+const REPO = (p) => join(ROOT, ...String(p).split('/'));
+const rel = (p) => relative(ROOT, p).split(sep).join('/');
+
+export function git(args) {
+  try {
+    return execFileSync('git', args, {cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024}).replace(/\r/g, '');
+  } catch (err) {
+    const detail = (err.stderr || err.message || '').toString().trim().split('\n')[0];
+    throw new Error(`git ${args.slice(0, 2).join(' ')} 失败：${detail}`);
+  }
+}
+
+// ---------------------------------------------------------------- 增量集合
+
+export function resolveBase() {
+  const tried = [];
+  for (const ref of ['origin/main', 'main']) {
+    try {
+      const out = git(['merge-base', ref, 'HEAD']).trim();
+      if (out) return out;
+      tried.push(`${ref}: merge-base 为空`);
+    } catch (err) {
+      tried.push(`${ref}: ${err.message}`);
+    }
+  }
+  throw new Error(`无法计算合并基线（merge-base origin/main HEAD），请先执行 git fetch origin。\n${tried.join('\n')}`);
+}
+
+export function collectChanged(base) {
+  const rows = [];
+  const seen = new Set();
+  const push = (status, path) => {
+    if (!path || seen.has(path)) return;
+    seen.add(path);
+    rows.push({status, path});
+  };
+  for (const line of git(['diff', '--name-status', `${base}..HEAD`]).split('\n')) {
+    if (!line) continue;
+    const parts = line.split('\t');
+    push(parts[0][0], parts[parts.length - 1]);
+  }
+  // 未提交的工作树改动（本地自测可见；CI 中为空集）
+  for (const line of git(['diff', '--name-status']).split('\n')) {
+    if (!line) continue;
+    const parts = line.split('\t');
+    push('M', parts[parts.length - 1]);
+  }
+  for (const line of git(['diff', '--cached', '--name-status']).split('\n')) {
+    if (!line) continue;
+    const parts = line.split('\t');
+    push('M', parts[parts.length - 1]);
+  }
+  for (const line of git(['ls-files', '-o', '--exclude-standard']).split('\n')) {
+    if (line) push('A', line);
+  }
+  return rows;
+}
+
+export function addedLines(base, file, status) {
+  if (status === 'A') {
+    const full = REPO(file);
+    if (!existsSync(full)) return [];
+    return readFileSync(full, 'utf8').split(/\r?\n/);
+  }
+  try {
+    return git(['diff', `${base}..HEAD`, '--', file])
+      .split(/\r?\n/)
+      .filter((l) => l.startsWith('+') && !l.startsWith('+++'))
+      .map((l) => l.slice(1));
+  } catch {
+    return [];
+  }
+}
+
+// ---------------------------------------------------------------- 纯辅助函数（可测）
+
+export const COMMIT_RE = /^(feat|fix|docs|chore|refactor|test|perf|build|ci|style|revert)(\([a-z0-9._/-]+\))?!?: .+/;
+export const ROLLBACK_RE = /^--\s*(?:Rollback|No-rollback|回滚)\s*:/im;
+
+export const SECRET_RE = /sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----/;
+export const ASSIGN_SECRET_RE = /(?:^|[^\w.])(?:api[_-]?key|token|secret|password)\s*[:=]\s*['"][^'"]{8,}['"]/i;
+
+/** 秘密检测前剥离行注释（保留 URL 与字符串内的 //）。 */
+export function stripLineComments(line) {
+  return line.replace(/(^|[^:"'])\/\/.*$/, '$1');
+}
+export const PRIVATE_FILE_RE = /\.(?:env|pem|key|p12|jks)$/i;
+export const PRIVATE_DIRS = ['/shared/', '/backend/.local/'];
+export const SECRET_EXEMPT_RE = [/(^|\/)tests?\//, /\.(?:test|spec)\.[^/]+$/, /fixture/i, /__snapshots__/];
+
+export function isSecretExemptPath(p) {
+  return SECRET_EXEMPT_RE.some((re) => re.test(p));
+}
+
+export const EGRESS_ALLOW = new Set([
+  'ai/model-transport.ts',
+  'data/http-transport.ts',
+  'data/event-sink.ts',
+  'data/source-operation-transport.ts',
+  'data/postgres-transport.ts',
+  'storage/object-store.ts',
+  'identity/provider.ts',
+  'recognition/transport.ts',
+  'ontology-kernel/neo4j/client.ts',
+]);
+
+/** 登记豁免（不参与扫描）：R-B1 嵌入服务出站未收口，限期治理，见 docs/quality/technical-constraints.md §2。 */
+export const EGRESS_EXEMPT = new Map([
+  ['knowledge/embedding.ts', 'R-B1：嵌入服务出站未收口，登记豁免待治理'],
+]);
+
+export const EGRESS_PATTERNS = [
+  [/from\s+['"](?:node:)?https?['"]/, 'import http/https'],
+  [/require\(\s*['"](?:node:)?https?['"]\)/, 'require http/https'],
+  [/(?:^|[^\w.])(?:fetch|fetcher)\s*\(/, 'fetch()'],
+  [/(?:https?|httpRequest|httpsRequest)\.request\s*\(/, 'http(s).request()'],
+  [/(?:^|[^\w.])(?:net|tls)\.connect\s*\(/, 'net/tls.connect()'],
+  [/(?:^|[^\w.])createConnection\s*\(/, 'createConnection()'],
+];
+
+/** 控制器路由 → 宿主前缀映射；长前缀优先匹配（语义双前缀先于本体主前缀）。 */
+export const HOST_PREFIX_MAP = [
+  ['/api/ontology/kernel', 'semantic-api-host.mjs'],
+  ['/api/data/semantic', 'semantic-api-host.mjs'],
+  ['/api/ontology', 'ontology-api-host.mjs'],
+  ['/api/data', 'data-api-host.mjs'],
+  ['/api/knowledge', 'knowledge-api-host.mjs'],
+  ['/api/ai', 'ai-api-host.mjs'],
+  ['/api/application', 'application-api-host.mjs'],
+  ['/api/shared', 'shared-api-host.mjs'],
+  ['/api/personal-ai', 'personal-ai-api-host.mjs'],
+  ['/api/auth', 'account-auth-host.mjs'],
+];
+
+export function normalizePath(p) {
+  const s = p.startsWith('/') ? p : `/${p}`;
+  return s.replace(/\/+/g, '/');
+}
+
+/** 从控制器源码解析 (method, path) 集合；非控制器返回 null。 */
+export function parseRoutes(content) {
+  const cm = content.match(/@Controller\(\s*(?:['"`]([^'"`]*)['"`])?\s*(?:,[\s\S]*?)?\)/);
+  if (!cm) return null;
+  const base = normalizePath(cm[1] || '');
+  const routes = [];
+  for (const m of content.matchAll(/@(Get|Post|Put|Patch|Delete|All)\(\s*(?:['"`]([^'"`]*)['"`])?\s*(?:,[^)]*)?\s*\)/g)) {
+    const sub = m[2] || '';
+    const path = sub ? (sub.startsWith('/') ? base + sub : `${base}/${sub}`) : base;
+    routes.push({method: m[1].toUpperCase(), path: normalizePath(path)});
+  }
+  return routes;
+}
+
+/** 从宿主文件提取路由模板（RegExp 字面量 + 字符串字面量，含 const 变量代入）。 */
+export function extractTemplates(text) {
+  let expanded = text;
+  for (let i = 0; i < 3; i++) {
+    const decls = new Map();
+    for (const m of expanded.matchAll(/(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(['"])((?:\\.|[^'"])*)\2/g)) {
+      decls.set(m[1], m[3]);
+    }
+    if (decls.size === 0) break;
+    let changed = false;
+    expanded = expanded.replace(/'((?:[^'\\]|\\.)*)'\s*\+\s*([A-Za-z_$][\w$]*)\s*\+\s*'((?:[^'\\]|\\.)*)'/g, (all, pre, name, post) => {
+      if (decls.has(name)) { changed = true; return `'${pre}${decls.get(name)}${post}'`; }
+      return all;
+    });
+    expanded = expanded.replace(/'((?:[^'\\]|\\.)*)'\s*\+\s*([A-Za-z_$][\w$]*)(?![\w$])/g, (all, pre, name) => {
+      if (decls.has(name)) { changed = true; return `'${pre}${decls.get(name)}'`; }
+      return all;
+    });
+    expanded = expanded.replace(/([A-Za-z_$][\w$]*)\s*\+\s*'((?:[^'\\]|\\.)*)'/g, (all, name, post) => {
+      if (decls.has(name)) { changed = true; return `'${decls.get(name)}${post}'`; }
+      return all;
+    });
+    expanded = expanded.replace(/\$\{([A-Za-z_$][\w$]*)\}/g, (all, name) => {
+      if (decls.has(name)) { changed = true; return decls.get(name); }
+      return all;
+    });
+    if (!changed) break;
+  }
+  const templates = [];
+  for (const m of expanded.matchAll(/['"`]((?:\^)?\/[^'"`\n]{1,300})['"`]/g)) templates.push(m[1]);
+  const masked = expanded.replace(/['"`](?:[^'"`\\\n]|\\.)*['"`]/g, ' ');
+  for (const m of masked.matchAll(/\/(\\\/|[^/\n])+\/[a-z]*/g)) templates.push(m[0]);
+  return templates;
+}
+
+export function normalizeTemplate(t) {
+  let s = String(t).trim();
+  if ((s.startsWith("'") && s.endsWith("'")) || (s.startsWith('"') && s.endsWith('"')) || (s.startsWith('`') && s.endsWith('`'))) {
+    s = s.slice(1, -1);
+  }
+  if (s.startsWith('/')) {
+    const m = s.match(/^\/([\s\S]*)\/([a-z]*)$/);
+    if (m) s = m[1];
+  }
+  s = s.replace(/\\\//g, '/');
+  if (s.startsWith('^')) s = s.slice(1);
+  if (s.endsWith('$')) s = s.slice(0, -1);
+  return s;
+}
+
+export function templateCovers(t, route) {
+  const n = normalizeTemplate(t);
+  if (!n) return false;
+  if (n === route) return true;
+  try {
+    return new RegExp(`^${n}$`).test(route);
+  } catch {
+    return false;
+  }
+}
+
+/** 最长前缀匹配；命中返回宿主文件名，未命中返回 undefined。 */
+export function matchHostPrefix(path) {
+  return HOST_PREFIX_MAP.find(([p]) => path.startsWith(p) && (path.length === p.length || path[p.length] === '/'));
+}
+
+export function manifestCheck(manifestPath, migrationsDir) {
+  const problems = [];
+  let manifest;
+  try {
+    manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  } catch (err) {
+    return {ok: false, detail: `manifest.json 无法解析：${err.message}`};
+  }
+  const declared = (manifest.files || []).map((f) => f.name);
+  const dup = declared.filter((n, i) => declared.indexOf(n) !== i);
+  if (dup.length) problems.push(`manifest 重复登记：${[...new Set(dup)].join(', ')}`);
+  const onDisk = existsSync(migrationsDir) ? readdirSync(migrationsDir).filter((n) => n.endsWith('.sql')) : [];
+  const missing = declared.filter((n) => !onDisk.includes(n));
+  const extra = onDisk.filter((n) => !declared.includes(n));
+  if (missing.length) problems.push(`清单声明但目录缺失：${missing.join(', ')}`);
+  if (extra.length) problems.push(`目录存在但未登记：${extra.join(', ')}（新增迁移必须登记 manifest.json）`);
+  if (problems.length) return {ok: false, detail: problems.join('；')};
+  return {ok: true, detail: `manifest 与目录一致（${declared.length} 个迁移）`};
+}
+
+// ---------------------------------------------------------------- 检查实现
+
+function walkFiles(dir, out = []) {
+  if (!existsSync(dir)) return out;
+  for (const entry of readdirSync(dir, {withFileTypes: true})) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) walkFiles(full, out);
+    else out.push(full);
+  }
+  return out;
+}
+
+function checkMIG01() {
+  const r = manifestCheck(REPO('backend/migrations/manifest.json'), REPO('backend/migrations'));
+  return {id: 'MIG-01', name: '迁移清单权威', status: r.ok ? 'pass' : 'fail', detail: r.detail};
+}
+
+function checkMIG02(changed) {
+  const hits = changed.filter((c) => /^backend\/migrations\/[^/]+\.sql$/.test(c.path) && ['M', 'D', 'R'].includes(c.status));
+  if (hits.length) return {id: 'MIG-02', name: '已应用迁移不可变', status: 'fail', detail: `改动已登记迁移：${hits.map((h) => `${h.status} ${h.path}`).join('；')}`};
+  return {id: 'MIG-02', name: '已应用迁移不可变', status: 'pass', detail: '无迁移被修改/删除/重命名'};
+}
+
+function checkMIG03(base, changed) {
+  const added = changed.filter((c) => c.status === 'A' && /^backend\/migrations\/[^/]+\.sql$/.test(c.path));
+  if (!added.length) return {id: 'MIG-03', name: '新增迁移回滚标记', status: 'pass', detail: '无新增迁移'};
+  const bad = [];
+  for (const {path} of added) {
+    const content = readFileSync(REPO(path), 'utf8');
+    if (!ROLLBACK_RE.test(content)) bad.push(path);
+  }
+  if (bad.length) return {id: 'MIG-03', name: '新增迁移回滚标记', status: 'fail', detail: `缺少回滚标记（-- Rollback: / -- No-rollback: / -- 回滚:）：${bad.join('；')}`};
+  return {id: 'MIG-03', name: '新增迁移回滚标记', status: 'pass', detail: `${added.length} 个新增迁移均有回滚标记`};
+}
+
+function checkNET01() {
+  const srcRoot = REPO('backend/src');
+  const hits = [];
+  for (const file of walkFiles(srcRoot)) {
+    if (!file.endsWith('.ts')) continue;
+    const r = rel(file).replace(/^backend[\\/]src[\\/]/, '');
+    if (EGRESS_ALLOW.has(r) || EGRESS_EXEMPT.has(r)) continue;
+    const lines = readFileSync(file, 'utf8').split(/\r?\n/);
+    lines.forEach((line, i) => {
+      for (const [re, label] of EGRESS_PATTERNS) {
+        if (re.test(line)) hits.push(`${r}:${i + 1}（${label}）`);
+      }
+    });
+  }
+  const exemptNote = [...EGRESS_EXEMPT.entries()].map(([f, why]) => `${f}（${why}）`).join('；');
+  if (hits.length) {
+    return {id: 'NET-01', name: '出站收口', status: 'fail', detail: `未登记的网络原语：${[...new Set(hits)].slice(0, 10).join('；')}`};
+  }
+  return {id: 'NET-01', name: '出站收口', status: 'pass', detail: `全部出站调用均在登记清单内（豁免：${exemptNote || '无'}）`};
+}
+
+function checkNET02(base, changed) {
+  const problems = [];
+  for (const {status, path} of changed) {
+    if (status === 'D' || status === 'R') continue;
+    if (isSecretExemptPath(path)) continue;
+    if (PRIVATE_FILE_RE.test(path) || PRIVATE_DIRS.some((d) => path.includes(d))) {
+      problems.push(`${path}（私有配置/凭据文件不得入库）`);
+      continue;
+    }
+    for (const line of addedLines(base, path, status)) {
+      const cleaned = stripLineComments(line);
+      if (SECRET_RE.test(cleaned)) problems.push(`${path}: ${line.trim().slice(0, 80)}`);
+      else if (ASSIGN_SECRET_RE.test(cleaned)) problems.push(`${path}: ${line.trim().slice(0, 80)}`);
+    }
+  }
+  if (problems.length) return {id: 'NET-02', name: '秘密与私有配置', status: 'fail', detail: problems.slice(0, 8).join('；')};
+  return {id: 'NET-02', name: '秘密与私有配置', status: 'pass', detail: '新增内容无秘密/私有配置入库'};
+}
+
+function checkNET03(base, changed) {
+  const file = 'backend/src/app.ts';
+  if (!changed.some((c) => c.path === file)) return {id: 'NET-03', name: '守卫豁免面', status: 'pass', detail: '未修改 app.ts'};
+  const content = readFileSync(REPO(file), 'utf8');
+  const anchors = ["timingSafeEqual(", "request.url==='/health'", "'/api/internal/dsh/feature'", "'Bearer '"];
+  const missing = anchors.filter((a) => !content.includes(a));
+  if (missing.length) return {id: 'NET-03', name: '守卫豁免面', status: 'fail', detail: `守卫锚点缺失：${missing.join('、')}`};
+  const exempt = new Set(['/health', '/api/internal/dsh/feature', '/api/internal/dsh/version']);
+  const bad = [];
+  for (const line of addedLines(base, file, 'M')) {
+    for (const m of line.matchAll(/request\.url\s*===?\s*['"`]([^'"`]+)['"`]/g)) {
+      if (!exempt.has(m[1])) bad.push(m[1]);
+    }
+  }
+  if (bad.length) return {id: 'NET-03', name: '守卫豁免面', status: 'fail', detail: `新增豁免路由未登记：${[...new Set(bad)].join('、')}`};
+  return {id: 'NET-03', name: '守卫豁免面', status: 'pass', detail: '守卫豁免面保持登记范围内'};
+}
+
+function checkNET04(base, changed) {
+  const file = 'backend/src/data/postgres-transport.ts';
+  if (!changed.some((c) => c.path === file)) return {id: 'NET-04', name: '外部 PG 只读连接器', status: 'pass', detail: '未修改 postgres-transport.ts'};
+  const content = readFileSync(REPO(file), 'utf8');
+  const anchors = ['default_transaction_read_only', 'DATA_POSTGRES_NOT_READ_ONLY'];
+  const missing = anchors.filter((a) => !content.includes(a));
+  if (missing.length) return {id: 'NET-04', name: '外部 PG 只读连接器', status: 'fail', detail: `只读断言锚点缺失：${missing.join('、')}`};
+  return {id: 'NET-04', name: '外部 PG 只读连接器', status: 'pass', detail: '只读连接与强制断言均在位'};
+}
+
+function checkNET05(base, changed) {
+  const controllers = changed.filter((c) => ['A', 'M'].includes(c.status) && /^backend\/src\/.*\.ts$/.test(c.path));
+  const problems = [];
+  let newRouteCount = 0;
+  for (const {status, path} of controllers) {
+    const curText = existsSync(REPO(path)) ? readFileSync(REPO(path), 'utf8') : '';
+    const cur = parseRoutes(curText);
+    if (!cur) continue;
+    let old = [];
+    if (status === 'M') {
+      try {
+        old = parseRoutes(git(['show', `${base}:${path}`])) || [];
+      } catch {
+        old = [];
+      }
+    }
+    const oldKeys = new Set(old.map((r) => `${r.method} ${r.path}`));
+    for (const route of cur) {
+      if (oldKeys.has(`${route.method} ${route.path}`)) continue;
+      newRouteCount++;
+      if (!route.path.startsWith('/api/')) continue; // health/metrics 等非业务路由豁免
+      if (route.path.startsWith('/api/internal')) continue;
+      const hit = matchHostPrefix(route.path);
+      if (!hit) {
+        problems.push(`${route.method} ${route.path}：前缀未登记宿主映射`);
+        continue;
+      }
+      const [prefix, hostFile] = hit;
+      const remaining = route.path.slice(prefix.length);
+      const hostPath = REPO(`integrations/dsh-workbench/src/${hostFile}`);
+      const hostText = existsSync(hostPath) ? readFileSync(hostPath, 'utf8') : '';
+      const templates = extractTemplates(hostText);
+      const covered = templates.some((t) => templateCovers(t, remaining));
+      if (!covered) problems.push(`${route.method} ${route.path}：${hostFile} 白名单未覆盖 ${remaining}`);
+      const testDir = REPO('integrations/dsh-workbench/test');
+      const tests = existsSync(testDir)
+        ? readdirSync(testDir).filter((n) => n.endsWith('.test.mjs')).map((n) => readFileSync(join(testDir, n), 'utf8')).join('\n')
+        : '';
+      const staticPrefix = remaining.split(':')[0];
+      if (!(tests.includes(remaining) || tests.includes(staticPrefix))) {
+        problems.push(`${route.method} ${route.path}：宿主测试未覆盖 ${remaining}`);
+      }
+    }
+  }
+  if (problems.length) return {id: 'NET-05', name: '新路由宿主同步', status: 'fail', detail: problems.slice(0, 8).join('；')};
+  return {id: 'NET-05', name: '新路由宿主同步', status: 'pass', detail: newRouteCount ? `检测到 ${newRouteCount} 条新路由，均已在宿主白名单与宿主测试同步` : '无新增路由'};
+}
+
+const ANCHOR_CHECKS = [
+  {id: 'DA-01', name: '语义内核单写权威', file: 'backend/src/ontology/repository.ts', anchors: ['assertLegacyWritable', 'kernelMode']},
+  {id: 'DA-02', name: '失败不推进版本指针', file: 'backend/src/data/integration-runs.ts', anchors: ['run.checkpoint.done', 'DATA_RUN_INCOMPLETE', 'current_run_id']},
+  {id: 'DA-03', name: '幂等写入', file: 'backend/src/recognition/repository.ts', anchors: ['on conflict (workspace_id,task_id,request_id) do nothing', 'OPERATION_CONFLICT']},
+  {id: 'DA-04a', name: '完整性（数据运行不可用）', file: 'backend/src/data/repository.ts', anchors: ['DATA_RUN_UNAVAILABLE']},
+  {id: 'DA-04b', name: '完整性（边界数据不完整）', file: 'backend/src/ontology/bound-data.ts', anchors: ['DATA_INCOMPLETE']},
+  {id: 'DA-05a', name: '通道 fail-closed（adoption）', file: 'backend/src/recognition/kernel-first-adoption.ts', anchors: ['channel configuration invalid.']},
+  {id: 'DA-05b', name: '通道 fail-closed（registration）', file: 'backend/src/recognition/kernel-first-registration.ts', anchors: ['channel configuration invalid.']},
+];
+
+function checkDA(base, changed) {
+  const results = [];
+  for (const {id, name, file, anchors} of ANCHOR_CHECKS) {
+    if (!changed.some((c) => c.path === file)) {
+      results.push({id, name, status: 'pass', detail: `未修改 ${file}`});
+      continue;
+    }
+    const content = existsSync(REPO(file)) ? readFileSync(REPO(file), 'utf8') : '';
+    const missing = anchors.filter((a) => !content.includes(a));
+    if (missing.length) {
+      results.push({id, name, status: 'fail', detail: `${file} 锚点缺失：${missing.join('、')}`});
+    } else {
+      results.push({id, name, status: 'pass', detail: `${file} 锚点均在位`});
+    }
+  }
+  return results;
+}
+
+function checkREL01(base) {
+  const subjects = git(['log', '--no-merges', '--format=%s', `${base}..HEAD`]).split('\n').filter(Boolean);
+  if (!subjects.length) return {id: 'REL-01', name: 'Conventional Commits', status: 'pass', detail: '无新提交'};
+  const bad = subjects.filter((s) => !COMMIT_RE.test(s) && !/^Revert\s+"/.test(s));
+  if (bad.length) return {id: 'REL-01', name: 'Conventional Commits', status: 'fail', detail: `不符合规范：${bad.slice(0, 5).map((s) => `“${s}”`).join('；')}`};
+  return {id: 'REL-01', name: 'Conventional Commits', status: 'pass', detail: `${subjects.length} 条提交全部合规`};
+}
+
+const CI_JOBS = ['workflow-validation:', 'source:', 'prototype-browser:', 'platform-browser:', 'quality-gate:'];
+const CI_COMMANDS = [
+  'npm run typecheck --prefix backend',
+  'npm test --prefix backend',
+  'npm run test:db --prefix backend',
+  'node --test',
+  'npm run typecheck --prefix integrations/dsh-workbench',
+  'npm run build --prefix frontend',
+];
+
+function checkREL02(changed) {
+  const ciFile = '.github/workflows/ci.yml';
+  const deployFile = '.github/workflows/tencent-deploy.yml';
+  const problems = [];
+  if (changed.some((c) => c.path === ciFile) && existsSync(REPO(ciFile))) {
+    const text = readFileSync(REPO(ciFile), 'utf8');
+    for (const job of CI_JOBS) if (!text.includes(job)) problems.push(`ci.yml 缺少 job：${job}`);
+    const ciJob = text.slice(text.indexOf('\n  ci:\n') + 1).split('\n  [a-z-]+:\n')[0] || text;
+    if (!/needs:\s*\[[^\]]*quality-gate[^\]]*\]/.test(ciJob)) problems.push('ci 聚合 job 的 needs 未包含 quality-gate');
+    for (const cmd of CI_COMMANDS) if (!text.includes(cmd)) problems.push(`ci.yml 缺少质量命令：${cmd}`);
+  }
+  if (changed.some((c) => c.path === deployFile) && existsSync(REPO(deployFile))) {
+    const text = readFileSync(REPO(deployFile), 'utf8');
+    if (!text.includes('ci_gate.py')) problems.push('部署流程未引用 ci_gate.py（同 SHA 发布核对）');
+  }
+  if (!changed.some((c) => c.path === ciFile || c.path === deployFile)) {
+    return {id: 'REL-02', name: 'CI 门禁自检', status: 'pass', detail: '未修改 CI 工作流'};
+  }
+  if (problems.length) return {id: 'REL-02', name: 'CI 门禁自检', status: 'fail', detail: problems.join('；')};
+  return {id: 'REL-02', name: 'CI 门禁自检', status: 'pass', detail: 'CI 结构、聚合 needs 与质量命令完整'};
+}
+
+function checkREL03(changed) {
+  const implDirs = ['backend/src/', 'integrations/dsh-workbench/src/', 'frontend/packages/'];
+  const implChanged = changed.some((c) => implDirs.some((d) => c.path.startsWith(d)));
+  const docsChanged = changed.some((c) => c.path.startsWith('docs/'));
+  if (implChanged && !docsChanged) {
+    return {id: 'REL-03', name: '实现与文档同步', status: 'warn', detail: '有实现改动但 docs/ 未更新（迭代需同步计划/交付记录）'};
+  }
+  return {id: 'REL-03', name: '实现与文档同步', status: 'pass', detail: implChanged ? '实现改动伴随文档更新' : '无实现改动或已同步'};
+}
+
+// ---------------------------------------------------------------- 主流程
+
+export function runChecks() {
+  const base = resolveBase();
+  const changed = collectChanged(base);
+  const results = [
+    checkMIG01(),
+    checkMIG02(changed),
+    checkMIG03(base, changed),
+    checkNET01(),
+    checkNET02(base, changed),
+    checkNET03(base, changed),
+    checkNET04(base, changed),
+    checkNET05(base, changed),
+    ...checkDA(base, changed),
+    checkREL01(base),
+    checkREL02(changed),
+    checkREL03(changed),
+  ];
+  return {base, results};
+}
+
+export function printResults(results) {
+  let failed = 0;
+  let warned = 0;
+  for (const r of results) {
+    const tag = r.status === 'fail' ? 'FAIL' : r.status === 'warn' ? 'WARN' : 'PASS';
+    console.log(`[${tag}] ${r.id} ${r.name} — ${r.detail}`);
+    if (r.status === 'fail') failed++;
+    if (r.status === 'warn') warned++;
+  }
+  const passed = results.length - failed - warned;
+  console.log(`\n共 ${results.length} 项检查：通过 ${passed}，警告 ${warned}，失败 ${failed}。`);
+  return {failed, warned};
+}
+
+if (isMain) {
+  try {
+    const {base, results} = runChecks();
+    console.log(`合并基线：${base}`);
+    const {failed} = printResults(results);
+    process.exit(failed ? 1 : 0);
+  } catch (err) {
+    console.error(`[ERROR] ${err.message}`);
+    process.exit(2);
+  }
+}
