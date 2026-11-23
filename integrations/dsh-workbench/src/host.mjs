@@ -18,11 +18,13 @@ import {registerDshRuntimeHost,readInstalledDshVersion} from './dsh-runtime-host
 import {registerRecognitionHost} from './recognition-host.mjs';
 import {registerMetaOntoOSCharts} from './metaontoos-chart-host.mjs';
 import {registerBrandHost, registerBrandReadHost} from './brand-host.mjs';
+import {installConnectionCompatibility} from './connection-compat.mjs';
 
 export const name = 'metaontoos-workbench';
 export const inject = ['webServer', 'connection','skills','tools','agents','sessions','sessionQuery','sessionPersistence','attachments'];
 
 export async function apply(ctx) {
+  installConnectionCompatibility(ctx);
   const packageRoot = fileURLToPath(new URL('../', import.meta.url));
   const privateConfig = process.env.METAONTOOS_PLATFORM_INSTANCE === 'true' ? await readOntologyApiConfig(packageRoot) : null;
   if (privateConfig?.authMode === 'account' && ctx.webServer.accountGuarded !== true) throw new Error('Account mode requires the guarded account webserver adapter.');

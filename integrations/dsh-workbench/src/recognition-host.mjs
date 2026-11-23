@@ -6,6 +6,7 @@ import {createDshInference,createInferenceHandler,inferencePath,boundedJson,fail
 import {createBindings,registerRecognitionTools} from './recognition-native.mjs';
 import {sessionCookieHeader} from './ontology-api-host.mjs';
 import {onRecognitionRevocation} from './recognition-revocation.mjs';
+import {contextRoot} from './context-root.mjs';
 import {bindingFailure} from './recognition-binding-state.mjs';
 export const bindingPath='/metaontoos-platform/recognition-session';
 export function createBindingHandler({bindings,authorize,origin,accountMode}){return async(req,res)=>{
@@ -24,7 +25,7 @@ export async function registerRecognitionHost(ctx,{packageRoot,config,publicOrig
  const content=await readFile(resolve(packageRoot,'skills/ontology-recognition/SKILL.md'),'utf8');const skill={content,version:hash(content)};
  ctx.effect(()=>ctx.skills.register({name:'ontology-recognition',description:'Recognize reviewable ontology candidates from current conversation documents; exact-session attachment and account checks.',source:'bundled',provider:'metaontoos-recognition-v1',content,metadata:{version:skill.version},invocation:{modelInvocable:true,userInvocable:true}}));
  const bindings=createBindings(ctx,config,verifyBinding?{verify:verifyBinding}:undefined),origin=publicOrigin??`http://127.0.0.1:${ctx.webServer.port}`;
- ctx.effect(()=>onRecognitionRevocation(ctx.root,cookie=>bindings.revoke(cookie)));
+ ctx.effect(()=>onRecognitionRevocation(contextRoot(ctx),cookie=>bindings.revoke(cookie)));
  ctx.on('agent/disposed',({agent})=>bindings.disposeAgent(agent));ctx.on('session/disposed',session=>bindings.disposeSession(session));
  ctx.effect(()=>()=>bindings.revoke());
  ctx.effect(()=>ctx.webServer.register({kind:'exact',path:bindingPath,handler:createBindingHandler({bindings,authorize:req=>ctx.connection.requestRejection(req),origin,accountMode:config.authMode==='account'})}));

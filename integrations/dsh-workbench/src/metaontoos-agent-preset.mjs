@@ -3,6 +3,7 @@ import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {isDeepStrictEqual} from 'node:util';
 import definition from '../../../frontend/packages/workbench/src/contracts/metaontoos-agent.json' with {type:'json'};
+import {contextRoot} from './context-root.mjs';
 
 const declaration='@deepseek-ai/dsh-agent-preset',persona='@deepseek-ai/dsh-persona';
 const entryId='metaontoos-managed-agent-preset';
@@ -68,7 +69,7 @@ export function registerMetaOntoOSPreset(ctx,{packageRoot}){
    class OwnedPresetTree extends EntryTree{write(){}}
    // A separate tree rooted in the Host realm must not replace the Host entry's
    // subtree (Teams has its own tree). Cleanup still belongs to this Host plugin.
-   tree=new OwnedPresetTree(ctx.root.extend({baseUrl:ctx.baseUrl}));
+   tree=new OwnedPresetTree(contextRoot(ctx).extend({baseUrl:ctx.baseUrl}));
   }
   if(previous&&(!listed||listed.broken||previous.fiber?.state!==2))await dispose();
   ownsIdentity=false;

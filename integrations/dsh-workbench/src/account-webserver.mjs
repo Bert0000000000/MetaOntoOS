@@ -4,6 +4,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readOntologyApiConfig, sessionCookieHeader } from './ontology-api-host.mjs';
 import { checkAccountManagement } from './account-auth-host.mjs';
 import {revokeRecognition} from './recognition-revocation.mjs';
+import {contextRoot} from './context-root.mjs';
 import {acceptsHtml} from './website-host.mjs';
 
 const packageRoot = fileURLToPath(new URL('../', import.meta.url));
@@ -36,7 +37,7 @@ class NativeAccountGate {
 
   trustRejection(req) {
     try {
-      const connection = this.ctx.root.get('connection');
+      const connection = contextRoot(this.ctx).get('connection');
       if (!connection) return 503;
       const rejection = connection.requestRejection(req);
       return rejection !== undefined && rejection !== 401 ? rejection : undefined;
@@ -44,14 +45,14 @@ class NativeAccountGate {
   }
 
   closeSession(cookie) {
-    revokeRecognition(this.ctx.root,cookie);
+    revokeRecognition(contextRoot(this.ctx),cookie);
     const sockets = this.sessions.get(cookie);
     this.sessions.delete(cookie);
     for (const socket of sockets?.keys() ?? []) socket.destroy();
   }
 
   closeAll() {
-    revokeRecognition(this.ctx.root);
+    revokeRecognition(contextRoot(this.ctx));
     this.epoch++;
     for (const cookie of this.sessions.keys()) this.closeSession(cookie);
   }
@@ -167,6 +168,14 @@ class NativeAccountGate {
 export function createAccountWebServerClass(BaseWebServer, { loadConfig = () => readOntologyApiConfig(packageRoot), recheckMs = 3000 } = {}) {
   return class AccountWebServer extends BaseWebServer {
     get accountGuarded() { return true; }
+    // Official 0.2.3 answers "required" routes with 503 unless a
+    // `webserver/authorize` listener admits the request. Native admission here is
+    // NativeAccountGate's job (cookie session + native connection rejection), so
+    // answer admission at this seam and keep explicit route denies intact.
+    authorize(request, auth) {
+      const policy = this.authPolicy(auth, request);
+      return policy === 'deny' ? { kind: 'deny', status: 403 } : { kind: 'allow' };
+    }
     constructor(ctx, config) {
       super(ctx, config);
       this.accountGate = new NativeAccountGate(ctx, { loadConfig, recheckMs, origin: () => {

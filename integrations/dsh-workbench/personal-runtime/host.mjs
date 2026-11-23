@@ -9,6 +9,8 @@ import {getBuiltinModels} from '@earendil-works/pi-ai/providers/all';
 import {createHash} from 'node:crypto';
 import {registerDshRuntimeHost,readInstalledDshVersion} from './integrations/dsh-workbench/src/dsh-runtime-host.mjs';
 import {registerRecognitionHost} from './integrations/dsh-workbench/src/recognition-host.mjs';
+import {contextRoot} from './integrations/dsh-workbench/src/context-root.mjs';
+import {installConnectionCompatibility} from './integrations/dsh-workbench/src/connection-compat.mjs';
 import {failure} from './integrations/dsh-workbench/src/recognition-inference.mjs';
 import {registerMetaOntoOSCharts} from './integrations/dsh-workbench/src/metaontoos-chart-host.mjs';
 import {registerBrandHost} from './integrations/dsh-workbench/src/brand-host.mjs';
@@ -43,6 +45,7 @@ export async function registerPersonalFeatures(ctx,{packageRoot,brokerOrigin,cap
  registerMetaOntoOSCharts(ctx,{config,origin:publicOrigin,bindings:recognition.bindings});
 }
 export async function apply(ctx){
+ installConnectionCompatibility(ctx);
  registerBrandHost(ctx);
  const manifest=JSON.parse(await readFile(resolve(packageRoot,'prototype-manifest.json'),'utf8'));
  const authorize=request=>ctx.connection.requestRejection(request);
@@ -55,8 +58,13 @@ export async function apply(ctx){
  await registerPersonalFeatures(ctx,{packageRoot,brokerOrigin:process.env.METAONTOOS_BROKER_ORIGIN,capability:process.env.METAONTOOS_BROKER_CAPABILITY});
  // Loader.await must run after apply returns, otherwise it waits for this plugin itself.
  void ctx.get('loader').await().then(async()=>{
-   await auditStartupEntries(ctx.root,'personal dsh',()=>{});
+   await auditStartupEntries(contextRoot(ctx),'personal dsh',()=>{});
    const origin=`http://${ctx.webServer.host}:${ctx.webServer.port}`;
    await writeFile('/run/dsh/runtime.json',JSON.stringify({entryUrl:ctx.connection.authenticatedUrl(`${origin}/`),version:readInstalledDshVersion(packageRoot).version}),{mode:0o600});
- }).catch(()=>{console.error('Personal runtime admission unavailable.');process.exit(1);});
+ }).catch(async error=>{
+   const detail=error?.stack??String(error);
+   await writeFile('/run/dsh/admission-error.log',detail,{mode:0o600}).catch(()=>{});
+   console.error('Personal runtime admission unavailable.',error?.message??detail);
+   process.exit(1);
+ });
 }
