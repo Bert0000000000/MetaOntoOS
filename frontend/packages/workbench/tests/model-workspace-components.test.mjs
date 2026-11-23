@@ -50,7 +50,7 @@ test('component semantic wait rejects an unmet condition within its timeout',asy
  await assert.rejects(view.waitFor(()=>false,{timeoutMs:20,label:'published immutable revision'}),/Timed out waiting for published immutable revision/);
 });
 
-test('the landing screen opens the workspaceActive entry rather than the first active model',async t=>{
+test('the center landing shows an ontology list without auto-opening a workspace model',async t=>{
  const workspaceDefinition={modelId:'工作区模型',version:'22',objectTypes:[{id:'工作区对象',properties:[]}],relationTypes:[]};
  const otherDefinition={modelId:'外部模型',version:'9',objectTypes:[{id:'外部对象',properties:[]}],relationTypes:[]};
  const workspaceDigest=await canonicalModelDigest(workspaceDefinition),otherDigest=await canonicalModelDigest(otherDefinition);
@@ -64,12 +64,22 @@ test('the landing screen opens the workspaceActive entry rather than the first a
  const session=new ModelWorkspaceSession(api);
  const view=driver.mount(driver.OntologyModelWorkspace,{service:api,session});
  try{
-  await view.waitFor(()=>!!workbench(view),{label:'workspace-active model opened'});
+  await waitDirectory(view);
+  assert.equal(workbench(view),null,'a plain center visit must not open the workbench');
+  assert.match(dataText(view.tree),/本体列表/);
+  const listProps=directory(view).props;
+  assert.equal(listProps.groupByOntology,true);
+  assert.equal(listProps.heading,'本体列表');
+  assert.equal(listProps.directory.items.length,2);
+  const opening=view.waitFor(()=>!!workbench(view),{label:'kernel workbench rendered'});
+  directory(view).props.onOpen({modelId:'工作区模型',version:'22'});
+  await opening;
+  assert.equal(session.snapshot.editor.key.modelId,'工作区模型');
   assert.equal(session.snapshot.editor.model.working.objects[0].id,'工作区对象');
  }finally{view.unmount();session.dispose();}
 });
 
-test('a workspaceActive marker on a later page still opens through the single-model fallback',async t=>{
+test('the landing list does not resolve the single workspace model through activeModel',async t=>{
  const definition={modelId:'工作区模型',version:'22',objectTypes:[{id:'工作区对象',properties:[]}],relationTypes:[]};
  const digest=await canonicalModelDigest(definition),recordValue={definition,revision:4,status:'published',digest};
  const other={modelId:'外部模型',version:'9',digest:'b'.repeat(64),revision:3,status:'published',active:true,workspaceActive:false};
@@ -83,9 +93,14 @@ test('a workspaceActive marker on a later page still opens through the single-mo
  const session=new ModelWorkspaceSession(api);
  const view=driver.mount(driver.OntologyModelWorkspace,{service:api,session});
  try{
-  await view.waitFor(()=>!!workbench(view),{label:'paged workspace-active model opened'});
-  assert.equal(activeCalls,1,'the single-model adapter resolves the workspace model outside page one');
-  assert.equal(session.snapshot.editor.model.working.objects[0].id,'工作区对象');
+  await waitDirectory(view);
+  await view.flush();
+  assert.equal(activeCalls,0,'the list must not resolve a single model on mount');
+  assert.equal(workbench(view),null);
+  directory(view).props.onPage(2);
+  await view.waitFor(()=>session.snapshot.directory?.pagination?.page===2&&session.snapshot.directory.items.some(item=>item.modelId==='工作区模型'),{label:'page two loaded'});
+  assert.equal(workbench(view),null,'paging the list must not open a model');
+  assert.equal(activeCalls,0);
  }finally{view.unmount();session.dispose();}
 });
 
@@ -101,6 +116,25 @@ test('the version directory marks only the workspaceActive entry as current',()=
   assert.doesNotMatch(dataText(button('外部模型')),/当前生效/);
   assert.match(dataText(button('工作区模型')),/当前生效/);
   assert.match(dataText(button('旧响应模型')),/当前生效/,'legacy active entries keep the old fallback');
+ }finally{view.unmount();}
+});
+
+test('the grouped directory lists one row per ontology with its current effective version',()=>{
+ const directoryValue={engine:'neo4j',dataRevision:'1',authorizationRevision:'auth',items:[
+  {modelId:'供应模型',version:'22',digest:'a'.repeat(64),revision:4,status:'published',active:true,workspaceActive:true},
+  {modelId:'供应模型',version:'21',digest:'d'.repeat(64),revision:3,status:'published',active:false},
+  {modelId:'客户模型',version:'3',digest:'b'.repeat(64),revision:2,status:'draft',active:true},
+ ],pagination:{page:1,pageSize:20,total:3,totalPages:1}};
+ const opened=[];
+ const view=driver.mount(driver.ModelVersionDirectory,{directory:directoryValue,busy:false,groupByOntology:true,heading:'本体列表',onOpen:key=>opened.push(key),onPage(){},onRefresh(){}});
+ try{
+  assert.match(dataText(view.tree),/本体列表/);
+  assert.match(dataText(view.tree),/供应模型/);
+  assert.match(dataText(view.tree),/当前生效 版本 22/);
+  assert.match(dataText(view.tree),/客户模型/);
+  assert.match(dataText(view.tree),/草稿/);
+  dataButton(view.tree,'打开本体').props.onClick();
+  assert.deepEqual(opened,[{modelId:'供应模型',version:'22'}]);
  }finally{view.unmount();}
 });
 
@@ -273,7 +307,7 @@ test('ontology center has a single entry and routes recognition/chart deep links
 test('an explicit archive hash mounts only the read-only archive and its back action returns to the workbench',async()=>{
  const listeners=new Map(),previous=globalThis.window,replaced=[];globalThis.window={location:{hash:'#ontology-archive',pathname:'/',search:''},history:{replaceState:(_state,_title,url)=>replaced.push(url)},addEventListener:(name,f)=>listeners.set(name,f),removeEventListener:name=>listeners.delete(name)};
  try{const view=driver.mount(driver.OntologyCenterPage,{service:await service(),archive:React.createElement('div',null,'归档页面')});const archiveSection=findDataElement(view.tree,e=>e.props['aria-label']==='既有建模只读归档');assert.ok(archiveSection);assert.equal(archiveSection.props.hidden,false);assert.equal(findDataElement(view.tree,e=>e.props['aria-label']==='本体模型工作区容器').props.hidden,true);assert.ok(dataText(view.tree).includes('归档页面'));
-  dataButton(view.tree,'返回本体工作台').props.onClick();await view.flush();assert.equal(dataText(view.tree).includes('归档页面'),false);assert.equal(replaced.at(-1),'/', 'archive hash is cleared so a refresh does not reopen the archive');
+  dataButton(view.tree,'返回本体列表').props.onClick();await view.flush();assert.equal(dataText(view.tree).includes('归档页面'),false);assert.equal(replaced.at(-1),'/', 'archive hash is cleared so a refresh does not reopen the archive');
   globalThis.window.location.hash='#ontology-object=product-1';listeners.get('hashchange')();await view.flush();assert.equal(findDataElement(view.tree,e=>e.props['aria-label']==='本体模型工作区容器').props.hidden,false,'chart deep link opens the kernel workbench');assert.equal(findDataElement(view.tree,e=>e.props['aria-label']==='既有建模只读归档'),null,'closed archive stays unmounted');
   view.unmount();}finally{globalThis.window=previous;}
 });

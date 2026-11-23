@@ -236,7 +236,7 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
    model={model} revision={editor.saved?.revision??0} selectedId={effectiveSelectedId} tab={tab} query={query}
    readonly={readonly} busy={busy||Boolean(session.snapshot.busy)} draftCount={draftCount}
    onSelect={id=>{setSelectedId(id);setLinkNoticeDismissed(true);setTab('overview');}} onTab={setTab} onQuery={setQuery}
-   onCreate={()=>void startCreation()} onOpenInbox={()=>setInbox(true)} onRecognition={onOpenRecognition}
+   onCreate={()=>void startCreation()} onOpenInbox={()=>setInbox(true)}
    onBeginObject={beginObject} onBeginProperty={beginProperty}
    onRequestDelete={request=>request.kind==='object'?requestDeleteObject(request.object):requestDeleteProperty(request.property)}
    onCreateRecord={collection=>beginRecord(collection)} onEditRecord={(collection,value)=>beginRecord(collection,value)}
@@ -280,7 +280,7 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
       <Button variant="primary" size="sm" disabled={!session.canPublish} onClick={()=>setPublishConfirm(true)}>发布版本</Button>
      </div>
     </header>
-    <div className="model-editor-summary"><h2>{editor.key.modelId||'新模型'} / {editor.key.version||'新版本'}</h2><span>{statusText}{editor.saved?' · 修订 '+editor.saved.revision:''}</span>{editor.saved&&<details><summary>定义摘要</summary><code>{editor.saved.digest}</code></details>}</div>
+    <div className="model-editor-summary"><span className="moo-object-muted">版本 {editor.key.version||'新版本'} · {statusText}{editor.saved?' · 修订 '+editor.saved.revision:''}</span>{editor.saved&&<details><summary>定义摘要</summary><code>{editor.saved.digest}</code></details>}</div>
     {notice&&<p className="moo-object-notice" role="status">{notice}</p>}
     {session.snapshot.error&&<p role="alert" className="moo-object-error">{session.snapshot.error}</p>}
     {missingInitialObject&&<p className="moo-object-notice" role="status" data-testid="deep-link-missing-object">深层链接对象「{initialObjectId}」不在当前本体版本（{editor.key.modelId} / {editor.key.version}）中，可能已归档或版本已切换；请从左下对象树选择当前对象。</p>}

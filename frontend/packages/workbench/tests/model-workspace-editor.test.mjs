@@ -80,7 +80,8 @@ test('a model carrying sections opens every partition in the workbench and keeps
   assert.equal(props.model.working.valueRules.length,1);
   assert.equal(props.model.semantics.items.length,2);
   assert.ok(props.model.releases.length>=1);
-  assert.match(dataText(view.tree),/local-ontology \/ 22/);
+  assert.match(dataText(view.tree),/版本 22/);
+  assert.doesNotMatch(dataText(view.tree),/local-ontology/);
   assert.match(dataText(view.tree),/草稿 · 已保存/);
  }finally{view.unmount();session.dispose();}
 });
