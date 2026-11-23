@@ -138,6 +138,56 @@ test('the grouped directory lists one row per ontology with its current effectiv
  }finally{view.unmount();}
 });
 
+test('the grouped directory opens the kernel-active version even when a newer draft is listed first',()=>{
+ const directoryValue={engine:'neo4j',dataRevision:'1',authorizationRevision:'auth',items:[
+  {modelId:'供应模型',version:'23',digest:'e'.repeat(64),revision:9,status:'draft',active:false},
+  {modelId:'供应模型',version:'22',digest:'a'.repeat(64),revision:4,status:'published',active:true},
+ ],pagination:{page:1,pageSize:20,total:2,totalPages:1}};
+ const opened=[];
+ const view=driver.mount(driver.ModelVersionDirectory,{directory:directoryValue,busy:false,groupByOntology:true,heading:'本体列表',onOpen:key=>opened.push(key),onPage(){},onRefresh(){}});
+ try{
+  assert.match(dataText(view.tree),/当前生效 版本 22 · 修订 4/);
+  assert.doesNotMatch(dataText(view.tree),/当前生效 版本 23/);
+  dataButton(view.tree,'打开本体').props.onClick();
+  assert.deepEqual(opened,[{modelId:'供应模型',version:'22'}],'the open action targets the version the header names');
+  assert.match(dataText(view.tree),/版本 23 · 修订 9/,'the newer draft stays reachable as a version card');
+ }finally{view.unmount();}
+});
+
+test('a draft-only ontology is labelled as a draft instead of claiming an effective version',()=>{
+ const directoryValue={engine:'neo4j',dataRevision:'1',authorizationRevision:'auth',items:[
+  {modelId:'客户模型',version:'3',digest:'b'.repeat(64),revision:2,status:'draft',active:false},
+ ],pagination:{page:1,pageSize:20,total:1,totalPages:1}};
+ const opened=[];
+ const view=driver.mount(driver.ModelVersionDirectory,{directory:directoryValue,busy:false,groupByOntology:true,heading:'本体列表',onOpen:key=>opened.push(key),onPage(){},onRefresh(){}});
+ try{
+  assert.match(dataText(view.tree),/仅草稿 版本 3 · 修订 2/);
+  assert.doesNotMatch(dataText(view.tree),/当前生效 版本/);
+  dataButton(view.tree,'打开本体').props.onClick();
+  assert.deepEqual(opened,[{modelId:'客户模型',version:'3'}]);
+ }finally{view.unmount();}
+});
+
+test('the grouped directory filters ontologies by name and restores the full list',()=>{
+ const directoryValue={engine:'neo4j',dataRevision:'1',authorizationRevision:'auth',items:[
+  {modelId:'供应模型',version:'22',digest:'a'.repeat(64),revision:4,status:'published',active:true},
+  {modelId:'客户模型',version:'3',digest:'b'.repeat(64),revision:2,status:'published',active:true},
+ ],pagination:{page:1,pageSize:20,total:2,totalPages:1}};
+ const view=driver.mount(driver.ModelVersionDirectory,{directory:directoryValue,busy:false,groupByOntology:true,heading:'本体列表',onOpen(){},onPage(){},onRefresh(){}});
+ try{
+  assert.match(dataText(view.tree),/共 2 个本体 · 本页 2 个版本/);
+  change(view,'ontology-filter','客户');view.render();
+  assert.match(dataText(view.tree),/匹配 1 \/ 共 2 个本体/);
+  assert.match(dataText(view.tree),/客户模型/);
+  assert.doesNotMatch(dataText(view.tree),/供应模型/);
+  change(view,'ontology-filter','不存在的本体');view.render();
+  assert.match(dataText(view.tree),/没有名称包含“不存在的本体”的本体/);
+  dataButton(view.tree,'清除筛选').props.onClick();view.render();
+  assert.match(dataText(view.tree),/供应模型/);
+  assert.match(dataText(view.tree),/客户模型/);
+ }finally{view.unmount();}
+});
+
 test('the landing directory gates the version read and then opens the single kernel workbench',async t=>{
  const openGate=deferred(),base=await service();
  const api={...base,model:async(...args)=>{await openGate.promise;return base.model(...args);}};
@@ -298,17 +348,17 @@ test('ontology center has a single entry and routes recognition/chart deep links
  const listeners=new Map(),previous=globalThis.window;globalThis.window={location:{hash:''},addEventListener:(name,f)=>listeners.set(name,f),removeEventListener:name=>listeners.delete(name)};
  try{const view=driver.mount(driver.OntologyCenterPage,{service:await service(),archive:React.createElement('div',null,'归档页面')});assert.ok(findDataElement(view.tree,e=>e.type===driver.OntologyModelWorkspace));assert.equal(findDataElement(view.tree,e=>e.type==='button'&&dataText(e)==='既有建模'),null,'legacy tab is removed');assert.equal(findDataElement(view.tree,e=>e.props['aria-label']==='既有建模工作区'),null);
   // Recognition deep links open the in-workbench tool panel instead of the removed legacy page.
-  globalThis.window.location.hash='#ontology-recognition=11111111-1111-4111-8111-111111111111';listeners.get('hashchange')();await view.flush();assert.equal(findDataElement(view.tree,e=>e.props['aria-label']==='本体模型工作区容器').props.hidden,false);assert.equal(findDataElement(view.tree,e=>e.type===driver.OntologyModelWorkspace).props.initialRecognitionTaskId,'11111111-1111-4111-8111-111111111111');
+  globalThis.window.location.hash='#ontology-recognition=11111111-1111-4111-8111-111111111111';listeners.get('hashchange')();await view.flush();assert.equal(findDataElement(view.tree,e=>e.props['aria-label']==='本体中心').props.hidden,false);assert.equal(findDataElement(view.tree,e=>e.type===driver.OntologyModelWorkspace).props.initialRecognitionTaskId,'11111111-1111-4111-8111-111111111111');
   // Chart object deep links route to the kernel workbench and select that object type.
-  globalThis.window.location.hash='#ontology-object=product-1';listeners.get('hashchange')();await view.flush();assert.equal(findDataElement(view.tree,e=>e.props['aria-label']==='本体模型工作区容器').props.hidden,false);assert.equal(findDataElement(view.tree,e=>e.type===driver.OntologyModelWorkspace).props.initialObjectId,'product-1');
+  globalThis.window.location.hash='#ontology-object=product-1';listeners.get('hashchange')();await view.flush();assert.equal(findDataElement(view.tree,e=>e.props['aria-label']==='本体中心').props.hidden,false);assert.equal(findDataElement(view.tree,e=>e.type===driver.OntologyModelWorkspace).props.initialObjectId,'product-1');
   view.unmount();}finally{globalThis.window=previous;}
 });
 
 test('an explicit archive hash mounts only the read-only archive and its back action returns to the workbench',async()=>{
  const listeners=new Map(),previous=globalThis.window,replaced=[];globalThis.window={location:{hash:'#ontology-archive',pathname:'/',search:''},history:{replaceState:(_state,_title,url)=>replaced.push(url)},addEventListener:(name,f)=>listeners.set(name,f),removeEventListener:name=>listeners.delete(name)};
- try{const view=driver.mount(driver.OntologyCenterPage,{service:await service(),archive:React.createElement('div',null,'归档页面')});const archiveSection=findDataElement(view.tree,e=>e.props['aria-label']==='既有建模只读归档');assert.ok(archiveSection);assert.equal(archiveSection.props.hidden,false);assert.equal(findDataElement(view.tree,e=>e.props['aria-label']==='本体模型工作区容器').props.hidden,true);assert.ok(dataText(view.tree).includes('归档页面'));
+ try{const view=driver.mount(driver.OntologyCenterPage,{service:await service(),archive:React.createElement('div',null,'归档页面')});const archiveSection=findDataElement(view.tree,e=>e.props['aria-label']==='既有建模只读归档');assert.ok(archiveSection);assert.equal(archiveSection.props.hidden,false);assert.equal(findDataElement(view.tree,e=>e.props['aria-label']==='本体中心').props.hidden,true);assert.ok(dataText(view.tree).includes('归档页面'));
   dataButton(view.tree,'返回本体列表').props.onClick();await view.flush();assert.equal(dataText(view.tree).includes('归档页面'),false);assert.equal(replaced.at(-1),'/', 'archive hash is cleared so a refresh does not reopen the archive');
-  globalThis.window.location.hash='#ontology-object=product-1';listeners.get('hashchange')();await view.flush();assert.equal(findDataElement(view.tree,e=>e.props['aria-label']==='本体模型工作区容器').props.hidden,false,'chart deep link opens the kernel workbench');assert.equal(findDataElement(view.tree,e=>e.props['aria-label']==='既有建模只读归档'),null,'closed archive stays unmounted');
+  globalThis.window.location.hash='#ontology-object=product-1';listeners.get('hashchange')();await view.flush();assert.equal(findDataElement(view.tree,e=>e.props['aria-label']==='本体中心').props.hidden,false,'chart deep link opens the kernel workbench');assert.equal(findDataElement(view.tree,e=>e.props['aria-label']==='既有建模只读归档'),null,'closed archive stays unmounted');
   view.unmount();}finally{globalThis.window=previous;}
 });
 
@@ -326,5 +376,5 @@ test('a clean draft exposes object release and the modal fixes the object identi
 
 test('without an archive element the archive hash cannot open a blank center',async()=>{
  const previous=globalThis.window;globalThis.window={location:{hash:'#ontology-archive'},addEventListener:()=>{},removeEventListener:()=>{}};
- try{const view=driver.mount(driver.OntologyCenterPage,{service:await service()});assert.equal(findDataElement(view.tree,e=>e.props['aria-label']==='既有建模只读归档')??undefined,undefined);assert.equal(findDataElement(view.tree,e=>e.props['aria-label']==='本体模型工作区容器').props.hidden,false);assert.equal(findDataElement(view.tree,e=>e.type==='button'&&dataText(e)==='既有建模'),null);view.unmount();}finally{globalThis.window=previous;}
+ try{const view=driver.mount(driver.OntologyCenterPage,{service:await service()});assert.equal(findDataElement(view.tree,e=>e.props['aria-label']==='既有建模只读归档')??undefined,undefined);assert.equal(findDataElement(view.tree,e=>e.props['aria-label']==='本体中心').props.hidden,false);assert.equal(findDataElement(view.tree,e=>e.type==='button'&&dataText(e)==='既有建模'),null);view.unmount();}finally{globalThis.window=previous;}
 });

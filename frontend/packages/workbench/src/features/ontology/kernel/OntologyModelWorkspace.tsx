@@ -109,13 +109,13 @@ export function OntologyModelWorkspace({service,identityKey,initialPage,initialT
     <div className="model-landing-hero-actions">{recognition?<button type="button" className="model-primary model-landing-cta" onClick={()=>openRecognition?.()}>上传文档识别</button>:<button type="button" className="model-primary model-landing-cta" disabled title="识别服务尚未接入，无法上传文件。">上传文档识别</button>}<button type="button" className="model-outline model-landing-cta" disabled={!!session.snapshot.pending} onClick={()=>session.create()}>新建本体</button><button type="button" className="model-outline model-landing-cta" onClick={()=>void session.loadDirectory(1,true)}>刷新目录</button></div>
    </header>
    <main className="model-landing-panel model-workspace-main" aria-label="本体列表" aria-busy={!!session.snapshot.busy||!!session.snapshot.directoryBusy}>
-    <header className="model-landing-panel-head"><div><p>按本体分组列出内核版本；打开本体后进入对象目录与建模页面。</p></div></header>
+    <header className="model-landing-panel-head"><div><p>按本体分组列出内核版本，标注当前生效、最近发布或仅草稿；输入名称可筛选。打开本体后进入对象目录与建模页面。</p></div></header>
     {session.snapshot.error&&<p role="alert" className="model-error">{session.snapshot.error}</p>}
     {session.snapshot.notice&&<p role="status" className="model-notice">{session.snapshot.notice}</p>}
     {session.snapshot.pending&&<section className="model-pending" aria-label="操作核对"><strong>{session.snapshot.pending.phase==='committed'?'提交已确认，读回待恢复':session.snapshot.pending.phase==='unknown'?'提交结果尚未确认':'正在提交'}</strong><p>操作标识 <code>{session.snapshot.pending.command.operationId}</code></p>{session.snapshot.pending.phase==='unknown'&&<button type="button" disabled={!!session.snapshot.busy} onClick={()=>void session.reconcile()}>核对原操作</button>}{session.snapshot.pending.phase==='committed'&&<button type="button" disabled={!!session.snapshot.busy} onClick={()=>void session.readCommitted()}>重新读取已提交修订</button>}</section>}
     {session.snapshot.busy==='read'&&<p role="status" className="model-landing-loading">正在读取本体定义…</p>}
     <ModelVersionDirectory groupByOntology heading="本体列表" directory={session.snapshot.directory} workspaceModel={workspaceModel} busy={session.snapshot.directoryBusy} error={session.snapshot.directoryError} disabled={!!session.snapshot.pending} onOpen={openModel} onPage={page=>void session.loadDirectory(page)} onRefresh={()=>void session.loadDirectory(1,true)}/>
-    <p className="model-landing-note">“打开本体”进入当前生效版本；点击某个版本卡片可切换到该版本（已发布版本只读）。需要修改已发布内容时，在工作台内“新建版本”复制后发布。</p>
+    <p className="model-landing-note">“打开本体”进入列表标注的版本（当前生效、最近发布或仅草稿）；点击某个版本卡片可切换到该版本（已发布版本只读）。需要修改已发布内容时，在工作台内“新建版本”复制后发布。</p>
    </main>
   </section>;
  return <>{content}{recognitionOpen&&<RecognitionToolPanel service={recognition} kernel={service} taskId={recognitionTaskId} onClose={closeRecognition}/>}</>;

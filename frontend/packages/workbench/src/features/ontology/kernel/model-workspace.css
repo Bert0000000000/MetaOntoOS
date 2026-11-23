@@ -106,6 +106,17 @@
 .ontology-model-landing .model-ontology-versions button:hover:not(:disabled){border-color:var(--moo-color-accent-line,#c9ac74);box-shadow:0 3px 10px color-mix(in srgb,var(--moo-color-text,#785c2d) 8%,transparent)}
 .ontology-model-landing .model-ontology-versions button span{font-size:12px;color:var(--moo-color-muted,#8a7f70)}
 .ontology-model-landing .model-ontology-versions button span:last-child{color:var(--moo-color-accent,#8a6a2f);font-size:11px;font-weight:600}
+.ontology-model-landing .model-ontology-versions button[aria-current="true"]{border-color:var(--moo-color-accent,#a98a52);box-shadow:inset 0 0 0 1px var(--moo-color-accent,#a98a52)}
+.ontology-model-landing .model-ontology-count{margin-top:3px;font-size:11px;color:var(--moo-color-dim,#a29889)}
+.ontology-model-landing .model-directory-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 2px}
+.ontology-model-landing .model-directory-toolbar>p{display:flex;align-items:center;gap:8px;margin:0;font-size:12px}
+.ontology-model-landing .model-directory-search{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--moo-color-muted,#8a7f70)}
+.ontology-model-landing .model-directory-search input{height:34px;min-width:220px;padding:0 12px;border:1px solid var(--moo-color-border,#e2d7c3);border-radius:9px;background:var(--moo-color-surface,#fff);color:var(--moo-color-text,#332c24);font-size:12.5px}
+.ontology-model-landing .model-directory-search input:focus{outline:2px solid var(--moo-color-accent-line,#c9ac74);outline-offset:1px}
+.ontology-model-landing .model-directory-clear,.ontology-model-landing .model-directory-empty button{height:26px;padding:0 10px;border:1px solid var(--moo-color-border,#e2d7c3);border-radius:8px;background:var(--moo-color-surface,#fff);color:var(--moo-color-accent,#8a6a2f);font-size:11.5px;font-weight:600;cursor:pointer}
+.ontology-model-landing .model-directory-empty{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:14px 0 0;padding:18px;border:1px dashed var(--moo-color-border,#e7dcc8);border-radius:12px;font-size:12.5px;line-height:1.7;color:var(--moo-color-muted,#8a7f70)}
+.ontology-model-landing .model-pagination-note{margin:8px 0 0;font-size:11px;line-height:1.6;color:var(--moo-color-dim,#a29889)}
+@media(max-width:700px){.ontology-model-landing .model-directory-toolbar{align-items:stretch;flex-direction:column}.ontology-model-landing .model-directory-search{flex-direction:column;align-items:stretch}.ontology-model-landing .model-directory-search input{min-width:0;width:100%}}
 @media(max-width:1080px){.model-landing-grid{grid-template-columns:1fr}.model-landing-hero{flex-direction:column;gap:16px}.model-landing-hero-actions{padding-top:0}}
 @media(max-width:700px){.ontology-model-landing{padding:16px 14px 32px}.model-landing-hero{padding:18px 16px;border-radius:14px}.model-landing-hero h1{font-size:23px}.model-landing-lead{font-size:12.5px}.model-landing-panel{padding:16px 14px;border-radius:14px}.ontology-model-landing .model-directory ul{grid-template-columns:1fr}.ontology-model-landing .model-ontology-head{flex-direction:column;align-items:flex-start}.ontology-model-landing .model-ontology-head>button{width:100%}.ontology-model-landing .model-ontology-versions{grid-template-columns:1fr}}
 /* Object directory sidebar actions: standard outlined operations, not input-like rows. */

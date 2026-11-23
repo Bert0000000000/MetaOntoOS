@@ -137,7 +137,7 @@ test('ontology center routes #ontology-recognition into the single workbench ins
    globalThis.window.location.hash=hash;listeners.get('hashchange')();await view.flush();
    assert.equal(workspace().props.initialRecognitionTaskId,expected);
    assert.equal(workspace().props.initialRecognitionOpen,true);
-   assert.equal(findDataElement(view.tree,element=>element.props['aria-label']==='本体模型工作区容器').props.hidden,false,'workbench stays visible');
+   assert.equal(findDataElement(view.tree,element=>element.props['aria-label']==='本体中心').props.hidden,false,'workbench stays visible');
    assert.equal(findDataElement(view.tree,element=>element.props['aria-label']==='既有建模工作区'),null,'legacy page is not opened by recognition deep links');
   }
   globalThis.window.location.hash='#ontology-recognition';listeners.get('hashchange')();await view.flush();
