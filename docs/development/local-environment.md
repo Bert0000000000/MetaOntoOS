@@ -41,3 +41,7 @@ dsh 开关已补齐已发布版本到官方会话预设的消费和实例读回�
 ## 本地数据中心存储（2026-10-26）
 
 固定实例已增加独立持久化 Neo4j 与映射表初始化命令。维护使用 `npm run data:status` / `npm run data:setup`，随后通过既有 `dev:restart` 加载配置。凭据保存在外部私有运行目录，既有 Supabase 事实数据和旧建模入口保留。详见[存储操作说明](ontology-storage.md)及[本地启用验收](../verification/2026-10-26-local-data-center-activation/README.md)。
+
+## 本机一键登录（2026-11-24）
+
+本机开发实例可选开启一条一次性登录入口 `GET http://127.0.0.1:3103/metaontoos-platform/auth/dev-login`：访问即下发 24 小时会话并 303 跳到 `/workbench`，省去每次在 3103 登录页输密码。默认关闭，只在私有 `backend-config.json` 写入 `auth.devLogin = {"email":"…","password":"…"}` 并重启后生效；未开启时该路径返回 404，与不存在的账号接口不可区分。入口仅接受回环地址、只为本机配置的操作员账号签发真实 GoTrue 会话，不新增旁路、不改登录页。详见[本机一键登录](2026-11-24-local-dev-login.md)。

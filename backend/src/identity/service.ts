@@ -12,7 +12,7 @@ import {IdentityProvider,type ProviderUser} from './provider.ts';
 import * as schema from './schema.ts';
 import {assertPersistedCurrentSession} from './current-session.ts';
 
-export interface IdentityConfig {url:string;anonKey:string;serviceRoleKey:string;bootstrapEmail:string;bootstrapTokenHash:string;caFile?:string}
+export interface IdentityConfig {url:string;anonKey:string;serviceRoleKey:string;bootstrapEmail:string;bootstrapTokenHash:string;caFile?:string;/** Local-only development shortcut; absent unless the private runtime configuration enables it. */devLogin?:{email:string;password:string}}
 export interface AccountDescription {id:string;principalId:string;email:string}
 export interface VerifiedIdentity extends AccountDescription {label:string;createdAt:string;expiresAt:string;sessionAgeMinutes:number;/** Internal live authority; only explicitly projected to HTTP. */dshAdmin:boolean;/** Internal transaction binding; never serialized to HTTP. */sessionId?:string}
 export interface IdentitySession {user:AccountDescription&{label:string};expiresAt:string;cookie:string}
@@ -103,6 +103,13 @@ export class IdentityService {
       const result={user:{...this.description(account),label:principal.name},expiresAt} as IdentitySession;
       Object.defineProperty(result,'cookie',{value:`metaontoos_session=${value}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${minutes*60}${this.config.webOrigin?.startsWith('https:')?'; Secure':''}`,enumerable:false});return result;
     });
+  }
+  /** Issue a session for the configured operator account without a password.
+   * Only the loopback host may reach this route, and only while the private
+   * runtime configuration carries an explicit `auth.devLogin` entry. */
+  async devSession():Promise<IdentitySession>{
+    const dev=this.auth.devLogin;if(!dev)throw new DomainError('本机一键登录未开启。',404,'DEV_LOGIN_DISABLED');
+    return this.login(dev);
   }
   async resolve(cookieHeader?:string):Promise<VerifiedIdentity>{
     const value=cookieValue(cookieHeader);if(!value)throw unauthorized();

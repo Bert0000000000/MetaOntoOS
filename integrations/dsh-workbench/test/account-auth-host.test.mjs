@@ -218,3 +218,43 @@ test('configured upstream failures never fall back to preview or expose invalid 
   payload = '{"mode":"preview"}';
   assert.equal((await fetch(host.url + prefix + '/config')).status, 502);
 });
+
+test('dev-login mints one loopback session and lands the browser on the workbench', async t => {
+  const seen = [];
+  const cookie = 'metaontoos_session=fixture-dev-session; HttpOnly; SameSite=Strict; Path=/; Max-Age=86400';
+  const upstream = await instance(t, (req, res) => {
+    seen.push({ path: req.url, method: req.method, origin: req.headers.origin, cookie: req.headers.cookie });
+    if (req.url === '/api/auth/session') return json(res, 401, { message: 'missing' });
+    if (req.url === '/api/auth/dev-session') return json(res, 200, session, { 'Set-Cookie': cookie });
+    return json(res, 404, { message: 'missing' });
+  });
+  const host = await proxy(t, upstream, { authenticatedUrl: url => url });
+  const response = await fetch(host.url + prefix + '/dev-login', { redirect: 'manual' });
+  assert.equal(response.status, 303);
+  assert.equal(response.headers.get('location'), host.url + '/workbench');
+  assert.deepEqual(response.headers.getSetCookie(), [cookie]);
+  assert.deepEqual(seen.at(-1), { path: '/api/auth/dev-session', method: 'POST', origin: host.url, cookie: undefined });
+});
+
+test('dev-login reuses a live session instead of minting another one', async t => {
+  let minted = 0;
+  const upstream = await instance(t, (req, res) => {
+    if (req.url === '/api/auth/session') return json(res, 200, session);
+    minted++; json(res, 200, session);
+  });
+  const host = await proxy(t, upstream, { authenticatedUrl: url => url });
+  const response = await fetch(host.url + prefix + '/dev-login', { redirect: 'manual', headers: { Cookie: 'metaontoos_session=fixture-session' } });
+  assert.equal(response.status, 303);
+  assert.equal(response.headers.get('location'), host.url + '/workbench');
+  assert.equal(response.headers.getSetCookie().length, 0);
+  assert.equal(minted, 0);
+});
+
+test('dev-login stays invisible when the private configuration keeps it disabled', async t => {
+  const upstream = await instance(t, (_req, res) => json(res, 403, { code: 'DEV_LOGIN_DISABLED', message: '本机一键登录未开启。' }));
+  const host = await proxy(t, upstream, { authenticatedUrl: url => url });
+  const response = await fetch(host.url + prefix + '/dev-login', { redirect: 'manual' });
+  assert.equal(response.status, 404);
+  assert.equal(response.headers.getSetCookie().length, 0);
+  assert.deepEqual(await response.json(), { message: '账号接口不存在。' });
+});

@@ -115,6 +115,8 @@ export async function readConfig(file:string|URL=process.env.METAONTOOS_API_CONF
   if(config.auth){
     const auth=config.auth,url=new URL(auth.url);
     if((url.protocol!=='https:'&&!(url.protocol==='http:'&&['127.0.0.1','localhost'].includes(url.hostname)))||url.username||url.password||url.search||url.hash||url.pathname!=='/'||typeof auth.anonKey!=='string'||auth.anonKey.length<20||typeof auth.serviceRoleKey!=='string'||auth.serviceRoleKey.length<20||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(auth.bootstrapEmail)||!/^[a-f0-9]{64}$/.test(auth.bootstrapTokenHash)||auth.caFile!==undefined&&(typeof auth.caFile!=='string'||!isAbsolute(auth.caFile))||!config.vaultKey)throw new Error('Private identity configuration invalid.');
+    const dev=auth.devLogin as {email?:unknown;password?:unknown}|null|undefined;
+    if(dev!==undefined&&(dev===null||typeof dev.email!=='string'||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(dev.email)||typeof dev.password!=='string'||dev.password.length<12||dev.password.length>128))throw new Error('Private identity configuration invalid.');
   }
   if(!['postgres:','postgresql:'].includes(db.protocol)||!['127.0.0.1','localhost'].includes(db.hostname)||db.port!=='56422'||db.pathname!=='/postgres'&&!testDatabase||db.username!=='metaontoos_ontology_app'||typeof config.apiToken!=='string'||config.apiToken.length<32||!Number.isInteger(config.port)||config.port<1024||config.port>65535||!/^[A-Za-z0-9_-]{1,100}$/.test(config.workspaceId)||!/^[A-Za-z0-9_-]{1,100}$/.test(config.operatorId)||config.vaultKey!==undefined&&!/^[A-Za-z0-9_-]{43}$/.test(config.vaultKey)) throw new Error('Private runtime configuration invalid.');
   return config;

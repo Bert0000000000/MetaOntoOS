@@ -2,7 +2,7 @@ import { readOntologyApiConfig, sessionCookieHeader } from './ontology-api-host.
 import {issueBootstrapGrant,readBootstrapGrant,clearBootstrapGrant} from './bootstrap-grant.mjs';
 
 const prefix = '/metaontoos-platform/auth';
-const routes = new Map([['/config', ['GET']], ['/bootstrap', ['POST']], ['/session', ['GET']], ['/login', ['POST']], ['/initialize', ['POST']], ['/logout', ['POST']], ['/accounts', ['GET', 'POST']], ['/enter', ['POST']]]);
+const routes = new Map([['/config', ['GET']], ['/bootstrap', ['POST']], ['/session', ['GET']], ['/login', ['POST']], ['/initialize', ['POST']], ['/logout', ['POST']], ['/accounts', ['GET', 'POST']], ['/enter', ['POST']], ['/dev-login', ['GET']]]);
 const headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' };
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const text = value => typeof value === 'string' && value.length > 0 && value.length <= 1024 && !/[\u0000-\u001f\u007f]/.test(value);
@@ -79,6 +79,29 @@ export function createAccountAuthHandler({ config, authorize, origin, authentica
     if (!allowed) return finish(404, { message: '账号接口不存在。' });
     if (!allowed.includes(req.method)) return finish(405, { message: '该接口不支持此操作。' });
     if (config?.authMode !== 'account') return path === '/config' ? finish(200, { mode: 'preview' }) : finish(503, { message: '账号服务尚未配置。' });
+    if (path === '/dev-login') {
+      // Local-only development shortcut: the backend refuses unless the private
+      // runtime configuration carries auth.devLogin, and every refusal is reported
+      // as a missing route so the endpoint never advertises itself.
+      if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket?.remoteAddress)) return finish(404, { message: '账号接口不存在。' });
+      if (typeof authenticatedUrl !== 'function') return finish(503, { message: '工作台准入尚未配置。' });
+      const redirect = (location, cookies = []) => { res.writeHead(303, { ...headers, Location: location, ...(cookies.length ? { 'Set-Cookie': cookies } : {}) }); res.end(); };
+      const landing = cookies => redirect(authenticatedUrl(`${currentOrigin}/workbench`), cookies);
+      let existing;
+      try { existing = await requestAccountApi(config, '/session', { cookie: sessionCookieHeader(req) }); } catch { existing = undefined; }
+      if (existing?.status === 200) {
+        try { if (Date.parse(sessionProjection(existing.payload).expiresAt) > Date.now()) return landing(existing.cookies); }
+        catch { /* an unreadable session is replaced by a fresh one below */ }
+      }
+      let result;
+      try { result = await requestAccountApi(config, '/dev-session', { method: 'POST', body: JSON.stringify({}), origin: currentOrigin }); }
+      catch { return finish(503, { message: '本机一键登录暂不可用，请使用登录页。' }); }
+      if (result.status !== 200) return finish(404, { message: '账号接口不存在。' });
+      let projected;
+      try { projected = sessionProjection(result.payload); } catch { return finish(502, { message: '账号服务响应无效，请重试。' }); }
+      if (Date.parse(projected.expiresAt) <= Date.now()) return finish(502, { message: '账号服务响应无效，请重试。' });
+      return landing(result.cookies);
+    }
     let body;
     if (req.method === 'POST') {
       if (Object.keys(req.headers).some(name => /^(?:authorization|x-(?:workspace|user|operator|principal|tenant|role)(?:-|$))/i.test(name))) return finish(400, { message: '请求不得声明调用方身份。' });
