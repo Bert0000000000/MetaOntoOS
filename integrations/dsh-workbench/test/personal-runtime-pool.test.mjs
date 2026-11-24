@@ -6,7 +6,7 @@ import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
-import {createPersonalRuntimePool} from '../src/personal-runtime-pool.mjs';
+import {createPersonalRuntimePool,managerAlive} from '../src/personal-runtime-pool.mjs';
 const owner={workspaceId:'workspace',accountId:'a',capability:'capability-a'};
 test('queued and late ensures rejected by intentional close have only the stable closed code',async t=>{
  let entered,release;const running=new Promise(resolve=>entered=resolve),held=new Promise(resolve=>release=resolve);
@@ -30,7 +30,7 @@ test('image recreate preserves volumes, updates future ensures and rolls back on
  let failOnce=false;const failing=await fixture(t,{intercept:async args=>{if(args[0]==='run'&&failOnce){failOnce=false;throw new Error('new image failed');}}});await failing.pool.ensure(owner);failOnce=true;
  await assert.rejects(failing.pool.recreate(owner,next),/Personal runtime unavailable/);assert.equal(failing.pool.imageId(),'fixture:locked');assert.ok((await failing.pool.ensure(owner)).id);
 });
-async function fixture(t,{fail=false,intercept,afterInspect,afterCreate,healthyForMs}={}) {
+async function fixture(t,{fail=false,intercept,afterInspect,afterCreate,healthyForMs,processProbe}={}) {
   const runtimeRoot=await mkdtemp(join(tmpdir(),'personal-pool-'));t.after(()=>rm(runtimeRoot,{recursive:true,force:true}));
   const calls=[],objects=new Map();let counter=0;
   const objectFor=name=>objects.get(name)??[...objects.values()].find(value=>value.Id===name);
@@ -59,7 +59,7 @@ async function fixture(t,{fail=false,intercept,afterInspect,afterCreate,healthyF
     return '';
   };
   const fetch=async(url,init)=>{assert.match(url,/^http:\/\/127\.0\.0\.1:42001\/\?token=private-token$/);assert.equal(init.headers.Host,'127.0.0.1:3103');return new Response(null,{status:303,headers:{'set-cookie':'dsh-auth-fixture=private-cookie; HttpOnly; Path=/'}});};
-  const pool=createPersonalRuntimePool({runtimeRoot,image:'fixture:locked',brokerOrigin:'http://host.docker.internal:42000/private',publicOrigin:'http://127.0.0.1:3103',prefix:'test-personal',run,fetch,readinessTimeoutMs:100,...(healthyForMs===undefined?{}:{healthyForMs})});
+  const pool=createPersonalRuntimePool({runtimeRoot,image:'fixture:locked',brokerOrigin:'http://host.docker.internal:42000/private',publicOrigin:'http://127.0.0.1:3103',prefix:'test-personal',run,fetch,readinessTimeoutMs:100,...(healthyForMs===undefined?{}:{healthyForMs}),...(processProbe?{processProbe}:{})});
   t.after(()=>pool.close());
   const secondPool=()=>{const result=createPersonalRuntimePool({runtimeRoot,image:'fixture:locked',brokerOrigin:'http://broker.test/private',publicOrigin:'http://127.0.0.1:3103',prefix:'test-personal',run,fetch,readinessTimeoutMs:100});t.after(()=>result.close());return result;};
   const key=createHash('sha256').update(JSON.stringify([owner.workspaceId,owner.accountId])).digest('hex'),namespace=createHash('sha256').update(process.platform==='win32'?resolve(runtimeRoot).toLowerCase():resolve(runtimeRoot)).digest('hex').slice(0,12);
@@ -116,10 +116,9 @@ test('an unpublished legacy lock fails closed instead of being reclaimed during 
  assert.equal(f.calls.filter(args=>args[0]==='run').length,0);
 });
 test('a live but uninspectable manager is never treated as exited',async t=>{
- const f=await fixture(t);
+ const f=await fixture(t,{processProbe:()=>true});
  const labels={...f.ownerLabels,'io.metaontoos.personal-runtime.kind':'lease','io.metaontoos.personal-runtime.manager-pid':'987654321','io.metaontoos.personal-runtime.manager-nonce':'uninspectable-fixture-nonce'};
  f.objects.set(f.leaseName,{Id:'immutable-uninspectable-lease',Name:f.leaseName,Config:{Labels:labels},State:{Running:false}});
- const original=process.kill;t.mock.method(process,'kill',(pid,signal)=>{if(pid===987654321)throw Object.assign(new Error('not permitted'),{code:'EPERM'});return original(pid,signal);});
  await assert.rejects(f.pool.ensure(owner),/Personal runtime unavailable/);assert.equal(f.calls.filter(args=>args[0]==='run'||args[0]==='rm').length,0);
 });
 test('simultaneous stale reclaimers cannot remove a successor by a reused Docker name',async t=>{
@@ -206,4 +205,23 @@ test('recovering a stale lease removes its native before the attached network',a
  assert.ok(f.calls.some(args=>args[0]==='rm'&&args.at(-1)==='immutable-same-nonce-native'));
  assert.ok(f.calls.some(args=>args[0]==='network'&&args[1]==='rm'&&args.at(-1)==='immutable-same-nonce-network'));
  assert.equal(f.objectFor(volume.Name),volume);
+});
+test('a dead manager reported through EPERM no longer blocks lease recovery',async t=>{
+ const f=await fixture(t,{processProbe:()=>false});
+ const stale={Id:'immutable-eprem-lease',Name:f.leaseName,Config:{Labels:{...f.ownerLabels,'io.metaontoos.personal-runtime.kind':'lease','io.metaontoos.personal-runtime.manager-pid':'424242','io.metaontoos.personal-runtime.manager-nonce':'eprem-stale-nonce'}},State:{Running:false}};
+ f.objects.set(f.leaseName,stale);
+ await f.pool.ensure(owner);
+ assert.equal(f.objectFor(stale.Id),undefined);
+ assert.ok(f.calls.some(args=>args[0]==='rm'&&args.at(-1)==='immutable-eprem-lease'),'the abandoned lease is removed');
+ const lease=f.objectFor(f.leaseName);
+ assert.equal(lease.Config.Labels['io.metaontoos.personal-runtime.manager-pid'],String(process.pid));
+});
+test('manager liveness treats an un-signallable pid absent from the process table as exited',()=>{
+ const eperm=Object.assign(new Error('operation not permitted'),{code:'EPERM'});
+ const signal=()=>{throw eperm;};
+ assert.equal(managerAlive(424242,{signal,listed:()=>false}),false,'EPERM plus an absent Windows pid is a dead manager');
+ assert.equal(managerAlive(424242,{signal,listed:()=>true}),true,'a listed process stays protected even when it cannot be signalled');
+ assert.equal(managerAlive(424242,{signal,listed:null}),true,'without a platform probe an un-signallable pid keeps the conservative answer');
+ assert.equal(managerAlive(424242,{signal:()=>{throw Object.assign(new Error('gone'),{code:'ESRCH'});}}),false);
+ assert.equal(managerAlive(process.pid,{signal}),true,'the calling manager is always alive');
 });

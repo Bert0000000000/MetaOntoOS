@@ -1,5 +1,5 @@
 import {createHash,randomUUID} from 'node:crypto';
-import {execFile} from 'node:child_process';
+import {execFile,execFileSync} from 'node:child_process';
 import {promisify} from 'node:util';
 import {mkdir,writeFile,lstat,rm,chmod} from 'node:fs/promises';
 import {resolve,join} from 'node:path';
@@ -13,6 +13,24 @@ const LABEL='io.metaontoos.personal-runtime';
 // protected from a second pool before its Docker create response returns.
 const activeLeases=new Set();
 export async function dockerRun(args) {const {stdout}=await execute('docker',args,{windowsHide:true,maxBuffer:4*1024*1024,timeout:120000});return stdout;}
+// Windows answers EPERM for a process that already exited but whose handles are
+// not reaped yet, and for a live process owned by another account. A manager PID
+// that cannot be signalled is therefore not proof of life; consult the process
+// table, and keep the conservative answer when the table itself is unreadable.
+function windowsProcessListed(pid){
+  try{const rows=execFileSync('tasklist',['/FI',`PID eq ${pid}`,'/NH','/FO','CSV'],{windowsHide:true,encoding:'utf8',timeout:10000});return new RegExp(`,"${pid}",`).test(rows);}
+  catch{return true;}
+}
+/** Trusted host only: whether a recorded manager PID still belongs to a live process. */
+export function managerAlive(pid,{signal=(target,code)=>process.kill(target,code),listed=process.platform==='win32'?windowsProcessListed:null}={}) {
+  if(pid===process.pid)return true;
+  try{signal(pid,0);return true;}
+  catch(error){
+    if(error?.code==='ESRCH')return false;
+    if(error?.code==='EPERM'&&listed)return listed(pid);
+    return true;
+  }
+}
 // Node fetch forbids changing Host in some versions; the signed native cookie must use the public authority.
 async function bootstrapFetch(url,{headers}) {
   return new Promise((resolve,reject)=>{const req=(url.startsWith('https:')?requestHttps:request)(url,{headers,timeout:10000},res=>{res.resume();resolve({status:res.statusCode,headers:new Headers({'set-cookie':res.headers['set-cookie']?.[0]??''})});});req.on('timeout',()=>req.destroy(new Error('timeout')));req.on('error',reject);req.end();});
@@ -26,7 +44,7 @@ async function privateDirectory(path) {
   } else await chmod(path,0o700);
 }
 /** Trusted host only. Never return this object's native cookie/origin through browser APIs. */
-export function createPersonalRuntimePool({runtimeRoot,image,brokerOrigin,publicOrigin,prefix='metaontoos-personal',run=dockerRun,fetch=bootstrapFetch,readinessTimeoutMs=90000,healthyForMs=5000}) {
+export function createPersonalRuntimePool({runtimeRoot,image,brokerOrigin,publicOrigin,prefix='metaontoos-personal',run=dockerRun,fetch=bootstrapFetch,readinessTimeoutMs=90000,healthyForMs=5000,processProbe=managerAlive}) {
   if(!runtimeRoot||!/^[-a-zA-Z0-9][a-zA-Z0-9._/:@-]*$/.test(image??'')||image.startsWith('-')||!brokerOrigin||!publicOrigin||!/^[-a-z0-9]{1,40}$/.test(prefix))throw new Error('Invalid personal runtime configuration.');
   if(!Number.isFinite(healthyForMs)||healthyForMs<0||healthyForMs>60000)throw new Error('Invalid personal runtime health window.');
   let imageId=image;
@@ -41,7 +59,7 @@ export function createPersonalRuntimePool({runtimeRoot,image,brokerOrigin,public
   }
   function owned(object,key,nonce,kind){const value=object?.Config?.Labels??object?.Labels;return value?.[LABEL]==='true'&&value?.[`${LABEL}.pool`]===namespace&&value?.[`${LABEL}.owner`]===key&&(!nonce||value?.[`${LABEL}.manager-nonce`]===nonce&&value?.[`${LABEL}.kind`]===kind);}
   function record(object,key){const value=object?.Config?.Labels,pid=Number(value?.[`${LABEL}.manager-pid`]),nonce=value?.[`${LABEL}.manager-nonce`];if(!owned(object,key)||value?.[`${LABEL}.kind`]!=='lease'||!Number.isInteger(pid)||pid<1||pid>2147483647||typeof nonce!=='string'||!/^[A-Za-z0-9_-]{8,128}$/.test(nonce)||!object.Id)return;return {id:object.Id,pid,nonce};}
-  function exited(pid){if(pid===process.pid)return false;try{process.kill(pid,0);return false;}catch(error){return error.code==='ESRCH';}}
+  function exited(pid){return !processProbe(pid);}
   const privateFiles=(directory,nonce)=>({env:join(directory,`${nonce}.env`),receipt:join(directory,`${nonce}.readiness.json`)});
   async function removeFiles(directory,nonce){const files=privateFiles(directory,nonce);await rm(files.env,{force:true});await rm(files.receipt,{force:true});}
   // Names can be reused after removal. Never send a destructive command against a mutable Docker name.
