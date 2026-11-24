@@ -9,8 +9,8 @@ const employeeVersion={employeeId,version:1,name:'资料分析员',config:employ
 const employeeSummary={id:employeeId,key:'analyst',name:'资料分析员',role:'资料分析员',description:employeeConfig.description,publishedVersion:1,publishedAt};
 const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{'Content-Type':'application/json'}});
 
-function fixture({version=employeeVersion,spawn,resolveRoute}={}){
- const tools=[],providers=[],spawns=[],runEvents=[];
+function fixture({version=employeeVersion,spawn,resolveRoute,teamApi='agentTeams'}={}){
+ const tools=[],providers=[],spawns=[],runEvents=[],activations=[];
  const child={id:'child-1',ctx:{
   systemPrompt:{getSectionOrder:()=>0,section:section=>{child.section=section;return()=>{};}},
   skills:{register:skill=>{child.skill=skill;return()=>{};}},
@@ -23,11 +23,11 @@ function fixture({version=employeeVersion,spawn,resolveRoute}={}){
   if(url.endsWith('/runs/events')){const body=JSON.parse(init.body);runEvents.push(...body.events);return json({accepted:body.events.length,duplicates:0,latestSeq:body.events.at(-1)?.seq??0});}
   return url.endsWith('/employees')?json({employees:[employeeSummary]}):json(version);
  };
- const agentTeams={spawnTeammate:async(agent,request)=>{spawns.push({agent,request});if(spawn)return spawn(agent,request);return {member:{id:'child-1',name:request.name,provider:request.provider}};}};
- const subagents={registerProvider:provider=>{providers.push(provider);return()=>{provider.disposed=true;};}};
+ const agentTeams=teamApi==='agentTeams'?{spawnTeammate:async(agent,request)=>{spawns.push({agent,request});if(spawn)return spawn(agent,request);return {member:{id:'child-1',name:request.name,provider:request.provider}};}}:{};
+ const subagents={registerProvider:provider=>{providers.push(provider);return()=>{provider.disposed=true;};},...(teamApi==='subagents'?{startActivation:async spec=>{activations.push(spec);return {childId:'child-1',name:spec.name};}}:{})};
  const adapter=createEmployeeTeamAdapter({fetch:fetchImpl,origin:'http://broker.test',capability:'A'.repeat(43),agentTeams,subagents,defineTool:definition=>definition,scopeParentOf:()=> 'parent',resolveRoute,now:()=> '2026-10-17T01:00:00.000Z'});
  adapter.installLead(lead);
- return {adapter,lead,child,tools,providers,spawns,runEvents};
+ return {adapter,lead,child,tools,providers,spawns,activations,runEvents};
 }
 
 test('listed employee is spawned through a bound native provider with an immutable version',async()=>{
@@ -76,6 +76,21 @@ test('initiator-default keeps the route; named route fails closed without a reso
  await spawnResolved.execute({employeeId,version:1,name:'reviewer',description:'核对',task:'核对'},{agent:resolved.lead,signal:new AbortController().signal});
  await resolved.providers[0].prepareContinuable({sessionId:'child-1'});await resolved.adapter.applyMember(resolved.child);
  assert.deepEqual(await resolved.child.listener({agent:resolved.child,signal:new AbortController().signal},async()=>base),{...base,provider:'owner-a',model:'model-a'});
+});
+
+test('dsh 0.2.3 spawns the member through the official subagent manager',async()=>{
+ const f=fixture({teamApi:'subagents'}),spawnTool=f.tools.find(tool=>tool.name==='metaontoos_spawn_employee');
+ const signal=new AbortController().signal;
+ const receipt=JSON.parse(await spawnTool.execute({employeeId,version:1,name:'source-reviewer',description:'核对来源',task:'核对这两份材料'},{agent:f.lead,signal}));
+ assert.equal(receipt.member.id,'child-1');assert.equal(receipt.member.name,'source-reviewer');
+ assert.equal(f.spawns.length,0);assert.equal(f.activations.length,1);
+ const spec=f.activations[0];
+ assert.equal(spec.parent,f.lead);assert.equal(spec.delivery,'parent');assert.equal(spec.label,'核对来源');assert.equal(spec.name,'source-reviewer');
+ assert.equal(spec.signal,signal);assert.match(spec.provider,/^metaontoos-employee:/);
+ assert.match(JSON.stringify(spec.prompt),/核对这两份材料/);assert.match(JSON.stringify(spec.prompt),/资料分析员/);
+ assert.equal(f.providers.length,1);assert.equal(f.providers[0].capabilities.persona,false);
+ await f.providers[0].prepareContinuable({sessionId:'child-1',signal});
+ assert.equal(f.adapter.bindings.get('child-1').employee.version,1);
 });
 
 test('failed spawn disposes the provider and invalid names fail before registration',async()=>{

@@ -20,7 +20,7 @@ test('stage responses cannot forge provenance or bypass incomplete-turn rejectio
  assert.throws(()=>readInferenceResult(events({repairs:[]}),'arbitrary'));
 });
 
-async function stagedFixture(t,{stage='concepts',flushed=true,corrupt=false,loadSkill=true,shadowed=false,extraTool=false}={}){
+async function stagedFixture(t,{stage='concepts',flushed=true,corrupt=false,loadSkill=true,shadowed=false,extraTool=false,selectPresentation=true}={}){
  const receiptRoot=await mkdtemp(join(tmpdir(),'recognition-engine-stage-'));
  t.after(()=>rm(receiptRoot,{recursive:true,force:true}));
  const skill={content:'Authoritative candidate instructions',version:hash('Authoritative candidate instructions')};
@@ -38,7 +38,7 @@ async function stagedFixture(t,{stage='concepts',flushed=true,corrupt=false,load
    observed.created++;observed.options=options;
    const receipts=await readdir(receiptRoot);assert.equal(receipts.length,1,'request is durable before Agent creation');
    observed.receipt=JSON.parse(await readFile(join(receiptRoot,receipts[0]),'utf8'));
-   await options.setup({tools:{presentAs(value){observed.presentation=value;},schemas:()=>[{name:'read_file'},{name:'run_code'}],restrict(value){observed.restriction=value;},register(tool){loader=tool;},guard(fn){observed.guard=fn;}},systemPrompt:{section(value){observed.system=value;}}},agent);
+   await options.setup({tools:{...(selectPresentation?{presentAs(value){observed.presentation=value;}}:{}),schemas:()=>[{name:'read_file'},{name:'run_code'}],restrict(value){observed.restriction=value;},register(tool){loader=tool;},guard(fn){observed.guard=fn;}},systemPrompt:{section(value){observed.system=value;}}},agent);
    return {agent,dispose:async()=>{observed.disposed=true;}};
   }},get(name){return this[name];}
  };
@@ -64,6 +64,14 @@ test('all engine stages use scoped skill, exact payload and durable actual-model
   assert.ok(receiptName);const receipt=JSON.parse(await readFile(join(f.receiptRoot,receiptName),'utf8'));
   assert.deepEqual(receipt.execution,result.execution);assert.equal(receipt.skillProvider,'fixture-skill-provider');
  });
+});
+
+test('a host that moved presentation into the preset still runs staged inference',async t=>{
+  // dsh 0.2.3 dropped the per-agent presentation selector: the composed executor
+  // row decides what the model sees, so the setup hook must not require it.
+  const f=await stagedFixture(t,{selectPresentation:false}),result=await f.infer(f.input,new AbortController().signal),o=f.observed;
+  assert.equal(o.presentation,undefined);assert.deepEqual(result.result,f.output);
+  assert.deepEqual(o.restriction,{deny:['read_file']});assert.equal(typeof o.guard({name:'run_code'}),'string');
 });
 
 test('staged inference rejects missing skill, non-durable results, corrupted readback and escaped tools',async t=>{

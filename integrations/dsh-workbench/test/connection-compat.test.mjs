@@ -15,11 +15,12 @@ function host({connection,webServer,listeners=[]}={}){
   };
 }
 
-test('request rejection reads the 0.2.3 admission result',()=>{
-  const connection={admit:request=>request.authorized?{peer:{}}:{rejection:401}};
+test('request rejection trusts the admission the web server already performed',()=>{
+  let admitted=0;
+  const connection={admit(){admitted+=1;throw new Error('cannot get property "connection.authentication" without inject');}};
   installConnectionCompatibility(host({connection}));
-  assert.equal(connection.requestRejection({authorized:true}),undefined);
-  assert.equal(connection.requestRejection({}),401);
+  assert.equal(connection.requestRejection({}),undefined);
+  assert.equal(admitted,0);
 });
 
 test('request rejection reports 503 when the connection cannot adjudicate',()=>{

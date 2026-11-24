@@ -11,9 +11,9 @@ let runtime;
 try{
  const require=createRequire(new URL('../.local/package.json',import.meta.url));
  const load=name=>import(pathToFileURL(require.resolve('@deepseek-ai/'+name)).href);
- const names=['cordis','dsh-scope','dsh-agent','dsh-session','dsh-system-prompt','dsh-tools','dsh-llm','dsh-session-projection','dsh-agent-loop','dsh-subagent','dsh-working-directory','dsh-session-persistence-jsonl','dsh-experimental-agent-team','dsh-fs-local','dsh-skill'];
+ const names=['cordis','dsh-scope','dsh-agent','dsh-session','dsh-system-prompt','dsh-tools','dsh-llm','dsh-session-projection','dsh-agent-loop','dsh-subagent','dsh-tool-executor-native','dsh-working-directory','dsh-session-persistence-jsonl','dsh-agent-team','dsh-fs-local','dsh-skill'];
  const modules=await Promise.all(names.map(load)),byName=Object.fromEntries(names.map((name,index)=>[name,modules[index]]));
- runtime=Object.assign({},...modules,{JsonlSessionPersistence:byName['dsh-session-persistence-jsonl'].default??byName['dsh-session-persistence-jsonl'],LocalFs:byName['dsh-fs-local'].default,SkillRegistry:byName['dsh-skill'].SkillRegistry});
+ runtime=Object.assign({},...modules,{JsonlSessionPersistence:byName['dsh-session-persistence-jsonl'].default??byName['dsh-session-persistence-jsonl'],LocalFs:byName['dsh-fs-local'].default,SkillRegistry:byName['dsh-skill'].SkillRegistry,NativeToolExecutorPlugin:byName['dsh-tool-executor-native']});
 }catch(error){if(error.code!=='MODULE_NOT_FOUND')throw error;}
 
 const employeeId='11111111-1111-4111-8111-111111111111';
@@ -25,7 +25,7 @@ const json=value=>new Response(JSON.stringify(value),{status:200,headers:{'Conte
 test('real dsh Team spawn applies employee profile, skills and tool scope',{skip:!runtime?'Requires the installed official runtime':false},async t=>{
  const directory=await mkdtemp(join(tmpdir(),'metaontoos-employee-team-')),ctx=new runtime.Context();
  t.after(async()=>{await ctx.fiber.dispose();await rm(directory,{recursive:true,force:true});});
- for(const plugin of [runtime.AgentRegistry,runtime.SessionStore,runtime.LlmRuntime,runtime.SystemPrompt,runtime.ToolRuntime,runtime.SessionProjectionRegistry,runtime.SkillRegistry,runtime.LocalFs,runtime.WorkingDirectoryService,runtime.SubagentRuntime])await ctx.plugin(plugin);
+ for(const plugin of [runtime.AgentRegistry,runtime.SessionStore,runtime.LlmRuntime,runtime.SystemPrompt,runtime.ToolRuntime,runtime.SessionProjectionRegistry,runtime.SkillRegistry,runtime.LocalFs,runtime.WorkingDirectoryService,runtime.SubagentRuntime,runtime.NativeToolExecutorPlugin])await ctx.plugin(plugin);
  ctx.llm.registerAdapter(['fixture'],new (class extends runtime.LlmAdapter{async *stream(){yield {type:'finish',reason:'stop'};}})());
  await ctx.plugin(runtime.JsonlSessionPersistence,{root:directory});
  await ctx.plugin(runtime.AgentLoop);
@@ -47,8 +47,9 @@ test('real dsh Team spawn applies employee profile, skills and tool scope',{skip
  });
  const leadHandle=await ctx.agents.create({sessionId:'employee-team-lead',agentOptions:{provider:'fixture',model:'fixture'}}),lead=leadHandle.agent;
  adapter.installLead(lead);
- const result=await ctx.tools.execute({callId:'employee-spawn-1',name:'metaontoos_spawn_employee',arguments:{employeeId,version:1,name:'source-reviewer',description:'核对来源',task:'核对这两份材料'},agent:lead,signal:new AbortController().signal});
- assert.equal(result.isError,false,JSON.stringify(result));
+ const batch=await ctx.tools.execute({calls:[{id:'employee-spawn-1',name:'metaontoos_spawn_employee',arguments:JSON.stringify({employeeId,version:1,name:'source-reviewer',description:'核对来源',task:'核对这两份材料'})}],agent:lead,signal:new AbortController().signal});
+ const result=batch.results[0]?.result;
+ assert.equal(result?.isError,false,JSON.stringify(result));
  assert.ok(child,'native Team must create the employee child Agent');
  assert.ok(prompt.sections.some(section=>section.name==='employee:profile'&&section.text.includes('保留原文出处')));
  assert.ok(skills.some(skill=>skill.name==='source-review'));

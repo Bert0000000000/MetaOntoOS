@@ -70,7 +70,10 @@ export async function createDshInference(ctx,{packageRoot,receiptRoot,createUser
   try{
    handle=await ctx.agents.create({sessionId:id,agentOptions:{...selection,maxTokens:recognitionPolicy.outputTokens},signal,setup:async(agentCtx,agent)=>{
     if(ctx.skills.list&&!(await ctx.skills.list({scope:agent,signal})).some(item=>item.name==='ontology-recognition'))throw failure('SKILL_NOT_DISCOVERABLE');
-    agentCtx.tools.presentAs('native');
+    // dsh 0.2.1 selected the presentation per agent; 0.2.3 moved it to the preset's
+    // executor row (dsh-tool-executor-native / -ptc), and the agent inherits the
+    // composed executor, so only the older host still exposes this selector.
+    if(typeof agentCtx.tools.presentAs==='function')agentCtx.tools.presentAs('native');
     const inherited=agentCtx.tools.schemas().map(tool=>tool.name).filter(name=>name!=='run_code');
     if(inherited.length)agentCtx.tools.restrict({deny:inherited});
     agentCtx.tools.register({name:'ontology_recognition_load_skill',description:'Load the authoritative ontology recognition instructions. Call once before returning final JSON.',parameters:{type:'object',properties:{},additionalProperties:false},output:{schema:{type:'object',properties:{content:{type:'string'},version:{type:'string'}},required:['content','version']},render:(_args,value)=>[{type:'text',text:JSON.stringify(value)}]},execute:async(_args,exec)=>{const effective=await ctx.skills.get('ontology-recognition',{scope:exec.agent,signal:exec.signal});if(!effective||hash(effective.content)!==skill.version)throw failure('SKILL_SHADOWED');loaded=true;skillProvider=effective.provider;return {content:effective.content,version:skill.version};}});

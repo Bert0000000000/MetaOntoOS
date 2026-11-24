@@ -33,11 +33,36 @@ export function employeeMemberPrompt(employee,task){
 }
 
 /**
+ * Create one Team member. dsh 0.2.1 exposed `agentTeams.spawnTeammate`; dsh
+ * 0.2.3 replaced it with the official subagent manager, whose
+ * `startActivation` returns the child session id Team membership follows.
+ */
+function teammateSpawner(agentTeams,subagents){
+ if(typeof agentTeams?.spawnTeammate==='function')return (lead,request)=>agentTeams.spawnTeammate(lead,request);
+ if(typeof subagents?.startActivation!=='function')return null;
+ return async(lead,request)=>{
+  const activation=await subagents.startActivation({
+   provider:request.provider,
+   label:request.description,
+   name:request.name,
+   prompt:request.prompt,
+   parent:lead,
+   delivery:'parent',
+   signal:request.signal,
+  });
+  const id=activation?.childId;
+  if(typeof id!=='string'||!id)fail('原生 subagent 未返回成员身份。','EMPLOYEE_TEAM_MEMBER_UNCONFIRMED');
+  return {member:{id,name:request.name}};
+ };
+}
+
+/**
  * Adapter core for a Team Lead. The host owns the dsh runtime; this module only
  * translates published employee versions into native Team member behavior.
  */
 export function createEmployeeTeamAdapter({fetch,origin,capability,agentTeams,subagents,defineTool,scopeParentOf,resolveRoute,now=()=>new Date().toISOString()}){
- if(typeof fetch!=='function'||typeof origin!=='string'||typeof capability!=='string'||typeof agentTeams?.spawnTeammate!=='function'||typeof subagents?.registerProvider!=='function'||typeof defineTool!=='function'||typeof scopeParentOf!=='function')throw new TypeError('Employee Team adapter dependencies are invalid.');
+ const spawnTeammate=teammateSpawner(agentTeams,subagents);
+ if(typeof fetch!=='function'||typeof origin!=='string'||typeof capability!=='string'||!spawnTeammate||typeof subagents?.registerProvider!=='function'||typeof defineTool!=='function'||typeof scopeParentOf!=='function')throw new TypeError('Employee Team adapter dependencies are invalid.');
  const client=createEmployeeConfigClient({fetch,origin,capability});
  let runClient=null,runClientError=null;
  try{runClient=createRunEventClient({fetch,origin,capability});}catch(error){runClientError=error;}
@@ -101,7 +126,7 @@ export function createEmployeeTeamAdapter({fetch,origin,capability,agentTeams,su
   const disposeProvider=subagents.registerProvider(provider);
   providers.set(providerName,{employee,dispose:disposeProvider});
   try{
-   const result=await agentTeams.spawnTeammate(lead,{name,description,prompt:employeeMemberPrompt(employee,task),context:'fresh',provider:providerName,signal});
+   const result=await spawnTeammate(lead,{name,description,prompt:employeeMemberPrompt(employee,task),context:'fresh',provider:providerName,signal});
    const member=result?.member;
    if(!member||typeof member.id!=='string')fail('原生 Team 未返回成员身份。','EMPLOYEE_TEAM_MEMBER_UNCONFIRMED');
     if(!binding){binding={sessionId:member.id,employee,leadId:lead.id,provider:providerName,disposers:[],applied:false};bindings.set(member.id,binding);}
