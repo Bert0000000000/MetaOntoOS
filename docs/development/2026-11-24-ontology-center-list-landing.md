@@ -57,3 +57,25 @@
 - 本体列表标题仍只显示 `modelId`：契约 `ModelDirectoryItem` 没有显示名字段，要显示中文名需先扩契约。
 - 本机 `integrations/dsh-workbench/.local/` 下积累 200+ 个历史 `development-build-*` 目录，未在本次清理。
 - 未在真实浏览器目视确认（自动化会话拿不到登录态页面），以登录后 HTTP 200 + 产物 sha256 比对作为替代证据。
+
+## 7 首页改为本体对象级（同日后续迭代）
+
+用户的第二轮要求："这个本体和本体对象是一个层次的。不是现有本体，进入后再有本体对象。" 即首页每一行应当就是**本体对象**本身，不应先列 `local-ontology`、`本地初始化验收_20261026` 这类模型容器再点进去。
+
+改动：
+
+- 新增 `frontend/packages/workbench/src/features/ontology/kernel/ObjectTypeDirectory.tsx`：从 `service.activeModel()`（后端 `GET /api/ontology/kernel/models/active`，按绑定工作区读取生效版本）取快照，一行一个 `ObjectType`，显示名称、标识、`N 个属性 · M 条关系`（关系数=角色里引用该对象的关系统数）；名称筛选 `object-filter` 带「匹配 X / 共 Y 个本体对象」与清除筛选；空版本与无匹配各有引导。排序用 `Intl.Collator('zh-Hans')`，因此中文名按拼音稳定排序。
+- `OntologyModelWorkspace.tsx`：首页主体从版本目录换成对象目录；点某行 → `openObject(key, objectId)` 记录 `pendingObjectId` 后 `session.open(key)`，编辑器以该对象为初始选中项（`initialObjectId={pendingObjectId??initialObjectId}`）。版本目录改为仅在显式「本体版本」入口出现，首页不再同时出现"容器"与"对象"两层；hero 按钮收敛为「上传文档识别 / 新建本体」（版本视图才追加「返回本体列表」），「本体版本」「刷新」只保留在对象列表头部。
+- 测试：`model-workspace-components.test.mjs` 用三条新用例替换原落地页用例（对象行来自生效版本且点击带出对应对象、行=对象本身且带计数/筛选/版本入口、生效快照只读一次且对象与版本不同屏）；`model-workspace-editor.test.mjs` 的错误呈现用例改读对象目录；`model-workspace-component-driver.mjs` 导出串补 `ObjectTypeDirectory`。
+
+验证（真实数据：生效版本 22 · 修订 23 · 33 个本体对象）：
+
+- `node --test frontend/packages/workbench/tests/*.test.mjs`：713 项全通过；`npm run typecheck --prefix frontend` 0 error。
+- `npm run dev:restart` 后 `platformRunning/apiRunning = true`，镜像 digest `71545806…`、clientSha `72d621f7…`。
+- 自助登录（`admin@metaontoos.com`）+ Playwright 截图 `verification-shots/11-object-landing.png`：首页标题「本体列表」，33 行对象（采购订单明细、采购订单主体、仓库、产成品…），页头「生效版本 22 · 修订 23 · 共 33 个本体对象」，**不含** `local-ontology` / `本地初始化验收_20261026`，也不含 `local-ontology / 22` 层级与旧落地页文案。
+
+边界：
+
+- 对象标识形如 `object:poc:purchase-order-line`（内核契约的对象 id），列表同时展示它与中文名，便于回填到数据侧映射。
+- 生效版本由后端按绑定工作区解析；若某工作区未绑定生效版本，`/models/active` 返回 404，前端按"暂无生效版本"空态呈现，不会回退到别的模型容器。
+

@@ -8,7 +8,7 @@ const driver=modelComponentDriver();
 const definition={modelId:'供应模型',version:'1',objectTypes:[{id:'产品',properties:[]}],relationTypes:[]};
 const record=async(revision=1,status='draft',def=definition)=>({definition:structuredClone(def),revision,status,digest:await canonicalModelDigest(def)});
 const dir=items=>({engine:'neo4j',dataRevision:'1',authorizationRevision:'auth',items,pagination:{page:1,pageSize:20,total:items.length,totalPages:1}});
-const service=async(overrides={})=>{let current=await record();return{models:async()=>dir([{modelId:'供应模型',version:'1',digest:current.digest,revision:current.revision,status:current.status,active:current.status==='published'}]),model:async()=>current,checkModel:async()=>({model:{modelId:'供应模型',version:'1',digest:current.digest},revision:current.revision,status:current.status,valid:true,issues:[]}),command:async c=>{current=await record(c.expectedRevision+1,c.kind==='publishModel'?'published':'draft',c.kind==='saveModel'?c.payload:current.definition);return{state:'committed',operationId:c.operationId,receipt:{kind:c.kind,entityId:c.payload.modelId,revision:current.revision}};},operation:async()=>null,...overrides};};
+const service=async(overrides={})=>{let current=await record();return{models:async()=>dir([{modelId:'供应模型',version:'1',digest:current.digest,revision:current.revision,status:current.status,active:current.status==='published'}]),activeModel:async()=>current,model:async()=>current,checkModel:async()=>({model:{modelId:'供应模型',version:'1',digest:current.digest},revision:current.revision,status:current.status,valid:true,issues:[]}),command:async c=>{current=await record(c.expectedRevision+1,c.kind==='publishModel'?'published':'draft',c.kind==='saveModel'?c.payload:current.definition);return{state:'committed',operationId:c.operationId,receipt:{kind:c.kind,entityId:c.payload.modelId,revision:current.revision}};},operation:async()=>null,...overrides};};
 const change=(view,name,value,checked)=>{const node=findDataElement(view.tree,e=>e.props.name===name);assert.ok(node,name);node.props.onChange({target:{value,checked}});};
 const editor=view=>findDataElement(view.tree,e=>e.type===driver.ModelDefinitionEditor);
 const directory=view=>findDataElement(view.tree,e=>e.type===driver.ModelVersionDirectory);
@@ -50,57 +50,74 @@ test('component semantic wait rejects an unmet condition within its timeout',asy
  await assert.rejects(view.waitFor(()=>false,{timeoutMs:20,label:'published immutable revision'}),/Timed out waiting for published immutable revision/);
 });
 
-test('the center landing shows an ontology list without auto-opening a workspace model',async t=>{
- const workspaceDefinition={modelId:'工作区模型',version:'22',objectTypes:[{id:'工作区对象',properties:[]}],relationTypes:[]};
- const otherDefinition={modelId:'外部模型',version:'9',objectTypes:[{id:'外部对象',properties:[]}],relationTypes:[]};
- const workspaceDigest=await canonicalModelDigest(workspaceDefinition),otherDigest=await canonicalModelDigest(otherDefinition);
- const workspaceRecord={definition:workspaceDefinition,revision:4,status:'published',digest:workspaceDigest};
- const otherRecord={definition:otherDefinition,revision:3,status:'published',digest:otherDigest};
- const records=new Map([['工作区模型/22',workspaceRecord],['外部模型/9',otherRecord]]);
- const api={models:async()=>({engine:'neo4j',dataRevision:'1',authorizationRevision:'auth',items:[
-  {modelId:'外部模型',version:'9',digest:otherDigest,revision:3,status:'published',active:true,workspaceActive:false},
-  {modelId:'工作区模型',version:'22',digest:workspaceDigest,revision:4,status:'published',active:true,workspaceActive:true},
- ],pagination:{page:1,pageSize:20,total:2,totalPages:1}}),model:async(modelId,version)=>records.get(modelId+'/'+version)};
+const objectDirectory=view=>findDataElement(view.tree,e=>e.type===driver.ObjectTypeDirectory);
+
+test('the center landing lists ontology objects from the effective version without opening a model',async t=>{
+ const definition={modelId:'local-ontology',version:'22',objectTypes:[{id:'业务伙伴',name:'业务伙伴',properties:[{id:'名称',kind:'string',required:true}]},{id:'订单',name:'订单',properties:[]}],relationTypes:[{id:'下单',roles:[{id:'委托方',objectTypeIds:['业务伙伴'],min:1,max:1},{id:'受托方',objectTypeIds:['订单'],min:1,max:1}]}]};
+ const digest=await canonicalModelDigest(definition),value={definition,revision:23,status:'published',digest};
+ const api={models:async()=>dir([{modelId:'local-ontology',version:'22',digest,revision:23,status:'published',active:true,workspaceActive:true}]),model:async()=>value,activeModel:async()=>value};
  const session=new ModelWorkspaceSession(api);
  const view=driver.mount(driver.OntologyModelWorkspace,{service:api,session});
  try{
-  await waitDirectory(view);
+  await view.waitFor(()=>objectDirectory(view)?.props.record,{label:'effective ontology snapshot loaded'});
   assert.equal(workbench(view),null,'a plain center visit must not open the workbench');
   assert.match(dataText(view.tree),/本体列表/);
-  const listProps=directory(view).props;
-  assert.equal(listProps.groupByOntology,true);
-  assert.equal(listProps.heading,'本体列表');
-  assert.equal(listProps.directory.items.length,2);
+  const props=objectDirectory(view).props;
+  assert.deepEqual(props.record.definition.objectTypes.map(object=>object.id),['业务伙伴','订单']);
   const opening=view.waitFor(()=>!!workbench(view),{label:'kernel workbench rendered'});
-  directory(view).props.onOpen({modelId:'工作区模型',version:'22'});
+  props.onOpen({modelId:'local-ontology',version:'22'},'订单');
   await opening;
-  assert.equal(session.snapshot.editor.key.modelId,'工作区模型');
-  assert.equal(session.snapshot.editor.model.working.objects[0].id,'工作区对象');
+  assert.equal(session.snapshot.editor.key.modelId,'local-ontology');
+  assert.equal(workbench(view).props.initialObjectId,'订单','the clicked ontology object is the one selected in the workbench');
  }finally{view.unmount();session.dispose();}
 });
 
-test('the landing list does not resolve the single workspace model through activeModel',async t=>{
- const definition={modelId:'工作区模型',version:'22',objectTypes:[{id:'工作区对象',properties:[]}],relationTypes:[]};
- const digest=await canonicalModelDigest(definition),recordValue={definition,revision:4,status:'published',digest};
- const other={modelId:'外部模型',version:'9',digest:'b'.repeat(64),revision:3,status:'published',active:true,workspaceActive:false};
- const workspace={modelId:'工作区模型',version:'22',digest,revision:4,status:'published',active:true,workspaceActive:true};
- const pages=[
-  {engine:'neo4j',dataRevision:'1',authorizationRevision:'auth',items:[other],pagination:{page:1,pageSize:20,total:2,totalPages:2}},
-  {engine:'neo4j',dataRevision:'1',authorizationRevision:'auth',items:[workspace],pagination:{page:2,pageSize:20,total:2,totalPages:2}},
- ];
+test('landing rows are the ontology objects themselves with counts, filter and a separate version entry',()=>{
+ const recordValue={definition:{modelId:'local-ontology',version:'22',objectTypes:[
+  {id:'业务伙伴',name:'业务伙伴',properties:[{id:'名称',kind:'string',required:true}]},
+  {id:'订单',properties:[{id:'金额',kind:'number',required:true}]},
+  {id:'仓库',name:'仓库',properties:[]},
+ ],relationTypes:[{id:'下单',roles:[{id:'委托方',objectTypeIds:['业务伙伴'],min:1,max:1},{id:'受托方',objectTypeIds:['订单'],min:1,max:1}]}]},revision:23,status:'published',digest:'a'.repeat(64)};
+ const opened=[];let versions=0;
+ const view=driver.mount(driver.ObjectTypeDirectory,{record:recordValue,busy:false,onOpen:(key,objectId)=>opened.push([key,objectId]),onRefresh(){},onOpenVersions:()=>{versions++;}});
+ try{
+  assert.match(dataText(view.tree),/共 3 个本体对象/);
+  assert.match(dataText(view.tree),/业务伙伴/);
+  assert.match(dataText(view.tree),/1 个属性 · 1 条关系/);
+  assert.match(dataText(view.tree),/0 个属性 · 0 条关系/);
+  const row=findDataElement(view.tree,element=>element.type==='button'&&dataText(element).includes('订单')&&dataText(element).includes('个属性'));
+  assert.ok(row,'each ontology object is its own row');
+  row.props.onClick();
+  assert.deepEqual(opened,[[{modelId:'local-ontology',version:'22'},'订单']]);
+  change(view,'object-filter','仓');view.render();
+  assert.match(dataText(view.tree),/匹配 1 \/ 共 3 个本体对象/);
+  assert.match(dataText(view.tree),/仓库/);
+  assert.doesNotMatch(dataText(view.tree),/业务伙伴/);
+  change(view,'object-filter','不存在');view.render();
+  assert.match(dataText(view.tree),/匹配 0 \/ 共 3 个本体对象/);
+  dataButton(view.tree,'清除筛选').props.onClick();view.render();
+  assert.match(dataText(view.tree),/业务伙伴/);
+  dataButton(view.tree,'本体版本').props.onClick();
+  assert.equal(versions,1,'version records live behind the explicit 本体版本 entry');
+ }finally{view.unmount();}
+});
+
+test('the center landing reads the effective snapshot once and never shows objects and versions at the same time',async t=>{
+ const definition={modelId:'local-ontology',version:'22',objectTypes:[{id:'业务伙伴',name:'业务伙伴',properties:[]}],relationTypes:[]};
+ const digest=await canonicalModelDigest(definition),recordValue={definition,revision:23,status:'published',digest};
  let activeCalls=0;
- const api={models:async({page})=>pages[page-1],model:async()=>recordValue,activeModel:async()=>{activeCalls++;return recordValue;}};
+ const api={models:async()=>dir([{modelId:'local-ontology',version:'22',digest,revision:23,status:'published',active:true,workspaceActive:true}]),model:async()=>recordValue,activeModel:async()=>{activeCalls++;return recordValue;}};
  const session=new ModelWorkspaceSession(api);
  const view=driver.mount(driver.OntologyModelWorkspace,{service:api,session});
  try{
-  await waitDirectory(view);
+  await view.waitFor(()=>objectDirectory(view)?.props.record,{label:'effective ontology snapshot loaded'});
   await view.flush();
-  assert.equal(activeCalls,0,'the list must not resolve a single model on mount');
+  assert.equal(activeCalls,1,'the landing reads the effective snapshot exactly once');
   assert.equal(workbench(view),null);
-  directory(view).props.onPage(2);
-  await view.waitFor(()=>session.snapshot.directory?.pagination?.page===2&&session.snapshot.directory.items.some(item=>item.modelId==='工作区模型'),{label:'page two loaded'});
-  assert.equal(workbench(view),null,'paging the list must not open a model');
-  assert.equal(activeCalls,0);
+  objectDirectory(view).props.onOpenVersions();
+  await view.waitFor(()=>directory(view)?.props.heading==='本体版本',{label:'version directory opened'});
+  assert.equal(objectDirectory(view),null,'the landing shows either objects or versions, never a level inside a level');
+  assert.equal(workbench(view),null,'switching to the version list must not open a model');
  }finally{view.unmount();session.dispose();}
 });
 
@@ -188,16 +205,16 @@ test('the grouped directory filters ontologies by name and restores the full lis
  }finally{view.unmount();}
 });
 
-test('the landing directory gates the version read and then opens the single kernel workbench',async t=>{
+test('the landing row gates the version read and then opens the single kernel workbench',async t=>{
  const openGate=deferred(),base=await service();
  const api={...base,model:async(...args)=>{await openGate.promise;return base.model(...args);}};
  const session=new ModelWorkspaceSession(api),view=driver.mount(driver.OntologyModelWorkspace,{service:api,session});
  t.after(()=>{openGate.resolve();view.unmount();session.dispose();});
- await waitDirectory(view);
- assert.equal(workbench(view),null,'no workbench before a version is opened');
+ await view.waitFor(()=>objectDirectory(view)?.props.record,{label:'ontology objects loaded'});
+ assert.equal(workbench(view),null,'no workbench before an ontology object is opened');
  let opened=false;
  const opening=view.waitFor(()=>!!workbench(view),{label:'kernel workbench rendered'}).then(()=>{opened=true;});
- directory(view).props.onOpen({modelId:'供应模型',version:'1'});
+ objectDirectory(view).props.onOpen({modelId:'供应模型',version:'1'},'产品');
  await view.flush();
  assert.equal(opened,false,'a gated model read must not satisfy workbench readiness');
  assert.match(dataText(view.tree),/正在读取本体定义/);
@@ -287,19 +304,34 @@ test('the version page reads an explicit revision as read only and copies an uns
 
 test('identity/service changes immediately remove the editor and ignore old account late results',async()=>{
  const late=deferred();let requested=false;
- const old=await service({model:()=>{requested=true;return late.promise;}}),fresh=await service({model:async()=>record(1,'draft',{...definition,modelId:'新账号模型'})});
+ const old=await service({model:()=>{requested=true;return late.promise;}});
+ const freshDefinition={...definition,modelId:'新账号模型'};
+ const fresh=await service({model:async()=>record(1,'draft',freshDefinition),activeModel:async()=>record(1,'draft',freshDefinition)});
  const session=new ModelWorkspaceSession(old),freshSession=new ModelWorkspaceSession(fresh),view=driver.mount(driver.OntologyModelWorkspace,{service:old,identityKey:'a',session});
- await waitDirectory(view);
- directory(view).props.onOpen({modelId:'供应模型',version:'1'});
+ await view.waitFor(()=>objectDirectory(view)?.props.record,{label:'old account objects loaded'});
+ objectDirectory(view).props.onOpen({modelId:'供应模型',version:'1'},'产品');
  await view.waitFor(()=>requested&&!!findDataElement(view.tree,e=>e.type==='main'&&e.props['aria-busy']),{label:'old account read in flight'});
  view.render({service:fresh,identityKey:'b',session:freshSession});
- assert.equal(directoryPage(view),null);
- late.resolve(await record());await late.promise;await waitDirectory(view);
- assert.equal(workbench(view),null);assert.equal(dataText(view.tree).includes('供应模型 / 1'),false);view.unmount();session.dispose();freshSession.dispose();
+ assert.equal(workbench(view),null,'the old account editor leaves at once');
+ late.resolve(await record());await late.promise;
+ await view.waitFor(()=>objectDirectory(view)?.props.record?.definition.modelId==='新账号模型',{label:'new account objects loaded'});
+ assert.equal(workbench(view),null,'a late old-account result must not open the workbench');
+ assert.equal(dataText(view.tree).includes('供应模型'),false);
+ view.unmount();session.dispose();freshSession.dispose();
 });
 
 test('unconfigured model service shows readable retry without fabricated writable records',async()=>{
- let calls=0;const view=driver.mount(driver.OntologyModelWorkspace,{service:await service({models:async()=>{calls++;throw Object.assign(Error('internal'),{code:'SEMANTIC_UNCONFIGURED'});}})});await view.waitFor(()=>directory(view)?.props.error&&directory(view).props.busy===false,{label:'unconfigured directory response'});assert.match(directory(view).props.error,/尚未配置/);assert.equal(directory(view).props.directory,undefined);assert.equal(workbench(view),null);directory(view).props.onRefresh();await view.waitFor(()=>calls===2&&directory(view)?.props.error&&directory(view).props.busy===false,{label:'unconfigured directory retry completed'});assert.equal(calls,2);view.unmount();
+ let calls=0;
+ const api=await service({activeModel:async()=>{calls++;throw Object.assign(Error('internal'),{code:'SEMANTIC_UNCONFIGURED'});}});
+ const view=driver.mount(driver.OntologyModelWorkspace,{service:api,session:new ModelWorkspaceSession(api)});
+ await view.waitFor(()=>objectDirectory(view)?.props.error&&objectDirectory(view).props.busy===false,{label:'unconfigured object response'});
+ assert.match(objectDirectory(view).props.error,/尚未配置/);
+ assert.equal(objectDirectory(view).props.record,undefined);
+ assert.equal(workbench(view),null);
+ objectDirectory(view).props.onRefresh();
+ await view.waitFor(()=>calls===2&&objectDirectory(view)?.props.error&&objectDirectory(view).props.busy===false,{label:'unconfigured object retry completed'});
+ assert.equal(calls,2);
+ view.unmount();
 });
 
 test('account-owned workbench session preserves unsaved input when the official center unmounts and remounts',async()=>{

@@ -221,14 +221,15 @@ test('the object directory keeps the four-step creation and the session-local dr
 
 test('kernel failures and missing models surface readable Chinese errors on the landing page and the directory',async()=>{
  let calls=0;
- const failing={models:async()=>{calls++;throw Object.assign(Error('internal'),{code:'SEMANTIC_UNCONFIGURED'});},model:async()=>null,checkModel:async()=>{throw Error('unused');},command:async()=>{throw Error('unused');},operation:async()=>null};
+ const failing={activeModel:async()=>{calls++;throw Object.assign(Error('internal'),{code:'SEMANTIC_UNCONFIGURED'});},models:async()=>({engine:'neo4j',dataRevision:'1',authorizationRevision:'auth',items:[],pagination:{page:1,pageSize:20,total:0,totalPages:1}}),model:async()=>null,checkModel:async()=>{throw Error('unused');},command:async()=>{throw Error('unused');},operation:async()=>null};
  const session=new ModelWorkspaceSession(failing);
  const view=driver.mount(driver.OntologyModelWorkspace,{service:failing,session});
+ const objectsOf=()=>findDataElement(view.tree,element=>element.type===driver.ObjectTypeDirectory);
  try{
-  await view.waitFor(()=>findDataElement(view.tree,element=>element.type===driver.ModelVersionDirectory)?.props.error,{label:'unconfigured directory error'});
-  assert.match(findDataElement(view.tree,element=>element.type===driver.ModelVersionDirectory).props.error,/尚未配置/);
-  findDataElement(view.tree,element=>element.type===driver.ModelVersionDirectory).props.onRefresh();
-  await view.waitFor(()=>calls===2,{label:'directory retried'});
+  await view.waitFor(()=>objectsOf()?.props.error,{label:'unconfigured effective-version error'});
+  assert.match(objectsOf().props.error,/尚未配置/);
+  objectsOf().props.onRefresh();
+  await view.waitFor(()=>calls===2,{label:'effective version retried'});
   session.open(key);
   await view.waitFor(()=>/本体版本或指定修订不存在/.test(dataText(view.tree)),{label:'missing model error rendered'});
  }finally{view.unmount();session.dispose();}
