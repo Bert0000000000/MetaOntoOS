@@ -36,7 +36,7 @@ export function DataCenterModelImpact({service,modelId,version,candidateDefiniti
  const consumers=[...impact.consumers.applicationActions,...impact.consumers.applicationFlows,...impact.consumers.semanticQueries,...impact.consumers.mappings];
  return <div className="moo-model-impact" data-testid="data-center-model-impact">
   <dl className="moo-mapping-facts">
-   <div><dt>候选模型</dt><dd>{impact.model.modelId} / {impact.model.version}</dd></div>
+   <div><dt>候选版本</dt><dd>{impact.model.version}</dd></div>
    <div><dt>分析范围</dt><dd>{impact.scope.assets} 个数据资产 · {impact.scope.runs} 个映射运行{impact.scope.truncated?' · 已截断（仅最近 200 次）':''}</dd></div>
    <div><dt>Breaking</dt><dd>{impact.breaking.length} 项</dd></div>
    <div><dt>新增定义</dt><dd>{impact.additive.length} 项</dd></div>

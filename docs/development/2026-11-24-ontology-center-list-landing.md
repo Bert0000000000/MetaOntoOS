@@ -97,4 +97,19 @@
 - Playwright（`D:/Hermes/Runtime/MetaOntoOS/development/verify-object-landing.mjs`）`ok:true`：首页 `noVersionEntryOnLanding=true`；进入对象后 `noVersionEntry=true`；「版本与发布」侧栏「本体的版本记录」只列 `版本 22 · 修订 23`（已发布·当前生效）与 `版本 auto-23 · 修订 23`（草稿），`hidesModelContainers=true`（该面板不含 `local-ontology` / `本地初始化验收_20261026`）。截图 `verification-shots/13-own-versions.png`。
 - 边界：页面左侧「版本与发布」表单里的「本体标识 / 版本标识」输入框仍显示当前本体的 `local-ontology / 22`——那是**正在编辑的本体身份**，不是可点选的层级。
 
+## 9 连身份输入框与影响摘要里的模型标识一起去掉
+
+用户看到上面那条边界后只回「去掉。」，因此这两处也一并移除：
+
+- `ReleasesPage.tsx`：`本体标识 / 版本标识` 输入区改为仅 `!identityLocked` 时渲染。已存在的本体身份就是页面上下文，不再以输入框形式回显 `local-ontology / 22`；只有新建草稿（尚未固定标识）才需要填这两项。
+- `frontend/packages/workbench/src/features/data/ModelImpactSummary.tsx`：数据中心影响摘要首项由「候选模型 `local-ontology / 22`」改为「候选版本 `22`」，不再把模型容器与版本拼成层级样式。
+- 测试：`tests/model-impact-summary.test.mjs` 增加断言 `候选版本` 存在且模型标识 `supply` 不出现在摘要文本里。
+
+验证（同一次 Playwright 运行，`ok:true`）：
+
+- `versionFlow.hidesIdentityFields=true`（页面无 `input[name="model-id"]` / `input[name="model-version"]`，也无「本体标识 / 版本标识」文案）。
+- `versionFlow.hidesImpactModelId=true`（影响摘要含「候选版本」且不含 `local-ontology`）。
+- 截图 `verification-shots/13-own-versions.png`；前端测试 714/714、`typecheck` 0 error、`quality-gate` 18/18。
+
+
 

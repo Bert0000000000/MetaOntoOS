@@ -19,6 +19,8 @@ test('model impact summary reads the data center contract and renders scope, bre
  assert.equal(calls[0].modelId,modelId);assert.equal(calls[0].version,version);assert.equal(calls[0].candidateDefinition,definition);
  const text=dataText(view.tree);
  assert.match(text,/2 个数据资产/);assert.match(text,/3 个映射运行/);assert.match(text,/Breaking/);assert.match(text,/设备表/);assert.match(text,/property-removed/);assert.match(text,/应用动作|application-action/);assert.match(text,/MAPPING_RUNS_TRUNCATED/);assert.match(text,/只读分析，不写库/);
+ // 本体身份就是页面上下文，摘要只提候选版本，不再把模型容器拼成 “local-ontology / 22” 层级。
+ assert.match(text,/候选版本/);assert.equal(text.includes('supply'),false,'the model id is not repeated as a hierarchy');
  view.unmount();
 });
 test('empty breaking keeps scope and consumer evidence instead of claiming zero risk',async()=>{
