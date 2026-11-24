@@ -44,7 +44,9 @@ function effectiveText(effective:Effective):string{
  return `当前生效 ${version}`;
 }
 
-export function ModelVersionDirectory({directory,workspaceModel,busy,error,onOpen,onPage,onRefresh,disabled=false,groupByOntology=false,heading='本体版本'}:{directory?:ModelDirectory;workspaceModel?:ModelKey;busy:boolean;error?:string;onOpen:(key:ModelKey)=>void;onPage:(page:number)=>void;onRefresh:()=>void;disabled?:boolean;groupByOntology?:boolean;heading?:string}){
+export {ownModelDirectory} from './model-directory.ts';
+
+export function ModelVersionDirectory({directory,workspaceModel,busy,error,onOpen,onPage,onRefresh,disabled=false,groupByOntology=false,heading='本体版本',showModelId=true}:{directory?:ModelDirectory;workspaceModel?:ModelKey;busy:boolean;error?:string;onOpen:(key:ModelKey)=>void;onPage:(page:number)=>void;onRefresh:()=>void;disabled?:boolean;groupByOntology?:boolean;heading?:string;showModelId?:boolean}){
  // The explicit backend marker wins; older responses fall back to the opened workspace model and
  // finally to the per-model active flag.
  const isWorkspaceActive=(item:DirectoryItem)=>typeof item.workspaceActive==='boolean'?item.workspaceActive:workspaceModel?item.modelId===workspaceModel.modelId&&item.version===workspaceModel.version:item.active;
@@ -81,7 +83,7 @@ export function ModelVersionDirectory({directory,workspaceModel,busy,error,onOpe
    {directory.items.length>0&&groupByOntology&&visibleGroups.length===0&&<p className="model-directory-empty" role="status">没有名称包含“{filter.trim()}”的本体。<button type="button" onClick={()=>setFilter('')}>清除筛选</button></p>}
    {groupByOntology
     ?<div className="model-ontology-list">{visibleGroups.map(group=>{const effective=group.effective;return <section key={group.modelId} className="model-ontology" aria-label={`本体 ${group.modelId}`}><header className="model-ontology-head"><div><strong>{group.modelId}</strong><p>{effective?effectiveText(effective):'暂无可用版本'}</p><p className="model-ontology-count">{group.items.length} 个版本{group.workspace?' · 当前工作区':''}</p></div>{effective&&<button type="button" disabled={disabled} onClick={()=>onOpen({modelId:effective.item.modelId,version:effective.item.version})}>打开本体</button>}</header><div className="model-ontology-versions">{[...group.items].sort(byRevisionDesc).map(item=><button type="button" key={keyOf(item)} disabled={disabled} aria-current={effective&&item===effective.item?'true':undefined} onClick={()=>onOpen({modelId:item.modelId,version:item.version})}><span>版本 {item.version} · 修订 {revisionOf(item)}</span><span>{statusText(item)}{isWorkspaceActive(item)?' · 当前生效':''}</span></button>)}</div></section>;})}</div>
-    :<ul>{directory.items.map(item=><li key={keyOf(item)}><button type="button" disabled={disabled} onClick={()=>onOpen({modelId:item.modelId,version:item.version})}><strong>{item.modelId}</strong><span>版本 {item.version} · 修订 {item.revision}</span><span>{statusText(item)}{isWorkspaceActive(item)?' · 当前生效':''}</span></button></li>)}</ul>}
+    :<ul>{directory.items.map(item=><li key={keyOf(item)}><button type="button" disabled={disabled} onClick={()=>onOpen({modelId:item.modelId,version:item.version})}>{showModelId&&<strong>{item.modelId}</strong>}<span>版本 {item.version} · 修订 {item.revision}</span><span>{statusText(item)}{isWorkspaceActive(item)?' · 当前生效':''}</span></button></li>)}</ul>}
    <nav className="model-pagination" aria-label="本体版本目录分页"><button type="button" disabled={busy||directory.pagination.page<=1} onClick={()=>onPage(directory.pagination.page-1)}>上一页</button><span>{directory.pagination.page} / {directory.pagination.totalPages}</span><button type="button" disabled={busy||directory.pagination.page>=directory.pagination.totalPages} onClick={()=>onPage(directory.pagination.page+1)}>下一页</button></nav>
    {groupByOntology&&directory.pagination.totalPages>1&&<p className="model-pagination-note">分页按版本统计：本页只包含第 {directory.pagination.page} 页的版本，同一本体的其他版本可能在后续页。</p>}
   </>}

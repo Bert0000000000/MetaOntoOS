@@ -79,3 +79,22 @@
 - 对象标识形如 `object:poc:purchase-order-line`（内核契约的对象 id），列表同时展示它与中文名，便于回填到数据侧映射。
 - 生效版本由后端按绑定工作区解析；若某工作区未绑定生效版本，`/models/active` 返回 404，前端按"暂无生效版本"空态呈现，不会回退到别的模型容器。
 
+## 8 不再保留"本体版本"层级（同日第三轮）
+
+用户第三轮要求："本体中心里，上面的本体版本点击后，不应该显示 `local-ontology` 等这些版本。都说了。这些不是版本。不应该存在这个层级关系。"
+
+结论：**版本是某个本体的修订，不是模型容器的同级列表**。因此
+
+- 首页（`ObjectTypeDirectory`）删掉 `onOpenVersions` 与「本体版本」按钮，头部只留「刷新」；`OntologyModelWorkspace` 删除 `directoryOpen` 状态、版本目录分支与返回按钮，`h1` 固定为「本体列表」。
+- 工作台（`OntologyWorkbenchEditor`）顶部动作区只留「刷新目录」，不再有「本体版本」入口。
+- 「版本与发布」页（`ReleasesPage.tsx`）现在通过 `ownModelDirectory(directory, modelId)` 把内核目录裁剪成**当前本体**的记录（`heading="本体的版本记录"`、`showModelId={false}`），因此 `local-ontology` / `本地初始化验收_20261026` 不再作为可选版本出现；`ownModelDirectory` 抽到 `kernel/model-directory.ts` 便于单测（`.tsx` 不能被 node 直接加载）。
+- 测试：`model-workspace-components.test.mjs` 断言首页 `dataButton(view.tree,'本体版本')===null` 且 `objectDirectory(view).props.onOpenVersions===undefined`；新增 `ownModelDirectory` 单测 + `ModelVersionDirectory` 渲染断言（只含本体的两个版本、不含其它容器名）。
+
+验证（真实数据：生效版本 22 · 修订 23 · 33 个本体对象）：
+
+- `node --test frontend/packages/workbench/tests/*.test.mjs`：714 项全通过；`npm run typecheck --prefix frontend` 0 error。
+- `npm run dev:restart`：镜像 digest `fa4225d2…`、clientSha `b2927a11…`、imageId `sha256:6c979f6f…`。
+- Playwright（`D:/Hermes/Runtime/MetaOntoOS/development/verify-object-landing.mjs`）`ok:true`：首页 `noVersionEntryOnLanding=true`；进入对象后 `noVersionEntry=true`；「版本与发布」侧栏「本体的版本记录」只列 `版本 22 · 修订 23`（已发布·当前生效）与 `版本 auto-23 · 修订 23`（草稿），`hidesModelContainers=true`（该面板不含 `local-ontology` / `本地初始化验收_20261026`）。截图 `verification-shots/13-own-versions.png`。
+- 边界：页面左侧「版本与发布」表单里的「本体标识 / 版本标识」输入框仍显示当前本体的 `local-ontology / 22`——那是**正在编辑的本体身份**，不是可点选的层级。
+
+

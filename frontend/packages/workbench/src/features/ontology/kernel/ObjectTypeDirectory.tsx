@@ -17,16 +17,15 @@ export interface ObjectTypeDirectoryProps{
  disabled?:boolean;
  onOpen:(key:ModelKey,objectId:string)=>void;
  onRefresh:()=>void;
- onOpenVersions:()=>void;
 }
 
 /**
  * The center's landing: one row per 本体对象, because an object type *is* the ontology — it carries
- * its own attributes, relations and rules. Readers never enter a model container to find objects.
- * The rows come from the effective (published, active) snapshot; version records stay behind the
- * explicit 本体版本 entry so the landing keeps a single level.
+ * its own attributes, relations and rules. Readers never enter a model container to find objects,
+ * and the landing deliberately has no version-record level: the rows come from the effective
+ * (published, active) snapshot, so there is exactly one hierarchy in the center.
  */
-export function ObjectTypeDirectory({record,busy,error,disabled=false,onOpen,onRefresh,onOpenVersions}:ObjectTypeDirectoryProps){
+export function ObjectTypeDirectory({record,busy,error,disabled=false,onOpen,onRefresh}:ObjectTypeDirectoryProps){
  const [filter,setFilter]=useState('');
  const query=filter.trim().toLocaleLowerCase();
  const objects=record?.definition.objectTypes??[];
@@ -42,12 +41,11 @@ export function ObjectTypeDirectory({record,busy,error,disabled=false,onOpen,onR
    </div>
    <div className="model-object-directory-actions">
     <button type="button" className="model-outline" disabled={busy} onClick={onRefresh}>刷新</button>
-    <button type="button" className="model-outline" onClick={onOpenVersions}>本体版本</button>
    </div>
   </header>
   {error&&<p role="alert" className="model-error">{error}</p>}
   {busy&&!record&&<p role="status" className="model-landing-loading">正在读取生效版本…</p>}
-  {!busy&&objects.length===0&&<div className="model-object-empty"><p>当前生效版本里还没有本体对象。</p><p className="model-object-hint">从“本体版本”选择或新建一个本体，在其中定义第一个对象类型。</p></div>}
+  {!busy&&objects.length===0&&<div className="model-object-empty"><p>当前生效版本里还没有本体对象。</p><p className="model-object-hint">上传文档识别，或在本体工作台里定义第一个对象类型。</p></div>}
   {objects.length>0&&matched.length===0&&<div className="model-object-empty"><p>没有匹配“{filter.trim()}”的本体对象。</p><button type="button" className="model-outline" onClick={()=>setFilter('')}>清除筛选</button></div>}
   {matched.length>0&&<ul className="model-object-list">{matched.map(object=><li key={object.id}>
    <button type="button" className="model-object-row" disabled={disabled||!key} onClick={()=>key&&onOpen(key,object.id)}>

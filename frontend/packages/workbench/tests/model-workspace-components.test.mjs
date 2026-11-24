@@ -4,6 +4,7 @@ import React from 'react';
 import {modelComponentDriver,dataButton,dataText,findDataElement} from './model-workspace-component-driver.mjs';
 import {canonicalModelDigest} from '../src/services/model-contract-validation.ts';
 import {ModelWorkspaceSession} from '../src/features/ontology/kernel/workspace-state.ts';
+import {ownModelDirectory} from '../src/features/ontology/kernel/model-directory.ts';
 const driver=modelComponentDriver();
 const definition={modelId:'供应模型',version:'1',objectTypes:[{id:'产品',properties:[]}],relationTypes:[]};
 const record=async(revision=1,status='draft',def=definition)=>({definition:structuredClone(def),revision,status,digest:await canonicalModelDigest(def)});
@@ -72,14 +73,14 @@ test('the center landing lists ontology objects from the effective version witho
  }finally{view.unmount();session.dispose();}
 });
 
-test('landing rows are the ontology objects themselves with counts, filter and a separate version entry',()=>{
+test('landing rows are the ontology objects themselves with counts and a filter',()=>{
  const recordValue={definition:{modelId:'local-ontology',version:'22',objectTypes:[
   {id:'业务伙伴',name:'业务伙伴',properties:[{id:'名称',kind:'string',required:true}]},
   {id:'订单',properties:[{id:'金额',kind:'number',required:true}]},
   {id:'仓库',name:'仓库',properties:[]},
  ],relationTypes:[{id:'下单',roles:[{id:'委托方',objectTypeIds:['业务伙伴'],min:1,max:1},{id:'受托方',objectTypeIds:['订单'],min:1,max:1}]}]},revision:23,status:'published',digest:'a'.repeat(64)};
- const opened=[];let versions=0;
- const view=driver.mount(driver.ObjectTypeDirectory,{record:recordValue,busy:false,onOpen:(key,objectId)=>opened.push([key,objectId]),onRefresh(){},onOpenVersions:()=>{versions++;}});
+ const opened=[];
+ const view=driver.mount(driver.ObjectTypeDirectory,{record:recordValue,busy:false,onOpen:(key,objectId)=>opened.push([key,objectId]),onRefresh(){}});
  try{
   assert.match(dataText(view.tree),/共 3 个本体对象/);
   assert.match(dataText(view.tree),/业务伙伴/);
@@ -97,12 +98,11 @@ test('landing rows are the ontology objects themselves with counts, filter and a
   assert.match(dataText(view.tree),/匹配 0 \/ 共 3 个本体对象/);
   dataButton(view.tree,'清除筛选').props.onClick();view.render();
   assert.match(dataText(view.tree),/业务伙伴/);
-  dataButton(view.tree,'本体版本').props.onClick();
-  assert.equal(versions,1,'version records live behind the explicit 本体版本 entry');
+  assert.equal(dataButton(view.tree,'本体版本'),null,'the landing offers no version-record level');
  }finally{view.unmount();}
 });
 
-test('the center landing reads the effective snapshot once and never shows objects and versions at the same time',async t=>{
+test('the center landing reads the effective snapshot once and has a single level of ontology objects',async t=>{
  const definition={modelId:'local-ontology',version:'22',objectTypes:[{id:'业务伙伴',name:'业务伙伴',properties:[]}],relationTypes:[]};
  const digest=await canonicalModelDigest(definition),recordValue={definition,revision:23,status:'published',digest};
  let activeCalls=0;
@@ -114,10 +114,8 @@ test('the center landing reads the effective snapshot once and never shows objec
   await view.flush();
   assert.equal(activeCalls,1,'the landing reads the effective snapshot exactly once');
   assert.equal(workbench(view),null);
-  objectDirectory(view).props.onOpenVersions();
-  await view.waitFor(()=>directory(view)?.props.heading==='本体版本',{label:'version directory opened'});
-  assert.equal(objectDirectory(view),null,'the landing shows either objects or versions, never a level inside a level');
-  assert.equal(workbench(view),null,'switching to the version list must not open a model');
+  assert.equal(objectDirectory(view).props.onOpenVersions,undefined,'no version-record entry is wired into the landing');
+  assert.equal(directory(view),null,'the center never lists model containers as a level');
  }finally{view.unmount();session.dispose();}
 });
 
@@ -259,6 +257,25 @@ test('unsaved model changes require an explicit keep or discard choice before sw
   assert.equal(session.snapshot.editor.model.working.objects[0].id,'编辑中');
   assert.match(dataText(view.tree),/草稿 · 未保存/);
  }finally{view.unmount();session.dispose();}
+});
+
+test('the publishing page scopes version records to this ontology only',()=>{
+ const directoryValue=dir([
+  {modelId:'供应模型',version:'1',digest:'a'.repeat(64),revision:1,status:'published',active:true},
+  {modelId:'外部模型',version:'9',digest:'b'.repeat(64),revision:3,status:'published',active:true},
+  {modelId:'供应模型',version:'2',digest:'c'.repeat(64),revision:2,status:'draft'},
+ ]);
+ const scoped=ownModelDirectory(directoryValue,'供应模型');
+ assert.deepEqual(scoped.items.map(item=>`${item.modelId}@${item.version}`),['供应模型@1','供应模型@2'],'other model containers are not offered as a level');
+ assert.equal(scoped.pagination.total,2);
+ const view=driver.mount(driver.ModelVersionDirectory,{directory:scoped,busy:false,heading:'本体的版本记录',showModelId:false,onOpen(){},onPage(){},onRefresh(){}});
+ try{
+  assert.match(dataText(view.tree),/本体的版本记录/);
+  assert.match(dataText(view.tree),/版本 1 · 修订 1/);
+  assert.match(dataText(view.tree),/版本 2 · 修订 2/);
+  assert.doesNotMatch(dataText(view.tree),/供应模型/,'the ontology identifier is not repeated as a pickable level');
+  assert.doesNotMatch(dataText(view.tree),/外部模型/);
+ }finally{view.unmount();}
 });
 
 test('an unknown command freezes the workbench, keeps input, and only reconciling resolves it',async()=>{

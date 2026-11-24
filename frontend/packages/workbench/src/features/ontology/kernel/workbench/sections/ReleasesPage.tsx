@@ -3,7 +3,7 @@ import type {ModelKey} from '../../../../../contracts/ontology-kernel.ts';
 import type {OntologyModel} from '../../../../../contracts/ontology.ts';
 import {formalObjectReleases} from '../../../../../services/object-publication.ts';
 import {useWorkbenchUI} from '../../../../../ui/WorkbenchUI.tsx';
-import {ModelVersionDirectory} from '../../ModelVersionDirectory';
+import {ModelVersionDirectory,ownModelDirectory} from '../../ModelVersionDirectory';
 import type {ModelWorkspaceSession} from '../../workspace-state.ts';
 import {LegacyReleaseArchive} from '../workbench-dialogs.tsx';
 import type {ModelDirectory,ModelCheck} from '../../../../../contracts/ontology-kernel.ts';
@@ -27,6 +27,9 @@ export function ReleasesPage({session,model,directory,directoryBusy,directoryErr
  const {Button,Input}=useWorkbenchUI();
  const releases=formalObjectReleases(model);
  const modelId=session.snapshot.editor?.key.modelId??'',version=session.snapshot.editor?.key.version??'';
+ // A版本 is a revision of *this* ontology, so the publishing page never lists other model
+ // containers as a pickable level; it only shows the current ontology's own records.
+ const ownDirectory=ownModelDirectory(directory,modelId);
  return <div className="moo-releases-layout">
   <section className="moo-modeling-panel moo-release-panel">
    <div className="moo-object-section-heading"><div><h2>版本与发布</h2><p>内核本体版本不可变；保存为草稿修订，校验后显式发布。回退按版本切换处理。</p></div></div>
@@ -45,7 +48,7 @@ export function ReleasesPage({session,model,directory,directoryBusy,directoryErr
     <div className="model-fields"><label>新版本标识<Input name="model-copy-version" maxLength={128} value={copyVersion} disabled={busy} onChange={event=>onCopyVersionChange(event.target.value)}/></label><Button type="button" disabled={busy} onClick={onCopyVersion}>复制到新版本</Button></div>   </div>
    {onOpenArchive&&<p className="moo-object-muted">旧建模只读归档：<Button type="button" onClick={onOpenArchive}>打开旧建模归档</Button>（旧数据只读保留，不再作为本体权威）。</p>}
   </section>
-  <ModelVersionDirectory directory={directory} busy={directoryBusy} error={directoryError} onOpen={onOpenDirectory} onPage={onPageDirectory} onRefresh={onRefreshDirectory} disabled={busy}/>
+  <ModelVersionDirectory directory={ownDirectory} busy={directoryBusy} error={directoryError} onOpen={onOpenDirectory} onPage={onPageDirectory} onRefresh={onRefreshDirectory} disabled={busy} heading="本体的版本记录" showModelId={false}/>
   <section className="moo-modeling-panel moo-release-archive" aria-label="对象级正式版本只读归档">
    <div className="moo-object-section-heading"><div><h3>对象级正式版本 · 只读归档</h3><p>旧对象级 release 不迁入内核，也不在此提供发布或恢复。</p></div></div>
    <LegacyReleaseArchive releases={releases.map(release=>({version:release.version,objectName:release.objectName,scope:release.scope,note:release.note,publishedAt:release.publishedAt,deleted:release.deleted}))}/>
