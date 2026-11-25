@@ -128,6 +128,13 @@ test('browser bootstrap binds stale page writes and websocket upgrades to the ac
  assert.equal(Object.hasOwn(context,'__METAONTOOS_DSH_ADMINISTRATION__'),false);
  await context.fetch('/api/credentials/set',{method:'POST',body:'{}'});
  assert.equal(calls[0].init.headers.get('X-MetaOntoOS-Account-Match'),'account-a');
+ assert.equal(typeof context.__DSH_FILE_UPLOAD__?.fetch,'function','the official upload client must reuse the account-bound page fetch');
+ await context.__DSH_FILE_UPLOAD__.fetch('/api/session/uploadFileBinary?sessionId=session-a&name=orders.csv',{method:'POST',headers:{'content-type':'application/octet-stream'},body:'bytes'});
+ const upload=calls.at(-1);
+ assert.equal(upload.input,'/api/session/uploadFileBinary?sessionId=session-a&name=orders.csv');
+ assert.equal(upload.init.method,'POST');assert.equal(upload.init.body,'bytes');
+ assert.equal(upload.init.headers.get('content-type'),'application/octet-stream');
+ assert.equal(upload.init.headers.get('X-MetaOntoOS-Account-Match'),'account-a');
  for(const path of ['/metaontoos-platform/ontology-api/model','/metaontoos-platform/shared-api/state','/metaontoos-platform/ai-api/resources','/metaontoos-platform/data-api/assets','/metaontoos-platform/semantic-data-api/mapping/context','/metaontoos-platform/ontology-kernel-api/commands','/metaontoos-platform/application-api/proposals']){
   await context.fetch(path,{headers:{'X-MetaOntoOS-Account-Match':'caller-cannot-select-b'}});
   assert.equal(new Headers(calls.at(-1).init.headers).get('X-MetaOntoOS-Account-Match'),'account-a');

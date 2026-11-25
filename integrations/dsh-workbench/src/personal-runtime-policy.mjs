@@ -161,6 +161,9 @@ function browserAccountBoundary(account,businessApiPrefixes){
   if(url.origin===window.location.origin&&accountPath(url.pathname)&&[401,409].includes(response.status))response.clone().json().then(value=>{if(['ACCOUNT_CHANGED','ACTIVATION_CHANGED'].includes(value.code)||response.status===401)leave();}).catch(()=>{});
   return response;
  };
+ // The official upload client otherwise runs its Blob upload in a Worker realm,
+ // which cannot see this boundary and therefore never sends the account header.
+ globalThis.__DSH_FILE_UPLOAD__={fetch:(input,init)=>window.fetch(input,init)};
  window.WebSocket=class extends originalSocket{constructor(url,protocols){const target=new URL(url,window.location.href);if(target.pathname==='/api/remote.mux'&&target.host===window.location.host)target.searchParams.set('accountMatch',account);super(target.href,protocols);}};
  const check=async()=>{if(leaving)return;try{const response=await originalFetch('/metaontoos-platform/auth/session',{credentials:'same-origin',cache:'no-store'});if(!response.ok)return leave();const value=await response.json();if(value.user?.id!==account||!Number.isFinite(Date.parse(value.expiresAt))||Date.parse(value.expiresAt)<=Date.now())leave();}catch{}};
  window.addEventListener('focus',check);window.setInterval(check,3000);

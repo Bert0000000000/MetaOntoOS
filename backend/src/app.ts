@@ -76,14 +76,39 @@ class SchedulerShutdown implements OnApplicationShutdown {
   constructor(private readonly workers:{stop:()=>Promise<void>}[]){}
   async onApplicationShutdown():Promise<void>{await Promise.all(this.workers.map(worker=>worker.stop()));}
 }
+/** PostgreSQL query cancellation or lock timeout: a retryable dependency state, not a persistence defect. */
+const DATABASE_BUSY_CODES=new Set(['57014','55P03']);
+function databaseBusy(error:unknown):boolean {
+  if(error instanceof DomainError||error instanceof HttpException)return false;
+  const code=error&&typeof error==='object'?(error as {code?:unknown}).code:undefined;
+  return typeof code==='string'&&DATABASE_BUSY_CODES.has(code);
+}
+export function apiErrorStatus(error:unknown):number {
+  if(error instanceof DomainError)return error.status;
+  if(error instanceof HttpException)return error.getStatus();
+  return databaseBusy(error)?503:500;
+}
+/** Bounded, credential-free cause for the server log; request bodies, headers and cookies never enter it. */
+export function apiErrorCause(error:unknown):{name:string;code:string|null;message:string}|null {
+  if(error===null||error===undefined)return null;
+  const name=typeof (error as {name?:unknown}).name==='string'?(error as {name:string}).name:'Error';
+  const code=typeof (error as {code?:unknown}).code==='string'?(error as {code:string}).code:null;
+  const message=typeof (error as {message?:unknown}).message==='string'?(error as {message:string}).message.slice(0,300):'';
+  return {name,code,message};
+}
 @Catch()
 class ApiErrors implements ExceptionFilter {
   catch(error:unknown,host:ArgumentsHost):void {
     const response=host.switchToHttp().getResponse();
-    const status=error instanceof DomainError?error.status:error instanceof HttpException?error.getStatus():500;
+    const status=apiErrorStatus(error);
+    const busy=status===503&&databaseBusy(error);
     // Only the closed auth enum enters the metric; messages, headers and identities never do.
     if(status===401||status===403)recordAuthFailure(status===403?'forbidden':error instanceof DomainError&&error.code==='SESSION_EXPIRED'?'expired':'unauthenticated');
-    response.status(status===400?422:status).send({message:error instanceof DomainError?error.message:status<500?'请求内容或路径无效。':'持久化操作失败，当前输入仍保留；请重试或重新读取。',code:error instanceof DomainError?error.code:status<500?'INVALID_REQUEST':'PERSISTENCE_FAILED',...(error instanceof DomainError&&error.code==='APPLICATION_COMMIT_UNKNOWN'?{status:'unknown',reconciliation:'read-proposal-and-retry-same-key'}:{})});
+    if(status>=500){
+      const request=host.switchToHttp().getRequest<{method?:string;url?:string}>();
+      console.error('[api] request failed',{status,method:request?.method??null,path:String(request?.url??'').split('?')[0]||null,cause:apiErrorCause(error)});
+    }
+    response.status(status===400?422:status).send({message:error instanceof DomainError?error.message:status<500?'请求内容或路径无效。':busy?'数据正在被其他操作占用，请稍后重试。':'持久化操作失败，当前输入仍保留；请重试或重新读取。',code:error instanceof DomainError?error.code:status<500?'INVALID_REQUEST':busy?'DATA_BUSY':'PERSISTENCE_FAILED',...(error instanceof DomainError&&error.code==='APPLICATION_COMMIT_UNKNOWN'?{status:'unknown',reconciliation:'read-proposal-and-retry-same-key'}:{})});
   }
 }
 export async function createApp(config:RuntimeConfig,options:{recognitionAnalyzer?:RecognitionAnalyzer;objectStore?:ObjectStoreLike;applicationModelReader?:ActiveModelReader}={}):Promise<NestFastifyApplication> {

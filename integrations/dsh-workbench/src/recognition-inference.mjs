@@ -26,9 +26,9 @@ export function createInferenceHandler({token,infer,timeoutMs=recognitionPolicy.
   if(Number(req.headers['content-length'])>4*1024*1024)return finish(413,{code:'BODY_LIMIT'});
   const cancel=new AbortController(),signal=AbortSignal.any([cancel.signal,AbortSignal.timeout(timeoutMs)]);
   const disconnected=()=>{if(!res.writableEnded)cancel.abort();};req.once('aborted',disconnected);res.once('close',disconnected);
-  try{const input=await boundedJson(req,4*1024*1024,signal);if(!input||Object.keys(input).some(k=>!['task','snapshot','instructions','engineRequest'].includes(k))||!Array.isArray(input.task?.files)||!Number.isSafeInteger(input.snapshot?.revision)||input.instructions!==undefined&&(typeof input.instructions!=='string'||input.instructions.length>4000))throw failure('INVALID_REQUEST','识别输入无效。',422);
+  try{let input;try{input=await boundedJson(req,4*1024*1024,signal);}catch(error){if(error instanceof SyntaxError)return finish(400,{code:'INVALID_JSON',message:'推理请求体不是合法 JSON。'});throw error;}if(!input||Object.keys(input).some(k=>!['task','snapshot','instructions','engineRequest'].includes(k))||!Array.isArray(input.task?.files)||!Number.isSafeInteger(input.snapshot?.revision)||input.instructions!==undefined&&(typeof input.instructions!=='string'||input.instructions.length>4000))throw failure('INVALID_REQUEST','识别输入无效。',422);
    const output=await infer(input,signal);signal.throwIfAborted();if(JSON.stringify(output).length>512000)throw failure('RESULT_LIMIT');finish(200,output);
-  }catch(error){finish(error.status??503,{code:signal.aborted?'INFERENCE_ABORTED':error.code??'INFERENCE_UNAVAILABLE',message:'模型识别未完成；请检查当前模型配置或重新发起。'});}
+  }catch(error){const status=error.status??503,code=signal.aborted?'INFERENCE_ABORTED':error.code??'INFERENCE_UNAVAILABLE',readable=!signal.aborted&&Number.isInteger(status)&&status>=400&&status<500&&typeof error.message==='string'&&error.message;finish(status,{code,message:readable?error.message:'模型识别未完成；请检查当前模型配置或重新发起。'});}
   finally{req.off('aborted',disconnected);res.off('close',disconnected);}
  };
 }
@@ -55,7 +55,7 @@ export function readInferenceResult(events,stage){
 export async function createDshInference(ctx,{packageRoot,receiptRoot,createUserMessage,skill}){
  return async(input,signal)=>{
   const engineRequest=input.engineRequest;
-  if(engineRequest!==undefined&&(!engineRequest||Object.keys(engineRequest).some(k=>!['stage','system','payload'].includes(k))||!['concepts','mapping','refine'].includes(engineRequest.stage)||typeof engineRequest.system!=='string'||engineRequest.system.length>50000||!engineRequest.payload||typeof engineRequest.payload!=='object'||Array.isArray(engineRequest.payload)))throw failure('INVALID_REQUEST');
+  if(engineRequest!==undefined&&(!engineRequest||Object.keys(engineRequest).some(k=>!['stage','system','payload'].includes(k))||!['concepts','mapping','refine'].includes(engineRequest.stage)||typeof engineRequest.system!=='string'||engineRequest.system.length>50000||!engineRequest.payload||typeof engineRequest.payload!=='object'||Array.isArray(engineRequest.payload)))throw failure('INVALID_REQUEST','推理引擎请求参数无效。',422);
   const selection=ctx.get('agentDefaultModel')?.currentSelection();
   if(!selection?.provider||!selection?.model||!ctx.get('agents')?.create||!ctx.get('sessionPersistence')||!ctx.get('sessionQuery')||!ctx.get('sessions'))throw failure('INFERENCE_UNAVAILABLE');
   const id='ontology-recognition-'+randomUUID();let handle;
