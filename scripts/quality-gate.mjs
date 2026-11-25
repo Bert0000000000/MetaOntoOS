@@ -21,7 +21,7 @@
  *   DA-03 幂等写入（on conflict + OPERATION_CONFLICT）
  *   DA-04 完整性错误码（DATA_RUN_UNAVAILABLE / DATA_INCOMPLETE）
  *   DA-05 通道 env fail-closed
- *   LINT-01..05 本轮审核缺陷的防复发锚点（KB 编码、缺失版本 404、安全头、编辑器返回、AI 员工白名单）
+ *   LINT-01..07 本轮审核缺陷的防复发锚点（KB 编码、缺失版本 404、安全头、编辑器返回、AI 员工白名单、数值 schema 版本、个人运行时健康检查）
  *   REL-01 Conventional Commits
  *   REL-02 CI 门禁自检（ci.yml 结构、聚合 needs、§5 六命令；部署流程 ci_gate）
  *   REL-03 实现改动未伴随文档更新（警告级）
@@ -509,6 +509,7 @@ export const LINT_RULES = [
   {id: 'LINT-04b', name: '本体工作台返回按钮', file: 'frontend/packages/workbench/src/features/ontology/kernel/workbench/OntologyWorkbenchEditor.tsx', anchors: ['返回本体列表', 'session.closeEditor()']},
   {id: 'LINT-05', name: 'AI 员工宿主白名单', file: 'integrations/dsh-workbench/src/ai-api-host.mjs', anchors: ["/^\\/employees$/"]},
   {id: 'LINT-06', name: '动作执行与身份运行时允许数值 schema 版本', file: 'backend/src/ontology-kernel/controller.ts', anchors: ["['execution','runtime'].includes", "typeof item==='number'"]},
+  {id: 'LINT-07', name: '个人运行时健康检查探测实际桥接地址', file: 'integrations/dsh-workbench/personal-runtime/Dockerfile', anchors: ['!item.internal', 'net.connect(3080,address)']},
 ];
 
 function checkLINT(changed) {

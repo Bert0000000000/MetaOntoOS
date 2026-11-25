@@ -17,5 +17,5 @@ ENV HOME=/home/dsh DSH_HOME=/home/dsh/.dsh DSH_AGENTS_HOME=/home/dsh/.agents NOD
 USER 1000:1000
 WORKDIR /workspace
 EXPOSE 3080
-HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 CMD node -e "const socket=require('node:net').connect(3080,'127.0.0.1');socket.setTimeout(3000);socket.on('connect',()=>{socket.end();process.exit(0)});socket.on('timeout',()=>process.exit(1));socket.on('error',()=>process.exit(1))"
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 CMD node -e "const os=require('node:os'),net=require('node:net');const address=Object.values(os.networkInterfaces()).flat().find(item=>item&&item.family==='IPv4'&&!item.internal)?.address;if(!address)process.exit(1);const socket=net.connect(3080,address);socket.setTimeout(3000);socket.on('connect',()=>{socket.end();process.exit(0)});socket.on('timeout',()=>process.exit(1));socket.on('error',()=>process.exit(1))"
 ENTRYPOINT ["node", "/opt/metaontoos/entrypoint.mjs"]
