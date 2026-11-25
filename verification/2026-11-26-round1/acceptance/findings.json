@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-11-26T06:50:00+08:00",
-  "commit": "b98df28f3cd89dde98a2a8668bcbd7fe2e35a625",
-  "runtimeRevision": "b98df28f3cd89dde98a2a8668bcbd7fe2e35a625",
+  "generatedAt": "2026-11-26T07:15:00+08:00",
+  "commit": "7d2ab123fee2f627a7e18f184be2a06819eea6f5",
+  "runtimeRevision": "162509dfb2d1e4329f1cab9b72480040b9959fb9",
   "findings": [
     {
       "id": "ACC-001",
@@ -157,21 +157,24 @@
     },
     {
       "id": "ACC-008",
-      "title": "AI 失败/超时/限流与出网策略未注入验证（D4 BLOCKED）",
+      "title": "D4a 本地故障/密钥/目的地策略 PASS；生产出网与真实 provider 未验证（D4 PARTIAL）",
       "severity": "P2",
       "blocking": false,
       "evidence": [
-        "v2-data-app/report.md C1：employees 响应无 secret",
-        "本轮未做 AI 失败/超时/限流注入；v3 未验证出网策略"
+        "d4-local/independent.json：ok/429/503/timeout/origin 五条独立读回与 lead result.json 一致；无 d4-local-secret-*；5 资源 disabled。",
+        "backend/tests/ai-model-transport.test.ts 4/4 pass（429/503/超时/307/非法响应/未批准 origin/私网解析）。",
+        "config-boundary.json 与 backend-config.json：临时 3138 origin 已恢复，无 modelNetwork/dataNetwork/3138/3139；3103/3104 healthy。"
       ],
-      "expected": "AI 失败/超时/限流返回结构化错误、密钥不回显、出网策略可验证。",
-      "actual": "仅验证员工列表与 KB 检索正常路径；异常路径未覆盖。",
-      "repro": "对 /ai-api 资源调用注入超时/限流；当前无测试入口/未执行。",
+      "expected": "AI 失败/超时/限流可诊断、密钥不回显、出网策略受控。",
+      "actual": "D4a 本地 PASS；生产安全组/防火墙/代理与真实外部 provider 未验证，D4 整体 PARTIAL。",
+      "repro": "读取 d4-local/result.json 与 independent.json；检查 config-boundary.json；运行 ai-model-transport.test.ts。",
       "suspected_files": [
         "backend/src/ai",
         "integrations/dsh-workbench/src/ai-api-host.mjs"
       ],
-      "blocking_reason": "P2 异常路径证据缺口。"
+      "blocking_reason": "非阻断；剩余为生产网络/真实 provider 环境证据，不是本地代码失败。",
+      "status": "PARTIAL",
+      "resolution": "本地 D4a 已签 PASS；D4 生产出网另记 ACC-032；D4 整体 PARTIAL。"
     },
     {
       "id": "ACC-009",
@@ -600,6 +603,26 @@
         "backend/src/app.ts"
       ],
       "blocking_reason": "环境边界，非阻断；不得写成生产出网能力。"
+    },
+    {
+      "id": "ACC-032",
+      "title": "D4 生产出网/真实外部 provider 未验证（本地 fixture 不能替代）",
+      "severity": "P2",
+      "blocking": false,
+      "status": "PARTIAL",
+      "evidence": [
+        "d4-local/result.json 使用 127.0.0.1:3138 隔离 fixture；未连接真实外部 provider。",
+        "未采集腾讯云安全组/防火墙/代理拒绝或放行证据。",
+        "config-boundary.json 证明临时 origin 已恢复，不构成生产出网能力。"
+      ],
+      "expected": "生产安全组/防火墙/代理与真实外部 provider 的失败/超时/限流路径可验证。",
+      "actual": "本地 D4a PASS；生产出网与真实 provider 未验证。",
+      "repro": "在生产/预发执行同等故障注入并采集网络策略证据；当前仅本地。",
+      "suspected_files": [
+        "backend/src/ai",
+        "infra/tencent"
+      ],
+      "blocking_reason": "非阻断 P2；D4 整体保持 PARTIAL，不能判生产就绪。"
     }
   ]
 }

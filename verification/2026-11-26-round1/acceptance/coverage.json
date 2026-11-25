@@ -1,14 +1,14 @@
 {
-  "generatedAt": "2026-11-26T06:50:00+08:00",
-  "commit": "b98df28f3cd89dde98a2a8668bcbd7fe2e35a625",
-  "runtimeRevision": "b98df28f3cd89dde98a2a8668bcbd7fe2e35a625",
+  "generatedAt": "2026-11-26T07:15:00+08:00",
+  "commit": "7d2ab123fee2f627a7e18f184be2a06819eea6f5",
+  "runtimeRevision": "162509dfb2d1e4329f1cab9b72480040b9959fb9",
   "criteria": "verification/2026-11-26-round1/ledger/acceptance-criteria.md (snapshot: criteria-snapshot.md)",
-  "note": "C5 已于 §19 独立复签 PASS；仅 D4 BLOCKED。",
+  "note": "D4a 本地 PASS；D4 整体 PARTIAL（生产出网/真实 provider 未验证）；仅此一项不再 BLOCKED。",
   "summary": {
     "total": 53,
     "pass": 28,
-    "partial": 24,
-    "blocked": 1,
+    "partial": 25,
+    "blocked": 0,
     "fail": 0
   },
   "items": [
@@ -293,10 +293,12 @@
     {
       "id": "D4",
       "title": "AI 失败/超时/限流错误、密钥不回显、出网策略",
-      "status": "BLOCKED",
+      "status": "PARTIAL",
       "evidence": [
-        "未做 AI 失败/超时/限流注入",
-        "v2 C1 员工响应无 secret；出网策略未验证"
+        "§20 独立读回 d4-local/independent.json：ok succeeded/OK；429 PROVIDER_RATE_LIMITED；503 PROVIDER_UNAVAILABLE；timeout unknown/PROVIDER_TIMEOUT；未批准 origin 3139 MODEL_ORIGIN_NOT_APPROVED；5 资源 disabled；无 d4-local-secret-* 泄漏。",
+        "d4-local/result.json checks 全 true，provider seen 仅 4 次已批准调用；backend/tests/ai-model-transport.test.ts 4/4 pass。",
+        "环境已恢复：backend-config.json 无 modelNetwork/dataNetwork/3138/3139；3103/3104 healthy。",
+        "未覆盖：腾讯云生产安全组/防火墙/代理与真实外部 provider 网络行为（ACC-032 P2）。"
       ]
     },
     {
@@ -500,6 +502,6 @@
       ]
     }
   ],
-  "headRevision": "b98df28f3cd89dde98a2a8668bcbd7fe2e35a625",
-  "updatedAt": "2026-11-26T06:50:00+08:00"
+  "headRevision": "7d2ab123fee2f627a7e18f184be2a06819eea6f5",
+  "updatedAt": "2026-11-26T07:15:00+08:00"
 }

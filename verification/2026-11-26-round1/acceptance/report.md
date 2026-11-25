@@ -5,30 +5,30 @@ STATUS: DONE
 - 验收日期：2026-11-26
 - 验收角色：product-acceptance（独立产品验收，非实现者/修复者）
 - 仓库：`D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology`
-- 分支 / 产品代码 HEAD：`audit/round1-2026-11-26` / `b98df28f3cd89dde98a2a8668bcbd7fe2e35a625`（C5 质量证据环境；HEAD 与运行态一致；其后无产品代码提交）。
-- 运行态：3103（官网 + 工作台）、3104（API）均 healthy；`runningRevision=b98df28f3cd89dde98a2a8668bcbd7fe2e35a625`，`currentRevision=b98df28f3cd89dde98a2a8668bcbd7fe2e35a625`。
+- 分支 / 产品代码 HEAD：`audit/round1-2026-11-26` / `7d2ab123fee2f627a7e18f184be2a06819eea6f5`（提交仅 D4 验收证据，无产品代码差异）。
+- 运行态：3103（官网 + 工作台）、3104（API）均 healthy；`runningRevision=162509dfb2d1e4329f1cab9b72480040b9959fb9`，`currentRevision=7d2ab123fee2f627a7e18f184be2a06819eea6f5`（HEAD 为证据提交，运行态为 D4 验证构建）。
 - 验收清单：`verification/2026-11-26-round1/ledger/acceptance-criteria.md`（快照 `criteria-snapshot.md`，A1–A11 / B1–B6 / C1–C10 / D1–D4 / E1–E6 / F1–F8 / G1–G8，共 53 项）
 - 结论：**不通过**
 
 ## 0. 结论摘要
 
-**一句话结论：本轮审计修复、Round5 F3 补丁、C6 运算证据与 C5 质量规则证据均未发现代码回归；`#43/#48/#49/#52/#58/#59`、DSH 0.2.3 迁移、F2 单类型物化、G2 专用库、partner v1.1 环境纵切、F3 语义数据服务/分页契约、C6 运算可复现与版本感知、C5 质量规则字段定位均已独立复核；F3/C7、ACC-001、C6/ACC-007、C5/ACC-006 关闭为非阻断；A–G 仍有 24 项 PARTIAL、1 项 BLOCKED（D4），无 blocking finding，但不满足“所有 P0/P1 通过”，故总体验收仍为“不通过”。**
+**一句话结论：本轮审计修复、Round5 F3 补丁、C6 运算证据、C5 质量规则证据与 D4 本地故障验证均未发现代码回归；`#43/#48/#49/#52/#58/#59`、DSH 0.2.3 迁移、F2 单类型物化、G2 专用库、partner v1.1 环境纵切、F3 语义数据服务/分页契约、C6 运算可复现与版本感知、C5 质量规则字段定位、D4a AI 故障/超时/限流/密钥/目的地策略均已独立复核；F3/C7、ACC-001、C6/ACC-007、C5/ACC-006 关闭为非阻断；D4a 本地 PASS，但 D4 生产出网/真实外部 provider 未验证，D4 整体为 PARTIAL；A–G 仍有 25 项 PARTIAL、0 项 BLOCKED，无 blocking finding，但不满足“所有 P0/P1 通过”，故总体验收仍为“不通过”。**
 
 | 状态 | 数量 |
 | --- | ---: |
 | PASS | 28 |
-| PARTIAL | 24 |
-| BLOCKED | 1 |
+| PARTIAL | 25 |
+| BLOCKED | 0 |
 | FAIL | 0 |
 | 合计 | 53 |
 
-> `FAIL` 只用于发现明确的代码/行为错误；本轮未发现此类回归。但 PARTIAL/BLOCKED 都不是“通过”，只要 P0/P1 未全部通过且不满足“有条件通过”的限定，结论就是“不通过”。因此 0 FAIL 与“不通过”并不矛盾。Addendum 07（§17）完成 F3/C7 分页契约独立复签，F3/C7 转 PASS、ACC-001 关闭；Addendum 08（§18）完成 C6 运算可复现/版本感知独立复签，C6/ACC-007 转 PASS；Addendum 09（§19）完成 C5 质量规则/字段定位独立复签，C5/ACC-006 转 PASS；总体验收仍为不通过（仅 D4 BLOCKED）。
+> `FAIL` 只用于发现明确的代码/行为错误；本轮未发现此类回归。但 PARTIAL/BLOCKED 都不是“通过”，只要 P0/P1 未全部通过且不满足“有条件通过”的限定，结论就是“不通过”。因此 0 FAIL 与“不通过”并不矛盾。Addendum 07（§17）完成 F3/C7 分页契约独立复签，F3/C7 转 PASS、ACC-001 关闭；Addendum 08（§18）完成 C6 运算可复现/版本感知独立复签，C6/ACC-007 转 PASS；Addendum 09（§19）完成 C5 质量规则/字段定位独立复签，C5/ACC-006 转 PASS；Addendum 10（§20）完成 D4 本地复核：D4a PASS、D4 PARTIAL（生产出网未验证）；总体验收仍为不通过。
 
 判定依据：
 
-- `通过` 要求 A–G 所有 P0/P1 通过；当前 28 PASS / 24 PARTIAL / 1 BLOCKED（D4），D4 仍无法判定通过，不满足。
-- `有条件通过` 仅允许“外部阻断（GitHub Billing）或已登记低风险 P2”；当前无 blocking finding，但 D4 是未验证的 BLOCKED，不是外部 Billing 或已登记低风险 P2，故不满足。
-- `不通过` 的核心事实：F3/C7/ACC-001、C6/ACC-007、C5/ACC-006 已分别由 §17/§18/§19 独立复签闭环；但 D4（AI 异常/超时/限流/密钥不回显/出网）仍为 BLOCKED，按“所有 P0/P1 通过”门槛不能判定通过。F2 单类型、G2 专用库、应用 partner 纵切均已单独复核。
+- `通过` 要求 A–G 所有 P0/P1 通过；当前 28 PASS / 25 PARTIAL / 0 BLOCKED，D4 与其余 24 项 PARTIAL 均未达到“通过”，不满足。
+- `有条件通过` 仅允许“外部阻断（GitHub Billing）或已登记低风险 P2”；当前无 blocking finding，D4 是 PARTIAL 而非单纯外部 Billing/已登记低风险 P2，且仍有其他核心 PARTIAL，故不满足。
+- `不通过` 的核心事实：F3/C7/ACC-001、C6/ACC-007、C5/ACC-006 已由 §17/§18/§19 独立复签闭环；D4a 本地故障/密钥/目的地策略由 §20 复核 PASS，但 D4 的生产出网（安全组/防火墙/代理）与真实外部 provider 未验证，D4 整体只能 PARTIAL；按“所有 P0/P1 通过”门槛不能判定通过。F2 单类型、G2 专用库、应用 partner 纵切均已单独复核。
 - 本结论**不是**对本轮修复的否定：本轮修复项均通过独立复核，未发现 mock、越权或数据不一致回归；不通过是因为“全链路验收”本身尚未达到交付门槛。
 
 ## 1. 环境、方法与边界
@@ -113,7 +113,7 @@ apiRunning      true
 | D1 应用/流程/表单/任务 CRUD+发布+本体引用校验 | PARTIAL | §14：partner v1.1 capability 200 executable，应用中心显示 v1.0/v1.1 正式动作并完成执行；但 action/flow 由内核 `saveModel`+`publishObjectRelease` 构造，未验证应用中心 authoring（form/task/创建编辑发布） |
 | D2 业务写经应用中心、回执/补偿 | PARTIAL | §14：proposal `5dc89823…` confirm 200 → execute 200 succeeded，3 changes 持久化、`errorCode=null`、executionId `db52aad0…`，UI 显示“执行成功（持久化回执）/partner v1.1/3 条”；失败/补偿路径未构造 |
 | D3 AI 员工/知识库/模型、知识接入经数据中心 | PARTIAL | `/ai-api/employees` 200 两员工；KB 检索 200 命中“设备维护说明”；知识接入来源/跨中心写未验证 |
-| D4 AI 失败/超时/限流、密钥不回显、出网策略 | BLOCKED | 未做异常注入；员工响应无 secret；出网策略未验证 |
+| D4 AI 失败/超时/限流、密钥不回显、出网策略 | PARTIAL | §20 独立复核：D4a 本地 PASS（ok/429/503/timeout/origin 拒绝，密钥不回显，5 资源 disabled）；生产安全组/防火墙/代理与真实外部 provider 未验证（ACC-032 P2），不能写成 D4 整体 PASS。 |
 
 ### E. DSH 宿主（6 项）
 
@@ -227,7 +227,7 @@ $ node --test integrations/dsh-workbench/test/*.test.mjs
 | ACC-003 事实仅物化单类型 | F2/F3/A9 | P1（PARTIAL，非阻断） | F2 单类型链路已闭环（asset 135→mapping 135→objects 135）；但 relations 0、其他 33 类型无实例、source 契约无 batch 字段 |
 | ACC-006 C5 | C5 | P2（PASS，非阻断） | §19 独立读回：规则可配置，issue 定位到行号+字段；检查结果不回显原始值；原治理覆盖度 pending 不再作为 C5 阻断 |
 
-> 当前 **无 blocking findings**。仅 D4 一项仍为 BLOCKED（未验证，不等于代码失败），使总体验收不能判“通过”；ACC-002 仍 PARTIAL/非阻断（D1/D2/F4 残余 authoring/补偿/AI 版本一致性）；ACC-003 仍 PARTIAL/非阻断（单类型 F2）；C5 已由 §19 转 PASS，ACC-006 关闭；C6 已由 §18 转 PASS。
+> 当前 **无 blocking findings**。D4 由 BLOCKED 收窄为 PARTIAL（D4a 本地 PASS；生产出网/真实 provider 未验证），使总体验收仍不能判“通过”；ACC-002 仍 PARTIAL/非阻断（D1/D2/F4 残余 authoring/补偿/AI 版本一致性）；ACC-003 仍 PARTIAL/非阻断（单类型 F2）；C5 已由 §19 转 PASS，ACC-006 关闭；C6 已由 §18 转 PASS。
 
 ## 6. 非阻断风险（P2/P3）
 
@@ -236,7 +236,8 @@ $ node --test integrations/dsh-workbench/test/*.test.mjs
 | ACC-005 A9 | 对象 source/run 已可追溯；source 契约无 batch 字段，多类型/关系未覆盖 | 补 batch 字段或明确 batch= run 的口径；扩大类型覆盖 |
 | ACC-031 C5 环境边界 | C5 HTTP source 临时 127.0.0.1:3137 origin，已恢复；不写成生产出网能力 | 生产网络策略/跨网 source 另行验证；C5 功能 PASS 不受影响 |
 | ACC-007 C6 | §18 复核：两次独立运行同输出、同 requestId 重放同运行；定义 rev1→rev2 后旧运行钉 rev1，新运行钉 rev2 | 关闭；保留 ACC-030：运行证据未单列 sourceRevision（P3 可观测性） |
-| ACC-008 D4 | AI 失败/超时/限流/出网未注入 | 增加异常路径验收 |
+| ACC-008 D4 | §20 独立复核：D4a 本地 PASS（故障码、超时、密钥不回显、未批准 origin 拒绝）；D4 生产出网/真实外部 provider 未验证 | D4 整体 PARTIAL；保留 ACC-032，生产环境补安全组/防火墙/代理与真实 provider 证据 |
+| ACC-032 D4 生产出网 | 腾讯云安全组/防火墙/代理与真实外部 provider 未验证 | 生产网络策略与真实供应商联调；不得用本地 fixture 代替 |
 | ACC-009 A11 | 单管理员，RLS/字段掩码正反例缺失 | 专用验收库补第二身份 |
 | ACC-010 A8 | 模型版本 compare 缺失 | 产品功能补齐或明确不承诺 |
 | ACC-011 A10/F5 | 无 data-service 消费者、应用扫描可能不可用 | 影响分析补 consumer kind 与扫描告警 |
@@ -304,9 +305,9 @@ gh issue list --state all
 ## 8. 结论与门槛判断
 
 - **本轮修复复核：通过。** `#43/#48/#49/#52/#58/#59` 与 DSH 0.2.3 迁移均有代码、测试、运行态/构建态证据，未发现回归、mock、越权或数据不一致。
-- **A–G 全链路验收：不通过。** **28 PASS / 24 PARTIAL / 1 BLOCKED（D4）/ 0 FAIL**；无 blocking finding；F3/C7、ACC-001、C6/ACC-007、C5/ACC-006 已分别于 §17/§18/§19 独立复签 PASS。仅 D4 仍为 BLOCKED，故不满足“所有 P0/P1 通过”。D1/D2/F4 仍 PARTIAL（应用 authoring、补偿、AI 版本一致性未覆盖）；F5 缺 data-service 消费者与旧版本过渡演练；C8 的第二身份运行态掩码仍缺。
-- **是否满足“有条件通过”：否。** 当前没有 external Billing 之外的“已登记低风险 P2”作为唯一残留；D4 是未验证的 BLOCKED，不能按低风险 P2 处理。
-- **建议：** 不要把本轮修复的 PASS 写成“全链路验收通过”；合并前至少补 D4 的异常路径/密钥/出网环境，并把 C8 第二身份掩码、F5 旧版本消费者过渡、G7 issue→fix 映射列为后续门槛。F3/C7/ACC-001、C6/ACC-007、C5/ACC-006 已关闭，可作为 PR #76 的更新依据。
+- **A–G 全链路验收：不通过。** **28 PASS / 25 PARTIAL / 0 BLOCKED / 0 FAIL**；无 blocking finding；F3/C7、ACC-001、C6/ACC-007、C5/ACC-006 已分别于 §17/§18/§19 独立复签 PASS；D4a 由 §20 复核 PASS，但 D4 整体 PARTIAL（生产出网/真实外部 provider 未验证）。D1/D2/F4 仍 PARTIAL（应用 authoring、补偿、AI 版本一致性未覆盖）；F5 缺 data-service 消费者与旧版本过渡演练；C8 的第二身份运行态掩码仍缺。
+- **是否满足“有条件通过”：否。** 当前没有 external Billing 之外的“已登记低风险 P2”作为唯一残留；D4 是 PARTIAL（本地 PASS、生产出网未验证），不能按低风险 P2 处理。
+- **建议：** 不要把 D4a 本地 PASS 写成 D4 生产就绪；合并前补 D4 生产安全组/防火墙/代理与真实外部 provider 证据，并把 C8 第二身份掩码、F5 旧版本消费者过渡、G7 issue→fix 映射列为后续门槛。F3/C7/ACC-001、C6/ACC-007、C5/ACC-006 已关闭，可作为 PR #76 的更新依据。
 
 ## 9. 证据文件索引
 
@@ -336,6 +337,8 @@ gh issue list --state all
 - lead 运行态 smoke：`runtime-smoke/result.json` 与截图（与独立复核一致）
 
 - C5 质量独立复签：`addendum-09-c5-quality/report.md`、`addendum-09-c5-quality/section-19.md`、`c5-quality/result.json`、`c5-quality/verify-c5-independent.mjs`、`c5-quality/independent.json`、`c5-quality/config-boundary.json`、`tools/probe-c5-quality.mjs`
+
+- D4 本地复核：`addendum-10-d4-local/report.md`、`addendum-10-d4-local/section-20.md`、`d4-local/result.json`、`d4-local/config-boundary.json`、`d4-local/verify-d4-independent.mjs`、`d4-local/independent.json`、`d4-ai-failure/evidence.md`、`tools/probe-d4-local.mjs`
 
 ## 10. Addendum 2026-11-26T03:10+08:00 — 已发布演示数据服务独立复核
 
@@ -369,8 +372,8 @@ gh issue list --state all
 | 状态 | 原统计 | Addendum 后 |
 | --- | ---: | ---: |
 | PASS | 28 |
-| PARTIAL | 24 |
-| BLOCKED | 1 |
+| PARTIAL | 25 |
+| BLOCKED | 0 |
 | FAIL | 0 | 0 |
 | 合计 | 53 | 53 |
 
@@ -452,8 +455,8 @@ gh issue list --state all
 | 状态 | §11 前 | §12 后 |
 | --- | ---: | ---: |
 | PASS | 28 |
-| PARTIAL | 24 |
-| BLOCKED | 1 |
+| PARTIAL | 25 |
+| BLOCKED | 0 |
 | FAIL | 0 | 0 |
 | 合计 | 53 | 53 |
 
@@ -504,8 +507,8 @@ npm test
 | 状态 | §12 后 | §13 后 |
 | --- | ---: | ---: |
 | PASS | 28 |
-| PARTIAL | 24 |
-| BLOCKED | 1 |
+| PARTIAL | 25 |
+| BLOCKED | 0 |
 | FAIL | 0 | 0 |
 | 合计 | 53 | 53 |
 
@@ -535,7 +538,7 @@ npm test
 
 - 环境纵切（lead 侧）：`app-slice/v11-result.json`（saveModel 200 committed rev2；publish 200 committed rev6；capability v1.1 executable/HUMAN_CONFIRMATION_REQUIRED）、`app-slice/confirm-result.json`（pending→confirmed→succeeded，3 changes，executionId `db52aad0…`）、`app-slice/ui.json` / `ui.png` / `ui-executed.png`（应用中心不再出现 `APPLICATION_POLICY_UNAVAILABLE`，显示“执行成功（持久化回执）/partner v1.1/3 条”）。
 - 独立复核：`app-slice/independent-round4.mjs` → `independent-round4.json`（Playwright 登录→宿主，只读）：active `snapshot-5, revision 6`；partner releases 1.0/1.1 均 `formal`/`acceptance`；capability 1.0 `APPLICATION_VERSION_STALE`、1.1 `executable/HUMAN_CONFIRMATION_REQUIRED`；live proposal 200 succeeded、3 changes 名称唯一（业务伙伴示例 A/B/平台内业务伙伴示例）；`/ai-api/employees` 200 两员工，无 ontology/version 字段。
-- 运行态：3103（官网 + 工作台）、3104（API）均 healthy；`runningRevision=b98df28f3cd89dde98a2a8668bcbd7fe2e35a625`，`currentRevision=b98df28f3cd89dde98a2a8668bcbd7fe2e35a625`。
+- 运行态：3103（官网 + 工作台）、3104（API）均 healthy；`runningRevision=162509dfb2d1e4329f1cab9b72480040b9959fb9`，`currentRevision=7d2ab123fee2f627a7e18f184be2a06819eea6f5`（HEAD 为证据提交，运行态为 D4 验证构建）。
 - 解析报告：`addendum-05-app-slice/report.md`。
 
 ### 14.3 证据质量问题
@@ -548,8 +551,8 @@ npm test
 | 状态 | §13 后 | §14 后 |
 | --- | ---: | ---: |
 | PASS | 28 |
-| PARTIAL | 24 |
-| BLOCKED | 1 |
+| PARTIAL | 25 |
+| BLOCKED | 0 |
 | FAIL | 0 | 0 |
 | 合计 | 53 | 53 |
 
@@ -613,8 +616,8 @@ lead 在 Round5 提交并部署 `a7ce914e feat(data): serve published semantic o
 | 状态 | §14 后 | §15 后 |
 | --- | ---: | ---: |
 | PASS | 28 |
-| PARTIAL | 24 |
-| BLOCKED | 1 |
+| PARTIAL | 25 |
+| BLOCKED | 0 |
 | FAIL | 0 | 0 |
 | 合计 | 53 | 53 |
 
@@ -647,8 +650,8 @@ lead 在 `0ff7ce34 feat(data): paginate data service invocations` 补齐 C7/F3 �
 | 项 | 复核前 | 本次 |
 | --- | --- | --- |
 | PASS | 28 |
-| PARTIAL | 24 |
-| BLOCKED | 1 |
+| PARTIAL | 25 |
+| BLOCKED | 0 |
 | blocking findings | ACC-001 | **0** |
 
 - 仍未在运行态构造第二身份 masked principal 的正反例；字段权限仍由 `platform-service.ts` 逐属性授权、`platform-authority.ts` hiddenFields 与单测证明。此边界不改变 F3 分页契约的 PASS 证据，但独立复签应明确是否接受。
@@ -674,7 +677,7 @@ lead 在 `0ff7ce34 feat(data): paginate data service invocations` 补齐 C7/F3 �
 
 ### 17.2 独立证据
 
-- 运行态：3103（官网 + 工作台）、3104（API）均 healthy；`runningRevision=b98df28f3cd89dde98a2a8668bcbd7fe2e35a625`，`currentRevision=b98df28f3cd89dde98a2a8668bcbd7fe2e35a625`。
+- 运行态：3103（官网 + 工作台）、3104（API）均 healthy；`runningRevision=162509dfb2d1e4329f1cab9b72480040b9959fb9`，`currentRevision=7d2ab123fee2f627a7e18f184be2a06819eea6f5`（HEAD 为证据提交，运行态为 D4 验证构建）。
 - 代码：`git show 4da5141b` 确认 `backend/src/data/service.ts` 拒绝 `limit` 与 `page`/`pageSize` 任一混用；`backend/src/data/repository.ts` 对显式 `pageSize>service.maxRows` 返回 `SERVICE_PAGE_SIZE_EXCEEDED`，不再 clamp；越界/1000 行扫描窗返回 `SERVICE_PAGE_OUT_OF_RANGE`。
 - 独立探针（consumer `acceptance-round7`，quota 1000）：page1/page2 各 2 行且不重叠；pageSize=20 连续 7 页共 135 行/135 唯一；page68 最后 1 行；page69 422；pageSize=21/1000 422；limit+page/limit+pageSize 422；pageOnly 20 行；pageSizeOnly 2 行；filtered page1/page2 total 4；guards 422；replay 冻结分页；缺模型 404、numeric version 422；service count 2→2。
 - UI：首轮 post-fix 复跑显示“调用页码/调用每页行数”，执行结果“第 1/14 页 · 共 135 行 · 耗时 804 ms”（`ui-pagination-form.png`、`ui-pagination-result.png`）。
@@ -749,3 +752,35 @@ lead 为访问本机 HTTP source 临时在私有运行配置加入 `dataNetwork.
 - 53 项：**28 PASS / 24 PARTIAL / 1 BLOCKED（D4）/ 0 FAIL**；无 blocking finding。
 - 总体验收仍为**不通过**：D4（AI 异常/超时/限流/密钥不回显/出网）仍 BLOCKED，不满足“所有 P0/P1 通过”；也不满足“有条件通过”的限定。
 - 证据：`c5-quality/result.json`、`c5-quality/verify-c5-independent.mjs`、`c5-quality/independent.json`、`c5-quality/config-boundary.json`、`tools/probe-c5-quality.mjs`。
+
+## 20. Addendum 2026-11-26T07:15+08:00 — D4 本地故障/密钥/目的地策略独立复核（D4a PASS，D4 PARTIAL）
+
+### 20.1 判定
+
+| 项 | 复核前 | 本次 |
+| --- | --- | --- |
+| D4a 本地：故障码/超时/限流/密钥/目的地策略 | 未验证 | **PASS** |
+| D4 整体 | BLOCKED | **PARTIAL** |
+| ACC-008（D4） | P2，未验证 | **PARTIAL，非阻断（本地 PASS，生产出网未验证）** |
+| ACC-032（D4 生产出网/真实 provider） | — | 新增 P2，非阻断 |
+
+D4a 独立读回（`d4-local/independent.json`）：
+
+- ok `succeeded` / `OK`；429 `failed/PROVIDER_RATE_LIMITED`；503 `failed/PROVIDER_UNAVAILABLE`；超时 `unknown/PROVIDER_TIMEOUT`；未批准 origin 3139 `failed/MODEL_ORIGIN_NOT_APPROVED`；
+- 5 条 call 记录均无 `d4-local-secret-*`；5 个临时 model 资源均 `disabled`；
+- lead `result.json` checks 全部 true，独立读回一致；`backend/tests/ai-model-transport.test.ts` 4/4 pass。
+
+### 20.2 D4 为何不是 PASS
+
+D4 还要求“出网策略受控”。本次只验证了应用层目的地策略（未批准 loopback origin 在连接前被拒绝）；腾讯云生产安全组/防火墙/代理、真实外部 provider 的网络超时/429 行为未验证。因此 D4 为 **PARTIAL**：本地故障码、密钥不回显、目的地策略三条主路径已 PASS，生产出网与真实供应商仍单列。
+
+### 20.3 环境恢复
+
+- 临时 `modelNetwork.allowedOrigins: http://127.0.0.1:3138` 已恢复；独立检查 `backend-config.json` 无 `modelNetwork`/`dataNetwork`/`3138`/`3139`；3103/3104 healthy（`d4-local/config-boundary.json`）。
+- 该临时批准不代表生产出网能力；ACC-032 P2 记录生产安全组/防火墙/代理与真实 provider 未验证，非阻断。
+
+### 20.4 统计与结论
+
+- 53 项：**28 PASS / 25 PARTIAL / 0 BLOCKED / 0 FAIL**；无 blocking finding。
+- 总体验收仍为**不通过**：D4 由 BLOCKED 收窄为 PARTIAL，但仍不满足“所有 P0/P1 通过”；也不满足“有条件通过”的限定。
+- 证据：`d4-local/result.json`、`d4-local/config-boundary.json`、`d4-local/verify-d4-independent.mjs`、`d4-local/independent.json`、`d4-ai-failure/evidence.md`、`tools/probe-d4-local.mjs`。

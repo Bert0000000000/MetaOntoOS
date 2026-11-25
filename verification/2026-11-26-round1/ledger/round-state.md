@@ -162,3 +162,10 @@
 - 独立验收统计：**28 PASS / 24 PARTIAL / 1 BLOCKED（D4）/ 0 FAIL**；blocking findings 为空。剩余阻断 **D4**：未做 AI 超时/限流注入与生产出网策略验证；密钥不回显由既有测试覆盖，但不能替代运行态注入。
 - 边界：C5 使用临时私有配置 `dataNetwork.allowedOrigins`，跑完已从备份恢复（`backend-config.json` 当前无 `dataNetwork`/`3137`），3103/3104 已重启回 `b98df28f`；C6 definition/run 是运行态数据，不是代码变更。
 - 证据：`acceptance/c6-compute/{result.json,independent-runs.json,verify-c6-independent.mjs}`、`acceptance/addendum-08-c6-compute/`、`acceptance/c5-quality/{result.json,independent.json,verify-c5-independent.mjs,config-boundary.json}`、`acceptance/addendum-09-c5-quality/`、`acceptance/report.md` §18–§19、`coverage.json`、`findings.json`。
+
+### Round 5e D4 本地运行态复核（2026-11-26 07:16）
+
+- 按用户“先本地环境验证”要求，构造隔离 AI provider `127.0.0.1:3138`，临时批准 `modelNetwork.allowedOrigins` 并重启；跑完恢复私有配置并重启回 `162509df`，`scripts/development.mjs` 已还原。
+- `tools/probe-d4-local.mjs` 经 `/metaontoos-platform/ai-api` 验证：正常 `succeeded/OK`；429 `PROVIDER_RATE_LIMITED`；503 `PROVIDER_UNAVAILABLE`；超时 `PROVIDER_TIMEOUT`；未批准 origin `MODEL_ORIGIN_NOT_APPROVED`；429/503 响应注入随机 secret，5 条 call 记录均未回显；provider 仅收到 4 次已批准调用。
+- 独立验收 Addendum 10：**D4a 本地 PASS、D4 PARTIAL**；新增 ACC-032 P2（生产安全组/防火墙/代理与真实外部 provider 未验证，非阻断）。统计 **28 PASS / 25 PARTIAL / 0 BLOCKED / 0 FAIL**，blocking findings 为空；总体验收仍不通过（25 项 PARTIAL，不满足“所有 P0/P1 通过”）。
+- 边界：D4 不能写成生产就绪；5 个临时 model 资源已 `disabled`，未删库；生产出网仍单列。证据 `acceptance/d4-local/{result.json,config-boundary.json,independent.json,verify-d4-independent.mjs}`、`acceptance/addendum-10-d4-local/`、`acceptance/report.md` §20；提交 `162509df`、`7d2ab123`。

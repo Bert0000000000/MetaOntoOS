@@ -1,0 +1,87 @@
+{
+  "probedAt": "2026-11-25T23:13:46.015Z",
+  "runtimeRevision": "162509dfb2d1e4329f1cab9b72480040b9959fb9",
+  "calls": [
+    {
+      "name": "ok",
+      "status": 200,
+      "recordStatus": "succeeded",
+      "errorCode": null,
+      "output": "OK",
+      "secretLike": false
+    },
+    {
+      "name": "rate",
+      "status": 200,
+      "recordStatus": "failed",
+      "errorCode": "PROVIDER_RATE_LIMITED",
+      "output": null,
+      "secretLike": false
+    },
+    {
+      "name": "fail",
+      "status": 200,
+      "recordStatus": "failed",
+      "errorCode": "PROVIDER_UNAVAILABLE",
+      "output": null,
+      "secretLike": false
+    },
+    {
+      "name": "timeout",
+      "status": 200,
+      "recordStatus": "unknown",
+      "errorCode": "PROVIDER_TIMEOUT",
+      "output": null,
+      "secretLike": false
+    },
+    {
+      "name": "origin",
+      "status": 200,
+      "recordStatus": "failed",
+      "errorCode": "MODEL_ORIGIN_NOT_APPROVED",
+      "output": null,
+      "secretLike": false
+    }
+  ],
+  "resources": [
+    {
+      "name": "ok",
+      "status": 200,
+      "resourceStatus": "disabled",
+      "errorCode": null
+    },
+    {
+      "name": "rate",
+      "status": 200,
+      "resourceStatus": "disabled",
+      "errorCode": null
+    },
+    {
+      "name": "fail",
+      "status": 200,
+      "resourceStatus": "disabled",
+      "errorCode": null
+    },
+    {
+      "name": "timeout",
+      "status": 200,
+      "resourceStatus": "disabled",
+      "errorCode": null
+    },
+    {
+      "name": "origin",
+      "status": 200,
+      "resourceStatus": "disabled",
+      "errorCode": null
+    }
+  ],
+  "assertions": {
+    "okSucceeded": true,
+    "rateLimited": true,
+    "unavailable": true,
+    "timeout": true,
+    "originRejected": true,
+    "noSecretLeak": true,
+    "resourcesDisabled": true
+  }
+}
