@@ -37,7 +37,7 @@ export const SERVICE_LIMITS = Object.freeze({
 });
 
 const FILTER_OPS: readonly DataServiceFilterOp[] = ['eq','ne','gt','gte','lt','lte','contains','in'];
-const SOURCE_KINDS: readonly DataServiceSource['kind'][] = ['asset','dataset','metric','compute'];
+const SOURCE_KINDS: readonly DataServiceSource['kind'][] = ['asset','dataset','metric','compute','semantic'];
 const INVOCATION_STATUSES: readonly DataServiceInvocationStatus[] = ['succeeded','failed','denied','quota_exceeded'];
 const numericLiteral = /^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/;
 const control = /[\u0000-\u001f\u007f]/;
@@ -80,13 +80,20 @@ export function dataServiceRevision(value: string | number): number {
 
 function sourceEntry(value: unknown): DataServiceSource {
   const input = record(value, '数据服务来源无效。');
-  exactKeys(input, ['kind','id','version'], '数据服务来源包含不支持的参数。');
+  exactKeys(input, ['kind','id','version','modelVersion','typeId'], '数据服务来源包含不支持的参数。');
   const kind = input.kind as DataServiceSource['kind'];
-  if (!SOURCE_KINDS.includes(kind)) invalid('数据服务来源类型无效（asset/dataset/metric/compute）。');
+  if (!SOURCE_KINDS.includes(kind)) invalid('数据服务来源类型无效（asset/dataset/metric/compute/semantic）。');
   const id = text(input.id, '数据服务来源标识无效。', 1500);
   if (kind === 'asset' && !assetId.test(id)) invalid('数据服务资产来源标识无效。');
   if (kind === 'dataset' && !datasetId.test(id)) invalid('数据服务数据集来源标识无效。');
   if ((kind === 'metric' || kind === 'compute') && !uuid.test(id)) invalid('数据服务指标/计算来源标识无效。');
+  if (kind === 'semantic') {
+    if (Object.hasOwn(input, 'version')) invalid('语义来源不接受数字版本号；请固定模型版本。');
+    const modelVersion = text(input.modelVersion, '数据服务语义模型版本无效。', 200);
+    const typeId = text(input.typeId, '数据服务语义对象类型无效。', 200);
+    return {kind, id, modelVersion, typeId};
+  }
+  if (Object.hasOwn(input, 'modelVersion') || Object.hasOwn(input, 'typeId')) invalid('只有语义来源可以指定模型版本与对象类型。');
   let version: number | undefined;
   if (input.version !== undefined) {
     if (kind === 'asset' || kind === 'dataset') invalid('资产/数据集来源不接受版本号；指标与计算定义可固定版本。');

@@ -18,6 +18,7 @@ import {COMPUTE_LIMITS,canonicalComputeJson,compileComputeDefinition,computeDefi
 import {METRIC_LIMITS,compileMetricDefinition,diffMetricDefinitions,executeMetricQuery,metricDefinitionCreateInput,metricDefinitionDigest,metricDefinitionUpdateInput,metricQueryId,metricRevision,metricSourceDigest,parseMetricConsistencyInput,parseMetricDefinition,parseMetricQueryInput,resolveMetricQuery,compareMetricResults,type MetricCompiled,type MetricCompiledMeasure} from './metric.ts';
 import {SERVICE_LIMITS,dataServiceCreateInput,dataServiceDefinitionDigest,dataServiceId,dataServiceInvocationKey,dataServiceInvokeInput,dataServiceInvocationQuery,dataServiceUpdateInput,dataServiceConsumerRegisterInput,dataServiceConsumerId,filterServiceRows,parseDataServiceDefinition,quotaAvailable,quotaWindowStart,resolveServiceFilters,selectServiceColumns} from './service.ts';
 import {Neo4jKernelStore} from '../ontology-kernel/neo4j/store.ts';
+import {PlatformKernelService} from '../ontology-kernel/platform-service.ts';
 import type {KernelStore,ObjectRecord} from '../ontology-kernel/contracts.ts';
 import {createHash,randomUUID} from 'node:crypto';
 import {assertStoredAssetEnabled,readStoredRows,countStoredRows,sourceDataSetId} from './file-store.ts';
@@ -67,7 +68,7 @@ const dataServiceVersionSummary=(row:DataServiceVersionRow):DataServiceVersionSu
 const dataServiceConsumerView=(row:DataServiceConsumerRow):DataServiceConsumer=>({serviceId:row.service_id,consumerId:row.consumer_id,label:row.label,status:row.status,quotaPerHour:Number(row.quota_per_hour),usedLastHour:Number(row.used_last_hour??0),createdBy:row.created_by,createdAt:iso(row.created_at),approvedBy:row.approved_by,approvedAt:row.approved_at?iso(row.approved_at):null});
 const dataServiceInvocationView=(row:DataServiceInvocationRow,includeResult=false):DataServiceInvocation=>({id:row.id,serviceId:row.service_id,serviceRevision:Number(row.service_revision),consumerId:row.consumer_id,requestId:row.request_id,at:iso(row.at),status:row.status,rowCount:row.row_count===null?null:Number(row.row_count),durationMs:Number(row.duration_ms),errorCode:row.error_code,evidence:includeResult?row.evidence:{...row.evidence,result:undefined}});
 interface ServiceSourceRuntime{
-  kind:DataServiceSource['kind'];id:string;version:number|null;digest:string;
+  kind:DataServiceSource['kind'];id:string;version:number|null;modelVersion?:string;typeId?:string;digest:string;
   /** Columns a contract may select (asset/dataset ids, metric dimension/measure ids, compute output ids). */
   columns:DataColumnarColumn[];
   /** Columns a service or invocation filter may reference. */
@@ -1055,7 +1056,7 @@ export class DataRepository implements Omit<DataService,'register'> {
       if(service.status!=='published')throw new DomainError('数据服务尚未发布，不能调用。',409,'SERVICE_NOT_PUBLISHED');
       const [consumer]=records<DataServiceConsumerRow>(await tx.execute(sql`select service_id::text,consumer_id,label,status,quota_per_hour,created_by,created_at,approved_by,approved_at from metaontoos_data.data_service_consumers where workspace_id=${this.config.workspaceId} and service_id=${id}::uuid and consumer_id=${consumerId} for update`));
       if(!consumer||consumer.status!=='active')throw new DomainError('消费方尚未获准调用此数据服务。',403,'CONSUMER_NOT_APPROVED');
-      const source:DataServiceInvocationEvidence['source']={kind:service.definition.source.kind,id:service.definition.source.id,version:service.definition.source.version??null,digest:''};
+      const source:DataServiceInvocationEvidence['source']={kind:service.definition.source.kind,id:service.definition.source.id,version:service.definition.source.version??null,...(service.definition.source.modelVersion?{modelVersion:service.definition.source.modelVersion}:{}),...(service.definition.source.typeId?{typeId:service.definition.source.typeId}:{}),digest:''};
       const serviceRef={id:service.id,revision:Number(service.revision),digest:service.digest};
       const quota=Number(consumer.quota_per_hour);
       if(quota>0){
@@ -1167,6 +1168,23 @@ export class DataRepository implements Omit<DataService,'register'> {
           const resolved=resolveMetricQuery(compiled,{...(invocationFilters.length?{filters:invocationFilters as never}:{}),...(groupBy.length?{groupBy}:{}),limit});
           const result=executeMetricQuery(compiled,resolved,revision);
           return {columns:selected,rows:result.rows.map((row,index)=>({row:index+1,values:serviceDefinition.columns.map(id=>row.dimensions[id]??row.measures[id]??'')})),rowCount:result.rows.length};
+        }};
+    }
+    if(source.kind==='semantic'){
+      if(!source.modelVersion||!source.typeId)throw new DomainError('语义来源缺少模型版本或对象类型。',422,'INVALID_DATA_REQUEST');
+      const service=new PlatformKernelService(this.config);
+      let table:Awaited<ReturnType<PlatformKernelService['semanticTable']>>;
+      try{table=await service.semanticTable(this.session,{modelId:source.id,version:source.modelVersion,typeId:source.typeId,limit:1000});}
+      finally{await service.close().catch(()=>{});}
+      const columns=table.columns.filter(column=>!hidden.includes(column.id));
+      const visible=new Set(columns.map(column=>column.id));
+      const rows=table.rows.map(item=>({row:item.row,values:item.values.filter((_value,index)=>visible.has(table.columns[index]!.id))}));
+      const digest=combinationDigest(table.model.digest,createHash('sha256').update(`${source.typeId}:${table.dataRevision}`).digest('hex'));
+      return {kind:'semantic',id:source.id,version:null,modelVersion:source.modelVersion,typeId:source.typeId,digest,columns,filterColumns:columns,
+        run:(definition,invocationFilters,limit)=>{
+          const filters=resolveServiceFilters([...(definition.filters??[]),...invocationFilters],columns);
+          const filtered=filterServiceRows(rows.map(item=>item.values),filters);
+          return selectServiceColumns(columns,filtered,definition.columns,limit);
         }};
     }
     computeId(source.id);

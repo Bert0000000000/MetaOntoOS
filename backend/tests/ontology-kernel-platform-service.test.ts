@@ -72,6 +72,16 @@ test('the derived projection is reachable through the service and rebuilding req
  f.state.roles[0]!.effective!.grants=[{resourceId:'*',actions:['read'],effect:'allow',recordScope:'all',hiddenFields:[]}];
  await assert.rejects(api.rebuildProjection(identity),{code:'FORBIDDEN'});
 });
+test('semantic data service tables use published model projections and drop hidden property columns',async()=>{
+ const f=fixture();const api=new service.PlatformKernelService({ontologyKernel:{provider:'neo4j'}},f.authority,()=>f.store);
+ const table=await api.semanticTable(identity,{modelId:'m',version:'1',typeId:'thing',limit:1000});
+ assert.deepEqual(table.model,{modelId:'m',version:'1',digest:'a'.repeat(64)});
+ assert.deepEqual(table.columns.map((column:any)=>column.id),['objectId','revision','name']);
+ assert.deepEqual(table.rows,[{row:1,values:['o','1','visible']}]);assert.equal(table.total,1);assert.equal(table.dataRevision,'1');
+ await assert.rejects(api.semanticTable(identity,{modelId:'m',version:'1',typeId:'missing',limit:10}),{status:404,code:'OBJECT_TYPE_NOT_FOUND'});
+ await assert.rejects(api.semanticTable(identity,{modelId:'m',version:'1',typeId:'thing',limit:0}),{status:422,code:'INVALID_REQUEST'});
+});
+
 test('an explicit publish flips a draft kernel version, is idempotent and needs publish permission',async()=>{
  const f=fixture();f.state.roles[0]!.effective!.grants[0]!.hiddenFields=[];
  const tx:any=f.tx;let stored:any={...model,status:'draft',revision:2},active:any=null;const operations=new Map<string,any>();

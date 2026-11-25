@@ -347,7 +347,7 @@ function validatedComputeRunInput(input:ComputeRunInput):ComputeRunInput{
   throw Object.assign(new Error('执行请求需要有效的 requestId。'),{code:'INVALID_DATA_REQUEST'});
  return {requestId:input.requestId};
 }
-const serviceSourceKinds=['asset','dataset','metric','compute'];
+const serviceSourceKinds=['asset','dataset','metric','compute','semantic'];
 const serviceStatuses=['draft','published','retired'];
 const consumerStatuses=['pending','active','revoked'];
 const invocationStatuses=['succeeded','failed','denied','quota_exceeded'];
@@ -361,11 +361,17 @@ function validServiceFilter(value:unknown):value is DataServiceFilter{
 function validServiceDefinition(value:unknown):value is DataServiceDefinition{
  if(!record(value)||Object.keys(value).some(key=>!['source','columns','filters','maxRows','description'].includes(key)))return false;
  const source=value.source;
- if(!record(source)||Object.keys(source).some(key=>!['kind','id','version'].includes(key))
+ if(!record(source)||Object.keys(source).some(key=>!['kind','id','version','modelVersion','typeId'].includes(key))
   ||!serviceSourceKinds.includes(String(source.kind))||typeof source.id!=='string'||!source.id)return false;
  const sourceKind=String(source.kind),sourceId=source.id;
- if(sourceKind==='asset'?sourceId.length>1500:sourceKind==='dataset'?!/^[a-f0-9]{64}$/.test(sourceId):!serviceUuid(sourceId))return false;
- if(source.version!==undefined&&(!count(source.version)||source.version<1||!['metric','compute'].includes(sourceKind)))return false;
+ if(sourceKind==='semantic'){
+  if(sourceId.length>1500||typeof source.modelVersion!=='string'||!source.modelVersion||source.modelVersion.length>200
+   ||typeof source.typeId!=='string'||!source.typeId||source.typeId.length>200||source.version!==undefined)return false;
+ }else{
+  if(source.modelVersion!==undefined||source.typeId!==undefined)return false;
+  if(sourceKind==='asset'?sourceId.length>1500:sourceKind==='dataset'?!/^[a-f0-9]{64}$/.test(sourceId):!serviceUuid(sourceId))return false;
+  if(source.version!==undefined&&(!count(source.version)||source.version<1||!['metric','compute'].includes(sourceKind)))return false;
+ }
  if(!Array.isArray(value.columns)||value.columns.length<1||value.columns.length>50||!value.columns.every(computeRef)||new Set(value.columns).size!==value.columns.length)return false;
  if(!Array.isArray(value.filters)||value.filters.length>20||!value.filters.every(validServiceFilter))return false;
  if(!count(value.maxRows)||value.maxRows<1||value.maxRows>1000)return false;
@@ -408,6 +414,7 @@ function validServiceInvocation(value:unknown):value is DataServiceInvocation{
  if(!nonempty(evidence.requestId)||!record(evidence.service)||!serviceUuid(evidence.service.id)||!count(evidence.service.revision)
   ||typeof evidence.service.digest!=='string'||!/^[a-f0-9]{64}$/.test(evidence.service.digest)
   ||!record(evidence.source)||!serviceSourceKinds.includes(String(evidence.source.kind))||!nonempty(evidence.source.id)
+  ||(evidence.source.kind==='semantic'?(typeof evidence.source.modelVersion!=='string'||!evidence.source.modelVersion||typeof evidence.source.typeId!=='string'||!evidence.source.typeId||evidence.source.version!==null):(evidence.source.modelVersion!==undefined||evidence.source.typeId!==undefined))
   ||(evidence.source.version!==null&&!count(evidence.source.version))||typeof evidence.source.digest!=='string'
   ||!count(evidence.rowCount)||!Array.isArray(evidence.columns)||!evidence.columns.every(computeRef)
   ||!Array.isArray(evidence.maskedColumns)||!evidence.maskedColumns.every(text)||!count(evidence.durationMs))return false;

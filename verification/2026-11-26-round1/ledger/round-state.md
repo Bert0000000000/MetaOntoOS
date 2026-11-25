@@ -129,3 +129,12 @@
 - 独立验收复核（Addendum 05）：ACC-002 由 BLOCKED 降为 **PARTIAL、非阻断**；D1/D2/F4 均 PARTIAL。总统计 **24 PASS / 25 PARTIAL / 4 BLOCKED / 0 FAIL**，剩余 4 项 BLOCKED 为 C5/C6/D4/F3，**唯一阻断是 ACC-001/F3**。新增 ACC-027（`release-snapshot.json` 是首次 seed 的过期证据，P2）与 ACC-028（F4 AI 版本一致性未覆盖，P2）。
 - 证据：`acceptance/addendum-05-app-slice/report.md`、`acceptance/app-slice/{independent-round4.json,independent-round4.mjs,v11-result.json,confirm-result.json,ui.png,ui-executed.png,draft-23.2.json}`；脚本 `tools/seed-partner-release-v11.mjs`、`tools/confirm-partner-proposal.mjs`、`tools/probe-app-ui.mjs`。`release-snapshot.json` 不可作为 1.1 唯一身份证据（ACC-027）。
 - 结论：总体验收仍不通过，但阻断已收窄为 F3；不合并 main，不把 D1/D2/F4 写成 PASS。
+
+## Round 5 F3 语义数据服务（2026-11-26 05:25）
+
+- 产品实现：数据服务新增 `semantic` 来源，固定 `modelVersion` + `typeId`；`PlatformKernelService.semanticTable` 在单 lease 内读取已发布模型对象，按 `object:read` 逐字段授权（hidden 属性整列省略），固定 `objectId`/`revision` 列，行数上限 1000、结果 2 MiB 上限、数据修订变化返回 409。
+- 契约与前端：`DataServiceSource`、后端 parser、`DataServiceCatalogPanel` 来源/模型版本/对象类型/列选择、`http-data-service` 证据校验同步；不新增直连 Cypher/SQL 对外入口。
+- 验证：backend 目标 `service-catalog` + `ontology-kernel-platform-service` **15/15 pass**；workbench **726/726 pass**；backend/workbench typecheck 0；frontend build 成功；gate **25/25 PASS**。
+- 运行态：3103/3104 重启到 `f4bce24c`；探针 `tools/probe-f3-semantic-service.mjs` PASS，serviceId `32ce328b-a5ab-4c07-8b77-a0fc8ce153b7`，`local-ontology@23.1`/`object-poc-material` 返回 2 行、limit 1 返回 1 行，缺失模型 404，数字 version 422；evidence source digest `03f90059e46ae9c2058d7b6049a740917c190842980ea29de854b1e5a11bec4e`。
+- UI 证据：`acceptance/f3-semantic/ui.png`，验证来源可选 `local-ontology · 23.1`、对象类型 `object-poc-material`、8 列投影。
+- 状态：F3 产品实现与运行态证据已具备，但尚未经独立验收复签；不提前更新为 PASS，不关闭 #77，不合并 main。

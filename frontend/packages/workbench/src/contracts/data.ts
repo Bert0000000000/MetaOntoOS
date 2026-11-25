@@ -209,9 +209,14 @@ export interface MetricConsistencyResult {
     totals:Record<string,{a:string|null;b:string|null}>;
   };
 }
-export type DataServiceSourceKind='asset'|'dataset'|'metric'|'compute';
-/** A published service reads one existing source; metric/compute may pin a definition revision. */
-export interface DataServiceSource {kind:DataServiceSourceKind;id:string;version?:number}
+export type DataServiceSourceKind='asset'|'dataset'|'metric'|'compute'|'semantic';
+/**
+ * A published service reads one existing source. Metric/compute may pin a numeric definition
+ * revision; semantic sources pin a published model version plus one object type. `id` is the
+ * source identity (semantic: model id). Keeping the semantic version separate avoids changing the
+ * meaning of the existing numeric `version` field.
+ */
+export interface DataServiceSource {kind:DataServiceSourceKind;id:string;version?:number;modelVersion?:string;typeId?:string}
 export type DataServiceFilterOp='eq'|'ne'|'gt'|'gte'|'lt'|'lte'|'contains'|'in';
 export type DataServiceScalar=string|number|boolean;
 export interface DataServiceFilter {columnId:string;op:DataServiceFilterOp;value:DataServiceScalar|DataServiceScalar[]}
@@ -242,7 +247,7 @@ export type DataServiceInvocationStatus='succeeded'|'failed'|'denied'|'quota_exc
 export interface DataServiceInvocationEvidence {
   requestId:string;
   service:{id:string;revision:number;digest:string};
-  source:{kind:DataServiceSourceKind;id:string;version:number|null;digest:string};
+  source:{kind:DataServiceSourceKind;id:string;version:number|null;modelVersion?:string;typeId?:string;digest:string};
   rowCount:number;columns:string[];maskedColumns:string[];durationMs:number;
   /** Frozen bounded result so a repeated request id returns exactly the same rows. */
   result?:{columns:DataColumnarColumn[];rows:{row:number;values:string[]}[]};

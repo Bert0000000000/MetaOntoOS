@@ -1,0 +1,367 @@
+{
+  "probedAt": "2026-11-25T21:22:22.789Z",
+  "model": {
+    "modelId": "local-ontology",
+    "version": "23.1",
+    "digest": "ab894eb300a28f6af50426af06eaa2b0399a058908594e1c620dae59d714886d"
+  },
+  "discoveredColumns": [
+    "objectId",
+    "revision",
+    "property-poc-material-code",
+    "property-poc-material-name",
+    "property-poc-material-type",
+    "property-poc-material-base-unit",
+    "property-poc-material-mfg-lead-time",
+    "property-poc-material-pur-lead-time"
+  ],
+  "serviceId": "32ce328b-a5ab-4c07-8b77-a0fc8ce153b7",
+  "columns": [
+    "objectId",
+    "revision",
+    "property-poc-material-code",
+    "property-poc-material-name",
+    "property-poc-material-type",
+    "property-poc-material-base-unit",
+    "property-poc-material-mfg-lead-time",
+    "property-poc-material-pur-lead-time"
+  ],
+  "create": {
+    "status": 200,
+    "body": {
+      "id": "32ce328b-a5ab-4c07-8b77-a0fc8ce153b7",
+      "name": "F3 语义物料只读服务",
+      "revision": 1,
+      "definition": {
+        "source": {
+          "id": "local-ontology",
+          "kind": "semantic",
+          "typeId": "object-poc-material",
+          "modelVersion": "23.1"
+        },
+        "columns": [
+          "objectId",
+          "revision",
+          "property-poc-material-code",
+          "property-poc-material-name",
+          "property-poc-material-type",
+          "property-poc-material-base-unit",
+          "property-poc-material-mfg-lead-time",
+          "property-poc-material-pur-lead-time"
+        ],
+        "filters": [],
+        "maxRows": 20,
+        "description": "验收：按已发布语义模型 local-ontology@23.1 的物料对象提供只读表格；无 SQL、无直连 Cypher，最多 20 行。"
+      },
+      "digest": "f6e18359e6a9ce3ea75859fb8db5508e48134568d03711daf6d747d1edf2dd2b",
+      "status": "published",
+      "createdBy": "local-operator",
+      "createdAt": "2026-11-25T21:09:17.267Z",
+      "updatedAt": "2026-11-25T21:09:18.400Z",
+      "publishedAt": "2026-11-25T21:09:18.400Z",
+      "invocationCount": 4
+    }
+  },
+  "publish": {
+    "status": 200,
+    "body": {
+      "id": "32ce328b-a5ab-4c07-8b77-a0fc8ce153b7",
+      "name": "F3 语义物料只读服务",
+      "revision": 1,
+      "definition": {
+        "source": {
+          "id": "local-ontology",
+          "kind": "semantic",
+          "typeId": "object-poc-material",
+          "modelVersion": "23.1"
+        },
+        "columns": [
+          "objectId",
+          "revision",
+          "property-poc-material-code",
+          "property-poc-material-name",
+          "property-poc-material-type",
+          "property-poc-material-base-unit",
+          "property-poc-material-mfg-lead-time",
+          "property-poc-material-pur-lead-time"
+        ],
+        "filters": [],
+        "maxRows": 20,
+        "description": "验收：按已发布语义模型 local-ontology@23.1 的物料对象提供只读表格；无 SQL、无直连 Cypher，最多 20 行。"
+      },
+      "digest": "f6e18359e6a9ce3ea75859fb8db5508e48134568d03711daf6d747d1edf2dd2b",
+      "status": "published",
+      "createdBy": "local-operator",
+      "createdAt": "2026-11-25T21:09:17.267Z",
+      "updatedAt": "2026-11-25T21:09:18.400Z",
+      "publishedAt": "2026-11-25T21:09:18.400Z",
+      "invocationCount": 4
+    }
+  },
+  "register": {
+    "status": 200,
+    "body": {
+      "serviceId": "32ce328b-a5ab-4c07-8b77-a0fc8ce153b7",
+      "consumerId": "local-operator",
+      "label": "本地操作员（F3 验收）",
+      "status": "active",
+      "quotaPerHour": 100,
+      "usedLastHour": 4,
+      "createdBy": "local-operator",
+      "createdAt": "2026-11-25T21:09:20.624Z",
+      "approvedBy": "local-operator",
+      "approvedAt": "2026-11-25T21:09:21.549Z"
+    }
+  },
+  "approve": {
+    "status": 200,
+    "body": {
+      "serviceId": "32ce328b-a5ab-4c07-8b77-a0fc8ce153b7",
+      "consumerId": "local-operator",
+      "label": "本地操作员（F3 验收）",
+      "status": "active",
+      "quotaPerHour": 100,
+      "usedLastHour": 4,
+      "createdBy": "local-operator",
+      "createdAt": "2026-11-25T21:09:20.624Z",
+      "approvedBy": "local-operator",
+      "approvedAt": "2026-11-25T21:09:21.549Z"
+    }
+  },
+  "invoke": {
+    "status": 200,
+    "body": {
+      "invocation": {
+        "id": "a36aba2d-58eb-44f2-906c-ef9ae5c6492e",
+        "serviceId": "32ce328b-a5ab-4c07-8b77-a0fc8ce153b7",
+        "serviceRevision": 1,
+        "consumerId": "local-operator",
+        "requestId": "f3-semantic-1795641738225",
+        "at": "2026-11-25T21:22:00.160Z",
+        "status": "succeeded",
+        "rowCount": 2,
+        "durationMs": 1777,
+        "errorCode": null,
+        "evidence": {
+          "source": {
+            "id": "local-ontology",
+            "kind": "semantic",
+            "digest": "03f90059e46ae9c2058d7b6049a740917c190842980ea29de854b1e5a11bec4e",
+            "typeId": "object-poc-material",
+            "version": null,
+            "modelVersion": "23.1"
+          },
+          "columns": [
+            "objectId",
+            "revision",
+            "property-poc-material-code",
+            "property-poc-material-name",
+            "property-poc-material-type",
+            "property-poc-material-base-unit",
+            "property-poc-material-mfg-lead-time",
+            "property-poc-material-pur-lead-time"
+          ],
+          "service": {
+            "id": "32ce328b-a5ab-4c07-8b77-a0fc8ce153b7",
+            "digest": "f6e18359e6a9ce3ea75859fb8db5508e48134568d03711daf6d747d1edf2dd2b",
+            "revision": 1
+          },
+          "rowCount": 2,
+          "requestId": "f3-semantic-1795641738225",
+          "durationMs": 1777,
+          "maskedColumns": []
+        }
+      },
+      "columns": [
+        {
+          "id": "objectId",
+          "name": "对象ID",
+          "type": "string"
+        },
+        {
+          "id": "revision",
+          "name": "修订",
+          "type": "number"
+        },
+        {
+          "id": "property-poc-material-code",
+          "name": "物料编码",
+          "type": "string"
+        },
+        {
+          "id": "property-poc-material-name",
+          "name": "物料名称",
+          "type": "string"
+        },
+        {
+          "id": "property-poc-material-type",
+          "name": "物料类型",
+          "type": "string"
+        },
+        {
+          "id": "property-poc-material-base-unit",
+          "name": "基本计量单位",
+          "type": "string"
+        },
+        {
+          "id": "property-poc-material-mfg-lead-time",
+          "name": "制造提前期(D)",
+          "type": "number"
+        },
+        {
+          "id": "property-poc-material-pur-lead-time",
+          "name": "采购提前期(D)",
+          "type": "number"
+        }
+      ],
+      "rows": [
+        {
+          "row": 1,
+          "values": [
+            "src_0307ca837e3e77c46d0d4c2a211e62829300bddd11f58f608a41a5f2326928b4",
+            "1",
+            "2000023585",
+            "锥段隔热层外层",
+            "半成品",
+            "PC",
+            "60",
+            "0"
+          ]
+        },
+        {
+          "row": 2,
+          "values": [
+            "src_03bbe69b8ed5e2a24c2b29c6c4b6a40a2e8ba79c9c66d6c652944d62a6a553f6",
+            "1",
+            "2010017390",
+            "双稳态碟形簧片",
+            "半成品",
+            "PC",
+            "240",
+            "120"
+          ]
+        }
+      ],
+      "replayed": false
+    }
+  },
+  "paged": {
+    "status": 200,
+    "body": {
+      "invocation": {
+        "id": "398d9270-e1c4-456b-be9f-e04b67e2a6cd",
+        "serviceId": "32ce328b-a5ab-4c07-8b77-a0fc8ce153b7",
+        "serviceRevision": 1,
+        "consumerId": "local-operator",
+        "requestId": "f3-semantic-page-1795641740358",
+        "at": "2026-11-25T21:22:02.317Z",
+        "status": "succeeded",
+        "rowCount": 1,
+        "durationMs": 945,
+        "errorCode": null,
+        "evidence": {
+          "source": {
+            "id": "local-ontology",
+            "kind": "semantic",
+            "digest": "03f90059e46ae9c2058d7b6049a740917c190842980ea29de854b1e5a11bec4e",
+            "typeId": "object-poc-material",
+            "version": null,
+            "modelVersion": "23.1"
+          },
+          "columns": [
+            "objectId",
+            "revision",
+            "property-poc-material-code",
+            "property-poc-material-name",
+            "property-poc-material-type",
+            "property-poc-material-base-unit",
+            "property-poc-material-mfg-lead-time",
+            "property-poc-material-pur-lead-time"
+          ],
+          "service": {
+            "id": "32ce328b-a5ab-4c07-8b77-a0fc8ce153b7",
+            "digest": "f6e18359e6a9ce3ea75859fb8db5508e48134568d03711daf6d747d1edf2dd2b",
+            "revision": 1
+          },
+          "rowCount": 1,
+          "requestId": "f3-semantic-page-1795641740358",
+          "durationMs": 945,
+          "maskedColumns": []
+        }
+      },
+      "columns": [
+        {
+          "id": "objectId",
+          "name": "对象ID",
+          "type": "string"
+        },
+        {
+          "id": "revision",
+          "name": "修订",
+          "type": "number"
+        },
+        {
+          "id": "property-poc-material-code",
+          "name": "物料编码",
+          "type": "string"
+        },
+        {
+          "id": "property-poc-material-name",
+          "name": "物料名称",
+          "type": "string"
+        },
+        {
+          "id": "property-poc-material-type",
+          "name": "物料类型",
+          "type": "string"
+        },
+        {
+          "id": "property-poc-material-base-unit",
+          "name": "基本计量单位",
+          "type": "string"
+        },
+        {
+          "id": "property-poc-material-mfg-lead-time",
+          "name": "制造提前期(D)",
+          "type": "number"
+        },
+        {
+          "id": "property-poc-material-pur-lead-time",
+          "name": "采购提前期(D)",
+          "type": "number"
+        }
+      ],
+      "rows": [
+        {
+          "row": 1,
+          "values": [
+            "src_0307ca837e3e77c46d0d4c2a211e62829300bddd11f58f608a41a5f2326928b4",
+            "1",
+            "2000023585",
+            "锥段隔热层外层",
+            "半成品",
+            "PC",
+            "60",
+            "0"
+          ]
+        }
+      ],
+      "replayed": false
+    }
+  },
+  "missingModel": {
+    "status": 404,
+    "body": {
+      "message": "模型版本不存在。",
+      "code": "MODEL_NOT_FOUND"
+    }
+  },
+  "numericVersion": {
+    "status": 422,
+    "body": {
+      "message": "语义来源不接受数字版本号；请固定模型版本。",
+      "code": "INVALID_DATA_SERVICE"
+    }
+  },
+  "verdict": "PASS: published semantic service returned bounded rows and rejected missing/numeric model versions"
+}

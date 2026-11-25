@@ -137,6 +137,58 @@ export class PlatformKernelService {
   return {engine:'neo4j',model:{modelId:q.modelId,version:q.version,digest:start.digest},dataRevision:start.dataRevision,authorizationRevision:lease.authorizationRevision,paths,truncated:found.truncated,limits:{maxDepth:q.maxDepth,limit:q.limit}};
  });}
  object(identity:Identity,id:string,revision?:number){return this.run(identity,(lease,_store,kernel)=>kernel.readObject(lease,{workspaceId:lease.workspaceId,objectId:id,revision}));}
+ /**
+  * Read one published object type as a bounded tabular projection for a data service. Field
+  * authorization runs inside the same lease as the object reads: a property hidden from the
+  * caller is omitted from the columns instead of becoming an empty/null cell. The raw store is
+  * never exposed, so a data-service source cannot bypass semantic field permissions.
+  */
+ async semanticTable(identity:Identity,query:{modelId:string;version:string;typeId:string;limit:number}):Promise<{
+  model:{modelId:string;version:string;digest:string};dataRevision:string;
+  columns:Array<{id:string;name:string;type:'string'|'number'|'boolean'}>;
+  rows:Array<{row:number;values:string[]}>;total:number;
+ }>{
+  identifier(query.modelId);identifier(query.version);identifier(query.typeId);
+  if(!Number.isSafeInteger(query.limit)||query.limit<1||query.limit>1000)throw new DomainError('语义数据服务行数上限必须是 1–1000。',422,'INVALID_REQUEST');
+  return this.run(identity,async(lease,store,kernel)=>{
+   const snapshot=await store.transaction(lease.workspaceId,false,async tx=>{
+    const dataRevision=await browse(tx).getDataRevision();
+    const model=await tx.getModel({modelId:query.modelId,version:query.version});
+    if(!model||model.status!=='published')throw new DomainError('模型版本不存在。',404,'MODEL_NOT_FOUND');
+    const type=model.definition.objectTypes.find(item=>item.id===query.typeId);
+    if(!type)throw new DomainError('语义对象类型不存在。',404,'OBJECT_TYPE_NOT_FOUND');
+    const selected=await browse(tx).listEntityIds('objects',{modelId:query.modelId,version:query.version,typeId:query.typeId,offset:0,limit:query.limit});
+    return {dataRevision,model,type,ids:selected.ids,total:selected.total};
+   });
+   const columns:Array<{id:string;name:string;type:'string'|'number'|'boolean'}>=[
+    {id:'objectId',name:'对象ID',type:'string'},
+    {id:'revision',name:'修订',type:'number'},
+   ];
+   const used=new Set(columns.map(column=>column.id));
+   for(const property of snapshot.type.properties){
+    if(used.has(property.id))continue;
+    try{
+     await lease.authorizer({workspaceId:lease.workspaceId,principalId:lease.principalId,action:'object:read',field:property.id});
+    }catch(error){if(error instanceof KernelError&&error.code==='FORBIDDEN')continue;throw error;}
+    used.add(property.id);
+    columns.push({id:property.id,name:property.name??property.id,type:property.kind==='number'?'number':property.kind==='boolean'?'boolean':'string'});
+   }
+   const rows:Array<{row:number;values:string[]}>=[];
+   for(const id of snapshot.ids){
+    const object=await kernel.readObject(lease,{workspaceId:lease.workspaceId,objectId:id});
+    if(!object)throw new DomainError('语义对象已变化，请重新读取。',409,'SEMANTIC_REVISION_CHANGED');
+    const values:Record<string,string|number|boolean>=object.values??{};
+    rows.push({row:rows.length+1,values:columns.map(column=>{
+     if(column.id==='objectId')return object.objectId;
+     if(column.id==='revision')return String(object.revision);
+     const value=values[column.id];return value===undefined||value===null?'':String(value);
+    })});
+   }
+   if(snapshot.dataRevision!==await store.transaction(lease.workspaceId,false,modelRevision))changed();
+   lease.assertUnexpired();
+   return boundedSemanticResult({model:{modelId:snapshot.model.definition.modelId,version:snapshot.model.definition.version,digest:snapshot.model.digest},dataRevision:snapshot.dataRevision,columns,rows,total:snapshot.total});
+  },'object:read');
+ }
  relation(identity:Identity,id:string,revision?:number){return this.run(identity,(lease,_store,kernel)=>kernel.readRelation(lease,{workspaceId:lease.workspaceId,relationId:id,revision}));}
  model(identity:Identity,modelId:string,version:string,revision?:number){return this.run(identity,(lease,_store,kernel)=>kernel.readModel(lease,{workspaceId:lease.workspaceId,key:{modelId,version},revision}),'model:read');}
  activeModel(identity:Identity):Promise<ModelRecord|null>{return this.run(identity,async(lease,store,kernel)=>{

@@ -27,6 +27,12 @@ test('service definitions reject unknown keys, bad sources, duplicates and unbou
     parseDataServiceDefinition({...base,source:{kind:'metric',id:metricId,version:2}}).source,
     {kind:'metric',id:metricId,version:2},
   );
+  assert.deepEqual(parseDataServiceDefinition({...base,source:{kind:'semantic',id:'local-ontology',modelVersion:'23.1',typeId:'partner'},columns:['objectId','name']}).source,{kind:'semantic',id:'local-ontology',modelVersion:'23.1',typeId:'partner'});
+  assert.throws(()=>parseDataServiceDefinition({...base,source:{kind:'semantic',id:'local-ontology',modelVersion:'23.1',typeId:'partner',version:1}}),{status:422,code:'INVALID_DATA_SERVICE'});
+  assert.throws(()=>parseDataServiceDefinition({...base,source:{kind:'semantic',id:'local-ontology',modelVersion:'23.1',typeId:'partner',version:null}}),{status:422,code:'INVALID_DATA_SERVICE'});
+  assert.throws(()=>parseDataServiceDefinition({...base,source:{kind:'asset',id:assetId,typeId:'partner'}}),{status:422,code:'INVALID_DATA_SERVICE'});
+  assert.throws(()=>parseDataServiceDefinition({...base,source:{kind:'semantic',id:'local-ontology',typeId:'partner'}}),{status:422,code:'INVALID_DATA_SERVICE'});
+  assert.deepEqual(parseDataServiceDefinition({...base,source:{kind:'semantic',id:'local-ontology',modelVersion:'23.1',typeId:'partner'},columns:['name']}).columns,['name']);
   assert.equal(parseDataServiceDefinition({...base,filters:undefined}).filters?.length??0,0);
 });
 
