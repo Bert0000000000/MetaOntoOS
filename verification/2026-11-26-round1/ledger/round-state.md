@@ -102,6 +102,16 @@
 - 独立验收复签后统计：**23 PASS / 22 PARTIAL / 8 BLOCKED / 0 FAIL**；阻断 ACC-001（F3）、ACC-002、ACC-004；新增 ACC-026（bound-object published 旧快照缺 binding，P2）。
 - 证据提交 `a0f931e1` 已推送；PR #76 body 已更新并追加 Round 2 评论。
 
+## Round 3 复核（2026-11-26 04:13）
+
+- ACC-004 / G2 在专用验收库跑通：`metaontoos_personal_ai_146ddc8ebf`（PG17，127.0.0.1:56422，schema 从本地库克隆并保留 ACL）。
+- 命令：`NODE_ENV=test METAONTOOS_TEST_DATABASE_NAME=metaontoos_personal_ai_146ddc8ebf METAONTOOS_ACCEPTANCE_MUTATIONS=true npm test`（backend）。
+- 结果：574 tests / 565 pass / **0 fail** / 9 skip / exit 0；duration 184506ms。9 个 skip 为平台/可选外部依赖，无失败用例被跳过。
+- 跑完后 `backend/.local/{runtime-config,migration-admin}.json` 已恢复为原库；固定实例未重启。证据 `acceptance/addendum-04-13/backend-dedicated.json` 与 `backend-test.log`。
+- 限制：这是本地专用库验收，不是远程 CI；远程 CI 仍受 GitHub Billing/spending limit 启动前失败。
+- 已新增 GitHub #77（F3：数据服务不能按本体版本消费事实）与 #78（ACC-002：应用中心缺 action.execution/线性 flow/identity runtime/对象发布）。
+- 剩余阻断：ACC-002 与 F3；两者均为产品纵切，不是单点配置/小修可解。
+
 ## 决策日志
 
 - 保留既有 WIP，不在审计前回滚；若 audit-dsh 判定不可提交，则拆出修复项，不直接丢弃。

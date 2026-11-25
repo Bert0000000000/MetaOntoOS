@@ -5,30 +5,30 @@ STATUS: DONE
 - 验收日期：2026-11-26
 - 验收角色：product-acceptance（独立产品验收，非实现者/修复者）
 - 仓库：`D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology`
-- 分支 / HEAD：`audit/round1-2026-11-26` / `a42b287375164000faed25c3e594b31160930852`
-- 运行态：3103（官网 + 工作台）、3104（API）均 healthy；`runningRevision=0b6bbb6d1b07a06765b080d6d2409365f34fa6f4`。HEAD 在运行态启动后新增 `8512bed7`/`07c74a0c`/`a42b2873` 三个 **verification/docs-only** 提交（只改 `verification/`），未改产品代码；运行态与审计代码 `0b6bbb6d` 对应。
+- 分支 / HEAD：`audit/round1-2026-11-26` / `59b8d4cfbe5f5ceba085c3211f1da3a0f5a8b592`（验收复核时；运行态启动后仅新增 verification/docs 提交，未改产品代码）
+- 运行态：3103（官网 + 工作台）、3104（API）均 healthy；`runningRevision=0b6bbb6d1b07a06765b080d6d2409365f34fa6f4`。HEAD 在运行态启动后新增 `8512bed7`→`59b8d4cf` 等 **verification/docs-only** 提交（只改 `verification/`），未改产品代码；运行态与审计代码 `0b6bbb6d` 对应。
 - 验收清单：`verification/2026-11-26-round1/ledger/acceptance-criteria.md`（快照 `criteria-snapshot.md`，A1–A11 / B1–B6 / C1–C10 / D1–D4 / E1–E6 / F1–F8 / G1–G8，共 53 项）
 - 结论：**不通过**
 
 ## 0. 结论摘要
 
-**一句话结论：本轮审计修复本身未发现代码回归，`#43/#48/#49/#52/#58/#59` 与 DSH 0.2.3 测试迁移均已在运行态/构建态复核通过；数据服务补充演示实例后 C7/C8 转 PARTIAL，F2 单类型物化闭环转 PASS；但 A–G 全链路仍有 22 项 PARTIAL、8 项 BLOCKED，核心链路 F3/F4 仍受数据服务语义来源/应用策略阻断，按验收判定规则不能通过，也不满足“有条件通过”的资格。**
+**一句话结论：本轮审计修复本身未发现代码回归，`#43/#48/#49/#52/#58/#59` 与 DSH 0.2.3 测试迁移均已在运行态/构建态复核通过；数据服务补充演示实例后 C7/C8 转 PARTIAL，F2 单类型物化闭环转 PASS，G2 在专用验收库跑通后转 PASS；但 A–G 全链路仍有 22 项 PARTIAL、7 项 BLOCKED，核心链路 F3/F4 仍受数据服务语义来源/应用策略阻断，按验收判定规则不能通过，也不满足“有条件通过”的资格。**
 
 | 状态 | 数量 |
 | --- | ---: |
-| PASS | 23 |
+| PASS | 24 |
 | PARTIAL | 22 |
-| BLOCKED | 8 |
+| BLOCKED | 7 |
 | FAIL | 0 |
 | 合计 | 53 |
 
-> `FAIL` 只用于发现明确的代码/行为错误；本轮未发现此类回归。但 PARTIAL/BLOCKED 都不是“通过”，只要 P0/P1 未全部通过且不满足“有条件通过”的限定，结论就是“不通过”。因此 0 FAIL 与“不通过”并不矛盾。数据服务 Addendum（§10）把 C7/C8 从 BLOCKED 降为 PARTIAL；Round2 Addendum（§12）把 F2 升为 PASS、A9 升为 PARTIAL、ACC-003 收窄为非阻断，并把 ACC-001 重新列为 BLOCKED/blocking（服务语义来源仍是 raw asset），但不改变总体验收结论。
+> `FAIL` 只用于发现明确的代码/行为错误；本轮未发现此类回归。但 PARTIAL/BLOCKED 都不是“通过”，只要 P0/P1 未全部通过且不满足“有条件通过”的限定，结论就是“不通过”。因此 0 FAIL 与“不通过”并不矛盾。数据服务 Addendum（§10）把 C7/C8 从 BLOCKED 降为 PARTIAL；Round2 Addendum（§12）把 F2 升为 PASS、A9 升为 PARTIAL、ACC-003 收窄为非阻断，并把 ACC-001 重新列为 BLOCKED/blocking（服务语义来源仍是 raw asset）；Addendum 04-13（§13）把 G2/ACC-004 转为 PASS（专用库 574 tests/0 fail/9 Neo4j skip），但不改变总体验收结论。
 
 判定依据：
 
-- `通过` 要求 A–G 所有 P0/P1 通过；当前 22 项 PARTIAL、8 项 BLOCKED，不满足。
-- `有条件通过` 仅允许“外部阻断（GitHub Billing）或已登记低风险 P2”；当前阻断包含应用中心、数据服务语义来源、全量测试环境等核心/环境项，不属于低风险 P2，故不满足。
-- `不通过` 的核心事实：应用中心 `APPLICATION_POLICY_UNAVAILABLE`、F3 的数据服务只查 raw asset 而非 F1/F2 事实、`F3/F4` 无法闭环、`G2` 全量测试 17 项环境门失败。F2 的单类型物化链已单独闭环（§12），不再作为阻断事实。
+- `通过` 要求 A–G 所有 P0/P1 通过；当前 22 项 PARTIAL、7 项 BLOCKED，不满足。
+- `有条件通过` 仅允许“外部阻断（GitHub Billing）或已登记低风险 P2”；当前阻断包含应用中心、数据服务语义来源等核心项，不属于低风险 P2，故不满足。
+- `不通过` 的核心事实：应用中心 `APPLICATION_POLICY_UNAVAILABLE`、F3 的数据服务只查 raw asset 而非 F1/F2 事实、`F3/F4` 无法闭环。G2 已在 §13 通过专用库验收（9 项 Neo4j 环境用例 skip），不再作为阻断事实；F2 的单类型物化链也已单独闭环（§12）。
 - 本结论**不是**对本轮修复的否定：本轮修复项均通过独立复核，未发现 mock、越权或数据不一致回归；不通过是因为“全链路验收”本身尚未达到交付门槛。
 
 ## 1. 环境、方法与边界
@@ -38,7 +38,7 @@ STATUS: DONE
 ```
 $ npm run dev:status --silent
 sourceRoot  repo
-currentRevision a42b287375164000faed25c3e594b31160930852
+currentRevision 59b8d4cfbe5f5ceba085c3211f1da3a0f5a8b592
 runningRevision 0b6bbb6d1b07a06765b080d6d2409365f34fa6f4
 website    http://127.0.0.1:3103/website/
 workbench  http://127.0.0.1:3103/
@@ -49,7 +49,7 @@ apiRunning      true
 
 ### 1.2 证据分层
 
-- **代码态**：`git show 0b6bbb6d` / `git log fe794d58..0b6bbb6d`，审查 `fee3de9e`（DSH 0.2.3）与 `12762261`（审计修复）；运行态启动后的 HEAD `a42b2873` 仅含 verification/docs 提交，未改产品代码。
+- **代码态**：`git show 0b6bbb6d` / `git log fe794d58..0b6bbb6d`，审查 `fee3de9e`（DSH 0.2.3）与 `12762261`（审计修复）；运行态启动后的 HEAD `59b8d4cf` 仅含 verification/docs 提交，未改产品代码。
 - **测试/构建态**：backend typecheck、targeted tests、全量 tests、dsh tests/typecheck、frontend tests/build、quality-gate 与 self-test。
 - **运行态**：3103/3104 只读 HTTP 探针、Playwright 登录与工作台/五中心/本体编辑器、知识库检索、AI 员工路由、登录超时注入、首屏计时。
 - **未做**：未重启实例、未迁移数据库、未提交/切分支/合并、未修改产品代码、未执行写业务数据；仅写 `verification/2026-11-26-round1/acceptance/`。
@@ -144,7 +144,7 @@ apiRunning      true
 | ID | 状态 | 证据摘要 |
 | --- | --- | --- |
 | G1 backend typecheck | PASS | `npm run typecheck --prefix backend` → EXIT 0 |
-| G2 backend tests + 真库 | BLOCKED | 546/519 pass/17 fail/10 skip，EXIT 1；17 项均为专用验收库/`METAONTOOS_ACCEPTANCE_MUTATIONS` 环境门；targeted 32/32 |
+| G2 backend tests + 真库 | PASS | 专用库 `metaontoos_personal_ai_146ddc8ebf`：574 tests/565 pass/**0 fail**/9 skip，EXIT 0，184506ms；9 skip 均为 `METAONTOOS_NEO4J_ORIGIN`/`METAONTOOS_NEO4J_* not set`；独立只读 DB 检查 PG17.6 库存在（§13） |
 | G3 frontend tests + dsh typecheck + build | PASS | workbench 725/725；dsh 580（579 pass/1 skip）；dsh typecheck 0；frontend build 0 |
 | G4 quality-gate + LINT 自测 | PASS | gate 24/24，EXIT 0；self-test 19/19；LINT 自测偏浅记为 P2 |
 | G5 迁移清单/回滚/不改已应用 | PASS | `git diff fe794d58..HEAD -- backend/migrations` 无改动；MIG-01..03 通过 |
@@ -199,7 +199,7 @@ OPTIONS /api/ontology/model           404  (无 CORS 头)
 - 应用中心 → “执行策略未发布或未覆盖当前动作” + `APPLICATION_POLICY_UNAVAILABLE`
 - 语义对象/关系实例 → F2 已物化 135 个 `object-poc-material`（`/semantic-data-api/objects` total=135），relations=0；仅单类型，其他 33 类型无实例（详见 §12）
 - 治理覆盖度 → `coverage:null, coverageReason:"KERNEL_MODEL_READER_PENDING"`
-- 全量 backend 测试 → 17 项环境门失败（专用验收库 + mutation opt-in 缺失）
+- 全量 backend 测试 → §13 已在专用验收库 `metaontoos_personal_ai_146ddc8ebf` 跑通：574 tests / 565 pass / 0 fail / 9 Neo4j skip，EXIT 0；此前 17 项环境门已关闭
 
 ### 4.4 质量门禁与测试
 
@@ -224,9 +224,8 @@ $ node --test integrations/dsh-workbench/test/*.test.mjs
 | ACC-001 数据服务 source 仍是 raw asset | F3 | P1（BLOCKED） | 已发布服务可 invoke，但 source 不是 F1/F2 物化事实；F2 已物化 135 个对象，服务仍只查 asset 行，F3 不能按 v23.1 查询事实 |
 | ACC-002 应用中心执行策略不可用 | D1/D2/F4 | P1 | `APPLICATION_POLICY_UNAVAILABLE`，应用动作不可用，应用/AI 版本一致性无法验收 |
 | ACC-003 事实仅物化单类型 | F2/F3/A9 | P1（PARTIAL，非阻断） | F2 单类型链路已闭环（asset 135→mapping 135→objects 135）；但 relations 0、其他 33 类型无实例、source 契约无 batch 字段 |
-| ACC-004 全量 backend 测试环境门 | G2 | P1 | 546/519/17 fail；缺专用验收库与 `METAONTOOS_ACCEPTANCE_MUTATIONS`，不能写成通过 |
 
-> 当前实际阻断为 **ACC-001/002/004** 三项。ACC-001 已从“无服务可测”的宽泛阻断收窄为“服务语义来源仍是 raw asset”；ACC-003 已从“事实未物化”收窄为“单类型 F2 闭环、多类型/关系/批次未闭环”，不再阻断。这 3 项均属“能力/验收环境/配置缺失”，不是本轮修复引入的代码回归。
+> 当前实际阻断为 **ACC-001/002** 两项（§13 已关闭 ACC-004）。ACC-001 已从“无服务可测”的宽泛阻断收窄为“服务语义来源仍是 raw asset”；ACC-003 已从“事实未物化”收窄为“单类型 F2 闭环、多类型/关系/批次未闭环”，不再阻断。这 2 项均属“能力/配置缺失”，不是本轮修复引入的代码回归。
 
 ## 6. 非阻断风险（P2/P3）
 
@@ -269,7 +268,9 @@ npm run typecheck --prefix backend              # EXIT 0
 npm run typecheck --prefix integrations/dsh-workbench  # EXIT 0
 npx tsx --test --test-concurrency=1 tests/api.test.ts tests/ontology-kernel-platform-http.test.ts tests/ontology-kernel-service.test.ts tests/ontology-authority-invariants.test.ts tests/ontology-kernel-domain.test.ts
                                                   # 32/32 pass, EXIT 0
-npm test --prefix backend                         # 546/519 pass/17 fail/10 skip, EXIT 1 (环境门)
+npm test --prefix backend (默认环境)             # 546/519 pass/17 fail/10 skip, EXIT 1 (环境门)
+NODE_ENV=test METAONTOOS_TEST_DATABASE_NAME=metaontoos_personal_ai_146ddc8ebf METAONTOOS_ACCEPTANCE_MUTATIONS=true npm test (backend)
+                                                  # 574/565 pass/0 fail/9 skip, EXIT 0 (§13 专用库)
 node --test frontend/packages/workbench/tests/*.test.mjs   # 725/725 pass, EXIT 0
 node --test integrations/dsh-workbench/test/*.test.mjs     # 580 tests/579 pass/1 skip, EXIT 0
 npm run build --prefix frontend                   # EXIT 0
@@ -286,6 +287,9 @@ node verification/2026-11-26-round1/acceptance/data-service/probe-service-indepe
                                                    # approved invoke 200/3 行、unapproved 403、limit 9999 422、unknown service 404
 node verification/2026-11-26-round1/acceptance/addendum-03-55/probe-round2.mjs
                                                    # mapping run 669e7554… committed 135/135；objects total=135；relations 0；material 对象三模式均 422；inventory/warehouse draft 200/633、81，published 422
+node verification/2026-11-26-round1/acceptance/addendum-04-13/verify-db.cjs
+                                                   # 只读：dedicatedDbExists=true / PostgreSQL 17.6 / fixedConfigDatabase=postgres
+# backend-test.log 为 UTF-16LE：解码后核对 tests 574 / pass 565 / fail 0 / skipped 9
 cd backend && npx tsx --test --test-concurrency=1 tests/data-services.test.ts
                                                    # 2 tests/0 pass/2 fail：均因 mutation opt-in/专用库环境门，BLOCKED（未对固定库开 mutation）
 
@@ -298,9 +302,9 @@ gh issue list --state all
 ## 8. 结论与门槛判断
 
 - **本轮修复复核：通过。** `#43/#48/#49/#52/#58/#59` 与 DSH 0.2.3 迁移均有代码、测试、运行态/构建态证据，未发现回归、mock、越权或数据不一致。
-- **A–G 全链路验收：不通过。** 23 PASS / 22 PARTIAL / 8 BLOCKED / 0 FAIL；核心链路 F3/F4 仍受数据服务语义来源/应用策略阻断，F5 仍缺 data-service 消费者与旧版本过渡演练；D1/D2、F3/F4 因缺应用策略/语义事实服务而阻断；C7/C8 因契约/掩码证据不足为 PARTIAL；G2 因缺专用验收库与 mutation opt-in 仍是 BLOCKED。F2 单类型物化链已闭环（PASS），但只覆盖 `object-poc-material`、relations 0。
-- **是否满足“有条件通过”：否。** 条件仅允许外部 Billing 或已登记低风险 P2；当前阻断是核心能力/环境项，不属于低风险 P2。
-- **建议：** 不要把本轮修复的 PASS 写成“全链路验收通过”；合并前至少需要：（1）在专用验收库配置唯一执行策略与有效人工组；（2）把数据服务 source 切到 F1 版本事实/F2 物化对象（F2 已物化 135 个 `object-poc-material`，可作为现成基础），并明确 raw asset 服务的边界；（3）用专用验收库 + `METAONTOOS_ACCEPTANCE_MUTATIONS=true` 跑通全量 backend 测试；（4）补齐 G7 的 issue→fix 映射。
+- **A–G 全链路验收：不通过。** 24 PASS / 22 PARTIAL / 7 BLOCKED / 0 FAIL；核心链路 F3/F4 仍受数据服务语义来源/应用策略阻断，F5 仍缺 data-service 消费者与旧版本过渡演练；D1/D2、F3/F4 因缺应用策略/语义事实服务而阻断；C7/C8 因契约/掩码证据不足为 PARTIAL。F2 单类型物化链已闭环（PASS，仅 `object-poc-material`、relations 0）；G2 已在专用库验收通过（§13，9 项 Neo4j skip）。
+- **是否满足“有条件通过”：否。** 条件仅允许外部 Billing 或已登记低风险 P2；当前阻断是核心能力项，不属于低风险 P2。
+- **建议：** 不要把本轮修复的 PASS 写成“全链路验收通过”；合并前至少需要：（1）在专用验收库配置唯一执行策略与有效人工组；（2）把数据服务 source 切到 F1 版本事实/F2 物化对象（F2 已物化 135 个 `object-poc-material`，可作为现成基础），并明确 raw asset 服务的边界；（3）补齐 G7 的 issue→fix 映射。G2 已在专用库 + mutation opt-in 下通过（9 项 Neo4j 环境用例 skip），不再作为合并前置缺口。
 
 ## 9. 证据文件索引
 
@@ -316,6 +320,7 @@ gh issue list --state all
 - 数据服务 lead 侧配置证据：`data-service/result.json` / `data-service/contract.json`
 - Round2 物化对象独立复核：`addendum-03-55/probe-round2.mjs` / `probe-round2.json`
 - Round2 对象事实证据：`addendum-03-55/object-facts.json`
+- ACC-004 / G2 专用库证据：`addendum-04-13/report.md`、`backend-dedicated.json`、`backend-test.log`（解码副本 `backend-test.decoded.log`）、`db-check.json`
 - 03:28 映射物化证据：`addendum-03-28.md`、`fixes/mapping/v231-materialize.json`
 - 测试日志：`logs/backend-targeted.log`、`logs/backend-test.log`、`logs/backend-data-services.log`
 - 源报告副本：`source/`
@@ -346,7 +351,7 @@ gh issue list --state all
 
 - **从 BLOCKED 降为 PARTIAL，非阻断；不升 PASS（§10 当时判定，§12 已再修订）。**
 - 理由：ACC-001 原先的具体事实“无已发布数据服务”已被修复——现有 1 个已发布服务，审批门/limit/422/404/replay 均可复现；但 F3 要求的“按 F1 版本查询 F2 事实”仍不成立，服务只查 raw asset。§10 当时把该缺口归于 ACC-003；**§12 中 F2 已物化 135 个对象、ACC-003 降为 PARTIAL/非阻断，但 F3 服务语义来源仍未解决，故 ACC-001 重新为 BLOCKED/blocking**。
-- **§12 更新后当前阻断：ACC-001/002/004。**
+- **§12 更新后当时阻断：ACC-001/002/004；§13 已关闭 ACC-004，当前 ACC-001/002。**
 
 ### 10.4 统计与结论更新
 
@@ -358,9 +363,9 @@ gh issue list --state all
 | FAIL | 0 | 0 |
 | 合计 | 53 | 53 |
 
-> 上表是 §10（03:10）当时统计；§12（03:55）后为 **23 PASS / 22 PARTIAL / 8 BLOCKED / 0 FAIL**，见 §12.5。
+> 上表是 §10（03:10）当时统计；§12（03:55）后为 **23 PASS / 22 PARTIAL / 8 BLOCKED / 0 FAIL**（§12.5）；§13 关闭 G2/ACC-004 后为 **24 PASS / 22 PARTIAL / 7 BLOCKED / 0 FAIL**。
 
-**总体验收结论仍为“不通过”。** 这次补配置解决了“无服务可测”的证据空白，但不能把 F3 的 raw asset 服务写成“按本体版本查询事实”，也不能替代应用中心执行策略、事实物化与 G2 专用验收库；因此不满足“通过”或“有条件通过”的条件。
+**总体验收结论仍为“不通过”。** 这次补配置解决了“无服务可测”的证据空白，但不能把 F3 的 raw asset 服务写成“按本体版本查询事实”，也不能替代应用中心执行策略与事实物化（G2 专用库已由 §13 关闭）；因此不满足“通过”或“有条件通过”的条件。
 
 ### 10.5 Addendum 证据文件
 
@@ -423,7 +428,7 @@ gh issue list --state all
 
 - **ACC-001 重新阻断（BLOCKED）**：数据服务虽已发布、可 invoke，但 source 是 raw asset；F3 要求按 F1 版本查询 F2 事实，当前无此路径。不能因 F2 物化而把 F3 判通过。
 - **ACC-003 降为 PARTIAL / 非阻断**：原“objects total=0”事实已被推翻；现为“单类型物化闭环、多类型/关系/批次未闭环”。不再阻断 F2，但仍是 F3/多类型验收的缺口。
-- **当前阻断 3 项：ACC-001（F3 服务语义来源）、ACC-002（应用中心执行策略）、ACC-004（G2 全量 backend 环境门）。**
+- **§12 当时阻断 3 项：ACC-001（F3 服务语义来源）、ACC-002（应用中心执行策略）、ACC-004（G2 全量 backend 环境门）。** §13 已关闭 ACC-004；当前为 **2 项：ACC-001/002**。
 
 ### 12.4 bound-object P2（不用于 F2 判定）
 
@@ -441,7 +446,7 @@ gh issue list --state all
 | FAIL | 0 | 0 |
 | 合计 | 53 | 53 |
 
-**总体验收结论仍为“不通过”。** F2 单类型闭环是真实进展，但 F3 的数据服务仍未查询本体版本事实，应用中心与全量测试环境门仍在；不满足“通过”或“有条件通过”的条件。
+**总体验收结论仍为“不通过”。** F2 单类型闭环是真实进展，但 F3 的数据服务仍未查询本体版本事实，应用中心执行策略仍不可用；不满足“通过”或“有条件通过”的条件。§13 关闭 G2/ACC-004 后为 24 PASS / 22 PARTIAL / 7 BLOCKED / 0 FAIL。
 
 ### 12.6 Addendum 证据文件
 
@@ -449,4 +454,56 @@ gh issue list --state all
 - `addendum-03-55/object-facts.json`、`addendum-03-55/bound-draft-query.json`、`addendum-03-55/report.md`：lead 侧证据（只读引用）。
 - `fixes/mapping/v231-materialize.json`：check/apply 回执。
 - `coverage.json`、`findings.json`：F2 PASS、A9 PARTIAL、F3 BLOCKED；ACC-001 blocking/BLOCKED、ACC-003 PARTIAL/非阻断；新增 ACC-026。
+
+## 13. Addendum 2026-11-26T04:13+08:00 — ACC-004 / G2 专用验收库复核
+
+触发：lead 在本地专用验收库跑通 backend 全量测试，要求独立复核并把 G2/ACC-004 从 BLOCKED 更新为 PASS，同时明确总体验收结论。本节只更新 acceptance 证据，不改产品代码、不关闭 issue、不改 `.local`。
+
+### 13.1 输入证据
+
+| 文件 | SHA-256 |
+| --- | --- |
+| `addendum-04-13/backend-dedicated.json` | `251acdda93038d20b2e9c02911bc1455da00fc93ad3922796f2e94393959b0a5` |
+| `addendum-04-13/backend-test.log`（UTF-16LE 原始日志） | `f385694260c8d581f67a068c338cea25b4a481080fea30cd57baf9d660680f68` |
+
+命令（lead 在 `backend/` 执行）：
+
+```text
+NODE_ENV=test \
+METAONTOOS_TEST_DATABASE_NAME=metaontoos_personal_ai_146ddc8ebf \
+METAONTOOS_ACCEPTANCE_MUTATIONS=true \
+npm test
+```
+
+### 13.2 独立核验
+
+1. **日志与 JSON 一致**：UTF-16LE 日志解码后末尾 `ℹ tests 574 / pass 565 / fail 0 / skipped 9 / todo 0 / duration_ms 184506.4198`，与 `backend-dedicated.json.result` 一致；日志无 `✖`、`not ok` 或 failing-tests 段落。
+2. **9 项 skip 均为环境用例**：9 行 `﹣` 全部注明 `METAONTOOS_NEO4J_ORIGIN not set` 或 `METAONTOOS_NEO4J_* not set`（解码日志 665–688 行）；没有“失败后被跳过/quarantine”的用例。
+3. **专用库真实存在**：独立只读检查 `addendum-04-13/verify-db.cjs` → `db-check.json`：`dedicatedDbExists=true`、`dedicatedDbName=metaontoos_personal_ai_146ddc8ebf`、`serverVersion=PostgreSQL 17.6`、`fixedConfigDatabase=postgres`。固定实例配置仍指向原 `postgres` 库，未被切到专用库。
+4. **环境门确实被拆掉**：套件从基线 546 增至 574；原先 17 项失败全部转绿，另有 28 项新增测试与 1 项原 skip 转为执行；本次 `fail 0`。
+5. **边界**：`exitCode=0` 来自 `backend-dedicated.json` 记录；日志本身只证明 `fail 0 / skipped 9`，不携带进程退出码。这是本地专用库（schema 克隆，非全新迁移-only 库），不是远程 CI；9 项 Neo4j 集成用例未执行。
+
+### 13.3 判定
+
+| 项 | 之前 | 现在 | 说明 |
+| --- | --- | --- | --- |
+| G2 backend tests + 真库 | BLOCKED | **PASS** | 574 tests / 565 pass / 0 fail / 9 skip，EXIT 0；专用库 `metaontoos_personal_ai_146ddc8ebf`；9 skip 均为 Neo4j 环境未设置 |
+| ACC-004 17 项环境门 | BLOCKED / blocking | **PASS / 非阻断** | 专用库 + `METAONTOOS_ACCEPTANCE_MUTATIONS=true` 下 0 fail；没有失败用例被跳过 |
+
+| 状态 | §12 后 | §13 后 |
+| --- | ---: | ---: |
+| PASS | 23 | **24**（G2） |
+| PARTIAL | 22 | 22 |
+| BLOCKED | 8 | **7**（ACC-004 关闭；F3 仍 BLOCKED） |
+| FAIL | 0 | 0 |
+| 合计 | 53 | 53 |
+
+### 13.4 总体结论
+
+**总体验收仍为“不通过”。** G2/ACC-004 的关闭是真实进展，但剩余阻断不是环境门：
+
+- **ACC-001 / F3（P1，BLOCKED）**：已发布数据服务 `d25a8606…` 的 source 仍是 raw asset `9cf9aed8…`，不能按 `local-ontology@23.1` 查询 F2 物化事实。
+- **ACC-002（P1，BLOCKED）**：应用中心 `APPLICATION_POLICY_UNAVAILABLE`，无 action/flow/identity rule，D1/D2/F4 无法闭环。
+
+因此仍不满足“通过”或“有条件通过”（后者仅允许外部 Billing 或已登记低风险 P2）；远程 CI 仍因 GitHub Billing 在 job 启动前失败，本结论不把它计为产品失败，也不伪造绿色。证据文件：`addendum-04-13/report.md`、`backend-dedicated.json`、`backend-test.log`、`db-check.json`；`coverage.json` / `findings.json` 已同步为 24/22/7/0、blocking ACC-001/002。
 

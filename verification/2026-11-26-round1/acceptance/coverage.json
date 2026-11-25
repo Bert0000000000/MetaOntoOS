@@ -1,14 +1,14 @@
 {
-  "generatedAt": "2026-11-26T03:36:00+08:00",
-  "commit": "a42b287375164000faed25c3e594b31160930852",
+  "generatedAt": "2026-11-26T04:22:00+08:00",
+  "commit": "59b8d4cfbe5f5ceba085c3211f1da3a0f5a8b592",
   "runtimeRevision": "0b6bbb6d1b07a06765b080d6d2409365f34fa6f4",
   "criteria": "verification/2026-11-26-round1/ledger/acceptance-criteria.md (snapshot: criteria-snapshot.md)",
   "note": "A6 在本表按验收清单=幂等 operationId；审核报告的 A6 指编辑器退出缺陷 #48，另在本轮修复复核中单列。 Round2：F2 单类型物化闭环转 PASS；A9 source/run 可追溯转 PARTIAL（batch 缺失）；F3 仍 BLOCKED（服务 source 为 raw asset）。",
   "summary": {
     "total": 53,
-    "pass": 23,
+    "pass": 24,
     "partial": 22,
-    "blocked": 8,
+    "blocked": 7,
     "fail": 0
   },
   "items": [
@@ -431,10 +431,11 @@
     {
       "id": "G2",
       "title": "后端 npm test + 真库",
-      "status": "BLOCKED",
+      "status": "PASS",
       "evidence": [
-        "npm test --prefix backend：546 tests/519 pass/17 fail/10 skipped，EXIT 1",
-        "17 项均为环境门：专用验收库 metaontoos_personal_ai_<10hex> 与 METAONTOOS_ACCEPTANCE_MUTATIONS 未提供；baseline 相同"
+        "backend 专用验收库全量测试：NODE_ENV=test METAONTOOS_TEST_DATABASE_NAME=metaontoos_personal_ai_146ddc8ebf METAONTOOS_ACCEPTANCE_MUTATIONS=true npm test → 574 tests / 565 pass / 0 fail / 9 skip / EXIT 0，duration 184506.4198ms",
+        "9 项 skip 均为 METAONTOOS_NEO4J_ORIGIN / METAONTOOS_NEO4J_* not set；无失败用例被跳过",
+        "addendum-04-13/backend-dedicated.json + backend-test.log（UTF-16LE，sha256 f3856942…0f68）；独立只读 DB 检查：dedicatedDbExists=true / PostgreSQL 17.6 / 固定配置仍为 postgres"
       ]
     },
     {

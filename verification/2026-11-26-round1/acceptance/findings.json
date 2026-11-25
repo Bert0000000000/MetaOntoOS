@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-11-26T03:36:00+08:00",
-  "commit": "a42b287375164000faed25c3e594b31160930852",
+  "generatedAt": "2026-11-26T04:22:00+08:00",
+  "commit": "59b8d4cfbe5f5ceba085c3211f1da3a0f5a8b592",
   "runtimeRevision": "0b6bbb6d1b07a06765b080d6d2409365f34fa6f4",
   "findings": [
     {
@@ -68,24 +68,29 @@
     },
     {
       "id": "ACC-004",
-      "title": "后端全量测试 17 项环境门未满足，G2 仍为 BLOCKED",
+      "title": "后端全量测试环境门已关闭（G2 PASS，专用库 0 fail/9 Neo4j skip）",
       "severity": "P1",
-      "blocking": true,
+      "blocking": false,
       "evidence": [
-        "verification/2026-11-26-round1/acceptance/logs/backend-test.log",
-        "npm test --prefix backend → 546 tests/519 pass/17 fail/10 skipped，EXIT 1",
-        "失败均为：Dedicated acceptance database required / UUID-scope DB mutations require explicit opt-in / Disposable-workspace mutation opt-in required"
+        "verification/2026-11-26-round1/acceptance/addendum-04-13/backend-dedicated.json",
+        "verification/2026-11-26-round1/acceptance/addendum-04-13/backend-test.log",
+        "NODE_ENV=test METAONTOOS_TEST_DATABASE_NAME=metaontoos_personal_ai_146ddc8ebf METAONTOOS_ACCEPTANCE_MUTATIONS=true npm test → 574 tests/565 pass/0 fail/9 skip/EXIT 0，duration 184506.4198ms",
+        "9 项 skip 全部为 METAONTOOS_NEO4J_ORIGIN / METAONTOOS_NEO4J_* not set；无失败用例被 quarantine",
+        "独立只读 DB 检查：metaontoos_personal_ai_146ddc8ebf 存在，PostgreSQL 17.6；固定配置仍指向 postgres"
       ],
       "expected": "G2 在可用验收环境（专用库 + 显式 mutation opt-in）下全绿。",
-      "actual": "全量套件 17 项因缺少专用验收库与 METAONTOOS_ACCEPTANCE_MUTATIONS 失败；与基线一致，非本轮新增回归；但不能写成通过。",
-      "repro": "cd backend && npm test（不带 METAONTOOS_ACCEPTANCE_MUTATIONS=true 与专用验收库）；观察 17 项环境门失败。",
+      "actual": "专用库 + METAONTOOS_ACCEPTANCE_MUTATIONS=true 下 574 tests/565 pass/0 fail/9 skip，EXIT 0；9 项 skip 仅为 Neo4j 环境未设置。",
+      "repro": "cd backend && NODE_ENV=test METAONTOOS_TEST_DATABASE_NAME=metaontoos_personal_ai_146ddc8ebf METAONTOOS_ACCEPTANCE_MUTATIONS=true npm test",
       "suspected_files": [
         "backend/tests/native-credentials.test.ts",
         "backend/tests/recognition-link-database.test.ts",
         "backend/tests/ai-api.test.ts",
         "backend/tests/data-integration-session.test.ts"
       ],
-      "blocking_reason": "验收规则要求 G2 通过；当前只能证明 targeted 32/32 与基线一致，不能证明全量绿。"
+      "blocking_reason": "无：已在专用库验收通过；剩余 2 项阻断为 ACC-001（F3）与 ACC-002（应用中心）。",
+      "status": "PASS",
+      "resolution": "§13 Addendum 04-13 复核通过；G2 转 PASS，ACC-004 关闭为非阻断。",
+      "resolvedAt": "2026-11-26T04:22:00+08:00"
     },
     {
       "id": "ACC-005",
