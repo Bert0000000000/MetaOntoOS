@@ -52,6 +52,7 @@
 - 结论：需仓库所有者处理 GitHub Billing / spending limit；在此之前无法获得远程绿色 CI。
 - 应对：本地跑全量质量门并留证据；远程 CI 红如实记录，不伪造绿、不以 `[skip ci]` 掩盖。无分支保护（私有免费版），技术上可直推 main，但必须等验收通过。
 - Tencent deploy 均为 skipped，未触发生产发布。
+- 2026-11-26 03:18 PR #76 的 CI run `45683871864` 仍是同一 annotation；所有 check 在 2–3 秒内失败、0 steps。证据保留在本节，不重试刷绿。
 
 ## 已完成审核（2026-11-26 01:13）
 
@@ -83,6 +84,13 @@
 - 验收建议：专用验收库跑全量 backend；发布唯一应用执行策略；提供已发布数据服务并物化至少一条 F2 事实；补 G7 issue→fix 映射。
 - 映射物化复核（03:28，仍不改变结论）：从既有 BOM plan 重建指向 active v23.1 的 run `669e7554-b7be-4644-b129-4701c18c5714`，check `ready`/0 issues，apply `committed`/`materializeObjects`，coverage `committed`；但对象查询仍因 `BOUND_OBJECT_UNBOUND`（无 binding）与 `BOUND_VALUE_INVALID`（BOM 数值列空值）不可读，F2/F3/A9 仍 BLOCKED。证据 `acceptance/addendum-03-28.md`、`fixes/mapping/v231-materialize.json`，脚本 `tools/materialize-v231.mjs`。
 - 后续配置（非产品代码）：已创建并发布“演示设备台账只读服务”`d25a8606-717d-4b94-8cbc-09cd178eaf8f`，只读 asset、3 列、maxRows 10；`local-operator` 已注册并批准；invoke 3 行、filter/limit/未知列/超限/404 契约均通过。证据 `acceptance/data-service/{result.json,contract.json}`，脚本 `tools/create-demo-service.mjs`、`tools/probe-service-contract.mjs`。该服务只覆盖 raw asset，不能替代 F3 的语义事实链路，验收结论仍以独立报告为准。
+
+## 交付与 PR（2026-11-26 03:18）
+
+- 分支已推送：`audit/round1-2026-11-26`（HEAD `07c74a0c`）。
+- Draft PR：https://github.com/Bert0000000000/MetaOntoOS/pull/76（base main；明确标注“验收不通过，请勿合并”）。
+- PR body：`verification/2026-11-26-round1/ledger/pr-body.md`，含修复清单、运行态证据、阻断项与合并策略。
+- 远程 CI：run `45683871864` 全部 job 因 Billing/spending limit 启动前失败；PR 保持 Draft，不伪造绿。
 
 ## 决策日志
 
