@@ -5,30 +5,30 @@ STATUS: DONE
 - 验收日期：2026-11-26
 - 验收角色：product-acceptance（独立产品验收，非实现者/修复者）
 - 仓库：`D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology`
-- 分支 / HEAD：`audit/round1-2026-11-26` / `6bd85c1dcd5d5c261a9e6dc332f905ff9f7a3d1a`（Round5 文档提交；`git diff a7ce914e..HEAD --stat` 仅新增 `docs/development/2026-11-05-r4e-data-services.md` 10 行）
-- 运行态：3103（官网 + 工作台）、3104（API）均 healthy；`runningRevision=a7ce914e37f57af785ac68e81adb423b8ad5a10a`（F3 产品实现）。HEAD `6bd85c1d` 仅文档，未改产品代码；运行态与产品代码 `a7ce914e` 对应。
+- 分支 / 产品代码 HEAD：`audit/round1-2026-11-26` / `4da5141bae97c5b1bf7d60d43af90befee9d9821`（F3 分页边界修复；其后为验收文档提交）。
+- 运行态：3103（官网 + 工作台）、3104（API）均 healthy；`runningRevision=4da5141bae97c5b1bf7d60d43af90befee9d9821`，`currentRevision=4903bde6f530203250c55c9c769d93b35941664b`（仅文档差异）。
 - 验收清单：`verification/2026-11-26-round1/ledger/acceptance-criteria.md`（快照 `criteria-snapshot.md`，A1–A11 / B1–B6 / C1–C10 / D1–D4 / E1–E6 / F1–F8 / G1–G8，共 53 项）
 - 结论：**不通过**
 
 ## 0. 结论摘要
 
-**一句话结论：本轮审计修复本身未发现代码回归，`#43/#48/#49/#52/#58/#59` 与 DSH 0.2.3 测试迁移均已在运行态/构建态复核通过；F2 单类型物化闭环、G2 专用库、partner v1.1 环境纵切分别使 F2、G2、D1/D2/F4 转为 PASS/PARTIAL；Round5 F3 的语义数据服务已接通并按 `local-ontology@23.1 / object-poc-material` 返回事实（独立探针/UI/测试通过），但仍是 limit/maxRows 契约、无 page/pageSize/next cursor，且运行态无第二身份验证字段掩码正反例，F3 只能 PARTIAL，ACC-001 由 BLOCKED 收窄为 PARTIAL（仍 blocking）；A–G 全链路仍有 26 项 PARTIAL、3 项 BLOCKED（C5/C6/D4），按验收判定规则不能通过，也不满足“有条件通过”的资格。**
+**一句话结论：本轮审计修复与 Round5 F3 补丁均未发现代码回归；`#43/#48/#49/#52/#58/#59`、DSH 0.2.3 迁移、F2 单类型物化、G2 专用库、partner v1.1 环境纵切、F3 语义数据服务与分页契约均已独立复核；F3/C7 在 `4da5141b` 运行态复签为 PASS，ACC-001 关闭为非阻断；A–G 仍有 24 项 PARTIAL、3 项 BLOCKED（C5/C6/D4），无 blocking finding，但不满足“所有 P0/P1 通过”，故总体验收仍为“不通过”。**
 
 | 状态 | 数量 |
 | --- | ---: |
-| PASS | 24 |
-| PARTIAL | 26 |
+| PASS | 26 |
+| PARTIAL | 24 |
 | BLOCKED | 3 |
 | FAIL | 0 |
 | 合计 | 53 |
 
-> `FAIL` 只用于发现明确的代码/行为错误；本轮未发现此类回归。但 PARTIAL/BLOCKED 都不是“通过”，只要 P0/P1 未全部通过且不满足“有条件通过”的限定，结论就是“不通过”。因此 0 FAIL 与“不通过”并不矛盾。数据服务 Addendum（§10）把 C7/C8 从 BLOCKED 降为 PARTIAL；Round2 Addendum（§12）把 F2 升为 PASS、A9 升为 PARTIAL、ACC-003 收窄为非阻断；Addendum 04-13（§13）把 G2/ACC-004 转为 PASS（专用库 574 tests/0 fail/9 Neo4j skip）；Addendum 05（§14）把 D1/D2/F4 转 PARTIAL、ACC-002 降为非阻断；Addendum 06（§15）把 F3 从 BLOCKED 收窄为 PARTIAL，ACC-001 仍 blocking，但不改变总体验收结论。
+> `FAIL` 只用于发现明确的代码/行为错误；本轮未发现此类回归。但 PARTIAL/BLOCKED 都不是“通过”，只要 P0/P1 未全部通过且不满足“有条件通过”的限定，结论就是“不通过”。因此 0 FAIL 与“不通过”并不矛盾。数据服务 Addendum（§10）把 C7/C8 从 BLOCKED 降为 PARTIAL；Round2 Addendum（§12）把 F2 升为 PASS、A9 升为 PARTIAL、ACC-003 收窄为非阻断；Addendum 04-13（§13）把 G2/ACC-004 转为 PASS；Addendum 05（§14）把 D1/D2/F4 转 PARTIAL、ACC-002 降为非阻断；Addendum 06（§15）把 F3 从 BLOCKED 收窄为 PARTIAL；Addendum 07（§17）完成分页契约独立复签，F3/C7 转 PASS、ACC-001 关闭为非阻断；总体验收仍为不通过（C5/C6/D4 BLOCKED）。
 
 判定依据：
 
-- `通过` 要求 A–G 所有 P0/P1 通过；当前 26 项 PARTIAL、3 项 BLOCKED，不满足。
-- `有条件通过` 仅允许“外部阻断（GitHub Billing）或已登记低风险 P2”；当前阻断是 F3 的剩余分页契约/运行态掩码证据，不属于低风险 P2，故不满足。
-- `不通过` 的核心事实：F3 语义数据服务已接通（source=`semantic@23.1/object-poc-material`），但仍是 limit/maxRows 契约、无 page/pageSize/next cursor，且运行态无第二身份验证字段掩码正反例，F3 只能 PARTIAL。应用中心策略阻断已由 §14 的环境纵切解除（D1/D2/F4 转 PARTIAL，残余 authoring/补偿/AI 版本一致性）；G2 已在 §13 通过专用库验收（9 项 Neo4j 环境用例 skip）；F2 的单类型物化链已单独闭环（§12）。
+- `通过` 要求 A–G 所有 P0/P1 通过；当前 26 PASS / 24 PARTIAL / 3 BLOCKED，C5/C6/D4 仍无法判定通过，不满足。
+- `有条件通过` 仅允许“外部阻断（GitHub Billing）或已登记低风险 P2”；当前无 blocking finding，但 C5/C6/D4 是未验证的 BLOCKED，不是外部 Billing 或已登记低风险 P2，故不满足。
+- `不通过` 的核心事实：F3/C7/ACC-001 已由 §17 独立复签闭环；但 C5（质量规则字段定位）、C6（运算可复现）、D4（AI 异常/密钥/出网）仍为 BLOCKED，按“所有 P0/P1 通过”门槛不能判定通过。F2 单类型、G2 专用库、应用 partner 纵切均已单独复核。
 - 本结论**不是**对本轮修复的否定：本轮修复项均通过独立复核，未发现 mock、越权或数据不一致回归；不通过是因为“全链路验收”本身尚未达到交付门槛。
 
 ## 1. 环境、方法与边界
@@ -38,8 +38,8 @@ STATUS: DONE
 ```
 $ npm run dev:status --silent
 sourceRoot  repo
-currentRevision 6bd85c1dcd5d5c261a9e6dc332f905ff9f7a3d1a
-runningRevision a7ce914e37f57af785ac68e81adb423b8ad5a10a
+currentRevision 4903bde6f530203250c55c9c769d93b35941664b
+runningRevision 4da5141bae97c5b1bf7d60d43af90befee9d9821
 website    http://127.0.0.1:3103/website/
 workbench  http://127.0.0.1:3103/
 api        http://127.0.0.1:3104
@@ -101,7 +101,7 @@ apiRunning      true
 | C4 运行批次/行数/耗时/错误/来源快照 | PARTIAL | operations 有 kind/status/rowCount/problem；无 duration；部分结果标记/来源快照未验证 |
 | C5 质量规则/结果定位到字段 | BLOCKED | `/governance`：`coverage:null, coverageReason:"KERNEL_MODEL_READER_PENDING"` |
 | C6 运算可复现 + 版本感知 | BLOCKED | `/compute/definitions`、`/compute/runs` 均为空 |
-| C7 数据服务分页/上限/越界 422 | PARTIAL | `probe-f3-independent.json`：语义服务 limit=2/1 → 200；limit 0/1001、page/pageSize → 422；缺少 page/pageSize/next 指针，分页口径仍无法按原样验收（ACC-025） |
+| C7 数据服务分页/上限/越界 422 | PASS | §17 独立探针（`4da5141b`）：page1/page2 各 2 行不重不漏；pageSize=20 连续 7 页 135 行/135 唯一；page68 最后 1 行；page69 422 `SERVICE_PAGE_OUT_OF_RANGE`；pageSize=21/1000 422 `SERVICE_PAGE_SIZE_EXCEEDED`；limit+page/limit+pageSize 422；pageOnly/pageSizeOnly/filtered/guards/replay 均符合 |
 | C8 服务字段掩码/对象拒绝/路径检查 | PARTIAL | 未批准 consumer → 403 `CONSUMER_NOT_APPROVED`；未知列 → 422；语义服务字段级 `platformAuthorizer` + hiddenFields 单测证明隐藏列省略；运行态单管理员，掩码正反例仍缺；非输出列过滤预言机缺口 ACC-023 |
 | C9 无 mock、未验证明确标注 | PASS | 空态/`coverageReason`/未接入文案明确，无伪造数据 |
 | C10 原始值/来源/版本/批次保留 | PARTIAL | asset detail/rows 保留 sourceName、revision、rowCount 与原始行；批次/冲突不覆盖未构造 |
@@ -132,7 +132,7 @@ apiRunning      true
 | --- | --- | --- |
 | F1 建模对象+关系→草稿→发布→目录 | PARTIAL | 运行态 34 对象、版本 23.1、编辑器/发布记录可见；未新建对象做端到端写 |
 | F2 来源→映射→同步→事实 | PASS | asset `eab6c3…t.54mp5paZ` 135 行 14 列 → mapping run `669e7554…` check ready/apply committed（receipt `materializeObjects`，summary 135/135/createCount 135）→ `/semantic-data-api/objects?modelId=local-ontology&version=23.1` 200 total=135；范围仅 `object-poc-material` 单类型、relations 0 |
-| F3 数据服务按版本查询事实+权限+分页 | PARTIAL | `probe-f3-independent.json`：语义服务 `32ce328b…` source `{kind:semantic, modelVersion:23.1, typeId:object-poc-material}`；invoke 2 行，evidence digest `03f90059…`；limit 1、filter 4 行；missing model 404、numeric version 422、raw cypher 422、mixed source 422；字段级 authorizer + hiddenFields 单测；**仍缺 page/pageSize/next cursor 与运行态第二身份掩码正反例** |
+| F3 数据服务按版本查询事实+权限+分页 | PASS | §15/§17：语义服务 `32ce328b…` source `{kind:semantic, modelVersion:23.1, typeId:object-poc-material}`；invoke 2 行，evidence digest `03f90059…`；分页契约独立复签 PASS（见 C7）；字段级 `platformAuthorizer` + hiddenFields 单测（`ontology-kernel-platform-service.test.ts:75-83`）；运行态第二身份掩码缺口保留在 C8 PARTIAL |
 | F4 应用/AI 同本体版本、切换一致 | PARTIAL | §14：应用 partner v1.1 executable；v1.0 在 1.1 发布后返回 `APPLICATION_VERSION_STALE`；AI 员工响应无本体版本绑定，未做受控切换演练 |
 | F5 影响分析→发布新版本→旧消费方过渡 | PARTIAL | 影响摘要覆盖 mapping/app/semantic-query；无 data-service 消费者；旧版本过渡未演练 |
 | F6 失败链可见可恢复、无半成功 | PARTIAL | 版本冲突/401/403 可见且结构化；同步失败/权限拒绝/半成功恢复未构造 |
@@ -217,14 +217,16 @@ $ node --test integrations/dsh-workbench/test/*.test.mjs
 580 tests / 579 pass / 1 skip (win32 umask) / 0 fail
 ```
 
-## 5. 阻断项（blocking findings）
+## 5. 阻断项（blocking findings）与已收窄项
 
-| Finding | A–G | 严重度 | 阻断原因 |
+当前 **无 blocking findings**；下表保留本轮已收窄/关闭的两项，便于追溯，均不阻断。
+
+| Finding | A–G | 严重度 | 状态/原因 |
 | --- | --- | --- | --- |
-| ACC-001 F3 语义数据服务已接通，但分页/运行态掩码未闭环 | F3/C7 | P1（PARTIAL，仍 blocking） | 原 raw asset source 已修复为 semantic source；独立 invoke/evidence/负例通过。但服务仅 limit/maxRows，无 page/pageSize/next cursor；运行态单管理员无法构造字段掩码正反例，F3 仍非 PASS |
+| ACC-001 F3 语义数据服务与分页契约 | F3/C7 | P2（PASS，非阻断） | §17 独立复签：语义 source/evidence/负例通过；分页 page/pageSize、pageSize>maxRows、limit+page/pageSize、越界/replay 均符合；原 raw asset 与 limit-only 两个阻断解除 |
 | ACC-003 事实仅物化单类型 | F2/F3/A9 | P1（PARTIAL，非阻断） | F2 单类型链路已闭环（asset 135→mapping 135→objects 135）；但 relations 0、其他 33 类型无实例、source 契约无 batch 字段 |
 
-> 当前实际阻断为 **ACC-001 一项**（§13 已关闭 ACC-004；§14 把 ACC-002 降为 PARTIAL/非阻断）。ACC-002 的原 `APPLICATION_POLICY_UNAVAILABLE` 已由 partner v1.1 环境纵切解除：D1/D2/F4 转 PARTIAL，残余为应用中心 authoring、D2 补偿路径、F4 AI 版本一致性未验证，属覆盖缺口，不再阻断。ACC-001 已从“无服务可测/服务只查 raw asset”收窄为“F3 分页契约与运行态掩码证据未闭环”，仍 blocking，但不再是 raw asset 来源问题；ACC-003 已从“事实未物化”收窄为“单类型 F2 闭环、多类型/关系/批次未闭环”，不再阻断。
+> 当前 **无 blocking findings**。C5/C6/D4 三项仍为 BLOCKED（未验证，不等于代码失败），它们使总体验收不能判“通过”；ACC-002 仍 PARTIAL/非阻断（D1/D2/F4 残余 authoring/补偿/AI 版本一致性）；ACC-003 仍 PARTIAL/非阻断（单类型 F2）。
 
 ## 6. 非阻断风险（P2/P3）
 
@@ -270,10 +272,10 @@ npx tsx --test --test-concurrency=1 tests/api.test.ts tests/ontology-kernel-plat
 npm test --prefix backend (默认环境)             # 546/519 pass/17 fail/10 skip, EXIT 1 (环境门)
 NODE_ENV=test METAONTOOS_TEST_DATABASE_NAME=metaontoos_personal_ai_146ddc8ebf METAONTOOS_ACCEPTANCE_MUTATIONS=true npm test (backend)
                                                   # 574/565 pass/0 fail/9 skip, EXIT 0 (§13 专用库)
-node --test frontend/packages/workbench/tests/*.test.mjs   # 725/725 pass, EXIT 0
+node --test frontend/packages/workbench/tests/*.test.mjs   # 726/726 pass, EXIT 0
 node --test integrations/dsh-workbench/test/*.test.mjs     # 580 tests/579 pass/1 skip, EXIT 0
 npm run build --prefix frontend                   # EXIT 0
-node scripts/quality-gate.mjs                     # 24/24 pass, EXIT 0
+node scripts/quality-gate.mjs                     # 25/25 pass, EXIT 0
 node --test scripts/tests/quality-gate.test.mjs   # 19/19 pass, EXIT 0
 
 # 运行态只读探针（Playwright / fetch）
@@ -301,9 +303,9 @@ gh issue list --state all
 ## 8. 结论与门槛判断
 
 - **本轮修复复核：通过。** `#43/#48/#49/#52/#58/#59` 与 DSH 0.2.3 迁移均有代码、测试、运行态/构建态证据，未发现回归、mock、越权或数据不一致。
-- **A–G 全链路验收：不通过。** 24 PASS / 26 PARTIAL / 3 BLOCKED（C5/C6/D4）/ 0 FAIL；唯一阻断是 ACC-001（F3 残余：limit-only 契约、无 page/pageSize/next cursor，运行态无第二身份字段掩码正反例），不是原 raw asset 来源问题。D1/D2/F4 已由 §14 的 partner v1.1 环境纵切转 PARTIAL，但应用中心 authoring、D2 补偿、F4 AI 版本一致性仍未覆盖；F5 仍缺 data-service 消费者与旧版本过渡演练；C7/C8 因契约/掩码证据不足为 PARTIAL。F2 单类型物化链已闭环（PASS，仅 `object-poc-material`、relations 0）；G2 已在专用库验收通过（§13，9 项 Neo4j skip）。
-- **是否满足“有条件通过”：否。** 条件仅允许外部 Billing 或已登记低风险 P2；当前阻断 F3 是核心能力项，不属于低风险 P2。
-- **建议：** 不要把本轮修复的 PASS 写成“全链路验收通过”；合并前至少需要：（1）为数据服务补 page/pageSize 或 next cursor 契约（或由产品明确接受 limit-only 并据此修订 C7/F3），并在第二身份下补字段掩码正反例；（2）如要提升 D1/D2/F4，补充应用中心 authoring、失败/补偿路径、AI 员工版本绑定与受控切换演练；（3）补齐 G7 的 issue→fix 映射。G2 已在专用库 + mutation opt-in 下通过（9 项 Neo4j 环境用例 skip），不再作为合并前置缺口。
+- **A–G 全链路验收：不通过。** **26 PASS / 24 PARTIAL / 3 BLOCKED（C5/C6/D4）/ 0 FAIL**；无 blocking finding；F3/C7 与 ACC-001 已于 §17 独立复签 PASS。C5/C6/D4 仍为 BLOCKED，故不满足“所有 P0/P1 通过”。D1/D2/F4 仍 PARTIAL（应用 authoring、补偿、AI 版本一致性未覆盖）；F5 缺 data-service 消费者与旧版本过渡演练；C8 的第二身份运行态掩码仍缺。
+- **是否满足“有条件通过”：否。** 当前没有 external Billing 之外的“已登记低风险 P2”作为唯一残留；C5/C6/D4 是未验证的 BLOCKED，不能按低风险 P2 处理。
+- **建议：** 不要把本轮修复的 PASS 写成“全链路验收通过”；合并前至少补 C5/C6/D4 的环境/数据，并把 C8 第二身份掩码、F5 旧版本消费者过渡、G7 issue→fix 映射列为后续门槛。F3/C7/ACC-001 已关闭，可作为 PR #76 的更新依据。
 
 ## 9. 证据文件索引
 
@@ -327,6 +329,7 @@ gh issue list --state all
 - Round5 测试日志：`logs/backend-f3-targeted.log`、`logs/workbench-data-service-catalog.log`、`logs/workbench-all.log`、`logs/quality-gate-f3.log`、`logs/quality-gate-selftest-f3.log`、`logs/backend-typecheck-f3.log`、`logs/workbench-typecheck-f3.log`
 - 03:28 映射物化证据：`addendum-03-28.md`、`fixes/mapping/v231-materialize.json`
 - 测试日志：`logs/backend-targeted.log`、`logs/backend-test.log`、`logs/backend-data-services.log`
+- Round5 F3 分页独立复签：`addendum-07-f3-pagination/report.md`、`probe-pagination-independent.mjs`、`result.json`、`ui-pagination-*.png`、`logs/pagination-probe-4da5141b*.log`、`logs/backend-service-catalog-4da5141b.log`、`logs/workbench-all-4da5141b.log`、`logs/backend-typecheck-4da5141b.log`、`logs/quality-gate-4da5141b.log`
 - 源报告副本：`source/`
 - lead 运行态 smoke：`runtime-smoke/result.json` 与截图（与独立复核一致）
 
@@ -651,3 +654,32 @@ lead 在 `0ff7ce34 feat(data): paginate data service invocations` 补齐 C7/F3 �
 ### 16.3 待独立复签
 
 请独立复核：`0ff7ce34` + `4da5141b` 代码/提交、上述探针结果、C7/F3 口径与 ACC-001 关闭条件；重点覆盖本次新增的 limit+page、pageSize>服务 maxRows 两个拒绝用例；确认后方可更新 PR #76 总体验收结论。
+
+## 17. Addendum 2026-11-26T06:20+08:00 — F3 分页契约独立复签（ACC-001 关闭）
+
+### 17.1 判定
+
+| 项 | 复签前 | 本次 |
+| --- | --- | --- |
+| F3 数据服务按版本查询事实+权限+分页 | PARTIAL | **PASS** |
+| C7 数据服务分页/上限/越界 422 | PARTIAL | **PASS** |
+| ACC-001 | PARTIAL / blocking | **PASS / 非阻断，关闭** |
+| PASS / PARTIAL / BLOCKED / FAIL | 24 / 26 / 3 / 0 | **26 / 24 / 3 / 0** |
+| blocking findings | ACC-001 | **0** |
+| 总体验收 | 不通过 | **不通过**（C5/C6/D4 仍 BLOCKED） |
+
+### 17.2 独立证据
+
+- 运行态：`runningRevision=4da5141bae97c5b1bf7d60d43af90befee9d9821`；`currentRevision=c55f7cfef95eed01b1a2635370926674d564e271`（仅文档差异）；3103/3104 healthy。
+- 代码：`git show 4da5141b` 确认 `backend/src/data/service.ts` 拒绝 `limit` 与 `page`/`pageSize` 任一混用；`backend/src/data/repository.ts` 对显式 `pageSize>service.maxRows` 返回 `SERVICE_PAGE_SIZE_EXCEEDED`，不再 clamp；越界/1000 行扫描窗返回 `SERVICE_PAGE_OUT_OF_RANGE`。
+- 独立探针（consumer `acceptance-round7`，quota 1000）：page1/page2 各 2 行且不重叠；pageSize=20 连续 7 页共 135 行/135 唯一；page68 最后 1 行；page69 422；pageSize=21/1000 422；limit+page/limit+pageSize 422；pageOnly 20 行；pageSizeOnly 2 行；filtered page1/page2 total 4；guards 422；replay 冻结分页；缺模型 404、numeric version 422；service count 2→2。
+- UI：首轮 post-fix 复跑显示“调用页码/调用每页行数”，执行结果“第 1/14 页 · 共 135 行 · 耗时 804 ms”（`ui-pagination-form.png`、`ui-pagination-result.png`）。
+- 测试：`service-catalog.test.ts` 7/7；workbench 726/726；backend typecheck EXIT 0；quality gate 25/25（含 LINT-06）。
+- 配额说明：首轮使用 `local-operator`，累计 114 次成功调用后 429 `QUOTA_EXCEEDED`；改用独立验收 consumer 后全绿。429 是测试量导致的配额耗尽，不是分页回归；第二次 UI 尝试的瞬时 500/契约 0 已记录为本地抖动，不用于判断分页。
+- 证据目录：`addendum-07-f3-pagination/`（`report.md`、`result.json`、`probe-pagination-independent.mjs`、截图、日志）。
+
+### 17.3 边界
+
+- 运行态仍只有单管理员，第二身份字段掩码正反例无法构造；字段授权由 `platform-service.ts:140-190`、`platform-authority.ts:26` 与 `ontology-kernel-platform-service.test.ts:75-83` 证明，保留为 C8 PARTIAL，不阻断 F3。
+- `semanticTable` 固定 1000 行扫描；>1000 对象且带 filter 时 `total` 可能低估，登记为 ACC-029 P2（当前 135 对象不可复现）。
+- C5/C6/D4 仍 BLOCKED；总体验收因此仍为“不通过”，但本轮 F3/C7 修复本身独立复核通过，可作为 PR #76 的更新依据。

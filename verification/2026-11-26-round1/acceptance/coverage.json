@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-11-25T21:56:50.121Z",
-  "commit": "0ff7ce34",
-  "runtimeRevision": "0ff7ce34",
+  "generatedAt": "2026-11-26T06:20:00+08:00",
+  "commit": "c55f7cfef95eed01b1a2635370926674d564e271",
+  "runtimeRevision": "4da5141bae97c5b1bf7d60d43af90befee9d9821",
   "criteria": "verification/2026-11-26-round1/ledger/acceptance-criteria.md (snapshot: criteria-snapshot.md)",
-  "note": "Addendum 06（F3 语义数据服务）后：F3 由 BLOCKED 转 PARTIAL；ACC-001 收窄为 F3 残余（分页契约/运行态掩码），仍 blocking；统计 24/26/3/0。HEAD 6bd85c1d 仅文档提交，产品代码/运行态 a7ce914e。",
+  "note": "Round5 F3 分页独立复签（addendum-07）：F3/C7 PASS，ACC-001 关闭；C5/C6/D4 仍 BLOCKED。",
   "summary": {
     "total": 53,
     "pass": 26,
@@ -226,10 +226,9 @@
       "title": "数据服务分页/上限/越界 422",
       "status": "PASS",
       "evidence": [
-        "probe-f3-semantic-service.mjs（0ff7ce34 + 4da5141b 收紧边界）：page1/page2 各 2 行不重不漏，total=135,totalPages=68；pageSize=1001 / pageSize=21（超过服务 maxRows 20）/ limit+page → 422，page=99999 → 422；语义深页超过 1000 行窗口返回 422 而非静默截断",
-        "data-service/probe-independent.json：asset 服务 d25a8606… limit=10 → 200/3 行；limit=9999 → 422 INVALID_DATA_SERVICE",
-        "backend/tests/{service-catalog,data-services}.test.ts：分页 offset/total、pageSize 上限、越界 422 与 limit/pageSize 互斥",
-        "运行态并发备注：与独立验收探针同时运行时曾出现 `select state ... for share` 瞬时 500 PERSISTENCE_FAILED；停止并发调用后单独重跑 PASS，分页拒绝用例均 422，不归因分页逻辑。"
+        "addendum-07-f3-pagination/result.json（运行态 4da5141b，consumer acceptance-round7）：page1/page2 各 2 行不重叠，total=135,totalPages=68；pageSize=20 连续 7 页 135 行/135 唯一；page68 最后 1 行；page69 → 422 SERVICE_PAGE_OUT_OF_RANGE；pageSize=21/1000 → 422 SERVICE_PAGE_SIZE_EXCEEDED；limit+page 与 limit+pageSize → 422 INVALID_DATA_SERVICE；pageOnly 20 行、pageSizeOnly 2 行、filtered page1/page2 total=4、guards 均 422、replay 冻结分页。",
+        "backend/src/data/service.ts + repository.ts：limit 与 page/pageSize 任一混用 422；显式 pageSize>service.maxRows 422；page 越界 422；offset+pageSize 超过 1000 行扫描窗 422。",
+        "backend/tests/service-catalog.test.ts 7/7；workbench 726/726；quality gate 25/25。"
       ]
     },
     {
@@ -237,9 +236,9 @@
       "title": "服务字段掩码/对象拒绝/路径检查/不泄露存在性",
       "status": "PARTIAL",
       "evidence": [
-        "probe-f3-independent.json：语义服务未批准 consumer → 403 CONSUMER_NOT_APPROVED；未知列 → 422 SERVICE_UNKNOWN_COLUMN",
-        "platform-authority.ts:16-31 + ontology-kernel-platform-service.test.ts:75-83：真实 platformAuthorizer + hiddenFields=['secret']，隐藏列从语义表省略",
-        "运行态单管理员，字段掩码正反例/对象拒绝仍未运行态构造；asset 服务非输出列 column-3 可作 filter（ACC-023）"
+        "data-service/probe-service-independent.json：未批准 consumer → 403 CONSUMER_NOT_APPROVED；未知列 → 422 SERVICE_UNKNOWN_COLUMN。",
+        "platform-authority.ts:16-31 + ontology-kernel-platform-service.test.ts:75-83：真实 platformAuthorizer + hiddenFields=[secret]，隐藏列从语义表省略。",
+        "运行态单管理员，字段掩码正反例/对象拒绝仍未构造；非输出列过滤预言机缺口保留 ACC-023；本轮分页复签不改变该缺口。"
       ]
     },
     {
@@ -375,10 +374,9 @@
       "title": "数据服务按 F1 版本查询 F2 事实+字段权限+分页",
       "status": "PASS",
       "evidence": [
-        "probe-f3-semantic-service.mjs（运行态 4da5141b）：local-ontology@23.1/object-poc-material，service 32ce328b…；page1 pageSize=2 → 200/2 行，total=135,totalPages=68；page2 → 200/2 行且与 page1 集合不相交；filter 名称含“锥” → 1 行；pageSize=1001/pageSize=21/limit+page/page=99999 → 422；含 SERVICE_PAGE_SIZE_EXCEEDED 与 INVALID_DATA_SERVICE；缺模型 404、数字 version 422",
-        "backend/src/ontology-kernel/platform-service.ts:140-190 + platform-authority.ts:26 + ontology-kernel-platform-service.test.ts：字段级授权与隐藏列单测；运行态仅单管理员，第二身份掩码正反例仍未构造",
-        "contracts/data.ts + backend/src/data/{service,repository}.ts + 前端 DataServiceCatalogPanel：page/pageSize 与 limit 互斥、total/totalPages、越界 422；service-catalog 7/7、data-services 一次性库 2/2、workbench 726/726",
-        "运行态并发备注：与独立验收探针同时运行时曾出现 `select state ... for share` 瞬时 500 PERSISTENCE_FAILED；停止并发调用后单独重跑 PASS，分页拒绝用例均 422，不归因分页逻辑。"
+        "addendum-07-f3-pagination/result.json：语义服务 32ce328b… source {kind:semantic,modelVersion:23.1,typeId:object-poc-material}，invoke 2 行，evidence digest 03f90059…；分页 page1/page2 不重不漏、135 行全量扫描、越界/超限/limit 混用均 422；缺模型 404、numeric version 422。",
+        "platform-service.ts:140-190 逐属性 object:read 授权 + platform-authority.ts:26 hiddenFields；ontology-kernel-platform-service.test.ts:75-83 使用真实 platformAuthorizer + hiddenFields=[secret] 断言隐藏列省略。",
+        "contracts/data.ts + DataServiceCatalogPanel：语义来源固定 modelVersion/typeId，分页 page/pageSize 与 limit 互斥；UI 首轮 post-fix 复跑显示“第 1/14 页 · 共 135 行”。运行态第二身份掩码正反例仍无法构造，保留为 C8 PARTIAL。"
       ]
     },
     {
@@ -499,5 +497,6 @@
       ]
     }
   ],
-  "headRevision": "0ff7ce34"
+  "headRevision": "c55f7cfef95eed01b1a2635370926674d564e271",
+  "updatedAt": "2026-11-26T06:20:00+08:00"
 }

@@ -144,5 +144,13 @@
 - 提交 `0ff7ce34 feat(data): paginate data service invocations`：`page/pageSize` 与 `limit` 互斥、`total/totalPages`、越界 422 `SERVICE_PAGE_OUT_OF_RANGE`；metric 禁止显式分页，semantic 1000 行窗口外的深页 422 而非静默截断。
 - 验证：backend typecheck 0；`service-catalog` 7/7；一次性库 `data-services` 2/2；workbench 726/726；frontend build；gate 25/25。
 - 运行态探针 PASS：`local-ontology@23.1/object-poc-material`，page1/page2 各 2 行且不重叠（total 135/totalPages 68），过滤 1 行；pageSize=1001、page=99999 422；缺模型 404；数字 version 422。
-- 候选验收数据：`coverage.json` 更新为 **26 PASS / 24 PARTIAL / 3 BLOCKED / 0 FAIL**，F3/C7 转 PASS、ACC-001 关闭；但仍待 product-acceptance 独立复签，lead 不自行宣告通过。字段权限运行态第二身份掩码正反例仍未构造；C5/C6/D4 仍 BLOCKED。
+- 候选验收数据：`coverage.json` 更新为 **26 PASS / 24 PARTIAL / 3 BLOCKED / 0 FAIL**，F3/C7 转 PASS、ACC-001 关闭；待 product-acceptance 独立复签，lead 未自行宣告通过。字段权限运行态第二身份掩码正反例仍未构造；C5/C6/D4 仍 BLOCKED。
 - 证据：`acceptance/f3-semantic/result.json`、`report.md` §16、`addendum-06-f3/`、`logs/*-f3.log`；提交 `c55f7cfe` 已推送。
+
+### Round 5c 分页边界修复与独立复签（2026-11-26 06:20）
+
+- 独立验收发现并复现两个契约缺口：`limit+page` 未被拒绝；显式 `pageSize=21` 对 `maxRows=20` 被静默 clamp。修复提交 `4da5141b fix(data): reject mixed limit pagination and pageSize above service cap`：`limit` 与 `page`/`pageSize` 任一混用返回 422 `INVALID_DATA_SERVICE`；显式 `pageSize>maxRows` 返回 422 `SERVICE_PAGE_SIZE_EXCEEDED`，不再 clamp。
+- 独立验收使用单独消费方 `acceptance-round7`（quotaPerHour=1000；`local-operator` 仍为 100），在运行态 `4da5141b` 复跑全部用例：page1/page2 各 2 行不重叠；`pageSize=20` 连续 7 页 135 行/135 唯一；page68 最后 1 行；page69 422；pageSize=21/1000 422；limit 混用 422；pageOnly/pageSizeOnly/filtered/guards/replay 均符合；缺模型 404、数字 version 422。
+- 独立复签结论：**F3 PASS、C7 PASS、ACC-001 PASS 并关闭为非阻断**；总统计 **26 PASS / 24 PARTIAL / 3 BLOCKED / 0 FAIL**，blocking findings = 0。新增 ACC-029（>1000 对象且带 filter 时 total 可能低估，P2）；C8 仍 PARTIAL（单管理员，运行态第二身份掩码正反例未构造）。
+- **总体验收仍为“不通过”**：C5（质量规则字段定位）、C6（运算可复现）、D4（AI 异常/密钥/出网）仍 BLOCKED，不满足“所有 P0/P1 通过”。本轮未发现代码回归，不把 BLOCKED 写成 PASS。
+- 证据：`acceptance/addendum-07-f3-pagination/{report.md,result.json,probe-pagination-independent.mjs,ui-pagination-form.png,ui-pagination-result.png,logs/*}`、`acceptance/report.md` §17、`coverage.json`、`findings.json`。文档提交 `c55f7cfe`、`4903bde6` 已推送；PR #76 保持 Draft，不合并 main。
