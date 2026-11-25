@@ -86,6 +86,8 @@ test('real native registry activates a scoped persona, offers a lease and rebuil
    await ctx.plugin(Loader,{baseUrl:new URL('../.local/package.json',import.meta.url).href});
    ctx.loader.builtins.group=Group;
    await ctx.plugin({apply(scope){scope.provide('sessionProjections',{register:()=>{}});}});
+   // 0.2.3 agent-preset-registry also injects 'agents'; this focused registry fixture does not run real Agents.
+   await ctx.plugin({apply(scope){scope.provide('agents',{});}});
    await ctx.plugin(SystemPrompt,{personaPrefix:'Deployment persona'});
    await ctx.plugin(Registry,{default:'standard'});
    const native={id:'standard',plugins:[{id:'persona',name:'@deepseek-ai/dsh-persona',config:{prefix:'Native',includeRuntimeContext:false}},{id:'native',name:'cordis:group',group:true,config:[]}]};

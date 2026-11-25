@@ -9,15 +9,27 @@ import { join, dirname, resolve } from 'node:path';
 let runtime, dualInstallation = false;
 try {
   const require = createRequire(new URL('../.local/package.json', import.meta.url));
-  dualInstallation = require.resolve('@deepseek-ai/dsh-scope') !== createRequire(new URL('../package.json', import.meta.url)).resolve('@deepseek-ai/dsh-scope');
+  // aud-dsh-10: anchor the second installation on the declared @deepseek-ai/dsh package instead of
+  // resolving test-only runtime plugins from the workbench package.json root.
+  const installedRequire = createRequire(createRequire(new URL('../package.json', import.meta.url)).resolve('@deepseek-ai/dsh/package.json'));
+  dualInstallation = require.resolve('@deepseek-ai/dsh-scope') !== installedRequire.resolve('@deepseek-ai/dsh-scope');
   const load = name => import(pathToFileURL(require.resolve(`@deepseek-ai/${name}`)).href);
   const modules = await Promise.all([
     'cordis', 'dsh-scope', 'dsh-agent', 'dsh-session', 'dsh-system-prompt',
     'dsh-tools', 'dsh-llm', 'dsh-session-projection', 'dsh-agent-loop',
     'dsh-subagent', 'dsh-working-directory', 'dsh-session-persistence-jsonl',
-    'dsh-experimental-agent-team', 'dsh-fs-local', 'dsh-client-modules',
+    'dsh-agent-team', 'dsh-fs-local', 'dsh-client-modules', 'dsh-session-query',
   ].map(load));
-  runtime = Object.assign({}, ...modules, { JsonlSessionPersistence: modules[11].default ?? modules[11], LocalFs: modules[13].default });
+  const toolExecutorPlugin = await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-tool-executor-native')).href);
+  const subagentControlPlugin = await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-tool-subagent-control')).href);
+  const ptcExecutorPlugin = await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-tool-executor-ptc')).href);
+  // 0.2.3 SubagentRuntime.listDescendants resolves the session tree through the
+  // optional `sessionQuery` service; direct controls fail without it.
+  const SessionQuery = modules[15].default;
+  runtime = Object.assign({}, ...modules, {
+    JsonlSessionPersistence: modules[11].default ?? modules[11], LocalFs: modules[13].default,
+    toolExecutorPlugin, subagentControlPlugin, ptcExecutorPlugin, SessionQuery,
+  });
 } catch (error) { if (error.code !== 'MODULE_NOT_FOUND') throw error; }
 
 const flags = overrides => ({
@@ -35,15 +47,19 @@ async function fixture(t, { teams = true, engine = runtime, moduleRequire = crea
   ctx.baseUrl = pathToFileURL(moduleRequire.resolve('@deepseek-ai/dsh/package.json')).href;
   const { Loader } = await import(pathToFileURL(moduleRequire.resolve('@deepseek-ai/cordis-plugin-loader')).href);
   await ctx.plugin(Loader, { baseUrl: ctx.baseUrl });
-  for (const plugin of [runtime.AgentRegistry, runtime.SessionStore, runtime.LlmRuntime,
-    runtime.SystemPrompt, runtime.ToolRuntime, runtime.SessionProjectionRegistry,
-    runtime.LocalFs, runtime.WorkingDirectoryService, runtime.SubagentRuntime]) {
+  // 0.2.3: AgentRegistry/SystemPrompt/ToolRuntime inject sessionProjections, so mount the projection registry first.
+  for (const plugin of [runtime.SessionProjectionRegistry, runtime.AgentRegistry, runtime.SessionStore, runtime.LlmRuntime,
+    runtime.SystemPrompt, runtime.ToolRuntime, runtime.toolExecutorPlugin,
+    runtime.LocalFs, runtime.WorkingDirectoryService, runtime.SessionQuery, runtime.SubagentRuntime]) {
     assert.ok(plugin, 'pinned runtime exports each fixture service');
     const fiber = await ctx.plugin(plugin);
     assert.equal(fiber.state, 2, plugin.name);
   }
   await ctx.plugin(runtime.JsonlSessionPersistence, { root: directory });
   await ctx.plugin(runtime.AgentLoop);
+  // 0.2.3 moved the direct Agent controls (list_agents/send_message/wait_agent/
+  // interrupt_agent) into their own plugin; Team policy only masks what exists.
+  await ctx.plugin(runtime.subagentControlPlugin);
   if (teams) await ctx.plugin(runtime.TeamService);
   let id = 0;
   const executions = [];
@@ -71,10 +87,13 @@ async function fixture(t, { teams = true, engine = runtime, moduleRequire = crea
     handles.set(handle.agent, handle);
     return handle.agent;
   };
-  const execute = (agent, name, args = {}) => ctx.tools.execute({
-    callId: `policy-call-${++id}`, name, arguments: args, agent,
-    signal: new AbortController().signal,
-  });
+  const execute = async (agent, name, args = {}) => {
+    const batch = await ctx.tools.execute({
+      agent, calls: [{ id: `policy-call-${++id}`, name, arguments: JSON.stringify(args) }],
+      signal: new AbortController().signal,
+    });
+    return batch.results[0].result;
+  };
   const rebind = (agent, preset) => bindings.get(agent).rebind(preset.key);
   const selected = agent => { ctx.emit('tools/change'); ctx.emit('agent-preset/selected', agent.id, 'fixture-preset'); };
   const select = (agent, preset) => { rebind(agent, preset); selected(agent); };
@@ -88,13 +107,19 @@ test('policy shares the active host Loader scope when two physical dsh installat
   skip: !requireDualRuntime && (!runtime || !dualInstallation) ? 'Requires the setup-installed isolated runtime; CI enforces this after setup.' : false,
 }, async t => {
   assert.ok(runtime, 'install the official isolated runtime before its required verification');
-  const require = createRequire(new URL('../package.json', import.meta.url));
+  const require = createRequire(createRequire(new URL('../package.json', import.meta.url)).resolve('@deepseek-ai/dsh/package.json'));
   const names = ['cordis', 'dsh-scope', 'dsh-agent', 'dsh-session', 'dsh-system-prompt',
     'dsh-tools', 'dsh-llm', 'dsh-session-projection', 'dsh-agent-loop',
     'dsh-subagent', 'dsh-working-directory', 'dsh-session-persistence-jsonl',
-    'dsh-experimental-agent-team', 'dsh-fs-local', 'dsh-client-modules'];
+    'dsh-agent-team', 'dsh-fs-local', 'dsh-client-modules'];
   const modules = await Promise.all(names.map(name => import(pathToFileURL(require.resolve('@deepseek-ai/' + name)).href)));
-  const engine = Object.assign({}, ...modules, { JsonlSessionPersistence: modules[11].default ?? modules[11], LocalFs: modules[13].default });
+  const engineExtras = {
+    toolExecutorPlugin: await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-tool-executor-native')).href),
+    subagentControlPlugin: await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-tool-subagent-control')).href),
+    ptcExecutorPlugin: await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-tool-executor-ptc')).href),
+    SessionQuery: (await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-session-query')).href)).default,
+  };
+  const engine = Object.assign({}, ...modules, { JsonlSessionPersistence: modules[11].default ?? modules[11], LocalFs: modules[13].default, ...engineExtras });
   assert.notEqual(engine.scopeOf, runtime.scopeOf, 'fixture uses two real, independent scope namespaces');
   const f = await fixture(t, { engine, moduleRequire: require });
   assert.equal(typeof f.ctx.get('loader')?.import, 'function');
@@ -106,27 +131,26 @@ test('policy shares the active host Loader scope when two physical dsh installat
   assert.equal((await f.execute(agent, 'write')).isError, true);
   assert.equal(f.policy.inspectPolicy(agent).version, 2);
   assert.equal((await f.execute(agent, 'list_agents')).isError, false);
-  assert.equal(f.ctx.tools.schemas(agent).filter(tool => tool.name === 'spawn_teammate').length, 1);
+  assert.equal(f.ctx.tools.schemas(agent).filter(tool => tool.name === 'team_task_create').length, 1);
   assert.equal((await f.ctx.systemPrompt.assemble({ scope: agent })).sections.filter(section => section.name === 'team:policy').length, 1);
 });
 
 test('selected native Team bundle and managed presets create real Agents without duplicate team policy or tools', { skip: !runtime }, async t => {
   const require = createRequire(new URL('../.local/package.json', import.meta.url));
   const { composeEntries } = await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-app-boot')).href);
-  const { entryListSchema } = await import(pathToFileURL(require.resolve('@deepseek-ai/cordis-plugin-include')).href);
-  const yaml = require('js-yaml');
+  const { parseEntryYaml } = await import(pathToFileURL(require.resolve('@deepseek-ai/cordis-plugin-include')).href);
   const { dshRuntimePatch = () => '' } = await import('../src/dsh-runtime-patch.mjs').catch(() => ({}));
-  const layers = await Promise.all(['dsh-base', 'dsh-web-app', 'dsh-experimental-agent-team-profile'].map(async name =>
-    yaml.load(await readFile(resolve(dirname(require.resolve('@deepseek-ai/' + name)), '../cordis.patch.yml'), 'utf8'), { schema: entryListSchema })));
-  const tree = composeEntries([...layers, yaml.load(dshRuntimePatch(), { schema: entryListSchema }) ?? []]);
+  const layers = await Promise.all(['dsh-base', 'dsh-web-app'].map(async name =>
+    parseEntryYaml(await readFile(resolve(dirname(require.resolve('@deepseek-ai/' + name)), '../cordis.patch.yml'), 'utf8'))));
+  const tree = composeEntries([...layers, parseEntryYaml(dshRuntimePatch()) ?? []]);
   const f = await fixture(t);
   if (tree.find(row => row.id === 'tool-agent-team')?.disabled !== true) {
-    await f.ctx.plugin(await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-experimental-tool-agent-team')).href));
+    await f.ctx.plugin(await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-tool-agent-team')).href));
   }
   const team = await f.preset({ version: 2, flags: flags({ agentTeams: true, subagents: false }), teamEligible: true });
   for (let i = 0; i < 2; i++) {
     const agent = await f.agent(team);
-    assert.equal(f.ctx.tools.schemas(agent).filter(tool => tool.name === 'spawn_teammate').length, 1);
+    assert.equal(f.ctx.tools.schemas(agent).filter(tool => tool.name === 'team_task_create').length, 1);
     assert.equal((await f.execute(agent, 'list_agents')).isError, false);
     const prompt = await f.ctx.systemPrompt.assemble({ scope: agent });
     assert.equal(prompt.sections.filter(section => section.name === 'team:policy').length, 1);
@@ -149,7 +173,10 @@ test('file restrictions target new actual Agents while retaining preset reads an
   assert.equal((await f.execute(newAgent, 'read')).isError, false);
   assert.equal((await f.execute(newAgent, 'read_image')).isError, false);
   assert.equal((await f.execute(newAgent, 'write')).isError, true);
-  assert.deepEqual(f.ctx.tools.schemas(newAgent).map(tool => tool.name).sort(), ['read', 'read_image']);
+  // 0.2.3 mounts the direct Agent controls globally (@deepseek-ai/dsh-tool-subagent-control);
+  // with `subagents: true` and Team mode off they remain allowed for this preset.
+  assert.deepEqual(f.ctx.tools.schemas(newAgent).map(tool => tool.name).sort(),
+    ['interrupt_agent', 'list_agents', 'read', 'read_image', 'send_message', 'wait_agent']);
 });
 
 test('Shell off masks inherited optional terminals per preset generation, including late tools and local execution', { skip: !runtime }, async t => {
@@ -225,21 +252,21 @@ test('official Team plugin installs once per eligible new Agent without startup 
   const minimal = await f.preset({ ...config, teamEligible: false });
   const minimalAgent = await f.agent(minimal);
   const unrelatedAgent = await f.agent(oldPreset);
-  assert.equal(f.ctx.tools.get('spawn_teammate', oldAgent), undefined);
-  assert.equal(f.ctx.tools.get('spawn_teammate', unrelatedAgent), undefined);
-  assert.equal(f.ctx.tools.get('spawn_teammate', minimalAgent), undefined);
+  assert.equal(f.ctx.tools.get('team_task_create', oldAgent), undefined);
+  assert.equal(f.ctx.tools.get('team_task_create', unrelatedAgent), undefined);
+  assert.equal(f.ctx.tools.get('team_task_create', minimalAgent), undefined);
   for (const agent of [firstAgent, secondAgent]) {
-    assert.ok(f.ctx.tools.get('spawn_teammate', agent));
+    assert.ok(f.ctx.tools.get('team_task_create', agent));
     assert.equal(f.ctx.tools.schemas(agent).filter(tool => tool.name === 'list_agents').length, 1);
     const result = await f.execute(agent, 'list_agents');
-    assert.equal(result.isError, false);
-    assert.equal(result.value[0].target, 'lead');
+    assert.equal(result.isError, false, result.error?.message ?? JSON.stringify(result));
+    assert.equal(result.value.agents[0].name, 'lead');
     const prompt = await f.ctx.systemPrompt.assemble({ scope: agent });
     assert.equal(prompt.sections.filter(section => section.name === 'team:policy').length, 1);
   }
   await first.fiber.dispose();
-  assert.equal(f.ctx.tools.get('spawn_teammate', firstAgent), undefined);
-  assert.ok(f.ctx.tools.get('spawn_teammate', secondAgent));
+  assert.equal(f.ctx.tools.get('team_task_create', firstAgent), undefined);
+  assert.ok(f.ctx.tools.get('team_task_create', secondAgent));
 });
 
 test('restored flags affect a new generation, keep old guards, and expose detached exact-version evidence', { skip: !runtime }, async t => {
@@ -265,21 +292,28 @@ test('restored flags affect a new generation, keep old guards, and expose detach
 
 test('PTC Agents hide inherited write and MCP schemas while preserving their run_code transport', { skip: !runtime }, async t => {
   const f = await fixture(t);
+  // 0.2.3 replaced ToolsService.presentAs with mountable tool executors:
+  // @deepseek-ai/dsh-tool-executor-ptc exposes every visible tool only from
+  // inside `run_code`, and renders the single `run_code` schema to the model.
+  f.ctx.provide('ptcRuntime', { language: 'typescript', programFormat: 'function-body' });
   const preset = await f.preset({ flags: flags({ fileEditing: false, mcp: false }) }, ['read', 'write', 'mcp__data__query']);
-  await preset.ctx.plugin({ inject: ['tools'], apply: ctx => { ctx.tools.presentAs('ptc'); } });
+  await preset.ctx.plugin(runtime.ptcExecutorPlugin);
   const agent = await f.agent(preset);
-  assert.deepEqual(f.ctx.tools.schemas(agent).map(tool => tool.name).sort(), ['read', 'run_code']);
-  assert.ok(f.ctx.tools.get('run_code', agent));
+  const assembled = await f.ctx.systemPrompt.assemble({ scope: agent });
+  assert.deepEqual(assembled.tools.map(schema => schema.name), ['run_code']);
   assert.equal(f.ctx.tools.get('write', agent), undefined);
   assert.equal(f.ctx.tools.get('mcp__data__query', agent), undefined);
+  const denied = await f.execute(agent, 'read');
+  assert.equal(denied.isError, true);
+  assert.match(denied.error.message, /only `run_code` is callable directly/);
 });
 
 test('ineligible and disabled Teams reject inherited Team-only tools while preserving allowed direct controls', { skip: !runtime }, async t => {
   const f = await fixture(t);
-  const preset = await f.preset({ flags: flags({ agentTeams: true, subagents: true }), teamEligible: false }, ['spawn_teammate', 'team_task_create', 'list_agents', 'send_message', 'subagent']);
+  const preset = await f.preset({ flags: flags({ agentTeams: true, subagents: true }), teamEligible: false }, ['team_task_create', 'team_task_list', 'list_agents', 'send_message', 'subagent']);
   const agent = await f.agent(preset);
-  assert.equal(f.ctx.tools.get('spawn_teammate', agent), undefined);
   assert.equal(f.ctx.tools.get('team_task_create', agent), undefined);
+  assert.equal(f.ctx.tools.get('team_task_list', agent), undefined);
   assert.equal((await f.execute(agent, 'list_agents')).isError, false);
   assert.equal((await f.execute(agent, 'send_message')).isError, false);
   assert.equal((await f.execute(agent, 'subagent')).isError, false);
@@ -357,22 +391,22 @@ test('blank Agent Team preset rebind removes only its Team tools and supports ra
   assert.equal((await f.execute(agent, 'list_agents')).isError, true, 'current preset guard denies stale own-layer Team tools before selection notification');
   f.selected(agent);
   await settleSelection();
-  assert.equal(f.ctx.tools.get('spawn_teammate', agent), undefined);
+  assert.equal(f.ctx.tools.get('team_task_create', agent), undefined);
   assert.equal(f.ctx.tools.get('list_agents', agent), undefined);
   assert.equal(f.policy.inspectPolicy(agent).version, 4);
-  assert.ok(f.ctx.tools.get('spawn_teammate', other));
+  assert.ok(f.ctx.tools.get('team_task_create', other));
   assert.equal((await f.execute(other, 'list_agents')).isError, false);
   f.select(agent, standard);
   f.select(agent, minimal);
   await settleSelection();
-  assert.equal(f.ctx.tools.get('spawn_teammate', agent), undefined, 'selection cancels a pending per-Agent Team owner');
+  assert.equal(f.ctx.tools.get('team_task_create', agent), undefined, 'selection cancels a pending per-Agent Team owner');
   assert.equal(f.policy.inspectPolicy(agent).version, 4);
   f.select(agent, standard);
   await settleSelection();
   assert.equal((await f.execute(agent, 'list_agents')).isError, false);
   for (let i = 0; i < 3; i++) { f.select(agent, minimal); f.select(agent, standard); }
   await settleSelection();
-  assert.equal(f.ctx.tools.schemas(agent).filter(tool => tool.name === 'spawn_teammate').length, 1);
+  assert.equal(f.ctx.tools.schemas(agent).filter(tool => tool.name === 'team_task_create').length, 1);
   const prompt = await f.ctx.systemPrompt.assemble({ scope: agent });
   assert.equal(prompt.sections.filter(section => section.name === 'team:policy').length, 1);
   assert.equal((await f.execute(agent, 'list_agents')).isError, false);
@@ -389,7 +423,7 @@ test('switching Team to direct controls denies stale Team methods until their Ag
   assert.equal((await f.execute(agent, 'list_agents')).isError, true);
   f.selected(agent);
   await settleSelection();
-  assert.equal(f.ctx.tools.get('spawn_teammate', agent), undefined);
+  assert.equal(f.ctx.tools.get('team_task_create', agent), undefined);
   const listed = await f.execute(agent, 'list_agents');
   assert.equal(listed.isError, false);
   assert.equal(listed.value, 'list_agents:executed');
@@ -405,7 +439,7 @@ test('Team generation selection works in either listener registration order and 
   for (const target of [earlier, later, earlier]) {
     f.select(agent, target);
     await settleSelection();
-    assert.equal(f.ctx.tools.schemas(agent).filter(tool => tool.name === 'spawn_teammate').length, 1);
+    assert.equal(f.ctx.tools.schemas(agent).filter(tool => tool.name === 'team_task_create').length, 1);
     assert.equal((await f.execute(agent, 'list_agents')).isError, false);
     assert.equal(f.policy.inspectPolicy(agent).teamError, undefined);
   }
@@ -440,7 +474,7 @@ test('official client discovery omits the standalone host-only policy package', 
   const ctx = new runtime.Context();
   t.after(() => ctx.fiber.dispose());
   const entry = new URL('../host/feature-policy/index.mjs', import.meta.url).href;
-  const rows = [{ options: { id: 'policy-fixture', name: entry }, fiber: {}, disabled: false, parent: { tree: { ctx: { baseUrl: entry } } } }];
+  const rows = [{ options: { id: 'policy-fixture', name: entry }, fiber: { ctx: { fiber: { state: 0 } } }, disabled: false, parent: { tree: { ctx: { baseUrl: entry } } } }];
   ctx.provide('loader', { entries: () => rows.values() });
   await ctx.plugin(runtime.ClientModuleRegistry);
   assert.deepEqual(ctx.get('clientModules').graph().entries, []);

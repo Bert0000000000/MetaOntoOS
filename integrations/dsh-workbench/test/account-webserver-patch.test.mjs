@@ -22,15 +22,14 @@ test('patch rejects non-file, ambiguous and credential-bearing module locators w
   }
 });
 
-let composeEntries, yaml, entryListSchema, officialLayers;
+let composeEntries, parseEntryYaml, officialLayers;
 try {
   const runtimeRequire = createRequire(new URL('../.local/package.json', import.meta.url));
   ({ composeEntries } = await import(pathToFileURL(runtimeRequire.resolve('@deepseek-ai/dsh-app-boot')).href));
-  ({ entryListSchema } = await import(pathToFileURL(runtimeRequire.resolve('@deepseek-ai/cordis-plugin-include')).href));
-  yaml = runtimeRequire('js-yaml');
+  ({ parseEntryYaml } = await import(pathToFileURL(runtimeRequire.resolve('@deepseek-ai/cordis-plugin-include')).href));
   const layer = async name => {
     const packageDir = resolve(dirname(runtimeRequire.resolve(`@deepseek-ai/${name}`)), '..');
-    return yaml.load(await readFile(resolve(packageDir, 'cordis.patch.yml'), 'utf8'), { schema: entryListSchema });
+    return parseEntryYaml(await readFile(resolve(packageDir, 'cordis.patch.yml'), 'utf8'));
   };
   officialLayers = [await layer('dsh-base'), await layer('dsh-web-app')];
 } catch (error) { if (error.code !== 'MODULE_NOT_FOUND') throw error; }
@@ -47,7 +46,7 @@ test('official composition treats the old id-plus-name replacement as a mismatch
 
 test('generated patch disables the original provider and inserts one guarded provider with the complete official config', { skip: !officialLayers }, () => {
   const official = composeEntries(officialLayers).find(row => row.id === 'webserver');
-  const patch = yaml.load(accountWebserverPatch(adapter), { schema: entryListSchema }) ?? [];
+  const patch = parseEntryYaml(accountWebserverPatch(adapter)) ?? [];
   const warnings = [];
   const tree = composeEntries([...officialLayers, patch], message => warnings.push(message));
   assert.deepEqual(warnings, []);
@@ -63,7 +62,7 @@ test('generated patch disables the original provider and inserts one guarded pro
 test('generated YAML preserves an escaped adapter URL and composes safely with the following launcher patch', { skip: !officialLayers }, () => {
   const localAdapter = pathToFileURL(resolve(fileURLToPath(new URL('../', import.meta.url)), 'fixture #" directory', 'account-webserver.mjs'));
   const joined = accountWebserverPatch(localAdapter) + '- id: web-runtime\n  config:\n    openBrowser: false\n    printUrl: false\n';
-  const patch = yaml.load(joined, { schema: entryListSchema }) ?? [];
+  const patch = parseEntryYaml(joined) ?? [];
   const warnings = [];
   const tree = composeEntries([...officialLayers, patch], message => warnings.push(message));
   assert.deepEqual(warnings, []);

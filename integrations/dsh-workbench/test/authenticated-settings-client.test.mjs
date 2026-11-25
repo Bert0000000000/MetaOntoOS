@@ -65,7 +65,7 @@ export function apply(){}\n`);
   const hostFact = Object.freeze({isLoopback: false});
 
   async function openClient({readOnly = false} = {}) {
-    const profileContext = {name: 'web', dir: profile, patchPath, home: directory, installAnchor: require.resolve('@deepseek-ai/dsh/package.json'), overlays: []};
+    const profileContext = {name: 'web', dir: profile, patchPath, home: directory, installAnchor: require.resolve('@deepseek-ai/dsh/package.json'), overlayPaths: []};
     const host = await boot.boot('authenticated-settings-test', configPath,
       boot.readProfilePatches('dsh', profileContext), ctx => ctx.provide('profileContext', profileContext));
     // Only the Remote wire is controlled. Its endpoint runs the official

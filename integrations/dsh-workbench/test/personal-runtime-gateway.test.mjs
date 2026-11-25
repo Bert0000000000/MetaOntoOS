@@ -6,7 +6,6 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createRequire} from 'node:module';
 import {createRuntimeBroker} from '../src/personal-runtime-broker.mjs';
-import {agentTeamBundle} from '../src/dsh-native-sync.mjs';
 const mod=await import('../src/personal-runtime-gateway.mjs').catch(()=>({}));
 const {WebSocket,WebSocketServer}=createRequire(new URL('../.local/package.json',import.meta.url))('ws');
 
@@ -119,37 +118,18 @@ test('ordinary account manages native Agent settings without platform administra
  f.setRole(true);assert.equal((await call()).status,200);
  f.onPool(()=>f.setRole(false));assert.equal((await call()).status,200);assert.equal(f.hits.native.length,3);assert.deepEqual(f.stops,[]);assert.equal((await f.broker.resolve('metaontoos_session=a')).owner.capability,initial.owner.capability);
 });
-test('official Team switch and shared agentTeams flag are one published value',async t=>{
- const f=await boundaryFixture(t);f.setRole(true);
- f.onNative(async(req,res,raw)=>{
-  if(req.url!=='/api/pluginManager/listBundles'){res.writeHead(200,{'Content-Type':'application/json'});return res.end('{}');}
-  const request=JSON.parse(raw);
-  res.writeHead(200,{'Content-Type':'application/json'});
-  res.end(JSON.stringify({type:'server-response',rpcId:request.rpcId,result:{ok:true,value:[{name:agentTeamBundle,enabled:false},{name:'@deepseek-ai/dsh-experimental-session-search',enabled:false}]}}));
- });
- const call=(method,args)=>fetch(f.origin+'/api/'+method,{method:'POST',headers:{Cookie:'metaontoos_session=a',Origin:f.origin,'Content-Type':'application/json','X-MetaOntoOS-Account-Match':'a'},body:JSON.stringify({type:'client-request',rpcId:'r',method,payload:{args}})});
- const changed=await call('pluginManager/setBundleEnabled',{name:agentTeamBundle,enabled:true});
- assert.equal(changed.status,200);
- const result=await changed.json();
- assert.equal(result.result.ok,true);assert.equal(result.result.value.application,'applied');
- assert.deepEqual(f.dshFeatureWrites.at(-1),{principalId:'a',feature:'agentTeams',enabled:true});
- assert.equal(f.hits.native.some(hit=>hit.url==='/api/pluginManager/setBundleEnabled'),false);
- const listed=await call('pluginManager/listBundles',{});const envelope=await listed.json();
- assert.equal(envelope.result.value.find(item=>item.name===agentTeamBundle).enabled,true);
- assert.equal(envelope.result.value.find(item=>item.name==='@deepseek-ai/dsh-experimental-session-search').enabled,false);
-});
-test('published Team state authenticates to the backend without forwarding host credentials to native plugins',async t=>{
- const f=await boundaryFixture(t,{dshFlags:{agentTeams:true}});let nativeAuthorization;
+test('published shared state authenticates to the backend without forwarding host credentials to native plugins',async t=>{
+ const f=await boundaryFixture(t,{dshFlags:{subagents:false}});let nativeAuthorization;
  f.onNative(async(req,res,raw)=>{
   nativeAuthorization=req.headers.authorization;
   const request=JSON.parse(raw);
   res.writeHead(200,{'Content-Type':'application/json'});
-  res.end(JSON.stringify({type:'server-response',rpcId:request.rpcId,result:{ok:true,value:[{name:agentTeamBundle,enabled:false}]}}));
+  res.end(JSON.stringify({type:'server-response',rpcId:request.rpcId,result:{ok:true,value:[{entryId:'include:subagent',enabled:true}]}}));
  });
- const response=await fetch(f.origin+'/api/pluginManager/listBundles',{method:'POST',headers:{Cookie:'metaontoos_session=a',Origin:f.origin,'Content-Type':'application/json','X-MetaOntoOS-Account-Match':'a'},body:JSON.stringify({type:'client-request',rpcId:'published-team',method:'pluginManager/listBundles',payload:{args:{}}})});
+ const response=await fetch(f.origin+'/api/pluginManager/listPlugins',{method:'POST',headers:{Cookie:'metaontoos_session=a',Origin:f.origin,'Content-Type':'application/json','X-MetaOntoOS-Account-Match':'a'},body:JSON.stringify({type:'client-request',rpcId:'published-subagents',method:'pluginManager/listPlugins',payload:{args:{}}})});
  assert.equal(response.status,200);
  const envelope=await response.json();
- assert.equal(envelope.result.value.find(item=>item.name===agentTeamBundle).enabled,true);
+ assert.equal(envelope.result.value.find(item=>item.entryId==='include:subagent').enabled,false);
  assert.equal(nativeAuthorization,undefined);
  assert.equal(JSON.stringify(envelope).includes('synthetic-business-transport'),false);
 });

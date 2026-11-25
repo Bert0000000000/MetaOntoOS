@@ -1,9 +1,8 @@
-export const agentTeamBundle='@deepseek-ai/dsh-experimental-agent-team-profile';
-
+// 0.2.3 ships the official Agent Team service and UI from dsh-base and
+// dsh-web-app, so no plugin-page bundle switch can express the `agentTeams`
+// flag. Published feature policy still governs the per-Agent Team tools.
 /** Shared capability flags that have a direct official-plugin switch. */
-export const nativeFeatureBindings=Object.freeze(new Map([
-  [agentTeamBundle,'agentTeams'],
-]));
+export const nativeFeatureBindings=Object.freeze(new Map());
 
 /** A few official plugin rows are the same capability switch as a shared flag. */
 export const nativePluginBindings=Object.freeze(new Map([

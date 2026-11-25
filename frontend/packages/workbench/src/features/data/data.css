@@ -500,7 +500,7 @@
 
 .moo-dc-asset-cell { display: flex; align-items: flex-start; gap: 6px; min-width: 0; }
 .moo-dc-star { border: 0; background: transparent; padding: 0 2px; font-size: 16px; line-height: 1.2; color: var(--moo-color-muted, #687182); cursor: pointer; }
-.moo-dc-star[aria-pressed=true] { color: #c9971e; }
+.moo-dc-star[aria-pressed=true] { color: var(--moo-color-warning,#c9971e); }
 .moo-dc-category { margin-left: 6px; font-size: 11px; font-weight: 400; font-style: normal; color: var(--moo-color-muted, #687182); }
 .moo-dc-owner { display: block; margin-top: 2px; font-size: 11px; color: var(--moo-color-muted, #687182); }
 .moo-dc-version-note { margin: 0; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--moo-color-accent, #087ea4) 30%, transparent); border-radius: 9px; background: var(--moo-color-accent-soft, #e6f7ff); font-size: 12px; }

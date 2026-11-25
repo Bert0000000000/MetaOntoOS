@@ -44,7 +44,8 @@ async function scan(t, entries, baseUrl, internal) {
   const ctx = new Context(); t.after(() => ctx.fiber.dispose());
   // Keep host plugins uninstantiated: only the official public discovery service scans
   // these active Loader source facts and real manifests/client snapshots.
-  const rows = entries.map((name, index) => ({ options: { id: `fixture-${index}`, name }, fiber: {}, disabled: false, parent: { tree: { ctx: { baseUrl } } } }));
+  // 0.2.3 SyncedConfigPublisher dereferences entry.fiber.ctx.fiber; state 0 keeps the host uninstantiated.
+  const rows = entries.map((name, index) => ({ options: { id: `fixture-${index}`, name }, fiber: { ctx: { fiber: { state: 0 } } }, disabled: false, parent: { tree: { ctx: { baseUrl } } } }));
   ctx.provide('loader', { entries: () => rows.values(), internal });
   await ctx.plugin(ClientModuleRegistry);
   return ctx.get('clientModules').graph().entries.map(entry => entry.id);

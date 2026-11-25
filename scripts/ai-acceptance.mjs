@@ -110,7 +110,7 @@ try{
   const snapshot=await verifyActiveSnapshot({localRoot:resolve(integration,'.local')});
   const runtimeRequire=createRequire(resolve(integration,'.local/package.json'));
   const {initProfile}=await import(pathToFileURL(runtimeRequire.resolve('@deepseek-ai/dsh-app-boot')).href);
-  initProfile(resolve(home,'profiles/web'),['@deepseek-ai/dsh-base','@deepseek-ai/dsh-web-app','@deepseek-ai/dsh-experimental-agent-team-profile']);
+  initProfile(resolve(home,'profiles/web'),['@deepseek-ai/dsh-base','@deepseek-ai/dsh-web-app']);
   const env={...process.env,METAONTOOS_API_CONFIG:configFile,METAONTOOS_ONTOLOGY_CONFIG:configFile,METAONTOOS_RUNTIME_FILE:runtimeFile,METAONTOOS_PLATFORM_DIR:platformDir,METAONTOOS_PLATFORM_INSTANCE:'true',METAONTOOS_PROTOTYPE_DIGEST:snapshot.digest,METAONTOOS_WEBSITE_ORIGIN:origin,METAONTOOS_ALLOW_PREVIEW:'true',DSH_HOME:home,TSX_TSCONFIG_PATH:resolve(root,'backend/tsconfig.json'),METAONTOOS_AI_OUTPUT:out};
   for(const key of ['METAONTOOS_SUPABASE_URL','METAONTOOS_SUPABASE_PUBLISHABLE_KEY','METAONTOOS_RECOGNITION_ORIGIN','METAONTOOS_RECOGNITION_TOKEN'])delete env[key];
   const apiArgs=['--require',resolve(root,'backend/node_modules/tsx/dist/preflight.cjs'),'--import',pathToFileURL(resolve(root,'backend/node_modules/tsx/dist/loader.mjs')).href,resolve(root,'backend/src/main.ts')];

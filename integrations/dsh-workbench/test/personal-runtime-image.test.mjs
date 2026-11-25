@@ -20,13 +20,13 @@ test('personal runtime keeps complete official account management and rejects ma
  const patch=personalPatch(env.METAONTOOS_PUBLIC_ORIGIN);
  for(const id of ['plugin-manager','tool-plugin-manager','ui-plugin-manager','ui-settings-plugin-inventory','ui-settings-plugins','plugin-inventory','cordis-host-runner','cordis-client-runner','ui-cordis','cordis-inspect-providers','preset-cordis','ui-agent-preset'])assert.doesNotMatch(patch,new RegExp(`id: ${id}\\n  disabled: true`),id);
  for(const id of ['credentials','open-in-app','ui-open-in-app','account-controller'])assert.match(patch,new RegExp(`id: ${id}\\n  disabled: true`),id);
- assert.match(patch,/id: tool-agent-team\n  name: "@deepseek-ai\/dsh-experimental-tool-agent-team"\n  disabled: true/);
+ assert.match(patch,/id: tool-agent-team\n  name: "@deepseek-ai\/dsh-tool-agent-team"\n  disabled: true/);
  assert.doesNotMatch(personalPatch(env.METAONTOOS_PUBLIC_ORIGIN),/selectedDefault: standard/);
  assert.doesNotMatch(patch,/preset-my-agent/);
 });
 try{
- const require=createRequire(new URL('../.local/package.json',import.meta.url)),boot=await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-app-boot')).href);
- official={...boot,yaml:require('js-yaml'),require,installAnchor:require.resolve('@deepseek-ai/dsh/package.json')};
+ const require=createRequire(new URL('../.local/package.json',import.meta.url)),boot=await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-app-boot')).href),bundles=await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-official-bundles')).href);
+ official={...boot,PROFILE_TEMPLATES:bundles.PROFILE_TEMPLATES,yaml:require('js-yaml'),require,installAnchor:require.resolve('@deepseek-ai/dsh/package.json')};
 }catch(error){if(error.code!=='MODULE_NOT_FOUND')throw error;}
 test('native child receives only own HOME/cwd and narrowly allowlisted environment',()=>{
  const env=personalEnvironment({METAONTOOS_ACCOUNT_ID:'account-a',METAONTOOS_WORKSPACE_ID:'workspace-a',METAONTOOS_OWNER_KEY:'owner-key-a',METAONTOOS_BROKER_ORIGIN:'http://broker:3210/private',METAONTOOS_BROKER_CAPABILITY:'own',METAONTOOS_PUBLIC_ORIGIN:'http://127.0.0.1:3103',OPENAI_API_KEY:'host',HOME:'/admin',NODE_OPTIONS:'--inspect',HTTPS_PROXY:'http://secret'});
@@ -58,7 +58,10 @@ test('personal launch overlay permits official default model saves and preserves
  await writeFile(join(bundle,'base.yml'),JSON.stringify([{insert:[{id:'config-editor',name:pathToFileURL(official.require.resolve('@deepseek-ai/dsh-config-editor')).href},{id:'agent-default-model',name:pathToFileURL(official.require.resolve('@deepseek-ai/dsh-agent-default-model')).href,config:{provider:'deepseek-official',model:'shipped-default'}}]}]));
  const patchPath=join(profile,'cordis.patch.yml'),configPath=join(profile,'cordis.yml');await writeFile(patchPath,'[]\n');await writeFile(configPath,'[]\n');
  // These are the launcher's real CLI overlays; unrelated inserted container-only plugins are outside this focused runtime.
- const context=()=>({name:'web',dir:profile,patchPath,home,installAnchor:official.installAnchor,overlays:official.yaml.load(personalPatch('http://127.0.0.1:3103')).filter(row=>!row.insert)});
+ // 0.2.3 readProfilePatches takes overlayPaths (files parsed with !!js support), not pre-parsed overlay rows.
+ const overlayPath=join(directory,'personal.overlay.yml');
+ await writeFile(overlayPath,official.yaml.dump(official.yaml.load(personalPatch('http://127.0.0.1:3103')).filter(row=>!row.insert))+'\n');
+ const context=()=>({name:'web',dir:profile,patchPath,home,installAnchor:official.installAnchor,overlayPaths:[overlayPath]});
  const boot=async()=>{const profileContext=context();return official.boot('personal-default-test',configPath,official.readProfilePatches('dsh',profileContext),ctx=>ctx.provide('profileContext',profileContext));};
  root=await boot();
  for(const selected of [{provider:'recognition-primary',model:'controlled-a-primary'},{provider:'recognition-secondary',model:'controlled-a-secondary'}]){
@@ -88,9 +91,14 @@ test('cold ordinary-account registry retains its own Creator and custom defaults
  await writeFile(join(profile,'package.json'),JSON.stringify({name:'preset-demotion-test',private:true,dsh:{profile:{bundles:['fixture-presets']}}}));
  await writeFile(join(bundle,'package.json'),JSON.stringify({name:'fixture-presets',version:'1.0.0',dsh:{bundle:{patch:'./base.yml'}}}));
  const module=name=>pathToFileURL(official.require.resolve('@deepseek-ai/'+name)).href;
- await writeFile(join(bundle,'base.yml'),JSON.stringify([{insert:[{id:'config-editor',name:module('dsh-config-editor')},{id:'settings',name:module('dsh-settings')},{id:'session-projections',name:module('dsh-session-projection')},{id:'agent-preset-registry',name:module('dsh-agent-preset-registry'),config:{default:'standard'}},...['standard','cordis','custom'].map(id=>({id:'preset-'+id,name:module('dsh-agent-preset'),config:{id,plugins:[]}}))]}]));
+ // 0.2.3 agent-preset-registry injects 'agents'; this focused preset fixture only needs the service to exist.
+ const agentsModule=join(bundle,'agents-fixture.mjs');
+ await writeFile(agentsModule,"export function apply(ctx){ctx.provide('agents',{})}\n");
+ await writeFile(join(bundle,'base.yml'),JSON.stringify([{insert:[{id:'agents-fixture',name:pathToFileURL(agentsModule).href},{id:'config-editor',name:module('dsh-config-editor')},{id:'settings',name:module('dsh-settings')},{id:'session-projections',name:module('dsh-session-projection')},{id:'agent-preset-registry',name:module('dsh-agent-preset-registry'),config:{default:'standard'}},...['standard','cordis','custom'].map(id=>({id:'preset-'+id,name:module('dsh-agent-preset'),config:{id,plugins:[]}}))]}]));
  const patchPath=join(profile,'cordis.patch.yml'),configPath=join(profile,'cordis.yml');await writeFile(configPath,'[]\n');await writeFile(patchPath,'[]\n');
- const boot=async()=>{const profileContext={name:'web',dir:profile,patchPath,home:directory,installAnchor:official.installAnchor,overlays:official.yaml.load(personalPatch('http://127.0.0.1:3103')).filter(row=>!row.insert)};return official.boot('personal-preset-test',configPath,official.readProfilePatches('personal-preset-test',profileContext),ctx=>ctx.provide('profileContext',profileContext));};
+ const overlayPath=join(directory,'personal.overlay.yml');
+ await writeFile(overlayPath,official.yaml.dump(official.yaml.load(personalPatch('http://127.0.0.1:3103')).filter(row=>!row.insert))+'\n');
+ const boot=async()=>{const profileContext={name:'web',dir:profile,patchPath,home:directory,installAnchor:official.installAnchor,overlayPaths:[overlayPath]};return official.boot('personal-preset-test',configPath,official.readProfilePatches('personal-preset-test',profileContext),ctx=>ctx.provide('profileContext',profileContext));};
  for(const selectedDefault of ['cordis','custom']){
   root=await boot();await root.settings.update('agent-preset-registry',{selectedDefault});assert.equal((await root.agentPresets.resolve()).id,selectedDefault);await root.fiber.dispose();root=undefined;
   const saved=await readFile(patchPath,'utf8');root=await boot();assert.equal((await root.agentPresets.resolve()).id,selectedDefault);
@@ -103,6 +111,7 @@ test('curated image selects browser artifacts only and never copies private or v
  for(const path of ['assets/.env','assets/secret.pem','tests/browser.js','orbit/verification/report.json','package.json','README.md','../index.html','assets/../index.html'])assert.equal(approvedPrototypePath(path),false,path);
  for(const path of ['index.html','ai-center.html','assets/ai-center.js','assets/prototype.css','orbit/index.html'])assert.equal(approvedPrototypePath(path),true,path);
  const dockerfile=await readFile(new URL('../personal-runtime/Dockerfile',import.meta.url),'utf8');assert.match(dockerfile,/USER 1000:1000/);assert.doesNotMatch(dockerfile,/COPY \. /);
+ assert.match(dockerfile,/^HEALTHCHECK .*connect\(3080,/m,'Personal runtime must expose a container health check');
  assert.match(dockerfile,/npm install --global pnpm@10\.17\.1/,'Creator needs a pinned package manager installed in the image');
 });
 test('staged client override cannot select backend files or arbitrary host paths',async()=>{

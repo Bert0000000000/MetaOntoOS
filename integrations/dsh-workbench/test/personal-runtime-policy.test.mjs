@@ -27,15 +27,15 @@ test('official plugin-page switches address live entry ids and supported bundles
   assert.equal(permit('pluginManager/setPluginEnabled',{args:{id,enabled:true}},admin),true,id);
   assert.equal(permit('pluginManager/setPluginEnabled',{args:{id,enabled:false}},admin),true,id);
  }
- for(const name of ['@deepseek-ai/dsh-experimental-agent-team-profile','@deepseek-ai/dsh-experimental-session-search','@deepseek-ai/dsh-experimental-terminal-bundle','@deepseek-ai/dsh-experimental-tool-worktree','@deepseek-ai/dsh-experimental-cot-translation-bundle','@deepseek-ai/dsh-subagent-claude-code','@deepseek-ai/dsh-subagent-codex']){
+ for(const name of ['@deepseek-ai/dsh-experimental-inspector-profile','@deepseek-ai/dsh-experimental-session-search','@deepseek-ai/dsh-experimental-terminal-bundle','@deepseek-ai/dsh-experimental-tool-worktree','@deepseek-ai/dsh-experimental-cot-translation-bundle','@deepseek-ai/dsh-subagent-claude-code','@deepseek-ai/dsh-subagent-codex']){
   assert.equal(permit('pluginManager/setBundleEnabled',{args:{name,enabled:true}},admin),true,name);
   assert.equal(permit('pluginManager/setBundleEnabled',{args:{name,enabled:false}},admin),true,name);
  }
  assert.equal(permit('pluginManager/setBundleEnabled',{args:{name:'@deepseek-ai/dsh-base',enabled:false}},admin),false);
- assert.equal(permit('pluginManager/setBundleEnabled',{args:{name:'@deepseek-ai/dsh-experimental-agent-team-profile',enabled:true,extra:1}},admin),false);
- assert.equal(permit('pluginManager/setBundleEnabled',{args:{name:'@deepseek-ai/dsh-experimental-agent-team-profile',enabled:'yes'}},admin),false);
- assert.equal(permit('pluginManager/setBundleEnabled',{args:{name:'@deepseek-ai/dsh-experimental-agent-team-profile',enabled:true}},{administration:false}),false);
- assert.equal(permit('pluginManager/removeBundle',{args:{name:'@deepseek-ai/dsh-experimental-agent-team-profile'}},admin),false);
+ assert.equal(permit('pluginManager/setBundleEnabled',{args:{name:'@deepseek-ai/dsh-experimental-inspector-profile',enabled:true,extra:1}},admin),false);
+ assert.equal(permit('pluginManager/setBundleEnabled',{args:{name:'@deepseek-ai/dsh-experimental-inspector-profile',enabled:'yes'}},admin),false);
+ assert.equal(permit('pluginManager/setBundleEnabled',{args:{name:'@deepseek-ai/dsh-experimental-inspector-profile',enabled:true}},{administration:false}),false);
+ assert.equal(permit('pluginManager/removeBundle',{args:{name:'@deepseek-ai/dsh-experimental-inspector-profile'}},admin),false);
 });
 
 test('official cot-translation client mounts only its own read and translate methods',()=>{

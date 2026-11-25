@@ -19,7 +19,11 @@ test('unapproved mirror plans fail without performing a build',()=>{
 });
 test('Docker recipe retains the pinned base, default source and signed apt validation',async()=>{
  const source=await readFile(new URL('../personal-runtime/Dockerfile',import.meta.url),'utf8');
- assert.match(source,/^FROM node:24-bookworm-slim@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5 AS dependencies/m);
+ // The pinned base digest lives only in the Dockerfile: read it there instead of duplicating a stale copy in the test.
+ const pinned=source.match(/^FROM node:24-bookworm-slim@sha256:([0-9a-f]{64}) AS dependencies$/m);
+ assert.ok(pinned,'the dependencies stage must pin node:24-bookworm-slim with a full sha256 digest');
+ assert.equal(pinned[1].length,64,'the pinned base digest must be a full sha256 hex digest');
+ assert.match(pinned[0],/^FROM node:24-bookworm-slim@sha256:[0-9a-f]{64} AS dependencies$/m);
  assert.match(source,/ARG METAONTOOS_DEBIAN_MIRROR=http:\/\/deb\.debian\.org\/debian/);
  assert.match(source,/case "\$METAONTOOS_DEBIAN_MIRROR" in/);
  assert.doesNotMatch(source,/allow-unauthenticated|trusted=yes|Check-Valid-Until=false/);

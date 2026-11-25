@@ -59,7 +59,7 @@ export async function apply(ctx, config) {
   const flags = Object.freeze({ ...config.flags });
   const teamEnabled = flags.agentTeams && config.teamEligible;
   if (teamEnabled && !ctx.get('agentTeams')) throw new Error('Team policy requires the official agentTeams manager');
-  const officialTeam = teamEnabled ? await runtimeLoad('@deepseek-ai/dsh-experimental-tool-agent-team') : null;
+  const officialTeam = teamEnabled ? await runtimeLoad('@deepseek-ai/dsh-tool-agent-team') : null;
   let employeeTeam = null;
   if (teamEnabled) {
     const subagents = ctx.get('subagents');
