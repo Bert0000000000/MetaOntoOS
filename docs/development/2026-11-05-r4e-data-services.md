@@ -102,3 +102,13 @@
 - 调用结果冻结在 `evidence.result`（≤1 MiB），因此重放不需要重新读取来源；这也意味着结果正文会随调用记录保留在数据库中，列表接口不返回该正文。
 - 指标来源的契约列以度量/维度标识表示，过滤仍引用指标声明的来源列；计算来源只能固定当前修订（计算定义没有历史版本）。
 - 一次调用在请求内同步执行，受来源 20,000 行上限约束；10 万级数据量耗时未实测；harness 与固定实例环境存在差异。
+
+## 7 语义对象来源（F3，2026-11-26）
+
+- 新增 `semantic` 来源：`{"kind":"semantic","id":"<modelId>","modelVersion":"23.1","typeId":"object-poc-material"}`。`modelVersion` 是已发布本体版本字符串，`typeId` 是该版本的对象类型；不复用 metric/compute 的数值 `version`，避免改变既有契约语义。
+- 解析严格拒绝 `semantic` 携带 `version`（包括 `null`），也拒绝非 semantic 来源携带 `modelVersion`/`typeId`；未知键仍为 `422 INVALID_DATA_SERVICE`。
+- 执行经 `PlatformKernelService.semanticTable`：单次 authorization lease 内读取已发布模型；每个属性单独经 `object:read` 字段授权，hidden 属性**整列省略**，不返回空值占位；固定 `objectId`、`revision` 两列。
+- 有界：行数 1–1000，结果 2 MiB 上限（`413 SEMANTIC_RESPONSE_TOO_LARGE`），读取期间 dataRevision 变化返回 `409 SEMANTIC_REVISION_CHANGED`；不提供任意 Cypher/SQL。
+- 调用证据 `source` 增加可选 `modelVersion`/`typeId`；来源 digest 绑定 `model.digest`、`typeId` 与 `dataRevision`，同一服务不会把不同数据修订的响应混为同一来源。
+- 工作台来源类型增加“语义对象”，版本选项来自 semantic catalog（如 `local-ontology · 23.1`），对象类型来自所选版本的 `objectTypes`，输出列从该类型首个对象推导；空对象类型不会伪造列。
+- 已验证：`local-ontology@23.1` 的 `object-poc-material` 返回 2 行，`limit=1` 返回 1 行，缺失模型 404、数字版本 422；字段权限由 `semanticTable` 单测覆盖，但尚未用带 masked principal 的运行态账号演示。
