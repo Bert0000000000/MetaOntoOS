@@ -111,6 +111,7 @@
 - 限制：这是本地专用库验收，不是远程 CI；远程 CI 仍受 GitHub Billing/spending limit 启动前失败。
 - 已新增 GitHub #77（F3：数据服务不能按本体版本消费事实）与 #78（ACC-002：应用中心缺 action.execution/线性 flow/identity runtime/对象发布）。
 - 剩余阻断：ACC-002 与 F3；两者均为产品纵切，不是单点配置/小修可解。
+- 证据提交 `e2ac63f9` 已推送；PR #76 body 已更新为 24/22/7，并追加 Round 3 评论 `7173630237`，保持 Draft。
 
 ## 决策日志
 
