@@ -64,6 +64,8 @@ test('a document is chunked once, searchable immediately, listed and write-prote
  try{
   const body={title:'采购制度',content:'采购审批流程。\n\n金额阈值与复核要求。',sourceKind:'manual'};
   const first=await call('POST','/api/knowledge/documents',body);assert.equal(first.statusCode,200,first.body);
+  const corrupted=await call('POST','/api/knowledge/documents',{...body,title:'采购制度\ufffd',content:'采购审批流程。\ufffd'});
+  assert.equal(corrupted.statusCode,422,corrupted.body);assert.equal(corrupted.json().code,'INVALID_ENCODING');
   const created=first.json();assert.equal(created.reused,false);assert.equal(created.document.chunkCount,2);
   const again=await call('POST','/api/knowledge/documents',body);assert.equal(again.json().reused,true);assert.equal(again.json().document.id,created.document.id,'identical content must not create a second document');
   const hits=await call('POST','/api/knowledge/search',{query:'审批'});assert.ok(hits.json().items.some((item:any)=>item.documentId===created.document.id),'ingested chunks must be searchable immediately');

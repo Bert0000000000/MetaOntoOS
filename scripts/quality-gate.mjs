@@ -21,6 +21,7 @@
  *   DA-03 幂等写入（on conflict + OPERATION_CONFLICT）
  *   DA-04 完整性错误码（DATA_RUN_UNAVAILABLE / DATA_INCOMPLETE）
  *   DA-05 通道 env fail-closed
+ *   LINT-01..05 本轮审核缺陷的防复发锚点（KB 编码、缺失版本 404、安全头、编辑器返回、AI 员工白名单）
  *   REL-01 Conventional Commits
  *   REL-02 CI 门禁自检（ci.yml 结构、聚合 needs、§5 六命令；部署流程 ci_gate）
  *   REL-03 实现改动未伴随文档更新（警告级）
@@ -499,6 +500,38 @@ export const ANCHOR_CHECKS = [
   {id: 'DA-05b', name: '通道 fail-closed（registration）', file: 'backend/src/data/kernel-first-registration.ts', anchors: ['channel configuration invalid.']},
 ];
 
+/** 本轮审核发现并修复的缺陷，用锚点门禁防止实现被悄悄删回。 */
+export const LINT_RULES = [
+  {id: 'LINT-01', name: '知识库拒绝无法解码字符', file: 'backend/src/knowledge/repository.ts', anchors: ["'\\uFFFD'", "'INVALID_ENCODING'"]},
+  {id: 'LINT-02', name: '缺失本体版本必须 404', file: 'backend/src/ontology-kernel/controller.ts', anchors: ['value===null', "'MODEL_NOT_FOUND'"]},
+  {id: 'LINT-03', name: 'API 安全响应头', file: 'backend/src/app.ts', anchors: ["reply.header('X-Content-Type-Options','nosniff')", "reply.header('Cache-Control','no-store')"]},
+  {id: 'LINT-04a', name: '本体编辑器关闭语义', file: 'frontend/packages/workbench/src/features/ontology/kernel/workspace-state.ts', anchors: ['closeEditor()']},
+  {id: 'LINT-04b', name: '本体工作台返回按钮', file: 'frontend/packages/workbench/src/features/ontology/kernel/workbench/OntologyWorkbenchEditor.tsx', anchors: ['返回本体列表', 'session.closeEditor()']},
+  {id: 'LINT-05', name: 'AI 员工宿主白名单', file: 'integrations/dsh-workbench/src/ai-api-host.mjs', anchors: ["/^\\/employees$/"]},
+];
+
+function checkLINT(changed) {
+  const results = [];
+  for (const {id, name, file, anchors} of LINT_RULES) {
+    if (!changed.some((c) => c.path === file)) {
+      results.push({id, name, status: 'pass', detail: `未修改 ${file}`});
+      continue;
+    }
+    if (!existsSync(REPO(file))) {
+      results.push({id, name, status: 'fail', detail: `${file} 不存在（锚点路径登记错误）`});
+      continue;
+    }
+    const content = stripComments(readFileSync(REPO(file), 'utf8'));
+    const missing = anchors.filter((a) => !content.includes(a));
+    if (missing.length) {
+      results.push({id, name, status: 'fail', detail: `${file} 锚点缺失：${missing.join('、')}`});
+    } else {
+      results.push({id, name, status: 'pass', detail: `${file} 锚点均在位`});
+    }
+  }
+  return results;
+}
+
 function checkDA(base, changed) {
   const results = [];
   for (const {id, name, file, anchors} of ANCHOR_CHECKS) {
@@ -637,6 +670,7 @@ export function runChecks() {
     checkNET04(base, changed),
     checkNET05(base, changed),
     ...checkDA(base, changed),
+    ...checkLINT(changed),
     checkREL01(base),
     checkREL02(),
     checkREL03(changed),

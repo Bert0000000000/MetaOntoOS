@@ -373,6 +373,11 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     done();
   }) as any);
   app.getHttpAdapter().getInstance().addHook('onSend',(request:any,reply:any,payload:any,done:any)=>{
+    // The host proxy already sets these on every proxied response. The direct 3104 listener must
+    // match that boundary for 401/404/health too, otherwise a browser can sniff an error body or
+    // cache a rejected response differently depending on which port it reached.
+    reply.header('X-Content-Type-Options','nosniff');
+    reply.header('Cache-Control','no-store');
     if(request.url.startsWith('/api/data/semantic/')||request.url.startsWith('/api/ontology/kernel/'))reply.header('X-MetaOntoOS-Api-Version','1');
     done(null,payload);
   });

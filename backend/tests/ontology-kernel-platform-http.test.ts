@@ -30,6 +30,11 @@ test('semantic protocol rejects identity headers, extra and duplicate parameters
  assert.equal(api.publicSemanticId('产品:甲'),'产品:甲');
  assert.equal(api.publicSemanticId('😀'.repeat(64)),'😀'.repeat(64));assert.throws(()=>api.publicSemanticId('😀'.repeat(128)),{status:422});
 });
+test('missing model version maps a null service read to the documented 404',async()=>{
+ const {OntologyKernelController}=api.semanticControllers({model:async()=>null});
+ const controller=new OntologyKernelController();
+ await assert.rejects(()=>controller.model({url:'/api/ontology/kernel/models/m/versions/999',headers:{}},'m','999'),(error:any)=>error.status===404&&error.code==='MODEL_NOT_FOUND');
+});
 test('public command envelope disallows caller scope and applies public identity/digest bounds',()=>{
  assert.equal(typeof api.semanticCommand,'function');
  const command={operationId:'save',expectedRevision:0,kind:'saveModel',payload:{modelId:'m',version:'1',objectTypes:[],relationTypes:[]}};

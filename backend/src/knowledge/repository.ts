@@ -36,6 +36,9 @@ export const KNOWLEDGE_MAX_CHUNKS = 2000;
 const isRecord=(value:unknown):value is Record<string,unknown>=>!!value&&typeof value==='object'&&!Array.isArray(value);
 const text=(value:unknown,label:string,min:number,max:number):string=>{
   if(typeof value!=='string'||value.length<min||value.length>max||value.includes('\u0000'))throw new DomainError(`${label}格式无效。`,422,'INVALID_DOCUMENT');
+  // U+FFFD means an earlier decoder already lost the original bytes. Accepting it would make
+  // the corruption permanent and silently break retrieval, so reject the write at the boundary.
+  if(value.includes('\uFFFD'))throw new DomainError(`${label}包含无法解码的字符，请以 UTF-8 重新导出后入库。`,422,'INVALID_ENCODING');
   return value;
 };
 const pageInput=(value:unknown):{page:number;pageSize:number}=>{

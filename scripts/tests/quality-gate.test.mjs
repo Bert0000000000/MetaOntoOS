@@ -21,6 +21,7 @@ import {
   manifestCheck,
   analyzeCiYaml,
   ANCHOR_CHECKS,
+  LINT_RULES,
 } from '../quality-gate.mjs';
 
 test('Conventional Commits 正则接受规范提交', () => {
@@ -155,6 +156,13 @@ export class OpsController {
 test('ANCHOR_CHECKS 登记的文件全部存在（防死检查）', () => {
   const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
   for (const {id, file} of ANCHOR_CHECKS) {
+    assert.equal(existsSync(join(root, ...file.split('/'))), true, `${id} 锚点文件不存在：${file}`);
+  }
+});
+
+test('LINT_RULES 登记的文件全部存在（防死检查）', () => {
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+  for (const {id, file} of LINT_RULES) {
     assert.equal(existsSync(join(root, ...file.split('/'))), true, `${id} 锚点文件不存在：${file}`);
   }
 });

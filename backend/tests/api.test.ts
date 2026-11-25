@@ -20,8 +20,13 @@ test('protected Nest/Fastify API validates bodies, errors, workflow and persiste
   const app=await createApp(config),server=app.getHttpAdapter().getInstance();
   const request=async(method:'GET'|'PUT'|'POST',path:string,payload?:Record<string,unknown>,authorized=true)=>server.inject({method,url:`/api/ontology${path}`,payload,headers:authorized?{authorization:`Bearer ${config.apiToken}`}:{}});
   try {
-    assert.equal((await request('GET','/model',undefined,false)).statusCode,401);
-    assert.equal((await server.inject({method:'GET',url:'/health'})).statusCode,200);
+    const unauthorized=await request('GET','/model',undefined,false);assert.equal(unauthorized.statusCode,401);
+    // The direct 3104 listener must carry the same safety headers as the 3103 host proxy.
+    assert.equal(unauthorized.headers['x-content-type-options'],'nosniff');
+    assert.equal(unauthorized.headers['cache-control'],'no-store');
+    const health=await server.inject({method:'GET',url:'/health'});assert.equal(health.statusCode,200);
+    assert.equal(health.headers['x-content-type-options'],'nosniff');
+    assert.equal(health.headers['cache-control'],'no-store');
     assert.equal((await server.inject({method:'GET',url:'/metrics'})).statusCode,401);
     const metrics=await server.inject({method:'GET',url:'/metrics',headers:{authorization:`Bearer ${config.apiToken}`}});
     assert.equal(metrics.statusCode,200);assert.match(String(metrics.headers['content-type']),/text\/plain/);assert.match(metrics.body,/metaontoos_http_requests_total/);

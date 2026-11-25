@@ -109,6 +109,17 @@ export class ModelWorkspaceSession {
   await this.performNavigation(intent);
  }
  async open(key:ModelKey,revision?:number){await this.navigate({kind:'open',key:clone(key),...(revision===undefined?{}:{revision})});}
+ /**
+  * Leave the workbench and show the ontology list again. Dirty drafts and unreconciled
+  * operations stay where they are: the user gets a readable notice instead of losing input.
+  */
+ closeEditor(){
+  if(this.disposed)return;
+  if(this.snapshot.pending){this.set({notice:'原操作尚未核对完成，请先核对操作或恢复已提交读回。'});return;}
+  if(this.dirty){this.set({notice:'当前本体有未保存修改。请先保存草稿，再返回本体列表。'});return;}
+  this.cancelRead();
+  this.set({editor:undefined,check:undefined,navigation:undefined,error:undefined,notice:undefined});
+ }
  /** Start a new ontology (not a version); the version page collects the ontology identifier. */
  create(){void this.navigate({kind:'create',model:emptyModel(),key:{modelId:'',version:'1'}});}
  /**
