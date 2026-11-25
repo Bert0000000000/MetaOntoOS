@@ -1,0 +1,469 @@
+{
+  "verdict": true,
+  "checks": {
+    "okCompleted": true,
+    "rateCode": true,
+    "failCode": true,
+    "timeoutCode": true,
+    "originRejected": true,
+    "noSecretLeak": true,
+    "providerSawOnlyApprovedCalls": true
+  },
+  "results": [
+    {
+      "name": "ok",
+      "id": "17ba59bc-aa09-4166-8cc9-6149bef93b61",
+      "callId": "5a388d8d-e2af-47ad-af83-d1d39a75249f",
+      "status": "succeeded",
+      "errorCode": null,
+      "error": null,
+      "output": "OK",
+      "secretLeaked": false,
+      "raw": {
+        "id": "5a388d8d-e2af-47ad-af83-d1d39a75249f",
+        "kind": "check",
+        "output": "OK",
+        "status": "succeeded",
+        "actorId": "local-operator",
+        "attempts": [
+          {
+            "state": "succeeded",
+            "usage": {
+              "inputTokens": 1,
+              "outputTokens": 1
+            },
+            "number": 1,
+            "snapshot": {
+              "config": {
+                "mode": "internal",
+                "backup": null,
+                "modelId": "d4-fixture",
+                "retries": 0,
+                "endpoint": "http://127.0.0.1:3138/v1",
+                "protocol": "openai-completions",
+                "taskTypes": [
+                  "conversation"
+                ],
+                "timeoutMs": 1200,
+                "parameters": {},
+                "allowBackup": false,
+                "description": "",
+                "capabilities": [
+                  "text"
+                ],
+                "contextLimit": 8192,
+                "credentialRef": "223313eb-0f67-4b9e-88eb-ba07e6eee14c",
+                "maxOutputTokens": 64
+              },
+              "selection": {
+                "kind": "version",
+                "version": 1,
+                "revision": 1
+              },
+              "resourceId": "17ba59bc-aa09-4166-8cc9-6149bef93b61"
+            },
+            "errorCode": null,
+            "requestId": null,
+            "startedAt": "2026-11-25T23:09:53.185Z",
+            "finishedAt": "2026-11-25T23:09:53.254Z",
+            "credentialVersion": 1
+          }
+        ],
+        "snapshot": {
+          "config": {
+            "mode": "internal",
+            "backup": null,
+            "modelId": "d4-fixture",
+            "retries": 0,
+            "endpoint": "http://127.0.0.1:3138/v1",
+            "protocol": "openai-completions",
+            "taskTypes": [
+              "conversation"
+            ],
+            "timeoutMs": 1200,
+            "parameters": {},
+            "allowBackup": false,
+            "description": "",
+            "capabilities": [
+              "text"
+            ],
+            "contextLimit": 8192,
+            "credentialRef": "223313eb-0f67-4b9e-88eb-ba07e6eee14c",
+            "maxOutputTokens": 64
+          },
+          "selection": {
+            "kind": "version",
+            "version": 1,
+            "revision": 1
+          },
+          "resourceId": "17ba59bc-aa09-4166-8cc9-6149bef93b61"
+        },
+        "createdAt": "2026-11-25T23:09:52.310Z",
+        "errorCode": null,
+        "finishedAt": "2026-11-25T23:09:53.254Z",
+        "leaseUntil": "2026-11-25T23:10:04.385Z",
+        "resourceId": "17ba59bc-aa09-4166-8cc9-6149bef93b61",
+        "stateVersion": 3
+      }
+    },
+    {
+      "name": "rate",
+      "id": "be91ddb3-9332-42c2-82b3-b86e8138f5f3",
+      "callId": "76d8351c-c3f5-48b5-8d0a-3b3200c942c5",
+      "status": "failed",
+      "errorCode": "PROVIDER_RATE_LIMITED",
+      "error": null,
+      "output": null,
+      "secretLeaked": false,
+      "raw": {
+        "id": "76d8351c-c3f5-48b5-8d0a-3b3200c942c5",
+        "kind": "check",
+        "output": null,
+        "status": "failed",
+        "actorId": "local-operator",
+        "attempts": [
+          {
+            "state": "failed",
+            "usage": null,
+            "number": 1,
+            "snapshot": {
+              "config": {
+                "mode": "internal",
+                "backup": null,
+                "modelId": "d4-fixture",
+                "retries": 0,
+                "endpoint": "http://127.0.0.1:3138/v1",
+                "protocol": "openai-completions",
+                "taskTypes": [
+                  "conversation"
+                ],
+                "timeoutMs": 1200,
+                "parameters": {},
+                "allowBackup": false,
+                "description": "",
+                "capabilities": [
+                  "text"
+                ],
+                "contextLimit": 8192,
+                "credentialRef": "223313eb-0f67-4b9e-88eb-ba07e6eee14c",
+                "maxOutputTokens": 64
+              },
+              "selection": {
+                "kind": "version",
+                "version": 1,
+                "revision": 1
+              },
+              "resourceId": "be91ddb3-9332-42c2-82b3-b86e8138f5f3"
+            },
+            "errorCode": "PROVIDER_RATE_LIMITED",
+            "requestId": null,
+            "startedAt": "2026-11-25T23:10:13.267Z",
+            "finishedAt": "2026-11-25T23:10:13.402Z",
+            "credentialVersion": 1
+          }
+        ],
+        "snapshot": {
+          "config": {
+            "mode": "internal",
+            "backup": null,
+            "modelId": "d4-fixture",
+            "retries": 0,
+            "endpoint": "http://127.0.0.1:3138/v1",
+            "protocol": "openai-completions",
+            "taskTypes": [
+              "conversation"
+            ],
+            "timeoutMs": 1200,
+            "parameters": {},
+            "allowBackup": false,
+            "description": "",
+            "capabilities": [
+              "text"
+            ],
+            "contextLimit": 8192,
+            "credentialRef": "223313eb-0f67-4b9e-88eb-ba07e6eee14c",
+            "maxOutputTokens": 64
+          },
+          "selection": {
+            "kind": "version",
+            "version": 1,
+            "revision": 1
+          },
+          "resourceId": "be91ddb3-9332-42c2-82b3-b86e8138f5f3"
+        },
+        "createdAt": "2026-11-25T23:10:13.056Z",
+        "errorCode": "PROVIDER_RATE_LIMITED",
+        "finishedAt": "2026-11-25T23:10:13.402Z",
+        "leaseUntil": "2026-11-25T23:10:24.467Z",
+        "resourceId": "be91ddb3-9332-42c2-82b3-b86e8138f5f3",
+        "stateVersion": 3
+      }
+    },
+    {
+      "name": "fail",
+      "id": "c09883a4-6781-44c4-bc90-859d206faf0b",
+      "callId": "7f644775-12b0-4a44-84b6-16e0e8262fdf",
+      "status": "failed",
+      "errorCode": "PROVIDER_UNAVAILABLE",
+      "error": null,
+      "output": null,
+      "secretLeaked": false,
+      "raw": {
+        "id": "7f644775-12b0-4a44-84b6-16e0e8262fdf",
+        "kind": "check",
+        "output": null,
+        "status": "failed",
+        "actorId": "local-operator",
+        "attempts": [
+          {
+            "state": "failed",
+            "usage": null,
+            "number": 1,
+            "snapshot": {
+              "config": {
+                "mode": "internal",
+                "backup": null,
+                "modelId": "d4-fixture",
+                "retries": 0,
+                "endpoint": "http://127.0.0.1:3138/v1",
+                "protocol": "openai-completions",
+                "taskTypes": [
+                  "conversation"
+                ],
+                "timeoutMs": 1200,
+                "parameters": {},
+                "allowBackup": false,
+                "description": "",
+                "capabilities": [
+                  "text"
+                ],
+                "contextLimit": 8192,
+                "credentialRef": "223313eb-0f67-4b9e-88eb-ba07e6eee14c",
+                "maxOutputTokens": 64
+              },
+              "selection": {
+                "kind": "version",
+                "version": 1,
+                "revision": 1
+              },
+              "resourceId": "c09883a4-6781-44c4-bc90-859d206faf0b"
+            },
+            "errorCode": "PROVIDER_UNAVAILABLE",
+            "requestId": null,
+            "startedAt": "2026-11-25T23:10:14.482Z",
+            "finishedAt": "2026-11-25T23:10:14.568Z",
+            "credentialVersion": 1
+          }
+        ],
+        "snapshot": {
+          "config": {
+            "mode": "internal",
+            "backup": null,
+            "modelId": "d4-fixture",
+            "retries": 0,
+            "endpoint": "http://127.0.0.1:3138/v1",
+            "protocol": "openai-completions",
+            "taskTypes": [
+              "conversation"
+            ],
+            "timeoutMs": 1200,
+            "parameters": {},
+            "allowBackup": false,
+            "description": "",
+            "capabilities": [
+              "text"
+            ],
+            "contextLimit": 8192,
+            "credentialRef": "223313eb-0f67-4b9e-88eb-ba07e6eee14c",
+            "maxOutputTokens": 64
+          },
+          "selection": {
+            "kind": "version",
+            "version": 1,
+            "revision": 1
+          },
+          "resourceId": "c09883a4-6781-44c4-bc90-859d206faf0b"
+        },
+        "createdAt": "2026-11-25T23:10:14.307Z",
+        "errorCode": "PROVIDER_UNAVAILABLE",
+        "finishedAt": "2026-11-25T23:10:14.568Z",
+        "leaseUntil": "2026-11-25T23:10:25.682Z",
+        "resourceId": "c09883a4-6781-44c4-bc90-859d206faf0b",
+        "stateVersion": 3
+      }
+    },
+    {
+      "name": "timeout",
+      "id": "6076fd19-4adb-4d89-93be-a7d5094d498d",
+      "callId": "3354b3eb-1a1c-4681-8a55-224aee50f6d6",
+      "status": "unknown",
+      "errorCode": "PROVIDER_TIMEOUT",
+      "error": null,
+      "output": null,
+      "secretLeaked": false,
+      "raw": {
+        "id": "3354b3eb-1a1c-4681-8a55-224aee50f6d6",
+        "kind": "check",
+        "output": null,
+        "status": "unknown",
+        "actorId": "local-operator",
+        "attempts": [
+          {
+            "state": "unknown",
+            "usage": null,
+            "number": 1,
+            "snapshot": {
+              "config": {
+                "mode": "internal",
+                "backup": null,
+                "modelId": "d4-fixture",
+                "retries": 0,
+                "endpoint": "http://127.0.0.1:3138/v1",
+                "protocol": "openai-completions",
+                "taskTypes": [
+                  "conversation"
+                ],
+                "timeoutMs": 1200,
+                "parameters": {},
+                "allowBackup": false,
+                "description": "",
+                "capabilities": [
+                  "text"
+                ],
+                "contextLimit": 8192,
+                "credentialRef": "223313eb-0f67-4b9e-88eb-ba07e6eee14c",
+                "maxOutputTokens": 64
+              },
+              "selection": {
+                "kind": "version",
+                "version": 1,
+                "revision": 1
+              },
+              "resourceId": "6076fd19-4adb-4d89-93be-a7d5094d498d"
+            },
+            "errorCode": "PROVIDER_TIMEOUT",
+            "requestId": null,
+            "startedAt": "2026-11-25T23:10:15.836Z",
+            "finishedAt": "2026-11-25T23:10:17.034Z",
+            "credentialVersion": 1
+          }
+        ],
+        "snapshot": {
+          "config": {
+            "mode": "internal",
+            "backup": null,
+            "modelId": "d4-fixture",
+            "retries": 0,
+            "endpoint": "http://127.0.0.1:3138/v1",
+            "protocol": "openai-completions",
+            "taskTypes": [
+              "conversation"
+            ],
+            "timeoutMs": 1200,
+            "parameters": {},
+            "allowBackup": false,
+            "description": "",
+            "capabilities": [
+              "text"
+            ],
+            "contextLimit": 8192,
+            "credentialRef": "223313eb-0f67-4b9e-88eb-ba07e6eee14c",
+            "maxOutputTokens": 64
+          },
+          "selection": {
+            "kind": "version",
+            "version": 1,
+            "revision": 1
+          },
+          "resourceId": "6076fd19-4adb-4d89-93be-a7d5094d498d"
+        },
+        "createdAt": "2026-11-25T23:10:15.673Z",
+        "errorCode": "PROVIDER_TIMEOUT",
+        "finishedAt": "2026-11-25T23:10:17.034Z",
+        "leaseUntil": "2026-11-25T23:10:27.036Z",
+        "resourceId": "6076fd19-4adb-4d89-93be-a7d5094d498d",
+        "stateVersion": 3
+      }
+    },
+    {
+      "name": "origin",
+      "id": "d4582f16-6849-4850-8095-ea3ced8f3d64",
+      "callId": "196c1dc9-900e-4f75-9967-7af5a0b11739",
+      "status": "failed",
+      "errorCode": "MODEL_ORIGIN_NOT_APPROVED",
+      "error": null,
+      "output": null,
+      "secretLeaked": false,
+      "raw": {
+        "id": "196c1dc9-900e-4f75-9967-7af5a0b11739",
+        "kind": "check",
+        "output": null,
+        "status": "failed",
+        "actorId": "local-operator",
+        "attempts": [],
+        "snapshot": {
+          "config": {
+            "mode": "internal",
+            "backup": null,
+            "modelId": "d4-fixture",
+            "retries": 0,
+            "endpoint": "http://127.0.0.1:3139/v1",
+            "protocol": "openai-completions",
+            "taskTypes": [
+              "conversation"
+            ],
+            "timeoutMs": 1200,
+            "parameters": {},
+            "allowBackup": false,
+            "description": "",
+            "capabilities": [
+              "text"
+            ],
+            "contextLimit": 8192,
+            "credentialRef": "223313eb-0f67-4b9e-88eb-ba07e6eee14c",
+            "maxOutputTokens": 64
+          },
+          "selection": {
+            "kind": "version",
+            "version": 1,
+            "revision": 1
+          },
+          "resourceId": "d4582f16-6849-4850-8095-ea3ced8f3d64"
+        },
+        "createdAt": "2026-11-25T23:10:17.889Z",
+        "errorCode": "MODEL_ORIGIN_NOT_APPROVED",
+        "finishedAt": "2026-11-25T23:10:18.059Z",
+        "leaseUntil": "2026-11-25T23:10:29.177Z",
+        "resourceId": "d4582f16-6849-4850-8095-ea3ced8f3d64",
+        "stateVersion": 2
+      }
+    }
+  ],
+  "seen": [
+    {
+      "path": "/v1/chat/completions",
+      "model": "d4-fixture",
+      "auth": true,
+      "mode": "ok"
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "d4-fixture",
+      "auth": true,
+      "mode": "rate"
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "d4-fixture",
+      "auth": true,
+      "mode": "fail"
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "d4-fixture",
+      "auth": true,
+      "mode": "timeout"
+    }
+  ],
+  "completedAt": "2026-11-25T23:10:20.590Z"
+}
