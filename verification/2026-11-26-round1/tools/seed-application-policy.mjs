@@ -1,0 +1,20 @@
+﻿const fs=await import('node:fs');
+const { chromium } = await import('file:///C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs');
+const a=JSON.parse(fs.readFileSync('D:/Hermes/Runtime/MetaOntoOS/development/local-account.json','utf8'));
+const b=await chromium.launch({headless:true}); const p=await b.newPage();
+await p.goto('http://127.0.0.1:3103/login',{waitUntil:'networkidle',timeout:30000});
+await p.getByLabel('工作邮箱').fill(a.email); await p.getByLabel('密码').fill(a.password);
+await p.getByRole('button',{name:'登录并进入工作台'}).click(); await p.waitForURL('**/workbench',{timeout:30000}); await p.waitForTimeout(2500);
+const result=await p.evaluate(async()=>{
+ const get=async()=>{const r=await fetch('/metaontoos-platform/shared-api/state',{credentials:'same-origin'});return (await r.json()).state};
+ const cmd=async(revision,action,payload)=>{const r=await fetch('/metaontoos-platform/shared-api/commands',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({revision,action,payload})});const t=await r.text();if(!r.ok)throw new Error(action+' '+r.status+' '+t);return JSON.parse(t).state};
+ let s=await get(); const group=s.groups[0]; const log=[];
+ s=await cmd(s.revision,'group-save',{id:group.id,name:group.name,memberIds:['local-operator'],roleIds:group.roleIds??[]}); log.push('group-save rev='+s.revision);
+ const existing=s.policies.find(x=>x.draft?.resourceId==='application');
+ const pid=existing?.id??'policy-application-default';
+ s=await cmd(s.revision,'policy-save',{id:pid,name:'应用业务执行预授权',resourceId:'application',mode:'auto',maxAmount:10000,confirmGroupId:group.id,validMinutes:30}); log.push('policy-save rev='+s.revision);
+ s=await cmd(s.revision,'policy-publish',{id:pid}); log.push('policy-publish rev='+s.revision);
+ return {log,groups:s.groups,policies:s.policies};
+});
+console.log(JSON.stringify(result,null,2));
+await b.close();

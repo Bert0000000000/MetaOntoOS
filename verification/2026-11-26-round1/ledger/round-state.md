@@ -30,13 +30,13 @@
 
 ## 轮次门禁
 
-- [ ] 三份审核报告完成且证据可复现
-- [ ] 缺陷去重分级并登记 GitHub issue
-- [ ] 新错误沉淀 lint 规则 + 自测
-- [ ] 修复代理完成并附测试
-- [ ] 产品验收通过
-- [ ] 合并 main 并推送
-- [ ] 文档/证据归档
+- [x] 三份审核报告完成且证据可复现
+- [x] 缺陷去重分级并登记 GitHub issue（33 个）
+- [x] 新错误沉淀 lint 规则 + 自测（LINT-01..05，19/19）
+- [ ] 修复代理完成并附测试（P1 已闭环；P2 仍有开放项）
+- [ ] 产品验收通过（**不通过**：22 PASS / 22 PARTIAL / 9 BLOCKED，03:10 addendum）
+- [ ] 合并 main 并推送（验收未过，不合并）
+- [x] 文档/证据归档（本目录）
 
 ## 本地质量门（2026-11-26 01:02 实测）
 
@@ -58,6 +58,31 @@
 - **audit-dsh**：P0=0，P1=3，P2=7。报告 `v3-dsh-platform/report.md`。P1 集中在 0.2.3 测试迁移未完成（`personal-runtime-image.test.mjs` 仍用 `overlays/PROFILE_TEMPLATES`，0.2.3 读 `context.overlayPaths`；31 fail）、构建 mirror 断言 digest 过期、运行实例与 `integrations/node_modules` 仍是 0.2.1-alpha.5。P2 含 3104 直连缺安全头、platform.log 无时间戳、个人容器无 HEALTHCHECK、模型目录刷新静默失败、Neo4j 文档端口漂移、未跟踪生成物等。
 - **pm-ontology**：结论“内核够硬、产品层不够全”；Top 5 P0：发布申请/审批门禁、兼容性与迁移门禁、版本/代际/生效/回滚语义、废弃退役闭环、治理元数据/字段级权限/审计。设计文档 `pm/ontology-fullchain-design.md`，缺口矩阵 `pm/gap-matrix.json`（16 项）。其建议的 Batch 1 为 2 周，本轮不能宣称完成，只能选可验证的纵切并保留设计。
 - 已派 `fix-dsh-tests` 修 aud-dsh-01/02/10；`backend/src/app.ts` 已补 3104 直连安全头（`X-Content-Type-Options: nosniff`、`Cache-Control: no-store`），`backend/tests/api.test.ts` 已加断言并单测通过（3/3）。运行实例未重启，线上 3104 头验证待重启窗口。
+
+## 本轮修复与运行态复验（2026-11-26 02:45）
+
+- 提交：`fee3de9e`（DSH 0.2.3 + 测试迁移）、`12762261`（审计缺陷修复 + lint 防复发）、`0b6bbb6d`（证据与 issue 台账）。
+- DSH 测试：`node --test integrations/dsh-workbench/test/*.test.mjs` → 580 tests / 579 pass / 0 fail / 1 win32 skip；typecheck 0。
+- 前端/后端：workbench 725 pass；frontend typecheck/build pass；backend typecheck 0；targeted backend 5+3+3 pass；quality-gate 24/24 exit 0。
+- 固定实例已重启到 `0b6bbb6d`（3103/3104 healthy），运行态冒烟 9/9：
+  - 登录 → `/workbench` 正常，五中心导航可见；
+  - A6：对象编辑器出现“返回本体列表”，点击回到 34 对象列表；
+  - `GET /metaontoos-platform/ontology-kernel-api/models/local-ontology/versions/999` → 404 `MODEL_NOT_FOUND`；
+  - `POST /metaontoos-platform/knowledge-api/search {"query":"设备"}` → 200，命中“设备维护说明”，无 U+FFFD；
+  - `/metaontoos-platform/ai-api/employees` → 200；
+  - 3104 `/health` 与匿名 401 均带 `X-Content-Type-Options: nosniff`、`Cache-Control: no-store`；
+  - `/` 200（构建后的 409 已通过重启消除）。
+  - 证据：`acceptance/runtime-smoke/result.json`，脚本 `tools/runtime-smoke.mjs`。
+- 仍未闭环：P1 #44 工作台偶发 `ws://127.0.0.1:9230/ingest` 403 / 插件流 403（本次 UI 能渲染，正在由独立验收判定）；P2 #50/#53/#55 保留；#44 若验收仍判 P1，则本轮不得宣称全部 P1 通过。
+
+## 独立验收（2026-11-26 02:59）：不通过
+
+- 报告：`acceptance/report.md`（STATUS: DONE），53 项 A–G：22 PASS / 20 PARTIAL / 11 BLOCKED / 0 FAIL；结论**不通过**，不是修复回归。
+- 阻断：ACC-001 无已发布数据服务（F3/C7/C8）；ACC-002 应用中心无正式动作、执行策略不足（D1/D2/F4）；ACC-003 mapping/sync 有记录但 `objects total=0`，事实未物化（F2）；ACC-004 全量 backend 17 项需专用验收库 + `METAONTOOS_ACCEPTANCE_MUTATIONS=true`（G2）。
+- 修复复核全部 PASS：#43/#48/#49/#52/#58/#59、DSH 0.2.3 测试迁移、#47、#57；#44 主症状未复现，降级 P2 残留。
+- 验收建议：专用验收库跑全量 backend；发布唯一应用执行策略；提供已发布数据服务并物化至少一条 F2 事实；补 G7 issue→fix 映射。
+- 映射物化复核（03:28，仍不改变结论）：从既有 BOM plan 重建指向 active v23.1 的 run `669e7554-b7be-4644-b129-4701c18c5714`，check `ready`/0 issues，apply `committed`/`materializeObjects`，coverage `committed`；但对象查询仍因 `BOUND_OBJECT_UNBOUND`（无 binding）与 `BOUND_VALUE_INVALID`（BOM 数值列空值）不可读，F2/F3/A9 仍 BLOCKED。证据 `acceptance/addendum-03-28.md`、`fixes/mapping/v231-materialize.json`，脚本 `tools/materialize-v231.mjs`。
+- 后续配置（非产品代码）：已创建并发布“演示设备台账只读服务”`d25a8606-717d-4b94-8cbc-09cd178eaf8f`，只读 asset、3 列、maxRows 10；`local-operator` 已注册并批准；invoke 3 行、filter/limit/未知列/超限/404 契约均通过。证据 `acceptance/data-service/{result.json,contract.json}`，脚本 `tools/create-demo-service.mjs`、`tools/probe-service-contract.mjs`。该服务只覆盖 raw asset，不能替代 F3 的语义事实链路，验收结论仍以独立报告为准。
 
 ## 决策日志
 

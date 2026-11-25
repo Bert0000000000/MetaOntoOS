@@ -1,0 +1,119 @@
+{
+  "probedAt": "2026-11-25T18:44:22.144Z",
+  "runtimeRevision": "0b6bbb6d1b07a06765b080d6d2409365f34fa6f4",
+  "sourceHead": "0b6bbb6d1b07a06765b080d6d2409365f34fa6f4",
+  "probes": [
+    {
+      "url": "http://127.0.0.1:3104/health",
+      "method": "GET",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "access-control-allow-origin": null,
+        "access-control-allow-credentials": null,
+        "vary": null,
+        "x-metaontoos-api-version": null
+      },
+      "body": "{\"ready\":true,\"scope\":\"local-development-workspace\"}",
+      "ms": 710
+    },
+    {
+      "url": "http://127.0.0.1:3104/api/ontology/model",
+      "method": "GET",
+      "status": 401,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "access-control-allow-origin": null,
+        "access-control-allow-credentials": null,
+        "vary": null,
+        "x-metaontoos-api-version": null
+      },
+      "body": "{\"message\":\"请通过已授权宿主访问本地工作区。\",\"code\":\"UNAUTHORIZED\"}",
+      "ms": 3
+    },
+    {
+      "url": "http://127.0.0.1:3104/definitely-not-found",
+      "method": "GET",
+      "status": 404,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "access-control-allow-origin": null,
+        "access-control-allow-credentials": null,
+        "vary": null,
+        "x-metaontoos-api-version": null
+      },
+      "body": "{\"message\":\"请求内容或路径无效。\",\"code\":\"INVALID_REQUEST\"}",
+      "ms": 1
+    },
+    {
+      "url": "http://127.0.0.1:3104/api/knowledge/documents",
+      "method": "POST",
+      "status": 401,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "access-control-allow-origin": null,
+        "access-control-allow-credentials": null,
+        "vary": null,
+        "x-metaontoos-api-version": null
+      },
+      "body": "{\"message\":\"请通过已授权宿主访问本地工作区。\",\"code\":\"UNAUTHORIZED\"}",
+      "ms": 4
+    },
+    {
+      "url": "http://127.0.0.1:3104/api/ontology/model",
+      "method": "OPTIONS",
+      "status": 404,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "access-control-allow-origin": null,
+        "access-control-allow-credentials": null,
+        "vary": null,
+        "x-metaontoos-api-version": null
+      },
+      "body": "{\"message\":\"请求内容或路径无效。\",\"code\":\"INVALID_REQUEST\"}",
+      "ms": 2
+    },
+    {
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models",
+      "method": "GET",
+      "status": 401,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "access-control-allow-origin": null,
+        "access-control-allow-credentials": null,
+        "vary": null,
+        "x-metaontoos-api-version": null
+      },
+      "body": "{\"code\":\"UNAUTHORIZED\",\"message\":\"请登录后访问个人工作台。\"}",
+      "ms": 2
+    },
+    {
+      "url": "http://127.0.0.1:3103/metaontoos-platform/knowledge-api/search",
+      "method": "POST",
+      "status": 401,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "access-control-allow-origin": null,
+        "access-control-allow-credentials": null,
+        "vary": null,
+        "x-metaontoos-api-version": null
+      },
+      "body": "{\"code\":\"UNAUTHORIZED\",\"message\":\"请登录后访问个人工作台。\"}",
+      "ms": 2
+    }
+  ]
+}

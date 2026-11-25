@@ -1,0 +1,235 @@
+{
+  "checkedAt": "2026-11-25T19:14:37.398Z",
+  "plan": {
+    "model": {
+      "modelId": "local-ontology",
+      "version": "23.1",
+      "digest": "ab894eb300a28f6af50426af06eaa2b0399a058908594e1c620dae59d714886d"
+    },
+    "fields": [
+      {
+        "columnId": "column-1",
+        "conversion": "string",
+        "propertyId": "property-poc-material-code"
+      },
+      {
+        "columnId": "column-2",
+        "conversion": "string",
+        "propertyId": "property-poc-material-name"
+      },
+      {
+        "columnId": "column-3",
+        "conversion": "string",
+        "propertyId": "property-poc-material-type"
+      },
+      {
+        "columnId": "column-4",
+        "conversion": "string",
+        "propertyId": "property-poc-material-base-unit"
+      },
+      {
+        "columnId": "column-5",
+        "conversion": "number",
+        "propertyId": "property-poc-material-mfg-lead-time"
+      },
+      {
+        "columnId": "column-6",
+        "conversion": "number",
+        "propertyId": "property-poc-material-pur-lead-time"
+      },
+      {
+        "columnId": "column-7",
+        "conversion": "number",
+        "propertyId": "property-poc-material-safety-stock"
+      },
+      {
+        "columnId": "column-8",
+        "conversion": "number",
+        "propertyId": "property-poc-material-min-order-batch"
+      },
+      {
+        "columnId": "column-9",
+        "conversion": "number",
+        "propertyId": "property-poc-material-min-pack"
+      },
+      {
+        "columnId": "column-10",
+        "conversion": "string",
+        "propertyId": "property-poc-material-key-material"
+      },
+      {
+        "columnId": "column-11",
+        "conversion": "string",
+        "propertyId": "property-poc-material-long-lead"
+      },
+      {
+        "columnId": "column-12",
+        "conversion": "string",
+        "propertyId": "property-poc-material-quality-grade"
+      },
+      {
+        "columnId": "column-13",
+        "conversion": "string",
+        "propertyId": "property-poc-material-substitute"
+      },
+      {
+        "columnId": "column-14",
+        "conversion": "number",
+        "propertyId": "property-poc-material-assembly-scrap"
+      }
+    ],
+    "typeId": "object-poc-material",
+    "assetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.54mp5paZ",
+    "datasetId": "eb1f2df3adb0811d6714dbf7786a5862733b8d69745e8cdb09d895b727a8ad88",
+    "sourceRunId": "e13f3115-3e40-42b5-86ad-76c5f72908a5",
+    "assetRevision": 0,
+    "identityColumnId": "column-1"
+  },
+  "previous": {
+    "id": "3172c93f-396f-4d75-bb05-49c933f14713",
+    "status": "ready",
+    "revision": 0
+  },
+  "active": {
+    "version": "23.1",
+    "digest": "ab894eb300a28f6af50426af06eaa2b0399a058908594e1c620dae59d714886d"
+  },
+  "check": {
+    "status": 200,
+    "body": {
+      "id": "669e7554-b7be-4644-b129-4701c18c5714",
+      "revision": 0,
+      "createdAt": "2026-11-25T19:14:18.702Z",
+      "updatedAt": "2026-11-25T19:14:18.702Z",
+      "canAct": true,
+      "plan": {
+        "model": {
+          "digest": "ab894eb300a28f6af50426af06eaa2b0399a058908594e1c620dae59d714886d",
+          "modelId": "local-ontology",
+          "version": "23.1"
+        },
+        "fields": [
+          {
+            "columnId": "column-1",
+            "conversion": "string",
+            "propertyId": "property-poc-material-code"
+          },
+          {
+            "columnId": "column-2",
+            "conversion": "string",
+            "propertyId": "property-poc-material-name"
+          },
+          {
+            "columnId": "column-3",
+            "conversion": "string",
+            "propertyId": "property-poc-material-type"
+          },
+          {
+            "columnId": "column-4",
+            "conversion": "string",
+            "propertyId": "property-poc-material-base-unit"
+          },
+          {
+            "columnId": "column-5",
+            "conversion": "number",
+            "propertyId": "property-poc-material-mfg-lead-time"
+          },
+          {
+            "columnId": "column-6",
+            "conversion": "number",
+            "propertyId": "property-poc-material-pur-lead-time"
+          },
+          {
+            "columnId": "column-7",
+            "conversion": "number",
+            "propertyId": "property-poc-material-safety-stock"
+          },
+          {
+            "columnId": "column-8",
+            "conversion": "number",
+            "propertyId": "property-poc-material-min-order-batch"
+          },
+          {
+            "columnId": "column-9",
+            "conversion": "number",
+            "propertyId": "property-poc-material-min-pack"
+          },
+          {
+            "columnId": "column-10",
+            "conversion": "string",
+            "propertyId": "property-poc-material-key-material"
+          },
+          {
+            "columnId": "column-11",
+            "conversion": "string",
+            "propertyId": "property-poc-material-long-lead"
+          },
+          {
+            "columnId": "column-12",
+            "conversion": "string",
+            "propertyId": "property-poc-material-quality-grade"
+          },
+          {
+            "columnId": "column-13",
+            "conversion": "string",
+            "propertyId": "property-poc-material-substitute"
+          },
+          {
+            "columnId": "column-14",
+            "conversion": "number",
+            "propertyId": "property-poc-material-assembly-scrap"
+          }
+        ],
+        "typeId": "object-poc-material",
+        "assetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.54mp5paZ",
+        "datasetId": "eb1f2df3adb0811d6714dbf7786a5862733b8d69745e8cdb09d895b727a8ad88",
+        "sourceRunId": "e13f3115-3e40-42b5-86ad-76c5f72908a5",
+        "assetRevision": 0,
+        "identityColumnId": "column-1"
+      },
+      "source": {
+        "assetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.54mp5paZ",
+        "rowCount": 135,
+        "inputDigest": "e85635196a7fd0d3980875dcb27da07fc8c6e7eb235cd654d90add13170adda0",
+        "assetRevision": 0
+      },
+      "graphRevision": "20",
+      "status": "ready",
+      "summary": {
+        "totalRows": 135,
+        "validRows": 135,
+        "issueCount": 0,
+        "createCount": 135,
+        "updateCount": 0
+      },
+      "issues": [],
+      "issuesTruncated": false,
+      "comparison": {
+        "resolved": 0,
+        "remaining": 0,
+        "unmatched": 0,
+        "previousRunId": "3172c93f-396f-4d75-bb05-49c933f14713"
+      },
+      "operationId": "mapping-669e7554-b7be-4644-b129-4701c18c5714",
+      "outcome": null
+    }
+  },
+  "apply": {
+    "status": 200,
+    "body": {
+      "state": "committed",
+      "operationId": "mapping-669e7554-b7be-4644-b129-4701c18c5714",
+      "receipt": {
+        "kind": "materializeObjects",
+        "entityId": "669e7554-b7be-4644-b129-4701c18c5714",
+        "revision": 1
+      }
+    }
+  },
+  "objectsAfter": {
+    "status": 400,
+    "body": {
+      "message": "本体数据查询参数无效。"
+    }
+  }
+}

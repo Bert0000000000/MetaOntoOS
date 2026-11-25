@@ -1,0 +1,133 @@
+{
+  "probedAt": "2026-11-25T18:44:44.558Z",
+  "runtimeRevision": "0b6bbb6d1b07a06765b080d6d2409365f34fa6f4",
+  "loads": [
+    {
+      "pass": 1,
+      "visibleAt": 2391,
+      "elapsed": 3958,
+      "timeline": [
+        {
+          "ms": 774,
+          "centre": false,
+          "loading": true,
+          "text": "HARNESS Loading plugins…"
+        },
+        {
+          "ms": 1822,
+          "centre": false,
+          "loading": true,
+          "text": "HARNESS Loading plugins…"
+        },
+        {
+          "ms": 2391,
+          "centre": true,
+          "ready": false,
+          "text": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 设置 探索未至之境预览版 选择工作区 选择一个工作区开始",
+          "loading": false
+        }
+      ],
+      "final": {
+        "url": "http://127.0.0.1:3103/workbench",
+        "centres": [
+          "新建会话",
+          "收起侧边栏",
+          "新建会话",
+          "平台首页",
+          "从侧边栏取消固定平台首页",
+          "本体中心",
+          "从侧边栏取消固定本体中心",
+          "数据中心",
+          "从侧边栏取消固定数据中心",
+          "AI 中心",
+          "从侧边栏取消固定AI 中心",
+          "应用中心",
+          "从侧边栏取消固定应用中心",
+          "共享配置",
+          "从侧边栏取消固定共享配置"
+        ],
+        "text": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 入库单明细查询与物料编码相关对象排查 24天 本体实体数据统计与柱状图 24天 采购订单明细与供应商分析 1个月 查询合同与优秀供应商 1个月 MetaOntoOS 数字员工调度验证 1个月 展开其余 4 个会话 工作台操作员 官方网站 设置 探索未至之境预览版 个人工作区 Huntia"
+      }
+    },
+    {
+      "pass": 2,
+      "visibleAt": 2513,
+      "elapsed": 4027,
+      "timeline": [
+        {
+          "ms": 688,
+          "centre": false,
+          "loading": true,
+          "text": "HARNESS Loading plugins…"
+        },
+        {
+          "ms": 1733,
+          "centre": false,
+          "loading": true,
+          "text": "HARNESS Loading plugins…"
+        },
+        {
+          "ms": 2513,
+          "centre": true,
+          "ready": false,
+          "text": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 设置 探索未至之境预览版 选择工作区 选择一个工作区开始",
+          "loading": false
+        }
+      ],
+      "final": {
+        "url": "http://127.0.0.1:3103/workbench",
+        "centres": [
+          "新建会话",
+          "收起侧边栏",
+          "新建会话",
+          "平台首页",
+          "从侧边栏取消固定平台首页",
+          "本体中心",
+          "从侧边栏取消固定本体中心",
+          "数据中心",
+          "从侧边栏取消固定数据中心",
+          "AI 中心",
+          "从侧边栏取消固定AI 中心",
+          "应用中心",
+          "从侧边栏取消固定应用中心",
+          "共享配置",
+          "从侧边栏取消固定共享配置"
+        ],
+        "text": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 入库单明细查询与物料编码相关对象排查 24天 本体实体数据统计与柱状图 24天 采购订单明细与供应商分析 1个月 查询合同与优秀供应商 1个月 MetaOntoOS 数字员工调度验证 1个月 展开其余 4 个会话 工作台操作员 官方网站 设置 探索未至之境预览版 个人工作区 Huntia"
+      }
+    }
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "[session-status] Reminders could not be synchronized. Reload the page to reconnect: RemoteError: 该会话流未获准访问。\n    at RemoteStreamMuxClient.open (http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-api-gateway/client.js,@deepseek-ai/dsh-client-ui",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "[session-status] Reminders could not be synchronized. Reload the page to reconnect: RemoteError: 该会话流未获准访问。\n    at RemoteStreamMuxClient.open (http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-api-gateway/client.js,@deepseek-ai/dsh-client-ui",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 405 (Method Not Allowed)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "[session-status] Reminders could not be synchronized. Reload the page to reconnect: RemoteError: 该会话流未获准访问。\n    at RemoteStreamMuxClient.open (http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-api-gateway/client.js,@deepseek-ai/dsh-client-ui",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 405 (Method Not Allowed)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403"
+  ],
+  "wsFailures": 12,
+  "http5xx": [],
+  "pageErrors": [],
+  "consoleErrorCount": 27
+}

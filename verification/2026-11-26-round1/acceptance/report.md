@@ -1,0 +1,386 @@
+STATUS: DONE
+
+# MetaOntoOS 全链路本体管理 · Round-1 独立产品验收报告
+
+- 验收日期：2026-11-26
+- 验收角色：product-acceptance（独立产品验收，非实现者/修复者）
+- 仓库：`D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology`
+- 分支 / HEAD：`audit/round1-2026-11-26` / `0b6bbb6d1b07a06765b080d6d2409365f34fa6f4`
+- 运行态：3103（官网 + 工作台）、3104（API）均 healthy；`runningRevision=0b6bbb6d1b07a06765b080d6d2409365f34fa6f4`（与 source HEAD 一致）
+- 验收清单：`verification/2026-11-26-round1/ledger/acceptance-criteria.md`（快照 `criteria-snapshot.md`，A1–A11 / B1–B6 / C1–C10 / D1–D4 / E1–E6 / F1–F8 / G1–G8，共 53 项）
+- 结论：**不通过**
+
+## 0. 结论摘要
+
+**一句话结论：本轮审计修复本身未发现代码回归，`#43/#48/#49/#52/#58/#59` 与 DSH 0.2.3 测试迁移均已在运行态/构建态复核通过；数据服务补充演示实例后 C7/C8 转 PARTIAL，但 A–G 全链路仍有 22 项 PARTIAL、9 项 BLOCKED，核心链路 F3/F4 仍受事实物化/应用策略阻断，按验收判定规则不能通过，也不满足“有条件通过”的资格。**
+
+| 状态 | 数量 |
+| --- | ---: |
+| PASS | 22 |
+| PARTIAL | 22 |
+| BLOCKED | 9 |
+| FAIL | 0 |
+| 合计 | 53 |
+
+> `FAIL` 只用于发现明确的代码/行为错误；本轮未发现此类回归。但 PARTIAL/BLOCKED 都不是“通过”，只要 P0/P1 未全部通过且不满足“有条件通过”的限定，结论就是“不通过”。因此 0 FAIL 与“不通过”并不矛盾。数据服务 Addendum（§10）把 C7/C8 从 BLOCKED 降为 PARTIAL、ACC-001 收窄为非阻断，但不改变总体验收结论。
+
+判定依据：
+
+- `通过` 要求 A–G 所有 P0/P1 通过；当前 22 项 PARTIAL、9 项 BLOCKED，不满足。
+- `有条件通过` 仅允许“外部阻断（GitHub Billing）或已登记低风险 P2”；当前阻断包含应用中心、事实物化、全量测试环境等核心/环境项，不属于低风险 P2，故不满足。
+- `不通过` 的核心事实：应用中心 `APPLICATION_POLICY_UNAVAILABLE`、`objects total=0`、F3 的数据服务只查 raw asset 而非 F1/F2 事实、`F3/F4` 无法闭环、`G2` 全量测试 17 项环境门失败。
+- 本结论**不是**对本轮修复的否定：本轮修复项均通过独立复核，未发现 mock、越权或数据不一致回归；不通过是因为“全链路验收”本身尚未达到交付门槛。
+
+## 1. 环境、方法与边界
+
+### 1.1 运行态
+
+```
+$ npm run dev:status --silent
+sourceRoot  repo
+currentRevision 0b6bbb6d1b07a06765b080d6d2409365f34fa6f4
+runningRevision 0b6bbb6d1b07a06765b080d6d2409365f34fa6f4
+website    http://127.0.0.1:3103/website/
+workbench  http://127.0.0.1:3103/
+api        http://127.0.0.1:3104
+platformRunning true
+apiRunning      true
+```
+
+### 1.2 证据分层
+
+- **代码态**：`git show 0b6bbb6d` / `git log fe794d58..HEAD`，审查 `fee3de9e`（DSH 0.2.3）与 `12762261`（审计修复）。
+- **测试/构建态**：backend typecheck、targeted tests、全量 tests、dsh tests/typecheck、frontend tests/build、quality-gate 与 self-test。
+- **运行态**：3103/3104 只读 HTTP 探针、Playwright 登录与工作台/五中心/本体编辑器、知识库检索、AI 员工路由、登录超时注入、首屏计时。
+- **未做**：未重启实例、未迁移数据库、未提交/切分支/合并、未修改产品代码、未执行写业务数据；仅写 `verification/2026-11-26-round1/acceptance/`。
+
+### 1.3 过程事件（透明记录）
+
+- 我按任务要求运行 `npm run build --prefix frontend`，改写了 `frontend/apps/website/dist`；`website-host.mjs:23/:43` 对 dist 做启动时/运行时摘要校验，导致 3103 一度对所有页面返回 `409 Website build changed; restart its owned platform instance.`。
+- 我未自行重启，已即时报告 lead；lead 用 `npm run dev:restart` 恢复 3103，并确认运行态回到 `0b6bbb6d` 后，我重新完成全部运行态复核。该事件不影响本报告结论，但说明 3103 的构建产物与运行实例存在绑定。
+
+
+## 2. A–G 覆盖矩阵
+
+> A6 编号冲突说明：验收清单 A6 = “同一 operationId 幂等回执”；审核报告/issue #48 的 A6 = “编辑器退出缺陷”。本表严格按验收清单编号；编辑器退出作为本轮修复项单列于 §3。
+
+### A. 本体中心（11 项）
+
+| ID | 状态 | 证据摘要 |
+| --- | --- | --- |
+| A1 创建/编辑/保存草稿持久化 | PARTIAL | `frontend/packages/workbench/tests/model-workspace-state.test.mjs:14` 覆盖保存 deep copy + 精确回读；运行态未执行保存写操作，刷新持久化未在运行态复核 |
+| A2 草稿与已发布分离 | PASS | `probe-ui-v2.json`：v22 rev23 / v23.1 rev4 为 published，auto-23 rev27 为 draft；数据中心目录不含 auto-23（v1 C1） |
+| A3 显式发布 + already:true | PARTIAL | `backend/src/ontology-kernel/platform-service.ts:64-74` 已实现 `already:true`；未重复发布，无显式断言（P3） |
+| A4 active/workspaceActive 唯一性 | PASS | `probe-ui-v2.json` 仅 v23.1 `active/activeInModel/workspaceActive=true`；`ontology-authority-invariants.test.ts:61-80,101-153`；targeted 32/32 |
+| A5 expectedRevision 冲突 + actualRevision | PASS | v1：`expectedRevision 0 → 200 REVISION_CONFLICT actualRevision 27`；单测 `ontology-kernel-service.test.ts:163` |
+| A6 同一 operationId 同一回执 | PASS | `ontology-kernel-service.test.ts:164-171` 回放返回相同 committed receipt；targeted pass |
+| A7 回滚仅限已发布 + 拒绝码 | PASS | `ontology-kernel-service.test.ts:160-161` 未发布→`MODEL_NOT_PUBLISHED`、缺失→`MODEL_NOT_FOUND`；`:164-171` 回滚指针 |
+| A8 版本历史/比较 + 不可变 | PARTIAL | 运行态 3 个版本（`shots/17-ontology-release-tab.png`）；不可变单测 `:53-98,114-149`；**模型版本 compare API/UI 缺失**（仅有对象快照 diff / 发布校验 diff） |
+| A9 身份/来源绑定可追溯 | BLOCKED | catalog 有 model/digest/revisions，但对象实例 `total=0`，per-object source/batch/run 无法验证 |
+| A10 影响分析覆盖下游消费方 | PARTIAL | `probe-ui-v3.json` + 截图 17：1 asset/1 mapping run、Breaking 0、新增 200/270、`ADDITIVE_TRUNCATED`；consumer 无 data-service；存在 `APPLICATION_SCAN_UNAVAILABLE` 风险 |
+| A11 字段级掩码/对象级授权 | PARTIAL | v1 B2 evaluateAccess allow/deny；`readObject` 按字段 `auth.check` 过滤；仅一个管理员，RLS/字段掩码正反例 BLOCKED |
+
+### B. 共享配置（6 项）
+
+| ID | 状态 | 证据摘要 |
+| --- | --- | --- |
+| B1 草稿/生效分离 | PASS | v1 B4：已发布 dsh v6、实例应用 v6，草稿 MCP 未发布；UI 明示新会话生效 |
+| B2 发布版本 + 审计 who/when/old/new | PARTIAL | v1 B5：history revision 36、actor `local-operator`、100 条；可见 who/when/target，未见 old/new 值 |
+| B3 非法配置原子拒绝 | PASS | `shared-api.test.ts:16,18` →422；`shared-domain.test.ts:41,47` 时区/类型、`:52` 不安全 SVG 拒绝；`shared/repository.ts:93-101` 命令在事务内先解析/校验，再 CAS 更新与写历史，异常不落半更新 |
+| B4 配置 CAS | PASS | `shared-api.test.ts:19` revision 0→409；`shared-repository.test.ts:47` 并发写入一成功一 409 |
+| B5 四类配置 + 秘密不回显 | PASS | v1 B3：`/api/shared/state` 凭据键无 secret/apiKey/token；check 共享 ok:true / data ok:false |
+| B6 运行时读新值 + 回滚 | PARTIAL | `/api/internal/dsh/config` v6 与实例应用值一致；新会话代际/运行中会话不被强切/配置回滚未验证 |
+
+### C. 数据中心（10 项）
+
+| ID | 状态 | 证据摘要 |
+| --- | --- | --- |
+| C1 来源登记/测试/停用 + 掩码 | PARTIAL | `probe-data.json`：132 assets / 108 数据集 / 13,586 行；asset detail 有 sourceName/rowCount；登记/测试/停用未重跑 |
+| C2 映射版本化 + 未知字段拒绝 | PARTIAL | mapping run plan model v22 digest `d4c5652b…`、10 字段绑定；转换/枚举非法值有单测；未知字段未构造运行态 |
+| C3 同步成功/失败/取消、保留上一版、幂等 | PARTIAL | operations：mapping ready/committed、sync succeeded rowCount 2；失败/取消/重跑幂等未构造 |
+| C4 运行批次/行数/耗时/错误/来源快照 | PARTIAL | operations 有 kind/status/rowCount/problem；无 duration；部分结果标记/来源快照未验证 |
+| C5 质量规则/结果定位到字段 | BLOCKED | `/governance`：`coverage:null, coverageReason:"KERNEL_MODEL_READER_PENDING"` |
+| C6 运算可复现 + 版本感知 | BLOCKED | `/compute/definitions`、`/compute/runs` 均为空 |
+| C7 数据服务分页/上限/越界 422 | PARTIAL | `data-service/probe-independent.json`：已发布服务 invoke limit=10 → 200/3 行；limit=9999 → 422 `INVALID_DATA_SERVICE`；契约只有 maxRows/limit，无 page/pageSize，分页口径无法按原样验收 |
+| C8 服务字段掩码/对象拒绝/路径检查 | PARTIAL | 未批准 consumer → 403 `CONSUMER_NOT_APPROVED`；not-a-column → 422 `SERVICE_UNKNOWN_COLUMN`；字段掩码正反例仍缺（单管理员）；非输出列 `column-3` 可作为 filter（200/0 行），P2 过滤预言机缺口 ACC-023 |
+| C9 无 mock、未验证明确标注 | PASS | 空态/`coverageReason`/未接入文案明确，无伪造数据 |
+| C10 原始值/来源/版本/批次保留 | PARTIAL | asset detail/rows 保留 sourceName、revision、rowCount 与原始行；批次/冲突不覆盖未构造 |
+
+### D. 应用/AI（4 项）
+
+| ID | 状态 | 证据摘要 |
+| --- | --- | --- |
+| D1 应用/流程/表单/任务 CRUD+发布+本体引用校验 | BLOCKED | 应用中心：`执行策略未发布或未覆盖当前动作` + `APPLICATION_POLICY_UNAVAILABLE`；动作列表/创建不可用 |
+| D2 业务写经应用中心、回执/补偿 | BLOCKED | 同上；无应用动作可执行 |
+| D3 AI 员工/知识库/模型、知识接入经数据中心 | PARTIAL | `/ai-api/employees` 200 两员工；KB 检索 200 命中“设备维护说明”；知识接入来源/跨中心写未验证 |
+| D4 AI 失败/超时/限流、密钥不回显、出网策略 | BLOCKED | 未做异常注入；员工响应无 secret；出网策略未验证 |
+
+### E. DSH 宿主（6 项）
+
+| ID | 状态 | 证据摘要 |
+| --- | --- | --- |
+| E1 宿主启动/首屏/dev-login | PASS | 登录→`/workbench`；5 中心可达；首屏 2391/2513ms；lead 9 项 smoke 与独立复核一致 |
+| E2 代理白名单覆盖前端路由 | PASS | dsh tests 580（579 pass/1 win32 skip）；`/employees` 白名单+测试；运行态 9 前缀矩阵 |
+| E3 宿主令牌唯一边界/401/伪造身份拒绝 | PASS | v3：无 token 401、伪造 cookie 401、注入身份头 400 `CALLER_IDENTITY_FORBIDDEN`、evil Origin 403 |
+| E4 DSH 升级无回归、个人沙箱完好 | PARTIAL | 0.2.3-alpha.2 安装于 integrations 与 `.local`；580 测试通过；`personal-runtime` 200 ready；沙箱行为未专项验证 |
+| E5 无未捕获异常/5xx、刷新一致 | PASS | 0 5xx、0 page errors、刷新一致；残留 ws/Reminders 403 已降级 P2 |
+| E6 主题变量迁移无破坏 | PASS | 旧变量全仓 grep 无匹配；`fee3de9e` 迁移三份 CSS；build 0；5 中心截图正常 |
+
+### F. 跨中心核心链路（8 项）
+
+| ID | 状态 | 证据摘要 |
+| --- | --- | --- |
+| F1 建模对象+关系→草稿→发布→目录 | PARTIAL | 运行态 34 对象、版本 23.1、编辑器/发布记录可见；未新建对象做端到端写 |
+| F2 来源→映射→同步→事实 | PARTIAL | mapping v22 + sync succeeded rowCount 2；`objects total=0`，事实未物化 |
+| F3 数据服务按版本查询事实+权限+分页 | BLOCKED | 现有 1 个已发布演示服务，但 source=raw asset `9cf9aed8…`，不是 F1 版本事实/F2 物化对象；objects total=0，无法按 v23.1 查询事实；字段权限变体缺失 |
+| F4 应用/AI 同本体版本、切换一致 | BLOCKED | 应用中心策略不可用；AI 员工未暴露本体版本绑定 |
+| F5 影响分析→发布新版本→旧消费方过渡 | PARTIAL | 影响摘要覆盖 mapping/app/semantic-query；无 data-service 消费者；旧版本过渡未演练 |
+| F6 失败链可见可恢复、无半成功 | PARTIAL | 版本冲突/401/403 可见且结构化；同步失败/权限拒绝/半成功恢复未构造 |
+| F7 UI 与 API 一致 | PASS | 数据中心 UI 132/108/13,586 = API；本体 34 = directory |
+| F8 无 mock/鉴权跳过/直连 Cypher-SQL 外部入口 | PASS | 空态真实；legacy model→410；宿主白名单无直连入口 |
+
+### G. 工程与治理（8 项）
+
+| ID | 状态 | 证据摘要 |
+| --- | --- | --- |
+| G1 backend typecheck | PASS | `npm run typecheck --prefix backend` → EXIT 0 |
+| G2 backend tests + 真库 | BLOCKED | 546/519 pass/17 fail/10 skip，EXIT 1；17 项均为专用验收库/`METAONTOOS_ACCEPTANCE_MUTATIONS` 环境门；targeted 32/32 |
+| G3 frontend tests + dsh typecheck + build | PASS | workbench 725/725；dsh 580（579 pass/1 skip）；dsh typecheck 0；frontend build 0 |
+| G4 quality-gate + LINT 自测 | PASS | gate 24/24，EXIT 0；self-test 19/19；LINT 自测偏浅记为 P2 |
+| G5 迁移清单/回滚/不改已应用 | PASS | `git diff fe794d58..HEAD -- backend/migrations` 无改动；MIG-01..03 通过 |
+| G6 无秘密/Conventional Commits/仅本轮文件 | PARTIAL | 三个提交均 Conventional；响应无秘密；仍有 2 个未跟踪脚本（#51） |
+| G7 issue 状态与修复证据一致 | PARTIAL | `gh issue list`：#43–#75 全 OPEN；ledger 只有 created 列表，无 fix mapping/关闭 |
+| G8 CI Billing 外部阻断记录、不伪造绿色 | PASS | run 45656686180 0 步 billing 注解；round-state 明确记录，无伪绿 |
+
+
+## 3. 本轮审计修复复核（代码态 / 测试态 / 运行态）
+
+| Issue / 修复 | 结论 | 证据 |
+| --- | --- | --- |
+| #43 KB U+FFFD 数据损坏 | **PASS** | 运行态 `POST /metaontoos-platform/knowledge-api/search {query:"设备"}` → 200，doc `0f155930-c9a1-4314-a611-9bf9cd00d3cb`“设备维护说明”4 chunks，`containsReplacementCharacter=false`（`probe-ui-v2.json`）；写入路径 `backend/src/knowledge/repository.ts:41` 拒绝 U+FFFD→422 `INVALID_ENCODING`，仅作用于标题/正文/来源标识写入，不影响读/搜 |
+| #48 / 审核 A6 编辑器退出 | **PASS（运行态）** | `OntologyWorkbenchEditor.tsx` 顶栏“返回本体列表”→`workspace-state.ts:116-119` `closeEditor()`；dirty→提示“当前本体有未保存修改…”，pending→“原操作尚未核对完成…”；运行态点击后 `workbench:false, listVisible:true, draftInbox:false`（`shots/13`、`shots/14`）；组件测试覆盖 dirty 拦截与保存后关闭。dirty 保护仅代码/组件测试，未做运行态写脏 |
+| #49 kernel 缺失版本 200 null | **PASS（运行态）** | `GET /metaontoos-platform/ontology-kernel-api/models/local-ontology/versions/999` → **404** `{"message":"模型版本不存在。","code":"MODEL_NOT_FOUND"}`（`probe-ui-v2.json`）；`controller.ts:76` null→404；`service.ts:156 readModel` 仅 key+revision 无匹配时返回 null，不与 revision conflict 混淆；对象/关系详情仍 200 null（独立不一致，另记） |
+| #52 3104 安全响应头 | **PASS（运行态）** | `probe-http.json`：3104 `/health` 200、`/api/ontology/model` 401、未知路径 404、POST knowledge 401 **全部**带 `cache-control:no-store` + `x-content-type-options:nosniff`；OPTIONS 404；无 CORS 头（后端无 CORS，宿主为边界）；CORS/缓存语义未被破坏（原先也无 CORS；no-store 全响应） |
+| #58 登录超时吞错 | **PASS（运行态）** | 拦截 `**/metaontoos-platform/auth/config` 延迟 10s：8.36s 后 `role=alert`“暂时无法读取登录配置，请稍后重试。”、1 个“重新加载”、`stillLoading:false`（`shots/10-login-config-timeout.png`）；`LoginPage.tsx:29` 8s AbortController + `AbortSignal.any`，`:86` 渲染重试；无无限“正在准备登录…” |
+| #59 AI `/employees` 白名单 | **PASS（运行态）** | `integrations/dsh-workbench/src/ai-api-host.mjs` 新增 `/^\/employees$/` GET；运行态 `/metaontoos-platform/ai-api/employees` 200 两员工；测试覆盖 `?kind=employee` 400、POST 405；worker 白名单测试通过 |
+| #44 工作台卡 Loading plugins | **降级为 P2（主症状未复现）** | `probe-workbench-timing.json`：两次首屏 2391/2513ms，Loading plugins 约 0.7–1.7s 后消失，刷新一致；残留 `ws://127.0.0.1:9230/ingest` 403 12 次、`Reminders` RemoteError“该会话流未获准访问”（v1 旧运行态同样存在）；0 5xx、0 page errors。判为 P2 残留，不判 P1 未修 |
+| #45 DSH 0.2.3 测试迁移 | **PASS** | `node --test integrations/dsh-workbench/test/*.test.mjs` → 580 tests / 579 pass / 0 fail / 1 win32 skip，EXIT 0；typecheck 0 |
+| #46 build-mirror digest 测试 | **PASS（但弱化，P2）** | 测试改读 `Dockerfile:1` 的 sha256 并断言 64-hex；但**不钉扎期望值**，任意合法 digest 可通过；Dockerfile 仍为完整 `sha256:dc26ae92…` |
+| #47 runtime/integrations 0.2.1 | **PASS** | `integrations/node_modules/@deepseek-ai/dsh` 与 `.local/node_modules/@deepseek-ai/dsh` 均为 `0.2.3-alpha.2`；根 node_modules 无 dsh |
+| #57 未声明传递依赖 | **PASS** | devDeps 显式加入 `@deepseek-ai/dsh-agent-team: 0.2.3-alpha.2`；dual-install 测试锚定显式 `@deepseek-ai/dsh` 安装，不再靠 test-only 根解析 |
+| #50 延迟 | **P2 残留** | kernel directory 单次 283ms；首屏约 2.4s；旧审计 status 12.9s 的样本未全量复测，保留 P2 |
+| #51 未跟踪产物 | **P2 残留** | `git status` 仍有 `backend/scripts/rehearse-g5-models.ts`、`scripts/verify-phase5-local.ps1` |
+| #53–#55、#56 运维项 | **未闭环（P2/P3）** | 修复提交未触及 platform.log 时间戳、HEALTHCHECK、模型目录刷新、Neo4j 文档端口；本轮未复测 |
+
+## 4. 关键证据
+
+### 4.1 #52 安全头（3104 直连）
+
+```
+$ node verification/2026-11-26-round1/acceptance/probe-http.mjs
+GET  /health                          200  cache-control: no-store  x-content-type-options: nosniff
+GET  /api/ontology/model              401  cache-control: no-store  x-content-type-options: nosniff
+GET  /definitely-not-found            404  cache-control: no-store  x-content-type-options: nosniff
+POST /api/knowledge/documents         401  cache-control: no-store  x-content-type-options: nosniff
+OPTIONS /api/ontology/model           404  (无 CORS 头)
+```
+
+### 4.2 #49 / #43 / #59 / #48 运行态
+
+- kernel missing version：`404 {"message":"模型版本不存在。","code":"MODEL_NOT_FOUND"}`
+- KB search：`200`，4 items，doc `0f155930…`，`containsReplacementCharacter=false`
+- employees：`200 {employees:[{key:"team-researcher",…},{key:"team-reviewer",…}]}`
+- A6：`返回本体列表` count=1、visible、enabled；点击后 `workbench:false / listVisible:true / draftInbox:false`
+- 证据文件：`probe-ui-v2.json`、`shots/11-workbench-first-screen.png`、`shots/12-ontology-list.png`、`shots/13-ontology-editor-before-close.png`、`shots/14-ontology-after-close.png`
+
+### 4.3 核心链路阻断
+
+- 数据服务：现有 1 个已发布演示服务（`d25a8606…`），但 source 为 raw asset `9cf9aed8…`，不是 F1/F2 物化事实；F3 仍不可验收。C7/C8 已按 PARTIAL 记录（详见 §10）
+- 应用中心 → “执行策略未发布或未覆盖当前动作” + `APPLICATION_POLICY_UNAVAILABLE`
+- 语义对象/关系实例 → `objects total=0`
+- 治理覆盖度 → `coverage:null, coverageReason:"KERNEL_MODEL_READER_PENDING"`
+- 全量 backend 测试 → 17 项环境门失败（专用验收库 + mutation opt-in 缺失）
+
+### 4.4 质量门禁与测试
+
+```
+$ node scripts/quality-gate.mjs
+共 24 项检查：通过 24，警告 0，失败 0   (EXIT 0)
+
+$ node --test scripts/tests/quality-gate.test.mjs
+19 tests / 19 pass / 0 fail
+
+$ node --test frontend/packages/workbench/tests/*.test.mjs
+725 tests / 725 pass / 0 fail
+
+$ node --test integrations/dsh-workbench/test/*.test.mjs
+580 tests / 579 pass / 1 skip (win32 umask) / 0 fail
+```
+
+## 5. 阻断项（blocking findings）
+
+| Finding | A–G | 严重度 | 阻断原因 |
+| --- | --- | --- | --- |
+| ACC-001 演示服务仅覆盖 raw asset | C7/C8/F3 | P1（PARTIAL，非阻断） | 已发布服务可 invoke，但 source 不是 F1/F2 物化事实；C7 无 page/pageSize、C8 字段掩码正反例缺失；F3 仍由 ACC-003 阻断 |
+| ACC-002 应用中心执行策略不可用 | D1/D2/F4 | P1 | `APPLICATION_POLICY_UNAVAILABLE`，应用动作不可用，应用/AI 版本一致性无法验收 |
+| ACC-003 事实未物化 | F2/F3 | P1 | mapping/sync 有记录但 objects total=0，核心链路无法闭环 |
+| ACC-004 全量 backend 测试环境门 | G2 | P1 | 546/519/17 fail；缺专用验收库与 `METAONTOOS_ACCEPTANCE_MUTATIONS`，不能写成通过 |
+
+> ACC-001 已从“无服务可测”的 BLOCKED 收窄为 PARTIAL/非阻断：演示服务补齐后，审批门与 limit/422/404 已经独立复核；但 F3 的“按 F1 版本查询 F2 事实”仍由 ACC-003 阻断。当前实际阻断为 ACC-002/003/004 三项。这 3 项均属“能力/验收环境/配置缺失”，不是本轮修复引入的代码回归。
+
+## 6. 非阻断风险（P2/P3）
+
+| Finding | 摘要 | 处置建议 |
+| --- | --- | --- |
+| ACC-005 A9 | 对象级 source/batch/run 追溯未验证 | 待 ACC-003 物化后补证 |
+| ACC-006 C5 | 治理覆盖度 `KERNEL_MODEL_READER_PENDING` | 明确 pending 是能力未接还是未配置 |
+| ACC-007 C6 | 运算定义/运行均为空 | 提供演示运算或标为未配置 |
+| ACC-008 D4 | AI 失败/超时/限流/出网未注入 | 增加异常路径验收 |
+| ACC-009 A11 | 单管理员，RLS/字段掩码正反例缺失 | 专用验收库补第二身份 |
+| ACC-010 A8 | 模型版本 compare 缺失 | 产品功能补齐或明确不承诺 |
+| ACC-011 A10/F5 | 无 data-service 消费者、应用扫描可能不可用 | 影响分析补 consumer kind 与扫描告警 |
+| ACC-012 A3 | `already:true` 无显式断言/运行态 | 加单测或受控重复发布 |
+| ACC-013 #44 | 残留 ws/Reminders 403，主症状未复现 | 降级 P2，另立 issue 跟踪会话流权限 |
+| ACC-014 LINT | 自测只查文件存在，无负例；死代码/字符串常量可假绿 | 增加“删除锚点必须 FAIL”的负例 |
+| ACC-015 digest | 测试只校验 64-hex 形状，未钉扎期望 digest | 固定已审计 digest 并显式更新 |
+| ACC-016 #50 | 首屏约 2.4s、旧 status 12.9s 未全量复测 | 建性能基线 |
+| ACC-017 #51 | 两个未跟踪脚本 | 纳入版本库或清理 |
+| ACC-018 G7 | 33 issue 全 open，无 fix mapping | 合并前补映射/关闭规则 |
+| ACC-019 #52 | 自动化测试无 404 头断言（运行态已验证） | 补 404 用例 |
+| ACC-020 E6 | 仅 5 中心人工目检，无全页视觉基线 | 增加截图基线 |
+| ACC-021 PM P0 | 审批门禁/兼容性/发布代际/弃用/治理字段权限未实现 | 生产前按 PM 路线图关闭，不能宣称生产就绪 |
+| ACC-022 #53–#55/#56 | 运维项未闭环 | 排期处置 |
+| ACC-023 数据服务过滤预言机 | 非输出列 `column-3` 可作为 filter（200/0 行），过滤未限制在契约输出列 | 将 invocation filters 限制在 `definition.columns`，或明确安全边界 |
+| ACC-024 403 无 invocation 记录 | 未批准 consumer 403 未写入调用记录（是否另有安全日志未验证） | 确认审计承载点，必要时补安全日志 |
+| ACC-025 服务契约仅 limit | 无 page/pageSize，C7 分页口径无法按原样验收 | 产品确认是否接受 limit 语义，或补分页契约 |
+
+## 7. 实际运行的命令与结果
+
+```powershell
+# 环境
+npm run dev:status --silent
+git log --oneline fe794d58..HEAD          # fee3de9e / 12762261 / 0b6bbb6d
+git show 12762261 --stat
+git diff fe794d58..HEAD -- backend/migrations   # 无改动
+
+# 静态与测试
+npm run typecheck --prefix backend              # EXIT 0
+npm run typecheck --prefix integrations/dsh-workbench  # EXIT 0
+npx tsx --test --test-concurrency=1 tests/api.test.ts tests/ontology-kernel-platform-http.test.ts tests/ontology-kernel-service.test.ts tests/ontology-authority-invariants.test.ts tests/ontology-kernel-domain.test.ts
+                                                  # 32/32 pass, EXIT 0
+npm test --prefix backend                         # 546/519 pass/17 fail/10 skip, EXIT 1 (环境门)
+node --test frontend/packages/workbench/tests/*.test.mjs   # 725/725 pass, EXIT 0
+node --test integrations/dsh-workbench/test/*.test.mjs     # 580 tests/579 pass/1 skip, EXIT 0
+npm run build --prefix frontend                   # EXIT 0
+node scripts/quality-gate.mjs                     # 24/24 pass, EXIT 0
+node --test scripts/tests/quality-gate.test.mjs   # 19/19 pass, EXIT 0
+
+# 运行态只读探针（Playwright / fetch）
+node verification/2026-11-26-round1/acceptance/probe-http.mjs
+node verification/2026-11-26-round1/acceptance/probe-ui-v2.mjs
+node verification/2026-11-26-round1/acceptance/probe-ui-v3.mjs
+node verification/2026-11-26-round1/acceptance/probe-data.mjs
+node verification/2026-11-26-round1/acceptance/probe-workbench-timing.mjs
+node verification/2026-11-26-round1/acceptance/data-service/probe-service-independent.mjs
+                                                   # approved invoke 200/3 行、unapproved 403、limit 9999 422、unknown service 404
+cd backend && npx tsx --test --test-concurrency=1 tests/data-services.test.ts
+                                                   # 2 tests/0 pass/2 fail：均因 mutation opt-in/专用库环境门，BLOCKED（未对固定库开 mutation）
+
+# issue 状态
+gh issue list --state all
+```
+
+未执行：`dev:restart`、`dev:stop`、`migrate:*`、任何产品代码修改、git 提交/切分支/合并、生产调用。
+
+## 8. 结论与门槛判断
+
+- **本轮修复复核：通过。** `#43/#48/#49/#52/#58/#59` 与 DSH 0.2.3 迁移均有代码、测试、运行态/构建态证据，未发现回归、mock、越权或数据不一致。
+- **A–G 全链路验收：不通过。** 22 PASS / 22 PARTIAL / 9 BLOCKED / 0 FAIL；核心链路 F3/F4 仍受事实物化/应用策略阻断，F5 仍缺 data-service 消费者与旧版本过渡演练；D1/D2、F3/F4 因缺应用策略/事实物化而阻断；C7/C8 因契约/掩码证据不足为 PARTIAL；G2 因缺专用验收库与 mutation opt-in 仍是 BLOCKED。
+- **是否满足“有条件通过”：否。** 条件仅允许外部 Billing 或已登记低风险 P2；当前阻断是核心能力/环境项，不属于低风险 P2。
+- **建议：** 不要把本轮修复的 PASS 写成“全链路验收通过”；合并前至少需要：（1）在专用验收库配置唯一执行策略与有效人工组；（2）把数据服务 source 切到 F1 版本事实/F2 物化对象，或明确 raw asset 服务边界并物化至少一条可查询事实；（3）用专用验收库 + `METAONTOOS_ACCEPTANCE_MUTATIONS=true` 跑通全量 backend 测试；（4）补齐 G7 的 issue→fix 映射。
+
+## 9. 证据文件索引
+
+- 覆盖矩阵：`coverage.json`
+- 问题清单：`findings.json`
+- 验收清单快照：`criteria-snapshot.md`
+- HTTP 探针：`probe-http.mjs` / `probe-http.json`
+- UI v2：`probe-ui-v2.mjs` / `probe-ui-v2.json` / `shots/10..15`
+- UI v3 + 影响分析：`probe-ui-v3.mjs` / `probe-ui-v3.json` / `shots/16..17`
+- 数据中心：`probe-data.mjs` / `probe-data.json`
+- 首屏计时：`probe-workbench-timing.mjs` / `probe-workbench-timing.json`
+- 数据服务独立复核：`data-service/probe-service-independent.mjs` / `probe-independent.json`
+- 数据服务 lead 侧配置证据：`data-service/result.json` / `data-service/contract.json`
+- 测试日志：`logs/backend-targeted.log`、`logs/backend-test.log`、`logs/backend-data-services.log`
+- 源报告副本：`source/`
+- lead 运行态 smoke：`runtime-smoke/result.json` 与截图（与独立复核一致）
+
+## 10. Addendum 2026-11-26T03:10+08:00 — 已发布演示数据服务独立复核
+
+触发：lead 在验收环境中补充了一个已发布演示数据服务（非产品代码修改），要求独立复核 C7/C8/F3、判断 ACC-001 是否可降级，并补测“未批准 consumer 必须 403”。本节为追加证据，**不改变 §8 的总体验收结论**。
+
+### 10.1 复核对象与独立探针
+
+- 服务：`d25a8606-717d-4b94-8cbc-09cd178eaf8f`，名称“演示设备台账只读服务”，status=`published`，revision=1，source 为 asset `9cf9aed8…`，输出列 `column-1,column-2,column-6`，maxRows=10。
+- lead 侧证据：`data-service/result.json`、`data-service/contract.json`（创建→发布→注册→批准→invoke 链，filter eq 运行=2 行、limit=2、未知列 422、limit 9999 422、未知服务 404）。
+- 独立探针：`data-service/probe-service-independent.mjs`（Playwright 登录 → 宿主 `/metaontoos-platform/data-api`），输出 `data-service/probe-independent.json`；仅执行服务 invoke（调用记录按设计落库），未改产品代码/配置。
+- 独立结果：GET /services itemCount=1；GET detail 200 published rev1；已批准 invoke `limit=10` → 200/3 行、invocation `38eb28e5…`、evidence.source=asset digest `e46d526f…`、maskedColumns=[]；同 requestId 重放 → 200 `replayed:true` 且同一回执；未批准 consumer `acceptance-unapproved-probe` → **403 `CONSUMER_NOT_APPROVED`**（“消费方尚未获准调用此数据服务。”），随后查询该 consumer 的 invocation 记录为 **0 条**；未知列 → 422 `SERVICE_UNKNOWN_COLUMN`；limit=9999 → 422 `INVALID_DATA_SERVICE`；未知服务 → 404 `DATA_SERVICE_NOT_FOUND`；所有响应带 `cache-control:no-store` + `x-content-type-options:nosniff`，无 CORS 头。
+
+### 10.2 C7 / C8 / F3 逐项判定
+
+| 项 | 判定 | 依据 | 仍缺什么 |
+| --- | --- | --- | --- |
+| C7 数据服务分页/上限/越界 422 | **PARTIAL** | limit=10 → 200/3 行；limit=9999 → 422 `INVALID_DATA_SERVICE`；maxRows 生效 | 契约只有 `limit`，无 `page/pageSize`/next 指针；“分页不重不漏、pageSize 上限、越界 422”只能部分对应（ACC-025） |
+| C8 服务字段掩码/对象拒绝/路径检查/不泄露存在性 | **PARTIAL** | 未批准 consumer → 403 `CONSUMER_NOT_APPROVED`；未知列 → 422；输出列从契约投影，`maskedColumns` 记录字段存在 | 单管理员无法构造字段掩码正反例；非输出列 `column-3` 可作为 filter（200/0 行），过滤未限制在输出契约内（ACC-023，P2 预言机/最小权限缺口）；403 未写入 invocation 记录（ACC-024，P3，是否另有安全日志未验证） |
+| F3 数据服务按 F1 版本查询 F2 事实+权限+分页 | **BLOCKED** | 服务 source 是 raw asset `9cf9aed8…`，不是 F1 本体版本事实/F2 物化对象；`objects total=0`；只能对 asset 行做 limit/filter | 需要 F1 版本 + F2 物化事实作为服务 source；字段权限变体；分页契约（同 C7） |
+
+**字段掩码/权限是否被绕过：** 未发现可用绕过路径。未批准 consumer 在 `backend/src/data/repository.ts:1056-1057` 被 403 拒绝；未知列在 `service.ts:233` 被 422 拒绝；输出列由 `selectServiceColumns` 只投影契约列。剩余问题是“可读来源列可作为过滤条件”的预言机缺口（ACC-023），不是直接字段值泄露；以及单管理员环境无法验证字段掩码正反例。
+
+### 10.3 ACC-001 处置
+
+- **从 BLOCKED 降为 PARTIAL，非阻断；不升 PASS。**
+- 理由：ACC-001 原先的具体事实“无已发布数据服务”已被修复——现有 1 个已发布服务，审批门/limit/422/404/replay 均可复现；但 F3 要求的“按 F1 版本查询 F2 事实”仍不成立，服务只查 raw asset，且 `objects total=0`。该剩余缺口已由 **ACC-003（事实未物化，blocking）** 承载，故 ACC-001 本身不再单独阻断，但也不能写成 PASS。
+- 当前阻断项：**ACC-002（应用中心执行策略）、ACC-003（事实未物化/F3）、ACC-004（G2 全量测试环境门）**。
+
+### 10.4 统计与结论更新
+
+| 状态 | 原统计 | Addendum 后 |
+| --- | ---: | ---: |
+| PASS | 22 | 22 |
+| PARTIAL | 20 | **22**（C7/C8 转入） |
+| BLOCKED | 11 | **9**（C7/C8 转出；F3 仍 BLOCKED） |
+| FAIL | 0 | 0 |
+| 合计 | 53 | 53 |
+
+**总体验收结论仍为“不通过”。** 这次补配置解决了“无服务可测”的证据空白，但不能把 F3 的 raw asset 服务写成“按本体版本查询事实”，也不能替代应用中心执行策略、事实物化与 G2 专用验收库；因此不满足“通过”或“有条件通过”的条件。
+
+### 10.5 Addendum 证据文件
+
+- `data-service/result.json`、`data-service/contract.json`：lead 侧配置/契约证据（只读引用）。
+- `data-service/probe-service-independent.mjs`、`data-service/probe-independent.json`：独立复核（含 403、limit、unknown column、filter 预言机、replay）。
+- `logs/backend-data-services.log`：`tests/data-services.test.ts` 2 项均因 mutation opt-in/专用库环境门失败，记为 BLOCKED，未对固定开发库开 mutation。
+- `coverage.json`、`findings.json`：C7/C8→PARTIAL、F3 保持 BLOCKED；ACC-001→PARTIAL/非阻断；新增 ACC-023/024/025。
+
+
+## 11. Addendum 2026-11-26T03:28+08:00 — 映射物化复核（ACC-003/F2/F3/A9）
+
+触发：lead 在验收环境用既有 BOM 映射计划重建了一个指向 active v23.1 的 run 并 apply，需复核“事实未物化”是否仍准确。本节只追加证据，**不改变 §8/§10 的总体验收结论**。
+
+### 11.1 实测
+
+- 计划来源：既有 run `3172c93f-396f-4d75-bb05-49c933f14713` 的 BOM plan；把 model 换成 active `local-ontology@23.1` + active digest。
+- 新 run `669e7554-b7be-4644-b129-4701c18c5714`：`POST /semantic-data-api/mapping/checks` → 200，status `ready`，issues 0。
+- apply：200，`state:"committed"`，receipt `{kind:"materializeObjects",entityId:"669e7554-...",revision:1}`。
+- coverage：`GET /semantic-data-api/mapping/coverage?assetIds=eab6c3e4...t.54mp5paZ` → 200，status `committed`，issueCount 0。
+- 但对象查询仍不可用：
+  - `mode=published` 无 version → 422 `BOUND_OBJECT_UNBOUND`（对象尚未绑定可查询来源）。
+  - `mode=published, version=23.1` → 422 `BOUND_SOURCE_UNAVAILABLE`（指定正式版本不可读取）。
+  - `mode=draft` → 422 `BOUND_VALUE_INVALID`（来源包含无效数值；BOM 数值列存在空值/非数值）。
+- 因而无法取得 `totalRows`/行证据，不能把 F3、A9 升为 PASS；ACC-003 仍为阻断，但原因从“mapping 从未 committed”修正为“committed 后仍无 binding，且源数值质量不满足读取校验”。
+
+### 11.2 结论
+
+- ACC-003 仍 **BLOCKED**（F2/F3/A9 不可验收），统计与总体验收结论不变。
+- 这证明“mapping 运行→物化回执”链路本身可走通，但“物化→可查询对象”仍断在 binding 与数据质量两处，属于产品缺口而非单纯演示数据缺失。
+- 证据：`verification/2026-11-26-round1/fixes/mapping/v231-materialize.json`，脚本 `verification/2026-11-26-round1/tools/materialize-v231.mjs`。
+
