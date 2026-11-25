@@ -1,0 +1,9 @@
+{
+  "checkedAt": "2026-11-25T22:39:31Z",
+  "runtimeRevision": "b98df28f3cd89dde98a2a8668bcbd7fe2e35a625",
+  "configPath": "D:/Hermes/Runtime/MetaOntoOS/development/backend-config.json",
+  "dataNetworkKeyPresent": false,
+  "contains3137": false,
+  "topLevelKeys": ["databaseUrl", "apiToken", "port", "workspaceId", "operatorId", "vaultKey", "webOrigin", "auth", "ontologyKernel", "objectStorage", "embedding"],
+  "note": "仅记录网络策略配置是否仍含临时 origin；不记录任何凭据。"
+}

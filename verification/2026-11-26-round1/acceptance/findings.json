@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-11-26T06:20:00+08:00",
-  "commit": "c55f7cfef95eed01b1a2635370926674d564e271",
-  "runtimeRevision": "4da5141bae97c5b1bf7d60d43af90befee9d9821",
+  "generatedAt": "2026-11-26T06:50:00+08:00",
+  "commit": "b98df28f3cd89dde98a2a8668bcbd7fe2e35a625",
+  "runtimeRevision": "b98df28f3cd89dde98a2a8668bcbd7fe2e35a625",
   "findings": [
     {
       "id": "ACC-001",
@@ -116,37 +116,44 @@
     },
     {
       "id": "ACC-006",
-      "title": "治理覆盖度不可用：KERNEL_MODEL_READER_PENDING（C5 BLOCKED）",
+      "title": "C5 质量规则/字段定位已独立复核（原治理覆盖度 pending 不再是阻断）",
       "severity": "P2",
       "blocking": false,
       "evidence": [
-        "probe-data.json /governance?staleAfterHours=24 → coverage:null, coverageReason:\"KERNEL_MODEL_READER_PENDING\"",
-        "v2-data-app/report.md A3：治理列表 pageSize 非法→422，但质量规则/结果缺失"
+        "acceptance/c5-quality/independent.json：只读读回 dataset active/policy off/2 rules；latest check failed、issueCount 2，row2/columnIds [\"/note\"]、row3/columnIds [\"/amount\"]；无原始值。",
+        "acceptance/c5-quality/result.json：lead 探针 verdict true；source/dataset/run/quality-check 链路与 checks 一致。",
+        "c5-quality/config-boundary.json：临时 localhost origin 已恢复，生产网络策略未验证。"
       ],
-      "expected": "质量规则与结果可按字段定位并展示覆盖度。",
-      "actual": "覆盖度返回 pending，质量结果为空；C5 无法验证。",
-      "repro": "GET /metaontoos-platform/data-api/governance?staleAfterHours=24；coverage=null，reason=KERNEL_MODEL_READER_PENDING。",
+      "expected": "质量规则可配置并产出可按字段定位的结果。",
+      "actual": "已满足：两条规则持久化，质量检查 failed，issue 定位到行号+字段路径，结果不回显原始值。",
+      "repro": "只读 GET /integration/datasets/d73f0ef9…、/integration/runs/4b5f4774…、/integration/datasets/d73f0ef9…/quality-checks。",
       "suspected_files": [
         "backend/src/data"
       ],
-      "blocking_reason": "候选 P2 能力缺口，未证明质量治理链路。"
+      "blocking_reason": "无；C5 功能 PASS。",
+      "status": "PASS",
+      "resolution": "§19 独立复签 PASS；关闭。生产出网边界另记 ACC-031。"
     },
     {
       "id": "ACC-007",
-      "title": "运算定义与运行均为空（C6 BLOCKED）",
-      "severity": "P2",
+      "title": "C6 运算可复现/版本感知已闭环（ACC-007 关闭）",
+      "severity": "P3",
       "blocking": false,
       "evidence": [
-        "probe-data.json /compute/definitions → {\"items\":[]}",
-        "/compute/runs?limit=20 → {\"items\":[]}"
+        "c6-compute/result.json + independent-runs.json：定义 c9d0a542… rev1→rev2；两次独立 requestId 输出 sha256 均为 c7a31c…（3 行）；同一 requestId 重放同一 run id 63e55b2b…；run1/run2 钉 rev1/digest 9bfa31c3…，run3 钉 rev2/digest a88c0ee9…。",
+        "backend/src/data/repository.ts:653-701：request_digest 幂等、definition revision/digest + definitionSnapshot 写入证据、output sha256 冻结；新 requestId 才新建运行。",
+        "独立读取 /compute/runs 补到 result.json 未内嵌的 run2（5859200c…），避免只采信 verdict=true。"
       ],
-      "expected": "存在可复现、版本感知的运算定义与运行记录。",
-      "actual": "无运算定义/运行，C6 无可验证对象。",
-      "repro": "GET /metaontoos-platform/data-api/compute/definitions 与 /compute/runs。",
+      "expected": "同一计算定义的派生结果可复现；定义版本变化后旧运行保留旧版本证据，不冒充最新。",
+      "actual": "同一启用定义两次独立运行输出 sha256/行数一致；同一 requestId 重放同一运行；定义 rev1→rev2 后 run1/run2 仍钉 rev1/digest，run3 钉 rev2/digest。",
+      "repro": "GET /data-api/compute/definitions 与 /compute/runs?definitionId=…；比较 run1/run2 output.sha256、replay id、run1/run3 evidence.definition。",
       "suspected_files": [
         "backend/src/data/compute.ts"
       ],
-      "blocking_reason": "配置/数据缺失，未证明运算链路。"
+      "blocking_reason": "无：C6 已独立复签 PASS。",
+      "status": "PASS",
+      "resolution": "§18：C6/ACC-007 独立复签 PASS；源资产 id 内容寻址已隐式钉版本，显式 sourceRevision 字段留作 ACC-030 P3。",
+      "resolvedAt": "2026-11-26T06:45:00+08:00"
     },
     {
       "id": "ACC-008",
@@ -554,6 +561,45 @@
         "backend/src/data/repository.ts"
       ],
       "blocking_reason": "非阻断 P2 边界，当前 135 对象数据集不可复现。"
+    },
+    {
+      "id": "ACC-030",
+      "title": "计算运行证据未单列 sourceRevision/sourceDigest（P3 可观测性）",
+      "severity": "P3",
+      "blocking": false,
+      "status": "PARTIAL",
+      "evidence": [
+        "c6-compute/independent-runs.json：sources 仅有 kind/id/name/rowCount/columnCount；无 assetRevision/sourceDigest。",
+        "backend/src/data/domain.ts:12-15 + file-store.ts:18,23：资产 id 是内容寻址的 64 位摘要 + 类型/sheet；source id 变化即内容变化。",
+        "未做源资产内容变更写演练；当前 3 条运行 source id 相同。"
+      ],
+      "expected": "运行证据显式记录 source revision/digest，便于审计直接读取。",
+      "actual": "source id 内容寻址可隐式钉版本，但运行证据没有独立的 sourceRevision/sourceDigest 字段。",
+      "repro": "读取任一 compute run evidence.sources；检查是否含 revision/digest。",
+      "suspected_files": [
+        "backend/src/data/repository.ts",
+        "frontend/packages/workbench/src/contracts/data.ts"
+      ],
+      "blocking_reason": "非阻断 P3 可观测性；不影响 C6 PASS。"
+    },
+    {
+      "id": "ACC-031",
+      "title": "C5 证据依赖临时 localhost origin（生产网络策略未验证）",
+      "severity": "P3",
+      "blocking": false,
+      "status": "PARTIAL",
+      "evidence": [
+        "probe-c5-quality.mjs 使用 http://127.0.0.1:3137 本地 source；lead 临时加入 dataNetwork.allowedOrigins 后已恢复。",
+        "c5-quality/config-boundary.json：backend-config.json 无 dataNetwork 键、不含 3137；3103/3104 healthy。"
+      ],
+      "expected": "C5 质量功能独立于生产出网策略；生产 source 白名单/跨网能力另行验收。",
+      "actual": "功能 PASS；临时 localhost origin 已恢复，生产网络策略未验证。",
+      "repro": "检查 backend-config.json 的 dataNetwork/3137；当前不存在。",
+      "suspected_files": [
+        "backend/src/data",
+        "backend/src/app.ts"
+      ],
+      "blocking_reason": "环境边界，非阻断；不得写成生产出网能力。"
     }
   ]
 }

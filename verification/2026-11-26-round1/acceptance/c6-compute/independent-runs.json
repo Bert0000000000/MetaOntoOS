@@ -1,0 +1,141 @@
+{
+  "checkedAt": "2026-11-25T22:32:52.390Z",
+  "definition": {
+    "status": 200,
+    "id": "c9d0a542-0e27-48f4-b950-77befbabfd85",
+    "revision": 2,
+    "digest": "a88c0ee9c80e9890eb674853024cc117ecb403a6bdb363ba85ad9b6bb760a968",
+    "name": "验收：设备台账可复现派生表",
+    "definition": {
+      "kind": "query",
+      "sort": [],
+      "limit": 3,
+      "fields": [
+        "column-1",
+        "column-3"
+      ],
+      "filters": [],
+      "sources": [
+        {
+          "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+          "kind": "asset"
+        }
+      ]
+    }
+  },
+  "runsStatus": 200,
+  "runCount": 3,
+  "runs": [
+    {
+      "id": "6d243943-9c41-433b-b0eb-7e9b16e5ac42",
+      "status": "succeeded",
+      "requestId": "c6-repro-c-1795645855634",
+      "definition": {
+        "id": "c9d0a542-0e27-48f4-b950-77befbabfd85",
+        "digest": "a88c0ee9c80e9890eb674853024cc117ecb403a6bdb363ba85ad9b6bb760a968",
+        "revision": 2
+      },
+      "output": {
+        "sha256": "d00529bc1ffd4daa308c72db860b212a6aac5e95df7dacbf4f5638c0d9a4179b",
+        "columns": [
+          {
+            "id": "column-1",
+            "name": "设备编码",
+            "type": "string"
+          },
+          {
+            "id": "column-3",
+            "name": "设备类别",
+            "type": "string"
+          }
+        ],
+        "rowCount": 3,
+        "storageKey": "local-ontology/d00529bc1ffd4daa308c72db860b212a6aac5e95df7dacbf4f5638c0d9a4179b"
+      },
+      "sources": [
+        {
+          "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+          "kind": "asset",
+          "name": "演示设备台账",
+          "rowCount": 3,
+          "columnCount": 8
+        }
+      ],
+      "finishedAt": "2026-11-25T22:30:37.933Z"
+    },
+    {
+      "id": "5859200c-c5cf-4953-90db-e3606f1b6361",
+      "status": "succeeded",
+      "requestId": "c6-repro-b-1795645854335",
+      "definition": {
+        "id": "c9d0a542-0e27-48f4-b950-77befbabfd85",
+        "digest": "9bfa31c3b9ad25ddcdf75dd385e34e97f9993dfac0c435cf999df676e0be3c50",
+        "revision": 1
+      },
+      "output": {
+        "sha256": "c7a31c639e130ab217bf96b465197b327cdb11be5aa4d6d3c6dc054841748a58",
+        "columns": [
+          {
+            "id": "column-1",
+            "name": "设备编码",
+            "type": "string"
+          },
+          {
+            "id": "column-2",
+            "name": "设备名称",
+            "type": "string"
+          }
+        ],
+        "rowCount": 3,
+        "storageKey": "local-ontology/c7a31c639e130ab217bf96b465197b327cdb11be5aa4d6d3c6dc054841748a58"
+      },
+      "sources": [
+        {
+          "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+          "kind": "asset",
+          "name": "演示设备台账",
+          "rowCount": 3,
+          "columnCount": 8
+        }
+      ],
+      "finishedAt": "2026-11-25T22:30:36.772Z"
+    },
+    {
+      "id": "63e55b2b-903a-4df9-993e-5638c534a919",
+      "status": "succeeded",
+      "requestId": "c6-repro-a-1795645852677",
+      "definition": {
+        "id": "c9d0a542-0e27-48f4-b950-77befbabfd85",
+        "digest": "9bfa31c3b9ad25ddcdf75dd385e34e97f9993dfac0c435cf999df676e0be3c50",
+        "revision": 1
+      },
+      "output": {
+        "sha256": "c7a31c639e130ab217bf96b465197b327cdb11be5aa4d6d3c6dc054841748a58",
+        "columns": [
+          {
+            "id": "column-1",
+            "name": "设备编码",
+            "type": "string"
+          },
+          {
+            "id": "column-2",
+            "name": "设备名称",
+            "type": "string"
+          }
+        ],
+        "rowCount": 3,
+        "storageKey": "local-ontology/c7a31c639e130ab217bf96b465197b327cdb11be5aa4d6d3c6dc054841748a58"
+      },
+      "sources": [
+        {
+          "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+          "kind": "asset",
+          "name": "演示设备台账",
+          "rowCount": 3,
+          "columnCount": 8
+        }
+      ],
+      "finishedAt": "2026-11-25T22:30:35.806Z"
+    }
+  ]
+}

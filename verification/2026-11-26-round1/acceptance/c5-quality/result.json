@@ -1,0 +1,65 @@
+{
+  "verdict": true,
+  "checks": {
+    "sourceCreated": true,
+    "inspected": true,
+    "datasetCreated": true,
+    "syncSucceeded": true,
+    "rulesSaved": true,
+    "checkFailed": true,
+    "issueCount": 2,
+    "missingRow": 2,
+    "missingColumns": [
+      "/note"
+    ],
+    "rangeRows": [
+      3
+    ],
+    "noRawValues": true
+  },
+  "source": {
+    "id": "fb74c705-0e8d-4a5f-a736-eebb00de8b82",
+    "revision": 0
+  },
+  "inspectRevision": 0,
+  "datasetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+  "datasetRevision": 1,
+  "run": {
+    "id": "4b5f4774-a914-4255-be52-c2d00efa2f8b",
+    "status": "succeeded",
+    "rowCount": 3
+  },
+  "check": {
+    "status": "failed",
+    "rowCount": 3,
+    "issueCount": 2,
+    "rules": [
+      {
+        "ruleId": "rule_missing1",
+        "issueCount": 1,
+        "issues": [
+          {
+            "row": 2,
+            "columnIds": [
+              "/note"
+            ],
+            "message": "必填列为空。"
+          }
+        ]
+      },
+      {
+        "ruleId": "rule_range1",
+        "issueCount": 1,
+        "issues": [
+          {
+            "row": 3,
+            "columnIds": [
+              "/amount"
+            ],
+            "message": "值超出允许的数字范围。"
+          }
+        ]
+      }
+    ]
+  }
+}

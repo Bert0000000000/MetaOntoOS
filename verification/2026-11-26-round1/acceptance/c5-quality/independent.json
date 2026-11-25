@@ -1,0 +1,93 @@
+{
+  "runtimeRevision": "b98df28f3cd89dde98a2a8668bcbd7fe2e35a625",
+  "probedAt": "2026-11-25T22:39:31.536Z",
+  "datasetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+  "runId": "4b5f4774-a914-4255-be52-c2d00efa2f8b",
+  "sourceId": "fb74c705-0e8d-4a5f-a736-eebb00de8b82",
+  "assertions": {
+    "datasetReadable": true,
+    "datasetActive": true,
+    "policyOff": true,
+    "twoRules": true,
+    "missingRuleColumn": true,
+    "rangeRuleColumn": true,
+    "fieldsIncludePaths": true,
+    "runSucceeded": true,
+    "checkFailed": true,
+    "checkRows": true,
+    "missingIssue": true,
+    "rangeIssue": true,
+    "noRawValues": true,
+    "sourceListed": true,
+    "sourceActive": true,
+    "checkHasRuleVersion": true,
+    "checkScopeAllRows": true
+  },
+  "dataset": {
+    "status": "active",
+    "qualityPolicy": "off",
+    "fieldCount": 3,
+    "rules": [
+      {
+        "id": "rule_missing1",
+        "type": "missing",
+        "columnIds": [
+          "/note"
+        ],
+        "enabled": true
+      },
+      {
+        "id": "rule_range1",
+        "type": "range",
+        "columnIds": [
+          "/amount"
+        ],
+        "enabled": true
+      }
+    ]
+  },
+  "run": {
+    "status": "succeeded",
+    "rowCount": 3
+  },
+  "check": {
+    "status": "failed",
+    "rowCount": 3,
+    "issueCount": 2,
+    "ruleVersion": "a1eae6a607031a9b34d241f3d690b3e2491369b2a1e0f9931adda0bde53d55fb",
+    "scope": "all-committed-rows",
+    "rules": [
+      {
+        "ruleId": "rule_missing1",
+        "issueCount": 1,
+        "issues": [
+          {
+            "row": 2,
+            "message": "必填列为空。",
+            "columnIds": [
+              "/note"
+            ]
+          }
+        ]
+      },
+      {
+        "ruleId": "rule_range1",
+        "issueCount": 1,
+        "issues": [
+          {
+            "row": 3,
+            "message": "值超出允许的数字范围。",
+            "columnIds": [
+              "/amount"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "source": {
+    "listed": true,
+    "status": "active",
+    "listStatus": 200
+  }
+}

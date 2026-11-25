@@ -1,14 +1,14 @@
 {
-  "generatedAt": "2026-11-26T06:20:00+08:00",
-  "commit": "c55f7cfef95eed01b1a2635370926674d564e271",
-  "runtimeRevision": "4da5141bae97c5b1bf7d60d43af90befee9d9821",
+  "generatedAt": "2026-11-26T06:50:00+08:00",
+  "commit": "b98df28f3cd89dde98a2a8668bcbd7fe2e35a625",
+  "runtimeRevision": "b98df28f3cd89dde98a2a8668bcbd7fe2e35a625",
   "criteria": "verification/2026-11-26-round1/ledger/acceptance-criteria.md (snapshot: criteria-snapshot.md)",
-  "note": "Round5 F3 分页独立复签（addendum-07）：F3/C7 PASS，ACC-001 关闭；C5/C6/D4 仍 BLOCKED。",
+  "note": "C5 已于 §19 独立复签 PASS；仅 D4 BLOCKED。",
   "summary": {
     "total": 53,
-    "pass": 26,
+    "pass": 28,
     "partial": 24,
-    "blocked": 3,
+    "blocked": 1,
     "fail": 0
   },
   "items": [
@@ -206,19 +206,22 @@
     {
       "id": "C5",
       "title": "质量规则/结果定位到字段",
-      "status": "BLOCKED",
+      "status": "PASS",
       "evidence": [
-        "probe-data.json /governance?staleAfterHours=24：coverage=null，coverageReason=KERNEL_MODEL_READER_PENDING",
-        "无质量规则/结果可定位到字段"
+        "§19 独立读回：GET /data-api/integration/datasets/d73f0ef9… → active，qualityPolicy off，2 rules（missing /note、range /amount）；fields 3。",
+        "GET /integration/runs/4b5f4774… → succeeded rowCount 3；GET /integration/datasets/d73f0ef9…/quality-checks → failed rowCount 3 issueCount 2，ruleVersion a1eae6a6…，scope all-committed-rows。",
+        "issues: row2 columnIds [\"/note\"] message 必填列为空；row3 columnIds [\"/amount\"] message 值超出允许的数字范围；结果不含原始值 2026-01-01。",
+        "环境边界：临时 127.0.0.1:3137 origin 已恢复，backend-config.json 无 dataNetwork/3137；生产出网未验证（ACC-031 P3）。"
       ]
     },
     {
       "id": "C6",
       "title": "运算可复现且版本感知",
-      "status": "BLOCKED",
+      "status": "PASS",
       "evidence": [
-        "probe-data.json /compute/definitions、/compute/runs 均为空",
-        "无可复现运算证据"
+        "acceptance/c6-compute/result.json + independent-runs.json（运行态 4da5141b）：定义 c9d0a542… rev2/digest a88c0ee9…；requestId a/b 两次独立运行均为 rev1/digest 9bfa31c3…、输出 sha256 c7a31c…、3 行；同一 requestId 重放返回 run1 id 63e55b2b…；定义更新后 run1/run2 仍钉 rev1，run3 钉 rev2、输出 d00529…。",
+        "backend/src/data/repository.ts:653-701：request_digest 幂等；证据写 definition.revision/digest、definitionSnapshot、output.sha256/storageKey；新 requestId 才新建运行。",
+        "backend/src/data/domain.ts:12-15 + file-store.ts:18,23：资产 id 为 64 位内容摘要 + 类型/sheet 的内容寻址标识，sources[].id 隐式钉住输入内容版本；未单列 sourceRevision（ACC-030 P3）。"
       ]
     },
     {
@@ -497,6 +500,6 @@
       ]
     }
   ],
-  "headRevision": "c55f7cfef95eed01b1a2635370926674d564e271",
-  "updatedAt": "2026-11-26T06:20:00+08:00"
+  "headRevision": "b98df28f3cd89dde98a2a8668bcbd7fe2e35a625",
+  "updatedAt": "2026-11-26T06:50:00+08:00"
 }

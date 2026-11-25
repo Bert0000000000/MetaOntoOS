@@ -2,7 +2,7 @@
 
 ## 结论
 
-本轮完成了四中心交叉审核、33 个 GitHub issue 登记、P0/P1 缺陷修复与独立产品验收。Round 2–5 追加复核后，**独立验收结论仍为“不通过”**（53 项：26 PASS / 24 PARTIAL / 3 BLOCKED / 0 FAIL），因此本 PR 保持 Draft，**不满足合并 main 的条件**。F2、ACC-004、ACC-002 环境纵切、F3 语义数据服务与分页契约均已实测，**F3/C7/ACC-001 已独立复签 PASS 并关闭**；当前无 blocking finding，但 C5/C6/D4 仍 BLOCKED，不满足“所有 P0/P1 通过”。
+本轮完成了四中心交叉审核、33 个 GitHub issue 登记、P0/P1 缺陷修复与独立产品验收。Round 2–5 追加复核后，**独立验收结论仍为“不通过”**（53 项：28 PASS / 24 PARTIAL / 1 BLOCKED / 0 FAIL），因此本 PR 保持 Draft，**不满足合并 main 的条件**。F2、ACC-004、ACC-002 环境纵切、F3 语义数据服务与分页契约、C5 质量字段定位、C6 运算可复现均已实测，**F3/C7/ACC-001、C5/ACC-006、C6/ACC-007 已独立复签 PASS 并关闭**；当前无 blocking finding，但 D4 仍 BLOCKED，不满足“所有 P0/P1 通过”。
 
 ## 审核与登记
 
@@ -25,12 +25,14 @@
 
 ## 运行态证据
 
-- 固定实例 3103/3104 运行 `4da5141b`（source HEAD 为后续文档提交），冒烟与 F3 探针通过。
-- 证据：`verification/2026-11-26-round1/acceptance/runtime-smoke/result.json`、`acceptance/f3-semantic/result.json`、`acceptance/addendum-07-f3-pagination/`。
+- 固定实例 3103/3104 运行 `b98df28f`，冒烟、F3、C5、C6 探针通过。
+- 证据：`verification/2026-11-26-round1/acceptance/runtime-smoke/result.json`、`acceptance/f3-semantic/result.json`、`acceptance/addendum-07-f3-pagination/`、`acceptance/addendum-08-c6-compute/`、`acceptance/addendum-09-c5-quality/`。
 
 ## 仍阻断合并
 
-- **C5（质量规则字段定位）、C6（运算可复现）、D4（AI 异常/密钥/出网）仍 BLOCKED**：缺少可构造的真实数据/AI 环境，未验证，不能写成 PASS。这是“全链路验收”未达门槛的原因；本轮无 blocking finding，也不存在代码回归。
+- **D4（AI 异常/密钥/出网）仍 BLOCKED**：未做 AI 超时/限流注入与生产出网策略验证；密钥不回显由既有测试覆盖，但不能替代运行态注入。这是“全链路验收”未达门槛的原因；本轮无 blocking finding，也不存在代码回归。
+- **C5（质量规则字段定位）已独立 PASS**：dataset `d73f0ef9…` 配置 `missing(/note)`、`range(/amount,0..100)`，quality-check 2 条 issue 定位 `row:2,/note`、`row:3,/amount`，不回显原值；证据 `acceptance/addendum-09-c5-quality/`。本机 test origin 为临时批准并已恢复，不代表生产出网能力（ACC-031 P3）。
+- **C6（运算可复现）已独立 PASS**：definition `c9d0a542…` 两次独立 run 输出 sha256 同为 `c7a31c63…`，重放同 run；rev1→rev2 后旧 run 仍钉 rev1、新 run 钉 rev2；证据 `acceptance/addendum-08-c6-compute/`。run evidence 未单列 sourceRevision/sourceDigest（ACC-030 P3）。
 - **ACC-002（PARTIAL、非阻断）**：partner 1.1 的 action.execution、线性 flow、identity runtime 与正式对象发布已构造，capability → proposal → confirm → execute → UI 回执链路通过；但这是环境数据纵切，不是应用 authoring，D2 补偿与 F4 AI 版本一致性仍未覆盖，不能写 PASS。证据 `acceptance/addendum-05-app-slice/`。
 - **ACC-004 / G2**：专用库 `metaontoos_personal_ai_146ddc8ebf` 全量 backend 574/565/0 fail/9 skip；9 skip 为未设置 Neo4j 的集成用例；这是本地专用库验收，不是远程 CI。证据 `acceptance/addendum-04-13/`。
 - **ACC-001 / F3 / C7**：已独立复签 PASS 并关闭。语义服务 `32ce328b…`（`local-ontology@23.1`/`object-poc-material`）2 行；分页 135 行/68 页不重不漏；pageSize 超限/越界/`limit` 混用 422。证据 `acceptance/addendum-07-f3-pagination/`；GitHub #77 关闭。
@@ -40,6 +42,6 @@
 
 ## 合并策略
 
-请勿在本 PR 通过独立验收前合并。下一轮应优先补 C5/C6/D4 的真实环境验证（质量规则字段定位、运算可复现、AI 异常/密钥/出网），再补 ACC-002 的应用 authoring/D2 补偿/F4 AI 版本一致性、C8 的第二身份运行态掩码；由独立产品代理复验后再决定是否合并。
+请勿在本 PR 通过独立验收前合并。下一轮应优先补 D4 的真实环境验证（AI 超时/限流注入、生产出网策略），再补 ACC-002 的应用 authoring/D2 补偿/F4 AI 版本一致性、C8 的第二身份运行态掩码、ACC-030/ACC-031 的 P3 边界；由独立产品代理复验后再决定是否合并。
 
 [![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)

@@ -154,3 +154,11 @@
 - 独立复签结论：**F3 PASS、C7 PASS、ACC-001 PASS 并关闭为非阻断**；总统计 **26 PASS / 24 PARTIAL / 3 BLOCKED / 0 FAIL**，blocking findings = 0。新增 ACC-029（>1000 对象且带 filter 时 total 可能低估，P2）；C8 仍 PARTIAL（单管理员，运行态第二身份掩码正反例未构造）。
 - **总体验收仍为“不通过”**：C5（质量规则字段定位）、C6（运算可复现）、D4（AI 异常/密钥/出网）仍 BLOCKED，不满足“所有 P0/P1 通过”。本轮未发现代码回归，不把 BLOCKED 写成 PASS。
 - 证据：`acceptance/addendum-07-f3-pagination/{report.md,result.json,probe-pagination-independent.mjs,ui-pagination-form.png,ui-pagination-result.png,logs/*}`、`acceptance/report.md` §17、`coverage.json`、`findings.json`。文档提交 `c55f7cfe`、`4903bde6` 已推送；PR #76 保持 Draft，不合并 main。
+
+### Round 5d C6 计算与 C5 质量独立复签（2026-11-26 06:55）
+
+- C6：`tools/probe-c6-compute.mjs` 创建 definition `c9d0a542-0e27-48f4-b950-77befbabfd85`，同一资产/字段的两次独立 run 输出 sha256 均为 `c7a31c63…`、3 行；同 requestId 重放返回同一 run；definition 从 rev1/digest `9bfa31c3…` 更新到 rev2/digest `a88c0ee9…` 后，旧 run 仍钉 rev1、新 run 钉 rev2，旧结果未被覆盖。独立验收 Addendum 08 改判 **C6 PASS、ACC-007 PASS/关闭**，新增 ACC-030 P3（run evidence 未单列 sourceRevision/sourceDigest，未做源资产变更演练）。
+- C5：`tools/probe-c5-quality.mjs` 经公开 data-api 创建本机 HTTP source → inspect → dataset（copy，3 行）→ sync succeeded → 配置 `missing(/note)`、`range(/amount,0..100)` 两条规则 → quality-check `failed`，2 条 issue 分别定位 `row:2,/note` 与 `row:3,/amount`，结果不回显原始值。独立验收 Addendum 09 改判 **C5 PASS、ACC-006 PASS/关闭**；新增 ACC-031 P3（本机 `127.0.0.1:3137` origin 为临时批准，已恢复配置并重启，不代表生产出网策略）。
+- 独立验收统计：**28 PASS / 24 PARTIAL / 1 BLOCKED（D4）/ 0 FAIL**；blocking findings 为空。剩余阻断 **D4**：未做 AI 超时/限流注入与生产出网策略验证；密钥不回显由既有测试覆盖，但不能替代运行态注入。
+- 边界：C5 使用临时私有配置 `dataNetwork.allowedOrigins`，跑完已从备份恢复（`backend-config.json` 当前无 `dataNetwork`/`3137`），3103/3104 已重启回 `b98df28f`；C6 definition/run 是运行态数据，不是代码变更。
+- 证据：`acceptance/c6-compute/{result.json,independent-runs.json,verify-c6-independent.mjs}`、`acceptance/addendum-08-c6-compute/`、`acceptance/c5-quality/{result.json,independent.json,verify-c5-independent.mjs,config-boundary.json}`、`acceptance/addendum-09-c5-quality/`、`acceptance/report.md` §18–§19、`coverage.json`、`findings.json`。
