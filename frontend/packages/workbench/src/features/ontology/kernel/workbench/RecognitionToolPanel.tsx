@@ -53,6 +53,25 @@ export function taskTitle(task:RecognitionTask):string{
  const names=task.files.map(file=>file.name).filter(Boolean);
  return names.length?names.join('、'):'识别任务 '+task.id;
 }
+/** Our own unmount/effect abort must never be reported as a service failure. */
+export function isAbortFailure(cause:unknown):boolean{
+ return Boolean(cause&&typeof cause==='object'&&(cause as {name?:unknown}).name==='AbortError');
+}
+/** Readable list-read failure; an abort or an empty reason means "nothing to show". */
+export function listLoadError(cause:unknown):string{
+ if(isAbortFailure(cause))return '';
+ const reason=cause instanceof Error?cause.message.trim():typeof cause==='string'?cause.trim():'';
+ return reason?`识别任务列表读取失败：${reason}`:'识别任务列表读取失败，请重试。';
+}
+/** Keep the review count next to the task title so the first screen shows whether results exist. */
+export function candidateReviewSummary(task:Pick<RecognitionTask,'candidates'>):string{
+ return `候选 ${task.candidates.length} 个待审核`;
+}
+/** A failed run keeps the last successful candidates; name their source so they are not misread as this run's output. */
+export function failedRunCandidateNotice(task:Pick<RecognitionTask,'status'|'candidates'|'targetModelRevision'>):string{
+ if(task.status!=='failed'||task.candidates.length===0)return '';
+ return `候选来自最近一次成功的分析（模型修订 ${task.targetModelRevision}），不是本次失败运行的产出；仍可继续审核与采纳。`;
+}
 
 type LinkMapping={candidatePropertyId:string;targetPropertyId:string;sourceField:string};
 type LinkState={targetObjectId:string;sources:AdoptionLinkSource[]};
@@ -182,6 +201,7 @@ export function RecognitionToolPanel({service,kernel,taskId,onClose}:{service?:R
  const [tasks,setTasks]=useState<RecognitionTask[]>([]);
  const [task,setTask]=useState<RecognitionTask|null>(null);
  const [loading,setLoading]=useState(Boolean(service));
+ const [listError,setListError]=useState('');
  const [error,setError]=useState(''),[attempt,setAttempt]=useState(0),[activeId,setActiveId]=useState(taskId??'');
  const [active,setActive]=useState<{modelId:string;version:string;revision:number}|null>(null),[activeError,setActiveError]=useState('');
  const [targets,setTargets]=useState<OntologyModel|null>(null),[targetsError,setTargetsError]=useState('');
@@ -194,9 +214,14 @@ export function RecognitionToolPanel({service,kernel,taskId,onClose}:{service?:R
  const [analysisBusy,setAnalysisBusy]=useState(false),[analysisError,setAnalysisError]=useState(''),[analysisNotice,setAnalysisNotice]=useState('');
  useEffect(()=>{setActiveId(taskId??'');},[taskId]);
  useEffect(()=>{
-  if(!service){setLoading(false);setTask(null);setTasks([]);return;}
-  const abort=new AbortController();setLoading(true);setError('');
-  void service.list(abort.signal).then(value=>{if(!abort.signal.aborted)setTasks(value);},()=>{if(!abort.signal.aborted)setTasks([]);});
+  if(!service){setLoading(false);setTask(null);setTasks([]);setListError('');return;}
+  const abort=new AbortController();setLoading(true);setError('');setListError('');
+  void service.list(abort.signal).then(value=>{if(!abort.signal.aborted){setTasks(value);setListError('');}},cause=>{
+   if(abort.signal.aborted)return;
+   const message=listLoadError(cause);
+   if(!message)return;
+   setTasks([]);setListError(message);
+  });
   if(!activeId){setTask(null);setLoading(false);return()=>abort.abort();}
   service.get(activeId,abort.signal).then(value=>{if(!abort.signal.aborted){setTask(value);setLoading(false);}},cause=>{if(!abort.signal.aborted){setTask(null);setLoading(false);setError(cause instanceof Error?cause.message:'识别任务读取失败，请重试。');}});
   return()=>abort.abort();
@@ -283,6 +308,7 @@ async function refreshTask(){
 }
  const adoptionAvailable=Boolean(service&&kernel&&active&&!forbidden&&!pending&&task);
  const adopted=task?task.candidates.filter(candidate=>selected.has(candidate.id)):[];
+ const provenanceNotice=task?failedRunCandidateNotice(task):'';
  const summarize=()=>adopted.map(candidate=>{const link=candidate.kind==='object'&&modes[candidate.id]==='link-existing'?links[candidate.id]:undefined;const target=link?linkTargetObjects(targets).find(object=>object.id===link.targetObjectId):undefined;return <li key={candidate.id}>{candidateTitle(candidate)} · {candidateKindNames[candidate.kind]??candidate.kind} · decision adopt{link?` · 关联已有对象 ${target?.name??link.targetObjectId} · ${link.sources.length} 个来源`:''}</li>;});
  const linkStates=()=>adopted.filter(candidate=>candidate.kind==='object'&&modes[candidate.id]==='link-existing').map(candidate=>({candidate,link:links[candidate.id]}));
  const planIssues=()=>{
@@ -391,7 +417,8 @@ async function refreshTask(){
      {uploadNotice&&<p role="status" className="moo-object-notice moo-recognition-alert is-success">{uploadNotice}</p>}
     </section>}
     {!service&&<p className="moo-object-muted">识别服务尚未接入。</p>}
-    {service&&tasks.length===0&&!loading&&<p className="moo-object-muted">暂无可审核的识别任务。</p>}
+    {service&&listError&&<div><p role="alert" className="moo-object-error">{listError}</p><button type="button" onClick={()=>setAttempt(value=>value+1)}>重试读取任务列表</button></div>}
+    {service&&tasks.length===0&&!loading&&!listError&&<p className="moo-object-muted">暂无可审核的识别任务。</p>}
     {tasks.map(item=><button key={item.id} type="button" aria-pressed={activeId===item.id} onClick={()=>open(item.id)}><span>{taskTitle(item)}<small>{taskStatusNames[item.status]??item.status} · 修订 {item.revision}</small></span></button>)}
    </aside>
    <main className="moo-recognition-main">
@@ -400,7 +427,7 @@ async function refreshTask(){
     {service&&!loading&&error&&<div><p role="alert" className="moo-object-error">{error}</p><button type="button" onClick={()=>setAttempt(value=>value+1)}>重新读取识别任务</button></div>}
     {service&&!loading&&!error&&!task&&<section className="moo-object-empty" role="status"><h2>选择一个识别任务</h2><p>从左侧选择任务查看文件、候选定义与来源证据。也可以用 #ontology-recognition=&lt;taskId&gt; 直接打开。</p></section>}
     {service&&task&&<>
-     <header className="moo-object-section-heading"><div><h2>{taskTitle(task)}</h2><p role="status"><span className="moo-object-tag">{taskStatusNames[task.status]??task.status}</span> 任务修订 {task.revision} · 目标本体修订 {task.targetModelRevision} · 更新于 {task.updatedAt}</p></div></header>
+     <header className="moo-object-section-heading"><div><h2>{taskTitle(task)}</h2><p role="status"><span className="moo-object-tag">{taskStatusNames[task.status]??task.status}</span> <span className="moo-object-tag" data-testid="recognition-candidate-count">{candidateReviewSummary(task)}</span> 任务修订 {task.revision} · 目标本体修订 {task.targetModelRevision} · 更新于 {task.updatedAt}</p></div></header>
      <section className="moo-recognition-analysis" aria-label="AI 分析">
       <div><h2>AI 分析</h2><p className="moo-object-muted">文件已解析。确认文件与表格无误后开始 AI 分析，生成业务对象、关系与语义口径候选；分析只生成候选，不会直接写入模型。</p></div>
       <div className="moo-object-actions">
@@ -421,7 +448,9 @@ async function refreshTask(){
       <button type="button" disabled={!adoptionAvailable||!adopted.length||Boolean(pending)||issues.length>0} title={disabledReason||(issues.length?'请先处理关联配置问题':undefined)} onClick={()=>setConfirming(true)}>核对采纳变更（{adopted.length}）</button>
      </section>
      {task.error&&<p className="moo-object-error" role="alert">{task.error.code}：{task.error.message}</p>}
-     <section aria-label="识别任务状态"><h2>任务状态</h2><div className="moo-recognition-summary"><span>文件 {task.files.length}</span><span>候选项 {task.candidates.length}</span><span>分析运行 {task.runs.length}</span><span>待确认问题 {task.questions.length}</span><span>{task.workflow?.status==='completed'?'已入库':'未完成'}</span></div></section>
+     <section aria-label="识别任务状态"><h2>任务状态</h2>
+      {provenanceNotice&&<p className="moo-object-notice" role="status" data-testid="recognition-failed-run-candidates">{provenanceNotice}</p>}
+      <div className="moo-recognition-summary"><span>文件 {task.files.length}</span><span>候选项 {task.candidates.length}</span><span>分析运行 {task.runs.length}</span><span>待确认问题 {task.questions.length}</span><span>{task.workflow?.status==='completed'?'已入库':'未完成'}</span></div></section>
      <section aria-label="识别文件"><h2>文件</h2>{task.files.length?task.files.map(file=>fileSummary(file)):<p className="moo-object-muted">该任务没有可读取的文件记录。</p>}</section>
      <section aria-label="识别候选"><h2>候选定义 <span className="moo-modeling-count">{task.candidates.length}</span></h2><p className="moo-object-muted">候选按对象、关系与语义口径分组呈现；采纳前须由业务人员核对定义与证据。</p>{task.candidates.length?<div className="moo-recognition-candidates">{task.candidates.map(candidate=>candidateCard(candidate,adoptionAvailable,selected.has(candidate.id),checked=>setSelected(current=>{const next=new Set(current);if(checked)next.add(candidate.id);else next.delete(candidate.id);return next;}),selected.has(candidate.id)?linkEditor(candidate):undefined))}</div>:<p className="moo-object-muted">该任务尚无候选定义。</p>}</section>
      {task.questions.length>0&&<section aria-label="待确认问题"><h2>待确认问题</h2><ul>{task.questions.map((question,index)=><li key={index}>{question}</li>)}</ul></section>}
