@@ -86,11 +86,12 @@ test('selected columns keep contract order and enforce the row cap',()=>{
   assert.throws(()=>selectServiceColumns(columns,[],['column-9'],10),{status:422,code:'SERVICE_UNKNOWN_COLUMN'});
 });
 
-test('invocation pagination is bounded and cannot mix limit with pageSize',()=>{
+test('invocation pagination is bounded and cannot mix limit with page or pageSize',()=>{
   assert.deepEqual(dataServiceInvokeInput({requestId:'page-1',page:2,pageSize:10}),{requestId:'page-1',page:2,pageSize:10});
   assert.throws(()=>dataServiceInvokeInput({requestId:'page-1',page:0,pageSize:10}),{status:422,code:'INVALID_DATA_SERVICE'});
   assert.throws(()=>dataServiceInvokeInput({requestId:'page-1',page:1,pageSize:1001}),{status:422,code:'INVALID_DATA_SERVICE'});
   assert.throws(()=>dataServiceInvokeInput({requestId:'page-1',limit:10,pageSize:10}),{status:422,code:'INVALID_DATA_SERVICE'});
+  assert.throws(()=>dataServiceInvokeInput({requestId:'page-1',limit:10,page:2}),{status:422,code:'INVALID_DATA_SERVICE'});
 });
 
 test('quota semantics: zero is unlimited, positive values are an inclusive cap',()=>{

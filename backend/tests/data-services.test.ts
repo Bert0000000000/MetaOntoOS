@@ -92,6 +92,7 @@ test('published data services issue immutable contracts, gate consumers, enforce
     assert.equal(paged.rows.length,1);assert.equal(paged.pagination?.page,2);assert.equal(paged.pagination?.pageSize,1);assert.equal(paged.pagination?.total,3);assert.equal(paged.pagination?.totalPages,3);
     assert.equal(paged.rows[0]?.row,2);
     await assert.rejects(data.invokeDataService(draft.id,{requestId:'req-page-out',page:4,pageSize:1}),{status:422,code:'SERVICE_PAGE_OUT_OF_RANGE'});
+    await assert.rejects(data.invokeDataService(draft.id,{requestId:'req-page-size-over',page:1,pageSize:11}),{status:422,code:'SERVICE_PAGE_SIZE_EXCEEDED'});
 
     // A failed invocation is recorded as failed evidence, never disguised as success.
     await assert.rejects(data.invokeDataService(draft.id,{requestId:'req-bad',filters:[{columnId:'column-9',op:'eq',value:'x'}]}),{status:422,code:'SERVICE_UNKNOWN_COLUMN'});

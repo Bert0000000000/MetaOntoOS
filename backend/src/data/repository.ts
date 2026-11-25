@@ -1073,7 +1073,8 @@ export class DataRepository implements Omit<DataService,'register'> {
         const runtime=await this.loadDataServiceSource(tx,service.definition.source,access.hiddenFields,state);
         this.validateDataServiceContract(service.definition,runtime);
         if((input.page!==undefined||input.pageSize!==undefined)&&service.definition.source.kind==='metric')throw new DomainError('指标来源暂不支持分页；请使用 limit 或改用其他来源。',422,'SERVICE_PAGINATION_UNSUPPORTED');
-        const page=input.page??1,pageSize=Math.min(input.pageSize??input.limit??service.definition.maxRows,service.definition.maxRows);
+        if(input.pageSize!==undefined&&input.pageSize>service.definition.maxRows)throw new DomainError(`每页行数不能超过数据服务上限 ${service.definition.maxRows}。`,422,'SERVICE_PAGE_SIZE_EXCEEDED');
+        const page=input.page??1,pageSize=input.pageSize??Math.min(input.limit??service.definition.maxRows,service.definition.maxRows);
         const offset=(page-1)*pageSize;
         const result=runtime.run(service.definition,input.filters??[],pageSize,offset);
         let pagination:{page:number;pageSize:number;total:number;totalPages:number}|undefined;

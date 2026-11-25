@@ -206,7 +206,7 @@ export function dataServiceInvokeInput(value: unknown): DataServiceInvokeInput {
   if (page !== undefined && (!Number.isSafeInteger(page) || page < 1 || page > 1_000_000)) invalid('调用页码必须是 1–1000000 的整数。');
   const pageSize = input.pageSize === undefined ? undefined : Number(input.pageSize);
   if (pageSize !== undefined && (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > SERVICE_LIMITS.maxRows)) invalid(`每页行数必须是 1–${SERVICE_LIMITS.maxRows} 的整数。`);
-  if (limit !== undefined && pageSize !== undefined) invalid('limit 与 pageSize 只能提交一个。');
+  if (limit !== undefined && (page !== undefined || pageSize !== undefined)) invalid('limit 与 page/pageSize 不能同时提交。');
   return {
     requestId,
     ...(input.consumerId === undefined ? {} : {consumerId: dataServiceConsumerId(input.consumerId)}),

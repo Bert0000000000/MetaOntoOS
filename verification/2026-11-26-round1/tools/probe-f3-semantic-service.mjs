@@ -72,6 +72,12 @@ const filtered = await call('data-api', 'POST', `/services/${serviceId}/invoke`,
 const oversized = await call('data-api', 'POST', `/services/${serviceId}/invoke`, {
   requestId: `f3-semantic-oversized-${Date.now()}`, consumerId: 'local-operator', page: 1, pageSize: 1001,
 });
+const overServiceLimit = await call('data-api', 'POST', `/services/${serviceId}/invoke`, {
+  requestId: `f3-semantic-over-service-limit-${Date.now()}`, consumerId: 'local-operator', page: 1, pageSize: 21,
+});
+const mixedLimitPage = await call('data-api', 'POST', `/services/${serviceId}/invoke`, {
+  requestId: `f3-semantic-mixed-limit-page-${Date.now()}`, consumerId: 'local-operator', limit: 2, page: 2,
+});
 const outOfRange = await call('data-api', 'POST', `/services/${serviceId}/invoke`, {
   requestId: `f3-semantic-out-of-range-${Date.now()}`, consumerId: 'local-operator', page: 99999, pageSize: 2,
 });
@@ -90,7 +96,7 @@ const evidence = {
   discoveredColumns: columns,
   serviceId, columns,
   create: created, publish: published, register: registered, approve: approved,
-  invoke: invoked, secondPage, filtered, oversized, outOfRange,
+  invoke: invoked, secondPage, filtered, oversized, overServiceLimit, mixedLimitPage, outOfRange,
   missingModel, numericVersion,
   verdict: invoked.status === 200 && invoked.body?.rows?.length === 2
     && invoked.body?.pagination?.page === 1 && invoked.body?.pagination?.pageSize === 2
@@ -102,7 +108,7 @@ const evidence = {
     && new Set(invoked.body.rows.map(row => row.values?.[0])).size === 2
     && invoked.body.rows.every(row => !secondPage.body.rows.some(other => other.values?.[0] === row.values?.[0]))
     && filtered.status === 200 && filtered.body?.rows?.length === 1
-    && oversized.status === 422 && outOfRange.status === 422
+    && oversized.status === 422 && overServiceLimit.status === 422 && mixedLimitPage.status === 422 && outOfRange.status === 422
     && missingModel.status === 404 && numericVersion.status === 422
     ? 'PASS: published semantic service returned disjoint bounded pages and rejected invalid pagination/model versions'
     : 'FAIL: semantic service did not satisfy the acceptance contract',
@@ -110,5 +116,5 @@ const evidence = {
 const out = path.join(here, '../acceptance/f3-semantic');
 fs.mkdirSync(out, {recursive: true});
 fs.writeFileSync(path.join(out, 'result.json'), JSON.stringify(evidence, null, 2));
-console.log(JSON.stringify({verdict: evidence.verdict, serviceId, columns, invokeStatus: invoked.status, rows: invoked.body?.rows?.length, pagination: invoked.body?.pagination, page2Rows: secondPage.body?.rows?.length, filteredRows: filtered.body?.rows?.length, oversized: oversized.status, outOfRange: outOfRange.status, missing: missingModel.status, numeric: numericVersion.status}, null, 2));
+console.log(JSON.stringify({verdict: evidence.verdict, serviceId, columns, invokeStatus: invoked.status, rows: invoked.body?.rows?.length, pagination: invoked.body?.pagination, page2Rows: secondPage.body?.rows?.length, filteredRows: filtered.body?.rows?.length, oversized: oversized.status, overServiceLimit: overServiceLimit.status, mixedLimitPage: mixedLimitPage.status, outOfRange: outOfRange.status, missing: missingModel.status, numeric: numericVersion.status}, null, 2));
 await browser.close();

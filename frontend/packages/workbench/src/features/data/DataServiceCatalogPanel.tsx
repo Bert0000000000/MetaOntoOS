@@ -241,7 +241,7 @@ export function DataServiceCatalogPanel({service,integration,semantic}:{service:
  }
  async function open(view:DataServiceView){
   setSelected({owner:service,view});setNotice('');setActionError('');
-  setInvoke({consumerId:'',limit:'10',page:'1',pageSize:'10',filters:[],loading:false});
+  setInvoke({consumerId:'',limit:'10',page:'1',pageSize:String(Math.min(10,view.definition.maxRows)),filters:[],loading:false});
   setInvokeFilterOptions(view.definition.columns.map(id=>({id,label:id})));
   if(view.definition.source.kind==='metric'&&typeof service.metricDefinition==='function'){
    try{

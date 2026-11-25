@@ -138,3 +138,11 @@
 - 运行态：3103/3104 重启到 `f4bce24c`；探针 `tools/probe-f3-semantic-service.mjs` PASS，serviceId `32ce328b-a5ab-4c07-8b77-a0fc8ce153b7`，`local-ontology@23.1`/`object-poc-material` 返回 2 行、limit 1 返回 1 行，缺失模型 404，数字 version 422；evidence source digest `03f90059e46ae9c2058d7b6049a740917c190842980ea29de854b1e5a11bec4e`。
 - UI 证据：`acceptance/f3-semantic/ui.png`，验证来源可选 `local-ontology · 23.1`、对象类型 `object-poc-material`、8 列投影。
 - 状态：F3 产品实现与运行态证据已具备，但尚未经独立验收复签；不提前更新为 PASS，不关闭 #77，不合并 main。
+
+### Round 5b 分页补齐（2026-11-26 06:00）
+
+- 提交 `0ff7ce34 feat(data): paginate data service invocations`：`page/pageSize` 与 `limit` 互斥、`total/totalPages`、越界 422 `SERVICE_PAGE_OUT_OF_RANGE`；metric 禁止显式分页，semantic 1000 行窗口外的深页 422 而非静默截断。
+- 验证：backend typecheck 0；`service-catalog` 7/7；一次性库 `data-services` 2/2；workbench 726/726；frontend build；gate 25/25。
+- 运行态探针 PASS：`local-ontology@23.1/object-poc-material`，page1/page2 各 2 行且不重叠（total 135/totalPages 68），过滤 1 行；pageSize=1001、page=99999 422；缺模型 404；数字 version 422。
+- 候选验收数据：`coverage.json` 更新为 **26 PASS / 24 PARTIAL / 3 BLOCKED / 0 FAIL**，F3/C7 转 PASS、ACC-001 关闭；但仍待 product-acceptance 独立复签，lead 不自行宣告通过。字段权限运行态第二身份掩码正反例仍未构造；C5/C6/D4 仍 BLOCKED。
+- 证据：`acceptance/f3-semantic/result.json`、`report.md` §16、`addendum-06-f3/`、`logs/*-f3.log`；提交 `c55f7cfe` 已推送。
