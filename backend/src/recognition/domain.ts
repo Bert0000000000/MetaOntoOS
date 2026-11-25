@@ -141,7 +141,10 @@ export function validateRecognitionResult(task:RecognitionTask,input:unknown,mod
 export function adoptRecognitionCandidates(task:RecognitionTask,input:RecognitionAdoptionInput,model:OntologyModel,aliases:ReadonlyMap<string,string>=new Map()):{model:OntologyModel;adopted:RecognitionAdoptionResult['adopted']}{
   keys(input,['requestId','revision','modelRevision','acknowledgeModelChange','selections']);text(input.requestId,100);
   if(input.acknowledgeModelChange!==undefined&&typeof input.acknowledgeModelChange!=='boolean')throw new DomainError('模型变更核对选项格式无效。');
-  if(task.status!=='ready')throw new DomainError('当前候选未就绪。',409,'TASK_STATE');
+  // A failed run keeps the newest successful candidate set so review can still finish;
+  // the repository pins targetModelRevision to that run, so a moved model needs the
+  // explicit MODEL_CHANGED acknowledgement before adoption.
+  if(task.status!=='ready'&&!(task.status==='failed'&&task.candidates.length>0))throw new DomainError('当前候选未就绪。',409,'TASK_STATE');
   if(!Array.isArray(input.selections)||!input.selections.length||input.selections.length>50)throw new DomainError('请选择1到50个候选。');
   const seen=new Set(),chosen:RecognitionCandidate[]=[],links:{candidate:RecognitionCandidate;selection:Extract<RecognitionAdoptionInput['selections'][number],{mode:'link-existing'}>}[]=[];
   for(const selection of input.selections){

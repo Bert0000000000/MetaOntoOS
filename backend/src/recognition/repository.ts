@@ -223,7 +223,13 @@ export class RecognitionRepository {
     const task=await taskRow(tx,scope.workspaceId,id);if(task.status!=='running'||task.activeRunId!==runId)return task;
     const run=task.runs.find(run=>run.id===runId)!;
     if(result){run.result=validateRecognitionResult(task,result,model);task.candidates=run.result.candidates;task.questions=run.result.questions;run.status='succeeded';task.status='ready';}
-    else{run.status='failed';run.error=error;task.status='failed';task.error=error;}
+    else{run.status='failed';run.error=error;task.status='failed';task.error=error;
+      // A failed re-analysis must not replace the last reviewable result: keep the
+      // candidates of the newest successful run together with the model revision they
+      // were produced against, so review can continue and adoption still reports
+      // MODEL_CHANGED when the active model moved on.
+      const prior=[...task.runs].reverse().find(item=>item.id!==runId&&item.status==='succeeded'&&item.result);
+      if(prior?.result){task.candidates=prior.result.candidates;task.questions=prior.result.questions;task.targetModelRevision=prior.targetModelRevision;}}
     task.workflow=resetRecognitionWorkflow(task,result?3:2);
     run.finishedAt=now();delete task.activeRunId;return save(tx,scope.workspaceId,task);
   });}
