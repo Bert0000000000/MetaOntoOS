@@ -1,0 +1,42 @@
+{
+  "startedAt": "2026-11-25T20:36:01.749Z",
+  "steps": [
+    {
+      "name": "active",
+      "revision": 5,
+      "version": "snapshot-4",
+      "releases": 4
+    },
+    {
+      "name": "draft-base",
+      "revision": 1,
+      "version": "23.2"
+    },
+    {
+      "name": "plan",
+      "version": "23.2",
+      "draftBytes": 236528,
+      "snapshotBytes": 37248
+    },
+    {
+      "name": "saveModel",
+      "status": 200,
+      "body": "{\"state\":\"committed\",\"operationId\":\"seed-partner-23.2-v2\",\"receipt\":{\"kind\":\"saveModel\",\"entityId\":\"local-ontology\",\"revision\":2}}"
+    },
+    {
+      "name": "publish",
+      "status": 200,
+      "body": "{\"state\":\"committed\",\"operationId\":\"seed-partner-release-1.1-v1\",\"receipt\":{\"kind\":\"publishObjectRelease\",\"entityId\":\"local-ontology\",\"revision\":6}}"
+    },
+    {
+      "name": "capability",
+      "status": 200,
+      "body": "{\"selection\":{\"objectId\":\"partner\",\"version\":\"1.1\",\"actionId\":\"maintain-partner\",\"flowId\":\"partner-maintenance\"},\"status\":\"executable\",\"code\":\"HUMAN_CONFIRMATION_REQUIRED\",\"humanConfirmationRequired\":true,\"provider\":\"platform-property-update@1\"}"
+    },
+    {
+      "name": "proposal",
+      "status": 200,
+      "body": "{\"proposal\":{\"id\":\"5dc89823-dbfa-4883-bea4-aadf7bb1bcf0\",\"status\":\"pending\",\"revision\":0,\"digest\":\"b936aba4146a0383aa8403f693c9c68634d43f5d2fa9f604b4cd757eea3b13f1\",\"request\":{\"objectId\":\"partner\",\"version\":\"1.1\",\"actionId\":\"maintain-partner\",\"flowId\":\"partner-maintenance\",\"filters\":[],\"parameters\":{},\"idempotencyKey\":\"seed-partner-acceptance-11\"},\"proposer\":{\"accountId\":\"0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e\",\"principalId\":\"local-operator\",\"invocation\":\"human\"},\"createdAt\":\"2026-11-25T20:36:13.679Z\",\"expiresAt\":\"2026-11-25T21:06:13.679Z\",\"amount\":\"0\",\"targets\":[{\"businessIdentityKey\":\"[[\\\"partner-name\\\",\\\"string\\\",\\\"平台内业务伙伴示例\\\"]]\",\"canonicalRowId\":\"[\\\"platform\\\",\\\"partner\\\",0]\",\"revision\":0,\"before\":{\"partner-status\":null},\"after\":{\"partner-status\":\"active\"},\"relevant\":{\"partner-status\":{\"value\":null,\"raw\":null}},\"definitionFingerprint\":\"b4cc45a824ae228490b7c1d7c9ad6921bbc7a915041b7ae7bbcd92b09f7b6515\",\"identitySchemaFingerprint\":\"7cf4ac678f21b973b8e2a7cc9a456fec2193e9c80fdbcf4bc2dbdf9bac122771\",\"platformSchemaFingerprint\":\"e0cd013003c9bdc074ac2ef6c8a535305564afa4e623ac0ddfc2559480be5575\"},{\"businessIdentityKey\":\"[[\\\"partner-name\\\",\\\"string\\\",\\\"业务伙伴示例 A\\\"]]\",\"canonicalRowId\":\"[\\\"so"
+    }
+  ]
+}

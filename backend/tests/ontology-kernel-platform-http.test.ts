@@ -42,6 +42,9 @@ test('public command envelope disallows caller scope and applies public identity
  for(const extra of [{workspaceId:'another'},{principalId:'admin'},{role:'admin'}])assert.throws(()=>api.semanticCommand({...command,...extra}),{status:422});
  assert.throws(()=>api.semanticCommand({...command,kind:{toString:'saveModel'}}),{status:422});
  assert.throws(()=>api.semanticCommand({...command,payload:{...command.payload,modelId:'x'.repeat(129)}}),{status:422});
+ const executable={...command,payload:{...command.payload,sections:{source:{working:{actions:[{id:'a',execution:{provider:'platform-property-update',version:1}}],identityRules:[{id:'i',runtime:{kind:'exact-tuple',version:1}}]}}}}};
+ assert.deepEqual(api.semanticCommand(executable),executable);
+ assert.throws(()=>api.semanticCommand({...executable,payload:{...executable.payload,sections:{source:{working:{actions:[{id:'a',execution:{provider:'platform-property-update',version:'../bad'}}]}}}}}),{status:422});
  assert.throws(()=>api.semanticCommand({operationId:'o',expectedRevision:0,kind:'putObject',payload:{objectId:'o',typeId:'t',model:{modelId:'m',version:'1',digest:'bad'},values:{}}}),{status:422});
  const activate={operationId:'act',expectedRevision:2,kind:'activateModel',payload:{modelId:'m',version:'1'}};
  assert.deepEqual(api.semanticCommand(activate),activate);

@@ -508,6 +508,7 @@ export const LINT_RULES = [
   {id: 'LINT-04a', name: '本体编辑器关闭语义', file: 'frontend/packages/workbench/src/features/ontology/kernel/workspace-state.ts', anchors: ['closeEditor()']},
   {id: 'LINT-04b', name: '本体工作台返回按钮', file: 'frontend/packages/workbench/src/features/ontology/kernel/workbench/OntologyWorkbenchEditor.tsx', anchors: ['返回本体列表', 'session.closeEditor()']},
   {id: 'LINT-05', name: 'AI 员工宿主白名单', file: 'integrations/dsh-workbench/src/ai-api-host.mjs', anchors: ["/^\\/employees$/"]},
+  {id: 'LINT-06', name: '动作执行与身份运行时允许数值 schema 版本', file: 'backend/src/ontology-kernel/controller.ts', anchors: ["['execution','runtime'].includes", "typeof item==='number'"]},
 ];
 
 function checkLINT(changed) {

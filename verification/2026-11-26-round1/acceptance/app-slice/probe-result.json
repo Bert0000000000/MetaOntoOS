@@ -1,0 +1,21 @@
+{
+  "startedAt": "2026-11-25T20:34:47.524Z",
+  "steps": [
+    {
+      "name": "active",
+      "status": 200,
+      "body": "{\"revision\":5,\"status\":\"published\",\"digest\":\"c2bf3423932b3aab295a831aac4575d9586e557599f5fb0a953e2d6c637fb987\",\"definition\":{\"modelId\":\"local-ontology\",\"version\":\"snapshot-4\",\"objectTypes\":[{\"id\":\"partner\",\"properties\":[{\"id\":\"partner-name\",\"kind\":\"string\",\"required\":true,\"name\":\"名称\",\"key\":\"name\",\"origin\":\"source\",\"description\":\"当前业务对象的规范称呼。\"},{\"id\":\"partner-status\",\"kind\":\"enum\",\"required\":true,\"name\":\"业务状态\",\"key\":\"status\",\"origin\":\"platform\",\"description\":\"业务使用状态，含义引用已发布语义。\"},{\"id\":\"partner-quantity\",\"kind\":\"number\",\"required\":false,\"name\":\"业务数量\",\"key\":\"quantity\",\"origin\":\"source\",\"description\":\"按规范单位表达的示例业务数量。\"}],\"name\":\"业务伙伴\",\"key\":\"partner\",\"parentId\":\"\",\"description\":\"中性的跨行业业务描述示例，不限定首个业务场景。\"},{\"id\":\"work-item\",\"properties\":[{\"id\":\"work-item-name\",\"kind\":\"string\",\"required\":true,\"nam"
+    },
+    {
+      "name": "capability",
+      "status": 200,
+      "body": "{\"selection\":{\"objectId\":\"partner\",\"version\":\"1.0\",\"actionId\":\"maintain-partner\",\"flowId\":\"partner-maintenance\"},\"status\":\"unavailable\",\"code\":\"STATE_IDENTITY_DUPLICATE\",\"humanConfirmationRequired\":true}"
+    },
+    {
+      "name": "proposal",
+      "status": 422,
+      "body": "{\"message\":\"不同规范行具有相同业务身份，拒绝状态操作。\",\"code\":\"STATE_IDENTITY_DUPLICATE\"}"
+    }
+  ],
+  "finishedAt": "2026-11-25T20:34:53.973Z"
+}

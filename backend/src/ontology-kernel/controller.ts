@@ -35,6 +35,8 @@ export function semanticCommand(input:unknown):Omit<Command,'workspaceId'> {
  if(Object.keys(value).length!==4||Object.keys(value).some(key=>!['operationId','expectedRevision','kind','payload'].includes(key))||typeof value.kind!=='string'||!['saveModel','publishModel','activateModel','adoptRecognitionCandidates','putObject','putRelation','publishObjectRelease'].includes(value.kind)||!Number.isSafeInteger(value.expectedRevision)||Number(value.expectedRevision)<0||Buffer.byteLength(JSON.stringify(value),'utf8')>256*1024)invalid();publicSemanticId(value.operationId);
  const visit=(node:unknown,path:string[]=[])=>{if(!node||typeof node!=='object')return;for(const [key,item] of Object.entries(node)){
   if(key==='snapshot'&&path.includes('release'))continue;
+  // Execution bindings and identity runtimes carry a numeric schema version, not a public id.
+  if(key==='version'&&typeof item==='number'&&['execution','runtime'].includes(path[path.length-1]??''))continue;
   if(['id','modelId','version','typeId','objectId','relationId','roleId'].includes(key))publicSemanticId(item);
   else if(key==='digest'&&(typeof item!=='string'||!/^[a-f0-9]{64}$/.test(item)))invalid();
   else if(key==='objectTypeIds'){if(!Array.isArray(item))invalid();(item as unknown[]).forEach(publicSemanticId);}

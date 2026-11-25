@@ -134,11 +134,12 @@
 | API 安全头 | aud-dsh-05 | `LINT-03` | 全局响应含 nosniff 与 no-store |
 | 编辑器可退出 | A6 | `LINT-04` | 工作台状态含 `closeEditor()`，编辑器含返回按钮 |
 | 宿主白名单漏项 | AI-001 | `LINT-05` | AI 员工 `/employees` 必须在宿主 methods 白名单 |
+| 语义命令误拒数值 schema 版本 | R2-APP-01 | `LINT-06` | `execution`/`runtime` 的 `version: 1` 不得按公开 ID 校验 |
 | 模型出站钉扎 + 策略接线 | B-NET-10 | 第二批 | `NET-01` 只检查出站原语位置；钉扎语义检查未实现，如实登记 |
 | 前端同源 | B-NET-11 | 第二批 | 白名单先行 |
 | ADR/契约登记 | C-C13 | 第二批 | — |
 
-**第一批（P0，已实现于 v1 gate）**：`MIG-01`、`MIG-02`、`MIG-03`、`NET-01`、`NET-02`、`NET-03`、`NET-04`、`NET-05`、`DA-01`、`DA-02`、`DA-03`、`DA-04`、`DA-05`、`LINT-01`、`LINT-02`、`LINT-03`、`LINT-04a`、`LINT-04b`、`LINT-05`、`REL-01`、`REL-02`、`REL-03`（警告，含 mock 关键词告警）。
+**第一批（P0，已实现于 v1 gate）**：`MIG-01`、`MIG-02`、`MIG-03`、`NET-01`、`NET-02`、`NET-03`、`NET-04`、`NET-05`、`DA-01`、`DA-02`、`DA-03`、`DA-04`、`DA-05`、`LINT-01`、`LINT-02`、`LINT-03`、`LINT-04a`、`LINT-04b`、`LINT-05`、`LINT-06`、`REL-01`、`REL-02`、`REL-03`（警告，含 mock 关键词告警）。
 **第二批（P1，需先建豁免清单/治理）**：表-模块归属登记（R2/R3 豁免）、授权豁免清单、模型内容退役追踪、发件箱同事务、稳定 requestId、回执时序、前端同源白名单、ADR 登记、backfill 两阶段标记（C-C14）、宿主上游令牌与转发 URL 断言（C-C15）、前端契约检查（C-C4）、模型出站钉扎语义（B-NET-10）。
 
 ## 4. 上线前提与边界
