@@ -1,5 +1,5 @@
 {
-  "probedAt": "2026-11-25T21:55:58.250Z",
+  "probedAt": "2026-11-25T22:11:21.316Z",
   "model": {
     "modelId": "local-ontology",
     "version": "23.1",
@@ -59,7 +59,7 @@
       "createdAt": "2026-11-25T21:09:17.267Z",
       "updatedAt": "2026-11-25T21:09:18.400Z",
       "publishedAt": "2026-11-25T21:09:18.400Z",
-      "invocationCount": 30
+      "invocationCount": 91
     }
   },
   "publish": {
@@ -95,7 +95,7 @@
       "createdAt": "2026-11-25T21:09:17.267Z",
       "updatedAt": "2026-11-25T21:09:18.400Z",
       "publishedAt": "2026-11-25T21:09:18.400Z",
-      "invocationCount": 30
+      "invocationCount": 91
     }
   },
   "register": {
@@ -106,7 +106,7 @@
       "label": "本地操作员（F3 验收）",
       "status": "active",
       "quotaPerHour": 100,
-      "usedLastHour": 24,
+      "usedLastHour": 74,
       "createdBy": "local-operator",
       "createdAt": "2026-11-25T21:09:20.624Z",
       "approvedBy": "local-operator",
@@ -121,7 +121,7 @@
       "label": "本地操作员（F3 验收）",
       "status": "active",
       "quotaPerHour": 100,
-      "usedLastHour": 24,
+      "usedLastHour": 74,
       "createdBy": "local-operator",
       "createdAt": "2026-11-25T21:09:20.624Z",
       "approvedBy": "local-operator",
@@ -132,15 +132,15 @@
     "status": 200,
     "body": {
       "invocation": {
-        "id": "f32a9a87-2697-4cec-b99e-cf35b9a5cde9",
+        "id": "e0a17951-bb92-480a-a649-816de7374b7f",
         "serviceId": "32ce328b-a5ab-4c07-8b77-a0fc8ce153b7",
         "serviceRevision": 1,
         "consumerId": "local-operator",
-        "requestId": "f3-semantic-1795643753293",
-        "at": "2026-11-25T21:55:35.152Z",
+        "requestId": "f3-semantic-1795644674227",
+        "at": "2026-11-25T22:10:56.174Z",
         "status": "succeeded",
         "rowCount": 2,
-        "durationMs": 997,
+        "durationMs": 978,
         "errorCode": null,
         "evidence": {
           "source": {
@@ -167,8 +167,8 @@
             "revision": 1
           },
           "rowCount": 2,
-          "requestId": "f3-semantic-1795643753293",
-          "durationMs": 997,
+          "requestId": "f3-semantic-1795644674227",
+          "durationMs": 978,
           "maskedColumns": []
         }
       },
@@ -255,15 +255,15 @@
     "status": 200,
     "body": {
       "invocation": {
-        "id": "bc0f1696-150f-4079-9f84-cc5d8fadb0e8",
+        "id": "a188c446-5e93-4f97-a362-dcdbf4057d67",
         "serviceId": "32ce328b-a5ab-4c07-8b77-a0fc8ce153b7",
         "serviceRevision": 1,
         "consumerId": "local-operator",
-        "requestId": "f3-semantic-page2-1795643754486",
-        "at": "2026-11-25T21:55:36.324Z",
+        "requestId": "f3-semantic-page2-1795644675495",
+        "at": "2026-11-25T22:11:15.652Z",
         "status": "succeeded",
         "rowCount": 2,
-        "durationMs": 903,
+        "durationMs": 902,
         "errorCode": null,
         "evidence": {
           "source": {
@@ -290,8 +290,8 @@
             "revision": 1
           },
           "rowCount": 2,
-          "requestId": "f3-semantic-page2-1795643754486",
-          "durationMs": 903,
+          "requestId": "f3-semantic-page2-1795644675495",
+          "durationMs": 902,
           "maskedColumns": []
         }
       },
@@ -378,15 +378,15 @@
     "status": 200,
     "body": {
       "invocation": {
-        "id": "fa48d403-a706-408d-a57c-15145b0c013d",
+        "id": "fc170c55-2314-4ac2-8c29-3d452b064a9f",
         "serviceId": "32ce328b-a5ab-4c07-8b77-a0fc8ce153b7",
         "serviceRevision": 1,
         "consumerId": "local-operator",
-        "requestId": "f3-semantic-filter-1795643755577",
-        "at": "2026-11-25T21:55:37.466Z",
+        "requestId": "f3-semantic-filter-1795644676586",
+        "at": "2026-11-25T22:10:58.528Z",
         "status": "succeeded",
         "rowCount": 1,
-        "durationMs": 827,
+        "durationMs": 919,
         "errorCode": null,
         "evidence": {
           "source": {
@@ -413,8 +413,8 @@
             "revision": 1
           },
           "rowCount": 1,
-          "requestId": "f3-semantic-filter-1795643755577",
-          "durationMs": 827,
+          "requestId": "f3-semantic-filter-1795644676586",
+          "durationMs": 919,
           "maskedColumns": []
         }
       },
@@ -488,6 +488,20 @@
     "status": 422,
     "body": {
       "message": "每页行数必须是 1–1000 的整数。",
+      "code": "INVALID_DATA_SERVICE"
+    }
+  },
+  "overServiceLimit": {
+    "status": 422,
+    "body": {
+      "message": "每页行数不能超过数据服务上限 20。",
+      "code": "SERVICE_PAGE_SIZE_EXCEEDED"
+    }
+  },
+  "mixedLimitPage": {
+    "status": 422,
+    "body": {
+      "message": "limit 与 page/pageSize 不能同时提交。",
       "code": "INVALID_DATA_SERVICE"
     }
   },

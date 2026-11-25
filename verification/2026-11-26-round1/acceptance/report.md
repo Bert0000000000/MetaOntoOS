@@ -626,13 +626,14 @@ lead 在 Round5 提交并部署 `a7ce914e feat(data): serve published semantic o
 
 ## 16. Addendum 2026-11-26T06:00+08:00 — F3 分页契约运行态复核（待独立复签）
 
-lead 在 `0ff7ce34 feat(data): paginate data service invocations` 补齐 C7/F3 的分页契约，固定实例已重启到同一 revision；本节只陈述实现方运行态证据，最终 PASS/不通过仍由独立验收复签。
+lead 在 `0ff7ce34 feat(data): paginate data service invocations` 补齐 C7/F3 的分页契约，并在 `4da5141b fix(data): reject mixed limit pagination and pageSize above service cap` 收紧两个边界（limit 不能与 page/pageSize 任一混用；显式 pageSize 超过服务 maxRows 返回 422）；固定实例已重启到 `4da5141b`。本节只陈述实现方运行态证据，最终 PASS/不通过仍由独立验收复签。
 
 ### 16.1 变更与验证
 
-- `page/pageSize`（pageSize 1–1000，page 1–1,000,000）与 `limit` 互斥；响应与冻结证据均带 `{page,pageSize,total,totalPages}`，行窗口不重不漏；越界返回 `422 SERVICE_PAGE_OUT_OF_RANGE`；metric 禁止显式分页；semantic 只加载 1000 行，超出该窗口的深页返回 422 而非静默截断。
+- `page/pageSize`（pageSize 1–1000 且不超过服务 `maxRows`，page 1–1,000,000）与 `limit` 任一互斥；响应与冻结证据均带 `{page,pageSize,total,totalPages}`，行窗口不重不漏；越界返回 `422 SERVICE_PAGE_OUT_OF_RANGE`，显式 pageSize 超过服务上限返回 `422 SERVICE_PAGE_SIZE_EXCEEDED`；metric 禁止显式分页；semantic 只加载 1000 行，超出该窗口的深页返回 422 而非静默截断。
 - backend typecheck 0；`service-catalog.test.ts` 7/7；一次性库 `metaontoos_personal_ai_146ddc8ebf` 上 `data-services.test.ts` 2/2；workbench typecheck 0、全量 726/726；frontend build 成功；quality gate 25/25。
-- 运行态探针 `tools/probe-f3-semantic-service.mjs`：`local-ontology@23.1/object-poc-material`，page1 `{page:1,pageSize:2,total:135,totalPages:68}`，page2 2 行且与 page1 集合不相交；过滤“锥”1 行；`pageSize=1001`/`page=99999` 422；缺失模型 404；数字 version 422。结果 `f3-semantic/result.json`。
+- 运行态探针 `tools/probe-f3-semantic-service.mjs`：`local-ontology@23.1/object-poc-material`，page1 `{page:1,pageSize:2,total:135,totalPages:68}`，page2 2 行且与 page1 集合不相交；过滤“锥”1 行；`pageSize=1001`、`pageSize=21`（服务上限 20）、`limit+page`、`page=99999` 均 422；缺失模型 404；数字 version 422。结果 `f3-semantic/result.json`。
+- 运行态并发备注：实现方探针与独立验收探针同时运行时，曾出现一次 `select state ... for share` 瞬时 500 `PERSISTENCE_FAILED`；停止并发调用后单独重跑 PASS，两个新增拒绝用例均 422。该现象记录为本地运行态抖动，不据此修改分页结论，但独立复核应避免与实现方并发压测。
 
 ### 16.2 统计与边界
 
@@ -649,4 +650,4 @@ lead 在 `0ff7ce34 feat(data): paginate data service invocations` 补齐 C7/F3 �
 
 ### 16.3 待独立复签
 
-请独立复核：`0ff7ce34` 代码/提交、上述探针结果、C7/F3 口径与 ACC-001 关闭条件；确认后方可更新 PR #76 总体验收结论。
+请独立复核：`0ff7ce34` + `4da5141b` 代码/提交、上述探针结果、C7/F3 口径与 ACC-001 关闭条件；重点覆盖本次新增的 limit+page、pageSize>服务 maxRows 两个拒绝用例；确认后方可更新 PR #76 总体验收结论。
