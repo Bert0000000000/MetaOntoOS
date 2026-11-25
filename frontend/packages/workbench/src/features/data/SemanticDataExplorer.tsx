@@ -13,6 +13,21 @@ type Entry=SemanticObject|SemanticRelation;
 type Selection={kind:Kind;id:string;revision?:number;model:SemanticModelRef};
 const errorText=(error:unknown)=>{const e=error as {message?:string;code?:string;status?:number};return [e.message??'本体数据读取失败。',e.status,e.code].filter(Boolean).join(' · ');};
 const aborted=(error:unknown)=>(error as {name?:string})?.name==='AbortError';
+const CATALOG_TIMEOUT_MS=10000;
+const timeoutFailure=()=>Object.assign(Error('读取已发布本体版本超时，请重新读取。'),{name:'TimeoutError'});
+/** One bounded read; the caller's abort still wins on unmount or identity change. */
+const withTimeout=<T,>(run:(signal:AbortSignal)=>Promise<T>,outer:AbortSignal):Promise<T>=>{
+ const control=new AbortController(),onAbort=()=>control.abort();
+ outer.addEventListener('abort',onAbort,{once:true});
+ let timer:ReturnType<typeof setTimeout>|undefined;
+ const timeout=new Promise<never>((_,reject)=>{timer=setTimeout(()=>{reject(timeoutFailure());control.abort();},CATALOG_TIMEOUT_MS);});
+ return Promise.race([run(control.signal),timeout]).finally(()=>{if(timer)clearTimeout(timer);outer.removeEventListener('abort',onAbort);});
+};
+/** A catalog read can fail after a healthy status; keep the storage state and name the failure. */
+export function catalogFailureText(error:unknown):string{
+ if((error as {name?:string})?.name==='TimeoutError')return '读取已发布本体版本超时，请重新读取。';
+ return errorText(error);
+}
 const entryId=(entry:Entry)=>'objectId' in entry?entry.objectId:entry.relationId;
 const matchModel=(a:SemanticModelRef,b:SemanticModelRef)=>a.modelId===b.modelId&&a.version===b.version&&a.digest===b.digest;
 interface LineageBinding{objectId?:string;sourceId?:string;sourceEntity?:string;mappings?:{propertyId?:string;sourceField?:string}[]}
@@ -50,7 +65,7 @@ export function SemanticDataExplorer({service,records,kernel,identityKey,onOpenD
  const [epoch,setEpoch]=useState(0);
  const [deepLink,setDeepLink]=useState<{owner:typeof owner;status:'resolving'|'pending-open'|'opened'|'error';objectId:string;record?:SemanticObject;error?:string}|null>(null);
  const deepLinkStarted=useRef('');
- const [snapshot,setSnapshot]=useState<{owner:typeof owner;epoch:number;status?:SemanticStatus;catalog?:SemanticCatalog;error?:string}|null>(null);
+ const [snapshot,setSnapshot]=useState<{owner:typeof owner;epoch:number;status?:SemanticStatus;catalog?:SemanticCatalog;catalogError?:string;error?:string}|null>(null);
  const current=snapshot?.owner===owner&&snapshot.epoch===epoch?snapshot:null,catalog=current?.catalog;
  const [query,setQuery]=useState<{owner:typeof owner;modelIndex:number;kind:Kind;typeId:string;page:number;pageSize:number;search:string}|null>(null);
  // -1 means "no explicit user choice yet"; the workspace marker (or the legacy active fallback)
@@ -114,11 +129,16 @@ export function SemanticDataExplorer({service,records,kernel,identityKey,onOpenD
  },[owner,deepLink,q.typeId,queryKey]);
 
  useEffect(()=>{
-  const abort=new AbortController();let active=true;
-  void(async()=>{try{const status=await service.status(abort.signal);if(!active||identity.current!==owner)return;
+  const abort=new AbortController();let active=true,status:SemanticStatus|undefined;
+  void(async()=>{try{status=await withTimeout(signal=>service.status(signal),abort.signal);if(!active||identity.current!==owner)return;
    setSnapshot({owner,epoch,status});if(status.state!=='ready')return;
-   const value=await service.catalog(abort.signal);if(active&&identity.current===owner)setSnapshot({owner,epoch,status,catalog:value});
-  }catch(error){if(active&&identity.current===owner&&!aborted(error))setSnapshot({owner,epoch,error:errorText(error)});}})();
+   const value=await withTimeout(signal=>service.catalog(signal),abort.signal);if(active&&identity.current===owner)setSnapshot({owner,epoch,status,catalog:value});
+  }catch(error){
+   if(!active||identity.current!==owner)return;
+   // A catalog failure keeps the ready storage status and becomes an explicit, retryable error.
+   if(status?.state==='ready'){if(!aborted(error))setSnapshot({owner,epoch,status,catalogError:catalogFailureText(error)});return;}
+   if(!aborted(error))setSnapshot({owner,epoch,error:errorText(error)});
+  }})();
   return()=>{active=false;abort.abort();};
  },[owner,epoch]);
  useEffect(()=>{
@@ -196,9 +216,10 @@ export function SemanticDataExplorer({service,records,kernel,identityKey,onOpenD
   {deepLink?.owner===owner&&deepLink.status==='resolving'&&<p role="status" className="moo-semantic-storage">正在打开深层链接对象 {deepLink.objectId}…</p>}
   {deepLink?.owner===owner&&deepLink.status==='error'&&<p role="alert" className="moo-semantic-error">无法打开深层链接对象：{deepLink.error}</p>}
   {current?.error&&<p role="alert" className="moo-semantic-error">{current.error}</p>}
+  {current?.catalogError&&<div role="alert" className="moo-semantic-error" data-testid="semantic-catalog-error"><p>{current.catalogError}</p><Button size="sm" variant="outline" onClick={refresh}>重新读取</Button></div>}
   {state==='unconfigured'&&<p>平台尚未配置本体权威存储，请联系管理员完成配置后重新读取。</p>}
   {state==='unavailable'&&<p>本体权威存储暂不可用，请稍后重新读取。</p>}
-  {state==='ready'&&!catalog&&!current?.error&&<p role="status">正在读取已发布本体版本…</p>}
+  {state==='ready'&&!catalog&&!current?.error&&!current?.catalogError&&<p role="status">正在读取已发布本体版本…</p>}
   {catalog&&published.length===0&&<p role="status">没有可读取的已发布本体版本。</p>}
   {catalog&&published.length>0&&!selectedModel&&<>
    <div className="moo-semantic-controls">{modelSelect}</div>

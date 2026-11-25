@@ -51,9 +51,9 @@ test('an expired confirmed snapshot cannot suggest reproposal while execution is
  });
 });
 test('capability technical codes become actionable guidance with a real shared-config entry',()=>{
- const result=build({stdin:{contents:"export {capabilityGuidance,CapabilityBadge} from './features/application/AppPage.tsx';",resolveDir:fileURLToPath(new URL('../src',import.meta.url)),loader:'tsx'},bundle:true,platform:'node',format:'cjs',write:false,external:['react']});
+ const result=build({stdin:{contents:"export {capabilityGuidance,CapabilityBadge,CapabilityNotice} from './features/application/AppPage.tsx';",resolveDir:fileURLToPath(new URL('../src',import.meta.url)),loader:'tsx'},bundle:true,platform:'node',format:'cjs',write:false,external:['react']});
  const module={exports:{}};compileFunction(result.outputFiles[0].text,['require','module','exports'])(require,module,module.exports);
- const {capabilityGuidance,CapabilityBadge}=module.exports,selection={objectId:'orders',version:'1.0',actionId:'review',flowId:'flow'};
+ const {capabilityGuidance,CapabilityBadge,CapabilityNotice}=module.exports,selection={objectId:'orders',version:'1.0',actionId:'review',flowId:'flow'};
  const capability=(status,code,provider)=>({selection,status,code,humanConfirmationRequired:true,...(provider?{provider}:{})});
  assert.equal(capabilityGuidance(capability('executable','HUMAN_CONFIRMATION_REQUIRED','platform-property-update')).level,'ready');
  const definitionOnly=capabilityGuidance(capability('queryable','APPLICATION_DEFINITION_ONLY'));
@@ -67,7 +67,7 @@ test('capability technical codes become actionable guidance with a real shared-c
  let opened;const linked=renderToStaticMarkup(React.createElement(CapabilityBadge,{capability:policy,onOpenCenter:center=>{opened=center;}}));
  assert.match(linked,/前往共享配置 · 执行策略/);assert.match(linked,/data-level="blocked"/);assert.match(linked,/data-code="APPLICATION_POLICY_UNAVAILABLE"/);
  const findButton=node=>{if(Array.isArray(node)){for(const child of node){const found=findButton(child);if(found)return found;}return null;}if(!node||!React.isValidElement(node))return null;return node.type==='button'?node:findButton(node.props.children);};
- const entry=findButton(CapabilityBadge({capability:policy,onOpenCenter:center=>{opened=center;}}));assert.ok(entry);entry.props.onClick();assert.equal(opened,'SHARED');
+ const entry=findButton(CapabilityNotice({guidance:capabilityGuidance(policy),onOpenCenter:center=>{opened=center;}}));assert.ok(entry);entry.props.onClick();assert.equal(opened,'SHARED');
  assert.equal(capabilityGuidance(undefined).code,'CAPABILITY_PENDING');
 });
 test('disabled proposal buttons expose a visible reason linked by aria-describedby for each capability state',()=>{
@@ -81,4 +81,14 @@ test('disabled proposal buttons expose a visible reason linked by aria-described
  const cases=[['queryable','APPLICATION_DEFINITION_ONLY',/尚未注册执行能力/],['definition-only','APPLICATION_NO_BOUND_DATA',/尚未绑定可读取的数据/],['unavailable','APPLICATION_POLICY_UNAVAILABLE',/当前动作未开放执行/]];
  for(const [status,code,reason]of cases){const html=render({selection,status,code,humanConfirmationRequired:true});const attributes=tag(html);assert.match(attributes,/disabled=""/,status);assert.match(attributes,new RegExp(`aria-describedby="${PROPOSE_REASON_ID}"`),status);assert.match(html,new RegExp(`id="${PROPOSE_REASON_ID}"[^>]*role="note"|role="note"[^>]*id="${PROPOSE_REASON_ID}"`),status);assert.match(html,reason,status);assert.equal(html.includes('无已注册执行能力'),false,status);}
  const loading=render(null);assert.match(tag(loading),/aria-describedby="application-propose-reason"/);assert.match(loading,/正在读取动作能力/);
+});
+test('a proposal-list policy failure shows actionable guidance and keeps the technical code secondary',()=>{
+ const result=build({stdin:{contents:"export {listErrorGuidance,CapabilityNotice} from './features/application/AppPage.tsx';",resolveDir:fileURLToPath(new URL('../src',import.meta.url)),loader:'tsx'},bundle:true,platform:'node',format:'cjs',write:false,external:['react']});
+ const module={exports:{}};compileFunction(result.outputFiles[0].text,['require','module','exports'])(require,module,module.exports);
+ const {listErrorGuidance,CapabilityNotice}=module.exports,error=Object.assign(Error('当前应用操作不可用，请重新读取。'),{status:403,code:'APPLICATION_POLICY_UNAVAILABLE'});
+ const guidance=listErrorGuidance(error);
+ assert.equal(guidance.level,'blocked');assert.equal(guidance.center,'SHARED');assert.match(guidance.hint,/共享配置 · 执行策略/);assert.equal(guidance.title.includes('APPLICATION_'),false);
+ const html=renderToStaticMarkup(React.createElement(CapabilityNotice,{guidance,detail:error.message,testId:'application-list-error',role:'alert'}));
+ assert.match(html,/data-testid="application-list-error"/);assert.match(html,/role="alert"/);assert.match(html,/执行策略未发布或未覆盖当前动作/);assert.match(html,/当前应用操作不可用/);assert.match(html,/请从侧边栏进入「共享配置」/);assert.match(html,/<code title="APPLICATION_POLICY_UNAVAILABLE">APPLICATION_POLICY_UNAVAILABLE<\/code>/);
+ assert.equal(listErrorGuidance(Object.assign(Error('请求失败'),{code:'APPLICATION_REQUEST_REJECTED'})).center,undefined,'non-policy failures keep their own explanation');
 });

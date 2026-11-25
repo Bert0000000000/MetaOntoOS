@@ -9,6 +9,7 @@ import { semanticOptions } from './semantic-options';
 import { resolveSemanticDefinition,semanticReferenceLabel } from '../../services/object-publication.ts';
 import { useObjectCreation } from './use-object-creation';
 import { useBusinessModal } from './use-business-modal';
+import { useDialogTopLayer } from './use-dialog-top-layer';
 import { creationStepError } from './object-creation';
 
 export function ObjectCreation({ draft, service, model, sessionId, onClose, onComplete, background, returnFocus }: { draft: ObjectCreationDraft; service: ObjectDraftService; model: OntologyModel; sessionId: string; onClose: () => void; onComplete: (result: DraftCompletion) => void; background: RefObject<HTMLElement>; returnFocus: HTMLElement | null }) {
@@ -21,13 +22,14 @@ export function ObjectCreation({ draft, service, model, sessionId, onClose, onCo
   const change = <K extends keyof OntologyObject>(key: K, next: OntologyObject[K]) => queue.update({ ...queue.state.data, [key]: next });
   async function action(work: () => Promise<void>) { if (busy) return; setBusy(true); setError(''); try { await work(); } catch (cause) { setError(cause instanceof Error ? cause.message : '操作未完成，输入已保留。'); } finally { setBusy(false); } }
   const close = () => { void action(async () => { await queue.flush(); onClose(); }); };
-  const dialog = useRef<HTMLElement>(null), titleId = useId();
+  const dialog = useRef<HTMLDialogElement>(null), titleId = useId();
   useBusinessModal(dialog, background, returnFocus, close);
+  useDialogTopLayer(dialog);
   function validate() {
     return creationStepError(value, step);
   }
   const status = state.status === 'saved' ? '已自动保存至草稿箱' : state.status === 'saving' ? '正在保存至草稿箱…' : state.status === 'pending' ? '有未保存输入，等待保存…' : state.status === 'conflict' ? '草稿已被其他操作更新 · 当前输入已保留' : '保存失败 · 当前输入已保留';
-  return <section ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId} className="moo-object-fullscreen" data-testid="object-creation">
+  return <dialog ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId} className="moo-object-fullscreen" data-testid="object-creation" onCancel={event => { event.preventDefault(); close(); }}>
     <header className="moo-flow-header"><div><p className="moo-object-eyebrow">本体中心</p><h1 id={titleId}>创建本体对象</h1><p>四步完成对象定义，填写内容自动保存至创建草稿箱。</p></div><Button aria-label="关闭创建本体对象" onClick={close} disabled={busy}>×</Button></header>
     <nav className="moo-creation-steps" aria-label="对象创建步骤">{OBJECT_CREATION_STEPS.map((name, index) => <button key={name} type="button" className={step === index + 1 ? 'is-current' : index + 1 <= state.draft.maxStep ? 'is-visited' : ''} aria-current={step === index + 1 ? 'step' : undefined} disabled={busy || index + 1 > state.draft.maxStep} onClick={() => { void action(async () => { await queue.goTo(index + 1); }); }}><span>{index + 1 < step ? '✓' : index + 1}</span><div><small>第{['一', '二', '三', '四'][index]}步</small><strong>{name}</strong></div></button>)}</nav>
     <div className="moo-flow-body"><form id={formId} className="moo-creation-card" onSubmit={event => { event.preventDefault(); const validation = validate(); if (validation) { setError(validation); return; } void action(async () => { if (step < 4) await queue.goTo(step + 1); else { await queue.flush(); const result = await service.complete(queue.state.draft.id, queue.state.draft.revision); onComplete(result); } }); }}>
@@ -41,5 +43,5 @@ export function ObjectCreation({ draft, service, model, sessionId, onClose, onCo
       {step === 4 && <><p className="moo-object-notice">核对以下定义，完成后保存到对象目录草稿；此操作尚未正式发布。</p><dl className="moo-creation-review">{[['对象名称', value.name], ['对象标识', value.key], ['业务说明', value.description || '暂未填写'], ['上级对象', value.parentId ? model.working.objects.find(item => item.id === value.parentId)?.name || '上级已移除' : '根对象'], ['对象身份', value.identifier], ['生命周期', value.lifecycle.join('、') || '暂未定义'], ['关联语义', value.semanticRefs.map(ref => semanticReferenceLabel(model,ref.semanticId,ref.version)).join('、') || '暂未关联']].map(([name, content]) => <React.Fragment key={name}><dt>{name}</dt><dd>{name === "生命周期" ? value.lifecycle.map(item => <span className="moo-object-tag" key={item}>{item}</span>) : name === "关联语义" && value.semanticRefs.length ? value.semanticRefs.map(ref => <span className="moo-object-tag" key={`${ref.semanticId}@${ref.version}`}>{semanticReferenceLabel(model,ref.semanticId,ref.version)}</span>) : content}</dd></React.Fragment>)}</dl></>}
     </form></div>
     <footer className="moo-flow-footer"><p role="status" className={state.status === 'error' || state.status === 'conflict' ? 'moo-object-error' : ''}>• {status}</p><div><Button variant="outline" onClick={close} disabled={busy}>保存并返回草稿箱</Button>{step > 1 && <Button disabled={busy} onClick={() => { void action(async () => { await queue.goTo(step - 1); }); }}>上一步</Button>}<Button variant="primary" type="submit" form={formId} disabled={busy || state.status === 'conflict' || state.status === 'error'}>{busy ? '正在处理…' : step === 4 ? '保存对象草稿并进入目录' : '下一步'}</Button></div></footer>
-  </section>;
+  </dialog>;
 }

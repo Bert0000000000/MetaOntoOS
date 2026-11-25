@@ -274,3 +274,10 @@
 .moo-graph-toolbar button:focus-visible{outline:2px solid var(--moo-color-accent);outline-offset:3px}
 
 .moo-modeling-graph svg .moo-graph-node-level{font-size:9px;fill:var(--moo-color-text-muted);font-weight:400}
+
+/* Fullscreen business dialogs render in the browser top layer, above the host chat composer.
+   Keep them visually identical to the previous workbench-scoped fullscreen surface. */
+dialog.moo-object-fullscreen{position:fixed;inset:0;top:var(--moo-business-frame-height,0);width:auto;height:auto;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden}
+dialog.moo-object-fullscreen::backdrop{background:transparent}
+dialog.moo-object-fullscreen:not([open]){display:none}
+dialog.moo-object-fullscreen.moo-recognition-overlay{top:0}

@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {fileURLToPath} from 'node:url';
+import {compileFunction} from 'node:vm';
 import {semanticComponentDriver,dataButton,dataText,findDataElement} from './semantic-component-driver.mjs';
+const require=createRequire(import.meta.url),build=createRequire(new URL('../../../../integrations/dsh-workbench/package.json',import.meta.url))('esbuild').buildSync;
 const driver=semanticComponentDriver(),record=(view,id)=>findDataElement(view.tree,e=>e.type==='button'&&dataText(e).includes(id));
 const model={modelId:'supply',version:'1',digest:'a'.repeat(64)};
 const item={objectId:'设备一',typeId:'device',model,revision:2,values:{name:'已授权设备',amount:0,enabled:false}};
@@ -165,4 +169,26 @@ test('a deep link whose object belongs to another published version is reported 
  assert.match(dataText(view.tree),/深层链接的对象不属于该已发布本体版本/);
  assert.match(dataText(view.tree),/无法打开深层链接对象/);
  view.unmount();
+});
+test('a catalog failure after a ready status becomes an explicit retryable error instead of endless loading',async()=>{
+ let fail=true;
+ const view=driver.mount(driver.SemanticDataExplorer,{service:service({catalog:async()=>{if(fail)throw Object.assign(Error('目录读取失败'),{status:503,code:'SEMANTIC_CATALOG_UNAVAILABLE'});return catalog;}})});
+ await view.flush();
+ assert.doesNotMatch(dataText(view.tree),/正在读取已发布本体版本/,'a failed catalog read must not keep the loading copy');
+ const alert=findDataElement(view.tree,e=>e.props['data-testid']==='semantic-catalog-error');
+ assert.ok(alert,'the catalog failure is explicit');assert.equal(alert.props.role,'alert');
+ assert.match(dataText(alert),/目录读取失败/);assert.match(dataText(alert),/SEMANTIC_CATALOG_UNAVAILABLE/);
+ assert.match(dataText(view.tree),/已就绪/,'a catalog failure keeps the healthy storage status visible');
+ fail=false;
+ dataButton(view.tree,'重新读取').props.onClick();
+ await view.flush();
+ assert.match(dataText(view.tree),/已授权设备/);
+ assert.equal(findDataElement(view.tree,e=>e.props['data-testid']==='semantic-catalog-error'),null,'a successful retry clears the catalog error');
+ view.unmount();
+});
+test('catalog failures keep a timeout explanation and ordinary failures keep their code',async()=>{
+ const result=build({stdin:{contents:"export {catalogFailureText} from './features/data/SemanticDataExplorer.tsx';",resolveDir:fileURLToPath(new URL('../src',import.meta.url)),loader:'tsx'},bundle:true,platform:'node',format:'cjs',write:false,external:['react']});
+ const module={exports:{}};compileFunction(result.outputFiles[0].text,['require','module','exports'])(require,module,module.exports);
+ assert.match(module.exports.catalogFailureText(Object.assign(Error('超时'),{name:'TimeoutError'})),/读取已发布本体版本超时/);
+ assert.match(module.exports.catalogFailureText(Object.assign(Error('服务不可用'),{status:503,code:'SEMANTIC_API_UNAVAILABLE'})),/服务不可用 · 503 · SEMANTIC_API_UNAVAILABLE/);
 });

@@ -53,6 +53,19 @@ test('a successful empty list keeps the empty-state copy',async()=>{
  }finally{view.unmount();}
 });
 
+test('a slow task-list read stays in the loading state instead of showing the empty list',async()=>{
+ let release;const pending=new Promise(resolve=>{release=resolve;});
+ const view=mount({list:()=>pending,get:async id=>task({id})});
+ try{
+  await view.flush();
+  assert.match(dataText(view.tree),/正在读取识别任务/);
+  assert.doesNotMatch(dataText(view.tree),/暂无可审核的识别任务/,'a pending list is not presented as an empty list');
+  release([task()]);
+  await view.waitFor(tree=>/设备台账\.xlsx/.test(dataText(tree)),{label:'slow list resolved'});
+  assert.doesNotMatch(dataText(view.tree),/正在读取识别任务/);
+ }finally{view.unmount();}
+});
+
 test('a ready task shows the candidate count on the first screen without a failed-run notice',async()=>{
  const ready=task(),view=mount({list:async()=>[ready],get:async()=>ready},'task-one');
  try{
@@ -60,6 +73,9 @@ test('a ready task shows the candidate count on the first screen without a faile
   const count=findDataElement(view.tree,element=>element.props['data-testid']==='recognition-candidate-count');
   assert.ok(count,'the header carries the candidate count');
   assert.match(dataText(count),/候选 3 个待审核/);
+  assert.equal(findDataElement(view.tree,element=>element.props['data-testid']==='ontology-recognition').type,'dialog','the fullscreen recognition panel uses the native top layer');
+  assert.match(dataText(view.tree),/候选定义 3/,'the candidate definition heading derives from the same count');
+  assert.match(dataText(view.tree),/候选项 3/,'the status summary derives from the same count');
   assert.equal(findDataElement(view.tree,element=>element.props['data-testid']==='recognition-failed-run-candidates'),null,'ready tasks carry no failed-run provenance');
   assert.ok(findDataElement(view.tree,element=>element.props['aria-label']==='识别任务状态'),'the status section aria label is unchanged');
  }finally{view.unmount();}

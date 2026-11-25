@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { inboxDrafts, changeInboxDraft } from '../src/features/ontology/object-draft-inbox.ts';
+import { modelComponentDriver, findDataElement } from './model-workspace-component-driver.mjs';
 const draft = status => ({ id: 'd1', revision: 8, status, step: 4, maxStep: 4, createdAt: '', updatedAt: '', completionRequested: false, data: { id: 'o1', name: '设备', key: 'equipment', parentId: '', description: '', identifier: '编号', lifecycle: [], semanticRefs: [], properties: [] } });
 test('inbox tabs hide completed drafts while searching names or object keys', () => {
   const items = [draft('draft'), draft('removed'), draft('completed')];
@@ -37,4 +38,13 @@ test('completed drafts cannot be restored or removed and no endpoint is called',
 test('failed or mismatched restore never returns a successful optimistic draft', async () => {
   const old = draft('removed'); await assert.rejects(changeInboxDraft({ restore: async () => { throw new Error('409'); } }, old, 'restore'), /409/); assert.equal(old.status, 'removed');
   await assert.rejects(changeInboxDraft({ restore: async () => draft('completed') }, old, 'restore'), /读回/); assert.equal(old.status, 'removed');
+});
+test('the fullscreen draft inbox is a native dialog above host shell overlays', async () => {
+  const driver = modelComponentDriver();
+  const view = driver.mount(driver.ObjectDraftInbox, { service: { list: async () => [] }, readonly: false, onClose() {}, onCreate() {}, onContinue() {}, onChanged() {}, background: { current: null }, returnFocus: null });
+  try {
+    await view.flush();
+    const root = findDataElement(view.tree, element => element.props['data-testid'] === 'object-draft-inbox');
+    assert.equal(root.type, 'dialog');
+  } finally { view.unmount(); }
 });
