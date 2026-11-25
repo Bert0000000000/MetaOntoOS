@@ -5,30 +5,30 @@ STATUS: DONE
 - 验收日期：2026-11-26
 - 验收角色：product-acceptance（独立产品验收，非实现者/修复者）
 - 仓库：`D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology`
-- 分支 / HEAD：`audit/round1-2026-11-26` / `0b6bbb6d1b07a06765b080d6d2409365f34fa6f4`
-- 运行态：3103（官网 + 工作台）、3104（API）均 healthy；`runningRevision=0b6bbb6d1b07a06765b080d6d2409365f34fa6f4`（与 source HEAD 一致）
+- 分支 / HEAD：`audit/round1-2026-11-26` / `a42b287375164000faed25c3e594b31160930852`
+- 运行态：3103（官网 + 工作台）、3104（API）均 healthy；`runningRevision=0b6bbb6d1b07a06765b080d6d2409365f34fa6f4`。HEAD 在运行态启动后新增 `8512bed7`/`07c74a0c`/`a42b2873` 三个 **verification/docs-only** 提交（只改 `verification/`），未改产品代码；运行态与审计代码 `0b6bbb6d` 对应。
 - 验收清单：`verification/2026-11-26-round1/ledger/acceptance-criteria.md`（快照 `criteria-snapshot.md`，A1–A11 / B1–B6 / C1–C10 / D1–D4 / E1–E6 / F1–F8 / G1–G8，共 53 项）
 - 结论：**不通过**
 
 ## 0. 结论摘要
 
-**一句话结论：本轮审计修复本身未发现代码回归，`#43/#48/#49/#52/#58/#59` 与 DSH 0.2.3 测试迁移均已在运行态/构建态复核通过；数据服务补充演示实例后 C7/C8 转 PARTIAL，但 A–G 全链路仍有 22 项 PARTIAL、9 项 BLOCKED，核心链路 F3/F4 仍受事实物化/应用策略阻断，按验收判定规则不能通过，也不满足“有条件通过”的资格。**
+**一句话结论：本轮审计修复本身未发现代码回归，`#43/#48/#49/#52/#58/#59` 与 DSH 0.2.3 测试迁移均已在运行态/构建态复核通过；数据服务补充演示实例后 C7/C8 转 PARTIAL，F2 单类型物化闭环转 PASS；但 A–G 全链路仍有 22 项 PARTIAL、8 项 BLOCKED，核心链路 F3/F4 仍受数据服务语义来源/应用策略阻断，按验收判定规则不能通过，也不满足“有条件通过”的资格。**
 
 | 状态 | 数量 |
 | --- | ---: |
-| PASS | 22 |
+| PASS | 23 |
 | PARTIAL | 22 |
-| BLOCKED | 9 |
+| BLOCKED | 8 |
 | FAIL | 0 |
 | 合计 | 53 |
 
-> `FAIL` 只用于发现明确的代码/行为错误；本轮未发现此类回归。但 PARTIAL/BLOCKED 都不是“通过”，只要 P0/P1 未全部通过且不满足“有条件通过”的限定，结论就是“不通过”。因此 0 FAIL 与“不通过”并不矛盾。数据服务 Addendum（§10）把 C7/C8 从 BLOCKED 降为 PARTIAL、ACC-001 收窄为非阻断，但不改变总体验收结论。
+> `FAIL` 只用于发现明确的代码/行为错误；本轮未发现此类回归。但 PARTIAL/BLOCKED 都不是“通过”，只要 P0/P1 未全部通过且不满足“有条件通过”的限定，结论就是“不通过”。因此 0 FAIL 与“不通过”并不矛盾。数据服务 Addendum（§10）把 C7/C8 从 BLOCKED 降为 PARTIAL；Round2 Addendum（§12）把 F2 升为 PASS、A9 升为 PARTIAL、ACC-003 收窄为非阻断，并把 ACC-001 重新列为 BLOCKED/blocking（服务语义来源仍是 raw asset），但不改变总体验收结论。
 
 判定依据：
 
-- `通过` 要求 A–G 所有 P0/P1 通过；当前 22 项 PARTIAL、9 项 BLOCKED，不满足。
-- `有条件通过` 仅允许“外部阻断（GitHub Billing）或已登记低风险 P2”；当前阻断包含应用中心、事实物化、全量测试环境等核心/环境项，不属于低风险 P2，故不满足。
-- `不通过` 的核心事实：应用中心 `APPLICATION_POLICY_UNAVAILABLE`、`objects total=0`、F3 的数据服务只查 raw asset 而非 F1/F2 事实、`F3/F4` 无法闭环、`G2` 全量测试 17 项环境门失败。
+- `通过` 要求 A–G 所有 P0/P1 通过；当前 22 项 PARTIAL、8 项 BLOCKED，不满足。
+- `有条件通过` 仅允许“外部阻断（GitHub Billing）或已登记低风险 P2”；当前阻断包含应用中心、数据服务语义来源、全量测试环境等核心/环境项，不属于低风险 P2，故不满足。
+- `不通过` 的核心事实：应用中心 `APPLICATION_POLICY_UNAVAILABLE`、F3 的数据服务只查 raw asset 而非 F1/F2 事实、`F3/F4` 无法闭环、`G2` 全量测试 17 项环境门失败。F2 的单类型物化链已单独闭环（§12），不再作为阻断事实。
 - 本结论**不是**对本轮修复的否定：本轮修复项均通过独立复核，未发现 mock、越权或数据不一致回归；不通过是因为“全链路验收”本身尚未达到交付门槛。
 
 ## 1. 环境、方法与边界
@@ -38,7 +38,7 @@ STATUS: DONE
 ```
 $ npm run dev:status --silent
 sourceRoot  repo
-currentRevision 0b6bbb6d1b07a06765b080d6d2409365f34fa6f4
+currentRevision a42b287375164000faed25c3e594b31160930852
 runningRevision 0b6bbb6d1b07a06765b080d6d2409365f34fa6f4
 website    http://127.0.0.1:3103/website/
 workbench  http://127.0.0.1:3103/
@@ -49,7 +49,7 @@ apiRunning      true
 
 ### 1.2 证据分层
 
-- **代码态**：`git show 0b6bbb6d` / `git log fe794d58..HEAD`，审查 `fee3de9e`（DSH 0.2.3）与 `12762261`（审计修复）。
+- **代码态**：`git show 0b6bbb6d` / `git log fe794d58..0b6bbb6d`，审查 `fee3de9e`（DSH 0.2.3）与 `12762261`（审计修复）；运行态启动后的 HEAD `a42b2873` 仅含 verification/docs 提交，未改产品代码。
 - **测试/构建态**：backend typecheck、targeted tests、全量 tests、dsh tests/typecheck、frontend tests/build、quality-gate 与 self-test。
 - **运行态**：3103/3104 只读 HTTP 探针、Playwright 登录与工作台/五中心/本体编辑器、知识库检索、AI 员工路由、登录超时注入、首屏计时。
 - **未做**：未重启实例、未迁移数据库、未提交/切分支/合并、未修改产品代码、未执行写业务数据；仅写 `verification/2026-11-26-round1/acceptance/`。
@@ -76,7 +76,7 @@ apiRunning      true
 | A6 同一 operationId 同一回执 | PASS | `ontology-kernel-service.test.ts:164-171` 回放返回相同 committed receipt；targeted pass |
 | A7 回滚仅限已发布 + 拒绝码 | PASS | `ontology-kernel-service.test.ts:160-161` 未发布→`MODEL_NOT_PUBLISHED`、缺失→`MODEL_NOT_FOUND`；`:164-171` 回滚指针 |
 | A8 版本历史/比较 + 不可变 | PARTIAL | 运行态 3 个版本（`shots/17-ontology-release-tab.png`）；不可变单测 `:53-98,114-149`；**模型版本 compare API/UI 缺失**（仅有对象快照 diff / 发布校验 diff） |
-| A9 身份/来源绑定可追溯 | BLOCKED | catalog 有 model/digest/revisions，但对象实例 `total=0`，per-object source/batch/run 无法验证 |
+| A9 身份/来源绑定可追溯 | PARTIAL | `addendum-03-55/object-facts.json` + `probe-round2.json`：135 个对象 source 含 datasetId/assetId/row/inputDigest/mappingRunId/planDigest，可追 source+run；`semantic-data.ts:2-5` source 契约无 batch 字段，batch 未证明 |
 | A10 影响分析覆盖下游消费方 | PARTIAL | `probe-ui-v3.json` + 截图 17：1 asset/1 mapping run、Breaking 0、新增 200/270、`ADDITIVE_TRUNCATED`；consumer 无 data-service；存在 `APPLICATION_SCAN_UNAVAILABLE` 风险 |
 | A11 字段级掩码/对象级授权 | PARTIAL | v1 B2 evaluateAccess allow/deny；`readObject` 按字段 `auth.check` 过滤；仅一个管理员，RLS/字段掩码正反例 BLOCKED |
 
@@ -131,8 +131,8 @@ apiRunning      true
 | ID | 状态 | 证据摘要 |
 | --- | --- | --- |
 | F1 建模对象+关系→草稿→发布→目录 | PARTIAL | 运行态 34 对象、版本 23.1、编辑器/发布记录可见；未新建对象做端到端写 |
-| F2 来源→映射→同步→事实 | PARTIAL | mapping v22 + sync succeeded rowCount 2；`objects total=0`，事实未物化 |
-| F3 数据服务按版本查询事实+权限+分页 | BLOCKED | 现有 1 个已发布演示服务，但 source=raw asset `9cf9aed8…`，不是 F1 版本事实/F2 物化对象；objects total=0，无法按 v23.1 查询事实；字段权限变体缺失 |
+| F2 来源→映射→同步→事实 | PASS | asset `eab6c3…t.54mp5paZ` 135 行 14 列 → mapping run `669e7554…` check ready/apply committed（receipt `materializeObjects`，summary 135/135/createCount 135）→ `/semantic-data-api/objects?modelId=local-ontology&version=23.1` 200 total=135；范围仅 `object-poc-material` 单类型、relations 0 |
+| F3 数据服务按版本查询事实+权限+分页 | BLOCKED | 服务 `d25a8606…` source 仍是 raw asset `9cf9aed8…`；虽 F2 已物化 135 个对象，服务仍只查 asset 行，不能按 v23.1 查询事实；字段权限正反例与分页（仅 limit）仍缺 |
 | F4 应用/AI 同本体版本、切换一致 | BLOCKED | 应用中心策略不可用；AI 员工未暴露本体版本绑定 |
 | F5 影响分析→发布新版本→旧消费方过渡 | PARTIAL | 影响摘要覆盖 mapping/app/semantic-query；无 data-service 消费者；旧版本过渡未演练 |
 | F6 失败链可见可恢复、无半成功 | PARTIAL | 版本冲突/401/403 可见且结构化；同步失败/权限拒绝/半成功恢复未构造 |
@@ -193,11 +193,11 @@ OPTIONS /api/ontology/model           404  (无 CORS 头)
 - A6：`返回本体列表` count=1、visible、enabled；点击后 `workbench:false / listVisible:true / draftInbox:false`
 - 证据文件：`probe-ui-v2.json`、`shots/11-workbench-first-screen.png`、`shots/12-ontology-list.png`、`shots/13-ontology-editor-before-close.png`、`shots/14-ontology-after-close.png`
 
-### 4.3 核心链路阻断
+### 4.3 核心链路状态
 
 - 数据服务：现有 1 个已发布演示服务（`d25a8606…`），但 source 为 raw asset `9cf9aed8…`，不是 F1/F2 物化事实；F3 仍不可验收。C7/C8 已按 PARTIAL 记录（详见 §10）
 - 应用中心 → “执行策略未发布或未覆盖当前动作” + `APPLICATION_POLICY_UNAVAILABLE`
-- 语义对象/关系实例 → `objects total=0`
+- 语义对象/关系实例 → F2 已物化 135 个 `object-poc-material`（`/semantic-data-api/objects` total=135），relations=0；仅单类型，其他 33 类型无实例（详见 §12）
 - 治理覆盖度 → `coverage:null, coverageReason:"KERNEL_MODEL_READER_PENDING"`
 - 全量 backend 测试 → 17 项环境门失败（专用验收库 + mutation opt-in 缺失）
 
@@ -221,18 +221,18 @@ $ node --test integrations/dsh-workbench/test/*.test.mjs
 
 | Finding | A–G | 严重度 | 阻断原因 |
 | --- | --- | --- | --- |
-| ACC-001 演示服务仅覆盖 raw asset | C7/C8/F3 | P1（PARTIAL，非阻断） | 已发布服务可 invoke，但 source 不是 F1/F2 物化事实；C7 无 page/pageSize、C8 字段掩码正反例缺失；F3 仍由 ACC-003 阻断 |
+| ACC-001 数据服务 source 仍是 raw asset | F3 | P1（BLOCKED） | 已发布服务可 invoke，但 source 不是 F1/F2 物化事实；F2 已物化 135 个对象，服务仍只查 asset 行，F3 不能按 v23.1 查询事实 |
 | ACC-002 应用中心执行策略不可用 | D1/D2/F4 | P1 | `APPLICATION_POLICY_UNAVAILABLE`，应用动作不可用，应用/AI 版本一致性无法验收 |
-| ACC-003 事实未物化 | F2/F3 | P1 | mapping/sync 有记录但 objects total=0，核心链路无法闭环 |
+| ACC-003 事实仅物化单类型 | F2/F3/A9 | P1（PARTIAL，非阻断） | F2 单类型链路已闭环（asset 135→mapping 135→objects 135）；但 relations 0、其他 33 类型无实例、source 契约无 batch 字段 |
 | ACC-004 全量 backend 测试环境门 | G2 | P1 | 546/519/17 fail；缺专用验收库与 `METAONTOOS_ACCEPTANCE_MUTATIONS`，不能写成通过 |
 
-> ACC-001 已从“无服务可测”的 BLOCKED 收窄为 PARTIAL/非阻断：演示服务补齐后，审批门与 limit/422/404 已经独立复核；但 F3 的“按 F1 版本查询 F2 事实”仍由 ACC-003 阻断。当前实际阻断为 ACC-002/003/004 三项。这 3 项均属“能力/验收环境/配置缺失”，不是本轮修复引入的代码回归。
+> 当前实际阻断为 **ACC-001/002/004** 三项。ACC-001 已从“无服务可测”的宽泛阻断收窄为“服务语义来源仍是 raw asset”；ACC-003 已从“事实未物化”收窄为“单类型 F2 闭环、多类型/关系/批次未闭环”，不再阻断。这 3 项均属“能力/验收环境/配置缺失”，不是本轮修复引入的代码回归。
 
 ## 6. 非阻断风险（P2/P3）
 
 | Finding | 摘要 | 处置建议 |
 | --- | --- | --- |
-| ACC-005 A9 | 对象级 source/batch/run 追溯未验证 | 待 ACC-003 物化后补证 |
+| ACC-005 A9 | 对象 source/run 已可追溯；source 契约无 batch 字段，多类型/关系未覆盖 | 补 batch 字段或明确 batch= run 的口径；扩大类型覆盖 |
 | ACC-006 C5 | 治理覆盖度 `KERNEL_MODEL_READER_PENDING` | 明确 pending 是能力未接还是未配置 |
 | ACC-007 C6 | 运算定义/运行均为空 | 提供演示运算或标为未配置 |
 | ACC-008 D4 | AI 失败/超时/限流/出网未注入 | 增加异常路径验收 |
@@ -253,6 +253,7 @@ $ node --test integrations/dsh-workbench/test/*.test.mjs
 | ACC-023 数据服务过滤预言机 | 非输出列 `column-3` 可作为 filter（200/0 行），过滤未限制在契约输出列 | 将 invocation filters 限制在 `definition.columns`，或明确安全边界 |
 | ACC-024 403 无 invocation 记录 | 未批准 consumer 403 未写入调用记录（是否另有安全日志未验证） | 确认审计承载点，必要时补安全日志 |
 | ACC-025 服务契约仅 limit | 无 page/pageSize，C7 分页口径无法按原样验收 | 产品确认是否接受 limit 语义，或补分页契约 |
+| ACC-026 bound-object 旧快照 | lead 观察 published 旧快照 `BOUND_SOURCE_UNAVAILABLE`、draft 有数据；独立抽样复现（inventory draft 633 行、warehouse draft 81 行，published 均 422；material draft 仍 422 `BOUND_VALUE_INVALID`） | 用 lead 的具体 objectId/version 单独定位；与 F2 的物化事实查询分开 |
 
 ## 7. 实际运行的命令与结果
 
@@ -283,6 +284,8 @@ node verification/2026-11-26-round1/acceptance/probe-data.mjs
 node verification/2026-11-26-round1/acceptance/probe-workbench-timing.mjs
 node verification/2026-11-26-round1/acceptance/data-service/probe-service-independent.mjs
                                                    # approved invoke 200/3 行、unapproved 403、limit 9999 422、unknown service 404
+node verification/2026-11-26-round1/acceptance/addendum-03-55/probe-round2.mjs
+                                                   # mapping run 669e7554… committed 135/135；objects total=135；relations 0；material 对象三模式均 422；inventory/warehouse draft 200/633、81，published 422
 cd backend && npx tsx --test --test-concurrency=1 tests/data-services.test.ts
                                                    # 2 tests/0 pass/2 fail：均因 mutation opt-in/专用库环境门，BLOCKED（未对固定库开 mutation）
 
@@ -295,9 +298,9 @@ gh issue list --state all
 ## 8. 结论与门槛判断
 
 - **本轮修复复核：通过。** `#43/#48/#49/#52/#58/#59` 与 DSH 0.2.3 迁移均有代码、测试、运行态/构建态证据，未发现回归、mock、越权或数据不一致。
-- **A–G 全链路验收：不通过。** 22 PASS / 22 PARTIAL / 9 BLOCKED / 0 FAIL；核心链路 F3/F4 仍受事实物化/应用策略阻断，F5 仍缺 data-service 消费者与旧版本过渡演练；D1/D2、F3/F4 因缺应用策略/事实物化而阻断；C7/C8 因契约/掩码证据不足为 PARTIAL；G2 因缺专用验收库与 mutation opt-in 仍是 BLOCKED。
+- **A–G 全链路验收：不通过。** 23 PASS / 22 PARTIAL / 8 BLOCKED / 0 FAIL；核心链路 F3/F4 仍受数据服务语义来源/应用策略阻断，F5 仍缺 data-service 消费者与旧版本过渡演练；D1/D2、F3/F4 因缺应用策略/语义事实服务而阻断；C7/C8 因契约/掩码证据不足为 PARTIAL；G2 因缺专用验收库与 mutation opt-in 仍是 BLOCKED。F2 单类型物化链已闭环（PASS），但只覆盖 `object-poc-material`、relations 0。
 - **是否满足“有条件通过”：否。** 条件仅允许外部 Billing 或已登记低风险 P2；当前阻断是核心能力/环境项，不属于低风险 P2。
-- **建议：** 不要把本轮修复的 PASS 写成“全链路验收通过”；合并前至少需要：（1）在专用验收库配置唯一执行策略与有效人工组；（2）把数据服务 source 切到 F1 版本事实/F2 物化对象，或明确 raw asset 服务边界并物化至少一条可查询事实；（3）用专用验收库 + `METAONTOOS_ACCEPTANCE_MUTATIONS=true` 跑通全量 backend 测试；（4）补齐 G7 的 issue→fix 映射。
+- **建议：** 不要把本轮修复的 PASS 写成“全链路验收通过”；合并前至少需要：（1）在专用验收库配置唯一执行策略与有效人工组；（2）把数据服务 source 切到 F1 版本事实/F2 物化对象（F2 已物化 135 个 `object-poc-material`，可作为现成基础），并明确 raw asset 服务的边界；（3）用专用验收库 + `METAONTOOS_ACCEPTANCE_MUTATIONS=true` 跑通全量 backend 测试；（4）补齐 G7 的 issue→fix 映射。
 
 ## 9. 证据文件索引
 
@@ -311,6 +314,9 @@ gh issue list --state all
 - 首屏计时：`probe-workbench-timing.mjs` / `probe-workbench-timing.json`
 - 数据服务独立复核：`data-service/probe-service-independent.mjs` / `probe-independent.json`
 - 数据服务 lead 侧配置证据：`data-service/result.json` / `data-service/contract.json`
+- Round2 物化对象独立复核：`addendum-03-55/probe-round2.mjs` / `probe-round2.json`
+- Round2 对象事实证据：`addendum-03-55/object-facts.json`
+- 03:28 映射物化证据：`addendum-03-28.md`、`fixes/mapping/v231-materialize.json`
 - 测试日志：`logs/backend-targeted.log`、`logs/backend-test.log`、`logs/backend-data-services.log`
 - 源报告副本：`source/`
 - lead 运行态 smoke：`runtime-smoke/result.json` 与截图（与独立复核一致）
@@ -332,15 +338,15 @@ gh issue list --state all
 | --- | --- | --- | --- |
 | C7 数据服务分页/上限/越界 422 | **PARTIAL** | limit=10 → 200/3 行；limit=9999 → 422 `INVALID_DATA_SERVICE`；maxRows 生效 | 契约只有 `limit`，无 `page/pageSize`/next 指针；“分页不重不漏、pageSize 上限、越界 422”只能部分对应（ACC-025） |
 | C8 服务字段掩码/对象拒绝/路径检查/不泄露存在性 | **PARTIAL** | 未批准 consumer → 403 `CONSUMER_NOT_APPROVED`；未知列 → 422；输出列从契约投影，`maskedColumns` 记录字段存在 | 单管理员无法构造字段掩码正反例；非输出列 `column-3` 可作为 filter（200/0 行），过滤未限制在输出契约内（ACC-023，P2 预言机/最小权限缺口）；403 未写入 invocation 记录（ACC-024，P3，是否另有安全日志未验证） |
-| F3 数据服务按 F1 版本查询 F2 事实+权限+分页 | **BLOCKED** | 服务 source 是 raw asset `9cf9aed8…`，不是 F1 本体版本事实/F2 物化对象；`objects total=0`；只能对 asset 行做 limit/filter | 需要 F1 版本 + F2 物化事实作为服务 source；字段权限变体；分页契约（同 C7） |
+| F3 数据服务按 F1 版本查询 F2 事实+权限+分页 | **BLOCKED** | 服务 source 是 raw asset `9cf9aed8…`，不是 F1 本体版本事实/F2 物化对象；§12 更新：F2 已物化 total=135，但服务仍只查 asset 行 | 需要 F1 版本 + F2 物化事实作为服务 source；字段权限变体；分页契约（同 C7） |
 
 **字段掩码/权限是否被绕过：** 未发现可用绕过路径。未批准 consumer 在 `backend/src/data/repository.ts:1056-1057` 被 403 拒绝；未知列在 `service.ts:233` 被 422 拒绝；输出列由 `selectServiceColumns` 只投影契约列。剩余问题是“可读来源列可作为过滤条件”的预言机缺口（ACC-023），不是直接字段值泄露；以及单管理员环境无法验证字段掩码正反例。
 
 ### 10.3 ACC-001 处置
 
-- **从 BLOCKED 降为 PARTIAL，非阻断；不升 PASS。**
-- 理由：ACC-001 原先的具体事实“无已发布数据服务”已被修复——现有 1 个已发布服务，审批门/limit/422/404/replay 均可复现；但 F3 要求的“按 F1 版本查询 F2 事实”仍不成立，服务只查 raw asset，且 `objects total=0`。该剩余缺口已由 **ACC-003（事实未物化，blocking）** 承载，故 ACC-001 本身不再单独阻断，但也不能写成 PASS。
-- 当前阻断项：**ACC-002（应用中心执行策略）、ACC-003（事实未物化/F3）、ACC-004（G2 全量测试环境门）**。
+- **从 BLOCKED 降为 PARTIAL，非阻断；不升 PASS（§10 当时判定，§12 已再修订）。**
+- 理由：ACC-001 原先的具体事实“无已发布数据服务”已被修复——现有 1 个已发布服务，审批门/limit/422/404/replay 均可复现；但 F3 要求的“按 F1 版本查询 F2 事实”仍不成立，服务只查 raw asset。§10 当时把该缺口归于 ACC-003；**§12 中 F2 已物化 135 个对象、ACC-003 降为 PARTIAL/非阻断，但 F3 服务语义来源仍未解决，故 ACC-001 重新为 BLOCKED/blocking**。
+- **§12 更新后当前阻断：ACC-001/002/004。**
 
 ### 10.4 统计与结论更新
 
@@ -351,6 +357,8 @@ gh issue list --state all
 | BLOCKED | 11 | **9**（C7/C8 转出；F3 仍 BLOCKED） |
 | FAIL | 0 | 0 |
 | 合计 | 53 | 53 |
+
+> 上表是 §10（03:10）当时统计；§12（03:55）后为 **23 PASS / 22 PARTIAL / 8 BLOCKED / 0 FAIL**，见 §12.5。
 
 **总体验收结论仍为“不通过”。** 这次补配置解决了“无服务可测”的证据空白，但不能把 F3 的 raw asset 服务写成“按本体版本查询事实”，也不能替代应用中心执行策略、事实物化与 G2 专用验收库；因此不满足“通过”或“有条件通过”的条件。
 
@@ -366,21 +374,79 @@ gh issue list --state all
 
 触发：lead 在验收环境用既有 BOM 映射计划重建了一个指向 active v23.1 的 run 并 apply，需复核“事实未物化”是否仍准确。本节只追加证据，**不改变 §8/§10 的总体验收结论**。
 
+> **03:55 复核修订：** 本节“对象查询不可用”仅指 bound-object 查询（`/api/ontology/objects/query`）；物化事实经 `/semantic-data-api/objects?modelId=local-ontology&version=23.1` 已可查（total=135）。F2/A9/ACC-003 结论以 **§12** 为准；本节 11.2 保留原始记录并标注修订。
+
 ### 11.1 实测
 
 - 计划来源：既有 run `3172c93f-396f-4d75-bb05-49c933f14713` 的 BOM plan；把 model 换成 active `local-ontology@23.1` + active digest。
 - 新 run `669e7554-b7be-4644-b129-4701c18c5714`：`POST /semantic-data-api/mapping/checks` → 200，status `ready`，issues 0。
 - apply：200，`state:"committed"`，receipt `{kind:"materializeObjects",entityId:"669e7554-...",revision:1}`。
 - coverage：`GET /semantic-data-api/mapping/coverage?assetIds=eab6c3e4...t.54mp5paZ` → 200，status `committed`，issueCount 0。
-- 但对象查询仍不可用：
+- 但 **bound-object** 查询仍不可用（注意：这是 `/api/ontology/objects/query` 的旧对象绑定路径，不是物化事实查询；后者见 §12）：
   - `mode=published` 无 version → 422 `BOUND_OBJECT_UNBOUND`（对象尚未绑定可查询来源）。
   - `mode=published, version=23.1` → 422 `BOUND_SOURCE_UNAVAILABLE`（指定正式版本不可读取）。
   - `mode=draft` → 422 `BOUND_VALUE_INVALID`（来源包含无效数值；BOM 数值列存在空值/非数值）。
-- 因而无法取得 `totalRows`/行证据，不能把 F3、A9 升为 PASS；ACC-003 仍为阻断，但原因从“mapping 从未 committed”修正为“committed 后仍无 binding，且源数值质量不满足读取校验”。
-
-### 11.2 结论
-
-- ACC-003 仍 **BLOCKED**（F2/F3/A9 不可验收），统计与总体验收结论不变。
-- 这证明“mapping 运行→物化回执”链路本身可走通，但“物化→可查询对象”仍断在 binding 与数据质量两处，属于产品缺口而非单纯演示数据缺失。
+- 因而本节当时无法从 bound-object 取得 `totalRows`/行证据；**但 03:55 物化事实读取（§12）已可查，F2/A9 不再按本节结论判定**。ACC-003 的原因收窄为“仅单类型物化、关系为空”。
 - 证据：`verification/2026-11-26-round1/fixes/mapping/v231-materialize.json`，脚本 `verification/2026-11-26-round1/tools/materialize-v231.mjs`。
+
+### 11.2 结论（保留原始记录，03:55 修订）
+
+- **原始（03:28）**：ACC-003 仍 BLOCKED（F2/F3/A9 不可验收），统计与总体验收结论不变。
+- **修订（03:55，§12）**：bound-object 不可用 ≠ 物化事实不可查。`/semantic-data-api/objects` 已返回 135 条 `object-poc-material`，F2=PASS、A9=PARTIAL、ACC-003=PARTIAL/非阻断；F3 仍 BLOCKED（服务 source 仍是 raw asset）。bound-object published/draft 差异作为独立 P2（ACC-026）。
+
+## 12. Addendum 2026-11-26T03:55+08:00 — 物化对象独立复核（F2/A9/F3）
+
+触发：lead 在 03:28 对 active `local-ontology@23.1` 执行 mapping apply（run `669e7554-b7be-4644-b129-4701c18c5714`，receipt `materializeObjects`）后，03:55 物化对象读取返回 200、total=135。§11 当时只验证了 bound-object 查询，误把“旧绑定查询不可用”写成“物化事实不可查”；本节以独立探针复核并修订。
+
+### 12.1 独立证据
+
+- lead 侧证据（只读引用）：`addendum-03-55/report.md`、`addendum-03-55/object-facts.json`、`addendum-03-55/bound-draft-query.json`；映射证据 `fixes/mapping/v231-materialize.json`。
+- 独立探针：`addendum-03-55/probe-round2.mjs`（Playwright 登录 → 宿主），输出 `addendum-03-55/probe-round2.json`；最近一次运行 2026-11-25T19:34:24Z（首次 19:29 后追加 bound 抽样）。
+- active 模型：`local-ontology@23.1`，digest `ab894eb300a28f6af50426af06eaa2b0399a058908594e1c620dae59d714886d`。
+- mapping run `669e7554-b7be-4644-b129-4701c18c5714`：status `committed`，revision 1，createdAt `2026-11-25T19:14:18.702Z`，graphRevision `"20"`，outcome `{state:"committed",receipt:{kind:"materializeObjects",entityId:"669e7554…",revision:1}}`；summary `{totalRows:135,validRows:135,issueCount:0,createCount:135,updateCount:0}`；source `{assetId:"eab6c3…t.54mp5paZ",rowCount:135,inputDigest:"e85635196a7fd0d3980875dcb27da07fc8c6e7eb235cd654d90add13170adda0",assetRevision:0}`；plan `{model:local-ontology@23.1,typeId:"object-poc-material",fields:14,sourceRunId:"e13f3115-3e40-42b5-86ad-76c5f72908a5"}`。
+- 来源资产：`GET /data-api/assets` 列表中精确命中 `eab6c3…t.54mp5paZ`，sheet/name `物料`，sourceName `副本应用本体-生产齐套-poc适用(公开)(1).xlsx`，rowCount 135、columnCount 14、status active、revision 0；`asset detail` 与 `rows` 均 200（独立探针的 `assetDetailFull`/`assetRowsFull`）。
+- 物化事实：`GET /semantic-data-api/objects?modelId=local-ontology&version=23.1` → 200，`pagination.total=135`，全部 `typeId=object-poc-material`；object detail 与第 2 页均 200；`relations` → 200，total 0。
+- 首条对象：`objectId=src_0307ca837e3e77c46d0d4c2a211e62829300bddd11f58f608a41a5f2326928b4`，revision 1，source `{kind:"file-asset",datasetId:"eb1f2df3…",assetId:"eab6c3…t.54mp5paZ",row:58,inputDigest:"e856…",mappingRunId:"669e7554…",planDigest:"771616c8…"}`。
+- 契约：`frontend/packages/workbench/src/contracts/semantic-data.ts:2-5` 的 `SemanticAssetSourceRef` 只有 datasetId/assetId/row/inputDigest/mappingRunId/planDigest，**没有 batch 字段**。
+
+### 12.2 F2 / A9 / F3 判定
+
+| 项 | 判定 | 依据 | 仍缺什么 |
+| --- | --- | --- | --- |
+| F2 登记来源→映射→同步→事实 | **PASS** | asset 135 行 14 列 → mapping plan v23.1 14 字段 → check ready/apply committed（135 valid/create，issue 0）→ objects 200 total=135 | 仅 `object-poc-material` 单类型；relations 0；其他 33 类型无实例（范围 caveat，不影响本次单链闭环） |
+| A9 对象级来源/批次/运行追溯 | **PARTIAL** | 每个对象 source 含 asset/dataset/row/inputDigest/mappingRunId/planDigest；可追来源与 run | source 契约无 batch 字段；只用一种类型验证；其他类型/关系未覆盖 |
+| F3 数据服务按 F1 版本查询 F2 事实+权限+分页 | **BLOCKED** | F2 已物化 135 个对象，但已发布服务 `d25a8606…` 的 source 仍是 raw asset `9cf9aed8…`；无 `semantic` source kind，服务只对 asset 行 limit/filter | 服务 source 未切到 F2 物化对象/语义事实；字段权限正反例、分页契约仍缺 |
+
+> **口径说明：** F2 的验收定义为“登记来源→映射→同步→事实”的链路闭环，本次已用一条真实资产链完整证明，故判 PASS；但只覆盖一个对象类型，不能表述为“全部本体事实已物化”。lead 提议 ACC-003/F2 为 PARTIAL；我方把 F2 判 PASS、把“范围仅单类型”保留为 caveat，并把 ACC-003 定为 PARTIAL/非阻断。
+
+### 12.3 ACC-001 / ACC-003 与阻断项
+
+- **ACC-001 重新阻断（BLOCKED）**：数据服务虽已发布、可 invoke，但 source 是 raw asset；F3 要求按 F1 版本查询 F2 事实，当前无此路径。不能因 F2 物化而把 F3 判通过。
+- **ACC-003 降为 PARTIAL / 非阻断**：原“objects total=0”事实已被推翻；现为“单类型物化闭环、多类型/关系/批次未闭环”。不再阻断 F2，但仍是 F3/多类型验收的缺口。
+- **当前阻断 3 项：ACC-001（F3 服务语义来源）、ACC-002（应用中心执行策略）、ACC-004（G2 全量 backend 环境门）。**
+
+### 12.4 bound-object P2（不用于 F2 判定）
+
+- lead 证据 `bound-draft-query.json`：29 个旧对象类型中，draft 查询 20 个 200、9 个 422 `BOUND_VALUE_INVALID`；published 查询全部 `BOUND_SOURCE_UNAVAILABLE`。
+- 独立抽样复核（`probe-round2.json`）：`object-poc-inventory` draft 200 / totalRows 633，`object-poc-warehouse` draft 200 / totalRows 81；两者 published v23.1 均 422 `BOUND_SOURCE_UNAVAILABLE`；`object-poc-material` draft 仍 422 `BOUND_VALUE_INVALID`。
+- 判断：这是旧 `bound-object` 发布快照未携带当前 binding 的独立 P2（ACC-026），与“物化事实查询 `/semantic-data-api/objects`”是两条路径；不影响 F2 PASS，但 published 旧快照与 draft 数据不一致需产品解释/修复。
+
+### 12.5 统计与结论
+
+| 状态 | §11 前 | §12 后 |
+| --- | ---: | ---: |
+| PASS | 22 | **23**（F2） |
+| PARTIAL | 22 | 22（A9 BLOCKED→PARTIAL；F2 PARTIAL→PASS，净持平） |
+| BLOCKED | 9 | **8**（A9 转出；F3 仍 BLOCKED） |
+| FAIL | 0 | 0 |
+| 合计 | 53 | 53 |
+
+**总体验收结论仍为“不通过”。** F2 单类型闭环是真实进展，但 F3 的数据服务仍未查询本体版本事实，应用中心与全量测试环境门仍在；不满足“通过”或“有条件通过”的条件。
+
+### 12.6 Addendum 证据文件
+
+- `addendum-03-55/probe-round2.mjs`、`addendum-03-55/probe-round2.json`：独立复核（mapping/objects/relations/bound 抽样）。
+- `addendum-03-55/object-facts.json`、`addendum-03-55/bound-draft-query.json`、`addendum-03-55/report.md`：lead 侧证据（只读引用）。
+- `fixes/mapping/v231-materialize.json`：check/apply 回执。
+- `coverage.json`、`findings.json`：F2 PASS、A9 PARTIAL、F3 BLOCKED；ACC-001 blocking/BLOCKED、ACC-003 PARTIAL/非阻断；新增 ACC-026。
 

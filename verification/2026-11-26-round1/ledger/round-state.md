@@ -92,6 +92,14 @@
 - PR body：`verification/2026-11-26-round1/ledger/pr-body.md`，含修复清单、运行态证据、阻断项与合并策略。
 - 远程 CI：run `45683871864` 全部 job 因 Billing/spending limit 启动前失败；PR 保持 Draft，不伪造绿。
 
+## Round 2 复核（2026-11-26 03:55）
+
+- 对 active `local-ontology@23.1` 的 mapping run `669e7554-b7be-4644-b129-4701c18c5714` apply 后，`GET /metaontoos-platform/semantic-data-api/objects?modelId=local-ontology&version=23.1` 返回 200，`pagination.total=135`，全部 `object-poc-material`；relations=0。
+- 首条事实 source 含 `assetId=eab6c3...54mp5paZ`、`row=58`、`mappingRunId=669e7554...`、`planDigest=771616...`，说明 A9 对 material 类型可追溯。
+- bound-object 查询仍不完整：draft 模式 20 个对象 200、9 个 `BOUND_VALUE_INVALID`；published 模式全部 `BOUND_SOURCE_UNAVAILABLE`（旧 release 快照不含 binding/source）。故 F2 从“完全无事实”修正为“135 条事实可读但仅一个类型、relations=0”，ACC-003 建议降为 PARTIAL，仍不足以判 PASS。
+- ACC-002 仍阻断：active model 的 `maintain-partner` 无 `execution`、`partner-maintenance` 流程含 condition 步骤、identityRules 无 `runtime: exact-tuple@1`、partner 无正式对象发布；这些是模型语义/发布缺口，需产品纵切，不能靠 seed 策略绕过。
+- 证据：`acceptance/addendum-03-55/{report.md,object-facts.json,bound-draft-query.json}`。
+
 ## 决策日志
 
 - 保留既有 WIP，不在审计前回滚；若 audit-dsh 判定不可提交，则拆出修复项，不直接丢弃。

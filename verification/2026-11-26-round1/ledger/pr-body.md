@@ -2,7 +2,7 @@
 
 ## 结论
 
-本轮完成了四中心交叉审核、33 个 GitHub issue 登记、P0/P1 缺陷修复与独立产品验收。**独立验收结论为“不通过”**（53 项：22 PASS / 22 PARTIAL / 9 BLOCKED / 0 FAIL），因此本 PR 保持 Draft，**不满足合并 main 的条件**。
+本轮完成了四中心交叉审核、33 个 GitHub issue 登记、P0/P1 缺陷修复与独立产品验收。Round 2 追加复核后，**独立验收结论仍为“不通过”**（53 项：23 PASS / 22 PARTIAL / 8 BLOCKED / 0 FAIL），因此本 PR 保持 Draft，**不满足合并 main 的条件**。F2 的单类型物化链已实测通过，但 F3 仍要求数据服务按本体版本查询事实。
 
 ## 审核与登记
 
@@ -29,13 +29,15 @@
 
 ## 仍阻断合并
 
-- **ACC-002**：应用中心无正式动作；active model 缺 actions/flows/identityRules/sources/bindings，单靠执行策略无法补齐。
-- **ACC-003 / F3**：mapping 已能 `ready → committed` 并产出 `materializeObjects` 回执，但对象查询仍因 `BOUND_OBJECT_UNBOUND`（无 binding）与 `BOUND_VALUE_INVALID`（数值列空值）不可读；F2/F3/A9 无法验收。
+- **ACC-001 / F3**：数据服务已可发布、审批、invoke，但 source 仍是 raw asset，不能按 `local-ontology@23.1` 查询 F2 物化事实；F3 仍 BLOCKED。
+- **ACC-002**：应用中心仍 `APPLICATION_POLICY_UNAVAILABLE`；active model 的 action 缺 `execution`、flow 含 condition 步骤、identityRules 缺 `exact-tuple@1` runtime、partner 无正式对象发布，单靠 seed 执行策略无法补齐。
 - **ACC-004**：全量 backend 17 项需专用验收库 + `METAONTOOS_ACCEPTANCE_MUTATIONS=true`，本轮未跑，不能写成全量通过。
 - **外部阻塞**：私有仓库 GitHub Actions 因 Billing/spending limit 全部 job 启动前失败；不能伪造远程绿。
 
+已降级的证据：F2 单类型链路（asset 135 行 → mapping run `669e7554...` committed → `/semantic-data-api/objects` total=135）PASS；ACC-003 降为 PARTIAL；A9 仍 PARTIAL（无 batch 字段、仅单类型）；bound-object published 快照缺 binding 单列 ACC-026 P2。
+
 ## 合并策略
 
-请勿在本 PR 通过独立验收前合并。下一轮应优先完成 ACC-002 的应用/流程/身份规则纵切、ACC-003 的 binding 与数值质量治理、ACC-004 的专用验收库全量测试，再由独立产品代理复验。
+请勿在本 PR 通过独立验收前合并。下一轮应优先完成 ACC-001/F3 的语义事实数据服务、ACC-002 的应用/流程/身份规则纵切、ACC-004 的专用验收库全量测试，再由独立产品代理复验。
 
 [![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)

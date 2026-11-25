@@ -1,0 +1,163 @@
+{
+  "model": {
+    "modelId": "local-ontology",
+    "version": "23.1",
+    "revision": 4
+  },
+  "rows": [
+    {
+      "objectId": "partner",
+      "status": 200,
+      "totalRows": 3
+    },
+    {
+      "objectId": "work-item",
+      "status": 200,
+      "totalRows": 3
+    },
+    {
+      "objectId": "resource",
+      "status": 200,
+      "totalRows": 3
+    },
+    {
+      "objectId": "object-excel-demo-device-1015",
+      "status": 200,
+      "totalRows": 3
+    },
+    {
+      "objectId": "object-excel-demo-workshop-1015",
+      "status": 200,
+      "totalRows": 3
+    },
+    {
+      "objectId": "object-poc-material",
+      "status": 422,
+      "code": "BOUND_VALUE_INVALID",
+      "totalRows": null
+    },
+    {
+      "objectId": "object-poc-finished-product",
+      "status": 422,
+      "code": "BOUND_VALUE_INVALID",
+      "totalRows": null
+    },
+    {
+      "objectId": "object-poc-bom",
+      "status": 422,
+      "code": "BOUND_VALUE_INVALID",
+      "totalRows": null
+    },
+    {
+      "objectId": "object-poc-equipment",
+      "status": 200,
+      "totalRows": 0
+    },
+    {
+      "objectId": "object-poc-warehouse",
+      "status": 200,
+      "totalRows": 81
+    },
+    {
+      "objectId": "object-poc-storage-bin",
+      "status": 200,
+      "totalRows": 0
+    },
+    {
+      "objectId": "object-poc-routing",
+      "status": 200,
+      "totalRows": 206
+    },
+    {
+      "objectId": "object-poc-routing-step",
+      "status": 422,
+      "code": "BOUND_VALUE_INVALID",
+      "totalRows": null
+    },
+    {
+      "objectId": "object-poc-supplier",
+      "status": 422,
+      "code": "BOUND_VALUE_INVALID",
+      "totalRows": null
+    },
+    {
+      "objectId": "object-poc-mps-header",
+      "status": 200,
+      "totalRows": 0
+    },
+    {
+      "objectId": "object-poc-mps-plan-line",
+      "status": 422,
+      "code": "BOUND_VALUE_INVALID",
+      "totalRows": null
+    },
+    {
+      "objectId": "object-poc-plan-change",
+      "status": 200,
+      "totalRows": 0
+    },
+    {
+      "objectId": "object-poc-production-order",
+      "status": 200,
+      "totalRows": 8
+    },
+    {
+      "objectId": "object-poc-production-task",
+      "status": 200,
+      "totalRows": 0
+    },
+    {
+      "objectId": "object-poc-task-detail",
+      "status": 200,
+      "totalRows": 0
+    },
+    {
+      "objectId": "object-poc-purchase-order",
+      "status": 200,
+      "totalRows": 70
+    },
+    {
+      "objectId": "object-poc-purchase-order-line",
+      "status": 200,
+      "totalRows": 202
+    },
+    {
+      "objectId": "object-poc-arrival-order",
+      "status": 200,
+      "totalRows": 210
+    },
+    {
+      "objectId": "object-poc-arrival-order-line",
+      "status": 422,
+      "code": "BOUND_VALUE_INVALID",
+      "totalRows": null
+    },
+    {
+      "objectId": "object-poc-inbound-order",
+      "status": 200,
+      "totalRows": 284
+    },
+    {
+      "objectId": "object-poc-inbound-order-line",
+      "status": 422,
+      "code": "BOUND_VALUE_INVALID",
+      "totalRows": null
+    },
+    {
+      "objectId": "object-poc-inventory",
+      "status": 200,
+      "totalRows": 633
+    },
+    {
+      "objectId": "object-poc-shipment-detail",
+      "status": 200,
+      "totalRows": 0
+    },
+    {
+      "objectId": "object-poc-mrp-run-result",
+      "status": 422,
+      "code": "BOUND_VALUE_INVALID",
+      "totalRows": null
+    }
+  ]
+}
