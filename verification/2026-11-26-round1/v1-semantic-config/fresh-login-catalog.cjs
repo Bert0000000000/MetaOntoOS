@@ -1,0 +1,3 @@
+﻿const fs=require('fs');const WEB='http://127.0.0.1:3103';
+const cfg=JSON.parse(fs.readFileSync('D:/Hermes/Runtime/MetaOntoOS/development/backend-config.json','utf8'));
+(async()=>{for(let i=0;i<5;i++){const l=await fetch(WEB+'/metaontoos-platform/auth/dev-login',{redirect:'manual'});const c=(l.headers.getSetCookie?.()[0]??l.headers.get('set-cookie')??'').split(';')[0];const r=await fetch('http://127.0.0.1:3104/api/data/semantic/catalog',{headers:{Authorization:'Bearer '+cfg.apiToken,Cookie:c}});const t=await r.text();console.log(i+1,r.status,t.slice(0,120).replace(/\n/g,' '));}})().catch(e=>{console.error(e);process.exit(1)});

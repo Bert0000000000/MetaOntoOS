@@ -1,0 +1,107 @@
+[
+  {
+    "id": "KB-001",
+    "title": "知识库 3 条文档标题、来源与切片均为 U+FFFD 乱码，检索“设备”0 命中",
+    "severity": "P1",
+    "center": "AI 中心",
+    "feature": "知识库：接入来源、检索、条目",
+    "expected": "文档标题/sourceRef/切片应保留原始中文（如“设备维护说明”），检索“设备”应命中对应文档。",
+    "actual": "GET /api/knowledge/documents 200 返回 3 条，title 与 sourceRef 全为 U+FFFD（如 0e4bac89-… “��Ӧ��׼…”）；POST /api/knowledge/search {\"query\":\"设备\"} → 200 {\"items\":[],\"hiddenFields\":[]}，3 篇文档 0 命中；POST /api/knowledge/similar 返回 3 个 chunk，title/text 同样乱码。",
+    "repro": "1) 用 Bearer+Cookie+Origin 直连 GET http://127.0.0.1:3104/api/knowledge/documents?page=1&pageSize=20；2) POST /api/knowledge/search {\"query\":\"设备\"}；3) POST /api/knowledge/similar {\"query\":\"设备\"}。脚本 scripts/api-battery-direct.mjs。",
+    "evidence": [
+      "verification/2026-11-26-round1/v2-data-app/raw/api-battery-direct.json（knowledge.documents / knowledge.search / knowledge.similar 探针）",
+      "verification/2026-11-26-round1/v2-data-app/raw/gateway-routes.json（3103 宿主代理返回同样乱码）"
+    ],
+    "suspected_files": [
+      "backend/src/knowledge/（文档/切片入库编码路径）",
+      "backend/src/knowledge/*seed* 或导入脚本（疑似 GBK→UTF-8 解码错误）"
+    ],
+    "confidence": "high",
+    "regression": "知识库唯一 3 篇文档不可读、关键词检索不可用；任意按中文检索的消费方均受影响。",
+    "proposed_lint_rule": "CI 对 knowledge 文档/切片表增加“U+FFFD 比例>0”断言，并在检索回归用例中断言中文关键词命中。"
+  },
+  {
+    "id": "UI-001",
+    "title": "工作台卡死在 Loading plugins…（插件与 ws 会话流 403），全部中心不可进入",
+    "severity": "P1",
+    "center": "工作台/跨中心",
+    "feature": "工作台可用性（数据中心/应用中心/AI 中心入口）",
+    "expected": "dev-login 后 /workbench 应加载插件并渲染五个中心导航；个人运行时 ready 时应可恢复。",
+    "actual": "01:14–01:26 连续 4 次（含全新浏览器上下文 + 新 dev-login）加载 25s 仍只剩 “HARNESS Loading plugins…”，root innerHTML 273B；控制台反复 ws://127.0.0.1:9230/ingest 403、插件资源 403、[session-status] “该会话流未获准访问”；同时 GET /metaontoos-platform/personal-runtime → 200 {\"status\":\"ready\",\"accountId\":\"0c70afbb-…\"}。01:10 同一 Playwright 方式曾成功渲染并截图 11/12/13。",
+    "repro": "playwright: goto http://127.0.0.1:3103/metaontoos-platform/auth/dev-login → 等待跳 /workbench → 等待 25s → body 文本仍为 Loading plugins…；脚本 scripts/blank-diag.mjs、scripts/fresh-session.mjs。",
+    "evidence": [
+      "verification/2026-11-26-round1/v2-data-app/raw/blank-diag.json（console 403 序列 + at3000..at25000 全为 273B）",
+      "verification/2026-11-26-round1/v2-data-app/raw/fresh-session.json（新会话同样卡死，personal-runtime ready）",
+      "verification/2026-11-26-round1/v2-data-app/screenshots/50-blank-diag.png",
+      "verification/2026-11-26-round1/v2-data-app/screenshots/11-data-center.png、12-application-center.png、13-ai-center.png（此前正常）"
+    ],
+    "suspected_files": [
+      "integrations/dsh-workbench/（个人运行时激活/插件流授权，疑似会话授权状态未随重复 dev-login 刷新）",
+      "宿主 webview/plugin mux 的 session grant 逻辑（疑似）"
+    ],
+    "confidence": "medium",
+    "regression": "所有 Web 侧中心不可用；只能通过 API 验证，UI 无自愈路径（提示 Reload 后仍失败）。",
+    "proposed_lint_rule": "浏览器冒烟测试加入“dev-login→workbench 8s 内出现 5 中心导航”断言，失败即阻断发布。"
+  },
+  {
+    "id": "ONT-001",
+    "title": "内核 API 查询不存在的模型版本返回 200 + body null，与语义接口 404 不一致",
+    "severity": "P2",
+    "center": "数据中心（语义消费链）",
+    "feature": "本体发布→数据对象目录→数据服务交叉验证",
+    "expected": "未发布/不存在的版本应返回 404（语义接口 GET /api/data/semantic/objects?version=999 已是 404）。",
+    "actual": "GET http://127.0.0.1:3104/api/ontology/kernel/models/local-ontology/versions/999 → 200，Content-Type JSON，body 为 null；同版本经语义接口 objects → 404。",
+    "repro": "直连 3104：GET /api/ontology/kernel/models/local-ontology/versions/999（Bearer+Cookie+Origin），脚本 scripts/api-battery-direct.mjs。",
+    "evidence": [
+      "verification/2026-11-26-round1/v2-data-app/raw/api-battery-direct.json（kernel.version.unknown 探针 200 null；semantic.objects.version.999 探针 404）"
+    ],
+    "suspected_files": [
+      "backend/src/ontology-kernel/controller.ts（versions/:v 路由未将 null 转 404）"
+    ],
+    "confidence": "high",
+    "regression": "外部消费方可能把 200 null 当“版本存在但空”，与语义契约“未发布不可见/404”冲突。",
+    "proposed_lint_rule": "契约测试断言 GET 不存在的模型版本 ∈ {404}，且 body 不得为 null。"
+  },
+  {
+    "id": "PERF-001",
+    "title": "数据目录/语义目录读取 4.8–12.9s，UI 多次显示“无法读取/请重试”",
+    "severity": "P2",
+    "center": "数据中心",
+    "feature": "数据目录与语义目录可用性/可观测性",
+    "expected": "5 行资产列表与语义 status/catalog 应在秒级返回（契约与宿主 15s 超时内余量充足）。",
+    "actual": "assets?pageSize=5 直连 4792ms；语义 status 首次直连 12879ms（service-calls 有记录 durationMs=12879，2026-11-25T17:11Z），二次 323ms；经 3103 干净会话：kernel/models 4051ms、semantic/catalog 2890ms、semantic/status 4479ms；kernel/models 另一次 6627ms。UI 出现“无法读取本体内核版本目录，请稍后重试”“当前个人工作台请求无法完成”。",
+    "repro": "scripts/api-battery-direct.mjs；scripts/clean-routes.mjs；GET /api/data/service-calls 查看 semantic/status 耗时记录。",
+    "evidence": [
+      "verification/2026-11-26-round1/v2-data-app/raw/api-battery-direct.json（assets、semantic.*、service-calls 探针含耗时）",
+      "verification/2026-11-26-round1/v2-data-app/raw/clean-routes.json（3103 网关耗时）"
+    ],
+    "suspected_files": [
+      "backend/src/ontology-kernel/controller.ts（语义 status/catalog 冷启动查询）",
+      "backend/src/data/controller.ts（assets 列表查询）"
+    ],
+    "confidence": "medium",
+    "regression": "首访/冷启动时前端易判超时并降级为空态或“不可用”，与真实数据状态不一致。",
+    "proposed_lint_rule": "性能冒烟阈值：assets 5 行 <1500ms、semantic status <3000ms，超阈值告警；列表接口记录 P95。"
+  },
+  {
+    "id": "AI-001",
+    "title": "宿主代理未暴露 /api/ai/employees（404），与后端 200 不一致",
+    "severity": "P3",
+    "center": "AI 中心",
+    "feature": "数字员工列表/团队与子代理入口",
+    "expected": "AI 中心数字员工目录经 3103 宿主代理可读，或契约明确该端点仅供内部。",
+    "actual": "GET http://127.0.0.1:3103/metaontoos-platform/ai-api/employees → 404 {\"message\":\"本体接口不存在。\"}；直连 GET http://127.0.0.1:3104/api/ai/employees → 200（2 名已发布员工）。ai-api-host 白名单无 /employees（ai-api-host.mjs:7）。",
+    "repro": "Playwright dev-login 后同源 fetch /metaontoos-platform/ai-api/employees（无手加头）→ 404；直连 3104 同路径 → 200。",
+    "evidence": [
+      "verification/2026-11-26-round1/v2-data-app/raw/clean-routes.json（employees 404）",
+      "verification/2026-11-26-round1/v2-data-app/raw/api-battery-direct.json（/api/ai/employees 200）",
+      "integrations/dsh-workbench/src/ai-api-host.mjs:7"
+    ],
+    "suspected_files": [
+      "integrations/dsh-workbench/src/ai-api-host.mjs:7（路由白名单缺 /employees）"
+    ],
+    "confidence": "high",
+    "regression": "若团队编排/外部消费方使用该端点，将拿不到数字员工目录；当前 UI 走 personal-ai-api，影响有限。",
+    "proposed_lint_rule": "宿主白名单与后端路由清单做自动比对，发现“后端存在但宿主未暴露”的 GET 端点即告警。"
+  }
+]

@@ -1,0 +1,142 @@
+{
+  "at": "2026-11-25T17:09:58.309Z",
+  "out": [
+    {
+      "id": "catalog.retry1",
+      "method": "GET",
+      "path": "/api/data/semantic/catalog",
+      "status": 200,
+      "apiVersion": "1",
+      "body": "{\"engine\":\"neo4j\",\"dataRevision\":\"20\",\"authorizationRevision\":\"36\",\"models\":[{\"model\":{\"modelId\":\"local-ontology\",\"version\":\"22\",\"digest\":\"d4c5652b82eb828616f3dcb303b8dd8472626086675442b9cd40c8a92156ba9f\"},\"active\":false,\"activeInModel\":false,\"workspaceActive\":false,\"objectTypes\":[{\"id\":\"partner\",\"propertyCount\":3},{\"id\":\"work-item\",\"propertyCount\":3},{\"id\":\"resource\",\"propertyCount\":3},{\"id\":\"object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f\",\"propertyCount\":1},{\"id\":\"object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef\",\"propertyCount\":1},{\"id\":\"object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0\",\"propertyCount\":1},{\"id\":\"object-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88\",\"propertyCount\":1},{\"id\":\"object-excel-demo-device-1015\",\"propertyCount\":6},{\"id\":\"object-excel-demo-workshop-1015\",\""
+    },
+    {
+      "id": "catalog.retry2",
+      "method": "GET",
+      "path": "/api/data/semantic/catalog",
+      "status": 200,
+      "apiVersion": "1",
+      "body": "{\"engine\":\"neo4j\",\"dataRevision\":\"20\",\"authorizationRevision\":\"36\",\"models\":[{\"model\":{\"modelId\":\"local-ontology\",\"version\":\"22\",\"digest\":\"d4c5652b82eb828616f3dcb303b8dd8472626086675442b9cd40c8a92156ba9f\"},\"active\":false,\"activeInModel\":false,\"workspaceActive\":false,\"objectTypes\":[{\"id\":\"partner\",\"propertyCount\":3},{\"id\":\"work-item\",\"propertyCount\":3},{\"id\":\"resource\",\"propertyCount\":3},{\"id\":\"object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f\",\"propertyCount\":1},{\"id\":\"object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef\",\"propertyCount\":1},{\"id\":\"object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0\",\"propertyCount\":1},{\"id\":\"object-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88\",\"propertyCount\":1},{\"id\":\"object-excel-demo-device-1015\",\"propertyCount\":6},{\"id\":\"object-excel-demo-workshop-1015\",\""
+    },
+    {
+      "id": "catalog.retry3",
+      "method": "GET",
+      "path": "/api/data/semantic/catalog",
+      "status": 200,
+      "apiVersion": "1",
+      "body": "{\"engine\":\"neo4j\",\"dataRevision\":\"20\",\"authorizationRevision\":\"36\",\"models\":[{\"model\":{\"modelId\":\"local-ontology\",\"version\":\"22\",\"digest\":\"d4c5652b82eb828616f3dcb303b8dd8472626086675442b9cd40c8a92156ba9f\"},\"active\":false,\"activeInModel\":false,\"workspaceActive\":false,\"objectTypes\":[{\"id\":\"partner\",\"propertyCount\":3},{\"id\":\"work-item\",\"propertyCount\":3},{\"id\":\"resource\",\"propertyCount\":3},{\"id\":\"object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f\",\"propertyCount\":1},{\"id\":\"object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef\",\"propertyCount\":1},{\"id\":\"object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0\",\"propertyCount\":1},{\"id\":\"object-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88\",\"propertyCount\":1},{\"id\":\"object-excel-demo-device-1015\",\"propertyCount\":6},{\"id\":\"object-excel-demo-workshop-1015\",\""
+    },
+    {
+      "id": "catalog.retry4",
+      "method": "GET",
+      "path": "/api/data/semantic/catalog",
+      "status": 200,
+      "apiVersion": "1",
+      "body": "{\"engine\":\"neo4j\",\"dataRevision\":\"20\",\"authorizationRevision\":\"36\",\"models\":[{\"model\":{\"modelId\":\"local-ontology\",\"version\":\"22\",\"digest\":\"d4c5652b82eb828616f3dcb303b8dd8472626086675442b9cd40c8a92156ba9f\"},\"active\":false,\"activeInModel\":false,\"workspaceActive\":false,\"objectTypes\":[{\"id\":\"partner\",\"propertyCount\":3},{\"id\":\"work-item\",\"propertyCount\":3},{\"id\":\"resource\",\"propertyCount\":3},{\"id\":\"object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f\",\"propertyCount\":1},{\"id\":\"object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef\",\"propertyCount\":1},{\"id\":\"object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0\",\"propertyCount\":1},{\"id\":\"object-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88\",\"propertyCount\":1},{\"id\":\"object-excel-demo-device-1015\",\"propertyCount\":6},{\"id\":\"object-excel-demo-workshop-1015\",\""
+    },
+    {
+      "id": "evaluate.allow",
+      "method": "POST",
+      "path": "/api/shared/evaluate",
+      "status": 200,
+      "apiVersion": null,
+      "body": "{\"decision\":\"allow\",\"access\":true,\"reason\":\"访问授权通过。\",\"roles\":[\"平台管理员\"],\"scope\":\"all\",\"hiddenFields\":[]}"
+    },
+    {
+      "id": "evaluate.deny-session",
+      "method": "POST",
+      "path": "/api/shared/evaluate",
+      "status": 200,
+      "apiVersion": null,
+      "body": "{\"decision\":\"deny\",\"access\":false,\"reason\":\"身份会话已失效。\",\"roles\":[],\"scope\":\"none\",\"hiddenFields\":[]}"
+    },
+    {
+      "id": "evaluate.deny-resource",
+      "method": "POST",
+      "path": "/api/shared/evaluate",
+      "status": 200,
+      "apiVersion": null,
+      "body": "{\"decision\":\"deny\",\"access\":false,\"reason\":\"资源或动作未登记。\",\"roles\":[],\"scope\":\"none\",\"hiddenFields\":[]}"
+    },
+    {
+      "id": "evaluate.deny-subject",
+      "method": "POST",
+      "path": "/api/shared/evaluate",
+      "status": 200,
+      "apiVersion": null,
+      "body": "{\"decision\":\"deny\",\"access\":false,\"reason\":\"身份不存在或已停用。\",\"roles\":[],\"scope\":\"none\",\"hiddenFields\":[]}"
+    },
+    {
+      "id": "credential.allow-shared",
+      "method": "POST",
+      "path": "/api/shared/credentials/check",
+      "status": 200,
+      "apiVersion": null,
+      "body": "{\"ok\":true,\"version\":1,\"reason\":\"凭据引用有效；业务授权须独立核验。\"}"
+    },
+    {
+      "id": "credential.deny-data",
+      "method": "POST",
+      "path": "/api/shared/credentials/check",
+      "status": 200,
+      "apiVersion": null,
+      "body": "{\"ok\":false,\"reason\":\"使用身份或资源不在引用范围内。\"}"
+    },
+    {
+      "id": "kernel.active.before",
+      "method": "GET",
+      "path": "/api/ontology/kernel/models/active",
+      "status": 200,
+      "apiVersion": "1",
+      "body": "{\"revision\":4,\"status\":\"published\",\"digest\":\"ab894eb300a28f6af50426af06eaa2b0399a058908594e1c620dae59d714886d\",\"definition\":{\"modelId\":\"local-ontology\",\"version\":\"23.1\",\"objectTypes\":[{\"id\":\"partner\",\"properties\":[{\"id\":\"partner-name\",\"kind\":\"string\",\"required\":true,\"name\":\"名称\",\"key\":\"name\",\"origin\":\"source\",\"description\":\"当前业务对象的规范称呼。\"},{\"id\":\"partner-status\",\"kind\":\"enum\",\"required\":true,\"name\":\"业务状态\",\"key\":\"status\",\"origin\":\"platform\",\"description\":\"业务使用状态，含义引用已发布语义。\"},{\"id\":\"partner-quantity\",\"kind\":\"number\",\"required\":false,\"name\":\"业务数量\",\"key\":\"quantity\",\"origin\":\"source\",\"description\":\"按规范单位表达的示例业务数量。\"}],\"name\":\"业务伙伴\",\"key\":\"partner\",\"parentId\":\"\",\"description\":\"中性的跨行业业务描述示例，不限定首个业务场景。\"},{\"id\":\"work-item\",\"properties\":[{\"id\":\"work-item-name\",\"kind\":\"string\",\"required\":true,\"name\":\"名称"
+    },
+    {
+      "id": "publish.wrong-revision",
+      "method": "POST",
+      "path": "/api/ontology/kernel/commands",
+      "status": 200,
+      "apiVersion": "1",
+      "body": "{\"state\":\"conflict\",\"operationId\":\"audit-publish-wrong-rev-20261126b\",\"code\":\"REVISION_CONFLICT\",\"actualRevision\":27}"
+    },
+    {
+      "id": "publish.missing-model",
+      "method": "POST",
+      "path": "/api/ontology/kernel/commands",
+      "status": 200,
+      "apiVersion": "1",
+      "body": "{\"state\":\"rejected\",\"operationId\":\"audit-publish-missing-20261126b\",\"code\":\"MODEL_NOT_FOUND\"}"
+    },
+    {
+      "id": "kernel.active.after",
+      "method": "GET",
+      "path": "/api/ontology/kernel/models/active",
+      "status": 200,
+      "apiVersion": "1",
+      "body": "{\"revision\":4,\"status\":\"published\",\"digest\":\"ab894eb300a28f6af50426af06eaa2b0399a058908594e1c620dae59d714886d\",\"definition\":{\"modelId\":\"local-ontology\",\"version\":\"23.1\",\"objectTypes\":[{\"id\":\"partner\",\"properties\":[{\"id\":\"partner-name\",\"kind\":\"string\",\"required\":true,\"name\":\"名称\",\"key\":\"name\",\"origin\":\"source\",\"description\":\"当前业务对象的规范称呼。\"},{\"id\":\"partner-status\",\"kind\":\"enum\",\"required\":true,\"name\":\"业务状态\",\"key\":\"status\",\"origin\":\"platform\",\"description\":\"业务使用状态，含义引用已发布语义。\"},{\"id\":\"partner-quantity\",\"kind\":\"number\",\"required\":false,\"name\":\"业务数量\",\"key\":\"quantity\",\"origin\":\"source\",\"description\":\"按规范单位表达的示例业务数量。\"}],\"name\":\"业务伙伴\",\"key\":\"partner\",\"parentId\":\"\",\"description\":\"中性的跨行业业务描述示例，不限定首个业务场景。\"},{\"id\":\"work-item\",\"properties\":[{\"id\":\"work-item-name\",\"kind\":\"string\",\"required\":true,\"name\":\"名称"
+    },
+    {
+      "id": "save.invalid-kind",
+      "method": "POST",
+      "path": "/api/ontology/kernel/commands",
+      "status": 422,
+      "apiVersion": "1",
+      "body": "{\"message\":\"语义服务请求格式无效。\",\"code\":\"INVALID_REQUEST\"}"
+    }
+  ],
+  "log": [
+    "catalog.retry1 -> 200 {\"engine\":\"neo4j\",\"dataRevision\":\"20\",\"authorizationRevision\":\"36\",\"models\":[{\"model\":{\"modelId\":\"local-ontology\",\"version\":\"22\",\"digest\":\"d4c5652b82eb828616f3dcb303b8dd8472626086675442b9cd40c8a92156ba9f\"},\"active\":false,\"activeInModel\":fal",
+    "catalog.retry2 -> 200 {\"engine\":\"neo4j\",\"dataRevision\":\"20\",\"authorizationRevision\":\"36\",\"models\":[{\"model\":{\"modelId\":\"local-ontology\",\"version\":\"22\",\"digest\":\"d4c5652b82eb828616f3dcb303b8dd8472626086675442b9cd40c8a92156ba9f\"},\"active\":false,\"activeInModel\":fal",
+    "catalog.retry3 -> 200 {\"engine\":\"neo4j\",\"dataRevision\":\"20\",\"authorizationRevision\":\"36\",\"models\":[{\"model\":{\"modelId\":\"local-ontology\",\"version\":\"22\",\"digest\":\"d4c5652b82eb828616f3dcb303b8dd8472626086675442b9cd40c8a92156ba9f\"},\"active\":false,\"activeInModel\":fal",
+    "catalog.retry4 -> 200 {\"engine\":\"neo4j\",\"dataRevision\":\"20\",\"authorizationRevision\":\"36\",\"models\":[{\"model\":{\"modelId\":\"local-ontology\",\"version\":\"22\",\"digest\":\"d4c5652b82eb828616f3dcb303b8dd8472626086675442b9cd40c8a92156ba9f\"},\"active\":false,\"activeInModel\":fal",
+    "evaluate.allow -> 200 {\"decision\":\"allow\",\"access\":true,\"reason\":\"访问授权通过。\",\"roles\":[\"平台管理员\"],\"scope\":\"all\",\"hiddenFields\":[]}",
+    "evaluate.deny-session -> 200 {\"decision\":\"deny\",\"access\":false,\"reason\":\"身份会话已失效。\",\"roles\":[],\"scope\":\"none\",\"hiddenFields\":[]}",
+    "evaluate.deny-resource -> 200 {\"decision\":\"deny\",\"access\":false,\"reason\":\"资源或动作未登记。\",\"roles\":[],\"scope\":\"none\",\"hiddenFields\":[]}",
+    "evaluate.deny-subject -> 200 {\"decision\":\"deny\",\"access\":false,\"reason\":\"身份不存在或已停用。\",\"roles\":[],\"scope\":\"none\",\"hiddenFields\":[]}",
+    "credential.allow-shared -> 200 {\"ok\":true,\"version\":1,\"reason\":\"凭据引用有效；业务授权须独立核验。\"}",
+    "credential.deny-data -> 200 {\"ok\":false,\"reason\":\"使用身份或资源不在引用范围内。\"}",
+    "kernel.active.before -> 200 {\"revision\":4,\"status\":\"published\",\"digest\":\"ab894eb300a28f6af50426af06eaa2b0399a058908594e1c620dae59d714886d\",\"definition\":{\"modelId\":\"local-ontology\",\"version\":\"23.1\",\"objectTypes\":[{\"id\":\"partner\",\"properties\":[{\"id\":\"partner-name\",\"kind",
+    "publish.wrong-revision -> 200 {\"state\":\"conflict\",\"operationId\":\"audit-publish-wrong-rev-20261126b\",\"code\":\"REVISION_CONFLICT\",\"actualRevision\":27}",
+    "publish.missing-model -> 200 {\"state\":\"rejected\",\"operationId\":\"audit-publish-missing-20261126b\",\"code\":\"MODEL_NOT_FOUND\"}",
+    "kernel.active.after -> 200 {\"revision\":4,\"status\":\"published\",\"digest\":\"ab894eb300a28f6af50426af06eaa2b0399a058908594e1c620dae59d714886d\",\"definition\":{\"modelId\":\"local-ontology\",\"version\":\"23.1\",\"objectTypes\":[{\"id\":\"partner\",\"properties\":[{\"id\":\"partner-name\",\"kind",
+    "save.invalid-kind -> 422 {\"message\":\"语义服务请求格式无效。\",\"code\":\"INVALID_REQUEST\"}"
+  ]
+}

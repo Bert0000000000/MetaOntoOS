@@ -1,0 +1,29 @@
+{
+  "workspaceId": "local-ontology",
+  "documents": [
+    {
+      "legacyId": "0e4bac89-cab8-4e12-a69b-ddfa0a5cdd5b",
+      "legacyContentHash": "06412b3767066e0324303c5d481f46b60d732cf96de4cdd8275cc0d180103b51",
+      "title": "供应标准与采购合规管理办法",
+      "sourceKind": "manual",
+      "sourceRef": "供应标准与采购合规管理办法",
+      "content": "第一条 为规范供应商准入与采购行为，所有供应商须提交营业执照、质量体系证明和近三年履约记录。\n\n第二条 单笔采购金额超过十万元的，须由采购委员会评审，并保留比价、评审和审批记录。\n\n第三条 采购合同、验收单与付款凭证应归档保存，保存期限不少于五年。"
+    },
+    {
+      "legacyId": "55afa16a-529c-4cae-934b-ba8c806b92a7",
+      "legacyContentHash": "4adef7a328a1bcea9d4ce42493682a0436cc2ff377e83bdd5bb0ea07ca438615",
+      "title": "设备维护说明",
+      "sourceKind": "manual",
+      "sourceRef": "设备维护说明",
+      "content": "设备维护说明\n\n一、设备台账每月核对一次，记录设备编号、位置、责任人和运行状态。\n\n二、发现故障应立即停机并报修，维修完成后由使用部门验收。\n\n三、关键备件保持安全库存，领用和补充均需登记。"
+    },
+    {
+      "legacyId": "76681fc4-c963-4f3a-bd98-3e2fe549cbb1",
+      "legacyContentHash": "3cc57ef76ac497bc1475212e09f8840c8af389797379383f063afd94bdbcf5a8",
+      "title": "采购管理制度",
+      "sourceKind": "manual",
+      "sourceRef": "采购管理制度",
+      "content": "采购管理制度\n\n一、需求部门提交采购申请，注明用途、预算和交付时间。\n\n二、采购金额超过五万元须取得三家以上供应商报价。\n\n三、到货后由需求部门、资产管理员共同验收，验收不合格的不得付款。"
+    }
+  ]
+}

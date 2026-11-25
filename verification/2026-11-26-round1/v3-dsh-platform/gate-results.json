@@ -1,0 +1,64 @@
+{
+  "audit": "round1-2026-11-26 / agent C",
+  "repo": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology",
+  "branch": "audit/round1-2026-11-26",
+  "head": "fe794d58",
+  "generatedAt": "2026-11-26T01:13:00+08:00",
+  "results": [
+    {
+      "command": "npm run typecheck --prefix backend",
+      "exitCode": 0,
+      "summary": "tsc --noEmit 无输出，0 error。"
+    },
+    {
+      "command": "npm test --prefix backend",
+      "exitCode": 1,
+      "summary": "546 tests / 519 pass / 17 fail / 10 skipped / 144.8s。17 个失败均因缺少 dedicated acceptance database 或未设 METAONTOOS_ACCEPTANCE_MUTATIONS=true（报错 'Dedicated acceptance database required' / 'Disposable-workspace mutation opt-in required'），属环境未开；CI 已设 METAONTOOS_ACCEPTANCE_MUTATIONS=true。未观察到产品断言失败。日志：backend-test.log"
+    },
+    {
+      "command": "node --test frontend/packages/workbench/tests/*.test.mjs",
+      "exitCode": 0,
+      "summary": "724 pass / 0 fail。"
+    },
+    {
+      "command": "npm run typecheck --prefix integrations/dsh-workbench",
+      "exitCode": 0,
+      "summary": "TypeScript 无错误。"
+    },
+    {
+      "command": "npm run build --prefix frontend",
+      "exitCode": 0,
+      "summary": "Vite 构建成功：dist index 0.92kB / css 38.62kB / js 189.77kB（gzip 数字略）。"
+    },
+    {
+      "command": "node scripts/quality-gate.mjs",
+      "exitCode": 0,
+      "summary": "基线 fe794d58；18 项检查 17 PASS / 1 WARN / 0 FAIL。WARN=REL-03（有实现改动但 docs/ 未更新）。脚本 scripts/quality-gate.mjs:666 仅 failed 时 exit 1，行为与文档一致；此前 exit 1 记录作废。"
+    },
+    {
+      "command": "node --test scripts/tests/quality-gate.test.mjs",
+      "exitCode": 0,
+      "summary": "18 tests / 18 pass / 0 fail / 87ms。"
+    },
+    {
+      "command": "node --test integrations/dsh-workbench/test/*.test.mjs",
+      "exitCode": 1,
+      "summary": "578 tests / 546 pass / 31 fail / 1 skipped。确定性失败：personal-runtime-build-mirror.test.mjs:22 旧 digest；personal-runtime-image.test.mjs:61/62/75/93 使用 0.2.3 已移除的 overlays/PROFILE_TEMPLATES API。另有 fiber undefined、Official preset services not ready、YAML unknown tag !ctx.get、recognition 0!==2；部分叠加本地 integrations/dsh-workbench/node_modules 仍为 0.2.1。日志：dsh-tests.log"
+    },
+    {
+      "command": "git diff --stat",
+      "exitCode": 0,
+      "summary": "23 files changed, 4856 insertions(+), 3463 deletions(-)；其中 integrations/dsh-workbench/package-lock.json 8182 行变化。未跟踪生成物 26MB+（.archify 7.7MB、graphify-out 18.7MB、.rsi 54KB、package-lock.npmmirror.json 508KB）。"
+    },
+    {
+      "command": "curl 未认证/伪造会话矩阵（3103 各代理前缀 + 3104 业务 API）",
+      "exitCode": 0,
+      "summary": "3103 全部代理前缀匿名 401 结构化且带 nosniff/no-store；伪造 cookie 401 PERSONAL_ACCOUNT_UNAUTHORIZED；身份头注入 400 CALLER_IDENTITY_FORBIDDEN；evil Origin 403 UNTRUSTED_ORIGIN（含 OPTIONS 预检）；无 Access-Control-Allow-Origin。3104 匿名业务 API 401 {code:UNAUTHORIZED}、未知路由 404 {code:INVALID_REQUEST}、/health 200，无内部信息泄露；但 3104 响应缺安全头。有效会话 + x-metaontoos-account-match 后 7 个前缀 200；缺该头 409 ACCOUNT_CHANGED。"
+    },
+    {
+      "command": "docker ps / docker inspect / docker logs（只读）",
+      "exitCode": 0,
+      "summary": "个人容器 metaontoos-personal-412ae1eb045a-f77c564128f78337e53b Up ~2h，127.0.0.1:52046->3080，RestartCount=0，Healthcheck=null；Supabase 容器 healthy 9-13 天；Neo4j 127.0.0.1:57443。容器日志出现 plain HTTP 警告、inspector devtools 会话与多次 'Personal credential operation failed.' 后保留旧模型目录。"
+    }
+  ]
+}

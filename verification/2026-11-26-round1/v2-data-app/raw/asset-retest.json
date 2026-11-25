@@ -1,0 +1,43 @@
+[
+  {
+    "base": "http://127.0.0.1:3104",
+    "i": 1,
+    "status": 404,
+    "ms": 33,
+    "text": "{\"message\":\"请求内容或路径无效。\",\"code\":\"INVALID_REQUEST\"}"
+  },
+  {
+    "base": "http://127.0.0.1:3104",
+    "i": 2,
+    "status": 404,
+    "ms": 2,
+    "text": "{\"message\":\"请求内容或路径无效。\",\"code\":\"INVALID_REQUEST\"}"
+  },
+  {
+    "base": "http://127.0.0.1:3104",
+    "i": 3,
+    "status": 404,
+    "ms": 1,
+    "text": "{\"message\":\"请求内容或路径无效。\",\"code\":\"INVALID_REQUEST\"}"
+  },
+  {
+    "base": "http://127.0.0.1:3103/metaontoos-platform",
+    "i": 1,
+    "status": 503,
+    "ms": 5004,
+    "text": "{\"code\":\"PERSONAL_RUNTIME_UNAVAILABLE\",\"message\":\"当前个人工作台请求无法完成，请重试。\"}"
+  },
+  {
+    "base": "http://127.0.0.1:3103/metaontoos-platform",
+    "i": 2,
+    "status": 503,
+    "ms": 5015,
+    "text": "{\"code\":\"PERSONAL_RUNTIME_UNAVAILABLE\",\"message\":\"当前个人工作台请求无法完成，请重试。\"}"
+  },
+  {
+    "base": "http://127.0.0.1:3103/metaontoos-platform",
+    "i": 3,
+    "error": "TypeError: fetch failed",
+    "ms": 8920
+  }
+]

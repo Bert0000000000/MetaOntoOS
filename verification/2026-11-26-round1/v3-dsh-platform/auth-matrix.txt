@@ -1,0 +1,35 @@
+﻿anon data-api connectors               401  GET ct=application/json; charset=utf-8 acao= www-auth= xcto=nosniff
+anon data-api unknown path             401  GET ct=application/json; charset=utf-8 acao= www-auth= xcto=nosniff
+anon data-api traversal                303  GET ct=application/json; charset=utf-8 acao= www-auth= xcto=nosniff
+anon knowledge documents               401  GET ct=application/json; charset=utf-8 acao= www-auth= xcto=nosniff
+anon semantic status                   401  GET ct=application/json; charset=utf-8 acao= www-auth= xcto=nosniff
+anon ai resources                      401  GET ct=application/json; charset=utf-8 acao= www-auth= xcto=nosniff
+anon ontology drafts                   401  GET ct=application/json; charset=utf-8 acao= www-auth= xcto=nosniff
+anon shared state                      401  GET ct=application/json; charset=utf-8 acao= www-auth= xcto=nosniff
+anon application capability            401  POST ct=application/json; charset=utf-8 acao= www-auth= xcto=nosniff
+anon kernel models                     401  GET ct=application/json; charset=utf-8 acao= www-auth= xcto=nosniff
+anon personal-ai config                410  GET ct=application/json; charset=utf-8 acao= www-auth= xcto=nosniff
+forged cookie data-api                 401  GET ct=application/json; charset=utf-8 acao= www-auth= xcto=nosniff
+identity header spoof data-api         400  GET ct=application/json; charset=utf-8 acao= www-auth= xcto=nosniff
+evil origin no cookie data-api         403  GET ct=application/json; charset=utf-8 acao= www-auth= xcto=nosniff
+preflight evil origin data-api         403  OPTIONS ct=application/json; charset=utf-8 acao= www-auth= xcto=nosniff
+bad json no cookie ontology query      401  POST ct=application/json; charset=utf-8 acao= www-auth= xcto=nosniff
+auth data-api connectors               409  GET ct=application/json; charset=utf-8 acao= www-auth= xcto=nosniff
+auth knowledge documents               409  GET ct=application/json; charset=utf-8 acao= www-auth= xcto=nosniff
+auth semantic status                   409  GET ct=application/json; charset=utf-8 acao= www-auth= xcto=nosniff
+auth ai resources                      409  GET ct=application/json; charset=utf-8 acao= www-auth= xcto=nosniff
+auth ontology drafts                   409  GET ct=application/json; charset=utf-8 acao= www-auth= xcto=nosniff
+auth shared state                      409  GET ct=application/json; charset=utf-8 acao= www-auth= xcto=nosniff
+auth kernel models                     409  GET ct=application/json; charset=utf-8 acao= www-auth= xcto=nosniff
+auth application capability            409  POST ct=application/json; charset=utf-8 acao= www-auth= xcto=nosniff
+auth evil origin data-api              403  GET ct=application/json; charset=utf-8 acao= www-auth= xcto=nosniff
+auth unknown path data-api             409  GET ct=application/json; charset=utf-8 acao= www-auth= xcto=nosniff
+anon api health                        200  GET ct=application/json; charset=utf-8 acao= www-auth= xcto=
+anon api data connectors               401  GET ct=application/json; charset=utf-8 acao= www-auth= xcto=
+anon api ontology drafts               401  GET ct=application/json; charset=utf-8 acao= www-auth= xcto=
+anon api knowledge documents           401  GET ct=application/json; charset=utf-8 acao= www-auth= xcto=
+anon api ai resources                  401  GET ct=application/json; charset=utf-8 acao= www-auth= xcto=
+anon api shared state                  401  GET ct=application/json; charset=utf-8 acao= www-auth= xcto=
+anon api unknown route                 404  GET ct=application/json; charset=utf-8 acao= www-auth= xcto=
+cookie on api data connectors          401  GET ct=application/json; charset=utf-8 acao= www-auth= xcto=
+spoof host header api data             401  GET ct=application/json; charset=utf-8 acao= www-auth= xcto=

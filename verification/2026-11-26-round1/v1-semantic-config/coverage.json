@@ -1,0 +1,18 @@
+[
+  {"feature":"A1 入口与列表","method":"UI Playwright（本体中心→本体列表）","result":"PASS","evidence":"ui-audit.json；shots/02-ontology-list.png；统计「生效版本 23.1 · 修订 4 · 共 34 个本体对象」"},
+  {"feature":"A2 建模（创建本体/对象、属性/关系、校验）","method":"UI Playwright（新建本体→创建对象对话框）","result":"PASS_PARTIAL","evidence":"shots/debug-after-new.png；editor 版本 1·草稿；顶部保存草稿/发布校验(禁用)/发布版本；属性约束与校验错误未逐项构造"},
+  {"feature":"A3 发布/版本与指针一致性","method":"API 内核目录 + 发布冲突命令 + active 前后比对","result":"PASS","evidence":"probe3-result.json；v23.1 rev4 active；expectedRevision:0 → REVISION_CONFLICT actualRevision 27；active digest 未变"},
+  {"feature":"A4 对象实例 CRUD/唯一约束/引用完整性","method":"范围确认（本体中心无实例 CRUD；未写 Neo4j）","result":"BLOCKED","evidence":"CLAUDE.md 五个中心职责边界；内核命令 kind putObject/putRelation 存在但未执行"},
+  {"feature":"A5 识别链路","method":"范围确认（仅确认入口，未上传/未跑 AI）","result":"BLOCKED","evidence":"ui-audit.json「上传文档识别」按钮存在；时间盒未执行"},
+  {"feature":"A6 草稿工作台 Escape/返回目录","method":"UI Playwright 复现 + 截图 + 代码定位","result":"FAIL","evidence":"shots/debug-after-escape.png；shots/a6-after-close-inbox.png；shots/a6-after-browser-back.png；OntologyWorkbenchEditor.tsx:265-270"},
+  {"feature":"A7 统一身份/来源绑定","method":"API catalog/models/active 比对 + UI 文案","result":"PASS_PARTIAL","evidence":"probe2-result.json、probe3-result.json；modelId/version/digest/dataRevision/authorizationRevision 一致；对象级来源逐项未验证"},
+  {"feature":"A8 鉴权边界","method":"API 无/缺凭据 + 宿主代理无会话 + 浏览器未登录","result":"PASS_PARTIAL","evidence":"probe2-result.json 401 UNAUTHORIZED；内核命令缺 Origin → 403 FORBIDDEN；仅一个管理员，非授权角色未验证"},
+  {"feature":"B1 身份与人员/角色","method":"UI 共享配置成员与角色页 + /api/shared/state","result":"PASS_PARTIAL","evidence":"shots/08-shared-members.png；shots/09-shared-roles.png；state.roles=1、平台管理员；权限变更未写入"},
+  {"feature":"B2 evaluateAccess RLS/字段掩码","method":"POST /api/shared/evaluate allow/deny 用例","result":"PASS_PARTIAL","evidence":"probe3-result.json：allow scope=all hiddenFields=[]；session 超时/未知资源/未知身份均 deny；无第二角色，own/mask 未验证"},
+  {"feature":"B3 凭据与公共参数","method":"GET /api/shared/state 字段/正则 + credentials/check 正反例 + UI 文本","result":"PASS","evidence":"probe2-result.json：凭据键无 secret；secretPatterns 全 false；shared→ok:true、data→ok:false"},
+  {"feature":"B4 dsh 运行时开关","method":"UI 面板 + /api/internal/dsh/config 读回","result":"PASS_PARTIAL","evidence":"ui-audit.json：发布 v6/实例 v6/已应用；internal config version 6 flags 与实例应用值一致；新会话代际未建会话验证"},
+  {"feature":"B5 配置审计","method":"GET /api/shared/history + UI 变更记录","result":"PASS","evidence":"probe2-result.json rev36 group-save actor local-operator；shots/12-shared-history.png 100 条均带操作身份"},
+  {"feature":"C1 发布版本跨中心一致/未发布不可消费","method":"API catalog+objects(v23.1/auto-23) + UI 数据中心下拉","result":"PASS","evidence":"probe2-result.json：v23.1 digest ab894e... 与 active 一致；auto-23 → 404 MODEL_NOT_FOUND；shots/13-data-objects.png 仅已发布版本"},
+  {"feature":"C2 数据中心不能反向编辑本体语义","method":"UI 业务对象页控件扫描 + 宿主代理 METHODS 检查 + 旧读路径 410","result":"PASS_PARTIAL","evidence":"ui-audit.json / shots/13-data-objects.png 无写入口；ontology-api-host.mjs METHODS 无 modeling 写路由；GET /api/ontology/model→410；内核 commands 写路由依赖授权，未构造负向角色"},
+  {"feature":"C3 API 与 UI 双路径一致性","method":"两侧版本/当前生效标记/对象类型比对","result":"PASS","evidence":"probe2-result.json、probe3-result.json、ui-audit.json、shots/13-data-objects.png"}
+]

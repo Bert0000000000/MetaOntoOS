@@ -1,0 +1,350 @@
+{
+  "steps": [
+    {
+      "name": "workbench-loaded",
+      "ok": true,
+      "at": "2026-11-25T16:57:38.723Z",
+      "detail": {
+        "url": "http://127.0.0.1:3103/workbench",
+        "title": "HuntianOS",
+        "main": ""
+      }
+    },
+    {
+      "name": "ontology-center-list",
+      "ok": true,
+      "at": "2026-11-25T16:58:11.656Z",
+      "detail": {
+        "dirText": "NEO4J · 本体定义\n\n本体列表\n\n本体对象就是本体：列表里每一行是一份独立的语义定义，列出它的名称、标识、属性与关系。列表来自当前生效版本；点开即可编辑，需要修改已发布内容时先复制出新版本。\n\n上传文档识别\n新建本体\n\n生效版本 23.1 · 修订 4 · 共 34 个本体对象\n\n筛选本体\n刷新\n采购订单明细\nobject-poc-purchase-order-line\n9 个属性 · 3 条关系\n采购订单主体\nobject-poc-purchase-order\n5 个属性 · 4 条关系\n仓库\nobject-poc-warehouse\n5 个属性 · 2 条关系\n产成品\nobject-poc-finished-product\n7 个属性 · 2 条关系\n到货单明细\nobject-poc-arrival-order-line\n11 个属性 · 2 条关系\n到货单主体\nobject-poc-arrival-order\n7 个属性 · 3 条关系\n发运详情\nobject-poc-shipment-detail\n7 个属性 · 3 条关系\n工艺路线明细\nobject-poc-routing-step\n9 个属性 · 3 条关系\n工艺路线主体\nobject-poc-routing\n2 个属性 · 2 条关系\n供应商\nobject-poc-supplier\n5 个属性 · 4 条关系\n货位\nobject-poc-storage-bin\n5 个属性 · 1 条关系\n计划变更单\nobject-poc-plan-change\n11 个属性 · 2 条关系\n库存情况\nobject-poc-inventory\n12 个属性 · 2 条关系\n入库单明细\nobject-poc-inbound-order-line\n10 个属性 · 2 条关系\n入库单主体\nobject-poc-inbound-order\n7 个属性 · 3 条关系\n设备信息\nobject-poc-equipment\n3 个属性 · 0 条关系\n生产工单\nobject-poc-production-order\n9 个属性 · 6 条关系\n生产任务单\nobject-poc-production-task\n7 个属性 · 3 条关系\n生产任务明细\nobject-poc-task-detail\n7 个属性 · 2 条关系\n物料\nobject-poc-material\n14 个属性 · 9 条关系\n演示设备 5fbd5a56\nobject-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f\n1 个属性 · 0 条关系\n演示设备 6e899ccb\nobject-create-ab7ec79e-7617-49c6-ae2e-b692230399d0\n1 个属性 · 0 条关系\n演示设备 ",
+        "mainText": ""
+      }
+    },
+    {
+      "name": "A6-p2-escape-flow",
+      "ok": false,
+      "at": "2026-11-25T16:58:19.444Z",
+      "detail": {
+        "hasNew": 0
+      }
+    },
+    {
+      "name": "B-shared-config-load",
+      "ok": true,
+      "at": "2026-11-25T16:59:14.673Z",
+      "detail": {
+        "nav": "共享配置\n\n平台基础与控制\n\n成员与身份\n角色与授权\n执行策略\n凭据引用\n公共参数\n品牌与外观\ndsh 功能开关\n变更记录\n当前具有管理权限",
+        "heading": "共享配置 / 成员与身份\n\n成员与身份\n维护人员、用户组与服务身份，核对角色和委托关系。\n刷新配置\n人员与执行身份\n新建身份\n名称 / 联系方式\t类型\t角色 / 委托\t状态\t操作\n工作台操作员\nlocal-operator\n\t人员\t平台管理员\t有效\t编辑停用移除\n用户组\n新建用户组\n名称\t成员\t组角色\t操作\nZZ-BLACKBOX-用户组\t—\t—\t编辑移除\n登录账号\n刷新账号绑定\n人员\t登录邮箱\t账号标识\n工作台操作员\tadmin@metaontoos.com\t0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e\n\n为已登记的有效人员开通平台登录账号。当前原生工作台仅共享配置管理员可进入。\n\n绑定人员\n选择已登记人员\n登录邮箱\n初始密码\n12 至 128 位，包含大小写字母、数字和符号。\n创建登录账号\n身份接入与会话策略\n编辑会话策略\n\n当前身份来源：人员绑定的工作账号。企业 SSO 尚未接入。\n\n已发布会话策略：1440分钟 · v2；草稿：1440分钟。\n\n已发布策略用于当前平台会话；缩短有效期后，服务端在下一次请求立即重新核验。\n\n发布会话策略",
+        "members": "共享配置 / 成员与身份\n\n成员与身份\n维护人员、用户组与服务身份，核对角色和委托关系。\n刷新配置\n人员与执行身份\n新建身份\n名称 / 联系方式\t类型\t角色 / 委托\t状态\t操作\n工作台操作员\nlocal-operator\n\t人员\t平台管理员\t有效\t编辑停用移除\n用户组\n新建用户组\n名称\t成员\t组角色\t操作\nZZ-BLACKBOX-用户组\t—\t—\t编辑移除\n登录账号\n刷新账号绑定\n人员\t登录邮箱\t账号标识\n工作台操作员\tadmin@metaontoos.com\t0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e\n\n为已登记的有效人员开通平台登录账号。当前原生工作台仅共享配置管理员可进入。\n\n绑定人员\n选择已登记人员\n登录邮箱\n初始密码\n12 至 128 位，包含大小写字母、数字和符号。\n创建登录账号\n身份接入与会话策略\n编辑会话策略\n\n当前身份来源：人员绑定的工作账号。企业 SSO 尚未接入。\n\n已发布会话策略：1440分钟 · v2；草稿：1440分钟。\n\n已发布策略用于当前平台会话；缩短有效期后，服务端在下一次请求立即重新核验。\n\n发布会话策略",
+        "roles": "共享配置 / 角色与授权\n\n角色与授权\n以资源和动作定义访问范围，发布后用于新的权限判断。\n刷新配置\n角色目录\n新建角色\n角色\t授权规则\t已发布版本\t状态\t操作\n平台管理员\n系统保护\n\t\n1项草稿规则\n\tv1\t有效\t编辑发布停用移除\n资源登记\n登记资源\n名称\t资源标识\t责任中心\t类型\t操作\n共享配置\tshared\tSHARED\t配置管理\t编辑移除\n本体定义\tontology\tONTO\t配置管理\t编辑移除\nAI资源\tai\tAI\t配置管理\t编辑移除\n数据资产\tdata\tDATA\t配置管理\t编辑移除\n应用业务执行\tapplication\tAPP\t业务操作\t编辑移除\n知识库\tknowledge\tAI\t配置管理\t编辑移除\n权限与执行条件试算\n检查身份\n工作台操作员\n检查资源\n共享配置\n本体定义\nAI资源\n数据资产\n应用业务执行\n知识库\n检查动作\n读取\n写入\n发布\n管理\n记录归属\n未指定\n工作台操作员\n动作金额\n会话已用分钟\n运行权限试算\n\n按当前服务端配置计算；试算不创建业务确认，也不执行业务写入。",
+        "credentials": "共享配置 / 凭据引用\n\n凭据引用\n维护秘密材料的引用、使用范围和生命周期。\n刷新配置\n凭据引用\n录入凭据\n名称 / 引用\t允许范围\t版本\t状态\t操作\nDeepSeek APIKEY\n223313eb-0f67-4b9e-88eb-ba07e6eee14c\n\t工作台操作员\n共享配置、本体定义、AI资源\n\tv1\t有效\n责任中心消费状态待核对\n\t编辑轮换失效移除\n引用范围检查\n凭据引用\n请选择凭据\nDeepSeek APIKEY\n检查身份\n工作台操作员\n检查资源\n共享配置\n本体定义\nAI资源\n数据资产\n应用业务执行\n知识库\n检查引用\n\n按当前服务端配置计算；试算不创建业务确认，也不执行业务写入。",
+        "credentialsSecretLeak": false,
+        "parameters": "共享配置 / 公共参数\n\n公共参数\n维护平台默认值和允许的中心覆盖。\n刷新配置\n平台公共默认值\n编辑参数草稿\n参数\t当前生效值\t草稿值\n语言\tzh-CN\tzh-CN\n时区\tAsia/Shanghai\tAsia/Shanghai\n并发限额\t5\t5\n通知方式\tin-app\tin-app\n工作台名称\tMetaOntoOS\tMetaOntoOS\n核对并发布公共参数 当前发布版本 v1\n中心覆盖草稿\n编辑中心覆盖\n暂无记录，请先创建。",
+        "dsh": "共享配置 / dsh 功能开关\n\ndsh 功能开关\n管理规划、协作、工具、任务与记录的配置。\n刷新配置\n版本与更新\n已是最新\n当前运行版本\nv0.2.3-alpha.2\n来自已安装的官方包\n官方同渠道版本\n0.2.1-alpha.5\nalpha 通道\n最近检查\n2026/10/17 21:52:16\n仅手动检查\nlatest\n0.2.0-rc.2\nnext\n0.2.1-rc.2\nalpha\n0.2.1-alpha.5\n\n当前 0.2.3-alpha.2 已是同渠道最新版本。\n\n已保存到共享配置服务 · 2026/10/17 21:52:16。\n\n检查官方版本\n开启自动检查任务\n\n检查结果和自动检查设置保存到共享配置服务；更新按钮只应用平台已构建的运行时镜像，重建当前个人容器并保留数据卷。自动检查只读取 npm 官方注册表并提示新版本，不会自行升级。\n\n实例应用状态\n已应用\n已保存草稿\n草稿尚未发布\n已发布版本\nv6\n实例应用版本\nv6\n\n已读回会话预设。请新建或重新打开会话使用；运行中的会话保留原配置。\n\n规划、协作与工具策略用于新会话和恢复会话；运行中的会话与任务保留原配置。日志开关用于后续模型请求。\n\n实例应用值表示允许或禁用；预设范围由实例读回。MCP 允许接入不代表已配置服务器。\n\n最近检查：2026/11/26 00:58:59 · 应用时间：2026/11/25 23:18:12\n\n打开此标签时每 5 秒刷新运行状态。\n功能配置\n核对并发布开关\n功能\t分组\t已发布值\t实例应用值\t预设范围 / 说明\t草稿开关\n规划模式\t规划与协作\t允许\t允许\tstandard、ptc、cordis、metaontoos\n新会话的规划模式。\n\t\n开启\nGoal 持续目标\t规划与协作\t允许\t允许\tstandard、ptc、cordis、metaontoos\n新会话的目标工具；保留已有目标。\n\t\n开启\n直接子 Agent 委派\t规划与协作\t禁用\t禁用\tstandard、ptc、cordis、metaontoos\n新会话的直接委派，与团队工具互斥。\n\t\n关闭\nAgentTeam 团队协作\t规划与协作\t允许\t允许\tstandard、ptc、cordis、metaontoos\n新会话的官方 AgentTeam 工具；保留已有团队。\n\t\n开启\nMCP 服务与工具\t工具与访问\t禁用\t禁用\tstandard、ptc、minimal、cordis、metaontoos\n允许不代表已连接；当前实例未配置 MCP 服务器。\n\t\n开启\n联网搜索\t工具与访问\t允许\t允许\tstandard、ptc、cordis、metaontoos\n新会话的搜索能力；仍受预设与模型配置约束。\n\t\n开启\n网页抓取\t工具与访问\t允许\t允许\tstandard、ptc、cordis、metaontoos\n新会话的网页抓取能力。\n\t\n开启\n工作区文件编辑\t工具与访问\t允许\t允许\tstandard、ptc、cordis、metaontoos\n禁用写入与编辑，保留文件读取；Shell 有独立开关。\n\t\n开启\n命令执行\t工具与访问\t允许\t允许\tstandard、ptc、minimal、cordis、metaontoos\n新会话的命令工具，保留原操作系统选择。\n\t\n开启\n后台任务\t任务与记录\t允许\t允许\tstandard、ptc、cordis、metaontoos\n新会话的后台模式与任务工具；保留正在运行的任务。\n\t\n开启\n官方模型会话日志上传\t任务与记录\t禁用\t禁用\tstandard、ptc、minimal、cordis、metaontoos\n官方模型后续请求的会话日志上传设置。\n\t\n关闭",
+        "history": "共享配置 / 变更记录\n\n变更记录\n查看本工作区配置的实际修改记录。\n刷新配置\n最近100条变更\n时间\t操作\t目标\t操作身份\n2026/11/25 21:58:11\t保存\tZZ-BLACKBOX-用户组\t工作台操作员\n2026/11/24 07:17:19\t发布\t—\t工作台操作员\n2026/11/24 07:17:19\t保存\t—\t工作台操作员\n2026/11/4 13:10:29\t移除\tr2b-bad-key-ec6b112de1\t工作台操作员\n2026/11/4 13:10:29\t失效\tr2b-bad-key-ec6b112de1\t工作台操作员\n2026/11/4 13:10:29\t移除\tr2b-pg-key-ec6b112de1\t工作台操作员\n2026/11/4 13:10:28\t失效\tr2b-pg-key-ec6b112de1\t工作台操作员\n2026/11/4 13:10:24\t保存\tr2b-bad-key-ec6b112de1\t工作台操作员\n2026/11/4 13:10:23\t保存\tr2b-pg-key-ec6b112de1\t工作台操作员\n2026/11/4 13:10:12\t移除\tr2b-bad-key-6df9bd2385\t工作台操作员\n2026/11/4 13:10:11\t失效\tr2b-bad-key-6df9bd2385\t工作台操作员\n2026/11/4 13:10:11\t移除\tr2b-pg-key-6df9bd2385\t工作台操作员\n2026/11/4 13:10:11\t失效\tr2b-pg-key-6df9bd2385\t工作台操作员\n2026/11/4 13:09:55\t保存\tr2b-bad-key-6df9bd2385\t工作台操作员\n2026/11/4 13:09:54\t保存\tr2b-pg-key-6df9bd2385\t工作台操作员\n2026/11/1 23:10:34\t保存\t—\t工作台操作员\n2026/11/1 23:10:23\t保存\t—\t工作台操作员\n2026/10/18 09:29:17\t保存\t—\t工作台操作员\n2026/10/18 08:45:37\t发布\t—\t工作台操作员\n2026/10/18 08:45:37\t保存\t—\t工作台操作员\n2026/10/17 19:20:10\t官方插件同步\tagentTeams\t工作台操作员\n2026/10/17 19:16:51\t保存\tmcp\t工作台操作员\n2026/10/17 19:10:59\t官方插件同步\tmcp\t工作台操作员\n2026/10/17 19:10:33\t官方插件同步\tmcp\t工作台操作员\n2026/10/17 19:06:08\t官方插件同步\tmcp\t工作台操作员\n2026/10/16 08:36:50\t保存\t223313eb-0f67-4b9e-88eb-ba07e6eee14c\t工作台操作员\n2026/10/15 21:30:01\tmigration-ai-register\tAI资源\t工作台操作员\n2026/10/15 14:03:05\t发布\t—\t工作台操作员\n2026/10/15 13:54:09\t保存\tagentTeams\t工作台操作员\n2026/10/15 13:53:58\t保存\tsubagents\t工作台操作员\n2026/10/15 13:53:45\t保存\tmcp\t工作台操作员\n2026/10/15 13:52:03\t保存\tagentTeams\t工作台操作员\n2026/10/15 11:42:31\t初始化\t工作台操作员\t工作台操作员"
+      }
+    },
+    {
+      "name": "B-tabs",
+      "ok": true,
+      "at": "2026-11-25T16:59:22.472Z",
+      "detail": {
+        "nav": "共享配置\n\n平台基础与控制\n\n成员与身份\n角色与授权\n执行策略\n凭据引用\n公共参数\n品牌与外观\ndsh 功能开关\n变更记录\n当前具有管理权限",
+        "heading": "共享配置 / 成员与身份\n\n成员与身份\n维护人员、用户组与服务身份，核对角色和委托关系。\n刷新配置\n人员与执行身份\n新建身份\n名称 / 联系方式\t类型\t角色 / 委托\t状态\t操作\n工作台操作员\nlocal-operator\n\t人员\t平台管理员\t有效\t编辑停用移除\n用户组\n新建用户组\n名称\t成员\t组角色\t操作\nZZ-BLACKBOX-用户组\t—\t—\t编辑移除\n登录账号\n刷新账号绑定\n人员\t登录邮箱\t账号标识\n工作台操作员\tadmin@metaontoos.com\t0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e\n\n为已登记的有效人员开通平台登录账号。当前原生工作台仅共享配置管理员可进入。\n\n绑定人员\n选择已登记人员\n登录邮箱\n初始密码\n12 至 128 位，包含大小写字母、数字和符号。\n创建登录账号\n身份接入与会话策略\n编辑会话策略\n\n当前身份来源：人员绑定的工作账号。企业 SSO 尚未接入。\n\n已发布会话策略：1440分钟 · v2；草稿：1440分钟。\n\n已发布策略用于当前平台会话；缩短有效期后，服务端在下一次请求立即重新核验。\n\n发布会话策略",
+        "members": "共享配置 / 成员与身份\n\n成员与身份\n维护人员、用户组与服务身份，核对角色和委托关系。\n刷新配置\n人员与执行身份\n新建身份\n名称 / 联系方式\t类型\t角色 / 委托\t状态\t操作\n工作台操作员\nlocal-operator\n\t人员\t平台管理员\t有效\t编辑停用移除\n用户组\n新建用户组\n名称\t成员\t组角色\t操作\nZZ-BLACKBOX-用户组\t—\t—\t编辑移除\n登录账号\n刷新账号绑定\n人员\t登录邮箱\t账号标识\n工作台操作员\tadmin@metaontoos.com\t0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e\n\n为已登记的有效人员开通平台登录账号。当前原生工作台仅共享配置管理员可进入。\n\n绑定人员\n选择已登记人员\n登录邮箱\n初始密码\n12 至 128 位，包含大小写字母、数字和符号。\n创建登录账号\n身份接入与会话策略\n编辑会话策略\n\n当前身份来源：人员绑定的工作账号。企业 SSO 尚未接入。\n\n已发布会话策略：1440分钟 · v2；草稿：1440分钟。\n\n已发布策略用于当前平台会话；缩短有效期后，服务端在下一次请求立即重新核验。\n\n发布会话策略",
+        "roles": "共享配置 / 角色与授权\n\n角色与授权\n以资源和动作定义访问范围，发布后用于新的权限判断。\n刷新配置\n角色目录\n新建角色\n角色\t授权规则\t已发布版本\t状态\t操作\n平台管理员\n系统保护\n\t\n1项草稿规则\n\tv1\t有效\t编辑发布停用移除\n资源登记\n登记资源\n名称\t资源标识\t责任中心\t类型\t操作\n共享配置\tshared\tSHARED\t配置管理\t编辑移除\n本体定义\tontology\tONTO\t配置管理\t编辑移除\nAI资源\tai\tAI\t配置管理\t编辑移除\n数据资产\tdata\tDATA\t配置管理\t编辑移除\n应用业务执行\tapplication\tAPP\t业务操作\t编辑移除\n知识库\tknowledge\tAI\t配置管理\t编辑移除\n权限与执行条件试算\n检查身份\n工作台操作员\n检查资源\n共享配置\n本体定义\nAI资源\n数据资产\n应用业务执行\n知识库\n检查动作\n读取\n写入\n发布\n管理\n记录归属\n未指定\n工作台操作员\n动作金额\n会话已用分钟\n运行权限试算\n\n按当前服务端配置计算；试算不创建业务确认，也不执行业务写入。",
+        "credentials": "共享配置 / 凭据引用\n\n凭据引用\n维护秘密材料的引用、使用范围和生命周期。\n刷新配置\n凭据引用\n录入凭据\n名称 / 引用\t允许范围\t版本\t状态\t操作\nDeepSeek APIKEY\n223313eb-0f67-4b9e-88eb-ba07e6eee14c\n\t工作台操作员\n共享配置、本体定义、AI资源\n\tv1\t有效\n责任中心消费状态待核对\n\t编辑轮换失效移除\n引用范围检查\n凭据引用\n请选择凭据\nDeepSeek APIKEY\n检查身份\n工作台操作员\n检查资源\n共享配置\n本体定义\nAI资源\n数据资产\n应用业务执行\n知识库\n检查引用\n\n按当前服务端配置计算；试算不创建业务确认，也不执行业务写入。",
+        "credentialsSecretLeak": false,
+        "parameters": "共享配置 / 公共参数\n\n公共参数\n维护平台默认值和允许的中心覆盖。\n刷新配置\n平台公共默认值\n编辑参数草稿\n参数\t当前生效值\t草稿值\n语言\tzh-CN\tzh-CN\n时区\tAsia/Shanghai\tAsia/Shanghai\n并发限额\t5\t5\n通知方式\tin-app\tin-app\n工作台名称\tMetaOntoOS\tMetaOntoOS\n核对并发布公共参数 当前发布版本 v1\n中心覆盖草稿\n编辑中心覆盖\n暂无记录，请先创建。",
+        "dsh": "共享配置 / dsh 功能开关\n\ndsh 功能开关\n管理规划、协作、工具、任务与记录的配置。\n刷新配置\n版本与更新\n已是最新\n当前运行版本\nv0.2.3-alpha.2\n来自已安装的官方包\n官方同渠道版本\n0.2.1-alpha.5\nalpha 通道\n最近检查\n2026/10/17 21:52:16\n仅手动检查\nlatest\n0.2.0-rc.2\nnext\n0.2.1-rc.2\nalpha\n0.2.1-alpha.5\n\n当前 0.2.3-alpha.2 已是同渠道最新版本。\n\n已保存到共享配置服务 · 2026/10/17 21:52:16。\n\n检查官方版本\n开启自动检查任务\n\n检查结果和自动检查设置保存到共享配置服务；更新按钮只应用平台已构建的运行时镜像，重建当前个人容器并保留数据卷。自动检查只读取 npm 官方注册表并提示新版本，不会自行升级。\n\n实例应用状态\n已应用\n已保存草稿\n草稿尚未发布\n已发布版本\nv6\n实例应用版本\nv6\n\n已读回会话预设。请新建或重新打开会话使用；运行中的会话保留原配置。\n\n规划、协作与工具策略用于新会话和恢复会话；运行中的会话与任务保留原配置。日志开关用于后续模型请求。\n\n实例应用值表示允许或禁用；预设范围由实例读回。MCP 允许接入不代表已配置服务器。\n\n最近检查：2026/11/26 00:58:59 · 应用时间：2026/11/25 23:18:12\n\n打开此标签时每 5 秒刷新运行状态。\n功能配置\n核对并发布开关\n功能\t分组\t已发布值\t实例应用值\t预设范围 / 说明\t草稿开关\n规划模式\t规划与协作\t允许\t允许\tstandard、ptc、cordis、metaontoos\n新会话的规划模式。\n\t\n开启\nGoal 持续目标\t规划与协作\t允许\t允许\tstandard、ptc、cordis、metaontoos\n新会话的目标工具；保留已有目标。\n\t\n开启\n直接子 Agent 委派\t规划与协作\t禁用\t禁用\tstandard、ptc、cordis、metaontoos\n新会话的直接委派，与团队工具互斥。\n\t\n关闭\nAgentTeam 团队协作\t规划与协作\t允许\t允许\tstandard、ptc、cordis、metaontoos\n新会话的官方 AgentTeam 工具；保留已有团队。\n\t\n开启\nMCP 服务与工具\t工具与访问\t禁用\t禁用\tstandard、ptc、minimal、cordis、metaontoos\n允许不代表已连接；当前实例未配置 MCP 服务器。\n\t\n开启\n联网搜索\t工具与访问\t允许\t允许\tstandard、ptc、cordis、metaontoos\n新会话的搜索能力；仍受预设与模型配置约束。\n\t\n开启\n网页抓取\t工具与访问\t允许\t允许\tstandard、ptc、cordis、metaontoos\n新会话的网页抓取能力。\n\t\n开启\n工作区文件编辑\t工具与访问\t允许\t允许\tstandard、ptc、cordis、metaontoos\n禁用写入与编辑，保留文件读取；Shell 有独立开关。\n\t\n开启\n命令执行\t工具与访问\t允许\t允许\tstandard、ptc、minimal、cordis、metaontoos\n新会话的命令工具，保留原操作系统选择。\n\t\n开启\n后台任务\t任务与记录\t允许\t允许\tstandard、ptc、cordis、metaontoos\n新会话的后台模式与任务工具；保留正在运行的任务。\n\t\n开启\n官方模型会话日志上传\t任务与记录\t禁用\t禁用\tstandard、ptc、minimal、cordis、metaontoos\n官方模型后续请求的会话日志上传设置。\n\t\n关闭",
+        "history": "共享配置 / 变更记录\n\n变更记录\n查看本工作区配置的实际修改记录。\n刷新配置\n最近100条变更\n时间\t操作\t目标\t操作身份\n2026/11/25 21:58:11\t保存\tZZ-BLACKBOX-用户组\t工作台操作员\n2026/11/24 07:17:19\t发布\t—\t工作台操作员\n2026/11/24 07:17:19\t保存\t—\t工作台操作员\n2026/11/4 13:10:29\t移除\tr2b-bad-key-ec6b112de1\t工作台操作员\n2026/11/4 13:10:29\t失效\tr2b-bad-key-ec6b112de1\t工作台操作员\n2026/11/4 13:10:29\t移除\tr2b-pg-key-ec6b112de1\t工作台操作员\n2026/11/4 13:10:28\t失效\tr2b-pg-key-ec6b112de1\t工作台操作员\n2026/11/4 13:10:24\t保存\tr2b-bad-key-ec6b112de1\t工作台操作员\n2026/11/4 13:10:23\t保存\tr2b-pg-key-ec6b112de1\t工作台操作员\n2026/11/4 13:10:12\t移除\tr2b-bad-key-6df9bd2385\t工作台操作员\n2026/11/4 13:10:11\t失效\tr2b-bad-key-6df9bd2385\t工作台操作员\n2026/11/4 13:10:11\t移除\tr2b-pg-key-6df9bd2385\t工作台操作员\n2026/11/4 13:10:11\t失效\tr2b-pg-key-6df9bd2385\t工作台操作员\n2026/11/4 13:09:55\t保存\tr2b-bad-key-6df9bd2385\t工作台操作员\n2026/11/4 13:09:54\t保存\tr2b-pg-key-6df9bd2385\t工作台操作员\n2026/11/1 23:10:34\t保存\t—\t工作台操作员\n2026/11/1 23:10:23\t保存\t—\t工作台操作员\n2026/10/18 09:29:17\t保存\t—\t工作台操作员\n2026/10/18 08:45:37\t发布\t—\t工作台操作员\n2026/10/18 08:45:37\t保存\t—\t工作台操作员\n2026/10/17 19:20:10\t官方插件同步\tagentTeams\t工作台操作员\n2026/10/17 19:16:51\t保存\tmcp\t工作台操作员\n2026/10/17 19:10:59\t官方插件同步\tmcp\t工作台操作员\n2026/10/17 19:10:33\t官方插件同步\tmcp\t工作台操作员\n2026/10/17 19:06:08\t官方插件同步\tmcp\t工作台操作员\n2026/10/16 08:36:50\t保存\t223313eb-0f67-4b9e-88eb-ba07e6eee14c\t工作台操作员\n2026/10/15 21:30:01\tmigration-ai-register\tAI资源\t工作台操作员\n2026/10/15 14:03:05\t发布\t—\t工作台操作员\n2026/10/15 13:54:09\t保存\tagentTeams\t工作台操作员\n2026/10/15 13:53:58\t保存\tsubagents\t工作台操作员\n2026/10/15 13:53:45\t保存\tmcp\t工作台操作员\n2026/10/15 13:52:03\t保存\tagentTeams\t工作台操作员\n2026/10/15 11:42:31\t初始化\t工作台操作员\t工作台操作员"
+      }
+    },
+    {
+      "name": "C-data-center-objects",
+      "ok": true,
+      "at": "2026-11-25T16:59:31.007Z",
+      "detail": {
+        "text": "数据目录\n数据接入\n业务对象\n待处理\n数据运算\n运行记录\n数据服务\n添加数据\n\n数据中心 / 业务对象\n\n业务对象\n\n按已发布本体版本查看业务对象与关系，追溯每项记录来自哪份数据；字段与历史数据均遵守当前权限。\n\n重新读取\n\n本体权威存储 · 已就绪\n\n已发布本体版本\nlocal-ontology · 22\nlocal-ontology · 23.1 · 当前生效\n本地初始化验收_20261026 · 1\n对象关系\n每页\n10\n20\n50\n全部类型\npartner\nwork-item\nresource\nobject-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f\nobject-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef\nobject-create-ab7ec79e-7617-49c6-ae2e-b692230399d0\nobject-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88\nobject-excel-demo-device-1015\nobject-excel-demo-workshop-1015\nobject-poc-material\nobject-poc-finished-product\nobject-poc-bom\nobject-poc-equipment\nobject-poc-warehouse\nobject-poc-storage-bin\nobject-poc-routing\nobject-poc-routing-step\nobject-poc-supplier\nobject-poc-mps-header\nobject-poc-mps-plan-line\nobject-poc-plan-change\nobject-poc-production-order\nobject-poc-production-task\nobject-poc-task-detail\nobject-poc-purchase-order\nobject-poc-purchase-order-line\nobject-poc-arrival-order\nobject-poc-arrival-order-line\nobject-poc-inbound-order\nobject-poc-inbound-order-line\nobject-poc-inventory\nobject-poc-shipment-detail\nobject-poc-mrp-run-result\nobject-2e18def6-79d7-4457-891b-c91e379fd1f8\n搜索全部已发布记录\n搜索\n\n数据修订 20 · 授权修订 36\n\n当前条件下没有可读取的对象。\n\n上一页\n第 1 / 1 页 · 共 0 项\n下一页\n路径查询\n\n在已发布本体版本内查找两个业务对象之间的路径。服务端按当前权限逐节点核验，只返回完整可读路径；当前接口不按关系类型或方向过滤。\n\n起点对象\n终点对象\n最大深度\n1 跳\n2 跳\n3 跳\n4 跳\n最多路径\n5 条\n10 条\n20 条\n查询路径\n平台记录\n\n按当前本体版本创建或更新业务对象。写入只经语义内核命令路径，带并发修订核对与字段级授权；提交后以服务端读回为准。\n\n对象类型\npartner · 业务伙伴\nwork-item · 业务事项\nresource · 业务资源\nobject-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f · 演示设备 5fbd5a56\nobject-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef · 演示设备 9c30255e\nobject-create-ab7ec79e-7617-49c6-ae2e-b692230399d0 · 演示设备 6e899ccb\nobject-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88 · 演示设备 ed14793c\nobject-excel-demo-device-1015 · Excel演示设备1015\nobject-excel-demo-workshop-1015 · Excel演示车间1015\nobject-poc-material · 物料\nobject-poc-finished-product · 产成品\nobject-poc-bom · BOM\nobject-poc-equipment · 设备信息\nobject-poc-warehouse · 仓库\nobject-poc-storage-bin · 货位\nobject-poc-routing · 工艺路线主体\nobject-poc-routing-step · 工艺路线明细\nobject-poc-supplier · 供应商\nobject-poc-mps-header · MPS主体\nobject-poc-mps-plan-line · MPS计划明细行\nobject-poc-plan-change · 计划变更单\nobject-poc-production-order · 生产工单\nobject-poc-production-task · 生产任务单\nobject-poc-task-detail · 生产任务明细\nobject-poc-purchase-order · 采购订单主体\nobject-poc-purchase-order-line · 采购订单明细\nobject-poc-arrival-order · 到货单主体\nobject-poc-arrival-order-line · 到货单明细\nobject-poc-inbound-order · 入库单主体\nobject-poc-inbound-order-line · 入库单明细\nobject-poc-inventory · 库存情况\nobject-poc-shipment-detail · 发运详情\nobject-poc-mrp-run-result · MRP运行结果\nobject-2e18def6-79d7-4457-891b-c91e379fd1f8 · ZZ-VERIFY-验证对象\n对象 ID\n读取记录\n读取历史\n\n活动模型 local-ontology · 23.1 · 提交修订 0\n\n创建记录\n\n更新会替换整条记录：未填写的非必填字段将从新修订中移除。\n\n名称\n· partner-name · string · 必填\n业务状态\n· partner-status · enum · 必填\n业务数量\n· partner-quantity · number\n创建记录\n\n提交后在这里显示内核回执、读回值与重放状态。\n\n历史修订\n\n读取历史后在这里按修订查看字段值。\n\n删除\n\n内核暂不支持删除平台记录：语义内核命令集尚无删除语义。删除入口保留用于明确说明该边界，不会伪造删除或直接修改存储。\n\n尝试删除（将明确拒绝）",
+        "versionShown": true,
+        "modelShown": true,
+        "editControls": 0
+      }
+    }
+  ],
+  "console": [
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "[session-status] Reminders could not be synchronized. Reload the page to reconnect: RemoteError: 该会话流未获准访问。\n    at RemoteStreamMuxClient.open (http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-api-gateway/client.js,@deepseek-ai/dsh-client-ui-file-actions/client.js,@deepseek-ai/dsh-client-ui-context-m",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "[session-status] Reminders could not be synchronized. Reload the page to reconnect: RemoteError: 该会话流未获准访问。\n    at RemoteStreamMuxClient.open (http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-api-gateway/client.js,@deepseek-ai/dsh-client-ui-file-actions/client.js,@deepseek-ai/dsh-client-ui-context-m",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 405 (Method Not Allowed)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
+    "WebSocket connection to 'ws://127.0.0.1:3103/api/remote.mux?accountMatch=0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e' failed: Error during WebSocket handshake: Unexpected response code: 503",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "[session-status] Reminders could not be synchronized. Reload the page to reconnect: RemoteError: 该会话流未获准访问。\n    at RemoteStreamMuxClient.open (http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-api-gateway/client.js,@deepseek-ai/dsh-client-ui-file-actions/client.js,@deepseek-ai/dsh-client-ui-context-m",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 405 (Method Not Allowed)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "WebSocket connection to 'ws://127.0.0.1:3103/api/remote.mux?accountMatch=0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e' failed: Error during WebSocket handshake: Unexpected response code: 503",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "[ui-cordis] reading the Cordis inventory failed: Error: gateway/internal: client api: dynamicCordisRunner/inventory failed: transport failure for /api/dynamicCordisRunner/inventory: HTTP 503\n    at Object.inventory (http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-api-gateway/client.js,@deepseek-ai/",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "WebSocket connection to 'ws://127.0.0.1:3103/api/remote.mux?accountMatch=0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e' failed: Error during WebSocket handshake: Unexpected response code: 503",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "[cordis-client-runner] syncing inspect providers failed: Error: gateway/internal: client api: dynamicCordisRunner/syncInspectManifest failed: transport failure for /api/dynamicCordisRunner/syncInspectManifest: HTTP 503\n    at Object.sync (http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-api-gateway/",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "WebSocket connection to 'ws://127.0.0.1:3103/api/remote.mux?accountMatch=0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e' failed: Error during WebSocket handshake: Unexpected response code: 503",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
+    "WebSocket connection to 'ws://127.0.0.1:3103/api/remote.mux?accountMatch=0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e' failed: Error during WebSocket handshake: Unexpected response code: 503",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "[session-status] Reminders could not be synchronized. Reload the page to reconnect: RemoteError: 该会话流未获准访问。\n    at RemoteStreamMuxClient.open (http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-api-gateway/client.js,@deepseek-ai/dsh-client-ui-file-actions/client.js,@deepseek-ai/dsh-client-ui-context-m",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 405 (Method Not Allowed)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED"
+  ],
+  "failedRequests": [
+    {
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/status"
+    },
+    {
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/web/listProviders"
+    },
+    {
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/status"
+    },
+    {
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/web/listProviders"
+    },
+    {
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/status"
+    },
+    {
+      "status": 405,
+      "url": "http://127.0.0.1:3103/api/experimental-inspector/bootstrap"
+    },
+    {
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/web/listProviders"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/workbench"
+    },
+    {
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/status"
+    },
+    {
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/web/listProviders"
+    },
+    {
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/status"
+    },
+    {
+      "status": 405,
+      "url": "http://127.0.0.1:3103/api/experimental-inspector/bootstrap"
+    },
+    {
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/web/listProviders"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/cotTranslation/limits"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/session/modelCatalog"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/session/list"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/permissionPresets/catalog"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/dynamicCordisRunner/inventory"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/status"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/cotTranslation/limits"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/agentPresets/list"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/agentPresets/list"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/agentPresets/list"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/session/modelCatalog"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/web/listProviders"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/schedule/catalog"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/experimental-inspector/bootstrap"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/settings/describe"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/dynamicCordisRunner/syncInspectManifest"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/commands/list"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/status"
+    },
+    {
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/web/listProviders"
+    },
+    {
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/status"
+    },
+    {
+      "status": 405,
+      "url": "http://127.0.0.1:3103/api/experimental-inspector/bootstrap"
+    },
+    {
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/web/listProviders"
+    }
+  ],
+  "shots": [
+    "01-workbench.png",
+    "02-ontology-list.png",
+    "07-shared-config.png",
+    "08-shared-members.png",
+    "09-shared-roles.png",
+    "10-shared-credentials.png",
+    "11-shared-dsh.png",
+    "12-shared-history.png",
+    "13-data-objects.png"
+  ],
+  "p2": {
+    "hasNew": 0
+  },
+  "shared": {
+    "nav": "共享配置\n\n平台基础与控制\n\n成员与身份\n角色与授权\n执行策略\n凭据引用\n公共参数\n品牌与外观\ndsh 功能开关\n变更记录\n当前具有管理权限",
+    "heading": "共享配置 / 成员与身份\n\n成员与身份\n维护人员、用户组与服务身份，核对角色和委托关系。\n刷新配置\n人员与执行身份\n新建身份\n名称 / 联系方式\t类型\t角色 / 委托\t状态\t操作\n工作台操作员\nlocal-operator\n\t人员\t平台管理员\t有效\t编辑停用移除\n用户组\n新建用户组\n名称\t成员\t组角色\t操作\nZZ-BLACKBOX-用户组\t—\t—\t编辑移除\n登录账号\n刷新账号绑定\n人员\t登录邮箱\t账号标识\n工作台操作员\tadmin@metaontoos.com\t0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e\n\n为已登记的有效人员开通平台登录账号。当前原生工作台仅共享配置管理员可进入。\n\n绑定人员\n选择已登记人员\n登录邮箱\n初始密码\n12 至 128 位，包含大小写字母、数字和符号。\n创建登录账号\n身份接入与会话策略\n编辑会话策略\n\n当前身份来源：人员绑定的工作账号。企业 SSO 尚未接入。\n\n已发布会话策略：1440分钟 · v2；草稿：1440分钟。\n\n已发布策略用于当前平台会话；缩短有效期后，服务端在下一次请求立即重新核验。\n\n发布会话策略",
+    "members": "共享配置 / 成员与身份\n\n成员与身份\n维护人员、用户组与服务身份，核对角色和委托关系。\n刷新配置\n人员与执行身份\n新建身份\n名称 / 联系方式\t类型\t角色 / 委托\t状态\t操作\n工作台操作员\nlocal-operator\n\t人员\t平台管理员\t有效\t编辑停用移除\n用户组\n新建用户组\n名称\t成员\t组角色\t操作\nZZ-BLACKBOX-用户组\t—\t—\t编辑移除\n登录账号\n刷新账号绑定\n人员\t登录邮箱\t账号标识\n工作台操作员\tadmin@metaontoos.com\t0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e\n\n为已登记的有效人员开通平台登录账号。当前原生工作台仅共享配置管理员可进入。\n\n绑定人员\n选择已登记人员\n登录邮箱\n初始密码\n12 至 128 位，包含大小写字母、数字和符号。\n创建登录账号\n身份接入与会话策略\n编辑会话策略\n\n当前身份来源：人员绑定的工作账号。企业 SSO 尚未接入。\n\n已发布会话策略：1440分钟 · v2；草稿：1440分钟。\n\n已发布策略用于当前平台会话；缩短有效期后，服务端在下一次请求立即重新核验。\n\n发布会话策略",
+    "roles": "共享配置 / 角色与授权\n\n角色与授权\n以资源和动作定义访问范围，发布后用于新的权限判断。\n刷新配置\n角色目录\n新建角色\n角色\t授权规则\t已发布版本\t状态\t操作\n平台管理员\n系统保护\n\t\n1项草稿规则\n\tv1\t有效\t编辑发布停用移除\n资源登记\n登记资源\n名称\t资源标识\t责任中心\t类型\t操作\n共享配置\tshared\tSHARED\t配置管理\t编辑移除\n本体定义\tontology\tONTO\t配置管理\t编辑移除\nAI资源\tai\tAI\t配置管理\t编辑移除\n数据资产\tdata\tDATA\t配置管理\t编辑移除\n应用业务执行\tapplication\tAPP\t业务操作\t编辑移除\n知识库\tknowledge\tAI\t配置管理\t编辑移除\n权限与执行条件试算\n检查身份\n工作台操作员\n检查资源\n共享配置\n本体定义\nAI资源\n数据资产\n应用业务执行\n知识库\n检查动作\n读取\n写入\n发布\n管理\n记录归属\n未指定\n工作台操作员\n动作金额\n会话已用分钟\n运行权限试算\n\n按当前服务端配置计算；试算不创建业务确认，也不执行业务写入。",
+    "credentials": "共享配置 / 凭据引用\n\n凭据引用\n维护秘密材料的引用、使用范围和生命周期。\n刷新配置\n凭据引用\n录入凭据\n名称 / 引用\t允许范围\t版本\t状态\t操作\nDeepSeek APIKEY\n223313eb-0f67-4b9e-88eb-ba07e6eee14c\n\t工作台操作员\n共享配置、本体定义、AI资源\n\tv1\t有效\n责任中心消费状态待核对\n\t编辑轮换失效移除\n引用范围检查\n凭据引用\n请选择凭据\nDeepSeek APIKEY\n检查身份\n工作台操作员\n检查资源\n共享配置\n本体定义\nAI资源\n数据资产\n应用业务执行\n知识库\n检查引用\n\n按当前服务端配置计算；试算不创建业务确认，也不执行业务写入。",
+    "credentialsSecretLeak": false,
+    "parameters": "共享配置 / 公共参数\n\n公共参数\n维护平台默认值和允许的中心覆盖。\n刷新配置\n平台公共默认值\n编辑参数草稿\n参数\t当前生效值\t草稿值\n语言\tzh-CN\tzh-CN\n时区\tAsia/Shanghai\tAsia/Shanghai\n并发限额\t5\t5\n通知方式\tin-app\tin-app\n工作台名称\tMetaOntoOS\tMetaOntoOS\n核对并发布公共参数 当前发布版本 v1\n中心覆盖草稿\n编辑中心覆盖\n暂无记录，请先创建。",
+    "dsh": "共享配置 / dsh 功能开关\n\ndsh 功能开关\n管理规划、协作、工具、任务与记录的配置。\n刷新配置\n版本与更新\n已是最新\n当前运行版本\nv0.2.3-alpha.2\n来自已安装的官方包\n官方同渠道版本\n0.2.1-alpha.5\nalpha 通道\n最近检查\n2026/10/17 21:52:16\n仅手动检查\nlatest\n0.2.0-rc.2\nnext\n0.2.1-rc.2\nalpha\n0.2.1-alpha.5\n\n当前 0.2.3-alpha.2 已是同渠道最新版本。\n\n已保存到共享配置服务 · 2026/10/17 21:52:16。\n\n检查官方版本\n开启自动检查任务\n\n检查结果和自动检查设置保存到共享配置服务；更新按钮只应用平台已构建的运行时镜像，重建当前个人容器并保留数据卷。自动检查只读取 npm 官方注册表并提示新版本，不会自行升级。\n\n实例应用状态\n已应用\n已保存草稿\n草稿尚未发布\n已发布版本\nv6\n实例应用版本\nv6\n\n已读回会话预设。请新建或重新打开会话使用；运行中的会话保留原配置。\n\n规划、协作与工具策略用于新会话和恢复会话；运行中的会话与任务保留原配置。日志开关用于后续模型请求。\n\n实例应用值表示允许或禁用；预设范围由实例读回。MCP 允许接入不代表已配置服务器。\n\n最近检查：2026/11/26 00:58:59 · 应用时间：2026/11/25 23:18:12\n\n打开此标签时每 5 秒刷新运行状态。\n功能配置\n核对并发布开关\n功能\t分组\t已发布值\t实例应用值\t预设范围 / 说明\t草稿开关\n规划模式\t规划与协作\t允许\t允许\tstandard、ptc、cordis、metaontoos\n新会话的规划模式。\n\t\n开启\nGoal 持续目标\t规划与协作\t允许\t允许\tstandard、ptc、cordis、metaontoos\n新会话的目标工具；保留已有目标。\n\t\n开启\n直接子 Agent 委派\t规划与协作\t禁用\t禁用\tstandard、ptc、cordis、metaontoos\n新会话的直接委派，与团队工具互斥。\n\t\n关闭\nAgentTeam 团队协作\t规划与协作\t允许\t允许\tstandard、ptc、cordis、metaontoos\n新会话的官方 AgentTeam 工具；保留已有团队。\n\t\n开启\nMCP 服务与工具\t工具与访问\t禁用\t禁用\tstandard、ptc、minimal、cordis、metaontoos\n允许不代表已连接；当前实例未配置 MCP 服务器。\n\t\n开启\n联网搜索\t工具与访问\t允许\t允许\tstandard、ptc、cordis、metaontoos\n新会话的搜索能力；仍受预设与模型配置约束。\n\t\n开启\n网页抓取\t工具与访问\t允许\t允许\tstandard、ptc、cordis、metaontoos\n新会话的网页抓取能力。\n\t\n开启\n工作区文件编辑\t工具与访问\t允许\t允许\tstandard、ptc、cordis、metaontoos\n禁用写入与编辑，保留文件读取；Shell 有独立开关。\n\t\n开启\n命令执行\t工具与访问\t允许\t允许\tstandard、ptc、minimal、cordis、metaontoos\n新会话的命令工具，保留原操作系统选择。\n\t\n开启\n后台任务\t任务与记录\t允许\t允许\tstandard、ptc、cordis、metaontoos\n新会话的后台模式与任务工具；保留正在运行的任务。\n\t\n开启\n官方模型会话日志上传\t任务与记录\t禁用\t禁用\tstandard、ptc、minimal、cordis、metaontoos\n官方模型后续请求的会话日志上传设置。\n\t\n关闭",
+    "history": "共享配置 / 变更记录\n\n变更记录\n查看本工作区配置的实际修改记录。\n刷新配置\n最近100条变更\n时间\t操作\t目标\t操作身份\n2026/11/25 21:58:11\t保存\tZZ-BLACKBOX-用户组\t工作台操作员\n2026/11/24 07:17:19\t发布\t—\t工作台操作员\n2026/11/24 07:17:19\t保存\t—\t工作台操作员\n2026/11/4 13:10:29\t移除\tr2b-bad-key-ec6b112de1\t工作台操作员\n2026/11/4 13:10:29\t失效\tr2b-bad-key-ec6b112de1\t工作台操作员\n2026/11/4 13:10:29\t移除\tr2b-pg-key-ec6b112de1\t工作台操作员\n2026/11/4 13:10:28\t失效\tr2b-pg-key-ec6b112de1\t工作台操作员\n2026/11/4 13:10:24\t保存\tr2b-bad-key-ec6b112de1\t工作台操作员\n2026/11/4 13:10:23\t保存\tr2b-pg-key-ec6b112de1\t工作台操作员\n2026/11/4 13:10:12\t移除\tr2b-bad-key-6df9bd2385\t工作台操作员\n2026/11/4 13:10:11\t失效\tr2b-bad-key-6df9bd2385\t工作台操作员\n2026/11/4 13:10:11\t移除\tr2b-pg-key-6df9bd2385\t工作台操作员\n2026/11/4 13:10:11\t失效\tr2b-pg-key-6df9bd2385\t工作台操作员\n2026/11/4 13:09:55\t保存\tr2b-bad-key-6df9bd2385\t工作台操作员\n2026/11/4 13:09:54\t保存\tr2b-pg-key-6df9bd2385\t工作台操作员\n2026/11/1 23:10:34\t保存\t—\t工作台操作员\n2026/11/1 23:10:23\t保存\t—\t工作台操作员\n2026/10/18 09:29:17\t保存\t—\t工作台操作员\n2026/10/18 08:45:37\t发布\t—\t工作台操作员\n2026/10/18 08:45:37\t保存\t—\t工作台操作员\n2026/10/17 19:20:10\t官方插件同步\tagentTeams\t工作台操作员\n2026/10/17 19:16:51\t保存\tmcp\t工作台操作员\n2026/10/17 19:10:59\t官方插件同步\tmcp\t工作台操作员\n2026/10/17 19:10:33\t官方插件同步\tmcp\t工作台操作员\n2026/10/17 19:06:08\t官方插件同步\tmcp\t工作台操作员\n2026/10/16 08:36:50\t保存\t223313eb-0f67-4b9e-88eb-ba07e6eee14c\t工作台操作员\n2026/10/15 21:30:01\tmigration-ai-register\tAI资源\t工作台操作员\n2026/10/15 14:03:05\t发布\t—\t工作台操作员\n2026/10/15 13:54:09\t保存\tagentTeams\t工作台操作员\n2026/10/15 13:53:58\t保存\tsubagents\t工作台操作员\n2026/10/15 13:53:45\t保存\tmcp\t工作台操作员\n2026/10/15 13:52:03\t保存\tagentTeams\t工作台操作员\n2026/10/15 11:42:31\t初始化\t工作台操作员\t工作台操作员"
+  },
+  "dataObjects": {
+    "text": "数据目录\n数据接入\n业务对象\n待处理\n数据运算\n运行记录\n数据服务\n添加数据\n\n数据中心 / 业务对象\n\n业务对象\n\n按已发布本体版本查看业务对象与关系，追溯每项记录来自哪份数据；字段与历史数据均遵守当前权限。\n\n重新读取\n\n本体权威存储 · 已就绪\n\n已发布本体版本\nlocal-ontology · 22\nlocal-ontology · 23.1 · 当前生效\n本地初始化验收_20261026 · 1\n对象关系\n每页\n10\n20\n50\n全部类型\npartner\nwork-item\nresource\nobject-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f\nobject-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef\nobject-create-ab7ec79e-7617-49c6-ae2e-b692230399d0\nobject-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88\nobject-excel-demo-device-1015\nobject-excel-demo-workshop-1015\nobject-poc-material\nobject-poc-finished-product\nobject-poc-bom\nobject-poc-equipment\nobject-poc-warehouse\nobject-poc-storage-bin\nobject-poc-routing\nobject-poc-routing-step\nobject-poc-supplier\nobject-poc-mps-header\nobject-poc-mps-plan-line\nobject-poc-plan-change\nobject-poc-production-order\nobject-poc-production-task\nobject-poc-task-detail\nobject-poc-purchase-order\nobject-poc-purchase-order-line\nobject-poc-arrival-order\nobject-poc-arrival-order-line\nobject-poc-inbound-order\nobject-poc-inbound-order-line\nobject-poc-inventory\nobject-poc-shipment-detail\nobject-poc-mrp-run-result\nobject-2e18def6-79d7-4457-891b-c91e379fd1f8\n搜索全部已发布记录\n搜索\n\n数据修订 20 · 授权修订 36\n\n当前条件下没有可读取的对象。\n\n上一页\n第 1 / 1 页 · 共 0 项\n下一页\n路径查询\n\n在已发布本体版本内查找两个业务对象之间的路径。服务端按当前权限逐节点核验，只返回完整可读路径；当前接口不按关系类型或方向过滤。\n\n起点对象\n终点对象\n最大深度\n1 跳\n2 跳\n3 跳\n4 跳\n最多路径\n5 条\n10 条\n20 条\n查询路径\n平台记录\n\n按当前本体版本创建或更新业务对象。写入只经语义内核命令路径，带并发修订核对与字段级授权；提交后以服务端读回为准。\n\n对象类型\npartner · 业务伙伴\nwork-item · 业务事项\nresource · 业务资源\nobject-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f · 演示设备 5fbd5a56\nobject-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef · 演示设备 9c30255e\nobject-create-ab7ec79e-7617-49c6-ae2e-b692230399d0 · 演示设备 6e899ccb\nobject-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88 · 演示设备 ed14793c\nobject-excel-demo-device-1015 · Excel演示设备1015\nobject-excel-demo-workshop-1015 · Excel演示车间1015\nobject-poc-material · 物料\nobject-poc-finished-product · 产成品\nobject-poc-bom · BOM\nobject-poc-equipment · 设备信息\nobject-poc-warehouse · 仓库\nobject-poc-storage-bin · 货位\nobject-poc-routing · 工艺路线主体\nobject-poc-routing-step · 工艺路线明细\nobject-poc-supplier · 供应商\nobject-poc-mps-header · MPS主体\nobject-poc-mps-plan-line · MPS计划明细行\nobject-poc-plan-change · 计划变更单\nobject-poc-production-order · 生产工单\nobject-poc-production-task · 生产任务单\nobject-poc-task-detail · 生产任务明细\nobject-poc-purchase-order · 采购订单主体\nobject-poc-purchase-order-line · 采购订单明细\nobject-poc-arrival-order · 到货单主体\nobject-poc-arrival-order-line · 到货单明细\nobject-poc-inbound-order · 入库单主体\nobject-poc-inbound-order-line · 入库单明细\nobject-poc-inventory · 库存情况\nobject-poc-shipment-detail · 发运详情\nobject-poc-mrp-run-result · MRP运行结果\nobject-2e18def6-79d7-4457-891b-c91e379fd1f8 · ZZ-VERIFY-验证对象\n对象 ID\n读取记录\n读取历史\n\n活动模型 local-ontology · 23.1 · 提交修订 0\n\n创建记录\n\n更新会替换整条记录：未填写的非必填字段将从新修订中移除。\n\n名称\n· partner-name · string · 必填\n业务状态\n· partner-status · enum · 必填\n业务数量\n· partner-quantity · number\n创建记录\n\n提交后在这里显示内核回执、读回值与重放状态。\n\n历史修订\n\n读取历史后在这里按修订查看字段值。\n\n删除\n\n内核暂不支持删除平台记录：语义内核命令集尚无删除语义。删除入口保留用于明确说明该边界，不会伪造删除或直接修改存储。\n\n尝试删除（将明确拒绝）"
+  }
+}

@@ -1,0 +1,735 @@
+{
+  "startedAt": "2026-11-25T16:57:17.904Z",
+  "probes": [
+    {
+      "tag": "assets.list",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/assets?page=1&pageSize=5",
+      "ms": 94,
+      "status": 409,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}",
+      "json": {
+        "code": "ACCOUNT_CHANGED",
+        "message": "账号已切换，请重新加载个人工作台。"
+      },
+      "bytes": 56
+    },
+    {
+      "tag": "assets.pageSize.max",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/assets?page=1&pageSize=1000",
+      "ms": 124,
+      "status": 409,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}",
+      "json": {
+        "code": "ACCOUNT_CHANGED",
+        "message": "账号已切换，请重新加载个人工作台。"
+      },
+      "bytes": 56
+    },
+    {
+      "tag": "assets.page.zero",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/assets?page=0&pageSize=5",
+      "ms": 175,
+      "status": 409,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}",
+      "json": {
+        "code": "ACCOUNT_CHANGED",
+        "message": "账号已切换，请重新加载个人工作台。"
+      },
+      "bytes": 56
+    },
+    {
+      "tag": "assets.page.negative",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/assets?page=-1&pageSize=5",
+      "ms": 241,
+      "status": 409,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}",
+      "json": {
+        "code": "ACCOUNT_CHANGED",
+        "message": "账号已切换，请重新加载个人工作台。"
+      },
+      "bytes": 56
+    },
+    {
+      "tag": "assets.pageSize.junk",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/assets?page=1&pageSize=abc",
+      "ms": 291,
+      "status": 409,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}",
+      "json": {
+        "code": "ACCOUNT_CHANGED",
+        "message": "账号已切换，请重新加载个人工作台。"
+      },
+      "bytes": 56
+    },
+    {
+      "tag": "asset.unknown",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/assets/does-not-exist",
+      "ms": 161,
+      "status": 409,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}",
+      "json": {
+        "code": "ACCOUNT_CHANGED",
+        "message": "账号已切换，请重新加载个人工作台。"
+      },
+      "bytes": 56
+    },
+    {
+      "tag": "integration.connectors",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/integration/connectors",
+      "ms": 205,
+      "status": 409,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}",
+      "json": {
+        "code": "ACCOUNT_CHANGED",
+        "message": "账号已切换，请重新加载个人工作台。"
+      },
+      "bytes": 56
+    },
+    {
+      "tag": "integration.sources",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/integration/sources",
+      "ms": 221,
+      "status": 409,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}",
+      "json": {
+        "code": "ACCOUNT_CHANGED",
+        "message": "账号已切换，请重新加载个人工作台。"
+      },
+      "bytes": 56
+    },
+    {
+      "tag": "integration.datasets",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/integration/datasets",
+      "ms": 229,
+      "status": 409,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}",
+      "json": {
+        "code": "ACCOUNT_CHANGED",
+        "message": "账号已切换，请重新加载个人工作台。"
+      },
+      "bytes": 56
+    },
+    {
+      "tag": "integration.schedules",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/integration/schedules",
+      "ms": 250,
+      "status": 409,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}",
+      "json": {
+        "code": "ACCOUNT_CHANGED",
+        "message": "账号已切换，请重新加载个人工作台。"
+      },
+      "bytes": 56
+    },
+    {
+      "tag": "integration.runs",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/integration/runs?limit=5",
+      "ms": 229,
+      "status": 409,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}",
+      "json": {
+        "code": "ACCOUNT_CHANGED",
+        "message": "账号已切换，请重新加载个人工作台。"
+      },
+      "bytes": 56
+    },
+    {
+      "tag": "integration.runs.limit999",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/integration/runs?limit=999",
+      "ms": 933,
+      "status": 409,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}",
+      "json": {
+        "code": "ACCOUNT_CHANGED",
+        "message": "账号已切换，请重新加载个人工作台。"
+      },
+      "bytes": 56
+    },
+    {
+      "tag": "integration.events",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/integration/events?limit=5",
+      "ms": 313,
+      "status": 409,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}",
+      "json": {
+        "code": "ACCOUNT_CHANGED",
+        "message": "账号已切换，请重新加载个人工作台。"
+      },
+      "bytes": 56
+    },
+    {
+      "tag": "governance",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/governance?page=1&pageSize=5",
+      "ms": 340,
+      "status": 409,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}",
+      "json": {
+        "code": "ACCOUNT_CHANGED",
+        "message": "账号已切换，请重新加载个人工作台。"
+      },
+      "bytes": 56
+    },
+    {
+      "tag": "operations",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/operations?limit=10",
+      "ms": 438,
+      "status": 409,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}",
+      "json": {
+        "code": "ACCOUNT_CHANGED",
+        "message": "账号已切换，请重新加载个人工作台。"
+      },
+      "bytes": 56
+    },
+    {
+      "tag": "compute.definitions",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/compute/definitions",
+      "ms": 422,
+      "status": 409,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}",
+      "json": {
+        "code": "ACCOUNT_CHANGED",
+        "message": "账号已切换，请重新加载个人工作台。"
+      },
+      "bytes": 56
+    },
+    {
+      "tag": "compute.runs",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/compute/runs?limit=5",
+      "ms": 999,
+      "status": 409,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}",
+      "json": {
+        "code": "ACCOUNT_CHANGED",
+        "message": "账号已切换，请重新加载个人工作台。"
+      },
+      "bytes": 56
+    },
+    {
+      "tag": "services.list",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/services",
+      "ms": 486,
+      "status": 409,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}",
+      "json": {
+        "code": "ACCOUNT_CHANGED",
+        "message": "账号已切换，请重新加载个人工作台。"
+      },
+      "bytes": 56
+    },
+    {
+      "tag": "service.unknown",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/services/does-not-exist",
+      "ms": 665,
+      "status": 409,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}",
+      "json": {
+        "code": "ACCOUNT_CHANGED",
+        "message": "账号已切换，请重新加载个人工作台。"
+      },
+      "bytes": 56
+    },
+    {
+      "tag": "metrics",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/metrics",
+      "ms": 5018,
+      "status": 503,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"PERSONAL_RUNTIME_UNAVAILABLE\",\"message\":\"当前个人工作台请求无法完成，请重试。\"}",
+      "json": {
+        "code": "PERSONAL_RUNTIME_UNAVAILABLE",
+        "message": "当前个人工作台请求无法完成，请重试。"
+      },
+      "bytes": 70
+    },
+    {
+      "tag": "serviceCalls",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/service-calls?limit=20",
+      "ms": 1401,
+      "status": 409,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}",
+      "json": {
+        "code": "ACCOUNT_CHANGED",
+        "message": "账号已切换，请重新加载个人工作台。"
+      },
+      "bytes": 56
+    },
+    {
+      "tag": "metadata.log",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/metadata-changes/log?limit=5",
+      "ms": 5005,
+      "status": 503,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"PERSONAL_RUNTIME_UNAVAILABLE\",\"message\":\"当前个人工作台请求无法完成，请重试。\"}",
+      "json": {
+        "code": "PERSONAL_RUNTIME_UNAVAILABLE",
+        "message": "当前个人工作台请求无法完成，请重试。"
+      },
+      "bytes": 70
+    },
+    {
+      "tag": "metadata.projects",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/metadata-changes/projects",
+      "ms": 2604,
+      "status": 409,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}",
+      "json": {
+        "code": "ACCOUNT_CHANGED",
+        "message": "账号已切换，请重新加载个人工作台。"
+      },
+      "bytes": 56
+    },
+    {
+      "tag": "notifications",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/notifications?limit=10",
+      "ms": 313,
+      "status": 409,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}",
+      "json": {
+        "code": "ACCOUNT_CHANGED",
+        "message": "账号已切换，请重新加载个人工作台。"
+      },
+      "bytes": 56
+    },
+    {
+      "tag": "semantic.status",
+      "method": "GET",
+      "path": "/metaontoos-platform/semantic-data-api/status",
+      "ms": 5017,
+      "status": 503,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"PERSONAL_RUNTIME_UNAVAILABLE\",\"message\":\"当前个人工作台请求无法完成，请重试。\"}",
+      "json": {
+        "code": "PERSONAL_RUNTIME_UNAVAILABLE",
+        "message": "当前个人工作台请求无法完成，请重试。"
+      },
+      "bytes": 70
+    },
+    {
+      "tag": "semantic.catalog",
+      "method": "GET",
+      "path": "/metaontoos-platform/semantic-data-api/catalog",
+      "ms": 5011,
+      "status": 503,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"PERSONAL_RUNTIME_UNAVAILABLE\",\"message\":\"当前个人工作台请求无法完成，请重试。\"}",
+      "json": {
+        "code": "PERSONAL_RUNTIME_UNAVAILABLE",
+        "message": "当前个人工作台请求无法完成，请重试。"
+      },
+      "bytes": 70
+    },
+    {
+      "tag": "application.capability.invalidTarget",
+      "method": "POST",
+      "path": "/metaontoos-platform/application-api/capability",
+      "ms": 5008,
+      "status": 503,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"PERSONAL_RUNTIME_UNAVAILABLE\",\"message\":\"当前个人工作台请求无法完成，请重试。\"}",
+      "json": {
+        "code": "PERSONAL_RUNTIME_UNAVAILABLE",
+        "message": "当前个人工作台请求无法完成，请重试。"
+      },
+      "bytes": 70
+    },
+    {
+      "tag": "application.proposals.list",
+      "method": "POST",
+      "path": "/metaontoos-platform/application-api/proposals/list",
+      "ms": 5010,
+      "status": 503,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"PERSONAL_RUNTIME_UNAVAILABLE\",\"message\":\"当前个人工作台请求无法完成，请重试。\"}",
+      "json": {
+        "code": "PERSONAL_RUNTIME_UNAVAILABLE",
+        "message": "当前个人工作台请求无法完成，请重试。"
+      },
+      "bytes": 70
+    },
+    {
+      "tag": "application.proposals.list.badLimit",
+      "method": "POST",
+      "path": "/metaontoos-platform/application-api/proposals/list",
+      "ms": 5019,
+      "status": 503,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"PERSONAL_RUNTIME_UNAVAILABLE\",\"message\":\"当前个人工作台请求无法完成，请重试。\"}",
+      "json": {
+        "code": "PERSONAL_RUNTIME_UNAVAILABLE",
+        "message": "当前个人工作台请求无法完成，请重试。"
+      },
+      "bytes": 70
+    },
+    {
+      "tag": "application.proposals.create.badBody",
+      "method": "POST",
+      "path": "/metaontoos-platform/application-api/proposals",
+      "ms": 1458,
+      "status": 409,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}",
+      "json": {
+        "code": "ACCOUNT_CHANGED",
+        "message": "账号已切换，请重新加载个人工作台。"
+      },
+      "bytes": 56
+    },
+    {
+      "tag": "application.proposal.unknown",
+      "method": "GET",
+      "path": "/metaontoos-platform/application-api/proposals/00000000-0000-4000-8000-000000000000",
+      "ms": 239,
+      "status": 409,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}",
+      "json": {
+        "code": "ACCOUNT_CHANGED",
+        "message": "账号已切换，请重新加载个人工作台。"
+      },
+      "bytes": 56
+    },
+    {
+      "tag": "application.proposals.list.afterBad",
+      "method": "POST",
+      "path": "/metaontoos-platform/application-api/proposals/list",
+      "ms": 157,
+      "status": 409,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}",
+      "json": {
+        "code": "ACCOUNT_CHANGED",
+        "message": "账号已切换，请重新加载个人工作台。"
+      },
+      "bytes": 56
+    },
+    {
+      "tag": "ai.employees",
+      "method": "GET",
+      "path": "/metaontoos-platform/ai-api/employees",
+      "ms": 97,
+      "status": 409,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}",
+      "json": {
+        "code": "ACCOUNT_CHANGED",
+        "message": "账号已切换，请重新加载个人工作台。"
+      },
+      "bytes": 56
+    },
+    {
+      "tag": "ai.resources",
+      "method": "GET",
+      "path": "/metaontoos-platform/ai-api/resources",
+      "ms": 196,
+      "status": 409,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}",
+      "json": {
+        "code": "ACCOUNT_CHANGED",
+        "message": "账号已切换，请重新加载个人工作台。"
+      },
+      "bytes": 56
+    },
+    {
+      "tag": "ai.runs",
+      "method": "GET",
+      "path": "/metaontoos-platform/ai-api/runs?limit=20",
+      "ms": 274,
+      "status": 409,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}",
+      "json": {
+        "code": "ACCOUNT_CHANGED",
+        "message": "账号已切换，请重新加载个人工作台。"
+      },
+      "bytes": 56
+    },
+    {
+      "tag": "ai.modelCredentials",
+      "method": "GET",
+      "path": "/metaontoos-platform/ai-api/model-credentials",
+      "ms": 167,
+      "status": 409,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}",
+      "json": {
+        "code": "ACCOUNT_CHANGED",
+        "message": "账号已切换，请重新加载个人工作台。"
+      },
+      "bytes": 56
+    },
+    {
+      "tag": "knowledge.documents",
+      "method": "GET",
+      "path": "/metaontoos-platform/knowledge-api/documents?page=1&pageSize=20",
+      "ms": 321,
+      "status": 409,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}",
+      "json": {
+        "code": "ACCOUNT_CHANGED",
+        "message": "账号已切换，请重新加载个人工作台。"
+      },
+      "bytes": 56
+    },
+    {
+      "tag": "knowledge.documents.page2",
+      "method": "GET",
+      "path": "/metaontoos-platform/knowledge-api/documents?page=2&pageSize=2",
+      "ms": 336,
+      "status": 409,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}",
+      "json": {
+        "code": "ACCOUNT_CHANGED",
+        "message": "账号已切换，请重新加载个人工作台。"
+      },
+      "bytes": 56
+    },
+    {
+      "tag": "knowledge.search",
+      "method": "POST",
+      "path": "/metaontoos-platform/knowledge-api/search",
+      "ms": 300,
+      "status": 409,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}",
+      "json": {
+        "code": "ACCOUNT_CHANGED",
+        "message": "账号已切换，请重新加载个人工作台。"
+      },
+      "bytes": 56
+    },
+    {
+      "tag": "knowledge.similar",
+      "method": "POST",
+      "path": "/metaontoos-platform/knowledge-api/similar",
+      "ms": 265,
+      "status": 409,
+      "headers": {
+        "apiVersion": null,
+        "retryAfter": null,
+        "contentType": "application/json; charset=utf-8"
+      },
+      "text": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}",
+      "json": {
+        "code": "ACCOUNT_CHANGED",
+        "message": "账号已切换，请重新加载个人工作台。"
+      },
+      "bytes": 56
+    }
+  ],
+  "ui": [],
+  "semanticSummary": {
+    "models": []
+  },
+  "knowledgeSummary": {
+    "count": 0,
+    "replacementTitles": [],
+    "docs": []
+  },
+  "dataCenterSummary": {}
+}

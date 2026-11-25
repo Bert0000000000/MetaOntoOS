@@ -1,0 +1,37 @@
+{
+  "kernel": {
+    "status": 200,
+    "text": "{\"engine\":\"neo4j\",\"authorizationRevision\":\"36\",\"dataRevision\":\"20\",\"items\":[{\"modelId\":\"local-ontology\",\"version\":\"22\",\"digest\":\"d4c5652b82eb828616f3dcb303b8dd8472626086675442b9cd40c8a92156ba9f\",\"revision\":23,\"status\":\"published\",\"active\":false,\"activeInModel\":false,\"workspaceActive\":false},{\"modelI",
+    "ms": 4051
+  },
+  "semanticCatalog": {
+    "status": 200,
+    "text": "{\"engine\":\"neo4j\",\"dataRevision\":\"20\",\"authorizationRevision\":\"36\",\"models\":[{\"model\":{\"modelId\":\"local-ontology\",\"version\":\"22\",\"digest\":\"d4c5652b82eb828616f3dcb303b8dd8472626086675442b9cd40c8a92156ba9f\"},\"active\":false,\"activeInModel\":false,\"workspaceActive\":false,\"objectTypes\":[{\"id\":\"partner\",\"p",
+    "ms": 2890
+  },
+  "writeSemanticData": {
+    "status": 404,
+    "text": "{\"message\":\"数据接口不存在。\"}",
+    "ms": 1211
+  },
+  "writeSemantic": {
+    "status": 405,
+    "text": "{\"message\":\"此接口不支持该操作。\"}",
+    "ms": 1617
+  },
+  "kernelCommand": {
+    "status": 400,
+    "text": "{\"message\":\"本体数据接口路径无效。\"}",
+    "ms": 961
+  },
+  "employees": {
+    "status": 404,
+    "text": "{\"message\":\"本体接口不存在。\"}",
+    "ms": 994
+  },
+  "semanticStatus": {
+    "status": 200,
+    "text": "{\"engine\":\"neo4j\",\"state\":\"ready\"}",
+    "ms": 4479
+  }
+}

@@ -1,0 +1,141 @@
+﻿✖ policy shares the active host Loader scope when two physical dsh installations coexist (591.4182ms)
+✖ selected native Team bundle and managed presets create real Agents without duplicate team policy or tools (200.9525ms)
+✖ file restrictions target new actual Agents while retaining preset reads and old generation writes (29.9758ms)
+✔ Shell off masks inherited optional terminals per preset generation, including late tools and local execution (37.3738ms)
+✔ background off rejects optional terminal background sends while preserving foreground and older Agents (26.3785ms)
+✔ monotonic guard denies new local writes, late MCP tools and editor mutations after an allow listener (24.7639ms)
+✖ official Team plugin installs once per eligible new Agent without startup scans of old or unrelated Agents (39.4022ms)
+✔ restored flags affect a new generation, keep old guards, and expose detached exact-version evidence (23.062ms)
+✖ PTC Agents hide inherited write and MCP schemas while preserving their run_code transport (23.4146ms)
+✔ ineligible and disabled Teams reject inherited Team-only tools while preserving allowed direct controls (21.8636ms)
+✔ disabled direct delegation hides inherited controls and rejects later local registration (21.7197ms)
+✔ disabled Teams need no TeamService for active policy, write filtering or dynamic MCP guards (19.3387ms)
+✔ eligible enabled Teams fail visibly when the official Team manager is absent (15.5658ms)
+✔ late inherited write and MCP tools become hidden only for denied Agents and stay hidden after re-registration (35.1357ms)
+✖ blank Agent Team preset rebind removes only its Team tools and supports rapid return without duplicates (25.1511ms)
+✔ switching Team to direct controls denies stale Team methods until their Agent-owned layer is gone (24.2023ms)
+✖ Team generation selection works in either listener registration order and keeps the other generation Agent intact (35.1448ms)
+✔ blank Agent generation rebind moves off to on to off policies without altering an older peer (25.4778ms)
+✔ official client discovery omits the standalone host-only policy package (4.1507ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 12
+ℹ fail 7
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1863.9686
+
+✖ failing tests:
+
+test at test\dsh-feature-policy.test.mjs:103:1
+✖ policy shares the active host Loader scope when two physical dsh installations coexist (591.4182ms)
+  Error: invalid plugin, expect function or object with an "apply" method, received undefined
+      at Proxy.plugin (file:///D:/Hermes/Workspace/10_Projects/MetaPlatform-Ontology/integrations/dsh-workbench/node_modules/@deepseek-ai/cordis/lib/index.js:1843:24)
+      at fixture (file:///D:/Hermes/Workspace/10_Projects/MetaPlatform-Ontology/integrations/dsh-workbench/test/dsh-feature-policy.test.mjs:59:13)
+      at async TestContext.<anonymous> (file:///D:/Hermes/Workspace/10_Projects/MetaPlatform-Ontology/integrations/dsh-workbench/test/dsh-feature-policy.test.mjs:115:13)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at test\dsh-feature-policy.test.mjs:129:1
+✖ selected native Team bundle and managed presets create real Agents without duplicate team policy or tools (200.9525ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file:///D:/Hermes/Workspace/10_Projects/MetaPlatform-Ontology/integrations/dsh-workbench/test/dsh-feature-policy.test.mjs:145:12)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\dsh-feature-policy.test.mjs:153:1
+✖ file restrictions target new actual Agents while retaining preset reads and old generation writes (29.9758ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   'interrupt_agent',
+  +   'list_agents',
+      'read',
+      'read_image',
+  +   'send_message',
+  +   'wait_agent'
+    ]
+  
+      at TestContext.<anonymous> (file:///D:/Hermes/Workspace/10_Projects/MetaPlatform-Ontology/integrations/dsh-workbench/test/dsh-feature-policy.test.mjs:167:10)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'interrupt_agent', 'list_agents', 'read', 'read_image', 'send_message', 'wait_agent' ],
+    expected: [ 'read', 'read_image' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test\dsh-feature-policy.test.mjs:231:1
+✖ official Team plugin installs once per eligible new Agent without startup scans of old or unrelated Agents (39.4022ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file:///D:/Hermes/Workspace/10_Projects/MetaPlatform-Ontology/integrations/dsh-workbench/test/dsh-feature-policy.test.mjs:250:12)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\dsh-feature-policy.test.mjs:281:1
+✖ PTC Agents hide inherited write and MCP schemas while preserving their run_code transport (23.4146ms)
+  TypeError: ctx.tools.presentAs is not a function
+      at Object.apply [as callback] (file:///D:/Hermes/Workspace/10_Projects/MetaPlatform-Ontology/integrations/dsh-workbench/test/dsh-feature-policy.test.mjs:284:74)
+      at Fiber.execute (file:///D:/Hermes/Workspace/10_Projects/MetaPlatform-Ontology/integrations/dsh-workbench/.local/node_modules/@deepseek-ai/cordis/lib/index.js:388:28)
+      at file:///D:/Hermes/Workspace/10_Projects/MetaPlatform-Ontology/integrations/dsh-workbench/.local/node_modules/@deepseek-ai/cordis/lib/index.js:460:34
+      at TestContext.<anonymous> (file:///D:/Hermes/Workspace/10_Projects/MetaPlatform-Ontology/integrations/dsh-workbench/test/dsh-feature-policy.test.mjs:284:20)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at test\dsh-feature-policy.test.mjs:364:1
+✖ blank Agent Team preset rebind removes only its Team tools and supports rapid return without duplicates (25.1511ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file:///D:/Hermes/Workspace/10_Projects/MetaPlatform-Ontology/integrations/dsh-workbench/test/dsh-feature-policy.test.mjs:370:10)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\dsh-feature-policy.test.mjs:414:1
+✖ Team generation selection works in either listener registration order and keeps the other generation Agent intact (35.1448ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file:///D:/Hermes/Workspace/10_Projects/MetaPlatform-Ontology/integrations/dsh-workbench/test/dsh-feature-policy.test.mjs:424:12)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

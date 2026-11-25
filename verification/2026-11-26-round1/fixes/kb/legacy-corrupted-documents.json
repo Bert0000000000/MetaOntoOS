@@ -1,0 +1,207 @@
+{
+  "capturedAt": "2026-11-25T17:44:35.076Z",
+  "documents": [
+    {
+      "workspace_id": "local-ontology",
+      "id": "76681fc4-c963-4f3a-bd98-3e2fe549cbb1",
+      "source_kind": "manual",
+      "source_ref": "�ɹ������ƶ�",
+      "title": "�ɹ������ƶ�",
+      "content_hash": "3cc57ef76ac497bc1475212e09f8840c8af389797379383f063afd94bdbcf5a8",
+      "created_at": "2026-11-02T14:53:24.220Z"
+    },
+    {
+      "workspace_id": "local-ontology",
+      "id": "55afa16a-529c-4cae-934b-ba8c806b92a7",
+      "source_kind": "manual",
+      "source_ref": "�豸ά��˵��",
+      "title": "�豸ά��˵��",
+      "content_hash": "4adef7a328a1bcea9d4ce42493682a0436cc2ff377e83bdd5bb0ea07ca438615",
+      "created_at": "2026-11-02T14:53:24.439Z"
+    },
+    {
+      "workspace_id": "local-ontology",
+      "id": "0e4bac89-cab8-4e12-a69b-ddfa0a5cdd5b",
+      "source_kind": "manual",
+      "source_ref": "��Ӧ��׼����ɹ��Ϲ�����취",
+      "title": "��Ӧ��׼����ɹ��Ϲ�����취",
+      "content_hash": "06412b3767066e0324303c5d481f46b60d732cf96de4cdd8275cc0d180103b51",
+      "created_at": "2026-11-02T15:37:14.746Z"
+    }
+  ],
+  "chunks": [
+    {
+      "workspace_id": "local-ontology",
+      "id": "86d74ff0-4220-4653-b907-b23f5542a1e6",
+      "document_id": "76681fc4-c963-4f3a-bd98-3e2fe549cbb1",
+      "ordinal": 0,
+      "text": "�ɹ�������뾭�����Ÿ�����������",
+      "chunking_version": "paragraph-800-v1",
+      "created_at": "2026-11-02T14:53:24.220Z"
+    },
+    {
+      "workspace_id": "local-ontology",
+      "id": "36a161ab-56af-4fd7-88a6-137f4ca2837d",
+      "document_id": "76681fc4-c963-4f3a-bd98-3e2fe549cbb1",
+      "ordinal": 1,
+      "text": "���ʽ�������Ԫ�Ĳɹ���Ҫ���񸴺����ܾ�����׼��",
+      "chunking_version": "paragraph-800-v1",
+      "created_at": "2026-11-02T14:53:24.220Z"
+    },
+    {
+      "workspace_id": "local-ontology",
+      "id": "2f1fa0e8-f5bc-4732-8164-fd61fa0559be",
+      "document_id": "76681fc4-c963-4f3a-bd98-3e2fe549cbb1",
+      "ordinal": 2,
+      "text": "��Ӧ��׼��ÿ�긴��һ�Σ������������¼��",
+      "chunking_version": "paragraph-800-v1",
+      "created_at": "2026-11-02T14:53:24.220Z"
+    },
+    {
+      "workspace_id": "local-ontology",
+      "id": "916c9ada-5112-45f2-8f3c-b1da0a716fc9",
+      "document_id": "55afa16a-529c-4cae-934b-ba8c806b92a7",
+      "ordinal": 0,
+      "text": "�豸̨��ÿ�º˶�һ�Ρ�",
+      "chunking_version": "paragraph-800-v1",
+      "created_at": "2026-11-02T14:53:24.439Z"
+    },
+    {
+      "workspace_id": "local-ontology",
+      "id": "c7b61876-d86f-4e8e-92d8-650fc9777702",
+      "document_id": "55afa16a-529c-4cae-934b-ba8c806b92a7",
+      "ordinal": 1,
+      "text": "�ؼ��豸ÿ���Ƚ���Ԥ����ά��������¼ͣ��ʱ�䡣",
+      "chunking_version": "paragraph-800-v1",
+      "created_at": "2026-11-02T14:53:24.439Z"
+    },
+    {
+      "workspace_id": "local-ontology",
+      "id": "892fdad0-e989-411d-8a76-0f07fd1ea379",
+      "document_id": "55afa16a-529c-4cae-934b-ba8c806b92a7",
+      "ordinal": 2,
+      "text": "���������ڰ�ȫ���ʱ�����ɹ����롣",
+      "chunking_version": "paragraph-800-v1",
+      "created_at": "2026-11-02T14:53:24.439Z"
+    },
+    {
+      "workspace_id": "local-ontology",
+      "id": "75bb51ba-17a1-4d0f-aa85-e50debe9c6f8",
+      "document_id": "0e4bac89-cab8-4e12-a69b-ddfa0a5cdd5b",
+      "ordinal": 0,
+      "text": "��Ӧ��׼������������������ֳ�������",
+      "chunking_version": "paragraph-800-v1",
+      "created_at": "2026-11-02T15:37:14.746Z"
+    },
+    {
+      "workspace_id": "local-ontology",
+      "id": "26a97259-deca-463b-b00a-6e8deee87766",
+      "document_id": "0e4bac89-cab8-4e12-a69b-ddfa0a5cdd5b",
+      "ordinal": 1,
+      "text": "���ʲɹ�����ʮ��Ԫ��Ҫ�ɹ�ίԱ���������������ȼۼ�¼��",
+      "chunking_version": "paragraph-800-v1",
+      "created_at": "2026-11-02T15:37:14.746Z"
+    },
+    {
+      "workspace_id": "local-ontology",
+      "id": "991bf42a-1dc0-4176-9429-04d5bb73307f",
+      "document_id": "0e4bac89-cab8-4e12-a69b-ddfa0a5cdd5b",
+      "ordinal": 2,
+      "text": "��Ӧ��ÿ�긴��һ�Σ��������β��ϸ�Ĺ�Ӧ��Ӧ��ͣ������",
+      "chunking_version": "paragraph-800-v1",
+      "created_at": "2026-11-02T15:37:14.746Z"
+    }
+  ],
+  "citations": [
+    {
+      "workspace_id": "local-ontology",
+      "id": "731c88d4-f997-4b2b-a93f-1f74d7d9a475",
+      "chunk_id": "86d74ff0-4220-4653-b907-b23f5542a1e6",
+      "document_id": "76681fc4-c963-4f3a-bd98-3e2fe549cbb1",
+      "quote": "�ɹ�������뾭�����Ÿ�����������",
+      "start_offset": 0,
+      "end_offset": 27,
+      "created_at": "2026-11-02T14:53:24.220Z"
+    },
+    {
+      "workspace_id": "local-ontology",
+      "id": "d84198c0-737f-4b96-8a1b-9e54ca023dd7",
+      "chunk_id": "36a161ab-56af-4fd7-88a6-137f4ca2837d",
+      "document_id": "76681fc4-c963-4f3a-bd98-3e2fe549cbb1",
+      "quote": "���ʽ�������Ԫ�Ĳɹ���Ҫ���񸴺����ܾ�����׼��",
+      "start_offset": 29,
+      "end_offset": 67,
+      "created_at": "2026-11-02T14:53:24.220Z"
+    },
+    {
+      "workspace_id": "local-ontology",
+      "id": "05fa7048-d274-40ae-ae10-a0c0cf1ee246",
+      "chunk_id": "2f1fa0e8-f5bc-4732-8164-fd61fa0559be",
+      "document_id": "76681fc4-c963-4f3a-bd98-3e2fe549cbb1",
+      "quote": "��Ӧ��׼��ÿ�긴��һ�Σ������������¼��",
+      "start_offset": 69,
+      "end_offset": 100,
+      "created_at": "2026-11-02T14:53:24.220Z"
+    },
+    {
+      "workspace_id": "local-ontology",
+      "id": "a339f372-82ab-4b07-895f-f2eeceea5493",
+      "chunk_id": "916c9ada-5112-45f2-8f3c-b1da0a716fc9",
+      "document_id": "55afa16a-529c-4cae-934b-ba8c806b92a7",
+      "quote": "�豸̨��ÿ�º˶�һ�Ρ�",
+      "start_offset": 0,
+      "end_offset": 14,
+      "created_at": "2026-11-02T14:53:24.439Z"
+    },
+    {
+      "workspace_id": "local-ontology",
+      "id": "f5211133-0042-4dea-bf42-45cb0aad5eaf",
+      "chunk_id": "c7b61876-d86f-4e8e-92d8-650fc9777702",
+      "document_id": "55afa16a-529c-4cae-934b-ba8c806b92a7",
+      "quote": "�ؼ��豸ÿ���Ƚ���Ԥ����ά��������¼ͣ��ʱ�䡣",
+      "start_offset": 16,
+      "end_offset": 50,
+      "created_at": "2026-11-02T14:53:24.439Z"
+    },
+    {
+      "workspace_id": "local-ontology",
+      "id": "807a402a-0dc3-4f8d-990f-92f4ad5cce58",
+      "chunk_id": "892fdad0-e989-411d-8a76-0f07fd1ea379",
+      "document_id": "55afa16a-529c-4cae-934b-ba8c806b92a7",
+      "quote": "���������ڰ�ȫ���ʱ�����ɹ����롣",
+      "start_offset": 52,
+      "end_offset": 79,
+      "created_at": "2026-11-02T14:53:24.439Z"
+    },
+    {
+      "workspace_id": "local-ontology",
+      "id": "301e1c4b-aec5-4745-8ea8-6187cff05a29",
+      "chunk_id": "75bb51ba-17a1-4d0f-aa85-e50debe9c6f8",
+      "document_id": "0e4bac89-cab8-4e12-a69b-ddfa0a5cdd5b",
+      "quote": "��Ӧ��׼������������������ֳ�������",
+      "start_offset": 0,
+      "end_offset": 32,
+      "created_at": "2026-11-02T15:37:14.746Z"
+    },
+    {
+      "workspace_id": "local-ontology",
+      "id": "2c684a97-c54a-473b-9a93-1e0fbdcfcd06",
+      "chunk_id": "26a97259-deca-463b-b00a-6e8deee87766",
+      "document_id": "0e4bac89-cab8-4e12-a69b-ddfa0a5cdd5b",
+      "quote": "���ʲɹ�����ʮ��Ԫ��Ҫ�ɹ�ίԱ���������������ȼۼ�¼��",
+      "start_offset": 34,
+      "end_offset": 78,
+      "created_at": "2026-11-02T15:37:14.746Z"
+    },
+    {
+      "workspace_id": "local-ontology",
+      "id": "006003db-b0b4-4659-bd1c-5eee0b262340",
+      "chunk_id": "991bf42a-1dc0-4176-9429-04d5bb73307f",
+      "document_id": "0e4bac89-cab8-4e12-a69b-ddfa0a5cdd5b",
+      "quote": "��Ӧ��ÿ�긴��һ�Σ��������β��ϸ�Ĺ�Ӧ��Ӧ��ͣ������",
+      "start_offset": 80,
+      "end_offset": 121,
+      "created_at": "2026-11-02T15:37:14.746Z"
+    }
+  ]
+}
