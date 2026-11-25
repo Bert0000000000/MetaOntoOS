@@ -444,8 +444,15 @@ function validServiceInvokeResult(value:unknown):value is DataServiceInvokeResul
  if(!record(value)||!validServiceInvocation(value.invocation)||typeof value.replayed!=='boolean'
   ||!Array.isArray(value.columns)||!value.columns.every(validColumnarColumn)||!Array.isArray(value.rows))return false;
  const width=value.columns.length;
- return value.rows.every(row=>record(row)&&count(row.row)&&row.row>=1&&Array.isArray(row.values)
-  &&row.values.length===width&&row.values.every(text));
+ if(!value.rows.every(row=>record(row)&&count(row.row)&&row.row>=1&&Array.isArray(row.values)
+  &&row.values.length===width&&row.values.every(text)))return false;
+ if(value.pagination===undefined)return true;
+ const pagination=value.pagination;
+ return record(pagination)&&count(pagination.page)&&pagination.page>=1
+  &&count(pagination.pageSize)&&pagination.pageSize>=1&&pagination.pageSize<=1000
+  &&count(pagination.total)&&count(pagination.totalPages)
+  &&pagination.totalPages===(pagination.total===0?0:Math.ceil(pagination.total/pagination.pageSize))
+  &&value.rows.length<=pagination.pageSize;
 }
 function validatedServiceCreate(input:DataServiceCreateInput):DataServiceCreateInput{
  if(!record(input)||Object.keys(input).some(key=>!['name','definition'].includes(key))||!nonempty(input.name)||input.name.trim().length>120
@@ -468,11 +475,14 @@ function validatedServiceConsumerRegister(input:DataServiceConsumerRegisterInput
  return input;
 }
 function validatedServiceInvoke(input:DataServiceInvokeInput):DataServiceInvokeInput{
- if(!record(input)||Object.keys(input).some(key=>!['requestId','consumerId','filters','limit'].includes(key))
+ if(!record(input)||Object.keys(input).some(key=>!['requestId','consumerId','filters','limit','page','pageSize'].includes(key))
   ||!nonempty(input.requestId)||input.requestId.length>200||/[\u0000-\u001f\u007f]/.test(input.requestId)
   ||(input.consumerId!==undefined&&!serviceConsumerKey(input.consumerId))
   ||(input.filters!==undefined&&(!Array.isArray(input.filters)||input.filters.length>20||!input.filters.every(validServiceFilter)))
-  ||(input.limit!==undefined&&(!count(input.limit)||input.limit<1||input.limit>1000)))
+  ||(input.limit!==undefined&&(!count(input.limit)||input.limit<1||input.limit>1000))
+  ||(input.page!==undefined&&(!count(input.page)||input.page<1||input.page>1_000_000))
+  ||(input.pageSize!==undefined&&(!count(input.pageSize)||input.pageSize<1||input.pageSize>1000))
+  ||(input.limit!==undefined&&input.pageSize!==undefined))
   throw Object.assign(new Error('数据服务调用参数无效。'),{code:'INVALID_DATA_REQUEST'});
  return input;
 }

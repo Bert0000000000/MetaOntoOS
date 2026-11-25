@@ -79,7 +79,18 @@ test('selected columns keep contract order and enforce the row cap',()=>{
   assert.deepEqual(selected.columns,[{id:'column-2',name:'金额',type:'number'}]);
   assert.deepEqual(selected.rows,[{row:1,values:['5']},{row:2,values:['20']}]);
   assert.equal(selected.rowCount,2);
+  const second=selectServiceColumns(columns,[['A','5'],['B','20'],['C','30']],['column-2'],2,2);
+  assert.deepEqual(second.rows,[{row:3,values:['30']}]);
+  assert.equal(second.total,3);
+  assert.equal(second.rowCount,1);
   assert.throws(()=>selectServiceColumns(columns,[],['column-9'],10),{status:422,code:'SERVICE_UNKNOWN_COLUMN'});
+});
+
+test('invocation pagination is bounded and cannot mix limit with pageSize',()=>{
+  assert.deepEqual(dataServiceInvokeInput({requestId:'page-1',page:2,pageSize:10}),{requestId:'page-1',page:2,pageSize:10});
+  assert.throws(()=>dataServiceInvokeInput({requestId:'page-1',page:0,pageSize:10}),{status:422,code:'INVALID_DATA_SERVICE'});
+  assert.throws(()=>dataServiceInvokeInput({requestId:'page-1',page:1,pageSize:1001}),{status:422,code:'INVALID_DATA_SERVICE'});
+  assert.throws(()=>dataServiceInvokeInput({requestId:'page-1',limit:10,pageSize:10}),{status:422,code:'INVALID_DATA_SERVICE'});
 });
 
 test('quota semantics: zero is unlimited, positive values are an inclusive cap',()=>{

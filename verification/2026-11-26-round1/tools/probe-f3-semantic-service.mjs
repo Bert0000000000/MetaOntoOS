@@ -60,11 +60,20 @@ const approved = registered.body?.status === 'active'
   ? {status: 200, body: registered.body}
   : await call('data-api', 'POST', `/services/${serviceId}/consumers/local-operator/approve`, {});
 const invoked = await call('data-api', 'POST', `/services/${serviceId}/invoke`, {
-  requestId: `f3-semantic-${Date.now()}`, consumerId: 'local-operator', limit: 2,
+  requestId: `f3-semantic-${Date.now()}`, consumerId: 'local-operator', page: 1, pageSize: 2, filters: [],
 });
-const paged = await call('data-api', 'POST', `/services/${serviceId}/invoke`, {
-  requestId: `f3-semantic-page-${Date.now()}`, consumerId: 'local-operator', limit: 1,
-  filters: nameColumn ? [{columnId: nameColumn, op: 'contains', value: '锥'}] : undefined,
+const secondPage = await call('data-api', 'POST', `/services/${serviceId}/invoke`, {
+  requestId: `f3-semantic-page2-${Date.now()}`, consumerId: 'local-operator', page: 2, pageSize: 2, filters: [],
+});
+const filtered = await call('data-api', 'POST', `/services/${serviceId}/invoke`, {
+  requestId: `f3-semantic-filter-${Date.now()}`, consumerId: 'local-operator', page: 1, pageSize: 1,
+  filters: nameColumn ? [{columnId: nameColumn, op: 'contains', value: '锥'}] : [],
+});
+const oversized = await call('data-api', 'POST', `/services/${serviceId}/invoke`, {
+  requestId: `f3-semantic-oversized-${Date.now()}`, consumerId: 'local-operator', page: 1, pageSize: 1001,
+});
+const outOfRange = await call('data-api', 'POST', `/services/${serviceId}/invoke`, {
+  requestId: `f3-semantic-out-of-range-${Date.now()}`, consumerId: 'local-operator', page: 99999, pageSize: 2,
 });
 const missingModel = await call('data-api', 'POST', '/services', {
   name: `F3 缺失语义模型 ${Date.now()}`,
@@ -81,18 +90,25 @@ const evidence = {
   discoveredColumns: columns,
   serviceId, columns,
   create: created, publish: published, register: registered, approve: approved,
-  invoke: invoked, paged,
+  invoke: invoked, secondPage, filtered, oversized, outOfRange,
   missingModel, numericVersion,
-  verdict: invoked.status === 200 && Array.isArray(invoked.body.rows) && invoked.body.rows.length > 0
-    && invoked.body.rows.length <= 2 && invoked.body.invocation?.evidence?.source?.kind === 'semantic'
-    && invoked.body.invocation?.evidence?.source?.modelVersion === '23.1'
-    && paged.status === 200 && paged.body?.rows?.length === 1
+  verdict: invoked.status === 200 && invoked.body?.rows?.length === 2
+    && invoked.body?.pagination?.page === 1 && invoked.body?.pagination?.pageSize === 2
+    && invoked.body?.pagination?.total > 2 && invoked.body?.pagination?.totalPages > 1
+    && invoked.body?.invocation?.evidence?.source?.kind === 'semantic'
+    && invoked.body?.invocation?.evidence?.source?.modelVersion === '23.1'
+    && invoked.body?.invocation?.evidence?.result?.pagination?.total === invoked.body?.pagination?.total
+    && secondPage.status === 200 && secondPage.body?.rows?.length === 2
+    && secondPage.body?.pagination?.page === 2
+    && invoked.body.rows[0].objectId !== secondPage.body.rows[0].objectId
+    && filtered.status === 200 && filtered.body?.rows?.length === 1
+    && oversized.status === 422 && outOfRange.status === 422
     && missingModel.status === 404 && numericVersion.status === 422
-    ? 'PASS: published semantic service returned bounded rows and rejected missing/numeric model versions'
+    ? 'PASS: published semantic service returned disjoint bounded pages and rejected invalid pagination/model versions'
     : 'FAIL: semantic service did not satisfy the acceptance contract',
 };
 const out = path.join(here, '../acceptance/f3-semantic');
 fs.mkdirSync(out, {recursive: true});
 fs.writeFileSync(path.join(out, 'result.json'), JSON.stringify(evidence, null, 2));
-console.log(JSON.stringify({verdict: evidence.verdict, serviceId, columns, invokeStatus: invoked.status, rows: invoked.body?.rows?.length, error: invoked.body?.message, missing: missingModel.status, numeric: numericVersion.status}, null, 2));
+console.log(JSON.stringify({verdict: evidence.verdict, serviceId, columns, invokeStatus: invoked.status, rows: invoked.body?.rows?.length, pagination: invoked.body?.pagination, page2Rows: secondPage.body?.rows?.length, filteredRows: filtered.body?.rows?.length, oversized: oversized.status, outOfRange: outOfRange.status, missing: missingModel.status, numeric: numericVersion.status}, null, 2));
 await browser.close();

@@ -193,7 +193,7 @@ export function dataServiceConsumerRegisterInput(value: unknown): DataServiceCon
 
 export function dataServiceInvokeInput(value: unknown): DataServiceInvokeInput {
   const input = record(value, '数据服务调用请求格式无效。');
-  exactKeys(input, ['requestId','consumerId','filters','limit'], '数据服务调用请求包含不支持的参数。');
+  exactKeys(input, ['requestId','consumerId','filters','limit','page','pageSize'], '数据服务调用请求包含不支持的参数。');
   const requestId = text(input.requestId, '数据服务调用需要有效的 requestId（最多 200 字）。', SERVICE_LIMITS.requestLength);
   let filters: DataServiceFilter[] | undefined;
   if (input.filters !== undefined) {
@@ -202,11 +202,18 @@ export function dataServiceInvokeInput(value: unknown): DataServiceInvokeInput {
   }
   const limit = input.limit === undefined ? undefined : Number(input.limit);
   if (limit !== undefined && (!Number.isSafeInteger(limit) || limit < 1 || limit > SERVICE_LIMITS.maxRows)) invalid(`调用行数上限必须是 1–${SERVICE_LIMITS.maxRows} 的整数。`);
+  const page = input.page === undefined ? undefined : Number(input.page);
+  if (page !== undefined && (!Number.isSafeInteger(page) || page < 1 || page > 1_000_000)) invalid('调用页码必须是 1–1000000 的整数。');
+  const pageSize = input.pageSize === undefined ? undefined : Number(input.pageSize);
+  if (pageSize !== undefined && (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > SERVICE_LIMITS.maxRows)) invalid(`每页行数必须是 1–${SERVICE_LIMITS.maxRows} 的整数。`);
+  if (limit !== undefined && pageSize !== undefined) invalid('limit 与 pageSize 只能提交一个。');
   return {
     requestId,
     ...(input.consumerId === undefined ? {} : {consumerId: dataServiceConsumerId(input.consumerId)}),
     ...(filters ? {filters} : {}),
     ...(limit ? {limit} : {}),
+    ...(page ? {page} : {}),
+    ...(pageSize ? {pageSize} : {}),
   };
 }
 
@@ -277,9 +284,9 @@ export function filterServiceRows(rows: string[][], filters: ResolvedServiceFilt
   for (const filter of filters) output = output.filter(row => matchesServiceFilter(filter, row));
   return output;
 }
-/** Select the contract columns in declared order and apply the row cap. */
-export function selectServiceColumns(columns: DataColumnarColumn[], rows: string[][], selected: string[], limit: number): {
-  columns: DataColumnarColumn[]; rows: {row: number; values: string[]}[]; rowCount: number;
+/** Select the contract columns in declared order and apply the page window. */
+export function selectServiceColumns(columns: DataColumnarColumn[], rows: string[][], selected: string[], limit: number, offset = 0): {
+  columns: DataColumnarColumn[]; rows: {row: number; values: string[]}[]; rowCount: number; total: number;
 } {
   const positions = selected.map(id => {
     const index = columns.findIndex(column => column.id === id);
@@ -287,6 +294,6 @@ export function selectServiceColumns(columns: DataColumnarColumn[], rows: string
     return index;
   });
   const outputColumns = positions.map((index, position) => ({...columns[index]!, id: selected[position]!}));
-  const output = rows.slice(0, limit).map((row, index) => ({row: index + 1, values: positions.map(position => row[position] ?? '')}));
-  return {columns: outputColumns, rows: output, rowCount: output.length};
+  const output = rows.slice(offset, offset + limit).map((row, index) => ({row: offset + index + 1, values: positions.map(position => row[position] ?? '')}));
+  return {columns: outputColumns, rows: output, rowCount: output.length, total: rows.length};
 }

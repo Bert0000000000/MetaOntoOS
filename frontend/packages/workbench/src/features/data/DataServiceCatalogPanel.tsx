@@ -60,7 +60,7 @@ export function DataServiceCatalogPanel({service,integration,semantic}:{service:
  const [consumers,setConsumers]=useState<{loading:boolean;items?:DataServiceConsumer[];error?:string}>({loading:false});
  const [consumerForm,setConsumerForm]=useState({consumerId:'',label:'',quota:'0'});
  const [consumerBusy,setConsumerBusy]=useState(false);
- const [invoke,setInvoke]=useState<{consumerId:string;limit:string;filters:DraftFilter[];loading:boolean;result?:DataServiceInvokeResult;error?:string}>({consumerId:'',limit:'10',filters:[],loading:false});
+ const [invoke,setInvoke]=useState<{consumerId:string;limit:string;page:string;pageSize:string;filters:DraftFilter[];loading:boolean;result?:DataServiceInvokeResult;error?:string}>({consumerId:'',limit:'10',page:'1',pageSize:'10',filters:[],loading:false});
  const [invokeFilterOptions,setInvokeFilterOptions]=useState<Option[]>([]);
  const [records,setRecords]=useState<{loading:boolean;page:number;items?:DataServiceInvocation[];total?:number;totalPages?:number;error?:string}>({loading:false,page:1});
 
@@ -241,7 +241,7 @@ export function DataServiceCatalogPanel({service,integration,semantic}:{service:
  }
  async function open(view:DataServiceView){
   setSelected({owner:service,view});setNotice('');setActionError('');
-  setInvoke({consumerId:'',limit:'10',filters:[],loading:false});
+  setInvoke({consumerId:'',limit:'10',page:'1',pageSize:'10',filters:[],loading:false});
   setInvokeFilterOptions(view.definition.columns.map(id=>({id,label:id})));
   if(view.definition.source.kind==='metric'&&typeof service.metricDefinition==='function'){
    try{
@@ -305,14 +305,16 @@ export function DataServiceCatalogPanel({service,integration,semantic}:{service:
  }
  async function runInvoke(id:string){
   if(!selectedView||!invokeService||invoke.loading)return;
-  const limit=Number(invoke.limit);
-  if(!Number.isSafeInteger(limit)||limit<1||limit>1000){setInvoke(value=>({...value,error:'调用行数上限必须是 1–1000 的整数。'}));return;}
+  const limit=Number(invoke.limit),page=Number(invoke.page),pageSize=Number(invoke.pageSize);
+  const paginated=selectedView.definition.source.kind==='semantic';
+  if(paginated&&(!Number.isSafeInteger(page)||page<1||!Number.isSafeInteger(pageSize)||pageSize<1||pageSize>1000)){setInvoke(value=>({...value,error:'页码必须 ≥1，每页行数必须是 1–1000 的整数。'}));return;}
+  if(!paginated&&(!Number.isSafeInteger(limit)||limit<1||limit>1000)){setInvoke(value=>({...value,error:'调用行数上限必须是 1–1000 的整数。'}));return;}
   setInvoke(value=>({...value,loading:true,error:undefined,result:undefined}));
   try{
    const result=await invokeService(selectedView.id,{
     requestId:globalThis.crypto.randomUUID(),
     ...(invoke.consumerId?{consumerId:invoke.consumerId}:{}),
-    filters:buildFilters(invoke.filters)??[],limit,
+    filters:buildFilters(invoke.filters)??[],...(paginated?{page,pageSize}:{limit}),
    });
    setInvoke(value=>({...value,loading:false,result}));
    if(loadConsumers){const value=await loadConsumers(selectedView.id);setConsumers({loading:false,items:value.items});}
@@ -405,10 +407,13 @@ export function DataServiceCatalogPanel({service,integration,semantic}:{service:
 
    {invokeService&&<section className="moo-dc-panel" data-testid="data-service-invoke">
     <div className="moo-object-section-heading"><h3>调用测试</h3></div>
-    <p className="moo-data-muted">调用请求只包含 requestId、消费方、附加过滤与行数上限；同一 requestId 会返回相同结果且不重复计数。</p>
+    <p className="moo-data-muted">调用请求只包含 requestId、消费方、附加过滤与分页/行数上限；页码从 1 开始，越界返回 422；同一 requestId 会返回相同结果且不重复计数。</p>
     <div className="moo-dc-filters">
      <label>消费方<NativeSelect aria-label="调用消费方" name="service-invoke-consumer" value={invoke.consumerId} onChange={event=>setInvoke(value=>({...value,consumerId:event.target.value,error:undefined}))}><option value="">当前身份</option>{activeConsumers.map(consumer=><option key={consumer.consumerId} value={consumer.consumerId}>{consumer.label||consumer.consumerId}</option>)}</NativeSelect></label>
-     <label>行数上限<Input aria-label="调用行数上限" name="service-invoke-limit" value={invoke.limit} onChange={event=>setInvoke(value=>({...value,limit:event.target.value}))} inputMode="numeric"/></label>
+     {selectedView.definition.source.kind==='semantic'?<>
+      <label>页码<Input aria-label="调用页码" name="service-invoke-page" value={invoke.page} onChange={event=>setInvoke(value=>({...value,page:event.target.value}))} inputMode="numeric"/></label>
+      <label>每页行数<Input aria-label="调用每页行数" name="service-invoke-page-size" value={invoke.pageSize} onChange={event=>setInvoke(value=>({...value,pageSize:event.target.value}))} inputMode="numeric"/></label>
+     </>:<label>行数上限<Input aria-label="调用行数上限" name="service-invoke-limit" value={invoke.limit} onChange={event=>setInvoke(value=>({...value,limit:event.target.value}))} inputMode="numeric"/></label>}
      <Button variant="primary" disabled={invoke.loading||selectedView.status!=='published'} onClick={()=>void runInvoke(selectedView.id)}>{invoke.loading?'正在调用…':'调用服务'}</Button>
     </div>
     {selectedView.status!=='published'&&<p role="status">服务未发布，不能调用。</p>}
@@ -418,7 +423,7 @@ export function DataServiceCatalogPanel({service,integration,semantic}:{service:
     </fieldset>
     {invoke.error&&<p role="alert" className="moo-data-error">{invoke.error}</p>}
     {invoke.result&&<div data-testid="data-service-invoke-result">
-     <p className="moo-data-muted">{invoke.result.replayed?'重复 requestId：返回首次调用的结果，未重复计数。':'调用成功。'} · 状态 {invoke.result.invocation.status} · {dataNumber(invoke.result.invocation.rowCount??0)} 行 · 耗时 {dataNumber(invoke.result.invocation.durationMs)} ms</p>
+     <p className="moo-data-muted">{invoke.result.replayed?'重复 requestId：返回首次调用的结果，未重复计数。':'调用成功。'} · 状态 {invoke.result.invocation.status} · {dataNumber(invoke.result.invocation.rowCount??0)} 行{invoke.result.pagination?` · 第 ${dataNumber(invoke.result.pagination.page)}/${dataNumber(invoke.result.pagination.totalPages)} 页 · 共 ${dataNumber(invoke.result.pagination.total)} 行`:''} · 耗时 {dataNumber(invoke.result.invocation.durationMs)} ms</p>
      {invoke.result.rows.length?<div className="moo-object-table-wrap"><table className="moo-object-table"><thead><tr>{invoke.result.columns.map(column=><th key={column.id}>{column.name||shortId(column.id)}</th>)}</tr></thead><tbody>{invoke.result.rows.map(row=><tr key={row.row}>{row.values.map((value,index)=><td key={index}>{value}</td>)}</tr>)}</tbody></table></div>:<p role="status">没有匹配的行。</p>}
      <p className="moo-data-muted">证据：服务修订 {invoke.result.invocation.serviceRevision} · 契约摘要 {invoke.result.invocation.evidence.service.digest.slice(0,12)}… · 来源摘要 {invoke.result.invocation.evidence.source.digest.slice(0,12) || '不可用'}…{invoke.result.invocation.evidence.maskedColumns.length?` · 掩码字段 ${invoke.result.invocation.evidence.maskedColumns.join('、')}`:' · 无字段掩码'}</p>
     </div>}

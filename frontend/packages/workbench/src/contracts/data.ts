@@ -250,7 +250,7 @@ export interface DataServiceInvocationEvidence {
   source:{kind:DataServiceSourceKind;id:string;version:number|null;modelVersion?:string;typeId?:string;digest:string};
   rowCount:number;columns:string[];maskedColumns:string[];durationMs:number;
   /** Frozen bounded result so a repeated request id returns exactly the same rows. */
-  result?:{columns:DataColumnarColumn[];rows:{row:number;values:string[]}[]};
+  result?:{columns:DataColumnarColumn[];rows:{row:number;values:string[]}[];pagination?:DataServiceInvokePagination};
   error?:{code:string;message:string;status?:number};
 }
 export interface DataServiceInvocation {
@@ -259,9 +259,10 @@ export interface DataServiceInvocation {
   evidence:DataServiceInvocationEvidence;
 }
 export interface DataServiceInvocationList {items:DataServiceInvocation[];pagination:DataPagination}
-export interface DataServiceInvokeInput {requestId:string;consumerId?:string;filters?:DataServiceFilter[];limit?:number}
+export interface DataServiceInvokeInput {requestId:string;consumerId?:string;filters?:DataServiceFilter[];limit?:number;page?:number;pageSize?:number}
+export interface DataServiceInvokePagination {page:number;pageSize:number;total:number;totalPages:number}
 export interface DataServiceInvokeResult {
-  invocation:DataServiceInvocation;columns:DataColumnarColumn[];rows:{row:number;values:string[]}[];replayed:boolean;
+  invocation:DataServiceInvocation;columns:DataColumnarColumn[];rows:{row:number;values:string[]}[];replayed:boolean;pagination?:DataServiceInvokePagination;
 }
 export interface DataServiceInvocationQuery {
   page?:number;pageSize?:number;from?:string;to?:string;consumerId?:string;status?:DataServiceInvocationStatus;

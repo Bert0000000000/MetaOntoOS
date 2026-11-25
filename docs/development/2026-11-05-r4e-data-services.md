@@ -111,4 +111,5 @@
 - 有界：行数 1–1000，结果 2 MiB 上限（`413 SEMANTIC_RESPONSE_TOO_LARGE`），读取期间 dataRevision 变化返回 `409 SEMANTIC_REVISION_CHANGED`；不提供任意 Cypher/SQL。
 - 调用证据 `source` 增加可选 `modelVersion`/`typeId`；来源 digest 绑定 `model.digest`、`typeId` 与 `dataRevision`，同一服务不会把不同数据修订的响应混为同一来源。
 - 工作台来源类型增加“语义对象”，版本选项来自 semantic catalog（如 `local-ontology · 23.1`），对象类型来自所选版本的 `objectTypes`，输出列从该类型首个对象推导；空对象类型不会伪造列。
-- 已验证：`local-ontology@23.1` 的 `object-poc-material` 返回 2 行，`limit=1` 返回 1 行，缺失模型 404、数字版本 422；字段权限由 `semanticTable` 单测覆盖，但尚未用带 masked principal 的运行态账号演示。
+- 调用分页：`POST /api/data/services/:id/invoke` 支持 `page/pageSize`（`pageSize` 1–1000，`page` 1–1,000,000），与 `limit` 互斥；不传时 `pageSize` 取 `limit` 或契约 `maxRows`。结果与证据都带 `{page,pageSize,total,totalPages}`，行窗口不重不漏；越界返回 `422 SERVICE_PAGE_OUT_OF_RANGE`，语义来源只加载 1000 行，超出该窗口的深页同样 422，不静默截断。工作台对语义来源显示页码/每页行数并展示当前页与总行数。
+- 已验证：`local-ontology@23.1` 的 `object-poc-material` 返回 2 行，`pageSize=1` 返回 1 行，缺失模型 404、数字版本 422；字段权限由 `semanticTable` 单测覆盖，但尚未用带 masked principal 的运行态账号演示。分页契约由 `service-catalog` 与一次性库 `data-services` 用例覆盖，运行态探针见 `verification/2026-11-26-round1/acceptance/f3-semantic/`。
