@@ -31,15 +31,16 @@
 | #55 | open，P2 | 模型目录刷新失败静默降级，未修 |
 | #60–#75 | open，设计缺口 | PM 5 P0 / 6 P1 / 5 P2；本轮未实现，不宣称完成 |
 | #77 | open，P1 | F3：数据服务来源只支持 asset/dataset/metric/compute，不能按本体版本消费物化事实 |
-| #78 | open，P1 | ACC-002：应用中心缺 action.execution、线性 flow、identity runtime 与对象正式发布 |
+| #78 | open，P1（降为非阻断 PARTIAL） | ACC-002：应用中心缺 action.execution、线性 flow、identity runtime 与对象正式发布；partner v1.1 环境纵切已可执行，但 authoring/补偿/AI 版本一致性未覆盖 |
+| #79 | fixed，closed | `semanticCommand` 把 execution/runtime 的数值 schema version 当公开 ID 拒绝；已修 `backend/src/ontology-kernel/controller.ts`，5/5 测试，提交 `08031bac`，LINT-06 |
 
 ## 全链路验收阻断
 
 | 项 | 证据 | 结论 |
 | --- | --- | --- |
-| ACC-001 | 已补演示服务 `d25a8606-717d-4b94-8cbc-09cd178eaf8f`，invoke 3 行、filter/limit/422/404 通过 | 从“无服务”降为部分覆盖；仍非 F3 语义事实服务 |
-| ACC-002 | 应用策略已 seed（shared revision 37–39），但 active model 无 actions/flows/identityRules/sources，`APPLICATION_DEFINITION_ONLY` | 阻断，需产品设计/实现 |
-| ACC-003 | 已把 BOM plan 重建为 v23.1 run `669e7554`：check ready/0 issues、apply committed/materializeObjects、coverage committed；但对象查询 `BOUND_OBJECT_UNBOUND`（无 binding）与 `BOUND_VALUE_INVALID`（数值列空值）仍不可读 | 阻断，物化回执可走通但“可查询对象”未闭环 |
+| ACC-001 | 已补演示服务 `d25a8606-717d-4b94-8cbc-09cd178eaf8f`，invoke 3 行、filter/limit/422/404 通过；F2 已物化 135 条事实，但服务 source 仍是 raw asset | **唯一阻断**：服务不能按 `local-ontology@23.1` 查询语义事实（F3） |
+| ACC-002 | partner v1.1 环境纵切：capability executable、proposal confirm/execute 200、3 changes、UI 回执；证据 `acceptance/addendum-05-app-slice/` | **PARTIAL，非阻断**；应用 authoring、D2 补偿、F4 AI 版本一致性未验证，不能写 PASS |
+| ACC-003 | 已把 BOM plan 重建为 v23.1 run `669e7554`：check ready/0 issues、apply committed/materializeObjects，objects total=135（仅 object-poc-material，relations=0） | **PARTIAL，非阻断**；多类型/关系/批次未闭环 |
 | ACC-004 | 专用库 `metaontoos_personal_ai_146ddc8ebf` 全量 backend 574/565/0 fail/9 skip；证据 `acceptance/addendum-04-13/` | **PASS，关闭**；9 skip 为未设置 Neo4j 的集成用例，不是失败 |
 
-验收报告：`acceptance/report.md`；状态：**24 PASS / 22 PARTIAL / 7 BLOCKED / 0 FAIL**（04:13 addendum），**不通过**。剩余阻断：ACC-001/F3、ACC-002。映射复核见 `acceptance/addendum-03-28.md`，不改变结论。
+验收报告：`acceptance/report.md`；状态：**24 PASS / 25 PARTIAL / 4 BLOCKED / 0 FAIL**（Addendum 05），**不通过**。唯一阻断：ACC-001/F3；ACC-002/ACC-003 已降为 PARTIAL。映射复核见 `acceptance/addendum-03-28.md` 与 `acceptance/addendum-05-app-slice/report.md`。

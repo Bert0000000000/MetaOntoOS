@@ -17,7 +17,11 @@ try {
   await page.waitForTimeout(12000);
   const nav = page.getByText('应用中心', { exact: true }).first();
   if (await nav.count()) { await nav.click({ timeout: 10000 }).catch(() => {}); await page.waitForTimeout(4000); }
+  const card = page.getByText('执行成功（持久化回执）').first();
+  if (await card.count()) { await card.click({ timeout: 10000 }).catch(() => {}); await page.waitForTimeout(3000); }
   const body = await page.locator('body').innerText();
+  await page.screenshot({ path: path.join(out, 'ui-executed.png'), fullPage: true });
+  evidence.executedBody = body.slice(0, 6000);
   evidence.url = page.url();
   evidence.body = body.slice(0, 4000);
   evidence.hasPartnerAction = /业务伙伴|维护业务伙伴|partner/i.test(body);

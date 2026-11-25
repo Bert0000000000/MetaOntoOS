@@ -12,23 +12,23 @@ STATUS: DONE
 
 ## 0. 结论摘要
 
-**一句话结论：本轮审计修复本身未发现代码回归，`#43/#48/#49/#52/#58/#59` 与 DSH 0.2.3 测试迁移均已在运行态/构建态复核通过；数据服务补充演示实例后 C7/C8 转 PARTIAL，F2 单类型物化闭环转 PASS，G2 在专用验收库跑通后转 PASS；但 A–G 全链路仍有 22 项 PARTIAL、7 项 BLOCKED，核心链路 F3/F4 仍受数据服务语义来源/应用策略阻断，按验收判定规则不能通过，也不满足“有条件通过”的资格。**
+**一句话结论：本轮审计修复本身未发现代码回归，`#43/#48/#49/#52/#58/#59` 与 DSH 0.2.3 测试迁移均已在运行态/构建态复核通过；数据服务补充演示实例后 C7/C8 转 PARTIAL，F2 单类型物化闭环转 PASS，G2 在专用验收库跑通后转 PASS，应用中心 partner v1.1 环境纵切使 D1/D2/F4 转 PARTIAL（§14，ACC-002 由阻断降为非阻断 PARTIAL）；但 A–G 全链路仍有 25 项 PARTIAL、4 项 BLOCKED，唯一剩余阻断是 F3 的数据服务语义来源，按验收判定规则不能通过，也不满足“有条件通过”的资格。**
 
 | 状态 | 数量 |
 | --- | ---: |
 | PASS | 24 |
-| PARTIAL | 22 |
-| BLOCKED | 7 |
+| PARTIAL | 25 |
+| BLOCKED | 4 |
 | FAIL | 0 |
 | 合计 | 53 |
 
-> `FAIL` 只用于发现明确的代码/行为错误；本轮未发现此类回归。但 PARTIAL/BLOCKED 都不是“通过”，只要 P0/P1 未全部通过且不满足“有条件通过”的限定，结论就是“不通过”。因此 0 FAIL 与“不通过”并不矛盾。数据服务 Addendum（§10）把 C7/C8 从 BLOCKED 降为 PARTIAL；Round2 Addendum（§12）把 F2 升为 PASS、A9 升为 PARTIAL、ACC-003 收窄为非阻断，并把 ACC-001 重新列为 BLOCKED/blocking（服务语义来源仍是 raw asset）；Addendum 04-13（§13）把 G2/ACC-004 转为 PASS（专用库 574 tests/0 fail/9 Neo4j skip），但不改变总体验收结论。
+> `FAIL` 只用于发现明确的代码/行为错误；本轮未发现此类回归。但 PARTIAL/BLOCKED 都不是“通过”，只要 P0/P1 未全部通过且不满足“有条件通过”的限定，结论就是“不通过”。因此 0 FAIL 与“不通过”并不矛盾。数据服务 Addendum（§10）把 C7/C8 从 BLOCKED 降为 PARTIAL；Round2 Addendum（§12）把 F2 升为 PASS、A9 升为 PARTIAL、ACC-003 收窄为非阻断，并把 ACC-001 重新列为 BLOCKED/blocking（服务语义来源仍是 raw asset）；Addendum 04-13（§13）把 G2/ACC-004 转为 PASS（专用库 574 tests/0 fail/9 Neo4j skip）；Addendum 05（§14）把 D1/D2/F4 转 PARTIAL、ACC-002 降为非阻断，但不改变总体验收结论。
 
 判定依据：
 
-- `通过` 要求 A–G 所有 P0/P1 通过；当前 22 项 PARTIAL、7 项 BLOCKED，不满足。
-- `有条件通过` 仅允许“外部阻断（GitHub Billing）或已登记低风险 P2”；当前阻断包含应用中心、数据服务语义来源等核心项，不属于低风险 P2，故不满足。
-- `不通过` 的核心事实：应用中心 `APPLICATION_POLICY_UNAVAILABLE`、F3 的数据服务只查 raw asset 而非 F1/F2 事实、`F3/F4` 无法闭环。G2 已在 §13 通过专用库验收（9 项 Neo4j 环境用例 skip），不再作为阻断事实；F2 的单类型物化链也已单独闭环（§12）。
+- `通过` 要求 A–G 所有 P0/P1 通过；当前 25 项 PARTIAL、4 项 BLOCKED，不满足。
+- `有条件通过` 仅允许“外部阻断（GitHub Billing）或已登记低风险 P2”；当前阻断是 F3 数据服务语义来源，不属于低风险 P2，故不满足。
+- `不通过` 的核心事实：F3 的数据服务只查 raw asset 而非 F1/F2 事实，导致核心链路仍不可验收。应用中心策略阻断已由 §14 的环境纵切解除（D1/D2/F4 转 PARTIAL，残余 authoring/补偿/AI 版本一致性）；G2 已在 §13 通过专用库验收（9 项 Neo4j 环境用例 skip）；F2 的单类型物化链也已单独闭环（§12）。
 - 本结论**不是**对本轮修复的否定：本轮修复项均通过独立复核，未发现 mock、越权或数据不一致回归；不通过是因为“全链路验收”本身尚未达到交付门槛。
 
 ## 1. 环境、方法与边界
@@ -110,8 +110,8 @@ apiRunning      true
 
 | ID | 状态 | 证据摘要 |
 | --- | --- | --- |
-| D1 应用/流程/表单/任务 CRUD+发布+本体引用校验 | BLOCKED | 应用中心：`执行策略未发布或未覆盖当前动作` + `APPLICATION_POLICY_UNAVAILABLE`；动作列表/创建不可用 |
-| D2 业务写经应用中心、回执/补偿 | BLOCKED | 同上；无应用动作可执行 |
+| D1 应用/流程/表单/任务 CRUD+发布+本体引用校验 | PARTIAL | §14：partner v1.1 capability 200 executable，应用中心显示 v1.0/v1.1 正式动作并完成执行；但 action/flow 由内核 `saveModel`+`publishObjectRelease` 构造，未验证应用中心 authoring（form/task/创建编辑发布） |
+| D2 业务写经应用中心、回执/补偿 | PARTIAL | §14：proposal `5dc89823…` confirm 200 → execute 200 succeeded，3 changes 持久化、`errorCode=null`、executionId `db52aad0…`，UI 显示“执行成功（持久化回执）/partner v1.1/3 条”；失败/补偿路径未构造 |
 | D3 AI 员工/知识库/模型、知识接入经数据中心 | PARTIAL | `/ai-api/employees` 200 两员工；KB 检索 200 命中“设备维护说明”；知识接入来源/跨中心写未验证 |
 | D4 AI 失败/超时/限流、密钥不回显、出网策略 | BLOCKED | 未做异常注入；员工响应无 secret；出网策略未验证 |
 
@@ -133,7 +133,7 @@ apiRunning      true
 | F1 建模对象+关系→草稿→发布→目录 | PARTIAL | 运行态 34 对象、版本 23.1、编辑器/发布记录可见；未新建对象做端到端写 |
 | F2 来源→映射→同步→事实 | PASS | asset `eab6c3…t.54mp5paZ` 135 行 14 列 → mapping run `669e7554…` check ready/apply committed（receipt `materializeObjects`，summary 135/135/createCount 135）→ `/semantic-data-api/objects?modelId=local-ontology&version=23.1` 200 total=135；范围仅 `object-poc-material` 单类型、relations 0 |
 | F3 数据服务按版本查询事实+权限+分页 | BLOCKED | 服务 `d25a8606…` source 仍是 raw asset `9cf9aed8…`；虽 F2 已物化 135 个对象，服务仍只查 asset 行，不能按 v23.1 查询事实；字段权限正反例与分页（仅 limit）仍缺 |
-| F4 应用/AI 同本体版本、切换一致 | BLOCKED | 应用中心策略不可用；AI 员工未暴露本体版本绑定 |
+| F4 应用/AI 同本体版本、切换一致 | PARTIAL | §14：应用 partner v1.1 executable；v1.0 在 1.1 发布后返回 `APPLICATION_VERSION_STALE`；AI 员工响应无本体版本绑定，未做受控切换演练 |
 | F5 影响分析→发布新版本→旧消费方过渡 | PARTIAL | 影响摘要覆盖 mapping/app/semantic-query；无 data-service 消费者；旧版本过渡未演练 |
 | F6 失败链可见可恢复、无半成功 | PARTIAL | 版本冲突/401/403 可见且结构化；同步失败/权限拒绝/半成功恢复未构造 |
 | F7 UI 与 API 一致 | PASS | 数据中心 UI 132/108/13,586 = API；本体 34 = directory |
@@ -222,10 +222,9 @@ $ node --test integrations/dsh-workbench/test/*.test.mjs
 | Finding | A–G | 严重度 | 阻断原因 |
 | --- | --- | --- | --- |
 | ACC-001 数据服务 source 仍是 raw asset | F3 | P1（BLOCKED） | 已发布服务可 invoke，但 source 不是 F1/F2 物化事实；F2 已物化 135 个对象，服务仍只查 asset 行，F3 不能按 v23.1 查询事实 |
-| ACC-002 应用中心执行策略不可用 | D1/D2/F4 | P1 | `APPLICATION_POLICY_UNAVAILABLE`，应用动作不可用，应用/AI 版本一致性无法验收 |
 | ACC-003 事实仅物化单类型 | F2/F3/A9 | P1（PARTIAL，非阻断） | F2 单类型链路已闭环（asset 135→mapping 135→objects 135）；但 relations 0、其他 33 类型无实例、source 契约无 batch 字段 |
 
-> 当前实际阻断为 **ACC-001/002** 两项（§13 已关闭 ACC-004）。ACC-001 已从“无服务可测”的宽泛阻断收窄为“服务语义来源仍是 raw asset”；ACC-003 已从“事实未物化”收窄为“单类型 F2 闭环、多类型/关系/批次未闭环”，不再阻断。这 2 项均属“能力/配置缺失”，不是本轮修复引入的代码回归。
+> 当前实际阻断为 **ACC-001 一项**（§13 已关闭 ACC-004；§14 把 ACC-002 降为 PARTIAL/非阻断）。ACC-002 的原 `APPLICATION_POLICY_UNAVAILABLE` 已由 partner v1.1 环境纵切解除：D1/D2/F4 转 PARTIAL，残余为应用中心 authoring、D2 补偿路径、F4 AI 版本一致性未验证，属覆盖缺口，不再阻断。ACC-001 已从“无服务可测”的宽泛阻断收窄为“服务语义来源仍是 raw asset”；ACC-003 已从“事实未物化”收窄为“单类型 F2 闭环、多类型/关系/批次未闭环”，不再阻断。
 
 ## 6. 非阻断风险（P2/P3）
 
@@ -302,9 +301,9 @@ gh issue list --state all
 ## 8. 结论与门槛判断
 
 - **本轮修复复核：通过。** `#43/#48/#49/#52/#58/#59` 与 DSH 0.2.3 迁移均有代码、测试、运行态/构建态证据，未发现回归、mock、越权或数据不一致。
-- **A–G 全链路验收：不通过。** 24 PASS / 22 PARTIAL / 7 BLOCKED / 0 FAIL；核心链路 F3/F4 仍受数据服务语义来源/应用策略阻断，F5 仍缺 data-service 消费者与旧版本过渡演练；D1/D2、F3/F4 因缺应用策略/语义事实服务而阻断；C7/C8 因契约/掩码证据不足为 PARTIAL。F2 单类型物化链已闭环（PASS，仅 `object-poc-material`、relations 0）；G2 已在专用库验收通过（§13，9 项 Neo4j skip）。
-- **是否满足“有条件通过”：否。** 条件仅允许外部 Billing 或已登记低风险 P2；当前阻断是核心能力项，不属于低风险 P2。
-- **建议：** 不要把本轮修复的 PASS 写成“全链路验收通过”；合并前至少需要：（1）在专用验收库配置唯一执行策略与有效人工组；（2）把数据服务 source 切到 F1 版本事实/F2 物化对象（F2 已物化 135 个 `object-poc-material`，可作为现成基础），并明确 raw asset 服务的边界；（3）补齐 G7 的 issue→fix 映射。G2 已在专用库 + mutation opt-in 下通过（9 项 Neo4j 环境用例 skip），不再作为合并前置缺口。
+- **A–G 全链路验收：不通过。** 24 PASS / 25 PARTIAL / 4 BLOCKED / 0 FAIL；唯一核心阻断是 F3（数据服务只查 raw asset，未按 F1/F2 事实查询）；D1/D2/F4 已由 §14 的 partner v1.1 环境纵切转 PARTIAL，但应用中心 authoring、D2 补偿、F4 AI 版本一致性仍未覆盖；F5 仍缺 data-service 消费者与旧版本过渡演练；C7/C8 因契约/掩码证据不足为 PARTIAL。F2 单类型物化链已闭环（PASS，仅 `object-poc-material`、relations 0）；G2 已在专用库验收通过（§13，9 项 Neo4j skip）。
+- **是否满足“有条件通过”：否。** 条件仅允许外部 Billing 或已登记低风险 P2；当前阻断 F3 是核心能力项，不属于低风险 P2。
+- **建议：** 不要把本轮修复的 PASS 写成“全链路验收通过”；合并前至少需要：（1）把数据服务 source 切到 F1 版本事实/F2 物化对象（F2 已物化 135 个 `object-poc-material`，可作为现成基础），并明确 raw asset 服务的边界；（2）如要提升 D1/D2/F4，补充应用中心 authoring、失败/补偿路径、AI 员工版本绑定与受控切换演练；（3）补齐 G7 的 issue→fix 映射。G2 已在专用库 + mutation opt-in 下通过（9 项 Neo4j 环境用例 skip），不再作为合并前置缺口。
 
 ## 9. 证据文件索引
 
@@ -321,6 +320,9 @@ gh issue list --state all
 - Round2 物化对象独立复核：`addendum-03-55/probe-round2.mjs` / `probe-round2.json`
 - Round2 对象事实证据：`addendum-03-55/object-facts.json`
 - ACC-004 / G2 专用库证据：`addendum-04-13/report.md`、`backend-dedicated.json`、`backend-test.log`（解码副本 `backend-test.decoded.log`）、`db-check.json`
+- Round4 应用纵切独立复核：`app-slice/independent-round4.mjs` / `independent-round4.json`
+- Round4 环境纵切证据（lead）：`app-slice/v11-result.json`、`confirm-result.json`、`ui.json`、`ui.png`、`ui-executed.png`、`draft-23.2.json`、`release-snapshot.json`（**过期，见 ACC-027**）
+- Round4 解析报告：`addendum-05-app-slice/report.md`
 - 03:28 映射物化证据：`addendum-03-28.md`、`fixes/mapping/v231-materialize.json`
 - 测试日志：`logs/backend-targeted.log`、`logs/backend-test.log`、`logs/backend-data-services.log`
 - 源报告副本：`source/`
@@ -503,7 +505,57 @@ npm test
 **总体验收仍为“不通过”。** G2/ACC-004 的关闭是真实进展，但剩余阻断不是环境门：
 
 - **ACC-001 / F3（P1，BLOCKED）**：已发布数据服务 `d25a8606…` 的 source 仍是 raw asset `9cf9aed8…`，不能按 `local-ontology@23.1` 查询 F2 物化事实。
-- **ACC-002（P1，BLOCKED）**：应用中心 `APPLICATION_POLICY_UNAVAILABLE`，无 action/flow/identity rule，D1/D2/F4 无法闭环。
+- ~~**ACC-002（P1，BLOCKED）**：应用中心 `APPLICATION_POLICY_UNAVAILABLE`，无 action/flow/identity rule，D1/D2/F4 无法闭环。~~ **§14 已复核：** partner v1.1 环境纵切使 capability 可执行、proposal confirm/execute 200、UI 显示持久化回执；D1/D2/F4 转 PARTIAL，ACC-002 降为 PARTIAL/非阻断。残余为应用中心 authoring、D2 失败/补偿、F4 AI 版本绑定。
 
-因此仍不满足“通过”或“有条件通过”（后者仅允许外部 Billing 或已登记低风险 P2）；远程 CI 仍因 GitHub Billing 在 job 启动前失败，本结论不把它计为产品失败，也不伪造绿色。证据文件：`addendum-04-13/report.md`、`backend-dedicated.json`、`backend-test.log`、`db-check.json`；`coverage.json` / `findings.json` 已同步为 24/22/7/0、blocking ACC-001/002。
+因此仍不满足“通过”或“有条件通过”（后者仅允许外部 Billing 或已登记低风险 P2）；当前唯一阻断为 F3（§14 后）。远程 CI 仍因 GitHub Billing 在 job 启动前失败，本结论不把它计为产品失败，也不伪造绿色。证据文件：`addendum-04-13/report.md`、`backend-dedicated.json`、`backend-test.log`、`db-check.json`；`coverage.json` / `findings.json` 已同步为 §14 的 24/25/4/0、blocking ACC-001。
+
+## 14. Addendum 2026-11-26T04:45+08:00 — partner v1.1 应用纵切独立复核（ACC-002）
+
+### 14.1 结论
+
+**ACC-002 降为 PARTIAL、非阻断；D1/D2/F4 由 BLOCKED 转 PARTIAL；总体验收仍为“不通过”。** 原 `APPLICATION_POLICY_UNAVAILABLE` 阻断已被此次环境纵切解除：partner v1.1 capability 可执行，proposal `5dc89823-dbfa-4883-bea4-aadf7bb1bcf0` confirm/execute 均 200，3 条业务写持久化并返回回执，UI 显示“执行成功（持久化回执）/partner v1.1/3 条”。但这是 **环境数据纵切**（用既有内核 `saveModel`+`publishObjectRelease` 构造），不是产品新增 authoring 能力；D1 的应用中心创建/编辑/发布动作、表单/任务、本体引用校验，D2 的失败/补偿路径，F4 的 AI 员工版本绑定与受控切换仍未验证，故只能 PARTIAL。
+
+| 项 | §13 | §14 | 依据 |
+| --- | --- | --- | --- |
+| D1 应用/流程/表单/任务 CRUD+发布+本体引用校验 | BLOCKED | **PARTIAL** | capability v1.1 200 executable；应用中心出现 v1.0/v1.1 正式动作；但纵切由内核构造，未验证应用中心 authoring |
+| D2 业务写经应用中心、回执/补偿 | BLOCKED | **PARTIAL** | proposal confirm 200 → execute 200 succeeded，3 changes、`errorCode=null`、executionId `db52aad0-39ed-4b70-ac65-d398f2ec38fc`；UI 回执可见；失败/补偿未构造 |
+| F4 应用/AI 同本体版本、切换一致 | BLOCKED | **PARTIAL** | 应用 v1.1 executable、v1.0 `APPLICATION_VERSION_STALE`；AI 员工响应无本体版本绑定，未做切换演练 |
+| ACC-002 应用中心执行策略不可用 | BLOCKED / blocking | **PARTIAL / 非阻断** | 原策略阻断解除；残余覆盖缺口非阻断 |
+
+### 14.2 独立证据
+
+- 环境纵切（lead 侧）：`app-slice/v11-result.json`（saveModel 200 committed rev2；publish 200 committed rev6；capability v1.1 executable/HUMAN_CONFIRMATION_REQUIRED）、`app-slice/confirm-result.json`（pending→confirmed→succeeded，3 changes，executionId `db52aad0…`）、`app-slice/ui.json` / `ui.png` / `ui-executed.png`（应用中心不再出现 `APPLICATION_POLICY_UNAVAILABLE`，显示“执行成功（持久化回执）/partner v1.1/3 条”）。
+- 独立复核：`app-slice/independent-round4.mjs` → `independent-round4.json`（Playwright 登录→宿主，只读）：active `snapshot-5, revision 6`；partner releases 1.0/1.1 均 `formal`/`acceptance`；capability 1.0 `APPLICATION_VERSION_STALE`、1.1 `executable/HUMAN_CONFIRMATION_REQUIRED`；live proposal 200 succeeded、3 changes 名称唯一（业务伙伴示例 A/B/平台内业务伙伴示例）；`/ai-api/employees` 200 两员工，无 ontology/version 字段。
+- 运行态：`npm run dev:status --silent` → currentRevision `08031bac19e59ea0a133f94c355346ec83a2f745`，runningRevision `b8eadde160c212b6ea3f48878b0f2cdbde895d8b`，3103/3104 healthy。
+- 解析报告：`addendum-05-app-slice/report.md`。
+
+### 14.3 证据质量问题
+
+- `app-slice/release-snapshot.json` **不能作为 1.1 唯一身份的证明**：该文件由首次 seed 尝试（`tools/seed-partner-release.mjs`）写出，其 source-a/source-b/platform partner 记录名称均为“业务伙伴示例 A”，与 live v1.1 的 targets 不一致。`seed-partner-release-v11.mjs` 的 `buildSnapshot` 才重命名为 A/B/平台内业务伙伴示例。结论以运行态 proposal targets 与 `independent-round4.json` 为准，已登记 **ACC-027（P2，PARTIAL）**；该文件应替换或标注为过期。
+- `release-snapshot.json` / `draft-23.2.json` 的陈旧不影响 live 纵切结论，但影响证据可复现性。
+
+### 14.4 统计与判定
+
+| 状态 | §13 后 | §14 后 |
+| --- | ---: | ---: |
+| PASS | 24 | 24 |
+| PARTIAL | 22 | **25**（D1/D2/F4） |
+| BLOCKED | 7 | **4**（C5、C6、D4、F3） |
+| FAIL | 0 | 0 |
+| 合计 | 53 | 53 |
+
+> §14 后实际 BLOCKED 为 **4 项**：C5 质量规则/结果定位到字段、C6 运算可复现且版本感知、D4 AI 异常/密钥/出网、F3 数据服务按本体版本查询事实。D1/D2/F4 已转 PARTIAL；准确数字以 `coverage.json` 的 summary 为准：24/25/4/0。
+
+- 剩余阻断：**ACC-001 / F3（数据服务 source 仍是 raw asset，不能按 `local-ontology@23.1` 查询 F2 物化事实）**。ACC-002 已非阻断；ACC-003 仍为 PARTIAL/非阻断（单类型 F2）；ACC-004 已 PASS。
+- 总体验收仍为 **不通过**：不满足“所有 P0/P1 通过”，也不满足“有条件通过”（唯一剩余阻断 F3 是核心能力项，不是外部 Billing/低风险 P2）。
+- 对 PR #76 的建议：可把统计更新为 **24 PASS / 25 PARTIAL / 4 BLOCKED / 0 FAIL**，阻断仅 **ACC-001**；**不要**把 D1/D2/F4 写成 PASS，也不要写成“应用中心已全链路通过”——此次是环境纵切，authoring/补偿/AI 版本一致性仍未验收。
+
+### 14.5 未覆盖/剩余风险
+
+- 应用中心 authoring（action/flow/form/task 的创建、编辑、发布、本体引用校验）未验证；本次 capability 是内核构造的环境数据。
+- D2 失败/补偿/幂等重放未构造；只有成功路径与回执。
+- F4 仅应用侧版本证据：AI 员工无版本绑定，未做版本切换前后一致性演练。
+- `release-snapshot.json` 过期（ACC-027），建议替换为 v11 脚本实际 payload。
+- 运行态 revision `b8eadde1` 与 source HEAD `08031bac` 不一致；#79 的 controller 修复已提交在 `08031bac`，本次应用路径不依赖该修复，未重启不影响本 addendum。
+
 

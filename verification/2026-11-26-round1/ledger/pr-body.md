@@ -2,7 +2,7 @@
 
 ## 结论
 
-本轮完成了四中心交叉审核、33 个 GitHub issue 登记、P0/P1 缺陷修复与独立产品验收。Round 2 / Round 3 追加复核后，**独立验收结论仍为“不通过”**（53 项：24 PASS / 22 PARTIAL / 7 BLOCKED / 0 FAIL），因此本 PR 保持 Draft，**不满足合并 main 的条件**。F2 的单类型物化链与 ACC-004 专用库全量 backend 已实测通过，但 F3 仍要求数据服务按本体版本查询事实。
+本轮完成了四中心交叉审核、33 个 GitHub issue 登记、P0/P1 缺陷修复与独立产品验收。Round 2 / Round 3 / Round 4 追加复核后，**独立验收结论仍为“不通过”**（53 项：24 PASS / 25 PARTIAL / 4 BLOCKED / 0 FAIL），因此本 PR 保持 Draft，**不满足合并 main 的条件**。F2 的单类型物化链、ACC-004 专用库全量 backend 与 ACC-002 的 partner v1.1 环境纵切均已实测，但 F3 仍要求数据服务按本体版本查询事实，是唯一阻断。
 
 ## 审核与登记
 
@@ -20,7 +20,7 @@
 - AI 员工代理：宿主白名单补 `GET /employees`。
 - 登录配置读取：8s 超时 + “重新加载”，避免无限转圈。
 - 个人运行容器：HEALTHCHECK TCP 3080。
-- 防复发 lint：LINT-01..05（KB 编码、404、安全头、A6、AI 白名单），gate 24/24，自测 19/19。
+- 防复发 lint：LINT-01..06（KB 编码、404、安全头、A6、AI 白名单、内核 schema version），gate 25/25，自测 19/19。
 
 ## 运行态证据
 
@@ -29,15 +29,15 @@
 
 ## 仍阻断合并
 
-- **ACC-001 / F3**：数据服务已可发布、审批、invoke，但 source 仍是 raw asset，不能按 `local-ontology@23.1` 查询 F2 物化事实；F3 仍 BLOCKED。
-- **ACC-002**：应用中心仍 `APPLICATION_POLICY_UNAVAILABLE`；active model 的 action 缺 `execution`、flow 含 condition 步骤、identityRules 缺 `exact-tuple@1` runtime、partner 无正式对象发布，单靠 seed 执行策略无法补齐。
+- **ACC-001 / F3（唯一阻断）**：数据服务已可发布、审批、invoke，F2 也已物化 135 条事实；但服务 source 仍是 raw asset，不能按 `local-ontology@23.1` 查询语义事实，F3 仍 BLOCKED。
+- **ACC-002（PARTIAL、非阻断）**：active model 已补 partner 1.1 的 action.execution、线性 flow、identity runtime 与正式对象发布，capability → proposal → confirm → execute → UI 回执链路实测通过；但这是环境数据纵切，不是应用 authoring，D2 补偿与 F4 AI 版本一致性仍未覆盖，不能写 PASS。证据 `acceptance/addendum-05-app-slice/`。
 - **ACC-004 / G2**：已在专用库 `metaontoos_personal_ai_146ddc8ebf` 跑完全量 backend：574 tests / 565 pass / 0 fail / 9 skip / exit 0；9 个 skip 均为未设置 Neo4j 的集成用例。G2 = PASS，ACC-004 关闭；这是本地专用库验收，不是远程 CI。证据 `verification/2026-11-26-round1/acceptance/addendum-04-13/`。
 - **外部阻塞**：私有仓库 GitHub Actions 因 Billing/spending limit 全部 job 启动前失败；不能伪造远程绿。
 
-已降级的证据：F2 单类型链路（asset 135 行 → mapping run `669e7554...` committed → `/semantic-data-api/objects` total=135）PASS；ACC-003 降为 PARTIAL；A9 仍 PARTIAL（无 batch 字段、仅单类型）；bound-object published 快照缺 binding 单列 ACC-026 P2。
+已降级的证据：F2 单类型链路（asset 135 行 → mapping run `669e7554...` committed → `/semantic-data-api/objects` total=135）PASS；ACC-003 降为 PARTIAL；A9 仍 PARTIAL（无 batch 字段、仅单类型）；bound-object published 快照缺 binding 单列 ACC-026 P2；`release-snapshot.json` 为首次 seed 过期证据，单列 ACC-027 P2。
 
 ## 合并策略
 
-请勿在本 PR 通过独立验收前合并。下一轮应优先完成 ACC-001/F3 的语义事实数据服务、ACC-002 的应用/流程/身份规则纵切，再由独立产品代理复验。
+请勿在本 PR 通过独立验收前合并。下一轮应优先完成 ACC-001/F3 的语义事实数据服务（按模型版本查询、字段权限、分页），再补 ACC-002 的应用 authoring/D2 补偿/F4 AI 版本一致性，由独立产品代理复验后再决定是否合并。
 
 [![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)

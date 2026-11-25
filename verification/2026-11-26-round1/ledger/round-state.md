@@ -32,9 +32,9 @@
 
 - [x] 三份审核报告完成且证据可复现
 - [x] 缺陷去重分级并登记 GitHub issue（33 个）
-- [x] 新错误沉淀 lint 规则 + 自测（LINT-01..05，19/19）
+- [x] 新错误沉淀 lint 规则 + 自测（LINT-01..06，25/25 gate）
 - [ ] 修复代理完成并附测试（P1 已闭环；P2 仍有开放项）
-- [ ] 产品验收通过（**不通过**：22 PASS / 22 PARTIAL / 9 BLOCKED，03:10 addendum）
+- [ ] 产品验收通过（**不通过**：24 PASS / 25 PARTIAL / 4 BLOCKED，Addendum 05；唯一阻断 F3）
 - [ ] 合并 main 并推送（验收未过，不合并）
 - [x] 文档/证据归档（本目录）
 
@@ -119,3 +119,13 @@
 - 审核代理只读；所有产品代码写入由修复代理在 triage 后执行，按域拆分写范围。
 - GitHub issue 由 lead 去重后统一创建，避免三代理重复开单。
 - 合并前置条件：本地全量门禁全绿 + 独立产品验收通过；远程 CI 若仍因 Billing 红，在 PR/交付说明中标记外部阻塞，不阻塞本地合并决策，但不得宣称远程 CI 绿。
+
+## Round 4 应用纵切（2026-11-26 04:35）
+
+- 内核修复：`backend/src/ontology-kernel/controller.ts` 的语义命令校验误把 execution/runtime 的数值 `version` 当公开 ID；已仅对这两个位置的数值放行，字符串仍校验。单测 5/5，新增 LINT-06，登记 #79，提交 `08031bac`。
+- 环境数据纵切：active `local-ontology@23.1` 克隆为 23.2，为 partner 补齐 action.execution（platform-property-update@1）、线性 flow、identity runtime `exact-tuple@1`，并将三条同名来源记录在 release snapshot 中改为唯一名称；发布 partner `1.1`，active revision 6。
+- 应用中心实证：capability 200 `executable`/`HUMAN_CONFIRMATION_REQUIRED`；提案 `5dc89823-dbfa-4883-bea4-aadf7bb1bcf0` 确认/执行 200，3 条变更均 `partner-status:active`，errorCode null，executionId `db52aad0-39ed-4b70-ac65-d398f2ec38fc`；UI 显示“执行成功（持久化回执）/ partner v1.1 / 3 条·0”。
+- 限制：这是环境数据纵切，证明既有内核 + application provider 在补齐模型数据后可执行，**不是产品功能实现**；#78 仍未关闭，真实产品修复只有 #79。
+- 独立验收复核（Addendum 05）：ACC-002 由 BLOCKED 降为 **PARTIAL、非阻断**；D1/D2/F4 均 PARTIAL。总统计 **24 PASS / 25 PARTIAL / 4 BLOCKED / 0 FAIL**，剩余 4 项 BLOCKED 为 C5/C6/D4/F3，**唯一阻断是 ACC-001/F3**。新增 ACC-027（`release-snapshot.json` 是首次 seed 的过期证据，P2）与 ACC-028（F4 AI 版本一致性未覆盖，P2）。
+- 证据：`acceptance/addendum-05-app-slice/report.md`、`acceptance/app-slice/{independent-round4.json,independent-round4.mjs,v11-result.json,confirm-result.json,ui.png,ui-executed.png,draft-23.2.json}`；脚本 `tools/seed-partner-release-v11.mjs`、`tools/confirm-partner-proposal.mjs`、`tools/probe-app-ui.mjs`。`release-snapshot.json` 不可作为 1.1 唯一身份证据（ACC-027）。
+- 结论：总体验收仍不通过，但阻断已收窄为 F3；不合并 main，不把 D1/D2/F4 写成 PASS。

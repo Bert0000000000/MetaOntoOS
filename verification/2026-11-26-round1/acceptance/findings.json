@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-11-26T04:22:00+08:00",
-  "commit": "59b8d4cfbe5f5ceba085c3211f1da3a0f5a8b592",
-  "runtimeRevision": "0b6bbb6d1b07a06765b080d6d2409365f34fa6f4",
+  "generatedAt": "2026-11-26T04:45:00+08:00",
+  "commit": "08031bac19e59ea0a133f94c355346ec83a2f745",
+  "runtimeRevision": "b8eadde160c212b6ea3f48878b0f2cdbde895d8b",
   "findings": [
     {
       "id": "ACC-001",
@@ -27,23 +27,26 @@
     },
     {
       "id": "ACC-002",
-      "title": "应用中心执行策略不可用，F4/D1/D2 无法验收",
+      "title": "应用中心 partner v1.1 纵切可执行，但 D1 authoring/D2 补偿/F4 AI 版本仍为 PARTIAL",
       "severity": "P1",
-      "blocking": true,
+      "blocking": false,
       "evidence": [
-        "verification/2026-11-26-round1/acceptance/probe-ui-v3.json",
-        "应用中心文案：执行策略未发布或未覆盖当前动作 + APPLICATION_POLICY_UNAVAILABLE",
-        "v2-data-app/report.md B1：root backend/src/application/authority.ts:20 要求恰好一条执行策略 + 有效人工组，本地库为 0 或 >1"
+        "acceptance/app-slice/v11-result.json：publishObjectRelease 200 committed rev6；capability v1.1 200 executable/HUMAN_CONFIRMATION_REQUIRED",
+        "acceptance/app-slice/confirm-result.json：proposal 5dc89823… confirm 200 → execute 200 succeeded，3 changes，errorCode null，executionId db52aad0…；capability-after 仍 executable",
+        "acceptance/app-slice/ui.json / ui.png / ui-executed.png：应用中心显示 v1.0/v1.1 正式动作与“执行成功（持久化回执）/partner v1.1/3 条”，不再出现 APPLICATION_POLICY_UNAVAILABLE",
+        "acceptance/app-slice/independent-round4.json：active snapshot-5 rev6，partner releases 1.0/1.1 均 formal；v1.1 executable；v1.0 unavailable/APPLICATION_VERSION_STALE；/ai-api/employees 200 无本体版本绑定",
+        "environment slice：由既有内核 saveModel+publishObjectRelease + 环境数据构造，不是产品代码新增功能"
       ],
       "expected": "应用/流程/表单/任务可创建、编辑、发布，并按本体引用校验；业务写经应用中心产生回执/补偿。",
-      "actual": "应用中心 403 APPLICATION_POLICY_UNAVAILABLE，应用动作列表/创建不可用；D1/D2、F4（应用与 AI 同本体版本）均无运行态证据。",
-      "repro": "登录工作台 → 应用中心；页面提示执行策略未发布或未覆盖当前动作；应用动作列表接口 403 APPLICATION_POLICY_UNAVAILABLE。",
+      "actual": "原 403 APPLICATION_POLICY_UNAVAILABLE 已解除；partner v1.1 能力可执行并完成 3 条持久化业务写/回执。但 D1 未验证应用中心 action/flow/form/task 的创建编辑发布，D2 未验证失败/补偿路径，F4 仅应用侧版本证据、AI 员工无版本绑定且未做切换演练。",
+      "repro": "登录工作台→应用中心，选择“业务伙伴 v1.1 · 维护业务伙伴基本信息 · 业务伙伴信息核对流程”；或 POST /metaontoos-platform/application-api/capability；读取 proposal 5dc89823-dbfa-4883-bea4-aadf7bb1bcf0。",
       "suspected_files": [
         "backend/src/application/authority.ts",
         "backend/src/application",
         "frontend/packages/workbench/src/features/application"
       ],
-      "blocking_reason": "应用中心不可用导致 F4 核心链路与 D1/D2 验收无法完成；需在专用验收库配置唯一执行策略与有效人工组（或说明产品边界）。"
+      "blocking_reason": "非阻断：原执行策略阻断已解除；残余 D1 authoring、D2 补偿、F4 AI 版本一致性为覆盖缺口，按 PARTIAL 处理，不改变 F3 的阻断结论。",
+      "status": "PARTIAL"
     },
     {
       "id": "ACC-003",
@@ -491,6 +494,45 @@
         "backend/src/ontology/bound-data.ts",
         "backend/src/ontology-kernel/platform-service.ts"
       ]
+    },
+    {
+      "id": "ACC-027",
+      "title": "release-snapshot.json 是首次 seed 的过期证据，仍含重复 partner 名称",
+      "severity": "P2",
+      "blocking": false,
+      "status": "PARTIAL",
+      "evidence": [
+        "acceptance/app-slice/release-snapshot.json 的 source-a/source-b/platform partner 记录名称均为“业务伙伴示例 A”，且文件由 seed-partner-release.mjs（首次尝试）写出，早于 v11 脚本",
+        "actual 1.1 的唯一身份以运行态 proposal targets（业务伙伴示例 A/B/平台内业务伙伴示例）为准；该文件不能证明 1.1 snapshot 已唯一化"
+      ],
+      "expected": "验收证据文件应与实际发布 payload 一致，能直接支持“唯一身份”结论。",
+      "actual": "release-snapshot.json/draft-23.2.json 是首次尝试的过期快照（重复名称），与 live v1.1 不一致；需替换或标注。",
+      "repro": "打开 acceptance/app-slice/release-snapshot.json 的 sources[].entities[partner].records[].name；对照 confirm-result.json targets。",
+      "suspected_files": [
+        "verification/2026-11-26-round1/tools/seed-partner-release.mjs",
+        "verification/2026-11-26-round1/acceptance/app-slice/release-snapshot.json"
+      ],
+      "blocking_reason": "证据卫生问题；live 纵切结论不受影响。"
+    },
+    {
+      "id": "ACC-028",
+      "title": "F4 版本切换/AI 版本绑定仍无运行态证据",
+      "severity": "P2",
+      "blocking": false,
+      "status": "PARTIAL",
+      "evidence": [
+        "acceptance/app-slice/independent-round4.json：capability v1.0 200 unavailable/APPLICATION_VERSION_STALE；v1.1 executable",
+        "/ai-api/employees 200 两员工，响应无 ontology/version 字段"
+      ],
+      "expected": "应用与 AI 使用同一本体版本，版本切换后消费方行为一致。",
+      "actual": "应用侧 v1.1 可执行、v1.0 已 stale；AI 员工未暴露版本绑定，未做切换演练。",
+      "repro": "POST capability {objectId:partner,version:1.0/1.1}；GET /ai-api/employees。",
+      "suspected_files": [
+        "backend/src/application",
+        "backend/src/ai",
+        "frontend/packages/workbench/src/features/application"
+      ],
+      "blocking_reason": "覆盖缺口，非阻断；F4 只能 PARTIAL。"
     }
   ]
 }
