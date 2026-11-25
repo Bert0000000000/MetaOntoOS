@@ -98,7 +98,9 @@
 - 首条事实 source 含 `assetId=eab6c3...54mp5paZ`、`row=58`、`mappingRunId=669e7554...`、`planDigest=771616...`，说明 A9 对 material 类型可追溯。
 - bound-object 查询仍不完整：draft 模式 20 个对象 200、9 个 `BOUND_VALUE_INVALID`；published 模式全部 `BOUND_SOURCE_UNAVAILABLE`（旧 release 快照不含 binding/source）。故 F2 从“完全无事实”修正为“135 条事实可读但仅一个类型、relations=0”，ACC-003 建议降为 PARTIAL，仍不足以判 PASS。
 - ACC-002 仍阻断：active model 的 `maintain-partner` 无 `execution`、`partner-maintenance` 流程含 condition 步骤、identityRules 无 `runtime: exact-tuple@1`、partner 无正式对象发布；这些是模型语义/发布缺口，需产品纵切，不能靠 seed 策略绕过。
-- 证据：`acceptance/addendum-03-55/{report.md,object-facts.json,bound-draft-query.json}`。
+- 证据：`acceptance/addendum-03-55/{report.md,object-facts.json,bound-draft-query.json,probe-round2.json}`。
+- 独立验收复签后统计：**23 PASS / 22 PARTIAL / 8 BLOCKED / 0 FAIL**；阻断 ACC-001（F3）、ACC-002、ACC-004；新增 ACC-026（bound-object published 旧快照缺 binding，P2）。
+- 证据提交 `a0f931e1` 已推送；PR #76 body 已更新并追加 Round 2 评论。
 
 ## 决策日志
 
