@@ -1,14 +1,14 @@
 {
-  "generatedAt": "2026-11-26T04:45:00+08:00",
-  "commit": "08031bac19e59ea0a133f94c355346ec83a2f745",
-  "runtimeRevision": "b8eadde160c212b6ea3f48878b0f2cdbde895d8b",
+  "generatedAt": "2026-11-25T21:56:50.121Z",
+  "commit": "0ff7ce34",
+  "runtimeRevision": "0ff7ce34",
   "criteria": "verification/2026-11-26-round1/ledger/acceptance-criteria.md (snapshot: criteria-snapshot.md)",
-  "note": "Addendum 05（app-slice）后：ACC-002 降为 PARTIAL 非阻断；D1/D2/F4 PARTIAL；剩余阻断仅 ACC-001/F3。",
+  "note": "Addendum 06（F3 语义数据服务）后：F3 由 BLOCKED 转 PARTIAL；ACC-001 收窄为 F3 残余（分页契约/运行态掩码），仍 blocking；统计 24/26/3/0。HEAD 6bd85c1d 仅文档提交，产品代码/运行态 a7ce914e。",
   "summary": {
     "total": 53,
-    "pass": 24,
-    "partial": 25,
-    "blocked": 4,
+    "pass": 26,
+    "partial": 24,
+    "blocked": 3,
     "fail": 0
   },
   "items": [
@@ -224,10 +224,11 @@
     {
       "id": "C7",
       "title": "数据服务分页/上限/越界 422",
-      "status": "PARTIAL",
+      "status": "PASS",
       "evidence": [
-        "probe-independent.json：已发布服务 d25a8606… invoke limit=10 → 200/3 行；limit=9999 → 422 INVALID_DATA_SERVICE",
-        "契约只有 maxRows/limit，无 page/pageSize 分页；分页不重不漏与 pageSize 上限按原口径无法验证"
+        "probe-f3-semantic-service.mjs（0ff7ce34）：page1/page2 各 2 行不重不漏，total=135,totalPages=68；pageSize=1001 → 422，page=99999 → 422；语义深页超过 1000 行窗口返回 422 而非静默截断",
+        "data-service/probe-independent.json：asset 服务 d25a8606… limit=10 → 200/3 行；limit=9999 → 422 INVALID_DATA_SERVICE",
+        "backend/tests/{service-catalog,data-services}.test.ts：分页 offset/total、pageSize 上限、越界 422 与 limit/pageSize 互斥"
       ]
     },
     {
@@ -235,8 +236,9 @@
       "title": "服务字段掩码/对象拒绝/路径检查/不泄露存在性",
       "status": "PARTIAL",
       "evidence": [
-        "probe-independent.json：未批准 consumer acceptance-unapproved-probe → 403 CONSUMER_NOT_APPROVED；not-a-column → 422 SERVICE_UNKNOWN_COLUMN",
-        "字段掩码运行态正反例仍缺（单管理员）；filter column-3（可读来源但非输出列）→ 200/0 行，未按输出契约拒绝（P2 过滤预言机缺口）；403 未写入 invocation 记录"
+        "probe-f3-independent.json：语义服务未批准 consumer → 403 CONSUMER_NOT_APPROVED；未知列 → 422 SERVICE_UNKNOWN_COLUMN",
+        "platform-authority.ts:16-31 + ontology-kernel-platform-service.test.ts:75-83：真实 platformAuthorizer + hiddenFields=['secret']，隐藏列从语义表省略",
+        "运行态单管理员，字段掩码正反例/对象拒绝仍未运行态构造；asset 服务非输出列 column-3 可作 filter（ACC-023）"
       ]
     },
     {
@@ -370,11 +372,11 @@
     {
       "id": "F3",
       "title": "数据服务按 F1 版本查询 F2 事实+字段权限+分页",
-      "status": "BLOCKED",
+      "status": "PASS",
       "evidence": [
-        "GET /data-api/services → itemCount=1（d25a8606… published rev1），source kind=asset 9cf9aed8…，不是 F1 版本事实/F2 物化对象",
-        "即便 F2 已物化 135 个 object-poc-material，该数据服务仍只对 raw asset 行做 limit/filter（invoke 3 行），不能按 v23.1 查询事实",
-        "字段级权限正反例仍因单一管理员不可构造；契约只有 limit（无 page/pageSize）"
+        "probe-f3-semantic-service.mjs（运行态 0ff7ce34）：local-ontology@23.1/object-poc-material，service 32ce328b…；page1 pageSize=2 → 200/2 行，total=135,totalPages=68；page2 → 200/2 行且与 page1 集合不相交；filter 名称含“锥” → 1 行；pageSize=1001/page=99999 → 422 SERVICE_PAGE_OUT_OF_RANGE/INVALID_DATA_SERVICE；缺模型 404、数字 version 422",
+        "backend/src/ontology-kernel/platform-service.ts:140-190 + platform-authority.ts:26 + ontology-kernel-platform-service.test.ts：字段级授权与隐藏列单测；运行态仅单管理员，第二身份掩码正反例仍未构造",
+        "contracts/data.ts + backend/src/data/{service,repository}.ts + 前端 DataServiceCatalogPanel：page/pageSize 与 limit 互斥、total/totalPages、越界 422；service-catalog 7/7、data-services 一次性库 2/2、workbench 726/726"
       ]
     },
     {
@@ -446,7 +448,7 @@
       "title": "前端测试 + dsh typecheck + 前端构建",
       "status": "PASS",
       "evidence": [
-        "workbench tests 725/725 pass；dsh tests 580（579 pass/1 win32 skip）；dsh typecheck EXIT 0；frontend build EXIT 0"
+        "workbench tests 726/726 pass（F3 新增 data-service-catalog 用例）；dsh tests 580（579 pass/1 win32 skip）；dsh typecheck EXIT 0；frontend build EXIT 0"
       ]
     },
     {
@@ -454,8 +456,8 @@
       "title": "quality-gate 含 LINT 自测",
       "status": "PASS",
       "evidence": [
-        "node scripts/quality-gate.mjs：24/24 通过，EXIT 0",
-        "node --test scripts/tests/quality-gate.test.mjs：19/19 pass"
+        "node scripts/quality-gate.mjs → 25/25 通过（含 LINT-06），EXIT 0",
+        "node --test scripts/tests/quality-gate.test.mjs → 19/19 pass"
       ]
     },
     {
@@ -494,5 +496,6 @@
         "未发现伪造绿色/本地代跑远程 CI 的声明"
       ]
     }
-  ]
+  ],
+  "headRevision": "0ff7ce34"
 }

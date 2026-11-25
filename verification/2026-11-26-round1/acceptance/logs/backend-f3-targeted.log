@@ -1,0 +1,23 @@
+﻿✔ platform pages use kernel field projection and reject stale or changing graph revisions (3.7932ms)
+✔ initialization is coalesced, retries failure, status sanitizes configuration (0.6234ms)
+✔ permission failure and lease failure cannot initialize Graph (0.394ms)
+✔ empty catalog pages have one page and out-of-range pages reject explicitly (0.4359ms)
+✔ catalog exposes model types and projected property counts; response budget rejects rather than truncates (2.8109ms)
+✔ semantic catalog separates per-model active pointers from the bound workspace model (0.6547ms)
+✔ the derived projection is reachable through the service and rebuilding requires model write (0.43ms)
+✔ semantic data service tables use published model projections and drop hidden property columns (0.9438ms)
+✔ an explicit publish flips a draft kernel version, is idempotent and needs publish permission (1.9745ms)
+✔ service definitions reject unknown keys, bad sources, duplicates and unbounded rows (2.3867ms)
+✔ create/update, consumer and invocation inputs are bounded and reject unknown keys (0.9081ms)
+✔ definition digest is canonical and filters resolve only against readable columns (0.7277ms)
+✔ selected columns keep contract order and enforce the row cap (0.2703ms)
+✔ quota semantics: zero is unlimited, positive values are an inclusive cap (0.9971ms)
+✔ invocation idempotency keys are stable per service, consumer and request (0.2154ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 664.4497

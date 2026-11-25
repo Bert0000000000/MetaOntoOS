@@ -1,0 +1,28 @@
+﻿合并基线：fe794d58eb1b52c02c7fcce70ab237fd9200368f
+[PASS] MIG-01 迁移清单权威 — manifest 与目录一致（47 个迁移）
+[PASS] MIG-02 已应用迁移不可变 — 无迁移被修改/删除/重命名
+[PASS] MIG-03 新增迁移回滚标记 — 无新增迁移
+[PASS] NET-01 出站收口 — 全部出站调用均在登记清单内（豁免：knowledge/embedding.ts（R-B1：嵌入服务出站未收口，登记豁免待治理））
+[PASS] NET-02 秘密与私有配置 — 新增内容无秘密/私有配置入库
+[PASS] NET-03 守卫豁免面 — 守卫豁免面保持登记范围内
+[PASS] NET-04 外部 PG 只读连接器 — 未修改 postgres-transport.ts
+[PASS] NET-05 新路由宿主同步 — 无新增路由
+[PASS] DA-01 语义内核单写权威 — 未修改 backend/src/ontology/repository.ts
+[PASS] DA-02 失败不推进版本指针 — 未修改 backend/src/data/integration-runs.ts
+[PASS] DA-03 幂等写入 — 未修改 backend/src/recognition/repository.ts
+[PASS] DA-04a 完整性（数据运行不可用） — backend/src/data/repository.ts 锚点均在位
+[PASS] DA-04b 完整性（边界数据不完整） — 未修改 backend/src/ontology/bound-data.ts
+[PASS] DA-05a 通道 fail-closed（adoption） — 未修改 backend/src/recognition/kernel-first-adoption.ts
+[PASS] DA-05b 通道 fail-closed（registration） — 未修改 backend/src/data/kernel-first-registration.ts
+[PASS] LINT-01 知识库拒绝无法解码字符 — backend/src/knowledge/repository.ts 锚点均在位
+[PASS] LINT-02 缺失本体版本必须 404 — backend/src/ontology-kernel/controller.ts 锚点均在位
+[PASS] LINT-03 API 安全响应头 — backend/src/app.ts 锚点均在位
+[PASS] LINT-04a 本体编辑器关闭语义 — frontend/packages/workbench/src/features/ontology/kernel/workspace-state.ts 锚点均在位
+[PASS] LINT-04b 本体工作台返回按钮 — frontend/packages/workbench/src/features/ontology/kernel/workbench/OntologyWorkbenchEditor.tsx 锚点均在位
+[PASS] LINT-05 AI 员工宿主白名单 — integrations/dsh-workbench/src/ai-api-host.mjs 锚点均在位
+[PASS] LINT-06 动作执行与身份运行时允许数值 schema 版本 — backend/src/ontology-kernel/controller.ts 锚点均在位
+[PASS] REL-01 Conventional Commits — 14 条提交全部合规
+[PASS] REL-02 CI 门禁自检 — CI 结构、聚合 needs 与质量命令完整
+[PASS] REL-03 实现与文档同步 — 实现改动伴随文档更新
+
+共 25 项检查：通过 25，警告 0，失败 0。

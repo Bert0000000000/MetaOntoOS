@@ -1,5 +1,5 @@
 {
-  "probedAt": "2026-11-25T21:22:22.789Z",
+  "probedAt": "2026-11-25T21:55:58.250Z",
   "model": {
     "modelId": "local-ontology",
     "version": "23.1",
@@ -59,7 +59,7 @@
       "createdAt": "2026-11-25T21:09:17.267Z",
       "updatedAt": "2026-11-25T21:09:18.400Z",
       "publishedAt": "2026-11-25T21:09:18.400Z",
-      "invocationCount": 4
+      "invocationCount": 30
     }
   },
   "publish": {
@@ -95,7 +95,7 @@
       "createdAt": "2026-11-25T21:09:17.267Z",
       "updatedAt": "2026-11-25T21:09:18.400Z",
       "publishedAt": "2026-11-25T21:09:18.400Z",
-      "invocationCount": 4
+      "invocationCount": 30
     }
   },
   "register": {
@@ -106,7 +106,7 @@
       "label": "本地操作员（F3 验收）",
       "status": "active",
       "quotaPerHour": 100,
-      "usedLastHour": 4,
+      "usedLastHour": 24,
       "createdBy": "local-operator",
       "createdAt": "2026-11-25T21:09:20.624Z",
       "approvedBy": "local-operator",
@@ -121,7 +121,7 @@
       "label": "本地操作员（F3 验收）",
       "status": "active",
       "quotaPerHour": 100,
-      "usedLastHour": 4,
+      "usedLastHour": 24,
       "createdBy": "local-operator",
       "createdAt": "2026-11-25T21:09:20.624Z",
       "approvedBy": "local-operator",
@@ -132,15 +132,15 @@
     "status": 200,
     "body": {
       "invocation": {
-        "id": "a36aba2d-58eb-44f2-906c-ef9ae5c6492e",
+        "id": "f32a9a87-2697-4cec-b99e-cf35b9a5cde9",
         "serviceId": "32ce328b-a5ab-4c07-8b77-a0fc8ce153b7",
         "serviceRevision": 1,
         "consumerId": "local-operator",
-        "requestId": "f3-semantic-1795641738225",
-        "at": "2026-11-25T21:22:00.160Z",
+        "requestId": "f3-semantic-1795643753293",
+        "at": "2026-11-25T21:55:35.152Z",
         "status": "succeeded",
         "rowCount": 2,
-        "durationMs": 1777,
+        "durationMs": 997,
         "errorCode": null,
         "evidence": {
           "source": {
@@ -167,8 +167,8 @@
             "revision": 1
           },
           "rowCount": 2,
-          "requestId": "f3-semantic-1795641738225",
-          "durationMs": 1777,
+          "requestId": "f3-semantic-1795643753293",
+          "durationMs": 997,
           "maskedColumns": []
         }
       },
@@ -242,22 +242,151 @@
           ]
         }
       ],
-      "replayed": false
+      "replayed": false,
+      "pagination": {
+        "page": 1,
+        "pageSize": 2,
+        "total": 135,
+        "totalPages": 68
+      }
     }
   },
-  "paged": {
+  "secondPage": {
     "status": 200,
     "body": {
       "invocation": {
-        "id": "398d9270-e1c4-456b-be9f-e04b67e2a6cd",
+        "id": "bc0f1696-150f-4079-9f84-cc5d8fadb0e8",
         "serviceId": "32ce328b-a5ab-4c07-8b77-a0fc8ce153b7",
         "serviceRevision": 1,
         "consumerId": "local-operator",
-        "requestId": "f3-semantic-page-1795641740358",
-        "at": "2026-11-25T21:22:02.317Z",
+        "requestId": "f3-semantic-page2-1795643754486",
+        "at": "2026-11-25T21:55:36.324Z",
+        "status": "succeeded",
+        "rowCount": 2,
+        "durationMs": 903,
+        "errorCode": null,
+        "evidence": {
+          "source": {
+            "id": "local-ontology",
+            "kind": "semantic",
+            "digest": "03f90059e46ae9c2058d7b6049a740917c190842980ea29de854b1e5a11bec4e",
+            "typeId": "object-poc-material",
+            "version": null,
+            "modelVersion": "23.1"
+          },
+          "columns": [
+            "objectId",
+            "revision",
+            "property-poc-material-code",
+            "property-poc-material-name",
+            "property-poc-material-type",
+            "property-poc-material-base-unit",
+            "property-poc-material-mfg-lead-time",
+            "property-poc-material-pur-lead-time"
+          ],
+          "service": {
+            "id": "32ce328b-a5ab-4c07-8b77-a0fc8ce153b7",
+            "digest": "f6e18359e6a9ce3ea75859fb8db5508e48134568d03711daf6d747d1edf2dd2b",
+            "revision": 1
+          },
+          "rowCount": 2,
+          "requestId": "f3-semantic-page2-1795643754486",
+          "durationMs": 903,
+          "maskedColumns": []
+        }
+      },
+      "columns": [
+        {
+          "id": "objectId",
+          "name": "对象ID",
+          "type": "string"
+        },
+        {
+          "id": "revision",
+          "name": "修订",
+          "type": "number"
+        },
+        {
+          "id": "property-poc-material-code",
+          "name": "物料编码",
+          "type": "string"
+        },
+        {
+          "id": "property-poc-material-name",
+          "name": "物料名称",
+          "type": "string"
+        },
+        {
+          "id": "property-poc-material-type",
+          "name": "物料类型",
+          "type": "string"
+        },
+        {
+          "id": "property-poc-material-base-unit",
+          "name": "基本计量单位",
+          "type": "string"
+        },
+        {
+          "id": "property-poc-material-mfg-lead-time",
+          "name": "制造提前期(D)",
+          "type": "number"
+        },
+        {
+          "id": "property-poc-material-pur-lead-time",
+          "name": "采购提前期(D)",
+          "type": "number"
+        }
+      ],
+      "rows": [
+        {
+          "row": 3,
+          "values": [
+            "src_0446773808e61a17f9d59c016c795cb10ac471bb8091b46fe916fb1baa375d8d",
+            "1",
+            "2010018628",
+            "壳体（外协用）",
+            "半成品",
+            "PC",
+            "255",
+            "135"
+          ]
+        },
+        {
+          "row": 4,
+          "values": [
+            "src_04d6638f736204cdd4a5b029b35f417dbe1d1502f72a7e3084d14d5f42f424f3",
+            "1",
+            "2000003162",
+            "下簧片座",
+            "半成品",
+            "PC",
+            "215",
+            "115"
+          ]
+        }
+      ],
+      "replayed": false,
+      "pagination": {
+        "page": 2,
+        "pageSize": 2,
+        "total": 135,
+        "totalPages": 68
+      }
+    }
+  },
+  "filtered": {
+    "status": 200,
+    "body": {
+      "invocation": {
+        "id": "fa48d403-a706-408d-a57c-15145b0c013d",
+        "serviceId": "32ce328b-a5ab-4c07-8b77-a0fc8ce153b7",
+        "serviceRevision": 1,
+        "consumerId": "local-operator",
+        "requestId": "f3-semantic-filter-1795643755577",
+        "at": "2026-11-25T21:55:37.466Z",
         "status": "succeeded",
         "rowCount": 1,
-        "durationMs": 945,
+        "durationMs": 827,
         "errorCode": null,
         "evidence": {
           "source": {
@@ -284,8 +413,8 @@
             "revision": 1
           },
           "rowCount": 1,
-          "requestId": "f3-semantic-page-1795641740358",
-          "durationMs": 945,
+          "requestId": "f3-semantic-filter-1795643755577",
+          "durationMs": 827,
           "maskedColumns": []
         }
       },
@@ -346,7 +475,27 @@
           ]
         }
       ],
-      "replayed": false
+      "replayed": false,
+      "pagination": {
+        "page": 1,
+        "pageSize": 1,
+        "total": 4,
+        "totalPages": 4
+      }
+    }
+  },
+  "oversized": {
+    "status": 422,
+    "body": {
+      "message": "每页行数必须是 1–1000 的整数。",
+      "code": "INVALID_DATA_SERVICE"
+    }
+  },
+  "outOfRange": {
+    "status": 422,
+    "body": {
+      "message": "页码超出当前数据范围。",
+      "code": "SERVICE_PAGE_OUT_OF_RANGE"
     }
   },
   "missingModel": {
@@ -363,5 +512,5 @@
       "code": "INVALID_DATA_SERVICE"
     }
   },
-  "verdict": "PASS: published semantic service returned bounded rows and rejected missing/numeric model versions"
+  "verdict": "PASS: published semantic service returned disjoint bounded pages and rejected invalid pagination/model versions"
 }

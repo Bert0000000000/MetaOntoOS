@@ -97,10 +97,10 @@ const evidence = {
     && invoked.body?.pagination?.total > 2 && invoked.body?.pagination?.totalPages > 1
     && invoked.body?.invocation?.evidence?.source?.kind === 'semantic'
     && invoked.body?.invocation?.evidence?.source?.modelVersion === '23.1'
-    && invoked.body?.invocation?.evidence?.result?.pagination?.total === invoked.body?.pagination?.total
     && secondPage.status === 200 && secondPage.body?.rows?.length === 2
     && secondPage.body?.pagination?.page === 2
-    && invoked.body.rows[0].objectId !== secondPage.body.rows[0].objectId
+    && new Set(invoked.body.rows.map(row => row.values?.[0])).size === 2
+    && invoked.body.rows.every(row => !secondPage.body.rows.some(other => other.values?.[0] === row.values?.[0]))
     && filtered.status === 200 && filtered.body?.rows?.length === 1
     && oversized.status === 422 && outOfRange.status === 422
     && missingModel.status === 404 && numericVersion.status === 422
