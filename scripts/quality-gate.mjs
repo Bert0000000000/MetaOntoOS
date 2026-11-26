@@ -176,7 +176,10 @@ export function stripComments(text) {
     .join('\n');
 }
 export const PRIVATE_FILE_RE = /\.(?:env|pem|key|p12|jks)$/i;
-export const PRIVATE_DIRS = ['/shared/', '/backend/.local/'];
+export const PRIVATE_DIRS = ['shared', 'backend/.local'];
+export function isPrivatePath(p) {
+  return PRIVATE_FILE_RE.test(p) || PRIVATE_DIRS.some((dir) => p === dir || p.startsWith(`${dir}/`));
+}
 export const SECRET_EXEMPT_RE = [/(^|\/)tests?\//, /\.(?:test|spec)\.[^/]+$/, /fixture/i, /__snapshots__/];
 
 export function isSecretExemptPath(p) {
@@ -395,7 +398,7 @@ function checkNET02(base, changed) {
   for (const {status, path} of changed) {
     if (status === 'D' || status === 'R') continue;
     if (isSecretExemptPath(path)) continue;
-    if (PRIVATE_FILE_RE.test(path) || PRIVATE_DIRS.some((d) => path.includes(d))) {
+    if (isPrivatePath(path)) {
       problems.push(`${path}（私有配置/凭据文件不得入库）`);
       continue;
     }
