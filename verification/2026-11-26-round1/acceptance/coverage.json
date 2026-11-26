@@ -1,13 +1,13 @@
 {
   "generatedAt": "2026-11-26T11:10:00+08:00",
-  "commit": "56bfd8f1",
-  "runtimeRevision": "56bfd8f1a12f7dac72aa124fe897ba6569766922",
+  "commit": "27fbe189",
+  "runtimeRevision": "98324c5dbfef159ae7a5909b3925c3baf7067faf",
   "criteria": "verification/2026-11-26-round1/ledger/acceptance-criteria.md (snapshot: criteria-snapshot.md)",
-  "note": "B6 独立复核（§29）：读取新值/新会话读回/既有页面不强切 PASS；但“回滚”是 save+publish 生成 v8，未恢复到上一生效版本 v6，B6 维持 PARTIAL。统计 38/15/0/0，无 blocking。",
+  "note": "B6 于 §31 独立复核 PASS：显式 dsh-rollback v28 恢复 v26 内容，previous=v27，runtime applied v28，新会话读回 v28，二次回滚 v29，cleanup v30 matchesInitial=true；统计 44/9/0/0，无 blocking。",
   "summary": {
     "total": 53,
-    "pass": 43,
-    "partial": 10,
+    "pass": 44,
+    "partial": 9,
     "blocked": 0,
     "fail": 0
   },
@@ -170,13 +170,14 @@
     {
       "id": "B6",
       "title": "运行时读取新值与回滚",
-      "status": "PARTIAL",
+      "status": "PASS",
       "evidence": [
-        "b6-runtime-rollout/result.json：mcp 开关 111→112→113(v7 applied 02:34:43Z)→114→115(v8 applied 02:34:58Z)→116；page B/C 新会话读回 v7 允许/v8 禁用，page A marker/timeOrigin/nav 未变；发布 v7 effective 仅 mcp 一个差异，最终 effective/draft 与初始一致；errors=0，断言全 true",
-        "final-check.json @02:35:55Z：rev116、dshVersion8、effectiveMcp=false、draftMcp=true、runtime applied v8/published8/mcp=false、UI 禁用/禁用；独立 b6-recheck/current-check.json @02:45:28Z：currentRevision=runningRevision=56bfd8f1、shared rev125（B6 后并发活动）、dsh8、effective false、draft true、runtime applied v8、UI 禁用/禁用/开关 true，dsh 值与 final-check 一致",
-        "缺口：步骤 5/6 是 dsh-save(false)+dsh-publish 生成 v8，不是回滚到初始 v6；final dsh.version=8、recovery.actions=[]；backend/src/shared/domain.ts:139 仅 dsh-save/dsh-publish，无 rollback/revert；repository.ts:106-120 publishDshFlag 只发布当前 draft。B6 原文“回滚可恢复上一生效版本”未满足，保持 PARTIAL（ACC-040 P2）",
-        "边界：未做进程重启、未连接真实 MCP、未逐项验证运行中会话；/dsh-runtime 为管理端投影。读取新值子项 PASS 不因这些边界改变，但也不能补足版本回滚缺口"
-      ]
+        "b6-rollback/result.json（probedAt 2026-11-26T03:25:20Z–03:26:05Z，verdict=true，8 checks 全 true）：initial v25（effective.mcp=false/draft.mcp=true/sessionLog=true）→v26 sessionLog=false→v27 sessionLog=true→dsh-rollback v28 恢复 v26 内容（sessionLog=false，previous.version=27，previous.flags=v27 内容）→runtime appliedVersion=28、新会话读回 v28/flag=false→二次 rollback v29 恢复 v27（sessionLog=true）→cleanup v30，effective/draft 与 initial 完全一致，matchesInitial=true",
+        "代码：backend/src/shared/domain.ts 动作表新增 dsh-rollback；dsh-publish 保存 previous={version,flags}；dsh-rollback 以新的单调版本恢复 previous.flags 并把被替换版本写入 previous；frontend/.../SharedPage.tsx:77 提供“回滚到上一生效版本”按钮，确认文案明确“以新的发布版本恢复上一生效内容，并同步到新会话”",
+        "测试：backend/tests/shared-domain.test.ts 8/8 pass；frontend/packages/workbench/tests/*.test.mjs 741/741 pass（含 shared rollback UI/HTTP 测试）；结果/探针与证据提交 27fbe189 内容 sha256 一致",
+        "版本号差异：lead 口述 v14–v18；result 实际 v25–v30（并行验收活动推进共享状态），相对语义一致，以 result/探针为准。边界：未做进程重启、未连接真实 MCP、未逐项验证运行中会话；cleanup v30 未再次读取 runtime；pre-probe 只读检查捕获 initial v25 与 result 一致，未用作回滚证据"
+      ],
+      "resolution": "显式 dsh-rollback 以新版本恢复 previous 生效内容，previous 指针、runtime applied、新会话读回、二次回滚、cleanup matchesInitial 均成立；§31 判 PASS，ACC-040 关闭。"
     },
     {
       "id": "C1",
@@ -528,8 +529,8 @@
       ]
     }
   ],
-  "headRevision": "56bfd8f1a12f7dac72aa124fe897ba6569766922",
-  "updatedAt": "2026-11-26T10:49:00+08:00",
-  "runtime": "56bfd8f1",
-  "notes": "A1/F1 于 §25 升 PASS；C8 于 §24 复核对象/路径拒绝后仍 PARTIAL；G6 保持 PARTIAL。"
+  "headRevision": "27fbe18980da693e0346d5ac9652cb689e707986",
+  "updatedAt": "2026-11-26T11:30:00+08:00",
+  "runtime": "98324c5d",
+  "notes": "A1/F1 于 §25、G7 于 §27、G6 于 §28、C 组于 §30、B6 于 §31 升 PASS；C8 整体与 F5 仍 PARTIAL；剩余 PARTIAL 为 A9/A11/C8/D1/D2/D3/D4/F4/F5。"
 }

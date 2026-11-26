@@ -180,3 +180,10 @@
 - 施工中发现的真实缺陷：C8 隐藏列被投影契约误判（`2f7f9a3b` 修）、过滤预言机（`4ac0bbc3` 修）、A3 宿主 `already` 字段校验（`01e4d38d` 修）、A10 1 MiB 上限（`6fb75a34` 修）。
 - 未做：A11/C8 的对象级 owner/scope 权限模型、D1 应用 authoring、D2 补偿、D3 知识接入强制经数据中心、F4 AI 员工本体版本绑定、F5 旧消费方过渡、D4 生产出网；这些不是可伪造的统计项。
 - PR #76 仍 Draft；远程 CI 仍受 GitHub Billing 阻塞；未合并 main。
+
+### Round 6b B6 配置回滚补齐（2026-11-26 11:32）
+
+- 产品实现：`dsh-rollback` 以新发布版本恢复上一生效内容，`previous` 指针支持二次回滚切换；UI 加“回滚到上一生效版本”按钮。提交 `bed84b76`、`98324c5d`，证据提交 `27fbe189`。
+- 运行态：干净初始 v25 → v26/v27 两次发布 → rollback v28 恢复 v26（previous=v27）→ runtime appliedVersion=28 且新会话读回 → 二次 rollback v29 恢复 v27 → cleanup v30 完整恢复 initial，`matchesInitial=true`；8 项 checks 全 true。
+- 独立复签：**B6 PASS、ACC-040 关闭**；统计 **44 PASS / 9 PARTIAL / 0 BLOCKED / 0 FAIL**，无 blocking finding，总体仍不通过。
+- 剩余 9 项 PARTIAL：A9、A11、C8、D1、D2、D3、D4、F4、F5。证据 `acceptance/b6-rollback/result.json`、`acceptance/addendum-20-b6-rollback/`；报告 §31。

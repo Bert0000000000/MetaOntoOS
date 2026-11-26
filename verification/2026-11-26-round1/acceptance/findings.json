@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-11-26T11:10:00+08:00",
-  "commit": "56bfd8f1",
-  "runtimeRevision": "56bfd8f1a12f7dac72aa124fe897ba6569766922",
+  "generatedAt": "2026-11-26T11:30:00+08:00",
+  "commit": "27fbe189",
+  "runtimeRevision": "98324c5dbfef159ae7a5909b3925c3baf7067faf",
   "findings": [
     {
       "id": "ACC-001",
@@ -797,25 +797,26 @@
     },
     {
       "id": "ACC-040",
-      "title": "B6 的“回滚”是再次发布旧值(v8)，未恢复上一生效版本(v6)",
+      "title": "B6 已实现显式 dsh 回滚：以新版本恢复 previous 生效内容（已关闭）",
       "severity": "P2",
-      "status": "PARTIAL",
+      "status": "PASS",
       "blocking": false,
       "evidence": [
-        "b6-runtime-rollout/result.json：publish v7 applied 后新页面 B 读到 v7/允许；随后 dsh-save false + dsh-publish 生成 v8，新页面 C 读到 v8/禁用；最终 shared rev116、dsh.version=8，effective/draft 与初始一致，但版本号从未回到 v6",
-        "b6-runtime-rollout/report.md：把 v8 称为“回滚后新页面 C”；final-check.json 确认最终 dshVersion=8；recovery.actions=[]，没有版本回滚动作",
-        "backend/src/shared/domain.ts:139 允许动作仅 dsh-save/dsh-publish；repository.ts:106-120 publishDshFlag 发布当前 draft；domain.ts:187 dsh-publish 只 publish(s.dsh)，无 rollback/revert",
-        "独立 b6-recheck/current-check.json @56bfd8f1：shared rev125、dsh v8、effective false、draft true、runtime applied v8、UI 禁用/禁用/开关 true；读取新值 PASS，但回滚版本缺口仍在"
+        "b6-rollback/result.json：initial v25 effective.mcp=false/draft.mcp=true/sessionLog=true；publish v26 sessionLog=false、v27 sessionLog=true；dsh-rollback v28 恢复 v26 内容（sessionLog=false，previous.version=27）；runtime appliedVersion=28、新会话读回 v28；二次 rollback v29 恢复 v27；cleanup v30 matchesInitial=true；8 checks 全 true，verdict=true",
+        "代码：backend/src/shared/domain.ts dsh-rollback 动作 + previous={version,flags}；SharedPage.tsx:77 回滚按钮；backend/tests/shared-domain.test.ts 8/8；workbench 741/741",
+        "证据提交 27fbe189 仅加 result/probe，工作树文件与提交 sha256 一致；产品实现 bed84b76"
       ],
       "expected": "B6：配置生效后宿主/后端实际读取新值；回滚可恢复上一生效版本。",
-      "actual": "读取新值、新会话读回、既有页面不强切均 PASS；所谓“回滚”是再次发布旧值生成 v8，未恢复到上一生效版本 v6，也没有 rollback 命令/历史版本恢复路径。",
-      "repro": "运行 b6-runtime-rollout/run-b6.mjs 后读 result.json steps 5-6：dsh-save(false)+dsh-publish→rev115/v8；final rev116/dsh.version=8。或读 backend/src/shared/domain.ts:139 与 repository.ts:106-120。",
+      "actual": "显式 dsh-rollback 以新的单调版本恢复 previous 生效内容，previous 指向被替换版本，runtime applied，新会话读回，二次回滚可切回，cleanup 恢复 initial；满足“恢复上一生效版本内容”，版本号前进是配置审计语义。",
+      "repro": "node verification/2026-11-26-round1/tools/probe-b6-rollback.mjs（提交 27fbe189 的干净初始态）；或读 result.json 的 initial/versions/checks/cleanup。",
       "suspected_files": [
         "backend/src/shared/domain.ts",
         "backend/src/shared/repository.ts",
-        "verification/2026-11-26-round1/acceptance/b6-runtime-rollout"
+        "frontend/packages/workbench/src/features/shared/SharedPage.tsx",
+        "verification/2026-11-26-round1/acceptance/b6-rollback"
       ],
-      "blocking_reason": "B6 读取新值已过；回滚到上一生效版本的证据不足，属于精确缺口而非已证明功能错误，非阻断。"
+      "blocking_reason": "",
+      "resolution": "bed84b76 新增显式 dsh-rollback + previous 指针；27fbe189 干净 v25→v30 证据 8 checks 全 true；§31 判 PASS，关闭。"
     },
     {
       "id": "ACC-041",
@@ -859,6 +860,6 @@
       "blocking_reason": "证据文字错误，不影响实际 C10 数据保留判定；非阻断。"
     }
   ],
-  "runtime": "56bfd8f1",
+  "runtime": "98324c5d",
   "blocking": []
 }
