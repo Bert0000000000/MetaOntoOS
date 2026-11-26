@@ -510,6 +510,7 @@ export const LINT_RULES = [
   {id: 'LINT-05', name: 'AI 员工宿主白名单', file: 'integrations/dsh-workbench/src/ai-api-host.mjs', anchors: ["/^\\/employees$/"]},
   {id: 'LINT-06', name: '动作执行与身份运行时允许数值 schema 版本', file: 'backend/src/ontology-kernel/controller.ts', anchors: ["['execution','runtime'].includes", "typeof item==='number'"]},
   {id: 'LINT-07', name: '个人运行时健康检查探测实际桥接地址', file: 'integrations/dsh-workbench/personal-runtime/Dockerfile', anchors: ['!item.internal', 'net.connect(3080,address)']},
+  {id: 'LINT-08', name: '包装后的数据库取消错误必须按可重试状态映射', file: 'backend/src/app.ts', anchors: ['DATABASE_BUSY_CODES', "current=(current as {cause?:unknown}).cause"]},
 ];
 
 function checkLINT(changed) {
