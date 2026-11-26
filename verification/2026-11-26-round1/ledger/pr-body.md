@@ -2,7 +2,7 @@
 
 ## 结论
 
-本轮完成了四中心交叉审核、39 个 GitHub issue 登记、P0/P1 缺陷修复与独立产品验收。Round 2–6 追加复核后，**独立验收结论仍为“不通过”**（53 项：47 PASS / 6 PARTIAL / 0 BLOCKED / 0 FAIL），因此本 PR 保持 Draft，**不满足合并 main 的条件**。F2、ACC-004、F3 语义数据服务与分页契约、A9 批次追溯、C1–C6/C10、A1/A3/A8/A10、A11/C8 对象级权限、B2/B6、E4、G6/G7 等已独立复签 PASS；当前无 blocking finding，但 D4 生产出网/真实外部 provider、应用 authoring、AI 员工版本绑定、知识接入等 6 项 PARTIAL 未满足“所有 P0/P1 通过”。
+本轮完成了四中心交叉审核、40 个 GitHub issue 登记、P0/P1 缺陷修复与独立产品验收。Round 2–6 追加复核后，**独立验收结论仍为“不通过”**（53 项：47 PASS / 6 PARTIAL / 0 BLOCKED / 0 FAIL），因此本 PR 保持 Draft，**不满足合并 main 的条件**。F2、ACC-004、F3 语义数据服务与分页契约、A9 批次追溯、C1–C6/C10、A1/A3/A8/A10、A11/C8 对象级权限、B2/B6、E4、G6/G7 等已独立复签 PASS；当前无 blocking finding，但 D4 生产出网/真实外部 provider、应用 authoring、AI 员工版本绑定、知识接入等 6 项 PARTIAL 未满足“所有 P0/P1 通过”。
 
 ## 审核与登记
 

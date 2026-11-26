@@ -1,10 +1,10 @@
 # Round State — MetaOntoOS 全链路审核
 
-更新：2026-11-26 13:05（北京时间）
+更新：2026-11-26 23:10（北京时间）
 分支：`audit/round1-2026-11-26`
 基线：`fe794d58`
-当前产品 HEAD：`2e72fad0`（验收/浏览器证据提交 `fa0a5bd2`）
-运行态：3103/3104 运行 `2e72fad0`，healthy
+当前 HEAD：`5c014e88`（产品代码 `8fc68f69`）
+运行态：3103/3104 运行 `8fc68f69`，healthy
 
 ## 结论
 
@@ -75,9 +75,10 @@
 
 ## GitHub 同步
 
-- `ledger/github-issues.json` 已按 `gh issue list` 重建：39 条，18 closed / 21 open；新增 #81（DSH 本体工具 broker 路由缺失）并关闭，#53（日志时间戳/启动定序）已修并关闭。
+- `ledger/github-issues.json` 已按 `gh issue list` 重建：40 条，19 closed / 21 open；新增 #81（DSH 本体工具 broker 路由缺失）并关闭，#82（授权读锁与写事务冲突导致 503）已修并关闭，#53（日志时间戳/启动定序）已修并关闭。
 - Round 6 收口关闭：#44（工作台 Loading plugins 竞态，3/3 全新会话复测通过）、#51（生成物忽略与脚本入库）。#54 的 HEALTHCHECK 子项已修并 E4 PASS，但明文 HTTP / inspector 日志卫生未处理，保持 open。
-- 仍 open：#50/#53/#54/#55、#78、#80、#60–#75；均为 P2 运维或产品设计缺口，不冒充已交付。
+- 仍 open：#50/#54/#55、#78、#80、#60–#75；均为 P2 运维或产品设计缺口，不冒充已交付。
+- 共享 workspace 锁修复：授权读 `FOR SHARE` → `FOR KEY SHARE`，写事务 `FOR UPDATE` → `FOR NO KEY UPDATE`；锁探针旧锁 2s 超时、新锁 25ms；backend 581/572/0/9；LOCK-01 接入 gate 28/28；提交 `8fc68f69`。
 
 ## 交付后修复：DSH 本体工具读取
 

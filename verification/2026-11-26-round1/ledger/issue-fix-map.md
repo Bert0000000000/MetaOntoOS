@@ -1,7 +1,7 @@
 # Issue → Fix / Evidence 映射（Round 1）
 
-更新时间：2026-11-26 22:10（Asia/Shanghai）
-分支：`audit/round1-2026-11-26`；当前 HEAD `dbe48338`；运行态 `dbe48338`。验收 47 PASS / 6 PARTIAL / 0 BLOCKED；GitHub 39 条，18 closed / 21 open。
+更新时间：2026-11-26 23:10（Asia/Shanghai）
+分支：`audit/round1-2026-11-26`；当前 HEAD `5c014e88`；运行态 `8fc68f69`。验收 47 PASS / 6 PARTIAL / 0 BLOCKED；GitHub 40 条，19 closed / 21 open。
 
 ## 已关闭（审核缺陷）
 
@@ -21,7 +21,8 @@
 | #57 | 测试未声明传递依赖 | package.json/lock 显式声明 agent-team 0.2.3 | `fee3de9e` | 全量 dsh 测试通过 |
 | #58 | 登录配置失败无提示 | 8s 超时 + 重新加载 + alert | `12762261` | frontend typecheck；运行态 8.36s alert |
 | #59 | `/employees` 代理 404 | 白名单补 GET `/employees` | `12762261` | 1/1 测试；3103 实测 200 |
-| #81 | DSH AI 解析无法读取本体对象（broker 路由缺失） | broker 放行有界只读 kernel/semantic GET，保留 query，工具读取不发 account-match 头；binding key 纳入 expiresAt；识别面板残留提示清理 | `015651f3`、`3ba7e0b1` | broker 46/46；DSH 584/583/1 skip；Chrome 实际查询 6 个设备对象；gate 27/27 |
+| #81 | DSH AI 解析无法读取本体对象（broker 路由缺失） | broker 放行有界只读 kernel/semantic GET，保留 query，工具读取不发 account-match 头；binding key 纳入 expiresAt；识别面板残留提示清理 | `015651f3`、`3ba7e0b1` | broker 46/46；DSH 584/583/1 skip；Chrome 实际查询 6 个设备对象；gate 28/28 |
+| #82 | 授权读 FOR SHARE 与共享写事务冲突导致 503 | 授权读改 FOR KEY SHARE，写事务改 NO KEY UPDATE；锁探针与 LOCK-01 | `8fc68f69` | 旧锁 2s 超时、新锁 25ms；backend 581/572/0/9；gate 28/28 |
 
 ## 降级/保留
 
@@ -31,7 +32,6 @@
 | #50 | open，P2 | 目录读取 4.8–12.9s，未优化 |
 | #51 | closed，P2 | `.gitignore` + 历史脚本入库，工作树已清空 |
 | #54 | open，P2（部分修复） | HEALTHCHECK 已修（`db484cdf`，容器 healthy，E4 PASS）；明文 HTTP / inspector 日志卫生未处理 |
-| #53 | open，P2 | platform.log 无时间戳；改 pipe 有 EPIPE 风险，未修 |
 | #55 | open，P2 | 模型目录刷新失败静默降级，未修 |
 | #60–#75 | open，设计缺口 | PM 5 P0 / 6 P1 / 5 P2；本轮未实现，不宣称完成 |
 | #77 | fixed，closed | F3：数据服务新增 `semantic` 来源，固定 `modelVersion`+`typeId`，经 `PlatformKernelService.semanticTable` 按 `object:read` 字段授权；补齐 `page/pageSize`、越界/超服务上限拒绝、replay 冻结分页。独立复签 F3/C7 PASS，提交 `0ff7ce34`、`4da5141b` |

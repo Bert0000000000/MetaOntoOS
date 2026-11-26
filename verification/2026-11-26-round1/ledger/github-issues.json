@@ -1,12 +1,28 @@
 {
-  "generatedAt": "2026-11-26T14:23:45.702Z",
+  "generatedAt": "2026-11-26T15:09:00.000Z",
   "source": "gh issue list --state all --json number,title,url,state,labels,closedAt",
   "summary": {
-    "total": 39,
-    "closed": 18,
+    "total": 40,
+    "closed": 19,
     "open": 21
   },
   "issues": [
+    {
+      "number": 82,
+      "title": "fix(shared): 授权读 FOR SHARE 与共享写事务冲突导致 503",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/82",
+      "state": "CLOSED",
+      "labels": [
+        "p1-high",
+        "audit"
+      ],
+      "closedAt": "2026-11-26T14:58:58Z",
+      "resolution": [
+        "8fc68f69"
+      ],
+      "evidence": "共享 workspace 授权读 FOR KEY SHARE、写事务 NO KEY UPDATE；锁探针旧锁 2s 超时、新锁 25ms；backend 581/572/0/9；gate 28/28",
+      "lint": "LOCK-01"
+    },
     {
       "number": 81,
       "title": "fix(dsh): AI 解析无法读取本体对象（runtime broker 路由缺失）",
