@@ -2,7 +2,7 @@
 
 ## 结论
 
-本轮完成了四中心交叉审核、33 个 GitHub issue 登记、P0/P1 缺陷修复与独立产品验收。Round 2–5 追加复核后，**独立验收结论仍为“不通过”**（53 项：28 PASS / 25 PARTIAL / 0 BLOCKED / 0 FAIL），因此本 PR 保持 Draft，**不满足合并 main 的条件**。F2、ACC-004、ACC-002 环境纵切、F3 语义数据服务与分页契约、C5 质量字段定位、C6 运算可复现、D4a 本地 AI 故障与密钥边界均已实测，**F3/C7/ACC-001、C5/ACC-006、C6/ACC-007 已独立复签 PASS 并关闭**；当前无 blocking finding，但 D4 生产出网/真实外部 provider 未验证且仍为 PARTIAL，25 项 PARTIAL 也不满足“所有 P0/P1 通过”。
+本轮完成了四中心交叉审核、33 个 GitHub issue 登记、P0/P1 缺陷修复与独立产品验收。Round 2–6 追加复核后，**独立验收结论仍为“不通过”**（53 项：43 PASS / 10 PARTIAL / 0 BLOCKED / 0 FAIL），因此本 PR 保持 Draft，**不满足合并 main 的条件**。F2、ACC-004、F3 语义数据服务与分页契约、C1–C6/C10、A1/A3/A8/A10、B2、E4、G6/G7 等已独立复签 PASS；当前无 blocking finding，但 D4 生产出网/真实外部 provider、应用 authoring、对象级权限等 10 项 PARTIAL 未满足“所有 P0/P1 通过”。
 
 ## 审核与登记
 
@@ -25,12 +25,13 @@
 
 ## 运行态证据
 
-- 固定实例 3103/3104 运行 `162509df`（HEAD `7d2ab123` 仅 D4 验收证据），冒烟、F3、C5、C6、D4 探针通过。
-- 证据：`verification/2026-11-26-round1/acceptance/runtime-smoke/result.json`、`acceptance/f3-semantic/result.json`、`acceptance/addendum-07-f3-pagination/`、`acceptance/addendum-08-c6-compute/`、`acceptance/addendum-09-c5-quality/`、`acceptance/addendum-10-d4-local/`。
+- 固定实例 3103/3104 运行 `56bfd8f1`，HEAD `75facb66`（仅验收证据差异）；冒烟、F3、C5、C6、D4、C8、A3、A8、A10、B2、C 组、B6、E4、G6/G7 探针均实际运行。
+- 证据：`verification/2026-11-26-round1/acceptance/{runtime-smoke,f3-semantic,addendum-07-f3-pagination,addendum-08-c6-compute,addendum-09-c5-quality,addendum-10-d4-local,c8-field-mask,c8-object-denial,a3-republish,a8-compare,a10-impact,b2-history,c4-run-record,round6-probes,addendum-11-round6,addendum-12-round6-resign,addendum-13-a3-republish,addendum-19-c-group,b6-runtime-rollout}/`。
 
 ## 仍不满足合并门槛
 
-- **D4（AI 异常/密钥/出网）为 PARTIAL，非阻断**：D4a 本地运行态已验证 429/503/超时/未批准 origin 的明确错误码、密钥不回显、provider 只收到批准调用；但生产安全组/防火墙/代理与真实外部 provider 未验证（ACC-032 P2），不能写生产就绪。
+- **剩余 10 项 PARTIAL（均非阻断）**：A9（batch/多类型）、A11 与 C8（对象级 owner/scope 权限与路径逐点校验）、B6（缺少真正的历史版本回滚动作）、D1（应用 authoring）、D2（失败补偿）、D3（知识接入强制经数据中心）、D4（生产出网/真实 provider）、F4（AI 员工本体版本绑定）、F5（旧消费方过渡）。
+- **D4a（AI 异常/密钥/本地目的地）已 PASS**：隔离子进程 provider 验证 429/503/超时/未批准 origin 的明确错误码、密钥不回显、provider 只收到批准调用；但生产安全组/防火墙/代理与真实外部 provider 未验证（ACC-032 P2），D4 整体不能写生产就绪。
 - **C5（质量规则字段定位）已独立 PASS**：dataset `d73f0ef9…` 配置 `missing(/note)`、`range(/amount,0..100)`，quality-check 2 条 issue 定位 `row:2,/note`、`row:3,/amount`，不回显原值；证据 `acceptance/addendum-09-c5-quality/`。本机 test origin 为临时批准并已恢复，不代表生产出网能力（ACC-031 P3）。
 - **C6（运算可复现）已独立 PASS**：definition `c9d0a542…` 两次独立 run 输出 sha256 同为 `c7a31c63…`，重放同 run；rev1→rev2 后旧 run 仍钉 rev1、新 run 钉 rev2；证据 `acceptance/addendum-08-c6-compute/`。run evidence 未单列 sourceRevision/sourceDigest（ACC-030 P3）。
 - **ACC-002（PARTIAL、非阻断）**：partner 1.1 的 action.execution、线性 flow、identity runtime 与正式对象发布已构造，capability → proposal → confirm → execute → UI 回执链路通过；但这是环境数据纵切，不是应用 authoring，D2 补偿与 F4 AI 版本一致性仍未覆盖，不能写 PASS。证据 `acceptance/addendum-05-app-slice/`。
@@ -42,6 +43,6 @@
 
 ## 合并策略
 
-请勿在本 PR 通过独立验收前合并。下一轮应优先补 D4 的真实外部 provider 与生产出网策略证据，再补 ACC-002 的应用 authoring/D2 补偿/F4 AI 版本一致性、C8 的第二身份运行态掩码、ACC-030/ACC-031/ACC-032 的 P3 边界；由独立产品代理复验后再决定是否合并。
+请勿在本 PR 通过独立验收前合并。下一轮应优先实现对象级 owner/scope 权限（A11/C8）、应用 authoring（D1/D2）、知识接入强制经数据中心（D3）、AI 员工本体版本绑定（F4）、真正的配置历史回滚（B6）与旧消费方过渡（F5），并补 D4 的真实外部 provider/生产出网证据；由独立产品代理复验后再决定是否合并。
 
 [![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
