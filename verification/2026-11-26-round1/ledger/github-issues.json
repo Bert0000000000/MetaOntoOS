@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-11-26T14:12:03.076Z",
+  "generatedAt": "2026-11-26T14:23:45.702Z",
   "source": "gh issue list --state all --json number,title,url,state,labels,closedAt",
   "summary": {
     "total": 39,
-    "closed": 17,
-    "open": 22
+    "closed": 18,
+    "open": 21
   },
   "issues": [
     {
@@ -448,15 +448,19 @@
       "number": 53,
       "title": "platform.log 无时间戳，启动期连续 13 次 lease/ensure 异常无法定序",
       "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/53",
-      "state": "OPEN",
+      "state": "CLOSED",
       "labels": [
         "p2-medium",
         "audit",
         "dsh-framework",
         "round1"
       ],
-      "closedAt": null,
-      "remaining": "platform.log 无时间戳/启动异常定序未实现"
+      "closedAt": "2026-11-26T14:22:44Z",
+      "resolution": [
+        "dbe48338"
+      ],
+      "evidence": "启动子进程统一经 scripts/log-prefix.cjs 给 api.log/platform.log 每行加 UTC ISO 时间戳；干净重启无新的 lease/ensure 异常；scripts 单测 57/57、gate 27/27",
+      "lint": "REL-03"
     },
     {
       "number": 52,

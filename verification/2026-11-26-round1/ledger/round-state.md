@@ -75,7 +75,7 @@
 
 ## GitHub 同步
 
-- `ledger/github-issues.json` 已按 `gh issue list` 重建：39 条，17 closed / 22 open；新增 #81（DSH 本体工具 broker 路由缺失）并已修复关闭。
+- `ledger/github-issues.json` 已按 `gh issue list` 重建：39 条，18 closed / 21 open；新增 #81（DSH 本体工具 broker 路由缺失）并关闭，#53（日志时间戳/启动定序）已修并关闭。
 - Round 6 收口关闭：#44（工作台 Loading plugins 竞态，3/3 全新会话复测通过）、#51（生成物忽略与脚本入库）。#54 的 HEALTHCHECK 子项已修并 E4 PASS，但明文 HTTP / inspector 日志卫生未处理，保持 open。
 - 仍 open：#50/#53/#54/#55、#78、#80、#60–#75；均为 P2 运维或产品设计缺口，不冒充已交付。
 

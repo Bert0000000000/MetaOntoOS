@@ -1,7 +1,7 @@
 # Issue → Fix / Evidence 映射（Round 1）
 
 更新时间：2026-11-26 22:10（Asia/Shanghai）
-分支：`audit/round1-2026-11-26`；当前 HEAD `c99cbeea`；运行态 `c99cbeea`。验收 47 PASS / 6 PARTIAL / 0 BLOCKED；GitHub 39 条，17 closed / 22 open。
+分支：`audit/round1-2026-11-26`；当前 HEAD `dbe48338`；运行态 `dbe48338`。验收 47 PASS / 6 PARTIAL / 0 BLOCKED；GitHub 39 条，18 closed / 21 open。
 
 ## 已关闭（审核缺陷）
 
@@ -16,6 +16,7 @@
 | #49 | 缺失模型版本 200 + null | `controller.ts` null → 404 `MODEL_NOT_FOUND` | `12762261` | targeted 5/5；3103 版本 999 → 404 |
 | #51 | 工作树夹带生成物/备用 lock | `.gitignore` 忽略 `.rsi/.archify/graphify-out/npmmirror lock`；历史脚本纳入仓库 | `301046fd` | `git status --porcelain` 干净；无 26MB 级未跟踪物 |
 | #52 | 3104 缺安全头 | onSend 全局 no-store / nosniff | `12762261` | `api.test.ts` 3/3；3104 实测 |
+| #53 | platform.log 无时间戳、启动异常无法定序 | 启动子进程统一经 `scripts/log-prefix.cjs` 给每行加 UTC ISO 时间戳 | `dbe48338` | 重启后新日志带时间戳；干净重启无新的 lease/ensure 异常；scripts 57/57；gate 27/27 |
 | #56 | REL-03 + Neo4j 端口漂移 | 文档端口改 57443 并注明漂移 | `fee3de9e` | gate 24/24；REL-03 消除 |
 | #57 | 测试未声明传递依赖 | package.json/lock 显式声明 agent-team 0.2.3 | `fee3de9e` | 全量 dsh 测试通过 |
 | #58 | 登录配置失败无提示 | 8s 超时 + 重新加载 + alert | `12762261` | frontend typecheck；运行态 8.36s alert |
