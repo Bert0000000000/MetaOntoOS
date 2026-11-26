@@ -1,0 +1,62 @@
+# DSH 本体查询工具运行态修复
+
+STATUS: DONE
+
+## 现象
+
+用户在工作台 DSH 会话中询问设备清单，Agent 连续两次调用
+`metaontoos_ontology_chart` 与 `metaontoos_object_instances`，均返回：
+
+> 当前账号无法读取内核已发布的 active 本体模型，请核对登录、业务权限与 active 版本。
+
+同时本体识别面板本身可重新分析成功（历史任务 `afa5d426…` 从 revision 5 重跑到 revision 7 `ready`，4 个候选、20 个待确认问题），因此问题不在识别面板，而在 DSH 的工具读取链路。
+
+## 根因
+
+`integrations/dsh-workbench/src/personal-runtime-broker.mjs` 的运行时代理只放行
+`/api/ontology/model` 与识别任务路由：
+
+- `businessPath` 不含 `/api/ontology/kernel/models` 与 `/api/data/semantic/objects`；
+- 第 88 行对所有带 query 的请求直接 400；
+- chart host 使用 `?page=1&pageSize=50` 读取 active 模型，因此被 broker 拒绝；
+- `metaontoos-chart-host.mjs` 又把 broker 的 400 统一改写成“当前账号无法读取…”的权限文案，掩盖了真实原因。
+
+容器内直接验证：`/api/ontology/kernel/models` 无 query 返回 404，带 query 返回
+`400 PERSONAL_RUNTIME_UNAVAILABLE`；binding cookie 存在。
+
+## 修复
+
+`personal-runtime-broker.mjs`：
+
+- 仅放行两条有界只读路径：kernel models / model version、semantic objects；
+- 对 query 做白名单与上限校验（`page`、`pageSize`、`modelId`、`version`、`typeId`），只允许 GET；
+- 转发时保留 query；
+- 工具读取不发送 `X-MetaOntoOS-Account-Match`，避免后端语义/内核接口以
+  `CALLER_IDENTITY_FORBIDDEN` 拒绝；
+- 未知 query、超限分页、POST 均拒绝。
+
+`auth-client.ts` / `client.tsx`：把 `identity.expiresAt` 纳入 binding key，同一账号重新登录时会话轮换后自动重绑，避免继续使用旧 session cookie。
+
+`metaontoos-chart-host.mjs`：失败时输出结构化诊断（code/status/message/hasBindingCookie/workspaceId），保留用户可读错误。
+
+## 验证
+
+- `node --test integrations/dsh-workbench/test/personal-runtime-broker.test.mjs`：46/46；
+- `npm test --prefix integrations/dsh-workbench`：584 tests / 583 pass / 1 win32 skip；
+- `npm run typecheck --prefix integrations/dsh-workbench`：0；
+- `node scripts/quality-gate.mjs`：27/27，exit 0；
+- 重启后容器内经 broker 读取：
+  - `/api/ontology/kernel/models?page=1&pageSize=5` → 200；
+  - `/api/data/semantic/objects?modelId=local-ontology&version=23.1&typeId=object-poc-material&page=1&pageSize=1` → 200；
+- 工作台 DSH 会话重新提问后，Agent 成功列出 6 个设备相关对象、字段和实例数；
+  截图 `ui.png`，原始回复 `result.json`。
+
+## 运行态仍暴露的数据问题（不是本次工具 bug）
+
+1. `Excel演示设备1015`：`object_instances` 发布态返回 total=0 且
+   `filesAvailable=false`；draft 查询完整读到 3 行。发布态来源绑定未就绪，
+   不能把发布态 0 当作台账为空。
+2. `设备信息`：两次读取均 `complete=true`、扫描 0 行，是有效的空表。
+3. 4 个 `演示设备 …` 对象无来源绑定，字段和实例不可读，属测试残留对象。
+
+这些需要数据中心/本体中心核对来源绑定与残留对象，不由 broker 修复。

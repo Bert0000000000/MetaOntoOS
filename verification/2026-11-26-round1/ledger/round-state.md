@@ -79,6 +79,14 @@
 - Round 6 收口关闭：#44（工作台 Loading plugins 竞态，3/3 全新会话复测通过）、#51（生成物忽略与脚本入库）。#54 的 HEALTHCHECK 子项已修并 E4 PASS，但明文 HTTP / inspector 日志卫生未处理，保持 open。
 - 仍 open：#50/#53/#54/#55、#78、#80、#60–#75；均为 P2 运维或产品设计缺口，不冒充已交付。
 
+## 交付后修复：DSH 本体工具读取
+
+- 用户反馈 DSH 会话“查询设备清单”时 `metaontoos_ontology_chart` / `metaontoos_object_instances` 全部报无 active 本体读取权限。
+- 根因是 `personal-runtime-broker.mjs` 未放行 `/api/ontology/kernel/models` 与 `/api/data/semantic/objects`，且拒绝工具要求的 query；chart host 又把 broker 400 统一伪装成权限错误。
+- 修复 commit `015651f3`：两条有界 GET 只读路径 + query 白名单/上限，转发保留 query，工具读取不发送账号匹配头；同一账号重新登录时按 `expiresAt` 自动重绑。
+- 验证：DSH 584 tests / 583 pass / 1 skip；broker 46/46；quality gate 27/27；容器内两条接口 200；工作台 DSH 会话重新提问后成功列出 6 个设备相关对象、字段和实例数。证据 `acceptance/ai-ontology-tool-fix/`。
+- 剩余数据问题不属于工具链：`Excel演示设备1015` 发布态来源绑定不可用（draft 3 行可读）、`设备信息` 为有效空表、4 个测试残留演示设备对象无来源绑定。
+
 ## 约束与边界
 
 - 不把环境数据纵切写成产品 authoring；ACC-002 仍 PARTIAL。
