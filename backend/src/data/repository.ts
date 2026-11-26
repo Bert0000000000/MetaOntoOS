@@ -16,7 +16,7 @@ import {sourceCoverage,datasetFreshness} from './governance.ts';
 import {COLUMNAR_LIMITS,assertColumnarRowLimit,columnarCell,columnarDigest,columnarListQuery,columnarSourceInput,decodeColumnar,encodeColumnar,inferColumnarType,queryColumnar} from './columnar.ts';
 import {COMPUTE_LIMITS,canonicalComputeJson,compileComputeDefinition,computeDefinitionCreateInput,computeDefinitionDigest,computeDefinitionUpdateInput,computeRequestDigest,computeRunInput,computeRunQuery,executeComputeDefinition,parseComputeDefinition,type ComputeSourceSchema} from './compute.ts';
 import {METRIC_LIMITS,compileMetricDefinition,diffMetricDefinitions,executeMetricQuery,metricDefinitionCreateInput,metricDefinitionDigest,metricDefinitionUpdateInput,metricQueryId,metricRevision,metricSourceDigest,parseMetricConsistencyInput,parseMetricDefinition,parseMetricQueryInput,resolveMetricQuery,compareMetricResults,type MetricCompiled,type MetricCompiledMeasure} from './metric.ts';
-import {SERVICE_LIMITS,dataServiceCreateInput,dataServiceDefinitionDigest,dataServiceId,dataServiceInvocationKey,dataServiceInvokeInput,dataServiceInvocationQuery,dataServiceUpdateInput,dataServiceConsumerRegisterInput,dataServiceConsumerId,filterServiceRows,parseDataServiceDefinition,quotaAvailable,quotaWindowStart,resolveServiceFilters,selectServiceColumns,selectVisibleServiceColumns} from './service.ts';
+import {SERVICE_LIMITS,dataServiceCreateInput,dataServiceDefinitionDigest,dataServiceId,dataServiceInvocationKey,dataServiceInvokeInput,dataServiceInvocationQuery,dataServiceUpdateInput,dataServiceConsumerRegisterInput,dataServiceConsumerId,filterServiceRows,parseDataServiceDefinition,quotaAvailable,quotaWindowStart,resolveServiceFilters,selectServiceColumns,selectVisibleServiceColumns,serviceContractColumns} from './service.ts';
 import {Neo4jKernelStore} from '../ontology-kernel/neo4j/store.ts';
 import {PlatformKernelService} from '../ontology-kernel/platform-service.ts';
 import type {KernelStore,ObjectRecord} from '../ontology-kernel/contracts.ts';
@@ -1074,6 +1074,7 @@ export class DataRepository implements Omit<DataService,'register'> {
       try{
         const runtime=await this.loadDataServiceSource(tx,service.definition.source,access.hiddenFields,state);
         this.validateDataServiceContract(service.definition,runtime);
+        resolveServiceFilters(input.filters??[],serviceContractColumns(runtime.columns,service.definition.columns,runtime.maskedColumns??[]));
         if((input.page!==undefined||input.pageSize!==undefined)&&service.definition.source.kind==='metric')throw new DomainError('指标来源暂不支持分页；请使用 limit 或改用其他来源。',422,'SERVICE_PAGINATION_UNSUPPORTED');
         if(input.pageSize!==undefined&&input.pageSize>service.definition.maxRows)throw new DomainError(`每页行数不能超过数据服务上限 ${service.definition.maxRows}。`,422,'SERVICE_PAGE_SIZE_EXCEEDED');
         const page=input.page??1,pageSize=input.pageSize??Math.min(input.limit??service.definition.maxRows,service.definition.maxRows);
@@ -1133,7 +1134,8 @@ export class DataRepository implements Omit<DataService,'register'> {
   }
   private validateDataServiceContract(definition:DataServiceDefinition,runtime:ServiceSourceRuntime):void{
     for(const id of definition.columns)if(!runtime.columns.some(column=>column.id===id)&&!runtime.maskedColumns?.includes(id))throw new DomainError(`输出列 ${id} 不在当前可读来源或输出列中。`,422,'SERVICE_UNKNOWN_COLUMN');
-    resolveServiceFilters(definition.filters??[],runtime.filterColumns);
+    const contract=serviceContractColumns(runtime.columns,definition.columns,runtime.maskedColumns??[]);
+    resolveServiceFilters(definition.filters??[],contract);
   }
   /** Resolve the contract source against the caller's current authorization and field masks. */
   private async loadDataServiceSource(tx:OntologyTransaction,source:DataServiceSource,hidden:string[],state:SharedState):Promise<ServiceSourceRuntime>{

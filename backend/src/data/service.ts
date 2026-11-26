@@ -290,6 +290,11 @@ export function selectVisibleServiceColumns(columns: DataColumnarColumn[], selec
   const visible = new Set(columns.map(column => column.id));
   return selected.filter(id => visible.has(id));
 }
+/** Only output columns that remain visible to this caller may participate in filters. */
+export function serviceContractColumns(columns: DataColumnarColumn[], selected: string[], masked: string[] = []): DataColumnarColumn[] {
+  const output = new Set(selectVisibleServiceColumns(columns, selected).filter(id => !masked.includes(id)));
+  return columns.filter(column => output.has(column.id));
+}
 
 export function selectServiceColumns(columns: DataColumnarColumn[], rows: string[][], selected: string[], limit: number, offset = 0): {
   columns: DataColumnarColumn[]; rows: {row: number; values: string[]}[]; rowCount: number; total: number;

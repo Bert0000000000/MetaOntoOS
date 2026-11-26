@@ -4,7 +4,7 @@ import type {DataColumnarColumn,DataServiceDefinition} from '../../frontend/pack
 import {
   SERVICE_QUOTA_WINDOW_MINUTES,dataServiceConsumerRegisterInput,dataServiceCreateInput,dataServiceDefinitionDigest,
   dataServiceInvocationKey,dataServiceInvocationQuery,dataServiceInvokeInput,dataServiceRevision,dataServiceUpdateInput,
-  filterServiceRows,parseDataServiceDefinition,quotaAvailable,quotaWindowStart,resolveServiceFilters,selectServiceColumns,selectVisibleServiceColumns,
+  filterServiceRows,parseDataServiceDefinition,quotaAvailable,quotaWindowStart,resolveServiceFilters,selectServiceColumns,selectVisibleServiceColumns,serviceContractColumns,
 } from '../src/data/service.ts';
 
 const assetId='a'.repeat(64)+'.t.b3JkZXJz';
@@ -93,6 +93,14 @@ test('field masks remove selected columns before projection without inventing an
   assert.deepEqual(page.columns,[{id:'column-1',name:'客户',type:'string'}]);
   assert.deepEqual(page.rows,[{row:1,values:['A']}]);
   assert.deepEqual(selectVisibleServiceColumns([],['column-1']),[]);
+});
+
+test('only visible output columns can be used as filters',()=>{
+  const source=[...columns,{id:'column-3',name:'备注',type:'string' as const} as DataColumnarColumn];
+  const contract=serviceContractColumns(source,['column-1'],[]);
+  assert.deepEqual(contract.map(column=>column.id),['column-1']);
+  assert.throws(()=>resolveServiceFilters([{columnId:'column-3',op:'eq',value:'x'}],contract),{status:422,code:'SERVICE_UNKNOWN_COLUMN'});
+  assert.deepEqual(serviceContractColumns(source,['column-1','column-3'],['column-3']).map(column=>column.id),['column-1']);
 });
 
 test('invocation pagination is bounded and cannot mix limit with page or pageSize',()=>{

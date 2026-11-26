@@ -88,6 +88,7 @@ test('published data services issue immutable contracts, gate consumers, enforce
 
     const filtered=await data.invokeDataService(draft.id,{requestId:'req-filter',filters:[{columnId:'column-2',op:'eq',value:'A'}],limit:10});
     assert.equal(filtered.rows.length,2);
+    await assert.rejects(data.invokeDataService(draft.id,{requestId:'req-filter-oracle',filters:[{columnId:'column-1',op:'eq',value:'A'}]}),{status:422,code:'SERVICE_UNKNOWN_COLUMN'});
     const paged=await data.invokeDataService(draft.id,{requestId:'req-page-2',page:2,pageSize:1});
     assert.equal(paged.rows.length,1);assert.equal(paged.pagination?.page,2);assert.equal(paged.pagination?.pageSize,1);assert.equal(paged.pagination?.total,3);assert.equal(paged.pagination?.totalPages,3);
     assert.equal(paged.rows[0]?.row,2);
