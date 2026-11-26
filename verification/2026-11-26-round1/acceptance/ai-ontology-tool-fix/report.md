@@ -63,6 +63,23 @@ STATUS: DONE
 14 个对象，而不是仅设备对象；文字结论已筛出设备对象，但图未按
 `objectIds` 过滤。这是可改进的图表参数/提示词问题，不是读取链路失败。
 
+## `objectIds` 精确过滤复测（2026-11-26 23:37）
+
+在 `metaontoos_ontology_chart` 的描述与 schema 中补充“用户只关心部分
+对象时必须传 `objectIds`”后，于工作台 DSH 会话提问：
+
+> 只查看对象 object-poc-equipment 和 object-excel-demo-device-1015 的属性数量柱状图，不要显示其他对象；直接调用工具，不要猜测。
+
+返回图仅包含两个对象：`Excel演示设备1015`（6 个属性）与
+`设备信息`（3 个属性），不再混入全模型其余对象；点击“查看数据表”显示
+2 项。截图 `objectids-filter.png`。该验证只覆盖图表过滤，不改变上文
+“发布态来源绑定未就绪”的数据问题结论。
+
+- 工具 schema 测试：`objectIds:['orders']` 只返回订单，未知 ID 拒绝；
+  `node --test integrations/dsh-workbench/test/*.test.mjs` 587 tests /
+  586 pass / 1 win32 skip；
+- 验证时间：2026-11-26 23:37（Asia/Shanghai）。
+
 ## 运行态仍暴露的数据问题（不是本次工具 bug）
 
 1. `Excel演示设备1015`：`object_instances` 发布态返回 total=0 且
