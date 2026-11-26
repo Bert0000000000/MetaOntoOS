@@ -9,6 +9,7 @@ import {initialSharedState,normalizeSharedState,applySharedCommand,assertSharedA
 import {sealSecret,openSecret} from './vault.ts';
 import * as schema from './schema.ts';
 import {assertActorSession,actorSessionAge} from './actor-session.ts';
+import {diffSharedState} from './history-diff.ts';
 type Database=PostgresJsDatabase<typeof schema>;
 type Tx=Parameters<Parameters<Database['transaction']>[0]>[0];
 /** PostgreSQL returns `timestamptz` in its own text form; contracts carry ISO-8601 UTC. */
@@ -119,7 +120,7 @@ export class SharedRepository {
       return {version:next.dsh.version,flags:next.dsh.effective!};
     });
   }
-  history():Promise<SharedChange[]>{return this.transaction(async(tx,state)=>{assertSharedAccess(state,this.actorId,'shared','read');const rows=await tx.select({revision:schema.history.revision,at:schema.history.at,actorId:schema.history.actorId,action:schema.history.action,targetId:schema.history.targetId}).from(schema.history).where(eq(schema.history.workspaceId,this.config.workspaceId)).orderBy(desc(schema.history.revision)).limit(100);return rows.map(row=>({...row,at:iso(row.at)}));});}
+  history():Promise<SharedChange[]>{return this.transaction(async(tx,state)=>{assertSharedAccess(state,this.actorId,'shared','read');const rows=await tx.select({revision:schema.history.revision,at:schema.history.at,actorId:schema.history.actorId,action:schema.history.action,targetId:schema.history.targetId,snapshot:schema.history.snapshot}).from(schema.history).where(eq(schema.history.workspaceId,this.config.workspaceId)).orderBy(desc(schema.history.revision)).limit(100);return rows.map((row,index)=>{const previous=rows[index+1]?.snapshot??null;const {snapshot,...visible}=row;return {...visible,at:iso(row.at),changes:diffSharedState(previous as unknown as Record<string,unknown>|null,snapshot as unknown as Record<string,unknown>)};});});}
   evaluate(input:AccessRequest){return this.transaction(async(_tx,state)=>{assertSharedAccess(state,this.actorId,'shared','read');return evaluateAccess(state,input);});}
   credentialCheck(input:{id:string;subjectId:string;resourceId:string}){return this.transaction(async(_tx,state)=>{assertSharedAccess(state,this.actorId,'shared','read');return checkCredential(state,input);});}
   parameter(centre:string,key:string){return this.transaction(async(_tx,state)=>{assertSharedAccess(state,this.actorId,'shared','read');return resolveParameter(state,centre,key);});}

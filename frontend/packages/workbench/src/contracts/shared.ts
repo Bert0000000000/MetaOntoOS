@@ -72,7 +72,8 @@ export interface SharedSnapshot {state:SharedState;operatorId:string;canManage:b
 export interface SharedCommand {revision:number;action:string;payload:Record<string,unknown>}
 export interface AccessRequest {subjectId:string;resourceId:string;action:string;delegateId?:string;ownerId?:string;amount?:number;sessionAgeMinutes?:number}
 export interface AccessDecision {decision:'allow'|'confirm'|'deny';access:boolean;reason:string;roles:string[];scope:'all'|'own'|'none';hiddenFields:string[];policyVersion?:number;reviewers?:string[];validMinutes?:number}
-export interface SharedChange {revision:number;at:string;actorId:string;action:string;targetId:string}
+export interface SharedChangeDetail {collection:string;id:string;kind:'added'|'removed'|'modified';fields:string[];before?:Record<string,unknown>;after?:Record<string,unknown>}
+export interface SharedChange {revision:number;at:string;actorId:string;action:string;targetId:string;changes?:SharedChangeDetail[]}
 export interface SharedService {
   dshRuntime?(signal?:AbortSignal):Promise<DshRuntimeStatus>;
   dshVersion?(signal?:AbortSignal):Promise<DshVersionStatus>;
