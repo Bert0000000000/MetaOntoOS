@@ -16,7 +16,6 @@
 | #49 | 缺失模型版本 200 + null | `controller.ts` null → 404 `MODEL_NOT_FOUND` | `12762261` | targeted 5/5；3103 版本 999 → 404 |
 | #51 | 工作树夹带生成物/备用 lock | `.gitignore` 忽略 `.rsi/.archify/graphify-out/npmmirror lock`；历史脚本纳入仓库 | `301046fd` | `git status --porcelain` 干净；无 26MB 级未跟踪物 |
 | #52 | 3104 缺安全头 | onSend 全局 no-store / nosniff | `12762261` | `api.test.ts` 3/3；3104 实测 |
-| #54 | 个人运行时无 HEALTHCHECK | HEALTHCHECK 枚举非 internal IPv4 后探测 3080（容器实际监听桥接地址 172.27.0.2） | `db484cdf` | image test 10 tests/9 pass/1 skip；容器 healthy、FailingStreak 0；`acceptance/e4-healthcheck/result.json`；E4 独立 PASS |
 | #56 | REL-03 + Neo4j 端口漂移 | 文档端口改 57443 并注明漂移 | `fee3de9e` | gate 24/24；REL-03 消除 |
 | #57 | 测试未声明传递依赖 | package.json/lock 显式声明 agent-team 0.2.3 | `fee3de9e` | 全量 dsh 测试通过 |
 | #58 | 登录配置失败无提示 | 8s 超时 + 重新加载 + alert | `12762261` | frontend typecheck；运行态 8.36s alert |
@@ -29,6 +28,7 @@
 | #44 | closed，P2 | 当前构建 3/3 全新会话均渲染五中心；此前 DSH 会话/插件 403 竞态未复现 |
 | #50 | open，P2 | 目录读取 4.8–12.9s，未优化 |
 | #51 | closed，P2 | `.gitignore` + 历史脚本入库，工作树已清空 |
+| #54 | open，P2（部分修复） | HEALTHCHECK 已修（`db484cdf`，容器 healthy，E4 PASS）；明文 HTTP / inspector 日志卫生未处理 |
 | #53 | open，P2 | platform.log 无时间戳；改 pipe 有 EPIPE 风险，未修 |
 | #55 | open，P2 | 模型目录刷新失败静默降级，未修 |
 | #60–#75 | open，设计缺口 | PM 5 P0 / 6 P1 / 5 P2；本轮未实现，不宣称完成 |

@@ -75,9 +75,9 @@
 
 ## GitHub 同步
 
-- `ledger/github-issues.json` 已按 `gh issue list` 重建：38 条，17 closed / 21 open。
-- Round 6 收口关闭：#44（工作台 Loading plugins 竞态，3/3 全新会话复测通过）、#51（生成物忽略与脚本入库）、#54（HEALTHCHECK 桥接 IPv4 探测，E4 PASS）。
-- 仍 open：#50/#53/#55、#78、#80、#60–#75；均为 P2 运维或产品设计缺口，不冒充已交付。
+- `ledger/github-issues.json` 已按 `gh issue list` 重建：38 条，16 closed / 22 open。
+- Round 6 收口关闭：#44（工作台 Loading plugins 竞态，3/3 全新会话复测通过）、#51（生成物忽略与脚本入库）。#54 的 HEALTHCHECK 子项已修并 E4 PASS，但明文 HTTP / inspector 日志卫生未处理，保持 open。
+- 仍 open：#50/#53/#54/#55、#78、#80、#60–#75；均为 P2 运维或产品设计缺口，不冒充已交付。
 
 ## 约束与边界
 

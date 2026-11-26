@@ -151,7 +151,7 @@ apiRunning      true
 | G4 quality-gate + LINT 自测 | PASS | gate 25/25（含 LINT-06），EXIT 0；self-test 19/19；LINT 自测偏浅记为 P2 |
 | G5 迁移清单/回滚/不改已应用 | PASS | `git diff fe794d58..HEAD -- backend/migrations` 无改动；MIG-01..03 通过 |
 | G6 无秘密/Conventional Commits/仅本轮文件 | PASS | §28 独立复核：探针 exit 0/verdict true；`git status -uall` 仅 `g6-hygiene/result.json`；HEAD=running `b9436bf7`；`fe794d58..HEAD` 41 commits 0 非 Conventional；无跟踪凭据文件/内容；`301046fd` 已纳入两个历史脚本；38/15/0/0 |
-| G7 issue 状态与修复证据一致 | PASS | §27 独立复核：`gh issue list --state all` 38 条（33 Round1 + #77/#78/#79/#80/#17）与 ledger 逐条 state/closedAt 零差异；Round 6 收口后 17 closed / 21 open；21 个 open 均有 remaining，17 个 closed 均有 evidence，Round1 关闭项有 resolution commit；#80 保持 open；统计 47/6/0/0 |
+| G7 issue 状态与修复证据一致 | PASS | §27 独立复核：`gh issue list --state all` 38 条（33 Round1 + #77/#78/#79/#80/#17）与 ledger 逐条 state/closedAt 零差异；Round 6 收口后 16 closed / 22 open；22 个 open 均有 remaining，16 个 closed 均有 evidence，Round1 关闭项有 resolution commit；#54（HEALTHCHECK 子项已修、日志卫生未修）、#80 保持 open；统计 47/6/0/0 |
 | G8 CI Billing 外部阻断记录、不伪造绿色 | PASS | run 45656686180 0 步 billing 注解；round-state 明确记录，无伪绿 |
 
 
@@ -1073,11 +1073,11 @@ D4 还要求“出网策略受控”。本次只验证了应用层目的地策�
 ## 27. Addendum 2026-11-26T10:15+08:00 — G7 独立复核：38 条 issue 与 live 状态一致，升 PASS
 
 - 触发：lead m03485；只读复核，未改产品代码、未提交。
-- live：`gh issue list --state all --limit 100` 返回 38 条，Round 6 收口后关闭 17、开放 21；`ledger/github-issues.json` 同样 38 条，summary `17 closed / 21 open`。独立对照全部 `state/closedAt`，**零差异**。
-- Round 6 收口关闭：#44（3/3 全新浏览器上下文复测通过）、#51（.gitignore + 脚本入库）、#54（HEALTHCHECK 桥接 IPv4 探测，E4 PASS）。
+- live：`gh issue list --state all --limit 100` 返回 38 条，Round 6 收口后关闭 16、开放 22；`ledger/github-issues.json` 同样 38 条，summary `16 closed / 22 open`。独立对照全部 `state/closedAt`，**零差异**。
+- Round 6 收口关闭：#44（3/3 全新浏览器上下文复测通过）、#51（.gitignore + 脚本入库）。#54 只完成 HEALTHCHECK 子项（E4 PASS），明文 HTTP / inspector 日志卫生未处理，保持 open。
 - 关闭集合：17,43,45,46,47,48,49,52,56,57,58,59,77,79；开放集合：44,50,51,53,54,55,60–75,78,80。
 - 24 个 open 条目均有非空 `remaining`；14 个 closed 条目均有 `evidence`；Round1 关闭项均有 `resolution` commit（12762261/fee3de9e/0ff7ce34+c55f7cfe/08031bac）。唯一 #17 为 Round1 前历史测试 issue，`evidence` 注明“不属本轮”，`resolution` 空且状态与 live 一致，不构成本轮修复映射缺口。
-- 抽查 #80（D4 本地 PASS、生产出网未验）的评论，与 ledger `remaining` 一致，issue 保持 open；未把未完成子项写成已解决。#44/#51/#54 已在 Round 6 以运行态/仓库证据关闭。
+- 抽查 #54（HEALTHCHECK 已修、明文/inspector 未修）、#80（D4 本地 PASS、生产出网未验）的评论，与 ledger `remaining` 一致，均保持 open；未把未完成子项写成已解决。#44/#51 已在 Round 6 以运行态/仓库证据关闭。
 - 结论：**G7 PASS**；本轮末 A–G 统计为 **47 PASS / 6 PARTIAL / 0 BLOCKED / 0 FAIL**，无 blocking finding；总体验收仍不通过（6 项设计能力缺口）。
 
 

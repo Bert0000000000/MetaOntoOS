@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-11-26T05:13:34.067Z",
+  "generatedAt": "2026-11-26T05:18:15.249Z",
   "source": "gh issue list --state all --json number,title,url,state,labels,closedAt",
   "summary": {
     "total": 38,
-    "closed": 17,
-    "open": 21
+    "closed": 16,
+    "open": 22
   },
   "issues": [
     {
@@ -417,19 +417,15 @@
       "number": 54,
       "title": "个人运行时容器无 HEALTHCHECK，且日志出现明文 HTTP 与 inspector/devtools 会话",
       "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/54",
-      "state": "CLOSED",
+      "state": "OPEN",
       "labels": [
         "p2-medium",
         "audit",
         "dsh-framework",
         "round1"
       ],
-      "closedAt": "2026-11-26T05:06:55Z",
-      "resolution": [
-        "db484cdf"
-      ],
-      "evidence": "HEALTHCHECK 探桥接 IPv4 172.27.0.2；acceptance/e4-healthcheck/result.json；容器 healthy/FailingStreak 0",
-      "lint": "LINT-07"
+      "closedAt": null,
+      "remaining": "HEALTHCHECK 已修（db484cdf，容器 healthy/FailingStreak 0，E4 独立 PASS）；明文 HTTP 与 inspector/devtools 日志卫生仍未处理，issue 保持 open"
     },
     {
       "number": 53,
@@ -602,7 +598,7 @@
         "12762261",
         "fee3de9e"
       ],
-      "evidence": "当前构建连续 3 个全新浏览器上下文 dev-login→/workbench 均渲染五中心；builtin-browser/fresh-session-check.json；Chrome UI 截图",
+      "evidence": "连续 3 个全新浏览器上下文 dev-login→/workbench 均渲染五中心；builtin-browser/fresh-session-check.json；Chrome UI 截图",
       "lint": null
     },
     {
