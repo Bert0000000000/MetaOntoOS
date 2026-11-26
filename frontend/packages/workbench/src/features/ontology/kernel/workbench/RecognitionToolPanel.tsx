@@ -291,10 +291,12 @@ async function analyzeNow(){
   let current=await service.analyze(task.id,{revision:task.revision});
   setTask(current);setTasks(previous=>previous.map(item=>item.id===current.id?current:item));
   const deadline=Date.now()+180000;
+  const startedAt=Date.now();
   while(current.status==='running'&&Date.now()<deadline){
    await new Promise(resolve=>setTimeout(resolve,1500));
    current=await service.get(task.id);
    setTask(current);setTasks(previous=>previous.map(item=>item.id===current.id?current:item));
+   if(current.status==='running')setAnalysisNotice(`AI 正在分析（已等待 ${Math.max(1,Math.round((Date.now()-startedAt)/1000))} 秒）…`);
   }
   if(current.status==='ready')setAnalysisNotice(`AI 分析完成：${current.candidates.length} 个候选待审核。`);
   else if(current.status==='failed'||current.status==='interrupted')setAnalysisError(current.error?`${current.error.code}：${current.error.message}`:'AI 分析失败，请重试或稍后刷新任务。');
@@ -437,7 +439,7 @@ async function refreshTask(){
      <section className="moo-recognition-analysis" aria-label="AI 分析">
       <div><h2>AI 分析</h2><p className="moo-object-muted">文件已解析。确认文件与表格无误后开始 AI 分析，生成业务对象、关系与语义口径候选；分析只生成候选，不会直接写入模型。</p></div>
       <div className="moo-object-actions">
-       {task.status==='running'?<span role="status" className="moo-object-notice">AI 正在分析，完成前请勿关闭面板…</span>:<button type="button" className="model-primary" disabled={analysisBusy||task.files.length===0||task.files.some(file=>file.status!=='parsed')} title={task.files.some(file=>file.status!=='parsed')?'存在未成功解析的文件，请先重新上传。':undefined} onClick={()=>void analyzeNow()}>{analysisBusy?'正在启动…':task.status==='ready'?'重新分析':'开始 AI 分析'}</button>}
+       {task.status==='running'?<span role="status" className="moo-object-notice">AI 正在分析，通常需要 30–60 秒，完成前请勿关闭面板…</span>:<button type="button" className="model-primary" disabled={analysisBusy||task.files.length===0||task.files.some(file=>file.status!=='parsed')} title={task.files.some(file=>file.status!=='parsed')?'存在未成功解析的文件，请先重新上传。':undefined} onClick={()=>void analyzeNow()}>{analysisBusy?'正在启动…':task.status==='ready'?'重新分析':'开始 AI 分析'}</button>}
        <button type="button" disabled={analysisBusy} onClick={()=>void refreshTask()}>刷新任务</button>
       </div>
       {analysisError&&<p role="alert" className="moo-object-error moo-recognition-alert is-error">{analysisError}</p>}
