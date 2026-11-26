@@ -1,0 +1,308 @@
+{
+  "startedAt": "2026-11-26T03:25:20.181Z",
+  "flag": "sessionLog",
+  "checks": {
+    "rollbackRestoresPrevious": true,
+    "rollbackUsesNewVersion": true,
+    "rollbackKeepsMonotonic": true,
+    "previousPointsAtReplacedVersion": true,
+    "runtimeApplied": true,
+    "runtimeFlagMatches": true,
+    "newSessionReadback": true,
+    "secondRollbackRestoresOtherVersion": true
+  },
+  "versions": {
+    "first": {
+      "version": 26,
+      "effective": {
+        "mcp": true,
+        "goal": true,
+        "plan": true,
+        "shell": true,
+        "webFetch": true,
+        "subagents": false,
+        "webSearch": true,
+        "agentTeams": true,
+        "sessionLog": false,
+        "fileEditing": true,
+        "backgroundJobs": true
+      }
+    },
+    "second": {
+      "version": 27,
+      "effective": {
+        "mcp": true,
+        "goal": true,
+        "plan": true,
+        "shell": true,
+        "webFetch": true,
+        "subagents": false,
+        "webSearch": true,
+        "agentTeams": true,
+        "sessionLog": true,
+        "fileEditing": true,
+        "backgroundJobs": true
+      }
+    },
+    "rollback": {
+      "version": 28,
+      "effective": {
+        "mcp": true,
+        "goal": true,
+        "plan": true,
+        "shell": true,
+        "webFetch": true,
+        "subagents": false,
+        "webSearch": true,
+        "agentTeams": true,
+        "sessionLog": false,
+        "fileEditing": true,
+        "backgroundJobs": true
+      },
+      "previous": {
+        "flags": {
+          "mcp": true,
+          "goal": true,
+          "plan": true,
+          "shell": true,
+          "webFetch": true,
+          "subagents": false,
+          "webSearch": true,
+          "agentTeams": true,
+          "sessionLog": true,
+          "fileEditing": true,
+          "backgroundJobs": true
+        },
+        "version": 27
+      }
+    },
+    "rollbackBack": {
+      "version": 29,
+      "effective": {
+        "mcp": true,
+        "goal": true,
+        "plan": true,
+        "shell": true,
+        "webFetch": true,
+        "subagents": false,
+        "webSearch": true,
+        "agentTeams": true,
+        "sessionLog": true,
+        "fileEditing": true,
+        "backgroundJobs": true
+      }
+    }
+  },
+  "cleanup": {
+    "effective": {
+      "mcp": false,
+      "goal": true,
+      "plan": true,
+      "shell": true,
+      "webFetch": true,
+      "subagents": false,
+      "webSearch": true,
+      "agentTeams": true,
+      "sessionLog": true,
+      "fileEditing": true,
+      "backgroundJobs": true
+    },
+    "draft": {
+      "mcp": true,
+      "goal": true,
+      "plan": true,
+      "shell": true,
+      "webFetch": true,
+      "subagents": false,
+      "webSearch": true,
+      "agentTeams": true,
+      "sessionLog": true,
+      "fileEditing": true,
+      "backgroundJobs": true
+    },
+    "version": 30,
+    "matchesInitial": true
+  },
+  "verdict": true,
+  "initial": {
+    "version": 25,
+    "effective": {
+      "mcp": false,
+      "goal": true,
+      "plan": true,
+      "shell": true,
+      "webFetch": true,
+      "subagents": false,
+      "webSearch": true,
+      "agentTeams": true,
+      "sessionLog": true,
+      "fileEditing": true,
+      "backgroundJobs": true
+    },
+    "draft": {
+      "mcp": true,
+      "goal": true,
+      "plan": true,
+      "shell": true,
+      "webFetch": true,
+      "subagents": false,
+      "webSearch": true,
+      "agentTeams": true,
+      "sessionLog": true,
+      "fileEditing": true,
+      "backgroundJobs": true
+    }
+  },
+  "runtime": {
+    "appliedVersion": 28,
+    "publishedVersion": 28,
+    "status": "applied",
+    "flag": false
+  },
+  "newSession": {
+    "status": 200,
+    "body": {
+      "status": "applied",
+      "publishedVersion": 28,
+      "appliedVersion": 28,
+      "checkedAt": "2026-11-26T03:25:22.746Z",
+      "appliedAt": "2026-11-26T03:25:20.249Z",
+      "scope": "new-sessions",
+      "message": "已读回会话预设。请新建或重新打开会话使用；运行中的会话保留原配置。",
+      "flags": {
+        "plan": true,
+        "goal": true,
+        "subagents": false,
+        "agentTeams": true,
+        "mcp": true,
+        "webSearch": true,
+        "webFetch": true,
+        "fileEditing": true,
+        "shell": true,
+        "backgroundJobs": true,
+        "sessionLog": false
+      },
+      "features": [
+        {
+          "id": "plan",
+          "availableIn": [
+            "standard",
+            "ptc",
+            "cordis",
+            "metaontoos"
+          ],
+          "detail": "新会话的规划模式。"
+        },
+        {
+          "id": "goal",
+          "availableIn": [
+            "standard",
+            "ptc",
+            "cordis",
+            "metaontoos"
+          ],
+          "detail": "新会话的目标工具；保留已有目标。"
+        },
+        {
+          "id": "subagents",
+          "availableIn": [
+            "standard",
+            "ptc",
+            "cordis",
+            "metaontoos"
+          ],
+          "detail": "新会话的直接委派，与团队工具互斥。"
+        },
+        {
+          "id": "agentTeams",
+          "availableIn": [
+            "standard",
+            "ptc",
+            "cordis",
+            "metaontoos"
+          ],
+          "detail": "新会话的官方 AgentTeam 工具；保留已有团队。"
+        },
+        {
+          "id": "mcp",
+          "availableIn": [
+            "standard",
+            "ptc",
+            "minimal",
+            "cordis",
+            "metaontoos"
+          ],
+          "detail": "允许不代表已连接；当前实例未配置 MCP 服务器。"
+        },
+        {
+          "id": "webSearch",
+          "availableIn": [
+            "standard",
+            "ptc",
+            "cordis",
+            "metaontoos"
+          ],
+          "detail": "新会话的搜索能力；仍受预设与模型配置约束。"
+        },
+        {
+          "id": "webFetch",
+          "availableIn": [
+            "standard",
+            "ptc",
+            "cordis",
+            "metaontoos"
+          ],
+          "detail": "新会话的网页抓取能力。"
+        },
+        {
+          "id": "fileEditing",
+          "availableIn": [
+            "standard",
+            "ptc",
+            "cordis",
+            "metaontoos"
+          ],
+          "detail": "禁用写入与编辑，保留文件读取；Shell 有独立开关。"
+        },
+        {
+          "id": "shell",
+          "availableIn": [
+            "standard",
+            "ptc",
+            "minimal",
+            "cordis",
+            "metaontoos"
+          ],
+          "detail": "新会话的命令工具，保留原操作系统选择。"
+        },
+        {
+          "id": "backgroundJobs",
+          "availableIn": [
+            "standard",
+            "ptc",
+            "cordis",
+            "metaontoos"
+          ],
+          "detail": "新会话的后台模式与任务工具；保留正在运行的任务。"
+        },
+        {
+          "id": "sessionLog",
+          "availableIn": [
+            "standard",
+            "ptc",
+            "minimal",
+            "cordis",
+            "metaontoos"
+          ],
+          "detail": "官方模型后续请求的会话日志上传设置。"
+        }
+      ],
+      "metaontoosPreset": {
+        "id": "metaontoos",
+        "managed": true,
+        "ready": true
+      }
+    }
+  },
+  "finishedAt": "2026-11-26T03:26:05.226Z"
+}
