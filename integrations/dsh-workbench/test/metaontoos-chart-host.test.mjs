@@ -77,6 +77,13 @@ test('business denial returns an error and source claims cannot escape the provi
  const tool=f.tools.get('metaontoos_show_chart'),args={chart:'pie',title:'用户统计',unit:'个',source:'用户粘贴的数据',points:[{label:'a',value:3}]};
  assert.equal((await tool.execute(args,f.exec())).source.kind,'provided');await assert.rejects(tool.execute({...args,points:[{label:'a',value:3,url:'https://evil.invalid'}]},f.exec()));
 });
+test('runtime outage is reported as unavailable instead of a permission denial',async t=>{
+ const f=await fixture(t,(_req,res)=>{res.writeHead(500);res.end();},{kernelFailure:{status:503,body:{code:'PERSONAL_RUNTIME_UNAVAILABLE'}}});
+ await f.bindings.bind(f.agent.id,'session=account-a');
+ await assert.rejects(f.tools.get('metaontoos_ontology_chart').execute({chart:'bar',metric:'properties'},f.exec()),error=>error.code==='CHART_MODEL_UNAVAILABLE'&&/暂时不可用/.test(error.message)&&!/账号/.test(error.message));
+ await assert.rejects(f.tools.get('metaontoos_object_instances').execute({objectIds:['orders']},f.exec()),error=>error.code==='PERSONAL_RUNTIME_UNAVAILABLE'&&/暂时不可用/.test(error.message)&&!/账号/.test(error.message));
+});
+
 test('native ontology path tool reads the authorized kernel model and preserves path replay metadata',async t=>{
  const f=await fixture(t,(_req,res)=>{res.writeHead(404);res.end();},{snapshot:pathModel});
  await f.bindings.bind(f.agent.id,'session=account-a');const tool=f.tools.get('metaontoos_ontology_path');

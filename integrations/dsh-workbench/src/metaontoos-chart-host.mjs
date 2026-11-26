@@ -8,6 +8,11 @@ const fail=(message='图表请求无效。',code='INVALID_CHART')=>Object.assign
 const pathFail=(message='图谱路径请求无效。',code='INVALID_PATH')=>Object.assign(new Error(message),{code});
 const instanceFail=(message='对象数据查询无效。',code='INVALID_OBJECT_DATA')=>Object.assign(new Error(message),{code});
 const objectReadCodes=['PERSONAL_RUNTIME_UNAVAILABLE','PERSONAL_ACCOUNT_UNAUTHORIZED','PERSONAL_ACCOUNT_FORBIDDEN'];
+/** A runtime outage is not a business-permission denial; keep the two messages distinguishable to the agent. */
+const readDenied=error=>['MODEL_READ_DENIED','PERSONAL_ACCOUNT_UNAUTHORIZED','PERSONAL_ACCOUNT_FORBIDDEN','FORBIDDEN'].includes(error?.code)||[401,403].includes(error?.status);
+const readDeniedMessage='当前账号无法读取内核已发布的 active 本体模型，请核对登录、业务权限与 active 版本。';
+const readUnavailableMessage='本体或数据服务暂时不可用，请稍后重试。';
+const noActiveModelMessage='内核没有 active 已发布本体模型，请先发布模型。';
 const semanticSafeCodes=new Set([...objectReadCodes,'SEMANTIC_REVISION_CHANGED','MODEL_NOT_FOUND','SEMANTIC_UNCONFIGURED']);
 /** Stable failure categories for the data center semantic object contract; backend messages never leak. */
 async function semanticRejection(response,signal){
@@ -106,7 +111,7 @@ export function registerMetaOntoOSCharts(ctx,{config,origin,bindings}){
      catch(error){
       if(signal.aborted)throw error;
       console.error('[metaontoos-chart] model read failed',{code:error?.code??null,status:error?.status??null,message:error?.message??null,hasBindingCookie:Boolean(binding.cookie),workspaceId:reader.workspaceId??null});
-      throw fail('当前账号无法读取内核已发布的 active 本体模型，请核对登录、业务权限与 active 版本。',['MODEL_READ_DENIED',...objectReadCodes].includes(error?.code)?'CHART_BUSINESS_READ_REJECTED':'CHART_MODEL_UNAVAILABLE');
+      throw fail(readDenied(error)?readDeniedMessage:error?.code==='MODEL_NOT_ACTIVE'?noActiveModelMessage:readUnavailableMessage,readDenied(error)?'CHART_BUSINESS_READ_REJECTED':'CHART_MODEL_UNAVAILABLE');
      }
     };
     const value=validateAgentChart(await run(args,{readModel,signal}));await requireLive();return value;
@@ -138,7 +143,7 @@ export function registerMetaOntoOSCharts(ctx,{config,origin,bindings}){
    await requireLive();
    let snapshot;
    try{snapshot=(await readActiveSnapshot(reader,binding,signal)).snapshot;}
-   catch(error){if(signal.aborted)throw error;throw pathFail('当前账号无法读取内核已发布的 active 本体模型，请核对登录、业务权限与 active 版本。',['MODEL_READ_DENIED',...objectReadCodes].includes(error?.code)?'PATH_BUSINESS_READ_REJECTED':'PATH_MODEL_UNAVAILABLE');}
+   catch(error){if(signal.aborted)throw error;throw pathFail(readDenied(error)?readDeniedMessage:error?.code==='MODEL_NOT_ACTIVE'?noActiveModelMessage:readUnavailableMessage,readDenied(error)?'PATH_BUSINESS_READ_REJECTED':'PATH_MODEL_UNAVAILABLE');}
    const value=validateAgentPath(ontologyPath(snapshot,args));await requireLive();return value;
   }
  }));
@@ -157,7 +162,7 @@ export function registerMetaOntoOSCharts(ctx,{config,origin,bindings}){
    const headers={Authorization:`Bearer ${config.token}`,Accept:'application/json',Origin:origin,...(binding.cookie?{Cookie:binding.cookie}:{})};
    let resolved;
    try{resolved=await readActiveSnapshot(reader,binding,signal);}
-   catch(error){if(signal.aborted)throw error;const code=objectReadCodes.includes(error?.code)?error.code:[401,403].includes(error?.status)?'OBJECT_DATA_BUSINESS_READ_REJECTED':'OBJECT_DATA_UNAVAILABLE';throw Object.assign(instanceFail('当前账号无法读取内核已发布的本体模型，请核对登录与业务权限。',code),error?.status===undefined?{}:{status:error.status});}
+   catch(error){if(signal.aborted)throw error;const denied=readDenied(error),code=objectReadCodes.includes(error?.code)?error.code:denied?'OBJECT_DATA_BUSINESS_READ_REJECTED':'OBJECT_DATA_UNAVAILABLE';throw Object.assign(instanceFail(denied?'当前账号无法读取内核已发布的本体模型，请核对登录与业务权限。':error?.code==='MODEL_NOT_ACTIVE'?noActiveModelMessage:readUnavailableMessage,code),error?.status===undefined?{}:{status:error.status});}
    const snapshot=resolved.snapshot,modelRef=resolved.modelRef;
    const working=snapshot?.model?.working,objects=Array.isArray(working?.objects)?working.objects:[],sources=Array.isArray(snapshot?.model?.sources)?snapshot.model.sources:[];
    // Data center ownership: instances come from the read-only semantic object contract bound to the
