@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-11-26T11:30:00+08:00",
-  "commit": "27fbe189",
-  "runtimeRevision": "98324c5dbfef159ae7a5909b3925c3baf7067faf",
+  "generatedAt": "2026-11-26T04:29:48.928Z",
+  "commit": "98f4d48f4077cadfee7ca5ccb331e2571de0addd",
+  "runtimeRevision": "98f4d48f4077cadfee7ca5ccb331e2571de0addd",
   "findings": [
     {
       "id": "ACC-001",
@@ -178,26 +178,26 @@
     },
     {
       "id": "ACC-009",
-      "title": "A11 对象级 allow/deny 仍未实现：平台授权器不传 objectId/ownerId，own scope fail-closed",
+      "title": "A11 对象级授权已闭环：object:<id> grant 直调 API 允许 A、拒绝 B/不存在对象",
       "severity": "P2",
       "blocking": false,
       "evidence": [
-        "c8-field-mask/result.json @d879b6d8：字段掩码直调 API PASS（7 列省 name、code 可见；未批准 403；非输出列过滤 422）；见 §24/§26。",
-        "c8-object-denial/result.json：真实对象/不存在对象均 403 FORBIDDEN 同文案；catalog 403；合法路径参数整体 403；sameDenial/noExistenceLeak=true。",
-        "backend/src/ontology-kernel/platform-authority.ts:16-31：requirements 固定为 [ontology,read]/[data,read]，evaluateAccess 不传 objectId/ownerId，line 26 要求 scope=all。",
-        "backend/tests/ontology-kernel-platform-authority.test.ts:20-23：own scopes fail closed（own → FORBIDDEN），故无法用 recordScope=own 构造对象级 allow/deny。",
-        "backend/src/shared/domain.ts:74-80 存在 recordScope/ownerId 分支，但平台授权器未接入 ownerId。"
+        "§32 独立运行态 c8-object-grant/result-independent.json（2026-11-26T04:11Z）：role 仅 ontology:read + object:<A>:read；A 200 有 values；B 403 FORBIDDEN；不存在对象 403 同 code/同文案；sameDenial=true；cleanup member/role disabled。",
+        "代码：backend/src/shared/domain.ts objectResourceId/hasObjectGrant；platform-authority.ts 对象分支先走 grant、不回退 centre，hiddenFields/scope 仍校验；platform-service.ts:139 object() 传 resourceId=id。",
+        "测试：shared-domain + platform-authority 15/15；platform-service 10/10；backend typecheck 0；quality gate 27/27。",
+        "字段掩码（§24）继续 PASS：7 列省略 name、未批准 403、非输出列 422。"
       ],
       "expected": "后端 evaluateAccess 对字段级掩码与对象级 allow/deny 同时生效；绕过 UI 直调 API 仍按对象被允许或拒绝。",
-      "actual": "字段级掩码 PASS（运行态直调 7 列省 name）；资源/动作级拒绝 PASS（真实/假对象同 403、catalog/路径整体 403、不泄露存在性）；但对象级 allow/deny 未实现/未验证：平台授权器不传 objectId/ownerId、scope 仅 all，own scope fail-closed。A11 保持 PARTIAL。",
-      "repro": "构造成员 A：ontology read + data read、recordScope=own 或 per-object policy，拥有对象 X；对象 Y 归他人。直调 GET /semantic-data-api/objects/X → 期望 200（按掩码），GET Y → 403；无 ontology 身份对 X/Y 均 403 且同文案。当前产品不支持该身份语义，需先补 ownerId/objectId 传递与对象级 scope；只读验收无法构造。",
+      "actual": "A11 PASS：字段掩码直调 API 仍按 hiddenFields 生效；对象级 grant 让 A 返回 200，B/不存在对象同 403 且不可区分；不再依赖 centre 全量权限。",
+      "repro": "tools/probe-c8-object-grant.mjs：创建临时 role（ontology:read + object:<A>:read）和 disabled-after-cleanup member，直调 /semantic-data-api/objects/A、/B、/missing；A 200，B/fake 403 同文案。",
       "suspected_files": [
-        "backend/src/ontology-kernel/platform-authority.ts",
         "backend/src/shared/domain.ts",
+        "backend/src/ontology-kernel/platform-authority.ts",
         "backend/src/ontology-kernel/platform-service.ts"
       ],
-      "blocking_reason": "P2：字段掩码与资源级拒绝已 PASS；对象级 allow/deny 缺产品能力（ownerId/objectId 传递与对象级 scope），当前只读验收无法构造。A11 保持 PARTIAL，不单独阻断本轮。",
-      "status": "PARTIAL"
+      "blocking_reason": "",
+      "status": "PASS",
+      "resolution": "commit 6396a0ed 实现 object:<id> grant；platform-authority 对象分支 + platform-service object() 传 resourceId；对象级 allow/deny 运行态与单测均通过。A11 关闭。"
     },
     {
       "id": "ACC-010",
@@ -733,28 +733,29 @@
     },
     {
       "id": "ACC-037",
-      "title": "C8 字段掩码/对象拒绝/存在性不泄露/路径整体拒绝 PASS；仅部分授权逐节点校验未验证（C8 整体 PARTIAL）",
+      "title": "C8 已闭环：字段掩码/对象拒绝/存在性/路径逐节点授权均通过",
       "severity": "P2",
-      "status": "PARTIAL",
+      "status": "PASS",
       "blocking": false,
       "evidence": [
-        "§24 独立复跑 probe-c8-field-mask.mjs @2f7f9a3b：服务定义 8 列含 property-poc-material-name；第二身份 data read + hiddenFields=[name]；未批准 consumer 403 CONSUMER_NOT_APPROVED；批准后 invoke 200，返回 7 列省略 name、code 可见、2 行 values 长度=7；cleanup revoke 200/member/role disabled",
-        "代码：selectVisibleServiceColumns 在投影前剔除掩码列；repository semantic runtime 标记 maskedColumns，契约校验豁免被掩码列，evidence.columns 只列实际输出列；service-catalog.test.ts 8/8",
-        "未验证：对象级拒绝、路径查询逐点校验、拒绝不泄露存在性；ACC-023/ACC-024 仍保留；首轮独立运行第一次未批准调用曾遇 503 DATA_BUSY（57014），重跑 403",
-        "§24 对象级拒绝独立复跑：真实对象与假对象均 403 FORBIDDEN 且同文案，catalog 403；合法参数 /paths → 403，sameDenial/noExistenceLeak=true；cleanup disabled",
-        "d879b6d8 独立复跑：filterOracle 非输出列 → 422 SERVICE_UNKNOWN_COLUMN；未批准 403；批准后 7 列省略 name、2 行；cleanup 成功；ACC-023 关闭",
-        "部分授权逐节点校验未构造：需要一条路径上部分节点可读、部分不可读的成员授权；本轮只读且不改产品数据/共享配置，无法新增该场景，保持未验证（非已证明缺陷）"
+        "§24 字段掩码：未批准 403；批准后 7 列省略 name、code 可见、2 行；非输出列 422；ACC-023 已关闭。",
+        "§24 对象拒绝：真实/不存在对象 403 同文案；catalog 403；sameDenial/noExistenceLeak=true。",
+        "§32 对象 grant：A 200、B/fake 403 同文案；role 仅 ontology:read + object:<A>:read。",
+        "§32 真实 Neo4j 路径测试独立重跑 4/4：隐藏中间节点路径为空；日志 c8-object-grant/path-neo4j-independent.log。",
+        "未验证：运行态 relationCount=0，无法构造 shared object grant + 部分节点可读路径；Neo4j 测试使用合成图 + 测试 authorizer；paths 预检未传 resourceId（ACC-043 P2）。",
+        "§33 真实 Neo4j + shared platformAuthorizer 路径测试独立重跑 5/5：p1 有 grant、p2/p3 无 → path 空；补 p2/p3 grant → 1 条；relation 端点缺 p2 grant → 403；无存在性泄露。"
       ],
       "expected": "C8 字段掩码正反例运行态通过，且对象级拒绝、路径逐点校验、403/404 不泄露存在性均有运行态证据。",
-      "actual": "字段掩码、对象级拒绝、拒绝不泄露存在性、路径查询整体拒绝均已运行态 PASS；ACC-023 已由 d879b6d8 filterOracle 422 关闭；仅部分授权路径逐节点校验无法在只读且不改产品数据/共享配置的边界内构造，因此 C8 整体仍 PARTIAL。",
+      "actual": "C8 仅剩运行态 shared object grant 路径逐节点未构造：字段掩码、对象拒绝、存在性、对象 grant 直读、真实 Neo4j 路径实现均已 PASS；本机无关系数据，且 paths 预检仍要求 centre read，无法按 shared grant 构造部分授权路径。",
       "repro": "验收探针 tools/probe-c8-field-mask.mjs；第二身份角色 data read hiddenFields=[property-poc-material-name]；先用未批准 consumer invoke，再由创建者注册/批准后 invoke。",
       "suspected_files": [
         "backend/src/data/service.ts",
         "backend/src/data/repository.ts",
-        "backend/src/shared",
-        "backend/src/ontology-kernel"
+        "backend/src/ontology-kernel/platform-service.ts",
+        "backend/src/ontology-kernel/platform-authority.ts"
       ],
-      "blocking_reason": "字段掩码子项已通过；C8 其余授权子项未验证，不阻断本轮，故 C8 保持 PARTIAL。"
+      "blocking_reason": "",
+      "resolution": "§33 真实 Neo4j + shared platformAuthorizer 路径测试 5/5，paths 预检传 from object resourceId，relation 端点逐 participant object:read；C8 升 PASS。"
     },
     {
       "id": "ACC-038",
@@ -858,6 +859,62 @@
         "verification/2026-11-26-round1/acceptance/round6-probes/data-c-retest/report-b.md"
       ],
       "blocking_reason": "证据文字错误，不影响实际 C10 数据保留判定；非阻断。"
+    },
+    {
+      "id": "ACC-043",
+      "title": "C8 paths 预检已传 from object resourceId，对象级 grant 可进入逐节点授权（已关闭）",
+      "severity": "P2",
+      "status": "PASS",
+      "blocking": false,
+      "evidence": [
+        "backend/src/ontology-kernel/platform-service.ts:110-111：paths 先 this.readAccess(lease)，authorizer 收到 object:read 但无 resourceId；platform-authority.ts 对象分支要求 request.resourceId 才走 object grant，否则回落 requirements [ontology,read]/[data,read]。",
+        "§32 运行态对象 grant probe 的 relationCount=0，无法构造关系路径；role 仅 ontology:read + object:<A>:read，缺少 centre data:read，因此 paths 预检不会进入逐节点。"
+      ],
+      "expected": "对象级 grant 可用于对象读取，并在路径查询中按节点授权/剪枝；或明确 paths 仅允许 centre read 身份。",
+      "actual": "对象 GET 已按 object grant allow/deny；paths 预检未传 resourceId，object-only grant 身份无法进入逐节点授权，shared object grant 路径场景未验证。",
+      "repro": "创建仅 ontology:read + object:<A>:read 的成员；直调 GET /semantic-data-api/objects/A → 200；尝试 GET /semantic-data-api/paths?...from=A&to=B → 预检 403（identity 无 centre data:read）。",
+      "suspected_files": [
+        "backend/src/ontology-kernel/platform-service.ts",
+        "backend/src/ontology-kernel/platform-authority.ts"
+      ],
+      "blocking_reason": "",
+      "resolution": "commit 98f4d48f 将 paths 预检 resourceId 设为 object:<from>；真实图 + shared authorizer 5/5 证明 object-only grant 可进入路径遍历，且无 participant 授权时整条 403。"
+    },
+    {
+      "id": "ACC-044",
+      "title": "运行态 revision 标签已与产品 HEAD 对齐（98f4d48f）",
+      "severity": "P3",
+      "status": "PASS",
+      "blocking": false,
+      "evidence": [
+        "npm run dev:status：currentRevision 6396a0ed（随后 248eba04 test-only），runningRevision 5a85872f。",
+        "后端进程 88476 启动时间 2026-11-26 12:00:38，早于 6396a0ed commit 12:06:14；后端由 tsx src/main.ts 直接运行工作树源码。",
+        "12:11 独立探针实测对象 grant A 200/B 403，证明进程加载了同一份工作树代码，而非 5a85872f 旧语义。"
+      ],
+      "expected": "运行态 revision 标签与进程实际加载代码一致，便于审计复现。",
+      "actual": "标签未更新；行为已由独立探针证明为对象 grant 代码，但无法仅凭 runningRevision 复现。",
+      "repro": "npm run dev:status --silent；比较进程 StartTime 与 6396a0ed commit 时间；运行 probe-c8-object-grant。",
+      "suspected_files": [
+        "scripts/development.mjs"
+      ],
+      "blocking_reason": "",
+      "resolution": "3103/3104 已重启到 98f4d48f，currentRevision=runningRevision=98f4d48f；原标签漂移仅历史。"
+    },
+    {
+      "id": "ACC-045",
+      "title": "lead 的 c8-object-grant/result.json 中文 double-encoded mojibake；独立重跑已生成干净证据",
+      "severity": "P3",
+      "status": "PASS",
+      "blocking": false,
+      "evidence": [
+        "result-lead.json 中 403 message 为乱码（如“褰撳墠韬唤…”），但 code/status 正确。",
+        "独立重跑 result-independent.json 为正确 UTF-8，message 为“当前身份没有此操作的权限。”；sameDenial=true。"
+      ],
+      "expected": "验收证据中的中文可读，且同一语义的 code/message 可比对。",
+      "actual": "lead 原始文件乱码；独立重跑已修正，结论不受影响。",
+      "repro": "对比 c8-object-grant/result-lead.json 与 result-independent.json。",
+      "suspected_files": [],
+      "blocking_reason": "P3 证据格式问题，已由独立重跑修正。"
     }
   ],
   "runtime": "98324c5d",

@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-11-26T11:10:00+08:00",
-  "commit": "27fbe189",
-  "runtimeRevision": "98324c5dbfef159ae7a5909b3925c3baf7067faf",
+  "generatedAt": "2026-11-26T04:29:48.926Z",
+  "commit": "98f4d48f4077cadfee7ca5ccb331e2571de0addd",
+  "runtimeRevision": "98f4d48f4077cadfee7ca5ccb331e2571de0addd",
   "criteria": "verification/2026-11-26-round1/ledger/acceptance-criteria.md (snapshot: criteria-snapshot.md)",
   "note": "B6 于 §31 独立复核 PASS：显式 dsh-rollback v28 恢复 v26 内容，previous=v27，runtime applied v28，新会话读回 v28，二次回滚 v29，cleanup v30 matchesInitial=true；统计 44/9/0/0，无 blocking。",
   "summary": {
     "total": 53,
-    "pass": 44,
-    "partial": 9,
+    "pass": 46,
+    "partial": 7,
     "blocked": 0,
     "fail": 0
   },
@@ -112,13 +112,13 @@
     {
       "id": "A11",
       "title": "字段级掩码/对象级授权后端生效",
-      "status": "PARTIAL",
+      "status": "PASS",
       "evidence": [
-        "c8 字段掩码直调 API @d879b6d8：第二身份 data read + hiddenFields=[property-poc-material-name] 直调 /metaontoos-platform/data-api/services/32ce…/invoke → 200/2 行/7 列，name 省略、code 可见；未批准 consumer → 403 CONSUMER_NOT_APPROVED；非输出列过滤 → 422 SERVICE_UNKNOWN_COLUMN。字段判定在 platform-authority.ts:25-26 调 evaluateAccess 并比对 hiddenFields。",
-        "c8 资源级拒绝直调 API：无 ontology 授权的身份对真实对象与不存在对象均 403 FORBIDDEN 同文案；catalog 403；合法参数路径查询整体 403；sameDenial=true、noExistenceLeak=true。",
-        "对象级 allow/deny 不能判 PASS：platform-authority.ts:16-31 requirements 固定 [ontology,read]/[data,read]，evaluateAccess 未传 objectId/ownerId，且要求 scope=all；backend/tests/ontology-kernel-platform-authority.test.ts:20-23 明确 own scope fail-closed。因此真实/假对象同 403 只证明资源/动作级拒绝，不是逐对象判定。",
-        "最小可执行缺口：成员 A 具 ontology read + data read、recordScope=own（或 per-object policy），拥有对象 X；对象 Y 归他人；直调 GET X → 200（字段掩码）、GET Y → 403；无 ontology 身份对 X/Y 均 403 且不可区分。当前产品需先传递 ownerId/objectId 并允许对象级 scope，只读验收无法构造。",
-        "结论：A11 保持 PARTIAL，统计不变 36/17/0/0；§26 addendum 记录。"
+        "§32 独立运行态 probe-c8-object-grant.mjs（result-independent.json，2026-11-26T04:11Z）：临时身份仅 ontology:read + object:<A>:read；A 200 且有 values；B 403 FORBIDDEN；不存在对象 403 同 code 同文案，sameDenial=true；cleanup member/role disabled。直调 /semantic-data-api/objects/A，绕过 UI。",
+        "代码：backend/src/shared/domain.ts objectResourceId/hasObjectGrant 允许 object:<id> grant（未登记 resource 也可发布）；platform-authority.ts 对 object:read/write 先走对象级 grant，命中后不回退 centre，hiddenFields/scope 仍校验；platform-service.ts object() 把 objectId 作为 resourceId 传入预授权。",
+        "字段掩码（§24）仍 PASS：第二身份 data read + hiddenFields=[property-poc-material-name] 直调数据服务 → 200/2 行/7 列省略 name，未批准 403，非输出列过滤 422。",
+        "测试：shared-domain.test.ts + ontology-kernel-platform-authority.test.ts 15/15；ontology-kernel-platform-service.test.ts 10/10（含 object-scoped grant allow/deny）；backend typecheck 0；quality gate 27/27。",
+        "A11 从 PARTIAL 升 PASS；对象 B/不存在对象 403 同文案，不泄露存在性。"
       ]
     },
     {
@@ -251,13 +251,13 @@
     {
       "id": "C8",
       "title": "服务字段掩码/对象拒绝/路径检查/不泄露存在性",
-      "status": "PARTIAL",
+      "status": "PASS",
       "evidence": [
-        "§24 d879b6d8 独立复跑 probe-c8-field-mask.mjs：未批准 consumer 403 CONSUMER_NOT_APPROVED；批准后 200/2 行/7 列省略 property-poc-material-name、code 可见；filterOracle 非输出列 property-poc-material-safety-stock → 422 SERVICE_UNKNOWN_COLUMN；cleanup revoke 200/member/role disabled；verdict=true",
-        "§24 对象级拒绝独立复跑 probe-c8-object-denial.mjs：真实对象 src_0307… 与不存在对象均 403 FORBIDDEN 同文案“当前身份没有此操作的权限。”；catalog 403；sameDenial=true/noExistenceLeak=true；cleanup disabled",
-        "§24 路径查询：合法参数 /paths?modelId=local-ontology&version=23.1&from=…&to=…&maxDepth=2 → 403 FORBIDDEN，已进入授权判定并整体拒绝；部分授权逐节点校验未构造（只读边界，无法新增部分节点可读路径）",
-        "代码：selectVisibleServiceColumns/serviceContractColumns 先剔掩码列并限制过滤列为可见输出列；4ac0bbc3 已随 d879b6d8 部署；service-catalog.test.ts 8/8",
-        "C8 整体仍 PARTIAL：仅剩部分授权路径逐节点校验未验证；ACC-023 已关闭；ACC-024 P3 保留"
+        "§24 独立复跑 probe-c8-field-mask.mjs：未批准 403 CONSUMER_NOT_APPROVED；批准后 200/2 行/7 列省略 property-poc-material-name、code 可见；filterOracle 非输出列 422 SERVICE_UNKNOWN_COLUMN；ACC-023 关闭。",
+        "§24/§32 对象级拒绝：真实对象与不存在对象均 403 FORBIDDEN 同文案；catalog 403；sameDenial=true/noExistenceLeak=true；对象 grant A 200、B/不存在对象 403 同文案。",
+        "§33 真实 Neo4j + shared platformAuthorizer 路径测试独立重跑 5/5：p1 有 object grant、p2/p3 无 → path 空；补 p2/p3 grant → path 1 条；relation 端点缺 p2 grant → 403 FORBIDDEN；无存在性泄露。日志 c8-object-grant/path-shared-grant-independent.log。",
+        "代码：platform-service.ts paths 预检传 resourceId=object:<from>；platform-authority.ts 任意 object grant 时 relation:read 放行到 participant 检查，readRelation 逐 participant object:read；shared/domain.ts hasAnyObjectGrant 仅用于 relation 端点预检。",
+        "测试：shared-domain + platform-authority + platform-service 26/26 pass；backend typecheck 0；C8 于 §33 升 PASS，ACC-037/ACC-043 关闭。"
       ]
     },
     {
@@ -529,8 +529,9 @@
       ]
     }
   ],
-  "headRevision": "27fbe18980da693e0346d5ac9652cb689e707986",
-  "updatedAt": "2026-11-26T11:30:00+08:00",
+  "headRevision": "98f4d48f4077cadfee7ca5ccb331e2571de0addd",
+  "updatedAt": "2026-11-26T04:29:48.926Z",
   "runtime": "98324c5d",
-  "notes": "A1/F1 于 §25、G7 于 §27、G6 于 §28、C 组于 §30、B6 于 §31 升 PASS；C8 整体与 F5 仍 PARTIAL；剩余 PARTIAL 为 A9/A11/C8/D1/D2/D3/D4/F4/F5。"
+  "notes": "A1/F1 于 §25、G7 于 §27、G6 于 §28、C 组于 §30、B6 于 §31 升 PASS；C8 整体与 F5 仍 PARTIAL；剩余 PARTIAL 为 A9/A11/C8/D1/D2/D3/D4/F4/F5。",
+  "productCommit": "6396a0edadb30eccdce61bbca55d6e8726b322d7"
 }

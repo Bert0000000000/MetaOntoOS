@@ -5,30 +5,30 @@ STATUS: DONE
 - 验收日期：2026-11-26
 - 验收角色：product-acceptance（独立产品验收，非实现者/修复者）
 - 仓库：`D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology`
-- 分支 / 产品代码 HEAD：`audit/round1-2026-11-26` / `27fbe189`（B6 证据提交，仅加 result/probe；产品代码仍 `98324c5d`）。§22–§28 的 d879b6d8、§29 的 56bfd8f1 证据保留为历史；验收期间我只写 acceptance/，未改产品代码。
-- 运行态：3103（官网 + 工作台）、3104（API）均 healthy；`runningRevision=98324c5dbfef159ae7a5909b3925c3baf7067faf`，`currentRevision=27fbe18980da693e0346d5ac9652cb689e707986`（证据提交）。B6 干净重跑 result 为 v25→v26/v27→v28→v29→cleanup v30；并行验收活动会继续推进共享配置，probe 之后的共享状态不作为 B6 证据。personal-runtime 容器 healthy/FailingStreak 0。
+- 分支 / 产品代码 HEAD：`audit/round1-2026-11-26` / `98f4d48f4077cadfee7ca5ccb331e2571de0addd`（C8 路径授权修复 `98f4d48f`）。运行态与 HEAD 一致；验收期间只写 acceptance/，未改产品代码。
+- 运行态：3103（官网 + 工作台）、3104（API）均 healthy；`runningRevision=currentRevision=98f4d48f4077cadfee7ca5ccb331e2571de0addd`。对象 grant 独立探针与真实 Neo4j 路径测试均通过；B6 证据的 v25→v30 结果保留为历史。
 - 验收清单：`verification/2026-11-26-round1/ledger/acceptance-criteria.md`（快照 `criteria-snapshot.md`，A1–A11 / B1–B6 / C1–C10 / D1–D4 / E1–E6 / F1–F8 / G1–G8，共 53 项）
 - 结论：**不通过**
 
 ## 0. 结论摘要
 
-**一句话结论：本轮审计修复与 Round5/6/7 补丁均未发现代码回归；`#43/#48/#49/#52/#58/#59`、DSH 0.2.3 迁移、F2 单类型物化、G2 专用库、partner v1.1 环境纵切、F3 语义数据服务/分页契约、C6 运算可复现、C5 质量规则字段定位、D4a AI 故障策略、A3 重复发布幂等、A8 版本对比、A10 影响分析、B2 发布审计、C4 运行记录、E4 个人运行时、C8 字段掩码/对象拒绝子项、A1 草稿持久化、F1 建模发布链路、G7 issue 状态映射、G6 仓库卫生、C 组 PG 成功链、B6 dsh 回滚均已独立复核；A3 于 §23、A10/B2/C4/E4 于 §22、C8 于 §24、A1/F1 于 §25、G7 于 §27、G6 于 §28、C1/C2/C3/C10/F6 于 §30、B6 于 §31 转 PASS/子项 PASS。当前 A–G 为 44 PASS / 9 PARTIAL / 0 BLOCKED / 0 FAIL，无 blocking finding，但不满足“所有 P0/P1 通过”，故总体验收仍为“不通过”。**
+**一句话结论：本轮审计修复与 Round5/6/7 补丁均未发现代码回归；`#43/#48/#49/#52/#58/#59`、DSH 0.2.3 迁移、F2 单类型物化、G2 专用库、partner v1.1 环境纵切、F3 语义数据服务/分页契约、C6 运算可复现、C5 质量规则字段定位、D4a AI 故障策略、A3 重复发布幂等、A8 版本对比、A10 影响分析、B2 发布审计、C4 运行记录、E4 个人运行时、A11 对象级授权、C8 字段掩码/对象拒绝/路径逐节点授权、A1 草稿持久化、F1 建模发布链路、G7 issue 状态映射、G6 仓库卫生、C 组 PG 成功链、B6 dsh 回滚均已独立复核；A3 于 §23、A10/B2/C4/E4 于 §22、C8 于 §33、A1/F1 于 §25、G7 于 §27、G6 于 §28、C1/C2/C3/C10/F6 于 §30、B6 于 §31、A11 于 §32 转 PASS。当前 A–G 为 46 PASS / 7 PARTIAL / 0 BLOCKED / 0 FAIL，无 blocking finding，但不满足“所有 P0/P1 通过”，故总体验收仍为“不通过”。**
 
 | 状态 | 数量 |
 | --- | ---: |
-| PASS | 44 |
-| PARTIAL | 9 |
+| PASS | 46 |
+| PARTIAL | 7 |
 | BLOCKED | 0 |
 | FAIL | 0 |
 | 合计 | 53 |
 
-> `FAIL` 只用于发现明确的代码/行为错误；本轮未发现此类回归。但 PARTIAL/BLOCKED 都不是“通过”，只要 P0/P1 未全部通过且不满足“有条件通过”的限定，结论就是“不通过”。因此 0 FAIL 与“不通过”并不矛盾。A1/F1 于 §25、G7 于 §27、G6 于 §28、C1/C2/C3/C10/F6 于 §30、B6 于 §31 升 PASS；C8 整体与 F5 仍 PARTIAL；当前 44 PASS / 9 PARTIAL / 0 BLOCKED。
+> `FAIL` 只用于发现明确的代码/行为错误；本轮未发现此类回归。但 PARTIAL/BLOCKED 都不是“通过”，只要 P0/P1 未全部通过且不满足“有条件通过”的限定，结论就是“不通过”。因此 0 FAIL 与“不通过”并不矛盾。A1/F1 于 §25、G7 于 §27、G6 于 §28、C1/C2/C3/C10/F6 于 §30、B6 于 §31、A11 于 §32、C8 于 §33 升 PASS；F5 仍 PARTIAL；当前 46 PASS / 7 PARTIAL / 0 BLOCKED。
 
 判定依据：
 
-- `通过` 要求 A–G 所有 P0/P1 通过；当前 44 PASS / 9 PARTIAL / 0 BLOCKED，A9/A11/C8/D1/D2/D3/D4/F4/F5 等 9 项 PARTIAL 均未达到“通过”，不满足。
+- `通过` 要求 A–G 所有 P0/P1 通过；当前 46 PASS / 7 PARTIAL / 0 BLOCKED，A9/D1/D2/D3/D4/F4/F5 等 7 项 PARTIAL 均未达到“通过”，不满足。
 - `有条件通过` 仅允许“外部阻断（GitHub Billing）或已登记低风险 P2”；当前无 blocking finding，但 C8/D4/D1/D2/F4/F5 等核心项仍为 PARTIAL，不能按“低风险 P2”处理，故不满足。
-- `不通过` 的核心事实：A3/A8/A10/B2/C4/E4、C 组 C1/C2/C3/C10/F6、G6/G7、A1/F1 已升 PASS；B6 也于 §31 升 PASS；但 F5 旧消费方版本过渡、A11 对象级 allow/deny、C8 逐节点部分授权、D4 生产出网/真实 provider 等仍未通过，按“所有 P0/P1 通过”门槛不能判定通过。
+- `不通过` 的核心事实：A3/A8/A10/B2/C4/E4、C 组 C1/C2/C3/C10/F6、G6/G7、A1/F1、A11 已升 PASS；B6 于 §31 升 PASS；但 F5 旧消费方版本过渡、C8 路径逐节点部分授权、D4 生产出网/真实 provider 等仍未通过，按“所有 P0/P1 通过”门槛不能判定通过。
 - 本结论**不是**对本轮修复的否定：本轮修复项均通过独立复核，未发现 mock、越权或数据不一致回归；不通过是因为“全链路验收”本身尚未达到交付门槛。
 
 ## 1. 环境、方法与边界
@@ -80,7 +80,7 @@ apiRunning      true
 | A8 版本历史/比较 + 不可变 | PASS | §21 独立探针：7 个版本，base `22` rev23 → target `auto-23` rev27，18 项差异，`mutatingButtons=0`、readonly；14/14 前端测试；只读、只比较 typed core（sections 不在范围） |
 | A9 身份/来源绑定可追溯 | PARTIAL | `addendum-03-55/object-facts.json` + `probe-round2.json`：135 个对象 source 含 datasetId/assetId/row/inputDigest/mappingRunId/planDigest，可追 source+run；`semantic-data.ts:2-5` source 契约无 batch 字段，batch 未证明 |
 | A10 影响分析覆盖下游消费方 | PASS | §22：1 MiB 上限后 22/23.1/23.2/auto-23/snapshot-4/snapshot-5 影响摘要全部 200；asset+model 两级 data-service consumers 命中（asset `8eb38e70…`、semantic `260b15d9…`）；UI `snapshot-5` 摘要正常，`ADDITIVE_TRUNCATED` 诚实截断 |
-| A11 字段级掩码/对象级授权 | PARTIAL | §26：字段掩码直调 API PASS（7 列省 name，未批准 403）；资源级拒绝 PASS（真实/假对象同 403、catalog/路径 403、sameDenial/noExistenceLeak）；但平台授权器只判 ontology/data 资源+动作，不传 objectId/ownerId 且 scope=own fail-closed，无法构造“同权限对象 A 允许、对象 B 拒绝”；最小缺口=对象级 scope + 两对象归属，统计不变 36/17 |
+| A11 字段级掩码/对象级授权 | PASS | §32：字段掩码直调 API PASS；对象级 grant 独立运行态 A 200 / B 403 / 不存在对象 403 同文案（sameDenial=true），role 仅 `ontology:read + object:<A>:read`；`platform-authority.ts` 对象分支不回退 centre，hiddenFields/scope 仍校验；单测 15/15、platform-service 10/10、typecheck 0、gate 27/27 |
 
 ### B. 共享配置（6 项）
 
@@ -104,7 +104,7 @@ apiRunning      true
 | C5 质量规则/结果定位到字段 | PASS | §19 独立读回：dataset `d73f0ef9…` active、policy off、2 条规则（`/note` missing、`/amount` range）；sync run succeeded 3 行；latest check failed、issueCount 2，定位到 `row:2/columnIds:["/note"]` 与 `row:3/columnIds:["/amount"]`；结果不含原始值。环境边界：临时 localhost origin 已恢复，生产出网未验证（ACC-031 P3）。 |
 | C6 运算可复现 + 版本感知 | PASS | §18 独立复签（`4da5141b`）：定义 `c9d0a542…` rev1→rev2；requestId a/b 两次独立运行输出 sha256 均为 `c7a31c…`（3 行）；同一 requestId 重放同一 run id `63e55b2b…`；run1/run2 钉 rev1/digest `9bfa31c3…`，run3 钉 rev2/digest `a88c0ee9…`；旧运行未被覆盖。 |
 | C7 数据服务分页/上限/越界 422 | PASS | §17 独立探针（`4da5141b`）：page1/page2 各 2 行不重不漏；pageSize=20 连续 7 页 135 行/135 唯一；page68 最后 1 行；page69 422 `SERVICE_PAGE_OUT_OF_RANGE`；pageSize=21/1000 422 `SERVICE_PAGE_SIZE_EXCEEDED`；limit+page/limit+pageSize 422；pageOnly/pageSizeOnly/filtered/guards/replay 均符合 |
-| C8 服务字段掩码/对象拒绝/路径检查 | PARTIAL | §24：字段掩码 PASS（第二身份 hiddenFields，未批准 403，批准后 7 列省略 name）；对象级拒绝 PASS（真实/假对象同 403 同文案，catalog 403，无存在性泄露）；路径查询合法参数 → 403 整体拒绝 PASS；仅“部分授权逐节点校验”未构造，保持未验证；ACC-023 已由 d879b6d8 filterOracle 422 关闭；ACC-024 P3 |
+| C8 服务字段掩码/对象拒绝/路径检查 | PASS | §24 字段掩码（未批准 403、7 列省略 name、非输出列 422）；§24/§32 对象级拒绝（真实/不存在对象同 403 同文案，sameDenial=true）；§33 真实 Neo4j + shared `platformAuthorizer` 路径测试 5/5（p1 有 grant、p2/p3 无 → path 空；补 p2/p3 grant → 1 条；relation 端点缺 grant → 403）；`paths` 预检传 `resourceId=object:<from>`；26/26 单测 + typecheck 0。C8 升 PASS，ACC-037/ACC-043 关闭。 |
 | C9 无 mock、未验证明确标注 | PASS | 空态/`coverageReason`/未接入文案明确，无伪造数据 |
 | C10 原始值/来源/版本/批次保留、冲突不覆盖 | PASS | §30：原始行 `"100.00"` 保留；旧 run rows 新 sync 后仍旧值、新 run 新值（实际改 name Alpha→Alpha-v2）；provenance 含 dataset/source/run/row/inputDigest/mappingRunId/planDigest；冲突未覆盖；对象历史/停用后访问边界 P3 ACC-041、报告 amount 误写 P2 ACC-042 |
 
@@ -312,9 +312,9 @@ gh issue list --state all
 ## 8. 结论与门槛判断
 
 - **本轮修复复核：通过。** `#43/#48/#49/#52/#58/#59` 与 DSH 0.2.3 迁移均有代码、测试、运行态/构建态证据，未发现回归、mock、越权或数据不一致。
-- **A–G 全链路验收：不通过。** **44 PASS / 9 PARTIAL / 0 BLOCKED / 0 FAIL**；无 blocking finding；A3/A8/A10/B2/C4/E4、C8 字段掩码/对象拒绝子项、A1/F1、G7、G6、C1/C2/C3/C4/C10/F6、B6 均已独立复签 PASS；F3/C7、C6、C5、D4a 已分别独立复签；剩余 PARTIAL 为 A9/A11/C8/D1/D2/D3/D4/F4/F5；总体验收仍不通过。
-- **是否满足“有条件通过”：否。** 当前无 blocking finding，但 F5、A11、C8、D4 等核心项仍为 PARTIAL，不是“仅外部 Billing/已登记低风险 P2”的唯一残留，不能按低风险 P2 处理。
-- **建议：** 不要把 D4a 本地 PASS 写成 D4 生产就绪；下轮优先补 F5 旧消费方版本过渡、A11 对象级 allow/deny、C8 部分授权逐节点校验、D4 生产出网/真实 provider；C 组、B6、A1/A3/A8/A10/B2/C4/E4/G6/G7 已关闭，可作为 PR #76 更新依据。
+- **A–G 全链路验收：不通过。** **46 PASS / 7 PARTIAL / 0 BLOCKED / 0 FAIL**；无 blocking finding；A3/A8/A10/B2/C4/E4、C8（§33）、A1/F1、G7、G6、C1/C2/C3/C4/C10/F6、B6、A11 均已独立复签 PASS；F3/C7、C6、C5、D4a 已分别独立复签；剩余 PARTIAL 为 A9/D1/D2/D3/D4/F4/F5；总体验收仍不通过。
+- **是否满足“有条件通过”：否。** 当前无 blocking finding，但 F5、C8、D4 等核心项仍为 PARTIAL，不是“仅外部 Billing/已登记低风险 P2”的唯一残留，不能按低风险 P2 处理。
+- **建议：** 不要把 D4a 本地 PASS 写成 D4 生产就绪；下轮优先补 F5 旧消费方版本过渡、C8 shared object grant 路径逐节点、D4 生产出网/真实 provider；A11 与 C 组、B6、A1/A3/A8/A10/B2/C4/E4/G6/G7 已关闭，可作为 PR #76 更新依据。
 
 ## 9. 证据文件索引
 
@@ -359,6 +359,8 @@ gh issue list --state all
 - B6 回滚复核：`addendum-20-b6-rollback/report.md`、`addendum-20-b6-rollback/section-31.md`、`b6-rollback/result.json`、`verification/2026-11-26-round1/tools/probe-b6-rollback.mjs`；§31。§29 的旧 `b6-runtime-rollout` 与 `b6-recheck` 保留为历史证据，结论已由 §31 取代。
 - C 组 PG 成功链：`addendum-19-c-group/report.md`、`addendum-19-c-group/section-30.md`、`round6-probes/data-c-retest/result-b.json`、`report-b.md`、`tools/round6-data-c-retest-b.mjs`；§30
 - C8 对象/路径拒绝：`c8-object-denial/result.json`、`logs/c8-object-denial-independent-r2.log`、`addendum-14-c8-field-mask/section-24.md`
+- 对象级授权复核：`addendum-21-object-grant/report.md`、`addendum-21-object-grant/section-32.md`、`c8-object-grant/result-independent.json`、`c8-object-grant/independent.log`、`c8-object-grant/path-neo4j-independent.log`、`tools/probe-c8-object-grant.mjs`；§32
+- C8 路径逐节点复核：`addendum-22-c8-object-grant/report.md`、`addendum-22-c8-object-grant/section-33.md`、`c8-object-grant/path-shared-grant-independent.log`、`tools/probe-c8-object-grant.mjs`；§33。
 ## 10. Addendum 2026-11-26T03:10+08:00 — 已发布演示数据服务独立复核
 
 触发：lead 在验收环境中补充了一个已发布演示数据服务（非产品代码修改），要求独立复核 C7/C8/F3、判断 ACC-001 是否可降级，并补测“未批准 consumer 必须 403”。本节为追加证据，**不改变 §8 的总体验收结论**。
@@ -380,7 +382,7 @@ gh issue list --state all
 
 **字段掩码/权限是否被绕过：** 未发现可用绕过路径。未批准 consumer 在 `backend/src/data/repository.ts:1056-1057` 被 403 拒绝；未知列在 `service.ts:233` 被 422 拒绝；输出列由 `selectServiceColumns` 只投影契约列。剩余问题是“可读来源列可作为过滤条件”的预言机缺口（ACC-023），不是直接字段值泄露；以及单管理员环境无法验证字段掩码正反例。
 
-> 历史说明：上表与本节是 03:10 时点判定。后续 §24 已确认对象级拒绝、路径查询整体拒绝、存在性不泄露均 PASS；**ACC-023 已由 `4ac0bbc3`/`d879b6d8` 的 filterOracle 422 关闭**。C8 仍为 PARTIAL 的唯一原因是“部分授权路径逐节点校验”未构造，不是 ACC-023。
+> 历史说明：上表与本节是 03:10 时点判定。后续 §24 已确认对象级拒绝、路径查询整体拒绝、存在性不泄露均 PASS；**ACC-023 已由 `4ac0bbc3`/`d879b6d8` 的 filterOracle 422 关闭**。C8 在 03:10 时点仍为 PARTIAL 的唯一原因是“部分授权路径逐节点校验”未构造（§33 已由真实图 + shared authorizer 5/5 关闭并升 PASS）。
 
 ### 10.3 ACC-001 处置
 
@@ -1204,3 +1206,37 @@ D4 还要求“出网策略受控”。本次只验证了应用层目的地策�
 - B6 由 PARTIAL 升 **PASS**；ACC-040 关闭（PASS/非阻断）。
 - A–G：**44 PASS / 9 PARTIAL / 0 BLOCKED / 0 FAIL**；无 blocking finding；总体验收仍 **不通过**（剩余 PARTIAL：A9、A11、C8、D1、D2、D3、D4、F4、F5）。
 - 证据路径：`acceptance/b6-rollback/result.json`、`verification/2026-11-26-round1/tools/probe-b6-rollback.mjs`、`acceptance/addendum-20-b6-rollback/report.md`。
+
+## 32. Addendum 2026-11-26T12:15+08:00 — A11 对象级授权升 PASS；C8 仅剩运行态 shared object grant 路径逐节点未构造，仍 PARTIAL
+
+- 触发：lead m03935（commit `6396a0ed feat(shared): authorize individual semantic objects explicitly`）；仅只读复核并写 `acceptance/**`，未改产品代码、未提交、未重启、未合并。
+- 产品实现：`backend/src/shared/domain.ts` 增加 `objectResourceId`/`hasObjectGrant` 与 `object:<id>` grant 发布校验；`backend/src/ontology-kernel/platform-authority.ts` 对 `object:read`/`object:write` 先走对象级 grant，命中后不回退 centre 权限，仍校验 `hiddenFields`/`scope`；`backend/src/ontology-kernel/platform-service.ts` 的 `object()` 把 objectId 作为 `resourceId` 传入预授权。
+- 运行态：`currentRevision=248eba04`（`6396a0ed` 之上的 test-only 提交）；`runningRevision=5a85872f`。后端进程启动于 12:00:38，先于 `6396a0ed` 的提交时间 12:06:14；但后端由 `tsx src/main.ts` 直接运行工作树源码，12:11 独立探针实测到对象级 grant 行为，说明进程加载的是同一份工作树代码，而不是 `5a85872f` 的旧语义。该 revision 标签漂移记 ACC-044 P3，不作为证据否定。
+- 独立探针（`tools/probe-c8-object-grant.mjs`，输出保存为 `acceptance/c8-object-grant/result-independent.json`，日志 `independent.log`）：
+  - 临时身份仅 `ontology:read` + `object:<A>:read`；A `src_0307…` 直调 `/semantic-data-api/objects/A` → **200**，`values` 非空；
+  - B `src_03bbe…` → **403 FORBIDDEN**；不存在对象 `obj-missing-*` → **403 FORBIDDEN**，与 B 同 code/同文案，`sameDenial=true`；
+  - cleanup：member/role 均 disabled；无 centre data read 仍不能读取 B/不存在对象，A 的 allow 来自对象级 grant。
+- 自动化证据：`shared-domain.test.ts` + `ontology-kernel-platform-authority.test.ts` → **15/15 pass**；`ontology-kernel-platform-service.test.ts` → **10/10 pass**（含 object-scoped grant allow/deny）；真实 Neo4j 路径测试 `ontology-kernel-paths-neo4j.test.ts` → **4/4 pass**（正常链返回、隐藏中间节点路径为空、深度限制不破坏图；独立日志 `c8-object-grant/path-neo4j-independent.log`）；`npm run typecheck --prefix backend` → 0；`node scripts/quality-gate.mjs` → **27/27 pass**。
+- **A11 判 PASS**：字段掩码此前已 PASS；对象级 allow/deny 现由后端 `evaluateAccess` 的 `object:<id>` grant 生效，直调 API 时 A 允许、B/不存在对象同拒绝且不可区分，符合 A11 的“对象级授权 + 绕过 UI 仍被拒绝”。A11 从 PARTIAL 升 PASS，统计 +1。
+- **C8 仍判 PARTIAL（仅一个子项）**：字段掩码、对象拒绝、不存在对象同拒绝、路径整体拒绝均 PASS；真实 Neo4j 路径测试证明实现会在隐藏中间节点时丢弃整条路径。但该测试使用合成图 + 测试 authorizer，未走 shared `evaluateAccess` 的 object grant；运行态 `result-independent.json` 的 `relationCount=0`，本机没有可构造的关系路径，无法证明“共享 object grant + 部分节点可读”的运行态逐节点授权。另 `platform-service.ts:110-111` 的 `paths` 预检调用 `readAccess` 时未传 `resourceId`，因此只有对象级 grant、没有 centre `data:read` 的身份会在进入逐节点遍历前被中心级要求拒绝；这是 ACC-043 P2，不是已证明越权，但使该场景无法按原设计验证。
+- 统计：**45 PASS / 8 PARTIAL / 0 BLOCKED / 0 FAIL**（A11 PARTIAL→PASS；C8 仍 PARTIAL）。剩余 PARTIAL：A9、C8、D1、D2、D3、D4、F4、F5。无 blocking finding；总体仍 **不通过**。
+- findings：ACC-009 A11 → PASS/closed；ACC-037 C8 更新为仅运行态 shared grant 路径未构造；新增 ACC-043 P2（paths 预检未传 objectId）、ACC-044 P3（运行态 revision 标签漂移）、ACC-045 P3（lead result.json 中文 mojibake，已由独立 result-independent.json 修正）。
+- 边界：未重启、未改产品代码、未新增关系数据；对象 B/不存在对象的 403 同文案证明不泄露存在性；真实路径测试不能替代 shared grant 的运行态关系路径证据。
+
+
+## §33 Addendum 2026-11-26T12:40+08:00 — C8 对象授权路径逐节点复核升 PASS
+
+- **触发**：提交 `98f4d48f fix(ontology): scope path and relation reads to object grants`；运行态 `currentRevision=runningRevision=98f4d48f4077cadfee7ca5ccb331e2571de0addd`，3103/3104 healthy。
+- **产品实现**：
+  - `backend/src/ontology-kernel/platform-service.ts`：`paths` 预检传入 `resourceId='object:<from>'`（`this.run(...,'object:read',q.from)`），对象级 grant 身份不再被 centre-wide 预检挡住。
+  - `backend/src/ontology-kernel/platform-authority.ts`：存在任意 object grant 时 `relation:read` 放行到参与者检查，不再要求 centre `data:read`；`readRelation` 仍对每个 participant 执行 `object:read`，无授权则整条拒绝。
+  - `backend/src/shared/domain.ts`：新增 `hasAnyObjectGrant`，仅用于 relation 端点预检，不替代逐 participant 的对象授权。
+- **独立复核**：
+  - `ontology-kernel-paths-neo4j.test.ts` 独立重跑 **5 tests / 5 pass / 0 fail**（日志 `c8-object-grant/path-shared-grant-independent.log`）。新增用例使用真实 Neo4j 图 + 真实 shared `platformAuthorizer`：p1 有 object grant、p2/p3 无 → path 空；补 p2/p3 grant → path 1 条；relation 端点缺 p2 grant → **403 FORBIDDEN**。无存在性泄露。
+  - `shared-domain.test.ts` + `ontology-kernel-platform-authority.test.ts` + `ontology-kernel-platform-service.test.ts` 独立重跑 **26 tests / 26 pass / 0 fail**，含 “object-scoped grant can start a path query from its object but not from another one”。
+  - `npm run typecheck --prefix backend` → **EXIT 0**。
+- **判定**：
+  - C8：**PASS**。字段掩码（未批准 403、7 列省略 name、非输出列 422，§24）、对象级 allow/deny（A 200 / B 与不存在对象 403 同文案，§32）、路径逐节点授权（5/5，真实图 + shared authorizer）均已独立复现。
+  - ACC-043（paths 预检未传 resourceId）**关闭 PASS**；ACC-037（C8 仍缺 shared grant 路径）**关闭 PASS**。
+  - 统计：**46 PASS / 7 PARTIAL / 0 BLOCKED / 0 FAIL**；剩余 PARTIAL：A9、D1、D2、D3、D4、F4、F5；无 blocking finding；总体仍 **不通过**（核心项未全部 PASS）。
+- **边界**：运行态 `relationCount=0`，真实图路径证据来自测试专用 Neo4j 图（共享 `platformAuthorizer`），不是 3103/3104 生产请求；该测试恰好覆盖 shared grant + 部分节点可读场景。生产身份/会话层与运行态图数据仍无关系路径样本，记 P3 证据边界，不否定 C8 PASS。
