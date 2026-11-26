@@ -1,0 +1,12 @@
+C8 ACC-023 independent re-check at d879b6d8
+Started: 2026-11-26T01:58:11.252Z (2026-11-26T09:58+08:00)
+Runtime: currentRevision=runningRevision=d879b6d833431d2fe06b7ce746d95ed4093a7b88
+Command: node verification/2026-11-26-round1/tools/probe-c8-field-mask.mjs
+
+Result (exit 0, verdict=true):
+- unapproved consumer -> 403 CONSUMER_NOT_APPROVED
+- approved invoke -> 200, 2 rows, 7 columns, property-poc-material-name omitted, code visible
+- filterOracle on non-output column property-poc-material-safety-stock -> 422 SERVICE_UNKNOWN_COLUMN
+- cleanup revoke 200, member/role disabled
+
+Conclusion: ACC-023 (filter oracle) closed at d879b6d8. C8 overall remains PARTIAL only because partial-authorization per-node path check was not constructed.

@@ -1,0 +1,17 @@
+import fs from 'node:fs';
+const account=JSON.parse(fs.readFileSync('D:/Hermes/Runtime/MetaOntoOS/development/local-account.json','utf8'));
+const {chromium}=await import('file:///C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs');
+const browser=await chromium.launch({headless:true});
+const page=await browser.newPage();
+const BASE='http://127.0.0.1:3103';
+await page.goto(`${BASE}/login`,{waitUntil:'domcontentloaded'});
+await page.locator('input[type=email]').fill(account.email);
+await page.locator('input[type=password]').fill(account.password);
+await page.getByRole('button',{name:/登录|工作台/}).click();
+await page.waitForURL('**/workbench',{timeout:60000,waitUntil:'commit'});
+await page.waitForTimeout(2000);
+const r=await page.evaluate(async()=>{const x=await fetch('/metaontoos-platform/semantic-data-api/catalog',{credentials:'same-origin'});return{status:x.status,body:await x.text()}});
+const parsed=JSON.parse(r.body);
+console.log(JSON.stringify({status:r.status,keys:Object.keys(parsed),total:parsed.total,models:(parsed.models||[]).map(x=>({model:x.model,active:x.active,activeInModel:x.activeInModel,workspaceActive:x.workspaceActive,objects:x.objectTypes?.length,relations:x.relationTypes?.length}))},null,2));
+fs.writeFileSync('verification/2026-11-26-round1/acceptance/round6-probes/ontology/catalog-current.json',JSON.stringify({status:r.status,body:parsed},null,2)+'\n');
+await browser.close();

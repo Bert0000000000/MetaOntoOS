@@ -1,0 +1,14 @@
+{
+  "probedAt": "2026-11-26T00:53:25.562Z",
+  "runtime": "770f9105",
+  "checks": {
+    "panelVisible": true,
+    "errorVisible": false,
+    "text": "候选版本\nsnapshot-5\n分析范围\n3 个数据资产 · 3 个映射运行\nBreaking\n0 项\n新增定义\n200 项\nBreaking 清单\n\n当前分析范围内没有已登记映射运行会被此候选定义破坏；这不代表不存在未登记消费者，请结合下方范围与提示核对。\n\n新增定义（200 项）\n消费者（5 项）\ndata-service · 数据服务「A10 语义影响验收服务」\n\n已发布数据服务 260b15d9-7577-466d-8e58-18aa6276e215 通过 local-ontology@23.1 暴露对象类型 object-poc-material；候选版本 snapshot-5。\n\ndata-service · 数据服务「F3 语义物料只读服务」\n\n已发布数据服务 32ce328b-a5ab-4c07-8b77-a0fc8ce153b7 通过 local-ontology@23.1 暴露对象类型 object-poc-material；候选版本 snapshot-5。\n\nmapping · 映射运行 · 7b1f193bb10fcfac83c3393d35b56ef276be84b5bbe932cb620608adf1ecc680.t.Q1NW / object-poc-finished-product\n\n映射运行 b15b721c-abb8-43c3-a43e-cb1505fdf564 写入对象类型 object-poc-finished-product（资产 7b1f193bb10fcfac83c3393d35b56ef276be84b5bbe932cb620608adf1ecc680.t.Q1NW）。\n\nmapping · 映射运行 · 17daf2d86dc9149b4f75e7375bd32b3ed8f72fb067e30b159ece8b03015d8331.t.Q1NW / object-poc-finished-product\n\n映射运行 60586b29-2039-4a93-82da-ac9bd78dc1fd 写入对象类型 object-poc-finished-product（资产 17daf2d86dc9149b4f75e7375bd32b3ed8f72fb067e30b159ece8b03015d8331.t.Q1NW）。\n\nmapping · 映射运行 · eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.54mp5paZ / object-poc-material\n\n映射运行 669e7554-b7be-4644-b129-4701c18c5714 写入对象类型 object-poc-material（资产 eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.54mp5paZ）。\n\n不完整/截断提示\nADDITIVE_TRUNCATED: 共 266 项新增定义，仅返回前 200 项。\n\n只读分析，不写库；生成于 2026/11/26 08:53:23。",
+    "hasConsumers": true,
+    "hasDataService": true,
+    "hasScope": true
+  },
+  "screenshot": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\verification\\2026-11-26-round1\\acceptance\\round6-recheck\\a10-ui.png",
+  "verdict": true
+}

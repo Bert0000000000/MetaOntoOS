@@ -1,0 +1,154 @@
+{
+  "verdict": true,
+  "checks": {
+    "historyStatus": 200,
+    "entries": 36,
+    "entriesWithChanges": 36,
+    "hasModified": true,
+    "hasFieldNames": true,
+    "hasBeforeAfter": true,
+    "noSecrets": true
+  },
+  "sample": {
+    "collection": "policies",
+    "id": "policy-application-default",
+    "kind": "modified",
+    "fields": [
+      "version",
+      "effective"
+    ],
+    "before": {
+      "version": 0,
+      "effective": null
+    },
+    "after": {
+      "version": 1,
+      "effective": "[对象]"
+    }
+  },
+  "entries": [
+    {
+      "revision": 39,
+      "at": "2026-11-25T19:00:54.419Z",
+      "actorId": "local-operator",
+      "action": "policy-publish",
+      "targetId": "policy-application-default",
+      "changes": [
+        {
+          "collection": "policies",
+          "id": "policy-application-default",
+          "kind": "modified",
+          "fields": [
+            "version",
+            "effective"
+          ],
+          "before": {
+            "version": 0,
+            "effective": null
+          },
+          "after": {
+            "version": 1,
+            "effective": "[对象]"
+          }
+        }
+      ]
+    },
+    {
+      "revision": 38,
+      "at": "2026-11-25T19:00:54.137Z",
+      "actorId": "local-operator",
+      "action": "policy-save",
+      "targetId": "policy-application-default",
+      "changes": [
+        {
+          "collection": "policies",
+          "id": "policy-application-default",
+          "kind": "added",
+          "fields": [
+            "*"
+          ],
+          "after": {
+            "id": "policy-application-default",
+            "name": "应用业务执行预授权",
+            "draft": "[对象]",
+            "status": "active",
+            "version": 0,
+            "effective": null
+          }
+        }
+      ]
+    },
+    {
+      "revision": 37,
+      "at": "2026-11-25T19:00:53.861Z",
+      "actorId": "local-operator",
+      "action": "group-save",
+      "targetId": "718544ed-223a-4ffa-9abb-763dff158311",
+      "changes": [
+        {
+          "collection": "groups",
+          "id": "718544ed-223a-4ffa-9abb-763dff158311",
+          "kind": "modified",
+          "fields": [
+            "memberIds"
+          ],
+          "before": {
+            "memberIds": "[0 项]"
+          },
+          "after": {
+            "memberIds": "[1 项]"
+          }
+        }
+      ]
+    },
+    {
+      "revision": 36,
+      "at": "2026-11-25T13:58:11.789Z",
+      "actorId": "local-operator",
+      "action": "group-save",
+      "targetId": "718544ed-223a-4ffa-9abb-763dff158311",
+      "changes": [
+        {
+          "collection": "groups",
+          "id": "718544ed-223a-4ffa-9abb-763dff158311",
+          "kind": "added",
+          "fields": [
+            "*"
+          ],
+          "after": {
+            "id": "718544ed-223a-4ffa-9abb-763dff158311",
+            "name": "ZZ-BLACKBOX-用户组",
+            "roleIds": "[0 项]",
+            "memberIds": "[0 项]"
+          }
+        }
+      ]
+    },
+    {
+      "revision": 35,
+      "at": "2026-11-23T23:17:19.442Z",
+      "actorId": "local-operator",
+      "action": "identity-publish",
+      "targetId": "",
+      "changes": [
+        {
+          "collection": "settings",
+          "id": "identity",
+          "kind": "modified",
+          "fields": [
+            "version",
+            "effective.sessionMinutes"
+          ],
+          "before": {
+            "version": 1,
+            "effective.sessionMinutes": 120
+          },
+          "after": {
+            "version": 2,
+            "effective.sessionMinutes": 1440
+          }
+        }
+      ]
+    }
+  ]
+}

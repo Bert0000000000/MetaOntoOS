@@ -1,0 +1,102 @@
+{
+  "probedAt": "2026-11-26T00:55:10.425Z",
+  "runtime": "770f9105",
+  "versions": [
+    {
+      "version": "22",
+      "readStatus": 200,
+      "bodyKeys": [
+        "revision",
+        "status",
+        "digest",
+        "definition"
+      ],
+      "compactBytes": 234882,
+      "impact": {
+        "status": 200,
+        "code": null,
+        "message": null
+      }
+    },
+    {
+      "version": "23.1",
+      "readStatus": 200,
+      "bodyKeys": [
+        "revision",
+        "status",
+        "digest",
+        "definition"
+      ],
+      "compactBytes": 236565,
+      "impact": {
+        "status": 200,
+        "code": null,
+        "message": null
+      }
+    },
+    {
+      "version": "23.2",
+      "readStatus": 200,
+      "bodyKeys": [
+        "revision",
+        "status",
+        "digest",
+        "definition"
+      ],
+      "compactBytes": 236528,
+      "impact": {
+        "status": 200,
+        "code": null,
+        "message": null
+      }
+    },
+    {
+      "version": "auto-23",
+      "readStatus": 200,
+      "bodyKeys": [
+        "revision",
+        "status",
+        "digest",
+        "definition"
+      ],
+      "compactBytes": 273218,
+      "impact": {
+        "status": 200,
+        "code": null,
+        "message": null
+      }
+    },
+    {
+      "version": "snapshot-4",
+      "readStatus": 200,
+      "bodyKeys": [
+        "revision",
+        "status",
+        "digest",
+        "definition"
+      ],
+      "compactBytes": 335850,
+      "impact": {
+        "status": 200,
+        "code": null,
+        "message": null
+      }
+    },
+    {
+      "version": "snapshot-5",
+      "readStatus": 200,
+      "bodyKeys": [
+        "revision",
+        "status",
+        "digest",
+        "definition"
+      ],
+      "compactBytes": 411322,
+      "impact": {
+        "status": 200,
+        "code": null,
+        "message": null
+      }
+    }
+  ]
+}

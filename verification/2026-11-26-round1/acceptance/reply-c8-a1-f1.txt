@@ -1,0 +1,35 @@
+## 结论
+
+- **C8 仍为 PARTIAL**：字段掩码、对象级拒绝、拒绝不泄露存在性、路径查询**整体** 403 均已独立复核通过；唯一未闭环是“部分授权时路径逐节点校验”；ACC-023 需等 `4ac0bbc3` 部署后复验，ACC-024 为 P3。
+- **A1 PASS、F1 PASS**：A1 有保存→内核读回 200→整页刷新仍 200/digest 不变→UI 重开对象可见→active 未动的运行态证据；F1 有 2 对象+1 属性+1 关系→draft rev2→发布 rev3→catalog/objects 200 且 digest 匹配的完整证据。A1 首次保存后立即读回曾 500（57014 `select ... for share`），根因已由 `0a80bca0` 修复，但本轮未复跑写路径，记为 ACC-038 P3；该 500 不影响“保存持久化/刷新可读回/UI 重开”的 A1 判据。
+- **G6 保持 PARTIAL，不升级**：`g6-git-hygiene.json` 机器判据 `pass=false`（`noTrackedModifications=false`、`headMatchesRunningInstance=false`、`workingTreeOnlyRound6Files=false`，快照含 15 个已跟踪修改 + 31 个未跟踪条目，多来自并行会话），与 Round6 报告表头 G6 PASS 矛盾；12/12 Conventional、秘密扫描 0 命中、两个预存脚本仍在。G7 未动。
+- **统计**：36 PASS / 17 PARTIAL / 0 BLOCKED / 0 FAIL；39 findings，blocking **[]**；总体验收仍 **不通过**（F5/A11/C8/D4 等仍 PARTIAL，不满足“所有 P0/P1 通过”）。
+- HEAD `d879b6d8`（`4ac0bbc3` 过滤契约、`d879b6d8` quality-gate 修复均**未部署**）；runningRevision 仍 `2f7f9a3b`；3103/3104 healthy。未改产品代码、未提交、未重启。
+
+## 关键证据
+
+- C8 对象/路径：`verification/2026-11-26-round1/acceptance/c8-object-denial/result.json`
+- C8 字段掩码：`verification/2026-11-26-round1/acceptance/c8-field-mask/result.json`
+- C8 最终说明：`verification/2026-11-26-round1/acceptance/addendum-14-c8-field-mask/section-24.md`
+- A1/F1 Round6 证据：`verification/2026-11-26-round1/acceptance/round6-probes/ontology/{report.md,summary.json,a1-refresh-readback.final.json,f1-model-publish.final.json}`
+- A1/F1 当前运行态只读复核：`.../round6-probes/ontology/a1-f1-current.json`、`catalog-current.json`（catalog 的 `models` 数组确认 F1 条目 2 types/1 relation、digest 一致）
+- A1/F1 说明：`verification/2026-11-26-round1/acceptance/addendum-15-a1-f1/section-25.md`
+- G6 原始机器证据：`.../round6-probes/ontology/g6-git-hygiene.json`
+- 总报告：`verification/2026-11-26-round1/acceptance/report.md`（§24/§25，首行 STATUS: DONE）
+- 覆盖表：`verification/2026-11-26-round1/acceptance/coverage.json`；问题清单：`verification/2026-11-26-round1/acceptance/findings.json`
+
+## 实际命令
+
+- `node verification/2026-11-26-round1/acceptance/round6-probes/ontology/verify-a1-f1-current.mjs`（只读 A1/F1/active/objects；首轮 catalog 用错 `items` 字段，已修正）
+- `node verification/2026-11-26-round1/acceptance/round6-probes/ontology/inspect-catalog-current.mjs`（按 `models` 字段复核 catalog；F1 条目 2 objectTypes/1 relationType）
+- `node verification/2026-11-26-round1/acceptance/sync-a1-f1-c8.cjs`
+- `npm run dev:status --silent`；`git rev-parse --short HEAD`；`git status --porcelain`；`git log -3 --oneline`
+- C8 此前独立复跑：`node .../tools/probe-c8-field-mask.mjs`、`node .../tools/probe-c8-object-denial.mjs`（合法路径参数，403）、`npx tsx --test .../tests/service-catalog.test.ts`（8/8）
+- JSON/报告校验：`node -e` 读取 coverage/findings/report，确认 53 项、36/17/0/0、blocking []、§24/§25 存在
+
+## 边界
+
+- C8 的“部分授权逐节点校验”未验证，因此不能判 C8 整体 PASS；`4ac0bbc3` 未部署前 ACC-023 不能关闭。
+- A1 的写路径未在 `2f7f9a3b` 上复跑；本次为只读复核 + 历史写证据，故记 ACC-038 P3。
+- F1 关系 `key` 未持久化、发布成功提示延迟约 60s，均为 P3，不影响 F1 判据。
+- G6 若 lead 希望改 PASS，需要先解决机器 `pass=false` 的“仅本轮文件/head 与实例一致”判据；G7 待 GitHub 更新后另验。

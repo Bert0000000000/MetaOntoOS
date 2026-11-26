@@ -1,0 +1,37 @@
+﻿import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+const here=path.dirname(fileURLToPath(import.meta.url));
+const account=JSON.parse(fs.readFileSync('D:/Hermes/Runtime/MetaOntoOS/development/local-account.json','utf8'));
+const {chromium}=await import('file:///C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs');
+const browser=await chromium.launch({headless:true});
+const page=await browser.newPage({viewport:{width:1440,height:1000}});
+const checks={};
+try{
+ await page.goto('http://127.0.0.1:3103/login',{waitUntil:'networkidle',timeout:30000});
+ await page.getByLabel('工作邮箱').fill(account.email);
+ await page.getByLabel('密码').fill(account.password);
+ await page.getByRole('button',{name:'登录并进入工作台'}).click();
+ await page.waitForURL('**/workbench',{timeout:30000,waitUntil:'commit'});
+ await page.waitForTimeout(5000);
+ await page.getByRole('button',{name:'本体中心',exact:true}).click();
+ await page.waitForTimeout(8000);
+ await page.getByRole('button',{name:/物料.*object-poc-material/}).first().click();
+ await page.waitForTimeout(1500);
+ await page.getByRole('tab',{name:'版本'}).click();
+ await page.waitForTimeout(800);
+ await page.getByRole('button',{name:'本体版本与发布'}).click();
+ await page.waitForTimeout(2500);
+ const panel=page.locator('[data-testid="data-center-model-impact"]');
+ checks.panelVisible=await panel.isVisible().catch(()=>false);
+ checks.errorVisible=await page.getByText(/影响摘要读取失败/).isVisible().catch(()=>false);
+ checks.text=checks.panelVisible?await panel.innerText():'';
+ checks.hasConsumers=/消费者/.test(checks.text);
+ checks.hasDataService=/data-service/.test(checks.text);
+ checks.hasScope=/分析范围/.test(checks.text);
+ const shot=path.join(here,'a10-ui.png'); await page.screenshot({path:shot,fullPage:true});
+ const out={probedAt:new Date().toISOString(),runtime:'770f9105',checks,screenshot:shot,verdict:checks.panelVisible&&!checks.errorVisible&&checks.hasConsumers};
+ fs.writeFileSync(path.join(here,'a10-ui.json'),JSON.stringify(out,null,2));
+ console.log(JSON.stringify({verdict:out.verdict,checks:{panelVisible:checks.panelVisible,errorVisible:checks.errorVisible,hasConsumers:checks.hasConsumers,hasDataService:checks.hasDataService,hasScope:checks.hasScope},excerpt:checks.text.slice(0,900)},null,2));
+ if(!out.verdict)process.exitCode=1;
+}finally{await browser.close();}
