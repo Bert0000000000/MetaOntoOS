@@ -352,22 +352,27 @@
     },
     {
       "id": "ACC-018",
-      "title": "33 个 issue 全 OPEN，ledger 无修复映射/关闭规则（G7 PARTIAL）",
+      "title": "G7 已闭环：38 条 issue 状态/closedAt 与 live 一致，14 closed / 24 open，开放项均有 remaining",
       "severity": "P2",
       "blocking": false,
       "evidence": [
-        "gh issue list --state all：33 个 #43–#75 OPEN，仅 #17 CLOSED",
-        "ledger/github-issues.json 仅 created[]（title/number/url），无 status/fix commit 映射",
-        "round-state 门槛仍勾选未完成"
+        "ledger/github-issues.json 38 条：Round1 33 条 + #77/#78/#79/#80/#17；summary 14 closed / 24 open。",
+        "独立对照 gh issue list --state all：38 条逐条 state/closedAt 零差异；关闭集合 17,43,45,46,47,48,49,52,56,57,58,59,77,79；开放集合 44,50,51,53,54,55,60–75,78,80。",
+        "24 个 open 均有 non-empty remaining；14 个 closed 均有 evidence；Round1 closed 项有 resolution commit；#17 为 Round1 前历史测试 issue，evidence 注明不属本轮。",
+        "#54/#80/#51 评论与 remaining 一致，保持 open，未把未完成子项写成已解决。",
+        "report/coverage/findings 统计对齐；G7 升 PASS，A–G 37 PASS / 16 PARTIAL / 0 BLOCKED / 0 FAIL。"
       ],
-      "expected": "issue 状态与修复证据一致；合并后按规则关闭并回填证据。",
-      "actual": "修复已提交但 issue 未映射/未关闭；保留全开可解释为待合并，但现状不满足 G7 的一致性要求。",
-      "repro": "gh issue list --state all；对照 ledger/github-issues.json。",
+      "expected": "GitHub issue 状态与修复证据一致；验收报告列出通过/失败/阻断及证据；开放项有明确未完成说明，关闭项有修复映射/证据。",
+      "actual": "已满足：38 条状态/closedAt 与 live 一致；14 条关闭均有 evidence，Round1 关闭项有 commit；24 条开放均有 remaining；#54/#80/#51 进展评论已核对。",
+      "repro": "gh issue list --state all --limit 100；对照 ledger/github-issues.json；检查 open.remaining、closed.evidence/resolution；gh issue view 54/80/51 --comments。",
       "suspected_files": [
         "verification/2026-11-26-round1/ledger/github-issues.json",
         "verification/2026-11-26-round1/ledger/round-state.md"
       ],
-      "blocking_reason": "P2 流程缺口；建议合并前补 fix mapping。"
+      "blocking_reason": "已闭环；G7 PASS，不再阻断。",
+      "status": "PASS",
+      "resolution": "G7 由 PARTIAL 升 PASS；ledger 重建并经 live 对照、open remaining/closed evidence 审核；统计 37/16/0/0。",
+      "resolvedAt": "2026-11-26T10:15:00+08:00"
     },
     {
       "id": "ACC-019",

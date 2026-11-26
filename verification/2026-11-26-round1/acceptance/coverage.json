@@ -6,8 +6,8 @@
   "note": "C8 字段掩码子项运行态独立复签 PASS：第二身份 hiddenFields=[property-poc-material-name]，未批准 403，批准后返回列省略 name、code 可见、行值长度一致；C8 整体仍 PARTIAL（对象级拒绝/路径逐点校验/存在性不泄露未验证）；统计 34/19/0/0。",
   "summary": {
     "total": 53,
-    "pass": 36,
-    "partial": 17,
+    "pass": 37,
+    "partial": 16,
     "blocked": 0,
     "fail": 0
   },
@@ -502,10 +502,13 @@
     {
       "id": "G7",
       "title": "GitHub issue 状态与修复证据一致",
-      "status": "PARTIAL",
+      "status": "PASS",
       "evidence": [
-        "gh issue list：33 个 #43–#75 全 OPEN（仅 #17 CLOSED）",
-        "ledger/github-issues.json 只有 created 列表，无 status/修复映射/关闭记录"
+        "独立对照 live：gh issue list --state all 38 条 = Round1 #43–#75 共 33 条 + #77/#78/#79/#80/#17；ledger/github-issues.json 38 条，逐条 state/closedAt 与 live 零差异（node 对照脚本）；summary 14 closed / 24 open 与计算值一致。",
+        "24 个 open 条目全部有非空 remaining：含 #44 未复现、#50 性能未复测、#51 两历史未跟踪文件仍在、#53 日志时间戳、#54 healthcheck 已修但明文/inspector 未修、#55 模型目录刷新、#60–#75 产品设计、#78 app authoring、#80 D4 生产出网；不存在“已修复却仍 open 且无说明”。",
+        "14 个 closed 全部有 evidence；Round1 关闭项均有 resolution commit（#43/#48/#49/#52/#56/#58/#59 → 12762261；#45/#46/#47/#57 → fee3de9e；#77 → 0ff7ce34+c55f7cfe；#79 → 08031bac）。唯一 #17 为 Round1 前历史测试 issue，evidence 注明“不属本轮”，resolution 空且状态与 live 一致，不构成本轮修复映射缺口。",
+        "#54/#80/#51 的 issue 评论已核对：与 ledger remaining 一致，均已补进展说明且保持 open；未把未完成子项写成已解决。",
+        "验收报告 53 项统计、§9 证据索引、findings.json 39 条（blocking=[]）、coverage.json 与 ledger 对齐；G7 由 PARTIAL 升 PASS，统计 37 PASS / 16 PARTIAL。"
       ]
     },
     {
