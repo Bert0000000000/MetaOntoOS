@@ -1,12 +1,29 @@
 {
-  "generatedAt": "2026-11-26T05:18:15.249Z",
+  "generatedAt": "2026-11-26T14:12:03.076Z",
   "source": "gh issue list --state all --json number,title,url,state,labels,closedAt",
   "summary": {
-    "total": 38,
-    "closed": 16,
+    "total": 39,
+    "closed": 17,
     "open": 22
   },
   "issues": [
+    {
+      "number": 81,
+      "title": "fix(dsh): AI 解析无法读取本体对象（runtime broker 路由缺失）",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/81",
+      "state": "CLOSED",
+      "labels": [
+        "p1-high",
+        "audit"
+      ],
+      "closedAt": "2026-11-26T14:12:03Z",
+      "resolution": [
+        "015651f3",
+        "3ba7e0b1"
+      ],
+      "evidence": "broker 放行有界只读 kernel/semantic GET；Chrome 工作台实际查询返回 6 个设备对象；DSH 584 tests/583 pass/1 skip；gate 27/27",
+      "lint": null
+    },
     {
       "number": 80,
       "title": "验收 D4：AI 调用失败/超时/限流与生产出网策略未验证",

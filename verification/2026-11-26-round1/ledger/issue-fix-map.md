@@ -1,7 +1,7 @@
 # Issue → Fix / Evidence 映射（Round 1）
 
-更新时间：2026-11-26 13:15（Asia/Shanghai）
-分支：`audit/round1-2026-11-26`；当前 HEAD `829fbe0f`；运行态 `2e72fad0`。验收 47 PASS / 6 PARTIAL / 0 BLOCKED。
+更新时间：2026-11-26 22:10（Asia/Shanghai）
+分支：`audit/round1-2026-11-26`；当前 HEAD `c99cbeea`；运行态 `c99cbeea`。验收 47 PASS / 6 PARTIAL / 0 BLOCKED；GitHub 39 条，17 closed / 22 open。
 
 ## 已关闭（审核缺陷）
 
@@ -20,6 +20,7 @@
 | #57 | 测试未声明传递依赖 | package.json/lock 显式声明 agent-team 0.2.3 | `fee3de9e` | 全量 dsh 测试通过 |
 | #58 | 登录配置失败无提示 | 8s 超时 + 重新加载 + alert | `12762261` | frontend typecheck；运行态 8.36s alert |
 | #59 | `/employees` 代理 404 | 白名单补 GET `/employees` | `12762261` | 1/1 测试；3103 实测 200 |
+| #81 | DSH AI 解析无法读取本体对象（broker 路由缺失） | broker 放行有界只读 kernel/semantic GET，保留 query，工具读取不发 account-match 头；binding key 纳入 expiresAt；识别面板残留提示清理 | `015651f3`、`3ba7e0b1` | broker 46/46；DSH 584/583/1 skip；Chrome 实际查询 6 个设备对象；gate 27/27 |
 
 ## 降级/保留
 
