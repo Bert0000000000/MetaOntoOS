@@ -117,8 +117,8 @@ export function registerMetaOntoOSCharts(ctx,{config,origin,bindings}){
     const value=validateAgentChart(await run(args,{readModel,signal}));await requireLive();return value;
    }}));
  }
- register('metaontoos_ontology_chart','读取当前账号获授权的内核已发布 active 本体模型，按对象统计属性或关系数量并展示可点击详情的图表。统计是建模数量，不是业务实例或销售数据；不接受身份、路径或 URL。',{
-  chart,metric:{type:'string',enum:['properties','relations']},objectIds:{type:'array',items:{type:'string',pattern:'^[A-Za-z0-9_-]{1,160}$'},minItems:1,maxItems:50,uniqueItems:true}
+ register('metaontoos_ontology_chart','读取当前账号获授权的内核已发布 active 本体模型，按对象统计属性或关系数量并展示可点击详情的图表。统计是建模数量，不是业务实例或销售数据；不接受身份、路径或 URL。当用户只关心某些对象时，必须传入 objectIds 精确过滤，不要把全模型对象混进答案。',{
+  chart,metric:{type:'string',enum:['properties','relations']},objectIds:{type:'array',description:'只统计这些本体对象；当用户问题指向特定对象时必填。',items:{type:'string',pattern:'^[A-Za-z0-9_-]{1,160}$'},minItems:1,maxItems:50,uniqueItems:true}
  },['chart','metric'],async(args,{readModel})=>{
   const snapshot=await readModel();
   // Attribution: the definition came from the kernel active published model, not a PostgreSQL draft.

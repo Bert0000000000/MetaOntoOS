@@ -84,6 +84,15 @@ test('runtime outage is reported as unavailable instead of a permission denial',
  await assert.rejects(f.tools.get('metaontoos_object_instances').execute({objectIds:['orders']},f.exec()),error=>error.code==='PERSONAL_RUNTIME_UNAVAILABLE'&&/暂时不可用/.test(error.message)&&!/账号/.test(error.message));
 });
 
+test('objectIds restricts a chart to the objects the user asked about',async t=>{
+ const filterModel={schemaVersion:1,revision:7,source:'database',model:{working:{objects:[{id:'orders',name:'订单',properties:[{},{}]},{id:'customers',name:'客户',properties:[{}]}],relations:[]}}};
+ const f=await fixture(t,(_req,res)=>{res.writeHead(404);res.end();},{snapshot:filterModel});
+ await f.bindings.bind(f.agent.id,'session=account-a');const tool=f.tools.get('metaontoos_ontology_chart');
+ const result=await tool.execute({chart:'bar',metric:'properties',objectIds:['orders']},f.exec());
+ assert.deepEqual(result.points.map(point=>point.label),['订单']);
+ await assert.rejects(tool.execute({chart:'bar',metric:'properties',objectIds:['missing']},f.exec()),/请选择当前有权查看/);
+});
+
 test('native ontology path tool reads the authorized kernel model and preserves path replay metadata',async t=>{
  const f=await fixture(t,(_req,res)=>{res.writeHead(404);res.end();},{snapshot:pathModel});
  await f.bindings.bind(f.agent.id,'session=account-a');const tool=f.tools.get('metaontoos_ontology_path');
