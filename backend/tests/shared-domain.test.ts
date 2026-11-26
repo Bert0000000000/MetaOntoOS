@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {initialSharedState,normalizeSharedState,applySharedCommand,evaluateAccess,checkCredential,resolveParameter} from '../src/shared/domain.ts';
+import {initialSharedState,normalizeSharedState,applySharedCommand,evaluateAccess,hasObjectGrant,checkCredential,resolveParameter} from '../src/shared/domain.ts';
 const owner='operator';
 const initial=()=>initialSharedState(owner);
 const run=(s:ReturnType<typeof initial>,action:string,payload:Record<string,unknown>={})=>applySharedCommand(s,owner,{action,payload,revision:s.revision});
@@ -98,4 +98,17 @@ test('current bound operator, post-change identity references and command names 
   s=run(s,'role-save',{id:'own-deny',name:'本人拒绝',grants:[{resourceId:'orders',actions:['read'],effect:'deny',recordScope:'own',hiddenFields:[]}]});s=run(s,'role-publish',{id:'own-deny'});
   s=run(s,'member-save',{id:'second',name:'另一管理员',kind:'human',roleIds:['administrator','own-deny']});
   assert.equal(evaluateAccess(s,{subjectId:'second',resourceId:'orders',action:'read',ownerId:'second'}).decision,'deny');assert.equal(evaluateAccess(s,{subjectId:'second',resourceId:'orders',action:'read',ownerId:owner}).decision,'allow');
+});
+test('object-scoped grants are explicit, publishable and independent of the centre resource',()=>{
+  let s=initial();
+  s=run(s,'role-save',{id:'object-reader',name:'对象读取',grants:[{resourceId:'object:obj-a',actions:['read'],effect:'allow',recordScope:'all',hiddenFields:['secret']}]});
+  s=run(s,'member-save',{id:'object-person',name:'对象用户',kind:'human',roleIds:['object-reader']});
+  assert.equal(hasObjectGrant(s,'object-person','obj-a'),false);
+  s=run(s,'role-publish',{id:'object-reader'});
+  assert.equal(hasObjectGrant(s,'object-person','obj-a'),true);
+  assert.equal(hasObjectGrant(s,'object-person','obj-b'),false);
+  assert.equal(evaluateAccess(s,{subjectId:'object-person',resourceId:'object:obj-a',action:'read'}).decision,'allow');
+  assert.deepEqual(evaluateAccess(s,{subjectId:'object-person',resourceId:'object:obj-a',action:'read'}).hiddenFields,['secret']);
+  assert.equal(evaluateAccess(s,{subjectId:'object-person',resourceId:'object:obj-b',action:'read'}).decision,'deny');
+  assert.throws(()=>run(s,'role-save',{id:'bad',name:'坏资源',grants:[{resourceId:'not-an-object',actions:['read'],effect:'allow',recordScope:'all',hiddenFields:[]}]}),/资源不存在/);
 });

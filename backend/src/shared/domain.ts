@@ -71,6 +71,14 @@ export function initialSharedState(operatorId:string):SharedState {
     identity:versioned({sessionMinutes:120}),settings:{...versioned({platformName:'MetaOntoOS',timezone:'Asia/Shanghai',language:'zh-CN' as const,concurrency:5,notification:'in-app' as const}),overrides:[],draftOverrides:[]},brand:normalizedBrand(undefined),dsh:versioned(flags)};
 }
 function activeRoles(s:SharedState,p:Principal) {const ids=new Set([...p.roleIds,...s.groups.filter(g=>g.memberIds.includes(p.id)).flatMap(g=>g.roleIds)]);return s.roles.filter(role=>role.status==='active'&&ids.has(role.id));}
+function objectResourceId(id:string){return /^object:[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$/.test(id);}
+/** Whether a role grant explicitly targets one semantic object instead of the whole centre. */
+export function hasObjectGrant(s:SharedState,subjectId:string,objectId:string):boolean {
+ const principal=s.members.find(x=>x.id===subjectId&&x.status==='active');
+ if(!principal)return false;
+ const resourceId=`object:${objectId}`;
+ return activeRoles(s,principal).some(role=>(role.effective?.grants??[]).some(grant=>grant.resourceId===resourceId&&(grant.actions.includes('read')||grant.actions.includes('write'))));
+}
 function access(s:SharedState,p:Principal,r:AccessRequest,ownerId:string):AccessDecision {
   const roles=activeRoles(s,p),grants=roles.flatMap(role=>role.effective?.grants??[]).filter(g=>(g.resourceId==='*'||g.resourceId===r.resourceId)&&g.actions.includes(r.action as SharedAction));
   const base={roles:roles.map(x=>x.name),scope:'none' as const,hiddenFields:[]};
@@ -81,7 +89,7 @@ function access(s:SharedState,p:Principal,r:AccessRequest,ownerId:string):Access
 }
 export function evaluateAccess(s:SharedState,r:AccessRequest,execution=true):AccessDecision {
   const deny=(reason:string):AccessDecision=>({decision:'deny',access:false,reason,roles:[],scope:'none',hiddenFields:[]});
-  if(!r||!actions.includes(r.action as SharedAction)||!s.resources.some(x=>x.id===r.resourceId))return deny('资源或动作未登记。');
+  if(!r||!actions.includes(r.action as SharedAction)||!(s.resources.some(x=>x.id===r.resourceId)||objectResourceId(r.resourceId)))return deny('资源或动作未登记。');
   const principal=s.members.find(x=>x.id===r.subjectId&&x.status==='active');if(!principal)return deny('身份不存在或已停用。');
   const age=r.sessionAgeMinutes??0;if(typeof age!=='number'||!Number.isFinite(age)||age<0||age>=(s.identity.effective?.sessionMinutes??0))return deny('身份会话已失效。');
   const delegate=principal.kind==='human'?undefined:s.members.find(x=>x.id===principal.delegateId&&x.kind==='human'&&x.status==='active');
@@ -122,7 +130,7 @@ function brandSettings(p:Record<string,unknown>):BrandSettings {
 }
 function grants(s:SharedState,value:unknown):Grant[] {
   if(!Array.isArray(value)||!value.length||value.length>100)fail('角色至少需要一项授权，最多100项。');
-  return value.map(v=>{const g=object(v);if(!s.resources.some(x=>x.id===g.resourceId))fail('授权资源不存在。');
+  return value.map(v=>{const g=object(v);if(!s.resources.some(x=>x.id===g.resourceId)&&!objectResourceId(String(g.resourceId)))fail('授权资源不存在。');
     if(!Array.isArray(g.actions)||!g.actions.length||g.actions.some(a=>!actions.includes(a)))fail('授权动作无效。');
     if(g.effect!=='allow'&&g.effect!=='deny')fail('授权效果无效。');if(g.recordScope!=='all'&&g.recordScope!=='own')fail('记录范围无效。');
     if(!Array.isArray(g.hiddenFields)||g.hiddenFields.length>100||g.hiddenFields.some(f=>typeof f!=='string'||(g.resourceId==='data'?f.length<1||f.length>200||/[\u0000-\u001f\u007f]/.test(f):!/^[A-Za-z][A-Za-z0-9_.]{0,99}$/.test(f))))fail('隐藏字段无效。');

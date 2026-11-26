@@ -41,8 +41,8 @@ export class PlatformKernelService {
   if(!this.initialized){const pending=Promise.resolve().then(async()=>{const store=this.makeStore(this.config.ontologyKernel!);await store.initialize();return store;});this.initialized=pending;void pending.catch(()=>{if(this.initialized===pending)this.initialized=undefined;});}
   return this.initialized;
  }
- private async run<T>(identity:Identity,callback:(lease:AuthorizationLease,store:InitializableStore,kernel:OntologyKernelService)=>Promise<T>,action:AuthorizationRequest['action']='object:read'):Promise<T>{
-  return this.authority.withLease(identity,async lease=>{await lease.authorizer({workspaceId:lease.workspaceId,principalId:lease.principalId,action});const store=await this.ready();return boundedSemanticResult(await callback(lease,store,new OntologyKernelService(store,lease.authorizer,this.adoptionExecutor)));});
+ private async run<T>(identity:Identity,callback:(lease:AuthorizationLease,store:InitializableStore,kernel:OntologyKernelService)=>Promise<T>,action:AuthorizationRequest['action']='object:read',resourceId?:string):Promise<T>{
+  return this.authority.withLease(identity,async lease=>{await lease.authorizer({workspaceId:lease.workspaceId,principalId:lease.principalId,action,...(resourceId===undefined?{}:{resourceId})});const store=await this.ready();return boundedSemanticResult(await callback(lease,store,new OntologyKernelService(store,lease.authorizer,this.adoptionExecutor)));});
  }
  private readAccess(lease:AuthorizationLease){return lease.authorizer({workspaceId:lease.workspaceId,principalId:lease.principalId,action:'object:read'});}
  private projection():ProjectionStore{if(!this.config.ontologyKernel)throw new DomainError('语义存储尚未配置。',503,'SEMANTIC_UNCONFIGURED');return this.makeProjection(this.config.ontologyKernel);}
@@ -136,7 +136,7 @@ export class PlatformKernelService {
   if(start.dataRevision!==await store.transaction(lease.workspaceId,false,modelRevision))changed();lease.assertUnexpired();
   return {engine:'neo4j',model:{modelId:q.modelId,version:q.version,digest:start.digest},dataRevision:start.dataRevision,authorizationRevision:lease.authorizationRevision,paths,truncated:found.truncated,limits:{maxDepth:q.maxDepth,limit:q.limit}};
  });}
- object(identity:Identity,id:string,revision?:number){return this.run(identity,(lease,_store,kernel)=>kernel.readObject(lease,{workspaceId:lease.workspaceId,objectId:id,revision}));}
+ object(identity:Identity,id:string,revision?:number){return this.run(identity,(lease,_store,kernel)=>kernel.readObject(lease,{workspaceId:lease.workspaceId,objectId:id,revision}),'object:read',id);}
  /**
   * Read one published object type as a bounded tabular projection for a data service. Field
   * authorization runs inside the same lease as the object reads: a property hidden from the
