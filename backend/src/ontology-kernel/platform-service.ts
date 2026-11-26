@@ -107,8 +107,7 @@ export class PlatformKernelService {
   * so a path that touches an unreadable node is dropped whole. Returning the readable part of such a
   * path would disclose both the node and its position, which is exactly what a hidden node forbids.
   */
- async paths(identity:Identity,query:SemanticPathQuery):Promise<SemanticPaths>{return this.run(identity,async(lease,store,kernel)=>{
-  const q=pathQuery(query);identifier(q.modelId);identifier(q.version);identifier(q.from);identifier(q.to);await this.readAccess(lease);
+ async paths(identity:Identity,query:SemanticPathQuery):Promise<SemanticPaths>{const q=pathQuery(query);identifier(q.modelId);identifier(q.version);identifier(q.from);identifier(q.to);return this.run(identity,async(lease,store,kernel)=>{
   const start=await store.transaction(lease.workspaceId,false,async tx=>{
    const dataRevision=await modelRevision(tx);if(q.dataRevision!==undefined&&q.dataRevision!==dataRevision)changed();
    const model=await tx.getModel({modelId:q.modelId,version:q.version});if(!model||model.status!=='published')throw new DomainError('模型版本不存在。',404,'MODEL_NOT_FOUND');
@@ -135,7 +134,7 @@ export class PlatformKernelService {
   }
   if(start.dataRevision!==await store.transaction(lease.workspaceId,false,modelRevision))changed();lease.assertUnexpired();
   return {engine:'neo4j',model:{modelId:q.modelId,version:q.version,digest:start.digest},dataRevision:start.dataRevision,authorizationRevision:lease.authorizationRevision,paths,truncated:found.truncated,limits:{maxDepth:q.maxDepth,limit:q.limit}};
- });}
+ },'object:read',q.from);}
  object(identity:Identity,id:string,revision?:number){return this.run(identity,(lease,_store,kernel)=>kernel.readObject(lease,{workspaceId:lease.workspaceId,objectId:id,revision}),'object:read',id);}
  /**
   * Read one published object type as a bounded tabular projection for a data service. Field

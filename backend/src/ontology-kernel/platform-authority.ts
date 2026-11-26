@@ -4,7 +4,7 @@ import {drizzle} from 'drizzle-orm/postgres-js';
 import {sql} from 'drizzle-orm';
 import type {RuntimeConfig} from '../config.ts';
 import {DomainError} from '../ontology/domain.ts';
-import {evaluateAccess,hasObjectGrant,normalizeSharedState} from '../shared/domain.ts';
+import {evaluateAccess,hasAnyObjectGrant,hasObjectGrant,normalizeSharedState} from '../shared/domain.ts';
 import {assertPersistedCurrentSession,type PersistedCurrentSessionEvidence} from '../identity/current-session.ts';
 import * as schema from '../identity/schema.ts';
 import type {SharedState,SharedAction} from '../../../frontend/packages/workbench/src/contracts/shared.ts';
@@ -26,6 +26,7 @@ export function platformAuthorizer(state:SharedState,workspaceId:string,identity
    if(decision.decision!=='allow'||decision.scope!=='all'||request.field!==undefined&&decision.hiddenFields.includes(request.field))deny();
    return {revision:String(state.revision)};
   }
+  if(request.action==='relation:read'&&hasAnyObjectGrant(state,identity.principalId))return {revision:String(state.revision)};
   const requirements:Array<[string,SharedAction]>=request.action==='model:write'?[['ontology','write']]:publish?[['ontology','publish']]:write?[['ontology','write'],['data','write'],['data','manage']]:[['ontology','read'],['data','read']];
   for(const [resourceId,action] of requirements){
    const decision=evaluateAccess(state,{subjectId:identity.principalId,resourceId,action,sessionAgeMinutes},false);

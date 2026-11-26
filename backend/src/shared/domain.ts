@@ -77,7 +77,15 @@ export function hasObjectGrant(s:SharedState,subjectId:string,objectId:string):b
  const principal=s.members.find(x=>x.id===subjectId&&x.status==='active');
  if(!principal)return false;
  const resourceId=`object:${objectId}`;
- return activeRoles(s,principal).some(role=>(role.effective?.grants??[]).some(grant=>grant.resourceId===resourceId&&(grant.actions.includes('read')||grant.actions.includes('write'))));
+ return activeRoles(s,principal).some(role=>(role.effective?.grants??[]).some(grant=>
+  grant.resourceId===resourceId&&(grant.actions.includes('read')||grant.actions.includes('write'))));
+}
+/** A relation is readable when the caller is object-scoped; its participants are re-checked individually. */
+export function hasAnyObjectGrant(s:SharedState,subjectId:string):boolean {
+ const principal=s.members.find(x=>x.id===subjectId&&x.status==='active');
+ if(!principal)return false;
+ return activeRoles(s,principal).some(role=>(role.effective?.grants??[]).some(grant=>
+  grant.resourceId.startsWith('object:')&&(grant.actions.includes('read')||grant.actions.includes('write'))));
 }
 function access(s:SharedState,p:Principal,r:AccessRequest,ownerId:string):AccessDecision {
   const roles=activeRoles(s,p),grants=roles.flatMap(role=>role.effective?.grants??[]).filter(g=>(g.resourceId==='*'||g.resourceId===r.resourceId)&&g.actions.includes(r.action as SharedAction));

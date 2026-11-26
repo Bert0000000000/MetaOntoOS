@@ -2,6 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Neo4jKernelStore} from '../src/ontology-kernel/neo4j/store.ts';
 import {PlatformKernelService} from '../src/ontology-kernel/platform-service.ts';
+import {platformAuthorizer} from '../src/ontology-kernel/platform-authority.ts';
+import {initialSharedState} from '../src/shared/domain.ts';
 import {KernelError} from '../src/ontology-kernel/contracts.ts';
 import {canonicalDigest} from '../src/ontology-kernel/validation.ts';
 import type {ModelDefinition} from '../src/ontology-kernel/contracts.ts';
@@ -75,5 +77,22 @@ test('path queries stay authorized end to end over a real graph', {skip}, async 
   await t.test('depth limits the search but not the stored graph', async () => {
     assert.deepEqual((await api.paths(identity, {modelId: 'paths', version: '1', from: 'p1', to: 'p3', maxDepth: 1})).paths, []);
     assert.equal((await api.paths(identity, {modelId: 'paths', version: '1', from: 'p1', to: 'p2', maxDepth: 1})).paths.length, 1);
+  });
+
+  await t.test('shared object grants prune each path node without leaking existence', async () => {
+    const state = initialSharedState('probe');
+    const grant = (objectId: string) => ({resourceId: `object:${objectId}`, actions: ['read' as const], effect: 'allow' as const, recordScope: 'all' as const, hiddenFields: []});
+    state.roles.push({id: 'object-reader', name: 'object reader', status: 'active', builtin: false,
+      draft: {grants: [grant('p1')]}, effective: {grants: [grant('p1')]}, version: 1});
+    state.members[0]!.roleIds = ['object-reader'];
+    const authorizer = platformAuthorizer(state, workspace, identity as never, () => {});
+    const scoped = new PlatformKernelService({ontologyKernel: {provider: 'neo4j'}} as never,
+      {withLease: async (_identity: unknown, run: (lease: unknown) => Promise<unknown>) => run({workspaceId: workspace, principalId: 'probe', authorizationRevision: '0', assertUnexpired: () => {}, authorizer}), close: async () => {}} as never,
+      () => store);
+    assert.deepEqual((await scoped.paths(identity, {modelId: 'paths', version: '1', from: 'p1', to: 'p3'})).paths, []);
+    await assert.rejects(scoped.relation(identity, 'r-1'), {code: 'FORBIDDEN'});
+    state.roles.find(role => role.id === 'object-reader')!.effective!.grants.push(grant('p2'), grant('p3'));
+    assert.equal((await scoped.object(identity, 'p2'))!.objectId, 'p2');
+    assert.equal((await scoped.paths(identity, {modelId: 'paths', version: '1', from: 'p1', to: 'p3'})).paths.length, 1);
   });
 });

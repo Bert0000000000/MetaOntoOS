@@ -7,7 +7,7 @@ const identity={id:'a',principalId:'alice',email:'a@example.test',label:'a',crea
 const model={definition:{modelId:'m',version:'1',objectTypes:[{id:'thing',properties:[{id:'name',kind:'string',required:false},{id:'secret',kind:'string',required:false}]}],relationTypes:[]},digest:'a'.repeat(64),revision:2,status:'published'};
 function fixture(){let revision='1',initializes=0;const state=initialSharedState('alice');state.roles[0]!.effective!.grants[0]!.hiddenFields=['secret'];
  const lease={workspaceId:'w',principalId:'alice',authorizationRevision:'0',assertUnexpired:()=>{},authorizer:platformAuthorizer(state,'w',identity,()=>{})};
- const tx={getDataRevision:async()=>revision,listPublishedModels:async()=>[model],getActiveModel:async()=>({modelId:'m',version:'1',digest:model.digest}),getModel:async()=>model,listEntityIds:async()=>({ids:['o'],total:1}),getObject:async()=>({objectId:'o',model:{modelId:'m',version:'1',digest:model.digest},revision:1,typeId:'thing',values:{name:'visible',secret:'hidden'}})};
+ const tx={getDataRevision:async()=>revision,listPublishedModels:async()=>[model],getActiveModel:async()=>({modelId:'m',version:'1',digest:model.digest}),getModel:async()=>model,listEntityIds:async()=>({ids:['o'],total:1}),listRelations:async()=>[],getObject:async()=>({objectId:'o',model:{modelId:'m',version:'1',digest:model.digest},revision:1,typeId:'thing',values:{name:'visible',secret:'hidden'}})};
  const store={initialize:async()=>{initializes++;},transaction:async(_w:any,_write:any,run:any)=>run(tx)};
  const authority={withLease:async(_identity:any,run:any)=>run(lease),close:async()=>{}};
  return {store,authority,state,tx,lease,setRevision:(r:string)=>{revision=r;},initializes:()=>initializes};
@@ -70,6 +70,13 @@ test('object-scoped grants authorize one object through the platform service and
  assert.deepEqual(value.values,{name:'visible',secret:'hidden'});
  await assert.rejects(api.object(identity,'missing'),{code:'FORBIDDEN'});
  await assert.rejects(api.page(identity,'objects',{modelId:'m',version:'1'}),{code:'FORBIDDEN'},'a lone object grant cannot page the centre');
+});
+test('an object-scoped grant can start a path query from its object but not from another one',async()=>{
+ const f=fixture();const api=new service.PlatformKernelService({ontologyKernel:{provider:'neo4j'}},f.authority,()=>f.store);
+ f.state.roles[0]!.effective!.grants=[{resourceId:'object:o',actions:['read'],effect:'allow',recordScope:'all',hiddenFields:[]}];
+ const found=await api.paths(identity,{modelId:'m',version:'1',from:'o',to:'other',maxDepth:2});
+ assert.deepEqual(found.paths,[]);
+ await assert.rejects(api.paths(identity,{modelId:'m',version:'1',from:'other',to:'o',maxDepth:2}),{code:'FORBIDDEN'});
 });
 test('the derived projection is reachable through the service and rebuilding requires model write',async()=>{
  const f=fixture();f.state.roles[0]!.effective!.grants[0]!.hiddenFields=[];let counted=0,rebuilt=0;
