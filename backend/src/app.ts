@@ -117,7 +117,7 @@ class ApiErrors implements ExceptionFilter {
     if(status===401||status===403)recordAuthFailure(status===403?'forbidden':error instanceof DomainError&&error.code==='SESSION_EXPIRED'?'expired':'unauthenticated');
     if(status>=500){
       const request=host.switchToHttp().getRequest<{method?:string;url?:string}>();
-      console.error('[api] request failed',{status,method:request?.method??null,path:String(request?.url??'').split('?')[0]||null,cause:apiErrorCause(error)});
+      console.error('[api] request failed',{status,method:request?.method??null,path:String(request?.url??'').split('?')[0]||null,cause:JSON.stringify(apiErrorCause(error))});
     }
     response.status(status===400?422:status).send({message:error instanceof DomainError?error.message:status<500?'请求内容或路径无效。':busy?'数据正在被其他操作占用，请稍后重试。':'持久化操作失败，当前输入仍保留；请重试或重新读取。',code:error instanceof DomainError?error.code:status<500?'INVALID_REQUEST':busy?'DATA_BUSY':'PERSISTENCE_FAILED',...(error instanceof DomainError&&error.code==='APPLICATION_COMMIT_UNKNOWN'?{status:'unknown',reconciliation:'read-proposal-and-retry-same-key'}:{})});
   }
