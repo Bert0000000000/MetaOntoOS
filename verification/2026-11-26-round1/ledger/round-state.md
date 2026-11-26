@@ -1,9 +1,9 @@
 # Round State — MetaOntoOS 全链路审核
 
-更新：2026-11-26 13:00（北京时间）
+更新：2026-11-26 13:05（北京时间）
 分支：`audit/round1-2026-11-26`
 基线：`fe794d58`
-当前产品 HEAD：`2e72fad0`（验收文档提交随后）
+当前产品 HEAD：`2e72fad0`（验收/浏览器证据提交 `fa0a5bd2`）
 运行态：3103/3104 运行 `2e72fad0`，healthy
 
 ## 结论
@@ -57,6 +57,8 @@
 - `01e4d38d` A3 宿主校验
 - `6396a0ed`、`248eba04`、`98f4d48f` A11/C8 对象级授权与路径
 - `20d63e17` C8 验收证据
+- `2e72fad0` A9 批次追溯
+- `ef1c645a` A9 独立验收；`fa0a5bd2` 内置 Chrome UI 冒烟
 
 ## 证据入口
 
@@ -66,6 +68,8 @@
 - B6：`acceptance/b6-rollback/result.json`、`addendum-20-b6-rollback/`
 - C 组：`acceptance/round6-probes/data-c-retest/`、`addendum-19-c-group/`
 - A8/A10：`acceptance/a8-compare/`、`acceptance/a10-impact/`
+- A9：`acceptance/a9-batch/`、`addendum-23-a9-batch/`
+- 内置 Chrome UI：`acceptance/builtin-browser/`（登录、工作台、数据目录、运行记录）
 - F3：`acceptance/f3-semantic/`、`addendum-07-f3-pagination/`
 - GitHub 映射：`ledger/github-issues.json`
 
@@ -74,5 +78,5 @@
 - 不把环境数据纵切写成产品 authoring；ACC-002 仍 PARTIAL。
 - 不把本地等价验收写成生产就绪；D4 生产出网仍单列。
 - 临时私有配置（`dataNetwork`/`modelNetwork`/PG 目标）与一次性库/schema 均已恢复或清理。
-- 运行态与 HEAD 对齐；验收文档提交不改变产品代码。
+- 运行态与产品代码 `2e72fad0` 对齐；`ef1c645a`、`fa0a5bd2` 等验收/证据提交不改变产品代码。
 - 17:00 停止或全部已发现 bug 修复后停止（m05011）；本轮未到 17:00。
