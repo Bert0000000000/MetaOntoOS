@@ -136,7 +136,7 @@ const commandFields:Record<string,string[]>={
   'credential-save':['id','name','subjectIds','resourceIds'],'credential-rotate':['id'],'credential-revoke':['id'],'credential-delete':['id'],
   'identity-save':['sessionMinutes'],'identity-publish':[],'settings-save':['platformName','timezone','language','concurrency','notification'],'settings-publish':[],
   'brand-save':['platformName','headline','badge','iconSvg','wordmarkSvg'],'brand-publish':[],
-  'override-save':['centre','key','value'],'override-delete':['centre','key'],'dsh-save':['id','enabled'],'dsh-publish':[]
+  'override-save':['centre','key','value'],'override-delete':['centre','key'],'dsh-save':['id','enabled'],'dsh-publish':[],'dsh-rollback':[]
 };
 export function applySharedCommand(original:SharedState,actorId:string,command:SharedCommand):SharedState {
   assertSharedAccess(original,actorId,'shared','manage');
@@ -184,7 +184,18 @@ export function applySharedCommand(original:SharedState,actorId:string,command:S
     if(!dshFeatures.some(x=>x.id===p.id)||typeof p.enabled!=='boolean')fail('功能开关无效。');
     s.dsh.draft[p.id as keyof typeof s.dsh.draft]=p.enabled;
     if(p.enabled&&p.id==='agentTeams')s.dsh.draft.subagents=false;if(p.enabled&&p.id==='subagents')s.dsh.draft.agentTeams=false;
-  } else if(action==='dsh-publish')publish(s.dsh);
+  } else if(action==='dsh-publish') {
+    const previous=s.dsh.effective?{version:s.dsh.version,flags:structuredClone(s.dsh.effective)}:undefined;
+    publish(s.dsh);
+    if(previous)s.dsh.previous=previous;else delete s.dsh.previous;
+  } else if(action==='dsh-rollback') {
+    if(!s.dsh.effective||!s.dsh.previous)fail('没有可回滚的已生效 dsh 配置。');
+    const current={version:s.dsh.version,flags:structuredClone(s.dsh.effective)};
+    s.dsh.draft=structuredClone(s.dsh.previous.flags);
+    s.dsh.effective=structuredClone(s.dsh.previous.flags);
+    s.dsh.version++;
+    s.dsh.previous=current;
+  }
   if(!s.members.some(x=>x.kind==='human'&&x.status==='active'&&activeRoles(s,x).some(r=>r.id==='administrator')&&['read','manage'].every(action=>{const d=evaluateAccess(s,{subjectId:x.id,resourceId:'shared',action},false);return d.decision==='allow'&&d.scope==='all'&&!d.hiddenFields.length;})))fail('至少保留一个具有有效管理权限的平台管理员。');
   const actor=s.members.find(x=>x.id===actorId&&x.kind==='human'&&x.status==='active');
   if(!actor||!['read','manage'].every(action=>{const d=evaluateAccess(s,{subjectId:actorId,resourceId:'shared',action},false);return d.decision==='allow'&&d.scope==='all'&&!d.hiddenFields.length;}))fail('当前绑定的管理员仍需保留有效身份及共享配置权限，身份交接尚未接入。');
