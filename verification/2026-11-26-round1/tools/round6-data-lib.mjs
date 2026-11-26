@@ -16,7 +16,8 @@ export async function openSession() {
   await page.getByLabel('工作邮箱').fill(account.email);
   await page.getByLabel('密码').fill(account.password);
   await page.getByRole('button', {name: '登录并进入工作台'}).click();
-  await page.waitForURL('**/workbench', {timeout: 30000});
+  // SPA route change publishes history state without a document load; wait on pathname instead.
+  await page.waitForFunction(() => location.pathname.startsWith('/workbench'), {timeout: 30000});
   await page.waitForTimeout(500);
   const call = async (prefix, method, pathname, body) => page.evaluate(async ({prefix, method, pathname, body}) => {
     const response = await fetch(`/metaontoos-platform/${prefix}${pathname}`, {

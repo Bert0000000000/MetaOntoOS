@@ -1,0 +1,17 @@
+import fs from 'node:fs';
+const account = JSON.parse(fs.readFileSync('D:/Hermes/Runtime/MetaOntoOS/development/local-account.json', 'utf8'));
+const { chromium } = await import('file:///C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs');
+const browser = await chromium.launch({ headless: true });
+const page = await (await browser.newContext({ viewport: { width: 1440, height: 1000 } })).newPage();
+await page.goto('http://127.0.0.1:3103/login', { waitUntil: 'networkidle', timeout: 30000 });
+console.log('login url', page.url());
+await page.getByLabel('工作邮箱').fill(account.email);
+await page.getByLabel('密码').fill(account.password);
+await page.getByRole('button', { name: '登录并进入工作台' }).click();
+await page.waitForTimeout(5000);
+console.log('after click url', page.url());
+console.log('title', await page.title());
+console.log('text', (await page.locator('body').innerText()).slice(0, 2000));
+console.log('buttons', await page.getByRole('button').allInnerTexts());
+await page.screenshot({ path: 'verification/2026-11-26-round1/acceptance/b6-runtime-rollout/debug-login.png', fullPage: false });
+await browser.close();

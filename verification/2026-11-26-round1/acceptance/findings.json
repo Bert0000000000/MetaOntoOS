@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-11-26T10:02:00+08:00",
-  "commit": "d879b6d8",
-  "runtimeRevision": "d879b6d833431d2fe06b7ce746d95ed4093a7b88",
+  "generatedAt": "2026-11-26T11:10:00+08:00",
+  "commit": "56bfd8f1",
+  "runtimeRevision": "56bfd8f1a12f7dac72aa124fe897ba6569766922",
   "findings": [
     {
       "id": "ACC-001",
@@ -713,23 +713,23 @@
     },
     {
       "id": "ACC-036",
-      "title": "C4 固定环境部分结果样本仅 failed 0-row，20 行部分路径靠后端测试（P3）",
+      "title": "C4 运行态无 rowCount>0 部分结果样本；complete 标记/UI/后端测试已覆盖（P3）",
       "severity": "P3",
       "status": "PARTIAL",
       "blocking": false,
       "evidence": [
         "§22 c4-run-record：成功 run complete=true；失败 run complete=false、rowCount=0",
-        "data-integration-repository.test.ts:150-153 覆盖 page1 已写 20 行后失败、currentRunId 不变、complete=false",
-        "运行时未造出 rowCount>0 且 complete=false 的固定样本"
+        "round6-probes/data-c-retest/result-b.json：success 5fbd5026… complete=true/3 行；failure b2b8a4e4… 0 行/complete=false；cancel e0171667… 0 行/complete=false",
+        "data-integration-repository.test.ts:150-153 覆盖 page1 已写 20 行后失败、currentRunId 不变、complete=false；DataRunEvidencePanel.tsx:36-39 显示“不完整（不替换可用版本）”"
       ],
       "expected": "部分结果运行态样本明确标记不完整。",
-      "actual": "UI 标记逻辑与后端测试已覆盖；固定环境仅 0-row 失败样本。",
+      "actual": "无独立 partial 布尔；complete=false 是文档化标记，UI 与后端测试覆盖；固定环境仍无 rowCount>0 部分样本。",
       "repro": "造 rowCount>0 后失败的数据接入运行，检查 complete/UI 标记。",
       "suspected_files": [
         "backend/src/data/integration-runs.ts",
         "frontend/packages/workbench/src/features/data/DataRunEvidencePanel.tsx"
       ],
-      "blocking_reason": "P3 运行态样本缺口，不阻断 C4 PASS。"
+      "blocking_reason": "P3 运行态样本缺口；C4 已 PASS，不阻断。"
     },
     {
       "id": "ACC-037",
@@ -777,9 +777,9 @@
     },
     {
       "id": "ACC-039",
-      "title": "G6 机器证据 pass=false 与 Round6 report 表头 PASS 矛盾；G6 保持 PARTIAL",
+      "title": "G6 机器证据矛盾已由 §28 独立复核解决（G6 PASS）",
       "severity": "P3",
-      "status": "PARTIAL",
+      "status": "PASS",
       "blocking": false,
       "evidence": [
         "§25 g6-git-hygiene.json criteria: noTrackedModifications=false、headMatchesRunningInstance=false、workingTreeOnlyRound6Files=false，顶层 pass=false",
@@ -787,14 +787,78 @@
         "Round6 ontology report.md 表头将 G6 写为 PASS，与其自身机器 JSON 不一致"
       ],
       "expected": "G6 证据的机器判定与报告文字一致；工作树仅本轮文件且 head 与实例一致。",
-      "actual": "机器判定 pass=false；报告表头 PASS；G6 保持 PARTIAL。",
+      "actual": "§28 独立复核时工作树仅 G6 探针产物，HEAD=运行态，提交/凭据合规；G6 已升 PASS。早期 g6-git-hygiene.json 的 pass=false 是并行会话快照，作为历史保留，不再作为当前结论。",
       "repro": "node verification/2026-11-26-round1/tools/round6-ontology-g6-git.mjs; 或读取 acceptance/round6-probes/ontology/g6-git-hygiene.json。",
       "suspected_files": [
         "verification/2026-11-26-round1/acceptance/round6-probes/ontology"
       ],
-      "blocking_reason": "不阻断；G7 待 lead 更新 GitHub 后另验。"
+      "blocking_reason": "G6 已闭环，非阻断。",
+      "resolution": "§28 独立复核（probe-g6-hygiene.mjs）确认工作树、HEAD、提交与凭据均合规，G6 升 PASS。"
+    },
+    {
+      "id": "ACC-040",
+      "title": "B6 的“回滚”是再次发布旧值(v8)，未恢复上一生效版本(v6)",
+      "severity": "P2",
+      "status": "PARTIAL",
+      "blocking": false,
+      "evidence": [
+        "b6-runtime-rollout/result.json：publish v7 applied 后新页面 B 读到 v7/允许；随后 dsh-save false + dsh-publish 生成 v8，新页面 C 读到 v8/禁用；最终 shared rev116、dsh.version=8，effective/draft 与初始一致，但版本号从未回到 v6",
+        "b6-runtime-rollout/report.md：把 v8 称为“回滚后新页面 C”；final-check.json 确认最终 dshVersion=8；recovery.actions=[]，没有版本回滚动作",
+        "backend/src/shared/domain.ts:139 允许动作仅 dsh-save/dsh-publish；repository.ts:106-120 publishDshFlag 发布当前 draft；domain.ts:187 dsh-publish 只 publish(s.dsh)，无 rollback/revert",
+        "独立 b6-recheck/current-check.json @56bfd8f1：shared rev125、dsh v8、effective false、draft true、runtime applied v8、UI 禁用/禁用/开关 true；读取新值 PASS，但回滚版本缺口仍在"
+      ],
+      "expected": "B6：配置生效后宿主/后端实际读取新值；回滚可恢复上一生效版本。",
+      "actual": "读取新值、新会话读回、既有页面不强切均 PASS；所谓“回滚”是再次发布旧值生成 v8，未恢复到上一生效版本 v6，也没有 rollback 命令/历史版本恢复路径。",
+      "repro": "运行 b6-runtime-rollout/run-b6.mjs 后读 result.json steps 5-6：dsh-save(false)+dsh-publish→rev115/v8；final rev116/dsh.version=8。或读 backend/src/shared/domain.ts:139 与 repository.ts:106-120。",
+      "suspected_files": [
+        "backend/src/shared/domain.ts",
+        "backend/src/shared/repository.ts",
+        "verification/2026-11-26-round1/acceptance/b6-runtime-rollout"
+      ],
+      "blocking_reason": "B6 读取新值已过；回滚到上一生效版本的证据不足，属于精确缺口而非已证明功能错误，非阻断。"
+    },
+    {
+      "id": "ACC-041",
+      "title": "C10 对象历史 revision 不可读；停用 source 后历史 run rows API 409",
+      "severity": "P3",
+      "status": "PARTIAL",
+      "blocking": false,
+      "evidence": [
+        "round6-probes/data-c-retest/result-b.json：旧 run rows 仅在本轮 source active 时读到；/objects?revision= 历史对象值为 null/不可查询",
+        "run-b6 report-b.md C10 gap：对象历史 revision 不可读；清理后 rows API 409 DATA_INTEGRATION_DISABLED",
+        "C10 仍 PASS：原始值/来源/版本/批次由 run-level rows 与 provenance 保留；对象历史/停用后访问是边界"
+      ],
+      "expected": "历史对象版本可查询；停用 source 后历史 run rows 仍可读。",
+      "actual": "旧 run rows 在 active 时可读且保留旧值；对象历史 revision 不可读；source 停用后 rows API 409。",
+      "repro": "GET /integration/datasets/3e71ebd2…/rows?runId=5fbd5026…（active 时 200）；停用 source 后同样请求 409；GET /objects/:id?revision=<n> 为 null。",
+      "suspected_files": [
+        "backend/src/data/integration-runs.ts",
+        "backend/src/ontology-kernel/platform-service.ts",
+        "backend/src/data/repository.ts"
+      ],
+      "blocking_reason": "C10 核心保留项成立；对象历史/停用后访问为 P3 边界，非阻断。"
+    },
+    {
+      "id": "ACC-042",
+      "title": "C10 证据报告把 name 变更误写为 amount 999.99（报告与 JSON/脚本不一致）",
+      "severity": "P2",
+      "status": "PARTIAL",
+      "blocking": false,
+      "evidence": [
+        "report-b.md C10 写“SQL update amount 999.99 … new version rows show 999.99”",
+        "tools/round6-data-c-retest-b.mjs:342 实际 update round6_c.orders set name='Alpha-v2'",
+        "result-b.json outcomes.c10.newVersion 为 [\"1\",\"R6-1001\",\"Alpha-v2\",\"100.00\"]",
+        "实际值变更（name）成立；旧 run rows 保留旧值；C10 PASS 依据 JSON/脚本，不依据错误文字"
+      ],
+      "expected": "验收证据报告的具体断言与脚本/JSON 一致。",
+      "actual": "报告将 name 变更写成 amount 999.99；JSON/脚本显示实际是 name Alpha→Alpha-v2、amount 仍 100.00。",
+      "repro": "对比 report-b.md C10 与 tools/round6-data-c-retest-b.mjs:342、result-b.json outcomes.c10.newVersion。",
+      "suspected_files": [
+        "verification/2026-11-26-round1/acceptance/round6-probes/data-c-retest/report-b.md"
+      ],
+      "blocking_reason": "证据文字错误，不影响实际 C10 数据保留判定；非阻断。"
     }
   ],
-  "runtime": "d879b6d8",
+  "runtime": "56bfd8f1",
   "blocking": []
 }

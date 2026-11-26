@@ -1,0 +1,505 @@
+{
+  "probedAt": "2026-11-26T02:27:53.299Z",
+  "pageUrl": "http://127.0.0.1:3103/workbench",
+  "navCandidates": 1,
+  "stateStatus": 200,
+  "revision": 104,
+  "dsh": {
+    "draft": {
+      "mcp": true,
+      "goal": true,
+      "plan": true,
+      "shell": true,
+      "webFetch": true,
+      "subagents": false,
+      "webSearch": true,
+      "agentTeams": true,
+      "sessionLog": false,
+      "fileEditing": true,
+      "backgroundJobs": true
+    },
+    "version": 6,
+    "effective": {
+      "mcp": false,
+      "goal": true,
+      "plan": true,
+      "shell": true,
+      "webFetch": true,
+      "subagents": false,
+      "webSearch": true,
+      "agentTeams": true,
+      "sessionLog": false,
+      "fileEditing": true,
+      "backgroundJobs": true
+    }
+  },
+  "runtimeStatus": 200,
+  "runtime": {
+    "status": "applied",
+    "publishedVersion": 6,
+    "appliedVersion": 6,
+    "checkedAt": "2026-11-26T02:27:31.319Z",
+    "appliedAt": "2026-11-26T02:23:54.443Z",
+    "scope": "new-sessions",
+    "message": "已读回会话预设。请新建或重新打开会话使用；运行中的会话保留原配置。",
+    "flags": {
+      "plan": true,
+      "goal": true,
+      "subagents": false,
+      "agentTeams": true,
+      "mcp": false,
+      "webSearch": true,
+      "webFetch": true,
+      "fileEditing": true,
+      "shell": true,
+      "backgroundJobs": true,
+      "sessionLog": false
+    },
+    "features": [
+      {
+        "id": "plan",
+        "availableIn": [
+          "standard",
+          "ptc",
+          "cordis",
+          "metaontoos"
+        ],
+        "detail": "新会话的规划模式。"
+      },
+      {
+        "id": "goal",
+        "availableIn": [
+          "standard",
+          "ptc",
+          "cordis",
+          "metaontoos"
+        ],
+        "detail": "新会话的目标工具；保留已有目标。"
+      },
+      {
+        "id": "subagents",
+        "availableIn": [
+          "standard",
+          "ptc",
+          "cordis",
+          "metaontoos"
+        ],
+        "detail": "新会话的直接委派，与团队工具互斥。"
+      },
+      {
+        "id": "agentTeams",
+        "availableIn": [
+          "standard",
+          "ptc",
+          "cordis",
+          "metaontoos"
+        ],
+        "detail": "新会话的官方 AgentTeam 工具；保留已有团队。"
+      },
+      {
+        "id": "mcp",
+        "availableIn": [
+          "standard",
+          "ptc",
+          "minimal",
+          "cordis",
+          "metaontoos"
+        ],
+        "detail": "允许不代表已连接；当前实例未配置 MCP 服务器。"
+      },
+      {
+        "id": "webSearch",
+        "availableIn": [
+          "standard",
+          "ptc",
+          "cordis",
+          "metaontoos"
+        ],
+        "detail": "新会话的搜索能力；仍受预设与模型配置约束。"
+      },
+      {
+        "id": "webFetch",
+        "availableIn": [
+          "standard",
+          "ptc",
+          "cordis",
+          "metaontoos"
+        ],
+        "detail": "新会话的网页抓取能力。"
+      },
+      {
+        "id": "fileEditing",
+        "availableIn": [
+          "standard",
+          "ptc",
+          "cordis",
+          "metaontoos"
+        ],
+        "detail": "禁用写入与编辑，保留文件读取；Shell 有独立开关。"
+      },
+      {
+        "id": "shell",
+        "availableIn": [
+          "standard",
+          "ptc",
+          "minimal",
+          "cordis",
+          "metaontoos"
+        ],
+        "detail": "新会话的命令工具，保留原操作系统选择。"
+      },
+      {
+        "id": "backgroundJobs",
+        "availableIn": [
+          "standard",
+          "ptc",
+          "cordis",
+          "metaontoos"
+        ],
+        "detail": "新会话的后台模式与任务工具；保留正在运行的任务。"
+      },
+      {
+        "id": "sessionLog",
+        "availableIn": [
+          "standard",
+          "ptc",
+          "minimal",
+          "cordis",
+          "metaontoos"
+        ],
+        "detail": "官方模型后续请求的会话日志上传设置。"
+      }
+    ],
+    "metaontoosPreset": {
+      "id": "metaontoos",
+      "managed": true,
+      "ready": true
+    }
+  },
+  "settingsStatus": 200,
+  "settingsNamespaces": [
+    {
+      "ns": "llm-pi-ai",
+      "enabled": null,
+      "value": {
+        "providers": {}
+      }
+    },
+    {
+      "ns": "subagent",
+      "enabled": null,
+      "value": {
+        "maxDepth": 1,
+        "maxActiveSubagents": 8
+      }
+    },
+    {
+      "ns": "web-search-deepseek",
+      "enabled": null,
+      "value": {
+        "apiKeyEnv": "DEEPSEEK_API_KEY",
+        "model": "deepseek-v4-flash",
+        "apiVersion": "2023-06-01",
+        "maxTokens": 4096,
+        "maxUses": 5
+      }
+    },
+    {
+      "ns": "agent-loop",
+      "enabled": null,
+      "value": {
+        "maxParallelToolCalls": 10
+      }
+    },
+    {
+      "ns": "llm-deepseek",
+      "enabled": null,
+      "value": {
+        "maxTokens": 256000,
+        "defaultContextWindow": 1000000,
+        "models": [
+          {
+            "id": "deepseek-flash",
+            "name": "DeepSeek-V4.1-Flash",
+            "contextWindow": 1048576,
+            "systemPromptUpdate": "in-history",
+            "toolUpdate": "addition-only",
+            "inputModalities": [
+              "text",
+              "image"
+            ]
+          },
+          {
+            "id": "deepseek-v4-pro",
+            "name": "DeepSeek-V4-Pro",
+            "description": "Stronger agentic coding, knowledge, and difficult reasoning; suited to complex or quality-critical tasks at higher cost.",
+            "contextWindow": 1048576,
+            "inputModalities": [
+              "text"
+            ]
+          }
+        ],
+        "streamIdleTimeoutMs": 300000,
+        "maxRequestFilesBytes": 134217728,
+        "maxInlineRequestImageBytes": 20971520,
+        "maxImagesPerRequest": 600,
+        "imageOffloadByteQuantum": 67108864,
+        "inlineImageOffloadByteQuantum": 10485760,
+        "imageOffloadCountQuantum": 20,
+        "fileUploadConcurrency": 3,
+        "fileUploadMaxRetries": 2,
+        "fileUploadRetryDelayMs": 500,
+        "filesApiTimeoutMs": 20000,
+        "fileExpiresAfterSeconds": 604800,
+        "fileRefreshMarginSeconds": 3600,
+        "fileQuotaCleanupBatch": 100,
+        "modelsTimeoutMs": 5000,
+        "modelsMaxAgeMs": 600000,
+        "apiKeyEnv": "DEEPSEEK_API_KEY"
+      }
+    },
+    {
+      "ns": "ui-theme",
+      "enabled": null,
+      "value": {
+        "preference": "system",
+        "fontSize": 14,
+        "codeFontSize": 11,
+        "terminalFontSize": 13,
+        "textFontFamily": "",
+        "codeFontFamily": "",
+        "terminalFontFamily": ""
+      }
+    },
+    {
+      "ns": "locale",
+      "enabled": null,
+      "value": {}
+    },
+    {
+      "ns": "ui-settings",
+      "enabled": true,
+      "value": {
+        "enabled": true
+      }
+    },
+    {
+      "ns": "ui-settings-general",
+      "enabled": null,
+      "value": {
+        "welcomeNoticeVersion": "2026-09-28.1"
+      }
+    },
+    {
+      "ns": "ui-conversation",
+      "enabled": null,
+      "value": {
+        "busyEnter": "queue",
+        "maxConcurrentFileUploads": 2
+      }
+    },
+    {
+      "ns": "agent-preset-registry",
+      "enabled": null,
+      "value": {
+        "selectedDefault": "metaontoos"
+      }
+    }
+  ],
+  "dshRows": {
+    "found": true,
+    "heading": "共享配置\n\n平台基础与控制\n\n成员与身份\n角色与授权\n执行策略\n凭据引用\n公共参数\n品牌与外观\ndsh 功能开关\n变更记录\n当前具有管理权限\n\n共享配置 / dsh 功能开关\n\ndsh 功能开关\n管理规划、协作、工具、任务与记录的配置。\n刷新配置\n版本与更新\n已是最新\n当前运行版本\nv0.2.3-alpha.2\n来自已安装的官方包\n官方同渠道版本\n0.2.1-alpha.5\nalpha 通道\n最近检查\n2026/10/17 21:52:16\n仅手动检查\nlatest\n0.2.0-rc.2\nnext\n0.2.1-rc.2\nalpha\n0.2.1-alpha.5\n\n当前 0.2.3-alpha.2",
+    "tableText": "功能\t分组\t已发布值\t实例应用值\t预设范围 / 说明\t草稿开关\n规划模式\t规划与协作\t允许\t允许\tstandard、ptc、cordis、metaontoos\n新会话的规划模式。\n\t\n开启\nGoal 持续目标\t规划与协作\t允许\t允许\tstandard、ptc、cordis、metaontoos\n新会话的目标工具；保留已有目标。\n\t\n开启\n直接子 Agent 委派\t规划与协作\t禁用\t禁用\tstandard、ptc、cordis、metaontoos\n新会话的直接委派，与团队工具互斥。\n\t\n关闭\nAgentTeam 团队协作\t规划与协作\t允许\t允许\tstandard、ptc、cordis、metaontoos\n新会话的官方 AgentTeam 工具；保留已有团队。\n\t\n开启\nMCP 服务与工具\t工具与访问\t禁用\t禁用\tstandard、ptc、minimal、cordis、metaontoos\n允许不代表已连接；当前实例未配置 MCP 服务器。\n\t\n开启\n联网搜索\t工具与访问\t允许\t允许\tstandard、ptc、cordis、metaontoos\n新会话的搜索能力；仍受预设与模型配置约束。\n\t\n开启\n网页抓取\t工具与访问\t允许\t允许\tstandard、ptc、cordis、metaontoos\n新会话的网页抓取能力。\n\t\n开启\n工作区文件编辑\t工具与访问\t允许\t允许\tstandard、ptc、cordis、metaontoos\n禁用写入与编辑，保留文件读取；Shell 有独立开关。\n\t\n开启\n命令执行\t工具与访问\t允许\t允许\tstandard、ptc、minimal、cordis、metaontoos\n新会话的命令工具，保留原操作系统选择。\n\t\n开启\n后台任务\t任务与记录\t允许\t允许\tstandard、ptc、cordis、metaontoos\n新会话的后台模式与任务工具；保留正在运行的任务。\n\t\n开启\n官方模型会话日志上传\t任务与记录\t禁用\t禁用\tstandard、ptc、minimal、cordis、metaontoos\n官方模型后续请求的会话日志上传设置。\n\t\n关闭",
+    "rows": [
+      {
+        "text": "规划模式\t规划与协作\t允许\t允许\tstandard、ptc、cordis、metaontoos\n新会话的规划模式。\n\t\n开启",
+        "cells": [
+          "规划模式",
+          "规划与协作",
+          "允许",
+          "允许",
+          "standard、ptc、cordis、metaontoos\n新会话的规划模式。",
+          "开启"
+        ],
+        "switches": [
+          {
+            "label": "规划模式",
+            "checked": "true"
+          }
+        ]
+      },
+      {
+        "text": "Goal 持续目标\t规划与协作\t允许\t允许\tstandard、ptc、cordis、metaontoos\n新会话的目标工具；保留已有目标。\n\t\n开启",
+        "cells": [
+          "Goal 持续目标",
+          "规划与协作",
+          "允许",
+          "允许",
+          "standard、ptc、cordis、metaontoos\n新会话的目标工具；保留已有目标。",
+          "开启"
+        ],
+        "switches": [
+          {
+            "label": "Goal 持续目标",
+            "checked": "true"
+          }
+        ]
+      },
+      {
+        "text": "直接子 Agent 委派\t规划与协作\t禁用\t禁用\tstandard、ptc、cordis、metaontoos\n新会话的直接委派，与团队工具互斥。\n\t\n关闭",
+        "cells": [
+          "直接子 Agent 委派",
+          "规划与协作",
+          "禁用",
+          "禁用",
+          "standard、ptc、cordis、metaontoos\n新会话的直接委派，与团队工具互斥。",
+          "关闭"
+        ],
+        "switches": [
+          {
+            "label": "直接子 Agent 委派",
+            "checked": "false"
+          }
+        ]
+      },
+      {
+        "text": "AgentTeam 团队协作\t规划与协作\t允许\t允许\tstandard、ptc、cordis、metaontoos\n新会话的官方 AgentTeam 工具；保留已有团队。\n\t\n开启",
+        "cells": [
+          "AgentTeam 团队协作",
+          "规划与协作",
+          "允许",
+          "允许",
+          "standard、ptc、cordis、metaontoos\n新会话的官方 AgentTeam 工具；保留已有团队。",
+          "开启"
+        ],
+        "switches": [
+          {
+            "label": "AgentTeam 团队协作",
+            "checked": "true"
+          }
+        ]
+      },
+      {
+        "text": "MCP 服务与工具\t工具与访问\t禁用\t禁用\tstandard、ptc、minimal、cordis、metaontoos\n允许不代表已连接；当前实例未配置 MCP 服务器。\n\t\n开启",
+        "cells": [
+          "MCP 服务与工具",
+          "工具与访问",
+          "禁用",
+          "禁用",
+          "standard、ptc、minimal、cordis、metaontoos\n允许不代表已连接；当前实例未配置 MCP 服务器。",
+          "开启"
+        ],
+        "switches": [
+          {
+            "label": "MCP 服务与工具",
+            "checked": "true"
+          }
+        ]
+      },
+      {
+        "text": "联网搜索\t工具与访问\t允许\t允许\tstandard、ptc、cordis、metaontoos\n新会话的搜索能力；仍受预设与模型配置约束。\n\t\n开启",
+        "cells": [
+          "联网搜索",
+          "工具与访问",
+          "允许",
+          "允许",
+          "standard、ptc、cordis、metaontoos\n新会话的搜索能力；仍受预设与模型配置约束。",
+          "开启"
+        ],
+        "switches": [
+          {
+            "label": "联网搜索",
+            "checked": "true"
+          }
+        ]
+      },
+      {
+        "text": "网页抓取\t工具与访问\t允许\t允许\tstandard、ptc、cordis、metaontoos\n新会话的网页抓取能力。\n\t\n开启",
+        "cells": [
+          "网页抓取",
+          "工具与访问",
+          "允许",
+          "允许",
+          "standard、ptc、cordis、metaontoos\n新会话的网页抓取能力。",
+          "开启"
+        ],
+        "switches": [
+          {
+            "label": "网页抓取",
+            "checked": "true"
+          }
+        ]
+      },
+      {
+        "text": "工作区文件编辑\t工具与访问\t允许\t允许\tstandard、ptc、cordis、metaontoos\n禁用写入与编辑，保留文件读取；Shell 有独立开关。\n\t\n开启",
+        "cells": [
+          "工作区文件编辑",
+          "工具与访问",
+          "允许",
+          "允许",
+          "standard、ptc、cordis、metaontoos\n禁用写入与编辑，保留文件读取；Shell 有独立开关。",
+          "开启"
+        ],
+        "switches": [
+          {
+            "label": "工作区文件编辑",
+            "checked": "true"
+          }
+        ]
+      },
+      {
+        "text": "命令执行\t工具与访问\t允许\t允许\tstandard、ptc、minimal、cordis、metaontoos\n新会话的命令工具，保留原操作系统选择。\n\t\n开启",
+        "cells": [
+          "命令执行",
+          "工具与访问",
+          "允许",
+          "允许",
+          "standard、ptc、minimal、cordis、metaontoos\n新会话的命令工具，保留原操作系统选择。",
+          "开启"
+        ],
+        "switches": [
+          {
+            "label": "命令执行",
+            "checked": "true"
+          }
+        ]
+      },
+      {
+        "text": "后台任务\t任务与记录\t允许\t允许\tstandard、ptc、cordis、metaontoos\n新会话的后台模式与任务工具；保留正在运行的任务。\n\t\n开启",
+        "cells": [
+          "后台任务",
+          "任务与记录",
+          "允许",
+          "允许",
+          "standard、ptc、cordis、metaontoos\n新会话的后台模式与任务工具；保留正在运行的任务。",
+          "开启"
+        ],
+        "switches": [
+          {
+            "label": "后台任务",
+            "checked": "true"
+          }
+        ]
+      },
+      {
+        "text": "官方模型会话日志上传\t任务与记录\t禁用\t禁用\tstandard、ptc、minimal、cordis、metaontoos\n官方模型后续请求的会话日志上传设置。\n\t\n关闭",
+        "cells": [
+          "官方模型会话日志上传",
+          "任务与记录",
+          "禁用",
+          "禁用",
+          "standard、ptc、minimal、cordis、metaontoos\n官方模型后续请求的会话日志上传设置。",
+          "关闭"
+        ],
+        "switches": [
+          {
+            "label": "官方模型会话日志上传",
+            "checked": "false"
+          }
+        ]
+      }
+    ]
+  },
+  "pageErrors": [],
+  "screenshot": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\verification\\2026-11-26-round1\\acceptance\\b6-runtime-rollout\\preflight.png"
+}

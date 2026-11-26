@@ -5,30 +5,30 @@ STATUS: DONE
 - 验收日期：2026-11-26
 - 验收角色：product-acceptance（独立产品验收，非实现者/修复者）
 - 仓库：`D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology`
-- 分支 / 产品代码 HEAD：`audit/round1-2026-11-26` / `d879b6d8`（C8 字段掩码、A3 重复发布幂等、A10 影响摘要 1 MiB、B2 history diff、C4 run record、E4 healthcheck、500 日志序列化；`4ac0bbc3` C8 过滤契约与 `d879b6d8` quality-gate 路径检查均已部署）。运行态/HEAD 均为 `d879b6d8` 构建。工作树另有 lead 探针与两个预存脚本；验收期间我只写 acceptance/，未改产品代码。
-- 运行态：3103（官网 + 工作台）、3104（API）均 healthy；`runningRevision=d879b6d833431d2fe06b7ce746d95ed4093a7b88`，`currentRevision=d879b6d833431d2fe06b7ce746d95ed4093a7b88`；C8 字段掩码、A3/A10/B2/C4/E4 修复均已部署；personal-runtime 容器 healthy/FailingStreak 0。A1/F1 证据于 §25 升 PASS。
+- 分支 / 产品代码 HEAD：`audit/round1-2026-11-26` / `56bfd8f1`（B6 证据复核时 currentRevision=runningRevision，§29；§22–§28 的 d879b6d8 证据保留为历史）。工作树另有 lead 探针与两个预存脚本；验收期间我只写 acceptance/，未改产品代码。
+- 运行态：3103（官网 + 工作台）、3104（API）均 healthy；`runningRevision=currentRevision=56bfd8f1a12f7dac72aa124fe897ba6569766922`；B6 复核后 shared revision=125（B6 自身为 111→116，当前值一致）、dsh v8、effective.mcp=false、draft.mcp=true；personal-runtime 容器 healthy/FailingStreak 0。
 - 验收清单：`verification/2026-11-26-round1/ledger/acceptance-criteria.md`（快照 `criteria-snapshot.md`，A1–A11 / B1–B6 / C1–C10 / D1–D4 / E1–E6 / F1–F8 / G1–G8，共 53 项）
 - 结论：**不通过**
 
 ## 0. 结论摘要
 
-**一句话结论：本轮审计修复、Round5/6/7 补丁与证据均未发现代码回归；`#43/#48/#49/#52/#58/#59`、DSH 0.2.3 迁移、F2 单类型物化、G2 专用库、partner v1.1 环境纵切、F3 语义数据服务/分页契约、C6 运算可复现、C5 质量规则字段定位、D4a AI 故障策略、A3 重复发布幂等、A8 版本对比、A10 影响分析、B2 发布审计、C4 运行记录、E4 个人运行时、C8 字段掩码/对象拒绝子项、A1 草稿持久化、F1 建模发布链路、G7 issue 状态映射、G6 仓库卫生均已独立复核；A3 于 §23、A10/B2/C4/E4 于 §22、C8 于 §24、A1/F1 于 §25、G7 于 §27、G6 于 §28 转 PASS/子项 PASS，但 C8 整体仍 PARTIAL，F5 仍 PARTIAL（旧消费方过渡未演练）；A–G 为 38 PASS / 15 PARTIAL / 0 BLOCKED，无 blocking finding，但不满足“所有 P0/P1 通过”，故总体验收仍为“不通过”。**
+**一句话结论：本轮审计修复、Round5/6/7 补丁与证据均未发现代码回归；`#43/#48/#49/#52/#58/#59`、DSH 0.2.3 迁移、F2 单类型物化、G2 专用库、partner v1.1 环境纵切、F3 语义数据服务/分页契约、C6 运算可复现、C5 质量规则字段定位、D4a AI 故障策略、A3 重复发布幂等、A8 版本对比、A10 影响分析、B2 发布审计、C4 运行记录、E4 个人运行时、C8 字段掩码/对象拒绝子项、A1 草稿持久化、F1 建模发布链路、G7 issue 状态映射、G6 仓库卫生、C 组 PG 成功链均已独立复核；A3 于 §23、A10/B2/C4/E4 于 §22、C8 于 §24、A1/F1 于 §25、G7 于 §27、G6 于 §28、C1/C2/C3/C10/F6 于 §30 转 PASS/子项 PASS。B6 于 §29 单独复核：读取新值/新会话读回/既有页面不强切 PASS，但“回滚”是 save+publish 生成 v8，未恢复上一生效版本 v6，B6 仍 PARTIAL。当前 A–G 为 43 PASS / 10 PARTIAL / 0 BLOCKED，无 blocking finding，但不满足“所有 P0/P1 通过”，故总体验收仍为“不通过”。**
 
 | 状态 | 数量 |
 | --- | ---: |
-| PASS | 38 |
-| PARTIAL | 15 |
+| PASS | 43 |
+| PARTIAL | 10 |
 | BLOCKED | 0 |
 | FAIL | 0 |
 | 合计 | 53 |
 
-> `FAIL` 只用于发现明确的代码/行为错误；本轮未发现此类回归。但 PARTIAL/BLOCKED 都不是“通过”，只要 P0/P1 未全部通过且不满足“有条件通过”的限定，结论就是“不通过”。因此 0 FAIL 与“不通过”并不矛盾。A1/F1 于 §25、G7 于 §27、G6 于 §28 升 PASS；C8 整体与 F5 仍 PARTIAL；当前 38 PASS / 15 PARTIAL / 0 BLOCKED。
+> `FAIL` 只用于发现明确的代码/行为错误；本轮未发现此类回归。但 PARTIAL/BLOCKED 都不是“通过”，只要 P0/P1 未全部通过且不满足“有条件通过”的限定，结论就是“不通过”。因此 0 FAIL 与“不通过”并不矛盾。A1/F1 于 §25、G7 于 §27、G6 于 §28、C1/C2/C3/C10/F6 于 §30 升 PASS；C4 于 §22 已是 PASS，§30 再次确认；B6 于 §29 维持 PARTIAL；C8 整体与 F5 仍 PARTIAL；当前 43 PASS / 10 PARTIAL / 0 BLOCKED。
 
 判定依据：
 
-- `通过` 要求 A–G 所有 P0/P1 通过；当前 38 PASS / 15 PARTIAL / 0 BLOCKED，F5/A11/C8/D4 等 15 项 PARTIAL 均未达到“通过”，不满足。
-- `有条件通过` 仅允许“外部阻断（GitHub Billing）或已登记低风险 P2”；当前无 blocking finding，但 F5、A11、C8、D4 等核心项仍为 PARTIAL，不能按“低风险 P2”处理，故不满足。
-- `不通过` 的核心事实：A3/A8/A10/B2/C4/E4 已由 §21/§22/§23 升级 PASS；但 F5 旧消费方版本过渡未演练，A11/C8/D4 仍缺第二身份掩码、生产出网/真实 provider 等证据；按“所有 P0/P1 通过”门槛不能判定通过。F2 单类型、G2 专用库、应用 partner 纵切均已单独复核。
+- `通过` 要求 A–G 所有 P0/P1 通过；当前 43 PASS / 10 PARTIAL / 0 BLOCKED，A9/A11/B6/C8/D1/D2/D3/D4/F4/F5 等 10 项 PARTIAL 均未达到“通过”，不满足。
+- `有条件通过` 仅允许“外部阻断（GitHub Billing）或已登记低风险 P2”；当前无 blocking finding，但 B6/C8/D4/D1/D2/F4/F5 等核心项仍为 PARTIAL，不能按“低风险 P2”处理，故不满足。
+- `不通过` 的核心事实：A3/A8/A10/B2/C4/E4 已由 §21/§22/§23 升级 PASS，C 组 C1/C2/C3/C10/F6 于 §30 升 PASS；但 B6 回滚语义、F5 旧消费方版本过渡、A11/C8/D4 第二身份/生产出网/真实 provider 等仍未通过，按“所有 P0/P1 通过”门槛不能判定通过。
 - 本结论**不是**对本轮修复的否定：本轮修复项均通过独立复核，未发现 mock、越权或数据不一致回归；不通过是因为“全链路验收”本身尚未达到交付门槛。
 
 ## 1. 环境、方法与边界
@@ -91,22 +91,22 @@ apiRunning      true
 | B3 非法配置原子拒绝 | PASS | `shared-api.test.ts:16,18` →422；`shared-domain.test.ts:41,47` 时区/类型、`:52` 不安全 SVG 拒绝；`shared/repository.ts:93-101` 命令在事务内先解析/校验，再 CAS 更新与写历史，异常不落半更新 |
 | B4 配置 CAS | PASS | `shared-api.test.ts:19` revision 0→409；`shared-repository.test.ts:47` 并发写入一成功一 409 |
 | B5 四类配置 + 秘密不回显 | PASS | v1 B3：`/api/shared/state` 凭据键无 secret/apiKey/token；check 共享 ok:true / data ok:false |
-| B6 运行时读新值 + 回滚 | PARTIAL | `/api/internal/dsh/config` v6 与实例应用值一致；新会话代际/运行中会话不被强切/配置回滚未验证 |
+| B6 运行时读新值 + 回滚 | PARTIAL | §29：publish v7→applied v7→新页面 B 允许；publish v8→applied v8→新页面 C 禁用；page A 未刷新；final effective/draft 与初始一致。但“回滚”是 save(false)+publish 生成 v8，final dsh.version=8，未恢复到 v6；shared 无 rollback/revert 动作，ACC-040。读取新值 PASS，回滚版本缺口未满足。 |
 
 ### C. 数据中心（10 项）
 
 | ID | 状态 | 证据摘要 |
 | --- | --- | --- |
-| C1 来源登记/测试/停用 + 掩码 | PARTIAL | `probe-data.json`：132 assets / 108 数据集 / 13,586 行；asset detail 有 sourceName/rowCount；登记/测试/停用未重跑 |
-| C2 映射版本化 + 未知字段拒绝 | PARTIAL | mapping run plan model v22 digest `d4c5652b…`、10 字段绑定；转换/枚举非法值有单测；未知字段未构造运行态 |
-| C3 同步成功/失败/取消、保留上一版、幂等 | PARTIAL | operations：mapping ready/committed、sync succeeded rowCount 2；失败/取消/重跑幂等未构造 |
-| C4 运行批次/行数/耗时/错误/来源快照 | PASS | §22：run `4b5f4774…` batchId `8ec6bfa7…`、3 行、918ms、complete=true、sourceSnapshot digest `b3a9a36e…`；失败 run complete=false/error `DATA_ORIGIN_NOT_APPROVED`；UI 标“不完整（不替换可用版本）” |
+| C1 来源登记/测试/停用 + 掩码 | PASS | §30：PG source register/check/discover 200（orders）；masking 仅 `kind/credentialRef`、无 secret；disable 200、停用后 409；错误类 403/422/409 可读 |
+| C2 映射版本化 + 未知字段拒绝 | PASS | §30：A 计划 committed；B 计划在 A 提交后 apply → `REVISION_CONFLICT`（run conflict、无 committed receipt）；unknown column 422 `UNKNOWN_COLUMN`、unknown property/bad conversion 422 `INVALID_MAPPING`；previousRunId 恢复 committed |
+| C3 同步成功/失败/取消、保留上一版、幂等 | PASS | §30：success 3 行；同 requestId 同 runId；失败 0 行/complete false、currentRunId 保留上一版、failed rows 409；取消 cancelled/0 行、currentRunId 不变；恢复成功 |
+| C4 运行批次/行数/耗时/错误/来源快照 | PASS | §22/§30：run view 含 batchId/rowCount/pageCount/durationMs/sourceSnapshot/complete/error；PG success 5fbd5026… 3 行/1 页/1192ms/sourceSnapshot `5bb598de…`；失败/取消 complete=false；无独立 partial 布尔，`complete` 为标记（P3 ACC-036） |
 | C5 质量规则/结果定位到字段 | PASS | §19 独立读回：dataset `d73f0ef9…` active、policy off、2 条规则（`/note` missing、`/amount` range）；sync run succeeded 3 行；latest check failed、issueCount 2，定位到 `row:2/columnIds:["/note"]` 与 `row:3/columnIds:["/amount"]`；结果不含原始值。环境边界：临时 localhost origin 已恢复，生产出网未验证（ACC-031 P3）。 |
 | C6 运算可复现 + 版本感知 | PASS | §18 独立复签（`4da5141b`）：定义 `c9d0a542…` rev1→rev2；requestId a/b 两次独立运行输出 sha256 均为 `c7a31c…`（3 行）；同一 requestId 重放同一 run id `63e55b2b…`；run1/run2 钉 rev1/digest `9bfa31c3…`，run3 钉 rev2/digest `a88c0ee9…`；旧运行未被覆盖。 |
 | C7 数据服务分页/上限/越界 422 | PASS | §17 独立探针（`4da5141b`）：page1/page2 各 2 行不重不漏；pageSize=20 连续 7 页 135 行/135 唯一；page68 最后 1 行；page69 422 `SERVICE_PAGE_OUT_OF_RANGE`；pageSize=21/1000 422 `SERVICE_PAGE_SIZE_EXCEEDED`；limit+page/limit+pageSize 422；pageOnly/pageSizeOnly/filtered/guards/replay 均符合 |
 | C8 服务字段掩码/对象拒绝/路径检查 | PARTIAL | §24：字段掩码 PASS（第二身份 hiddenFields，未批准 403，批准后 7 列省略 name）；对象级拒绝 PASS（真实/假对象同 403 同文案，catalog 403，无存在性泄露）；路径查询合法参数 → 403 整体拒绝 PASS；仅“部分授权逐节点校验”未构造，保持未验证；ACC-023 已由 d879b6d8 filterOracle 422 关闭；ACC-024 P3 |
 | C9 无 mock、未验证明确标注 | PASS | 空态/`coverageReason`/未接入文案明确，无伪造数据 |
-| C10 原始值/来源/版本/批次保留 | PARTIAL | asset detail/rows 保留 sourceName、revision、rowCount 与原始行；批次/冲突不覆盖未构造 |
+| C10 原始值/来源/版本/批次保留、冲突不覆盖 | PASS | §30：原始行 `"100.00"` 保留；旧 run rows 新 sync 后仍旧值、新 run 新值（实际改 name Alpha→Alpha-v2）；provenance 含 dataset/source/run/row/inputDigest/mappingRunId/planDigest；冲突未覆盖；对象历史/停用后访问边界 P3 ACC-041、报告 amount 误写 P2 ACC-042 |
 
 ### D. 应用/AI（4 项）
 
@@ -137,7 +137,7 @@ apiRunning      true
 | F3 数据服务按版本查询事实+权限+分页 | PASS | §15/§17：语义服务 `32ce328b…` source `{kind:semantic, modelVersion:23.1, typeId:object-poc-material}`；invoke 2 行，evidence digest `03f90059…`；分页契约独立复签 PASS（见 C7）；字段级 `platformAuthorizer` + hiddenFields 单测（`ontology-kernel-platform-service.test.ts:75-83`）；运行态第二身份掩码缺口保留在 C8 PARTIAL |
 | F4 应用/AI 同本体版本、切换一致 | PARTIAL | §14：应用 partner v1.1 executable；v1.0 在 1.1 发布后返回 `APPLICATION_VERSION_STALE`；AI 员工响应无本体版本绑定，未做受控切换演练 |
 | F5 影响分析→发布新版本→旧消费方过渡 | PARTIAL | §22：A10 已列 data-service 消费者且 active 模型摘要可用；旧版本消费方（旧 data-service/应用动作）过渡仍未演练 |
-| F6 失败链可见可恢复、无半成功 | PARTIAL | 版本冲突/401/403 可见且结构化；同步失败/权限拒绝/半成功恢复未构造 |
+| F6 失败链可见可恢复、无半成功 | PASS | §30：失败/凭据拒绝/映射冲突可见；失败 rows 409；上一版可读；rename 回退 sync 成功；recovery committed；cleanup DB/schema/credential 完整 |
 | F7 UI 与 API 一致 | PASS | 数据中心 UI 132/108/13,586 = API；本体 34 = directory |
 | F8 无 mock/鉴权跳过/直连 Cypher-SQL 外部入口 | PASS | 空态真实；legacy model→410；宿主白名单无直连入口 |
 
@@ -312,9 +312,9 @@ gh issue list --state all
 ## 8. 结论与门槛判断
 
 - **本轮修复复核：通过。** `#43/#48/#49/#52/#58/#59` 与 DSH 0.2.3 迁移均有代码、测试、运行态/构建态证据，未发现回归、mock、越权或数据不一致。
-- **A–G 全链路验收：不通过。** **38 PASS / 15 PARTIAL / 0 BLOCKED / 0 FAIL**；无 blocking finding；A3/A8/A10/B2/C4/E4、C8 字段掩码/对象拒绝子项、A1/F1、G7、G6 均已独立复签 PASS；F3/C7、C6、C5、D4a 已分别独立复签；F5 仍 PARTIAL（旧消费方过渡未演练）；C8 整体、A11/D4 等仍 PARTIAL；总体验收仍不通过。
+- **A–G 全链路验收：不通过。** **43 PASS / 10 PARTIAL / 0 BLOCKED / 0 FAIL**；无 blocking finding；A3/A8/A10/B2/C4/E4、C8 字段掩码/对象拒绝子项、A1/F1、G7、G6、C1/C2/C3/C4/C10/F6 均已独立复签 PASS；F3/C7、C6、C5、D4a 已分别独立复签；B6 于 §29 复核后仍 PARTIAL（读取新值 PASS，回滚到上一生效版本未证明）；F5 仍 PARTIAL（旧消费方过渡未演练）；A11/C8/D4 等仍 PARTIAL；总体验收仍不通过。
 - **是否满足“有条件通过”：否。** 当前无 blocking finding，但 F5、A11、C8、D4 等核心项仍为 PARTIAL，不是“仅外部 Billing/已登记低风险 P2”的唯一残留，不能按低风险 P2 处理。
-- **建议：** 不要把 D4a 本地 PASS 写成 D4 生产就绪；下轮优先补 F5 旧消费方版本过渡、C8 部分授权逐节点校验、D4 生产出网/真实 provider；G6/G7 已闭环；A1/A3/A8/A10/B2/C4/E4/G6/G7 已关闭，可作为 PR #76 更新依据。
+- **建议：** 不要把 D4a 本地 PASS 写成 D4 生产就绪；下轮优先补 B6 真正的版本回滚（或明确“补偿发布”语义并修正验收口径）、F5 旧消费方版本过渡、C8 部分授权逐节点校验、D4 生产出网/真实 provider；C 组（C1/C2/C3/C10/F6）已闭环；A1/A3/A8/A10/B2/C4/E4/G6/G7 已关闭，可作为 PR #76 更新依据。
 
 ## 9. 证据文件索引
 
@@ -356,6 +356,8 @@ gh issue list --state all
 - A11 对象级授权复核：`addendum-16-a11/report.md`、`c8-field-mask/result.json`、`c8-object-denial/result.json`、`backend/src/ontology-kernel/platform-authority.ts:16-31`、`backend/tests/ontology-kernel-platform-authority.test.ts:20-23`
 - G7 issue 状态复核：`ledger/github-issues.json`、`gh issue list --state all` 38 条对照、`gh issue view 54/80/51 --comments`；§27
 - G6 仓库卫生复核：`acceptance/g6-hygiene/result.json`、`tools/probe-g6-hygiene.mjs`、`git status -uall`/`git diff`/`git log fe794d58..HEAD`/凭据扫描；§28
+- B6 发布/回滚复核：`b6-runtime-rollout/{report.md,result.json,final-check.json,run-b6.log}`、`b6-recheck/{verify-current.mjs,current-check.json,current-feature-row.png,verify-current.log}`；§29
+- C 组 PG 成功链：`addendum-19-c-group/report.md`、`addendum-19-c-group/section-30.md`、`round6-probes/data-c-retest/result-b.json`、`report-b.md`、`tools/round6-data-c-retest-b.mjs`；§30
 - C8 对象/路径拒绝：`c8-object-denial/result.json`、`logs/c8-object-denial-independent-r2.log`、`addendum-14-c8-field-mask/section-24.md`
 ## 10. Addendum 2026-11-26T03:10+08:00 — 已发布演示数据服务独立复核
 
@@ -1086,3 +1088,74 @@ D4 还要求“出网策略受控”。本次只验证了应用层目的地策�
 - 凭据：`git ls-files` 无 `.env/.pem/.p12/.jks/id_rsa` 等；扩展命中的 `vault.ts`、`credentials.mjs`、`tokens.css`、`credentials.png` 为代码/UI 截图，截图无可使用秘密；唯一秘密模式内容命中是 `scripts/tests/quality-gate.test.mjs:50-52,153` 的测试夹具；`.local/` 被忽略且 0 跟踪文件。
 - 时点说明：上述 `git status`/探针结果是复核时点快照；随后仅写入本轮 `acceptance/**` 证据，最终工作树为 `M coverage.json`、`M findings.json`、`M report.md`、`?? addendum-17-g6/`、`?? g6-hygiene/result.json`，无产品代码改动。探针的 `cleanWorkingTree` 白名单只允许其自身输出，若在验收证据写入后重跑会把 acceptance 证据计为 unexpected；G6 判定采用复核时点快照，写入后的 acceptance 差异不属于产品/仓库卫生回归。
 - 结论：**G6 PASS**，ACC-017 关闭；A–G 由 37/16 更新为 **38 PASS / 15 PARTIAL / 0 BLOCKED / 0 FAIL**；无 blocking finding；总体验收仍不通过。
+
+## 29. Addendum 2026-11-26T10:46+08:00 — B6 运行时发布/回滚独立复核：读取新值 PASS，但“回滚到上一生效版本”证据不足，B6 仍 PARTIAL
+
+- 触发：lead m03600；只读复核，未改产品代码、未重启、未提交、未合并；仅写 `acceptance/**`。
+- 运行态：`npm run dev:status --silent` → `currentRevision=runningRevision=56bfd8f1a12f7dac72aa124fe897ba6569766922`；3103/3104 healthy；分支 `audit/round1-2026-11-26`。
+- 独立当前态只读采集（`acceptance/b6-recheck/verify-current.mjs` → `current-check.json`，2026-11-26T02:45:28Z）：shared revision `125`，`dsh.version=8`，`effective.mcp=false`，`draft.mcp=true`，runtime `status=applied`、published/applied `8`、`flags.mcp=false`；UI 行 “MCP 服务与工具 / 工具与访问 / 禁用 / 禁用”，草稿开关 `aria-checked=true`。当前 revision 125 是 B6 之后其他验收活动继续写入所致；B6 自身序列为 111→116，最终 dsh 值与 B6 `final-check.json`（rev116）逐项一致，故不把 revision 数值变化误判为 B6 失败。
+
+### 29.1 证据核对
+
+- `b6-runtime-rollout/result.json`：`feature=mcp`、`status=PASS`、`errors=0`；步骤 111 初始 → save 112 → publish 113/v7 → runtime applied v7（02:34:43Z）→ 新页面 B → save 114 → publish 115/v8 → applied v8（02:34:58Z）→ 新页面 C → final save 116。
+- 断言全部为 true：初始仅 mcp 草稿与生效不同、发布 v7 仅 mcp 生效不同、page A 未刷新/未重载、page B/C 的 state/effective/runtime/UI 均正确、回滚后 effective 差异为空、最终 effective/draft 与初始一致、version 增量为 2。
+- `b6-runtime-rollout/final-check.json`（02:35:55Z）：rev116、dshVersion 8、effectiveMcp false、draftMcp true、runtime applied v8/published v8/mcp false、UI cells `禁用/禁用`、开关 `true`；页面显示“草稿尚未发布”。
+- `b6-runtime-rollout/report.md` 的边界声明与证据一致：只验证 mcp 一个开关；未连接真实 MCP；未验证运行中会话的即时行为；runtime 值来自 `/dsh-runtime` 投影；并发活动使预检 revision 104→111，主实验 111→116 可被 5 条命令解释。
+
+### 29.2 子项判定
+
+| B6 子句 | 判定 | 依据 / 缺口 |
+| --- | --- | --- |
+| 配置生效后宿主/后端实际读取新值，不只是 UI | **PASS** | publish v7 后 `/dsh-runtime` applied v7，新页面 B 读到 v7/effective true/UI 允许；publish v8 后 applied v8，新页面 C 读到 v8/false/UI 禁用；既有页面 A 未被强制刷新 |
+| 回滚可恢复上一生效版本 | **未满足** | 所谓“回滚”实际是 `dsh-save mcp=false` + `dsh-publish` 生成 **v8**（步骤 114/115），不是回退到初始生效版本 **v6**；最终 `dsh.version=8`、shared revision 116；`result.recovery.actions=[]`，没有调用任何回滚命令 |
+| 其他 flag 不被顺带改变 | PASS | 发布 v7 effective 仅 mcp 一个差异；回滚后 effective 差异为空；10 个其他 flag 与初始一致 |
+
+### 29.3 为什么不能把 B6 改 PASS
+
+- 验收原文（`criteria-snapshot.md` B6）是“配置生效后宿主/后端实际读取到新值（不是只改 UI 状态）；回滚可恢复上一生效版本”。前半句已满足；后半句的“上一生效版本”是 v6，而证据最终仍是 v8，只是把 v8 的 effective 值设回 false。
+- 共享配置动作集 `backend/src/shared/domain.ts:139` 只有 `dsh-save` / `dsh-publish` 等，没有 rollback/revert 动作；`backend/src/shared/repository.ts:106-120` 的 `publishDshFlag` 只是把当前 draft 发布成新 effective，`domain.ts:187` 的 `dsh-publish` 调用 `publish(s.dsh)`。B6 脚本没有走“恢复历史版本”的路径。
+- 因此证据证明的是“再次发布旧值可把 effective 值恢复”，不是“回滚到上一生效版本”。若产品明确把“补偿发布”定义为回滚，需要把该语义写入产品契约，并明确版本号会前进；当前验收按原文不能判 PASS。
+- 另：B6 没有进程重启，也没有真实 MCP 连接/运行中会话逐项比对；这些是边界，不单独构成失败，但也不能用来补足“上一生效版本”缺口。
+
+### 29.4 统计与 finding
+
+- B6 维持 **PARTIAL**；A–G 统计不变 **38 PASS / 15 PARTIAL / 0 BLOCKED / 0 FAIL**；无 blocking finding；总体验收仍 **不通过**。
+- 新增 **ACC-040（P2，非阻断）**：B6 的“回滚”是再次发布旧值（v8），未恢复上一生效版本（v6）；需产品定义/实现真正的版本回滚或明确补偿发布语义并补验收。
+- **ACC-039 已解决**：G6 于 §28 已独立复核升 PASS，先前“G6 机器证据 pass=false”记录保留为历史，不再作为当前结论。
+- 证据：`acceptance/b6-recheck/current-check.json`、`current-feature-row.png`、`verify-current.mjs`、`verify-current.log`；lead 侧 `b6-runtime-rollout/{report.md,result.json,final-check.json,run-b6.log}`。
+
+## 30. C 组 PG 成功链独立复签（C1/C2/C3/C4/C10/F6）
+
+- 复核时间：2026-11-26T03:10Z 左右（运行态 `56bfd8f1`，该轮探针记录 runtime `56bfd8f1`）
+- 证据：`acceptance/round6-probes/data-c-retest/{result-b.json,report-b.md}`；脚本 `tools/round6-data-c-retest-b.mjs`
+- 独立边界：**不重跑变更**（临时 PG 库/模式/凭据已清理），只核对 JSON、报告、脚本与现有只读运行态的一致性。本轮没有写产品库，也没有重启/迁移。
+- 结论：**C1/C2/C3/C4/C10/F6 六项均判 PASS**；其中 C4 在 §22 已是 PASS，本轮 PG 证据是对 C4 的再次确认，不是新增升级。因此统计为 **43 PASS / 10 PARTIAL / 0 BLOCKED / 0 FAIL**，不是 lead 候选的 44/9（44/9 把已 PASS 的 C4 又算了一次升级）。
+
+### 30.1 逐项判断
+
+| 项 | 判定 | 关键证据 | 说明/边界 |
+| --- | --- | --- | --- |
+| C1 来源登记/测试/停用 + 掩码 | PASS | 登记 200；check/discover 200（`orders`）；masking `authKeys=["kind","credentialRef"]`、`containsPasswordKey=false`、`containsCredentialSecret=false`；disable 200、停用后 check 409；错误类 403 `DATA_CREDENTIAL_UNAVAILABLE` / 422 `DATA_POSTGRES_TARGET_BLOCKED` / 409 `DATA_INTEGRATION_DISABLED` | 临时源已 disabled，凭据已删除；证据在清理前采集 |
+| C2 映射版本化 + 未知字段拒绝 | PASS | A 计划 check ready/apply committed；B 计划在 A 同 graphRevision 57 check ready，A 提交后 B apply 200 `{state:"conflict",code:"REVISION_CONFLICT"}`，run 状态 conflict；对象未被 B 覆盖；unknown column 422 `UNKNOWN_COLUMN`；unknown property / bad conversion 422 `INVALID_MAPPING`；带 `previousRunId` 重检后 recovery committed | “过期计划不覆盖”成立；B apply 使用 revision 0，冲突由 A 提交后的 graph revision 变化触发；JSON 未保存 conflict 前后对象快照，报告文字称对象仍为 A，按 run conflict + 无 committed receipt 采信 |
+| C3 同步成功/失败/取消、保留上一版、幂等 | PASS | success run `5fbd5026…` 200/3 行；同 requestId 重放 `sameRun=true` 同 runId；失败 run `b2b8a4e4…` failed、`CONTRACT_BREAKING_REQUIRES_APPROVAL`、0 行、complete false；失败后 dataset `currentRunId` 仍为上一可用；失败 run rows 409 `DATA_RUN_UNAVAILABLE`；取消 run `e0171667…` cancelled、`DATA_RUN_CANCELLED`、0 行、currentRunId 不变；恢复 run `2433ffb1…` succeeded | 失败/取消都不替换上一版；重跑幂等成立 |
+| C4 运行批次/行数/耗时/错误/来源快照、部分标记 | PASS（复确认） | run view 22 字段含 `batchId/requestId/rowCount/pageCount/durationMs/sourceSnapshot/complete/error`；success `5fbd5026…` 3 行/1 页/1192ms/sourceSnapshot digest `5bb598de…`；failure 584ms/complete false；cancel 0 行/complete false；evidence 含 checkpoint/dataset | **没有独立 `partial` 布尔**：`complete=false` 是文档化标记，UI `DataRunEvidencePanel` 显示“不完整（不替换可用版本）”；后端测试 `data-integration-repository.test.ts:150-153` 覆盖 page1 已写 20 行后失败、complete=false、currentRunId 不变。**运行态仍无 rowCount>0 且 complete=false 的固定样本**，作为 P3 ACC-036 保留，不影响 C4 PASS |
+| C10 原始值/来源/版本/批次保留、冲突不覆盖 | PASS（带边界） | 原始 rows 保留 `"100.00"` 字符串；`rows?runId=5fbd5026…` 200/3 行；新 sync 后旧 run rows 仍为旧值，新 rows 为新值（本次实际变更列是 `name: Alpha→Alpha-v2`）；object source 含 datasetId/sourceId/runId/row/inputDigest/mappingRunId/planDigest；C2 conflict 未覆盖；F6 failed rows 409、previous readable | 旧对象 `/objects?revision=` 不可读（历史对象值为 null/不可查询）；停用 source 后历史 rows API 409（仅在 active 时采集到旧值）。这些是对象历史/停用后访问的边界，作为 P3 ACC-041；C10 的“原始值/来源/版本/批次保留”由 run-level 原始行与 provenance 满足 |
+| F6 失败链可见可恢复、无半成功 | PASS | failure run 可见 error；credential denial 403 无 source 创建；mapping conflict 200 conflict + run conflict；failed rows 409；previous readable；rename back sync 成功；previousRunId recovery committed；cleanup revoke/delete + DB/schema drop | 无 half-success；cleanup 完整 |
+
+### 30.2 证据一致性核对
+
+- `result-b.json` 的 `outcomes.c1..f6.verdict` 均为 `PASS`，与 `report-b.md` 的 Verdicts 表一致。
+- 发现 **一处报告文字与 JSON/脚本不一致**：`report-b.md` C10 写 “SQL update amount of row 1 to 999.99 … new version rows show 999.99”，但脚本 `tools/round6-data-c-retest-b.mjs:342` 实际是 `update round6_c.orders set name='Alpha-v2'`，JSON `outcomes.c10.newVersion` 为 `["1","R6-1001","Alpha-v2","100.00"]`。实际值变更成立（name 改变），但报告的具体断言错误；作为 P2 ACC-042 记录，不改变 C10 PASS（JSON/脚本证明实际值变更，且旧 run 保留旧值）。
+- `report-b.md` 中 C4 的 evidence payload `hasSourceSnapshot=false`，但 run view 有 `sourceSnapshot`；报告已自述该边界，C4 判 PASS 依据 run view 字段，不依赖 evidence 内嵌。
+- 清理：`result-b.json.cleanup` 显示 credential revoke/delete 200、schemaDropped=true、databaseDropped=true；报告说明 source 已 disabled，DB/schema 已 drop；与“不重跑变更”边界一致。
+- 运行态：`npm run dev:status --silent` 仍为 `runningRevision=currentRevision=56bfd8f1…`；未重启/未迁移。
+
+### 30.3 统计与 finding
+
+- C1/C2/C3/C10/F6 由 PARTIAL 升 PASS；C4 维持 PASS（§22 已升）。
+- 统计：**43 PASS / 10 PARTIAL / 0 BLOCKED / 0 FAIL**（53 项）；无 blocking finding；总体验收仍 **不通过**。
+- 新增/更新：
+  - ACC-036（P3，非阻断）：C4 运行态无 rowCount>0 部分结果样本；`complete` 标记、UI 文案与后端 20 行测试覆盖。
+  - ACC-041（P3，非阻断）：C10 对象历史 revision 不可读；停用 source 后历史 rows API 409。
+  - ACC-042（P2，非阻断）：`report-b.md` C10 将 name 变更误写为 amount 999.99；JSON/脚本为准。
+- 剩余 PARTIAL：A9、A11、B6、C8、D1、D2、D3、D4、F4、F5（10 项）；核心剩余仍是 B6 回滚语义、C8 逐节点部分授权、D4 生产出网/真实 provider、F5 旧消费方过渡。

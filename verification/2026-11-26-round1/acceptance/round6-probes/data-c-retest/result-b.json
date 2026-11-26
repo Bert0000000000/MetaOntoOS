@@ -1,0 +1,1668 @@
+{
+  "instance": {
+    "web": "http://127.0.0.1:3103",
+    "api": "http://127.0.0.1:3104"
+  },
+  "stamp": 1795661213750,
+  "finishedAt": "2026-11-26T02:47:27.115Z",
+  "phase": "B-postgres-end-to-end",
+  "dbTarget": {
+    "host": "127.0.0.1",
+    "port": 56422,
+    "database": "metaontoos_acceptance_c",
+    "schema": "round6_c",
+    "user": "metaontoos_ontology_app"
+  },
+  "allowedTargets": [
+    {
+      "host": "127.0.0.1",
+      "port": 56422
+    }
+  ],
+  "sourceId": "2171c8d6-63f0-4a9d-884d-ac353792ed79",
+  "credentialId": "899992c2-beca-47ce-be0a-3c5776155bcd",
+  "mapping": {
+    "runA": "066fe606-5259-443c-8ade-ce6ed05dd802",
+    "runB": "232f4c76-8c68-44b3-ad97-8025903f5416",
+    "recoveryRun": "c3638013-af4c-4166-b588-9dbcaa158a10",
+    "planA": {
+      "datasetId": "3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f",
+      "sourceRunId": "5fbd5026-7e9b-442b-b562-7761771e1f44",
+      "model": {
+        "modelId": "local-ontology",
+        "version": "snapshot-5",
+        "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+      },
+      "typeId": "object-poc-finished-product",
+      "identityColumnId": "column-1",
+      "fields": [
+        {
+          "propertyId": "property-poc-fp-code",
+          "columnId": "column-2",
+          "conversion": "string"
+        },
+        {
+          "propertyId": "property-poc-fp-name",
+          "columnId": "column-3",
+          "conversion": "string"
+        },
+        {
+          "propertyId": "property-poc-fp-cycle",
+          "columnId": "column-4",
+          "conversion": "number"
+        }
+      ]
+    },
+    "planB": {
+      "datasetId": "3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f",
+      "sourceRunId": "5fbd5026-7e9b-442b-b562-7761771e1f44",
+      "model": {
+        "modelId": "local-ontology",
+        "version": "snapshot-5",
+        "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+      },
+      "typeId": "object-poc-finished-product",
+      "identityColumnId": "column-1",
+      "fields": [
+        {
+          "propertyId": "property-poc-fp-code",
+          "columnId": "column-3",
+          "conversion": "string"
+        },
+        {
+          "propertyId": "property-poc-fp-name",
+          "columnId": "column-2",
+          "conversion": "string"
+        },
+        {
+          "propertyId": "property-poc-fp-cycle",
+          "columnId": "column-4",
+          "conversion": "number"
+        }
+      ]
+    }
+  },
+  "outcomes": {
+    "c1": {
+      "verdict": "PASS",
+      "evidence": {
+        "allowedTargets": [
+          {
+            "host": "127.0.0.1",
+            "port": 56422
+          }
+        ],
+        "registered": true,
+        "checked": {
+          "status": 200,
+          "tables": [
+            "orders"
+          ]
+        },
+        "discovered": {
+          "status": 200
+        },
+        "masked": {
+          "authKeys": [
+            "kind",
+            "credentialRef"
+          ],
+          "containsPasswordKey": false,
+          "containsCredentialSecret": false
+        },
+        "disabled": true
+      },
+      "gap": null
+    },
+    "c2": {
+      "verdict": "PASS",
+      "evidence": {
+        "checkA": {
+          "totalRows": 3,
+          "validRows": 3,
+          "issueCount": 0,
+          "createCount": 3,
+          "updateCount": 0
+        },
+        "checkB": {
+          "totalRows": 3,
+          "validRows": 3,
+          "issueCount": 0,
+          "createCount": 3,
+          "updateCount": 0
+        },
+        "applyA": "committed",
+        "stale": {
+          "status": 200,
+          "code": "REVISION_CONFLICT"
+        },
+        "recovery": "committed",
+        "unknownColumn": {
+          "status": 422,
+          "code": "UNKNOWN_COLUMN"
+        },
+        "unknownProperty": {
+          "status": 422,
+          "code": "INVALID_MAPPING"
+        },
+        "badConversion": {
+          "status": 422,
+          "code": "INVALID_MAPPING"
+        }
+      },
+      "gap": null
+    },
+    "c3": {
+      "verdict": "PASS",
+      "evidence": {
+        "success": {
+          "httpStatus": 200,
+          "runStatus": "succeeded",
+          "rowCount": 3
+        },
+        "idempotent": true,
+        "failure": {
+          "httpStatus": 200,
+          "runStatus": "failed",
+          "error": {
+            "code": "CONTRACT_BREAKING_REQUIRES_APPROVAL",
+            "message": "数据契约检测到破坏性结构变更：删除列 id；删除列 code；删除列 name；删除列 amount；删除列 updated_at；主键从 [id] 变更为 []。本次运行未读取数据；请重新保存数据集并显式批准后再同步。"
+          },
+          "attempt": 1
+        },
+        "cancelAttempts": [
+          {
+            "attempt": 1,
+            "lockStderr": "",
+            "runId": "e0171667-c627-4b28-a3e5-67527ec733e7",
+            "seen": [
+              "running"
+            ],
+            "cancelStatus": 200,
+            "cancelBody": {
+              "id": "e0171667-c627-4b28-a3e5-67527ec733e7",
+              "datasetId": "3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f",
+              "requestId": "bfac9cea-a632-4e32-bcd6-e66730a13cd9",
+              "revision": 2,
+              "kind": "sync",
+              "status": "cancelled",
+              "attempt": 1,
+              "batchId": "bfac9cea-a632-4e32-bcd6-e66730a13cd9",
+              "sourceRevision": 0,
+              "datasetRevision": 0,
+              "credentialVersion": 1,
+              "startedAt": "2026-11-26T02:46:59.525Z",
+              "finishedAt": "2026-11-26T02:47:00.130Z",
+              "pageCount": 0,
+              "rowCount": 0,
+              "durationMs": 0,
+              "sourceSnapshot": {
+                "sourceId": "2171c8d6-63f0-4a9d-884d-ac353792ed79",
+                "sourceRevision": 0,
+                "datasetRevision": 0,
+                "mode": "copy",
+                "digest": "5bb598decfd1921c84ab25f2b6b7da8843052764e6225251059fc86cd069ead5",
+                "fieldCount": 4,
+                "columnCount": 4
+              },
+              "complete": false,
+              "error": {
+                "code": "DATA_RUN_CANCELLED",
+                "message": "运行已取消，未更新可用版本。"
+              },
+              "canResume": false,
+              "contract": {
+                "policy": "strict",
+                "result": "UNCHANGED",
+                "source": "sync",
+                "changes": [],
+                "checkedAt": "2026-11-26T02:47:17.988Z",
+                "contractVersion": 1
+              }
+            },
+            "finalStatus": "cancelled",
+            "finalError": {
+              "code": "DATA_RUN_CANCELLED",
+              "message": "运行已取消，未更新可用版本。"
+            },
+            "complete": false
+          }
+        ],
+        "currentRunAfterFailure": "e6f73fd5-0ac4-44e7-823d-1854933f1b89"
+      },
+      "gap": null
+    },
+    "c4": {
+      "verdict": "PASS",
+      "evidence": {
+        "runFields": [
+          "id",
+          "datasetId",
+          "requestId",
+          "revision",
+          "kind",
+          "status",
+          "attempt",
+          "batchId",
+          "sourceRevision",
+          "datasetRevision",
+          "credentialVersion",
+          "startedAt",
+          "finishedAt",
+          "pageCount",
+          "rowCount",
+          "durationMs",
+          "sourceSnapshot",
+          "complete",
+          "error",
+          "canResume",
+          "contract",
+          "datasetName"
+        ],
+        "evidenceKeys": [
+          "run",
+          "dataset",
+          "checkpoint",
+          "quality",
+          "slo",
+          "events",
+          "backfillId"
+        ],
+        "missing": {
+          "durationMs": false,
+          "elapsedMs": true,
+          "sourceSnapshot": false,
+          "batchId": false,
+          "partialFlag": true
+        }
+      },
+      "gap": "Run view exposes batchId, requestId (idempotency/batch key), rowCount, pageCount, durationMs, error, sourceSnapshot and complete; run evidence adds dataset snapshot + checkpoint. No separate partial boolean: complete=false plus empty checkpoint is the documented incomplete marker; evidence payload has no sourceSnapshot (run view does)."
+    },
+    "c10": {
+      "verdict": "PASS",
+      "evidence": {
+        "rawRows": [
+          [
+            "1",
+            "R6-1001",
+            "Alpha",
+            "100.00"
+          ],
+          [
+            "2",
+            "R6-1002",
+            "Beta",
+            "200.00"
+          ],
+          [
+            "3",
+            "R6-1003",
+            "Gamma",
+            "300.00"
+          ]
+        ],
+        "byRun": {
+          "status": 200,
+          "total": 3
+        },
+        "oldVersionAfterChange": [
+          [
+            "1",
+            "R6-1001",
+            "Alpha",
+            "100.00"
+          ],
+          [
+            "2",
+            "R6-1002",
+            "Beta",
+            "200.00"
+          ],
+          [
+            "3",
+            "R6-1003",
+            "Gamma",
+            "300.00"
+          ]
+        ],
+        "newVersion": [
+          [
+            "1",
+            "R6-1001",
+            "Alpha-v2",
+            "100.00"
+          ],
+          [
+            "2",
+            "R6-1002",
+            "Beta",
+            "200.00"
+          ],
+          [
+            "3",
+            "R6-1003",
+            "Gamma",
+            "300.00"
+          ]
+        ],
+        "provenance": [
+          {
+            "objectId": "src_1b8621e949c4236498323f20ab84c42348331cf328b0c6b079ad24fa1530347f",
+            "revision": 2,
+            "values": {
+              "property-poc-fp-code": "Gamma",
+              "property-poc-fp-name": "R6-1003",
+              "property-poc-fp-cycle": 300
+            },
+            "source": {
+              "kind": "http-snapshot",
+              "datasetId": "a8fdb8e60bbf51ac39f7a8bb4f88e5c2b9a7b37b1369c9650daa53d4cb7a7634",
+              "sourceId": "84dec52b-48c9-44a2-980c-bcc22b3cdaf3",
+              "runId": "165c8357-93f1-4388-ae3d-7152cdb87864",
+              "row": 3,
+              "inputDigest": "0e890a4ec96b632d972ffc24a65f95816a9d3e95a678a9c9f095c45a955f0019",
+              "mappingRunId": "09383e39-d466-4374-b182-40fecf9a1d14",
+              "planDigest": "7a084772065d5f497a3521a98abe6d8c87ed2aa0acb0658afc7734d9d39794c9"
+            }
+          },
+          {
+            "objectId": "src_20165472f86bfc40d4f03de78a90be0d5ebc996d06a04322016b64e78e3e12f5",
+            "revision": 2,
+            "values": {
+              "property-poc-fp-code": "Alpha",
+              "property-poc-fp-name": "R6-1001",
+              "property-poc-fp-cycle": 100
+            },
+            "source": {
+              "kind": "http-snapshot",
+              "datasetId": "a8fdb8e60bbf51ac39f7a8bb4f88e5c2b9a7b37b1369c9650daa53d4cb7a7634",
+              "sourceId": "84dec52b-48c9-44a2-980c-bcc22b3cdaf3",
+              "runId": "165c8357-93f1-4388-ae3d-7152cdb87864",
+              "row": 1,
+              "inputDigest": "0e890a4ec96b632d972ffc24a65f95816a9d3e95a678a9c9f095c45a955f0019",
+              "mappingRunId": "09383e39-d466-4374-b182-40fecf9a1d14",
+              "planDigest": "7a084772065d5f497a3521a98abe6d8c87ed2aa0acb0658afc7734d9d39794c9"
+            }
+          },
+          {
+            "objectId": "src_7a8e97b5c6e435eaa974e7ebc232febeca06edee37d3067f0851c2ef78bb2a7b",
+            "revision": 2,
+            "values": {
+              "property-poc-fp-code": "Alpha",
+              "property-poc-fp-name": "R6-1001",
+              "property-poc-fp-cycle": 100
+            },
+            "source": {
+              "kind": "http-snapshot",
+              "datasetId": "3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f",
+              "sourceId": "2171c8d6-63f0-4a9d-884d-ac353792ed79",
+              "runId": "5fbd5026-7e9b-442b-b562-7761771e1f44",
+              "row": 1,
+              "inputDigest": "0e890a4ec96b632d972ffc24a65f95816a9d3e95a678a9c9f095c45a955f0019",
+              "mappingRunId": "c3638013-af4c-4166-b588-9dbcaa158a10",
+              "planDigest": "16128aa9ac2205084214e1ffe926ef611fff3b9ba972cf84a6a10d7dafa31c69"
+            }
+          }
+        ]
+      },
+      "gap": "Object version history is not queryable via /objects?revision=; provenance is readable on current objects only."
+    },
+    "f6": {
+      "verdict": "PASS",
+      "evidence": {
+        "failureVisible": {
+          "httpStatus": 200,
+          "runStatus": "failed",
+          "error": {
+            "code": "CONTRACT_BREAKING_REQUIRES_APPROVAL",
+            "message": "数据契约检测到破坏性结构变更：删除列 id；删除列 code；删除列 name；删除列 amount；删除列 updated_at；主键从 [id] 变更为 []。本次运行未读取数据；请重新保存数据集并显式批准后再同步。"
+          }
+        },
+        "failedRowsBlocked": {
+          "status": 409,
+          "code": "DATA_RUN_UNAVAILABLE"
+        },
+        "previousReadable": [
+          [
+            "1",
+            "R6-1001",
+            "Alpha",
+            "100.00"
+          ],
+          [
+            "2",
+            "R6-1002",
+            "Beta",
+            "200.00"
+          ],
+          [
+            "3",
+            "R6-1003",
+            "Gamma",
+            "300.00"
+          ]
+        ],
+        "recovered": {
+          "httpStatus": 200,
+          "runStatus": "succeeded",
+          "rowCount": 3
+        },
+        "mappingConflictRecovered": "committed"
+      },
+      "gap": null
+    }
+  },
+  "steps": [
+    {
+      "name": "c1.pg_sources.before",
+      "at": "2026-11-26T02:46:57.531Z",
+      "request": {
+        "method": "GET",
+        "path": "/integration/connectors/postgresql/sources"
+      },
+      "status": 200,
+      "code": null,
+      "message": null,
+      "allowedTargets": [
+        {
+          "host": "127.0.0.1",
+          "port": 56422
+        }
+      ]
+    },
+    {
+      "name": "c1.credential.create",
+      "at": "2026-11-26T02:46:59.443Z",
+      "request": {
+        "method": "POST",
+        "path": "/commands",
+        "body": {
+          "action": "credential-save",
+          "payload": {
+            "name": "round6-b-credential-1795661213750",
+            "subjectIds": [
+              "local-operator"
+            ],
+            "resourceIds": [
+              "data"
+            ],
+            "secret": "<redacted>"
+          }
+        }
+      },
+      "status": 200,
+      "code": null,
+      "message": null,
+      "credentialId": "899992c2-beca-47ce-be0a-3c5776155bcd",
+      "version": 1
+    },
+    {
+      "name": "c1.credential.check",
+      "at": "2026-11-26T02:47:00.211Z",
+      "request": {
+        "method": "POST",
+        "path": "/credentials/check",
+        "body": {
+          "id": "899992c2-beca-47ce-be0a-3c5776155bcd"
+        }
+      },
+      "status": 200,
+      "code": null,
+      "message": null
+    },
+    {
+      "name": "c1.source.create",
+      "at": "2026-11-26T02:47:00.877Z",
+      "request": {
+        "method": "POST",
+        "path": "/integration/connectors/postgresql/sources",
+        "body": {
+          "requestId": "6a4ebfaf-e03f-407a-acb8-c9ff0bbd53bb",
+          "name": "round6-b-source-1795661213750",
+          "description": "Round6 acceptance: PostgreSQL end-to-end",
+          "status": "active",
+          "config": {
+            "host": "127.0.0.1",
+            "port": 56422,
+            "database": "metaontoos_acceptance_c",
+            "schema": "round6_c",
+            "user": "metaontoos_ontology_app",
+            "auth": {
+              "kind": "password",
+              "credentialRef": "899992c2-beca-47ce-be0a-3c5776155bcd"
+            },
+            "tls": {
+              "mode": "disable"
+            }
+          }
+        }
+      },
+      "status": 200,
+      "code": null,
+      "message": null,
+      "sourceId": "2171c8d6-63f0-4a9d-884d-ac353792ed79",
+      "revision": 0
+    },
+    {
+      "name": "c1.source.check",
+      "at": "2026-11-26T02:47:01.304Z",
+      "request": {
+        "method": "POST",
+        "path": "/integration/connectors/postgresql/sources/2171c8d6-63f0-4a9d-884d-ac353792ed79/check",
+        "body": {
+          "revision": 0
+        }
+      },
+      "status": 200,
+      "code": null,
+      "message": null,
+      "tables": [
+        "orders"
+      ]
+    },
+    {
+      "name": "c1.source.discover",
+      "at": "2026-11-26T02:47:01.571Z",
+      "request": {
+        "method": "POST",
+        "path": "/integration/connectors/postgresql/sources/2171c8d6-63f0-4a9d-884d-ac353792ed79/discover",
+        "body": {
+          "revision": 0
+        }
+      },
+      "status": 200,
+      "code": null,
+      "message": null,
+      "tables": [
+        "orders"
+      ]
+    },
+    {
+      "name": "c1.source.masking",
+      "at": "2026-11-26T02:47:01.829Z",
+      "request": {
+        "method": "GET",
+        "path": "/integration/connectors/postgresql/sources"
+      },
+      "status": 200,
+      "code": null,
+      "message": null,
+      "authKeys": [
+        "kind",
+        "credentialRef"
+      ],
+      "containsPasswordKey": false,
+      "containsCredentialSecret": false,
+      "allowedTargets": [
+        {
+          "host": "127.0.0.1",
+          "port": 56422
+        }
+      ]
+    },
+    {
+      "name": "c2.dataset.create",
+      "at": "2026-11-26T02:47:02.096Z",
+      "request": {
+        "method": "POST",
+        "path": "/integration/datasets",
+        "body": {
+          "requestId": "5d6b5919-60ce-4e22-b596-b761c71b1f65",
+          "name": "round6-b-dataset-1795661213750",
+          "description": "Round6 acceptance: PG dataset",
+          "sourceId": "2171c8d6-63f0-4a9d-884d-ac353792ed79",
+          "sourceRevision": 0,
+          "mode": "copy",
+          "status": "active",
+          "fields": [
+            {
+              "name": "id",
+              "path": "/id"
+            },
+            {
+              "name": "code",
+              "path": "/code"
+            },
+            {
+              "name": "name",
+              "path": "/name"
+            },
+            {
+              "name": "amount",
+              "path": "/amount"
+            }
+          ],
+          "postgres": {
+            "schema": "round6_c",
+            "table": "orders",
+            "keyColumns": [
+              "id"
+            ],
+            "pageSize": 100
+          }
+        }
+      },
+      "status": 200,
+      "code": null,
+      "message": null,
+      "datasetId": "3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f",
+      "revision": 0
+    },
+    {
+      "name": "c3.run.start",
+      "at": "2026-11-26T02:47:02.422Z",
+      "request": {
+        "method": "POST",
+        "path": "/integration/datasets/3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f/runs",
+        "body": {
+          "requestId": "2aa67739-0402-4ff7-9ab6-40d4e83ce456",
+          "revision": 0,
+          "kind": "sync"
+        }
+      },
+      "status": 200,
+      "code": null,
+      "message": null,
+      "runId": "5fbd5026-7e9b-442b-b562-7761771e1f44"
+    },
+    {
+      "name": "c3.run.success",
+      "at": "2026-11-26T02:47:04.043Z",
+      "request": {
+        "method": "GET",
+        "path": "/integration/runs/5fbd5026-7e9b-442b-b562-7761771e1f44"
+      },
+      "status": 200,
+      "code": null,
+      "message": null,
+      "runStatus": "succeeded",
+      "rowCount": 3,
+      "pageCount": 1,
+      "complete": true,
+      "attempts": 1
+    },
+    {
+      "name": "c3.run.idempotent",
+      "at": "2026-11-26T02:47:04.304Z",
+      "request": {
+        "method": "POST",
+        "path": "/integration/datasets/3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f/runs",
+        "body": {
+          "requestId": "2aa67739-0402-4ff7-9ab6-40d4e83ce456",
+          "revision": 0,
+          "kind": "sync"
+        }
+      },
+      "status": 200,
+      "code": null,
+      "message": null,
+      "sameRun": true,
+      "runId": "5fbd5026-7e9b-442b-b562-7761771e1f44"
+    },
+    {
+      "name": "c4.dataset.after_success",
+      "at": "2026-11-26T02:47:04.520Z",
+      "request": {
+        "method": "GET",
+        "path": "/integration/datasets/3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f"
+      },
+      "status": 200,
+      "code": null,
+      "message": null,
+      "currentRunId": "5fbd5026-7e9b-442b-b562-7761771e1f44",
+      "revision": 0,
+      "rowCount": null
+    },
+    {
+      "name": "c4.rows.original",
+      "at": "2026-11-26T02:47:04.851Z",
+      "request": {
+        "method": "GET",
+        "path": "/integration/datasets/3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f/rows?page=1&pageSize=5"
+      },
+      "status": 200,
+      "code": null,
+      "message": null,
+      "total": 3,
+      "rows": [
+        [
+          "1",
+          "R6-1001",
+          "Alpha",
+          "100.00"
+        ],
+        [
+          "2",
+          "R6-1002",
+          "Beta",
+          "200.00"
+        ],
+        [
+          "3",
+          "R6-1003",
+          "Gamma",
+          "300.00"
+        ]
+      ],
+      "columns": [
+        {
+          "id": "column-1",
+          "name": "id"
+        },
+        {
+          "id": "column-2",
+          "name": "code"
+        },
+        {
+          "id": "column-3",
+          "name": "name"
+        },
+        {
+          "id": "column-4",
+          "name": "amount"
+        }
+      ],
+      "scope": "original"
+    },
+    {
+      "name": "c10.rows.by_run",
+      "at": "2026-11-26T02:47:05.068Z",
+      "request": {
+        "method": "GET",
+        "path": "/integration/datasets/3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f/rows?runId=5fbd5026-7e9b-442b-b562-7761771e1f44"
+      },
+      "status": 200,
+      "code": null,
+      "message": null,
+      "total": 3
+    },
+    {
+      "name": "c4.run.evidence",
+      "at": "2026-11-26T02:47:05.376Z",
+      "request": {
+        "method": "GET",
+        "path": "/integration/runs/5fbd5026-7e9b-442b-b562-7761771e1f44/evidence"
+      },
+      "status": 200,
+      "code": null,
+      "message": null,
+      "evidenceKeys": [
+        "run",
+        "dataset",
+        "checkpoint",
+        "quality",
+        "slo",
+        "events",
+        "backfillId"
+      ],
+      "checkpoint": {
+        "index": 1,
+        "pageCount": 1,
+        "rowCount": 3,
+        "partitionKey": null,
+        "incrementalRows": null,
+        "contractResult": "UNCHANGED",
+        "driftBlocking": false
+      },
+      "hasSourceSnapshot": false
+    },
+    {
+      "name": "c4.partitions",
+      "at": "2026-11-26T02:47:05.576Z",
+      "request": {
+        "method": "GET",
+        "path": "/integration/datasets/3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f/partitions"
+      },
+      "status": 200,
+      "code": null,
+      "message": null
+    },
+    {
+      "name": "c2.mapping.context",
+      "at": "2026-11-26T02:47:05.921Z",
+      "request": {
+        "method": "GET",
+        "path": "/mapping/context"
+      },
+      "status": 200,
+      "code": null,
+      "message": null
+    },
+    {
+      "name": "c2.mapping.check_a",
+      "at": "2026-11-26T02:47:06.258Z",
+      "request": {
+        "method": "POST",
+        "path": "/mapping/checks",
+        "body": {
+          "requestId": "<uuid>",
+          "plan": {
+            "datasetId": "3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f",
+            "sourceRunId": "5fbd5026-7e9b-442b-b562-7761771e1f44",
+            "model": {
+              "modelId": "local-ontology",
+              "version": "snapshot-5",
+              "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+            },
+            "typeId": "object-poc-finished-product",
+            "identityColumnId": "column-1",
+            "fields": [
+              {
+                "propertyId": "property-poc-fp-code",
+                "columnId": "column-2",
+                "conversion": "string"
+              },
+              {
+                "propertyId": "property-poc-fp-name",
+                "columnId": "column-3",
+                "conversion": "string"
+              },
+              {
+                "propertyId": "property-poc-fp-cycle",
+                "columnId": "column-4",
+                "conversion": "number"
+              }
+            ]
+          }
+        }
+      },
+      "status": "ready",
+      "code": null,
+      "message": null,
+      "runId": "066fe606-5259-443c-8ade-ce6ed05dd802",
+      "summary": {
+        "totalRows": 3,
+        "validRows": 3,
+        "issueCount": 0,
+        "createCount": 3,
+        "updateCount": 0
+      },
+      "graphRevision": "57"
+    },
+    {
+      "name": "c2.mapping.check_b",
+      "at": "2026-11-26T02:47:06.509Z",
+      "request": {
+        "method": "POST",
+        "path": "/mapping/checks",
+        "body": {
+          "requestId": "<uuid>",
+          "plan": {
+            "datasetId": "3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f",
+            "sourceRunId": "5fbd5026-7e9b-442b-b562-7761771e1f44",
+            "model": {
+              "modelId": "local-ontology",
+              "version": "snapshot-5",
+              "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+            },
+            "typeId": "object-poc-finished-product",
+            "identityColumnId": "column-1",
+            "fields": [
+              {
+                "propertyId": "property-poc-fp-code",
+                "columnId": "column-3",
+                "conversion": "string"
+              },
+              {
+                "propertyId": "property-poc-fp-name",
+                "columnId": "column-2",
+                "conversion": "string"
+              },
+              {
+                "propertyId": "property-poc-fp-cycle",
+                "columnId": "column-4",
+                "conversion": "number"
+              }
+            ]
+          }
+        }
+      },
+      "status": "ready",
+      "code": null,
+      "message": null,
+      "runId": "232f4c76-8c68-44b3-ad97-8025903f5416",
+      "summary": {
+        "totalRows": 3,
+        "validRows": 3,
+        "issueCount": 0,
+        "createCount": 3,
+        "updateCount": 0
+      },
+      "graphRevision": "57"
+    },
+    {
+      "name": "c2.mapping.reject_unknown_column",
+      "at": "2026-11-26T02:47:06.761Z",
+      "request": {
+        "method": "POST",
+        "path": "/mapping/checks",
+        "body": {
+          "requestId": "<uuid>",
+          "plan": {
+            "datasetId": "3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f",
+            "sourceRunId": "5fbd5026-7e9b-442b-b562-7761771e1f44",
+            "model": {
+              "modelId": "local-ontology",
+              "version": "snapshot-5",
+              "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+            },
+            "typeId": "object-poc-finished-product",
+            "identityColumnId": "column-1",
+            "fields": [
+              {
+                "propertyId": "property-poc-fp-code",
+                "columnId": "column-99",
+                "conversion": "string"
+              }
+            ]
+          }
+        }
+      },
+      "status": 422,
+      "code": "UNKNOWN_COLUMN",
+      "message": "映射请求未能完成，请核对权限、输入及运行状态。"
+    },
+    {
+      "name": "c2.mapping.reject_unknown_property",
+      "at": "2026-11-26T02:47:06.984Z",
+      "request": {
+        "method": "POST",
+        "path": "/mapping/checks",
+        "body": {
+          "requestId": "<uuid>",
+          "plan": {
+            "datasetId": "3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f",
+            "sourceRunId": "5fbd5026-7e9b-442b-b562-7761771e1f44",
+            "model": {
+              "modelId": "local-ontology",
+              "version": "snapshot-5",
+              "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+            },
+            "typeId": "object-poc-finished-product",
+            "identityColumnId": "column-1",
+            "fields": [
+              {
+                "propertyId": "property-round6-not-exists",
+                "columnId": "column-2",
+                "conversion": "string"
+              }
+            ]
+          }
+        }
+      },
+      "status": 422,
+      "code": "INVALID_MAPPING",
+      "message": "映射请求未能完成，请核对权限、输入及运行状态。"
+    },
+    {
+      "name": "c2.mapping.reject_bad_conversion",
+      "at": "2026-11-26T02:47:07.189Z",
+      "request": {
+        "method": "POST",
+        "path": "/mapping/checks",
+        "body": {
+          "requestId": "<uuid>",
+          "plan": {
+            "datasetId": "3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f",
+            "sourceRunId": "5fbd5026-7e9b-442b-b562-7761771e1f44",
+            "model": {
+              "modelId": "local-ontology",
+              "version": "snapshot-5",
+              "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+            },
+            "typeId": "object-poc-finished-product",
+            "identityColumnId": "column-1",
+            "fields": [
+              {
+                "propertyId": "property-poc-fp-code",
+                "columnId": "column-2",
+                "conversion": "number"
+              }
+            ]
+          }
+        }
+      },
+      "status": 422,
+      "code": "INVALID_MAPPING",
+      "message": "映射请求未能完成，请核对权限、输入及运行状态。"
+    },
+    {
+      "name": "c2.mapping.apply_a",
+      "at": "2026-11-26T02:47:07.683Z",
+      "request": {
+        "method": "POST",
+        "path": "/mapping/runs/066fe606-5259-443c-8ade-ce6ed05dd802/apply",
+        "body": {
+          "revision": 0
+        }
+      },
+      "status": 200,
+      "code": null,
+      "message": null,
+      "state": "committed"
+    },
+    {
+      "name": "c2.mapping.run_a_after_apply",
+      "at": "2026-11-26T02:47:07.917Z",
+      "request": {
+        "method": "GET",
+        "path": "/mapping/runs/066fe606-5259-443c-8ade-ce6ed05dd802"
+      },
+      "status": "committed",
+      "code": null,
+      "message": null,
+      "revision": 1,
+      "outcome": {
+        "state": "committed",
+        "receipt": {
+          "kind": "materializeObjects",
+          "entityId": "066fe606-5259-443c-8ade-ce6ed05dd802",
+          "revision": 1
+        },
+        "operationId": "mapping-066fe606-5259-443c-8ade-ce6ed05dd802"
+      }
+    },
+    {
+      "name": "c2.mapping.stale_conflict",
+      "at": "2026-11-26T02:47:08.175Z",
+      "request": {
+        "method": "POST",
+        "path": "/mapping/runs/232f4c76-8c68-44b3-ad97-8025903f5416/apply",
+        "body": {
+          "revision": 0
+        }
+      },
+      "status": 200,
+      "code": "REVISION_CONFLICT",
+      "message": null,
+      "state": "conflict"
+    },
+    {
+      "name": "c2.mapping.stale_run_view",
+      "at": "2026-11-26T02:47:08.375Z",
+      "request": {
+        "method": "GET",
+        "path": "/mapping/runs/232f4c76-8c68-44b3-ad97-8025903f5416"
+      },
+      "status": "conflict",
+      "code": null,
+      "message": null,
+      "outcome": {
+        "code": "REVISION_CONFLICT",
+        "state": "conflict",
+        "operationId": "mapping-232f4c76-8c68-44b3-ad97-8025903f5416"
+      }
+    },
+    {
+      "name": "f6.mapping.recovery_check",
+      "at": "2026-11-26T02:47:08.897Z",
+      "request": {
+        "method": "POST",
+        "path": "/mapping/checks",
+        "body": {
+          "requestId": "<uuid>",
+          "plan": {
+            "datasetId": "3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f",
+            "sourceRunId": "5fbd5026-7e9b-442b-b562-7761771e1f44",
+            "model": {
+              "modelId": "local-ontology",
+              "version": "snapshot-5",
+              "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+            },
+            "typeId": "object-poc-finished-product",
+            "identityColumnId": "column-1",
+            "fields": [
+              {
+                "propertyId": "property-poc-fp-code",
+                "columnId": "column-3",
+                "conversion": "string"
+              },
+              {
+                "propertyId": "property-poc-fp-name",
+                "columnId": "column-2",
+                "conversion": "string"
+              },
+              {
+                "propertyId": "property-poc-fp-cycle",
+                "columnId": "column-4",
+                "conversion": "number"
+              }
+            ]
+          },
+          "previousRunId": "066fe606-5259-443c-8ade-ce6ed05dd802"
+        }
+      },
+      "status": "ready",
+      "code": null,
+      "message": null,
+      "runId": "c3638013-af4c-4166-b588-9dbcaa158a10",
+      "comparison": {
+        "resolved": 0,
+        "remaining": 0,
+        "unmatched": 0,
+        "previousRunId": "066fe606-5259-443c-8ade-ce6ed05dd802"
+      }
+    },
+    {
+      "name": "f6.mapping.recovery_apply",
+      "at": "2026-11-26T02:47:09.249Z",
+      "request": {
+        "method": "POST",
+        "path": "/mapping/runs/c3638013-af4c-4166-b588-9dbcaa158a10/apply",
+        "body": {
+          "revision": 0
+        }
+      },
+      "status": 200,
+      "code": null,
+      "message": null,
+      "state": "committed"
+    },
+    {
+      "name": "c10.objects.provenance",
+      "at": "2026-11-26T02:47:09.576Z",
+      "request": {
+        "method": "GET",
+        "path": "/objects"
+      },
+      "status": 200,
+      "code": null,
+      "message": null,
+      "count": 9,
+      "sample": [
+        {
+          "objectId": "src_1b8621e949c4236498323f20ab84c42348331cf328b0c6b079ad24fa1530347f",
+          "revision": 2,
+          "values": {
+            "property-poc-fp-code": "Gamma",
+            "property-poc-fp-name": "R6-1003",
+            "property-poc-fp-cycle": 300
+          },
+          "source": {
+            "kind": "http-snapshot",
+            "datasetId": "a8fdb8e60bbf51ac39f7a8bb4f88e5c2b9a7b37b1369c9650daa53d4cb7a7634",
+            "sourceId": "84dec52b-48c9-44a2-980c-bcc22b3cdaf3",
+            "runId": "165c8357-93f1-4388-ae3d-7152cdb87864",
+            "row": 3,
+            "inputDigest": "0e890a4ec96b632d972ffc24a65f95816a9d3e95a678a9c9f095c45a955f0019",
+            "mappingRunId": "09383e39-d466-4374-b182-40fecf9a1d14",
+            "planDigest": "7a084772065d5f497a3521a98abe6d8c87ed2aa0acb0658afc7734d9d39794c9"
+          }
+        },
+        {
+          "objectId": "src_20165472f86bfc40d4f03de78a90be0d5ebc996d06a04322016b64e78e3e12f5",
+          "revision": 2,
+          "values": {
+            "property-poc-fp-code": "Alpha",
+            "property-poc-fp-name": "R6-1001",
+            "property-poc-fp-cycle": 100
+          },
+          "source": {
+            "kind": "http-snapshot",
+            "datasetId": "a8fdb8e60bbf51ac39f7a8bb4f88e5c2b9a7b37b1369c9650daa53d4cb7a7634",
+            "sourceId": "84dec52b-48c9-44a2-980c-bcc22b3cdaf3",
+            "runId": "165c8357-93f1-4388-ae3d-7152cdb87864",
+            "row": 1,
+            "inputDigest": "0e890a4ec96b632d972ffc24a65f95816a9d3e95a678a9c9f095c45a955f0019",
+            "mappingRunId": "09383e39-d466-4374-b182-40fecf9a1d14",
+            "planDigest": "7a084772065d5f497a3521a98abe6d8c87ed2aa0acb0658afc7734d9d39794c9"
+          }
+        },
+        {
+          "objectId": "src_7a8e97b5c6e435eaa974e7ebc232febeca06edee37d3067f0851c2ef78bb2a7b",
+          "revision": 2,
+          "values": {
+            "property-poc-fp-code": "Alpha",
+            "property-poc-fp-name": "R6-1001",
+            "property-poc-fp-cycle": 100
+          },
+          "source": {
+            "kind": "http-snapshot",
+            "datasetId": "3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f",
+            "sourceId": "2171c8d6-63f0-4a9d-884d-ac353792ed79",
+            "runId": "5fbd5026-7e9b-442b-b562-7761771e1f44",
+            "row": 1,
+            "inputDigest": "0e890a4ec96b632d972ffc24a65f95816a9d3e95a678a9c9f095c45a955f0019",
+            "mappingRunId": "c3638013-af4c-4166-b588-9dbcaa158a10",
+            "planDigest": "16128aa9ac2205084214e1ffe926ef611fff3b9ba972cf84a6a10d7dafa31c69"
+          }
+        }
+      ]
+    },
+    {
+      "name": "c10.value_change.sql",
+      "at": "2026-11-26T02:47:09.622Z",
+      "request": {
+        "method": "SQL",
+        "path": "round6_c.orders"
+      },
+      "status": 200,
+      "code": null,
+      "message": null,
+      "rows": 1
+    },
+    {
+      "name": "c10.value_change.run",
+      "at": "2026-11-26T02:47:11.565Z",
+      "request": {
+        "method": "POST",
+        "path": "/integration/datasets/3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f/runs"
+      },
+      "status": 200,
+      "code": null,
+      "message": null,
+      "runId": "e6f73fd5-0ac4-44e7-823d-1854933f1b89",
+      "runStatus": "succeeded",
+      "rowCount": 3
+    },
+    {
+      "name": "c10.dataset.after_change",
+      "at": "2026-11-26T02:47:11.776Z",
+      "request": {
+        "method": "GET",
+        "path": "/integration/datasets/3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f"
+      },
+      "status": 200,
+      "code": null,
+      "message": null,
+      "currentRunId": "e6f73fd5-0ac4-44e7-823d-1854933f1b89",
+      "revision": 0
+    },
+    {
+      "name": "c10.old_version.rows",
+      "at": "2026-11-26T02:47:11.990Z",
+      "request": {
+        "method": "GET",
+        "path": "/integration/datasets/3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f/rows?runId=5fbd5026-7e9b-442b-b562-7761771e1f44"
+      },
+      "status": 200,
+      "code": null,
+      "message": null,
+      "rows": [
+        [
+          "1",
+          "R6-1001",
+          "Alpha",
+          "100.00"
+        ],
+        [
+          "2",
+          "R6-1002",
+          "Beta",
+          "200.00"
+        ],
+        [
+          "3",
+          "R6-1003",
+          "Gamma",
+          "300.00"
+        ]
+      ]
+    },
+    {
+      "name": "c10.new_version.rows",
+      "at": "2026-11-26T02:47:12.365Z",
+      "request": {
+        "method": "GET",
+        "path": "/integration/datasets/3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f/rows"
+      },
+      "status": 200,
+      "code": null,
+      "message": null,
+      "rows": [
+        [
+          "1",
+          "R6-1001",
+          "Alpha-v2",
+          "100.00"
+        ],
+        [
+          "2",
+          "R6-1002",
+          "Beta",
+          "200.00"
+        ],
+        [
+          "3",
+          "R6-1003",
+          "Gamma",
+          "300.00"
+        ]
+      ]
+    },
+    {
+      "name": "c3.run.failure",
+      "at": "2026-11-26T02:47:13.706Z",
+      "request": {
+        "method": "POST",
+        "path": "/integration/datasets/3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f/runs"
+      },
+      "status": 200,
+      "code": null,
+      "message": null,
+      "runId": "b2b8a4e4-217b-4146-bf8c-a10465f4a9f6",
+      "runStatus": "failed",
+      "runError": {
+        "code": "CONTRACT_BREAKING_REQUIRES_APPROVAL",
+        "message": "数据契约检测到破坏性结构变更：删除列 id；删除列 code；删除列 name；删除列 amount；删除列 updated_at；主键从 [id] 变更为 []。本次运行未读取数据；请重新保存数据集并显式批准后再同步。"
+      },
+      "complete": false,
+      "attempt": 1
+    },
+    {
+      "name": "c3.dataset.after_failure",
+      "at": "2026-11-26T02:47:13.919Z",
+      "request": {
+        "method": "GET",
+        "path": "/integration/datasets/3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f"
+      },
+      "status": 200,
+      "code": null,
+      "message": null,
+      "currentRunId": "e6f73fd5-0ac4-44e7-823d-1854933f1b89",
+      "revision": 0,
+      "rowCount": null
+    },
+    {
+      "name": "f6.failed_run.rows_blocked",
+      "at": "2026-11-26T02:47:14.094Z",
+      "request": {
+        "method": "GET",
+        "path": "/integration/datasets/3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f/rows?runId=b2b8a4e4-217b-4146-bf8c-a10465f4a9f6"
+      },
+      "status": 409,
+      "code": "DATA_RUN_UNAVAILABLE",
+      "message": "所选运行没有可读取的完整结果。"
+    },
+    {
+      "name": "f6.previous_version.readable",
+      "at": "2026-11-26T02:47:14.289Z",
+      "request": {
+        "method": "GET",
+        "path": "/integration/datasets/3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f/rows?runId=5fbd5026-7e9b-442b-b562-7761771e1f44"
+      },
+      "status": 200,
+      "code": null,
+      "message": null,
+      "rows": [
+        [
+          "1",
+          "R6-1001",
+          "Alpha",
+          "100.00"
+        ],
+        [
+          "2",
+          "R6-1002",
+          "Beta",
+          "200.00"
+        ],
+        [
+          "3",
+          "R6-1003",
+          "Gamma",
+          "300.00"
+        ]
+      ]
+    },
+    {
+      "name": "f6.sync.recovered",
+      "at": "2026-11-26T02:47:16.331Z",
+      "request": {
+        "method": "POST",
+        "path": "/integration/datasets/3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f/runs"
+      },
+      "status": 200,
+      "code": null,
+      "message": null,
+      "runId": "2433ffb1-1cd4-4c82-ad19-fa736a0b25ef",
+      "runStatus": "succeeded",
+      "rowCount": 3,
+      "complete": true
+    },
+    {
+      "name": "c3.run.cancel",
+      "at": "2026-11-26T02:47:18.974Z",
+      "request": {
+        "method": "POST",
+        "path": "/integration/runs/:id/cancel",
+        "body": {
+          "attempts": [
+            {
+              "attempt": 1,
+              "lockStderr": "",
+              "runId": "e0171667-c627-4b28-a3e5-67527ec733e7",
+              "seen": [
+                "running"
+              ],
+              "cancelStatus": 200,
+              "cancelBody": {
+                "id": "e0171667-c627-4b28-a3e5-67527ec733e7",
+                "datasetId": "3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f",
+                "requestId": "bfac9cea-a632-4e32-bcd6-e66730a13cd9",
+                "revision": 2,
+                "kind": "sync",
+                "status": "cancelled",
+                "attempt": 1,
+                "batchId": "bfac9cea-a632-4e32-bcd6-e66730a13cd9",
+                "sourceRevision": 0,
+                "datasetRevision": 0,
+                "credentialVersion": 1,
+                "startedAt": "2026-11-26T02:46:59.525Z",
+                "finishedAt": "2026-11-26T02:47:00.130Z",
+                "pageCount": 0,
+                "rowCount": 0,
+                "durationMs": 0,
+                "sourceSnapshot": {
+                  "sourceId": "2171c8d6-63f0-4a9d-884d-ac353792ed79",
+                  "sourceRevision": 0,
+                  "datasetRevision": 0,
+                  "mode": "copy",
+                  "digest": "5bb598decfd1921c84ab25f2b6b7da8843052764e6225251059fc86cd069ead5",
+                  "fieldCount": 4,
+                  "columnCount": 4
+                },
+                "complete": false,
+                "error": {
+                  "code": "DATA_RUN_CANCELLED",
+                  "message": "运行已取消，未更新可用版本。"
+                },
+                "canResume": false,
+                "contract": {
+                  "policy": "strict",
+                  "result": "UNCHANGED",
+                  "source": "sync",
+                  "changes": [],
+                  "checkedAt": "2026-11-26T02:47:17.988Z",
+                  "contractVersion": 1
+                }
+              },
+              "finalStatus": "cancelled",
+              "finalError": {
+                "code": "DATA_RUN_CANCELLED",
+                "message": "运行已取消，未更新可用版本。"
+              },
+              "complete": false
+            }
+          ]
+        }
+      },
+      "status": 200,
+      "code": null,
+      "message": null,
+      "attempts": 1,
+      "finalStatus": "cancelled"
+    },
+    {
+      "name": "c3.dataset.after_cancel",
+      "at": "2026-11-26T02:47:19.183Z",
+      "request": {
+        "method": "GET",
+        "path": "/integration/datasets/3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f"
+      },
+      "status": 200,
+      "code": null,
+      "message": null,
+      "currentRunId": "2433ffb1-1cd4-4c82-ad19-fa736a0b25ef",
+      "revision": 0
+    },
+    {
+      "name": "c4.field_inventory",
+      "at": "2026-11-26T02:47:19.604Z",
+      "request": {
+        "method": "GET",
+        "path": "/integration/runs"
+      },
+      "status": 200,
+      "code": null,
+      "message": null,
+      "runFields": [
+        "id",
+        "datasetId",
+        "requestId",
+        "revision",
+        "kind",
+        "status",
+        "attempt",
+        "batchId",
+        "sourceRevision",
+        "datasetRevision",
+        "credentialVersion",
+        "startedAt",
+        "finishedAt",
+        "pageCount",
+        "rowCount",
+        "durationMs",
+        "sourceSnapshot",
+        "complete",
+        "error",
+        "canResume",
+        "contract",
+        "datasetName"
+      ],
+      "evidenceKeys": [
+        "run",
+        "dataset",
+        "checkpoint",
+        "quality",
+        "slo",
+        "events",
+        "backfillId"
+      ],
+      "hasDurationMs": true,
+      "hasElapsedMs": false,
+      "hasSourceSnapshot": true,
+      "hasBatchId": true,
+      "hasErrorField": true,
+      "hasCompleteField": true,
+      "hasPartialFlag": false
+    },
+    {
+      "name": "cleanup.source.disable",
+      "at": "2026-11-26T02:47:27.010Z",
+      "request": {
+        "method": "PUT",
+        "path": "/integration/connectors/postgresql/sources/2171c8d6-63f0-4a9d-884d-ac353792ed79"
+      },
+      "status": 200,
+      "code": null,
+      "message": null
+    }
+  ],
+  "dbBootstrap": {
+    "database": "exists",
+    "seedRows": 3,
+    "rows": [
+      {
+        "id": 1,
+        "code": "R6-1001",
+        "name": "Alpha",
+        "amount": "100.00"
+      },
+      {
+        "id": 2,
+        "code": "R6-1002",
+        "name": "Beta",
+        "amount": "200.00"
+      },
+      {
+        "id": 3,
+        "code": "R6-1003",
+        "name": "Gamma",
+        "amount": "300.00"
+      }
+    ],
+    "role": "metaontoos_ontology_app"
+  },
+  "cancelAttempts": [
+    {
+      "attempt": 1,
+      "lockStderr": "",
+      "runId": "e0171667-c627-4b28-a3e5-67527ec733e7",
+      "seen": [
+        "running"
+      ],
+      "cancelStatus": 200,
+      "cancelBody": {
+        "id": "e0171667-c627-4b28-a3e5-67527ec733e7",
+        "datasetId": "3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f",
+        "requestId": "bfac9cea-a632-4e32-bcd6-e66730a13cd9",
+        "revision": 2,
+        "kind": "sync",
+        "status": "cancelled",
+        "attempt": 1,
+        "batchId": "bfac9cea-a632-4e32-bcd6-e66730a13cd9",
+        "sourceRevision": 0,
+        "datasetRevision": 0,
+        "credentialVersion": 1,
+        "startedAt": "2026-11-26T02:46:59.525Z",
+        "finishedAt": "2026-11-26T02:47:00.130Z",
+        "pageCount": 0,
+        "rowCount": 0,
+        "durationMs": 0,
+        "sourceSnapshot": {
+          "sourceId": "2171c8d6-63f0-4a9d-884d-ac353792ed79",
+          "sourceRevision": 0,
+          "datasetRevision": 0,
+          "mode": "copy",
+          "digest": "5bb598decfd1921c84ab25f2b6b7da8843052764e6225251059fc86cd069ead5",
+          "fieldCount": 4,
+          "columnCount": 4
+        },
+        "complete": false,
+        "error": {
+          "code": "DATA_RUN_CANCELLED",
+          "message": "运行已取消，未更新可用版本。"
+        },
+        "canResume": false,
+        "contract": {
+          "policy": "strict",
+          "result": "UNCHANGED",
+          "source": "sync",
+          "changes": [],
+          "checkedAt": "2026-11-26T02:47:17.988Z",
+          "contractVersion": 1
+        }
+      },
+      "finalStatus": "cancelled",
+      "finalError": {
+        "code": "DATA_RUN_CANCELLED",
+        "message": "运行已取消，未更新可用版本。"
+      },
+      "complete": false
+    }
+  ],
+  "cleanup": [
+    {
+      "revoke": {
+        "status": 200
+      },
+      "delete": {
+        "status": 200
+      },
+      "schemaDropped": true,
+      "databaseDropped": true
+    }
+  ],
+  "error": null
+}

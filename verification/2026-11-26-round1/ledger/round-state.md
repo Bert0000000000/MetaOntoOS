@@ -169,3 +169,14 @@
 - `tools/probe-d4-local.mjs` 经 `/metaontoos-platform/ai-api` 验证：正常 `succeeded/OK`；429 `PROVIDER_RATE_LIMITED`；503 `PROVIDER_UNAVAILABLE`；超时 `PROVIDER_TIMEOUT`；未批准 origin `MODEL_ORIGIN_NOT_APPROVED`；429/503 响应注入随机 secret，5 条 call 记录均未回显；provider 仅收到 4 次已批准调用。
 - 独立验收 Addendum 10：**D4a 本地 PASS、D4 PARTIAL**；新增 ACC-032 P2（生产安全组/防火墙/代理与真实外部 provider 未验证，非阻断）。统计 **28 PASS / 25 PARTIAL / 0 BLOCKED / 0 FAIL**，blocking findings 为空；总体验收仍不通过（25 项 PARTIAL，不满足“所有 P0/P1 通过”）。
 - 边界：D4 不能写成生产就绪；5 个临时 model 资源已 `disabled`，未删库；生产出网仍单列。证据 `acceptance/d4-local/{result.json,config-boundary.json,independent.json,verify-d4-independent.mjs}`、`acceptance/addendum-10-d4-local/`、`acceptance/report.md` §20；提交 `162509df`、`7d2ab123`。
+
+## Round 6 运行态补齐与独立验收（2026-11-26 11:10）
+
+- 用户将停止时间改为 17:00 或全部已发现 bug 修复后停止（m05011）；本轮聚焦把可本地验证的 PARTIAL 做实，不伪造生产出网。
+- 运行态基线：3103/3104 running `56bfd8f1`；3103/3104 healthy；私有配置无 `dataNetwork`/`modelNetwork` 残留。HEAD 在本轮证据提交后更新。
+- 独立复签 PASS：A1/F1/G7/G6/A3/A8/A10/B2/C4/E4；C8 字段掩码子项 PASS、整体仍 PARTIAL（对象级/路径逐点未验）；B6 仍 PARTIAL（无回滚动作，ACC-040 P2）。
+- C 组 PG 成功链（临时库 `metaontoos_acceptance_c`/schema `round6_c`，跑完已 drop；凭据已 revoke/delete）：C1/C2/C3/C4/C10/F6 六项独立 PASS。关键运行：source `2171c8d6-63f0-4a9d-884d-ac353792ed79`、dataset `3e71ebd2…`、成功 run `5fbd5026…`、失败 run `b2b8a4e4…`、取消 run `e0171667…`、恢复 run `2433ffb1…`；run 视图含 batchId/durationMs/sourceSnapshot/complete，object source 含 dataset/source/run/row/inputDigest/mappingRunId/planDigest。
+- 统计：**43 PASS / 10 PARTIAL / 0 BLOCKED / 0 FAIL**，blocking findings=0；总体验收仍不通过。剩余 PARTIAL：A9、A11、B6、C8、D1、D2、D3、D4、F4、F5。
+- 施工中发现的真实缺陷：C8 隐藏列被投影契约误判（`2f7f9a3b` 修）、过滤预言机（`4ac0bbc3` 修）、A3 宿主 `already` 字段校验（`01e4d38d` 修）、A10 1 MiB 上限（`6fb75a34` 修）。
+- 未做：A11/C8 的对象级 owner/scope 权限模型、D1 应用 authoring、D2 补偿、D3 知识接入强制经数据中心、F4 AI 员工本体版本绑定、F5 旧消费方过渡、D4 生产出网；这些不是可伪造的统计项。
+- PR #76 仍 Draft；远程 CI 仍受 GitHub Billing 阻塞；未合并 main。
