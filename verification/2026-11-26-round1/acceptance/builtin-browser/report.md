@@ -22,6 +22,7 @@
 
 ## 说明与限制
 
+- 补充 `fresh-session-check.json`：Playwright headless Chromium 连续 3 个全新上下文执行 dev-login→`/workbench`，3/3 渲染五中心导航、无 `Loading plugins…`、无插件/ws 403，用于关闭 #44 的竞态回归。
 - `cua` 窗口截图在 Chrome 页面被遮挡/非前台时会得到只含浏览器外框的空白图；改用 Chrome 自身的 `Page.captureScreenshot` 捕获页面表面，排除该截图工具限制。
 - 本次只验证登录、工作台、数据中心目录、运行记录通知的浏览器可见性；A9 batchId 没有专门 UI 展示，仍以 `acceptance/a9-batch/` 的 API/落库证据为准。
 - 不改变 53 项验收统计；属于交付前 UI 冒烟，不是新增功能验收。

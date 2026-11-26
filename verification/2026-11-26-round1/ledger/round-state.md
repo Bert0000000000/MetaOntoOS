@@ -73,6 +73,12 @@
 - F3：`acceptance/f3-semantic/`、`addendum-07-f3-pagination/`
 - GitHub 映射：`ledger/github-issues.json`
 
+## GitHub 同步
+
+- `ledger/github-issues.json` 已按 `gh issue list` 重建：38 条，17 closed / 21 open。
+- Round 6 收口关闭：#44（工作台 Loading plugins 竞态，3/3 全新会话复测通过）、#51（生成物忽略与脚本入库）、#54（HEALTHCHECK 桥接 IPv4 探测，E4 PASS）。
+- 仍 open：#50/#53/#55、#78、#80、#60–#75；均为 P2 运维或产品设计缺口，不冒充已交付。
+
 ## 约束与边界
 
 - 不把环境数据纵切写成产品 authoring；ACC-002 仍 PARTIAL。

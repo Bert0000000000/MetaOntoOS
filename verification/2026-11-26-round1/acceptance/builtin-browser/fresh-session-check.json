@@ -1,0 +1,14 @@
+{
+  "checkedAt": "2026-11-26T13:10:00+08:00",
+  "method": "Playwright headless chromium, fresh browser context per iteration, dev-login redirect to /workbench, wait 8s",
+  "target": "http://127.0.0.1:3103",
+  "iterations": 3,
+  "passed": 3,
+  "checks": [
+    { "iteration": 1, "workbenchLoaded": true, "hasLoadingPlugins": false, "bodyChars": 140 },
+    { "iteration": 2, "workbenchLoaded": true, "hasLoadingPlugins": false, "bodyChars": 140 },
+    { "iteration": 3, "workbenchLoaded": true, "hasLoadingPlugins": false, "bodyChars": 140 }
+  ],
+  "centersVisible": ["本体中心", "数据中心", "AI 中心", "应用中心", "共享配置"],
+  "note": "Resolves R1-004/UI-001 (issue #44) in the current build; the earlier failure was an intermittent DSH session/plugin 403 race, not reproduced in 3 fresh contexts."
+}

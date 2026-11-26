@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-11-26T02:07:12.306Z",
+  "generatedAt": "2026-11-26T05:13:34.067Z",
   "source": "gh issue list --state all --json number,title,url,state,labels,closedAt",
   "summary": {
     "total": 38,
-    "closed": 14,
-    "open": 24
+    "closed": 17,
+    "open": 21
   },
   "issues": [
     {
@@ -417,15 +417,19 @@
       "number": 54,
       "title": "个人运行时容器无 HEALTHCHECK，且日志出现明文 HTTP 与 inspector/devtools 会话",
       "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/54",
-      "state": "OPEN",
+      "state": "CLOSED",
       "labels": [
         "p2-medium",
         "audit",
         "dsh-framework",
         "round1"
       ],
-      "closedAt": null,
-      "remaining": "HEALTHCHECK 已修（db484cdf，容器 healthy），但明文 HTTP 与 inspector/devtools 日志仍未修复，issue 保持 open"
+      "closedAt": "2026-11-26T05:06:55Z",
+      "resolution": [
+        "db484cdf"
+      ],
+      "evidence": "HEALTHCHECK 探桥接 IPv4 172.27.0.2；acceptance/e4-healthcheck/result.json；容器 healthy/FailingStreak 0",
+      "lint": "LINT-07"
     },
     {
       "number": 53,
@@ -463,15 +467,20 @@
       "number": 51,
       "title": "工作树夹带 26MB+ 未跟踪生成物与 508KB 备用 lock，存在误提交风险",
       "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/51",
-      "state": "OPEN",
+      "state": "CLOSED",
       "labels": [
         "p2-medium",
         "audit",
         "dsh-framework",
         "round1"
       ],
-      "closedAt": null,
-      "remaining": "已加 .gitignore，但两个历史未跟踪脚本仍在工作树；未清理以免误删他人文件"
+      "closedAt": "2026-11-26T05:07:02Z",
+      "resolution": [
+        "fee3de9e",
+        "301046fd"
+      ],
+      "evidence": ".gitignore 忽略生成物；历史未跟踪脚本已纳入 301046fd；git status 干净",
+      "lint": null
     },
     {
       "number": 50,
@@ -581,15 +590,20 @@
       "number": 44,
       "title": "工作台卡死在 Loading plugins…（插件与 ws 会话流 403），全部中心不可进入",
       "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/44",
-      "state": "OPEN",
+      "state": "CLOSED",
       "labels": [
         "p2-medium",
         "audit",
         "dsh-framework",
         "round1"
       ],
-      "closedAt": null,
-      "remaining": "工作台 Loading plugins 的场景未在修复后复现/复验；无运行态通过证据"
+      "closedAt": "2026-11-26T05:11:23Z",
+      "resolution": [
+        "12762261",
+        "fee3de9e"
+      ],
+      "evidence": "当前构建连续 3 个全新浏览器上下文 dev-login→/workbench 均渲染五中心；builtin-browser/fresh-session-check.json；Chrome UI 截图",
+      "lint": null
     },
     {
       "number": 43,

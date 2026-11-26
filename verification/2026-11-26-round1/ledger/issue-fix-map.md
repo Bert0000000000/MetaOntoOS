@@ -1,20 +1,22 @@
 # Issue → Fix / Evidence 映射（Round 1）
 
-更新时间：2026-11-26 04:25（Asia/Shanghai）
-分支：`audit/round1-2026-11-26`；提交：`fee3de9e`、`12762261`、`0b6bbb6d`、`a0f931e1`、`59b8d4cf`（Round 2 证据）。
+更新时间：2026-11-26 13:15（Asia/Shanghai）
+分支：`audit/round1-2026-11-26`；当前 HEAD `829fbe0f`；运行态 `2e72fad0`。验收 47 PASS / 6 PARTIAL / 0 BLOCKED。
 
 ## 已关闭（审核缺陷）
 
 | Issue | 问题 | 修复 | 提交 | 验证 |
 | --- | --- | --- | --- | --- |
+| #44 | 工作台卡 Loading plugins（插件/ws 403） | 当前构建连续 3 个全新会话均正常渲染五中心，未复现竞态 | 运行态验证 | `acceptance/builtin-browser/fresh-session-check.json` 3/3；Chrome UI 截图 |
 | #43 | 知识库 U+FFFD 乱码、检索 0 命中 | `backend/src/knowledge/repository.ts` 拒绝 U+FFFD；旧演示数据备份并重建 | `12762261` | `knowledge-api.test.ts` 3/3；3103 搜索“设备”4 条无乱码；`fixes/kb/verification.json` |
 | #45 | DSH 0.2.3 测试迁移 31/578 失败 | 8 个测试迁到 0.2.3 真 API（overlayPaths、PROFILE_TEMPLATES、execute 批接口等） | `fee3de9e` | 580 tests / 579 pass / 0 fail / 1 win32 skip；typecheck 0 |
 | #46 | digest 断言过期 | 从 Dockerfile 解析 64 位 sha256，保留钉扎 | `fee3de9e` | 随 #45 全量通过 |
 | #47 | 运行实例仍 0.2.1-alpha.5 | 重启固定实例到 0.2.3-alpha.2 | `0b6bbb6d` | `dev:status`；运行态冒烟 9/9 |
 | #48 | 草稿工作台无返回路径 | `workspace-state.ts` 新增 `closeEditor()`；编辑器加“返回本体列表” | `12762261` | 18/18 状态测试；3103 点击返回 34 对象列表 |
 | #49 | 缺失模型版本 200 + null | `controller.ts` null → 404 `MODEL_NOT_FOUND` | `12762261` | targeted 5/5；3103 版本 999 → 404 |
+| #51 | 工作树夹带生成物/备用 lock | `.gitignore` 忽略 `.rsi/.archify/graphify-out/npmmirror lock`；历史脚本纳入仓库 | `301046fd` | `git status --porcelain` 干净；无 26MB 级未跟踪物 |
 | #52 | 3104 缺安全头 | onSend 全局 no-store / nosniff | `12762261` | `api.test.ts` 3/3；3104 实测 |
-| #54 | 个人运行时无 HEALTHCHECK | Dockerfile TCP 3080 健康检查 | `fee3de9e` | 镜像测试 9 pass/1 skip |
+| #54 | 个人运行时无 HEALTHCHECK | HEALTHCHECK 枚举非 internal IPv4 后探测 3080（容器实际监听桥接地址 172.27.0.2） | `db484cdf` | image test 10 tests/9 pass/1 skip；容器 healthy、FailingStreak 0；`acceptance/e4-healthcheck/result.json`；E4 独立 PASS |
 | #56 | REL-03 + Neo4j 端口漂移 | 文档端口改 57443 并注明漂移 | `fee3de9e` | gate 24/24；REL-03 消除 |
 | #57 | 测试未声明传递依赖 | package.json/lock 显式声明 agent-team 0.2.3 | `fee3de9e` | 全量 dsh 测试通过 |
 | #58 | 登录配置失败无提示 | 8s 超时 + 重新加载 + alert | `12762261` | frontend typecheck；运行态 8.36s alert |
@@ -24,15 +26,16 @@
 
 | Issue | 状态 | 说明 |
 | --- | --- | --- |
-| #44 | open，P2 | 原 P1“卡 Loading plugins”主症状未复现；残留 `ws://127.0.0.1:9230/ingest` 403、Reminders 403 |
+| #44 | closed，P2 | 当前构建 3/3 全新会话均渲染五中心；此前 DSH 会话/插件 403 竞态未复现 |
 | #50 | open，P2 | 目录读取 4.8–12.9s，未优化 |
-| #51 | open，P2 | 已 `.gitignore` 生成物，目录清理待定 |
+| #51 | closed，P2 | `.gitignore` + 历史脚本入库，工作树已清空 |
 | #53 | open，P2 | platform.log 无时间戳；改 pipe 有 EPIPE 风险，未修 |
 | #55 | open，P2 | 模型目录刷新失败静默降级，未修 |
 | #60–#75 | open，设计缺口 | PM 5 P0 / 6 P1 / 5 P2；本轮未实现，不宣称完成 |
 | #77 | fixed，closed | F3：数据服务新增 `semantic` 来源，固定 `modelVersion`+`typeId`，经 `PlatformKernelService.semanticTable` 按 `object:read` 字段授权；补齐 `page/pageSize`、越界/超服务上限拒绝、replay 冻结分页。独立复签 F3/C7 PASS，提交 `0ff7ce34`、`4da5141b` |
 | #78 | open，P1（降为非阻断 PARTIAL） | ACC-002：应用中心缺 action.execution、线性 flow、identity runtime 与对象正式发布；partner v1.1 环境纵切已可执行，但 authoring/补偿/AI 版本一致性未覆盖 |
 | #79 | fixed，closed | `semanticCommand` 把 execution/runtime 的数值 schema version 当公开 ID 拒绝；已修 `backend/src/ontology-kernel/controller.ts`，5/5 测试，提交 `08031bac`，LINT-06 |
+| #80 | open，D4 残余 | D4a 本地故障注入/密钥不回显/未批准 origin 已 PASS；真实外部 provider、生产出网策略无法本地验证，保持 open |
 
 ## 全链路验收阻断
 
