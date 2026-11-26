@@ -25,7 +25,7 @@
 
 ## 运行态证据
 
-- 固定实例 3103/3104 运行 `efba7ccc`，与 HEAD 一致；冒烟、F3、C5、C6、D4、C8、A3、A8、A10、B2、C 组、B6、E4、G6/G7 探针均实际运行。
+- 固定实例 3103/3104 运行状态与当前 HEAD 对齐（验收证据 docs 提交不改变产品代码）；冒烟、F3、C5、C6、D4、C8、A3、A8、A10、B2、C 组、B6、E4、G6/G7 探针均实际运行。
 - 证据：`verification/2026-11-26-round1/acceptance/{runtime-smoke,f3-semantic,addendum-07-f3-pagination,addendum-08-c6-compute,addendum-09-c5-quality,addendum-10-d4-local,c8-field-mask,c8-object-denial,a3-republish,a8-compare,a10-impact,b2-history,c4-run-record,round6-probes,addendum-11-round6,addendum-12-round6-resign,addendum-13-a3-republish,addendum-19-c-group,b6-runtime-rollout}/`。
 
 ## 仍不满足合并门槛
