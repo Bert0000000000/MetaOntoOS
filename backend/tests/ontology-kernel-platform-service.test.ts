@@ -63,6 +63,14 @@ test('semantic catalog separates per-model active pointers from the bound worksp
  const withoutCurrent=await unbound.catalog(identity);
  assert.ok(withoutCurrent.models.every((m:any)=>m.active&&m.activeInModel&&!m.workspaceActive),'no bound model means no workspace marker, not another active model');
 });
+test('object-scoped grants authorize one object through the platform service and deny the next',async()=>{
+ const f=fixture();const api=new service.PlatformKernelService({ontologyKernel:{provider:'neo4j'}},f.authority,()=>f.store);
+ f.state.roles[0]!.effective!.grants=[{resourceId:'object:o',actions:['read'],effect:'allow',recordScope:'all',hiddenFields:[]}];
+ const value=await api.object(identity,'o');
+ assert.deepEqual(value.values,{name:'visible',secret:'hidden'});
+ await assert.rejects(api.object(identity,'missing'),{code:'FORBIDDEN'});
+ await assert.rejects(api.page(identity,'objects',{modelId:'m',version:'1'}),{code:'FORBIDDEN'},'a lone object grant cannot page the centre');
+});
 test('the derived projection is reachable through the service and rebuilding requires model write',async()=>{
  const f=fixture();f.state.roles[0]!.effective!.grants[0]!.hiddenFields=[];let counted=0,rebuilt=0;
  const projection={count:async()=>{counted++;return 4;},rebuild:async()=>{rebuilt++;return {facts:4};}};
