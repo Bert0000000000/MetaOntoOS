@@ -479,7 +479,7 @@ export function modelImpactRequest(input:unknown):DataModelImpactRequest{
  if(Object.keys(values).length!==3||!Object.hasOwn(values,'modelId')||!Object.hasOwn(values,'version')||!Object.hasOwn(values,'candidateDefinition'))throw new DomainError('模型影响分析请求字段无效。',422,'INVALID_DATA_REQUEST');
  const modelId=publicSemanticId(values.modelId),version=publicSemanticId(values.version);
  if(!values.candidateDefinition||typeof values.candidateDefinition!=='object'||Array.isArray(values.candidateDefinition))throw new DomainError('候选模型定义无效。',422,'INVALID_MODEL_DEFINITION');
- if(Buffer.byteLength(JSON.stringify(values.candidateDefinition),'utf8')>256*1024)throw new DomainError('候选模型定义超过 256 KiB。',413,'MODEL_IMPACT_TOO_LARGE');
+ if(Buffer.byteLength(JSON.stringify(values.candidateDefinition),'utf8')>1024*1024)throw new DomainError('候选模型定义超过 1 MiB。',413,'MODEL_IMPACT_TOO_LARGE');
  const candidate=values.candidateDefinition as Record<string,unknown>;
  if(candidate.modelId!==modelId||candidate.version!==version||!Array.isArray(candidate.objectTypes)||!Array.isArray(candidate.relationTypes))throw new DomainError('候选模型定义与请求标识不一致。',422,'INVALID_MODEL_DEFINITION');
  return {modelId,version,candidateDefinition:values.candidateDefinition as ModelDefinition};

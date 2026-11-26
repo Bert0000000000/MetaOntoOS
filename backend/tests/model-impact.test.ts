@@ -76,7 +76,7 @@ test('request envelope is strict, bounded and keeps the candidate identity bound
  const valid=modelImpactRequest({modelId,version,candidateDefinition:baseDefinition});
  assert.equal(valid.modelId,modelId);
  assert.equal(valid.candidateDefinition.version,version);
- const huge={...baseDefinition,objectTypes:[{id:'device',properties:Array.from({length:4000},(_item,index)=>({id:'p'+index,kind:'string',required:false,description:'x'.repeat(64)}))}]};
+ const huge={...baseDefinition,objectTypes:[{id:'device',properties:Array.from({length:12000},(_item,index)=>({id:'p'+index,kind:'string',required:false,description:'x'.repeat(64)}))}]};
  assert.throws(()=>modelImpactRequest({modelId,version,candidateDefinition:huge}),(error:any)=>error.status===413&&error.code==='MODEL_IMPACT_TOO_LARGE');
 });
 test('output lists stay bounded by the declared limits',()=>{

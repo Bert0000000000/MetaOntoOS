@@ -1032,7 +1032,7 @@ export function createHttpDataService(options: {fetch?: typeof globalThis.fetch;
       const {modelId, version, candidateDefinition} = input as DataModelImpactRequest;
       if (!semanticId(modelId) || !semanticId(version)) throw Object.assign(new Error('模型标识或版本无效，请先保存草稿。'), {code: 'INVALID_DATA_REQUEST'});
       if (!record(candidateDefinition)) throw Object.assign(new Error('候选模型定义无效。'), {code: 'INVALID_MODEL_DEFINITION'});
-      if (JSON.stringify(candidateDefinition).length > 512 * 1024) throw Object.assign(new Error('候选模型定义超过 512 KiB。'), {code: 'MODEL_IMPACT_TOO_LARGE'});
+      if (JSON.stringify(candidateDefinition).length > 1024 * 1024) throw Object.assign(new Error('候选模型定义超过 1 MiB。'), {code: 'MODEL_IMPACT_TOO_LARGE'});
       const value = await request('/impact/model', 'POST', {modelId, version, candidateDefinition}, signal);
       if (!validModelImpact(value, modelId, version)) throw invalidResponse();
       return value;
