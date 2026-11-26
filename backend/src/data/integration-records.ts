@@ -67,9 +67,11 @@ export const datasetView=(row:DatasetRow):DataDataset=>{
   return {...payload,qualityCheck:summary??null,...(sloSummary!==undefined?{sloEvaluation:sloSummary}:{}),id:row.id,revision:Number(row.revision),sourceName:row.source_name??'',currentRunId:row.current_run_id,lastQueryRunId:row.last_query_run_id,createdAt:new Date(row.created_at).toISOString(),updatedAt:new Date(row.updated_at).toISOString()};
 };
 export const runView=(row:RunRow):DataIntegrationRun=>({
- id:row.id,datasetId:row.dataset_id,requestId:row.request_id,revision:Number(row.revision),kind:row.kind,status:row.status,attempt:row.attempt,
+ id:row.id,datasetId:row.dataset_id,requestId:row.request_id,revision:Number(row.revision),kind:row.kind,status:row.status,attempt:row.attempt,batchId:row.request_id,
  sourceRevision:Number(row.source_revision),datasetRevision:Number(row.dataset_revision),credentialVersion:row.credential_version===null?null:Number(row.credential_version),
- startedAt:new Date(row.started_at).toISOString(),finishedAt:row.finished_at?new Date(row.finished_at).toISOString():null,pageCount:row.page_count,rowCount:row.row_count,complete:row.complete,error:row.error,
+ startedAt:new Date(row.started_at).toISOString(),finishedAt:row.finished_at?new Date(row.finished_at).toISOString():null,pageCount:row.page_count,rowCount:row.row_count,durationMs:Number(row.elapsed_ms),
+ sourceSnapshot:{sourceId:row.snapshot.source.id,sourceRevision:Number(row.source_revision),datasetRevision:Number(row.dataset_revision),mode:row.snapshot.mode,digest:integrationHash(row.snapshot.source),fieldCount:row.snapshot.fields.length,columnCount:row.snapshot.columns.length},
+ complete:row.complete,error:row.error,
  canResume:row.resumable&&['failed','interrupted'].includes(row.status)&&row.attempt<integrationLimits.attempts,
  ...(row.partition_key?{partitionKey:row.partition_key}:row.snapshot.partition?{partitionKey:row.snapshot.partition.key}:{}),
  ...(row.checkpoint.incremental?{incremental:{from:row.checkpoint.incremental.from,to:row.checkpoint.incremental.to,rows:row.checkpoint.incremental.rows,checkpoint:row.checkpoint.incremental.checkpoint}}:{}),
