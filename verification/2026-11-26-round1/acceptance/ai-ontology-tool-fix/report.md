@@ -51,6 +51,18 @@ STATUS: DONE
 - 工作台 DSH 会话重新提问后，Agent 成功列出 6 个设备相关对象、字段和实例数；
   截图 `ui.png`，原始回复 `result.json`。
 
+## 锁修复后复测（2026-11-26 23:05）
+
+共享 workspace 读锁修复 `8fc68f69` 重启后，旧会话因 binding 失效显示
+`PERSONAL_RUNTIME_UNAVAILABLE`；重新登录后再次提问“设备台账对象”，
+`metaontoos_object_instances` 与 `metaontoos_object_query` 均正常执行，
+不再出现“当前账号无法读取内核已发布…”的权限错误。最终文字结论仍为
+6 个设备相关对象、字段与实例数，截图 `after-lock-restart.png`。
+
+复测同时暴露一个呈现问题：`metaontoos_ontology_chart` 本轮返回了全模型
+14 个对象，而不是仅设备对象；文字结论已筛出设备对象，但图未按
+`objectIds` 过滤。这是可改进的图表参数/提示词问题，不是读取链路失败。
+
 ## 运行态仍暴露的数据问题（不是本次工具 bug）
 
 1. `Excel演示设备1015`：`object_instances` 发布态返回 total=0 且
