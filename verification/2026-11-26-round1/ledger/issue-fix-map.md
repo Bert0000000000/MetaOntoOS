@@ -38,7 +38,7 @@
 
 | 项 | 证据 | 结论 |
 | --- | --- | --- |
-| ACC-001 | 语义服务 `32ce328b…`（`local-ontology@23.1`/`object-poc-material`）invoke 200/2 行、filter 1 行；分页 135 行/68 页不重不漏；pageSize 超限/越界 422；evidence digest `03f90059…`；证据 `acceptance/addendum-07-f3-pagination/` | **PASS，关闭为非阻断**；字段权限仍有 C8 PARTIAL 的运行态第二身份缺口 |
+| ACC-001 | 语义服务 `32ce328b…`（`local-ontology@23.1`/`object-poc-material`）invoke 200/2 行、filter 1 行；分页 135 行/68 页不重不漏；pageSize 越界 422；evidence digest `03f90059…`；证据 `acceptance/addendum-07-f3-pagination/` | **PASS，关闭为非阻断**；字段权限由 C8 运行态第二身份正反例覆盖 |
 | ACC-002 | partner v1.1 环境纵切：capability executable、proposal confirm/execute 200、3 changes、UI 回执；证据 `acceptance/addendum-05-app-slice/` | **PARTIAL，非阻断**；应用 authoring、D2 补偿、F4 AI 版本一致性未验证，不能写 PASS |
 | ACC-003 | 已把 BOM plan 重建为 v23.1 run `669e7554`：check ready/0 issues、apply committed/materializeObjects，objects total=135（仅 object-poc-material，relations=0） | **PARTIAL，非阻断**；多类型/关系/批次未闭环 |
 | ACC-004 | 专用库 `metaontoos_personal_ai_146ddc8ebf` 全量 backend 574/565/0 fail/9 skip；证据 `acceptance/addendum-04-13/` | **PASS，关闭**；9 skip 为未设置 Neo4j 的集成用例，不是失败 |
@@ -47,4 +47,4 @@
 | B6 / ACC-040 | `dsh-rollback` 以新版本恢复上一生效内容：v25→v26/v27 发布→回滚 v28 恢复 v26→二次回滚 v29→cleanup v30；runtime appliedVersion 与新会话读回一致，`matchesInitial=true`；证据 `acceptance/addendum-20-b6-rollback/` | **PASS，关闭为非阻断**；回滚以新发布版本实现，不把版本号倒退，兼容宿主单调版本检查 |
 | D4 / ACC-008 | 隔离 provider `127.0.0.1:3138`：正常/429/503/超时/未批准 origin 均返回明确码；密钥不回显；证据 `acceptance/addendum-10-d4-local/` | **D4a PASS、D4 PARTIAL，非阻断**；ACC-032 P2：生产安全组/防火墙/代理与真实外部 provider 未验证 |
 
-验收报告：`acceptance/report.md`；状态：**44 PASS / 9 PARTIAL / 0 BLOCKED / 0 FAIL**（Addendum 19/20），**不通过**；blocking findings = 0，但仍有 9 项设计能力 PARTIAL，不满足“所有 P0/P1 通过”。剩余：A9/A11/C8/D1/D2/D3/D4/F4/F5；ACC-002/ACC-003 为 PARTIAL。B6 已独立 PASS，映射复核见 `acceptance/addendum-11-round6/`、`addendum-12-round6-resign/`、`addendum-13-a3-republish/`、`addendum-19-c-group/` 与 `addendum-20-b6-rollback/`。
+验收报告：`acceptance/report.md`；状态：**46 PASS / 7 PARTIAL / 0 BLOCKED / 0 FAIL**（Addendum 19–22），**不通过**；blocking findings = 0，但仍有 7 项设计能力 PARTIAL，不满足“所有 P0/P1 通过”。剩余：A9/D1/D2/D3/D4/F4/F5；ACC-002/ACC-003 为 PARTIAL。A11/C8 对象级权限已独立 PASS（对象 A 允许/B 403、不存在对象同文案、字段掩码、真实 Neo4j 路径逐节点授权），证据 `acceptance/addendum-21-object-grant/`、`addendum-22-c8-object-grant/`、`c8-object-grant/`。B6 已独立 PASS，映射复核见 `acceptance/addendum-11-round6/`、`addendum-12-round6-resign/`、`addendum-13-a3-republish/`、`addendum-19-c-group/`、`addendum-20-b6-rollback/`。
