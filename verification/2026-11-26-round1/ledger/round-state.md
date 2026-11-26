@@ -85,6 +85,7 @@
 - 根因是 `personal-runtime-broker.mjs` 未放行 `/api/ontology/kernel/models` 与 `/api/data/semantic/objects`，且拒绝工具要求的 query；chart host 又把 broker 400 统一伪装成权限错误。
 - 修复 commit `015651f3`：两条有界 GET 只读路径 + query 白名单/上限，转发保留 query，工具读取不发送账号匹配头；同一账号重新登录时按 `expiresAt` 自动重绑。
 - 验证：DSH 584 tests / 583 pass / 1 skip；broker 46/46；quality gate 27/27；容器内两条接口 200；工作台 DSH 会话重新提问后成功列出 6 个设备相关对象、字段和实例数。证据 `acceptance/ai-ontology-tool-fix/`。
+- 附带 UI 修复 `3ba7e0b1`：上传后提示“正在读取任务…”在任务载入后不再残留；workbench 741/741。
 - 剩余数据问题不属于工具链：`Excel演示设备1015` 发布态来源绑定不可用（draft 3 行可读）、`设备信息` 为有效空表、4 个测试残留演示设备对象无来源绑定。
 
 ## 约束与边界
