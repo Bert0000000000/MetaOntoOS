@@ -12,21 +12,21 @@ STATUS: DONE
 
 ## 0. 结论摘要
 
-**一句话结论：本轮审计修复、Round5/6/7 补丁与证据均未发现代码回归；`#43/#48/#49/#52/#58/#59`、DSH 0.2.3 迁移、F2 单类型物化、G2 专用库、partner v1.1 环境纵切、F3 语义数据服务/分页契约、C6 运算可复现、C5 质量规则字段定位、D4a AI 故障策略、A3 重复发布幂等、A8 版本对比、A10 影响分析、B2 发布审计、C4 运行记录、E4 个人运行时、C8 字段掩码/对象拒绝子项、A1 草稿持久化、F1 建模发布链路、G7 issue 状态映射均已独立复核；A3 于 §23、A10/B2/C4/E4 于 §22、C8 于 §24、A1/F1 于 §25、G7 于 §27 转 PASS/子项 PASS，但 C8 整体仍 PARTIAL，F5 仍 PARTIAL（旧消费方过渡未演练）；A–G 为 37 PASS / 16 PARTIAL / 0 BLOCKED，无 blocking finding，但不满足“所有 P0/P1 通过”，故总体验收仍为“不通过”。**
+**一句话结论：本轮审计修复、Round5/6/7 补丁与证据均未发现代码回归；`#43/#48/#49/#52/#58/#59`、DSH 0.2.3 迁移、F2 单类型物化、G2 专用库、partner v1.1 环境纵切、F3 语义数据服务/分页契约、C6 运算可复现、C5 质量规则字段定位、D4a AI 故障策略、A3 重复发布幂等、A8 版本对比、A10 影响分析、B2 发布审计、C4 运行记录、E4 个人运行时、C8 字段掩码/对象拒绝子项、A1 草稿持久化、F1 建模发布链路、G7 issue 状态映射、G6 仓库卫生均已独立复核；A3 于 §23、A10/B2/C4/E4 于 §22、C8 于 §24、A1/F1 于 §25、G7 于 §27、G6 于 §28 转 PASS/子项 PASS，但 C8 整体仍 PARTIAL，F5 仍 PARTIAL（旧消费方过渡未演练）；A–G 为 38 PASS / 15 PARTIAL / 0 BLOCKED，无 blocking finding，但不满足“所有 P0/P1 通过”，故总体验收仍为“不通过”。**
 
 | 状态 | 数量 |
 | --- | ---: |
-| PASS | 37 |
-| PARTIAL | 16 |
+| PASS | 38 |
+| PARTIAL | 15 |
 | BLOCKED | 0 |
 | FAIL | 0 |
 | 合计 | 53 |
 
-> `FAIL` 只用于发现明确的代码/行为错误；本轮未发现此类回归。但 PARTIAL/BLOCKED 都不是“通过”，只要 P0/P1 未全部通过且不满足“有条件通过”的限定，结论就是“不通过”。因此 0 FAIL 与“不通过”并不矛盾。A1/F1 于 §25、G7 于 §27 升 PASS；C8 整体与 F5 仍 PARTIAL；当前 37 PASS / 16 PARTIAL / 0 BLOCKED。
+> `FAIL` 只用于发现明确的代码/行为错误；本轮未发现此类回归。但 PARTIAL/BLOCKED 都不是“通过”，只要 P0/P1 未全部通过且不满足“有条件通过”的限定，结论就是“不通过”。因此 0 FAIL 与“不通过”并不矛盾。A1/F1 于 §25、G7 于 §27、G6 于 §28 升 PASS；C8 整体与 F5 仍 PARTIAL；当前 38 PASS / 15 PARTIAL / 0 BLOCKED。
 
 判定依据：
 
-- `通过` 要求 A–G 所有 P0/P1 通过；当前 37 PASS / 16 PARTIAL / 0 BLOCKED，F5/A11/C8/D4 等 16 项 PARTIAL 均未达到“通过”，不满足。
+- `通过` 要求 A–G 所有 P0/P1 通过；当前 38 PASS / 15 PARTIAL / 0 BLOCKED，F5/A11/C8/D4 等 15 项 PARTIAL 均未达到“通过”，不满足。
 - `有条件通过` 仅允许“外部阻断（GitHub Billing）或已登记低风险 P2”；当前无 blocking finding，但 F5、A11、C8、D4 等核心项仍为 PARTIAL，不能按“低风险 P2”处理，故不满足。
 - `不通过` 的核心事实：A3/A8/A10/B2/C4/E4 已由 §21/§22/§23 升级 PASS；但 F5 旧消费方版本过渡未演练，A11/C8/D4 仍缺第二身份掩码、生产出网/真实 provider 等证据；按“所有 P0/P1 通过”门槛不能判定通过。F2 单类型、G2 专用库、应用 partner 纵切均已单独复核。
 - 本结论**不是**对本轮修复的否定：本轮修复项均通过独立复核，未发现 mock、越权或数据不一致回归；不通过是因为“全链路验收”本身尚未达到交付门槛。
@@ -150,7 +150,7 @@ apiRunning      true
 | G3 frontend tests + dsh typecheck + build | PASS | workbench 726/726（F3 新增用例）；dsh 580（579 pass/1 skip）；dsh typecheck 0；frontend build 0 |
 | G4 quality-gate + LINT 自测 | PASS | gate 25/25（含 LINT-06），EXIT 0；self-test 19/19；LINT 自测偏浅记为 P2 |
 | G5 迁移清单/回滚/不改已应用 | PASS | `git diff fe794d58..HEAD -- backend/migrations` 无改动；MIG-01..03 通过 |
-| G6 无秘密/Conventional Commits/仅本轮文件 | PARTIAL | §25：12/12 Conventional、秘密扫描 0 命中；但 `g6-git-hygiene.json` 机器 `pass=false`（15 个已跟踪修改、31 个未跟踪、head≠实例），G6 保持 PARTIAL；G7 另验 |
+| G6 无秘密/Conventional Commits/仅本轮文件 | PASS | §28 独立复核：探针 exit 0/verdict true；`git status -uall` 仅 `g6-hygiene/result.json`；HEAD=running `b9436bf7`；`fe794d58..HEAD` 41 commits 0 非 Conventional；无跟踪凭据文件/内容；`301046fd` 已纳入两个历史脚本；38/15/0/0 |
 | G7 issue 状态与修复证据一致 | PASS | §27 独立复核：`gh issue list --state all` 38 条（33 Round1 + #77/#78/#79/#80/#17）与 ledger 逐条 state/closedAt 零差异；14 closed / 24 open；24 个 open 均有 remaining，14 个 closed 均有 evidence，Round1 关闭项有 resolution commit；#54/#80/#51 评论与 remaining 一致；统计 37/16/0/0 |
 | G8 CI Billing 外部阻断记录、不伪造绿色 | PASS | run 45656686180 0 步 billing 注解；round-state 明确记录，无伪绿 |
 
@@ -312,9 +312,9 @@ gh issue list --state all
 ## 8. 结论与门槛判断
 
 - **本轮修复复核：通过。** `#43/#48/#49/#52/#58/#59` 与 DSH 0.2.3 迁移均有代码、测试、运行态/构建态证据，未发现回归、mock、越权或数据不一致。
-- **A–G 全链路验收：不通过。** **37 PASS / 16 PARTIAL / 0 BLOCKED / 0 FAIL**；无 blocking finding；A3/A8/A10/B2/C4/E4、C8 字段掩码/对象拒绝子项、A1/F1、G7 均已独立复签 PASS；F3/C7、C6、C5、D4a 已分别独立复签；F5 仍 PARTIAL（旧消费方过渡未演练）；C8 整体、A11/D4 等仍 PARTIAL；总体验收仍不通过。
+- **A–G 全链路验收：不通过。** **38 PASS / 15 PARTIAL / 0 BLOCKED / 0 FAIL**；无 blocking finding；A3/A8/A10/B2/C4/E4、C8 字段掩码/对象拒绝子项、A1/F1、G7、G6 均已独立复签 PASS；F3/C7、C6、C5、D4a 已分别独立复签；F5 仍 PARTIAL（旧消费方过渡未演练）；C8 整体、A11/D4 等仍 PARTIAL；总体验收仍不通过。
 - **是否满足“有条件通过”：否。** 当前无 blocking finding，但 F5、A11、C8、D4 等核心项仍为 PARTIAL，不是“仅外部 Billing/已登记低风险 P2”的唯一残留，不能按低风险 P2 处理。
-- **建议：** 不要把 D4a 本地 PASS 写成 D4 生产就绪；下轮优先补 F5 旧消费方版本过渡、C8 部分授权逐节点校验、D4 生产出网/真实 provider；G7 issue→fix 映射已闭环；A1/A3/A8/A10/B2/C4/E4/G7 已关闭，可作为 PR #76 更新依据。
+- **建议：** 不要把 D4a 本地 PASS 写成 D4 生产就绪；下轮优先补 F5 旧消费方版本过渡、C8 部分授权逐节点校验、D4 生产出网/真实 provider；G6/G7 已闭环；A1/A3/A8/A10/B2/C4/E4/G6/G7 已关闭，可作为 PR #76 更新依据。
 
 ## 9. 证据文件索引
 
@@ -355,6 +355,7 @@ gh issue list --state all
 - A1/F1 复核：`round6-probes/ontology/a1-f1-current.json`、`catalog-current.json`、`verify-a1-f1-current.mjs`、`inspect-catalog-current.mjs`；`addendum-15-a1-f1/section-25.md`
 - A11 对象级授权复核：`addendum-16-a11/report.md`、`c8-field-mask/result.json`、`c8-object-denial/result.json`、`backend/src/ontology-kernel/platform-authority.ts:16-31`、`backend/tests/ontology-kernel-platform-authority.test.ts:20-23`
 - G7 issue 状态复核：`ledger/github-issues.json`、`gh issue list --state all` 38 条对照、`gh issue view 54/80/51 --comments`；§27
+- G6 仓库卫生复核：`acceptance/g6-hygiene/result.json`、`tools/probe-g6-hygiene.mjs`、`git status -uall`/`git diff`/`git log fe794d58..HEAD`/凭据扫描；§28
 - C8 对象/路径拒绝：`c8-object-denial/result.json`、`logs/c8-object-denial-independent-r2.log`、`addendum-14-c8-field-mask/section-24.md`
 ## 10. Addendum 2026-11-26T03:10+08:00 — 已发布演示数据服务独立复核
 
@@ -1072,3 +1073,16 @@ D4 还要求“出网策略受控”。本次只验证了应用层目的地策�
 - 24 个 open 条目均有非空 `remaining`；14 个 closed 条目均有 `evidence`；Round1 关闭项均有 `resolution` commit（12762261/fee3de9e/0ff7ce34+c55f7cfe/08031bac）。唯一 #17 为 Round1 前历史测试 issue，`evidence` 注明“不属本轮”，`resolution` 空且状态与 live 一致，不构成本轮修复映射缺口。
 - 抽查 #54（healthcheck 已修、明文/inspector 未修）、#80（D4 本地 PASS、生产出网未验）、#51（.gitignore 已加、两个历史未跟踪文件仍在）的评论，均与 ledger `remaining` 一致，且 issue 保持 open；未把未完成子项写成已解决。
 - 结论：**G7 PASS**；A–G 统计由 36/17 更新为 **37 PASS / 16 PARTIAL / 0 BLOCKED / 0 FAIL**，无 blocking finding；总体验收仍不通过。
+
+
+## 28. Addendum 2026-11-26T10:20+08:00 — G6 仓库卫生独立复核：PASS，统计 38/15
+
+- 触发：lead m03528；只读复核，未改产品代码、未提交、未重启、未合并。
+- 环境：分支 `audit/round1-2026-11-26`；`npm run dev:status --silent` 显示 currentRevision=runningRevision=`b9436bf7ee249beaf5f5952ffa740d5bcc357c40`，platform/api healthy。
+- 探针：`node verification/2026-11-26-round1/tools/probe-g6-hygiene.mjs` exit 0/verdict true；`checks` 四项全 true；`porcelain` 仅 `?? verification/2026-11-26-round1/acceptance/g6-hygiene/`，`unexpectedWorkingTreeEntries=[]`，结果写入 `acceptance/g6-hygiene/result.json`。
+- 独立工作树：`git status --porcelain -uall` 仅 `?? verification/2026-11-26-round1/acceptance/g6-hygiene/result.json`；`git diff --stat` 与 `git diff --cached --stat` 均为空。该未跟踪文件是本轮 G6 探针自身产物，符合“只包含本轮文件”。
+- 历史脚本：`301046fd test(dev): add phase5 local verification scripts` 已纳入 `backend/scripts/rehearse-g5-models.ts` 与 `scripts/verify-phase5-local.ps1`；`git ls-files` 可确认。
+- 提交：`git log fe794d58..HEAD --pretty=%s` 共 41 个，非 Conventional 0；最近 12 个探针样本 `nonConventional=[]`。
+- 凭据：`git ls-files` 无 `.env/.pem/.p12/.jks/id_rsa` 等；扩展命中的 `vault.ts`、`credentials.mjs`、`tokens.css`、`credentials.png` 为代码/UI 截图，截图无可使用秘密；唯一秘密模式内容命中是 `scripts/tests/quality-gate.test.mjs:50-52,153` 的测试夹具；`.local/` 被忽略且 0 跟踪文件。
+- 时点说明：上述 `git status`/探针结果是复核时点快照；随后仅写入本轮 `acceptance/**` 证据，最终工作树为 `M coverage.json`、`M findings.json`、`M report.md`、`?? addendum-17-g6/`、`?? g6-hygiene/result.json`，无产品代码改动。探针的 `cleanWorkingTree` 白名单只允许其自身输出，若在验收证据写入后重跑会把 acceptance 证据计为 unexpected；G6 判定采用复核时点快照，写入后的 acceptance 差异不属于产品/仓库卫生回归。
+- 结论：**G6 PASS**，ACC-017 关闭；A–G 由 37/16 更新为 **38 PASS / 15 PARTIAL / 0 BLOCKED / 0 FAIL**；无 blocking finding；总体验收仍不通过。

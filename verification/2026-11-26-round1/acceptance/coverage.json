@@ -6,8 +6,8 @@
   "note": "C8 字段掩码子项运行态独立复签 PASS：第二身份 hiddenFields=[property-poc-material-name]，未批准 403，批准后返回列省略 name、code 可见、行值长度一致；C8 整体仍 PARTIAL（对象级拒绝/路径逐点校验/存在性不泄露未验证）；统计 34/19/0/0。",
   "summary": {
     "total": 53,
-    "pass": 37,
-    "partial": 16,
+    "pass": 38,
+    "partial": 15,
     "blocked": 0,
     "fail": 0
   },
@@ -492,11 +492,14 @@
     {
       "id": "G6",
       "title": "无秘密/Conventional Commits/仅本轮文件",
-      "status": "PARTIAL",
+      "status": "PASS",
       "evidence": [
-        "§25 复核 g6-git-hygiene.json：12/12 最近提交符合 Conventional Commits；15 个证据文件秘密扫描 0 命中；两个预存未跟踪脚本仍在；无 git 写操作",
-        "但机器 criteria：noTrackedModifications=false、headMatchesRunningInstance=false、workingTreeOnlyRound6Files=false，顶层 pass=false；快照时 15 个已跟踪修改 + 31 个未跟踪条目（多来自并行会话），Round6 report 表头 G6 PASS 与其机器 JSON 矛盾",
-        "故 G6 保持 PARTIAL，不升级；G7 待 lead 更新 GitHub 后另验"
+        "复核时点探针 node verification/2026-11-26-round1/tools/probe-g6-hygiene.mjs exit 0、verdict true；cleanWorkingTree/headMatchesRunning/conventionalCommits/noForbiddenCredentialFiles 全 true；porcelain 仅 ?? acceptance/g6-hygiene/，unexpectedWorkingTreeEntries=[]。",
+        "复核时点独立 git status --porcelain -uall 仅 acceptance/g6-hygiene/result.json；git diff --stat 与 git diff --cached --stat 均为空；HEAD b9436bf7 = runningRevision b9436bf7；3103/3104 healthy。",
+        "git log fe794d58..HEAD：41 个提交，非 Conventional 0；最近 12 个探针样本 nonConventional=[]；提交 301046fd 已纳入两个历史未跟踪脚本 backend/scripts/rehearse-g5-models.ts、scripts/verify-phase5-local.ps1。",
+        "git ls-files 无 .env/.pem/.p12/.jks/id_rsa 等凭据文件；扩展扫描命中的 vault.ts/credentials.mjs/tokens.css/credentials.png 为代码与 UI 截图，截图无可使用秘密；唯一秘密模式内容命中是 scripts/tests/quality-gate.test.mjs:50-52,153 的测试夹具；.local/ 被 ignore 且 0 个被跟踪文件。",
+        "G6 由 PARTIAL 升 PASS；G6 唯一未跟踪文件为本轮探针产物，符合“只包含本轮文件”；统计 38 PASS / 15 PARTIAL。",
+        "验收证据写入后的工作树仅增加 acceptance/** 本轮文件/修改（M coverage/findings/report + ?? addendum-17-g6/ + ?? g6-hygiene/result.json），无产品代码；探针 cleanWorkingTree 白名单只含自身输出，故 G6 判定采用复核时点快照。"
       ]
     },
     {

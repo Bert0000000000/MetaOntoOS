@@ -1,0 +1,32 @@
+{
+  "checkedAt": "2026-11-26T02:18:38.010Z",
+  "branch": "audit/round1-2026-11-26",
+  "head": "b9436bf7ee249beaf5f5952ffa740d5bcc357c40",
+  "runningRevision": "b9436bf7ee249beaf5f5952ffa740d5bcc357c40",
+  "cleanWorkingTree": true,
+  "porcelain": "?? verification/2026-11-26-round1/acceptance/g6-hygiene/",
+  "unexpectedWorkingTreeEntries": [],
+  "conventionalSample": [
+    "test(verification): add g6 repository hygiene probe",
+    "test(dev): add phase5 local verification scripts",
+    "docs(verification): sync GitHub issue ledger and G7 evidence",
+    "docs(verification): record round6 acceptance evidence",
+    "fix(quality): scope private path checks to repository roots",
+    "fix(data): restrict service filters to visible output columns",
+    "fix(data): mask hidden service columns before projection",
+    "fix(ontology): make republishing a published model idempotent",
+    "fix(core): serialize wrapped database causes in logs",
+    "feat(shared): describe shared history changes with before and after",
+    "feat(data): expose integration run batch and source snapshot",
+    "fix(data): raise model impact summary limit"
+  ],
+  "nonConventional": [],
+  "forbiddenCredentialFiles": [],
+  "checks": {
+    "cleanWorkingTree": true,
+    "headMatchesRunning": true,
+    "conventionalCommits": true,
+    "noForbiddenCredentialFiles": true
+  },
+  "verdict": true
+}

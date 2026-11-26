@@ -335,20 +335,26 @@
     },
     {
       "id": "ACC-017",
-      "title": "两个未跟踪脚本仍在工作树（#51）",
+      "title": "G6 已闭环：工作树仅 G6 探针产物，HEAD=运行态，提交/凭据合规",
       "severity": "P3",
       "blocking": false,
       "evidence": [
-        "git status --porcelain：?? backend/scripts/rehearse-g5-models.ts、?? scripts/verify-phase5-local.ps1"
+        "复核时点探针 probe-g6-hygiene.mjs exit 0/verdict true；checks.cleanWorkingTree/headMatchesRunning/conventionalCommits/noForbiddenCredentialFiles 全 true。",
+        "git status --porcelain -uall 仅 ?? verification/2026-11-26-round1/acceptance/g6-hygiene/result.json；git diff 与 git diff --cached 为空。",
+        "HEAD=runningRevision=b9436bf7ee249beaf5f5952ffa740d5bcc357c40；3103/3104 healthy。",
+        "git log fe794d58..HEAD 41 commits，非 Conventional 0；提交 301046fd 已纳入两个历史脚本 backend/scripts/rehearse-g5-models.ts、scripts/verify-phase5-local.ps1。",
+        "git ls-files 无 .env/.pem/.p12/.jks/id_rsa；唯一秘密模式内容命中是 scripts/tests/quality-gate.test.mjs:50-52,153 的测试夹具；.local/ 被忽略且 0 跟踪。",
+        "G6 PASS；A–G 38 PASS / 15 PARTIAL / 0 BLOCKED / 0 FAIL。",
+        "验收证据写入后仅增加 acceptance/**（本轮），无产品代码；探针 cleanWorkingTree 白名单只含自身输出，G6 判定采用复核时点快照。"
       ],
-      "expected": "本轮产物要么纳入版本库并登记，要么清理。",
-      "actual": "两个未跟踪脚本残留，未在 ledger 中说明归属。",
-      "repro": "git status --porcelain。",
-      "suspected_files": [
-        "backend/scripts/rehearse-g5-models.ts",
-        "scripts/verify-phase5-local.ps1"
-      ],
-      "blocking_reason": "P3 卫生问题。"
+      "expected": "工作树只含本轮文件；HEAD 与运行态一致；提交信息符合 Conventional Commits；无密钥/凭据入库。",
+      "actual": "已满足：仅 G6 探针自身未跟踪结果；HEAD=运行态 b9436bf7；41 个提交全 Conventional；无凭据文件/内容入库；历史两个脚本已由 301046fd 纳入。",
+      "repro": "node verification/2026-11-26-round1/tools/probe-g6-hygiene.mjs；git status --porcelain -uall；git diff --stat；git diff --cached --stat；git rev-parse HEAD；npm run dev:status --silent；git log fe794d58..HEAD --pretty=%s；git ls-files 凭据扫描。",
+      "suspected_files": [],
+      "blocking_reason": "已闭环；G6 PASS，不再阻断。",
+      "status": "PASS",
+      "resolution": "探针与独立核对均通过；G6 由 PARTIAL 升 PASS，ACC-017 关闭；统计 38/15/0/0。",
+      "resolvedAt": "2026-11-26T10:20:00+08:00"
     },
     {
       "id": "ACC-018",
