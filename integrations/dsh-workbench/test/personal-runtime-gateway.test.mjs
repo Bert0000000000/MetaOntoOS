@@ -98,6 +98,19 @@ test('public homepage and login stay public for signed-in accounts while the wor
  const invalidOrigin=await fetch(f.origin+'/',{headers:{Origin:f.attackerOrigin}});assert.equal(invalidOrigin.status,403);
 });
 
+test('workbench explains a personal runtime startup failure instead of returning raw JSON',async t=>{
+ const f=await boundaryFixture(t);
+ f.onPool(()=>{throw Object.assign(new Error('runtime down'),{status:503,code:'PERSONAL_RUNTIME_UNAVAILABLE'});});
+ const page=await fetch(f.origin+'/workbench',{headers:{Accept:'text/html',Cookie:'metaontoos_session=a'},redirect:'manual'});
+ assert.equal(page.status,503);
+ assert.match(page.headers.get('content-type')??'',/^text\/html/);
+ assert.equal(page.headers.get('retry-after'),'5');
+ const body=await page.text();
+ assert.match(body,/个人工作台正在恢复/);
+ assert.match(body,/http-equiv="refresh"/);
+ assert.equal(body.includes('PERSONAL_RUNTIME_UNAVAILABLE'),false);
+});
+
 test('runtime update requires dshAdmin, preflights the image and applies only through the update service',async t=>{
  const calls=[],status={currentImage:'sha256:'+'a'.repeat(64),target:{version:'0.2.1-alpha.5',tag:'metaontoos-personal-dsh:0.2.1-alpha.5',imageId:'sha256:'+'b'.repeat(64)},available:true,current:false,message:'找到更新镜像。'},result={status:'updated',...status.target};
  const update={status:async version=>{calls.push(['status',version]);return status;},apply:async(owner,version)=>{calls.push(['apply',owner.accountId,version]);return result;}};

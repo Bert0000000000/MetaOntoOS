@@ -148,9 +148,10 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
   else{let size=0;const limiter=new Transform({transform(chunk,encoding,done){size+=chunk.length;done(size>24*1024*1024?fail(413):null,chunk);}});limiter.once('error',()=>{upstream.destroy();json(res,413,{code:'UPLOAD_LIMIT',message:'附件超过大小限制。'});});req.pipe(limiter).pipe(upstream);}
  }
  async function handler(req,res){
+  let url,path;
   try{
    if(closed)throw fail(503);trust(req);
-   const url=requestTarget(req),path=url.pathname;
+   url=requestTarget(req);path=url.pathname;
    if(url.searchParams.has('token'))throw fail(400,'NATIVE_TOKEN_FORBIDDEN');
    if(path==='/website/ai-settings'||path==='/website/ai-settings/')return redirect(res,'/workbench');
    if(['/', '/login', '/login/'].includes(path)||path==='/website'||path.startsWith('/website/'))return website(req,res);
@@ -263,7 +264,15 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
    return await proxy(req,res,runtime,current,{bytes,filterSettings,jsonTransform:listBundles||listPlugins?async envelope=>{
     try{const flags=await publishedFlags(current);return listBundles?overlayBundleEnvelope(envelope,flags):overlayPluginEnvelope(envelope,flags);}catch{return envelope;}
    }:undefined});
-  }catch(error){json(res,[400,401,403,404,405,409,413,415,422,502].includes(error.status)?error.status:503,{code:error.code??'PERSONAL_RUNTIME_UNAVAILABLE',message:error.code==='ACCOUNT_CHANGED'?'账号已切换，请重新加载个人工作台。':error.status===401?'请登录后访问个人工作台。':'当前个人工作台请求无法完成，请重试。'});}
+  }catch(error){
+   if(error.status===503&&['/workbench','/workbench/'].includes(path)&&['GET','HEAD'].includes(req.method)&&acceptsHtml(req.headers.accept)){
+    res.writeHead(503,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Retry-After':'5'});
+    if(req.method==='HEAD'){res.end();return;}
+    res.end('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="5"><title>个人工作台正在恢复</title><style>body{margin:0;display:grid;min-height:100vh;place-items:center;background:#0b0f14;color:#e6edf5;font:16px/1.6 system-ui,sans-serif}main{max-width:36rem;padding:2rem;text-align:center}h1{font-size:1.35rem}p{color:#9fb0c3}button{padding:.65rem 1.1rem;border:0;border-radius:.5rem;background:#e6edf5;color:#0b0f14;font:inherit;cursor:pointer}</style><main><h1>个人工作台正在恢复</h1><p>运行环境还没有准备好。页面将在 5 秒后自动重试；也可以点击按钮立即刷新。</p><button onclick="location.reload()">立即刷新</button></main></html>');
+    return;
+   }
+   json(res,[400,401,403,404,405,409,413,415,422,502].includes(error.status)?error.status:503,{code:error.code??'PERSONAL_RUNTIME_UNAVAILABLE',message:error.code==='ACCOUNT_CHANGED'?'账号已切换，请重新加载个人工作台。':error.status===401?'请登录后访问个人工作台。':'当前个人工作台请求无法完成，请重试。'});
+  }
  }
  async function upgrade(req,socket,head){
   let native;
