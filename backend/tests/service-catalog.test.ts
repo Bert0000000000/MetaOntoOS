@@ -4,7 +4,7 @@ import type {DataColumnarColumn,DataServiceDefinition} from '../../frontend/pack
 import {
   SERVICE_QUOTA_WINDOW_MINUTES,dataServiceConsumerRegisterInput,dataServiceCreateInput,dataServiceDefinitionDigest,
   dataServiceInvocationKey,dataServiceInvocationQuery,dataServiceInvokeInput,dataServiceRevision,dataServiceUpdateInput,
-  filterServiceRows,parseDataServiceDefinition,quotaAvailable,quotaWindowStart,resolveServiceFilters,selectServiceColumns,
+  filterServiceRows,parseDataServiceDefinition,quotaAvailable,quotaWindowStart,resolveServiceFilters,selectServiceColumns,selectVisibleServiceColumns,
 } from '../src/data/service.ts';
 
 const assetId='a'.repeat(64)+'.t.b3JkZXJz';
@@ -84,6 +84,15 @@ test('selected columns keep contract order and enforce the row cap',()=>{
   assert.equal(second.total,3);
   assert.equal(second.rowCount,1);
   assert.throws(()=>selectServiceColumns(columns,[],['column-9'],10),{status:422,code:'SERVICE_UNKNOWN_COLUMN'});
+});
+
+test('field masks remove selected columns before projection without inventing an unknown-column error',()=>{
+  const visible=selectVisibleServiceColumns([columns[0]!],['column-1','column-2']);
+  assert.deepEqual(visible,['column-1']);
+  const page=selectServiceColumns([columns[0]!],[['A']],visible,10);
+  assert.deepEqual(page.columns,[{id:'column-1',name:'客户',type:'string'}]);
+  assert.deepEqual(page.rows,[{row:1,values:['A']}]);
+  assert.deepEqual(selectVisibleServiceColumns([],['column-1']),[]);
 });
 
 test('invocation pagination is bounded and cannot mix limit with page or pageSize',()=>{

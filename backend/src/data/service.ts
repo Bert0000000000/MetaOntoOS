@@ -285,6 +285,12 @@ export function filterServiceRows(rows: string[][], filters: ResolvedServiceFilt
   return output;
 }
 /** Select the contract columns in declared order and apply the page window. */
+/** Field masks remove columns before projection; a selected hidden column must not fail as if the caller misspelled it. */
+export function selectVisibleServiceColumns(columns: DataColumnarColumn[], selected: string[]): string[] {
+  const visible = new Set(columns.map(column => column.id));
+  return selected.filter(id => visible.has(id));
+}
+
 export function selectServiceColumns(columns: DataColumnarColumn[], rows: string[][], selected: string[], limit: number, offset = 0): {
   columns: DataColumnarColumn[]; rows: {row: number; values: string[]}[]; rowCount: number; total: number;
 } {
