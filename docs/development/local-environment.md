@@ -26,7 +26,7 @@ npm run dev:stop     # 仅停止登记且进程身份匹配的实例，保留数
 
 首次配置需由维护者将可信私有 API 配置写入运行目录的 `backend-config.json`：延续现有受限数据库角色、API 凭据、工作区和操作员，保管 `vaultKey`，端口固定 3104。秘密不提交仓库，运行目录应仅允许当前维护者和系统访问。API 通过 `METAONTOOS_API_CONFIG` 读取该文件，宿主通过 `METAONTOOS_ONTOLOGY_CONFIG` 读取同一文件；浏览器无法读取服务凭据。默认的 `backend/.local/runtime-config.json` 仍供隔离命令与验收使用。
 
-`dsh-home/` 保存正式开发会话和配置；本次从原 3103 home 完整复制并核对，原目录保留。`api.log`、`platform.log` 保存启动日志；`instance.json` 只保存源码版本、进程号和启动身份，不保存秘密。官方浏览器准入回执仍在集成包 `.local/development/runtime.json`，不要分享其 `entryUrl`。固定环境现使用真实账号模式；根目录运行`npm run auth:setup`打开首个管理员初始化页面，密码由本人设置。初始化后使用3103登录页，账号故障不会回退预览。详见[账号接入记录](2026-10-15-account-auth.md)。
+`dsh-home/` 保存正式开发会话和配置；本次从原 3103 home 完整复制并核对，原目录保留。`api.log`、`platform.log` 保存启动日志，每行带 UTC ISO 时间戳（`scripts/log-prefix.cjs`）；`instance.json` 只保存源码版本、进程号和启动身份，不保存秘密。官方浏览器准入回执仍在集成包 `.local/development/runtime.json`，不要分享其 `entryUrl`。固定环境现使用真实账号模式；根目录运行`npm run auth:setup`打开首个管理员初始化页面，密码由本人设置。初始化后使用3103登录页，账号故障不会回退预览。详见[账号接入记录](2026-10-15-account-auth.md)。
 
 启动命令不会修改数据库、切换分支、更新依赖、重置工作树或关闭未登记进程。端口被其他进程占用时会报错，由维护者核实归属。命令运行时用 `command.lock` 防止并发；若执行器异常终止，先确认没有其他启动命令运行，再删除该锁文件。
 

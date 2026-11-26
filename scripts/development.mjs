@@ -107,10 +107,12 @@ async function start(prepared,staging) {
   // Trust the local CA instead of inheriting a caller's verification-off workaround.
   delete common.NODE_TLS_REJECT_UNAUTHORIZED;
   await withDevelopmentChildren(async track=>{
+  const logPrefix=resolve(checkout,'scripts/log-prefix.cjs');
   async function launch(name,args,cwd,env,marker) {
     const log=openSync(resolve(config.runtimeRoot,`${name}.log`),'a');
+    const instrumented=name==='api'||name==='platform'?['--require',logPrefix,...args]:args;
     let child;
-    try{child=track(spawn(process.execPath,args,{cwd,env,detached:true,windowsHide:true,stdio:['ignore',log,log]}));}finally{closeSync(log);}
+    try{child=track(spawn(process.execPath,instrumented,{cwd,env:{...env,METAONTOOS_LOG_PREFIX:'1'},detached:true,windowsHide:true,stdio:['ignore',log,log]}));}finally{closeSync(log);}
     await new Promise((accept,reject)=>{child.once('spawn',accept);child.once('error',reject);});
     const info=processInfo(child.pid);
     if(!info)throw new Error(`${name} exited during startup. Inspect its private log.`);
