@@ -1,6 +1,6 @@
 import {KernelError,StoreOutcomeUnknown,type Actor,type Authorizer,type AuthorizationRequest,type Command,type CommandResult,type KernelStore,type KernelTransaction,type ModelKey,type ModelRef,type ObjectRecord,type ObjectRelease,type Receipt,type RecognitionAdoptionExecutor} from './contracts.ts';
 import {activeReleaseLog,applyObjectRelease,definitionOutsideObject,nextSnapshotVersion,normalizeObjectVersion,objectReleaseDigest,ownedObjectProjection} from './object-release.ts';
-import {adoptionCandidates,canonicalDigest,fail,identifier,revision,shape,validateModel,validateObject,validateRelation,publishObjectRelease} from './validation.ts';
+import {adoptionCandidates,canonicalDigest,fail,identifier,revision,shape,sourceBatchId,validateModel,validateObject,validateRelation,publishObjectRelease} from './validation.ts';
 
 /** Trusted server code supplies both the actor and authorizer; this class is not an HTTP authentication layer. */
 export class OntologyKernelService {
@@ -166,7 +166,9 @@ export class OntologyKernelService {
         try{await auth.check('object:read',scope.objectId,field);Object.defineProperty(values,field,{value,enumerable:true,writable:true,configurable:true});}
         catch(error){if(!(error instanceof KernelError&&error.code==='FORBIDDEN'))throw error;}
       }
-      await auth.recheck();const {source,...publicObject}=object;return {...publicObject,values,...(source?{source:((({keyDigest:_private,...rest})=>rest)(source))}:{})};
+      await auth.recheck();const {source,...publicObject}=object;
+      const publicSource=source?((({keyDigest:_private,...rest})=>({...rest,batchId:source.batchId??sourceBatchId(rest)}))(source)):undefined;
+      return {...publicObject,values,...(publicSource?{source:publicSource}:{})};
     });
   }
   async readRelation(actor:Actor,input:{workspaceId:string;relationId:string;revision?:number}){

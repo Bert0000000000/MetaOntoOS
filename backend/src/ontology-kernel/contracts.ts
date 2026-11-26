@@ -61,7 +61,7 @@ export interface RecognitionAdoptionExecutor {
   adopt(input:{workspaceId:string;principalId:string;operationId:string;payload:AdoptRecognitionCandidatesPayload}):Promise<{receipt:Receipt}>;
 }
 export type ObjectInput = {objectId:string;model:ModelRef;typeId:string;values:Record<string,string|number|boolean>};
-export type SourceRef={kind:'http-snapshot';datasetId:string;sourceId:string;runId:string;row:number;keyDigest:string;inputDigest:string;mappingRunId:string;planDigest:string}|{kind:'file-asset';datasetId:string;assetId:string;row:number;keyDigest:string;inputDigest:string;mappingRunId:string;planDigest:string};
+export type SourceRef={kind:'http-snapshot';datasetId:string;sourceId:string;runId:string;row:number;keyDigest:string;inputDigest:string;mappingRunId:string;batchId?:string;planDigest:string}|{kind:'file-asset';datasetId:string;assetId:string;row:number;keyDigest:string;inputDigest:string;mappingRunId:string;batchId?:string;planDigest:string};
 export type ObjectRecord = ObjectInput & {revision:number;source?:SourceRef};
 export type RelationValue = string|number|boolean;
 export type RelationInput = {relationId:string;model:ModelRef;typeId:string;participants:Array<{roleId:string;objectId:string}>;values?:Record<string,RelationValue>;authority:{kind:'platform'}};

@@ -1,0 +1,51 @@
+{
+  "probedAt": "2026-11-26T04:44:32.085Z",
+  "status": 200,
+  "itemCount": 5,
+  "checks": [
+    {
+      "objectId": "src_0307ca837e3e77c46d0d4c2a211e62829300bddd11f58f608a41a5f2326928b4",
+      "hasBatchId": true,
+      "batchId": "55fab8ca9001f0e249ef253602c0aba4",
+      "mappingRunId": "669e7554-b7be-4644-b129-4701c18c5714",
+      "planDigest": "771616c8f0a506f9cacf7e05f48cf5e5795614d3ed9fbd236de94237459ef9be",
+      "inputDigest": "e85635196a7fd0d3980875dcb27da07fc8c6e7eb235cd654d90add13170adda0"
+    },
+    {
+      "objectId": "src_03bbe69b8ed5e2a24c2b29c6c4b6a40a2e8ba79c9c66d6c652944d62a6a553f6",
+      "hasBatchId": true,
+      "batchId": "55fab8ca9001f0e249ef253602c0aba4",
+      "mappingRunId": "669e7554-b7be-4644-b129-4701c18c5714",
+      "planDigest": "771616c8f0a506f9cacf7e05f48cf5e5795614d3ed9fbd236de94237459ef9be",
+      "inputDigest": "e85635196a7fd0d3980875dcb27da07fc8c6e7eb235cd654d90add13170adda0"
+    },
+    {
+      "objectId": "src_0446773808e61a17f9d59c016c795cb10ac471bb8091b46fe916fb1baa375d8d",
+      "hasBatchId": true,
+      "batchId": "55fab8ca9001f0e249ef253602c0aba4",
+      "mappingRunId": "669e7554-b7be-4644-b129-4701c18c5714",
+      "planDigest": "771616c8f0a506f9cacf7e05f48cf5e5795614d3ed9fbd236de94237459ef9be",
+      "inputDigest": "e85635196a7fd0d3980875dcb27da07fc8c6e7eb235cd654d90add13170adda0"
+    },
+    {
+      "objectId": "src_04d6638f736204cdd4a5b029b35f417dbe1d1502f72a7e3084d14d5f42f424f3",
+      "hasBatchId": true,
+      "batchId": "55fab8ca9001f0e249ef253602c0aba4",
+      "mappingRunId": "669e7554-b7be-4644-b129-4701c18c5714",
+      "planDigest": "771616c8f0a506f9cacf7e05f48cf5e5795614d3ed9fbd236de94237459ef9be",
+      "inputDigest": "e85635196a7fd0d3980875dcb27da07fc8c6e7eb235cd654d90add13170adda0"
+    },
+    {
+      "objectId": "src_04d9e94578e77b13d4cea087a62245538130acd471404a0e054baee4fde51c82",
+      "hasBatchId": true,
+      "batchId": "55fab8ca9001f0e249ef253602c0aba4",
+      "mappingRunId": "669e7554-b7be-4644-b129-4701c18c5714",
+      "planDigest": "771616c8f0a506f9cacf7e05f48cf5e5795614d3ed9fbd236de94237459ef9be",
+      "inputDigest": "e85635196a7fd0d3980875dcb27da07fc8c6e7eb235cd654d90add13170adda0"
+    }
+  ],
+  "batchIds": [
+    "55fab8ca9001f0e249ef253602c0aba4"
+  ],
+  "verdict": true
+}
