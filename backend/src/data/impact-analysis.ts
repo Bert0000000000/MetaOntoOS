@@ -55,6 +55,14 @@ export interface ImpactOtherRunInput {
   model:{modelId:string;version:string};
 }
 
+/** One published data service that may consume the analyzed asset, dataset or semantic type. */
+export interface ImpactServiceInput {
+  id:string;
+  name:string;
+  status:string;
+  definition:{source:{kind:string;id:string;modelVersion?:string;typeId?:string}};
+}
+
 export interface ImpactBuildInput {
   asset:DataImpactAsset;
   dataset:DataImpactDataset;
@@ -63,6 +71,7 @@ export interface ImpactBuildInput {
   /** Published model versions that can be scanned for application actions/flows. */
   publishedModels?:ImpactModelInput[];
   otherRuns?:ImpactOtherRunInput[];
+  services?:ImpactServiceInput[];
   hiddenFields?:string[];
   warnings?:string[];
   generatedAt?:string;
@@ -196,6 +205,16 @@ export function buildImpactAnalysis(input:ImpactBuildInput):DataImpactAnalysis {
   }
  }
  for(const run of input.otherRuns??[])consume({kind:'mapping',id:run.id,name:`其他映射运行 · ${run.typeId}`,evidence:`同一模型 ${run.model.modelId}@${run.model.version} 与对象类型 ${run.typeId}；运行 ${run.id}。`});
+ // Published data services are read-only consumers too. Match only the source identities the
+ // analysis already resolved; a service name is not evidence that it reads this asset.
+ for(const service of input.services??[]){
+  if(service.status!=='published')continue;
+  const source=service.definition?.source,id=source?.id,key=source?.kind==='semantic'&&source.modelVersion?source.id+'@'+source.modelVersion:null;
+  if(!source||typeof id!=='string')continue;
+  if(source.kind==='asset'&&id===input.asset.id)consume({kind:'data-service',id:service.id,name:`数据服务「${service.name}」`,evidence:`已发布数据服务 ${service.id} 直接读取资产 ${input.asset.name}。`});
+  else if(source.kind==='dataset'&&id===input.dataset.id)consume({kind:'data-service',id:service.id,name:`数据服务「${service.name}」`,evidence:`已发布数据服务 ${service.id} 直接读取数据集 ${input.dataset.name}。`});
+  else if(source.kind==='semantic'&&key!==null&&records.has(key)&&(typeof source.typeId==='string'&&affectedProperties.has(source.typeId)))consume({kind:'data-service',id:service.id,name:`数据服务「${service.name}」`,evidence:`已发布数据服务 ${service.id} 通过 ${key} 暴露受影响对象类型 ${source.typeId}。`});
+ }
  const consumers=[...consumerMap.values()].sort((a,b)=>{const left=a.kind+':'+a.id,right=b.kind+':'+b.id;return left<right?-1:left>right?1:0;});
  const boundedConsumers=consumers.slice(0,200);
  if(consumers.length>boundedConsumers.length)warn(`CONSUMERS_TRUNCATED: 共 ${consumers.length} 项消费者，仅返回前 ${boundedConsumers.length} 项。`);
@@ -300,6 +319,21 @@ export class DataImpactService {
   const assetId=request.assetId??datasetId+(kind==='document'?'.d':'.t.'+Buffer.from(sheet,'utf8').toString('base64url'));
   return {asset:{id:assetId,datasetId,kind,sheet,name,sourceName:row.source_name??'已保存文件'},dataset:{id:datasetId,name,mode:'copy',sourceKind:'file'},fileColumns:columns,currentColumns:columns,currentRevision:Number(row.revision??0),integration:false};
  }
+ /**
+  * Published data services are bounded just like mapping runs. Only source identities are read;
+  * the service name is display-only and never used to infer a relationship.
+  */
+ private async publishedServices(lease:AuthorizationLease,modelId?:string):Promise<ImpactServiceInput[]>{
+  const rows=await leaseTx(lease).execute(sql`select id::text as id,name,status,definition from metaontoos_data.data_services where workspace_id=${lease.workspaceId} and status='published'${modelId===undefined?sql``:sql` and definition->'source'->>'kind'='semantic' and definition->'source'->>'id'=${modelId}`} order by updated_at desc,id desc limit 201`) as unknown as {id:string;name:string;status:string;definition:unknown}[];
+  const result:ImpactServiceInput[]=[];
+  for(const row of rows){
+   if(!row.definition||typeof row.definition!=='object')continue;
+   const source=(row.definition as {source?:{kind?:unknown;id?:unknown;modelVersion?:unknown;typeId?:unknown}}).source;
+   if(!source||typeof source.kind!=='string'||typeof source.id!=='string')continue;
+   result.push({id:row.id,name:row.name,status:row.status,definition:{source:{kind:source.kind,id:source.id,...(typeof source.modelVersion==='string'?{modelVersion:source.modelVersion}:{}),...(typeof source.typeId==='string'?{typeId:source.typeId}:{})}}});
+  }
+  return result;
+ }
  private async mappingRuns(lease:AuthorizationLease,resolved:ResolvedAsset,query:ImpactRequest):Promise<MappingRunRow[]>{
   const scope=resolved.integration?sql`input->'plan'->>'datasetId'=${resolved.asset.datasetId} and input->'plan'->>'assetId' is null`:sql`input->'plan'->>'assetId'=${resolved.asset.id}`;
   const model=query.modelId===undefined?sql``:sql` and input->'plan'->'model'->>'modelId'=${query.modelId}${query.version===undefined?sql``:sql` and input->'plan'->'model'->>'version'=${query.version}`}`;
@@ -369,7 +403,8 @@ export class DataImpactService {
    });
    const kernel=await this.kernelFacts(lease,visibleRows);
    const others=await this.otherRuns(lease,resolved,visibleRows);
-   return buildImpactAnalysis({asset:resolved.asset,dataset:resolved.dataset,runs,models:kernel.models,publishedModels:kernel.published,otherRuns:others,hiddenFields:access.hiddenFields,warnings:[...warnings,...kernel.warnings],modelLookup:kernel.modelLookup,publishedLookup:kernel.publishedLookup});
+   const services=await this.publishedServices(lease);
+   return buildImpactAnalysis({asset:resolved.asset,dataset:resolved.dataset,runs,models:kernel.models,publishedModels:kernel.published,otherRuns:others,services,hiddenFields:access.hiddenFields,warnings:[...warnings,...kernel.warnings],modelLookup:kernel.modelLookup,publishedLookup:kernel.publishedLookup});
   });
  }
  /**
@@ -425,7 +460,8 @@ export class DataImpactService {
       relations:relations.map(relation=>String(relation.relationId??'')).filter(Boolean).map(relationId=>({relationId,targetTypeId:''}))});
    }
    if(!runs.length)warnings.push('NO_MAPPING_RUNS: 当前工作区没有引用该模型的映射运行，breaking 清单为空只表示没有已登记消费者。');
-   return buildModelImpactAnalysis({modelId:request.modelId,version:request.version,fromDigest,candidateDefinition:candidate,runs,truncated,hiddenFields:access.hiddenFields,warnings,generatedAt:new Date().toISOString()});
+   const services=await this.publishedServices(lease,request.modelId);
+   return buildModelImpactAnalysis({modelId:request.modelId,version:request.version,fromDigest,candidateDefinition:candidate,runs,truncated,services,hiddenFields:access.hiddenFields,warnings,generatedAt:new Date().toISOString()});
   });
  }
  close(){return this.authority.close();}
@@ -455,7 +491,7 @@ export function modelImpactRequest(input:unknown):DataModelImpactRequest{
  * additive lists candidate definitions no scanned run uses yet. No numbers are guessed: an empty
  * breaking list is accompanied by the consumer/run evidence that produced it.
  */
-export function buildModelImpactAnalysis(input:{modelId:string;version:string;fromDigest:string|null;candidateDefinition:ModelDefinition;runs:ModelImpactRunInput[];truncated:boolean;hiddenFields?:string[];warnings?:string[];generatedAt?:string}):DataModelImpact{
+export function buildModelImpactAnalysis(input:{modelId:string;version:string;fromDigest:string|null;candidateDefinition:ModelDefinition;runs:ModelImpactRunInput[];truncated:boolean;services?:ImpactServiceInput[];hiddenFields?:string[];warnings?:string[];generatedAt?:string}):DataModelImpact{
  const warnings=[...(input.warnings??[])],warn=(message:string)=>{if(!warnings.includes(message))warnings.push(message);};
  // JSON normalization drops `undefined` optional keys (e.g. absent sections) before digesting the candidate.
  const candidate=JSON.parse(JSON.stringify(input.candidateDefinition)) as ModelDefinition;
@@ -521,6 +557,12 @@ export function buildModelImpactAnalysis(input:{modelId:string;version:string;fr
  for(const typeId of affectedTypes)semanticQueries.push({kind:'semantic-query',id:'object:'+input.modelId+':'+typeId,name:`${types.get(typeId)?.name??typeId}（语义对象查询）`,evidence:`候选模型通过 GET /api/data/semantic/objects 暴露对象类型 ${typeId}。`});
  for(const relationId of affectedRelations)semanticQueries.push({kind:'semantic-query',id:'relation:'+input.modelId+':'+relationId,name:`${relations.get(relationId)?.name??relationId}（语义关系查询）`,evidence:`候选模型通过 GET /api/data/semantic/relations 暴露关系类型 ${relationId}。`});
  const mappings:DataImpactConsumer[]=input.runs.map(run=>({kind:'mapping',id:run.runId,name:`映射运行 · ${run.assetName} / ${run.typeId}`,evidence:`映射运行 ${run.runId} 写入对象类型 ${run.typeId}（资产 ${run.assetName}）。`}));
+ // A data service pinned to this model/type is a downstream contract even when no mapping run
+ // changes. Keep it visible so publishing a breaking candidate cannot look consumer-free.
+ const dataServices=(input.services??[]).filter(service=>{
+  const source=service.definition?.source;
+  return service.status==='published'&&source?.kind==='semantic'&&source.id===input.modelId&&typeof source.typeId==='string'&&types.has(source.typeId);
+ }).map(service=>({kind:'data-service' as const,id:service.id,name:`数据服务「${service.name}」`,evidence:`已发布数据服务 ${service.id} 通过 ${input.modelId}@${service.definition.source.modelVersion??input.version} 暴露对象类型 ${service.definition.source.typeId}；候选版本 ${input.version}。`}));
  const boundedConsumers=(items:DataImpactConsumer[]):DataImpactConsumer[]=>{const selected=items.slice(0,MODEL_IMPACT_LIMITS.consumers);if(items.length>selected.length)warn(`CONSUMERS_TRUNCATED: 共 ${items.length} 项消费者，仅返回前 ${selected.length} 项。`);return selected;};
  const boundedAdditive=additive.slice(0,MODEL_IMPACT_LIMITS.additive);
  if(additive.length>boundedAdditive.length)warn(`ADDITIVE_TRUNCATED: 共 ${additive.length} 项新增定义，仅返回前 ${boundedAdditive.length} 项。`);
@@ -528,5 +570,5 @@ export function buildModelImpactAnalysis(input:{modelId:string;version:string;fr
  const boundedWarnings=warnings.slice(0,MODEL_IMPACT_LIMITS.warnings);
  if(warnings.length>boundedWarnings.length)boundedWarnings.push(`WARNINGS_TRUNCATED: 共 ${warnings.length} 条提示，仅返回前 ${boundedWarnings.length} 条。`);
  const assets=new Set(input.runs.map(run=>run.assetId??run.datasetId));
- return {model:{modelId:input.modelId,version:input.version,fromDigest:input.fromDigest,candidateDigest:cryptoDigest},scope:{assets:assets.size,runs:input.runs.length,truncated:input.truncated},breaking:breaking.slice(0,MODEL_IMPACT_LIMITS.consumers),additive:boundedAdditive,consumers:{applicationActions:boundedConsumers(applicationActions),applicationFlows:boundedConsumers(applicationFlows),semanticQueries:boundedConsumers(semanticQueries),mappings:boundedConsumers(mappings)},incomplete:{warnings:boundedWarnings},generatedAt:input.generatedAt??new Date().toISOString()};
+ return {model:{modelId:input.modelId,version:input.version,fromDigest:input.fromDigest,candidateDigest:cryptoDigest},scope:{assets:assets.size,runs:input.runs.length,truncated:input.truncated},breaking:breaking.slice(0,MODEL_IMPACT_LIMITS.consumers),additive:boundedAdditive,consumers:{applicationActions:boundedConsumers(applicationActions),applicationFlows:boundedConsumers(applicationFlows),semanticQueries:boundedConsumers(semanticQueries),dataServices:boundedConsumers(dataServices),mappings:boundedConsumers(mappings)},incomplete:{warnings:boundedWarnings},generatedAt:input.generatedAt??new Date().toISOString()};
 }

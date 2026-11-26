@@ -49,6 +49,16 @@ test('candidate application actions/flows and semantic queries are reported as c
  assert.equal(removal.consumers.applicationFlows.length,1);
  assert.equal(removal.consumers.semanticQueries.some(item=>item.id.includes('device')),true);
 });
+test('published data services pinned to this model are listed even when no mapping run changes',()=>{
+ const result=build({services:[
+  {id:'svc-device',name:'设备只读服务',status:'published',definition:{source:{kind:'semantic',id:modelId,modelVersion:'1',typeId:'device'}}},
+  {id:'svc-site',name:'位置只读服务',status:'published',definition:{source:{kind:'semantic',id:modelId,modelVersion:'1',typeId:'site'}}},
+  {id:'svc-other',name:'其他模型服务',status:'published',definition:{source:{kind:'semantic',id:'other',modelVersion:'1',typeId:'device'}}},
+  {id:'svc-draft',name:'草稿服务',status:'draft',definition:{source:{kind:'semantic',id:modelId,modelVersion:'1',typeId:'device'}}},
+ ]});
+ assert.deepEqual(result.consumers.dataServices.map(item=>item.id),['svc-device']);
+ assert.match(result.consumers.dataServices[0]!.evidence,/device/);
+});
 test('scope truncation and missing candidate sections are explicit warnings, not silent zeros',()=>{
  const truncated=build({truncated:true,warnings:['MAPPING_RUNS_TRUNCATED: 截断']});
  assert.equal(truncated.scope.truncated,true);

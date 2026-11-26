@@ -4,7 +4,7 @@ import type {DataImpactAnalysis,DataImpactConsumerKind} from '../../contracts/da
 import {useWorkbenchUI} from '../../ui/WorkbenchUI';
 
 const consumerKindText:Record<DataImpactConsumerKind,string>={
- 'application-action':'应用动作','application-flow':'应用流程','semantic-query':'数据服务查询','mapping':'其他映射运行',
+ 'application-action':'应用动作','application-flow':'应用流程','semantic-query':'语义对象查询','data-service':'数据服务订阅','mapping':'其他映射运行',
 };
 const statusText=(value:string)=>({blocked:'检查未通过',ready:'待确认',committed:'已关联',rejected:'未提交',conflict:'有冲突',unknown:'结果未知',not_committed:'未提交'} as Record<string,string>)[value]??value;
 const when=(value:string)=>Number.isFinite(Date.parse(value))?new Date(value).toLocaleString('zh-CN'):'时间未知';

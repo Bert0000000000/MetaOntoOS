@@ -29,7 +29,7 @@ const kind = (value: unknown) => value === 'table' || value === 'document';
 const integrationUuid=(value:unknown)=>typeof value==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(value);
 const semanticId=(value:unknown)=>typeof value==='string'&&value.length>0&&value.length<=128&&value.trim()===value&&value!=='.'&&value!=='..'&&!/[\p{Cc}\p{Cs}%\\]/u.test(value);
 const impactStatuses=['blocked','ready','committed','rejected','conflict','unknown','not_committed'];
-const impactConsumerKinds=['application-action','application-flow','semantic-query','mapping'];
+const impactConsumerKinds=['application-action','application-flow','semantic-query','mapping','data-service'];
 const notificationKinds:DataNotificationKind[]=['run-failed','dataset-stale','quality-failed'];
 const notificationStatuses:DataNotificationStatus[]=['unread','read','dismissed'];
 function validNotification(value:unknown):value is DataNotification {
@@ -538,7 +538,8 @@ function validModelImpact(value: unknown, modelId: string, version: string): val
  if (!Array.isArray(consumers.applicationActions) || !consumers.applicationActions.every(item => consumer(item, 'application-action'))
   || !Array.isArray(consumers.applicationFlows) || !consumers.applicationFlows.every(item => consumer(item, 'application-flow'))
   || !Array.isArray(consumers.semanticQueries) || !consumers.semanticQueries.every(item => consumer(item, 'semantic-query'))
-  || !Array.isArray(consumers.mappings) || !consumers.mappings.every(item => consumer(item, 'mapping'))) return false;
+  || !Array.isArray(consumers.mappings) || !consumers.mappings.every(item => consumer(item, 'mapping'))
+  || !Array.isArray(consumers.dataServices) || !consumers.dataServices.every(item => consumer(item, 'data-service'))) return false;
  return true;
 }
 function validImpact(value: unknown, id: string): value is DataImpactAnalysis {

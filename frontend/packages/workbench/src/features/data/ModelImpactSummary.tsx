@@ -33,7 +33,7 @@ export function DataCenterModelImpact({service,modelId,version,candidateDefiniti
  if(current.status==='error')return <p role="alert" className="moo-object-error">影响摘要读取失败：{current.error}。发布前请到数据中心核对映射运行与应用动作。</p>;
  const impact=current.value;
  if(!impact)return <p role="status">正在读取数据中心消费者影响摘要…</p>;
- const consumers=[...impact.consumers.applicationActions,...impact.consumers.applicationFlows,...impact.consumers.semanticQueries,...impact.consumers.mappings];
+ const consumers=[...impact.consumers.applicationActions,...impact.consumers.applicationFlows,...impact.consumers.semanticQueries,...(impact.consumers.dataServices??[]),...impact.consumers.mappings];
  return <div className="moo-model-impact" data-testid="data-center-model-impact">
   <dl className="moo-mapping-facts">
    <div><dt>候选版本</dt><dd>{impact.model.version}</dd></div>
@@ -45,7 +45,7 @@ export function DataCenterModelImpact({service,modelId,version,candidateDefiniti
   {impact.breaking.length===0?<p role="status">当前分析范围内没有已登记映射运行会被此候选定义破坏；这不代表不存在未登记消费者，请结合下方范围与提示核对。</p>:<ul className="moo-model-impact-breaking">{impact.breaking.map((item,index)=><li key={item.runId+':'+item.collection+':'+item.item+':'+index}><strong>{item.assetName}</strong> · {item.typeId} / {item.item}<p>{item.kind}：{item.reason}</p></li>)}</ul>}
   {impact.additive.length>0&&<details><summary>新增定义（{impact.additive.length} 项）</summary><ul>{impact.additive.map((item,index)=><li key={item.collection+':'+item.item+':'+index}>{item.kind} · {item.item}<p>{item.reason}</p></li>)}</ul></details>}
   <h4>消费者（{consumers.length} 项）</h4>
-  {consumers.length===0?<p role="status">当前分析范围内没有可登记的消费者；这只表示没有已登记的映射运行/应用动作引用，不代表不存在外部消费者。</p>:<ul className="moo-model-impact-consumers">{consumers.map((consumer,index)=><li key={consumer.kind+':'+consumer.id+':'+index}><strong>{consumer.kind}</strong> · {consumer.name}<p>{consumer.evidence}</p></li>)}</ul>}
+  {consumers.length===0?<p role="status">当前分析范围内没有可登记的消费者；这只表示没有已登记的映射运行、应用动作或数据服务引用，不代表不存在外部消费者。</p>:<ul className="moo-model-impact-consumers">{consumers.map((consumer,index)=><li key={consumer.kind+':'+consumer.id+':'+index}><strong>{consumer.kind}</strong> · {consumer.name}<p>{consumer.evidence}</p></li>)}</ul>}
   {impact.incomplete.warnings.length>0&&<section aria-label="影响摘要不完整提示"><h4>不完整/截断提示</h4><ul>{impact.incomplete.warnings.map((warning,index)=><li key={index}>{warning}</li>)}</ul></section>}
   <p className="moo-object-muted">只读分析，不写库；生成于 {new Date(impact.generatedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})}。</p>
  </div>;
