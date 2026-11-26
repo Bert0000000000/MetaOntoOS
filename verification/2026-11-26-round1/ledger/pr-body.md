@@ -2,7 +2,7 @@
 
 ## 结论
 
-本轮完成了四中心交叉审核、33 个 GitHub issue 登记、P0/P1 缺陷修复与独立产品验收。Round 2–6 追加复核后，**独立验收结论仍为“不通过”**（53 项：47 PASS / 6 PARTIAL / 0 BLOCKED / 0 FAIL），因此本 PR 保持 Draft，**不满足合并 main 的条件**。F2、ACC-004、F3 语义数据服务与分页契约、A9 批次追溯、C1–C6/C10、A1/A3/A8/A10、A11/C8 对象级权限、B2/B6、E4、G6/G7 等已独立复签 PASS；当前无 blocking finding，但 D4 生产出网/真实外部 provider、应用 authoring、AI 员工版本绑定、知识接入等 6 项 PARTIAL 未满足“所有 P0/P1 通过”。
+本轮完成了四中心交叉审核、39 个 GitHub issue 登记、P0/P1 缺陷修复与独立产品验收。Round 2–6 追加复核后，**独立验收结论仍为“不通过”**（53 项：47 PASS / 6 PARTIAL / 0 BLOCKED / 0 FAIL），因此本 PR 保持 Draft，**不满足合并 main 的条件**。F2、ACC-004、F3 语义数据服务与分页契约、A9 批次追溯、C1–C6/C10、A1/A3/A8/A10、A11/C8 对象级权限、B2/B6、E4、G6/G7 等已独立复签 PASS；当前无 blocking finding，但 D4 生产出网/真实外部 provider、应用 authoring、AI 员工版本绑定、知识接入等 6 项 PARTIAL 未满足“所有 P0/P1 通过”。
 
 ## 审核与登记
 
@@ -12,7 +12,7 @@
 
 ## 已修并验证
 
-- DSH `0.2.1-alpha.5` → `0.2.3-alpha.2`，8 个测试文件迁移到 0.2.3 真 API；`node --test integrations/dsh-workbench/test/*.test.mjs` → 580 tests / 579 pass / 0 fail / 1 win32 skip，typecheck 0。
+- DSH `0.2.1-alpha.5` → `0.2.3-alpha.2`，8 个测试文件迁移到 0.2.3 真 API；`npm test --prefix integrations/dsh-workbench` → 584 tests / 583 pass / 0 fail / 1 win32 skip，typecheck 0。
 - KB 乱码：拒绝 U+FFFD 入库（422 `INVALID_ENCODING`），修复 3 篇旧演示文档；3103 实测搜索“设备”命中文档、无乱码。
 - 缺失模型版本：`GET /models/:id/versions/:version` 返回 404 `MODEL_NOT_FOUND`，不再 200 null。
 - 3104 直连安全头：`X-Content-Type-Options: nosniff`、`Cache-Control: no-store`。
@@ -20,13 +20,16 @@
 - AI 员工代理：宿主白名单补 `GET /employees`。
 - 登录配置读取：8s 超时 + “重新加载”，避免无限转圈。
 - 数据服务语义来源：新增 `semantic`（固定本体 `modelVersion`+`typeId`），经 `PlatformKernelService` 单 lease 读取已发布对象、按 `object:read` 字段授权、hidden 列整列省略；支持 `page/pageSize`、`total/totalPages`，越界/超服务上限/混用 `limit` 均 422，replay 冻结分页。
-- 个人运行容器：HEALTHCHECK TCP 3080。
-- 防复发 lint：LINT-01..08（KB 编码、404、安全头、A6、AI 白名单、内核 schema version、个人运行时桥接地址、包装数据库取消错误），gate 27/27。
+- 个人运行容器：HEALTHCHECK 探测实际桥接地址（`os.networkInterfaces()`，非固定 127.0.0.1）。
+- AI 本体查询：运行时代理放行有界只读 kernel/semantic GET（query 白名单、无 account-match 头），binding key 纳入会话过期时间；Chrome 实测 Agent 可返回 6 个设备对象、字段与实例。证据 `acceptance/ai-ontology-tool-fix/`。
+- 共享 workspace 锁：授权读 `FOR SHARE` → `FOR KEY SHARE`，写事务 `FOR UPDATE` → `FOR NO KEY UPDATE`；锁探针旧锁 2s 超时、新锁 25ms；#82 已关闭。
+- 启动日志：`scripts/log-prefix.cjs` 给 `api.log`/`platform.log` 每行加 UTC 时间戳；#53 已关闭。
+- 防复发 lint：LINT-01..08 + LOCK-01（KB 编码、404、安全头、A6、AI 白名单、内核 schema version、个人运行时桥接地址、包装数据库取消错误、共享 workspace 锁级别），gate 28/28。
 
 ## 运行态证据
 
 - 固定实例 3103/3104 运行状态与当前 HEAD 对齐（验收证据 docs 提交不改变产品代码）；冒烟、F3、C5、C6、D4、C8、A3、A8、A10、B2、C 组、B6、E4、G6/G7 探针均实际运行。
-- 证据：`verification/2026-11-26-round1/acceptance/{runtime-smoke,f3-semantic,addendum-07-f3-pagination,addendum-08-c6-compute,addendum-09-c5-quality,addendum-10-d4-local,c8-field-mask,c8-object-denial,a3-republish,a8-compare,a10-impact,b2-history,c4-run-record,round6-probes,addendum-11-round6,addendum-12-round6-resign,addendum-13-a3-republish,addendum-19-c-group,b6-runtime-rollout,addendum-21-object-grant,addendum-22-c8-object-grant,c8-object-grant}/`。
+- 证据：`verification/2026-11-26-round1/acceptance/{runtime-smoke,f3-semantic,addendum-07-f3-pagination,addendum-08-c6-compute,addendum-09-c5-quality,addendum-10-d4-local,c8-field-mask,c8-object-denial,a3-republish,a8-compare,a10-impact,b2-history,c4-run-record,round6-probes,addendum-11-round6,addendum-12-round6-resign,addendum-13-a3-republish,addendum-19-c-group,b6-runtime-rollout,addendum-21-object-grant,addendum-22-c8-object-grant,c8-object-grant,ai-ontology-tool-fix,lock-contention}/`。
 
 ## 仍不满足合并门槛
 
