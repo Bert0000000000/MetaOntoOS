@@ -5,28 +5,28 @@ STATUS: DONE
 - 验收日期：2026-11-26
 - 验收角色：product-acceptance（独立产品验收，非实现者/修复者）
 - 仓库：`D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology`
-- 分支 / 产品代码 HEAD：`audit/round1-2026-11-26` / `98f4d48f4077cadfee7ca5ccb331e2571de0addd`（C8 路径授权修复 `98f4d48f`）。运行态与 HEAD 一致；验收期间只写 acceptance/，未改产品代码。
-- 运行态：3103（官网 + 工作台）、3104（API）均 healthy；`runningRevision=currentRevision=98f4d48f4077cadfee7ca5ccb331e2571de0addd`。对象 grant 独立探针与真实 Neo4j 路径测试均通过；B6 证据的 v25→v30 结果保留为历史。
+- 分支 / 产品代码 HEAD：`audit/round1-2026-11-26` / `2e72fad093cf765c2546a0afbc98b437e5f9dcaa`（A9 批次身份 `2e72fad0`）。运行态与 HEAD 一致；验收期间只写 acceptance/，未改产品代码。
+- 运行态：3103（官网 + 工作台）、3104（API）均 healthy；`runningRevision=currentRevision=2e72fad093cf765c2546a0afbc98b437e5f9dcaa`。A9 批次探针 5/5 通过；B6 证据的 v25→v30 结果保留为历史。
 - 验收清单：`verification/2026-11-26-round1/ledger/acceptance-criteria.md`（快照 `criteria-snapshot.md`，A1–A11 / B1–B6 / C1–C10 / D1–D4 / E1–E6 / F1–F8 / G1–G8，共 53 项）
 - 结论：**不通过**
 
 ## 0. 结论摘要
 
-**一句话结论：本轮审计修复与 Round5/6/7 补丁均未发现代码回归；`#43/#48/#49/#52/#58/#59`、DSH 0.2.3 迁移、F2 单类型物化、G2 专用库、partner v1.1 环境纵切、F3 语义数据服务/分页契约、C6 运算可复现、C5 质量规则字段定位、D4a AI 故障策略、A3 重复发布幂等、A8 版本对比、A10 影响分析、B2 发布审计、C4 运行记录、E4 个人运行时、A11 对象级授权、C8 字段掩码/对象拒绝/路径逐节点授权、A1 草稿持久化、F1 建模发布链路、G7 issue 状态映射、G6 仓库卫生、C 组 PG 成功链、B6 dsh 回滚均已独立复核；A3 于 §23、A10/B2/C4/E4 于 §22、C8 于 §33、A1/F1 于 §25、G7 于 §27、G6 于 §28、C1/C2/C3/C10/F6 于 §30、B6 于 §31、A11 于 §32 转 PASS。当前 A–G 为 46 PASS / 7 PARTIAL / 0 BLOCKED / 0 FAIL，无 blocking finding，但不满足“所有 P0/P1 通过”，故总体验收仍为“不通过”。**
+**一句话结论：本轮审计修复与 Round5/6/7 补丁均未发现代码回归；`#43/#48/#49/#52/#58/#59`、DSH 0.2.3 迁移、F2 单类型物化、G2 专用库、partner v1.1 环境纵切、F3 语义数据服务/分页契约、C6 运算可复现、C5 质量规则字段定位、D4a AI 故障策略、A3 重复发布幂等、A8 版本对比、A10 影响分析、B2 发布审计、C4 运行记录、E4 个人运行时、A11 对象级授权、C8 字段掩码/对象拒绝/路径逐节点授权、A9 来源/批次/运行追溯、A1 草稿持久化、F1 建模发布链路、G7 issue 状态映射、G6 仓库卫生、C 组 PG 成功链、B6 dsh 回滚均已独立复核；A3 于 §23、A10/B2/C4/E4 于 §22、C8 于 §33、A9 于 §34、A1/F1 于 §25、G7 于 §27、G6 于 §28、C1/C2/C3/C10/F6 于 §30、B6 于 §31、A11 于 §32 转 PASS。当前 A–G 为 47 PASS / 6 PARTIAL / 0 BLOCKED / 0 FAIL，无 blocking finding，但不满足“所有 P0/P1 通过”，故总体验收仍为“不通过”。**
 
 | 状态 | 数量 |
 | --- | ---: |
-| PASS | 46 |
-| PARTIAL | 7 |
+| PASS | 47 |
+| PARTIAL | 6 |
 | BLOCKED | 0 |
 | FAIL | 0 |
 | 合计 | 53 |
 
-> `FAIL` 只用于发现明确的代码/行为错误；本轮未发现此类回归。但 PARTIAL/BLOCKED 都不是“通过”，只要 P0/P1 未全部通过且不满足“有条件通过”的限定，结论就是“不通过”。因此 0 FAIL 与“不通过”并不矛盾。A1/F1 于 §25、G7 于 §27、G6 于 §28、C1/C2/C3/C10/F6 于 §30、B6 于 §31、A11 于 §32、C8 于 §33 升 PASS；F5 仍 PARTIAL；当前 46 PASS / 7 PARTIAL / 0 BLOCKED。
+> `FAIL` 只用于发现明确的代码/行为错误；本轮未发现此类回归。但 PARTIAL/BLOCKED 都不是“通过”，只要 P0/P1 未全部通过且不满足“有条件通过”的限定，结论就是“不通过”。因此 0 FAIL 与“不通过”并不矛盾。A1/F1 于 §25、G7 于 §27、G6 于 §28、C1/C2/C3/C10/F6 于 §30、B6 于 §31、A11 于 §32、C8 于 §33、A9 于 §34 升 PASS；F5 仍 PARTIAL；当前 47 PASS / 6 PARTIAL / 0 BLOCKED。
 
 判定依据：
 
-- `通过` 要求 A–G 所有 P0/P1 通过；当前 46 PASS / 7 PARTIAL / 0 BLOCKED，A9/D1/D2/D3/D4/F4/F5 等 7 项 PARTIAL 均未达到“通过”，不满足。
+- `通过` 要求 A–G 所有 P0/P1 通过；当前 47 PASS / 6 PARTIAL / 0 BLOCKED，D1/D2/D3/D4/F4/F5 等 6 项 PARTIAL 均未达到“通过”，不满足。
 - `有条件通过` 仅允许“外部阻断（GitHub Billing）或已登记低风险 P2”；当前无 blocking finding，但 C8/D4/D1/D2/F4/F5 等核心项仍为 PARTIAL，不能按“低风险 P2”处理，故不满足。
 - `不通过` 的核心事实：A3/A8/A10/B2/C4/E4、C 组 C1/C2/C3/C10/F6、G6/G7、A1/F1、A11 已升 PASS；B6 于 §31 升 PASS；但 F5 旧消费方版本过渡、C8 路径逐节点部分授权、D4 生产出网/真实 provider 等仍未通过，按“所有 P0/P1 通过”门槛不能判定通过。
 - 本结论**不是**对本轮修复的否定：本轮修复项均通过独立复核，未发现 mock、越权或数据不一致回归；不通过是因为“全链路验收”本身尚未达到交付门槛。
@@ -78,7 +78,7 @@ apiRunning      true
 | A6 同一 operationId 同一回执 | PASS | `ontology-kernel-service.test.ts:164-171` 回放返回相同 committed receipt；targeted pass |
 | A7 回滚仅限已发布 + 拒绝码 | PASS | `ontology-kernel-service.test.ts:160-161` 未发布→`MODEL_NOT_PUBLISHED`、缺失→`MODEL_NOT_FOUND`；`:164-171` 回滚指针 |
 | A8 版本历史/比较 + 不可变 | PASS | §21 独立探针：7 个版本，base `22` rev23 → target `auto-23` rev27，18 项差异，`mutatingButtons=0`、readonly；14/14 前端测试；只读、只比较 typed core（sections 不在范围） |
-| A9 身份/来源绑定可追溯 | PARTIAL | `addendum-03-55/object-facts.json` + `probe-round2.json`：135 个对象 source 含 datasetId/assetId/row/inputDigest/mappingRunId/planDigest，可追 source+run；`semantic-data.ts:2-5` source 契约无 batch 字段，batch 未证明 |
+| A9 身份/来源绑定可追溯 | PASS | §34：运行态 5/5 对象 `source.batchId=55fab8ca…`，`mappingRunId=669e7554…`、`planDigest/inputDigest` 一致；旧对象由三字段确定性派生，新批次写入 `source.batchId` 并在 `source-import.ts` 校验；独立 harness 读回 `b×32`、错批 `INVALID_SOURCE`；`data-mapping-kernel.test.ts` 3/3。 |
 | A10 影响分析覆盖下游消费方 | PASS | §22：1 MiB 上限后 22/23.1/23.2/auto-23/snapshot-4/snapshot-5 影响摘要全部 200；asset+model 两级 data-service consumers 命中（asset `8eb38e70…`、semantic `260b15d9…`）；UI `snapshot-5` 摘要正常，`ADDITIVE_TRUNCATED` 诚实截断 |
 | A11 字段级掩码/对象级授权 | PASS | §32：字段掩码直调 API PASS；对象级 grant 独立运行态 A 200 / B 403 / 不存在对象 403 同文案（sameDenial=true），role 仅 `ontology:read + object:<A>:read`；`platform-authority.ts` 对象分支不回退 centre，hiddenFields/scope 仍校验；单测 15/15、platform-service 10/10、typecheck 0、gate 27/27 |
 
@@ -312,7 +312,7 @@ gh issue list --state all
 ## 8. 结论与门槛判断
 
 - **本轮修复复核：通过。** `#43/#48/#49/#52/#58/#59` 与 DSH 0.2.3 迁移均有代码、测试、运行态/构建态证据，未发现回归、mock、越权或数据不一致。
-- **A–G 全链路验收：不通过。** **46 PASS / 7 PARTIAL / 0 BLOCKED / 0 FAIL**；无 blocking finding；A3/A8/A10/B2/C4/E4、C8（§33）、A1/F1、G7、G6、C1/C2/C3/C4/C10/F6、B6、A11 均已独立复签 PASS；F3/C7、C6、C5、D4a 已分别独立复签；剩余 PARTIAL 为 A9/D1/D2/D3/D4/F4/F5；总体验收仍不通过。
+- **A–G 全链路验收：不通过。** **47 PASS / 6 PARTIAL / 0 BLOCKED / 0 FAIL**；无 blocking finding；A3/A8/A10/B2/C4/E4、C8（§33）、A9（§34）、A1/F1、G7、G6、C1/C2/C3/C4/C10/F6、B6、A11 均已独立复签 PASS；F3/C7、C6、C5、D4a 已分别独立复签；剩余 PARTIAL 为 D1/D2/D3/D4/F4/F5；总体验收仍不通过。
 - **是否满足“有条件通过”：否。** 当前无 blocking finding，但 F5、C8、D4 等核心项仍为 PARTIAL，不是“仅外部 Billing/已登记低风险 P2”的唯一残留，不能按低风险 P2 处理。
 - **建议：** 不要把 D4a 本地 PASS 写成 D4 生产就绪；下轮优先补 F5 旧消费方版本过渡、C8 shared object grant 路径逐节点、D4 生产出网/真实 provider；A11 与 C 组、B6、A1/A3/A8/A10/B2/C4/E4/G6/G7 已关闭，可作为 PR #76 更新依据。
 
@@ -361,6 +361,7 @@ gh issue list --state all
 - C8 对象/路径拒绝：`c8-object-denial/result.json`、`logs/c8-object-denial-independent-r2.log`、`addendum-14-c8-field-mask/section-24.md`
 - 对象级授权复核：`addendum-21-object-grant/report.md`、`addendum-21-object-grant/section-32.md`、`c8-object-grant/result-independent.json`、`c8-object-grant/independent.log`、`c8-object-grant/path-neo4j-independent.log`、`tools/probe-c8-object-grant.mjs`；§32
 - C8 路径逐节点复核：`addendum-22-c8-object-grant/report.md`、`addendum-22-c8-object-grant/section-33.md`、`c8-object-grant/path-shared-grant-independent.log`、`tools/probe-c8-object-grant.mjs`；§33。
+- A9 批次追溯复核：`addendum-23-a9-batch/report.md`、`addendum-23-a9-batch/section-34.md`、`a9-batch/result.json`、`a9-batch/verify-batch-persist.log`；§34。
 ## 10. Addendum 2026-11-26T03:10+08:00 — 已发布演示数据服务独立复核
 
 触发：lead 在验收环境中补充了一个已发布演示数据服务（非产品代码修改），要求独立复核 C7/C8/F3、判断 ACC-001 是否可降级，并补测“未批准 consumer 必须 403”。本节为追加证据，**不改变 §8 的总体验收结论**。
@@ -1238,5 +1239,16 @@ D4 还要求“出网策略受控”。本次只验证了应用层目的地策�
 - **判定**：
   - C8：**PASS**。字段掩码（未批准 403、7 列省略 name、非输出列 422，§24）、对象级 allow/deny（A 200 / B 与不存在对象 403 同文案，§32）、路径逐节点授权（5/5，真实图 + shared authorizer）均已独立复现。
   - ACC-043（paths 预检未传 resourceId）**关闭 PASS**；ACC-037（C8 仍缺 shared grant 路径）**关闭 PASS**。
-  - 统计：**46 PASS / 7 PARTIAL / 0 BLOCKED / 0 FAIL**；剩余 PARTIAL：A9、D1、D2、D3、D4、F4、F5；无 blocking finding；总体仍 **不通过**（核心项未全部 PASS）。
+  - 统计（§33 时点）：**46 PASS / 7 PARTIAL / 0 BLOCKED / 0 FAIL**；剩余 PARTIAL：A9、D1、D2、D3、D4、F4、F5。A9 已于 §34 升 PASS，最新统计见 §34。
 - **边界**：运行态 `relationCount=0`，真实图路径证据来自测试专用 Neo4j 图（共享 `platformAuthorizer`），不是 3103/3104 生产请求；该测试恰好覆盖 shared grant + 部分节点可读场景。生产身份/会话层与运行态图数据仍无关系路径样本，记 P3 证据边界，不否定 C8 PASS。
+
+
+## §34 Addendum 2026-11-26T12:52+08:00 — A9 来源/批次/运行追溯升 PASS
+
+- **触发**：提交 `2e72fad0 feat(data): expose stable batch identity on materialized objects`；`currentRevision=runningRevision=2e72fad0`，3103/3104 healthy。
+- **运行态**：独立重跑 `tools/probe-a9-batch.mjs`（2026-11-26T04:47:29Z）→ 200，5/5 对象 `source.batchId=55fab8ca9001f0e249ef253602c0aba4`，同时 `mappingRunId=669e7554…`、`planDigest=771616c8…`、`inputDigest=e8563519…` 一致。
+- **实现**：`validation.ts` 的 `sourceBatchId` 由 `mappingRunId+planDigest+inputDigest` 确定性派生 32 位；`data-mapping/service.ts` 对新批次写入 `source.batchId`；`source-import.ts` 校验显式批次内每个对象 `batchId` 一致，否则 `INVALID_SOURCE`；`service.ts` 对旧对象读取时按同一公式派生，不改写历史对象。
+- **新批次持久化独立验证**：`a9-batch/verify-batch-persist.ts`（EXIT 0）显式 batch `b×32` → committed，落库对象读回 `source.batchId=b×32`；错批 `c×32` → `INVALID_SOURCE` 且未落库。`data-mapping-kernel.test.ts` 独立重跑 **3/3 pass**。
+- **判定**：**A9 PASS**。旧对象派生稳定（依赖三个已持久化字段），新批次持久化有代码 + harness + 单测；ACC-005 关闭 PASS。ACC-003 仍 PARTIAL，缺口仅“多类型/关系覆盖”，批次已闭环。
+- **统计**：**47 PASS / 6 PARTIAL / 0 BLOCKED / 0 FAIL**；剩余 PARTIAL：D1、D2、D3、D4、F4、F5；无 blocking finding；总体仍 **不通过**。
+- **边界**：135 个旧对象未重新物化，`batchId` 是读取层派生而非历史存储；A9 只要求 source/batch/run 可追溯，多类型/关系覆盖仍属 ACC-003/F2。

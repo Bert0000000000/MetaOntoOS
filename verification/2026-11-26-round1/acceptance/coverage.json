@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-11-26T04:29:48.926Z",
-  "commit": "98f4d48f4077cadfee7ca5ccb331e2571de0addd",
-  "runtimeRevision": "98f4d48f4077cadfee7ca5ccb331e2571de0addd",
+  "generatedAt": "2026-11-26T04:49:33.993Z",
+  "commit": "2e72fad093cf765c2546a0afbc98b437e5f9dcaa",
+  "runtimeRevision": "2e72fad093cf765c2546a0afbc98b437e5f9dcaa",
   "criteria": "verification/2026-11-26-round1/ledger/acceptance-criteria.md (snapshot: criteria-snapshot.md)",
-  "note": "B6 于 §31 独立复核 PASS：显式 dsh-rollback v28 恢复 v26 内容，previous=v27，runtime applied v28，新会话读回 v28，二次回滚 v29，cleanup v30 matchesInitial=true；统计 44/9/0/0，无 blocking。",
+  "note": "A9 于 §34 独立复核 PASS：旧对象按 mappingRunId/planDigest/inputDigest 派生稳定 batchId，新批次显式写入并在 source-import 校验一致；统计 47/6/0/0，无 blocking；剩余 D1/D2/D3/D4/F4/F5。",
   "summary": {
     "total": 53,
-    "pass": 46,
-    "partial": 7,
+    "pass": 47,
+    "partial": 6,
     "blocked": 0,
     "fail": 0
   },
@@ -91,11 +91,12 @@
     {
       "id": "A9",
       "title": "身份/来源绑定可按 source/batch/run 追溯",
-      "status": "PARTIAL",
+      "status": "PASS",
       "evidence": [
-        "acceptance/addendum-03-55/object-facts.json + probe-round2.json：local-ontology@23.1 对象 total=135，均 object-poc-material；首条 source 含 datasetId/assetId/row/inputDigest/mappingRunId/planDigest",
-        "mapping run 669e7554… committed：summary totalRows=135 validRows=135 createCount=135 issueCount=0；对象 source.mappingRunId 指向该 run",
-        "frontend/packages/workbench/src/contracts/semantic-data.ts:2-5：source 契约无 batch 字段；只有 row、inputDigest、mappingRunId、planDigest → source/run 可追溯，batch 未证明"
+        "§34 独立重跑 tools/probe-a9-batch.mjs（2026-11-26T04:47:29Z）：5/5 对象 source.batchId=55fab8ca9001f0e249ef253602c0aba4，mappingRunId=669e7554…、planDigest=771616c8…、inputDigest=e8563519… 一致。",
+        "产品实现：validation.ts sourceBatchId 由 mappingRunId+planDigest+inputDigest 派生 32 位；data-mapping/service.ts 新批次写入 source.batchId；source-import.ts 校验显式批次内每个对象 batchId 一致，否则 INVALID_SOURCE；service.ts 对旧对象按同公式派生，不改写历史。",
+        "新批次持久化独立 harness a9-batch/verify-batch-persist.ts：EXIT 0，显式 b×32 → committed，落库对象读回 source.batchId=b×32、mappingRunId=batch-run；错批 c×32 → INVALID_SOURCE 且未落库。日志 verify-batch-persist.log。",
+        "data-mapping-kernel.test.ts 独立重跑 3/3 pass（旧对象派生 32 位 batchId、显式 batch 提交、错批拒绝）。"
       ]
     },
     {
@@ -529,9 +530,9 @@
       ]
     }
   ],
-  "headRevision": "98f4d48f4077cadfee7ca5ccb331e2571de0addd",
-  "updatedAt": "2026-11-26T04:29:48.926Z",
-  "runtime": "98324c5d",
+  "headRevision": "2e72fad093cf765c2546a0afbc98b437e5f9dcaa",
+  "updatedAt": "2026-11-26T04:51:35.202Z",
+  "runtime": "2e72fad093cf765c2546a0afbc98b437e5f9dcaa",
   "notes": "A1/F1 于 §25、G7 于 §27、G6 于 §28、C 组于 §30、B6 于 §31 升 PASS；C8 整体与 F5 仍 PARTIAL；剩余 PARTIAL 为 A9/A11/C8/D1/D2/D3/D4/F4/F5。",
   "productCommit": "6396a0edadb30eccdce61bbca55d6e8726b322d7"
 }

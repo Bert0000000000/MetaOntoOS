@@ -1,32 +1,31 @@
 # Round State — MetaOntoOS 全链路审核
 
-更新：2026-11-26 12:35（北京时间）
+更新：2026-11-26 13:00（北京时间）
 分支：`audit/round1-2026-11-26`
 基线：`fe794d58`
-当前产品 HEAD：`98f4d48f`（验收文档提交 `20d63e17`）
-运行态：3103/3104 运行 `98f4d48f`，healthy
+当前产品 HEAD：`2e72fad0`（验收文档提交随后）
+运行态：3103/3104 运行 `2e72fad0`，healthy
 
 ## 结论
 
 - 四中心（本体、数据、DSH、共享配置）已完成交叉审核与多轮产品验收。
-- 53 项验收：**46 PASS / 7 PARTIAL / 0 BLOCKED / 0 FAIL**。
-- 无 blocking finding，但仍有 7 项设计能力 PARTIAL，不满足“所有 P0/P1 通过”，因此 PR #76 保持 Draft，不合并 main。
+- 53 项验收：**47 PASS / 6 PARTIAL / 0 BLOCKED / 0 FAIL**。
+- 无 blocking finding，但仍有 6 项设计能力 PARTIAL，不满足“所有 P0/P1 通过”，因此 PR #76 保持 Draft，不合并 main。
 - CI 仍因 GitHub Billing/spending limit 在 0 steps 失败，属外部阻塞；未伪造绿。
 
 ## 已独立复签 PASS（摘要）
 
-- 本体：A1 读回、A3 重复发布幂等、A8 只读版本对比、A10 影响分析（含数据服务消费者）、A11 对象级授权、F1 建模、F2 事实物化、F5 部分（数据服务 source/pagination）。
+- 本体：A1 读回、A3 重复发布幂等、A8 只读版本对比、A9 批次追溯、A10 影响分析（含数据服务消费者）、A11 对象级授权、F1 建模、F2 事实物化、F5 部分（数据服务 source/pagination）。
 - 数据：C1 登记/检查、C2 计划冲突、C3 运行/取消/恢复、C4 运行证据（批次/耗时/来源快照/不完整标记）、C5 质量规则与字段定位、C6 运算可复现、C7 分页、C10 来源溯源、C8 字段掩码与对象/路径授权。
 - 应用：ACC-002 环境纵切（非 authoring，PARTIAL 边界保留）。
 - AI：D3 读取/越权防护、D4a 本地故障注入与密钥不回显。
 - DSH/配置：B2 共享历史 before/after、B6 DSH 配置回滚、E4 bridge IPv4 healthcheck、G6 仓库卫生、G7 GitHub issue 映射。
 - 数据服务：F3 语义数据服务（`local-ontology@23.1` / `object-poc-material`）2 行、分页 135 行/68 页不重不漏；缺失模型 404、数字版本/未知列/`limit` 混用/越界 422。
 
-## 剩余 7 项 PARTIAL
+## 剩余 6 项 PARTIAL
 
 | 项 | 缺口 |
 | --- | --- |
-| A9 | 对象来源缺 batchId；135 个物化对象仅单一类型，无多来源/多类型运行态 |
 | D1 | 应用/流程/表单/任务 authoring 端点缺失，只有 capability/proposal/confirm/execute |
 | D2 | 应用执行只有单 provider，无失败补偿路径 |
 | D3 | 知识接入仍允许 manual/file/http 直接 ingest，未强制经数据中心 |

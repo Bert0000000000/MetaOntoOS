@@ -2,7 +2,7 @@
 
 ## 结论
 
-本轮完成了四中心交叉审核、33 个 GitHub issue 登记、P0/P1 缺陷修复与独立产品验收。Round 2–6 追加复核后，**独立验收结论仍为“不通过”**（53 项：46 PASS / 7 PARTIAL / 0 BLOCKED / 0 FAIL），因此本 PR 保持 Draft，**不满足合并 main 的条件**。F2、ACC-004、F3 语义数据服务与分页契约、C1–C6/C10、A1/A3/A8/A10、A11/C8 对象级权限、B2/B6、E4、G6/G7 等已独立复签 PASS；当前无 blocking finding，但 D4 生产出网/真实外部 provider、应用 authoring、AI 员工版本绑定、知识接入等 7 项 PARTIAL 未满足“所有 P0/P1 通过”。
+本轮完成了四中心交叉审核、33 个 GitHub issue 登记、P0/P1 缺陷修复与独立产品验收。Round 2–6 追加复核后，**独立验收结论仍为“不通过”**（53 项：47 PASS / 6 PARTIAL / 0 BLOCKED / 0 FAIL），因此本 PR 保持 Draft，**不满足合并 main 的条件**。F2、ACC-004、F3 语义数据服务与分页契约、A9 批次追溯、C1–C6/C10、A1/A3/A8/A10、A11/C8 对象级权限、B2/B6、E4、G6/G7 等已独立复签 PASS；当前无 blocking finding，但 D4 生产出网/真实外部 provider、应用 authoring、AI 员工版本绑定、知识接入等 6 项 PARTIAL 未满足“所有 P0/P1 通过”。
 
 ## 审核与登记
 
@@ -30,7 +30,7 @@
 
 ## 仍不满足合并门槛
 
-- **剩余 7 项 PARTIAL（均非阻断）**：A9（batch/多类型）、D1（应用 authoring）、D2（失败补偿）、D3（知识接入强制经数据中心）、D4（生产出网/真实 provider）、F4（AI 员工本体版本绑定）、F5（旧消费方过渡）。
+- **剩余 6 项 PARTIAL（均非阻断）**：D1（应用 authoring）、D2（失败补偿）、D3（知识接入强制经数据中心）、D4（生产出网/真实 provider）、F4（AI 员工本体版本绑定）、F5（旧消费方过渡）。
 - **B6（DSH 配置回滚）已独立 PASS**：`dsh-rollback` 以新版本恢复上一生效内容，旧版本指针保留；运行态 v25→v26/v27 发布→回滚 v28 恢复 v26→二次回滚 v29→cleanup v30，runtime appliedVersion 与新会话读回一致，`matchesInitial=true`。证据 `acceptance/addendum-20-b6-rollback/`。
 - **D4a（AI 异常/密钥/本地目的地）已 PASS**：隔离子进程 provider 验证 429/503/超时/未批准 origin 的明确错误码、密钥不回显、provider 只收到批准调用；但生产安全组/防火墙/代理与真实外部 provider 未验证（ACC-032 P2），D4 整体不能写生产就绪。
 - **C5（质量规则字段定位）已独立 PASS**：dataset `d73f0ef9…` 配置 `missing(/note)`、`range(/amount,0..100)`，quality-check 2 条 issue 定位 `row:2,/note`、`row:3,/amount`，不回显原值；证据 `acceptance/addendum-09-c5-quality/`。本机 test origin 为临时批准并已恢复，不代表生产出网能力（ACC-031 P3）。
@@ -40,10 +40,10 @@
 - **ACC-001 / F3 / C7**：已独立复签 PASS 并关闭。语义服务 `32ce328b…`（`local-ontology@23.1`/`object-poc-material`）2 行；分页 135 行/68 页不重不漏；pageSize 超限/越界/`limit` 混用 422。证据 `acceptance/addendum-07-f3-pagination/`；GitHub #77 关闭。
 - **外部阻塞**：私有仓库 GitHub Actions 因 Billing/spending limit 全部 job 启动前失败；不能伪造远程绿。
 
-已降级的证据：F2 单类型链路（asset 135 行 → mapping run `669e7554...` committed → `/semantic-data-api/objects` total=135）PASS；ACC-003 降为 PARTIAL；A9 仍 PARTIAL（无 batch 字段、仅单类型）；bound-object published 快照缺 binding 单列 ACC-026 P2；`release-snapshot.json` 为首次 seed 过期证据，单列 ACC-027 P2；语义服务 >1000 对象且带 filter 时 total 可能低估，单列 ACC-029 P2。
+已降级的证据：F2 单类型链路（asset 135 行 → mapping run `669e7554...` committed → `/semantic-data-api/objects` total=135）PASS；ACC-003 降为 PARTIAL；A9 已 PASS（物化对象 source 含稳定 `batchId`，旧对象读取时按 mappingRunId/planDigest/inputDigest 派生；多类型/关系覆盖仍归 ACC-003）；bound-object published 快照缺 binding 单列 ACC-026 P2；`release-snapshot.json` 为首次 seed 过期证据，单列 ACC-027 P2；语义服务 >1000 对象且带 filter 时 total 可能低估，单列 ACC-029 P2。
 
 ## 合并策略
 
-请勿在本 PR 通过独立验收前合并。下一轮应优先实现应用 authoring（D1/D2）、知识接入强制经数据中心（D3）、AI 员工本体版本绑定（F4）、旧消费方过渡（F5），并补 A9 的批次/多类型运行态证据与 D4 的真实外部 provider/生产出网证据；由独立产品代理复验后再决定是否合并。
+请勿在本 PR 通过独立验收前合并。下一轮应优先实现应用 authoring（D1/D2）、知识接入强制经数据中心（D3）、AI 员工本体版本绑定（F4）、旧消费方过渡（F5），并补 D4 的真实外部 provider/生产出网证据；由独立产品代理复验后再决定是否合并。
 
 [![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)

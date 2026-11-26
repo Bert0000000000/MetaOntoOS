@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-11-26T04:29:48.928Z",
-  "commit": "98f4d48f4077cadfee7ca5ccb331e2571de0addd",
-  "runtimeRevision": "98f4d48f4077cadfee7ca5ccb331e2571de0addd",
+  "generatedAt": "2026-11-26T04:49:33.995Z",
+  "commit": "2e72fad093cf765c2546a0afbc98b437e5f9dcaa",
+  "runtimeRevision": "2e72fad093cf765c2546a0afbc98b437e5f9dcaa",
   "findings": [
     {
       "id": "ACC-001",
@@ -51,13 +51,13 @@
     },
     {
       "id": "ACC-003",
-      "title": "事实已物化单类型（F2 PASS），多类型/关系/批次追溯未闭环",
+      "title": "事实已物化单类型（F2 PASS）；多类型/关系覆盖未闭环（批次追溯已由 A9 关闭）",
       "severity": "P1",
       "blocking": false,
       "evidence": [
-        "acceptance/addendum-03-55/object-facts.json + probe-round2.json：mapping run 669e7554… committed receipt materializeObjects；summary totalRows/validRows/createCount=135 issueCount=0；objects?modelId=local-ontology&version=23.1 → 200 total=135",
-        "来源 asset eab6c3…t.54mp5paZ（物料，135 行 14 列，sourceName 副本应用本体-生产齐套-poc适用(公开)(1).xlsx）与 mapping plan model v23.1 digest ab894eb3… fields=14 一致",
-        "范围仅 object-poc-material 单类型；relations total=0；其他 33 类型无实例；source 契约无 batch 字段（A9 PARTIAL）"
+        "F2：asset 135 行 → mapping run 669e7554 committed 135/135 → objects total=135（均 object-poc-material）。",
+        "A9 §34：5/5 对象 batchId 派生一致，新批次持久化；批次缺口关闭。",
+        "剩余：其他 33 类型 0 对象、relations=0，多类型/关系映射未验证。"
       ],
       "expected": "来源登记→映射→同步后，F1 发布版本下可见可查询的对象/关系实例及来源证据。",
       "actual": "F2 单类型链路闭环：登记 asset 135 行→mapping 计划 v23.1 14 字段→committed 物化 135→对象查询可读；多类型、关系、批次追溯仍缺。",
@@ -98,12 +98,13 @@
     },
     {
       "id": "ACC-005",
-      "title": "对象级来源/批次/运行追溯未验证（A9 BLOCKED）",
+      "title": "A9 已闭环：旧对象稳定派生 batchId，新批次持久化并校验",
       "severity": "P2",
       "blocking": false,
       "evidence": [
-        "v1-semantic-config/report.md A7：catalog 有 model/digest/dataRevision/authRevision，但 per-object source/batch 未验证",
-        "objects total=0（v2 D1/D2）"
+        "§34 运行态 probe-a9-batch.mjs：5/5 对象 batchId=55fab8ca…，mappingRunId=669e7554…，planDigest/inputDigest 一致。",
+        "独立 harness verify-batch-persist.ts：显式 batch 持久化读回 b×32；错批 INVALID_SOURCE 且未落库。",
+        "data-mapping-kernel.test.ts 3/3 pass；data-mapping/service.ts 写入 batchId，source-import.ts 校验一致。"
       ],
       "expected": "每个对象实例可按 source/batch/run 追溯并展示来源证据。",
       "actual": "无对象实例，来源绑定页签未做运行态写入；A9 无法验证。",
@@ -112,7 +113,9 @@
         "backend/src/data-mapping",
         "backend/src/ontology-kernel"
       ],
-      "blocking_reason": "依赖 ACC-003 事实物化；当前不单独构成代码阻断。"
+      "blocking_reason": "",
+      "status": "PASS",
+      "resolution": "2e72fad0 增加 source.batchId；旧对象由 mappingRunId/planDigest/inputDigest 稳定派生，新批次写入并校验；运行态 5/5、独立 harness、3/3 单测通过。"
     },
     {
       "id": "ACC-006",
