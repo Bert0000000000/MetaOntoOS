@@ -228,7 +228,7 @@ export function RecognitionToolPanel({service,kernel,taskId,onClose}:{service?:R
    setTasks([]);setListError(message);if(!activeId)setLoading(false);
   });
   if(!activeId){setTask(null);return()=>abort.abort();}
-  service.get(activeId,abort.signal).then(value=>{if(!abort.signal.aborted){setTask(value);setLoading(false);}},cause=>{if(!abort.signal.aborted){setTask(null);setLoading(false);setError(cause instanceof Error?cause.message:'识别任务读取失败，请重试。');}});
+  service.get(activeId,abort.signal).then(value=>{if(!abort.signal.aborted){setTask(value);setLoading(false);setUploadNotice('');}},cause=>{if(!abort.signal.aborted){setTask(null);setLoading(false);setError(cause instanceof Error?cause.message:'识别任务读取失败，请重试。');}});
   return()=>abort.abort();
  },[service,activeId,attempt]);
  /** Adoption targets the current active published model revision; the server owns the actual write. */
