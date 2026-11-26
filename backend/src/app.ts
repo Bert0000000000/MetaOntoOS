@@ -79,9 +79,14 @@ class SchedulerShutdown implements OnApplicationShutdown {
 /** PostgreSQL query cancellation or lock timeout: a retryable dependency state, not a persistence defect. */
 const DATABASE_BUSY_CODES=new Set(['57014','55P03']);
 function databaseBusy(error:unknown):boolean {
-  if(error instanceof DomainError||error instanceof HttpException)return false;
-  const code=error&&typeof error==='object'?(error as {code?:unknown}).code:undefined;
-  return typeof code==='string'&&DATABASE_BUSY_CODES.has(code);
+  let current:unknown=error;
+  for(let depth=0;depth<4&&current!==null&&current!==undefined;depth++){
+    if(current instanceof DomainError||current instanceof HttpException)return false;
+    const code=(current as {code?:unknown}).code;
+    if(typeof code==='string'&&DATABASE_BUSY_CODES.has(code))return true;
+    current=(current as {cause?:unknown}).cause;
+  }
+  return false;
 }
 export function apiErrorStatus(error:unknown):number {
   if(error instanceof DomainError)return error.status;
@@ -89,12 +94,18 @@ export function apiErrorStatus(error:unknown):number {
   return databaseBusy(error)?503:500;
 }
 /** Bounded, credential-free cause for the server log; request bodies, headers and cookies never enter it. */
-export function apiErrorCause(error:unknown):{name:string;code:string|null;message:string}|null {
+export function apiErrorCause(error:unknown):{name:string;code:string|null;message:string;cause?:unknown[]}|null {
   if(error===null||error===undefined)return null;
-  const name=typeof (error as {name?:unknown}).name==='string'?(error as {name:string}).name:'Error';
-  const code=typeof (error as {code?:unknown}).code==='string'?(error as {code:string}).code:null;
-  const message=typeof (error as {message?:unknown}).message==='string'?(error as {message:string}).message.slice(0,300):'';
-  return {name,code,message};
+  const chain:Array<{name:string;code:string|null;message:string}>=[];
+  let current:unknown=error;
+  for(let depth=0;depth<4&&current!==null&&current!==undefined;depth++){
+    const name=typeof (current as {name?:unknown}).name==='string'?(current as {name:string}).name:'Error';
+    const code=typeof (current as {code?:unknown}).code==='string'?(current as {code:string}).code:null;
+    const message=typeof (current as {message?:unknown}).message==='string'?(current as {message:string}).message.slice(0,300):'';
+    chain.push({name,code,message});
+    current=(current as {cause?:unknown}).cause;
+  }
+  return chain.length===1?chain[0]!:({...chain[0]!,cause:chain.slice(1)});
 }
 @Catch()
 class ApiErrors implements ExceptionFilter {
