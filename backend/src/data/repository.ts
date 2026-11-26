@@ -133,7 +133,7 @@ export class DataRepository implements Omit<DataService,'register'> {
   private async transaction<T>(run:(tx:OntologyTransaction,state:SharedState,access:AccessDecision)=>Promise<T>,action:'read'|'write'='read',boundedResult=true,isolation:'repeatable read'|'read committed'='repeatable read'):Promise<T>{
     try{return await this.db.transaction(async tx=>{
       await tx.execute(sql`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true),set_config('statement_timeout','15000',true)`);
-      const [row]=records<{state:SharedState}>(await tx.execute(sql`select state from metaontoos_shared.workspaces where id=${this.config.workspaceId} for share`));
+      const [row]=records<{state:SharedState}>(await tx.execute(sql`select state from metaontoos_shared.workspaces where id=${this.config.workspaceId} for key share`));
       if(!row)throw new DomainError('共享授权尚未初始化。',503,'AUTHORIZATION_UNAVAILABLE');
       const state=normalizeSharedState(row.state);let assertUnexpired:(()=>void)|undefined;
       if(this.config.auth){if(!this.session?.sessionId)throw new DomainError('请登录后访问工作区。',401,'UNAUTHORIZED');assertUnexpired=await assertPersistedCurrentSession(tx,state,this.config.workspaceId,this.session,{id:this.session.sessionId});}

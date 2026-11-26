@@ -1,0 +1,17 @@
+{
+  "workspaceId": "local-ontology",
+  "operatorId": "local-operator",
+  "at": "2026-11-26T14:47:58.923Z",
+  "checks": {
+    "visibleRows": 1,
+    "shareBlocked": true,
+    "shareError": {
+      "code": "57014",
+      "message": "canceling statement due to statement timeout"
+    },
+    "shareLatencyMs": 2002,
+    "keyShareSucceeded": true,
+    "keyShareLatencyMs": 25
+  },
+  "verdict": true
+}

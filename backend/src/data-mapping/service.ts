@@ -127,7 +127,7 @@ export class DataMappingService {
 
 async function assertAssetAccess(lease:AuthorizationLease,config:RuntimeConfig){
  try{
-  const [shared]=await leaseTx(lease).execute(sql`select state from metaontoos_shared.workspaces where id=${lease.workspaceId} for share`) as unknown as {state:any}[];
+  const [shared]=await leaseTx(lease).execute(sql`select state from metaontoos_shared.workspaces where id=${lease.workspaceId} for key share`) as unknown as {state:any}[];
   if(!shared)fail('AUTHORIZATION_UNAVAILABLE');const access=dataPermission(shared.state,{...config,principalId:lease.principalId},'read');
   if(access.hiddenFields.length)fail('FORBIDDEN');
  }catch(error){if(error instanceof KernelError)throw error;fail('FORBIDDEN');}
@@ -135,7 +135,7 @@ async function assertAssetAccess(lease:AuthorizationLease,config:RuntimeConfig){
 /** File assets are offered only with complete data read scope; hidden fields are never materialized. */
 async function assetSources(lease:AuthorizationLease,config:RuntimeConfig):Promise<MappingContext['sources']>{
  try{
-  const [shared]=await leaseTx(lease).execute(sql`select state from metaontoos_shared.workspaces where id=${lease.workspaceId} for share`) as unknown as {state:any}[];
+  const [shared]=await leaseTx(lease).execute(sql`select state from metaontoos_shared.workspaces where id=${lease.workspaceId} for key share`) as unknown as {state:any}[];
   if(!shared)return[];const access=dataPermission(shared.state,{...config,principalId:lease.principalId},'read');
   if(access.hiddenFields.length)return[];
  }catch{return[];}

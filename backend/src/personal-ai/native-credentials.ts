@@ -52,7 +52,7 @@ export class NativeCredentialRepository{
    await tx`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true),set_config('metaontoos.account_id',${actor.id},true)`;
    // Same lock order as IdentityService: workspace, then session. Logout, disabling and policy changes
    // serialize with the entire credential operation rather than racing an earlier guard check.
-   const shared=await tx`select state from metaontoos_shared.workspaces where id=${this.config.workspaceId} for share`;
+   const shared=await tx`select state from metaontoos_shared.workspaces where id=${this.config.workspaceId} for key share`;
    const bindings=await tx`select a.principal_id,a.email,s.created_at,s.expires_at,s.revoked_at from metaontoos_identity.accounts a join metaontoos_identity.sessions s on s.workspace_id=a.workspace_id and s.account_id=a.id where a.workspace_id=${this.config.workspaceId} and a.id=${actor.id} and s.id=${sessionId} for share of s`;
    const state=shared[0]?.state as SharedState|undefined,binding=bindings[0];
    if(!state||!binding||binding.revoked_at||binding.principal_id!==actor.principalId||binding.email!==actor.email||new Date(binding.created_at).toISOString()!==actor.createdAt||new Date(binding.expires_at).getTime()<=Date.now()||!Number.isFinite(Date.parse(actor.expiresAt))||Date.parse(actor.expiresAt)<=Date.now())throw unauthorized();

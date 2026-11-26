@@ -126,7 +126,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   // The recognition write path cannot work without a store: build it from configuration unless a caller injected one.
   const objectStore=options.objectStore??(config.objectStorage?createObjectStore(config.objectStorage):undefined);
   const repo=new OntologyRepository(config,async(tx,action,scope)=>{
-    const rows=await tx.execute(sql`select state from metaontoos_shared.workspaces where id=${config.workspaceId} for share`) as unknown as {state:SharedState}[];
+    const rows=await tx.execute(sql`select state from metaontoos_shared.workspaces where id=${config.workspaceId} for key share`) as unknown as {state:SharedState}[];
     if(!rows[0])throw new DomainError('共享授权尚未初始化。',503,'AUTHORIZATION_UNAVAILABLE');
     assertActorSession(rows[0].state,scope);
     assertSharedAccess(rows[0].state,scope.principalId??scope.operatorId,'ontology',action);

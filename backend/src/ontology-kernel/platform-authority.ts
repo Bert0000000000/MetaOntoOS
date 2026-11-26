@@ -52,7 +52,10 @@ export class PlatformAuthority {
   const evidence=copySessionEvidence(identity);
   return withAuthorizationLease<T,AuthorizationLease>(callback=>this.db.transaction(async tx=>{
    await tx.execute(sql`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true),set_config('statement_timeout','15000',true)`);
-   const rows=await tx.execute(sql`select state from metaontoos_shared.workspaces where id=${this.config.workspaceId} for share`) as unknown as Array<{state:SharedState}>;
+   // Authorization only needs a stable snapshot, not a row-level write barrier.
+   // `FOR KEY SHARE` coexists with the shared writer's `FOR NO KEY UPDATE`, so long
+   // tool calls cannot block configuration saves (and vice versa) until the 15s timeout.
+   const rows=await tx.execute(sql`select state from metaontoos_shared.workspaces where id=${this.config.workspaceId} for key share`) as unknown as Array<{state:SharedState}>;
    if(!rows[0])throw new DomainError('共享授权尚未初始化。',503,'AUTHORIZATION_UNAVAILABLE');
    const state=normalizeSharedState(rows[0].state);
    const assertUnexpired=await assertPersistedCurrentSession(tx,state,this.config.workspaceId,evidence,{id:evidence.sessionId!});

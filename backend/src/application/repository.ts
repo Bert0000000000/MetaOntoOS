@@ -33,7 +33,7 @@ export class ApplicationRepository {
   if(!actor?.identity?.sessionId||!this.config.auth||!['human','agent'].includes(actor.invocation))reject('UNAUTHORIZED',401);
   return this.db.transaction(async tx=>{
    await tx.execute(sql`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true),set_config('statement_timeout','15000',true)`);
-   const [shared]=rows<{state:SharedState}>(await tx.execute(sql`select state from metaontoos_shared.workspaces where id=${this.config.workspaceId} for share`));
+   const [shared]=rows<{state:SharedState}>(await tx.execute(sql`select state from metaontoos_shared.workspaces where id=${this.config.workspaceId} for key share`));
    if(!shared)reject('AUTHORIZATION_UNAVAILABLE',503);
    const state=normalizeSharedState(shared!.state);
    const live=await assertPersistedCurrentSession(tx,state,this.config.workspaceId,actor.identity,{id:actor.identity.sessionId!});
@@ -124,7 +124,7 @@ export class ApplicationRepository {
   if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(id)||!actor.identity?.sessionId)return;
   await this.db.transaction(async tx=>{
    await tx.execute(sql`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true)`);
-   await tx.execute(sql`select id from metaontoos_shared.workspaces where id=${this.config.workspaceId} for share`);
+   await tx.execute(sql`select id from metaontoos_shared.workspaces where id=${this.config.workspaceId} for key share`);
    const [account]=rows<{id:string}>(await tx.execute(sql`select id from metaontoos_identity.accounts where workspace_id=${this.config.workspaceId} and id=${actor.identity.id} and principal_id=${actor.identity.principalId}`));
    if(!account)return;
    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${JSON.stringify(['application-key',this.config.workspaceId,actor.identity.id,request.idempotencyKey])},0))`);

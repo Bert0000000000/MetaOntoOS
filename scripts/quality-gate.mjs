@@ -21,7 +21,8 @@
  *   DA-03 幂等写入（on conflict + OPERATION_CONFLICT）
  *   DA-04 完整性错误码（DATA_RUN_UNAVAILABLE / DATA_INCOMPLETE）
  *   DA-05 通道 env fail-closed
- *   LINT-01..07 本轮审核缺陷的防复发锚点（KB 编码、缺失版本 404、安全头、编辑器返回、AI 员工白名单、数值 schema 版本、个人运行时健康检查）
+ *   LINT-01..08 本轮审核缺陷的防复发锚点（KB 编码、缺失版本 404、安全头、编辑器返回、AI 员工白名单、数值 schema 版本、个人运行时健康检查、包装数据库取消错误）
+ *   LOCK-01 共享 workspace 授权读必须使用 FOR KEY SHARE，写事务使用 NO KEY UPDATE
  *   REL-01 Conventional Commits
  *   REL-02 CI 门禁自检（ci.yml 结构、聚合 needs、§5 六命令；部署流程 ci_gate）
  *   REL-03 实现改动未伴随文档更新（警告级）
@@ -516,6 +517,21 @@ export const LINT_RULES = [
   {id: 'LINT-08', name: '包装后的数据库取消错误必须按可重试状态映射', file: 'backend/src/app.ts', anchors: ['DATABASE_BUSY_CODES', "current=(current as {cause?:unknown}).cause"]},
 ];
 
+function checkLOCK01() {
+  const files = walkFiles(REPO('backend/src')).filter((file) => file.endsWith('.ts'));
+  const bad = files.filter((file) => /metaontoos_shared\.workspaces[\s\S]{0,200}?for\s+share\b/.test(stripComments(readFileSync(file, 'utf8'))));
+  const writer = stripComments(readFileSync(REPO('backend/src/shared/repository.ts'), 'utf8'));
+  const hasWriterLock = writer.includes("for('no key update')");
+  return [{
+    id: 'LOCK-01',
+    name: '共享工作区授权读使用 FOR KEY SHARE',
+    status: bad.length || !hasWriterLock ? 'fail' : 'pass',
+    detail: bad.length
+      ? `仍有 FOR SHARE 授权读：${bad.map((file) => relative(REPO('.'), file)).join('、')}`
+      : hasWriterLock ? '授权读使用 FOR KEY SHARE，写事务使用 NO KEY UPDATE' : 'shared/repository.ts 写事务缺少 NO KEY UPDATE',
+  }];
+}
+
 function checkLINT(changed) {
   const results = [];
   for (const {id, name, file, anchors} of LINT_RULES) {
@@ -676,6 +692,7 @@ export function runChecks() {
     checkNET04(base, changed),
     checkNET05(base, changed),
     ...checkDA(base, changed),
+    ...checkLOCK01(),
     ...checkLINT(changed),
     checkREL01(base),
     checkREL02(),

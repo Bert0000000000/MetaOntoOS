@@ -137,11 +137,12 @@
 | 语义命令误拒数值 schema 版本 | R2-APP-01 | `LINT-06` | `execution`/`runtime` 的 `version: 1` 不得按公开 ID 校验 |
 | 个人运行时健康检查地址错误 | R6-DSH-01 | `LINT-07` | 容器只监听桥接 IPv4，HEALTHCHECK 必须探测同一非 internal 地址，不能固定 127.0.0.1 |
 | 包装后的数据库取消错误误报 500 | R6-CORE-01 | `LINT-08` | Drizzle 包装的 `57014`/`55P03` 必须沿 `cause` 链识别为可重试 503，不能只看外层错误 |
+| 共享工作区授权读锁阻塞写事务导致 503 | R6-CORE-02 | `LOCK-01` | 共享 workspace 授权读使用 `FOR KEY SHARE`，写事务使用 `FOR NO KEY UPDATE`，不得回退为 `FOR SHARE` |
 | 模型出站钉扎 + 策略接线 | B-NET-10 | 第二批 | `NET-01` 只检查出站原语位置；钉扎语义检查未实现，如实登记 |
 | 前端同源 | B-NET-11 | 第二批 | 白名单先行 |
 | ADR/契约登记 | C-C13 | 第二批 | — |
 
-**第一批（P0，已实现于 v1 gate）**：`MIG-01`、`MIG-02`、`MIG-03`、`NET-01`、`NET-02`、`NET-03`、`NET-04`、`NET-05`、`DA-01`、`DA-02`、`DA-03`、`DA-04`、`DA-05`、`LINT-01`、`LINT-02`、`LINT-03`、`LINT-04a`、`LINT-04b`、`LINT-05`、`LINT-06`、`LINT-07`、`LINT-08`、`REL-01`、`REL-02`、`REL-03`（警告，含 mock 关键词告警）。
+**第一批（P0，已实现于 v1 gate）**：`MIG-01`、`MIG-02`、`MIG-03`、`NET-01`、`NET-02`、`NET-03`、`NET-04`、`NET-05`、`DA-01`、`DA-02`、`DA-03`、`DA-04`、`DA-05`、`LINT-01`、`LINT-02`、`LINT-03`、`LINT-04a`、`LINT-04b`、`LINT-05`、`LINT-06`、`LINT-07`、`LINT-08`、`LOCK-01`、`REL-01`、`REL-02`、`REL-03`（警告，含 mock 关键词告警）。
 **第二批（P1，需先建豁免清单/治理）**：表-模块归属登记（R2/R3 豁免）、授权豁免清单、模型内容退役追踪、发件箱同事务、稳定 requestId、回执时序、前端同源白名单、ADR 登记、backfill 两阶段标记（C-C14）、宿主上游令牌与转发 URL 断言（C-C15）、前端契约检查（C-C4）、模型出站钉扎语义（B-NET-10）。
 
 ## 4. 上线前提与边界

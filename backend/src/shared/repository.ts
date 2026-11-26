@@ -25,7 +25,9 @@ export class SharedRepository {
       await tx.execute(sql`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true)`);
       const initial=initialSharedState(this.config.operatorId);
       const inserted=await tx.insert(schema.workspaces).values({id:this.config.workspaceId,operatorId:this.config.operatorId,revision:0,state:initial}).onConflictDoNothing().returning();
-      const [row]=await tx.select().from(schema.workspaces).where(eq(schema.workspaces.id,this.config.workspaceId)).for('update');
+      // The primary key is immutable; `NO KEY UPDATE` still serializes writers but no
+      // longer conflicts with `FOR KEY SHARE` readers used by authorization/tool paths.
+      const [row]=await tx.select().from(schema.workspaces).where(eq(schema.workspaces.id,this.config.workspaceId)).for('no key update');
       if(!row)throw new DomainError('当前身份无权访问共享工作区。',403,'FORBIDDEN');
       if(inserted.length)await tx.insert(schema.history).values({workspaceId:this.config.workspaceId,revision:0,at:initial.updatedAt,actorId:this.config.operatorId,action:'bootstrap',targetId:this.config.operatorId,snapshot:initial});
       const state=normalizeSharedState(row.state);

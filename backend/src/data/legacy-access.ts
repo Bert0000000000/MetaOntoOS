@@ -9,7 +9,7 @@ import {dataPermission} from './domain.ts';
  * Until they support a column projection, require complete data access rather than
  * returning values behind a partially authorized data page. */
 export async function requireFullDataAccess(tx:OntologyTransaction,config:RuntimeConfig,action:'read'|'write'='read'):Promise<void>{
-  const [row]=await tx.execute(sql`select state from metaontoos_shared.workspaces where id=${config.workspaceId} for share`) as unknown as {state:SharedState}[];
+  const [row]=await tx.execute(sql`select state from metaontoos_shared.workspaces where id=${config.workspaceId} for key share`) as unknown as {state:SharedState}[];
   if(!row)throw new DomainError('共享授权尚未初始化。',503,'AUTHORIZATION_UNAVAILABLE');
   const access=dataPermission(row.state,config,action);
   if(access.hiddenFields.length)throw new DomainError('此来源接口包含原始样本，需要完整数据读取权限；受限字段请在数据中心查看。',403,'DATA_FULL_READ_REQUIRED');

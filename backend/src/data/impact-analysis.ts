@@ -371,7 +371,7 @@ export class DataImpactService {
  async analyze(identity:Identity,input:ImpactRequest):Promise<DataImpactAnalysis>{
   const request=impactServiceRequest(input);
   return this.authority.withLease(identity,async lease=>{
-   const [shared]=await leaseTx(lease).execute(sql`select state from metaontoos_shared.workspaces where id=${lease.workspaceId} for share`) as unknown as {state:Parameters<typeof dataPermission>[0]}[];
+   const [shared]=await leaseTx(lease).execute(sql`select state from metaontoos_shared.workspaces where id=${lease.workspaceId} for key share`) as unknown as {state:Parameters<typeof dataPermission>[0]}[];
    if(!shared)throw new DomainError('共享授权尚未初始化。',503,'AUTHORIZATION_UNAVAILABLE');
    const access=dataPermission(shared.state,{...this.config,principalId:lease.principalId},'read');
    await lease.authorizer({workspaceId:lease.workspaceId,principalId:lease.principalId,action:'model:read'});
@@ -419,7 +419,7 @@ export class DataImpactService {
  async modelAnalyze(identity:Identity,input:unknown):Promise<DataModelImpact>{
   const request=modelImpactRequest(input);
   return this.authority.withLease(identity,async lease=>{
-   const [shared]=await leaseTx(lease).execute(sql`select state from metaontoos_shared.workspaces where id=${lease.workspaceId} for share`) as unknown as {state:Parameters<typeof dataPermission>[0]}[];
+   const [shared]=await leaseTx(lease).execute(sql`select state from metaontoos_shared.workspaces where id=${lease.workspaceId} for key share`) as unknown as {state:Parameters<typeof dataPermission>[0]}[];
    if(!shared)throw new DomainError('共享授权尚未初始化。',503,'AUTHORIZATION_UNAVAILABLE');
    const access=dataPermission(shared.state,{...this.config,principalId:lease.principalId},'read');
    await lease.authorizer({workspaceId:lease.workspaceId,principalId:lease.principalId,action:'model:read'});
