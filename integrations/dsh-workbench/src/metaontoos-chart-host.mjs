@@ -103,7 +103,11 @@ export function registerMetaOntoOSCharts(ctx,{config,origin,bindings}){
     await requireLive();
     const readModel=async()=>{
      try{return (await readActiveSnapshot(reader,binding,signal)).snapshot;}
-     catch(error){if(signal.aborted)throw error;throw fail('当前账号无法读取内核已发布的 active 本体模型，请核对登录、业务权限与 active 版本。',['MODEL_READ_DENIED',...objectReadCodes].includes(error?.code)?'CHART_BUSINESS_READ_REJECTED':'CHART_MODEL_UNAVAILABLE');}
+     catch(error){
+      if(signal.aborted)throw error;
+      console.error('[metaontoos-chart] model read failed',{code:error?.code??null,status:error?.status??null,message:error?.message??null,hasBindingCookie:Boolean(binding.cookie),workspaceId:reader.workspaceId??null});
+      throw fail('当前账号无法读取内核已发布的 active 本体模型，请核对登录、业务权限与 active 版本。',['MODEL_READ_DENIED',...objectReadCodes].includes(error?.code)?'CHART_BUSINESS_READ_REJECTED':'CHART_MODEL_UNAVAILABLE');
+     }
     };
     const value=validateAgentChart(await run(args,{readModel,signal}));await requireLive();return value;
    }}));

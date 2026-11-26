@@ -11,6 +11,23 @@ const send=(res,status,value)=>{res.writeHead(status,{'Content-Type':'applicatio
 async function readBody(req,limit){const chunks=[];let bytes=0;if(Number(req.headers['content-length'])>limit)throw failure(413);for await(const part of req){bytes+=part.length;if(bytes>limit)throw failure(413);chunks.push(part);}return Buffer.concat(chunks);}
 async function jsonResponse(response,limit=1024*1024){const chunks=[];let size=0;for await(const part of response.body??[]){size+=part.length;if(size>limit)throw failure(502);chunks.push(part);}if(!response.headers.get('content-type')?.includes('application/json'))throw failure(502);return JSON.parse(Buffer.concat(chunks).toString('utf8'));}
 const businessPath=path=>/^\/api\/ontology\/(?:model|recognition\/tasks(?:\/[A-Za-z0-9_-]{1,100}(?:\/(?:draft|prepare|start|analyze|candidates|cancel|adopt))?)?)$/.test(path);
+const kernelVersionPath=/^\/api\/ontology\/kernel\/models\/[A-Za-z0-9_-]{1,128}\/versions\/[A-Za-z0-9_.-]{1,128}$/;
+const toolReadPath=path=>path==='/api/ontology/kernel/models'||kernelVersionPath.test(path)||path==='/api/data/semantic/objects';
+const modelIdPattern=/^[A-Za-z0-9_-]{1,128}$/,versionPattern=/^[A-Za-z0-9_.-]{1,128}$/,objectIdPattern=/^[A-Za-z0-9_-]{1,160}$/;
+const positiveInt=(value,max)=>typeof value==='string'&&/^[1-9][0-9]*$/.test(value)&&Number(value)<=max;
+function toolReadQuery(url){
+ const keys=[...url.searchParams.keys()];
+ if(url.pathname==='/api/ontology/kernel/models'){
+  if(keys.some(key=>!['page','pageSize'].includes(key)))return false;
+  return positiveInt(url.searchParams.get('page')??'',1000000)&&positiveInt(url.searchParams.get('pageSize')??'',50);
+ }
+ if(url.pathname==='/api/data/semantic/objects'){
+  if(keys.some(key=>!['modelId','version','typeId','page','pageSize'].includes(key)))return false;
+  const modelId=url.searchParams.get('modelId')??'',version=url.searchParams.get('version')??'',typeId=url.searchParams.get('typeId')??'';
+  return modelIdPattern.test(modelId)&&versionPattern.test(version)&&objectIdPattern.test(typeId)&&positiveInt(url.searchParams.get('page')??'1',1000000)&&positiveInt(url.searchParams.get('pageSize')??'1',50);
+ }
+ return url.search==='';
+}
 /** Runtime-facing AI reads are exact, query-free, and limited to published employees. */
 const runtimeEmployeePath=path=>path==='/api/ai/employees'||/^\/api\/ai\/employees\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/versions\/[1-9][0-9]*$/i.test(path);
 const runtimeRunEventPath=path=>path==='/api/ai/runs/events';
@@ -85,15 +102,18 @@ export function createRuntimeBroker({config,origin,workspaceId,verify,onEmpty=as
    const bearer=req.headers.authorization;
    if(typeof bearer!=='string'||!/^Bearer [A-Za-z0-9_-]{43}$/.test(bearer))throw failure();
    const capability=bearer.slice(7),entry=capabilities.get(digest(capability));if(!entry||closed)throw failure();
-   const url=new URL(req.url||'/','http://broker.invalid');if(url.search||url.hash||url.pathname.includes('%'))throw failure(400);
+   const url=new URL(req.url||'/','http://broker.invalid'),path=url.pathname;
+   if(url.hash||url.pathname.includes('%'))throw failure(400);
+   const toolRead=toolReadPath(path);
+   if(url.search&&!toolRead)throw failure(400);
+   if(toolRead&&!toolReadQuery(url))throw failure(400);
    if(req.headers.origin&&req.headers.origin!==origin)throw failure(403);
-   const path=url.pathname;
    const application=applicationRoute(path);
    if(path.startsWith('/api/application')&&(req.url!==path||Object.keys(req.headers).some(k=>k===APPLICATION_INGRESS_HEADER||/^x-(?:account|identity|workspace|user|operator|principal|tenant|role|channel)(?:-|$)/i.test(k))))throw failure(403);
    if(runtimeQueryPath(path)&&req.url!==path)throw failure(400);
-   if(path!=='/credentials'&&path!=='/api/auth/session'&&path!=='/api/internal/dsh/config'&&path!=='/api/internal/dsh/version'&&path!=='/api/internal/dsh/feature'&&!businessPath(path)&&!runtimeEmployeePath(path)&&!runtimeRunEventPath(path)&&!runtimeQueryPath(path)&&!application)throw failure(404);
+   if(path!=='/credentials'&&path!=='/api/auth/session'&&path!=='/api/internal/dsh/config'&&path!=='/api/internal/dsh/version'&&path!=='/api/internal/dsh/feature'&&!businessPath(path)&&!toolRead&&!runtimeEmployeePath(path)&&!runtimeRunEventPath(path)&&!runtimeQueryPath(path)&&!application)throw failure(404);
    if(application&&req.method!==(application==='read'?'GET':'POST'))throw failure(405);
-   if(path==='/credentials'&&req.method!=='POST'||['/api/auth/session','/api/internal/dsh/config'].includes(path)&&req.method!=='GET'||path==='/api/internal/dsh/version'&&!['GET','POST'].includes(req.method)||path==='/api/internal/dsh/feature'&&req.method!=='POST'||businessPath(path)&&!['GET','POST'].includes(req.method)||runtimeEmployeePath(path)&&req.method!=='GET'||runtimeRunEventPath(path)&&req.method!=='POST'||runtimeQueryPath(path)&&req.method!=='POST')throw failure(405);
+   if(path==='/credentials'&&req.method!=='POST'||['/api/auth/session','/api/internal/dsh/config'].includes(path)&&req.method!=='GET'||path==='/api/internal/dsh/version'&&!['GET','POST'].includes(req.method)||path==='/api/internal/dsh/feature'&&req.method!=='POST'||businessPath(path)&&!['GET','POST'].includes(req.method)||toolRead&&req.method!=='GET'||runtimeEmployeePath(path)&&req.method!=='GET'||runtimeRunEventPath(path)&&req.method!=='POST'||runtimeQueryPath(path)&&req.method!=='POST')throw failure(405);
    const requestedCookie=sessionCookieHeader(req);
    let cookie=requestedCookie;
    const hosted=path==='/api/internal/dsh/config'||path==='/api/internal/dsh/version';
@@ -116,7 +136,8 @@ export function createRuntimeBroker({config,origin,workspaceId,verify,onEmpty=as
    // Verify again after reading an upload. A revoked cookie cannot reuse an earlier grant.
    if(!hosted)await grant(entry,cookie,capability);
    currentCapability(entry,capability);
-   const response=await fetch(config.origin+(path==='/credentials'?'/api/internal/personal-runtime/credentials':path),{method:req.method,headers:{Authorization:`Bearer ${config.token}`,...(cookie?{Cookie:cookie}:{}),Accept:'application/json',Origin:origin,...(application?{[APPLICATION_INGRESS_HEADER]:'agent'}:{}),...(identity?{'X-MetaOntoOS-Account-Match':identity.user.id}:{}),...(body?{'Content-Type':'application/json'}:{})},body,redirect:'error',signal:AbortSignal.timeout(path.endsWith('/analyze')?recognitionPolicy.analysisTimeoutMs+15000:15000)});
+   const upstreamPath=path==='/credentials'?'/api/internal/personal-runtime/credentials':toolRead?path+url.search:path;
+   const response=await fetch(config.origin+upstreamPath,{method:req.method,headers:{Authorization:`Bearer ${config.token}`,...(cookie?{Cookie:cookie}:{}),Accept:'application/json',Origin:origin,...(application?{[APPLICATION_INGRESS_HEADER]:'agent'}:{}),...(identity&&!toolRead?{'X-MetaOntoOS-Account-Match':identity.user.id}:{}),...(body?{'Content-Type':'application/json'}:{})},body,redirect:'error',signal:AbortSignal.timeout(path.endsWith('/analyze')?recognitionPolicy.analysisTimeoutMs+15000:15000)});
    const payload=await jsonResponse(response,application?APPLICATION_LIMITS.responseBytes:runtimeQueryPath(path)?OBJECT_QUERY_LIMITS.responseBytes:path==='/credentials'||path==='/api/internal/dsh/version'?256*1024:24*1024*1024);
    if(!hosted)await grant(entry,cookie,capability);
    currentCapability(entry,capability);

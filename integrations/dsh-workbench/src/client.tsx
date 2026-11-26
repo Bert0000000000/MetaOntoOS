@@ -45,7 +45,7 @@ import { ModelWorkspaceSession, bindModelWorkspaceReloadProtection } from '../..
 import modelWorkspaceStyles from '../../../frontend/packages/workbench/src/features/ontology/kernel/model-workspace.css';
 import { createHttpLegacyArchiveServices } from '../../../frontend/packages/workbench/src/services/http-ontology-service';
 import { clearLiveOntology, configureLiveOntology, publishLiveOntology } from './framework/ontology-live-source';
-import { clearAccountEditBuffers, createIdentityFetch, platformIdentityKey } from './framework/auth-client';
+import { clearAccountEditBuffers, createIdentityFetch, platformBindingIdentityKey, platformIdentityKey } from './framework/auth-client';
 import {createHttpRecognitionService} from '../../../frontend/packages/workbench/src/services/http-recognition-service';
 import recognitionStyles from '../../../frontend/packages/workbench/src/features/ontology/recognition/recognition.css';
 import schemaGraphStyles from '../../../frontend/packages/workbench/src/features/ontology/schema/schema-graph.css';
@@ -205,7 +205,7 @@ export function apply(ctx: Context) {
   const listeners = new Set<() => void>();
   const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
   const useIdentity = () => useSyncExternalStore(subscribe, () => identity);
-  registerMetaOntoOSChartViews(ctx,{subscribe,identityKey:()=>identity?platformIdentityKey(identity)+'@'+generation:undefined,loadSnapshot:signal=>currentServices.modelSnapshot(signal),readObjectInstances:({objectTypeId,modelId,version},signal)=>currentServices.semantic.objects({modelId,version,typeId:objectTypeId,page:1,pageSize:1},signal)});
+  registerMetaOntoOSChartViews(ctx,{subscribe,identityKey:()=>platformBindingIdentityKey(identity,generation),loadSnapshot:signal=>currentServices.modelSnapshot(signal),readObjectInstances:({objectTypeId,modelId,version},signal)=>currentServices.semantic.objects({modelId,version,typeId:objectTypeId,page:1,pageSize:1},signal)});
   const updateIdentity = (next: PlatformIdentity | null) => {
     if (platformIdentityKey(identity) === platformIdentityKey(next) && identity?.label === next?.label && identity?.email === next?.email && identity?.expiresAt === next?.expiresAt) return;
     if (platformIdentityKey(identity) !== platformIdentityKey(next)) {
@@ -220,7 +220,7 @@ export function apply(ctx: Context) {
     for (const listener of listeners) listener();
   };
   ctx.effect(()=>{
-    recognitionBinding=bindRecognitionSession({source:ctx.uiSession.adapter.current,identityKey:()=>identity?platformIdentityKey(identity)+'@'+generation:undefined,fetch:globalThis.fetch.bind(globalThis),onState:state=>{
+    recognitionBinding=bindRecognitionSession({source:ctx.uiSession.adapter.current,identityKey:()=>platformBindingIdentityKey(identity,generation),fetch:globalThis.fetch.bind(globalThis),onState:state=>{
       bindingState=state;
       for(const listener of bindingListeners)listener();
       window.dispatchEvent(new CustomEvent('metaontoos-recognition-binding',{detail:state}));
