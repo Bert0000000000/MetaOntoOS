@@ -85,7 +85,7 @@ export type Command = {workspaceId:string;operationId:string;expectedRevision:nu
   | {kind:'putObject';payload:ObjectInput}|{kind:'putRelation';payload:RelationInput}
   | {kind:'publishObjectRelease';payload:PublishObjectReleasePayload});
 export type Receipt = {kind:Command['kind']|'materializeObjects';entityId:string;revision:number};
-export type CommandResult = {state:'committed';operationId:string;receipt:Receipt}
+export type CommandResult = {state:'committed';operationId:string;receipt:Receipt;already?:true}
   |{state:'rejected';operationId:string;code:string}|{state:'conflict';operationId:string;code:string;actualRevision?:number}
   |{state:'unknown';operationId:string;reconciliationRequired:true};
 export type OperationRecord = {operationId:string;principalId:string;digest:string;result:Extract<CommandResult,{state:'committed'}>};

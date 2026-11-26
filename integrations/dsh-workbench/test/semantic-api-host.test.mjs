@@ -121,6 +121,12 @@ test('validated command receipts preserve each command kind, business result and
  assert.equal(f.seen.length,13);
 });
 
+test('idempotent publish receipts preserve already only when revision pins the published record',async t=>{
+ const f=await fixture(t),command={operationId:'pub-again',expectedRevision:3,kind:'publishModel',payload:{modelId:'m',version:'1'}};
+ const result={state:'committed',operationId:'pub-again',receipt:{kind:'publishModel',entityId:'m',revision:3},already:true};
+ f.respond(200,JSON.stringify(result));const response=await f.post(command);assert.equal(response.status,200);assert.deepEqual(await response.json(),result);
+ for(const bad of [{...result,receipt:{...result.receipt,revision:4}},{...result,already:false},{...result,kind:'saveModel'}]){f.respond(200,JSON.stringify(bad));assert.deepEqual(await(await f.post(command)).json(),{state:'unknown',operationId:'pub-again',reconciliationRequired:true});}
+});
 test('mapping host accepts asset-bound preflight plans and rejects malformed asset identities',async t=>{
  const f=await fixture(t),id='11111111-1111-4111-8111-111111111111';
  const send=(path,value)=>fetch(f.origin+prefix+'/mapping'+path,{method:'POST',headers:{Origin:f.origin,Cookie:'metaontoos_session=current','Content-Type':'application/json'},body:JSON.stringify(value)});

@@ -73,6 +73,13 @@ test('activateModel command is accepted with a target revision receipt independe
  for(const value of [{kind:'publishModel',entityId:definition.modelId,revision:7},{kind:'activateModel',entityId:'other',revision:7}])assert.deepEqual(await createHttpOntologyKernelService({fetch:async()=>json({state:'committed',operationId:'act-1',receipt:value})}).command(activate),{state:'unknown',operationId:'act-1',reconciliationRequired:true});
 });
 
+test('republishing accepts the idempotent already receipt without treating it as a newer revision',async()=>{
+ const publish={operationId:'pub-1',expectedRevision:3,kind:'publishModel',payload:{modelId:definition.modelId,version:'1'}};
+ const result={state:'committed',operationId:'pub-1',receipt:{kind:'publishModel',entityId:definition.modelId,revision:3},already:true};
+ assert.deepEqual(await createHttpOntologyKernelService({fetch:async()=>json(result)}).command(publish),result);
+ for(const bad of [{...result,receipt:{...result.receipt,revision:4}},{...result,already:false},{...result,state:'committed',already:true,extra:true}])assert.deepEqual(await createHttpOntologyKernelService({fetch:async()=>json(bad)}).command(publish),{state:'unknown',operationId:'pub-1',reconciliationRequired:true});
+});
+
 test('operation reads without a retained command reject coerced non-string receipt kind enums',async()=>{
  for(const kind of [['saveModel'],['publishModel'],['activateModel']]){
   const value={operationId:'save-1',principalId:'account',digest:'b'.repeat(64),result:{...receipt(),receipt:{...receipt().receipt,kind}}};

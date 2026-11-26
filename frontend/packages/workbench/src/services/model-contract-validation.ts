@@ -74,8 +74,10 @@ export function commandResult(v:unknown,operationId:string,command?:ModelCommand
  if(v.state==='unknown')return shape(v,['state','operationId','reconciliationRequired'])&&v.reconciliationRequired===true;
  if(v.state==='rejected')return shape(v,['state','operationId','code'])&&tag(v.code);
  if(v.state==='conflict')return shape(v,['state','operationId','code',...(Object.hasOwn(v,'actualRevision')?['actualRevision']:[])])&&tag(v.code)&&(!Object.hasOwn(v,'actualRevision')||count(v.actualRevision));
- if(v.state!=='committed'||!shape(v,['state','operationId','receipt'])||!shape(v.receipt,['kind','entityId','revision']))return false;
- const r=v.receipt;return typeof r.kind==='string'&&['saveModel','publishModel','activateModel','adoptRecognitionCandidates','publishObjectRelease'].includes(r.kind)&&identifier(r.entityId)&&count(r.revision)&&r.revision>0&&(!command||r.kind===command.kind&&r.entityId===(command.kind==='adoptRecognitionCandidates'?command.payload.taskId:command.payload.modelId)&&(command.kind==='activateModel'||command.kind==='adoptRecognitionCandidates'||r.revision===command.expectedRevision+1));
+ const already=Object.hasOwn(v,'already');
+ if(v.state!=='committed'||!shape(v,['state','operationId','receipt',...(already?['already']:[])])||!shape(v.receipt,['kind','entityId','revision']))return false;
+ if(already&&(v.already!==true||!command||command.kind!=='publishModel'))return false;
+ const r=v.receipt;return typeof r.kind==='string'&&['saveModel','publishModel','activateModel','adoptRecognitionCandidates','publishObjectRelease'].includes(r.kind)&&identifier(r.entityId)&&count(r.revision)&&r.revision>0&&(!command||r.kind===command.kind&&r.entityId===(command.kind==='adoptRecognitionCandidates'?command.payload.taskId:command.payload.modelId)&&(already?r.revision===command.expectedRevision:command.kind==='activateModel'||command.kind==='adoptRecognitionCandidates'||r.revision===command.expectedRevision+1));
 }
 
 /**

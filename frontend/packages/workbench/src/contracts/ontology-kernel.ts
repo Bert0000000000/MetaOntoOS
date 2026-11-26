@@ -27,7 +27,7 @@ export type AdoptRecognitionCandidatesPayload={modelId:string;taskId:string;expe
 export type PublishObjectReleasePayload={modelId:string;objectId:string;version:string;source:{modelId:string;version:string;revision:number};release:{objectId:string;objectName?:string;objectKey?:string;version:string;note?:string;scope?:string;publication?:'formal';snapshot:Record<string,unknown>}};
 export type ModelCommand={operationId:string;expectedRevision:number}&({kind:'saveModel';payload:ModelDefinition}|{kind:'publishModel';payload:ModelKey}|{kind:'activateModel';payload:ModelKey}|{kind:'adoptRecognitionCandidates';payload:AdoptRecognitionCandidatesPayload}|{kind:'publishObjectRelease';payload:PublishObjectReleasePayload});
 export type ModelReceipt={kind:ModelCommand['kind'];entityId:string;revision:number};
-export type ModelCommandResult={state:'committed';operationId:string;receipt:ModelReceipt}|{state:'rejected';operationId:string;code:string}|{state:'conflict';operationId:string;code:string;actualRevision?:number}|{state:'unknown';operationId:string;reconciliationRequired:true};
+export type ModelCommandResult={state:'committed';operationId:string;receipt:ModelReceipt;already?:true}|{state:'rejected';operationId:string;code:string}|{state:'conflict';operationId:string;code:string;actualRevision?:number}|{state:'unknown';operationId:string;reconciliationRequired:true};
 export type ModelOperation={operationId:string;principalId:string;digest:string;result:Extract<ModelCommandResult,{state:'committed'}>};
 export interface OntologyKernelService {
  /** The workspace-bound published active model, exactly as the platform home/semantic APIs resolve it. */

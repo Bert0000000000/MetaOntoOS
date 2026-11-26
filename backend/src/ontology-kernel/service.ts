@@ -70,7 +70,7 @@ export class OntologyKernelService {
           }
           await auth.recheck();return prior.result;
         }
-        let receipt:Receipt;
+        let receipt:Receipt,already:true|undefined;
         if(command.kind==='saveModel'){
           validateModel(command.payload,false);const previous=await tx.getModel({modelId:command.payload.modelId,version:command.payload.version});
           this.expected(command.expectedRevision,previous?.revision??0);if(previous?.status==='published')fail('MODEL_IMMUTABLE');
@@ -78,9 +78,9 @@ export class OntologyKernelService {
           await tx.saveModel(next);receipt={kind:command.kind,entityId,revision:next.revision};
         }else if(command.kind==='publishModel'){
           shape(command.payload,['modelId','version']);identifier(command.payload.version);const previous=await tx.getModel(command.payload);this.expected(command.expectedRevision,previous?.revision??0);
-          if(!previous)fail('MODEL_NOT_FOUND');if(previous.status==='published')fail('MODEL_IMMUTABLE');validateModel(previous.definition,true);
-          const next={...previous,status:'published' as const,revision:previous.revision+1};await tx.saveModel(next);
-          await tx.setActiveModel({...command.payload,digest:next.digest});receipt={kind:command.kind,entityId,revision:next.revision};
+          if(!previous)fail('MODEL_NOT_FOUND');validateModel(previous.definition,true);
+          if(previous.status==='published'){receipt={kind:command.kind,entityId,revision:previous.revision};already=true;}
+          else{const next={...previous,status:'published' as const,revision:previous.revision+1};await tx.saveModel(next);await tx.setActiveModel({...command.payload,digest:next.digest});receipt={kind:command.kind,entityId,revision:next.revision};}
         }else if(command.kind==='activateModel'){
           // Rollback is a pointer move, not a new model revision: the published target stays immutable.
           // `expectedRevision` pins the current active record so a concurrent publish cannot be
@@ -140,7 +140,7 @@ export class OntologyKernelService {
           const participants=validateRelation(command.payload,model,objects,await tx.listRelations());
           const next={...command.payload,participants,revision:(previous?.revision??0)+1};await tx.appendRelation(next);receipt={kind:command.kind,entityId,revision:next.revision};
         }
-        const result:Extract<CommandResult,{state:'committed'}>={state:'committed',operationId:command.operationId,receipt};
+        const result:Extract<CommandResult,{state:'committed'}>={state:'committed',operationId:command.operationId,receipt,...(already?{already}:{})};
         await tx.saveOperation({operationId:command.operationId,principalId:principal.principalId,digest,result});
         await auth.recheck();return result;
       });
