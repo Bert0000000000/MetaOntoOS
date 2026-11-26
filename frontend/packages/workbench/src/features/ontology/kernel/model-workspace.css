@@ -47,6 +47,46 @@
 .moo-flow-preview summary{cursor:pointer;color:var(--moo-color-muted,#64748b)}
 .moo-ontology-graph-page{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,360px);gap:18px;align-items:start}
 @media(max-width:1100px){.moo-releases-layout,.moo-ontology-graph-page{grid-template-columns:1fr}}
+/* A8 read-only version comparison: full-width panel under the version directory. */
+.moo-version-compare{grid-column:1/-1;min-width:0}
+.moo-version-compare-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.moo-version-compare-heading h2{margin:0 0 6px;font-size:16px}
+.moo-version-compare-heading p{margin:0;max-width:900px;font-size:13px;line-height:1.7}
+.moo-version-compare-readonly{flex:none;font-size:12px;color:var(--moo-color-accent,#a98a52);border:1px solid var(--moo-color-accent-line,#cdb98f);border-radius:999px;padding:3px 10px;background:var(--moo-color-accent-soft,#fdf8ee)}
+.moo-version-compare-body{margin-top:14px}
+.moo-version-compare-controls{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin:10px 0}
+.moo-version-compare-controls label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--moo-color-muted,#64748b);min-width:180px;flex:1 1 220px}
+.moo-version-compare-controls select{font:inherit;color:inherit;background:var(--moo-color-surface,#fff);border:1px solid var(--moo-color-border-strong,#cbd5e1);border-radius:8px;padding:7px 9px;min-width:0}
+.moo-version-compare-controls button{font:inherit;background:transparent;color:inherit;border:1px solid var(--moo-color-border-strong,#cbd5e1);border-radius:8px;padding:7px 12px;cursor:pointer}
+.moo-version-compare-controls button:disabled{cursor:default;opacity:.55}
+.moo-version-compare-controls .moo-version-compare-run{background:var(--moo-color-accent,#a98a52);border-color:var(--moo-color-accent-hover,#9d7f4b);color:var(--moo-color-on-accent,#fff);font-weight:600}
+.moo-version-compare-result{margin-top:14px}
+.moo-version-compare-meta{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--moo-color-border,#e2d7c3);border-radius:10px;background:var(--moo-color-surface-soft,#fbf6ec)}
+.moo-version-compare-side{display:flex;flex-direction:column;gap:3px;min-width:0}
+.moo-version-compare-side strong{font-size:13px}
+.moo-version-compare-digest{font-size:11px;line-height:1.5;overflow-wrap:anywhere;color:var(--moo-color-muted,#7c7062);font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.moo-version-compare-arrow{font-size:18px;color:var(--moo-color-accent,#a98a52)}
+.moo-version-compare-summary{margin:12px 0 0;font-size:13px;line-height:1.7}
+.moo-version-compare-summary-same{color:var(--moo-color-muted,#64748b)}
+.moo-version-compare-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-top:14px;align-items:start}
+.moo-version-compare-group{min-width:0;padding:12px 14px;border:1px solid var(--moo-color-border,#e2d7c3);border-radius:10px;background:var(--moo-color-surface,#fff)}
+.moo-version-compare-group h3{margin:0;font-size:14px;display:flex;flex-wrap:wrap;align-items:baseline;gap:8px}
+.moo-version-compare-group h3 small{font-size:11px;font-weight:400;color:var(--moo-color-muted,#7c7062)}
+.moo-version-compare-group h4{margin:12px 0 4px;font-size:12px;color:var(--moo-color-muted,#64748b)}
+.moo-version-compare-kind-added h4{color:var(--moo-color-success,#2f7d4f)}
+.moo-version-compare-kind-removed h4{color:var(--moo-color-danger,#b42318)}
+.moo-version-compare-kind-modified h4{color:var(--moo-color-warning,#9a6700)}
+.moo-version-compare-list{list-style:none;margin:0;padding:0}
+.moo-version-compare-list>li{padding:8px 0;border-top:1px dashed var(--moo-color-border,#e2d7c3)}
+.moo-version-compare-entity{display:flex;flex-direction:column;gap:2px;min-width:0}
+.moo-version-compare-name{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;min-width:0}
+.moo-version-compare-name strong{font-size:13px;overflow-wrap:anywhere}
+.moo-version-compare-name code{font-size:11px;color:var(--moo-color-muted,#7c7062);overflow-wrap:anywhere}
+.moo-version-compare-fields{list-style:none;margin:4px 0 0;padding:0;font-size:12px;line-height:1.6}
+.moo-version-compare-fields li{overflow-wrap:anywhere}
+.moo-version-compare-fields del{color:var(--moo-color-danger,#b42318);text-decoration-thickness:1px}
+.moo-version-compare-fields ins{color:var(--moo-color-success,#2f7d4f);text-decoration:none;font-weight:600}
+@media(max-width:700px){.moo-version-compare-meta{grid-template-columns:1fr}.moo-version-compare-arrow{transform:rotate(90deg);justify-self:start}.moo-version-compare-controls label{flex:1 1 100%}}
 /* ---------------------------------------------------------------------------
    Phase 4 visual polish: task-oriented landing, standard sidebar actions and a
    full-screen recognition workspace. Uses the platform beige/gold tokens

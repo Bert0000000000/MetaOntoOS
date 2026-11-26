@@ -1,0 +1,20 @@
+{
+  "probedAt": "2026-11-26T00:23:22.716Z",
+  "checks": {
+    "versionTab": true,
+    "comparePanel": true,
+    "baseOptions": 7,
+    "targetOptions": 7,
+    "baseVersion": "22",
+    "targetVersion": "auto-23",
+    "hasBase": true,
+    "hasTarget": true,
+    "hasDiff": true,
+    "mutatingButtons": 0,
+    "noMutatingControls": true,
+    "readonly": true
+  },
+  "resultText": "基准版本\n版本 22 · 修订 23 · 已发布\ndigest d4c5652b82eb828616f3dcb303b8dd8472626086675442b9cd40c8a92156ba9f\n→\n目标版本\n版本 auto-23 · 修订 27 · 草稿\ndigest 470284571473d1329c8f31de7883fb4aa7a735b645633f0439ce4afe96fee826\n\n本体 local-ontology · 对比只读，不保存、不发布、不回滚任何版本。\n\n共 18 项差异：对象类型 新增 5 / 删除 0 / 修改 0；属性 新增 13 / 删除 0 / 修改 0；关系 新增 0 / 删除 0 / 修改 0。\n\n对象类型\n新增 5 / 删除 0 / 修改 0\n新增（5）\n设备\nengine_528b70388c91f372d3f6a95b038fca72\n3 个属性\n位置\nengine_ebbb526fb5bb0648263376f20d727560\n1 个属性\n设备\nengine_59e9cc216f4f1344039e31a4d76b3138\n3 个属性\n设备\nengine_6d77f0b9762ae1f20dfd09c72802b5fb\n3 个属性\n设备\nengine_048f6c4b67514f7ddd5d77472e28a6a3\n3 个属性\n属性\n新增 13 / 删除 0 / 修改 0\n新增（13）\n设备编码\nengine_4dc9a9ed11b9e83ffc1752bf3c2f1dc0\n对象类型「设备」\n设备名称\nengine_fd1932cc61b922467be580e9ca232710\n对象类型「设备」\n位置编码\nengine_13f1cc3b8c6593daf93af42eb0a04521\n对象类型「设备」\n位置编码\nengine_9d857c9b1d904a7ffb8fdfc1371e24e5\n对象类型「位置」\n设备编码\nengine_d84277705faa5d9c0621672fc7d8eb15\n对象类型「设备」\n设备名称\nengine_8edd8d6693070d584ccf3d15da3dd75b\n对象类型「设备」\n位置编码\nengine_9db5b2ba8835133519bb31a5d0c8fa1d\n对象类型「设备」\n设备编码\nengine_bebaaa21e6890cc1a8238c18964fc871\n对象类型「设备」\n设备名称\nengine_0889b9b608b8e61f0aec20b5993e86f6\n对象类型「设备」\n位置编码\nengine_c6e47230b11791b014be9c69955285ff\n对象类型「设备」\n设备编码\nengine_c23c7179ab4adf0dfdc3d72cdec5de7a\n对象类型「设备」\n设备名称\nengine_25afa3d56d53a8db639ae4145157358b\n对象类型「设备」\n所属位置编码\nengine_273ffabc32232f2584a325cb25855d9a\n对象类型「设备」\n关系\n无变化\n\n关系无变化。",
+  "screenshot": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\verification\\2026-11-26-round1\\acceptance\\a8-compare\\ui.png",
+  "verdict": true
+}
