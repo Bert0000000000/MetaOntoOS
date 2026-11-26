@@ -1,0 +1,266 @@
+{
+  "round": "2026-11-26-round1/round6-ontology",
+  "generatedAt": "2026-11-26T08:12:00+08:00",
+  "branch": "audit/round1-2026-11-26",
+  "environment": {
+    "platform": "http://127.0.0.1:3103",
+    "backend": "http://127.0.0.1:3104",
+    "instanceRevision": "162509dfb2d1e4329f1cab9b72480040b9959fb9",
+    "headAtProbe": "db484cdfea25b914a8b1df346ab45a6f1695e8b6",
+    "note": "固定实例未重启、未迁移、未切换分支、未合并；HEAD 在本轮期间已被其它会话推进到 db484cdf（实例仍运行 162509df）。",
+    "backendConfig": "D:/Hermes/Runtime/MetaOntoOS/development/backend-config.json",
+    "account": "D:/Hermes/Runtime/MetaOntoOS/development/local-account.json"
+  },
+  "method": {
+    "ui": "Playwright chromium headless 登录 3103 工作台，经「本体中心 → 新建本体 → 对象目录/版本与发布」真实操作，页面内 fetch 走宿主代理 /metaontoos-platform/*；截图与网络记录并入证据 JSON。",
+    "http": "对 3103 宿主代理与 3104 Fastify 后端分别取证：代理路径 /metaontoos-platform/{data-api,semantic-data-api,ontology-kernel-api,shared-api,ontology-api}；3104 直连带 Bearer apiToken + 登录 cookie + Origin。",
+    "isolation": "全部写操作使用新模型 acceptance-r6-*（A1: acceptance-r6-a1-*，F1: acceptance-r6-f1-*），未激活、未修改 active local-ontology，未修改共享配置。",
+    "honesty": "失败/瞬断均原样记录，不伪造通过；timed-out 步骤与 500 响应体保留。"
+  },
+  "items": {
+    "A1": {
+      "status": "PASS",
+      "title": "本体工作台创建/编辑对象类型草稿并保存，刷新后不丢；不污染 active",
+      "expected": "模型/对象类型可创建、保存草稿；整页刷新后内容不丢；active local-ontology 不变。",
+      "actual": {
+        "modelId": "acceptance-r6-a1-20261125234631",
+        "version": "1",
+        "revision": 1,
+        "status": "draft",
+        "digest": "1808ab26c490de5bb70bacd0dbcc9519229b7b875879d80f6f16fecc66ff2d6b",
+        "objectId": "object-5d0285e9-8396-4e28-9d04-7f57e5088ca4",
+        "objectKey": "r6-a1-device-20261125234631",
+        "objectName": "验收设备对象",
+        "kernelReadBeforeReload": "GET /metaontoos-platform/ontology-kernel-api/models/acceptance-r6-a1-20261125234631/versions/1?revision=1 → 200",
+        "kernelReadAfterReload": "同一 GET 整页刷新后再次请求 → 200，digest 与保存时一致",
+        "uiReopen": "刷新后重新「新建本体 → 版本与发布 → 点草稿条目 → 放弃未保存输入并切换」，页面显示「版本 1 · 草稿 · 已保存 · 修订 1」，对象目录显示验收设备对象",
+        "activeBefore": "local-ontology/snapshot-5 rev6 published digest 111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee",
+        "activeAfter": "同 activeBefore，未变化",
+        "criteria": {
+          "readBeforeReload": true,
+          "readAfterReload": true,
+          "digestStable": true,
+          "uiReopened": true,
+          "activeUntouched": true
+        }
+      },
+      "defectsObserved": [
+        "首次保存后 UI 立即 GET versions/1?revision=1 返回 500，页面显示 PERSISTENCE_FAILED /「提交已确认，读回待恢复」/「草稿 · 未保存」；内核实际已 committed rev1，稍后同一请求 200。服务端日志 cause: 'Failed query: select state from metaontoos_shared.workspaces where id=$1 for share'（params: local-ontology）。lead 已定位为 Drizzle 包装 PG 取消错误(57014)后 databaseBusy 只看外层 code 导致误报 500，并已修复+加 LINT-08；本轮不再深挖。"
+      ],
+      "caveats": [
+        "A1 模型未演练属性与关系（由 F1 覆盖属性+关系）。",
+        "新版本工作台在填「本体标识」后版本输入即锁死（identityLocked），版本固定为 1；本轮按现状记录，未改产品代码。"
+      ],
+      "files": [
+        "verification/2026-11-26-round1/acceptance/round6-probes/ontology/a1-refresh-readback.final.json",
+        "verification/2026-11-26-round1/acceptance/round6-probes/ontology/a1-refresh-readback.json",
+        "verification/2026-11-26-round1/acceptance/round6-probes/ontology/a1-draft-persistence.json",
+        "verification/2026-11-26-round1/acceptance/round6-probes/ontology/a1-500-server-log.txt",
+        "verification/2026-11-26-round1/acceptance/round6-probes/ontology/10-a1-01-landing.png",
+        "verification/2026-11-26-round1/acceptance/round6-probes/ontology/10-a1-02-draft-saved.png",
+        "verification/2026-11-26-round1/acceptance/round6-probes/ontology/10-a1-03-after-reload.png",
+        "verification/2026-11-26-round1/acceptance/round6-probes/ontology/10-a1-06-after-reload-landing.png",
+        "verification/2026-11-26-round1/acceptance/round6-probes/ontology/10-a1-07-version-directory.png",
+        "verification/2026-11-26-round1/acceptance/round6-probes/ontology/10-a1-08-reopened-object.png"
+      ]
+    },
+    "A3": {
+      "status": "PARTIAL",
+      "title": "对同一已发布版本再次发布，返回 already:true 且版本数不变",
+      "expected": "重复发布同一版本返回 already:true，不产生第二个版本，版本数/修订/digest 不变。",
+      "actual": {
+        "targetModelId": "acceptance-r6-f1-20261126000349",
+        "targetVersion": "1",
+        "before": {
+          "status": "published",
+          "revision": 3,
+          "digest": "7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368",
+          "versionCount": 1,
+          "catalogCount": 1
+        },
+        "republishKernelCommand": {
+          "request": "POST /metaontoos-platform/ontology-kernel-api/commands body {operationId:'round6-a3-republish-*',expectedRevision:3,kind:'publishModel',payload:{modelId:'acceptance-r6-f1-20261126000349',version:'1'}}",
+          "response": "HTTP 200 {state:'rejected',operationId:'round6-a3-republish-*',code:'MODEL_IMMUTABLE'}",
+          "replaySameOperationId": "HTTP 200，同样 state:'rejected' code:'MODEL_IMMUTABLE'"
+        },
+        "legacyPublishRoute": {
+          "request": "POST http://127.0.0.1:3104/api/ontology/model/publish body {revision:0}（以及 {revision:0,modelId}）",
+          "response": "HTTP 410 {message:'旧建模已冻结为只读归档，用户写入通道已关闭。',code:'LEGACY_MODELING_RETIRED'}",
+          "meaning": "唯一包含 already:true 分支的路由（backend/src/app.ts:275-287 → platform-service.ts:64-69）在当前运行态已退役；其入参只有 {revision}，version 由内部草稿推导，无法指定已发布版本。"
+        },
+        "after": {
+          "status": "published",
+          "revision": 3,
+          "digest": "7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368",
+          "versionCount": 1,
+          "catalogCount": 1
+        },
+        "alreadyTrueObserved": false,
+        "noSecondVersion": true,
+        "dataInvariantsHold": true
+      },
+      "gap": "运行态重复发布同一已发布版本未返回 already:true；当前产品通道返回 200 {state:'rejected',code:'MODEL_IMMUTABLE'}（协议层把业务拒绝放在 envelope，而非 HTTP 4xx）。唯一的 already:true 路由已 410 LEGACY_MODELING_RETIRED。可确认「不产生第二版本」成立（版本数 1→1、revision 3→3、digest 不变、catalog count 1→1）。",
+      "caveats": [
+        "A3 探针的 UI 只读检查未执行成功（login 后直接读接口，未先导航本体中心，找不到「新建本体」按钮）；不改变 A3 的 HTTP/数据结论。",
+        "probe 初版 helper 误读 directory 嵌套导致 versionCounts [0,0]；finalize 已从原始 items 重算为 1→1（a3-republish.final.json）。"
+      ],
+      "files": [
+        "verification/2026-11-26-round1/acceptance/round6-probes/ontology/a3-republish.final.json",
+        "verification/2026-11-26-round1/acceptance/round6-probes/ontology/a3-republish.json",
+        "verification/2026-11-26-round1/acceptance/round6-probes/ontology/30-a3-01-republish-after.png"
+      ]
+    },
+    "B2": {
+      "status": "PARTIAL",
+      "title": "配置中心历史是否有 who/when/old/new",
+      "expected": "发布/生效有版本号与审计：谁、何时、改了什么、旧值/新值。",
+      "actual": {
+        "endpoint": "GET /metaontoos-platform/shared-api/history → 200",
+        "entryCount": 36,
+        "keys": ["action", "actorId", "at", "revision", "targetId"],
+        "sampleFirst": {
+          "revision": 39,
+          "at": "2026-11-25T19:00:54.419Z",
+          "actorId": "local-operator",
+          "action": "policy-publish",
+          "targetId": "policy-application-default"
+        },
+        "ui": "工作台「变更记录」表头为 ['时间','操作','目标','操作身份']；首行：2026/11/26 03:00:54 发布 policy-application-default 工作台操作员",
+        "who": "有 actorId（UI 映射显示名「工作台操作员」）；无独立姓名/邮箱字段",
+        "when": "有 at（ISO 时间）与 revision 版本号",
+        "what": "有 action + targetId（操作与目标），无字段级变更说明",
+        "old_new": "无 old/new/changes/diff 字段；历史仅 5 个键"
+      },
+      "gap": "缺「改了什么」与「旧值/新值」：SharedChange 契约只有 {revision,at,actorId,action,targetId}（frontend/packages/workbench/src/contracts/shared.ts:75），UI 也只有 4 列。发布前确认弹窗显示「变更项/当前值/本次值」，但这些前后值不进入 history。who 仅 actorId，没有可读姓名解析。",
+      "note": "未修改共享配置（只读 GET）；未触发任何 shared command。",
+      "files": [
+        "verification/2026-11-26-round1/acceptance/round6-probes/ontology/b2-shared-history.json",
+        "verification/2026-11-26-round1/acceptance/round6-probes/ontology/40-b2-01-shared-history.png"
+      ]
+    },
+    "F1": {
+      "status": "PASS",
+      "title": "建模：创建对象类型+关系→保存草稿→发布→语义目录可见",
+      "expected": "对象类型与关系可创建、保存草稿、显式发布；发布后语义目录可见，digest 匹配，active 不被切换。",
+      "actual": {
+        "modelId": "acceptance-r6-f1-20261126000349",
+        "version": "1",
+        "draft": {"revision": 2, "status": "draft", "digest": "7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368"},
+        "published": {"revision": 3, "status": "published", "digest": "7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368"},
+        "objectTypes": [
+          {"id": "object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118", "key": "r6-f1-device-a-20261126000349", "name": "验收设备甲"},
+          {"id": "object-6c281cc3-aeca-4ab4-9c1c-698cc6505377", "key": "r6-f1-device-b-20261126000349", "name": "验收设备乙"}
+        ],
+        "property": {"id": "property-40a65983-eae5-42fb-bf7d-815560bc9ad4", "key": "r6-f1-device-code", "name": "设备编号"},
+        "relation": {"id": "relations-8f01a2fd-e82f-4e00-8b9b-804a896d9c18", "name": "设备归属产线", "from": "object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118", "to": "object-6c281cc3-aeca-4ab4-9c1c-698cc6505377", "direction": "forward", "cardinality": "n:1", "keyPersisted": false},
+        "publishAction": "UI「发布版本 → 确认发布」为显式动作；确认后内核 committed（POST /commands 200 → GET versions/1?revision=3 200；published rev3）；页面 60s 内仍显示「正在提交」未及时出现成功提示（UI 提示滞后）。",
+        "publishNoticeLag": true,
+        "catalog": {
+          "query": "GET /metaontoos-platform/semantic-data-api/catalog → 200",
+          "entry": {
+            "model": {"modelId": "acceptance-r6-f1-20261126000349", "version": "1", "digest": "7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368"},
+            "active": true,
+            "activeInModel": true,
+            "workspaceActive": false,
+            "objectTypes": ["2 个（propertyCount 1 / 0）"],
+            "relationTypes": ["1 个（设备归属产线，roles from/to）"]
+          },
+          "digestMatch": true
+        },
+        "objectsQuery": {
+          "query": "GET /metaontoos-platform/semantic-data-api/objects?modelId=acceptance-r6-f1-20261126000349&version=1&typeId=object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118 → 200",
+          "result": "items:[]，model.digest 与发布 digest 一致，dataRevision:'41'，authorizationRevision:'39'（无事实数据，符合预期）"
+        },
+        "activeBefore": "local-ontology/snapshot-5 rev6 published digest 111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee",
+        "activeAfter": "同 activeBefore，未被切换",
+        "criteria": {
+          "objectsSaved": true,
+          "propertySaved": true,
+          "relationSaved": true,
+          "publishExplicit": true,
+          "publishCommitted": true,
+          "catalogVisible": true,
+          "catalogDigestMatch": true,
+          "catalogObjectTypes": true,
+          "catalogRelationTypes": true,
+          "activeUntouched": true
+        }
+      },
+      "defectsObserved": [
+        "关系定义编码（key）未持久化：definition.relationTypes 只有 id/name/from/to/direction/cardinality。",
+        "发布成功提示滞后：内核已 committed，页面在 60s 观察窗内仍显示「正在提交」，成功 notice 未及时出现。",
+        "首次运行（acceptance-r6-f1-20261125235911）发布时 POST /commands 命中共享库 FOR SHARE 读取 500，留下 attempt1 证据；重跑通过。"
+      ],
+      "caveats": [
+        "隔离模型发布后 catalog 中 active:true / activeInModel:true，但 workspaceActive:false；未改变工作区 active（local-ontology/snapshot-5）。"
+      ],
+      "files": [
+        "verification/2026-11-26-round1/acceptance/round6-probes/ontology/f1-model-publish.final.json",
+        "verification/2026-11-26-round1/acceptance/round6-probes/ontology/f1-model-publish.json",
+        "verification/2026-11-26-round1/acceptance/round6-probes/ontology/f1-model-publish-attempt1-transient500.json",
+        "verification/2026-11-26-round1/acceptance/round6-probes/ontology/f1-publish-500-server-log.txt",
+        "verification/2026-11-26-round1/acceptance/round6-probes/ontology/20-f1-01-new-model.png",
+        "verification/2026-11-26-round1/acceptance/round6-probes/ontology/20-f1-02-object-a.png",
+        "verification/2026-11-26-round1/acceptance/round6-probes/ontology/20-f1-03-object-b.png",
+        "verification/2026-11-26-round1/acceptance/round6-probes/ontology/20-f1-04-property-dialog.png",
+        "verification/2026-11-26-round1/acceptance/round6-probes/ontology/20-f1-05-property-saved.png",
+        "verification/2026-11-26-round1/acceptance/round6-probes/ontology/20-f1-06-relation-dialog.png",
+        "verification/2026-11-26-round1/acceptance/round6-probes/ontology/20-f1-07-relation-saved.png",
+        "verification/2026-11-26-round1/acceptance/round6-probes/ontology/20-f1-08-before-publish.png",
+        "verification/2026-11-26-round1/acceptance/round6-probes/ontology/20-f1-09-publish-check.png",
+        "verification/2026-11-26-round1/acceptance/round6-probes/ontology/20-f1-10-publish-confirm.png",
+        "verification/2026-11-26-round1/acceptance/round6-probes/ontology/20-f1-11-after-publish.png"
+      ]
+    },
+    "G6": {
+      "status": "PASS",
+      "title": "git status/最近提交/秘密扫描/两个既有未跟踪脚本",
+      "expected": "无秘密入库；提交信息 Conventional Commits；列出两个既有未跟踪脚本且不删除。",
+      "actual": {
+        "branch": "audit/round1-2026-11-26",
+        "head": "db484cdfea25b914a8b1df346ab45a6f1695e8b6",
+        "instanceRevision": "162509dfb2d1e4329f1cab9b72480040b9959fb9",
+        "workingTree": {"trackedModified": 15, "untracked": 31, "deletions": 0},
+        "preexistingUntrackedScripts": [
+          {"path": "backend/scripts/rehearse-g5-models.ts", "present": true},
+          {"path": "scripts/verify-phase5-local.ps1", "present": true}
+        ],
+        "commits": {"count": 12, "conventional": 12, "latest": "db484cdf fix(dsh): probe the runtime bridge address in HEALTHCHECK 2026-11-26T07:51:24+08:00"},
+        "secretScan": {"filesScanned": 15, "hits": 0, "scope": "verification/2026-11-26-round1/acceptance/round6-probes/ontology/*.{json,txt,md,log}, plus untracked secret-like filenames"},
+        "gitWrites": "none（未 add/commit/checkout/merge/restore）"
+      },
+      "caveats": [
+        "工作树中的 15 个已跟踪修改与 31 个未跟踪条目并非本轮产出：其中包含其它会话正在改的 app.ts/impact-analysis/ReleasesPage/workspace-state/quality-gate 等；本轮未回滚、未提交、未触碰。",
+        "HEAD 在本轮期间由 162509df 前进到 db484cdf（其它会话提交），实例仍运行 162509df。",
+        "因任务禁止提交，G6 的「只提交本轮文件」以“未提交、写盘范围仅 verification/2026-11-26-round1/{tools,acceptance}”形式满足。"
+      ],
+      "files": [
+        "verification/2026-11-26-round1/acceptance/round6-probes/ontology/g6-git-hygiene.json"
+      ]
+    }
+  },
+  "overall": {
+    "pass": ["A1", "F1", "G6"],
+    "partial": ["A3", "B2"],
+    "fail": [],
+    "headline": "A1 草稿保存-刷新-重开通过（附读回 500 瞬断）；F1 对象类型+属性+关系→草稿→发布→catalog 可见且 digest 匹配（关系 key 未持久化为小缺口）；A3 未观察到 already:true（旧路由 410 退役、内核命令 MODEL_IMMUTABLE）但无第二版本；B2 历史只有 actor/action/target/time/revision，缺 old/new。"
+  },
+  "constraints": {
+    "productCodeChanged": false,
+    "gitCommit": false,
+    "instanceRestarted": false,
+    "branchSwitchedOrMerged": false,
+    "sharedConfigModified": false,
+    "issueClosed": false,
+    "writeScope": [
+      "verification/2026-11-26-round1/acceptance/round6-probes/ontology/**",
+      "verification/2026-11-26-round1/tools/round6-ontology-*.mjs"
+    ]
+  },
+  "remainingWork": [
+    "A3 若产品要求 already:true 作为外部契约，需要重新暴露幂等查询/重复发布路由或调整契约；当前运行态不可达，需产品决策。",
+    "B2 若要求审计含 old/new，需要 SharedChange 扩展 changes 前后值与 UI 列，非本轮可改。",
+    "A1 读回 500 根因已由 lead 修复（数据库忙 57014 分类），需在重启后的新 revision 上复测 A1/F1 保存后读回是否正常。",
+    "F1 关系 key 未持久化与发布成功提示滞后，建议记为后续小缺陷。"
+  ]
+}

@@ -1,0 +1,544 @@
+{
+  "started": "2026-11-26T00:06:36.778Z",
+  "state": {
+    "status": 200,
+    "revision": 39,
+    "canManage": true,
+    "keysOfState": [
+      "dsh",
+      "brand",
+      "roles",
+      "groups",
+      "members",
+      "identity",
+      "policies",
+      "revision",
+      "settings",
+      "resources",
+      "updatedAt",
+      "credentials",
+      "schemaVersion",
+      "retiredCredentialIds"
+    ],
+    "versions": {
+      "identity": 2,
+      "roles": [
+        {
+          "id": "administrator",
+          "version": 1,
+          "hasEffective": true
+        }
+      ],
+      "policies": [
+        {
+          "id": "policy-application-default",
+          "version": 1
+        }
+      ],
+      "settings": {
+        "version": 1
+      },
+      "brand": {
+        "version": 2
+      },
+      "dsh": {
+        "version": 6
+      },
+      "credentials": [
+        {
+          "id": "223313eb-0f67-4b9e-88eb-ba07e6eee14c",
+          "version": 1
+        }
+      ]
+    },
+    "body": "{\"state\":{\"dsh\":{\"draft\":{\"mcp\":true,\"goal\":true,\"plan\":true,\"shell\":true,\"webFetch\":true,\"subagents\":false,\"webSearch\":true,\"agentTeams\":true,\"sessionLog\":false,\"fileEditing\":true,\"backgroundJobs\":true},\"version\":6,\"effective\":{\"mcp\":false,\"goal\":true,\"plan\":true,\"shell\":true,\"webFetch\":true,\"subagents\":false,\"webSearch\":true,\"agentTeams\":true,\"sessionLog\":false,\"fileEditing\":true,\"backgroundJobs\":true}},\"brand\":{\"draft\":{\"badge\":\"测试版\",\"iconSvg\":\"<svg xmlns=\\\"http://www.w3.org/2000/svg\\\" xmlns:xlink=\\\"http://www.w3.org/1999/xlink\\\" width=\\\"554\\\" height=\\\"373\\\" viewBox=\\\"0 0 554 373\\\" role=\\\"img\\\" aria-label=\\\"HuntianOS icon\\\">\\n<title>HuntianOS icon</title>\\n<desc>Transparent background. True vector outlines and color gradient fills; no raster images.</desc>\\n<defs>\\n<clipPath id=\\\"shape\\"
+  },
+  "history": {
+    "status": 200,
+    "count": 36,
+    "keys": [
+      "action",
+      "actorId",
+      "at",
+      "revision",
+      "targetId"
+    ],
+    "oldNewKeys": [],
+    "first": [
+      {
+        "revision": 39,
+        "at": "2026-11-25T19:00:54.419Z",
+        "actorId": "local-operator",
+        "action": "policy-publish",
+        "targetId": "policy-application-default"
+      },
+      {
+        "revision": 38,
+        "at": "2026-11-25T19:00:54.137Z",
+        "actorId": "local-operator",
+        "action": "policy-save",
+        "targetId": "policy-application-default"
+      },
+      {
+        "revision": 37,
+        "at": "2026-11-25T19:00:53.861Z",
+        "actorId": "local-operator",
+        "action": "group-save",
+        "targetId": "718544ed-223a-4ffa-9abb-763dff158311"
+      }
+    ],
+    "last": [
+      {
+        "revision": 1,
+        "at": "2026-10-15T05:52:03.491Z",
+        "actorId": "local-operator",
+        "action": "dsh-save",
+        "targetId": "agentTeams"
+      },
+      {
+        "revision": 0,
+        "at": "2026-10-15T03:42:31.708Z",
+        "actorId": "local-operator",
+        "action": "bootstrap",
+        "targetId": "local-operator"
+      }
+    ],
+    "body": "[{\"revision\":39,\"at\":\"2026-11-25T19:00:54.419Z\",\"actorId\":\"local-operator\",\"action\":\"policy-publish\",\"targetId\":\"policy-application-default\"},{\"revision\":38,\"at\":\"2026-11-25T19:00:54.137Z\",\"actorId\":\"local-operator\",\"action\":\"policy-save\",\"targetId\":\"policy-application-default\"},{\"revision\":37,\"at\":\"2026-11-25T19:00:53.861Z\",\"actorId\":\"local-operator\",\"action\":\"group-save\",\"targetId\":\"718544ed-223a-4ffa-9abb-763dff158311\"},{\"revision\":36,\"at\":\"2026-11-25T13:58:11.789Z\",\"actorId\":\"local-operator\",\"action\":\"group-save\",\"targetId\":\"718544ed-223a-4ffa-9abb-763dff158311\"},{\"revision\":35,\"at\":\"2026-"
+  },
+  "ui": {
+    "heading": "变更记录",
+    "headers": [
+      "时间",
+      "操作",
+      "目标",
+      "操作身份"
+    ],
+    "rows": [
+      [
+        "2026/11/26 03:00:54",
+        "发布",
+        "policy-application-default",
+        "工作台操作员"
+      ],
+      [
+        "2026/11/26 03:00:54",
+        "保存",
+        "policy-application-default",
+        "工作台操作员"
+      ],
+      [
+        "2026/11/26 03:00:53",
+        "保存",
+        "ZZ-BLACKBOX-用户组",
+        "工作台操作员"
+      ]
+    ],
+    "panelTitle": "最近100条变更",
+    "body": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 入库单明细查询与物料编码相关对象排查 24天 本体实体数据统计与柱状图 24天 采购订单明细与供应商分析 1个月 查询合同与优秀供应商 1个月 MetaOntoOS 数字员工调度验证 1个月 展开其余 4 个会话 工作台操作员 官方网站 设置 共享配置 平台基础与控制 成员与身份 角色与授权 执行策略 凭据引用 公共参数 品牌与外观 dsh 功能开关 变更记录 当前具有管理权限 共享配置 / 变更记录 变更记录 查看本工作区配置的实际修改记录。 刷新配置 最近100条变更 时间 操作 目标 操作身份 2026/11/26 03:00:54 发布 policy-application-default 工作台操作员 2026/11/26 03:00:54 保存 policy-application-default 工作台操作员 2026/11/26 03:00:53 保存 ZZ-BLACKBOX-用户组 工作台操作员 2026/11/25 21:58:11 保存 ZZ-BLACKBOX-用户组 工作台操作员 2026/11/24 07:17:19 发布 — 工作台操作员 2026/11/24 07:17:19 保存 — 工作台操作员 2026/11/4 13:10:29 移除 r2b-bad-key-ec6b112de1 工作台操作员 2026/11/4 13:10:29 失效 r2b-bad-key-ec6b112de1 工作台操作员 2026/11/4 13:10:29 移除 r2b-pg-key-ec6b112de1 工作台操作员 2026/11/4 13:10:28 失效 r2b-pg-key-ec6b112de1 工作台操作员 2026/11/4 13:10:24 保存 r2b-bad-key-ec6b112de1 工作台操作员 2026/11/4 13:10:23 保存 r",
+    "screenshot": "acceptance/round6-probes/ontology/40-b2-01-shared-history.png"
+  },
+  "criteria": {
+    "historyReadable": true,
+    "hasWhoId": true,
+    "hasWhoDisplayName": false,
+    "hasWhen": true,
+    "hasTarget": true,
+    "hasOldNew": false,
+    "versionNumbersPresent": true,
+    "uiHistoryTableRendered": true,
+    "uiColumnsMatchContract": true
+  },
+  "gap": {
+    "present": [
+      "actorId（操作身份，可经 sharedDisplay 映射为名称/标识）",
+      "at（时间）",
+      "action（操作）",
+      "targetId（目标）",
+      "state.revision 与各配置对象的 version（发布版本号）"
+    ],
+    "missing": [
+      "old/previous 值",
+      "new/after 值",
+      "changes/diff（改了什么）"
+    ],
+    "note": "SharedChange 契约只有 {revision,at,actorId,action,targetId}；变更记录表列为 时间/操作/目标/操作身份。发布前确认弹窗会显示“变更项/当前值/本次值”差异，但该差异不进入 history，也不随历史记录留存；因此“改了什么/旧值/新值”在审计记录中缺失。"
+  },
+  "pass": false,
+  "partial": true,
+  "screenshots": [
+    "acceptance/round6-probes/ontology/40-b2-01-shared-history.png"
+  ],
+  "net": [
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/config"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/login"
+    },
+    {
+      "status": 303,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/enter"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/settings/describe"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/dynamicCordisRunner/syncInspectManifest"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/dynamicCordisRunner/inventory"
+    },
+    {
+      "status": 403,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/remoteConnection/status"
+    },
+    {
+      "status": 403,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/web/listProviders"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/credentials/describe"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/credentials/describe"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/cotTranslation/limits"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/session/modelCatalog"
+    },
+    {
+      "status": 403,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/remoteConnection/status"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/dynamicCordisRunner/inventory"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/permissionPresets/catalog"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/session/list"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/shared-api/state"
+    },
+    {
+      "status": 405,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/api/experimental-inspector/bootstrap"
+    },
+    {
+      "status": 403,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/web/listProviders"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/agentPresets/list"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/agentPresets/list"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/config"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/dynamicCordisRunner/syncInspectManifest"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/settings/describe"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/agentPresets/list"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/session/create"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/agentPresets/list"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/schedule/catalog"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/shared-api/history"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/commands/list"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/skills/list"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/recognition-session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/brand"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/credentials/describe"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/shared-api/state"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/cotTranslation/limits"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/session/modelCatalog"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/accounts"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/shared-api/history"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    }
+  ],
+  "finished": "2026-11-26T00:06:46.133Z",
+  "steps": [
+    {
+      "name": "login",
+      "ok": true,
+      "ms": 2954,
+      "value": "http://127.0.0.1:3103/workbench"
+    },
+    {
+      "name": "read-shared-state",
+      "ok": true,
+      "ms": 768,
+      "value": {
+        "status": 200,
+        "revision": 39,
+        "canManage": true,
+        "keysOfState": [
+          "dsh",
+          "brand",
+          "roles",
+          "groups",
+          "members",
+          "identity",
+          "policies",
+          "revision",
+          "settings",
+          "resources",
+          "updatedAt",
+          "credentials",
+          "schemaVersion",
+          "retiredCredentialIds"
+        ],
+        "versions": {
+          "identity": 2,
+          "roles": [
+            {
+              "id": "administrator",
+              "version": 1,
+              "hasEffective": true
+            }
+          ],
+          "policies": [
+            {
+              "id": "policy-application-default",
+              "version": 1
+            }
+          ],
+          "settings": {
+            "version": 1
+          },
+          "brand": {
+            "version": 2
+          },
+          "dsh": {
+            "version": 6
+          },
+          "credentials": [
+            {
+              "id": "223313eb-0f67-4b9e-88eb-ba07e6eee14c",
+              "version": 1
+            }
+          ]
+        },
+        "body": "{\"state\":{\"dsh\":{\"draft\":{\"mcp\":true,\"goal\":true,\"plan\":true,\"shell\":true,\"webFetch\":true,\"subagents\":false,\"webSearch\":true,\"agentTeams\":true,\"sessionLog\":false,\"fileEditing\":true,\"backgroundJobs\":true},\"version\":6,\"effective\":{\"mcp\":false,\"goal\":true,\"plan\":true,\"shell\":true,\"webFetch\":true,\"subagents\":false,\"webSearch\":true,\"agentTeams\":true,\"sessionLog\":false,\"fileEditing\":true,\"backgroundJobs\":true}},\"brand\":{\"draft\":{\"badge\":\"测试版\",\"iconSvg\":\"<svg xmlns=\\\"http://www.w3.org/2000/svg\\\" xmlns:xlink=\\\"http://www.w3.org/1999/xlink\\\" width=\\\"554\\\" height=\\\"373\\\" viewBox=\\\"0 0 554 373\\\" role=\\\"img\\\" aria-label=\\\"HuntianOS icon\\\">\\n<title>HuntianOS icon</title>\\n<desc>Transparent background. True vector outlines and color gradient fills; no raster images.</desc>\\n<defs>\\n<clipPath id=\\\"shape\\"
+      }
+    },
+    {
+      "name": "read-shared-history",
+      "ok": true,
+      "ms": 1618,
+      "value": {
+        "status": 200,
+        "count": 36,
+        "keys": [
+          "action",
+          "actorId",
+          "at",
+          "revision",
+          "targetId"
+        ],
+        "oldNewKeys": [],
+        "first": [
+          {
+            "revision": 39,
+            "at": "2026-11-25T19:00:54.419Z",
+            "actorId": "local-operator",
+            "action": "policy-publish",
+            "targetId": "policy-application-default"
+          },
+          {
+            "revision": 38,
+            "at": "2026-11-25T19:00:54.137Z",
+            "actorId": "local-operator",
+            "action": "policy-save",
+            "targetId": "policy-application-default"
+          },
+          {
+            "revision": 37,
+            "at": "2026-11-25T19:00:53.861Z",
+            "actorId": "local-operator",
+            "action": "group-save",
+            "targetId": "718544ed-223a-4ffa-9abb-763dff158311"
+          }
+        ],
+        "last": [
+          {
+            "revision": 1,
+            "at": "2026-10-15T05:52:03.491Z",
+            "actorId": "local-operator",
+            "action": "dsh-save",
+            "targetId": "agentTeams"
+          },
+          {
+            "revision": 0,
+            "at": "2026-10-15T03:42:31.708Z",
+            "actorId": "local-operator",
+            "action": "bootstrap",
+            "targetId": "local-operator"
+          }
+        ],
+        "body": "[{\"revision\":39,\"at\":\"2026-11-25T19:00:54.419Z\",\"actorId\":\"local-operator\",\"action\":\"policy-publish\",\"targetId\":\"policy-application-default\"},{\"revision\":38,\"at\":\"2026-11-25T19:00:54.137Z\",\"actorId\":\"local-operator\",\"action\":\"policy-save\",\"targetId\":\"policy-application-default\"},{\"revision\":37,\"at\":\"2026-11-25T19:00:53.861Z\",\"actorId\":\"local-operator\",\"action\":\"group-save\",\"targetId\":\"718544ed-223a-4ffa-9abb-763dff158311\"},{\"revision\":36,\"at\":\"2026-11-25T13:58:11.789Z\",\"actorId\":\"local-operator\",\"action\":\"group-save\",\"targetId\":\"718544ed-223a-4ffa-9abb-763dff158311\"},{\"revision\":35,\"at\":\"2026-"
+      }
+    },
+    {
+      "name": "ui-history-tab",
+      "ok": true,
+      "ms": 3759,
+      "value": {
+        "heading": "变更记录",
+        "headers": [
+          "时间",
+          "操作",
+          "目标",
+          "操作身份"
+        ],
+        "rows": [
+          [
+            "2026/11/26 03:00:54",
+            "发布",
+            "policy-application-default",
+            "工作台操作员"
+          ],
+          [
+            "2026/11/26 03:00:54",
+            "保存",
+            "policy-application-default",
+            "工作台操作员"
+          ],
+          [
+            "2026/11/26 03:00:53",
+            "保存",
+            "ZZ-BLACKBOX-用户组",
+            "工作台操作员"
+          ]
+        ],
+        "panelTitle": "最近100条变更",
+        "body": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 入库单明细查询与物料编码相关对象排查 24天 本体实体数据统计与柱状图 24天 采购订单明细与供应商分析 1个月 查询合同与优秀供应商 1个月 MetaOntoOS 数字员工调度验证 1个月 展开其余 4 个会话 工作台操作员 官方网站 设置 共享配置 平台基础与控制 成员与身份 角色与授权 执行策略 凭据引用 公共参数 品牌与外观 dsh 功能开关 变更记录 当前具有管理权限 共享配置 / 变更记录 变更记录 查看本工作区配置的实际修改记录。 刷新配置 最近100条变更 时间 操作 目标 操作身份 2026/11/26 03:00:54 发布 policy-application-default 工作台操作员 2026/11/26 03:00:54 保存 policy-application-default 工作台操作员 2026/11/26 03:00:53 保存 ZZ-BLACKBOX-用户组 工作台操作员 2026/11/25 21:58:11 保存 ZZ-BLACKBOX-用户组 工作台操作员 2026/11/24 07:17:19 发布 — 工作台操作员 2026/11/24 07:17:19 保存 — 工作台操作员 2026/11/4 13:10:29 移除 r2b-bad-key-ec6b112de1 工作台操作员 2026/11/4 13:10:29 失效 r2b-bad-key-ec6b112de1 工作台操作员 2026/11/4 13:10:29 移除 r2b-pg-key-ec6b112de1 工作台操作员 2026/11/4 13:10:28 失效 r2b-pg-key-ec6b112de1 工作台操作员 2026/11/4 13:10:24 保存 r2b-bad-key-ec6b112de1 工作台操作员 2026/11/4 13:10:23 保存 r",
+        "screenshot": "acceptance/round6-probes/ontology/40-b2-01-shared-history.png"
+      }
+    }
+  ]
+}

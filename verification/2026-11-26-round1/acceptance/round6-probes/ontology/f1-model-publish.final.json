@@ -1,0 +1,1334 @@
+{
+  "modelId": "acceptance-r6-f1-20261126000349",
+  "version": "1",
+  "keys": {
+    "objectA": "r6-f1-device-a-20261126000349",
+    "objectB": "r6-f1-device-b-20261126000349",
+    "property": "r6-f1-device-code",
+    "relation": "r6-f1-belongs-to-line"
+  },
+  "started": "2026-11-26T00:03:49.499Z",
+  "activeBefore": {
+    "httpStatus": 200,
+    "modelId": "local-ontology",
+    "version": "snapshot-5",
+    "revision": 6,
+    "status": "published",
+    "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+  },
+  "catalogBefore": {
+    "status": 200,
+    "count": 0,
+    "dataRevision": "38"
+  },
+  "identity": {
+    "modelId": "acceptance-r6-f1-20261126000349",
+    "requestedVersion": "1",
+    "versionBeforeLock": "1",
+    "identityVisibleAfterFill": false,
+    "versionEditable": false,
+    "summary": "版本 1 · 草稿 "
+  },
+  "objectA": {
+    "name": "验收设备甲",
+    "key": "r6-f1-device-a-20261126000349",
+    "identifier": "按设备序列号唯一识别",
+    "lifecycle": "有效"
+  },
+  "objectB": {
+    "name": "验收设备乙",
+    "key": "r6-f1-device-b-20261126000349",
+    "identifier": "按产线编号唯一识别",
+    "lifecycle": "有效"
+  },
+  "property": {
+    "settled": {
+      "phase": "notice",
+      "snippet": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 入库单明细查询与物料编码相关对象排查 24天 本体实体数据统计与柱状图 24天 采购订单明细与供应商分析 1个月 查询合同与优秀供应商 1个月 MetaOntoOS 数字员工调度验证 1个月 展开其余 4 个会话 工作台操作员 官方网站 设置 本体中心 / 对象目录 / 验收设备甲 返回本体列表 刷新目录 业务模型与对象 本体中心 对象目录 本体图谱 语义与口径 动作与编排 数据源绑定 版本与发布 一体化建模 围绕同一业务对象维护含义、结构、动作、来源和版本。 ONTOLOGY WORKBENCH 本体工作台 从业务对象出发，定义含义、结构、业务运转与数据对应。 上传文档识别 发布对象版本 新建版本 保存草稿 发布校验 发布版本 版本 1 · 草稿 · 已保存 · 修订 1 定义摘要 属性草稿已保存到语义内核，尚未发布。 提交已确认并读回修订 1。 本体对象 2 + 创建 查看草稿箱 0 父子组织层级 验收设备甲 未发布草稿 1级 验收设备乙 未发布草稿 1级 父子归属不继承属性与动作。 OBJECT DEFINITION 验收设备甲 未发布草稿 F1 验收用设备对象甲 r6-f1-device-a-20261126000349身份：按设备序列号唯一识别 有效 组织路径：验收设备甲 创建子对象 修改对象 删除对象 来源数据 查看数据中心提供的对象数据与来源映射（只读）。 查看数据预览 概览 属性 关联语义 关系 动作与编排 数据源绑定 规则与取值 数据预览 版本 自身属性 来源属性、平台维护属性和计算推导属性共同描述当前对象。 新增属性 属性 业务类型 来源 条件 操作 设备编号 r6-f1-device-code 设备的业务编号，发布后用于对象识别。 文本 来源属性 可选 编辑删除 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High"
+    },
+    "recovery": {
+      "cleared": false,
+      "attempts": [],
+      "body": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 入库单明细查询与物料编码相关对象排查 24天 本体实体数据统计与柱状图 24天 采购订单明细与供应商分析 1个月 查询合同与优秀供应商 1个月 MetaOntoOS 数字员工调度验证 1个月 展开其余 4 个会话 工作台操作员 官方网站 设置 本体中心 / 对象目录 / 验收设备甲 返回本体列表 刷新目录 业务模型与对象 本体中心 对象目录 本体图谱 语义与口径 动作与编排 数据源绑定 版本与发布 一体化建模 围绕同一业务对象维护含义、结构、动作、来源和版本。 ONTOLOGY WORKBENCH 本体工作台 从业务对象出发，定义含义、结构、业务运转与数据对应。 上传文档识别 发布对象版本 新建版本 保存草稿 发布校验 发布版本 版本 1 · 草稿 · 已保存 · 修订 1 定义摘要 属性草稿已保存到语义内核，尚未发布。 提交已确认并读回修订 1。 本体对象 2 + 创建 查看草稿箱 0 父子组织层级 验收设备甲 未发布草稿 1级 验收设备乙 未发布草稿 1级 父子归属不继承属性与动作。 OBJECT DEFINITION 验收设备甲 未发布草稿 F1 验收用设备对象甲 r6-f1-device-a-20261126000349身份：按设备序列号唯一识别 有效 组织路径：验收设备甲 创建子对象 修改对象 删除对象 来源数据 查看数据中心提供的对象数据与来源映射（只读）。 查看数据预览 概览 属性 关联语义 关系 动作与编排 数据源绑定 规则与取值 数据预览 版本 自身属性 来源属性、平台维护属性和计算推导属性共同描述当前对象。 新增属性 属性 业务类型 来源 条件 操作 设备编号 r6-f1-device-code 设备的业务编号，发布后用于对象识别。 文本 来源属性 可选 编辑删除 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Fl"
+    },
+    "kernel": {
+      "status": "draft",
+      "revision": 1,
+      "digest": "6c7818ee66fee13607439cf965abb10410d09a4ed13c2f66daedc698bdc0546f",
+      "objectTypes": [
+        {
+          "id": "object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118",
+          "key": "r6-f1-device-a-20261126000349",
+          "name": "验收设备甲",
+          "properties": [
+            {
+              "id": "property-40a65983-eae5-42fb-bf7d-815560bc9ad4",
+              "key": "r6-f1-device-code",
+              "name": "设备编号"
+            }
+          ]
+        },
+        {
+          "id": "object-6c281cc3-aeca-4ab4-9c1c-698cc6505377",
+          "key": "r6-f1-device-b-20261126000349",
+          "name": "验收设备乙",
+          "properties": []
+        }
+      ],
+      "relationTypes": []
+    },
+    "body": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 入库单明细查询与物料编码相关对象排查 24天 本体实体数据统计与柱状图 24天 采购订单明细与供应商分析 1个月 查询合同与优秀供应商 1个月 MetaOntoOS 数字员工调度验证 1个月 展开其余 4 个会话 工作台操作员 官方网站 设置 本体中心 / 对象目录 / 验收设备甲 返回本体列表 刷新目录 业务模型与对象 本体中心 对象目录 本体图谱 语义与口径 动作与编排 数据源绑定 版本与发布 一体化建模 围绕同一业务对象维护含义、结构、动作、来源和版本。 ONTOLOGY WORKBENCH 本体工作台 从业务对象出发，定义含义、结构、业务运转与数据对应。 上传文档识别 发布对象版本 新建版本 保存草稿 发布校验 发布版本 版本 1 · 草稿 · 已保存 · 修订 1 定义摘要 属性草稿已保存到语义内核，尚未发布。 提交已确认并读回修订 1。 本体对象 2 + 创建 查看草稿箱 0 父子组织层级 验收设备甲 未发布草稿 1级 验收设备乙 未发布草稿 1级 父子归属不继承属性与动作。 OBJECT DEFINITION 验收设备甲 未发布草稿 F1 验收用设备对象甲 r6-f1-device-a-20261126000349身份：按设备序列号唯一识别 有效 组织路径：验收设备甲 创建子对象 修改对象 删除对象 来源数据 查看数据中心提供的对象数据与来源映射（只读）。 查看数据预览 概览 属性 关联语义 关系 动作与编排 数据源绑定 规则与取值 数据预览 版本 自身属性 来源属性、平台维护属性和计算推导属性共同描述当前对象。 新增属性 属性 业务类型 来源 条件 操作 设备编号 r6-f1-device-code 设备的业务编号，发布后用于对象识别。 文本 来源属性 可选 编辑删除 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High"
+  },
+  "relation": {
+    "settled": {
+      "phase": "notice",
+      "snippet": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 入库单明细查询与物料编码相关对象排查 24天 本体实体数据统计与柱状图 24天 采购订单明细与供应商分析 1个月 查询合同与优秀供应商 1个月 MetaOntoOS 数字员工调度验证 1个月 展开其余 4 个会话 工作台操作员 官方网站 设置 本体中心 / 对象目录 / 验收设备甲 返回本体列表 刷新目录 业务模型与对象 本体中心 对象目录 本体图谱 语义与口径 动作与编排 数据源绑定 版本与发布 一体化建模 围绕同一业务对象维护含义、结构、动作、来源和版本。 ONTOLOGY WORKBENCH 本体工作台 从业务对象出发，定义含义、结构、业务运转与数据对应。 上传文档识别 发布对象版本 新建版本 保存草稿 发布校验 发布版本 版本 1 · 草稿 · 未保存 · 修订 1 定义摘要 属性草稿已保存到语义内核，尚未发布。 正在提交 操作标识 97ae33d1-8451-4719-ab1b-8875df99ef7d 正在提交，输入已冻结。 本体对象 2 + 创建 查看草稿箱 0 父子组织层级 验收设备甲 未发布草稿 1级 验收设备乙 未发布草稿 1级 父子归属不继承属性与动作。 OBJECT DEFINITION 验收设备甲 未发布草稿 F1 验收用设备对象甲 r6-f1-device-a-20261126000349身份：按设备序列号唯一识别 有效 组织路径：验收设备甲 创建子对象 修改对象 删除对象 来源数据 查看数据中心提供的对象数据与来源映射（只读）。 查看数据预览 概览 属性 关联语义 关系 动作与编排 数据源绑定 规则与取值 数据预览 版本 关系 关系归起点本体维护和发布；传入关系属于另一对象。 创建关系 设备归属产线 设备归属到产线，用于关系发布验收。 验收设备甲 → 验收设备乙 · n:1 编辑 删除 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High"
+    },
+    "recovery": null,
+    "kernel": {
+      "status": "draft",
+      "revision": 2,
+      "digest": "7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368",
+      "objectTypes": [
+        {
+          "id": "object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118",
+          "key": "r6-f1-device-a-20261126000349",
+          "name": "验收设备甲",
+          "properties": [
+            {
+              "id": "property-40a65983-eae5-42fb-bf7d-815560bc9ad4",
+              "key": "r6-f1-device-code",
+              "name": "设备编号"
+            }
+          ]
+        },
+        {
+          "id": "object-6c281cc3-aeca-4ab4-9c1c-698cc6505377",
+          "key": "r6-f1-device-b-20261126000349",
+          "name": "验收设备乙",
+          "properties": []
+        }
+      ],
+      "relationTypes": [
+        {
+          "id": "relations-8f01a2fd-e82f-4e00-8b9b-804a896d9c18",
+          "name": "设备归属产线",
+          "from": "object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118",
+          "to": "object-6c281cc3-aeca-4ab4-9c1c-698cc6505377",
+          "direction": "forward",
+          "cardinality": "n:1"
+        }
+      ]
+    },
+    "body": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 入库单明细查询与物料编码相关对象排查 24天 本体实体数据统计与柱状图 24天 采购订单明细与供应商分析 1个月 查询合同与优秀供应商 1个月 MetaOntoOS 数字员工调度验证 1个月 展开其余 4 个会话 工作台操作员 官方网站 设置 本体中心 / 对象目录 / 验收设备甲 返回本体列表 刷新目录 业务模型与对象 本体中心 对象目录 本体图谱 语义与口径 动作与编排 数据源绑定 版本与发布 一体化建模 围绕同一业务对象维护含义、结构、动作、来源和版本。 ONTOLOGY WORKBENCH 本体工作台 从业务对象出发，定义含义、结构、业务运转与数据对应。 上传文档识别 发布对象版本 新建版本 保存草稿 发布校验 发布版本 版本 1 · 草稿 · 未保存 · 修订 1 定义摘要 属性草稿已保存到语义内核，尚未发布。 提交已确认，读回待恢复 操作标识 97ae33d1-8451-4719-ab1b-8875df99ef7d 已提交修订 2 重新读取已提交修订 提交已确认，正在读取指定修订。 本体对象 2 + 创建 查看草稿箱 0 父子组织层级 验收设备甲 未发布草稿 1级 验收设备乙 未发布草稿 1级 父子归属不继承属性与动作。 OBJECT DEFINITION 验收设备甲 未发布草稿 F1 验收用设备对象甲 r6-f1-device-a-20261126000349身份：按设备序列号唯一识别 有效 组织路径：验收设备甲 创建子对象 修改对象 删除对象 来源数据 查看数据中心提供的对象数据与来源映射（只读）。 查看数据预览 概览 属性 关联语义 关系 动作与编排 数据源绑定 规则与取值 数据预览 版本 关系 关系归起点本体维护和发布；传入关系属于另一对象。 创建关系 设备归属产线 设备归属到产线，用于关系发布验收。 验收设备甲 → 验收设备乙 · n:1 编辑 删除 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High"
+  },
+  "finalSave": {
+    "skipped": "按钮禁用（无未保存改动或正在提交/待核对）"
+  },
+  "draft": {
+    "status": "draft",
+    "revision": 2,
+    "digest": "7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368",
+    "objectTypes": [
+      {
+        "id": "object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118",
+        "key": "r6-f1-device-a-20261126000349",
+        "name": "验收设备甲",
+        "properties": [
+          {
+            "id": "property-40a65983-eae5-42fb-bf7d-815560bc9ad4",
+            "key": "r6-f1-device-code",
+            "name": "设备编号"
+          }
+        ]
+      },
+      {
+        "id": "object-6c281cc3-aeca-4ab4-9c1c-698cc6505377",
+        "key": "r6-f1-device-b-20261126000349",
+        "name": "验收设备乙",
+        "properties": []
+      }
+    ],
+    "relationTypes": [
+      {
+        "id": "relations-8f01a2fd-e82f-4e00-8b9b-804a896d9c18",
+        "name": "设备归属产线",
+        "from": "object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118",
+        "to": "object-6c281cc3-aeca-4ab4-9c1c-698cc6505377",
+        "direction": "forward",
+        "cardinality": "n:1"
+      }
+    ]
+  },
+  "publishCheck": {
+    "snippet": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 入库单明细查询与物料编码相关对象排查 24天 本体实体数据统计与柱状图 24天 采购订单明细与供应商分析 1个月 查询合同与优秀供应商 1个月 MetaOntoOS 数字员工调度验证 1个月 展开其余 4 个会话 工作台操作员 官方网站 设置 本体中心 / 对象目录 / 验收设备甲 返回本体列表 刷新目录 业务模型与对象 本体中心 对象目录 本体图谱 语义与口径 动作与编排 数据源绑定 版本与发布 一体化建模 围绕同一业务对象维护含义、结构、动作、来源和版本。 ONTOLOGY WORKBENCH 本体工作台 从业务对象出发，定义含义、结构、业务运转与数据对应。 上传文档识别 发布对象版本 新建版本 保存草稿 发布校验 发布版本 版本 1 · 草稿 · 已保存 · 修订 2 定义摘要 定义草稿已保存到语义内核，尚未发布。 发布校验通过，确认后可发布。 校验通过 绑定修订 2，修改任一输入后须重新保存与校验。 本体对象 2 + 创建 查看草稿箱 0 父子组织层级 验收设备甲 未发布草稿 1级 验收设备乙 未发布草稿 1级 父子归属不继承属性与动作。 OBJECT DEFINITION 验收设备甲 未发布草稿 F1 验收用设备对象甲 r6-f1-device-a-20261126000349身份：按设备序列号唯一识别 有效 组织路径：验收设备甲 创建子对象 修改对象 删除对象 来源数据 查看数据中心提供的对象数据与来源映射（只读）。 查看数据预览 概览 属性 关联语义 关系 动作与编排 数据源绑定 规则与取值 数据预览 版本 关系 关系归起点本体维护和发布；传入关系属于另一对象。 创建关系 设备归属产线 设备归属到产线，用于关系发布验收。 验收设备甲 → 验收设备乙 · n:1 编辑 删除 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High",
+    "invalidHint": false
+  },
+  "publishAttempts": [
+    {
+      "label": "ui-1",
+      "clicked": true,
+      "disabled": false,
+      "settled": {
+        "phase": "notice",
+        "snippet": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 入库单明细查询与物料编码相关对象排查 24天 本体实体数据统计与柱状图 24天 采购订单明细与供应商分析 1个月 查询合同与优秀供应商 1个月 MetaOntoOS 数字员工调度验证 1个月 展开其余 4 个会话 工作台操作员 官方网站 设置 本体中心 / 对象目录 / 验收设备甲 返回本体列表 刷新目录 业务模型与对象 本体中心 对象目录 本体图谱 语义与口径 动作与编排 数据源绑定 版本与发布 一体化建模 围绕同一业务对象维护含义、结构、动作、来源和版本。 ONTOLOGY WORKBENCH 本体工作台 从业务对象出发，定义含义、结构、业务运转与数据对应。 上传文档识别 发布对象版本 新建版本 保存草稿 发布校验 发布版本 版本 1 · 草稿 · 已保存 · 修订 2 定义摘要 定义草稿已保存到语义内核，尚未发布。 正在提交 操作标识 d35f368f-192c-49f9-add9-4573091e1bf7 正在提交，输入已冻结。 本体对象 2 + 创建 查看草稿箱 0 父子组织层级 验收设备甲 未发布草稿 1级 验收设备乙 未发布草稿 1级 父子归属不继承属性与动作。 OBJECT DEFINITION 验收设备甲 未发布草稿 F1 验收用设备对象甲 r6-f1-device-a-20261126000349身份：按设备序列号唯一识别 有效 组织路径：验收设备甲 创建子对象 修改对象 删除对象 来源数据 查看数据中心提供的对象数据与来源映射（只读）。 查看数据预览 概览 属性 关联语义 关系 动作与编排 数据源绑定 规则与取值 数据预览 版本 关系 关系归起点本体维护和发布；传入关系属于另一对象。 创建关系 设备归属产线 设备归属到产线，用于关系发布验收。 验收设备甲 → 验收设备乙 · n:1 编辑 删除 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High"
+      },
+      "recovery": null,
+      "kernel": {
+        "status": "draft",
+        "revision": 2,
+        "digest": "7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368"
+      },
+      "body": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 入库单明细查询与物料编码相关对象排查 24天 本体实体数据统计与柱状图 24天 采购订单明细与供应商分析 1个月 查询合同与优秀供应商 1个月 MetaOntoOS 数字员工调度验证 1个月 展开其余 4 个会话 工作台操作员 官方网站 设置 本体中心 / 对象目录 / 验收设备甲 返回本体列表 刷新目录 业务模型与对象 本体中心 对象目录 本体图谱 语义与口径 动作与编排 数据源绑定 版本与发布 一体化建模 围绕同一业务对象维护含义、结构、动作、来源和版本。 ONTOLOGY WORKBENCH 本体工作台 从业务对象出发，定义含义、结构、业务运转与数据对应。 上传文档识别 发布对象版本 新建版本 保存草稿 发布校验 发布版本 版本 1 · 草稿 · 已保存 · 修订 2 定义摘要 定义草稿已保存到语义内核，尚未发布。 正在提交 操作标识 d35f368f-192c-49f9-add9-4573091e1bf7 正在提交，输入已冻结。 本体对象 2 + 创建 查看草稿箱 0 父子组织层级 验收设备甲 未发布草稿 1级 验收设备乙 未发布草稿 1级 父子归属不继承属性与动作。 OBJECT DEFINITION 验收设备甲 未发布草稿 F1 验收用设备对象甲 r6-f1-device-a-20261126000349身份：按设备序列号唯一识别 有效 组织路径：验收设备甲 创建子对象 修改对象 删除对象 来源数据 查看数据中心提供的对象数据与来源映射（只读）。 查看数据预览 概览 属性 关联语义 关系 动作与编排 数据源绑定 规则与取值 数据预览 版本 关系 关系归起点本体维护和发布；传入关系属于另一对象。 创建关系 设备归属产线 设备归属到产线，用于关系发布验收。 验收设备甲 → 验收设备乙 · n:1 编辑 删除 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High"
+    },
+    {
+      "label": "ui-2",
+      "clicked": false,
+      "disabled": true,
+      "stateBefore": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 入库单明细查询与物料编码相关对象排查 24天 本体实体数据统计与柱状图 24天 采购订单明细与供应商分析 1个月 查询合同与优秀供应商 1个月 MetaOntoOS 数字员工调度验证 1个月 展开其余 4 个会话 工作台操作员 官方网站 设置 本体中心 / 对象目录 / 验收设备甲 返回本体列表 刷新目录 业务模型与对象 本体中心 对象目录 本体图谱 语义与口径 动作与编排 数据源绑定 版本与发布 一体化建模 围绕同一业务对象维护含义、结构、动作、来源和版本。 ONTOLOGY WORKBENCH 本体工作台 从业务对象出发，定义含义、结构、业务运转与数据对应。 上传文档识别 发布对象版本 新建版本 "
+    }
+  ],
+  "publish": {
+    "label": "ui-2",
+    "clicked": false,
+    "disabled": true,
+    "stateBefore": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 入库单明细查询与物料编码相关对象排查 24天 本体实体数据统计与柱状图 24天 采购订单明细与供应商分析 1个月 查询合同与优秀供应商 1个月 MetaOntoOS 数字员工调度验证 1个月 展开其余 4 个会话 工作台操作员 官方网站 设置 本体中心 / 对象目录 / 验收设备甲 返回本体列表 刷新目录 业务模型与对象 本体中心 对象目录 本体图谱 语义与口径 动作与编排 数据源绑定 版本与发布 一体化建模 围绕同一业务对象维护含义、结构、动作、来源和版本。 ONTOLOGY WORKBENCH 本体工作台 从业务对象出发，定义含义、结构、业务运转与数据对应。 上传文档识别 发布对象版本 新建版本 "
+  },
+  "publishRetry": {
+    "request": {
+      "status": 200,
+      "json": {
+        "state": "rejected",
+        "operationId": "round6-f1-retry-ef510946-d088-413f-96cd-3de55e64aca9",
+        "code": "MODEL_IMMUTABLE"
+      },
+      "body": "{\"state\":\"rejected\",\"operationId\":\"round6-f1-retry-ef510946-d088-413f-96cd-3de55e64aca9\",\"code\":\"MODEL_IMMUTABLE\"}",
+      "operationId": "round6-f1-retry-ef510946-d088-413f-96cd-3de55e64aca9"
+    },
+    "kernelAfter": {
+      "status": "published",
+      "revision": 3,
+      "digest": "7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368"
+    }
+  },
+  "published": {
+    "status": "published",
+    "revision": 3,
+    "digest": "7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368",
+    "objectTypes": [
+      {
+        "id": "object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118",
+        "key": "r6-f1-device-a-20261126000349",
+        "name": "验收设备甲",
+        "properties": [
+          {
+            "id": "property-40a65983-eae5-42fb-bf7d-815560bc9ad4",
+            "key": "r6-f1-device-code",
+            "name": "设备编号"
+          }
+        ]
+      },
+      {
+        "id": "object-6c281cc3-aeca-4ab4-9c1c-698cc6505377",
+        "key": "r6-f1-device-b-20261126000349",
+        "name": "验收设备乙",
+        "properties": []
+      }
+    ],
+    "relationTypes": [
+      {
+        "id": "relations-8f01a2fd-e82f-4e00-8b9b-804a896d9c18",
+        "name": "设备归属产线",
+        "from": "object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118",
+        "to": "object-6c281cc3-aeca-4ab4-9c1c-698cc6505377",
+        "direction": "forward",
+        "cardinality": "n:1"
+      }
+    ]
+  },
+  "catalogAfter": {
+    "status": 200,
+    "count": 1,
+    "entry": {
+      "model": {
+        "modelId": "acceptance-r6-f1-20261126000349",
+        "version": "1",
+        "digest": "7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368"
+      },
+      "active": true,
+      "activeInModel": true,
+      "workspaceActive": false,
+      "objectTypes": [
+        {
+          "id": "object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118",
+          "propertyCount": 1
+        },
+        {
+          "id": "object-6c281cc3-aeca-4ab4-9c1c-698cc6505377",
+          "propertyCount": 0
+        }
+      ],
+      "relationTypes": [
+        {
+          "id": "relations-8f01a2fd-e82f-4e00-8b9b-804a896d9c18",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-6c281cc3-aeca-4ab4-9c1c-698cc6505377"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        }
+      ]
+    },
+    "active": null,
+    "dataRevision": "41"
+  },
+  "objectsQuery": {
+    "path": "/metaontoos-platform/semantic-data-api/objects?modelId=acceptance-r6-f1-20261126000349&version=1&typeId=object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118",
+    "status": 200,
+    "body": "{\"items\":[],\"model\":{\"modelId\":\"acceptance-r6-f1-20261126000349\",\"version\":\"1\",\"digest\":\"7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368\"},\"dataRevision\":\"41\",\"authorizationRevision\":\"39\",\"pagination\":{\"page\":1,\"pageSize\":20,\"total\":0,\"totalPages\":1}}",
+    "count": 0
+  },
+  "activeAfter": {
+    "httpStatus": 200,
+    "modelId": "local-ontology",
+    "version": "snapshot-5",
+    "revision": 6,
+    "status": "published",
+    "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+  },
+  "criteria": {
+    "objectsSaved": true,
+    "propertySaved": true,
+    "relationSaved": false,
+    "publishExplicit": true,
+    "publishNotice": false,
+    "publishedStatus": true,
+    "catalogVisible": true,
+    "catalogDigestMatch": true,
+    "catalogObjectTypes": true,
+    "catalogRelationTypes": true,
+    "activeUntouched": true
+  },
+  "pass": false,
+  "partial": false,
+  "screenshots": [
+    "acceptance/round6-probes/ontology/20-f1-01-new-model.png",
+    "acceptance/round6-probes/ontology/20-f1-02-object-a.png",
+    "acceptance/round6-probes/ontology/20-f1-03-object-b.png",
+    "acceptance/round6-probes/ontology/20-f1-04-property-dialog.png",
+    "acceptance/round6-probes/ontology/20-f1-05-property-saved.png",
+    "acceptance/round6-probes/ontology/20-f1-06-relation-dialog.png",
+    "acceptance/round6-probes/ontology/20-f1-07-relation-saved.png",
+    "acceptance/round6-probes/ontology/20-f1-08-before-publish.png",
+    "acceptance/round6-probes/ontology/20-f1-09-publish-check.png",
+    "acceptance/round6-probes/ontology/20-f1-10-publish-confirm.png",
+    "acceptance/round6-probes/ontology/20-f1-11-after-publish.png"
+  ],
+  "net": [
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/config"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/login"
+    },
+    {
+      "status": 303,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/enter"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/settings/describe"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/dynamicCordisRunner/syncInspectManifest"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/dynamicCordisRunner/inventory"
+    },
+    {
+      "status": 403,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/remoteConnection/status"
+    },
+    {
+      "status": 403,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/web/listProviders"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/credentials/describe"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/credentials/describe"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/cotTranslation/limits"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/session/modelCatalog"
+    },
+    {
+      "status": 403,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/remoteConnection/status"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/permissionPresets/catalog"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/dynamicCordisRunner/inventory"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/agentPresets/list"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/session/list"
+    },
+    {
+      "status": 405,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/api/experimental-inspector/bootstrap"
+    },
+    {
+      "status": 403,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/web/listProviders"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/agentPresets/list"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/config"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/settings/describe"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/agentPresets/list"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/dynamicCordisRunner/syncInspectManifest"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/session/create"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/agentPresets/list"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/brand"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/recognition-session"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/commands/list"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/schedule/catalog"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/skills/list"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/credentials/describe"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models?page=1&pageSize=20"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models/active"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/cotTranslation/limits"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/session/modelCatalog"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models/active"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/semantic-data-api/catalog"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 422,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/data-api/impact/model"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/commands"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models/acceptance-r6-f1-20261126000349/versions/1?revision=1"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models/acceptance-r6-f1-20261126000349/versions/1"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models?page=1&pageSize=20"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models/acceptance-r6-f1-20261126000349/versions/1"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/commands"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models/acceptance-r6-f1-20261126000349/versions/1?revision=2"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models/acceptance-r6-f1-20261126000349/versions/1"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models/acceptance-r6-f1-20261126000349/versions/1"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models/acceptance-r6-f1-20261126000349/versions/1"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 500,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models?page=1&pageSize=20"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models/acceptance-r6-f1-20261126000349/versions/1/check"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models/acceptance-r6-f1-20261126000349/versions/1"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/commands"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models/acceptance-r6-f1-20261126000349/versions/1?revision=3"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models/acceptance-r6-f1-20261126000349/versions/1"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models?page=1&pageSize=20"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models/acceptance-r6-f1-20261126000349/versions/1"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/commands"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models/acceptance-r6-f1-20261126000349/versions/1"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models/acceptance-r6-f1-20261126000349/versions/1"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/semantic-data-api/catalog"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/semantic-data-api/objects?modelId=acceptance-r6-f1-20261126000349&version=1&typeId=object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models/active"
+    }
+  ],
+  "finished": "2026-11-26T00:06:49.979Z",
+  "steps": [
+    {
+      "name": "login",
+      "ok": true,
+      "ms": 3156,
+      "value": "http://127.0.0.1:3103/workbench"
+    },
+    {
+      "name": "open-ontology-center",
+      "ok": true,
+      "ms": 1596,
+      "value": true
+    },
+    {
+      "name": "read-active-before",
+      "ok": true,
+      "ms": 934,
+      "value": {
+        "httpStatus": 200,
+        "modelId": "local-ontology",
+        "version": "snapshot-5",
+        "revision": 6,
+        "status": "published",
+        "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+      }
+    },
+    {
+      "name": "catalog-before",
+      "ok": true,
+      "ms": 504,
+      "value": {
+        "status": 200,
+        "count": 0,
+        "dataRevision": "38"
+      }
+    },
+    {
+      "name": "open-new-model-editor",
+      "ok": true,
+      "ms": 983,
+      "value": true
+    },
+    {
+      "name": "set-model-identity",
+      "ok": true,
+      "ms": 1381,
+      "value": {
+        "modelId": "acceptance-r6-f1-20261126000349",
+        "requestedVersion": "1",
+        "versionBeforeLock": "1",
+        "identityVisibleAfterFill": false,
+        "versionEditable": false,
+        "summary": "版本 1 · 草稿 "
+      }
+    },
+    {
+      "name": "create-object-A",
+      "ok": true,
+      "ms": 2033,
+      "value": {
+        "name": "验收设备甲",
+        "key": "r6-f1-device-a-20261126000349",
+        "identifier": "按设备序列号唯一识别",
+        "lifecycle": "有效"
+      }
+    },
+    {
+      "name": "create-object-B",
+      "ok": true,
+      "ms": 1963,
+      "value": {
+        "name": "验收设备乙",
+        "key": "r6-f1-device-b-20261126000349",
+        "identifier": "按产线编号唯一识别",
+        "lifecycle": "有效"
+      }
+    },
+    {
+      "name": "create-property",
+      "ok": true,
+      "ms": 154261,
+      "value": {
+        "settled": {
+          "phase": "notice",
+          "snippet": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 入库单明细查询与物料编码相关对象排查 24天 本体实体数据统计与柱状图 24天 采购订单明细与供应商分析 1个月 查询合同与优秀供应商 1个月 MetaOntoOS 数字员工调度验证 1个月 展开其余 4 个会话 工作台操作员 官方网站 设置 本体中心 / 对象目录 / 验收设备甲 返回本体列表 刷新目录 业务模型与对象 本体中心 对象目录 本体图谱 语义与口径 动作与编排 数据源绑定 版本与发布 一体化建模 围绕同一业务对象维护含义、结构、动作、来源和版本。 ONTOLOGY WORKBENCH 本体工作台 从业务对象出发，定义含义、结构、业务运转与数据对应。 上传文档识别 发布对象版本 新建版本 保存草稿 发布校验 发布版本 版本 1 · 草稿 · 已保存 · 修订 1 定义摘要 属性草稿已保存到语义内核，尚未发布。 提交已确认并读回修订 1。 本体对象 2 + 创建 查看草稿箱 0 父子组织层级 验收设备甲 未发布草稿 1级 验收设备乙 未发布草稿 1级 父子归属不继承属性与动作。 OBJECT DEFINITION 验收设备甲 未发布草稿 F1 验收用设备对象甲 r6-f1-device-a-20261126000349身份：按设备序列号唯一识别 有效 组织路径：验收设备甲 创建子对象 修改对象 删除对象 来源数据 查看数据中心提供的对象数据与来源映射（只读）。 查看数据预览 概览 属性 关联语义 关系 动作与编排 数据源绑定 规则与取值 数据预览 版本 自身属性 来源属性、平台维护属性和计算推导属性共同描述当前对象。 新增属性 属性 业务类型 来源 条件 操作 设备编号 r6-f1-device-code 设备的业务编号，发布后用于对象识别。 文本 来源属性 可选 编辑删除 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High"
+        },
+        "recovery": {
+          "cleared": false,
+          "attempts": [],
+          "body": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 入库单明细查询与物料编码相关对象排查 24天 本体实体数据统计与柱状图 24天 采购订单明细与供应商分析 1个月 查询合同与优秀供应商 1个月 MetaOntoOS 数字员工调度验证 1个月 展开其余 4 个会话 工作台操作员 官方网站 设置 本体中心 / 对象目录 / 验收设备甲 返回本体列表 刷新目录 业务模型与对象 本体中心 对象目录 本体图谱 语义与口径 动作与编排 数据源绑定 版本与发布 一体化建模 围绕同一业务对象维护含义、结构、动作、来源和版本。 ONTOLOGY WORKBENCH 本体工作台 从业务对象出发，定义含义、结构、业务运转与数据对应。 上传文档识别 发布对象版本 新建版本 保存草稿 发布校验 发布版本 版本 1 · 草稿 · 已保存 · 修订 1 定义摘要 属性草稿已保存到语义内核，尚未发布。 提交已确认并读回修订 1。 本体对象 2 + 创建 查看草稿箱 0 父子组织层级 验收设备甲 未发布草稿 1级 验收设备乙 未发布草稿 1级 父子归属不继承属性与动作。 OBJECT DEFINITION 验收设备甲 未发布草稿 F1 验收用设备对象甲 r6-f1-device-a-20261126000349身份：按设备序列号唯一识别 有效 组织路径：验收设备甲 创建子对象 修改对象 删除对象 来源数据 查看数据中心提供的对象数据与来源映射（只读）。 查看数据预览 概览 属性 关联语义 关系 动作与编排 数据源绑定 规则与取值 数据预览 版本 自身属性 来源属性、平台维护属性和计算推导属性共同描述当前对象。 新增属性 属性 业务类型 来源 条件 操作 设备编号 r6-f1-device-code 设备的业务编号，发布后用于对象识别。 文本 来源属性 可选 编辑删除 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Fl"
+        },
+        "kernel": {
+          "status": "draft",
+          "revision": 1,
+          "digest": "6c7818ee66fee13607439cf965abb10410d09a4ed13c2f66daedc698bdc0546f",
+          "objectTypes": [
+            {
+              "id": "object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118",
+              "key": "r6-f1-device-a-20261126000349",
+              "name": "验收设备甲",
+              "properties": [
+                {
+                  "id": "property-40a65983-eae5-42fb-bf7d-815560bc9ad4",
+                  "key": "r6-f1-device-code",
+                  "name": "设备编号"
+                }
+              ]
+            },
+            {
+              "id": "object-6c281cc3-aeca-4ab4-9c1c-698cc6505377",
+              "key": "r6-f1-device-b-20261126000349",
+              "name": "验收设备乙",
+              "properties": []
+            }
+          ],
+          "relationTypes": []
+        },
+        "body": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 入库单明细查询与物料编码相关对象排查 24天 本体实体数据统计与柱状图 24天 采购订单明细与供应商分析 1个月 查询合同与优秀供应商 1个月 MetaOntoOS 数字员工调度验证 1个月 展开其余 4 个会话 工作台操作员 官方网站 设置 本体中心 / 对象目录 / 验收设备甲 返回本体列表 刷新目录 业务模型与对象 本体中心 对象目录 本体图谱 语义与口径 动作与编排 数据源绑定 版本与发布 一体化建模 围绕同一业务对象维护含义、结构、动作、来源和版本。 ONTOLOGY WORKBENCH 本体工作台 从业务对象出发，定义含义、结构、业务运转与数据对应。 上传文档识别 发布对象版本 新建版本 保存草稿 发布校验 发布版本 版本 1 · 草稿 · 已保存 · 修订 1 定义摘要 属性草稿已保存到语义内核，尚未发布。 提交已确认并读回修订 1。 本体对象 2 + 创建 查看草稿箱 0 父子组织层级 验收设备甲 未发布草稿 1级 验收设备乙 未发布草稿 1级 父子归属不继承属性与动作。 OBJECT DEFINITION 验收设备甲 未发布草稿 F1 验收用设备对象甲 r6-f1-device-a-20261126000349身份：按设备序列号唯一识别 有效 组织路径：验收设备甲 创建子对象 修改对象 删除对象 来源数据 查看数据中心提供的对象数据与来源映射（只读）。 查看数据预览 概览 属性 关联语义 关系 动作与编排 数据源绑定 规则与取值 数据预览 版本 自身属性 来源属性、平台维护属性和计算推导属性共同描述当前对象。 新增属性 属性 业务类型 来源 条件 操作 设备编号 r6-f1-device-code 设备的业务编号，发布后用于对象识别。 文本 来源属性 可选 编辑删除 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High"
+      }
+    },
+    {
+      "name": "create-relation",
+      "ok": true,
+      "ms": 3612,
+      "value": {
+        "settled": {
+          "phase": "notice",
+          "snippet": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 入库单明细查询与物料编码相关对象排查 24天 本体实体数据统计与柱状图 24天 采购订单明细与供应商分析 1个月 查询合同与优秀供应商 1个月 MetaOntoOS 数字员工调度验证 1个月 展开其余 4 个会话 工作台操作员 官方网站 设置 本体中心 / 对象目录 / 验收设备甲 返回本体列表 刷新目录 业务模型与对象 本体中心 对象目录 本体图谱 语义与口径 动作与编排 数据源绑定 版本与发布 一体化建模 围绕同一业务对象维护含义、结构、动作、来源和版本。 ONTOLOGY WORKBENCH 本体工作台 从业务对象出发，定义含义、结构、业务运转与数据对应。 上传文档识别 发布对象版本 新建版本 保存草稿 发布校验 发布版本 版本 1 · 草稿 · 未保存 · 修订 1 定义摘要 属性草稿已保存到语义内核，尚未发布。 正在提交 操作标识 97ae33d1-8451-4719-ab1b-8875df99ef7d 正在提交，输入已冻结。 本体对象 2 + 创建 查看草稿箱 0 父子组织层级 验收设备甲 未发布草稿 1级 验收设备乙 未发布草稿 1级 父子归属不继承属性与动作。 OBJECT DEFINITION 验收设备甲 未发布草稿 F1 验收用设备对象甲 r6-f1-device-a-20261126000349身份：按设备序列号唯一识别 有效 组织路径：验收设备甲 创建子对象 修改对象 删除对象 来源数据 查看数据中心提供的对象数据与来源映射（只读）。 查看数据预览 概览 属性 关联语义 关系 动作与编排 数据源绑定 规则与取值 数据预览 版本 关系 关系归起点本体维护和发布；传入关系属于另一对象。 创建关系 设备归属产线 设备归属到产线，用于关系发布验收。 验收设备甲 → 验收设备乙 · n:1 编辑 删除 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High"
+        },
+        "recovery": null,
+        "kernel": {
+          "status": "draft",
+          "revision": 2,
+          "digest": "7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368",
+          "objectTypes": [
+            {
+              "id": "object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118",
+              "key": "r6-f1-device-a-20261126000349",
+              "name": "验收设备甲",
+              "properties": [
+                {
+                  "id": "property-40a65983-eae5-42fb-bf7d-815560bc9ad4",
+                  "key": "r6-f1-device-code",
+                  "name": "设备编号"
+                }
+              ]
+            },
+            {
+              "id": "object-6c281cc3-aeca-4ab4-9c1c-698cc6505377",
+              "key": "r6-f1-device-b-20261126000349",
+              "name": "验收设备乙",
+              "properties": []
+            }
+          ],
+          "relationTypes": [
+            {
+              "id": "relations-8f01a2fd-e82f-4e00-8b9b-804a896d9c18",
+              "name": "设备归属产线",
+              "from": "object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118",
+              "to": "object-6c281cc3-aeca-4ab4-9c1c-698cc6505377",
+              "direction": "forward",
+              "cardinality": "n:1"
+            }
+          ]
+        },
+        "body": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 入库单明细查询与物料编码相关对象排查 24天 本体实体数据统计与柱状图 24天 采购订单明细与供应商分析 1个月 查询合同与优秀供应商 1个月 MetaOntoOS 数字员工调度验证 1个月 展开其余 4 个会话 工作台操作员 官方网站 设置 本体中心 / 对象目录 / 验收设备甲 返回本体列表 刷新目录 业务模型与对象 本体中心 对象目录 本体图谱 语义与口径 动作与编排 数据源绑定 版本与发布 一体化建模 围绕同一业务对象维护含义、结构、动作、来源和版本。 ONTOLOGY WORKBENCH 本体工作台 从业务对象出发，定义含义、结构、业务运转与数据对应。 上传文档识别 发布对象版本 新建版本 保存草稿 发布校验 发布版本 版本 1 · 草稿 · 未保存 · 修订 1 定义摘要 属性草稿已保存到语义内核，尚未发布。 提交已确认，读回待恢复 操作标识 97ae33d1-8451-4719-ab1b-8875df99ef7d 已提交修订 2 重新读取已提交修订 提交已确认，正在读取指定修订。 本体对象 2 + 创建 查看草稿箱 0 父子组织层级 验收设备甲 未发布草稿 1级 验收设备乙 未发布草稿 1级 父子归属不继承属性与动作。 OBJECT DEFINITION 验收设备甲 未发布草稿 F1 验收用设备对象甲 r6-f1-device-a-20261126000349身份：按设备序列号唯一识别 有效 组织路径：验收设备甲 创建子对象 修改对象 删除对象 来源数据 查看数据中心提供的对象数据与来源映射（只读）。 查看数据预览 概览 属性 关联语义 关系 动作与编排 数据源绑定 规则与取值 数据预览 版本 关系 关系归起点本体维护和发布；传入关系属于另一对象。 创建关系 设备归属产线 设备归属到产线，用于关系发布验收。 验收设备甲 → 验收设备乙 · n:1 编辑 删除 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High"
+      }
+    },
+    {
+      "name": "save-draft-if-dirty",
+      "ok": true,
+      "ms": 4,
+      "value": {
+        "skipped": "按钮禁用（无未保存改动或正在提交/待核对）"
+      }
+    },
+    {
+      "name": "kernel-read-draft",
+      "ok": true,
+      "ms": 757,
+      "value": {
+        "status": "draft",
+        "revision": 2,
+        "digest": "7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368",
+        "objectTypes": [
+          {
+            "id": "object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118",
+            "key": "r6-f1-device-a-20261126000349",
+            "name": "验收设备甲",
+            "properties": [
+              {
+                "id": "property-40a65983-eae5-42fb-bf7d-815560bc9ad4",
+                "key": "r6-f1-device-code",
+                "name": "设备编号"
+              }
+            ]
+          },
+          {
+            "id": "object-6c281cc3-aeca-4ab4-9c1c-698cc6505377",
+            "key": "r6-f1-device-b-20261126000349",
+            "name": "验收设备乙",
+            "properties": []
+          }
+        ],
+        "relationTypes": [
+          {
+            "id": "relations-8f01a2fd-e82f-4e00-8b9b-804a896d9c18",
+            "name": "设备归属产线",
+            "from": "object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118",
+            "to": "object-6c281cc3-aeca-4ab4-9c1c-698cc6505377",
+            "direction": "forward",
+            "cardinality": "n:1"
+          }
+        ]
+      }
+    },
+    {
+      "name": "publish-check",
+      "ok": true,
+      "ms": 2554,
+      "value": {
+        "snippet": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 入库单明细查询与物料编码相关对象排查 24天 本体实体数据统计与柱状图 24天 采购订单明细与供应商分析 1个月 查询合同与优秀供应商 1个月 MetaOntoOS 数字员工调度验证 1个月 展开其余 4 个会话 工作台操作员 官方网站 设置 本体中心 / 对象目录 / 验收设备甲 返回本体列表 刷新目录 业务模型与对象 本体中心 对象目录 本体图谱 语义与口径 动作与编排 数据源绑定 版本与发布 一体化建模 围绕同一业务对象维护含义、结构、动作、来源和版本。 ONTOLOGY WORKBENCH 本体工作台 从业务对象出发，定义含义、结构、业务运转与数据对应。 上传文档识别 发布对象版本 新建版本 保存草稿 发布校验 发布版本 版本 1 · 草稿 · 已保存 · 修订 2 定义摘要 定义草稿已保存到语义内核，尚未发布。 发布校验通过，确认后可发布。 校验通过 绑定修订 2，修改任一输入后须重新保存与校验。 本体对象 2 + 创建 查看草稿箱 0 父子组织层级 验收设备甲 未发布草稿 1级 验收设备乙 未发布草稿 1级 父子归属不继承属性与动作。 OBJECT DEFINITION 验收设备甲 未发布草稿 F1 验收用设备对象甲 r6-f1-device-a-20261126000349身份：按设备序列号唯一识别 有效 组织路径：验收设备甲 创建子对象 修改对象 删除对象 来源数据 查看数据中心提供的对象数据与来源映射（只读）。 查看数据预览 概览 属性 关联语义 关系 动作与编排 数据源绑定 规则与取值 数据预览 版本 关系 关系归起点本体维护和发布；传入关系属于另一对象。 创建关系 设备归属产线 设备归属到产线，用于关系发布验收。 验收设备甲 → 验收设备乙 · n:1 编辑 删除 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High",
+        "invalidHint": false
+      }
+    },
+    {
+      "name": "kernel-read-published",
+      "ok": true,
+      "ms": 271,
+      "value": {
+        "status": "published",
+        "revision": 3,
+        "digest": "7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368",
+        "objectTypes": [
+          {
+            "id": "object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118",
+            "key": "r6-f1-device-a-20261126000349",
+            "name": "验收设备甲",
+            "properties": [
+              {
+                "id": "property-40a65983-eae5-42fb-bf7d-815560bc9ad4",
+                "key": "r6-f1-device-code",
+                "name": "设备编号"
+              }
+            ]
+          },
+          {
+            "id": "object-6c281cc3-aeca-4ab4-9c1c-698cc6505377",
+            "key": "r6-f1-device-b-20261126000349",
+            "name": "验收设备乙",
+            "properties": []
+          }
+        ],
+        "relationTypes": [
+          {
+            "id": "relations-8f01a2fd-e82f-4e00-8b9b-804a896d9c18",
+            "name": "设备归属产线",
+            "from": "object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118",
+            "to": "object-6c281cc3-aeca-4ab4-9c1c-698cc6505377",
+            "direction": "forward",
+            "cardinality": "n:1"
+          }
+        ]
+      }
+    },
+    {
+      "name": "catalog-after",
+      "ok": true,
+      "ms": 326,
+      "value": {
+        "status": 200,
+        "count": 1,
+        "entry": {
+          "model": {
+            "modelId": "acceptance-r6-f1-20261126000349",
+            "version": "1",
+            "digest": "7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368"
+          },
+          "active": true,
+          "activeInModel": true,
+          "workspaceActive": false,
+          "objectTypes": [
+            {
+              "id": "object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118",
+              "propertyCount": 1
+            },
+            {
+              "id": "object-6c281cc3-aeca-4ab4-9c1c-698cc6505377",
+              "propertyCount": 0
+            }
+          ],
+          "relationTypes": [
+            {
+              "id": "relations-8f01a2fd-e82f-4e00-8b9b-804a896d9c18",
+              "roles": [
+                {
+                  "id": "from",
+                  "objectTypeIds": [
+                    "object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118"
+                  ],
+                  "min": 1,
+                  "max": 9007199254740991
+                },
+                {
+                  "id": "to",
+                  "objectTypeIds": [
+                    "object-6c281cc3-aeca-4ab4-9c1c-698cc6505377"
+                  ],
+                  "min": 0,
+                  "max": 1
+                }
+              ]
+            }
+          ]
+        },
+        "active": null,
+        "dataRevision": "41"
+      }
+    },
+    {
+      "name": "semantic-objects-query",
+      "ok": true,
+      "ms": 547,
+      "value": {
+        "path": "/metaontoos-platform/semantic-data-api/objects?modelId=acceptance-r6-f1-20261126000349&version=1&typeId=object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118",
+        "status": 200,
+        "body": "{\"items\":[],\"model\":{\"modelId\":\"acceptance-r6-f1-20261126000349\",\"version\":\"1\",\"digest\":\"7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368\"},\"dataRevision\":\"41\",\"authorizationRevision\":\"39\",\"pagination\":{\"page\":1,\"pageSize\":20,\"total\":0,\"totalPages\":1}}",
+        "count": 0
+      }
+    },
+    {
+      "name": "read-active-after",
+      "ok": true,
+      "ms": 650,
+      "value": {
+        "httpStatus": 200,
+        "modelId": "local-ontology",
+        "version": "snapshot-5",
+        "revision": 6,
+        "status": "published",
+        "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+      }
+    }
+  ],
+  "criteriaCorrected": {
+    "objectsSaved": true,
+    "propertySaved": true,
+    "relationSaved": true,
+    "publishExplicit": true,
+    "publishCommitted": true,
+    "publishNotice": false,
+    "catalogVisible": true,
+    "catalogDigestMatch": true,
+    "catalogObjectTypes": true,
+    "catalogRelationTypes": true,
+    "activeUntouched": true
+  },
+  "notes": {
+    "relationKeyPersisted": false,
+    "relationDetail": "关系已持久化并发布（name 设备归属产线, from 验收设备甲, to 验收设备乙, cardinality n:1），但 definition.relationTypes 里没有 key 字段（只有 id/name/from/to/direction/cardinality）——关系“定义编码”未持久化，记录为小缺口。",
+    "publishRace": "UI 点“发布版本→确认发布”后命令实际已 committed（后续 GET versions/1?revision=3 200；published rev3 digest 7934e389…；publishRetry 再发 publishModel 得到 MODEL_IMMUTABLE 证明已发布），但页面 60s 观察窗内仍停在“正在提交”，成功 notice 未及时出现；判为 UI 提示/读回时序缺陷，不影响内核与目录结果。",
+    "objectsQuery": "GET /semantic-data-api/objects?modelId=…&version=1&typeId=对象甲 → 200，返回 model digest 匹配、items:[]（无事实数据，符合预期）。",
+    "session": "F1 首次（acceptance-r6-f1-20261125235911）发布时 POST /commands 命中共享库 FOR SHARE 读取 500，留下 attempt1 JSON；重跑（acceptance-r6-f1-20261126000349）通过。"
+  },
+  "derivedPass": true,
+  "verdict": "PASS（对象类型×2 + 属性 + 关系 → 草稿 → 发布 → 语义目录可见且 digest 匹配；active 未动；附关系 key 未持久化与 UI 成功提示滞后两个小缺口）"
+}

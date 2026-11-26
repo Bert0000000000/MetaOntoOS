@@ -1,0 +1,251 @@
+{
+  "started": "2026-11-26T00:09:13.338Z",
+  "repo": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology",
+  "git": {
+    "branch": "audit/round1-2026-11-26",
+    "head": "db484cdfea25b914a8b1df346ab45a6f1695e8b6",
+    "porcelain": "M backend/src/app.ts\n M backend/src/data/impact-analysis.ts\n M backend/tests/api-error-status.test.ts\n M backend/tests/data-impact-analysis.test.ts\n M backend/tests/model-impact.test.ts\n M docs/quality/technical-constraints.md\n M frontend/packages/workbench/src/contracts/data-impact.ts\n M frontend/packages/workbench/src/features/data/DataImpactPanel.tsx\n M frontend/packages/workbench/src/features/data/ModelImpactSummary.tsx\n M frontend/packages/workbench/src/features/ontology/kernel/model-workspace.css\n M frontend/packages/workbench/src/features/ontology/kernel/workbench/sections/ReleasesPage.tsx\n M frontend/packages/workbench/src/features/ontology/kernel/workspace-state.ts\n M frontend/packages/workbench/src/services/http-data-service.ts\n M frontend/packages/workbench/tests/model-workspace-component-driver.mjs\n M scripts/quality-gate.mjs\n?? backend/scripts/rehearse-g5-models.ts\n?? frontend/packages/workbench/src/features/ontology/kernel/ModelVersionCompare.tsx\n?? frontend/packages/workbench/src/features/ontology/kernel/version-compare.ts\n?? frontend/packages/workbench/tests/version-compare-panel.test.mjs\n?? frontend/packages/workbench/tests/version-compare.test.mjs\n?? scripts/verify-phase5-local.ps1\n?? verification/2026-11-26-round1/acceptance/round6-probes/\n?? verification/2026-11-26-round1/tools/probe-a10-impact.mjs\n?? verification/2026-11-26-round1/tools/round6-ai-dsh-d3.mjs\n?? verification/2026-11-26-round1/tools/round6-ai-dsh-e4.mjs\n?? verification/2026-11-26-round1/tools/round6-ai-dsh-inspect.mjs\n?? verification/2026-11-26-round1/tools/round6-data-c1.mjs\n?? verification/2026-11-26-round1/tools/round6-data-c2-context.mjs\n?? verification/2026-11-26-round1/tools/round6-data-c2.mjs\n?? verification/2026-11-26-round1/tools/round6-data-c3.mjs\n?? verification/2026-11-26-round1/tools/round6-data-c4.mjs\n?? verification/2026-11-26-round1/tools/round6-data-f6.mjs\n?? verification/2026-11-26-round1/tools/round6-data-lib.mjs\n?? verification/2026-11-26-round1/tools/round6-data-run-dump.mjs\n?? verification/2026-11-26-round1/tools/round6-data-survey.mjs\n?? verification/2026-11-26-round1/tools/round6-data-targets.mjs\n?? verification/2026-11-26-round1/tools/round6-ontology-a1-draft.mjs\n?? verification/2026-11-26-round1/tools/round6-ontology-a1-refresh.mjs\n?? verification/2026-11-26-round1/tools/round6-ontology-a3-republish.mjs\n?? verification/2026-11-26-round1/tools/round6-ontology-b2-history.mjs\n?? verification/2026-11-26-round1/tools/round6-ontology-dbpeek.mjs\n?? verification/2026-11-26-round1/tools/round6-ontology-diag.mjs\n?? verification/2026-11-26-round1/tools/round6-ontology-explore.mjs\n?? verification/2026-11-26-round1/tools/round6-ontology-f1-publish.mjs\n?? verification/2026-11-26-round1/tools/round6-ontology-finalize.mjs\n?? verification/2026-11-26-round1/tools/round6-ontology-g6-git.mjs\n?? verification/2026-11-26-round1/tools/round6-ontology-lib.mjs",
+    "porcelainLines": [
+      "M backend/src/app.ts",
+      " M backend/src/data/impact-analysis.ts",
+      " M backend/tests/api-error-status.test.ts",
+      " M backend/tests/data-impact-analysis.test.ts",
+      " M backend/tests/model-impact.test.ts",
+      " M docs/quality/technical-constraints.md",
+      " M frontend/packages/workbench/src/contracts/data-impact.ts",
+      " M frontend/packages/workbench/src/features/data/DataImpactPanel.tsx",
+      " M frontend/packages/workbench/src/features/data/ModelImpactSummary.tsx",
+      " M frontend/packages/workbench/src/features/ontology/kernel/model-workspace.css",
+      " M frontend/packages/workbench/src/features/ontology/kernel/workbench/sections/ReleasesPage.tsx",
+      " M frontend/packages/workbench/src/features/ontology/kernel/workspace-state.ts",
+      " M frontend/packages/workbench/src/services/http-data-service.ts",
+      " M frontend/packages/workbench/tests/model-workspace-component-driver.mjs",
+      " M scripts/quality-gate.mjs",
+      "?? backend/scripts/rehearse-g5-models.ts",
+      "?? frontend/packages/workbench/src/features/ontology/kernel/ModelVersionCompare.tsx",
+      "?? frontend/packages/workbench/src/features/ontology/kernel/version-compare.ts",
+      "?? frontend/packages/workbench/tests/version-compare-panel.test.mjs",
+      "?? frontend/packages/workbench/tests/version-compare.test.mjs",
+      "?? scripts/verify-phase5-local.ps1",
+      "?? verification/2026-11-26-round1/acceptance/round6-probes/",
+      "?? verification/2026-11-26-round1/tools/probe-a10-impact.mjs",
+      "?? verification/2026-11-26-round1/tools/round6-ai-dsh-d3.mjs",
+      "?? verification/2026-11-26-round1/tools/round6-ai-dsh-e4.mjs",
+      "?? verification/2026-11-26-round1/tools/round6-ai-dsh-inspect.mjs",
+      "?? verification/2026-11-26-round1/tools/round6-data-c1.mjs",
+      "?? verification/2026-11-26-round1/tools/round6-data-c2-context.mjs",
+      "?? verification/2026-11-26-round1/tools/round6-data-c2.mjs",
+      "?? verification/2026-11-26-round1/tools/round6-data-c3.mjs",
+      "?? verification/2026-11-26-round1/tools/round6-data-c4.mjs",
+      "?? verification/2026-11-26-round1/tools/round6-data-f6.mjs",
+      "?? verification/2026-11-26-round1/tools/round6-data-lib.mjs",
+      "?? verification/2026-11-26-round1/tools/round6-data-run-dump.mjs",
+      "?? verification/2026-11-26-round1/tools/round6-data-survey.mjs",
+      "?? verification/2026-11-26-round1/tools/round6-data-targets.mjs",
+      "?? verification/2026-11-26-round1/tools/round6-ontology-a1-draft.mjs",
+      "?? verification/2026-11-26-round1/tools/round6-ontology-a1-refresh.mjs",
+      "?? verification/2026-11-26-round1/tools/round6-ontology-a3-republish.mjs",
+      "?? verification/2026-11-26-round1/tools/round6-ontology-b2-history.mjs",
+      "?? verification/2026-11-26-round1/tools/round6-ontology-dbpeek.mjs",
+      "?? verification/2026-11-26-round1/tools/round6-ontology-diag.mjs",
+      "?? verification/2026-11-26-round1/tools/round6-ontology-explore.mjs",
+      "?? verification/2026-11-26-round1/tools/round6-ontology-f1-publish.mjs",
+      "?? verification/2026-11-26-round1/tools/round6-ontology-finalize.mjs",
+      "?? verification/2026-11-26-round1/tools/round6-ontology-g6-git.mjs",
+      "?? verification/2026-11-26-round1/tools/round6-ontology-lib.mjs"
+    ],
+    "lastCommits": [
+      "db484cdf\t2026-11-26T07:51:24+08:00\tfix(dsh): probe the runtime bridge address in HEALTHCHECK",
+      "4d7c71df\t2026-11-26T07:17:26+08:00\tdocs(verification): add D4 local independent acceptance",
+      "7d2ab123\t2026-11-26T07:12:03+08:00\ttest(ai): record local D4 provider failure evidence",
+      "162509df\t2026-11-26T06:46:35+08:00\ttest(ai): cover provider rate limit and record D4 partial evidence",
+      "7df2ee11\t2026-11-26T06:43:37+08:00\tdocs(verification): add C5 and C6 independent acceptance evidence",
+      "b98df28f\t2026-11-26T06:26:28+08:00\tdocs(verification): finalize F3 pagination acceptance and close ACC-001",
+      "4903bde6\t2026-11-26T06:12:56+08:00\tdocs(verification): tighten semantic pagination rejection evidence",
+      "4da5141b\t2026-11-26T06:08:42+08:00\tfix(data): reject mixed limit pagination and pageSize above service cap",
+      "c55f7cfe\t2026-11-26T05:57:33+08:00\tdocs(verification): record semantic pagination acceptance evidence",
+      "0ff7ce34\t2026-11-26T05:54:03+08:00\tfeat(data): paginate data service invocations",
+      "6bd85c1d\t2026-11-26T05:36:23+08:00\tdocs(data): document semantic data service source",
+      "a7ce914e\t2026-11-26T05:24:01+08:00\tfeat(data): serve published semantic objects as data services"
+    ],
+    "commitSubjects": [
+      {
+        "hash": "db484cdf",
+        "date": "2026-11-26T07:51:24+08:00",
+        "subject": "fix(dsh): probe the runtime bridge address in HEALTHCHECK",
+        "conventional": true
+      },
+      {
+        "hash": "4d7c71df",
+        "date": "2026-11-26T07:17:26+08:00",
+        "subject": "docs(verification): add D4 local independent acceptance",
+        "conventional": true
+      },
+      {
+        "hash": "7d2ab123",
+        "date": "2026-11-26T07:12:03+08:00",
+        "subject": "test(ai): record local D4 provider failure evidence",
+        "conventional": true
+      },
+      {
+        "hash": "162509df",
+        "date": "2026-11-26T06:46:35+08:00",
+        "subject": "test(ai): cover provider rate limit and record D4 partial evidence",
+        "conventional": true
+      },
+      {
+        "hash": "7df2ee11",
+        "date": "2026-11-26T06:43:37+08:00",
+        "subject": "docs(verification): add C5 and C6 independent acceptance evidence",
+        "conventional": true
+      },
+      {
+        "hash": "b98df28f",
+        "date": "2026-11-26T06:26:28+08:00",
+        "subject": "docs(verification): finalize F3 pagination acceptance and close ACC-001",
+        "conventional": true
+      },
+      {
+        "hash": "4903bde6",
+        "date": "2026-11-26T06:12:56+08:00",
+        "subject": "docs(verification): tighten semantic pagination rejection evidence",
+        "conventional": true
+      },
+      {
+        "hash": "4da5141b",
+        "date": "2026-11-26T06:08:42+08:00",
+        "subject": "fix(data): reject mixed limit pagination and pageSize above service cap",
+        "conventional": true
+      },
+      {
+        "hash": "c55f7cfe",
+        "date": "2026-11-26T05:57:33+08:00",
+        "subject": "docs(verification): record semantic pagination acceptance evidence",
+        "conventional": true
+      },
+      {
+        "hash": "0ff7ce34",
+        "date": "2026-11-26T05:54:03+08:00",
+        "subject": "feat(data): paginate data service invocations",
+        "conventional": true
+      },
+      {
+        "hash": "6bd85c1d",
+        "date": "2026-11-26T05:36:23+08:00",
+        "subject": "docs(data): document semantic data service source",
+        "conventional": true
+      },
+      {
+        "hash": "a7ce914e",
+        "date": "2026-11-26T05:24:01+08:00",
+        "subject": "feat(data): serve published semantic objects as data services",
+        "conventional": true
+      }
+    ],
+    "instance": {
+      "sourceRoot": "D:/Hermes/Workspace/10_Projects/MetaPlatform-Ontology",
+      "revision": "162509dfb2d1e4329f1cab9b72480040b9959fb9",
+      "startedAt": "2026-11-25T23:10:53.196Z",
+      "api": {
+        "pid": 127280,
+        "createdAt": "2026-11-25T23:10:53.200Z",
+        "marker": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\backend\\src\\main.ts"
+      },
+      "platform": {
+        "pid": 127336,
+        "createdAt": "2026-11-25T23:10:55.912Z",
+        "marker": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\integrations\\dsh-workbench\\scripts\\start-personal-runtime.mjs"
+      }
+    }
+  },
+  "preexistingUntracked": [
+    {
+      "path": "backend/scripts/rehearse-g5-models.ts",
+      "presentInPorcelain": true
+    },
+    {
+      "path": "scripts/verify-phase5-local.ps1",
+      "presentInPorcelain": true
+    }
+  ],
+  "trackedChanges": [
+    "M backend/src/app.ts",
+    " M backend/src/data/impact-analysis.ts",
+    " M backend/tests/api-error-status.test.ts",
+    " M backend/tests/data-impact-analysis.test.ts",
+    " M backend/tests/model-impact.test.ts",
+    " M docs/quality/technical-constraints.md",
+    " M frontend/packages/workbench/src/contracts/data-impact.ts",
+    " M frontend/packages/workbench/src/features/data/DataImpactPanel.tsx",
+    " M frontend/packages/workbench/src/features/data/ModelImpactSummary.tsx",
+    " M frontend/packages/workbench/src/features/ontology/kernel/model-workspace.css",
+    " M frontend/packages/workbench/src/features/ontology/kernel/workbench/sections/ReleasesPage.tsx",
+    " M frontend/packages/workbench/src/features/ontology/kernel/workspace-state.ts",
+    " M frontend/packages/workbench/src/services/http-data-service.ts",
+    " M frontend/packages/workbench/tests/model-workspace-component-driver.mjs",
+    " M scripts/quality-gate.mjs"
+  ],
+  "untrackedPaths": [
+    "backend/scripts/rehearse-g5-models.ts",
+    "frontend/packages/workbench/src/features/ontology/kernel/ModelVersionCompare.tsx",
+    "frontend/packages/workbench/src/features/ontology/kernel/version-compare.ts",
+    "frontend/packages/workbench/tests/version-compare-panel.test.mjs",
+    "frontend/packages/workbench/tests/version-compare.test.mjs",
+    "scripts/verify-phase5-local.ps1",
+    "verification/2026-11-26-round1/acceptance/round6-probes/",
+    "verification/2026-11-26-round1/tools/probe-a10-impact.mjs",
+    "verification/2026-11-26-round1/tools/round6-ai-dsh-d3.mjs",
+    "verification/2026-11-26-round1/tools/round6-ai-dsh-e4.mjs",
+    "verification/2026-11-26-round1/tools/round6-ai-dsh-inspect.mjs",
+    "verification/2026-11-26-round1/tools/round6-data-c1.mjs",
+    "verification/2026-11-26-round1/tools/round6-data-c2-context.mjs",
+    "verification/2026-11-26-round1/tools/round6-data-c2.mjs",
+    "verification/2026-11-26-round1/tools/round6-data-c3.mjs",
+    "verification/2026-11-26-round1/tools/round6-data-c4.mjs",
+    "verification/2026-11-26-round1/tools/round6-data-f6.mjs",
+    "verification/2026-11-26-round1/tools/round6-data-lib.mjs",
+    "verification/2026-11-26-round1/tools/round6-data-run-dump.mjs",
+    "verification/2026-11-26-round1/tools/round6-data-survey.mjs",
+    "verification/2026-11-26-round1/tools/round6-data-targets.mjs",
+    "verification/2026-11-26-round1/tools/round6-ontology-a1-draft.mjs",
+    "verification/2026-11-26-round1/tools/round6-ontology-a1-refresh.mjs",
+    "verification/2026-11-26-round1/tools/round6-ontology-a3-republish.mjs",
+    "verification/2026-11-26-round1/tools/round6-ontology-b2-history.mjs",
+    "verification/2026-11-26-round1/tools/round6-ontology-dbpeek.mjs",
+    "verification/2026-11-26-round1/tools/round6-ontology-diag.mjs",
+    "verification/2026-11-26-round1/tools/round6-ontology-explore.mjs",
+    "verification/2026-11-26-round1/tools/round6-ontology-f1-publish.mjs",
+    "verification/2026-11-26-round1/tools/round6-ontology-finalize.mjs",
+    "verification/2026-11-26-round1/tools/round6-ontology-g6-git.mjs",
+    "verification/2026-11-26-round1/tools/round6-ontology-lib.mjs"
+  ],
+  "secretScan": {
+    "filesScanned": 15,
+    "patterns": [
+      "apiToken literal",
+      "account password literal",
+      "session cookie value",
+      "Bearer token",
+      "authorization header field",
+      "password field"
+    ],
+    "hits": []
+  },
+  "secretLooksInStatus": [],
+  "criteria": {
+    "branchMatches": true,
+    "porcelainCaptured": true,
+    "noTrackedModifications": false,
+    "noDeletions": true,
+    "preexistingScriptsPresent": true,
+    "conventionalCommits": true,
+    "noSecretsInEvidence": true,
+    "noSecretLikeUntrackedFiles": true,
+    "headMatchesRunningInstance": false,
+    "workingTreeOnlyRound6Files": false
+  },
+  "note": "按任务要求本轮未提交 git，因此“只提交本轮文件”无法用提交内容验证；此处验证工作树仅含本轮 verification 产物与两个既有未跟踪脚本。实例运行版本与分支 HEAD 是否一致单独记录（不改动实例）。",
+  "pass": false,
+  "partial": false,
+  "finished": "2026-11-26T00:09:13.728Z"
+}

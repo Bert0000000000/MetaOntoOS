@@ -1,0 +1,88 @@
+{
+  "probedAt": "2026-11-25T23:41:25.685Z",
+  "workspaces": [
+    {
+      "id": "local-ontology",
+      "revision": "27"
+    }
+  ],
+  "intents": [
+    {
+      "workspace_id": "local-ontology",
+      "revision": "27",
+      "status": "applied",
+      "digest16": "470284571473d132"
+    },
+    {
+      "workspace_id": "local-ontology",
+      "revision": "26",
+      "status": "applied",
+      "digest16": "216edaf517908330"
+    },
+    {
+      "workspace_id": "local-ontology",
+      "revision": "25",
+      "status": "applied",
+      "digest16": "bf8aef0bce4412ed"
+    },
+    {
+      "workspace_id": "local-ontology",
+      "revision": "24",
+      "status": "applied",
+      "digest16": "62f6f18a77d7268f"
+    },
+    {
+      "workspace_id": "local-ontology",
+      "revision": "23",
+      "status": "applied",
+      "digest16": "65fc41c0c2d7a060"
+    },
+    {
+      "workspace_id": "local-ontology",
+      "revision": "22",
+      "status": "applied",
+      "digest16": "d4c5652b82eb8286"
+    }
+  ],
+  "draftsTable": [
+    {
+      "n": 13
+    }
+  ],
+  "columns": [
+    {
+      "column_name": "id"
+    },
+    {
+      "column_name": "operator_id"
+    },
+    {
+      "column_name": "revision"
+    },
+    {
+      "column_name": "snapshot"
+    }
+  ],
+  "history": [
+    {
+      "revision": "22",
+      "updated_at": "2026-10-26T02:39:14.803Z"
+    },
+    {
+      "revision": "21",
+      "updated_at": "2026-10-18T05:57:46.749Z"
+    },
+    {
+      "revision": "20",
+      "updated_at": "2026-10-18T05:57:40.183Z"
+    },
+    {
+      "revision": "19",
+      "updated_at": "2026-10-18T05:32:25.452Z"
+    },
+    {
+      "revision": "18",
+      "updated_at": "2026-10-18T04:16:35.843Z"
+    }
+  ]
+}

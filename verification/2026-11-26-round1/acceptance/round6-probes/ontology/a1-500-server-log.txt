@@ -1,0 +1,49 @@
+# api.log excerpts around A1 readback 500 (acceptance-r6-a1-20261125234631 v1)
+# source: D:/Hermes/Runtime/MetaOntoOS/development/api.log
+# api.log mtime observed: 2026-11-26 07:08:38; A1 probe window: 2026-11-25T23:46:31Z..23:48:37Z (2026-11-26 07:46:31..07:48:37 +08)
+
+==== around line 537 ====
+Local platform API ready at 127.0.0.1:3104; Supabase persistence enabled.
+Local platform API ready at 127.0.0.1:3104; Supabase persistence enabled.
+Local platform API ready at 127.0.0.1:3104; Supabase persistence enabled.
+Local platform API ready at 127.0.0.1:3104; Supabase persistence enabled.
+Local platform API ready at 127.0.0.1:3104; Supabase persistence enabled.
+[api] request failed {
+  status: 500,
+  method: 'GET',
+  path: '/api/ontology/kernel/models/acceptance-r6-a1-20261125234631/versions/1',
+  cause: {
+    name: 'Error',
+    code: null,
+    message: 'Failed query: select state from metaontoos_shared.workspaces where id=$1 for share\n' +
+      'params: local-ontology'
+  }
+}
+[api] request failed {
+  status: 500,
+  method: 'GET',
+  path: '/api/ontology/kernel/models/acceptance-r6-a1-20261125234631/versions/1',
+  cause: {
+
+==== around line 548 ====
+    code: null,
+    message: 'Failed query: select state from metaontoos_shared.workspaces where id=$1 for share\n' +
+      'params: local-ontology'
+  }
+}
+[api] request failed {
+  status: 500,
+  method: 'GET',
+  path: '/api/ontology/kernel/models/acceptance-r6-a1-20261125234631/versions/1',
+  cause: {
+    name: 'Error',
+    code: null,
+    message: 'Failed query: select state from metaontoos_shared.workspaces where id=$1 for share\n' +
+      'params: local-ontology'
+  }
+}
+[api] request failed {
+  status: 500,
+  method: 'GET',
+  path: '/api/data/semantic/mapping/runs/afb3071a-e4e1-4c2b-b653-aaa4cdca8e7b',
+  cause: {

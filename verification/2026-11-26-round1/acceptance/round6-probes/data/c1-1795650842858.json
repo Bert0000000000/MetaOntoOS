@@ -1,0 +1,183 @@
+{
+  "item": "C1",
+  "startedAt": "2026-11-25T23:54:02.858Z",
+  "steps": {
+    "server": {
+      "origin": "http://127.0.0.1:3137",
+      "path": "/items",
+      "rows": 3
+    },
+    "connectorCatalog": {
+      "status": 200,
+      "http": {
+        "type": "http-json",
+        "version": 1,
+        "operations": {
+          "spec": true,
+          "check": true,
+          "discover": true,
+          "read": true,
+          "incremental": false,
+          "delete": false,
+          "upsert": false,
+          "write": false
+        },
+        "pagination": "configurable",
+        "limits": {
+          "maxPages": 20,
+          "maxRows": 2000,
+          "maxBytes": 8388608,
+          "runMs": 60000,
+          "pageSizeMax": 100,
+          "responseBytes": 2097152,
+          "requestTimeoutMs": 10000,
+          "maxFields": 50
+        }
+      }
+    },
+    "sourcesBefore": {
+      "status": 200,
+      "allowedOrigins": [],
+      "canManage": true,
+      "count": 5,
+      "credentials": 0
+    },
+    "register": {
+      "status": 200,
+      "id": "0fb572e4-9769-45e9-982d-cad14466d134",
+      "revision": 0,
+      "sourceStatus": "active",
+      "connector": {
+        "type": "http-json",
+        "version": 1
+      },
+      "error": null
+    },
+    "readBack": {
+      "status": 200,
+      "view": {
+        "name": "round6-http-source-1795650842858",
+        "check": null,
+        "config": {
+          "url": "http://127.0.0.1:3137/items",
+          "auth": {
+            "kind": "none"
+          },
+          "body": null,
+          "query": {},
+          "method": "GET",
+          "keyPath": "",
+          "pagination": {
+            "kind": "none"
+          },
+          "recordsPath": "/data"
+        },
+        "status": "active",
+        "connector": {
+          "type": "http-json",
+          "version": 1
+        },
+        "description": "round6 C1 runtime probe (isolated)",
+        "capabilities": {
+          "type": "http-json",
+          "limits": {
+            "runMs": 60000,
+            "maxRows": 2000,
+            "maxBytes": 8388608,
+            "maxPages": 20,
+            "maxFields": 50,
+            "pageSizeMax": 100,
+            "responseBytes": 2097152,
+            "requestTimeoutMs": 10000
+          },
+          "version": 1,
+          "operations": {
+            "read": true,
+            "spec": true,
+            "check": true,
+            "write": false,
+            "delete": false,
+            "upsert": false,
+            "discover": true,
+            "incremental": false
+          },
+          "pagination": "configurable"
+        },
+        "id": "0fb572e4-9769-45e9-982d-cad14466d134",
+        "revision": 0,
+        "createdAt": "2026-11-25T23:53:49.192Z",
+        "updatedAt": "2026-11-25T23:53:49.192Z"
+      },
+      "authKeys": [
+        "kind"
+      ],
+      "masked": true
+    },
+    "inlineCredential": {
+      "status": 422,
+      "body": {
+        "message": "HTTP 数据源配置无效。",
+        "code": "INVALID_DATA_SOURCE_INPUT"
+      }
+    },
+    "embeddedCredentials": {
+      "status": 422,
+      "body": {
+        "message": "HTTP 数据源配置无效。",
+        "code": "INVALID_DATA_SOURCE_INPUT"
+      }
+    },
+    "credentialRef": {
+      "status": 403,
+      "body": {
+        "message": "数据源凭据已失效或不在当前身份的数据授权范围内。",
+        "code": "DATA_CREDENTIAL_UNAVAILABLE"
+      }
+    },
+    "inspect": {
+      "status": 422,
+      "body": {
+        "message": "数据源尚未由运行环境管理员批准。",
+        "code": "DATA_ORIGIN_NOT_APPROVED"
+      },
+      "serverHits": 0
+    },
+    "inspectView": {
+      "status": 200,
+      "check": null
+    },
+    "inspectExisting": {
+      "id": "5d71b95a-1f7d-47e2-ba61-6dd451e010da",
+      "status": 422,
+      "body": {
+        "message": "数据源尚未由运行环境管理员批准。",
+        "code": "DATA_ORIGIN_NOT_APPROVED"
+      }
+    },
+    "disable": {
+      "status": 200,
+      "id": "0fb572e4-9769-45e9-982d-cad14466d134",
+      "revision": 1,
+      "sourceStatus": "disabled",
+      "error": null
+    },
+    "inspectDisabled": {
+      "status": 409,
+      "body": {
+        "message": "数据源已停用。",
+        "code": "DATA_INTEGRATION_DISABLED"
+      }
+    },
+    "finalView": {
+      "status": "disabled",
+      "revision": 1,
+      "check": null
+    }
+  },
+  "source": {
+    "name": "round6-http-source-1795650842858",
+    "id": "0fb572e4-9769-45e9-982d-cad14466d134"
+  },
+  "serverHits": 0,
+  "finishedAt": "2026-11-25T23:54:11.604Z"
+}

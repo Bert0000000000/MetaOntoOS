@@ -1,0 +1,409 @@
+{
+  "stamp": 1795650629663,
+  "dataset": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+  "failedRun": "9bdc225c-c8af-47d9-9bff-bcd71b70dff2",
+  "goodRun": "4b5f4774-a914-4255-be52-c2d00efa2f8b",
+  "assetId": "7b1f193bb10fcfac83c3393d35b56ef276be84b5bbe932cb620608adf1ecc680.t.Q1NW",
+  "steps": [
+    {
+      "name": "sync:failedRun",
+      "status": 200,
+      "code": "DATA_ORIGIN_NOT_APPROVED",
+      "message": "数据源尚未由运行环境管理员批准。",
+      "runError": {
+        "code": "DATA_ORIGIN_NOT_APPROVED",
+        "message": "数据源尚未由运行环境管理员批准。"
+      }
+    },
+    {
+      "name": "sync:failedEvidence",
+      "status": 200,
+      "code": null,
+      "message": null,
+      "keys": [
+        "run",
+        "dataset",
+        "checkpoint",
+        "quality",
+        "slo",
+        "events",
+        "backfillId"
+      ],
+      "complete": false,
+      "checkpoint": {
+        "index": 0,
+        "pageCount": 0,
+        "rowCount": 0,
+        "partitionKey": null,
+        "incrementalRows": null,
+        "contractResult": "UNCHANGED",
+        "driftBlocking": null
+      },
+      "events": [
+        "pending",
+        "pending",
+        "pending"
+      ]
+    },
+    {
+      "name": "sync:datasetAfterFailure",
+      "status": 200,
+      "code": null,
+      "message": null,
+      "currentRunId": "4b5f4774-a914-4255-be52-c2d00efa2f8b",
+      "revision": 2,
+      "mode": "copy"
+    },
+    {
+      "name": "sync:lastGoodRows",
+      "status": 200,
+      "code": null,
+      "message": null,
+      "total": 3,
+      "rows": [
+        {
+          "row": 1,
+          "values": [
+            "A",
+            "10",
+            "2026-01-01"
+          ]
+        },
+        {
+          "row": 2,
+          "values": [
+            "A",
+            "20",
+            ""
+          ]
+        },
+        {
+          "row": 3,
+          "values": [
+            "C",
+            "200",
+            "bad"
+          ]
+        }
+      ],
+      "scope": "original"
+    },
+    {
+      "name": "sync:failedRunRows",
+      "status": 409,
+      "code": "DATA_RUN_UNAVAILABLE",
+      "message": "所选运行没有可读取的完整结果。"
+    },
+    {
+      "name": "permission:createWithMissingCredential",
+      "status": 403,
+      "code": "DATA_CREDENTIAL_UNAVAILABLE",
+      "message": "数据源凭据已失效或不在当前身份的数据授权范围内。"
+    },
+    {
+      "name": "permission:sourceCountAfterDenial",
+      "status": 200,
+      "code": null,
+      "message": null,
+      "before": 5,
+      "after": 5,
+      "leaked": false
+    },
+    {
+      "name": "mapping:import",
+      "status": 200,
+      "code": null,
+      "message": null,
+      "assetIds": [
+        "7b1f193bb10fcfac83c3393d35b56ef276be84b5bbe932cb620608adf1ecc680.t.Q1NW"
+      ]
+    },
+    {
+      "name": "mapping:asset",
+      "status": 200,
+      "code": null,
+      "message": null,
+      "datasetId": "c9343dc1fb45faad42f07c32e71630ac493344c0f50b7e3b83369353f8f4edae",
+      "runId": "5964c213-9f3c-4d4f-8829-2a1319863167",
+      "assetRevision": 0,
+      "rowCount": 3
+    },
+    {
+      "name": "mapping:listAssetRuns",
+      "status": 200,
+      "code": null,
+      "message": null,
+      "assetRunCount": 0
+    },
+    {
+      "name": "mapping:checkA",
+      "status": 200,
+      "code": null,
+      "message": null,
+      "runId": "8ccd4e05-711c-4293-80e7-dadc216cfac7",
+      "runStatus": "ready",
+      "summary": {
+        "totalRows": 3,
+        "validRows": 3,
+        "issueCount": 0,
+        "createCount": 3,
+        "updateCount": 0
+      }
+    },
+    {
+      "name": "mapping:applyA",
+      "status": 200,
+      "code": null,
+      "message": null,
+      "state": "committed",
+      "operationId": "mapping-8ccd4e05-711c-4293-80e7-dadc216cfac7",
+      "receipt": {
+        "kind": "materializeObjects",
+        "entityId": "8ccd4e05-711c-4293-80e7-dadc216cfac7",
+        "revision": 1
+      }
+    },
+    {
+      "name": "mapping:objectsAfterA",
+      "status": 200,
+      "code": null,
+      "message": null,
+      "objects": [
+        {
+          "objectId": "src_599bc804a35007290aeab435a9a65d5077bdce6c96609e6cb0a6accec43703d7",
+          "revision": 1,
+          "values": {
+            "property-poc-fp-code": "R6-F6-1",
+            "property-poc-fp-name": "Alpha",
+            "property-poc-fp-cycle": 100
+          },
+          "planDigest": "4644d7c911f0db3cdc26d634e1c4be2ec05185af459477a7eb001430d2a2ed01",
+          "mappingRunId": "8ccd4e05-711c-4293-80e7-dadc216cfac7",
+          "row": 2
+        },
+        {
+          "objectId": "src_68cb837752b1c9b131c1f6207eb7631366317791eb44c00e9c38df19b68aa27c",
+          "revision": 1,
+          "values": {
+            "property-poc-fp-code": "R6-F6-2",
+            "property-poc-fp-name": "Beta",
+            "property-poc-fp-cycle": 200
+          },
+          "planDigest": "4644d7c911f0db3cdc26d634e1c4be2ec05185af459477a7eb001430d2a2ed01",
+          "mappingRunId": "8ccd4e05-711c-4293-80e7-dadc216cfac7",
+          "row": 3
+        },
+        {
+          "objectId": "src_e297ea0c4516a84fd2a50bc8a553dff4face69446eae592fa71943bfc76be86f",
+          "revision": 1,
+          "values": {
+            "property-poc-fp-code": "R6-F6-3",
+            "property-poc-fp-name": "Gamma",
+            "property-poc-fp-cycle": 300
+          },
+          "planDigest": "4644d7c911f0db3cdc26d634e1c4be2ec05185af459477a7eb001430d2a2ed01",
+          "mappingRunId": "8ccd4e05-711c-4293-80e7-dadc216cfac7",
+          "row": 4
+        }
+      ]
+    },
+    {
+      "name": "mapping:checkB",
+      "status": 200,
+      "code": null,
+      "message": null,
+      "runId": "9b0b198c-a771-4458-8e98-4ba6ff26a4e6",
+      "runStatus": "ready",
+      "summary": {
+        "totalRows": 3,
+        "validRows": 3,
+        "issueCount": 0,
+        "createCount": 0,
+        "updateCount": 3
+      }
+    },
+    {
+      "name": "mapping:applyB",
+      "status": 200,
+      "code": null,
+      "message": null,
+      "state": "committed",
+      "operationId": "mapping-9b0b198c-a771-4458-8e98-4ba6ff26a4e6",
+      "receipt": {
+        "kind": "materializeObjects",
+        "entityId": "9b0b198c-a771-4458-8e98-4ba6ff26a4e6",
+        "revision": 1
+      }
+    },
+    {
+      "name": "mapping:objectsAfterConflict",
+      "status": 200,
+      "code": null,
+      "message": null,
+      "objects": [
+        {
+          "objectId": "src_599bc804a35007290aeab435a9a65d5077bdce6c96609e6cb0a6accec43703d7",
+          "revision": 2,
+          "values": {
+            "property-poc-fp-code": "R6-F6-1",
+            "property-poc-fp-name": "100",
+            "property-poc-fp-cycle": 100
+          },
+          "planDigest": "18f7cbfca7dff8efa8d9dd674e42072aab51fe5a31211d42a5f949b7809adf1b",
+          "mappingRunId": "9b0b198c-a771-4458-8e98-4ba6ff26a4e6",
+          "row": 2
+        },
+        {
+          "objectId": "src_68cb837752b1c9b131c1f6207eb7631366317791eb44c00e9c38df19b68aa27c",
+          "revision": 2,
+          "values": {
+            "property-poc-fp-code": "R6-F6-2",
+            "property-poc-fp-name": "200",
+            "property-poc-fp-cycle": 200
+          },
+          "planDigest": "18f7cbfca7dff8efa8d9dd674e42072aab51fe5a31211d42a5f949b7809adf1b",
+          "mappingRunId": "9b0b198c-a771-4458-8e98-4ba6ff26a4e6",
+          "row": 3
+        },
+        {
+          "objectId": "src_e297ea0c4516a84fd2a50bc8a553dff4face69446eae592fa71943bfc76be86f",
+          "revision": 2,
+          "values": {
+            "property-poc-fp-code": "R6-F6-3",
+            "property-poc-fp-name": "300",
+            "property-poc-fp-cycle": 300
+          },
+          "planDigest": "18f7cbfca7dff8efa8d9dd674e42072aab51fe5a31211d42a5f949b7809adf1b",
+          "mappingRunId": "9b0b198c-a771-4458-8e98-4ba6ff26a4e6",
+          "row": 4
+        }
+      ]
+    },
+    {
+      "name": "mapping:conflictRunRecord",
+      "status": 200,
+      "code": null,
+      "message": null,
+      "runStatus": "committed",
+      "outcome": {
+        "state": "committed",
+        "receipt": {
+          "kind": "materializeObjects",
+          "entityId": "9b0b198c-a771-4458-8e98-4ba6ff26a4e6",
+          "revision": 1
+        },
+        "operationId": "mapping-9b0b198c-a771-4458-8e98-4ba6ff26a4e6"
+      }
+    },
+    {
+      "name": "mapping:checkBRecovery",
+      "status": 200,
+      "code": null,
+      "message": null,
+      "runId": "c84ec826-cc63-4021-bd93-efbb90544d8b",
+      "runStatus": "ready",
+      "summary": {
+        "totalRows": 3,
+        "validRows": 3,
+        "issueCount": 0,
+        "createCount": 0,
+        "updateCount": 3
+      }
+    },
+    {
+      "name": "mapping:applyBRecovery",
+      "status": 200,
+      "code": null,
+      "message": null,
+      "state": "committed",
+      "operationId": "mapping-c84ec826-cc63-4021-bd93-efbb90544d8b",
+      "receipt": {
+        "kind": "materializeObjects",
+        "entityId": "c84ec826-cc63-4021-bd93-efbb90544d8b",
+        "revision": 1
+      }
+    },
+    {
+      "name": "mapping:objectsAfterRecovery",
+      "status": 200,
+      "code": null,
+      "message": null,
+      "objects": [
+        {
+          "objectId": "src_599bc804a35007290aeab435a9a65d5077bdce6c96609e6cb0a6accec43703d7",
+          "revision": 3,
+          "values": {
+            "property-poc-fp-code": "R6-F6-1",
+            "property-poc-fp-name": "100",
+            "property-poc-fp-cycle": 100
+          },
+          "planDigest": "18f7cbfca7dff8efa8d9dd674e42072aab51fe5a31211d42a5f949b7809adf1b",
+          "mappingRunId": "c84ec826-cc63-4021-bd93-efbb90544d8b",
+          "row": 2
+        },
+        {
+          "objectId": "src_68cb837752b1c9b131c1f6207eb7631366317791eb44c00e9c38df19b68aa27c",
+          "revision": 3,
+          "values": {
+            "property-poc-fp-code": "R6-F6-2",
+            "property-poc-fp-name": "200",
+            "property-poc-fp-cycle": 200
+          },
+          "planDigest": "18f7cbfca7dff8efa8d9dd674e42072aab51fe5a31211d42a5f949b7809adf1b",
+          "mappingRunId": "c84ec826-cc63-4021-bd93-efbb90544d8b",
+          "row": 3
+        },
+        {
+          "objectId": "src_e297ea0c4516a84fd2a50bc8a553dff4face69446eae592fa71943bfc76be86f",
+          "revision": 3,
+          "values": {
+            "property-poc-fp-code": "R6-F6-3",
+            "property-poc-fp-name": "300",
+            "property-poc-fp-cycle": 300
+          },
+          "planDigest": "18f7cbfca7dff8efa8d9dd674e42072aab51fe5a31211d42a5f949b7809adf1b",
+          "mappingRunId": "c84ec826-cc63-4021-bd93-efbb90544d8b",
+          "row": 4
+        }
+      ]
+    },
+    {
+      "name": "mapping:priorConflictRun",
+      "status": 200,
+      "code": null,
+      "message": null,
+      "runStatus": "conflict",
+      "revision": 1,
+      "outcome": {
+        "code": "REVISION_CONFLICT",
+        "state": "conflict",
+        "operationId": "mapping-eedfdafd-c220-45d2-b272-2ce1ccef424f"
+      }
+    },
+    {
+      "name": "mapping:priorRecoveryRun",
+      "status": 200,
+      "code": null,
+      "message": null,
+      "runStatus": "committed",
+      "revision": 1,
+      "outcome": {
+        "state": "committed",
+        "receipt": {
+          "kind": "materializeObjects",
+          "entityId": "56795ade-b424-411f-8bcb-3faf4fc8a3fd",
+          "revision": 1
+        },
+        "operationId": "mapping-56795ade-b424-411f-8bcb-3faf4fc8a3fd"
+      }
+    },
+    {
+      "name": "sync:waitRunTerminal",
+      "status": 200,
+      "states": [
+        "failed"
+      ],
+      "runStatus": null
+    }
+  ]
+}

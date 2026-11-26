@@ -1,0 +1,660 @@
+{
+  "stamp": 1795650460825,
+  "assetId": "17daf2d86dc9149b4f75e7375bd32b3ed8f72fb067e30b159ece8b03015d8331.t.Q1NW",
+  "datasetId": "cb58c0361fa7b727c410ca07d44a629dc728f972840adde6426e63d8aad95296",
+  "objectIds": [
+    "src_2cd64c73d1b2c14bdd80481fc91067a5a56db65802008815ac2b3ee6b59bc63d",
+    "src_870ba87dbb1bbb360d9db9793e23253d7047ec897f7e9b768425b00b8f3dc285",
+    "src_d4160374e1c6daaeb9feaf75d4cea51d107a4ca2c4189a8795d3b2835e169778"
+  ],
+  "steps": [
+    {
+      "name": "import:round6-map-1795650460825.csv",
+      "status": 200,
+      "code": null,
+      "message": null,
+      "assetIds": [
+        "17daf2d86dc9149b4f75e7375bd32b3ed8f72fb067e30b159ece8b03015d8331.t.Q1NW"
+      ]
+    },
+    {
+      "name": "context",
+      "status": 200,
+      "asset": {
+        "assetId": "17daf2d86dc9149b4f75e7375bd32b3ed8f72fb067e30b159ece8b03015d8331.t.Q1NW",
+        "datasetId": "cb58c0361fa7b727c410ca07d44a629dc728f972840adde6426e63d8aad95296",
+        "runId": "ac57a9f7-235c-4166-8707-100c3242a05a",
+        "assetRevision": 0,
+        "rowCount": 3,
+        "columns": [
+          "column-1",
+          "column-2",
+          "column-3"
+        ]
+      },
+      "typeFound": true,
+      "modelDigest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+    },
+    {
+      "name": "check:v1",
+      "status": 200,
+      "code": null,
+      "message": null,
+      "runId": "afb3071a-e4e1-4c2b-b653-aaa4cdca8e7b",
+      "runStatus": "ready",
+      "planDigest": null,
+      "revision": 0,
+      "summary": {
+        "totalRows": 3,
+        "validRows": 3,
+        "issueCount": 0,
+        "createCount": 3,
+        "updateCount": 0
+      },
+      "issueCodes": []
+    },
+    {
+      "name": "apply:v1",
+      "status": 200,
+      "code": null,
+      "message": null,
+      "state": "committed",
+      "operationId": "mapping-afb3071a-e4e1-4c2b-b653-aaa4cdca8e7b",
+      "receipt": {
+        "kind": "materializeObjects",
+        "entityId": "afb3071a-e4e1-4c2b-b653-aaa4cdca8e7b",
+        "revision": 1
+      },
+      "actualRevision": null
+    },
+    {
+      "name": "getRun:v1",
+      "status": 500,
+      "code": "PERSISTENCE_FAILED",
+      "message": "持久化操作失败，当前输入仍保留；请重试或重新读取。",
+      "runStatus": null,
+      "revision": null,
+      "summary": null,
+      "outcome": null
+    },
+    {
+      "name": "objects:v1",
+      "status": 200,
+      "code": null,
+      "message": null,
+      "count": 3,
+      "objects": [
+        {
+          "objectId": "src_2cd64c73d1b2c14bdd80481fc91067a5a56db65802008815ac2b3ee6b59bc63d",
+          "revision": 1,
+          "values": {
+            "property-poc-fp-code": "R6-1003",
+            "property-poc-fp-name": "Gamma",
+            "property-poc-fp-cycle": 300
+          },
+          "source": {
+            "kind": "file-asset",
+            "datasetId": "cb58c0361fa7b727c410ca07d44a629dc728f972840adde6426e63d8aad95296",
+            "assetId": "17daf2d86dc9149b4f75e7375bd32b3ed8f72fb067e30b159ece8b03015d8331.t.Q1NW",
+            "row": 4,
+            "inputDigest": "8abc774029ba15aac8dfe197c829b76c7badc8f823dd53dc85305dcc669e9dad",
+            "mappingRunId": "afb3071a-e4e1-4c2b-b653-aaa4cdca8e7b",
+            "planDigest": "b9c174d0e00d99c158fe72f91b6b77b3fae5ae81d2a11ec2c457ba69a8a37130"
+          }
+        },
+        {
+          "objectId": "src_870ba87dbb1bbb360d9db9793e23253d7047ec897f7e9b768425b00b8f3dc285",
+          "revision": 1,
+          "values": {
+            "property-poc-fp-code": "R6-1001",
+            "property-poc-fp-name": "Alpha",
+            "property-poc-fp-cycle": 100
+          },
+          "source": {
+            "kind": "file-asset",
+            "datasetId": "cb58c0361fa7b727c410ca07d44a629dc728f972840adde6426e63d8aad95296",
+            "assetId": "17daf2d86dc9149b4f75e7375bd32b3ed8f72fb067e30b159ece8b03015d8331.t.Q1NW",
+            "row": 2,
+            "inputDigest": "8abc774029ba15aac8dfe197c829b76c7badc8f823dd53dc85305dcc669e9dad",
+            "mappingRunId": "afb3071a-e4e1-4c2b-b653-aaa4cdca8e7b",
+            "planDigest": "b9c174d0e00d99c158fe72f91b6b77b3fae5ae81d2a11ec2c457ba69a8a37130"
+          }
+        },
+        {
+          "objectId": "src_d4160374e1c6daaeb9feaf75d4cea51d107a4ca2c4189a8795d3b2835e169778",
+          "revision": 1,
+          "values": {
+            "property-poc-fp-code": "R6-1002",
+            "property-poc-fp-name": "Beta",
+            "property-poc-fp-cycle": 200
+          },
+          "source": {
+            "kind": "file-asset",
+            "datasetId": "cb58c0361fa7b727c410ca07d44a629dc728f972840adde6426e63d8aad95296",
+            "assetId": "17daf2d86dc9149b4f75e7375bd32b3ed8f72fb067e30b159ece8b03015d8331.t.Q1NW",
+            "row": 3,
+            "inputDigest": "8abc774029ba15aac8dfe197c829b76c7badc8f823dd53dc85305dcc669e9dad",
+            "mappingRunId": "afb3071a-e4e1-4c2b-b653-aaa4cdca8e7b",
+            "planDigest": "b9c174d0e00d99c158fe72f91b6b77b3fae5ae81d2a11ec2c457ba69a8a37130"
+          }
+        }
+      ]
+    },
+    {
+      "name": "check:v2",
+      "status": 200,
+      "code": null,
+      "message": null,
+      "runId": "70a3fd61-ff89-4e47-aaf1-a4f1e468f780",
+      "runStatus": "ready",
+      "planDigest": null,
+      "revision": 0,
+      "summary": {
+        "totalRows": 3,
+        "validRows": 3,
+        "issueCount": 0,
+        "createCount": 0,
+        "updateCount": 3
+      },
+      "issueCodes": []
+    },
+    {
+      "name": "check:v3",
+      "status": 200,
+      "code": null,
+      "message": null,
+      "runId": "eedfdafd-c220-45d2-b272-2ce1ccef424f",
+      "runStatus": "ready",
+      "planDigest": null,
+      "revision": 0,
+      "summary": {
+        "totalRows": 3,
+        "validRows": 3,
+        "issueCount": 0,
+        "createCount": 0,
+        "updateCount": 3
+      },
+      "issueCodes": []
+    },
+    {
+      "name": "apply:v2",
+      "status": 200,
+      "code": null,
+      "message": null,
+      "state": "committed",
+      "operationId": "mapping-70a3fd61-ff89-4e47-aaf1-a4f1e468f780",
+      "receipt": {
+        "kind": "materializeObjects",
+        "entityId": "70a3fd61-ff89-4e47-aaf1-a4f1e468f780",
+        "revision": 1
+      },
+      "actualRevision": null
+    },
+    {
+      "name": "getRun:v2",
+      "status": 200,
+      "code": null,
+      "message": null,
+      "runStatus": "committed",
+      "revision": 1,
+      "summary": {
+        "totalRows": 3,
+        "validRows": 3,
+        "issueCount": 0,
+        "createCount": 0,
+        "updateCount": 3
+      },
+      "outcome": {
+        "state": "committed",
+        "receipt": {
+          "kind": "materializeObjects",
+          "entityId": "70a3fd61-ff89-4e47-aaf1-a4f1e468f780",
+          "revision": 1
+        },
+        "operationId": "mapping-70a3fd61-ff89-4e47-aaf1-a4f1e468f780"
+      }
+    },
+    {
+      "name": "objects:v2",
+      "status": 200,
+      "code": null,
+      "message": null,
+      "count": 3,
+      "objects": [
+        {
+          "objectId": "src_2cd64c73d1b2c14bdd80481fc91067a5a56db65802008815ac2b3ee6b59bc63d",
+          "revision": 2,
+          "values": {
+            "property-poc-fp-code": "R6-1003",
+            "property-poc-fp-name": "300",
+            "property-poc-fp-cycle": 300
+          },
+          "source": {
+            "kind": "file-asset",
+            "datasetId": "cb58c0361fa7b727c410ca07d44a629dc728f972840adde6426e63d8aad95296",
+            "assetId": "17daf2d86dc9149b4f75e7375bd32b3ed8f72fb067e30b159ece8b03015d8331.t.Q1NW",
+            "row": 4,
+            "inputDigest": "8abc774029ba15aac8dfe197c829b76c7badc8f823dd53dc85305dcc669e9dad",
+            "mappingRunId": "70a3fd61-ff89-4e47-aaf1-a4f1e468f780",
+            "planDigest": "dd52bba241855f304ed119d1d1efe0ad13b4693fbdcf1b4cd558d8c82553223f"
+          }
+        },
+        {
+          "objectId": "src_870ba87dbb1bbb360d9db9793e23253d7047ec897f7e9b768425b00b8f3dc285",
+          "revision": 2,
+          "values": {
+            "property-poc-fp-code": "R6-1001",
+            "property-poc-fp-name": "100",
+            "property-poc-fp-cycle": 100
+          },
+          "source": {
+            "kind": "file-asset",
+            "datasetId": "cb58c0361fa7b727c410ca07d44a629dc728f972840adde6426e63d8aad95296",
+            "assetId": "17daf2d86dc9149b4f75e7375bd32b3ed8f72fb067e30b159ece8b03015d8331.t.Q1NW",
+            "row": 2,
+            "inputDigest": "8abc774029ba15aac8dfe197c829b76c7badc8f823dd53dc85305dcc669e9dad",
+            "mappingRunId": "70a3fd61-ff89-4e47-aaf1-a4f1e468f780",
+            "planDigest": "dd52bba241855f304ed119d1d1efe0ad13b4693fbdcf1b4cd558d8c82553223f"
+          }
+        },
+        {
+          "objectId": "src_d4160374e1c6daaeb9feaf75d4cea51d107a4ca2c4189a8795d3b2835e169778",
+          "revision": 2,
+          "values": {
+            "property-poc-fp-code": "R6-1002",
+            "property-poc-fp-name": "200",
+            "property-poc-fp-cycle": 200
+          },
+          "source": {
+            "kind": "file-asset",
+            "datasetId": "cb58c0361fa7b727c410ca07d44a629dc728f972840adde6426e63d8aad95296",
+            "assetId": "17daf2d86dc9149b4f75e7375bd32b3ed8f72fb067e30b159ece8b03015d8331.t.Q1NW",
+            "row": 3,
+            "inputDigest": "8abc774029ba15aac8dfe197c829b76c7badc8f823dd53dc85305dcc669e9dad",
+            "mappingRunId": "70a3fd61-ff89-4e47-aaf1-a4f1e468f780",
+            "planDigest": "dd52bba241855f304ed119d1d1efe0ad13b4693fbdcf1b4cd558d8c82553223f"
+          }
+        }
+      ]
+    },
+    {
+      "name": "apply:v3-stale",
+      "status": 200,
+      "code": "REVISION_CONFLICT",
+      "message": null,
+      "state": "conflict",
+      "operationId": "mapping-eedfdafd-c220-45d2-b272-2ce1ccef424f",
+      "receipt": null,
+      "actualRevision": null
+    },
+    {
+      "name": "getRun:v3",
+      "status": 200,
+      "code": null,
+      "message": null,
+      "runStatus": "conflict",
+      "revision": 1,
+      "summary": {
+        "totalRows": 3,
+        "validRows": 3,
+        "issueCount": 0,
+        "createCount": 0,
+        "updateCount": 3
+      },
+      "outcome": {
+        "code": "REVISION_CONFLICT",
+        "state": "conflict",
+        "operationId": "mapping-eedfdafd-c220-45d2-b272-2ce1ccef424f"
+      }
+    },
+    {
+      "name": "objects:v3-after-conflict",
+      "status": 200,
+      "code": null,
+      "message": null,
+      "count": 3,
+      "objects": [
+        {
+          "objectId": "src_2cd64c73d1b2c14bdd80481fc91067a5a56db65802008815ac2b3ee6b59bc63d",
+          "revision": 2,
+          "values": {
+            "property-poc-fp-code": "R6-1003",
+            "property-poc-fp-name": "300",
+            "property-poc-fp-cycle": 300
+          },
+          "source": {
+            "kind": "file-asset",
+            "datasetId": "cb58c0361fa7b727c410ca07d44a629dc728f972840adde6426e63d8aad95296",
+            "assetId": "17daf2d86dc9149b4f75e7375bd32b3ed8f72fb067e30b159ece8b03015d8331.t.Q1NW",
+            "row": 4,
+            "inputDigest": "8abc774029ba15aac8dfe197c829b76c7badc8f823dd53dc85305dcc669e9dad",
+            "mappingRunId": "70a3fd61-ff89-4e47-aaf1-a4f1e468f780",
+            "planDigest": "dd52bba241855f304ed119d1d1efe0ad13b4693fbdcf1b4cd558d8c82553223f"
+          }
+        },
+        {
+          "objectId": "src_870ba87dbb1bbb360d9db9793e23253d7047ec897f7e9b768425b00b8f3dc285",
+          "revision": 2,
+          "values": {
+            "property-poc-fp-code": "R6-1001",
+            "property-poc-fp-name": "100",
+            "property-poc-fp-cycle": 100
+          },
+          "source": {
+            "kind": "file-asset",
+            "datasetId": "cb58c0361fa7b727c410ca07d44a629dc728f972840adde6426e63d8aad95296",
+            "assetId": "17daf2d86dc9149b4f75e7375bd32b3ed8f72fb067e30b159ece8b03015d8331.t.Q1NW",
+            "row": 2,
+            "inputDigest": "8abc774029ba15aac8dfe197c829b76c7badc8f823dd53dc85305dcc669e9dad",
+            "mappingRunId": "70a3fd61-ff89-4e47-aaf1-a4f1e468f780",
+            "planDigest": "dd52bba241855f304ed119d1d1efe0ad13b4693fbdcf1b4cd558d8c82553223f"
+          }
+        },
+        {
+          "objectId": "src_d4160374e1c6daaeb9feaf75d4cea51d107a4ca2c4189a8795d3b2835e169778",
+          "revision": 2,
+          "values": {
+            "property-poc-fp-code": "R6-1002",
+            "property-poc-fp-name": "200",
+            "property-poc-fp-cycle": 200
+          },
+          "source": {
+            "kind": "file-asset",
+            "datasetId": "cb58c0361fa7b727c410ca07d44a629dc728f972840adde6426e63d8aad95296",
+            "assetId": "17daf2d86dc9149b4f75e7375bd32b3ed8f72fb067e30b159ece8b03015d8331.t.Q1NW",
+            "row": 3,
+            "inputDigest": "8abc774029ba15aac8dfe197c829b76c7badc8f823dd53dc85305dcc669e9dad",
+            "mappingRunId": "70a3fd61-ff89-4e47-aaf1-a4f1e468f780",
+            "planDigest": "dd52bba241855f304ed119d1d1efe0ad13b4693fbdcf1b4cd558d8c82553223f"
+          }
+        }
+      ]
+    },
+    {
+      "name": "check:v4-recovery",
+      "status": 200,
+      "code": null,
+      "message": null,
+      "runId": "56795ade-b424-411f-8bcb-3faf4fc8a3fd",
+      "runStatus": "ready",
+      "planDigest": null,
+      "revision": 0,
+      "summary": {
+        "totalRows": 3,
+        "validRows": 3,
+        "issueCount": 0,
+        "createCount": 0,
+        "updateCount": 3
+      },
+      "issueCodes": []
+    },
+    {
+      "name": "apply:v4-recovery",
+      "status": 200,
+      "code": null,
+      "message": null,
+      "state": "committed",
+      "operationId": "mapping-56795ade-b424-411f-8bcb-3faf4fc8a3fd",
+      "receipt": {
+        "kind": "materializeObjects",
+        "entityId": "56795ade-b424-411f-8bcb-3faf4fc8a3fd",
+        "revision": 1
+      },
+      "actualRevision": null
+    },
+    {
+      "name": "getRun:v4",
+      "status": 200,
+      "code": null,
+      "message": null,
+      "runStatus": "committed",
+      "revision": 1,
+      "summary": {
+        "totalRows": 3,
+        "validRows": 3,
+        "issueCount": 0,
+        "createCount": 0,
+        "updateCount": 3
+      },
+      "outcome": {
+        "state": "committed",
+        "receipt": {
+          "kind": "materializeObjects",
+          "entityId": "56795ade-b424-411f-8bcb-3faf4fc8a3fd",
+          "revision": 1
+        },
+        "operationId": "mapping-56795ade-b424-411f-8bcb-3faf4fc8a3fd"
+      }
+    },
+    {
+      "name": "objects:v4",
+      "status": 200,
+      "code": null,
+      "message": null,
+      "count": 3,
+      "objects": [
+        {
+          "objectId": "src_2cd64c73d1b2c14bdd80481fc91067a5a56db65802008815ac2b3ee6b59bc63d",
+          "revision": 3,
+          "values": {
+            "property-poc-fp-code": "Gamma",
+            "property-poc-fp-name": "300",
+            "property-poc-fp-cycle": 300
+          },
+          "source": {
+            "kind": "file-asset",
+            "datasetId": "cb58c0361fa7b727c410ca07d44a629dc728f972840adde6426e63d8aad95296",
+            "assetId": "17daf2d86dc9149b4f75e7375bd32b3ed8f72fb067e30b159ece8b03015d8331.t.Q1NW",
+            "row": 4,
+            "inputDigest": "8abc774029ba15aac8dfe197c829b76c7badc8f823dd53dc85305dcc669e9dad",
+            "mappingRunId": "56795ade-b424-411f-8bcb-3faf4fc8a3fd",
+            "planDigest": "b1df526fb6ca9ac5a8787b3e03cc6d05b78f1c377b2f9793323c5466f56bdb31"
+          }
+        },
+        {
+          "objectId": "src_870ba87dbb1bbb360d9db9793e23253d7047ec897f7e9b768425b00b8f3dc285",
+          "revision": 3,
+          "values": {
+            "property-poc-fp-code": "Alpha",
+            "property-poc-fp-name": "100",
+            "property-poc-fp-cycle": 100
+          },
+          "source": {
+            "kind": "file-asset",
+            "datasetId": "cb58c0361fa7b727c410ca07d44a629dc728f972840adde6426e63d8aad95296",
+            "assetId": "17daf2d86dc9149b4f75e7375bd32b3ed8f72fb067e30b159ece8b03015d8331.t.Q1NW",
+            "row": 2,
+            "inputDigest": "8abc774029ba15aac8dfe197c829b76c7badc8f823dd53dc85305dcc669e9dad",
+            "mappingRunId": "56795ade-b424-411f-8bcb-3faf4fc8a3fd",
+            "planDigest": "b1df526fb6ca9ac5a8787b3e03cc6d05b78f1c377b2f9793323c5466f56bdb31"
+          }
+        },
+        {
+          "objectId": "src_d4160374e1c6daaeb9feaf75d4cea51d107a4ca2c4189a8795d3b2835e169778",
+          "revision": 3,
+          "values": {
+            "property-poc-fp-code": "Beta",
+            "property-poc-fp-name": "200",
+            "property-poc-fp-cycle": 200
+          },
+          "source": {
+            "kind": "file-asset",
+            "datasetId": "cb58c0361fa7b727c410ca07d44a629dc728f972840adde6426e63d8aad95296",
+            "assetId": "17daf2d86dc9149b4f75e7375bd32b3ed8f72fb067e30b159ece8b03015d8331.t.Q1NW",
+            "row": 3,
+            "inputDigest": "8abc774029ba15aac8dfe197c829b76c7badc8f823dd53dc85305dcc669e9dad",
+            "mappingRunId": "56795ade-b424-411f-8bcb-3faf4fc8a3fd",
+            "planDigest": "b1df526fb6ca9ac5a8787b3e03cc6d05b78f1c377b2f9793323c5466f56bdb31"
+          }
+        }
+      ]
+    },
+    {
+      "name": "reject:unknown-column",
+      "status": 422,
+      "code": "UNKNOWN_COLUMN",
+      "message": "映射请求未能完成，请核对权限、输入及运行状态。",
+      "runId": null,
+      "runStatus": null,
+      "planDigest": null,
+      "revision": null,
+      "summary": null,
+      "issueCodes": []
+    },
+    {
+      "name": "reject:unknown-property",
+      "status": 422,
+      "code": "INVALID_MAPPING",
+      "message": "映射请求未能完成，请核对权限、输入及运行状态。",
+      "runId": null,
+      "runStatus": null,
+      "planDigest": null,
+      "revision": null,
+      "summary": null,
+      "issueCodes": []
+    },
+    {
+      "name": "reject:unknown-plan-key",
+      "status": 400,
+      "code": null,
+      "message": "对象映射预检字段无效。"
+    },
+    {
+      "name": "check:v5",
+      "status": 200,
+      "code": null,
+      "message": null,
+      "runId": "60586b29-2039-4a93-82da-ac9bd78dc1fd",
+      "runStatus": "ready",
+      "planDigest": null,
+      "revision": 0,
+      "summary": {
+        "totalRows": 3,
+        "validRows": 3,
+        "issueCount": 0,
+        "createCount": 0,
+        "updateCount": 3
+      },
+      "issueCodes": []
+    },
+    {
+      "name": "apply:v5-wrong-revision",
+      "status": 200,
+      "code": "REVISION_CONFLICT",
+      "message": null,
+      "state": "conflict",
+      "operationId": "mapping-60586b29-2039-4a93-82da-ac9bd78dc1fd",
+      "receipt": null,
+      "actualRevision": 0
+    },
+    {
+      "name": "apply:v5-correct-revision",
+      "status": 200,
+      "code": null,
+      "message": null,
+      "state": "committed",
+      "operationId": "mapping-60586b29-2039-4a93-82da-ac9bd78dc1fd",
+      "receipt": {
+        "kind": "materializeObjects",
+        "entityId": "60586b29-2039-4a93-82da-ac9bd78dc1fd",
+        "revision": 1
+      },
+      "actualRevision": null
+    },
+    {
+      "name": "getRun:v5",
+      "status": 200,
+      "code": null,
+      "message": null,
+      "runStatus": "committed",
+      "revision": 1,
+      "summary": {
+        "totalRows": 3,
+        "validRows": 3,
+        "issueCount": 0,
+        "createCount": 0,
+        "updateCount": 3
+      },
+      "outcome": {
+        "state": "committed",
+        "receipt": {
+          "kind": "materializeObjects",
+          "entityId": "60586b29-2039-4a93-82da-ac9bd78dc1fd",
+          "revision": 1
+        },
+        "operationId": "mapping-60586b29-2039-4a93-82da-ac9bd78dc1fd"
+      }
+    },
+    {
+      "name": "objects:v5",
+      "status": 200,
+      "code": null,
+      "message": null,
+      "count": 3,
+      "objects": [
+        {
+          "objectId": "src_2cd64c73d1b2c14bdd80481fc91067a5a56db65802008815ac2b3ee6b59bc63d",
+          "revision": 4,
+          "values": {
+            "property-poc-fp-code": "R6-1003",
+            "property-poc-fp-name": "Gamma",
+            "property-poc-fp-cycle": 300
+          },
+          "source": {
+            "kind": "file-asset",
+            "datasetId": "cb58c0361fa7b727c410ca07d44a629dc728f972840adde6426e63d8aad95296",
+            "assetId": "17daf2d86dc9149b4f75e7375bd32b3ed8f72fb067e30b159ece8b03015d8331.t.Q1NW",
+            "row": 4,
+            "inputDigest": "8abc774029ba15aac8dfe197c829b76c7badc8f823dd53dc85305dcc669e9dad",
+            "mappingRunId": "60586b29-2039-4a93-82da-ac9bd78dc1fd",
+            "planDigest": "b9c174d0e00d99c158fe72f91b6b77b3fae5ae81d2a11ec2c457ba69a8a37130"
+          }
+        },
+        {
+          "objectId": "src_870ba87dbb1bbb360d9db9793e23253d7047ec897f7e9b768425b00b8f3dc285",
+          "revision": 4,
+          "values": {
+            "property-poc-fp-code": "R6-1001",
+            "property-poc-fp-name": "Alpha",
+            "property-poc-fp-cycle": 100
+          },
+          "source": {
+            "kind": "file-asset",
+            "datasetId": "cb58c0361fa7b727c410ca07d44a629dc728f972840adde6426e63d8aad95296",
+            "assetId": "17daf2d86dc9149b4f75e7375bd32b3ed8f72fb067e30b159ece8b03015d8331.t.Q1NW",
+            "row": 2,
+            "inputDigest": "8abc774029ba15aac8dfe197c829b76c7badc8f823dd53dc85305dcc669e9dad",
+            "mappingRunId": "60586b29-2039-4a93-82da-ac9bd78dc1fd",
+            "planDigest": "b9c174d0e00d99c158fe72f91b6b77b3fae5ae81d2a11ec2c457ba69a8a37130"
+          }
+        },
+        {
+          "objectId": "src_d4160374e1c6daaeb9feaf75d4cea51d107a4ca2c4189a8795d3b2835e169778",
+          "revision": 4,
+          "values": {
+            "property-poc-fp-code": "R6-1002",
+            "property-poc-fp-name": "Beta",
+            "property-poc-fp-cycle": 200
+          },
+          "source": {
+            "kind": "file-asset",
+            "datasetId": "cb58c0361fa7b727c410ca07d44a629dc728f972840adde6426e63d8aad95296",
+            "assetId": "17daf2d86dc9149b4f75e7375bd32b3ed8f72fb067e30b159ece8b03015d8331.t.Q1NW",
+            "row": 3,
+            "inputDigest": "8abc774029ba15aac8dfe197c829b76c7badc8f823dd53dc85305dcc669e9dad",
+            "mappingRunId": "60586b29-2039-4a93-82da-ac9bd78dc1fd",
+            "planDigest": "b9c174d0e00d99c158fe72f91b6b77b3fae5ae81d2a11ec2c457ba69a8a37130"
+          }
+        }
+      ]
+    },
+    {
+      "name": "list:conflictRuns",
+      "status": 200,
+      "count": 1,
+      "codes": [
+        "conflict"
+      ]
+    }
+  ]
+}

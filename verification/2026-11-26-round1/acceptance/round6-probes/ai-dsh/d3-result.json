@@ -1,0 +1,313 @@
+{
+  "probedAt": "2026-11-25T23:40:27.117Z",
+  "reads": {
+    "employees": {
+      "status": 200,
+      "count": 2,
+      "items": [
+        {
+          "id": "b855f386-eba3-46ab-b44c-343034a932b7",
+          "name": "研究分析员",
+          "key": "team-researcher",
+          "role": "研究分析员",
+          "publishedVersion": 1
+        },
+        {
+          "id": "3f4e3b4d-e0ae-4015-ae9a-c99e78d42432",
+          "name": "质量审阅员",
+          "key": "team-reviewer",
+          "role": "质量审阅员",
+          "publishedVersion": 1
+        }
+      ]
+    },
+    "modelResources": {
+      "status": 200,
+      "count": 11,
+      "items": [
+        {
+          "id": "e11cd9bc-729d-4673-9c3c-4479aac673bf",
+          "key": "deepseek-primary",
+          "name": "DeepSeek 正式模型",
+          "kind": "model",
+          "status": "active",
+          "publishedVersion": null,
+          "mode": "external",
+          "protocol": "openai-completions"
+        },
+        {
+          "id": "b5090ccc-759b-49fb-9622-a8dc208b37cb",
+          "key": "d4-ok-1795648147789",
+          "name": "D4 ok",
+          "kind": "model",
+          "status": "disabled",
+          "publishedVersion": 1,
+          "mode": "internal",
+          "protocol": "openai-completions"
+        },
+        {
+          "id": "679bc809-3157-4c4e-8680-6d6993b94899",
+          "key": "d4-rate-1795648168374",
+          "name": "D4 rate",
+          "kind": "model",
+          "status": "disabled",
+          "publishedVersion": 1,
+          "mode": "internal",
+          "protocol": "openai-completions"
+        },
+        {
+          "id": "f24c2357-ee92-4da9-8ec8-a069b275ddc9",
+          "key": "d4-fail-1795648169624",
+          "name": "D4 fail",
+          "kind": "model",
+          "status": "disabled",
+          "publishedVersion": 1,
+          "mode": "internal",
+          "protocol": "openai-completions"
+        },
+        {
+          "id": "634fe056-a5c3-4a76-83f1-8f617243cc4c",
+          "key": "d4-timeout-1795648170848",
+          "name": "D4 timeout",
+          "kind": "model",
+          "status": "disabled",
+          "publishedVersion": 1,
+          "mode": "internal",
+          "protocol": "openai-completions"
+        },
+        {
+          "id": "f664bb33-c788-44c6-8a6e-2aa1127966c7",
+          "key": "d4-origin-1795648173064",
+          "name": "D4 origin",
+          "kind": "model",
+          "status": "disabled",
+          "publishedVersion": 1,
+          "mode": "internal",
+          "protocol": "openai-completions"
+        },
+        {
+          "id": "17ba59bc-aa09-4166-8cc9-6149bef93b61",
+          "key": "d4-ok-1795648190724",
+          "name": "D4 ok",
+          "kind": "model",
+          "status": "disabled",
+          "publishedVersion": 1,
+          "mode": "internal",
+          "protocol": "openai-completions"
+        },
+        {
+          "id": "be91ddb3-9332-42c2-82b3-b86e8138f5f3",
+          "key": "d4-rate-1795648212326",
+          "name": "D4 rate",
+          "kind": "model",
+          "status": "disabled",
+          "publishedVersion": 1,
+          "mode": "internal",
+          "protocol": "openai-completions"
+        },
+        {
+          "id": "c09883a4-6781-44c4-bc90-859d206faf0b",
+          "key": "d4-fail-1795648213525",
+          "name": "D4 fail",
+          "kind": "model",
+          "status": "disabled",
+          "publishedVersion": 1,
+          "mode": "internal",
+          "protocol": "openai-completions"
+        },
+        {
+          "id": "6076fd19-4adb-4d89-93be-a7d5094d498d",
+          "key": "d4-timeout-1795648214767",
+          "name": "D4 timeout",
+          "kind": "model",
+          "status": "disabled",
+          "publishedVersion": 1,
+          "mode": "internal",
+          "protocol": "openai-completions"
+        },
+        {
+          "id": "d4582f16-6849-4850-8095-ea3ced8f3d64",
+          "key": "d4-origin-1795648217241",
+          "name": "D4 origin",
+          "kind": "model",
+          "status": "disabled",
+          "publishedVersion": 1,
+          "mode": "internal",
+          "protocol": "openai-completions"
+        }
+      ],
+      "principalId": "local-operator",
+      "canWrite": true,
+      "canPublish": true
+    },
+    "employeeResources": {
+      "status": 200,
+      "count": 3
+    },
+    "methodResources": {
+      "status": 200,
+      "count": 0
+    },
+    "modelCredentials": {
+      "status": 200,
+      "count": 1
+    },
+    "runs": {
+      "status": 200,
+      "count": 0,
+      "state": null
+    }
+  },
+  "knowledge": {
+    "documents": {
+      "status": 200,
+      "count": 3,
+      "total": 3,
+      "sourceKindHistogram": {
+        "manual": 3
+      },
+      "hiddenFields": [],
+      "items": [
+        {
+          "id": "0f155930-c9a1-4314-a611-9bf9cd00d3cb",
+          "title": "设备维护说明",
+          "sourceKind": "manual",
+          "sourceRef": "设备维护说明",
+          "chunkCount": 4
+        },
+        {
+          "id": "0ff0c616-62b4-4731-bbbf-6397527b398e",
+          "title": "供应标准与采购合规管理办法",
+          "sourceKind": "manual",
+          "sourceRef": "供应标准与采购合规管理办法",
+          "chunkCount": 3
+        },
+        {
+          "id": "fb933c01-9133-4a42-9d87-d548577cb872",
+          "title": "采购管理制度",
+          "sourceKind": "manual",
+          "sourceRef": "采购管理制度",
+          "chunkCount": 4
+        }
+      ]
+    },
+    "search": {
+      "status": 200,
+      "count": 4,
+      "titles": [
+        "设备维护说明",
+        "设备维护说明",
+        "设备维护说明",
+        "设备维护说明"
+      ],
+      "hiddenFields": []
+    },
+    "combined": {
+      "status": 200,
+      "count": 4,
+      "semantic": {
+        "configured": true,
+        "model": "text-embedding-v4",
+        "dimension": 1024,
+        "metric": "cosine",
+        "reason": null
+      }
+    }
+  },
+  "crossCenter": {
+    "attempts": [
+      {
+        "label": "ontology-route-via-ai",
+        "prefix": "ai-api",
+        "method": "POST",
+        "pathname": "/ontology/models",
+        "status": 404,
+        "code": null,
+        "message": "本体接口不存在。",
+        "expected": "404/405"
+      },
+      {
+        "label": "ontology-kernel-route-via-ai",
+        "prefix": "ai-api",
+        "method": "POST",
+        "pathname": "/ontology-kernel-api/commands",
+        "status": 404,
+        "code": null,
+        "message": "本体接口不存在。",
+        "expected": "404/405"
+      },
+      {
+        "label": "dataset-route-via-ai",
+        "prefix": "ai-api",
+        "method": "POST",
+        "pathname": "/datasets",
+        "status": 404,
+        "code": null,
+        "message": "本体接口不存在。",
+        "expected": "404/405"
+      },
+      {
+        "label": "knowledge-ingest-via-ai",
+        "prefix": "ai-api",
+        "method": "POST",
+        "pathname": "/knowledge/documents",
+        "status": 404,
+        "code": null,
+        "message": "本体接口不存在。",
+        "expected": "404/405"
+      },
+      {
+        "label": "cross-kind-resource-create",
+        "prefix": "ai-api",
+        "method": "POST",
+        "pathname": "/resources",
+        "status": 422,
+        "code": "VALIDATION",
+        "message": "AI 资源字段、类型或长度无效，请核对当前资源配置。",
+        "expected": "4xx"
+      },
+      {
+        "label": "employees-write-method",
+        "prefix": "ai-api",
+        "method": "POST",
+        "pathname": "/employees",
+        "status": 405,
+        "code": null,
+        "message": "该接口不支持此操作。",
+        "expected": "404/405"
+      }
+    ],
+    "allRejected": true,
+    "nonAiRoutes404or405": true,
+    "crossKindRejected": true,
+    "probeSearchStatus": 200,
+    "probeSearchCount": 0
+  },
+  "state": {
+    "modelCountBefore": 11,
+    "modelCountAfter": 11,
+    "ontologyActiveBefore": {
+      "status": 200,
+      "digest": "{\"revision\":6,\"status\":\"published\",\"digest\":\"111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee\",\"definition\":{\"modelId\":\"local-ontology\",\"version\":\"snapshot-5\",\"objectTypes\":[{\"id\":\"par"
+    },
+    "ontologyActiveAfter": {
+      "status": 200,
+      "digest": "{\"revision\":6,\"status\":\"published\",\"digest\":\"111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee\",\"definition\":{\"modelId\":\"local-ontology\",\"version\":\"snapshot-5\",\"objectTypes\":[{\"id\":\"par"
+    },
+    "ontologyUnchanged": true,
+    "datasetCountBefore": 2,
+    "datasetCountAfter": 2,
+    "datasetsUnchanged": true
+  },
+  "pageErrors": [],
+  "verdict": {
+    "employeesUsable": true,
+    "modelsUsable": true,
+    "knowledgeUsable": true,
+    "knowledgeSourceIsDataCenter": false,
+    "crossCenterWritesRejected": true,
+    "pageErrorsNone": true,
+    "d3ReadCapability": true,
+    "d3Overall": false
+  }
+}

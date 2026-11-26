@@ -1,0 +1,914 @@
+{
+  "started": "2026-11-26T00:07:22.527Z",
+  "version": "1",
+  "requestedModelId": null,
+  "directoryBefore": {
+    "status": 200,
+    "dataRevision": "41",
+    "items": [
+      {
+        "modelId": "acceptance-r6-a1-20261125234631",
+        "version": "1",
+        "revision": 1,
+        "status": "draft",
+        "digest": "1808ab26c490de5bb70bacd0dbcc9519229b7b875879d80f6f16fecc66ff2d6b"
+      },
+      {
+        "modelId": "acceptance-r6-f1-20261125235911",
+        "version": "1",
+        "revision": 2,
+        "status": "draft",
+        "digest": "e7c3eccc9141cb4ce853b1a0649ace64b131576a2c2b66840fdd5fc4aa02d9f9"
+      },
+      {
+        "modelId": "acceptance-r6-f1-20261126000349",
+        "version": "1",
+        "revision": 3,
+        "status": "published",
+        "digest": "7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368"
+      },
+      {
+        "modelId": "local-ontology",
+        "version": "22",
+        "revision": 23,
+        "status": "published",
+        "digest": "d4c5652b82eb828616f3dcb303b8dd8472626086675442b9cd40c8a92156ba9f"
+      },
+      {
+        "modelId": "local-ontology",
+        "version": "23.1",
+        "revision": 4,
+        "status": "published",
+        "digest": "ab894eb300a28f6af50426af06eaa2b0399a058908594e1c620dae59d714886d"
+      },
+      {
+        "modelId": "local-ontology",
+        "version": "23.2",
+        "revision": 2,
+        "status": "draft",
+        "digest": "80e00a416a594bf6b601f1796bed0ae66edad05ee1768de589788d4fbafa27fe"
+      },
+      {
+        "modelId": "local-ontology",
+        "version": "auto-23",
+        "revision": 27,
+        "status": "draft",
+        "digest": "470284571473d1329c8f31de7883fb4aa7a735b645633f0439ce4afe96fee826"
+      },
+      {
+        "modelId": "local-ontology",
+        "version": "snapshot-4",
+        "revision": 5,
+        "status": "published",
+        "digest": "c2bf3423932b3aab295a831aac4575d9586e557599f5fb0a953e2d6c637fb987"
+      },
+      {
+        "modelId": "local-ontology",
+        "version": "snapshot-5",
+        "revision": 6,
+        "status": "published",
+        "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+      },
+      {
+        "modelId": "本地初始化验收_20261026",
+        "version": "1",
+        "revision": 2,
+        "status": "published",
+        "digest": "94089d0f51feb11e7e0144f012cb18bdc50a80754bb0858e2e8318e1a6eb2d1e"
+      }
+    ]
+  },
+  "target": {
+    "modelId": "acceptance-r6-f1-20261126000349",
+    "version": "1",
+    "revision": 3,
+    "status": "published",
+    "digest": "7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368"
+  },
+  "candidates": [
+    {
+      "modelId": "acceptance-r6-f1-20261126000349",
+      "version": "1",
+      "revision": 3,
+      "status": "published",
+      "digest": "7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368"
+    }
+  ],
+  "modelId": "acceptance-r6-f1-20261126000349",
+  "before": {
+    "status": 200,
+    "view": {
+      "httpStatus": 200,
+      "modelId": "acceptance-r6-f1-20261126000349",
+      "version": "1",
+      "status": "published",
+      "revision": 3,
+      "digest": "7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368"
+    }
+  },
+  "versionCountBefore": 0,
+  "catalogBefore": {
+    "status": 200,
+    "count": 1,
+    "entry": {
+      "modelId": "acceptance-r6-f1-20261126000349",
+      "version": "1",
+      "digest": "7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368"
+    }
+  },
+  "republish1": {
+    "request": {
+      "operationId": "round6-a3-republish-81bb76ed-dbe9-4e3d-8359-82be6da52b93",
+      "expectedRevision": 3,
+      "kind": "publishModel",
+      "payload": {
+        "modelId": "acceptance-r6-f1-20261126000349",
+        "version": "1"
+      }
+    },
+    "response": {
+      "status": 200,
+      "json": {
+        "state": "rejected",
+        "operationId": "round6-a3-republish-81bb76ed-dbe9-4e3d-8359-82be6da52b93",
+        "code": "MODEL_IMMUTABLE"
+      },
+      "body": "{\"state\":\"rejected\",\"operationId\":\"round6-a3-republish-81bb76ed-dbe9-4e3d-8359-82be6da52b93\",\"code\":\"MODEL_IMMUTABLE\"}"
+    }
+  },
+  "republish2": {
+    "request": {
+      "operationId": "round6-a3-republish-81bb76ed-dbe9-4e3d-8359-82be6da52b93",
+      "expectedRevision": 3,
+      "kind": "publishModel",
+      "payload": {
+        "modelId": "acceptance-r6-f1-20261126000349",
+        "version": "1"
+      }
+    },
+    "response": {
+      "status": 200,
+      "json": {
+        "state": "rejected",
+        "operationId": "round6-a3-republish-81bb76ed-dbe9-4e3d-8359-82be6da52b93",
+        "code": "MODEL_IMMUTABLE"
+      },
+      "body": "{\"state\":\"rejected\",\"operationId\":\"round6-a3-republish-81bb76ed-dbe9-4e3d-8359-82be6da52b93\",\"code\":\"MODEL_IMMUTABLE\"}"
+    }
+  },
+  "directoryAfter": {
+    "status": 200,
+    "dataRevision": "41",
+    "items": [
+      {
+        "modelId": "acceptance-r6-a1-20261125234631",
+        "version": "1",
+        "revision": 1,
+        "status": "draft",
+        "digest": "1808ab26c490de5bb70bacd0dbcc9519229b7b875879d80f6f16fecc66ff2d6b"
+      },
+      {
+        "modelId": "acceptance-r6-f1-20261125235911",
+        "version": "1",
+        "revision": 2,
+        "status": "draft",
+        "digest": "e7c3eccc9141cb4ce853b1a0649ace64b131576a2c2b66840fdd5fc4aa02d9f9"
+      },
+      {
+        "modelId": "acceptance-r6-f1-20261126000349",
+        "version": "1",
+        "revision": 3,
+        "status": "published",
+        "digest": "7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368"
+      },
+      {
+        "modelId": "local-ontology",
+        "version": "22",
+        "revision": 23,
+        "status": "published",
+        "digest": "d4c5652b82eb828616f3dcb303b8dd8472626086675442b9cd40c8a92156ba9f"
+      },
+      {
+        "modelId": "local-ontology",
+        "version": "23.1",
+        "revision": 4,
+        "status": "published",
+        "digest": "ab894eb300a28f6af50426af06eaa2b0399a058908594e1c620dae59d714886d"
+      },
+      {
+        "modelId": "local-ontology",
+        "version": "23.2",
+        "revision": 2,
+        "status": "draft",
+        "digest": "80e00a416a594bf6b601f1796bed0ae66edad05ee1768de589788d4fbafa27fe"
+      },
+      {
+        "modelId": "local-ontology",
+        "version": "auto-23",
+        "revision": 27,
+        "status": "draft",
+        "digest": "470284571473d1329c8f31de7883fb4aa7a735b645633f0439ce4afe96fee826"
+      },
+      {
+        "modelId": "local-ontology",
+        "version": "snapshot-4",
+        "revision": 5,
+        "status": "published",
+        "digest": "c2bf3423932b3aab295a831aac4575d9586e557599f5fb0a953e2d6c637fb987"
+      },
+      {
+        "modelId": "local-ontology",
+        "version": "snapshot-5",
+        "revision": 6,
+        "status": "published",
+        "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+      },
+      {
+        "modelId": "本地初始化验收_20261026",
+        "version": "1",
+        "revision": 2,
+        "status": "published",
+        "digest": "94089d0f51feb11e7e0144f012cb18bdc50a80754bb0858e2e8318e1a6eb2d1e"
+      }
+    ]
+  },
+  "versionCountAfter": 0,
+  "after": {
+    "status": 200,
+    "view": {
+      "httpStatus": 200,
+      "modelId": "acceptance-r6-f1-20261126000349",
+      "version": "1",
+      "status": "published",
+      "revision": 3,
+      "digest": "7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368"
+    }
+  },
+  "catalogAfter": {
+    "status": 200,
+    "count": 1,
+    "entry": {
+      "modelId": "acceptance-r6-f1-20261126000349",
+      "version": "1",
+      "digest": "7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368"
+    }
+  },
+  "legacyRoute": {
+    "wrongRevision": {
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3104/api/ontology/model/publish"
+      },
+      "status": 410,
+      "json": {
+        "message": "旧建模已冻结为只读归档，用户写入通道已关闭。",
+        "code": "LEGACY_MODELING_RETIRED"
+      },
+      "body": "{\"message\":\"旧建模已冻结为只读归档，用户写入通道已关闭。\",\"code\":\"LEGACY_MODELING_RETIRED\"}"
+    },
+    "extraKey": {
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3104/api/ontology/model/publish"
+      },
+      "status": 410,
+      "json": {
+        "message": "旧建模已冻结为只读归档，用户写入通道已关闭。",
+        "code": "LEGACY_MODELING_RETIRED"
+      },
+      "body": "{\"message\":\"旧建模已冻结为只读归档，用户写入通道已关闭。\",\"code\":\"LEGACY_MODELING_RETIRED\"}"
+    }
+  },
+  "ui": {
+    "error": "locator.waitFor: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: '新建本体' }) to be visible\u001b[22m\n"
+  },
+  "criteria": {
+    "publishedModelFound": true,
+    "beforePublished": true,
+    "republishSent": true,
+    "alreadyTrueObserved": false,
+    "republishRejectedCode": "MODEL_IMMUTABLE",
+    "versionCountUnchanged": true,
+    "revisionUnchanged": true,
+    "digestUnchanged": true,
+    "statusStillPublished": true,
+    "catalogCountUnchanged": true,
+    "uiReadonly": false,
+    "legacyRouteRejectsWrongRevision": false,
+    "legacyAlreadyTrueRouteRetired": true
+  },
+  "dataInvariantsHold": true,
+  "pass": false,
+  "partial": true,
+  "gap": "重复发布同一已发布版本：HTTP 200 响应体 {state:\"rejected\",code:\"MODEL_IMMUTABLE\"}（同一 operationId 重放同样 rejected），未产生第二个版本（版本数 1→1，revision 3→3，digest 7934e389…→同，catalog count 1→1）。未观察到 already:true；唯一含该分支的 POST /api/ontology/model/publish 已返回 410 LEGACY_MODELING_RETIRED，且其入参只有 {revision}、版本由内部草稿推导，运行态不可达。",
+  "screenshots": [
+    "acceptance/round6-probes/ontology/30-a3-01-republish-after.png"
+  ],
+  "finished": "2026-11-26T00:08:01.944Z",
+  "steps": [
+    {
+      "name": "login",
+      "ok": true,
+      "ms": 3747,
+      "value": "http://127.0.0.1:3103/workbench"
+    },
+    {
+      "name": "directory-before",
+      "ok": true,
+      "ms": 586,
+      "value": {
+        "status": 200,
+        "dataRevision": "41",
+        "items": [
+          {
+            "modelId": "acceptance-r6-a1-20261125234631",
+            "version": "1",
+            "revision": 1,
+            "status": "draft",
+            "digest": "1808ab26c490de5bb70bacd0dbcc9519229b7b875879d80f6f16fecc66ff2d6b"
+          },
+          {
+            "modelId": "acceptance-r6-f1-20261125235911",
+            "version": "1",
+            "revision": 2,
+            "status": "draft",
+            "digest": "e7c3eccc9141cb4ce853b1a0649ace64b131576a2c2b66840fdd5fc4aa02d9f9"
+          },
+          {
+            "modelId": "acceptance-r6-f1-20261126000349",
+            "version": "1",
+            "revision": 3,
+            "status": "published",
+            "digest": "7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368"
+          },
+          {
+            "modelId": "local-ontology",
+            "version": "22",
+            "revision": 23,
+            "status": "published",
+            "digest": "d4c5652b82eb828616f3dcb303b8dd8472626086675442b9cd40c8a92156ba9f"
+          },
+          {
+            "modelId": "local-ontology",
+            "version": "23.1",
+            "revision": 4,
+            "status": "published",
+            "digest": "ab894eb300a28f6af50426af06eaa2b0399a058908594e1c620dae59d714886d"
+          },
+          {
+            "modelId": "local-ontology",
+            "version": "23.2",
+            "revision": 2,
+            "status": "draft",
+            "digest": "80e00a416a594bf6b601f1796bed0ae66edad05ee1768de589788d4fbafa27fe"
+          },
+          {
+            "modelId": "local-ontology",
+            "version": "auto-23",
+            "revision": 27,
+            "status": "draft",
+            "digest": "470284571473d1329c8f31de7883fb4aa7a735b645633f0439ce4afe96fee826"
+          },
+          {
+            "modelId": "local-ontology",
+            "version": "snapshot-4",
+            "revision": 5,
+            "status": "published",
+            "digest": "c2bf3423932b3aab295a831aac4575d9586e557599f5fb0a953e2d6c637fb987"
+          },
+          {
+            "modelId": "local-ontology",
+            "version": "snapshot-5",
+            "revision": 6,
+            "status": "published",
+            "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+          },
+          {
+            "modelId": "本地初始化验收_20261026",
+            "version": "1",
+            "revision": 2,
+            "status": "published",
+            "digest": "94089d0f51feb11e7e0144f012cb18bdc50a80754bb0858e2e8318e1a6eb2d1e"
+          }
+        ]
+      }
+    },
+    {
+      "name": "read-published-before",
+      "ok": true,
+      "ms": 841,
+      "value": {
+        "status": 200,
+        "view": {
+          "httpStatus": 200,
+          "modelId": "acceptance-r6-f1-20261126000349",
+          "version": "1",
+          "status": "published",
+          "revision": 3,
+          "digest": "7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368"
+        }
+      }
+    },
+    {
+      "name": "catalog-before",
+      "ok": true,
+      "ms": 556,
+      "value": {
+        "status": 200,
+        "count": 1,
+        "entry": {
+          "modelId": "acceptance-r6-f1-20261126000349",
+          "version": "1",
+          "digest": "7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368"
+        }
+      }
+    },
+    {
+      "name": "republish-kernel-command-1",
+      "ok": true,
+      "ms": 475,
+      "value": {
+        "request": {
+          "operationId": "round6-a3-republish-81bb76ed-dbe9-4e3d-8359-82be6da52b93",
+          "expectedRevision": 3,
+          "kind": "publishModel",
+          "payload": {
+            "modelId": "acceptance-r6-f1-20261126000349",
+            "version": "1"
+          }
+        },
+        "response": {
+          "status": 200,
+          "json": {
+            "state": "rejected",
+            "operationId": "round6-a3-republish-81bb76ed-dbe9-4e3d-8359-82be6da52b93",
+            "code": "MODEL_IMMUTABLE"
+          },
+          "body": "{\"state\":\"rejected\",\"operationId\":\"round6-a3-republish-81bb76ed-dbe9-4e3d-8359-82be6da52b93\",\"code\":\"MODEL_IMMUTABLE\"}"
+        }
+      }
+    },
+    {
+      "name": "republish-kernel-command-2-same-operation",
+      "ok": true,
+      "ms": 209,
+      "value": {
+        "request": {
+          "operationId": "round6-a3-republish-81bb76ed-dbe9-4e3d-8359-82be6da52b93",
+          "expectedRevision": 3,
+          "kind": "publishModel",
+          "payload": {
+            "modelId": "acceptance-r6-f1-20261126000349",
+            "version": "1"
+          }
+        },
+        "response": {
+          "status": 200,
+          "json": {
+            "state": "rejected",
+            "operationId": "round6-a3-republish-81bb76ed-dbe9-4e3d-8359-82be6da52b93",
+            "code": "MODEL_IMMUTABLE"
+          },
+          "body": "{\"state\":\"rejected\",\"operationId\":\"round6-a3-republish-81bb76ed-dbe9-4e3d-8359-82be6da52b93\",\"code\":\"MODEL_IMMUTABLE\"}"
+        }
+      }
+    },
+    {
+      "name": "directory-after",
+      "ok": true,
+      "ms": 279,
+      "value": {
+        "status": 200,
+        "dataRevision": "41",
+        "items": [
+          {
+            "modelId": "acceptance-r6-a1-20261125234631",
+            "version": "1",
+            "revision": 1,
+            "status": "draft",
+            "digest": "1808ab26c490de5bb70bacd0dbcc9519229b7b875879d80f6f16fecc66ff2d6b"
+          },
+          {
+            "modelId": "acceptance-r6-f1-20261125235911",
+            "version": "1",
+            "revision": 2,
+            "status": "draft",
+            "digest": "e7c3eccc9141cb4ce853b1a0649ace64b131576a2c2b66840fdd5fc4aa02d9f9"
+          },
+          {
+            "modelId": "acceptance-r6-f1-20261126000349",
+            "version": "1",
+            "revision": 3,
+            "status": "published",
+            "digest": "7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368"
+          },
+          {
+            "modelId": "local-ontology",
+            "version": "22",
+            "revision": 23,
+            "status": "published",
+            "digest": "d4c5652b82eb828616f3dcb303b8dd8472626086675442b9cd40c8a92156ba9f"
+          },
+          {
+            "modelId": "local-ontology",
+            "version": "23.1",
+            "revision": 4,
+            "status": "published",
+            "digest": "ab894eb300a28f6af50426af06eaa2b0399a058908594e1c620dae59d714886d"
+          },
+          {
+            "modelId": "local-ontology",
+            "version": "23.2",
+            "revision": 2,
+            "status": "draft",
+            "digest": "80e00a416a594bf6b601f1796bed0ae66edad05ee1768de589788d4fbafa27fe"
+          },
+          {
+            "modelId": "local-ontology",
+            "version": "auto-23",
+            "revision": 27,
+            "status": "draft",
+            "digest": "470284571473d1329c8f31de7883fb4aa7a735b645633f0439ce4afe96fee826"
+          },
+          {
+            "modelId": "local-ontology",
+            "version": "snapshot-4",
+            "revision": 5,
+            "status": "published",
+            "digest": "c2bf3423932b3aab295a831aac4575d9586e557599f5fb0a953e2d6c637fb987"
+          },
+          {
+            "modelId": "local-ontology",
+            "version": "snapshot-5",
+            "revision": 6,
+            "status": "published",
+            "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+          },
+          {
+            "modelId": "本地初始化验收_20261026",
+            "version": "1",
+            "revision": 2,
+            "status": "published",
+            "digest": "94089d0f51feb11e7e0144f012cb18bdc50a80754bb0858e2e8318e1a6eb2d1e"
+          }
+        ]
+      }
+    },
+    {
+      "name": "read-published-after",
+      "ok": true,
+      "ms": 349,
+      "value": {
+        "status": 200,
+        "view": {
+          "httpStatus": 200,
+          "modelId": "acceptance-r6-f1-20261126000349",
+          "version": "1",
+          "status": "published",
+          "revision": 3,
+          "digest": "7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368"
+        }
+      }
+    },
+    {
+      "name": "catalog-after",
+      "ok": true,
+      "ms": 300,
+      "value": {
+        "status": 200,
+        "count": 1,
+        "entry": {
+          "modelId": "acceptance-r6-f1-20261126000349",
+          "version": "1",
+          "digest": "7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368"
+        }
+      }
+    },
+    {
+      "name": "legacy-publish-route-wrong-revision",
+      "ok": true,
+      "ms": 268,
+      "value": {
+        "wrongRevision": {
+          "request": {
+            "method": "POST",
+            "url": "http://127.0.0.1:3104/api/ontology/model/publish"
+          },
+          "status": 410,
+          "json": {
+            "message": "旧建模已冻结为只读归档，用户写入通道已关闭。",
+            "code": "LEGACY_MODELING_RETIRED"
+          },
+          "body": "{\"message\":\"旧建模已冻结为只读归档，用户写入通道已关闭。\",\"code\":\"LEGACY_MODELING_RETIRED\"}"
+        },
+        "extraKey": {
+          "request": {
+            "method": "POST",
+            "url": "http://127.0.0.1:3104/api/ontology/model/publish"
+          },
+          "status": 410,
+          "json": {
+            "message": "旧建模已冻结为只读归档，用户写入通道已关闭。",
+            "code": "LEGACY_MODELING_RETIRED"
+          },
+          "body": "{\"message\":\"旧建模已冻结为只读归档，用户写入通道已关闭。\",\"code\":\"LEGACY_MODELING_RETIRED\"}"
+        }
+      }
+    },
+    {
+      "name": "ui-published-readonly",
+      "ok": false,
+      "ms": 30022,
+      "value": {
+        "error": "locator.waitFor: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: '新建本体' }) to be visible\u001b[22m\n"
+      }
+    }
+  ],
+  "net": [
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/config"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/login"
+    },
+    {
+      "status": 303,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/enter"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/settings/describe"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/dynamicCordisRunner/syncInspectManifest"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/dynamicCordisRunner/inventory"
+    },
+    {
+      "status": 403,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/remoteConnection/status"
+    },
+    {
+      "status": 403,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/web/listProviders"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/credentials/describe"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/credentials/describe"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/cotTranslation/limits"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/session/list"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/permissionPresets/catalog"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/dynamicCordisRunner/inventory"
+    },
+    {
+      "status": 403,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/remoteConnection/status"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/agentPresets/list"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/agentPresets/list"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/session/modelCatalog"
+    },
+    {
+      "status": 405,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/api/experimental-inspector/bootstrap"
+    },
+    {
+      "status": 403,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/web/listProviders"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/settings/describe"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/config"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models?page=1&pageSize=50"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/dynamicCordisRunner/syncInspectManifest"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/agentPresets/list"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/session/create"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/agentPresets/list"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/commands/list"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/schedule/catalog"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models/acceptance-r6-f1-20261126000349/versions/1"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/skills/list"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/brand"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/credentials/describe"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/recognition-session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/semantic-data-api/catalog"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/session/modelCatalog"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/cotTranslation/limits"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/commands"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/commands"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models?page=1&pageSize=50"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models/acceptance-r6-f1-20261126000349/versions/1"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/semantic-data-api/catalog"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    }
+  ],
+  "versionCountsCorrected": {
+    "before": 1,
+    "after": 1,
+    "target": "acceptance-r6-f1-20261126000349",
+    "source": "recomputed from GET /models items (probe helper read the wrong nesting)"
+  },
+  "legacyRouteNote": "POST 3104 /api/ontology/model/publish 返回 HTTP 410 {code:LEGACY_MODELING_RETIRED}（旧建模只读归档）→ 含 already:true 分支的旧路由在运行态已退役；当前产品通道只返回 state:rejected + MODEL_IMMUTABLE。",
+  "uiNote": "A3 的 UI 只读检查未执行成功（探针在 login 后直接读接口，未先导航到本体中心，找不到“新建本体”）；不影响 A3 的 HTTP/数据结论，UI 只读由 A1/F1 的已发布/草稿截图间接覆盖。",
+  "alreadyTrueChannel": "retired (410 LEGACY_MODELING_RETIRED); current channel rejects with MODEL_IMMUTABLE",
+  "verdict": "PARTIAL（数据幂等成立：无第二版本、版本数/修订/digest/目录不变；契约项 already:true 未观察到且当前通道不可达）"
+}

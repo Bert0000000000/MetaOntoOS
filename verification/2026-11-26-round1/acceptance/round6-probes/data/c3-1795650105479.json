@@ -1,0 +1,1863 @@
+{
+  "item": "C3",
+  "datasetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+  "startedAt": "2026-11-25T23:41:45.479Z",
+  "steps": {
+    "before": {
+      "dataset": {
+        "dataset": {
+          "mode": "copy",
+          "name": "验收：C5订单质量-1795646186111",
+          "fields": [
+            {
+              "name": "编号",
+              "path": "/id"
+            },
+            {
+              "name": "金额",
+              "path": "/amount"
+            },
+            {
+              "name": "日期",
+              "path": "/note"
+            }
+          ],
+          "status": "active",
+          "contract": {
+            "columns": [
+              {
+                "id": "/id",
+                "name": "编号",
+                "type": "unknown",
+                "unique": false,
+                "nullable": true
+              },
+              {
+                "id": "/amount",
+                "name": "金额",
+                "type": "unknown",
+                "unique": false,
+                "nullable": true
+              },
+              {
+                "id": "/note",
+                "name": "日期",
+                "type": "unknown",
+                "unique": false,
+                "nullable": true
+              }
+            ],
+            "version": 1,
+            "createdAt": "2026-11-25T22:36:26.624Z",
+            "primaryKey": [],
+            "compatPolicy": "strict"
+          },
+          "sourceId": "fb74c705-0e8d-4a5f-a736-eebb00de8b82",
+          "description": "C5 质量规则验证",
+          "qualityRules": [
+            {
+              "id": "rule_missing1",
+              "name": "日期必填",
+              "type": "missing",
+              "params": {},
+              "enabled": true,
+              "severity": "error",
+              "columnIds": [
+                "/note"
+              ]
+            },
+            {
+              "id": "rule_range1",
+              "name": "金额范围",
+              "type": "range",
+              "params": {
+                "max": 100,
+                "min": 0,
+                "kind": "number"
+              },
+              "enabled": true,
+              "severity": "error",
+              "columnIds": [
+                "/amount"
+              ]
+            }
+          ],
+          "contractCheck": {
+            "policy": "strict",
+            "result": "UNCHANGED",
+            "source": "save",
+            "changes": [],
+            "checkedAt": "2026-11-25T22:36:28.654Z",
+            "contractVersion": 1
+          },
+          "qualityPolicy": "off",
+          "sourceRevision": 0,
+          "qualityCheck": {
+            "status": "failed",
+            "evaluatedAt": "2026-11-25T22:36:28.875Z",
+            "runId": "4b5f4774-a914-4255-be52-c2d00efa2f8b",
+            "structureVersion": 1,
+            "ruleVersion": "a1eae6a607031a9b34d241f3d690b3e2491369b2a1e0f9931adda0bde53d55fb",
+            "ruleCount": 2,
+            "issueCount": 2,
+            "truncated": false,
+            "failedRules": 2,
+            "stale": false
+          },
+          "id": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+          "revision": 2,
+          "sourceName": "验收：C5质量来源-1795646184732",
+          "currentRunId": "4b5f4774-a914-4255-be52-c2d00efa2f8b",
+          "lastQueryRunId": null,
+          "createdAt": "2026-11-25T22:36:08.188Z",
+          "updatedAt": "2026-11-25T22:36:10.528Z"
+        },
+        "source": {
+          "name": "验收：C5质量来源-1795646184732",
+          "check": {
+            "fields": [
+              {
+                "name": "id",
+                "path": "/id"
+              },
+              {
+                "name": "amount",
+                "path": "/amount"
+              },
+              {
+                "name": "note",
+                "path": "/note"
+              }
+            ],
+            "revision": 0,
+            "checkedAt": "2026-11-25T22:36:25.759Z",
+            "connector": "http-json",
+            "sampleCount": 3,
+            "capabilities": {
+              "type": "http-json",
+              "limits": {
+                "runMs": 60000,
+                "maxRows": 2000,
+                "maxBytes": 8388608,
+                "maxPages": 20,
+                "maxFields": 50,
+                "pageSizeMax": 100,
+                "responseBytes": 2097152,
+                "requestTimeoutMs": 10000
+              },
+              "version": 1,
+              "operations": {
+                "read": true,
+                "spec": true,
+                "check": true,
+                "write": false,
+                "delete": false,
+                "upsert": false,
+                "discover": true,
+                "incremental": false
+              },
+              "pagination": "configurable"
+            },
+            "credentialVersion": null
+          },
+          "config": {
+            "url": "http://127.0.0.1:3137/items",
+            "auth": {
+              "kind": "none"
+            },
+            "body": null,
+            "query": {},
+            "method": "GET",
+            "keyPath": "",
+            "pagination": {
+              "kind": "none"
+            },
+            "recordsPath": "/data"
+          },
+          "status": "active",
+          "connector": {
+            "type": "http-json",
+            "version": 1
+          },
+          "description": "C5 质量规则验证",
+          "capabilities": {
+            "type": "http-json",
+            "limits": {
+              "runMs": 60000,
+              "maxRows": 2000,
+              "maxBytes": 8388608,
+              "maxPages": 20,
+              "maxFields": 50,
+              "pageSizeMax": 100,
+              "responseBytes": 2097152,
+              "requestTimeoutMs": 10000
+            },
+            "version": 1,
+            "operations": {
+              "read": true,
+              "spec": true,
+              "check": true,
+              "write": false,
+              "delete": false,
+              "upsert": false,
+              "discover": true,
+              "incremental": false
+            },
+            "pagination": "configurable"
+          },
+          "id": "fb74c705-0e8d-4a5f-a736-eebb00de8b82",
+          "revision": 0,
+          "createdAt": "2026-11-25T22:36:06.684Z",
+          "updatedAt": "2026-11-25T22:36:06.684Z"
+        },
+        "columns": [
+          {
+            "id": "column-1",
+            "name": "编号",
+            "types": {
+              "string": 3
+            },
+            "column": 1
+          },
+          {
+            "id": "column-2",
+            "name": "金额",
+            "types": {
+              "number": 3
+            },
+            "column": 2
+          },
+          {
+            "id": "column-3",
+            "name": "日期",
+            "types": {
+              "string": 3
+            },
+            "column": 3
+          }
+        ],
+        "runs": [
+          {
+            "id": "4b5f4774-a914-4255-be52-c2d00efa2f8b",
+            "datasetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+            "requestId": "8ec6bfa7-c7f8-464f-a480-38d629e0659b",
+            "revision": 3,
+            "kind": "sync",
+            "status": "succeeded",
+            "attempt": 1,
+            "sourceRevision": 0,
+            "datasetRevision": 0,
+            "credentialVersion": null,
+            "startedAt": "2026-11-25T22:36:08.647Z",
+            "finishedAt": "2026-11-25T22:36:09.592Z",
+            "pageCount": 1,
+            "rowCount": 3,
+            "complete": true,
+            "error": null,
+            "canResume": false,
+            "contract": {
+              "policy": "strict",
+              "result": "UNCHANGED",
+              "source": "sync",
+              "changes": [],
+              "checkedAt": "2026-11-25T22:36:26.995Z",
+              "contractVersion": 1
+            }
+          }
+        ],
+        "canManage": true
+      },
+      "rows": {
+        "status": 200,
+        "body": {
+          "assetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d.t.5o6l5Y-j6K6w5b2V",
+          "columns": [
+            {
+              "id": "column-1",
+              "column": 1,
+              "name": "编号",
+              "types": {
+                "string": 3
+              }
+            },
+            {
+              "id": "column-2",
+              "column": 2,
+              "name": "金额",
+              "types": {
+                "number": 3
+              }
+            },
+            {
+              "id": "column-3",
+              "column": 3,
+              "name": "日期",
+              "types": {
+                "string": 3
+              }
+            }
+          ],
+          "rows": [
+            {
+              "row": 1,
+              "values": [
+                "A",
+                "10",
+                "2026-01-01"
+              ]
+            },
+            {
+              "row": 2,
+              "values": [
+                "A",
+                "20",
+                ""
+              ]
+            },
+            {
+              "row": 3,
+              "values": [
+                "C",
+                "200",
+                "bad"
+              ]
+            }
+          ],
+          "pagination": {
+            "page": 1,
+            "pageSize": 5,
+            "search": "",
+            "total": 3,
+            "totalPages": 1
+          },
+          "scope": "original"
+        }
+      },
+      "runs": {
+        "status": 200,
+        "body": {
+          "items": [
+            {
+              "id": "4b5f4774-a914-4255-be52-c2d00efa2f8b",
+              "datasetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+              "requestId": "8ec6bfa7-c7f8-464f-a480-38d629e0659b",
+              "revision": 3,
+              "kind": "sync",
+              "status": "succeeded",
+              "attempt": 1,
+              "sourceRevision": 0,
+              "datasetRevision": 0,
+              "credentialVersion": null,
+              "startedAt": "2026-11-25T22:36:08.647Z",
+              "finishedAt": "2026-11-25T22:36:09.592Z",
+              "pageCount": 1,
+              "rowCount": 3,
+              "complete": true,
+              "error": null,
+              "canResume": false,
+              "contract": {
+                "policy": "strict",
+                "result": "UNCHANGED",
+                "source": "sync",
+                "changes": [],
+                "checkedAt": "2026-11-25T22:36:26.995Z",
+                "contractVersion": 1
+              },
+              "datasetName": "验收：C5订单质量-1795646186111"
+            }
+          ],
+          "page": 1,
+          "pageSize": 20,
+          "total": 1
+        }
+      }
+    },
+    "startA": {
+      "status": 200,
+      "run": {
+        "id": "41374f22-46a1-40dc-9c5a-a26cd69432b6",
+        "datasetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+        "requestId": "7deee78c-7f98-49b0-ac64-2e0694ea6de4",
+        "revision": 0,
+        "kind": "sync",
+        "status": "pending",
+        "attempt": 1,
+        "sourceRevision": 0,
+        "datasetRevision": 2,
+        "credentialVersion": null,
+        "startedAt": "2026-11-25T23:41:34.314Z",
+        "finishedAt": null,
+        "pageCount": 0,
+        "rowCount": 0,
+        "complete": false,
+        "error": null,
+        "canResume": false,
+        "contract": {
+          "policy": "strict",
+          "result": "UNCHANGED",
+          "source": "sync",
+          "changes": [],
+          "checkedAt": "2026-11-25T23:41:52.800Z",
+          "contractVersion": 1
+        }
+      },
+      "error": null
+    },
+    "cancelA": {
+      "status": 200,
+      "body": {
+        "id": "41374f22-46a1-40dc-9c5a-a26cd69432b6",
+        "datasetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+        "requestId": "7deee78c-7f98-49b0-ac64-2e0694ea6de4",
+        "revision": 2,
+        "kind": "sync",
+        "status": "failed",
+        "attempt": 1,
+        "sourceRevision": 0,
+        "datasetRevision": 2,
+        "credentialVersion": null,
+        "startedAt": "2026-11-25T23:41:34.314Z",
+        "finishedAt": "2026-11-25T23:41:34.647Z",
+        "pageCount": 0,
+        "rowCount": 0,
+        "complete": false,
+        "error": {
+          "code": "DATA_ORIGIN_NOT_APPROVED",
+          "message": "数据源尚未由运行环境管理员批准。"
+        },
+        "canResume": false,
+        "contract": {
+          "policy": "strict",
+          "result": "UNCHANGED",
+          "source": "sync",
+          "changes": [],
+          "checkedAt": "2026-11-25T23:41:52.800Z",
+          "contractVersion": 1
+        }
+      }
+    },
+    "finishA": {
+      "status": 200,
+      "body": {
+        "id": "41374f22-46a1-40dc-9c5a-a26cd69432b6",
+        "datasetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+        "requestId": "7deee78c-7f98-49b0-ac64-2e0694ea6de4",
+        "revision": 2,
+        "kind": "sync",
+        "status": "failed",
+        "attempt": 1,
+        "sourceRevision": 0,
+        "datasetRevision": 2,
+        "credentialVersion": null,
+        "startedAt": "2026-11-25T23:41:34.314Z",
+        "finishedAt": "2026-11-25T23:41:34.647Z",
+        "pageCount": 0,
+        "rowCount": 0,
+        "complete": false,
+        "error": {
+          "code": "DATA_ORIGIN_NOT_APPROVED",
+          "message": "数据源尚未由运行环境管理员批准。"
+        },
+        "canResume": false,
+        "contract": {
+          "policy": "strict",
+          "result": "UNCHANGED",
+          "source": "sync",
+          "changes": [],
+          "checkedAt": "2026-11-25T23:41:52.800Z",
+          "contractVersion": 1
+        }
+      },
+      "states": [
+        "failed"
+      ]
+    },
+    "startB": {
+      "status": 200,
+      "requestId": "1ab631c5-7a08-4f84-9d0c-a0dd2212a651",
+      "run": {
+        "id": "9bdc225c-c8af-47d9-9bff-bcd71b70dff2",
+        "datasetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+        "requestId": "1ab631c5-7a08-4f84-9d0c-a0dd2212a651",
+        "revision": 0,
+        "kind": "sync",
+        "status": "pending",
+        "attempt": 1,
+        "sourceRevision": 0,
+        "datasetRevision": 2,
+        "credentialVersion": null,
+        "startedAt": "2026-11-25T23:41:35.463Z",
+        "finishedAt": null,
+        "pageCount": 0,
+        "rowCount": 0,
+        "complete": false,
+        "error": null,
+        "canResume": false,
+        "contract": {
+          "policy": "strict",
+          "result": "UNCHANGED",
+          "source": "sync",
+          "changes": [],
+          "checkedAt": "2026-11-25T23:41:53.858Z",
+          "contractVersion": 1
+        }
+      },
+      "error": null
+    },
+    "finishB": {
+      "status": 200,
+      "body": {
+        "id": "9bdc225c-c8af-47d9-9bff-bcd71b70dff2",
+        "datasetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+        "requestId": "1ab631c5-7a08-4f84-9d0c-a0dd2212a651",
+        "revision": 2,
+        "kind": "sync",
+        "status": "failed",
+        "attempt": 1,
+        "sourceRevision": 0,
+        "datasetRevision": 2,
+        "credentialVersion": null,
+        "startedAt": "2026-11-25T23:41:35.463Z",
+        "finishedAt": "2026-11-25T23:41:35.678Z",
+        "pageCount": 0,
+        "rowCount": 0,
+        "complete": false,
+        "error": {
+          "code": "DATA_ORIGIN_NOT_APPROVED",
+          "message": "数据源尚未由运行环境管理员批准。"
+        },
+        "canResume": false,
+        "contract": {
+          "policy": "strict",
+          "result": "UNCHANGED",
+          "source": "sync",
+          "changes": [],
+          "checkedAt": "2026-11-25T23:41:53.858Z",
+          "contractVersion": 1
+        }
+      },
+      "states": [
+        "failed"
+      ]
+    },
+    "detailAfterFailure": {
+      "status": 200,
+      "body": {
+        "dataset": {
+          "mode": "copy",
+          "name": "验收：C5订单质量-1795646186111",
+          "fields": [
+            {
+              "name": "编号",
+              "path": "/id"
+            },
+            {
+              "name": "金额",
+              "path": "/amount"
+            },
+            {
+              "name": "日期",
+              "path": "/note"
+            }
+          ],
+          "status": "active",
+          "contract": {
+            "columns": [
+              {
+                "id": "/id",
+                "name": "编号",
+                "type": "unknown",
+                "unique": false,
+                "nullable": true
+              },
+              {
+                "id": "/amount",
+                "name": "金额",
+                "type": "unknown",
+                "unique": false,
+                "nullable": true
+              },
+              {
+                "id": "/note",
+                "name": "日期",
+                "type": "unknown",
+                "unique": false,
+                "nullable": true
+              }
+            ],
+            "version": 1,
+            "createdAt": "2026-11-25T22:36:26.624Z",
+            "primaryKey": [],
+            "compatPolicy": "strict"
+          },
+          "sourceId": "fb74c705-0e8d-4a5f-a736-eebb00de8b82",
+          "description": "C5 质量规则验证",
+          "qualityRules": [
+            {
+              "id": "rule_missing1",
+              "name": "日期必填",
+              "type": "missing",
+              "params": {},
+              "enabled": true,
+              "severity": "error",
+              "columnIds": [
+                "/note"
+              ]
+            },
+            {
+              "id": "rule_range1",
+              "name": "金额范围",
+              "type": "range",
+              "params": {
+                "max": 100,
+                "min": 0,
+                "kind": "number"
+              },
+              "enabled": true,
+              "severity": "error",
+              "columnIds": [
+                "/amount"
+              ]
+            }
+          ],
+          "contractCheck": {
+            "policy": "strict",
+            "result": "UNCHANGED",
+            "source": "save",
+            "changes": [],
+            "checkedAt": "2026-11-25T22:36:28.654Z",
+            "contractVersion": 1
+          },
+          "qualityPolicy": "off",
+          "sourceRevision": 0,
+          "qualityCheck": {
+            "status": "failed",
+            "evaluatedAt": "2026-11-25T22:36:28.875Z",
+            "runId": "4b5f4774-a914-4255-be52-c2d00efa2f8b",
+            "structureVersion": 1,
+            "ruleVersion": "a1eae6a607031a9b34d241f3d690b3e2491369b2a1e0f9931adda0bde53d55fb",
+            "ruleCount": 2,
+            "issueCount": 2,
+            "truncated": false,
+            "failedRules": 2,
+            "stale": false
+          },
+          "id": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+          "revision": 2,
+          "sourceName": "验收：C5质量来源-1795646184732",
+          "currentRunId": "4b5f4774-a914-4255-be52-c2d00efa2f8b",
+          "lastQueryRunId": null,
+          "createdAt": "2026-11-25T22:36:08.188Z",
+          "updatedAt": "2026-11-25T22:36:10.528Z"
+        },
+        "source": {
+          "name": "验收：C5质量来源-1795646184732",
+          "check": {
+            "fields": [
+              {
+                "name": "id",
+                "path": "/id"
+              },
+              {
+                "name": "amount",
+                "path": "/amount"
+              },
+              {
+                "name": "note",
+                "path": "/note"
+              }
+            ],
+            "revision": 0,
+            "checkedAt": "2026-11-25T22:36:25.759Z",
+            "connector": "http-json",
+            "sampleCount": 3,
+            "capabilities": {
+              "type": "http-json",
+              "limits": {
+                "runMs": 60000,
+                "maxRows": 2000,
+                "maxBytes": 8388608,
+                "maxPages": 20,
+                "maxFields": 50,
+                "pageSizeMax": 100,
+                "responseBytes": 2097152,
+                "requestTimeoutMs": 10000
+              },
+              "version": 1,
+              "operations": {
+                "read": true,
+                "spec": true,
+                "check": true,
+                "write": false,
+                "delete": false,
+                "upsert": false,
+                "discover": true,
+                "incremental": false
+              },
+              "pagination": "configurable"
+            },
+            "credentialVersion": null
+          },
+          "config": {
+            "url": "http://127.0.0.1:3137/items",
+            "auth": {
+              "kind": "none"
+            },
+            "body": null,
+            "query": {},
+            "method": "GET",
+            "keyPath": "",
+            "pagination": {
+              "kind": "none"
+            },
+            "recordsPath": "/data"
+          },
+          "status": "active",
+          "connector": {
+            "type": "http-json",
+            "version": 1
+          },
+          "description": "C5 质量规则验证",
+          "capabilities": {
+            "type": "http-json",
+            "limits": {
+              "runMs": 60000,
+              "maxRows": 2000,
+              "maxBytes": 8388608,
+              "maxPages": 20,
+              "maxFields": 50,
+              "pageSizeMax": 100,
+              "responseBytes": 2097152,
+              "requestTimeoutMs": 10000
+            },
+            "version": 1,
+            "operations": {
+              "read": true,
+              "spec": true,
+              "check": true,
+              "write": false,
+              "delete": false,
+              "upsert": false,
+              "discover": true,
+              "incremental": false
+            },
+            "pagination": "configurable"
+          },
+          "id": "fb74c705-0e8d-4a5f-a736-eebb00de8b82",
+          "revision": 0,
+          "createdAt": "2026-11-25T22:36:06.684Z",
+          "updatedAt": "2026-11-25T22:36:06.684Z"
+        },
+        "columns": [
+          {
+            "id": "column-1",
+            "name": "编号",
+            "types": {
+              "string": 3
+            },
+            "column": 1
+          },
+          {
+            "id": "column-2",
+            "name": "金额",
+            "types": {
+              "number": 3
+            },
+            "column": 2
+          },
+          {
+            "id": "column-3",
+            "name": "日期",
+            "types": {
+              "string": 3
+            },
+            "column": 3
+          }
+        ],
+        "runs": [
+          {
+            "id": "9bdc225c-c8af-47d9-9bff-bcd71b70dff2",
+            "datasetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+            "requestId": "1ab631c5-7a08-4f84-9d0c-a0dd2212a651",
+            "revision": 2,
+            "kind": "sync",
+            "status": "failed",
+            "attempt": 1,
+            "sourceRevision": 0,
+            "datasetRevision": 2,
+            "credentialVersion": null,
+            "startedAt": "2026-11-25T23:41:35.463Z",
+            "finishedAt": "2026-11-25T23:41:35.678Z",
+            "pageCount": 0,
+            "rowCount": 0,
+            "complete": false,
+            "error": {
+              "code": "DATA_ORIGIN_NOT_APPROVED",
+              "message": "数据源尚未由运行环境管理员批准。"
+            },
+            "canResume": false,
+            "contract": {
+              "policy": "strict",
+              "result": "UNCHANGED",
+              "source": "sync",
+              "changes": [],
+              "checkedAt": "2026-11-25T23:41:53.858Z",
+              "contractVersion": 1
+            }
+          },
+          {
+            "id": "41374f22-46a1-40dc-9c5a-a26cd69432b6",
+            "datasetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+            "requestId": "7deee78c-7f98-49b0-ac64-2e0694ea6de4",
+            "revision": 2,
+            "kind": "sync",
+            "status": "failed",
+            "attempt": 1,
+            "sourceRevision": 0,
+            "datasetRevision": 2,
+            "credentialVersion": null,
+            "startedAt": "2026-11-25T23:41:34.314Z",
+            "finishedAt": "2026-11-25T23:41:34.647Z",
+            "pageCount": 0,
+            "rowCount": 0,
+            "complete": false,
+            "error": {
+              "code": "DATA_ORIGIN_NOT_APPROVED",
+              "message": "数据源尚未由运行环境管理员批准。"
+            },
+            "canResume": false,
+            "contract": {
+              "policy": "strict",
+              "result": "UNCHANGED",
+              "source": "sync",
+              "changes": [],
+              "checkedAt": "2026-11-25T23:41:52.800Z",
+              "contractVersion": 1
+            }
+          },
+          {
+            "id": "4b5f4774-a914-4255-be52-c2d00efa2f8b",
+            "datasetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+            "requestId": "8ec6bfa7-c7f8-464f-a480-38d629e0659b",
+            "revision": 3,
+            "kind": "sync",
+            "status": "succeeded",
+            "attempt": 1,
+            "sourceRevision": 0,
+            "datasetRevision": 0,
+            "credentialVersion": null,
+            "startedAt": "2026-11-25T22:36:08.647Z",
+            "finishedAt": "2026-11-25T22:36:09.592Z",
+            "pageCount": 1,
+            "rowCount": 3,
+            "complete": true,
+            "error": null,
+            "canResume": false,
+            "contract": {
+              "policy": "strict",
+              "result": "UNCHANGED",
+              "source": "sync",
+              "changes": [],
+              "checkedAt": "2026-11-25T22:36:26.995Z",
+              "contractVersion": 1
+            }
+          }
+        ],
+        "canManage": true
+      }
+    },
+    "rowsAfterFailure": {
+      "status": 200,
+      "body": {
+        "assetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d.t.5o6l5Y-j6K6w5b2V",
+        "columns": [
+          {
+            "id": "column-1",
+            "column": 1,
+            "name": "编号",
+            "types": {
+              "string": 3
+            }
+          },
+          {
+            "id": "column-2",
+            "column": 2,
+            "name": "金额",
+            "types": {
+              "number": 3
+            }
+          },
+          {
+            "id": "column-3",
+            "column": 3,
+            "name": "日期",
+            "types": {
+              "string": 3
+            }
+          }
+        ],
+        "rows": [
+          {
+            "row": 1,
+            "values": [
+              "A",
+              "10",
+              "2026-01-01"
+            ]
+          },
+          {
+            "row": 2,
+            "values": [
+              "A",
+              "20",
+              ""
+            ]
+          },
+          {
+            "row": 3,
+            "values": [
+              "C",
+              "200",
+              "bad"
+            ]
+          }
+        ],
+        "pagination": {
+          "page": 1,
+          "pageSize": 5,
+          "search": "",
+          "total": 3,
+          "totalPages": 1
+        },
+        "scope": "original"
+      }
+    },
+    "runsAfterFailure": {
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "9bdc225c-c8af-47d9-9bff-bcd71b70dff2",
+            "datasetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+            "requestId": "1ab631c5-7a08-4f84-9d0c-a0dd2212a651",
+            "revision": 2,
+            "kind": "sync",
+            "status": "failed",
+            "attempt": 1,
+            "sourceRevision": 0,
+            "datasetRevision": 2,
+            "credentialVersion": null,
+            "startedAt": "2026-11-25T23:41:35.463Z",
+            "finishedAt": "2026-11-25T23:41:35.678Z",
+            "pageCount": 0,
+            "rowCount": 0,
+            "complete": false,
+            "error": {
+              "code": "DATA_ORIGIN_NOT_APPROVED",
+              "message": "数据源尚未由运行环境管理员批准。"
+            },
+            "canResume": false,
+            "contract": {
+              "policy": "strict",
+              "result": "UNCHANGED",
+              "source": "sync",
+              "changes": [],
+              "checkedAt": "2026-11-25T23:41:53.858Z",
+              "contractVersion": 1
+            },
+            "datasetName": "验收：C5订单质量-1795646186111"
+          },
+          {
+            "id": "41374f22-46a1-40dc-9c5a-a26cd69432b6",
+            "datasetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+            "requestId": "7deee78c-7f98-49b0-ac64-2e0694ea6de4",
+            "revision": 2,
+            "kind": "sync",
+            "status": "failed",
+            "attempt": 1,
+            "sourceRevision": 0,
+            "datasetRevision": 2,
+            "credentialVersion": null,
+            "startedAt": "2026-11-25T23:41:34.314Z",
+            "finishedAt": "2026-11-25T23:41:34.647Z",
+            "pageCount": 0,
+            "rowCount": 0,
+            "complete": false,
+            "error": {
+              "code": "DATA_ORIGIN_NOT_APPROVED",
+              "message": "数据源尚未由运行环境管理员批准。"
+            },
+            "canResume": false,
+            "contract": {
+              "policy": "strict",
+              "result": "UNCHANGED",
+              "source": "sync",
+              "changes": [],
+              "checkedAt": "2026-11-25T23:41:52.800Z",
+              "contractVersion": 1
+            },
+            "datasetName": "验收：C5订单质量-1795646186111"
+          },
+          {
+            "id": "4b5f4774-a914-4255-be52-c2d00efa2f8b",
+            "datasetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+            "requestId": "8ec6bfa7-c7f8-464f-a480-38d629e0659b",
+            "revision": 3,
+            "kind": "sync",
+            "status": "succeeded",
+            "attempt": 1,
+            "sourceRevision": 0,
+            "datasetRevision": 0,
+            "credentialVersion": null,
+            "startedAt": "2026-11-25T22:36:08.647Z",
+            "finishedAt": "2026-11-25T22:36:09.592Z",
+            "pageCount": 1,
+            "rowCount": 3,
+            "complete": true,
+            "error": null,
+            "canResume": false,
+            "contract": {
+              "policy": "strict",
+              "result": "UNCHANGED",
+              "source": "sync",
+              "changes": [],
+              "checkedAt": "2026-11-25T22:36:26.995Z",
+              "contractVersion": 1
+            },
+            "datasetName": "验收：C5订单质量-1795646186111"
+          }
+        ],
+        "page": 1,
+        "pageSize": 20,
+        "total": 3
+      }
+    },
+    "replayB": {
+      "status": 200,
+      "body": {
+        "id": "9bdc225c-c8af-47d9-9bff-bcd71b70dff2",
+        "datasetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+        "requestId": "1ab631c5-7a08-4f84-9d0c-a0dd2212a651",
+        "revision": 2,
+        "kind": "sync",
+        "status": "failed",
+        "attempt": 1,
+        "sourceRevision": 0,
+        "datasetRevision": 2,
+        "credentialVersion": null,
+        "startedAt": "2026-11-25T23:41:35.463Z",
+        "finishedAt": "2026-11-25T23:41:35.678Z",
+        "pageCount": 0,
+        "rowCount": 0,
+        "complete": false,
+        "error": {
+          "code": "DATA_ORIGIN_NOT_APPROVED",
+          "message": "数据源尚未由运行环境管理员批准。"
+        },
+        "canResume": false,
+        "contract": {
+          "policy": "strict",
+          "result": "UNCHANGED",
+          "source": "sync",
+          "changes": [],
+          "checkedAt": "2026-11-25T23:41:53.858Z",
+          "contractVersion": 1
+        }
+      },
+      "sameRunId": true
+    },
+    "runsAfterReplay": {
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "9bdc225c-c8af-47d9-9bff-bcd71b70dff2",
+            "datasetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+            "requestId": "1ab631c5-7a08-4f84-9d0c-a0dd2212a651",
+            "revision": 2,
+            "kind": "sync",
+            "status": "failed",
+            "attempt": 1,
+            "sourceRevision": 0,
+            "datasetRevision": 2,
+            "credentialVersion": null,
+            "startedAt": "2026-11-25T23:41:35.463Z",
+            "finishedAt": "2026-11-25T23:41:35.678Z",
+            "pageCount": 0,
+            "rowCount": 0,
+            "complete": false,
+            "error": {
+              "code": "DATA_ORIGIN_NOT_APPROVED",
+              "message": "数据源尚未由运行环境管理员批准。"
+            },
+            "canResume": false,
+            "contract": {
+              "policy": "strict",
+              "result": "UNCHANGED",
+              "source": "sync",
+              "changes": [],
+              "checkedAt": "2026-11-25T23:41:53.858Z",
+              "contractVersion": 1
+            },
+            "datasetName": "验收：C5订单质量-1795646186111"
+          },
+          {
+            "id": "41374f22-46a1-40dc-9c5a-a26cd69432b6",
+            "datasetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+            "requestId": "7deee78c-7f98-49b0-ac64-2e0694ea6de4",
+            "revision": 2,
+            "kind": "sync",
+            "status": "failed",
+            "attempt": 1,
+            "sourceRevision": 0,
+            "datasetRevision": 2,
+            "credentialVersion": null,
+            "startedAt": "2026-11-25T23:41:34.314Z",
+            "finishedAt": "2026-11-25T23:41:34.647Z",
+            "pageCount": 0,
+            "rowCount": 0,
+            "complete": false,
+            "error": {
+              "code": "DATA_ORIGIN_NOT_APPROVED",
+              "message": "数据源尚未由运行环境管理员批准。"
+            },
+            "canResume": false,
+            "contract": {
+              "policy": "strict",
+              "result": "UNCHANGED",
+              "source": "sync",
+              "changes": [],
+              "checkedAt": "2026-11-25T23:41:52.800Z",
+              "contractVersion": 1
+            },
+            "datasetName": "验收：C5订单质量-1795646186111"
+          },
+          {
+            "id": "4b5f4774-a914-4255-be52-c2d00efa2f8b",
+            "datasetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+            "requestId": "8ec6bfa7-c7f8-464f-a480-38d629e0659b",
+            "revision": 3,
+            "kind": "sync",
+            "status": "succeeded",
+            "attempt": 1,
+            "sourceRevision": 0,
+            "datasetRevision": 0,
+            "credentialVersion": null,
+            "startedAt": "2026-11-25T22:36:08.647Z",
+            "finishedAt": "2026-11-25T22:36:09.592Z",
+            "pageCount": 1,
+            "rowCount": 3,
+            "complete": true,
+            "error": null,
+            "canResume": false,
+            "contract": {
+              "policy": "strict",
+              "result": "UNCHANGED",
+              "source": "sync",
+              "changes": [],
+              "checkedAt": "2026-11-25T22:36:26.995Z",
+              "contractVersion": 1
+            },
+            "datasetName": "验收：C5订单质量-1795646186111"
+          }
+        ],
+        "page": 1,
+        "pageSize": 20,
+        "total": 3
+      }
+    },
+    "replayDidNotAddRun": true,
+    "startC": {
+      "status": 200,
+      "requestId": "34487403-e7f6-4786-9c1e-a6cbbfee191d",
+      "run": {
+        "id": "b70d5622-f28a-4b50-8c19-261666401f6e",
+        "datasetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+        "requestId": "34487403-e7f6-4786-9c1e-a6cbbfee191d",
+        "revision": 0,
+        "kind": "sync",
+        "status": "pending",
+        "attempt": 1,
+        "sourceRevision": 0,
+        "datasetRevision": 2,
+        "credentialVersion": null,
+        "startedAt": "2026-11-25T23:41:37.474Z",
+        "finishedAt": null,
+        "pageCount": 0,
+        "rowCount": 0,
+        "complete": false,
+        "error": null,
+        "canResume": false,
+        "contract": {
+          "policy": "strict",
+          "result": "UNCHANGED",
+          "source": "sync",
+          "changes": [],
+          "checkedAt": "2026-11-25T23:41:55.840Z",
+          "contractVersion": 1
+        }
+      },
+      "error": null
+    },
+    "finishC": {
+      "status": 200,
+      "body": {
+        "id": "b70d5622-f28a-4b50-8c19-261666401f6e",
+        "datasetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+        "requestId": "34487403-e7f6-4786-9c1e-a6cbbfee191d",
+        "revision": 2,
+        "kind": "sync",
+        "status": "failed",
+        "attempt": 1,
+        "sourceRevision": 0,
+        "datasetRevision": 2,
+        "credentialVersion": null,
+        "startedAt": "2026-11-25T23:41:37.474Z",
+        "finishedAt": "2026-11-25T23:41:37.699Z",
+        "pageCount": 0,
+        "rowCount": 0,
+        "complete": false,
+        "error": {
+          "code": "DATA_ORIGIN_NOT_APPROVED",
+          "message": "数据源尚未由运行环境管理员批准。"
+        },
+        "canResume": false,
+        "contract": {
+          "policy": "strict",
+          "result": "UNCHANGED",
+          "source": "sync",
+          "changes": [],
+          "checkedAt": "2026-11-25T23:41:55.840Z",
+          "contractVersion": 1
+        }
+      },
+      "states": [
+        "failed"
+      ]
+    },
+    "detailAfterRetry": {
+      "status": 200,
+      "body": {
+        "dataset": {
+          "mode": "copy",
+          "name": "验收：C5订单质量-1795646186111",
+          "fields": [
+            {
+              "name": "编号",
+              "path": "/id"
+            },
+            {
+              "name": "金额",
+              "path": "/amount"
+            },
+            {
+              "name": "日期",
+              "path": "/note"
+            }
+          ],
+          "status": "active",
+          "contract": {
+            "columns": [
+              {
+                "id": "/id",
+                "name": "编号",
+                "type": "unknown",
+                "unique": false,
+                "nullable": true
+              },
+              {
+                "id": "/amount",
+                "name": "金额",
+                "type": "unknown",
+                "unique": false,
+                "nullable": true
+              },
+              {
+                "id": "/note",
+                "name": "日期",
+                "type": "unknown",
+                "unique": false,
+                "nullable": true
+              }
+            ],
+            "version": 1,
+            "createdAt": "2026-11-25T22:36:26.624Z",
+            "primaryKey": [],
+            "compatPolicy": "strict"
+          },
+          "sourceId": "fb74c705-0e8d-4a5f-a736-eebb00de8b82",
+          "description": "C5 质量规则验证",
+          "qualityRules": [
+            {
+              "id": "rule_missing1",
+              "name": "日期必填",
+              "type": "missing",
+              "params": {},
+              "enabled": true,
+              "severity": "error",
+              "columnIds": [
+                "/note"
+              ]
+            },
+            {
+              "id": "rule_range1",
+              "name": "金额范围",
+              "type": "range",
+              "params": {
+                "max": 100,
+                "min": 0,
+                "kind": "number"
+              },
+              "enabled": true,
+              "severity": "error",
+              "columnIds": [
+                "/amount"
+              ]
+            }
+          ],
+          "contractCheck": {
+            "policy": "strict",
+            "result": "UNCHANGED",
+            "source": "save",
+            "changes": [],
+            "checkedAt": "2026-11-25T22:36:28.654Z",
+            "contractVersion": 1
+          },
+          "qualityPolicy": "off",
+          "sourceRevision": 0,
+          "qualityCheck": {
+            "status": "failed",
+            "evaluatedAt": "2026-11-25T22:36:28.875Z",
+            "runId": "4b5f4774-a914-4255-be52-c2d00efa2f8b",
+            "structureVersion": 1,
+            "ruleVersion": "a1eae6a607031a9b34d241f3d690b3e2491369b2a1e0f9931adda0bde53d55fb",
+            "ruleCount": 2,
+            "issueCount": 2,
+            "truncated": false,
+            "failedRules": 2,
+            "stale": false
+          },
+          "id": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+          "revision": 2,
+          "sourceName": "验收：C5质量来源-1795646184732",
+          "currentRunId": "4b5f4774-a914-4255-be52-c2d00efa2f8b",
+          "lastQueryRunId": null,
+          "createdAt": "2026-11-25T22:36:08.188Z",
+          "updatedAt": "2026-11-25T22:36:10.528Z"
+        },
+        "source": {
+          "name": "验收：C5质量来源-1795646184732",
+          "check": {
+            "fields": [
+              {
+                "name": "id",
+                "path": "/id"
+              },
+              {
+                "name": "amount",
+                "path": "/amount"
+              },
+              {
+                "name": "note",
+                "path": "/note"
+              }
+            ],
+            "revision": 0,
+            "checkedAt": "2026-11-25T22:36:25.759Z",
+            "connector": "http-json",
+            "sampleCount": 3,
+            "capabilities": {
+              "type": "http-json",
+              "limits": {
+                "runMs": 60000,
+                "maxRows": 2000,
+                "maxBytes": 8388608,
+                "maxPages": 20,
+                "maxFields": 50,
+                "pageSizeMax": 100,
+                "responseBytes": 2097152,
+                "requestTimeoutMs": 10000
+              },
+              "version": 1,
+              "operations": {
+                "read": true,
+                "spec": true,
+                "check": true,
+                "write": false,
+                "delete": false,
+                "upsert": false,
+                "discover": true,
+                "incremental": false
+              },
+              "pagination": "configurable"
+            },
+            "credentialVersion": null
+          },
+          "config": {
+            "url": "http://127.0.0.1:3137/items",
+            "auth": {
+              "kind": "none"
+            },
+            "body": null,
+            "query": {},
+            "method": "GET",
+            "keyPath": "",
+            "pagination": {
+              "kind": "none"
+            },
+            "recordsPath": "/data"
+          },
+          "status": "active",
+          "connector": {
+            "type": "http-json",
+            "version": 1
+          },
+          "description": "C5 质量规则验证",
+          "capabilities": {
+            "type": "http-json",
+            "limits": {
+              "runMs": 60000,
+              "maxRows": 2000,
+              "maxBytes": 8388608,
+              "maxPages": 20,
+              "maxFields": 50,
+              "pageSizeMax": 100,
+              "responseBytes": 2097152,
+              "requestTimeoutMs": 10000
+            },
+            "version": 1,
+            "operations": {
+              "read": true,
+              "spec": true,
+              "check": true,
+              "write": false,
+              "delete": false,
+              "upsert": false,
+              "discover": true,
+              "incremental": false
+            },
+            "pagination": "configurable"
+          },
+          "id": "fb74c705-0e8d-4a5f-a736-eebb00de8b82",
+          "revision": 0,
+          "createdAt": "2026-11-25T22:36:06.684Z",
+          "updatedAt": "2026-11-25T22:36:06.684Z"
+        },
+        "columns": [
+          {
+            "id": "column-1",
+            "name": "编号",
+            "types": {
+              "string": 3
+            },
+            "column": 1
+          },
+          {
+            "id": "column-2",
+            "name": "金额",
+            "types": {
+              "number": 3
+            },
+            "column": 2
+          },
+          {
+            "id": "column-3",
+            "name": "日期",
+            "types": {
+              "string": 3
+            },
+            "column": 3
+          }
+        ],
+        "runs": [
+          {
+            "id": "b70d5622-f28a-4b50-8c19-261666401f6e",
+            "datasetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+            "requestId": "34487403-e7f6-4786-9c1e-a6cbbfee191d",
+            "revision": 2,
+            "kind": "sync",
+            "status": "failed",
+            "attempt": 1,
+            "sourceRevision": 0,
+            "datasetRevision": 2,
+            "credentialVersion": null,
+            "startedAt": "2026-11-25T23:41:37.474Z",
+            "finishedAt": "2026-11-25T23:41:37.699Z",
+            "pageCount": 0,
+            "rowCount": 0,
+            "complete": false,
+            "error": {
+              "code": "DATA_ORIGIN_NOT_APPROVED",
+              "message": "数据源尚未由运行环境管理员批准。"
+            },
+            "canResume": false,
+            "contract": {
+              "policy": "strict",
+              "result": "UNCHANGED",
+              "source": "sync",
+              "changes": [],
+              "checkedAt": "2026-11-25T23:41:55.840Z",
+              "contractVersion": 1
+            }
+          },
+          {
+            "id": "9bdc225c-c8af-47d9-9bff-bcd71b70dff2",
+            "datasetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+            "requestId": "1ab631c5-7a08-4f84-9d0c-a0dd2212a651",
+            "revision": 2,
+            "kind": "sync",
+            "status": "failed",
+            "attempt": 1,
+            "sourceRevision": 0,
+            "datasetRevision": 2,
+            "credentialVersion": null,
+            "startedAt": "2026-11-25T23:41:35.463Z",
+            "finishedAt": "2026-11-25T23:41:35.678Z",
+            "pageCount": 0,
+            "rowCount": 0,
+            "complete": false,
+            "error": {
+              "code": "DATA_ORIGIN_NOT_APPROVED",
+              "message": "数据源尚未由运行环境管理员批准。"
+            },
+            "canResume": false,
+            "contract": {
+              "policy": "strict",
+              "result": "UNCHANGED",
+              "source": "sync",
+              "changes": [],
+              "checkedAt": "2026-11-25T23:41:53.858Z",
+              "contractVersion": 1
+            }
+          },
+          {
+            "id": "41374f22-46a1-40dc-9c5a-a26cd69432b6",
+            "datasetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+            "requestId": "7deee78c-7f98-49b0-ac64-2e0694ea6de4",
+            "revision": 2,
+            "kind": "sync",
+            "status": "failed",
+            "attempt": 1,
+            "sourceRevision": 0,
+            "datasetRevision": 2,
+            "credentialVersion": null,
+            "startedAt": "2026-11-25T23:41:34.314Z",
+            "finishedAt": "2026-11-25T23:41:34.647Z",
+            "pageCount": 0,
+            "rowCount": 0,
+            "complete": false,
+            "error": {
+              "code": "DATA_ORIGIN_NOT_APPROVED",
+              "message": "数据源尚未由运行环境管理员批准。"
+            },
+            "canResume": false,
+            "contract": {
+              "policy": "strict",
+              "result": "UNCHANGED",
+              "source": "sync",
+              "changes": [],
+              "checkedAt": "2026-11-25T23:41:52.800Z",
+              "contractVersion": 1
+            }
+          },
+          {
+            "id": "4b5f4774-a914-4255-be52-c2d00efa2f8b",
+            "datasetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+            "requestId": "8ec6bfa7-c7f8-464f-a480-38d629e0659b",
+            "revision": 3,
+            "kind": "sync",
+            "status": "succeeded",
+            "attempt": 1,
+            "sourceRevision": 0,
+            "datasetRevision": 0,
+            "credentialVersion": null,
+            "startedAt": "2026-11-25T22:36:08.647Z",
+            "finishedAt": "2026-11-25T22:36:09.592Z",
+            "pageCount": 1,
+            "rowCount": 3,
+            "complete": true,
+            "error": null,
+            "canResume": false,
+            "contract": {
+              "policy": "strict",
+              "result": "UNCHANGED",
+              "source": "sync",
+              "changes": [],
+              "checkedAt": "2026-11-25T22:36:26.995Z",
+              "contractVersion": 1
+            }
+          }
+        ],
+        "canManage": true
+      }
+    },
+    "resumeB": {
+      "status": 409,
+      "body": {
+        "message": "配置或运行已变化，请重新读取并核对。",
+        "code": "REVISION_CONFLICT"
+      }
+    },
+    "evidenceB": {
+      "status": 200,
+      "body": {
+        "run": {
+          "id": "9bdc225c-c8af-47d9-9bff-bcd71b70dff2",
+          "datasetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+          "requestId": "1ab631c5-7a08-4f84-9d0c-a0dd2212a651",
+          "revision": 2,
+          "kind": "sync",
+          "status": "failed",
+          "attempt": 1,
+          "sourceRevision": 0,
+          "datasetRevision": 2,
+          "credentialVersion": null,
+          "startedAt": "2026-11-25T23:41:35.463Z",
+          "finishedAt": "2026-11-25T23:41:35.678Z",
+          "pageCount": 0,
+          "rowCount": 0,
+          "complete": false,
+          "error": {
+            "code": "DATA_ORIGIN_NOT_APPROVED",
+            "message": "数据源尚未由运行环境管理员批准。"
+          },
+          "canResume": false,
+          "contract": {
+            "policy": "strict",
+            "result": "UNCHANGED",
+            "source": "sync",
+            "changes": [],
+            "checkedAt": "2026-11-25T23:41:53.858Z",
+            "contractVersion": 1
+          },
+          "datasetName": "验收：C5订单质量-1795646186111"
+        },
+        "dataset": {
+          "id": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+          "name": "验收：C5订单质量-1795646186111",
+          "revision": 2,
+          "status": "active",
+          "mode": "copy",
+          "currentRunId": "4b5f4774-a914-4255-be52-c2d00efa2f8b",
+          "lastQueryRunId": null,
+          "rowCount": 3,
+          "updatedAt": "2026-11-25T22:36:10.528Z"
+        },
+        "checkpoint": {
+          "index": 0,
+          "pageCount": 0,
+          "rowCount": 0,
+          "partitionKey": null,
+          "incrementalRows": null,
+          "contractResult": "UNCHANGED",
+          "driftBlocking": null
+        },
+        "quality": {
+          "status": "failed",
+          "evaluatedAt": "2026-11-25T22:36:28.875Z",
+          "runId": "4b5f4774-a914-4255-be52-c2d00efa2f8b",
+          "structureVersion": 1,
+          "ruleVersion": "a1eae6a607031a9b34d241f3d690b3e2491369b2a1e0f9931adda0bde53d55fb",
+          "ruleCount": 2,
+          "issueCount": 2,
+          "truncated": false,
+          "failedRules": 2,
+          "stale": false
+        },
+        "slo": null,
+        "events": [
+          {
+            "id": "b49ccfd8-b81a-4eea-8176-e3e00764ff2b",
+            "eventType": "START",
+            "occurredAt": "2026-11-25T23:41:53.859Z",
+            "status": "pending"
+          },
+          {
+            "id": "0670bf91-ae7b-4235-8867-dd5990a13380",
+            "eventType": "RUNNING",
+            "occurredAt": "2026-11-25T23:41:54.020Z",
+            "status": "pending"
+          },
+          {
+            "id": "91a88934-fd38-4c34-8ccd-838dfbd2784c",
+            "eventType": "FAIL",
+            "occurredAt": "2026-11-25T23:41:54.050Z",
+            "status": "pending"
+          }
+        ],
+        "backfillId": null
+      }
+    },
+    "evidenceSucceeded": {
+      "runId": "4b5f4774-a914-4255-be52-c2d00efa2f8b",
+      "status": 200,
+      "body": {
+        "run": {
+          "id": "4b5f4774-a914-4255-be52-c2d00efa2f8b",
+          "datasetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+          "requestId": "8ec6bfa7-c7f8-464f-a480-38d629e0659b",
+          "revision": 3,
+          "kind": "sync",
+          "status": "succeeded",
+          "attempt": 1,
+          "sourceRevision": 0,
+          "datasetRevision": 0,
+          "credentialVersion": null,
+          "startedAt": "2026-11-25T22:36:08.647Z",
+          "finishedAt": "2026-11-25T22:36:09.592Z",
+          "pageCount": 1,
+          "rowCount": 3,
+          "complete": true,
+          "error": null,
+          "canResume": false,
+          "contract": {
+            "policy": "strict",
+            "result": "UNCHANGED",
+            "source": "sync",
+            "changes": [],
+            "checkedAt": "2026-11-25T22:36:26.995Z",
+            "contractVersion": 1
+          },
+          "datasetName": "验收：C5订单质量-1795646186111"
+        },
+        "dataset": {
+          "id": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+          "name": "验收：C5订单质量-1795646186111",
+          "revision": 2,
+          "status": "active",
+          "mode": "copy",
+          "currentRunId": "4b5f4774-a914-4255-be52-c2d00efa2f8b",
+          "lastQueryRunId": null,
+          "rowCount": 3,
+          "updatedAt": "2026-11-25T22:36:10.528Z"
+        },
+        "checkpoint": {
+          "index": 1,
+          "pageCount": 1,
+          "rowCount": 3,
+          "partitionKey": null,
+          "incrementalRows": null,
+          "contractResult": "UNCHANGED",
+          "driftBlocking": null
+        },
+        "quality": {
+          "status": "failed",
+          "evaluatedAt": "2026-11-25T22:36:28.875Z",
+          "runId": "4b5f4774-a914-4255-be52-c2d00efa2f8b",
+          "structureVersion": 1,
+          "ruleVersion": "a1eae6a607031a9b34d241f3d690b3e2491369b2a1e0f9931adda0bde53d55fb",
+          "ruleCount": 2,
+          "issueCount": 2,
+          "truncated": false,
+          "failedRules": 2,
+          "stale": false
+        },
+        "slo": null,
+        "events": [
+          {
+            "id": "142974a4-7b6e-42d9-86d2-48984fb51a38",
+            "eventType": "START",
+            "occurredAt": "2026-11-25T22:36:26.999Z",
+            "status": "pending"
+          },
+          {
+            "id": "50ddb6e0-0d34-4f5d-849d-afd5eab94276",
+            "eventType": "RUNNING",
+            "occurredAt": "2026-11-25T22:36:27.101Z",
+            "status": "pending"
+          },
+          {
+            "id": "edf9f840-9cee-48cc-8106-46f00c32a912",
+            "eventType": "COMPLETE",
+            "occurredAt": "2026-11-25T22:36:27.915Z",
+            "status": "pending"
+          }
+        ],
+        "backfillId": null
+      }
+    }
+  },
+  "baseline": {
+    "currentRunId": "4b5f4774-a914-4255-be52-c2d00efa2f8b",
+    "revision": 2,
+    "status": "active",
+    "rowsCount": 3
+  },
+  "invariants": {
+    "datasetCurrentRunIdUnchanged": true,
+    "datasetRevisionUnchanged": true,
+    "currentCountUnchanged": true,
+    "failedRunIsNew": true
+  },
+  "final": {
+    "currentRunId": "4b5f4774-a914-4255-be52-c2d00efa2f8b",
+    "revision": 2,
+    "rows": {
+      "status": 200,
+      "body": {
+        "assetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d.t.5o6l5Y-j6K6w5b2V",
+        "columns": [
+          {
+            "id": "column-1",
+            "column": 1,
+            "name": "编号",
+            "types": {
+              "string": 3
+            }
+          },
+          {
+            "id": "column-2",
+            "column": 2,
+            "name": "金额",
+            "types": {
+              "number": 3
+            }
+          },
+          {
+            "id": "column-3",
+            "column": 3,
+            "name": "日期",
+            "types": {
+              "string": 3
+            }
+          }
+        ],
+        "rows": [
+          {
+            "row": 1,
+            "values": [
+              "A",
+              "10",
+              "2026-01-01"
+            ]
+          },
+          {
+            "row": 2,
+            "values": [
+              "A",
+              "20",
+              ""
+            ]
+          },
+          {
+            "row": 3,
+            "values": [
+              "C",
+              "200",
+              "bad"
+            ]
+          }
+        ],
+        "pagination": {
+          "page": 1,
+          "pageSize": 5,
+          "search": "",
+          "total": 3,
+          "totalPages": 1
+        },
+        "scope": "original"
+      }
+    }
+  },
+  "finishedAt": "2026-11-25T23:41:57.854Z"
+}
