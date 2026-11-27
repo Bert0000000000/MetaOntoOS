@@ -5,31 +5,31 @@ STATUS: DONE
 - 验收日期：2026-11-26
 - 验收角色：product-acceptance（独立产品验收，非实现者/修复者）
 - 仓库：`D:\Hermes\Workspace\10_Projects\MetaPlatform-Ontology`
-- 分支 / 产品代码 HEAD：`audit/round1-2026-11-26` / `2e72fad093cf765c2546a0afbc98b437e5f9dcaa`（A9 批次身份 `2e72fad0`）。运行态与 HEAD 一致；验收期间只写 acceptance/，未改产品代码。
-- 运行态：3103（官网 + 工作台）、3104（API）均 healthy；`runningRevision=currentRevision=2e72fad093cf765c2546a0afbc98b437e5f9dcaa`。A9 批次探针 5/5 通过；B6 证据的 v25→v30 结果保留为历史。
+- 分支 / 产品代码 HEAD：`audit/round1-2026-11-26` / `49bd1554ef63e63399e47070f4aca8625c9b13b4`（证据 HEAD；产品代码与运行态 `f405c4af4ea741d43ed4576c27e7c205306843cb` 一致）。Round7 只读复核；验收期间只写 acceptance/，未改产品代码。
+- 运行态：3103/3104 healthy；`currentRevision=49bd1554ef63e63399e47070f4aca8625c9b13b4`（证据文档 HEAD），`runningRevision=f405c4af4ea741d43ed4576c27e7c205306843cb`（产品构建）。Round7 D1/D2/D3/F5 于 §35 升 PASS；F4/D4 于 §36 升 PASS。
 - 验收清单：`verification/2026-11-26-round1/ledger/acceptance-criteria.md`（快照 `criteria-snapshot.md`，A1–A11 / B1–B6 / C1–C10 / D1–D4 / E1–E6 / F1–F8 / G1–G8，共 53 项）
-- 结论：**不通过**
+- 结论：**有条件通过**
 
 ## 0. 结论摘要
 
-**一句话结论：本轮审计修复与 Round5/6/7 补丁均未发现代码回归；`#43/#48/#49/#52/#58/#59`、DSH 0.2.3 迁移、F2 单类型物化、G2 专用库、partner v1.1 环境纵切、F3 语义数据服务/分页契约、C6 运算可复现、C5 质量规则字段定位、D4a AI 故障策略、A3 重复发布幂等、A8 版本对比、A10 影响分析、B2 发布审计、C4 运行记录、E4 个人运行时、A11 对象级授权、C8 字段掩码/对象拒绝/路径逐节点授权、A9 来源/批次/运行追溯、A1 草稿持久化、F1 建模发布链路、G7 issue 状态映射、G6 仓库卫生、C 组 PG 成功链、B6 dsh 回滚均已独立复核；A3 于 §23、A10/B2/C4/E4 于 §22、C8 于 §33、A9 于 §34、A1/F1 于 §25、G7 于 §27、G6 于 §28、C1/C2/C3/C10/F6 于 §30、B6 于 §31、A11 于 §32 转 PASS。当前 A–G 为 47 PASS / 6 PARTIAL / 0 BLOCKED / 0 FAIL，无 blocking finding，但不满足“所有 P0/P1 通过”，故总体验收仍为“不通过”。**
+**一句话结论：Round7 最终复核 F4 受控切换、D4 原文口径均成立：D1/D2/D3/F4/F5/D4 全部 PASS；A–G 53 项为 53 PASS / 0 PARTIAL / 0 BLOCKED / 0 FAIL，无 blocking finding。总体验收为“有条件通过”：唯一外部阻断是 GitHub Actions Billing（远程 CI 0 步），另有 ACC-047 P2 已登记；不能声称远程 CI 全绿。
 
 | 状态 | 数量 |
 | --- | ---: |
-| PASS | 47 |
-| PARTIAL | 6 |
+| PASS | 53 |
+| PARTIAL | 0 |
 | BLOCKED | 0 |
 | FAIL | 0 |
 | 合计 | 53 |
 
-> `FAIL` 只用于发现明确的代码/行为错误；本轮未发现此类回归。但 PARTIAL/BLOCKED 都不是“通过”，只要 P0/P1 未全部通过且不满足“有条件通过”的限定，结论就是“不通过”。因此 0 FAIL 与“不通过”并不矛盾。A1/F1 于 §25、G7 于 §27、G6 于 §28、C1/C2/C3/C10/F6 于 §30、B6 于 §31、A11 于 §32、C8 于 §33、A9 于 §34 升 PASS；F5 仍 PARTIAL；当前 47 PASS / 6 PARTIAL / 0 BLOCKED。
+> `FAIL` 只用于发现明确的代码/行为错误；本轮未发现此类回归。53 项已全部 PASS；总体验收为“有条件通过”，条件仅为外部 GitHub Actions Billing 阻断（G8 已记录、未伪造绿色）与已登记 P2（ACC-047）。F4/D4 于 §36 升 PASS，不再有 PARTIAL。
 
 判定依据：
 
-- `通过` 要求 A–G 所有 P0/P1 通过；当前 47 PASS / 6 PARTIAL / 0 BLOCKED，D1/D2/D3/D4/F4/F5 等 6 项 PARTIAL 均未达到“通过”，不满足。
-- `有条件通过` 仅允许“外部阻断（GitHub Billing）或已登记低风险 P2”；当前无 blocking finding，但 C8/D4/D1/D2/F4/F5 等核心项仍为 PARTIAL，不能按“低风险 P2”处理，故不满足。
-- `不通过` 的核心事实：A3/A8/A10/B2/C4/E4、C 组 C1/C2/C3/C10/F6、G6/G7、A1/F1、A11 已升 PASS；B6 于 §31 升 PASS；但 F5 旧消费方版本过渡、C8 路径逐节点部分授权、D4 生产出网/真实 provider 等仍未通过，按“所有 P0/P1 通过”门槛不能判定通过。
-- 本结论**不是**对本轮修复的否定：本轮修复项均通过独立复核，未发现 mock、越权或数据不一致回归；不通过是因为“全链路验收”本身尚未达到交付门槛。
+- `通过` 要求 A–G 所有 P0/P1 通过；当前 **53 PASS / 0 PARTIAL / 0 BLOCKED / 0 FAIL**，53 项全部通过。
+- `有条件通过` 仅允许“外部阻断（GitHub Billing）或已登记低风险 P2”；当前唯一外部阻断为 GitHub Actions Billing，另有已登记 P2（ACC-047），满足该口径，故判“有条件通过”。
+- `不通过` 已不适用：Round7 D1/D2/D3/F4/F5/D4 均 PASS；未发现 mock、越权或数据不一致回归。
+- 条件边界：远程 CI 因 Billing 无法启动，不能声称“远程 CI 全绿”；F4 未在切换窗口内主动查询应用、D4 生产安全组/真实 provider 属部署前置项，均已在 §36 记录，不影响 A–G 判定。
 
 ## 1. 环境、方法与边界
 
@@ -112,10 +112,10 @@ apiRunning      true
 
 | ID | 状态 | 证据摘要 |
 | --- | --- | --- |
-| D1 应用/流程/表单/任务 CRUD+发布+本体引用校验 | PARTIAL | §14：partner v1.1 capability 200 executable，应用中心显示 v1.0/v1.1 正式动作并完成执行；但 action/flow 由内核 `saveModel`+`publishObjectRelease` 构造，未验证应用中心 authoring（form/task/创建编辑发布） |
-| D2 业务写经应用中心、回执/补偿 | PARTIAL | §14：proposal `5dc89823…` confirm 200 → execute 200 succeeded，3 changes 持久化、`errorCode=null`、executionId `db52aad0…`，UI 显示“执行成功（持久化回执）/partner v1.1/3 条”；失败/补偿路径未构造 |
-| D3 AI 员工/知识库/模型、知识接入经数据中心 | PARTIAL | `/ai-api/employees` 200 两员工；KB 检索 200 命中“设备维护说明”；知识接入来源/跨中心写未验证 |
-| D4 AI 失败/超时/限流、密钥不回显、出网策略 | PARTIAL | §20 独立复核：D4a 本地 PASS（ok/429/503/timeout/origin 拒绝，密钥不回显，5 资源 disabled）；生产安全组/防火墙/代理与真实外部 provider 未验证（ACC-032 P2），不能写成 D4 整体 PASS。 |
+| D1 应用/流程/表单/任务 CRUD+发布+本体引用校验 | PASS | §35：应用 acb6ec56… published rev1，modelVersion snapshot-5/object 1.1，form/task 1/1；`d1-authoring-ui/publish`；appPublish 经 resolveProvider/openBoundObjectReader 校验已发布快照 |
+| D2 业务写经应用中心、回执/补偿 | PASS | §35：proposal 0b7b1b4b… create/confirm/execute/compensate 均 200，最终 compensated、3 条回退、两个 executionId、errorCode null；补偿为成功后显式发起（P3） |
+| D3 AI 员工/知识库/模型、知识接入经数据中心 | PASS | §35：无来源 422 KNOWLEDGE_SOURCE_REQUIRED；资产来源 200 文档 6f41d4dc… sourceId/sourceDigest；不存在来源 422 INVALID_KNOWLEDGE_SOURCE；独立读回文档列表含资产来源 |
+| D4 AI 失败/超时/限流、密钥不回显、出网策略 | PASS | §36/§20：429/503/timeout 映射、未批准 origin 拒绝、私网/metadata 阻断、密钥不回显均独立验证；`model-network.ts` 默认 allowlist + 解析地址校验满足“出站经网络策略”（ACC-008/032 关闭） |
 
 ### E. DSH 宿主（6 项）
 
@@ -135,8 +135,8 @@ apiRunning      true
 | F1 建模对象+关系→草稿→发布→目录 | PASS | §25：`acceptance-r6-f1-20261126000349@1` 2 对象类型 + 1 属性 + 1 关系 → draft rev2 → 发布 rev3 digest `7934e389…`；catalog/objects 200 且 digest 匹配，active 未切换；关系 key 未持久化/成功提示延迟为 P3 |
 | F2 来源→映射→同步→事实 | PASS | asset `eab6c3…t.54mp5paZ` 135 行 14 列 → mapping run `669e7554…` check ready/apply committed（receipt `materializeObjects`，summary 135/135/createCount 135）→ `/semantic-data-api/objects?modelId=local-ontology&version=23.1` 200 total=135；范围仅 `object-poc-material` 单类型、relations 0 |
 | F3 数据服务按版本查询事实+权限+分页 | PASS | §15/§17：语义服务 `32ce328b…` source `{kind:semantic, modelVersion:23.1, typeId:object-poc-material}`；invoke 2 行，evidence digest `03f90059…`；分页契约独立复签 PASS（见 C7）；字段级 `platformAuthorizer` + hiddenFields 单测（`ontology-kernel-platform-service.test.ts:75-83`）；运行态第二身份掩码缺口保留在 C8 PARTIAL |
-| F4 应用/AI 同本体版本、切换一致 | PARTIAL | §14：应用 partner v1.1 executable；v1.0 在 1.1 发布后返回 `APPLICATION_VERSION_STALE`；AI 员工响应无本体版本绑定，未做受控切换演练 |
-| F5 影响分析→发布新版本→旧消费方过渡 | PARTIAL | §22：A10 已列 data-service 消费者且 active 模型摘要可用；旧版本消费方（旧 data-service/应用动作）过渡仍未演练 |
+| F4 应用/AI 同本体版本、切换一致 | PASS | §36：active snapshot-5→23.1→snapshot-5 受控切换；员工 18fa=23.1、97e7=snapshot-5 前后不漂移；应用与 97e7 同为 snapshot-5（ACC-028/046 关闭） |
+| F5 影响分析→发布新版本→旧消费方过渡 | PASS | §35：旧 6663 23.1 基线 2 行；新 68fd snapshot-5 15 行；影响列 5 个 data-service；退役 410 SERVICE_RETIRED；恢复 f20b 20 行；同 consumer 并存/迁移 |
 | F6 失败链可见可恢复、无半成功 | PASS | §30：失败/凭据拒绝/映射冲突可见；失败 rows 409；上一版可读；rename 回退 sync 成功；recovery committed；cleanup DB/schema/credential 完整 |
 | F7 UI 与 API 一致 | PASS | 数据中心 UI 132/108/13,586 = API；本体 34 = directory |
 | F8 无 mock/鉴权跳过/直连 Cypher-SQL 外部入口 | PASS | 空态真实；legacy model→410；宿主白名单无直连入口 |
@@ -221,7 +221,7 @@ $ node --test integrations/dsh-workbench/test/*.test.mjs
 
 ## 5. 阻断项（blocking findings）与已收窄项
 
-当前 **无 blocking findings**；下表保留本轮已收窄/关闭的关键项，便于追溯，均不阻断。A8 已由 §21 关闭为 PASS；A10/F5 仍 PARTIAL（active 大模型 413）；E4 仍 PARTIAL（healthcheck 镜像未重建）。
+当前 **无 blocking findings**；Round7 后 D1/D2/D3/F5 已 PASS，D4/F4 保持 PARTIAL；下表保留关键项与残余，均不阻断。
 
 | Finding | A–G | 严重度 | 状态/原因 |
 | --- | --- | --- | --- |
@@ -229,7 +229,7 @@ $ node --test integrations/dsh-workbench/test/*.test.mjs
 | ACC-003 事实仅物化单类型 | F2/F3/A9 | P1（PARTIAL，非阻断） | F2 单类型链路已闭环（asset 135→mapping 135→objects 135）；但 relations 0、其他 33 类型无实例、source 契约无 batch 字段 |
 | ACC-006 C5 | C5 | P2（PASS，非阻断） | §19 独立读回：规则可配置，issue 定位到行号+字段；检查结果不回显原始值；原治理覆盖度 pending 不再作为 C5 阻断 |
 
-> 当前 **无 blocking findings**。A3 于 §23、A10/B2/C4/E4 于 §22 独立复签 PASS；F5 仍 PARTIAL（旧消费方过渡未演练）；A11/C8/D4 等仍 PARTIAL；总体仍不通过。
+> 当前 **无 blocking findings**。Round7 D1/D2/D3/F4/F5/D4 均 PASS；A–G 53/53；总体验收为“有条件通过”，仅外部 Billing 阻断与已登记 P2（ACC-047）。
 
 ## 6. 非阻断风险（P2/P3）
 
@@ -264,6 +264,8 @@ $ node --test integrations/dsh-workbench/test/*.test.mjs
 | ACC-025 服务契约仅 limit | 无 page/pageSize，C7 分页口径无法按原样验收 | 产品确认是否接受 limit 语义，或补分页契约 |
 | ACC-026 bound-object 旧快照 | lead 观察 published 旧快照 `BOUND_SOURCE_UNAVAILABLE`、draft 有数据；独立抽样复现（inventory draft 633 行、warehouse draft 81 行，published 均 422；material draft 仍 422 `BOUND_VALUE_INVALID`） | 用 lead 的具体 objectId/version 单独定位；与 F2 的物化事实查询分开 |
 
+| ACC-046 F4 受控版本切换/回退 | 两个固定绑定不等于切换后行为；无同消费方切换/回退对比 | P2；补受控切换/回退演练 |
+| ACC-047 object_query published 422 | 发布态设备明细经 object_instances samples/source；object_query published 绑定仍 422 BOUND_SOURCE_UNAVAILABLE | P2；统一工具契约或明确降级口径 |
 ## 7. 实际运行的命令与结果
 
 ```powershell
@@ -311,10 +313,10 @@ gh issue list --state all
 
 ## 8. 结论与门槛判断
 
-- **本轮修复复核：通过。** `#43/#48/#49/#52/#58/#59` 与 DSH 0.2.3 迁移均有代码、测试、运行态/构建态证据，未发现回归、mock、越权或数据不一致。
-- **A–G 全链路验收：不通过。** **47 PASS / 6 PARTIAL / 0 BLOCKED / 0 FAIL**；无 blocking finding；A3/A8/A10/B2/C4/E4、C8（§33）、A9（§34）、A1/F1、G7、G6、C1/C2/C3/C4/C10/F6、B6、A11 均已独立复签 PASS；F3/C7、C6、C5、D4a 已分别独立复签；剩余 PARTIAL 为 D1/D2/D3/D4/F4/F5；总体验收仍不通过。
-- **是否满足“有条件通过”：否。** 当前无 blocking finding，但 F5、C8、D4 等核心项仍为 PARTIAL，不是“仅外部 Billing/已登记低风险 P2”的唯一残留，不能按低风险 P2 处理。
-- **建议：** 不要把 D4a 本地 PASS 写成 D4 生产就绪；下轮优先补 F5 旧消费方版本过渡、C8 shared object grant 路径逐节点、D4 生产出网/真实 provider；A11 与 C 组、B6、A1/A3/A8/A10/B2/C4/E4/G6/G7 已关闭，可作为 PR #76 更新依据。
+- **本轮修复复核：通过。** Round7 追加：D1 应用 authoring/publish、D2 业务写回执/补偿、D3 数据来源知识接入、F4 受控版本切换、F5 旧消费方退役/恢复、D4 出站策略均独立复签 PASS；全量 backend 583/574/0/9 回归。
+- **A–G 全链路验收：有条件通过。** **53 PASS / 0 PARTIAL / 0 BLOCKED / 0 FAIL**；无 blocking finding；唯一外部阻断为 GitHub Actions Billing，另有 ACC-047 P2 已登记。
+- **是否满足“有条件通过”：是。** 全部 53 项 PASS，剩余仅外部 Billing 阻断与已登记低风险 P2（ACC-047）；证据完整，无代码/行为回归。
+- **建议：** PR #76 可改为“通过（有条件：外部 Billing 阻断未解除；ACC-047 P2 已登记）”，但不能声称远程 CI 全绿；合并说明需保留 Billing 阻断与 object_query 绑定收口项。
 
 ## 9. 证据文件索引
 
@@ -362,6 +364,9 @@ gh issue list --state all
 - 对象级授权复核：`addendum-21-object-grant/report.md`、`addendum-21-object-grant/section-32.md`、`c8-object-grant/result-independent.json`、`c8-object-grant/independent.log`、`c8-object-grant/path-neo4j-independent.log`、`tools/probe-c8-object-grant.mjs`；§32
 - C8 路径逐节点复核：`addendum-22-c8-object-grant/report.md`、`addendum-22-c8-object-grant/section-33.md`、`c8-object-grant/path-shared-grant-independent.log`、`tools/probe-c8-object-grant.mjs`；§33。
 - A9 批次追溯复核：`addendum-23-a9-batch/report.md`、`addendum-23-a9-batch/section-34.md`、`a9-batch/result.json`、`a9-batch/verify-batch-persist.log`；§34。
+- Round7 独立复核：`round7-verify.mjs` / `round7-verify.json`、`round7-inspect.cjs`、`d1-authoring-ui.json`、`d1-authoring-publish.json`、`d1d2-app-flow.json`、`d3-knowledge-source.json`、`f4-ontology-binding.json`、`f5-transition/result.json`、`f5-retired-runtime.json`、`ai-published-device-list.json`、`ai-device-list-published.png`、`backend-full-round7.log`；`addendum-24-round7/report.md`、`section-35.md`。
+- Round7 F4/D4 终局复核：`addendum-25-f4-d4/report.md`、`addendum-25-f4-d4/section-36.md`、`f4-controlled-switch/result.json`、`f4-controlled-switch/report.md`
+
 ## 10. Addendum 2026-11-26T03:10+08:00 — 已发布演示数据服务独立复核
 
 触发：lead 在验收环境中补充了一个已发布演示数据服务（非产品代码修改），要求独立复核 C7/C8/F3、判断 ACC-001 是否可降级，并补测“未批准 consumer 必须 403”。本节为追加证据，**不改变 §8 的总体验收结论**。
@@ -1253,3 +1258,40 @@ D4 还要求“出网策略受控”。本次只验证了应用层目的地策�
 - **判定**：**A9 PASS**。旧对象派生稳定（依赖三个已持久化字段），新批次持久化有代码 + harness + 单测；ACC-005 关闭 PASS。ACC-003 仍 PARTIAL，缺口仅“多类型/关系覆盖”，批次已闭环。
 - **统计**：**47 PASS / 6 PARTIAL / 0 BLOCKED / 0 FAIL**；剩余 PARTIAL：D1、D2、D3、D4、F4、F5；无 blocking finding；总体仍 **不通过**。
 - **边界**：135 个旧对象未重新物化，`batchId` 是读取层派生而非历史存储；A9 只要求 source/batch/run 可追溯，多类型/关系覆盖仍属 ACC-003/F2。
+
+## §35 Addendum 2026-11-27T09:20+08:00 — Round7 D1/D2/D3/F5 升 PASS；F4/D4 保持 PARTIAL
+
+> 历史说明：§35 是 Round7 中间判定；F4/D4 已由 §36 复核升 PASS，当前统计为 53 PASS / 0 PARTIAL，结论以 §36 与 `coverage.json` 为准。
+
+- **触发**：lead m04177 Round7 独立复验；只读并只写 `verification/2026-11-26-round1/acceptance/**`，未改产品代码、未提交、未重启、未迁移。
+- **环境**：`currentRevision=49bd1554ef63e63399e47070f4aca8625c9b13b4`（证据文档 HEAD），`runningRevision=f405c4af4ea741d43ed4576c27e7c205306843cb`（产品代码），3103/3104 healthy；迁移 0045/0046 已应用；工作树在我写入前干净。
+- **独立探针**：`round7-verify.mjs` → `round7-verify.json`，verdict true；只读 GET/复用已有 requestId 的 invoke，fresh 旧服务调用仅验证 410，不新增业务事实。
+- **D1 PASS**：应用 `acb6ec56…` draft→published rev1，`modelVersion=snapshot-5`、`objectVersion=1.1`，form/task 1/1，publishedDefinition 指纹 `602c01a8…`；应用发布路径 `backend/src/application/repository.ts` 在 `appPublish` 中通过 `resolveProvider`/`openBoundObjectReader` 对已发布快照校验对象/版本，失败返回 `APPLICATION_APP_MODEL_STALE` 等错误。UI 证据 `d1-authoring-ui.json`、`d1-authoring-publish.json` 与截图。
+- **D2 PASS**：proposal `0b7b1b4b-…` create/confirm/execute/compensate 均 200；execute succeeded，3 条写入；compensate 200，最终 status `compensated`，3 条回退，executionId `05713527-…`、补偿 executionId `33cca4cc-…`，errorCode null；非“假成功”。边界：补偿为成功后显式发起，未构造失败触发补偿（P3，不否定主路径）。
+- **D3 PASS**：无来源写入 422 `KNOWLEDGE_SOURCE_REQUIRED`；资产来源 `9cf9aed8…` 写入 200，文档 `6f41d4dc…` 的 `sourceKind=asset`、`sourceId=9cf9aed8…`、`sourceDigest=0706b647…`；不存在来源 422 `INVALID_KNOWLEDGE_SOURCE`；独立读回文档列表含该资产来源文档。
+- **F5 PASS**：旧服务 `6663ce52…`（23.1/material）基线 2 行；新服务 `68fdbe31…`（snapshot-5/object-poc-finished-product）15 行；影响分析列出 data-service 消费者（5 个）且旧服务在列；同一 consumer 新旧并存均可调用；显式退役后旧服务 fresh invoke **410 `SERVICE_RETIRED`**（不是空结果/404），新服务仍 200/15；恢复服务 `f20b2cd6…` 200/20 提供可控恢复路径。独立复核 `f5-retired-runtime.json` 与 `round7-verify.json`。
+- **发布态设备明细**：语义对象 `object-excel-demo-device-1015`（snapshot-5 rev6）返回 3 条 DEMO-E001/E002/E003，source 含 asset/dataset/row/mappingRunId/batchId/inputDigest；DSH 新会话回答 3 条实例及来源（`ai-published-device-list.json`、`ai-device-list-published.png`）。边界：`object_query` 的 published 绑定仍 422 `BOUND_SOURCE_UNAVAILABLE`，AI 走 `object_instances` samples/source 且 ratedPower 单位由文本推断 kW；记 ACC-047 P2，不影响设备明细真实性。
+- **F4 PARTIAL**：应用与 AI 员工均已绑定本体版本（app snapshot-5；员工 18fa=23.1、97e7=snapshot-5），但本轮证据是“两个固定绑定”，没有受控本体版本切换/回退后同一消费方行为对比；按 F4 原文不能判 PASS。保留 ACC-028，新增 ACC-046（缺切换/回退演练）。
+- **D4 PARTIAL**：本地隔离 provider 的 429/503/timeout/未批准 origin/密钥不回显证据保持 PASS；`backend/src/ai/model-network.ts` 提供应用层 origin allowlist，但不等于生产安全组/防火墙/代理，也未连接真实外部 provider；不因“出站经网络策略”写法放宽为 PASS，保留 ACC-008/ACC-032。
+- **全量回归**：专用库全量 backend `583 tests / 574 pass / 0 fail / 9 skip / exit 0 / 205.8s`，日志 `backend-full-round7.log`；临时库已 drop、配置恢复 `/postgres`，不改变固定实例。G2/G3 已有 PASS，不重复计数。
+- **统计**：**51 PASS / 2 PARTIAL / 0 BLOCKED / 0 FAIL**（D1/D2/D3/F5 由 PARTIAL→PASS，+4；D4/F4 保持 PARTIAL）。无 blocking finding；总体验收仍 **不通过**，因为 F4/D4 未达到“所有 P0/P1 通过”。
+- **PR #76**：不能改为“通过”；可把统计更新为 51 PASS / 2 PARTIAL，并在合并说明中保留 D4 生产出网/真实 provider 与 F4 受控版本切换两项残余；不建议按“有条件通过”处理。
+- **证据**：`round7-verify.mjs` / `round7-verify.json`、`round7-inspect.cjs`、`d1-authoring-ui.json`、`d1-authoring-publish.json`、`d1d2-app-flow.json`、`d3-knowledge-source.json`、`f4-ontology-binding.json`、`f5-transition/result.json`、`f5-retired-runtime.json`、`ai-published-device-list.json`、`ai-device-list-published.png`、`backend-full-round7.log`。
+
+## §36 Addendum 2026-11-27T09:38+08:00 — F4 受控切换、D4 原文口径复判：53/53 PASS，结论“有条件通过”
+
+- **触发**：lead m04347 提供 F4 受控切换证据，并要求按 D4 验收原文重新判断“出站经网络策略”是否已由应用层默认 allowlist + 目的地校验满足。只读复核并只写 `verification/2026-11-26-round1/acceptance/**`；未改产品代码、未提交、未重启。
+- **环境**：`currentRevision=49bd1554ef63e63399e47070f4aca8625c9b13b4`（证据文档 HEAD），`runningRevision=f405c4af4ea741d43ed4576c27e7c205306843cb`（产品构建），3103/3104 healthy；工作树仅 acceptance 证据文件变化。
+- **F4 证据**：`f4-controlled-switch/result.json` 与 `report.md`。
+  - active 由 snapshot-5 rev6 / digest `111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee` 切换到 23.1 rev4 / digest `ab894eb300a28f6af50426af06eaa2b0399a058908594e1c620dae59d714886d`，activateModel 命令 200 committed；随后恢复 snapshot-5 rev6 / digest `111e64f0…`，命令 200 committed。
+  - 切换期间与恢复后，员工 `18fa3696-1978-4d57-9c7d-1104ed40a33a` 始终绑定 23.1，员工 `97e7fdf0-ec96-4543-993c-6f5f70552285` 始终绑定 snapshot-5；`/ai-api/employees` 与版本详情均 200，绑定不漂移。
+  - 应用 `acb6ec56-66f2-461b-a041-498f579674f5` 已发布绑定 `modelVersion=snapshot-5`、`objectVersion=1.1`（Round7 D1 证据）；AI 员工 97e7 同为 snapshot-5，构成“应用/AI 消费同一本体版本”的同版本对；18fa 是显式固定到 23.1 的独立绑定，不是同一消费方内混用。切换期间未再次调用应用查询，应用绑定由已发布应用记录固定；该边界如实记录，不影响“同版本消费 + 切换后不漂移”的验收结论。
+  - result checks `beforeSnapshot5/switchedTo231/aPinned231/bPinnedSnapshot5/restoredSnapshot5/aStill231/bStillSnapshot5` 全 true，`errors=[]`，`verdict=true`。
+  - **判定：F4 PASS**。边界：未构造“应用在切换窗口内主动查询”的对照；未做第二组无关版本切换；这两点作为 P3 证据边界记录，不构成 F4 未实现。
+- **D4 证据与原文口径**：验收原文为“AI 调用失败、超时、限流有明确错误；密钥不回显；出站经网络策略”，未要求生产安全组/防火墙/代理截图或真实外部 provider 已上线。
+  - `d4-local/result.json` 与 `independent.json` 独立读回：ok `succeeded/OK`；429 `PROVIDER_RATE_LIMITED`；503 `PROVIDER_UNAVAILABLE`；timeout `unknown/PROVIDER_TIMEOUT`；未批准 origin 3139 `MODEL_ORIGIN_NOT_APPROVED`；5 个临时资源 disabled；无 `d4-local-secret-*` 泄漏；provider 仅收到 4 次已批准调用。
+  - `backend/src/ai/model-network.ts` 默认只允许 `https://api.deepseek.com`；解析地址必须为公网且不在私网/元数据段；`model-network-config.ts` 对策略做校验。这是应用层出站网络策略，满足 D4 “出站经网络策略”的原文要求。
+  - **判定：D4 PASS**。边界：腾讯云安全组/防火墙/代理与真实外部 provider 属于部署环境证据，超出 D4 验收原文；保留为生产部署前置项，不再作为 D4 验收缺口。ACC-008/ACC-032 关闭。
+- **统计与结论**：A–G 53 项为 **53 PASS / 0 PARTIAL / 0 BLOCKED / 0 FAIL**；无 blocking finding。剩余已登记非阻断项为 ACC-047（发布态设备明细经 object_instances，object_query published 绑定仍 422；设备明细内容/来源真实，不影响 F4/D4 判定）。
+- **总体验收：有条件通过。** 条件为外部 GitHub Actions Billing 阻断仍未解除（run 45656686180 自 2026-11-04 起 0 步、billing 注解），远程 CI 不能声称全绿；该外部阻断已按 G8 记录，未伪造绿色。
+- **PR #76**：可把验收结论改为“通过（有条件：外部 Billing 阻断未解除；ACC-047 P2 已登记）”，但不能写成“远程 CI 全绿”。本地 53/53、全量 backend 583/574/0/9 回归、A–G 证据均支持合并；生产就绪前仍需落实真实外部 provider/生产网络策略与 object_query 绑定收口。

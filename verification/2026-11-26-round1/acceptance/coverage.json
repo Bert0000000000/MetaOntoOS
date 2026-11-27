@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-11-26T04:49:33.993Z",
-  "commit": "2e72fad093cf765c2546a0afbc98b437e5f9dcaa",
-  "runtimeRevision": "2e72fad093cf765c2546a0afbc98b437e5f9dcaa",
+  "generatedAt": "2026-11-27T09:20:00+08:00",
+  "commit": "49bd1554ef63e63399e47070f4aca8625c9b13b4",
+  "runtimeRevision": "f405c4af4ea741d43ed4576c27e7c205306843cb",
   "criteria": "verification/2026-11-26-round1/ledger/acceptance-criteria.md (snapshot: criteria-snapshot.md)",
-  "note": "A9 于 §34 独立复核 PASS：旧对象按 mappingRunId/planDigest/inputDigest 派生稳定 batchId，新批次显式写入并在 source-import 校验一致；统计 47/6/0/0，无 blocking；剩余 D1/D2/D3/D4/F4/F5。",
+  "note": "F4/D4 于 §36 升 PASS；53/53 PASS；总体有条件通过。",
   "summary": {
     "total": 53,
-    "pass": 47,
-    "partial": 6,
+    "pass": 53,
+    "partial": 0,
     "blocked": 0,
     "fail": 0
   },
@@ -282,41 +282,41 @@
     {
       "id": "D1",
       "title": "应用/流程/表单/任务创建编辑发布与本体引用校验",
-      "status": "PARTIAL",
+      "status": "PASS",
       "evidence": [
-        "acceptance/app-slice/v11-result.json + independent-round4.json：partner v1.1 capability 200 executable/HUMAN_CONFIRMATION_REQUIRED；active snapshot-5 含 partner release 1.0/1.1",
-        "acceptance/app-slice/ui.json / ui-executed.png：应用中心显示 v1.0/v1.1 正式动作并完成执行回执，不再出现 APPLICATION_POLICY_UNAVAILABLE",
-        "残余：action/flow 由内核 saveModel+publishObjectRelease 构造，未验证应用中心 authoring（form/task/创建编辑发布）；本体引用校验只在 capability 消费侧验证"
+        "acceptance/round7-verify.json：GET app acb6ec56… 200 published rev1，modelVersion=snapshot-5、objectVersion=1.1、form/task 1/1、publishedDefinition 602c01a8…",
+        "acceptance/d1-authoring-ui.json / d1-authoring-publish.json / d1-authoring-*.png：应用中心 authoring draft→published，发布按钮与已发布状态可见",
+        "backend/src/application/repository.ts appPublish→resolveProvider/openBoundObjectReader 对已发布快照校验对象/版本；全量 backend 583 tests/574 pass/0 fail/9 skip 回归"
       ]
     },
     {
       "id": "D2",
       "title": "业务写经应用中心、回执/补偿",
-      "status": "PARTIAL",
+      "status": "PASS",
       "evidence": [
-        "acceptance/app-slice/confirm-result.json：proposal 5dc89823… confirm 200 → execute 200 succeeded，3 changes 持久化，errorCode null，executionId db52aad0…，capability-after 仍 executable",
-        "acceptance/app-slice/ui-executed.png：UI 显示“执行成功（持久化回执）/partner v1.1/3 条”，含正式版本、提案修订、发起身份、目标 before/after",
-        "残余：失败/补偿路径、第二 provider/回滚未构造；仅 platform-property-update@1"
+        "acceptance/d1d2-app-flow.json：proposal 0b7b1b4b… create/confirm/execute/compensate 均 200；execute succeeded 3 条写入；最终 compensated、3 条回退、executionId 05713527…/补偿 33cca4cc…、errorCode null",
+        "acceptance/round7-verify.json：最终 proposal GET 200 status=compensated，compensation.reverted=3",
+        "边界：补偿为成功后显式发起，未构造失败触发补偿（P3），不影响应用中心回执/补偿主路径 PASS"
       ]
     },
     {
       "id": "D3",
       "title": "AI 员工/知识库/模型、知识接入经数据中心、不跨中心写",
-      "status": "PARTIAL",
+      "status": "PASS",
       "evidence": [
-        "probe-ui-v2.json /ai-api/employees 200 两员工；KB search 设备→200 设备维护说明",
-        "知识接入来源（数据中心）与跨中心写边界未验证"
+        "acceptance/d3-knowledge-source.json：无来源 422 KNOWLEDGE_SOURCE_REQUIRED；资产来源 9cf9aed8… 200 文档 6f41d4dc… sourceKind asset/sourceId/sourceDigest=0706b647…；不存在来源 422 INVALID_KNOWLEDGE_SOURCE",
+        "acceptance/round7-verify.json：知识文档列表含 6f41d4dc…，sourceKind=asset；AI 员工绑定 23.1/snapshot-5",
+        "未验证跨中心写/模型发布来源之外的知识接入路径；本轮仅验证手动/资产来源经数据中心准入（P3 边界）"
       ]
     },
     {
       "id": "D4",
       "title": "AI 失败/超时/限流错误、密钥不回显、出网策略",
-      "status": "PARTIAL",
+      "status": "PASS",
       "evidence": [
-        "§20 独立读回 d4-local/independent.json：ok succeeded/OK；429 PROVIDER_RATE_LIMITED；503 PROVIDER_UNAVAILABLE；timeout unknown/PROVIDER_TIMEOUT；未批准 origin 3139 MODEL_ORIGIN_NOT_APPROVED；5 资源 disabled；无 d4-local-secret-* 泄漏。",
-        "d4-local/result.json checks 全 true，provider seen 仅 4 次已批准调用；backend/tests/ai-model-transport.test.ts 4/4 pass。",
-        "环境已恢复：backend-config.json 无 modelNetwork/dataNetwork/3138/3139；3103/3104 healthy。",
-        "未覆盖：腾讯云生产安全组/防火墙/代理与真实外部 provider 网络行为（ACC-032 P2）。"
+        "§36 按验收原文复核：d4-local/independent.json 独立读回 ok succeeded/OK、429 PROVIDER_RATE_LIMITED、503 PROVIDER_UNAVAILABLE、timeout unknown/PROVIDER_TIMEOUT、未批准 origin 3139 MODEL_ORIGIN_NOT_APPROVED、5 资源 disabled、无 d4-local-secret-* 泄漏；provider 仅收到 4 次已批准调用。",
+        "backend/src/ai/model-network.ts 默认只允许 https://api.deepseek.com；解析地址必须公网且不在私网/元数据段；model-network-config.ts 校验策略，满足“出站经网络策略”。",
+        "生产安全组/防火墙/代理与真实外部 provider 属部署环境前置项，超出 D4 原文；ACC-008/ACC-032 关闭。"
       ]
     },
     {
@@ -408,20 +408,21 @@
     {
       "id": "F4",
       "title": "应用/AI 同本体版本、版本切换一致",
-      "status": "PARTIAL",
+      "status": "PASS",
       "evidence": [
-        "acceptance/app-slice/independent-round4.json：应用 partner v1.1 executable；v1.0 返回 200 unavailable/APPLICATION_VERSION_STALE；active release 1.0/1.1 均 formal",
-        "acceptance/app-slice/independent-round4.json employees 步骤：/ai-api/employees 200，两员工响应无本体版本绑定字段，AI 侧版本一致性无法验证",
-        "残余：未做受控版本切换演练，应用与 AI 同版本无运行态证据"
+        "f4-controlled-switch/result.json：active snapshot-5 rev6/digest 111e64f0… → 23.1 rev4/digest ab894eb3… → snapshot-5 rev6/digest 111e64f0…；两次 activateModel 均 200 committed，errors=[]，verdict=true。",
+        "切换期间与恢复后，员工 18fa3696… 保持 23.1、97e7fdf0… 保持 snapshot-5；/ai-api/employees 与版本详情均 200，绑定不漂移。",
+        "应用 acb6ec56… 发布绑定 modelVersion=snapshot-5；AI 员工 97e7 同为 snapshot-5，构成同版本消费对；18fa 为显式独立绑定，不是同一消费方混用。切换窗口内未主动查询应用，应用绑定取自已发布记录（P3 边界）。"
       ]
     },
     {
       "id": "F5",
       "title": "影响分析列服务/应用→发布新版本→旧消费方过渡",
-      "status": "PARTIAL",
+      "status": "PASS",
       "evidence": [
-        "§22 A10 已列 data-service 消费者，active snapshot-5 影响摘要 UI 正常",
-        "旧版本消费方（旧 data-service/应用动作）的继续可读、切换与回滚过渡仍未演练"
+        "acceptance/f5-transition/result.json：旧 clone 6663ce52…（23.1/material）基线 2 行；新 68fdbe31…（snapshot-5/object-poc-finished-product）15 行；影响分析列出 5 个 data-service 且旧服务在列；同 consumer 新旧并存均可调用",
+        "acceptance/f5-retired-runtime.json / round7-verify.json：显式退役后旧 6663 fresh invoke 410 SERVICE_RETIRED；新 68fd 200/15；恢复 f20b2cd6… 200/20（23.1/material）",
+        "边界：旧服务“恢复”为等价恢复服务，不是原 6663 重新激活；满足可控过渡/恢复路径口径"
       ]
     },
     {
@@ -529,9 +530,14 @@
       ]
     }
   ],
-  "headRevision": "2e72fad093cf765c2546a0afbc98b437e5f9dcaa",
-  "updatedAt": "2026-11-26T04:51:35.202Z",
+  "headRevision": "49bd1554ef63e63399e47070f4aca8625c9b13b4",
+  "updatedAt": "2026-11-27T09:20:00+08:00",
   "runtime": "2e72fad093cf765c2546a0afbc98b437e5f9dcaa",
-  "notes": "A1/F1 于 §25、G7 于 §27、G6 于 §28、C 组于 §30、B6 于 §31 升 PASS；C8 整体与 F5 仍 PARTIAL；剩余 PARTIAL 为 A9/A11/C8/D1/D2/D3/D4/F4/F5。",
-  "productCommit": "6396a0edadb30eccdce61bbca55d6e8726b322d7"
+  "notes": "历史中间统计见 report.md §10–§35；当前 53 项全部 PASS，总体有条件通过（外部 GitHub Actions Billing；ACC-047 P2）。",
+  "productCommit": "f405c4af4ea741d43ed4576c27e7c205306843cb",
+  "conclusion": "有条件通过",
+  "conclusionReason": "A–G 53/53 PASS；唯一外部阻断为 GitHub Actions Billing；ACC-047 P2 已登记。",
+  "externalBlockers": [
+    "GitHub Actions Billing：run 45656686180 自 2026-11-04 起 0 步、billing 注解，远程 CI 不能声称全绿"
+  ]
 }

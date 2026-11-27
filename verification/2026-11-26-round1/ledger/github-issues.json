@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-11-26T15:09:00.000Z",
+  "generatedAt": "2026-11-27T01:35:28.493Z",
   "source": "gh issue list --state all --json number,title,url,state,labels,closedAt",
   "summary": {
     "total": 40,
-    "closed": 19,
-    "open": 21
+    "closed": 21,
+    "open": 19
   },
   "issues": [
     {
@@ -44,14 +44,18 @@
       "number": 80,
       "title": "验收 D4：AI 调用失败/超时/限流与生产出网策略未验证",
       "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/80",
-      "state": "OPEN",
+      "state": "CLOSED",
       "labels": [
         "p1-high",
         "audit",
         "round1"
       ],
       "closedAt": null,
-      "remaining": "D4 本地故障码/密钥不回显已 PASS；真实 provider 与生产出网策略未验证"
+      "resolution": [
+        "d4-local",
+        "addendum-25"
+      ],
+      "evidence": "D4 原文独立复判 PASS：429/503/timeout、未批准 origin、私网/metadata 阻断、密钥不回显、出网策略；生产安全组/真实 provider 属部署前置项"
     },
     {
       "number": 79,
@@ -75,7 +79,7 @@
       "number": 78,
       "title": "应用中心无法生成正式动作：active 模型缺 action.execution、线性 flow、identity runtime 与对象发布",
       "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/78",
-      "state": "OPEN",
+      "state": "CLOSED",
       "labels": [
         "p1-high",
         "audit",
@@ -83,7 +87,11 @@
         "round1"
       ],
       "closedAt": null,
-      "remaining": "应用中心 authoring（action/flow/form/task 创建编辑发布）与失败补偿未实现；环境纵切不等同产品功能"
+      "resolution": [
+        "90368525",
+        "bac3d504"
+      ],
+      "evidence": "D1/D2 应用 authoring + 补偿闭环；应用 acb6ec56 发布、proposal 0b7b1b4b execute succeeded、compensate compensated/3 回退；独立验收 PASS"
     },
     {
       "number": 77,

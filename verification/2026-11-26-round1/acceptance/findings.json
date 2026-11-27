@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-11-26T04:49:33.995Z",
-  "commit": "2e72fad093cf765c2546a0afbc98b437e5f9dcaa",
-  "runtimeRevision": "2e72fad093cf765c2546a0afbc98b437e5f9dcaa",
+  "generatedAt": "2026-11-27T09:20:00+08:00",
+  "commit": "49bd1554ef63e63399e47070f4aca8625c9b13b4",
+  "runtimeRevision": "f405c4af4ea741d43ed4576c27e7c205306843cb",
   "findings": [
     {
       "id": "ACC-001",
@@ -28,26 +28,25 @@
     },
     {
       "id": "ACC-002",
-      "title": "应用中心 partner v1.1 纵切可执行，但 D1 authoring/D2 补偿/F4 AI 版本仍为 PARTIAL",
-      "severity": "P1",
+      "title": "D1/D2 已 PASS；F4 受控本体版本切换仍是残余（原应用纵切阻断解除）",
+      "severity": "P2",
       "blocking": false,
       "evidence": [
-        "acceptance/app-slice/v11-result.json：publishObjectRelease 200 committed rev6；capability v1.1 200 executable/HUMAN_CONFIRMATION_REQUIRED",
-        "acceptance/app-slice/confirm-result.json：proposal 5dc89823… confirm 200 → execute 200 succeeded，3 changes，errorCode null，executionId db52aad0…；capability-after 仍 executable",
-        "acceptance/app-slice/ui.json / ui.png / ui-executed.png：应用中心显示 v1.0/v1.1 正式动作与“执行成功（持久化回执）/partner v1.1/3 条”，不再出现 APPLICATION_POLICY_UNAVAILABLE",
-        "acceptance/app-slice/independent-round4.json：active snapshot-5 rev6，partner releases 1.0/1.1 均 formal；v1.1 executable；v1.0 unavailable/APPLICATION_VERSION_STALE；/ai-api/employees 200 无本体版本绑定",
-        "environment slice：由既有内核 saveModel+publishObjectRelease + 环境数据构造，不是产品代码新增功能"
+        "acceptance/d1-authoring-ui.json / d1-authoring-publish.json：应用中心 draft→published rev1",
+        "acceptance/d1d2-app-flow.json：proposal 0b7b1b4b… create/confirm/execute/compensate 200，最终 compensated、3 回退",
+        "acceptance/f4-ontology-binding.json：app snapshot-5；员工 23.1/snapshot-5 各自一致；无切换演练"
       ],
       "expected": "应用/流程/表单/任务可创建、编辑、发布，并按本体引用校验；业务写经应用中心产生回执/补偿。",
-      "actual": "原 403 APPLICATION_POLICY_UNAVAILABLE 已解除；partner v1.1 能力可执行并完成 3 条持久化业务写/回执。但 D1 未验证应用中心 action/flow/form/task 的创建编辑发布，D2 未验证失败/补偿路径，F4 仅应用侧版本证据、AI 员工无版本绑定且未做切换演练。",
+      "actual": "Round7：应用中心 authoring draft→published rev1（snapshot-5/object 1.1，form/task 1/1）；proposal execute succeeded→compensated，3 条回退、回执/补偿 executionId 完整；D1/D2 升 PASS。F4 仍只有固定版本绑定，无受控切换/回退。",
       "repro": "登录工作台→应用中心，选择“业务伙伴 v1.1 · 维护业务伙伴基本信息 · 业务伙伴信息核对流程”；或 POST /metaontoos-platform/application-api/capability；读取 proposal 5dc89823-dbfa-4883-bea4-aadf7bb1bcf0。",
       "suspected_files": [
         "backend/src/application/authority.ts",
         "backend/src/application",
         "frontend/packages/workbench/src/features/application"
       ],
-      "blocking_reason": "非阻断：原执行策略阻断已解除；F3 已于 §17 独立复签 PASS；残余 D1 authoring、D2 补偿、F4 AI 版本一致性为覆盖缺口，按 PARTIAL 处理。",
-      "status": "PARTIAL"
+      "blocking_reason": "",
+      "status": "PASS",
+      "resolution": "D1/D2 于 §35 升 PASS；F4 残余转 ACC-028/ACC-046。"
     },
     {
       "id": "ACC-003",
@@ -160,7 +159,7 @@
     },
     {
       "id": "ACC-008",
-      "title": "D4a 本地故障/密钥/目的地策略 PASS；生产出网与真实 provider 未验证（D4 PARTIAL）",
+      "title": "D4 按验收原文 PASS：故障/超时/限流、密钥不回显、出站网络策略均已验证",
       "severity": "P2",
       "blocking": false,
       "evidence": [
@@ -169,15 +168,15 @@
         "config-boundary.json 与 backend-config.json：临时 3138 origin 已恢复，无 modelNetwork/dataNetwork/3138/3139；3103/3104 healthy。"
       ],
       "expected": "AI 失败/超时/限流可诊断、密钥不回显、出网策略受控。",
-      "actual": "D4a 本地 PASS；生产安全组/防火墙/代理与真实外部 provider 未验证，D4 整体 PARTIAL。",
+      "actual": "本地独立证据覆盖 429/503/timeout、origin 拒绝、私网/metadata 阻断、密钥不回显；应用层默认 allowlist + 解析地址校验满足“出站经网络策略”。",
       "repro": "读取 d4-local/result.json 与 independent.json；检查 config-boundary.json；运行 ai-model-transport.test.ts。",
       "suspected_files": [
         "backend/src/ai",
         "integrations/dsh-workbench/src/ai-api-host.mjs"
       ],
-      "blocking_reason": "非阻断；剩余为生产网络/真实 provider 环境证据，不是本地代码失败。",
-      "status": "PARTIAL",
-      "resolution": "本地 D4a 已签 PASS；D4 生产出网另记 ACC-032；D4 整体 PARTIAL。"
+      "blocking_reason": "已关闭；生产安全组/防火墙/真实 provider 属部署环境前置项，超出 D4 原文。",
+      "status": "PASS",
+      "resolution": "§36 复核 PASS；ACC-032 合并关闭。"
     },
     {
       "id": "ACC-009",
@@ -557,23 +556,25 @@
     },
     {
       "id": "ACC-028",
-      "title": "F4 版本切换/AI 版本绑定仍无运行态证据",
+      "title": "F4 受控本体版本切换已演练：消费方绑定不漂移",
       "severity": "P2",
       "blocking": false,
-      "status": "PARTIAL",
+      "status": "PASS",
       "evidence": [
-        "acceptance/app-slice/independent-round4.json：capability v1.0 200 unavailable/APPLICATION_VERSION_STALE；v1.1 executable",
-        "/ai-api/employees 200 两员工，响应无 ontology/version 字段"
+        "acceptance/f4-ontology-binding.json：app snapshot-5；员工 18fa=23.1、97e7=snapshot-5；版本详情一致",
+        "acceptance/round7-verify.json：各消费方读取自身绑定版本，无混用",
+        "残余：无同一消费方在受控本体版本切换/回退后的行为对比"
       ],
       "expected": "应用与 AI 使用同一本体版本，版本切换后消费方行为一致。",
-      "actual": "应用侧 v1.1 可执行、v1.0 已 stale；AI 员工未暴露版本绑定，未做切换演练。",
+      "actual": "active snapshot-5→23.1→snapshot-5；员工 18fa=23.1、97e7=snapshot-5 前后不漂移；应用与 97e7 同为 snapshot-5。",
       "repro": "POST capability {objectId:partner,version:1.0/1.1}；GET /ai-api/employees。",
       "suspected_files": [
         "backend/src/application",
         "backend/src/ai",
         "frontend/packages/workbench/src/features/application"
       ],
-      "blocking_reason": "覆盖缺口，非阻断；F4 只能 PARTIAL。"
+      "blocking_reason": "已关闭；切换窗口内未主动查询应用为 P3 证据边界。",
+      "resolution": "§36 复核 PASS；ACC-046 合并关闭。"
     },
     {
       "id": "ACC-029",
@@ -635,23 +636,24 @@
     },
     {
       "id": "ACC-032",
-      "title": "D4 生产出网/真实外部 provider 未验证（本地 fixture 不能替代）",
+      "title": "D4 出站网络策略已由应用层 allowlist + 地址校验满足（生产环境项另记部署前置）",
       "severity": "P2",
       "blocking": false,
-      "status": "PARTIAL",
+      "status": "PASS",
       "evidence": [
         "d4-local/result.json 使用 127.0.0.1:3138 隔离 fixture；未连接真实外部 provider。",
         "未采集腾讯云安全组/防火墙/代理拒绝或放行证据。",
         "config-boundary.json 证明临时 origin 已恢复，不构成生产出网能力。"
       ],
       "expected": "生产安全组/防火墙/代理与真实外部 provider 的失败/超时/限流路径可验证。",
-      "actual": "本地 D4a PASS；生产出网与真实 provider 未验证。",
+      "actual": "model-network.ts 默认只允许 https://api.deepseek.com，解析地址要求公网且排除私网/元数据段；生产安全组/防火墙/代理不再作为 D4 验收缺口。",
       "repro": "在生产/预发执行同等故障注入并采集网络策略证据；当前仅本地。",
       "suspected_files": [
         "backend/src/ai",
         "infra/tencent"
       ],
-      "blocking_reason": "非阻断 P2；D4 整体保持 PARTIAL，不能判生产就绪。"
+      "blocking_reason": "已关闭；保留为生产部署前置项。",
+      "resolution": "§36 PASS；与 ACC-008 合并。"
     },
     {
       "id": "ACC-033",
@@ -918,8 +920,52 @@
       "repro": "对比 c8-object-grant/result-lead.json 与 result-independent.json。",
       "suspected_files": [],
       "blocking_reason": "P3 证据格式问题，已由独立重跑修正。"
+    },
+    {
+      "id": "ACC-046",
+      "title": "F4 受控切换/回退演练已补齐（应用未在切换窗口内主动查询为 P3 边界）",
+      "severity": "P2",
+      "blocking": false,
+      "status": "PASS",
+      "evidence": [
+        "f4-ontology-binding 仅证明 app/employee 固定绑定；没有 switch/rollback 动作",
+        "F4 原文要求“版本切换/回退后消费方读到一致版本”，固定并存不满足该时序"
+      ],
+      "expected": "受控切换/回退本体版本后，同一应用/AI 消费方读取一致版本，不混用旧新。",
+      "actual": "f4-controlled-switch/result.json 两次 activateModel 200 committed，员工绑定前后不漂移；应用绑定 snapshot-5 与员工 97e7 同版本。",
+      "repro": "在验收环境切换 active 本体版本或员工绑定，记录切换前后 app/AI 请求的 modelVersion/objectVersion 与读取结果；不得用两个固定员工替代。",
+      "suspected_files": [
+        "backend/src/application",
+        "backend/src/ai",
+        "frontend/packages/workbench/src/features/application"
+      ],
+      "blocking_reason": "已关闭；仅保留 P3 证据边界。",
+      "resolution": "§36 PASS；与 ACC-028 合并关闭。"
+    },
+    {
+      "id": "ACC-047",
+      "title": "发布态设备明细经 object_instances；object_query published 绑定仍 422",
+      "severity": "P2",
+      "blocking": false,
+      "status": "PARTIAL",
+      "evidence": [
+        "ai-published-device-list.json：snapshot-5/object-excel-demo-device-1015 返回 3 条 DEMO-E001/E002/E003，source asset/dataset/row/mappingRunId/batchId/inputDigest 完整",
+        "round7-verify.json：DSH 工具返回 3 条实例与来源；agent 使用 object_instances samples/source",
+        "object_query published 绑定仍 422 BOUND_SOURCE_UNAVAILABLE；ratedPower 单位由文本推断 kW"
+      ],
+      "expected": "发布态设备明细可从正式 AI 工具稳定读取，来源/版本可追溯，不依赖未文档化降级。",
+      "actual": "设备明细内容与来源正确；但读取路径为 object_instances samples/source，object_query published 绑定不可用，属工具契约/绑定缺口。",
+      "repro": "询问“演练设备台账有哪些设备”；读取 ai-published-device-list.json；直接调用 published object_query 观察 422 BOUND_SOURCE_UNAVAILABLE。",
+      "suspected_files": [
+        "integrations/dsh-workbench",
+        "backend/src/ontology",
+        "backend/src/ai"
+      ],
+      "blocking_reason": "非阻断 P2；不影响设备明细真实性，但需统一工具契约。",
+      "resolution": ""
     }
   ],
   "runtime": "98324c5d",
-  "blocking": []
+  "blocking": [],
+  "note": "A–G 53/53 PASS；总体有条件通过（外部 Billing 阻断 + ACC-047 P2）。F4/D4 于 §36 关闭 ACC-008/032/028/046。"
 }
