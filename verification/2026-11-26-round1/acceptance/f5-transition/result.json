@@ -1,0 +1,352 @@
+{
+  "probedAt": "2026-11-26T23:41:09.441Z",
+  "runtime": {
+    "revision": "8d5c2605976d9739c7766fad866c07b2cc0bf324",
+    "startedAt": "2026-11-26T15:34:39.950Z",
+    "sourceRoot": "D:/Hermes/Workspace/10_Projects/MetaPlatform-Ontology"
+  },
+  "auth": {
+    "accountId": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+    "principalId": "local-operator"
+  },
+  "consumerId": "local-operator",
+  "steps": {
+    "cloneOld": {
+      "sourceServiceId": "32ce328b-a5ab-4c07-8b77-a0fc8ce153b7",
+      "sourceStatus": "published",
+      "serviceId": "6663ce52-c0cb-461e-ad1a-0827a0904970",
+      "name": "F5 旧语义物料服务 20261126234109",
+      "revision": 1,
+      "created": true,
+      "definition": {
+        "source": {
+          "id": "local-ontology",
+          "kind": "semantic",
+          "typeId": "object-poc-material",
+          "modelVersion": "23.1"
+        },
+        "columns": [
+          "objectId",
+          "revision",
+          "property-poc-material-code",
+          "property-poc-material-name",
+          "property-poc-material-type",
+          "property-poc-material-base-unit",
+          "property-poc-material-mfg-lead-time",
+          "property-poc-material-pur-lead-time"
+        ],
+        "filters": [],
+        "maxRows": 20,
+        "description": "验收：按已发布语义模型 local-ontology@23.1 的物料对象提供只读表格；无 SQL、无直连 Cypher，最多 20 行。"
+      }
+    },
+    "oldConsumer": {
+      "register": "created",
+      "approved": "active"
+    },
+    "oldBaseline": {
+      "status": 200,
+      "code": null,
+      "message": null,
+      "rows": 2,
+      "pagination": {
+        "page": 1,
+        "pageSize": 2,
+        "total": 135,
+        "totalPages": 68
+      },
+      "source": {
+        "id": "local-ontology",
+        "kind": "semantic",
+        "digest": "4c8371376cfa5b8089eddbd878a2508c1bbead9a3a35616b214ef8ea8048a8f3",
+        "typeId": "object-poc-material",
+        "version": null,
+        "modelVersion": "23.1"
+      },
+      "requestId": "f5-old-baseline-20261126234109"
+    },
+    "impact": {
+      "status": 200,
+      "code": null,
+      "message": null,
+      "candidateDigest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee",
+      "kernelDigest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee",
+      "breaking": [],
+      "dataServices": [
+        {
+          "kind": "data-service",
+          "id": "6663ce52-c0cb-461e-ad1a-0827a0904970",
+          "name": "数据服务「F5 旧语义物料服务 20261126234109」",
+          "evidence": "已发布数据服务 6663ce52-c0cb-461e-ad1a-0827a0904970 通过 local-ontology@23.1 暴露对象类型 object-poc-material；候选版本 snapshot-5。"
+        },
+        {
+          "kind": "data-service",
+          "id": "f20b2cd6-9efb-4d85-9d7a-e249e00cc0ed",
+          "name": "数据服务「F5 恢复的语义物料只读服务」",
+          "evidence": "已发布数据服务 f20b2cd6-9efb-4d85-9d7a-e249e00cc0ed 通过 local-ontology@23.1 暴露对象类型 object-poc-material；候选版本 snapshot-5。"
+        },
+        {
+          "kind": "data-service",
+          "id": "68fdbe31-d07b-497e-b853-8707f6397b39",
+          "name": "数据服务「F5 语义成品只读服务」",
+          "evidence": "已发布数据服务 68fdbe31-d07b-497e-b853-8707f6397b39 通过 local-ontology@snapshot-5 暴露对象类型 object-poc-finished-product；候选版本 snapshot-5。"
+        },
+        {
+          "kind": "data-service",
+          "id": "260b15d9-7577-466d-8e58-18aa6276e215",
+          "name": "数据服务「A10 语义影响验收服务」",
+          "evidence": "已发布数据服务 260b15d9-7577-466d-8e58-18aa6276e215 通过 local-ontology@23.1 暴露对象类型 object-poc-material；候选版本 snapshot-5。"
+        },
+        {
+          "kind": "data-service",
+          "id": "32ce328b-a5ab-4c07-8b77-a0fc8ce153b7",
+          "name": "数据服务「F3 语义物料只读服务」",
+          "evidence": "已发布数据服务 32ce328b-a5ab-4c07-8b77-a0fc8ce153b7 通过 local-ontology@23.1 暴露对象类型 object-poc-material；候选版本 snapshot-5。"
+        }
+      ],
+      "applications": {
+        "actions": 0,
+        "flows": 0
+      },
+      "semanticQueries": 0,
+      "mappings": 7,
+      "oldServiceListed": true,
+      "oldServiceEvidence": "已发布数据服务 6663ce52-c0cb-461e-ad1a-0827a0904970 通过 local-ontology@23.1 暴露对象类型 object-poc-material；候选版本 snapshot-5。",
+      "warnings": [
+        "ADDITIVE_TRUNCATED: 共 259 项新增定义，仅返回前 200 项。"
+      ]
+    },
+    "createNew": {
+      "serviceId": "68fdbe31-d07b-497e-b853-8707f6397b39",
+      "name": "F5 语义成品只读服务",
+      "revision": 1,
+      "created": false,
+      "definition": {
+        "source": {
+          "id": "local-ontology",
+          "kind": "semantic",
+          "typeId": "object-poc-finished-product",
+          "modelVersion": "snapshot-5"
+        },
+        "columns": [
+          "objectId",
+          "revision",
+          "property-poc-fp-code",
+          "property-poc-fp-name",
+          "property-poc-fp-cycle"
+        ],
+        "filters": [],
+        "maxRows": 20,
+        "description": "验收：按 active 语义模型 local-ontology@snapshot-5 的成品对象提供只读表格；数据来自真实物化运行。"
+      }
+    },
+    "newConsumer": {
+      "register": "existing",
+      "approved": "active"
+    },
+    "newBaseline": {
+      "status": 200,
+      "code": null,
+      "message": null,
+      "rows": 15,
+      "pagination": {
+        "page": 1,
+        "pageSize": 20,
+        "total": 15,
+        "totalPages": 1
+      },
+      "source": {
+        "id": "local-ontology",
+        "kind": "semantic",
+        "digest": "664ba4de14b2f816006609e19384d5013b849b17fab86aaaa1ac573feac7f413",
+        "typeId": "object-poc-finished-product",
+        "version": null,
+        "modelVersion": "snapshot-5"
+      },
+      "requestId": "f5-new-baseline-20261126234109"
+    },
+    "coexistence": {
+      "old": {
+        "status": 200,
+        "code": null,
+        "message": null,
+        "rows": 2,
+        "pagination": {
+          "page": 1,
+          "pageSize": 2,
+          "total": 135,
+          "totalPages": 68
+        },
+        "source": {
+          "id": "local-ontology",
+          "kind": "semantic",
+          "digest": "4c8371376cfa5b8089eddbd878a2508c1bbead9a3a35616b214ef8ea8048a8f3",
+          "typeId": "object-poc-material",
+          "version": null,
+          "modelVersion": "23.1"
+        },
+        "requestId": "f5-old-coexist-20261126234109"
+      },
+      "new": {
+        "status": 200,
+        "code": null,
+        "message": null,
+        "rows": 15,
+        "pagination": {
+          "page": 1,
+          "pageSize": 20,
+          "total": 15,
+          "totalPages": 1
+        },
+        "source": {
+          "id": "local-ontology",
+          "kind": "semantic",
+          "digest": "664ba4de14b2f816006609e19384d5013b849b17fab86aaaa1ac573feac7f413",
+          "typeId": "object-poc-finished-product",
+          "version": null,
+          "modelVersion": "snapshot-5"
+        },
+        "requestId": "f5-new-coexist-20261126234109"
+      },
+      "sameConsumer": true
+    },
+    "retire": {
+      "status": 200,
+      "serviceStatus": "retired",
+      "oldServiceId": "6663ce52-c0cb-461e-ad1a-0827a0904970",
+      "newServiceId": "68fdbe31-d07b-497e-b853-8707f6397b39"
+    },
+    "terminated": {
+      "status": 409,
+      "code": "SERVICE_NOT_PUBLISHED",
+      "message": "数据服务尚未发布，不能调用。",
+      "rows": 0,
+      "pagination": null,
+      "source": null,
+      "requestId": null,
+      "explicitRetired": false,
+      "runtimeExpectation": "SERVICE_RETIRED/410 after the running instance is rebuilt from audit branch HEAD; build 8d5c2605 still returns SERVICE_NOT_PUBLISHED/409"
+    },
+    "updateRetired": {
+      "status": 409,
+      "code": "SERVICE_RETIRED",
+      "message": "数据服务已停用，不能再修改。"
+    },
+    "registerRetired": {
+      "status": 409,
+      "code": "SERVICE_RETIRED",
+      "message": "数据服务已停用，不能注册消费方。"
+    },
+    "history": {
+      "status": 200,
+      "code": null,
+      "message": null,
+      "count": 2,
+      "baselineRecorded": true,
+      "terminatedRecorded": false
+    },
+    "newAfterRetire": {
+      "status": 200,
+      "code": null,
+      "message": null,
+      "rows": 15,
+      "pagination": {
+        "page": 1,
+        "pageSize": 20,
+        "total": 15,
+        "totalPages": 1
+      },
+      "source": {
+        "id": "local-ontology",
+        "kind": "semantic",
+        "digest": "664ba4de14b2f816006609e19384d5013b849b17fab86aaaa1ac573feac7f413",
+        "typeId": "object-poc-finished-product",
+        "version": null,
+        "modelVersion": "snapshot-5"
+      },
+      "requestId": "f5-new-after-retire-20261126234109"
+    },
+    "recovery": {
+      "fromServiceId": "6663ce52-c0cb-461e-ad1a-0827a0904970",
+      "fromStatus": "retired",
+      "serviceId": "f20b2cd6-9efb-4d85-9d7a-e249e00cc0ed",
+      "name": "F5 恢复的语义物料只读服务",
+      "revision": 1,
+      "created": false,
+      "definition": {
+        "source": {
+          "id": "local-ontology",
+          "kind": "semantic",
+          "typeId": "object-poc-material",
+          "modelVersion": "23.1"
+        },
+        "columns": [
+          "objectId",
+          "revision",
+          "property-poc-material-code",
+          "property-poc-material-name",
+          "property-poc-material-type",
+          "property-poc-material-base-unit",
+          "property-poc-material-mfg-lead-time",
+          "property-poc-material-pur-lead-time"
+        ],
+        "filters": [],
+        "maxRows": 20,
+        "description": "验收：按已发布语义模型 local-ontology@23.1 的物料对象提供只读表格；无 SQL、无直连 Cypher，最多 20 行。"
+      }
+    },
+    "recoveryConsumer": {
+      "register": "existing",
+      "approved": "active"
+    },
+    "recoveredCall": {
+      "status": 200,
+      "code": null,
+      "message": null,
+      "rows": 2,
+      "pagination": {
+        "page": 1,
+        "pageSize": 2,
+        "total": 135,
+        "totalPages": 68
+      },
+      "source": {
+        "id": "local-ontology",
+        "kind": "semantic",
+        "digest": "4c8371376cfa5b8089eddbd878a2508c1bbead9a3a35616b214ef8ea8048a8f3",
+        "typeId": "object-poc-material",
+        "version": null,
+        "modelVersion": "23.1"
+      },
+      "requestId": "f5-recovered-20261126234109"
+    },
+    "oldAfterRecovery": {
+      "status": 200,
+      "serviceStatus": "retired"
+    },
+    "f3Untouched": {
+      "status": 200,
+      "serviceStatus": "published",
+      "name": "F3 语义物料只读服务"
+    }
+  },
+  "verdict": "PASS_TERMINATION_PENDING_RESTART: all transition mechanics verified; running build returns SERVICE_NOT_PUBLISHED/409, source HEAD returns SERVICE_RETIRED/410 after restart",
+  "error": null,
+  "snapshot5": {
+    "model": {
+      "modelId": "local-ontology",
+      "version": "snapshot-5",
+      "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+    },
+    "sampleRows": 2,
+    "total": 15,
+    "expectedContractRows": 15,
+    "columns": [
+      "objectId",
+      "revision",
+      "property-poc-fp-code",
+      "property-poc-fp-name",
+      "property-poc-fp-cycle"
+    ]
+  }
+}

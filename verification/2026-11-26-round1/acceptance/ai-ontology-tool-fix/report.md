@@ -89,3 +89,28 @@ STATUS: DONE
 3. 4 个 `演示设备 …` 对象无来源绑定，字段和实例不可读，属测试残留对象。
 
 这些需要数据中心/本体中心核对来源绑定与残留对象，不由 broker 修复。
+
+## 发布态设备清单修复与复测（2026-11-27 08:56）
+
+发布态对象 `object-excel-demo-device-1015` 的映射此前只在草稿态完成，active
+`snapshot-5` 下没有语义实例，因此 `object_instances` 返回 total=0。已用真实资产
+`9cf9aed8…`（3 行、8 列）创建并应用 mapping run
+`76321997-0d27-4007-8248-ced3be510050`，3 条对象全部带
+`modelVersion=snapshot-5`、`batchId=61b5bd3e…`、`source.assetId/row/inputDigest/
+mappingRunId/planDigest`。证据 `verification/2026-11-27-data-binding/result.json`。
+
+同时 `metaontoos_object_instances` 改为返回最多 5 条样例值及来源文件行证据
+（原先硬编码 `filesAvailable:false` 且丢弃 semantic page 的 items）；当
+`object_query` 返回 `BOUND_SOURCE_UNAVAILABLE` 时，工具描述明确引导 Agent 使用
+`object_instances` 的 samples/files，避免误判为 0 行。
+
+运行态 DSH 重新提问“列出发布态设备清单（设备名称、编码、额定功率），并说明来源”：
+
+- Agent 读出 3 条实例：DEMO-E001 演示空压机 / 75、DEMO-E002 演示数控机床 / 22、
+  DEMO-E003 演示输送机 / 5.5；
+- 来源：设备台账-真实Excel演示.xlsx / 演练设备台账 第 2、3、4 行，
+  dataRevision 61、authorizationRevision 251、mappingRunId 76321997…；
+- 截图 `ai-device-list-published.png`，结构化结果 `ai-published-device-list.json`；
+- `object_query` 对同一发布态对象仍返回 `BOUND_SOURCE_UNAVAILABLE`（旧绑定读路径），
+  Agent 按工具提示改用 instance 样例/来源证据，清单与来源完整；精确聚合仍需修复
+  旧绑定读路径，作为已知 P2，不把 instance 样本冒充完整聚合。

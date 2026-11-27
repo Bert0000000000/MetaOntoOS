@@ -1,0 +1,30 @@
+{
+  "startedAt": "2026-11-27T00:45:19.704Z",
+  "steps": [
+    {
+      "path": "services/6663ce52-c0cb-461e-ad1a-0827a0904970/invoke",
+      "status": 410,
+      "body": "{\"message\":\"数据服务已退役，不能调用。\",\"code\":\"SERVICE_RETIRED\"}"
+    },
+    {
+      "path": "services/68fdbe31-d07b-497e-b853-8707f6397b39/invoke",
+      "status": 200,
+      "body": "{\"invocation\":{\"id\":\"cc5a52c7-d166-4246-83ae-7930fc1bae0e\",\"serviceId\":\"68fdbe31-d07b-497e-b853-8707f6397b39\",\"serviceRevision\":1,\"consumerId\":\"local-operator\",\"requestId\":\"f5-current-1795740323812\",\"at\":\"2026-11-27T00:45:05.192Z\",\"status\":\"succeeded\",\"rowCount\":15,\"durationMs\":228,\"errorCode\":null,\"evidence\":{\"source\":{\"id\":\"local-ontology\",\"kind\":\"semantic\",\"digest\":\"664ba4de14b2f816006609e19384d5013b849b17fab86aaaa1ac573feac7f413\",\"typeId\":\"object-poc-finished-product\",\"version\":null,\"modelVersion\":\"snapshot-5\"},\"columns\":[\"objectId\",\"revision\",\"property-poc-fp-code\",\"property-poc-fp-name\",\"property-poc-fp-cycle\"],\"service\":{\"id\":\"68fdbe31-d07b-497e-b853-8707f6397b39\",\"digest\":\"8f27d2961859066237c7913af79b11e567e53292b7b82935725b217c4bb538a2\",\"revision\":1},\"rowCount\":15,\"requestId\":\"f5-current-1795740323812\",\"durationMs\":228,\"maskedColumns\":[]}},\"columns\":[{\"id\":\"objectId\",\"name\":\"对象ID\",\"type\":\"string\"},{\"id\":\"revision\",\"name\":\"修订\",\"type\":\"number\"},{\"id\":\"property-poc-fp-code\",\"name\":\"产品编码\",\"type\":\"string\"},{\"id\":\"property-poc-fp-name\",\"name\":\"产品名称\",\"type\":\"string\"},{\"id\":\"property-poc-fp-cycle\",\"name\":\"总生产周期\",\"type\":\"number\"}],\"rows\":[{\"row\":1,\"values\":[\"src_1b8621e949c4236498323f20ab84c42348331cf328b0c6b079ad24fa1530347f\",\"2\",\"Gamma\",\"R6-1003\",\"300\"]},{\"row\":2,\"values\":[\"src_20165472f86bfc40d4f03de78a90be0d5ebc996d06a04322016b64e78e3e12f5\",\"2\",\"Alpha\",\"R6-1001\",\"100\"]},{\"row\":3,\"values\":[\"src_2cd64c73d1b2c14bdd80481fc91067a5a56db65802008815ac2b3ee6b59bc63d\",\"4\",\"R6-1003\""
+    },
+    {
+      "path": "services/f20b2cd6-9efb-4d85-9d7a-e249e00cc0ed/invoke",
+      "status": 200,
+      "body": "{\"invocation\":{\"id\":\"72762f7a-fac4-4449-8e4b-754a37088637\",\"serviceId\":\"f20b2cd6-9efb-4d85-9d7a-e249e00cc0ed\",\"serviceRevision\":1,\"consumerId\":\"local-operator\",\"requestId\":\"f5-restored-1795740324477\",\"at\":\"2026-11-27T00:45:05.774Z\",\"status\":\"succeeded\",\"rowCount\":20,\"durationMs\":1563,\"errorCode\":null,\"evidence\":{\"source\":{\"id\":\"local-ontology\",\"kind\":\"semantic\",\"digest\":\"4c8371376cfa5b8089eddbd878a2508c1bbead9a3a35616b214ef8ea8048a8f3\",\"typeId\":\"object-poc-material\",\"version\":null,\"modelVersion\":\"23.1\"},\"columns\":[\"objectId\",\"revision\",\"property-poc-material-code\",\"property-poc-material-name\",\"property-poc-material-type\",\"property-poc-material-base-unit\",\"property-poc-material-mfg-lead-time\",\"property-poc-material-pur-lead-time\"],\"service\":{\"id\":\"f20b2cd6-9efb-4d85-9d7a-e249e00cc0ed\",\"digest\":\"f6e18359e6a9ce3ea75859fb8db5508e48134568d03711daf6d747d1edf2dd2b\",\"revision\":1},\"rowCount\":20,\"requestId\":\"f5-restored-1795740324477\",\"durationMs\":1563,\"maskedColumns\":[]}},\"columns\":[{\"id\":\"objectId\",\"name\":\"对象ID\",\"type\":\"string\"},{\"id\":\"revision\",\"name\":\"修订\",\"type\":\"number\"},{\"id\":\"property-poc-material-code\",\"name\":\"物料编码\",\"type\":\"string\"},{\"id\":\"property-poc-material-name\",\"name\":\"物料名称\",\"type\":\"string\"},{\"id\":\"property-poc-material-type\",\"name\":\"物料类型\",\"type\":\"string\"},{\"id\":\"property-poc-material-base-unit\",\"name\":\"基本计量单位\",\"type\":\"string\"},{\"id\":\"property-poc-material-mfg-lead-time\",\"name\":\"制造提前期(D)\",\"type\":\"number\"},{\"id\":\"property-poc-material-pur-lead-time\",\"name\":\"采购提前期(D)\",\"type"
+    }
+  ],
+  "summary": {
+    "retiredStatus": 410,
+    "retiredCode": "SERVICE_RETIRED",
+    "currentStatus": 200,
+    "currentRows": 15,
+    "restoredStatus": 200,
+    "restoredRows": 20
+  },
+  "verdict": true,
+  "finishedAt": "2026-11-27T00:45:26.351Z"
+}

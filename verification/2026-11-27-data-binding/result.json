@@ -1,0 +1,19 @@
+{
+  "status": 200,
+  "total": 3,
+  "rows": 3,
+  "allActiveVersion": true,
+  "allDeviceType": true,
+  "codes": [
+    "DEMO-E001",
+    "DEMO-E002",
+    "DEMO-E003"
+  ],
+  "mappingRunIds": [
+    "76321997-0d27-4007-8248-ced3be510050"
+  ],
+  "batchIds": [
+    "61b5bd3e8a23d505a7892a48b276e948"
+  ],
+  "verdict": true
+}
