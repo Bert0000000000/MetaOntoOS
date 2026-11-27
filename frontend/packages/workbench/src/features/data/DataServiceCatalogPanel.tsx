@@ -278,6 +278,15 @@ export function DataServiceCatalogPanel({service,integration,semantic}:{service:
    if(loadConsumers){const value=await loadConsumers(view.id);setConsumers({loading:false,items:value.items});}
   }catch(reason){setActionError(actionFailure(reason));}
  }
+ async function recover(view:DataServiceView){
+  if(!create)return;
+  setActionError('');setNotice('');
+  try{
+   const created=await create({name:`${view.name}（恢复）`,definition:view.definition});
+   setList(value=>({...value,items:[created,...(value.items??[]).filter(item=>item.id!==created.id)]}));
+   setNotice(`已按旧契约创建恢复草稿：${created.name}（修订 ${created.revision}），发布后即可继续调用。`);
+  }catch(reason){setActionError(actionFailure(reason));}
+ }
  async function register(){
   if(consumerBusy||!selectedView||!registerConsumer)return;
   const quota=Number(consumerForm.quota);
@@ -353,6 +362,7 @@ export function DataServiceCatalogPanel({service,integration,semantic}:{service:
     {update&&item.status!=='retired'&&<Button size="sm" variant="ghost" aria-label={'编辑数据服务 '+shortId(item.id)} onClick={()=>edit(item)}>编辑</Button>}
     {publish&&item.status==='draft'&&<Button size="sm" variant="outline" aria-label={'发布数据服务 '+shortId(item.id)} onClick={()=>void togglePublished(item,true)}>发布</Button>}
     {retire&&item.status!=='retired'&&<Button size="sm" variant="ghost" aria-label={'停用数据服务 '+shortId(item.id)} onClick={()=>void togglePublished(item,false)}>停用</Button>}
+    {create&&item.status==='retired'&&<Button size="sm" variant="outline" aria-label={'以旧定义重建数据服务 '+shortId(item.id)} onClick={()=>void recover(item)}>以旧定义重建</Button>}
    </span>
   </li>)}</ul>}
   {current?.items&&!items.length&&<div className="moo-dc-empty"><h3>还没有数据服务</h3><p>在下方选择来源与输出列创建契约，发布并批准消费方后即可调用。</p></div>}
@@ -387,7 +397,8 @@ export function DataServiceCatalogPanel({service,integration,semantic}:{service:
    <div className="moo-dc-actions">
     {publish&&selectedView.status==='draft'&&<Button variant="primary" onClick={()=>void togglePublished(selectedView,true)}>发布契约</Button>}
     {retire&&selectedView.status!=='retired'&&<Button variant="outline" onClick={()=>void togglePublished(selectedView,false)}>停用服务</Button>}
-    {selectedView.status==='retired'&&<span className="moo-data-muted">服务已停用；历史契约与调用记录仍可读取。</span>}
+    {selectedView.status==='retired'&&<span className="moo-data-muted">服务已停用；历史契约与调用记录仍可读取。可按旧契约重建草稿并重新发布。</span>}
+    {create&&selectedView.status==='retired'&&<Button variant="outline" aria-label="以旧定义重建恢复草稿" onClick={()=>void recover(selectedView)}>以旧定义重建</Button>}
    </div>
 
    <section className="moo-dc-panel" data-testid="data-service-consumers">

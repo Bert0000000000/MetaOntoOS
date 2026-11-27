@@ -28,11 +28,23 @@ function semanticPage(value){
  if(!model||typeof model!=='object'||!modelIdPattern.test(String(model.modelId??''))||!/^[A-Za-z0-9_.-]{1,128}$/.test(String(model.version??''))||!digestPattern.test(String(model.digest??'')))return null;
  if(!pagination||typeof pagination!=='object'||!Number.isSafeInteger(pagination.total)||pagination.total<0||pagination.total>10000000||!Number.isSafeInteger(pagination.page)||pagination.page<1||!Number.isSafeInteger(pagination.pageSize)||pagination.pageSize<1||pagination.pageSize>50)return null;
  if(typeof value.dataRevision!=='string'||typeof value.authorizationRevision!=='string')return null;
- return {model:{modelId:String(model.modelId),version:String(model.version),digest:String(model.digest)},total:pagination.total,page:pagination.page,pageSize:pagination.pageSize,totalPages:Number.isSafeInteger(pagination.totalPages)?pagination.totalPages:null,dataRevision:value.dataRevision,authorizationRevision:value.authorizationRevision};
+ const items=value.items.slice(0,5).map(item=>{
+  if(!item||typeof item!=='object'||Array.isArray(item)||typeof item.objectId!=='string'||!item.objectId||typeof item.typeId!=='string'||!item.typeId||!Number.isSafeInteger(item.revision)||!item.values||typeof item.values!=='object'||Array.isArray(item.values))return null;
+  const values={};for(const [key,raw] of Object.entries(item.values).slice(0,200)){if(typeof key!=='string'||!/^[\w.:-]{1,200}$/.test(key))continue;if(typeof raw==='string'||typeof raw==='number'||typeof raw==='boolean'||raw===null)values[key]=raw;}
+  const source=item.source&&typeof item.source==='object'&&!Array.isArray(item.source)?item.source:null;
+  return {objectId:item.objectId,revision:item.revision,typeId:item.typeId,values,source:source?{kind:source.kind,assetId:source.assetId,datasetId:source.datasetId,row:source.row,inputDigest:source.inputDigest,mappingRunId:source.mappingRunId,batchId:source.batchId}:null};
+ }).filter(Boolean);
+ return {model:{modelId:String(model.modelId),version:String(model.version),digest:String(model.digest)},total:pagination.total,page:pagination.page,pageSize:pagination.pageSize,totalPages:Number.isSafeInteger(pagination.totalPages)?pagination.totalPages:null,dataRevision:value.dataRevision,authorizationRevision:value.authorizationRevision,items};
 }
-/** File/sheet/row evidence is not part of the semantic object contract yet; report it as unavailable. */
+/** Semantic instances already carry their source row; expose a bounded sample and its file provenance. */
 function instanceData(instances){
- return {totalRows:instances?instances.total:null,files:[],filesAvailable:false,mode:'semantic-object',modeLabel:'数据中心语义对象契约',...(instances?{instances}:{})};
+ const items=Array.isArray(instances?.items)?instances.items:[];
+ const files=[];const seen=new Set();
+ for(const item of items){const source=item?.source;if(!source||!source.assetId)continue;
+  const key=[source.assetId,source.datasetId,source.row].join('|');if(seen.has(key))continue;seen.add(key);
+  files.push({assetId:source.assetId,datasetId:source.datasetId??null,row:Number.isSafeInteger(source.row)?source.row:null,batchId:source.batchId??null});
+ }
+ return {totalRows:instances?instances.total:null,files,filesAvailable:files.length>0,samples:items,mode:'semantic-object',modeLabel:'数据中心语义对象契约',...(instances?{instances}:{})};
 }
 const exactArgs=(args,names)=>{if(!args||typeof args!=='object'||Array.isArray(args)||Object.keys(args).some(key=>!names.includes(key)))throw fail();};
 const modelIdPattern=/^[A-Za-z0-9_-]{1,128}$/,digestPattern=/^[a-f0-9]{64}$/;
@@ -149,7 +161,7 @@ export function registerMetaOntoOSCharts(ctx,{config,origin,bindings}){
  }));
  ctx.effect(()=>ctx.tools.register({
   name:'metaontoos_object_instances',
-  description:'查询当前账号可读对象的实际数据实例摘要：来源绑定、数据状态与可读实例总数。定义来自内核已发布 active 本体模型，实例由数据中心语义对象契约只读提供；文件/工作表行数证据暂不在该契约中，会明确显示为不可用而不是 0。未绑定或未发布不等于无数据；判断对象是否有数据前应先调用本工具。只返回摘要，不返回原始行。',
+  description:'查询当前账号可读对象的实际数据实例：来源绑定、数据状态、可读实例总数、最多 5 条样例值及来源资产/行号。定义来自内核已发布 active 本体模型，明细由数据中心语义对象契约只读提供；未绑定或未发布不等于无数据。判断对象是否有数据、需要列出设备/订单等发布态明细时优先调用本工具；若 object_query 返回 BOUND_SOURCE_UNAVAILABLE，也应改用本工具的样例与来源证据，不要判定为 0 行。',
   parameters:{type:'object',properties:{objectIds:{type:'array',items:{type:'string',pattern:'^[A-Za-z0-9_-]{1,160}$'},minItems:1,maxItems:20,uniqueItems:true}},required:['objectIds'],additionalProperties:false},
   timeoutMs:30000,
   output:{schema:{type:'object'},render:(_args,value)=>[{type:'text',text:JSON.stringify(value)}]},
@@ -168,7 +180,7 @@ export function registerMetaOntoOSCharts(ctx,{config,origin,bindings}){
    // Data center ownership: instances come from the read-only semantic object contract bound to the
    // kernel active model/version. The legacy PG preview is never called as a fallback.
    const readInstances=async objectId=>{
-    const query='?modelId='+encodeURIComponent(modelRef.modelId)+'&version='+encodeURIComponent(modelRef.version)+'&typeId='+encodeURIComponent(objectId)+'&page=1&pageSize=1';
+    const query='?modelId='+encodeURIComponent(modelRef.modelId)+'&version='+encodeURIComponent(modelRef.version)+'&typeId='+encodeURIComponent(objectId)+'&page=1&pageSize=3';
     try{
      const result=await fetch(config.origin+'/api/data/semantic/objects'+query,{method:'GET',headers,redirect:'error',signal:AbortSignal.any([signal,AbortSignal.timeout(20000)])});
      if(!result.ok||!result.headers.get('content-type')?.includes('application/json'))return {status:'unavailable',message:'数据中心语义对象契约请求被拒绝或暂不可用。',error:await semanticRejection(result,signal)};

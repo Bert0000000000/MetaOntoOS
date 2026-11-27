@@ -167,4 +167,21 @@ test('a semantic source pins a published model version, object type and projecte
  mounted.unmount();
 });
 
+test('a retired service is rebuilt from its frozen definition instead of mutating history',async()=>{
+ const retired=view({id:'33333333-3333-4333-8333-333333333333',name:'订单服务',status:'retired',revision:3,
+  definition:{...definition,maxRows:20,description:'旧契约'}});
+ const calls=[];
+ const service=baseService({
+  dataServices:async()=>({items:[retired]}),
+  createDataService:async input=>{calls.push(input);return view({...input,id:'44444444-4444-4444-8444-444444444444',revision:1});},
+ });
+ const mounted=driver.mount(driver.DataServiceCatalogPanel,{service});await mounted.flush();
+ clickLabel(mounted,'以旧定义重建数据服务 ');await mounted.flush();
+ assert.deepEqual(calls,[{name:'订单服务（恢复）',definition:retired.definition}]);
+ assert.match(dataText(mounted.tree),/已按旧契约创建恢复草稿：订单服务（恢复）（修订 1）/);
+ clickLabel(mounted,'查看数据服务 33333333…');await mounted.flush();
+ assert.match(dataText(mounted.tree),/服务已停用；历史契约与调用记录仍可读取。可按旧契约重建草稿并重新发布。/);
+ mounted.unmount();
+});
+
 function publishedView(){return view({status:'published',revision:2,publishedAt:'2026-11-05T09:00:00.000Z',definition:{...definition,maxRows:100}});}

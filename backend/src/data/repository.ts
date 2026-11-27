@@ -1055,6 +1055,7 @@ export class DataRepository implements Omit<DataService,'register'> {
       if(service.created_by!==this.principal&&consumerId!==this.principal)throw new DomainError('只有数据服务创建者可以代其他消费方调用。',403,'SERVICE_FORBIDDEN');
       const [existing]=records<DataServiceInvocationRow>(await tx.execute(sql`select ${sql.raw(dataServiceInvocationColumns)} from metaontoos_data.data_service_invocations where workspace_id=${this.config.workspaceId} and service_id=${id}::uuid and consumer_id=${consumerId} and request_id=${input.requestId}`));
       if(existing)return {kind:'replay',row:existing};
+      if(service.status==='retired')throw new DomainError('数据服务已退役，不能调用。',410,'SERVICE_RETIRED');
       if(service.status!=='published')throw new DomainError('数据服务尚未发布，不能调用。',409,'SERVICE_NOT_PUBLISHED');
       const [consumer]=records<DataServiceConsumerRow>(await tx.execute(sql`select service_id::text,consumer_id,label,status,quota_per_hour,created_by,created_at,approved_by,approved_at from metaontoos_data.data_service_consumers where workspace_id=${this.config.workspaceId} and service_id=${id}::uuid and consumer_id=${consumerId} for update`));
       if(!consumer||consumer.status!=='active')throw new DomainError('消费方尚未获准调用此数据服务。',403,'CONSUMER_NOT_APPROVED');
@@ -1177,9 +1178,19 @@ export class DataRepository implements Omit<DataService,'register'> {
             return column;
           });
           // Definition filters are already compiled into `compiled.filters`; only invocation filters
-          // are added here, so a base filter is never applied twice.
+          // are added here, so a base filter is never applied twice. Invocation filters use contract
+          // output ids (dimension/measure/time), which are translated back to the declared source columns.
+          const sourceColumnId=(id:string)=>{
+            const dimension=compiled.dimensions.find(item=>item.id===id);
+            if(dimension)return dimension.column.id;
+            const measure=compiled.measures.find(item=>item.id===id);
+            if(measure?.column)return measure.column.id;
+            if(id==='time'&&compiled.grain)return compiled.grain.column.id;
+            return id;
+          };
+          const translatedFilters=invocationFilters.map(filter=>({...filter,columnId:sourceColumnId(filter.columnId)}));
           const groupBy=serviceDefinition.columns.filter(id=>compiled.dimensions.some(dimension=>dimension.id===id)||(id==='time'&&compiled.grain));
-          const resolved=resolveMetricQuery(compiled,{...(invocationFilters.length?{filters:invocationFilters as never}:{}),...(groupBy.length?{groupBy}:{}),limit});
+          const resolved=resolveMetricQuery(compiled,{...(translatedFilters.length?{filters:translatedFilters as never}:{}),...(groupBy.length?{groupBy}:{}),limit});
           const result=executeMetricQuery(compiled,resolved,revision);
           return {columns:selected,rows:result.rows.map((row,index)=>({row:index+1,values:serviceDefinition.columns.map(id=>row.dimensions[id]??row.measures[id]??'')})),rowCount:result.rows.length,total:result.rows.length};
         }};

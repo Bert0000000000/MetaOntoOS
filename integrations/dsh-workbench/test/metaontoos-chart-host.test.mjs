@@ -8,8 +8,8 @@ const workspaceId='local-ontology',modelVersion='22',modelDigest='a'.repeat(64);
 const modelRecord=snapshot=>({definition:{modelId:workspaceId,version:modelVersion,objectTypes:[],relationTypes:[],sections:{source:snapshot.model,snapshot:{revision:snapshot.revision,updatedAt:'2026-11-06T00:00:00.000Z'}}},revision:snapshot.revision,status:'published',digest:modelDigest});
 const modelDirectory=revision=>({engine:'neo4j',dataRevision:'3',authorizationRevision:'2',items:[{modelId:workspaceId,version:modelVersion,digest:modelDigest,revision,status:'published',active:true}],pagination:{page:1,pageSize:50,total:1,totalPages:1}});
 /** One valid `GET /api/data/semantic/objects` page for the active fixture model. */
-function semanticPage({total=2,model={modelId:workspaceId,version:modelVersion,digest:modelDigest}}={}){
- return {items:[],model,dataRevision:'3',authorizationRevision:'2',pagination:{page:1,pageSize:1,total,totalPages:Math.max(1,total)}};
+function semanticPage({total=2,model={modelId:workspaceId,version:modelVersion,digest:modelDigest},items=[]}={}){
+ return {items,model,dataRevision:'3',authorizationRevision:'2',pagination:{page:1,pageSize:3,total,totalPages:Math.max(1,Math.ceil(total/3))}};
 }
 /** The kernel-backed tools read the active directory first and then the immutable published revision. */
 async function fixture(t,handler,{snapshot=model,kernelFailure=null,kernelHook=null,directory=null,semantic=null,semanticFailure=null}={}){
@@ -126,11 +126,12 @@ const instancesModel={schemaVersion:1,revision:6,source:'database',model:{workin
  bindings:[{id:'binding-file-1',objectId:'orders',name:'文件来源',sourceId:'file-1',sourceEntity:'订单',sourceKey:'订单号',mappings:[{propertyId:'p1',sourceField:'订单号'}],assetRef:{provider:'local-file',taskId:'t1',fileId:'f1',sha256:'a'.repeat(64),sheet:'订单'}}],
 },sources:[{id:'file-1',name:'文件：orders.xlsx',mode:'file',status:'available',entities:[{id:'订单',name:'订单',fields:['订单号'],records:[]}]}]}};
 test('object instance tool reads the data center semantic object contract for the active model version',async t=>{
- let legacy=0;const f=await fixture(t,(req,res)=>{if(req.method==='POST')legacy++;res.writeHead(404);res.end();},{snapshot:instancesModel,semantic:semanticPage({total:2})});
+ let legacy=0;const page=semanticPage({total:2,items:[{objectId:'row-1',revision:1,typeId:'orders',values:{p1:'A'},source:{kind:'file-asset',assetId:'a'.repeat(64),datasetId:'d'.repeat(64),row:2,batchId:'b'.repeat(32)}}]});
+ const f=await fixture(t,(req,res)=>{if(req.method==='POST')legacy++;res.writeHead(404);res.end();},{snapshot:instancesModel,semantic:page});
  await f.bindings.bind(f.agent.id,'session=account-a');
  const result=await f.tools.get('metaontoos_object_instances').execute({objectIds:['orders']},f.exec());
  assert.equal(legacy,0,'legacy PG preview must never be called');
- assert.deepEqual(f.semanticRequests(),['/api/data/semantic/objects?modelId='+workspaceId+'&version='+modelVersion+'&typeId=orders&page=1&pageSize=1']);
+ assert.deepEqual(f.semanticRequests(),['/api/data/semantic/objects?modelId='+workspaceId+'&version='+modelVersion+'&typeId=orders&page=1&pageSize=3']);
  assert.equal(result.revision,6);
  assert.deepEqual(result.modelRef,{modelId:workspaceId,version:modelVersion,digest:modelDigest});
  assert.deepEqual(result.provenance,{definition:'ontology-kernel:active-published-model',instances:'data-center:semantic-object-contract'});
@@ -138,8 +139,10 @@ test('object instance tool reads the data center semantic object contract for th
  assert.equal(object.objectId,'orders');assert.equal(object.name,'订单');assert.equal(object.key,'order');
  assert.equal(object.status,'available');assert.match(object.message,/数据中心语义对象契约/);
  assert.equal(object.bindings[0].sourceMode,'file');
- assert.equal(object.data.totalRows,2);assert.equal(object.data.mode,'semantic-object');assert.equal(object.data.filesAvailable,false);assert.deepEqual(object.data.files,[]);
- assert.deepEqual(object.data.instances,{model:{modelId:workspaceId,version:modelVersion,digest:modelDigest},total:2,page:1,pageSize:1,totalPages:2,dataRevision:'3',authorizationRevision:'2'});
+ assert.equal(object.data.totalRows,2);assert.equal(object.data.mode,'semantic-object');assert.equal(object.data.filesAvailable,true);
+ assert.deepEqual(object.data.files,[{assetId:'a'.repeat(64),datasetId:'d'.repeat(64),row:2,batchId:'b'.repeat(32)}]);
+ assert.deepEqual(object.data.samples,[{objectId:'row-1',revision:1,typeId:'orders',values:{p1:'A'},source:{kind:'file-asset',assetId:'a'.repeat(64),datasetId:'d'.repeat(64),row:2,inputDigest:undefined,mappingRunId:undefined,batchId:'b'.repeat(32)}}]);
+ assert.deepEqual(object.data.instances,{model:{modelId:workspaceId,version:modelVersion,digest:modelDigest},total:2,page:1,pageSize:3,totalPages:1,dataRevision:'3',authorizationRevision:'2',items:[{objectId:'row-1',revision:1,typeId:'orders',values:{p1:'A'},source:{kind:'file-asset',assetId:'a'.repeat(64),datasetId:'d'.repeat(64),row:2,inputDigest:undefined,mappingRunId:undefined,batchId:'b'.repeat(32)}}]});
  assert.equal(JSON.stringify(result).includes('modeling/preview'),false);
 });
 test('empty semantic page is affirmative and every requested object is read independently',async t=>{
