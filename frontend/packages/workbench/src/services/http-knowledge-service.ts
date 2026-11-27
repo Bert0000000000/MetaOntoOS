@@ -5,10 +5,12 @@ const text=(v:unknown,max=2000):v is string=>typeof v==='string'&&v.length<=max&
 const id=(v:unknown):v is string=>text(v,300)&&v.length>0&&v.trim()===v;
 const count=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
 const digest=(v:unknown):v is string=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
-const kind=(v:unknown):v is 'file'|'http'|'manual'=>v==='file'||v==='http'||v==='manual';
+const kind=(v:unknown):v is 'file'|'http'|'manual'|'dataset'|'asset'=>v==='file'||v==='http'||v==='manual'||v==='dataset'||v==='asset';
+const nullableId=(v:unknown):v is string|null=>v===null||typeof v==='string'&&v.length>0&&v.length<=300&&!/[\u0000-\u001f\u007f]/.test(v);
+const nullableDigest=(v:unknown):v is string|null=>v===null||digest(v);
 
 function document(v:unknown):KnowledgeDocument|null{
- if(!record(v)||!id(v.id)||!text(v.title,300)||!kind(v.sourceKind)||!text(v.sourceRef,500)||v.contentHash!==null&&!digest(v.contentHash)||!count(v.chunkCount)||typeof v.createdAt!=='string'||!Number.isFinite(Date.parse(v.createdAt)))return null;
+ if(!record(v)||!id(v.id)||!text(v.title,300)||!kind(v.sourceKind)||!text(v.sourceRef,500)||!nullableId(v.sourceId)||!nullableDigest(v.sourceDigest)||v.contentHash!==null&&!digest(v.contentHash)||!count(v.chunkCount)||typeof v.createdAt!=='string'||!Number.isFinite(Date.parse(v.createdAt)))return null;
  return v as unknown as KnowledgeDocument;
 }
 function hit(v:unknown):KnowledgeHit|null{
@@ -54,7 +56,7 @@ export function createHttpKnowledgeService(options:{fetch?:typeof globalThis.fet
    return page(await request('/documents'+(params.size?'?'+params.toString():''),'GET',undefined,signal));
   },
   async ingest(input,signal){
-   const value=await request('/documents','POST',{title:input.title,content:input.content,sourceKind:input.sourceKind??'manual',...(input.sourceRef===undefined?{}:{sourceRef:input.sourceRef})},signal);
+   const value=await request('/documents','POST',{title:input.title,content:input.content,source:{kind:input.source.kind,id:input.source.id}},signal);
    if(!record(value)||typeof value.reused!=='boolean'||!document(value.document))throw Error('知识库返回的入库结果无效。');
    return {document:document(value.document)!,reused:value.reused};
   },

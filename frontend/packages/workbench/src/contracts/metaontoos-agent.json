@@ -66,6 +66,7 @@
       "team_task_update",
       "metaontoos_propose_action",
       "metaontoos_get_proposal"
-    ]
+    ],
+    "ontology": null
   }
 }

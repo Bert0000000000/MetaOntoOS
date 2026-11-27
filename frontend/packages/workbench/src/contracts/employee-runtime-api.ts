@@ -1,4 +1,4 @@
-import type {EmployeeConfig} from './employee-config.ts';
+import type {EmployeeConfig,EmployeeOntologyBinding} from './employee-config.ts';
 
 /** Bounded directory returned to a personal dsh runtime. */
 export const AI_RUNTIME_EMPLOYEE_LIMIT=100;
@@ -12,6 +12,8 @@ export interface AiRuntimeEmployeeSummary{
  description:string;
  publishedVersion:number;
  publishedAt:string;
+ /** The ontology revision fixed at publication; it does not follow the active pointer. */
+ ontology:EmployeeOntologyBinding|null;
 }
 
 /** Active published employees available for team composition. */
@@ -24,4 +26,5 @@ export interface AiRuntimeEmployeeVersion{
  name:string;
  config:EmployeeConfig;
  publishedAt:string;
+ ontology:EmployeeOntologyBinding|null;
 }
