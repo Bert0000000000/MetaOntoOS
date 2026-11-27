@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHttpApplicationService} from '../src/services/http-application-service.ts';
-import {selection,request,view,proposalId,succeededView} from './application-fixtures.mjs';
+import {selection,request,view,proposalId,succeededView,compensatedView,appId,appDraft,appSummary,publishedApp,retiredApp} from './application-fixtures.mjs';
 const response=v=>new Response(JSON.stringify(v),{headers:{'Content-Type':'application/json'}});
 test('application sends exact same-origin bounded requests without caller identity',async()=>{
  let actual;const service=createHttpApplicationService({fetch:async(url,init)=>{actual={url,init};return response(view);}});
@@ -22,6 +22,34 @@ test('proposal, decision, selection and list responses must match their exact re
  await assert.rejects(createHttpApplicationService({fetch:async()=>response(view)}).confirm(proposalId,{digest:view.proposal.digest,revision:0,idempotencyKey:'confirm'}));
  await assert.rejects(createHttpApplicationService({fetch:async()=>response({status:'executable',code:'OK',humanConfirmationRequired:true,selection:{...selection,version:'2.0'}})}).capability(selection));
  await assert.rejects(createHttpApplicationService({fetch:async()=>response({request:{limit:20},items:[],nextCursor:null})}).list({limit:1}));
+});
+test('authoring calls keep exact same-origin bodies and validate revisioned app responses',async()=>{
+ const current={id:appId,...appDraft,status:'draft',revision:0,createdAt:'2026-10-20T00:00:00Z',updatedAt:'2026-10-20T00:00:00Z',createdBy:{accountId:'account',principalId:'human'},publishedAt:null,publishedBy:null,publishedDefinition:null,provider:null,retiredAt:null,retiredBy:null};
+ let actual;const service=createHttpApplicationService({fetch:async(url,init)=>{actual={url,init};return response({app:current});}});
+ assert.deepEqual(await service.appSave({app:appDraft}),{app:current});
+ assert.equal(actual.url,'/metaontoos-platform/application-api/apps/save');assert.deepEqual(JSON.parse(actual.init.body),{app:appDraft});
+ assert.deepEqual(await service.appGet(appId),{app:current});
+ assert.equal(actual.url,`/metaontoos-platform/application-api/apps/${appId}`);assert.equal(actual.init.method,'GET');assert.equal(actual.init.body,undefined);
+ const updated={...current,revision:1};const list=createHttpApplicationService({fetch:async(url,init)=>{actual={url,init};return response({request:{limit:20},items:[appSummary],nextCursor:null});}});
+ assert.equal((await list.appsList({limit:20})).items[0].id,appId);
+ assert.equal(actual.url,'/metaontoos-platform/application-api/apps/list');assert.deepEqual(JSON.parse(actual.init.body),{limit:20});
+ const publishing=createHttpApplicationService({fetch:async(url,init)=>{actual={url,init};return response({app:publishedApp});}});
+ assert.equal((await publishing.appPublish(appId,{revision:0})).app.status,'published');
+ assert.equal(actual.url,`/metaontoos-platform/application-api/apps/${appId}/publish`);assert.deepEqual(JSON.parse(actual.init.body),{revision:0});
+ const retiring=createHttpApplicationService({fetch:async(url,init)=>{actual={url,init};return response({app:retiredApp});}});
+ assert.equal((await retiring.appRetire(appId,{revision:1})).app.status,'retired');
+ assert.equal(actual.url,`/metaontoos-platform/application-api/apps/${appId}/retire`);assert.deepEqual(JSON.parse(actual.init.body),{revision:1});
+ await assert.rejects(createHttpApplicationService({fetch:async()=>response({app:{...current,id:'99999999-9999-4999-8999-999999999999'}})}).appGet(appId),e=>e.code==='INVALID_APPLICATION_RESPONSE');
+ await assert.rejects(createHttpApplicationService({fetch:async()=>response({app:{...updated,revision:5}})}).appSave({id:appId,revision:0,app:appDraft}),e=>e.code==='INVALID_APPLICATION_RESPONSE');
+});
+test('compensation is explicit, validated and unknown failures keep one recovery code',async()=>{
+ const current=compensatedView(),decision={digest:current.proposal.digest,revision:2,idempotencyKey:'compensate-one'};
+ let actual;const service=createHttpApplicationService({fetch:async(url,init)=>{actual={url,init};return response(current);}});
+ assert.deepEqual(await service.compensate(proposalId,decision),current);
+ assert.equal(actual.url,`/metaontoos-platform/application-api/proposals/${proposalId}/compensate`);assert.deepEqual(JSON.parse(actual.init.body),decision);
+ await assert.rejects(createHttpApplicationService({fetch:async()=>{throw new TypeError('secret network details');}}).compensate(proposalId,decision),e=>e.code==='APPLICATION_COMPENSATION_UNKNOWN'&&!e.message.includes('secret'));
+ await assert.rejects(createHttpApplicationService({fetch:async()=>response(succeededView())}).compensate(proposalId,decision),e=>e.code==='APPLICATION_COMPENSATION_UNKNOWN');
+ await assert.rejects(createHttpApplicationService({fetch:async()=>response(current)}).compensate(proposalId,{...decision,values:[]}),e=>e.message==='INVALID_APPLICATION_CONTRACT');
 });
 test('late response body is cancelled after service disposal or signal abort',async()=>{
  let release;const stream=new ReadableStream({start(c){release=()=>{c.enqueue(new TextEncoder().encode(JSON.stringify(view)));c.close();};}});

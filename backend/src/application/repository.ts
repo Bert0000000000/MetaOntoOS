@@ -8,14 +8,15 @@ import {assertPersistedCurrentSession} from '../identity/current-session.ts';
 import {normalizeSharedState} from '../shared/domain.ts';
 import type {SharedState} from '../../../frontend/packages/workbench/src/contracts/shared.ts';
 import type {OntologySnapshot} from '../../../frontend/packages/workbench/src/contracts/ontology.ts';
-import {APPLICATION_LIMITS,validateApplicationRequest,type ApplicationProposal,type ApplicationAudit,type ApplicationView,type ProposalInput,type ProposalTarget,type ProposalDecision,type ApplicationCapability,type ApplicationEligibility,type ApplicationList} from '../../../frontend/packages/workbench/src/contracts/application.mjs';
+import type {PlatformValue} from '../../../frontend/packages/workbench/src/contracts/object-state.ts';
+import {APPLICATION_LIMITS,validateApplicationRequest,type ApplicationProposal,type ApplicationAudit,type ApplicationView,type ProposalInput,type ProposalTarget,type ProposalDecision,type ApplicationCapability,type ApplicationEligibility,type ApplicationList,type ApplicationApp,type ApplicationAppSummary,type ApplicationAppList} from '../../../frontend/packages/workbench/src/contracts/application.mjs';
 import * as schema from '../ontology/schema.ts';
 import type {OntologyTransaction as Tx} from '../ontology/repository.ts';
 import {openBoundObjectReader} from '../ontology/bound-data.ts';
 import {openObjectStateSession,type StatefulRow} from '../data/object-state.ts';
 import {lockWorkspaceAssets} from '../data/asset-lock.ts';
 import {compilePredicates,matchesPredicates,readExactDecimal,addDecimal,decimal,formatDecimal,OBJECT_QUERY_LIMITS} from '../ontology/object-query.ts';
-import {applicationAuthority,applicationReadAuthority} from './authority.ts';
+import {applicationAuthority,applicationAuthoringAuthority,applicationReadAuthority} from './authority.ts';
 import {resolveProvider,assignments,fingerprint,reject} from './provider.ts';
 import {createActiveModelReader,type ActiveModelReader} from '../ontology-kernel/model-reader.ts';
 import {DomainError} from '../ontology/domain.ts';
@@ -29,7 +30,7 @@ export class ApplicationRepository {
  constructor(private readonly config:RuntimeConfig,private readonly providedReader?:ActiveModelReader){this.client=postgres(config.databaseUrl,{max:4,onnotice:()=>{}});this.db=drizzle(this.client,{schema});}
  /** Built lazily so a legacy-only deployment does not open a kernel client/authority pool it never uses. */
  private modelReader():ActiveModelReader{return this.activeReader??=this.providedReader??createActiveModelReader(this.config);}
- private async transaction<T>(actor:ApplicationActor,run:(a:Admission)=>Promise<T>,capability=false):Promise<T>{
+ private async transaction<T>(actor:ApplicationActor,run:(a:Admission)=>Promise<T>,capability=false,authoring=false):Promise<T>{
   if(!actor?.identity?.sessionId||!this.config.auth||!['human','agent'].includes(actor.invocation))reject('UNAUTHORIZED',401);
   return this.db.transaction(async tx=>{
    await tx.execute(sql`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true),set_config('statement_timeout','15000',true)`);
@@ -37,7 +38,7 @@ export class ApplicationRepository {
    if(!shared)reject('AUTHORIZATION_UNAVAILABLE',503);
    const state=normalizeSharedState(shared!.state);
    const live=await assertPersistedCurrentSession(tx,state,this.config.workspaceId,actor.identity,{id:actor.identity.sessionId!});
-   if(capability)applicationReadAuthority(state,actor.identity.principalId,this.age(actor));else applicationAuthority(state,actor.identity.principalId,'0',this.age(actor));
+   if(capability)applicationReadAuthority(state,actor.identity.principalId,this.age(actor));else if(authoring)applicationAuthoringAuthority(state,actor.identity.principalId,this.age(actor),true);else applicationAuthority(state,actor.identity.principalId,'0',this.age(actor));
    const [workspace]=rows<{id:string}>(await tx.execute(sql`select id from metaontoos_ontology.workspaces where id=${this.config.workspaceId} for share`));
    if(!workspace)reject('APPLICATION_WORKSPACE_UNAVAILABLE',404);
    // Consumers read the kernel's active published model (D9). The frozen PostgreSQL snapshot stopped
@@ -95,17 +96,26 @@ export class ApplicationRepository {
  private async write(a:Admission,p:ApplicationProposal){await a.tx.execute(sql`update metaontoos_application.proposals set record=${JSON.stringify(p)}::jsonb where workspace_id=${this.config.workspaceId} and id=${p.id}::uuid`);}
  private async view(a:Admission,p:ApplicationProposal,currentEligibility=true):Promise<ApplicationView>{
   const audit=rows<{record:ApplicationAudit}>(await a.tx.execute(sql`select record from metaontoos_application.audit where workspace_id=${this.config.workspaceId} and proposal_id=${p.id}::uuid order by record->>'at',id limit 100`)).map(r=>r.record);
-  return bounded({proposal:p,audit,eligibility:currentEligibility?this.eligibility(a,p):{canConfirm:false,canExecute:false,code:'APPLICATION_REFRESH_REQUIRED',confirmGroupId:p.pins.policyId}});
+  return bounded({proposal:p,audit,eligibility:currentEligibility?this.eligibility(a,p):{canConfirm:false,canExecute:false,canCompensate:false,code:'APPLICATION_REFRESH_REQUIRED',confirmGroupId:p.pins.policyId}});
  }
  private eligibility(a:Admission,p:ApplicationProposal,stale=false):ApplicationEligibility {
   const confirmGroupId=a.state.policies.find(policy=>policy.id===p.pins.policyId)?.effective?.confirmGroupId??p.pins.policyId;
-  const denied=(code:string):ApplicationEligibility=>({canConfirm:false,canExecute:false,code,confirmGroupId});
+  const denied=(code:string):ApplicationEligibility=>({canConfirm:false,canExecute:false,canCompensate:false,code,confirmGroupId});
   if(stale)return denied('APPLICATION_REFRESH_REQUIRED');
   if(a.actor.invocation!=='human')return denied('APPLICATION_HUMAN_REQUIRED');
-  try{this.gate(a,p,true);this.unexpired(p);}catch(e){return denied(errorCode(e));}
-  if(p.status==='pending')return {canConfirm:true,canExecute:false,code:'HUMAN_CONFIRMATION_REQUIRED',confirmGroupId};
-  if(p.status==='confirmed'&&p.confirmation?.accountId===a.actor.identity.id)return {canConfirm:false,canExecute:true,code:'EXPLICIT_EXECUTION_REQUIRED',confirmGroupId};
-  return denied(p.status==='confirmed'?'APPLICATION_CONFIRMING_ACCOUNT_REQUIRED':'APPLICATION_TERMINAL');
+  try{this.gate(a,p,true);}catch(e){return denied(errorCode(e));}
+  if(p.status==='pending'){
+   try{this.unexpired(p);}catch(e){return denied(errorCode(e));}
+   return {canConfirm:true,canExecute:false,canCompensate:false,code:'HUMAN_CONFIRMATION_REQUIRED',confirmGroupId};
+  }
+  if(p.status==='confirmed'){
+   try{this.unexpired(p);}catch(e){return denied(errorCode(e));}
+   if(p.confirmation?.accountId===a.actor.identity.id)return {canConfirm:false,canExecute:true,canCompensate:false,code:'EXPLICIT_EXECUTION_REQUIRED',confirmGroupId};
+   return denied('APPLICATION_CONFIRMING_ACCOUNT_REQUIRED');
+  }
+  // Compensation is a durable reversal, not an execution: it remains possible after the proposal window closes.
+  if(p.status==='succeeded'&&p.confirmation?.accountId===a.actor.identity.id)return {canConfirm:false,canExecute:false,canCompensate:true,code:'EXPLICIT_COMPENSATION_REQUIRED',confirmGroupId};
+  return denied(p.status==='succeeded'?'APPLICATION_CONFIRMING_ACCOUNT_REQUIRED':'APPLICATION_TERMINAL');
  }
  private async receipt(a:Admission,key:string,fp:string){
   await a.tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${JSON.stringify(['application-key',this.config.workspaceId,a.actor.identity.id,key])},0))`);a.live();
@@ -140,12 +150,15 @@ export class ApplicationRepository {
   });
  }
  capability(actor:ApplicationActor,input:unknown):Promise<ApplicationCapability>{
-  const selection=validateApplicationRequest('capability',input);
+  const request=validateApplicationRequest('capability',input),selection={objectId:request.objectId,version:request.version,actionId:request.actionId,flowId:request.flowId};
   return this.transaction(actor,async a=>{
    try{
+    let app:ApplicationApp|undefined;
+    if(request.appId){app=await this.appRow(a,request.appId);this.assertPublishedApp(app,request);}
     let provider:ReturnType<typeof resolveProvider>|undefined;
     try{provider=resolveProvider(a.snapshot,selection);}catch(e){if(!(e instanceof DomainError)||e.code!=='APPLICATION_DEFINITION_ONLY')throw e;}
     if(provider)applicationAuthority(a.state,actor.identity.principalId,'0',this.age(actor));
+    if(provider&&app&&app.publishedDefinition!==provider.definition)reject('APPLICATION_APP_STALE',409);
     const source=await openBoundObjectReader(a.tx,{scope:a.scope,snapshot:a.snapshot,assertActive:a.active,assertDataRead:async()=>{a.live();applicationReadAuthority(a.state,actor.identity.principalId,this.age(actor));}},{objectId:selection.objectId,mode:'published',version:selection.version});
     if(!source.sources.length)return {selection,status:'definition-only',code:'APPLICATION_NO_BOUND_DATA',humanConfirmationRequired:true};
     const state=await openObjectStateSession(a.tx,{scope:a.scope,snapshot:a.snapshot},source);
@@ -161,7 +174,9 @@ export class ApplicationRepository {
   const request=validateApplicationRequest('create',input),fp=fingerprint(['create',actor.invocation,request]);
   return this.transaction(actor,async a=>{
    const previous=await this.receipt(a,request.idempotencyKey,fp);if(previous)return previous;
-   const scanned=await this.scan(a,request),policy=applicationAuthority(a.state,actor.identity.principalId,scanned.amount,this.age(actor));
+   const scanned=await this.scan(a,request);
+   if(request.appId){const app=await this.appRow(a,request.appId);this.assertPublishedApp(app,request);if(app.publishedDefinition!==scanned.definition)reject('APPLICATION_APP_STALE',409);}
+   const policy=applicationAuthority(a.state,actor.identity.principalId,scanned.amount,this.age(actor));
    const createdAt=new Date().toISOString(),expiresAt=new Date(Date.now()+policy.minutes*60000).toISOString();
    const p:ApplicationProposal={id:randomUUID(),status:'pending',revision:0,digest:'',request,proposer:{accountId:actor.identity.id,principalId:actor.identity.principalId,invocation:actor.invocation},createdAt,expiresAt,amount:scanned.amount,targets:scanned.targets,
     pins:{definition:scanned.definition,sources:scanned.sources,provider:scanned.provider,policy:policy.policy,policyId:policy.policyId,policyVersion:policy.policyVersion},confirmation:null,result:null};
@@ -182,6 +197,80 @@ export class ApplicationRepository {
    const items=records.slice(0,request.limit).map(({record:p})=>({id:p.id,status:p.status,revision:p.revision,selection:{objectId:p.request.objectId,version:p.request.version,actionId:p.request.actionId,flowId:p.request.flowId},createdAt:p.createdAt,expiresAt:p.expiresAt,amount:p.amount,targetCount:p.targets.length}));
    return {request,items,nextCursor:records.length>request.limit?items.at(-1)!.id:null};
   });
+ }
+ private async appRow(a:Admission,id:string){
+  if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(id))reject('APPLICATION_APP_NOT_FOUND',404);
+  const [row]=rows<{record:ApplicationApp}>(await a.tx.execute(sql`select record from metaontoos_application.apps where workspace_id=${this.config.workspaceId} and id=${id}::uuid`));
+  if(!row)reject('APPLICATION_APP_NOT_FOUND',404);a.live();return row!.record;
+ }
+ private async appLocked(a:Admission,id:string){
+  if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(id))reject('APPLICATION_APP_NOT_FOUND',404);
+  const [row]=rows<{record:ApplicationApp}>(await a.tx.execute(sql`select record from metaontoos_application.apps where workspace_id=${this.config.workspaceId} and id=${id}::uuid for update`));
+  if(!row)reject('APPLICATION_APP_NOT_FOUND',404);a.live();return row!.record;
+ }
+ private assertPublishedApp(app:ApplicationApp,request:{objectId:string;version:string;actionId:string;flowId:string}){
+  if(app.status==='retired')reject('APPLICATION_APP_RETIRED',422);
+  if(app.status!=='published')reject('APPLICATION_APP_NOT_PUBLISHED',422);
+  if(app.objectId!==request.objectId||app.objectVersion!==request.version||app.actionId!==request.actionId||app.flowId!==request.flowId)reject('APPLICATION_APP_SELECTION_MISMATCH',422);
+ }
+ private async writeApp(a:Admission,app:ApplicationApp){await a.tx.execute(sql`insert into metaontoos_application.apps(workspace_id,id,record) values(${this.config.workspaceId},${app.id}::uuid,${JSON.stringify(app)}::jsonb) on conflict(workspace_id,id) do update set record=excluded.record`);a.live();}
+ private summary(app:ApplicationApp):ApplicationAppSummary{return {id:app.id,name:app.name,status:app.status,revision:app.revision,modelId:app.modelId,modelVersion:app.modelVersion,objectId:app.objectId,objectVersion:app.objectVersion,actionId:app.actionId,flowId:app.flowId,updatedAt:app.updatedAt};}
+ appsList(actor:ApplicationActor,input:unknown):Promise<ApplicationAppList>{
+  const request=validateApplicationRequest('apps-list',input);
+  return this.transaction(actor,async a=>{
+   const records=rows<{record:ApplicationApp}>(await a.tx.execute(sql`select record from metaontoos_application.apps where workspace_id=${this.config.workspaceId} and id > ${request.after??'00000000-0000-0000-0000-000000000000'}::uuid order by id limit ${request.limit+1}`));
+   const items=records.slice(0,request.limit).map(({record})=>this.summary(record));
+   return {request,items,nextCursor:records.length>request.limit?items.at(-1)!.id:null};
+  },true);
+ }
+ appRead(actor:ApplicationActor,id:string){return this.transaction(actor,async a=>({app:await this.appRow(a,id)}),true);}
+ appSave(actor:ApplicationActor,input:unknown){
+  this.human(actor);const request=validateApplicationRequest('app-save',input);
+  return this.transaction(actor,async a=>{
+   const now=new Date().toISOString(),who={accountId:actor.identity.id,principalId:actor.identity.principalId};
+   let app:ApplicationApp;
+   if(request.id){
+    app=await this.appLocked(a,request.id);
+    if(app.status!=='draft')reject('APPLICATION_APP_NOT_EDITABLE',409);
+    if(app.revision!==request.revision)reject('APPLICATION_APP_STALE',409);
+    app={...app,...structuredClone(request.app),revision:app.revision+1,updatedAt:now};
+   }else app={id:randomUUID(),...structuredClone(request.app),status:'draft',revision:0,createdAt:now,updatedAt:now,createdBy:who,publishedAt:null,publishedBy:null,publishedDefinition:null,provider:null,retiredAt:null,retiredBy:null};
+   bounded(app);await this.writeApp(a,app);return {app};
+  },false,true);
+ }
+ appPublish(actor:ApplicationActor,id:string,input:unknown){
+  this.human(actor);const request=validateApplicationRequest('app-publish',input);
+  return this.transaction(actor,async a=>{
+   const app=await this.appLocked(a,id);
+   if(app.status!=='draft')reject('APPLICATION_APP_NOT_EDITABLE',409);
+   if(app.revision!==request.revision)reject('APPLICATION_APP_STALE',409);
+   let active;
+   try{active=await this.modelReader().readActiveWorkbenchModel(actor.identity,app.modelId);}
+   catch(e){if(e instanceof DomainError&&e.status!==401&&e.status!==403)reject('APPLICATION_APP_MODEL_REFERENCE_INVALID',422);throw e;}
+   if(active.modelRef.version!==app.modelVersion)reject('APPLICATION_APP_MODEL_STALE',422);
+   const snapshot:OntologySnapshot={schemaVersion:1,revision:active.revision,source:'database',updatedAt:active.updatedAt??new Date().toISOString(),model:active.model};
+   let resolved;
+   try{resolved=resolveProvider(snapshot,{objectId:app.objectId,version:app.objectVersion,actionId:app.actionId,flowId:app.flowId});}
+   catch(e){if(e instanceof DomainError&&e.status!==422&&e.status!==403&&e.status!==401)throw new DomainError(e.message,422,e.code);throw e;}
+   for(const form of app.forms)for(const field of form.fields){
+    const property=resolved.object.properties.find(p=>p.id===field.propertyId);
+    if(!property||property.origin!=='platform'||property.type==='reference')reject('APPLICATION_APP_FORM_INVALID',422);
+   }
+   const now=new Date().toISOString();
+   app.status='published';app.revision++;app.updatedAt=now;app.publishedAt=now;app.publishedBy={accountId:actor.identity.id,principalId:actor.identity.principalId};app.publishedDefinition=resolved.definition;app.provider=resolved.provider;
+   bounded(app);await this.writeApp(a,app);return {app};
+  },false,true);
+ }
+ appRetire(actor:ApplicationActor,id:string,input:unknown){
+  this.human(actor);const request=validateApplicationRequest('app-retire',input);
+  return this.transaction(actor,async a=>{
+   const app=await this.appLocked(a,id);
+   if(app.status!=='published')reject('APPLICATION_APP_NOT_PUBLISHED',409);
+   if(app.revision!==request.revision)reject('APPLICATION_APP_STALE',409);
+   const now=new Date().toISOString();
+   app.status='retired';app.revision++;app.updatedAt=now;app.retiredAt=now;app.retiredBy={accountId:actor.identity.id,principalId:actor.identity.principalId};
+   bounded(app);await this.writeApp(a,app);return {app};
+  },false,true);
  }
  private human(actor:ApplicationActor){if(actor.invocation!=='human')reject('APPLICATION_HUMAN_REQUIRED',403);}
  private unexpired(p:ApplicationProposal){if(Date.parse(p.expiresAt)<=Date.now())reject('APPLICATION_PROPOSAL_EXPIRED');if(p.confirmation&&Date.parse(p.confirmation.expiresAt)<=Date.now())reject('APPLICATION_CONFIRMATION_EXPIRED');}
@@ -242,6 +331,43 @@ export class ApplicationRepository {
    if(e instanceof DomainError){await this.recordRejectedExecution(actor,id,request,fp,e.code);throw e;}
    // A disconnect at COMMIT has no safe local outcome. Same-key receipt/read reconciliation only.
    throw new DomainError('执行结果尚未确认；请读取提案并使用相同幂等键核对，不能换键重试。',503,'APPLICATION_COMMIT_UNKNOWN');
+  }
+ }
+ async compensate(actor:ApplicationActor,id:string,input:unknown):Promise<ApplicationView>{
+  this.human(actor);const request=validateApplicationRequest('compensate',input),fp=fingerprint(['compensate',id,request]);
+  try{return await this.transaction(actor,async a=>{
+   const previous=await this.receipt(a,request.idempotencyKey,fp);if(previous){this.gate(a,previous.proposal,true);return previous;}
+   const p=await this.locked(a,id);
+   if(p.status!=='succeeded')reject('APPLICATION_NOT_COMPENSABLE',409);
+   if(p.digest!==request.digest||p.revision!==request.revision)reject('APPLICATION_PROPOSAL_STALE',409);
+   if(p.confirmation?.accountId!==actor.identity.id)reject('APPLICATION_CONFIRMING_ACCOUNT_REQUIRED',403);
+   this.gate(a,p,true);
+   const provider=resolveProvider(a.snapshot,p.request);
+   if(provider.definition!==p.pins.definition||provider.provider!==p.pins.provider)reject('APPLICATION_DEFINITION_STALE',409);
+   const source=await openBoundObjectReader(a.tx,{scope:a.scope,snapshot:a.snapshot,assertActive:a.active,assertDataRead:async()=>{a.live();applicationReadAuthority(a.state,actor.identity.principalId,this.age(actor));}},{objectId:p.request.objectId,mode:'published',version:p.request.version});
+   if(fingerprint(source.sources)!==p.pins.sources)reject('APPLICATION_SOURCES_STALE',409);
+   const assertWrite=async()=>{a.live();this.gate(a,p,true);};
+   const session=await openObjectStateSession(a.tx,{scope:a.scope,snapshot:a.snapshot},source,{mode:'write',assertWrite});
+   if(!session)throw new DomainError('缺少可用的对象身份规则。',422,'APPLICATION_IDENTITY_UNAVAILABLE');
+   // A complete canonical scan is required before compareAndSet; it also proves the executed rows still exist.
+   const population=new Map<string,StatefulRow>();
+   await session.reader.scan({maxRows:OBJECT_QUERY_LIMITS.maxRows},async batch=>{for(const row of batch as StatefulRow[])population.set(row.state.businessIdentityKey,row);});
+   const updates=p.targets.map(target=>{
+    const applied=p.result!.changes.find(change=>change.businessIdentityKey===target.businessIdentityKey),row=population.get(target.businessIdentityKey);
+    if(!applied||!row||row.state.revision!==applied.revision)reject('APPLICATION_COMPENSATION_CONFLICT',409);
+    for(const key of Object.keys(target.after))if((row!.values[key]??null)!==(target.after[key]??null))reject('APPLICATION_COMPENSATION_CONFLICT',409);
+    return {businessIdentityKey:target.businessIdentityKey,expectedRevision:applied!.revision,values:Object.fromEntries(Object.keys(target.after).map(key=>[key,target.before[key]??null])) as Record<string,PlatformValue>};
+   });
+   const executionId=randomUUID(),now=new Date().toISOString();
+   const reverted=await session.compareAndSet({executionId,assertWrite},updates);
+   p.status='compensated';p.revision++;
+   p.compensation={executionId,finishedAt:now,at:now,accountId:actor.identity.id,principalId:actor.identity.principalId,reverted};
+   await this.write(a,p);await this.audit(a,p,'compensated');a.live();
+   return this.saveReceipt(a,request.idempotencyKey,fp,await this.view(a,p));
+  });}catch(e){
+   if(e instanceof DomainError)throw e;
+   // The reversal is idempotent and fully inside one transaction; a lost COMMIT is reconciled by reading the same key.
+   throw new DomainError('补偿结果尚未确认；请读取提案核对，不能换键重试。',503,'APPLICATION_COMPENSATION_UNKNOWN');
   }
  }
  close(){const reader=this.activeReader?.close?.();return Promise.all([this.client.end(),...(reader===undefined?[]:[reader])]).then(()=>undefined);}

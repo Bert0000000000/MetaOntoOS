@@ -22,7 +22,9 @@ test('application API current account confirmation, exact state writes and durab
  assert.equal(process.env.METAONTOOS_ACCEPTANCE_MUTATIONS,'true');
  const provider=await providerFixture(),bootstrapToken=randomUUID(),password='Application-Fixture-729!';
  const config={...await readConfig(),legacyModeling:{mode:'writable' as const},workspaceId:'app-'+randomUUID(),webOrigin:'http://127.0.0.1:3103',auth:{url:provider.url,anonKey:'fixture-anon-key',serviceRoleKey:'fixture-service-key',bootstrapEmail:'admin@example.test',bootstrapTokenHash:createHash('sha256').update(bootstrapToken).digest('hex')}};
- const admin=postgres(JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8')).databaseUrl,{max:3,onnotice:()=>{}});
+ // A scratch database can be selected without ever touching the fixed local instance configuration.
+ const migrationAdmin=process.env.METAONTOOS_TEST_ADMIN_URL??JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8')).databaseUrl;
+ const admin=postgres(migrationAdmin,{max:3,onnotice:()=>{}});
  const modelReader=publishableModelReader(config.workspaceId);
  let app=await createApp(config,{applicationModelReader:modelReader});const repo=new OntologyRepository(config);
  let cookie='';let ingress='human';
@@ -226,7 +228,7 @@ test('application API current account confirmation, exact state writes and durab
    try{
     for(const table of ['audit','receipts'])await assert.rejects(restricted.begin(async tx=>{await tx`select set_config('metaontoos.workspace_id',${config.workspaceId},true),set_config('metaontoos.operator_id',${config.operatorId},true)`;await tx`delete from ${tx('metaontoos_application.'+table)} where workspace_id=${config.workspaceId}`;}),(e:any)=>e.code==='42501');
     await restricted.begin(async tx=>{await tx`select set_config('metaontoos.workspace_id',${'foreign-'+randomUUID()},true),set_config('metaontoos.operator_id',${config.operatorId},true)`;assert.equal((await tx`select * from metaontoos_application.proposals where id=${p.id}`).length,0);});
-    const flags=await admin`select relname,relrowsecurity,relforcerowsecurity from pg_class where relnamespace='metaontoos_application'::regnamespace and relkind='r'`;assert.equal(flags.length,3);assert.ok(flags.every(f=>f.relrowsecurity&&f.relforcerowsecurity));
+    const flags=await admin`select relname,relrowsecurity,relforcerowsecurity from pg_class where relnamespace='metaontoos_application'::regnamespace and relkind='r'`;assert.equal(flags.length,4);assert.ok(flags.every(f=>f.relrowsecurity&&f.relforcerowsecurity));
    }finally{await restricted.end();}
   });
   await t.test('production broker and browser host enforce channel with the same valid cookie',async()=>{
@@ -301,6 +303,65 @@ test('application API current account confirmation, exact state writes and durab
    assert.deepEqual(await ok(execute(p,key)),read);
    assert.equal((await execute(p)).statusCode,409);
   });
+  await t.test('application authoring validates published ontology references and gates execution on the published app',async()=>{
+   const draft=(overrides:Record<string,unknown>={})=>({name:'订单复核应用',description:'订单复核流程',modelId:config.workspaceId,modelVersion:'1.0',objectId:'orders',objectVersion:'1.0',actionId:'review-action',flowId:'flow',forms:[{id:'form-1',name:'复核表单',fields:[{propertyId:'review',label:'复核',required:true}]}],tasks:[{id:'task-1',name:'复核任务',formId:'form-1'}],...overrides});
+   const saveDraft=async(overrides:Record<string,unknown>={})=>(await ok(call('POST','/api/application/apps/save',{app:draft(overrides)}))).app;
+   const app0=await saveDraft();
+   assert.equal(app0.status,'draft');assert.equal(app0.revision,0);
+   const listed=await ok(call('POST','/api/application/apps/list',{limit:10}));
+   assert.ok(listed.items.some((item:any)=>item.id===app0.id));
+   assert.equal((await ok(call('GET',`/api/application/apps/${app0.id}`))).app.id,app0.id);
+   assert.equal((await call('POST','/api/application/apps/save',{id:app0.id,revision:3,app:draft()})).statusCode,409);
+   assert.equal((await call('POST',`/api/application/apps/${app0.id}/retire`,{revision:0})).statusCode,409);
+   const draftCreate=await call('POST','/api/application/proposals',{...input(),appId:app0.id});
+   assert.equal(draftCreate.statusCode,422);assert.equal(draftCreate.json().code,'APPLICATION_APP_NOT_PUBLISHED');
+   const draftCapability=await ok(call('POST','/api/application/capability',{objectId:'orders',version:'1.0',actionId:'review-action',flowId:'flow',appId:app0.id}));
+   assert.equal(draftCapability.status,'unavailable');assert.equal(draftCapability.code,'APPLICATION_APP_NOT_PUBLISHED');
+   modelReader.publish(stored,'1.0');
+   const invalid=[{objectId:'missing-object'},{objectVersion:'9.9'},{actionId:'missing-action'},{modelVersion:'9.9'},{forms:[{id:'form-1',name:'复核表单',fields:[{propertyId:'missing-property',label:'缺失',required:true}]}]}];
+   const codes=['APPLICATION_WITHDRAWN','APPLICATION_VERSION_STALE','APPLICATION_DEFINITION_ONLY','APPLICATION_APP_MODEL_STALE','APPLICATION_APP_FORM_INVALID'];
+   for(let i=0;i<invalid.length;i++){const bad=await saveDraft(invalid[i]!);const response=await call('POST',`/api/application/apps/${bad.id}/publish`,{revision:0});assert.equal(response.statusCode,422,codes[i]);assert.equal(response.json().code,codes[i]);}
+   const published=(await ok(call('POST',`/api/application/apps/${app0.id}/publish`,{revision:0}))).app;
+   assert.equal(published.status,'published');assert.equal(published.revision,1);assert.equal(published.provider,'platform-property-update@1');assert.equal(typeof published.publishedDefinition,'string');
+   assert.equal((await call('POST',`/api/application/apps/${app0.id}/publish`,{revision:1})).statusCode,409);
+   const capability=await ok(call('POST','/api/application/capability',{objectId:'orders',version:'1.0',actionId:'review-action',flowId:'flow',appId:app0.id}));
+   assert.equal(capability.status,'executable');assert.deepEqual(Object.keys(capability.selection).sort(),['actionId','flowId','objectId','version']);
+   const bound=(await ok(call('POST','/api/application/proposals',{...input(),appId:app0.id}))).proposal;
+   assert.equal(bound.request.appId,app0.id);
+   assert.equal((await ok(execute(await confirm(bound)))).proposal.status,'succeeded');
+   const retired=(await ok(call('POST',`/api/application/apps/${app0.id}/retire`,{revision:1}))).app;
+   assert.equal(retired.status,'retired');assert.equal(retired.revision,2);
+   assert.equal((await call('POST','/api/application/proposals',{...input(),appId:app0.id})).json().code,'APPLICATION_APP_RETIRED');
+   assert.equal((await ok(call('POST','/api/application/capability',{objectId:'orders',version:'1.0',actionId:'review-action',flowId:'flow',appId:app0.id}))).code,'APPLICATION_APP_RETIRED');
+   assert.equal((await call('POST','/api/application/apps/save',{id:app0.id,revision:2,app:draft()})).statusCode,409);
+  });
+  await t.test('a succeeded proposal can be explicitly compensated once with durable receipt and audit',async()=>{
+   const p=await confirm(await create()),executed=(await ok(execute(p))).proposal;
+   assert.equal(executed.status,'succeeded');assert.equal(executed.revision,2);
+   const key=randomUUID(),inputValue={digest:executed.digest,revision:executed.revision,idempotencyKey:key};
+   const compensated=await ok(call('POST',`/api/application/proposals/${p.id}/compensate`,inputValue));
+   assert.equal(compensated.proposal.status,'compensated');assert.equal(compensated.proposal.revision,3);
+   assert.equal(compensated.proposal.compensation.reverted.length,executed.targets.length);
+   assert.deepEqual(compensated.audit.map((entry:any)=>entry.event),['proposed','confirmed','succeeded','compensated']);
+   assert.equal(compensated.eligibility.canCompensate,false);
+   const rows=await admin`select business_identity_key,platform_values from metaontoos_data.object_state where workspace_id=${config.workspaceId}`;
+   for(const target of executed.targets){
+    const row=rows.find((candidate:any)=>candidate.business_identity_key===target.businessIdentityKey)!;
+    assert.equal(row.platform_values.review,target.before.review);
+    const reverted=compensated.proposal.compensation.reverted.find((entry:any)=>entry.businessIdentityKey===target.businessIdentityKey);
+    assert.equal(reverted.revision,target.revision+2);
+   }
+   assert.deepEqual(await ok(call('POST',`/api/application/proposals/${p.id}/compensate`,inputValue)),compensated);
+   const again=await call('POST',`/api/application/proposals/${p.id}/compensate`,{digest:executed.digest,revision:2,idempotencyKey:randomUUID()});
+   assert.equal(again.statusCode,409);assert.equal(again.json().code,'APPLICATION_NOT_COMPENSABLE');
+   ingress='agent';assert.equal((await call('POST',`/api/application/proposals/${p.id}/compensate`,inputValue)).statusCode,403);ingress='human';
+   const conflict=await confirm(await create()),conflicted=(await ok(execute(conflict))).proposal,first=conflicted.targets[0]!;
+   await admin`update metaontoos_data.object_state set platform_values=jsonb_set(platform_values,'{review}',to_jsonb('外部改写'::text)) where workspace_id=${config.workspaceId} and business_identity_key=${first.businessIdentityKey}`;
+   const rejected=await call('POST',`/api/application/proposals/${conflict.id}/compensate`,{digest:conflicted.digest,revision:conflicted.revision,idempotencyKey:randomUUID()});
+   assert.equal(rejected.statusCode,409);assert.equal(rejected.json().code,'APPLICATION_COMPENSATION_CONFLICT');
+   assert.equal((await ok(call('GET',`/api/application/proposals/${conflict.id}`))).proposal.status,'succeeded');
+   assert.equal((await admin`select platform_values from metaontoos_data.object_state where workspace_id=${config.workspaceId} and business_identity_key=${first.businessIdentityKey}`)[0].platform_values.review,'外部改写');
+  });
   await t.test('confirmed expiry and publication pins survive unrelated saves but formal deletion blocks older versions',async()=>{
    const expired=await confirm(await create());
    await admin`update metaontoos_application.proposals set record=jsonb_set(record,'{confirmation,expiresAt}',to_jsonb('2000-01-01T00:00:00.000Z'::text)) where workspace_id=${config.workspaceId} and id=${expired.id}`;
@@ -321,7 +382,7 @@ test('application API current account confirmation, exact state writes and durab
  }finally{
   await app.close();await repo.close();await provider.close();
   await admin.begin(async tx=>{
-   for(const table of ['metaontoos_application.receipts','metaontoos_application.audit','metaontoos_application.proposals','metaontoos_data.object_state','metaontoos_data.asset_settings','metaontoos_identity.sessions','metaontoos_identity.accounts','metaontoos_ontology.draft_history','metaontoos_ontology.model_history','metaontoos_ontology.objects','metaontoos_ontology.drafts','metaontoos_shared.history','metaontoos_shared.secrets']){
+   for(const table of ['metaontoos_application.apps','metaontoos_application.receipts','metaontoos_application.audit','metaontoos_application.proposals','metaontoos_data.object_state','metaontoos_data.asset_settings','metaontoos_identity.sessions','metaontoos_identity.accounts','metaontoos_ontology.draft_history','metaontoos_ontology.model_history','metaontoos_ontology.objects','metaontoos_ontology.drafts','metaontoos_shared.history','metaontoos_shared.secrets']){
     if((await tx`select to_regclass(${table}) as present`)[0].present)await tx`delete from ${tx(table)} where workspace_id=${config.workspaceId}`;
    }
    await tx`delete from metaontoos_ontology.workspaces where id=${config.workspaceId}`;await tx`delete from metaontoos_shared.workspaces where id=${config.workspaceId}`;

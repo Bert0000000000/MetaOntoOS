@@ -19,9 +19,9 @@ export function publishableModelReader(modelId:string){
   },
   async close(){},
   /** Become the kernel active recorded model for this revision; never called by product code. */
-  publish(snapshot:OntologySnapshot):ActiveWorkbenchModel{
-   published={model:structuredClone(snapshot.model),modelRef:{modelId,version:String(snapshot.revision),digest:'0'.repeat(64)},revision:snapshot.revision,updatedAt:snapshot.updatedAt};
+  publish(snapshot:OntologySnapshot,version=String(snapshot.revision)):ActiveWorkbenchModel{
+   published={model:structuredClone(snapshot.model),modelRef:{modelId,version,digest:'0'.repeat(64)},revision:snapshot.revision,updatedAt:snapshot.updatedAt};
    return published;
   },
- } as ActiveModelReader&{publish(snapshot:OntologySnapshot):ActiveWorkbenchModel};
+ } as ActiveModelReader&{publish(snapshot:OntologySnapshot,version?:string):ActiveWorkbenchModel};
 }
