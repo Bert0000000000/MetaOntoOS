@@ -288,6 +288,18 @@
       "groups": [
         "data"
       ]
+    },
+    {
+      "name": "0045_application_authoring.sql",
+      "groups": [
+        "application"
+      ]
+    },
+    {
+      "name": "0046_knowledge_data_source.sql",
+      "groups": [
+        "knowledge"
+      ]
     }
   ]
 }
