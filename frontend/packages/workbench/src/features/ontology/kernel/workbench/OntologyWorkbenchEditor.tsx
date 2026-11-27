@@ -264,7 +264,7 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
   <div ref={background} className="moo-ontology-background">
   <header className="moo-object-topbar">
    <nav aria-label="面包屑"><span>本体中心</span><span aria-hidden="true">/</span><span>{page}</span>{selected&&page==='对象目录'&&<><span aria-hidden="true">/</span><strong>{selected.name}</strong></>}</nav>
-   <div className="moo-object-actions"><Button variant="outline" size="sm" disabled={busy||Boolean(session.snapshot.busy)} onClick={()=>void session.loadDirectory(1,true)}>刷新目录</Button></div>
+   <div className="moo-object-actions"><Button variant="outline" size="sm" disabled={Boolean(pending)} onClick={()=>session.closeEditor()}>返回本体列表</Button><Button variant="outline" size="sm" disabled={busy||Boolean(session.snapshot.busy)} onClick={()=>void session.loadDirectory(1,true)}>刷新目录</Button></div>
   </header>
   <div className="moo-ontology-business-layout">
    <aside className="moo-ontology-business-nav"><p>业务模型与对象 <span>本体中心</span></p><nav aria-label="本体业务导航">{businessPages.map(name=><button key={name} type="button" className={page===name?'is-active':''} aria-current={page===name?'page':undefined} onClick={()=>setPage(name)}>{name}</button>)}</nav><div className="moo-ontology-nav-note"><span className="moo-object-tag">一体化建模</span><p>围绕同一业务对象维护含义、结构、动作、来源和版本。</p></div></aside>

@@ -37,7 +37,7 @@ export const SERVICE_LIMITS = Object.freeze({
 });
 
 const FILTER_OPS: readonly DataServiceFilterOp[] = ['eq','ne','gt','gte','lt','lte','contains','in'];
-const SOURCE_KINDS: readonly DataServiceSource['kind'][] = ['asset','dataset','metric','compute'];
+const SOURCE_KINDS: readonly DataServiceSource['kind'][] = ['asset','dataset','metric','compute','semantic'];
 const INVOCATION_STATUSES: readonly DataServiceInvocationStatus[] = ['succeeded','failed','denied','quota_exceeded'];
 const numericLiteral = /^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/;
 const control = /[\u0000-\u001f\u007f]/;
@@ -80,13 +80,20 @@ export function dataServiceRevision(value: string | number): number {
 
 function sourceEntry(value: unknown): DataServiceSource {
   const input = record(value, '数据服务来源无效。');
-  exactKeys(input, ['kind','id','version'], '数据服务来源包含不支持的参数。');
+  exactKeys(input, ['kind','id','version','modelVersion','typeId'], '数据服务来源包含不支持的参数。');
   const kind = input.kind as DataServiceSource['kind'];
-  if (!SOURCE_KINDS.includes(kind)) invalid('数据服务来源类型无效（asset/dataset/metric/compute）。');
+  if (!SOURCE_KINDS.includes(kind)) invalid('数据服务来源类型无效（asset/dataset/metric/compute/semantic）。');
   const id = text(input.id, '数据服务来源标识无效。', 1500);
   if (kind === 'asset' && !assetId.test(id)) invalid('数据服务资产来源标识无效。');
   if (kind === 'dataset' && !datasetId.test(id)) invalid('数据服务数据集来源标识无效。');
   if ((kind === 'metric' || kind === 'compute') && !uuid.test(id)) invalid('数据服务指标/计算来源标识无效。');
+  if (kind === 'semantic') {
+    if (Object.hasOwn(input, 'version')) invalid('语义来源不接受数字版本号；请固定模型版本。');
+    const modelVersion = text(input.modelVersion, '数据服务语义模型版本无效。', 200);
+    const typeId = text(input.typeId, '数据服务语义对象类型无效。', 200);
+    return {kind, id, modelVersion, typeId};
+  }
+  if (Object.hasOwn(input, 'modelVersion') || Object.hasOwn(input, 'typeId')) invalid('只有语义来源可以指定模型版本与对象类型。');
   let version: number | undefined;
   if (input.version !== undefined) {
     if (kind === 'asset' || kind === 'dataset') invalid('资产/数据集来源不接受版本号；指标与计算定义可固定版本。');
@@ -186,7 +193,7 @@ export function dataServiceConsumerRegisterInput(value: unknown): DataServiceCon
 
 export function dataServiceInvokeInput(value: unknown): DataServiceInvokeInput {
   const input = record(value, '数据服务调用请求格式无效。');
-  exactKeys(input, ['requestId','consumerId','filters','limit'], '数据服务调用请求包含不支持的参数。');
+  exactKeys(input, ['requestId','consumerId','filters','limit','page','pageSize'], '数据服务调用请求包含不支持的参数。');
   const requestId = text(input.requestId, '数据服务调用需要有效的 requestId（最多 200 字）。', SERVICE_LIMITS.requestLength);
   let filters: DataServiceFilter[] | undefined;
   if (input.filters !== undefined) {
@@ -195,11 +202,18 @@ export function dataServiceInvokeInput(value: unknown): DataServiceInvokeInput {
   }
   const limit = input.limit === undefined ? undefined : Number(input.limit);
   if (limit !== undefined && (!Number.isSafeInteger(limit) || limit < 1 || limit > SERVICE_LIMITS.maxRows)) invalid(`调用行数上限必须是 1–${SERVICE_LIMITS.maxRows} 的整数。`);
+  const page = input.page === undefined ? undefined : Number(input.page);
+  if (page !== undefined && (!Number.isSafeInteger(page) || page < 1 || page > 1_000_000)) invalid('调用页码必须是 1–1000000 的整数。');
+  const pageSize = input.pageSize === undefined ? undefined : Number(input.pageSize);
+  if (pageSize !== undefined && (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > SERVICE_LIMITS.maxRows)) invalid(`每页行数必须是 1–${SERVICE_LIMITS.maxRows} 的整数。`);
+  if (limit !== undefined && (page !== undefined || pageSize !== undefined)) invalid('limit 与 page/pageSize 不能同时提交。');
   return {
     requestId,
     ...(input.consumerId === undefined ? {} : {consumerId: dataServiceConsumerId(input.consumerId)}),
     ...(filters ? {filters} : {}),
     ...(limit ? {limit} : {}),
+    ...(page ? {page} : {}),
+    ...(pageSize ? {pageSize} : {}),
   };
 }
 
@@ -270,9 +284,20 @@ export function filterServiceRows(rows: string[][], filters: ResolvedServiceFilt
   for (const filter of filters) output = output.filter(row => matchesServiceFilter(filter, row));
   return output;
 }
-/** Select the contract columns in declared order and apply the row cap. */
-export function selectServiceColumns(columns: DataColumnarColumn[], rows: string[][], selected: string[], limit: number): {
-  columns: DataColumnarColumn[]; rows: {row: number; values: string[]}[]; rowCount: number;
+/** Select the contract columns in declared order and apply the page window. */
+/** Field masks remove columns before projection; a selected hidden column must not fail as if the caller misspelled it. */
+export function selectVisibleServiceColumns(columns: DataColumnarColumn[], selected: string[]): string[] {
+  const visible = new Set(columns.map(column => column.id));
+  return selected.filter(id => visible.has(id));
+}
+/** Only output columns that remain visible to this caller may participate in filters. */
+export function serviceContractColumns(columns: DataColumnarColumn[], selected: string[], masked: string[] = []): DataColumnarColumn[] {
+  const output = new Set(selectVisibleServiceColumns(columns, selected).filter(id => !masked.includes(id)));
+  return columns.filter(column => output.has(column.id));
+}
+
+export function selectServiceColumns(columns: DataColumnarColumn[], rows: string[][], selected: string[], limit: number, offset = 0): {
+  columns: DataColumnarColumn[]; rows: {row: number; values: string[]}[]; rowCount: number; total: number;
 } {
   const positions = selected.map(id => {
     const index = columns.findIndex(column => column.id === id);
@@ -280,6 +305,6 @@ export function selectServiceColumns(columns: DataColumnarColumn[], rows: string
     return index;
   });
   const outputColumns = positions.map((index, position) => ({...columns[index]!, id: selected[position]!}));
-  const output = rows.slice(0, limit).map((row, index) => ({row: index + 1, values: positions.map(position => row[position] ?? '')}));
-  return {columns: outputColumns, rows: output, rowCount: output.length};
+  const output = rows.slice(offset, offset + limit).map((row, index) => ({row: offset + index + 1, values: positions.map(position => row[position] ?? '')}));
+  return {columns: outputColumns, rows: output, rowCount: output.length, total: rows.length};
 }

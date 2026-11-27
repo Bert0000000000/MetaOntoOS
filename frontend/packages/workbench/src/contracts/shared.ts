@@ -6,6 +6,7 @@ export interface SharedGroup {id:string;name:string;memberIds:string[];roleIds:s
 export interface SharedResource {id:string;name:string;centre:Centre;kind:'configuration'|'business'}
 export interface Grant {resourceId:string;actions:SharedAction[];effect:'allow'|'deny';recordScope:'all'|'own';hiddenFields:string[]}
 export interface Versioned<T> {draft:T;effective:T|null;version:number}
+export interface SharedDsh extends Versioned<DshFlags> {previous?:{version:number;flags:DshFlags}}
 export interface SharedRole extends Versioned<{grants:Grant[]}> {id:string;name:string;status:Status;builtin:boolean}
 export interface ExecutionPolicy {name:string;resourceId:string;mode:'auto'|'manual';maxAmount:number;confirmGroupId:string;validMinutes:number}
 export interface SharedPolicy extends Versioned<ExecutionPolicy> {id:string;name:string;status:Status}
@@ -66,13 +67,14 @@ export interface DshUpdateResult extends DshUpdateTarget {status:'updated'|'curr
 export interface SharedState {
   schemaVersion:1;revision:number;updatedAt:string;
   members:Principal[];groups:SharedGroup[];resources:SharedResource[];roles:SharedRole[];policies:SharedPolicy[];credentials:CredentialReference[];retiredCredentialIds:string[];
-  identity:Versioned<IdentitySettings>;settings:Versioned<PublicSettings>&{overrides:ParameterOverride[];draftOverrides:ParameterOverride[]};brand:Versioned<BrandSettings>;dsh:Versioned<DshFlags>;
+  identity:Versioned<IdentitySettings>;settings:Versioned<PublicSettings>&{overrides:ParameterOverride[];draftOverrides:ParameterOverride[]};brand:Versioned<BrandSettings>;dsh:SharedDsh;
 }
 export interface SharedSnapshot {state:SharedState;operatorId:string;canManage:boolean;runtime:{dsh:'not-connected'|'host-managed';identity:'host-bound'|'account'}}
 export interface SharedCommand {revision:number;action:string;payload:Record<string,unknown>}
 export interface AccessRequest {subjectId:string;resourceId:string;action:string;delegateId?:string;ownerId?:string;amount?:number;sessionAgeMinutes?:number}
 export interface AccessDecision {decision:'allow'|'confirm'|'deny';access:boolean;reason:string;roles:string[];scope:'all'|'own'|'none';hiddenFields:string[];policyVersion?:number;reviewers?:string[];validMinutes?:number}
-export interface SharedChange {revision:number;at:string;actorId:string;action:string;targetId:string}
+export interface SharedChangeDetail {collection:string;id:string;kind:'added'|'removed'|'modified';fields:string[];before?:Record<string,unknown>;after?:Record<string,unknown>}
+export interface SharedChange {revision:number;at:string;actorId:string;action:string;targetId:string;changes?:SharedChangeDetail[]}
 export interface SharedService {
   dshRuntime?(signal?:AbortSignal):Promise<DshRuntimeStatus>;
   dshVersion?(signal?:AbortSignal):Promise<DshVersionStatus>;

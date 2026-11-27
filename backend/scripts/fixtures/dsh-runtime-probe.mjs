@@ -20,7 +20,7 @@ export async function apply(ctx) {
       let raw='';for await(const part of req){raw+=part;if(raw.length>4096)return finish(413,{error:'size'});}
       const input=JSON.parse(raw),label=input.label;
       if(typeof label!=='string'||!/^[a-z0-9_-]{1,50}$/.test(label))return finish(400,{error:'label'});
-      if(input.action==='health')return finish(200,{team:Boolean(ctx.get('agentTeams')),teamUi:Boolean(ctx.get('clientModules')?.graph().entries.some(entry=>entry.id==='@deepseek-ai/dsh-experimental-client-ui-agent-team'))});
+      if(input.action==='health')return finish(200,{team:Boolean(ctx.get('agentTeams')),teamUi:Boolean(ctx.get('clientModules')?.graph().entries.some(entry=>entry.id==='@deepseek-ai/dsh-client-ui-agent-team'))});
       if(input.action==='diagnose'){
         const presets=[];
         for(const {id,broken} of await ctx.agentPresets.list()){

@@ -1,0 +1,358 @@
+{
+  "probedAt": "2026-11-25T21:33:19.961Z",
+  "runtimeRevision": "a7ce914e37f57af785ac68e81adb423b8ad5a10a",
+  "serviceList": {
+    "status": 200,
+    "names": [
+      "F3 语义物料只读服务",
+      "演示设备台账只读服务"
+    ]
+  },
+  "service": {
+    "status": 200,
+    "id": "32ce328b-a5ab-4c07-8b77-a0fc8ce153b7",
+    "name": "F3 语义物料只读服务",
+    "statusValue": "published",
+    "revision": 1,
+    "source": {
+      "id": "local-ontology",
+      "kind": "semantic",
+      "typeId": "object-poc-material",
+      "modelVersion": "23.1"
+    },
+    "columns": [
+      "objectId",
+      "revision",
+      "property-poc-material-code",
+      "property-poc-material-name",
+      "property-poc-material-type",
+      "property-poc-material-base-unit",
+      "property-poc-material-mfg-lead-time",
+      "property-poc-material-pur-lead-time"
+    ],
+    "maxRows": 20
+  },
+  "invoke": {
+    "status": 200,
+    "rows": [
+      {
+        "row": 1,
+        "values": [
+          "src_0307ca837e3e77c46d0d4c2a211e62829300bddd11f58f608a41a5f2326928b4",
+          "1",
+          "2000023585",
+          "锥段隔热层外层",
+          "半成品",
+          "PC",
+          "60",
+          "0"
+        ]
+      },
+      {
+        "row": 2,
+        "values": [
+          "src_03bbe69b8ed5e2a24c2b29c6c4b6a40a2e8ba79c9c66d6c652944d62a6a553f6",
+          "1",
+          "2010017390",
+          "双稳态碟形簧片",
+          "半成品",
+          "PC",
+          "240",
+          "120"
+        ]
+      }
+    ],
+    "length": 2,
+    "columns": [
+      {
+        "id": "objectId",
+        "name": "对象ID",
+        "type": "string"
+      },
+      {
+        "id": "revision",
+        "name": "修订",
+        "type": "number"
+      },
+      {
+        "id": "property-poc-material-code",
+        "name": "物料编码",
+        "type": "string"
+      },
+      {
+        "id": "property-poc-material-name",
+        "name": "物料名称",
+        "type": "string"
+      },
+      {
+        "id": "property-poc-material-type",
+        "name": "物料类型",
+        "type": "string"
+      },
+      {
+        "id": "property-poc-material-base-unit",
+        "name": "基本计量单位",
+        "type": "string"
+      },
+      {
+        "id": "property-poc-material-mfg-lead-time",
+        "name": "制造提前期(D)",
+        "type": "number"
+      },
+      {
+        "id": "property-poc-material-pur-lead-time",
+        "name": "采购提前期(D)",
+        "type": "number"
+      }
+    ],
+    "evidence": {
+      "source": {
+        "id": "local-ontology",
+        "kind": "semantic",
+        "digest": "03f90059e46ae9c2058d7b6049a740917c190842980ea29de854b1e5a11bec4e",
+        "typeId": "object-poc-material",
+        "version": null,
+        "modelVersion": "23.1"
+      },
+      "columns": [
+        "objectId",
+        "revision",
+        "property-poc-material-code",
+        "property-poc-material-name",
+        "property-poc-material-type",
+        "property-poc-material-base-unit",
+        "property-poc-material-mfg-lead-time",
+        "property-poc-material-pur-lead-time"
+      ],
+      "service": {
+        "id": "32ce328b-a5ab-4c07-8b77-a0fc8ce153b7",
+        "digest": "f6e18359e6a9ce3ea75859fb8db5508e48134568d03711daf6d747d1edf2dd2b",
+        "revision": 1
+      },
+      "rowCount": 2,
+      "requestId": "acc-f3-ind-two-1795642392687",
+      "durationMs": 986,
+      "maskedColumns": []
+    }
+  },
+  "invokeOne": {
+    "status": 200,
+    "length": 1
+  },
+  "filtered": {
+    "status": 200,
+    "length": 4
+  },
+  "pagination": {
+    "status": 422,
+    "body": {
+      "message": "数据服务调用请求包含不支持的参数。",
+      "code": "INVALID_DATA_SERVICE"
+    }
+  },
+  "limitZero": {
+    "status": 422,
+    "code": "INVALID_DATA_SERVICE",
+    "message": "调用行数上限必须是 1–1000 的整数。"
+  },
+  "limitOver": {
+    "status": 422,
+    "code": "INVALID_DATA_SERVICE",
+    "message": "调用行数上限必须是 1–1000 的整数。"
+  },
+  "unknownColumn": {
+    "status": 422,
+    "code": "SERVICE_UNKNOWN_COLUMN",
+    "message": "过滤列 does-not-exist 不在当前可读来源或输出列中。"
+  },
+  "invocations": {
+    "status": 200,
+    "total": 26,
+    "firstStatus": "failed"
+  },
+  "rejectedCreates": {
+    "numericVersion": {
+      "status": 422,
+      "code": "INVALID_DATA_SERVICE",
+      "message": "语义来源不接受数字版本号；请固定模型版本。"
+    },
+    "missingType": {
+      "status": 422,
+      "code": "INVALID_DATA_SERVICE",
+      "message": "数据服务语义对象类型无效。"
+    },
+    "missingModel": {
+      "status": 404,
+      "code": "MODEL_NOT_FOUND",
+      "message": "模型版本不存在。"
+    },
+    "rawCypherKind": {
+      "status": 422,
+      "code": "INVALID_DATA_SERVICE",
+      "message": "数据服务来源类型无效（asset/dataset/metric/compute/semantic）。"
+    },
+    "mixedSource": {
+      "status": 422,
+      "code": "INVALID_DATA_SERVICE",
+      "message": "数据服务资产来源标识无效。"
+    }
+  },
+  "serviceCountBefore": 2,
+  "serviceCountAfter": 2,
+  "rowValuesAligned": true,
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "[session-status] Reminders could not be synchronized. Reload the page to reconnect: RemoteError: 该会话流未获准访问。\n    at RemoteStreamMuxClient.open (http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-api-gateway/client.js,@deepseek-ai/dsh-client-ui-file-actions/client.js,@deepseek-ai/dsh-client-ui-context-menu/client.js,@deepseek-ai/dsh-api-job-controller/client.js,@deepseek-ai/dsh-api-terminal-controller/client.js,@deepseek-ai/dsh-api-workspace-files/client.js,@deepseek-ai/dsh-client-ui-account-notifications/client.js,@deepseek-ai/dsh-cordis-client-runner/client.js,@deepseek-ai/dsh-client-ui-theme/client.js,@deepseek-ai/dsh-client-locale/client.js,@deepseek-ai/dsh-client-shortcuts/client.js,@deepseek-ai/dsh-client-ui-shortcuts/client.js,@deepseek-ai/dsh-client-ui-layout/client.js,@deepseek-ai/dsh-client-ui-renderer/client.js,@deepseek-ai/dsh-client-ui-session/client.js,@deepseek-ai/dsh-client-ui-session-status/client.js,@deepseek-ai/dsh-client-resources/client.js,@deepseek-ai/dsh-client-ui-sidebar/client.js,@deepseek-ai/dsh-client-ui-sidebar-right/client.js,@deepseek-ai/dsh-client-ui-sidebar-documentpreview/client.js,@deepseek-ai/dsh-client-ui-sidebar-terminal/client.js,@deepseek-ai/dsh-client-ui-sidebar-files/client.js,@deepseek-ai/dsh-client-ui-settings/client.js,@deepseek-ai/dsh-client-ui-settings-general/client.js,@deepseek-ai/dsh-client-ui-settings-models/client.js,@deepseek-ai/dsh-client-ui-plugin-manager/client.js,@deepseek-ai/dsh-client-ui-conversation/client.js,@deepseek-ai/dsh-client-ui-approval/client.js,@deepseek-ai/dsh-message-quotes/client.js,@deepseek-ai/dsh-client-ui-chat/client.js,@deepseek-ai/dsh-client-ui-brand-official/client.js,@deepseek-ai/dsh-client-ui-attachment/client.js,@deepseek-ai/dsh-client-ui-file-drag/client.js,@deepseek-ai/dsh-client-ui-tool/client.js,@deepseek-ai/dsh-client-ui-cordis/client.js,@deepseek-ai/dsh-client-ui-action-cards/client.js,@deepseek-ai/dsh-client-ui-creation-recommendations/client.js,@deepseek-ai/dsh-client-ui-plugin-recommendations/client.js,@deepseek-ai/dsh-client-ui-workspace/client.js,@deepseek-ai/dsh-client-ui-workflow-run/client.js,@deepseek-ai/dsh-client-ui-input-trigger/client.js,@deepseek-ai/dsh-client-ui-commands/client.js,@deepseek-ai/dsh-client-ui-skill/client.js,@deepseek-ai/dsh-client-ui-agent-team/client.js,@deepseek-ai/dsh-client-ui-subagent/client.js,@deepseek-ai/dsh-client-ui-reference/client.js,@deepseek-ai/dsh-client-ui-secret-mask/client.js,@deepseek-ai/dsh-client-ui-jobs/client.js,@deepseek-ai/dsh-client-ui-schedule/client.js,@deepseek-ai/dsh-client-ui-session-panel/client.js,@deepseek-ai/dsh-client-ui-goal/client.js,@deepseek-ai/dsh-client-ui-message-feedback/client.js,@deepseek-ai/dsh-client-ui-model-selection/client.js,@deepseek-ai/dsh-client-ui-permission-presets/client.js,@deepseek-ai/dsh-client-ui-agent-preset/client.js,@deepseek-ai/dsh-client-ui-entry-customization/client.js,@deepseek-ai/dsh-client-ui-settings-session-log/client.js&rev=4946db123bda:2:8017)",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 405 (Method Not Allowed)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+    "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+    "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+    "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+    "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+    "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+    "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "[session-status] Reminders could not be synchronized. Reload the page to reconnect: RemoteError: 该会话流未获准访问。\n    at RemoteStreamMuxClient.open (http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-api-gateway/client.js,@deepseek-ai/dsh-client-ui-file-actions/client.js,@deepseek-ai/dsh-client-ui-context-menu/client.js,@deepseek-ai/dsh-api-job-controller/client.js,@deepseek-ai/dsh-api-terminal-controller/client.js,@deepseek-ai/dsh-api-workspace-files/client.js,@deepseek-ai/dsh-client-ui-account-notifications/client.js,@deepseek-ai/dsh-cordis-client-runner/client.js,@deepseek-ai/dsh-client-ui-theme/client.js,@deepseek-ai/dsh-client-locale/client.js,@deepseek-ai/dsh-client-shortcuts/client.js,@deepseek-ai/dsh-client-ui-shortcuts/client.js,@deepseek-ai/dsh-client-ui-layout/client.js,@deepseek-ai/dsh-client-ui-renderer/client.js,@deepseek-ai/dsh-client-ui-session/client.js,@deepseek-ai/dsh-client-ui-session-status/client.js,@deepseek-ai/dsh-client-resources/client.js,@deepseek-ai/dsh-client-ui-sidebar/client.js,@deepseek-ai/dsh-client-ui-sidebar-right/client.js,@deepseek-ai/dsh-client-ui-sidebar-documentpreview/client.js,@deepseek-ai/dsh-client-ui-sidebar-terminal/client.js,@deepseek-ai/dsh-client-ui-sidebar-files/client.js,@deepseek-ai/dsh-client-ui-settings/client.js,@deepseek-ai/dsh-client-ui-settings-general/client.js,@deepseek-ai/dsh-client-ui-settings-models/client.js,@deepseek-ai/dsh-client-ui-plugin-manager/client.js,@deepseek-ai/dsh-client-ui-conversation/client.js,@deepseek-ai/dsh-client-ui-approval/client.js,@deepseek-ai/dsh-message-quotes/client.js,@deepseek-ai/dsh-client-ui-chat/client.js,@deepseek-ai/dsh-client-ui-brand-official/client.js,@deepseek-ai/dsh-client-ui-attachment/client.js,@deepseek-ai/dsh-client-ui-file-drag/client.js,@deepseek-ai/dsh-client-ui-tool/client.js,@deepseek-ai/dsh-client-ui-cordis/client.js,@deepseek-ai/dsh-client-ui-action-cards/client.js,@deepseek-ai/dsh-client-ui-creation-recommendations/client.js,@deepseek-ai/dsh-client-ui-plugin-recommendations/client.js,@deepseek-ai/dsh-client-ui-workspace/client.js,@deepseek-ai/dsh-client-ui-workflow-run/client.js,@deepseek-ai/dsh-client-ui-input-trigger/client.js,@deepseek-ai/dsh-client-ui-commands/client.js,@deepseek-ai/dsh-client-ui-skill/client.js,@deepseek-ai/dsh-client-ui-agent-team/client.js,@deepseek-ai/dsh-client-ui-subagent/client.js,@deepseek-ai/dsh-client-ui-reference/client.js,@deepseek-ai/dsh-client-ui-secret-mask/client.js,@deepseek-ai/dsh-client-ui-jobs/client.js,@deepseek-ai/dsh-client-ui-schedule/client.js,@deepseek-ai/dsh-client-ui-session-panel/client.js,@deepseek-ai/dsh-client-ui-goal/client.js,@deepseek-ai/dsh-client-ui-message-feedback/client.js,@deepseek-ai/dsh-client-ui-model-selection/client.js,@deepseek-ai/dsh-client-ui-permission-presets/client.js,@deepseek-ai/dsh-client-ui-agent-preset/client.js,@deepseek-ai/dsh-client-ui-entry-customization/client.js,@deepseek-ai/dsh-client-ui-settings-session-log/client.js&rev=4946db123bda:2:8017)",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 405 (Method Not Allowed)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403"
+  ],
+  "ui": {
+    "url": "http://127.0.0.1:3103/workbench",
+    "hasCatalog": 1,
+    "sourceOptions": [
+      "选择来源",
+      "local-ontology · 22",
+      "local-ontology · 23.1",
+      "local-ontology · snapshot-4",
+      "local-ontology · snapshot-5",
+      "本地初始化验收_20261026 · 1"
+    ],
+    "selectedSource": "local-ontology@@23.1",
+    "typeOptions": [
+      "",
+      "partner",
+      "work-item",
+      "resource",
+      "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+      "object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef",
+      "object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0",
+      "object-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88",
+      "object-excel-demo-device-1015",
+      "object-excel-demo-workshop-1015",
+      "object-poc-material",
+      "object-poc-finished-product",
+      "object-poc-bom",
+      "object-poc-equipment",
+      "object-poc-warehouse",
+      "object-poc-storage-bin",
+      "object-poc-routing",
+      "object-poc-routing-step",
+      "object-poc-supplier",
+      "object-poc-mps-header",
+      "object-poc-mps-plan-line",
+      "object-poc-plan-change",
+      "object-poc-production-order",
+      "object-poc-production-task",
+      "object-poc-task-detail",
+      "object-poc-purchase-order",
+      "object-poc-purchase-order-line",
+      "object-poc-arrival-order",
+      "object-poc-arrival-order-line",
+      "object-poc-inbound-order",
+      "object-poc-inbound-order-line",
+      "object-poc-inventory",
+      "object-poc-shipment-detail",
+      "object-poc-mrp-run-result",
+      "object-2e18def6-79d7-4457-891b-c91e379fd1f8"
+    ],
+    "selectedType": "object-poc-material",
+    "columnLabels": [
+      "输出列 objectId",
+      "输出列 revision",
+      "输出列 property-poc-material-code",
+      "输出列 property-poc-material-name",
+      "输出列 property-poc-material-type",
+      "输出列 property-poc-material-base-unit",
+      "输出列 property-poc-material-mfg-lead-time",
+      "输出列 property-poc-material-pur-lead-time",
+      "输出列 property-poc-material-safety-stock",
+      "输出列 property-poc-material-min-order-batch",
+      "输出列 property-poc-material-assembly-scrap"
+    ],
+    "serviceRowsVisible": 2,
+    "detailVisible": 1,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "[session-status] Reminders could not be synchronized. Reload the page to reconnect: RemoteError: 该会话流未获准访问。\n    at RemoteStreamMuxClient.open (http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-api-gateway/client.js,@deepseek-ai/dsh-client-ui-file-actions/client.js,@deepseek-ai/dsh-client-ui-context-menu/client.js,@deepseek-ai/dsh-api-job-controller/client.js,@deepseek-ai/dsh-api-terminal-controller/client.js,@deepseek-ai/dsh-api-workspace-files/client.js,@deepseek-ai/dsh-client-ui-account-notifications/client.js,@deepseek-ai/dsh-cordis-client-runner/client.js,@deepseek-ai/dsh-client-ui-theme/client.js,@deepseek-ai/dsh-client-locale/client.js,@deepseek-ai/dsh-client-shortcuts/client.js,@deepseek-ai/dsh-client-ui-shortcuts/client.js,@deepseek-ai/dsh-client-ui-layout/client.js,@deepseek-ai/dsh-client-ui-renderer/client.js,@deepseek-ai/dsh-client-ui-session/client.js,@deepseek-ai/dsh-client-ui-session-status/client.js,@deepseek-ai/dsh-client-resources/client.js,@deepseek-ai/dsh-client-ui-sidebar/client.js,@deepseek-ai/dsh-client-ui-sidebar-right/client.js,@deepseek-ai/dsh-client-ui-sidebar-documentpreview/client.js,@deepseek-ai/dsh-client-ui-sidebar-terminal/client.js,@deepseek-ai/dsh-client-ui-sidebar-files/client.js,@deepseek-ai/dsh-client-ui-settings/client.js,@deepseek-ai/dsh-client-ui-settings-general/client.js,@deepseek-ai/dsh-client-ui-settings-models/client.js,@deepseek-ai/dsh-client-ui-plugin-manager/client.js,@deepseek-ai/dsh-client-ui-conversation/client.js,@deepseek-ai/dsh-client-ui-approval/client.js,@deepseek-ai/dsh-message-quotes/client.js,@deepseek-ai/dsh-client-ui-chat/client.js,@deepseek-ai/dsh-client-ui-brand-official/client.js,@deepseek-ai/dsh-client-ui-attachment/client.js,@deepseek-ai/dsh-client-ui-file-drag/client.js,@deepseek-ai/dsh-client-ui-tool/client.js,@deepseek-ai/dsh-client-ui-cordis/client.js,@deepseek-ai/dsh-client-ui-action-cards/client.js,@deepseek-ai/dsh-client-ui-creation-recommendations/client.js,@deepseek-ai/dsh-client-ui-plugin-recommendations/client.js,@deepseek-ai/dsh-client-ui-workspace/client.js,@deepseek-ai/dsh-client-ui-workflow-run/client.js,@deepseek-ai/dsh-client-ui-input-trigger/client.js,@deepseek-ai/dsh-client-ui-commands/client.js,@deepseek-ai/dsh-client-ui-skill/client.js,@deepseek-ai/dsh-client-ui-agent-team/client.js,@deepseek-ai/dsh-client-ui-subagent/client.js,@deepseek-ai/dsh-client-ui-reference/client.js,@deepseek-ai/dsh-client-ui-secret-mask/client.js,@deepseek-ai/dsh-client-ui-jobs/client.js,@deepseek-ai/dsh-client-ui-schedule/client.js,@deepseek-ai/dsh-client-ui-session-panel/client.js,@deepseek-ai/dsh-client-ui-goal/client.js,@deepseek-ai/dsh-client-ui-message-feedback/client.js,@deepseek-ai/dsh-client-ui-model-selection/client.js,@deepseek-ai/dsh-client-ui-permission-presets/client.js,@deepseek-ai/dsh-client-ui-agent-preset/client.js,@deepseek-ai/dsh-client-ui-entry-customization/client.js,@deepseek-ai/dsh-client-ui-settings-session-log/client.js&rev=4946db123bda:2:8017)",
+      "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+      "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+      "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+      "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 405 (Method Not Allowed)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+      "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+      "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+      "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+      "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+      "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+      "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+      "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+      "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+      "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "[session-status] Reminders could not be synchronized. Reload the page to reconnect: RemoteError: 该会话流未获准访问。\n    at RemoteStreamMuxClient.open (http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-api-gateway/client.js,@deepseek-ai/dsh-client-ui-file-actions/client.js,@deepseek-ai/dsh-client-ui-context-menu/client.js,@deepseek-ai/dsh-api-job-controller/client.js,@deepseek-ai/dsh-api-terminal-controller/client.js,@deepseek-ai/dsh-api-workspace-files/client.js,@deepseek-ai/dsh-client-ui-account-notifications/client.js,@deepseek-ai/dsh-cordis-client-runner/client.js,@deepseek-ai/dsh-client-ui-theme/client.js,@deepseek-ai/dsh-client-locale/client.js,@deepseek-ai/dsh-client-shortcuts/client.js,@deepseek-ai/dsh-client-ui-shortcuts/client.js,@deepseek-ai/dsh-client-ui-layout/client.js,@deepseek-ai/dsh-client-ui-renderer/client.js,@deepseek-ai/dsh-client-ui-session/client.js,@deepseek-ai/dsh-client-ui-session-status/client.js,@deepseek-ai/dsh-client-resources/client.js,@deepseek-ai/dsh-client-ui-sidebar/client.js,@deepseek-ai/dsh-client-ui-sidebar-right/client.js,@deepseek-ai/dsh-client-ui-sidebar-documentpreview/client.js,@deepseek-ai/dsh-client-ui-sidebar-terminal/client.js,@deepseek-ai/dsh-client-ui-sidebar-files/client.js,@deepseek-ai/dsh-client-ui-settings/client.js,@deepseek-ai/dsh-client-ui-settings-general/client.js,@deepseek-ai/dsh-client-ui-settings-models/client.js,@deepseek-ai/dsh-client-ui-plugin-manager/client.js,@deepseek-ai/dsh-client-ui-conversation/client.js,@deepseek-ai/dsh-client-ui-approval/client.js,@deepseek-ai/dsh-message-quotes/client.js,@deepseek-ai/dsh-client-ui-chat/client.js,@deepseek-ai/dsh-client-ui-brand-official/client.js,@deepseek-ai/dsh-client-ui-attachment/client.js,@deepseek-ai/dsh-client-ui-file-drag/client.js,@deepseek-ai/dsh-client-ui-tool/client.js,@deepseek-ai/dsh-client-ui-cordis/client.js,@deepseek-ai/dsh-client-ui-action-cards/client.js,@deepseek-ai/dsh-client-ui-creation-recommendations/client.js,@deepseek-ai/dsh-client-ui-plugin-recommendations/client.js,@deepseek-ai/dsh-client-ui-workspace/client.js,@deepseek-ai/dsh-client-ui-workflow-run/client.js,@deepseek-ai/dsh-client-ui-input-trigger/client.js,@deepseek-ai/dsh-client-ui-commands/client.js,@deepseek-ai/dsh-client-ui-skill/client.js,@deepseek-ai/dsh-client-ui-agent-team/client.js,@deepseek-ai/dsh-client-ui-subagent/client.js,@deepseek-ai/dsh-client-ui-reference/client.js,@deepseek-ai/dsh-client-ui-secret-mask/client.js,@deepseek-ai/dsh-client-ui-jobs/client.js,@deepseek-ai/dsh-client-ui-schedule/client.js,@deepseek-ai/dsh-client-ui-session-panel/client.js,@deepseek-ai/dsh-client-ui-goal/client.js,@deepseek-ai/dsh-client-ui-message-feedback/client.js,@deepseek-ai/dsh-client-ui-model-selection/client.js,@deepseek-ai/dsh-client-ui-permission-presets/client.js,@deepseek-ai/dsh-client-ui-agent-preset/client.js,@deepseek-ai/dsh-client-ui-entry-customization/client.js,@deepseek-ai/dsh-client-ui-settings-session-log/client.js&rev=4946db123bda:2:8017)",
+      "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+      "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 405 (Method Not Allowed)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+      "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+      "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403"
+    ],
+    "detailText": "F3 语义物料只读服务 已发布 · 修订 1\n\n来源 语义对象 · local-on… · 23.1 · object-poc-material · 输出 objectId、revision、property-poc-material-code、property-poc-material-name、property-poc-material-type、property-poc-material-base-unit、property-poc-material-mfg-lead-time、property-poc-material-pur-lead-time · 上限 20 行 · 摘要 f6e18359e6a9… · 发布于 2026/11/26 05:09:18\n\n验收：按已发布语义模型 local-ontology@23.1 的物料对象提供只读表格；无 SQL、无直连 Cypher，最多 20 行。\n\n停用服务\n消费方与配额\n\n新注册消费方为待批准状态；批准后才能调用。每小时配额按最近 60 分钟成功调用数计算，0 表示不限。\n\n正在读取消费方…\n\n消费方标识\n显示名称\n每小时配额\n注册消费方\n调用测试\n\n调用请求只包含 requestId、消费方、附加过滤与行数上限；同一 requestId 会返回相同结果且不重复计数。\n\n消费方\n当前身份\n行数上限\n调用服务\n附加过滤（只能选择契约输出列）\n添加调用过滤\n调用记录\n\n服务级调用证据（不替换语义调用日志）；不返回查询串或结果正文。"
+  },
+  "verdict": {
+    "servicePublishedSemantic": true,
+    "invokeBoundedTwo": true,
+    "evidenceBindsModelAndDigest": true,
+    "invokeOne": true,
+    "filtered": true,
+    "noPaginationContract": true,
+    "limitGuards": true,
+    "unknownColumnRejected": true,
+    "numericVersionRejected": true,
+    "missingModel404": true,
+    "rawCypherRejected": true,
+    "mixedSourceRejected": true,
+    "noServiceCreatedByInvalidRequests": true,
+    "result": "PASS: bounded semantic source, evidence binding, guards"
+  }
+}

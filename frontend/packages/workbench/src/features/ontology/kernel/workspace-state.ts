@@ -102,6 +102,16 @@ export class ModelWorkspaceSession {
   catch(error){if(!this.disposed&&token===this.directoryTask&&!abort.signal.aborted)this.set({directory:undefined,directoryError:modelError(error)});}
   finally{if(!this.disposed&&token===this.directoryTask)this.set({directoryBusy:false});}
  }
+ /**
+  * Read one immutable kernel version without opening it in the editor. The version page uses this
+  * for read-only comparison: it must never swap the working draft, clear a pending operation or
+  * change the selected key, unlike `open`/`performNavigation`.
+  */
+ async readVersion(key:ModelKey):Promise<ModelRecord|null>{
+  if(this.disposed)throw Error('工作台已关闭，无法读取版本。');
+  if(!identifier(key.modelId)||!identifier(key.version))throw Error('版本标识无效，无法读取定义。');
+  return this.service.model(key.modelId,key.version);
+ }
  private async navigate(intent:Navigation){
   if(this.disposed)return;
   if(this.snapshot.pending){this.set({notice:'原操作尚未核对完成，请先核对操作或恢复已提交读回。'});return;}
@@ -109,6 +119,17 @@ export class ModelWorkspaceSession {
   await this.performNavigation(intent);
  }
  async open(key:ModelKey,revision?:number){await this.navigate({kind:'open',key:clone(key),...(revision===undefined?{}:{revision})});}
+ /**
+  * Leave the workbench and show the ontology list again. Dirty drafts and unreconciled
+  * operations stay where they are: the user gets a readable notice instead of losing input.
+  */
+ closeEditor(){
+  if(this.disposed)return;
+  if(this.snapshot.pending){this.set({notice:'原操作尚未核对完成，请先核对操作或恢复已提交读回。'});return;}
+  if(this.dirty){this.set({notice:'当前本体有未保存修改。请先保存草稿，再返回本体列表。'});return;}
+  this.cancelRead();
+  this.set({editor:undefined,check:undefined,navigation:undefined,error:undefined,notice:undefined});
+ }
  /** Start a new ontology (not a version); the version page collects the ontology identifier. */
  create(){void this.navigate({kind:'create',model:emptyModel(),key:{modelId:'',version:'1'}});}
  /**

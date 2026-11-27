@@ -1,0 +1,22 @@
+{
+  "verifiedAt": "2026-11-26T01:52:00+08:00",
+  "issue": 43,
+  "finding": "KB-001",
+  "environment": "http://127.0.0.1:3103 (existing fixed instance, no restart)",
+  "method": "Playwright login -> authenticated page fetch POST /metaontoos-platform/knowledge-api/search",
+  "request": { "query": "设备" },
+  "response": {
+    "status": 200,
+    "distinctTitles": ["设备维护说明"],
+    "itemCount": 4,
+    "documents": [
+      {
+        "documentId": "0f155930-c9a1-4314-a611-9bf9cd00d3cb",
+        "title": "设备维护说明",
+        "chunks": 4
+      }
+    ],
+    "containsReplacementCharacter": false
+  },
+  "conclusion": "旧 U+FFFD 演示文档已替换为 UTF-8 文档，检索“设备”命中正确标题与正文，乱码不再出现。"
+}

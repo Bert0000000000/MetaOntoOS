@@ -23,6 +23,15 @@ test('a request completed after account change cannot return the previous accoun
   await assert.rejects(pending, error => error.name === 'AbortError');
 });
 
+test('re-login of the same account rotates the binding key with the session expiry', () => {
+  assert.equal(typeof impl.platformBindingIdentityKey, 'function', 'session-bound identity key is missing');
+  const first = { ...alice, expiresAt: '2026-11-26T14:00:00.000Z' };
+  const second = { ...alice, expiresAt: '2026-11-26T22:00:00.000Z' };
+  assert.notEqual(impl.platformBindingIdentityKey(first, 0), impl.platformBindingIdentityKey(second, 0));
+  assert.equal(impl.platformBindingIdentityKey(first, 0), impl.platformBindingIdentityKey(first, 0));
+  assert.equal(impl.platformBindingIdentityKey(null, 0), undefined);
+});
+
 test('business 401 invalidates the current gate while permission-only 403 keeps the session', async () => {
   assert.equal(typeof impl.createIdentityFetch, 'function');
   const oldWindow = globalThis.window;

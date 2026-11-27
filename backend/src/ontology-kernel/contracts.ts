@@ -61,7 +61,7 @@ export interface RecognitionAdoptionExecutor {
   adopt(input:{workspaceId:string;principalId:string;operationId:string;payload:AdoptRecognitionCandidatesPayload}):Promise<{receipt:Receipt}>;
 }
 export type ObjectInput = {objectId:string;model:ModelRef;typeId:string;values:Record<string,string|number|boolean>};
-export type SourceRef={kind:'http-snapshot';datasetId:string;sourceId:string;runId:string;row:number;keyDigest:string;inputDigest:string;mappingRunId:string;planDigest:string}|{kind:'file-asset';datasetId:string;assetId:string;row:number;keyDigest:string;inputDigest:string;mappingRunId:string;planDigest:string};
+export type SourceRef={kind:'http-snapshot';datasetId:string;sourceId:string;runId:string;row:number;keyDigest:string;inputDigest:string;mappingRunId:string;batchId?:string;planDigest:string}|{kind:'file-asset';datasetId:string;assetId:string;row:number;keyDigest:string;inputDigest:string;mappingRunId:string;batchId?:string;planDigest:string};
 export type ObjectRecord = ObjectInput & {revision:number;source?:SourceRef};
 export type RelationValue = string|number|boolean;
 export type RelationInput = {relationId:string;model:ModelRef;typeId:string;participants:Array<{roleId:string;objectId:string}>;values?:Record<string,RelationValue>;authority:{kind:'platform'}};
@@ -85,7 +85,7 @@ export type Command = {workspaceId:string;operationId:string;expectedRevision:nu
   | {kind:'putObject';payload:ObjectInput}|{kind:'putRelation';payload:RelationInput}
   | {kind:'publishObjectRelease';payload:PublishObjectReleasePayload});
 export type Receipt = {kind:Command['kind']|'materializeObjects';entityId:string;revision:number};
-export type CommandResult = {state:'committed';operationId:string;receipt:Receipt}
+export type CommandResult = {state:'committed';operationId:string;receipt:Receipt;already?:true}
   |{state:'rejected';operationId:string;code:string}|{state:'conflict';operationId:string;code:string;actualRevision?:number}
   |{state:'unknown';operationId:string;reconciliationRequired:true};
 export type OperationRecord = {operationId:string;principalId:string;digest:string;result:Extract<CommandResult,{state:'committed'}>};

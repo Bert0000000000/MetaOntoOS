@@ -1,0 +1,77 @@
+{
+  "probedAt": "2026-11-25T18:51:42.245Z",
+  "result": {
+    "assets": {
+      "status": 200,
+      "ms": 821,
+      "body": "{\"items\":[{\"id\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"datasetId\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad\",\"kind\":\"table\",\"sheet\":\"演示设备台账\",\"name\":\"演示设备台账\",\"description\":\"\",\"sourceName\":\"设备台账-真实Excel演示.xlsx\",\"rowCount\":3,\"columnCount\":8,\"status\":\"active\",\"revision\":0,\"createdAt\":\"2026-10-16T05:15:11.468Z\",\"updatedAt\":null,\"scope\":\"original\",\"category\":\"\",\"owner\":\"local-operator\",\"favorite\":false},{\"id\":\"eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.Qk9N\",\"datasetId\":\"eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61\",\"kind\":\"table\",\"sheet\":\"BOM\",\"name\":\"BOM\",\"description\":\"\",\"sourceName\":\"副本应用本体-生产齐套-poc适用(公开)(1).xlsx\",\"rowCount\":170,\"columnCount\":9,\"status\":\"active\",\"revision\":0,\"createdAt\":\"2026-10-16T05:15:13.122Z\",\"updatedAt\":null,\"scope\":\"original\",\"category\":\"\",\"owner\":\"local-operator\",\"favorite\":false},{\"id\":\"eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.TVBT5Li75L2T\",\"datasetId\":\"eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61\",\"kind\":\"table\",\"sheet\":\"MPS主体\",\"name\":\"MPS主体\",\"description\":\"\",\"sourceName\":\"副本应用本体-生产齐套-poc适用(",
+      "parsed": {
+        "pagination": {
+          "page": 1,
+          "pageSize": 5,
+          "total": 132,
+          "totalPages": 27
+        },
+        "summary": {
+          "datasets": 108,
+          "assets": 132,
+          "storedRows": 13586
+        },
+        "categories": []
+      }
+    },
+    "services": {
+      "status": 200,
+      "ms": 483,
+      "body": "{\"items\":[]}"
+    },
+    "governance": {
+      "status": 200,
+      "ms": 583,
+      "body": "{\"generatedAt\":\"2026-11-25T18:51:39.116Z\",\"modelSource\":\"kernel\",\"modelRevision\":27,\"coverage\":null,\"coverageReason\":\"KERNEL_MODEL_READER_PENDING\",\"freshness\":{\"items\":[{\"id\":\"5e42af9e1997fa8732733005f07911ffb8220529c2e77198157d3539a8d7b933\",\"name\":\"本地初始化验收产品（停用留档）\",\"lastSuccessAt\":\"2026-10-26T03:31:29.442Z\",\"ageHours\":735.3,\"stale\":true}],\"stale\":1,\"staleAfterHours\":24}}"
+    },
+    "computeDefinitions": {
+      "status": 200,
+      "ms": 850,
+      "body": "{\"items\":[]}"
+    },
+    "computeRuns": {
+      "status": 200,
+      "ms": 534,
+      "body": "{\"items\":[]}"
+    },
+    "operations": {
+      "status": 200,
+      "ms": 292,
+      "body": "{\"items\":[{\"source\":\"mapping\",\"id\":\"3172c93f-396f-4d75-bb05-49c933f14713\",\"kind\":\"mapping\",\"status\":\"ready\",\"label\":\"object-poc-material\",\"attempt\":1,\"operationId\":\"mapping-3172c93f-396f-4d75-bb05-49c933f14713\",\"at\":\"2026-11-03T04:55:20.339Z\",\"rowCount\":null,\"problem\":null},{\"source\":\"mapping\",\"id\":\"be0db099-1f36-4b97-a253-3ab4bff9e9cc\",\"kind\":\"mapping\",\"status\":\"ready\",\"label\":\"object-poc-material\",\"attempt\":1,\"operationId\":\"mapping-be0db099-1f36-4b97-a253-3ab4bff9e9cc\",\"at\":\"2026-11-03T04:13:43.350Z\",\"rowCount\":null,\"problem\":null},{\"source\":\"mapping\",\"id\":\"ca2ca70b-7aa1-4c32-a12b-644a29197cbd\",\"kind\":\"mapping\",\"status\":\"committed\",\"label\":\"product\",\"attempt\":1,\"operationId\":\"mapping-ca2ca70b-7aa1-4c32-a12b-644a29197cbd\",\"at\":\"2026-10-26T03:32:08.678Z\",\"rowCount\":null,\"problem\":null},{\"source\":\"integration\",\"id\":\"47987fa3-b04b-4558-ba2e-5de41c9bf64d\",\"kind\":\"sync\",\"status\":\"succeeded\",\"label\":\"本地初始化验收产品（停用留档）\",\"attempt\":1,\"operationId\":null,\"at\":\"2026-10-26T03:31:28.711Z\",\"rowCount\":2,\"problem\":null},{\"source\":\"mapping\",\"id\":\"59f75789-c834-41b2-8cd2-8f79f4adee7d\",\"kind\":\"mapping\",\"status\":\"committed\",\"label\":\"product\",\"attempt\":1,\"operationId\":\"mapping-59f75789-c834-41b2-8cd2-8f7"
+    },
+    "serviceCalls": {
+      "status": 200,
+      "ms": 200,
+      "body": "{\"items\":[{\"id\":\"d9ebb6a1-21f6-454a-910b-d46f4b639a6b\",\"at\":\"2026-11-25T18:51:01.820Z\",\"principalId\":\"local-operator\",\"surface\":\"semantic\",\"method\":\"GET\",\"path\":\"/api/data/semantic/mapping/runs\",\"status\":200,\"durationMs\":132,\"operationId\":null},{\"id\":\"6712c229-2535-47be-82b2-2e5472e3cd1f\",\"at\":\"2026-11-25T18:49:41.382Z\",\"principalId\":\"local-operator\",\"surface\":\"kernel\",\"method\":\"GET\",\"path\":\"/api/ontology/kernel/models\",\"status\":200,\"durationMs\":341,\"operationId\":null},{\"id\":\"6ba41d41-f5bf-415f-ae33-1a9c7bb317c2\",\"at\":\"2026-11-25T18:49:41.333Z\",\"principalId\":\"local-operator\",\"surface\":\"kernel\",\"method\":\"GET\",\"path\":\"/api/ontology/kernel/models\",\"status\":200,\"durationMs\":316,\"operationId\":null},{\"id\":\"1bb6af6b-b07a-4745-9acc-01555a9ae962\",\"at\":\"2026-11-25T18:49:23.754Z\",\"principalId\":\"local-operator\",\"surface\":\"kernel\",\"method\":\"GET\",\"path\":\"/api/ontology/kernel/models/:modelId/versions/:version\",\"status\":200,\"durationMs\":125,\"operationId\":null},{\"id\":\"d46659cd-1245-4647-8302-5f668d114710\",\"at\":\"2026-11-25T18:49:23.247Z\",\"principalId\":\"local-operator\",\"surface\":\"kernel\",\"method\":\"GET\",\"path\":\"/api/ontology/kernel/models/:modelId/versions/:version\",\"status\":200,\"durationMs\":142,\"oper"
+    },
+    "metrics": {
+      "status": 200,
+      "ms": 217,
+      "body": "{\"items\":[]}"
+    },
+    "mappingRuns": {
+      "status": 200,
+      "ms": 350,
+      "body": "{\"items\":[{\"id\":\"3172c93f-396f-4d75-bb05-49c933f14713\",\"revision\":0,\"createdAt\":\"2026-11-03T04:55:20.339Z\",\"updatedAt\":\"2026-11-03T04:55:20.339Z\",\"canAct\":true,\"plan\":{\"model\":{\"digest\":\"d4c5652b82eb828616f3dcb303b8dd8472626086675442b9cd40c8a92156ba9f\",\"modelId\":\"local-ontology\",\"version\":\"22\"},\"fields\":[{\"columnId\":\"column-1\",\"conversion\":\"string\",\"propertyId\":\"property-poc-material-code\"},{\"columnId\":\"column-2\",\"conversion\":\"string\",\"propertyId\":\"property-poc-material-name\"},{\"columnId\":\"column-3\",\"conversion\":\"string\",\"propertyId\":\"property-poc-material-type\"},{\"columnId\":\"column-4\",\"conversion\":\"string\",\"propertyId\":\"property-poc-material-base-unit\"},{\"columnId\":\"column-5\",\"conversion\":\"number\",\"propertyId\":\"property-poc-material-mfg-lead-time\"},{\"columnId\":\"column-6\",\"conversion\":\"number\",\"propertyId\":\"property-poc-material-pur-lead-time\"},{\"columnId\":\"column-7\",\"conversion\":\"number\",\"propertyId\":\"property-poc-material-safety-stock\"},{\"columnId\":\"column-8\",\"conversion\":\"number\",\"propertyId\":\"property-poc-material-min-order-batch\"},{\"columnId\":\"column-9\",\"conversion\":\"number\",\"propertyId\":\"property-poc-material-min-pack\"},{\"columnId\":\"column-10\",\"conversion\":\"string\",\"propertyI"
+    },
+    "mappingAssets": {
+      "status": 400,
+      "ms": 75,
+      "body": "{\"message\":\"本体数据接口路径无效。\"}"
+    },
+    "assetDetail": {
+      "status": 200,
+      "body": "{\"asset\":{\"id\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"datasetId\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad\",\"kind\":\"table\",\"sheet\":\"演示设备台账\",\"name\":\"演示设备台账\",\"description\":\"\",\"sourceName\":\"设备台账-真实Excel演示.xlsx\",\"rowCount\":3,\"columnCount\":8,\"status\":\"active\",\"revision\":0,\"createdAt\":\"2026-10-16T05:15:11.468Z\",\"updatedAt\":null,\"scope\":\"original\",\"category\":\"\",\"owner\":\"local-operator\",\"favorite\":false},\"columns\":[{\"id\":\"column-1\",\"column\":1,\"name\":\"设备编码\",\"types\":{\"string\":3}},{\"id\":\"column-2\",\"column\":2,\"name\":\"设备名称\",\"types\":{\"string\":3}},{\"id\":\"column-3\",\"column\":3,\"name\":\"设备类别\",\"types\":{\"string\":3}},{\"id\":\"column-4\",\"column\":4,\"name\":\"额定功率(kW)\",\"types\":{\"number\":3}},{\"id\":\"column-5\",\"column\":5,\"name\":\"投运日期\",\"types\":{\"date\":3}},{\"id\":\"column-6\",\"column\":6,\"name\":\"运行状态\",\"types\":{\"string\":3}},{\"id\":\"column-7\",\"column\":7,\"name\":\"所属车间编码\",\"types\":{\"string\":3}},{\"id\":\"column-8\",\"column\":8,\"name\":\"所属车间名称\",\"types\":{\"str"
+    },
+    "assetRows": {
+      "status": 200,
+      "body": "{\"assetId\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"columns\":[{\"id\":\"column-1\",\"column\":1,\"name\":\"设备编码\",\"types\":{\"string\":3}},{\"id\":\"column-2\",\"column\":2,\"name\":\"设备名称\",\"types\":{\"string\":3}},{\"id\":\"column-3\",\"column\":3,\"name\":\"设备类别\",\"types\":{\"string\":3}},{\"id\":\"column-4\",\"column\":4,\"name\":\"额定功率(kW)\",\"types\":{\"number\":3}},{\"id\":\"column-5\",\"column\":5,\"name\":\"投运日期\",\"types\":{\"date\":3}},{\"id\":\"column-6\",\"column\":6,\"name\":\"运行状态\",\"types\":{\"string\":3}},{\"id\":\"column-7\",\"column\":7,\"name\":\"所属车间编码\",\"types\":{\"string\":3}},{\"id\":\"column-8\",\"column\":8,\"name\":\"所属车间名称\",\"types\":{\"string\":3}}],\"rows\":[{\"row\":2,\"values\":[\"DEMO-E001\",\"演示空压机\",\"动力设备\",\"75\",\"2025-01-15T00:00:00.000Z\",\"运行\",\"DEMO-W01\",\"演示装配车间\"]},{\"row\":3,\"values\":[\"DEMO-E002\",\"演示数控机床\",\"加工设备\",\"22\",\"2025-03-02T00:00:00.000Z\",\"停机检修\",\"DEMO-W02\",\"演示机加工车间\"]},{\"row\":4,\"values\":[\"DEMO-E003\",\"演示输送机\",\"输送设备\",\"5.5\",\"2025-06-20T00:00:00.000Z\",\"运行\",\"DEMO-W01\",\"演示装配车间\"]}],\"pagination\":{\"page\":1,\"pageSize\":5,"
+    }
+  }
+}

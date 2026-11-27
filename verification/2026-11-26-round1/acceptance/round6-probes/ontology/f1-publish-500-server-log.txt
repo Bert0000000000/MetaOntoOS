@@ -1,0 +1,23 @@
+# api.log excerpt: F1 publish POST /commands 500 (shared workspaces FOR SHARE)
+# model: acceptance-r6-f1-20261125235911 v1; probe window 2026-11-25T23:59:11Z..2026-11-26T00:03Z
+
+==== around line 614 ====
+  cause: {
+    name: 'Error',
+    code: null,
+    message: 'Failed query: select state from metaontoos_shared.workspaces where id=$1 for share\n' +
+      'params: local-ontology'
+  }
+}
+[api] request failed {
+  status: 500,
+  method: 'POST',
+  path: '/api/ontology/kernel/commands',
+  cause: {
+    name: 'Error',
+    code: null,
+    message: 'Failed query: select state from metaontoos_shared.workspaces where id=$1 for share\n' +
+      'params: local-ontology'
+  }
+}
+

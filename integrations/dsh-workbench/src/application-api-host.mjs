@@ -4,6 +4,14 @@ import {APPLICATION_INGRESS_HEADER,APPLICATION_LIMITS,validateApplicationRequest
 export const applicationApiPrefix='/metaontoos-platform/application-api';
 const routes=[[/^\/capability$/,'POST','capability'],[/^\/proposals$/,'POST','create'],[/^\/proposals\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/,'GET',null],[/^\/proposals\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\/confirm$/,'POST','confirm'],[/^\/proposals\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\/execute$/,'POST','execute']];
 routes.push([/^\/proposals\/list$/,'POST','list']);
+routes.push([/^\/proposals\/[a-f0-9-]{36}\/compensate$/,'POST','compensate']);
+routes.push([/^\/apps\/list$/,'POST','apps-list']);
+routes.push([/^\/apps\/save$/,'POST','app-save']);
+routes.push([/^\/apps\/[a-f0-9-]{36}$/,'GET',null]);
+routes.push([/^\/apps\/[a-f0-9-]{36}\/publish$/,'POST','app-publish']);
+routes.push([/^\/apps\/[a-f0-9-]{36}\/retire$/,'POST','app-retire']);
+/** Declared parameterized templates; the runtime regexes above enforce concrete UUID/action ids. */
+export const applicationRouteTemplates=[/^\/proposals\/:id\/compensate$/,/^\/apps\/:id$/,/^\/apps\/:id\/publish$/,/^\/apps\/:id\/retire$/];
 /** Browser gateway only. The host sets the channel; caller markers never cross this boundary. */
 export function createApplicationApiHandler({config,authorize,origin}){
  return async(req,res)=>{

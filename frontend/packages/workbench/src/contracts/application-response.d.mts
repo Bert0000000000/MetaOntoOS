@@ -1,5 +1,16 @@
-import type {ApplicationCapability,ApplicationList,ApplicationView} from './application.mjs';
+import type {
+ ApplicationAppList,ApplicationAppListInput,ApplicationAppSaveInput,ApplicationAppView,
+ ApplicationCapability,ApplicationList,ApplicationListInput,ApplicationSelection,ApplicationView,
+ ProposalDecision,ProposalInput,
+} from './application.mjs';
+
 export function applicationUuid(value:unknown):value is string;
-export function validateApplicationResponse(kind:'capability',value:unknown,expected:unknown):ApplicationCapability;
-export function validateApplicationResponse(kind:'list',value:unknown,expected:unknown):ApplicationList;
-export function validateApplicationResponse(kind:'create'|'read'|'confirm'|'execute',value:unknown,expected:unknown):ApplicationView;
+export function validateApplicationResponse(kind:'capability',value:unknown,expected:ApplicationSelection&{appId?:string}):ApplicationCapability;
+export function validateApplicationResponse(kind:'list',value:unknown,expected:ApplicationListInput):ApplicationList;
+export function validateApplicationResponse(kind:'create',value:unknown,expected:ProposalInput):ApplicationView;
+export function validateApplicationResponse(kind:'read',value:unknown,expected:{id:string}):ApplicationView;
+export function validateApplicationResponse(kind:'confirm'|'execute'|'compensate',value:unknown,expected:{id:string;input:ProposalDecision}):ApplicationView;
+export function validateApplicationResponse(kind:'apps-list',value:unknown,expected:ApplicationAppListInput):ApplicationAppList;
+export function validateApplicationResponse(kind:'app-read',value:unknown,expected:{id:string}):ApplicationAppView;
+export function validateApplicationResponse(kind:'app-save',value:unknown,expected:ApplicationAppSaveInput):ApplicationAppView;
+export function validateApplicationResponse(kind:'app-publish'|'app-retire',value:unknown,expected:{id:string;input:{revision:number}}):ApplicationAppView;

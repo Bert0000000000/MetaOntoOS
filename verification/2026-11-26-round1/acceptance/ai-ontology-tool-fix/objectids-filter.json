@@ -1,0 +1,17 @@
+{
+  "status": "PASS",
+  "capturedAt": "2026-11-26T15:37:00Z",
+  "tool": "metaontoos_ontology_chart",
+  "prompt": "只查看对象 object-poc-equipment 和 object-excel-demo-device-1015 的属性数量柱状图，不要显示其他对象；直接调用工具，不要猜测。",
+  "expectedObjectIds": ["object-poc-equipment", "object-excel-demo-device-1015"],
+  "observed": {
+    "objectCount": 2,
+    "objects": [
+      {"objectId": "object-excel-demo-device-1015", "label": "Excel演示设备1015", "propertyCount": 6},
+      {"objectId": "object-poc-equipment", "label": "设备信息", "propertyCount": 3}
+    ],
+    "tableRowCount": 2
+  },
+  "screenshot": "objectids-filter.png",
+  "notes": "Chart only contains the two requested object types; no other model objects are included."
+}

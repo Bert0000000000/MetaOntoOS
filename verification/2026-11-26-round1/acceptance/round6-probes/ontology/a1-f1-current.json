@@ -1,0 +1,46 @@
+{
+  "startedAt": "2026-11-26T01:48:55.168Z",
+  "checks": {
+    "a1": {
+      "status": 200,
+      "revision": 1,
+      "digest": "1808ab26c490de5bb70bacd0dbcc9519229b7b875879d80f6f16fecc66ff2d6b",
+      "statusValue": "draft",
+      "objectTypes": 1,
+      "entry": {
+        "modelId": "acceptance-r6-a1-20261125234631",
+        "version": "1",
+        "digest": "1808ab26c490de5bb70bacd0dbcc9519229b7b875879d80f6f16fecc66ff2d6b",
+        "revision": 1,
+        "status": "draft",
+        "active": false,
+        "activeInModel": false,
+        "workspaceActive": false
+      }
+    },
+    "f1": {
+      "status": 200,
+      "revision": 3,
+      "digest": "7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368",
+      "statusValue": "published",
+      "objectTypes": 2,
+      "relationTypes": 1
+    },
+    "catalog": {
+      "status": 200,
+      "entryFound": false
+    },
+    "objects": {
+      "status": 200,
+      "itemCount": 0,
+      "modelDigest": "7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368"
+    },
+    "active": {
+      "status": 200,
+      "revision": 6,
+      "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+    }
+  },
+  "verdict": false,
+  "finishedAt": "2026-11-26T01:49:01.379Z"
+}

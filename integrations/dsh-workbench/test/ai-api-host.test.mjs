@@ -32,6 +32,11 @@ test('AI proxy enforces route methods, admission, origin and JSON; strips client
  assert.equal((await fetch(base+'/runs/'+runId)).status,200);assert.equal(seen.url,'/api/ai/runs/'+runId);
  assert.equal((await fetch(base+'/runs/not-a-uuid')).status,404);
  assert.equal((await fetch(base+'/model-credentials')).status,200);assert.equal(seen.url,'/api/ai/model-credentials');
+ assert.equal((await fetch(base+'/employees')).status,200);assert.equal(seen.url,'/api/ai/employees');
+ assert.equal((await fetch(base+'/employees/'+runId+'/versions/1')).status,200);assert.equal(seen.url,'/api/ai/employees/'+runId+'/versions/1');
+ assert.equal((await fetch(base+'/employees/'+runId+'/versions/0')).status,404);
+ assert.equal((await fetch(base+'/employees?kind=employee')).status,400);
+ assert.equal((await fetch(base+'/employees',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'})).status,405);
  assert.equal((await fetch(base+'/model-credentials?subjectId=spoof')).status,400);
  assert.equal((await fetch(base+'/model-credentials',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'})).status,405);
 });

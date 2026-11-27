@@ -1,0 +1,392 @@
+{
+  "meta": {
+    "project": "MetaOntoOS 本体中心",
+    "assessment": "全链路本体管理产品设计评估",
+    "date": "2026-11-26",
+    "branch": "audit/round1-2026-11-26",
+    "baseline": [
+      "Palantir Foundry Ontology: object types / link types / action types / interfaces / functions / branches & releases",
+      "Stardog / TopBraid / Neo4j: OWL/RDFS/SHACL constraints, reasoning, versioned graph",
+      "Enterprise semantic governance: release & change management, impact analysis, lineage, RBAC/field masking, audit, deprecation"
+    ],
+    "evidence": {
+      "design_doc": "verification/2026-11-26-round1/pm/ontology-fullchain-design.md",
+      "live_probe": "verification/2026-11-26-round1/pm/probe-result.json",
+      "key_live_facts": [
+        "active local-ontology@23.1, revision 4, 34 objectTypes / 39 relationTypes / 212 properties / 35 bindings",
+        "0 object and 0 relation instances in active and v22",
+        "model directory mixes auto-23 draft and another modelId (本地初始化验收_20261026@1)",
+        "sections.source.releases=3 but sections.releases=0 on active model",
+        "unknown internal model version returns 200 null; unknown public object returns 200 null; public unknown version returns 404 MODEL_NOT_FOUND"
+      ]
+    }
+  },
+  "gaps": [
+    {
+      "id": "P0-01",
+      "title": "发布申请与审批门禁（含职责分离与证据快照）",
+      "priority": "P0",
+      "user_story": "作为治理管理员，我希望任何发布都必须先提交变更申请并获得独立评审人批准，从而做到谁改、谁审、谁发、依据什么全程可追溯，且无法自批自发。",
+      "current_gap": "编辑器可直接调用 publishModel 发布；后端无变更单/评审/审批路由与对象；发布确认弹窗只有影响摘要占位；operation marker 不能替代审批记录与证据包。",
+      "expected": "PG 新增变更单、评审、审批、发布记录；变更单状态机 draft→submitted→checking→in_review→approved→publishing→published/failed；发布命令必须携带 approvalRef 与 evidenceDigest 并校验 sourceDigest；作者不得审批/发布；失败不推进版本与生效指针；证据包可查询导出。",
+      "acceptance": [
+        "无有效审批发布返回 422 APPROVAL_REQUIRED，版本状态与 active 指针不变",
+        "作者审批自己的变更返回 403 SOD_VIOLATION；高风险审批人与发布人不得同一人",
+        "审批通过后发布生成唯一 releaseId，active 指针指向该 release，GET /status 返回 releaseId",
+        "审批后 sourceRevision/sourceDigest 变化则退回 checking，不能发布旧快照",
+        "发布失败保留 failed attempt 与证据，可重试且 operationId 幂等不产生第二个 release",
+        "可按 release 导出变更单、校验、影响、审批、发布、生效、通知的完整证据包"
+      ],
+      "industry_reference": "Palantir Foundry Ontology 的 action/release 治理与分支评审；TopBraid EDG 工作流审批；企业变更管理四眼原则与职责分离（SoD）",
+      "suggested_files": [
+        "backend/src/ontology-kernel/contracts.ts",
+        "backend/src/ontology-kernel/service.ts",
+        "backend/src/ontology-kernel/controller.ts",
+        "backend/src/ontology-kernel/platform-service.ts",
+        "backend/migrations/（新增 change_request/review/approval/release/audit 表，登记 manifest.json）",
+        "frontend/packages/workbench/src/features/ontology/kernel/workbench/OntologyWorkbenchEditor.tsx",
+        "frontend/packages/workbench/src/features/ontology/kernel/workspace-state.ts",
+        "frontend/packages/workbench/src/contracts/semantic-data.ts",
+        "docs/api/2026-10-30-semantic-service-contract.md"
+      ]
+    },
+    {
+      "id": "P0-02",
+      "title": "兼容性判定、影响分析与迁移门禁",
+      "priority": "P0",
+      "user_story": "作为发布经理，我希望发布前自动判定变更是否破坏兼容性，并列出所有受影响的映射、动作、流程、数据服务和 API 消费者；破坏性变更没有获批迁移计划时禁止发布。",
+      "current_gap": "影响分析只读且仅覆盖已登记映射运行、已发布模型的动作/流程、泛化语义查询；breaking 仅对象/属性/关系删除或属性 kind 变化；无兼容性分类、无迁移计划对象、不阻断发布、不含数据服务与外部 API 消费者；200 条上限无完整性语义。",
+      "expected": "新增兼容矩阵（对象/属性/关系/枚举/required/基数/动作/流程/绑定/语义条目）；影响报告扩展消费者类型并返回 complete/partial/truncated 与原因；新增 MigrationPlan（受影响消费者、回填运行、校验查询、回滚方案、负责人、截止时间、状态）；破坏性变更无已批准计划返回 422 MIGRATION_REQUIRED；治理豁免有期限且留痕。",
+      "acceptance": [
+        "删除属性判定 breaking；新增可选属性判定 compatible；枚举删值、required false→true、基数收紧判定 breaking",
+        "影响报告包含 mapping/action/flow/API/service 五类消费者，计数与注册表一致",
+        "completeness=partial 时前端显式提示，高风险发布默认阻断；不得伪造 0 消费者",
+        "无 migrationPlan 的 breaking 发布返回 422 MIGRATION_REQUIRED",
+        "已批准且已执行（或已排期且有治理豁免）的迁移计划才放行，豁免到期自动失效并告警"
+      ],
+      "industry_reference": "Palantir Foundry 的 ontology change/impact 检查；Stardog/TopBraid 的 schema 兼容与迁移；Collibra 影响分析与数据治理工作流；OpenLineage 血缘驱动的下游影响",
+      "suggested_files": [
+        "backend/src/ontology-kernel/validation.ts",
+        "backend/src/ontology-kernel/（新增 compatibility.ts）",
+        "backend/src/data/impact-analysis.ts",
+        "backend/src/ontology-kernel/service.ts",
+        "backend/src/ontology-kernel/controller.ts",
+        "backend/migrations/（migration_plans 表）",
+        "frontend/packages/workbench/src/features/data/ModelImpactSummary.tsx",
+        "frontend/packages/workbench/src/features/data/DataImpactPanel.tsx",
+        "frontend/packages/workbench/src/contracts/data-impact.ts"
+      ]
+    },
+    {
+      "id": "P0-03",
+      "title": "版本、发布代际、生效与回滚语义统一",
+      "priority": "P0",
+      "user_story": "作为应用开发者，我需要明确知道当前生效的是哪个发布代际、它包含哪些对象版本、如何回滚，并且历史版本永不被覆盖。",
+      "current_gap": "revision（修订）、version（版本号）、对象 release（对象版本）、active 指针四者话术混用；publishModel 同事务置 published 并切 active（发布即生效）；activateModel 回退只切指针无 release 记录；版本目录混入 auto-23 草稿和其他 modelId；对象发布日志写在 sections.source.releases 而 sections.releases 为空。",
+      "expected": "新增 ReleaseGeneration/ActiveRelease 概念与 releaseId；发布生成不可变代际并记录 scope/对象版本/审批/证据；生效单独切指针；回滚从历史快照创建新 rollback release 再切指针；版本目录只显示同一本体；对象发布归属某个 release 代际；sections.releases 为唯一权威并完成现状日志归属核对。",
+      "acceptance": [
+        "首次发布生成 rel-* 代际并成为 active；第二次发布生成新代际，旧代际仍可读",
+        "回滚生成新 release 且 rollbackOf 指向旧 release，active 指向新 release，审计含原因与操作人",
+        "版本目录只显示同一 modelId/本体版本，auto-* 与其它 modelId 不混入",
+        "对象级发布显示所属 release 代际与对象版本，sections.releases 为权威数据源",
+        "GET /status 与 /catalog 返回唯一 activeRelease，不存在两个可读 active 的歧义",
+        "已有 3 条对象发布日志（1 simulated + 2 formal）完成归属核对并留差异记录"
+      ],
+      "industry_reference": "Palantir Foundry 的 ontology version/release 与分支指针；Stardog 版本化数据库与事务快照；Neo4j 图快照/回滚；企业发布代际（release generation）与不可变制品",
+      "suggested_files": [
+        "backend/src/ontology-kernel/contracts.ts",
+        "backend/src/ontology-kernel/service.ts",
+        "backend/src/ontology-kernel/object-release.ts",
+        "backend/src/ontology-kernel/platform-service.ts",
+        "backend/src/ontology-kernel/controller.ts",
+        "backend/migrations/（ontology_releases/release_objects/active_pointer 索引）",
+        "frontend/packages/workbench/src/features/ontology/kernel/workspace-state.ts",
+        "frontend/packages/workbench/src/features/ontology/kernel/workbench/sections/ReleasesPage.tsx",
+        "docs/adr/0022-release-generation-and-rollback.md"
+      ]
+    },
+    {
+      "id": "P0-04",
+      "title": "废弃与退役闭环（元素级 + 消费方通知 + 新使用阻断）",
+      "priority": "P0",
+      "user_story": "作为治理管理员，我要能宣布对象、属性、关系、动作、绑定废弃，设定日落时间、替代项并通知消费方，到期后阻止新使用，最后通过一次发布从生效模型中移除。",
+      "current_gap": "只有语义条目的 deprecated 布尔切换；对象/属性/关系/动作/绑定无废弃生命周期；无日落时间、无替代建议、无消费方通知、无新使用阻断、无移除发布；历史保留策略未定义。",
+      "expected": "新增 Deprecation 对象与状态 active→announced→sunset→retired/cancelled；记录原因、替代项、日落日期、迁移指引、责任人；自动计算受影响消费者并通知；API 返回 Deprecation/Sunset/Link 头；日落后新绑定/动作/查询返回 DEPRECATED；移除只能通过已批准发布；历史 release 仍可读。",
+      "acceptance": [
+        "宣布废弃后 API 响应含 Deprecation: true、Sunset 日期与替代项链接",
+        "日落前允许读，新建绑定/动作/查询被拒或按策略告警；日落后新使用返回 DEPRECATED",
+        "受影响消费者收到站内/邮件/Webhook 通知并进入 grace，逾期 blocked",
+        "移除废弃元素必须关联已批准变更单与迁移计划，不能直接删除",
+        "废弃、日落、退役、撤销全流程可审计，历史 release 可读"
+      ],
+      "industry_reference": "Apigee/企业 API 生命周期管理的 Deprecation/Sunset（RFC 8594）；Palantir Foundry 的 ontology element 弃用；TopBraid/Collibra 的退役与影响通知",
+      "suggested_files": [
+        "backend/src/ontology-kernel/contracts.ts",
+        "backend/src/ontology-kernel/service.ts",
+        "backend/src/ontology-kernel/validation.ts",
+        "backend/src/ontology-kernel/platform-service.ts",
+        "backend/src/data/impact-analysis.ts",
+        "backend/migrations/（deprecations/notifications 表）",
+        "frontend/packages/workbench/src/features/ontology/kernel/workbench/sections/DeprecationWizard.tsx",
+        "docs/api/2026-10-30-semantic-service-contract.md"
+      ]
+    },
+    {
+      "id": "P0-05",
+      "title": "治理元数据、字段级权限与审计证据",
+      "priority": "P0",
+      "user_story": "作为治理管理员/审计员，我需要为每个对象和属性维护 owner、分级分类与术语，按角色做对象级 RLS 和字段掩码，并导出完整的发布、审批、访问审计。",
+      "current_gap": "无 owner/steward、无分级分类、无术语绑定治理；授权全有或全无，hiddenFields 命中即拒绝整个 model:read；无对象级 RLS、无字段掩码投影；只有 operation marker，无审计查询/导出/证据中心。",
+      "expected": "对象/属性/关系增加 owner、steward、classification、glossaryTerm、retention 元数据；策略模型 Policy{subject,resource,field,effect,mask,condition}；语义 API 投影层执行 RLS 与掩码，返回 maskedFields 元数据；审计事件 append-only，覆盖 CR/评审/审批/发布/生效/回滚/废弃/策略/访问，可按 release/actor/resource 查询导出；治理元数据完整性纳入发布门禁（可豁免但留痕）。",
+      "acceptance": [
+        "对象/属性 owner、分级、术语可维护并在发布前校验完整性（缺 owner 需治理豁免）",
+        "无权限字段返回 null 或掩码 + maskedFields，对象其他字段仍可读，不因字段隐藏导致整模型 403",
+        "catalog propertyCount 与调用方可见字段数一致",
+        "审计只插不改，可按 releaseId/actor/resource 查询并导出 CSV/JSON",
+        "策略变更留痕且新策略对后续请求生效（authorizationRevision 更新）"
+      ],
+      "industry_reference": "Palantir Foundry 的 object/property 治理与权限；Collibra/Alation 的 stewardship、classification、policy；Stardog 的细粒度安全；企业审计（SOX/等保）留痕要求",
+      "suggested_files": [
+        "backend/src/ontology-kernel/contracts.ts",
+        "backend/src/ontology-kernel/platform-authority.ts",
+        "backend/src/ontology-kernel/platform-service.ts",
+        "backend/src/shared/domain.ts",
+        "backend/migrations/（governance/policies/audit_events 表）",
+        "frontend/packages/workbench/src/features/ontology/kernel/workbench/sections/GovernancePanel.tsx",
+        "frontend/packages/workbench/src/features/data/SemanticDataExplorer.tsx",
+        "docs/api/2026-10-30-semantic-service-contract.md"
+      ]
+    },
+    {
+      "id": "P1-01",
+      "title": "对象级发布独立化、批量发布与删除发布",
+      "priority": "P1",
+      "user_story": "作为建模者，我希望一次发布可以包含多个对象、能够发布删除对象，并且对象版本历史不依赖整模型快照膨胀。",
+      "current_gap": "一次只能发布一个对象；对象发布是整模型快照派生；无删除对象发布；对象版本历史与整模型快照耦合；大规模下快照体积线性膨胀。",
+      "expected": "对象版本独立存储或增量组合视图；支持一次 release 包含多个对象；支持删除对象的发布（消费方读不到且历史可审计）；整模型快照仍可按 release 重建；1000 对象规模性能可接受。",
+      "acceptance": [
+        "一次 release 可发布 2 个以上对象且目标对象外逐字节等价门禁仍生效",
+        "删除对象发布后语义 API 不再返回该对象，历史 release 仍可读",
+        "对象版本历史独立可查且能回溯到所属 release",
+        "整模型快照可由 release 记录重建，重建结果 digest 一致",
+        "1000 对象规模下发布耗时与存储增长在约定阈值内"
+      ],
+      "industry_reference": "Palantir Foundry 的 object type 版本与增量发布；Neo4j 图快照/增量备份；Stardog 版本化图数据库",
+      "suggested_files": [
+        "backend/src/ontology-kernel/object-release.ts",
+        "backend/src/ontology-kernel/service.ts",
+        "backend/src/ontology-kernel/contracts.ts",
+        "backend/src/ontology-kernel/（Neo4j store 扩展）",
+        "frontend/packages/workbench/src/features/ontology/kernel/workbench/sections/ReleasesPage.tsx"
+      ]
+    },
+    {
+      "id": "P1-02",
+      "title": "建模原语补齐：接口/继承、约束 DSL、函数与派生属性",
+      "priority": "P1",
+      "user_story": "作为建模者，我希望能定义接口/抽象类型、跨字段约束和派生属性/函数，而不是为每个对象重复属性或把校验写在外围系统。",
+      "current_gap": "仅 parentId 组织树，无接口/抽象类型/多继承；无唯一、范围、正则、跨字段约束；无函数/派生属性；无值类型与单位治理；动作只有 providerId 与参数，无计算表达式。",
+      "expected": "接口与实现对象、单继承（与组织树分离）；约束 DSL（required/unique/range/regex/cross-field/cardinality）在保存、发布、实例写入三处生效；派生属性/函数只读、可解释、可缓存；值类型/单位引用；旧模型兼容迁移。",
+      "acceptance": [
+        "接口属性被实现对象继承，冲突/覆盖可检测并在发布时阻断",
+        "唯一/范围/正则/跨字段约束在实例写入时返回明确错误码",
+        "派生属性不可写，读取时返回计算结果与解释信息",
+        "旧模型无接口/约束时行为不变，迁移脚本可回滚"
+      ],
+      "industry_reference": "Palantir Foundry interfaces/functions；Stardog OWL/RDFS 与 SHACL；TopBraid EDG 的 class/interface 建模；Neo4j 约束",
+      "suggested_files": [
+        "backend/src/ontology-kernel/contracts.ts",
+        "backend/src/ontology-kernel/validation.ts",
+        "frontend/packages/workbench/src/features/ontology/schema/OntologySchemaGraph.tsx",
+        "frontend/packages/workbench/src/features/ontology/kernel/ModelDefinitionEditor.tsx",
+        "docs/api/2026-10-30-semantic-service-contract.md"
+      ]
+    },
+    {
+      "id": "P1-03",
+      "title": "全链路血缘与质量门禁",
+      "priority": "P1",
+      "user_story": "作为数据工程师/治理管理员，我希望能从对象属性一键追到来源字段、映射、质量运行和数据服务消费者，并在发布时看到质量证据。",
+      "current_gap": "数据侧已有质量规则/策略与 lineage events，但本体侧无血缘图；影响分析不沿全链路遍历；质量结果不进入发布证据；对象实例化运行与 release 无关联。",
+      "expected": "血缘边 source→binding→mapping→qualityRun→materializationRun→objectInstance→dataService/consumer；对象属性可查上下游；质量阈值绑定对象/发布，低于阈值阻断或需豁免；发布证据引用质量运行 ID、通过率、新鲜度。",
+      "acceptance": [
+        "给定对象属性返回完整上下游链路，缺失边显式标注 incomplete",
+        "质量低于阈值时发布返回 QUALITY_GATE_FAILED 或要求治理豁免",
+        "发布证据包含质量运行 ID、通过率、样本数与时间",
+        "影响分析沿血缘边完整遍历，consumer 计数与注册表一致"
+      ],
+      "industry_reference": "OpenLineage/Marquez 血缘模型；Great Expectations/Soda 质量门禁；Palantir Foundry 数据血缘与 health；Collibra 数据质量治理",
+      "suggested_files": [
+        "backend/src/data/lineage-events.ts",
+        "backend/src/data/dataset-quality.ts",
+        "backend/src/data/impact-analysis.ts",
+        "backend/src/ontology-kernel/（新增 lineage 查询或复用 data 服务）",
+        "frontend/packages/workbench/src/features/ontology/kernel/workbench/sections/LineagePanel.tsx"
+      ]
+    },
+    {
+      "id": "P1-04",
+      "title": "多角色工作台、评审待办与交接",
+      "priority": "P1",
+      "user_story": "作为评审人，我希望有一个待办收件箱看到分配给我的变更、上下文和截止时间；作为建模者，我希望交接给数据工程师时有明确状态，而不是靠线下通知。",
+      "current_gap": "单工作台、无角色视图、无评审 inbox/assignment/SLA、无交接状态；角色仅由共享配置权限隐式决定，产品上不可见。",
+      "expected": "角色视图（建模者/数据工程师/治理/评审/发布经理/应用开发者/业务用户/审计员）；评审待办与分配；超时提醒；交接记录；角色无权限页面/按钮不可见但后端强校验。",
+      "acceptance": [
+        "提交变更后评审人收到待办，逾期有提醒",
+        "交接后新责任人可见且原责任人只读，记录留痕",
+        "角色看不到无权页面/按钮，直接调用 API 仍被 403 拒绝",
+        "评审、发布、废弃待办可按角色/状态/截止时间筛选"
+      ],
+      "industry_reference": "TopBraid EDG 工作流收件箱；Palantir Foundry 项目/角色权限；Collibra stewardship 工作台",
+      "suggested_files": [
+        "backend/src/shared/domain.ts",
+        "backend/src/identity/（角色同步）",
+        "frontend/packages/workbench/src/features/ontology/kernel/workbench/",
+        "frontend/packages/workbench/src/features/notifications/"
+      ]
+    },
+    {
+      "id": "P1-05",
+      "title": "对外契约治理：消费者注册、配额、废弃头与 OpenAPI",
+      "priority": "P1",
+      "user_story": "作为应用开发者，我需要注册我的消费者、锁定 API 版本、在废弃前收到通知，并通过契约测试保证升级不破坏我。",
+      "current_gap": "无消费者注册；无 Deprecation/Sunset 响应头；无 OpenAPI；内部 200 null 与对外 404 混用；限流只有全局 120 req/min，无消费者级配额；版本兼容只靠文档承诺。",
+      "expected": "消费者注册（consumerId/类型/owner/固定 releaseId 或 apiVersion/配额/状态）；宿主注入内部消费者头；未注册消费者限制访问；Deprecation/Sunset/Link 头；统一 404 与错误码；OpenAPI 与契约测试；旧 API 版本至少保留一个发布周期。",
+      "acceptance": [
+        "未注册消费者访问对象返回 403 CONSUMER_NOT_REGISTERED（或按策略只读 catalog）",
+        "废弃元素响应含 Deprecation/Sunset 头，符合 RFC 8594",
+        "OpenAPI 与实现一致，契约测试覆盖所有错误码/分页/限流/版本头",
+        "消费者级配额超限返回 429，计数可按消费者查询",
+        "未知资源统一 404，不再返回 200 null"
+      ],
+      "industry_reference": "Apigee/企业 API 产品生命周期；RFC 8594 Sunset header；OpenAPI 契约测试；Palantir Foundry 的 API 版本与消费者治理",
+      "suggested_files": [
+        "docs/api/2026-10-30-semantic-service-contract.md",
+        "backend/src/ontology-kernel/controller.ts",
+        "backend/src/ontology-kernel/platform-service.ts",
+        "integrations/dsh-workbench/src/ontology-api-host.mjs",
+        "integrations/dsh-workbench/src/semantic-api-host.mjs",
+        "backend/tests/（契约测试）"
+      ]
+    },
+    {
+      "id": "P1-06",
+      "title": "发布可观测与失败恢复 UI",
+      "priority": "P1",
+      "user_story": "作为发布经理，我希望看到每次发布的检查、影响、审批、耗时、失败原因和重试入口，而不是只有一个成功/失败提示。",
+      "current_gap": "无发布证据中心/时间线；unknown 只能靠代码 reconcile，无 UI；失败无重试入口；无发布耗时/告警；空态与错误态未区分。",
+      "expected": "发布详情页（步骤时间线、证据展开、失败原因、重试、取消）；unknown 显示核对中并轮询 operation marker；失败保留证据且可安全重试；发布耗时/成功率指标与告警。",
+      "acceptance": [
+        "发布详情可看到每一步状态、证据摘要与耗时",
+        "发布失败展示可理解原因与重试按钮，重试幂等",
+        "unknown 状态有核对中提示，最终给出 committed/rejected/conflict 结论",
+        "无实例/无权限/未发布/内核不可用四类空错态文案与操作不同"
+      ],
+      "industry_reference": "Palantir Foundry 发布/运行历史；企业 CI/CD 发布流水线可观测；OpenTelemetry 运行证据",
+      "suggested_files": [
+        "frontend/packages/workbench/src/features/ontology/kernel/workbench/sections/ReleasesPage.tsx",
+        "frontend/packages/workbench/src/features/ontology/kernel/workbench/sections/ReleaseDetailPage.tsx",
+        "frontend/packages/workbench/src/features/ontology/kernel/workspace-state.ts",
+        "backend/src/ontology-kernel/platform-service.ts"
+      ]
+    },
+    {
+      "id": "P2-01",
+      "title": "推理与约束引擎（OWL/RDFS/SHACL 子集、派生事实）",
+      "priority": "P2",
+      "user_story": "作为建模者，我希望能声明类公理、属性传递/对称、SHACL 约束并得到推理闭包，而不只是结构校验。",
+      "current_gap": "无 OWL/RDFS 公理、无 SHACL、无推理闭包；约束仅 required/角色基数/引用完整性。",
+      "expected": "SHACL 子集（类/属性/基数/值域/唯一/跨字段）与可配置推理（子类、传递、对称、逆）；推理结果标注 derived 并可重建；约束可解释、可关闭。",
+      "acceptance": [
+        "约束违规返回可定位的节点/属性/原因",
+        "推理结果可重建且与增量更新一致",
+        "关闭推理不影响显式事实读取",
+        "目标规模下推理/校验性能达标"
+      ],
+      "industry_reference": "Stardog OWL/RDFS 推理与 SHACL 校验；TopBraid EDG 约束；Neo4j 图约束",
+      "suggested_files": [
+        "backend/src/ontology-kernel/validation.ts",
+        "backend/src/ontology-kernel/（新增 reasoning 模块）",
+        "docs/adr/0023-reasoning-and-constraints.md"
+      ]
+    },
+    {
+      "id": "P2-02",
+      "title": "分支、沙箱与并行变更合并",
+      "priority": "P2",
+      "user_story": "作为建模者，我希望在分支上试错、评审后合并，不阻塞主线发布。",
+      "current_gap": "线性版本，无分支/沙箱/合并；并行建模只能复制版本，易冲突。",
+      "expected": "分支隔离、diff、冲突检测、合并生成变更单；主线不受分支影响；分支可废弃。",
+      "acceptance": [
+        "分支上的保存/发布不改变主线 active",
+        "合并前展示 diff 与冲突，冲突未解决不可合并",
+        "合并生成变更单并走同一审批/发布门禁",
+        "分支可归档/删除且审计留痕"
+      ],
+      "industry_reference": "Palantir Foundry 分支与提案；Git-like schema 版本管理；Stardog 版本化数据库",
+      "suggested_files": [
+        "backend/src/ontology-kernel/（版本模型扩展）",
+        "frontend/packages/workbench/src/features/ontology/kernel/workbench/（分支切换/合并 UI）"
+      ]
+    },
+    {
+      "id": "P2-03",
+      "title": "术语库、同义词与自动语义映射建议",
+      "priority": "P2",
+      "user_story": "作为治理管理员，我希望维护企业术语、同义词、层级和引用关系，并自动建议对象/属性映射，减少命名漂移。",
+      "current_gap": "只有语义条目与 deprecated 标记；无术语库/同义词/层级/引用完整性；无自动映射建议。",
+      "expected": "术语生命周期（草稿/已批准/废弃）、同义词、上下位、对象/属性引用；基于术语与字段名生成映射建议，可采纳/拒绝并留痕。",
+      "acceptance": [
+        "术语引用完整性在发布时校验，悬空引用阻断",
+        "同义词检索命中并返回术语定义",
+        "映射建议可采纳/拒绝，决策留痕",
+        "术语废弃后新引用被拒，旧引用可读"
+      ],
+      "industry_reference": "TopBraid EDG 术语/词汇治理；Collibra 业务术语表；Palantir Foundry 语义搜索",
+      "suggested_files": [
+        "backend/src/ontology-kernel/（semantics 扩展）",
+        "frontend/packages/workbench/src/features/ontology/kernel/workbench/sections/SemanticsPage.tsx"
+      ]
+    },
+    {
+      "id": "P2-04",
+      "title": "多本体、跨本体引用与联邦查询",
+      "priority": "P2",
+      "user_story": "作为平台管理员，我希望多个本体之间可以引用对象/关系，而不是把所有对象塞进一个 modelId。",
+      "current_gap": "modelId 即 workspaceId，单本体模型；实测目录出现不同 modelId 但产品无多本体语义；无跨本体引用/权限组合/影响分析。",
+      "expected": "多本体注册与命名空间；跨本体引用（对象/关系/术语）；权限组合；发布不产生环；跨本体影响分析。",
+      "acceptance": [
+        "跨本体引用可解析且权限按两侧策略组合",
+        "发布检测循环引用并阻断",
+        "跨本体影响分析覆盖下游消费者",
+        "单本体工作区行为不变"
+      ],
+      "industry_reference": "Palantir Foundry 多 ontology/项目；Stardog 联邦查询；企业知识图谱多域治理",
+      "suggested_files": [
+        "backend/src/ontology-kernel/（model graph 扩展）",
+        "backend/src/ontology-kernel/platform-service.ts",
+        "docs/api/2026-10-30-semantic-service-contract.md"
+      ]
+    },
+    {
+      "id": "P2-05",
+      "title": "合规保留、自动分级与审计分析",
+      "priority": "P2",
+      "user_story": "作为合规官，我希望按法规保留审计与版本、自动识别敏感字段并生成合规报告。",
+      "current_gap": "无 retention/legal hold；无自动分级；无合规报表；审计只有 operation marker。",
+      "expected": "retention/legal hold 策略；敏感字段识别建议（人工审核）；审计报表与导出；合规检查清单。",
+      "acceptance": [
+        "retention 到期前禁止物理删除，legal hold 可阻止清理",
+        "敏感字段建议可审核采纳/拒绝",
+        "合规报表可按本体/时间/操作人生成",
+        "审计数据完整性与保留策略可验证"
+      ],
+      "industry_reference": "Collibra/Alation 合规与保留；企业等保/SOX 审计；Palantir Foundry 数据保留策略",
+      "suggested_files": [
+        "backend/src/ontology-kernel/（audit/retention 扩展）",
+        "backend/migrations/（retention/legal_hold 表）",
+        "frontend/packages/workbench/src/features/ontology/kernel/workbench/sections/AuditPage.tsx"
+      ]
+    }
+  ]
+}

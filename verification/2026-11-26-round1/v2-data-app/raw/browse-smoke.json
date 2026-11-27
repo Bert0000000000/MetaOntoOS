@@ -1,0 +1,533 @@
+{
+  "steps": [
+    {
+      "name": "workbench",
+      "ok": true,
+      "info": {
+        "url": "http://127.0.0.1:3103/workbench",
+        "title": "HuntianOS",
+        "mainText": "HuntianOS\n新会话\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\n插件\n自动化任务\n更多\n工作区\nworkspace\n个人工作区\n新会话\n入库单明细查询与物料编码相关对象排查\n24天\n本体实体数据统计与柱状图\n24天\n采购订单明细与供应商分析\n1个月\n查询合同与优秀供应商\n1个月\nMetaOntoOS 数字员工调度验证\n1个月\n展开其余 4 个会话\n工作台操作员\n官方网站\n设置\n探索未至之境预览版\n个人工作区\nHuntianOS\n描述你想要构建的内容, / 调用指令, @ 文件或对话\n工作区内修改\nDeepSeek-V4.1-Flash\nHigh",
+        "labelled": [
+          {
+            "tag": "BUTTON",
+            "label": "新建会话"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "收起侧边栏"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "新建会话"
+          },
+          {
+            "tag": "NAV",
+            "label": "全局面板"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "平台首页"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "从侧边栏取消固定平台首页"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "本体中心"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "从侧边栏取消固定本体中心"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "数据中心"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "从侧边栏取消固定数据中心"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "AI 中心"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "从侧边栏取消固定AI 中心"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "应用中心"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "从侧边栏取消固定应用中心"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "共享配置"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "从侧边栏取消固定共享配置"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "插件"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "自动化任务"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "从侧边栏取消固定自动化任务"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "更多"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "搜索会话"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "视图选项"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "添加工作区"
+          },
+          {
+            "tag": "DIV",
+            "label": "会话"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "工作区“workspace”的操作"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "在“workspace”中新建会话"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "工作区“个人工作区”的操作"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "在“个人工作区”中新建会话"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "会话“入库单明细查询与物料编码相关对象排查”的操作"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "归档会话"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "置顶会话"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "会话“本体实体数据统计与柱状图”的操作"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "归档会话"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "置顶会话"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "会话“采购订单明细与供应商分析”的操作"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "归档会话"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "置顶会话"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "会话“查询合同与优秀供应商”的操作"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "归档会话"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "置顶会话"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "会话“MetaOntoOS 数字员工调度验证”的操作"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "归档会话"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "置顶会话"
+          },
+          {
+            "tag": "NAV",
+            "label": "账户与官网"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "返回平台首页与账户"
+          },
+          {
+            "tag": "A",
+            "label": "官方网站"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "设置"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "打开右侧边栏"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "选择工作区"
+          },
+          {
+            "tag": "DIV",
+            "label": "描述你想要构建的内容, / 调用指令, @ 文件或对话"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "添加文件或调用指令"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "访问模式，当前：工作区内修改"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "选择模型，当前 DeepSeek-V4.1-Flash，推理等级 High"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "打开语音输入引导"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "发送消息"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "新标签页"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "分栏"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "全屏"
+          },
+          {
+            "tag": "BUTTON",
+            "label": "收起右侧边栏"
+          },
+          {
+            "tag": "SECTION",
+            "label": "NodeJS 诊断"
+          }
+        ],
+        "buttons": [
+          {
+            "text": "HuntianOS",
+            "label": "新建会话"
+          },
+          {
+            "text": "",
+            "label": "收起侧边栏"
+          },
+          {
+            "text": "新会话Ctrl+Alt+N",
+            "label": "新建会话"
+          },
+          {
+            "text": "平台首页",
+            "label": "平台首页"
+          },
+          {
+            "text": "",
+            "label": "从侧边栏取消固定平台首页"
+          },
+          {
+            "text": "本体中心",
+            "label": "本体中心"
+          },
+          {
+            "text": "",
+            "label": "从侧边栏取消固定本体中心"
+          },
+          {
+            "text": "数据中心",
+            "label": "数据中心"
+          },
+          {
+            "text": "",
+            "label": "从侧边栏取消固定数据中心"
+          },
+          {
+            "text": "AI 中心",
+            "label": "AI 中心"
+          },
+          {
+            "text": "",
+            "label": "从侧边栏取消固定AI 中心"
+          },
+          {
+            "text": "应用中心",
+            "label": "应用中心"
+          },
+          {
+            "text": "",
+            "label": "从侧边栏取消固定应用中心"
+          },
+          {
+            "text": "共享配置",
+            "label": "共享配置"
+          },
+          {
+            "text": "",
+            "label": "从侧边栏取消固定共享配置"
+          },
+          {
+            "text": "插件",
+            "label": "插件"
+          },
+          {
+            "text": "自动化任务",
+            "label": "自动化任务"
+          },
+          {
+            "text": "",
+            "label": "从侧边栏取消固定自动化任务"
+          },
+          {
+            "text": "更多",
+            "label": "更多"
+          },
+          {
+            "text": "",
+            "label": "搜索会话"
+          },
+          {
+            "text": "",
+            "label": "视图选项"
+          },
+          {
+            "text": "",
+            "label": "添加工作区"
+          },
+          {
+            "text": "",
+            "label": "工作区“workspace”的操作"
+          },
+          {
+            "text": "",
+            "label": "在“workspace”中新建会话"
+          },
+          {
+            "text": "",
+            "label": "工作区“个人工作区”的操作"
+          },
+          {
+            "text": "",
+            "label": "在“个人工作区”中新建会话"
+          },
+          {
+            "text": "",
+            "label": "会话“入库单明细查询与物料编码相关对象排查”的操作"
+          },
+          {
+            "text": "",
+            "label": "归档会话"
+          },
+          {
+            "text": "",
+            "label": "置顶会话"
+          },
+          {
+            "text": "",
+            "label": "会话“本体实体数据统计与柱状图”的操作"
+          },
+          {
+            "text": "",
+            "label": "归档会话"
+          },
+          {
+            "text": "",
+            "label": "置顶会话"
+          },
+          {
+            "text": "",
+            "label": "会话“采购订单明细与供应商分析”的操作"
+          },
+          {
+            "text": "",
+            "label": "归档会话"
+          },
+          {
+            "text": "",
+            "label": "置顶会话"
+          },
+          {
+            "text": "",
+            "label": "会话“查询合同与优秀供应商”的操作"
+          },
+          {
+            "text": "",
+            "label": "归档会话"
+          },
+          {
+            "text": "",
+            "label": "置顶会话"
+          },
+          {
+            "text": "",
+            "label": "会话“MetaOntoOS 数字员工调度验证”的操作"
+          },
+          {
+            "text": "",
+            "label": "归档会话"
+          },
+          {
+            "text": "",
+            "label": "置顶会话"
+          },
+          {
+            "text": "展开其余 4 个会话",
+            "label": null
+          },
+          {
+            "text": "工作台操作员",
+            "label": "返回平台首页与账户"
+          },
+          {
+            "text": "设置",
+            "label": "设置"
+          },
+          {
+            "text": "",
+            "label": "打开右侧边栏"
+          },
+          {
+            "text": "个人工作区",
+            "label": "选择工作区"
+          },
+          {
+            "text": "HuntianOS",
+            "label": null
+          },
+          {
+            "text": "",
+            "label": "添加文件或调用指令"
+          },
+          {
+            "text": "工作区内修改",
+            "label": "访问模式，当前：工作区内修改"
+          },
+          {
+            "text": "DeepSeek-V4.1-FlashHigh",
+            "label": "选择模型，当前 DeepSeek-V4.1-Flash，推理等级 High"
+          },
+          {
+            "text": "",
+            "label": "打开语音输入引导"
+          },
+          {
+            "text": "",
+            "label": "发送消息"
+          },
+          {
+            "text": "",
+            "label": "新标签页"
+          },
+          {
+            "text": "",
+            "label": "分栏"
+          },
+          {
+            "text": "",
+            "label": "全屏"
+          },
+          {
+            "text": "",
+            "label": "收起右侧边栏"
+          },
+          {
+            "text": "",
+            "label": "收起"
+          }
+        ]
+      }
+    },
+    {
+      "name": "api-smoke",
+      "ok": true,
+      "api": {
+        "assets": {
+          "status": 200,
+          "ms": 641,
+          "len": 2515,
+          "body": "{\"items\":[{\"id\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"datasetId\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad\",\"kind\":\"table\",\"sheet\":\"演示设备台账\",\"name\":\"演示设备台账\",\"description\":\"\",\"sourceName\":\"设备台账-真实Excel演示.xlsx\",\"rowCount\":"
+        },
+        "integrationSources": {
+          "status": 200,
+          "ms": 275,
+          "len": 2062,
+          "body": "{\"items\":[{\"name\":\"本地初始化验收（临时来源）\",\"check\":null,\"config\":{\"url\":\"http://127.0.0.1:56644/products\",\"auth\":{\"kind\":\"none\"},\"body\":null,\"query\":{},\"method\":\"GET\",\"keyPath\":\"/code\",\"pagination\":{\"kind\":\"none\"},\"recordsPath\":\"/items\"},\"status\":\"disabled\",\"description\":\"初始化验收已完成，临时来源已停用；保留三份原始快照、治理问题和物化回执供"
+        },
+        "applicationCapability": {
+          "status": 405,
+          "ms": 84,
+          "len": 61,
+          "body": "{\"code\":\"METHOD_NOT_ALLOWED\",\"message\":\"应用请求未完成，请核对当前提案与授权。\"}"
+        },
+        "knowledgeDocuments": {
+          "status": 200,
+          "ms": 409,
+          "len": 855,
+          "body": "{\"items\":[{\"id\":\"0e4bac89-cab8-4e12-a69b-ddfa0a5cdd5b\",\"title\":\"��Ӧ��׼����ɹ��Ϲ�����취\",\"sourceKind\":\"manual\",\"sourceRef\":\"��Ӧ��׼����ɹ��Ϲ�����취\",\"contentHash\":\"06412b3767066e0324303c5d481f46b60d732cf96de4cdd8275cc0d180103b51\",\"chunkCount\":3,\"createdAt\":\"2026-11-02T15:37:14.746Z\"},{\"id\":\"55afa16a-529c-"
+        },
+        "aiResources": {
+          "status": 200,
+          "ms": 249,
+          "len": 116,
+          "body": "{\"principalId\":\"local-operator\",\"canWrite\":true,\"canPublish\":true,\"canManage\":true,\"resources\":[],\"nextCursor\":null}"
+        },
+        "semanticStatus": {
+          "status": 200,
+          "ms": 241,
+          "len": 34,
+          "body": "{\"engine\":\"neo4j\",\"state\":\"ready\"}"
+        },
+        "semanticCatalog": {
+          "status": 200,
+          "ms": 417,
+          "len": 21211,
+          "body": "{\"engine\":\"neo4j\",\"dataRevision\":\"20\",\"authorizationRevision\":\"36\",\"models\":[{\"model\":{\"modelId\":\"local-ontology\",\"version\":\"22\",\"digest\":\"d4c5652b82eb828616f3dcb303b8dd8472626086675442b9cd40c8a92156ba9f\"},\"active\":false,\"activeInModel\":false,\"workspaceActive\":false,\"objectTypes\":[{\"id\":\"partner\",\"p"
+        }
+      }
+    }
+  ]
+}

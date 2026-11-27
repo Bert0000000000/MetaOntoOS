@@ -1,8 +1,16 @@
+/** A knowledge document always cites a Data Center source; direct manual upload is not supported. */
+export type KnowledgeSourceKind = 'dataset' | 'asset';
+export interface KnowledgeDataSource { kind: KnowledgeSourceKind; id: string }
 export interface KnowledgeDocument {
   id: string;
   title: string;
-  sourceKind: 'file' | 'http' | 'manual';
+  /** `dataset`/`asset` are current writes; the legacy kinds only describe documents ingested before this contract. */
+  sourceKind: KnowledgeSourceKind | 'file' | 'http' | 'manual';
   sourceRef: string;
+  /** Data Center identity of the source; null for legacy documents. */
+  sourceId: string | null;
+  /** Digest of the Data Center source snapshot taken at ingest; null for legacy documents. */
+  sourceDigest: string | null;
   contentHash: string | null;
   chunkCount: number;
   createdAt: string;
@@ -22,7 +30,7 @@ export interface KnowledgeCombinedResult {
 }
 export interface KnowledgeService {
   list(query?:{page?:number;pageSize?:number},signal?:AbortSignal):Promise<KnowledgeDocumentPage>;
-  ingest(input:{title:string;content:string;sourceKind?:'manual'|'file';sourceRef?:string},signal?:AbortSignal):Promise<{document:KnowledgeDocument;reused:boolean}>;
+  ingest(input:{title:string;content:string;source:KnowledgeDataSource},signal?:AbortSignal):Promise<{document:KnowledgeDocument;reused:boolean}>;
   search(query:string,signal?:AbortSignal):Promise<{items:KnowledgeHit[];hiddenFields:string[]}>;
   similar(query:string,signal?:AbortSignal):Promise<{items:KnowledgeSimilarHit[];model:string;dimension:number;metric:string;hiddenFields:string[]}>;
   combined(query:string,signal?:AbortSignal):Promise<KnowledgeCombinedResult>;

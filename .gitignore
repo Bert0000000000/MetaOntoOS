@@ -8,3 +8,9 @@
 
 # Claude Code 本机权限设置；项目级 launch.json 保持跟踪。
 /.claude/settings.local.json
+
+# 审核/RSI 本地生成物与大体积镜像备份 lock，不进入版本库。
+/.rsi/
+/.archify/
+/graphify-out/
+/integrations/dsh-workbench/package-lock.npmmirror.json

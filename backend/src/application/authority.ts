@@ -12,6 +12,13 @@ export function applicationReadAuthority(state:SharedState,principalId:string,ag
  const resource=state.resources.find(r=>r.id==='application');
  if(resource?.centre!=='APP'||resource.kind!=='business')reject('APPLICATION_RESOURCE_UNAVAILABLE',503);
 }
+/** Authoring is a definition write, not a business write; it never needs or consumes an execution policy. */
+export function applicationAuthoringAuthority(state:SharedState,principalId:string,age=0,write=false){
+ applicationReadAuthority(state,principalId,age);
+ if(!write)return;
+ const access=evaluateAccess(state,{subjectId:principalId,resourceId:'application',action:'write',amount:0,sessionAgeMinutes:age},true);
+ if(access.decision==='deny'||access.scope!=='all'||access.hiddenFields.length)reject('APPLICATION_WRITE_FORBIDDEN',403);
+}
 export function applicationAuthority(state:SharedState,principalId:string,amount:string,age=0,confirm=false){
  applicationReadAuthority(state,principalId,age);
  const number=Number(amount);

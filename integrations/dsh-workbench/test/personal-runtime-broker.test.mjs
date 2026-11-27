@@ -133,6 +133,27 @@ test('runtime employee reads are exact GET-only paths bound to the active accoun
  assert.equal((await get('/api/ai/employees','unknown')).status,401);
 });
 
+test('runtime tools can read published kernel and semantic object pages through bounded GET queries',async t=>{
+ const seen=[];
+ const backend=createServer(async(req,res)=>{for await(const part of req){}seen.push({url:req.url,match:req.headers['x-metaontoos-account-match'],cookie:req.headers.cookie});res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({items:[],pagination:{total:0,totalPages:0}}));});
+ await new Promise(r=>backend.listen(0,'127.0.0.1',r));
+ const broker=mod.createRuntimeBroker({config:{origin:'http://127.0.0.1:'+backend.address().port,token:'private-transport'},origin:'http://127.0.0.1:3103',workspaceId:'workspace',verify:async()=>({user:{id:'account-a'},expiresAt:new Date(Date.now()+60000).toISOString()})});
+ const grant=await broker.resolve('metaontoos_session=a'),server=createServer(broker.handler);
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ t.after(async()=>{await broker.close();for(const value of [server,backend])value.closeAllConnections();await Promise.all([server,backend].map(value=>new Promise(r=>value.close(r))));});
+ const base='http://127.0.0.1:'+server.address().port,headers={Authorization:'Bearer '+grant.owner.capability,Cookie:'metaontoos_session=a',Origin:'http://127.0.0.1:3103'};
+ const get=path=>fetch(base+path,{headers});
+ const modelPath='/api/ontology/kernel/models?page=1&pageSize=50';
+ assert.equal((await get(modelPath)).status,200);assert.equal(seen.at(-1).url,modelPath);assert.equal(seen.at(-1).match,undefined);
+ const versionPath='/api/ontology/kernel/models/local-ontology/versions/23.1';
+ assert.equal((await get(versionPath)).status,200);assert.equal(seen.at(-1).url,versionPath);
+ const semanticPath='/api/data/semantic/objects?modelId=local-ontology&version=23.1&typeId=object-poc-material&page=1&pageSize=1';
+ assert.equal((await get(semanticPath)).status,200);assert.equal(seen.at(-1).url,semanticPath);assert.equal(seen.at(-1).match,undefined);
+ assert.equal((await get(modelPath+'&extra=1')).status,400);
+ assert.equal((await get('/api/ontology/kernel/models?pageSize=51')).status,400);
+ assert.equal((await get('/api/data/semantic/objects?modelId=local-ontology&version=23.1&page=1&pageSize=1')).status,400);
+ assert.equal((await fetch(base+modelPath,{method:'POST',headers})).status,405);
+});
 test('a new grant waits for the previous account instance to finish stopping',async()=>{
  let finishStop,stopping=false;
  const stopped=new Promise(r=>{finishStop=r;});

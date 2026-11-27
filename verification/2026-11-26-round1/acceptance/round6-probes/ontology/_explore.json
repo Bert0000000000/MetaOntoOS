@@ -1,0 +1,371 @@
+{
+  "probedAt": "2026-11-25T23:39:10.817Z",
+  "origin": "http://127.0.0.1:3103",
+  "steps": [
+    {
+      "name": "login",
+      "ok": true,
+      "ms": 2094,
+      "detail": "http://127.0.0.1:3103/workbench"
+    },
+    {
+      "name": "open-ontology-center",
+      "ok": true,
+      "ms": 5550,
+      "detail": {
+        "body": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 入库单明细查询与物料编码相关对象排查 24天 本体实体数据统计与柱状图 24天 采购订单明细与供应商分析 1个月 查询合同与优秀供应商 1个月 MetaOntoOS 数字员工调度验证 1个月 展开其余 4 个会话 工作台操作员 官方网站 设置 NEO4J · 本体定义 本体列表 本体对象就是本体：列表里每一行是一份独立的语义定义，列出它的名称、标识、属性与关系。列表来自当前生效版本；点开即可编辑，需要修改已发布内容时先复制出新版本。 上传文档识别 新建本体 生效版本 snapshot-5 · 修订 6 · 共 34 个本体对象 筛选本体 刷新 采购订单明细 object-poc-purchase-order-line 9 个属性 · 3 条关系 采购订单主体 object-poc-purchase-order 5 个属性 · 4 条关系 仓库 object-poc-warehouse 5 个属性 · 2 条关系 产成品 object-poc-finished-product 7 个属性 · 2 条关系 到货单明细 object-poc-arrival-order-line 11 个属性 · 2 条关系 到货单主体 object-poc-arrival-order 7 个属性 · 3 条关系 发运详情 object-poc-shipment-detail 7 个属性 · 3 条关系 工艺路线明细 object-poc-routing-step 9 个属性 · 3 条关系 工艺路线主体 object-poc-routing 2 个属性 · 2 条关系 供应商 object-poc-supplier 5 个属性 · 4 条关系 货位 object-poc-storage-bin 5 个属性 · 1 条关系 计划变更单 object-poc-plan-change 11 个属性 · 2 条关系 库存情况 object-poc-inventory 12 个属性 · 2 条关系 入库单明细 object-poc-inbound-order-line 10 个属性 · 2 条关系 入库单主体 object-poc-inbound-order 7 个属性 · 3 条关系 设备信息 object-poc-equipment 3 个属性 · 0 条关系 生产工单 object-poc-production-order 9 个属性 · 6 条关系 生产任务单 object-poc-production-task 7 个属性 · 3 条关系 生产任务明细 object-poc-task-detail 7 个属性 · 2 条关系 物料 object-poc-material 14 个属性 · 9 条关系 演示设备 5fbd5a56 object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f 1 个属性 · 0 条关系 演示设备 6e899ccb object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0 1 个属性 · 0 条关系 演示设备 9c30255e object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef 1 个属性 · 0 条关系 演示设备 ed14793c object-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88 1 个属性 · 0 条关系 业务伙伴 partner 3 个属性 · 2 条关系 业",
+        "rows": 34,
+        "buttons": [
+          "HuntianOS",
+          "新会话Ctrl+Alt+N",
+          "平台首页",
+          "本体中心",
+          "数据中心",
+          "AI 中心",
+          "应用中心",
+          "共享配置",
+          "插件",
+          "自动化任务",
+          "更多",
+          "展开其余 4 个会话",
+          "工作台操作员",
+          "设置",
+          "上传文档识别",
+          "新建本体",
+          "刷新",
+          "采购订单明细object-poc-purchase-order-line9 个属性 · 3 条关系",
+          "采购订单主体object-poc-purchase-order5 个属性 · 4 条关系",
+          "仓库object-poc-warehouse5 个属性 · 2 条关系",
+          "产成品object-poc-finished-product7 个属性 · 2 条关系",
+          "到货单明细object-poc-arrival-order-line11 个属性 · 2 条关系",
+          "到货单主体object-poc-arrival-order7 个属性 · 3 条关系",
+          "发运详情object-poc-shipment-detail7 个属性 · 3 条关系",
+          "工艺路线明细object-poc-routing-step9 个属性 · 3 条关系",
+          "工艺路线主体object-poc-routing2 个属性 · 2 条关系",
+          "供应商object-poc-supplier5 个属性 · 4 条关系",
+          "货位object-poc-storage-bin5 个属性 · 1 条关系",
+          "计划变更单object-poc-plan-change11 个属性 · 2 条关系",
+          "库存情况object-poc-inventory12 个属性 · 2 条关系",
+          "入库单明细object-poc-inbound-order-line10 个属性 · 2 条关系",
+          "入库单主体object-poc-inbound-order7 个属性 · 3 条关系",
+          "设备信息object-poc-equipment3 个属性 · 0 条关系",
+          "生产工单object-poc-production-order9 个属性 · 6 条关系",
+          "生产任务单object-poc-production-task7 个属性 · 3 条关系",
+          "生产任务明细object-poc-task-detail7 个属性 · 2 条关系",
+          "物料object-poc-material14 个属性 · 9 条关系",
+          "演示设备 5fbd5a56object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f1 个属性 · 0 条关系",
+          "演示设备 6e899ccbobject-create-ab7ec79e-7617-49c6-ae2e-b692230399d01 个属性 · 0 条关系",
+          "演示设备 9c30255eobject-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef1 个属性 · 0 条关系",
+          "演示设备 ed14793cobject-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf881 个属性 · 0 条关系",
+          "业务伙伴partner3 个属性 · 2 条关系",
+          "业务事项work-item3 个属性 · 2 条关系",
+          "业务资源resource3 个属性 · 1 条关系",
+          "BOMobject-poc-bom9 个属性 · 2 条关系",
+          "Excel演示车间1015object-excel-demo-workshop-10152 个属性 · 1 条关系",
+          "Excel演示设备1015object-excel-demo-device-10156 个属性 · 1 条关系",
+          "MPS计划明细行object-poc-mps-plan-line9 个属性 · 5 条关系",
+          "MPS主体object-poc-mps-header9 个属性 · 1 条关系",
+          "MRP运行结果object-poc-mrp-run-result11 个属性 · 3 条关系",
+          "ZZ-VERIFY-验证对象object-2e18def6-79d7-4457-891b-c91e379fd1f81 个属性 · 1 条关系",
+          "展开对话",
+          "工作区内修改",
+          "DeepSeek-V4.1-FlashHigh"
+        ]
+      }
+    },
+    {
+      "name": "landing-directory-api",
+      "ok": true,
+      "ms": 1448,
+      "detail": {
+        "/metaontoos-platform/ontology-kernel-api/models?page=1&pageSize=20": {
+          "status": 200,
+          "body": "{\"engine\":\"neo4j\",\"authorizationRevision\":\"39\",\"dataRevision\":\"25\",\"items\":[{\"modelId\":\"local-ontology\",\"version\":\"22\",\"digest\":\"d4c5652b82eb828616f3dcb303b8dd8472626086675442b9cd40c8a92156ba9f\",\"revision\":23,\"status\":\"published\",\"active\":false,\"activeInModel\":false,\"workspaceActive\":false},{\"modelId\":\"local-ontology\",\"version\":\"23.1\",\"digest\":\"ab894eb300a28f6af50426af06eaa2b0399a058908594e1c620dae59d714886d\",\"revision\":4,\"status\":\"published\",\"active\":false,\"activeInModel\":false,\"workspaceActive\":false},{\"modelId\":\"local-ontology\",\"version\":\"23.2\",\"digest\":\"80e00a416a594bf6b601f1796bed0ae66edad05ee1768de589788d4fbafa27fe\",\"revision\":2,\"status\":\"draft\",\"active\":false,\"activeInModel\":false,\"workspaceActive\":false},{\"modelId\":\"local-ontology\",\"version\":\"auto-23\",\"digest\":\"470284571473d1329c8f31de7883fb4aa7a735b645633f0439ce4afe96fee826\",\"revision\":27,\"status\":\"draft\",\"active\":false,\"activeInModel\":false,\"workspaceActive\":false},{\"modelId\":\"local-ontology\",\"version\":\"snapshot-4\",\"digest\":\"c2bf3423932b3aab295a831aac4575d9586e557599f5fb0a953e2d6c637fb987\",\"revision\":5,\"status\":\"published\",\"active\":false,\"activeInModel\":false,\"workspaceActive\":false},{\"modelId\":\"local-ontology\",\"version\":\"snapshot-5\",\"digest\":\"111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee\",\"revision\":6,\"status\":\"published\",\"active\":true,\"activeInModel\":true,\"workspaceActive\":true},{\"modelId\":\"本地初始化验收_20261026\",\"version\":\"1\",\"digest\":\"94089d0f51feb11e7e0144f012cb18bdc50a80754bb0858e2e8318e1a6eb2d1e\",\"revision\":2,\"status\":\"published\",\"active\":true,\"activeInModel\":true,\"workspaceActive\":false}],\"pagination\":{\"page\":1,\"pageSize\":20,\"total\":7,\"totalPages\":1}}"
+        },
+        "/metaontoos-platform/ontology-kernel-api/models/active": {
+          "status": 200,
+          "body": "{\"revision\":6,\"status\":\"published\",\"digest\":\"111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee\",\"definition\":{\"modelId\":\"local-ontology\",\"version\":\"snapshot-5\",\"objectTypes\":[{\"id\":\"partner\",\"properties\":[{\"id\":\"partner-name\",\"kind\":\"string\",\"required\":true,\"name\":\"名称\",\"key\":\"name\",\"origin\":\"source\",\"description\":\"当前业务对象的规范称呼。\"},{\"id\":\"partner-status\",\"kind\":\"enum\",\"required\":true,\"name\":\"业务状态\",\"key\":\"status\",\"origin\":\"platform\",\"description\":\"业务使用状态，含义引用已发布语义。\"},{\"id\":\"partner-quantity\",\"kind\":\"number\",\"required\":false,\"name\":\"业务数量\",\"key\":\"quantity\",\"origin\":\"source\",\"description\":\"按规范单位表达的示例业务数量。\"}],\"name\":\"业务伙伴\",\"key\":\"partner\",\"parentId\":\"\",\"description\":\"中性的跨行业业务描述示例，不限定首个业务场景。\"},{\"id\":\"work-item\",\"properties\":[{\"id\":\"work-item-name\",\"kind\":\"string\",\"required\":true,\"name\":\"名称\",\"key\":\"name\",\"origin\":\"source\",\"description\":\"当前业务对象的规范称呼。\"},{\"id\":\"work-item-status\",\"kind\":\"enum\",\"required\":true,\"name\":\"业务状态\",\"key\":\"status\",\"origin\":\"platform\",\"description\":\"业务使用状态，含义引用已发布语义。\"},{\"id\":\"work-item-quantity\",\"kind\":\"number\",\"required\":false,\"name\":\"业务数量\",\"key\":\"quantity\",\"origin\":\"source\",\"description\":\"按规范单位表达的示例业务数量。\"}],\"name\":\"业务事项\",\"key\":\"work_item\",\"parentId\":\"\",\"description\":\"中性的跨行业业务描述示例，不限定首个业务场景。\"},{\"id\":\"resource\",\"properties\":[{\"id\":\"resource-name\",\"kind\":\"string\",\"required\":true,\"name\":\"名称\",\"key\":\"name\",\"origin\":\"source\",\"description\":\"当前业务对象的规范称呼。\"},{\"id\":\"resource-status\",\"kind\":\"enum\",\"required\":true,\"name\":\"业务状态\",\"key\":\"status\",\"origin\":\"platform\",\"description\":\"业务使用状态，含义引用已发布语义。\"},{\"id\":\"resource-quantity\",\"kind\":\"number\",\"required\":false,\"name\":\"业务数量\",\"key\":\"quantity\",\"origin\":\"source\",\"description\":\"按规范单位表达的示例业务数量。\"}],\"name\":\"业务资源\",\"key\":\"resource\",\"parentId\":\"work-item\",\"description\":\"中性的跨行业业务描述示例，不限定首个业务场景。\"},{\"id\":\"object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f\",\"properties\":[{\"id\":\"property-f73a457e-21a5-4b4f-8c9c-e33362d3c80d\",\"kind\":\"string\",\"required\":false,\"name\":\"设备编号\",\"key\":\"asset_code\",\"origin\":\"source\",\"description\":\"\"}],\"name\":\"演示设备 5fbd5a56\",\"key\":\"demo_equipment_5fbd5a56\",\"parentId\":\"partner\",\"description\":\"示例定义：由浏览器经业务API写入并读回。\"},{\"id\":\"object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef\",\"properties\":[{\"id\":\"property-5164f816-43f1-446d-a781-04a62a7c54c6\",\"kind\":\"string\",\"required\":false,\"name\":\"设备编号\",\"key\":\"asset_code\",\"origin\":\"source\",\"description\":\"\"}],\"name\":\"演示设备 9c30255e\",\"key\":\"demo_equipment_9c30255e\",\"parentId\":\"partner\",\"description\":\"示例定义：由浏览器经业务API写入并读回。\"},{\"id\":\"object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0\",\"properties\":[{\"id\":\"property-da64b1d0-56d5-426d-ab8c-e1ea41bfff41\",\"kind\":\"string\",\"required\":false,\"name\":\"设备编号\",\"key\":\"asset_code\",\"origin\":\"source\",\"description\":\"\"}],\"name\":\"演示设备 6e899ccb\",\"key\":\"demo_equipment_6e899ccb\",\"parentId\":\"partner\",\"description\":\"示例定义：由浏览器经业务API写入并读回。\"},{\"id\":\"object-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88\",\"properties\":[{\"id\":\"property-1f161d5e-ee4a-4be3-a87f-96a579845a88\",\"kind\":\"string\",\"required\":false,\"name\":\"设备编号\",\"key\":\"asset_code\",\"origin\":\"source\",\"description\":\"\"}],\"name\":\"演示设备 ed14793c\",\"key\":\"demo_equipment_ed14793c\",\"parentId\":\"partner\",\"description\":\"示例定义：由浏览器经业务API写入并读回。\"},{\"id\":\"object-excel-demo-device-1015\",\"properties\":[{\"id\":\"property-excel-demo-device-1015-code\",\"kind\":\"string\",\"required\":true,\"name\":\"设备编码\",\"key\":\"device_code\",\"origin\":\"source\",\"description\":\"设备业务编码，源自源表“设备编码”列，保持文本形态。\"},{\"id\":\"property-excel-demo-device-1015-name\",\"kind\":\"string\",\"required\":false,\"name\":\"设备名称\",\"key\":\"device_name\",\"origin\":\"source\",\"description\":\"设备名称，源自源表“设备名称”列。\"},{\"id\":\"property-excel-demo-device-1015-category\",\"kind\":\"string\",\"required\":false,\"name\":\"设备类别\",\"key\":\"device_category\",\"origin\":\"source\",\"description\":\"设备类别，源自源表“设备类别”列，保留文本以显示取值差异。\"},{\"id\":\"property-excel-demo-device-1015-rated-power\",\"kind\":\"number\",\"required\":false,\"name\":\"额定功率(kW)\",\"key\":\"rated_power_kw\",\"origin\":\"source\",\"description\":\"额定功率，源自源表“额定功率(kW)”列，按数值建模。\"},{\"id\":\"property-excel-demo-device-1015-commissioning-date\",\"kind\":\"date\",\"required\":f"
+        },
+        "/metaontoos-platform/semantic-data-api/catalog": {
+          "status": 200,
+          "body": "{\"engine\":\"neo4j\",\"dataRevision\":\"25\",\"authorizationRevision\":\"39\",\"models\":[{\"model\":{\"modelId\":\"local-ontology\",\"version\":\"22\",\"digest\":\"d4c5652b82eb828616f3dcb303b8dd8472626086675442b9cd40c8a92156ba9f\"},\"active\":false,\"activeInModel\":false,\"workspaceActive\":false,\"objectTypes\":[{\"id\":\"partner\",\"propertyCount\":3},{\"id\":\"work-item\",\"propertyCount\":3},{\"id\":\"resource\",\"propertyCount\":3},{\"id\":\"object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f\",\"propertyCount\":1},{\"id\":\"object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef\",\"propertyCount\":1},{\"id\":\"object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0\",\"propertyCount\":1},{\"id\":\"object-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88\",\"propertyCount\":1},{\"id\":\"object-excel-demo-device-1015\",\"propertyCount\":6},{\"id\":\"object-excel-demo-workshop-1015\",\"propertyCount\":2},{\"id\":\"object-poc-material\",\"propertyCount\":14},{\"id\":\"object-poc-finished-product\",\"propertyCount\":7},{\"id\":\"object-poc-bom\",\"propertyCount\":9},{\"id\":\"object-poc-equipment\",\"propertyCount\":3},{\"id\":\"object-poc-warehouse\",\"propertyCount\":5},{\"id\":\"object-poc-storage-bin\",\"propertyCount\":5},{\"id\":\"object-poc-routing\",\"propertyCount\":2},{\"id\":\"object-poc-routing-step\",\"propertyCount\":9},{\"id\":\"object-poc-supplier\",\"propertyCount\":5},{\"id\":\"object-poc-mps-header\",\"propertyCount\":9},{\"id\":\"object-poc-mps-plan-line\",\"propertyCount\":9},{\"id\":\"object-poc-plan-change\",\"propertyCount\":11},{\"id\":\"object-poc-production-order\",\"propertyCount\":9},{\"id\":\"object-poc-production-task\",\"propertyCount\":7},{\"id\":\"object-poc-task-detail\",\"propertyCount\":7},{\"id\":\"object-poc-purchase-order\",\"propertyCount\":5},{\"id\":\"object-poc-purchase-order-line\",\"propertyCount\":9},{\"id\":\"object-poc-arrival-order\",\"propertyCount\":7},{\"id\":\"object-poc-arrival-order-line\",\"propertyCount\":11},{\"id\":\"object-poc-inbound-order\",\"propertyCount\":7},{\"id\":\"object-poc-inbound-order-line\",\"propertyCount\":10},{\"id\":\"object-poc-inventory\",\"propertyCount\":12},{\"id\":\"object-poc-shipment-detail\",\"propertyCount\":7},{\"id\":\"object-poc-mrp-run-result\",\"propertyCount\":11}],\"relationTypes\":[{\"id\":\"partner-work\",\"roles\":[{\"id\":\"from\",\"objectTypeIds\":[\"partner\"],\"min\":1,\"max\":1},{\"id\":\"to\",\"objectTypeIds\":[\"work-item\"],\"min\":0,\"max\":9007199254740991}]},{\"id\":\"work-resource\",\"roles\":[{\"id\":\"from\",\"objectTypeIds\":[\"work-item\"],\"min\":1,\"max\":9007199254740991},{\"id\":\"to\",\"objectTypeIds\":[\"resource\"],\"min\":0,\"max\":9007199254740991}]},{\"id\":\"relation-excel-demo-device-workshop-1015\",\"roles\":[{\"id\":\"from\",\"objectTypeIds\":[\"object-excel-demo-device-1015\"],\"min\":1,\"max\":9007199254740991},{\"id\":\"to\",\"objectTypeIds\":[\"object-excel-demo-workshop-1015\"],\"min\":0,\"max\":1}]},{\"id\":\"relation-poc-bom-parent-material\",\"roles\":[{\"id\":\"from\",\"objectTypeIds\":[\"object-poc-bom\"],\"min\":1,\"max\":9007199254740991},{\"id\":\"to\",\"objectTypeIds\":[\"object-poc-material\"],\"min\":0,\"max\":1}]},{\"id\":\"relation-poc-bom-child-material\",\"roles\":[{\"id\":\"from\",\"objectTypeIds\":[\"object-poc-bom\"],\"min\":1,\"max\":9007199254740991},{\"id\":\"to\",\"objectTypeIds\":[\"object-poc-material\"],\"min\":0,\"max\":1}]},{\"id\":\"relation-poc-routing-step-routing\",\"roles\":[{\"id\":\"from\",\"objectTypeIds\":[\"object-poc-routing-step\"],\"min\":1,\"max\":9007199254740991},{\"id\":\"to\",\"objectTypeIds\":[\"object-poc-routing\"],\"min\":0,\"max\":1}]},{\"id\":\"relation-poc-mps-plan-line-header\",\"roles\":[{\"id\":\"from\",\"objectTypeIds\":[\"object-poc-mps-plan-line\"],\"min\":1,\"max\":9007199254740991},{\"id\":\"to\",\"objectTypeIds\":[\"object-poc-mps-header\"],\"min\":0,\"max\":1}]},{\"id\":\"relation-poc-mps-plan-line-product\",\"roles\":[{\"id\":\"from\",\"objectTypeIds\":[\"object-poc-mps-plan-line\"],\"min\":1,\"max\":9007199254740991},{\"id\":\"to\",\"objectTypeIds\":[\"object-poc-finished-product\"],\"min\":0,\"max\":1}]},{\"id\":\"relation-poc-plan-change-mps-plan-line\",\"roles\":[{\"id\":\"from\",\"objectTypeIds\":[\"object-poc-plan-change\"],\"min\":1,\"max\":9007199254740991},{\"id\":\"to\",\"objectTypeIds\":[\"object-poc-mps-plan-line\"],\"min\":0,\"max\":1}]},{\"id\":\"relation-poc-production-order-product\",\"roles\":[{\"id\":\"from\",\"objectTypeIds\":[\"object"
+        }
+      }
+    },
+    {
+      "name": "open-new-model-editor",
+      "ok": true,
+      "ms": 1621,
+      "detail": {
+        "toolbar": "ONTOLOGY WORKBENCH 本体工作台 从业务对象出发，定义含义、结构、业务运转与数据对应。 上传文档识别 新建版本 保存草稿 发布校验 发布版本",
+        "nav": "对象目录 本体图谱 语义与口径 动作与编排 数据源绑定 版本与发布",
+        "snippet": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 入库单明细查询与物料编码相关对象排查 24天 本体实体数据统计与柱状图 24天 采购订单明细与供应商分析 1个月 查询合同与优秀供应商 1个月 MetaOntoOS 数字员工调度验证 1个月 展开其余 4 个会话 工作台操作员 官方网站 设置 本体中心 / 对象目录 返回本体列表 刷新目录 业务模型与对象 本体中心 对象目录 本体图谱 语义与口径 动作与编排 数据源绑定 版本与发布 一体化建模 围绕同一业务对象维护含义、结构、动作、来源和版本。 ONTOLOGY WORKBENCH 本体工作台 从业务对象出发，定义含义、结构、业务运转与数据对应。 上传文档识别 新建版本 保存草稿 发布校验 发布版本 版本 1 · 草稿 · 未保存 本体对象 0 + 创建 查看草稿箱 0 父子组织层级 目录暂无对象 父子归属不继承属性与动作。 创建第一个业务对象 从对象的业务含义、标识与自身属性开始建立本体。 创建对象 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High"
+      }
+    },
+    {
+      "name": "releases-page-identity-fields",
+      "ok": true,
+      "ms": 1336,
+      "detail": {
+        "labels": [
+          "本体标识",
+          "版本标识",
+          "历史修订号",
+          "新版本标识"
+        ],
+        "snippet": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 入库单明细查询与物料编码相关对象排查 24天 本体实体数据统计与柱状图 24天 采购订单明细与供应商分析 1个月 查询合同与优秀供应商 1个月 MetaOntoOS 数字员工调度验证 1个月 展开其余 4 个会话 工作台操作员 官方网站 设置 本体中心 / 版本与发布 返回本体列表 刷新目录 业务模型与对象 本体中心 对象目录 本体图谱 语义与口径 动作与编排 数据源绑定 版本与发布 一体化建模 围绕同一业务对象维护含义、结构、动作、来源和版本。 ONTOLOGY WORKBENCH 本体工作台 从业务对象出发，定义含义、结构、业务运转与数据对应。 上传文档识别 新建版本 保存草稿 发布校验 发布版本 版本 1 · 草稿 · 未保存 版本与发布 内核本体版本不可变；保存为草稿修订，校验后显式发布。回退按版本切换处理。 本体标识 版本标识 数据中心消费者影响摘要 缺少当前模型草稿标识，无法生成模型级影响摘要；请先打开模型草稿。 历史修订号 读取历史修订 新版本标识 复制到新版本 本体的版本记录 刷新目录 共 7 个版本 · 本页 7 个 版本 22 · 修订 23 已发布 版本 23.1 · 修订 4 已发布 版本 23.2 · 修订 2 草稿 版本 auto-23 · 修订 27 草稿 版本 snapshot-4 · 修订 5 已发布 版本 snapshot-5 · 修订 6 已发布 · 当前生效 版本 1 · 修订 2 已发布 上一页 1 / 1 下一页 对象级正式版本 · 只读归档 旧对象级 release 不迁入内核，也不在此提供发布或恢复。 暂无归档的对象级正式版本。 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High"
+      }
+    },
+    {
+      "name": "api-probe-publish-route",
+      "ok": true,
+      "ms": 450,
+      "detail": {
+        "GET": {
+          "status": 405,
+          "body": "{\"code\":\"PERSONAL_RUNTIME_UNAVAILABLE\",\"message\":\"当前个人工作台请求无法完成，请重试。\"}"
+        },
+        "OPTIONS": {
+          "status": 405,
+          "body": "{\"code\":\"PERSONAL_RUNTIME_UNAVAILABLE\",\"message\":\"当前个人工作台请求无法完成，请重试。\"}"
+        },
+        "sharedHistory": {
+          "status": 200,
+          "body": "[{\"revision\":39,\"at\":\"2026-11-25T19:00:54.419Z\",\"actorId\":\"local-operator\",\"action\":\"policy-publish\",\"targetId\":\"policy-application-default\"},{\"revision\":38,\"at\":\"2026-11-25T19:00:54.137Z\",\"actorId\":\"local-operator\",\"action\":\"policy-save\",\"targetId\":\"policy-application-default\"},{\"revision\":37,\"at\":\"2026-11-25T19:00:53.861Z\",\"actorId\":\"local-operator\",\"action\":\"group-save\",\"targetId\":\"718544ed-223a-4ffa-9abb-763dff158311\"},{\"revision\":36,\"at\":\"2026-11-25T13:58:11.789Z\",\"actorId\":\"local-operator\",\"action\":\"group-save\",\"targetId\":\"718544ed-223a-4ffa-9abb-763dff158311\"},{\"revision\":35,\"at\":\"2026-11-23T23:17:19.442Z\",\"actorId\":\"local-operator\",\"action\":\"identity-publish\",\"targetId\":\"\"},{\"revision\":34,\"at\":\"2026-11-23T23:17:19.076Z\",\"actorId\":\"local-operator\",\"action\":\"identity-save\",\"targetId\":\"\"},{\"revision\":33,\"at\":\"2026-11-04T05:10:29.908Z\",\"actorId\":\"local-operator\",\"action\":\"credential-delete\",\"targetId\":\"r2b-bad-key-ec6b112de1\"},{\"revision\":32,\"at\":\"2026-11-04T05:10:29.581Z\",\"actorId\":\"local-operator\",\"action\":\"credential-revoke\",\"targetId\":\"r2b-bad-key-ec6b112de1\"},{\"revision\":31,\"at\":\"2026-11-04T05:10:29.288Z\",\"actorId\":\"local-operator\",\"action\":\"credential-delete\",\"targetId\":\"r2b-pg-key-ec6b112de1\"},{\"revision\":30,\"at\":\"2026-11-04T05:10:28.980Z\",\"actorId\":\"local-operator\",\"action\":\"credential-revoke\",\"targetId\":\"r2b-pg-key-ec6b112de1\"},{\"revision\":29,\"at\":\"2026-11-04T05:10:24.315Z\",\"actorId\":\"local-operator\",\"action\":\"credential-save\",\"targetId\":\"r2b-bad-key-ec6b112de1\"},{\"revision\":28,\"at\":\"2026-11-04T05:10:23.915Z\",\"actorId\":\"local-operator\",\"action\":\"credential-save\",\"targetId\":\"r2b-pg-key-ec6b112de1\"},{\"revision\":27,\"at\":\"2026-11-04T05:10:12.213Z\",\"actorId\":\"local-operator\",\"action\":\"credential-delete\",\"targetId\":\"r2b-bad-key-6df9bd2385\"},{\"revision\":26,\"at\":\"2026-11-04T05:10:11.822Z\",\"actorId\":\"local-operator\",\"action\":\"credential-revoke\",\"targetId\":\"r2b-bad-key-6df9bd2385\"},{\"revision\":25,\"at\":\"2026-11-04T05:10:11.513Z\",\"actorId\":\"local-operator\",\"action\":\"credential-delete\",\"targetId\":\"r2b-pg-key-6df9bd2385\"},{\"revision\":24,\"at\":\"2026-11-04T05:10:11.188Z\",\"actorId\":\"local-operator\",\"action\":\"credential-revoke\",\"targetId\":\"r2b-pg-key-6df9bd2385\"},{\"revision\":23,\"at\":\"2026-11-04T05:09:55.061Z\",\"actorId\":\"local-operator\",\"action\":\"credential-save\",\"targetId\":\"r2b-bad-key-6df9bd2385\"},{\"revision\":22,\"at\":\"2026-11-04T05:09:54.734Z\",\"actorId\":\"local-operator\",\"action\":\"credential-save\",\"targetId\":\"r2b-pg-key-6df9bd2385\"},{\"revision\":21,\"at\":\"2026-11-01T15:10:34.732Z\",\"actorId\":\"local-operator\",\"action\":\"settings-save\",\"targetId\":\"\"},{\"revision\":20,\"at\":\"2026-11-01T15:10:23.785Z\",\"actorId\":\"local-operator\",\"action\":\"settings-save\",\"targetId\":\"\"},{\"revision\":19,\"at\":\"2026-10-18T01:29:17.759Z\",\"actorId\":\"local-operator\",\"action\":\"brand-save\",\"targetId\":\"\"},{\"revision\":18,\"at\":\"2026-10-18T00:45:37.660Z\",\"actorId\":\"local-operator\",\"action\":\"brand-publish\",\"targetId\":\"\"},{\"revision\":17,\"at\":\"2026-10-18T00:45:37.558Z\",\"actorId\":\"local-operator\",\"a"
+        }
+      }
+    }
+  ],
+  "net": [
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/config"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/login"
+    },
+    {
+      "status": 303,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/enter"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/settings/describe"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/dynamicCordisRunner/syncInspectManifest"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/dynamicCordisRunner/inventory"
+    },
+    {
+      "status": 403,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/remoteConnection/status"
+    },
+    {
+      "status": 403,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/web/listProviders"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/credentials/describe"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/credentials/describe"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/cotTranslation/limits"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/session/modelCatalog"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/permissionPresets/catalog"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/dynamicCordisRunner/inventory"
+    },
+    {
+      "status": 403,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/remoteConnection/status"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/agentPresets/list"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/session/list"
+    },
+    {
+      "status": 405,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/api/experimental-inspector/bootstrap"
+    },
+    {
+      "status": 403,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/web/listProviders"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/agentPresets/list"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/config"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/settings/describe"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/agentPresets/list"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/dynamicCordisRunner/syncInspectManifest"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/session/create"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/brand"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/recognition-session"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/agentPresets/list"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/schedule/catalog"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/commands/list"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/skills/list"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/credentials/describe"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models?page=1&pageSize=20"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/session/modelCatalog"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/cotTranslation/limits"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models/active"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models?page=1&pageSize=20"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models/active"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/semantic-data-api/catalog"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 405,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/api/ontology/model/publish"
+    },
+    {
+      "status": 405,
+      "method": "OPTIONS",
+      "url": "http://127.0.0.1:3103/api/ontology/model/publish"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/shared-api/history"
+    }
+  ]
+}

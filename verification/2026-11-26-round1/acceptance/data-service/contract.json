@@ -1,0 +1,377 @@
+{
+  "probedAt": "2026-11-25T19:03:40.096Z",
+  "serviceId": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+  "cases": {
+    "publishedContract": {
+      "status": 200,
+      "body": {
+        "id": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+        "name": "演示设备台账只读服务",
+        "revision": 1,
+        "definition": {
+          "source": {
+            "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+            "kind": "asset"
+          },
+          "columns": [
+            "column-1",
+            "column-2",
+            "column-6"
+          ],
+          "filters": [],
+          "maxRows": 10,
+          "description": "演示：按已登记资产返回设备编码、名称与运行状态；只读、无 SQL、最多 10 行。"
+        },
+        "digest": "e2e093fc69a8fc403fcec65665512919842da5e55170edcfda0c881ba1cee831",
+        "status": "published",
+        "createdBy": "local-operator",
+        "createdAt": "2026-11-25T19:02:48.953Z",
+        "updatedAt": "2026-11-25T19:02:49.529Z",
+        "publishedAt": "2026-11-25T19:02:49.529Z",
+        "invocationCount": 1,
+        "recentVersions": [
+          {
+            "revision": 1,
+            "digest": "e2e093fc69a8fc403fcec65665512919842da5e55170edcfda0c881ba1cee831",
+            "createdBy": "local-operator",
+            "createdAt": "2026-11-25T19:02:49.529Z"
+          }
+        ]
+      }
+    },
+    "filtered": {
+      "status": 200,
+      "body": {
+        "invocation": {
+          "id": "d56b0bba-2c3e-4703-8cfa-0b61629d7531",
+          "serviceId": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+          "serviceRevision": 1,
+          "consumerId": "local-operator",
+          "requestId": "acc-c7-filter-1795633417521",
+          "at": "2026-11-25T19:03:19.591Z",
+          "status": "succeeded",
+          "rowCount": 2,
+          "durationMs": 167,
+          "errorCode": null,
+          "evidence": {
+            "source": {
+              "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+              "kind": "asset",
+              "digest": "e46d526f3303dfc1ddb9ffb608b8506676d643b6da6d09cbe83e898e6f242fa1",
+              "version": null
+            },
+            "columns": [
+              "column-1",
+              "column-2",
+              "column-6"
+            ],
+            "service": {
+              "id": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+              "digest": "e2e093fc69a8fc403fcec65665512919842da5e55170edcfda0c881ba1cee831",
+              "revision": 1
+            },
+            "rowCount": 2,
+            "requestId": "acc-c7-filter-1795633417521",
+            "durationMs": 167,
+            "maskedColumns": []
+          }
+        },
+        "columns": [
+          {
+            "id": "column-1",
+            "name": "设备编码",
+            "type": "string"
+          },
+          {
+            "id": "column-2",
+            "name": "设备名称",
+            "type": "string"
+          },
+          {
+            "id": "column-6",
+            "name": "运行状态",
+            "type": "string"
+          }
+        ],
+        "rows": [
+          {
+            "row": 1,
+            "values": [
+              "DEMO-E001",
+              "演示空压机",
+              "运行"
+            ]
+          },
+          {
+            "row": 2,
+            "values": [
+              "DEMO-E003",
+              "演示输送机",
+              "运行"
+            ]
+          }
+        ],
+        "replayed": false
+      }
+    },
+    "limited": {
+      "status": 200,
+      "body": {
+        "invocation": {
+          "id": "76e4effa-5131-4b7c-b1a8-d7ddafdb57d8",
+          "serviceId": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+          "serviceRevision": 1,
+          "consumerId": "local-operator",
+          "requestId": "acc-c7-limit-1795633418021",
+          "at": "2026-11-25T19:03:20.174Z",
+          "status": "succeeded",
+          "rowCount": 2,
+          "durationMs": 242,
+          "errorCode": null,
+          "evidence": {
+            "source": {
+              "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+              "kind": "asset",
+              "digest": "e46d526f3303dfc1ddb9ffb608b8506676d643b6da6d09cbe83e898e6f242fa1",
+              "version": null
+            },
+            "columns": [
+              "column-1",
+              "column-2",
+              "column-6"
+            ],
+            "service": {
+              "id": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+              "digest": "e2e093fc69a8fc403fcec65665512919842da5e55170edcfda0c881ba1cee831",
+              "revision": 1
+            },
+            "rowCount": 2,
+            "requestId": "acc-c7-limit-1795633418021",
+            "durationMs": 242,
+            "maskedColumns": []
+          }
+        },
+        "columns": [
+          {
+            "id": "column-1",
+            "name": "设备编码",
+            "type": "string"
+          },
+          {
+            "id": "column-2",
+            "name": "设备名称",
+            "type": "string"
+          },
+          {
+            "id": "column-6",
+            "name": "运行状态",
+            "type": "string"
+          }
+        ],
+        "rows": [
+          {
+            "row": 1,
+            "values": [
+              "DEMO-E001",
+              "演示空压机",
+              "运行"
+            ]
+          },
+          {
+            "row": 2,
+            "values": [
+              "DEMO-E002",
+              "演示数控机床",
+              "停机检修"
+            ]
+          }
+        ],
+        "replayed": false
+      }
+    },
+    "unknownFilterColumn": {
+      "status": 422,
+      "body": {
+        "message": "过滤列 not-a-column 不在当前可读来源或输出列中。",
+        "code": "SERVICE_UNKNOWN_COLUMN"
+      }
+    },
+    "overLimit": {
+      "status": 422,
+      "body": {
+        "message": "调用行数上限必须是 1–1000 的整数。",
+        "code": "INVALID_DATA_SERVICE"
+      }
+    },
+    "unknownService": {
+      "status": 404,
+      "body": {
+        "message": "数据服务不存在。",
+        "code": "DATA_SERVICE_NOT_FOUND"
+      }
+    },
+    "invocations": {
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "b337d2c9-63f6-41e0-ab84-ecbb201595c1",
+            "serviceId": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+            "serviceRevision": 1,
+            "consumerId": "local-operator",
+            "requestId": "acc-c8-unknown-1795633418679",
+            "at": "2026-11-25T19:03:20.958Z",
+            "status": "failed",
+            "rowCount": null,
+            "durationMs": 103,
+            "errorCode": "SERVICE_UNKNOWN_COLUMN",
+            "evidence": {
+              "error": {
+                "code": "SERVICE_UNKNOWN_COLUMN",
+                "status": 422,
+                "message": "过滤列 not-a-column 不在当前可读来源或输出列中。"
+              },
+              "source": {
+                "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+                "kind": "asset",
+                "digest": "",
+                "version": null
+              },
+              "columns": [
+                "column-1",
+                "column-2",
+                "column-6"
+              ],
+              "service": {
+                "id": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+                "digest": "e2e093fc69a8fc403fcec65665512919842da5e55170edcfda0c881ba1cee831",
+                "revision": 1
+              },
+              "rowCount": 0,
+              "requestId": "acc-c8-unknown-1795633418679",
+              "durationMs": 103,
+              "maskedColumns": []
+            }
+          },
+          {
+            "id": "76e4effa-5131-4b7c-b1a8-d7ddafdb57d8",
+            "serviceId": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+            "serviceRevision": 1,
+            "consumerId": "local-operator",
+            "requestId": "acc-c7-limit-1795633418021",
+            "at": "2026-11-25T19:03:20.174Z",
+            "status": "succeeded",
+            "rowCount": 2,
+            "durationMs": 242,
+            "errorCode": null,
+            "evidence": {
+              "source": {
+                "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+                "kind": "asset",
+                "digest": "e46d526f3303dfc1ddb9ffb608b8506676d643b6da6d09cbe83e898e6f242fa1",
+                "version": null
+              },
+              "columns": [
+                "column-1",
+                "column-2",
+                "column-6"
+              ],
+              "service": {
+                "id": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+                "digest": "e2e093fc69a8fc403fcec65665512919842da5e55170edcfda0c881ba1cee831",
+                "revision": 1
+              },
+              "rowCount": 2,
+              "requestId": "acc-c7-limit-1795633418021",
+              "durationMs": 242,
+              "maskedColumns": []
+            }
+          },
+          {
+            "id": "d56b0bba-2c3e-4703-8cfa-0b61629d7531",
+            "serviceId": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+            "serviceRevision": 1,
+            "consumerId": "local-operator",
+            "requestId": "acc-c7-filter-1795633417521",
+            "at": "2026-11-25T19:03:19.591Z",
+            "status": "succeeded",
+            "rowCount": 2,
+            "durationMs": 167,
+            "errorCode": null,
+            "evidence": {
+              "source": {
+                "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+                "kind": "asset",
+                "digest": "e46d526f3303dfc1ddb9ffb608b8506676d643b6da6d09cbe83e898e6f242fa1",
+                "version": null
+              },
+              "columns": [
+                "column-1",
+                "column-2",
+                "column-6"
+              ],
+              "service": {
+                "id": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+                "digest": "e2e093fc69a8fc403fcec65665512919842da5e55170edcfda0c881ba1cee831",
+                "revision": 1
+              },
+              "rowCount": 2,
+              "requestId": "acc-c7-filter-1795633417521",
+              "durationMs": 167,
+              "maskedColumns": []
+            }
+          },
+          {
+            "id": "afdfed13-aafc-481c-8ac5-a713f03be79c",
+            "serviceId": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+            "serviceRevision": 1,
+            "consumerId": "local-operator",
+            "requestId": "acc-f3-1795633389512",
+            "at": "2026-11-25T19:02:51.429Z",
+            "status": "succeeded",
+            "rowCount": 3,
+            "durationMs": 29,
+            "errorCode": null,
+            "evidence": {
+              "source": {
+                "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+                "kind": "asset",
+                "digest": "e46d526f3303dfc1ddb9ffb608b8506676d643b6da6d09cbe83e898e6f242fa1",
+                "version": null
+              },
+              "columns": [
+                "column-1",
+                "column-2",
+                "column-6"
+              ],
+              "service": {
+                "id": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+                "digest": "e2e093fc69a8fc403fcec65665512919842da5e55170edcfda0c881ba1cee831",
+                "revision": 1
+              },
+              "rowCount": 3,
+              "requestId": "acc-f3-1795633389512",
+              "durationMs": 29,
+              "maskedColumns": []
+            }
+          }
+        ],
+        "pagination": {
+          "page": 1,
+          "pageSize": 20,
+          "total": 4,
+          "totalPages": 1
+        }
+      }
+    }
+  },
+  "verdict": {
+    "published": true,
+    "filterApplied": true,
+    "limitApplied": true,
+    "unknownColumnRejected": true,
+    "overLimitRejected": true,
+    "unknownService404": true,
+    "invocationEvidence": true
+  }
+}

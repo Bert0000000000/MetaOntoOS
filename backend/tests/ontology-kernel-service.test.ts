@@ -98,6 +98,16 @@ test('relation replacement checks removed participants and preserves relation an
   assert.deepEqual(await limited.execute(actor,removal),{state:'rejected',operationId:'remove',code:'FORBIDDEN'});
   assert.equal(hiddenObjectChecks,1);assert.equal((await service.readRelation(actor,{workspaceId:'w',relationId:'r'}))?.revision,2);
 });
+test('republishing a published model is idempotent and reports already',async()=>{
+  const {store,service}=await ready();
+  const before=(await service.readModel(actor,{workspaceId:'w',key:{modelId:'m',version:'1'}}))!;
+  const result=await service.execute(actor,command('pub-again','publishModel',{modelId:'m',version:'1'},2));
+  assert.deepEqual(result,{state:'committed',operationId:'pub-again',receipt:{kind:'publishModel',entityId:'m',revision:2},already:true});
+  assert.deepEqual(await service.readModel(actor,{workspaceId:'w',key:{modelId:'m',version:'1'}}),before);
+  assert.deepEqual(store.activeOf('w','m'),{modelId:'m',version:'1',digest:canonicalDigest(definition)});
+  assert.equal((await service.readOperation(actor,{workspaceId:'w',operationId:'pub-again'}))?.result.already,true);
+});
+
 test('relation type properties use the same rules as object properties and survive save/publish',async()=>{
  const relationType={id:'has',roles:[{id:'member',objectTypeIds:['thing'],min:0,max:1}],properties:[{id:'qty',kind:'number' as const,required:true}]};
  const model={...definition,relationTypes:[relationType]};

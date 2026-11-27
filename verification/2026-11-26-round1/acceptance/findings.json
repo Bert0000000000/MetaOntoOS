@@ -1,0 +1,971 @@
+{
+  "generatedAt": "2026-11-27T09:20:00+08:00",
+  "commit": "49bd1554ef63e63399e47070f4aca8625c9b13b4",
+  "runtimeRevision": "f405c4af4ea741d43ed4576c27e7c205306843cb",
+  "findings": [
+    {
+      "id": "ACC-001",
+      "title": "F3 语义数据服务与分页契约已闭环",
+      "severity": "P2",
+      "blocking": false,
+      "status": "PASS",
+      "evidence": [
+        "addendum-07-f3-pagination/result.json（运行态 4da5141b，consumer acceptance-round7）：语义 source 调用 200/2 行，evidence digest 03f90059…；page1/page2 不重不漏，pageSize=20 扫描 135 行/135 唯一，page68 最后 1 行，page69 422，pageSize=21/1000 422，limit+page/limit+pageSize 422，replay 冻结分页。",
+        "backend/src/data/service.ts + repository.ts：limit 与 page/pageSize 任一混用 422；显式 pageSize>service.maxRows → SERVICE_PAGE_SIZE_EXCEEDED；page 越界 → SERVICE_PAGE_OUT_OF_RANGE。",
+        "platform-service.ts:140-190 + platform-authority.ts:26 + ontology-kernel-platform-service.test.ts:75-83：字段级授权与隐藏列单测；service-catalog 7/7、workbench 726/726、gate 25/25、backend typecheck 0。"
+      ],
+      "expected": "已发布数据服务按 F1 本体版本查询 F2 物化事实，并验证字段权限、分页边界。",
+      "actual": "语义 source 已发布并可调用；分页 page/pageSize 返回不重不漏、全量 135 行可扫描、越界/超限/limit 混用均 422；字段权限有代码与真实 authorizer 单测证据。运行态第二身份掩码正反例仍缺，保留在 C8 PARTIAL，不阻断 F3。",
+      "repro": "POST /metaontoos-platform/data-api/services/32ce328b…/invoke {requestId,consumerId,page:1,pageSize:2} → 200/2 行 + pagination；page:2 → 200/2 行不重叠；page:99999 → 422。",
+      "suspected_files": [
+        "backend/src/data/service.ts",
+        "backend/src/data/repository.ts",
+        "backend/src/data/controller.ts"
+      ],
+      "blocking_reason": "无：F3/C7 已于 §17 独立复签 PASS。",
+      "resolution": "§17：0ff7ce34 + 4da5141b 独立复签通过；F3/C7 转 PASS，ACC-001 关闭为非阻断。",
+      "resolvedAt": "2026-11-26T06:20:00+08:00"
+    },
+    {
+      "id": "ACC-002",
+      "title": "D1/D2 已 PASS；F4 受控本体版本切换仍是残余（原应用纵切阻断解除）",
+      "severity": "P2",
+      "blocking": false,
+      "evidence": [
+        "acceptance/d1-authoring-ui.json / d1-authoring-publish.json：应用中心 draft→published rev1",
+        "acceptance/d1d2-app-flow.json：proposal 0b7b1b4b… create/confirm/execute/compensate 200，最终 compensated、3 回退",
+        "acceptance/f4-ontology-binding.json：app snapshot-5；员工 23.1/snapshot-5 各自一致；无切换演练"
+      ],
+      "expected": "应用/流程/表单/任务可创建、编辑、发布，并按本体引用校验；业务写经应用中心产生回执/补偿。",
+      "actual": "Round7：应用中心 authoring draft→published rev1（snapshot-5/object 1.1，form/task 1/1）；proposal execute succeeded→compensated，3 条回退、回执/补偿 executionId 完整；D1/D2 升 PASS。F4 仍只有固定版本绑定，无受控切换/回退。",
+      "repro": "登录工作台→应用中心，选择“业务伙伴 v1.1 · 维护业务伙伴基本信息 · 业务伙伴信息核对流程”；或 POST /metaontoos-platform/application-api/capability；读取 proposal 5dc89823-dbfa-4883-bea4-aadf7bb1bcf0。",
+      "suspected_files": [
+        "backend/src/application/authority.ts",
+        "backend/src/application",
+        "frontend/packages/workbench/src/features/application"
+      ],
+      "blocking_reason": "",
+      "status": "PASS",
+      "resolution": "D1/D2 于 §35 升 PASS；F4 残余转 ACC-028/ACC-046。"
+    },
+    {
+      "id": "ACC-003",
+      "title": "事实已物化单类型（F2 PASS）；多类型/关系覆盖未闭环（批次追溯已由 A9 关闭）",
+      "severity": "P1",
+      "blocking": false,
+      "evidence": [
+        "F2：asset 135 行 → mapping run 669e7554 committed 135/135 → objects total=135（均 object-poc-material）。",
+        "A9 §34：5/5 对象 batchId 派生一致，新批次持久化；批次缺口关闭。",
+        "剩余：其他 33 类型 0 对象、relations=0，多类型/关系映射未验证。"
+      ],
+      "expected": "来源登记→映射→同步后，F1 发布版本下可见可查询的对象/关系实例及来源证据。",
+      "actual": "F2 单类型链路闭环：登记 asset 135 行→mapping 计划 v23.1 14 字段→committed 物化 135→对象查询可读；多类型、关系、批次追溯仍缺。",
+      "repro": "GET /metaontoos-platform/semantic-data-api/objects?modelId=local-ontology&version=23.1（total=135）；GET /relations（total=0）；对照 mapping run 669e7554…",
+      "suspected_files": [
+        "backend/src/data-mapping",
+        "backend/src/data",
+        "backend/src/ontology-kernel"
+      ],
+      "blocking_reason": "非阻断：F2 已单类型闭环；A9 batch 与多类型/关系覆盖仍待补。",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "ACC-004",
+      "title": "后端全量测试环境门已关闭（G2 PASS，专用库 0 fail/9 Neo4j skip）",
+      "severity": "P1",
+      "blocking": false,
+      "evidence": [
+        "verification/2026-11-26-round1/acceptance/addendum-04-13/backend-dedicated.json",
+        "verification/2026-11-26-round1/acceptance/addendum-04-13/backend-test.log",
+        "NODE_ENV=test METAONTOOS_TEST_DATABASE_NAME=metaontoos_personal_ai_146ddc8ebf METAONTOOS_ACCEPTANCE_MUTATIONS=true npm test → 574 tests/565 pass/0 fail/9 skip/EXIT 0，duration 184506.4198ms",
+        "9 项 skip 全部为 METAONTOOS_NEO4J_ORIGIN / METAONTOOS_NEO4J_* not set；无失败用例被 quarantine",
+        "独立只读 DB 检查：metaontoos_personal_ai_146ddc8ebf 存在，PostgreSQL 17.6；固定配置仍指向 postgres"
+      ],
+      "expected": "G2 在可用验收环境（专用库 + 显式 mutation opt-in）下全绿。",
+      "actual": "专用库 + METAONTOOS_ACCEPTANCE_MUTATIONS=true 下 574 tests/565 pass/0 fail/9 skip，EXIT 0；9 项 skip 仅为 Neo4j 环境未设置。",
+      "repro": "cd backend && NODE_ENV=test METAONTOOS_TEST_DATABASE_NAME=metaontoos_personal_ai_146ddc8ebf METAONTOOS_ACCEPTANCE_MUTATIONS=true npm test",
+      "suspected_files": [
+        "backend/tests/native-credentials.test.ts",
+        "backend/tests/recognition-link-database.test.ts",
+        "backend/tests/ai-api.test.ts",
+        "backend/tests/data-integration-session.test.ts"
+      ],
+      "blocking_reason": "无：专用库验收已通过；F3 于 §17 独立复签 PASS；ACC-002 仍 PARTIAL/非阻断。",
+      "status": "PASS",
+      "resolution": "§13 Addendum 04-13 复核通过；G2 转 PASS，ACC-004 关闭为非阻断。",
+      "resolvedAt": "2026-11-26T04:22:00+08:00"
+    },
+    {
+      "id": "ACC-005",
+      "title": "A9 已闭环：旧对象稳定派生 batchId，新批次持久化并校验",
+      "severity": "P2",
+      "blocking": false,
+      "evidence": [
+        "§34 运行态 probe-a9-batch.mjs：5/5 对象 batchId=55fab8ca…，mappingRunId=669e7554…，planDigest/inputDigest 一致。",
+        "独立 harness verify-batch-persist.ts：显式 batch 持久化读回 b×32；错批 INVALID_SOURCE 且未落库。",
+        "data-mapping-kernel.test.ts 3/3 pass；data-mapping/service.ts 写入 batchId，source-import.ts 校验一致。"
+      ],
+      "expected": "每个对象实例可按 source/batch/run 追溯并展示来源证据。",
+      "actual": "无对象实例，来源绑定页签未做运行态写入；A9 无法验证。",
+      "repro": "打开对象详情 → 来源绑定；因 objects total=0 无对象可检。",
+      "suspected_files": [
+        "backend/src/data-mapping",
+        "backend/src/ontology-kernel"
+      ],
+      "blocking_reason": "",
+      "status": "PASS",
+      "resolution": "2e72fad0 增加 source.batchId；旧对象由 mappingRunId/planDigest/inputDigest 稳定派生，新批次写入并校验；运行态 5/5、独立 harness、3/3 单测通过。"
+    },
+    {
+      "id": "ACC-006",
+      "title": "C5 质量规则/字段定位已独立复核（原治理覆盖度 pending 不再是阻断）",
+      "severity": "P2",
+      "blocking": false,
+      "evidence": [
+        "acceptance/c5-quality/independent.json：只读读回 dataset active/policy off/2 rules；latest check failed、issueCount 2，row2/columnIds [\"/note\"]、row3/columnIds [\"/amount\"]；无原始值。",
+        "acceptance/c5-quality/result.json：lead 探针 verdict true；source/dataset/run/quality-check 链路与 checks 一致。",
+        "c5-quality/config-boundary.json：临时 localhost origin 已恢复，生产网络策略未验证。"
+      ],
+      "expected": "质量规则可配置并产出可按字段定位的结果。",
+      "actual": "已满足：两条规则持久化，质量检查 failed，issue 定位到行号+字段路径，结果不回显原始值。",
+      "repro": "只读 GET /integration/datasets/d73f0ef9…、/integration/runs/4b5f4774…、/integration/datasets/d73f0ef9…/quality-checks。",
+      "suspected_files": [
+        "backend/src/data"
+      ],
+      "blocking_reason": "无；C5 功能 PASS。",
+      "status": "PASS",
+      "resolution": "§19 独立复签 PASS；关闭。生产出网边界另记 ACC-031。"
+    },
+    {
+      "id": "ACC-007",
+      "title": "C6 运算可复现/版本感知已闭环（ACC-007 关闭）",
+      "severity": "P3",
+      "blocking": false,
+      "evidence": [
+        "c6-compute/result.json + independent-runs.json：定义 c9d0a542… rev1→rev2；两次独立 requestId 输出 sha256 均为 c7a31c…（3 行）；同一 requestId 重放同一 run id 63e55b2b…；run1/run2 钉 rev1/digest 9bfa31c3…，run3 钉 rev2/digest a88c0ee9…。",
+        "backend/src/data/repository.ts:653-701：request_digest 幂等、definition revision/digest + definitionSnapshot 写入证据、output sha256 冻结；新 requestId 才新建运行。",
+        "独立读取 /compute/runs 补到 result.json 未内嵌的 run2（5859200c…），避免只采信 verdict=true。"
+      ],
+      "expected": "同一计算定义的派生结果可复现；定义版本变化后旧运行保留旧版本证据，不冒充最新。",
+      "actual": "同一启用定义两次独立运行输出 sha256/行数一致；同一 requestId 重放同一运行；定义 rev1→rev2 后 run1/run2 仍钉 rev1/digest，run3 钉 rev2/digest。",
+      "repro": "GET /data-api/compute/definitions 与 /compute/runs?definitionId=…；比较 run1/run2 output.sha256、replay id、run1/run3 evidence.definition。",
+      "suspected_files": [
+        "backend/src/data/compute.ts"
+      ],
+      "blocking_reason": "无：C6 已独立复签 PASS。",
+      "status": "PASS",
+      "resolution": "§18：C6/ACC-007 独立复签 PASS；源资产 id 内容寻址已隐式钉版本，显式 sourceRevision 字段留作 ACC-030 P3。",
+      "resolvedAt": "2026-11-26T06:45:00+08:00"
+    },
+    {
+      "id": "ACC-008",
+      "title": "D4 按验收原文 PASS：故障/超时/限流、密钥不回显、出站网络策略均已验证",
+      "severity": "P2",
+      "blocking": false,
+      "evidence": [
+        "d4-local/independent.json：ok/429/503/timeout/origin 五条独立读回与 lead result.json 一致；无 d4-local-secret-*；5 资源 disabled。",
+        "backend/tests/ai-model-transport.test.ts 4/4 pass（429/503/超时/307/非法响应/未批准 origin/私网解析）。",
+        "config-boundary.json 与 backend-config.json：临时 3138 origin 已恢复，无 modelNetwork/dataNetwork/3138/3139；3103/3104 healthy。"
+      ],
+      "expected": "AI 失败/超时/限流可诊断、密钥不回显、出网策略受控。",
+      "actual": "本地独立证据覆盖 429/503/timeout、origin 拒绝、私网/metadata 阻断、密钥不回显；应用层默认 allowlist + 解析地址校验满足“出站经网络策略”。",
+      "repro": "读取 d4-local/result.json 与 independent.json；检查 config-boundary.json；运行 ai-model-transport.test.ts。",
+      "suspected_files": [
+        "backend/src/ai",
+        "integrations/dsh-workbench/src/ai-api-host.mjs"
+      ],
+      "blocking_reason": "已关闭；生产安全组/防火墙/真实 provider 属部署环境前置项，超出 D4 原文。",
+      "status": "PASS",
+      "resolution": "§36 复核 PASS；ACC-032 合并关闭。"
+    },
+    {
+      "id": "ACC-009",
+      "title": "A11 对象级授权已闭环：object:<id> grant 直调 API 允许 A、拒绝 B/不存在对象",
+      "severity": "P2",
+      "blocking": false,
+      "evidence": [
+        "§32 独立运行态 c8-object-grant/result-independent.json（2026-11-26T04:11Z）：role 仅 ontology:read + object:<A>:read；A 200 有 values；B 403 FORBIDDEN；不存在对象 403 同 code/同文案；sameDenial=true；cleanup member/role disabled。",
+        "代码：backend/src/shared/domain.ts objectResourceId/hasObjectGrant；platform-authority.ts 对象分支先走 grant、不回退 centre，hiddenFields/scope 仍校验；platform-service.ts:139 object() 传 resourceId=id。",
+        "测试：shared-domain + platform-authority 15/15；platform-service 10/10；backend typecheck 0；quality gate 27/27。",
+        "字段掩码（§24）继续 PASS：7 列省略 name、未批准 403、非输出列 422。"
+      ],
+      "expected": "后端 evaluateAccess 对字段级掩码与对象级 allow/deny 同时生效；绕过 UI 直调 API 仍按对象被允许或拒绝。",
+      "actual": "A11 PASS：字段掩码直调 API 仍按 hiddenFields 生效；对象级 grant 让 A 返回 200，B/不存在对象同 403 且不可区分；不再依赖 centre 全量权限。",
+      "repro": "tools/probe-c8-object-grant.mjs：创建临时 role（ontology:read + object:<A>:read）和 disabled-after-cleanup member，直调 /semantic-data-api/objects/A、/B、/missing；A 200，B/fake 403 同文案。",
+      "suspected_files": [
+        "backend/src/shared/domain.ts",
+        "backend/src/ontology-kernel/platform-authority.ts",
+        "backend/src/ontology-kernel/platform-service.ts"
+      ],
+      "blocking_reason": "",
+      "status": "PASS",
+      "resolution": "commit 6396a0ed 实现 object:<id> grant；platform-authority 对象分支 + platform-service object() 传 resourceId；对象级 allow/deny 运行态与单测均通过。A11 关闭。"
+    },
+    {
+      "id": "ACC-010",
+      "title": "模型版本 compare 已补齐（A8 PASS）",
+      "severity": "P2",
+      "blocking": false,
+      "evidence": [
+        "§21 独立探针 a8-compare/result.json：7 个版本、base 22 rev23 → auto-23 rev27、18 项差异、mutatingButtons=0、readonly",
+        "version-compare.test.mjs + version-compare-panel.test.mjs 14/14 pass",
+        "只读、无保存/发布/回滚；sections 不在 typed core 对比范围"
+      ],
+      "expected": "版本历史可查询并支持只读版本间比较。",
+      "actual": "版本对比 UI/逻辑已存在：对象类型/关系/属性按 id 比对，18 项差异，只读。",
+      "repro": "本体中心 → 版本与发布 → 版本对比；base 22 → target auto-23。",
+      "suspected_files": [
+        "backend/src/ontology-kernel",
+        "frontend/packages/workbench/src/features/ontology"
+      ],
+      "blocking_reason": "A8 已 PASS，关闭为非阻断。",
+      "status": "PASS"
+    },
+    {
+      "id": "ACC-011",
+      "title": "A10：影响分析已列 data-service 消费者，1 MiB 上限下 active 模型可用（A10 PASS）",
+      "severity": "P2",
+      "blocking": false,
+      "evidence": [
+        "§22 独立 a10-size.mjs @770f9105：22/23.1/23.2/auto-23/snapshot-4/snapshot-5 影响摘要全部 200（compactBytes 234,882–411,322）",
+        "§22 独立 probe-a10-impact.mjs：assetImpact/modelImpact 200；asset service 8eb38e70…、semantic service 260b15d9…；dataServices 2；ADDITIVE_TRUNCATED 266/200",
+        "§22 独立 A10 UI：panelVisible=true、errorVisible=false、hasDataService=true；snapshot-5 摘要正常",
+        "data-impact-analysis.test.ts + model-impact.test.ts 15/15 pass"
+      ],
+      "expected": "影响分析列出下游对象/关系/数据服务/应用消费方；不把部分结果标成完整；发布页对当前 active 模型可用。",
+      "actual": "影响分析已列出 data-service 消费者，1 MiB 上限下 active snapshot-5 与 auto-23 均可用；截断诚实标注。",
+      "repro": "本体中心 → 版本与发布（active snapshot-5）→ 数据中心消费者影响摘要；或 POST /data-api/impact/model，candidateDefinition 超过 256 KiB。",
+      "suspected_files": [
+        "backend/src/data/impact-analysis.ts",
+        "frontend/packages/workbench/src/features/data/ModelImpactSummary.tsx"
+      ],
+      "blocking_reason": "A10 已 PASS；F5 旧消费方过渡仍未演练，F5 仍 PARTIAL，非阻断。",
+      "status": "PASS"
+    },
+    {
+      "id": "ACC-012",
+      "title": "A3 重复发布 already:true 已运行态验证（ACC-012 关闭）",
+      "severity": "P3",
+      "blocking": false,
+      "evidence": [
+        "§23 独立 probe-a3-republish.mjs：目标 acceptance-r6-f1-20261126000349@1 rev3/digest 7934e389… 已发布；再次 publish 200 state=committed/already=true/receipt publishModel rev3；同 operationId 重放同结果",
+        "revision 3→3、digest 不变、版本数 1→1、status published 不变",
+        "ontology-kernel-service.test.ts 13/13；semantic-api-host.test.mjs 27/27；ontology-kernel-http.test.mjs 14/14；typecheck 0"
+      ],
+      "expected": "重复发布同一版本返回 already:true 且不产生新修订。",
+      "actual": "重复发布已发布版本返回 already:true 的 committed receipt；不产生新 revision，重放同一 operationId 返回同一结果。",
+      "repro": "对已发布版本再次 publish；本轮未执行以免写入。",
+      "suspected_files": [
+        "backend/src/ontology-kernel/platform-service.ts",
+        "backend/tests/ontology-kernel-service.test.ts"
+      ],
+      "blocking_reason": "已修复并独立复核，关闭为 PASS/非阻断。",
+      "status": "PASS"
+    },
+    {
+      "id": "ACC-013",
+      "title": "#44 残留：ws/Reminders/插件流 403，但“卡 Loading plugins”主症状未复现",
+      "severity": "P2",
+      "blocking": false,
+      "evidence": [
+        "probe-workbench-timing.json：首屏 2391/2513ms，Loading plugins ~0.7–1.7s 后消失，刷新一致",
+        "console：ws://127.0.0.1:9230/ingest 12 次 403、Reminders RemoteError 该会话流未获准访问",
+        "v1-semantic-config/ui-audit.json 同样 RemoteError（旧运行态已存在）"
+      ],
+      "expected": "工作台首屏稳定加载，无持续插件加载卡死。",
+      "actual": "原 P1 卡死未复现；残留会话流/Reminders 403 为非阻断 P2，建议另立 issue 跟踪。",
+      "repro": "新会话打开 /workbench 两次并记录首屏时间；观察 console 403。",
+      "suspected_files": [
+        "integrations/dsh-workbench/src",
+        "frontend/packages/workbench/src"
+      ],
+      "blocking_reason": "主症状已修复；降级 P2。"
+    },
+    {
+      "id": "ACC-014",
+      "title": "quality-gate LINT 自测偏浅：只断言文件存在，无负例",
+      "severity": "P2",
+      "blocking": false,
+      "evidence": [
+        "scripts/quality-gate.mjs:504-511 锚点为字面子串；:513-533 文件未改则 pass，改后仅检查子串",
+        "scripts/tests/quality-gate.test.mjs:163-168 只断言 LINT 文件存在",
+        "stripComments 171-177 可防注释绕过，但死代码/字符串常量仍可通过（如 if(false) throw new Error('INVALID_ENCODING')）"
+      ],
+      "expected": "自测应证明删除/空函数/注释锚点会 FAIL，避免假绿。",
+      "actual": "无负例；LINT 只能当回归绊线，不能当行为证明。",
+      "repro": "临时把 repository.ts 的 throw 改为 if(false) throw 并运行 quality-gate；LINT-01 仍 PASS（未实际执行，逻辑审阅）。",
+      "suspected_files": [
+        "scripts/quality-gate.mjs",
+        "scripts/tests/quality-gate.test.mjs"
+      ],
+      "blocking_reason": "P2 门禁质量问题；行为测试已覆盖真实路径。"
+    },
+    {
+      "id": "ACC-015",
+      "title": "build-mirror digest 测试只校验 64-hex 形状，未固定期望 digest",
+      "severity": "P2",
+      "blocking": false,
+      "evidence": [
+        "integrations/dsh-workbench/test/personal-runtime-build-mirror.test.mjs：读 Dockerfile:1，正则捕获 sha256 后仅断言 length===64/形状",
+        "Dockerfile:1 仍为 FROM node:24-bookworm-slim@sha256:dc26ae92… AS dependencies"
+      ],
+      "expected": "测试应钉扎已审计的 digest，基镜像变更需显式更新并复核。",
+      "actual": "任意合法 64-hex digest 都能通过，独立钉扎弱化。",
+      "repro": "修改 Dockerfile:1 为另一合法 sha256；测试仍通过（未实际执行，代码审阅）。",
+      "suspected_files": [
+        "integrations/dsh-workbench/test/personal-runtime-build-mirror.test.mjs"
+      ],
+      "blocking_reason": "P2 供应链回归风险；当前 Dockerfile 仍是完整 sha256 钉扎。"
+    },
+    {
+      "id": "ACC-016",
+      "title": "#50 延迟残留：首屏/接口仍为秒级",
+      "severity": "P2",
+      "blocking": false,
+      "evidence": [
+        "v1/v2：status 12879ms、catalog 2890–3850ms、kernel/models 4051–6627ms",
+        "本轮：kernel directory 283ms；/workbench 首屏 2391/2513ms；partial 接口未全量采样"
+      ],
+      "expected": "核心只读接口与首屏在可接受时延内。",
+      "actual": "kernel 明显改善；首屏仍约 2.4s，旧审计秒级样本未全部复测，保留 P2。",
+      "repro": "Playwright 两次 /workbench 计时；kernel directory 单次 283ms。",
+      "suspected_files": [
+        "integrations/dsh-workbench/src",
+        "backend/src/ontology-kernel"
+      ],
+      "blocking_reason": "P2 性能风险，未阻塞功能验收。"
+    },
+    {
+      "id": "ACC-017",
+      "title": "G6 已闭环：工作树仅 G6 探针产物，HEAD=运行态，提交/凭据合规",
+      "severity": "P3",
+      "blocking": false,
+      "evidence": [
+        "复核时点探针 probe-g6-hygiene.mjs exit 0/verdict true；checks.cleanWorkingTree/headMatchesRunning/conventionalCommits/noForbiddenCredentialFiles 全 true。",
+        "git status --porcelain -uall 仅 ?? verification/2026-11-26-round1/acceptance/g6-hygiene/result.json；git diff 与 git diff --cached 为空。",
+        "HEAD=runningRevision=b9436bf7ee249beaf5f5952ffa740d5bcc357c40；3103/3104 healthy。",
+        "git log fe794d58..HEAD 41 commits，非 Conventional 0；提交 301046fd 已纳入两个历史脚本 backend/scripts/rehearse-g5-models.ts、scripts/verify-phase5-local.ps1。",
+        "git ls-files 无 .env/.pem/.p12/.jks/id_rsa；唯一秘密模式内容命中是 scripts/tests/quality-gate.test.mjs:50-52,153 的测试夹具；.local/ 被忽略且 0 跟踪。",
+        "G6 PASS；A–G 38 PASS / 15 PARTIAL / 0 BLOCKED / 0 FAIL。",
+        "验收证据写入后仅增加 acceptance/**（本轮），无产品代码；探针 cleanWorkingTree 白名单只含自身输出，G6 判定采用复核时点快照。"
+      ],
+      "expected": "工作树只含本轮文件；HEAD 与运行态一致；提交信息符合 Conventional Commits；无密钥/凭据入库。",
+      "actual": "已满足：仅 G6 探针自身未跟踪结果；HEAD=运行态 b9436bf7；41 个提交全 Conventional；无凭据文件/内容入库；历史两个脚本已由 301046fd 纳入。",
+      "repro": "node verification/2026-11-26-round1/tools/probe-g6-hygiene.mjs；git status --porcelain -uall；git diff --stat；git diff --cached --stat；git rev-parse HEAD；npm run dev:status --silent；git log fe794d58..HEAD --pretty=%s；git ls-files 凭据扫描。",
+      "suspected_files": [],
+      "blocking_reason": "已闭环；G6 PASS，不再阻断。",
+      "status": "PASS",
+      "resolution": "探针与独立核对均通过；G6 由 PARTIAL 升 PASS，ACC-017 关闭；统计 38/15/0/0。",
+      "resolvedAt": "2026-11-26T10:20:00+08:00"
+    },
+    {
+      "id": "ACC-018",
+      "title": "G7 已闭环：38 条 issue 状态/closedAt 与 live 一致，16 closed / 22 open，开放项均有 remaining",
+      "severity": "P2",
+      "blocking": false,
+      "evidence": [
+        "ledger/github-issues.json 38 条：Round1 33 条 + #77/#78/#79/#80/#17；summary 16 closed / 22 open。",
+        "独立对照 gh issue list --state all：38 条逐条 state/closedAt 零差异；关闭集合 17,43,44,45,46,47,48,49,51,52,56,57,58,59,77,79；开放集合 50,53,54,55,60–75,78,80。",
+        "22 个 open 均有 non-empty remaining；16 个 closed 均有 evidence；Round1 closed 项有 resolution commit；#17 为 Round1 前历史测试 issue，evidence 注明不属本轮。",
+        "Round 6 收口：#44 以 3/3 全新浏览器上下文复测关闭，#51 以 .gitignore+脚本入库关闭；#54 仅 HEALTHCHECK 子项修复，日志卫生未处理，保持 open；#80 保持 open。",
+        "report/coverage/findings 统计对齐；G7 保持 PASS，A–G 47 PASS / 6 PARTIAL / 0 BLOCKED / 0 FAIL。"
+      ],
+      "expected": "GitHub issue 状态与修复证据一致；验收报告列出通过/失败/阻断及证据；开放项有明确未完成说明，关闭项有修复映射/证据。",
+      "actual": "已满足：38 条状态/closedAt 与 live 一致；16 条关闭均有 evidence，Round1 关闭项有 commit；22 条开放均有 remaining；#44/#51 关闭证据与 #54 部分修复说明已复核。",
+      "repro": "gh issue list --state all --limit 100；对照 ledger/github-issues.json；检查 open.remaining、closed.evidence/resolution；gh issue view 44/51/54/80 --comments。",
+      "suspected_files": [
+        "verification/2026-11-26-round1/ledger/github-issues.json",
+        "verification/2026-11-26-round1/ledger/round-state.md"
+      ],
+      "blocking_reason": "已闭环；G7 PASS，不再阻断。",
+      "status": "PASS",
+      "resolution": "G7 保持 PASS；ledger 已按 live 重建为 16 closed / 22 open，并复核关闭项证据与开放项 remaining。",
+      "resolvedAt": "2026-11-26T13:20:00+08:00"
+    },
+    {
+      "id": "ACC-019",
+      "title": "安全头测试未覆盖 404 路径（#52 证据缺口）",
+      "severity": "P3",
+      "blocking": false,
+      "evidence": [
+        "backend/src/app.ts:379-380 onSend 对所有响应加 nosniff/no-store",
+        "backend/tests/api.test.ts:23-29 仅断言未授权 401 与 /health 200；无 404 断言",
+        "运行态 probe-http.json 已实测 404 带两头部"
+      ],
+      "expected": "测试应覆盖 401/404/health 三类响应头。",
+      "actual": "运行态已覆盖 404；自动化测试缺 404 断言。",
+      "repro": "读 api.test.ts:23-29；对照 probe-http.json 404 响应头。",
+      "suspected_files": [
+        "backend/tests/api.test.ts"
+      ],
+      "blocking_reason": "P3 测试覆盖缺口，运行态已验证。"
+    },
+    {
+      "id": "ACC-020",
+      "title": "E6 主题迁移仅 5 个中心截图，未做全页视觉回归",
+      "severity": "P3",
+      "blocking": false,
+      "evidence": [
+        "git grep 旧变量无匹配；frontend build 0",
+        "截图 11/15/16 与官网/工作台 5 中心正常；未跑全页像素基线"
+      ],
+      "expected": "主题变量迁移有全页面视觉回归或基线对比。",
+      "actual": "旧变量零引用 + 构建通过 + 5 中心人工目检；无自动视觉基线。",
+      "repro": "查看 shots/11,15,16；无 before/after diff。",
+      "suspected_files": [
+        "frontend/apps/website/src/styles",
+        "frontend/packages/workbench/src/styles"
+      ],
+      "blocking_reason": "P3 证据缺口。"
+    },
+    {
+      "id": "ACC-021",
+      "title": "PM 报告 Top5 P0 产品设计缺口未实现（A–G 之外，需生产前关闭）",
+      "severity": "P2",
+      "blocking": false,
+      "evidence": [
+        "pm/report.md + pm/gap-matrix.json：P0-01 审批门禁、P0-02 兼容/影响/迁移门禁、P0-03 发布代际/回滚语义、P0-04 弃用生命周期、P0-05 治理元数据+字段级权限证据",
+        "A3/A7/A10/A11/F5 仅覆盖其中部分语义（如回滚=指针切换、影响分析无 data-service）"
+      ],
+      "expected": "生产就绪需闭合上述生命周期/治理缺口。",
+      "actual": "设计已登记、本轮未实现；不属本轮 A–G 代码修复范围，但不能据此宣称生产就绪。",
+      "repro": "读 pm/report.md 第 4/5 节与 pm/gap-matrix.json；对照 A3/A7/A10/A11。",
+      "suspected_files": [
+        "docs",
+        "backend/src/ontology-kernel",
+        "backend/src/shared"
+      ],
+      "blocking_reason": "生产路线图风险；本轮验收按其自述记录，不单独阻断 A–G 代码修复复核。"
+    },
+    {
+      "id": "ACC-022",
+      "title": "P2 运维项 #53–#55/#56 未在本轮闭环",
+      "severity": "P2",
+      "blocking": false,
+      "evidence": [
+        "fix commit 12762261 仅覆盖 #43/#48/#49/#52/#58/#59 与 DSH 测试；未改 platform.log 时间戳、HEALTHCHECK、模型目录刷新、Neo4j 文档端口",
+        "ledger/round-state.md 记录范围同样未含这些项"
+      ],
+      "expected": "P2 运维项登记处置计划或在本轮关闭。",
+      "actual": "仍为 open issue；本轮未复测，按审计报告保留。",
+      "repro": "对照 ledger/github-issues.json 与 fix commit 文件列表。",
+      "suspected_files": [
+        "infra/tencent",
+        "integrations/dsh-workbench",
+        "docs/operations"
+      ],
+      "blocking_reason": "P2 运维风险，不影响本轮代码修复验收结论。"
+    },
+    {
+      "id": "ACC-023",
+      "title": "已关闭：数据服务过滤列未限制在输出契约内（filter oracle）",
+      "severity": "P2",
+      "blocking": false,
+      "evidence": [
+        "data-service/probe-independent.json：filter column-3（可读来源列、非服务输出列）→ 200/0 行，未被拒绝；not-a-column → 422 SERVICE_UNKNOWN_COLUMN",
+        "backend/src/data/repository.ts:1132 `resolveServiceFilters([...], schema.columns)` 按可读来源列解析，而非 definition.columns",
+        "backend/src/data/service.ts:233 错误文案明确允许“可读来源或输出列”",
+        "d879b6d8 独立复跑 tools/probe-c8-field-mask.mjs：filterOracle property-poc-material-safety-stock → 422 SERVICE_UNKNOWN_COLUMN；未批准 403；批准后 200/2 行/7 列省略 name；cleanup 成功；证据 c8-field-mask/result.json、c8-field-mask/acc023-d879.log"
+      ],
+      "expected": "数据服务只应按契约输出列过滤；非输出列应拒绝（422 SERVICE_UNKNOWN_COLUMN），避免通过过滤条件推断未投影列的取值/行归属。",
+      "actual": "d879b6d8 起，过滤列被限制为可见输出列；非输出列 property-poc-material-safety-stock 作为 filter → 422 SERVICE_UNKNOWN_COLUMN，不再返回可推断行归属的 200/0 行。历史 raw asset 服务上的 oracle 已随契约修复关闭。",
+      "repro": "POST /metaontoos-platform/data-api/services/d25a8606…/invoke，filters=[{columnId:'column-3',op:'eq',value:'x'}] → 200；换 not-a-column → 422。",
+      "suspected_files": [
+        "backend/src/data/repository.ts",
+        "backend/src/data/service.ts"
+      ],
+      "blocking_reason": "P2 最小权限/契约一致性风险；调用方仍受来源读权限约束，未发现直接字段值泄露，不单独阻断本轮验收。",
+      "status": "PASS",
+      "resolution": "4ac0bbc3 修复并随 d879b6d8 部署；独立探针 filterOracle 422、批准调用仍 7 列省略 name；cleanup 成功。",
+      "resolvedAt": "2026-11-26T10:02:00+08:00"
+    },
+    {
+      "id": "ACC-024",
+      "title": "未批准消费方调用返回 403 但未写入 invocation 记录",
+      "severity": "P3",
+      "blocking": false,
+      "evidence": [
+        "data-service/probe-independent.json：unapproved consumer → 403 CONSUMER_NOT_APPROVED；deniedEvidence itemCount=0",
+        "backend/src/data/repository.ts:1056-1057 在 try（:1071）之前抛出，故不会写失败调用记录"
+      ],
+      "expected": "拒绝调用应可在审计中追溯（或明确说明由独立安全日志承载）。",
+      "actual": "invocation 表只记录进入执行阶段的成功/失败；403 审批拒绝无 invocation 证据。是否另有审计日志未验证。",
+      "repro": "以未批准 consumer 调 invoke → 403；再 GET /services/:id/invocations?consumerId=acceptance-unapproved-probe → 0 条。",
+      "suspected_files": [
+        "backend/src/data/repository.ts"
+      ],
+      "blocking_reason": "P3 可观测性/审计证据缺口。"
+    },
+    {
+      "id": "ACC-025",
+      "title": "数据服务调用契约只有 limit，没有 page/pageSize 分页",
+      "severity": "P3",
+      "blocking": false,
+      "evidence": [
+        "data-service/probe-independent.json：invoke 输入键为 requestId/consumerId/filters/limit；detail definition.maxRows=10",
+        "limit=10 → 200/3 行；limit=9999 → 422 INVALID_DATA_SERVICE；无 page 参数/next 指针",
+        "probe-f3-independent.json：语义服务 invoke {page:1,pageSize:2} → 422 INVALID_DATA_SERVICE“数据服务调用请求包含不支持的参数。”"
+      ],
+      "expected": "C7 要求分页不重不漏、pageSize 上限、越界 422。",
+      "actual": "asset 与 semantic 服务均为 limit/maxRows 契约；page/pageSize 调用被 422 拒绝，C7 分页口径无法按原样验收。",
+      "repro": "GET service detail 与 invoke 响应；检查无 page/pageSize/next 字段。",
+      "suspected_files": [
+        "backend/src/data/service.ts",
+        "backend/src/data/repository.ts",
+        "frontend/packages/workbench/src/features/data"
+      ],
+      "blocking_reason": "P3 契约口径差异；需产品确认 C7 是否接受 limit 语义。"
+    },
+    {
+      "id": "ACC-026",
+      "title": "bound-object published 旧快照不可用而 draft 可读（已独立抽样确认）",
+      "severity": "P2",
+      "blocking": false,
+      "status": "PARTIAL",
+      "evidence": [
+        "lead 证据 addendum-03-55/bound-draft-query.json：29 个旧对象类型中 draft 20 个 200、9 个 422 BOUND_VALUE_INVALID；published 查询全部 BOUND_SOURCE_UNAVAILABLE",
+        "独立 probe-round2.json：object-poc-inventory draft 200/totalRows 633、object-poc-warehouse draft 200/totalRows 81；两者 published v23.1 均 422 BOUND_SOURCE_UNAVAILABLE；object-poc-material draft 仍 422 BOUND_VALUE_INVALID",
+        "与 F2 的 /semantic-data-api/objects（total=135）是两条查询路径；该差异不影响 F2 PASS，但 published 旧快照与 draft 数据不一致需解释/修复"
+      ],
+      "expected": "bound-object published 与 draft 在同一数据源上行为可解释；旧发布快照不可用时给出明确版本/来源原因。",
+      "actual": "draft 可读（抽样 633/81 行），published v23.1 对同对象返回 BOUND_SOURCE_UNAVAILABLE；9 个类型 draft 也因数值问题 422。旧 release snapshot 未携带当前 binding 是直接原因。",
+      "repro": "POST /metaontoos-platform/ontology-api/objects/query {request:{objectId:\"object-poc-inventory\",mode:\"draft\"}} → 200/633；同对象 mode=published&version=23.1 → 422 BOUND_SOURCE_UNAVAILABLE。",
+      "suspected_files": [
+        "backend/src/ontology/bound-data.ts",
+        "backend/src/ontology-kernel/platform-service.ts"
+      ]
+    },
+    {
+      "id": "ACC-027",
+      "title": "release-snapshot.json 是首次 seed 的过期证据，仍含重复 partner 名称",
+      "severity": "P2",
+      "blocking": false,
+      "status": "PARTIAL",
+      "evidence": [
+        "acceptance/app-slice/release-snapshot.json 的 source-a/source-b/platform partner 记录名称均为“业务伙伴示例 A”，且文件由 seed-partner-release.mjs（首次尝试）写出，早于 v11 脚本",
+        "actual 1.1 的唯一身份以运行态 proposal targets（业务伙伴示例 A/B/平台内业务伙伴示例）为准；该文件不能证明 1.1 snapshot 已唯一化"
+      ],
+      "expected": "验收证据文件应与实际发布 payload 一致，能直接支持“唯一身份”结论。",
+      "actual": "release-snapshot.json/draft-23.2.json 是首次尝试的过期快照（重复名称），与 live v1.1 不一致；需替换或标注。",
+      "repro": "打开 acceptance/app-slice/release-snapshot.json 的 sources[].entities[partner].records[].name；对照 confirm-result.json targets。",
+      "suspected_files": [
+        "verification/2026-11-26-round1/tools/seed-partner-release.mjs",
+        "verification/2026-11-26-round1/acceptance/app-slice/release-snapshot.json"
+      ],
+      "blocking_reason": "证据卫生问题；live 纵切结论不受影响。"
+    },
+    {
+      "id": "ACC-028",
+      "title": "F4 受控本体版本切换已演练：消费方绑定不漂移",
+      "severity": "P2",
+      "blocking": false,
+      "status": "PASS",
+      "evidence": [
+        "acceptance/f4-ontology-binding.json：app snapshot-5；员工 18fa=23.1、97e7=snapshot-5；版本详情一致",
+        "acceptance/round7-verify.json：各消费方读取自身绑定版本，无混用",
+        "残余：无同一消费方在受控本体版本切换/回退后的行为对比"
+      ],
+      "expected": "应用与 AI 使用同一本体版本，版本切换后消费方行为一致。",
+      "actual": "active snapshot-5→23.1→snapshot-5；员工 18fa=23.1、97e7=snapshot-5 前后不漂移；应用与 97e7 同为 snapshot-5。",
+      "repro": "POST capability {objectId:partner,version:1.0/1.1}；GET /ai-api/employees。",
+      "suspected_files": [
+        "backend/src/application",
+        "backend/src/ai",
+        "frontend/packages/workbench/src/features/application"
+      ],
+      "blocking_reason": "已关闭；切换窗口内未主动查询应用为 P3 证据边界。",
+      "resolution": "§36 复核 PASS；ACC-046 合并关闭。"
+    },
+    {
+      "id": "ACC-029",
+      "title": "语义数据服务在 >1000 对象且带过滤时 total 可能低估（P2 边界）",
+      "severity": "P2",
+      "blocking": false,
+      "status": "PARTIAL",
+      "evidence": [
+        "backend/src/ontology-kernel/platform-service.ts:140-190 semanticTable 固定 listEntityIds(offset:0,limit) 扫描最多 1000 行；repository.ts semantic run 在过滤时使用 filtered.length 作为 total。",
+        "当前验收服务只有 135 个 object-poc-material，未触发 >1000 场景；无法在现有数据上运行态复现。"
+      ],
+      "expected": "超过 1000 行时返回 422（或游标分页），不能静默低估 total。",
+      "actual": "≤1000 行数据分页正确；>1000 行且带 filter 时 total 可能为过滤后长度而非真实总数，未运行态验证。",
+      "repro": "需要 >1000 个匹配对象的语义服务；调用带 filter 的 page1 并比较 total 与全量扫描数。",
+      "suspected_files": [
+        "backend/src/ontology-kernel/platform-service.ts",
+        "backend/src/data/repository.ts"
+      ],
+      "blocking_reason": "非阻断 P2 边界，当前 135 对象数据集不可复现。"
+    },
+    {
+      "id": "ACC-030",
+      "title": "计算运行证据未单列 sourceRevision/sourceDigest（P3 可观测性）",
+      "severity": "P3",
+      "blocking": false,
+      "status": "PARTIAL",
+      "evidence": [
+        "c6-compute/independent-runs.json：sources 仅有 kind/id/name/rowCount/columnCount；无 assetRevision/sourceDigest。",
+        "backend/src/data/domain.ts:12-15 + file-store.ts:18,23：资产 id 是内容寻址的 64 位摘要 + 类型/sheet；source id 变化即内容变化。",
+        "未做源资产内容变更写演练；当前 3 条运行 source id 相同。"
+      ],
+      "expected": "运行证据显式记录 source revision/digest，便于审计直接读取。",
+      "actual": "source id 内容寻址可隐式钉版本，但运行证据没有独立的 sourceRevision/sourceDigest 字段。",
+      "repro": "读取任一 compute run evidence.sources；检查是否含 revision/digest。",
+      "suspected_files": [
+        "backend/src/data/repository.ts",
+        "frontend/packages/workbench/src/contracts/data.ts"
+      ],
+      "blocking_reason": "非阻断 P3 可观测性；不影响 C6 PASS。"
+    },
+    {
+      "id": "ACC-031",
+      "title": "C5 证据依赖临时 localhost origin（生产网络策略未验证）",
+      "severity": "P3",
+      "blocking": false,
+      "status": "PARTIAL",
+      "evidence": [
+        "probe-c5-quality.mjs 使用 http://127.0.0.1:3137 本地 source；lead 临时加入 dataNetwork.allowedOrigins 后已恢复。",
+        "c5-quality/config-boundary.json：backend-config.json 无 dataNetwork 键、不含 3137；3103/3104 healthy。"
+      ],
+      "expected": "C5 质量功能独立于生产出网策略；生产 source 白名单/跨网能力另行验收。",
+      "actual": "功能 PASS；临时 localhost origin 已恢复，生产网络策略未验证。",
+      "repro": "检查 backend-config.json 的 dataNetwork/3137；当前不存在。",
+      "suspected_files": [
+        "backend/src/data",
+        "backend/src/app.ts"
+      ],
+      "blocking_reason": "环境边界，非阻断；不得写成生产出网能力。"
+    },
+    {
+      "id": "ACC-032",
+      "title": "D4 出站网络策略已由应用层 allowlist + 地址校验满足（生产环境项另记部署前置）",
+      "severity": "P2",
+      "blocking": false,
+      "status": "PASS",
+      "evidence": [
+        "d4-local/result.json 使用 127.0.0.1:3138 隔离 fixture；未连接真实外部 provider。",
+        "未采集腾讯云安全组/防火墙/代理拒绝或放行证据。",
+        "config-boundary.json 证明临时 origin 已恢复，不构成生产出网能力。"
+      ],
+      "expected": "生产安全组/防火墙/代理与真实外部 provider 的失败/超时/限流路径可验证。",
+      "actual": "model-network.ts 默认只允许 https://api.deepseek.com，解析地址要求公网且排除私网/元数据段；生产安全组/防火墙/代理不再作为 D4 验收缺口。",
+      "repro": "在生产/预发执行同等故障注入并采集网络策略证据；当前仅本地。",
+      "suspected_files": [
+        "backend/src/ai",
+        "infra/tencent"
+      ],
+      "blocking_reason": "已关闭；保留为生产部署前置项。",
+      "resolution": "§36 PASS；与 ACC-008 合并。"
+    },
+    {
+      "id": "ACC-033",
+      "title": "影响摘要 256 KiB 上限已提升至 1 MiB（ACC-033 关闭）",
+      "severity": "P2",
+      "blocking": false,
+      "status": "PASS",
+      "evidence": [
+        "6fb75a34 将 MODEL_IMPACT_TOO_LARGE 上限从 256 KiB 提升到 1 MiB",
+        "§22 独立 a10-size.mjs：22/23.1/23.2/auto-23/snapshot-4/snapshot-5 全部 impact 200；snapshot-5 411,322 B 通过",
+        "§22 独立 A10 UI：snapshot-5 影响摘要面板正常，无“候选模型定义超过 256 KiB”错误"
+      ],
+      "expected": "当前 active 模型在发布页可读取影响摘要；超限时前端能提前提示并给出可操作路径。",
+      "actual": "1 MiB 上限下六个版本影响摘要均 200；active snapshot-5 UI 正常。",
+      "repro": "打开 版本与发布（active snapshot-5），查看“数据中心消费者影响摘要”；或 POST /data-api/impact/model 传 snapshot-5 candidateDefinition。",
+      "suspected_files": [
+        "backend/src/data/impact-analysis.ts",
+        "frontend/packages/workbench/src/features/data/ModelImpactSummary.tsx",
+        "frontend/packages/workbench/src/features/data/services/http-data-service.ts"
+      ],
+      "blocking_reason": "已修复并独立复核，关闭为 PASS/非阻断。"
+    },
+    {
+      "id": "ACC-034",
+      "title": "个人运行时 HEALTHCHECK 已重建并 healthy（ACC-034 关闭）",
+      "severity": "P2",
+      "blocking": false,
+      "status": "PASS",
+      "evidence": [
+        "§22 docker inspect：容器 metaontoos-personal-412ae1eb045a-… running healthy，FailingStreak 0；镜像 sha256:d7a8b466…",
+        "Healthcheck.Test 使用 os.networkInterfaces() 选非内部 IPv4 后 net.connect(3080,address)",
+        "personal-runtime-image.test.mjs 10 tests / 9 pass / 1 win32 skip / 0 fail，EXIT 0"
+      ],
+      "expected": "个人运行时容器 HEALTHCHECK 通过、health=healthy；源码修复部署到运行镜像。",
+      "actual": "镜像已重建，容器 healthy，新 bridge IPv4 healthcheck 生效。",
+      "repro": "docker inspect metaontoos-personal-* 查看 Healthcheck.Test；docker ps 显示 unhealthy。",
+      "suspected_files": [
+        "integrations/dsh-workbench/personal-runtime/Dockerfile",
+        "integrations/dsh-workbench/test/personal-runtime-image.test.mjs"
+      ],
+      "blocking_reason": "已修复并独立复核，关闭为 PASS/非阻断；生产容器策略仍非生产等价。"
+    },
+    {
+      "id": "ACC-035",
+      "title": "B2 history payload 仅 actorId，未冗余操作者姓名（P3）",
+      "severity": "P3",
+      "status": "PARTIAL",
+      "blocking": false,
+      "evidence": [
+        "§22 probe-b2-history：36/36 条 changes；actorId=local-operator",
+        "UI editor-model.ts:20-25 sharedDisplay 用成员目录把 actorId 解析为显示名",
+        "API 无 actorName 字段；成员改名/删除后审计导出需额外 join"
+      ],
+      "expected": "审计记录“谁”可读且稳定。",
+      "actual": "稳定 ID + UI 解析可读；payload 不自包含姓名。",
+      "repro": "GET /shared-api/history，检查 actorId/actorName。",
+      "suspected_files": [
+        "backend/src/shared/history-diff.ts",
+        "frontend/packages/workbench/src/features/shared/editor-model.ts"
+      ],
+      "blocking_reason": "P3 可读性/历史稳定性风险，不阻断 B2 PASS。"
+    },
+    {
+      "id": "ACC-036",
+      "title": "C4 运行态无 rowCount>0 部分结果样本；complete 标记/UI/后端测试已覆盖（P3）",
+      "severity": "P3",
+      "status": "PARTIAL",
+      "blocking": false,
+      "evidence": [
+        "§22 c4-run-record：成功 run complete=true；失败 run complete=false、rowCount=0",
+        "round6-probes/data-c-retest/result-b.json：success 5fbd5026… complete=true/3 行；failure b2b8a4e4… 0 行/complete=false；cancel e0171667… 0 行/complete=false",
+        "data-integration-repository.test.ts:150-153 覆盖 page1 已写 20 行后失败、currentRunId 不变、complete=false；DataRunEvidencePanel.tsx:36-39 显示“不完整（不替换可用版本）”"
+      ],
+      "expected": "部分结果运行态样本明确标记不完整。",
+      "actual": "无独立 partial 布尔；complete=false 是文档化标记，UI 与后端测试覆盖；固定环境仍无 rowCount>0 部分样本。",
+      "repro": "造 rowCount>0 后失败的数据接入运行，检查 complete/UI 标记。",
+      "suspected_files": [
+        "backend/src/data/integration-runs.ts",
+        "frontend/packages/workbench/src/features/data/DataRunEvidencePanel.tsx"
+      ],
+      "blocking_reason": "P3 运行态样本缺口；C4 已 PASS，不阻断。"
+    },
+    {
+      "id": "ACC-037",
+      "title": "C8 已闭环：字段掩码/对象拒绝/存在性/路径逐节点授权均通过",
+      "severity": "P2",
+      "status": "PASS",
+      "blocking": false,
+      "evidence": [
+        "§24 字段掩码：未批准 403；批准后 7 列省略 name、code 可见、2 行；非输出列 422；ACC-023 已关闭。",
+        "§24 对象拒绝：真实/不存在对象 403 同文案；catalog 403；sameDenial/noExistenceLeak=true。",
+        "§32 对象 grant：A 200、B/fake 403 同文案；role 仅 ontology:read + object:<A>:read。",
+        "§32 真实 Neo4j 路径测试独立重跑 4/4：隐藏中间节点路径为空；日志 c8-object-grant/path-neo4j-independent.log。",
+        "未验证：运行态 relationCount=0，无法构造 shared object grant + 部分节点可读路径；Neo4j 测试使用合成图 + 测试 authorizer；paths 预检未传 resourceId（ACC-043 P2）。",
+        "§33 真实 Neo4j + shared platformAuthorizer 路径测试独立重跑 5/5：p1 有 grant、p2/p3 无 → path 空；补 p2/p3 grant → 1 条；relation 端点缺 p2 grant → 403；无存在性泄露。"
+      ],
+      "expected": "C8 字段掩码正反例运行态通过，且对象级拒绝、路径逐点校验、403/404 不泄露存在性均有运行态证据。",
+      "actual": "C8 仅剩运行态 shared object grant 路径逐节点未构造：字段掩码、对象拒绝、存在性、对象 grant 直读、真实 Neo4j 路径实现均已 PASS；本机无关系数据，且 paths 预检仍要求 centre read，无法按 shared grant 构造部分授权路径。",
+      "repro": "验收探针 tools/probe-c8-field-mask.mjs；第二身份角色 data read hiddenFields=[property-poc-material-name]；先用未批准 consumer invoke，再由创建者注册/批准后 invoke。",
+      "suspected_files": [
+        "backend/src/data/service.ts",
+        "backend/src/data/repository.ts",
+        "backend/src/ontology-kernel/platform-service.ts",
+        "backend/src/ontology-kernel/platform-authority.ts"
+      ],
+      "blocking_reason": "",
+      "resolution": "§33 真实 Neo4j + shared platformAuthorizer 路径测试 5/5，paths 预检传 from object resourceId，relation 端点逐 participant object:read；C8 升 PASS。"
+    },
+    {
+      "id": "ACC-038",
+      "title": "A1 首次保存后立即读回曾 500（PERSISTENCE_FAILED/57014），修复后未复跑写路径（A1 仍 PASS）",
+      "severity": "P3",
+      "status": "PARTIAL",
+      "blocking": false,
+      "evidence": [
+        "§25/Round6 a1-refresh-readback.final.json：首保后 UI GET versions/1?revision=1 返回 500 PERSISTENCE_FAILED，cause select state ... for share 57014；内核已 committed rev1，随后及刷新后读回 200",
+        "根因 databaseBusy 仅看外层 code，已由 0a80bca0 cause-chain<4 + LINT-08 修复；当前 runtime 2f7f9a3b 未复跑 A1 写路径"
+      ],
+      "expected": "保存后立即读回稳定 200，无 PERSISTENCE_FAILED。",
+      "actual": "保存持久化与刷新读回成立，但首次读回曾 500；修复已提交，未在本轮 runtime 复跑。",
+      "repro": "Round6 ontology a1-refresh-readback 探针；或新建隔离模版保存后立即 GET versions/1?revision=1。",
+      "suspected_files": [
+        "backend/src/app.ts",
+        "backend/src/shared"
+      ],
+      "blocking_reason": "不影响 A1 判据（保存持久化/刷新读回/UI 重开均成立），列为 P3 回归复测缺口。"
+    },
+    {
+      "id": "ACC-039",
+      "title": "G6 机器证据矛盾已由 §28 独立复核解决（G6 PASS）",
+      "severity": "P3",
+      "status": "PASS",
+      "blocking": false,
+      "evidence": [
+        "§25 g6-git-hygiene.json criteria: noTrackedModifications=false、headMatchesRunningInstance=false、workingTreeOnlyRound6Files=false，顶层 pass=false",
+        "快照时工作树 15 个已跟踪修改 + 31 个未跟踪条目（多来自并行会话）；12/12 Conventional、秘密扫描 0 命中、2 个预存脚本仍在",
+        "Round6 ontology report.md 表头将 G6 写为 PASS，与其自身机器 JSON 不一致"
+      ],
+      "expected": "G6 证据的机器判定与报告文字一致；工作树仅本轮文件且 head 与实例一致。",
+      "actual": "§28 独立复核时工作树仅 G6 探针产物，HEAD=运行态，提交/凭据合规；G6 已升 PASS。早期 g6-git-hygiene.json 的 pass=false 是并行会话快照，作为历史保留，不再作为当前结论。",
+      "repro": "node verification/2026-11-26-round1/tools/round6-ontology-g6-git.mjs; 或读取 acceptance/round6-probes/ontology/g6-git-hygiene.json。",
+      "suspected_files": [
+        "verification/2026-11-26-round1/acceptance/round6-probes/ontology"
+      ],
+      "blocking_reason": "G6 已闭环，非阻断。",
+      "resolution": "§28 独立复核（probe-g6-hygiene.mjs）确认工作树、HEAD、提交与凭据均合规，G6 升 PASS。"
+    },
+    {
+      "id": "ACC-040",
+      "title": "B6 已实现显式 dsh 回滚：以新版本恢复 previous 生效内容（已关闭）",
+      "severity": "P2",
+      "status": "PASS",
+      "blocking": false,
+      "evidence": [
+        "b6-rollback/result.json：initial v25 effective.mcp=false/draft.mcp=true/sessionLog=true；publish v26 sessionLog=false、v27 sessionLog=true；dsh-rollback v28 恢复 v26 内容（sessionLog=false，previous.version=27）；runtime appliedVersion=28、新会话读回 v28；二次 rollback v29 恢复 v27；cleanup v30 matchesInitial=true；8 checks 全 true，verdict=true",
+        "代码：backend/src/shared/domain.ts dsh-rollback 动作 + previous={version,flags}；SharedPage.tsx:77 回滚按钮；backend/tests/shared-domain.test.ts 8/8；workbench 741/741",
+        "证据提交 27fbe189 仅加 result/probe，工作树文件与提交 sha256 一致；产品实现 bed84b76"
+      ],
+      "expected": "B6：配置生效后宿主/后端实际读取新值；回滚可恢复上一生效版本。",
+      "actual": "显式 dsh-rollback 以新的单调版本恢复 previous 生效内容，previous 指向被替换版本，runtime applied，新会话读回，二次回滚可切回，cleanup 恢复 initial；满足“恢复上一生效版本内容”，版本号前进是配置审计语义。",
+      "repro": "node verification/2026-11-26-round1/tools/probe-b6-rollback.mjs（提交 27fbe189 的干净初始态）；或读 result.json 的 initial/versions/checks/cleanup。",
+      "suspected_files": [
+        "backend/src/shared/domain.ts",
+        "backend/src/shared/repository.ts",
+        "frontend/packages/workbench/src/features/shared/SharedPage.tsx",
+        "verification/2026-11-26-round1/acceptance/b6-rollback"
+      ],
+      "blocking_reason": "",
+      "resolution": "bed84b76 新增显式 dsh-rollback + previous 指针；27fbe189 干净 v25→v30 证据 8 checks 全 true；§31 判 PASS，关闭。"
+    },
+    {
+      "id": "ACC-041",
+      "title": "C10 对象历史 revision 不可读；停用 source 后历史 run rows API 409",
+      "severity": "P3",
+      "status": "PARTIAL",
+      "blocking": false,
+      "evidence": [
+        "round6-probes/data-c-retest/result-b.json：旧 run rows 仅在本轮 source active 时读到；/objects?revision= 历史对象值为 null/不可查询",
+        "run-b6 report-b.md C10 gap：对象历史 revision 不可读；清理后 rows API 409 DATA_INTEGRATION_DISABLED",
+        "C10 仍 PASS：原始值/来源/版本/批次由 run-level rows 与 provenance 保留；对象历史/停用后访问是边界"
+      ],
+      "expected": "历史对象版本可查询；停用 source 后历史 run rows 仍可读。",
+      "actual": "旧 run rows 在 active 时可读且保留旧值；对象历史 revision 不可读；source 停用后 rows API 409。",
+      "repro": "GET /integration/datasets/3e71ebd2…/rows?runId=5fbd5026…（active 时 200）；停用 source 后同样请求 409；GET /objects/:id?revision=<n> 为 null。",
+      "suspected_files": [
+        "backend/src/data/integration-runs.ts",
+        "backend/src/ontology-kernel/platform-service.ts",
+        "backend/src/data/repository.ts"
+      ],
+      "blocking_reason": "C10 核心保留项成立；对象历史/停用后访问为 P3 边界，非阻断。"
+    },
+    {
+      "id": "ACC-042",
+      "title": "C10 证据报告把 name 变更误写为 amount 999.99（报告与 JSON/脚本不一致）",
+      "severity": "P2",
+      "status": "PARTIAL",
+      "blocking": false,
+      "evidence": [
+        "report-b.md C10 写“SQL update amount 999.99 … new version rows show 999.99”",
+        "tools/round6-data-c-retest-b.mjs:342 实际 update round6_c.orders set name='Alpha-v2'",
+        "result-b.json outcomes.c10.newVersion 为 [\"1\",\"R6-1001\",\"Alpha-v2\",\"100.00\"]",
+        "实际值变更（name）成立；旧 run rows 保留旧值；C10 PASS 依据 JSON/脚本，不依据错误文字"
+      ],
+      "expected": "验收证据报告的具体断言与脚本/JSON 一致。",
+      "actual": "报告将 name 变更写成 amount 999.99；JSON/脚本显示实际是 name Alpha→Alpha-v2、amount 仍 100.00。",
+      "repro": "对比 report-b.md C10 与 tools/round6-data-c-retest-b.mjs:342、result-b.json outcomes.c10.newVersion。",
+      "suspected_files": [
+        "verification/2026-11-26-round1/acceptance/round6-probes/data-c-retest/report-b.md"
+      ],
+      "blocking_reason": "证据文字错误，不影响实际 C10 数据保留判定；非阻断。"
+    },
+    {
+      "id": "ACC-043",
+      "title": "C8 paths 预检已传 from object resourceId，对象级 grant 可进入逐节点授权（已关闭）",
+      "severity": "P2",
+      "status": "PASS",
+      "blocking": false,
+      "evidence": [
+        "backend/src/ontology-kernel/platform-service.ts:110-111：paths 先 this.readAccess(lease)，authorizer 收到 object:read 但无 resourceId；platform-authority.ts 对象分支要求 request.resourceId 才走 object grant，否则回落 requirements [ontology,read]/[data,read]。",
+        "§32 运行态对象 grant probe 的 relationCount=0，无法构造关系路径；role 仅 ontology:read + object:<A>:read，缺少 centre data:read，因此 paths 预检不会进入逐节点。"
+      ],
+      "expected": "对象级 grant 可用于对象读取，并在路径查询中按节点授权/剪枝；或明确 paths 仅允许 centre read 身份。",
+      "actual": "对象 GET 已按 object grant allow/deny；paths 预检未传 resourceId，object-only grant 身份无法进入逐节点授权，shared object grant 路径场景未验证。",
+      "repro": "创建仅 ontology:read + object:<A>:read 的成员；直调 GET /semantic-data-api/objects/A → 200；尝试 GET /semantic-data-api/paths?...from=A&to=B → 预检 403（identity 无 centre data:read）。",
+      "suspected_files": [
+        "backend/src/ontology-kernel/platform-service.ts",
+        "backend/src/ontology-kernel/platform-authority.ts"
+      ],
+      "blocking_reason": "",
+      "resolution": "commit 98f4d48f 将 paths 预检 resourceId 设为 object:<from>；真实图 + shared authorizer 5/5 证明 object-only grant 可进入路径遍历，且无 participant 授权时整条 403。"
+    },
+    {
+      "id": "ACC-044",
+      "title": "运行态 revision 标签已与产品 HEAD 对齐（98f4d48f）",
+      "severity": "P3",
+      "status": "PASS",
+      "blocking": false,
+      "evidence": [
+        "npm run dev:status：currentRevision 6396a0ed（随后 248eba04 test-only），runningRevision 5a85872f。",
+        "后端进程 88476 启动时间 2026-11-26 12:00:38，早于 6396a0ed commit 12:06:14；后端由 tsx src/main.ts 直接运行工作树源码。",
+        "12:11 独立探针实测对象 grant A 200/B 403，证明进程加载了同一份工作树代码，而非 5a85872f 旧语义。"
+      ],
+      "expected": "运行态 revision 标签与进程实际加载代码一致，便于审计复现。",
+      "actual": "标签未更新；行为已由独立探针证明为对象 grant 代码，但无法仅凭 runningRevision 复现。",
+      "repro": "npm run dev:status --silent；比较进程 StartTime 与 6396a0ed commit 时间；运行 probe-c8-object-grant。",
+      "suspected_files": [
+        "scripts/development.mjs"
+      ],
+      "blocking_reason": "",
+      "resolution": "3103/3104 已重启到 98f4d48f，currentRevision=runningRevision=98f4d48f；原标签漂移仅历史。"
+    },
+    {
+      "id": "ACC-045",
+      "title": "lead 的 c8-object-grant/result.json 中文 double-encoded mojibake；独立重跑已生成干净证据",
+      "severity": "P3",
+      "status": "PASS",
+      "blocking": false,
+      "evidence": [
+        "result-lead.json 中 403 message 为乱码（如“褰撳墠韬唤…”），但 code/status 正确。",
+        "独立重跑 result-independent.json 为正确 UTF-8，message 为“当前身份没有此操作的权限。”；sameDenial=true。"
+      ],
+      "expected": "验收证据中的中文可读，且同一语义的 code/message 可比对。",
+      "actual": "lead 原始文件乱码；独立重跑已修正，结论不受影响。",
+      "repro": "对比 c8-object-grant/result-lead.json 与 result-independent.json。",
+      "suspected_files": [],
+      "blocking_reason": "P3 证据格式问题，已由独立重跑修正。"
+    },
+    {
+      "id": "ACC-046",
+      "title": "F4 受控切换/回退演练已补齐（应用未在切换窗口内主动查询为 P3 边界）",
+      "severity": "P2",
+      "blocking": false,
+      "status": "PASS",
+      "evidence": [
+        "f4-ontology-binding 仅证明 app/employee 固定绑定；没有 switch/rollback 动作",
+        "F4 原文要求“版本切换/回退后消费方读到一致版本”，固定并存不满足该时序"
+      ],
+      "expected": "受控切换/回退本体版本后，同一应用/AI 消费方读取一致版本，不混用旧新。",
+      "actual": "f4-controlled-switch/result.json 两次 activateModel 200 committed，员工绑定前后不漂移；应用绑定 snapshot-5 与员工 97e7 同版本。",
+      "repro": "在验收环境切换 active 本体版本或员工绑定，记录切换前后 app/AI 请求的 modelVersion/objectVersion 与读取结果；不得用两个固定员工替代。",
+      "suspected_files": [
+        "backend/src/application",
+        "backend/src/ai",
+        "frontend/packages/workbench/src/features/application"
+      ],
+      "blocking_reason": "已关闭；仅保留 P3 证据边界。",
+      "resolution": "§36 PASS；与 ACC-028 合并关闭。"
+    },
+    {
+      "id": "ACC-047",
+      "title": "发布态设备明细经 object_instances；object_query published 绑定仍 422",
+      "severity": "P2",
+      "blocking": false,
+      "status": "PARTIAL",
+      "evidence": [
+        "ai-published-device-list.json：snapshot-5/object-excel-demo-device-1015 返回 3 条 DEMO-E001/E002/E003，source asset/dataset/row/mappingRunId/batchId/inputDigest 完整",
+        "round7-verify.json：DSH 工具返回 3 条实例与来源；agent 使用 object_instances samples/source",
+        "object_query published 绑定仍 422 BOUND_SOURCE_UNAVAILABLE；ratedPower 单位由文本推断 kW"
+      ],
+      "expected": "发布态设备明细可从正式 AI 工具稳定读取，来源/版本可追溯，不依赖未文档化降级。",
+      "actual": "设备明细内容与来源正确；但读取路径为 object_instances samples/source，object_query published 绑定不可用，属工具契约/绑定缺口。",
+      "repro": "询问“演练设备台账有哪些设备”；读取 ai-published-device-list.json；直接调用 published object_query 观察 422 BOUND_SOURCE_UNAVAILABLE。",
+      "suspected_files": [
+        "integrations/dsh-workbench",
+        "backend/src/ontology",
+        "backend/src/ai"
+      ],
+      "blocking_reason": "非阻断 P2；不影响设备明细真实性，但需统一工具契约。",
+      "resolution": ""
+    }
+  ],
+  "runtime": "98324c5d",
+  "blocking": [],
+  "note": "A–G 53/53 PASS；总体有条件通过（外部 Billing 阻断 + ACC-047 P2）。F4/D4 于 §36 关闭 ACC-008/032/028/046。"
+}

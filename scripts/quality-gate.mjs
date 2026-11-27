@@ -21,6 +21,8 @@
  *   DA-03 幂等写入（on conflict + OPERATION_CONFLICT）
  *   DA-04 完整性错误码（DATA_RUN_UNAVAILABLE / DATA_INCOMPLETE）
  *   DA-05 通道 env fail-closed
+ *   LINT-01..08 本轮审核缺陷的防复发锚点（KB 编码、缺失版本 404、安全头、编辑器返回、AI 员工白名单、数值 schema 版本、个人运行时健康检查、包装数据库取消错误）
+ *   LOCK-01 共享 workspace 授权读必须使用 FOR KEY SHARE，写事务使用 NO KEY UPDATE
  *   REL-01 Conventional Commits
  *   REL-02 CI 门禁自检（ci.yml 结构、聚合 needs、§5 六命令；部署流程 ci_gate）
  *   REL-03 实现改动未伴随文档更新（警告级）
@@ -175,7 +177,10 @@ export function stripComments(text) {
     .join('\n');
 }
 export const PRIVATE_FILE_RE = /\.(?:env|pem|key|p12|jks)$/i;
-export const PRIVATE_DIRS = ['/shared/', '/backend/.local/'];
+export const PRIVATE_DIRS = ['shared', 'backend/.local'];
+export function isPrivatePath(p) {
+  return PRIVATE_FILE_RE.test(p) || PRIVATE_DIRS.some((dir) => p === dir || p.startsWith(`${dir}/`));
+}
 export const SECRET_EXEMPT_RE = [/(^|\/)tests?\//, /\.(?:test|spec)\.[^/]+$/, /fixture/i, /__snapshots__/];
 
 export function isSecretExemptPath(p) {
@@ -394,7 +399,7 @@ function checkNET02(base, changed) {
   for (const {status, path} of changed) {
     if (status === 'D' || status === 'R') continue;
     if (isSecretExemptPath(path)) continue;
-    if (PRIVATE_FILE_RE.test(path) || PRIVATE_DIRS.some((d) => path.includes(d))) {
+    if (isPrivatePath(path)) {
       problems.push(`${path}（私有配置/凭据文件不得入库）`);
       continue;
     }
@@ -498,6 +503,56 @@ export const ANCHOR_CHECKS = [
   {id: 'DA-05a', name: '通道 fail-closed（adoption）', file: 'backend/src/recognition/kernel-first-adoption.ts', anchors: ['channel configuration invalid.']},
   {id: 'DA-05b', name: '通道 fail-closed（registration）', file: 'backend/src/data/kernel-first-registration.ts', anchors: ['channel configuration invalid.']},
 ];
+
+/** 本轮审核发现并修复的缺陷，用锚点门禁防止实现被悄悄删回。 */
+export const LINT_RULES = [
+  {id: 'LINT-01', name: '知识库拒绝无法解码字符', file: 'backend/src/knowledge/repository.ts', anchors: ["'\\uFFFD'", "'INVALID_ENCODING'"]},
+  {id: 'LINT-02', name: '缺失本体版本必须 404', file: 'backend/src/ontology-kernel/controller.ts', anchors: ['value===null', "'MODEL_NOT_FOUND'"]},
+  {id: 'LINT-03', name: 'API 安全响应头', file: 'backend/src/app.ts', anchors: ["reply.header('X-Content-Type-Options','nosniff')", "reply.header('Cache-Control','no-store')"]},
+  {id: 'LINT-04a', name: '本体编辑器关闭语义', file: 'frontend/packages/workbench/src/features/ontology/kernel/workspace-state.ts', anchors: ['closeEditor()']},
+  {id: 'LINT-04b', name: '本体工作台返回按钮', file: 'frontend/packages/workbench/src/features/ontology/kernel/workbench/OntologyWorkbenchEditor.tsx', anchors: ['返回本体列表', 'session.closeEditor()']},
+  {id: 'LINT-05', name: 'AI 员工宿主白名单', file: 'integrations/dsh-workbench/src/ai-api-host.mjs', anchors: ["/^\\/employees$/"]},
+  {id: 'LINT-06', name: '动作执行与身份运行时允许数值 schema 版本', file: 'backend/src/ontology-kernel/controller.ts', anchors: ["['execution','runtime'].includes", "typeof item==='number'"]},
+  {id: 'LINT-07', name: '个人运行时健康检查探测实际桥接地址', file: 'integrations/dsh-workbench/personal-runtime/Dockerfile', anchors: ['!item.internal', 'net.connect(3080,address)']},
+  {id: 'LINT-08', name: '包装后的数据库取消错误必须按可重试状态映射', file: 'backend/src/app.ts', anchors: ['DATABASE_BUSY_CODES', "current=(current as {cause?:unknown}).cause"]},
+];
+
+function checkLOCK01() {
+  const files = walkFiles(REPO('backend/src')).filter((file) => file.endsWith('.ts'));
+  const bad = files.filter((file) => /metaontoos_shared\.workspaces[\s\S]{0,200}?for\s+share\b/.test(stripComments(readFileSync(file, 'utf8'))));
+  const writer = stripComments(readFileSync(REPO('backend/src/shared/repository.ts'), 'utf8'));
+  const hasWriterLock = writer.includes("for('no key update')");
+  return [{
+    id: 'LOCK-01',
+    name: '共享工作区授权读使用 FOR KEY SHARE',
+    status: bad.length || !hasWriterLock ? 'fail' : 'pass',
+    detail: bad.length
+      ? `仍有 FOR SHARE 授权读：${bad.map((file) => relative(REPO('.'), file)).join('、')}`
+      : hasWriterLock ? '授权读使用 FOR KEY SHARE，写事务使用 NO KEY UPDATE' : 'shared/repository.ts 写事务缺少 NO KEY UPDATE',
+  }];
+}
+
+function checkLINT(changed) {
+  const results = [];
+  for (const {id, name, file, anchors} of LINT_RULES) {
+    if (!changed.some((c) => c.path === file)) {
+      results.push({id, name, status: 'pass', detail: `未修改 ${file}`});
+      continue;
+    }
+    if (!existsSync(REPO(file))) {
+      results.push({id, name, status: 'fail', detail: `${file} 不存在（锚点路径登记错误）`});
+      continue;
+    }
+    const content = stripComments(readFileSync(REPO(file), 'utf8'));
+    const missing = anchors.filter((a) => !content.includes(a));
+    if (missing.length) {
+      results.push({id, name, status: 'fail', detail: `${file} 锚点缺失：${missing.join('、')}`});
+    } else {
+      results.push({id, name, status: 'pass', detail: `${file} 锚点均在位`});
+    }
+  }
+  return results;
+}
 
 function checkDA(base, changed) {
   const results = [];
@@ -637,6 +692,8 @@ export function runChecks() {
     checkNET04(base, changed),
     checkNET05(base, changed),
     ...checkDA(base, changed),
+    ...checkLOCK01(),
+    ...checkLINT(changed),
     checkREL01(base),
     checkREL02(),
     checkREL03(changed),

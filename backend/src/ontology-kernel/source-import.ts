@@ -2,7 +2,7 @@ import {KernelError,StoreOutcomeUnknown,type KernelStore,type ObjectRecord,type 
 import {canonicalDigest,fail,validateObject,validateRelation} from './validation.ts';
 import type {AuthorizationLease} from './platform-authority.ts';
 import type {MappingOutcome} from '../data-mapping/contracts.ts';
-export type SourceBatch={id:string;actorId:string;graphRevision:string;planDigest:string;inputDigest:string;model:ModelRef;expected:{objectId:string;revision:number;fields:string[]}[];objects:ObjectRecord[];relations?:RelationInput[];digest:string};
+export type SourceBatch={id:string;actorId:string;graphRevision:string;planDigest:string;inputDigest:string;batchId?:string;model:ModelRef;expected:{objectId:string;revision:number;fields:string[]}[];objects:ObjectRecord[];relations?:RelationInput[];digest:string};
 export async function mappingAccess(lease:AuthorizationLease,batch?:Pick<SourceBatch,'actorId'|'expected'|'relations'>){
  if(batch&&batch.actorId!==lease.principalId)fail('FORBIDDEN');
  const check=async(action:'model:read'|'object:read'|'object:write'|'relation:write',resourceId?:string,field?:string)=>{const result=await lease.authorizer({principalId:lease.principalId,workspaceId:lease.workspaceId,action,...(resourceId?{resourceId}:{}),...(field?{field}:{})});if(result.revision!==lease.authorizationRevision)fail('AUTHORIZATION_CHANGED');};
@@ -49,6 +49,7 @@ export class SourceImportService {
    if(batch.expected.length!==batch.objects.length||new Set(batch.objects.map(o=>o.objectId)).size!==batch.objects.length||Buffer.byteLength(JSON.stringify(batch.objects))>2*1024*1024)fail('INVALID_BATCH');
    for(const object of batch.objects){const expected=batch.expected.find(e=>e.objectId===object.objectId),old=current.get(object.objectId);if(!expected||expected.revision!==(old?.revision??0)||object.revision!==expected.revision+1)fail('REVISION_CONFLICT');
     if(!object.source||object.source.mappingRunId!==batch.id||object.source.inputDigest!==batch.inputDigest||object.source.planDigest!==batch.planDigest)fail('INVALID_SOURCE');
+    if(batch.batchId!==undefined&&object.source.batchId!==batch.batchId)fail('INVALID_SOURCE');
     if(old&&(!old.source||old.source.datasetId!==object.source.datasetId||old.typeId!==object.typeId||old.source.keyDigest!==object.source.keyDigest))fail('SOURCE_OWNERSHIP_CONFLICT');
     const {source:_source,revision:_revision,...input}=object;validateObject(input,model.definition);
    }

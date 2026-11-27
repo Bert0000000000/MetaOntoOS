@@ -4,7 +4,7 @@ import {drizzle} from 'drizzle-orm/postgres-js';
 import {sql} from 'drizzle-orm';
 import type {RuntimeConfig} from '../config.ts';
 import {DomainError} from '../ontology/domain.ts';
-import {evaluateAccess,normalizeSharedState} from '../shared/domain.ts';
+import {evaluateAccess,hasAnyObjectGrant,hasObjectGrant,normalizeSharedState} from '../shared/domain.ts';
 import {assertPersistedCurrentSession,type PersistedCurrentSessionEvidence} from '../identity/current-session.ts';
 import * as schema from '../identity/schema.ts';
 import type {SharedState,SharedAction} from '../../../frontend/packages/workbench/src/contracts/shared.ts';
@@ -20,9 +20,16 @@ export function platformAuthorizer(state:SharedState,workspaceId:string,identity
   if(request.workspaceId!==workspaceId||request.principalId!==identity.principalId)deny();
   const write=request.action.endsWith(':write'),publish=request.action==='model:publish';
   if(readOnly&&(write||publish))deny();
+  const sessionAgeMinutes=(Date.now()-Date.parse(identity.createdAt))/60000;
+  if((request.action==='object:read'||request.action==='object:write')&&request.resourceId&&hasObjectGrant(state,identity.principalId,request.resourceId)){
+   const decision=evaluateAccess(state,{subjectId:identity.principalId,resourceId:`object:${request.resourceId}`,action:request.action==='object:read'?'read':'write',sessionAgeMinutes},false);
+   if(decision.decision!=='allow'||decision.scope!=='all'||request.field!==undefined&&decision.hiddenFields.includes(request.field))deny();
+   return {revision:String(state.revision)};
+  }
+  if(request.action==='relation:read'&&hasAnyObjectGrant(state,identity.principalId))return {revision:String(state.revision)};
   const requirements:Array<[string,SharedAction]>=request.action==='model:write'?[['ontology','write']]:publish?[['ontology','publish']]:write?[['ontology','write'],['data','write'],['data','manage']]:[['ontology','read'],['data','read']];
   for(const [resourceId,action] of requirements){
-   const decision=evaluateAccess(state,{subjectId:identity.principalId,resourceId,action,sessionAgeMinutes:(Date.now()-Date.parse(identity.createdAt))/60000},false);
+   const decision=evaluateAccess(state,{subjectId:identity.principalId,resourceId,action,sessionAgeMinutes},false);
    if(decision.decision!=='allow'||decision.scope!=='all'||request.field!==undefined&&decision.hiddenFields.includes(request.field))deny();
    // Model and operation reads expose structural metadata, not a field projection.
    if(decision.hiddenFields.length&&(request.action.startsWith('model:')||request.action==='operation:read'||action==='manage'))deny();
@@ -45,7 +52,10 @@ export class PlatformAuthority {
   const evidence=copySessionEvidence(identity);
   return withAuthorizationLease<T,AuthorizationLease>(callback=>this.db.transaction(async tx=>{
    await tx.execute(sql`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true),set_config('statement_timeout','15000',true)`);
-   const rows=await tx.execute(sql`select state from metaontoos_shared.workspaces where id=${this.config.workspaceId} for share`) as unknown as Array<{state:SharedState}>;
+   // Authorization only needs a stable snapshot, not a row-level write barrier.
+   // `FOR KEY SHARE` coexists with the shared writer's `FOR NO KEY UPDATE`, so long
+   // tool calls cannot block configuration saves (and vice versa) until the 15s timeout.
+   const rows=await tx.execute(sql`select state from metaontoos_shared.workspaces where id=${this.config.workspaceId} for key share`) as unknown as Array<{state:SharedState}>;
    if(!rows[0])throw new DomainError('共享授权尚未初始化。',503,'AUTHORIZATION_UNAVAILABLE');
    const state=normalizeSharedState(rows[0].state);
    const assertUnexpired=await assertPersistedCurrentSession(tx,state,this.config.workspaceId,evidence,{id:evidence.sessionId!});

@@ -1,0 +1,135 @@
+{
+  "round": "round6-probes/data",
+  "generatedAt": "2026-11-25T23:56:00Z",
+  "branch": "audit/round1-2026-11-26",
+  "instance": {
+    "web": "http://127.0.0.1:3103",
+    "api": "http://127.0.0.1:3104",
+    "running": true,
+    "restartedOrMigrated": false
+  },
+  "constraints": {
+    "productCodeChanged": false,
+    "backendConfigChanged": false,
+    "gitCommitted": false,
+    "isolatedPrefix": "round6-",
+    "outputs": [
+      "verification/2026-11-26-round1/tools/round6-data-*.mjs",
+      "verification/2026-11-26-round1/acceptance/round6-probes/data/*.json"
+    ]
+  },
+  "items": {
+    "C1": {
+      "status": "PARTIAL",
+      "summary": "数据源可注册、可停用，连接信息不落明文（明文/URL 内嵌凭据均 422），错误分类可读；但测试连接无法成功：固定实例 allowedOrigins=[] 且禁止改 backend-config，inspect 稳定返回 422 DATA_ORIGIN_NOT_APPROVED，未发出任何出站请求。",
+      "evidence": [
+        {"file": "c1-1795650842858.json", "steps": ["register 200 rev0 active", "readBack authKeys=['kind'] masked=true", "inlineCredential 422 INVALID_DATA_SOURCE_INPUT", "embeddedCredentials 422 INVALID_DATA_SOURCE_INPUT", "credentialRef 403 DATA_CREDENTIAL_UNAVAILABLE", "inspect 422 DATA_ORIGIN_NOT_APPROVED serverHits=0", "inspectExisting 422 同分类", "disable 200 rev1 disabled", "inspectDisabled 409 DATA_INTEGRATION_DISABLED"]},
+        {"file": "c1-1795650035419.json", "note": "首轮同一结论，源 1de7997e-a315-4c63-979a-888aa99ef418"}
+      ],
+      "missing": [
+        "测试连接成功路径（需要运行环境管理员批准出站源，本任务禁止改 backend-config）",
+        "credentialRef 正常读取路径（实例 credentials=[]，无可引用凭据）"
+      ],
+      "source": {"id": "0fb572e4-9769-45e9-982d-cad14466d134", "name": "round6-http-source-1795650842858", "finalStatus": "disabled"}
+    },
+    "C2": {
+      "status": "PASS",
+      "summary": "技术映射可保存、校验、版本化：check 生成 ready/blocked 与 planDigest，apply 提交产生对象 revision 递增；未知列/未知属性/非法 plan 键分别被 422/422/400 明确拒绝；过期 revision 提交返回 REVISION_CONFLICT 且不写对象；用 previousRunId 重新 check 后可恢复提交。",
+      "evidence": [
+        {"file": "c2-1795650460825.json", "runs": {
+          "v1": "afb3071a-e4e1-4c2b-b653-aaa4cdca8e7b committed (objects rev1)",
+          "v2": "70a3fd61-ff89-4e47-aaf1-a4f1e468f780 committed (rev2)",
+          "v3_stale": "eedfdafd-c220-45d2-b272-2ce1ccef424f conflict REVISION_CONFLICT (objects stay rev2)",
+          "v4_recovery": "56795ade-b424-411f-8bcb-3faf4fc8a3fd committed (rev3, previousRunId=run2)",
+          "v5_replay": "60586b29-2039-4a93-82da-ac9bd78dc1fd committed (rev4)"
+        }},
+        {"file": "c2-1795650460825.json", "rejections": {
+          "unknownColumn": "422 UNKNOWN_COLUMN (column-99)",
+          "unknownProperty": "422 INVALID_MAPPING (property-round6-not-exists)",
+          "unknownPlanKey": "400 对象映射预检字段无效"
+        }},
+        {"file": "c2-1795650460825.json", "digests": {
+          "v1": "b9c174d0e00d99c158fe72f91b6b77b3fae5ae81d2a11ec2c457ba69a8a37130",
+          "v2": "dd52bba241855f304ed119d1d1efe0ad13b4693fbdcf1b4cd558d8c82553223f",
+          "v3": "b1df526fb6ca9ac5a8787b3e03cc6d05b78f1c377b2f9793323c5466f56bdb31",
+          "v5_equals_v1": true,
+          "graphRevision": [26, 27, 28, 29]
+        }}
+      ],
+      "missing": [
+        "planDigest 不在 GET /mapping/runs/:id 顶层，只能从对象 provenance/outcome 或自算取得",
+        "GET /mapping/runs 列表不返回 assetId/planDigest，无法按资产过滤",
+        "观察点：提交后立即 GET /mapping/runs/:id 曾一次 500 PERSISTENCE_FAILED，复读 200 committed（未复现）"
+      ],
+      "asset": {"assetId": "17daf2d86dc9149b4f75e7375bd32b3ed8f72fb067e30b159ece8b03015d8331.t.Q1NW", "datasetId": "cb58c0361fa7b727c410ca07d44a629dc728f972840adde6426e63d8aad95296", "runId": "ac57a9f7-235c-4166-8707-100c3242a05a", "typeId": "object-poc-finished-product", "modelId": "local-ontology", "modelVersion": "snapshot-5"},
+      "targetType": "object-poc-finished-product"
+    },
+    "C3": {
+      "status": "PARTIAL",
+      "summary": "同步失败、取消 API、失败不替换上一可用版本、重跑幂等均已验证；但无法构造新的成功同步（出站源未批准），真实取消态未观测到（失败在出站前 ~215ms 发生，取消只能命中终态）。成功态仅有历史 run 4b5f4774 作为参照。",
+      "evidence": [
+        {"file": "c3-1795650105479.json", "failedRun": {"id": "9bdc225c-c8af-47d9-9bff-bcd71b70dff2", "status": "failed", "error": {"code": "DATA_ORIGIN_NOT_APPROVED", "message": "数据源尚未由运行环境管理员批准。"}, "rowCount": 0}},
+        {"file": "c3-1795650105479.json", "cancelAttempt": {"run": "41374f22-46a1-40dc-9c5a-a26cd69432b6", "http": 200, "result": "已终态，返回原 run（failed），无 cancelled 迁移"}},
+        {"file": "c3-1795650105479.json", "retry": {"id": "b70d5622-f28a-4b50-8c19-261666401f6e", "sameFailure": true}},
+        {"file": "c3-1795650105479.json", "idempotentReplay": {"sameRequestId": true, "sameRunId": "9bdc225c-c8af-47d9-9bff-bcd71b70dff2", "duplicates": 0}},
+        {"file": "c3-1795650105479.json", "datasetInvariants": {"currentRunId": "4b5f4774-a914-4255-be52-c2d00efa2f8b", "revision": 2, "currentCount": 3, "unchanged": true}},
+        {"file": "c3-1795650105479.json", "historicalSuccess": {"id": "4b5f4774-a914-4255-be52-c2d00efa2f8b", "status": "succeeded", "rowCount": 3, "finishedAt": "2026-11-25T22:36:08Z"}},
+        {"file": "c3-1795650105479.json", "resumeStaleRevision": {"http": 409, "code": "REVISION_CONFLICT"}}
+      ],
+      "missing": [
+        "新建成功 sync（需要 allowedOrigins 批准，禁止改配置）",
+        "cancelled 终态与 cancel 幂等重放（实例 0 个 cancelled run）",
+        "resume 成功路径（failed run canResume=false；重试需新 run）"
+      ]
+    },
+    "C4": {
+      "status": "PARTIAL",
+      "summary": "运行记录含请求批次（requestId）、行数/页数、错误码与消息、dataset 快照、complete=false 不完整标记；缺显式耗时字段（startedAt/finishedAt 可推算，DB run_rows 有 elapsed_ms 但未暴露）、缺冻结的来源快照（仅 sourceRevision/credentialVersion）、无独立 batchId 与显式 partial 标记。",
+      "evidence": [
+        {"file": "c4-1795650160372.json", "runViewFields": ["id", "datasetId", "requestId", "revision", "kind", "status", "attempt", "sourceRevision", "datasetRevision", "credentialVersion", "startedAt", "finishedAt", "pageCount", "rowCount", "complete", "error", "canResume", "contract", "datasetName"]},
+        {"file": "c4-1795650160372.json", "derivedDurationMs": {"failed": 215, "succeeded": 945}},
+        {"file": "c4-1795650160372.json", "evidenceKeys": ["backfillId", "checkpoint", "dataset", "events", "quality", "slo", "run"], "sourceSnapshotPresent": false},
+        {"file": "c4-1795650160372.json", "partialMarker": {"explicitPartialFlag": false, "observable": "complete=false + checkpoint.index=0 + pageCount=0"}}
+      ],
+      "missing": ["durationMs 未作为一等字段暴露", "run/evidence 无冻结来源快照（DB snapshot 存在但视图裁剪）", "无独立 batchId（复用 requestId）", "无显式 partial 标记；部分页成功后失败的场景未构造"]
+    },
+    "C10": {
+      "status": "PARTIAL",
+      "summary": "原始值/行号、来源、版本、批次均有保留：dataset rows 返回原始字符串与 row 号，rows?runId 可按运行批次读取历史行，映射对象 source 带 assetId/row/inputDigest/mappingRunId/planDigest，对象 revision 递增；过期映射提交为 REVISION_CONFLICT，对象值与 revision 不变（无静默覆盖、无半写）。缺口：对象历史版本不可查询（?revision 返回 null），且跨数据集同业务键冲突因 objectId 含 datasetId 而结构性不可构造，业务值冲突的“静默覆盖”路径未被真实覆盖。",
+      "evidence": [
+        {"file": "c4-1795650160372.json", "rows": {"assetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d.t.5o6l5Y-j6K6w5b2V", "rawRows": [["A", "10", "2026-01-01"], ["A", "20", ""], ["C", "200", "bad"]], "scope": "original", "rowNumbers": [1, 2, 3]}},
+        {"file": "c4-1795650160372.json", "runScopedRows": {"API": "GET /integration/datasets/:id/rows?runId=4b5f4774...", "http": 200, "total": 3}},
+        {"file": "c2-1795650460825.json", "objectProvenance": {"kind": "file-asset", "assetId": "17daf...t.Q1NW", "row": "2/3/4", "inputDigest": "8abc774029ba15aac8dfe197c829b76c7badc8f823dd53dc85305dcc669e9dad", "mappingRunId": "afb3071a-...", "planDigest": "b9c174d0...", "revisions": [1, 2, 3, 4]}},
+        {"file": "f6-1795650671695.json", "conflictNoOverwrite": {"conflictRun": "eedfdafd-...", "code": "REVISION_CONFLICT", "objectsAfter": "revision/values/mappingRunId unchanged"}},
+        {"probe": "GET /objects/src_870ba87dbb1bbb360d9db9793e23253d7047ec897f7e9b768425b00b8f3dc285?revision=25..30", "result": "200 null（无历史版本可读）"}
+      ],
+      "missing": ["对象历史值不可读，版本仅保留 revision 号", "跨数据集同身份业务值冲突不可构造（objectId=digest(datasetId,typeId,key)，不同数据集永不碰撞）", "同一数据集内冲突值覆盖路径未构造（仅版本冲突）"]
+    },
+    "F6": {
+      "status": "PARTIAL",
+      "summary": "三类失败均可见：同步失败 run 带 code/message 且不替换上一可用版本（失败 run rows 409），凭据权限拒绝 403 且不创建资源，映射版本冲突 200 conflict+outcome 且对象不被改写；版本冲突后可 re-check+apply 恢复提交。缺口：同步失败后的成功恢复与凭据补齐后的恢复受运行环境策略限制未能验证（未批准出站源/无可用凭据），角色级 FORBIDDEN 未构造（单账号）。",
+      "evidence": [
+        {"file": "f6-1795650671695.json", "syncFailure": {"run": "9bdc225c-c8af-47d9-9bff-bcd71b70dff2", "visible": true, "datasetUnchanged": true, "lastGoodRows": 3, "failedRunRows": 409}},
+        {"file": "f6-1795650671695.json", "credentialDenial": {"http": 403, "code": "DATA_CREDENTIAL_UNAVAILABLE", "sourceCountBefore": 5, "sourceCountAfter": 5, "resourceCreated": false}},
+        {"file": "f6-1795650671695.json", "mappingConflict": {"conflictRun": "eedfdafd-c220-45d2-b272-2ce1ccef424f", "code": "REVISION_CONFLICT", "state": "conflict", "objectsUnchanged": true}},
+        {"file": "f6-1795650671695.json", "recovery": {"priorRecoveryRun": "56795ade-b424-411f-8bcb-3faf4fc8a3fd", "http": "committed", "receipt": "materializeObjects rev1", "f6Recovery": "committed rev6"}}
+      ],
+      "missing": ["同步失败后成功恢复（需批准出站源）", "凭据补齐后重试成功", "角色级 403 FORBIDDEN（需第二个受限账号）"]
+    }
+  },
+  "worktree": {
+    "unrelatedModifiedFiles": [
+      "backend/src/data/impact-analysis.ts",
+      "backend/tests/data-impact-analysis.test.ts",
+      "backend/tests/model-impact.test.ts",
+      "frontend/packages/workbench/src/contracts/data-impact.ts",
+      "frontend/packages/workbench/src/features/data/DataImpactPanel.tsx",
+      "frontend/packages/workbench/src/features/data/ModelImpactSummary.tsx",
+      "frontend/packages/workbench/src/features/ontology/kernel/model-workspace.css",
+      "frontend/packages/workbench/src/features/ontology/kernel/workbench/sections/ReleasesPage.tsx",
+      "frontend/packages/workbench/src/features/ontology/kernel/workspace-state.ts",
+      "frontend/packages/workbench/tests/model-workspace-component-driver.mjs"
+    ],
+    "note": "以上为其他并行 Agent 的未提交改动，本轮未触碰；本文件清单仅为本 probe 产物。"
+  }
+}

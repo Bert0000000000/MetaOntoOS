@@ -1,0 +1,846 @@
+{
+  "generatedAt": "2026-11-27T01:35:28.493Z",
+  "source": "gh issue list --state all --json number,title,url,state,labels,closedAt",
+  "summary": {
+    "total": 40,
+    "closed": 21,
+    "open": 19
+  },
+  "issues": [
+    {
+      "number": 82,
+      "title": "fix(shared): 授权读 FOR SHARE 与共享写事务冲突导致 503",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/82",
+      "state": "CLOSED",
+      "labels": [
+        "p1-high",
+        "audit"
+      ],
+      "closedAt": "2026-11-26T14:58:58Z",
+      "resolution": [
+        "8fc68f69"
+      ],
+      "evidence": "共享 workspace 授权读 FOR KEY SHARE、写事务 NO KEY UPDATE；锁探针旧锁 2s 超时、新锁 25ms；backend 581/572/0/9；gate 28/28",
+      "lint": "LOCK-01"
+    },
+    {
+      "number": 81,
+      "title": "fix(dsh): AI 解析无法读取本体对象（runtime broker 路由缺失）",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/81",
+      "state": "CLOSED",
+      "labels": [
+        "p1-high",
+        "audit"
+      ],
+      "closedAt": "2026-11-26T14:12:03Z",
+      "resolution": [
+        "015651f3",
+        "3ba7e0b1"
+      ],
+      "evidence": "broker 放行有界只读 kernel/semantic GET；Chrome 工作台实际查询返回 6 个设备对象；DSH 584 tests/583 pass/1 skip；gate 27/27",
+      "lint": null
+    },
+    {
+      "number": 80,
+      "title": "验收 D4：AI 调用失败/超时/限流与生产出网策略未验证",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/80",
+      "state": "CLOSED",
+      "labels": [
+        "p1-high",
+        "audit",
+        "round1"
+      ],
+      "closedAt": null,
+      "resolution": [
+        "d4-local",
+        "addendum-25"
+      ],
+      "evidence": "D4 原文独立复判 PASS：429/503/timeout、未批准 origin、私网/metadata 阻断、密钥不回显、出网策略；生产安全组/真实 provider 属部署前置项"
+    },
+    {
+      "number": 79,
+      "title": "fix(ontology-kernel): allow numeric execution/runtime schema versions in kernel commands",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/79",
+      "state": "CLOSED",
+      "labels": [
+        "p1-high",
+        "audit",
+        "ontology-center",
+        "round1"
+      ],
+      "closedAt": "2026-11-25T20:51:51Z",
+      "resolution": [
+        "08031bac"
+      ],
+      "evidence": "内核语义命令允许 execution/runtime 数值 schema version；LINT-06",
+      "lint": null
+    },
+    {
+      "number": 78,
+      "title": "应用中心无法生成正式动作：active 模型缺 action.execution、线性 flow、identity runtime 与对象发布",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/78",
+      "state": "CLOSED",
+      "labels": [
+        "p1-high",
+        "audit",
+        "ontology-center",
+        "round1"
+      ],
+      "closedAt": null,
+      "resolution": [
+        "90368525",
+        "bac3d504"
+      ],
+      "evidence": "D1/D2 应用 authoring + 补偿闭环；应用 acb6ec56 发布、proposal 0b7b1b4b execute succeeded、compensate compensated/3 回退；独立验收 PASS"
+    },
+    {
+      "number": 77,
+      "title": "数据服务无法按本体版本消费物化事实，F3 全链路验收仍阻断",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/77",
+      "state": "CLOSED",
+      "labels": [
+        "p1-high",
+        "audit",
+        "data-center",
+        "round1"
+      ],
+      "closedAt": "2026-11-25T22:26:40Z",
+      "resolution": [
+        "0ff7ce34",
+        "c55f7cfe"
+      ],
+      "evidence": "语义数据服务 F3 分页/字段权限/ACC-001 PASS",
+      "lint": null
+    },
+    {
+      "number": 75,
+      "title": "[产品设计] 合规保留、自动分级与审计分析",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/75",
+      "state": "OPEN",
+      "labels": [
+        "p2-medium",
+        "audit",
+        "ontology-center",
+        "round1",
+        "design-gap",
+        "pm-review"
+      ],
+      "closedAt": null,
+      "remaining": "PM 设计缺口，未进入实现；不得冒充已交付"
+    },
+    {
+      "number": 74,
+      "title": "[产品设计] 多本体、跨本体引用与联邦查询",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/74",
+      "state": "OPEN",
+      "labels": [
+        "p2-medium",
+        "audit",
+        "ontology-center",
+        "round1",
+        "design-gap",
+        "pm-review"
+      ],
+      "closedAt": null,
+      "remaining": "PM 设计缺口，未进入实现；不得冒充已交付"
+    },
+    {
+      "number": 73,
+      "title": "[产品设计] 术语库、同义词与自动语义映射建议",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/73",
+      "state": "OPEN",
+      "labels": [
+        "p2-medium",
+        "audit",
+        "ontology-center",
+        "round1",
+        "design-gap",
+        "pm-review"
+      ],
+      "closedAt": null,
+      "remaining": "PM 设计缺口，未进入实现；不得冒充已交付"
+    },
+    {
+      "number": 72,
+      "title": "[产品设计] 分支、沙箱与并行变更合并",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/72",
+      "state": "OPEN",
+      "labels": [
+        "p2-medium",
+        "audit",
+        "ontology-center",
+        "round1",
+        "design-gap",
+        "pm-review"
+      ],
+      "closedAt": null,
+      "remaining": "PM 设计缺口，未进入实现；不得冒充已交付"
+    },
+    {
+      "number": 71,
+      "title": "[产品设计] 推理与约束引擎（OWL/RDFS/SHACL 子集、派生事实）",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/71",
+      "state": "OPEN",
+      "labels": [
+        "p2-medium",
+        "audit",
+        "ontology-center",
+        "round1",
+        "design-gap",
+        "pm-review"
+      ],
+      "closedAt": null,
+      "remaining": "PM 设计缺口，未进入实现；不得冒充已交付"
+    },
+    {
+      "number": 70,
+      "title": "[产品设计] 发布可观测与失败恢复 UI",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/70",
+      "state": "OPEN",
+      "labels": [
+        "p1-high",
+        "audit",
+        "ontology-center",
+        "round1",
+        "design-gap",
+        "pm-review"
+      ],
+      "closedAt": null,
+      "remaining": "PM 设计缺口，未进入实现；不得冒充已交付"
+    },
+    {
+      "number": 69,
+      "title": "[产品设计] 对外契约治理：消费者注册、配额、废弃头与 OpenAPI",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/69",
+      "state": "OPEN",
+      "labels": [
+        "p1-high",
+        "audit",
+        "ontology-center",
+        "round1",
+        "design-gap",
+        "pm-review"
+      ],
+      "closedAt": null,
+      "remaining": "PM 设计缺口，未进入实现；不得冒充已交付"
+    },
+    {
+      "number": 68,
+      "title": "[产品设计] 多角色工作台、评审待办与交接",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/68",
+      "state": "OPEN",
+      "labels": [
+        "p1-high",
+        "audit",
+        "ontology-center",
+        "round1",
+        "design-gap",
+        "pm-review"
+      ],
+      "closedAt": null,
+      "remaining": "PM 设计缺口，未进入实现；不得冒充已交付"
+    },
+    {
+      "number": 67,
+      "title": "[产品设计] 全链路血缘与质量门禁",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/67",
+      "state": "OPEN",
+      "labels": [
+        "p1-high",
+        "audit",
+        "ontology-center",
+        "round1",
+        "design-gap",
+        "pm-review"
+      ],
+      "closedAt": null,
+      "remaining": "PM 设计缺口，未进入实现；不得冒充已交付"
+    },
+    {
+      "number": 66,
+      "title": "[产品设计] 建模原语补齐：接口/继承、约束 DSL、函数与派生属性",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/66",
+      "state": "OPEN",
+      "labels": [
+        "p1-high",
+        "audit",
+        "ontology-center",
+        "round1",
+        "design-gap",
+        "pm-review"
+      ],
+      "closedAt": null,
+      "remaining": "PM 设计缺口，未进入实现；不得冒充已交付"
+    },
+    {
+      "number": 65,
+      "title": "[产品设计] 对象级发布独立化、批量发布与删除发布",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/65",
+      "state": "OPEN",
+      "labels": [
+        "p1-high",
+        "audit",
+        "ontology-center",
+        "round1",
+        "design-gap",
+        "pm-review"
+      ],
+      "closedAt": null,
+      "remaining": "PM 设计缺口，未进入实现；不得冒充已交付"
+    },
+    {
+      "number": 64,
+      "title": "[产品设计] 治理元数据、字段级权限与审计证据",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/64",
+      "state": "OPEN",
+      "labels": [
+        "p0-critical",
+        "audit",
+        "ontology-center",
+        "round1",
+        "design-gap",
+        "pm-review"
+      ],
+      "closedAt": null,
+      "remaining": "PM 设计缺口，未进入实现；不得冒充已交付"
+    },
+    {
+      "number": 63,
+      "title": "[产品设计] 废弃与退役闭环（元素级 + 消费方通知 + 新使用阻断）",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/63",
+      "state": "OPEN",
+      "labels": [
+        "p0-critical",
+        "audit",
+        "ontology-center",
+        "round1",
+        "design-gap",
+        "pm-review"
+      ],
+      "closedAt": null,
+      "remaining": "PM 设计缺口，未进入实现；不得冒充已交付"
+    },
+    {
+      "number": 62,
+      "title": "[产品设计] 版本、发布代际、生效与回滚语义统一",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/62",
+      "state": "OPEN",
+      "labels": [
+        "p0-critical",
+        "audit",
+        "ontology-center",
+        "round1",
+        "design-gap",
+        "pm-review"
+      ],
+      "closedAt": null,
+      "remaining": "PM 设计缺口，未进入实现；不得冒充已交付"
+    },
+    {
+      "number": 61,
+      "title": "[产品设计] 兼容性判定、影响分析与迁移门禁",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/61",
+      "state": "OPEN",
+      "labels": [
+        "p0-critical",
+        "audit",
+        "ontology-center",
+        "round1",
+        "design-gap",
+        "pm-review"
+      ],
+      "closedAt": null,
+      "remaining": "PM 设计缺口，未进入实现；不得冒充已交付"
+    },
+    {
+      "number": 60,
+      "title": "[产品设计] 发布申请与审批门禁（含职责分离与证据快照）",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/60",
+      "state": "OPEN",
+      "labels": [
+        "p0-critical",
+        "audit",
+        "ontology-center",
+        "round1",
+        "design-gap",
+        "pm-review"
+      ],
+      "closedAt": null,
+      "remaining": "PM 设计缺口，未进入实现；不得冒充已交付"
+    },
+    {
+      "number": 59,
+      "title": "宿主代理未暴露 /api/ai/employees（404），与后端 200 不一致",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/59",
+      "state": "CLOSED",
+      "labels": [
+        "p3-low",
+        "audit",
+        "dsh-framework",
+        "round1"
+      ],
+      "closedAt": "2026-11-25T19:05:14Z",
+      "resolution": [
+        "12762261"
+      ],
+      "evidence": "AI /employees 宿主白名单；LINT-05",
+      "lint": null
+    },
+    {
+      "number": 58,
+      "title": "认证依赖短暂不可用时登录页只显示「正在准备登录...」，无错误提示与重试入口",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/58",
+      "state": "CLOSED",
+      "labels": [
+        "p3-low",
+        "audit",
+        "dsh-framework",
+        "round1"
+      ],
+      "closedAt": "2026-11-25T19:05:10Z",
+      "resolution": [
+        "12762261"
+      ],
+      "evidence": "登录 8s 超时 + 重试入口；运行态验证",
+      "lint": null
+    },
+    {
+      "number": 57,
+      "title": "测试从包根 resolve 未声明的传递依赖 @deepseek-ai/dsh-agent-team，依赖 npm hoist 生效",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/57",
+      "state": "CLOSED",
+      "labels": [
+        "p2-medium",
+        "audit",
+        "dsh-framework",
+        "round1"
+      ],
+      "closedAt": "2026-11-25T19:05:07Z",
+      "resolution": [
+        "fee3de9e"
+      ],
+      "evidence": "显式声明 @deepseek-ai/dsh-agent-team 依赖",
+      "lint": null
+    },
+    {
+      "number": 56,
+      "title": "质量门禁 REL-03 警告：实现改动未同步 docs；Neo4j 文档端口与运行时漂移",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/56",
+      "state": "CLOSED",
+      "labels": [
+        "p2-medium",
+        "audit",
+        "dsh-framework",
+        "round1"
+      ],
+      "closedAt": "2026-11-25T19:05:03Z",
+      "resolution": [
+        "12762261"
+      ],
+      "evidence": "Neo4j 文档端口改为运行态 57443 并说明以私有配置为准",
+      "lint": null
+    },
+    {
+      "number": 55,
+      "title": "个人容器内模型目录刷新持续失败，静默保留旧目录",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/55",
+      "state": "OPEN",
+      "labels": [
+        "p2-medium",
+        "audit",
+        "dsh-framework",
+        "round1"
+      ],
+      "closedAt": null,
+      "remaining": "个人容器内模型目录刷新失败未复现/修复"
+    },
+    {
+      "number": 54,
+      "title": "个人运行时容器无 HEALTHCHECK，且日志出现明文 HTTP 与 inspector/devtools 会话",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/54",
+      "state": "OPEN",
+      "labels": [
+        "p2-medium",
+        "audit",
+        "dsh-framework",
+        "round1"
+      ],
+      "closedAt": null,
+      "remaining": "HEALTHCHECK 已修（db484cdf，容器 healthy/FailingStreak 0，E4 独立 PASS）；明文 HTTP 与 inspector/devtools 日志卫生仍未处理，issue 保持 open"
+    },
+    {
+      "number": 53,
+      "title": "platform.log 无时间戳，启动期连续 13 次 lease/ensure 异常无法定序",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/53",
+      "state": "CLOSED",
+      "labels": [
+        "p2-medium",
+        "audit",
+        "dsh-framework",
+        "round1"
+      ],
+      "closedAt": "2026-11-26T14:22:44Z",
+      "resolution": [
+        "dbe48338"
+      ],
+      "evidence": "启动子进程统一经 scripts/log-prefix.cjs 给 api.log/platform.log 每行加 UTC ISO 时间戳；干净重启无新的 lease/ensure 异常；scripts 单测 57/57、gate 27/27",
+      "lint": "REL-03"
+    },
+    {
+      "number": 52,
+      "title": "3104 业务 API 直连响应缺少安全头，与 3103 宿主代理不一致",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/52",
+      "state": "CLOSED",
+      "labels": [
+        "p2-medium",
+        "audit",
+        "dsh-framework",
+        "round1"
+      ],
+      "closedAt": "2026-11-25T19:04:56Z",
+      "resolution": [
+        "12762261"
+      ],
+      "evidence": "3104 全局安全头；LINT-03",
+      "lint": null
+    },
+    {
+      "number": 51,
+      "title": "工作树夹带 26MB+ 未跟踪生成物与 508KB 备用 lock，存在误提交风险",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/51",
+      "state": "CLOSED",
+      "labels": [
+        "p2-medium",
+        "audit",
+        "dsh-framework",
+        "round1"
+      ],
+      "closedAt": "2026-11-26T05:07:02Z",
+      "resolution": [
+        "fee3de9e",
+        "301046fd"
+      ],
+      "evidence": ".gitignore 忽略生成物；历史未跟踪脚本已纳入 301046fd；git status 干净",
+      "lint": null
+    },
+    {
+      "number": 50,
+      "title": "数据目录/语义目录读取 4.8–12.9s，UI 多次显示“无法读取/请重试”",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/50",
+      "state": "OPEN",
+      "labels": [
+        "p2-medium",
+        "audit",
+        "dsh-framework",
+        "round1"
+      ],
+      "closedAt": null,
+      "remaining": "目录读取慢未做可重复性能测量与修复后对比"
+    },
+    {
+      "number": 49,
+      "title": "内核 API 查询不存在的模型版本返回 200 + body null，与语义接口 404 不一致",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/49",
+      "state": "CLOSED",
+      "labels": [
+        "p2-medium",
+        "audit",
+        "dsh-framework",
+        "round1"
+      ],
+      "closedAt": "2026-11-25T19:04:52Z",
+      "resolution": [
+        "12762261"
+      ],
+      "evidence": "缺失模型版本返回 404；LINT-02",
+      "lint": null
+    },
+    {
+      "number": 48,
+      "title": "草稿工作台无返回对象目录路径：Escape 后进入全屏草稿箱，关闭后仍困在编辑器，浏览器后退退出工作台到登录页",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/48",
+      "state": "CLOSED",
+      "labels": [
+        "p2-medium",
+        "audit",
+        "dsh-framework",
+        "round1"
+      ],
+      "closedAt": "2026-11-25T19:04:48Z",
+      "resolution": [
+        "12762261"
+      ],
+      "evidence": "A6 返回列表/closeEditor；运行态回归",
+      "lint": null
+    },
+    {
+      "number": 47,
+      "title": "本机运行实例与已安装依赖仍停留在 0.2.1-alpha.5，0.2.3 agentTeams 能力未被真实验证",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/47",
+      "state": "CLOSED",
+      "labels": [
+        "p1-high",
+        "audit",
+        "dsh-framework",
+        "round1"
+      ],
+      "closedAt": "2026-11-25T19:04:45Z",
+      "resolution": [
+        "fee3de9e"
+      ],
+      "evidence": "固定实例升级 0.2.3-alpha.2 并验证 agentTeams",
+      "lint": null
+    },
+    {
+      "number": 46,
+      "title": "个人运行时镜像 digest 已改，build-mirror 测试仍断言旧 digest，定向测试必红",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/46",
+      "state": "CLOSED",
+      "labels": [
+        "p1-high",
+        "audit",
+        "dsh-framework",
+        "round1"
+      ],
+      "closedAt": "2026-11-25T19:04:41Z",
+      "resolution": [
+        "fee3de9e"
+      ],
+      "evidence": "Dockerfile digest 钉扎测试改为解析真实 digest",
+      "lint": null
+    },
+    {
+      "number": 45,
+      "title": "DSH 0.2.3-alpha.2 升级的测试迁移未完成，dsh-workbench 全量测试 31/578 失败（EXIT=1）",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/45",
+      "state": "CLOSED",
+      "labels": [
+        "p1-high",
+        "audit",
+        "dsh-framework",
+        "round1"
+      ],
+      "closedAt": "2026-11-25T19:04:37Z",
+      "resolution": [
+        "fee3de9e"
+      ],
+      "evidence": "DSH 0.2.3 测试迁移；580 tests/579 pass/1 win32 skip",
+      "lint": null
+    },
+    {
+      "number": 44,
+      "title": "工作台卡死在 Loading plugins…（插件与 ws 会话流 403），全部中心不可进入",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/44",
+      "state": "CLOSED",
+      "labels": [
+        "p2-medium",
+        "audit",
+        "dsh-framework",
+        "round1"
+      ],
+      "closedAt": "2026-11-26T05:11:23Z",
+      "resolution": [
+        "12762261",
+        "fee3de9e"
+      ],
+      "evidence": "连续 3 个全新浏览器上下文 dev-login→/workbench 均渲染五中心；builtin-browser/fresh-session-check.json；Chrome UI 截图",
+      "lint": null
+    },
+    {
+      "number": 43,
+      "title": "知识库 3 条文档标题、来源与切片均为 U+FFFD 乱码，检索“设备”0 命中",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/43",
+      "state": "CLOSED",
+      "labels": [
+        "p1-high",
+        "audit",
+        "dsh-framework",
+        "round1"
+      ],
+      "closedAt": "2026-11-25T19:04:33Z",
+      "resolution": [
+        "12762261"
+      ],
+      "evidence": "KB 拒绝 U+FFFD，演示文档已修复；真机搜索“设备”4 条命中",
+      "lint": "LINT-01"
+    },
+    {
+      "number": 17,
+      "title": "test: dsh-superagent 首次联调（自动化测试，勿处理代码）",
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/17",
+      "state": "CLOSED",
+      "labels": [],
+      "closedAt": "2026-11-04T13:33:04Z",
+      "resolution": [],
+      "evidence": "审计基线前的历史测试 issue，已关闭；不属本轮",
+      "lint": null
+    }
+  ],
+  "created": [
+    {
+      "title": "知识库 3 条文档标题、来源与切片均为 U+FFFD 乱码，检索“设备”0 命中",
+      "number": 43,
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/43"
+    },
+    {
+      "title": "工作台卡死在 Loading plugins…（插件与 ws 会话流 403），全部中心不可进入",
+      "number": 44,
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/44"
+    },
+    {
+      "title": "DSH 0.2.3-alpha.2 升级的测试迁移未完成，dsh-workbench 全量测试 31/578 失败（EXIT=1）",
+      "number": 45,
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/45"
+    },
+    {
+      "title": "个人运行时镜像 digest 已改，build-mirror 测试仍断言旧 digest，定向测试必红",
+      "number": 46,
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/46"
+    },
+    {
+      "title": "本机运行实例与已安装依赖仍停留在 0.2.1-alpha.5，0.2.3 agentTeams 能力未被真实验证",
+      "number": 47,
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/47"
+    },
+    {
+      "title": "草稿工作台无返回对象目录路径：Escape 后进入全屏草稿箱，关闭后仍困在编辑器，浏览器后退退出工作台到登录页",
+      "number": 48,
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/48"
+    },
+    {
+      "title": "内核 API 查询不存在的模型版本返回 200 + body null，与语义接口 404 不一致",
+      "number": 49,
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/49"
+    },
+    {
+      "title": "数据目录/语义目录读取 4.8–12.9s，UI 多次显示“无法读取/请重试”",
+      "number": 50,
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/50"
+    },
+    {
+      "title": "工作树夹带 26MB+ 未跟踪生成物与 508KB 备用 lock，存在误提交风险",
+      "number": 51,
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/51"
+    },
+    {
+      "title": "3104 业务 API 直连响应缺少安全头，与 3103 宿主代理不一致",
+      "number": 52,
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/52"
+    },
+    {
+      "title": "platform.log 无时间戳，启动期连续 13 次 lease/ensure 异常无法定序",
+      "number": 53,
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/53"
+    },
+    {
+      "title": "个人运行时容器无 HEALTHCHECK，且日志出现明文 HTTP 与 inspector/devtools 会话",
+      "number": 54,
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/54"
+    },
+    {
+      "title": "个人容器内模型目录刷新持续失败，静默保留旧目录",
+      "number": 55,
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/55"
+    },
+    {
+      "title": "质量门禁 REL-03 警告：实现改动未同步 docs；Neo4j 文档端口与运行时漂移",
+      "number": 56,
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/56"
+    },
+    {
+      "title": "测试从包根 resolve 未声明的传递依赖 @deepseek-ai/dsh-agent-team，依赖 npm hoist 生效",
+      "number": 57,
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/57"
+    },
+    {
+      "title": "认证依赖短暂不可用时登录页只显示「正在准备登录...」，无错误提示与重试入口",
+      "number": 58,
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/58"
+    },
+    {
+      "title": "宿主代理未暴露 /api/ai/employees（404），与后端 200 不一致",
+      "number": 59,
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/59"
+    },
+    {
+      "title": "[产品设计] 发布申请与审批门禁（含职责分离与证据快照）",
+      "number": 60,
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/60"
+    },
+    {
+      "title": "[产品设计] 兼容性判定、影响分析与迁移门禁",
+      "number": 61,
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/61"
+    },
+    {
+      "title": "[产品设计] 版本、发布代际、生效与回滚语义统一",
+      "number": 62,
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/62"
+    },
+    {
+      "title": "[产品设计] 废弃与退役闭环（元素级 + 消费方通知 + 新使用阻断）",
+      "number": 63,
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/63"
+    },
+    {
+      "title": "[产品设计] 治理元数据、字段级权限与审计证据",
+      "number": 64,
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/64"
+    },
+    {
+      "title": "[产品设计] 对象级发布独立化、批量发布与删除发布",
+      "number": 65,
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/65"
+    },
+    {
+      "title": "[产品设计] 建模原语补齐：接口/继承、约束 DSL、函数与派生属性",
+      "number": 66,
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/66"
+    },
+    {
+      "title": "[产品设计] 全链路血缘与质量门禁",
+      "number": 67,
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/67"
+    },
+    {
+      "title": "[产品设计] 多角色工作台、评审待办与交接",
+      "number": 68,
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/68"
+    },
+    {
+      "title": "[产品设计] 对外契约治理：消费者注册、配额、废弃头与 OpenAPI",
+      "number": 69,
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/69"
+    },
+    {
+      "title": "[产品设计] 发布可观测与失败恢复 UI",
+      "number": 70,
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/70"
+    },
+    {
+      "title": "[产品设计] 推理与约束引擎（OWL/RDFS/SHACL 子集、派生事实）",
+      "number": 71,
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/71"
+    },
+    {
+      "title": "[产品设计] 分支、沙箱与并行变更合并",
+      "number": 72,
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/72"
+    },
+    {
+      "title": "[产品设计] 术语库、同义词与自动语义映射建议",
+      "number": 73,
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/73"
+    },
+    {
+      "title": "[产品设计] 多本体、跨本体引用与联邦查询",
+      "number": 74,
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/74"
+    },
+    {
+      "title": "[产品设计] 合规保留、自动分级与审计分析",
+      "number": 75,
+      "url": "https://github.com/Bert0000000000/MetaOntoOS/issues/75"
+    }
+  ]
+}

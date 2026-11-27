@@ -1,0 +1,27 @@
+﻿✔ policy shares the active host Loader scope when two physical dsh installations coexist (785.1165ms)
+✔ selected native Team bundle and managed presets create real Agents without duplicate team policy or tools (248.2459ms)
+✔ file restrictions target new actual Agents while retaining preset reads and old generation writes (24.8215ms)
+✔ Shell off masks inherited optional terminals per preset generation, including late tools and local execution (38.275ms)
+✔ background off rejects optional terminal background sends while preserving foreground and older Agents (20.9379ms)
+✔ monotonic guard denies new local writes, late MCP tools and editor mutations after an allow listener (24.0595ms)
+✔ official Team plugin installs once per eligible new Agent without startup scans of old or unrelated Agents (38.2472ms)
+✔ restored flags affect a new generation, keep old guards, and expose detached exact-version evidence (23.3773ms)
+✔ PTC Agents hide inherited write and MCP schemas while preserving their run_code transport (23.9994ms)
+✔ ineligible and disabled Teams reject inherited Team-only tools while preserving allowed direct controls (21.465ms)
+✔ disabled direct delegation hides inherited controls and rejects later local registration (21.6753ms)
+✔ disabled Teams need no TeamService for active policy, write filtering or dynamic MCP guards (23.6301ms)
+✔ eligible enabled Teams fail visibly when the official Team manager is absent (16.1472ms)
+✔ late inherited write and MCP tools become hidden only for denied Agents and stay hidden after re-registration (26.9714ms)
+✔ blank Agent Team preset rebind removes only its Team tools and supports rapid return without duplicates (41.8936ms)
+✔ switching Team to direct controls denies stale Team methods until their Agent-owned layer is gone (24.1711ms)
+✔ Team generation selection works in either listener registration order and keeps the other generation Agent intact (40.2365ms)
+✔ blank Agent generation rebind moves off to on to off policies without altering an older peer (34.2507ms)
+✔ official client discovery omits the standalone host-only policy package (4.2707ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2263.5723

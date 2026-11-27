@@ -1,0 +1,115 @@
+{
+  "console": [
+    "error: WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "error: Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "error: [session-status] Reminders could not be synchronized. Reload the page to reconnect: RemoteError: 该会话流未获准访问。\n    at RemoteStreamMuxClient.open (http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-api-gateway/client.js,@deepseek-ai/dsh-client-ui-file-actions/client.js,@deepseek-ai/dsh-client-ui-context-menu/client.js,@deepseek-ai/dsh-api-job-controller/client.js,@deepseek-ai/dsh-api-terminal-controller",
+    "error: WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "error: Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "error: WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "error: WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "error: WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "error: WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "error: WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "error: WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "error: Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "error: [session-status] Reminders could not be synchronized. Reload the page to reconnect: RemoteError: 该会话流未获准访问。\n    at RemoteStreamMuxClient.open (http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-api-gateway/client.js,@deepseek-ai/dsh-client-ui-file-actions/client.js,@deepseek-ai/dsh-client-ui-context-menu/client.js,@deepseek-ai/dsh-api-job-controller/client.js,@deepseek-ai/dsh-api-terminal-controller",
+    "error: WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "error: Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "error: WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "error: WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "warning: web boot: warning: 1 entry did not activate\n@deepseek-ai/dsh-client-ui-account-notifications: pending (waiting for service: accountUi)",
+    "error: WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "error: Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "error: Failed to load resource: the server responded with a status of 405 (Method Not Allowed)",
+    "error: Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "error: WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "error: WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "error: WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "error: WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403"
+  ],
+  "failed": [],
+  "responses": [
+    {
+      "url": "/workbench",
+      "status": 200
+    },
+    {
+      "url": "/assets/vendor-DV2921Zo.css",
+      "status": 200
+    },
+    {
+      "url": "/assets/index-B_7bmv2h.css",
+      "status": 200
+    },
+    {
+      "url": "/assets/index-BtxxnGTn.js",
+      "status": 200
+    },
+    {
+      "url": "/assets/vendor-BbxlSmxu.js",
+      "status": 200
+    },
+    {
+      "url": "/workbench",
+      "status": 200
+    },
+    {
+      "url": "/assets/vendor-DV2921Zo.css",
+      "status": 200
+    },
+    {
+      "url": "/assets/index-B_7bmv2h.css",
+      "status": 200
+    },
+    {
+      "url": "/assets/index-BtxxnGTn.js",
+      "status": 200
+    },
+    {
+      "url": "/assets/vendor-BbxlSmxu.js",
+      "status": 200
+    },
+    {
+      "url": "/metaontoos-platform/personal-runtime",
+      "status": 200
+    }
+  ],
+  "afterLogin": {
+    "url": "http://127.0.0.1:3103/workbench",
+    "html": 150270,
+    "text": "HARNESS\nLoading plugins…"
+  },
+  "prev": 25000,
+  "at3000": {
+    "ready": "complete",
+    "html": 150270,
+    "text": "HARNESS\nLoading plugins…",
+    "scripts": 9,
+    "root": 273
+  },
+  "at7000": {
+    "ready": "complete",
+    "html": 150270,
+    "text": "HARNESS\nLoading plugins…",
+    "scripts": 9,
+    "root": 273
+  },
+  "at15000": {
+    "ready": "complete",
+    "html": 1058147,
+    "text": "HuntianOS\n新会话\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\n插件\n自动化任务\n更多\n工作区\nworkspace\n个人工作区\n新会话\n入库单明细查询与物料编码相关对象排查\n24天\n本体实体数据统计与柱状图\n24天\n采购订单明细与供应商分析\n1个月\n查询合同与优秀供应商\n1个月\nMetaOntoOS 数字员工调度验证\n1个月\n展开其余 4 个会话\n工作台操作员\n官方网站\n设置\n探索未至之境预览版\n个人工作区\nHuntianOS\n描述你想要构建的内容, / 调用指令, @ 文件或对话\n工作区内修改\n正在加载模型…",
+    "scripts": 9,
+    "root": 908150
+  },
+  "at25000": {
+    "ready": "complete",
+    "html": 1058419,
+    "text": "HuntianOS\n新会话\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\n插件\n自动化任务\n更多\n工作区\nworkspace\n个人工作区\n新会话\n入库单明细查询与物料编码相关对象排查\n24天\n本体实体数据统计与柱状图\n24天\n采购订单明细与供应商分析\n1个月\n查询合同与优秀供应商\n1个月\nMetaOntoOS 数字员工调度验证\n1个月\n展开其余 4 个会话\n工作台操作员\n官方网站\n设置\n探索未至之境预览版\n个人工作区\nHuntianOS\n描述你想要构建的内容, / 调用指令, @ 文件或对话\n工作区内修改\nDeepSeek-V4.1-Flash\nHigh",
+    "scripts": 9,
+    "root": 908422
+  },
+  "runtime": {
+    "status": 200,
+    "text": "{\"status\":\"ready\",\"accountId\":\"0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e\"}"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "startedAt": "2026-11-26T04:11:02.929Z",
+  "checks": {
+    "objectA": {
+      "status": 200,
+      "hasValues": true
+    },
+    "objectB": {
+      "status": 403,
+      "code": "FORBIDDEN",
+      "message": "当前身份没有此操作的权限。"
+    },
+    "fake": {
+      "status": 403,
+      "code": "FORBIDDEN",
+      "message": "当前身份没有此操作的权限。"
+    },
+    "sameDenial": true
+  },
+  "setup": {
+    "modelId": "local-ontology",
+    "version": "23.1",
+    "typeId": "object-poc-material",
+    "objectA": "src_0307ca837e3e77c46d0d4c2a211e62829300bddd11f58f608a41a5f2326928b4",
+    "objectB": "src_03bbe69b8ed5e2a24c2b29c6c4b6a40a2e8ba79c9c66d6c652944d62a6a553f6",
+    "relationCount": 0,
+    "accountStatus": 200
+  },
+  "cleanup": {
+    "memberDisabled": true,
+    "roleDisabled": true
+  },
+  "verdict": true,
+  "finishedAt": "2026-11-26T04:12:51.089Z"
+}

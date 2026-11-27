@@ -1,0 +1,13 @@
+﻿✔ creating a service draft sends only declared source, columns, filters and row cap (27.238ms)
+✔ publishing a draft and approving consumers use owner actions with explicit identities (4.8015ms)
+✔ invocation test sends a bounded request id and renders replayed rows and evidence (5.045ms)
+✔ permission, unpublished, quota and empty states stay explicit (4.1654ms)
+✔ a semantic source pins a published model version, object type and projected columns (3.594ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 212.8968

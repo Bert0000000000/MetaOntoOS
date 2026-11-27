@@ -23,6 +23,29 @@ test('application host bounds exact browser routes, overwrites authority and rec
   afterResponse=()=>{rejected=401;};assert.equal((await call('/proposals')).status,401);
  }finally{await host.close();await upstream.close();}
 });
+test('application host whitelists authoring and compensation routes with exact request validation',async()=>{
+ let seen=[];
+ const upstream=await listen(async(req,res)=>{let body='';for await(const chunk of req)body+=chunk;seen.push({path:req.url,method:req.method,body});res.setHeader('content-type','application/json');res.end('{}');});
+ const origin='http://127.0.0.1:3103';
+ const host=await listen(createApplicationApiHandler({config:{origin:upstream.url,token:'host-private-token'},origin,authorize:()=>{}}));
+ const call=(path,body)=>fetch(host.url+'/metaontoos-platform/application-api'+path,{method:body===undefined?'GET':'POST',headers:{origin,'content-type':'application/json',cookie:'metaontoos_session='+'z'.repeat(43)},body:body===undefined?undefined:JSON.stringify(body)});
+ const draft={name:'订单复核应用',description:'',modelId:'orders-model',modelVersion:'1.0',objectId:'orders',objectVersion:'1.0',actionId:'review',flowId:'flow',forms:[{id:'form-1',name:'复核表单',fields:[{propertyId:'review',label:'复核',required:true}]}],tasks:[{id:'task-1',name:'复核任务',formId:'form-1'}]};
+ const id=randomUUID();
+ try{
+  assert.equal((await call('/apps/save',{app:draft})).status,200);assert.equal(seen.at(-1).path,'/api/application/apps/save');
+  assert.equal((await call('/apps/list',{limit:20})).status,200);assert.equal(seen.at(-1).path,'/api/application/apps/list');
+  assert.equal((await call('/apps/'+id,undefined)).status,200);assert.equal(seen.at(-1).method,'GET');assert.equal(seen.at(-1).path,'/api/application/apps/'+id);
+  assert.equal((await call('/apps/'+id+'/publish',{revision:0})).status,200);assert.equal(seen.at(-1).path,'/api/application/apps/'+id+'/publish');
+  assert.equal((await call('/apps/'+id+'/retire',{revision:1})).status,200);assert.equal(seen.at(-1).path,'/api/application/apps/'+id+'/retire');
+  assert.equal((await call('/proposals/'+id+'/compensate',{digest:'a'.repeat(64),revision:2,idempotencyKey:'compensate'})).status,200);assert.equal(seen.at(-1).path,'/api/application/proposals/'+id+'/compensate');
+  assert.equal((await call('/apps/save',{app:{...draft,forms:[]}})).status,422);
+  assert.equal((await call('/apps/list',{limit:51})).status,422);
+  assert.equal((await call('/apps/'+id+'/publish',{revision:-1})).status,422);
+  assert.equal((await call('/proposals/'+id+'/compensate',{digest:'a'.repeat(63),revision:2,idempotencyKey:'x'})).status,422);
+  assert.equal((await call('/apps/'+id+'/publish',undefined)).status,405);
+  assert.equal((await call('/apps/'+id+'/retire',undefined)).status,405);
+ }finally{await host.close();await upstream.close();}
+});
 test('private broker exposes only proposal create/read and bounded capability with fixed agent ingress',async()=>{
  let calls=0,bodyCallback=()=>{};const seen=[];
  const upstream=await listen(async(req,res)=>{let body='';for await(const chunk of req)body+=chunk;calls++;seen.push({path:req.url,headers:req.headers,body});bodyCallback();res.setHeader('content-type','application/json');res.end('{}');});

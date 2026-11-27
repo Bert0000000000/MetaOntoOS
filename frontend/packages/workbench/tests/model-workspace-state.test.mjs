@@ -17,6 +17,18 @@ test('new drafts preserve structured edits and saving uses a fixed deep copy the
  assert.equal(session.snapshot.editor.saved.revision,1);assert.equal(session.dirty,false);assert.deepEqual(calls.slice(0,2).map(c=>c.revision),[1,undefined]);assert.equal(session.snapshot.pending,undefined);
 });
 
+test('closing the workbench returns to the ontology list, but never discards dirty input',async()=>{
+ const session=await open(await makeService());
+ change(session,{objectTypes:[{id:'未保存',properties:[]}]});
+ session.closeEditor();
+ assert.ok(session.snapshot.editor,'dirty editor must stay open');
+ assert.match(session.snapshot.notice,/未保存/);
+ await session.save();
+ session.closeEditor();
+ assert.equal(session.snapshot.editor,undefined);
+ assert.equal(session.snapshot.check,undefined);
+});
+
 test('checking binds saved definition revision and digest, changes invalidate validation, explicit publish changes to read only',async()=>{
  const session=await open(await makeService());await session.check();assert.equal(session.canPublish,true);change(session,{objectTypes:[{id:'产品',properties:[{id:'数量',kind:'number',required:true}]}]});assert.equal(session.snapshot.check,undefined);assert.equal(session.canPublish,false);
  await session.publish();assert.equal(session.snapshot.editor.saved.status,'draft');await session.save();await session.check();assert.equal(session.canPublish,true);await session.publish();assert.equal(session.snapshot.editor.saved.status,'published');assert.equal(session.readonly,true);const def=session.snapshot.editor.definition;change(session,{version:'tamper'});assert.deepEqual(session.snapshot.editor.definition,def);

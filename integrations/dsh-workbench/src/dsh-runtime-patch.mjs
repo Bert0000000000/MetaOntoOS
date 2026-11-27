@@ -1,6 +1,6 @@
 import {accountWebserverPatch,accountWebserverEntry} from './account-webserver-patch.mjs';
 
-export const nativeTeamToolPackage = '@deepseek-ai/dsh-experimental-tool-agent-team';
+export const nativeTeamToolPackage = '@deepseek-ai/dsh-tool-agent-team';
 
 /** The formal host owns Team tools per Agent; a selected native bundle keeps its service and UI. */
 export function dshRuntimePatch() {

@@ -32,7 +32,7 @@ export function personalPatch(publicOrigin){
  // platform feature policy owns Team tools per Agent. Disable only the bundle's
  // global tool row to avoid duplicate team:policy registration.
  const teamToolGuard=`- id: tool-agent-team
-  name: "@deepseek-ai/dsh-experimental-tool-agent-team"
+  name: "@deepseek-ai/dsh-tool-agent-team"
   disabled: true
 `;
  return teamToolGuard+disabled.map(id=>`- id: ${id}\n  disabled: true\n`).join('')+`- id: web-runtime

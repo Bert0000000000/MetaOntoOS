@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {validateApplicationRequest,validateExecutionBinding} from '../../frontend/packages/workbench/src/contracts/application.mjs';
+import {validateApplicationAppDraft,validateApplicationRequest,validateExecutionBinding} from '../../frontend/packages/workbench/src/contracts/application.mjs';
 import {stateFixture} from './object-state-fixture.ts';
 import {applyModelingCommand} from '../src/ontology/modeling.ts';
 import {resolveProvider} from '../src/application/provider.ts';
@@ -59,6 +59,40 @@ test('application definitions follow the published active model while the object
  assert.throws(()=>resolveProvider(snapshot,{...selection,version:'2.0'}),(e:any)=>e.code==='APPLICATION_VERSION_STALE');
  snapshot.model.releases=[{...snapshot.model.releases[0],deleted:true} as any];
  assert.throws(()=>resolveProvider(snapshot,selection),(e:any)=>e.code==='APPLICATION_WITHDRAWN');
+});
+test('application authoring drafts are strict and bind forms to declared tasks',()=>{
+ const draft={name:'订单复核应用',description:'',modelId:'orders-model',modelVersion:'1.0',objectId:'orders',objectVersion:'1.0',actionId:'review',flowId:'flow',forms:[{id:'form-1',name:'复核表单',fields:[{propertyId:'review',label:'复核',required:true}]}],tasks:[{id:'task-1',name:'复核任务',formId:'form-1'}]};
+ assert.deepEqual(validateApplicationAppDraft(draft),draft);
+ assert.deepEqual(validateApplicationAppDraft({...draft,modelVersion:'snapshot-5'}),{...draft,modelVersion:'snapshot-5'});
+ for(const invalid of [
+  {...draft,extra:'forged'},
+  {...draft,modelVersion:'bad version!'},
+  {...draft,name:''},
+  {...draft,description:'x'.repeat(1001)},
+  {...draft,forms:[]},
+  {...draft,forms:[{id:'form-1',name:'',fields:draft.forms[0]!.fields}]},
+  {...draft,forms:[{id:'form-1',name:'表单',fields:[]}]},
+  {...draft,forms:[{id:'form-1',name:'表单',fields:[...draft.forms[0]!.fields,...draft.forms[0]!.fields]}]},
+  {...draft,tasks:[{id:'task-1',name:'任务',formId:'missing'}]},
+  {...draft,tasks:[...draft.tasks,...draft.tasks]},
+ ])assert.throws(()=>validateApplicationAppDraft(invalid));
+ for(const invalid of [
+  {revision:0,app:draft},
+  {id:'00000000-0000-4000-8000-000000000000',app:draft},
+  {id:'00000000-0000-4000-8000-000000000000',revision:0,app:draft,extra:'forged'},
+ ])assert.throws(()=>validateApplicationRequest('app-save',invalid));
+ assert.equal(validateApplicationRequest('app-save',{app:draft}).app.name,draft.name);
+});
+test('compensation decisions are explicit and cannot carry compensating values',()=>{
+ const valid={digest:'a'.repeat(64),revision:2,idempotencyKey:'compensate-1'};
+ assert.deepEqual(validateApplicationRequest('compensate',valid),valid);
+ for(const invalid of [
+  {...valid,digest:'a'.repeat(63)},
+  {...valid,revision:-1},
+  {...valid,values:[{propertyId:'review',value:'伪造'}]},
+  {...valid,actorId:'admin'},
+  {digest:valid.digest,revision:2},
+ ])assert.throws(()=>validateApplicationRequest('compensate',invalid));
 });
 test('application definitions change with the active model and require every bound source to stay available',()=>{
  const snapshot=stateFixture(),working=snapshot.model.working;

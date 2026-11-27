@@ -1,0 +1,50 @@
+{
+  "startedAt": "2026-11-25T20:33:05.669Z",
+  "apply": true,
+  "steps": [
+    {
+      "name": "active-model",
+      "status": 200,
+      "revision": 4,
+      "digest": "ab894eb300a28f6af50426af06eaa2b0399a058908594e1c620dae59d714886d",
+      "version": "23.1"
+    },
+    {
+      "name": "draft-plan",
+      "version": "23.2",
+      "bytes": 236498,
+      "snapshotBytes": 37211,
+      "partnerObjects": 1,
+      "partnerBindings": 3
+    },
+    {
+      "name": "saveModel",
+      "status": 200,
+      "body": "{\"state\":\"committed\",\"operationId\":\"seed-partner-23.2-v1\",\"receipt\":{\"kind\":\"saveModel\",\"entityId\":\"local-ontology\",\"revision\":1}}"
+    },
+    {
+      "name": "publishObjectRelease",
+      "status": 200,
+      "body": "{\"state\":\"committed\",\"operationId\":\"seed-partner-release-1.0-v1\",\"receipt\":{\"kind\":\"publishObjectRelease\",\"entityId\":\"local-ontology\",\"revision\":5}}"
+    },
+    {
+      "name": "after-release",
+      "status": 200,
+      "oldStatus": 200,
+      "activeStatus": 200,
+      "activeBody": "{\"revision\":5,\"status\":\"published\",\"digest\":\"c2bf3423932b3aab295a831aac4575d9586e557599f5fb0a953e2d6c637fb987\",\"definition\":{\"modelId\":\"local-ontology\",\"version\":\"snapshot-4\",\"objectTypes\":[{\"id\":\"partner\",\"properties\":[{\"id\":\"partner-name\",\"kind\":\"string\",\"required\":true,\"name\":\"名称\",\"key\":\"name\",\"origin\":\"source\",\"description\":\"当前业务对象的规范称呼。\"},{\"id\":\"partner-status\",\"kind\":\"enum\",\"required\":true,\"name\":\"业务状态\",\"key\":\"status\",\"origin\":\"platform\",\"description\":\"业务使用状态，含义引用已发布语义。\"},{\"id\":\"partner-qu"
+    },
+    {
+      "name": "application-capability",
+      "status": 422,
+      "body": "{\"code\":\"INVALID_APPLICATION_REQUEST\",\"message\":\"应用请求未完成，请核对当前提案与授权。\"}"
+    },
+    {
+      "name": "application-proposal",
+      "status": 422,
+      "body": "{\"code\":\"INVALID_APPLICATION_REQUEST\",\"message\":\"应用请求未完成，请核对当前提案与授权。\"}"
+    }
+  ],
+  "errors": [],
+  "finishedAt": "2026-11-25T20:33:46.180Z"
+}

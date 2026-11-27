@@ -1,0 +1,18 @@
+﻿
+> dev:status
+> node scripts/development.mjs status
+
+{
+  "sourceRoot": "D:/Hermes/Workspace/10_Projects/MetaPlatform-Ontology",
+  "currentRevision": "fe794d58eb1b52c02c7fcce70ab237fd9200368f",
+  "runningRevision": "860e6ed36a8de844265c50893fabd65c25ab84b1",
+  "website": "http://127.0.0.1:3103/website/",
+  "workbench": "http://127.0.0.1:3103/",
+  "api": "http://127.0.0.1:3104",
+  "platformRunning": true,
+  "apiRunning": true,
+  "runtimeRoot": "D:/Hermes/Runtime/MetaOntoOS/development"
+}
+installed integrations=0.2.1-alpha.5
+installed .local=0.2.3-alpha.2
+instance revision=860e6ed36a8de844265c50893fabd65c25ab84b1 startedAt=2026-11-25T15:17:29.954Z

@@ -1,0 +1,88 @@
+{
+  "model": {
+    "modelId": "local-ontology",
+    "version": "23.1",
+    "digest": "ab894eb300a28f6af50426af06eaa2b0399a058908594e1c620dae59d714886d"
+  },
+  "total": 135,
+  "byType": {
+    "partner": 0,
+    "work-item": 0,
+    "resource": 0,
+    "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f": 0,
+    "object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef": 0,
+    "object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0": 0,
+    "object-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88": 0,
+    "object-excel-demo-device-1015": 0,
+    "object-excel-demo-workshop-1015": 0,
+    "object-poc-material": 135,
+    "object-poc-finished-product": 0,
+    "object-poc-bom": 0,
+    "object-poc-equipment": 0,
+    "object-poc-warehouse": 0,
+    "object-poc-storage-bin": 0,
+    "object-poc-routing": 0,
+    "object-poc-routing-step": 0,
+    "object-poc-supplier": 0,
+    "object-poc-mps-header": 0,
+    "object-poc-mps-plan-line": 0,
+    "object-poc-plan-change": 0,
+    "object-poc-production-order": 0,
+    "object-poc-production-task": 0,
+    "object-poc-task-detail": 0,
+    "object-poc-purchase-order": 0,
+    "object-poc-purchase-order-line": 0,
+    "object-poc-arrival-order": 0,
+    "object-poc-arrival-order-line": 0,
+    "object-poc-inbound-order": 0,
+    "object-poc-inbound-order-line": 0,
+    "object-poc-inventory": 0,
+    "object-poc-shipment-detail": 0,
+    "object-poc-mrp-run-result": 0,
+    "object-2e18def6-79d7-4457-891b-c91e379fd1f8": 0
+  },
+  "relations": 0,
+  "first": {
+    "objectId": "src_0307ca837e3e77c46d0d4c2a211e62829300bddd11f58f608a41a5f2326928b4",
+    "typeId": "object-poc-material",
+    "revision": 1,
+    "source": {
+      "kind": "file-asset",
+      "datasetId": "eb1f2df3adb0811d6714dbf7786a5862733b8d69745e8cdb09d895b727a8ad88",
+      "assetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.54mp5paZ",
+      "row": 58,
+      "inputDigest": "e85635196a7fd0d3980875dcb27da07fc8c6e7eb235cd654d90add13170adda0",
+      "mappingRunId": "669e7554-b7be-4644-b129-4701c18c5714",
+      "planDigest": "771616c8f0a506f9cacf7e05f48cf5e5795614d3ed9fbd236de94237459ef9be"
+    },
+    "values": 9
+  },
+  "sample": [
+    {
+      "id": "src_0307ca837e3e77c46d0d4c2a211e62829300bddd11f58f608a41a5f2326928b4",
+      "type": "object-poc-material",
+      "source": {
+        "kind": "file-asset",
+        "datasetId": "eb1f2df3adb0811d6714dbf7786a5862733b8d69745e8cdb09d895b727a8ad88",
+        "assetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.54mp5paZ",
+        "row": 58,
+        "inputDigest": "e85635196a7fd0d3980875dcb27da07fc8c6e7eb235cd654d90add13170adda0",
+        "mappingRunId": "669e7554-b7be-4644-b129-4701c18c5714",
+        "planDigest": "771616c8f0a506f9cacf7e05f48cf5e5795614d3ed9fbd236de94237459ef9be"
+      }
+    },
+    {
+      "id": "src_03bbe69b8ed5e2a24c2b29c6c4b6a40a2e8ba79c9c66d6c652944d62a6a553f6",
+      "type": "object-poc-material",
+      "source": {
+        "kind": "file-asset",
+        "datasetId": "eb1f2df3adb0811d6714dbf7786a5862733b8d69745e8cdb09d895b727a8ad88",
+        "assetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.54mp5paZ",
+        "row": 75,
+        "inputDigest": "e85635196a7fd0d3980875dcb27da07fc8c6e7eb235cd654d90add13170adda0",
+        "mappingRunId": "669e7554-b7be-4644-b129-4701c18c5714",
+        "planDigest": "771616c8f0a506f9cacf7e05f48cf5e5795614d3ed9fbd236de94237459ef9be"
+      }
+    }
+  ]
+}

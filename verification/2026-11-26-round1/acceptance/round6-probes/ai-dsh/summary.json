@@ -1,0 +1,264 @@
+{
+  "task": "round6-ai-dsh-runtime-acceptance",
+  "generatedAt": "2026-11-26T07:45:30+08:00",
+  "repository": "D:/Hermes/Workspace/10_Projects/MetaPlatform-Ontology",
+  "branch": "audit/round1-2026-11-26",
+  "mode": "runtime-acceptance-read-only",
+  "constraints": {
+    "productCodeModified": false,
+    "gitCommitted": false,
+    "instanceRestarted": false,
+    "branchSwitched": false,
+    "issuesClosed": false
+  },
+  "environment": {
+    "workbench": "http://127.0.0.1:3103",
+    "api": "http://127.0.0.1:3104",
+    "platformRunning": true,
+    "apiRunning": true,
+    "currentRevision": "4d7c71df6ac405fc50af7242f192b228ee263a59",
+    "runningRevision": "162509dfb2d1e4329f1cab9b72480040b9959fb9",
+    "runningRevisionIsAncestorOfHead": true,
+    "productCodeDiffRunningToHead": "none; only verification/ documents differ",
+    "dshVersion": "0.2.3-alpha.2",
+    "dshVersionLocations": [
+      "integrations/dsh-workbench/node_modules/@deepseek-ai/dsh/package.json",
+      "integrations/dsh-workbench/.local/node_modules/@deepseek-ai/dsh/package.json",
+      "running container /opt/dsh/node_modules/@deepseek-ai/dsh/package.json"
+    ],
+    "personalRuntimeContainer": {
+      "id": "da05e4f0ce56",
+      "name": "metaontoos-personal-412ae1eb045a-f77c564128f78337e53b",
+      "image": "2d9a7d576f03",
+      "status": "Up 28 minutes (unhealthy)",
+      "ports": "127.0.0.1:55503->3080/tcp",
+      "healthStatus": "unhealthy",
+      "failingStreak": 58
+    }
+  },
+  "items": {
+    "D3": {
+      "criterion": "AI 数字员工/知识库/模型配置可用；知识接入来源连接归数据中心；无跨中心越权写。",
+      "verdict": "PARTIAL",
+      "checks": [
+        {
+          "id": "D3-1",
+          "title": "数字员工 / 模型资源 / 知识库读取可用",
+          "verdict": "PASS",
+          "evidence": [
+            "GET /metaontoos-platform/ai-api/employees -> 200, 2 employees (研究分析员/team-researcher, 质量审阅员/team-reviewer), both publishedVersion=1",
+            "GET /metaontoos-platform/ai-api/resources?kind=model -> 200, 11 resources; 1 active deepseek-primary (external/openai-completions), 10 disabled D4 test leftovers",
+            "GET /metaontoos-platform/ai-api/resources?kind=employee -> 200, 3 resources",
+            "GET /metaontoos-platform/ai-api/resources?kind=method -> 200, 0 resources",
+            "GET /metaontoos-platform/ai-api/model-credentials -> 200, 1 credential",
+            "GET /metaontoos-platform/ai-api/runs?limit=5 -> 200, 0 runs",
+            "GET /metaontoos-platform/knowledge-api/documents?page=1&pageSize=50 -> 200, total 3 (设备维护说明 4 chunks, 供应标准与采购合规管理办法 3 chunks, 采购管理制度 4 chunks)",
+            "POST /metaontoos-platform/knowledge-api/search {query:设备维护} -> 200, 4 chunk hits",
+            "POST /metaontoos-platform/knowledge-api/combined {query:设备维护} -> 200, 4 hits, semantic configured text-embedding-v4/1024/cosine"
+          ],
+          "result": "可用"
+        },
+        {
+          "id": "D3-2",
+          "title": "知识接入来源指向数据中心（dataset/source）",
+          "verdict": "FAIL",
+          "evidence": [
+            "Runtime sourceKind histogram: {manual: 3}; every document sourceRef is its title, e.g. 设备维护说明",
+            "backend/src/knowledge/repository.ts:24 sourceKind type is 'file' | 'http' | 'manual'",
+            "backend/src/knowledge/repository.ts:94-98 accepts only title/content/sourceKind/sourceRef and rejects other sourceKind with 422 INVALID_DOCUMENT",
+            "frontend/packages/workbench/src/features/ai/KnowledgeWorkspace.tsx:10,19,43 ingestion form has a free-text 来源标识/sourceRef only, no dataset picker",
+            "frontend/packages/workbench/src/features/ai/KnowledgeWorkspace.tsx:58 displays 手工入库/文件/接口 from sourceKind",
+            "integrations/dsh-workbench/src/ai-api-host.mjs has no knowledge route; knowledge-api-host.mjs has documents/search/similar/combined only, no source binding",
+            "docs/architecture/2026-11-10-ontology-authority-matrix.md:45 assigns knowledge-source connection to the data center"
+          ],
+          "result": "未实现数据中心 dataset/source 绑定；实际来源全部为 manual",
+          "actualSourceTypes": {
+            "manual": 3,
+            "file": 0,
+            "http": 0,
+            "dataset": 0,
+            "source": 0
+          }
+        },
+        {
+          "id": "D3-3",
+          "title": "AI 代理无跨中心越权写",
+          "verdict": "PASS",
+          "evidence": [
+            "POST /ai-api/ontology/models -> 404 本体接口不存在。",
+            "POST /ai-api/ontology-kernel-api/commands -> 404",
+            "POST /ai-api/datasets -> 404",
+            "POST /ai-api/knowledge/documents -> 404",
+            "POST /ai-api/resources {kind:ontology} -> 422 VALIDATION",
+            "POST /ai-api/employees -> 405 该接口不支持此操作。",
+            "model resource count before/after = 11/11",
+            "ontology active revision/digest before/after = revision 6 / 111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee",
+            "data-center dataset count before/after = 2/2",
+            "AI resource search for probe key -> 0 hits"
+          ],
+          "result": "6 组写尝试全部被拒绝且无持久化"
+        }
+      ],
+      "gaps": [
+        "Knowledge ingestion remains inside the AI center (manual text + free-text sourceRef); no data-center dataset/source foreign key or picker.",
+        "10 disabled D4 test model resources remain in the model catalog (data hygiene only, not an acceptance blocker)."
+      ]
+    },
+    "E4": {
+      "criterion": "DSH 升级后插件/主题/原生能力不回归；个人运行时沙箱约束仍生效。",
+      "verdict": "PARTIAL",
+      "functionalProbeVerdict": "PASS",
+      "checks": [
+        {
+          "id": "E4-1",
+          "title": "DSH 全量测试",
+          "verdict": "PASS",
+          "testResult": {
+            "testFiles": 84,
+            "tests": 580,
+            "pass": 579,
+            "fail": 0,
+            "skipped": 1,
+            "cancelled": 0,
+            "todo": 0,
+            "durationMs": 49700.4891,
+            "exitCode": 0,
+            "skipReason": "personal-runtime-image.test.mjs:121 skips on process.platform==='win32' (POSIX umask readability)"
+          },
+          "evidence": ["dsh-tests-full.log"]
+        },
+        {
+          "id": "E4-2",
+          "title": "插件 / 主题 / 原生能力无回归",
+          "verdict": "PASS",
+          "evidence": [
+            "Workbench /workbench rendered full navigation (平台首页/本体中心/数据中心/AI 中心/应用中心/共享配置/插件/自动化任务); 0 pageerror",
+            "Theme: preference=system; dark toggles body[data-ds-dark-theme] with shell #0b0b0c / text #f5f1e8; light restores #fbfaf7 / #302b22",
+            "POST /api/pluginManager/listPlugins -> 200, 243 entries, 203 enabled",
+            "POST /api/pluginManager/listBundles -> 200, 25 bundles",
+            "POST /api/settings/describe -> 200, 11 namespaces including ui-theme, llm-deepseek, agent-preset-registry",
+            "POST /api/directoryPicker/list -> 200, defaults to /workspace, entries .metaontoos and deepseek-harness",
+            "GET /metaontoos-platform/personal-runtime -> 200 {status:ready, accountId:0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e}"
+          ],
+          "artifacts": ["e4-result.json", "e4-workbench-dark.png", "e4-workbench-light.png", "inspect-workbench.png"]
+        },
+        {
+          "id": "E4-3",
+          "title": "个人运行时沙箱约束实测生效",
+          "verdict": "PASS",
+          "evidence": [
+            "container uid=1000(node) gid=1000(node)",
+            "write /etc -> Read-only file system (ETC_WRITE_DENIED)",
+            "/workspace writable",
+            "/var/run/docker.sock absent",
+            "CapEff=0000000000000000, NoNewPrivs=1, Seccomp=2",
+            "docker inspect: ReadonlyRootfs=true, CapDrop=[ALL], no-new-privileges, Privileged=false, Memory=1GiB, PidsLimit=128, only 127.0.0.1 published"
+          ],
+          "artifacts": ["sandbox-exec.txt", "sandbox-exec.sh", "docker-inspect.json", "docker-ps.txt"]
+        },
+        {
+          "id": "E4-4",
+          "title": "个人运行时容器健康状态",
+          "verdict": "FAIL",
+          "evidence": [
+            "docker ps: Up 28 minutes (unhealthy); health Status=unhealthy, FailingStreak=58",
+            "Health log: last 5 probes ExitCode=1, empty Output",
+            "Container listener /proc/net/tcp: 02001BAC:0C08 = 172.27.0.2:3080",
+            "Probe inside container: 127.0.0.1:3080 -> ECONNREFUSED; 172.27.0.2:3080 -> connected",
+            "integrations/dsh-workbench/personal-runtime/Dockerfile HEALTHCHECK connects 127.0.0.1:3080",
+            "HEALTHCHECK was added by round1 fix fee3de9e for issue #54 / R1-014; prior report said image had no HEALTHCHECK"
+          ],
+          "impact": "Gateway path remains functional, but Docker/orchestrator marks the personal runtime unhealthy and may restart or evict it.",
+          "recommendation": "Probe the actual container listener (hostname -i/container IP) or bind dsh web to 0.0.0.0; add a build-time test that really executes the HEALTHCHECK."
+        }
+      ],
+      "reasonForPartial": "Functional regression checks pass, but the personal runtime container is unhealthy due to a defective HEALTHCHECK introduced by the round1 fix; runtime status cannot be reported as fully healthy."
+    }
+  },
+  "findings": [
+    {
+      "id": "R6-AI-01",
+      "severity": "high",
+      "area": "D3",
+      "title": "知识接入未绑定数据中心来源",
+      "detail": "Knowledge ingestion only supports sourceKind manual/file/http with free-text sourceRef; runtime corpus is 100% manual and the UI has no dataset picker. The authority matrix assigns knowledge-source connections to the data center.",
+      "evidence": [
+        "backend/src/knowledge/repository.ts:24,94-98",
+        "frontend/packages/workbench/src/features/ai/KnowledgeWorkspace.tsx:10,19,43,58",
+        "d3-result.json"
+      ]
+    },
+    {
+      "id": "R6-DSH-01",
+      "severity": "high",
+      "area": "E4",
+      "title": "个人运行时 HEALTHCHECK 探测地址错误，容器恒 unhealthy",
+      "detail": "Dockerfile healthcheck connects to 127.0.0.1:3080, but dsh web listens on 172.27.0.2:3080; every probe returns ECONNREFUSED (FailingStreak 58). The healthcheck was added by fee3de9e (#54/R1-014), so the fix itself introduced the defect. User-facing gateway requests still work.",
+      "evidence": [
+        "integrations/dsh-workbench/personal-runtime/Dockerfile",
+        "docker-health.json",
+        "healthcheck-repro.txt",
+        "docker-logs.txt"
+      ]
+    }
+  ],
+  "uncovered": [
+    {
+      "item": "Full browser regression suite npm run test:browser",
+      "reason": "Only node --test full suite plus a read-only live browser smoke were run.",
+      "impact": "UI-gate coverage is narrower than a full browser CI run; core theme/plugin/settings/picker paths were exercised live."
+    },
+    {
+      "item": "AI run execution",
+      "reason": "No runs exist; creating one would invoke an external model and cause side effects/cost.",
+      "impact": "Only resource configuration and retrieval were verified, not an end-to-end employee execution."
+    },
+    {
+      "item": "HEALTHCHECK fix validation",
+      "reason": "Container must not be restarted/rebuilt during this acceptance round.",
+      "impact": "Root cause is proven, but a rebuilt image with the corrected check was not verified."
+    },
+    {
+      "item": "Database-level cross-center write probing",
+      "reason": "Read-only acceptance scope; only six AI proxy entry points were tested.",
+      "impact": "Proxy/domain rejection is proven; direct storage bypass is out of scope."
+    }
+  ],
+  "artifacts": {
+    "directory": "verification/2026-11-26-round1/acceptance/round6-probes/ai-dsh",
+    "files": [
+      "d3-result.json",
+      "e4-result.json",
+      "e4-probe.log",
+      "dsh-tests-full.log",
+      "e4-workbench-dark.png",
+      "e4-workbench-light.png",
+      "inspect-workbench.png",
+      "docker-ps.txt",
+      "docker-inspect.json",
+      "docker-health.json",
+      "docker-logs.txt",
+      "healthcheck-source.txt",
+      "healthcheck-repro.txt",
+      "healthcheck-repro.mjs",
+      "sandbox-exec.txt",
+      "sandbox-exec.sh",
+      "entrypoint-sandbox-config.txt",
+      "knowledge-source-grep.txt",
+      "report.md",
+      "summary.json"
+    ],
+    "tools": [
+      "verification/2026-11-26-round1/tools/round6-ai-dsh-d3.mjs",
+      "verification/2026-11-26-round1/tools/round6-ai-dsh-e4.mjs",
+      "verification/2026-11-26-round1/tools/round6-ai-dsh-inspect.mjs"
+    ]
+  },
+  "commands": [
+    "node verification/2026-11-26-round1/tools/round6-ai-dsh-d3.mjs (exit 2 expected: source-authority check fails)",
+    "node verification/2026-11-26-round1/tools/round6-ai-dsh-e4.mjs (exit 0)",
+    "node --test integrations/dsh-workbench/test/*.test.mjs",
+    "npm run dev:status --silent",
+    "docker inspect da05e4f0ce56"
+  ]
+}

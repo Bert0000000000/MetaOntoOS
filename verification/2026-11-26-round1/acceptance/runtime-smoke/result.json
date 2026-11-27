@@ -1,0 +1,51 @@
+{
+  "startedAt": "2026-11-25T18:42:38.068Z",
+  "checks": [
+    {
+      "name": "login-status",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "login-redirect",
+      "ok": true,
+      "detail": "http://127.0.0.1:3103/workbench"
+    },
+    {
+      "name": "workbench-rendered",
+      "ok": true,
+      "detail": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 入库单明细查询与物料编码相关对象排查 24天 本"
+    },
+    {
+      "name": "ontology-missing-version-404",
+      "ok": true,
+      "detail": "status=404 body={\"message\":\"模型版本不存在。\",\"code\":\"MODEL_NOT_FOUND\"}"
+    },
+    {
+      "name": "kb-search-device",
+      "ok": true,
+      "detail": "status=200 len=698"
+    },
+    {
+      "name": "ai-employees-via-host",
+      "ok": true,
+      "detail": "status=200 body={\"employees\":[{\"id\":\"b855f386-eba3-46ab-b44c-343034a932b7\",\"key\":\"team-researcher\",\"name\":\"研究分析员\",\"r"
+    },
+    {
+      "name": "a6-back-button-visible",
+      "ok": true,
+      "detail": "count=1"
+    },
+    {
+      "name": "a6-back-returns-to-list",
+      "ok": true,
+      "detail": "list restored"
+    },
+    {
+      "name": "website-root-after-build",
+      "ok": true,
+      "detail": "status=200"
+    }
+  ],
+  "finishedAt": "2026-11-25T18:42:56.253Z"
+}

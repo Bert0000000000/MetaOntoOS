@@ -6,7 +6,9 @@ import type {RuntimeConfig} from '../config.ts';
 import type {SharedState,SharedAction} from '../../../frontend/packages/workbench/src/contracts/shared.ts';
 import type {AiResource,AiCatalog,AiVersion,AiVersionsPage,AiCredentialOption} from '../../../frontend/packages/workbench/src/contracts/ai.ts';
 import type {AiRuntimeEmployeeList,AiRuntimeEmployeeVersion} from '../../../frontend/packages/workbench/src/contracts/employee-runtime-api.ts';
-import type {EmployeeConfig} from '../../../frontend/packages/workbench/src/contracts/employee-config.ts';
+import type {EmployeeConfig,EmployeeOntologyBinding} from '../../../frontend/packages/workbench/src/contracts/employee-config.ts';
+import {createActiveModelReader,type ActiveModelReader} from '../ontology-kernel/model-reader.ts';
+import {PlatformKernelService} from '../ontology-kernel/platform-service.ts';
 import {AI_RUN_DETAIL_EVENTS,AI_RUN_EVENT_BATCH_LIMIT,AI_RUN_EVENT_BYTES,parseAiRun,parseAiRunEventInput,parseAiRunEventView,type AiRun,type AiRunDetail,type AiRunEventInput,type AiRunPage,type AiRunSummary} from '../../../frontend/packages/workbench/src/contracts/ai-runs.ts';
 import {AI_PAGE_ROWS} from '../../../frontend/packages/workbench/src/contracts/ai-limits.ts';
 import {pageQuery,cursorCodec,catalogAnchor,versionAnchor,boundedPage} from './pagination.ts';
@@ -22,14 +24,55 @@ import {fixedModelBackup} from './model-backup.ts';
 import {hasModelExecution} from '../../../frontend/packages/workbench/src/contracts/model-config.ts';
 export type Database=PostgresJsDatabase<typeof schema>;
 export type Tx=Parameters<Parameters<Database['transaction']>[0]>[0];
+/**
+ * A binding may name any published model version, not only the workspace's current active one.
+ * The active reader answers the fast path; the catalog answers historical published versions so a
+ * partner release pinned to an older ontology can still be matched without switching the active
+ * workspace model.
+ */
+type EmployeeOntologyLookup={findPublished(identity:PersistedCurrentSessionEvidence|undefined,modelId:string,version:string):Promise<{digest:string}|null>;close?():void|Promise<void>};
+class KernelEmployeeOntologyLookup implements EmployeeOntologyLookup{
+ private service?:PlatformKernelService;
+ constructor(private readonly config:RuntimeConfig){}
+ private kernel(){return this.service??=new PlatformKernelService(this.config);}
+ async findPublished(identity:PersistedCurrentSessionEvidence|undefined,modelId:string,version:string){const catalog=await this.kernel().catalog(identity);const found=catalog.models.find(model=>model.model.modelId===modelId&&model.model.version===version);return found?{digest:found.model.digest}:null;}
+ async close(){await this.service?.close();}
+}
 /** PostgreSQL returns `timestamptz` in its own text form; contracts carry ISO-8601 UTC. */
 const iso=(value:Date|string)=>new Date(value).toISOString();
 export class AiRepository{
  protected readonly client:ReturnType<typeof postgres>;protected readonly db:Database;
- constructor(protected readonly config:RuntimeConfig,connection?:{client:ReturnType<typeof postgres>;db:Database}){this.client=connection?.client??postgres(config.databaseUrl,{max:6,onnotice:()=>{}});this.db=connection?.db??drizzle(this.client,{schema});}
+ private readonly modelReader:ActiveModelReader;private readonly ownsModelReader:boolean;
+ private readonly publishedLookup:EmployeeOntologyLookup;private readonly ownsPublishedLookup:boolean;
+ constructor(protected readonly config:RuntimeConfig,connection?:{client:ReturnType<typeof postgres>;db:Database},providedReader?:ActiveModelReader,providedLookup?:EmployeeOntologyLookup){this.client=connection?.client??postgres(config.databaseUrl,{max:6,onnotice:()=>{}});this.db=connection?.db??drizzle(this.client,{schema});this.ownsModelReader=providedReader===undefined;this.modelReader=providedReader??createActiveModelReader(config);this.ownsPublishedLookup=providedLookup===undefined;this.publishedLookup=providedLookup??new KernelEmployeeOntologyLookup(config);}
  protected sessionEvidence?:PersistedCurrentSessionEvidence;
  protected bindIdentity(actor:{principalId:string;createdAt:string}&Partial<VerifiedIdentity>){this.sessionEvidence={id:actor.id!,principalId:actor.principalId,email:actor.email!,label:actor.label!,createdAt:actor.createdAt,expiresAt:actor.expiresAt!,sessionAgeMinutes:actor.sessionAgeMinutes!,sessionId:actor.sessionId};}
- forActor(actor:{principalId:string;createdAt:string}&Partial<VerifiedIdentity>):AiRepository{const repository=new AiRepository({...this.config,principalId:actor.principalId,sessionCreatedAt:actor.createdAt},{client:this.client,db:this.db});repository.bindIdentity(actor);return repository;}
+ forActor(actor:{principalId:string;createdAt:string}&Partial<VerifiedIdentity>):AiRepository{const repository=new AiRepository({...this.config,principalId:actor.principalId,sessionCreatedAt:actor.createdAt},{client:this.client,db:this.db},this.modelReader,this.publishedLookup);repository.bindIdentity(actor);return repository;}
+ /**
+  * An employee version is a fixed semantic context. The binding must name a published model
+  * version: the active reader validates the current pointer, and the published catalog validates
+  * older versions that stay published for existing partner releases. Once published, the stored
+  * binding never follows a later active switch.
+  */
+ private async assertOntologyBinding(binding:EmployeeOntologyBinding):Promise<void>{
+  let readerError:unknown;
+  try{
+   const active=await this.modelReader.readActiveWorkbenchModel(this.sessionEvidence,binding.modelId);
+   if(active.modelRef.modelId===binding.modelId&&active.modelRef.version===binding.version)return;
+  }catch(error){if(!(error instanceof DomainError))throw error;readerError=error;}
+  try{
+   const published=await this.publishedLookup.findPublished(this.sessionEvidence,binding.modelId,binding.version);
+   if(published)return;
+  }catch(error){
+   if(error instanceof DomainError&&error.code==='SEMANTIC_UNCONFIGURED')throw new DomainError('语义存储尚未配置，无法校验数字员工的本体绑定。',503,'ONTOLOGY_BINDING_UNAVAILABLE');
+   if(readerError instanceof DomainError&&['UNAUTHORIZED','FORBIDDEN'].includes(readerError.code))throw readerError;
+   throw error;
+  }
+  if(readerError instanceof DomainError&&['UNAUTHORIZED','FORBIDDEN'].includes(readerError.code))throw readerError;
+  if(readerError instanceof DomainError&&readerError.code==='SEMANTIC_UNCONFIGURED')throw new DomainError('语义存储尚未配置，无法校验数字员工的本体绑定。',503,'ONTOLOGY_BINDING_UNAVAILABLE');
+  throw new DomainError(`数字员工绑定的本体 ${binding.modelId}@${binding.version} 不存在或尚未发布。`,422,'ONTOLOGY_BINDING_INVALID');
+ }
+ private async validateEmployeeOntology(config:EmployeeConfig):Promise<void>{if(config.ontology)await this.assertOntologyBinding(config.ontology);}
  protected get actor(){return this.config.principalId??this.config.operatorId;}
  private allowed(state:SharedState,action:SharedAction){const d=evaluateAccess(state,{subjectId:this.actor,resourceId:'ai',action,sessionAgeMinutes:actorSessionAge(this.config)},false);return d.decision==='allow'&&d.scope==='all'&&!d.hiddenFields.length;}
  protected transaction<T>(action:SharedAction,run:(tx:Tx,state:SharedState)=>Promise<T>):Promise<T>{return this.db.transaction(async tx=>{
@@ -53,12 +96,12 @@ export class AiRepository{
   const permissions={principalId:this.actor,canWrite:!this.config.sharedReadOnly&&this.allowed(state,'write'),canPublish:!this.config.sharedReadOnly&&this.allowed(state,'publish'),canManage:!this.config.sharedReadOnly&&this.allowed(state,'manage')},page=boundedPage(rows,(resources,nextCursor)=>({...permissions,resources,nextCursor}),row=>codec.encode({at:row.createdAt,id:row.id}));return {...permissions,resources:page.items,nextCursor:page.nextCursor};
  });}
  get(id:string):Promise<AiResource>{return this.transaction('read',async tx=>{const [row]=await tx.select().from(schema.resources).where(and(eq(schema.resources.workspaceId,this.config.workspaceId),eq(schema.resources.id,resourceId(id))));if(!row)throw new DomainError('AI 资源不存在。',404,'NOT_FOUND');return this.view(row);});}
- create(input:unknown):Promise<AiResource>{return this.transaction('write',async(tx,state)=>{const value=validateCreate(input);if(value.kind==='model')this.credential(state,value.config.credentialRef);const at=new Date().toISOString(),record:AiResource={id:randomUUID(),key:value.key,kind:value.kind,name:value.name,revision:0,status:'active',publishedVersion:null,draft:value.config,createdAt:at,updatedAt:at,createdBy:this.actor,updatedBy:this.actor} as AiResource;
+ create(input:unknown):Promise<AiResource>{return this.transaction('write',async(tx,state)=>{const value=validateCreate(input);if(value.kind==='model')this.credential(state,value.config.credentialRef);if(value.kind==='employee')await this.validateEmployeeOntology(value.config);const at=new Date().toISOString(),record:AiResource={id:randomUUID(),key:value.key,kind:value.kind,name:value.name,revision:0,status:'active',publishedVersion:null,draft:value.config,createdAt:at,updatedAt:at,createdBy:this.actor,updatedBy:this.actor} as AiResource;
   const inserted=await tx.insert(schema.resources).values({...record,workspaceId:this.config.workspaceId}).onConflictDoNothing().returning();if(!inserted.length)throw new DomainError('此工作区已存在相同资源标识。',409,'DUPLICATE_KEY');
   await tx.insert(schema.changes).values({workspaceId:this.config.workspaceId,resourceId:record.id,revision:0,at,actorId:this.actor,action:'create',snapshot:record});return record;});}
  save(id:string,input:unknown):Promise<AiResource>{return this.transaction('write',async(tx,state)=>{const where=and(eq(schema.resources.workspaceId,this.config.workspaceId),eq(schema.resources.id,resourceId(id))),[old]=await tx.select().from(schema.resources).where(where).for('update');
   if(!old)throw new DomainError('AI 资源不存在。',404,'NOT_FOUND');const current=this.view(old),value=validateSave(input,current.draft,current.kind);if(old.revision!==value.revision)throw new DomainError('AI 资源已被修改，输入仍保留；请核对最新版本。',409,'REVISION_CONFLICT');if(old.status!=='active')throw new DomainError('AI 资源已停用。',409,'RESOURCE_DISABLED');
-  const draft=value.config;if(current.kind==='model')this.credential(state,(draft as typeof current.draft).credentialRef);
+  const draft=value.config;if(current.kind==='model')this.credential(state,(draft as typeof current.draft).credentialRef);if(current.kind==='employee')await this.validateEmployeeOntology(draft as EmployeeConfig);
   const at=new Date().toISOString(),[row]=await tx.update(schema.resources).set({name:value.name,draft,revision:value.revision+1,updatedAt:at,updatedBy:this.actor}).where(and(where,eq(schema.resources.revision,value.revision))).returning();if(!row)throw new DomainError('修订冲突。',409,'REVISION_CONFLICT');const record=this.view(row);
   await tx.insert(schema.changes).values({workspaceId:this.config.workspaceId,resourceId:id,revision:record.revision,at,actorId:this.actor,action:'save',snapshot:record});return record;});}
  private async locked(tx:Tx,id:string,revision?:number){const where=and(eq(schema.resources.workspaceId,this.config.workspaceId),eq(schema.resources.id,resourceId(id))),[row]=await tx.select().from(schema.resources).where(where).for('update');if(!row)throw new DomainError('AI 资源不存在。',404,'NOT_FOUND');if(revision!==undefined&&row.revision!==revision)throw new DomainError('AI 资源已被修改，请读取最新草稿并重新核对。',409,'REVISION_CONFLICT');return {row,where};}
@@ -74,7 +117,7 @@ export class AiRepository{
   // Dependencies need only SHARE: UPDATE there would deadlock with runtime's
   // compatible primary-then-backup reads. Only the published row is mutated.
   for(const lockId of [...ids].sort())await tx.select({id:schema.resources.id}).from(schema.resources).where(and(eq(schema.resources.workspaceId,this.config.workspaceId),eq(schema.resources.id,lockId))).for(lockId===primaryId?'update':'share');
-  const {row:old,where}=await this.locked(tx,id,revision);this.active(old);const current=this.view(old),config=current.draft;if(current.kind==='method')assertPublishable(current.draft);else if(current.kind==='employee')assertEmployeePublishable(current.draft);else {this.credential(state,current.draft.credentialRef);assertModelParametersSupported(current.draft);await fixedModelBackup(tx,state,this.config.workspaceId,this.actor,id,current.draft);}const version=(old.publishedVersion??0)+1,at=new Date().toISOString();if(!Number.isSafeInteger(version))throw new DomainError('版本数量超限。');
+  const {row:old,where}=await this.locked(tx,id,revision);this.active(old);const current=this.view(old),config=current.draft;if(current.kind==='method')assertPublishable(current.draft);else if(current.kind==='employee'){assertEmployeePublishable(current.draft);await this.assertOntologyBinding(current.draft.ontology!);}else {this.credential(state,current.draft.credentialRef);assertModelParametersSupported(current.draft);await fixedModelBackup(tx,state,this.config.workspaceId,this.actor,id,current.draft);}const version=(old.publishedVersion??0)+1,at=new Date().toISOString();if(!Number.isSafeInteger(version))throw new DomainError('版本数量超限。');
   await tx.insert(schema.versions).values({workspaceId:this.config.workspaceId,resourceId:id,version,kind:old.kind,name:old.name,config,at,actorId:this.actor});
   const [row]=await tx.update(schema.resources).set({publishedVersion:version,revision:revision+1,updatedAt:at,updatedBy:this.actor}).where(and(where,eq(schema.resources.revision,revision))).returning();if(!row)throw new DomainError('修订冲突。',409,'REVISION_CONFLICT');const record=this.view(row);await tx.insert(schema.changes).values({workspaceId:this.config.workspaceId,resourceId:id,revision:record.revision,at,actorId:this.actor,action:'publish',snapshot:record});return record;});}
  setStatus(id:string,input:unknown):Promise<AiResource>{return this.transaction('manage',async tx=>{const {revision,status}=validateRevision(input,true),{row:old,where}=await this.locked(tx,id,revision);this.view(old);const at=new Date().toISOString();const [row]=await tx.update(schema.resources).set({status,revision:revision+1,updatedAt:at,updatedBy:this.actor}).where(and(where,eq(schema.resources.revision,revision))).returning();if(!row)throw new DomainError('修订冲突。',409,'REVISION_CONFLICT');const record=this.view(row);await tx.insert(schema.changes).values({workspaceId:this.config.workspaceId,resourceId:id,revision:record.revision,at,actorId:this.actor,action:'status',snapshot:record});return record;});}
@@ -91,12 +134,12 @@ export class AiRepository{
    .where(and(eq(schema.resources.workspaceId,this.config.workspaceId),eq(schema.resources.kind,'employee'),eq(schema.resources.status,'active'),sql`${schema.resources.publishedVersion} is not null`))
    .orderBy(asc(schema.versions.name),asc(schema.resources.id)).limit(101);
   if(rows.length>100)throw new DomainError('数字员工运行时目录超出上限。',413,'RUNTIME_DIRECTORY_TOO_LARGE');
-  return {employees:rows.map(row=>{const config=normalizeConfig('employee',row.config) as EmployeeConfig;return {id:row.id,key:row.key,name:row.name,role:config.role,description:config.description,publishedVersion:row.publishedVersion!,publishedAt:iso(row.publishedAt)};})};
+  return {employees:rows.map(row=>{const config=normalizeConfig('employee',row.config) as EmployeeConfig;return {id:row.id,key:row.key,name:row.name,role:config.role,description:config.description,publishedVersion:row.publishedVersion!,publishedAt:iso(row.publishedAt),ontology:config.ontology??null};})};
  });}
  /** One active immutable employee version for a personal runtime member. */
  runtimeEmployeeVersion(id:string,version:number):Promise<AiRuntimeEmployeeVersion>{return this.resolvePublishedVersion(id,version).then(fixed=>{
   if(fixed.kind!=='employee')throw new DomainError('该资源不是数字员工。',422,'INVALID_KIND');
-  return {employeeId:fixed.resourceId,version:fixed.version,name:fixed.name,config:fixed.config,publishedAt:fixed.at};
+  return {employeeId:fixed.resourceId,version:fixed.version,name:fixed.name,config:fixed.config,publishedAt:fixed.at,ontology:fixed.config.ontology??null};
  });}
  /** One Team Lead run snapshot plus its append-only event ledger. */
  ingestRunEvents(input:unknown):Promise<{accepted:number;duplicates:number;latestSeq:number}>{return this.transaction('write',async tx=>{
@@ -136,7 +179,7 @@ export class AiRepository{
   const events=rows.reverse().map(event=>{const parsed=parseAiRunEventView({...event,kind:event.kind,at:iso(event.at)});if(!parsed)throw new DomainError('运行事件记录无效。',500,'RUN_EVENT_INVALID');return parsed;});
   return {run,events};
  });}
- async close(){await this.client.end();}
+ async close(){if(this.ownsModelReader)await this.modelReader.close?.();if(this.ownsPublishedLookup)await this.publishedLookup.close?.();await this.client.end();}
 }
 
 function runRecord(value:unknown):AiRun{const run=parseAiRun(value);if(!run)throw new DomainError('运行记录无效。',500,'RUN_RECORD_INVALID');return run;}

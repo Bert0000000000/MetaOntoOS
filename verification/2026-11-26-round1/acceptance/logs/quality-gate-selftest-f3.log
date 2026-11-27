@@ -1,0 +1,27 @@
+﻿✔ Conventional Commits 正则接受规范提交 (1.1319ms)
+✔ Conventional Commits 正则拒绝不规范提交 (0.2736ms)
+✔ 回滚标记正则要求固定前缀，不误匹配说明文字 (0.2242ms)
+✔ 秘密正则命中真实形态 (0.1611ms)
+✔ 赋值型秘密检测要求至少 8 字符字面量 (0.3976ms)
+✔ 秘密检查路径豁免 (0.1991ms)
+✔ 控制器路由解析与路径归一化 (0.8392ms)
+✔ 宿主前缀最长匹配 (0.1603ms)
+✔ 模板归一化与覆盖判定 (0.306ms)
+✔ 宿主模板提取含 const 变量代入 (1.152ms)
+✔ manifestCheck 一致/缺失/未登记三种情形 (3.9883ms)
+✔ stripComments 剥离行注释与块注释 (0.1664ms)
+✔ parseRoutes 支持 {path} 对象形式 (0.1003ms)
+✔ ANCHOR_CHECKS 登记的文件全部存在（防死检查） (0.525ms)
+✔ LINT_RULES 登记的文件全部存在（防死检查） (0.4676ms)
+✔ analyzeCiYaml：完整结构通过 (0.3793ms)
+✔ analyzeCiYaml：块序列 needs 合法、CRLF 兼容 (0.1689ms)
+✔ analyzeCiYaml：后续 job 的 needs 不能冒充聚合 needs (0.1447ms)
+✔ analyzeCiYaml：缺 ci 聚合 job 直接失败 (0.1065ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 93.2057

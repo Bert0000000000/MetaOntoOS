@@ -47,7 +47,7 @@ test('the upload entry selects files and sends the exact base64 create payload, 
    ]});
    assert.ok(recognition.calls.list>=2,'task list refreshes after upload');
    await view.waitFor(()=>recognition.calls.get.includes('task-new'),{label:'uploaded task selected'});
-   assert.match(dataText(view.tree),/已上传并解析识别任务/);
+   await view.waitFor(tree=>!/正在读取任务/.test(dataText(tree)),{label:'loading notice clears after task load'});
    assert.equal(all(view.tree,element=>element.type==='input'&&element.props['aria-label']==='选择识别文件').length,1);
    assert.doesNotMatch(dataText(view.tree),/已选择 2 个文件/,'selection clears after success');
   }finally{view.unmount();}

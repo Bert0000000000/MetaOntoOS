@@ -1,0 +1,96 @@
+{
+  "verdict": true,
+  "checks": {
+    "listStatus": 200,
+    "runStatus": 200,
+    "hasBatchId": true,
+    "batchMatchesRequest": true,
+    "hasRows": true,
+    "hasDuration": true,
+    "completeMarked": true,
+    "hasSourceSnapshot": true,
+    "failureRecorded": true,
+    "partialNotSucceeded": true
+  },
+  "run": {
+    "id": "4b5f4774-a914-4255-be52-c2d00efa2f8b",
+    "datasetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+    "requestId": "8ec6bfa7-c7f8-464f-a480-38d629e0659b",
+    "revision": 3,
+    "kind": "sync",
+    "status": "succeeded",
+    "attempt": 1,
+    "batchId": "8ec6bfa7-c7f8-464f-a480-38d629e0659b",
+    "sourceRevision": 0,
+    "datasetRevision": 0,
+    "credentialVersion": null,
+    "startedAt": "2026-11-25T22:36:08.647Z",
+    "finishedAt": "2026-11-25T22:36:09.592Z",
+    "pageCount": 1,
+    "rowCount": 3,
+    "durationMs": 918,
+    "sourceSnapshot": {
+      "sourceId": "fb74c705-0e8d-4a5f-a736-eebb00de8b82",
+      "sourceRevision": 0,
+      "datasetRevision": 0,
+      "mode": "copy",
+      "digest": "b3a9a36ea8ee01c6d5092b1b60981e28861c7fc8c6f74dc63d0727efa50a2c31",
+      "fieldCount": 3,
+      "columnCount": 3
+    },
+    "complete": true,
+    "error": null,
+    "canResume": false,
+    "contract": {
+      "policy": "strict",
+      "result": "UNCHANGED",
+      "source": "sync",
+      "changes": [],
+      "checkedAt": "2026-11-25T22:36:26.995Z",
+      "contractVersion": 1
+    }
+  },
+  "runCount": 7,
+  "failed": {
+    "id": "b70d5622-f28a-4b50-8c19-261666401f6e",
+    "datasetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+    "requestId": "34487403-e7f6-4786-9c1e-a6cbbfee191d",
+    "revision": 2,
+    "kind": "sync",
+    "status": "failed",
+    "attempt": 1,
+    "batchId": "34487403-e7f6-4786-9c1e-a6cbbfee191d",
+    "sourceRevision": 0,
+    "datasetRevision": 2,
+    "credentialVersion": null,
+    "startedAt": "2026-11-25T23:41:37.474Z",
+    "finishedAt": "2026-11-25T23:41:37.699Z",
+    "pageCount": 0,
+    "rowCount": 0,
+    "durationMs": 199,
+    "sourceSnapshot": {
+      "sourceId": "fb74c705-0e8d-4a5f-a736-eebb00de8b82",
+      "sourceRevision": 0,
+      "datasetRevision": 2,
+      "mode": "copy",
+      "digest": "b3a9a36ea8ee01c6d5092b1b60981e28861c7fc8c6f74dc63d0727efa50a2c31",
+      "fieldCount": 3,
+      "columnCount": 3
+    },
+    "complete": false,
+    "error": {
+      "code": "DATA_ORIGIN_NOT_APPROVED",
+      "message": "数据源尚未由运行环境管理员批准。"
+    },
+    "canResume": false,
+    "contract": {
+      "policy": "strict",
+      "result": "UNCHANGED",
+      "source": "sync",
+      "changes": [],
+      "checkedAt": "2026-11-25T23:41:55.840Z",
+      "contractVersion": 1
+    },
+    "datasetName": "验收：C5订单质量-1795646186111"
+  }
+}

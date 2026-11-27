@@ -1,0 +1,32 @@
+{
+  "startedAt": "2026-11-27T00:42:25.393Z",
+  "steps": [
+    {
+      "path": "/metaontoos-platform/knowledge-api/documents",
+      "status": 422,
+      "body": "{\"message\":\"知识接入必须引用数据中心的数据资产或数据集来源，不能直接手工入库。\",\"code\":\"KNOWLEDGE_SOURCE_REQUIRED\"}"
+    },
+    {
+      "path": "/metaontoos-platform/knowledge-api/documents",
+      "status": 200,
+      "body": "{\"document\":{\"id\":\"6f41d4dc-68f5-4b07-b30c-579c43d877ea\",\"title\":\"D3 资产来源验收\",\"sourceKind\":\"asset\",\"sourceRef\":\"演示设备台账\",\"sourceId\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"sourceDigest\":\"0706b64703d32c478a7abf4dc9392fec62b932d8f09a8d0bd78fc13a5dc27247\",\"contentHash\":\"e8bf818f7646a237ca787a054d5f98c0d5d417a5ea53f2606dc534f278048a76\",\"chunkCount\":1,\"createdAt\":\"2026-11-27T00:42:31.457Z\"},\"reused\":false}"
+    },
+    {
+      "path": "/metaontoos-platform/knowledge-api/documents",
+      "status": 422,
+      "body": "{\"message\":\"数据中心资产标识无效。\",\"code\":\"INVALID_KNOWLEDGE_SOURCE\"}"
+    }
+  ],
+  "summary": {
+    "assetId": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+    "noSourceStatus": 422,
+    "noSourceCode": "KNOWLEDGE_SOURCE_REQUIRED",
+    "validStatus": 200,
+    "validSourceId": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+    "validSourceDigest": "0706b64703d32c478a7abf4dc9392fec62b932d8f09a8d0bd78fc13a5dc27247",
+    "missingStatus": 422,
+    "missingCode": "INVALID_KNOWLEDGE_SOURCE"
+  },
+  "verdict": true,
+  "finishedAt": "2026-11-27T00:42:31.765Z"
+}

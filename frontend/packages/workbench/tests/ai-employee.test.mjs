@@ -92,7 +92,7 @@ test('actual employee hub defaults to employee and renders four primary areas wi
 });
 test('employee HTTP decoder accepts safe employee snapshots and strictly resolves matching fixed version',async()=>{
  const {createHttpAiService}=await import('../src/services/http-ai-service.ts');
- const config={description:'',role:'x',responsibilities:['x'],instructions:'',useCases:[],boundaries:[],inputRequirements:'',outputRequirements:'',provider:{mode:'initiator-default'},skills:[],allowedTools:[]};
+ const config={description:'',role:'x',responsibilities:['x'],instructions:'',useCases:[],boundaries:[],inputRequirements:'',outputRequirements:'',provider:{mode:'initiator-default'},skills:[],allowedTools:[],ontology:{modelId:'local-ontology',version:'23.1'}};
  const id='78c6791a-8436-45ca-8043-3f177a34af20',record={id,key:'employee',kind:'employee',name:'核对员',revision:1,status:'active',publishedVersion:1,draft:config,createdAt:'2026-10-16T00:00:00Z',updatedAt:'2026-10-16T00:00:00Z',createdBy:'person',updatedBy:'person'},version={resourceId:id,kind:'employee',name:record.name,version:1,config,at:record.createdAt,actorId:'person'};
  const seen=[],service=createHttpAiService({fetch:async url=>{seen.push(url);return Response.json(url.endsWith('/versions/1')?version:record);}});
  assert.deepEqual(await service.get(id),record);assert.deepEqual(await service.resolvePublishedVersion(id,1),version);assert.ok(seen[1].endsWith('/versions/1'));

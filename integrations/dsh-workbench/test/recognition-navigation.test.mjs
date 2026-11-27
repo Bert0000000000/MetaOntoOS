@@ -30,6 +30,14 @@ test('bounded click policy preserves modifier, download, foreign and malformed l
  for(const href of ['https://foreign.example/#ontology-recognition=task-1','https://platform.example/other#ontology-recognition=task-1','https://platform.example/?q=1#ontology-recognition=task-1','https://platform.example/#ontology-recognition=%2fetc','https://platform.example/#ontology-recognition=a&next=x','https://user:pass@platform.example/#ontology-recognition=a','#ontology-recognition=task-1','mailto:user@example.com','https://platform.example/#ordinary'])assert.equal(f.click(href).defaultPrevented,false,href);
  assert.equal(f.seen.length,1);assert.equal(f.hashes.length,0);f.dispose();
 });
+test('same-account session rotation rebinds automatically when the session key changes',async t=>{
+ let calls=0;const f=bindingFixture(t,async()=>{calls++;return reply(200);});
+ await until(()=>f.states.some(state=>state.bound));assert.equal(calls,1);
+ f.identity('alice:2026-11-26T22:00:00.000Z');
+ await until(()=>calls===2);await until(()=>f.states.filter(state=>state.bound).length===2);
+ assert.equal(calls,2);
+});
+
 test('binding observer uses raw native id and rejects stale identity/session completions, retrying cold sessions',async()=>{
  let id='raw-native',identity='admin',listener,calls=0;const source={getSnapshot:()=>({key:id}),subscribe:value=>{listener=value;return ()=>{listener=undefined;}}};const states=[],bodies=[];
  const bridge=bindRecognitionSession({source,identityKey:()=>identity,retryMs:1,onState:value=>states.push(value),fetch:async(_url,options)=>{bodies.push(JSON.parse(options.body));calls++;return new Response(JSON.stringify({bound:calls>1}),{status:calls===1?409:200});}});await until(()=>states.some(state=>state.bound));assert.equal(calls,2);assert.deepEqual(bodies,[{sessionId:'raw-native'},{sessionId:'raw-native'}]);assert.equal(states.filter(state=>state.bound).length,1);

@@ -1,0 +1,1647 @@
+{
+  "objectType": {
+    "id": "partner",
+    "key": "partner",
+    "name": "业务伙伴",
+    "parentId": "",
+    "lifecycle": [
+      "active",
+      "inactive"
+    ],
+    "identifier": "跨来源统一业务标识；格式与匹配机制继续讨论",
+    "properties": [
+      {
+        "id": "partner-name",
+        "key": "name",
+        "name": "名称",
+        "type": "string",
+        "origin": "source",
+        "required": true,
+        "description": "当前业务对象的规范称呼。"
+      },
+      {
+        "id": "partner-status",
+        "key": "status",
+        "name": "业务状态",
+        "type": "enum",
+        "origin": "platform",
+        "required": true,
+        "description": "业务使用状态，含义引用已发布语义。",
+        "enumSemanticId": "status",
+        "enumSemanticIdVersion": "1.0"
+      },
+      {
+        "id": "partner-quantity",
+        "key": "quantity",
+        "name": "业务数量",
+        "type": "number",
+        "origin": "source",
+        "required": false,
+        "description": "按规范单位表达的示例业务数量。",
+        "unitSemanticId": "quantity-unit",
+        "unitSemanticIdVersion": "1.0"
+      }
+    ],
+    "description": "中性的跨行业业务描述示例，不限定首个业务场景。",
+    "semanticRefs": [
+      {
+        "version": "1.0",
+        "semanticId": "partner"
+      }
+    ]
+  },
+  "relationTypes": [],
+  "objects": [
+    {
+      "id": "partner",
+      "key": "partner",
+      "name": "业务伙伴",
+      "parentId": "",
+      "lifecycle": [
+        "active",
+        "inactive"
+      ],
+      "identifier": "跨来源统一业务标识；格式与匹配机制继续讨论",
+      "properties": [
+        {
+          "id": "partner-name",
+          "key": "name",
+          "name": "名称",
+          "type": "string",
+          "origin": "source",
+          "required": true,
+          "description": "当前业务对象的规范称呼。"
+        },
+        {
+          "id": "partner-status",
+          "key": "status",
+          "name": "业务状态",
+          "type": "enum",
+          "origin": "platform",
+          "required": true,
+          "description": "业务使用状态，含义引用已发布语义。",
+          "enumSemanticId": "status",
+          "enumSemanticIdVersion": "1.0"
+        },
+        {
+          "id": "partner-quantity",
+          "key": "quantity",
+          "name": "业务数量",
+          "type": "number",
+          "origin": "source",
+          "required": false,
+          "description": "按规范单位表达的示例业务数量。",
+          "unitSemanticId": "quantity-unit",
+          "unitSemanticIdVersion": "1.0"
+        }
+      ],
+      "description": "中性的跨行业业务描述示例，不限定首个业务场景。",
+      "semanticRefs": [
+        {
+          "version": "1.0",
+          "semanticId": "partner"
+        }
+      ]
+    }
+  ],
+  "relations": [],
+  "actions": [
+    {
+      "id": "maintain-partner",
+      "key": "maintain_partner",
+      "goal": "经授权维护规范名称",
+      "name": "维护业务伙伴基本信息",
+      "objectId": "partner",
+      "parameters": [],
+      "providerId": "source-a",
+      "description": "只定义动作意义；此页不执行企业业务写。",
+      "confirmation": "引用企业执行授权与确认策略，不在本体确认本次执行",
+      "expectedResult": "原维护系统记录已变更且读回结果相符",
+      "failureMeaning": "原维护系统未接受业务改变",
+      "unknownMeaning": "执行结果未知，需要应用中心查询核对后再决策",
+      "maintenanceTarget": "示例 A 系统允许的维护能力",
+      "compensationMeaning": "只在原维护能力明确支持时由应用中心组织",
+      "execution": {
+        "provider": "platform-property-update",
+        "version": 1,
+        "resourceId": "application",
+        "assignments": [
+          {
+            "propertyId": "partner-status",
+            "value": "active"
+          }
+        ],
+        "preconditions": [],
+        "amount": {
+          "kind": "nonmonetary"
+        }
+      }
+    }
+  ],
+  "flows": [
+    {
+      "id": "partner-maintenance",
+      "key": "partner_maintenance",
+      "goal": "核对来源与维护信息",
+      "name": "业务伙伴信息核对流程",
+      "scope": "示例企业业务伙伴范围",
+      "steps": [
+        {
+          "id": "start",
+          "kind": "start",
+          "name": "开始",
+          "nextIds": [
+            "maintain"
+          ],
+          "actionId": "",
+          "condition": "",
+          "inputs": "",
+          "outputs": ""
+        },
+        {
+          "id": "maintain",
+          "kind": "action",
+          "name": "执行维护",
+          "nextIds": [
+            "end"
+          ],
+          "actionId": "maintain-partner",
+          "condition": "",
+          "inputs": "",
+          "outputs": ""
+        },
+        {
+          "id": "end",
+          "kind": "end",
+          "name": "结束",
+          "nextIds": [],
+          "actionId": "",
+          "condition": "",
+          "inputs": "",
+          "outputs": ""
+        }
+      ],
+      "trigger": "人员提出明确维护需求",
+      "objectId": "partner",
+      "description": "流程规范定义示例，没有启动业务任务。",
+      "endCondition": "",
+      "participants": "业务核对人员、被授权执行者",
+      "exceptionPath": ""
+    }
+  ],
+  "bindings": [
+    {
+      "id": "binding-partner-source-a",
+      "name": "业务伙伴 / 示例 A 系统绑定",
+      "mappings": [
+        {
+          "propertyId": "partner-name",
+          "sourceField": "name"
+        },
+        {
+          "propertyId": "partner-status",
+          "sourceField": "status"
+        },
+        {
+          "propertyId": "partner-quantity",
+          "sourceField": "quantity"
+        }
+      ],
+      "objectId": "partner",
+      "sourceId": "source-a",
+      "sourceKey": "id",
+      "description": "业务含义对应示例；连接与技术转换由数据中心负责。",
+      "sourceEntity": "partner",
+      "maintenanceLocation": "示例 A 系统原系统允许的业务操作；由应用中心组织"
+    },
+    {
+      "id": "binding-partner-source-b",
+      "name": "业务伙伴 / 示例 B 系统绑定",
+      "mappings": [
+        {
+          "propertyId": "partner-name",
+          "sourceField": "name"
+        },
+        {
+          "propertyId": "partner-status",
+          "sourceField": "status"
+        },
+        {
+          "propertyId": "partner-quantity",
+          "sourceField": "quantity"
+        }
+      ],
+      "objectId": "partner",
+      "sourceId": "source-b",
+      "sourceKey": "id",
+      "description": "业务含义对应示例；连接与技术转换由数据中心负责。",
+      "sourceEntity": "partner",
+      "maintenanceLocation": "示例 B 系统原系统允许的业务操作；由应用中心组织"
+    },
+    {
+      "id": "binding-partner-platform",
+      "name": "业务伙伴 / 平台内示例记录绑定",
+      "mappings": [
+        {
+          "propertyId": "partner-name",
+          "sourceField": "name"
+        },
+        {
+          "propertyId": "partner-status",
+          "sourceField": "status"
+        },
+        {
+          "propertyId": "partner-quantity",
+          "sourceField": "quantity"
+        }
+      ],
+      "objectId": "partner",
+      "sourceId": "platform",
+      "sourceKey": "id",
+      "description": "业务含义对应示例；连接与技术转换由数据中心负责。",
+      "sourceEntity": "partner",
+      "maintenanceLocation": "平台内业务记录；由应用中心组织维护"
+    }
+  ],
+  "rules": [
+    {
+      "id": "rule-partner-quantity",
+      "kind": "constraint",
+      "name": "业务伙伴数量约束",
+      "scope": "示例业务对象有效期间",
+      "objectId": "partner",
+      "priority": 1,
+      "expression": "quantity >= 0",
+      "description": "定义业务有效性，实际校验与计算由对应领域能力实施。",
+      "propertyIds": [
+        "partner-quantity"
+      ],
+      "exceptionCondition": "例外需要明确业务核对记录"
+    }
+  ],
+  "identityRules": [
+    {
+      "id": "identity-partner",
+      "keys": [
+        "partner-name"
+      ],
+      "name": "业务伙伴统一识别",
+      "objectId": "partner",
+      "description": "统一对象身份规则示例，不自动执行事实合并。",
+      "matchPolicy": "示例精确对应；真实识别规则需要逐项核对",
+      "mergeImpact": "核对来源身份与消费者引用；不合并或覆盖源系统事实",
+      "splitImpact": "核对新的统一对象引用与影响；不删除来源记录",
+      "runtime": {
+        "kind": "exact-tuple",
+        "version": 1
+      }
+    }
+  ],
+  "valueRules": [
+    {
+      "id": "value-partner-name",
+      "name": "业务伙伴名称取值",
+      "objectId": "partner",
+      "condition": "权威来源可用且存在有效值",
+      "propertyId": "partner-name",
+      "description": "仅定义采用值含义，不改变写入位置或权限。",
+      "prioritySources": [
+        "source-a",
+        "source-b",
+        "platform"
+      ],
+      "exceptionHandling": "来源失效或缺失时保留差异并等待专业核对，不静默回退",
+      "authoritativeSourceId": "source-a"
+    },
+    {
+      "id": "value-partner-status",
+      "name": "业务伙伴业务状态取值",
+      "objectId": "partner",
+      "condition": "权威来源可用且存在有效值",
+      "propertyId": "partner-status",
+      "description": "仅定义采用值含义，不改变写入位置或权限。",
+      "prioritySources": [
+        "source-a",
+        "source-b",
+        "platform"
+      ],
+      "exceptionHandling": "来源失效或缺失时保留差异并等待专业核对，不静默回退",
+      "authoritativeSourceId": "platform"
+    },
+    {
+      "id": "value-partner-quantity",
+      "name": "业务伙伴业务数量取值",
+      "objectId": "partner",
+      "condition": "权威来源可用且存在有效值",
+      "propertyId": "partner-quantity",
+      "description": "仅定义采用值含义，不改变写入位置或权限。",
+      "prioritySources": [
+        "source-a",
+        "source-b",
+        "platform"
+      ],
+      "exceptionHandling": "来源失效或缺失时保留差异并等待专业核对，不静默回退",
+      "authoritativeSourceId": "source-a"
+    }
+  ],
+  "measures": [],
+  "sources": [
+    {
+      "id": "source-a",
+      "mode": "sync",
+      "name": "示例 A 系统",
+      "status": "available",
+      "entities": [
+        {
+          "id": "partner",
+          "name": "业务伙伴示例结构",
+          "fields": [
+            "id",
+            "name",
+            "status",
+            "quantity"
+          ],
+          "records": [
+            {
+              "id": "partner-001",
+              "name": "业务伙伴示例 A",
+              "status": "active",
+              "quantity": 8,
+              "updatedAt": "2026-10-14T02:00:00.000Z"
+            }
+          ],
+          "keyField": "id"
+        },
+        {
+          "id": "work-item",
+          "name": "业务事项示例结构",
+          "fields": [
+            "id",
+            "name",
+            "status",
+            "quantity"
+          ],
+          "records": [
+            {
+              "id": "work-item-001",
+              "name": "业务事项示例 A",
+              "status": "active",
+              "quantity": 8,
+              "updatedAt": "2026-10-14T02:00:00.000Z"
+            }
+          ],
+          "keyField": "id"
+        },
+        {
+          "id": "resource",
+          "name": "业务资源示例结构",
+          "fields": [
+            "id",
+            "name",
+            "status",
+            "quantity"
+          ],
+          "records": [
+            {
+              "id": "resource-001",
+              "name": "业务资源示例 A",
+              "status": "active",
+              "quantity": 8,
+              "updatedAt": "2026-10-14T02:00:00.000Z"
+            }
+          ],
+          "keyField": "id"
+        }
+      ]
+    },
+    {
+      "id": "source-b",
+      "mode": "on-demand",
+      "name": "示例 B 系统",
+      "status": "available",
+      "entities": [
+        {
+          "id": "partner",
+          "name": "业务伙伴示例结构",
+          "fields": [
+            "id",
+            "name",
+            "status",
+            "quantity"
+          ],
+          "records": [
+            {
+              "id": "partner-001",
+              "name": "业务伙伴示例 A",
+              "status": "inactive",
+              "quantity": 11,
+              "updatedAt": "2026-10-14T03:00:00.000Z"
+            }
+          ],
+          "keyField": "id"
+        },
+        {
+          "id": "work-item",
+          "name": "业务事项示例结构",
+          "fields": [
+            "id",
+            "name",
+            "status",
+            "quantity"
+          ],
+          "records": [
+            {
+              "id": "work-item-001",
+              "name": "业务事项示例 A",
+              "status": "inactive",
+              "quantity": 11,
+              "updatedAt": "2026-10-14T03:00:00.000Z"
+            }
+          ],
+          "keyField": "id"
+        },
+        {
+          "id": "resource",
+          "name": "业务资源示例结构",
+          "fields": [
+            "id",
+            "name",
+            "status",
+            "quantity"
+          ],
+          "records": [
+            {
+              "id": "resource-001",
+              "name": "业务资源示例 A",
+              "status": "inactive",
+              "quantity": 11,
+              "updatedAt": "2026-10-14T03:00:00.000Z"
+            }
+          ],
+          "keyField": "id"
+        }
+      ]
+    },
+    {
+      "id": "platform",
+      "mode": "sync",
+      "name": "平台内示例记录",
+      "status": "available",
+      "entities": [
+        {
+          "id": "partner",
+          "name": "业务伙伴示例结构",
+          "fields": [
+            "id",
+            "name",
+            "status",
+            "quantity"
+          ],
+          "records": [
+            {
+              "id": "partner-001",
+              "name": "业务伙伴示例 A",
+              "status": "active",
+              "quantity": 9,
+              "updatedAt": "2026-10-14T02:00:00.000Z"
+            }
+          ],
+          "keyField": "id"
+        },
+        {
+          "id": "work-item",
+          "name": "业务事项示例结构",
+          "fields": [
+            "id",
+            "name",
+            "status",
+            "quantity"
+          ],
+          "records": [
+            {
+              "id": "work-item-001",
+              "name": "业务事项示例 A",
+              "status": "active",
+              "quantity": 9,
+              "updatedAt": "2026-10-14T02:00:00.000Z"
+            }
+          ],
+          "keyField": "id"
+        },
+        {
+          "id": "resource",
+          "name": "业务资源示例结构",
+          "fields": [
+            "id",
+            "name",
+            "status",
+            "quantity"
+          ],
+          "records": [
+            {
+              "id": "resource-001",
+              "name": "业务资源示例 A",
+              "status": "active",
+              "quantity": 9,
+              "updatedAt": "2026-10-14T02:00:00.000Z"
+            }
+          ],
+          "keyField": "id"
+        }
+      ]
+    },
+    {
+      "id": "file-9cf9aed86f8ddfcf4c817ca1",
+      "mode": "file",
+      "name": "文件：设备台账-真实Excel演示.xlsx",
+      "status": "available",
+      "assetRef": {
+        "sheet": "",
+        "fileId": "fbfff6cf-ea5e-4b6c-867c-823dc534e903",
+        "sha256": "27daa3d57220fa41091c37f8d68dd9e9e2f4054b612f5b573b35b70d99fa1955",
+        "taskId": "f8bb924f-96f4-4066-a80e-9a39a38e8731",
+        "provider": "local-file",
+        "adoptedAt": "2026-10-15T14:16:59.374Z",
+        "dataSetId": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad"
+      },
+      "entities": [
+        {
+          "id": "演示设备台账",
+          "name": "演示设备台账",
+          "fields": [
+            "设备编码",
+            "设备名称",
+            "设备类别",
+            "额定功率(kW)",
+            "投运日期",
+            "运行状态",
+            "所属车间编码",
+            "所属车间名称"
+          ],
+          "records": [],
+          "assetRef": {
+            "sheet": "演示设备台账",
+            "fileId": "fbfff6cf-ea5e-4b6c-867c-823dc534e903",
+            "sha256": "27daa3d57220fa41091c37f8d68dd9e9e2f4054b612f5b573b35b70d99fa1955",
+            "taskId": "f8bb924f-96f4-4066-a80e-9a39a38e8731",
+            "provider": "local-file",
+            "adoptedAt": "2026-10-15T14:16:59.374Z",
+            "dataSetId": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad"
+          },
+          "keyField": "设备编码"
+        }
+      ],
+      "updatedAt": "2026-10-15T14:16:59.374Z"
+    },
+    {
+      "id": "file-eab6c3e47f44d37ad2cd6cd2",
+      "mode": "file",
+      "name": "文件：副本应用本体-生产齐套-poc适用(公开)(1).xlsx",
+      "status": "available",
+      "assetRef": {
+        "sheet": "",
+        "fileId": "4198ee12-217c-478f-a230-555626d862fd",
+        "sha256": "88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b",
+        "taskId": "b560fedf-703f-4f5c-92ae-f9b0865fcf3d",
+        "provider": "local-file",
+        "adoptedAt": "2026-10-15T15:39:45.560Z",
+        "dataSetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61"
+      },
+      "entities": [
+        {
+          "id": "物料",
+          "name": "物料",
+          "fields": [
+            "物料编码",
+            "物料名称",
+            "物料类型",
+            "基本计量单位",
+            "制造提前期(D)",
+            "采购提前期(D)",
+            "安全库存量",
+            "最小起订/生产批量",
+            "最小包装量",
+            "关键物料",
+            "长周期物料",
+            "质量等级",
+            "替代料编号",
+            "装配报废（%）"
+          ],
+          "records": [],
+          "assetRef": {
+            "sheet": "物料",
+            "fileId": "4198ee12-217c-478f-a230-555626d862fd",
+            "sha256": "88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b",
+            "taskId": "b560fedf-703f-4f5c-92ae-f9b0865fcf3d",
+            "provider": "local-file",
+            "adoptedAt": "2026-10-15T15:39:45.560Z",
+            "dataSetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61"
+          },
+          "keyField": "物料编码"
+        },
+        {
+          "id": "产成品",
+          "name": "产成品",
+          "fields": [
+            "产品编码",
+            "产品名称",
+            "型号",
+            "计量单位",
+            "总生产周期",
+            "产品类型",
+            "所属项目编号"
+          ],
+          "records": [],
+          "assetRef": {
+            "sheet": "产成品",
+            "fileId": "4198ee12-217c-478f-a230-555626d862fd",
+            "sha256": "88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b",
+            "taskId": "b560fedf-703f-4f5c-92ae-f9b0865fcf3d",
+            "provider": "local-file",
+            "adoptedAt": "2026-10-15T15:39:45.560Z",
+            "dataSetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61"
+          },
+          "keyField": "产品编码"
+        },
+        {
+          "id": "BOM",
+          "name": "BOM",
+          "fields": [
+            "BOM 版本",
+            "父项物料编码",
+            "子项物料编码",
+            "单台用量",
+            "工艺定额",
+            "制造工时",
+            "生效日期",
+            "失效日期",
+            "工程变更通知编号"
+          ],
+          "records": [],
+          "assetRef": {
+            "sheet": "BOM",
+            "fileId": "4198ee12-217c-478f-a230-555626d862fd",
+            "sha256": "88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b",
+            "taskId": "b560fedf-703f-4f5c-92ae-f9b0865fcf3d",
+            "provider": "local-file",
+            "adoptedAt": "2026-10-15T15:39:45.560Z",
+            "dataSetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61"
+          },
+          "keyField": "BOM 版本"
+        },
+        {
+          "id": "设备信息",
+          "name": "设备信息",
+          "fields": [
+            "设备编码",
+            "设备名称",
+            "启用状态"
+          ],
+          "records": [],
+          "assetRef": {
+            "sheet": "设备信息",
+            "fileId": "4198ee12-217c-478f-a230-555626d862fd",
+            "sha256": "88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b",
+            "taskId": "b560fedf-703f-4f5c-92ae-f9b0865fcf3d",
+            "provider": "local-file",
+            "adoptedAt": "2026-10-15T15:39:45.560Z",
+            "dataSetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61"
+          },
+          "keyField": "设备编码"
+        },
+        {
+          "id": "仓库",
+          "name": "仓库",
+          "fields": [
+            "仓库编码",
+            "1",
+            "启用状态",
+            "是否允许负库存",
+            "是否启用货位管理"
+          ],
+          "records": [],
+          "assetRef": {
+            "sheet": "仓库",
+            "fileId": "4198ee12-217c-478f-a230-555626d862fd",
+            "sha256": "88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b",
+            "taskId": "b560fedf-703f-4f5c-92ae-f9b0865fcf3d",
+            "provider": "local-file",
+            "adoptedAt": "2026-10-15T15:39:45.560Z",
+            "dataSetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61"
+          },
+          "keyField": "仓库编码"
+        },
+        {
+          "id": "货位",
+          "name": "货位",
+          "fields": [
+            "库位编码",
+            "仓位描述",
+            "所属仓库编码",
+            "货位类型",
+            "启用状态"
+          ],
+          "records": [],
+          "assetRef": {
+            "sheet": "货位",
+            "fileId": "4198ee12-217c-478f-a230-555626d862fd",
+            "sha256": "88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b",
+            "taskId": "b560fedf-703f-4f5c-92ae-f9b0865fcf3d",
+            "provider": "local-file",
+            "adoptedAt": "2026-10-15T15:39:45.560Z",
+            "dataSetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61"
+          },
+          "keyField": "库位编码"
+        },
+        {
+          "id": "工艺路线主体",
+          "name": "工艺路线主体",
+          "fields": [
+            "路线编码",
+            "路线描述"
+          ],
+          "records": [],
+          "assetRef": {
+            "sheet": "工艺路线主体",
+            "fileId": "4198ee12-217c-478f-a230-555626d862fd",
+            "sha256": "88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b",
+            "taskId": "b560fedf-703f-4f5c-92ae-f9b0865fcf3d",
+            "provider": "local-file",
+            "adoptedAt": "2026-10-15T15:39:45.560Z",
+            "dataSetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61"
+          },
+          "keyField": "路线编码"
+        },
+        {
+          "id": "工艺路线明细",
+          "name": "工艺路线明细",
+          "fields": [
+            "路线编码",
+            "工序编码",
+            "工序名称",
+            "下道工序编码",
+            "序号",
+            "工作中心/产线",
+            "单件标准工时(M)",
+            "是否瓶颈工序",
+            "单件标准工时(H)"
+          ],
+          "records": [],
+          "assetRef": {
+            "sheet": "工艺路线明细",
+            "fileId": "4198ee12-217c-478f-a230-555626d862fd",
+            "sha256": "88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b",
+            "taskId": "b560fedf-703f-4f5c-92ae-f9b0865fcf3d",
+            "provider": "local-file",
+            "adoptedAt": "2026-10-15T15:39:45.560Z",
+            "dataSetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61"
+          },
+          "keyField": "路线编码"
+        },
+        {
+          "id": "供应商",
+          "name": "供应商",
+          "fields": [
+            "供应商编码",
+            "供应商名称",
+            "等级",
+            "交付准时率(%)",
+            "是否战略供应商"
+          ],
+          "records": [],
+          "assetRef": {
+            "sheet": "供应商",
+            "fileId": "4198ee12-217c-478f-a230-555626d862fd",
+            "sha256": "88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b",
+            "taskId": "b560fedf-703f-4f5c-92ae-f9b0865fcf3d",
+            "provider": "local-file",
+            "adoptedAt": "2026-10-15T15:39:45.560Z",
+            "dataSetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61"
+          },
+          "keyField": "供应商编码"
+        },
+        {
+          "id": "MPS主体",
+          "name": "MPS主体",
+          "fields": [
+            "MPS主计划标识",
+            "计划版本号",
+            "计划周期开始日期",
+            "计划周期结束日期",
+            "计划状态：",
+            "冻结期(D)",
+            "计划创建人",
+            "计划创建时间",
+            "项目编号"
+          ],
+          "records": [],
+          "assetRef": {
+            "sheet": "MPS主体",
+            "fileId": "4198ee12-217c-478f-a230-555626d862fd",
+            "sha256": "88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b",
+            "taskId": "b560fedf-703f-4f5c-92ae-f9b0865fcf3d",
+            "provider": "local-file",
+            "adoptedAt": "2026-10-15T15:39:45.560Z",
+            "dataSetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61"
+          },
+          "keyField": "MPS主计划标识"
+        },
+        {
+          "id": "MPS计划明细行",
+          "name": "MPS计划明细行",
+          "fields": [
+            "MPS计划明细标识",
+            "MPS主计划标识",
+            "产品编码",
+            "计划生产数量",
+            "交付日期",
+            "计划开工日期",
+            "优先级",
+            "是否齐套",
+            "最早短缺的日期"
+          ],
+          "records": [],
+          "assetRef": {
+            "sheet": "MPS计划明细行",
+            "fileId": "4198ee12-217c-478f-a230-555626d862fd",
+            "sha256": "88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b",
+            "taskId": "b560fedf-703f-4f5c-92ae-f9b0865fcf3d",
+            "provider": "local-file",
+            "adoptedAt": "2026-10-15T15:39:45.560Z",
+            "dataSetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61"
+          },
+          "keyField": "MPS计划明细标识"
+        },
+        {
+          "id": "计划变更单",
+          "name": "计划变更单",
+          "fields": [
+            "生产订单号",
+            "MPS计划明细标识",
+            "变更方式",
+            "变更前的数量",
+            "变更后的数量",
+            "变更前日期",
+            "变更后日期",
+            "变更后生效日期",
+            "计划变更人",
+            "计划变更时间",
+            "计划调整的原因说明"
+          ],
+          "records": [],
+          "assetRef": {
+            "sheet": "计划变更单",
+            "fileId": "4198ee12-217c-478f-a230-555626d862fd",
+            "sha256": "88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b",
+            "taskId": "b560fedf-703f-4f5c-92ae-f9b0865fcf3d",
+            "provider": "local-file",
+            "adoptedAt": "2026-10-15T15:39:45.560Z",
+            "dataSetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61"
+          },
+          "keyField": "生产订单号"
+        },
+        {
+          "id": "生产工单",
+          "name": "生产工单",
+          "fields": [
+            "生产订单标识",
+            "MPS主计划标识",
+            "路线编码",
+            "产品编码",
+            "订单数量",
+            "订单状态",
+            "计划开工日期",
+            "计划完工日期",
+            "MPS计划明细标识"
+          ],
+          "records": [],
+          "assetRef": {
+            "sheet": "生产工单",
+            "fileId": "4198ee12-217c-478f-a230-555626d862fd",
+            "sha256": "88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b",
+            "taskId": "b560fedf-703f-4f5c-92ae-f9b0865fcf3d",
+            "provider": "local-file",
+            "adoptedAt": "2026-10-15T15:39:45.560Z",
+            "dataSetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61"
+          },
+          "keyField": "生产订单标识"
+        },
+        {
+          "id": "生产任务单",
+          "name": "生产任务单",
+          "fields": [
+            "生产任务标识",
+            "生产工单标识",
+            "关联路线工序编码",
+            "计划开工时间",
+            "计划完工时间",
+            "最晚物料就绪时间",
+            "工单状态"
+          ],
+          "records": [],
+          "assetRef": {
+            "sheet": "生产任务单",
+            "fileId": "4198ee12-217c-478f-a230-555626d862fd",
+            "sha256": "88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b",
+            "taskId": "b560fedf-703f-4f5c-92ae-f9b0865fcf3d",
+            "provider": "local-file",
+            "adoptedAt": "2026-10-15T15:39:45.560Z",
+            "dataSetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61"
+          },
+          "keyField": "生产任务标识"
+        },
+        {
+          "id": "生产任务明细",
+          "name": "生产任务明细",
+          "fields": [
+            "任务明细标识",
+            "生产任务标识",
+            "子物料编码",
+            "计划用量",
+            "要求到位日期",
+            "已预留数量",
+            "已领用数量"
+          ],
+          "records": [],
+          "assetRef": {
+            "sheet": "生产任务明细",
+            "fileId": "4198ee12-217c-478f-a230-555626d862fd",
+            "sha256": "88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b",
+            "taskId": "b560fedf-703f-4f5c-92ae-f9b0865fcf3d",
+            "provider": "local-file",
+            "adoptedAt": "2026-10-15T15:39:45.560Z",
+            "dataSetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61"
+          },
+          "keyField": "任务明细标识"
+        },
+        {
+          "id": "采购订单主体",
+          "name": "采购订单主体",
+          "fields": [
+            "采购订单标识",
+            "供应商编码",
+            "采购状态",
+            "下单日期",
+            "承诺到货日期"
+          ],
+          "records": [],
+          "assetRef": {
+            "sheet": "采购订单主体",
+            "fileId": "4198ee12-217c-478f-a230-555626d862fd",
+            "sha256": "88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b",
+            "taskId": "b560fedf-703f-4f5c-92ae-f9b0865fcf3d",
+            "provider": "local-file",
+            "adoptedAt": "2026-10-15T15:39:45.560Z",
+            "dataSetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61"
+          },
+          "keyField": "采购订单标识"
+        },
+        {
+          "id": "采购订单明细",
+          "name": "采购订单明细",
+          "fields": [
+            "采购明细标识",
+            "采购订单标识",
+            "物料编码",
+            "订购数量",
+            "已收数量",
+            "未交数量",
+            "承诺到货日期",
+            "预计到货日期",
+            "延误风险标记"
+          ],
+          "records": [],
+          "assetRef": {
+            "sheet": "采购订单明细",
+            "fileId": "4198ee12-217c-478f-a230-555626d862fd",
+            "sha256": "88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b",
+            "taskId": "b560fedf-703f-4f5c-92ae-f9b0865fcf3d",
+            "provider": "local-file",
+            "adoptedAt": "2026-10-15T15:39:45.560Z",
+            "dataSetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61"
+          },
+          "keyField": "采购明细标识"
+        },
+        {
+          "id": "到货单主体",
+          "name": "到货单主体",
+          "fields": [
+            "到货单标识",
+            "到货单日期",
+            "供应商编号",
+            "采购单编号",
+            "送货单号",
+            "到货状态",
+            "备注"
+          ],
+          "records": [],
+          "assetRef": {
+            "sheet": "到货单主体",
+            "fileId": "4198ee12-217c-478f-a230-555626d862fd",
+            "sha256": "88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b",
+            "taskId": "b560fedf-703f-4f5c-92ae-f9b0865fcf3d",
+            "provider": "local-file",
+            "adoptedAt": "2026-10-15T15:39:45.560Z",
+            "dataSetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61"
+          },
+          "keyField": "到货单标识"
+        },
+        {
+          "id": "到货单明细",
+          "name": "到货单明细",
+          "fields": [
+            "到货明细 标识",
+            "到货单标识",
+            "采购单行号",
+            "物料编码",
+            "物料名称",
+            "采购订单数量",
+            "本次到货数量",
+            "已送检数量",
+            "已合格数量",
+            "不合格数量",
+            "采购订单"
+          ],
+          "records": [],
+          "assetRef": {
+            "sheet": "到货单明细",
+            "fileId": "4198ee12-217c-478f-a230-555626d862fd",
+            "sha256": "88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b",
+            "taskId": "b560fedf-703f-4f5c-92ae-f9b0865fcf3d",
+            "provider": "local-file",
+            "adoptedAt": "2026-10-15T15:39:45.560Z",
+            "dataSetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61"
+          },
+          "keyField": "到货明细 标识"
+        },
+        {
+          "id": "入库单主体",
+          "name": "入库单主体",
+          "fields": [
+            "入库单标识",
+            "入库日期",
+            "供应商编号",
+            "采购单编号",
+            "仓库编号",
+            "入库状态",
+            "备注"
+          ],
+          "records": [],
+          "assetRef": {
+            "sheet": "入库单主体",
+            "fileId": "4198ee12-217c-478f-a230-555626d862fd",
+            "sha256": "88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b",
+            "taskId": "b560fedf-703f-4f5c-92ae-f9b0865fcf3d",
+            "provider": "local-file",
+            "adoptedAt": "2026-10-15T15:39:45.560Z",
+            "dataSetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61"
+          },
+          "keyField": "入库单标识"
+        },
+        {
+          "id": "入库单明细",
+          "name": "入库单明细",
+          "fields": [
+            "入库明细标识",
+            "入库单标识",
+            "采购单行号",
+            "物料编码",
+            "物料名称",
+            "采购订单数量",
+            "本次入库数量",
+            "待入库剩余数量",
+            "库位",
+            "采购订单"
+          ],
+          "records": [],
+          "assetRef": {
+            "sheet": "入库单明细",
+            "fileId": "4198ee12-217c-478f-a230-555626d862fd",
+            "sha256": "88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b",
+            "taskId": "b560fedf-703f-4f5c-92ae-f9b0865fcf3d",
+            "provider": "local-file",
+            "adoptedAt": "2026-10-15T15:39:45.560Z",
+            "dataSetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61"
+          },
+          "keyField": "入库明细标识"
+        },
+        {
+          "id": "库存情况",
+          "name": "库存情况",
+          "fields": [
+            "库存记录标识",
+            "物料编码",
+            "仓库编码",
+            "库存总数量",
+            "冻结量",
+            "已分配量",
+            "在途量",
+            "可用库存",
+            "批次号",
+            "批次状态",
+            "库存时间点",
+            "最后同步时间"
+          ],
+          "records": [],
+          "assetRef": {
+            "sheet": "库存情况",
+            "fileId": "4198ee12-217c-478f-a230-555626d862fd",
+            "sha256": "88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b",
+            "taskId": "b560fedf-703f-4f5c-92ae-f9b0865fcf3d",
+            "provider": "local-file",
+            "adoptedAt": "2026-10-15T15:39:45.560Z",
+            "dataSetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61"
+          },
+          "keyField": "库存记录标识"
+        },
+        {
+          "id": "发运详情",
+          "name": "发运详情",
+          "fields": [
+            "发运单标识",
+            "采购明细标识",
+            "供应商编码",
+            "物料编码",
+            "已发运数量",
+            "发货日期",
+            "预计到达日期"
+          ],
+          "records": [],
+          "assetRef": {
+            "sheet": "发运详情",
+            "fileId": "4198ee12-217c-478f-a230-555626d862fd",
+            "sha256": "88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b",
+            "taskId": "b560fedf-703f-4f5c-92ae-f9b0865fcf3d",
+            "provider": "local-file",
+            "adoptedAt": "2026-10-15T15:39:45.560Z",
+            "dataSetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61"
+          },
+          "keyField": "发运单标识"
+        },
+        {
+          "id": "MRP运行结果",
+          "name": "MRP运行结果",
+          "fields": [
+            "MRP运行标识",
+            "MPS计划明细标识",
+            "生产工单标识",
+            "物料编码",
+            "需求日期",
+            "需求数量",
+            "可用库存数量",
+            "在途数量",
+            "净需求数量",
+            "建议供应日期",
+            "供应方式"
+          ],
+          "records": [],
+          "assetRef": {
+            "sheet": "MRP运行结果",
+            "fileId": "4198ee12-217c-478f-a230-555626d862fd",
+            "sha256": "88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b",
+            "taskId": "b560fedf-703f-4f5c-92ae-f9b0865fcf3d",
+            "provider": "local-file",
+            "adoptedAt": "2026-10-15T15:39:45.560Z",
+            "dataSetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61"
+          },
+          "keyField": "MRP运行标识"
+        }
+      ],
+      "updatedAt": "2026-10-15T15:39:45.560Z"
+    }
+  ],
+  "semantics": {
+    "items": [
+      {
+        "id": "partner",
+        "draft": null,
+        "review": null,
+        "versions": [
+          {
+            "version": "1.0",
+            "snapshot": {
+              "key": "business_partner",
+              "kind": "concept",
+              "name": "业务伙伴",
+              "scope": "示例企业的业务协作领域",
+              "source": {
+                "title": "示范术语说明",
+                "excerpt": "业务伙伴用于描述存在业务往来的组织或个人，各系统可使用不同名称。",
+                "version": "v1",
+                "location": "第 2 节 · 业务参与者",
+                "available": true
+              },
+              "examples": "正例：示例合作组织 A。反例：尚未建立业务往来的匿名访问者。",
+              "mappings": [
+                {
+                  "id": "map-a",
+                  "note": "业务含义一致；来源结构由数据中心获取。",
+                  "status": "confirmed",
+                  "available": true,
+                  "targetRef": "业务伙伴",
+                  "sourceName": "示例 A 系统",
+                  "sourceTerm": "合作方",
+                  "sourceType": "system",
+                  "sourceVersion": "v1",
+                  "targetVersion": "1.0"
+                },
+                {
+                  "id": "map-concept",
+                  "note": "ONTO-02 示例概念引用，尚未制作该模块。",
+                  "status": "confirmed",
+                  "available": true,
+                  "targetRef": "业务伙伴",
+                  "sourceName": "示例对象目录",
+                  "sourceTerm": "业务参与对象",
+                  "sourceType": "ontology",
+                  "sourceVersion": "v1",
+                  "targetVersion": "1.0"
+                },
+                {
+                  "id": "map-knowledge",
+                  "note": "引用 AI 知识库资料的示例片段，原文与规范定义分别保留。",
+                  "status": "confirmed",
+                  "available": true,
+                  "targetRef": "业务伙伴",
+                  "sourceName": "示范术语说明",
+                  "sourceTerm": "业务往来主体",
+                  "sourceType": "knowledge",
+                  "sourceVersion": "v1",
+                  "targetVersion": "1.0"
+                }
+              ],
+              "settings": {},
+              "synonyms": [
+                "合作方",
+                "往来单位"
+              ],
+              "changeNote": "建立统一业务含义。",
+              "definition": "与企业存在明确业务往来的组织或个人，是客户、供应方等角色共同引用的业务概念。",
+              "description": "描述业务含义，不等同于某个系统中的单一记录。"
+            },
+            "publishedAt": "2026-10-12T02:00:00.000Z"
+          }
+        ],
+        "deprecated": false
+      },
+      {
+        "id": "status",
+        "draft": null,
+        "review": null,
+        "versions": [
+          {
+            "version": "1.0",
+            "snapshot": {
+              "key": "business_status",
+              "kind": "enum",
+              "name": "业务状态",
+              "scope": "示例企业的业务协作领域",
+              "source": {
+                "title": "示范术语说明",
+                "excerpt": "业务伙伴用于描述存在业务往来的组织或个人，各系统可使用不同名称。",
+                "version": "v1",
+                "location": "第 2 节 · 业务参与者",
+                "available": true
+              },
+              "examples": "正例：示例合作组织 A。反例：尚未建立业务往来的匿名访问者。",
+              "mappings": [],
+              "settings": {
+                "values": [
+                  {
+                    "label": "有效",
+                    "value": "active",
+                    "description": "纳入当前业务使用范围。"
+                  },
+                  {
+                    "label": "停用",
+                    "value": "inactive",
+                    "description": "保留历史含义，停止新增使用。"
+                  }
+                ]
+              },
+              "synonyms": [
+                "启用状态"
+              ],
+              "changeNote": "建立统一业务含义。",
+              "definition": "表明业务对象在当前业务范围内是否处于有效使用状态。",
+              "description": "描述业务含义，不等同于某个系统中的单一记录。"
+            },
+            "publishedAt": "2026-10-12T02:00:00.000Z"
+          }
+        ],
+        "deprecated": false
+      },
+      {
+        "id": "quantity-unit",
+        "draft": null,
+        "review": null,
+        "versions": [
+          {
+            "version": "1.0",
+            "snapshot": {
+              "key": "quantity_unit",
+              "kind": "unit",
+              "name": "数量单位：件",
+              "scope": "示例企业的业务协作领域",
+              "source": {
+                "title": "示范术语说明",
+                "excerpt": "业务伙伴用于描述存在业务往来的组织或个人，各系统可使用不同名称。",
+                "version": "v1",
+                "location": "第 2 节 · 业务参与者",
+                "available": true
+              },
+              "examples": "正例：示例合作组织 A。反例：尚未建立业务往来的匿名访问者。",
+              "mappings": [],
+              "settings": {
+                "symbol": "件",
+                "meaning": "一个可独立识别的业务单元。",
+                "attributes": "示例数量属性",
+                "referenceUnit": "单元"
+              },
+              "synonyms": [
+                "件数"
+              ],
+              "changeNote": "建立统一业务含义。",
+              "definition": "按独立业务单元计量数量的规范单位。",
+              "description": "描述业务含义，不等同于某个系统中的单一记录。"
+            },
+            "publishedAt": "2026-10-12T02:00:00.000Z"
+          }
+        ],
+        "deprecated": false
+      },
+      {
+        "id": "natural-month",
+        "draft": null,
+        "review": null,
+        "versions": [
+          {
+            "version": "1.0",
+            "snapshot": {
+              "key": "calendar_month",
+              "kind": "time",
+              "name": "自然月",
+              "scope": "示例企业的业务协作领域",
+              "source": {
+                "title": "示范术语说明",
+                "excerpt": "业务伙伴用于描述存在业务往来的组织或个人，各系统可使用不同名称。",
+                "version": "v1",
+                "location": "第 2 节 · 业务参与者",
+                "available": true
+              },
+              "examples": "正例：示例合作组织 A。反例：尚未建立业务往来的匿名访问者。",
+              "mappings": [],
+              "settings": {
+                "end": "2026-10-31",
+                "start": "2026-10-01",
+                "period": "month",
+                "timezone": "Asia/Shanghai"
+              },
+              "synonyms": [
+                "月度周期"
+              ],
+              "changeNote": "建立统一业务含义。",
+              "definition": "以指定时区的日历月为统计周期，起始日期包含，结束日期按当日结束计入。",
+              "description": "描述业务含义，不等同于某个系统中的单一记录。"
+            },
+            "publishedAt": "2026-10-12T02:00:00.000Z"
+          }
+        ],
+        "deprecated": false
+      },
+      {
+        "id": "active-count",
+        "draft": {
+          "key": "active_object_count",
+          "kind": "metric",
+          "name": "有效业务对象数",
+          "scope": "示例企业的业务协作领域",
+          "source": {
+            "title": "示范术语说明",
+            "excerpt": "业务伙伴用于描述存在业务往来的组织或个人，各系统可使用不同名称。",
+            "version": "v1",
+            "location": "第 2 节 · 业务参与者",
+            "available": true
+          },
+          "examples": "正例：示例合作组织 A。反例：尚未建立业务往来的匿名访问者。",
+          "mappings": [],
+          "settings": {
+            "unit": "件",
+            "grain": "按业务领域 / 自然月",
+            "exclude": "停用对象和重复来源记录",
+            "formula": "COUNT DISTINCT（统一对象标识）",
+            "include": "业务状态为有效的对象",
+            "timeScope": "自然月，Asia/Shanghai",
+            "inputConcept": "业务伙伴 / 业务状态"
+          },
+          "synonyms": [
+            "有效对象数量"
+          ],
+          "changeNote": "补充指标排除范围，等待口径核对。",
+          "definition": "在明确范围与时间口径内，按统一对象标识去重后处于有效状态的对象数量。",
+          "description": "示例修订：补充重复来源记录的排除说明。"
+        },
+        "review": null,
+        "versions": [
+          {
+            "version": "1.0",
+            "snapshot": {
+              "key": "active_object_count",
+              "kind": "metric",
+              "name": "有效业务对象数",
+              "scope": "示例企业的业务协作领域",
+              "source": {
+                "title": "示范术语说明",
+                "excerpt": "业务伙伴用于描述存在业务往来的组织或个人，各系统可使用不同名称。",
+                "version": "v1",
+                "location": "第 2 节 · 业务参与者",
+                "available": true
+              },
+              "examples": "正例：示例合作组织 A。反例：尚未建立业务往来的匿名访问者。",
+              "mappings": [],
+              "settings": {
+                "unit": "件",
+                "grain": "按业务领域 / 自然月",
+                "exclude": "停用对象和重复来源记录",
+                "formula": "COUNT DISTINCT（统一对象标识）",
+                "include": "业务状态为有效的对象",
+                "timeScope": "自然月，Asia/Shanghai",
+                "inputConcept": "业务伙伴 / 业务状态"
+              },
+              "synonyms": [
+                "有效对象数量"
+              ],
+              "changeNote": "建立统一业务含义。",
+              "definition": "在明确范围与时间口径内，按统一对象标识去重后处于有效状态的对象数量。",
+              "description": "描述业务含义，不等同于某个系统中的单一记录。"
+            },
+            "publishedAt": "2026-10-12T02:00:00.000Z"
+          }
+        ],
+        "deprecated": false
+      },
+      {
+        "id": "entity-key",
+        "draft": null,
+        "review": null,
+        "versions": [
+          {
+            "version": "1.0",
+            "snapshot": {
+              "key": "unified_object_key",
+              "kind": "term",
+              "name": "统一对象标识",
+              "scope": "示例企业的业务协作领域",
+              "source": {
+                "title": "示范术语说明",
+                "excerpt": "业务伙伴用于描述存在业务往来的组织或个人，各系统可使用不同名称。",
+                "version": "v1",
+                "location": "第 2 节 · 业务参与者",
+                "available": true
+              },
+              "examples": "正例：示例合作组织 A。反例：尚未建立业务往来的匿名访问者。",
+              "mappings": [],
+              "settings": {},
+              "synonyms": [
+                "统一业务身份"
+              ],
+              "changeNote": "建立统一业务含义。",
+              "definition": "跨来源引用同一真实业务对象的业务标识。",
+              "description": "格式、唯一性与识别机制仍待进一步讨论。"
+            },
+            "publishedAt": "2026-10-12T02:00:00.000Z"
+          }
+        ],
+        "deprecated": false
+      },
+      {
+        "id": "candidate",
+        "draft": {
+          "key": "partner_candidate",
+          "kind": "concept",
+          "name": "合作方（候选）",
+          "scope": "示例企业的业务协作领域",
+          "source": {
+            "title": "示范术语说明",
+            "excerpt": "业务伙伴用于描述存在业务往来的组织或个人，各系统可使用不同名称。",
+            "version": "v1",
+            "location": "第 2 节 · 业务参与者",
+            "available": true
+          },
+          "examples": "正例：示例合作组织 A。反例：尚未建立业务往来的匿名访问者。",
+          "mappings": [
+            {
+              "id": "map-b",
+              "note": "含义可能仅覆盖组织，与当前定义存在范围差异。",
+              "status": "pending",
+              "available": true,
+              "targetRef": "业务伙伴",
+              "sourceName": "示例 B 系统",
+              "sourceTerm": "伙伴",
+              "sourceType": "system",
+              "sourceVersion": "v2",
+              "targetVersion": "1.0"
+            }
+          ],
+          "settings": {},
+          "synonyms": [
+            "合作方",
+            "往来单位"
+          ],
+          "changeNote": "来自示例 B 系统的业务词汇，需要核对范围。",
+          "definition": "示例候选定义，待澄清是否只包含组织。",
+          "description": "描述业务含义，不等同于某个系统中的单一记录。"
+        },
+        "review": null,
+        "versions": [],
+        "deprecated": false
+      },
+      {
+        "id": "semantic-production-order-status",
+        "draft": {
+          "id": "semantic-production-order-status",
+          "key": "production_order_status",
+          "kind": "enum",
+          "name": "生产工单订单状态",
+          "scope": "生产齐套POC范围内的生产工单",
+          "settings": {
+            "values": [
+              {
+                "label": "下达",
+                "value": "下达",
+                "description": "源表出现的取值，工单已下达执行。"
+              },
+              {
+                "label": "部分交货",
+                "value": "部分交货",
+                "description": "源表出现的取值，工单已部分交货。"
+              }
+            ]
+          },
+          "changeNote": "依据“生产工单”工作表“订单状态”列可见取值新建枚举草稿，待业务补充完整取值后发布。",
+          "definition": "描述生产工单在计划与执行过程中的状态取值，源表当前可见取值为“下达”与“部分交货”。"
+        },
+        "versions": [],
+        "deprecated": false
+      },
+      {
+        "id": "semantic-inventory-batch-status",
+        "draft": {
+          "id": "semantic-inventory-batch-status",
+          "key": "inventory_batch_status",
+          "kind": "enum",
+          "name": "库存批次状态",
+          "scope": "生产齐套POC范围内的库存批次",
+          "settings": {
+            "values": [
+              {
+                "label": "合格",
+                "value": "合格",
+                "description": "源表出现的取值，批次判定合格。"
+              },
+              {
+                "label": "废品",
+                "value": "废品",
+                "description": "源表出现的取值，批次判定为废品。"
+              }
+            ]
+          },
+          "changeNote": "依据“库存情况”工作表“批次状态”列可见取值新建枚举草稿，待业务补充待检、让步接收等取值后发布。",
+          "definition": "描述库存批次在质量状态上的取值，源表当前可见取值为“合格”与“废品”。"
+        },
+        "versions": [],
+        "deprecated": false
+      },
+      {
+        "id": "semantic-material-type",
+        "draft": {
+          "id": "semantic-material-type",
+          "key": "material_type",
+          "kind": "enum",
+          "name": "物料类型",
+          "scope": "生产齐套POC范围内的物料主数据",
+          "settings": {
+            "values": [
+              {
+                "label": "产成品",
+                "value": "产成品",
+                "description": "源表出现的取值，作为对外交付的产品。"
+              },
+              {
+                "label": "半成品",
+                "value": "半成品",
+                "description": "源表出现的取值，作为产品结构中的自制半成品。"
+              }
+            ]
+          },
+          "changeNote": "依据“物料”工作表“物料类型”列可见取值新建枚举草稿；列剖面显示该列共3个不同取值，第三个取值未出现在提供的预览行中，待业务补充并核对后发布。",
+          "definition": "描述物料在计划与生产中的分类。源表“物料”工作表“物料类型”列在提供预览中可见“产成品”与“半成品”两个取值。"
+        },
+        "versions": [],
+        "deprecated": false
+      }
+    ],
+    "schemaVersion": 1
+  },
+  "references": []
+}

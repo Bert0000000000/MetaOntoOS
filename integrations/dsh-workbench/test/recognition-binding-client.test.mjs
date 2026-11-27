@@ -25,7 +25,7 @@ function activate(t,{denial=403,transport}={}){
  globalThis.window=target;globalThis.document={createElement:()=>({dataset:{},remove(){}}),head:{appendChild(){}}};
  globalThis.fetch=async(url,options)=>{if(transport){if(url==='/metaontoos-platform/recognition-session')requests.push({url,options});return transport(url,options,old.fetch);}requests.push({url,options});return new Response(JSON.stringify(ready?{bound:true}:{code:denial===401?'BINDING_EXPIRED':'BINDING_FORBIDDEN'}),{status:ready?200:denial});};
  const react={...React,useEffect:fn=>effects.push(fn),useSyncExternalStore:(_subscribe,snapshot)=>snapshot(),useRef:()=>({current:null}),useState:initial=>[initial===null?{authMode:'account'}:initial,()=>{}]};
- const noop=()=>{},auth={platformIdentityKey:value=>value?.id??'signed-out',createIdentityFetch:()=>globalThis.fetch};
+ const noop=()=>{},auth={platformIdentityKey:value=>value?.id??'signed-out',platformBindingIdentityKey:(value,generation)=>value?`${value.id}@${generation}:${value.expiresAt??''}`:undefined,createIdentityFetch:()=>globalThis.fetch};
  const load=path=>{const compiled=ts.transpileModule(readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.React,esModuleInterop:true}}).outputText;const module={exports:{}};
   const dependencies=name=>{
    if(name==='react')return react;

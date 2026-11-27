@@ -4,6 +4,7 @@ import type {OntologyModel} from '../../../../../contracts/ontology.ts';
 import {formalObjectReleases} from '../../../../../services/object-publication.ts';
 import {useWorkbenchUI} from '../../../../../ui/WorkbenchUI.tsx';
 import {ModelVersionDirectory,ownModelDirectory} from '../../ModelVersionDirectory';
+import {ModelVersionCompare} from '../../ModelVersionCompare';
 import type {ModelWorkspaceSession} from '../../workspace-state.ts';
 import {LegacyReleaseArchive} from '../workbench-dialogs.tsx';
 import type {ModelDirectory,ModelCheck} from '../../../../../contracts/ontology-kernel.ts';
@@ -51,6 +52,9 @@ export function ReleasesPage({session,model,directory,directoryBusy,directoryErr
    {onOpenArchive&&<p className="moo-object-muted">旧建模只读归档：<Button type="button" onClick={onOpenArchive}>打开旧建模归档</Button>（旧数据只读保留，不再作为本体权威）。</p>}
   </section>
   <ModelVersionDirectory directory={ownDirectory} busy={directoryBusy} error={directoryError} onOpen={onOpenDirectory} onPage={onPageDirectory} onRefresh={onRefreshDirectory} disabled={busy} heading="本体的版本记录" showModelId={false}/>
+  {/* A8: historical versions stay comparable without opening/editing them. Both sides are read
+      from the kernel; the panel only computes and renders the difference. */}
+  <ModelVersionCompare modelId={modelId} items={ownDirectory?.items??[]} directoryBusy={directoryBusy} directoryError={directoryError} disabled={busy} loadVersion={key=>session.readVersion(key)}/>
   <section className="moo-modeling-panel moo-release-archive" aria-label="对象级正式版本只读归档">
    <div className="moo-object-section-heading"><div><h3>对象级正式版本 · 只读归档</h3><p>旧对象级 release 不迁入内核，也不在此提供发布或恢复。</p></div></div>
    <LegacyReleaseArchive releases={releases.map(release=>({version:release.version,objectName:release.objectName,scope:release.scope,note:release.note,publishedAt:release.publishedAt,deleted:release.deleted}))}/>

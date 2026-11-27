@@ -8,6 +8,11 @@ const fail=(message='图表请求无效。',code='INVALID_CHART')=>Object.assign
 const pathFail=(message='图谱路径请求无效。',code='INVALID_PATH')=>Object.assign(new Error(message),{code});
 const instanceFail=(message='对象数据查询无效。',code='INVALID_OBJECT_DATA')=>Object.assign(new Error(message),{code});
 const objectReadCodes=['PERSONAL_RUNTIME_UNAVAILABLE','PERSONAL_ACCOUNT_UNAUTHORIZED','PERSONAL_ACCOUNT_FORBIDDEN'];
+/** A runtime outage is not a business-permission denial; keep the two messages distinguishable to the agent. */
+const readDenied=error=>['MODEL_READ_DENIED','PERSONAL_ACCOUNT_UNAUTHORIZED','PERSONAL_ACCOUNT_FORBIDDEN','FORBIDDEN'].includes(error?.code)||[401,403].includes(error?.status);
+const readDeniedMessage='当前账号无法读取内核已发布的 active 本体模型，请核对登录、业务权限与 active 版本。';
+const readUnavailableMessage='本体或数据服务暂时不可用，请稍后重试。';
+const noActiveModelMessage='内核没有 active 已发布本体模型，请先发布模型。';
 const semanticSafeCodes=new Set([...objectReadCodes,'SEMANTIC_REVISION_CHANGED','MODEL_NOT_FOUND','SEMANTIC_UNCONFIGURED']);
 /** Stable failure categories for the data center semantic object contract; backend messages never leak. */
 async function semanticRejection(response,signal){
@@ -23,11 +28,23 @@ function semanticPage(value){
  if(!model||typeof model!=='object'||!modelIdPattern.test(String(model.modelId??''))||!/^[A-Za-z0-9_.-]{1,128}$/.test(String(model.version??''))||!digestPattern.test(String(model.digest??'')))return null;
  if(!pagination||typeof pagination!=='object'||!Number.isSafeInteger(pagination.total)||pagination.total<0||pagination.total>10000000||!Number.isSafeInteger(pagination.page)||pagination.page<1||!Number.isSafeInteger(pagination.pageSize)||pagination.pageSize<1||pagination.pageSize>50)return null;
  if(typeof value.dataRevision!=='string'||typeof value.authorizationRevision!=='string')return null;
- return {model:{modelId:String(model.modelId),version:String(model.version),digest:String(model.digest)},total:pagination.total,page:pagination.page,pageSize:pagination.pageSize,totalPages:Number.isSafeInteger(pagination.totalPages)?pagination.totalPages:null,dataRevision:value.dataRevision,authorizationRevision:value.authorizationRevision};
+ const items=value.items.slice(0,5).map(item=>{
+  if(!item||typeof item!=='object'||Array.isArray(item)||typeof item.objectId!=='string'||!item.objectId||typeof item.typeId!=='string'||!item.typeId||!Number.isSafeInteger(item.revision)||!item.values||typeof item.values!=='object'||Array.isArray(item.values))return null;
+  const values={};for(const [key,raw] of Object.entries(item.values).slice(0,200)){if(typeof key!=='string'||!/^[\w.:-]{1,200}$/.test(key))continue;if(typeof raw==='string'||typeof raw==='number'||typeof raw==='boolean'||raw===null)values[key]=raw;}
+  const source=item.source&&typeof item.source==='object'&&!Array.isArray(item.source)?item.source:null;
+  return {objectId:item.objectId,revision:item.revision,typeId:item.typeId,values,source:source?{kind:source.kind,assetId:source.assetId,datasetId:source.datasetId,row:source.row,inputDigest:source.inputDigest,mappingRunId:source.mappingRunId,batchId:source.batchId}:null};
+ }).filter(Boolean);
+ return {model:{modelId:String(model.modelId),version:String(model.version),digest:String(model.digest)},total:pagination.total,page:pagination.page,pageSize:pagination.pageSize,totalPages:Number.isSafeInteger(pagination.totalPages)?pagination.totalPages:null,dataRevision:value.dataRevision,authorizationRevision:value.authorizationRevision,items};
 }
-/** File/sheet/row evidence is not part of the semantic object contract yet; report it as unavailable. */
+/** Semantic instances already carry their source row; expose a bounded sample and its file provenance. */
 function instanceData(instances){
- return {totalRows:instances?instances.total:null,files:[],filesAvailable:false,mode:'semantic-object',modeLabel:'数据中心语义对象契约',...(instances?{instances}:{})};
+ const items=Array.isArray(instances?.items)?instances.items:[];
+ const files=[];const seen=new Set();
+ for(const item of items){const source=item?.source;if(!source||!source.assetId)continue;
+  const key=[source.assetId,source.datasetId,source.row].join('|');if(seen.has(key))continue;seen.add(key);
+  files.push({assetId:source.assetId,datasetId:source.datasetId??null,row:Number.isSafeInteger(source.row)?source.row:null,batchId:source.batchId??null});
+ }
+ return {totalRows:instances?instances.total:null,files,filesAvailable:files.length>0,samples:items,mode:'semantic-object',modeLabel:'数据中心语义对象契约',...(instances?{instances}:{})};
 }
 const exactArgs=(args,names)=>{if(!args||typeof args!=='object'||Array.isArray(args)||Object.keys(args).some(key=>!names.includes(key)))throw fail();};
 const modelIdPattern=/^[A-Za-z0-9_-]{1,128}$/,digestPattern=/^[a-f0-9]{64}$/;
@@ -103,13 +120,17 @@ export function registerMetaOntoOSCharts(ctx,{config,origin,bindings}){
     await requireLive();
     const readModel=async()=>{
      try{return (await readActiveSnapshot(reader,binding,signal)).snapshot;}
-     catch(error){if(signal.aborted)throw error;throw fail('当前账号无法读取内核已发布的 active 本体模型，请核对登录、业务权限与 active 版本。',['MODEL_READ_DENIED',...objectReadCodes].includes(error?.code)?'CHART_BUSINESS_READ_REJECTED':'CHART_MODEL_UNAVAILABLE');}
+     catch(error){
+      if(signal.aborted)throw error;
+      console.error('[metaontoos-chart] model read failed',{code:error?.code??null,status:error?.status??null,message:error?.message??null,hasBindingCookie:Boolean(binding.cookie),workspaceId:reader.workspaceId??null});
+      throw fail(readDenied(error)?readDeniedMessage:error?.code==='MODEL_NOT_ACTIVE'?noActiveModelMessage:readUnavailableMessage,readDenied(error)?'CHART_BUSINESS_READ_REJECTED':'CHART_MODEL_UNAVAILABLE');
+     }
     };
     const value=validateAgentChart(await run(args,{readModel,signal}));await requireLive();return value;
    }}));
  }
- register('metaontoos_ontology_chart','读取当前账号获授权的内核已发布 active 本体模型，按对象统计属性或关系数量并展示可点击详情的图表。统计是建模数量，不是业务实例或销售数据；不接受身份、路径或 URL。',{
-  chart,metric:{type:'string',enum:['properties','relations']},objectIds:{type:'array',items:{type:'string',pattern:'^[A-Za-z0-9_-]{1,160}$'},minItems:1,maxItems:50,uniqueItems:true}
+ register('metaontoos_ontology_chart','读取当前账号获授权的内核已发布 active 本体模型，按对象统计属性或关系数量并展示可点击详情的图表。统计是建模数量，不是业务实例或销售数据；不接受身份、路径或 URL。当用户只关心某些对象时，必须传入 objectIds 精确过滤，不要把全模型对象混进答案。',{
+  chart,metric:{type:'string',enum:['properties','relations']},objectIds:{type:'array',description:'只统计这些本体对象；当用户问题指向特定对象时必填。',items:{type:'string',pattern:'^[A-Za-z0-9_-]{1,160}$'},minItems:1,maxItems:50,uniqueItems:true}
  },['chart','metric'],async(args,{readModel})=>{
   const snapshot=await readModel();
   // Attribution: the definition came from the kernel active published model, not a PostgreSQL draft.
@@ -134,13 +155,13 @@ export function registerMetaOntoOSCharts(ctx,{config,origin,bindings}){
    await requireLive();
    let snapshot;
    try{snapshot=(await readActiveSnapshot(reader,binding,signal)).snapshot;}
-   catch(error){if(signal.aborted)throw error;throw pathFail('当前账号无法读取内核已发布的 active 本体模型，请核对登录、业务权限与 active 版本。',['MODEL_READ_DENIED',...objectReadCodes].includes(error?.code)?'PATH_BUSINESS_READ_REJECTED':'PATH_MODEL_UNAVAILABLE');}
+   catch(error){if(signal.aborted)throw error;throw pathFail(readDenied(error)?readDeniedMessage:error?.code==='MODEL_NOT_ACTIVE'?noActiveModelMessage:readUnavailableMessage,readDenied(error)?'PATH_BUSINESS_READ_REJECTED':'PATH_MODEL_UNAVAILABLE');}
    const value=validateAgentPath(ontologyPath(snapshot,args));await requireLive();return value;
   }
  }));
  ctx.effect(()=>ctx.tools.register({
   name:'metaontoos_object_instances',
-  description:'查询当前账号可读对象的实际数据实例摘要：来源绑定、数据状态与可读实例总数。定义来自内核已发布 active 本体模型，实例由数据中心语义对象契约只读提供；文件/工作表行数证据暂不在该契约中，会明确显示为不可用而不是 0。未绑定或未发布不等于无数据；判断对象是否有数据前应先调用本工具。只返回摘要，不返回原始行。',
+  description:'查询当前账号可读对象的实际数据实例：来源绑定、数据状态、可读实例总数、最多 5 条样例值及来源资产/行号。定义来自内核已发布 active 本体模型，明细由数据中心语义对象契约只读提供；未绑定或未发布不等于无数据。判断对象是否有数据、需要列出设备/订单等发布态明细时优先调用本工具；若 object_query 返回 BOUND_SOURCE_UNAVAILABLE，也应改用本工具的样例与来源证据，不要判定为 0 行。',
   parameters:{type:'object',properties:{objectIds:{type:'array',items:{type:'string',pattern:'^[A-Za-z0-9_-]{1,160}$'},minItems:1,maxItems:20,uniqueItems:true}},required:['objectIds'],additionalProperties:false},
   timeoutMs:30000,
   output:{schema:{type:'object'},render:(_args,value)=>[{type:'text',text:JSON.stringify(value)}]},
@@ -153,13 +174,13 @@ export function registerMetaOntoOSCharts(ctx,{config,origin,bindings}){
    const headers={Authorization:`Bearer ${config.token}`,Accept:'application/json',Origin:origin,...(binding.cookie?{Cookie:binding.cookie}:{})};
    let resolved;
    try{resolved=await readActiveSnapshot(reader,binding,signal);}
-   catch(error){if(signal.aborted)throw error;const code=objectReadCodes.includes(error?.code)?error.code:[401,403].includes(error?.status)?'OBJECT_DATA_BUSINESS_READ_REJECTED':'OBJECT_DATA_UNAVAILABLE';throw Object.assign(instanceFail('当前账号无法读取内核已发布的本体模型，请核对登录与业务权限。',code),error?.status===undefined?{}:{status:error.status});}
+   catch(error){if(signal.aborted)throw error;const denied=readDenied(error),code=objectReadCodes.includes(error?.code)?error.code:denied?'OBJECT_DATA_BUSINESS_READ_REJECTED':'OBJECT_DATA_UNAVAILABLE';throw Object.assign(instanceFail(denied?'当前账号无法读取内核已发布的本体模型，请核对登录与业务权限。':error?.code==='MODEL_NOT_ACTIVE'?noActiveModelMessage:readUnavailableMessage,code),error?.status===undefined?{}:{status:error.status});}
    const snapshot=resolved.snapshot,modelRef=resolved.modelRef;
    const working=snapshot?.model?.working,objects=Array.isArray(working?.objects)?working.objects:[],sources=Array.isArray(snapshot?.model?.sources)?snapshot.model.sources:[];
    // Data center ownership: instances come from the read-only semantic object contract bound to the
    // kernel active model/version. The legacy PG preview is never called as a fallback.
    const readInstances=async objectId=>{
-    const query='?modelId='+encodeURIComponent(modelRef.modelId)+'&version='+encodeURIComponent(modelRef.version)+'&typeId='+encodeURIComponent(objectId)+'&page=1&pageSize=1';
+    const query='?modelId='+encodeURIComponent(modelRef.modelId)+'&version='+encodeURIComponent(modelRef.version)+'&typeId='+encodeURIComponent(objectId)+'&page=1&pageSize=3';
     try{
      const result=await fetch(config.origin+'/api/data/semantic/objects'+query,{method:'GET',headers,redirect:'error',signal:AbortSignal.any([signal,AbortSignal.timeout(20000)])});
      if(!result.ok||!result.headers.get('content-type')?.includes('application/json'))return {status:'unavailable',message:'数据中心语义对象契约请求被拒绝或暂不可用。',error:await semanticRejection(result,signal)};

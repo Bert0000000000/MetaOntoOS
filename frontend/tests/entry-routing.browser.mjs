@@ -60,7 +60,7 @@ try{
   await readFile(resolve(websiteRoot,'index.html'));await readFile(resolve(runtimeRoot,'plugin/client.js'));
   const backendPort=await listen(backend),privateFile=resolve(runtimeRoot,'routing-api.json');
   await writeFile(privateFile,JSON.stringify({port:backendPort,apiToken:'owned-routing-fixture-transport-token-only',workspaceId:'routing-fixture',operatorId:'routing-fixture',auth:{}}));
-  const home=resolve(runtimeRoot,'home');initProfile(resolve(home,'profiles/web'),['@deepseek-ai/dsh-base','@deepseek-ai/dsh-web-app','@deepseek-ai/dsh-experimental-agent-team-profile']);
+  const home=resolve(runtimeRoot,'home');initProfile(resolve(home,'profiles/web'),['@deepseek-ai/dsh-base','@deepseek-ai/dsh-web-app']);
   const patch=resolve(runtimeRoot,'routing.patch.yml');
   await writeFile(patch,dshRuntimePatch()+`- id: web-runtime
   config:

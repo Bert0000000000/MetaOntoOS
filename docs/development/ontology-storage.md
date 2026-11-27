@@ -17,10 +17,12 @@ npm run data:setup   # 初始化或复用专用资源，补充配置并运行既
 | 数据卷 | `metaontoos-local-neo4j-data`，local driver |
 | 镜像 | 已缓存 `neo4j:2026.10.0` |
 | 已审核镜像 ID | `sha256:c1bd56daac0390992e7c16ac2b722ea37107420ef21420fc442130835a666451` |
-| HTTP | `127.0.0.1:56643` → 7474；不发布 Bolt/HTTPS 端口 |
+| HTTP | `127.0.0.1:57443` → 7474；不发布 Bolt/HTTPS 端口 |
 | 数据库 / namespace | `neo4j` / `metaontoos_local` |
 | 资源预算 | 1.5 CPU，1536 MiB；heap 初始 256m / 最大 384m，page cache 128m |
 | 重启策略 | `unless-stopped` |
+
+当前开发机因 Windows 保留端口占用，实际发布端口为 `127.0.0.1:57443`；以私有 `backend-config.json` 的 `ontologyKernel.origin` 为准，旧文档中的 56643/56896 仅为历史记录。
 
 既有 G0 的 56642 容器和数据不参与此命令。镜像不自动拉取或升级。镜像声明的 `/logs` 可以使用 Docker 自动创建的匿名卷；只接受 `/logs`、volume 类型及匿名名称，保留该卷且不清理。只有上述数据卷能挂载 `/data`，不允许额外 bind mount。
 

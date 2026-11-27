@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {buildImpactAnalysis,impactRequest,impactRunScope,impactServiceRequest,type ImpactBuildInput,type ImpactRunInput} from '../src/data/impact-analysis.ts';
+import {buildImpactAnalysis,impactRequest,impactRunScope,impactServiceRequest,type ImpactBuildInput,type ImpactRunInput,type ImpactServiceInput} from '../src/data/impact-analysis.ts';
 import type {ModelDefinition} from '../src/ontology-kernel/contracts.ts';
 
 const digest='a'.repeat(64),sheet='设备台账',assetId=digest+'.t.'+Buffer.from(sheet,'utf8').toString('base64url');
@@ -77,6 +77,24 @@ test('an unavailable kernel is an explicit warning and does not turn missing nam
  assert.deepEqual(report.objects[0]!.properties.map(property=>property.propertyName),['p_code','p_name']);
  assert.deepEqual(report.models,[{modelId:modelRef.modelId,version:modelRef.version,published:false}]);
  assert.deepEqual(report.consumers,[]);
+});
+
+test('published data services are consumers only when their exact source matches the analyzed asset, dataset or semantic type',()=>{
+ const services:ImpactServiceInput[]=[
+  {id:'svc-asset',name:'资产服务',status:'published',definition:{source:{kind:'asset',id:asset.id}}},
+  {id:'svc-dataset',name:'数据集服务',status:'published',definition:{source:{kind:'dataset',id:dataset.id}}},
+  {id:'svc-semantic',name:'语义服务',status:'published',definition:{source:{kind:'semantic',id:modelRef.modelId,modelVersion:modelRef.version,typeId:'t_device'}}},
+  {id:'svc-other-asset',name:'不相关资产',status:'published',definition:{source:{kind:'asset',id:'other-asset'}}},
+  {id:'svc-other-type',name:'不相关类型',status:'published',definition:{source:{kind:'semantic',id:modelRef.modelId,modelVersion:modelRef.version,typeId:'t_site'}}},
+  {id:'svc-draft',name:'草稿服务',status:'draft',definition:{source:{kind:'asset',id:asset.id}}},
+ ];
+ const report=buildImpactAnalysis(input({services}));
+ const matched=report.consumers.filter(consumer=>consumer.kind==='data-service');
+ assert.deepEqual(matched.map(consumer=>consumer.id),['svc-asset','svc-dataset','svc-semantic']);
+ assert.match(matched[0]!.evidence,/直接读取资产/);
+ assert.match(matched[2]!.evidence,/m-device@1\.0\.0/);
+ assert.equal(matched.some(consumer=>consumer.id==='svc-other-type'),false);
+ assert.equal(matched.some(consumer=>consumer.id==='svc-draft'),false);
 });
 
 test('route and service envelopes accept an asset or dataset and reject ambiguous or extra filters',()=>{

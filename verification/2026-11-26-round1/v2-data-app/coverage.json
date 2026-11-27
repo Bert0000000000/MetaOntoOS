@@ -1,0 +1,42 @@
+{
+  "auditor": "B (data × application × AI, read-only cross-audit)",
+  "date": "2026-11-26",
+  "branch": "audit/round1-2026-11-26",
+  "environment": {
+    "web": "http://127.0.0.1:3103",
+    "api": "http://127.0.0.1:3104",
+    "apiHealth": "200 ready",
+    "dataRevision": "20",
+    "authorizationRevision": "36",
+    "activeModel": {"modelId": "local-ontology", "version": "23.1", "digest": "ab894eb300a28f6af50426af06eaa2b0399a058908594e1c620dae59d714886d"}
+  },
+  "matrix": [
+    {"id": "A1", "name": "数据资产/目录", "status": "PASS", "methods": ["api-direct"], "notes": "assets/detail/versions/rows 200；pageSize 51/0/1000 与 page 0/abc → 422；unknown asset → 422；空态未触发"},
+    {"id": "A2", "name": "数据集成", "status": "PARTIAL", "methods": ["api-direct"], "notes": "connectors/sources/datasets/schedules/events 200；source detail 404；写动作未执行（只读约束）"},
+    {"id": "A3", "name": "数据治理", "status": "BLOCKED", "methods": ["api-direct", "code"], "notes": "governance?page&pageSize → 422；质量规则执行结果与证据接口未验证；UI 待处理走语义工作区"},
+    {"id": "A4", "name": "数据运算", "status": "PARTIAL", "methods": ["api-direct"], "notes": "compute/definitions、compute/runs 均 200 空；无任务可验证产物/版本不覆盖"},
+    {"id": "A5", "name": "运行中心", "status": "PASS", "methods": ["api-direct"], "notes": "operations 200、limit=0 → 422；5xx 结构化 PERSISTENCE_FAILED；service-calls 含耗时/错误记录"},
+    {"id": "A6", "name": "数据服务", "status": "BLOCKED", "methods": ["api-direct"], "notes": "services/metrics 均空，无已发布服务可 invoke；对外契约边界未实测"},
+    {"id": "A7", "name": "事实与来源", "status": "PARTIAL", "methods": ["api-direct"], "notes": "assets 含 sourceName/datasetId/rowCount；部分结果标记未验证"},
+    {"id": "B1", "name": "应用中心提案", "status": "PARTIAL", "methods": ["api-direct", "ui"], "notes": "capability 200 unavailable；proposals/list 403 APPLICATION_POLICY_UNAVAILABLE；UI 有技术码指导；创建/确认不可用"},
+    {"id": "B2", "name": "业务写动作边界", "status": "PASS", "methods": ["api", "code"], "notes": "数据/语义宿主无写路由；写语义 404/405；kernel commands 经宿主 400"},
+    {"id": "C1", "name": "数字员工", "status": "PARTIAL", "methods": ["api-direct", "ui"], "notes": "employees 200 两名已发布；detail 含 config.skills；UI 个人实例不可用；宿主未暴露 /employees"},
+    {"id": "C2", "name": "知识库", "status": "FAIL", "methods": ["api-direct", "api-gateway"], "notes": "3 条文档 U+FFFD；search 设备 0 命中；similar 乱码"},
+    {"id": "C3", "name": "失败/空态", "status": "PASS", "methods": ["api", "ui"], "notes": "空 resources 明确返回 canWrite 等；UI 显示不可用"},
+    {"id": "D1", "name": "发布→目录→服务链", "status": "PARTIAL", "methods": ["api-direct", "api-gateway"], "notes": "v23.1 digest/34 类型/39 关系与内核定义一致；objects/relations 均 0；数据服务为空"},
+    {"id": "D2", "name": "字段/类型/未授权字段", "status": "BLOCKED", "methods": ["api-direct"], "notes": "对象实例 0，无行级结果；定义层 34/34 类型、属性计数 0 缺失 0 不符"},
+    {"id": "D3", "name": "API+UI 双路", "status": "PARTIAL", "methods": ["api-direct", "ui"], "notes": "API 全量；UI 01:10 一次成功截图，01:14 后工作台 403 卡死"},
+    {"id": "D4", "name": "数据中心不编辑语义", "status": "PASS", "methods": ["api", "code"], "notes": "POST data-api/semantic/objects → 404；POST semantic-data-api/objects → 405；POST kernel commands 经宿主 → 400；data-api-host 无写语义路由"}
+  ],
+  "counts": {"PASS": 6, "PARTIAL": 6, "FAIL": 1, "BLOCKED": 2},
+  "uncovered": [
+    "数据源连通性测试与同步任务真实运行（只读约束）",
+    "质量规则执行结果与证据",
+    "数据运算产物与失败版本保护",
+    "数据服务发布/ invoke 与字段授权（无服务、无对象实例）",
+    "应用提案创建/确认/执行（策略未配置 403）",
+    "知识库真实接入来源与重建",
+    "工作台 UI 01:14 后所有页面（插件流 403）"
+  ],
+  "evidenceRoot": "verification/2026-11-26-round1/v2-data-app"
+}

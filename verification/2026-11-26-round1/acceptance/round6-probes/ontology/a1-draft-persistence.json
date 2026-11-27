@@ -1,0 +1,916 @@
+{
+  "item": "A1",
+  "started": "2026-11-25T23:46:31.713Z",
+  "modelId": "acceptance-r6-a1-20261125234631",
+  "version": "1",
+  "object": {
+    "name": "验收设备对象",
+    "key": "r6-a1-device-20261125234631",
+    "identifier": "以设备编号作为统一对象标识",
+    "lifecycle": "有效、停用",
+    "description": "A1 草稿保存刷新验收对象"
+  },
+  "steps": [
+    {
+      "name": "identity",
+      "ok": true,
+      "detail": {
+        "webOrigin": "http://127.0.0.1:3103",
+        "backendOrigin": "http://127.0.0.1:3104",
+        "workspaceId": "local-ontology"
+      }
+    },
+    {
+      "name": "login",
+      "ok": true,
+      "ms": 3163,
+      "detail": {
+        "url": "http://127.0.0.1:3103/workbench",
+        "hasSessionCookie": true
+      }
+    },
+    {
+      "name": "open-ontology-center",
+      "ok": true,
+      "ms": 1759,
+      "detail": "NEO4J · 本体定义 本体列表 本体对象就是本体：列表里每一行是一份独立的语义定义，列出它的名称、标识、属性与关系。列表来自当前生效版本；点开即可编辑，需要修改已发布内容时先复制出新版本。 上传文档识别 新建本体 生效版本 snapshot-5 · 修订 6 · 共 34 个本体对象 筛选本体 刷新 采购订单明细 object-poc-purchase-order-line 9 个属性 · 3 条关系 采购订单主体 object-poc-purchase-order 5 个属性 · 4 条关系 仓库 object-poc-warehouse 5 个属性 · 2 条关系 产成品 object"
+    },
+    {
+      "name": "read-active-before",
+      "ok": true,
+      "ms": 548,
+      "detail": {
+        "status": 200,
+        "digest": "<redacted-64hex>"
+      }
+    },
+    {
+      "name": "new-model",
+      "ok": true,
+      "ms": 975,
+      "detail": true
+    },
+    {
+      "name": "set-model-identity",
+      "ok": true,
+      "ms": 1371,
+      "detail": {
+        "modelId": "acceptance-r6-a1-20261125234631",
+        "requestedVersion": "1",
+        "versionBeforeLock": "1",
+        "identityVisibleAfterFill": false,
+        "versionEditable": false,
+        "summary": "版本 1 · 草稿 "
+      }
+    },
+    {
+      "name": "create-object-wizard",
+      "ok": true,
+      "ms": 2031,
+      "detail": {
+        "created": {
+          "name": "验收设备对象",
+          "key": "r6-a1-device-20261125234631",
+          "identifier": "以设备编号作为统一对象标识",
+          "lifecycle": "有效、停用"
+        },
+        "wizardNotice": "本体对象已加入当前编辑会话；保存后写入语义内核，尚未发布。"
+      }
+    },
+    {
+      "name": "save-draft",
+      "ok": true,
+      "ms": 61006,
+      "detail": {
+        "clicked": true,
+        "disabled": false,
+        "state": "版本与发布 一体化建模 围绕同一业务对象维护含义、结构、动作、来源和版本。 ONTOLOGY WORKBENCH 本体工作台 从业务对象出发，定义含义、结构、业务运转与数据对应。 上传文档识别 发布对象版本 新建版本 保存草稿 发布校验 发布版本 版本 1 · 草稿 · 未保存 本体操作未完成，请核对输入或重新读取。（PERSISTENCE_FAILED） 本体操作未完成，请核对输入或重新读取。（PERSISTENCE_FAILED） 提交已确认，读回待恢复 操作标识 cbd2c361-a5b7-4cf7-ad25-d2c61d4756b4 已提交修订 1 重新读取已提交修订 提交已确认，读回待恢复。请重新读取已提交修订，不要重新提交。 本体对象 1 + 创建 查看草稿箱 0 父子组织层级 验收设备对象 未发布草稿 1级 父子归属不继承属性与动作。 OBJECT DEFINITION 验收设备对象 未发布草稿 A1 草稿保存刷新验收对象 r6-a1-device-20261125234631身份：以设备编号作为统一对象标识 有效、停用 组织路径：验收设备对象 创建子对象 修改对象 删除对象 来源数据 查看数据中心提供的对象数据与来源映射（只读）。 查看数据预览 概览 属性 关联语义 关系 动作与编排 数据源绑定 规则与取值 数据预览 版本 0 属性 → 0 关系 → 0 动作 → 0 来源绑定 → 对象的业务含义 A1 草稿保存刷新验收对象 关联语义 暂无对象级语义关联。属性也可以单独引用语义与口径。 维护关联语义 业务运转与数据对应 尚未定义动作；0 个编排。 来源绑定 0 项。数据由数据中心提供；本体中心只维护对象与来源的对应定义。 查看数据源绑定 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High",
+        "notice": false
+      }
+    },
+    {
+      "name": "kernel-read-draft",
+      "ok": true,
+      "ms": 296,
+      "detail": {
+        "status": 200,
+        "record": {
+          "revision": 1,
+          "status": "draft",
+          "digest": "<redacted-64hex>",
+          "definition": {
+            "modelId": "acceptance-r6-a1-20261125234631",
+            "version": "1",
+            "objectTypes": [
+              {
+                "id": "object-5d0285e9-8396-4e28-9d04-7f57e5088ca4",
+                "properties": [],
+                "name": "验收设备对象",
+                "key": "r6-a1-device-20261125234631",
+                "parentId": "",
+                "description": "A1 草稿保存刷新验收对象"
+              }
+            ],
+            "relationTypes": [],
+            "sections": {
+              "source": {
+                "schemaVersion": 2,
+                "working": {
+                  "objects": [
+                    {
+                      "id": "object-5d0285e9-8396-4e28-9d04-7f57e5088ca4",
+                      "name": "验收设备对象",
+                      "key": "r6-a1-device-20261125234631",
+                      "parentId": "",
+                      "description": "A1 草稿保存刷新验收对象",
+                      "identifier": "以设备编号作为统一对象标识",
+                      "lifecycle": [
+                        "有效、停用"
+                      ],
+                      "semanticRefs": [],
+                      "properties": []
+                    }
+                  ],
+                  "relations": [],
+                  "actions": [],
+                  "flows": [],
+                  "bindings": [],
+                  "rules": [],
+                  "identityRules": [],
+                  "valueRules": [],
+                  "measures": []
+                },
+                "semantics": {
+                  "items": []
+                },
+                "releases": []
+              },
+              "snapshot": {
+                "revision": 0,
+                "updatedAt": "2026-11-25T23:46:41.804Z"
+              }
+            }
+          }
+        },
+        "view": {
+          "modelId": "acceptance-r6-a1-20261125234631",
+          "version": "1",
+          "status": "draft",
+          "revision": 1,
+          "digest": "<redacted-64hex>",
+          "objectTypes": [
+            {
+              "id": "object-5d0285e9-8396-4e28-9d04-7f57e5088ca4",
+              "name": "验收设备对象",
+              "key": "r6-a1-device-20261125234631",
+              "properties": 0,
+              "required": false
+            }
+          ],
+          "relationTypes": []
+        }
+      }
+    },
+    {
+      "name": "reload-page",
+      "ok": true,
+      "ms": 3018,
+      "detail": {
+        "url": "http://127.0.0.1:3103/workbench",
+        "snippet": "HARNESS Loading plugins…"
+      }
+    },
+    {
+      "name": "kernel-read-after-reload",
+      "ok": true,
+      "ms": 4105,
+      "detail": {
+        "status": 500,
+        "view": {
+          "objectTypes": [],
+          "relationTypes": []
+        }
+      }
+    },
+    {
+      "name": "ui-reopen-from-directory",
+      "ok": false,
+      "ms": 46878,
+      "error": "locator.waitFor: Timeout 45000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('section[aria-label=\"本体 acceptance-r6-a1-20261125234631\"]') to be visible\u001b[22m\n"
+    }
+  ],
+  "evidence": {
+    "screenshots": [
+      "acceptance/round6-probes/ontology/10-a1-01-landing.png",
+      "acceptance/round6-probes/ontology/10-a1-02-draft-saved.png",
+      "acceptance/round6-probes/ontology/10-a1-03-after-reload.png"
+    ],
+    "cookieNames": [
+      "metaontoos_session"
+    ],
+    "activeBefore": {
+      "status": 200,
+      "digest": "<redacted-64hex>"
+    },
+    "identity": {
+      "modelId": "acceptance-r6-a1-20261125234631",
+      "requestedVersion": "1",
+      "versionBeforeLock": "1",
+      "identityVisibleAfterFill": false,
+      "versionEditable": false,
+      "summary": "版本 1 · 草稿 "
+    },
+    "wizardNotice": "本体对象已加入当前编辑会话；保存后写入语义内核，尚未发布。",
+    "save": {
+      "clicked": true,
+      "disabled": false,
+      "state": "版本与发布 一体化建模 围绕同一业务对象维护含义、结构、动作、来源和版本。 ONTOLOGY WORKBENCH 本体工作台 从业务对象出发，定义含义、结构、业务运转与数据对应。 上传文档识别 发布对象版本 新建版本 保存草稿 发布校验 发布版本 版本 1 · 草稿 · 未保存 本体操作未完成，请核对输入或重新读取。（PERSISTENCE_FAILED） 本体操作未完成，请核对输入或重新读取。（PERSISTENCE_FAILED） 提交已确认，读回待恢复 操作标识 cbd2c361-a5b7-4cf7-ad25-d2c61d4756b4 已提交修订 1 重新读取已提交修订 提交已确认，读回待恢复。请重新读取已提交修订，不要重新提交。 本体对象 1 + 创建 查看草稿箱 0 父子组织层级 验收设备对象 未发布草稿 1级 父子归属不继承属性与动作。 OBJECT DEFINITION 验收设备对象 未发布草稿 A1 草稿保存刷新验收对象 r6-a1-device-20261125234631身份：以设备编号作为统一对象标识 有效、停用 组织路径：验收设备对象 创建子对象 修改对象 删除对象 来源数据 查看数据中心提供的对象数据与来源映射（只读）。 查看数据预览 概览 属性 关联语义 关系 动作与编排 数据源绑定 规则与取值 数据预览 版本 0 属性 → 0 关系 → 0 动作 → 0 来源绑定 → 对象的业务含义 A1 草稿保存刷新验收对象 关联语义 暂无对象级语义关联。属性也可以单独引用语义与口径。 维护关联语义 业务运转与数据对应 尚未定义动作；0 个编排。 来源绑定 0 项。数据由数据中心提供；本体中心只维护对象与来源的对应定义。 查看数据源绑定 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High",
+      "notice": false
+    },
+    "firstRead": {
+      "status": 200,
+      "record": {
+        "revision": 1,
+        "status": "draft",
+        "digest": "<redacted-64hex>",
+        "definition": {
+          "modelId": "acceptance-r6-a1-20261125234631",
+          "version": "1",
+          "objectTypes": [
+            {
+              "id": "object-5d0285e9-8396-4e28-9d04-7f57e5088ca4",
+              "properties": [],
+              "name": "验收设备对象",
+              "key": "r6-a1-device-20261125234631",
+              "parentId": "",
+              "description": "A1 草稿保存刷新验收对象"
+            }
+          ],
+          "relationTypes": [],
+          "sections": {
+            "source": {
+              "schemaVersion": 2,
+              "working": {
+                "objects": [
+                  {
+                    "id": "object-5d0285e9-8396-4e28-9d04-7f57e5088ca4",
+                    "name": "验收设备对象",
+                    "key": "r6-a1-device-20261125234631",
+                    "parentId": "",
+                    "description": "A1 草稿保存刷新验收对象",
+                    "identifier": "以设备编号作为统一对象标识",
+                    "lifecycle": [
+                      "有效、停用"
+                    ],
+                    "semanticRefs": [],
+                    "properties": []
+                  }
+                ],
+                "relations": [],
+                "actions": [],
+                "flows": [],
+                "bindings": [],
+                "rules": [],
+                "identityRules": [],
+                "valueRules": [],
+                "measures": []
+              },
+              "semantics": {
+                "items": []
+              },
+              "releases": []
+            },
+            "snapshot": {
+              "revision": 0,
+              "updatedAt": "2026-11-25T23:46:41.804Z"
+            }
+          }
+        }
+      },
+      "view": {
+        "modelId": "acceptance-r6-a1-20261125234631",
+        "version": "1",
+        "status": "draft",
+        "revision": 1,
+        "digest": "<redacted-64hex>",
+        "objectTypes": [
+          {
+            "id": "object-5d0285e9-8396-4e28-9d04-7f57e5088ca4",
+            "name": "验收设备对象",
+            "key": "r6-a1-device-20261125234631",
+            "properties": 0,
+            "required": false
+          }
+        ],
+        "relationTypes": []
+      }
+    },
+    "afterReloadRead": {
+      "status": 500,
+      "view": {
+        "objectTypes": [],
+        "relationTypes": []
+      }
+    }
+  },
+  "status": "FAIL",
+  "fatal": "locator.waitFor: Timeout 45000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('section[aria-label=\"本体 acceptance-r6-a1-20261125234631\"]') to be visible\u001b[22m\n\n    at D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\verification\\2026-11-26-round1\\tools\\round6-ontology-a1-draft.mjs:67:17\n    at async step (D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\verification\\2026-11-26-round1\\tools\\round6-ontology-a1-draft.mjs:17:65)\n    at async file:///D:/Hermes/Workspace/10_Projects/MetaPlatform-Ontology/verification/2026-11-26-round1/tools/round6-ontology-a1-draft.mjs:63:17",
+  "net": [
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/config"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/login"
+    },
+    {
+      "status": 303,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/enter"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/settings/describe"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/dynamicCordisRunner/syncInspectManifest"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/dynamicCordisRunner/inventory"
+    },
+    {
+      "status": 403,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/remoteConnection/status"
+    },
+    {
+      "status": 403,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/web/listProviders"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/credentials/describe"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/credentials/describe"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/cotTranslation/limits"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/permissionPresets/catalog"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/dynamicCordisRunner/inventory"
+    },
+    {
+      "status": 403,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/remoteConnection/status"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/session/list"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/session/modelCatalog"
+    },
+    {
+      "status": 405,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/api/experimental-inspector/bootstrap"
+    },
+    {
+      "status": 403,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/web/listProviders"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/agentPresets/list"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/agentPresets/list"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/config"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/settings/describe"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/dynamicCordisRunner/syncInspectManifest"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/agentPresets/list"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/session/create"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/agentPresets/list"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/schedule/catalog"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/commands/list"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/skills/list"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/recognition-session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/brand"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/credentials/describe"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models?page=1&pageSize=20"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/cotTranslation/limits"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/session/modelCatalog"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models/active"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models/active"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 422,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/data-api/impact/model"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/commands"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 500,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models/acceptance-r6-a1-20261125234631/versions/1?revision=1"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models/acceptance-r6-a1-20261125234631/versions/1"
+    },
+    {
+      "status": 403,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/remoteConnection/status"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/settings/describe"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/dynamicCordisRunner/inventory"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/dynamicCordisRunner/syncInspectManifest"
+    },
+    {
+      "status": 403,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/web/listProviders"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/credentials/describe"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/credentials/describe"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/session/modelCatalog"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/cotTranslation/limits"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/permissionPresets/catalog"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/dynamicCordisRunner/inventory"
+    },
+    {
+      "status": 403,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/remoteConnection/status"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/session/list"
+    },
+    {
+      "status": 405,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/api/experimental-inspector/bootstrap"
+    },
+    {
+      "status": 403,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/web/listProviders"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/agentPresets/list"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/agentPresets/list"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/config"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/dynamicCordisRunner/syncInspectManifest"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/settings/describe"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/agentPresets/list"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/session/projections"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/session/create"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/schedule/catalog"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/brand"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/agentPresets/list"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/recognition-session"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/commands/list"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/skills/list"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/credentials/describe"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/cotTranslation/limits"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models?page=1&pageSize=20"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/session/modelCatalog"
+    },
+    {
+      "status": 500,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models/acceptance-r6-a1-20261125234631/versions/1"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models/active"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    }
+  ],
+  "finished": "2026-11-25T23:48:37.086Z"
+}

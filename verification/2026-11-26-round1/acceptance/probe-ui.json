@@ -1,0 +1,113 @@
+{
+  "probedAt": "2026-11-25T18:28:24.465Z",
+  "runtimeRevision": "860e6ed36a8de844265c50893fabd65c25ab84b1",
+  "sourceHead": "0b6bbb6d1b07a06765b080d6d2409365f34fa6f4",
+  "steps": [
+    {
+      "name": "login",
+      "ok": false,
+      "ms": 30020,
+      "error": "locator.waitFor: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('input[type=\"email\"],input[name=\"email\"],input[autocomplete=\"username\"]').first() to be visible\u001b[22m\n"
+    },
+    {
+      "name": "workbench-first-screen",
+      "ok": true,
+      "ms": 1750,
+      "detail": {
+        "url": "http://127.0.0.1:3103/",
+        "main": false,
+        "text": "Website build changed; restart its owned platform instance.",
+        "loadingPlugins": false
+      }
+    },
+    {
+      "name": "authenticated-api-reads",
+      "ok": true,
+      "ms": 7,
+      "detail": {
+        "kernelDirectory": {
+          "status": 401,
+          "headers": {
+            "cacheControl": "no-store",
+            "nosniff": "nosniff"
+          },
+          "body": "{\"code\":\"UNAUTHORIZED\",\"message\":\"请登录后访问个人工作台。\"}"
+        },
+        "kernelMissingVersion": {
+          "status": 401,
+          "headers": {
+            "cacheControl": "no-store",
+            "nosniff": "nosniff"
+          },
+          "body": "{\"code\":\"UNAUTHORIZED\",\"message\":\"请登录后访问个人工作台。\"}"
+        },
+        "knowledgeSearch": {
+          "status": 401,
+          "headers": {
+            "cacheControl": "no-store",
+            "nosniff": "nosniff"
+          },
+          "body": "{\"code\":\"UNAUTHORIZED\",\"message\":\"请登录后访问个人工作台。\"}"
+        },
+        "aiEmployees": {
+          "status": 401,
+          "headers": {
+            "cacheControl": "no-store",
+            "nosniff": "nosniff"
+          },
+          "body": "{\"code\":\"UNAUTHORIZED\",\"message\":\"请登录后访问个人工作台。\"}"
+        }
+      }
+    },
+    {
+      "name": "ontology-editor-exit",
+      "ok": false,
+      "ms": 30001,
+      "error": "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('button[aria-label=\"本体中心\"]').first()\u001b[22m\n"
+    },
+    {
+      "name": "centre-missing",
+      "ok": false,
+      "detail": "数据中心"
+    },
+    {
+      "name": "centre-missing",
+      "ok": false,
+      "detail": "应用中心"
+    },
+    {
+      "name": "centre-missing",
+      "ok": false,
+      "detail": "AI 中心"
+    },
+    {
+      "name": "centre-missing",
+      "ok": false,
+      "detail": "共享配置"
+    },
+    {
+      "name": "centres-navigation-5xx",
+      "ok": true,
+      "ms": 31,
+      "detail": {
+        "new5xx": []
+      }
+    }
+  ],
+  "shots": [
+    "shots/01-workbench-first-screen.png",
+    "shots/04-centres-navigation.png"
+  ],
+  "http5xx": [],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 409 (Conflict)",
+    "Failed to load resource: the server responded with a status of 409 (Conflict)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  ],
+  "pageErrors": [],
+  "consoleErrorCount": 6,
+  "pageErrorCount": 0
+}

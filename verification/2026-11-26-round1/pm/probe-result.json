@@ -1,0 +1,125 @@
+{
+  "generatedAt": "2026-11-25T17:03:04.033Z",
+  "activeModel": {
+    "status": 200,
+    "revision": 4,
+    "modelId": "local-ontology",
+    "version": "23.1",
+    "objectTypes": 34,
+    "relationTypes": 39,
+    "properties": 212,
+    "requiredProperties": 8,
+    "objectsWithParent": 5,
+    "propertyKinds": [
+      "string",
+      "enum",
+      "number",
+      "date"
+    ],
+    "actions": 1,
+    "flows": 1,
+    "bindings": 35,
+    "rules": 3,
+    "identityRules": 3,
+    "valueRules": 9,
+    "measures": 0,
+    "semanticsItems": 10,
+    "releases": 0,
+    "sourceReleases": 3,
+    "formalReleases": 0,
+    "simulatedReleases": 0,
+    "sourceCatalog": 5,
+    "sectionKeys": [
+      "source",
+      "snapshot"
+    ],
+    "workingKeys": [
+      "flows",
+      "rules",
+      "actions",
+      "objects",
+      "bindings",
+      "relations",
+      "valueRules",
+      "identityRules",
+      "measures"
+    ]
+  },
+  "status": {
+    "status": 200,
+    "body": {
+      "engine": "neo4j",
+      "state": "ready"
+    }
+  },
+  "catalog": {
+    "status": 200,
+    "engine": "neo4j",
+    "dataRevision": "20",
+    "models": [
+      {
+        "model": {
+          "modelId": "local-ontology",
+          "version": "22",
+          "digest": "d4c5652b82eb828616f3dcb303b8dd8472626086675442b9cd40c8a92156ba9f"
+        },
+        "active": false,
+        "workspaceActive": false,
+        "objectTypes": 33,
+        "relationTypes": 38,
+        "zeroPropTypes": 0
+      },
+      {
+        "model": {
+          "modelId": "local-ontology",
+          "version": "23.1",
+          "digest": "ab894eb300a28f6af50426af06eaa2b0399a058908594e1c620dae59d714886d"
+        },
+        "active": true,
+        "workspaceActive": true,
+        "objectTypes": 34,
+        "relationTypes": 39,
+        "zeroPropTypes": 0
+      },
+      {
+        "model": {
+          "modelId": "本地初始化验收_20261026",
+          "version": "1",
+          "digest": "94089d0f51feb11e7e0144f012cb18bdc50a80754bb0858e2e8318e1a6eb2d1e"
+        },
+        "active": true,
+        "workspaceActive": false,
+        "objectTypes": 1,
+        "relationTypes": 1,
+        "zeroPropTypes": 0
+      }
+    ]
+  },
+  "objects": {
+    "status": 200,
+    "total": 0,
+    "itemCount": 0,
+    "keys": [],
+    "sample": []
+  },
+  "relations": {
+    "status": 200,
+    "total": 0,
+    "itemCount": 0
+  },
+  "missingVersion": {
+    "status": 200,
+    "body": null
+  },
+  "missingObject": {
+    "status": 200,
+    "body": null
+  },
+  "badCatalogQuery": {
+    "status": 422,
+    "body": {
+      "message": "语义服务请求格式无效。",
+      "code": "INVALID_REQUEST"
+    }
+  }
+}

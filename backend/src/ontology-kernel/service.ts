@@ -1,6 +1,6 @@
 import {KernelError,StoreOutcomeUnknown,type Actor,type Authorizer,type AuthorizationRequest,type Command,type CommandResult,type KernelStore,type KernelTransaction,type ModelKey,type ModelRef,type ObjectRecord,type ObjectRelease,type Receipt,type RecognitionAdoptionExecutor} from './contracts.ts';
 import {activeReleaseLog,applyObjectRelease,definitionOutsideObject,nextSnapshotVersion,normalizeObjectVersion,objectReleaseDigest,ownedObjectProjection} from './object-release.ts';
-import {adoptionCandidates,canonicalDigest,fail,identifier,revision,shape,validateModel,validateObject,validateRelation,publishObjectRelease} from './validation.ts';
+import {adoptionCandidates,canonicalDigest,fail,identifier,revision,shape,sourceBatchId,validateModel,validateObject,validateRelation,publishObjectRelease} from './validation.ts';
 
 /** Trusted server code supplies both the actor and authorizer; this class is not an HTTP authentication layer. */
 export class OntologyKernelService {
@@ -70,7 +70,7 @@ export class OntologyKernelService {
           }
           await auth.recheck();return prior.result;
         }
-        let receipt:Receipt;
+        let receipt:Receipt,already:true|undefined;
         if(command.kind==='saveModel'){
           validateModel(command.payload,false);const previous=await tx.getModel({modelId:command.payload.modelId,version:command.payload.version});
           this.expected(command.expectedRevision,previous?.revision??0);if(previous?.status==='published')fail('MODEL_IMMUTABLE');
@@ -78,9 +78,9 @@ export class OntologyKernelService {
           await tx.saveModel(next);receipt={kind:command.kind,entityId,revision:next.revision};
         }else if(command.kind==='publishModel'){
           shape(command.payload,['modelId','version']);identifier(command.payload.version);const previous=await tx.getModel(command.payload);this.expected(command.expectedRevision,previous?.revision??0);
-          if(!previous)fail('MODEL_NOT_FOUND');if(previous.status==='published')fail('MODEL_IMMUTABLE');validateModel(previous.definition,true);
-          const next={...previous,status:'published' as const,revision:previous.revision+1};await tx.saveModel(next);
-          await tx.setActiveModel({...command.payload,digest:next.digest});receipt={kind:command.kind,entityId,revision:next.revision};
+          if(!previous)fail('MODEL_NOT_FOUND');validateModel(previous.definition,true);
+          if(previous.status==='published'){receipt={kind:command.kind,entityId,revision:previous.revision};already=true;}
+          else{const next={...previous,status:'published' as const,revision:previous.revision+1};await tx.saveModel(next);await tx.setActiveModel({...command.payload,digest:next.digest});receipt={kind:command.kind,entityId,revision:next.revision};}
         }else if(command.kind==='activateModel'){
           // Rollback is a pointer move, not a new model revision: the published target stays immutable.
           // `expectedRevision` pins the current active record so a concurrent publish cannot be
@@ -140,7 +140,7 @@ export class OntologyKernelService {
           const participants=validateRelation(command.payload,model,objects,await tx.listRelations());
           const next={...command.payload,participants,revision:(previous?.revision??0)+1};await tx.appendRelation(next);receipt={kind:command.kind,entityId,revision:next.revision};
         }
-        const result:Extract<CommandResult,{state:'committed'}>={state:'committed',operationId:command.operationId,receipt};
+        const result:Extract<CommandResult,{state:'committed'}>={state:'committed',operationId:command.operationId,receipt,...(already?{already}:{})};
         await tx.saveOperation({operationId:command.operationId,principalId:principal.principalId,digest,result});
         await auth.recheck();return result;
       });
@@ -166,7 +166,9 @@ export class OntologyKernelService {
         try{await auth.check('object:read',scope.objectId,field);Object.defineProperty(values,field,{value,enumerable:true,writable:true,configurable:true});}
         catch(error){if(!(error instanceof KernelError&&error.code==='FORBIDDEN'))throw error;}
       }
-      await auth.recheck();const {source,...publicObject}=object;return {...publicObject,values,...(source?{source:((({keyDigest:_private,...rest})=>rest)(source))}:{})};
+      await auth.recheck();const {source,...publicObject}=object;
+      const publicSource=source?((({keyDigest:_private,...rest})=>({...rest,batchId:source.batchId??sourceBatchId(rest)}))(source)):undefined;
+      return {...publicObject,values,...(publicSource?{source:publicSource}:{})};
     });
   }
   async readRelation(actor:Actor,input:{workspaceId:string;relationId:string;revision?:number}){

@@ -23,7 +23,6 @@ const configurablePlugins=new Set(['agent-loop','shell','subagent','subagent-mod
 // Installed official bundles exposed by the plugin page. Core bundles and
 // technical rows remain protected; removal of official bundles stays denied.
 const configurableBundles=new Set([
- '@deepseek-ai/dsh-experimental-agent-team-profile',
  '@deepseek-ai/dsh-experimental-inspector-profile',
  '@deepseek-ai/dsh-experimental-voice-input-bundle',
  '@deepseek-ai/dsh-experimental-auto-review',

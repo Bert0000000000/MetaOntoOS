@@ -1,0 +1,9 @@
+﻿{
+    "probedAt":  "2026-11-26T00:41:44.7014586Z",
+    "container":  "metaontoos-personal-412ae1eb045a-f77c564128f78337e53b",
+    "health":  "healthy",
+    "failingStreak":  0,
+    "healthcheckTest":  "CMD-SHELL node -e \"const os=require(\u0027node:os\u0027),net=require(\u0027node:net\u0027);const address=Object.values(os.networkInterfaces()).flat().find(item=\u003eitem\u0026\u0026item.family===\u0027IPv4\u0027\u0026\u0026!item.internal)?.address;if(!address)process.exit(1);const socket=net.connect(3080,address);socket.setTimeout(3000);socket.on(\u0027connect\u0027,()=\u003e{socket.end();process.exit(0)});socket.on(\u0027timeout\u0027,()=\u003eprocess.exit(1));socket.on(\u0027error\u0027,()=\u003eprocess.exit(1))\"",
+    "imageId":  "sha256:9a3bcbe4b413736e8b78103ecf63e70dcc1e8d4c2cc4ac1565deec597ec94ced",
+    "verdict":  true
+}

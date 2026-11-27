@@ -1,0 +1,102 @@
+{
+  "steps": [
+    {
+      "name": "20-landing",
+      "note": "landing",
+      "url": "http://127.0.0.1:3103/workbench",
+      "text": "",
+      "testids": [],
+      "buttons": []
+    },
+    {
+      "name": "21-datacenter-default",
+      "note": "data center default",
+      "url": "http://127.0.0.1:3103/workbench",
+      "text": "",
+      "testids": [],
+      "buttons": []
+    },
+    {
+      "name": "22-data-catalog",
+      "note": "数据目录 (nav missing)",
+      "url": "http://127.0.0.1:3103/workbench",
+      "text": "",
+      "testids": [],
+      "buttons": []
+    },
+    {
+      "name": "23-data-access",
+      "note": "数据接入 (nav missing)",
+      "url": "http://127.0.0.1:3103/workbench",
+      "text": "",
+      "testids": [],
+      "buttons": []
+    },
+    {
+      "name": "24-data-objects",
+      "note": "业务对象 (nav missing)",
+      "url": "http://127.0.0.1:3103/workbench",
+      "text": "",
+      "testids": [],
+      "buttons": []
+    },
+    {
+      "name": "25-data-issues",
+      "note": "待处理 (nav missing)",
+      "url": "http://127.0.0.1:3103/workbench",
+      "text": "",
+      "testids": [],
+      "buttons": []
+    },
+    {
+      "name": "26-data-operations",
+      "note": "数据运算 (nav missing)",
+      "url": "http://127.0.0.1:3103/workbench",
+      "text": "",
+      "testids": [],
+      "buttons": []
+    },
+    {
+      "name": "27-data-runs",
+      "note": "运行记录 (nav missing)",
+      "url": "http://127.0.0.1:3103/workbench",
+      "text": "",
+      "testids": [],
+      "buttons": []
+    },
+    {
+      "name": "28-data-services",
+      "note": "数据服务 (nav missing)",
+      "url": "http://127.0.0.1:3103/workbench",
+      "text": "",
+      "testids": [],
+      "buttons": []
+    },
+    {
+      "name": "30-application",
+      "note": "application center",
+      "url": "http://127.0.0.1:3103/workbench",
+      "text": "",
+      "testids": [],
+      "buttons": []
+    },
+    {
+      "name": "40-ai-center",
+      "note": "ai center",
+      "url": "http://127.0.0.1:3103/workbench",
+      "text": "",
+      "testids": [],
+      "buttons": []
+    },
+    {
+      "name": "41-ai-knowledge",
+      "note": "knowledge tab",
+      "url": "http://127.0.0.1:3103/workbench",
+      "text": "",
+      "testids": [],
+      "buttons": []
+    }
+  ],
+  "network": [],
+  "networkSummary": {}
+}

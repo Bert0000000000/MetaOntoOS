@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {initialSharedState,normalizeSharedState,applySharedCommand,evaluateAccess,checkCredential,resolveParameter} from '../src/shared/domain.ts';
+import {initialSharedState,normalizeSharedState,applySharedCommand,evaluateAccess,hasObjectGrant,checkCredential,resolveParameter} from '../src/shared/domain.ts';
 const owner='operator';
 const initial=()=>initialSharedState(owner);
 const run=(s:ReturnType<typeof initial>,action:string,payload:Record<string,unknown>={})=>applySharedCommand(s,owner,{action,payload,revision:s.revision});
@@ -39,7 +39,7 @@ test('business writes require one current policy, valid reviewers and bounded am
   assert.throws(()=>run(s,'group-delete',{id:'review'}),/引用/);
 });
 test('settings and dsh drafts are isolated, typed, conflict checked and mutually exclusive',()=>{
-  let s=initial();s=run(s,'settings-save',{...s.settings.draft,platformName:'企业工作台',concurrency:8});assert.equal(s.settings.effective!.platformName,'MetaOntoOS');
+  let s=initial();assert.throws(()=>run(s,'dsh-rollback'),/没有可回滚/);s=run(s,'settings-save',{...s.settings.draft,platformName:'企业工作台',concurrency:8});assert.equal(s.settings.effective!.platformName,'MetaOntoOS');
   s=run(s,'settings-publish');assert.equal(resolveParameter(s,'AI','platformName').value,'企业工作台');
   s=run(s,'override-save',{centre:'AI',key:'concurrency',value:2});assert.equal(resolveParameter(s,'AI','concurrency').value,8);s=run(s,'settings-publish');assert.equal(resolveParameter(s,'AI','concurrency').value,2);
   assert.throws(()=>run(s,'override-save',{centre:'AI',key:'platformName',value:'x'}),/覆盖/);
@@ -47,6 +47,11 @@ test('settings and dsh drafts are isolated, typed, conflict checked and mutually
   assert.throws(()=>run(s,'settings-save',{...s.settings.draft,timezone:'Invalid/Zone'}),/时区/);
   s=run(s,'dsh-save',{id:'agentTeams',enabled:true});assert.equal(s.dsh.draft.subagents,false);assert.equal(s.dsh.effective!.agentTeams,false);
   s=run(s,'dsh-publish');assert.equal(s.dsh.effective!.agentTeams,true);
+  const publishedVersion=s.dsh.version;
+  s=run(s,'dsh-save',{id:'shell',enabled:false});s=run(s,'dsh-publish');assert.equal(s.dsh.effective!.shell,false);
+  s=run(s,'dsh-rollback');assert.equal(s.dsh.effective!.agentTeams,true);assert.equal(s.dsh.effective!.shell,true);
+  assert.equal(s.dsh.version,publishedVersion+2);assert.equal(s.dsh.previous!.version,publishedVersion+1);
+  s=run(s,'dsh-rollback');assert.equal(s.dsh.effective!.shell,false);
   assert.throws(()=>applySharedCommand(s,owner,{action:'dsh-save',revision:0,payload:{id:'shell',enabled:false}}),/修订/);
 });
 test('brand draft and publication stay separate while unsafe SVG input is rejected',()=>{
@@ -93,4 +98,17 @@ test('current bound operator, post-change identity references and command names 
   s=run(s,'role-save',{id:'own-deny',name:'本人拒绝',grants:[{resourceId:'orders',actions:['read'],effect:'deny',recordScope:'own',hiddenFields:[]}]});s=run(s,'role-publish',{id:'own-deny'});
   s=run(s,'member-save',{id:'second',name:'另一管理员',kind:'human',roleIds:['administrator','own-deny']});
   assert.equal(evaluateAccess(s,{subjectId:'second',resourceId:'orders',action:'read',ownerId:'second'}).decision,'deny');assert.equal(evaluateAccess(s,{subjectId:'second',resourceId:'orders',action:'read',ownerId:owner}).decision,'allow');
+});
+test('object-scoped grants are explicit, publishable and independent of the centre resource',()=>{
+  let s=initial();
+  s=run(s,'role-save',{id:'object-reader',name:'对象读取',grants:[{resourceId:'object:obj-a',actions:['read'],effect:'allow',recordScope:'all',hiddenFields:['secret']}]});
+  s=run(s,'member-save',{id:'object-person',name:'对象用户',kind:'human',roleIds:['object-reader']});
+  assert.equal(hasObjectGrant(s,'object-person','obj-a'),false);
+  s=run(s,'role-publish',{id:'object-reader'});
+  assert.equal(hasObjectGrant(s,'object-person','obj-a'),true);
+  assert.equal(hasObjectGrant(s,'object-person','obj-b'),false);
+  assert.equal(evaluateAccess(s,{subjectId:'object-person',resourceId:'object:obj-a',action:'read'}).decision,'allow');
+  assert.deepEqual(evaluateAccess(s,{subjectId:'object-person',resourceId:'object:obj-a',action:'read'}).hiddenFields,['secret']);
+  assert.equal(evaluateAccess(s,{subjectId:'object-person',resourceId:'object:obj-b',action:'read'}).decision,'deny');
+  assert.throws(()=>run(s,'role-save',{id:'bad',name:'坏资源',grants:[{resourceId:'not-an-object',actions:['read'],effect:'allow',recordScope:'all',hiddenFields:[]}]}),/资源不存在/);
 });

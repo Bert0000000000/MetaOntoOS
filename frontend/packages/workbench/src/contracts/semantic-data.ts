@@ -1,6 +1,6 @@
 export interface SemanticModelRef {modelId:string;version:string;digest:string}
-export interface SemanticSourceRef {kind:'http-snapshot';datasetId:string;sourceId:string;runId:string;row:number;inputDigest:string;mappingRunId:string;planDigest:string}
-export interface SemanticAssetSourceRef {kind:'file-asset';datasetId:string;assetId:string;row:number;inputDigest:string;mappingRunId:string;planDigest:string}
+export interface SemanticSourceRef {kind:'http-snapshot';datasetId:string;sourceId:string;runId:string;row:number;inputDigest:string;mappingRunId:string;batchId?:string;planDigest:string}
+export interface SemanticAssetSourceRef {kind:'file-asset';datasetId:string;assetId:string;row:number;inputDigest:string;mappingRunId:string;batchId?:string;planDigest:string}
 export type SemanticProvenance = SemanticSourceRef | SemanticAssetSourceRef;
 export interface SemanticObject {source?:SemanticProvenance;objectId:string;typeId:string;model:SemanticModelRef;revision:number;values:Record<string,string|number|boolean>}
 export interface SemanticRelation {relationId:string;typeId:string;model:SemanticModelRef;revision:number;authority:{kind:'platform'};participants:Array<{roleId:string;objectId:string;objectRevision:number}>;values?:Record<string,string|number|boolean>}

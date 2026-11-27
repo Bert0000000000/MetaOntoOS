@@ -1,0 +1,47 @@
+{
+  "steps": [
+    {
+      "url": "http://127.0.0.1:3103/workbench"
+    }
+  ],
+  "console": [
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "[session-status] Reminders could not be synchronized. Reload the page to reconnect: RemoteError: 该会话流未获准访问。\n    at RemoteStreamMuxClient.open (http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-api-gate",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403"
+  ],
+  "personalRuntime": {
+    "status": 200,
+    "text": "{\"status\":\"ready\",\"accountId\":\"0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e\"}"
+  },
+  "accountId": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+  "assetsNoHeader": {
+    "status": 200,
+    "text": "{\"items\":[{\"id\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"datasetId\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad\",\"kind\":\"table\",\"sheet\":\"演示设备台账\",\"name\":\"演示设备台账\",\"description\":\"\",\"sourceName\":\"设备台账-真实Excel演示.xlsx\",\"rowCount\":"
+  },
+  "assetsHeader": {
+    "status": 503,
+    "text": "{\"code\":\"PERSONAL_RUNTIME_UNAVAILABLE\",\"message\":\"当前个人工作台请求无法完成，请重试。\"}"
+  },
+  "kernelHeader": {
+    "status": 500,
+    "text": "{\"message\":\"持久化操作失败，当前输入仍保留；请重试或重新读取。\",\"code\":\"PERSISTENCE_FAILED\"}"
+  },
+  "finalText": {
+    "text": "HARNESS\nLoading plugins…",
+    "root": 273
+  }
+}

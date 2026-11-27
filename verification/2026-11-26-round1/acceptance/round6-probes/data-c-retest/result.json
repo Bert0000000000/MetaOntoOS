@@ -1,0 +1,503 @@
+{
+  "instance": {
+    "web": "http://127.0.0.1:3103",
+    "api": "http://127.0.0.1:3104",
+    "head": "b9436bf7ee249beaf5f5952ffa740d5bcc357c40"
+  },
+  "stamp": 1795660342036,
+  "finishedAt": "2026-11-26T02:32:31.161Z",
+  "phase": "A-constructible-until-target-approval",
+  "dbTarget": {
+    "host": "127.0.0.1",
+    "port": 56422,
+    "database": "metaontoos_acceptance_c",
+    "schema": "round6_c",
+    "user": "metaontoos_ontology_app"
+  },
+  "sourceId": "ddb21409-70c9-4863-9224-af1c10e5f415",
+  "credentialId": "9a6414d3-e15a-4105-a444-80746610284b",
+  "outcomes": {
+    "c1": {
+      "verdict": "PARTIAL",
+      "evidence": {
+        "registered": true,
+        "sourceId": "ddb21409-70c9-4863-9224-af1c10e5f415",
+        "missingCredentialRejected": {
+          "status": 403,
+          "code": "DATA_CREDENTIAL_UNAVAILABLE"
+        },
+        "approvedTargetCheck": {
+          "status": 422,
+          "code": "DATA_POSTGRES_TARGET_NOT_APPROVED",
+          "message": "数据库目标尚未由运行环境管理员批准。"
+        },
+        "discover": {
+          "status": 422,
+          "code": "DATA_POSTGRES_TARGET_NOT_APPROVED"
+        },
+        "masked": true,
+        "disabled": true,
+        "disabledCheck": {
+          "status": 409,
+          "code": "DATA_INTEGRATION_DISABLED"
+        },
+        "allowedTargets": []
+      },
+      "gap": "Successful check/discover requires runtime-approved PostgreSQL target; allowedTargets=[] and private config may not be changed without restart. A-round stopped at 422 DATA_POSTGRES_TARGET_NOT_APPROVED."
+    },
+    "c2": {
+      "verdict": "PARTIAL",
+      "evidence": {
+        "datasetCreate": {
+          "status": 409,
+          "code": "DATA_SOURCE_CHECK_REQUIRED",
+          "message": "来源配置或凭据已变化，请重新检查接口。"
+        }
+      },
+      "gap": "Dataset creation blocked by 409 DATA_SOURCE_CHECK_REQUIRED because the source check cannot pass; no PG-backed mapping run exists yet. Mapping rejections were verified on a file-asset dataset in the previous round (c2-1795650460825.json)."
+    },
+    "c3": {
+      "verdict": "PARTIAL",
+      "evidence": {
+        "datasetCreated": false,
+        "runCreated": false
+      },
+      "gap": "No dataset can be created from the PostgreSQL source without an approved target, so success/failure/cancel/idempotency runs are not constructible in this A-round."
+    },
+    "c10": {
+      "verdict": "PARTIAL",
+      "evidence": {
+        "rawSeedRows": [
+          {
+            "id": 1,
+            "code": "R6-1001",
+            "name": "Alpha",
+            "amount": "100.00",
+            "updated_at": "2026-11-26T02:32:03.928Z"
+          },
+          {
+            "id": 2,
+            "code": "R6-1002",
+            "name": "Beta",
+            "amount": "200.00",
+            "updated_at": "2026-11-26T02:32:03.928Z"
+          },
+          {
+            "id": 3,
+            "code": "R6-1003",
+            "name": "Gamma",
+            "amount": "300.00",
+            "updated_at": "2026-11-26T02:32:03.928Z"
+          }
+        ]
+      },
+      "gap": "Raw rows exist in the isolated acceptance DB and are readable directly, but no product run/rows endpoint can be exercised without a dataset/run."
+    },
+    "f6": {
+      "verdict": "PARTIAL",
+      "evidence": {
+        "missingCredentialVisible": true,
+        "targetApprovalVisible": true,
+        "datasetBlockedBeforeWrite": true,
+        "recoveryToSuccess": false
+      },
+      "gap": "Credential and target-approval denials are visible and block dataset creation before any half-write; recovery to a successful PG sync awaits the approved-target run (B)."
+    }
+  },
+  "steps": [
+    {
+      "name": "c1.pg_sources.before",
+      "at": "2026-11-26T02:32:25.998Z",
+      "request": {
+        "method": "GET",
+        "path": "/integration/connectors/postgresql/sources"
+      },
+      "status": 200,
+      "code": null,
+      "message": null,
+      "allowedTargets": [],
+      "credentialCount": 1,
+      "sourceCount": 1
+    },
+    {
+      "name": "cleanup.stale_credential.revoke",
+      "at": "2026-11-26T02:32:27.379Z",
+      "request": {
+        "method": "POST",
+        "path": "/commands",
+        "body": {
+          "action": "credential-revoke",
+          "payload": {
+            "id": "9690e0a8-a655-4c97-8db1-7c1d76f80120"
+          }
+        }
+      },
+      "status": 200,
+      "code": null,
+      "message": null,
+      "credentialId": "9690e0a8-a655-4c97-8db1-7c1d76f80120"
+    },
+    {
+      "name": "cleanup.stale_credential.delete",
+      "at": "2026-11-26T02:32:27.980Z",
+      "request": {
+        "method": "POST",
+        "path": "/commands",
+        "body": {
+          "action": "credential-delete",
+          "payload": {
+            "id": "9690e0a8-a655-4c97-8db1-7c1d76f80120"
+          }
+        }
+      },
+      "status": 200,
+      "code": null,
+      "message": null,
+      "credentialId": "9690e0a8-a655-4c97-8db1-7c1d76f80120"
+    },
+    {
+      "name": "c1.source.create_missing_credential",
+      "at": "2026-11-26T02:32:28.300Z",
+      "request": {
+        "method": "POST",
+        "path": "/integration/connectors/postgresql/sources",
+        "body": {
+          "requestId": "fff99e6f-d20c-4473-a3ea-835a29c09a4d",
+          "name": "round6-pg-source-missingcred-1795660342036",
+          "description": "Round6 acceptance: missing credential classification",
+          "status": "active",
+          "config": {
+            "host": "127.0.0.1",
+            "port": 56422,
+            "database": "metaontoos_acceptance_c",
+            "schema": "round6_c",
+            "user": "metaontoos_ontology_app",
+            "auth": {
+              "kind": "password",
+              "credentialRef": "round6-missing-credential"
+            },
+            "tls": {
+              "mode": "disable"
+            }
+          }
+        }
+      },
+      "status": 403,
+      "code": "DATA_CREDENTIAL_UNAVAILABLE",
+      "message": "数据源凭据已失效或不在当前身份的数据授权范围内。"
+    },
+    {
+      "name": "c1.credential.create",
+      "at": "2026-11-26T02:32:28.665Z",
+      "request": {
+        "method": "POST",
+        "path": "/commands",
+        "body": {
+          "revision": 110,
+          "action": "credential-save",
+          "payload": {
+            "name": "round6-pg-credential-1795660342036",
+            "subjectIds": [
+              "local-operator"
+            ],
+            "resourceIds": [
+              "data"
+            ],
+            "secret": "<redacted>"
+          }
+        }
+      },
+      "status": 200,
+      "code": null,
+      "message": null,
+      "credentialId": "9a6414d3-e15a-4105-a444-80746610284b",
+      "credential": {
+        "id": "9a6414d3-e15a-4105-a444-80746610284b",
+        "name": "round6-pg-credential-1795660342036",
+        "version": 1,
+        "status": "active",
+        "subjectIds": [
+          "local-operator"
+        ],
+        "resourceIds": [
+          "data"
+        ]
+      }
+    },
+    {
+      "name": "c1.credential.check",
+      "at": "2026-11-26T02:32:28.962Z",
+      "request": {
+        "method": "POST",
+        "path": "/credentials/check",
+        "body": {
+          "id": "9a6414d3-e15a-4105-a444-80746610284b",
+          "subjectId": "local-operator",
+          "resourceId": "data"
+        }
+      },
+      "status": 200,
+      "code": null,
+      "message": null
+    },
+    {
+      "name": "c1.source.create",
+      "at": "2026-11-26T02:32:29.153Z",
+      "request": {
+        "method": "POST",
+        "path": "/integration/connectors/postgresql/sources",
+        "body": {
+          "requestId": "7bb2646d-d784-413d-9ae5-ba5c44ef1d8e",
+          "name": "round6-pg-source-1795660342036",
+          "description": "Round6 acceptance: isolated PostgreSQL source",
+          "status": "active",
+          "config": {
+            "host": "127.0.0.1",
+            "port": 56422,
+            "database": "metaontoos_acceptance_c",
+            "schema": "round6_c",
+            "user": "metaontoos_ontology_app",
+            "auth": {
+              "kind": "password",
+              "credentialRef": "9a6414d3-e15a-4105-a444-80746610284b"
+            },
+            "tls": {
+              "mode": "disable"
+            }
+          }
+        }
+      },
+      "status": 200,
+      "code": null,
+      "message": null,
+      "sourceId": "ddb21409-70c9-4863-9224-af1c10e5f415",
+      "revision": 0,
+      "configAuthKeys": [
+        "kind",
+        "credentialRef"
+      ]
+    },
+    {
+      "name": "c1.source.check",
+      "at": "2026-11-26T02:32:29.404Z",
+      "request": {
+        "method": "POST",
+        "path": "/integration/connectors/postgresql/sources/ddb21409-70c9-4863-9224-af1c10e5f415/check",
+        "body": {
+          "revision": 0
+        }
+      },
+      "status": 422,
+      "code": "DATA_POSTGRES_TARGET_NOT_APPROVED",
+      "message": "数据库目标尚未由运行环境管理员批准。"
+    },
+    {
+      "name": "c1.source.discover",
+      "at": "2026-11-26T02:32:29.703Z",
+      "request": {
+        "method": "POST",
+        "path": "/integration/connectors/postgresql/sources/ddb21409-70c9-4863-9224-af1c10e5f415/discover",
+        "body": {
+          "revision": 0
+        }
+      },
+      "status": 422,
+      "code": "DATA_POSTGRES_TARGET_NOT_APPROVED",
+      "message": "数据库目标尚未由运行环境管理员批准。"
+    },
+    {
+      "name": "c1.source.masking",
+      "at": "2026-11-26T02:32:29.897Z",
+      "request": {
+        "method": "GET",
+        "path": "/integration/connectors/postgresql/sources"
+      },
+      "status": 200,
+      "code": null,
+      "message": null,
+      "authKeys": [
+        "kind",
+        "credentialRef"
+      ],
+      "authValues": {
+        "kind": "password",
+        "credentialRef": "9a6414d3-e15a-4105-a444-80746610284b"
+      },
+      "containsPasswordKey": false,
+      "containsCredentialSecret": false,
+      "allowedTargets": [],
+      "credentialIds": [
+        "9a6414d3-e15a-4105-a444-80746610284b"
+      ]
+    },
+    {
+      "name": "c2.dataset.create",
+      "at": "2026-11-26T02:32:30.076Z",
+      "request": {
+        "method": "POST",
+        "path": "/integration/datasets",
+        "body": {
+          "requestId": "6b54a5f4-ce48-4732-920c-d6d2718b51b7",
+          "name": "round6-pg-dataset-1795660342036",
+          "description": "Round6 acceptance: PostgreSQL dataset attempt",
+          "sourceId": "ddb21409-70c9-4863-9224-af1c10e5f415",
+          "sourceRevision": 0,
+          "mode": "copy",
+          "status": "active",
+          "fields": [
+            {
+              "name": "id",
+              "path": "/id"
+            },
+            {
+              "name": "code",
+              "path": "/code"
+            },
+            {
+              "name": "name",
+              "path": "/name"
+            },
+            {
+              "name": "amount",
+              "path": "/amount"
+            }
+          ],
+          "postgres": {
+            "schema": "round6_c",
+            "table": "orders",
+            "keyColumns": [
+              "id"
+            ],
+            "pageSize": 100
+          }
+        }
+      },
+      "status": 409,
+      "code": "DATA_SOURCE_CHECK_REQUIRED",
+      "message": "来源配置或凭据已变化，请重新检查接口。",
+      "datasetId": null
+    },
+    {
+      "name": "c1.source.disable",
+      "at": "2026-11-26T02:32:30.361Z",
+      "request": {
+        "method": "PUT",
+        "path": "/integration/connectors/postgresql/sources/ddb21409-70c9-4863-9224-af1c10e5f415",
+        "body": {
+          "name": "round6-pg-source-1795660342036",
+          "description": "Round6 acceptance: isolated PostgreSQL source",
+          "status": "disabled",
+          "config": {
+            "host": "127.0.0.1",
+            "port": 56422,
+            "database": "metaontoos_acceptance_c",
+            "schema": "round6_c",
+            "user": "metaontoos_ontology_app",
+            "auth": {
+              "kind": "password",
+              "credentialRef": "9a6414d3-e15a-4105-a444-80746610284b"
+            },
+            "tls": {
+              "mode": "disable"
+            }
+          },
+          "revision": 0,
+          "requestId": "e367796c-802d-4011-aa94-faec12d876d0"
+        }
+      },
+      "status": 200,
+      "code": null,
+      "message": null,
+      "revision": 1,
+      "sourceStatus": "disabled"
+    },
+    {
+      "name": "c1.source.check_disabled",
+      "at": "2026-11-26T02:32:30.540Z",
+      "request": {
+        "method": "POST",
+        "path": "/integration/connectors/postgresql/sources/ddb21409-70c9-4863-9224-af1c10e5f415/check",
+        "body": {
+          "revision": 1
+        }
+      },
+      "status": 409,
+      "code": "DATA_INTEGRATION_DISABLED",
+      "message": "数据源已停用。"
+    },
+    {
+      "name": "c1.pg_sources.after",
+      "at": "2026-11-26T02:32:30.761Z",
+      "request": {
+        "method": "GET",
+        "path": "/integration/connectors/postgresql/sources"
+      },
+      "status": 200,
+      "code": null,
+      "message": null,
+      "sourceStatus": "disabled",
+      "check": null,
+      "allowedTargets": []
+    },
+    {
+      "name": "c2.datasets_after_attempt",
+      "at": "2026-11-26T02:32:31.029Z",
+      "request": {
+        "method": "GET",
+        "path": "/integration/datasets"
+      },
+      "status": 200,
+      "code": null,
+      "message": null,
+      "hasRound6Dataset": false
+    }
+  ],
+  "dbSetup": {
+    "target": {
+      "host": "127.0.0.1",
+      "port": 56422,
+      "database": "metaontoos_acceptance_c",
+      "schema": "round6_c",
+      "user": "metaontoos_ontology_app"
+    },
+    "role": {
+      "current_user": "metaontoos_ontology_app",
+      "database": "metaontoos_acceptance_c"
+    },
+    "ddl": [
+      "DROP SCHEMA IF EXISTS round6_c CASCADE",
+      "CREATE SCHEMA round6_c",
+      "CREATE TABLE round6_c.orders (id integer PRIMARY KEY, code text NOT NULL, name text, amount numeric(12,2), updated_at timestamptz NOT NULL DEFAULT now())",
+      "INSERT INTO round6_c.orders (id, code, name, amount) VALUES (1,'R6-1001','Alpha',100.00),(2,'R6-1002','Beta',200.00),(3,'R6-1003','Gamma',300.00)"
+    ],
+    "seedRows": [
+      {
+        "id": 1,
+        "code": "R6-1001",
+        "name": "Alpha",
+        "amount": "100.00",
+        "updated_at": "2026-11-26T02:32:03.928Z"
+      },
+      {
+        "id": 2,
+        "code": "R6-1002",
+        "name": "Beta",
+        "amount": "200.00",
+        "updated_at": "2026-11-26T02:32:03.928Z"
+      },
+      {
+        "id": 3,
+        "code": "R6-1003",
+        "name": "Gamma",
+        "amount": "300.00",
+        "updated_at": "2026-11-26T02:32:03.928Z"
+      }
+    ],
+    "readable": true,
+    "retainedForApprovedRun": true
+  },
+  "cleanup": {
+    "schema": "retained for approved B run",
+    "credential": "retained for approved B run"
+  }
+}

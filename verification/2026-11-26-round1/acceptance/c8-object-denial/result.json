@@ -1,0 +1,42 @@
+{
+  "startedAt": "2026-11-26T01:45:47.579Z",
+  "checks": {
+    "realObject": {
+      "status": 403,
+      "code": "FORBIDDEN",
+      "message": "当前身份没有此操作的权限。"
+    },
+    "fakeObject": {
+      "status": 403,
+      "code": "FORBIDDEN",
+      "message": "当前身份没有此操作的权限。"
+    },
+    "catalog": {
+      "status": 403,
+      "code": "FORBIDDEN"
+    },
+    "paths": {
+      "status": 403,
+      "code": "FORBIDDEN",
+      "message": "当前身份没有此操作的权限。"
+    },
+    "sameDenial": true,
+    "noExistenceLeak": true,
+    "pathQuery": {
+      "status": 403,
+      "code": "FORBIDDEN",
+      "message": "当前身份没有此操作的权限。"
+    }
+  },
+  "setup": {
+    "realObjectId": "src_0307ca837e3e77c46d0d4c2a211e62829300bddd11f58f608a41a5f2326928b4",
+    "otherObjectId": "src_03bbe69b8ed5e2a24c2b29c6c4b6a40a2e8ba79c9c66d6c652944d62a6a553f6",
+    "accountStatus": 200
+  },
+  "cleanup": {
+    "memberDisabled": true,
+    "roleDisabled": true
+  },
+  "verdict": true,
+  "finishedAt": "2026-11-26T01:46:25.249Z"
+}

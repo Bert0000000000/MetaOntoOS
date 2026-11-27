@@ -94,7 +94,7 @@ try{
   await cp(resolve(integration,'.local/platform/plugin'),resolve(directory,'plugin'),{recursive:true});
   const runtimeRequire=createRequire(resolve(integration,'.local/package.json'));
   const {initProfile}=await import(pathToFileURL(runtimeRequire.resolve('@deepseek-ai/dsh-app-boot')).href);
-  initProfile(resolve(home,'profiles/web'),['@deepseek-ai/dsh-base','@deepseek-ai/dsh-web-app','@deepseek-ai/dsh-experimental-agent-team-profile']);
+  initProfile(resolve(home,'profiles/web'),['@deepseek-ai/dsh-base','@deepseek-ai/dsh-web-app']);
   if(live)await copyFile(process.env.METAONTOOS_RECOGNITION_CREDENTIALS_FILE||'D:/Hermes/Runtime/MetaOntoOS/development/dsh-home/.credentials.yaml',credentials);
   const env={...process.env,METAONTOOS_API_CONFIG:configFile,METAONTOOS_ONTOLOGY_CONFIG:configFile,METAONTOOS_ACCEPTANCE_MUTATIONS:'true',METAONTOOS_RECOGNITION_ACCEPTANCE_MODE:live?'live':'fixture',METAONTOOS_RUNTIME_FILE:runtimeFile,METAONTOOS_RECOGNITION_OUTPUT:out,METAONTOOS_PLATFORM_DIR:platformDir,METAONTOOS_PLATFORM_INSTANCE:'true',METAONTOOS_PROTOTYPE_DIGEST:snapshot.digest,METAONTOOS_WEBSITE_ORIGIN:origin,DSH_HOME:home,METAONTOOS_ALLOW_PREVIEW:'true',TSX_TSCONFIG_PATH:resolve(root,'backend/tsconfig.json')};
   for(const key of ['METAONTOOS_SUPABASE_URL','METAONTOOS_SUPABASE_PUBLISHABLE_KEY','METAONTOOS_RECOGNITION_ORIGIN','METAONTOOS_RECOGNITION_TOKEN'])delete env[key];

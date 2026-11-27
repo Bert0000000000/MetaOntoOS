@@ -1,0 +1,284 @@
+{
+  "probedAt": "2026-11-25T19:03:10.187Z",
+  "serviceId": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+  "assetId": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+  "create": {
+    "status": 200,
+    "body": {
+      "id": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+      "name": "演示设备台账只读服务",
+      "revision": 1,
+      "definition": {
+        "source": {
+          "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+          "kind": "asset"
+        },
+        "columns": [
+          "column-1",
+          "column-2",
+          "column-6"
+        ],
+        "filters": [],
+        "maxRows": 10,
+        "description": "演示：按已登记资产返回设备编码、名称与运行状态；只读、无 SQL、最多 10 行。"
+      },
+      "digest": "e2e093fc69a8fc403fcec65665512919842da5e55170edcfda0c881ba1cee831",
+      "status": "draft",
+      "createdBy": "local-operator",
+      "createdAt": "2026-11-25T19:02:48.953Z",
+      "updatedAt": "2026-11-25T19:02:48.953Z",
+      "publishedAt": null,
+      "invocationCount": 0
+    }
+  },
+  "publish": {
+    "status": 200,
+    "body": {
+      "id": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+      "name": "演示设备台账只读服务",
+      "revision": 1,
+      "definition": {
+        "source": {
+          "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+          "kind": "asset"
+        },
+        "columns": [
+          "column-1",
+          "column-2",
+          "column-6"
+        ],
+        "filters": [],
+        "maxRows": 10,
+        "description": "演示：按已登记资产返回设备编码、名称与运行状态；只读、无 SQL、最多 10 行。"
+      },
+      "digest": "e2e093fc69a8fc403fcec65665512919842da5e55170edcfda0c881ba1cee831",
+      "status": "published",
+      "createdBy": "local-operator",
+      "createdAt": "2026-11-25T19:02:48.953Z",
+      "updatedAt": "2026-11-25T19:02:49.529Z",
+      "publishedAt": "2026-11-25T19:02:49.529Z",
+      "invocationCount": 0,
+      "recentVersions": [
+        {
+          "revision": 1,
+          "digest": "e2e093fc69a8fc403fcec65665512919842da5e55170edcfda0c881ba1cee831",
+          "createdBy": "local-operator",
+          "createdAt": "2026-11-25T19:02:49.529Z"
+        }
+      ]
+    }
+  },
+  "register": {
+    "status": 200,
+    "body": {
+      "serviceId": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+      "consumerId": "local-operator",
+      "label": "本地操作员（验收）",
+      "status": "pending",
+      "quotaPerHour": 100,
+      "usedLastHour": 0,
+      "createdBy": "local-operator",
+      "createdAt": "2026-11-25T19:02:50.104Z",
+      "approvedBy": null,
+      "approvedAt": null
+    }
+  },
+  "consumers": {
+    "status": 200,
+    "body": {
+      "items": [
+        {
+          "serviceId": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+          "consumerId": "local-operator",
+          "label": "本地操作员（验收）",
+          "status": "pending",
+          "quotaPerHour": 100,
+          "usedLastHour": 0,
+          "createdBy": "local-operator",
+          "createdAt": "2026-11-25T19:02:50.104Z",
+          "approvedBy": null,
+          "approvedAt": null
+        }
+      ]
+    }
+  },
+  "approve": {
+    "status": 200,
+    "body": {
+      "serviceId": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+      "consumerId": "local-operator",
+      "label": "本地操作员（验收）",
+      "status": "active",
+      "quotaPerHour": 100,
+      "usedLastHour": 0,
+      "createdBy": "local-operator",
+      "createdAt": "2026-11-25T19:02:50.104Z",
+      "approvedBy": "local-operator",
+      "approvedAt": "2026-11-25T19:02:51.229Z"
+    }
+  },
+  "invoke": {
+    "status": 200,
+    "body": {
+      "invocation": {
+        "id": "afdfed13-aafc-481c-8ac5-a713f03be79c",
+        "serviceId": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+        "serviceRevision": 1,
+        "consumerId": "local-operator",
+        "requestId": "acc-f3-1795633389512",
+        "at": "2026-11-25T19:02:51.429Z",
+        "status": "succeeded",
+        "rowCount": 3,
+        "durationMs": 29,
+        "errorCode": null,
+        "evidence": {
+          "source": {
+            "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+            "kind": "asset",
+            "digest": "e46d526f3303dfc1ddb9ffb608b8506676d643b6da6d09cbe83e898e6f242fa1",
+            "version": null
+          },
+          "columns": [
+            "column-1",
+            "column-2",
+            "column-6"
+          ],
+          "service": {
+            "id": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+            "digest": "e2e093fc69a8fc403fcec65665512919842da5e55170edcfda0c881ba1cee831",
+            "revision": 1
+          },
+          "rowCount": 3,
+          "requestId": "acc-f3-1795633389512",
+          "durationMs": 29,
+          "maskedColumns": []
+        }
+      },
+      "columns": [
+        {
+          "id": "column-1",
+          "name": "设备编码",
+          "type": "string"
+        },
+        {
+          "id": "column-2",
+          "name": "设备名称",
+          "type": "string"
+        },
+        {
+          "id": "column-6",
+          "name": "运行状态",
+          "type": "string"
+        }
+      ],
+      "rows": [
+        {
+          "row": 1,
+          "values": [
+            "DEMO-E001",
+            "演示空压机",
+            "运行"
+          ]
+        },
+        {
+          "row": 2,
+          "values": [
+            "DEMO-E002",
+            "演示数控机床",
+            "停机检修"
+          ]
+        },
+        {
+          "row": 3,
+          "values": [
+            "DEMO-E003",
+            "演示输送机",
+            "运行"
+          ]
+        }
+      ],
+      "replayed": false
+    }
+  },
+  "invocations": {
+    "status": 200,
+    "body": {
+      "items": [
+        {
+          "id": "afdfed13-aafc-481c-8ac5-a713f03be79c",
+          "serviceId": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+          "serviceRevision": 1,
+          "consumerId": "local-operator",
+          "requestId": "acc-f3-1795633389512",
+          "at": "2026-11-25T19:02:51.429Z",
+          "status": "succeeded",
+          "rowCount": 3,
+          "durationMs": 29,
+          "errorCode": null,
+          "evidence": {
+            "source": {
+              "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+              "kind": "asset",
+              "digest": "e46d526f3303dfc1ddb9ffb608b8506676d643b6da6d09cbe83e898e6f242fa1",
+              "version": null
+            },
+            "columns": [
+              "column-1",
+              "column-2",
+              "column-6"
+            ],
+            "service": {
+              "id": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+              "digest": "e2e093fc69a8fc403fcec65665512919842da5e55170edcfda0c881ba1cee831",
+              "revision": 1
+            },
+            "rowCount": 3,
+            "requestId": "acc-f3-1795633389512",
+            "durationMs": 29,
+            "maskedColumns": []
+          }
+        }
+      ],
+      "pagination": {
+        "page": 1,
+        "pageSize": 5,
+        "total": 1,
+        "totalPages": 1
+      }
+    }
+  },
+  "listAfter": {
+    "status": 200,
+    "body": {
+      "items": [
+        {
+          "id": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+          "name": "演示设备台账只读服务",
+          "revision": 1,
+          "definition": {
+            "source": {
+              "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+              "kind": "asset"
+            },
+            "columns": [
+              "column-1",
+              "column-2",
+              "column-6"
+            ],
+            "filters": [],
+            "maxRows": 10,
+            "description": "演示：按已登记资产返回设备编码、名称与运行状态；只读、无 SQL、最多 10 行。"
+          },
+          "digest": "e2e093fc69a8fc403fcec65665512919842da5e55170edcfda0c881ba1cee831",
+          "status": "published",
+          "createdBy": "local-operator",
+          "createdAt": "2026-11-25T19:02:48.953Z",
+          "updatedAt": "2026-11-25T19:02:49.529Z",
+          "publishedAt": "2026-11-25T19:02:49.529Z",
+          "invocationCount": 1
+        }
+      ]
+    }
+  },
+  "verdict": "PASS: published service invoked with rows"
+}

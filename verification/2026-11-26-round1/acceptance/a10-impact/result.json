@@ -1,0 +1,350 @@
+{
+  "probedAt": "2026-11-26T00:50:13.965Z",
+  "source": {
+    "assetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.54mp5paZ",
+    "datasetId": "eb1f2df3adb0811d6714dbf7786a5862733b8d69745e8cdb09d895b727a8ad88",
+    "mappingRunId": "669e7554-b7be-4644-b129-4701c18c5714"
+  },
+  "services": {
+    "asset": {
+      "id": "8eb38e70-c223-4069-a2cc-0de5835c6d0e",
+      "name": "A10 资产影响验收服务",
+      "status": "published",
+      "source": {
+        "id": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.54mp5paZ",
+        "kind": "asset"
+      }
+    },
+    "semantic": {
+      "id": "260b15d9-7577-466d-8e58-18aa6276e215",
+      "name": "A10 语义影响验收服务",
+      "status": "published",
+      "source": {
+        "id": "local-ontology",
+        "kind": "semantic",
+        "typeId": "object-poc-material",
+        "modelVersion": "23.1"
+      }
+    }
+  },
+  "assetImpact": {
+    "status": 200,
+    "consumers": [
+      {
+        "kind": "data-service",
+        "id": "260b15d9-7577-466d-8e58-18aa6276e215",
+        "name": "数据服务「A10 语义影响验收服务」",
+        "evidence": "已发布数据服务 260b15d9-7577-466d-8e58-18aa6276e215 通过 local-ontology@23.1 暴露受影响对象类型 object-poc-material。"
+      },
+      {
+        "kind": "data-service",
+        "id": "32ce328b-a5ab-4c07-8b77-a0fc8ce153b7",
+        "name": "数据服务「F3 语义物料只读服务」",
+        "evidence": "已发布数据服务 32ce328b-a5ab-4c07-8b77-a0fc8ce153b7 通过 local-ontology@23.1 暴露受影响对象类型 object-poc-material。"
+      },
+      {
+        "kind": "data-service",
+        "id": "8eb38e70-c223-4069-a2cc-0de5835c6d0e",
+        "name": "数据服务「A10 资产影响验收服务」",
+        "evidence": "已发布数据服务 8eb38e70-c223-4069-a2cc-0de5835c6d0e 直接读取资产 物料。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "object:local-ontology@22:object-poc-material",
+        "name": "物料（语义对象查询）",
+        "evidence": "已发布模型 local-ontology@22 通过 GET /api/data/semantic/objects 暴露对象类型 object-poc-material。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "object:local-ontology@23.1:object-poc-material",
+        "name": "物料（语义对象查询）",
+        "evidence": "已发布模型 local-ontology@23.1 通过 GET /api/data/semantic/objects 暴露对象类型 object-poc-material。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "object:local-ontology@snapshot-4:object-poc-material",
+        "name": "物料（语义对象查询）",
+        "evidence": "已发布模型 local-ontology@snapshot-4 通过 GET /api/data/semantic/objects 暴露对象类型 object-poc-material。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "object:local-ontology@snapshot-5:object-poc-material",
+        "name": "物料（语义对象查询）",
+        "evidence": "已发布模型 local-ontology@snapshot-5 通过 GET /api/data/semantic/objects 暴露对象类型 object-poc-material。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "relation:local-ontology@22:relation-poc-arrival-order-line-material",
+        "name": "到货单明细对应物料（语义关系查询）",
+        "evidence": "已发布模型 local-ontology@22 通过 GET /api/data/semantic/relations 暴露关系类型 relation-poc-arrival-order-line-material。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "relation:local-ontology@22:relation-poc-bom-child-material",
+        "name": "BOM子项物料（语义关系查询）",
+        "evidence": "已发布模型 local-ontology@22 通过 GET /api/data/semantic/relations 暴露关系类型 relation-poc-bom-child-material。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "relation:local-ontology@22:relation-poc-bom-parent-material",
+        "name": "BOM父项物料（语义关系查询）",
+        "evidence": "已发布模型 local-ontology@22 通过 GET /api/data/semantic/relations 暴露关系类型 relation-poc-bom-parent-material。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "relation:local-ontology@22:relation-poc-inbound-order-line-material",
+        "name": "入库单明细对应物料（语义关系查询）",
+        "evidence": "已发布模型 local-ontology@22 通过 GET /api/data/semantic/relations 暴露关系类型 relation-poc-inbound-order-line-material。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "relation:local-ontology@22:relation-poc-inventory-material",
+        "name": "库存情况对应物料（语义关系查询）",
+        "evidence": "已发布模型 local-ontology@22 通过 GET /api/data/semantic/relations 暴露关系类型 relation-poc-inventory-material。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "relation:local-ontology@22:relation-poc-mrp-run-material",
+        "name": "MRP运行结果对应物料（语义关系查询）",
+        "evidence": "已发布模型 local-ontology@22 通过 GET /api/data/semantic/relations 暴露关系类型 relation-poc-mrp-run-material。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "relation:local-ontology@22:relation-poc-purchase-order-line-material",
+        "name": "采购订单明细对应物料（语义关系查询）",
+        "evidence": "已发布模型 local-ontology@22 通过 GET /api/data/semantic/relations 暴露关系类型 relation-poc-purchase-order-line-material。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "relation:local-ontology@22:relation-poc-shipment-detail-material",
+        "name": "发运详情对应物料（语义关系查询）",
+        "evidence": "已发布模型 local-ontology@22 通过 GET /api/data/semantic/relations 暴露关系类型 relation-poc-shipment-detail-material。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "relation:local-ontology@22:relation-poc-task-detail-material",
+        "name": "生产任务明细对应物料（语义关系查询）",
+        "evidence": "已发布模型 local-ontology@22 通过 GET /api/data/semantic/relations 暴露关系类型 relation-poc-task-detail-material。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "relation:local-ontology@23.1:relation-poc-arrival-order-line-material",
+        "name": "到货单明细对应物料（语义关系查询）",
+        "evidence": "已发布模型 local-ontology@23.1 通过 GET /api/data/semantic/relations 暴露关系类型 relation-poc-arrival-order-line-material。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "relation:local-ontology@23.1:relation-poc-bom-child-material",
+        "name": "BOM子项物料（语义关系查询）",
+        "evidence": "已发布模型 local-ontology@23.1 通过 GET /api/data/semantic/relations 暴露关系类型 relation-poc-bom-child-material。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "relation:local-ontology@23.1:relation-poc-bom-parent-material",
+        "name": "BOM父项物料（语义关系查询）",
+        "evidence": "已发布模型 local-ontology@23.1 通过 GET /api/data/semantic/relations 暴露关系类型 relation-poc-bom-parent-material。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "relation:local-ontology@23.1:relation-poc-inbound-order-line-material",
+        "name": "入库单明细对应物料（语义关系查询）",
+        "evidence": "已发布模型 local-ontology@23.1 通过 GET /api/data/semantic/relations 暴露关系类型 relation-poc-inbound-order-line-material。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "relation:local-ontology@23.1:relation-poc-inventory-material",
+        "name": "库存情况对应物料（语义关系查询）",
+        "evidence": "已发布模型 local-ontology@23.1 通过 GET /api/data/semantic/relations 暴露关系类型 relation-poc-inventory-material。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "relation:local-ontology@23.1:relation-poc-mrp-run-material",
+        "name": "MRP运行结果对应物料（语义关系查询）",
+        "evidence": "已发布模型 local-ontology@23.1 通过 GET /api/data/semantic/relations 暴露关系类型 relation-poc-mrp-run-material。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "relation:local-ontology@23.1:relation-poc-purchase-order-line-material",
+        "name": "采购订单明细对应物料（语义关系查询）",
+        "evidence": "已发布模型 local-ontology@23.1 通过 GET /api/data/semantic/relations 暴露关系类型 relation-poc-purchase-order-line-material。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "relation:local-ontology@23.1:relation-poc-shipment-detail-material",
+        "name": "发运详情对应物料（语义关系查询）",
+        "evidence": "已发布模型 local-ontology@23.1 通过 GET /api/data/semantic/relations 暴露关系类型 relation-poc-shipment-detail-material。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "relation:local-ontology@23.1:relation-poc-task-detail-material",
+        "name": "生产任务明细对应物料（语义关系查询）",
+        "evidence": "已发布模型 local-ontology@23.1 通过 GET /api/data/semantic/relations 暴露关系类型 relation-poc-task-detail-material。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "relation:local-ontology@snapshot-4:relation-poc-arrival-order-line-material",
+        "name": "到货单明细对应物料（语义关系查询）",
+        "evidence": "已发布模型 local-ontology@snapshot-4 通过 GET /api/data/semantic/relations 暴露关系类型 relation-poc-arrival-order-line-material。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "relation:local-ontology@snapshot-4:relation-poc-bom-child-material",
+        "name": "BOM子项物料（语义关系查询）",
+        "evidence": "已发布模型 local-ontology@snapshot-4 通过 GET /api/data/semantic/relations 暴露关系类型 relation-poc-bom-child-material。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "relation:local-ontology@snapshot-4:relation-poc-bom-parent-material",
+        "name": "BOM父项物料（语义关系查询）",
+        "evidence": "已发布模型 local-ontology@snapshot-4 通过 GET /api/data/semantic/relations 暴露关系类型 relation-poc-bom-parent-material。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "relation:local-ontology@snapshot-4:relation-poc-inbound-order-line-material",
+        "name": "入库单明细对应物料（语义关系查询）",
+        "evidence": "已发布模型 local-ontology@snapshot-4 通过 GET /api/data/semantic/relations 暴露关系类型 relation-poc-inbound-order-line-material。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "relation:local-ontology@snapshot-4:relation-poc-inventory-material",
+        "name": "库存情况对应物料（语义关系查询）",
+        "evidence": "已发布模型 local-ontology@snapshot-4 通过 GET /api/data/semantic/relations 暴露关系类型 relation-poc-inventory-material。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "relation:local-ontology@snapshot-4:relation-poc-mrp-run-material",
+        "name": "MRP运行结果对应物料（语义关系查询）",
+        "evidence": "已发布模型 local-ontology@snapshot-4 通过 GET /api/data/semantic/relations 暴露关系类型 relation-poc-mrp-run-material。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "relation:local-ontology@snapshot-4:relation-poc-purchase-order-line-material",
+        "name": "采购订单明细对应物料（语义关系查询）",
+        "evidence": "已发布模型 local-ontology@snapshot-4 通过 GET /api/data/semantic/relations 暴露关系类型 relation-poc-purchase-order-line-material。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "relation:local-ontology@snapshot-4:relation-poc-shipment-detail-material",
+        "name": "发运详情对应物料（语义关系查询）",
+        "evidence": "已发布模型 local-ontology@snapshot-4 通过 GET /api/data/semantic/relations 暴露关系类型 relation-poc-shipment-detail-material。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "relation:local-ontology@snapshot-4:relation-poc-task-detail-material",
+        "name": "生产任务明细对应物料（语义关系查询）",
+        "evidence": "已发布模型 local-ontology@snapshot-4 通过 GET /api/data/semantic/relations 暴露关系类型 relation-poc-task-detail-material。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "relation:local-ontology@snapshot-5:relation-poc-arrival-order-line-material",
+        "name": "到货单明细对应物料（语义关系查询）",
+        "evidence": "已发布模型 local-ontology@snapshot-5 通过 GET /api/data/semantic/relations 暴露关系类型 relation-poc-arrival-order-line-material。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "relation:local-ontology@snapshot-5:relation-poc-bom-child-material",
+        "name": "BOM子项物料（语义关系查询）",
+        "evidence": "已发布模型 local-ontology@snapshot-5 通过 GET /api/data/semantic/relations 暴露关系类型 relation-poc-bom-child-material。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "relation:local-ontology@snapshot-5:relation-poc-bom-parent-material",
+        "name": "BOM父项物料（语义关系查询）",
+        "evidence": "已发布模型 local-ontology@snapshot-5 通过 GET /api/data/semantic/relations 暴露关系类型 relation-poc-bom-parent-material。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "relation:local-ontology@snapshot-5:relation-poc-inbound-order-line-material",
+        "name": "入库单明细对应物料（语义关系查询）",
+        "evidence": "已发布模型 local-ontology@snapshot-5 通过 GET /api/data/semantic/relations 暴露关系类型 relation-poc-inbound-order-line-material。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "relation:local-ontology@snapshot-5:relation-poc-inventory-material",
+        "name": "库存情况对应物料（语义关系查询）",
+        "evidence": "已发布模型 local-ontology@snapshot-5 通过 GET /api/data/semantic/relations 暴露关系类型 relation-poc-inventory-material。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "relation:local-ontology@snapshot-5:relation-poc-mrp-run-material",
+        "name": "MRP运行结果对应物料（语义关系查询）",
+        "evidence": "已发布模型 local-ontology@snapshot-5 通过 GET /api/data/semantic/relations 暴露关系类型 relation-poc-mrp-run-material。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "relation:local-ontology@snapshot-5:relation-poc-purchase-order-line-material",
+        "name": "采购订单明细对应物料（语义关系查询）",
+        "evidence": "已发布模型 local-ontology@snapshot-5 通过 GET /api/data/semantic/relations 暴露关系类型 relation-poc-purchase-order-line-material。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "relation:local-ontology@snapshot-5:relation-poc-shipment-detail-material",
+        "name": "发运详情对应物料（语义关系查询）",
+        "evidence": "已发布模型 local-ontology@snapshot-5 通过 GET /api/data/semantic/relations 暴露关系类型 relation-poc-shipment-detail-material。"
+      },
+      {
+        "kind": "semantic-query",
+        "id": "relation:local-ontology@snapshot-5:relation-poc-task-detail-material",
+        "name": "生产任务明细对应物料（语义关系查询）",
+        "evidence": "已发布模型 local-ontology@snapshot-5 通过 GET /api/data/semantic/relations 暴露关系类型 relation-poc-task-detail-material。"
+      }
+    ],
+    "warnings": []
+  },
+  "modelImpact": {
+    "status": 200,
+    "model": {
+      "modelId": "local-ontology",
+      "version": "23.2",
+      "fromDigest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee",
+      "candidateDigest": "2c726bfd89ec3862dc03046ca844553c23be6714a8497a2afa48627b50592653"
+    },
+    "consumers": {
+      "applicationActions": [],
+      "applicationFlows": [],
+      "semanticQueries": [],
+      "dataServices": [
+        {
+          "kind": "data-service",
+          "id": "260b15d9-7577-466d-8e58-18aa6276e215",
+          "name": "数据服务「A10 语义影响验收服务」",
+          "evidence": "已发布数据服务 260b15d9-7577-466d-8e58-18aa6276e215 通过 local-ontology@23.1 暴露对象类型 object-poc-material；候选版本 23.2。"
+        },
+        {
+          "kind": "data-service",
+          "id": "32ce328b-a5ab-4c07-8b77-a0fc8ce153b7",
+          "name": "数据服务「F3 语义物料只读服务」",
+          "evidence": "已发布数据服务 32ce328b-a5ab-4c07-8b77-a0fc8ce153b7 通过 local-ontology@23.1 暴露对象类型 object-poc-material；候选版本 23.2。"
+        }
+      ],
+      "mappings": [
+        {
+          "kind": "mapping",
+          "id": "b15b721c-abb8-43c3-a43e-cb1505fdf564",
+          "name": "映射运行 · 7b1f193bb10fcfac83c3393d35b56ef276be84b5bbe932cb620608adf1ecc680.t.Q1NW / object-poc-finished-product",
+          "evidence": "映射运行 b15b721c-abb8-43c3-a43e-cb1505fdf564 写入对象类型 object-poc-finished-product（资产 7b1f193bb10fcfac83c3393d35b56ef276be84b5bbe932cb620608adf1ecc680.t.Q1NW）。"
+        },
+        {
+          "kind": "mapping",
+          "id": "60586b29-2039-4a93-82da-ac9bd78dc1fd",
+          "name": "映射运行 · 17daf2d86dc9149b4f75e7375bd32b3ed8f72fb067e30b159ece8b03015d8331.t.Q1NW / object-poc-finished-product",
+          "evidence": "映射运行 60586b29-2039-4a93-82da-ac9bd78dc1fd 写入对象类型 object-poc-finished-product（资产 17daf2d86dc9149b4f75e7375bd32b3ed8f72fb067e30b159ece8b03015d8331.t.Q1NW）。"
+        },
+        {
+          "kind": "mapping",
+          "id": "669e7554-b7be-4644-b129-4701c18c5714",
+          "name": "映射运行 · eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.54mp5paZ / object-poc-material",
+          "evidence": "映射运行 669e7554-b7be-4644-b129-4701c18c5714 写入对象类型 object-poc-material（资产 eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.54mp5paZ）。"
+        }
+      ]
+    },
+    "warnings": [
+      "ADDITIVE_TRUNCATED: 共 266 项新增定义，仅返回前 200 项。"
+    ]
+  },
+  "matched": {
+    "assetLevel": true,
+    "modelLevel": true
+  },
+  "verdict": true
+}

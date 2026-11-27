@@ -1,0 +1,292 @@
+{
+  "item": "A1-refresh",
+  "started": "2026-11-25T23:53:51.096Z",
+  "modelId": "acceptance-r6-a1-20261125234631",
+  "version": "1",
+  "steps": [
+    {
+      "name": "login",
+      "ok": true,
+      "ms": 3586,
+      "detail": "http://127.0.0.1:3103/workbench"
+    },
+    {
+      "name": "open-ontology-center",
+      "ok": true,
+      "ms": 2197,
+      "detail": true
+    },
+    {
+      "name": "directory-before",
+      "ok": true,
+      "ms": 543,
+      "detail": {
+        "status": 200,
+        "dataRevision": "36",
+        "total": 8,
+        "mine": {
+          "modelId": "acceptance-r6-a1-20261125234631",
+          "version": "1",
+          "revision": 1,
+          "status": "draft",
+          "active": false,
+          "workspaceActive": false,
+          "digest": "1808ab26c490de5bb70bacd0dbcc9519229b7b875879d80f6f16fecc66ff2d6b"
+        },
+        "workspacePointer": {
+          "modelId": "local-ontology",
+          "version": "snapshot-5"
+        }
+      }
+    },
+    {
+      "name": "kernel-read-before-reload",
+      "ok": true,
+      "ms": 216,
+      "detail": {
+        "status": 200,
+        "view": {
+          "modelId": "acceptance-r6-a1-20261125234631",
+          "version": "1",
+          "status": "draft",
+          "revision": 1,
+          "digest": "1808ab26c490de5bb70bacd0dbcc9519229b7b875879d80f6f16fecc66ff2d6b",
+          "objectTypes": [
+            {
+              "id": "object-5d0285e9-8396-4e28-9d04-7f57e5088ca4",
+              "name": "验收设备对象",
+              "key": "r6-a1-device-20261125234631",
+              "properties": 0,
+              "required": false
+            }
+          ],
+          "relationTypes": []
+        }
+      }
+    },
+    {
+      "name": "reload",
+      "ok": true,
+      "ms": 4109,
+      "detail": {
+        "url": "http://127.0.0.1:3103/workbench",
+        "snippet": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 入库单明细查询与物料编码相关对象排查 24天 本体实体数据统计与柱状图 24天 采购订单明细与供应商分析 1个月 查询合同与优秀供应商 1个月 MetaOntoOS 数字员工调度验证 1个月 展开其余 4 个会话 工作台操作员 官方网站 设置 探索未至之境预览版 个人工作区 HuntianOS 描述你想要构建的内容, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash H"
+      }
+    },
+    {
+      "name": "open-ontology-center-after-reload",
+      "ok": true,
+      "ms": 1347,
+      "detail": true
+    },
+    {
+      "name": "kernel-read-after-reload",
+      "ok": true,
+      "ms": 233,
+      "detail": {
+        "status": 200,
+        "view": {
+          "modelId": "acceptance-r6-a1-20261125234631",
+          "version": "1",
+          "status": "draft",
+          "revision": 1,
+          "digest": "1808ab26c490de5bb70bacd0dbcc9519229b7b875879d80f6f16fecc66ff2d6b",
+          "objectTypes": [
+            {
+              "id": "object-5d0285e9-8396-4e28-9d04-7f57e5088ca4",
+              "name": "验收设备对象",
+              "key": "r6-a1-device-20261125234631",
+              "properties": 0,
+              "required": false
+            }
+          ],
+          "relationTypes": []
+        },
+        "body": "{\"revision\":1,\"status\":\"draft\",\"digest\":\"1808ab26c490de5bb70bacd0dbcc9519229b7b875879d80f6f16fecc66ff2d6b\",\"definition\":{\"modelId\":\"acceptance-r6-a1-20261125234631\",\"version\":\"1\",\"objectTypes\":[{\"id\":\"object-5d0285e9-8396-4e28-9d04-7f57e5088ca4\",\"properties\":[],\"name\":\"验收设备对象\",\"key\":\"r6-a1-device-20261125234631\",\"parentId\":\"\",\"description\":\"A1 草稿保存刷新验收对象\"}],\"relationTypes\":[],\"sections\":{\"source\":"
+      }
+    },
+    {
+      "name": "ui-reopen-from-version-directory",
+      "ok": true,
+      "ms": 8173,
+      "detail": {
+        "directorySnippet": "本体的版本记录 刷新目录 共 8 个版本 · 本页 8 个 版本 1 · 修订 1 草稿 版本 22 · 修订 23 已发布 版本 23.1 · 修订 4 已发布 版本 23.2 · 修订 2 草稿 版本 auto-23 · 修订 27 草稿 版本 snapshot-4 · 修订 5 已发布 版本 snapshot-5 · 修订 6 已发布 · 当前生效 版本 1 · 修订 2 已发布 上一页 1 / 1 下一页",
+        "entryText": "版本 1 · 修订 1 草稿",
+        "statusText": null,
+        "objectVisible": true,
+        "objectKeyVisible": true,
+        "snippet": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 入库单明细查询与物料编码相关对象排查 24天 本体实体数据统计与柱状图 24天 采购订单明细与供应商分析 1个月 查询合同与优秀供应商 1个月 MetaOntoOS 数字员工调度验证 1个月 展开其余 4 个会话 工作台操作员 官方网站 设置 本体中心 / 对象目录 / 验收设备对象 返回本体列表 刷新目录 业务模型与对象 本体中心 对象目录 本体图谱 语义与口径 动作与编排 数据源绑定 版本与发布 一体化建模 围绕同一业务对象维护含义、结构、动作、来源和版本。 ONTOLOGY WORKBENCH 本体工作台 从业务对象出发，定义含义、结构、业务运转与数据对应。 上传文档识别 发布对象版本 新建版本 保存草稿 发布校验 发布版本 版本 1 · 草稿 · 已保存 · 修订 1 定义摘要 本体对象 1 + 创建 查看草稿箱 0 父子组织层级 验收设备对象 未发布草稿 1级 父子归属不继承属性与动作。 OBJECT DEFINITION 验收设备对象 未发布草稿 A1 草稿保存刷新验收对象 r6-a1-device-20261125234631身份：以设备编号作为统一对象标识 有效、停用 组织路径：验收设备对象 创建子对象 修改对象 删除对象 来源数据 查看数据中心提供的对象数据与来源映射（只读）。 查看数据预览 概览 属性 关联语义 关系 动作与编排 数据源绑定 规则与取值 数据预览 版本 0 属性 → 0 关系 → 0 动作 → 0 来源绑定 → 对象的业务含义 A1 草稿保存刷新验收对象 关联语义 暂无对象级语义关联。属性也可以单独引用语义与口径。 维护关联语义 业务运转与数据对应 尚未定义动作；0 个编排。 来源绑定 0 项。数据由数据中心提供；本体中心只维护对象与来源的对应定义。 查看数据源绑定 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSee"
+      }
+    },
+    {
+      "name": "directory-after",
+      "ok": true,
+      "ms": 300,
+      "detail": {
+        "status": 200,
+        "dataRevision": "36",
+        "total": 8,
+        "mine": {
+          "modelId": "acceptance-r6-a1-20261125234631",
+          "version": "1",
+          "revision": 1,
+          "status": "draft",
+          "active": false,
+          "workspaceActive": false,
+          "digest": "1808ab26c490de5bb70bacd0dbcc9519229b7b875879d80f6f16fecc66ff2d6b"
+        },
+        "workspacePointer": {
+          "modelId": "local-ontology",
+          "version": "snapshot-5"
+        }
+      }
+    }
+  ],
+  "screenshots": [
+    "acceptance/round6-probes/ontology/10-a1-06-after-reload-landing.png",
+    "acceptance/round6-probes/ontology/10-a1-07-version-directory.png",
+    "acceptance/round6-probes/ontology/10-a1-08-reopened-object.png"
+  ],
+  "directoryBefore": {
+    "status": 200,
+    "dataRevision": "36",
+    "total": 8,
+    "mine": {
+      "modelId": "acceptance-r6-a1-20261125234631",
+      "version": "1",
+      "revision": 1,
+      "status": "draft",
+      "active": false,
+      "workspaceActive": false,
+      "digest": "1808ab26c490de5bb70bacd0dbcc9519229b7b875879d80f6f16fecc66ff2d6b"
+    },
+    "workspacePointer": {
+      "modelId": "local-ontology",
+      "version": "snapshot-5"
+    }
+  },
+  "beforeReload": {
+    "status": 200,
+    "view": {
+      "modelId": "acceptance-r6-a1-20261125234631",
+      "version": "1",
+      "status": "draft",
+      "revision": 1,
+      "digest": "1808ab26c490de5bb70bacd0dbcc9519229b7b875879d80f6f16fecc66ff2d6b",
+      "objectTypes": [
+        {
+          "id": "object-5d0285e9-8396-4e28-9d04-7f57e5088ca4",
+          "name": "验收设备对象",
+          "key": "r6-a1-device-20261125234631",
+          "properties": 0,
+          "required": false
+        }
+      ],
+      "relationTypes": []
+    }
+  },
+  "afterReload": {
+    "status": 200,
+    "view": {
+      "modelId": "acceptance-r6-a1-20261125234631",
+      "version": "1",
+      "status": "draft",
+      "revision": 1,
+      "digest": "1808ab26c490de5bb70bacd0dbcc9519229b7b875879d80f6f16fecc66ff2d6b",
+      "objectTypes": [
+        {
+          "id": "object-5d0285e9-8396-4e28-9d04-7f57e5088ca4",
+          "name": "验收设备对象",
+          "key": "r6-a1-device-20261125234631",
+          "properties": 0,
+          "required": false
+        }
+      ],
+      "relationTypes": []
+    },
+    "body": "{\"revision\":1,\"status\":\"draft\",\"digest\":\"1808ab26c490de5bb70bacd0dbcc9519229b7b875879d80f6f16fecc66ff2d6b\",\"definition\":{\"modelId\":\"acceptance-r6-a1-20261125234631\",\"version\":\"1\",\"objectTypes\":[{\"id\":\"object-5d0285e9-8396-4e28-9d04-7f57e5088ca4\",\"properties\":[],\"name\":\"验收设备对象\",\"key\":\"r6-a1-device-20261125234631\",\"parentId\":\"\",\"description\":\"A1 草稿保存刷新验收对象\"}],\"relationTypes\":[],\"sections\":{\"source\":"
+  },
+  "reopenOverlays": [],
+  "reopened": {
+    "directorySnippet": "本体的版本记录 刷新目录 共 8 个版本 · 本页 8 个 版本 1 · 修订 1 草稿 版本 22 · 修订 23 已发布 版本 23.1 · 修订 4 已发布 版本 23.2 · 修订 2 草稿 版本 auto-23 · 修订 27 草稿 版本 snapshot-4 · 修订 5 已发布 版本 snapshot-5 · 修订 6 已发布 · 当前生效 版本 1 · 修订 2 已发布 上一页 1 / 1 下一页",
+    "entryText": "版本 1 · 修订 1 草稿",
+    "statusText": null,
+    "objectVisible": true,
+    "objectKeyVisible": true,
+    "snippet": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 入库单明细查询与物料编码相关对象排查 24天 本体实体数据统计与柱状图 24天 采购订单明细与供应商分析 1个月 查询合同与优秀供应商 1个月 MetaOntoOS 数字员工调度验证 1个月 展开其余 4 个会话 工作台操作员 官方网站 设置 本体中心 / 对象目录 / 验收设备对象 返回本体列表 刷新目录 业务模型与对象 本体中心 对象目录 本体图谱 语义与口径 动作与编排 数据源绑定 版本与发布 一体化建模 围绕同一业务对象维护含义、结构、动作、来源和版本。 ONTOLOGY WORKBENCH 本体工作台 从业务对象出发，定义含义、结构、业务运转与数据对应。 上传文档识别 发布对象版本 新建版本 保存草稿 发布校验 发布版本 版本 1 · 草稿 · 已保存 · 修订 1 定义摘要 本体对象 1 + 创建 查看草稿箱 0 父子组织层级 验收设备对象 未发布草稿 1级 父子归属不继承属性与动作。 OBJECT DEFINITION 验收设备对象 未发布草稿 A1 草稿保存刷新验收对象 r6-a1-device-20261125234631身份：以设备编号作为统一对象标识 有效、停用 组织路径：验收设备对象 创建子对象 修改对象 删除对象 来源数据 查看数据中心提供的对象数据与来源映射（只读）。 查看数据预览 概览 属性 关联语义 关系 动作与编排 数据源绑定 规则与取值 数据预览 版本 0 属性 → 0 关系 → 0 动作 → 0 来源绑定 → 对象的业务含义 A1 草稿保存刷新验收对象 关联语义 暂无对象级语义关联。属性也可以单独引用语义与口径。 维护关联语义 业务运转与数据对应 尚未定义动作；0 个编排。 来源绑定 0 项。数据由数据中心提供；本体中心只维护对象与来源的对应定义。 查看数据源绑定 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSee"
+  },
+  "directoryAfter": {
+    "status": 200,
+    "dataRevision": "36",
+    "total": 8,
+    "mine": {
+      "modelId": "acceptance-r6-a1-20261125234631",
+      "version": "1",
+      "revision": 1,
+      "status": "draft",
+      "active": false,
+      "workspaceActive": false,
+      "digest": "1808ab26c490de5bb70bacd0dbcc9519229b7b875879d80f6f16fecc66ff2d6b"
+    },
+    "workspacePointer": {
+      "modelId": "local-ontology",
+      "version": "snapshot-5"
+    }
+  },
+  "criteria": {
+    "readBeforeReload": true,
+    "readAfterReload": true,
+    "digestStable": true,
+    "uiReopened": true,
+    "activeUntouched": true
+  },
+  "status": "PASS",
+  "net": [
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models?page=1&pageSize=20"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models/active"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models?page=1&pageSize=20"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models/acceptance-r6-a1-20261125234631/versions/1"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models?page=1&pageSize=20"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models/active"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models/acceptance-r6-a1-20261125234631/versions/1"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models/acceptance-r6-a1-20261125234631/versions/1"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models?page=1&pageSize=20"
+    }
+  ],
+  "finished": "2026-11-25T23:54:11.801Z"
+}

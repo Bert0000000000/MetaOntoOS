@@ -21,7 +21,7 @@ export class PersonalAiRepository{
   return this.db.transaction(async tx=>{
    await tx.execute(sql`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true),set_config('metaontoos.account_id',${actor.id},true)`);
    // Lock in identity-service order. Current policy/binding/revocation cannot change during a personal write.
-   const shared=await tx.execute(sql`select state from metaontoos_shared.workspaces where id=${this.config.workspaceId} for share`) as unknown as {state:SharedState}[];
+   const shared=await tx.execute(sql`select state from metaontoos_shared.workspaces where id=${this.config.workspaceId} for key share`) as unknown as {state:SharedState}[];
    const bindings=await tx.execute(sql`select a.principal_id,a.email,s.created_at,s.expires_at,s.revoked_at from metaontoos_identity.accounts a join metaontoos_identity.sessions s on s.workspace_id=a.workspace_id and s.account_id=a.id where a.workspace_id=${this.config.workspaceId} and a.id=${actor.id} and s.id=${actor.sessionId} for share of s`) as unknown as {principal_id:string;email:string;created_at:Date;expires_at:Date;revoked_at:Date|null}[];
    const binding=bindings[0],state=shared[0]?.state;
    if(!state||!binding||binding.revoked_at||binding.principal_id!==actor.principalId||binding.email!==actor.email||new Date(binding.created_at).toISOString()!==actor.createdAt||new Date(binding.expires_at).getTime()<=Date.now()||Date.parse(actor.expiresAt)<=Date.now())throw new DomainError('登录会话已失效。',401,'UNAUTHORIZED');

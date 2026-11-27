@@ -1,0 +1,43 @@
+{
+  "stamp": 1795650276903,
+  "name": "round6-orders-1795650276903.csv",
+  "imported": "{\"requestId\":\"668748d1-9018-473d-898d-67f2bd4227ca\",\"assetIds\":[\"17daf2d86dc9149b4f75e7375bd32b3ed8f72fb067e30b159ece8b03015d8331.t.Q1NW\"],\"reusedAssets\":0}",
+  "mappingContextStatus": 200,
+  "assets": [
+    {
+      "kind": "asset",
+      "datasetId": "cb58c0361fa7b727c410ca07d44a629dc728f972840adde6426e63d8aad95296",
+      "datasetName": "CSV",
+      "sourceName": "文件上传",
+      "runId": "ac57a9f7-235c-4166-8707-100c3242a05a",
+      "assetId": "17daf2d86dc9149b4f75e7375bd32b3ed8f72fb067e30b159ece8b03015d8331.t.Q1NW",
+      "assetRevision": 0,
+      "rowCount": 3,
+      "columns": [
+        {
+          "id": "column-1",
+          "name": "编号"
+        },
+        {
+          "id": "column-2",
+          "name": "名称"
+        },
+        {
+          "id": "column-3",
+          "name": "金额"
+        }
+      ]
+    }
+  ],
+  "targetCount": 2,
+  "types": [
+    {
+      "identityProperties": [],
+      "properties": []
+    },
+    {
+      "identityProperties": [],
+      "properties": []
+    }
+  ]
+}

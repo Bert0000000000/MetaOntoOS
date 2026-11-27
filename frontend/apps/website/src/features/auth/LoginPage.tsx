@@ -25,22 +25,26 @@ export function LoginPage() {
   useEffect(() => {
     mounted.current = true;
     const abort = new AbortController(), current = ++revision.current;
+    // An unreachable auth service must degrade to a retryable message instead of an endless spinner.
+    const timeout = new AbortController(), timer = setTimeout(() => timeout.abort(new DOMException('登录配置请求超时。', 'TimeoutError')), 8000);
+    const signal = AbortSignal.any([abort.signal, timeout.signal]);
     setConfig(null); setConfigError(''); setError(''); setPassword(''); setConfirm('');
     busyRef.current = false; setBusy(false);
-    auth.config(abort.signal).then(async initial => {
+    auth.config(signal).then(async initial => {
       if (abort.signal.aborted || !mounted.current || current !== revision.current) return;
       let value=initial;
       if(value.mode==='account'&&value.bootstrapRequired&&!value.bootstrapAuthorized&&setupToken.current){
-        await auth.authorizeBootstrap({bootstrapToken:setupToken.current},abort.signal);
+        await auth.authorizeBootstrap({bootstrapToken:setupToken.current},signal);
         if(abort.signal.aborted||!mounted.current||current!==revision.current)return;
-        setupToken.current='';value=await auth.config(abort.signal);
+        setupToken.current='';value=await auth.config(signal);
       }
       if(abort.signal.aborted||!mounted.current||current!==revision.current)return;
       setConfig(value);
+      clearTimeout(timer);
       if (value.mode === 'account' && value.bootstrapRequired) { setEmail(value.bootstrapEmail);setHasSetup(value.bootstrapAuthorized===true);if(value.bootstrapAuthorized)setupToken.current=''; }
       else { setupToken.current = ''; setHasSetup(false); }
     }).catch(failure => { if (!abort.signal.aborted && mounted.current && current === revision.current) setConfigError(failure instanceof AuthServiceError&&failure.status===403?'初始化入口无法验证或已经失效，请重新打开管理员初始化入口。':'暂时无法读取登录配置，请稍后重试。'); });
-    return () => { mounted.current = false; revision.current++; abort.abort(); pending.current?.abort(); };
+    return () => { clearTimeout(timer); mounted.current = false; revision.current++; abort.abort(); pending.current?.abort(); };
   }, [auth, attempt]);
   function preview() { if (busyRef.current || config?.mode !== 'preview') return; busyRef.current = true; setBusy(true); enterLocalWorkbench(); }
   async function login(event: FormEvent<HTMLFormElement>) {

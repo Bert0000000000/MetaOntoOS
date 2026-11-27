@@ -1,0 +1,1594 @@
+{
+  "probedAt": "2026-11-25T23:44:22.272Z",
+  "page": {
+    "url": "http://127.0.0.1:3103/workbench",
+    "title": "HuntianOS",
+    "bodyChildren": 4,
+    "bodyClass": "",
+    "textHead": "HuntianOS\n新会话\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\n插件\n自动化任务\n更多\n工作区\nworkspace\n个人工作区\n新会话\n入库单明细查询与物料编码相关对象排查\n24天\n本体实体数据统计与柱状图\n24天\n采购订单明细与供应商分析\n1个月\n查询合同与优秀供应商\n1个月\nMetaOntoOS 数字员工调度验证\n1个月\n展开其余 4 个会话\n工作台操作员\n官方网站\n设置\n探索未至之境预览版\n个人工作区\nHuntianOS\n描述你想要构建的内容, / 调用指令, @ 文件或对话\n工作区内修改\n正在加载模型…",
+    "hasWorkbenchRoot": false
+  },
+  "runtime": {
+    "status": 200,
+    "body": {
+      "status": "ready",
+      "accountId": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e"
+    }
+  },
+  "theme": {
+    "initial": {
+      "darkAttribute": false,
+      "colorScheme": "light",
+      "shell": "#fbfaf7",
+      "text": "#302b22",
+      "canvas": "#f5f4f0"
+    },
+    "preference": "system",
+    "dark": {
+      "darkAttribute": true,
+      "colorScheme": "dark",
+      "shell": "#0b0b0c",
+      "text": "#f5f1e8",
+      "canvas": "#10100f"
+    },
+    "light": {
+      "darkAttribute": false,
+      "colorScheme": "light",
+      "shell": "#fbfaf7",
+      "text": "#302b22",
+      "canvas": "#f5f4f0"
+    },
+    "toggleVerified": true
+  },
+  "settings": {
+    "status": 200,
+    "namespaceCount": 11,
+    "namespaces": [
+      "llm-pi-ai",
+      "subagent",
+      "web-search-deepseek",
+      "agent-loop",
+      "llm-deepseek",
+      "ui-theme",
+      "locale",
+      "ui-settings",
+      "ui-settings-general",
+      "ui-conversation",
+      "agent-preset-registry"
+    ],
+    "theme": {
+      "value": {
+        "preference": "system",
+        "fontSize": 14,
+        "codeFontSize": 11,
+        "terminalFontSize": 13,
+        "textFontFamily": "",
+        "codeFontFamily": "",
+        "terminalFontFamily": ""
+      },
+      "user": {
+        "preference": "system"
+      }
+    },
+    "sandboxPolicy": null
+  },
+  "plugins": {
+    "listStatus": 200,
+    "count": 243,
+    "enabledCount": 203,
+    "entries": [
+      {
+        "entryId": "include",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:tool-plugin-manager",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:plugin-manager",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:timer",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:hmr",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:llm",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:deepseek-llm-api-extensions",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:session",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:session-log-deepseek",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:typert",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:typert-loader",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:typert-gateway",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:remote-access",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:session-title",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:session-title-llm",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:user-questions",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:agent",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:plugin-package-inventory-deepseek",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:agent-default-model",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:jobs",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:llm-retry",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:config-editor",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:settings",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:authorization",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:deepseek-account",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:deepseek-auth",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:credentials",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:llm-pi-ai",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:session-persistence-jsonl",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:attachment-local",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:session-query-sqlite",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:working-directory",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:session-projection",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:storage",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:storage-json",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:storage-domain",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:session-projection-cache",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:otel",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:session-telemetry-otel",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:subprocess",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:cli-account",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:sandbox",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:sandbox-policy",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:bash-sandbox",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:pwsh-sandbox",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:approval",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:permission",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:shell-env",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:tool-bash",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:tool-pwsh",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:tool-jobs",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:fs-observation-policy",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:tool-fs",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:tool-fs-search",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:agent-instructions",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:skill",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:skill-filesystem",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:tool-skill",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:upstream-skills",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:commands",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:command-feedback",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:goal",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:goal-round-driver",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:command-goal",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:plan-mode",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:token-meter",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:compaction-basic",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:command-compact",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:subagent",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:agent-team",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:tool-agent-team",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:subagent-spawn-in-process",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:subagent-fork-in-process",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:tool-subagent-control",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:tool-subagent",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:tool-subagent-fork",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ptc-runtime",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:workflow-ptc",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:tool-workflow",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:timeout-policy",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:spill-local",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:spill-policy",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:session-checkpoint-policy",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:tool-result-pruner",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:image-offload",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:tool-todo",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:tool-goal",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:repeat-tool-reminder",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:web",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:web-search-deepseek",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:web-deepseek-api",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:web-fetch-http",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:tool-web",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:mcp-resources",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:tools",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:tool-executor-native",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:tool-executor-ptc",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:system-prompt",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:agent-loop",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:fs-sandbox",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:llm-deepseek",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:llm-deepseek-account",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:desktop-product-telemetry",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:product-analytics",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:subagent-model-selection-settings",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:message-feedback",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:session-log-download",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:open-in-app",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-file-actions",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-context-menu",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-open-in-app",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:workspace",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:session-reference",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:file-reference-local",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:session-stats",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:session-turn-outline",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:directory-picker",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:plugin-inventory",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:session-controller",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:tool-session-control",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:job-controller",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:terminal-controller",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:workspace-files",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:schedule",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-settings-account",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-account-notifications",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:settings-controller",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:mcp-manager",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:mcp-account",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:workspace-controller",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:cordis-host-runner",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:cordis-inspect-providers",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:web-startup",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:webserver",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:web-runtime",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:harness-dev-context",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:client-hmr",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:modules",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:connection",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:authentication-token",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:file-upload",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:api-remotes",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:cordis-client-runner",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-theme",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:locale",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:shortcuts",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-shortcuts",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-layout",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-renderer",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-session",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-session-status",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:resources",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-sidebar",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-sidebar-right",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:office-kit",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:workspace-dependencies",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:skill-office",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-sidebar-documentpreview",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-sidebar-browser",
+        "enabled": false,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-sidebar-terminal",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-sidebar-files",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-settings",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-settings-general",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:remote-connection",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-settings-models",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-plugin-manager",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-connector-account",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-conversation",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-approval",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:message-quotes",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-chat",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-brand-official",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-attachment",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-file-drag",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-tool",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-cordis",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:deliverable-file-references",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-deliverables",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:workspace-changes",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:action-cards",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:client-ui-action-cards",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:creation-recommendations",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:client-ui-creation-recommendations",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:plugin-recommendations",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:client-ui-plugin-recommendations",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-workspace",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-workflow-run",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-input-trigger",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-commands",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-skill",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-agent-team",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-subagent",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-reference",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-secret-mask",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-jobs",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-schedule",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-session-panel",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-goal",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-message-feedback",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-model-selection",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-permission",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-agent-preset",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:entry-customization",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-settings-session-log",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-settings-shell",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-settings-agent-loop",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-settings-subagent",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-settings-web-search",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-plan",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-user-questions",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-trajectory",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:agent-preset-registry",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:preset-standard",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:preset-ptc",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:preset-minimal",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:preset-cordis",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:auto-review",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:experimental-inspector",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:session-inspector",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:client-ui-stats",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:skill-badge",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:optional-session-title-all-prompts",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:worktree",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:tool-worktree",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:speech-to-text",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:speech-to-text-sensevoice",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:api-speech-to-text",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-voice-input",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:translator",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:cot-translation",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:plugin-market",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:ui-plugin-market",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:personal-credentials",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:metaontoos-personal-platform",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:optional-ralph-workflow",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:tool-ralph",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:optional-session-query-sqlite",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:optional-tool-session-query",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:optional-terminal-registry",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:optional-terminal-panel",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "include:optional-tool-terminal",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "d80f1625",
+        "enabled": true,
+        "source": null,
+        "type": null
+      },
+      {
+        "entryId": "a5902b95",
+        "enabled": true,
+        "source": null,
+        "type": null
+      }
+    ],
+    "bundles": {
+      "status": 200,
+      "count": 25,
+      "names": [
+        "@deepseek-ai/dsh-base",
+        "@deepseek-ai/dsh-web-app",
+        "@deepseek-ai/dsh-experimental-auto-review",
+        "@deepseek-ai/dsh-experimental-inspector-profile",
+        "@deepseek-ai/dsh-experimental-badge-skill-bundle",
+        "@deepseek-ai/dsh-experimental-ralph-bundle",
+        "@deepseek-ai/dsh-experimental-session-search",
+        "@deepseek-ai/dsh-experimental-session-titles-bundle",
+        "@deepseek-ai/dsh-experimental-terminal-bundle",
+        "@deepseek-ai/dsh-experimental-tool-worktree",
+        "@deepseek-ai/dsh-experimental-voice-input-bundle",
+        "@deepseek-ai/dsh-experimental-cot-translation-bundle",
+        "@deepseek-ai/dsh-experimental-plugin-market-bundle",
+        "@deepseek-ai/dsh-acp-app",
+        "@deepseek-ai/dsh-headless",
+        "@deepseek-ai/dsh-sdk-app",
+        "@deepseek-ai/dsh-sdk-minimal",
+        "@deepseek-ai/dsh-experimental-liveshare",
+        "@deepseek-ai/dsh-cua-bundle",
+        "@deepseek-ai/dsh-cua-mcp",
+        "@deepseek-ai/dsh-timeline",
+        "@deepseek-ai/dsh-experimental-forge-bundle",
+        "@deepseek-ai/dsh-deepseek-chat-import",
+        "@deepseek-ai/dsh-subagent-claude-code",
+        "@deepseek-ai/dsh-subagent-codex"
+      ]
+    }
+  },
+  "workspacePicker": {
+    "status": 200,
+    "path": "/workspace",
+    "entryCount": 2,
+    "entries": [
+      ".metaontoos",
+      "deepseek-harness"
+    ],
+    "defaultsToSandboxWorkspace": true
+  },
+  "pageErrors": [],
+  "verdict": {
+    "workbenchLoaded": true,
+    "themeServiceWorks": true,
+    "pluginServiceWorks": true,
+    "bundleServiceWorks": true,
+    "nativeSettingsWorks": true,
+    "sandboxPolicyExposedInSettings": false,
+    "workspacePickerConfined": true,
+    "personalRuntimeReady": true,
+    "noPageErrors": true,
+    "e4Overall": true
+  }
+}

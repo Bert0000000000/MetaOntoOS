@@ -1,0 +1,88 @@
+[
+  {
+    "method": "GET",
+    "path": "/metaontoos-platform/ontology-kernel-api/models?page=1&pageSize=5",
+    "status": 200,
+    "ms": 6627,
+    "code": null,
+    "text": "{\"engine\":\"neo4j\",\"authorizationRevision\":\"36\",\"dataRevision\":\"20\",\"items\":[{\"modelId\":\"local-ontology\",\"version\":\"22\",\"digest\":\"d4c5652b82eb828616f3dcb303b8dd8472626086675442b9cd40c8a92156ba9f\",\"revision\":23,\"status\":\"published\",\"active\":false,\"activeInModel\":false,\"workspaceActive\":false},{\"modelId\":\"local-ontology\",\"version\":\"23.1\",\"digest\":\"ab894eb300a28f6af50426af06eaa2b0399a058908594e1c620dae59d714886d\",\"revision\":4,\"status\":\"published\",\"active\":true,\"activeInModel\":true,\"workspaceActive\":true},{\"modelId\":\"local-ontology\",\"version\":\"auto-23\",\"digest\":\"470284571473d1329c8f31de7883fb4aa7a7"
+  },
+  {
+    "method": "GET",
+    "path": "/metaontoos-platform/ontology-kernel-api/status",
+    "status": 400,
+    "ms": 1903,
+    "code": null,
+    "text": "{\"message\":\"本体数据接口路径无效。\"}"
+  },
+  {
+    "method": "GET",
+    "path": "/metaontoos-platform/semantic-data-api/status",
+    "status": 200,
+    "ms": 3340,
+    "code": null,
+    "text": "{\"engine\":\"neo4j\",\"state\":\"ready\"}"
+  },
+  {
+    "method": "GET",
+    "path": "/metaontoos-platform/semantic-data-api/catalog",
+    "status": 200,
+    "ms": 3850,
+    "code": null,
+    "text": "{\"engine\":\"neo4j\",\"dataRevision\":\"20\",\"authorizationRevision\":\"36\",\"models\":[{\"model\":{\"modelId\":\"local-ontology\",\"version\":\"22\",\"digest\":\"d4c5652b82eb828616f3dcb303b8dd8472626086675442b9cd40c8a92156ba9f\"},\"active\":false,\"activeInModel\":false,\"workspaceActive\":false,\"objectTypes\":[{\"id\":\"partner\",\"propertyCount\":3},{\"id\":\"work-item\",\"propertyCount\":3},{\"id\":\"resource\",\"propertyCount\":3},{\"id\":\"object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f\",\"propertyCount\":1},{\"id\":\"object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef\",\"propertyCount\":1},{\"id\":\"object-create-ab7ec79e-7617-49c6-ae2e-b69223039"
+  },
+  {
+    "method": "GET",
+    "path": "/metaontoos-platform/data-api/assets?page=1&pageSize=1",
+    "status": 500,
+    "ms": 3682,
+    "code": null,
+    "text": "{\"message\":\"持久化操作失败，当前输入仍保留；请重试或重新读取。\",\"code\":\"PERSISTENCE_FAILED\"}"
+  },
+  {
+    "method": "GET",
+    "path": "/metaontoos-platform/ai-api/employees?page=1&pageSize=5",
+    "status": 400,
+    "ms": 199,
+    "code": null,
+    "text": "{\"message\":\"请求路径无效。\"}"
+  },
+  {
+    "method": "GET",
+    "path": "/metaontoos-platform/knowledge-api/documents?page=1&pageSize=20",
+    "status": 200,
+    "ms": 6806,
+    "code": null,
+    "text": "{\"items\":[{\"id\":\"0e4bac89-cab8-4e12-a69b-ddfa0a5cdd5b\",\"title\":\"��Ӧ��׼����ɹ��Ϲ�����취\",\"sourceKind\":\"manual\",\"sourceRef\":\"��Ӧ��׼����ɹ��Ϲ�����취\",\"contentHash\":\"06412b3767066e0324303c5d481f46b60d732cf96de4cdd8275cc0d180103b51\",\"chunkCount\":3,\"createdAt\":\"2026-11-02T15:37:14.746Z\"},{\"id\":\"55afa16a-529c-4cae-934b-ba8c806b92a7\",\"title\":\"�豸ά��˵��\",\"sourceKind\":\"manual\",\"sourceRef\":\"�豸ά��˵��\",\"contentHash\":\"4adef7a328a1bcea9d4ce42493682a0436cc2ff377e83bdd5bb0ea07ca438615\",\"chunkCount\":3,\"createdAt\":\"2026-11-02T14:53:24.439Z\"},{\"id\":\"76681fc4-c963-4f3a-bd98-3e2fe549cbb1\",\"title\":\"�ɹ������ƶ�\",\"sourceKin"
+  },
+  {
+    "method": "POST",
+    "path": "/metaontoos-platform/data-api/semantic/objects",
+    "status": 503,
+    "ms": 1637,
+    "code": null,
+    "text": "{\"code\":\"PERSONAL_RUNTIME_UNAVAILABLE\",\"message\":\"当前个人工作台请求无法完成，请重试。\"}"
+  },
+  {
+    "method": "POST",
+    "path": "/metaontoos-platform/data-api/objects",
+    "status": 404,
+    "ms": 3254,
+    "code": null,
+    "text": "{\"message\":\"数据接口不存在。\"}"
+  },
+  {
+    "method": "POST",
+    "path": "/metaontoos-platform/semantic-data-api/objects",
+    "status": 405,
+    "ms": 4348,
+    "code": null,
+    "text": "{\"message\":\"此接口不支持该操作。\"}"
+  },
+  {
+    "method": "GET",
+    "path": "/metaontoos-platform/data-api/services",
+    "error": "TypeError: fetch failed",
+    "ms": 9927
+  }
+]

@@ -4,19 +4,22 @@ import type {
   DataServiceInvokeResult,DataServiceSourceKind,DataServiceStatus,DataServiceView,ComputeDefinitionView,MetricDefinitionView,
 } from '../../contracts/data.ts';
 import type {DataIntegrationService} from '../../contracts/data-integration.ts';
+import type {SemanticCatalog,SemanticDataService} from '../../contracts/semantic-data.ts';
 import {useWorkbenchUI} from '../../ui/WorkbenchUI';
 import {NativeSelect} from '../../ui/NativeSelect';
 import {dataDate,dataNumber} from './DataAssetViews';
 
-const sourceNames:Record<DataServiceSourceKind,string>={asset:'资产',dataset:'数据集',metric:'指标',compute:'计算定义'};
+const sourceNames:Record<DataServiceSourceKind,string>={asset:'资产',dataset:'数据集',metric:'指标',compute:'计算定义',semantic:'语义对象'};
 const statusNames:Record<DataServiceStatus,string>={draft:'草稿',published:'已发布',retired:'已停用'};
 const operators:[DataServiceFilterOp,string][]=[['eq','等于'],['ne','不等于'],['contains','包含'],['gt','大于'],['gte','大于等于'],['lt','小于'],['lte','小于等于'],['in','属于集合']];
 const PAGE=10;
 const shortId=(id:string)=>id.length>8?id.slice(0,8)+'…':id;
 type Option={id:string;label:string};
 type DraftFilter={columnId:string;op:DataServiceFilterOp;value:string};
-type Form={name:string;sourceKind:DataServiceSourceKind;sourceId:string;columns:string[];columnsText:string;maxRows:string;description:string;filters:DraftFilter[]};
-const emptyForm=():Form=>({name:'',sourceKind:'asset',sourceId:'',columns:[],columnsText:'',maxRows:'100',description:'',filters:[]});
+type Form={name:string;sourceKind:DataServiceSourceKind;sourceId:string;modelVersion:string;typeId:string;columns:string[];columnsText:string;maxRows:string;description:string;filters:DraftFilter[]};
+const emptyForm=():Form=>({name:'',sourceKind:'asset',sourceId:'',modelVersion:'',typeId:'',columns:[],columnsText:'',maxRows:'100',description:'',filters:[]});
+const semanticSourceValue=(modelId:string,version:string)=>`${modelId}@@${version}`;
+const splitSemanticSource=(value:string):[string,string]|null=>{const at=value.lastIndexOf('@@');return at<1?null:[value.slice(0,at),value.slice(at+2)];};
 
 function readFailure(reason:unknown):string{
  const failure=reason as {status?:number}|null;
@@ -40,7 +43,7 @@ function actionFailure(reason:unknown):string{
 }
 
 /** Service catalogue: draft/publish lifecycle, consumers, quotas, invocation tests and records. */
-export function DataServiceCatalogPanel({service,integration}:{service:DataService;integration?:DataIntegrationService}){
+export function DataServiceCatalogPanel({service,integration,semantic}:{service:DataService;integration?:DataIntegrationService;semantic?:SemanticDataService}){
  const {Button,Input}=useWorkbenchUI();
  const [list,setList]=useState<{owner:DataService;loading:boolean;items?:DataServiceView[];error?:string}>({owner:service,loading:true});
  const [form,setForm]=useState<Form>(emptyForm());
@@ -52,11 +55,12 @@ export function DataServiceCatalogPanel({service,integration}:{service:DataServi
  const metricItems=useRef<MetricDefinitionView[]>([]);
  const computeItems=useRef<ComputeDefinitionView[]>([]);
  const [sourceEpoch,setSourceEpoch]=useState(0);
+ const [semanticCatalog,setSemanticCatalog]=useState<SemanticCatalog|null>(null);
  const [selected,setSelected]=useState<{owner:DataService;view:DataServiceView}|null>(null);
  const [consumers,setConsumers]=useState<{loading:boolean;items?:DataServiceConsumer[];error?:string}>({loading:false});
  const [consumerForm,setConsumerForm]=useState({consumerId:'',label:'',quota:'0'});
  const [consumerBusy,setConsumerBusy]=useState(false);
- const [invoke,setInvoke]=useState<{consumerId:string;limit:string;filters:DraftFilter[];loading:boolean;result?:DataServiceInvokeResult;error?:string}>({consumerId:'',limit:'10',filters:[],loading:false});
+ const [invoke,setInvoke]=useState<{consumerId:string;limit:string;page:string;pageSize:string;filters:DraftFilter[];loading:boolean;result?:DataServiceInvokeResult;error?:string}>({consumerId:'',limit:'10',page:'1',pageSize:'10',filters:[],loading:false});
  const [invokeFilterOptions,setInvokeFilterOptions]=useState<Option[]>([]);
  const [records,setRecords]=useState<{loading:boolean;page:number;items?:DataServiceInvocation[];total?:number;totalPages?:number;error?:string}>({loading:false,page:1});
 
@@ -80,6 +84,13 @@ export function DataServiceCatalogPanel({service,integration}:{service:DataServi
  },[service]);
 
  useEffect(()=>{
+  if(form.sourceKind!=='semantic'||!semantic)return;
+  const abort=new AbortController();let active=true;
+  void(async()=>{try{const value=await semantic.catalog(abort.signal);if(active)setSemanticCatalog(value);}catch{/* Option loading reports the actionable error. */}})();
+  return()=>{active=false;abort.abort();};
+ },[form.sourceKind,semantic]);
+
+ useEffect(()=>{
   const abort=new AbortController();let active=true;
   setSourceOptions({kind:form.sourceKind,loading:true,items:[]});
   void(async()=>{
@@ -98,6 +109,11 @@ export function DataServiceCatalogPanel({service,integration}:{service:DataServi
      const value=await service.metricDefinitions(abort.signal);
      if(active)metricItems.current=value.items;
      options=value.items.filter(item=>item.status==='active').map(item=>({id:item.id,label:`${item.name}（修订 ${item.revision}）`}));
+    }else if(form.sourceKind==='semantic'){
+     if(!semantic)throw new Error('语义数据服务未接入当前工作区。');
+     const value=await semantic.catalog(abort.signal);
+     if(active)setSemanticCatalog(value);
+     options=value.models.map(item=>({id:semanticSourceValue(item.model.modelId,item.model.version),label:`${item.model.modelId} · ${item.model.version}`}));
     }else{
      if(typeof service.computeDefinitions!=='function')throw new Error('计算定义服务未接入当前工作区。');
      const value=await service.computeDefinitions(abort.signal);
@@ -113,7 +129,7 @@ export function DataServiceCatalogPanel({service,integration}:{service:DataServi
  useEffect(()=>{
   const abort=new AbortController();let active=true;
   setColumnOptions({loading:false,items:[]});setFilterOptions([]);
-  if(!form.sourceId)return;
+  if(!form.sourceId||form.sourceKind==='semantic'&&!form.typeId)return;
   setColumnOptions({loading:true,items:[]});
   void(async()=>{
    try{
@@ -140,6 +156,12 @@ export function DataServiceCatalogPanel({service,integration}:{service:DataServi
       ...metric?.definition.measures.filter(measure=>measure.columnId).map(measure=>({id:measure.columnId!,label:measure.name}))??[],
       ...(metric?.definition.grain?[{id:metric.definition.grain.columnId,label:'时间列'}]:[]),
      ];
+    }else if(form.sourceKind==='semantic'){
+     if(!semantic)throw new Error('语义数据服务未接入当前工作区。');
+     const page=await semantic.objects({modelId:form.sourceId,version:form.modelVersion,typeId:form.typeId,pageSize:1},abort.signal);
+     const values=page.items[0]?Object.keys(page.items[0].values):[];
+     options=['objectId','revision',...values].map(id=>({id,label:id==='objectId'?'对象ID':id==='revision'?'修订':id}));
+     filters=options;
     }else{
      const compute=computeItems.current.find(item=>item.id===form.sourceId);
      options=compute?.definition.fields.map(id=>({id,label:id}))??[];
@@ -150,17 +172,25 @@ export function DataServiceCatalogPanel({service,integration}:{service:DataServi
    }catch(reason){if(active&&!abort.signal.aborted)setColumnOptions({loading:false,items:[],error:actionFailure(reason)});}
   })();
   return()=>{active=false;abort.abort();};
- },[service,integration,form.sourceId,form.sourceKind,sourceEpoch]);
+ },[service,integration,form.sourceId,form.sourceKind,form.modelVersion,form.typeId,sourceEpoch]);
 
  function patch(next:Partial<Form>){setForm(value=>({...value,...next}));}
  function resetForm(){setForm(emptyForm());setEditing(null);setFormError('');}
- function chooseKind(kind:DataServiceSourceKind){patch({sourceKind:kind,sourceId:'',columns:[],columnsText:'',filters:[]});}
- function chooseSource(id:string){patch({sourceId:id,columns:[],columnsText:'',filters:[]});}
+ function chooseKind(kind:DataServiceSourceKind){patch({sourceKind:kind,sourceId:'',modelVersion:'',typeId:'',columns:[],columnsText:'',filters:[]});}
+ function chooseSource(id:string){
+  if(form.sourceKind==='semantic'){
+   const parsed=splitSemanticSource(id);
+   patch({sourceId:parsed?.[0]??'',modelVersion:parsed?.[1]??'',typeId:'',columns:[],columnsText:'',filters:[]});
+   return;
+  }
+  patch({sourceId:id,columns:[],columnsText:'',filters:[]});
+ }
  function edit(view:DataServiceView){
   const definition=view.definition;
   setEditing({id:view.id,revision:view.revision});
   setForm({
    name:view.name,sourceKind:definition.source.kind,sourceId:definition.source.id,
+   modelVersion:definition.source.modelVersion??'',typeId:definition.source.typeId??'',
    columns:[...definition.columns],columnsText:definition.columns.join(','),
    maxRows:String(definition.maxRows),description:definition.description??'',
    filters:(definition.filters??[]).map(filter=>({columnId:filter.columnId,op:filter.op,value:Array.isArray(filter.value)?filter.value.join(','):String(filter.value)})),
@@ -175,7 +205,7 @@ export function DataServiceCatalogPanel({service,integration}:{service:DataServi
  function buildDefinition():DataServiceDefinition{
   const columns=form.sourceKind==='compute'?form.columnsText.split(',').map(value=>value.trim()).filter(Boolean):form.columns;
   return {
-   source:{kind:form.sourceKind,id:form.sourceId},columns,
+   source:{kind:form.sourceKind,id:form.sourceId,...(form.sourceKind==='semantic'?{modelVersion:form.modelVersion,typeId:form.typeId}:{})},columns,
    filters:buildFilters(form.filters),maxRows:Number(form.maxRows),
    ...(form.description.trim()?{description:form.description.trim()}:{}),
   };
@@ -183,6 +213,7 @@ export function DataServiceCatalogPanel({service,integration}:{service:DataServi
  function validateForm():string{
   if(!form.name.trim())return '请填写数据服务名称。';
   if(!form.sourceId)return '请选择数据服务来源。';
+  if(form.sourceKind==='semantic'&&(!form.modelVersion.trim()||!form.typeId.trim()))return '请选择本体版本与语义对象类型。';
   if(form.sourceKind==='compute'?!form.columnsText.trim():!form.columns.length)return '请至少选择一个输出列。';
   const rows=Number(form.maxRows);
   if(!Number.isSafeInteger(rows)||rows<1||rows>1000)return '行数上限必须是 1–1000 的整数。';
@@ -210,7 +241,7 @@ export function DataServiceCatalogPanel({service,integration}:{service:DataServi
  }
  async function open(view:DataServiceView){
   setSelected({owner:service,view});setNotice('');setActionError('');
-  setInvoke({consumerId:'',limit:'10',filters:[],loading:false});
+  setInvoke({consumerId:'',limit:'10',page:'1',pageSize:String(Math.min(10,view.definition.maxRows)),filters:[],loading:false});
   setInvokeFilterOptions(view.definition.columns.map(id=>({id,label:id})));
   if(view.definition.source.kind==='metric'&&typeof service.metricDefinition==='function'){
    try{
@@ -247,6 +278,15 @@ export function DataServiceCatalogPanel({service,integration}:{service:DataServi
    if(loadConsumers){const value=await loadConsumers(view.id);setConsumers({loading:false,items:value.items});}
   }catch(reason){setActionError(actionFailure(reason));}
  }
+ async function recover(view:DataServiceView){
+  if(!create)return;
+  setActionError('');setNotice('');
+  try{
+   const created=await create({name:`${view.name}（恢复）`,definition:view.definition});
+   setList(value=>({...value,items:[created,...(value.items??[]).filter(item=>item.id!==created.id)]}));
+   setNotice(`已按旧契约创建恢复草稿：${created.name}（修订 ${created.revision}），发布后即可继续调用。`);
+  }catch(reason){setActionError(actionFailure(reason));}
+ }
  async function register(){
   if(consumerBusy||!selectedView||!registerConsumer)return;
   const quota=Number(consumerForm.quota);
@@ -274,14 +314,16 @@ export function DataServiceCatalogPanel({service,integration}:{service:DataServi
  }
  async function runInvoke(id:string){
   if(!selectedView||!invokeService||invoke.loading)return;
-  const limit=Number(invoke.limit);
-  if(!Number.isSafeInteger(limit)||limit<1||limit>1000){setInvoke(value=>({...value,error:'调用行数上限必须是 1–1000 的整数。'}));return;}
+  const limit=Number(invoke.limit),page=Number(invoke.page),pageSize=Number(invoke.pageSize);
+  const paginated=selectedView.definition.source.kind==='semantic';
+  if(paginated&&(!Number.isSafeInteger(page)||page<1||!Number.isSafeInteger(pageSize)||pageSize<1||pageSize>1000)){setInvoke(value=>({...value,error:'页码必须 ≥1，每页行数必须是 1–1000 的整数。'}));return;}
+  if(!paginated&&(!Number.isSafeInteger(limit)||limit<1||limit>1000)){setInvoke(value=>({...value,error:'调用行数上限必须是 1–1000 的整数。'}));return;}
   setInvoke(value=>({...value,loading:true,error:undefined,result:undefined}));
   try{
    const result=await invokeService(selectedView.id,{
     requestId:globalThis.crypto.randomUUID(),
     ...(invoke.consumerId?{consumerId:invoke.consumerId}:{}),
-    filters:buildFilters(invoke.filters)??[],limit,
+    filters:buildFilters(invoke.filters)??[],...(paginated?{page,pageSize}:{limit}),
    });
    setInvoke(value=>({...value,loading:false,result}));
    if(loadConsumers){const value=await loadConsumers(selectedView.id);setConsumers({loading:false,items:value.items});}
@@ -303,6 +345,7 @@ export function DataServiceCatalogPanel({service,integration}:{service:DataServi
  }
 
  const columnChoices=columnOptions.items;
+ const semanticTypeOptions=semanticCatalog?.models.find(item=>item.model.modelId===form.sourceId&&item.model.version===form.modelVersion)?.objectTypes??[];
  const activeConsumers=(consumers.items??[]).filter(consumer=>consumer.status==='active');
 
  return <section className="moo-dc-panel moo-data-service-catalog" data-testid="data-service-catalog">
@@ -319,6 +362,7 @@ export function DataServiceCatalogPanel({service,integration}:{service:DataServi
     {update&&item.status!=='retired'&&<Button size="sm" variant="ghost" aria-label={'编辑数据服务 '+shortId(item.id)} onClick={()=>edit(item)}>编辑</Button>}
     {publish&&item.status==='draft'&&<Button size="sm" variant="outline" aria-label={'发布数据服务 '+shortId(item.id)} onClick={()=>void togglePublished(item,true)}>发布</Button>}
     {retire&&item.status!=='retired'&&<Button size="sm" variant="ghost" aria-label={'停用数据服务 '+shortId(item.id)} onClick={()=>void togglePublished(item,false)}>停用</Button>}
+    {create&&item.status==='retired'&&<Button size="sm" variant="outline" aria-label={'以旧定义重建数据服务 '+shortId(item.id)} onClick={()=>void recover(item)}>以旧定义重建</Button>}
    </span>
   </li>)}</ul>}
   {current?.items&&!items.length&&<div className="moo-dc-empty"><h3>还没有数据服务</h3><p>在下方选择来源与输出列创建契约，发布并批准消费方后即可调用。</p></div>}
@@ -328,7 +372,8 @@ export function DataServiceCatalogPanel({service,integration}:{service:DataServi
    <div className="moo-dc-filters">
     <label>名称<Input aria-label="数据服务名称" name="service-name" value={form.name} onChange={event=>patch({name:event.target.value})} placeholder="例如：订单金额只读服务"/></label>
     <label>来源类型<NativeSelect aria-label="数据服务来源类型" name="service-source-kind" value={form.sourceKind} onChange={event=>chooseKind(event.target.value as DataServiceSourceKind)}>{(Object.keys(sourceNames) as DataServiceSourceKind[]).map(kind=><option key={kind} value={kind}>{sourceNames[kind]}</option>)}</NativeSelect></label>
-    <label>来源<NativeSelect aria-label="数据服务来源" name="service-source" value={form.sourceId} onChange={event=>chooseSource(event.target.value)}><option value="">{sourceOptions.loading?'正在读取来源…':'选择来源'}</option>{sourceOptions.items.map(option=><option key={option.id} value={option.id}>{option.label}</option>)}</NativeSelect></label>
+    <label>来源<NativeSelect aria-label="数据服务来源" name="service-source" value={form.sourceKind==='semantic'&&form.modelVersion?semanticSourceValue(form.sourceId,form.modelVersion):form.sourceId} onChange={event=>chooseSource(event.target.value)}><option value="">{sourceOptions.loading?'正在读取来源…':'选择来源'}</option>{sourceOptions.items.map(option=><option key={option.id} value={option.id}>{option.label}</option>)}</NativeSelect></label>
+    {form.sourceKind==='semantic'&&<label>对象类型<NativeSelect aria-label="语义对象类型" name="service-semantic-type" value={form.typeId} onChange={event=>patch({typeId:event.target.value,columns:[],filters:[]})}><option value="">选择对象类型</option>{semanticTypeOptions.map(type=><option key={type.id} value={type.id}>{type.id}</option>)}</NativeSelect></label>}
     <label>行数上限<Input aria-label="数据服务行数上限" name="service-max-rows" value={form.maxRows} onChange={event=>patch({maxRows:event.target.value})} inputMode="numeric"/></label>
    </div>
    {sourceOptions.error&&<p role="alert" className="moo-data-error">{sourceOptions.error}</p>}
@@ -347,12 +392,13 @@ export function DataServiceCatalogPanel({service,integration}:{service:DataServi
 
   {selectedView&&<section className="moo-dc-panel" data-testid="data-service-detail">
    <div className="moo-object-section-heading"><h2>{selectedView.name} <span>{statusNames[selectedView.status]} · 修订 {selectedView.revision}</span></h2></div>
-   <p className="moo-data-muted">来源 {sourceNames[selectedView.definition.source.kind]} · {shortId(selectedView.definition.source.id)}{selectedView.definition.source.version?` · 固定版本 ${selectedView.definition.source.version}`:''} · 输出 {selectedView.definition.columns.join('、')} · 上限 {dataNumber(selectedView.definition.maxRows)} 行 · 摘要 {selectedView.digest.slice(0,12)}…{selectedView.publishedAt?` · 发布于 ${dataDate(selectedView.publishedAt)}`:''}</p>
+   <p className="moo-data-muted">来源 {sourceNames[selectedView.definition.source.kind]} · {shortId(selectedView.definition.source.id)}{selectedView.definition.source.modelVersion?` · ${selectedView.definition.source.modelVersion} · ${selectedView.definition.source.typeId}`:''}{selectedView.definition.source.version?` · 固定版本 ${selectedView.definition.source.version}`:''} · 输出 {selectedView.definition.columns.join('、')} · 上限 {dataNumber(selectedView.definition.maxRows)} 行 · 摘要 {selectedView.digest.slice(0,12)}…{selectedView.publishedAt?` · 发布于 ${dataDate(selectedView.publishedAt)}`:''}</p>
    {selectedView.definition.description&&<p className="moo-data-muted">{selectedView.definition.description}</p>}
    <div className="moo-dc-actions">
     {publish&&selectedView.status==='draft'&&<Button variant="primary" onClick={()=>void togglePublished(selectedView,true)}>发布契约</Button>}
     {retire&&selectedView.status!=='retired'&&<Button variant="outline" onClick={()=>void togglePublished(selectedView,false)}>停用服务</Button>}
-    {selectedView.status==='retired'&&<span className="moo-data-muted">服务已停用；历史契约与调用记录仍可读取。</span>}
+    {selectedView.status==='retired'&&<span className="moo-data-muted">服务已停用；历史契约与调用记录仍可读取。可按旧契约重建草稿并重新发布。</span>}
+    {create&&selectedView.status==='retired'&&<Button variant="outline" aria-label="以旧定义重建恢复草稿" onClick={()=>void recover(selectedView)}>以旧定义重建</Button>}
    </div>
 
    <section className="moo-dc-panel" data-testid="data-service-consumers">
@@ -372,10 +418,13 @@ export function DataServiceCatalogPanel({service,integration}:{service:DataServi
 
    {invokeService&&<section className="moo-dc-panel" data-testid="data-service-invoke">
     <div className="moo-object-section-heading"><h3>调用测试</h3></div>
-    <p className="moo-data-muted">调用请求只包含 requestId、消费方、附加过滤与行数上限；同一 requestId 会返回相同结果且不重复计数。</p>
+    <p className="moo-data-muted">调用请求只包含 requestId、消费方、附加过滤与分页/行数上限；页码从 1 开始，越界返回 422；同一 requestId 会返回相同结果且不重复计数。</p>
     <div className="moo-dc-filters">
      <label>消费方<NativeSelect aria-label="调用消费方" name="service-invoke-consumer" value={invoke.consumerId} onChange={event=>setInvoke(value=>({...value,consumerId:event.target.value,error:undefined}))}><option value="">当前身份</option>{activeConsumers.map(consumer=><option key={consumer.consumerId} value={consumer.consumerId}>{consumer.label||consumer.consumerId}</option>)}</NativeSelect></label>
-     <label>行数上限<Input aria-label="调用行数上限" name="service-invoke-limit" value={invoke.limit} onChange={event=>setInvoke(value=>({...value,limit:event.target.value}))} inputMode="numeric"/></label>
+     {selectedView.definition.source.kind==='semantic'?<>
+      <label>页码<Input aria-label="调用页码" name="service-invoke-page" value={invoke.page} onChange={event=>setInvoke(value=>({...value,page:event.target.value}))} inputMode="numeric"/></label>
+      <label>每页行数<Input aria-label="调用每页行数" name="service-invoke-page-size" value={invoke.pageSize} onChange={event=>setInvoke(value=>({...value,pageSize:event.target.value}))} inputMode="numeric"/></label>
+     </>:<label>行数上限<Input aria-label="调用行数上限" name="service-invoke-limit" value={invoke.limit} onChange={event=>setInvoke(value=>({...value,limit:event.target.value}))} inputMode="numeric"/></label>}
      <Button variant="primary" disabled={invoke.loading||selectedView.status!=='published'} onClick={()=>void runInvoke(selectedView.id)}>{invoke.loading?'正在调用…':'调用服务'}</Button>
     </div>
     {selectedView.status!=='published'&&<p role="status">服务未发布，不能调用。</p>}
@@ -385,7 +434,7 @@ export function DataServiceCatalogPanel({service,integration}:{service:DataServi
     </fieldset>
     {invoke.error&&<p role="alert" className="moo-data-error">{invoke.error}</p>}
     {invoke.result&&<div data-testid="data-service-invoke-result">
-     <p className="moo-data-muted">{invoke.result.replayed?'重复 requestId：返回首次调用的结果，未重复计数。':'调用成功。'} · 状态 {invoke.result.invocation.status} · {dataNumber(invoke.result.invocation.rowCount??0)} 行 · 耗时 {dataNumber(invoke.result.invocation.durationMs)} ms</p>
+     <p className="moo-data-muted">{invoke.result.replayed?'重复 requestId：返回首次调用的结果，未重复计数。':'调用成功。'} · 状态 {invoke.result.invocation.status} · {dataNumber(invoke.result.invocation.rowCount??0)} 行{invoke.result.pagination?` · 第 ${dataNumber(invoke.result.pagination.page)}/${dataNumber(invoke.result.pagination.totalPages)} 页 · 共 ${dataNumber(invoke.result.pagination.total)} 行`:''} · 耗时 {dataNumber(invoke.result.invocation.durationMs)} ms</p>
      {invoke.result.rows.length?<div className="moo-object-table-wrap"><table className="moo-object-table"><thead><tr>{invoke.result.columns.map(column=><th key={column.id}>{column.name||shortId(column.id)}</th>)}</tr></thead><tbody>{invoke.result.rows.map(row=><tr key={row.row}>{row.values.map((value,index)=><td key={index}>{value}</td>)}</tr>)}</tbody></table></div>:<p role="status">没有匹配的行。</p>}
      <p className="moo-data-muted">证据：服务修订 {invoke.result.invocation.serviceRevision} · 契约摘要 {invoke.result.invocation.evidence.service.digest.slice(0,12)}… · 来源摘要 {invoke.result.invocation.evidence.source.digest.slice(0,12) || '不可用'}…{invoke.result.invocation.evidence.maskedColumns.length?` · 掩码字段 ${invoke.result.invocation.evidence.maskedColumns.join('、')}`:' · 无字段掩码'}</p>
     </div>}

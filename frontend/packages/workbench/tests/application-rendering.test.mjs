@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {compileFunction} from 'node:vm';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
-import {view} from './application-fixtures.mjs';
+import {view,succeededView,compensatedView} from './application-fixtures.mjs';
 const require=createRequire(import.meta.url),build=createRequire(new URL('../../../../integrations/dsh-workbench/package.json',import.meta.url))('esbuild').buildSync;
 test('formal application detail exposes pinned diff and separate human decisions without claiming pending success',()=>{
  const result=build({stdin:{contents:"export {ProposalDetail,proposalDefinitions} from './features/application/AppPage.tsx';",resolveDir:fileURLToPath(new URL('../src',import.meta.url)),loader:'tsx'},bundle:true,platform:'node',format:'cjs',write:false,external:['react']});
@@ -17,6 +17,16 @@ test('formal application detail exposes pinned diff and separate human decisions
  assert.ok(html.includes('固定复核状态'));assert.ok(html.includes('变更前'));assert.ok(html.includes('变更后'));assert.ok(html.includes('技术证据'));
  const model={working:{objects:[{id:'orders',properties:[{id:'review',name:'草稿新名字'}]}]},releases:[{objectId:'orders',version:'1.0',publication:'formal',snapshot:{objects:[{id:'orders',properties:[{id:'review',name:'固定正式名称'}]}],actions:[{id:'review',execution:{preconditions:[]}}]}}]};
  assert.equal(module.exports.proposalDefinitions(model,view.proposal.request).fields.review,'固定正式名称');assert.equal(module.exports.proposalDefinitions(model,{...view.proposal.request,version:'9.0'}),undefined);
+});
+test('succeeded proposals expose explicit compensation while a compensated receipt is terminal and immutable',()=>{
+ const result=build({stdin:{contents:"export {ProposalDetail} from './features/application/AppPage.tsx';",resolveDir:fileURLToPath(new URL('../src',import.meta.url)),loader:'tsx'},bundle:true,platform:'node',format:'cjs',write:false,external:['react']});
+ const module={exports:{}};compileFunction(result.outputFiles[0].text,['require','module','exports'])(require,module,module.exports);
+ const definitions={fields:{review:'复核状态',id:'编号'},preconditions:[]},render=(current,onCompensate)=>{const before=JSON.stringify(current),html=renderToStaticMarkup(React.createElement(module.exports.ProposalDetail,{definitions,state:{id:current.proposal.id,view:current,busy:false,unknown:false,error:null},onConfirm(){},onExecute(){},onCompensate,onRefresh(){}}));assert.equal(JSON.stringify(current),before);return html;};
+ const succeeded=render(succeededView()),actionable=/<button[^>]*data-testid="application-compensate"[^>]*>/.exec(succeeded)[0];
+ assert.equal(actionable.includes('disabled'),false);assert.match(succeeded,/显式补偿并回退业务值/);assert.match(succeeded,/data-testid="application-proposal-status">执行成功（持久化回执）</);
+ const compensated=compensatedView(),html=render(compensated);
+ assert.match(html,/data-testid="application-proposal-status">已补偿（已回退业务值，持久化回执）</);
+ assert.match(html,/data-testid="application-compensation-receipt"/);assert.match(html,/持久化补偿回执/);assert.match(html,/已回退 1 条/);assert.ok(html.includes(compensated.proposal.compensation.executionId));assert.equal(/data-testid="application-compensate"/.test(html),false,'a compensated proposal is terminal and cannot be compensated again');
 });
 test('query result headers use business names and empty aggregates stay hidden',()=>{
  const result=build({stdin:{contents:"export {fieldHeaderName,sumsText} from './features/application/AppPage.tsx';",resolveDir:fileURLToPath(new URL('../src',import.meta.url)),loader:'tsx'},bundle:true,platform:'node',format:'cjs',write:false,external:['react']});

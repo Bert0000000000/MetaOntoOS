@@ -9,6 +9,7 @@ import {initialSharedState,normalizeSharedState,applySharedCommand,assertSharedA
 import {sealSecret,openSecret} from './vault.ts';
 import * as schema from './schema.ts';
 import {assertActorSession,actorSessionAge} from './actor-session.ts';
+import {diffSharedState} from './history-diff.ts';
 type Database=PostgresJsDatabase<typeof schema>;
 type Tx=Parameters<Parameters<Database['transaction']>[0]>[0];
 /** PostgreSQL returns `timestamptz` in its own text form; contracts carry ISO-8601 UTC. */
@@ -24,7 +25,9 @@ export class SharedRepository {
       await tx.execute(sql`select set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true)`);
       const initial=initialSharedState(this.config.operatorId);
       const inserted=await tx.insert(schema.workspaces).values({id:this.config.workspaceId,operatorId:this.config.operatorId,revision:0,state:initial}).onConflictDoNothing().returning();
-      const [row]=await tx.select().from(schema.workspaces).where(eq(schema.workspaces.id,this.config.workspaceId)).for('update');
+      // The primary key is immutable; `NO KEY UPDATE` still serializes writers but no
+      // longer conflicts with `FOR KEY SHARE` readers used by authorization/tool paths.
+      const [row]=await tx.select().from(schema.workspaces).where(eq(schema.workspaces.id,this.config.workspaceId)).for('no key update');
       if(!row)throw new DomainError('当前身份无权访问共享工作区。',403,'FORBIDDEN');
       if(inserted.length)await tx.insert(schema.history).values({workspaceId:this.config.workspaceId,revision:0,at:initial.updatedAt,actorId:this.config.operatorId,action:'bootstrap',targetId:this.config.operatorId,snapshot:initial});
       const state=normalizeSharedState(row.state);
@@ -119,7 +122,7 @@ export class SharedRepository {
       return {version:next.dsh.version,flags:next.dsh.effective!};
     });
   }
-  history():Promise<SharedChange[]>{return this.transaction(async(tx,state)=>{assertSharedAccess(state,this.actorId,'shared','read');const rows=await tx.select({revision:schema.history.revision,at:schema.history.at,actorId:schema.history.actorId,action:schema.history.action,targetId:schema.history.targetId}).from(schema.history).where(eq(schema.history.workspaceId,this.config.workspaceId)).orderBy(desc(schema.history.revision)).limit(100);return rows.map(row=>({...row,at:iso(row.at)}));});}
+  history():Promise<SharedChange[]>{return this.transaction(async(tx,state)=>{assertSharedAccess(state,this.actorId,'shared','read');const rows=await tx.select({revision:schema.history.revision,at:schema.history.at,actorId:schema.history.actorId,action:schema.history.action,targetId:schema.history.targetId,snapshot:schema.history.snapshot}).from(schema.history).where(eq(schema.history.workspaceId,this.config.workspaceId)).orderBy(desc(schema.history.revision)).limit(100);return rows.map((row,index)=>{const previous=rows[index+1]?.snapshot??null;const {snapshot,...visible}=row;return {...visible,at:iso(row.at),changes:diffSharedState(previous as unknown as Record<string,unknown>|null,snapshot as unknown as Record<string,unknown>)};});});}
   evaluate(input:AccessRequest){return this.transaction(async(_tx,state)=>{assertSharedAccess(state,this.actorId,'shared','read');return evaluateAccess(state,input);});}
   credentialCheck(input:{id:string;subjectId:string;resourceId:string}){return this.transaction(async(_tx,state)=>{assertSharedAccess(state,this.actorId,'shared','read');return checkCredential(state,input);});}
   parameter(centre:string,key:string){return this.transaction(async(_tx,state)=>{assertSharedAccess(state,this.actorId,'shared','read');return resolveParameter(state,centre,key);});}

@@ -7,7 +7,7 @@ const identity={id:'a',principalId:'alice',email:'a@example.test',label:'a',crea
 const model={definition:{modelId:'m',version:'1',objectTypes:[{id:'thing',properties:[{id:'name',kind:'string',required:false},{id:'secret',kind:'string',required:false}]}],relationTypes:[]},digest:'a'.repeat(64),revision:2,status:'published'};
 function fixture(){let revision='1',initializes=0;const state=initialSharedState('alice');state.roles[0]!.effective!.grants[0]!.hiddenFields=['secret'];
  const lease={workspaceId:'w',principalId:'alice',authorizationRevision:'0',assertUnexpired:()=>{},authorizer:platformAuthorizer(state,'w',identity,()=>{})};
- const tx={getDataRevision:async()=>revision,listPublishedModels:async()=>[model],getActiveModel:async()=>({modelId:'m',version:'1',digest:model.digest}),getModel:async()=>model,listEntityIds:async()=>({ids:['o'],total:1}),getObject:async()=>({objectId:'o',model:{modelId:'m',version:'1',digest:model.digest},revision:1,typeId:'thing',values:{name:'visible',secret:'hidden'}})};
+ const tx={getDataRevision:async()=>revision,listPublishedModels:async()=>[model],getActiveModel:async()=>({modelId:'m',version:'1',digest:model.digest}),getModel:async()=>model,listEntityIds:async()=>({ids:['o'],total:1}),listRelations:async()=>[],getObject:async()=>({objectId:'o',model:{modelId:'m',version:'1',digest:model.digest},revision:1,typeId:'thing',values:{name:'visible',secret:'hidden'}})};
  const store={initialize:async()=>{initializes++;},transaction:async(_w:any,_write:any,run:any)=>run(tx)};
  const authority={withLease:async(_identity:any,run:any)=>run(lease),close:async()=>{}};
  return {store,authority,state,tx,lease,setRevision:(r:string)=>{revision=r;},initializes:()=>initializes};
@@ -63,6 +63,21 @@ test('semantic catalog separates per-model active pointers from the bound worksp
  const withoutCurrent=await unbound.catalog(identity);
  assert.ok(withoutCurrent.models.every((m:any)=>m.active&&m.activeInModel&&!m.workspaceActive),'no bound model means no workspace marker, not another active model');
 });
+test('object-scoped grants authorize one object through the platform service and deny the next',async()=>{
+ const f=fixture();const api=new service.PlatformKernelService({ontologyKernel:{provider:'neo4j'}},f.authority,()=>f.store);
+ f.state.roles[0]!.effective!.grants=[{resourceId:'object:o',actions:['read'],effect:'allow',recordScope:'all',hiddenFields:[]}];
+ const value=await api.object(identity,'o');
+ assert.deepEqual(value.values,{name:'visible',secret:'hidden'});
+ await assert.rejects(api.object(identity,'missing'),{code:'FORBIDDEN'});
+ await assert.rejects(api.page(identity,'objects',{modelId:'m',version:'1'}),{code:'FORBIDDEN'},'a lone object grant cannot page the centre');
+});
+test('an object-scoped grant can start a path query from its object but not from another one',async()=>{
+ const f=fixture();const api=new service.PlatformKernelService({ontologyKernel:{provider:'neo4j'}},f.authority,()=>f.store);
+ f.state.roles[0]!.effective!.grants=[{resourceId:'object:o',actions:['read'],effect:'allow',recordScope:'all',hiddenFields:[]}];
+ const found=await api.paths(identity,{modelId:'m',version:'1',from:'o',to:'other',maxDepth:2});
+ assert.deepEqual(found.paths,[]);
+ await assert.rejects(api.paths(identity,{modelId:'m',version:'1',from:'other',to:'o',maxDepth:2}),{code:'FORBIDDEN'});
+});
 test('the derived projection is reachable through the service and rebuilding requires model write',async()=>{
  const f=fixture();f.state.roles[0]!.effective!.grants[0]!.hiddenFields=[];let counted=0,rebuilt=0;
  const projection={count:async()=>{counted++;return 4;},rebuild:async()=>{rebuilt++;return {facts:4};}};
@@ -72,6 +87,16 @@ test('the derived projection is reachable through the service and rebuilding req
  f.state.roles[0]!.effective!.grants=[{resourceId:'*',actions:['read'],effect:'allow',recordScope:'all',hiddenFields:[]}];
  await assert.rejects(api.rebuildProjection(identity),{code:'FORBIDDEN'});
 });
+test('semantic data service tables use published model projections and drop hidden property columns',async()=>{
+ const f=fixture();const api=new service.PlatformKernelService({ontologyKernel:{provider:'neo4j'}},f.authority,()=>f.store);
+ const table=await api.semanticTable(identity,{modelId:'m',version:'1',typeId:'thing',limit:1000});
+ assert.deepEqual(table.model,{modelId:'m',version:'1',digest:'a'.repeat(64)});
+ assert.deepEqual(table.columns.map((column:any)=>column.id),['objectId','revision','name']);
+ assert.deepEqual(table.rows,[{row:1,values:['o','1','visible']}]);assert.equal(table.total,1);assert.equal(table.dataRevision,'1');
+ await assert.rejects(api.semanticTable(identity,{modelId:'m',version:'1',typeId:'missing',limit:10}),{status:404,code:'OBJECT_TYPE_NOT_FOUND'});
+ await assert.rejects(api.semanticTable(identity,{modelId:'m',version:'1',typeId:'thing',limit:0}),{status:422,code:'INVALID_REQUEST'});
+});
+
 test('an explicit publish flips a draft kernel version, is idempotent and needs publish permission',async()=>{
  const f=fixture();f.state.roles[0]!.effective!.grants[0]!.hiddenFields=[];
  const tx:any=f.tx;let stored:any={...model,status:'draft',revision:2},active:any=null;const operations=new Map<string,any>();

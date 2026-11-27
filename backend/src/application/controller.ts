@@ -11,7 +11,7 @@ function actor(request:Request):ApplicationActor {
  if(Object.keys(request.headers).some(name=>/^x-(?:account|identity|workspace|user|operator|principal|tenant|role|channel)(?:-|$)/i.test(name))||request.url.includes('?')||request.url.includes('%')||request.url.includes('..'))throw new DomainError('应用请求不得声明身份或附加路径。',422,'CALLER_IDENTITY_FORBIDDEN');
  return {identity:request.identity,invocation:channel};
 }
-function input(kind:'create'|'capability'|'confirm'|'execute'|'list',value:unknown){try{return validateApplicationRequest(kind as 'create',value);}catch{throw new DomainError('应用请求格式无效。',422,'INVALID_APPLICATION_REQUEST');}}
+function input(kind:'create'|'capability'|'confirm'|'execute'|'compensate'|'list'|'apps-list'|'app-save'|'app-publish'|'app-retire',value:unknown){try{return validateApplicationRequest(kind as 'create',value);}catch{throw new DomainError('应用请求格式无效。',422,'INVALID_APPLICATION_REQUEST');}}
 export function applicationController(repository:ApplicationRepository){
  @Controller('api/application')
  class ApplicationController {
@@ -21,6 +21,12 @@ export function applicationController(repository:ApplicationRepository){
   @Get('proposals/:id') read(@Req() r:Request,@Param('id') id:string){return repository.read(actor(r),id);}
   @Post('proposals/:id/confirm') @HttpCode(200) confirm(@Req() r:Request,@Param('id') id:string,@Body() b:unknown){return repository.confirm(actor(r),id,input('confirm',b));}
   @Post('proposals/:id/execute') @HttpCode(200) execute(@Req() r:Request,@Param('id') id:string,@Body() b:unknown){return repository.execute(actor(r),id,input('execute',b));}
+   @Post('proposals/:id/compensate') @HttpCode(200) compensate(@Req() r:Request,@Param('id') id:string,@Body() b:unknown){return repository.compensate(actor(r),id,input('compensate',b));}
+   @Post('apps/list') @HttpCode(200) appsList(@Req() r:Request,@Body() b:unknown){return repository.appsList(actor(r),input('apps-list',b));}
+   @Post('apps/save') @HttpCode(200) appSave(@Req() r:Request,@Body() b:unknown){return repository.appSave(actor(r),input('app-save',b));}
+   @Get('apps/:id') appRead(@Req() r:Request,@Param('id') id:string){return repository.appRead(actor(r),id);}
+   @Post('apps/:id/publish') @HttpCode(200) appPublish(@Req() r:Request,@Param('id') id:string,@Body() b:unknown){return repository.appPublish(actor(r),id,input('app-publish',b));}
+   @Post('apps/:id/retire') @HttpCode(200) appRetire(@Req() r:Request,@Param('id') id:string,@Body() b:unknown){return repository.appRetire(actor(r),id,input('app-retire',b));}
  }
  return ApplicationController;
 }

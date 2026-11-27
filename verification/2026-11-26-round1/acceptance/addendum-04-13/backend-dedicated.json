@@ -1,0 +1,33 @@
+{
+  "recordedAt": "2026-11-26T04:15:00+08:00",
+  "scope": "ACC-004 / G2 full backend suite on a dedicated acceptance database",
+  "database": {
+    "name": "metaontoos_personal_ai_146ddc8ebf",
+    "host": "127.0.0.1",
+    "port": 56422,
+    "engine": "PostgreSQL 17.6.1 (Supabase self-hosted)",
+    "provisioning": "schemas cloned from postgres with pg_dump --schema-only --no-owner; ACLs preserved; vector/pgcrypto/pg_trgm created explicitly"
+  },
+  "command": "NODE_ENV=test METAONTOOS_TEST_DATABASE_NAME=metaontoos_personal_ai_146ddc8ebf METAONTOOS_ACCEPTANCE_MUTATIONS=true npm test",
+  "workingDirectory": "backend",
+  "result": {
+    "exitCode": 0,
+    "tests": 574,
+    "pass": 565,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 9,
+    "todo": 0,
+    "durationMs": 184506.4198
+  },
+  "skips": "9 environment-specific skips (POSIX/Windows and optional external fixtures); no failing test was skipped or quarantined for this run.",
+  "limitations": [
+    "This run used a dedicated clone of the local acceptance database, not a fresh production-like migration-only database.",
+    "The fixed development instance was restored to its original backend/.local configuration after the run; its running revision is unchanged.",
+    "This is local acceptance evidence, not remote CI. Remote CI remains blocked before job start by GitHub Billing/spending limit."
+  ],
+  "evidence": {
+    "rawLog": "backend-test.log",
+    "fixedConfigRestored": true
+  }
+}

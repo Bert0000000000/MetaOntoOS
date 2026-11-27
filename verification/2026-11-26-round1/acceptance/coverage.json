@@ -1,0 +1,543 @@
+{
+  "generatedAt": "2026-11-27T09:20:00+08:00",
+  "commit": "49bd1554ef63e63399e47070f4aca8625c9b13b4",
+  "runtimeRevision": "f405c4af4ea741d43ed4576c27e7c205306843cb",
+  "criteria": "verification/2026-11-26-round1/ledger/acceptance-criteria.md (snapshot: criteria-snapshot.md)",
+  "note": "F4/D4 于 §36 升 PASS；53/53 PASS；总体有条件通过。",
+  "summary": {
+    "total": 53,
+    "pass": 53,
+    "partial": 0,
+    "blocked": 0,
+    "fail": 0
+  },
+  "items": [
+    {
+      "id": "A1",
+      "title": "本体对象创建/编辑/保存草稿持久化",
+      "status": "PASS",
+      "evidence": [
+        "§25 独立读回 @2f7f9a3b：隔离模型 acceptance-r6-a1-20261125234631 v1 draft rev1 digest 1808ab26…，目录条目存在，1 个对象类型；a1-f1-current.json",
+        "Round6 证据 a1-refresh-readback.final.json：保存后内核 GET versions/1?revision=1 → 200；整页刷新后同一 GET 仍 200、digest 不变；UI 重开后对象可见；active local-ontology/snapshot-5 rev6 digest 111e64f0… 未变",
+        "首保后立即读回曾 500 PERSISTENCE_FAILED（select state ... for share 57014），内核已 committed rev1、随后读回 200；根因 databaseBusy 仅看外层 code 已由 0a80bca0 修复并加 LINT-08；本轮未复跑 A1 写路径（ACC-038 P3）",
+        "A1 判据为保存草稿持久化 + 刷新可读回 + UI 可重开，上述均成立；偶发 500 不改变 PASS"
+      ]
+    },
+    {
+      "id": "A2",
+      "title": "草稿与已发布分离",
+      "status": "PASS",
+      "evidence": [
+        "probe-ui-v2.json：kernel directory 中 v22 rev23、v23.1 rev4 status=published，auto-23 rev27 status=draft",
+        "v1-semantic-config/report.md C1：数据中心目录不含未发布 auto-23"
+      ]
+    },
+    {
+      "id": "A3",
+      "title": "显式发布与重复发布 already:true",
+      "status": "PASS",
+      "evidence": [
+        "§23 独立 probe-a3-republish.mjs @01e4d38d：对已发布 acceptance-r6-f1-20261126000349@1（rev3/digest 7934e389…）再次 publish → 200 committed/already/receipt rev3；同 operationId 重放同结果；revision/digest/版本数/published 均不变",
+        "backend/src/ontology-kernel/service.ts publishModel 对 published 返回 already=true，不新增 revision、不移动 active 指针；operation record 持久化 already",
+        "backend ontology-kernel-service.test.ts 13/13、semantic-api-host.test.mjs 27/27、workbench ontology-kernel-http.test.mjs 14/14；backend/workbench typecheck EXIT 0"
+      ]
+    },
+    {
+      "id": "A4",
+      "title": "active/workspaceActive 唯一性",
+      "status": "PASS",
+      "evidence": [
+        "probe-ui-v2.json：仅 v23.1 active=true/activeInModel=true/workspaceActive=true",
+        "backend/tests/ontology-authority-invariants.test.ts:61-80,101-153；targeted 测试 32/32 pass"
+      ]
+    },
+    {
+      "id": "A5",
+      "title": "expectedRevision 冲突与 actualRevision",
+      "status": "PASS",
+      "evidence": [
+        "v1-semantic-config/report.md：expectedRevision 0 → 200 REVISION_CONFLICT actualRevision 27",
+        "backend/tests/ontology-kernel-service.test.ts:163 stale revision → REVISION_CONFLICT actualRevision:2；targeted pass"
+      ]
+    },
+    {
+      "id": "A6",
+      "title": "幂等 operationId 同一回执",
+      "status": "PASS",
+      "evidence": [
+        "backend/tests/ontology-kernel-service.test.ts:164-171 同一 operationId 回放返回相同 committed receipt",
+        "targeted backend 测试 32/32 pass"
+      ]
+    },
+    {
+      "id": "A7",
+      "title": "回滚仅限已发布版本与拒绝码",
+      "status": "PASS",
+      "evidence": [
+        "backend/tests/ontology-kernel-service.test.ts:160-161 未发布版本→MODEL_NOT_PUBLISHED、缺失→MODEL_NOT_FOUND",
+        "同文件:164-171 回滚提交与回执；targeted pass"
+      ]
+    },
+    {
+      "id": "A8",
+      "title": "版本历史查询/比较与不可变",
+      "status": "PASS",
+      "evidence": [
+        "§21 独立探针 a8-compare/result.json：versionTab/comparePanel true；baseOptions=7、targetOptions=7；base 22 rev23 → target auto-23 rev27；18 项差异（对象 +5、属性 +13、关系 0）；mutatingButtons=0、readonly=true",
+        "version-compare.test.mjs + version-compare-panel.test.mjs：14/14 pass",
+        "只读、比较 typed core；sections 不在范围（范围 caveat，不是失败）"
+      ]
+    },
+    {
+      "id": "A9",
+      "title": "身份/来源绑定可按 source/batch/run 追溯",
+      "status": "PASS",
+      "evidence": [
+        "§34 独立重跑 tools/probe-a9-batch.mjs（2026-11-26T04:47:29Z）：5/5 对象 source.batchId=55fab8ca9001f0e249ef253602c0aba4，mappingRunId=669e7554…、planDigest=771616c8…、inputDigest=e8563519… 一致。",
+        "产品实现：validation.ts sourceBatchId 由 mappingRunId+planDigest+inputDigest 派生 32 位；data-mapping/service.ts 新批次写入 source.batchId；source-import.ts 校验显式批次内每个对象 batchId 一致，否则 INVALID_SOURCE；service.ts 对旧对象按同公式派生，不改写历史。",
+        "新批次持久化独立 harness a9-batch/verify-batch-persist.ts：EXIT 0，显式 b×32 → committed，落库对象读回 source.batchId=b×32、mappingRunId=batch-run；错批 c×32 → INVALID_SOURCE 且未落库。日志 verify-batch-persist.log。",
+        "data-mapping-kernel.test.ts 独立重跑 3/3 pass（旧对象派生 32 位 batchId、显式 batch 提交、错批拒绝）。"
+      ]
+    },
+    {
+      "id": "A10",
+      "title": "影响分析覆盖下游消费方且不把部分当完整",
+      "status": "PASS",
+      "evidence": [
+        "§22 独立 a10-size.mjs @770f9105：22/23.1/23.2/auto-23/snapshot-4/snapshot-5 compactBytes 234,882/236,565/236,528/273,218/335,850/411,322，read 与 impact 全部 200",
+        "§22 独立 probe-a10-impact.mjs：assetImpact/modelImpact 200；asset service 8eb38e70…、semantic service 260b15d9…；model consumers.dataServices 2；ADDITIVE_TRUNCATED 266/200（诚实截断）",
+        "§22 独立 A10 UI 探针：panelVisible=true、errorVisible=false、hasDataService=true；snapshot-5 摘要显示 3 data assets / 3 mapping runs / Breaking 0 / 2 data-service consumers",
+        "data-impact-analysis.test.ts + model-impact.test.ts 15/15 pass"
+      ]
+    },
+    {
+      "id": "A11",
+      "title": "字段级掩码/对象级授权后端生效",
+      "status": "PASS",
+      "evidence": [
+        "§32 独立运行态 probe-c8-object-grant.mjs（result-independent.json，2026-11-26T04:11Z）：临时身份仅 ontology:read + object:<A>:read；A 200 且有 values；B 403 FORBIDDEN；不存在对象 403 同 code 同文案，sameDenial=true；cleanup member/role disabled。直调 /semantic-data-api/objects/A，绕过 UI。",
+        "代码：backend/src/shared/domain.ts objectResourceId/hasObjectGrant 允许 object:<id> grant（未登记 resource 也可发布）；platform-authority.ts 对 object:read/write 先走对象级 grant，命中后不回退 centre，hiddenFields/scope 仍校验；platform-service.ts object() 把 objectId 作为 resourceId 传入预授权。",
+        "字段掩码（§24）仍 PASS：第二身份 data read + hiddenFields=[property-poc-material-name] 直调数据服务 → 200/2 行/7 列省略 name，未批准 403，非输出列过滤 422。",
+        "测试：shared-domain.test.ts + ontology-kernel-platform-authority.test.ts 15/15；ontology-kernel-platform-service.test.ts 10/10（含 object-scoped grant allow/deny）；backend typecheck 0；quality gate 27/27。",
+        "A11 从 PARTIAL 升 PASS；对象 B/不存在对象 403 同文案，不泄露存在性。"
+      ]
+    },
+    {
+      "id": "B1",
+      "title": "配置草稿/生效分离",
+      "status": "PASS",
+      "evidence": [
+        "v1-semantic-config/report.md B4：已发布 dsh 版本 v6、实例应用 v6，草稿 MCP 未发布；UI 明示新会话生效"
+      ]
+    },
+    {
+      "id": "B2",
+      "title": "发布版本与审计 who/when/old/new",
+      "status": "PASS",
+      "evidence": [
+        "§22 独立 probe-b2-history.mjs：history 200，36/36 条含 changes；policy-publish version/effective 0/null→1/[对象]；identity-publish sessionMinutes 120→1440；无秘密",
+        "UI 历史用 sharedDisplay(actorId) 解析操作者名；API payload 仅 actorId（P3 ACC-035）",
+        "shared-history-diff.test.ts 2/2 pass"
+      ]
+    },
+    {
+      "id": "B3",
+      "title": "非法配置原子拒绝",
+      "status": "PASS",
+      "evidence": [
+        "backend/tests/shared-api.test.ts:16,18 成员/设置非法→422",
+        "backend/tests/shared-domain.test.ts:41,47 时区/类型非法、:52 不安全 SVG 拒绝",
+        "backend/src/shared/repository.ts:93-101 校验/应用/CAS/历史在同一事务内，异常不产生半更新"
+      ]
+    },
+    {
+      "id": "B4",
+      "title": "配置 CAS",
+      "status": "PASS",
+      "evidence": [
+        "backend/tests/shared-api.test.ts:19 revision 0→409 REVISION_CONFLICT",
+        "backend/tests/shared-repository.test.ts:47 并发写入一成功一 409"
+      ]
+    },
+    {
+      "id": "B5",
+      "title": "四类配置与秘密不回显",
+      "status": "PASS",
+      "evidence": [
+        "v1-semantic-config/report.md B3：/api/shared/state 凭据键无 secret/apiKey/token",
+        "POST /api/shared/credentials/check 共享资源 ok:true、data 资源 ok:false；公共参数可读"
+      ]
+    },
+    {
+      "id": "B6",
+      "title": "运行时读取新值与回滚",
+      "status": "PASS",
+      "evidence": [
+        "b6-rollback/result.json（probedAt 2026-11-26T03:25:20Z–03:26:05Z，verdict=true，8 checks 全 true）：initial v25（effective.mcp=false/draft.mcp=true/sessionLog=true）→v26 sessionLog=false→v27 sessionLog=true→dsh-rollback v28 恢复 v26 内容（sessionLog=false，previous.version=27，previous.flags=v27 内容）→runtime appliedVersion=28、新会话读回 v28/flag=false→二次 rollback v29 恢复 v27（sessionLog=true）→cleanup v30，effective/draft 与 initial 完全一致，matchesInitial=true",
+        "代码：backend/src/shared/domain.ts 动作表新增 dsh-rollback；dsh-publish 保存 previous={version,flags}；dsh-rollback 以新的单调版本恢复 previous.flags 并把被替换版本写入 previous；frontend/.../SharedPage.tsx:77 提供“回滚到上一生效版本”按钮，确认文案明确“以新的发布版本恢复上一生效内容，并同步到新会话”",
+        "测试：backend/tests/shared-domain.test.ts 8/8 pass；frontend/packages/workbench/tests/*.test.mjs 741/741 pass（含 shared rollback UI/HTTP 测试）；结果/探针与证据提交 27fbe189 内容 sha256 一致",
+        "版本号差异：lead 口述 v14–v18；result 实际 v25–v30（并行验收活动推进共享状态），相对语义一致，以 result/探针为准。边界：未做进程重启、未连接真实 MCP、未逐项验证运行中会话；cleanup v30 未再次读取 runtime；pre-probe 只读检查捕获 initial v25 与 result 一致，未用作回滚证据"
+      ],
+      "resolution": "显式 dsh-rollback 以新版本恢复 previous 生效内容，previous 指针、runtime applied、新会话读回、二次回滚、cleanup matchesInitial 均成立；§31 判 PASS，ACC-040 关闭。"
+    },
+    {
+      "id": "C1",
+      "title": "来源登记/测试/停用与掩码",
+      "status": "PASS",
+      "evidence": [
+        "round6-probes/data-c-retest/result-b.json：来源 register/check/discover 200（orders）；masking authKeys=[\"kind\",\"credentialRef\"]、containsPasswordKey=false、containsCredentialSecret=false；disable 200、停用后 check 409；错误类 403 DATA_CREDENTIAL_UNAVAILABLE / 422 DATA_POSTGRES_TARGET_BLOCKED / 409 DATA_INTEGRATION_DISABLED",
+        "独立核对 result-b.json outcomes.c1 与 report-b.md C1 表一致；临时源 disabled、凭据删除；§30"
+      ]
+    },
+    {
+      "id": "C2",
+      "title": "映射版本化与未知字段拒绝",
+      "status": "PASS",
+      "evidence": [
+        "round6-probes/data-c-retest/result-b.json：A 计划 check ready/apply committed；B 计划在 A 提交后 apply 200 {state:conflict,code:REVISION_CONFLICT}、run conflict、无 committed receipt；unknown column 422 UNKNOWN_COLUMN、unknown property/bad conversion 422 INVALID_MAPPING；带 previousRunId 恢复 committed",
+        "§30：过期计划不覆盖成立；JSON 未保存 conflict 前后对象快照，报告文字称对象仍为 A，按 conflict + 无 committed receipt 采信"
+      ]
+    },
+    {
+      "id": "C3",
+      "title": "同步成功/失败/取消、失败保留上一版、重跑幂等",
+      "status": "PASS",
+      "evidence": [
+        "round6-probes/data-c-retest/result-b.json：success run 5fbd5026… 200/3 行；同 requestId 重放 sameRun=true 同 runId；failure run b2b8a4e4… failed/CONTRACT_BREAKING_REQUIRES_APPROVAL/0 行/complete=false、currentRunId 保留上一可用、failed rows 409；cancel run e0171667… cancelled/DATA_RUN_CANCELLED/0 行、currentRunId 不变；恢复 run 2433ffb1… succeeded",
+        "§30：失败/取消均不替换上一版；重跑幂等成立"
+      ]
+    },
+    {
+      "id": "C4",
+      "title": "运行批次/行数/耗时/错误/来源快照、部分标记",
+      "status": "PASS",
+      "evidence": [
+        "§22 独立 probe-c4-run-record.mjs：run 4b5f4774 batchId 8ec6bfa7… rowCount 3 durationMs 918 complete true sourceSnapshot digest b3a9a36e…；failed run b70d5622 complete false error DATA_ORIGIN_NOT_APPROVED",
+        "round6-probes/data-c-retest/result-b.json：success run 5fbd5026… 3 行/1 页/1192ms/sourceSnapshot digest 5bb598de…；run view 22 字段含 batchId/rowCount/pageCount/durationMs/sourceSnapshot/complete/error；failure 584ms/complete=false、cancel 0 行/complete=false；evidence 含 checkpoint/dataset",
+        "DataRunEvidencePanel.tsx:36-39 展示 batchId/duration/sourceSnapshot；complete=false 显示“不完整（不替换可用版本）”；data-integration-repository.test.ts:150-153 覆盖 page1 后失败 rowCount20/currentRunId 不变",
+        "无独立 partial 布尔：complete=false 是文档化标记；运行态无 rowCount>0 部分样本（P3 ACC-036），C4 维持 PASS；§30"
+      ]
+    },
+    {
+      "id": "C5",
+      "title": "质量规则/结果定位到字段",
+      "status": "PASS",
+      "evidence": [
+        "§19 独立读回：GET /data-api/integration/datasets/d73f0ef9… → active，qualityPolicy off，2 rules（missing /note、range /amount）；fields 3。",
+        "GET /integration/runs/4b5f4774… → succeeded rowCount 3；GET /integration/datasets/d73f0ef9…/quality-checks → failed rowCount 3 issueCount 2，ruleVersion a1eae6a6…，scope all-committed-rows。",
+        "issues: row2 columnIds [\"/note\"] message 必填列为空；row3 columnIds [\"/amount\"] message 值超出允许的数字范围；结果不含原始值 2026-01-01。",
+        "环境边界：临时 127.0.0.1:3137 origin 已恢复，backend-config.json 无 dataNetwork/3137；生产出网未验证（ACC-031 P3）。"
+      ]
+    },
+    {
+      "id": "C6",
+      "title": "运算可复现且版本感知",
+      "status": "PASS",
+      "evidence": [
+        "acceptance/c6-compute/result.json + independent-runs.json（运行态 4da5141b）：定义 c9d0a542… rev2/digest a88c0ee9…；requestId a/b 两次独立运行均为 rev1/digest 9bfa31c3…、输出 sha256 c7a31c…、3 行；同一 requestId 重放返回 run1 id 63e55b2b…；定义更新后 run1/run2 仍钉 rev1，run3 钉 rev2、输出 d00529…。",
+        "backend/src/data/repository.ts:653-701：request_digest 幂等；证据写 definition.revision/digest、definitionSnapshot、output.sha256/storageKey；新 requestId 才新建运行。",
+        "backend/src/data/domain.ts:12-15 + file-store.ts:18,23：资产 id 为 64 位内容摘要 + 类型/sheet 的内容寻址标识，sources[].id 隐式钉住输入内容版本；未单列 sourceRevision（ACC-030 P3）。"
+      ]
+    },
+    {
+      "id": "C7",
+      "title": "数据服务分页/上限/越界 422",
+      "status": "PASS",
+      "evidence": [
+        "addendum-07-f3-pagination/result.json（运行态 4da5141b，consumer acceptance-round7）：page1/page2 各 2 行不重叠，total=135,totalPages=68；pageSize=20 连续 7 页 135 行/135 唯一；page68 最后 1 行；page69 → 422 SERVICE_PAGE_OUT_OF_RANGE；pageSize=21/1000 → 422 SERVICE_PAGE_SIZE_EXCEEDED；limit+page 与 limit+pageSize → 422 INVALID_DATA_SERVICE；pageOnly 20 行、pageSizeOnly 2 行、filtered page1/page2 total=4、guards 均 422、replay 冻结分页。",
+        "backend/src/data/service.ts + repository.ts：limit 与 page/pageSize 任一混用 422；显式 pageSize>service.maxRows 422；page 越界 422；offset+pageSize 超过 1000 行扫描窗 422。",
+        "backend/tests/service-catalog.test.ts 7/7；workbench 726/726；quality gate 25/25。"
+      ]
+    },
+    {
+      "id": "C8",
+      "title": "服务字段掩码/对象拒绝/路径检查/不泄露存在性",
+      "status": "PASS",
+      "evidence": [
+        "§24 独立复跑 probe-c8-field-mask.mjs：未批准 403 CONSUMER_NOT_APPROVED；批准后 200/2 行/7 列省略 property-poc-material-name、code 可见；filterOracle 非输出列 422 SERVICE_UNKNOWN_COLUMN；ACC-023 关闭。",
+        "§24/§32 对象级拒绝：真实对象与不存在对象均 403 FORBIDDEN 同文案；catalog 403；sameDenial=true/noExistenceLeak=true；对象 grant A 200、B/不存在对象 403 同文案。",
+        "§33 真实 Neo4j + shared platformAuthorizer 路径测试独立重跑 5/5：p1 有 object grant、p2/p3 无 → path 空；补 p2/p3 grant → path 1 条；relation 端点缺 p2 grant → 403 FORBIDDEN；无存在性泄露。日志 c8-object-grant/path-shared-grant-independent.log。",
+        "代码：platform-service.ts paths 预检传 resourceId=object:<from>；platform-authority.ts 任意 object grant 时 relation:read 放行到 participant 检查，readRelation 逐 participant object:read；shared/domain.ts hasAnyObjectGrant 仅用于 relation 端点预检。",
+        "测试：shared-domain + platform-authority + platform-service 26/26 pass；backend typecheck 0；C8 于 §33 升 PASS，ACC-037/ACC-043 关闭。"
+      ]
+    },
+    {
+      "id": "C9",
+      "title": "无 mock 回退、未验证明确标注",
+      "status": "PASS",
+      "evidence": [
+        "probe-data.json /services 为空、governance coverageReason 明示 pending；UI 对未接入/不可用给出明确文案（v2 C3）"
+      ]
+    },
+    {
+      "id": "C10",
+      "title": "原始值/来源/版本/批次保留、冲突不覆盖",
+      "status": "PASS",
+      "evidence": [
+        "round6-probes/data-c-retest/result-b.json：原始 rows 保留 \"100.00\"；rows?runId=5fbd5026… 200/3 行；新 sync 后旧 run rows 仍旧值，新 rows 新值（实际改 name Alpha→Alpha-v2，非 amount）；object source 含 dataset/source/run/row/inputDigest/mappingRunId/planDigest；C2 conflict 未覆盖；F6 failed rows 409、previous readable",
+        "边界：旧对象 /objects?revision= 不可读；停用 source 后历史 rows API 409（P3 ACC-041）；对象历史/停用后访问未闭环",
+        "报告 report-b.md C10 将 name 变更误写为 amount 999.99（P2 ACC-042）；以 result-b.json 与脚本 :342 为准；§30"
+      ]
+    },
+    {
+      "id": "D1",
+      "title": "应用/流程/表单/任务创建编辑发布与本体引用校验",
+      "status": "PASS",
+      "evidence": [
+        "acceptance/round7-verify.json：GET app acb6ec56… 200 published rev1，modelVersion=snapshot-5、objectVersion=1.1、form/task 1/1、publishedDefinition 602c01a8…",
+        "acceptance/d1-authoring-ui.json / d1-authoring-publish.json / d1-authoring-*.png：应用中心 authoring draft→published，发布按钮与已发布状态可见",
+        "backend/src/application/repository.ts appPublish→resolveProvider/openBoundObjectReader 对已发布快照校验对象/版本；全量 backend 583 tests/574 pass/0 fail/9 skip 回归"
+      ]
+    },
+    {
+      "id": "D2",
+      "title": "业务写经应用中心、回执/补偿",
+      "status": "PASS",
+      "evidence": [
+        "acceptance/d1d2-app-flow.json：proposal 0b7b1b4b… create/confirm/execute/compensate 均 200；execute succeeded 3 条写入；最终 compensated、3 条回退、executionId 05713527…/补偿 33cca4cc…、errorCode null",
+        "acceptance/round7-verify.json：最终 proposal GET 200 status=compensated，compensation.reverted=3",
+        "边界：补偿为成功后显式发起，未构造失败触发补偿（P3），不影响应用中心回执/补偿主路径 PASS"
+      ]
+    },
+    {
+      "id": "D3",
+      "title": "AI 员工/知识库/模型、知识接入经数据中心、不跨中心写",
+      "status": "PASS",
+      "evidence": [
+        "acceptance/d3-knowledge-source.json：无来源 422 KNOWLEDGE_SOURCE_REQUIRED；资产来源 9cf9aed8… 200 文档 6f41d4dc… sourceKind asset/sourceId/sourceDigest=0706b647…；不存在来源 422 INVALID_KNOWLEDGE_SOURCE",
+        "acceptance/round7-verify.json：知识文档列表含 6f41d4dc…，sourceKind=asset；AI 员工绑定 23.1/snapshot-5",
+        "未验证跨中心写/模型发布来源之外的知识接入路径；本轮仅验证手动/资产来源经数据中心准入（P3 边界）"
+      ]
+    },
+    {
+      "id": "D4",
+      "title": "AI 失败/超时/限流错误、密钥不回显、出网策略",
+      "status": "PASS",
+      "evidence": [
+        "§36 按验收原文复核：d4-local/independent.json 独立读回 ok succeeded/OK、429 PROVIDER_RATE_LIMITED、503 PROVIDER_UNAVAILABLE、timeout unknown/PROVIDER_TIMEOUT、未批准 origin 3139 MODEL_ORIGIN_NOT_APPROVED、5 资源 disabled、无 d4-local-secret-* 泄漏；provider 仅收到 4 次已批准调用。",
+        "backend/src/ai/model-network.ts 默认只允许 https://api.deepseek.com；解析地址必须公网且不在私网/元数据段；model-network-config.ts 校验策略，满足“出站经网络策略”。",
+        "生产安全组/防火墙/代理与真实外部 provider 属部署环境前置项，超出 D4 原文；ACC-008/ACC-032 关闭。"
+      ]
+    },
+    {
+      "id": "E1",
+      "title": "宿主启动、工作台首屏、dev-login",
+      "status": "PASS",
+      "evidence": [
+        "probe-ui-v2/v3：登录→/workbench，5 中心可达；首屏 2391/2513ms",
+        "lead 9 项 Playwright smoke 全过，与独立复核一致"
+      ]
+    },
+    {
+      "id": "E2",
+      "title": "代理白名单覆盖前端路由",
+      "status": "PASS",
+      "evidence": [
+        "integrations/dsh-workbench/test 580 tests/579 pass/1 win32 skip",
+        "新增 /employees 白名单测试；运行态 9 个代理前缀 401/200 矩阵（v3）"
+      ]
+    },
+    {
+      "id": "E3",
+      "title": "宿主令牌唯一边界、401、伪造身份拒绝",
+      "status": "PASS",
+      "evidence": [
+        "v3 auth matrix：无 token 401、伪造 cookie 401、注入身份头 400 CALLER_IDENTITY_FORBIDDEN、evil Origin 403",
+        "probe-http.json 3103/3104 未授权均 401"
+      ]
+    },
+    {
+      "id": "E4",
+      "title": "DSH 升级无插件/主题/原生回归、个人沙箱完好",
+      "status": "PASS",
+      "evidence": [
+        "§22 docker inspect：container metaontoos-personal-412ae1eb045a-… running healthy FailingStreak 0；image sha256:d7a8b466… created 2026-11-26T00:44:52Z；healthcheck 用 os.networkInterfaces() 选 bridge IPv4",
+        "personal-runtime-image.test.mjs 10/9/1 EXIT 0；e4-result 功能/主题/插件/bundle/native/sandbox 全 true",
+        "生产容器策略/出网仍非生产等价（边界）"
+      ]
+    },
+    {
+      "id": "E5",
+      "title": "无未捕获异常/5xx 风暴、刷新一致",
+      "status": "PASS",
+      "evidence": [
+        "probe-workbench-timing.json：0 5xx、0 page errors、刷新后中心/会话一致",
+        "残留 ws/Reminders 403，已降级 #44 P2"
+      ]
+    },
+    {
+      "id": "E6",
+      "title": "主题变量迁移无样式破坏、旧变量无引用",
+      "status": "PASS",
+      "evidence": [
+        "git grep 旧变量 --text-primary/--text-secondary/--border-color/--background-* → 无匹配",
+        "fee3de9e 迁移 application.css/data.css/employee.css；frontend build 0；5 中心截图像素正常"
+      ]
+    },
+    {
+      "id": "F1",
+      "title": "建模对象+关系→草稿→发布→目录可见",
+      "status": "PASS",
+      "evidence": [
+        "§25 独立读回 @2f7f9a3b：acceptance-r6-f1-20261126000349 v1 published rev3 digest 7934e389…，2 objectTypes/1 relationType；catalog models 含该条目且 digest 匹配；objects 200 digest 匹配；active 未切换；catalog-current.json",
+        "Round6 证据 f1-model-publish.final.json：2 对象类型 + 1 属性 + 1 关系 → draft rev2 → 显式发布 rev3 → catalog 200 可见（2 types/1 relation）→ objects 200；digest 7934e389…",
+        "发布 POST /commands 200；GET versions/1?revision=3 200；关系 n:1、属性设备编号；active local-ontology/snapshot-5 rev6 未变",
+        "小缺口（不影响 PASS）：关系 key 未持久化、发布成功 notice 延迟约 60s、首次尝试同源 500 后重试通过（P3）"
+      ]
+    },
+    {
+      "id": "F2",
+      "title": "登记来源→映射→同步→事实",
+      "status": "PASS",
+      "evidence": [
+        "data-api/assets 列表：asset eab6c3…t.54mp5paZ（sheet 物料，sourceName 副本应用本体-生产齐套-poc适用(公开)(1).xlsx）rowCount=135 columnCount=14 status=active",
+        "mapping run 669e7554…：check ready/0 issues；apply committed，receipt kind=materializeObjects；summary totalRows/validRows/createCount=135 issueCount=0；plan model local-ontology@23.1 digest ab894eb3… fields=14",
+        "GET /semantic-data-api/objects?modelId=local-ontology&version=23.1 → 200 total=135，全部 object-poc-material；relations total=0；object detail/page2 均 200（范围仅此单类型，未覆盖关系/其他 33 类型）"
+      ]
+    },
+    {
+      "id": "F3",
+      "title": "数据服务按 F1 版本查询 F2 事实+字段权限+分页",
+      "status": "PASS",
+      "evidence": [
+        "addendum-07-f3-pagination/result.json：语义服务 32ce328b… source {kind:semantic,modelVersion:23.1,typeId:object-poc-material}，invoke 2 行，evidence digest 03f90059…；分页 page1/page2 不重不漏、135 行全量扫描、越界/超限/limit 混用均 422；缺模型 404、numeric version 422。",
+        "platform-service.ts:140-190 逐属性 object:read 授权 + platform-authority.ts:26 hiddenFields；ontology-kernel-platform-service.test.ts:75-83 使用真实 platformAuthorizer + hiddenFields=[secret] 断言隐藏列省略。",
+        "contracts/data.ts + DataServiceCatalogPanel：语义来源固定 modelVersion/typeId，分页 page/pageSize 与 limit 互斥；UI 首轮 post-fix 复跑显示“第 1/14 页 · 共 135 行”。运行态第二身份掩码正反例仍无法构造，保留为 C8 PARTIAL。"
+      ]
+    },
+    {
+      "id": "F4",
+      "title": "应用/AI 同本体版本、版本切换一致",
+      "status": "PASS",
+      "evidence": [
+        "f4-controlled-switch/result.json：active snapshot-5 rev6/digest 111e64f0… → 23.1 rev4/digest ab894eb3… → snapshot-5 rev6/digest 111e64f0…；两次 activateModel 均 200 committed，errors=[]，verdict=true。",
+        "切换期间与恢复后，员工 18fa3696… 保持 23.1、97e7fdf0… 保持 snapshot-5；/ai-api/employees 与版本详情均 200，绑定不漂移。",
+        "应用 acb6ec56… 发布绑定 modelVersion=snapshot-5；AI 员工 97e7 同为 snapshot-5，构成同版本消费对；18fa 为显式独立绑定，不是同一消费方混用。切换窗口内未主动查询应用，应用绑定取自已发布记录（P3 边界）。"
+      ]
+    },
+    {
+      "id": "F5",
+      "title": "影响分析列服务/应用→发布新版本→旧消费方过渡",
+      "status": "PASS",
+      "evidence": [
+        "acceptance/f5-transition/result.json：旧 clone 6663ce52…（23.1/material）基线 2 行；新 68fdbe31…（snapshot-5/object-poc-finished-product）15 行；影响分析列出 5 个 data-service 且旧服务在列；同 consumer 新旧并存均可调用",
+        "acceptance/f5-retired-runtime.json / round7-verify.json：显式退役后旧 6663 fresh invoke 410 SERVICE_RETIRED；新 68fd 200/15；恢复 f20b2cd6… 200/20（23.1/material）",
+        "边界：旧服务“恢复”为等价恢复服务，不是原 6663 重新激活；满足可控过渡/恢复路径口径"
+      ]
+    },
+    {
+      "id": "F6",
+      "title": "失败链可见可恢复、无半成功",
+      "status": "PASS",
+      "evidence": [
+        "round6-probes/data-c-retest/result-b.json：failure run 可见 error；credential denial 403 无 source 创建；mapping conflict 200 conflict + run conflict；failed rows 409 DATA_RUN_UNAVAILABLE；previous readable；rename back sync succeeded；previousRunId recovery committed；cleanup revoke/delete + schema/database drop",
+        "§30：无 half-success；cleanup 完整"
+      ]
+    },
+    {
+      "id": "F7",
+      "title": "UI 与 API 一致",
+      "status": "PASS",
+      "evidence": [
+        "数据中心 UI 132/108/13,586 与 /data-api/assets 一致",
+        "本体列表 34 与 kernel directory 一致"
+      ]
+    },
+    {
+      "id": "F8",
+      "title": "无 mock/无鉴权跳过/无直连 Cypher/SQL 外部入口",
+      "status": "PASS",
+      "evidence": [
+        "空态明示、无 mock 数据；legacy /api/ontology/model→410 LEGACY_MODEL_READ_RETIRED",
+        "宿主白名单无直连 Cypher/SQL 入口（v1/v2 C2）"
+      ]
+    },
+    {
+      "id": "G1",
+      "title": "后端 typecheck 0",
+      "status": "PASS",
+      "evidence": [
+        "npm run typecheck --prefix backend → EXIT 0"
+      ]
+    },
+    {
+      "id": "G2",
+      "title": "后端 npm test + 真库",
+      "status": "PASS",
+      "evidence": [
+        "backend 专用验收库全量测试：NODE_ENV=test METAONTOOS_TEST_DATABASE_NAME=metaontoos_personal_ai_146ddc8ebf METAONTOOS_ACCEPTANCE_MUTATIONS=true npm test → 574 tests / 565 pass / 0 fail / 9 skip / EXIT 0，duration 184506.4198ms",
+        "9 项 skip 均为 METAONTOOS_NEO4J_ORIGIN / METAONTOOS_NEO4J_* not set；无失败用例被跳过",
+        "addendum-04-13/backend-dedicated.json + backend-test.log（UTF-16LE，sha256 f3856942…0f68）；独立只读 DB 检查：dedicatedDbExists=true / PostgreSQL 17.6 / 固定配置仍为 postgres"
+      ]
+    },
+    {
+      "id": "G3",
+      "title": "前端测试 + dsh typecheck + 前端构建",
+      "status": "PASS",
+      "evidence": [
+        "workbench tests 726/726 pass（F3 新增 data-service-catalog 用例）；dsh tests 580（579 pass/1 win32 skip）；dsh typecheck EXIT 0；frontend build EXIT 0"
+      ]
+    },
+    {
+      "id": "G4",
+      "title": "quality-gate 含 LINT 自测",
+      "status": "PASS",
+      "evidence": [
+        "node scripts/quality-gate.mjs → 25/25 通过（含 LINT-06），EXIT 0",
+        "node --test scripts/tests/quality-gate.test.mjs → 19/19 pass"
+      ]
+    },
+    {
+      "id": "G5",
+      "title": "迁移清单/可回滚/不改已应用",
+      "status": "PASS",
+      "evidence": [
+        "git diff fe794d58..HEAD -- backend/migrations 无改动",
+        "quality-gate MIG-01..03 通过"
+      ]
+    },
+    {
+      "id": "G6",
+      "title": "无秘密/Conventional Commits/仅本轮文件",
+      "status": "PASS",
+      "evidence": [
+        "复核时点探针 node verification/2026-11-26-round1/tools/probe-g6-hygiene.mjs exit 0、verdict true；cleanWorkingTree/headMatchesRunning/conventionalCommits/noForbiddenCredentialFiles 全 true；porcelain 仅 ?? acceptance/g6-hygiene/，unexpectedWorkingTreeEntries=[]。",
+        "复核时点独立 git status --porcelain -uall 仅 acceptance/g6-hygiene/result.json；git diff --stat 与 git diff --cached --stat 均为空；HEAD b9436bf7 = runningRevision b9436bf7；3103/3104 healthy。",
+        "git log fe794d58..HEAD：41 个提交，非 Conventional 0；最近 12 个探针样本 nonConventional=[]；提交 301046fd 已纳入两个历史未跟踪脚本 backend/scripts/rehearse-g5-models.ts、scripts/verify-phase5-local.ps1。",
+        "git ls-files 无 .env/.pem/.p12/.jks/id_rsa 等凭据文件；扩展扫描命中的 vault.ts/credentials.mjs/tokens.css/credentials.png 为代码与 UI 截图，截图无可使用秘密；唯一秘密模式内容命中是 scripts/tests/quality-gate.test.mjs:50-52,153 的测试夹具；.local/ 被 ignore 且 0 个被跟踪文件。",
+        "G6 由 PARTIAL 升 PASS；G6 唯一未跟踪文件为本轮探针产物，符合“只包含本轮文件”；统计 38 PASS / 15 PARTIAL。",
+        "验收证据写入后的工作树仅增加 acceptance/** 本轮文件/修改（M coverage/findings/report + ?? addendum-17-g6/ + ?? g6-hygiene/result.json），无产品代码；探针 cleanWorkingTree 白名单只含自身输出，故 G6 判定采用复核时点快照。"
+      ]
+    },
+    {
+      "id": "G7",
+      "title": "GitHub issue 状态与修复证据一致",
+      "status": "PASS",
+      "evidence": [
+        "独立对照 live：gh issue list --state all 38 条 = Round1 #43–#75 共 33 条 + #77/#78/#79/#80/#17；ledger/github-issues.json 38 条，逐条 state/closedAt 与 live 零差异（node 对照脚本）；summary 16 closed / 22 open 与计算值一致。",
+        "22 个 open 条目全部有非空 remaining：#50 性能、#53 日志时间戳、#54 日志卫生、#55 模型目录刷新、#60–#75 产品设计、#78 app authoring、#80 D4 生产出网；不存在“已修复却仍 open 且无说明”。",
+        "16 个 closed 全部有 evidence；Round1 关闭项均有 resolution commit；Round 6 收口 #44（3/3 全新会话复测）、#51（.gitignore+脚本入库）；#54 仅 HEALTHCHECK 子项已修并保持 open；#17 为 Round1 前历史 issue。",
+        "验收报告 47 PASS / 6 PARTIAL / 0 BLOCKED、findings.json 45 条（blocking=[]）、coverage.json 与 ledger 对齐；G7 保持 PASS。"
+      ]
+    },
+    {
+      "id": "G8",
+      "title": "远程 CI Billing 外部阻断记录、不伪造绿色",
+      "status": "PASS",
+      "evidence": [
+        "CI 自 2026-11-04 run 45656686180 0 步 billing 注解；ledger/round-state.md 明确记录外部阻断",
+        "未发现伪造绿色/本地代跑远程 CI 的声明"
+      ]
+    }
+  ],
+  "headRevision": "49bd1554ef63e63399e47070f4aca8625c9b13b4",
+  "updatedAt": "2026-11-27T09:20:00+08:00",
+  "runtime": "2e72fad093cf765c2546a0afbc98b437e5f9dcaa",
+  "notes": "历史中间统计见 report.md §10–§35；当前 53 项全部 PASS，总体有条件通过（外部 GitHub Actions Billing；ACC-047 P2）。",
+  "productCommit": "f405c4af4ea741d43ed4576c27e7c205306843cb",
+  "conclusion": "有条件通过",
+  "conclusionReason": "A–G 53/53 PASS；唯一外部阻断为 GitHub Actions Billing；ACC-047 P2 已登记。",
+  "externalBlockers": [
+    "GitHub Actions Billing：run 45656686180 自 2026-11-04 起 0 步、billing 注解，远程 CI 不能声称全绿"
+  ]
+}

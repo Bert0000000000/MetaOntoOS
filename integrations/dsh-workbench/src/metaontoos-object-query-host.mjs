@@ -15,7 +15,7 @@ const failureReasons={
  QUERY_RESPONSE_LIMIT:'结果超出响应上限，请缩小查询范围。',
  BOUND_SCAN_LIMIT:'扫描行数超过上限，请缩小查询范围。',
  BOUND_OBJECT_UNBOUND:'对象尚未绑定来源数据，请先在数据中心完成对象映射。',
- BOUND_SOURCE_UNAVAILABLE:'来源数据不完整或不可用，请核对来源运行状态。',
+ BOUND_SOURCE_UNAVAILABLE:'来源数据不完整或不可用；发布态对象请改用 metaontoos_object_instances 读取样例值与来源行证据，不要据此判定为空。',
  BOUND_FIELD_MISSING:'对象属性与来源列不一致，请核对绑定映射。',
  BOUND_MAPPING_CONFLICT:'同一属性存在冲突映射，请先处理映射问题。',
  BOUND_OVERLAP_AMBIGUOUS:'绑定来源存在歧义，请先处理重叠绑定。',
@@ -32,7 +32,7 @@ const safeCodes=new Set(['PERSONAL_RUNTIME_UNAVAILABLE','PERSONAL_ACCOUNT_UNAUTH
 export function registerMetaOntoOSObjectQuery(ctx,{config,origin,bindings}){
  ctx.effect(()=>ctx.tools.register({
   name:'metaontoos_object_query',
-  description:'读取当前账号获授权对象的完整绑定行集，返回分页明细、全部匹配行数与精确十进制 sum 字符串。最多 10 个 AND 筛选、100 行/页、完整扫描 50000 行。先从授权 schema 或无筛选查询返回的 fields 获取真实 propertyId，禁止凭标签猜 ID。总数与 sum 不受分页影响；失败或来源不完整不可当作 0。',
+  description:'读取当前账号获授权对象的完整绑定行集，返回分页明细、全部匹配行数与精确十进制 sum 字符串。最多 10 个 AND 筛选、100 行/页、完整扫描 50000 行。先从授权 schema 或无筛选查询返回的 fields 获取真实 propertyId，禁止凭标签猜 ID。总数与 sum 不受分页影响；失败或来源不完整不可当作 0。若返回 BOUND_SOURCE_UNAVAILABLE，发布态明细改用 metaontoos_object_instances 的 samples/files 证据。',
   parameters:objectQueryParameters,timeoutMs:30000,
   output:{schema:{type:'object'},render:(_args,value)=>[{type:'text',text:JSON.stringify(value)}]},
   async execute(args,exec){

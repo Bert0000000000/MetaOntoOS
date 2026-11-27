@@ -17,6 +17,17 @@ test('published grants distinguish model write/publish and reject other workspac
  await authorize({workspaceId:'w',principalId:'alice',action:'model:write'});
  for(const request of [{workspaceId:'w',principalId:'alice',action:'model:publish'},{workspaceId:'other',principalId:'alice',action:'model:write'},{workspaceId:'w',principalId:'bob',action:'model:write'}])await assert.rejects(authorize(request),{code:'FORBIDDEN'});
 });
+test('object-scoped grants authorize one object and deny the next without a centre-wide fallback',async()=>{
+ assert.equal(typeof authority.platformAuthorizer,'function');
+ const state=initialSharedState('alice');
+ const grants=[{resourceId:'object:obj-a',actions:['read'] as ['read'],effect:'allow' as const,recordScope:'all' as const,hiddenFields:['secret']}];
+ state.roles.push({id:'object-reader',name:'Object reader',status:'active',builtin:false,version:1,draft:{grants},effective:{grants}});
+ state.members[0]!.roleIds=['object-reader'];
+ const authorize=authority.platformAuthorizer(state,'w',identity,()=>{});
+ await authorize({workspaceId:'w',principalId:'alice',action:'object:read',resourceId:'obj-a'});
+ await assert.rejects(authorize({workspaceId:'w',principalId:'alice',action:'object:read',resourceId:'obj-b'}),{code:'FORBIDDEN'});
+ await assert.rejects(authorize({workspaceId:'w',principalId:'alice',action:'object:read',resourceId:'obj-a',field:'secret'}),{code:'FORBIDDEN'});
+});
 test('own scopes fail closed; hidden fields and expired sessions cannot be read',async()=>{
  assert.equal(typeof authority.platformAuthorizer,'function');
  const state=initialSharedState('alice');state.roles[0]!.effective!.grants[0]!.recordScope='own';

@@ -29,7 +29,7 @@ const kind = (value: unknown) => value === 'table' || value === 'document';
 const integrationUuid=(value:unknown)=>typeof value==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(value);
 const semanticId=(value:unknown)=>typeof value==='string'&&value.length>0&&value.length<=128&&value.trim()===value&&value!=='.'&&value!=='..'&&!/[\p{Cc}\p{Cs}%\\]/u.test(value);
 const impactStatuses=['blocked','ready','committed','rejected','conflict','unknown','not_committed'];
-const impactConsumerKinds=['application-action','application-flow','semantic-query','mapping'];
+const impactConsumerKinds=['application-action','application-flow','semantic-query','mapping','data-service'];
 const notificationKinds:DataNotificationKind[]=['run-failed','dataset-stale','quality-failed'];
 const notificationStatuses:DataNotificationStatus[]=['unread','read','dismissed'];
 function validNotification(value:unknown):value is DataNotification {
@@ -347,7 +347,7 @@ function validatedComputeRunInput(input:ComputeRunInput):ComputeRunInput{
   throw Object.assign(new Error('执行请求需要有效的 requestId。'),{code:'INVALID_DATA_REQUEST'});
  return {requestId:input.requestId};
 }
-const serviceSourceKinds=['asset','dataset','metric','compute'];
+const serviceSourceKinds=['asset','dataset','metric','compute','semantic'];
 const serviceStatuses=['draft','published','retired'];
 const consumerStatuses=['pending','active','revoked'];
 const invocationStatuses=['succeeded','failed','denied','quota_exceeded'];
@@ -361,11 +361,17 @@ function validServiceFilter(value:unknown):value is DataServiceFilter{
 function validServiceDefinition(value:unknown):value is DataServiceDefinition{
  if(!record(value)||Object.keys(value).some(key=>!['source','columns','filters','maxRows','description'].includes(key)))return false;
  const source=value.source;
- if(!record(source)||Object.keys(source).some(key=>!['kind','id','version'].includes(key))
+ if(!record(source)||Object.keys(source).some(key=>!['kind','id','version','modelVersion','typeId'].includes(key))
   ||!serviceSourceKinds.includes(String(source.kind))||typeof source.id!=='string'||!source.id)return false;
  const sourceKind=String(source.kind),sourceId=source.id;
- if(sourceKind==='asset'?sourceId.length>1500:sourceKind==='dataset'?!/^[a-f0-9]{64}$/.test(sourceId):!serviceUuid(sourceId))return false;
- if(source.version!==undefined&&(!count(source.version)||source.version<1||!['metric','compute'].includes(sourceKind)))return false;
+ if(sourceKind==='semantic'){
+  if(sourceId.length>1500||typeof source.modelVersion!=='string'||!source.modelVersion||source.modelVersion.length>200
+   ||typeof source.typeId!=='string'||!source.typeId||source.typeId.length>200||source.version!==undefined)return false;
+ }else{
+  if(source.modelVersion!==undefined||source.typeId!==undefined)return false;
+  if(sourceKind==='asset'?sourceId.length>1500:sourceKind==='dataset'?!/^[a-f0-9]{64}$/.test(sourceId):!serviceUuid(sourceId))return false;
+  if(source.version!==undefined&&(!count(source.version)||source.version<1||!['metric','compute'].includes(sourceKind)))return false;
+ }
  if(!Array.isArray(value.columns)||value.columns.length<1||value.columns.length>50||!value.columns.every(computeRef)||new Set(value.columns).size!==value.columns.length)return false;
  if(!Array.isArray(value.filters)||value.filters.length>20||!value.filters.every(validServiceFilter))return false;
  if(!count(value.maxRows)||value.maxRows<1||value.maxRows>1000)return false;
@@ -408,6 +414,7 @@ function validServiceInvocation(value:unknown):value is DataServiceInvocation{
  if(!nonempty(evidence.requestId)||!record(evidence.service)||!serviceUuid(evidence.service.id)||!count(evidence.service.revision)
   ||typeof evidence.service.digest!=='string'||!/^[a-f0-9]{64}$/.test(evidence.service.digest)
   ||!record(evidence.source)||!serviceSourceKinds.includes(String(evidence.source.kind))||!nonempty(evidence.source.id)
+  ||(evidence.source.kind==='semantic'?(typeof evidence.source.modelVersion!=='string'||!evidence.source.modelVersion||typeof evidence.source.typeId!=='string'||!evidence.source.typeId||evidence.source.version!==null):(evidence.source.modelVersion!==undefined||evidence.source.typeId!==undefined))
   ||(evidence.source.version!==null&&!count(evidence.source.version))||typeof evidence.source.digest!=='string'
   ||!count(evidence.rowCount)||!Array.isArray(evidence.columns)||!evidence.columns.every(computeRef)
   ||!Array.isArray(evidence.maskedColumns)||!evidence.maskedColumns.every(text)||!count(evidence.durationMs))return false;
@@ -437,8 +444,15 @@ function validServiceInvokeResult(value:unknown):value is DataServiceInvokeResul
  if(!record(value)||!validServiceInvocation(value.invocation)||typeof value.replayed!=='boolean'
   ||!Array.isArray(value.columns)||!value.columns.every(validColumnarColumn)||!Array.isArray(value.rows))return false;
  const width=value.columns.length;
- return value.rows.every(row=>record(row)&&count(row.row)&&row.row>=1&&Array.isArray(row.values)
-  &&row.values.length===width&&row.values.every(text));
+ if(!value.rows.every(row=>record(row)&&count(row.row)&&row.row>=1&&Array.isArray(row.values)
+  &&row.values.length===width&&row.values.every(text)))return false;
+ if(value.pagination===undefined)return true;
+ const pagination=value.pagination;
+ return record(pagination)&&count(pagination.page)&&pagination.page>=1
+  &&count(pagination.pageSize)&&pagination.pageSize>=1&&pagination.pageSize<=1000
+  &&count(pagination.total)&&count(pagination.totalPages)
+  &&pagination.totalPages===(pagination.total===0?0:Math.ceil(pagination.total/pagination.pageSize))
+  &&value.rows.length<=pagination.pageSize;
 }
 function validatedServiceCreate(input:DataServiceCreateInput):DataServiceCreateInput{
  if(!record(input)||Object.keys(input).some(key=>!['name','definition'].includes(key))||!nonempty(input.name)||input.name.trim().length>120
@@ -461,11 +475,14 @@ function validatedServiceConsumerRegister(input:DataServiceConsumerRegisterInput
  return input;
 }
 function validatedServiceInvoke(input:DataServiceInvokeInput):DataServiceInvokeInput{
- if(!record(input)||Object.keys(input).some(key=>!['requestId','consumerId','filters','limit'].includes(key))
+ if(!record(input)||Object.keys(input).some(key=>!['requestId','consumerId','filters','limit','page','pageSize'].includes(key))
   ||!nonempty(input.requestId)||input.requestId.length>200||/[\u0000-\u001f\u007f]/.test(input.requestId)
   ||(input.consumerId!==undefined&&!serviceConsumerKey(input.consumerId))
   ||(input.filters!==undefined&&(!Array.isArray(input.filters)||input.filters.length>20||!input.filters.every(validServiceFilter)))
-  ||(input.limit!==undefined&&(!count(input.limit)||input.limit<1||input.limit>1000)))
+  ||(input.limit!==undefined&&(!count(input.limit)||input.limit<1||input.limit>1000))
+  ||(input.page!==undefined&&(!count(input.page)||input.page<1||input.page>1_000_000))
+  ||(input.pageSize!==undefined&&(!count(input.pageSize)||input.pageSize<1||input.pageSize>1000))
+  ||(input.limit!==undefined&&input.pageSize!==undefined))
   throw Object.assign(new Error('数据服务调用参数无效。'),{code:'INVALID_DATA_REQUEST'});
  return input;
 }
@@ -521,7 +538,8 @@ function validModelImpact(value: unknown, modelId: string, version: string): val
  if (!Array.isArray(consumers.applicationActions) || !consumers.applicationActions.every(item => consumer(item, 'application-action'))
   || !Array.isArray(consumers.applicationFlows) || !consumers.applicationFlows.every(item => consumer(item, 'application-flow'))
   || !Array.isArray(consumers.semanticQueries) || !consumers.semanticQueries.every(item => consumer(item, 'semantic-query'))
-  || !Array.isArray(consumers.mappings) || !consumers.mappings.every(item => consumer(item, 'mapping'))) return false;
+  || !Array.isArray(consumers.mappings) || !consumers.mappings.every(item => consumer(item, 'mapping'))
+  || !Array.isArray(consumers.dataServices) || !consumers.dataServices.every(item => consumer(item, 'data-service'))) return false;
  return true;
 }
 function validImpact(value: unknown, id: string): value is DataImpactAnalysis {
@@ -1014,7 +1032,7 @@ export function createHttpDataService(options: {fetch?: typeof globalThis.fetch;
       const {modelId, version, candidateDefinition} = input as DataModelImpactRequest;
       if (!semanticId(modelId) || !semanticId(version)) throw Object.assign(new Error('模型标识或版本无效，请先保存草稿。'), {code: 'INVALID_DATA_REQUEST'});
       if (!record(candidateDefinition)) throw Object.assign(new Error('候选模型定义无效。'), {code: 'INVALID_MODEL_DEFINITION'});
-      if (JSON.stringify(candidateDefinition).length > 512 * 1024) throw Object.assign(new Error('候选模型定义超过 512 KiB。'), {code: 'MODEL_IMPACT_TOO_LARGE'});
+      if (JSON.stringify(candidateDefinition).length > 1024 * 1024) throw Object.assign(new Error('候选模型定义超过 1 MiB。'), {code: 'MODEL_IMPACT_TOO_LARGE'});
       const value = await request('/impact/model', 'POST', {modelId, version, candidateDefinition}, signal);
       if (!validModelImpact(value, modelId, version)) throw invalidResponse();
       return value;

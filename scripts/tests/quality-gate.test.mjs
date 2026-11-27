@@ -12,6 +12,7 @@ import {
   stripLineComments,
   stripComments,
   isSecretExemptPath,
+  isPrivatePath,
   parseRoutes,
   normalizePath,
   matchHostPrefix,
@@ -21,6 +22,7 @@ import {
   manifestCheck,
   analyzeCiYaml,
   ANCHOR_CHECKS,
+  LINT_RULES,
 } from '../quality-gate.mjs';
 
 test('Conventional Commits 正则接受规范提交', () => {
@@ -65,6 +67,15 @@ test('秘密检查路径豁免', () => {
   assert.equal(isSecretExemptPath('frontend/packages/workbench/tests/fixture/a.ts'), true);
   assert.equal(isSecretExemptPath('scripts/tests/quality-gate.test.mjs'), true);
   assert.equal(isSecretExemptPath('backend/src/data/repository.ts'), false);
+});
+
+test('私有路径只匹配仓库根 shared 与 backend/.local', () => {
+  assert.equal(isPrivatePath('shared/private.json'), true);
+  assert.equal(isPrivatePath('backend/.local/runtime-config.json'), true);
+  assert.equal(isPrivatePath('backend/.env'), true);
+  assert.equal(isPrivatePath('backend/src/shared/history-diff.ts'), false);
+  assert.equal(isPrivatePath('frontend/packages/workbench/src/features/shared/SharedPage.tsx'), false);
+  assert.equal(isPrivatePath('shared.ts'), false);
 });
 
 test('控制器路由解析与路径归一化', () => {
@@ -155,6 +166,13 @@ export class OpsController {
 test('ANCHOR_CHECKS 登记的文件全部存在（防死检查）', () => {
   const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
   for (const {id, file} of ANCHOR_CHECKS) {
+    assert.equal(existsSync(join(root, ...file.split('/'))), true, `${id} 锚点文件不存在：${file}`);
+  }
+});
+
+test('LINT_RULES 登记的文件全部存在（防死检查）', () => {
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+  for (const {id, file} of LINT_RULES) {
     assert.equal(existsSync(join(root, ...file.split('/'))), true, `${id} 锚点文件不存在：${file}`);
   }
 });

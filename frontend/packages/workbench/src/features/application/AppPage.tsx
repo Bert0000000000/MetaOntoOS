@@ -1,7 +1,7 @@
 import React,{useEffect,useMemo,useState,useSyncExternalStore} from 'react';
 import type {ObjectFilter,ObjectQueryResult} from '../../contracts/object-query.mjs';
 import type {OntologyModel,OntologyObject} from '../../contracts/ontology.ts';
-import type {ApplicationService,ApplicationCapability,ApplicationList,ApplicationSelection,ProposalInput} from '../../contracts/application.mjs';
+import type {ApplicationService,ApplicationAuthoringService,ApplicationCapability,ApplicationList,ApplicationSelection,ProposalInput} from '../../contracts/application.mjs';
 import type {OntologyKernelService} from '../../contracts/ontology-kernel.ts';
 import {activeKernelModelMessage,loadActiveKernelModel} from '../../services/ontology-kernel-active.ts';
 import type {ActionDefinition,FlowDefinition} from '../../contracts/ontology-modeling.ts';
@@ -10,7 +10,8 @@ import {formalObjectReleases} from '../../services/object-publication';
 import {ApplicationWorkflow,type ApplicationWorkflowState} from './application-workflow';
 import {PlatformValueInput} from '../ontology/RuntimeDefinitionEditor';
 import {ApplicationListReader} from './application-list';
-const statuses:Record<string,string>={pending:'待人工确认',confirmed:'已确认，待显式执行',succeeded:'执行成功（持久化回执）',failed:'执行失败（持久化回执）',unknown:'结果未知'};
+import {ApplicationAuthoringPanel} from './ApplicationAuthoringPanel';
+const statuses:Record<string,string>={pending:'待人工确认',confirmed:'已确认，待显式执行',succeeded:'执行成功（持久化回执）',failed:'执行失败（持久化回执）',compensated:'已补偿（已回退业务值，持久化回执）',unknown:'结果未知'};
 const printable=(v:unknown)=>typeof v==='string'?v:JSON.stringify(v);
 /** Column headers stay readable; the internal id is exposed as a tooltip, never as visible text. */
 export function fieldHeaderName(field:{id:string;name?:string}){return field.name||field.id;}
@@ -65,14 +66,14 @@ export function ActionBar({capability,busy,onQuery,onPropose}:{capability:Applic
   {reason&&<p role="note" id={PROPOSE_REASON_ID} className="moo-app-action-reason">{reason}</p>}
  </div>;
 }
-const eligibilityReasons:Record<string,string>={APPLICATION_TERMINAL:'提案已完成，不能重复确认或执行。',HUMAN_CONFIRMATION_REQUIRED:'核对目标和变更后，由确认组成员明确确认。',EXPLICIT_EXECUTION_REQUIRED:'已收到人工确认；执行前仍会重新核验当前权限和目标状态。',APPLICATION_CONFIRM_GROUP_REQUIRED:'当前账号不在提案要求的人工确认组。',APPLICATION_CONFIRMING_ACCOUNT_REQUIRED:'须由实际确认此提案的账号执行。',APPLICATION_REFRESH_REQUIRED:'提案状态已有变化，请重新读取当前提案。',APPLICATION_HUMAN_REQUIRED:'此操作需要真实人工账号确认。',APPLICATION_PROPOSAL_EXPIRED:'提案已过期，请重新生成提案。',APPLICATION_CONFIRMATION_EXPIRED:'人工确认已过期，请重新核对并生成提案。'};
+const eligibilityReasons:Record<string,string>={APPLICATION_TERMINAL:'提案已完成，不能重复确认、执行或补偿。',HUMAN_CONFIRMATION_REQUIRED:'核对目标和变更后，由确认组成员明确确认。',EXPLICIT_EXECUTION_REQUIRED:'已收到人工确认；执行前仍会重新核验当前权限和目标状态。',EXPLICIT_COMPENSATION_REQUIRED:'执行成功；如业务需要回退，可显式补偿。补偿前会核对目标仍是被执行后的值。',APPLICATION_CONFIRM_GROUP_REQUIRED:'当前账号不在提案要求的人工确认组。',APPLICATION_CONFIRMING_ACCOUNT_REQUIRED:'须由实际确认此提案的账号执行或补偿。',APPLICATION_REFRESH_REQUIRED:'提案状态已有变化，请重新读取当前提案。',APPLICATION_HUMAN_REQUIRED:'此操作需要真实人工账号确认。',APPLICATION_PROPOSAL_EXPIRED:'提案已过期，请重新生成提案。',APPLICATION_CONFIRMATION_EXPIRED:'人工确认已过期，请重新核对并生成提案。',APPLICATION_NOT_COMPENSABLE:'只有执行成功的提案可以补偿；失败回执已保留且未写业务值。'};
 interface ReviewDefinitions {fields:Record<string,string>;preconditions:ObjectFilter[]}
 export function proposalDefinitions(model:OntologyModel|null,selection:ApplicationSelection|undefined):ReviewDefinitions|undefined {
  if(!model||!selection)return;const release=formalObjectReleases(model,selection.objectId).find(r=>r.version===selection.version),object=(release?.snapshot.objects as OntologyObject[]|undefined)?.find(o=>o.id===selection.objectId),action=(release?.snapshot.actions as ActionDefinition[]|undefined)?.find(a=>a.id===selection.actionId);
  if(!object||!action)return;return {fields:Object.fromEntries(object.properties.map(p=>[p.id,p.name])),preconditions:action.execution?.preconditions??[]};
 }
 function recordName(key:string,fields:Record<string,string>){try{const values=JSON.parse(key);if(Array.isArray(values)&&values.every(t=>Array.isArray(t)&&t.length===3&&fields[t[0]]))return values.map(t=>`${fields[t[0]]}：${String(t[2])}`).join(' / ');}catch{}return '业务身份（请展开技术证据核对）';}
-export function ProposalDetail({state,definitions,onConfirm,onExecute,onRefresh}:{state:ApplicationWorkflowState;definitions?:ReviewDefinitions;onConfirm:()=>void;onExecute:()=>void;onRefresh:()=>void}){
+export function ProposalDetail({state,definitions,onConfirm,onExecute,onCompensate,onRefresh}:{state:ApplicationWorkflowState;definitions?:ReviewDefinitions;onConfirm:()=>void;onExecute:()=>void;onCompensate?:()=>void;onRefresh:()=>void}){
  const p=state.view?.proposal,e=state.view?.eligibility;
  const fields=definitions?.fields??{},condition=(filters:ObjectFilter[])=>filters.map(f=>`${fields[f.propertyId]??f.propertyId} ${({eq:'=',gt:'>',gte:'>=',lt:'<',lte:'<='})[f.op]} ${String(f.value)}`).join(' 且 ');
  const actionable=p&&['pending','confirmed'].includes(p.status);
@@ -88,17 +89,19 @@ export function ProposalDetail({state,definitions,onConfirm,onExecute,onRefresh}
    <h3>目标筛选条件（AND）</h3><p>{condition(p.request.filters)||'全部记录'}</p>{!!definitions?.preconditions.length&&<p>动作前置条件：{condition(definitions.preconditions)}</p>}
    <div className="moo-app-scroll"><table><thead><tr><th>业务记录</th><th>变更前</th><th>变更后</th></tr></thead><tbody>{p.targets.map(t=><tr key={t.businessIdentityKey}><td>{recordName(t.businessIdentityKey,fields)}<small> · 提案基准修订 {t.revision}</small></td><td>{Object.keys(t.after).map(id=><p key={id}>{fields[id]??id}：{printable(t.before[id]??null)}</p>)}</td><td>{Object.entries(t.after).map(([id,value])=><p key={id}>{fields[id]??id}：<strong>{printable(value)}</strong></p>)}</td></tr>)}</tbody></table></div>
    {p.confirmation&&<p>确认人：{p.confirmation.principalId} · {new Date(p.confirmation.at).toLocaleString('zh-CN')}，确认到期 {new Date(p.confirmation.expiresAt).toLocaleString('zh-CN')}</p>}
-   <p className="moo-app-eligibility">{eligibilityReasons[e?.code??'']??'当前操作暂不可用，请重新读取提案核对资格。'}</p><div className="moo-app-actions"><button type="button" data-testid="application-confirm" disabled={!definitions||state.busy||state.unknown||!!expired||!e?.canConfirm} onClick={onConfirm}>人工确认当前提案</button><button type="button" data-testid="application-execute" disabled={!definitions||state.busy||state.unknown||!!expired||!e?.canExecute} onClick={onExecute}>显式执行已确认提案</button></div>
+   <p className="moo-app-eligibility">{eligibilityReasons[e?.code??'']??'当前操作暂不可用，请重新读取提案核对资格。'}</p><div className="moo-app-actions"><button type="button" data-testid="application-confirm" disabled={!definitions||state.busy||state.unknown||!!expired||!e?.canConfirm} onClick={onConfirm}>人工确认当前提案</button><button type="button" data-testid="application-execute" disabled={!definitions||state.busy||state.unknown||!!expired||!e?.canExecute} onClick={onExecute}>显式执行已确认提案</button>{p.status==='succeeded'&&<button type="button" data-testid="application-compensate" disabled={!definitions||state.busy||state.unknown||e?.canCompensate!==true} onClick={onCompensate}>显式补偿并回退业务值</button>}</div>
    <p>提案和确认只保存决策证据。业务状态以执行回执及重新查询为准。</p>
    {p.result&&<section data-testid="application-receipt"><h3>持久化执行回执</h3><p>{p.result.errorCode?'失败：'+p.result.errorCode:`实际更新 ${p.result.changes.length} 条`} · {new Date(p.result.finishedAt).toLocaleString('zh-CN')}</p><p>回执 ID：<code>{p.result.executionId}</code></p></section>}
-   <h3>不可变审计</h3><ol>{state.view!.audit.map(a=><li key={a.id}>{({proposed:'生成提案',confirmed:'人工确认',succeeded:'执行成功',failed:'执行失败'})[a.event]??a.event} · {a.actorId} · {a.invocation==='agent'?'Agent':'人工'} · {new Date(a.at).toLocaleString('zh-CN')}{a.errorCode&&` · ${a.errorCode}`}</li>)}</ol>
-   <details className="moo-app-technical"><summary>技术证据：原始条件、身份、摘要、版本与审计</summary><p>提案 ID：{p.id}</p><p>digest：{p.digest}</p><pre>{JSON.stringify({request:p.request,pins:p.pins,targets:p.targets,proposer:p.proposer,confirmation:p.confirmation,result:p.result,audit:state.view!.audit,eligibility:e},null,2)}</pre></details>
+    {p.compensation&&<section data-testid="application-compensation-receipt"><h3>持久化补偿回执</h3><p>已回退 {p.compensation.reverted.length} 条 · {new Date(p.compensation.finishedAt).toLocaleString('zh-CN')}</p><p>回执 ID：<code>{p.compensation.executionId}</code></p></section>}
+   <h3>不可变审计</h3><ol>{state.view!.audit.map(a=><li key={a.id}>{({proposed:'生成提案',confirmed:'人工确认',succeeded:'执行成功',failed:'执行失败',compensated:'已补偿'})[a.event]??a.event} · {a.actorId} · {a.invocation==='agent'?'Agent':'人工'} · {new Date(a.at).toLocaleString('zh-CN')}{a.errorCode&&` · ${a.errorCode}`}</li>)}</ol>
+   <details className="moo-app-technical"><summary>技术证据：原始条件、身份、摘要、版本与审计</summary><p>提案 ID：{p.id}</p><p>digest：{p.digest}</p><pre>{JSON.stringify({request:p.request,pins:p.pins,targets:p.targets,proposer:p.proposer,confirmation:p.confirmation,result:p.result,compensation:p.compensation,audit:state.view!.audit,eligibility:e},null,2)}</pre></details>
   </>}
  </section>;
 }
 export function AppPage({service,kernel,query,onOpenCenter}:{service:ApplicationService;kernel:OntologyKernelService;query:ObjectQueryService;onOpenCenter?:(center:'SHARED')=>void}){
  const workflow=useMemo(()=>new ApplicationWorkflow(service),[service]),state=useSyncExternalStore(workflow.subscribe,workflow.getSnapshot,workflow.getSnapshot);
- const [model,setModel]=useState<OntologyModel|null>(null),[error,setError]=useState(''),[selectionKey,setSelectionKey]=useState(''),[capability,setCapability]=useState<ApplicationCapability|null>(null);
+ const [tab,setTab]=useState<'proposals'|'authoring'>('proposals');
+ const [model,setModel]=useState<OntologyModel|null>(null),[modelMeta,setModelMeta]=useState<{modelId:string;version:string}|null>(null),[error,setError]=useState(''),[selectionKey,setSelectionKey]=useState(''),[capability,setCapability]=useState<ApplicationCapability|null>(null);
  const listReader=useMemo(()=>new ApplicationListReader(service),[service]),listState=useSyncExternalStore(listReader.subscribe,listReader.getSnapshot,listReader.getSnapshot),list=listState.value,listBusy=listState.busy,listError=listState.error;
  const [refresh,setRefresh]=useState(0);
  const [filters,setFilters]=useState<ObjectFilter[]>([]),[parameters,setParameters]=useState<Record<string,string|boolean>>({}),[result,setResult]=useState<ObjectQueryResult|null>(null),[busy,setBusy]=useState(false),[createKey,setCreateKey]=useState(()=>crypto.randomUUID());
@@ -106,7 +109,7 @@ export function AppPage({service,kernel,query,onOpenCenter}:{service:Application
  const options=useMemo(()=>model?formalObjectReleases(model).filter(r=>!r.deleted).flatMap(r=>(r.snapshot.actions as ActionDefinition[]).flatMap(a=>{
   const flows=(r.snapshot.flows as FlowDefinition[]).filter(f=>f.steps?.some(s=>s.actionId===a.id));return flows.map(f=>({key:JSON.stringify([r.objectId,r.version,a.id,f.id]),selection:{objectId:r.objectId!,version:r.version,actionId:a.id,flowId:f.id},label:`${r.objectName??r.objectId} v${r.version} · ${a.name} · ${f.name}`,object:(r.snapshot.objects as OntologyObject[]).find(o=>o.id===r.objectId),action:a}));})):[],[model]);
  const selected=options.find(o=>o.key===selectionKey),selection=selected?.selection;
- useEffect(()=>{const abort=new AbortController();setModel(null);setError('');loadActiveKernelModel(kernel,abort.signal).then(active=>{if(!abort.signal.aborted)setModel(active.model);}).catch(e=>{if(!abort.signal.aborted)setError(activeKernelModelMessage(e));});return()=>abort.abort();},[kernel]);
+ useEffect(()=>{const abort=new AbortController();setModel(null);setModelMeta(null);setError('');loadActiveKernelModel(kernel,abort.signal).then(active=>{if(!abort.signal.aborted){setModel(active.model);setModelMeta({modelId:active.modelId,version:active.version});}}).catch(e=>{if(!abort.signal.aborted)setError(activeKernelModelMessage(e));});return()=>abort.abort();},[kernel]);
  useEffect(()=>{const timer=setInterval(()=>setClock(v=>v+1),1000);return()=>clearInterval(timer);},[]);
  useEffect(()=>()=>workflow.dispose(),[workflow]);
  useEffect(()=>()=>listReader.dispose(),[listReader]);
@@ -126,6 +129,8 @@ export function AppPage({service,kernel,query,onOpenCenter}:{service:Application
  return <main className="moo-application" data-testid="application-frontend" data-metaontoos-main="APP" data-clock={clock}>
   <div className="moo-application-content" data-metaontoos-scroll data-metaontoos-input-bounds>
   <header><p>应用中心 · 正式业务操作</p><h1>提案、人工确认与执行</h1><p>从完整查询定位目标，核对差异后明确确认，再执行并读取实际回执。</p></header>
+  <nav className="moo-app-tabs" aria-label="应用中心视图"><button type="button" aria-pressed={tab==='proposals'} onClick={()=>setTab('proposals')}>业务提案</button><button type="button" aria-pressed={tab==='authoring'} onClick={()=>setTab('authoring')}>应用编排</button></nav>
+  {tab==='authoring'?<ApplicationAuthoringPanel service={service as ApplicationService&ApplicationAuthoringService} model={model} modelMeta={modelMeta}/>:<>
   <section className="moo-app-compose"><h2>正式动作与查询</h2><label>正式对象版本 / 动作 / 流程<select aria-label="正式动作" value={selectionKey} onChange={e=>{workflow.clear();setSelectionKey(e.target.value);}}><option value="">选择正式动作…</option>{options.map(o=><option key={o.key} value={o.key}>{o.label}</option>)}</select></label>
    {!options.length&&model&&<p>暂无正式动作。请在本体中心定义、核对并发布。</p>}
    {selection&&<CapabilityBadge capability={capability} onOpenCenter={onOpenCenter}/>}
@@ -135,7 +140,7 @@ export function AppPage({service,kernel,query,onOpenCenter}:{service:Application
    {busy&&<p role="status">正在请求业务服务…</p>}{error&&<p role="alert">{error}</p>}
    {result&&<section data-testid="application-query-result"><h3>完整查询结果</h3><p>全部 {result.totalRows} 条 · 匹配 {result.matchingCount} 条 · complete=true · 版本 {result.modelVersion}</p>{sumsText(result.sums)?<p>{sumsText(result.sums)}</p>:null}<div className="moo-app-scroll"><table><thead><tr>{result.fields.map(f=><th key={f.id} title={f.id}>{fieldHeaderName(f)}</th>)}</tr></thead><tbody>{result.rows.map(r=><tr key={r.canonicalRowId}>{result.fields.map(f=><td key={f.id}>{printable(r.values[f.id]??null)}</td>)}</tr>)}</tbody></table></div><p>读取于 {result.readAt}。执行后点击查询重新读取。</p></section>}
   </section>
-  <div className="moo-app-workspace"><aside><h2>持久化提案</h2><button disabled={listBusy} onClick={()=>setRefresh(v=>v+1)}>刷新提案列表</button>{listBusy&&<p role="status">读取列表…</p>}{listError&&<CapabilityNotice guidance={listErrorGuidance(listError)} detail={listError.message} onOpenCenter={onOpenCenter} testId="application-list-error" role="alert"/>}{list?.items.map(p=><button className="moo-app-list-item" key={p.id} aria-pressed={state.id===p.id} onClick={()=>{void workflow.select(p.id);}}><strong>{statuses[p.status]}</strong><span>{p.selection.objectId} v{p.selection.version}</span><span>{p.targetCount} 条 · {p.amount}</span><small>{p.id}</small></button>)}{list?.nextCursor&&<button disabled={listBusy} onClick={()=>void nextPage()}>读取下一页</button>}</aside><ProposalDetail definitions={proposalDefinitions(model,state.view?.proposal.request)} state={state} onConfirm={()=>void workflow.confirm()} onExecute={()=>void workflow.execute()} onRefresh={()=>void workflow.recover()}/></div>
+  <div className="moo-app-workspace"><aside><h2>持久化提案</h2><button disabled={listBusy} onClick={()=>setRefresh(v=>v+1)}>刷新提案列表</button>{listBusy&&<p role="status">读取列表…</p>}{listError&&<CapabilityNotice guidance={listErrorGuidance(listError)} detail={listError.message} onOpenCenter={onOpenCenter} testId="application-list-error" role="alert"/>}{list?.items.map(p=><button className="moo-app-list-item" key={p.id} aria-pressed={state.id===p.id} onClick={()=>{void workflow.select(p.id);}}><strong>{statuses[p.status]}</strong><span>{p.selection.objectId} v{p.selection.version}</span><span>{p.targetCount} 条 · {p.amount}</span><small>{p.id}</small></button>)}{list?.nextCursor&&<button disabled={listBusy} onClick={()=>void nextPage()}>读取下一页</button>}</aside><ProposalDetail definitions={proposalDefinitions(model,state.view?.proposal.request)} state={state} onConfirm={()=>void workflow.confirm()} onExecute={()=>void workflow.execute()} onCompensate={()=>void workflow.compensate()} onRefresh={()=>void workflow.recover()}/></div></>}
   </div>
  </main>;
 }

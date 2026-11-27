@@ -35,6 +35,8 @@ export function semanticCommand(input:unknown):Omit<Command,'workspaceId'> {
  if(Object.keys(value).length!==4||Object.keys(value).some(key=>!['operationId','expectedRevision','kind','payload'].includes(key))||typeof value.kind!=='string'||!['saveModel','publishModel','activateModel','adoptRecognitionCandidates','putObject','putRelation','publishObjectRelease'].includes(value.kind)||!Number.isSafeInteger(value.expectedRevision)||Number(value.expectedRevision)<0||Buffer.byteLength(JSON.stringify(value),'utf8')>256*1024)invalid();publicSemanticId(value.operationId);
  const visit=(node:unknown,path:string[]=[])=>{if(!node||typeof node!=='object')return;for(const [key,item] of Object.entries(node)){
   if(key==='snapshot'&&path.includes('release'))continue;
+  // Execution bindings and identity runtimes carry a numeric schema version, not a public id.
+  if(key==='version'&&typeof item==='number'&&['execution','runtime'].includes(path[path.length-1]??''))continue;
   if(['id','modelId','version','typeId','objectId','relationId','roleId'].includes(key))publicSemanticId(item);
   else if(key==='digest'&&(typeof item!=='string'||!/^[a-f0-9]{64}$/.test(item)))invalid();
   else if(key==='objectTypeIds'){if(!Array.isArray(item))invalid();(item as unknown[]).forEach(publicSemanticId);}
@@ -73,7 +75,7 @@ export function semanticControllers(service:PlatformKernelService){
   @Get('models/active') activeModel(@Req() request:Request){semanticRequest(request,'none');return response(()=>service.activeModel(request.identity));}
   @Post('models/:modelId/versions/:version/check') @HttpCode(200) checkModel(@Req() request:Request,@Param('modelId') modelId:string,@Param('version') version:string,@Body() input:unknown){semanticRequest(request,'none');const expected=modelCheckRevision(input);return response(()=>service.checkModel(request.identity,id(modelId),id(version),expected));}
   @Post('commands') @HttpCode(200) command(@Req() request:Request,@Body() input:unknown){semanticRequest(request,'none');const command=semanticCommand(input);return response(()=>service.command(request.identity,command));}
-  @Get('models/:modelId/versions/:version') model(@Req() request:Request,@Param('modelId') modelId:string,@Param('version') version:string){const r=revision(request);return response(()=>service.model(request.identity,id(modelId),id(version),r));}
+  @Get('models/:modelId/versions/:version') async model(@Req() request:Request,@Param('modelId') modelId:string,@Param('version') version:string){const r=revision(request);const value=await response(()=>service.model(request.identity,id(modelId),id(version),r));if(value===null)throw new DomainError('模型版本不存在。',404,'MODEL_NOT_FOUND');return value;}
   @Get('operations/:id') operation(@Req() request:Request,@Param('id') value:string){semanticRequest(request,'none');return response(()=>service.operation(request.identity,id(value)));}
   @Get('projection') projection(@Req() request:Request){semanticRequest(request,'none');return response(()=>service.projectionStatus(request.identity));}
   @Post('projection/rebuild') @HttpCode(200) rebuildProjection(@Req() request:Request){semanticRequest(request,'none');return response(()=>service.rebuildProjection(request.identity));}

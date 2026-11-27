@@ -377,8 +377,14 @@ export type DataRunStatus='pending'|'running'|'succeeded'|'failed'|'cancelled'|'
 export interface DataIntegrationRun {
   id:string;datasetId:string;requestId:string;revision:number;
   kind:'sync'|'query';status:DataRunStatus;attempt:number;
+  /** Idempotency batch this run belongs to; repeated requests reuse it. */
+  batchId:string;
   sourceRevision:number;datasetRevision:number;credentialVersion:number|null;
   startedAt:string;finishedAt:string|null;pageCount:number;rowCount:number;
+  /** Server-measured execution time from the run record. */
+  durationMs:number;
+  /** Bounded fingerprint of the source/dataset snapshot this run read; secrets never enter it. */
+  sourceSnapshot:{sourceId:string;sourceRevision:number;datasetRevision:number;mode:'copy'|'live';digest:string;fieldCount:number;columnCount:number};
   complete:boolean;error:{code:string;message:string}|null;canResume:boolean;
   /** Present when this run read exactly one `YYYY-MM-DD` partition. */
   partitionKey?:string;

@@ -79,9 +79,14 @@ class SchedulerShutdown implements OnApplicationShutdown {
 /** PostgreSQL query cancellation or lock timeout: a retryable dependency state, not a persistence defect. */
 const DATABASE_BUSY_CODES=new Set(['57014','55P03']);
 function databaseBusy(error:unknown):boolean {
-  if(error instanceof DomainError||error instanceof HttpException)return false;
-  const code=error&&typeof error==='object'?(error as {code?:unknown}).code:undefined;
-  return typeof code==='string'&&DATABASE_BUSY_CODES.has(code);
+  let current:unknown=error;
+  for(let depth=0;depth<4&&current!==null&&current!==undefined;depth++){
+    if(current instanceof DomainError||current instanceof HttpException)return false;
+    const code=(current as {code?:unknown}).code;
+    if(typeof code==='string'&&DATABASE_BUSY_CODES.has(code))return true;
+    current=(current as {cause?:unknown}).cause;
+  }
+  return false;
 }
 export function apiErrorStatus(error:unknown):number {
   if(error instanceof DomainError)return error.status;
@@ -89,12 +94,18 @@ export function apiErrorStatus(error:unknown):number {
   return databaseBusy(error)?503:500;
 }
 /** Bounded, credential-free cause for the server log; request bodies, headers and cookies never enter it. */
-export function apiErrorCause(error:unknown):{name:string;code:string|null;message:string}|null {
+export function apiErrorCause(error:unknown):{name:string;code:string|null;message:string;cause?:unknown[]}|null {
   if(error===null||error===undefined)return null;
-  const name=typeof (error as {name?:unknown}).name==='string'?(error as {name:string}).name:'Error';
-  const code=typeof (error as {code?:unknown}).code==='string'?(error as {code:string}).code:null;
-  const message=typeof (error as {message?:unknown}).message==='string'?(error as {message:string}).message.slice(0,300):'';
-  return {name,code,message};
+  const chain:Array<{name:string;code:string|null;message:string}>=[];
+  let current:unknown=error;
+  for(let depth=0;depth<4&&current!==null&&current!==undefined;depth++){
+    const name=typeof (current as {name?:unknown}).name==='string'?(current as {name:string}).name:'Error';
+    const code=typeof (current as {code?:unknown}).code==='string'?(current as {code:string}).code:null;
+    const message=typeof (current as {message?:unknown}).message==='string'?(current as {message:string}).message.slice(0,300):'';
+    chain.push({name,code,message});
+    current=(current as {cause?:unknown}).cause;
+  }
+  return chain.length===1?chain[0]!:({...chain[0]!,cause:chain.slice(1)});
 }
 @Catch()
 class ApiErrors implements ExceptionFilter {
@@ -106,7 +117,7 @@ class ApiErrors implements ExceptionFilter {
     if(status===401||status===403)recordAuthFailure(status===403?'forbidden':error instanceof DomainError&&error.code==='SESSION_EXPIRED'?'expired':'unauthenticated');
     if(status>=500){
       const request=host.switchToHttp().getRequest<{method?:string;url?:string}>();
-      console.error('[api] request failed',{status,method:request?.method??null,path:String(request?.url??'').split('?')[0]||null,cause:apiErrorCause(error)});
+      console.error('[api] request failed',{status,method:request?.method??null,path:String(request?.url??'').split('?')[0]||null,cause:JSON.stringify(apiErrorCause(error))});
     }
     response.status(status===400?422:status).send({message:error instanceof DomainError?error.message:status<500?'请求内容或路径无效。':busy?'数据正在被其他操作占用，请稍后重试。':'持久化操作失败，当前输入仍保留；请重试或重新读取。',code:error instanceof DomainError?error.code:status<500?'INVALID_REQUEST':busy?'DATA_BUSY':'PERSISTENCE_FAILED',...(error instanceof DomainError&&error.code==='APPLICATION_COMMIT_UNKNOWN'?{status:'unknown',reconciliation:'read-proposal-and-retry-same-key'}:{})});
   }
@@ -115,7 +126,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   // The recognition write path cannot work without a store: build it from configuration unless a caller injected one.
   const objectStore=options.objectStore??(config.objectStorage?createObjectStore(config.objectStorage):undefined);
   const repo=new OntologyRepository(config,async(tx,action,scope)=>{
-    const rows=await tx.execute(sql`select state from metaontoos_shared.workspaces where id=${config.workspaceId} for share`) as unknown as {state:SharedState}[];
+    const rows=await tx.execute(sql`select state from metaontoos_shared.workspaces where id=${config.workspaceId} for key share`) as unknown as {state:SharedState}[];
     if(!rows[0])throw new DomainError('共享授权尚未初始化。',503,'AUTHORIZATION_UNAVAILABLE');
     assertActorSession(rows[0].state,scope);
     assertSharedAccess(rows[0].state,scope.principalId??scope.operatorId,'ontology',action);
@@ -373,6 +384,11 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     done();
   }) as any);
   app.getHttpAdapter().getInstance().addHook('onSend',(request:any,reply:any,payload:any,done:any)=>{
+    // The host proxy already sets these on every proxied response. The direct 3104 listener must
+    // match that boundary for 401/404/health too, otherwise a browser can sniff an error body or
+    // cache a rejected response differently depending on which port it reached.
+    reply.header('X-Content-Type-Options','nosniff');
+    reply.header('Cache-Control','no-store');
     if(request.url.startsWith('/api/data/semantic/')||request.url.startsWith('/api/ontology/kernel/'))reply.header('X-MetaOntoOS-Api-Version','1');
     done(null,payload);
   });

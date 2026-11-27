@@ -1,0 +1,7 @@
+Round 6 收口（43 PASS / 10 PARTIAL / 0 BLOCKED / 0 FAIL，仍不通过）。
+
+本轮独立复签新增 PASS：A1、A3、A8、A10、B2、C1/C2/C3/C4/C10、E4、F6、G6、G7；C8 字段掩码与实际输出列过滤已 PASS，但对象级/路径逐点授权仍 PARTIAL。
+
+剩余 10 项均为设计能力缺口：A9、A11、B6、C8、D1、D2、D3、D4、F4、F5。无 blocking finding，但未达到“所有 P0/P1 PASS”，PR 保持 Draft，不合并 main。
+
+证据：acceptance/report.md §23–§30、addendum-11..19、b6-runtime-rollout。

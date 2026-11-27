@@ -1,0 +1,25 @@
+{
+  "applied": true,
+  "repairedAt": "2026-11-25T17:45:33.735Z",
+  "workspaceId": "local-ontology",
+  "documents": [
+    {
+      "legacyId": "0e4bac89-cab8-4e12-a69b-ddfa0a5cdd5b",
+      "documentId": "0ff0c616-62b4-4731-bbbf-6397527b398e",
+      "title": "供应标准与采购合规管理办法",
+      "chunks": 3
+    },
+    {
+      "legacyId": "55afa16a-529c-4cae-934b-ba8c806b92a7",
+      "documentId": "0f155930-c9a1-4314-a611-9bf9cd00d3cb",
+      "title": "设备维护说明",
+      "chunks": 4
+    },
+    {
+      "legacyId": "76681fc4-c963-4f3a-bd98-3e2fe549cbb1",
+      "documentId": "fb933c01-9133-4a42-9d87-d548577cb872",
+      "title": "采购管理制度",
+      "chunks": 4
+    }
+  ]
+}

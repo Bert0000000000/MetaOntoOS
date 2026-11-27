@@ -5,6 +5,13 @@ export function platformIdentityKey(identity: PlatformIdentity | null): string {
   if (!identity) return 'signed-out';
   return identity.id ? `account:${identity.id}:${identity.principalId || ''}` : `${identity.isPreview ? 'preview' : 'legacy'}:${identity.label}`;
 }
+/** Session expiry is part of the binding key: re-login rotates the cookie even
+ * when the account and principal stay the same, so the recognition binding must
+ * be recreated instead of continuing to send the previous session cookie. */
+export function platformBindingIdentityKey(identity: PlatformIdentity | null, generation: number): string | undefined {
+  if (!identity) return undefined;
+  return `${platformIdentityKey(identity)}@${generation}:${identity.expiresAt ?? ''}`;
+}
 export function accountSessionId(identity: PlatformIdentity, sessionId = 'workspace'): string {
   return identity.id ? `account:${identity.id}:${sessionId}` : sessionId;
 }

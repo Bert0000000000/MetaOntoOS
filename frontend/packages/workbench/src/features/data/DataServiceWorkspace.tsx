@@ -31,7 +31,7 @@ export function DataServiceWorkspace({service,dataService,integration}:{service?
  const markerDeclared=catalog?declaresWorkspaceActive(catalog.models):false,activeModel=catalog?workspaceActiveModel(catalog.models):undefined;
  return <section className="moo-data-workspace" data-metaontoos-scroll>
   <DcPageHead eyebrow="数据中心 / 数据服务" title="数据服务" description="发布只读数据服务契约、注册与批准消费方、按配额调用并保留调用证据；语义服务状态与对外契约边界仍在此只读展示。" actions={<Button variant="outline" onClick={()=>setState(value=>({...value,epoch:value.epoch+1}))}>刷新状态</Button>}/>
-  {dataService&&typeof dataService.dataServices==='function'&&<DataServiceCatalogPanel service={dataService} integration={integration}/>}
+  {dataService&&typeof dataService.dataServices==='function'&&<DataServiceCatalogPanel service={dataService} integration={integration} semantic={service}/>}
   {current?.loading&&<p role="status">正在读取语义服务状态…</p>}
   {current?.error&&<p role="alert" className="moo-data-error">{current.error}</p>}
   <div className="moo-dc-cards">

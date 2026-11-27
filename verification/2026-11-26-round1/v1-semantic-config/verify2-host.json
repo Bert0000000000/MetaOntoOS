@@ -1,0 +1,46 @@
+{
+  "at": "2026-11-25T17:20:31.857Z",
+  "host": [
+    {
+      "label": "catalog",
+      "status": 401,
+      "body": "{\"code\":\"UNAUTHORIZED\",\"message\":\"请登录后访问个人工作台。\"}"
+    },
+    {
+      "label": "objects.23.1",
+      "status": 401,
+      "body": "{\"code\":\"UNAUTHORIZED\",\"message\":\"请登录后访问个人工作台。\"}"
+    },
+    {
+      "label": "objects.auto-23",
+      "status": 401,
+      "body": "{\"code\":\"UNAUTHORIZED\",\"message\":\"请登录后访问个人工作台。\"}"
+    },
+    {
+      "label": "objects.no-params",
+      "status": 401,
+      "body": "{\"code\":\"UNAUTHORIZED\",\"message\":\"请登录后访问个人工作台。\"}"
+    },
+    {
+      "label": "kernel.models",
+      "status": 401,
+      "body": "{\"code\":\"UNAUTHORIZED\",\"message\":\"请登录后访问个人工作台。\"}"
+    },
+    {
+      "label": "kernel.command.empty",
+      "status": 401,
+      "body": "{\"code\":\"UNAUTHORIZED\",\"message\":\"请登录后访问个人工作台。\"}"
+    },
+    {
+      "label": "ontology.modeling.command",
+      "status": 401,
+      "body": "{\"code\":\"UNAUTHORIZED\",\"message\":\"请登录后访问个人工作台。\"}"
+    },
+    {
+      "label": "ontology.model.read",
+      "status": 401,
+      "body": "{\"code\":\"UNAUTHORIZED\",\"message\":\"请登录后访问个人工作台。\"}"
+    }
+  ],
+  "url": "http://127.0.0.1:3103/login"
+}

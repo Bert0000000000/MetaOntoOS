@@ -1,0 +1,318 @@
+﻿[
+    {
+        "Id": "da05e4f0ce562f3e04e70b4d0aa76e367e5dd56a85b63cf956e92dce97ce4e83",
+        "Created": "2026-11-25T23:13:12.759012317Z",
+        "Path": "node",
+        "Args": [
+            "/opt/metaontoos/entrypoint.mjs"
+        ],
+        "State": {
+            "Status": "running",
+            "Running": true,
+            "Paused": false,
+            "Restarting": false,
+            "OOMKilled": false,
+            "Dead": false,
+            "Pid": 91722,
+            "ExitCode": 0,
+            "Error": "",
+            "StartedAt": "2026-11-25T23:13:16.492563632Z",
+            "FinishedAt": "0001-01-01T00:00:00Z",
+            "Health": {
+                "Status": "unhealthy",
+                "FailingStreak": 58,
+                "Log": [
+                    {
+                        "Start": "2026-11-25T23:40:11.219844979Z",
+                        "End": "2026-11-25T23:40:11.27962858Z",
+                        "ExitCode": 1,
+                        "Output": ""
+                    },
+                    {
+                        "Start": "2026-11-25T23:40:41.292831813Z",
+                        "End": "2026-11-25T23:40:41.348249839Z",
+                        "ExitCode": 1,
+                        "Output": ""
+                    },
+                    {
+                        "Start": "2026-11-25T23:41:10.934655372Z",
+                        "End": "2026-11-25T23:41:10.994343573Z",
+                        "ExitCode": 1,
+                        "Output": ""
+                    },
+                    {
+                        "Start": "2026-11-25T23:41:41.016285955Z",
+                        "End": "2026-11-25T23:41:41.069906856Z",
+                        "ExitCode": 1,
+                        "Output": ""
+                    },
+                    {
+                        "Start": "2026-11-25T23:42:11.083552199Z",
+                        "End": "2026-11-25T23:42:11.137227Z",
+                        "ExitCode": 1,
+                        "Output": ""
+                    }
+                ]
+            }
+        },
+        "Image": "sha256:2d9a7d576f032866c24271da7f917a18c0fbcce7e4325ca596433bd92eec6e4a",
+        "ResolvConfPath": "/var/lib/docker/containers/da05e4f0ce562f3e04e70b4d0aa76e367e5dd56a85b63cf956e92dce97ce4e83/resolv.conf",
+        "HostnamePath": "/var/lib/docker/containers/da05e4f0ce562f3e04e70b4d0aa76e367e5dd56a85b63cf956e92dce97ce4e83/hostname",
+        "HostsPath": "/var/lib/docker/containers/da05e4f0ce562f3e04e70b4d0aa76e367e5dd56a85b63cf956e92dce97ce4e83/hosts",
+        "LogPath": "/var/lib/docker/containers/da05e4f0ce562f3e04e70b4d0aa76e367e5dd56a85b63cf956e92dce97ce4e83/da05e4f0ce562f3e04e70b4d0aa76e367e5dd56a85b63cf956e92dce97ce4e83-json.log",
+        "Name": "/metaontoos-personal-412ae1eb045a-f77c564128f78337e53b",
+        "RestartCount": 0,
+        "Driver": "overlay2",
+        "Platform": "linux",
+        "MountLabel": "",
+        "ProcessLabel": "",
+        "AppArmorProfile": "",
+        "ExecIDs": null,
+        "HostConfig": {
+            "Binds": null,
+            "ContainerIDFile": "",
+            "LogConfig": {
+                "Type": "json-file",
+                "Config": {
+                    "max-file": "2",
+                    "max-size": "5m"
+                }
+            },
+            "NetworkMode": "metaontoos-personal-412ae1eb045a-f77c564128f78337e53b-net-8f4aad29-729",
+            "PortBindings": {
+                "3080/tcp": [
+                    {
+                        "HostIp": "127.0.0.1",
+                        "HostPort": ""
+                    }
+                ]
+            },
+            "RestartPolicy": {
+                "Name": "no",
+                "MaximumRetryCount": 0
+            },
+            "AutoRemove": false,
+            "VolumeDriver": "",
+            "VolumesFrom": null,
+            "ConsoleSize": [
+                0,
+                0
+            ],
+            "CapAdd": null,
+            "CapDrop": [
+                "ALL"
+            ],
+            "CgroupnsMode": "private",
+            "Dns": null,
+            "DnsOptions": [],
+            "DnsSearch": [],
+            "ExtraHosts": null,
+            "GroupAdd": null,
+            "IpcMode": "private",
+            "Cgroup": "",
+            "Links": null,
+            "OomScoreAdj": 0,
+            "PidMode": "",
+            "Privileged": false,
+            "PublishAllPorts": false,
+            "ReadonlyRootfs": true,
+            "SecurityOpt": [
+                "no-new-privileges"
+            ],
+            "Tmpfs": {
+                "/run/dsh": "rw,nosuid,nodev,noexec,size=16m,uid=1000,gid=1000,mode=0700",
+                "/tmp": "rw,exec,nosuid,nodev,size=128m,mode=1777"
+            },
+            "UTSMode": "",
+            "UsernsMode": "",
+            "ShmSize": 67108864,
+            "Runtime": "runc",
+            "Isolation": "",
+            "CpuShares": 0,
+            "Memory": 1073741824,
+            "NanoCpus": 1000000000,
+            "CgroupParent": "",
+            "BlkioWeight": 0,
+            "BlkioWeightDevice": [],
+            "BlkioDeviceReadBps": [],
+            "BlkioDeviceWriteBps": [],
+            "BlkioDeviceReadIOps": [],
+            "BlkioDeviceWriteIOps": [],
+            "CpuPeriod": 0,
+            "CpuQuota": 0,
+            "CpuRealtimePeriod": 0,
+            "CpuRealtimeRuntime": 0,
+            "CpusetCpus": "",
+            "CpusetMems": "",
+            "Devices": [],
+            "DeviceCgroupRules": null,
+            "DeviceRequests": null,
+            "MemoryReservation": 0,
+            "MemorySwap": 1073741824,
+            "MemorySwappiness": null,
+            "OomKillDisable": null,
+            "PidsLimit": 128,
+            "Ulimits": [],
+            "CpuCount": 0,
+            "CpuPercent": 0,
+            "IOMaximumIOps": 0,
+            "IOMaximumBandwidth": 0,
+            "Mounts": [
+                {
+                    "Type": "volume",
+                    "Source": "metaontoos-personal-412ae1eb045a-f77c564128f78337e53b-home",
+                    "Target": "/home/dsh"
+                },
+                {
+                    "Type": "volume",
+                    "Source": "metaontoos-personal-412ae1eb045a-f77c564128f78337e53b-work",
+                    "Target": "/workspace"
+                }
+            ],
+            "MaskedPaths": [
+                "/proc/acpi",
+                "/proc/asound",
+                "/proc/interrupts",
+                "/proc/kcore",
+                "/proc/keys",
+                "/proc/latency_stats",
+                "/proc/sched_debug",
+                "/proc/scsi",
+                "/proc/timer_list",
+                "/proc/timer_stats",
+                "/sys/devices/virtual/powercap",
+                "/sys/firmware"
+            ],
+            "ReadonlyPaths": [
+                "/proc/bus",
+                "/proc/fs",
+                "/proc/irq",
+                "/proc/sys",
+                "/proc/sysrq-trigger"
+            ],
+            "Init": true
+        },
+        "GraphDriver": {
+            "Data": {
+                "ID": "da05e4f0ce562f3e04e70b4d0aa76e367e5dd56a85b63cf956e92dce97ce4e83",
+                "LowerDir": "/var/lib/docker/overlay2/dd5d04aa5bb54fa444f6c45fadd8f73e96719315951b4f96ba60730c7bb1504e-init/diff:/var/lib/docker/overlay2/omxl1i2p55ppbny0scylrlsfv/diff:/var/lib/docker/overlay2/xwotzpizt15ne3mxatwjl13zl/diff:/var/lib/docker/overlay2/k9b11ikj4fmdpqrrejqocpynv/diff:/var/lib/docker/overlay2/m6xjwwepg902sgljz0k058xa8/diff:/var/lib/docker/overlay2/eecgyjrvug4qi8nvr92mddtn6/diff:/var/lib/docker/overlay2/mowexooxjyht6cj1ixbisw0nq/diff:/var/lib/docker/overlay2/smqmi5stu1bdoicqm41dbmxi2/diff:/var/lib/docker/overlay2/8yfpj0lrajlrccxy7ga2rm6kr/diff:/var/lib/docker/overlay2/5xkoeleafnts3v55ujqi8o277/diff:/var/lib/docker/overlay2/w7eu3bifqbf039jtgt2yl3hmf/diff:/var/lib/docker/overlay2/dc1f3938d5039b012231fde0ac6bc56d95b3db0be025c24e6d4a4837ffd11169/diff:/var/lib/docker/overlay2/d15d15a6b898cbcd6e98fa88c08f8d723e007dc2e141889a314b522f5421c29f/diff:/var/lib/docker/overlay2/69b608095257f7ce034a8dced815b1785d9180659fc7e009bdb8adf510352199/diff:/var/lib/docker/overlay2/6d652f76561a58cd752ef2d95a08b07cc07c8773d9d2d52cc0f6cda6e829afe8/diff:/var/lib/docker/overlay2/51035ec5ac4495ede3258252c641c1640b10bd64c4a3193365e8ad6b3eb0dc01/diff",
+                "MergedDir": "/var/lib/docker/overlay2/dd5d04aa5bb54fa444f6c45fadd8f73e96719315951b4f96ba60730c7bb1504e/merged",
+                "UpperDir": "/var/lib/docker/overlay2/dd5d04aa5bb54fa444f6c45fadd8f73e96719315951b4f96ba60730c7bb1504e/diff",
+                "WorkDir": "/var/lib/docker/overlay2/dd5d04aa5bb54fa444f6c45fadd8f73e96719315951b4f96ba60730c7bb1504e/work"
+            },
+            "Name": "overlay2"
+        },
+        "Mounts": [
+            {
+                "Type": "volume",
+                "Name": "metaontoos-personal-412ae1eb045a-f77c564128f78337e53b-home",
+                "Source": "/var/lib/docker/volumes/metaontoos-personal-412ae1eb045a-f77c564128f78337e53b-home/_data",
+                "Destination": "/home/dsh",
+                "Driver": "local",
+                "Mode": "z",
+                "RW": true,
+                "Propagation": ""
+            },
+            {
+                "Type": "volume",
+                "Name": "metaontoos-personal-412ae1eb045a-f77c564128f78337e53b-work",
+                "Source": "/var/lib/docker/volumes/metaontoos-personal-412ae1eb045a-f77c564128f78337e53b-work/_data",
+                "Destination": "/workspace",
+                "Driver": "local",
+                "Mode": "z",
+                "RW": true,
+                "Propagation": ""
+            }
+        ],
+        "Config": {
+            "Hostname": "da05e4f0ce56",
+            "Domainname": "",
+            "User": "1000:1000",
+            "AttachStdin": false,
+            "AttachStdout": false,
+            "AttachStderr": false,
+            "ExposedPorts": {
+                "3080/tcp": {}
+            },
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "METAONTOOS_BROKER_ORIGIN=http://host.docker.internal:54655",
+                "METAONTOOS_BROKER_CAPABILITY=CYkFP0hL7kgBqnWKPI7SIjglQRgPVB8-f2opPbWO4bg",
+                "METAONTOOS_PUBLIC_ORIGIN=http://127.0.0.1:3103",
+                "METAONTOOS_DSH_ADMINISTRATION=1",
+                "METAONTOOS_ACCOUNT_ID=0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+                "METAONTOOS_WORKSPACE_ID=local-ontology",
+                "METAONTOOS_OWNER_KEY=f77c564128f78337e53bf1f413057fe0cdf0ecff05d3e953a923958258dbbda0",
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "NODE_VERSION=24.22.3",
+                "YARN_VERSION=1.22.22",
+                "HOME=/home/dsh",
+                "DSH_HOME=/home/dsh/.dsh",
+                "DSH_AGENTS_HOME=/home/dsh/.agents",
+                "NODE_ENV=production"
+            ],
+            "Cmd": null,
+            "Healthcheck": {
+                "Test": [
+                    "CMD-SHELL",
+                    "node -e \"const socket=require('node:net').connect(3080,'127.0.0.1');socket.setTimeout(3000);socket.on('connect',()=\u003e{socket.end();process.exit(0)});socket.on('timeout',()=\u003eprocess.exit(1));socket.on('error',()=\u003eprocess.exit(1))\""
+                ],
+                "Interval": 30000000000,
+                "Timeout": 5000000000,
+                "StartPeriod": 20000000000,
+                "Retries": 3
+            },
+            "Image": "sha256:2d9a7d576f032866c24271da7f917a18c0fbcce7e4325ca596433bd92eec6e4a",
+            "Volumes": null,
+            "WorkingDir": "/workspace",
+            "Entrypoint": [
+                "node",
+                "/opt/metaontoos/entrypoint.mjs"
+            ],
+            "Labels": {
+                "io.metaontoos.personal-runtime": "true",
+                "io.metaontoos.personal-runtime.kind": "native",
+                "io.metaontoos.personal-runtime.manager-nonce": "8f4aad29-729a-456c-8c8e-560676dbce9d",
+                "io.metaontoos.personal-runtime.manager-pid": "127336",
+                "io.metaontoos.personal-runtime.owner": "f77c564128f78337e53bf1f413057fe0cdf0ecff05d3e953a923958258dbbda0",
+                "io.metaontoos.personal-runtime.pool": "412ae1eb045a"
+            }
+        },
+        "NetworkSettings": {
+            "SandboxID": "99b3210a50b236f4892686902de90f632d176d7d24d978d4fddd6a35081ff737",
+            "SandboxKey": "/var/run/docker/netns/99b3210a50b2",
+            "Ports": {
+                "3080/tcp": [
+                    {
+                        "HostIp": "127.0.0.1",
+                        "HostPort": "55503"
+                    }
+                ]
+            },
+            "Networks": {
+                "metaontoos-personal-412ae1eb045a-f77c564128f78337e53b-net-8f4aad29-729": {
+                    "IPAMConfig": null,
+                    "Links": null,
+                    "Aliases": null,
+                    "DriverOpts": null,
+                    "GwPriority": 0,
+                    "NetworkID": "dcb1b46432e387a3117fcdb780c2325463c8bff288aa19c52d4256f6a5fe6b1f",
+                    "EndpointID": "6af0366e464e339a77178072ca887f07638b3122107516e9d21fe3a95c775092",
+                    "Gateway": "172.27.0.1",
+                    "IPAddress": "172.27.0.2",
+                    "MacAddress": "2e:59:69:74:a1:12",
+                    "IPPrefixLen": 16,
+                    "IPv6Gateway": "",
+                    "GlobalIPv6Address": "",
+                    "GlobalIPv6PrefixLen": 0,
+                    "DNSNames": [
+                        "metaontoos-personal-412ae1eb045a-f77c564128f78337e53b",
+                        "da05e4f0ce56"
+                    ]
+                }
+            }
+        }
+    }
+]

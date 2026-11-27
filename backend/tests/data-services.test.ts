@@ -88,6 +88,12 @@ test('published data services issue immutable contracts, gate consumers, enforce
 
     const filtered=await data.invokeDataService(draft.id,{requestId:'req-filter',filters:[{columnId:'column-2',op:'eq',value:'A'}],limit:10});
     assert.equal(filtered.rows.length,2);
+    await assert.rejects(data.invokeDataService(draft.id,{requestId:'req-filter-oracle',filters:[{columnId:'column-1',op:'eq',value:'A'}]}),{status:422,code:'SERVICE_UNKNOWN_COLUMN'});
+    const paged=await data.invokeDataService(draft.id,{requestId:'req-page-2',page:2,pageSize:1});
+    assert.equal(paged.rows.length,1);assert.equal(paged.pagination?.page,2);assert.equal(paged.pagination?.pageSize,1);assert.equal(paged.pagination?.total,3);assert.equal(paged.pagination?.totalPages,3);
+    assert.equal(paged.rows[0]?.row,2);
+    await assert.rejects(data.invokeDataService(draft.id,{requestId:'req-page-out',page:4,pageSize:1}),{status:422,code:'SERVICE_PAGE_OUT_OF_RANGE'});
+    await assert.rejects(data.invokeDataService(draft.id,{requestId:'req-page-size-over',page:1,pageSize:11}),{status:422,code:'SERVICE_PAGE_SIZE_EXCEEDED'});
 
     // A failed invocation is recorded as failed evidence, never disguised as success.
     await assert.rejects(data.invokeDataService(draft.id,{requestId:'req-bad',filters:[{columnId:'column-9',op:'eq',value:'x'}]}),{status:422,code:'SERVICE_UNKNOWN_COLUMN'});
@@ -163,7 +169,9 @@ test('published data services issue immutable contracts, gate consumers, enforce
     const pageTwo=await data.serviceInvocations(draft.id,{page:2,pageSize:2});
     assert.equal(pageOne.pagination.pageSize,2);assert.ok(pageOne.items.length<=2);
     assert.equal(pageOne.pagination.total,pageTwo.pagination.total);
-    assert.equal(pageOne.items[0]!.id,pageOne.items[0]!.id);
+    assert.equal(pageOne.items.length,2);assert.equal(pageTwo.items.length,2);
+    const pageOneIds=new Set(pageOne.items.map(item=>item.id));
+    assert.ok(pageTwo.items.every(item=>!pageOneIds.has(item.id)));
     const future=await data.serviceInvocations(draft.id,{from:'2999-01-01T00:00:00.000Z'});
     assert.equal(future.items.length,0);assert.equal(future.pagination.total,0);
     await assert.rejects(async()=>data.serviceInvocations(draft.id,{pageSize:101}),{status:422,code:'INVALID_DATA_SERVICE'});
@@ -191,8 +199,10 @@ test('published data services issue immutable contracts, gate consumers, enforce
     const metricCall=await data.invokeDataService(metricService.id,{requestId:'metric-1'});
     assert.deepEqual(metricCall.columns.map(column=>column.id),['d1','m1']);
     assert.deepEqual(metricCall.rows.map(row=>row.values), [['A','30'],['B','30']]);
-    const metricFiltered=await data.invokeDataService(metricService.id,{requestId:'metric-2',filters:[{columnId:'column-2',op:'eq',value:'A'}]});
+    const metricFiltered=await data.invokeDataService(metricService.id,{requestId:'metric-2',filters:[{columnId:'d1',op:'eq',value:'A'}]});
     assert.deepEqual(metricFiltered.rows.map(row=>row.values),[['A','30']]);
+    // Invocation filters may only name contract output columns; source columns are not an oracle.
+    await assert.rejects(data.invokeDataService(metricService.id,{requestId:'metric-source-column',filters:[{columnId:'column-2',op:'eq',value:'A'}]}),{status:422,code:'SERVICE_UNKNOWN_COLUMN'});
     await data.updateMetricDefinition(metric.id,{revision:1,status:'disabled'});
     await assert.rejects(data.invokeDataService(metricService.id,{requestId:'metric-disabled'}),{status:409,code:'SERVICE_SOURCE_DISABLED'});
     const disabled=(await data.serviceInvocations(metricService.id)).items.find(item=>item.requestId==='metric-disabled');
@@ -210,10 +220,26 @@ test('published data services issue immutable contracts, gate consumers, enforce
     assert.equal(computeCall.rows.length,2);
     assert.deepEqual(computeCall.rows.map(row=>row.values[1]),['30','20']);
 
-    // Retiring stops new calls; history stays readable.
+    // Retiring stops new calls with an explicit termination code; history stays readable.
     assert.equal((await data.retireDataService(computeService.id)).status,'retired');
-    await assert.rejects(data.invokeDataService(computeService.id,{requestId:'compute-after-retire'}),{status:409,code:'SERVICE_NOT_PUBLISHED'});
-    assert.ok((await data.serviceInvocations(computeService.id)).items.some(item=>item.requestId==='compute-1'));
+    assert.equal((await data.retireDataService(computeService.id)).status,'retired');
+    await assert.rejects(data.invokeDataService(computeService.id,{requestId:'compute-after-retire'}),{status:410,code:'SERVICE_RETIRED'});
+    await assert.rejects(data.updateDataService(computeService.id,{revision:1,name:'计算服务（改）'}),{status:409,code:'SERVICE_RETIRED'});
+    const retiredInvocations=(await data.serviceInvocations(computeService.id)).items;
+    assert.ok(!retiredInvocations.some(item=>item.requestId==='compute-after-retire'));
+    assert.ok(retiredInvocations.some(item=>item.requestId==='compute-1'));
+
+    // Recovery: the frozen definition of a retired service can be published as a new service.
+    const retiredDefinition=(await data.dataService(computeService.id)).definition;
+    assert.equal(retiredDefinition.source.kind,'compute');
+    const recovered=await data.createDataService({name:'计算服务（恢复）',definition:retiredDefinition});
+    await data.publishDataService(recovered.id);
+    await data.registerServiceConsumer(recovered.id,{});
+    await data.approveServiceConsumer(recovered.id,selfConsumer.consumerId);
+    const recoveredCall=await data.invokeDataService(recovered.id,{requestId:'compute-recovered-1'});
+    assert.equal(recoveredCall.rows.length,2);
+    assert.deepEqual(recoveredCall.rows.map(row=>row.values[1]),['30','20']);
+    assert.equal((await data.dataService(computeService.id)).status,'retired');
   }finally{
     try{
       await admin.begin(async tx=>{

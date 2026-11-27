@@ -1,13 +1,13 @@
 /**
  * Read-only impact analysis for one data asset.
  *
- * Scope (R3b): the current workspace, published model versions and mapping runs that already
- * exist. It walks asset -> mapping -> object/relation -> consumer and never writes anything.
- * AI employees and external consumers are explicitly out of scope.
+ * Scope (R3b): the current workspace, published model versions, mapping runs and published data
+ * services that already exist. It walks asset -> mapping -> object/relation -> consumer and never
+ * writes anything. AI employees and other runtime consumers remain out of scope.
  */
 import type {ModelDefinition} from './ontology-kernel.ts';
 
-export type DataImpactConsumerKind = 'application-action' | 'application-flow' | 'semantic-query' | 'mapping';
+export type DataImpactConsumerKind = 'application-action' | 'application-flow' | 'semantic-query' | 'data-service' | 'mapping';
 
 export interface DataImpactAsset {
   id: string; datasetId: string; kind: 'table' | 'document'; sheet: string;
@@ -96,6 +96,7 @@ export interface DataModelImpactConsumers {
   applicationActions: DataImpactConsumer[];
   applicationFlows: DataImpactConsumer[];
   semanticQueries: DataImpactConsumer[];
+  dataServices: DataImpactConsumer[];
   mappings: DataImpactConsumer[];
 }
 export interface DataModelImpact {

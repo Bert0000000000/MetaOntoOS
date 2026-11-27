@@ -1,0 +1,98 @@
+{
+  "audit": "round1-2026-11-26 / DSH workbench P1 test migration fixes",
+  "repo": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology",
+  "branch": "audit/round1-2026-11-26",
+  "head": "fe794d58",
+  "generatedAt": "2026-11-26T02:20:00+08:00",
+  "scope": "aud-dsh-01, aud-dsh-02, aud-dsh-10",
+  "summary": {
+    "fixed": 3,
+    "open": 0,
+    "testsBefore": { "tests": 578, "pass": 546, "fail": 31, "skipped": 1, "exit": 1 },
+    "testsAfter": { "tests": 580, "pass": 579, "fail": 0, "skipped": 1, "exit": 0 },
+    "typecheckAfter": { "command": "npm run typecheck --prefix integrations/dsh-workbench", "exit": 0 }
+  },
+  "findings": [
+    {
+      "id": "aud-dsh-01",
+      "status": "fixed",
+      "severity": "P1",
+      "title": "DSH 0.2.3-alpha.2 升级的测试迁移未完成，dsh-workbench 全量测试 31/578 失败",
+      "rootCause": "0.2.3 迁移了 profile patch 的 overlay 形态、PROFILE_TEMPLATES 导出位置、插件 inject 拓扑、tool executor 与 Team 工具 API、YAML 解析入口以及 fiber 形状，测试仍按 0.2.1-alpha.5 的形状构造 fixture/解析 bundle。",
+      "fix": "仅改 8 个测试文件：personal-runtime-image（overlayPaths + PROFILE_TEMPLATES + agents fixture）、personal-runtime-build-mirror（digest 从 Dockerfile:1 读取）、recognition-runtime（插件顺序 + native executor + 批式 execute）、account-webserver-client-discovery（fiber.ctx.fiber）、account-webserver-patch（parseEntryYaml）、authenticated-settings-client（overlayPaths）、metaontoos-agent-preset（agents fake）、dsh-feature-policy（插件顺序、team_task_* 工具、subagent-control + sessionQuery、PTC executor、parseEntryYaml、fiber 形状）。",
+      "changedFiles": [
+        "integrations/dsh-workbench/test/personal-runtime-image.test.mjs",
+        "integrations/dsh-workbench/test/personal-runtime-build-mirror.test.mjs",
+        "integrations/dsh-workbench/test/recognition-runtime.test.mjs",
+        "integrations/dsh-workbench/test/account-webserver-client-discovery.test.mjs",
+        "integrations/dsh-workbench/test/account-webserver-patch.test.mjs",
+        "integrations/dsh-workbench/test/authenticated-settings-client.test.mjs",
+        "integrations/dsh-workbench/test/metaontoos-agent-preset.test.mjs",
+        "integrations/dsh-workbench/test/dsh-feature-policy.test.mjs"
+      ],
+      "apiBasis": [
+        "integrations/dsh-workbench/.local/node_modules/@deepseek-ai/dsh-app-boot/lib/index.js:8805 (context.overlayPaths.flatMap) / :11653 (loadOverlayPatches)",
+        "integrations/dsh-workbench/.local/node_modules/@deepseek-ai/dsh-official-bundles/lib/index.js:4,:201 (PROFILE_TEMPLATES)",
+        "integrations/dsh-workbench/.local/node_modules/@deepseek-ai/dsh-agent-preset-registry/lib/index.js:439-443 (inject loader/sessionProjections/agents)",
+        "integrations/dsh-workbench/.local/node_modules/@deepseek-ai/dsh-client-modules/lib/index.js:259 (entry.fiber.ctx.fiber)",
+        "integrations/dsh-workbench/.local/node_modules/@deepseek-ai/cordis-plugin-include/lib/index.js:418,:987 (parseEntryYaml；无 entryListSchema)",
+        "integrations/dsh-workbench/.local/node_modules/@deepseek-ai/dsh-tool-agent-team/lib/index.js:146,:182,:250 (team_task_create/list/get；无 spawn_teammate)",
+        "integrations/dsh-workbench/.local/node_modules/@deepseek-ai/dsh-subagent/lib/index.js:2472-2473 (需要 sessionQuery 服务)",
+        "integrations/dsh-workbench/.local/node_modules/@deepseek-ai/dsh-session-query/lib/index.js:1079 (inject sessions/sessionProjections)",
+        "integrations/dsh-workbench/.local/node_modules/@deepseek-ai/dsh-tools/lib/index.js:407-408,:642 (presentAs 移除；batch execute)",
+        "integrations/dsh-workbench/.local/node_modules/@deepseek-ai/dsh-tool-executor-ptc/lib/index.js:325,:328-332 (run_code only)",
+        "integrations/dsh-workbench/.local/node_modules/@deepseek-ai/dsh-agent/lib/index.js:439 (AgentRegistry inject sessionProjections)"
+      ],
+      "evidence": [
+        "verification/2026-11-26-round1/v3-dsh-platform/dsh-tests.log",
+        "verification/2026-11-26-round1/fixes/dsh-tests-cluster-before.log",
+        "verification/2026-11-26-round1/fixes/dsh-tests-priority.log",
+        "verification/2026-11-26-round1/fixes/dsh-tests-cluster-after.log",
+        "verification/2026-11-26-round1/fixes/dsh-tests-fp-now3.log",
+        "verification/2026-11-26-round1/fixes/dsh-tests-full-after.log",
+        "verification/2026-11-26-round1/fixes/dsh-tests-typecheck.log"
+      ],
+      "repro": "cd D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology; node --test integrations/dsh-workbench/test/*.test.mjs; echo EXIT=$LASTEXITCODE",
+      "skip": "personal-runtime-image.test.mjs 的 POSIX umask 用例在 win32 上 skip（{skip: process.platform === 'win32'}），为既有 skip；CI Linux 会执行。",
+      "confidence": 1.0,
+      "proposedLintRule": "测试禁止硬编码上游 API 形状（overlays/PROFILE_TEMPLATES/entryListSchema/presentAs/spawn_teammate）；新增 test/api-contract.test.mjs 在升级时先断言 .local 0.2.3 关键导出存在。"
+    },
+    {
+      "id": "aud-dsh-02",
+      "status": "fixed",
+      "severity": "P1",
+      "title": "个人运行时镜像 digest 已改，build-mirror 测试仍断言旧 digest",
+      "rootCause": "Dockerfile:1 的 digest 与测试断言两处手写同一值，Dockerfile 更新为 dc26ae92... 后测试仍断言 a5f4366e...。",
+      "fix": "personal-runtime-build-mirror.test.mjs 从 personal-runtime/Dockerfile 读取第 1 行，用 /^FROM node:24-bookworm-slim@sha256:([0-9a-f]{64}) AS dependencies$/m 捕获 digest，断言 64 位十六进制且整行匹配；保留原有 apt/Debian 镜像源安全断言，未放宽 sha256 钉扎要求。",
+      "changedFiles": ["integrations/dsh-workbench/test/personal-runtime-build-mirror.test.mjs"],
+      "apiBasis": ["integrations/dsh-workbench/personal-runtime/Dockerfile:1 = FROM node:24-bookworm-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54 AS dependencies"],
+      "evidence": [
+        "integrations/dsh-workbench/test/personal-runtime-build-mirror.test.mjs:23-26",
+        "verification/2026-11-26-round1/fixes/dsh-tests-priority.log"
+      ],
+      "repro": "cd D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology; node --test integrations/dsh-workbench/test/personal-runtime-build-mirror.test.mjs; echo EXIT=$LASTEXITCODE",
+      "confidence": 1.0,
+      "proposedLintRule": "integrations/dsh-workbench/test/** 禁止出现 sha256:[0-9a-f]{40,} 字面量；digest 必须从 Dockerfile 捕获后再断言（CI: rg -n \"sha256:[0-9a-f]{40,}\" integrations/dsh-workbench/test 必须无输出）。"
+    },
+    {
+      "id": "aud-dsh-10",
+      "status": "fixed",
+      "severity": "P2",
+      "title": "测试从包根 resolve 未声明的传递依赖 @deepseek-ai/dsh-agent-team，依赖 npm hoist",
+      "rootCause": "dsh-feature-policy.test.mjs 用 createRequire(new URL('../package.json')) 从包根 resolve 15 个 runtime 模块（含 dsh-agent-team），但 workbench 仅显式声明 @deepseek-ai/dsh；成功依赖 hoisting 布局。",
+      "fix": "dual-install 用例改为锚定显式声明的 @deepseek-ai/dsh 安装：createRequire(createRequire(new URL('../package.json')).resolve('@deepseek-ai/dsh/package.json'))，其余 runtime 模块经该安装的依赖树解析；不再假设每个 runtime 插件都是 workbench 直接依赖。未改 package.json/lock（既有 WIP 已把 dsh-agent-team 0.2.3-alpha.2 加入 devDependencies）。",
+      "changedFiles": ["integrations/dsh-workbench/test/dsh-feature-policy.test.mjs"],
+      "apiBasis": ["integrations/dsh-workbench/test/dsh-feature-policy.test.mjs:14-15; @deepseek-ai/dsh 0.2.3-alpha.2 devDependencies 含 dsh-agent-team"],
+      "evidence": ["verification/2026-11-26-round1/fixes/dsh-tests-full-after.log"],
+      "repro": "cd D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology; node --test integrations/dsh-workbench/test/dsh-feature-policy.test.mjs; echo EXIT=$LASTEXITCODE",
+      "confidence": 0.95,
+      "proposedLintRule": "测试中的 require.resolve('@deepseek-ai/*') 必须能在 package.json dependencies/devDependencies 中命中，或通过 npm ls 证明属于显式声明包 @deepseek-ai/dsh 的依赖树；禁止隐式 hoist 假设。"
+    }
+  ],
+  "residualRisks": [
+    "本地根 node_modules 是一次被中断的 npm ci 的部分产物（有包目录、缺 .bin/.package-lock.json）；全量测试通过（多数经 .local 显式 0.2.3），但未在全新 npm ci + npm run setup 的 CI 等价树上复跑，建议 CI/干净环境复核 hoisting 布局。",
+    "personal-runtime-image overlay 往返使用 js-yaml；当前 personalPatch() 无 !!js 标签，安全；若未来引入 !!js，应切换到 cordis-plugin-include 的 parseEntryYaml/stringifyEntryYaml。",
+    "产品代码死引用（未改，交回 lead）：integrations/dsh-workbench/host/feature-policy/index.mjs:32 TEAM_TOOLS 仍列 spawn_teammate，0.2.3 服务端已无该工具；建议 P2 清理。",
+    "recognition-inference.test.mjs / recognition-engine-stage.test.mjs 的 fake tools 仍提供 presentAs（测试替身，不调用 0.2.3 ToolsService），未失败未改。"
+  ]
+}

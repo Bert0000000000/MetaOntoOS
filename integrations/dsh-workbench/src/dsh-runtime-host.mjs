@@ -309,8 +309,8 @@ export function createOfficialDshAdapter(ctx,{packageRoot,presetManager}) {
     class RuntimeTree extends EntryTree {write(){}}
     const tree=new RuntimeTree(ctx);
     const rows=[];
-    if(!ctx.get('agentTeams'))rows.push({id:'metaontoos-agent-team',name:moduleUrl('@deepseek-ai/dsh-experimental-agent-team')});
-    const ui='@deepseek-ai/dsh-experimental-client-ui-agent-team';
+    if(!ctx.get('agentTeams'))rows.push({id:'metaontoos-agent-team',name:moduleUrl('@deepseek-ai/dsh-agent-team')});
+    const ui='@deepseek-ai/dsh-client-ui-agent-team';
     if(![...ctx.loader.entries()].some(entry=>entry.options.name===ui||entry.options.name===moduleUrl(ui)))rows.push({id:'metaontoos-ui-agent-team',name:moduleUrl(ui)});
     try {
       await tree.root.update(rows);await tree.await();
@@ -377,7 +377,7 @@ export function createOfficialDshAdapter(ctx,{packageRoot,presetManager}) {
         } finally {await lease[Symbol.asyncDispose]();}
       }
       if(published.flags.agentTeams&&!ctx.get('agentTeams'))throw new Error('Team service is absent.');
-      if(published.flags.agentTeams&&!ctx.get('clientModules')?.graph().entries.some(entry=>entry.id==='@deepseek-ai/dsh-experimental-client-ui-agent-team'))throw new Error('Official Team browser module is absent.');
+      if(published.flags.agentTeams&&!ctx.get('clientModules')?.graph().entries.some(entry=>entry.id==='@deepseek-ai/dsh-client-ui-agent-team'))throw new Error('Official Team browser module is absent.');
       const {inspectPolicy}=await import(policyModule);
       if(ctx.get('agents')?.list().some(agent=>{const evidence=inspectPolicy(agent);return evidence?.version===published.version&&(evidence.teamError||evidence.visibilityError);}))throw new Error('An active Agent could not consume its current policy.');
       const mcpConfigured=s.configEditor.entries().some(entry=>entry.options.name==='@deepseek-ai/dsh-mcp-client'&&!entry.disabled);

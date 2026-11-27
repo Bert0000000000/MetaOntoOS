@@ -1,0 +1,36 @@
+﻿✔ policy shares the active host Loader scope when two physical dsh installations coexist (766.4436ms)
+✔ selected native Team bundle and managed presets create real Agents without duplicate team policy or tools (211.999ms)
+✔ file restrictions target new actual Agents while retaining preset reads and old generation writes (23.565ms)
+✔ Shell off masks inherited optional terminals per preset generation, including late tools and local execution (38.2697ms)
+✔ background off rejects optional terminal background sends while preserving foreground and older Agents (20.9938ms)
+✔ monotonic guard denies new local writes, late MCP tools and editor mutations after an allow listener (23.7314ms)
+✔ official Team plugin installs once per eligible new Agent without startup scans of old or unrelated Agents (38.4154ms)
+✔ restored flags affect a new generation, keep old guards, and expose detached exact-version evidence (22.8652ms)
+✖ PTC Agents hide inherited write and MCP schemas while preserving their run_code transport (22.1806ms)
+✔ ineligible and disabled Teams reject inherited Team-only tools while preserving allowed direct controls (22.0706ms)
+✔ disabled direct delegation hides inherited controls and rejects later local registration (22.2106ms)
+✔ disabled Teams need no TeamService for active policy, write filtering or dynamic MCP guards (25.0028ms)
+✔ eligible enabled Teams fail visibly when the official Team manager is absent (16.3123ms)
+✔ late inherited write and MCP tools become hidden only for denied Agents and stay hidden after re-registration (26.3517ms)
+✔ blank Agent Team preset rebind removes only its Team tools and supports rapid return without duplicates (43.2854ms)
+✔ switching Team to direct controls denies stale Team methods until their Agent-owned layer is gone (24.3145ms)
+✔ Team generation selection works in either listener registration order and keeps the other generation Agent intact (40.8801ms)
+✔ blank Agent generation rebind moves off to on to off policies without altering an older peer (30.6495ms)
+✔ official client discovery omits the standalone host-only policy package (4.0798ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 18
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2195.3699
+
+✖ failing tests:
+
+test at test\dsh-feature-policy.test.mjs:293:1
+✖ PTC Agents hide inherited write and MCP schemas while preserving their run_code transport (22.1806ms)
+  TypeError: Cannot read properties of undefined (reading 'map')
+      at TestContext.<anonymous> (file:///D:/Hermes/Workspace/10_Projects/MetaPlatform-Ontology/integrations/dsh-workbench/test/dsh-feature-policy.test.mjs:303:38)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)

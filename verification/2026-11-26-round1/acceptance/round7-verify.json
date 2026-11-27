@@ -1,0 +1,1390 @@
+{
+  "startedAt": "2026-11-27T01:12:34.772Z",
+  "runtime": {
+    "current": null,
+    "running": null
+  },
+  "checks": {
+    "appPublished": true,
+    "appPinnedSnapshot": true,
+    "appHasFormTask": true,
+    "proposalCompensated": true,
+    "proposalReverted3": true,
+    "employeeBindings": [
+      {
+        "id": "18fa3696-1978-4d57-9c7d-1104ed40a33a",
+        "version": "23.1"
+      },
+      {
+        "id": "97e7fdf0-ec96-4543-993c-6f5f70552285",
+        "version": "snapshot-5"
+      }
+    ],
+    "employee23": true,
+    "employeeSnapshot": true,
+    "oldServiceRetired": true,
+    "oldFresh410": true,
+    "newServicePublished": true,
+    "newSource": {
+      "id": "local-ontology",
+      "kind": "semantic",
+      "typeId": "object-poc-finished-product",
+      "modelVersion": "snapshot-5"
+    },
+    "newReplay": true,
+    "restoredReplay": true,
+    "knowledgeD3Asset": true,
+    "deviceRows": true,
+    "deviceSource": true
+  },
+  "data": {
+    "app": {
+      "status": 200,
+      "body": {
+        "app": {
+          "id": "acb6ec56-66f2-461b-a041-498f579674f5",
+          "name": "验收应用-合作伙伴状态",
+          "forms": [
+            {
+              "id": "form-1",
+              "name": "业务表单",
+              "fields": [
+                {
+                  "label": "业务状态",
+                  "required": true,
+                  "propertyId": "partner-status"
+                }
+              ]
+            }
+          ],
+          "tasks": [
+            {
+              "id": "task-1",
+              "name": "执行任务",
+              "formId": "form-1"
+            }
+          ],
+          "flowId": "partner-maintenance",
+          "status": "published",
+          "modelId": "local-ontology",
+          "actionId": "maintain-partner",
+          "objectId": "partner",
+          "provider": "platform-property-update@1",
+          "revision": 1,
+          "createdAt": "2026-11-27T00:31:58.163Z",
+          "createdBy": {
+            "accountId": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+            "principalId": "local-operator"
+          },
+          "retiredAt": null,
+          "retiredBy": null,
+          "updatedAt": "2026-11-27T00:34:12.297Z",
+          "description": "D1/D2 运行态验收：绑定正式伙伴动作、线性流程与表单字段。",
+          "publishedAt": "2026-11-27T00:34:12.297Z",
+          "publishedBy": {
+            "accountId": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+            "principalId": "local-operator"
+          },
+          "modelVersion": "snapshot-5",
+          "objectVersion": "1.1",
+          "publishedDefinition": "602c01a814a7b5526dd4bb15aa904432cbb895ffc494d45ca3d9d7b847eed33a"
+        }
+      }
+    },
+    "proposal": {
+      "status": 200,
+      "body": {
+        "proposal": {
+          "id": "0b7b1b4b-553f-4b2c-9931-ab64a34bd134",
+          "pins": {
+            "policy": "1ee32e18a6ebcd510c6a03eab41648f891cefd63012a9f79f9cffd87dd9c05c9",
+            "sources": "350cbd16ea384f7cce4e3f44c119fd33bc80e0bfa996b98259f9d601ccb02910",
+            "policyId": "policy-application-default",
+            "provider": "platform-property-update@1",
+            "definition": "602c01a814a7b5526dd4bb15aa904432cbb895ffc494d45ca3d9d7b847eed33a",
+            "policyVersion": 1
+          },
+          "amount": "0",
+          "digest": "c0a7dceb69d016cf4676ee1d522278a6fa673a591dc3fee1398f614a8ce69679",
+          "result": {
+            "changes": [
+              {
+                "values": {
+                  "partner-status": "active"
+                },
+                "revision": 2,
+                "updatedAt": "2026-11-27T00:36:51.025Z",
+                "businessIdentityKey": "[[\"partner-name\",\"string\",\"业务伙伴示例 A\"]]"
+              },
+              {
+                "values": {
+                  "partner-status": "active"
+                },
+                "revision": 2,
+                "updatedAt": "2026-11-27T00:36:51.025Z",
+                "businessIdentityKey": "[[\"partner-name\",\"string\",\"业务伙伴示例 B\"]]"
+              },
+              {
+                "values": {
+                  "partner-status": "active"
+                },
+                "revision": 2,
+                "updatedAt": "2026-11-27T00:36:51.025Z",
+                "businessIdentityKey": "[[\"partner-name\",\"string\",\"平台内业务伙伴示例\"]]"
+              }
+            ],
+            "errorCode": null,
+            "finishedAt": "2026-11-27T00:36:51.112Z",
+            "executionId": "05713527-13e9-4a5f-92e4-5077c82fa4d5"
+          },
+          "status": "compensated",
+          "request": {
+            "appId": "acb6ec56-66f2-461b-a041-498f579674f5",
+            "flowId": "partner-maintenance",
+            "filters": [],
+            "version": "1.1",
+            "actionId": "maintain-partner",
+            "objectId": "partner",
+            "parameters": {},
+            "idempotencyKey": "d1d2-app-acceptance-20261127"
+          },
+          "targets": [
+            {
+              "after": {
+                "partner-status": "active"
+              },
+              "before": {
+                "partner-status": "active"
+              },
+              "relevant": {
+                "partner-status": {
+                  "raw": "active",
+                  "value": "active"
+                }
+              },
+              "revision": 1,
+              "canonicalRowId": "[\"platform\",\"partner\",0]",
+              "businessIdentityKey": "[[\"partner-name\",\"string\",\"平台内业务伙伴示例\"]]",
+              "definitionFingerprint": "b4cc45a824ae228490b7c1d7c9ad6921bbc7a915041b7ae7bbcd92b09f7b6515",
+              "identitySchemaFingerprint": "7cf4ac678f21b973b8e2a7cc9a456fec2193e9c80fdbcf4bc2dbdf9bac122771",
+              "platformSchemaFingerprint": "e0cd013003c9bdc074ac2ef6c8a535305564afa4e623ac0ddfc2559480be5575"
+            },
+            {
+              "after": {
+                "partner-status": "active"
+              },
+              "before": {
+                "partner-status": "active"
+              },
+              "relevant": {
+                "partner-status": {
+                  "raw": "active",
+                  "value": "active"
+                }
+              },
+              "revision": 1,
+              "canonicalRowId": "[\"source-a\",\"partner\",0]",
+              "businessIdentityKey": "[[\"partner-name\",\"string\",\"业务伙伴示例 A\"]]",
+              "definitionFingerprint": "b4cc45a824ae228490b7c1d7c9ad6921bbc7a915041b7ae7bbcd92b09f7b6515",
+              "identitySchemaFingerprint": "7cf4ac678f21b973b8e2a7cc9a456fec2193e9c80fdbcf4bc2dbdf9bac122771",
+              "platformSchemaFingerprint": "e0cd013003c9bdc074ac2ef6c8a535305564afa4e623ac0ddfc2559480be5575"
+            },
+            {
+              "after": {
+                "partner-status": "active"
+              },
+              "before": {
+                "partner-status": "active"
+              },
+              "relevant": {
+                "partner-status": {
+                  "raw": "active",
+                  "value": "active"
+                }
+              },
+              "revision": 1,
+              "canonicalRowId": "[\"source-b\",\"partner\",0]",
+              "businessIdentityKey": "[[\"partner-name\",\"string\",\"业务伙伴示例 B\"]]",
+              "definitionFingerprint": "b4cc45a824ae228490b7c1d7c9ad6921bbc7a915041b7ae7bbcd92b09f7b6515",
+              "identitySchemaFingerprint": "7cf4ac678f21b973b8e2a7cc9a456fec2193e9c80fdbcf4bc2dbdf9bac122771",
+              "platformSchemaFingerprint": "e0cd013003c9bdc074ac2ef6c8a535305564afa4e623ac0ddfc2559480be5575"
+            }
+          ],
+          "proposer": {
+            "accountId": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+            "invocation": "human",
+            "principalId": "local-operator"
+          },
+          "revision": 3,
+          "createdAt": "2026-11-27T00:36:50.417Z",
+          "expiresAt": "2026-11-27T01:06:50.417Z",
+          "compensation": {
+            "at": "2026-11-27T00:36:51.679Z",
+            "reverted": [
+              {
+                "values": {
+                  "partner-status": "active"
+                },
+                "revision": 3,
+                "updatedAt": "2026-11-27T00:36:51.584Z",
+                "businessIdentityKey": "[[\"partner-name\",\"string\",\"业务伙伴示例 A\"]]"
+              },
+              {
+                "values": {
+                  "partner-status": "active"
+                },
+                "revision": 3,
+                "updatedAt": "2026-11-27T00:36:51.584Z",
+                "businessIdentityKey": "[[\"partner-name\",\"string\",\"业务伙伴示例 B\"]]"
+              },
+              {
+                "values": {
+                  "partner-status": "active"
+                },
+                "revision": 3,
+                "updatedAt": "2026-11-27T00:36:51.584Z",
+                "businessIdentityKey": "[[\"partner-name\",\"string\",\"平台内业务伙伴示例\"]]"
+              }
+            ],
+            "accountId": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+            "finishedAt": "2026-11-27T00:36:51.679Z",
+            "executionId": "33cca4cc-455d-4b26-8c63-711c97a35ba0",
+            "principalId": "local-operator"
+          },
+          "confirmation": {
+            "at": "2026-11-27T00:36:50.792Z",
+            "digest": "c0a7dceb69d016cf4676ee1d522278a6fa673a591dc3fee1398f614a8ce69679",
+            "accountId": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+            "expiresAt": "2026-11-27T01:06:50.417Z",
+            "sessionId": "d26ba4df-e8a1-49db-ab99-9f19918573fe",
+            "principalId": "local-operator"
+          }
+        },
+        "audit": [
+          {
+            "at": "2026-11-27T00:36:50.419Z",
+            "id": "a38fff91-ca05-41b3-916b-160e5eabcd68",
+            "event": "proposed",
+            "digest": "c0a7dceb69d016cf4676ee1d522278a6fa673a591dc3fee1398f614a8ce69679",
+            "result": null,
+            "actorId": "local-operator",
+            "accountId": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+            "errorCode": null,
+            "invocation": "human",
+            "proposalId": "0b7b1b4b-553f-4b2c-9931-ab64a34bd134"
+          },
+          {
+            "at": "2026-11-27T00:36:50.794Z",
+            "id": "4dcf4926-9275-42a8-9c2b-ffd9683f23a5",
+            "event": "confirmed",
+            "digest": "c0a7dceb69d016cf4676ee1d522278a6fa673a591dc3fee1398f614a8ce69679",
+            "result": null,
+            "actorId": "local-operator",
+            "accountId": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+            "errorCode": null,
+            "invocation": "human",
+            "proposalId": "0b7b1b4b-553f-4b2c-9931-ab64a34bd134"
+          },
+          {
+            "at": "2026-11-27T00:36:51.114Z",
+            "id": "5fc86931-9930-4556-88e6-b4740415a758",
+            "event": "succeeded",
+            "digest": "c0a7dceb69d016cf4676ee1d522278a6fa673a591dc3fee1398f614a8ce69679",
+            "result": {
+              "changes": [
+                {
+                  "values": {
+                    "partner-status": "active"
+                  },
+                  "revision": 2,
+                  "updatedAt": "2026-11-27T00:36:51.025Z",
+                  "businessIdentityKey": "[[\"partner-name\",\"string\",\"业务伙伴示例 A\"]]"
+                },
+                {
+                  "values": {
+                    "partner-status": "active"
+                  },
+                  "revision": 2,
+                  "updatedAt": "2026-11-27T00:36:51.025Z",
+                  "businessIdentityKey": "[[\"partner-name\",\"string\",\"业务伙伴示例 B\"]]"
+                },
+                {
+                  "values": {
+                    "partner-status": "active"
+                  },
+                  "revision": 2,
+                  "updatedAt": "2026-11-27T00:36:51.025Z",
+                  "businessIdentityKey": "[[\"partner-name\",\"string\",\"平台内业务伙伴示例\"]]"
+                }
+              ],
+              "errorCode": null,
+              "finishedAt": "2026-11-27T00:36:51.112Z",
+              "executionId": "05713527-13e9-4a5f-92e4-5077c82fa4d5"
+            },
+            "actorId": "local-operator",
+            "accountId": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+            "errorCode": null,
+            "invocation": "human",
+            "proposalId": "0b7b1b4b-553f-4b2c-9931-ab64a34bd134"
+          },
+          {
+            "at": "2026-11-27T00:36:51.686Z",
+            "id": "609e0881-3692-40cc-aa04-069751bf0747",
+            "event": "compensated",
+            "digest": "c0a7dceb69d016cf4676ee1d522278a6fa673a591dc3fee1398f614a8ce69679",
+            "result": {
+              "changes": [
+                {
+                  "values": {
+                    "partner-status": "active"
+                  },
+                  "revision": 2,
+                  "updatedAt": "2026-11-27T00:36:51.025Z",
+                  "businessIdentityKey": "[[\"partner-name\",\"string\",\"业务伙伴示例 A\"]]"
+                },
+                {
+                  "values": {
+                    "partner-status": "active"
+                  },
+                  "revision": 2,
+                  "updatedAt": "2026-11-27T00:36:51.025Z",
+                  "businessIdentityKey": "[[\"partner-name\",\"string\",\"业务伙伴示例 B\"]]"
+                },
+                {
+                  "values": {
+                    "partner-status": "active"
+                  },
+                  "revision": 2,
+                  "updatedAt": "2026-11-27T00:36:51.025Z",
+                  "businessIdentityKey": "[[\"partner-name\",\"string\",\"平台内业务伙伴示例\"]]"
+                }
+              ],
+              "errorCode": null,
+              "finishedAt": "2026-11-27T00:36:51.112Z",
+              "executionId": "05713527-13e9-4a5f-92e4-5077c82fa4d5"
+            },
+            "actorId": "local-operator",
+            "accountId": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+            "errorCode": null,
+            "invocation": "human",
+            "proposalId": "0b7b1b4b-553f-4b2c-9931-ab64a34bd134"
+          }
+        ],
+        "eligibility": {
+          "canConfirm": false,
+          "canExecute": false,
+          "canCompensate": false,
+          "code": "APPLICATION_TERMINAL",
+          "confirmGroupId": "718544ed-223a-4ffa-9abb-763dff158311"
+        }
+      }
+    },
+    "employees": {
+      "status": 200,
+      "body": {
+        "employees": [
+          {
+            "id": "18fa3696-1978-4d57-9c7d-1104ed40a33a",
+            "key": "f4-pin-ontology-23",
+            "name": "F4 验收员工 23.1",
+            "role": "验收员工",
+            "description": "F4 本体版本绑定运行态验收",
+            "publishedVersion": 1,
+            "publishedAt": "2026-11-27T00:38:10.857Z",
+            "ontology": {
+              "modelId": "local-ontology",
+              "version": "23.1"
+            }
+          },
+          {
+            "id": "97e7fdf0-ec96-4543-993c-6f5f70552285",
+            "key": "f4-pin-ontology-snapshot",
+            "name": "F4 验收员工 snapshot-5",
+            "role": "验收员工",
+            "description": "F4 本体版本绑定运行态验收",
+            "publishedVersion": 1,
+            "publishedAt": "2026-11-27T00:38:11.616Z",
+            "ontology": {
+              "modelId": "local-ontology",
+              "version": "snapshot-5"
+            }
+          },
+          {
+            "id": "b855f386-eba3-46ab-b44c-343034a932b7",
+            "key": "team-researcher",
+            "name": "研究分析员",
+            "role": "研究分析员",
+            "description": "负责收集、核验并整理企业本体与数据来源的研究分析员。",
+            "publishedVersion": 1,
+            "publishedAt": "2026-10-17T12:01:02.298Z",
+            "ontology": null
+          },
+          {
+            "id": "3f4e3b4d-e0ae-4015-ae9a-c99e78d42432",
+            "key": "team-reviewer",
+            "name": "质量审阅员",
+            "role": "质量审阅员",
+            "description": "负责复核团队结论、证据链和风险边界的质量审阅员。",
+            "publishedVersion": 1,
+            "publishedAt": "2026-10-17T12:01:02.298Z",
+            "ontology": null
+          }
+        ]
+      }
+    },
+    "employee23": {
+      "status": 200,
+      "body": {
+        "employeeId": "18fa3696-1978-4d57-9c7d-1104ed40a33a",
+        "version": 1,
+        "name": "F4 验收员工 23.1",
+        "config": {
+          "role": "验收员工",
+          "skills": [],
+          "ontology": {
+            "modelId": "local-ontology",
+            "version": "23.1"
+          },
+          "provider": {
+            "mode": "initiator-default"
+          },
+          "useCases": [],
+          "boundaries": [],
+          "description": "F4 本体版本绑定运行态验收",
+          "allowedTools": [],
+          "instructions": "",
+          "responsibilities": [
+            "验证已发布员工锁定本体版本"
+          ],
+          "inputRequirements": "",
+          "outputRequirements": ""
+        },
+        "publishedAt": "2026-11-27T00:38:10.857Z",
+        "ontology": {
+          "modelId": "local-ontology",
+          "version": "23.1"
+        }
+      }
+    },
+    "employeeSnapshot": {
+      "status": 200,
+      "body": {
+        "employeeId": "97e7fdf0-ec96-4543-993c-6f5f70552285",
+        "version": 1,
+        "name": "F4 验收员工 snapshot-5",
+        "config": {
+          "role": "验收员工",
+          "skills": [],
+          "ontology": {
+            "modelId": "local-ontology",
+            "version": "snapshot-5"
+          },
+          "provider": {
+            "mode": "initiator-default"
+          },
+          "useCases": [],
+          "boundaries": [],
+          "description": "F4 本体版本绑定运行态验收",
+          "allowedTools": [],
+          "instructions": "",
+          "responsibilities": [
+            "验证已发布员工锁定本体版本"
+          ],
+          "inputRequirements": "",
+          "outputRequirements": ""
+        },
+        "publishedAt": "2026-11-27T00:38:11.616Z",
+        "ontology": {
+          "modelId": "local-ontology",
+          "version": "snapshot-5"
+        }
+      }
+    },
+    "oldService": {
+      "status": 200,
+      "body": {
+        "id": "6663ce52-c0cb-461e-ad1a-0827a0904970",
+        "name": "F5 旧语义物料服务 20261126234109",
+        "revision": 1,
+        "definition": {
+          "source": {
+            "id": "local-ontology",
+            "kind": "semantic",
+            "typeId": "object-poc-material",
+            "modelVersion": "23.1"
+          },
+          "columns": [
+            "objectId",
+            "revision",
+            "property-poc-material-code",
+            "property-poc-material-name",
+            "property-poc-material-type",
+            "property-poc-material-base-unit",
+            "property-poc-material-mfg-lead-time",
+            "property-poc-material-pur-lead-time"
+          ],
+          "filters": [],
+          "maxRows": 20,
+          "description": "验收：按已发布语义模型 local-ontology@23.1 的物料对象提供只读表格；无 SQL、无直连 Cypher，最多 20 行。"
+        },
+        "digest": "f6e18359e6a9ce3ea75859fb8db5508e48134568d03711daf6d747d1edf2dd2b",
+        "status": "retired",
+        "createdBy": "local-operator",
+        "createdAt": "2026-11-26T23:40:51.600Z",
+        "updatedAt": "2026-11-26T23:40:59.356Z",
+        "publishedAt": "2026-11-26T23:40:52.797Z",
+        "invocationCount": 2,
+        "recentVersions": [
+          {
+            "revision": 1,
+            "digest": "f6e18359e6a9ce3ea75859fb8db5508e48134568d03711daf6d747d1edf2dd2b",
+            "createdBy": "local-operator",
+            "createdAt": "2026-11-26T23:40:52.797Z"
+          }
+        ]
+      }
+    },
+    "newService": {
+      "status": 200,
+      "body": {
+        "id": "68fdbe31-d07b-497e-b853-8707f6397b39",
+        "name": "F5 语义成品只读服务",
+        "revision": 1,
+        "definition": {
+          "source": {
+            "id": "local-ontology",
+            "kind": "semantic",
+            "typeId": "object-poc-finished-product",
+            "modelVersion": "snapshot-5"
+          },
+          "columns": [
+            "objectId",
+            "revision",
+            "property-poc-fp-code",
+            "property-poc-fp-name",
+            "property-poc-fp-cycle"
+          ],
+          "filters": [],
+          "maxRows": 20,
+          "description": "验收：按 active 语义模型 local-ontology@snapshot-5 的成品对象提供只读表格；数据来自真实物化运行。"
+        },
+        "digest": "8f27d2961859066237c7913af79b11e567e53292b7b82935725b217c4bb538a2",
+        "status": "published",
+        "createdBy": "local-operator",
+        "createdAt": "2026-11-26T23:38:08.799Z",
+        "updatedAt": "2026-11-26T23:38:09.224Z",
+        "publishedAt": "2026-11-26T23:38:09.224Z",
+        "invocationCount": 10,
+        "recentVersions": [
+          {
+            "revision": 1,
+            "digest": "8f27d2961859066237c7913af79b11e567e53292b7b82935725b217c4bb538a2",
+            "createdBy": "local-operator",
+            "createdAt": "2026-11-26T23:38:09.224Z"
+          }
+        ]
+      }
+    },
+    "restoredService": {
+      "status": 200,
+      "body": {
+        "id": "f20b2cd6-9efb-4d85-9d7a-e249e00cc0ed",
+        "name": "F5 恢复的语义物料只读服务",
+        "revision": 1,
+        "definition": {
+          "source": {
+            "id": "local-ontology",
+            "kind": "semantic",
+            "typeId": "object-poc-material",
+            "modelVersion": "23.1"
+          },
+          "columns": [
+            "objectId",
+            "revision",
+            "property-poc-material-code",
+            "property-poc-material-name",
+            "property-poc-material-type",
+            "property-poc-material-base-unit",
+            "property-poc-material-mfg-lead-time",
+            "property-poc-material-pur-lead-time"
+          ],
+          "filters": [],
+          "maxRows": 20,
+          "description": "验收：按已发布语义模型 local-ontology@23.1 的物料对象提供只读表格；无 SQL、无直连 Cypher，最多 20 行。"
+        },
+        "digest": "f6e18359e6a9ce3ea75859fb8db5508e48134568d03711daf6d747d1edf2dd2b",
+        "status": "published",
+        "createdBy": "local-operator",
+        "createdAt": "2026-11-26T23:38:14.273Z",
+        "updatedAt": "2026-11-26T23:38:15.406Z",
+        "publishedAt": "2026-11-26T23:38:15.406Z",
+        "invocationCount": 4,
+        "recentVersions": [
+          {
+            "revision": 1,
+            "digest": "f6e18359e6a9ce3ea75859fb8db5508e48134568d03711daf6d747d1edf2dd2b",
+            "createdBy": "local-operator",
+            "createdAt": "2026-11-26T23:38:15.406Z"
+          }
+        ]
+      }
+    },
+    "oldFresh": {
+      "status": 410,
+      "body": {
+        "message": "数据服务已退役，不能调用。",
+        "code": "SERVICE_RETIRED"
+      }
+    },
+    "newReplay": {
+      "status": 200,
+      "body": {
+        "invocation": {
+          "id": "cc5a52c7-d166-4246-83ae-7930fc1bae0e",
+          "serviceId": "68fdbe31-d07b-497e-b853-8707f6397b39",
+          "serviceRevision": 1,
+          "consumerId": "local-operator",
+          "requestId": "f5-current-1795740323812",
+          "at": "2026-11-27T00:45:05.192Z",
+          "status": "succeeded",
+          "rowCount": 15,
+          "durationMs": 228,
+          "errorCode": null,
+          "evidence": {
+            "source": {
+              "id": "local-ontology",
+              "kind": "semantic",
+              "digest": "664ba4de14b2f816006609e19384d5013b849b17fab86aaaa1ac573feac7f413",
+              "typeId": "object-poc-finished-product",
+              "version": null,
+              "modelVersion": "snapshot-5"
+            },
+            "columns": [
+              "objectId",
+              "revision",
+              "property-poc-fp-code",
+              "property-poc-fp-name",
+              "property-poc-fp-cycle"
+            ],
+            "service": {
+              "id": "68fdbe31-d07b-497e-b853-8707f6397b39",
+              "digest": "8f27d2961859066237c7913af79b11e567e53292b7b82935725b217c4bb538a2",
+              "revision": 1
+            },
+            "rowCount": 15,
+            "requestId": "f5-current-1795740323812",
+            "durationMs": 228,
+            "maskedColumns": []
+          }
+        },
+        "columns": [
+          {
+            "id": "objectId",
+            "name": "对象ID",
+            "type": "string"
+          },
+          {
+            "id": "revision",
+            "name": "修订",
+            "type": "number"
+          },
+          {
+            "id": "property-poc-fp-code",
+            "name": "产品编码",
+            "type": "string"
+          },
+          {
+            "id": "property-poc-fp-name",
+            "name": "产品名称",
+            "type": "string"
+          },
+          {
+            "id": "property-poc-fp-cycle",
+            "name": "总生产周期",
+            "type": "number"
+          }
+        ],
+        "rows": [
+          {
+            "row": 1,
+            "values": [
+              "src_1b8621e949c4236498323f20ab84c42348331cf328b0c6b079ad24fa1530347f",
+              "2",
+              "Gamma",
+              "R6-1003",
+              "300"
+            ]
+          },
+          {
+            "row": 2,
+            "values": [
+              "src_20165472f86bfc40d4f03de78a90be0d5ebc996d06a04322016b64e78e3e12f5",
+              "2",
+              "Alpha",
+              "R6-1001",
+              "100"
+            ]
+          },
+          {
+            "row": 3,
+            "values": [
+              "src_2cd64c73d1b2c14bdd80481fc91067a5a56db65802008815ac2b3ee6b59bc63d",
+              "4",
+              "R6-1003",
+              "Gamma",
+              "300"
+            ]
+          },
+          {
+            "row": 4,
+            "values": [
+              "src_599bc804a35007290aeab435a9a65d5077bdce6c96609e6cb0a6accec43703d7",
+              "6",
+              "Alpha",
+              "100",
+              "100"
+            ]
+          },
+          {
+            "row": 5,
+            "values": [
+              "src_68cb837752b1c9b131c1f6207eb7631366317791eb44c00e9c38df19b68aa27c",
+              "6",
+              "Beta",
+              "200",
+              "200"
+            ]
+          },
+          {
+            "row": 6,
+            "values": [
+              "src_7a8e97b5c6e435eaa974e7ebc232febeca06edee37d3067f0851c2ef78bb2a7b",
+              "2",
+              "Alpha",
+              "R6-1001",
+              "100"
+            ]
+          },
+          {
+            "row": 7,
+            "values": [
+              "src_7d178f74f1b2d31312a37d2b26aface2719a6ba034827c9c6472254e674ab59a",
+              "2",
+              "Gamma",
+              "R6-1003",
+              "300"
+            ]
+          },
+          {
+            "row": 8,
+            "values": [
+              "src_870ba87dbb1bbb360d9db9793e23253d7047ec897f7e9b768425b00b8f3dc285",
+              "4",
+              "R6-1001",
+              "Alpha",
+              "100"
+            ]
+          },
+          {
+            "row": 9,
+            "values": [
+              "src_d267f984fd2c90dfe022e8a3861153b2fe8f0d570f2b8d00534fbd6987228d40",
+              "2",
+              "Beta",
+              "R6-1002",
+              "200"
+            ]
+          },
+          {
+            "row": 10,
+            "values": [
+              "src_d4160374e1c6daaeb9feaf75d4cea51d107a4ca2c4189a8795d3b2835e169778",
+              "4",
+              "R6-1002",
+              "Beta",
+              "200"
+            ]
+          },
+          {
+            "row": 11,
+            "values": [
+              "src_d4bada830b39a2a308ad21f0d4ae24c39eb21c7bb5309d2a7a2728f9165b45b8",
+              "2",
+              "Beta",
+              "R6-1002",
+              "200"
+            ]
+          },
+          {
+            "row": 12,
+            "values": [
+              "src_d5b10ae3835a1a60d79b4fcc33fc2f84207c0cd3958296b6d9f2231d88e8fdb0",
+              "2",
+              "Gamma",
+              "R6-1003",
+              "300"
+            ]
+          },
+          {
+            "row": 13,
+            "values": [
+              "src_e297ea0c4516a84fd2a50bc8a553dff4face69446eae592fa71943bfc76be86f",
+              "6",
+              "Gamma",
+              "300",
+              "300"
+            ]
+          },
+          {
+            "row": 14,
+            "values": [
+              "src_e95896137a40f3a6159e7b8529f05d38dcd240e152a4c5bce20ced40b5c2aad6",
+              "2",
+              "Alpha",
+              "R6-1001",
+              "100"
+            ]
+          },
+          {
+            "row": 15,
+            "values": [
+              "src_ec7d96af3de2f9fd6a4f7a80e3adb630fd81300738cc71b935625eaf1e81905f",
+              "2",
+              "Beta",
+              "R6-1002",
+              "200"
+            ]
+          }
+        ],
+        "replayed": true,
+        "pagination": {
+          "page": 1,
+          "total": 15,
+          "pageSize": 20,
+          "totalPages": 1
+        }
+      }
+    },
+    "restoredReplay": {
+      "status": 200,
+      "body": {
+        "invocation": {
+          "id": "72762f7a-fac4-4449-8e4b-754a37088637",
+          "serviceId": "f20b2cd6-9efb-4d85-9d7a-e249e00cc0ed",
+          "serviceRevision": 1,
+          "consumerId": "local-operator",
+          "requestId": "f5-restored-1795740324477",
+          "at": "2026-11-27T00:45:05.774Z",
+          "status": "succeeded",
+          "rowCount": 20,
+          "durationMs": 1563,
+          "errorCode": null,
+          "evidence": {
+            "source": {
+              "id": "local-ontology",
+              "kind": "semantic",
+              "digest": "4c8371376cfa5b8089eddbd878a2508c1bbead9a3a35616b214ef8ea8048a8f3",
+              "typeId": "object-poc-material",
+              "version": null,
+              "modelVersion": "23.1"
+            },
+            "columns": [
+              "objectId",
+              "revision",
+              "property-poc-material-code",
+              "property-poc-material-name",
+              "property-poc-material-type",
+              "property-poc-material-base-unit",
+              "property-poc-material-mfg-lead-time",
+              "property-poc-material-pur-lead-time"
+            ],
+            "service": {
+              "id": "f20b2cd6-9efb-4d85-9d7a-e249e00cc0ed",
+              "digest": "f6e18359e6a9ce3ea75859fb8db5508e48134568d03711daf6d747d1edf2dd2b",
+              "revision": 1
+            },
+            "rowCount": 20,
+            "requestId": "f5-restored-1795740324477",
+            "durationMs": 1563,
+            "maskedColumns": []
+          }
+        },
+        "columns": [
+          {
+            "id": "objectId",
+            "name": "对象ID",
+            "type": "string"
+          },
+          {
+            "id": "revision",
+            "name": "修订",
+            "type": "number"
+          },
+          {
+            "id": "property-poc-material-code",
+            "name": "物料编码",
+            "type": "string"
+          },
+          {
+            "id": "property-poc-material-name",
+            "name": "物料名称",
+            "type": "string"
+          },
+          {
+            "id": "property-poc-material-type",
+            "name": "物料类型",
+            "type": "string"
+          },
+          {
+            "id": "property-poc-material-base-unit",
+            "name": "基本计量单位",
+            "type": "string"
+          },
+          {
+            "id": "property-poc-material-mfg-lead-time",
+            "name": "制造提前期(D)",
+            "type": "number"
+          },
+          {
+            "id": "property-poc-material-pur-lead-time",
+            "name": "采购提前期(D)",
+            "type": "number"
+          }
+        ],
+        "rows": [
+          {
+            "row": 1,
+            "values": [
+              "src_0307ca837e3e77c46d0d4c2a211e62829300bddd11f58f608a41a5f2326928b4",
+              "1",
+              "2000023585",
+              "锥段隔热层外层",
+              "半成品",
+              "PC",
+              "60",
+              "0"
+            ]
+          },
+          {
+            "row": 2,
+            "values": [
+              "src_03bbe69b8ed5e2a24c2b29c6c4b6a40a2e8ba79c9c66d6c652944d62a6a553f6",
+              "1",
+              "2010017390",
+              "双稳态碟形簧片",
+              "半成品",
+              "PC",
+              "240",
+              "120"
+            ]
+          },
+          {
+            "row": 3,
+            "values": [
+              "src_0446773808e61a17f9d59c016c795cb10ac471bb8091b46fe916fb1baa375d8d",
+              "1",
+              "2010018628",
+              "壳体（外协用）",
+              "半成品",
+              "PC",
+              "255",
+              "135"
+            ]
+          },
+          {
+            "row": 4,
+            "values": [
+              "src_04d6638f736204cdd4a5b029b35f417dbe1d1502f72a7e3084d14d5f42f424f3",
+              "1",
+              "2000003162",
+              "下簧片座",
+              "半成品",
+              "PC",
+              "215",
+              "115"
+            ]
+          },
+          {
+            "row": 5,
+            "values": [
+              "src_04d9e94578e77b13d4cea087a62245538130acd471404a0e054baee4fde51c82",
+              "1",
+              "2000003032",
+              "垫片",
+              "半成品",
+              "PC",
+              "225",
+              "135"
+            ]
+          },
+          {
+            "row": 6,
+            "values": [
+              "src_051883093c586253bd2dc8bf17cff24b82ef20d912611fe25a70839ded2a8d71",
+              "1",
+              "2010024896",
+              "螺钉M2-6.5",
+              "半成品",
+              "PC",
+              "255",
+              "135"
+            ]
+          },
+          {
+            "row": 7,
+            "values": [
+              "src_0752b7bab448e3490dabe81aeb08ff6a4232a41c77777c903df3353d3e598881",
+              "1",
+              "2010027402",
+              "阀体组件",
+              "半成品",
+              "PC",
+              "165",
+              "75"
+            ]
+          },
+          {
+            "row": 8,
+            "values": [
+              "src_07b754def68563930ee522f7f3d259abb130e48fa66c86d939f8a47c4fadcac2",
+              "1",
+              "2000007248",
+              "垫片0.2mm-20",
+              "半成品",
+              "PC",
+              "195",
+              "105"
+            ]
+          },
+          {
+            "row": 9,
+            "values": [
+              "src_088d0708e72250764900c0d6f9d2c00800497667c93c7bb9185c737ed417c3f6",
+              "1",
+              "3300000352",
+              "钛棒",
+              "材料",
+              "KG",
+              "",
+              "286"
+            ]
+          },
+          {
+            "row": 10,
+            "values": [
+              "src_0b61d85333a16fbd9668b96076ba38cd619f0c179c88222214facc55c9b16f7d",
+              "1",
+              "3300000294",
+              "纯铝棒",
+              "材料",
+              "KG",
+              "",
+              "238"
+            ]
+          },
+          {
+            "row": 11,
+            "values": [
+              "src_0bee6dab967f0f2dae2733929ad5b9f220b4351dc202d8a6f9683b158e344191",
+              "1",
+              "2000023592",
+              "喷管组件",
+              "半成品",
+              "PC",
+              "50",
+              "0"
+            ]
+          },
+          {
+            "row": 12,
+            "values": [
+              "src_0d73e08038f77e6e94384d2464a72c9939706cfaa4bcc622f04bc503a8a83f5e",
+              "1",
+              "2010018621",
+              "接头",
+              "半成品",
+              "PC",
+              "315",
+              "165"
+            ]
+          },
+          {
+            "row": 13,
+            "values": [
+              "src_1010bdcb963338f896f27ada719bd15b8b4459e5d5eb5126625b781105b35cbe",
+              "1",
+              "3300000350",
+              "钛棒",
+              "材料",
+              "KG",
+              "",
+              "286"
+            ]
+          },
+          {
+            "row": 14,
+            "values": [
+              "src_12d3b534823e75eaf4c93f6e1f25844d7e388de260fc657c19dd826bdff28de2",
+              "1",
+              "3300000139",
+              "不锈钢带",
+              "材料",
+              "KG",
+              "",
+              "238"
+            ]
+          },
+          {
+            "row": 15,
+            "values": [
+              "src_1bc3adebcb4af34dda8a8cb2563aa29d187370dd6d2f7439b9b0875a42311d7a",
+              "1",
+              "1000000101",
+              "单元1N电磁阀",
+              "产成品",
+              "PC",
+              "90",
+              "0"
+            ]
+          },
+          {
+            "row": 16,
+            "values": [
+              "src_1e0d82c14297b8935ed31d100513d21aaab338b3f327642a01e327a4476c9577",
+              "1",
+              "2010018614",
+              "阀座",
+              "半成品",
+              "PC",
+              "225",
+              "135"
+            ]
+          },
+          {
+            "row": 17,
+            "values": [
+              "src_1e701d8aa152c4d9a1391edf4407d3cb80a77a838057ba31ad03e6561bd0583e",
+              "1",
+              "2000003161",
+              "堵头",
+              "半成品",
+              "PC",
+              "315",
+              "165"
+            ]
+          },
+          {
+            "row": 18,
+            "values": [
+              "src_1e7f0b111ccc01f4577a19845ac0ddf30aafb42285b93fd00e7abb5604f245d6",
+              "1",
+              "3400000459",
+              "高硅氧布",
+              "材料",
+              "M",
+              "",
+              "112"
+            ]
+          },
+          {
+            "row": 19,
+            "values": [
+              "src_1fc2520a1109afd8aee3999aba91dba17cf9f5428c4d7a1a3548bc7668c893d3",
+              "1",
+              "2010024895",
+              "出口接头",
+              "半成品",
+              "PC",
+              "300",
+              "150"
+            ]
+          },
+          {
+            "row": 20,
+            "values": [
+              "src_204209327facd4e208a295c8a82512f0a6d71088b58a8a5ee0ea7524fb2aeb16",
+              "1",
+              "3300000075",
+              "不锈钢棒",
+              "材料",
+              "KG",
+              "",
+              "336"
+            ]
+          }
+        ],
+        "replayed": true,
+        "pagination": {
+          "page": 1,
+          "total": 135,
+          "pageSize": 20,
+          "totalPages": 7
+        }
+      }
+    },
+    "knowledge": {
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "6f41d4dc-68f5-4b07-b30c-579c43d877ea",
+            "title": "D3 资产来源验收",
+            "sourceKind": "asset",
+            "sourceRef": "演示设备台账",
+            "sourceId": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+            "sourceDigest": "0706b64703d32c478a7abf4dc9392fec62b932d8f09a8d0bd78fc13a5dc27247",
+            "contentHash": "e8bf818f7646a237ca787a054d5f98c0d5d417a5ea53f2606dc534f278048a76",
+            "chunkCount": 1,
+            "createdAt": "2026-11-27T00:42:12.363Z"
+          },
+          {
+            "id": "0f155930-c9a1-4314-a611-9bf9cd00d3cb",
+            "title": "设备维护说明",
+            "sourceKind": "manual",
+            "sourceRef": "设备维护说明",
+            "sourceId": null,
+            "sourceDigest": null,
+            "contentHash": "db67a1752bcd0109f0c43c3d6efd14aa4b5d3c62282397484cadbf2463b1265b",
+            "chunkCount": 4,
+            "createdAt": "2026-11-25T17:45:15.245Z"
+          },
+          {
+            "id": "0ff0c616-62b4-4731-bbbf-6397527b398e",
+            "title": "供应标准与采购合规管理办法",
+            "sourceKind": "manual",
+            "sourceRef": "供应标准与采购合规管理办法",
+            "sourceId": null,
+            "sourceDigest": null,
+            "contentHash": "8c1acb6ecb3f10a12f84ee3696198c86cdcc2b476b79c6463b36d62591ce39d0",
+            "chunkCount": 3,
+            "createdAt": "2026-11-25T17:45:15.245Z"
+          },
+          {
+            "id": "fb933c01-9133-4a42-9d87-d548577cb872",
+            "title": "采购管理制度",
+            "sourceKind": "manual",
+            "sourceRef": "采购管理制度",
+            "sourceId": null,
+            "sourceDigest": null,
+            "contentHash": "fc0db9b3b8b1a4e81826dfce9d553ffb5bedfffb1c36a0a728eeed4d0bf9971f",
+            "chunkCount": 4,
+            "createdAt": "2026-11-25T17:45:15.245Z"
+          }
+        ],
+        "pagination": {
+          "page": 1,
+          "pageSize": 50,
+          "total": 4,
+          "totalPages": 1
+        },
+        "hiddenFields": []
+      }
+    },
+    "devices": {
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "objectId": "src_19c1f58748657f2b02cc6a2943ffa8f489ef39b04dacb7b422d8d364276c0286",
+            "revision": 1,
+            "typeId": "object-excel-demo-device-1015",
+            "model": {
+              "modelId": "local-ontology",
+              "version": "snapshot-5",
+              "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+            },
+            "values": {
+              "property-excel-demo-device-1015-code": "DEMO-E003",
+              "property-excel-demo-device-1015-name": "演示输送机",
+              "property-excel-demo-device-1015-category": "输送设备",
+              "property-excel-demo-device-1015-rated-power": 5.5,
+              "property-excel-demo-device-1015-commissioning-date": "2025-06-20T00:00:00.000Z",
+              "property-excel-demo-device-1015-run-status": "运行"
+            },
+            "source": {
+              "kind": "file-asset",
+              "datasetId": "04400f2f020a13afd6c3d0d8c88889fc5a337c19153ae5f59ab4997f3cafe3e6",
+              "assetId": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+              "row": 4,
+              "inputDigest": "43a566aad3d01ecf65473849b9cab01f830d4deb2406eccfdb72a1254a510e84",
+              "mappingRunId": "76321997-0d27-4007-8248-ced3be510050",
+              "batchId": "61b5bd3e8a23d505a7892a48b276e948",
+              "planDigest": "e75dee3cd6bd219f0aa02bd7ea214ce98cbfae5298dafc52110b378c9bc27eaa"
+            }
+          },
+          {
+            "objectId": "src_87bf2b6670004692f0d56b882a80ccb271d7ea335a0e83122bb94d85a9dfd395",
+            "revision": 1,
+            "typeId": "object-excel-demo-device-1015",
+            "model": {
+              "modelId": "local-ontology",
+              "version": "snapshot-5",
+              "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+            },
+            "values": {
+              "property-excel-demo-device-1015-code": "DEMO-E001",
+              "property-excel-demo-device-1015-name": "演示空压机",
+              "property-excel-demo-device-1015-category": "动力设备",
+              "property-excel-demo-device-1015-rated-power": 75,
+              "property-excel-demo-device-1015-commissioning-date": "2025-01-15T00:00:00.000Z",
+              "property-excel-demo-device-1015-run-status": "运行"
+            },
+            "source": {
+              "kind": "file-asset",
+              "datasetId": "04400f2f020a13afd6c3d0d8c88889fc5a337c19153ae5f59ab4997f3cafe3e6",
+              "assetId": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+              "row": 2,
+              "inputDigest": "43a566aad3d01ecf65473849b9cab01f830d4deb2406eccfdb72a1254a510e84",
+              "mappingRunId": "76321997-0d27-4007-8248-ced3be510050",
+              "batchId": "61b5bd3e8a23d505a7892a48b276e948",
+              "planDigest": "e75dee3cd6bd219f0aa02bd7ea214ce98cbfae5298dafc52110b378c9bc27eaa"
+            }
+          },
+          {
+            "objectId": "src_a6c1a6f5ed56b9a25511453b35805f07e16ddef2b203879b1e93577fbea83ba4",
+            "revision": 1,
+            "typeId": "object-excel-demo-device-1015",
+            "model": {
+              "modelId": "local-ontology",
+              "version": "snapshot-5",
+              "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+            },
+            "values": {
+              "property-excel-demo-device-1015-code": "DEMO-E002",
+              "property-excel-demo-device-1015-name": "演示数控机床",
+              "property-excel-demo-device-1015-category": "加工设备",
+              "property-excel-demo-device-1015-rated-power": 22,
+              "property-excel-demo-device-1015-commissioning-date": "2025-03-02T00:00:00.000Z",
+              "property-excel-demo-device-1015-run-status": "停机检修"
+            },
+            "source": {
+              "kind": "file-asset",
+              "datasetId": "04400f2f020a13afd6c3d0d8c88889fc5a337c19153ae5f59ab4997f3cafe3e6",
+              "assetId": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+              "row": 3,
+              "inputDigest": "43a566aad3d01ecf65473849b9cab01f830d4deb2406eccfdb72a1254a510e84",
+              "mappingRunId": "76321997-0d27-4007-8248-ced3be510050",
+              "batchId": "61b5bd3e8a23d505a7892a48b276e948",
+              "planDigest": "e75dee3cd6bd219f0aa02bd7ea214ce98cbfae5298dafc52110b378c9bc27eaa"
+            }
+          }
+        ],
+        "model": {
+          "modelId": "local-ontology",
+          "version": "snapshot-5",
+          "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+        },
+        "dataRevision": "61",
+        "authorizationRevision": "251",
+        "pagination": {
+          "page": 1,
+          "pageSize": 50,
+          "total": 3,
+          "totalPages": 1
+        }
+      }
+    }
+  },
+  "pageErrors": [],
+  "verdict": true
+}

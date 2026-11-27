@@ -6,7 +6,6 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createRequire} from 'node:module';
 import {createRuntimeBroker} from '../src/personal-runtime-broker.mjs';
-import {agentTeamBundle} from '../src/dsh-native-sync.mjs';
 const mod=await import('../src/personal-runtime-gateway.mjs').catch(()=>({}));
 const {WebSocket,WebSocketServer}=createRequire(new URL('../.local/package.json',import.meta.url))('ws');
 
@@ -99,6 +98,19 @@ test('public homepage and login stay public for signed-in accounts while the wor
  const invalidOrigin=await fetch(f.origin+'/',{headers:{Origin:f.attackerOrigin}});assert.equal(invalidOrigin.status,403);
 });
 
+test('workbench explains a personal runtime startup failure instead of returning raw JSON',async t=>{
+ const f=await boundaryFixture(t);
+ f.onPool(()=>{throw Object.assign(new Error('runtime down'),{status:503,code:'PERSONAL_RUNTIME_UNAVAILABLE'});});
+ const page=await fetch(f.origin+'/workbench',{headers:{Accept:'text/html',Cookie:'metaontoos_session=a'},redirect:'manual'});
+ assert.equal(page.status,503);
+ assert.match(page.headers.get('content-type')??'',/^text\/html/);
+ assert.equal(page.headers.get('retry-after'),'5');
+ const body=await page.text();
+ assert.match(body,/个人工作台正在恢复/);
+ assert.match(body,/http-equiv="refresh"/);
+ assert.equal(body.includes('PERSONAL_RUNTIME_UNAVAILABLE'),false);
+});
+
 test('runtime update requires dshAdmin, preflights the image and applies only through the update service',async t=>{
  const calls=[],status={currentImage:'sha256:'+'a'.repeat(64),target:{version:'0.2.1-alpha.5',tag:'metaontoos-personal-dsh:0.2.1-alpha.5',imageId:'sha256:'+'b'.repeat(64)},available:true,current:false,message:'找到更新镜像。'},result={status:'updated',...status.target};
  const update={status:async version=>{calls.push(['status',version]);return status;},apply:async(owner,version)=>{calls.push(['apply',owner.accountId,version]);return result;}};
@@ -119,37 +131,18 @@ test('ordinary account manages native Agent settings without platform administra
  f.setRole(true);assert.equal((await call()).status,200);
  f.onPool(()=>f.setRole(false));assert.equal((await call()).status,200);assert.equal(f.hits.native.length,3);assert.deepEqual(f.stops,[]);assert.equal((await f.broker.resolve('metaontoos_session=a')).owner.capability,initial.owner.capability);
 });
-test('official Team switch and shared agentTeams flag are one published value',async t=>{
- const f=await boundaryFixture(t);f.setRole(true);
- f.onNative(async(req,res,raw)=>{
-  if(req.url!=='/api/pluginManager/listBundles'){res.writeHead(200,{'Content-Type':'application/json'});return res.end('{}');}
-  const request=JSON.parse(raw);
-  res.writeHead(200,{'Content-Type':'application/json'});
-  res.end(JSON.stringify({type:'server-response',rpcId:request.rpcId,result:{ok:true,value:[{name:agentTeamBundle,enabled:false},{name:'@deepseek-ai/dsh-experimental-session-search',enabled:false}]}}));
- });
- const call=(method,args)=>fetch(f.origin+'/api/'+method,{method:'POST',headers:{Cookie:'metaontoos_session=a',Origin:f.origin,'Content-Type':'application/json','X-MetaOntoOS-Account-Match':'a'},body:JSON.stringify({type:'client-request',rpcId:'r',method,payload:{args}})});
- const changed=await call('pluginManager/setBundleEnabled',{name:agentTeamBundle,enabled:true});
- assert.equal(changed.status,200);
- const result=await changed.json();
- assert.equal(result.result.ok,true);assert.equal(result.result.value.application,'applied');
- assert.deepEqual(f.dshFeatureWrites.at(-1),{principalId:'a',feature:'agentTeams',enabled:true});
- assert.equal(f.hits.native.some(hit=>hit.url==='/api/pluginManager/setBundleEnabled'),false);
- const listed=await call('pluginManager/listBundles',{});const envelope=await listed.json();
- assert.equal(envelope.result.value.find(item=>item.name===agentTeamBundle).enabled,true);
- assert.equal(envelope.result.value.find(item=>item.name==='@deepseek-ai/dsh-experimental-session-search').enabled,false);
-});
-test('published Team state authenticates to the backend without forwarding host credentials to native plugins',async t=>{
- const f=await boundaryFixture(t,{dshFlags:{agentTeams:true}});let nativeAuthorization;
+test('published shared state authenticates to the backend without forwarding host credentials to native plugins',async t=>{
+ const f=await boundaryFixture(t,{dshFlags:{subagents:false}});let nativeAuthorization;
  f.onNative(async(req,res,raw)=>{
   nativeAuthorization=req.headers.authorization;
   const request=JSON.parse(raw);
   res.writeHead(200,{'Content-Type':'application/json'});
-  res.end(JSON.stringify({type:'server-response',rpcId:request.rpcId,result:{ok:true,value:[{name:agentTeamBundle,enabled:false}]}}));
+  res.end(JSON.stringify({type:'server-response',rpcId:request.rpcId,result:{ok:true,value:[{entryId:'include:subagent',enabled:true}]}}));
  });
- const response=await fetch(f.origin+'/api/pluginManager/listBundles',{method:'POST',headers:{Cookie:'metaontoos_session=a',Origin:f.origin,'Content-Type':'application/json','X-MetaOntoOS-Account-Match':'a'},body:JSON.stringify({type:'client-request',rpcId:'published-team',method:'pluginManager/listBundles',payload:{args:{}}})});
+ const response=await fetch(f.origin+'/api/pluginManager/listPlugins',{method:'POST',headers:{Cookie:'metaontoos_session=a',Origin:f.origin,'Content-Type':'application/json','X-MetaOntoOS-Account-Match':'a'},body:JSON.stringify({type:'client-request',rpcId:'published-subagents',method:'pluginManager/listPlugins',payload:{args:{}}})});
  assert.equal(response.status,200);
  const envelope=await response.json();
- assert.equal(envelope.result.value.find(item=>item.name===agentTeamBundle).enabled,true);
+ assert.equal(envelope.result.value.find(item=>item.entryId==='include:subagent').enabled,false);
  assert.equal(nativeAuthorization,undefined);
  assert.equal(JSON.stringify(envelope).includes('synthetic-business-transport'),false);
 });

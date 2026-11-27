@@ -1,0 +1,49 @@
+{
+  "verdict": true,
+  "checks": {
+    "beforePublished": true,
+    "republishStatus": 200,
+    "already": true,
+    "republishCommitted": true,
+    "replayAlready": true,
+    "revisionUnchanged": true,
+    "digestUnchanged": true,
+    "versionCountUnchanged": true,
+    "statusStillPublished": true
+  },
+  "modelId": "acceptance-r6-f1-20261126000349",
+  "version": "1",
+  "operationId": "a3-republish-1795655929760",
+  "before": {
+    "status": 200,
+    "revision": 3,
+    "digest": "7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368"
+  },
+  "republish": {
+    "state": "committed",
+    "operationId": "a3-republish-1795655929760",
+    "receipt": {
+      "kind": "publishModel",
+      "entityId": "acceptance-r6-f1-20261126000349",
+      "revision": 3
+    },
+    "already": true
+  },
+  "replay": {
+    "state": "committed",
+    "operationId": "a3-republish-1795655929760",
+    "receipt": {
+      "kind": "publishModel",
+      "entityId": "acceptance-r6-f1-20261126000349",
+      "revision": 3
+    },
+    "already": true
+  },
+  "after": {
+    "revision": 3,
+    "digest": "7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368",
+    "status": "published"
+  },
+  "versionCountBefore": 1,
+  "versionCountAfter": 1
+}

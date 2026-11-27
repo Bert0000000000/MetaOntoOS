@@ -6,7 +6,7 @@ import {featureIds} from '../src/dsh-runtime-config.mjs';
 const flags=Object.fromEntries(featureIds.map(id=>[id,true]));flags.agentTeams=false;
 
 test('an active global native Team tool row cannot be acknowledged as an applied managed policy',async()=>{
-  const ctx={get:name=>name==='configEditor'?{entries:()=>[]}:{},loader:{entries:()=>[{disabled:false,options:{name:'@deepseek-ai/dsh-experimental-tool-agent-team'}}]}};
+  const ctx={get:name=>name==='configEditor'?{entries:()=>[]}:{},loader:{entries:()=>[{disabled:false,options:{name:'@deepseek-ai/dsh-tool-agent-team'}}]}};
   const adapter=createOfficialDshAdapter(ctx,{packageRoot:fileURLToPath(new URL('../',import.meta.url))});
   await assert.rejects(adapter.apply({version:2,flags}),/Global Team tools conflict/);
   await assert.rejects(adapter.verify({version:2,flags}),/Global Team tools conflict/);

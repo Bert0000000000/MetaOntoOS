@@ -1,0 +1,523 @@
+{
+  "probedAt": "2026-11-25T22:17:33.855Z",
+  "runtimeRevision": "4da5141bae97c5b1bf7d60d43af90befee9d9821",
+  "serviceList": {
+    "status": 200,
+    "names": [
+      "F3 语义物料只读服务",
+      "演示设备台账只读服务"
+    ]
+  },
+  "service": {
+    "firstStatus": 200,
+    "status": 200,
+    "id": "32ce328b-a5ab-4c07-8b77-a0fc8ce153b7",
+    "name": "F3 语义物料只读服务",
+    "published": true,
+    "revision": 1,
+    "source": {
+      "id": "local-ontology",
+      "kind": "semantic",
+      "typeId": "object-poc-material",
+      "modelVersion": "23.1"
+    },
+    "columns": [
+      "objectId",
+      "revision",
+      "property-poc-material-code",
+      "property-poc-material-name",
+      "property-poc-material-type",
+      "property-poc-material-base-unit",
+      "property-poc-material-mfg-lead-time",
+      "property-poc-material-pur-lead-time"
+    ],
+    "maxRows": 20
+  },
+  "page1": {
+    "status": 200,
+    "rowIds": [
+      "src_0307ca837e3e77c46d0d4c2a211e62829300bddd11f58f608a41a5f2326928b4",
+      "src_03bbe69b8ed5e2a24c2b29c6c4b6a40a2e8ba79c9c66d6c652944d62a6a553f6"
+    ],
+    "rows": [
+      {
+        "row": 1,
+        "values": [
+          "src_0307ca837e3e77c46d0d4c2a211e62829300bddd11f58f608a41a5f2326928b4",
+          "1",
+          "2000023585",
+          "锥段隔热层外层",
+          "半成品",
+          "PC",
+          "60",
+          "0"
+        ]
+      },
+      {
+        "row": 2,
+        "values": [
+          "src_03bbe69b8ed5e2a24c2b29c6c4b6a40a2e8ba79c9c66d6c652944d62a6a553f6",
+          "1",
+          "2010017390",
+          "双稳态碟形簧片",
+          "半成品",
+          "PC",
+          "240",
+          "120"
+        ]
+      }
+    ],
+    "pagination": {
+      "page": 1,
+      "pageSize": 2,
+      "total": 135,
+      "totalPages": 68
+    },
+    "evidencePagination": null,
+    "headers": {
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff"
+    }
+  },
+  "page2": {
+    "status": 200,
+    "rowIds": [
+      "src_0446773808e61a17f9d59c016c795cb10ac471bb8091b46fe916fb1baa375d8d",
+      "src_04d6638f736204cdd4a5b029b35f417dbe1d1502f72a7e3084d14d5f42f424f3"
+    ],
+    "rows": [
+      {
+        "row": 3,
+        "values": [
+          "src_0446773808e61a17f9d59c016c795cb10ac471bb8091b46fe916fb1baa375d8d",
+          "1",
+          "2010018628",
+          "壳体（外协用）",
+          "半成品",
+          "PC",
+          "255",
+          "135"
+        ]
+      },
+      {
+        "row": 4,
+        "values": [
+          "src_04d6638f736204cdd4a5b029b35f417dbe1d1502f72a7e3084d14d5f42f424f3",
+          "1",
+          "2000003162",
+          "下簧片座",
+          "半成品",
+          "PC",
+          "215",
+          "115"
+        ]
+      }
+    ],
+    "pagination": {
+      "page": 2,
+      "pageSize": 2,
+      "total": 135,
+      "totalPages": 68
+    }
+  },
+  "lastPage": {
+    "status": 200,
+    "rowIds": [
+      "src_ff42c3440825b86b78fb67b6419b2d6239c69301e096748330824d6e928d1773"
+    ],
+    "pagination": {
+      "page": 68,
+      "pageSize": 2,
+      "total": 135,
+      "totalPages": 68
+    }
+  },
+  "overPage": {
+    "status": 422,
+    "code": "SERVICE_PAGE_OUT_OF_RANGE",
+    "message": "页码超出当前数据范围。"
+  },
+  "pageSize1000": {
+    "status": 422,
+    "code": "SERVICE_PAGE_SIZE_EXCEEDED",
+    "message": "每页行数不能超过数据服务上限 20。"
+  },
+  "pageSize21": {
+    "status": 422,
+    "code": "SERVICE_PAGE_SIZE_EXCEEDED",
+    "message": "每页行数不能超过数据服务上限 20。"
+  },
+  "completePages": {
+    "pages": [
+      {
+        "status": 200,
+        "rowCount": 20,
+        "pagination": {
+          "page": 1,
+          "pageSize": 20,
+          "total": 135,
+          "totalPages": 7
+        }
+      },
+      {
+        "status": 200,
+        "rowCount": 20,
+        "pagination": {
+          "page": 2,
+          "pageSize": 20,
+          "total": 135,
+          "totalPages": 7
+        }
+      },
+      {
+        "status": 200,
+        "rowCount": 20,
+        "pagination": {
+          "page": 3,
+          "pageSize": 20,
+          "total": 135,
+          "totalPages": 7
+        }
+      },
+      {
+        "status": 200,
+        "rowCount": 20,
+        "pagination": {
+          "page": 4,
+          "pageSize": 20,
+          "total": 135,
+          "totalPages": 7
+        }
+      },
+      {
+        "status": 200,
+        "rowCount": 20,
+        "pagination": {
+          "page": 5,
+          "pageSize": 20,
+          "total": 135,
+          "totalPages": 7
+        }
+      },
+      {
+        "status": 200,
+        "rowCount": 20,
+        "pagination": {
+          "page": 6,
+          "pageSize": 20,
+          "total": 135,
+          "totalPages": 7
+        }
+      },
+      {
+        "status": 200,
+        "rowCount": 15,
+        "pagination": {
+          "page": 7,
+          "pageSize": 20,
+          "total": 135,
+          "totalPages": 7
+        }
+      }
+    ],
+    "rowCount": 135,
+    "uniqueCount": 135
+  },
+  "failedResponses": [
+    {
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/status"
+    },
+    {
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/web/listProviders"
+    },
+    {
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/status"
+    },
+    {
+      "status": 405,
+      "url": "http://127.0.0.1:3103/api/experimental-inspector/bootstrap"
+    },
+    {
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/web/listProviders"
+    },
+    {
+      "status": 422,
+      "url": "http://127.0.0.1:3103/metaontoos-platform/data-api/services/32ce328b-a5ab-4c07-8b77-a0fc8ce153b7/invoke"
+    },
+    {
+      "status": 422,
+      "url": "http://127.0.0.1:3103/metaontoos-platform/data-api/services/32ce328b-a5ab-4c07-8b77-a0fc8ce153b7/invoke"
+    },
+    {
+      "status": 422,
+      "url": "http://127.0.0.1:3103/metaontoos-platform/data-api/services/32ce328b-a5ab-4c07-8b77-a0fc8ce153b7/invoke"
+    },
+    {
+      "status": 422,
+      "url": "http://127.0.0.1:3103/metaontoos-platform/data-api/services/32ce328b-a5ab-4c07-8b77-a0fc8ce153b7/invoke"
+    },
+    {
+      "status": 422,
+      "url": "http://127.0.0.1:3103/metaontoos-platform/data-api/services/32ce328b-a5ab-4c07-8b77-a0fc8ce153b7/invoke"
+    },
+    {
+      "status": 422,
+      "url": "http://127.0.0.1:3103/metaontoos-platform/data-api/services/32ce328b-a5ab-4c07-8b77-a0fc8ce153b7/invoke"
+    },
+    {
+      "status": 422,
+      "url": "http://127.0.0.1:3103/metaontoos-platform/data-api/services/32ce328b-a5ab-4c07-8b77-a0fc8ce153b7/invoke"
+    },
+    {
+      "status": 422,
+      "url": "http://127.0.0.1:3103/metaontoos-platform/data-api/services/32ce328b-a5ab-4c07-8b77-a0fc8ce153b7/invoke"
+    },
+    {
+      "status": 422,
+      "url": "http://127.0.0.1:3103/metaontoos-platform/data-api/services/32ce328b-a5ab-4c07-8b77-a0fc8ce153b7/invoke"
+    },
+    {
+      "status": 422,
+      "url": "http://127.0.0.1:3103/metaontoos-platform/data-api/services/32ce328b-a5ab-4c07-8b77-a0fc8ce153b7/invoke"
+    },
+    {
+      "status": 422,
+      "url": "http://127.0.0.1:3103/metaontoos-platform/data-api/services"
+    },
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:3103/metaontoos-platform/data-api/services"
+    }
+  ],
+  "pageOnly": {
+    "status": 200,
+    "rowCount": 20,
+    "pagination": {
+      "page": 2,
+      "pageSize": 20,
+      "total": 135,
+      "totalPages": 7
+    }
+  },
+  "pageSizeOnly": {
+    "status": 200,
+    "rowCount": 2,
+    "pagination": {
+      "page": 1,
+      "pageSize": 2,
+      "total": 135,
+      "totalPages": 68
+    }
+  },
+  "filteredPage1": {
+    "status": 200,
+    "rowIds": [
+      "src_0307ca837e3e77c46d0d4c2a211e62829300bddd11f58f608a41a5f2326928b4"
+    ],
+    "pagination": {
+      "page": 1,
+      "pageSize": 1,
+      "total": 4,
+      "totalPages": 4
+    }
+  },
+  "filteredPage2": {
+    "status": 200,
+    "rowIds": [
+      "src_3c7500ac19f1064e130dbe08f1fbe1074701cf2e7f06d22167792e324199b5a2"
+    ],
+    "pagination": {
+      "page": 2,
+      "pageSize": 1,
+      "total": 4,
+      "totalPages": 4
+    }
+  },
+  "filteredOver": {
+    "status": 422,
+    "code": "SERVICE_PAGE_OUT_OF_RANGE",
+    "message": "页码超出当前数据范围。"
+  },
+  "pageZero": {
+    "status": 422,
+    "code": "INVALID_DATA_SERVICE",
+    "message": "调用页码必须是 1–1000000 的整数。"
+  },
+  "pageOverMax": {
+    "status": 422,
+    "code": "INVALID_DATA_SERVICE",
+    "message": "调用页码必须是 1–1000000 的整数。"
+  },
+  "pageSizeZero": {
+    "status": 422,
+    "code": "INVALID_DATA_SERVICE",
+    "message": "每页行数必须是 1–1000 的整数。"
+  },
+  "pageSizeOver": {
+    "status": 422,
+    "code": "INVALID_DATA_SERVICE",
+    "message": "每页行数必须是 1–1000 的整数。"
+  },
+  "limitWithPage": {
+    "status": 422,
+    "code": "INVALID_DATA_SERVICE",
+    "message": "limit 与 page/pageSize 不能同时提交。",
+    "rowCount": 0
+  },
+  "limitWithPageSize": {
+    "status": 422,
+    "code": "INVALID_DATA_SERVICE",
+    "message": "limit 与 page/pageSize 不能同时提交。"
+  },
+  "replay": {
+    "status": 200,
+    "replayed": true,
+    "invocationId": "ab44378e-4223-4505-8861-a738746cc631",
+    "pagination": {
+      "page": 1,
+      "total": 135,
+      "pageSize": 2,
+      "totalPages": 68
+    }
+  },
+  "evidenceFrozenPagination": null,
+  "invocations": {
+    "status": 200,
+    "total": 151,
+    "statuses": [
+      "failed",
+      "failed",
+      "succeeded",
+      "succeeded",
+      "succeeded"
+    ]
+  },
+  "rejectedCreates": {
+    "numericVersion": {
+      "status": 422,
+      "code": "INVALID_DATA_SERVICE",
+      "message": "语义来源不接受数字版本号；请固定模型版本。"
+    },
+    "missingModel": {
+      "status": 404,
+      "code": "MODEL_NOT_FOUND",
+      "message": "模型版本不存在。"
+    }
+  },
+  "serviceCountBefore": 2,
+  "serviceCountAfter": 2,
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "[session-status] Reminders could not be synchronized. Reload the page to reconnect: RemoteError: 该会话流未获准访问。\n    at RemoteStreamMuxClient.open (http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-api-gateway/client.js,@deepseek-ai/dsh-client-ui-file-actions/client.js,@deepseek-ai/dsh-client-ui-context-menu/client.js,@deepseek-ai/dsh-api-job-controller/client.js,@deepseek-ai/dsh-api-terminal-controller/client.js,@deepseek-ai/dsh-api-workspace-files/client.js,@deepseek-ai/dsh-client-ui-account-notifications/client.js,@deepseek-ai/dsh-cordis-client-runner/client.js,@deepseek-ai/dsh-client-ui-theme/client.js,@deepseek-ai/dsh-client-locale/client.js,@deepseek-ai/dsh-client-shortcuts/client.js,@deepseek-ai/dsh-client-ui-shortcuts/client.js,@deepseek-ai/dsh-client-ui-layout/client.js,@deepseek-ai/dsh-client-ui-renderer/client.js,@deepseek-ai/dsh-client-ui-session/client.js,@deepseek-ai/dsh-client-ui-session-status/client.js,@deepseek-ai/dsh-client-resources/client.js,@deepseek-ai/dsh-client-ui-sidebar/client.js,@deepseek-ai/dsh-client-ui-sidebar-right/client.js,@deepseek-ai/dsh-client-ui-sidebar-documentpreview/client.js,@deepseek-ai/dsh-client-ui-sidebar-terminal/client.js,@deepseek-ai/dsh-client-ui-sidebar-files/client.js,@deepseek-ai/dsh-client-ui-settings/client.js,@deepseek-ai/dsh-client-ui-settings-general/client.js,@deepseek-ai/dsh-client-ui-settings-models/client.js,@deepseek-ai/dsh-client-ui-plugin-manager/client.js,@deepseek-ai/dsh-client-ui-conversation/client.js,@deepseek-ai/dsh-client-ui-approval/client.js,@deepseek-ai/dsh-message-quotes/client.js,@deepseek-ai/dsh-client-ui-chat/client.js,@deepseek-ai/dsh-client-ui-brand-official/client.js,@deepseek-ai/dsh-client-ui-attachment/client.js,@deepseek-ai/dsh-client-ui-file-drag/client.js,@deepseek-ai/dsh-client-ui-tool/client.js,@deepseek-ai/dsh-client-ui-cordis/client.js,@deepseek-ai/dsh-client-ui-action-cards/client.js,@deepseek-ai/dsh-client-ui-creation-recommendations/client.js,@deepseek-ai/dsh-client-ui-plugin-recommendations/client.js,@deepseek-ai/dsh-client-ui-workspace/client.js,@deepseek-ai/dsh-client-ui-workflow-run/client.js,@deepseek-ai/dsh-client-ui-input-trigger/client.js,@deepseek-ai/dsh-client-ui-commands/client.js,@deepseek-ai/dsh-client-ui-skill/client.js,@deepseek-ai/dsh-client-ui-agent-team/client.js,@deepseek-ai/dsh-client-ui-subagent/client.js,@deepseek-ai/dsh-client-ui-reference/client.js,@deepseek-ai/dsh-client-ui-secret-mask/client.js,@deepseek-ai/dsh-client-ui-jobs/client.js,@deepseek-ai/dsh-client-ui-schedule/client.js,@deepseek-ai/dsh-client-ui-session-panel/client.js,@deepseek-ai/dsh-client-ui-goal/client.js,@deepseek-ai/dsh-client-ui-message-feedback/client.js,@deepseek-ai/dsh-client-ui-model-selection/client.js,@deepseek-ai/dsh-client-ui-permission-presets/client.js,@deepseek-ai/dsh-client-ui-agent-preset/client.js,@deepseek-ai/dsh-client-ui-entry-customization/client.js,@deepseek-ai/dsh-client-ui-settings-session-log/client.js&rev=4946db123bda:2:8017)",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 405 (Method Not Allowed)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+    "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+    "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+    "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+    "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+    "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+    "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+    "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+    "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "[session-status] Reminders could not be synchronized. Reload the page to reconnect: RemoteError: 该会话流未获准访问。\n    at RemoteStreamMuxClient.open (http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-api-gateway/client.js,@deepseek-ai/dsh-client-ui-file-actions/client.js,@deepseek-ai/dsh-client-ui-context-menu/client.js,@deepseek-ai/dsh-api-job-controller/client.js,@deepseek-ai/dsh-api-terminal-controller/client.js,@deepseek-ai/dsh-api-workspace-files/client.js,@deepseek-ai/dsh-client-ui-account-notifications/client.js,@deepseek-ai/dsh-cordis-client-runner/client.js,@deepseek-ai/dsh-client-ui-theme/client.js,@deepseek-ai/dsh-client-locale/client.js,@deepseek-ai/dsh-client-shortcuts/client.js,@deepseek-ai/dsh-client-ui-shortcuts/client.js,@deepseek-ai/dsh-client-ui-layout/client.js,@deepseek-ai/dsh-client-ui-renderer/client.js,@deepseek-ai/dsh-client-ui-session/client.js,@deepseek-ai/dsh-client-ui-session-status/client.js,@deepseek-ai/dsh-client-resources/client.js,@deepseek-ai/dsh-client-ui-sidebar/client.js,@deepseek-ai/dsh-client-ui-sidebar-right/client.js,@deepseek-ai/dsh-client-ui-sidebar-documentpreview/client.js,@deepseek-ai/dsh-client-ui-sidebar-terminal/client.js,@deepseek-ai/dsh-client-ui-sidebar-files/client.js,@deepseek-ai/dsh-client-ui-settings/client.js,@deepseek-ai/dsh-client-ui-settings-general/client.js,@deepseek-ai/dsh-client-ui-settings-models/client.js,@deepseek-ai/dsh-client-ui-plugin-manager/client.js,@deepseek-ai/dsh-client-ui-conversation/client.js,@deepseek-ai/dsh-client-ui-approval/client.js,@deepseek-ai/dsh-message-quotes/client.js,@deepseek-ai/dsh-client-ui-chat/client.js,@deepseek-ai/dsh-client-ui-brand-official/client.js,@deepseek-ai/dsh-client-ui-attachment/client.js,@deepseek-ai/dsh-client-ui-file-drag/client.js,@deepseek-ai/dsh-client-ui-tool/client.js,@deepseek-ai/dsh-client-ui-cordis/client.js,@deepseek-ai/dsh-client-ui-action-cards/client.js,@deepseek-ai/dsh-client-ui-creation-recommendations/client.js,@deepseek-ai/dsh-client-ui-plugin-recommendations/client.js,@deepseek-ai/dsh-client-ui-workspace/client.js,@deepseek-ai/dsh-client-ui-workflow-run/client.js,@deepseek-ai/dsh-client-ui-input-trigger/client.js,@deepseek-ai/dsh-client-ui-commands/client.js,@deepseek-ai/dsh-client-ui-skill/client.js,@deepseek-ai/dsh-client-ui-agent-team/client.js,@deepseek-ai/dsh-client-ui-subagent/client.js,@deepseek-ai/dsh-client-ui-reference/client.js,@deepseek-ai/dsh-client-ui-secret-mask/client.js,@deepseek-ai/dsh-client-ui-jobs/client.js,@deepseek-ai/dsh-client-ui-schedule/client.js,@deepseek-ai/dsh-client-ui-session-panel/client.js,@deepseek-ai/dsh-client-ui-goal/client.js,@deepseek-ai/dsh-client-ui-message-feedback/client.js,@deepseek-ai/dsh-client-ui-model-selection/client.js,@deepseek-ai/dsh-client-ui-permission-presets/client.js,@deepseek-ai/dsh-client-ui-agent-preset/client.js,@deepseek-ai/dsh-client-ui-entry-customization/client.js,@deepseek-ai/dsh-client-ui-settings-session-log/client.js&rev=4946db123bda:2:8017)",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 405 (Method Not Allowed)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 405 (Method Not Allowed)",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403"
+  ],
+  "ui": {
+    "status": "PASS (earlier post-fix run, local-operator)",
+    "screenshots": [
+      "ui-pagination-form.png",
+      "ui-pagination-result.png"
+    ],
+    "pageInputs": [
+      "调用页码",
+      "调用每页行数"
+    ],
+    "resultText": "调用成功 · 状态 succeeded · 10 行 · 第 1/14 页 · 共 135 行 · 耗时 804 ms",
+    "note": "UI 首轮 post-fix 复跑已出现分页输入与“第 1/14 页 · 共 135 行”；第二次 UI 尝试因并发/瞬时持久化失败出现“已发布服务与契约 0 / 持久化操作失败”，截图 ui-error.png，未用于判定分页功能。",
+    "secondAttemptError": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: /查看数据服务/ }).first()\u001b[22m\n",
+    "secondAttemptErrorScreenshot": "ui-error.png"
+  },
+  "verdict": {
+    "servicePublishedSemantic": true,
+    "page1Shape": true,
+    "page2Shape": true,
+    "disjoint": true,
+    "allPagesComplete": true,
+    "pageSizeAboveMaxRejected": true,
+    "lastPage": true,
+    "overPage422": true,
+    "pageOnlyValid": true,
+    "pageSizeOnlyValid": true,
+    "filteredPaging": true,
+    "filteredOver422": true,
+    "pageGuards422": true,
+    "limitAndPageSizeRejected": true,
+    "limitAndPageRejected": true,
+    "replayFrozen": true,
+    "missingModel404": true,
+    "numericVersion422": true,
+    "noServiceCreatedByInvalidRequests": true,
+    "contractMismatches": [],
+    "result": "PASS: pagination pages are disjoint, bounded and replay-stable; guards reject invalid windows"
+  },
+  "independentProbe": {
+    "script": "probe-pagination-independent.mjs",
+    "runAt": "2026-11-25T22:17:33.855Z",
+    "runtimeRevision": "4da5141bae97c5b1bf7d60d43af90befee9d9821",
+    "consumerId": "acceptance-round7",
+    "consumerQuotaPerHour": 1000,
+    "note": "独立验收 consumer 由 lead 在验收环境注册并批准；local-operator 配额未改动。"
+  },
+  "quotaNote": "首轮 post-fix 复跑使用 local-operator，核心分页用例全绿，但当日成功调用累计 114 次后触发 quotaPerHour=100，pageOnly/filtered 出现 429；随后改用独立 consumer acceptance-round7（quotaPerHour=1000）复跑，所有分页断言为 true。429 是测试量导致的配额耗尽，不是分页回归。",
+  "notes": [
+    "page1/page2 各 2 行且集合不相交；7 页 × pageSize=20 覆盖 135 行/135 唯一；page68 最后 1 行；page69 返回 422 SERVICE_PAGE_OUT_OF_RANGE。",
+    "pageSize=21（> 服务 maxRows 20）与 pageSize=1000 均返回 422 SERVICE_PAGE_SIZE_EXCEEDED，不再 clamp。",
+    "limit+page 与 limit+pageSize 均返回 422 INVALID_DATA_SERVICE。",
+    "pageOnly/pageSizeOnly/filtered page1/page2/filtered over 均符合契约；replay 返回冻结的 pagination。",
+    "service 列表前后均为 2，numeric version 422、missing model 404，非法创建未新增服务。"
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "startedAt": "2026-11-26T01:58:11.252Z",
+  "serviceId": "32ce328b-a5ab-4c07-8b77-a0fc8ce153b7",
+  "hiddenField": "property-poc-material-name",
+  "checks": {
+    "unapproved": {
+      "status": 403,
+      "code": "CONSUMER_NOT_APPROVED"
+    },
+    "masked": true,
+    "beforeMasked": true,
+    "codeVisible": true,
+    "rowsPresent": true,
+    "filterOracle": {
+      "status": 422,
+      "code": "SERVICE_UNKNOWN_COLUMN"
+    }
+  },
+  "setup": {
+    "resources": [
+      "shared",
+      "ontology",
+      "ai",
+      "data",
+      "application",
+      "knowledge"
+    ],
+    "roleId": "c8-role-wwl0z8",
+    "memberId": "c8-member-wwl0z8",
+    "accountStatus": 200,
+    "register": 200,
+    "approve": 200
+  },
+  "cleanup": {
+    "revoke": 200,
+    "memberDisabled": true,
+    "roleDisabled": true
+  },
+  "verdict": true,
+  "invocation": {
+    "status": 200,
+    "columns": [
+      "objectId",
+      "revision",
+      "property-poc-material-code",
+      "property-poc-material-type",
+      "property-poc-material-base-unit",
+      "property-poc-material-mfg-lead-time",
+      "property-poc-material-pur-lead-time"
+    ],
+    "rows": [
+      {
+        "row": 1,
+        "values": [
+          "src_0307ca837e3e77c46d0d4c2a211e62829300bddd11f58f608a41a5f2326928b4",
+          "1",
+          "2000023585",
+          "半成品",
+          "PC",
+          "60",
+          "0"
+        ]
+      },
+      {
+        "row": 2,
+        "values": [
+          "src_03bbe69b8ed5e2a24c2b29c6c4b6a40a2e8ba79c9c66d6c652944d62a6a553f6",
+          "1",
+          "2010017390",
+          "半成品",
+          "PC",
+          "240",
+          "120"
+        ]
+      }
+    ]
+  },
+  "finishedAt": "2026-11-26T01:58:44.408Z"
+}

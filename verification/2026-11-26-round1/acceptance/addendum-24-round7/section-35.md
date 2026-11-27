@@ -1,0 +1,16 @@
+## §35 Addendum 2026-11-27T09:20+08:00 — Round7 D1/D2/D3/F5 升 PASS；F4/D4 保持 PARTIAL
+
+- **触发**：lead m04177 Round7 独立复验；只读并只写 `verification/2026-11-26-round1/acceptance/**`，未改产品代码、未提交、未重启、未迁移。
+- **环境**：`currentRevision=49bd1554ef63e63399e47070f4aca8625c9b13b4`（证据文档 HEAD），`runningRevision=f405c4af4ea741d43ed4576c27e7c205306843cb`（产品代码），3103/3104 healthy；迁移 0045/0046 已应用；工作树在我写入前干净。
+- **独立探针**：`round7-verify.mjs` → `round7-verify.json`，verdict true；只读 GET/复用已有 requestId 的 invoke，fresh 旧服务调用仅验证 410，不新增业务事实。
+- **D1 PASS**：应用 `acb6ec56…` draft→published rev1，`modelVersion=snapshot-5`、`objectVersion=1.1`，form/task 1/1，publishedDefinition 指纹 `602c01a8…`；应用发布路径 `backend/src/application/repository.ts` 在 `appPublish` 中通过 `resolveProvider`/`openBoundObjectReader` 对已发布快照校验对象/版本，失败返回 `APPLICATION_APP_MODEL_STALE` 等错误。UI 证据 `d1-authoring-ui.json`、`d1-authoring-publish.json` 与截图。
+- **D2 PASS**：proposal `0b7b1b4b-…` create/confirm/execute/compensate 均 200；execute succeeded，3 条写入；compensate 200，最终 status `compensated`，3 条回退，executionId `05713527-…`、补偿 executionId `33cca4cc-…`，errorCode null；非“假成功”。边界：补偿为成功后显式发起，未构造失败触发补偿（P3，不否定主路径）。
+- **D3 PASS**：无来源写入 422 `KNOWLEDGE_SOURCE_REQUIRED`；资产来源 `9cf9aed8…` 写入 200，文档 `6f41d4dc…` 的 `sourceKind=asset`、`sourceId=9cf9aed8…`、`sourceDigest=0706b647…`；不存在来源 422 `INVALID_KNOWLEDGE_SOURCE`；独立读回文档列表含该资产来源文档。
+- **F5 PASS**：旧服务 `6663ce52…`（23.1/material）基线 2 行；新服务 `68fdbe31…`（snapshot-5/object-poc-finished-product）15 行；影响分析列出 data-service 消费者（5 个）且旧服务在列；同一 consumer 新旧并存均可调用；显式退役后旧服务 fresh invoke **410 `SERVICE_RETIRED`**（不是空结果/404），新服务仍 200/15；恢复服务 `f20b2cd6…` 200/20 提供可控恢复路径。独立复核 `f5-retired-runtime.json` 与 `round7-verify.json`。
+- **发布态设备明细**：语义对象 `object-excel-demo-device-1015`（snapshot-5 rev6）返回 3 条 DEMO-E001/E002/E003，source 含 asset/dataset/row/mappingRunId/batchId/inputDigest；DSH 新会话回答 3 条实例及来源（`ai-published-device-list.json`、`ai-device-list-published.png`）。边界：`object_query` 的 published 绑定仍 422 `BOUND_SOURCE_UNAVAILABLE`，AI 走 `object_instances` samples/source 且 ratedPower 单位由文本推断 kW；记 ACC-047 P2，不影响设备明细真实性。
+- **F4 PARTIAL**：应用与 AI 员工均已绑定本体版本（app snapshot-5；员工 18fa=23.1、97e7=snapshot-5），但本轮证据是“两个固定绑定”，没有受控本体版本切换/回退后同一消费方行为对比；按 F4 原文不能判 PASS。保留 ACC-028，新增 ACC-046（缺切换/回退演练）。
+- **D4 PARTIAL**：本地隔离 provider 的 429/503/timeout/未批准 origin/密钥不回显证据保持 PASS；`backend/src/ai/model-network.ts` 提供应用层 origin allowlist，但不等于生产安全组/防火墙/代理，也未连接真实外部 provider；不因“出站经网络策略”写法放宽为 PASS，保留 ACC-008/ACC-032。
+- **全量回归**：专用库全量 backend `583 tests / 574 pass / 0 fail / 9 skip / exit 0 / 205.8s`，日志 `backend-full-round7.log`；临时库已 drop、配置恢复 `/postgres`，不改变固定实例。G2/G3 已有 PASS，不重复计数。
+- **统计**：**51 PASS / 2 PARTIAL / 0 BLOCKED / 0 FAIL**（D1/D2/D3/F5 由 PARTIAL→PASS，+4；D4/F4 保持 PARTIAL）。无 blocking finding；总体验收仍 **不通过**，因为 F4/D4 未达到“所有 P0/P1 通过”。
+- **PR #76**：不能改为“通过”；可把统计更新为 51 PASS / 2 PARTIAL，并在合并说明中保留 D4 生产出网/真实 provider 与 F4 受控版本切换两项残余；不建议按“有条件通过”处理。
+- **证据**：`round7-verify.mjs` / `round7-verify.json`、`round7-inspect.cjs`、`d1-authoring-ui.json`、`d1-authoring-publish.json`、`d1d2-app-flow.json`、`d3-knowledge-source.json`、`f4-ontology-binding.json`、`f5-transition/result.json`、`f5-retired-runtime.json`、`ai-published-device-list.json`、`ai-device-list-published.png`、`backend-full-round7.log`。

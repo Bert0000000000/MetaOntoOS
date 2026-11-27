@@ -2,6 +2,8 @@ import {createHash} from 'node:crypto';
 import {KernelError, type ModelDefinition,type ObjectInput,type ObjectRecord,type PublishObjectReleasePayload,type RelationInput,type RelationRecord} from './contracts.ts';
 
 export function fail(code:string):never {throw new KernelError(code,'Semantic request rejected');}
+/** Stable identity of one materialization batch: mapping run + plan + frozen input. */
+export function sourceBatchId(input:{mappingRunId:string;planDigest:string;inputDigest:string}){return canonicalDigest({mappingRunId:input.mappingRunId,planDigest:input.planDigest,inputDigest:input.inputDigest}).slice(0,32);}
 export function identifier(value:unknown):asserts value is string {
   if(typeof value!=='string'||!value.trim()||value.length>200)fail('INVALID_IDENTIFIER');
 }

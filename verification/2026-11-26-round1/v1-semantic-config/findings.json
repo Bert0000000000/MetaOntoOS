@@ -1,0 +1,62 @@
+[
+  {
+    "id": "F-001",
+    "title": "草稿工作台无返回对象目录路径：Escape 后进入全屏草稿箱，关闭后仍困在编辑器，浏览器后退退出工作台到登录页",
+    "severity": "P2",
+    "center": "本体中心",
+    "feature": "A6 草稿工作台（新建本体→创建对象→Escape）",
+    "expected": "对象创建过程中按 Escape 应回到对象目录或提供明确的「返回本体列表/关闭工作台」入口；关闭草稿箱后应回到可导航的对象目录，不丢失未保存草稿。",
+    "actual": "按 Escape 打开全屏 `object-draft-inbox`（待完成 1，未命名本体对象，保存时间 01:03:27/01:16:58）并盖住编辑器；点击「关闭草稿箱」后仍停留在草稿箱/编辑器；面包屑「本体中心 / 对象目录」为纯 span 不可点击；侧栏仅切换对象目录/本体图谱/语义与口径/动作与编排/数据源绑定/版本与发布，无「返回本体列表」；浏览器后退落到 `/login` 营销页（「登录平台 / 正在准备登录...」），不是本体列表，未保存上下文丢失。",
+    "repro": [
+      "登录 http://127.0.0.1:3103/workbench",
+      "点击侧栏 button[aria-label=本体中心] 进入「本体列表」（v23.1，34 对象）",
+      "点击「新建本体」进入本体工作台（版本 1·草稿·未保存）",
+      "点击「创建对象」→ 出现 [data-testid=object-creation]",
+      "按 Escape → 出现全屏 [data-testid=object-draft-inbox]，background 编辑器不可达",
+      "点击「关闭草稿箱」→ 仍停留在草稿箱/编辑器，无返回本体列表控件",
+      "浏览器后退 → 退出工作台到 /login 营销页"
+    ],
+    "evidence": [
+      "verification/2026-11-26-round1/v1-semantic-config/shots/debug-after-new.png",
+      "verification/2026-11-26-round1/v1-semantic-config/shots/debug-after-escape.png",
+      "verification/2026-11-26-round1/v1-semantic-config/shots/a6-after-close-inbox.png",
+      "verification/2026-11-26-round1/v1-semantic-config/shots/a6-after-browser-back.png",
+      "frontend/packages/workbench/src/features/ontology/kernel/workbench/OntologyWorkbenchEditor.tsx:265-270",
+      "frontend/packages/workbench/src/features/ontology/kernel/workbench/ObjectCreation.tsx:33",
+      "frontend/packages/workbench/src/features/ontology/kernel/workbench/ObjectDraftInbox.tsx:20"
+    ],
+    "suspected_files": [
+      "frontend/packages/workbench/src/features/ontology/kernel/workbench/OntologyWorkbenchEditor.tsx",
+      "frontend/packages/workbench/src/features/ontology/kernel/workbench/ObjectDraftInbox.tsx"
+    ],
+    "confidence": "high",
+    "regression": "未验证（只读审核，未运行前端回归；修复后应覆盖 Escape→关闭草稿箱→返回列表的 E2E）",
+    "proposed_lint_rule": "工作台全屏编辑器必须暴露一个可聚焦的「返回上一级/关闭工作台」控件，且 Esc/关闭后落点不得停留在不可导航的覆盖层；用 Playwright 断言 main[aria-label=本体对象列表] 或对象目录可见。"
+  },
+  {
+    "id": "F-002",
+    "title": "认证依赖短暂不可用时登录页只显示「正在准备登录...」，无错误提示与重试入口",
+    "severity": "P3",
+    "center": "平台入口 / 共享配置（身份）",
+    "feature": "A8 鉴权 / 登录入口可用性",
+    "expected": "账号/会话接口不可用时，登录页应给出结构化错误与重试入口，或降级为可用的登录表单。",
+    "actual": "2026-11-26 01:27 前后：`GET /metaontoos-platform/auth/dev-login` 返回 404 `{\"message\":\"账号接口不存在。\"}`；`/api/session/list`、`/metaontoos-platform/auth/session` 出现 503；`/login` 在 2.5s+ 内无任何 input，仅显示「登录平台 / 正在准备登录...」，无错误文案/重试按钮。01:33 同一接口恢复 303 到 /workbench，登录页随后可渲染。",
+    "repro": [
+      "在 01:20–01:30 窗口访问 http://127.0.0.1:3103/login",
+      "观察页面无邮箱/密码输入，仅「正在准备登录...」",
+      "访问 /metaontoos-platform/auth/dev-login → 404 账号接口不存在",
+      "同时段 /api/data/semantic/catalog 等出现 503",
+      "01:33 重试 dev-login → 303 /workbench"
+    ],
+    "evidence": [
+      "verification/2026-11-26-round1/v1-semantic-config/login-debug.txt",
+      "verification/2026-11-26-round1/v1-semantic-config/auth-check.txt",
+      "verification/2026-11-26-round1/v1-semantic-config/probe2-result.json",
+      "verification/2026-11-26-round1/v1-semantic-config/shots/a6-after-browser-back.png"
+    ],
+    "suspected_files": [],
+    "confidence": "medium",
+    "regression": "未能稳定复现（同一实例 5 次全新 dev-login 均 200；catalog 首调 500 后 5 次 200），疑似实例依赖抖动/并发环境，不排除环境诱因",
+    "proposed_lint_rule": "登录页在 auth config 拉取失败/超时后必须在 N 秒内展示可操作错误与重试按钮，禁止无限「准备登录中」；E2E 用 route.abort 模拟 /api/auth/config 失败断言错误态可见。"
+  }
+]

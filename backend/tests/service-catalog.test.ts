@@ -4,7 +4,7 @@ import type {DataColumnarColumn,DataServiceDefinition} from '../../frontend/pack
 import {
   SERVICE_QUOTA_WINDOW_MINUTES,dataServiceConsumerRegisterInput,dataServiceCreateInput,dataServiceDefinitionDigest,
   dataServiceInvocationKey,dataServiceInvocationQuery,dataServiceInvokeInput,dataServiceRevision,dataServiceUpdateInput,
-  filterServiceRows,parseDataServiceDefinition,quotaAvailable,quotaWindowStart,resolveServiceFilters,selectServiceColumns,
+  filterServiceRows,parseDataServiceDefinition,quotaAvailable,quotaWindowStart,resolveServiceFilters,selectServiceColumns,selectVisibleServiceColumns,serviceContractColumns,
 } from '../src/data/service.ts';
 
 const assetId='a'.repeat(64)+'.t.b3JkZXJz';
@@ -27,6 +27,12 @@ test('service definitions reject unknown keys, bad sources, duplicates and unbou
     parseDataServiceDefinition({...base,source:{kind:'metric',id:metricId,version:2}}).source,
     {kind:'metric',id:metricId,version:2},
   );
+  assert.deepEqual(parseDataServiceDefinition({...base,source:{kind:'semantic',id:'local-ontology',modelVersion:'23.1',typeId:'partner'},columns:['objectId','name']}).source,{kind:'semantic',id:'local-ontology',modelVersion:'23.1',typeId:'partner'});
+  assert.throws(()=>parseDataServiceDefinition({...base,source:{kind:'semantic',id:'local-ontology',modelVersion:'23.1',typeId:'partner',version:1}}),{status:422,code:'INVALID_DATA_SERVICE'});
+  assert.throws(()=>parseDataServiceDefinition({...base,source:{kind:'semantic',id:'local-ontology',modelVersion:'23.1',typeId:'partner',version:null}}),{status:422,code:'INVALID_DATA_SERVICE'});
+  assert.throws(()=>parseDataServiceDefinition({...base,source:{kind:'asset',id:assetId,typeId:'partner'}}),{status:422,code:'INVALID_DATA_SERVICE'});
+  assert.throws(()=>parseDataServiceDefinition({...base,source:{kind:'semantic',id:'local-ontology',typeId:'partner'}}),{status:422,code:'INVALID_DATA_SERVICE'});
+  assert.deepEqual(parseDataServiceDefinition({...base,source:{kind:'semantic',id:'local-ontology',modelVersion:'23.1',typeId:'partner'},columns:['name']}).columns,['name']);
   assert.equal(parseDataServiceDefinition({...base,filters:undefined}).filters?.length??0,0);
 });
 
@@ -73,7 +79,36 @@ test('selected columns keep contract order and enforce the row cap',()=>{
   assert.deepEqual(selected.columns,[{id:'column-2',name:'金额',type:'number'}]);
   assert.deepEqual(selected.rows,[{row:1,values:['5']},{row:2,values:['20']}]);
   assert.equal(selected.rowCount,2);
+  const second=selectServiceColumns(columns,[['A','5'],['B','20'],['C','30']],['column-2'],2,2);
+  assert.deepEqual(second.rows,[{row:3,values:['30']}]);
+  assert.equal(second.total,3);
+  assert.equal(second.rowCount,1);
   assert.throws(()=>selectServiceColumns(columns,[],['column-9'],10),{status:422,code:'SERVICE_UNKNOWN_COLUMN'});
+});
+
+test('field masks remove selected columns before projection without inventing an unknown-column error',()=>{
+  const visible=selectVisibleServiceColumns([columns[0]!],['column-1','column-2']);
+  assert.deepEqual(visible,['column-1']);
+  const page=selectServiceColumns([columns[0]!],[['A']],visible,10);
+  assert.deepEqual(page.columns,[{id:'column-1',name:'客户',type:'string'}]);
+  assert.deepEqual(page.rows,[{row:1,values:['A']}]);
+  assert.deepEqual(selectVisibleServiceColumns([],['column-1']),[]);
+});
+
+test('only visible output columns can be used as filters',()=>{
+  const source=[...columns,{id:'column-3',name:'备注',type:'string' as const} as DataColumnarColumn];
+  const contract=serviceContractColumns(source,['column-1'],[]);
+  assert.deepEqual(contract.map(column=>column.id),['column-1']);
+  assert.throws(()=>resolveServiceFilters([{columnId:'column-3',op:'eq',value:'x'}],contract),{status:422,code:'SERVICE_UNKNOWN_COLUMN'});
+  assert.deepEqual(serviceContractColumns(source,['column-1','column-3'],['column-3']).map(column=>column.id),['column-1']);
+});
+
+test('invocation pagination is bounded and cannot mix limit with page or pageSize',()=>{
+  assert.deepEqual(dataServiceInvokeInput({requestId:'page-1',page:2,pageSize:10}),{requestId:'page-1',page:2,pageSize:10});
+  assert.throws(()=>dataServiceInvokeInput({requestId:'page-1',page:0,pageSize:10}),{status:422,code:'INVALID_DATA_SERVICE'});
+  assert.throws(()=>dataServiceInvokeInput({requestId:'page-1',page:1,pageSize:1001}),{status:422,code:'INVALID_DATA_SERVICE'});
+  assert.throws(()=>dataServiceInvokeInput({requestId:'page-1',limit:10,pageSize:10}),{status:422,code:'INVALID_DATA_SERVICE'});
+  assert.throws(()=>dataServiceInvokeInput({requestId:'page-1',limit:10,page:2}),{status:422,code:'INVALID_DATA_SERVICE'});
 });
 
 test('quota semantics: zero is unlimited, positive values are an inclusive cap',()=>{
