@@ -6,7 +6,7 @@ import { resolveSemanticDefinition } from '../../../frontend/packages/workbench/
 import { canonical } from '../shared/identity.ts';
 export type { OntologyModel, OntologyObject, ObjectCreationDraft };
 export class DomainError extends Error {
-  constructor(message: string, public readonly status = 422, public readonly code = 'VALIDATION') { super(message); }
+  constructor(message: string, public readonly status = 422, public readonly code = 'VALIDATION', public readonly retryAfter?: number) { super(message); }
 }
 export function conflict(message = '修订冲突，请重新读取后核对。'): never { throw new DomainError(message,409,'REVISION_CONFLICT'); }
 export function emptyModel(): OntologyModel {

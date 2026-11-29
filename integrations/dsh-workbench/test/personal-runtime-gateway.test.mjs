@@ -36,7 +36,7 @@ async function boundaryFixture(t,options={}){
  const pool={ensure:async owner=>{await poolHook?.(owner);return {origin:'http://127.0.0.1:'+native.address().port,authority:'127.0.0.1:'+native.address().port,cookie:'synthetic_native='+owner.accountId};},stop:async owner=>stops.push(owner),close:async()=>{}};
  const gateway=await mod.createPersonalGateway({config,origin,workspaceId:'workspace',websiteRoot:website,pool,broker,recheckMs:0,inferenceToken:'synthetic-inference-service',update:options.update});server.on('request',(req,res)=>{if(/\/metaontoos-platform\/(ontology|shared|ai|data)-api\//.test(req.url))req.on('newListener',event=>{if(event==='data')queueMicrotask(()=>reading?.());});return gateway.handler(req,res);});server.on('upgrade',gateway.upgrade);
  t.after(async()=>{await gateway.close();await broker.close();for(const server of servers)server.closeAllConnections();await Promise.all(servers.map(server=>new Promise(r=>server.close(r))));await rm(website,{recursive:true,force:true});});
- const raw=(path,{method='GET',match='a',cookie='a',...extra}={})=>new Promise((resolve,reject)=>{const req=request(origin,{path,method,headers:{Host:new URL(origin).host,Origin:origin,Cookie:'metaontoos_session='+cookie,...(match?{'X-MetaOntoOS-Account-Match':match}:{}),...extra}},res=>{let body='';res.on('data',part=>body+=part);res.on('end',()=>resolve({status:res.statusCode,body}));});req.on('error',reject);req.end();});
+ const raw=(path,{method='GET',match='a',cookie='a',body:payload,...extra}={})=>new Promise((resolve,reject)=>{const req=request(origin,{path,method,headers:{Host:new URL(origin).host,Origin:origin,Cookie:'metaontoos_session='+cookie,...(match?{'X-MetaOntoOS-Account-Match':match}:{}),...extra}},res=>{let body='';res.on('data',part=>body+=part);res.on('end',()=>resolve({status:res.statusCode,body,location:res.headers.location,cookies:res.headers['set-cookie']??[]}));});req.on('error',reject);req.end(payload);});
  return {origin,hits,raw,gateway,broker,valid,stops,dshFeatureWrites,dshFlags:()=>dshFlags,setRole:value=>{role=value;},onPool:fn=>{poolHook=fn;},onNative:fn=>{nativeHook=fn;},attackerOrigin:'http://127.0.0.1:'+attacker.address().port,onReading:fn=>{reading=fn;},businessStatus:status=>{businessStatus=status;}};
 }
 test('legacy AI settings link redirects to the workbench without a replacement settings launcher',async t=>{
@@ -88,7 +88,7 @@ test('public homepage and login stay public for signed-in accounts while the wor
  assert.equal(starts,0);assert.equal(f.hits.business.length,0);assert.equal(f.hits.native.length,0);
  for(const method of ['GET','HEAD'])for(const path of ['/workbench','/workbench/?returnTo=https://outside.example']){
   const response=await fetch(f.origin+path,{method,headers:{Accept:'text/html',Cookie:'metaontoos_session=expired'},redirect:'manual'});
-  assert.equal(response.status,303);assert.equal(response.headers.get('location'),'/login');
+  assert.equal(response.status,303);assert.equal(response.headers.get('location'),'/login?reason=session-expired');
  }
  for(const accept of ['*/*','application/json','text/html;q=0,*/*','text/html-evil'])assert.equal((await fetch(f.origin+'/workbench',{headers:{Accept:accept},redirect:'manual'})).status,401);
  const entered=await fetch(f.origin+'/metaontoos-platform/auth/enter',{method:'POST',headers:{Cookie:'metaontoos_session=a',Origin:f.origin,'Content-Type':'application/x-www-form-urlencoded'},body:'',redirect:'manual'});
@@ -335,7 +335,7 @@ for(const path of ['ontology-api/recognition/tasks','shared-api/commands','ai-ap
 test('all native HTTP traffic uses verified account instance and stale pages cannot write to the replacement account',async t=>{
  const website=await mkdtemp(join(tmpdir(),'personal-gateway-'));await writeFile(join(website,'index.html'),'<h1>Public</h1>');t.after(()=>rm(website,{recursive:true,force:true}));
  const seen=[];const natives=[];
- for(const id of ['a','b']){const server=createServer(async(req,res)=>{let raw='';for await(const part of req)raw+=part;seen.push({id,url:req.url,cookie:req.headers.cookie,auth:req.headers.authorization});res.setHeader('Set-Cookie','dsh-auth-private=must-stay-private');if(req.url==='/'){res.setHeader('Content-Type','text/html');return res.end('<html><head></head><body>native '+id+'</body></html>');}res.setHeader('Content-Type','application/json');res.end(JSON.stringify({type:'server-response',rpcId:'rpc',result:{ok:true,value:id}}));});await new Promise(r=>server.listen(0,'127.0.0.1',r));natives.push(server);t.after(()=>new Promise(r=>server.close(r)));}
+ for(const id of ['a','b']){const server=createServer(async(req,res)=>{let raw='';for await(const part of req)raw+=part;seen.push({id,url:req.url,cookie:req.headers.cookie,auth:req.headers.authorization});res.setHeader('Set-Cookie','dsh-auth-private=must-stay-private');if(new URL(req.url,'http://native').pathname==='/'){res.setHeader('Content-Type','text/html');return res.end('<html><head></head><body>native '+id+'</body></html>');}res.setHeader('Content-Type','application/json');res.end(JSON.stringify({type:'server-response',rpcId:'rpc',result:{ok:true,value:id}}));});await new Promise(r=>server.listen(0,'127.0.0.1',r));natives.push(server);t.after(()=>new Promise(r=>server.close(r)));}
  const server=createServer();await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));const origin='http://127.0.0.1:'+server.address().port;
  const verify=async cookie=>{if(!/^metaontoos_session=[ab]$/.test(cookie??''))throw Object.assign(new Error('denied'),{status:401});const id=cookie.endsWith('=a')?'a':'b';return {user:{id,principalId:id,email:id+'@example.test',label:id},expiresAt:new Date(Date.now()+60000).toISOString()};};
  const config={origin:'http://127.0.0.1:9',token:'private',authMode:'account'};const broker=createRuntimeBroker({config,origin,workspaceId:'workspace',verify});
@@ -346,7 +346,7 @@ test('all native HTTP traffic uses verified account instance and stale pages can
  const call=(cookie,match,method='session/list',extra={})=>fetch(origin+'/api/'+method,{method:'POST',headers:{Cookie:cookie,Origin:origin,'Content-Type':'application/json',...(match?{'X-MetaOntoOS-Account-Match':match}:{}),...extra},body:JSON.stringify({type:'client-request',rpcId:'rpc',method,payload:{args:{}}})});
  assert.equal((await fetch(origin+'/website/')).status,200);
  const homepage=await fetch(origin+'/',{headers:{Cookie:'metaontoos_session=a'}});assert.equal(homepage.status,200);assert.match(await homepage.text(),/Public/);
- const anonymous=await fetch(origin+'/workbench',{redirect:'manual',headers:{Accept:'text/html'}});assert.equal(anonymous.status,303);assert.equal(anonymous.headers.get('location'),'/login');
+ const anonymous=await fetch(origin+'/workbench',{redirect:'manual',headers:{Accept:'text/html'}});assert.equal(anonymous.status,303);assert.equal(anonymous.headers.get('location'),'/login?reason=session-expired');
  const page=await fetch(origin+'/workbench',{headers:{Cookie:'metaontoos_session=a'}});const html=await page.text();assert.match(html,/native a/);assert.match(html,/X-MetaOntoOS-Account-Match/);assert.equal(page.headers.get('set-cookie'),null);assert.equal(html.includes('must-stay-private'),false);
  assert.equal((await (await call('metaontoos_session=a','a')).json()).result.value,'a');
  assert.equal((await (await call('metaontoos_session=b','b')).json()).result.value,'b');
@@ -424,4 +424,76 @@ test('stream forwarding reuses the local grant between periodic backend checks',
  const closed=new Promise(r=>ws.once('close',r));
  for(const socket of nativeWss.clients)socket.send(JSON.stringify({type:'item',streamId:'local-0',value:{private:'must-not-deliver'}}));
  assert.ok([1006,1008].includes(await closed),'local capability rotation must still retire an old channel immediately');
+});
+
+test('a deep workbench link redirects to the workbench entry instead of the chat shell',async t=>{
+  const f=await boundaryFixture(t);
+  f.onNative((req,res)=>{res.writeHead(200,{'Content-Type':'application/json'});res.end('{}');});
+  const page=await f.raw('/workbench/data/assets?tab=relations',{Accept:'text/html'});
+  assert.equal(page.status,303);
+  assert.equal(page.location,'/workbench?tab=relations');
+  assert.equal(f.hits.native.length,0);
+  const asset=await f.raw('/workbench/assets/index-abc123.js',{Accept:'text/html'});
+  assert.equal(asset.status,200);
+  assert.equal(f.hits.native.at(-1).url,'/workbench/assets/index-abc123.js');
+});
+
+test('an expired deep link sends the browser to login with a session-expired reason',async t=>{
+  const f=await boundaryFixture(t);
+  const page=await f.raw('/workbench/data/assets',{cookie:'expired',Accept:'text/html'});
+  assert.equal(page.status,303);
+  assert.equal(page.location,'/login?reason=session-expired');
+  assert.equal(f.hits.native.length,0);
+});
+
+test('the dev inspector probe answers a controlled 404 instead of starting a runtime',async t=>{
+  const f=await boundaryFixture(t);
+  const probe=await f.raw('/api/experimental-inspector/bootstrap');
+  assert.equal(probe.status,404);
+  assert.equal(JSON.parse(probe.body).code,'EXPERIMENTAL_ROUTE_UNAVAILABLE');
+  assert.equal(f.hits.native.length,0);
+});
+
+test('official dsh runtime panel reads with the session cookie and no account-match header',async t=>{
+  const f=await boundaryFixture(t);
+  for(const endpoint of ['/metaontoos-platform/dsh-runtime','/metaontoos-platform/dsh-version']){
+    const response=await f.raw(endpoint,{match:null});
+    assert.equal(response.status,200,endpoint);
+    assert.equal(f.hits.native.at(-1).url,endpoint);
+    assert.match(f.hits.native.at(-1).cookie,/metaontoos_session=a/);
+  }
+});
+
+test('official shell boot probes are forwarded to the owning runtime instead of being refused',async t=>{
+  const f=await boundaryFixture(t);
+  for(const endpoint of ['remoteConnection/status','web/listProviders']){
+    const response=await f.raw('/api/'+endpoint,{method:'POST','Content-Type':'application/json',body:JSON.stringify({type:'client-request',rpcId:'boot',method:endpoint,payload:{args:{}}})});
+    assert.equal(response.status,200,endpoint);
+    assert.equal(f.hits.native.at(-1).url,'/api/'+endpoint);
+  }
+});
+
+test('a refused method or forbidden method explains the next step instead of asking for a retry',async t=>{
+  const f=await boundaryFixture(t);
+  const method=await f.raw('/api/llm/listProviders',{method:'PUT'});
+  assert.equal(method.status,405);
+  const refused=JSON.parse(method.body);
+  assert.match(refused.message,/没有在此工作台开放|联系管理员开启对应能力/);
+  assert.doesNotMatch(refused.message,/。。|PERSONAL_RUNTIME_UNAVAILABLE/);
+  const forbidden=await f.raw('/api/settings/replace',{method:'POST','Content-Type':'application/json',body:JSON.stringify({type:'client-request',rpcId:'r1',method:'settings/replace',payload:{args:{}}})});
+  assert.equal(forbidden.status,403);
+  const denied=JSON.parse(forbidden.body);
+  assert.equal(denied.code,'NATIVE_METHOD_FORBIDDEN');
+  assert.match(denied.message,/没有执行此操作的权限|联系管理员调整授权/);
+  assert.doesNotMatch(denied.message,/。。|PERSONAL_RUNTIME_UNAVAILABLE/);
+});
+
+test('signing out from a plain link clears the session cookie and revokes the backend session',async t=>{
+  const f=await boundaryFixture(t);
+  f.valid.add('live');
+  const out=await f.raw('/metaontoos-platform/auth/logout',{method:'GET',cookie:'live'});
+  assert.equal(out.status,303);
+  assert.ok(out.location.endsWith('/login?reason=signed-out'));
+  assert.ok(out.cookies.some(value=>/^metaontoos_session=;/.test(value)&&/Max-Age=0/.test(value)));
+  assert.ok(!f.valid.has('live'));
 });

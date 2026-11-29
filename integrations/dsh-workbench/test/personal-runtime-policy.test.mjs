@@ -117,6 +117,20 @@ test('settings describe filtering cannot return host/plugin configuration',()=>{
  assert.deepEqual(result.result.value.namespaces.map(v=>v.ns),['llm-pi-ai','llm-deepseek','ui-theme']);
 });
 
+test('official shell boot probes and the session-status stream stay open to the owning account',()=>{
+ // GitHub #92 D1: the official web shell performs read-only boot probes
+ // (remoteConnection/status, web/listProviders) and follows the session-status
+ // stream. Refusing them produced 403 noise and a RemoteError in a healthy
+ // workbench, so they belong to the allowlist like the other read-only forms.
+ assert.equal(permit('remoteConnection/status',{args:{id:null}}),true);
+ assert.equal(permit('remoteConnection/status',{args:{}}),true);
+ assert.equal(permit('web/listProviders',{args:{}}),true);
+ for(const endpoint of ['remoteConnection/enable','web/replaceProviders','web/installProvider','remoteConnection/unknown'])
+  assert.equal(permit(endpoint,{args:{}}),false,endpoint);
+ assert.ok(mod.nativeStreams?.has('sessionStatus/follow'),'session-status reading stream must be forwardable');
+ for(const endpoint of ['pluginManager/install','settings/replace','credentials/resolve'])assert.equal(mod.nativeStreams.has(endpoint),false,endpoint);
+});
+
 test('browser bootstrap binds stale page writes and websocket upgrades to the account that loaded it',async()=>{
  const storage=new Map(),calls=[];let responseStatus=200,checkSession;
  const nativeStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k),clear:()=>storage.clear(),key:i=>[...storage.keys()][i]??null,get length(){return storage.size;}};

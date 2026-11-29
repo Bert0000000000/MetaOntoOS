@@ -11,6 +11,24 @@ export const PROVIDER='platform-property-update@1';
 export const fingerprint=(value:unknown)=>digest(value);
 export const reject=(code:string,status=409):never=>{throw new DomainError(code,status,code);};
 /**
+ * The object-scoped definition a proposal pins: only the selected object's own surface (the object
+ * and its properties, its action, its flow, its identity rule and its source mappings). The rest of
+ * the model stays out deliberately, so unrelated modelling cannot stale an in-flight proposal or a
+ * published app. Bound sources are pinned separately by the scan's reader digest.
+ */
+export function definitionScope(snapshot:OntologySnapshot,selection:ApplicationSelection){
+ const {objects,actions,flows,identityRules,bindings}=snapshot.model.working;
+ const found=objects.find(item=>item.id===selection.objectId)??null;
+ // Object presentation (name/description) is not executable definition; identity + property surfaces are.
+ const object=found?{id:found.id,key:found.key,properties:found.properties}:null;
+ const action=(actions as ActionDefinition[]).find(item=>item.id===selection.actionId&&item.objectId===selection.objectId)??null;
+ const flow=(flows as FlowDefinition[]).find(item=>item.id===selection.flowId&&item.objectId===selection.objectId)??null;
+ const byId=<T extends {id:string}>(values:T[])=>values.slice().sort((left,right)=>left.id<right.id?-1:left.id>right.id?1:0);
+ // Collection order is presentation, not definition; sorting keeps the digest stable across reorders.
+ const scoped=(values:{id:string;objectId?:string}[]|undefined)=>byId((values??[]).filter(item=>item.objectId===selection.objectId));
+ return {object,action,flow,identityRules:scoped(identityRules as {id:string;objectId?:string}[]|undefined),bindings:scoped(bindings as {id:string;objectId?:string}[]|undefined)};
+}
+/**
  * Resolve one formal application capability against the current published model.
  *
  * D9 moved the definition authority into the kernel active model: the caller passes the snapshot
@@ -55,8 +73,10 @@ export function resolveProvider(snapshot:OntologySnapshot,selection:ApplicationS
  if(action!.parameters.some(p=>!binding!.assignments.some(a=>'parameter' in a&&a.parameter===p.name)))reject('APPLICATION_PARAMETER_UNSUPPORTED',422);
  compilePredicates(target.properties,binding!.preconditions);
  if(binding!.amount.kind==='sum'&&!target.properties.some(p=>p.id===(binding!.amount as {propertyId:string}).propertyId&&p.type==='number'))reject('APPLICATION_AMOUNT_UNSUPPORTED',422);
- // Pin the whole published definition: any model change between proposal and execution must invalidate it.
- return {binding:binding!,object:target,semantics,definition:fingerprint(model),provider:PROVIDER as string};
+ // Pin the selected object's executable definition, never the whole model: unrelated model edits
+ // must not stale an in-flight proposal, while any change to this object's action/flow/properties/
+ // identity/source mappings still invalidates it. Sources are pinned separately by `scan`.
+ return {binding:binding!,object:target,semantics,definition:fingerprint(definitionScope(snapshot,selection)),provider:PROVIDER as string};
 }
 export function assignments(provider:ReturnType<typeof resolveProvider>,input:ProposalInput):Record<string,PlatformValue>{
  const expected=provider.binding.assignments.flatMap(a=>'parameter' in a?[a.parameter]:[]);

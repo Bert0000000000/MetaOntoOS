@@ -125,10 +125,11 @@ export function adoptionCommand(value:unknown):boolean {
 
 /**
  * Complete local preflight shared by UI and transport, before any command becomes pending.
- * The kernel route accepts a 256 KiB envelope (backend/src/app.ts:292); a legacy-origin model
- * carrying its sections snapshot is ~185 KB, so the former 64 KiB bound made it unsaveable.
+ * `saveModel` gets the kernel's 4 MiB whole-model envelope; every other command stays within the
+ * documented 256 KiB budget. A legacy-origin model carrying its sections snapshot is ~185 KB.
  */
 export function prepareModelCommand(input:ModelCommand):ModelCommand {
  if(!shape(input,['operationId','expectedRevision','kind','payload'])||!identifier(input.operationId)||!count(input.expectedRevision)||!(input.kind==='saveModel'?definition(input.payload):input.kind==='adoptRecognitionCandidates'?adoptionCommand(input.payload):input.kind==='publishObjectRelease'?objectReleaseCommand(input.payload):(input.kind==='publishModel'||input.kind==='activateModel')&&shape(input.payload,['modelId','version'])&&identifier(input.payload.modelId)&&identifier(input.payload.version)))throw Error('请填写有效的模型标识、类型、属性和角色基数。');
- const frozen=structuredClone(input);if(new TextEncoder().encode(JSON.stringify(frozen)).byteLength>256*1024)throw Error('模型命令超过 256 KiB，请减少定义后重试。');return frozen;
+ const frozen=structuredClone(input),limit=input.kind==='saveModel'?4*1024*1024:256*1024;
+ if(new TextEncoder().encode(JSON.stringify(frozen)).byteLength>limit)throw Error(`模型命令超过 ${input.kind==='saveModel'?'4 MiB':'256 KiB'}，请减少定义后重试。`);return frozen;
 }

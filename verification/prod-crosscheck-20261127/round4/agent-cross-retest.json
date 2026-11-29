@@ -1,0 +1,132 @@
+{
+  "generatedAt": "2026-11-30T04:37:30+08:00",
+  "scope": "round4 narrow retest after 04:33/04:37 instance restart",
+  "environment": {
+    "gateway": "http://127.0.0.1:3103",
+    "account": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+    "sourceAndRunningRevision": "0fbdaf69f455e48c19239d37bf51dcc15db4dbef",
+    "dshRuntime": {
+      "status": "applied",
+      "publishedVersion": 44,
+      "appliedVersion": 44,
+      "appliedAt": "2026-11-29T20:33:23.936Z",
+      "current": "0.2.3-alpha.2"
+    },
+    "leadProvided": {
+      "imageId": "sha256:3d3146…",
+      "clientSha": "8a44f53…",
+      "restartedAt": "2026-11-30T04:37+08:00"
+    },
+    "note": "imageId/clientSha 由 lead 提供，本次未独立读取容器元数据；publishedVersion 44 与 appliedAt 为接口实测。"
+  },
+  "summary": {
+    "total": 3,
+    "pass": 2,
+    "fail": 1,
+    "blocked": 0,
+    "p0": 0,
+    "p1": 0,
+    "p2": 1,
+    "p3": 0,
+    "resolvedSinceRound4": ["X-UI03", "X-UI06"],
+    "stillFailing": ["X-F04"]
+  },
+  "items": [
+    {
+      "id": "X-UI03",
+      "title": "共享配置 · dsh 功能开关（dsh-version/dsh-runtime）",
+      "previous": "P1 fail：dsh-version 404 平台接口路径不存在；dsh-runtime 409 账号已切换；页面显示读取失败。",
+      "status": "pass",
+      "severityIfFail": "P1",
+      "checks": [
+        {
+          "step": "接口 · 仅 Cookie（不带 x-metaontoos-account-match）",
+          "command": "GET http://127.0.0.1:3103/metaontoos-platform/dsh-version  (Cookie: metaontoos_session=…)",
+          "status": 200,
+          "responseSnippet": "{\"current\":\"0.2.3-alpha.2\",\"packageName\":\"@deepseek-ai/dsh\",\"status\":\"current\",\"updateAvailable\":false,\"message\":\"当前 0.2.3-alpha.2 已是同渠道最新版本。\"}"
+        },
+        {
+          "step": "接口 · 仅 Cookie（不带 x-metaontoos-account-match）",
+          "command": "GET http://127.0.0.1:3103/metaontoos-platform/dsh-runtime  (Cookie: metaontoos_session=…)",
+          "status": 200,
+          "responseSnippet": "{\"status\":\"applied\",\"publishedVersion\":44,\"appliedVersion\":44,\"scope\":\"new-sessions\",\"message\":\"已读回会话预设。请新建或重新打开会话使用；运行中的会话保留原配置。\"}"
+        },
+        {
+          "step": "接口 · Cookie + account-match",
+          "command": "GET 同上两条，附加 x-metaontoos-account-match: 0c70afbb-…",
+          "status": 200,
+          "responseSnippet": "两者均 200，body 与仅 Cookie 一致。"
+        },
+        {
+          "step": "接口 · 完全匿名（无 Cookie、无账号头）",
+          "command": "GET /metaontoos-platform/dsh-version、/dsh-runtime 无凭据",
+          "status": 401,
+          "responseSnippet": "{\"code\":\"UNAUTHORIZED\"}（两者）——未被匿名绕过。"
+        },
+        {
+          "step": "UI · 共享配置 → dsh 功能开关",
+          "url": "http://127.0.0.1:3103/workbench（共享配置 / dsh 功能开关）",
+          "status": 200,
+          "request": "页面发出 GET /metaontoos-platform/dsh-runtime 与 /dsh-version；均未携带 x-metaontoos-account-match（accountHeader=null），响应均 200。Playwright 记录未暴露 Cookie 头，但同 URL 完全匿名实测 401，故页面由会话 Cookie 授权。",
+          "responseSnippet": "版本与更新 · 已是最新；当前运行版本 v0.2.3-alpha.2；官方同渠道版本 0.2.1-alpha.5；实例应用状态 · 已应用；已发布版本 v44；实例应用版本 v44。",
+          "errorTextFound": false,
+          "screenshot": "evidence-cross4/screens-retest/retest-ui03-dshflags.png",
+          "screenshotSha256": "e0ed897d0640c4a8322648fbf07cc13bec8fcf7e356f95401daf58d414f0cf42"
+        }
+      ],
+      "conclusion": "pass — 两个接口在仅 Cookie 时恢复 200，页面正常渲染版本 v0.2.3-alpha.2 与运行时 v44，不再出现“平台接口路径不存在/账号已切换/读取失败”。匿名仍 401。"
+    },
+    {
+      "id": "X-UI06",
+      "title": "数据中心 → 业务对象页",
+      "previous": "P1 fail：稳定显示“本体数据响应无效或与请求不一致… INVALID_SEMANTIC_RESPONSE”。",
+      "status": "pass",
+      "severityIfFail": "P1",
+      "checks": [
+        {
+          "step": "UI · 数据中心 → 业务对象",
+          "url": "http://127.0.0.1:3103/workbench（数据中心 / 业务对象）",
+          "status": 200,
+          "request": "GET /metaontoos-platform/semantic-data-api/objects?modelId=local-ontology&version=snapshot-5&page=1&pageSize=20&dataRevision=69 → 200，items=20，pagination.total=21，dataRevision=69；catalog → 200，dataRevision=69；status → 200。",
+          "responseSnippet": "页面无 INVALID_SEMANTIC_RESPONSE/“本体数据响应无效”文案；渲染已发布本体版本选择器（local-ontology · snapshot-5 · 当前生效）、对象/关系切换、全部类型标签与对象表格；表格出现 DEMO-E003、object-poc-finished-product 等行；页脚“数据修订 69 · 授权修订 366”。",
+          "errorTextFound": false,
+          "screenshot": "evidence-cross4/screens-retest/retest-ui06-objects.png",
+          "screenshotSha256": "8e9e8460d13606744dec2da6e516cdb722b4f05f93f55bbd50ecbaf1a5d0693e"
+        }
+      ],
+      "conclusion": "pass — 同一 URL、同一语义查询（dataRevision 69）下页面正常渲染 20/21 行对象，错误横幅消失。"
+    },
+    {
+      "id": "X-F04",
+      "title": "已登录工作台深链恢复",
+      "previous": "P2 fail：深链只渲染“选择工作区”，未恢复目标页面。",
+      "status": "fail",
+      "severityIfFail": "P2",
+      "checks": [
+        {
+          "step": "深链 · /workbench/ontology（已登录 Cookie）",
+          "url": "http://127.0.0.1:3103/workbench/ontology",
+          "status": 200,
+          "responseSnippet": "页面文案：HuntianOS … 工作台操作员 / 探索未至之境预览版 / 选择工作区 / 选择一个工作区开始。无本体建模页内容；marker 正则仅命中左侧导航“本体中心”。",
+          "screenshot": "evidence-cross4/screens-retest/retest-f04-ontology.png",
+          "screenshotSha256": "5acf83aba03070493d2d01e51e770de1a0fb38da067975363e0ac3225975953b"
+        },
+        {
+          "step": "深链 · /workbench/knowledge?section=sources（已登录 Cookie）",
+          "url": "http://127.0.0.1:3103/workbench/knowledge?section=sources",
+          "status": 200,
+          "responseSnippet": "页面文案同上，仅“选择工作区 / 选择一个工作区开始”；无知识库来源页内容。",
+          "screenshot": "evidence-cross4/screens-retest/retest-f04-knowledge-sources.png",
+          "screenshotSha256": "5acf83aba03070493d2d01e51e770de1a0fb38da067975363e0ac3225975953b"
+        }
+      ],
+      "conclusion": "仍 fail — 深链不再 404/503，HTTP 200，但已登录直接打开两个目标路由都停留在工作区选择器，未恢复 workspace 与目标页面；与 round4 结论一致。"
+    }
+  ],
+  "evidence": {
+    "rawJson": "evidence-cross4/agent-cross-retest-raw.json",
+    "script": "evidence-cross4/retest-ui03-06-f04.mjs",
+    "screenshotDir": "evidence-cross4/screens-retest/"
+  },
+  "constraintsObserved": "仅复测三项；未改源码、未写业务数据、未重启实例、未删除任何数据。"
+}

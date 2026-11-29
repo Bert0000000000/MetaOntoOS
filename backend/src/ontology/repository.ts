@@ -180,6 +180,23 @@ export class OntologyRepository {
     if(!ref)return null;
     return store.transaction(this.config.workspaceId,false,tx=>tx.getModel({modelId:ref.modelId,version:ref.version}));
   }
+  /**
+   * The active published model, proven before it is served (#94).
+   *
+   * `activeModelRecord` intentionally accepts any status because the draft head may observe a
+   * pointer that a concurrent publish just moved. A published read cannot: it must prove that the
+   * record it serves is a formal model, and a pointer without a record or a non-published record is
+   * an explicit error instead of a fallback to the draft head.
+   */
+  private async activePublishedRecord():Promise<ModelRecord|null>{
+    const store=this.store();
+    const ref=await store.transaction(this.config.workspaceId,false,tx=>typeof tx.getActiveModel==='function'?tx.getActiveModel(this.config.workspaceId):Promise.resolve(null));
+    if(!ref)return null;
+    const record=await store.transaction(this.config.workspaceId,false,tx=>tx.getModel({modelId:ref.modelId,version:ref.version}));
+    if(!record)throw new DomainError('内核活动模型记录缺失，请人工核对内核目录。',404,'MODEL_NOT_FOUND');
+    if(record.status!=='published')throw new DomainError('内核活动模型不是正式版本，请人工核对内核目录。',409,'MODEL_NOT_PUBLISHED');
+    return record;
+  }
   /** Proves the kernel already holds the content this PostgreSQL revision describes. */
   private async kernelProof(expected:string,revision:number):Promise<ModelRecord|null>{
     const draft=await this.internalDraft();
@@ -244,12 +261,25 @@ export class OntologyRepository {
   /**
    * Kernel-served model for a revision.
    *
-   * D7 order: (1) the internal draft the outbox appends PostgreSQL revisions to, (2) the active
-   * published model (publish/pointer moves are the authority and do not advance PostgreSQL), and
-   * (3) the pre-1.4 mirror keyed by the PostgreSQL revision. A missing mirror is an error, never a
-   * silent fallback to the frozen snapshot.
+   * Draft head (`source==='head'`): D7 order — (1) the internal draft the outbox appends PostgreSQL
+   * revisions to, (2) the active published model (publish/pointer moves are the authority and do not
+   * advance PostgreSQL), and (3) the pre-1.4 mirror keyed by the PostgreSQL revision.
+   *
+   * Published (`source==='published'`, #94): only the active published model. The kernel publish
+   * command writes formal object releases to the active record and never to the internal draft, so a
+   * published read that resolves the draft head serves a model without those releases and fails with
+   * RELEASE_NOT_FOUND although the release exists. A missing active record is an error, never a
+   * silent fallback to the draft head (or to the frozen PostgreSQL snapshot).
    */
-  private async kernelModel(revision:number,snapshot:OntologySnapshot):Promise<OntologyModel>{
+  private async kernelModel(revision:number,snapshot:OntologySnapshot,source:'head'|'published'='head'):Promise<OntologyModel>{
+    if(source==='published'){
+      const active=await this.activePublishedRecord();
+      if(active)return restoreOntologyModel(active.definition);
+      // Bootstrap: nothing has ever been mirrored for this revision and PostgreSQL still holds exactly
+      // it — the same narrow window the draft head bootstraps from, never a general fallback.
+      if(snapshot.revision===revision){console.warn('KERNEL_PUBLISHED_BOOTSTRAP',{workspace:this.config.workspaceId,revision});return snapshot.model;}
+      throw new DomainError('该工作区尚无已发布的语义内核模型。',404,'MODEL_NOT_ACTIVE');
+    }
     const store=this.store(),key={modelId:this.config.workspaceId,version:String(revision)};
     // Undefined means the adapter cannot tell; only an explicit `false` proves the mirror is absent.
     const present=await store.transaction(this.config.workspaceId,false,tx=>tx.hasModelRevision?tx.hasModelRevision(key,revision):Promise.resolve(undefined));
@@ -317,13 +347,19 @@ export class OntologyRepository {
   private get kernelMode():boolean{return Boolean(this.config.ontologyKernel);}
   /** Workspace this repository is scoped to; object storage keys are namespaced by it. */
   get workspaceId():string{return this.config.workspaceId;}
-  private async transaction<T>(fn:(tx:Tx,snapshot:OntologySnapshot)=>Promise<T>,action:'read'|'write'='write'):Promise<T> {
+  private async transaction<T>(fn:(tx:Tx,snapshot:OntologySnapshot)=>Promise<T>,action:'read'|'write'='write',modelSource:'head'|'published'='head'):Promise<T> {
+    if(modelSource==='published'&&action==='write')throw new DomainError('发布读取模式不能用于写事务。',500,'INVALID_MODEL_SOURCE');
     try { const committed=await this.db.transaction(async tx=>{
       await tx.execute(sql`SELECT set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true)`);
       await this.authorize?.(tx,action,this.config);
       await ensureOntologyWorkspace(tx,this.config);
-      // Every write takes the workspace lock before any draft lock.
-      const [workspace]=await tx.select().from(schema.workspaces).where(eq(schema.workspaces.id,this.config.workspaceId)).for('update');
+      // Every write takes the workspace lock before any draft lock. Reads never take it: a read lock
+      // would make every read (and the `FOR KEY SHARE` authorization read) queue behind an in-flight
+      // write or a slow kernel projection, with no consistency gain over the transaction's MVCC
+      // snapshot (#88). Only writers serialize here.
+      const [workspace]=action==='write'
+        ?await tx.select().from(schema.workspaces).where(eq(schema.workspaces.id,this.config.workspaceId)).for('update')
+        :await tx.select().from(schema.workspaces).where(eq(schema.workspaces.id,this.config.workspaceId));
       if(!workspace) throw new DomainError('当前操作员无权访问此工作区。',403,'FORBIDDEN');
       // I1b: reads are served by the kernel when this deployment has one configured. A configured
       // but unavailable kernel fails the read outright — that is the difference between "this
@@ -333,7 +369,10 @@ export class OntologyRepository {
       // kernel lookup must follow the column, not the snapshot's own field.
       const liveRevision=Number(workspace.revision);
       const route=routeRead('model',{kernel:this.kernelMode,projection:false});
-      const snapshot=route.target==='kernel'?{...workspace.snapshot,revision:liveRevision,model:await this.kernelModel(liveRevision,workspace.snapshot)}:workspace.snapshot;
+      // #94: published reads resolve the active published record; every other read keeps the draft
+      // head. Swapping the order globally would make draft editing serve the last release.
+      const model=route.target==='kernel'?await this.kernelModel(liveRevision,workspace.snapshot,modelSource):workspace.snapshot.model;
+      const snapshot=route.target==='kernel'?{...workspace.snapshot,revision:liveRevision,model}:workspace.snapshot;
       const result=await fn(tx,snapshot);
       if(this.authorize&&includesLegacyData(result))await requireFullDataAccess(tx,this.config);
       return result;
@@ -378,7 +417,7 @@ export class OntologyRepository {
     await tx.execute(sql`insert into metaontoos_ontology.model_sync_intents(workspace_id,revision,status) values(${this.config.workspaceId},${snapshot.revision},'pending') on conflict (workspace_id,revision) do nothing`);
     return row.snapshot;
   }
-  load():Promise<OntologySnapshot> {return this.transaction(async(_tx,snapshot)=>snapshot,'read');}
+  load(modelSource:'head'|'published'='head'):Promise<OntologySnapshot> {return this.transaction(async(_tx,snapshot)=>snapshot,'read',modelSource);}
   /**
    * Explicit read-only archive of the frozen PostgreSQL snapshot.
    *
@@ -435,7 +474,8 @@ export class OntologyRepository {
     const mode=b.mode;if(mode!=='draft'&&mode!=='published')throw new DomainError('度量读取模式无效。',422,'INVALID_MEASURE_QUERY');
     const version=b.version;if(version!==undefined&&(typeof version!=='string'||!version.trim()))throw new DomainError('度量版本无效。',422,'INVALID_MEASURE_QUERY');
     const filters=b.filters;if(filters!==undefined&&!Array.isArray(filters))throw new DomainError('度量筛选无效。',422,'INVALID_MEASURE_QUERY');
-    const snapshot=await this.load();
+    // The measure definition must come from the same model version the rows are read from (#94).
+    const snapshot=await this.load(mode==='published'?'published':'head');
     const measure=(snapshot.model.working.measures??[]).find(m=>m.id===measureId) as {objectId?:string;propertyId?:string;aggregation?:string;name?:string}|undefined;
     if(!measure)throw new DomainError('度量不存在。',404,'MEASURE_NOT_FOUND');
     const {objectId,propertyId,aggregation}=measure;
@@ -477,7 +517,7 @@ export class OntologyRepository {
         return {propertyId:p.id,name:typeof p.name==='string'?p.name:String(p.id),type:typeof p.type==='string'?p.type:'string',origin:typeof p.origin==='string'?p.origin:'source',sources:mapped,measures:measuresFor};
       });
       return {objectId,objectName:typeof object.name==='string'?object.name:objectId,mode,modelVersion,revision:snapshot.revision,properties};
-    },'read');
+    },'read',mode==='published'?'published':'head');
   }
   /** Recognition shares the authorization and workspace lock of every model mutation. */
   withRecognitionTransaction<T>(fn:(tx:Tx,snapshot:OntologySnapshot,scope:RuntimeConfig)=>Promise<T>,action:'read'|'write'='write',dataAction:'read'|'write'='read'):Promise<T>{return this.transaction(async(tx,snapshot)=>{if(this.authorize){await requireFullDataAccess(tx,this.config);if(dataAction==='write')await requireFullDataAccess(tx,this.config,'write');}return fn(tx,snapshot,this.config);},action);}
@@ -517,14 +557,19 @@ export class OntologyRepository {
       return fn(tx,this.config,Number(row.revision));
     });
   }
-  /** Reader and all scan callbacks are confined to this authorized workspace transaction. */
+  /**
+   * Reader and all scan callbacks are confined to this authorized workspace transaction.
+   *
+   * A published selection resolves the active published model (#94); draft and default selections
+   * keep reading the draft head so editing never sees a stale release.
+   */
   withBoundObjectReader<T>(selection:BoundSelection,consume:(reader:BoundObjectReader,tx:Tx,snapshot:OntologySnapshot)=>Promise<T>):Promise<T>{
     const captured=structuredClone(selection);
     return this.transaction(async(tx,snapshot)=>{
       let active=true;const assertActive=()=>{if(!active)throw new DomainError('来源读取事务已经结束。',409,'BOUND_READER_CLOSED');};
       try{return await consume(await this.boundReader(tx,snapshot,captured,assertActive),tx,snapshot);}
       finally{active=false;}
-    },'read');
+    },'read',captured.mode==='published'?'published':'head');
   }
   private boundReader(tx:Tx,snapshot:OntologySnapshot,selection:BoundSelection,assertActive:()=>void=()=>{}){
     return openBoundObjectReader(tx,{scope:this.config,snapshot,assertActive,assertDataRead:async()=>{if(this.authorize)await requireFullDataAccess(tx,this.config);}},selection);
@@ -578,9 +623,10 @@ export class OntologyRepository {
       if(!request||typeof request!=='object'||Array.isArray(request)||Object.keys(request).some(key=>!['objectId','mode','version','limit','pagination'].includes(key)))throw new DomainError('预览请求无效。');
       validateLocalPreviewRequest({objectId:request.objectId,mode:'local',...(request.limit===undefined?{}:{limit:request.limit}),...(request.pagination===undefined?{}:{pagination:request.pagination})});
     }
+    const published=request?.mode!=='local';
     const result=await this.transaction(async(tx,current)=>{
       if(this.authorize)await requireFullDataAccess(tx,this.config);
-      const published=request.mode!=='local',base=published?previewData(current,request):undefined;
+      const base=published?previewData(current,request):undefined;
       if(base&&(base.status==='unpublished'||base.status==='object-missing'))return base;
       const release=published?formalObjectReleases(current.model,request.objectId).find(release=>release.version===base!.modelVersion):undefined;
       const dataSets:StoredDataSetCache=new Map();
@@ -590,9 +636,9 @@ export class OntologyRepository {
       const data=await previewStoredData(tx,this.config.workspaceId,information,request.pagination,request.limit,dataSets);
       if(information.objects[0].boundDataComplete===false){data.status='unavailable';data.message='来源覆盖不完整或存在重叠范围；本预览无法确认完整联合行数。';}
       return base?{...data,mode:'published' as const,modelVersion:base.modelVersion,message:`所选正式版本关联的数据库数据。${data.message}`} :data;
-    },'read');
+    },'read',published?'published':'head');
     // Recheck revocation/revision before returning any rows.
-    return this.transaction(async(_tx,current)=>{if(current.revision!==result.revision)throw new DomainError('本体定义已变化，请刷新后重新读取预览。',409,'PREVIEW_STALE');return result;},'read');
+    return this.transaction(async(_tx,current)=>{if(current.revision!==result.revision)throw new DomainError('本体定义已变化，请刷新后重新读取预览。',409,'PREVIEW_STALE');return result;},'read',published?'published':'head');
   }
   localSources(objectId?:string) {return this.transaction(async(tx,current)=>{if(this.authorize)await requireFullDataAccess(tx,this.config);return this.readLocalSources(tx,current,objectId);},'read');}
   /** Idempotently bind already-adopted file datasets to their object definitions. */

@@ -16,7 +16,7 @@ import {sourceCoverage,datasetFreshness} from './governance.ts';
 import {COLUMNAR_LIMITS,assertColumnarRowLimit,columnarCell,columnarDigest,columnarListQuery,columnarSourceInput,decodeColumnar,encodeColumnar,inferColumnarType,queryColumnar} from './columnar.ts';
 import {COMPUTE_LIMITS,canonicalComputeJson,compileComputeDefinition,computeDefinitionCreateInput,computeDefinitionDigest,computeDefinitionUpdateInput,computeRequestDigest,computeRunInput,computeRunQuery,executeComputeDefinition,parseComputeDefinition,type ComputeSourceSchema} from './compute.ts';
 import {METRIC_LIMITS,compileMetricDefinition,diffMetricDefinitions,executeMetricQuery,metricDefinitionCreateInput,metricDefinitionDigest,metricDefinitionUpdateInput,metricQueryId,metricRevision,metricSourceDigest,parseMetricConsistencyInput,parseMetricDefinition,parseMetricQueryInput,resolveMetricQuery,compareMetricResults,type MetricCompiled,type MetricCompiledMeasure} from './metric.ts';
-import {SERVICE_LIMITS,dataServiceCreateInput,dataServiceDefinitionDigest,dataServiceId,dataServiceInvocationKey,dataServiceInvokeInput,dataServiceInvocationQuery,dataServiceUpdateInput,dataServiceConsumerRegisterInput,dataServiceConsumerId,filterServiceRows,parseDataServiceDefinition,quotaAvailable,quotaWindowStart,resolveServiceFilters,selectServiceColumns,selectVisibleServiceColumns,serviceContractColumns} from './service.ts';
+import {SEMANTIC_SCAN_LIMIT,servicePagePagination,semanticServicePage,semanticServiceWindow,projectSemanticPageRows,isSemanticObject,SERVICE_LIMITS,dataServiceCreateInput,dataServiceDefinitionDigest,dataServiceId,dataServiceInvocationKey,dataServiceInvokeInput,dataServiceInvocationQuery,dataServiceUpdateInput,dataServiceConsumerRegisterInput,dataServiceConsumerId,filterServiceRows,parseDataServiceDefinition,quotaAvailable,quotaWindowStart,resolveServiceFilters,selectServiceColumns,selectVisibleServiceColumns,serviceContractColumns,type ServicePagePagination,type ServiceRunPage} from './service.ts';
 import {Neo4jKernelStore} from '../ontology-kernel/neo4j/store.ts';
 import {PlatformKernelService} from '../ontology-kernel/platform-service.ts';
 import type {KernelStore,ObjectRecord} from '../ontology-kernel/contracts.ts';
@@ -75,7 +75,9 @@ interface ServiceSourceRuntime{
   filterColumns:DataColumnarColumn[];
   /** Selected columns removed by the caller's field mask; they are omitted, not treated as misspellings. */
   maskedColumns?:string[];
-  run:(definition:DataServiceDefinition,invocationFilters:NonNullable<DataServiceInvokeInput['filters']>,limit:number,offset:number)=>{columns:DataColumnarColumn[];rows:{row:number;values:string[]}[];rowCount:number;total:number;loaded?:number};
+  /** Releases resources a source keeps alive for lazy reads; awaited before the invocation settles. */
+  dispose?:()=>Promise<void>;
+  run:(definition:DataServiceDefinition,invocationFilters:NonNullable<DataServiceInvokeInput['filters']>,limit:number,offset:number)=>ServiceRunPage|Promise<ServiceRunPage>;
 }
 const combinationDigest=(definitionDigest:string,schemaDigest:string)=>createHash('sha256').update(definitionDigest+':'+schemaDigest).digest('hex');
 const measureContractColumn=(measure:MetricCompiledMeasure):DataColumnarColumn=>({id:measure.id,name:measure.name,type:measure.type==='count'||measure.type==='sum'||measure.type==='avg'?'number':measure.column?.type==='number'?'number':'string'});
@@ -1045,7 +1047,7 @@ export class DataRepository implements Omit<DataService,'register'> {
     dataServiceId(id);const input=dataServiceInvokeInput(value);
     const started=Date.now();
     const outcome=await this.transaction(async(tx,state,access):Promise<
-      |{kind:'success';row:DataServiceInvocationRow;result:{columns:DataColumnarColumn[];rows:{row:number;values:string[]}[];rowCount:number;total:number;loaded?:number};pagination?:{page:number;pageSize:number;total:number;totalPages:number}}
+      |{kind:'success';row:DataServiceInvocationRow;result:ServiceRunPage;complete:boolean;pagination?:ServicePagePagination}
       |{kind:'replay';row:DataServiceInvocationRow}
       |{kind:'error';row:DataServiceInvocationRow}>=>{
       const [service]=records<DataServiceRow>(await tx.execute(sql`select ${sql.raw(dataServiceColumns)} from metaontoos_data.data_services where workspace_id=${this.config.workspaceId} and id=${id}::uuid for update`));
@@ -1072,27 +1074,30 @@ export class DataRepository implements Omit<DataService,'register'> {
           return {kind:'replay',row:winner!};
         }
       }
+      let runtime:ServiceSourceRuntime|undefined;
       try{
-        const runtime=await this.loadDataServiceSource(tx,service.definition.source,access.hiddenFields,state);
+        runtime=await this.loadDataServiceSource(tx,service.definition.source,access.hiddenFields,state);
         this.validateDataServiceContract(service.definition,runtime);
         resolveServiceFilters(input.filters??[],serviceContractColumns(runtime.columns,service.definition.columns,runtime.maskedColumns??[]));
         if((input.page!==undefined||input.pageSize!==undefined)&&service.definition.source.kind==='metric')throw new DomainError('指标来源暂不支持分页；请使用 limit 或改用其他来源。',422,'SERVICE_PAGINATION_UNSUPPORTED');
         if(input.pageSize!==undefined&&input.pageSize>service.definition.maxRows)throw new DomainError(`每页行数不能超过数据服务上限 ${service.definition.maxRows}。`,422,'SERVICE_PAGE_SIZE_EXCEEDED');
         const page=input.page??1,pageSize=input.pageSize??Math.min(input.limit??service.definition.maxRows,service.definition.maxRows);
         const offset=(page-1)*pageSize;
-        const result=runtime.run(service.definition,input.filters??[],pageSize,offset);
-        let pagination:{page:number;pageSize:number;total:number;totalPages:number}|undefined;
+        const result=await runtime.run(service.definition,input.filters??[],pageSize,offset);
+        const complete=result.complete!==false;
+        let pagination:ServicePagePagination|undefined;
         if(service.definition.source.kind!=='metric'){
-          const totalPages=result.total===0?0:Math.ceil(result.total/pageSize);
-          if(page>Math.max(1,totalPages))throw new DomainError('页码超出当前数据范围。',422,'SERVICE_PAGE_OUT_OF_RANGE');
-          if(result.total>result.loaded!&&offset+pageSize>result.loaded!)throw new DomainError('分页读取最多扫描 1000 行，请缩小过滤范围后重试。',422,'SERVICE_PAGE_OUT_OF_RANGE');
-          pagination={page,pageSize,total:result.total,totalPages};
+          const resolved=servicePagePagination(page,pageSize,result);
+          // A partially scanned source cannot prove a later page does not exist, so the page is
+          // refused with its own message instead of being reported as an ordinary empty page.
+          if(resolved.kind==='out-of-range')throw new DomainError(resolved.truncated?'数据源只扫描了部分行，无法确认该页是否存在；请缩小过滤范围后重试。':'页码超出当前数据范围。',422,'SERVICE_PAGE_OUT_OF_RANGE');
+          pagination=resolved.pagination;
         }
         if(Buffer.byteLength(JSON.stringify(result),'utf8')>1_000_000)throw new DomainError('数据服务返回结果超过 1 MiB，请缩小列或行数。',422,'SERVICE_RESULT_TOO_LARGE');
         const durationMs=Date.now()-started;
         const evidence:DataServiceInvocationEvidence={requestId:input.requestId,service:serviceRef,source:{...source,digest:runtime.digest,version:runtime.version??source.version},rowCount:result.rowCount,columns:result.columns.map(column=>column.id),maskedColumns:access.hiddenFields.slice(),durationMs,result:{columns:result.columns,rows:result.rows,...(pagination?{pagination}:{})}};
         const [row]=records<DataServiceInvocationRow>(await tx.execute(sql`insert into metaontoos_data.data_service_invocations(workspace_id,id,service_id,service_revision,consumer_id,request_id,status,row_count,duration_ms,error_code,evidence) values(${this.config.workspaceId},${randomUUID()}::uuid,${id}::uuid,${serviceRef.revision},${consumerId},${input.requestId},'succeeded',${result.rowCount},${durationMs},null,${JSON.stringify(evidence)}::jsonb) on conflict(workspace_id,service_id,consumer_id,request_id) do nothing returning ${sql.raw(dataServiceInvocationColumns)}`));
-        if(row)return {kind:'success',row,result,pagination};
+        if(row)return {kind:'success',row,result,complete,pagination};
         const [winner]=records<DataServiceInvocationRow>(await tx.execute(sql`select ${sql.raw(dataServiceInvocationColumns)} from metaontoos_data.data_service_invocations where workspace_id=${this.config.workspaceId} and service_id=${id}::uuid and consumer_id=${consumerId} and request_id=${input.requestId}`));
         return {kind:'replay',row:winner!};
       }catch(error){
@@ -1105,10 +1110,15 @@ export class DataRepository implements Omit<DataService,'register'> {
         if(row)return {kind:'error',row};
         const [winner]=records<DataServiceInvocationRow>(await tx.execute(sql`select ${sql.raw(dataServiceInvocationColumns)} from metaontoos_data.data_service_invocations where workspace_id=${this.config.workspaceId} and service_id=${id}::uuid and consumer_id=${consumerId} and request_id=${input.requestId}`));
         return {kind:'replay',row:winner!};
+      }finally{
+        if(runtime?.dispose)await runtime.dispose().catch(()=>{});
       }
     },'read',false,'read committed');
-    if(outcome.kind==='success')return {invocation:dataServiceInvocationView(outcome.row),columns:outcome.result.columns,rows:outcome.result.rows,replayed:false,...(outcome.pagination?{pagination:outcome.pagination}:{})};
-    if(outcome.kind==='replay'&&outcome.row.status==='succeeded'&&outcome.row.evidence.result)return {invocation:dataServiceInvocationView(outcome.row),columns:outcome.row.evidence.result.columns,rows:outcome.row.evidence.result.rows,replayed:true,...(outcome.row.evidence.result.pagination?{pagination:outcome.row.evidence.result.pagination}:{})};
+    if(outcome.kind==='success')return {invocation:dataServiceInvocationView(outcome.row),columns:outcome.result.columns,rows:outcome.result.rows,replayed:false,complete:outcome.complete,...(outcome.complete?{}:{truncated:true}),...(outcome.pagination?{pagination:outcome.pagination}:{})};
+    if(outcome.kind==='replay'&&outcome.row.status==='succeeded'&&outcome.row.evidence.result){
+      const pagination=outcome.row.evidence.result.pagination,complete=pagination?.complete!==false;
+      return {invocation:dataServiceInvocationView(outcome.row),columns:outcome.row.evidence.result.columns,rows:outcome.row.evidence.result.rows,replayed:true,complete,...(complete?{}:{truncated:true}),...(pagination?{pagination}:{})};
+    }
     throw this.dataServiceInvocationFailure(outcome.row);
   }
   serviceInvocations(id:string,value:unknown={}):Promise<DataServiceInvocationList>{
@@ -1130,13 +1140,26 @@ export class DataRepository implements Omit<DataService,'register'> {
   }
   private dataServiceInvocationFailure(row:DataServiceInvocationRow):DomainError{
     const error=row.evidence.error;
-    if(row.status==='quota_exceeded')return new DomainError(error?.message??'消费方每小时调用配额已用尽。',429,'QUOTA_EXCEEDED');
+    if(row.status==='quota_exceeded')return new DomainError(error?.message??'消费方每小时调用配额已用尽。',429,'QUOTA_EXCEEDED',3600);
     return new DomainError(error?.message??'数据服务调用失败。',error?.status??422,row.error_code??'SERVICE_INVOCATION_FAILED');
   }
   private validateDataServiceContract(definition:DataServiceDefinition,runtime:ServiceSourceRuntime):void{
     for(const id of definition.columns)if(!runtime.columns.some(column=>column.id===id)&&!runtime.maskedColumns?.includes(id))throw new DomainError(`输出列 ${id} 不在当前可读来源或输出列中。`,422,'SERVICE_UNKNOWN_COLUMN');
     const contract=serviceContractColumns(runtime.columns,definition.columns,runtime.maskedColumns??[]);
     resolveServiceFilters(definition.filters??[],contract);
+  }
+  /**
+   * Read one unfiltered object window past the semantic table prefix through the published page API.
+   * The query is pinned to the data revision the contract was resolved against, so a concurrent write
+   * fails the call (`SEMANTIC_REVISION_CHANGED`) instead of mixing two snapshots into one page.
+   */
+  private async readSemanticWindow(kernel:PlatformKernelService,source:{modelId:string;version:string;typeId:string},dataRevision:string,columns:DataColumnarColumn[],page:number,pageSize:number):Promise<string[][]>{
+    const window=await kernel.page(this.session,'objects',{modelId:source.modelId,version:source.version,typeId:source.typeId,page,pageSize,dataRevision});
+    // The page API returns whole objects; project them onto the exact visible table header so the
+    // row shape matches `semanticTable` (object id, revision, then the authorized property values).
+    const items=window.items.filter(isSemanticObject);
+    if(items.length!==window.items.length)throw new DomainError('语义内核返回了非对象记录。',502,'SEMANTIC_KERNEL_PROTOCOL');
+    return projectSemanticPageRows(items,columns);
   }
   /** Resolve the contract source against the caller's current authorization and field masks. */
   private async loadDataServiceSource(tx:OntologyTransaction,source:DataServiceSource,hidden:string[],state:SharedState):Promise<ServiceSourceRuntime>{
@@ -1197,22 +1220,34 @@ export class DataRepository implements Omit<DataService,'register'> {
     }
     if(source.kind==='semantic'){
       if(!source.modelVersion||!source.typeId)throw new DomainError('语义来源缺少模型版本或对象类型。',422,'INVALID_DATA_REQUEST');
-      const service=new PlatformKernelService(this.config);
+      const modelVersion=source.modelVersion,typeId=source.typeId;
+      const kernel=new PlatformKernelService(this.config);
       let table:Awaited<ReturnType<PlatformKernelService['semanticTable']>>;
-      try{table=await service.semanticTable(this.session,{modelId:source.id,version:source.modelVersion,typeId:source.typeId,limit:1000});}
-      finally{await service.close().catch(()=>{});}
+      try{table=await kernel.semanticTable(this.session,{modelId:source.id,version:modelVersion,typeId,limit:SEMANTIC_SCAN_LIMIT});}
+      catch(error){await kernel.close().catch(()=>{});throw error;}
       const columns=table.columns.filter(column=>!hidden.includes(column.id));
       const visible=new Set(columns.map(column=>column.id));
       const rows=table.rows.map(item=>({row:item.row,values:item.values.filter((_value,index)=>visible.has(table.columns[index]!.id))}));
-      const digest=combinationDigest(table.model.digest,createHash('sha256').update(`${source.typeId}:${table.dataRevision}`).digest('hex'));
-      return {kind:'semantic',id:source.id,version:null,modelVersion:source.modelVersion,typeId:source.typeId,digest,columns,filterColumns:columns,maskedColumns:hidden,
-        run:(definition,invocationFilters,limit,offset)=>{
+      const scanned=Math.min(rows.length,table.total);
+      const digest=combinationDigest(table.model.digest,createHash('sha256').update(`${typeId}:${table.dataRevision}`).digest('hex'));
+      return {kind:'semantic',id:source.id,version:null,modelVersion,typeId,digest,columns,filterColumns:columns,maskedColumns:hidden,
+        dispose:()=>kernel.close().catch(()=>{}),
+        run:async(definition,invocationFilters,limit,offset)=>{
           const filters=resolveServiceFilters([...(definition.filters??[]),...invocationFilters],columns);
-          const filtered=filterServiceRows(rows.map(item=>item.values),filters);
           const selected=selectVisibleServiceColumns(columns,definition.columns);
           if(!selected.length)throw new DomainError('所有输出列均被字段权限隐藏。',403,'DATA_FIELDS_FORBIDDEN');
-          const page=selectServiceColumns(columns,filtered,selected,limit,offset);
-          return {...page,total:filters.length?filtered.length:table.total,loaded:filtered.length};
+          // Filters run inside this process because the kernel has no server-side filter, so only the
+          // scanned prefix can match; the window decision refuses a filtered page past the prefix
+          // instead of reporting the window count as the total or serving a silently partial page.
+          const window=semanticServiceWindow({filters:filters.length,total:table.total,scanned,offset,limit});
+          if(window.kind==='out-of-range')throw new DomainError(window.truncated?'数据源只扫描了部分行，无法确认该页是否存在；请缩小过滤范围后重试。':'页码超出当前数据范围。',422,'SERVICE_PAGE_OUT_OF_RANGE');
+          if(window.kind==='unaligned')throw new DomainError('语义来源分页必须按整页读取。',422,'INVALID_DATA_REQUEST');
+          if(window.kind==='prefix')return semanticServicePage({columns,rows:rows.map(item=>item.values),total:table.total,filters,selected,limit,offset});
+          // An unfiltered window past the prefix is read through the published page API, pinned to
+          // the data revision the contract was resolved against, so the page is never a partial mix.
+          const prefix=await this.readSemanticWindow(kernel,{modelId:source.id,version:modelVersion,typeId},table.dataRevision,columns,window.page,window.pageSize);
+          const projected=selectServiceColumns(columns,prefix,selected,limit,0);
+          return {columns:projected.columns,rows:projected.rows.map(item=>({...item,row:item.row+offset})),rowCount:projected.rowCount,total:table.total,scanned,complete:true};
         }};
     }
     computeId(source.id);

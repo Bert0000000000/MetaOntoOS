@@ -8,7 +8,7 @@ export const recognitionLimits=Object.freeze({fileBytes:8*1024*1024,totalBytes:1
 let workers=0;
 interface PreviewPage {page:number;pageSize:number;sheet?:string}
 async function extract(bytes:Buffer,format:string,selections?:Omit<RecognitionSelection,'fileId'>[],nonEmptyPreview=false,previewPage?:PreviewPage,persistRows=false):Promise<Pick<RecognitionFile,'tables'|'blocks'|'warnings'|'availableSheets'>> {
-  if(workers>=2)throw new DomainError('解析任务繁忙，请稍后重试。',429,'PARSER_BUSY');
+  if(workers>=2)throw new DomainError('解析任务繁忙，请稍后重试。',429,'PARSER_BUSY',2);
   workers++;
   try{return await new Promise((resolve,reject)=>{
     const worker=new Worker(new URL('./parser-worker.mjs',import.meta.url),{workerData:{bytes,format,selections,nonEmptyPreview,previewPage,persistRows,limits:recognitionLimits},resourceLimits:{maxOldGenerationSizeMb:192,maxYoungGenerationSizeMb:32}});

@@ -33,7 +33,7 @@ export interface BoundObjectReader {
  scan:(options:{batchSize?:number;maxRows:number},consume:(batch:BoundRow[])=>Promise<void>)=>Promise<{scannedRows:number;totalRows:number;complete:true;duplicateRecordIds:string[];missingIdentityRows:number}>;
 }
 interface InternalPlan {public:BoundSourcePlan;binding:RecordValue;entity:RecordValue;properties:OntologyProperty[]}
-const fail=(message:string,code='BOUND_SOURCE_UNAVAILABLE'):never=>{throw new DomainError(message,422,code);};
+const fail=(message:string,code='BOUND_SOURCE_UNAVAILABLE',status=422):never=>{throw new DomainError(message,status,code);};
 // Mirrors file-bindings' `clean` so binding field names match stored raw header names.
 const cleanName=(value:unknown)=>String(value??'').trim().replace(/\s+/g,' ');
 const signature=(binding:RecordValue)=>JSON.stringify([binding.sourceKey,records(binding.mappings).map(m=>[m.propertyId,m.sourceField]).sort()]);
@@ -62,10 +62,12 @@ export async function openBoundObjectReader(
  const {scope,snapshot}=context;
  const releases=formalObjectReleases(snapshot.model,selection.objectId);
  const release=selection.mode==='published'?(selection.version?releases.find(r=>r.version===selection.version):releases.at(-1)):undefined;
- if(selection.mode==='published'&&(!release||release.deleted))fail('指定正式版本不可读取。');
+ if(selection.mode==='published'&&(!release||release.deleted))fail('指定正式版本不可读取。','RELEASE_NOT_FOUND',404);
  const working=release?release.snapshot:snapshot.model.working;
  const object=records(working.objects).find(o=>o.id===selection.objectId);
- if(!object)fail('本体不存在。');
+ // A missing object/version is a caller error about what exists, not an unavailable source: keep
+ // it 404 with the same codes the lineage read uses, instead of masking it as BOUND_SOURCE_UNAVAILABLE.
+ if(!object)fail('本体不存在。','OBJECT_NOT_FOUND',404);
  // Only legacy inline sources may use the pre-snapshot compatibility path.
  const frozenSources=release?.snapshot.sources;
  const sources=records(release?(frozenSources??snapshot.model.sources):snapshot.model.sources);

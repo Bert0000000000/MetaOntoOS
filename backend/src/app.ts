@@ -4,7 +4,7 @@ import {KnowledgeRepository} from './knowledge/repository.ts';
 import {knowledgeController} from './knowledge/controller.ts';
 import 'reflect-metadata';
 import {PlatformKernelService} from './ontology-kernel/platform-service.ts';
-import {semanticControllers,semanticIdentityHeader} from './ontology-kernel/controller.ts';
+import {commandBodyBytes,commandBodyLimit,COMMAND_BODY_LIMIT,MODEL_SAVE_BODY_LIMIT,semanticControllers,semanticIdentityHeader} from './ontology-kernel/controller.ts';
 import {ApplicationRepository} from './application/repository.ts';
 import type {ActiveModelReader} from './ontology-kernel/model-reader.ts';
 import {applicationController} from './application/controller.ts';
@@ -36,7 +36,7 @@ import {timingSafeEqual,createHash} from 'node:crypto';
 import {createObjectStore,type ObjectStoreLike} from './storage/object-store.ts';
 import {finishRequest,recordAuthFailure,recordHealthSuccess,recordRequest,renderMetrics,startRequest} from './observability/metrics.ts';
 import {ServiceCallLog,serviceCallSurface} from './observability/service-calls.ts';
-import {Body,Catch,Controller,Get,Header,HttpCode,HttpException,Module,Param,Post,Put,Req,Res,type ArgumentsHost,type CanActivate,type ExceptionFilter,type ExecutionContext,type OnApplicationShutdown} from '@nestjs/common';
+import {Body,Catch,Controller,Get,Header,HttpCode,HttpException,Module,Param,Post,Put,Query,Req,Res,type ArgumentsHost,type CanActivate,type ExceptionFilter,type ExecutionContext,type OnApplicationShutdown} from '@nestjs/common';
 import {NestFactory} from '@nestjs/core';
 import {FastifyAdapter,type NestFastifyApplication} from '@nestjs/platform-fastify';
 import type {FastifyReply} from 'fastify';
@@ -71,6 +71,22 @@ function authBody(value:unknown,fields:string[]):Record<string,string> {
   return input as Record<string,string>;
 }
 function revision(value:unknown):number {if(!Number.isSafeInteger(value)||Number(value)<0)throw new DomainError('修订号格式无效。');return value as number;}
+/** Query writes carry a JSON envelope only; `text/plain` must fail as a media-type error, not as a body-shape one. */
+const jsonMediaType=(request:{headers:Record<string,string|undefined>})=>/^application\/json(?:\s*;.*)?$/iu.test(request.headers['content-type']??'');
+/**
+ * `X-MetaOntoOS-Account-Match` is the platform's own account-binding marker: the official
+ * frontend sets it, the personal-runtime broker forwards it on object queries, and the gateway
+ * strips it before delegating. Every identity claim the client may actually choose must be
+ * refused on this boundary, but refusing the marker would break the documented tool path, so it
+ * is accepted and ignored exactly like data/shared already did.
+ */
+const callerIdentityHeader=(name:string)=>semanticIdentityHeader(name)&&name.toLowerCase()!=='x-metaontoos-account-match';
+/** `limit` is optional and defaults to the historic 100; anything outside 1–500 is rejected instead of ignored. */
+const sharedHistoryLimit=(value:string|undefined):number|undefined=>{
+  if(value===undefined)return undefined;
+  if(!/^[1-9][0-9]{0,2}$/u.test(value)||Number(value)>500)throw new DomainError('历史记录条数无效：limit 必须为 1–500 的整数。',422,'INVALID_REQUEST');
+  return Number(value);
+};
 /** One instance of each worker per app; stopped on both Nest shutdown and Fastify close. */
 class SchedulerShutdown implements OnApplicationShutdown {
   constructor(private readonly workers:{stop:()=>Promise<void>}[]){}
@@ -119,6 +135,7 @@ class ApiErrors implements ExceptionFilter {
       const request=host.switchToHttp().getRequest<{method?:string;url?:string}>();
       console.error('[api] request failed',{status,method:request?.method??null,path:String(request?.url??'').split('?')[0]||null,cause:JSON.stringify(apiErrorCause(error))});
     }
+    if(error instanceof DomainError&&error.retryAfter!==undefined)response.header('Retry-After',String(error.retryAfter));
     response.status(status===400?422:status).send({message:error instanceof DomainError?error.message:status<500?'请求内容或路径无效。':busy?'数据正在被其他操作占用，请稍后重试。':'持久化操作失败，当前输入仍保留；请重试或重新读取。',code:error instanceof DomainError?error.code:status<500?'INVALID_REQUEST':busy?'DATA_BUSY':'PERSISTENCE_FAILED',...(error instanceof DomainError&&error.code==='APPLICATION_COMMIT_UNKNOWN'?{status:'unknown',reconciliation:'read-proposal-and-retry-same-key'}:{})});
   }
 }
@@ -225,9 +242,9 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   function limit(kind:string,email:string) {
     const now=Date.now(),key=kind+':'+createHash('sha256').update(email.trim().toLowerCase()).digest('hex');
     for(const [id,item] of attempts)if(item.until<=now)attempts.delete(id);
-    if(attempts.size>=1000&&!attempts.has(key))throw new DomainError('请求过于频繁，请稍后重试。',429,'RATE_LIMITED');
+    if(attempts.size>=1000&&!attempts.has(key))throw new DomainError('请求过于频繁，请稍后重试。',429,'RATE_LIMITED',60);
     const value=attempts.get(key)??{count:0,until:now+60000};value.count++;attempts.set(key,value);
-    if(value.count>8)throw new DomainError('请求过于频繁，请稍后重试。',429,'RATE_LIMITED');
+    if(value.count>8)throw new DomainError('请求过于频繁，请稍后重试。',429,'RATE_LIMITED',Math.max(1,Math.ceil((value.until-now)/1000)));
     return ()=>attempts.delete(key);
   }
   @Controller('api/auth')
@@ -265,7 +282,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   @Controller('api/shared')
   class SharedController {
     @Get('state') load(@Req() request:IdentityRequest){return sharedFor(request).load();}
-    @Get('history') history(@Req() request:IdentityRequest){return sharedFor(request).history();}
+    @Get('history') history(@Req() request:IdentityRequest,@Query('limit') limit?:string){return sharedFor(request).history(sharedHistoryLimit(limit));}
     @Post('commands') @HttpCode(200) command(@Req() request:IdentityRequest,@Body() input:unknown){const b=body(input);if(typeof b.action!=='string')throw new DomainError('配置操作无效。');return sharedFor(request).command({revision:revision(b.revision),action:b.action,payload:body(b.payload)} as SharedCommand);}
     @Post('evaluate') @HttpCode(200) evaluate(@Req() request:IdentityRequest,@Body() input:unknown){return sharedFor(request).evaluate(body(input) as unknown as AccessRequest);}
     @Post('credentials/check') @HttpCode(200) credential(@Req() request:IdentityRequest,@Body() input:unknown){return sharedFor(request).credentialCheck(body(input) as unknown as {id:string;subjectId:string;resourceId:string});}
@@ -297,14 +314,16 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
       return semantic.publishModelVersion(request.identity,config.workspaceId,version);
     }
     @Post('objects/query') @HttpCode(200) async queryObject(@Req() request:IdentityRequest,@Body() input:unknown){
-      if(request.url!=='/api/ontology/objects/query'||Object.keys(request.headers).some(name=>/^x-(?:account|identity|workspace|user|operator|principal|tenant|role)(?:-|$)/i.test(name)))throw new DomainError('对象查询不得声明身份或附加路径。');
+      if(!jsonMediaType(request))throw new DomainError('对象查询请使用 JSON 请求。',415,'JSON_REQUIRED');
+      if(request.url!=='/api/ontology/objects/query'||Object.keys(request.headers).some(callerIdentityHeader))throw new DomainError('对象查询不得声明身份或附加路径。',422,'CALLER_IDENTITY_FORBIDDEN');
       let query;try{query=validateObjectQueryEnvelope(input);}catch{throw new DomainError('对象查询请求格式无效。');}
       const result=await ontologyFor(request).queryObject(query);
       if(identity)await identity.assertCurrentSession(request.headers.cookie,request.identity);
       return result;
     }
     @Post('measures/query') @HttpCode(200) async queryMeasure(@Req() request:IdentityRequest,@Body() input:unknown){
-      if(request.url!=='/api/ontology/measures/query'||Object.keys(request.headers).some(name=>/^x-(?:account|identity|workspace|user|operator|principal|tenant|role)(?:-|$)/i.test(name)))throw new DomainError('度量查询不得声明身份或附加路径。');
+      if(!jsonMediaType(request))throw new DomainError('度量查询请使用 JSON 请求。',415,'JSON_REQUIRED');
+      if(request.url!=='/api/ontology/measures/query'||Object.keys(request.headers).some(callerIdentityHeader))throw new DomainError('度量查询不得声明身份或附加路径。',422,'CALLER_IDENTITY_FORBIDDEN');
       const b=body(input);if(Object.keys(b).length!==1||!Object.hasOwn(b,'request'))throw new DomainError('度量查询请求格式无效。');
       const result=await ontologyFor(request).queryMeasure(body(b.request));
       if(identity)await identity.assertCurrentSession(request.headers.cookie,request.identity);
@@ -369,9 +388,12 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   const expected=createHash('sha256').update(config.apiToken).digest(),webOrigin=config.webOrigin??'http://127.0.0.1:3103';
   app.getHttpAdapter().getInstance().addHook('onRoute',(route:{url:string;bodyLimit?:number})=>{if(route.url.startsWith('/api/application/'))route.bodyLimit=APPLICATION_LIMITS.requestBytes;});
   app.getHttpAdapter().getInstance().addHook('onRoute',(route:{url:string;method?:string|string[];bodyLimit?:number})=>{if(route.url==='/api/knowledge/documents'&&route.method==='POST')route.bodyLimit=2*1024*1024;else if(route.url.startsWith('/api/knowledge/'))route.bodyLimit=16*1024;});
-  app.getHttpAdapter().getInstance().addHook('onRoute',(route:{url:string;bodyLimit?:number})=>{if(route.url.startsWith('/api/data/semantic/'))route.bodyLimit=65536;else if(route.url.startsWith('/api/ontology/kernel/'))route.bodyLimit=256*1024;});
-  // A real projected model is ~221 KB, so the documented 256 KB command envelope must be the
-  // enforced one; the earlier 64 KB limit would reject a save of this workspace's own model.
+  // Only the `/commands` path gets the wider envelope, because a whole-model `saveModel` is a
+  // bounded management write (41 objects/40 bindings ≈ 294 KB). The handler and the guard below
+  // keep 256 KiB for every other kind, so promptObject/putObject keep the documented budget.
+  app.getHttpAdapter().getInstance().addHook('onRoute',(route:{url:string;bodyLimit?:number})=>{if(route.url.startsWith('/api/data/semantic/'))route.bodyLimit=65536;else if(route.url.startsWith('/api/ontology/kernel/commands'))route.bodyLimit=MODEL_SAVE_BODY_LIMIT;else if(route.url.startsWith('/api/ontology/kernel/'))route.bodyLimit=COMMAND_BODY_LIMIT;});
+  // The documented 256 KB command envelope stays the enforced default: the earlier 64 KB limit
+  // would reject a save of this workspace's own projected model (~221 KB before this issue).
   const semanticWindowMs=60000,semanticLimit=120,semanticRate=new Map<string,{count:number;until:number}>();
   app.getHttpAdapter().getInstance().addHook('onRequest',((request:any,reply:any,done:any)=>{
     if(!request.url.startsWith('/api/data/semantic/')&&!request.url.startsWith('/api/ontology/kernel/'))return done();
@@ -397,21 +419,27 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     if(request.method==='GET'&&request.url==='/health')return true;
     const header=request.headers.authorization;
     if(typeof header!=='string'||!header.startsWith('Bearer ')||!timingSafeEqual(createHash('sha256').update(header.slice(7)).digest(),expected))throw new DomainError('请通过已授权宿主访问本地工作区。',401,'UNAUTHORIZED');
+    // A 294 KB saveModel must reach the handler; every other kernel command keeps the legacy
+    // 256 KiB envelope and is rejected here, before the identity gate and the kernel service.
+    if(request.method==='POST'&&request.url.startsWith('/api/ontology/kernel/commands')){const body=(request as IdentityRequest&{body?:unknown}).body;if(commandBodyBytes(body)>COMMAND_BODY_LIMIT&&commandBodyLimit((body as {kind?:unknown}|undefined)?.kind)===COMMAND_BODY_LIMIT)throw new DomainError('语义命令超出允许大小。',413,'REQUEST_TOO_LARGE');}
     if([DataMappingController,SemanticDataController,OntologyKernelController].includes(context.getClass() as never)){
-      if(Object.keys(request.headers).some(semanticIdentityHeader))throw new DomainError('语义请求不得声明身份。',422,'CALLER_IDENTITY_FORBIDDEN');
+      if(Object.keys(request.headers).some(callerIdentityHeader))throw new DomainError('语义请求不得声明身份。',422,'CALLER_IDENTITY_FORBIDDEN');
       requireIdentity();
       if(request.headers.origin&&request.headers.origin!==webOrigin)throw new DomainError('仅允许当前平台同源访问。',403,'FORBIDDEN');
     }
-    if([DataController,DataIntegrationController,MetadataChangesController].includes(context.getClass() as never)&&Object.keys(request.headers).some(name=>/^x-(?:account|identity|workspace|user|operator|principal|tenant|role)(?:-|$)/i.test(name)))throw new DomainError('数据请求不得声明工作区或身份。',422,'CALLER_IDENTITY_FORBIDDEN');
+    if([DataController,DataIntegrationController,MetadataChangesController].includes(context.getClass() as never)&&Object.keys(request.headers).some(callerIdentityHeader))throw new DomainError('数据请求不得声明工作区或身份。',422,'CALLER_IDENTITY_FORBIDDEN');
+    // Shared settings still accept the host's legacy X-Operator-Id hint, but it is ignored:
+    // identity continues to come from the verified session. Other caller-chosen claims are refused.
+    if(context.getClass()===SharedController&&Object.keys(request.headers).some(name=>callerIdentityHeader(name)&&name.toLowerCase()!=='x-operator-id'))throw new DomainError('共享请求不得声明身份。',422,'CALLER_IDENTITY_FORBIDDEN');
     if(context.getClass()===ApplicationController)requireIdentity();
     if(context.getClass()===DshConfigController&&request.method!=='GET'&&!(request.method==='POST'&&['/api/internal/dsh/feature','/api/internal/dsh/version'].includes(request.url)))throw new DomainError('内部配置仅支持读取或指定的宿主写入。',405,'METHOD_NOT_ALLOWED');
     if(context.getClass()===NativeCredentialController){
       requireIdentity();
-      if(request.url!=='/api/internal/personal-runtime/credentials'||Object.keys(request.headers).some(name=>/^x-(?:account|identity|workspace|user|operator|principal|tenant|role)(?:-|$)/i.test(name)))throw new DomainError('原生凭据请求不得声明身份或附加路径。');
+      if(request.url!=='/api/internal/personal-runtime/credentials'||Object.keys(request.headers).some(callerIdentityHeader))throw new DomainError('原生凭据请求不得声明身份或附加路径。');
     }
     if(context.getClass()===PersonalAiController){
       requireIdentity();
-      if(request.url!=='/api/personal-ai/config'&&request.url!=='/api/personal-ai/commands'||Object.keys(request.headers).some(name=>/^x-(?:account|identity|workspace|user|operator|principal|tenant|role)(?:-|$)/i.test(name)))throw new DomainError('个人配置请求不得声明身份或附加路径。');
+      if(request.url!=='/api/personal-ai/config'&&request.url!=='/api/personal-ai/commands'||Object.keys(request.headers).some(callerIdentityHeader))throw new DomainError('个人配置请求不得声明身份或附加路径。');
       if(request.headers.origin&&request.headers.origin!==webOrigin)throw new DomainError('仅允许当前平台同源访问。',403,'FORBIDDEN');
     }
     if(identity&&request.method!=='GET'&&request.headers.origin!==webOrigin)throw new DomainError('仅允许当前平台的同源操作。',403,'FORBIDDEN');

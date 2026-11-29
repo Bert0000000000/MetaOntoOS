@@ -1,0 +1,164 @@
+{
+  "generatedAt": "2026-11-30T04:22:00+08:00",
+  "agent": "verify4-ui",
+  "build": {
+    "url": "http://127.0.0.1:3103",
+    "revision": "0fbdaf69f455e48c19239d37bf51dcc15db4dbef",
+    "note": "本地固定实例，restartedAt 2026-11-29T19:54:15Z；UI-06 source.batchId 修复存在于工作树但未重启，本报告按当前运行构建记录"
+  },
+  "summary": {
+    "states": 50,
+    "pass": 35,
+    "fail": 7,
+    "blocked": 8,
+    "p0": 0,
+    "p1": 4,
+    "p2": 3,
+    "p3": 2
+  },
+  "findings": [
+    {
+      "id": "V4-01",
+      "severity": "P1",
+      "title": "UI-06 未修复：业务对象查询持续返回 INVALID_SEMANTIC_RESPONSE，列表无记录",
+      "repro": "登录 → 数据中心 → 业务对象；已发布版本默认 local-ontology · snapshot-5 · 当前生效；对象类型选择 partner · 业务伙伴（或保持默认加载）→ 页面显示“本体数据响应无效或与请求不一致，请重新读取。 · INVALID_SEMANTIC_RESPONSE。”，点击“重新读取”后依旧；对象记录表为空，路径查询/平台记录区无数据。",
+      "expected": "按已发布版本返回 partner 等类型的分页对象记录，或给出可操作的权限/修订提示；刷新后恢复。",
+      "actual": "稳定错误态：数据修订 69 · 授权修订 316，错误码 INVALID_SEMANTIC_RESPONSE；无对象行、无网络请求成功记录。",
+      "evidence": ["screens-ui4/BO-partner.png", "screens-ui4/BO-initial.png", "screens-ui4/T-data-业务对象.png"]
+    },
+    {
+      "id": "V4-02",
+      "severity": "P1",
+      "title": "知识库子串检索不可用：服务端 200 但前端判定“检索结果无效”，且请求未带 pageSize",
+      "repro": "AI 中心 → 知识库；在“检索知识库”输入“设备”→ 点击“子串检索”。",
+      "expected": "返回与“设备”匹配的已入库切片（当前 4 篇文档），分页大小由前端显式传入。",
+      "actual": "页面提示“知识库返回的检索结果无效。”；网络 POST /metaontoos-platform/knowledge-api/search，请求体仅 {\"query\":\"设备\"}，无 pageSize/limit/offset；已入库文档 4 篇、第 1/1 页，但检索结果区为空。UI-04 的 pageSize 约定在检索路径上仍缺失/契约不匹配。",
+      "evidence": ["screens-ui4/KB-substring.png", "screens-ui4/T-ai-知识库.png"]
+    },
+    {
+      "id": "V4-03",
+      "severity": "P1",
+      "title": "UI-03 未修复：dsh 功能开关读不到版本/运行态（/dsh-version 404、/dsh-runtime 409 ACCOUNT_CHANGED）",
+      "repro": "共享配置 → dsh 功能开关；等待加载后点击“重新检查”并整页刷新。",
+      "expected": "显示实例应用状态、版本与功能开关可用性；无 ACCOUNT_CHANGED 阻断。",
+      "actual": "版本与更新：待读取；平台接口路径不存在；实例应用状态：读取失败；所有行“待核验/待读回”；草稿仍保留、已发布版本 v30、实例应用版本 待核验。网络证据：GET /metaontoos-platform/dsh-version → 404 {\"code\":\"NOT_FOUND\",\"message\":\"平台接口路径不存在。\"}；GET /metaontoos-platform/dsh-runtime → 409 {\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}（两次）。宿主网关仅转发 /dsh-runtime（personal-runtime-gateway.mjs:230），未提供 /dsh-version 路由；账号匹配头缺失/不匹配时 409（同文件 :95）。",
+      "evidence": ["screens-ui4/D-dsh-after-reload.png", "screens-ui4/P-shared-dsh.png", "screens-ui4/T-shared-dsh 功能开关.png"]
+    },
+    {
+      "id": "V4-04",
+      "severity": "P1",
+      "title": "F04 未修复：深链 /workbench/ontology/model 与 /workbench/data/catalog 被重写回 /workbench，目标中心不打开",
+      "repro": "已登录或 dev-login 后直接打开 http://127.0.0.1:3103/workbench/ontology/model 与 .../workbench/data/catalog；等待 5–10s；再点击侧栏“本体中心/数据中心”。",
+      "expected": "直达对应中心/模型页，URL 保持深链路径，刷新仍可恢复。",
+      "actual": "HTTP 200、无白屏，但渲染聊天壳：“选择工作区 | HuntianOS | 选择一个工作区开始”，URL 不变；点击“workspace”无反应；刷新后仍是壳。网关 personal-runtime-gateway.mjs:247 把任意 /workbench/* 客户端路由重写为 /workbench，丢弃原路径。",
+      "evidence": ["screens-ui4/D-_workbench_ontology_model.png", "screens-ui4/D-_workbench_data_catalog.png", "screens-ui4/E-deep-after-ws.png"]
+    },
+    {
+      "id": "V4-05",
+      "severity": "P2",
+      "title": "登录后新会话首页的工作区选择器无响应，空态与可操作入口不一致",
+      "repro": "dev-login 进入 /workbench（全新浏览器上下文）→ 观察输入区上方“选择工作区 / 选择一个工作区开始”→ 点击“workspace”。",
+      "expected": "打开工作区选择菜单或明确提示去选择；点击后状态变化。",
+      "actual": "选择器可见但点击无菜单/无导航；URL 不变；侧栏导航仍可进入各中心。属新会话空态的功能缺口（非白屏）。",
+      "evidence": ["screens-ui4/P-picker.png", "screens-ui4/E-deep-after-ws.png"]
+    },
+    {
+      "id": "V4-06",
+      "severity": "P2",
+      "title": "AI 中心内置 HuntianOS 数字员工不可用，仅显示技术性原因",
+      "repro": "AI 中心 → 数字员工 → 查看 HuntianOS 卡片。",
+      "expected": "内置员工可直接开始对话，或明确的产品级不可用说明与恢复操作。",
+      "actual": "卡片按钮“开始对话”禁用，提示“不可用 · 当前个人实例无法确认 HuntianOS 预设的平台归属。”，无恢复入口。",
+      "evidence": ["screens-ui4/P-center-AI 中心.png", "screens-ui4/X-AI_中心.png"]
+    },
+    {
+      "id": "V4-07",
+      "severity": "P2",
+      "title": "应用中心 v1.0 正式动作直接暴露技术码，v1.1 仅到人工确认态，403 回归未复现",
+      "repro": "应用中心 → 业务提案应用编排 → 选择“业务伙伴 v1.0”与“v1.1”分别查询。",
+      "expected": "可执行时给出业务级确认；不可执行时给出可理解原因与下一步。",
+      "actual": "v1.0：“当前动作暂不可用 | 请按技术码核对共享配置中的执行策略、授权和来源绑定… | 技术码 APPLICATION_VERSION_STALE”；v1.1：“可执行（须人工确认）… HUMAN_CONFIRMATION_REQUIRED · 执行能力 platform-property-update@1”。未出现 round3 的执行策略 403；状态机前置条件替代了 403，但原始技术码直接暴露。",
+      "evidence": ["screens-ui4/D-app-opt-1.png", "screens-ui4/D-app-opt-2.png", "screens-ui4/APP-state.png"]
+    },
+    {
+      "id": "V4-08",
+      "severity": "P3",
+      "title": "dsh 页“平台接口路径不存在”为原始 404 文案，缺少可操作指引",
+      "repro": "dsh 功能开关 → 版本与更新读取失败。",
+      "expected": "提示缺失的是哪个平台接口、是否需要重新登录或联系管理员。",
+      "actual": "直接显示“平台接口路径不存在。”与 STATUS 404 技术码；无重试之外的动作。",
+      "evidence": ["screens-ui4/T-shared-dsh 功能开关.png", "screens-ui4/D-dsh-after-reload.png"]
+    },
+    {
+      "id": "V4-09",
+      "severity": "P3",
+      "title": "数据目录“查看内容/关联业务对象”未打开详情或关联弹窗（夹具/交互待确认，暂不定性产品缺陷）",
+      "repro": "数据中心 → 数据目录 → 点击首行“查看内容”或“关联业务对象”。",
+      "expected": "打开数据详情/业务关联弹窗并可读取已有映射与 2 项问题。",
+      "actual": "多次尝试后 [role=dialog] 为空、页面仍为列表；“业务关联”列本身正常渲染（演示设备台账=2 项问题 + object-excel-demo-workshop-1015；其余=未登记），故 UI-05 的列渲染回归通过，但详情/关联写路径未验证。",
+      "evidence": ["screens-ui4/CAT-detail.png", "screens-ui4/CAT-assoc.png", "screens-ui4/P-catalog-loaded.png"]
+    }
+  ],
+  "states": [
+    {"id":"S01","area":"登录","action":"打开 /login","url":"/login","status":"pass","result":"完整登录表单渲染：登录平台/工作邮箱/密码/登录并进入工作台","evidence":"screens-ui4/A-login.png"},
+    {"id":"S02","area":"登录","action":"错误密码提交","url":"/login","status":"pass","result":"POST /auth/login 401，页面提示“邮箱或密码不正确，或登录会话已失效，请重新登录。”；无 pageerror","evidence":"screens-ui4/A-wrong-password.png"},
+    {"id":"S03","area":"登录","action":"dev-login 自动种会话","url":"/metaontoos-platform/auth/dev-login → /workbench","status":"pass","result":"进入工作台，侧栏五大中心与历史会话可用","evidence":"screens-ui4/S01-workbench.png"},
+    {"id":"S04","area":"登录","action":"退出登录","url":"/login?reason=signed-out","status":"pass","result":"提示“你已退出登录，可以重新登录继续工作。”","evidence":"screens-ui4/A-logout.png"},
+    {"id":"S05","area":"登录","action":"清除 Cookie 后访问 /workbench","url":"/login?reason=session-expired","status":"pass","result":"提示“登录状态已过期，请重新登录后继续；刚才的工作台页面已经退出。”","evidence":"screens-ui4/A-expired.png"},
+    {"id":"S06","area":"登录","action":"会话过期时打开 /workbench/data/catalog","url":"/login?reason=session-expired","status":"pass","result":"同样重定向到登录并给出过期提示，无白屏/pageerror","evidence":"文本证据（auth2.mjs 输出），无独立截图"},
+    {"id":"S07","area":"首页","action":"登录后查看平台首页","url":"/workbench","status":"pass","result":"聊天首页、历史会话列表（2天/28天/1个月）、中心导航渲染正常","evidence":"screens-ui4/E-home.png"},
+    {"id":"S08","area":"设置","action":"侧栏“设置”","url":"/workbench","status":"pass","result":"设置弹窗含通用设置/模型/插件管理/Agent 预设/远程连接/语言/外观/字号/快捷键等","evidence":"screens-ui4/A-settings.png"},
+    {"id":"S09","area":"导航","action":"深链 /workbench/ontology/model","url":"/workbench/ontology/model","status":"fail","result":"200 但显示聊天壳“选择工作区/选择一个工作区开始”，未打开本体中心；F04 失败","evidence":"screens-ui4/D-_workbench_ontology_model.png"},
+    {"id":"S10","area":"导航","action":"深链 /workbench/data/catalog","url":"/workbench/data/catalog","status":"fail","result":"同上，未打开数据目录","evidence":"screens-ui4/D-_workbench_data_catalog.png"},
+    {"id":"S11","area":"导航","action":"深链后点击 workspace/选择工作区","url":"/workbench/ontology/model","status":"fail","result":"点击无菜单、URL 不变，页面保持空壳","evidence":"screens-ui4/E-deep-after-ws.png"},
+    {"id":"S12","area":"本体中心","action":"进入本体中心列表","url":"/workbench","status":"pass","result":"34 个本体对象、生效版本 snapshot-5、修订 6；上传文档识别/新建本体/刷新可用","evidence":"screens-ui4/E-ontology.png"},
+    {"id":"S13","area":"本体中心","action":"打开新建本体工作的六个 tab","url":"/workbench","status":"pass","result":"对象目录/本体图谱/语义与口径/动作与编排/数据源绑定/版本与发布均渲染，空态与创建入口齐全","evidence":"screens-ui4/O-tab-版本与发布.png, O-tab-本体图谱.png, O-tab-语义与口径.png, O-tab-动作与编排.png, O-tab-数据源绑定.png"},
+    {"id":"S14","area":"本体中心","action":"版本与发布/版本历史","url":"/workbench","status":"pass","result":"12 个版本（含 snapshot-5 当前生效、snapshot-6、23.1），版本对比区渲染","evidence":"screens-ui4/O-tab-版本与发布.png"},
+    {"id":"S15","area":"本体中心","action":"上传文档识别弹窗","url":"/workbench","status":"pass","result":"说明 .xlsx/.csv/.docx/.pdf、1–4 文件、≤8MiB、总量≤16MiB；上传并解析；任务列表含成功/待审核/解析失败样例","evidence":"screens-ui4/O-dialog-upload.png"},
+    {"id":"S16","area":"本体中心","action":"创建对象四步弹窗（填写/下一步/自动保存）","url":"/workbench","status":"blocked","result":"弹窗可开，但多次点击后截图停在同一位（O-step1..4 大小一致），未完成填写与草稿箱读回；另发布会改共享模型，未执行","evidence":"screens-ui4/O-create-object.png, O-create-form.png"},
+    {"id":"S17","area":"本体中心","action":"保存草稿/发布校验/发布版本","url":"/workbench","status":"blocked","result":"未执行：共享 canonical 模型发布会改动全局数据；本轮只做非破坏性验收","evidence":"-"},
+    {"id":"S18","area":"数据中心","action":"数据目录列表","url":"/workbench","status":"pass","result":"143 份可访问数据/119 来源数据集/13,614 条记录；类型/状态/分组/版本筛选与搜索可见","evidence":"screens-ui4/P-catalog-loaded.png"},
+    {"id":"S19","area":"数据中心","action":"UI-05 业务关联列","url":"/workbench","status":"pass","result":"演示设备台账=“2 项问题 | object-excel-demo-workshop-1015”，其它=未登记；不再显示读取错误","evidence":"screens-ui4/CAT-detail.png"},
+    {"id":"S20","area":"数据中心","action":"数据目录查看内容/关联业务对象","url":"/workbench","status":"blocked","result":"点击后未观察到详情或 [role=dialog]；列渲染已通过，详情/关联写路径未验证","evidence":"screens-ui4/CAT-detail.png, CAT-assoc.png"},
+    {"id":"S21","area":"数据中心","action":"数据接入 tab","url":"/workbench","status":"pass","result":"上传文件/添加业务连接/来源列表/HTTP 与数据库目标未批准提示、连接检查入口渲染","evidence":"screens-ui4/T-data-数据接入.png"},
+    {"id":"S22","area":"数据中心","action":"业务对象 tab 默认查询","url":"/workbench","status":"fail","result":"INVALID_SEMANTIC_RESPONSE 错误态，无记录表；重新读取无效（V4-01）","evidence":"screens-ui4/BO-initial.png, BO-type.png"},
+    {"id":"S23","area":"数据中心","action":"业务对象选择 partner 类型","url":"/workbench","status":"fail","result":"仍为“本体数据响应无效或与请求不一致”，无对象行；版本/类型/每页控件可见","evidence":"screens-ui4/BO-partner.png"},
+    {"id":"S24","area":"数据中心","action":"待处理 tab","url":"/workbench","status":"pass","result":"需要处理 2/已解决 14、9 次来源更新失败、失败原因与数据范围筛选渲染","evidence":"screens-ui4/T-data-待处理.png"},
+    {"id":"S25","area":"数据中心","action":"数据运算 tab","url":"/workbench","status":"pass","result":"列式快照 5、来源类型/来源列表/创建快照/刷新可用","evidence":"screens-ui4/T-data-数据运算.png"},
+    {"id":"S26","area":"数据中心","action":"运行记录 tab","url":"/workbench","status":"pass","result":"通知收件箱（未读/全部/标记已读）、运行状态筛选、运行条目与失败原因渲染","evidence":"screens-ui4/T-data-运行记录.png"},
+    {"id":"S27","area":"数据中心","action":"数据服务 tab","url":"/workbench","status":"pass","result":"9 个已发布服务、F5 旧/恢复服务、调用次数、详情/编辑/停用入口渲染","evidence":"screens-ui4/T-data-数据服务.png"},
+    {"id":"S28","area":"数据中心","action":"业务对象路径查询/平台记录","url":"/workbench","status":"blocked","result":"区域可见但受 V4-01 阻断，未提交读写","evidence":"screens-ui4/BO-partner.png"},
+    {"id":"S29","area":"应用中心","action":"编排 tab 列表","url":"/workbench","status":"pass","result":"验收应用-合作伙伴状态 已发布·修订1；持久化提案 5 条（待人工确认/执行成功/已补偿等）","evidence":"screens-ui4/T-app-tab-orchestration.png, APP-state.png"},
+    {"id":"S30","area":"应用中心","action":"选择业务伙伴 v1.0","url":"/workbench","status":"pass","result":"显示“当前动作暂不可用…技术码 APPLICATION_VERSION_STALE”","evidence":"screens-ui4/D-app-opt-1.png"},
+    {"id":"S31","area":"应用中心","action":"选择业务伙伴 v1.1","url":"/workbench","status":"pass","result":"显示“可执行（须人工确认）… HUMAN_CONFIRMATION_REQUIRED · platform-property-update@1”","evidence":"screens-ui4/D-app-opt-2.png"},
+    {"id":"S32","area":"应用中心","action":"查询完整匹配结果/生成待确认提案/确认执行","url":"/workbench","status":"blocked","result":"未找到可点击的查询按钮（正式动作与查询子页），未创建提案，避免产生不可回滚业务写入","evidence":"screens-ui4/APP-state.png"},
+    {"id":"S33","area":"共享配置","action":"成员与身份 tab","url":"/workbench","status":"pass","result":"人员表、角色/状态/操作、新建身份、刷新配置渲染","evidence":"screens-ui4/P-center-共享配置.png"},
+    {"id":"S34","area":"共享配置","action":"角色与授权 tab","url":"/workbench","status":"pass","result":"角色目录、新建角色、草稿规则、编辑/发布/停用/移除、权限试算入口渲染","evidence":"screens-ui4/T-shared-角色与授权.png"},
+    {"id":"S35","area":"共享配置","action":"执行策略 tab + 新建执行策略弹窗","url":"/workbench","status":"pass","result":"策略表 + 试算区（身份/资源/动作/金额/会话分钟/记录归属）；弹窗含名称/资源/执行方式/预授权金额/确认组/有效期/取消/保存草稿与修改","evidence":"screens-ui4/S-policy-tab.png, S-policy.png"},
+    {"id":"S36","area":"共享配置","action":"凭据引用 tab","url":"/workbench","status":"pass","result":"DeepSeek APIKEY 引用、允许范围、录入/编辑/轮换/失效/移除/检查引用渲染","evidence":"screens-ui4/T-shared-凭据引用.png"},
+    {"id":"S37","area":"共享配置","action":"公共参数 tab","url":"/workbench","status":"pass","result":"zh-CN/Asia/Shanghai/并发 5/通知方式/工作台名称；编辑草稿与核对发布 v1 渲染","evidence":"screens-ui4/T-shared-公共参数.png"},
+    {"id":"S38","area":"共享配置","action":"品牌与外观 tab","url":"/workbench","status":"pass","result":"HuntianOS/起始页标题/徽标文案；编辑草稿与核对发布 v2 渲染","evidence":"screens-ui4/T-shared-品牌与外观.png"},
+    {"id":"S39","area":"共享配置","action":"dsh 功能开关 tab","url":"/workbench","status":"fail","result":"待读取/404/409 ACCOUNT_CHANGED，全部行待核验（V4-03）","evidence":"screens-ui4/T-shared-dsh 功能开关.png, D-dsh-after-reload.png"},
+    {"id":"S40","area":"共享配置","action":"变更记录 tab","url":"/workbench","status":"pass","result":"最近 100 条变更、策略/角色/配置条目与刷新渲染","evidence":"screens-ui4/T-shared-变更记录.png"},
+    {"id":"S41","area":"共享配置","action":"草稿保存/发布（参数/品牌/策略）","url":"/workbench","status":"blocked","result":"未提交：会改变共享配置发布版本；仅验证弹窗与按钮可达","evidence":"screens-ui4/S-policy.png"},
+    {"id":"S42","area":"AI 中心","action":"数字员工 tab","url":"/workbench","status":"pass","result":"员工列表与 HuntianOS 内置卡片渲染；内置卡片不可用（V4-06）","evidence":"screens-ui4/P-center-AI 中心.png"},
+    {"id":"S43","area":"AI 中心","action":"知识库 tab 数据中心来源 select","url":"/workbench","status":"pass","result":"来源下拉已加载资产/数据集（演示设备台账、BOM、CSV 等），“数据中心来源读取失败”未复现","evidence":"screens-ui4/T-ai-知识库.png, P-ai-knowledge.png"},
+    {"id":"S44","area":"AI 中心","action":"知识库子串检索“设备”","url":"/workbench","status":"fail","result":"POST /knowledge-api/search 200 但前端提示“知识库返回的检索结果无效。”；请求无 pageSize（V4-02）","evidence":"screens-ui4/KB-substring.png"},
+    {"id":"S45","area":"AI 中心","action":"知识库入库并切片","url":"/workbench","status":"blocked","result":"未提交；避免写入无来源测试文档","evidence":"screens-ui4/T-ai-知识库.png"},
+    {"id":"S46","area":"AI 中心","action":"A2A / MCP 连接 tab","url":"/workbench","status":"pass","result":"“暂未开放”空态，无报错","evidence":"screens-ui4/X-AI_中心.png"},
+    {"id":"S47","area":"AI 中心","action":"任务与测评 tab","url":"/workbench","status":"pass","result":"空态“暂无真实运行记录。完成一次 Team Lead 调度后…”，运行详情提示渲染","evidence":"screens-ui4/T-ai-任务与测评.png"},
+    {"id":"S48","area":"跨页","action":"控制台/pageerror 检查","url":"/workbench","status":"pass","result":"无 pageerror；console 仅 remoteConnection/loginUrl 403 与预期 401 资源错误等噪音，无致命错误","evidence":"各 probe 输出（auth/probe9/probe12）"},
+    {"id":"S49","area":"跨页","action":"五个中心首屏资源状态","url":"/workbench","status":"pass","result":"HTML/JS/CSS 200，无白屏；中心切换后内容完整渲染","evidence":"screens-ui4/X-*.png, P-center-*.png"},
+    {"id":"S50","area":"写路径","action":"r4b- 前缀草稿/提案/关联写入","url":"/workbench","status":"blocked","result":"未创建：本体发布会改共享 canonical 模型，提案/关联会写入业务数据；本轮证据不足以支持可回滚写入","evidence":"-"}
+  ],
+  "blockedNotes": [
+    "本体创建对象四步弹窗的自动保存/返回草稿箱未完成验证（多次截图同帧，疑似自动化点击被弹窗遮挡；不判定产品缺陷）。",
+    "共享配置草稿/发布、应用提案确认、数据目录关联业务对象、知识入库：均属写路径，本轮为避免污染共享数据未执行；仅验证入口/弹窗可达。",
+    "4MiB 发布/保存提示未触发：需要构造超限草稿并发布，本轮不可回滚，未执行。"
+  ],
+  "environmentNotes": [
+    "验证账号：工作台操作员 local-operator（平台管理员）；dev-login 自动种会话。",
+    "UI-06 source.batchId 修复在工作树但实例未重启；本报告是当前运行构建（0fbdaf69）的实测结果。",
+    "UI-05 仅验证列渲染；“查看内容/关联业务对象”详情未验证。"
+  ]
+}

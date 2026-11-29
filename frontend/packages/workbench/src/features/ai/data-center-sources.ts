@@ -51,7 +51,7 @@ export async function loadDataCenterSources(fetcher: typeof fetch = globalThis.f
     if (!response.ok) throw new Error(`数据中心来源读取失败（HTTP ${response.status}）。`);
     return response.json();
   };
-  const [assets, datasets] = await Promise.all([read('/assets?page=1&pageSize=100'), read('/integration/datasets')]);
+  const [assets, datasets] = await Promise.all([read('/assets?page=1&pageSize=50'), read('/integration/datasets')]);
   const merged = [...parseAssetSources(assets), ...parseDatasetSources(datasets)], seen = new Set<string>();
   return merged.filter(source => {
     const key = `${source.kind}:${source.id}`;

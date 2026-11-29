@@ -17,6 +17,13 @@ const sessionMutations = new Set(['/metaontoos-platform/auth/logout', '/metaonto
 const permissionMutations = new Set(['/metaontoos-platform/shared-api/commands', '/metaontoos-platform/auth/accounts']);
 const responseHeaders = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' };
 const rejectionBody = status => JSON.stringify({ message: status === 403 ? '原生工作台仅向当前具有账号管理权限的可信管理员开放。' : status === 401 ? '请先通过官网登录账号。' : '工作台权限暂不可确认，请重试。' });
+/**
+ * /workbench and anything below it is the client-rendered shell, so a refresh or a
+ * pasted deep link must return index.html instead of a bare 404 (GitHub #92 A09).
+ * A last segment carrying a dot is a file request and keeps the plain 404.
+ */
+const workbenchHistoryRoute = pathname => typeof pathname === 'string'
+  && (pathname === '/workbench' || pathname.startsWith('/workbench/') && !pathname.slice(pathname.lastIndexOf('/') + 1).includes('.'));
 
 class NativeAccountGate {
   constructor(ctx, { loadConfig, recheckMs, origin }) {
@@ -134,8 +141,8 @@ class NativeAccountGate {
         try { return await handler(req, res); } finally { finish(); }
       }
       const rejected = await this.nativeRejection(config, cookie);
-      if (rejected === 401 && ['GET','HEAD'].includes(req.method) && ['/workbench','/workbench/'].includes(new URL(req.url || '/', 'http://local').pathname) && acceptsHtml(req.headers.accept)) {
-        res.writeHead(303, { ...responseHeaders, Location: '/login' }); res.end(); return;
+      if (rejected === 401 && ['GET','HEAD'].includes(req.method) && workbenchHistoryRoute(new URL(req.url || '/', 'http://local').pathname) && acceptsHtml(req.headers.accept)) {
+        res.writeHead(303, { ...responseHeaders, Location: '/login?reason=session-expired' }); res.end(); return;
       }
       if (rejected !== undefined) return reject(rejected);
       if (req.socket.destroyed) return;
@@ -188,24 +195,45 @@ export function createAccountWebServerClass(BaseWebServer, { loadConfig = () => 
     registerFallback(handler) {
       return super.registerFallback(this.accountGate.http(async (req,res) => {
         const url=new URL(req.url||'/','http://local');
+        // Deep links and refreshes under /workbench are client-side routes, not files
+        // (GitHub #92 A09); only a real file request keeps the plain 404.
+        if (!workbenchHistoryRoute(url.pathname) || !['GET','HEAD'].includes(req.method)) return handler(req,res);
         if (url.pathname==='/workbench/' && ['GET','HEAD'].includes(req.method)) {
           res.writeHead(303,{'Location':'/workbench'+url.search,'Cache-Control':'no-store'});res.end();return;
         }
         // Official dsh serves its index only at /. Keep its relative assets at
         // the origin root while exposing the page at the separate public URL.
-        if (url.pathname!=='/workbench') return handler(req,res);
-        const original=req.url,writeHead=res.writeHead;
+        const original=req.url,writeHead=res.writeHead,originalWrite=res.write.bind(res),originalEnd=res.end.bind(res);
         req.url='/'+url.search;
+        let baseInjected=false;
+        res.write=function(chunk,...args){
+          if(!baseInjected){
+            if(typeof chunk==='string'&&chunk.includes('<head>')){
+              chunk=chunk.replace('<head>','<head><base href="/">');baseInjected=true;
+            }else if(Buffer.isBuffer(chunk)&&chunk.includes(Buffer.from('<head>'))){
+              chunk=Buffer.from(chunk.toString('utf8').replace('<head>','<head><base href="/">'));baseInjected=true;
+            }
+          }
+          return originalWrite(chunk,...args);
+        };
+        res.end=function(chunk,...args){
+          if(!baseInjected&&typeof chunk==='string'&&chunk.includes('<head>')){
+            chunk=chunk.replace('<head>','<head><base href="/">');baseInjected=true;
+          }else if(!baseInjected&&Buffer.isBuffer(chunk)&&chunk.includes(Buffer.from('<head>'))){
+            chunk=Buffer.from(chunk.toString('utf8').replace('<head>','<head><base href="/">'));baseInjected=true;
+          }
+          return originalEnd(chunk,...args);
+        };
         res.writeHead=function(status,...args){
           const index=typeof args[0]==='string'?1:0,headers=args[index]??{};
           const location=headers.location??headers.Location??this.getHeader('location');
           if(status===303&&['./','/'].includes(location)) args[index]={...headers,location:'/workbench'};
           if(status===401&&['GET','HEAD'].includes(req.method)&&acceptsHtml(req.headers.accept)){
-            status=303;args[index]={...headers,location:'/login','cache-control':'no-store','referrer-policy':'no-referrer'};
+            status=303;args[index]={...headers,location:'/login?reason=session-expired','cache-control':'no-store','referrer-policy':'no-referrer'};
           }
           return writeHead.call(this,status,...args);
         };
-        try { return await handler(req,res); } finally { req.url=original;res.writeHead=writeHead; }
+        try { return await handler(req,res); } finally { req.url=original;res.writeHead=writeHead;res.write=originalWrite;res.end=originalEnd; }
       }));
     }
   };

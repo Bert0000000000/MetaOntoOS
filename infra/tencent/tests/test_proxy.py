@@ -19,4 +19,12 @@ class ProxyTests(unittest.TestCase):
         self.assertIn('/etc/letsencrypt/live/platform.example.com/fullchain.pem',text)
         self.assertIn('listen 443 ssl;',text)
         self.assertIn('return 308 https://platform.example.com$request_uri',text)
+    def test_hsts_is_declared_only_on_the_https_site(self):
+        # A-F-12: the production HTTPS origin must advertise HSTS; plain-HTTP deployments must not,
+        # because the header on a non-TLS listener would pin clients to an unusable scheme.
+        secure=mod.nginx_config('https://platform.example.com',True)
+        self.assertIn('add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;',secure)
+        insecure=mod.nginx_config('https://platform.example.com',False)
+        self.assertNotIn('Strict-Transport-Security',insecure)
+        self.assertEqual(secure.count('Strict-Transport-Security'),2,'the release metadata location must keep HSTS when it overrides add_header')
 if __name__=='__main__': unittest.main()

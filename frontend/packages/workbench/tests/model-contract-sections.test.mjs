@@ -23,7 +23,7 @@ test('sections must be a plain object when present, while the typed core rules s
   assert.equal(definition(unknownField), false);
 });
 
-test('the command preflight accepts a ~150 KB model but still refuses the envelope over 256 KiB', () => {
+test('the saveModel preflight accepts a ~150 KB and a ~480 KB model, but refuses over 4 MiB', () => {
   const large = structuredClone(fixture);
   large.sections.source.logs = Array.from({length: 2200}, (_, index) => `revision-log-${index}-${'x'.repeat(48)}`);
   const accepted = command(large);
@@ -31,9 +31,13 @@ test('the command preflight accepts a ~150 KB model but still refuses the envelo
   const frozen = prepareModelCommand(accepted);
   assert.deepEqual(frozen.payload.sections.source.logs, large.sections.source.logs);
 
+  const stillAccepted = structuredClone(large);
+  stillAccepted.sections.source.logs.push(...Array.from({length: 6000}, (_, index) => `oversized-${index}-${'y'.repeat(60)}`));
+  assert.doesNotThrow(() => prepareModelCommand(command(stillAccepted)));
+
   const oversized = structuredClone(large);
-  oversized.sections.source.logs.push(...Array.from({length: 6000}, (_, index) => `oversized-${index}-${'y'.repeat(60)}`));
-  assert.throws(() => prepareModelCommand(command(oversized)), /256 KiB/);
+  oversized.sections.source.logs.push(...Array.from({length: 70000}, (_, index) => `oversized-${index}-${'y'.repeat(60)}`));
+  assert.throws(() => prepareModelCommand(command(oversized)), /4 MiB/);
 });
 
 test('a model record digest covers sections, so folding a legacy model in cannot hide changes', async () => {

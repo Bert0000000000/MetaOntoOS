@@ -13,6 +13,16 @@ const sourceNames:Record<DataServiceSourceKind,string>={asset:'资产',dataset:'
 const statusNames:Record<DataServiceStatus,string>={draft:'草稿',published:'已发布',retired:'已停用'};
 const operators:[DataServiceFilterOp,string][]=[['eq','等于'],['ne','不等于'],['contains','包含'],['gt','大于'],['gte','大于等于'],['lt','小于'],['lte','小于等于'],['in','属于集合']];
 const PAGE=10;
+/**
+ * A bounded source scan reports `complete:false` with `total` as a lower bound. Printing
+ * "共 N 行" over that number would present a partial result as the whole result (#85).
+ */
+function invokeCompleteness(result:DataServiceInvokeResult):{partial:boolean;scanned:number|null}{
+ const pagination=result.pagination;
+ const partial=result.complete===false||pagination?.complete===false;
+ const scanned=typeof pagination?.scanned==='number'?pagination.scanned:null;
+ return {partial,scanned};
+}
 const shortId=(id:string)=>id.length>8?id.slice(0,8)+'…':id;
 type Option={id:string;label:string};
 type DraftFilter={columnId:string;op:DataServiceFilterOp;value:string};
@@ -434,7 +444,8 @@ export function DataServiceCatalogPanel({service,integration,semantic}:{service:
     </fieldset>
     {invoke.error&&<p role="alert" className="moo-data-error">{invoke.error}</p>}
     {invoke.result&&<div data-testid="data-service-invoke-result">
-     <p className="moo-data-muted">{invoke.result.replayed?'重复 requestId：返回首次调用的结果，未重复计数。':'调用成功。'} · 状态 {invoke.result.invocation.status} · {dataNumber(invoke.result.invocation.rowCount??0)} 行{invoke.result.pagination?` · 第 ${dataNumber(invoke.result.pagination.page)}/${dataNumber(invoke.result.pagination.totalPages)} 页 · 共 ${dataNumber(invoke.result.pagination.total)} 行`:''} · 耗时 {dataNumber(invoke.result.invocation.durationMs)} ms</p>
+     <p className="moo-data-muted">{invoke.result.replayed?'重复 requestId：返回首次调用的结果，未重复计数。':'调用成功。'} · 状态 {invoke.result.invocation.status} · {dataNumber(invoke.result.invocation.rowCount??0)} 行{invoke.result.pagination?` · 第 ${dataNumber(invoke.result.pagination.page)}/${dataNumber(invoke.result.pagination.totalPages)} 页 · ${invokeCompleteness(invoke.result).partial?'至少':'共'} ${dataNumber(invoke.result.pagination.total)} 行`:''} · 耗时 {dataNumber(invoke.result.invocation.durationMs)} ms</p>
+     {invokeCompleteness(invoke.result).partial&&<p role="status" className="moo-data-muted" data-testid="data-service-invoke-incomplete">结果不完整：{invokeCompleteness(invoke.result).scanned!==null?`来源只扫描了前 ${dataNumber(invokeCompleteness(invoke.result).scanned!)} 行，`:'来源只扫描了有界范围，'}上面的总行数只是下限。需要完整结果时，请缩小过滤范围或降低行数上限后重新调用。</p>}
      {invoke.result.rows.length?<div className="moo-object-table-wrap"><table className="moo-object-table"><thead><tr>{invoke.result.columns.map(column=><th key={column.id}>{column.name||shortId(column.id)}</th>)}</tr></thead><tbody>{invoke.result.rows.map(row=><tr key={row.row}>{row.values.map((value,index)=><td key={index}>{value}</td>)}</tr>)}</tbody></table></div>:<p role="status">没有匹配的行。</p>}
      <p className="moo-data-muted">证据：服务修订 {invoke.result.invocation.serviceRevision} · 契约摘要 {invoke.result.invocation.evidence.service.digest.slice(0,12)}… · 来源摘要 {invoke.result.invocation.evidence.source.digest.slice(0,12) || '不可用'}…{invoke.result.invocation.evidence.maskedColumns.length?` · 掩码字段 ${invoke.result.invocation.evidence.maskedColumns.join('、')}`:' · 无字段掩码'}</p>
     </div>}

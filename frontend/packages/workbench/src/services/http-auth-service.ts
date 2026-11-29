@@ -70,9 +70,14 @@ export function createHttpAuthService(options: { fetch?: typeof globalThis.fetch
       const value = await request('/config', undefined, signal);
       if (!record(value)) throw invalidResponse();
       if (value.mode === 'preview') return { mode: 'preview' };
-      if (value.mode !== 'account' || typeof value.bootstrapRequired !== 'boolean' || !text(value.bootstrapEmail)) throw invalidResponse();
+      if (value.mode !== 'account' || typeof value.bootstrapRequired !== 'boolean') throw invalidResponse();
+      // PUB-01: the bootstrap address is only served while initialization is open. Keep accepting
+      // it then, tolerate its absence afterwards, and normalize so the contract stays a string.
+      if (value.bootstrapEmail !== undefined && typeof value.bootstrapEmail !== 'string') throw invalidResponse();
+      const bootstrapEmail = text(value.bootstrapEmail) ? value.bootstrapEmail : '';
+      if (value.bootstrapRequired && !bootstrapEmail) throw invalidResponse();
       if(Object.hasOwn(value,'bootstrapAuthorized')&&typeof value.bootstrapAuthorized!=='boolean')throw invalidResponse();
-      return { mode: 'account', bootstrapRequired: value.bootstrapRequired, bootstrapEmail: value.bootstrapEmail, ...(typeof value.bootstrapAuthorized==='boolean'?{bootstrapAuthorized:value.bootstrapAuthorized}:{}), ...(value.personalRuntime===true?{personalRuntime:true}:{}) };
+      return { mode: 'account', bootstrapRequired: value.bootstrapRequired, bootstrapEmail, ...(typeof value.bootstrapAuthorized==='boolean'?{bootstrapAuthorized:value.bootstrapAuthorized}:{}), ...(value.personalRuntime===true?{personalRuntime:true}:{}) };
     },
     async authorizeBootstrap(input,signal){const value=await request('/bootstrap',input,signal);if(!record(value)||value.ok!==true)throw invalidResponse();},
     async login(input, signal) { return session(await request('/login', input, signal)); },

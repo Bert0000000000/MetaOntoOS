@@ -17,6 +17,25 @@ test('semantic proxy forwards fixed routes with only the server token and unique
  assert.equal(f.seen[5].url,'/api/data/semantic/objects/%E8%AE%BE%E5%A4%87%20A?revision=2');
  for(const s of [401,403,409,503]){f.respond(s,'{"code":"SEMANTIC_FAILURE"}');assert.equal((await f.get('/status')).status,s);}
 });
+test('semantic proxy publishes the contract API version on every answer and passes an upstream value through',async t=>{
+ const f=await fixture(t);
+ // C-39: the contract requires X-MetaOntoOS-Api-Version on every /api/data/semantic and
+ // /api/ontology/kernel answer. Direct backend calls carried it, the host stripped it, so the
+ // workbench could not pin the version it was reading. Refusals are versioned too.
+ assert.equal((await f.get('/status')).headers.get('x-metaontoos-api-version'),'1');
+ assert.equal((await f.get('/catalog')).headers.get('x-metaontoos-api-version'),'1');
+ assert.equal((await f.get('/objects?modelId=m')).status,400);
+ assert.equal((await f.get('/objects?modelId=m')).headers.get('x-metaontoos-api-version'),'1');
+ f.admit(false);
+ assert.equal((await f.get('/status')).status,401);
+ assert.equal((await f.get('/status')).headers.get('x-metaontoos-api-version'),'1');
+ f.admit(true);
+ f.upstream((_req,res)=>{res.writeHead(200,{'Content-Type':'application/json','X-MetaOntoOS-Api-Version':'7'});res.end('{}');});
+ assert.equal((await f.get('/status')).headers.get('x-metaontoos-api-version'),'7');
+ f.upstream((_req,res)=>{res.writeHead(200,{'Content-Type':'application/json','X-MetaOntoOS-Api-Version':'7'});res.end('{"state":"committed","operationId":"op","receipt":{"kind":"putObject","entityId":"o","revision":1}}');});
+ const posted=await f.post({operationId:'op',expectedRevision:0,kind:'putObject',payload:{objectId:'o',typeId:'thing',model:{modelId:'m',version:'1',digest:'a'.repeat(64)},values:{}}});
+ assert.equal(posted.status,200);assert.equal(posted.headers.get('x-metaontoos-api-version'),'7');
+});
 test('semantic proxy rejects preview, missing or duplicate sessions, spoofed identities and noncanonical routes before dispatch',async t=>{
  const f=await fixture(t);for(const h of [{Cookie:''},{Cookie:'metaontoos_session=a; metaontoos_session=b'},{'X-Workspace-Id':'other'},{'X-Forwarded-Host':'other'},{Origin:'https://foreign.test'},{'Sec-Fetch-Site':'cross-site'}])assert.ok([400,401,403].includes((await f.get('/status',h)).status));
  for(const path of ['/objects','/objects?modelId=a&version=1&page=1&page=2','/objects?modelId=a&version=1&%70age=1','/objects?modelId=a&version=1&pageSize=51','/objects?modelId=a&version=1&principalId=foreign','/objects?modelId=a&version=1&search=','/objects?modelId=a&version=1&search='+encodeURIComponent('搜'.repeat(101)),'/objects?modelId=a&version=1&search=%0A','/status?','/objects/%61','/objects/a%2fb','/objects/a?revision=01','/objects/a?revision=1&revision=2','/paths','/paths?modelId=a&version=1&from=a','/paths?modelId=a&version=1&from=a&to=a','/paths?modelId=a&version=1&from=a&to=b&maxDepth=5','/paths?modelId=a&version=1&from=a&to=b&limit=21','/paths?modelId=a&version=1&from=a&to=b&principalId=foreign','/paths?modelId=a&modelId=b&version=1&from=a&to=b'])assert.ok([400,404].includes((await f.get(path)).status),path);
@@ -97,11 +116,15 @@ test('semantic proxy rejects namespaced identity headers before forwarding any r
 test('semantic proxy uses the same Unicode identifier limits as the backend',async t=>{
  const f=await fixture(t);assert.equal((await f.get('/objects/a%C2%85b')).status,400);assert.equal((await f.get('/objects/'+encodeURIComponent('😀'.repeat(65)))).status,400);assert.equal(f.seen.length,0);assert.equal((await f.get('/objects/'+encodeURIComponent('😀'.repeat(64)))) .status,200);
 });
-test('kernel command envelope follows the backend 256 KiB contract instead of the retired 64 KiB proxy limit',async t=>{
- const f=await fixture(t),envelope=filler=>({operationId:'big-op',expectedRevision:0,kind:'saveModel',payload:{modelId:'m',version:'1',definition:{filler}}});
+test('kernel command envelope keeps 256 KiB for every kind except a whole-model saveModel',async t=>{
+ const f=await fixture(t),envelope=(kind,filler)=>({operationId:'big-op',expectedRevision:0,kind,payload:{modelId:'m',version:'1',definition:{filler}}});
  f.respond(200,JSON.stringify({state:'unknown',operationId:'big-op',reconciliationRequired:true}));
- const large=envelope('x'.repeat(200*1024));assert.equal((await f.post(large)).status,200);assert.ok(f.seen[0].body.length>65536);assert.equal(f.seen.length,1);
- const oversized=envelope('x'.repeat(300*1024));assert.equal((await f.post(oversized)).status,413);assert.equal(f.seen.length,1,'an oversized envelope never reaches the backend');
+ const large=envelope('saveModel','x'.repeat(200*1024));assert.equal((await f.post(large)).status,200);assert.ok(f.seen[0].body.length>65536);assert.equal(f.seen.length,1);
+ // Issue #97: this workspace's 41-object model is 294,360 B; the proxy must pass it through.
+ const model=envelope('saveModel','x'.repeat(294*1024));assert.equal((await f.post(model)).status,200);assert.ok(f.seen[1].body.length>256*1024,'a real whole-model save reaches the backend');assert.equal(f.seen.length,2);
+ const oversized=envelope('saveModel','x'.repeat(4*1024*1024));assert.equal((await f.post(oversized)).status,413);assert.equal(f.seen.length,2,'an oversized envelope never reaches the backend');
+ const put={operationId:'put-op',expectedRevision:0,kind:'putObject',payload:{objectId:'o',typeId:'t',model:{modelId:'m',version:'1',digest:'a'.repeat(64)},values:{note:'x'.repeat(300*1024)}}};
+ const rejected=await f.post(put);assert.equal(rejected.status,413);assert.equal((await rejected.json()).message,'请求超过 256 KiB。');assert.equal(f.seen.length,2,'a non-saveModel command over 256 KiB never reaches the backend');
 });
 test('unconfirmable 2xx command receipts reconcile the original operation instead of reporting another commit',async t=>{
  const command={operationId:'requested-op',expectedRevision:3,kind:'putObject',payload:{objectId:'requested-object',typeId:'thing',model:{modelId:'m',version:'1',digest:'a'.repeat(64)},values:{}}};

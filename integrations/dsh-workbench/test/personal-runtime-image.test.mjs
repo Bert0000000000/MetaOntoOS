@@ -19,7 +19,7 @@ test('personal runtime keeps complete official account management and rejects ma
  for(const value of ['true','false','2','',1,null])assert.throws(()=>personalEnvironment({...env,METAONTOOS_DSH_ADMINISTRATION:value}));
  const patch=personalPatch(env.METAONTOOS_PUBLIC_ORIGIN);
  for(const id of ['plugin-manager','tool-plugin-manager','ui-plugin-manager','ui-settings-plugin-inventory','ui-settings-plugins','plugin-inventory','cordis-host-runner','cordis-client-runner','ui-cordis','cordis-inspect-providers','preset-cordis','ui-agent-preset'])assert.doesNotMatch(patch,new RegExp(`id: ${id}\\n  disabled: true`),id);
- for(const id of ['credentials','open-in-app','ui-open-in-app','account-controller'])assert.match(patch,new RegExp(`id: ${id}\\n  disabled: true`),id);
+ for(const id of ['credentials','open-in-app','ui-open-in-app','account-controller','ui-settings-account','ui-account-notifications','experimental-inspector'])assert.match(patch,new RegExp(`id: ${id}\\n  disabled: true`),id);
  assert.match(patch,/id: tool-agent-team\n  name: "@deepseek-ai\/dsh-tool-agent-team"\n  disabled: true/);
  assert.doesNotMatch(personalPatch(env.METAONTOOS_PUBLIC_ORIGIN),/selectedDefault: standard/);
  assert.doesNotMatch(patch,/preset-my-agent/);

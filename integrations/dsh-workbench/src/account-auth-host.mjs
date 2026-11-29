@@ -2,7 +2,7 @@ import { readOntologyApiConfig, sessionCookieHeader } from './ontology-api-host.
 import {issueBootstrapGrant,readBootstrapGrant,clearBootstrapGrant} from './bootstrap-grant.mjs';
 
 const prefix = '/metaontoos-platform/auth';
-const routes = new Map([['/config', ['GET']], ['/bootstrap', ['POST']], ['/session', ['GET']], ['/login', ['POST']], ['/initialize', ['POST']], ['/logout', ['POST']], ['/accounts', ['GET', 'POST']], ['/enter', ['POST']], ['/dev-login', ['GET']]]);
+const routes = new Map([['/config', ['GET']], ['/bootstrap', ['POST']], ['/session', ['GET']], ['/login', ['POST']], ['/initialize', ['POST']], ['/logout', ['POST', 'GET']], ['/accounts', ['GET', 'POST']], ['/enter', ['POST']], ['/dev-login', ['GET']]]);
 const headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' };
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const text = value => typeof value === 'string' && value.length > 0 && value.length <= 1024 && !/[\u0000-\u001f\u007f]/.test(value);
@@ -34,8 +34,13 @@ function safeResponse(path, method, payload, status) {
     return result;
   }
   if (path === '/config') {
-    if (payload.mode !== 'account' || typeof payload.bootstrapRequired !== 'boolean' || !text(payload.bootstrapEmail)) throw new Error('Invalid identity configuration.');
-    return { mode: 'account', bootstrapRequired: payload.bootstrapRequired, bootstrapEmail: payload.bootstrapEmail };
+    if (payload.mode !== 'account' || typeof payload.bootstrapRequired !== 'boolean') throw new Error('Invalid identity configuration.');
+    // The backend omits the administrator address once bootstrap is closed (#90); the host must
+    // not reintroduce a required-field failure, and must not echo the address in that state.
+    if (payload.bootstrapRequired && !text(payload.bootstrapEmail)) throw new Error('Invalid identity configuration.');
+    return payload.bootstrapRequired
+      ? { mode: 'account', bootstrapRequired: true, bootstrapEmail: payload.bootstrapEmail }
+      : { mode: 'account', bootstrapRequired: false };
   }
   if (['/login', '/initialize', '/session'].includes(path)) return sessionProjection(payload);
   if (path === '/accounts') return method === 'GET' ? accountsProjection(payload) : accountProjection(payload);
@@ -101,6 +106,26 @@ export function createAccountAuthHandler({ config, authorize, origin, authentica
       try { projected = sessionProjection(result.payload); } catch { return finish(502, { message: '账号服务响应无效，请重试。' }); }
       if (Date.parse(projected.expiresAt) <= Date.now()) return finish(502, { message: '账号服务响应无效，请重试。' });
       return landing(result.cookies);
+    }
+    if (path === '/logout' && req.method === 'GET') {
+      // A browser sign-out is a navigation, not an XHR: a plain link or bookmark
+      // must revoke the session, drop the cookies and land on the login page with
+      // an explicit reason. Answering 405 here left the workbench with no way out
+      // (GitHub #92 D6).
+      const redirectOut = (cookies = []) => {
+        const location = `${currentOrigin}/login?reason=signed-out`;
+        res.writeHead(303, { ...headers, Location: location, ...(cookies.length ? { 'Set-Cookie': cookies } : {}) });
+        res.end();
+      };
+      let result;
+      try { result = await requestAccountApi(config, '/logout', { cookie: sessionCookieHeader(req), method: 'POST', body: '{}', origin: currentOrigin }); }
+      catch { result = undefined; }
+      const cookies = [...(result?.cookies ?? [])];
+      // Even when the backend cannot confirm the revocation, this browser must not
+      // keep presenting a session it just asked to end. The expired cookie is the
+      // same shape the backend writes, so the next navigation is anonymous.
+      if (!cookies.some(cookie => /^metaontoos_session=/.test(cookie))) cookies.push(`metaontoos_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${String(currentOrigin).startsWith('https:') ? '; Secure' : ''}`);
+      return redirectOut(cookies);
     }
     let body;
     if (req.method === 'POST') {

@@ -27,7 +27,7 @@ export function mappingController(service:DataMappingService){
  @Controller('api/data/semantic/mapping')
  class DataMappingController {
   @Get('context') context(@Req() request:Request){return response(()=>{semanticRequest(request,'none');return service.context(request.identity);});}
-  @Get('coverage') coverage(@Req() request:Request){return response(()=>{const ids=mappingCoverage(request);return service.coverage(request.identity,ids);});}
+  @Get('coverage') coverage(@Req() request:Request){return response(async()=>{const ids=mappingCoverage(request);return {items:await service.coverage(request.identity,ids)};});}
   @Get('runs') runs(@Req() request:Request){return response(()=>{const q=mappingPage(request);return service.runs(request.identity,q.page,q.pageSize,{datasetId:q.datasetId,assetId:q.assetId,status:q.status});});}
   @Get('runs/:id') run(@Req() request:Request,@Param('id') id:string){return response(()=>{semanticRequest(request,'none');return service.run(request.identity,integrationUuid(id));});}
   @Post('checks') @HttpCode(200) check(@Req() request:Request,@Body() input:unknown){return response(()=>{semanticRequest(request,'none');return service.check(request.identity,mappingBody(input,'check') as Parameters<DataMappingService['check']>[1]);});}

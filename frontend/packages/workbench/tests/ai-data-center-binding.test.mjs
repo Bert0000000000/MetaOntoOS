@@ -37,10 +37,19 @@ test('knowledge sources are read from the Data Center catalogue and malformed or
  assert.deepEqual(parseDatasetSources(pageBody([{id:datasetId,name:'采购数据集',revision:3,status:'active'},{id:'short',name:'非法'},{id:'c'.repeat(64),name:'停用',revision:1,status:'disabled'}])),[{kind:'dataset',id:datasetId,label:'采购数据集',detail:'数据集 · 修订 3'}]);
  const calls=[];
  const sources=await loadDataCenterSources(async url=>{calls.push(url);return url.includes('/assets')?page([{id:assetId,kind:'table',sheet:'采购台账',name:'采购台账',status:'active'}]):page([{id:datasetId,name:'采购数据集',revision:3,status:'active'}]);},undefined,'/metaontoos-platform/data-api');
- assert.deepEqual(calls,['/metaontoos-platform/data-api/assets?page=1&pageSize=100','/metaontoos-platform/data-api/integration/datasets']);
+ assert.deepEqual(calls,['/metaontoos-platform/data-api/assets?page=1&pageSize=50','/metaontoos-platform/data-api/integration/datasets']);
  assert.deepEqual(sources.map(sourceKey),['asset:'+assetId,'dataset:'+datasetId]);
  assert.equal(sourceKindLabel(sources[0].kind),'资产');assert.equal(sourceKindLabel(sources[1].kind),'数据集');
  await assert.rejects(loadDataCenterSources(async()=>new Response('{}',{status:403}),undefined,'/x'),/数据中心来源读取失败（HTTP 403）/);
+});
+
+test('knowledge substring search accepts display line breaks but rejects other control characters',async()=>{
+ const service=createHttpKnowledgeService({baseUrl:'/metaontoos-platform/knowledge-api',fetch:async()=>Response.json({items:[{documentId:'doc-1',chunkId:'chunk-1',title:'设备台账',text:'设备台账\n第一行\t第二行',hidden:false}],hiddenFields:[]})});
+ const result=await service.search('设备');
+ assert.equal(result.items.length,1);
+ assert.match(result.items[0].text,/设备台账\n第一行\t第二行/);
+ const broken=createHttpKnowledgeService({fetch:async()=>Response.json({items:[{documentId:'doc-1',chunkId:'chunk-1',title:'设备台账',text:'bad\u0000text',hidden:false}],hiddenFields:[]})});
+ await assert.rejects(broken.search('设备'),/检索结果无效/);
 });
 
 test('knowledge ingest submits the mandatory Data Center source reference and parses provenance back',async()=>{

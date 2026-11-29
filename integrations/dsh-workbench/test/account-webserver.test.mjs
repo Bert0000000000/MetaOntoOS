@@ -105,7 +105,7 @@ test('anonymous HTML workbench navigation redirects to the fixed login page with
   for (const [path, accept] of [['/workbench', 'text/html'], ['/workbench?token=fixture-old-launch', 'text/html,application/xhtml+xml,*/*;q=0.8'], ['/workbench?returnUrl=https://hostile.example', 'application/json,text/html;q=0.9']]) {
     const response = await fetch(origin + path, { headers: { Accept: accept, Cookie: 'dsh_fixture=old-official' }, redirect: 'manual' });
     assert.equal(response.status, 303);
-    assert.equal(response.headers.get('location'), '/login');
+    assert.equal(response.headers.get('location'), '/login?reason=session-expired');
     assert.equal(response.headers.get('cache-control'), 'no-store');
   }
   assert.equal(upstreamRequests, 0);
@@ -122,7 +122,7 @@ test('expired business identity redirects only HTML workbench navigation while A
   ]) {
     const response = await fetch(origin + path, { method, headers: { Accept: accept, Cookie: adminCookie }, redirect: 'manual' });
     assert.equal(response.status, status, `${method} ${path} ${accept}`);
-    assert.equal(response.headers.get('location'), status === 303 ? '/login' : null);
+    assert.equal(response.headers.get('location'), status === 303 ? '/login?reason=session-expired' : null);
   }
   assert.equal(nativeCalls, 0);
 });
@@ -156,7 +156,7 @@ test('registered public root and login serve the website independently of native
     assert.equal(response.status,200,path);assert.match(await response.text(),/Public website/);
   }
   assert.equal(identityCalls,0);assert.equal(nativeCalls,0);
-  assert.equal((await fetch(origin+'/workbench',{headers:{Accept:'text/html'},redirect:'manual'})).headers.get('location'),'/login');
+  assert.equal((await fetch(origin+'/workbench',{headers:{Accept:'text/html'},redirect:'manual'})).headers.get('location'), '/login?reason=session-expired');
   const unavailable=await fetch(origin+'/workbench',{headers:{Cookie:adminCookie},redirect:'manual'});assert.equal(unavailable.status,503);
 });
 
@@ -173,11 +173,20 @@ test('workbench maps the native index and cleans official launch-token redirects
   assert.equal(response.headers.get('referrer-policy'),'no-referrer');
 });
 
+test('a workbench deep link serves the shell with an origin base so relative assets resolve',async t=>{
+  const config=await backend(t,(_req,res)=>respond(res));
+  const {host,origin}=await carrier(t,config);
+  host.registerFallback((_req,res)=>{res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end('<!doctype html><html><head><title>shell</title></head><body></body></html>');});
+  const response=await fetch(origin+'/workbench/ontology/model',{headers:{Cookie:adminCookie,Accept:'text/html'},redirect:'manual'});
+  assert.equal(response.status,200);
+  assert.match(await response.text(),/<head><base href="\/">/);
+});
+
 test('unadmitted preview workbench navigation reaches login while native API denials stay unchanged',async t=>{
   const {host,origin}=await carrier(t,null);
   host.registerFallback((_req,res)=>{res.writeHead(401);res.end();});
   const response=await fetch(origin+'/workbench',{headers:{Accept:'text/html'},redirect:'manual'});
-  assert.equal(response.status,303);assert.equal(response.headers.get('location'),'/login');
+  assert.equal(response.status,303);assert.equal(response.headers.get('location'), '/login?reason=session-expired');
   assert.equal((await fetch(origin+'/api/native',{headers:{Accept:'text/html'},redirect:'manual'})).status,401);
 });
 
@@ -475,4 +484,35 @@ test('default plugin initializes the exact installed official runtime and keeps 
   assert.equal((await fetch(origin + '/', { headers: { Cookie: 'dsh_fixture=old-official' } })).status, 401);
   assert.equal((await fetch(origin + '/', { headers: { Cookie: adminCookie } })).status, 200);
   assert.equal((await upgrade(t, origin, adminCookie)).status, 101);
+});
+
+test('a deep workbench link serves the app shell while real asset and API requests still fail',async t=>{
+  const seen=[];
+  const config=await backend(t,(_req,res)=>respond(res));
+  const {host,origin}=await carrier(t,config);
+  host.register({kind:'prefix',path:'/workbench-api',handler:(_req,res)=>{res.writeHead(404);res.end('missing');}});
+  host.registerFallback((req,res)=>{
+    seen.push(req.url);
+    if(/^(?:\/workbench)?\/assets\//.test(req.url)){res.writeHead(404);res.end('missing');return;}
+    res.writeHead(200,{'Content-Type':'text/html'});res.end('<html>app shell</html>');
+  });
+  const deep=await fetch(origin+'/workbench/data/assets?tab=relations',{headers:{Cookie:adminCookie,Accept:'text/html'},redirect:'manual'});
+  assert.equal(deep.status,200);assert.match(await deep.text(),/app shell/);
+  assert.equal((await fetch(origin+'/workbench/assets/index-abc.js',{headers:{Cookie:adminCookie,Accept:'text/html'},redirect:'manual'})).status,404);
+  assert.equal((await fetch(origin+'/workbench-api/status',{headers:{Cookie:adminCookie,Accept:'text/html'},redirect:'manual'})).status,404);
+  assert.deepEqual(seen,['/?tab=relations','/workbench/assets/index-abc.js']);
+  const bare=await fetch(origin+'/workbench/',{headers:{Cookie:adminCookie,Accept:'text/html'},redirect:'manual'});
+  assert.equal(bare.status,303);assert.equal(bare.headers.get('location'),'/workbench');
+});
+
+test('an expired deep workbench link explains the expired session instead of a bare denial',async t=>{
+  let nativeCalls=0;
+  const config=await backend(t,(_req,res)=>respond(res,401));
+  const {host,origin}=await carrier(t,config);
+  host.registerFallback((_req,res)=>{nativeCalls++;ordinary(_req,res);});
+  const deep=await fetch(origin+'/workbench/data/assets',{headers:{Cookie:adminCookie,Accept:'text/html'},redirect:'manual'});
+  assert.equal(deep.status,303);assert.equal(deep.headers.get('location'),'/login?reason=session-expired');
+  const api=await fetch(origin+'/workbench-api/status',{headers:{Cookie:adminCookie,Accept:'text/html'},redirect:'manual'});
+  assert.equal(api.status,401);
+  assert.equal(nativeCalls,0);
 });

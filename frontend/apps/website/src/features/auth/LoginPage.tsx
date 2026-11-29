@@ -18,6 +18,10 @@ export function LoginPage() {
   const mounted = useRef(false), revision = useRef(0), busyRef = useRef(false), pending = useRef<AbortController | null>(null);
   const bootstrap = config?.mode === 'account' && config.bootstrapRequired;
   const personalReturn = new URLSearchParams(window.location.search).get('returnTo') === '/website/ai-settings';
+  // The host sends /workbench visitors without a session to /login with an explicit reason
+  // (#92 D6); without this line the page looked like the ordinary marketing entrance.
+  const signOutReason = new URLSearchParams(window.location.search).get('reason');
+  const sessionNotice = signOutReason === 'session-expired' ? '登录状态已过期，请重新登录后继续；刚才的工作台页面已经退出。' : signOutReason === 'signed-out' ? '你已退出登录，可以重新登录继续工作。' : '';
   useLayoutEffect(() => {
     // Run once per mount, including StrictMode's effect replay. The secret never becomes an input or a storage value.
     if (setupToken.current === undefined) setupToken.current = consumeSetupToken(window.location, window.history);
@@ -83,6 +87,7 @@ export function LoginPage() {
     <header className="login-header"><a href="/" aria-label="HuntianOS 官网"><Brand /></a><a className="back-link" href="/"><Arrow />返回官网</a></header>
     <section className="login-vision"><span className="micro-label">YOUR ENTERPRISE. CONNECTED.</span><h1>业务的下一步，<br />从共同的认知开始。</h1><p>连接业务模型、数据与智能协作。<br />让每一个行动，都有业务依据。</p><div className="login-vision-caption"><span>ONTOLOGY</span><span>DATA</span><span>INTELLIGENCE</span></div></section>
     <section className="login-card" aria-labelledby="login-title"><div className="login-card-brand"><Brand compact /></div><span className="micro-label">WORKSPACE ACCESS</span><h2 id="login-title">{bootstrap ? '初始化管理员账号' : '登录平台'}</h2><p className="login-intro">{bootstrap ? '设置首位管理员的密码，启用企业工作台。' : '进入你的企业智能工作台。'}</p>
+      {sessionNotice && <p role="status" className="login-mode-caption" data-testid="login-session-notice">{sessionNotice}</p>}
       {!config && (configError ? <><p role="alert" className="login-mode-caption">{configError}</p><button className="button button-light login-submit" type="button" onClick={() => setAttempt(value => value + 1)}>重新加载<Arrow /></button></> : <p className="login-mode-caption" role="status">正在准备登录…</p>)}
       {config?.mode === 'preview' && <><div className="login-preview-note"><span className="live-dot" />前端体验模式<p>认证服务接入前，无需填写真实账号或密码。</p></div>
         <div className="login-fields"><label>工作邮箱<input type="email" autoComplete="off" disabled placeholder="认证环境就绪后启用" /></label><label>密码<input type="password" autoComplete="off" disabled placeholder="认证环境就绪后启用" /></label></div>

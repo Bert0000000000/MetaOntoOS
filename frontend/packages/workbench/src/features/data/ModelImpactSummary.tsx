@@ -4,6 +4,18 @@ import type {ModelDefinition} from '../../contracts/ontology-kernel.ts';
 import type {DataModelImpact} from '../../contracts/data-impact.ts';
 
 type State={key:string;status:'loading'|'ready'|'error'|'unavailable';value?:DataModelImpact;error?:string};
+/** Internal codes the host may leave in a failure body; they mean nothing to a publisher. */
+const INTERNAL_CODES=/\b(PERSONAL_RUNTIME_UNAVAILABLE|NATIVE_METHOD_FORBIDDEN|NATIVE_STREAM_FORBIDDEN|DATA_API_UNAVAILABLE|EXPERIMENTAL_ROUTE_UNAVAILABLE|ACCOUNT_CHANGED)\b/g;
+/**
+ * One sentence, one full stop, no internal vocabulary (#92 D4). The gateway and the data service
+ * each append their own punctuation, and a host-level rejection used to arrive as
+ * "当前个人工作台请求无法完成，请重试。", so the panel rendered "…请重试。。".
+ */
+export function impactFailureText(raw:unknown):string{
+ const text=typeof raw==='string'?raw.replace(INTERNAL_CODES,'').replace(/\s+/g,' ').trim():'';
+ const trimmed=text.replace(/[。.；;，,\s]+$/,'');
+ return trimmed||'未返回具体原因';
+}
 /**
  * Read-only data center consumer impact summary for one candidate model version.
  *
@@ -30,7 +42,7 @@ export function DataCenterModelImpact({service,modelId,version,candidateDefiniti
  if(!candidateDefinition||!modelId||!version)return <p className="moo-object-muted" role="status">缺少当前模型草稿标识，无法生成模型级影响摘要；请先打开模型草稿。</p>;
  const current=state.key===key?state:null;
  if(!current||current.status==='loading')return <p role="status">正在读取数据中心消费者影响摘要…</p>;
- if(current.status==='error')return <p role="alert" className="moo-object-error">影响摘要读取失败：{current.error}。发布前请到数据中心核对映射运行与应用动作。</p>;
+ if(current.status==='error')return <p role="alert" className="moo-object-error" data-testid="data-center-model-impact-error">影响摘要读取失败：{impactFailureText(current.error)}。可重新打开本面板重试；发布前请在数据中心「业务关联」核对映射运行与应用动作。</p>;
  const impact=current.value;
  if(!impact)return <p role="status">正在读取数据中心消费者影响摘要…</p>;
  const consumers=[...impact.consumers.applicationActions,...impact.consumers.applicationFlows,...impact.consumers.semanticQueries,...(impact.consumers.dataServices??[]),...impact.consumers.mappings];

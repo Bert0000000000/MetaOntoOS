@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Button, Input, Modal } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { Context } from '@deepseek-ai/cordis';
-import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client';
+import type { SidebarPanelActionsOwnerProps } from '@deepseek-ai/dsh-client-ui-sidebar/client';
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client';
 import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client';
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client';
@@ -31,6 +31,7 @@ import frameworkStyles from './framework/login.css';
 import homeStyles from './framework/home.css';
 import brandStyles from './framework/brand.css';
 import websitePanelStyles from './framework/website-panel.css';
+import panelMenuStyles from './framework/panel-menu.css';
 import { registerPlatformTheme } from './framework/theme';
 import { PlatformIcon } from './icons.mjs';
 import { WorkbenchUIProvider } from '../../../frontend/packages/workbench/src/ui/WorkbenchUI';
@@ -114,7 +115,7 @@ export function apply(ctx: Context) {
   registerPlatformTheme(ctx);
   const style = document.createElement('style');
   style.dataset.metaontoosFramework = 'true';
-  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + brandStyles + '\n' + websitePanelStyles + '\n' + ontologyStyles + '\n' + modelWorkspaceStyles + '\n' + schemaGraphStyles + '\n' + sharedStyles + '\n' + recognitionStyles + '\n' + aiStyles + '\n' + employeeStyles + '\n' + chartStyles + '\n' + semanticDataStyles + '\n' + mappingDataStyles + '\n' + dataStyles + '\n' + bindingStyles + '\n' + applicationStyles;
+  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + brandStyles + '\n' + websitePanelStyles + '\n' + panelMenuStyles + '\n' + ontologyStyles + '\n' + modelWorkspaceStyles + '\n' + schemaGraphStyles + '\n' + sharedStyles + '\n' + recognitionStyles + '\n' + aiStyles + '\n' + employeeStyles + '\n' + chartStyles + '\n' + semanticDataStyles + '\n' + mappingDataStyles + '\n' + dataStyles + '\n' + bindingStyles + '\n' + applicationStyles;
   ctx.effect(() => { document.head.appendChild(style); return () => style.remove(); });
 
   let identity: PlatformIdentity | null = null;
@@ -317,7 +318,27 @@ export function apply(ctx: Context) {
         if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
         event.preventDefault();ctx.layout.selectPanel(WEBSITE);
       }}><PlatformIcon name="external" size={18}/>{wide&&<span>官方网站</span>}</a>
+      {/* A plain link is the whole sign-out path: GET /metaontoos-platform/auth/logout
+          revokes the session, clears the cookies and lands on /login?reason=signed-out
+          (GitHub #92 D6). It stays usable when the client store is half-initialised. */}
+      <a className="moo-sidebar-footer-action" href="/metaontoos-platform/auth/logout" title="退出登录" aria-label="退出登录" data-testid="metaontoos-signout"><PlatformIcon name="arrow" size={18}/>{wide&&<span>退出登录</span>}</a>
     </nav>;
+  }
+  /**
+   * Rows for the sidebar "更多" menu (GitHub #92 C23). The official registrant
+   * only lists panels that were unpinned from the sidebar, and every panel is
+   * pinned by default, so the button opened an empty popover and read as a dead
+   * entry. List the pinned launchers instead — the menu becomes a real panel
+   * switcher, and the two halves never repeat a row.
+   */
+  function PanelMoreMenu({ entries, onOpen, onDismiss }: SidebarPanelActionsOwnerProps) {
+    const pinned = entries.filter(entry => entry.pinned);
+    if (!pinned.length) return null;
+    return <div className="moo-panel-more" data-testid="metaontoos-panel-more" aria-label="已固定到侧栏的面板">
+      {pinned.map(entry => <button key={entry.id} type="button" className="moo-panel-more-row" data-testid={'metaontoos-panel-more-' + entry.id}
+        data-active={entry.active ? 'true' : 'false'} aria-current={entry.active ? 'true' : undefined}
+        onClick={() => { onOpen(entry.id); onDismiss(); }}>{entry.label}{entry.active ? <span className="moo-panel-more-current">当前</span> : null}</button>)}
+    </div>;
   }
   ctx.effect(() => ctx.slots.inject('main', () => {
     const dispose = ctx.slots.register({ name: 'main', key: HOME }, PlatformHome);
@@ -338,6 +359,7 @@ export function apply(ctx: Context) {
   function SidebarBrandName() { const brand = useBrand(); return <span>{brand.platformName}</span>; }
   function SidebarBrandMark({ size }: { size: number }) { return <BrandMark size={size} />; }
   ctx.effect(() => ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({ name: 'sidebar.panellist', id: HOME, label: '平台首页', order: -60 }, () => <span data-testid={HOME} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 18, height: 18 }}><PlatformIcon name="home" size={18} /></span>)));
+  ctx.effect(() => ctx.slots.inject('sidebar.panellist.actions', () => ctx.slots.register({ name: 'sidebar.panellist.actions', id: 'metaontoos-panel-more', order: -10 }, PanelMoreMenu)));
   ctx.effect(() => ctx.slots.inject('sidebar.brand.name', () => ctx.slots.register({ name: 'sidebar.brand.name', priority: -10 }, SidebarBrandName)));
   ctx.effect(() => ctx.slots.inject('sidebar.brand.mark', () => ctx.slots.register({ name: 'sidebar.brand.mark', priority: -10 }, SidebarBrandMark)));
   ctx.effect(() => ctx.slots.inject('conversation.hero.brand.mark', () => ctx.slots.register({ name: 'conversation.hero.brand.mark', priority: -10 }, HeroBrand)));

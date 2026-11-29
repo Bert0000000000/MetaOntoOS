@@ -1,0 +1,994 @@
+{
+  "summary": {
+    "generatedAt": "2026-11-28T05:41:47.687Z",
+    "targetRevision": "0fbdaf69f455e48c19239d37bf51dcc15db4dbef",
+    "production": "https://192.144.136.178",
+    "total": 46,
+    "bySeverity": {
+      "P1": 7,
+      "P2": 19,
+      "P3": 20
+    },
+    "byId": [
+      "PROD-01",
+      "PROD-02",
+      "PROD-03",
+      "PROD-04",
+      "PROD-05",
+      "P1-01",
+      "P1-02",
+      "P1-03",
+      "P1-04",
+      "P1-05",
+      "LB-02",
+      "PUB-01",
+      "LB-03",
+      "P2-HEALTH",
+      "P2-KNOWLEDGE",
+      "P2-DSH-BODY",
+      "P2-OWN-SCOPE",
+      "P2-ASSET-COMPLETE",
+      "P2-INVOCATION-AUDIT",
+      "P2-OWNER",
+      "P2-RETIRED-RUN",
+      "P2-SHARED-LOCK",
+      "P2-PUBLISH-AGAIN",
+      "P2-EMPTY-AGG",
+      "P2-BOUND-422",
+      "P2-DEVLOGIN",
+      "LB-04",
+      "LB-05",
+      "LB-06",
+      "PUB-02",
+      "PUB-03",
+      "PUB-04",
+      "PUB-05",
+      "PUB-06",
+      "PUB-07",
+      "PUB-08",
+      "PUB-09",
+      "PUB-10",
+      "PUB-11",
+      "PUB-12",
+      "P3-COOKIE",
+      "P3-VERIFY",
+      "P3-SERVICE-EDIT",
+      "P3-LINEAGE",
+      "P3-TOTALROWS",
+      "P3-LOGIN-ENUM"
+    ]
+  },
+  "findings": [
+    {
+      "id": "PROD-01",
+      "severity": "P1",
+      "title": "生产无可读取的 active 本体 head，五中心核心链路阻断且 UI 无恢复入口",
+      "area": "本体中心/跨中心",
+      "source": [
+        "production"
+      ],
+      "productionStatus": "已确认（2026-11-28 生产会话，registration-context 503，首页/本体/业务对象/数据服务/应用中心均报无生效模型）",
+      "localStatus": "未复现；本地 registration-context 200（revision 28、auto-23、internal-draft）",
+      "evidence": [
+        "verification/prod-crosscheck-20261127/production-session/read-matrix.json",
+        "verification/prod-crosscheck-20261127/production-session/archive-model.json",
+        "verification/prod-crosscheck-20261127/production-session/application-read.json",
+        "verification/prod-crosscheck-20261127/production-session/ui-panel-平台首页.png",
+        "verification/prod-crosscheck-20261127/production-session/ui-panel-本体中心.png",
+        "verification/prod-crosscheck-20261127/production-session/ui-panel-应用中心.png"
+      ],
+      "impact": "生产登录后无法使用本体、业务对象、数据服务、应用中心；数据目录/共享配置/AI 框架仍可用，但核心业务不可验收。",
+      "trigger": "生产内核整模型 active head 缺失或未同步；archive/model 仍有快照但 working 不是 active head；verify502_qitao 仅有 2 个类型/0 实例。",
+      "recommendation": "按产品发布/激活流程恢复 active head；加 readiness 自检（registration-context 必须 200）；本体中心补激活/恢复入口；发布后校验 archive 与 active head 一致。",
+      "relatedAcc": [
+        "ACC-003",
+        "ACC-021"
+      ],
+      "resolution": null
+    },
+    {
+      "id": "PROD-02",
+      "severity": "P1",
+      "title": "库存均值聚合 633 行即触发 QUERY_DECIMAL_OVERFLOW",
+      "area": "数据中心/对象查询",
+      "source": [
+        "production"
+      ],
+      "productionStatus": "已确认（object-inventory 633 行 avg available_qty → 422；sum/min+max/count 200）",
+      "localStatus": "同代码，未用 633 行库存数据复测 avg",
+      "evidence": [
+        "verification/prod-crosscheck-20261127/production-session/object-query.json",
+        "backend/src/ontology/object-query.ts:45-53"
+      ],
+      "impact": "正常规模的库存数据无法计算平均值；用户看到 422，而不是聚合结果；sum 可用但 avg 不可用，属数据可用性/正确性缺陷。",
+      "trigger": "object-inventory 全量 633 行对 property-inventory-available-qty 做 avg；divideDecimal 固定乘以 10^100，scale 较大时 coefficient 超过 110 位。",
+      "recommendation": "改用十进制库或整数分数除法；按 sumDigits 动态计算 scale；超限时降精度并标记；补 633 行/不同 scale/空集/单行测试。",
+      "relatedAcc": [
+        "ACC-029"
+      ],
+      "resolution": null
+    },
+    {
+      "id": "PROD-03",
+      "severity": "P2",
+      "title": "业务对象单个无效数值导致整对象查询 422 BOUND_VALUE_INVALID",
+      "area": "数据中心/对象查询",
+      "source": [
+        "production"
+      ],
+      "productionStatus": "已确认（object-material / object-mrp-result draft 均 422「来源包含无效数值。」）",
+      "localStatus": "未复测；本地对应对象数据规模 135/48 行，数据不同",
+      "evidence": [
+        "verification/prod-crosscheck-20261127/production-session/object-query.json",
+        "backend/src/ontology/bound-data.ts"
+      ],
+      "impact": "一个无效值让整个对象查询失败，用户无法读取其他正常行，也无法定位是哪一行/哪个字段。",
+      "trigger": "语义来源中存在无法解析为声明类型的值（生产 material/mrp）；查询层整批失败而非字段级容错。",
+      "recommendation": "解析时记录行号/字段/原值，返回字段级错误或跳过并标记 partial；不要因单值拖垮整对象；补脏数据夹具测试。",
+      "relatedAcc": [
+        "ACC-036",
+        "ACC-047"
+      ],
+      "resolution": null
+    },
+    {
+      "id": "PROD-04",
+      "severity": "P2",
+      "title": "知识库稳定报「数据中心来源读取失败」，无法选择数据源",
+      "area": "AI 中心/知识库",
+      "source": [
+        "production"
+      ],
+      "productionStatus": "已确认（生产 AI 中心→知识库稳定复现；数据目录本身 200/74 份）",
+      "localStatus": "未复测；本地数据目录 200，知识库来源链路未做 UI 回归",
+      "evidence": [
+        "verification/prod-crosscheck-20261127/production-session/ui-tab-知识库.png",
+        "verification/prod-crosscheck-20261127/production-session/read-matrix.json"
+      ],
+      "impact": "用户无法从数据中心选择知识接入来源，知识库无法入库/检索；与数据目录可用性矛盾，属独立产品缺陷。",
+      "trigger": "生产知识库页读取数据中心来源失败；数据目录/资产接口正常，排除数据源为空。",
+      "recommendation": "复核知识页的数据源读取接口与 account-match/宿主代理路径；补 UI 回归与错误可观测性；区分“无来源”和“读取失败”。",
+      "relatedAcc": [
+        "ACC-038"
+      ],
+      "resolution": null
+    },
+    {
+      "id": "PROD-05",
+      "severity": "P2",
+      "title": "生产执行策略 0 条，应用中心 403 APPLICATION_POLICY_UNAVAILABLE",
+      "area": "应用中心/共享配置",
+      "source": [
+        "production"
+      ],
+      "productionStatus": "已确认（共享配置执行策略「暂无记录，请先创建」；apps/list 404 MODEL_NOT_ACTIVE，proposals/list 403）",
+      "localStatus": "未复现；本地 proposals/list 200",
+      "evidence": [
+        "verification/prod-crosscheck-20261127/production-session/ui-panel-共享配置.png",
+        "verification/prod-crosscheck-20261127/production-session/ui-tab-执行策略.png",
+        "verification/prod-crosscheck-20261127/production-session/application-read.json"
+      ],
+      "impact": "应用中心在恢复 active 模型后仍会因为无执行策略而不可用；用户看到技术码而不是初始化引导。",
+      "trigger": "生产共享配置未初始化执行策略；应用中心 gate 返回 APPLICATION_POLICY_UNAVAILABLE。",
+      "recommendation": "生产初始化最小执行策略或在应用中心空态提供「前往共享配置创建」引导；区分未配置/无权限/模型未激活三种状态。",
+      "relatedAcc": [
+        "ACC-021"
+      ],
+      "resolution": null
+    },
+    {
+      "id": "P1-01",
+      "severity": "P1",
+      "title": "语义来源的数据服务固定只读 1000 行，带过滤时把窗口内匹配数当 total 并静默当完整",
+      "area": "数据中心",
+      "source": [
+        "code-audit"
+      ],
+      "productionStatus": "生产已登录；无 >1000 行语义服务，未触发",
+      "localStatus": "代码路径存在；现有语义对象最大 135 行，未触发 >1000",
+      "evidence": [
+        "backend/src/data/repository.ts:1202 table=await service.semanticTable(this.session,{modelId:source.id,version:source.modelVersion,typeId:source.typeId,limit:1000});\nbackend/src/data/repository.ts:1211-1215 const filtered=filterServiceRows(rows.map(item=>item.values),filters); const page=selectServiceColumns(columns,filtered,selected,limit,offset); return {...page,total:filters.length?filtered.length:table.total,loaded:filtered.length};\nbackend/src/data/repository.ts:1081-1089 pageSize 默认 min(limit??maxRows,maxRows)，totalPages=ceil(result.total/pageSize)，page>max(1,totalPages) 422，result.total>result.loaded && offset+pageSize>result.loaded 时 422 SERVICE_PAGE_OUT_OF_RANGE"
+      ],
+      "impact": "带过滤时 total/loaded 只统计前 1000 行内的匹配，响应未标 truncated/complete=false，调用方按完整结果展示；无过滤时 totalPages 按全量计算但第 11 页起 422，分页契约自相矛盾；第 1000 行之后的命中永远查不到且无提示。违反 CLAUDE.md 不把部分结果当完整结果的硬约束，对应 ACC-047/ACC-025/ACC-029",
+      "trigger": "数据服务来源 kind=semantic，对象类型实例数 > 1000；带任意 filter 调用；或翻到 offset+pageSize > 1000 的页",
+      "recommendation": "不要用 kernel 取 1000 行再内存过滤；把过滤/聚合/分页下推到 queryObject 或 semanticTable 的分页与匹配计数。短期至少在 source 标记 complete=false、返回 truncated=true 并拒绝 page>1，或直接 422 说明语义来源不支持超过 1000 行的过滤/分页",
+      "relatedAcc": [
+        "ACC-047",
+        "ACC-025",
+        "ACC-029"
+      ],
+      "resolution": null
+    },
+    {
+      "id": "P1-02",
+      "severity": "P1",
+      "title": "应用与提案把整个模型 digest 当对象级定义 pin，任何无关模型修改都使在途提案与已发布应用失效",
+      "area": "应用中心",
+      "source": [
+        "code-audit"
+      ],
+      "productionStatus": "未验证；代码路径确定",
+      "localStatus": "未做运行复现",
+      "evidence": [
+        "backend/src/application/provider.ts:58-59 // Pin the whole published definition: any model change between proposal and execution must invalidate it. return {binding,object:target,semantics,definition:fingerprint(model),provider:PROVIDER};\nbackend/src/application/repository.ts:309 if(fresh.definition!==p.pins.definition||fresh.provider!==p.pins.provider||fresh.sources!==p.pins.sources)reject('APPLICATION_DEFINITION_STALE');\nbackend/src/application/repository.ts:161 if(provider&&app&&app.publishedDefinition!==provider.definition)reject('APPLICATION_APP_STALE',409);"
+      ],
+      "impact": "确认后执行前任意模型编辑都会让执行 409 APPLICATION_DEFINITION_STALE，变更被拒需重走提案；已发布应用在任意模型改动后 capability 返回 409 APPLICATION_APP_STALE，直到重新发布；appPublish 还要求 active.modelRef.version===app.modelVersion，即每次模型发布都要重发应用。活跃建模环境下应用写动作几乎无法稳定完成",
+      "trigger": "提案创建或应用发布之后，任何人保存/发布本体模型（包括与目标对象无关的另一对象、属性、关系）",
+      "recommendation": "pin 的对象级摘要改为 ownedObjectProjection(model,objectId) 或正式 release digest（objectReleaseDigest/release.version），不要 fingerprint 整模型；sources 已单独 pin，definition 只需覆盖该对象的 action/flow/属性/来源映射",
+      "relatedAcc": [],
+      "resolution": null
+    },
+    {
+      "id": "P1-03",
+      "severity": "P1",
+      "title": "提案列表逐条 gate，一条策略过期或提案人失权就让整页 proposals/list 409",
+      "area": "应用中心",
+      "source": [
+        "code-audit"
+      ],
+      "productionStatus": "未验证；代码路径确定",
+      "localStatus": "未做运行复现",
+      "evidence": [
+        "backend/src/application/repository.ts:193-196 // Fixed scan bound: an inaccessible/stale entry fails closed as its exact read would. ... const records=rows(... limit request.limit+1); for(const {record} of records)this.gate(a,record);\nbackend/src/application/repository.ts:61-67 gate 比较 current.policy 与 p.pins.policy，不等则 reject('APPLICATION_POLICY_STALE')，reject 默认 409"
+      ],
+      "impact": "整个 POST /api/application/proposals/list 抛 409，工作台待办/审批页无法加载任何提案（不是只隐藏那一条）；与列表语义不符，eligibility 已提供 REFRESH_REQUIRED 机制却未使用",
+      "trigger": "管理员修改 application 策略（金额/模式/确认组/policyVersion）后，列表窗口里仍有按旧 policy pin 创建的提案；或某提案人被停用/撤销授权",
+      "recommendation": "list 不做严格 gate，只读并计算 eligibility，陈旧项标 refreshRequired；严格 gate 保留在 read/confirm/execute",
+      "relatedAcc": [],
+      "resolution": null
+    },
+    {
+      "id": "P1-04",
+      "severity": "P1",
+      "title": "身份解析在 workspace 行 FOR UPDATE 内做 Auth 网络调用，所有已登录请求被串行化",
+      "area": "认证与会话",
+      "source": [
+        "code-audit",
+        "local-baseline"
+      ],
+      "productionStatus": "生产会话已建立，但未做认证并发矩阵；不能据此降级",
+      "localStatus": "已复现：16 并发线性 206→3737ms；受控 FOR SHARE 等待 2953ms；两起 57014→503",
+      "evidence": [
+        "backend/src/identity/service.ts:44-45 await tx.execute(set_config); const [row]=await tx.select({state:workspaces.state}).from(workspaces).where(eq(workspaces.id,this.config.workspaceId)).for('update');\nbackend/src/identity/service.ts:100 在事务内 provider.login + provider.verify\nbackend/src/identity/service.ts:136 未过期时 else this.match(account,await this.provider.verify(tokens.accessToken));\nbackend/src/app.ts:418 每个非 Identity/DshConfig/Metrics 的请求都执行 identity.resolve(cookie)\n对照 backend/src/shared/repository.ts:30 for('no key update')、backend/src/data/repository.ts:136 for key share",
+        "16 并发 GET /metaontoos-platform/data-api/services 全部 200，但延迟严格串行：206/406/607/914/1198/1388/1580/1780/1988/2196/2388/2587/2882/3195/3505/3737ms（总 3740ms，约 200ms/请求）。受控双会话（local-baseline/evidence/db-lock-contention-test.txt）：A 对该行 FOR UPDATE 后 pg_sleep(4)，B 在约 1.2s 后执行 FOR SHARE 耗时 2,953.567ms，等于 A 剩余持锁时间；无竞争时同查询 6.2–6.8ms（length）/252.9ms（整行 psql 往返）。pg_stat_statements：`select state from metaontoos_shared.workspaces where id=$1 for share` 19543 次，mean 71.7ms，max 125747.5ms；`... for key share` 2318 次 mean 34.4ms max 21439.8ms。api.log 两起 57014 → 503：2026-11-27T00:34:41Z GET /api/application/apps/acb6ec56-66f2-461b-a041-498f579674f5；2026-11-27T11:02:03Z GET /api/data/services（local-baseline/evidence/api-log-503-*.txt）。代码：backend/src/identity/service.ts:42-48 每个身份事务 `for('update')` 后返回 state；backend/src/ontology/repository.ts:320-327 读事务也无条件 `for('update')`；backend/src/app.ts:128-133 写路径 `for key share`；backend/src/ai/repository.ts:81 `for share`。workspaces.state 单行 1,212,329 字符（457 个 workspace 行中 local-ontology 为热行）。"
+      ],
+      "impact": "每请求先拿 workspace 全局行锁，且在锁内跨网络调用 Supabase Auth（verify/refresh），并发被压到 1；Auth 抖动放大成全站排队，与运行手册第 9 节 p50 833ms/p95 1075ms、语义 p99 4.5s 的观测方向一致。会话撤销与过期检查本身正确，属可用性/容量缺陷",
+      "trigger": "所有配置 auth 的部署，每个带会话的请求；FOR UPDATE 与 NO KEY UPDATE、KEY SHARE 均冲突",
+      "recommendation": "resolve 改为普通读会话行 + 仅锁该 session 行的 FOR UPDATE（或乐观 CAS 更新 envelope），不要把 workspace 行当互斥量；provider 校验按 accessToken 做短 TTL 缓存或移出事务，refresh 使用 sessions 行锁",
+      "relatedAcc": [
+        "ACC-016",
+        "ACC-022"
+      ],
+      "resolution": null
+    },
+    {
+      "id": "P1-05",
+      "severity": "P1",
+      "title": "40001/40P01/57014 等可重试 SQLSTATE 被写成持久 failed receipt，同幂等键重试永久失败",
+      "area": "应用中心",
+      "source": [
+        "code-audit"
+      ],
+      "productionStatus": "未验证；代码路径确定",
+      "localStatus": "未做运行复现",
+      "evidence": [
+        "backend/src/application/repository.ts:36 set_config('statement_timeout','15000',true)\nbackend/src/application/repository.ts:320-327 const code=(e as any)?.cause?.code??(e as any)?.code; if(!(e instanceof DomainError)&&!(typeof code==='string'&&/^[0-9A-Z]{5}$/.test(code)&&!/^08/.test(code)))throw e; p.status='failed'; ... await this.saveReceipt(a,request.idempotencyKey,fp,await this.view(a,p));\nbackend/src/application/repository.ts:120-128 replay 时先命中 receipt 直接返回"
+      ],
+      "impact": "业务写入已随 savepoint 回滚并未发生，但 receipt 写成 failed；同 idempotencyKey 重试先命中 replay 直接拿到失败，永远无法成功。一次 15 秒慢查询或并发冲突即让该业务动作永久失败，需人工换 key，与可重试幂等设计承诺相反",
+      "trigger": "执行事务中出现 40001 serialization_failure、40P01 deadlock_detected、57014 statement_timeout，且非 08 连接类",
+      "recommendation": "只把确定性错误（23xxx 约束、22xxx 数据异常、P0001 业务拒绝）记为持久失败；40xxx/57014 不写 receipt 或标 retryable，replay 不短路，返回 409/503 让客户端同 key 重试",
+      "relatedAcc": [],
+      "resolution": null
+    },
+    {
+      "id": "LB-02",
+      "severity": "P2",
+      "title": "published 对象查询使用内部草稿模型解析版本，生效版本中独有的正式发布返回 422「指定正式版本不可读取」",
+      "area": "ontology 对象发布与查询",
+      "source": [
+        "local-baseline"
+      ],
+      "productionStatus": "已确认同类（生产 object-material published 1.0/1.1/v1.1/无 version 4/4 422）",
+      "localStatus": "已复现：partner published 1.0/1.1/v1.1/无版本 4/4 422；draft 200",
+      "evidence": [
+        "只读探针（local-baseline/evidence/probe-object-query-variants-local.json、probe-draft-releases-local.json）：POST /metaontoos-platform/ontology-api/objects/query，objectId=partner，mode=published 配合 version=1.0、1.1、v1.1 及不带 version 共 4/4 返回 422 {\"message\":\"指定正式版本不可读取。\",\"code\":\"BOUND_SOURCE_UNAVAILABLE\"}；同对象 mode=draft 200；object-excel-demo-device-1015 mode=draft 200。内核模型 snapshot-5（published+active）sections.source.releases 5 条，含 partner 1.0/1.1；内部草稿 auto-23 仅 3 条，不含 partner。查询链路 QueryObject → withBoundObjectReader → OntologyRepository.transaction → kernelModel() 优先 internalDraft（backend/src/ontology/repository.ts:252-258），bound-data.ts:63-65 在该草稿模型上执行 formalObjectReleases。",
+        "verification/prod-crosscheck-20261127/production-session/object-query.json"
+      ],
+      "impact": "对象预览/查询对「只在生效版本发布、未同步进草稿」的对象不可用；若草稿存在生效版本没有的 release，published 读还可能返回非正式内容，破坏发布不可变契约。",
+      "trigger": "",
+      "recommendation": "published 读使用 active published 模型（无 active 才回退），draft 读才用内部草稿；kernelModel 增加 readMode 参数；对象发布时同步到内部草稿或在查询时合并 active releases；补 published/draft 双模型单测与发布后查询回归。",
+      "relatedAcc": [],
+      "resolution": null
+    },
+    {
+      "id": "PUB-01",
+      "severity": "P2",
+      "title": "未登录即可读取 bootstrap 管理员邮箱：GET /metaontoos-platform/auth/config 回显 bootstrapEmail",
+      "area": "认证边界 / 信息泄露",
+      "source": [
+        "public-audit"
+      ],
+      "productionStatus": "已确认：匿名 auth/config 回显 admin@metaontoos.com",
+      "localStatus": "本地同样回显",
+      "evidence": [
+        "GET https://192.144.136.178/metaontoos-platform/auth/config -> 200 application/json，body={\"mode\":\"account\",\"bootstrapRequired\":false,\"bootstrapEmail\":\"admin@metaontoos.com\",\"bootstrapAuthorized\":false,\"personalRuntime\":true}；原始证据 public/evidence/edge2/auth_config.hdr 与 public/evidence/edge2/auth_config.body。源码对照 integrations/dsh-workbench/src/account-auth-host.mjs:36-38：/config 投影无条件读取 payload.bootstrapEmail，即使 bootstrapRequired=false 仍回显。"
+      ],
+      "impact": "为钓鱼、社工与账号枚举提供确定的管理员身份线索；泄露内部账号命名规则。信息敏感度中等，但不应对匿名者可见。",
+      "trigger": "",
+      "recommendation": "在 /auth/config 投影中仅当 bootstrapAuthorized=true 时返回邮箱（其余返回 null），或返回固定文案；为匿名 /auth/config 增加断言测试（bootstrapEmail 必须为 null）。同时评估 /auth/bootstrap 是否也回显邮箱。",
+      "relatedAcc": [],
+      "resolution": null
+    },
+    {
+      "id": "LB-03",
+      "severity": "P2",
+      "title": "重启后首次登录触发个人运行时容器创建，期间登录页报错、登录 60s 超时并出现成片 503",
+      "area": "本地个人运行时生命周期",
+      "source": [
+        "local-baseline"
+      ],
+      "productionStatus": "生产未触发（personalRuntime=true，但未在生产创建容器）",
+      "localStatus": "已复现：首登 60s 超时，16 个 503",
+      "evidence": [
+        "platform 于 2026-11-27T10:57:52Z 就绪；首次登录 10:59:41Z 触发容器创建（docker inspect Created 2026-11-27T10:59:40.97Z，Started 10:59:42.07Z，healthy，RestartCount=0）。probe-ui-local.json：登录页 8,353ms 后弹「暂时无法读取登录配置，请稍后重试。」（retryButtons=1），表单提交后 60,250ms 仍未跳转（page.waitForURL 超时）。11:01:36Z 的 v3 探针登录 2,378ms 成功，但记录 16 个 503（/api/session/list、/api/agentPresets/list×3、/api/web/listProviders、/metaontoos-platform/auth/session×2、/workbench 等）。容器 healthy 后 warm 登录 1,740ms 到 URL、2,709ms 工作台就绪（login-timing-local.json）。"
+      ],
+      "impact": "本地固定实例每次重启后的首个用户会看到错误/空面板，容易误判为功能故障；若生产也按需启动个人运行时，则同等影响首次登录。",
+      "trigger": "",
+      "recommendation": "dev:restart 完成后预热个人运行时并等待其 dsh 网关 ready 再报告成功；前端将 503 显示为「正在准备个人工作区」并自动重试；启动期对 /api/session/list 等路由返回 Retry-After。",
+      "relatedAcc": [],
+      "resolution": null
+    },
+    {
+      "id": "P2-HEALTH",
+      "severity": "P2",
+      "title": "健康检查吞掉 Neo4j/镜像故障并固定 ready:true，发布验证据此判绿",
+      "area": "运维与迁移",
+      "source": [
+        "code-audit"
+      ],
+      "productionStatus": "未验证",
+      "localStatus": "未做故障注入",
+      "evidence": [
+        "backend/src/ontology/repository.ts:56 flushModelSync().catch(error=>console.error('MODEL_SYNC_FLUSH_FAILED',error)); ensureModelMirror().catch(...); flushModelSync().catch(...)\nbackend/src/ontology/repository.ts:70-73 if(Number(snapshot.revision)!==revision){console.error('KERNEL_MIRROR_UNRECOVERABLE',...);return;} // 注释说 fail loudly，实际只返回\nbackend/src/app.ts:342-344 HealthController 仅 identity.publicConfig()+repo.ready()，返回 {ready:true,scope:'local-development-workspace'}\ninfra/tencent/verify.mjs:10-11 发布验证以 /health 的 ready===true 判定业务 API 就绪"
+      ],
+      "impact": "健康检查与发布验证全绿但模型读取/发布不可用，甚至回退 PG 快照形成第二权威，违反模型只经语义内核的硬约束",
+      "trigger": "Neo4j 不可用、model_sync 积压或 PG snapshot revision 与 workspace revision 漂移",
+      "recommendation": "ready() 增加 kernel 连通性与 revision 一致性探测、对象存储与配置时的 embedding 检查，失败返回 503；ensureModelMirror 不可恢复时抛错；verify 增加迁移版本与依赖明细",
+      "relatedAcc": [
+        "ACC-022",
+        "ACC-041"
+      ],
+      "resolution": null
+    },
+    {
+      "id": "P2-KNOWLEDGE",
+      "severity": "P2",
+      "title": "知识检索不继承来源数据权限，也不复查来源是否停用/退役",
+      "area": "AI中心",
+      "source": [
+        "code-audit"
+      ],
+      "productionStatus": "未验证",
+      "localStatus": "未做权限矩阵",
+      "evidence": [
+        "backend/src/knowledge/repository.ts:91-97 decision() 只对 resourceId='knowledge' 做 evaluateAccess\nbackend/src/knowledge/repository.ts:111-150 resolveSource 仅在 ingest 时检查来源存在/未停用\nbackend/src/knowledge/repository.ts:218-224 similar 与 297-300 search 的 SQL 只按 workspace_id 过滤，仅按 knowledge 资源 hiddenFields 掩码 title/text"
+      ],
+      "impact": "跨中心越权读取来源内容；停用来源后文档仍可全文检索；knowledge 掩码与 data 掩码互不联动，违反字段掩码在所有读取路径生效的目标",
+      "trigger": "来源资产字段被掩码、或来源已停用/退役，但其知识文档仍被只有 knowledge read 的用户检索",
+      "recommendation": "文档记录来源 asset/dataset id+digest，检索时联查来源状态并按来源 hiddenFields 二次过滤；停用来源文档在检索中排除或标 stale",
+      "relatedAcc": [],
+      "resolution": null
+    },
+    {
+      "id": "P2-DSH-BODY",
+      "severity": "P2",
+      "title": "dsh 内部写的授权主体来自请求体，版本写无任何业务授权",
+      "area": "认证与会话",
+      "source": [
+        "code-audit"
+      ],
+      "productionStatus": "未验证",
+      "localStatus": "未做越权测试",
+      "evidence": [
+        "backend/src/app.ts:249 @Post('version') saveVersion(@Body() input){return shared.persistDshVersion(input);}\nbackend/src/app.ts:250 shared.forActor({principalId:value.principalId,createdAt:new Date().toISOString()}).publishDshFlag(...)\nbackend/src/app.ts:418 DshConfigController 被排除在身份解析之外，永不解析 cookie/session\nbackend/src/shared/repository.ts:69-77 persistDshVersion 只检查 sharedReadOnly，assertActorSession 无 principalId 时直接返回，无 assertSharedAccess\n对照 backend/src/shared/repository.ts:108-124 publishDshFlag 要求 shared manage"
+      ],
+      "impact": "可冒充任意管理员切换 agentTeams/subagents、覆写 dsh 版本记录（无审计、无 CAS）；属单点信任宿主的纵深缺陷，宿主 token 仍是前置条件，不是未认证远程可利用",
+      "trigger": "任何持宿主 token 的进程/容器/泄露 token 直接请求 3104；宿主侧 personal-runtime-gateway.mjs:237-240 有 administration 检查但后端无法验证",
+      "recommendation": "feature 改由已解析会话取 principal（或宿主签名头并校验）；version 至少加 assertSharedAccess(shared,manage)+CAS+审计；DshConfig 写路径纳入 Origin/身份校验",
+      "relatedAcc": [],
+      "resolution": null
+    },
+    {
+      "id": "P2-OWN-SCOPE",
+      "severity": "P2",
+      "title": "own 记录范围授权永不生效，数据路径又只允许 scope=all，行级隔离形同虚设",
+      "area": "共享配置",
+      "source": [
+        "code-audit"
+      ],
+      "productionStatus": "未验证",
+      "localStatus": "未做授权矩阵",
+      "evidence": [
+        "backend/src/shared/domain.ts:90-97 access() 中 scope own 要求 r.ownerId===ownerId，调用方均不传 ownerId\nbackend/src/data/domain.ts:100-106 要求 decision.decision==='allow' && decision.scope==='all'，否则 403 FORBIDDEN\nbackend/src/data/repository.ts:166 使用 dataPermission 的结果"
+      ],
+      "impact": "own 授权等于无权限（全拒），迫使管理员使用 all，行级隔离从未真正执行；与宣称的 RLS+字段掩码授权模型不符，存在越权读取整表的实际风险",
+      "trigger": "配置 recordScope='own' 的数据/本体授权；管理员为让业务可用通常改成 all",
+      "recommendation": "要么在 SQL 层实现 owner 过滤并把 ownerId 传入，要么在配置校验阶段拒绝 own 用于 data/ontology 并明确只支持 all",
+      "relatedAcc": [],
+      "resolution": null
+    },
+    {
+      "id": "P2-ASSET-COMPLETE",
+      "severity": "P2",
+      "title": "资产查询恒返回 complete:true，saved-sample 或截断结果被标成完整",
+      "area": "数据中心",
+      "source": [
+        "code-audit"
+      ],
+      "productionStatus": "未登录",
+      "localStatus": "未做运行验证",
+      "evidence": [
+        "backend/src/data/repository.ts:297 return {...complete:true,...}（query 结果）\n对照 backend/src/ontology/bound-data.ts:115 complete:table!.scope==='original'（同一系统已有样本语义）"
+      ],
+      "impact": "前端/消费者把样本或截断当完整结果展示，违反 CLAUDE.md 不把部分结果当完整的硬约束；与 ACC-029/ACC-047 的总数口径问题同源",
+      "trigger": "scope=saved-sample 的资产、document 分块被截断、或查询命中扫描上限",
+      "recommendation": "query/rows 返回真实 complete 与 scope，前端显式标注样本/截断；完整性与分页状态分离",
+      "relatedAcc": [
+        "ACC-029",
+        "ACC-047"
+      ],
+      "resolution": null
+    },
+    {
+      "id": "P2-INVOCATION-AUDIT",
+      "severity": "P2",
+      "title": "未批准消费方的 403 不写调用记录，且 replay 早于退役/撤销检查",
+      "area": "数据中心",
+      "source": [
+        "code-audit"
+      ],
+      "productionStatus": "未登录",
+      "localStatus": "未做运行验证",
+      "evidence": [
+        "backend/src/data/repository.ts:1056-1057 先查同 service_id+consumer_id+request_id 的 invocation 并直接 return {kind:'replay'}\nbackend/src/data/repository.ts:1058-1061 之后才判 retired 410、not published 409、consumer active 403 CONSUMER_NOT_APPROVED（在 try 之外抛出）\nbackend/src/data/repository.ts:1075 try 从这里才开始，catch 的 denied 记录到不了 1060"
+      ],
+      "impact": "未批准/越权调用完全没有 invocation 审计（ACC-024 根因）；撤销或退役后同 requestId 仍返回缓存 succeeded 结果，quota 不计数，审计链与撤销语义被绕过",
+      "trigger": "消费方未批准或已撤销时调用；或撤销/退役后用同一 requestId 重放",
+      "recommendation": "先做服务状态与消费方校验（或移入 try）再决定 replay；denied 也写 invocation（独立事务）；replay 响应标注服务当前状态",
+      "relatedAcc": [
+        "ACC-024"
+      ],
+      "resolution": null
+    },
+    {
+      "id": "P2-OWNER",
+      "severity": "P2",
+      "title": "数据服务所有者只认 created_by，授权管理员无法发布/退役，创建者离职后服务被冻结",
+      "area": "数据中心",
+      "source": [
+        "code-audit"
+      ],
+      "productionStatus": "未登录",
+      "localStatus": "未做运行验证",
+      "evidence": [
+        "backend/src/data/repository.ts:1128-1130 assertDataServiceOwner 用 row.created_by!==this.principal\nbackend/src/data/repository.ts:935-984 updateDataService/publishDataService/retireDataService/approveServiceConsumer 均调用该断言"
+      ],
+      "impact": "服务无法发布/更新/退役/审批消费方，只能直接改库；与 evaluateAccess 授权模型不一致，形成运维死锁",
+      "trigger": "创建者账号停用或离开；或管理员被授予 data manage 但不是创建者",
+      "recommendation": "owner 判定改为 evaluateAccess(data, write/manage, scope=all) 或引入显式服务管理员角色，并保留创建者快捷权限",
+      "relatedAcc": [],
+      "resolution": null
+    },
+    {
+      "id": "P2-RETIRED-RUN",
+      "severity": "P2",
+      "title": "来源停用后历史运行数据不可读，审计证据链断裂",
+      "area": "数据中心",
+      "source": [
+        "code-audit"
+      ],
+      "productionStatus": "未登录",
+      "localStatus": "未做运行验证",
+      "evidence": [
+        "backend/src/data/repository.ts:199-241 rows() 先校验 asset 状态（停用 409），再要求 run.status==='succeeded' && run.complete，否则 409 DATA_RUN_UNAVAILABLE；历史 run 的 rows 读取走同一路径"
+      ],
+      "impact": "停用来源后历史运行证据无法回看（ACC-041），审计与追溯能力缺失；与失败不替换上一可用版本的目标相反，变成失败即不可读",
+      "trigger": "停用/退役 asset、dataset 或 http source 后，按历史 run 读取明细",
+      "recommendation": "历史 run 读取与当前可服务状态解耦，按 run id 读取已落库的冻结证据，仅禁止新查询",
+      "relatedAcc": [
+        "ACC-041"
+      ],
+      "resolution": null
+    },
+    {
+      "id": "P2-SHARED-LOCK",
+      "severity": "P2",
+      "title": "共享配置的每次授权读取都拿 NO KEY UPDATE，读与读之间互相串行",
+      "area": "共享配置",
+      "source": [
+        "code-audit"
+      ],
+      "productionStatus": "未登录",
+      "localStatus": "未做运行验证",
+      "evidence": [
+        "backend/src/shared/repository.ts:23-37 transaction() 在 insert workspaces onConflictDoNothing 后执行 for('no key update')，注释称不与 FOR KEY SHARE 冲突\nbackend/src/shared/repository.ts:39 load() 直接复用该 transaction，被所有授权读取调用"
+      ],
+      "impact": "NO KEY UPDATE 彼此互斥，共享读取串行化；叠加 identity 的 FOR UPDATE 后锁等待成为常态，放大了 P1 的吞吐问题",
+      "trigger": "并发请求读取共享授权状态（data/application/ontology 每个事务前）",
+      "recommendation": "读路径改普通 select 或 FOR KEY SHARE，写路径才用 NO KEY UPDATE/FOR UPDATE；把 insert onConflictDoNothing 移出读路径",
+      "relatedAcc": [
+        "ACC-016"
+      ],
+      "resolution": null
+    },
+    {
+      "id": "P2-PUBLISH-AGAIN",
+      "severity": "P2",
+      "title": "已发布版本再次发布会静默成功，不校验内容与 active head",
+      "area": "本体中心",
+      "source": [
+        "code-audit"
+      ],
+      "productionStatus": "未登录",
+      "localStatus": "未做运行验证",
+      "evidence": [
+        "backend/src/ontology-kernel/platform-service.ts:64-74 publishModelVersion 读到已 published 的 (modelId,version) 直接 return {published:true,already:true}，不再比较镜像内容或返回 activeVersion\nbackend/src/ontology-kernel/platform-service.ts:70 operationId=publish-model:modelId:version, expectedRevision=current.revision"
+      ],
+      "impact": "UI 显示发布成功但 active 模型未变化，用户误以为已切换/已修复；漂移无法被发现，属确定性产品逻辑错误",
+      "trigger": "R2 activateModel 把 active 指回旧版本后再次点击发布；或内核内容与镜像漂移",
+      "recommendation": "already 分支校验内容 digest 与 active head，并在响应返回 activeVersion 供前端核对；必要时强制新建版本",
+      "relatedAcc": [
+        "ACC-003"
+      ],
+      "resolution": null
+    },
+    {
+      "id": "P2-EMPTY-AGG",
+      "severity": "P2",
+      "title": "空结果集的 min/max/avg 聚合返回 0 而非空值",
+      "area": "本体中心",
+      "source": [
+        "code-audit"
+      ],
+      "productionStatus": "已确认（生产 object-inventory 0 匹配 min/max/avg 均返回 0）",
+      "localStatus": "未做运行验证",
+      "evidence": [
+        "backend/src/ontology/object-query.ts:129-131 aggregates[key(a)]=formatDecimal(state.min??decimal('0')); max 同；avg: state.count?divideDecimal(...):decimal('0')",
+        "verification/prod-crosscheck-20261127/production-session/object-query.json"
+      ],
+      "impact": "聚合结果为 0 且 complete:true，与真实 0 无法区分；报表/指标展示错误数值，属确定性逻辑错误",
+      "trigger": "筛选条件零匹配行且请求包含 min/max/avg 聚合",
+      "recommendation": "空集返回 null 或省略聚合键，仅 sum 保留 0 语义；契约注明空集行为",
+      "relatedAcc": [],
+      "resolution": null
+    },
+    {
+      "id": "P2-BOUND-422",
+      "severity": "P2",
+      "title": "发布态对象查询 422 的代码根因：旧 release 缺冻结来源即整单拒绝",
+      "area": "数据中心",
+      "source": [
+        "code-audit"
+      ],
+      "productionStatus": "已确认（生产业务对象 published 查询 422）",
+      "localStatus": "与 LB-02 同源，已复现 422",
+      "evidence": [
+        "backend/src/ontology/bound-data.ts:84 if(release&&!frozenSources&&release.localSource?.files.length)fail('历史来源缺少冻结定义，不能借用当前来源。','BOUND_SOURCE_UNAVAILABLE')\nbackend/src/ontology/bound-data.ts:90 if(release&&!frozenSources)fail('历史文件版本缺少可验证冻结来源。')\nbackend/src/ontology/bound-data.ts:162 if(plans.some(p=>!p.public.complete||p.public.status!=='available'))fail('来源不完整，无法确认完整行集。','DATA_INCOMPLETE')",
+        "verification/prod-crosscheck-20261127/production-session/object-query.json"
+      ],
+      "impact": "发布态查询稳定 422，而 draft 可读，形成发布态不如草稿的产品悖论（ACC-047/ACC-026 观测一致）；旧 release 无法回看",
+      "trigger": "published 绑定（尤其 5f823c7b 之前的 release 快照）缺少 snapshot.sources 或 boundFilePins；或来源降级",
+      "recommendation": "旧 release 缺冻结来源时回退到 bindingId+pin 的不可变来源并返回 complete=false/sourceBackfillRequired，不要一律 422；提供一次性回填 boundFilePins.snapshot.sources 的迁移",
+      "relatedAcc": [
+        "ACC-047",
+        "ACC-026"
+      ],
+      "resolution": null
+    },
+    {
+      "id": "P2-DEVLOGIN",
+      "severity": "P2",
+      "title": "dev 登录只看配置存在、无环境门禁，生产配置误带 devLogin 即可无密码签发会话",
+      "area": "认证与会话",
+      "source": [
+        "code-audit"
+      ],
+      "productionStatus": "未验证（需读取生产私有配置）",
+      "localStatus": "本地 devLogin 可用，但本地非生产",
+      "evidence": [
+        "backend/src/identity/service.ts:110-113 devSession() 仅在 this.config.auth.devLogin 存在时可用，否则 404 DEV_LOGIN_DISABLED，无 NODE_ENV/模式判断\nbackend/src/app.ts:236-238 dev-session 路由仅要求宿主 Bearer 与 Cache-Control no-store，不校验密码"
+      ],
+      "impact": "持宿主 token 即可获得该账号会话，后续 resolve/授权全部正常通过；等于绕过账户密码",
+      "trigger": "生产 backend-config.json 从本地配置复制并残留 auth.devLogin",
+      "recommendation": "account 模式/生产构建下强制忽略 devLogin；或要求显式 enabled 且 NODE_ENV!=='production'；verify.mjs 断言 devLogin 不存在",
+      "relatedAcc": [],
+      "resolution": null
+    },
+    {
+      "id": "LB-04",
+      "severity": "P3",
+      "title": "工作台加载固定产生 403/405 与 WebSocket 失败，控制台噪声掩盖真实错误",
+      "area": "工作台前端/宿主网关",
+      "source": [
+        "local-baseline"
+      ],
+      "productionStatus": "生产未验证",
+      "localStatus": "已复现：17 条 console 403/405/ws9230",
+      "evidence": [
+        "probe-ui-local.json consoleErrors=17：403 /api/remoteConnection/status ×2、403 /api/web/listProviders ×2、405 GET /api/experimental-inspector/bootstrap ×1、ws://127.0.0.1:9230/ingest 403 ×9、[session-status] RemoteError「该会话流未获准访问。」×1、kernel 404/400 ×2。9230 端口本机由 C:\\Program Files\\WSL\\wslrelay.exe（PID 45324）监听，属本机环境冲突。v3 另记录 405 GET /metaontoos-platform/application-api/capability（该路由仅 POST）。"
+      ],
+      "impact": "控制台噪声掩盖真实错误；403 表明宿主未授权这些 dsh 路由，可能意味着 personal runtime 与 dsh 客户端版本能力不匹配；9230 属本机环境冲突，不应计入产品缺陷。",
+      "trigger": "",
+      "recommendation": "对齐 dsh personal runtime 与客户端版本；宿主对未启用能力返回明确 disabled 而非 403；客户端 feature-detect 后再调用；测试环境固定 inspector 端口或禁用 9230 ingest。",
+      "relatedAcc": [],
+      "resolution": null
+    },
+    {
+      "id": "LB-05",
+      "severity": "P3",
+      "title": "内核模式下治理覆盖率为 null（KERNEL_MODEL_READER_PENDING），页面无法给出覆盖率",
+      "area": "数据中心·治理",
+      "source": [
+        "local-baseline"
+      ],
+      "productionStatus": "生产未验证（同代码）",
+      "localStatus": "已复现：coverage=null KERNEL_MODEL_READER_PENDING",
+      "evidence": [
+        "GET /metaontoos-platform/data-api/governance 200，body：modelSource=kernel、modelRevision=28、coverage=null、coverageReason=KERNEL_MODEL_READER_PENDING；同一响应仍返回 freshness 5 条 stale，最老 775.6h（local-baseline/evidence/probe-data-local.json）。"
+      ],
+      "impact": "治理页覆盖率不可用；与生产同码时同样为空，影响数据中心治理验收的完整性判断。",
+      "trigger": "",
+      "recommendation": "确认 KERNEL_MODEL_READER_PENDING 的解除条件与上线计划；reader 完成前 UI 显示原因与替代指标；补治理契约测试。",
+      "relatedAcc": [],
+      "resolution": null
+    },
+    {
+      "id": "LB-06",
+      "severity": "P3",
+      "title": "shared/history 需 1.3–2.3s，shared/state 每次返回 1.21MB",
+      "area": "共享配置·性能",
+      "source": [
+        "local-baseline"
+      ],
+      "productionStatus": "生产未验证",
+      "localStatus": "已复现：shared/history 1.3–2.3s；state 1.21MB",
+      "evidence": [
+        "probe-api-smoke-local.json 两轮：shared/history 200，33,318B，2,287ms / 1,315ms；shared/state 200，1,211,063B，241ms / 260ms；同轮其它接口 80–480ms。"
+      ],
+      "impact": "共享配置页打开慢，弱网更明显；与 F1 的大 state 行同源，放大锁竞争成本。",
+      "trigger": "",
+      "recommendation": "history 按 revision 分页/增量；state 增加 ETag/If-None-Match 或拆分返回；前端缓存并按需刷新。",
+      "relatedAcc": [],
+      "resolution": null
+    },
+    {
+      "id": "PUB-02",
+      "severity": "P3",
+      "title": "全站缺少 Strict-Transport-Security（HSTS），且 nginx 模板无 HSTS 配置",
+      "area": "传输安全 / 响应头",
+      "source": [
+        "public-audit"
+      ],
+      "productionStatus": "未验证",
+      "localStatus": "未验证",
+      "evidence": [
+        "public/evidence/headers/header-matrix.csv 中 11 类响应 Strict-Transport-Security 全为空；public/evidence/headers/html_200_root.hdr、html_308_http.hdr 均无该头。源码 infra/tencent/install_runtime.py:9-58 的 nginx 模板只有 ssl_protocols TLSv1.2 TLSv1.3，无 add_header Strict-Transport-Security。"
+      ],
+      "impact": "当前以 IP 直访，按 RFC 6797 浏览器不会对 IP 字面量应用 HSTS，故现网直接影响有限；一旦接入域名（HSTS 生效），缺失会放大 SSL stripping 风险。属上线域名前的阻断性加固项。",
+      "trigger": "",
+      "recommendation": "在 nginx :443 server 级 add_header Strict-Transport-Security \"max-age=31536000; includeSubDomains\" always；先在测试域名验证，再评估 preload；与 ACME/多域名策略一起评审。",
+      "relatedAcc": [],
+      "resolution": null
+    },
+    {
+      "id": "PUB-03",
+      "severity": "P3",
+      "title": "Server 头与 nginx 错误页暴露精确版本 nginx/1.28.3 (Ubuntu)",
+      "area": "基础可用性 / 指纹泄露",
+      "source": [
+        "public-audit"
+      ],
+      "productionStatus": "未验证",
+      "localStatus": "未验证",
+      "evidence": [
+        "所有响应均含 Server: nginx/1.28.3 (Ubuntu)，包括 public/evidence/headers/html_200_root.hdr、json_401_workbench.hdr、html_308_http.hdr；nginx 级错误页 public/evidence/residual/trace_login.hdr 为 405 text/html 166B，body 含 nginx 版本页脚（public/evidence/residual/trace_login.body）；源码 install_runtime.py 未设置 server_tokens off。"
+      ],
+      "impact": "降低攻击者指纹匹配成本；单独不可利用，属加固项。",
+      "trigger": "",
+      "recommendation": "nginx 配置 server_tokens off；自定义 error_page 统一为应用 JSON 或简洁 HTML（无版本页脚）；保留监控侧真实版本于内部资产台账。",
+      "relatedAcc": [],
+      "resolution": null
+    },
+    {
+      "id": "PUB-04",
+      "severity": "P3",
+      "title": "安全响应头按响应类型分层不一致：HTML/JS 有 XFO+CSP，JSON 无 XFO/CSP，release.json 无 nosniff/Referrer，308 与 nginx 错误页无任何安全头",
+      "area": "响应头一致性 / 纵深防御",
+      "source": [
+        "public-audit"
+      ],
+      "productionStatus": "未验证",
+      "localStatus": "未验证",
+      "evidence": [
+        "对照 public/evidence/headers/html_200_root.hdr（Cache-Control: no-store、nosniff、X-Frame-Options: SAMEORIGIN、CSP frame-ancestors 'self'）与 public/evidence/headers/json_401_workbench.hdr、json_403_origin.hdr、json_404_auth.hdr（仅 no-store+nosniff+Referrer-Policy: no-referrer），public/evidence/headers/json_200_release.hdr（仅 no-store+Accept-Ranges），public/evidence/headers/html_308_http.hdr（无安全头），public/evidence/residual/trace_login.hdr（无安全头）。源码：JSON 头由 integrations/dsh-workbench/src/account-webserver.mjs:18（及 account-auth-host.mjs:6、personal-ai-api-host.mjs:8、personal-runtime-gateway.mjs:22）统一定义，故不含 XFO/CSP。"
+      ],
+      "impact": "纵深防御不完整：若某 JSON 被错误渲染为 HTML（内容嗅探/上传场景）缺少 XFO；静态 JSON 无 nosniff。当前 JSON 由应用固定 Content-Type，实际风险低。",
+      "trigger": "",
+      "recommendation": "在 nginx 层对全部响应追加 nosniff/Referrer-Policy（always）；HTML 保持 XFO+CSP；release.json 增加 nosniff；或统一由应用中间件生成，避免两套头。注意 add_header 继承规则（server 级会覆盖 location 级）。",
+      "relatedAcc": [],
+      "resolution": null
+    },
+    {
+      "id": "PUB-05",
+      "severity": "P3",
+      "title": "CSP 仅 frame-ancestors 'self'，缺少 script-src/default-src/object-src/base-uri 等指令",
+      "area": "内容安全策略",
+      "source": [
+        "public-audit"
+      ],
+      "productionStatus": "未验证",
+      "localStatus": "未验证",
+      "evidence": [
+        "public/evidence/headers/html_200_root.hdr 与 js_200_asset.hdr 的 Content-Security-Policy 值均为 frame-ancestors 'self'；无 default-src/script-src/style-src/object-src/base-uri/form-action/upgrade-insecure-requests。"
+      ],
+      "impact": "XSS 缓解能力有限；若未来引入第三方脚本或 inline 内容，缺少约束。属加固建议，非当前可利用缺陷。",
+      "trigger": "",
+      "recommendation": "先以 Content-Security-Policy-Report-Only 下发 default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'，观察报表后转强制；避免直接阻断 SPA 动态加载。",
+      "relatedAcc": [],
+      "resolution": null
+    },
+    {
+      "id": "PUB-06",
+      "severity": "P3",
+      "title": "/robots.txt、/sitemap.xml、/favicon.ico 返回 401 JSON，而 /website/robots.txt 等返回 404，公开静态语义不一致",
+      "area": "基础可用性 / SEO 与运维路由",
+      "source": [
+        "public-audit"
+      ],
+      "productionStatus": "未验证",
+      "localStatus": "未验证",
+      "evidence": [
+        "public/evidence/probe-matrix.csv：/robots.txt、/sitemap.xml、/favicon.ico 均 401 application/json（72B UNAUTHORIZED）；public/evidence/residual/robots_website.hdr 与 sitemap_website.hdr 为 404 text/plain；/website/favicon.svg 200 269B（public/evidence/asset-consistency.json），但 HTML 引用的是 /website/brand/huntian-icon.svg（250794B）。"
+      ],
+      "impact": "搜索引擎/浏览器/监控无法按标准语义消费根路径静态文件；favicon 401 造成控制台噪声；robots 401 虽可阻止抓取但不符合惯例。",
+      "trigger": "",
+      "recommendation": "明确策略：若要禁抓，返回 200 的 robots.txt（User-agent: * / Disallow: /）；否则公开最小 robots/sitemap；为 /favicon.ico 提供 200 或 301 到 /website/favicon.svg；统一 /website 前缀内外的 404 语义。",
+      "relatedAcc": [],
+      "resolution": null
+    },
+    {
+      "id": "PUB-07",
+      "severity": "P3",
+      "title": "未认证 catch-all 把所有未知路径（含不存在 API 与敏感文件探测）统一返回 401，掩盖真实 404",
+      "area": "路由语义 / 可观测性",
+      "source": [
+        "public-audit"
+      ],
+      "productionStatus": "未验证",
+      "localStatus": "未验证",
+      "evidence": [
+        "public/evidence/probe-matrix.csv：/this-path-should-not-exist-abc123、/api/nonexistent-xyz、/.git/config、/.env、/Dockerfile、/server-status、/actuator/health、/swagger、/graphql 全部 401 {\"code\":\"UNAUTHORIZED\",\"message\":\"请登录后访问个人工作台。\"}；仅 /metaontoos-platform/auth/ 下返回 404 账号接口不存在（public/evidence/headers/json_404_auth.hdr）。/website 内不存在资源才返回 404 text/plain（public/evidence/residual/sourcemap_css.hdr）。"
+      ],
+      "impact": "监控与客户端错误处理退化（401 会被 SDK 当作需要登录而不是路由错误）；对攻击者的路由枚举有一定隐藏作用（正向）。",
+      "trigger": "",
+      "recommendation": "按设计取舍：若需隐藏，可保留 401 但在响应体加 code（如 ROUTE_NOT_FOUND）并内部记录路由命中；若需标准语义，对明确未注册的路径返回 404，并保留 /workbench 等受保护入口的 401。补契约测试锁定行为。",
+      "relatedAcc": [],
+      "resolution": null
+    },
+    {
+      "id": "PUB-08",
+      "severity": "P3",
+      "title": "内容哈希命名静态资源被设为 Cache-Control: no-store，文本资源不压缩，条件请求不返回 304",
+      "area": "性能 / 缓存与压缩",
+      "source": [
+        "public-audit"
+      ],
+      "productionStatus": "未验证",
+      "localStatus": "未验证",
+      "evidence": [
+        "public/evidence/headers/js_200_asset.hdr：Cache-Control: no-store，Content-Length 189928；public/evidence/residual/js_gzip.hdr 与 js_br.hdr：带 Accept-Encoding: gzip / br 仍 200 189928B、无 Content-Encoding；public/evidence/residual/js_ims.hdr、js_inm.hdr：If-Modified-Since / If-None-Match 仍 200；public/evidence/headers/css_200_asset.hdr 同 38617B 无压缩；release.json 支持 Range（public/evidence/residual/release_range.hdr 206）但不支持 304（条件请求 200）。"
+      ],
+      "impact": "无缓存、无压缩导致重复传输与更高延迟；对移动网络/弱网用户体验影响明显；非安全缺陷。",
+      "trigger": "",
+      "recommendation": "对 /website/assets/* 设 immutable 长缓存并启用 nginx gzip/brotli（text/*、application/javascript、image/svg+xml）；HTML 保持 no-store；release.json 保持 no-store（版本探针不宜缓存），如需 304 则移除 no-store 并加 ETag 处理。",
+      "relatedAcc": [],
+      "resolution": null
+    },
+    {
+      "id": "PUB-09",
+      "severity": "P3",
+      "title": "会话 Cookie 名为 metaontoos_session，未使用 __Host- 前缀（删除 Cookie 的 HttpOnly/Secure/SameSite=Strict/Path=/ 均正确）",
+      "area": "会话 Cookie",
+      "source": [
+        "public-audit"
+      ],
+      "productionStatus": "未验证",
+      "localStatus": "未验证",
+      "evidence": [
+        "POST /metaontoos-platform/auth/logout（同源 Origin、application/json、{}）返回 Set-Cookie: metaontoos_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0; Secure（public/evidence/auth/logout_sameorigin_json.hdr）；重复调用仍 200（public/evidence/auth/logout_repeat.hdr），幂等。登录成功后的 Set-Cookie 因 5 次 POST 配额用尽未能直接观察。"
+      ],
+      "impact": "缺少 __Host- 的强制约束，理论上更易受同域子域注入/覆盖影响；当前为 IP 单站点，风险低。",
+      "trigger": "",
+      "recommendation": "重命名为 __Host-metaontoos_session（要求 Secure、Path=/、无 Domain）；同步网关/会话读取与登出删除逻辑；灰度时兼容旧名读取一个版本。",
+      "relatedAcc": [],
+      "resolution": null
+    },
+    {
+      "id": "PUB-10",
+      "severity": "P3",
+      "title": "405 响应缺少 Allow 头；HEAD/OPTIONS 在认证前被 403，与 GET 的 405 语义不一致",
+      "area": "HTTP 方法 / 协议合规",
+      "source": [
+        "public-audit"
+      ],
+      "productionStatus": "未验证",
+      "localStatus": "未验证",
+      "evidence": [
+        "GET /metaontoos-platform/auth/login -> 405 {\"message\":\"该接口不支持此操作。\"}，响应头无 Allow（public/evidence/headers/json_405_login_get.hdr）；HEAD /auth/login -> 403 0B（public/evidence/residual/head_login.hdr）；OPTIONS /auth/login -> 403（public/evidence/residual/opt_login.hdr，先做同源校验）；PUT/DELETE/PATCH/POST 静态 JS -> 405 text/plain 0B 且无 Allow（public/evidence/edge2/put_static_js.hdr 等）；TRACE -> nginx 405（public/evidence/residual/trace_login.hdr）。"
+      ],
+      "impact": "SDK/代理的方法探测与自动重试可能误判；对安全无直接影响。",
+      "trigger": "",
+      "recommendation": "统一方法校验优先于 Origin 校验；405 响应补 Allow；HEAD 复用 GET 路由但省略 body；为 OPTIONS 返回 Allow 或统一 405。补契约测试。",
+      "relatedAcc": [],
+      "resolution": null
+    },
+    {
+      "id": "PUB-11",
+      "severity": "P3",
+      "title": "auth 端点对任意查询串返回 400「请求路径无效」，与常规 REST 客户端/监控拼接参数冲突",
+      "area": "API 健壮性",
+      "source": [
+        "public-audit"
+      ],
+      "productionStatus": "未验证",
+      "localStatus": "未验证",
+      "evidence": [
+        "GET /metaontoos-platform/auth/session?x=1 -> 400 {\"message\":\"请求路径无效。\"}（public/evidence/residual/auth_session_query.hdr/body）；/auth/config?x=1 同 400（public/evidence/edge2/auth_config_query.body）；仅 `?`（空查询）-> 401 正常（public/evidence/residual/query_root.hdr 系列）；源码 integrations/dsh-workbench/src/account-auth-host.mjs:77 使用 path.includes('?') 判定。"
+      ],
+      "impact": "第三方监控、SDK、缓存击穿参数、追踪参数会导致 400；难以与真实路径错误区分；当前无已知现网影响。",
+      "trigger": "",
+      "recommendation": "改为按 URL pathname 匹配并忽略未知 query；如确需拒绝（防 token 注入），保留 gateway 的 token 护栏，返回带 code 的 400（如 QUERY_NOT_ALLOWED）。",
+      "relatedAcc": [],
+      "resolution": null
+    },
+    {
+      "id": "PUB-12",
+      "severity": "P3",
+      "title": "证书仅 IP SAN 且有效期 7 天、未装订 OCSP、未启用 HTTP/2（ALPN 仅 http/1.1）",
+      "area": "TLS / HTTP 运维",
+      "source": [
+        "public-audit"
+      ],
+      "productionStatus": "未验证",
+      "localStatus": "未验证",
+      "evidence": [
+        "public/evidence/tls/leaf_summary.txt：subject 空，SAN critical 仅 IP Address:192.144.136.178，notBefore Nov 25 21:21:34 2026 GMT、notAfter Dec 2 13:21:33 2026 GMT（7 天），issuer C=US,O=Let's Encrypt,CN=YE2；s_client_default.txt：TLS1.3 TLS_AES_256_GCM_SHA384、ALPN protocol: http/1.1、Verify return code 0 (ok)，且 -status 输出 OCSP response: no response sent；proto_tls1_2.txt ECDHE-ECDSA-AES256-GCM-SHA384；proto_tls1_sec0.txt/proto_tls1_1_sec0.txt 均为 alert 70 protocol version（TLS1.0/1.1 已禁用，正向）；:80 有独立 ACME location（http80 请求 /.well-known/acme-challenge/... 返回 404 而非 308，说明续期路径存在）；alpn_h2.txt：仅提供 h2 时服务端返回 tlsv1 alert no application protocol（alert 120），确认未启用 h2。"
+      ],
+      "impact": "证书到期（2026-12-02 13:21:33 GMT）前若自动续期失败将全站不可用；仅 IP SAN 使域名接入需重签；无 h2 提高延迟；无 stapling 增加握手时延（LE 短周期证书可接受）。属运维风险与配置建议，非应用缺陷。",
+      "trigger": "",
+      "recommendation": "接入域名时签发含 DNS SAN 的证书并启用 HTTP/2；为证书到期设置 ≤48h 告警并验证 ACME 续期（已有 :80 challenge location）；可选开启 ssl_stapling/ssl_stapling_verify；保留 TLS1.2+ 下限。",
+      "relatedAcc": [],
+      "resolution": null
+    },
+    {
+      "id": "P3-COOKIE",
+      "severity": "P3",
+      "title": "会话 cookie 未使用 __Host- 前缀，Secure 取决于 webOrigin 协议",
+      "area": "认证与会话",
+      "source": [
+        "code-audit"
+      ],
+      "productionStatus": "未验证",
+      "localStatus": "未验证",
+      "evidence": [
+        "backend/src/identity/service.ts:104 metaontoos_session=${value}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${minutes*60}${this.config.webOrigin?.startsWith('https:')?'; Secure':''}"
+      ],
+      "impact": "会话 cookie 明文传输/被同域其他应用覆盖的风险；缺少 __Host- 约束",
+      "trigger": "生产 webOrigin 配置为 http（或错误值）时，cookie 无 Secure 且可被同域路径覆盖",
+      "recommendation": "生产固定 __Host-metaontoos_session; Secure; Path=/，启动时校验 webOrigin 为 https，非 https 直接拒绝启动",
+      "relatedAcc": [],
+      "resolution": null
+    },
+    {
+      "id": "P3-VERIFY",
+      "severity": "P3",
+      "title": "发布验证仅依赖 /health，未校验迁移版本与依赖明细",
+      "area": "运维与迁移",
+      "source": [
+        "code-audit"
+      ],
+      "productionStatus": "未验证",
+      "localStatus": "未验证",
+      "evidence": [
+        "infra/tencent/verify.mjs:10-11 fetch http://127.0.0.1:3104/health，要求 ok && ready===true\nbackend/src/app.ts:342-344 HealthController 返回固定 ready:true 与 scope:'local-development-workspace'\nbackend/src/ontology/repository.ts:56 ready() 不检查 Neo4j/MinIO/embedding"
+      ],
+      "impact": "发布验证可能全绿而运行时不完整；无法确认云端 migrations 表与 manifest 一致（迁移记账虽有，但验证未读）",
+      "trigger": "迁移未按 manifest 应用、Neo4j/MinIO/embedding 异常时执行发布验证",
+      "recommendation": "verify 增加 metaontoos_deployment.migrations 最新 name/sha256 与 manifest 对比、依赖健康明细；/health 返回各依赖状态",
+      "relatedAcc": [
+        "ACC-022"
+      ],
+      "resolution": null
+    },
+    {
+      "id": "P3-SERVICE-EDIT",
+      "severity": "P3",
+      "title": "编辑已发布数据服务会无提示退回 draft，消费方立即不可用",
+      "area": "数据中心",
+      "source": [
+        "code-audit"
+      ],
+      "productionStatus": "未验证",
+      "localStatus": "未验证",
+      "evidence": [
+        "backend/src/data/repository.ts:935-955 updateDataService 中 published 编辑后 status='draft'、published_at=null\nbackend/src/data/repository.ts:1059 非 published 调用 409 SERVICE_NOT_PUBLISHED"
+      ],
+      "impact": "消费方在编辑保存瞬间全部 409；旧 published 版本无回滚发布能力（data_service_versions 只增），产品行为与预期不符",
+      "trigger": "创建者编辑已发布服务的定义",
+      "recommendation": "发布态编辑创建新 revision 并保留旧 published 版本直到显式重新发布；或保存时二次确认并提示影响消费方",
+      "relatedAcc": [],
+      "resolution": null
+    },
+    {
+      "id": "P3-LINEAGE",
+      "severity": "P3",
+      "title": "删除 release 后对象历史/血统不可读，历史快照未独立保留",
+      "area": "本体中心",
+      "source": [
+        "code-audit"
+      ],
+      "productionStatus": "未验证",
+      "localStatus": "未验证",
+      "evidence": [
+        "backend/src/ontology/repository.ts:454-481 lineage 对已删除 release 返回 404 RELEASE_NOT_FOUND\nbackend/src/ontology-kernel/object-release.ts:100-113 applyObjectRelease 只追加 sections.releases 日志，不保留独立不可变快照"
+      ],
+      "impact": "对象历史 revision 不可读（ACC-041），审计与回溯能力缺失；与本体中心发布代际/回滚可核对的目标不符",
+      "trigger": "发布后删除对象 release，再查对象历史/血统",
+      "recommendation": "为每次 release 保存独立不可变快照（对象级 snapshot），lineage 读取不受删除影响",
+      "relatedAcc": [
+        "ACC-041"
+      ],
+      "resolution": null
+    },
+    {
+      "id": "P3-TOTALROWS",
+      "severity": "P3",
+      "title": "对象查询 totalRows 是扫描行数而非匹配行数，分页口径易误导",
+      "area": "本体中心",
+      "source": [
+        "code-audit"
+      ],
+      "productionStatus": "未验证",
+      "localStatus": "未验证",
+      "evidence": [
+        "backend/src/ontology/object-query.ts:133 totalRows:evidence.totalRows（全量扫描行），同时返回 matchingCount；前端若按 totalRows 算分页会得到总行数幻觉"
+      ],
+      "impact": "总数口径与 ACC-029 同源，前端分页/统计显示错误",
+      "trigger": "带筛选条件的对象查询分页",
+      "recommendation": "契约改名 scannedRows 或分页只用 matchingCount，并在响应中明确两者含义",
+      "relatedAcc": [
+        "ACC-029"
+      ],
+      "resolution": null
+    },
+    {
+      "id": "P3-LOGIN-ENUM",
+      "severity": "P3",
+      "title": "登录失败信息可能区分账户存在性",
+      "area": "认证与会话",
+      "source": [
+        "code-audit"
+      ],
+      "productionStatus": "未验证",
+      "localStatus": "未验证",
+      "evidence": [
+        "backend/src/app.ts:110-124 ApiErrors 对 DomainError 直出 message\nbackend/src/identity/service.ts:96-100 provider 的 DomainError 原样上抛"
+      ],
+      "impact": "可被用于账户枚举，属信息泄露低风险项",
+      "trigger": "登录失败（账户不存在 vs 密码错误）时 provider 返回不同文案",
+      "recommendation": "对外统一 401 文案，细节仅服务端记录；初始化/登录错误一律通用化",
+      "relatedAcc": [],
+      "resolution": null
+    }
+  ]
+}

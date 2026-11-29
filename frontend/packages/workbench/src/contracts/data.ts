@@ -260,9 +260,20 @@ export interface DataServiceInvocation {
 }
 export interface DataServiceInvocationList {items:DataServiceInvocation[];pagination:DataPagination}
 export interface DataServiceInvokeInput {requestId:string;consumerId?:string;filters?:DataServiceFilter[];limit?:number;page?:number;pageSize?:number}
-export interface DataServiceInvokePagination {page:number;pageSize:number;total:number;totalPages:number}
+export interface DataServiceInvokePagination {
+  page:number;pageSize:number;total:number;totalPages:number;
+  /** False when the source could not be scanned fully, so `total` is a confirmed lower bound. */
+  complete:boolean;
+  /** Set with `complete:false`; the source stopped at its scan limit before the whole result. */
+  truncated?:boolean;
+  /** Rows the source scanned before filtering (semantic sources scan a bounded prefix). */
+  scanned?:number;
+  totalIsLowerBound?:boolean;
+}
 export interface DataServiceInvokeResult {
-  invocation:DataServiceInvocation;columns:DataColumnarColumn[];rows:{row:number;values:string[]}[];replayed:boolean;pagination?:DataServiceInvokePagination;
+  invocation:DataServiceInvocation;columns:DataColumnarColumn[];rows:{row:number;values:string[]}[];replayed:boolean;
+  /** False when the source was only partially scanned; `rows` are exact, `total` is not. */
+  complete:boolean;truncated?:boolean;pagination?:DataServiceInvokePagination;
 }
 export interface DataServiceInvocationQuery {
   page?:number;pageSize?:number;from?:string;to?:string;consumerId?:string;status?:DataServiceInvocationStatus;

@@ -15,6 +15,14 @@ test('application host bounds exact browser routes, overwrites authority and rec
  try{
   assert.equal((await call('/proposals')).status,200);assert.equal(seen[0].headers['x-metaontoos-application-ingress'],'human');assert.equal(seen[0].headers.authorization,'Bearer host-private-token');assert.match(seen[0].headers.cookie,/metaontoos_session=/);
   for(const [path,status] of [['/proposals?x=1',400],['/proposals/%61',400],['/other',404],['/proposals/'+randomUUID(),405]])assert.equal((await call(path)).status,status);
+  // A-F-11: a rejected path or method must name that defect; the shared catch-all wording used to
+  // claim the proposal or authorization was at fault for every failure, including a stray query string.
+  for(const [path,fragment] of [['/proposals?x=1',/路径无效/],['/other',/应用接口不存在/],['/proposals/'+randomUUID(),/不支持此请求方法/]]){
+   const response=await call(path);const body=await response.json();
+   assert.match(body.message,fragment,path);assert.doesNotMatch(body.message,/提案与授权/,path);
+  }
+  const plain=await fetch(host.url+'/metaontoos-platform/application-api/proposals',{method:'POST',headers:{origin,cookie:'metaontoos_session='+'x'.repeat(43)},body:'{}'});
+  assert.equal(plain.status,415);assert.match((await plain.json()).message,/JSON/);
   for(const headers of [{'x-metaontoos-application-ingress':'agent'},{'x-role':'admin'},{'x-channel':'human'}])assert.equal((await call('/proposals',input(),headers)).status,422);
   assert.equal((await call('/proposals',{...input(),targets:[]})).status,422);
   assert.equal((await call('/proposals',input(),{origin:'https://hostile.invalid'})).status,403);

@@ -1,0 +1,97 @@
+{
+  "generatedAt": "2026-11-30T04:37:30+08:00",
+  "agent": "verify4-ui",
+  "round": "round4-retest",
+  "instance": {
+    "url": "http://127.0.0.1:3103",
+    "imageId": "sha256:3d3146176772a0da3c4a1e727f10fc42de65d069407c2ca3e08681191fac43f2",
+    "clientSha": "8a44f53…",
+    "note": "领队通知 04:37 重启后的定向复测；仅复测 UI-03/UI-04/UI-06/F04，未改源码与数据"
+  },
+  "summary": {
+    "items": 4,
+    "pass": 3,
+    "fail": 1,
+    "blocked": 0,
+    "saveSubcheck": "blocked（UI-03 保存未提交，遵守不修改数据约束）",
+    "consolePageerror": "无"
+  },
+  "items": [
+    {
+      "id": "UI-03",
+      "title": "共享配置 · dsh 功能开关加载与 dsh-version",
+      "status": "pass",
+      "url": "http://127.0.0.1:3103/workbench",
+      "action": "共享配置 → dsh 功能开关；等待加载并点击“重新检查”",
+      "visible": [
+        "版本与更新 | 已是最新 | 当前运行版本 v0.2.3-alpha.2 | 来自已安装的官方包",
+        "官方同渠道版本 0.2.1-alpha.5（alpha 通道）",
+        "实例应用状态 | 已应用 | 已保存草稿 与已发布一致 | 已发布版本 v44 | 实例应用版本 v44",
+        "最近检查 2026/11/30 04:35:05 · 应用时间 2026/11/30 04:33:23",
+        "功能配置表：规划模式/Goal/直接子 Agent 委派/AgentTeam/MCP/联网搜索/网页抓取/工作区文件编辑/命令执行/后台任务/日志上传，均显示已发布值与实例应用值",
+        "按钮：刷新配置、检查官方版本、核对并发布开关、回滚到上一生效版本"
+      ],
+      "network": [
+        {"method": "GET", "url": "/metaontoos-platform/dsh-version", "status": 200, "body": "{\"current\":\"0.2.3-alpha.2\",\"packageName\":\"@deepseek-ai/dsh\",\"status\":\"current\",\"updateAvailable\":false,\"message\":\"当前 0.2.3-alpha.2 已是同渠道最新版本。\"}"},
+        {"method": "GET", "url": "/metaontoos-platform/dsh-runtime", "status": 200, "body": "{\"status\":\"applied\",\"publishedVersion\":44,\"appliedVersion\":44,...}"}
+      ],
+      "save": "未提交：按“不要修改数据”约束未点击“核对并发布开关”；该按钮与回滚按钮均可达，草稿显示“与已发布一致”。",
+      "evidence": ["screens-ui-retest/R-ui03-dsh.png"],
+      "notes": "dsh-version 由 404 变为 200，页面不再出现“待读取/读取失败/ACCOUNT_CHANGED”。"
+    },
+    {
+      "id": "UI-04",
+      "title": "知识库子串检索（“设备”）",
+      "status": "pass",
+      "url": "http://127.0.0.1:3103/workbench",
+      "action": "AI 中心 → 知识库；检索知识库输入“设备” → 子串检索",
+      "visible": [
+        "子串检索结果 6",
+        "D3 资产来源验收 / r4c-验收知识-1795983782905 / 设备维护说明（4 个切片）",
+        "已入库文档 5 | 上一页 第 1 / 1 页 下一页",
+        "不再出现“知识库返回的检索结果无效。”"
+      ],
+      "network": [
+        {"method": "POST", "url": "/metaontoos-platform/knowledge-api/search", "status": 200, "body": "{\"items\":[{\"documentId\":\"6f41d4dc-…\",\"title\":\"D3 资产来源验收\",\"text\":\"d3-valid-1795740150851\\n设备台账来源绑定验收。\"},…]}"}
+      ],
+      "evidence": ["screens-ui-retest/R-ui04-knowledge.png"],
+      "notes": "结果项含标题/切片文本；本次 6 条命中覆盖 3 篇文档。请求 pageSize 未在响应中体现，但分页控件与“已入库文档 5”正常；UI-04 的检索回归已通过。"
+    },
+    {
+      "id": "UI-06",
+      "title": "业务对象 tab 语义响应",
+      "status": "pass",
+      "url": "http://127.0.0.1:3103/workbench",
+      "action": "数据中心 → 业务对象；默认加载后选择“partner · 业务伙伴”",
+      "visible": [
+        "数据修订 69 · 授权修订 366",
+        "对象表：对象 / property-excel-demo-device-1015-code / -name / -category / 类型与修订",
+        "行：DEMO-E003 | 演示输送机 | 输送设备 | object-excel-demo-device-1015 · 修订 1",
+        "不再出现 INVALID_SEMANTIC_RESPONSE"
+      ],
+      "network": [
+        {"method": "GET", "url": "/metaontoos-platform/semantic-data-api/mapping/coverage?...", "status": 200}
+      ],
+      "evidence": ["screens-ui-retest/R-ui06-objects.png"],
+      "notes": "默认查询即渲染记录表；选择 partner 后仍无错误、表继续有数据。上一轮的错误态已消除。"
+    },
+    {
+      "id": "F04",
+      "title": "深链 /workbench/ontology/model 与 /workbench/data/catalog",
+      "status": "fail",
+      "url": "http://127.0.0.1:3103/workbench/ontology/model；http://127.0.0.1:3103/workbench/data/catalog",
+      "action": "新标签直接打开两个深链，等待 7s；点击“选择一个工作区开始”",
+      "visible": [
+        "URL 保持 /workbench/ontology/model（或 /workbench/data/catalog）",
+        "页面只渲染聊天壳：选择工作区 | 选择一个工作区开始",
+        "没有打开本体中心/数据目录",
+        "点击“选择一个工作区开始”后 URL 与文案均不变"
+      ],
+      "network": [],
+      "evidence": ["screens-ui-retest/R-f04-model.png", "screens-ui-retest/R-f04-catalog.png"],
+      "notes": "F04 回归仍失败，行为与重启前一致；workbench 客户端路由仍被重写/未恢复目标路径。"
+    }
+  ],
+  "pageerrors": [],
+  "consoleErrors": []
+}

@@ -1,5 +1,5 @@
 import {KernelError,StoreOutcomeUnknown,type Actor,type Authorizer,type AuthorizationRequest,type Command,type CommandResult,type KernelStore,type KernelTransaction,type ModelKey,type ModelRef,type ObjectRecord,type ObjectRelease,type Receipt,type RecognitionAdoptionExecutor} from './contracts.ts';
-import {activeReleaseLog,applyObjectRelease,definitionOutsideObject,nextSnapshotVersion,normalizeObjectVersion,objectReleaseDigest,ownedObjectProjection} from './object-release.ts';
+import {activeReleaseLog,applyObjectRelease,mergeOwnedObjectProjection,nextSnapshotVersion,normalizeObjectVersion,objectReleaseDigest,ownedObjectProjection} from './object-release.ts';
 import {adoptionCandidates,canonicalDigest,fail,identifier,revision,shape,sourceBatchId,validateModel,validateObject,validateRelation,publishObjectRelease} from './validation.ts';
 
 /** Trusted server code supplies both the actor and authorizer; this class is not an HTTP authentication layer. */
@@ -95,8 +95,11 @@ export class OntologyKernelService {
           receipt={kind:command.kind,entityId,revision:target.revision};
         }else if(command.kind==='publishObjectRelease'){
           // One object version is published on top of the active whole-model snapshot. The source
-          // draft must differ from that snapshot only in the target object's own projection; the
-          // new published revision is the immutable composed result consumed by every center.
+          // draft may be far ahead of that snapshot (a normal edit changes several objects), so the
+          // new revision is composed from the active publication plus only the target object's
+          // projection; other unpublished edits stay in the draft and never reach the published
+          // model. A merge that makes the target refer to something the active publication lacks is
+          // refused by validateModel below with its specific code rather than dropping the edit.
           const payload=releasePayload!;
           const activeRef=await tx.getActiveModel(payload.modelId);if(!activeRef)fail('MODEL_NOT_ACTIVE');
           const activeRecord=await tx.getModel({modelId:activeRef.modelId,version:activeRef.version});
@@ -108,7 +111,6 @@ export class OntologyKernelService {
           const sourceSections=sourceRecord.definition.sections;
           if(!sourceSections||typeof sourceSections!=='object'||Array.isArray(sourceSections)||!sourceSections.source||typeof sourceSections.source!=='object'||Array.isArray(sourceSections.source))fail('SOURCE_SECTIONS_MISSING');
           if(!sourceRecord.definition.objectTypes.some(object=>object.id===payload.objectId))fail('OBJECT_NOT_FOUND');
-          if(canonicalDigest(definitionOutsideObject(sourceRecord.definition,payload.objectId))!==canonicalDigest(definitionOutsideObject(activeRecord.definition,payload.objectId)))throw new KernelError('OBJECT_SCOPE_VIOLATION','一次只能发布一个对象；请拆分其他对象的修改。');
           if(canonicalDigest(ownedObjectProjection(sourceRecord.definition,payload.objectId))===canonicalDigest(ownedObjectProjection(activeRecord.definition,payload.objectId)))fail('NO_OBJECT_CHANGES');
           const releases=activeReleaseLog(activeRecord.definition);
           if(releases.some(release=>typeof release.objectId==='string'&&release.objectId===payload.objectId&&typeof release.version==='string'&&normalizeObjectVersion(release.version)===normalizeObjectVersion(payload.version)))fail('OBJECT_VERSION_EXISTS');
@@ -121,7 +123,8 @@ export class OntologyKernelService {
             publishedBy:principal.principalId,snapshotVersion:nextVersion,snapshotRevision:nextRevision,
             snapshotDigest:canonicalDigest(payload.release.snapshot),snapshot:payload.release.snapshot,
           };
-          const definition=applyObjectRelease({source:sourceRecord.definition,releases,release,nextVersion,nextRevision});
+          const merged=mergeOwnedObjectProjection(activeRecord.definition,sourceRecord.definition,payload.objectId);
+          const definition=applyObjectRelease({source:merged,releases,release,nextVersion,nextRevision});
           validateModel(definition,true);
           const next={definition,revision:nextRevision,status:'published' as const,digest:objectReleaseDigest(definition)};
           await tx.saveModel(next);

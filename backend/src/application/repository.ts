@@ -25,6 +25,14 @@ type Admission={tx:Tx;state:SharedState;snapshot:OntologySnapshot;scope:RuntimeC
 const rows=<T>(v:unknown)=>v as T[];
 const bounded=<T>(v:T):T=>{if(Buffer.byteLength(JSON.stringify(v))>APPLICATION_LIMITS.responseBytes)reject('APPLICATION_RESPONSE_LIMIT',422);return v;};
 const errorCode=(e:unknown)=>e instanceof DomainError?e.code:'APPLICATION_SQL_FAILED';
+/** Listing is a read: these codes surface as a per-item refresh hint instead of failing the page. */
+const REFRESH_REQUIRED:ReadonlySet<string>=new Set(['APPLICATION_REFRESH_REQUIRED','APPLICATION_POLICY_STALE','APPLICATION_PROPOSAL_EXPIRED','APPLICATION_CONFIRMATION_EXPIRED']);
+/** Transient SQLSTATEs (serialization/deadlock/statement timeout) are rolled back, not durable
+ * failures: the same idempotency key must be able to retry instead of replaying a failed receipt. */
+const retryableSqlState=(code:string)=>code==='57014'||code.startsWith('40');
+class ApplicationRetryableError extends DomainError {
+ constructor(readonly sqlState:string){super('本次执行未取得完成结果；请使用相同幂等键重试。',503,'APPLICATION_RETRYABLE');}
+}
 export class ApplicationRepository {
  private readonly client;private readonly db;private activeReader?:ActiveModelReader;
  constructor(private readonly config:RuntimeConfig,private readonly providedReader?:ActiveModelReader){this.client=postgres(config.databaseUrl,{max:4,onnotice:()=>{}});this.db=drizzle(this.client,{schema});}
@@ -190,11 +198,14 @@ export class ApplicationRepository {
  list(actor:ApplicationActor,input:unknown):Promise<ApplicationList>{
   const request=validateApplicationRequest('list',input);
   return this.transaction(actor,async a=>{
-   // Fixed scan bound: an inaccessible/stale entry fails closed as its exact read would.
-   // Never scan an unbounded backlog to fill a visible page.
+   // Fixed scan bound: never scan an unbounded backlog to fill a visible page.
    const records=rows<{record:ApplicationProposal}>(await a.tx.execute(sql`select record from metaontoos_application.proposals where workspace_id=${this.config.workspaceId} and id > ${request.after??'00000000-0000-0000-0000-000000000000'}::uuid order by id limit ${request.limit+1}`));
-   for(const {record} of records)this.gate(a,record);
-   const items=records.slice(0,request.limit).map(({record:p})=>({id:p.id,status:p.status,revision:p.revision,selection:{objectId:p.request.objectId,version:p.request.version,actionId:p.request.actionId,flowId:p.request.flowId},createdAt:p.createdAt,expiresAt:p.expiresAt,amount:p.amount,targetCount:p.targets.length}));
+   // One stale policy, revoked proposer or expired window must not fail the whole page.
+   // Each entry reports its current eligibility/refresh flag; read/confirm/execute stay strict.
+   const items=records.slice(0,request.limit).map(({record:p})=>{
+    const eligibility=this.eligibility(a,p);
+    return {id:p.id,status:p.status,revision:p.revision,selection:{objectId:p.request.objectId,version:p.request.version,actionId:p.request.actionId,flowId:p.request.flowId},createdAt:p.createdAt,expiresAt:p.expiresAt,amount:p.amount,targetCount:p.targets.length,eligibility,refreshRequired:REFRESH_REQUIRED.has(eligibility.code)};
+   });
    return {request,items,nextCursor:records.length>request.limit?items.at(-1)!.id:null};
   });
  }
@@ -321,6 +332,8 @@ export class ApplicationRepository {
     // The savepoint has been rolled back before writing a durable safe failure.
     // Network/connection failures cannot be represented as known rollback.
     const code=(e as any)?.cause?.code??(e as any)?.code;
+    // Serialization/deadlock/timeout never became a deterministic outcome: keep the attempt open.
+    if(!(e instanceof DomainError)&&typeof code==='string'&&retryableSqlState(code))throw new ApplicationRetryableError(code);
     if(!(e instanceof DomainError)&&!(typeof code==='string'&&/^[0-9A-Z]{5}$/.test(code)&&!/^08/.test(code)))throw e;
     p.status='failed';p.revision=admittedRevision+1;p.result={executionId,finishedAt:new Date().toISOString(),errorCode:errorCode(e),changes:[]};
     await this.write(a,p);await this.audit(a,p,'failed',p.result.errorCode);
@@ -328,6 +341,10 @@ export class ApplicationRepository {
    }
    return this.view(a,p);
   });}catch(e){
+   // A retryable SQLSTATE never wrote a receipt or failed the proposal, so the same key may retry.
+   if(e instanceof ApplicationRetryableError)throw e;
+   const sqlState=(e as any)?.cause?.code??(e as any)?.code;
+   if(!(e instanceof DomainError)&&typeof sqlState==='string'&&retryableSqlState(sqlState))throw new ApplicationRetryableError(sqlState);
    if(e instanceof DomainError){await this.recordRejectedExecution(actor,id,request,fp,e.code);throw e;}
    // A disconnect at COMMIT has no safe local outcome. Same-key receipt/read reconciliation only.
    throw new DomainError('执行结果尚未确认；请读取提案并使用相同幂等键核对，不能换键重试。',503,'APPLICATION_COMMIT_UNKNOWN');

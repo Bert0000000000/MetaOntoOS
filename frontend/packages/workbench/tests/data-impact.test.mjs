@@ -55,3 +55,24 @@ test('a service without impact support says so instead of pretending there is no
  assert.match(dataText(panel.tree),/当前会话没有影响分析服务/);
  panel.unmount();
 });
+
+test('a release pre-check failure names an actionable next step instead of an internal retry prompt',async()=>{
+ const panel=driver.mount(driver.DataCenterModelImpact,{service:{modelImpact:async()=>{throw Object.assign(new Error('当前个人工作台请求无法完成，请重试。'),{status:405,code:'PERSONAL_RUNTIME_UNAVAILABLE'});}},modelId:'m-device',version:'1.0.0',candidateDefinition:{modelId:'m-device',version:'1.0.0',objectTypes:[{id:'device',properties:[]}],relationTypes:[]}});await panel.flush();
+ const text=dataText(panel.tree);
+ assert.match(text,/影响摘要读取失败：当前个人工作台请求无法完成，请重试。/);
+ assert.match(text,/可重新打开本面板重试/);
+ assert.match(text,/发布前请在数据中心「业务关联」核对映射运行与应用动作/);
+ assert.doesNotMatch(text,/请重试。。/);
+ assert.doesNotMatch(text,/PERSONAL_RUNTIME_UNAVAILABLE/);
+ assert.doesNotMatch(text,/NATIVE_METHOD_FORBIDDEN/);
+ panel.unmount();
+});
+
+test('an internal failure code is stripped from the release pre-check copy',async()=>{
+ const panel=driver.mount(driver.DataCenterModelImpact,{service:{modelImpact:async()=>{throw new Error('PERSONAL_RUNTIME_UNAVAILABLE');}},modelId:'m-device',version:'1.0.0',candidateDefinition:{modelId:'m-device',version:'1.0.0',objectTypes:[{id:'device',properties:[]}],relationTypes:[]}});await panel.flush();
+ const text=dataText(panel.tree);
+ assert.match(text,/影响摘要读取失败：未返回具体原因/);
+ assert.doesNotMatch(text,/PERSONAL_RUNTIME_UNAVAILABLE/);
+ assert.doesNotMatch(text,/。。/);
+ panel.unmount();
+});

@@ -35,6 +35,43 @@ test('missing model version maps a null service read to the documented 404',asyn
  const controller=new OntologyKernelController();
  await assert.rejects(()=>controller.model({url:'/api/ontology/kernel/models/m/versions/999',headers:{}},'m','999'),(error:any)=>error.status===404&&error.code==='MODEL_NOT_FOUND');
 });
+test('path queries name the missing required parameters instead of a generic envelope error',()=>{
+ assert.equal(typeof api.semanticRequest,'function');
+ // A-F-05: `GET /paths` documents modelId, version, from and to as required. The generic envelope
+ // rejection said only that the request format was invalid, so a caller could not tell what to add.
+ for(const [url,missing] of [
+  ['/api/data/semantic/paths?modelId=m&version=1',['from','to']],
+  ['/api/data/semantic/paths?modelId=m&version=1&from=a',['to']],
+  ['/api/data/semantic/paths?from=a&to=b',['modelId','version']],
+ ] as [string,string[]][]){
+  assert.throws(()=>api.semanticRequest({url,headers:{}},'paths'),(error:any)=>{
+   assert.equal(error.status,422);assert.equal(error.code,'INVALID_PATH_QUERY');
+   for(const key of missing)assert.ok(error.message.includes(key),`${url} must name ${key}`);
+   return true;
+  });
+ }
+});
+test('absent object, relation and operation reads answer the documented 404 instead of a 200 null',async()=>{
+ const service={object:async()=>null,relation:async()=>null,operation:async()=>null} as any;
+ const {SemanticDataController,OntologyKernelController}=api.semanticControllers(service);
+ const semantic=new SemanticDataController(),kernel=new OntologyKernelController();
+ const cases=[
+  [()=>semantic.object({url:'/api/data/semantic/objects/missing?revision=1',headers:{}},'missing'),'对象不存在。'],
+  [()=>semantic.relation({url:'/api/data/semantic/relations/missing',headers:{}},'missing'),'关系不存在。'],
+  [()=>kernel.operation({url:'/api/ontology/kernel/operations/missing',headers:{}},'missing'),'操作记录不存在。'],
+ ] as [()=>Promise<unknown>,string][];
+ for(const [run,message] of cases){
+  await assert.rejects(run,(error:any)=>error.status===404&&error.code==='NOT_FOUND'&&error.message===message);
+ }
+});
+test('revision conflicts keep an actionable 409 explanation instead of a service-unavailable message',async()=>{
+ const {KernelError}=await import('../src/ontology-kernel/contracts.ts');
+ for(const [code,message] of [['REVISION_CONFLICT','模型修订已变化，请重新读取。'],['SEMANTIC_REVISION_CHANGED','模型修订已变化，请重新读取。'],['AUTHORIZATION_CHANGED','访问授权已变化，请重新加载。']]){
+  const service={status:async()=>{throw new KernelError(code,'internal detail',3);}} as any;
+  const {SemanticDataController}=api.semanticControllers(service);
+  await assert.rejects(()=>new SemanticDataController().status({url:'/api/data/semantic/status',headers:{}}),(error:any)=>error.status===409&&error.code===code&&error.message===message,code);
+ }
+});
 test('public command envelope disallows caller scope and applies public identity/digest bounds',()=>{
  assert.equal(typeof api.semanticCommand,'function');
  const command={operationId:'save',expectedRevision:0,kind:'saveModel',payload:{modelId:'m',version:'1',objectTypes:[],relationTypes:[]}};

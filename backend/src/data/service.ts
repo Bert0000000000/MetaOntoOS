@@ -15,6 +15,7 @@ import type {
   DataServiceFilter,DataServiceFilterOp,DataServiceInvocationQuery,DataServiceInvocationStatus,
   DataServiceInvokeInput,DataServiceScalar,DataServiceSource,DataServiceUpdateInput,
 } from '../../../frontend/packages/workbench/src/contracts/data.ts';
+import type {SemanticObject,SemanticRelation} from '../../../frontend/packages/workbench/src/contracts/semantic-data.ts';
 
 /** Quota counts successful invocations in the trailing window (minutes). `0` means unlimited. */
 export const SERVICE_QUOTA_WINDOW_MINUTES = 60;
@@ -35,6 +36,39 @@ export const SERVICE_LIMITS = Object.freeze({
   quotaMax: 1_000_000,
   queryPageSize: 100,
 });
+
+/**
+ * A semantic table read is capped at this many objects and always starts at offset 0, so a data
+ * service over a semantic source can only *scan* that prefix. Unfiltered windows past it are read
+ * page by page through the published page API; a filtered query cannot see later matches, and says
+ * so through `complete:false` instead of presenting the scanned window as the whole data set.
+ */
+export const SEMANTIC_SCAN_LIMIT = SERVICE_LIMITS.maxRows;
+
+/** One resolved run page plus what the source could actually scan. */
+export interface ServiceRunPage {
+  columns: DataColumnarColumn[];
+  rows: {row: number; values: string[]}[];
+  rowCount: number;
+  /** Rows in the whole result; a lower bound when `complete` is false. */
+  total: number;
+  /** Rows scanned before filtering (a semantic source only scans the object prefix). */
+  scanned?: number;
+  /** False when matches beyond the scanned prefix may exist, so `total` is not exact. */
+  complete?: boolean;
+}
+
+export interface ServicePagePagination {
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+  complete: boolean;
+  /** Set when the source was only partially scanned; `total` is then a lower bound. */
+  truncated?: boolean;
+  scanned?: number;
+  totalIsLowerBound?: boolean;
+}
 
 const FILTER_OPS: readonly DataServiceFilterOp[] = ['eq','ne','gt','gte','lt','lte','contains','in'];
 const SOURCE_KINDS: readonly DataServiceSource['kind'][] = ['asset','dataset','metric','compute','semantic'];
@@ -307,4 +341,75 @@ export function selectServiceColumns(columns: DataColumnarColumn[], rows: string
   const outputColumns = positions.map((index, position) => ({...columns[index]!, id: selected[position]!}));
   const output = rows.slice(offset, offset + limit).map((row, index) => ({row: offset + index + 1, values: positions.map(position => row[position] ?? '')}));
   return {columns: outputColumns, rows: output, rowCount: output.length, total: rows.length};
+}
+
+/**
+ * Pagination metadata for one run page. An empty result keeps `totalPages:0` while page 1 stays
+ * valid; a page outside the confirmed range is refused rather than served empty, because with a
+ * partial scan the caller cannot tell an empty page from a page that starts after the scan limit.
+ * When the source was only partially scanned the page is marked `complete:false`, `truncated:true`
+ * and `totalIsLowerBound:true`, so no consumer can mistake the confirmed matches for the whole set.
+ */
+export function servicePagePagination(page: number, pageSize: number, result: Pick<ServiceRunPage, 'total' | 'scanned' | 'complete'>): {kind: 'ok'; pagination: ServicePagePagination} | {kind: 'out-of-range'; truncated: boolean} {
+  const total = result.total;
+  const totalPages = total === 0 ? 0 : Math.ceil(total / pageSize);
+  const complete = result.complete !== false;
+  if (page > Math.max(1, totalPages)) return {kind: 'out-of-range', truncated: !complete};
+  return {kind: 'ok', pagination: {
+    page, pageSize, total, totalPages, complete,
+    ...(result.scanned === undefined ? {} : {scanned: result.scanned}),
+    ...(complete ? {} : {truncated: true, totalIsLowerBound: true}),
+  }};
+}
+
+/**
+ * Project one page out of the scanned semantic prefix. Filtered matches keep source order, so a page
+ * inside the confirmed matches is exact; but when the object type has more rows than the kernel was
+ * asked to scan, later matches may exist and the page says so instead of reporting a complete total.
+ */
+export function semanticServicePage(input: {columns: DataColumnarColumn[]; rows: string[][]; total: number; filters: ResolvedServiceFilter[]; selected: string[]; limit: number; offset: number}): ServiceRunPage {
+  const scanned = Math.min(input.rows.length, input.total);
+  const matched = input.filters.length ? filterServiceRows(input.rows, input.filters) : input.rows;
+  const page = selectServiceColumns(input.columns, matched, input.selected, input.limit, input.offset);
+  // An unfiltered window stays complete: later windows are read through the published page API.
+  if (!input.filters.length) return {...page, total: input.total, scanned, complete: true};
+  return {...page, total: matched.length, scanned, complete: scanned >= input.total};
+}
+
+export type SemanticServiceWindow = {kind: 'prefix'} | {kind: 'page'; page: number; pageSize: number} | {kind: 'unaligned'} | {kind: 'out-of-range'; truncated: boolean};
+/**
+ * Decide how a semantic source serves one page. The kernel reads a bounded prefix and cannot filter,
+ * so a filtered page that only exists past that prefix cannot be proven: it is refused when the type
+ * has more rows than the prefix (the caller must narrow the filter) and served otherwise. An
+ * unfiltered window past the prefix is not refused any more; it is read through the published page
+ * API pinned to the contract's data revision, which keeps page N and page 1 on one snapshot.
+ */
+export function semanticServiceWindow(input: {filters: number; total: number; scanned: number; offset: number; limit: number}): SemanticServiceWindow {
+  const {filters, total, scanned, offset, limit} = input;
+  // The whole type fits inside the scanned prefix, so any page is an exact prefix read.
+  if (total <= scanned) return {kind: 'prefix'};
+  if (offset + limit <= scanned) return {kind: 'prefix'};
+  if (filters) return {kind: 'out-of-range', truncated: scanned < total};
+  if (offset >= total) return {kind: 'out-of-range', truncated: false};
+  if (offset % limit) return {kind: 'unaligned'};
+  return {kind: 'page', page: offset / limit + 1, pageSize: limit};
+}
+
+/**
+ * Project one published page onto the same header shape `semanticTable` uses: object id, revision,
+ * then the authorized property values in column order. A property the mask removed or the object
+ * lacks becomes an empty string, exactly like the prefix rows, so page 1 and page N stay aligned.
+ */
+export function projectSemanticPageRows(items: readonly SemanticObject[], columns: DataColumnarColumn[]): string[][] {
+  return items.map(item => columns.map(column => {
+    if (column.id === 'objectId') return item.objectId;
+    if (column.id === 'revision') return String(item.revision);
+    const value = item.values?.[column.id];
+    return value === undefined || value === null ? '' : String(value);
+  }));
+}
+
+/** The page API is typed for both kinds; a semantic table page must only ever hand back objects. */
+export function isSemanticObject(item: SemanticObject | SemanticRelation): item is SemanticObject {
+  return 'objectId' in item;
 }

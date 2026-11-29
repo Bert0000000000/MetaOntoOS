@@ -47,7 +47,7 @@ test('bootstrap authorization survives a new handler and is consumed only by adm
   const initialize=await fetch(host.url+prefix+'/initialize',{...post(host.url,JSON.stringify({email:'admin@example.com',password:'Fixture-Only-Password-1!'})),headers:{...post(host.url).headers,Cookie:cookie}});
   assert.equal(initialize.status,200);assert.deepEqual(writes,[{email:'admin@example.com',password:'Fixture-Only-Password-1!',bootstrapToken:proof}]);
   assert.ok(initialize.headers.getSetCookie().some(value=>value.startsWith('metaontoos_bootstrap=')&&value.includes('Max-Age=0')));
-  const closed=await fetch(host.url+prefix+'/config',{headers:{Cookie:cookie}});assert.equal((await closed.json()).bootstrapAuthorized,false);
+  const closed=await fetch(host.url+prefix+'/config',{headers:{Cookie:cookie}});const closedBody=await closed.json();assert.equal(closedBody.bootstrapAuthorized,false);assert.equal(Object.hasOwn(closedBody,'bootstrapEmail'),false);
 });
 
 test('bootstrap authorization rejects wrong proof, cross-origin exchange and initialization without a valid grant',async t=>{
@@ -257,4 +257,36 @@ test('dev-login stays invisible when the private configuration keeps it disabled
   assert.equal(response.status, 404);
   assert.equal(response.headers.getSetCookie().length, 0);
   assert.deepEqual(await response.json(), { message: '账号接口不存在。' });
+});
+
+// GitHub #92 D6: sign-out used to be POST only, so a plain navigation link (or a
+// bookmark) answered 405 and the workbench had no way out. A GET must end the
+// session and explain where the visitor landed.
+test('a plain GET logout link revokes the session, clears the cookie and lands on the sign-out notice', async t => {
+  const calls = [];
+  const upstream = await instance(t, (req, res) => {
+    if (req.url === '/api/auth/logout') {
+      calls.push({ method: req.method, cookie: req.headers.cookie });
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Set-Cookie': 'metaontoos_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0' });
+      return res.end('{"ok":true}');
+    }
+    json(res, 200, { ok: true });
+  });
+  const host = await proxy(t, upstream);
+  const response = await fetch(host.url + prefix + '/logout', { headers: { Cookie: 'metaontoos_session=admin-session', Origin: host.url }, redirect: 'manual' });
+  assert.equal(response.status, 303);
+  assert.equal(response.headers.get('location'), host.url + '/login?reason=signed-out');
+  assert.ok(response.headers.getSetCookie().some(value => value.startsWith('metaontoos_session=') && value.includes('Max-Age=0')));
+  assert.deepEqual(calls, [{ method: 'POST', cookie: 'metaontoos_session=admin-session' }]);
+});
+
+test('GET logout still clears this browser when the backend cannot confirm the revocation', async t => {
+  const upstream = await instance(t, (_req, res) => json(res, 503, { message: 'unavailable' }));
+  const host = await proxy(t, upstream);
+  const response = await fetch(host.url + prefix + '/logout', { headers: { Cookie: 'metaontoos_session=admin-session', Origin: host.url }, redirect: 'manual' });
+  assert.equal(response.status, 303);
+  assert.equal(response.headers.get('location'), host.url + '/login?reason=signed-out');
+  const cleared = response.headers.getSetCookie().find(value => value.startsWith('metaontoos_session='));
+  assert.ok(cleared, 'the browser must not keep presenting a session it asked to end');
+  assert.match(cleared, /Max-Age=0/);
 });

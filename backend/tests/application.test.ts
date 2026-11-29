@@ -231,6 +231,84 @@ test('application API current account confirmation, exact state writes and durab
     const flags=await admin`select relname,relrowsecurity,relforcerowsecurity from pg_class where relnamespace='metaontoos_application'::regnamespace and relkind='r'`;assert.equal(flags.length,4);assert.ok(flags.every(f=>f.relrowsecurity&&f.relforcerowsecurity));
    }finally{await restricted.end();}
   });
+  await t.test('object-scoped definition pins survive unrelated model publication but reject the selected object',async()=>{
+   const draftApp=(await ok(call('POST','/api/application/apps/save',{app:{name:'订单复核应用',description:'订单复核',modelId:config.workspaceId,modelVersion:String(stored.revision),objectId:'orders',objectVersion:'1.0',actionId:'review-action',flowId:'flow',forms:[{id:'review-form',name:'复核表单',fields:[{propertyId:'review',label:'复核结论',required:true}]}],tasks:[{id:'review-task',name:'复核任务',formId:'review-form'}]}}))).app;
+   const publishedApp=(await ok(call('POST',`/api/application/apps/${draftApp.id}/publish`,{revision:draftApp.revision}))).app;
+   assert.equal(publishedApp.status,'published');assert.equal(publishedApp.publishedDefinition.length,64);
+   const capability=(appId?:string)=>call('POST','/api/application/capability',{objectId:'orders',version:'1.0',actionId:'review-action',flowId:'flow',...(appId?{appId}:{})});
+   // An in-flight proposal and the published app pin the selected object's definition, not the whole model.
+   const inFlight=await confirm(await create());
+   const unrelated:any=structuredClone(stored.model);
+   unrelated.working.objects.push({...structuredClone(unrelated.working.objects[0]),id:'invoices',key:'invoices',name:'发票',identifier:'发票身份说明'});
+   unrelated.working.actions.push({id:'invoice-push',name:'发票推送',objectId:'invoices',parameters:[]});
+   stored=await repo.saveModel(unrelated,stored.revision);modelReader.publish(stored);
+   assert.equal((await ok(execute(inFlight))).proposal.status,'succeeded','an unrelated active-model publication never stales a confirmed proposal');
+   assert.equal((await ok(capability(publishedApp.id))).status,'executable','an unrelated publication never stales a published app');
+   // The same object's own execution definition changed: pinned proposal and app must fail closed.
+   const pinned=await confirm(await create());
+   const changed:any=structuredClone(stored.model);
+   const action=(changed.working.actions as any[]).find(item=>item.id==='review-action'&&item.objectId==='orders');
+   action.execution.assignments[0].value='已复核';
+   stored=await repo.saveModel(changed,stored.revision);modelReader.publish(stored);
+   const stale=await ok(execute(pinned));
+   assert.equal(stale.proposal.status,'failed');assert.equal(stale.proposal.result.errorCode,'APPLICATION_DEFINITION_STALE');
+   const blocked=await ok(capability(publishedApp.id));assert.equal(blocked.status,'unavailable');assert.equal(blocked.code,'APPLICATION_APP_STALE','a changed object definition disables the published app capability');
+   const refused=await call('POST','/api/application/proposals',{...input(),appId:publishedApp.id});
+   assert.equal(refused.statusCode,409);assert.equal(refused.json().code,'APPLICATION_APP_STALE');
+   // Restore the selected object so the remaining scenarios keep the original contract.
+   const restored:any=structuredClone(stored.model);
+   (restored.working.actions as any[]).find((item:any)=>item.id==='review-action'&&item.objectId==='orders').execution.assignments[0].value='待复核';
+   stored=await repo.saveModel(restored,stored.revision);modelReader.publish(stored);
+   assert.equal((await ok(execute(await confirm(await create())))).proposal.status,'succeeded','the restored definition executes');
+  });
+  await t.test('proposal listing reports a stale policy per item instead of failing the page',async()=>{
+   const pending=await create();
+   await command('policy-save',{id:'application-policy',name:'业务执行',resourceId:'application',mode:'auto',maxAmount:9999998,confirmGroupId:'confirmers',validMinutes:10});
+   await command('policy-publish',{id:'application-policy'});
+   try{
+    const page:any=await ok(call('POST','/api/application/proposals/list',{limit:50}));
+    const item=page.items.find((entry:any)=>entry.id===pending.id);
+    assert.ok(item,'a stale proposal is still listed instead of failing the page');
+    assert.equal(item.refreshRequired,true);assert.equal(item.eligibility.canConfirm,false);assert.equal(item.eligibility.code,'APPLICATION_POLICY_STALE');
+    // The strict gate stays on the exact read and on confirmation.
+    const exact=await call('GET',`/api/application/proposals/${pending.id}`);
+    assert.equal(exact.statusCode,409);assert.equal(exact.json().code,'APPLICATION_POLICY_STALE');
+    assert.equal((await call('POST',`/api/application/proposals/${pending.id}/confirm`,{digest:pending.digest,revision:pending.revision,idempotencyKey:randomUUID()})).statusCode,409);
+   }finally{
+    await command('policy-save',{id:'application-policy',name:'业务执行',resourceId:'application',mode:'auto',maxAmount:9999999,confirmGroupId:'confirmers',validMinutes:10});
+    await command('policy-publish',{id:'application-policy'});
+    // The refresh hint is per item, not a blanket flag: current pinnings stay confirmable.
+    const healthy=await create();
+    const current:any=await ok(call('POST','/api/application/proposals/list',{limit:50}));
+    const entry=current.items.find((candidate:any)=>candidate.id===healthy.id);
+    assert.equal(entry.refreshRequired,false);assert.equal(entry.eligibility.canConfirm,true);
+   }
+  });
+  await t.test('transient SQLSTATEs keep the attempt retryable instead of a durable failed receipt',async()=>{
+   const inject=(sqlState:string)=>{
+    const original=(ApplicationRepository.prototype as any).scan;
+    return t.mock.method(ApplicationRepository.prototype as any,'scan',async function(this:any,...args:any[]){
+     const scanned=await original.apply(this,args),cas=scanned.state.compareAndSet;
+     scanned.state.compareAndSet=async(...values:any[])=>{await cas(...values);await args[0].tx.execute(sql.raw(`do $$ begin raise sqlstate '${sqlState}'; end $$;`));};return scanned;
+    });
+   };
+   for(const sqlState of ['40001','40P01','57014']){
+    const p=await confirm(await create()),key=randomUUID();
+    const mock=inject(sqlState);let failure:any;
+    try{failure=await execute(p,key);}finally{mock.mock.restore();}
+    assert.equal(failure.statusCode,503,`${sqlState} is retryable`);assert.equal(failure.json().code,'APPLICATION_RETRYABLE');
+    assert.equal((await admin`select * from metaontoos_application.receipts where workspace_id=${config.workspaceId} and idempotency_key=${key}`).length,0,'a retryable attempt never writes a receipt');
+    const read=await ok(call('GET',`/api/application/proposals/${p.id}`));assert.equal(read.proposal.status,'confirmed','a retryable attempt never fails the proposal');
+    assert.equal((await ok(execute(p,key))).proposal.status,'succeeded','the same idempotency key retries after a transient failure');
+   }
+   // Deterministic failures still persist an immutable failed receipt.
+   const p=await confirm(await create()),key=randomUUID();
+   const mock=inject('23505');let failed:any;
+   try{failed=await ok(execute(p,key));}finally{mock.mock.restore();}
+   assert.equal(failed.proposal.status,'failed');assert.equal(failed.proposal.result.errorCode,'APPLICATION_SQL_FAILED');
+   assert.equal((await admin`select * from metaontoos_application.receipts where workspace_id=${config.workspaceId} and idempotency_key=${key}`).length,1);
+   assert.deepEqual(await ok(execute(p,key)),failed,'a deterministic failed receipt replays unchanged');
+  });
   await t.test('production broker and browser host enforce channel with the same valid cookie',async()=>{
    const brokerModule='../../integrations/dsh-workbench/src/personal-runtime-broker.mjs',hostModule='../../integrations/dsh-workbench/src/application-api-host.mjs';
    const {createRuntimeBroker}=await import(brokerModule);

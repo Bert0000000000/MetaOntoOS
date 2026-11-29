@@ -40,7 +40,8 @@ export function DataPage({service,openAssetId,onOpenIntegration,onOpenMapping,on
   const [registrationOpen,setRegistrationOpen]=useState(false),[record,setRecord]=useState<{row:number;values:string[]}|null>(null);
   const [versions,setVersions]=useState<{owner:DataService;key:string;loading:boolean;items?:AssetVersion[];error?:string}|null>(null);
   const [history,setHistory]=useState<{owner:DataService;integration:DataIntegrationService;datasetId:string;loading:boolean;value?:DataDatasetDetail;error?:string}|null>(null);
-  const [coverageState,setCoverageState]=useState<{owner:DataService;mapping:DataMappingService;key:string;items?:MappingCoverage[]}|null>(null);
+  const [coverageState,setCoverageState]=useState<{owner:DataService;mapping:DataMappingService;key:string;status:'loading'|'ready'|'error';items?:MappingCoverage[];error?:unknown}|null>(null);
+  const [coverageEpoch,setCoverageEpoch]=useState(0);
   const [runsEpoch,setRunsEpoch]=useState(0), [runsState,setRunsState]=useState<{owner:DataService;mapping:DataMappingService;key:string;loading:boolean;items?:MappingRun[];error?:string}|null>(null);
   const selectedId = selection?.owner === service ? selection.id : null;
   const catalogKey = JSON.stringify(query) + ':' + catalogEpoch, detailKey = selectedId + ':' + detailEpoch;
@@ -48,7 +49,11 @@ export function DataPage({service,openAssetId,onOpenIntegration,onOpenMapping,on
   const currentDetail = detailState?.owner === service && detailState.key === detailKey ? detailState : null;
   const catalog = currentCatalog?.value, detail = currentDetail?.value;
   const coverageKey = catalog?.items.map(asset => asset.id).join(',') ?? '';
-  const coverageItems = coverageState?.owner === service && coverageState.mapping === mapping && coverageState.key === coverageKey ? coverageState.items ?? [] : [];
+  const currentCoverage = coverageState?.owner === service && coverageState.mapping === mapping && coverageState.key === coverageKey ? coverageState : null;
+  const coverageItems = currentCoverage?.items ?? [];
+  // A failed or in-flight coverage read must never look like "this asset has no
+  // mapping": #92 D3 reported the 503 as a silent "—" in every row.
+  const coverageStatus = !mapping || !catalog?.items.length ? 'unavailable' as const : currentCoverage?.status ?? 'loading' as const;
   const catalogLoading = !currentCatalog || currentCatalog.loading, detailLoading = Boolean(selectedId && (!currentDetail || currentDetail.loading));
   const integrationReady=!detail?.integration||(detail.integration.mode==='copy'?Boolean(detail.integration.currentRunId):Boolean(detail.integration.lastQueryRunId));
   const runsKey = selectedId + ':' + (detail?.integration?.datasetId ?? 'asset');
@@ -85,11 +90,14 @@ export function DataPage({service,openAssetId,onOpenIntegration,onOpenMapping,on
   useEffect(() => {
     if (!mapping || typeof mapping.coverage !== 'function' || !catalog?.items.length) return;
     const ids = catalog.items.map(asset => asset.id), key = ids.join(','), abort = new AbortController();
+    setCoverageState({owner:service,mapping,key,status:'loading'});
     void mapping.coverage(ids, abort.signal).then(value => {
-      if (!abort.signal.aborted) setCoverageState({owner:service,mapping,key,items:value.items});
-    }, () => { if (!abort.signal.aborted) setCoverageState({owner:service,mapping,key,items:[]}); });
+      if (!abort.signal.aborted) setCoverageState({owner:service,mapping,key,status:'ready',items:value.items});
+    }, error => {
+      if (!abort.signal.aborted) setCoverageState({owner:service,mapping,key,status:'error',error});
+    });
     return () => abort.abort();
-  }, [mapping, service, catalog]);
+  }, [mapping, service, catalog, coverageEpoch]);
   useEffect(() => {
     const pages = catalog?.pagination.totalPages;
     if (!pages || pages < 1 || (query.page ?? 1) <= pages) return;
@@ -179,15 +187,18 @@ export function DataPage({service,openAssetId,onOpenIntegration,onOpenMapping,on
           </div>
         </div>
         {catalogLoading && <p className="moo-data-loading" role="status">正在读取数据目录…</p>}
+        {coverageStatus==='loading'&&<p className="moo-data-loading" role="status">正在读取各数据的业务关联状态…</p>}
+        {coverageStatus==='error'&&<div className="moo-data-error" role="alert" data-testid="data-catalog-coverage-error"><p>业务关联状态读取失败：{errorMessage(currentCoverage?.error)}。「业务关联」列暂时显示为“状态未知”，不代表这些数据没有关联；可重试读取，或打开数据详情核对。</p><Button size="sm" onClick={()=>setCoverageEpoch(value=>value+1)}>重试读取业务关联</Button></div>}
         {Boolean(currentCatalog?.error) && <div className="moo-data-error" role="alert"><p>{errorMessage(currentCatalog?.error)}</p><Button size="sm" onClick={() => setCatalogEpoch(value => value + 1)}>重试读取</Button></div>}
         {catalog && !catalog.items.length && <div className="moo-dc-empty"><h3>{query.search || query.kind || query.status || query.category ? '没有符合条件的数据' : query.recent ? '还没有最近查看的数据' : query.mine ? '当前没有你负责的数据' : query.favorite ? '还没有收藏的数据' : '从第一份业务数据开始'}</h3><p>{query.search || query.kind || query.status || query.category ? '试试其他关键词，或清除筛选条件。' : query.recent ? '打开数据详情后，这里会保留最近使用的记录。' : query.mine ? '维护过的数据会显示在这里。' : query.favorite ? '在目录中为数据标星后，会显示在这里。' : '通过添加数据、本体上传或对话附件保存的数据会进入目录。'}</p>{query.search || query.kind || query.status || query.category || query.recent || query.mine || query.favorite ? <div className="moo-dc-empty-action"><Button onClick={() => directory({page:1,pageSize:catalogSize})}>清除筛选</Button></div> : null}</div>}
+        {catalog && catalog.items.length > 0 && <p className="moo-data-muted moo-dc-catalog-legend">「业务关联」列统计这份数据已登记到业务对象的映射结果与检查问题；映射次数与消费者数量见数据详情「业务关联」页。</p>}
         {catalog && catalog.items.length > 0 && <div className="moo-data-table-scroll" tabIndex={0} aria-label="数据目录，可横向滚动"><table className="moo-data-table moo-dc-catalog-table">
           <caption className="moo-sr-only">数据目录</caption>
           <thead><tr><th scope="col">数据名称与用途</th><th scope="col">当前情况</th><th scope="col">业务关联</th><th scope="col">最后更新</th><th scope="col">来源</th><th scope="col">下一步</th></tr></thead>
           <tbody>{catalog.items.map(asset => <tr key={asset.id}>
             <td><div className="moo-dc-asset-cell"><button type="button" className="moo-dc-star" aria-label={(asset.favorite ? '取消收藏 ' : '收藏 ') + asset.name} aria-pressed={asset.favorite} onClick={() => void toggleFavorite(asset)}>{asset.favorite ? '★' : '☆'}</button><button type="button" className="moo-dc-name" aria-label={'查看资产：' + asset.name} onClick={() => select(asset.id)}><strong>{asset.name}{asset.category ? <em className="moo-dc-category">{asset.category}</em> : null}</strong><small>{asset.description || '尚未填写用途说明'}</small><span>{dataKind(asset.kind)}{asset.kind === 'table' ? ' · ' + (asset.sheet || '未命名工作表') : ''} · 已保存 {dataNumber(asset.rowCount)} {asset.kind === 'table' ? '行' : '段'}</span></button></div></td>
             <td><div className="moo-dc-status"><DcTag tone={asset.status === 'disabled' ? 'warning' : 'good'}>数据 · {asset.status === 'disabled' ? '已停用' : '可查看'}</DcTag>{asset.scope === 'saved-sample' && <DcTag>抽样内容</DcTag>}</div></td>
-            <td>{(()=>{const coverage=coverageItems.find(item=>item.assetId===asset.id);if(!coverage)return <span className="moo-data-muted">—</span>;return <div className="moo-dc-status"><DcTag tone={coverage.status==='committed'?'good':coverage.issueCount?'warning':'neutral'}>{coverage.status==='committed'?'已关联':coverage.issueCount?`${dataNumber(coverage.issueCount)} 项问题`:coverage.status==='blocked'?'检查未通过':'待确认'}</DcTag><small>{coverage.typeId}</small></div>;})()}</td>
+            <td>{(()=>{if(coverageStatus==='unavailable')return <span className="moo-data-muted">—</span>;if(coverageStatus==='error')return <div className="moo-dc-status"><DcTag tone="warning">状态未知</DcTag><small>读取失败</small></div>;if(coverageStatus==='loading')return <span className="moo-data-muted" aria-label="正在读取业务关联">…</span>;const coverage=coverageItems.find(item=>item.assetId===asset.id);if(!coverage)return <span className="moo-data-muted" title="这份数据还没有登记到业务对象的映射">未登记</span>;return <div className="moo-dc-status"><DcTag tone={coverage.status==='committed'?'good':coverage.issueCount?'warning':'neutral'}>{coverage.status==='committed'?'已关联':coverage.issueCount?`${dataNumber(coverage.issueCount)} 项问题`:coverage.status==='blocked'?'检查未通过':'待确认'}</DcTag><small>{coverage.typeId}</small></div>;})()}</td>
             <td className="moo-dc-nowrap">{dataDate(asset.updatedAt ?? asset.createdAt)}</td>
             <td>{asset.sourceName}<small className="moo-dc-owner">维护人 {asset.owner}</small></td>
             <td><div className="moo-dc-row-actions"><Button size="sm" variant="ghost" onClick={() => select(asset.id)}>查看内容</Button>{asset.kind === 'table' && onOpenMapping && asset.status === 'active' && <Button size="sm" variant="ghost" onClick={()=>onOpenMapping(asset.id)}>关联业务对象</Button>}</div></td>

@@ -1,4 +1,4 @@
-import {KernelError, type KernelTransaction, type ModelDefinition, type ObjectRelease} from './contracts.ts';
+import {KernelError, type KernelTransaction, type ModelDefinition, type ObjectRelease, type ObjectType, type RelationType} from './contracts.ts';
 import {canonicalDigest} from './validation.ts';
 
 type JsonRecord = Record<string, unknown>;
@@ -70,6 +70,56 @@ export function ownedObjectProjection(definition: ModelDefinition, objectId: str
     relationTypes: sortById((definition.relationTypes ?? []).filter(item => relationOwner(item as unknown as JsonRecord) === objectId).map(item => clone(item) as unknown as JsonRecord)),
     working: ownedCollections,
   };
+}
+
+/**
+ * Re-insert the entries a single object owns where the active snapshot kept them. Everything the
+ * object does not own stays in its active position, so a release over a small part of a big draft
+ * cannot reorder or rewrite the rest of the published model. Entries that are new to the active
+ * snapshot (a first publication) are appended in source order.
+ */
+function replaceOwnedEntries<T>(active: T[], owned: T[], isOwned: (item: T) => boolean): T[] {
+  const first = active.findIndex(isOwned);
+  const remaining = active.filter(item => !isOwned(item));
+  if (first < 0) return [...remaining, ...owned];
+  const before = active.slice(0, first).filter(item => !isOwned(item)).length;
+  return [...remaining.slice(0, before), ...owned, ...remaining.slice(before)];
+}
+
+/**
+ * Compose the next published whole-model snapshot: start from the active publication and replace
+ * only the projection the target object owns with the source draft's projection.
+ *
+ * A normal edit leaves the workspace head far ahead of the active snapshot (it may add or change
+ * many objects). Requiring the draft to differ only in the target object made "publish object"
+ * unusable in exactly that state, so the merge is scoped by ownership instead: object type,
+ * outgoing relations, every workbench collection entry whose `objectId` is the target, and the
+ * model metadata (modelId, version, snapshot, release log, sources, semantics) stay those of the
+ * active publication. Other unpublished head edits never reach the published model; if the merged
+ * target refers to something the active publication does not have, `validateModel` refuses the
+ * release after the merge instead of silently dropping the reference.
+ */
+export function mergeOwnedObjectProjection(activeDefinition: ModelDefinition, sourceDefinition: ModelDefinition, objectId: string): ModelDefinition {
+  const projection = ownedObjectProjection(sourceDefinition, objectId) as {objectType: JsonRecord | null; relationTypes: JsonRecord[]; working: JsonRecord};
+  if (!projection.objectType) throw new KernelError('OBJECT_NOT_FOUND', 'The source draft has no such object type');
+  const activeSections = isRecord(activeDefinition.sections) ? activeDefinition.sections : {};
+  if (!isRecord(activeSections.source)) throw new KernelError('SECTIONS_MISSING', 'The active publication has no workbench sections');
+  const definition = clone(activeDefinition);
+  definition.objectTypes = replaceOwnedEntries(clone(definition.objectTypes ?? []), [clone(projection.objectType) as unknown as ObjectType], item => item.id === objectId);
+  definition.relationTypes = replaceOwnedEntries(clone(definition.relationTypes ?? []), clone(projection.relationTypes) as unknown as RelationType[], item => relationOwner(item as unknown as JsonRecord) === objectId);
+  const sections = definition.sections as JsonRecord;
+  const source = sections.source as JsonRecord;
+  const working = normalizedWorking(source.working);
+  for (const key of COLLECTIONS) {
+    const isOwned = key === 'objects' ? (item: JsonRecord) => item.id === objectId
+      : key === 'relations' ? (item: JsonRecord) => relationOwner(item) === objectId
+        : (item: JsonRecord) => item.objectId === objectId;
+    working[key] = replaceOwnedEntries(working[key] as JsonRecord[], (projection.working[key] as JsonRecord[] | undefined) ?? [], isOwned);
+  }
+  source.working = working;
+  sections.source = source;
+  definition.sections = sections;
+  return definition;
 }
 
 /** The active publication log, with the legacy source-mirrored location as fallback. */

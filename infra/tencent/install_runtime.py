@@ -52,7 +52,8 @@ server {{ listen 443 ssl; server_name {host};
     ssl_certificate /etc/letsencrypt/live/{host}/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/{host}/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
-    location = /_metaontoos/release.json {{ alias /srv/metaontoos/state/current-release.json; default_type application/json; add_header Cache-Control no-store; }}
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    location = /_metaontoos/release.json {{ alias /srv/metaontoos/state/current-release.json; default_type application/json; add_header Cache-Control no-store; add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always; }}
     location / {{ proxy_pass http://127.0.0.1:3103; {headers} }}
 }}
 '''

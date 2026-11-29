@@ -20,7 +20,9 @@ test('account identities use provider verification and durable scoped sessions',
   const workspaceId='test-identity-'+randomUUID(),bootstrapToken=randomBytes(32).toString('base64url');
   const auth:IdentityConfig={url:provider.url,anonKey:'fixture-anon-key',serviceRoleKey:'fixture-service-key',bootstrapEmail:'admin@MetaOntoOS.com',bootstrapTokenHash:hash(bootstrapToken)};
   const scoped={...config,workspaceId,vaultKey:randomBytes(32).toString('base64url'),auth},shared=new SharedRepository(scoped),identity=new IdentityService(scoped);
-  const counts=async()=>(await admin`select (select count(*) from metaontoos_shared.workspaces) as workspaces,(select count(*) from metaontoos_shared.history) as history,(select count(*) from metaontoos_shared.secrets) as secrets,(select count(*) from metaontoos_identity.accounts) as accounts,(select count(*) from metaontoos_identity.sessions) as sessions`)[0];
+  // Counts are scoped to this test's workspace: the local development instance serves real traffic on
+  // the same database, and global row counts change while these tests run for unrelated reasons.
+  const counts=async()=>(await admin`select (select count(*) from metaontoos_shared.workspaces where id=${workspaceId}) as workspaces,(select count(*) from metaontoos_shared.history where workspace_id=${workspaceId}) as history,(select count(*) from metaontoos_shared.secrets where workspace_id=${workspaceId}) as secrets,(select count(*) from metaontoos_identity.accounts where workspace_id=${workspaceId}) as accounts,(select count(*) from metaontoos_identity.sessions where workspace_id=${workspaceId}) as sessions`)[0];
   const before=await counts();let adminCookie='',administrator:VerifiedIdentity;
   const command=async(action:string,payload:Record<string,unknown>={})=>{const {state}=await shared.load();return shared.command({revision:state.revision,action,payload});};
   const changeState=async(change:(state:SharedState)=>void)=>{const [row]=await admin<{state:SharedState}[]>`select state from metaontoos_shared.workspaces where id=${workspaceId}`;const state=structuredClone(row!.state);change(state);await admin`update metaontoos_shared.workspaces set state=${admin.json(state as never)} where id=${workspaceId}`;};
@@ -110,6 +112,30 @@ test('account identities use provider verification and durable scoped sessions',
       const user=provider.users.get('admin@metaontoos.com')!,old=user.id;user.id=randomUUID();
       try{await assert.rejects(identity.resolve(adminCookie),status(401));}finally{user.id=old;}
     });
+    await t.test('concurrent resolutions do not serialize on the workspace lock',async()=>{
+      const cookies:string[]=[];
+      for(let index=0;index<16;index++)cookies.push(cookieHeader(await identity.login({email:'admin@metaontoos.com',password})));
+      assert.equal(new Set(cookies).size,cookies.length,'each sign-in must own a distinct session');
+      const baseline=provider.userRequests;provider.flags({holdUser:true});
+      const pending=cookies.map(cookie=>identity.resolve(cookie));
+      let reached=0;const deadline=Date.now()+3000;
+      try{
+        while(Date.now()<deadline){reached=provider.userRequests-baseline;if(reached>=cookies.length)break;await new Promise(resolve=>setTimeout(resolve,10));}
+      }finally{provider.flags({holdUser:false});}
+      const resolved=await Promise.all(pending);
+      // The previous implementation held `metaontoos_shared.workspaces FOR UPDATE` across the provider
+      // call, so later requests only reached the provider after earlier ones released the row. With no
+      // workspace lock on the resolution path all 16 verifications must be in flight at the same time.
+      assert.equal(reached,cookies.length,'every authenticated request must reach provider verification concurrently');
+      for(const verified of resolved)assert.equal(verified.principalId,config.operatorId);
+    });
+    await t.test('concurrent provider token rotation spends one refresh token per session',async()=>{
+      const fresh=await identity.login({email:'admin@metaontoos.com',password}),cookie=cookieHeader(fresh);
+      await admin`update metaontoos_identity.sessions set provider_expires_at=now()-interval '1 second' where workspace_id=${workspaceId} and cookie_digest=${hash(cookie.split('=')[1]!)}`;
+      const issued=provider.access.size,resolved=await Promise.all(Array.from({length:8},()=>identity.resolve(cookie)));
+      for(const verified of resolved)assert.equal(verified.principalId,config.operatorId);
+      assert.equal(provider.access.size,issued+1,'one rotation must be shared by concurrent resolutions');
+    });
     await t.test('provider refresh rotates encrypted credentials and survives a new service instance',async()=>{
       await admin`update metaontoos_identity.sessions set provider_expires_at=now()-interval '1 second' where workspace_id=${workspaceId} and cookie_digest=${hash(adminCookie.split('=')[1]!)}`;
       const [before]=await admin`select envelope from metaontoos_identity.sessions where workspace_id=${workspaceId} and cookie_digest=${hash(adminCookie.split('=')[1]!)}`;
@@ -168,6 +194,41 @@ test('account identities use provider verification and durable scoped sessions',
       await admin`update metaontoos_identity.sessions set envelope='invalid-envelope' where workspace_id=${workspaceId} and cookie_digest=${hash(corruptCookie.split('=')[1]!)}`;
       await assert.rejects(identity.resolve(corruptCookie),status(503));
       await identity.logout(corruptCookie);await assert.rejects(identity.resolve(corruptCookie),status(401));
+    });
+    await t.test('revocation or expiry committed while verification is in flight still denies admission',async()=>{
+      const inFlight=async(commit:(cookie:string,cookieDigest:string)=>Promise<unknown>)=>{
+        const fresh=await identity.login({email:'admin@metaontoos.com',password}),cookie=cookieHeader(fresh),cookieDigest=hash(cookie.split('=')[1]!);
+        const baseline=provider.userRequests;provider.flags({holdUser:true});
+        const pending=identity.resolve(cookie).then(value=>({value}),error=>({error}));
+        try{
+          const deadline=Date.now()+2000;
+          while(Date.now()<deadline&&provider.userRequests===baseline)await new Promise(resolve=>setTimeout(resolve,10));
+          assert.ok(provider.userRequests>baseline,'provider verification must be in flight before the commit');
+          await commit(cookie,cookieDigest);
+        }finally{provider.flags({holdUser:false});}
+        const outcome=await pending;
+        assert.ok('error' in outcome&&status(401)(outcome.error),'a committed revocation or expiry must deny an in-flight resolution');
+        const [row]=await admin`select revoked_at from metaontoos_identity.sessions where workspace_id=${workspaceId} and cookie_digest=${cookieDigest}`;
+        assert.ok(row!.revoked_at,'the denied request must leave the session revoked');
+      };
+      await inFlight(async cookie=>{await identity.logout(cookie);});
+      await inFlight(async(cookie,cookieDigest)=>{await admin`update metaontoos_identity.sessions set created_at=now()-interval '2 minutes',expires_at=now()-interval '1 minute' where workspace_id=${workspaceId} and cookie_digest=${cookieDigest}`;});
+    });
+    await t.test('authority committed while verification is in flight decides that request',async()=>{
+      const fresh=await identity.login({email:'admin@metaontoos.com',password}),cookie=cookieHeader(fresh);
+      const baseline=provider.userRequests;provider.flags({holdUser:true});
+      const pending=identity.resolve(cookie).then(value=>({value}),error=>({error}));
+      try{
+        const deadline=Date.now()+2000;
+        while(Date.now()<deadline&&provider.userRequests===baseline)await new Promise(resolve=>setTimeout(resolve,10));
+        assert.ok(provider.userRequests>baseline,'provider verification must be in flight before the authority change');
+        await changeState(state=>{state.roles[0]!.status='disabled';});
+      }finally{provider.flags({holdUser:false});}
+      try{
+        const outcome=await pending;
+        assert.ok('value' in outcome);
+        assert.equal(outcome.value.dshAdmin,false,'the committed role change must decide the in-flight admission');
+      }finally{await changeState(state=>{state.roles[0]!.status='active';});}
     });
     await t.test('forged account bindings and invalid expiry values cannot authorize account management',async()=>{
       await assert.rejects(identity.listAccounts({...administrator,principalId:'colleague'}),status(403));

@@ -184,4 +184,48 @@ test('a retired service is rebuilt from its frozen definition instead of mutatin
  mounted.unmount();
 });
 
+test('an invocation over a partially scanned source states its total as a lower bound',async()=>{
+ const service=baseService({
+  dataServices:async()=>({items:[publishedView()]}),
+  serviceConsumers:async()=>({items:[consumer({status:'active',approvedBy:'owner',approvedAt:'2026-11-05T08:30:00.000Z'})]}),
+  invokeDataService:async(id,input)=>({
+   invocation:invocation({requestId:input.requestId,rowCount:10,evidence:{...invocation().evidence,requestId:input.requestId}}),
+   columns:[{id:'column-1',name:'客户',type:'string'},{id:'column-2',name:'金额',type:'number'}],
+   rows:[{row:1,values:['A','10']}],replayed:false,complete:false,truncated:true,
+   pagination:{page:1,pageSize:10,total:42,totalPages:5,complete:false,truncated:true,scanned:100,totalIsLowerBound:true},
+  }),
+ });
+ const mounted=driver.mount(driver.DataServiceCatalogPanel,{service});await mounted.flush();
+ clickLabel(mounted,'查看数据服务 ');await mounted.flush();
+ change(mounted.tree,'service-invoke-consumer','analyst');await mounted.flush();
+ clickText(mounted,'调用服务');await mounted.flush();
+ const text=dataText(mounted.tree);
+ assert.match(text,/至少 42 行/);
+ assert.match(text,/结果不完整：来源只扫描了前 100 行/);
+ assert.match(text,/上面的总行数只是下限/);
+ assert.doesNotMatch(text,/共 42 行/);
+ mounted.unmount();
+});
+
+test('a fully scanned invocation keeps the plain total and shows no incomplete notice',async()=>{
+ const service=baseService({
+  dataServices:async()=>({items:[publishedView()]}),
+  serviceConsumers:async()=>({items:[consumer({status:'active',approvedBy:'owner',approvedAt:'2026-11-05T08:30:00.000Z'})]}),
+  invokeDataService:async(id,input)=>({
+   invocation:invocation({requestId:input.requestId,rowCount:1,evidence:{...invocation().evidence,requestId:input.requestId}}),
+   columns:[{id:'column-1',name:'客户',type:'string'},{id:'column-2',name:'金额',type:'number'}],
+   rows:[{row:1,values:['A','10']}],replayed:false,complete:true,
+   pagination:{page:1,pageSize:10,total:1,totalPages:1,complete:true},
+  }),
+ });
+ const mounted=driver.mount(driver.DataServiceCatalogPanel,{service});await mounted.flush();
+ clickLabel(mounted,'查看数据服务 ');await mounted.flush();
+ change(mounted.tree,'service-invoke-consumer','analyst');await mounted.flush();
+ clickText(mounted,'调用服务');await mounted.flush();
+ const text=dataText(mounted.tree);
+ assert.match(text,/共 1 行/);
+ assert.doesNotMatch(text,/结果不完整/);
+ mounted.unmount();
+});
+
 function publishedView(){return view({status:'published',revision:2,publishedAt:'2026-11-05T09:00:00.000Z',definition:{...definition,maxRows:100}});}

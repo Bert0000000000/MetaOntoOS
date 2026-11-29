@@ -115,3 +115,29 @@ test('application definitions change with the active model and require every bou
  snapshot.model.sources=[{...sources[0],status:'unavailable'}] as any;
  assert.throws(()=>resolveProvider(snapshot,selection),(e:any)=>e.code==='APPLICATION_SOURCE_UNAVAILABLE');
 });
+test('application definition pins are object-scoped, so unrelated definitions never change the digest',()=>{
+ const snapshot=stateFixture(),working=snapshot.model.working;
+ const binding={provider:'platform-property-update' as const,version:1 as const,resourceId:'application' as const,assignments:[{propertyId:'review',value:'待复核'}],preconditions:[],amount:{kind:'nonmonetary' as const}};
+ snapshot.model.releases=[{id:'release',publication:'formal',objectId:'orders',version:'1.0',snapshot:working} as any];
+ working.flows=[{id:'flow',name:'Review',objectId:'orders',steps:[{id:'step',name:'Update',kind:'action',actionId:'review',nextIds:[]}]}];
+ working.actions=[{id:'review',name:'Review',objectId:'orders',parameters:[],execution:binding}];
+ const selection={objectId:'orders',version:'1.0',actionId:'review',flowId:'flow'};
+ const pinned=resolveProvider(snapshot,selection).definition;
+ // Another object, its own action, an untethered global source and object presentation are out of scope.
+ working.objects.push({...structuredClone(working.objects[0]!),id:'invoices',key:'invoices',name:'发票'});
+ working.actions.push({id:'invoice-push',name:'发票推送',objectId:'invoices',parameters:[]});
+ (snapshot.model.sources as unknown[]).push({id:'other-source',name:'其它来源',status:'unavailable',entities:[]});
+ assert.equal(resolveProvider(snapshot,selection).definition,pinned);
+ // The selected object's action, flow, property, identity rule and binding mapping stay in scope.
+ const mutate=(apply:(w:any)=>void)=>{const next=structuredClone(working);apply(next);return next;};
+ const digest=(w:any)=>resolveProvider({...snapshot,model:{...snapshot.model,working:w}},selection).definition;
+ for(const apply of [
+  (w:any)=>{w.actions.find((a:any)=>a.id==='review').execution.assignments[0].value='已复核';},
+  (w:any)=>{w.flows.find((f:any)=>f.id==='flow').steps[0].name='改名';},
+  (w:any)=>{w.objects.find((o:any)=>o.id==='orders').properties[0].type='integer';},
+  (w:any)=>{w.identityRules[0].keys=['amount'];},
+  (w:any)=>{w.bindings[0].mappings[0].sourceField='amount';},
+ ])assert.notEqual(digest(mutate(apply)),pinned);
+ // Presentation text alone is not an executable definition change.
+ assert.equal(digest(mutate((w:any)=>{w.objects.find((o:any)=>o.id==='orders').description='新说明';})),pinned);
+});

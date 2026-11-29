@@ -41,11 +41,19 @@ export function formatDecimal(value:ExactDecimal):string{
  const {coefficient,scale}=value,sign=coefficient<0n?'-':'',digits=(coefficient<0n?-coefficient:coefficient).toString().padStart(scale+1,'0');
  return sign+(scale?digits.slice(0,-scale)+'.'+digits.slice(-scale):digits);
 }
-/** Rounded long division to `decimalScale` places, half-away-from-zero; denominator is a row count. */
+/** Rounded long division to at most `decimalScale` extra places, half-away-from-zero; denominator is a row count.
+ * Extra places are bounded by the remaining coefficient budget: the integer part of the scaled coefficient keeps
+ * `sumDigits - integerCoefficientDigits - 1` digits at most, so one digit stays free for the rounding carry.
+ * Only a quotient whose integer part alone already exceeds `sumDigits` is an overflow.
+ */
 export function divideDecimal(numerator:ExactDecimal,denominator:bigint):ExactDecimal{
  if(denominator===0n)return {coefficient:0n,scale:0};
- const extra=OBJECT_QUERY_LIMITS.decimalScale;
  const sign=numerator.coefficient<0n?-1n:1n,abs=numerator.coefficient<0n?-numerator.coefficient:numerator.coefficient;
+ const coefficientInteger=abs/denominator;
+ const coefficientIntegerDigits=coefficientInteger===0n?0:coefficientInteger.toString().length;
+ const integerDigits=Math.max(0,coefficientIntegerDigits-numerator.scale);
+ if(integerDigits>OBJECT_QUERY_LIMITS.sumDigits)fail('十进制累计超出精度上限。','QUERY_DECIMAL_OVERFLOW');
+ const extra=Math.min(OBJECT_QUERY_LIMITS.decimalScale,Math.max(0,OBJECT_QUERY_LIMITS.sumDigits-coefficientIntegerDigits-1));
  const shifted=abs*10n**BigInt(extra);
  let quotient=shifted/denominator,remainder=shifted%denominator;
  if(remainder*2n>=denominator)quotient+=1n;

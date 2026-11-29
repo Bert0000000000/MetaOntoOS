@@ -1,0 +1,2743 @@
+{
+  "generatedAt": "2026-11-29T20:20:24.268Z",
+  "environment": {
+    "platformUi": "http://127.0.0.1:3103",
+    "platformApi": "http://127.0.0.1:3104",
+    "workspace": "D:/Hermes/Workspace/10_Projects/MetaPlatform-Ontology",
+    "gitHead": "0fbdaf69f455e48c19239d37bf51dcc15db4dbef",
+    "node": "v26.3.0",
+    "generatedBy": "verify4-api",
+    "runId": "r4a-mx2a930x"
+  },
+  "summary": {
+    "total": 122,
+    "pass": 105,
+    "fail": 3,
+    "blocked": 14,
+    "p0": 0,
+    "p1": 0,
+    "p2": 1,
+    "p3": 2
+  },
+  "cases": [
+    {
+      "id": "auth.devlogin.303",
+      "method": "GET",
+      "path": "/metaontoos-platform/auth/dev-login",
+      "status": 303,
+      "expected": [
+        303
+      ],
+      "result": "pass",
+      "kind": "auth",
+      "evidence": {
+        "ms": 203,
+        "setCookies": [
+          "metaontoos_session=<redacted>"
+        ]
+      },
+      "note": "dev-login 303 种 cookie"
+    },
+    {
+      "id": "auth.session.ok",
+      "method": "GET",
+      "path": "/api/auth/session",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 100,
+        "resSummary": {
+          "keys": [
+            "user",
+            "expiresAt",
+            "capabilities"
+          ]
+        }
+      },
+      "note": "会话身份与账号一致"
+    },
+    {
+      "id": "auth.session.anon",
+      "method": "GET",
+      "path": "/api/auth/session",
+      "base": "ui",
+      "status": 401,
+      "expected": [
+        401
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 2,
+        "resSummary": {
+          "keys": [
+            "message",
+            "code"
+          ],
+          "code": "UNAUTHORIZED"
+        }
+      },
+      "note": "匿名 session 401"
+    },
+    {
+      "id": "auth.session.badcookie",
+      "method": "GET",
+      "path": "http://127.0.0.1:3103/metaontoos-platform/auth/session",
+      "base": "ui",
+      "status": 401,
+      "expected": [
+        401
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 1,
+        "resSummary": {
+          "keys": [
+            "message",
+            "code"
+          ],
+          "code": "UNAUTHORIZED"
+        }
+      },
+      "note": "伪造 cookie 401"
+    },
+    {
+      "id": "auth.session.accounts",
+      "method": "GET",
+      "path": "/api/auth/accounts",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 145,
+        "resSummary": {
+          "keys": [
+            "accounts"
+          ]
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "auth.config.ui",
+      "method": "GET",
+      "path": "/api/auth/config",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 49,
+        "resSummary": {
+          "keys": [
+            "mode",
+            "bootstrapRequired",
+            "bootstrapAuthorized",
+            "personalRuntime"
+          ]
+        }
+      },
+      "note": "宿主代理 auth/config（round3 P1）"
+    },
+    {
+      "id": "auth.config.api",
+      "method": "GET",
+      "path": "/api/auth/config",
+      "base": "api",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 40,
+        "resSummary": {
+          "keys": [
+            "mode",
+            "bootstrapRequired"
+          ]
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "auth.config.anon",
+      "method": "GET",
+      "path": "/api/auth/config",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        401
+      ],
+      "result": "fail",
+      "kind": "read",
+      "evidence": {
+        "ms": 41,
+        "resSummary": {
+          "keys": [
+            "mode",
+            "bootstrapRequired",
+            "bootstrapAuthorized",
+            "personalRuntime"
+          ]
+        },
+        "resBody": "{\"mode\":\"account\",\"bootstrapRequired\":false,\"bootstrapAuthorized\":false,\"personalRuntime\":true}"
+      },
+      "note": "匿名 config 401（#90）"
+    },
+    {
+      "id": "auth.health.anon",
+      "method": "GET",
+      "path": "/health",
+      "base": "api",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 50,
+        "resSummary": {
+          "keys": [
+            "ready",
+            "scope"
+          ]
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "auth.metrics.anon",
+      "method": "GET",
+      "path": "/metrics",
+      "base": "api",
+      "status": 401,
+      "expected": [
+        401
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 2,
+        "resSummary": {
+          "keys": [
+            "message",
+            "code"
+          ],
+          "code": "UNAUTHORIZED"
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "auth.logout",
+      "method": "POST",
+      "path": "/api/auth/logout",
+      "status": 200,
+      "expected": [
+        200,
+        204
+      ],
+      "result": "pass",
+      "kind": "auth",
+      "evidence": {
+        "ms": 117,
+        "body": "{\"ok\":true}"
+      }
+    },
+    {
+      "id": "auth.logout.invalidates",
+      "method": "GET",
+      "path": "/api/auth/session",
+      "status": 401,
+      "expected": [
+        401
+      ],
+      "result": "pass",
+      "kind": "auth",
+      "evidence": {
+        "ms": 17,
+        "body": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      }
+    },
+    {
+      "id": "auth.login.badcred",
+      "method": "POST",
+      "path": "/api/auth/login",
+      "status": 401,
+      "expected": [
+        400,
+        401,
+        403
+      ],
+      "result": "pass",
+      "kind": "auth",
+      "evidence": {
+        "ms": 3,
+        "body": "{\"message\":\"请通过已授权宿主访问本地工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      },
+      "note": "错误密码，不记录密码明文；生产登录未测"
+    },
+    {
+      "id": "auth.login.badjson",
+      "method": "POST",
+      "path": "/api/auth/login",
+      "status": 422,
+      "expected": [
+        400,
+        422
+      ],
+      "result": "pass",
+      "kind": "auth",
+      "evidence": {
+        "ms": 3,
+        "body": "{\"message\":\"请求内容或路径无效。\",\"code\":\"INVALID_REQUEST\"}"
+      }
+    },
+    {
+      "id": "auth.login.badshape",
+      "method": "POST",
+      "path": "/api/auth/login",
+      "status": 401,
+      "expected": [
+        400,
+        401,
+        422
+      ],
+      "result": "pass",
+      "kind": "auth",
+      "evidence": {
+        "ms": 1,
+        "body": "{\"message\":\"请通过已授权宿主访问本地工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      }
+    },
+    {
+      "id": "auth.ratelimit",
+      "method": "POST",
+      "path": "/api/auth/login",
+      "status": 401,
+      "expected": [
+        429
+      ],
+      "result": "fail",
+      "kind": "auth",
+      "evidence": {
+        "statuses": [
+          401,
+          401,
+          401,
+          401,
+          401,
+          401,
+          401,
+          401,
+          401,
+          401,
+          401,
+          401
+        ],
+        "retryAfter": null
+      },
+      "note": "连续 12 次错误密码"
+    },
+    {
+      "id": "auth.account.missing",
+      "method": "GET",
+      "path": "http://127.0.0.1:3103/metaontoos-platform/data-api/assets",
+      "base": "ui",
+      "status": 409,
+      "expected": [
+        409
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 103,
+        "resSummary": {
+          "keys": [
+            "code",
+            "message"
+          ],
+          "code": "ACCOUNT_CHANGED"
+        }
+      },
+      "note": "缺失账号匹配头（空值）→ ACCOUNT_CHANGED"
+    },
+    {
+      "id": "auth.account.forged",
+      "method": "GET",
+      "path": "/api/data/assets",
+      "status": 409,
+      "expected": [
+        409
+      ],
+      "result": "pass",
+      "kind": "auth",
+      "evidence": {
+        "ms": 98,
+        "body": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}"
+      }
+    },
+    {
+      "id": "auth.unknown",
+      "method": "GET",
+      "path": "http://127.0.0.1:3103/metaontoos-platform/ontology-api/r4a-does-not-exist",
+      "base": "ui",
+      "status": 404,
+      "expected": [
+        404
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 142,
+        "resSummary": {
+          "keys": [
+            "message"
+          ]
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "auth.method",
+      "method": "PATCH",
+      "path": "/api/data/assets",
+      "base": "ui",
+      "status": 405,
+      "expected": [
+        404,
+        405
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 98,
+        "reqBody": "{}",
+        "resSummary": {
+          "keys": [
+            "message"
+          ]
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "auth.cors.evil",
+      "method": "GET",
+      "path": "http://127.0.0.1:3103/metaontoos-platform/auth/session",
+      "base": "ui",
+      "status": 403,
+      "expected": [
+        403
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 0,
+        "resSummary": {
+          "keys": [
+            "code",
+            "message"
+          ],
+          "code": "UNTRUSTED_ORIGIN"
+        }
+      },
+      "note": "跨源 Origin"
+    },
+    {
+      "id": "auth.host.tokenmissing",
+      "method": "GET",
+      "path": "/api/data/assets",
+      "base": "api",
+      "status": 401,
+      "expected": [
+        401
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 0,
+        "resSummary": {
+          "keys": [
+            "message",
+            "code"
+          ],
+          "code": "UNAUTHORIZED"
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "auth.host.badtoken",
+      "method": "GET",
+      "path": "/api/data/assets",
+      "base": "api",
+      "status": 401,
+      "expected": [
+        401
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 0,
+        "resSummary": {
+          "keys": [
+            "message",
+            "code"
+          ],
+          "code": "UNAUTHORIZED"
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "shared.state",
+      "method": "GET",
+      "path": "/api/shared/state",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 262,
+        "resSummary": {
+          "keys": [
+            "state",
+            "operatorId",
+            "canManage",
+            "runtime"
+          ]
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "shared.history",
+      "method": "GET",
+      "path": "/api/shared/history?limit=20",
+      "base": "api",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 384,
+        "resSummary": {
+          "arrayLength": 20
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "shared.history.badlimit",
+      "method": "GET",
+      "path": "/api/shared/history?limit=abc",
+      "base": "api",
+      "status": 422,
+      "expected": [
+        400,
+        422
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 598,
+        "resSummary": {
+          "keys": [
+            "message",
+            "code"
+          ],
+          "code": "INVALID_REQUEST"
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "shared.params.unknown",
+      "method": "GET",
+      "path": "/api/shared/parameters/r4a/nope",
+      "base": "ui",
+      "status": 404,
+      "expected": [
+        404,
+        422
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 93,
+        "resSummary": {
+          "keys": [
+            "message"
+          ]
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "shared.brand.save",
+      "method": "POST",
+      "path": "/api/shared/commands",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "write",
+      "evidence": {
+        "ms": 373,
+        "revision": 349,
+        "body": "{\"state\":{\"dsh\":{\"draft\":{\"mcp\":false,\"goal\":true,\"plan\":true,\"shell\":true,\"webFetch\":true,\"subagents\":false,\"webSearch\":true,\"agentTeams\":true,\"sessionLog\":true,\"fileEditing\":true,\"backgroundJobs\":true},\"version\":42,\"previous\":{\"flags\":{\"mcp\":false,\"goal\":true,\"plan\":true,\"shell\":true,\"webFetch\":true,\"subagents\":false,\"webSearch\":true,\"agentTeams\":true,\"sessionLog\":true,\"fileEditing\":true,\"backgroundJobs\":true},\"version\":41},\"effective\":{\"mcp\":false,\"goal\":true,\"plan\":true,\"shell\":true,\"webFetch\":true,\"subagents\":false,\"webSearch\":true,\"agentTeams\":true,\"sessionLog\":true,\"fileEditing\":true,\"backgroundJobs\":true}},\"brand\":{\"draft\":{\"platformName\":\"HuntianOS\",\"headline\":\"探索未至之境\",\"badge\":\"预览版\",\"iconSvg\":\"<svg xmlns=\\\"http://www.w3.org/2000/svg\\\" xmlns:xlink=\\\"http://www.w3.org/1999/xlink\\\" w…[+1210265]"
+      },
+      "note": "以生效值写入，内容不变，仅版本+1"
+    },
+    {
+      "id": "shared.brand.publish",
+      "method": "POST",
+      "path": "/api/shared/commands",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "write",
+      "evidence": {
+        "ms": 323,
+        "body": "{\"state\":{\"dsh\":{\"draft\":{\"mcp\":false,\"goal\":true,\"plan\":true,\"shell\":true,\"webFetch\":true,\"subagents\":false,\"webSearch\":true,\"agentTeams\":true,\"sessionLog\":true,\"fileEditing\":true,\"backgroundJobs\":true},\"version\":42,\"previous\":{\"flags\":{\"mcp\":false,\"goal\":true,\"plan\":true,\"shell\":true,\"webFetch\":true,\"subagents\":false,\"webSearch\":true,\"agentTeams\":true,\"sessionLog\":true,\"fileEditing\":true,\"backgroundJobs\":true},\"version\":41},\"effective\":{\"mcp\":false,\"goal\":true,\"plan\":true,\"shell\":true,\"webFetch\":true,\"subagents\":false,\"webSearch\":true,\"agentTeams\":true,\"sessionLog\":true,\"fileEditing\":true,\"backgroundJobs\":true}},\"brand\":{\"draft\":{\"badge\":\"预览版\",\"iconSvg\":\"<svg xmlns=\\\"http://www.w3.org/2000/svg\\\" xmlns:xlink=\\\"http://www.w3.org/1999/xlink\\\" width=\\\"554\\\" height=\\\"373\\\" viewBox=\\\"0 0 554 3…[+1210265]"
+      }
+    },
+    {
+      "id": "shared.brand.readback",
+      "method": "GET",
+      "path": "/api/shared/state",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 265,
+        "resSummary": {
+          "keys": [
+            "state",
+            "operatorId",
+            "canManage",
+            "runtime"
+          ]
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "shared.brand.history",
+      "method": "GET",
+      "path": "/api/shared/history?limit=50",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 730,
+        "summary": 50
+      }
+    },
+    {
+      "id": "shared.dsh.align",
+      "method": "POST",
+      "path": "/api/shared/commands",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "write",
+      "evidence": {
+        "alignStatuses": [
+          {
+            "key": "mcp",
+            "status": 200
+          },
+          {
+            "key": "goal",
+            "status": 200
+          },
+          {
+            "key": "plan",
+            "status": 200
+          },
+          {
+            "key": "shell",
+            "status": 200
+          },
+          {
+            "key": "webFetch",
+            "status": 200
+          },
+          {
+            "key": "subagents",
+            "status": 200
+          },
+          {
+            "key": "webSearch",
+            "status": 200
+          },
+          {
+            "key": "agentTeams",
+            "status": 200
+          },
+          {
+            "key": "sessionLog",
+            "status": 200
+          },
+          {
+            "key": "fileEditing",
+            "status": 200
+          },
+          {
+            "key": "backgroundJobs",
+            "status": 200
+          }
+        ]
+      },
+      "note": "逐键把 draft 对齐到 effective（值不变）"
+    },
+    {
+      "id": "shared.dsh.publish",
+      "method": "POST",
+      "path": "/api/shared/commands",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "write",
+      "evidence": {
+        "ms": 500,
+        "body": "{\"state\":{\"dsh\":{\"draft\":{\"mcp\":false,\"goal\":true,\"plan\":true,\"shell\":true,\"webFetch\":true,\"subagents\":false,\"webSearch\":true,\"agentTeams\":true,\"sessionLog\":true,\"fileEditing\":true,\"backgroundJobs\":true},\"version\":43,\"previous\":{\"version\":42,\"flags\":{\"mcp\":false,\"goal\":true,\"plan\":true,\"shell\":true,\"webFetch\":true,\"subagents\":false,\"webSearch\":true,\"agentTeams\":true,\"sessionLog\":true,\"fileEditing\":true,\"backgroundJobs\":true}},\"effective\":{\"mcp\":false,\"goal\":true,\"plan\":true,\"shell\":true,\"webFetc…[+1210565]"
+      }
+    },
+    {
+      "id": "shared.dsh.rollback",
+      "method": "POST",
+      "path": "/api/shared/commands",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "write",
+      "evidence": {
+        "ms": 318,
+        "body": "{\"state\":{\"dsh\":{\"draft\":{\"mcp\":false,\"goal\":true,\"plan\":true,\"shell\":true,\"webFetch\":true,\"subagents\":false,\"webSearch\":true,\"agentTeams\":true,\"sessionLog\":true,\"fileEditing\":true,\"backgroundJobs\":true},\"version\":44,\"previous\":{\"version\":43,\"flags\":{\"mcp\":false,\"goal\":true,\"plan\":true,\"shell\":true,\"webFetch\":true,\"subagents\":false,\"webSearch\":true,\"agentTeams\":true,\"sessionLog\":true,\"fileEditing\":true,\"backgroundJobs\":true}},\"effective\":{\"mcp\":false,\"goal\":true,\"plan\":true,\"shell\":true,\"webFetch\":true,\"subagents\":false,\"webSearch\":true,\"agentTeams\":true,\"sessionLog\":true,\"fileEditing\":true,\"backgroundJobs\":true}},\"brand\":{\"draft\":{\"badge\":\"预览版\",\"iconSvg\":\"<svg xmlns=\\\"http://www.w3.org/2000/svg\\\" xmlns:xlink=\\\"http://www.w3.org/1999/xlink\\\" width=\\\"554\\\" height=\\\"373\\\" viewBox=\\\"0 0 554 3…[+1210265]"
+      }
+    },
+    {
+      "id": "shared.dsh.readback",
+      "method": "GET",
+      "path": "/api/shared/state",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 265,
+        "resSummary": {
+          "keys": [
+            "state",
+            "operatorId",
+            "canManage",
+            "runtime"
+          ]
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "shared.conflict",
+      "method": "POST",
+      "path": "/api/shared/commands",
+      "status": 409,
+      "expected": [
+        409
+      ],
+      "result": "pass",
+      "kind": "write",
+      "evidence": {
+        "ms": 211,
+        "body": "{\"message\":\"修订已变化，请重新读取并核对当前输入。\",\"code\":\"REVISION_CONFLICT\"}"
+      }
+    },
+    {
+      "id": "shared.unknown-action",
+      "method": "POST",
+      "path": "/api/shared/commands",
+      "status": 422,
+      "expected": [
+        422
+      ],
+      "result": "pass",
+      "kind": "write",
+      "evidence": {
+        "ms": 217,
+        "body": "{\"message\":\"操作或配置字段无效。\",\"code\":\"VALIDATION\"}"
+      }
+    },
+    {
+      "id": "shared.override.save",
+      "method": "POST",
+      "path": "/api/shared/commands",
+      "status": 422,
+      "expected": [
+        200
+      ],
+      "result": "blocked",
+      "kind": "write",
+      "evidence": {
+        "ms": 224,
+        "body": "{\"message\":\"此参数不允许中心覆盖。\",\"code\":\"VALIDATION\"}"
+      },
+      "note": "参数覆盖白名单未公开；422 表示该 key 不允许覆盖（记录 blocked，不猜白名单）"
+    },
+    {
+      "id": "shared.override.delete",
+      "method": "POST",
+      "path": "/api/shared/commands",
+      "status": 0,
+      "expected": [
+        200
+      ],
+      "result": "blocked",
+      "kind": "write",
+      "evidence": {
+        "reason": "override-save 被白名单拒绝，未执行删除"
+      },
+      "note": "前置未建立，删除不执行"
+    },
+    {
+      "id": "shared.concurrent-save",
+      "method": "POST",
+      "path": "/api/shared/commands",
+      "status": 409,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "concurrency",
+      "evidence": {
+        "codes": [
+          200,
+          409,
+          409,
+          409,
+          409,
+          409,
+          409,
+          409
+        ]
+      },
+      "note": "8 路并发同修订写入，期望 1 成功 7 冲突"
+    },
+    {
+      "id": "onto.archive.model",
+      "method": "GET",
+      "path": "/api/ontology/archive/model",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 304,
+        "resSummary": {
+          "keys": [
+            "model",
+            "source",
+            "revision",
+            "updatedAt",
+            "schemaVersion"
+          ],
+          "revision": 22
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "onto.model.retired",
+      "method": "GET",
+      "path": "/api/ontology/model",
+      "base": "ui",
+      "status": 410,
+      "expected": [
+        410
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 29,
+        "resSummary": {
+          "keys": [
+            "message",
+            "code"
+          ],
+          "code": "LEGACY_MODEL_READ_RETIRED"
+        }
+      },
+      "note": "legacy 读取退役"
+    },
+    {
+      "id": "onto.registration",
+      "method": "GET",
+      "path": "/api/ontology/modeling/registration-context",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 364,
+        "resSummary": {
+          "keys": [
+            "revision",
+            "workspaceRevision",
+            "modelRevision",
+            "modelId",
+            "version",
+            "digest",
+            "modelVersion",
+            "modelDigest",
+            "source",
+            "model",
+            "readAt"
+          ],
+          "revision": 28
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "onto.drafts",
+      "method": "GET",
+      "path": "/api/ontology/drafts",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 417,
+        "resSummary": {
+          "arrayLength": 13
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "onto.objects.partner.draft",
+      "method": "POST",
+      "path": "/api/ontology/objects/query",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 381,
+        "reqBody": "{\"request\":{\"objectId\":\"partner\",\"mode\":\"draft\",\"pageSize\":100}}",
+        "resSummary": {
+          "keys": [
+            "objectId",
+            "mode",
+            "modelVersion",
+            "revision",
+            "readAt",
+            "complete",
+            "page",
+            "pageSize",
+            "totalRows",
+            "matchingCount",
+            "rows",
+            "sums"
+          ],
+          "revision": 28
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "onto.objects.partner.published",
+      "method": "POST",
+      "path": "/api/ontology/objects/query",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 400,
+        "reqBody": "{\"request\":{\"objectId\":\"partner\",\"mode\":\"published\",\"pageSize\":100}}",
+        "resSummary": {
+          "keys": [
+            "objectId",
+            "mode",
+            "modelVersion",
+            "revision",
+            "readAt",
+            "complete",
+            "page",
+            "pageSize",
+            "totalRows",
+            "matchingCount",
+            "rows",
+            "sums"
+          ],
+          "revision": 28
+        }
+      },
+      "note": "#95 partner published 读取"
+    },
+    {
+      "id": "onto.objects.inventory.draft",
+      "method": "POST",
+      "path": "/api/ontology/objects/query",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 549,
+        "reqBody": "{\"request\":{\"objectId\":\"object-poc-inventory\",\"mode\":\"draft\",\"pageSize\":1}}",
+        "resSummary": {
+          "keys": [
+            "objectId",
+            "mode",
+            "modelVersion",
+            "revision",
+            "readAt",
+            "complete",
+            "page",
+            "pageSize",
+            "totalRows",
+            "matchingCount",
+            "rows",
+            "sums"
+          ],
+          "revision": 28
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "onto.objects.inventory.published",
+      "method": "POST",
+      "path": "/api/ontology/objects/query",
+      "base": "ui",
+      "status": 404,
+      "expected": [
+        404
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 250,
+        "reqBody": "{\"request\":{\"objectId\":\"object-poc-inventory\",\"mode\":\"published\"}}",
+        "resSummary": {
+          "keys": [
+            "message",
+            "code"
+          ],
+          "code": "RELEASE_NOT_FOUND"
+        }
+      },
+      "note": "无正式发布版本"
+    },
+    {
+      "id": "onto.objects.page101",
+      "method": "POST",
+      "path": "/api/ontology/objects/query",
+      "base": "ui",
+      "status": 422,
+      "expected": [
+        422
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 132,
+        "reqBody": "{\"request\":{\"objectId\":\"object-poc-inventory\",\"mode\":\"draft\",\"pageSize\":101}}",
+        "resSummary": {
+          "keys": [
+            "message"
+          ]
+        }
+      },
+      "note": "#85 分页上限"
+    },
+    {
+      "id": "onto.objects.deep",
+      "method": "POST",
+      "path": "/api/ontology/objects/query",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 500,
+        "reqBody": "{\"request\":{\"objectId\":\"object-poc-inventory\",\"mode\":\"draft\",\"page\":7,\"pageSize\":100}}",
+        "resSummary": {
+          "keys": [
+            "objectId",
+            "mode",
+            "modelVersion",
+            "revision",
+            "readAt",
+            "complete",
+            "page",
+            "pageSize",
+            "totalRows",
+            "matchingCount",
+            "rows",
+            "sums"
+          ],
+          "revision": 28
+        }
+      },
+      "note": "#85 深分页 7/100"
+    },
+    {
+      "id": "onto.objects.page0",
+      "method": "POST",
+      "path": "/api/ontology/objects/query",
+      "base": "ui",
+      "status": 422,
+      "expected": [
+        422
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 91,
+        "reqBody": "{\"request\":{\"objectId\":\"partner\",\"mode\":\"draft\",\"page\":0}}",
+        "resSummary": {
+          "keys": [
+            "message"
+          ]
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "onto.objects.badmode",
+      "method": "POST",
+      "path": "/api/ontology/objects/query",
+      "base": "ui",
+      "status": 422,
+      "expected": [
+        422
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 99,
+        "reqBody": "{\"request\":{\"objectId\":\"partner\",\"mode\":\"r4a\"}}",
+        "resSummary": {
+          "keys": [
+            "message"
+          ]
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "onto.objects.avg",
+      "method": "POST",
+      "path": "/api/ontology/objects/query",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 465,
+        "reqBody": "{\"request\":{\"objectId\":\"object-poc-inventory\",\"mode\":\"draft\",\"pageSize\":1,\"aggregates\":[{\"propertyId\":\"property-poc-inv-total\",\"op\":\"avg\"}]}}",
+        "resSummary": {
+          "keys": [
+            "objectId",
+            "mode",
+            "modelVersion",
+            "revision",
+            "readAt",
+            "complete",
+            "page",
+            "pageSize",
+            "totalRows",
+            "matchingCount",
+            "rows",
+            "sums"
+          ],
+          "revision": 28
+        }
+      },
+      "note": "#84 avg on property-poc-inv-total"
+    },
+    {
+      "id": "onto.objects.filter",
+      "method": "POST",
+      "path": "/api/ontology/objects/query",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 532,
+        "reqBody": "{\"request\":{\"objectId\":\"partner\",\"mode\":\"draft\",\"pageSize\":10,\"filters\":[{\"propertyId\":\"partner-name\",\"op\":\"eq\",\"value\":\"不存在-r4a\"}]}}",
+        "resSummary": {
+          "keys": [
+            "objectId",
+            "mode",
+            "modelVersion",
+            "revision",
+            "readAt",
+            "complete",
+            "page",
+            "pageSize",
+            "totalRows",
+            "matchingCount",
+            "rows",
+            "sums"
+          ],
+          "revision": 28
+        }
+      },
+      "note": "#85 过滤 partner-name=不存在"
+    },
+    {
+      "id": "host.ontology.draft-create",
+      "method": "POST",
+      "path": "/api/ontology/drafts",
+      "base": "ui",
+      "status": 405,
+      "expected": [
+        405,
+        410,
+        404
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 100,
+        "reqBody": "{\"parentId\":\"\"}",
+        "resSummary": {
+          "keys": [
+            "message"
+          ]
+        }
+      },
+      "note": "#92 宿主未开放旧草稿写入接口"
+    },
+    {
+      "id": "onto.draft.create",
+      "method": "POST",
+      "path": "/api/ontology/drafts",
+      "status": 410,
+      "expected": [
+        200
+      ],
+      "result": "blocked",
+      "kind": "write",
+      "evidence": {
+        "ms": 148,
+        "body": "{\"message\":\"旧建模已冻结为只读归档，用户写入通道已关闭。\",\"code\":\"LEGACY_MODELING_RETIRED\"}"
+      },
+      "note": "旧建模写入通道已退役（LEGACY_MODELING_RETIRED）"
+    },
+    {
+      "id": "onto.draft.save1",
+      "method": "PUT",
+      "path": "/api/ontology/drafts/:id",
+      "status": 410,
+      "expected": [
+        200
+      ],
+      "result": "blocked",
+      "kind": "write",
+      "evidence": {
+        "reason": "旧建模写入通道 410 已退役，无法创建草稿"
+      },
+      "note": "LEGACY_MODELING_RETIRED"
+    },
+    {
+      "id": "onto.draft.save2",
+      "method": "PUT",
+      "path": "/api/ontology/drafts/:id",
+      "status": 410,
+      "expected": [
+        200
+      ],
+      "result": "blocked",
+      "kind": "write",
+      "evidence": {
+        "reason": "旧建模写入通道 410 已退役，无法创建草稿"
+      },
+      "note": "LEGACY_MODELING_RETIRED"
+    },
+    {
+      "id": "onto.draft.save3",
+      "method": "PUT",
+      "path": "/api/ontology/drafts/:id",
+      "status": 410,
+      "expected": [
+        200
+      ],
+      "result": "blocked",
+      "kind": "write",
+      "evidence": {
+        "reason": "旧建模写入通道 410 已退役，无法创建草稿"
+      },
+      "note": "LEGACY_MODELING_RETIRED"
+    },
+    {
+      "id": "onto.draft.save4",
+      "method": "PUT",
+      "path": "/api/ontology/drafts/:id",
+      "status": 410,
+      "expected": [
+        200
+      ],
+      "result": "blocked",
+      "kind": "write",
+      "evidence": {
+        "reason": "旧建模写入通道 410 已退役，无法创建草稿"
+      },
+      "note": "LEGACY_MODELING_RETIRED"
+    },
+    {
+      "id": "onto.draft.stale",
+      "method": "PUT",
+      "path": "/api/ontology/drafts/:id",
+      "status": 410,
+      "expected": [
+        200
+      ],
+      "result": "blocked",
+      "kind": "write",
+      "evidence": {
+        "reason": "旧建模写入通道 410 已退役，无法创建草稿"
+      },
+      "note": "LEGACY_MODELING_RETIRED"
+    },
+    {
+      "id": "onto.draft.remove",
+      "method": "POST",
+      "path": "/api/ontology/drafts/:id",
+      "status": 410,
+      "expected": [
+        200
+      ],
+      "result": "blocked",
+      "kind": "write",
+      "evidence": {
+        "reason": "旧建模写入通道 410 已退役，无法创建草稿"
+      },
+      "note": "LEGACY_MODELING_RETIRED"
+    },
+    {
+      "id": "onto.draft.readback",
+      "method": "GET",
+      "path": "/api/ontology/drafts",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "blocked",
+      "kind": "write",
+      "evidence": {
+        "reason": "未创建草稿"
+      },
+      "note": "旧建模写入通道已退役，草稿未创建，读回无对象"
+    },
+    {
+      "id": "onto.object.publish",
+      "method": "POST",
+      "path": "/api/ontology/kernel/commands",
+      "status": 0,
+      "expected": [
+        200
+      ],
+      "result": "blocked",
+      "kind": "write",
+      "evidence": {
+        "reason": "旧建模通道 410 已退役；新通道为 kernel commands，putObject/publishObjectRelease 会改 active model revision 与 release 历史，无隔离夹具，不做"
+      },
+      "note": "#96 对象发布：写路径不可安全隔离，标 blocked"
+    },
+    {
+      "id": "onto.publish.check.unknown",
+      "method": "POST",
+      "path": "/api/ontology/modeling/check",
+      "base": "api",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 216,
+        "reqBody": "{\"target\":{\"kind\":\"object\",\"objectId\":\"r4a-nonexistent\"}}",
+        "resSummary": {
+          "keys": [
+            "target",
+            "revision",
+            "reviewToken",
+            "errors",
+            "warnings",
+            "impacts",
+            "diff",
+            "breaking",
+            "canPublish"
+          ],
+          "revision": 28
+        }
+      },
+      "note": "未知对象 check 返回校验错误而非 5xx"
+    },
+    {
+      "id": "onto.model.publish.badrev",
+      "method": "POST",
+      "path": "/api/ontology/model/publish",
+      "base": "api",
+      "status": 410,
+      "expected": [
+        410
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 141,
+        "reqBody": "{\"revision\":-1}",
+        "resSummary": {
+          "keys": [
+            "message",
+            "code"
+          ],
+          "code": "LEGACY_MODELING_RETIRED"
+        }
+      },
+      "note": "旧发布通道已退役 410"
+    },
+    {
+      "id": "onto.model.publish.extra",
+      "method": "POST",
+      "path": "/api/ontology/model/publish",
+      "base": "api",
+      "status": 410,
+      "expected": [
+        410
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 133,
+        "reqBody": "{\"revision\":0,\"x\":1}",
+        "resSummary": {
+          "keys": [
+            "message",
+            "code"
+          ],
+          "code": "LEGACY_MODELING_RETIRED"
+        }
+      },
+      "note": "旧发布通道已退役 410"
+    },
+    {
+      "id": "onto.kernel.models",
+      "method": "GET",
+      "path": "/api/ontology/kernel/models",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 385,
+        "resSummary": {
+          "keys": [
+            "engine",
+            "authorizationRevision",
+            "dataRevision",
+            "items",
+            "pagination"
+          ],
+          "items": 13
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "onto.kernel.active",
+      "method": "GET",
+      "path": "/api/ontology/kernel/models/active",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 639,
+        "resSummary": {
+          "keys": [
+            "revision",
+            "status",
+            "digest",
+            "definition"
+          ],
+          "status": "published",
+          "revision": 6
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "onto.kernel.projection",
+      "method": "GET",
+      "path": "/api/ontology/kernel/projection",
+      "base": "api",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 155,
+        "resSummary": {
+          "keys": [
+            "facts"
+          ]
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "sem.status",
+      "method": "GET",
+      "path": "/api/data/semantic/status",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 268,
+        "resSummary": {
+          "keys": [
+            "engine",
+            "state"
+          ]
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "sem.objects.partner",
+      "method": "GET",
+      "path": "/api/data/semantic/objects?pageSize=100&typeId=partner",
+      "base": "ui",
+      "status": 400,
+      "expected": [
+        200
+      ],
+      "result": "blocked",
+      "kind": "read",
+      "evidence": {
+        "ms": 107,
+        "resSummary": {
+          "keys": [
+            "message"
+          ]
+        },
+        "resBody": "{\"message\":\"本体数据查询参数无效。\"}"
+      },
+      "note": "partner 语义投影查询参数被 400 拒绝，无法比较行数"
+    },
+    {
+      "id": "sem.catalog",
+      "method": "GET",
+      "path": "/api/data/semantic/catalog",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 392,
+        "resSummary": {
+          "keys": [
+            "engine",
+            "dataRevision",
+            "authorizationRevision",
+            "models"
+          ]
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "data.assets",
+      "method": "GET",
+      "path": "/api/data/assets",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 656,
+        "resSummary": {
+          "keys": [
+            "items",
+            "pagination",
+            "summary",
+            "categories"
+          ],
+          "items": 25
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "data.assets.page101",
+      "method": "GET",
+      "path": "/api/data/assets?pageSize=101",
+      "base": "ui",
+      "status": 400,
+      "expected": [
+        400,
+        422
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 107,
+        "resSummary": {
+          "keys": [
+            "message"
+          ]
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "data.assets.deep",
+      "method": "GET",
+      "path": "/api/data/assets?page=2&pageSize=50",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 641,
+        "resSummary": {
+          "keys": [
+            "items",
+            "pagination",
+            "summary",
+            "categories"
+          ],
+          "items": 50
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "data.asset.rows",
+      "method": "GET",
+      "path": "/api/data/assets/9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm/rows?pageSize=5",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 259,
+        "resSummary": {
+          "keys": [
+            "assetId",
+            "columns",
+            "rows",
+            "pagination",
+            "scope"
+          ]
+        }
+      },
+      "note": "资产行读取"
+    },
+    {
+      "id": "data.operations",
+      "method": "GET",
+      "path": "/api/data/operations",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 950,
+        "resSummary": {
+          "keys": [
+            "items",
+            "limit"
+          ],
+          "items": 20
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "data.governance",
+      "method": "GET",
+      "path": "/api/data/governance",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 280,
+        "resSummary": {
+          "keys": [
+            "generatedAt",
+            "modelSource",
+            "modelRevision",
+            "coverage",
+            "coverageReason",
+            "freshness"
+          ]
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "data.services",
+      "method": "GET",
+      "path": "/api/data/services",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 242,
+        "resSummary": {
+          "keys": [
+            "items"
+          ],
+          "items": 11
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "data.service.read",
+      "method": "GET",
+      "path": "/api/data/services/68993a31-0efd-4629-a140-6452003570da",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 249,
+        "resSummary": {
+          "keys": [
+            "id",
+            "name",
+            "revision",
+            "definition",
+            "digest",
+            "status",
+            "createdBy",
+            "createdAt",
+            "updatedAt",
+            "publishedAt",
+            "invocationCount",
+            "recentVersions"
+          ],
+          "status": "retired",
+          "revision": 1
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "data.compute.definitions",
+      "method": "GET",
+      "path": "/api/data/compute/definitions",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 267,
+        "resSummary": {
+          "keys": [
+            "items"
+          ],
+          "items": 1
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "data.metrics",
+      "method": "GET",
+      "path": "/api/data/metrics",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 249,
+        "resSummary": {
+          "keys": [
+            "items"
+          ],
+          "items": 0
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "data.columnar",
+      "method": "GET",
+      "path": "/api/data/columnar",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 242,
+        "resSummary": {
+          "keys": [
+            "items"
+          ],
+          "items": 5
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "data.integration.connectors",
+      "method": "GET",
+      "path": "/api/data/integration/connectors",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 192,
+        "resSummary": {
+          "keys": [
+            "items"
+          ],
+          "items": 3
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "data.integration.sources",
+      "method": "GET",
+      "path": "/api/data/integration/sources",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 276,
+        "resSummary": {
+          "keys": [
+            "items",
+            "canManage",
+            "credentials",
+            "allowedOrigins",
+            "connectors",
+            "allowedPostgresTargets"
+          ],
+          "items": 6
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "data.integration.datasets",
+      "method": "GET",
+      "path": "/api/data/integration/datasets",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 265,
+        "resSummary": {
+          "keys": [
+            "items",
+            "canManage"
+          ],
+          "items": 2
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "data.integration.runs",
+      "method": "GET",
+      "path": "/api/data/integration/runs?pageSize=5",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 249,
+        "resSummary": {
+          "keys": [
+            "items",
+            "page",
+            "pageSize",
+            "total"
+          ],
+          "total": 24,
+          "items": 5
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "data.integration.events",
+      "method": "GET",
+      "path": "/api/data/integration/events?limit=5",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 258,
+        "resSummary": {
+          "keys": [
+            "items",
+            "nextCursor",
+            "relay"
+          ],
+          "items": 5
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "data.integration.schedules",
+      "method": "GET",
+      "path": "/api/data/integration/schedules",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 250,
+        "resSummary": {
+          "keys": [
+            "now",
+            "items"
+          ],
+          "items": 0
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "data.import",
+      "method": "POST",
+      "path": "/api/data/integration/imports",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "write",
+      "evidence": {
+        "ms": 483,
+        "body": "{\"requestId\":\"77c08993-827a-40aa-a276-c3c372b05051\",\"assetIds\":[\"a7d01dea52df74ddbaf2704fde02dd45dd15380abfbf38b731b64e85beee306a.t.Q1NW\"],\"reusedAssets\":1}"
+      },
+      "note": "CSV 导入，唯一 requestId"
+    },
+    {
+      "id": "data.import.idempotent",
+      "method": "POST",
+      "path": "/api/data/integration/imports",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "write",
+      "evidence": {
+        "ms": 283,
+        "body": "{\"assetIds\":[\"a7d01dea52df74ddbaf2704fde02dd45dd15380abfbf38b731b64e85beee306a.t.Q1NW\"],\"requestId\":\"77c08993-827a-40aa-a276-c3c372b05051\",\"reusedAssets\":1}"
+      }
+    },
+    {
+      "id": "data.import.badfile",
+      "method": "POST",
+      "path": "/api/data/integration/imports",
+      "base": "ui",
+      "status": 422,
+      "expected": [
+        422,
+        400
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 400,
+        "reqBody": "{\"requestId\":\"5e7b38f7-8f50-4816-8d54-423c59f031ff\",\"files\":[{\"name\":\"x.csv\",\"base64\":\"!!!not-base64!!!\"}]}",
+        "resSummary": {
+          "keys": [
+            "message",
+            "code"
+          ],
+          "code": "INVALID_FILE"
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "data.import.asset.read",
+      "method": "GET",
+      "path": "/api/data/assets/a7d01dea52df74ddbaf2704fde02dd45dd15380abfbf38b731b64e85beee306a.t.Q1NW/rows?pageSize=10",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 258,
+        "resSummary": {
+          "keys": [
+            "assetId",
+            "columns",
+            "rows",
+            "pagination",
+            "scope"
+          ]
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "app.apps.list",
+      "method": "POST",
+      "path": "/api/application/apps/list",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 208,
+        "items": 1
+      }
+    },
+    {
+      "id": "app.proposals.list",
+      "method": "POST",
+      "path": "/api/application/proposals/list",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 200,
+        "items": 5
+      }
+    },
+    {
+      "id": "app.capability",
+      "method": "POST",
+      "path": "/api/application/capability",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 409,
+        "body": "{\"selection\":{\"objectId\":\"partner\",\"version\":\"1.1\",\"actionId\":\"maintain-partner\",\"flowId\":\"partner-maintenance\"},\"status\":\"executable\",\"code\":\"HUMAN_CONFIRMATION_REQUIRED\",\"humanConfirmationRequired\":true,\"provider\":\"platform-property-update@1\"}"
+      }
+    },
+    {
+      "id": "app.capability.invalid",
+      "method": "POST",
+      "path": "/api/application/capability",
+      "base": "api",
+      "status": 422,
+      "expected": [
+        422
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 100,
+        "reqBody": "{}",
+        "resSummary": {
+          "keys": [
+            "message",
+            "code"
+          ],
+          "code": "INVALID_APPLICATION_REQUEST"
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "app.proposal.create",
+      "method": "POST",
+      "path": "/api/application/proposals",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "write",
+      "evidence": {
+        "ms": 224,
+        "body": "{\"proposal\":{\"id\":\"a446551f-3225-48c1-877c-2f786e1c29c3\",\"status\":\"pending\",\"revision\":0,\"digest\":\"cfe1dc0ef5e35ac8609083fa9dbd67188b5786080992306e822b817dbd9dbc4f\",\"request\":{\"objectId\":\"partner\",\"version\":\"1.1\",\"actionId\":\"maintain-partner\",\"flowId\":\"partner-maintenance\",\"idempotencyKey\":\"r4a-mx2a930x-proposal\",\"filters\":[],\"parameters\":{}},\"proposer\":{\"accountId\":\"0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e\",\"principalId\":\"local-operator\",\"invocation\":\"human\"},\"createdAt\":\"2026-11-29T20:20:12.776Z\",\"expiresAt\":\"2026-11-29T20:50:12.776Z\",\"amount\":\"0\",\"targets\":[{\"businessIdentityKey\":\"[[\\\"partner-name\\\",\\\"string\\\",\\\"平台内业务伙伴示例\\\"]]\",\"canonicalRowId\":\"[\\\"platform\\\",\\\"partner\\\",0]\",\"revision\":3,\"before\":{\"partner-status\":\"active\"},\"after\":{\"partner-status\":\"active\"},\"relevant\":{\"partner-status\":{\"value\":\"active\",\"raw\":\"active\"}},\"definitionFingerprint\":\"b4cc45a824ae228490b7c1d7c9ad6921bbc7a915041b7ae7bbcd92b09f7b6515\",\"identitySchemaFingerprint\":\"7cf4ac678f21b973b8e2a7cc9a456fec2193e9c80fdbcf4bc2dbdf9bac122771\",\"platformSchemaFingerprint\":\"e0cd013003c9bdc074ac2ef6c8a535305564afa4e623ac0ddfc2559480be5575\"},{\"businessIdentityKey\":\"[[\\\"partner-name\\\",\\\"string\\\",\\\"业务伙伴示例 A\\\"]]\",\"canonicalRowId\"…[+1923]"
+      },
+      "note": "创建可确认提案（不执行写业务数据）"
+    },
+    {
+      "id": "app.proposal.idempotent",
+      "method": "POST",
+      "path": "/api/application/proposals",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "write",
+      "evidence": {
+        "ms": 192,
+        "body": "{\"audit\":[{\"at\":\"2026-11-29T20:20:12.779Z\",\"id\":\"919b96fd-3502-4f15-96dd-3b59c7b89f39\",\"event\":\"proposed\",\"digest\":\"cfe1dc0ef5e35ac8609083fa9dbd67188b5786080992306e822b817dbd9dbc4f\",\"result\":null,\"actorId\":\"local-operator\",\"accountId\":\"0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e\",\"errorCode\":null,\"invocation\":\"human\",\"proposalId\":\"a446551f-3225-48c1-877c-2f786e1c29c3\"}],\"proposal\":{\"id\":\"a446551f-3225-48c1-877c-2f786e1c29c3\",\"pins\":{\"policy\":\"1ee32e18a6ebcd510c6a03eab41648f891cefd63012a9f79f9cffd87dd9c…[+2623]"
+      }
+    },
+    {
+      "id": "app.proposal.read",
+      "method": "GET",
+      "path": "/api/application/proposals/a446551f-3225-48c1-877c-2f786e1c29c3",
+      "base": "api",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 333,
+        "resSummary": {
+          "keys": [
+            "proposal",
+            "audit",
+            "eligibility"
+          ]
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "app.proposal.confirm",
+      "method": "POST",
+      "path": "/api/application/proposals/:id/confirm",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "write",
+      "evidence": {
+        "ms": 216,
+        "body": "{\"proposal\":{\"id\":\"a446551f-3225-48c1-877c-2f786e1c29c3\",\"pins\":{\"policy\":\"1ee32e18a6ebcd510c6a03eab41648f891cefd63012a9f79f9cffd87dd9c05c9\",\"sources\":\"350cbd16ea384f7cce4e3f44c119fd33bc80e0bfa996b98259f9d601ccb02910\",\"policyId\":\"policy-application-default\",\"provider\":\"platform-property-update@1\",\"definition\":\"4fa7bbe3701b7e5b396d91895b2ecdfa2d9b869cd3042de741944a0e7d6b635c\",\"policyVersion\":1},\"amount\":\"0\",\"digest\":\"cfe1dc0ef5e35ac8609083fa9dbd67188b5786080992306e822b817dbd9dbc4f\",\"result\":null,\"status\":\"confirmed\",\"request\":{\"flowId\":\"partner-maintenance\",\"filters\":[],\"version\":\"1.1\",\"actionId\":\"maintain-partner\",\"objectId\":\"partner\",\"parameters\":{},\"idempotencyKey\":\"r4a-mx2a930x-proposal\"},\"targets\":[{\"after\":{\"partner-status\":\"active\"},\"before\":{\"partner-status\":\"active\"},\"relevant\":{\"partner-status\":{\"raw\":\"active\",\"value\":\"active\"}},\"revision\":3,\"canonicalRowId\":\"[\\\"platform\\\",\\\"partner\\\",0]\",\"businessIdentityKey\":\"[[\\\"partner-name\\\",\\\"string\\\",\\\"平台内业务伙伴示例\\\"]]\",\"definitionFingerprint\":\"b4cc45a824ae228490b7c1d7c9ad6921bbc7a915041b7ae7bbcd92b09f7b6515\",\"identitySchemaFingerprint\":\"7cf4ac678f21b973b8e2a7cc9a456fec2193e9c80fdbcf4bc2dbdf9bac122771\",\"platformSchemaFingerprint\":\"e0cd…[+2558]"
+      }
+    },
+    {
+      "id": "app.proposal.confirm.idempotent",
+      "method": "POST",
+      "path": "/api/application/proposals/:id/confirm",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "write",
+      "evidence": {
+        "ms": 208,
+        "body": "{\"audit\":[{\"at\":\"2026-11-29T20:20:12.779Z\",\"id\":\"919b96fd-3502-4f15-96dd-3b59c7b89f39\",\"event\":\"proposed\",\"digest\":\"cfe1dc0ef5e35ac8609083fa9dbd67188b5786080992306e822b817dbd9dbc4f\",\"result\":null,\"actorId\":\"local-operator\",\"accountId\":\"0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e\",\"errorCode\":null,\"invocation\":\"human\",\"proposalId\":\"a446551f-3225-48c1-877c-2f786e1c29c3\"},{\"at\":\"2026-11-29T20:20:13.526Z\",\"id\":\"1422078e-10f8-4ad2-b0f9-2d2dc9e2ecba\",\"event\":\"confirmed\",\"digest\":\"cfe1dc0ef5e35ac8609083fa9dbd67188b5786080992306e822b817dbd9dbc4f\",\"result\":null,\"actorId\":\"local-operator\",\"accountId\":\"0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e\",\"errorCode\":null,\"invocation\":\"human\",\"proposalId\":\"a446551f-3225-48c1…[+3058]"
+      }
+    },
+    {
+      "id": "app.proposal.execute",
+      "method": "POST",
+      "path": "/api/application/proposals/:id/execute",
+      "status": 0,
+      "expected": [
+        200
+      ],
+      "result": "blocked",
+      "kind": "write",
+      "evidence": {
+        "reason": "执行会写业务数据，round4 只做确认；不制造跨域事实"
+      },
+      "note": "执行路径未调用（风险控制）"
+    },
+    {
+      "id": "ai.resources",
+      "method": "GET",
+      "path": "/api/ai/resources",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 243,
+        "resSummary": {
+          "keys": [
+            "principalId",
+            "canWrite",
+            "canPublish",
+            "canManage",
+            "resources",
+            "nextCursor"
+          ]
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "ai.employees",
+      "method": "GET",
+      "path": "/api/ai/employees",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 249,
+        "resSummary": {
+          "keys": [
+            "employees"
+          ]
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "ai.runs",
+      "method": "GET",
+      "path": "/api/ai/runs",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 249,
+        "resSummary": {
+          "keys": [
+            "runs",
+            "nextCursor"
+          ]
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "ai.model-credentials",
+      "method": "GET",
+      "path": "/api/ai/model-credentials",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 249,
+        "resSummary": {
+          "keys": [
+            "credentials"
+          ]
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "know.documents",
+      "method": "GET",
+      "path": "/api/knowledge/documents",
+      "base": "ui",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 264,
+        "resSummary": {
+          "keys": [
+            "items",
+            "pagination",
+            "hiddenFields"
+          ],
+          "items": 4
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "know.search",
+      "method": "POST",
+      "path": "/api/knowledge/search",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 364,
+        "body": "{\"items\":[],\"hiddenFields\":[]}"
+      }
+    },
+    {
+      "id": "know.similar",
+      "method": "POST",
+      "path": "/api/knowledge/similar",
+      "status": 200,
+      "expected": [
+        200,
+        422
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 366,
+        "body": "{\"items\":[{\"documentId\":\"6f41d4dc-68f5-4b07-b30c-579c43d877ea\",\"chunkId\":\"f7296eaf-cca5-49c2-b660-d3453e4148dd\",\"title\":\"D3 资产来源验收\",\"text\":\"d3-valid-1795740150851\\n设备台账来源绑定验收。\",\"hidden\":false,\"distance\":0.579583786092737}],\"model\":\"text-embedding-v4\",\"dimension\":1024,\"metric\":\"cosine\",\"hiddenFields\":[]}"
+      }
+    },
+    {
+      "id": "neg.traversal",
+      "method": "GET",
+      "path": "/api/data/assets/..%2f..%2fetc%2fpasswd/rows",
+      "base": "ui",
+      "status": 400,
+      "expected": [
+        400,
+        404,
+        422
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 0,
+        "resSummary": {
+          "keys": [
+            "code",
+            "message"
+          ],
+          "code": "INVALID_REQUEST_TARGET"
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "neg.invalid-json",
+      "method": "POST",
+      "path": "/api/ontology/objects/query",
+      "status": 422,
+      "expected": [
+        400,
+        422
+      ],
+      "result": "pass",
+      "kind": "security",
+      "evidence": {
+        "ms": 96,
+        "body": "{\"message\":\"对象查询格式无效。\"}"
+      }
+    },
+    {
+      "id": "neg.oversize",
+      "method": "POST",
+      "path": "/api/ontology/objects/query",
+      "base": "ui",
+      "status": 413,
+      "expected": [
+        413
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 96,
+        "reqBody": "{\"request\":{\"objectId\":\"partner\",\"mode\":\"draft\",\"pageSize\":1},\"pad\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[+2097647]",
+        "resSummary": {
+          "keys": [
+            "message"
+          ]
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "neg.unknown-field",
+      "method": "POST",
+      "path": "/api/ontology/objects/query",
+      "base": "ui",
+      "status": 422,
+      "expected": [
+        422
+      ],
+      "result": "pass",
+      "kind": "read",
+      "evidence": {
+        "ms": 109,
+        "reqBody": "{\"request\":{\"objectId\":\"partner\",\"mode\":\"draft\"},\"extra\":true}",
+        "resSummary": {
+          "keys": [
+            "message"
+          ]
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "neg.callers-header",
+      "method": "POST",
+      "path": "/api/ontology/objects/query",
+      "base": "api",
+      "status": 200,
+      "expected": [
+        403,
+        422
+      ],
+      "result": "fail",
+      "kind": "read",
+      "evidence": {
+        "ms": 297,
+        "reqBody": "{\"request\":{\"objectId\":\"partner\",\"mode\":\"draft\"}}",
+        "resSummary": {
+          "keys": [
+            "objectId",
+            "mode",
+            "modelVersion",
+            "revision",
+            "readAt",
+            "complete",
+            "page",
+            "pageSize",
+            "totalRows",
+            "matchingCount",
+            "rows",
+            "sums"
+          ],
+          "revision": 28
+        },
+        "resBody": "{\"objectId\":\"partner\",\"mode\":\"draft\",\"modelVersion\":null,\"revision\":28,\"readAt\":\"2026-11-29T20:20:16.262Z\",\"complete\":true,\"page\":1,\"pageSize\":50,\"totalRows\":3,\"matchingCount\":3,\"rows\":[{\"recordId\":\"partner-001\",\"updatedAt\":\"2026-10-14T02:00:00.000Z\",\"values\":{\"partner-name\":\"业务伙伴示例 A\",\"partner-status\":\"active\",\"partner-quantity\":8},\"rawValues\":{\"partner-name\":\"业务伙伴示例 A\",\"partner-status\":\"active\",\"partner-quantity\":\"8\"},\"missingFields\":[],\"canonicalRowId\":\"[\\\"source-a\\\",\\\"partner\\\",0]\",\"provenance\":{\"sheet\":\"partner\",\"bindingIds\":[\"binding-partner-source-a\"],\"sourceId\":\"source-a\"},\"identityStatus\":\"present\"},{\"recordId\":\"partner-001\",\"updatedAt\":\"2026-10-14T03:00:00.000Z\",\"values\":{\"partner-name\":\"业务伙伴示例 A\",\"partner-status\":\"inactive\",\"partner-quantity\":11},\"rawValues\":{\"partner-name\":\"业务伙伴示例 A\",\"partner-status\":\"inactive\",\"partner-quantity\":\"11\"},\"missingFields\":[],\"canonicalRowId\":\"[\\\"source-b\\\",\\\"partner\\\",0]\",\"provenance\":{\"sheet\":\"partner\",\"bindingIds\":[\"binding-partner-source-b\"],\"sourceId\":\"source-b\"},\"identityStatus\":\"present\"},{\"recordId\":\"partner-001\",\"updatedAt\":\"2026-10-14T02:00:00.000Z\",\"values\":{\"partner-name\":\"业务伙伴示例 A\",\"partner-status\":\"active\",\"partner-quantity\":9},\"rawValues\":{\"partner-name\":\"业务伙伴示例 A\",\"partner-status\":\"active\",\"partner-quantity\":\"9\"},\"missingFields\":[],\"canonicalRowId\":\"[\\\"platform\\\",\\\"partner\\\",0]\",\"provenance\":{\"sheet\":\"partner\",\"bindingIds\":[\"binding-partner-platform\"],\"sourceId\":\"platform\"},\"identityStatus\":\"present\"}],\"sums\":{},\"aggregates\":{},\"fields\":[{\"id\":\"partner-name\",\"key\":\"name\",\"name\":\"名称\",\"type\":\"string\",\"origin\":\"source\"},{\"id\":\"partner-status\",\"key\":\"status\",\"name\":\"业务状态\",\"type\":\"enum\",\"origin\":\"platform\"},{\"id\":\"partner-quantity\",\"key\":\"quantity\",\"name\":\"业务数量\",\"type\":\"number\",\"origin\":\"source\"}],\"evidence\":{\"scannedR…[+784]"
+      },
+      "note": "本体接口禁止 caller-identity 头"
+    },
+    {
+      "id": "neg.app.ingress",
+      "method": "POST",
+      "path": "/api/application/proposals/list",
+      "status": 403,
+      "expected": [
+        403
+      ],
+      "result": "pass",
+      "kind": "security",
+      "evidence": {
+        "ms": 124,
+        "body": "{\"message\":\"需要受信应用入口。\",\"code\":\"APPLICATION_INGRESS_REQUIRED\"}"
+      },
+      "note": "缺少 x-metaontoos-application-ingress"
+    },
+    {
+      "id": "perf.sequential",
+      "method": "GET",
+      "path": "mixed x10",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "performance",
+      "evidence": {
+        "p50": 349,
+        "max": 1419,
+        "all": [
+          100,
+          117,
+          142,
+          285,
+          306,
+          349,
+          389,
+          817,
+          925,
+          1419
+        ]
+      },
+      "note": "顺序读取 10 次"
+    },
+    {
+      "id": "perf.concurrent-read",
+      "method": "GET",
+      "path": "16 parallel reads",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "concurrency",
+      "evidence": {
+        "ok": 16,
+        "statuses": [
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200
+        ],
+        "maxMs": 1196
+      },
+      "note": "16 路并发读"
+    },
+    {
+      "id": "perf.concurrent-auth",
+      "method": "GET",
+      "path": "/metaontoos-platform/auth/dev-login x16",
+      "status": 200,
+      "expected": [
+        303
+      ],
+      "result": "pass",
+      "kind": "concurrency",
+      "evidence": {
+        "statuses": [
+          303,
+          303,
+          303,
+          303,
+          303,
+          303,
+          303,
+          303,
+          303,
+          303,
+          303,
+          303,
+          303,
+          303,
+          303,
+          303
+        ]
+      },
+      "note": "#88 并发认证"
+    },
+    {
+      "id": "perf.deep-page",
+      "method": "POST",
+      "path": "/api/ontology/objects/query",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "result": "pass",
+      "kind": "performance",
+      "evidence": {
+        "ms": 493,
+        "rows": 33
+      }
+    },
+    {
+      "id": "cross.partner.rows",
+      "method": "GET",
+      "path": "/api/data/semantic/objects",
+      "status": 400,
+      "expected": [
+        200
+      ],
+      "result": "blocked",
+      "kind": "consistency",
+      "evidence": {
+        "publishedRows": 3,
+        "semanticRows": null,
+        "semanticStatus": 400,
+        "body": "{\"message\":\"本体数据查询参数无效。\"}"
+      },
+      "note": "本体 published partner 行数 vs 语义投影行数"
+    }
+  ],
+  "findings": [
+    {
+      "id": "F2",
+      "severity": "P2",
+      "title": "错误密码连续尝试未触发 429/Retry-After",
+      "repro": "连续 8 次 POST /api/auth/login 错误密码",
+      "rootCause": "本地开发可能关闭登录限流或窗口更长",
+      "evidence": "cases auth.ratelimit",
+      "recommendation": "确认开发环境限流配置，生产必须启用"
+    },
+    {
+      "id": "F9",
+      "severity": "P3",
+      "title": "匿名可读 auth/config（#90 回归观察）",
+      "repro": "GET /metaontoos-platform/auth/config（无 cookie）→ 200",
+      "rootCause": "config 端点未要求会话，仅暴露 mode/bootstrap 标志，不含秘密",
+      "evidence": "cases auth.config.anon",
+      "recommendation": "确认该端点是否需要匿名可读；若不需要则加会话校验"
+    },
+    {
+      "id": "F10",
+      "severity": "P3",
+      "title": "直连本体查询未拒绝 caller-identity 头",
+      "repro": "POST /api/ontology/objects/query 携带 x-metaontoos-account-match: forged（宿主令牌直连）→ 200",
+      "rootCause": "该历史本体路由未纳入 caller-identity 禁止名单；宿主路径会先做账号匹配",
+      "evidence": "cases neg.callers-header",
+      "recommendation": "若该路由保留，补 caller-identity 拒绝；否则在文档标注仅宿主可达"
+    }
+  ]
+}

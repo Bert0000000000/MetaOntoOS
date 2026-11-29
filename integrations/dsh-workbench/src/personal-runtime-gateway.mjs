@@ -19,6 +19,22 @@ import recognitionPolicy from '../../../frontend/packages/workbench/src/contract
 const root=fileURLToPath(new URL('../',import.meta.url));
 const {WebSocket,WebSocketServer}=createRequire(resolve(root,'.local/package.json'))('ws');
 const fail=(status,code='PERSONAL_RUNTIME_UNAVAILABLE')=>Object.assign(new Error('Personal runtime request rejected.'),{status,code});
+// A browser navigation under /workbench without a file extension is a client
+// route (GitHub #92 A09): the SPA owns it, every asset keeps its own 404.
+const workbenchRoute=path=>path!=='/workbench/'&&path.startsWith('/workbench/')&&!path.slice(path.lastIndexOf('/')+1).includes('.');
+const sessionExpiredLocation='/login?reason=session-expired';
+// A status code alone is not an instruction. Every rejection tells the operator
+// what happened and what they can still do; internal codes stay in the response
+// body and never become the user-facing sentence (GitHub #92 D4).
+const personalFailureMessage=(status,code)=>{
+ if(code==='ACCOUNT_CHANGED')return '账号已切换，请重新加载个人工作台。';
+ if(status===401)return '登录状态已过期，请重新登录后继续。';
+ if(status===403)return '当前账号没有执行此操作的权限；如确需该能力，请联系管理员调整授权。';
+ if(status===405)return '这个操作没有在此工作台开放；请在数据中心完成，或联系管理员开启对应能力。';
+ if(status===404)return '此工作台还没有提供该功能，请从左侧导航进入已开放的功能。';
+ if([400,413,415,422].includes(status))return '请求内容不完整或格式不正确，请检查后重试；当前输入仍保留。';
+ return '个人运行环境暂时不可用，稍后重试即可；当前输入仍保留。';
+};
 const json=(res,status,value)=>{if(res.destroyed||res.writableEnded)return;res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'});res.end(JSON.stringify(value));};
 async function body(req,limit){if(Number(req.headers['content-length'])>limit)throw fail(413);const chunks=[];let bytes=0;for await(const chunk of req){bytes+=chunk.length;if(bytes>limit)throw fail(413);chunks.push(chunk);}return Buffer.concat(chunks);}
 const sha=value=>createHash('sha256').update(value).digest();
@@ -122,7 +138,7 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
   const clean=track(binding.cookie,binding.owner,()=>{upstream.destroy();if(!res.writableEnded)res.destroy();});
   const abort=()=>upstream.destroy();req.once('aborted',abort);res.once('close',abort);res.once('finish',clean);res.once('close',clean);
   upstream.setTimeout(timeoutMs,()=>upstream.destroy());
-  upstream.once('error',()=>{pool.invalidate?.(binding.owner);clean();req.off('aborted',abort);if(!res.headersSent)json(res,503,{code:'PERSONAL_RUNTIME_UNAVAILABLE',message:'个人运行环境暂时不可用，请重试。'});else res.destroy();});
+  upstream.once('error',()=>{pool.invalidate?.(binding.owner);clean();req.off('aborted',abort);if(!res.headersSent)json(res,503,{code:'PERSONAL_RUNTIME_UNAVAILABLE',message:'个人运行环境暂时不可用，稍后重试即可；当前输入仍保留。'});else res.destroy();});
   upstream.once('response',async response=>{
    try{
     const outgoing={...response.headers,'cache-control':'no-store','referrer-policy':'no-referrer'};
@@ -137,7 +153,7 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
      const chunks=[];let size=0;for await(const part of response){size+=part.length;if(size>8*1024*1024)throw fail(502);chunks.push(part);}let result=Buffer.concat(chunks).toString('utf8');
      clean();await fresh(binding,{verify:false});
      if(filterSettings)result=JSON.stringify(filterNativeSettings(JSON.parse(result),binding.owner));
-     else{const script='<script>'+accountBootstrapScript(binding.owner.accountId)+'</script>';result=result.includes('<head>')?result.replace('<head>','<head>'+script):script+result;}
+     else{const script='<base href="/"><script>'+accountBootstrapScript(binding.owner.accountId)+'</script>';result=result.includes('<head>')?result.replace('<head>','<head>'+script):script+result;}
      if(!res.destroyed){res.writeHead(response.statusCode??502,outgoing);res.end(result);}
     }else{await fresh(binding,{verify:false});res.writeHead(response.statusCode??502,outgoing);response.pipe(res);}
    }catch(error){response.destroy();if(!res.headersSent)json(res,error.status??502,{code:error.code??'PERSONAL_RUNTIME_UNAVAILABLE',message:'个人运行环境响应无效。'});else res.destroy();}
@@ -170,7 +186,9 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
     await binding(req);return redirect(res,'/workbench');
    }
    if(path.startsWith('/metaontoos-platform/auth/')){
-    const cookie=sessionCookieHeader(req),mutation=req.method==='POST'&&['login','logout','initialize'].includes(path.split('/').at(-1));
+    // A browser navigation to /logout must also suspend this session's channels,
+    // otherwise the page would keep streaming with a cookie it just revoked.
+    const action=path.split('/').at(-1),mutation=['login','logout','initialize'].includes(action)&&(req.method==='POST'||action==='logout'&&req.method==='GET');const cookie=sessionCookieHeader(req);
     if(mutation&&cookie){mutating.add(cookie);drop(cookie);await broker.suspend(cookie);}
     try{return await auth(req,res);}finally{if(mutation&&cookie){mutating.delete(cookie);broker.resume(cookie);}}
    }
@@ -209,13 +227,43 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
     const current=await binding(req,true),runtime=await pool.ensure(current.owner);const bytes=await body(req,4*1024*1024);
     return await proxy(req,res,runtime,current,{bytes,privateAuthorization:'Bearer '+personalInferenceToken(current.owner.capability),timeoutMs:recognitionPolicy.analysisTimeoutMs+15000});
    }
+   if(path==='/metaontoos-platform/dsh-runtime'||path==='/metaontoos-platform/dsh-version'){
+    // The runtime status host is installed by the official dsh host, not by the
+    // business API bridge. Forward it to the owner's runtime instead of treating
+    // it as an unknown platform prefix (#92 UI-03).
+    // The official settings page fetches this endpoint with the session cookie
+    // and no account-match header. The cookie has already been resolved by the
+    // broker; requiring a second browser-supplied identity header here made the
+    // panel fail with ACCOUNT_CHANGED (#92 UI-03).
+    const current=await binding(req,false),runtime=await pool.ensure(current.owner);
+    await fresh(current,{verify:false});
+    return await proxy(req,res,runtime,current,{});
+   }
+   // A path under a platform prefix that nothing above claimed is a missing route, not an identity
+   // problem: answer 404 so a mistyped or retired prefix is not reported as a caller-identity defect.
+   if((path==='/metaontoos-platform'||path.startsWith('/metaontoos-platform/'))&&!['/metaontoos-platform/personal-runtime','/metaontoos-platform/recognition-session'].includes(path))return json(res,404,{code:'NOT_FOUND',message:'平台接口路径不存在。'});
+   if(path==='/website-api'||path.startsWith('/website-api/'))return json(res,404,{code:'NOT_FOUND',message:'接口路径不存在。'});
    if(req.headers.authorization)throw fail(400,'CALLER_IDENTITY_FORBIDDEN');
+   // A browser navigation under /workbench that names a client route is answered
+   // with the workbench shell, so deep links and refreshes no longer end in a bare
+   // container 404. Asset requests (with a file extension) and /api/* keep their
+   // own routing and status.
+   if(['GET','HEAD'].includes(req.method)&&workbenchRoute(path)&&acceptsHtml(req.headers.accept)){
+    try{await binding(req,false);}catch(error){if(error.status===401)return redirect(res,sessionExpiredLocation);throw error;}
+    return redirect(res,'/workbench'+url.search);
+   }
    let current;
    try{current=await binding(req,path.startsWith('/api/'));}
-   catch(error){if(error.status===401&&['/workbench','/workbench/'].includes(path)&&['GET','HEAD'].includes(req.method)&&acceptsHtml(req.headers.accept))return redirect(res,'/login');throw error;}
+   catch(error){if(error.status===401&&['/workbench','/workbench/'].includes(path)&&['GET','HEAD'].includes(req.method)&&acceptsHtml(req.headers.accept))return redirect(res,sessionExpiredLocation);throw error;}
    if(path==='/workbench/'&&['GET','HEAD'].includes(req.method))return redirect(res,'/workbench'+url.search);
    if(path==='/metaontoos-platform/personal-runtime'){await pool.ensure(current.owner);await fresh(current,{verify:false});return json(res,200,{status:'ready',accountId:current.owner.accountId});}
    let bytes,filterSettings=false,listBundles=false,listPlugins=false;
+   if(path==='/api/experimental-inspector/bootstrap'&&['GET','HEAD'].includes(req.method)){
+    // The official inspector's client half probes a plain GET here on every page
+    // load. The personal profile disables that plugin, so the probe is answered
+    // explicitly instead of a 405 that reads like a broken deployment (#92 D2).
+    return json(res,404,{code:'EXPERIMENTAL_ROUTE_UNAVAILABLE',message:'调试检查器未在此工作台启用，忽略此请求即可。'});
+   }
    if(path.startsWith('/api/')){
     if(path==='/api/session/uploadFileBinary'){
      if(req.method!=='POST'||String(req.headers['content-type']).split(';')[0]!=='application/octet-stream')throw fail(415);
@@ -271,7 +319,8 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
     res.end('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="5"><title>个人工作台正在恢复</title><style>body{margin:0;display:grid;min-height:100vh;place-items:center;background:#0b0f14;color:#e6edf5;font:16px/1.6 system-ui,sans-serif}main{max-width:36rem;padding:2rem;text-align:center}h1{font-size:1.35rem}p{color:#9fb0c3}button{padding:.65rem 1.1rem;border:0;border-radius:.5rem;background:#e6edf5;color:#0b0f14;font:inherit;cursor:pointer}</style><main><h1>个人工作台正在恢复</h1><p>运行环境还没有准备好。页面将在 5 秒后自动重试；也可以点击按钮立即刷新。</p><button onclick="location.reload()">立即刷新</button></main></html>');
     return;
    }
-   json(res,[400,401,403,404,405,409,413,415,422,502].includes(error.status)?error.status:503,{code:error.code??'PERSONAL_RUNTIME_UNAVAILABLE',message:error.code==='ACCOUNT_CHANGED'?'账号已切换，请重新加载个人工作台。':error.status===401?'请登录后访问个人工作台。':'当前个人工作台请求无法完成，请重试。'});
+   const statusFor=[400,401,403,404,405,409,413,415,422,502].includes(error.status)?error.status:503;
+   json(res,statusFor,{code:error.code??'PERSONAL_RUNTIME_UNAVAILABLE',message:error.code==='ACCOUNT_CHANGED'?'账号已切换，请重新加载个人工作台。':statusFor===401?'登录状态已过期，请重新登录后继续。':personalFailureMessage(statusFor,error.code)});
   }
  }
  async function upgrade(req,socket,head){

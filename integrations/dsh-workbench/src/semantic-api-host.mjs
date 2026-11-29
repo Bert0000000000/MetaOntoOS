@@ -1,10 +1,14 @@
 import {readOntologyApiConfig,sessionCookieHeader} from './ontology-api-host.mjs';
 import {readRequestBody,closeIncompleteRequest} from './recognition-body.mjs';
 const semantic='/metaontoos-platform/semantic-data-api',kernel='/metaontoos-platform/ontology-kernel-api';
-// The backend kernel route and the frontend command preparation both accept a 256 KiB envelope.
-// Keeping a smaller proxy limit here would make real sections-preserving models unsaveable through
-// the product path (observed: ~235 KB save rejected with 413 before the backend saw it).
+// The backend kernel route and the frontend command preparation both accept a 256 KiB envelope,
+// except for a whole-model `saveModel` management write, which owns a larger envelope on both
+// sides (this workspace's 41-object/40-binding model is 294,360 B). Keeping a smaller proxy limit
+// here would make real sections-preserving models unsaveable through the product path (observed:
+// ~235 KB save rejected with 413 before the backend saw it).
 const maxCommandBytes=256*1024;
+const modelSaveBytes=4*1024*1024,commandTooLarge='请求超过 256 KiB。',modelTooLarge='请求超过 4 MiB。';
+const commandLimit=value=>value?.kind==='saveModel'?modelSaveBytes:maxCommandBytes;
 const identityHeader=/^(?:x-(?:metaontoos-)?(?:account|identity|user|workspace|operator|principal|tenant|role)(?:-|$)|x-forwarded-|forwarded$)/i;
 const identities=new Set(['workspace','workspaceid','account','accountid','user','userid','operator','operatorid','principal','principalid','tenant','tenantid','role','roles','identity','capabilities']);
 const object=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -155,9 +159,16 @@ function activeModelRecord(value,workspaceId,selected){
   &&selected.modelId===definition.modelId&&selected.version===definition.version&&selected.revision===value.revision&&selected.digest===value.digest;
 }
 /** Fixed account-only transport. Backend injects workspace and derives every permission. */
+/**
+ * Contract `docs/api/2026-10-30-semantic-service-contract.md` promises `X-MetaOntoOS-Api-Version: 1`
+ * on every semantic/kernel response, including refusals. The host used to drop the backend marker,
+ * so keep the upstream value when it is present and fall back to the contract version otherwise.
+ */
+const apiVersion=response=>{const value=response?.headers?.get?.('x-metaontoos-api-version');return typeof value==='string'&&/^[0-9]{1,4}$/.test(value)?value:'1';};
+const jsonHeaders=version=>({'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-MetaOntoOS-Api-Version':version});
 export function createSemanticApiHandler({config,authorize,origin,timeoutMs=15000}){
  return async(req,res)=>{
-  const finish=(status,message)=>{closeIncompleteRequest(req,res);if(res.destroyed||res.writableEnded||res.headersSent)return;res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify({message}));};
+  const finish=(status,message)=>{closeIncompleteRequest(req,res);if(res.destroyed||res.writableEnded||res.headersSent)return;res.writeHead(status,jsonHeaders('1'));res.end(JSON.stringify({message}));};
   const rejected=authorize(req);if(rejected!==undefined)return finish(rejected,'需要当前工作台授权。');
   if(!config||config.authMode!=='account')return finish(503,'本体数据入口需要平台账号服务。');
   const callerOrigin=typeof origin==='function'?origin():origin;
@@ -177,7 +188,7 @@ export function createSemanticApiHandler({config,authorize,origin,timeoutMs=1500
    if(knownHttpStatus!==undefined)return finish(knownHttpStatus,message);
    if(!dispatched||operationId===undefined)return finish(status,message);
    if(res.destroyed||res.writableEnded||res.headersSent)return;
-   res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+   res.writeHead(200,jsonHeaders('1'));
    res.end(JSON.stringify({state:'unknown',operationId,reconciliationRequired:true}));
   };
   /**
@@ -230,9 +241,15 @@ export function createSemanticApiHandler({config,authorize,origin,timeoutMs=1500
   try{
    let body;if(['command','model-check','mapping-check','mapping-action'].includes(target.kind)){
     if(String(req.headers['content-type']??'').split(';',1)[0].trim().toLowerCase()!=='application/json')return finish(415,'请使用 JSON 业务请求。');
-    if(Number(req.headers['content-length'])>maxCommandBytes)return finish(413,'请求超过 256 KiB。');
-    try{body=await readRequestBody(req,maxCommandBytes,signal);}catch(e){return finish(signal.aborted?503:e.status??400,'请求读取失败。');}
-    let value;try{value=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(body));}catch{return finish(400,'本体维护请求无效。');}
+    // Only `/commands` may carry the wider envelope; `model-check`/`mapping-*` keep 256 KiB.
+    const readLimit=target.kind==='command'?modelSaveBytes:maxCommandBytes,tooLarge=readLimit===modelSaveBytes?modelTooLarge:commandTooLarge;
+    const declared=Number(req.headers['content-length']);
+    if(Number.isFinite(declared)&&declared>readLimit)return finish(413,tooLarge);
+    try{body=await readRequestBody(req,readLimit,signal);}catch(e){return finish(signal.aborted?503:e.status??400,e.status===413?tooLarge:'请求读取失败。');}
+    let value;try{value=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(body));}catch{const large=body.length>maxCommandBytes;return finish(large?413:400,large?commandTooLarge:'本体维护请求无效。');}
+    // The kind is only knowable after parsing: saveModel alone may exceed the legacy envelope, so
+    // every other command over 256 KiB is rejected here, before anything is forwarded upstream.
+    if(body.length>commandLimit(value))return finish(413,commandTooLarge);
     if(target.kind==='command'){if(!validCommand(value))return finish(400,'本体维护请求字段无效。');command=value;operationId=value.operationId;}
     else if(target.kind==='model-check'){if(!exact(value,['expectedRevision'])||!count(value.expectedRevision))return finish(400,'模型校验字段无效。');}
     else if(target.kind==='mapping-check'){if(!validMappingCheck(value))return finish(400,'对象映射预检字段无效。');}
@@ -245,7 +262,7 @@ export function createSemanticApiHandler({config,authorize,origin,timeoutMs=1500
     // Recheck admission after the read, exactly like the generic read path below.
     const finalRejected=authorize(req);if(finalRejected!==undefined)return finish(finalRejected,'当前工作台授权已失效。');
     if(res.destroyed||res.writableEnded)return;
-    res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+    res.writeHead(200,jsonHeaders('1'));
     res.end(JSON.stringify(value));return;
    }
    dispatched=target.kind==='command'||target.kind==='mapping-action';
@@ -258,7 +275,7 @@ export function createSemanticApiHandler({config,authorize,origin,timeoutMs=1500
    if(dispatched&&response.ok&&!(target.kind==='mapping-action'?validMappingResult(value,target.runId):validCommandResult(value,command)))return unavailable(502,'本体维护回执与请求不一致。');
    // Never replace a known command receipt after dispatch; backend holds its authorization lease.
    if(!dispatched){const finalRejected=authorize(req);if(finalRejected!==undefined)return finish(finalRejected,'当前工作台授权已失效。');}
-   if(res.destroyed||res.writableEnded)return;res.writeHead(response.status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(payload);
+   if(res.destroyed||res.writableEnded)return;res.writeHead(response.status,jsonHeaders(apiVersion(response)));res.end(payload);
   }catch{if(!res.destroyed)unavailable(503,'本体数据服务暂不可用，请重试。');}finally{req.off('aborted',disconnected);res.off('close',disconnected);}
  };
 }

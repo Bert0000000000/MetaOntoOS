@@ -117,7 +117,7 @@ test('bounded model reads reject body/header overflow, invalid content types, de
  let calls=0;const service=createHttpOntologyKernelService({fetch:async()=>{calls++;return json(null);}}),abort=new AbortController();abort.abort();await assert.rejects(service.model('产品','1',undefined,abort.signal));
  for(const identifier of ['a\u0085b','\ud800','%2F','a/b','😀'.repeat(65)])await assert.rejects(service.model(identifier,'1'));
  const allowed=command();allowed.operationId='save-allowed';allowed.payload.objectTypes=Array.from({length:4000},(_,i)=>({id:'type-'+i,properties:[]}));await service.command(allowed);assert.equal(calls,1);
- const oversized=command();oversized.operationId='save-oversized';oversized.payload.objectTypes=Array.from({length:9000},(_,i)=>({id:'type-'+i,properties:[]}));await assert.rejects(service.command(oversized),/256 KiB/);assert.equal(calls,1);
+ const oversized=command();oversized.operationId='save-oversized';oversized.payload.objectTypes=Array.from({length:9000},(_,i)=>({id:'type-'+i,name:'x'.repeat(600),properties:[]}));await assert.rejects(service.command(oversized),/4 MiB/);assert.equal(calls,1);
 });
 
 test('active model client uses the workspace-bound published record and treats a missing pointer as no active model', async () => {
@@ -128,4 +128,10 @@ test('active model client uses the workspace-bound published record and treats a
  assert.equal(await missing.activeModel(),null);
  const malformed=createHttpOntologyKernelService({fetch:async()=>json({...record,status:'draft'})});
  await assert.rejects(malformed.activeModel(),e=>e.code==='INVALID_MODEL_RESPONSE');
+});
+test('an absent operation is a 404 that reads as null while a 200 null body still reads as null',async()=>{
+ const absent=createHttpOntologyKernelService({fetch:async()=>new Response(JSON.stringify({message:'操作记录不存在。',code:'NOT_FOUND'}),{status:404})});
+ assert.equal(await absent.operation('save-1'),null);
+ assert.equal(await createHttpOntologyKernelService({fetch:async()=>json(null)}).operation('save-1'),null);
+ await assert.rejects(createHttpOntologyKernelService({fetch:async()=>new Response(JSON.stringify({message:'暂不可用',code:'SEMANTIC_UNAVAILABLE'}),{status:503})}).operation('save-1'),e=>e.status===503&&e.code==='SEMANTIC_UNAVAILABLE');
 });

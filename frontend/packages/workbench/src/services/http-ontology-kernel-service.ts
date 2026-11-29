@@ -44,7 +44,8 @@ export function createHttpOntologyKernelService(options:{fetch?:typeof globalThi
    if(!shape(value,['model','revision','status','valid','issues'])||!modelRef(value.model)||value.model.modelId!==modelId||value.model.version!==version||value.revision!==expectedRevision||!status(value.status)||typeof value.valid!=='boolean'||!Array.isArray(value.issues)||!value.issues.every(i=>shape(i,['code'])&&tag(i.code))||value.valid!==(value.issues.length===0))throw invalid();return value as ModelCheck;},
   async command(input,signal){const frozen=prepareModelCommand(input),previous=commands.get(frozen.operationId);if(previous&&JSON.stringify(previous)!==JSON.stringify(frozen))throw Error('同一操作标识不能更换命令内容，请核对原操作。');commands.set(frozen.operationId,frozen);
    try{const value=await request('/commands',signal,frozen);return commandResult(value,frozen.operationId,frozen)?value:unknown(frozen.operationId);}catch{return unknown(frozen.operationId);}},
-  async operation(operationId,signal){if(!identifier(operationId))throw Error('操作标识无效。');const value=await request('/operations/'+encodeURIComponent(operationId),signal);if(value===null)return null;
+  async operation(operationId,signal){if(!identifier(operationId))throw Error('操作标识无效。');let value:unknown;try{value=await request('/operations/'+encodeURIComponent(operationId),signal);}catch(error){// An absent operation is a 404 on the wire (A-F-10); the contract keeps `null` for "not present".
+   if((error as {status?:unknown}).status===404)return null;throw error;}if(value===null)return null;
    if(!shape(value,['operationId','principalId','digest','result'])||value.operationId!==operationId||!identifier(value.principalId)||!digest(value.digest)||!commandResult(value.result,operationId,commands.get(operationId))||value.result.state!=='committed')throw invalid();return value as ModelOperation;},
  };
 }

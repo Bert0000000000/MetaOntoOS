@@ -27,7 +27,15 @@ export function personalPatch(publicOrigin){
  const authority=new URL(publicOrigin).host;
  // Each container is a verified account's private configuration environment.
  // Official Agent, plugin and Creator services keep their original behavior.
- const disabled=['credentials','llm-deepseek-account','deepseek-account','ui-settings-account','account-controller','client-hmr','open-in-app','ui-open-in-app'];
+ // ui-settings-account owns the only native account stream (service `accountUi`),
+ // because this product binds accounts through the MetaOntoOS backend instead of
+ // the official DeepSeek account. Every official consumer of that service must be
+ // disabled as well, otherwise Cordis keeps the entry pending forever and the web
+ // shell reports "waiting for service: accountUi".
+ // experimental-inspector is a development overlay: its client half calls
+ // GET /api/experimental-inspector/bootstrap on every page load, which the
+ // account gateway has no route for, so each load produced a spurious 4xx.
+ const disabled=['credentials','llm-deepseek-account','deepseek-account','ui-settings-account','account-controller','ui-account-notifications','experimental-inspector','client-hmr','open-in-app','ui-open-in-app'];
  // A selected native Team profile keeps its manager and panel, while the
  // platform feature policy owns Team tools per Agent. Disable only the bundle's
  // global tool row to avoid duplicate team:policy registration.

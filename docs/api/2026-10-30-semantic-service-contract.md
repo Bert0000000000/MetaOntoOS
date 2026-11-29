@@ -161,7 +161,7 @@ x-metaontoos-account / x-identity / x-workspace / … → 422 CALLER_IDENTITY_FO
 
 - `pageSize` ≤ 50；`page` ≥ 1
 - 检索词 ≤ 100 字符
-- 单次命令 JSON ≤ 256 KB。本工作区的投影模型约 221 KB，因此 64 KB 会拒绝保存自己的模型
+- `saveModel` 整模型命令 JSON ≤ 4 MiB；其他命令（`putObject`、`promptObject` 等）≤ 256 KiB。本工作区的投影模型约 221 KB，因此 64 KiB 会拒绝保存自己的模型
 - 命令响应体上限 2 MiB，超限返回 `413 SEMANTIC_RESPONSE_TOO_LARGE`，不截断
 - 每个调用方每分钟 120 次请求（按会话 Cookie 计数；无会话时按宿主令牌）。超限返回 `429 RATE_LIMITED`，并带 `Retry-After` 秒数
 

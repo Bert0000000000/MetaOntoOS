@@ -2,6 +2,9 @@ import type {KnowledgeDocument,KnowledgeDocumentPage,KnowledgeHit,KnowledgeServi
 
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const text=(v:unknown,max=2000):v is string=>typeof v==='string'&&v.length<=max&&!/[\u0000-\u001f\u007f]/.test(v);
+// Retrieved chunk text is display text: line breaks and tabs are legitimate, while
+// the remaining C0 controls are not. Titles still use the stricter single-line check.
+const bodyText=(v:unknown,max=1_000_000):v is string=>typeof v==='string'&&v.length<=max&&!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(v);
 const id=(v:unknown):v is string=>text(v,300)&&v.length>0&&v.trim()===v;
 const count=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
 const digest=(v:unknown):v is string=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
@@ -14,7 +17,7 @@ function document(v:unknown):KnowledgeDocument|null{
  return v as unknown as KnowledgeDocument;
 }
 function hit(v:unknown):KnowledgeHit|null{
- if(!record(v)||!id(v.documentId)||!id(v.chunkId)||typeof v.title!=='string'||v.title.length>300||v.text!==null&&!text(v.text,1_000_000)||typeof v.hidden!=='boolean')return null;
+ if(!record(v)||!id(v.documentId)||!id(v.chunkId)||typeof v.title!=='string'||v.title.length>300||v.text!==null&&!bodyText(v.text,1_000_000)||typeof v.hidden!=='boolean')return null;
  return v as unknown as KnowledgeHit;
 }
 function similarHit(v:unknown):KnowledgeSimilarHit|null{

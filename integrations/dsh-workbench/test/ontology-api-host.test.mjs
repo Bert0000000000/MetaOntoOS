@@ -41,13 +41,33 @@ test('registration context reads cross the authorized host with only the control
   assert.equal(seen.length,1);
 });
 
+test('the documented draft status filter is forwarded while unknown read filters stay rejected',async t=>{
+  const seen=[];const upstream=await instance((req,res)=>{seen.push({path:req.url,method:req.method});res.writeHead(200,{'Content-Type':'application/json'});res.end('[]');});t.after(()=>upstream.server.close());
+  let origin;const proxy=await instance(createOntologyApiHandler({config:{origin:upstream.url,token:'private-server-token'},authorize:()=>undefined,origin:()=>origin}));origin=proxy.url;t.after(()=>proxy.server.close());
+  // A-F-03: the backend documents and answers GET /api/ontology/drafts?status=draft; the host refused
+  // every query string with 400, so the same read succeeded straight but failed through the host.
+  const filtered=await fetch(origin+prefix+'/drafts?status=draft');
+  assert.equal(filtered.status,200);
+  assert.deepEqual(seen,[{path:'/api/ontology/drafts?status=draft',method:'GET'}]);
+  for(const path of ['/drafts?workspace=another','/drafts?status=','/drafts?status=draft&status=archived','/modeling/registration-context?modelId=other']){
+    assert.equal((await fetch(origin+prefix+path)).status,400,path);
+  }
+  assert.equal(seen.length,1,'a rejected filter must never reach the backend');
+});
 test('the retired ordinary model read, publish and mirror routes are 404; only the explicit archive read is proxied',async t=>{
  const seen=[];const upstream=await instance(async(req,res)=>{let body='';for await(const part of req)body+=part;seen.push({path:req.url,method:req.method,body});res.writeHead(200,{'Content-Type':'application/json'});res.end('{"schemaVersion":1,"revision":4,"updatedAt":"2026-11-10T00:00:00Z","source":"database","model":{}}');});t.after(()=>upstream.server.close());
  let origin;const proxy=await instance(createOntologyApiHandler({config:{origin:upstream.url,token:'private-server-token'},authorize:()=>undefined,origin:()=>origin}));origin=proxy.url;t.after(()=>proxy.server.close());
- for(const [method,path,body] of [['GET','/mirror'],['GET','/model'],['POST','/model/publish','{"revision":3}'],['PUT','/model','{"revision":3}'],['POST','/import','{"revision":0}']]){
+ for(const [method,path,body] of [['GET','/mirror'],['POST','/model/publish','{"revision":3}'],['PUT','/model','{"revision":3}'],['POST','/import','{"revision":0}']]){
   const options=method==='GET'?{}:{method,headers:{Origin:origin,'Content-Type':'application/json'},body};
   assert.equal((await fetch(origin+prefix+path,options)).status,404,`${method} ${path} must not be proxied`);
  }
+ // A-F-03: the retired ordinary model read is not merely absent; the host must answer with the same
+ // 410 LEGACY_MODEL_READ_RETIRED contract the backend publishes instead of a misleading 404.
+ const retired=await fetch(origin+prefix+'/model',{headers:{Origin:origin}});
+ assert.equal(retired.status,410);
+ const retiredBody=await retired.json();
+ assert.equal(retiredBody.code,'LEGACY_MODEL_READ_RETIRED');
+ assert.match(retiredBody.message,/已退役/);
  assert.equal(seen.length,0,'retired routes must never reach the backend');
  assert.equal((await fetch(origin+prefix+'/archive/model')).status,200);
  assert.deepEqual(seen,[{path:'/api/ontology/archive/model',method:'GET',body:''}]);

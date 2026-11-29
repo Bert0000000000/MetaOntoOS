@@ -1,0 +1,53 @@
+{
+  "generatedAt": "2026-11-30T04:42:30+08:00",
+  "agent": "verify4-ui",
+  "round": "round4-retest2",
+  "instance": "http://127.0.0.1:3103",
+  "change": "F04: /workbench/<client-route> 经会话校验后 303 → /workbench；3103 已重启",
+  "summary": {"items": 2, "pass": 2, "fail": 0, "blocked": 0, "pageerrors": 0},
+  "items": [
+    {
+      "id": "F04-ontology",
+      "path": "/workbench/ontology/model",
+      "status": "pass",
+      "finalUrl": "http://127.0.0.1:3103/workbench",
+      "navigation": [
+        {"url": "/workbench/ontology/model", "status": 303, "location": "/workbench"},
+        {"url": "/workbench", "status": 200}
+      ],
+      "shell": false,
+      "sidebarVisible": true,
+      "visible": [
+        "平台首页 | 本体中心 | 数据中心 | AI 中心 | 应用中心 | 共享配置",
+        "历史会话列表（发布态设备清单及来源说明 / 查询平台设备台账清单 / 入库单明细查询…）",
+        "输入区：描述你想要构建的内容, / 调用指令, @ 文件或对话",
+        "不再出现“选择工作区 / 选择一个工作区开始”聊天壳"
+      ],
+      "evidence": ["screens-ui-retest2/R2-f04-model.png"]
+    },
+    {
+      "id": "F04-catalog",
+      "path": "/workbench/data/catalog",
+      "status": "pass",
+      "finalUrl": "http://127.0.0.1:3103/workbench",
+      "navigation": [
+        {"url": "/workbench/data/catalog", "status": 303, "location": "/workbench"},
+        {"url": "/workbench", "status": 200}
+      ],
+      "shell": false,
+      "sidebarVisible": true,
+      "visible": [
+        "工作台首页完整渲染，侧栏五大中心可见",
+        "历史会话列表与输入区正常",
+        "不再显示“选择一个工作区开始”"
+      ],
+      "evidence": ["screens-ui-retest2/R2-f04-catalog.png"]
+    }
+  ],
+  "notes": [
+    "浏览器实际导航：303（Location: /workbench）→ 200；最终 URL /workbench。",
+    "未点击深链内元素，因为 303 已直接落到工作台，页面无“选择工作区”壳可点。",
+    "无 pageerror；console 无新增致命错误。",
+    "直接使用 page.request 无 Cookie 请求两次得到 404，属未鉴权请求路径，不代表浏览器行为；以浏览器导航链为准。"
+  ]
+}

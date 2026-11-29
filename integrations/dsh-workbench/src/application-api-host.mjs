@@ -16,8 +16,11 @@ export const applicationRouteTemplates=[/^\/proposals\/:id\/compensate$/,/^\/app
 export function createApplicationApiHandler({config,authorize,origin}){
  return async(req,res)=>{
   const finish=(status,value)=>{closeIncompleteRequest(req,res);if(res.destroyed||res.writableEnded||res.headersSent)return;res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(value));};
-  const deny=(status,code)=>finish(status,{code,message:'应用请求未完成，请核对当前提案与授权。'});
-  const admitted=()=>{const rejected=authorize(req);if(rejected!==undefined)throw Object.assign(Error(),{status:rejected});};
+  // Each refusal names its actual cause: the proposal/authorization wording used to be attached to
+  // path-shape mistakes (e.g. a query string), which misdirected callers to look for a proposal.
+  const messages={APPLICATION_UNAVAILABLE:'应用服务尚未配置或暂不可用。',CALLER_IDENTITY_FORBIDDEN:'应用接口不接受调用方身份标记。',UNTRUSTED_ORIGIN:'仅允许当前工作台的同源应用请求。',UNAUTHORIZED:'请重新登录工作台。',FORBIDDEN:'当前工作台授权不足。',INVALID_PATH:'应用接口路径无效；应用接口不接受查询参数。',NOT_FOUND:'应用接口不存在。',METHOD_NOT_ALLOWED:'该应用接口不支持此请求方法。',JSON_REQUIRED:'应用请求必须使用 JSON。',INVALID_APPLICATION_REQUEST:'应用请求格式无效。',APPLICATION_RESPONSE_LIMIT:'应用服务响应超过上限。',APPLICATION_RESPONSE_INVALID:'应用服务响应无效。',APPLICATION_REQUEST_UNAVAILABLE:'应用服务暂不可用，请重试。'};
+  const deny=(status,code)=>finish(status,{code,message:messages[code]??'应用请求未完成，请稍后重试。'});
+  const admitted=()=>{const rejected=authorize(req);if(rejected!==undefined)throw Object.assign(Error(),{status:rejected,code:rejected===401?'UNAUTHORIZED':'FORBIDDEN'});};
   const abort=new AbortController(),signal=AbortSignal.any([abort.signal,AbortSignal.timeout(20000)]),disconnected=()=>{if(!res.writableEnded)abort.abort();};
   req.once('aborted',disconnected);res.once('close',disconnected);
   try{
@@ -39,7 +42,7 @@ export function createApplicationApiHandler({config,authorize,origin}){
    const chunks=[];let bytes=0;for await(const chunk of response.body??[]){bytes+=chunk.length;if(bytes>APPLICATION_LIMITS.responseBytes)return deny(502,'APPLICATION_RESPONSE_LIMIT');chunks.push(chunk);}
    admitted();if(!response.headers.get('content-type')?.includes('application/json'))return deny(502,'APPLICATION_RESPONSE_INVALID');
    finish(response.status,JSON.parse(Buffer.concat(chunks).toString('utf8')));
-  }catch(error){deny(error.status??503,'APPLICATION_REQUEST_UNAVAILABLE');}
+  }catch(error){deny(error.status??503,typeof error.code==='string'?error.code:'APPLICATION_REQUEST_UNAVAILABLE');}
   finally{req.off('aborted',disconnected);res.off('close',disconnected);}
  };
 }

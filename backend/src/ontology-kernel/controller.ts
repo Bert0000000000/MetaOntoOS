@@ -7,6 +7,15 @@ import type {SemanticQuery,SemanticPathQuery} from '../../../frontend/packages/w
 interface Request {url:string;headers:Record<string,string|undefined>;identity?:VerifiedIdentity}
 export const semanticIdentityHeader=(name:string)=>/^x-(?:metaontoos-)?(?:account|identity|workspace|user|operator|principal|tenant|role)(?:-|$)/i.test(name);
 const invalid=():never=>{throw new DomainError('语义服务请求格式无效。',422,'INVALID_REQUEST');};
+// A whole-model `saveModel` is a bounded management write (this workspace's 41-object model is
+// 294,360 B), so it owns a larger envelope than the 256 KiB command budget. Every other kernel
+// command, and every other route, keeps the legacy bound: the route-level limit in app.ts only
+// widens the /commands path and the kind decides the real ceiling here.
+export const COMMAND_BODY_LIMIT=256*1024;
+export const MODEL_SAVE_BODY_LIMIT=4*1024*1024;
+export function commandBodyLimit(kind:unknown):number{return kind==='saveModel'?MODEL_SAVE_BODY_LIMIT:COMMAND_BODY_LIMIT;}
+export function commandBodyBytes(input:unknown):number{return Buffer.byteLength(JSON.stringify(input??null),'utf8');}
+const oversized=():never=>{throw new DomainError('语义命令超出允许大小。',413,'REQUEST_TOO_LARGE');};
 export function publicSemanticId(value:unknown):string {
  // Public width is UTF-16 code units, matching DOM maxlength and the legacy kernel.
  if(typeof value!=='string'||!value||value.length>128||value.trim()!==value||value==='.'||value==='..'||/[\p{Cc}\p{Cs}%/\\]/u.test(value))invalid();return value as string;
@@ -19,11 +28,17 @@ export function semanticRequest(request:Pick<Request,'url'|'headers'>,kind:'none
  for(const [key,value] of url.searchParams){if(!allowed.includes(key)||Object.hasOwn(values,key))invalid();values[key]=value;}
  if(kind==='none')return;
  if(kind==='detail')return values.revision===undefined?{}:{revision:integer(values.revision)};
- if(kind==='paths')return {
+ if(kind==='paths'){
+  // Contract: modelId, version, from and to are required. Name what is missing instead of letting
+  // the first absent id fall through to the generic envelope error.
+  const missing=['modelId','version','from','to'].filter(key=>values[key]===undefined);
+  if(missing.length)throw new DomainError(`路径查询缺少必填参数：${missing.join('、')}。`,422,'INVALID_PATH_QUERY');
+  return {
   modelId:publicSemanticId(values.modelId),version:publicSemanticId(values.version),from:publicSemanticId(values.from),to:publicSemanticId(values.to),
   ...(values.maxDepth===undefined?{}:{maxDepth:integer(values.maxDepth)}),...(values.limit===undefined?{}:{limit:integer(values.limit)}),
   ...(values.dataRevision===undefined?{}:{dataRevision:values.dataRevision}),
  };
+ }
  const page=integer(values.page,1,1000000)!,pageSize=integer(values.pageSize,20,50)!;if(page<1||pageSize<1)invalid();
  if(values.dataRevision!==undefined&&!/^(0|[1-9][0-9]{0,19})$/.test(values.dataRevision))invalid();
  if(values.search!==undefined&&(values.search.length<1||values.search.length>100||/[\p{Cc}]/u.test(values.search)))invalid();
@@ -32,7 +47,10 @@ export function semanticRequest(request:Pick<Request,'url'|'headers'>,kind:'none
 }
 export function semanticCommand(input:unknown):Omit<Command,'workspaceId'> {
  if(!input||typeof input!=='object'||Array.isArray(input))invalid();const value=input as Record<string,unknown>;
- if(Object.keys(value).length!==4||Object.keys(value).some(key=>!['operationId','expectedRevision','kind','payload'].includes(key))||typeof value.kind!=='string'||!['saveModel','publishModel','activateModel','adoptRecognitionCandidates','putObject','putRelation','publishObjectRelease'].includes(value.kind)||!Number.isSafeInteger(value.expectedRevision)||Number(value.expectedRevision)<0||Buffer.byteLength(JSON.stringify(value),'utf8')>256*1024)invalid();publicSemanticId(value.operationId);
+ // Envelope size is checked before the structural walk so an oversized saveModel names the real
+ // reason (413) instead of the generic 422.
+ if(commandBodyBytes(value)>commandBodyLimit(value.kind))oversized();
+ if(Object.keys(value).length!==4||Object.keys(value).some(key=>!['operationId','expectedRevision','kind','payload'].includes(key))||typeof value.kind!=='string'||!['saveModel','publishModel','activateModel','adoptRecognitionCandidates','putObject','putRelation','publishObjectRelease'].includes(value.kind)||!Number.isSafeInteger(value.expectedRevision)||Number(value.expectedRevision)<0)invalid();publicSemanticId(value.operationId);
  const visit=(node:unknown,path:string[]=[])=>{if(!node||typeof node!=='object')return;for(const [key,item] of Object.entries(node)){
   if(key==='snapshot'&&path.includes('release'))continue;
   // Execution bindings and identity runtimes carry a numeric schema version, not a public id.
@@ -55,7 +73,7 @@ function modelCheckRevision(input:unknown):number {
  if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).length!==1||!Object.hasOwn(input,'expectedRevision')||Buffer.byteLength(JSON.stringify(input),'utf8')>65536)invalid();
  const value=(input as {expectedRevision:unknown}).expectedRevision;if(!Number.isSafeInteger(value)||Number(value)<0)invalid();return value as number;
 }
-async function response<T>(run:()=>Promise<T>):Promise<T>{try{return await run();}catch(error){if(error instanceof KernelError){const status=error.code==='FORBIDDEN'?403:['SEMANTIC_REVISION_CHANGED','REVISION_CONFLICT','AUTHORIZATION_CHANGED'].includes(error.code)?409:error.code==='MODEL_NOT_FOUND'?404:error.code==='SEMANTIC_RESPONSE_TOO_LARGE'?413:503;throw new DomainError(status===403?'当前身份没有此操作的权限。':status===413?'响应超出上限，请缩小读取范围。':'语义服务暂不可用。',status,error.code);}throw error;}}
+async function response<T>(run:()=>Promise<T>):Promise<T>{try{return await run();}catch(error){if(error instanceof KernelError){const status=error.code==='FORBIDDEN'?403:['SEMANTIC_REVISION_CHANGED','REVISION_CONFLICT','AUTHORIZATION_CHANGED'].includes(error.code)?409:error.code==='MODEL_NOT_FOUND'?404:error.code==='SEMANTIC_RESPONSE_TOO_LARGE'?413:503;const message=status===403?'当前身份没有此操作的权限。':status===409?error.code==='AUTHORIZATION_CHANGED'?'访问授权已变化，请重新加载。':'模型修订已变化，请重新读取。':status===413?'响应超出上限，请缩小读取范围。':status===404?'模型版本不存在。':'语义服务暂不可用。';throw new DomainError(message,status,error.code);}throw error;}}
 export function semanticControllers(service:PlatformKernelService){
  const id=(value:string)=>publicSemanticId(value);
  const revision=(request:Request)=>(semanticRequest(request,'detail') as {revision?:number}).revision;
@@ -66,8 +84,8 @@ export function semanticControllers(service:PlatformKernelService){
   @Get('objects') objects(@Req() request:Request){const query=semanticRequest(request,'page') as SemanticQuery;return response(()=>service.page(request.identity,'objects',query));}
   @Get('relations') relations(@Req() request:Request){const query=semanticRequest(request,'page') as SemanticQuery;return response(()=>service.page(request.identity,'relations',query));}
   @Get('paths') paths(@Req() request:Request){const query=semanticRequest(request,'paths') as SemanticPathQuery;return response(()=>service.paths(request.identity,query));}
-  @Get('objects/:id') object(@Req() request:Request,@Param('id') value:string){const r=revision(request);return response(()=>service.object(request.identity,id(value),r));}
-  @Get('relations/:id') relation(@Req() request:Request,@Param('id') value:string){const r=revision(request);return response(()=>service.relation(request.identity,id(value),r));}
+  @Get('objects/:id') async object(@Req() request:Request,@Param('id') value:string){const r=revision(request);const object=await response(()=>service.object(request.identity,id(value),r));if(object===null)throw new DomainError('对象不存在。',404,'NOT_FOUND');return object;}
+  @Get('relations/:id') async relation(@Req() request:Request,@Param('id') value:string){const r=revision(request);const relation=await response(()=>service.relation(request.identity,id(value),r));if(relation===null)throw new DomainError('关系不存在。',404,'NOT_FOUND');return relation;}
  }
  @Controller('api/ontology/kernel')
  class OntologyKernelController {
@@ -76,7 +94,7 @@ export function semanticControllers(service:PlatformKernelService){
   @Post('models/:modelId/versions/:version/check') @HttpCode(200) checkModel(@Req() request:Request,@Param('modelId') modelId:string,@Param('version') version:string,@Body() input:unknown){semanticRequest(request,'none');const expected=modelCheckRevision(input);return response(()=>service.checkModel(request.identity,id(modelId),id(version),expected));}
   @Post('commands') @HttpCode(200) command(@Req() request:Request,@Body() input:unknown){semanticRequest(request,'none');const command=semanticCommand(input);return response(()=>service.command(request.identity,command));}
   @Get('models/:modelId/versions/:version') async model(@Req() request:Request,@Param('modelId') modelId:string,@Param('version') version:string){const r=revision(request);const value=await response(()=>service.model(request.identity,id(modelId),id(version),r));if(value===null)throw new DomainError('模型版本不存在。',404,'MODEL_NOT_FOUND');return value;}
-  @Get('operations/:id') operation(@Req() request:Request,@Param('id') value:string){semanticRequest(request,'none');return response(()=>service.operation(request.identity,id(value)));}
+  @Get('operations/:id') async operation(@Req() request:Request,@Param('id') value:string){semanticRequest(request,'none');const operation=await response(()=>service.operation(request.identity,id(value)));if(operation===null)throw new DomainError('操作记录不存在。',404,'NOT_FOUND');return operation;}
   @Get('projection') projection(@Req() request:Request){semanticRequest(request,'none');return response(()=>service.projectionStatus(request.identity));}
   @Post('projection/rebuild') @HttpCode(200) rebuildProjection(@Req() request:Request){semanticRequest(request,'none');return response(()=>service.rebuildProjection(request.identity));}
  }

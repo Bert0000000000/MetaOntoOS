@@ -12,21 +12,31 @@ function actor(request:Request):ApplicationActor {
  return {identity:request.identity,invocation:channel};
 }
 function input(kind:'create'|'capability'|'confirm'|'execute'|'compensate'|'list'|'apps-list'|'app-save'|'app-publish'|'app-retire',value:unknown){try{return validateApplicationRequest(kind as 'create',value);}catch{throw new DomainError('应用请求格式无效。',422,'INVALID_APPLICATION_REQUEST');}}
+// The repository and provider reject with the bare English code as the message (`reject(code,status)`),
+// which would otherwise leak the raw code as the user-facing message. Translate only those identities, keeping
+// the status and code intact so clients and tests keep matching on the contract code.
+const APPLICATION_MESSAGES:Record<string,string>={APPLICATION_APP_NOT_FOUND:'应用不存在。',APPLICATION_NOT_FOUND:'应用提案不存在。',APPLICATION_WORKSPACE_UNAVAILABLE:'当前工作区不可用，请重新登录。'};
+const applicationMessage=(status:number):string=>status===403?'当前账号没有执行该应用操作的权限。':status===404?'应用资源不存在。':status===409?'应用状态已变化，请重新读取提案。':status===503?'应用服务暂不可用，请稍后重试。':'应用请求未完成，请核对提案内容。';
+export function translateApplicationError(error:unknown):never {
+ if(error instanceof DomainError&&typeof error.code==='string'&&error.message===error.code)throw new DomainError(APPLICATION_MESSAGES[error.code]??applicationMessage(error.status),error.status,error.code);
+ throw error;
+}
+const complete=<T>(call:()=>T|Promise<T>):Promise<T>=>Promise.resolve().then(call).catch(translateApplicationError);
 export function applicationController(repository:ApplicationRepository){
  @Controller('api/application')
  class ApplicationController {
-  @Post('capability') @HttpCode(200) capability(@Req() r:Request,@Body() b:unknown){return repository.capability(actor(r),input('capability',b));}
-  @Post('proposals') @HttpCode(200) create(@Req() r:Request,@Body() b:unknown){return repository.create(actor(r),input('create',b));}
-  @Post('proposals/list') @HttpCode(200) list(@Req() r:Request,@Body() b:unknown){return repository.list(actor(r),input('list',b));}
-  @Get('proposals/:id') read(@Req() r:Request,@Param('id') id:string){return repository.read(actor(r),id);}
-  @Post('proposals/:id/confirm') @HttpCode(200) confirm(@Req() r:Request,@Param('id') id:string,@Body() b:unknown){return repository.confirm(actor(r),id,input('confirm',b));}
-  @Post('proposals/:id/execute') @HttpCode(200) execute(@Req() r:Request,@Param('id') id:string,@Body() b:unknown){return repository.execute(actor(r),id,input('execute',b));}
-   @Post('proposals/:id/compensate') @HttpCode(200) compensate(@Req() r:Request,@Param('id') id:string,@Body() b:unknown){return repository.compensate(actor(r),id,input('compensate',b));}
-   @Post('apps/list') @HttpCode(200) appsList(@Req() r:Request,@Body() b:unknown){return repository.appsList(actor(r),input('apps-list',b));}
-   @Post('apps/save') @HttpCode(200) appSave(@Req() r:Request,@Body() b:unknown){return repository.appSave(actor(r),input('app-save',b));}
-   @Get('apps/:id') appRead(@Req() r:Request,@Param('id') id:string){return repository.appRead(actor(r),id);}
-   @Post('apps/:id/publish') @HttpCode(200) appPublish(@Req() r:Request,@Param('id') id:string,@Body() b:unknown){return repository.appPublish(actor(r),id,input('app-publish',b));}
-   @Post('apps/:id/retire') @HttpCode(200) appRetire(@Req() r:Request,@Param('id') id:string,@Body() b:unknown){return repository.appRetire(actor(r),id,input('app-retire',b));}
+  @Post('capability') @HttpCode(200) capability(@Req() r:Request,@Body() b:unknown){return complete(()=>repository.capability(actor(r),input('capability',b)));}
+  @Post('proposals') @HttpCode(200) create(@Req() r:Request,@Body() b:unknown){return complete(()=>repository.create(actor(r),input('create',b)));}
+  @Post('proposals/list') @HttpCode(200) list(@Req() r:Request,@Body() b:unknown){return complete(()=>repository.list(actor(r),input('list',b)));}
+  @Get('proposals/:id') read(@Req() r:Request,@Param('id') id:string){return complete(()=>repository.read(actor(r),id));}
+  @Post('proposals/:id/confirm') @HttpCode(200) confirm(@Req() r:Request,@Param('id') id:string,@Body() b:unknown){return complete(()=>repository.confirm(actor(r),id,input('confirm',b)));}
+  @Post('proposals/:id/execute') @HttpCode(200) execute(@Req() r:Request,@Param('id') id:string,@Body() b:unknown){return complete(()=>repository.execute(actor(r),id,input('execute',b)));}
+   @Post('proposals/:id/compensate') @HttpCode(200) compensate(@Req() r:Request,@Param('id') id:string,@Body() b:unknown){return complete(()=>repository.compensate(actor(r),id,input('compensate',b)));}
+   @Post('apps/list') @HttpCode(200) appsList(@Req() r:Request,@Body() b:unknown){return complete(()=>repository.appsList(actor(r),input('apps-list',b)));}
+   @Post('apps/save') @HttpCode(200) appSave(@Req() r:Request,@Body() b:unknown){return complete(()=>repository.appSave(actor(r),input('app-save',b)));}
+   @Get('apps/:id') appRead(@Req() r:Request,@Param('id') id:string){return complete(()=>repository.appRead(actor(r),id));}
+   @Post('apps/:id/publish') @HttpCode(200) appPublish(@Req() r:Request,@Param('id') id:string,@Body() b:unknown){return complete(()=>repository.appPublish(actor(r),id,input('app-publish',b)));}
+   @Post('apps/:id/retire') @HttpCode(200) appRetire(@Req() r:Request,@Param('id') id:string,@Body() b:unknown){return complete(()=>repository.appRetire(actor(r),id,input('app-retire',b)));}
  }
  return ApplicationController;
 }

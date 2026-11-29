@@ -21,6 +21,12 @@ const METHODS = [
   // The archive page's read-only draft list. No draft write route survives.
   [/^\/drafts$/, ['GET']],
 ];
+// Mirrors the only documented filter on a read route: `GET /drafts?status=draft`. The backend answers
+// the same read with or without it, so refusing the parameter here would be a host-only defect.
+const archiveFilters = (path,params) => path === '/drafts'
+  && [...params.keys()].every(key => key === 'status')
+  && params.getAll('status').length === 1
+  && /^[a-z][a-z-]{0,39}$/i.test(params.get('status') ?? '');
 export async function readOntologyApiConfig(packageRoot) {
   const file = process.env.METAONTOOS_ONTOLOGY_CONFIG || resolve(packageRoot, '../../backend/.local/runtime-config.json');
   let config;
@@ -36,18 +42,24 @@ export function sessionCookieHeader(req) {
   const matches = raw.split(';').map(part => part.trim()).filter(part => part.split('=', 1)[0] === 'metaontoos_session');
   return matches.length === 1 && /^metaontoos_session=[A-Za-z0-9_-]{1,512}$/.test(matches[0]) ? matches[0] : undefined;
 }
-export function createOntologyApiHandler({config, authorize, origin, maxBytes = 1024*1024, responseBytes, queryParameters, pathPrefix=prefix, methods=METHODS, upstreamPrefix='/api/ontology',timeoutMs=15000,uploadTimeoutMs=120000,analyzeTimeoutMs=recognitionPolicy.analysisTimeoutMs+15000}) {
+export function createOntologyApiHandler({config, authorize, origin, maxBytes = 1024*1024, responseBytes, queryParameters = archiveFilters, pathPrefix=prefix, methods=METHODS, upstreamPrefix='/api/ontology',timeoutMs=15000,uploadTimeoutMs=120000,analyzeTimeoutMs=recognitionPolicy.analysisTimeoutMs+15000}) {
   return async (req,res) => {
-    const finish = (status,message) => { closeIncompleteRequest(req,res);if(res.destroyed||res.writableEnded||res.headersSent)return;res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify({message})); };
+    const finish = (status,message,code) => { closeIncompleteRequest(req,res);if(res.destroyed||res.writableEnded||res.headersSent)return;res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(code===undefined?{message}:{message,code})); };
     const rejection=authorize(req);
     if(rejection!==undefined) return finish(rejection,'需要当前工作台的操作员访问授权。');
     if(!config) return finish(503,'本体业务服务尚未配置，请启动本地业务后端；当前输入仍保留。');
     const callerOrigin=typeof origin==='function'?origin():origin;
     if(req.headers.origin && req.headers.origin!==callerOrigin || !['GET','HEAD'].includes(req.method) && req.headers.origin!==callerOrigin) return finish(403,'仅允许当前工作台的同源操作。');
     const rawPath=(req.url||'').slice(pathPrefix.length),separator=rawPath.indexOf('?'),path=separator<0?rawPath:rawPath.slice(0,separator);
-    // No ontology route takes query parameters (Phase 4 removed the legacy local-sources read);
-    // embedded proxies (e.g. the AI host) may still supply their own bounded validator.
-    if(path.includes('%') || path.includes('..') || !req.url?.startsWith(pathPrefix)||(separator>=0&&(!queryParameters||!queryParameters(path,new URLSearchParams(rawPath.slice(separator+1)),req.method)))) return finish(400,'请求路径无效。');
+    if(path.includes('%') || path.includes('..') || !req.url?.startsWith(pathPrefix)) return finish(400,'请求路径无效。');
+    // The ordinary model read is retired rather than absent: say so instead of pretending the route
+    // never existed, matching `GET /api/ontology/model` on the backend (410, same code and message).
+    if(path==='/model' && req.method==='GET') return finish(410,'旧模型读路径已退役，请使用本体内核当前模型或只读归档。','LEGACY_MODEL_READ_RETIRED');
+    // Only the read-only archive draft list documents a filter (`GET /drafts?status=draft`); the
+    // backend ignores unknown query parameters, so the host must forward this one instead of
+    // refusing a read that the backend answers. Embedded proxies (e.g. the AI host) may still
+    // supply their own bounded validator.
+    if(separator>=0 && (!queryParameters || !queryParameters(path,new URLSearchParams(rawPath.slice(separator+1)),req.method))) return finish(400,'请求路径无效。');
     const match=methods.find(([pattern])=>pattern.test(path));
     if(!match) return finish(404,'本体接口不存在。');
     if(!match[1].includes(req.method)) return finish(405,'该接口不支持此操作。');

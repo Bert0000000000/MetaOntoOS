@@ -161,6 +161,31 @@ test('catalog favorites toggle per asset and filter changes reach the service',a
  change(page,'asset-history','all');await page.flush();assert.equal(queries.at(-1).history,'all');page.unmount();
 });
 
+test('a failed coverage read is visible, retryable and never rendered as a missing association',async()=>{
+ const attempts=[];
+ const page=driver.mount(driver.DataPage,{service:service(),mapping:{coverage:async ids=>{attempts.push(ids);if(attempts.length===1)throw Object.assign(new Error('mapping/coverage 暂时不可用'),{status:503});return{items:[]};}}});await page.flush();
+ assert.equal(attempts.length,1);
+ const failed=dataText(page.tree);
+ assert.match(failed,/业务关联状态读取失败/);
+ assert.match(failed,/状态未知/);
+ assert.match(failed,/不代表这些数据没有关联/);
+ assert.doesNotMatch(failed,/未登记/);
+ dataButton(page.tree,'重试读取业务关联').props.onClick();await page.flush();
+ assert.equal(attempts.length,2,'the retry must read the coverage again');
+ const recovered=dataText(page.tree);
+ assert.doesNotMatch(recovered,/业务关联状态读取失败/);
+ assert.match(recovered,/未登记/,'a successful read shows what is really unregistered');
+ page.unmount();
+});
+
+test('the catalog column names its own metric instead of implying the consumer list',async()=>{
+ const page=driver.mount(driver.DataPage,{service:service(),mapping:{coverage:async()=>({items:[]})}});await page.flush();
+ const text=dataText(page.tree);
+ assert.match(text,/「业务关联」列统计这份数据已登记到业务对象的映射结果与检查问题/);
+ assert.match(text,/映射次数与消费者数量见数据详情「业务关联」页/);
+ page.unmount();
+});
+
 test('history lists content versions and the header saves a new version from the current asset',async()=>{
  const reads=[],versions=[{assetId:'asset-old',name:'设备',rowCount:2,createdAt:'2026-10-19T01:00:00Z',current:false},{assetId:'asset-one',name:'设备',rowCount:3,createdAt:'2026-10-20T01:00:00Z',current:true}];
  const requested=[];

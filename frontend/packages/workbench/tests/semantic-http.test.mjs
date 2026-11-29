@@ -10,6 +10,9 @@ const json=value=>new Response(JSON.stringify(value),{headers:{'Content-Type':'a
 test('public source provenance accepts exact fields and rejects internal key digests and raw keys on all revisions',async()=>{
  const source={kind:'http-snapshot',datasetId:'d'.repeat(64),sourceId:'11111111-1111-4111-8111-111111111111',runId:'22222222-2222-4222-8222-222222222222',row:2,inputDigest:'a'.repeat(64),mappingRunId:'33333333-3333-4333-8333-333333333333',planDigest:'b'.repeat(64)},value={...object,source};
  assert.deepEqual(await createHttpSemanticDataService({fetch:async()=>json(value)}).object(object.objectId,2),value);
+ const withBatch={...value,source:{...source,batchId:'batch-1'}};
+ assert.deepEqual(await createHttpSemanticDataService({fetch:async()=>json(withBatch)}).object(object.objectId,2),withBatch);
+ await assert.rejects(createHttpSemanticDataService({fetch:async()=>json({...value,source:{...source,batchId:5}})}).object(object.objectId,2),e=>e.code==='INVALID_SEMANTIC_RESPONSE');
  for(const extra of [{keyDigest:'private'},{key:'private'},{rawKey:'private'},{row:0},{datasetId:'wrong'}])await assert.rejects(createHttpSemanticDataService({fetch:async()=>json({...value,source:{...source,...extra}})}).object(object.objectId,2),e=>e.code==='INVALID_SEMANTIC_RESPONSE');
 });
 const catalogModel=(overrides={})=>({model,active:true,objectTypes:[],relationTypes:[],...overrides});
@@ -68,4 +71,11 @@ test('path queries are bounded GET reads with exact model and endpoint parameter
  assert.equal(calls[1].url,'/metaontoos-platform/semantic-data-api/paths?modelId=supply&version=1&from=%E8%AE%BE%E5%A4%87+A&to=%E8%BD%A6%E9%97%B4+B&maxDepth=4&limit=20&dataRevision=1');
  for(const query of [{modelId:'supply',version:'1',from:'A',to:'A'},{modelId:'supply',version:'1',from:'A',to:'B',maxDepth:5},{modelId:'supply',version:'1',from:'A',to:'B',limit:21}])await assert.rejects(service.paths(query));
  assert.equal(calls.length,2);
+});
+test('absent object and relation details are 404s that read as null, other failures still reject',async()=>{
+ const missing=()=>new Response(JSON.stringify({message:'对象不存在。',code:'NOT_FOUND'}),{status:404});
+ const detail=createHttpSemanticDataService({fetch:async()=>missing()});
+ assert.equal(await detail.object('missing'),null);
+ assert.equal(await detail.relation('missing'),null);
+ await assert.rejects(createHttpSemanticDataService({fetch:async()=>new Response(JSON.stringify({message:'暂不可用',code:'SEMANTIC_UNAVAILABLE'}),{status:503})}).object('missing'),e=>e.status===503&&e.code==='SEMANTIC_UNAVAILABLE');
 });
