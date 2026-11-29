@@ -44,6 +44,8 @@ npm run dev:status
 
 ## 残余风险
 
+- **GitHub Actions 未能全绿（#105）**：`22eac3e5` 的 CI run `46312674992` 在约 5 秒内结束，8 个 job 全部 failure、`steps=[]`、`runner_name` 为空；重跑结果相同。`Workflow validation` 也在任何步骤前失败。本地质量门禁 28/28，判断为仓库 Actions/runner 外部问题，需仓库管理员恢复额度或 runner；main 暂不能按“同 SHA CI 成功”发布。
+
 - 生产未部署、未登录、未写；#83/#91 仍是发布门槛。
 - #104 深链只回到 `/workbench`，不恢复本体/数据目录目标页；需要前端路由或明确“深链仅回工作台”的产品决策。
 - #85 的 >1000 行过滤仍不可达（当前数据只到 633 行），代码已 fail-closed 标记不完整。
