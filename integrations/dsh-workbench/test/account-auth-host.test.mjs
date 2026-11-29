@@ -280,6 +280,14 @@ test('a plain GET logout link revokes the session, clears the cookie and lands o
   assert.deepEqual(calls, [{ method: 'POST', cookie: 'metaontoos_session=admin-session' }]);
 });
 
+test('account proxy forwards Retry-After from a rate-limited login', async t => {
+  const upstream = await instance(t, (_req, res) => json(res, 429, { message: 'too many', code: 'RATE_LIMITED' }, { 'Retry-After': '37' }));
+  const host = await proxy(t, upstream);
+  const response = await fetch(host.url + prefix + '/login', post(host.url, JSON.stringify({ email: 'admin@example.com', password: 'Fixture-Only-Password-1!' })));
+  assert.equal(response.status, 429);
+  assert.equal(response.headers.get('retry-after'), '37');
+});
+
 test('GET logout still clears this browser when the backend cannot confirm the revocation', async t => {
   const upstream = await instance(t, (_req, res) => json(res, 503, { message: 'unavailable' }));
   const host = await proxy(t, upstream);

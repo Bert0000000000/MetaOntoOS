@@ -39,6 +39,21 @@ async function boundaryFixture(t,options={}){
  const raw=(path,{method='GET',match='a',cookie='a',body:payload,...extra}={})=>new Promise((resolve,reject)=>{const req=request(origin,{path,method,headers:{Host:new URL(origin).host,Origin:origin,Cookie:'metaontoos_session='+cookie,...(match?{'X-MetaOntoOS-Account-Match':match}:{}),...extra}},res=>{let body='';res.on('data',part=>body+=part);res.on('end',()=>resolve({status:res.statusCode,body,location:res.headers.location,cookies:res.headers['set-cookie']??[]}));});req.on('error',reject);req.end(payload);});
  return {origin,hits,raw,gateway,broker,valid,stops,dshFeatureWrites,dshFlags:()=>dshFlags,setRole:value=>{role=value;},onPool:fn=>{poolHook=fn;},onNative:fn=>{nativeHook=fn;},attackerOrigin:'http://127.0.0.1:'+attacker.address().port,onReading:fn=>{reading=fn;},businessStatus:status=>{businessStatus=status;}};
 }
+test('personal gateway applies framing, CSP and HSTS to JSON, redirect and proxied responses',async t=>{
+ const f=await boundaryFixture(t);
+ const responses=[
+  await fetch(f.origin+'/metaontoos-platform/config'),
+  await fetch(f.origin+'/metaontoos-platform/semantic-data-api/status',{headers:{Cookie:'metaontoos_session=a','X-MetaOntoOS-Account-Match':'a'}}),
+  await fetch(f.origin+'/website/ai-settings',{redirect:'manual'}),
+  await fetch(f.origin+'/workbench',{redirect:'manual'}),
+ ];
+ assert.deepEqual(responses.map(response=>response.status).sort(),[200,200,303,401]);
+ for(const response of responses){
+  assert.equal(response.headers.get('x-frame-options'),'SAMEORIGIN');
+  assert.match(response.headers.get('content-security-policy'),/frame-ancestors 'self'/);
+  assert.equal(response.headers.get('strict-transport-security'),'max-age=31536000');
+ }
+});
 test('legacy AI settings link redirects to the workbench without a replacement settings launcher',async t=>{
  const f=await boundaryFixture(t);
  for(const path of ['/website/ai-settings','/website/ai-settings/']){const response=await fetch(f.origin+path,{redirect:'manual'});assert.equal(response.status,303);assert.equal(response.headers.get('location'),'/workbench');}

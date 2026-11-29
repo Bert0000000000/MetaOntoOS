@@ -6,6 +6,7 @@ import { checkAccountManagement } from './account-auth-host.mjs';
 import {revokeRecognition} from './recognition-revocation.mjs';
 import {contextRoot} from './context-root.mjs';
 import {acceptsHtml} from './website-host.mjs';
+import {applySecurityHeaders,securityHeaders} from './security-headers.mjs';
 
 const packageRoot = fileURLToPath(new URL('../', import.meta.url));
 // These fixed business gateways enforce their own transport/session checks and
@@ -129,6 +130,7 @@ class NativeAccountGate {
 
   http(handler, delegated = false) {
     return async (req, res) => {
+      applySecurityHeaders(res);
       const config = await this.config;
       if (!this.failed && config?.authMode !== 'account') return handler(req, res);
       const reject = status => { res.writeHead(status, responseHeaders); res.end(rejectionBody(status)); };
@@ -161,7 +163,8 @@ class NativeAccountGate {
       const rejected = this.failed ? 503 : this.trustRejection(req) ?? await this.nativeRejection(config, cookie);
       if (rejected !== undefined) {
         const body = rejectionBody(rejected);
-        socket.end(`HTTP/1.1 ${rejected} ${rejected === 401 ? 'Unauthorized' : rejected === 403 ? 'Forbidden' : 'Service Unavailable'}\r\nConnection: close\r\nContent-Type: application/json; charset=utf-8\r\nCache-Control: no-store\r\nContent-Length: ${Buffer.byteLength(body)}\r\n\r\n${body}`);
+        const security = Object.entries(securityHeaders).map(([name, value]) => `${name}: ${value}\r\n`).join('');
+        socket.end(`HTTP/1.1 ${rejected} ${rejected === 401 ? 'Unauthorized' : rejected === 403 ? 'Forbidden' : 'Service Unavailable'}\r\nConnection: close\r\nContent-Type: application/json; charset=utf-8\r\nCache-Control: no-store\r\n${security}Content-Length: ${Buffer.byteLength(body)}\r\n\r\n${body}`);
         return;
       }
       if (socket.destroyed) return;

@@ -110,12 +110,12 @@ test('published data services issue immutable contracts, gate consumers, enforce
     await data.approveServiceConsumer(draft.id,'analyst');
     await data.invokeDataService(draft.id,{requestId:'quota-1',consumerId:'analyst'});
     await data.invokeDataService(draft.id,{requestId:'quota-2',consumerId:'analyst'});
-    await assert.rejects(data.invokeDataService(draft.id,{requestId:'quota-3',consumerId:'analyst'}),{status:429,code:'QUOTA_EXCEEDED'});
+    await assert.rejects(data.invokeDataService(draft.id,{requestId:'quota-3',consumerId:'analyst'}),{status:429,code:'QUOTA_EXCEEDED',retryAfter:3600});
     const quotaRow=(await data.serviceInvocations(draft.id,{consumerId:'analyst',status:'quota_exceeded'})).items.find(item=>item.requestId==='quota-3');
     assert.ok(quotaRow);assert.equal(quotaRow.status,'quota_exceeded');assert.equal(quotaRow.rowCount,null);
     // Replaying an earlier request does not consume quota; replaying quota-3 keeps the same refusal.
     assert.equal((await data.invokeDataService(draft.id,{requestId:'quota-1',consumerId:'analyst'})).replayed,true);
-    await assert.rejects(data.invokeDataService(draft.id,{requestId:'quota-3',consumerId:'analyst'}),{status:429,code:'QUOTA_EXCEEDED'});
+    await assert.rejects(data.invokeDataService(draft.id,{requestId:'quota-3',consumerId:'analyst'}),{status:429,code:'QUOTA_EXCEEDED',retryAfter:3600});
     const consumers=await data.serviceConsumers(draft.id);
     assert.equal(consumers.items.find(item=>item.consumerId==='analyst')!.usedLastHour,2);
     assert.equal(consumers.items.find(item=>item.consumerId==='analyst')!.quotaPerHour,2);

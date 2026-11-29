@@ -45,7 +45,7 @@ export interface ApplicationApp extends ApplicationAppDraft {
  id:string;status:'draft'|'published'|'retired';revision:number;
  createdAt:string;updatedAt:string;
  createdBy:{accountId:string;principalId:string};
- publishedAt:string|null;publishedBy:{accountId:string;principalId:string}|null;publishedDefinition:string|null;provider:string|null;
+ publishedAt:string|null;publishedBy:{accountId:string;principalId:string}|null;publishedDefinition:string|null;publishedDefinitionVersion?:number;provider:string|null;
  retiredAt:string|null;retiredBy:{accountId:string;principalId:string}|null;
 }
 export interface ApplicationAppSummary {id:string;name:string;status:ApplicationApp['status'];revision:number;modelId:string;modelVersion:string;objectId:string;objectVersion:string;actionId:string;flowId:string;updatedAt:string}

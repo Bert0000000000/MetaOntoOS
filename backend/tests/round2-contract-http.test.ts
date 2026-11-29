@@ -24,6 +24,17 @@ test('ontology, data and shared boundaries enforce JSON, identity headers and hi
     assert.equal(json.json().code,'VALIDATION',`${url} JSON envelope`);
    }
   });
+  await t.test('direct API responses carry framing and CSP headers on success and rejection',async()=>{
+   const health=await call('GET','/health');
+   assert.equal(health.statusCode,200,health.body);
+   const denied=await call('GET','/api/data/assets',undefined,{authorization:'Bearer wrong'});
+   assert.equal(denied.statusCode,401,denied.body);
+   for(const response of [health,denied]){
+    assert.equal(response.headers['x-frame-options'],'SAMEORIGIN');
+    assert.match(String(response.headers['content-security-policy']),/frame-ancestors 'self'/);
+    assert.equal(response.headers['strict-transport-security'],'max-age=31536000');
+   }
+  });
   await t.test('identity headers are rejected on data, shared and ontology reads',async()=>{
    // Bootstraps the workspace state, so the data read below resolves authorization instead of 503.
    assert.equal((await call('GET','/api/shared/state')).statusCode,200);
@@ -39,9 +50,12 @@ test('ontology, data and shared boundaries enforce JSON, identity headers and hi
      assert.equal(response.json().code,'CALLER_IDENTITY_FORBIDDEN',`${url} with ${header}`);
     }
    }
-   // The ontology query boundary applies the same rule before any envelope work.
+   // The ontology query boundary validates the platform's account-binding marker: a value that
+   // does not match the verified session is refused instead of silently ignored, so a direct
+   // 3104 request cannot claim another account.
    const query=await call('POST','/api/ontology/objects/query',{}, {'content-type':'application/json','x-metaontoos-account-match':'208'});
-   assert.notEqual(query.json().code,'CALLER_IDENTITY_FORBIDDEN');
+   assert.equal(query.statusCode,422,query.body);
+   assert.equal(query.json().code,'CALLER_IDENTITY_FORBIDDEN');
    const claimed=await call('POST','/api/ontology/objects/query',{}, {'content-type':'application/json','x-account-match':'208'});
    assert.equal(claimed.statusCode,422);assert.equal(claimed.json().code,'CALLER_IDENTITY_FORBIDDEN');
   });
@@ -59,6 +73,6 @@ test('ontology, data and shared boundaries enforce JSON, identity headers and hi
  } finally{
   await app.close();
   const admin=postgres(adminConfig.databaseUrl,{max:1});
-  try{await admin.begin(async tx=>{await tx`delete from metaontoos_shared.secrets where workspace_id=${scope}`;await tx`delete from metaontoos_shared.history where workspace_id=${scope}`;await tx`delete from metaontoos_shared.workspaces where id=${scope}`;});}finally{await admin.end();}
+  try{await admin.begin(async tx=>{await tx`delete from metaontoos_shared.secrets where workspace_id=${scope}`;await tx`delete from metaontoos_shared.history where workspace_id=${scope}`;for(const table of ['draft_history','model_history','objects','drafts'])await tx`delete from ${tx('metaontoos_ontology.'+table)} where workspace_id=${scope}`;await tx`delete from metaontoos_ontology.workspaces where id=${scope}`;await tx`delete from metaontoos_shared.workspaces where id=${scope}`;});}finally{await admin.end();}
  }
 });

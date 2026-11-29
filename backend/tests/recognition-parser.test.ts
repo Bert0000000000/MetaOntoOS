@@ -87,6 +87,22 @@ test('rejects aggregate uploads above 16 MiB even when each file is under 8 MiB'
   const big='A'.repeat(8*1024*1024);
   await assert.rejects(parseRecognitionFiles([{name:'a.csv',base64:big},{name:'b.csv',base64:big},{name:'c.csv',base64:big}]),(error:any)=>error.status===413&&/合计/.test(error.message));
 });
+test('a third concurrent parse is refused with a machine-readable Retry-After hint',async()=>{
+ // The worker budget is two. The three calls start in the same tick, so the third
+ // deterministically hits PARSER_BUSY before any worker can finish.
+ const csv='id,label\n'+Array.from({length:2000},(_,i)=>`${i},x`).join('\n');
+ const results=await Promise.allSettled([
+  parseRecognitionFiles([upload('a.csv',csv)]),
+  parseRecognitionFiles([upload('b.csv',csv)]),
+  parseRecognitionFiles([upload('c.csv',csv)]),
+ ]);
+ const refused=results.filter(result=>result.status==='rejected') as PromiseRejectedResult[];
+ assert.equal(refused.length,1);
+ assert.equal((refused[0].reason as {status?:number}).status,429);
+ assert.equal((refused[0].reason as {code?:string}).code,'PARSER_BUSY');
+ assert.equal((refused[0].reason as {retryAfter?:number}).retryAfter,2);
+ assert.match((refused[0].reason as Error).message,/解析任务繁忙/);
+});
 test('rejects oversized/invalid uploads and caps actual archive expansion and sparse cell dimensions',async()=>{
   await assert.rejects(parseRecognitionFiles([upload('a.csv',Buffer.alloc(8*1024*1024+1))]),(e:any)=>e.status===413);
   await assert.rejects(parseRecognitionFiles(Array.from({length:5},()=>upload('a.csv','a'))),(e:any)=>e.status===413);

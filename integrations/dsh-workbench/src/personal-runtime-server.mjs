@@ -1,4 +1,5 @@
 import {createServer} from 'node:http';
+import {applySecurityHeaders} from './security-headers.mjs';
 import {mkdir,writeFile,readFile} from 'node:fs/promises';
 import {dirname} from 'node:path';
 import {createRuntimeBroker} from './personal-runtime-broker.mjs';
@@ -41,7 +42,7 @@ export function createRuntimeImageUpdater({pool,prefix=process.env.METAONTOOS_PE
 export async function startPersonalRuntime({config,workspaceId,port=3103,host='127.0.0.1',publicOrigin,runtimeRoot,image=`metaontoos-personal-dsh:${pinnedDshVersion}`,websiteRoot,brokerPort=0,brokerPublicHost='host.docker.internal',poolFactory=createPersonalRuntimePool,inferenceToken,verify,recheckMs,selectionFile}){
  if(host!=='127.0.0.1'||!Number.isInteger(port)||port<0||port>65535)throw new Error('Personal gateway requires a loopback port.');
  runtimePublicOrigin(publicOrigin,`http://${host}:${port}`);
- let gateway,pool,broker;const server=createServer((req,res)=>{if(gateway)return void gateway.handler(req,res);res.writeHead(503,{'Cache-Control':'no-store'});res.end();});
+ let gateway,pool,broker;const server=createServer((req,res)=>{if(gateway)return void gateway.handler(req,res);applySecurityHeaders(res);res.writeHead(503,{'Cache-Control':'no-store'});res.end();});
  server.requestTimeout=30000;server.headersTimeout=15000;
  // Claim only our new listener. EADDRINUSE never stops the existing process.
  await listen(server,port,host);

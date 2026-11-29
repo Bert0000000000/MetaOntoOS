@@ -209,13 +209,18 @@ test('identity safety validates complete canonical population before any write, 
    assert.equal(new Set(result.rows.map(r=>r.state!.businessIdentityKey)).size,6);
    assert.notEqual(result.rows[0].state!.businessIdentityKey,result.rows[5].state!.businessIdentityKey);
   });
-  await t.test('duplicate in nonmatching rows refuses query and CAS after failed scan',async()=>{
+  await t.test('duplicate in nonmatching rows names the frozen release and refuses query and CAS',async()=>{
    const model=stateFixture().model;(model.sources as any[])[0].entities[0].records.push({id:'002',amount:2,payment:'已付款'});await install(model);
-   await assert.rejects(repo.queryObject(query),(e:any)=>e.code==='STATE_IDENTITY_DUPLICATE');
+   const actionable=(e:any)=>e.code==='STATE_IDENTITY_DUPLICATE'
+    &&/正式对象版本 orders@2\.1/.test(e.message)
+    &&/身份规则 identity/.test(e.message)
+    &&/键 id/.test(e.message)
+    &&/其他已发布版本/.test(e.message);
+   await assert.rejects(repo.queryObject(query),actionable);
    const {openObjectStateSession}=await import('../src/data/object-state.ts');
    await repo.withBoundObjectReader({objectId:'orders',mode:'published'},async(reader,tx,snapshot)=>{
     const session=(await openObjectStateSession(tx,{scope:config,snapshot},reader,{mode:'write',assertWrite:async()=>{}}))!;
-    await assert.rejects(session.reader.scan({maxRows:50000},async()=>{}),(e:any)=>e.code==='STATE_IDENTITY_DUPLICATE');
+    await assert.rejects(session.reader.scan({maxRows:50000},async()=>{}),actionable);
     await assert.rejects(session.compareAndSet({executionId:randomUUID(),assertWrite:async()=>{}},[]),(e:any)=>e.code==='STATE_SCAN_REQUIRED');
    });
   });

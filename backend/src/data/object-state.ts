@@ -20,6 +20,16 @@ export interface AppliedObjectState {businessIdentityKey:string;revision:number;
 export interface ObjectStateSession {reader:BoundObjectReader;compareAndSet:(execution:ObjectStateExecution,updates:ObjectStateUpdate[])=>Promise<AppliedObjectState[]>}
 interface StoredState {business_identity_key:string;identity_schema_fingerprint:string;platform_schema_fingerprint:string;platform_values:Record<string,PlatformValue>;revision:number|string;updated_at:Date|string}
 const fail=(message:string,code:string,status=422):never=>{throw new DomainError(message,status,code);};
+/**
+ * A formal release freezes its source rows, so a release whose frozen population collides on the
+ * enabled identity rule can never be repaired in place. Reads cannot silently drop or merge the
+ * colliding rows (they are distinct source records and may carry different facts), so name the
+ * release and the remediation instead of returning the generic state-guard message.
+ */
+const duplicateIdentity=(objectId:string,releaseVersion:string,ruleId:string,keys:string[]):never=>fail(
+ `正式对象版本 ${objectId}@${releaseVersion} 的冻结来源行存在重复业务身份（身份规则 ${ruleId}，键 ${keys.join('、')}），无法安全叠加平台状态。该版本不可用；请读取该对象的其他已发布版本，或修正来源数据后重新发布；已发布版本不可原地修改。`,
+ 'STATE_IDENTITY_DUPLICATE',
+);
 const hash=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const objectRecord=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const validate=(run:()=>void)=>{try{run();}catch(e){fail((e as Error).message,'STATE_SCHEMA_INVALID');}};
@@ -108,7 +118,7 @@ export async function openObjectStateSession(
    const evidence=await source.scan(options,async rows=>{
     const composed:StatefulRow[]=rows.map(row=>{
      const businessIdentityKey=identityKey(row,keys);
-     if(population.has(businessIdentityKey))fail('不同规范行具有相同业务身份，拒绝状态操作。','STATE_IDENTITY_DUPLICATE');
+     if(population.has(businessIdentityKey))duplicateIdentity(selection.objectId,release!.version,String(rule.id),keys.map(p=>p.id));
      const prior=state.get(businessIdentityKey),values={...row.values},rawValues={...row.rawValues};
      for(const p of platform){
       const value=prior&&Object.hasOwn(prior.platform_values,p.id)?prior.platform_values[p.id]:p.defaultRule?.value??null;

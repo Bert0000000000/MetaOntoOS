@@ -58,7 +58,7 @@ export async function requestAccountApi(config, path, { cookie, method = 'GET', 
     parts.push(part);
   }
   const payload = JSON.parse(Buffer.concat(parts).toString('utf8'));
-  return { status: response.status, payload, cookies: response.headers.getSetCookie() };
+  return { status: response.status, payload, cookies: response.headers.getSetCookie(), ...(response.headers.get('retry-after') ? { 'Retry-After': response.headers.get('retry-after') } : {}) };
 }
 
 export async function checkAccountManagement(config, cookie, timeoutMs = 15000) {
@@ -73,7 +73,7 @@ export async function checkAccountManagement(config, cookie, timeoutMs = 15000) 
 
 export function createAccountAuthHandler({ config, authorize, origin, authenticatedUrl, maxBytes = 64 * 1024, personalRuntime = false }) {
   return async (req, res) => {
-    const finish = (status, payload, cookies = []) => { res.writeHead(status, { ...headers, ...(cookies.length ? { 'Set-Cookie': cookies } : {}) }); res.end(JSON.stringify(payload)); };
+    const finish = (status, payload, cookies = [], extra = {}) => { res.writeHead(status, { ...headers, ...extra, ...(cookies.length ? { 'Set-Cookie': cookies } : {}) }); res.end(JSON.stringify(payload)); };
     const rejection = authorize(req);
     if (rejection !== undefined && rejection !== 401) return finish(rejection, { message: '仅允许可信同源访问。' });
     const currentOrigin = typeof origin === 'function' ? origin() : origin;
@@ -190,7 +190,7 @@ export function createAccountAuthHandler({ config, authorize, origin, authentica
         if(setupCookiePresent&&!value.bootstrapAuthorized)cookies.push(clearBootstrapGrant(currentOrigin));
       }
       if(setupCookiePresent&&(path==='/initialize'&&result.status===200||path==='/logout'&&result.status===200))cookies.push(clearBootstrapGrant(currentOrigin));
-      return finish(result.status,value,cookies);
+      return finish(result.status,value,cookies,result['Retry-After']?{'Retry-After':result['Retry-After']}:{});
     }
     catch { return finish(502, { message: '账号服务响应无效，请重试。' }); }
   };

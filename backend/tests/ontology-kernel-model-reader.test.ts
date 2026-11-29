@@ -35,6 +35,21 @@ test('reads the active published model, checks model:read and restores the workb
  assert.deepEqual(h.checks,[{workspaceId,principalId:'person-a',action:'model:read',resourceId:modelId}]);
  await h.reader.close?.();assert.equal(h.closes(),1);
 });
+test('reads one immutable published model version for legacy application pins',async()=>{
+ const h=harness({active:null}),result=await h.reader.readWorkbenchModel(identity as never,modelId,version);
+ assert.equal(result.revision,23);
+ assert.deepEqual(result.modelRef,{modelId,version,digest});
+ assert.equal(result.updatedAt,'2026-11-05T00:00:00.000Z');
+ assert.deepEqual(result.model.working.objects.map(object=>object.id),['orders']);
+ assert.deepEqual(h.writes,[false]);
+ assert.deepEqual(h.checks,[{workspaceId,principalId:'person-a',action:'model:read',resourceId:modelId}]);
+});
+test('historical model reads fail closed on invalid versions, unpublished records, unconfigured or denied access',async()=>{
+ assert.deepEqual(await error(()=>harness().reader.readWorkbenchModel(identity as never,modelId,'bad version!')),{code:'INVALID_MODEL_VERSION',status:422});
+ assert.deepEqual(await error(()=>harness({record:{...publishedRecord,status:'draft'}}).reader.readWorkbenchModel(identity as never,modelId,version)),{code:'MODEL_NOT_PUBLISHED',status:409});
+ assert.deepEqual(await error(()=>harness({configured:false}).reader.readWorkbenchModel(identity as never,modelId,version)),{code:'SEMANTIC_UNCONFIGURED',status:503});
+ assert.deepEqual(await error(()=>harness({denied:true}).reader.readWorkbenchModel(identity as never,modelId,version)),{code:'FORBIDDEN',status:undefined});
+});
 test('missing active pointer, unpublished target and digest drift are explicit failures',async()=>{
  assert.deepEqual(await error(()=>harness({active:null}).reader.readActiveWorkbenchModel(identity as never,modelId)),{code:'MODEL_NOT_ACTIVE',status:404});
  assert.deepEqual(await error(()=>harness({record:{...publishedRecord,status:'draft'}}).reader.readActiveWorkbenchModel(identity as never,modelId)),{code:'MODEL_NOT_PUBLISHED',status:409});

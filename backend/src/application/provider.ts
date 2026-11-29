@@ -7,8 +7,16 @@ import {compilePredicates} from '../ontology/object-query.ts';
 import {DomainError} from '../ontology/domain.ts';
 import {canonicalJson,digest} from '../shared/identity.ts';
 export const PROVIDER='platform-property-update@1';
+/**
+ * Recipe version stored on newly published apps. Version 1 (before object-scoped pins) hashed the
+ * whole workbench model, so any unrelated model publication made an app permanently stale. Version 2
+ * hashes only the object-scoped executable definition below.
+ */
+export const DEFINITION_PIN_VERSION=2;
 // Retries fingerprint the payload independently of JSON member ordering.
 export const fingerprint=(value:unknown)=>digest(value);
+/** The version-1 pin: the digest of the whole workbench model. Only used to recognise legacy apps. */
+export const wholeModelDefinition=(snapshot:OntologySnapshot)=>fingerprint(snapshot.model);
 export const reject=(code:string,status=409):never=>{throw new DomainError(code,status,code);};
 /**
  * The object-scoped definition a proposal pins: only the selected object's own surface (the object

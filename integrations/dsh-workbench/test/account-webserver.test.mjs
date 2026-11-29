@@ -81,6 +81,24 @@ async function closedWithin(socket, action) {
   try { await action(); return await closed; } finally { clearTimeout(timer); }
 }
 
+test('account carrier applies framing, CSP and HSTS to accepted, rejected and deep-link responses', async t => {
+  const config = await backend(t, (_req, res) => respond(res, 200));
+  const { host, origin } = await carrier(t, config);
+  host.register({ kind: 'exact', path: '/native', handler: ordinary });
+  host.registerFallback(ordinary);
+  const responses = [
+    await fetch(origin + '/native', { headers: { Cookie: adminCookie } }),
+    await fetch(origin + '/native'),
+    await fetch(origin + '/workbench/data/assets', { headers: { Accept: 'text/html' }, redirect: 'manual' }),
+  ];
+  assert.deepEqual(responses.map(response => response.status).sort(), [200, 303, 401]);
+  for (const response of responses) {
+    assert.equal(response.headers.get('x-frame-options'), 'SAMEORIGIN');
+    assert.match(response.headers.get('content-security-policy'), /frame-ancestors 'self'/);
+    assert.equal(response.headers.get('strict-transport-security'), 'max-age=31536000');
+  }
+});
+
 test('account carrier protects exact, prefix and fallback native routes against old dsh cookies and members', async t => {
   const seen = [];
   const config = await backend(t, (req, res) => { seen.push({ path: req.url, cookie: req.headers.cookie, auth: req.headers.authorization, user: req.headers['x-user-id'] }); respond(res, req.headers.cookie === 'metaontoos_session=admin-session' ? 200 : 403); });

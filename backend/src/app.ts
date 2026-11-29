@@ -76,11 +76,16 @@ const jsonMediaType=(request:{headers:Record<string,string|undefined>})=>/^appli
 /**
  * `X-MetaOntoOS-Account-Match` is the platform's own account-binding marker: the official
  * frontend sets it, the personal-runtime broker forwards it on object queries, and the gateway
- * strips it before delegating. Every identity claim the client may actually choose must be
- * refused on this boundary, but refusing the marker would break the documented tool path, so it
- * is accepted and ignored exactly like data/shared already did.
+ * strips it before delegating. Data/shared accept and ignore it for compatibility. The ontology
+ * object/measure query boundary validates it instead: when present it must equal the verified
+ * identity, so a direct 3104 request cannot claim another account (GitHub #101).
  */
 const callerIdentityHeader=(name:string)=>semanticIdentityHeader(name)&&name.toLowerCase()!=='x-metaontoos-account-match';
+const assertAccountMatch=(request:IdentityRequest)=>{
+  const match=request.headers['x-metaontoos-account-match'];
+  if(match===undefined)return;
+  if(typeof match!=='string'||match!==request.identity?.id)throw new DomainError('请求声明的账号与当前会话不一致。',422,'CALLER_IDENTITY_FORBIDDEN');
+};
 /** `limit` is optional and defaults to the historic 100; anything outside 1–500 is rejected instead of ignored. */
 const sharedHistoryLimit=(value:string|undefined):number|undefined=>{
   if(value===undefined)return undefined;
@@ -316,6 +321,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     @Post('objects/query') @HttpCode(200) async queryObject(@Req() request:IdentityRequest,@Body() input:unknown){
       if(!jsonMediaType(request))throw new DomainError('对象查询请使用 JSON 请求。',415,'JSON_REQUIRED');
       if(request.url!=='/api/ontology/objects/query'||Object.keys(request.headers).some(callerIdentityHeader))throw new DomainError('对象查询不得声明身份或附加路径。',422,'CALLER_IDENTITY_FORBIDDEN');
+      assertAccountMatch(request);
       let query;try{query=validateObjectQueryEnvelope(input);}catch{throw new DomainError('对象查询请求格式无效。');}
       const result=await ontologyFor(request).queryObject(query);
       if(identity)await identity.assertCurrentSession(request.headers.cookie,request.identity);
@@ -324,6 +330,7 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     @Post('measures/query') @HttpCode(200) async queryMeasure(@Req() request:IdentityRequest,@Body() input:unknown){
       if(!jsonMediaType(request))throw new DomainError('度量查询请使用 JSON 请求。',415,'JSON_REQUIRED');
       if(request.url!=='/api/ontology/measures/query'||Object.keys(request.headers).some(callerIdentityHeader))throw new DomainError('度量查询不得声明身份或附加路径。',422,'CALLER_IDENTITY_FORBIDDEN');
+      assertAccountMatch(request);
       const b=body(input);if(Object.keys(b).length!==1||!Object.hasOwn(b,'request'))throw new DomainError('度量查询请求格式无效。');
       const result=await ontologyFor(request).queryMeasure(body(b.request));
       if(identity)await identity.assertCurrentSession(request.headers.cookie,request.identity);
@@ -411,6 +418,13 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     // cache a rejected response differently depending on which port it reached.
     reply.header('X-Content-Type-Options','nosniff');
     reply.header('Cache-Control','no-store');
+    // The same origin serves JSON, metrics and health; framing protection belongs at
+    // the listener boundary so a new controller cannot opt out (GitHub #100).
+    reply.header('X-Frame-Options','SAMEORIGIN');
+    reply.header('Content-Security-Policy',"default-src 'none'; frame-ancestors 'self'");
+    // HSTS is ignored on plain HTTP (local runs) and applies when this listener is reached over
+    // TLS directly; the host proxy sets the same policy on the 3103 boundary (GitHub #100).
+    reply.header('Strict-Transport-Security','max-age=31536000');
     if(request.url.startsWith('/api/data/semantic/')||request.url.startsWith('/api/ontology/kernel/'))reply.header('X-MetaOntoOS-Api-Version','1');
     done(null,payload);
   });

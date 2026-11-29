@@ -16,6 +16,7 @@ import {publishableModelReader} from './application-model-reader-fixture.ts';
 import {IdentityService} from '../src/identity/service.ts';
 import {DataRepository} from '../src/data/repository.ts';
 import {assetIdentity} from '../src/data/domain.ts';
+import {digest} from '../src/shared/identity.ts';
 import {createServer} from 'node:http';
 
 test('application API current account confirmation, exact state writes and durable receipts',async t=>{
@@ -260,6 +261,36 @@ test('application API current account confirmation, exact state writes and durab
    (restored.working.actions as any[]).find((item:any)=>item.id==='review-action'&&item.objectId==='orders').execution.assignments[0].value='待复核';
    stored=await repo.saveModel(restored,stored.revision);modelReader.publish(stored);
    assert.equal((await ok(execute(await confirm(await create())))).proposal.status,'succeeded','the restored definition executes');
+  });
+  await t.test('version-1 whole-model app pins are reconciled against their immutable model version',async()=>{
+   const legacyDraft=(await ok(call('POST','/api/application/apps/save',{app:{name:'历史订单复核应用',description:'迁移前发布',modelId:config.workspaceId,modelVersion:String(stored.revision),objectId:'orders',objectVersion:'1.0',actionId:'review-action',flowId:'flow',forms:[{id:'legacy-form',name:'复核表单',fields:[{propertyId:'review',label:'复核结论',required:true}]}],tasks:[{id:'legacy-task',name:'复核任务',formId:'legacy-form'}]}}))).app;
+   const publishedApp=(await ok(call('POST',`/api/application/apps/${legacyDraft.id}/publish`,{revision:legacyDraft.revision}))).app;
+   assert.equal(publishedApp.publishedDefinitionVersion,2,'new pins carry the object-scoped recipe version');
+   // Emulate an app published before the object-scoped recipe: the pin was the whole workbench model
+   // digest and the row predates the version marker.
+   const wholeModelPin=digest(stored.model);
+   await admin`update metaontoos_application.apps set record=(record-'publishedDefinitionVersion')||jsonb_build_object('publishedDefinition',${wholeModelPin}::text) where workspace_id=${config.workspaceId} and id=${publishedApp.id}::uuid`;
+   const legacy=await ok(call('GET',`/api/application/apps/${publishedApp.id}`));
+   assert.equal(legacy.app.publishedDefinition,wholeModelPin);
+   assert.equal(legacy.app.publishedDefinitionVersion,undefined,'the legacy row has no recipe marker');
+   const capability=()=>call('POST','/api/application/capability',{objectId:'orders',version:'1.0',actionId:'review-action',flowId:'flow',appId:publishedApp.id});
+   assert.equal((await ok(capability())).status,'executable','the whole-model pin proves this app current');
+   const bound=(await ok(call('POST','/api/application/proposals',{...input(),appId:publishedApp.id}))).proposal;
+   assert.equal(bound.request.appId,publishedApp.id);
+   // An unrelated publication must not stale a legacy app; the pinned immutable version still proves it.
+   const unrelated:any=structuredClone(stored.model);unrelated.working.objects[0].description='迁移后无关改动';stored=await repo.saveModel(unrelated,stored.revision);modelReader.publish(stored);
+   assert.equal((await ok(capability())).status,'executable','an unrelated publication never stales the legacy pin');
+   assert.equal((await admin`select record->>'publishedDefinitionVersion' as version from metaontoos_application.apps where workspace_id=${config.workspaceId} and id=${publishedApp.id}::uuid`)[0].version,null,'reads never rewrite the immutable app record');
+   // The selected object itself changed: the compatibility path must still fail closed.
+   const changed:any=structuredClone(stored.model);
+   (changed.working.actions as any[]).find((item:any)=>item.id==='review-action'&&item.objectId==='orders').execution.assignments[0].value='已复核';
+   stored=await repo.saveModel(changed,stored.revision);modelReader.publish(stored);
+   const blocked=await ok(capability());assert.equal(blocked.status,'unavailable');assert.equal(blocked.code,'APPLICATION_APP_STALE');
+   const refused=await call('POST','/api/application/proposals',{...input(),appId:publishedApp.id});assert.equal(refused.statusCode,409);assert.equal(refused.json().code,'APPLICATION_APP_STALE');
+   // Restore the shared fixture model for the remaining scenarios.
+   const restored:any=structuredClone(stored.model);
+   (restored.working.actions as any[]).find((item:any)=>item.id==='review-action'&&item.objectId==='orders').execution.assignments[0].value='待复核';
+   stored=await repo.saveModel(restored,stored.revision);modelReader.publish(stored);
   });
   await t.test('proposal listing reports a stale policy per item instead of failing the page',async()=>{
    const pending=await create();

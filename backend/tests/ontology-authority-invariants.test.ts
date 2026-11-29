@@ -154,6 +154,21 @@ test('the workspace marker is unique across bounded directory pages, not only wi
   assert.deepEqual(catalog.models.find(item=>item.workspaceActive)!.model,ref(secondPage.items.find(item=>item.workspaceActive)!));
 });
 
+test('published versions stay explicitly readable after the active pointer moves',async()=>{
+  // #102: the default surface follows workspaceActive, but an older published version is still a
+  // valid explicit read target. A zero-row page means "this kernel version has no instances", not
+  // "the object release has no rows"; the two version axes are documented separately.
+  const records=[record('workspace','22','published',22),record('workspace','23','published',23)];
+  const f=fixture(records,'workspace',{workspace:'22'});
+  const catalog=await f.api.catalog(identity);
+  assert.deepEqual(catalog.models.find(item=>item.workspaceActive)!.model,{modelId:'workspace',version:'22',digest:canonicalDigest(definition('workspace','22'))});
+  assert.equal(catalog.models.find(item=>item.model.version==='23')!.workspaceActive,false);
+  const historical=await f.api.page(identity,'objects',{modelId:'workspace',version:'23'});
+  assert.deepEqual(historical.model,{modelId:'workspace',version:'23',digest:canonicalDigest(definition('workspace','23'))});
+  assert.equal(historical.pagination.total,0);
+  assert.equal(historical.authorizationRevision,'7');
+});
+
 test('a stale or changing graph revision still fails both read surfaces instead of returning a mixed marker',async()=>{
   const records=[record('workspace','22','published',22)];
   const f=fixture(records,'workspace',{workspace:'22'});

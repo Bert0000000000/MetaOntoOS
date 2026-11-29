@@ -17,7 +17,7 @@ import {openObjectStateSession,type StatefulRow} from '../data/object-state.ts';
 import {lockWorkspaceAssets} from '../data/asset-lock.ts';
 import {compilePredicates,matchesPredicates,readExactDecimal,addDecimal,decimal,formatDecimal,OBJECT_QUERY_LIMITS} from '../ontology/object-query.ts';
 import {applicationAuthority,applicationAuthoringAuthority,applicationReadAuthority} from './authority.ts';
-import {resolveProvider,assignments,fingerprint,reject} from './provider.ts';
+import {resolveProvider,assignments,fingerprint,reject,DEFINITION_PIN_VERSION,wholeModelDefinition,definitionScope} from './provider.ts';
 import {createActiveModelReader,type ActiveModelReader} from '../ontology-kernel/model-reader.ts';
 import {DomainError} from '../ontology/domain.ts';
 export interface ApplicationActor {identity:VerifiedIdentity;invocation:'human'|'agent'}
@@ -166,7 +166,7 @@ export class ApplicationRepository {
     let provider:ReturnType<typeof resolveProvider>|undefined;
     try{provider=resolveProvider(a.snapshot,selection);}catch(e){if(!(e instanceof DomainError)||e.code!=='APPLICATION_DEFINITION_ONLY')throw e;}
     if(provider)applicationAuthority(a.state,actor.identity.principalId,'0',this.age(actor));
-    if(provider&&app&&app.publishedDefinition!==provider.definition)reject('APPLICATION_APP_STALE',409);
+    if(provider&&app&&!await this.definitionPinCurrent(a,app,selection,provider.definition))reject('APPLICATION_APP_STALE',409);
     const source=await openBoundObjectReader(a.tx,{scope:a.scope,snapshot:a.snapshot,assertActive:a.active,assertDataRead:async()=>{a.live();applicationReadAuthority(a.state,actor.identity.principalId,this.age(actor));}},{objectId:selection.objectId,mode:'published',version:selection.version});
     if(!source.sources.length)return {selection,status:'definition-only',code:'APPLICATION_NO_BOUND_DATA',humanConfirmationRequired:true};
     const state=await openObjectStateSession(a.tx,{scope:a.scope,snapshot:a.snapshot},source);
@@ -183,7 +183,7 @@ export class ApplicationRepository {
   return this.transaction(actor,async a=>{
    const previous=await this.receipt(a,request.idempotencyKey,fp);if(previous)return previous;
    const scanned=await this.scan(a,request);
-   if(request.appId){const app=await this.appRow(a,request.appId);this.assertPublishedApp(app,request);if(app.publishedDefinition!==scanned.definition)reject('APPLICATION_APP_STALE',409);}
+   if(request.appId){const app=await this.appRow(a,request.appId);this.assertPublishedApp(app,request);if(!await this.definitionPinCurrent(a,app,{objectId:request.objectId,version:request.version,actionId:request.actionId,flowId:request.flowId},scanned.definition))reject('APPLICATION_APP_STALE',409);}
    const policy=applicationAuthority(a.state,actor.identity.principalId,scanned.amount,this.age(actor));
    const createdAt=new Date().toISOString(),expiresAt=new Date(Date.now()+policy.minutes*60000).toISOString();
    const p:ApplicationProposal={id:randomUUID(),status:'pending',revision:0,digest:'',request,proposer:{accountId:actor.identity.id,principalId:actor.identity.principalId,invocation:actor.invocation},createdAt,expiresAt,amount:scanned.amount,targets:scanned.targets,
@@ -223,6 +223,29 @@ export class ApplicationRepository {
   if(app.status==='retired')reject('APPLICATION_APP_RETIRED',422);
   if(app.status!=='published')reject('APPLICATION_APP_NOT_PUBLISHED',422);
   if(app.objectId!==request.objectId||app.objectVersion!==request.version||app.actionId!==request.actionId||app.flowId!==request.flowId)reject('APPLICATION_APP_SELECTION_MISMATCH',422);
+ }
+ /**
+  * Version-2 pins hash only the selected object's executable definition. Apps published before that
+  * recipe carry a version-1 whole-model digest and would otherwise stay stale forever, because a
+  * published app is immutable and the old digest can never equal the new recipe.
+  *
+  * A version-1 pin is accepted only when the immutable model version the app names proves both that
+  * the pin really is that version's whole-model digest and that its object-scoped digest equals the
+  * current definition. Any doubt or unreadable version fails closed as APPLICATION_APP_STALE; a
+  * version-2 pin is never re-interpreted as version 1.
+  */
+ private async definitionPinCurrent(a:Admission,app:ApplicationApp,selection:{objectId:string;version:string;actionId:string;flowId:string},current:string):Promise<boolean>{
+  if(app.publishedDefinition===current)return true;
+  if(!app.publishedDefinition)return false;
+  if((app.publishedDefinitionVersion??1)>=DEFINITION_PIN_VERSION)return false;
+  if(app.publishedDefinition===wholeModelDefinition(a.snapshot))return true;
+  const reader=this.modelReader();
+  if(!reader.readWorkbenchModel)return false;
+  let pinned;
+  try{pinned=await reader.readWorkbenchModel(a.actor.identity,app.modelId,app.modelVersion);}
+  catch(e){if(e instanceof DomainError&&(e.status===404||e.status===409||e.status===422))return false;throw e;}
+  if(app.publishedDefinition!==wholeModelDefinition({...a.snapshot,model:pinned.model}))return false;
+  return fingerprint(definitionScope({...a.snapshot,model:pinned.model},selection))===current;
  }
  private async writeApp(a:Admission,app:ApplicationApp){await a.tx.execute(sql`insert into metaontoos_application.apps(workspace_id,id,record) values(${this.config.workspaceId},${app.id}::uuid,${JSON.stringify(app)}::jsonb) on conflict(workspace_id,id) do update set record=excluded.record`);a.live();}
  private summary(app:ApplicationApp):ApplicationAppSummary{return {id:app.id,name:app.name,status:app.status,revision:app.revision,modelId:app.modelId,modelVersion:app.modelVersion,objectId:app.objectId,objectVersion:app.objectVersion,actionId:app.actionId,flowId:app.flowId,updatedAt:app.updatedAt};}
@@ -268,7 +291,7 @@ export class ApplicationRepository {
     if(!property||property.origin!=='platform'||property.type==='reference')reject('APPLICATION_APP_FORM_INVALID',422);
    }
    const now=new Date().toISOString();
-   app.status='published';app.revision++;app.updatedAt=now;app.publishedAt=now;app.publishedBy={accountId:actor.identity.id,principalId:actor.identity.principalId};app.publishedDefinition=resolved.definition;app.provider=resolved.provider;
+   app.status='published';app.revision++;app.updatedAt=now;app.publishedAt=now;app.publishedBy={accountId:actor.identity.id,principalId:actor.identity.principalId};app.publishedDefinition=resolved.definition;app.publishedDefinitionVersion=DEFINITION_PIN_VERSION;app.provider=resolved.provider;
    bounded(app);await this.writeApp(a,app);return {app};
   },false,true);
  }

@@ -16,6 +16,7 @@ import {createApplicationApiHandler,applicationApiPrefix} from './application-ap
 import {permitNativeRpc,filterNativeSettings,nativeStreams,accountBootstrapScript,personalBusinessApiPrefixes} from './personal-runtime-policy.mjs';
 import {boundFeatureForBundle,boundFeatureForPlugin,overlayBundleEnvelope,overlayPluginEnvelope,boundChangeEnvelope} from './dsh-native-sync.mjs';
 import recognitionPolicy from '../../../frontend/packages/workbench/src/contracts/recognition-policy.json' with {type:'json'};
+import {applySecurityHeaders,securityResponseHeaders} from './security-headers.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const {WebSocket,WebSocketServer}=createRequire(resolve(root,'.local/package.json'))('ws');
 const fail=(status,code='PERSONAL_RUNTIME_UNAVAILABLE')=>Object.assign(new Error('Personal runtime request rejected.'),{status,code});
@@ -35,7 +36,7 @@ const personalFailureMessage=(status,code)=>{
  if([400,413,415,422].includes(status))return '请求内容不完整或格式不正确，请检查后重试；当前输入仍保留。';
  return '个人运行环境暂时不可用，稍后重试即可；当前输入仍保留。';
 };
-const json=(res,status,value)=>{if(res.destroyed||res.writableEnded)return;res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'});res.end(JSON.stringify(value));};
+const json=(res,status,value)=>{if(res.destroyed||res.writableEnded)return;res.writeHead(status,securityResponseHeaders({'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}));res.end(JSON.stringify(value));};
 async function body(req,limit){if(Number(req.headers['content-length'])>limit)throw fail(413);const chunks=[];let bytes=0;for await(const chunk of req){bytes+=chunk.length;if(bytes>limit)throw fail(413);chunks.push(chunk);}return Buffer.concat(chunks);}
 const sha=value=>createHash('sha256').update(value).digest();
 export const personalInferenceToken=capability=>createHash('sha256').update('metaontoos-personal-inference:v1\0'+capability).digest('hex');
@@ -87,7 +88,7 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
   [applicationApiPrefix,application],
  ]);
  if(businessHandlers.size!==personalBusinessApiPrefixes.length||personalBusinessApiPrefixes.some(prefix=>!businessHandlers.has(prefix)))throw new Error('Personal business route registry and browser account boundary must match.');
- const redirect=(res,location)=>{res.writeHead(303,{'Location':location,'Cache-Control':'no-store','Referrer-Policy':'no-referrer'});res.end();};
+ const redirect=(res,location)=>{res.writeHead(303,securityResponseHeaders({'Location':location,'Cache-Control':'no-store','Referrer-Policy':'no-referrer'}));res.end();};
  async function binding(req,matchRequired=false){
   const cookie=sessionCookieHeader(req);if(!cookie||mutating.has(cookie))throw fail(401,'UNAUTHORIZED');
   const binding=await broker.resolve(cookie);
@@ -141,7 +142,7 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
   upstream.once('error',()=>{pool.invalidate?.(binding.owner);clean();req.off('aborted',abort);if(!res.headersSent)json(res,503,{code:'PERSONAL_RUNTIME_UNAVAILABLE',message:'个人运行环境暂时不可用，稍后重试即可；当前输入仍保留。'});else res.destroy();});
   upstream.once('response',async response=>{
    try{
-    const outgoing={...response.headers,'cache-control':'no-store','referrer-policy':'no-referrer'};
+    const outgoing=securityResponseHeaders({...response.headers,'cache-control':'no-store','referrer-policy':'no-referrer'});
     for(const name of ['set-cookie','connection','transfer-encoding','content-length','server'])delete outgoing[name];
     if(outgoing.location){const target=new URL(outgoing.location,origin);if(target.searchParams.has('token')||target.origin!==origin)throw fail(502);outgoing.location=target.pathname+target.search+target.hash;}
     if(jsonTransform){
@@ -164,6 +165,7 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
   else{let size=0;const limiter=new Transform({transform(chunk,encoding,done){size+=chunk.length;done(size>24*1024*1024?fail(413):null,chunk);}});limiter.once('error',()=>{upstream.destroy();json(res,413,{code:'UPLOAD_LIMIT',message:'附件超过大小限制。'});});req.pipe(limiter).pipe(upstream);}
  }
  async function handler(req,res){
+  applySecurityHeaders(res);
   let url,path;
   try{
    if(closed)throw fail(503);trust(req);

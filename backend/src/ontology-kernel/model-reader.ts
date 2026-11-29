@@ -20,6 +20,12 @@ export interface ActiveWorkbenchModel {
 
 export interface ActiveModelReader {
  readActiveWorkbenchModel(identity:Identity,modelId:string):Promise<ActiveWorkbenchModel>;
+ /**
+  * Read one immutable published model version by version string. This exists only so a legacy
+  * whole-model application pin can be reconciled against the model version the app was published
+  * with; it is not a second read authority for current definitions.
+  */
+ readWorkbenchModel?(identity:Identity,modelId:string,version:string):Promise<ActiveWorkbenchModel>;
  close?():Promise<void>;
 }
 
@@ -78,6 +84,32 @@ export class OntologyModelReader implements ActiveModelReader {
    lane.assertUnexpired();
    const updatedAt=snapshotUpdatedAt(record.definition);
    return {model,modelRef:{modelId:active.modelId,version:active.version,digest:active.digest},revision:record.revision,...(updatedAt===undefined?{}:{updatedAt})};
+  });
+ }
+ /**
+  * Immutable-version read used only to verify a version-1 (whole-model) application pin. The caller
+  * proves the app pin equals the whole-model digest of this record before trusting its scope digest,
+  * so a version-2 pin can never be mistaken for a legacy one.
+  */
+ async readWorkbenchModel(identity:Identity,modelId:string,version:string):Promise<ActiveWorkbenchModel> {
+  if(typeof modelId!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(modelId))throw new DomainError('模型标识无效。',422,'INVALID_MODEL_ID');
+  if(typeof version!=='string'||version.length>160||!/^[A-Za-z0-9][A-Za-z0-9_.:-]*$/.test(version))throw new DomainError('模型版本无效。',422,'INVALID_MODEL_VERSION');
+  if(!this.config.ontologyKernel)throw new DomainError('语义存储尚未配置。',503,'SEMANTIC_UNCONFIGURED');
+  return this.authority.withLease(identity,async lane=>{
+   await lane.authorizer({workspaceId:lane.workspaceId,principalId:lane.principalId,action:'model:read',resourceId:modelId});
+   const store=await this.ready();
+   const record=await store.transaction(lane.workspaceId,false,async tx=>{
+    const found=await tx.getModel({modelId,version});
+    if(!found)throw new DomainError('指定的模型版本不可读取。',404,'MODEL_NOT_FOUND');
+    if(found.status!=='published')throw new DomainError('指定的模型版本不是已发布状态。',409,'MODEL_NOT_PUBLISHED');
+    return found;
+   });
+   let model:OntologyModel;
+   try{model=workbenchModelFromDefinition(record.definition);}
+   catch(error){if(error instanceof ProjectionError)throw new DomainError('已发布模型定义无法还原为本体工作模型。',503,'MODEL_DEFINITION_INVALID');throw error;}
+   lane.assertUnexpired();
+   const updatedAt=snapshotUpdatedAt(record.definition);
+   return {model,modelRef:{modelId,version,digest:record.digest},revision:record.revision,...(updatedAt===undefined?{}:{updatedAt})};
   });
  }
  close(){return this.authority.close();}

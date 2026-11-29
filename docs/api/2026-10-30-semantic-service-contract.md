@@ -60,11 +60,12 @@ x-metaontoos-account / x-identity / x-workspace / … → 422 CALLER_IDENTITY_FO
 | GET | `/api/data/semantic/relations/:id` | 单个关系；可选 `revision` |
 | GET | `/api/data/semantic/paths` | 两个对象之间的多跳路径；`modelId`、`version`、`from`、`to` 必填，`maxDepth`(≤4，默认 3)、`limit`(≤20，默认 10)、`dataRevision` |
 | GET | `/api/ontology/kernel/models` | 本体版本目录；`page`、`pageSize`(≤50)、`dataRevision` |
+| GET | `/api/ontology/kernel/models/active` | 工作区当前 active 本体版本；与目录中的 `workspaceActive` 同源 |
 | GET | `/api/ontology/kernel/models/:modelId/versions/:version` | 单个本体版本；可选 `revision` |
 | POST | `/api/ontology/kernel/models/:modelId/versions/:version/check` | 只读校验；body `{expectedRevision}` |
 | GET | `/api/ontology/kernel/operations/:id` | 读取幂等操作标记，`unknown` 后用它核对 |
 
-读接口只暴露**已发布且当前生效**的本体版本。草稿、未发布版本不在对外范围内。
+读接口只暴露**已发布**的本体版本；已发布但未被工作区 active 指针选中的历史版本仍可被显式 `version` 读取，草稿、未发布版本不在对外范围内。
 
 `GET /api/ontology/kernel/models` 的条目包含 `active`（该 `modelId` 的 active 指针是否指向此已发布修订）、`activeInModel`（同义显式字段）与 `workspaceActive`（`activeInModel` 且 `modelId` 等于绑定工作区）。`workspaceActive` 是加性字段；旧后端可省略，消费方此时回退原有 `active` 选择。单个目录最多一个 `workspaceActive === true`，且它必然同时 `active === true`。
 
@@ -77,6 +78,12 @@ x-metaontoos-account / x-identity / x-workspace / … → 422 CALLER_IDENTITY_FO
 | `workspaceActive?` | 平台当前模型：`activeInModel` 且 `model.modelId` 等于宿主私有绑定的工作区。单个目录最多一个 `true`。 |
 
 两个显式字段都是**加性可选字段**：旧后端可省略，前端/宿主此时回退旧 `active` 选择；一旦后端声明了 `workspaceActive`（即使全部为 `false`），消费方只认 `workspaceActive === true`，不得用其他 `modelId` 的 `active` 顶替。`workspaceActive === true` 必然同时 `active === true`。数据中心的业务对象、平台记录与数据服务页面按此规则选择默认模型；目录顺序不参与选择。
+
+### 版本选择、激活与两个数据面（2026-11-30）
+
+- **默认读取哪个版本**：目录中 `workspaceActive === true` 的唯一条目就是工作区默认本体版本；没有该标记时不存在默认工作区版本，消费方不得按目录顺序、其他 `modelId` 的 `active` 或“最新发布”自行推断。`GET /api/ontology/kernel/models/active` 返回同一事实。分页接口 `objects`/`relations`/`paths` 始终要求显式 `modelId` + `version`，服务端不会替调用方改选默认版本。
+- **发布后如何激活**：`publishModel` 发布并激活该整模型版本；`publishObjectRelease` 在生成新的整模型派生快照后同样把 active 指针移到新快照。`activateModel` 是唯一的显式切换/回退动作，可把 active 指针切到任意已发布版本。发布幂等、回退可审计；两者都只移动指针，不改写历史版本内容。一个版本可以“已发布但未生效”（例如回退后），此时它仍可被显式 `version` 读取。
+- **默认语义面与对象发布读取面不是同一数据面**：`/api/data/semantic/objects` 读取内核对象实例，实例按 `(modelId, version)` 存储；激活新快照不会复制旧快照的实例。新快照下某类型 `total=0` 只表示该版本没有内核实例，不能据此判断对象发布版本（release）没有数据。对象发布版本的数据通过对象发布读取面（`POST /api/ontology/objects/query` 的 `mode=published` + release `version`）按冻结来源行读取，两者版本轴不同；默认页显示 `workspaceActive` 版本，不等于“已发布 release 的最新版本”。
 
 ### 路径查询（2026-11-02）
 
