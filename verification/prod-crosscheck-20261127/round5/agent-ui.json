@@ -1,0 +1,190 @@
+{
+  "meta": {
+    "round": "round5",
+    "scope": "用户可见面浏览器复测（只读）",
+    "verifier": "verify5-ui",
+    "generatedAt": "2026-11-30T05:24:00+08:00",
+    "target": "http://127.0.0.1:3103",
+    "browser": "Playwright chromium 1.65.1 (headless, 1440x1000)",
+    "auth": "GET /metaontoos-platform/auth/dev-login -> 303 /workbench; 携带 metaontoos_session",
+    "sourceRoot": "D:/Hermes/Workspace/10_Projects/MetaPlatform-Ontology",
+    "currentRevision": "081b2647438364ca0b67a876e14c7eba8a0b7a51",
+    "runningRevision": "7da896c87ae7cb2ab34c1f1a796c018b9278351f",
+    "revisionMatch": false,
+    "revisionNote": "dev:status 明确显示 runningRevision=7da896c8、currentRevision=HEAD=081b2647。本报告只代表 3103 实际运行的 7da896c8，不等同于当前工作树最新代码；lead 所述‘已运行最新代码’与实测不一致。"
+  },
+  "summary": {
+    "checks": 13,
+    "pass": 11,
+    "fail": 2,
+    "blocked": 0,
+    "pageErrors": 0,
+    "consoleErrors": 1,
+    "failedAreas": ["deep-link"],
+    "verdict": "应用中心 #98、显式模型版本 #102 用户可见面通过；共享配置 dsh、知识库子串检索、业务对象、数据目录业务关联恢复；两个工作台深链仍 303 到 /workbench 首页（新会话/聊天入口），未落到正式工作台，故 #100 整体不可关闭（安全头子项通过）。"
+  },
+  "checks": [
+    {
+      "id": "S01",
+      "area": "登录",
+      "action": "dev-login 进入工作台",
+      "status": "pass",
+      "evidence": "final=http://127.0.0.1:3103/workbench；侧栏/工作区/历史会话/登录身份全部渲染。"
+    },
+    {
+      "id": "S02",
+      "area": "应用中心",
+      "action": "打开应用中心",
+      "status": "pass",
+      "evidence": "业务提案、应用编排两个页签可见；页面正文不含 APPLICATION_APP_STALE。"
+    },
+    {
+      "id": "S03",
+      "area": "应用中心",
+      "action": "打开已发布应用 acb6ec56-66f2-461b-a041-498f579674f5",
+      "status": "pass",
+      "evidence": "列表项=验收应用-合作伙伴状态 / 已发布 · 修订 1 / partner v1.1 · maintain-partner / acb6ec56-66f2-461b-a041-498f579674f5；详情状态=已发布 · 修订 1 · 发布于 2026/11/27 08:34:12；页面不含 APPLICATION_APP_STALE。"
+    },
+    {
+      "id": "S04",
+      "area": "应用中心",
+      "action": "浏览器同源只读 POST capability（带 appId）",
+      "status": "pass",
+      "evidence": "HTTP 200，status=executable，code=HUMAN_CONFIRMATION_REQUIRED，provider=platform-property-update@1；未出现 APPLICATION_APP_STALE。说明：当前 UI 的 capability 调用不带 appId，此项是浏览器会话内直接请求，不是页面渲染结果。"
+    },
+    {
+      "id": "S05",
+      "area": "应用中心",
+      "action": "正式动作 v1.1 capability badge",
+      "status": "pass",
+      "evidence": "选中‘业务伙伴 v1.1 · 维护业务伙伴基本信息 · 业务伙伴信息核对流程’后，data-code=HUMAN_CONFIRMATION_REQUIRED；文案‘可执行（须人工确认）…技术码 HUMAN_CONFIRMATION_REQUIRED · 执行能力 platform-property-update@1’。"
+    },
+    {
+      "id": "S06",
+      "area": "应用中心",
+      "action": "持久化提案列表",
+      "status": "pass",
+      "evidence": "显示 7 条 partner v1.1 持久化提案，状态包括执行成功（持久化回执）、已补偿、已确认待显式执行、待人工确认；无 APPLICATION_APP_STALE。"
+    },
+    {
+      "id": "S07",
+      "area": "深链",
+      "action": "http://127.0.0.1:3103/workbench/ontology/model",
+      "status": "fail",
+      "evidence": "HTTP 链 303（/workbench/ontology/model）→ 200（/workbench）；final URL=http://127.0.0.1:3103/workbench；正文为工作台首页/新会话输入框，不是本体建模工作台。脚本最初按侧栏文本误判 pass，人工核对截图与正文后改为 fail。"
+    },
+    {
+      "id": "S08",
+      "area": "深链",
+      "action": "http://127.0.0.1:3103/workbench/data/catalog",
+      "status": "fail",
+      "evidence": "HTTP 链 303（/workbench/data/catalog）→ 200（/workbench）；final URL=http://127.0.0.1:3103/workbench；正文为工作台首页/新会话输入框，不是数据目录。截图 R5-06 与 R5-05 相同（均落到首页）。"
+    },
+    {
+      "id": "S09",
+      "area": "共享配置",
+      "action": "dsh 功能开关完整读取",
+      "status": "pass",
+      "evidence": "版本区完整：当前运行版本 v0.2.3-alpha.2、官方同渠道版本 0.2.1-alpha.5、alpha 通道、最近检查 2026/10/17 21:52:16；实例应用状态‘已应用/已保存草稿与已发布一致/已发布版本 v44/实例应用版本 v44’；渲染 12 个开关（自动检查 dsh 官方版本、规划模式、Goal 持续目标、直接子 Agent 委派、AgentTeam 团队协作、MCP 服务与工具、联网搜索、网页抓取、工作区文件编辑等），无 404/409/ACCOUNT_CHANGED。"
+    },
+    {
+      "id": "S10",
+      "area": "AI 中心",
+      "action": "知识库子串检索‘设备’",
+      "status": "pass",
+      "evidence": "POST /metaontoos-platform/knowledge-api/search → 200；响应 keys=[items,hiddenFields]，items=6，hiddenFields=[]；页面显示‘子串检索结果 6’，可见 D3 资产来源验收、r4c-验收知识、设备维护说明等命中；无‘检索结果无效’。"
+    },
+    {
+      "id": "S11",
+      "area": "数据中心",
+      "action": "业务对象默认查询",
+      "status": "pass",
+      "evidence": "页面显示‘本体权威存储 · 已就绪’；版本下拉含 acceptance-r6-f1-20261126000349/1、local-ontology 22、23.1、snapshot-4、snapshot-5（当前生效）、snapshot-6、snapshot-7 等；对象类型 partner/work-item；表格 20 行，role=alert 为空，无 INVALID_SEMANTIC_RESPONSE/响应无效。"
+    },
+    {
+      "id": "S12",
+      "area": "数据中心",
+      "action": "数据目录业务关联列",
+      "status": "pass",
+      "evidence": "演示设备台账行显示‘2 项问题 / object-excel-demo-workshop-1015’，并有‘查看内容/关联业务对象’操作；页头说明业务关联列统计映射结果与检查问题。未点击进入映射弹窗，本轮只验证列渲染与文案。"
+    },
+    {
+      "id": "S13",
+      "area": "跨页",
+      "action": "安全头与页面可用性",
+      "status": "pass",
+      "evidence": "GET /workbench → 200；headers: content-security-policy=frame-ancestors 'self'，x-frame-options=SAMEORIGIN，strict-transport-security=max-age=31536000，cache-control=no-store，referrer-policy=no-referrer。页面正常渲染，未被安全头阻断。"
+    }
+  ],
+  "issues": {
+    "#98": {
+      "title": "APPLICATION_APP_STALE",
+      "closeable": true,
+      "reason": "已发布应用详情正常显示‘已发布 · 修订 1’，页面无 APPLICATION_APP_STALE；同源带 appId 的 capability 返回 200 executable/HUMAN_CONFIRMATION_REQUIRED；v1.1 正式动作 badge 亦为可执行（须人工确认）。",
+      "caveat": "当前 UI 的 capability(selection) 不发送 appId，页面本身无法渲染 appId 级判定；带 appId 的 200 来自浏览器同源只读请求。"
+    },
+    "#100": {
+      "title": "公开入口/安全头/工作台深链",
+      "closeable": false,
+      "reason": "安全头子项通过（CSP frame-ancestors、XFO、HSTS 均存在且页面可用），但两个工作台深链均 303 到 /workbench 并落到首页/新会话，未落到本体建模或数据目录正式工作台，不满足本轮‘303→200 并落到正式工作台，无聊天壳’的验收口径。",
+      "conditional": "若 #100 的实际范围仅为安全头，可单独关闭安全头子项；但深链验收仍应另开/保留缺陷。"
+    },
+    "#102": {
+      "title": "显式模型版本读取",
+      "closeable": true,
+      "reason": "业务对象页正常渲染版本目录与 20 行结果，无 INVALID_SEMANTIC_RESPONSE；round5 agent-api 的 8 组显式 kernel 版本读取（acceptance-r6-f1/1、local-ontology/22、23.1、snapshot-4/5/6/7、本地初始化验收/1）与对应 data page 均为 200。",
+      "caveat": "本轮 UI 只验证默认版本页面；逐版本切换未逐项点击。"
+    },
+    "#101": {
+      "title": "限流与负向鉴权",
+      "closeable": "not-assessed-ui",
+      "reason": "本轮 UI 未覆盖限流/错误口令；round5 agent-api 连续 9 次无宿主令牌尝试为 401×8 后 429（Retry-After 60），负向路径有证据，但不由本报告关闭。"
+    }
+  },
+  "console": {
+    "pageErrors": 0,
+    "badResponses": 0,
+    "consoleErrors": [
+      {
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "page": "http://127.0.0.1:3103/workbench",
+        "assessment": "预期登录探测噪音（同位置历史为 /api/remoteConnection/loginUrl），不影响页面与业务结果。"
+      }
+    ]
+  },
+  "securityHeaders": {
+    "document": {
+      "content-security-policy": "frame-ancestors 'self'",
+      "x-frame-options": "SAMEORIGIN",
+      "strict-transport-security": "max-age=31536000",
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer"
+    },
+    "apiSample": {
+      "x-content-type-options": "nosniff",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'self'"
+    }
+  },
+  "screenshots": [
+    "screens-ui5/R5-01-home.png",
+    "screens-ui5/R5-02-app-center.png",
+    "screens-ui5/R5-03-app-detail.png",
+    "screens-ui5/R5-04-app-capability.png",
+    "screens-ui5/R5-05-deep-ontology.png",
+    "screens-ui5/R5-06-deep-catalog.png",
+    "screens-ui5/R5-07-dsh.png",
+    "screens-ui5/R5-08-kb-search.png",
+    "screens-ui5/R5-09-data-objects.png",
+    "screens-ui5/R5-10-data-catalog.png"
+  ],
+  "artifacts": {
+    "raw": "verification/prod-crosscheck-20261127/round5/ui5-final-raw.json",
+    "script": "C:/Users/houuu/AppData/Local/Temp/dsh-pw/r5-ui-final.mjs",
+    "apiEvidence": "verification/prod-crosscheck-20261127/round5/agent-api.json"
+  },
+  "caveats": [
+    "3103 实际运行 7da896c8，不是 HEAD 081b2647；报告结论只对运行版本成立。",
+    "两个深链失败是当前实际用户可见行为；在运行版本未更新前，不能以源码已修为由关闭。",
+    "未修改任何代码、未 commit、未重启实例、未写生产。"
+  ]
+}

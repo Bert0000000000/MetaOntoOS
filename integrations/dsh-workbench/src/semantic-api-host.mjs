@@ -166,6 +166,7 @@ function activeModelRecord(value,workspaceId,selected){
  */
 const apiVersion=response=>{const value=response?.headers?.get?.('x-metaontoos-api-version');return typeof value==='string'&&/^[0-9]{1,4}$/.test(value)?value:'1';};
 const jsonHeaders=version=>({'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-MetaOntoOS-Api-Version':version});
+const retryAfterHeaders=response=>{const value=response?.headers?.get?.('retry-after');return typeof value==='string'&&/^[0-9]{1,6}$/.test(value)?{'Retry-After':value}:{};};
 export function createSemanticApiHandler({config,authorize,origin,timeoutMs=15000}){
  return async(req,res)=>{
   const finish=(status,message)=>{closeIncompleteRequest(req,res);if(res.destroyed||res.writableEnded||res.headersSent)return;res.writeHead(status,jsonHeaders('1'));res.end(JSON.stringify({message}));};
@@ -275,7 +276,7 @@ export function createSemanticApiHandler({config,authorize,origin,timeoutMs=1500
    if(dispatched&&response.ok&&!(target.kind==='mapping-action'?validMappingResult(value,target.runId):validCommandResult(value,command)))return unavailable(502,'本体维护回执与请求不一致。');
    // Never replace a known command receipt after dispatch; backend holds its authorization lease.
    if(!dispatched){const finalRejected=authorize(req);if(finalRejected!==undefined)return finish(finalRejected,'当前工作台授权已失效。');}
-   if(res.destroyed||res.writableEnded)return;res.writeHead(response.status,jsonHeaders(apiVersion(response)));res.end(payload);
+   if(res.destroyed||res.writableEnded)return;res.writeHead(response.status,{...jsonHeaders(apiVersion(response)),...retryAfterHeaders(response)});res.end(payload);
   }catch{if(!res.destroyed)unavailable(503,'本体数据服务暂不可用，请重试。');}finally{req.off('aborted',disconnected);res.off('close',disconnected);}
  };
 }

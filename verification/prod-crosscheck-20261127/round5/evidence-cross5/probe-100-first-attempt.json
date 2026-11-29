@@ -1,0 +1,415 @@
+{
+  "generatedAt": "2026-11-29T21:18:30.875Z",
+  "issue": "#100",
+  "steps": {
+    "import.after-retry-after": {
+      "path": "/data-api/integration/imports",
+      "method": "POST",
+      "status": 422,
+      "ms": 706,
+      "bytes": 92,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "content-security-policy": "frame-ancestors 'self'",
+        "strict-transport-security": "max-age=31536000",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "body": {
+        "message": "请求或来源标识格式无效。",
+        "code": "INVALID_DATA_INTEGRATION_REQUEST"
+      },
+      "assetId": null,
+      "assetIds": null
+    },
+    "service.create": {
+      "path": "/data-api/services",
+      "method": "POST",
+      "status": 200,
+      "ms": 449,
+      "bytes": 746,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "content-security-policy": "frame-ancestors 'self'",
+        "strict-transport-security": "max-age=31536000",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "body": {
+        "id": "cb5cc9a1-a659-48c6-88a8-af91a47f16c6",
+        "name": "r5c-配额验收服务-mx2cct2z",
+        "revision": 1,
+        "definition": {
+          "source": {
+            "id": "local-ontology",
+            "kind": "semantic",
+            "typeId": "object-poc-finished-product",
+            "modelVersion": "snapshot-5"
+          },
+          "columns": [
+            "objectId",
+            "revision",
+            "property-poc-fp-code",
+            "property-poc-fp-name",
+            "property-poc-fp-cycle"
+          ],
+          "filters": [],
+          "maxRows": 20,
+          "description": "验收：按 active 语义模型 local-ontology@snapshot-5 的成品对象提供只读表格；数据来自真实物化运行。"
+        },
+        "digest": "8f27d2961859066237c7913af79b11e567e53292b7b82935725b217c4bb538a2",
+        "status": "draft",
+        "createdBy": "local-operator",
+        "createdAt": "2026-11-29T21:18:15.511Z",
+        "updatedAt": "2026-11-29T21:18:15.511Z",
+        "publishedAt": null,
+        "invocationCount": 0
+      },
+      "id": "cb5cc9a1-a659-48c6-88a8-af91a47f16c6",
+      "name": "r5c-配额验收服务-mx2cct2z"
+    },
+    "service.publish": {
+      "path": "/data-api/services/cb5cc9a1-a659-48c6-88a8-af91a47f16c6/publish",
+      "method": "POST",
+      "status": "published",
+      "ms": 459,
+      "bytes": 950,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "content-security-policy": "frame-ancestors 'self'",
+        "strict-transport-security": "max-age=31536000",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "body": {
+        "id": "cb5cc9a1-a659-48c6-88a8-af91a47f16c6",
+        "name": "r5c-配额验收服务-mx2cct2z",
+        "revision": 1,
+        "definition": {
+          "source": {
+            "id": "local-ontology",
+            "kind": "semantic",
+            "typeId": "object-poc-finished-product",
+            "modelVersion": "snapshot-5"
+          },
+          "columns": [
+            "objectId",
+            "revision",
+            "property-poc-fp-code",
+            "property-poc-fp-name",
+            "property-poc-fp-cycle"
+          ],
+          "filters": [],
+          "maxRows": 20,
+          "description": "验收：按 active 语义模型 local-ontology@snapshot-5 的成品对象提供只读表格；数据来自真实物化运行。"
+        },
+        "digest": "8f27d2961859066237c7913af79b11e567e53292b7b82935725b217c4bb538a2",
+        "status": "published",
+        "createdBy": "local-operator",
+        "createdAt": "2026-11-29T21:18:15.511Z",
+        "updatedAt": "2026-11-29T21:18:15.960Z",
+        "publishedAt": "2026-11-29T21:18:15.960Z",
+        "invocationCount": 0,
+        "recentVersions": [
+          {
+            "revision": 1,
+            "digest": "8f27d2961859066237c7913af79b11e567e53292b7b82935725b217c4bb538a2",
+            "createdBy": "local-operator",
+            "createdAt": "2026-11-29T21:18:15.960Z"
+          }
+        ]
+      }
+    },
+    "consumer.register": {
+      "path": "/data-api/services/cb5cc9a1-a659-48c6-88a8-af91a47f16c6/consumers",
+      "method": "POST",
+      "status": "pending",
+      "ms": 241,
+      "bytes": 297,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "content-security-policy": "frame-ancestors 'self'",
+        "strict-transport-security": "max-age=31536000",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "body": {
+        "serviceId": "cb5cc9a1-a659-48c6-88a8-af91a47f16c6",
+        "consumerId": "r5c-consumer-mx2cct2z-mx2ccwe7-t4lr7",
+        "label": "r5c 配额验收消费方",
+        "status": "pending",
+        "quotaPerHour": 1,
+        "usedLastHour": 0,
+        "createdBy": "local-operator",
+        "createdAt": "2026-11-29T21:18:16.410Z",
+        "approvedBy": null,
+        "approvedAt": null
+      },
+      "quotaPerHour": 1
+    },
+    "consumer.approve": {
+      "path": "/data-api/services/cb5cc9a1-a659-48c6-88a8-af91a47f16c6/consumers/r5c-consumer-mx2cct2z-mx2ccwe7-t4lr7/approve",
+      "method": "POST",
+      "status": "active",
+      "ms": 284,
+      "bytes": 330,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "content-security-policy": "frame-ancestors 'self'",
+        "strict-transport-security": "max-age=31536000",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "body": {
+        "serviceId": "cb5cc9a1-a659-48c6-88a8-af91a47f16c6",
+        "consumerId": "r5c-consumer-mx2cct2z-mx2ccwe7-t4lr7",
+        "label": "r5c 配额验收消费方",
+        "status": "active",
+        "quotaPerHour": 1,
+        "usedLastHour": 0,
+        "createdBy": "local-operator",
+        "createdAt": "2026-11-29T21:18:16.410Z",
+        "approvedBy": "local-operator",
+        "approvedAt": "2026-11-29T21:18:16.686Z"
+      }
+    },
+    "invoke.first": {
+      "path": "/data-api/services/cb5cc9a1-a659-48c6-88a8-af91a47f16c6/invoke",
+      "method": "POST",
+      "status": 422,
+      "ms": 300,
+      "bytes": 89,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "content-security-policy": "frame-ancestors 'self'",
+        "strict-transport-security": "max-age=31536000",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "body": {
+        "message": "limit 与 page/pageSize 不能同时提交。",
+        "code": "INVALID_DATA_SERVICE"
+      },
+      "invocationId": null,
+      "statusValue": null,
+      "rowCount": null
+    },
+    "invoke.quota-exhausted": {
+      "path": "/data-api/services/cb5cc9a1-a659-48c6-88a8-af91a47f16c6/invoke",
+      "method": "POST",
+      "status": 422,
+      "ms": 208,
+      "bytes": 89,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "content-security-policy": "frame-ancestors 'self'",
+        "strict-transport-security": "max-age=31536000",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "body": {
+        "message": "limit 与 page/pageSize 不能同时提交。",
+        "code": "INVALID_DATA_SERVICE"
+      }
+    },
+    "invocations.list": {
+      "path": "/data-api/services/cb5cc9a1-a659-48c6-88a8-af91a47f16c6/invocations?page=1&pageSize=20",
+      "method": "GET",
+      "status": 200,
+      "ms": 250,
+      "bytes": 75,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "content-security-policy": "frame-ancestors 'self'",
+        "strict-transport-security": "max-age=31536000",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "body": {
+        "items": [],
+        "pagination": {
+          "page": 1,
+          "pageSize": 20,
+          "total": 0,
+          "totalPages": 1
+        }
+      },
+      "total": 0,
+      "items": []
+    },
+    "service.retire": {
+      "path": "/data-api/services/cb5cc9a1-a659-48c6-88a8-af91a47f16c6/retire",
+      "method": "POST",
+      "status": "retired",
+      "ms": 283,
+      "bytes": 770,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "content-security-policy": "frame-ancestors 'self'",
+        "strict-transport-security": "max-age=31536000",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "body": {
+        "id": "cb5cc9a1-a659-48c6-88a8-af91a47f16c6",
+        "name": "r5c-配额验收服务-mx2cct2z",
+        "revision": 1,
+        "definition": {
+          "source": {
+            "id": "local-ontology",
+            "kind": "semantic",
+            "typeId": "object-poc-finished-product",
+            "modelVersion": "snapshot-5"
+          },
+          "columns": [
+            "objectId",
+            "revision",
+            "property-poc-fp-code",
+            "property-poc-fp-name",
+            "property-poc-fp-cycle"
+          ],
+          "filters": [],
+          "maxRows": 20,
+          "description": "验收：按 active 语义模型 local-ontology@snapshot-5 的成品对象提供只读表格；数据来自真实物化运行。"
+        },
+        "digest": "8f27d2961859066237c7913af79b11e567e53292b7b82935725b217c4bb538a2",
+        "status": "retired",
+        "createdBy": "local-operator",
+        "createdAt": "2026-11-29T21:18:15.511Z",
+        "updatedAt": "2026-11-29T21:18:17.727Z",
+        "publishedAt": "2026-11-29T21:18:15.960Z",
+        "invocationCount": 0
+      }
+    }
+  },
+  "asserts": {
+    "importExactlyTwoSucceed": false,
+    "importRestBusy": false,
+    "importBusyCode": true,
+    "importBusyRetryAfter2": false,
+    "importNoRetryAfterOn200": true,
+    "importAssetCreated": false,
+    "importRetrySucceeds": false,
+    "serviceSourceFound": true,
+    "serviceCreated": true,
+    "servicePublished": true,
+    "consumerApproved": false,
+    "invokeFirst200": false,
+    "quota429": false,
+    "quotaRetryAfter3600": false,
+    "serviceRetired": true
+  },
+  "result": "fail",
+  "import": {
+    "requestId": "r5c-import-mx2cct2z-mx2cct2z-w09br",
+    "elapsedMs": 222,
+    "statuses": [
+      422,
+      422,
+      422,
+      422,
+      422,
+      422,
+      422,
+      422
+    ],
+    "responses": [
+      {
+        "status": 422,
+        "retryAfter": null,
+        "code": "INVALID_DATA_INTEGRATION_REQUEST",
+        "message": "请求或来源标识格式无效。",
+        "assetIds": null
+      },
+      {
+        "status": 422,
+        "retryAfter": null,
+        "code": "INVALID_DATA_INTEGRATION_REQUEST",
+        "message": "请求或来源标识格式无效。",
+        "assetIds": null
+      },
+      {
+        "status": 422,
+        "retryAfter": null,
+        "code": "INVALID_DATA_INTEGRATION_REQUEST",
+        "message": "请求或来源标识格式无效。",
+        "assetIds": null
+      },
+      {
+        "status": 422,
+        "retryAfter": null,
+        "code": "INVALID_DATA_INTEGRATION_REQUEST",
+        "message": "请求或来源标识格式无效。",
+        "assetIds": null
+      },
+      {
+        "status": 422,
+        "retryAfter": null,
+        "code": "INVALID_DATA_INTEGRATION_REQUEST",
+        "message": "请求或来源标识格式无效。",
+        "assetIds": null
+      },
+      {
+        "status": 422,
+        "retryAfter": null,
+        "code": "INVALID_DATA_INTEGRATION_REQUEST",
+        "message": "请求或来源标识格式无效。",
+        "assetIds": null
+      },
+      {
+        "status": 422,
+        "retryAfter": null,
+        "code": "INVALID_DATA_INTEGRATION_REQUEST",
+        "message": "请求或来源标识格式无效。",
+        "assetIds": null
+      },
+      {
+        "status": 422,
+        "retryAfter": null,
+        "code": "INVALID_DATA_INTEGRATION_REQUEST",
+        "message": "请求或来源标识格式无效。",
+        "assetIds": null
+      }
+    ]
+  },
+  "serviceSource": {
+    "id": "68fdbe31-d07b-497e-b853-8707f6397b39",
+    "name": "F5 语义成品只读服务",
+    "status": "published",
+    "definition": {
+      "source": {
+        "id": "local-ontology",
+        "kind": "semantic",
+        "typeId": "object-poc-finished-product",
+        "modelVersion": "snapshot-5"
+      },
+      "columns": [
+        "objectId",
+        "revision",
+        "property-poc-fp-code",
+        "property-poc-fp-name",
+        "property-poc-fp-cycle"
+      ],
+      "filters": [],
+      "maxRows": 20,
+      "description": "验收：按 active 语义模型 local-ontology@snapshot-5 的成品对象提供只读表格；数据来自真实物化运行。"
+    }
+  },
+  "serviceId": "cb5cc9a1-a659-48c6-88a8-af91a47f16c6",
+  "consumer": "r5c-consumer-mx2cct2z-mx2ccwe7-t4lr7",
+  "quota429": {
+    "status": 422,
+    "code": "INVALID_DATA_SERVICE",
+    "message": "limit 与 page/pageSize 不能同时提交。",
+    "retryAfter": null
+  }
+}

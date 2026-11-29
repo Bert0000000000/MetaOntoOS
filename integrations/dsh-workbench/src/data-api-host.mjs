@@ -399,7 +399,7 @@ export function createDataApiHandler({config,authorize,origin,timeoutMs=15000}){
    // List/detail envelopes add nesting around source configurations already validated on write.
    let payload;try{payload=utf8.decode(Buffer.concat(parts));if(!finiteJson(JSON.parse(payload),responseJsonDepth))throw Error('Invalid JSON values.');}catch{return finish(502,'数据业务服务响应无效，请重试。');}
    if(res.destroyed||res.writableEnded)return;
-   res.writeHead(response.status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(payload);
+   const retryAfter=response.headers.get('retry-after'),retryHeaders=typeof retryAfter==='string'&&/^[0-9]{1,6}$/.test(retryAfter)?{'Retry-After':retryAfter}:{};res.writeHead(response.status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...retryHeaders});res.end(payload);
   }catch{if(!res.destroyed)finish(503,'数据业务服务暂不可用，请重试；当前输入仍保留。');}
   finally{req.off('aborted',disconnected);res.off('close',disconnected);}
  };

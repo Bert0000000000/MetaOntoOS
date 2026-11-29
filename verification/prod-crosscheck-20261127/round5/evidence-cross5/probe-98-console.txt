@@ -1,0 +1,75 @@
+﻿{
+ "result": "fail",
+ "asserts": {
+  "capabilityNoStale": true,
+  "capabilityExecutable": true,
+  "createAccepted": true,
+  "createNotStale": true,
+  "eligibility": {
+   "canConfirm": true,
+   "canExecute": false,
+   "canCompensate": false,
+   "code": "HUMAN_CONFIRMATION_REQUIRED",
+   "confirmGroupId": "718544ed-223a-4ffa-9abb-763dff158311"
+  },
+  "confirmed": true,
+  "executed": false,
+  "publishedIntact": true
+ },
+ "proposal": {
+  "id": "091bc4da-200a-461b-b9ac-6728d8dcd2f1",
+  "status": "pending",
+  "revision": 0,
+  "digest": "411ab040c6623577c56d6ae3d3390c5b0c260531e208b7c9ba74b555cba288dd",
+  "amount": "0",
+  "targets": 3
+ },
+ "final": {
+  "status": "succeeded",
+  "revision": 2,
+  "receipt": null,
+  "result": {
+   "changes": [
+    {
+     "values": {
+      "partner-status": "active"
+     },
+     "revision": 6,
+     "updatedAt": "2026-11-29T21:16:08.924Z",
+     "businessIdentityKey": "[[\"partner-name\",\"string\",\"业务伙伴示例 A\"]]"
+    },
+    {
+     "values": {
+      "partner-status": "active"
+     },
+     "revision": 6,
+     "updatedAt": "2026-11-29T21:16:08.924Z",
+     "businessIdentityKey": "[[\"partner-name\",\"string\",\"业务伙伴示例 B\"]]"
+    },
+    {
+     "values": {
+      "partner-status": "active"
+     },
+     "revision": 6,
+     "updatedAt": "2026-11-29T21:16:08.924Z",
+     "businessIdentityKey": "[[\"partner-name\",\"string\",\"平台内业务伙伴示例\"]]"
+    }
+   ],
+   "errorCode": null,
+   "finishedAt": "2026-11-29T21:16:29.638Z",
+   "executionId": "a83fb5a2-2f56-4548-8b3a-ab14d5f83e7b"
+  }
+ },
+ "capability": {
+  "selection": {
+   "objectId": "partner",
+   "version": "1.1",
+   "actionId": "maintain-partner",
+   "flowId": "partner-maintenance"
+  },
+  "status": "executable",
+  "code": "HUMAN_CONFIRMATION_REQUIRED",
+  "humanConfirmationRequired": true,
+  "provider": "platform-property-update@1"
+ }
+}

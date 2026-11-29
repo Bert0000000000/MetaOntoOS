@@ -36,6 +36,13 @@ test('semantic proxy publishes the contract API version on every answer and pass
  const posted=await f.post({operationId:'op',expectedRevision:0,kind:'putObject',payload:{objectId:'o',typeId:'thing',model:{modelId:'m',version:'1',digest:'a'.repeat(64)},values:{}}});
  assert.equal(posted.status,200);assert.equal(posted.headers.get('x-metaontoos-api-version'),'7');
 });
+test('semantic proxy preserves a bounded upstream Retry-After on rate-limited responses',async t=>{
+ const f=await fixture(t);
+ f.upstream((_req,res)=>{res.writeHead(429,{'Content-Type':'application/json','Retry-After':'60'});res.end('{"code":"RATE_LIMITED"}');});
+ const limited=await f.get('/status');assert.equal(limited.status,429);assert.equal(limited.headers.get('retry-after'),'60');
+ f.upstream((_req,res)=>{res.writeHead(429,{'Content-Type':'application/json','Retry-After':'-1'});res.end('{"code":"RATE_LIMITED"}');});
+ const invalid=await f.get('/status');assert.equal(invalid.status,429);assert.equal(invalid.headers.get('retry-after'),null);
+});
 test('semantic proxy rejects preview, missing or duplicate sessions, spoofed identities and noncanonical routes before dispatch',async t=>{
  const f=await fixture(t);for(const h of [{Cookie:''},{Cookie:'metaontoos_session=a; metaontoos_session=b'},{'X-Workspace-Id':'other'},{'X-Forwarded-Host':'other'},{Origin:'https://foreign.test'},{'Sec-Fetch-Site':'cross-site'}])assert.ok([400,401,403].includes((await f.get('/status',h)).status));
  for(const path of ['/objects','/objects?modelId=a&version=1&page=1&page=2','/objects?modelId=a&version=1&%70age=1','/objects?modelId=a&version=1&pageSize=51','/objects?modelId=a&version=1&principalId=foreign','/objects?modelId=a&version=1&search=','/objects?modelId=a&version=1&search='+encodeURIComponent('搜'.repeat(101)),'/objects?modelId=a&version=1&search=%0A','/status?','/objects/%61','/objects/a%2fb','/objects/a?revision=01','/objects/a?revision=1&revision=2','/paths','/paths?modelId=a&version=1&from=a','/paths?modelId=a&version=1&from=a&to=a','/paths?modelId=a&version=1&from=a&to=b&maxDepth=5','/paths?modelId=a&version=1&from=a&to=b&limit=21','/paths?modelId=a&version=1&from=a&to=b&principalId=foreign','/paths?modelId=a&modelId=b&version=1&from=a&to=b'])assert.ok([400,404].includes((await f.get(path)).status),path);

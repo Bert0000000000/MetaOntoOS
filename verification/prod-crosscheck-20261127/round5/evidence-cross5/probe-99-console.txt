@@ -1,0 +1,57 @@
+﻿{
+ "result": "pass",
+ "asserts": {
+  "status422": true,
+  "codeIdentityDuplicate": true,
+  "namesObjectAndVersion": true,
+  "namesIdentitySemantics": true,
+  "namesRuleAndKeys": true,
+  "saysVersionUnusable": true,
+  "saysImmutable": true,
+  "notGenericOldMessage": true,
+  "noRowsLeaked": true,
+  "v11Status200": true,
+  "v11Rows3": true,
+  "v11Matching3": true,
+  "v11ModelVersion11": true,
+  "v11Complete": true,
+  "defaultResolves11": true
+ },
+ "error": {
+  "status": 422,
+  "code": "STATE_IDENTITY_DUPLICATE",
+  "message": "正式对象版本 partner@1.0 的冻结来源行存在重复业务身份（身份规则 identity-partner，键 partner-name），无法安全叠加平台状态。该版本不可用；请读取该对象的其他已发布版本，或修正来源数据后重新发布；已发布版本不可原地修改。",
+  "hasRows": false
+ },
+ "rows3": [
+  {
+   "recordId": "partner-001",
+   "name": "业务伙伴示例 A",
+   "status": "active",
+   "quantity": 8,
+   "source": "source-a",
+   "stateRevision": 6
+  },
+  {
+   "recordId": "partner-001",
+   "name": "业务伙伴示例 B",
+   "status": "active",
+   "quantity": 11,
+   "source": "source-b",
+   "stateRevision": 6
+  },
+  {
+   "recordId": "partner-001",
+   "name": "平台内业务伙伴示例",
+   "status": "active",
+   "quantity": 9,
+   "source": "platform",
+   "stateRevision": 6
+  }
+ ],
+ "distinct": [
+  "业务伙伴示例 A",
+  "业务伙伴示例 B",
+  "平台内业务伙伴示例"
+ ]
+}

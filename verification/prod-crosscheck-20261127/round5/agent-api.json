@@ -1,0 +1,3492 @@
+{
+  "runId": "r5-mx2cgvrv",
+  "startedAt": "2026-11-29T21:21:42.618Z",
+  "environment": {
+    "headRevision": "081b2647438364ca0b67a876e14c7eba8a0b7a51",
+    "runningReceiptRevision": "7da896c87ae7cb2ab34c1f1a796c018b9278351f",
+    "receiptNote": "instance.json startedAt 2026-11-29T21:08:33Z precedes HEAD commit 05:10:07+08; HEAD-touched files all mtime<=05:07:24, processes run tsx without watch, and live responses already carry HEAD-only security headers -> running code content matches HEAD despite the stale receipt revision.",
+    "ui": "http://127.0.0.1:3103",
+    "api": "http://127.0.0.1:3104",
+    "workspaceId": "local-ontology",
+    "accountMatchHeader": "x-metaontoos-account-match",
+    "hostNote": "Business prefixes on 3103 require x-metaontoos-account-match to equal the account bound to the session cookie (personal-runtime-gateway.mjs:96,215-219), then strip it before delegating; direct 3104 accepts it only when it equals the verified session identity (app.ts:80-84).",
+    "bearerNote": "3104 requires Authorization: Bearer <host apiToken> on every route except GET /health (app.ts:435); login attempts below therefore send it exactly as account-auth-host.mjs:52 does.",
+    "identity": {
+      "id": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+      "email": "admin@metaontoos.com",
+      "principalId": "local-operator",
+      "label": "工作台操作员"
+    }
+  },
+  "cases": [
+    {
+      "id": "session.dev-login",
+      "issue": "env",
+      "title": "dev-login (3103) acquires operator session cookie",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3103/metaontoos-platform/auth/dev-login",
+        "headers": {},
+        "bodyBytes": 0
+      },
+      "response": {
+        "status": 303,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "location": "http://127.0.0.1:3103/workbench",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": ""
+      },
+      "expect": "303 + Set-Cookie metaontoos_session",
+      "verdict": "pass",
+      "elapsedMs": 682
+    },
+    {
+      "id": "session.read",
+      "issue": "env",
+      "title": "3104 /api/auth/session identifies operator",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3104/api/auth/session",
+        "headers": {
+          "Authorization": "<redacted>",
+          "Cookie": "<redacted>",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 0
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"user\":\"object\",\"expiresAt\":\"2026-11-30T21:21:43.262Z\",\"capabilities\":\"object\"}"
+      },
+      "expect": "200 with user.id",
+      "verdict": "pass",
+      "elapsedMs": 96
+    },
+    {
+      "id": "h100.api.auth-config",
+      "issue": "#100",
+      "title": "3104 auth config (anon)",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3104/api/auth/config",
+        "headers": {},
+        "bodyBytes": 0
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"message\":\"请通过已授权宿主访问本地工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      },
+      "expect": "XFO + CSP frame-ancestors + HSTS present and sane",
+      "verdict": "pass",
+      "elapsedMs": 2,
+      "assertion": {
+        "xfo": "SAMEORIGIN",
+        "csp": "default-src 'none'; frame-ancestors 'self'",
+        "hsts": "max-age=31536000",
+        "hstsSeconds": 31536000,
+        "problems": [],
+        "status": 401
+      }
+    },
+    {
+      "id": "h100.api.unauthorized",
+      "issue": "#100",
+      "title": "3104 protected route (anon, expects 401)",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3104/api/ontology/model",
+        "headers": {},
+        "bodyBytes": 0
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"message\":\"请通过已授权宿主访问本地工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      },
+      "expect": "XFO + CSP frame-ancestors + HSTS present and sane",
+      "verdict": "pass",
+      "elapsedMs": 1,
+      "assertion": {
+        "xfo": "SAMEORIGIN",
+        "csp": "default-src 'none'; frame-ancestors 'self'",
+        "hsts": "max-age=31536000",
+        "hstsSeconds": 31536000,
+        "problems": [],
+        "status": 401
+      }
+    },
+    {
+      "id": "h100.ui.root",
+      "issue": "#100",
+      "title": "3103 website root",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3103/",
+        "headers": {},
+        "bodyBytes": 0
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "frame-ancestors 'self'",
+          "content-type": "text/html; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "<!doctype html> <html lang=\"zh-CN\"> <head> <meta charset=\"UTF-8\" /> <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" /> <meta name=\"theme-color\" content=\"#08090b\" /> <meta name=\"description\" content=\"HuntianOS，以本体连接业务知识、企业数据与智能协作，为企业构建可行动的硅基大脑。\" /> <link rel=\"icon\" type=\"image/s",
+        "parseError": "not-json"
+      },
+      "expect": "XFO + CSP frame-ancestors + HSTS present and sane",
+      "verdict": "pass",
+      "elapsedMs": 2,
+      "assertion": {
+        "xfo": "SAMEORIGIN",
+        "csp": "frame-ancestors 'self'",
+        "hsts": "max-age=31536000",
+        "hstsSeconds": 31536000,
+        "problems": [],
+        "status": 200
+      }
+    },
+    {
+      "id": "h100.ui.login",
+      "issue": "#100",
+      "title": "3103 site login page",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3103/login",
+        "headers": {},
+        "bodyBytes": 0
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "frame-ancestors 'self'",
+          "content-type": "text/html; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "<!doctype html> <html lang=\"zh-CN\"> <head> <meta charset=\"UTF-8\" /> <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" /> <meta name=\"theme-color\" content=\"#08090b\" /> <meta name=\"description\" content=\"HuntianOS，以本体连接业务知识、企业数据与智能协作，为企业构建可行动的硅基大脑。\" /> <link rel=\"icon\" type=\"image/s",
+        "parseError": "not-json"
+      },
+      "expect": "XFO + CSP frame-ancestors + HSTS present and sane",
+      "verdict": "pass",
+      "elapsedMs": 1,
+      "assertion": {
+        "xfo": "SAMEORIGIN",
+        "csp": "frame-ancestors 'self'",
+        "hsts": "max-age=31536000",
+        "hstsSeconds": 31536000,
+        "problems": [],
+        "status": 200
+      }
+    },
+    {
+      "id": "h100.ui.workbench",
+      "issue": "#100",
+      "title": "3103 workbench shell",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3103/workbench",
+        "headers": {},
+        "bodyBytes": 0
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"code\":\"UNAUTHORIZED\",\"message\":\"登录状态已过期，请重新登录后继续。\"}"
+      },
+      "expect": "XFO + CSP frame-ancestors + HSTS present and sane",
+      "verdict": "pass",
+      "elapsedMs": 1,
+      "assertion": {
+        "xfo": "SAMEORIGIN",
+        "csp": "frame-ancestors 'self'",
+        "hsts": "max-age=31536000",
+        "hstsSeconds": 31536000,
+        "problems": [],
+        "status": 401
+      }
+    },
+    {
+      "id": "h100.ui.workbench-deeplink-model",
+      "issue": "#100",
+      "title": "3103 deep link: ontology model",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3103/workbench/ontology/model",
+        "headers": {},
+        "bodyBytes": 0
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"code\":\"UNAUTHORIZED\",\"message\":\"登录状态已过期，请重新登录后继续。\"}"
+      },
+      "expect": "XFO + CSP frame-ancestors + HSTS present and sane",
+      "verdict": "pass",
+      "elapsedMs": 1,
+      "assertion": {
+        "xfo": "SAMEORIGIN",
+        "csp": "frame-ancestors 'self'",
+        "hsts": "max-age=31536000",
+        "hstsSeconds": 31536000,
+        "problems": [],
+        "status": 401
+      }
+    },
+    {
+      "id": "h100.ui.workbench-deeplink-catalog",
+      "issue": "#100",
+      "title": "3103 deep link: data catalog",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3103/workbench/data/catalog",
+        "headers": {},
+        "bodyBytes": 0
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"code\":\"UNAUTHORIZED\",\"message\":\"登录状态已过期，请重新登录后继续。\"}"
+      },
+      "expect": "XFO + CSP frame-ancestors + HSTS present and sane",
+      "verdict": "pass",
+      "elapsedMs": 2,
+      "assertion": {
+        "xfo": "SAMEORIGIN",
+        "csp": "frame-ancestors 'self'",
+        "hsts": "max-age=31536000",
+        "hstsSeconds": 31536000,
+        "problems": [],
+        "status": 401
+      }
+    },
+    {
+      "id": "h100.ui.unknown",
+      "issue": "#100",
+      "title": "3103 unknown route",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3103/round5-not-a-route",
+        "headers": {},
+        "bodyBytes": 0
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"code\":\"UNAUTHORIZED\",\"message\":\"登录状态已过期，请重新登录后继续。\"}"
+      },
+      "expect": "XFO + CSP frame-ancestors + HSTS present and sane",
+      "verdict": "pass",
+      "elapsedMs": 1,
+      "assertion": {
+        "xfo": "SAMEORIGIN",
+        "csp": "frame-ancestors 'self'",
+        "hsts": "max-age=31536000",
+        "hstsSeconds": 31536000,
+        "problems": [],
+        "status": 401
+      }
+    },
+    {
+      "id": "h100.ui.auth-config-host",
+      "issue": "#100",
+      "title": "3103 host auth config proxy (anon)",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3103/metaontoos-platform/auth/config",
+        "headers": {},
+        "bodyBytes": 0
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"mode\":\"account\",\"bootstrapRequired\":false,\"bootstrapAuthorized\":false,\"personalRuntime\":true}"
+      },
+      "expect": "XFO + CSP frame-ancestors + HSTS present and sane",
+      "verdict": "pass",
+      "elapsedMs": 47,
+      "assertion": {
+        "xfo": "SAMEORIGIN",
+        "csp": "frame-ancestors 'self'",
+        "hsts": "max-age=31536000",
+        "hstsSeconds": 31536000,
+        "problems": [],
+        "status": 200
+      }
+    },
+    {
+      "id": "h100.ui.kernel-host",
+      "issue": "#100",
+      "title": "3103 host kernel proxy (anon)",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models/active",
+        "headers": {},
+        "bodyBytes": 0
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"code\":\"UNAUTHORIZED\",\"message\":\"登录状态已过期，请重新登录后继续。\"}"
+      },
+      "expect": "XFO + CSP frame-ancestors + HSTS present and sane",
+      "verdict": "pass",
+      "elapsedMs": 0,
+      "assertion": {
+        "xfo": "SAMEORIGIN",
+        "csp": "frame-ancestors 'self'",
+        "hsts": "max-age=31536000",
+        "hstsSeconds": 31536000,
+        "problems": [],
+        "status": 401
+      }
+    },
+    {
+      "id": "h100.ui.workbench.auth",
+      "issue": "#100",
+      "title": "3103 workbench shell with operator session",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3103/workbench",
+        "headers": {
+          "Cookie": "<redacted>",
+          "Accept": "text/html"
+        },
+        "bodyBytes": 0
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "frame-ancestors 'self'",
+          "content-type": "text/html; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "<!doctype html> <html lang=\"en\"> <head><base href=\"/\"><script>(function browserAccountBoundary(account,businessApiPrefixes){ const originalFetch=window.fetch.bind(window),originalSocket=window.WebSocket; const prefix='metaontoos.account.'+account+'.'; const rawStores=[window.localStorage,window.sess",
+        "parseError": "not-json"
+      },
+      "expect": "200 shell or 303 SPA redirect with XFO + CSP + HSTS",
+      "verdict": "pass",
+      "elapsedMs": 304,
+      "assertion": {
+        "status": 200,
+        "location": null,
+        "xfo": "SAMEORIGIN",
+        "csp": "frame-ancestors 'self'",
+        "hsts": "max-age=31536000"
+      }
+    },
+    {
+      "id": "h100.ui.workbench-deeplink-model.auth",
+      "issue": "#100",
+      "title": "3103 deep link with operator session (expected SPA redirect)",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3103/workbench/ontology/model",
+        "headers": {
+          "Cookie": "<redacted>",
+          "Accept": "text/html"
+        },
+        "bodyBytes": 0
+      },
+      "response": {
+        "status": 303,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "frame-ancestors 'self'",
+          "location": "/workbench",
+          "strict-transport-security": "max-age=31536000",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": ""
+      },
+      "expect": "200 shell or 303 SPA redirect with XFO + CSP + HSTS",
+      "verdict": "pass",
+      "elapsedMs": 120,
+      "assertion": {
+        "status": 303,
+        "location": "/workbench",
+        "xfo": "SAMEORIGIN",
+        "csp": "frame-ancestors 'self'",
+        "hsts": "max-age=31536000"
+      }
+    },
+    {
+      "id": "h100.ui.workbench-deeplink-catalog.auth",
+      "issue": "#100",
+      "title": "3103 deep link: data catalog with operator session",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3103/workbench/data/catalog",
+        "headers": {
+          "Cookie": "<redacted>",
+          "Accept": "text/html"
+        },
+        "bodyBytes": 0
+      },
+      "response": {
+        "status": 303,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "frame-ancestors 'self'",
+          "location": "/workbench",
+          "strict-transport-security": "max-age=31536000",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": ""
+      },
+      "expect": "200 shell or 303 SPA redirect with XFO + CSP + HSTS",
+      "verdict": "pass",
+      "elapsedMs": 109,
+      "assertion": {
+        "status": 303,
+        "location": "/workbench",
+        "xfo": "SAMEORIGIN",
+        "csp": "frame-ancestors 'self'",
+        "hsts": "max-age=31536000"
+      }
+    },
+    {
+      "id": "h100.api.login-failure-headers",
+      "issue": "#100",
+      "title": "3104 login failure response also carries security headers",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3104/api/auth/login",
+        "headers": {
+          "Authorization": "<redacted>",
+          "Content-Type": "application/json",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 76,
+        "body": {
+          "email": "r5-header-r5-mx2cgvrv@example.com",
+          "password": "wrong-password-r5"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      },
+      "expect": "401 with XFO + CSP + HSTS",
+      "verdict": "pass",
+      "elapsedMs": 18,
+      "assertion": {
+        "status": 401,
+        "xfo": "SAMEORIGIN",
+        "csp": "default-src 'none'; frame-ancestors 'self'",
+        "hsts": "max-age=31536000"
+      }
+    },
+    {
+      "id": "boundary.no-bearer.1",
+      "issue": "#101",
+      "title": "3104 login attempt 1/9 without host bearer (guard evidence)",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3104/api/auth/login",
+        "headers": {
+          "Content-Type": "application/json",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 81,
+        "body": {
+          "email": "r5-api-limit-r5-mx2cgvrv@example.com",
+          "password": "definitely-wrong-r5"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"message\":\"请通过已授权宿主访问本地工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      },
+      "expect": "401 UNAUTHORIZED \"请通过已授权宿主访问本地工作区。\" before the limiter",
+      "verdict": "pass",
+      "elapsedMs": 1
+    },
+    {
+      "id": "boundary.no-bearer.2",
+      "issue": "#101",
+      "title": "3104 login attempt 2/9 without host bearer (guard evidence)",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3104/api/auth/login",
+        "headers": {
+          "Content-Type": "application/json",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 81,
+        "body": {
+          "email": "r5-api-limit-r5-mx2cgvrv@example.com",
+          "password": "definitely-wrong-r5"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"message\":\"请通过已授权宿主访问本地工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      },
+      "expect": "401 UNAUTHORIZED \"请通过已授权宿主访问本地工作区。\" before the limiter",
+      "verdict": "pass",
+      "elapsedMs": 0
+    },
+    {
+      "id": "boundary.no-bearer.3",
+      "issue": "#101",
+      "title": "3104 login attempt 3/9 without host bearer (guard evidence)",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3104/api/auth/login",
+        "headers": {
+          "Content-Type": "application/json",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 81,
+        "body": {
+          "email": "r5-api-limit-r5-mx2cgvrv@example.com",
+          "password": "definitely-wrong-r5"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"message\":\"请通过已授权宿主访问本地工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      },
+      "expect": "401 UNAUTHORIZED \"请通过已授权宿主访问本地工作区。\" before the limiter",
+      "verdict": "pass",
+      "elapsedMs": 1
+    },
+    {
+      "id": "boundary.no-bearer.4",
+      "issue": "#101",
+      "title": "3104 login attempt 4/9 without host bearer (guard evidence)",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3104/api/auth/login",
+        "headers": {
+          "Content-Type": "application/json",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 81,
+        "body": {
+          "email": "r5-api-limit-r5-mx2cgvrv@example.com",
+          "password": "definitely-wrong-r5"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"message\":\"请通过已授权宿主访问本地工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      },
+      "expect": "401 UNAUTHORIZED \"请通过已授权宿主访问本地工作区。\" before the limiter",
+      "verdict": "pass",
+      "elapsedMs": 1
+    },
+    {
+      "id": "boundary.no-bearer.5",
+      "issue": "#101",
+      "title": "3104 login attempt 5/9 without host bearer (guard evidence)",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3104/api/auth/login",
+        "headers": {
+          "Content-Type": "application/json",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 81,
+        "body": {
+          "email": "r5-api-limit-r5-mx2cgvrv@example.com",
+          "password": "definitely-wrong-r5"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"message\":\"请通过已授权宿主访问本地工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      },
+      "expect": "401 UNAUTHORIZED \"请通过已授权宿主访问本地工作区。\" before the limiter",
+      "verdict": "pass",
+      "elapsedMs": 0
+    },
+    {
+      "id": "boundary.no-bearer.6",
+      "issue": "#101",
+      "title": "3104 login attempt 6/9 without host bearer (guard evidence)",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3104/api/auth/login",
+        "headers": {
+          "Content-Type": "application/json",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 81,
+        "body": {
+          "email": "r5-api-limit-r5-mx2cgvrv@example.com",
+          "password": "definitely-wrong-r5"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"message\":\"请通过已授权宿主访问本地工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      },
+      "expect": "401 UNAUTHORIZED \"请通过已授权宿主访问本地工作区。\" before the limiter",
+      "verdict": "pass",
+      "elapsedMs": 1
+    },
+    {
+      "id": "boundary.no-bearer.7",
+      "issue": "#101",
+      "title": "3104 login attempt 7/9 without host bearer (guard evidence)",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3104/api/auth/login",
+        "headers": {
+          "Content-Type": "application/json",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 81,
+        "body": {
+          "email": "r5-api-limit-r5-mx2cgvrv@example.com",
+          "password": "definitely-wrong-r5"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"message\":\"请通过已授权宿主访问本地工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      },
+      "expect": "401 UNAUTHORIZED \"请通过已授权宿主访问本地工作区。\" before the limiter",
+      "verdict": "pass",
+      "elapsedMs": 1
+    },
+    {
+      "id": "boundary.no-bearer.8",
+      "issue": "#101",
+      "title": "3104 login attempt 8/9 without host bearer (guard evidence)",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3104/api/auth/login",
+        "headers": {
+          "Content-Type": "application/json",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 81,
+        "body": {
+          "email": "r5-api-limit-r5-mx2cgvrv@example.com",
+          "password": "definitely-wrong-r5"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"message\":\"请通过已授权宿主访问本地工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      },
+      "expect": "401 UNAUTHORIZED \"请通过已授权宿主访问本地工作区。\" before the limiter",
+      "verdict": "pass",
+      "elapsedMs": 0
+    },
+    {
+      "id": "boundary.no-bearer.9",
+      "issue": "#101",
+      "title": "3104 login attempt 9/9 without host bearer (guard evidence)",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3104/api/auth/login",
+        "headers": {
+          "Content-Type": "application/json",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 81,
+        "body": {
+          "email": "r5-api-limit-r5-mx2cgvrv@example.com",
+          "password": "definitely-wrong-r5"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"message\":\"请通过已授权宿主访问本地工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      },
+      "expect": "401 UNAUTHORIZED \"请通过已授权宿主访问本地工作区。\" before the limiter",
+      "verdict": "pass",
+      "elapsedMs": 1
+    },
+    {
+      "id": "rate.bearer.attempt-1",
+      "issue": "#101",
+      "title": "3104 host-bearer wrong password attempt 1/9 (non-existent account r5-bearer-limit-r5-mx2cgvrv@example.com)",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3104/api/auth/login",
+        "headers": {
+          "Authorization": "<redacted>",
+          "Content-Type": "application/json",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 84,
+        "body": {
+          "email": "r5-bearer-limit-r5-mx2cgvrv@example.com",
+          "password": "definitely-wrong-r5"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      },
+      "expect": "401 UNAUTHORIZED",
+      "verdict": "pass",
+      "elapsedMs": 16,
+      "note": "status 401"
+    },
+    {
+      "id": "rate.bearer.attempt-2",
+      "issue": "#101",
+      "title": "3104 host-bearer wrong password attempt 2/9 (non-existent account r5-bearer-limit-r5-mx2cgvrv@example.com)",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3104/api/auth/login",
+        "headers": {
+          "Authorization": "<redacted>",
+          "Content-Type": "application/json",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 84,
+        "body": {
+          "email": "r5-bearer-limit-r5-mx2cgvrv@example.com",
+          "password": "definitely-wrong-r5"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      },
+      "expect": "401 UNAUTHORIZED",
+      "verdict": "pass",
+      "elapsedMs": 21,
+      "note": "status 401"
+    },
+    {
+      "id": "rate.bearer.attempt-3",
+      "issue": "#101",
+      "title": "3104 host-bearer wrong password attempt 3/9 (non-existent account r5-bearer-limit-r5-mx2cgvrv@example.com)",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3104/api/auth/login",
+        "headers": {
+          "Authorization": "<redacted>",
+          "Content-Type": "application/json",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 84,
+        "body": {
+          "email": "r5-bearer-limit-r5-mx2cgvrv@example.com",
+          "password": "definitely-wrong-r5"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      },
+      "expect": "401 UNAUTHORIZED",
+      "verdict": "pass",
+      "elapsedMs": 17,
+      "note": "status 401"
+    },
+    {
+      "id": "rate.bearer.attempt-4",
+      "issue": "#101",
+      "title": "3104 host-bearer wrong password attempt 4/9 (non-existent account r5-bearer-limit-r5-mx2cgvrv@example.com)",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3104/api/auth/login",
+        "headers": {
+          "Authorization": "<redacted>",
+          "Content-Type": "application/json",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 84,
+        "body": {
+          "email": "r5-bearer-limit-r5-mx2cgvrv@example.com",
+          "password": "definitely-wrong-r5"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      },
+      "expect": "401 UNAUTHORIZED",
+      "verdict": "pass",
+      "elapsedMs": 18,
+      "note": "status 401"
+    },
+    {
+      "id": "rate.bearer.attempt-5",
+      "issue": "#101",
+      "title": "3104 host-bearer wrong password attempt 5/9 (non-existent account r5-bearer-limit-r5-mx2cgvrv@example.com)",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3104/api/auth/login",
+        "headers": {
+          "Authorization": "<redacted>",
+          "Content-Type": "application/json",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 84,
+        "body": {
+          "email": "r5-bearer-limit-r5-mx2cgvrv@example.com",
+          "password": "definitely-wrong-r5"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      },
+      "expect": "401 UNAUTHORIZED",
+      "verdict": "pass",
+      "elapsedMs": 17,
+      "note": "status 401"
+    },
+    {
+      "id": "rate.bearer.attempt-6",
+      "issue": "#101",
+      "title": "3104 host-bearer wrong password attempt 6/9 (non-existent account r5-bearer-limit-r5-mx2cgvrv@example.com)",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3104/api/auth/login",
+        "headers": {
+          "Authorization": "<redacted>",
+          "Content-Type": "application/json",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 84,
+        "body": {
+          "email": "r5-bearer-limit-r5-mx2cgvrv@example.com",
+          "password": "definitely-wrong-r5"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      },
+      "expect": "401 UNAUTHORIZED",
+      "verdict": "pass",
+      "elapsedMs": 23,
+      "note": "status 401"
+    },
+    {
+      "id": "rate.bearer.attempt-7",
+      "issue": "#101",
+      "title": "3104 host-bearer wrong password attempt 7/9 (non-existent account r5-bearer-limit-r5-mx2cgvrv@example.com)",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3104/api/auth/login",
+        "headers": {
+          "Authorization": "<redacted>",
+          "Content-Type": "application/json",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 84,
+        "body": {
+          "email": "r5-bearer-limit-r5-mx2cgvrv@example.com",
+          "password": "definitely-wrong-r5"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      },
+      "expect": "401 UNAUTHORIZED",
+      "verdict": "pass",
+      "elapsedMs": 20,
+      "note": "status 401"
+    },
+    {
+      "id": "rate.bearer.attempt-8",
+      "issue": "#101",
+      "title": "3104 host-bearer wrong password attempt 8/9 (non-existent account r5-bearer-limit-r5-mx2cgvrv@example.com)",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3104/api/auth/login",
+        "headers": {
+          "Authorization": "<redacted>",
+          "Content-Type": "application/json",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 84,
+        "body": {
+          "email": "r5-bearer-limit-r5-mx2cgvrv@example.com",
+          "password": "definitely-wrong-r5"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      },
+      "expect": "401 UNAUTHORIZED",
+      "verdict": "pass",
+      "elapsedMs": 16,
+      "note": "status 401"
+    },
+    {
+      "id": "rate.bearer.attempt-9",
+      "issue": "#101",
+      "title": "3104 host-bearer wrong password attempt 9/9 (non-existent account r5-bearer-limit-r5-mx2cgvrv@example.com)",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3104/api/auth/login",
+        "headers": {
+          "Authorization": "<redacted>",
+          "Content-Type": "application/json",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 84,
+        "body": {
+          "email": "r5-bearer-limit-r5-mx2cgvrv@example.com",
+          "password": "definitely-wrong-r5"
+        }
+      },
+      "response": {
+        "status": 429,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "retry-after": "60",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"message\":\"请求过于频繁，请稍后重试。\",\"code\":\"RATE_LIMITED\"}"
+      },
+      "expect": "429 RATE_LIMITED with Retry-After positive integer",
+      "verdict": "pass",
+      "elapsedMs": 1,
+      "assertion": {
+        "status": 429,
+        "retryAfter": "60",
+        "body": {
+          "message": "请求过于频繁，请稍后重试。",
+          "code": "RATE_LIMITED"
+        }
+      }
+    },
+    {
+      "id": "rate.ui.attempt-1",
+      "issue": "#101",
+      "title": "3103 host proxy login attempt 1/9 (non-existent account r5-ui-limit-r5-mx2cgvrv@example.com)",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3103/metaontoos-platform/auth/login",
+        "headers": {
+          "Content-Type": "application/json",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 80,
+        "body": {
+          "email": "r5-ui-limit-r5-mx2cgvrv@example.com",
+          "password": "definitely-wrong-r5"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      },
+      "expect": "401/400 unauth",
+      "verdict": "pass",
+      "elapsedMs": 17,
+      "note": "status 401"
+    },
+    {
+      "id": "rate.ui.attempt-2",
+      "issue": "#101",
+      "title": "3103 host proxy login attempt 2/9 (non-existent account r5-ui-limit-r5-mx2cgvrv@example.com)",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3103/metaontoos-platform/auth/login",
+        "headers": {
+          "Content-Type": "application/json",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 80,
+        "body": {
+          "email": "r5-ui-limit-r5-mx2cgvrv@example.com",
+          "password": "definitely-wrong-r5"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      },
+      "expect": "401/400 unauth",
+      "verdict": "pass",
+      "elapsedMs": 20,
+      "note": "status 401"
+    },
+    {
+      "id": "rate.ui.attempt-3",
+      "issue": "#101",
+      "title": "3103 host proxy login attempt 3/9 (non-existent account r5-ui-limit-r5-mx2cgvrv@example.com)",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3103/metaontoos-platform/auth/login",
+        "headers": {
+          "Content-Type": "application/json",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 80,
+        "body": {
+          "email": "r5-ui-limit-r5-mx2cgvrv@example.com",
+          "password": "definitely-wrong-r5"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      },
+      "expect": "401/400 unauth",
+      "verdict": "pass",
+      "elapsedMs": 17,
+      "note": "status 401"
+    },
+    {
+      "id": "rate.ui.attempt-4",
+      "issue": "#101",
+      "title": "3103 host proxy login attempt 4/9 (non-existent account r5-ui-limit-r5-mx2cgvrv@example.com)",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3103/metaontoos-platform/auth/login",
+        "headers": {
+          "Content-Type": "application/json",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 80,
+        "body": {
+          "email": "r5-ui-limit-r5-mx2cgvrv@example.com",
+          "password": "definitely-wrong-r5"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      },
+      "expect": "401/400 unauth",
+      "verdict": "pass",
+      "elapsedMs": 17,
+      "note": "status 401"
+    },
+    {
+      "id": "rate.ui.attempt-5",
+      "issue": "#101",
+      "title": "3103 host proxy login attempt 5/9 (non-existent account r5-ui-limit-r5-mx2cgvrv@example.com)",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3103/metaontoos-platform/auth/login",
+        "headers": {
+          "Content-Type": "application/json",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 80,
+        "body": {
+          "email": "r5-ui-limit-r5-mx2cgvrv@example.com",
+          "password": "definitely-wrong-r5"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      },
+      "expect": "401/400 unauth",
+      "verdict": "pass",
+      "elapsedMs": 17,
+      "note": "status 401"
+    },
+    {
+      "id": "rate.ui.attempt-6",
+      "issue": "#101",
+      "title": "3103 host proxy login attempt 6/9 (non-existent account r5-ui-limit-r5-mx2cgvrv@example.com)",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3103/metaontoos-platform/auth/login",
+        "headers": {
+          "Content-Type": "application/json",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 80,
+        "body": {
+          "email": "r5-ui-limit-r5-mx2cgvrv@example.com",
+          "password": "definitely-wrong-r5"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      },
+      "expect": "401/400 unauth",
+      "verdict": "pass",
+      "elapsedMs": 19,
+      "note": "status 401"
+    },
+    {
+      "id": "rate.ui.attempt-7",
+      "issue": "#101",
+      "title": "3103 host proxy login attempt 7/9 (non-existent account r5-ui-limit-r5-mx2cgvrv@example.com)",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3103/metaontoos-platform/auth/login",
+        "headers": {
+          "Content-Type": "application/json",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 80,
+        "body": {
+          "email": "r5-ui-limit-r5-mx2cgvrv@example.com",
+          "password": "definitely-wrong-r5"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      },
+      "expect": "401/400 unauth",
+      "verdict": "pass",
+      "elapsedMs": 18,
+      "note": "status 401"
+    },
+    {
+      "id": "rate.ui.attempt-8",
+      "issue": "#101",
+      "title": "3103 host proxy login attempt 8/9 (non-existent account r5-ui-limit-r5-mx2cgvrv@example.com)",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3103/metaontoos-platform/auth/login",
+        "headers": {
+          "Content-Type": "application/json",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 80,
+        "body": {
+          "email": "r5-ui-limit-r5-mx2cgvrv@example.com",
+          "password": "definitely-wrong-r5"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
+      },
+      "expect": "401/400 unauth",
+      "verdict": "pass",
+      "elapsedMs": 17,
+      "note": "status 401"
+    },
+    {
+      "id": "rate.ui.attempt-9",
+      "issue": "#101",
+      "title": "3103 host proxy login attempt 9/9 (non-existent account r5-ui-limit-r5-mx2cgvrv@example.com)",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3103/metaontoos-platform/auth/login",
+        "headers": {
+          "Content-Type": "application/json",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 80,
+        "body": {
+          "email": "r5-ui-limit-r5-mx2cgvrv@example.com",
+          "password": "definitely-wrong-r5"
+        }
+      },
+      "response": {
+        "status": 429,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "retry-after": "60",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"message\":\"请求过于频繁，请稍后重试。\",\"code\":\"RATE_LIMITED\"}"
+      },
+      "expect": "429 RATE_LIMITED with Retry-After passthrough",
+      "verdict": "pass",
+      "elapsedMs": 1,
+      "assertion": {
+        "status": 429,
+        "retryAfter": "60",
+        "body": {
+          "message": "请求过于频繁，请稍后重试。",
+          "code": "RATE_LIMITED"
+        }
+      }
+    },
+    {
+      "id": "neg.caller.none",
+      "issue": "#101",
+      "title": "objects/query without account-match header",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3104/api/ontology/objects/query",
+        "headers": {
+          "Authorization": "<redacted>",
+          "Cookie": "<redacted>",
+          "Origin": "http://127.0.0.1:3103",
+          "Content-Type": "application/json"
+        },
+        "bodyBytes": 49,
+        "body": {
+          "request": {
+            "objectId": "partner",
+            "mode": "draft"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"objectId\":\"partner\",\"mode\":\"draft\",\"modelVersion\":null,\"revision\":28,\"readAt\":\"2026-11-29T21:21:44.514Z\",\"complete\":true,\"page\":1,\"pageSize\":50}"
+      },
+      "expect": "200 (header optional when omitted)",
+      "verdict": "pass",
+      "elapsedMs": 292
+    },
+    {
+      "id": "neg.caller.forged",
+      "issue": "#101",
+      "title": "objects/query with forged x-metaontoos-account-match",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3104/api/ontology/objects/query",
+        "headers": {
+          "Authorization": "<redacted>",
+          "Cookie": "<redacted>",
+          "Origin": "http://127.0.0.1:3103",
+          "Content-Type": "application/json",
+          "x-metaontoos-account-match": "<redacted>"
+        },
+        "bodyBytes": 49,
+        "body": {
+          "request": {
+            "objectId": "partner",
+            "mode": "draft"
+          }
+        }
+      },
+      "response": {
+        "status": 422,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"message\":\"请求声明的账号与当前会话不一致。\",\"code\":\"CALLER_IDENTITY_FORBIDDEN\"}"
+      },
+      "expect": "422 CALLER_IDENTITY_FORBIDDEN",
+      "verdict": "pass",
+      "elapsedMs": 150,
+      "assertion": {
+        "status": 422,
+        "body": {
+          "message": "请求声明的账号与当前会话不一致。",
+          "code": "CALLER_IDENTITY_FORBIDDEN"
+        }
+      }
+    },
+    {
+      "id": "neg.caller.match",
+      "issue": "#101",
+      "title": "objects/query with the real account-match header",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3104/api/ontology/objects/query",
+        "headers": {
+          "Authorization": "<redacted>",
+          "Cookie": "<redacted>",
+          "Origin": "http://127.0.0.1:3103",
+          "Content-Type": "application/json",
+          "x-metaontoos-account-match": "<redacted>"
+        },
+        "bodyBytes": 49,
+        "body": {
+          "request": {
+            "objectId": "partner",
+            "mode": "draft"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"objectId\":\"partner\",\"mode\":\"draft\",\"modelVersion\":null,\"revision\":28,\"readAt\":\"2026-11-29T21:21:44.957Z\",\"complete\":true,\"page\":1,\"pageSize\":50}"
+      },
+      "expect": "200 for the session owner identity",
+      "verdict": "pass",
+      "elapsedMs": 291
+    },
+    {
+      "id": "neg.caller.kernel",
+      "issue": "#101",
+      "title": "kernel catalog with x-metaontoos-account-match is refused (422)",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3104/api/data/semantic/catalog",
+        "headers": {
+          "Authorization": "<redacted>",
+          "Cookie": "<redacted>",
+          "Origin": "http://127.0.0.1:3103",
+          "x-metaontoos-account-match": "<redacted>"
+        },
+        "bodyBytes": 0
+      },
+      "response": {
+        "status": 422,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"message\":\"语义请求不得声明身份。\",\"code\":\"CALLER_IDENTITY_FORBIDDEN\"}"
+      },
+      "expect": "422 CALLER_IDENTITY_FORBIDDEN",
+      "verdict": "pass",
+      "elapsedMs": 100
+    },
+    {
+      "id": "app.list",
+      "issue": "#98",
+      "title": "list local applications",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3104/api/application/apps/list",
+        "headers": {
+          "Authorization": "<redacted>",
+          "Cookie": "<redacted>",
+          "Origin": "http://127.0.0.1:3103",
+          "Content-Type": "application/json",
+          "x-metaontoos-application-ingress": "human"
+        },
+        "bodyBytes": 12,
+        "body": {
+          "limit": 20
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"request\":\"object\",\"items\":\"array(1)\",\"nextCursor\":null}"
+      },
+      "expect": "200 with published apps",
+      "verdict": "pass",
+      "elapsedMs": 225
+    },
+    {
+      "id": "app.capability.published",
+      "issue": "#98",
+      "title": "capability of published app 验收应用-合作伙伴状态",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3104/api/application/capability",
+        "headers": {
+          "Authorization": "<redacted>",
+          "Cookie": "<redacted>",
+          "Origin": "http://127.0.0.1:3103",
+          "Content-Type": "application/json",
+          "x-metaontoos-application-ingress": "human"
+        },
+        "bodyBytes": 146,
+        "body": {
+          "objectId": "partner",
+          "version": "1.1",
+          "actionId": "maintain-partner",
+          "flowId": "partner-maintenance",
+          "appId": "acb6ec56-66f2-461b-a041-498f579674f5"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"selection\":\"object\",\"status\":\"executable\",\"code\":\"HUMAN_CONFIRMATION_REQUIRED\",\"humanConfirmationRequired\":true,\"provider\":\"platform-property-update@1\"}"
+      },
+      "expect": "200 and body.code !== APPLICATION_APP_STALE",
+      "verdict": "pass",
+      "elapsedMs": 1458,
+      "assertion": {
+        "status": 200,
+        "code": "HUMAN_CONFIRMATION_REQUIRED",
+        "app": {
+          "id": "acb6ec56-66f2-461b-a041-498f579674f5",
+          "name": "验收应用-合作伙伴状态",
+          "status": "published",
+          "revision": 1,
+          "modelId": "local-ontology",
+          "modelVersion": "snapshot-5",
+          "objectId": "partner",
+          "objectVersion": "1.1",
+          "actionId": "maintain-partner",
+          "flowId": "partner-maintenance",
+          "updatedAt": "2026-11-27T00:34:12.297Z"
+        }
+      }
+    },
+    {
+      "id": "app.capability.without-app",
+      "issue": "#98",
+      "title": "same selection without appId (baseline)",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3104/api/application/capability",
+        "headers": {
+          "Authorization": "<redacted>",
+          "Cookie": "<redacted>",
+          "Origin": "http://127.0.0.1:3103",
+          "Content-Type": "application/json",
+          "x-metaontoos-application-ingress": "human"
+        },
+        "bodyBytes": 99,
+        "body": {
+          "objectId": "partner",
+          "version": "1.1",
+          "actionId": "maintain-partner",
+          "flowId": "partner-maintenance"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"selection\":\"object\",\"status\":\"executable\",\"code\":\"HUMAN_CONFIRMATION_REQUIRED\",\"humanConfirmationRequired\":true,\"provider\":\"platform-property-update@1\"}"
+      },
+      "expect": "200 with a capability code (baseline comparison)",
+      "verdict": "pass",
+      "elapsedMs": 208
+    },
+    {
+      "id": "query.partner.1.0.host",
+      "issue": "#99",
+      "title": "objects/query partner@1.0 (3103 host proxy)",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-api/objects/query",
+        "headers": {
+          "Cookie": "<redacted>",
+          "Origin": "http://127.0.0.1:3103",
+          "Content-Type": "application/json",
+          "x-metaontoos-account-match": "<redacted>"
+        },
+        "bodyBytes": 69,
+        "body": {
+          "request": {
+            "objectId": "partner",
+            "mode": "published",
+            "version": "1.0"
+          }
+        }
+      },
+      "response": {
+        "status": 422,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"message\":\"正式对象版本 partner@1.0 的冻结来源行存在重复业务身份（身份规则 identity-partner，键 partner-name），无法安全叠加平台状态。该版本不可用；请读取该对象的其他已发布版本，或修正来源数据后重新发布；已发布版本不可原地修改。\",\"code\":\"STATE_IDENTITY_DUPLICATE\"}"
+      },
+      "expect": "200 with rows for the requested release (or a precise 422)",
+      "verdict": "pass",
+      "elapsedMs": 292,
+      "assertion": {
+        "status": 422,
+        "hasRows": false,
+        "statusBody": null,
+        "message": "正式对象版本 partner@1.0 的冻结来源行存在重复业务身份（身份规则 identity-partner，键 partner-name），无法安全叠加平台状态。该版本不可用；请读取该对象的其他已发布版本，或修正来源数据后重新发布；已发布版本不可原地修改。",
+        "code": "STATE_IDENTITY_DUPLICATE"
+      },
+      "note": "fail-closed: frozen release has duplicate business identities; precise STATE_IDENTITY_DUPLICATE instead of merged rows"
+    },
+    {
+      "id": "query.partner.1.1.host",
+      "issue": "#99",
+      "title": "objects/query partner@1.1 (3103 host proxy)",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-api/objects/query",
+        "headers": {
+          "Cookie": "<redacted>",
+          "Origin": "http://127.0.0.1:3103",
+          "Content-Type": "application/json",
+          "x-metaontoos-account-match": "<redacted>"
+        },
+        "bodyBytes": 69,
+        "body": {
+          "request": {
+            "objectId": "partner",
+            "mode": "published",
+            "version": "1.1"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"objectId\":\"partner\",\"mode\":\"published\",\"modelVersion\":\"1.1\",\"revision\":28,\"readAt\":\"2026-11-29T21:21:47.608Z\",\"complete\":true,\"page\":1,\"pageSize\":50}"
+      },
+      "expect": "200 with rows for the requested release (or a precise 422)",
+      "verdict": "pass",
+      "elapsedMs": 466,
+      "assertion": {
+        "status": 200,
+        "hasRows": true,
+        "statusBody": null,
+        "message": null,
+        "code": null
+      },
+      "note": "3 rows, modelVersion 1.1"
+    },
+    {
+      "id": "query.partner.1.0.direct",
+      "issue": "#99",
+      "title": "objects/query partner@1.0 (3104 direct)",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3104/api/ontology/objects/query",
+        "headers": {
+          "Authorization": "<redacted>",
+          "Cookie": "<redacted>",
+          "Origin": "http://127.0.0.1:3103",
+          "Content-Type": "application/json",
+          "x-metaontoos-account-match": "<redacted>"
+        },
+        "bodyBytes": 69,
+        "body": {
+          "request": {
+            "objectId": "partner",
+            "mode": "published",
+            "version": "1.0"
+          }
+        }
+      },
+      "response": {
+        "status": 422,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"message\":\"正式对象版本 partner@1.0 的冻结来源行存在重复业务身份（身份规则 identity-partner，键 partner-name），无法安全叠加平台状态。该版本不可用；请读取该对象的其他已发布版本，或修正来源数据后重新发布；已发布版本不可原地修改。\",\"code\":\"STATE_IDENTITY_DUPLICATE\"}"
+      },
+      "expect": "200 with rows for the requested release (or a precise 422)",
+      "verdict": "pass",
+      "elapsedMs": 201,
+      "assertion": {
+        "status": 422,
+        "stats": null,
+        "code": "STATE_IDENTITY_DUPLICATE"
+      },
+      "note": "fail-closed: frozen release has duplicate business identities; precise STATE_IDENTITY_DUPLICATE instead of merged rows"
+    },
+    {
+      "id": "query.partner.1.1.direct",
+      "issue": "#99",
+      "title": "objects/query partner@1.1 (3104 direct)",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3104/api/ontology/objects/query",
+        "headers": {
+          "Authorization": "<redacted>",
+          "Cookie": "<redacted>",
+          "Origin": "http://127.0.0.1:3103",
+          "Content-Type": "application/json",
+          "x-metaontoos-account-match": "<redacted>"
+        },
+        "bodyBytes": 69,
+        "body": {
+          "request": {
+            "objectId": "partner",
+            "mode": "published",
+            "version": "1.1"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"objectId\":\"partner\",\"mode\":\"published\",\"modelVersion\":\"1.1\",\"revision\":28,\"readAt\":\"2026-11-29T21:21:48.180Z\",\"complete\":true,\"page\":1,\"pageSize\":50}"
+      },
+      "expect": "200 with rows for the requested release (or a precise 422)",
+      "verdict": "pass",
+      "elapsedMs": 281,
+      "assertion": {
+        "status": 200,
+        "stats": null,
+        "code": null
+      },
+      "note": "3 rows, modelVersion 1.1"
+    },
+    {
+      "id": "catalog.read",
+      "issue": "#102",
+      "title": "semantic catalog (workspaceActive flags)",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3104/api/data/semantic/catalog",
+        "headers": {
+          "Authorization": "<redacted>",
+          "Cookie": "<redacted>",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 0
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"engine\":\"neo4j\",\"dataRevision\":\"69\",\"authorizationRevision\":\"366\",\"models\":\"array(8)\"}"
+      },
+      "expect": "200 models[] with active/activeInModel/workspaceActive",
+      "verdict": "pass",
+      "elapsedMs": 251
+    },
+    {
+      "id": "kernel.models.directory",
+      "issue": "#102",
+      "title": "kernel model directory flags",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3104/api/ontology/kernel/models?page=1&pageSize=50",
+        "headers": {
+          "Authorization": "<redacted>",
+          "Cookie": "<redacted>",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 0
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"engine\":\"neo4j\",\"authorizationRevision\":\"366\",\"dataRevision\":\"69\",\"items\":\"array(13)\",\"pagination\":\"object\"}"
+      },
+      "expect": "200 items[] with status/active/activeInModel/workspaceActive",
+      "verdict": "pass",
+      "elapsedMs": 266
+    },
+    {
+      "id": "kernel.models.active",
+      "issue": "#102",
+      "title": "kernel active model for the bound workspace",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3104/api/ontology/kernel/models/active",
+        "headers": {
+          "Authorization": "<redacted>",
+          "Cookie": "<redacted>",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 0
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"revision\":6,\"status\":\"published\",\"digest\":\"111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee\",\"definition\":\"object\"}"
+      },
+      "expect": "200 model record (or null) for workspace local-ontology",
+      "verdict": "pass",
+      "elapsedMs": 213,
+      "assertion": {
+        "activeDigest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee",
+        "activeStatus": "published",
+        "workspaceActiveEntries": [
+          {
+            "modelId": "local-ontology",
+            "version": "snapshot-5",
+            "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee",
+            "status": null,
+            "active": true,
+            "activeInModel": true,
+            "workspaceActive": true,
+            "objectTypes": [
+              "partner",
+              "work-item",
+              "resource",
+              "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+              "object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef",
+              "object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0",
+              "object-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88",
+              "object-excel-demo-device-1015",
+              "object-excel-demo-workshop-1015",
+              "object-poc-material",
+              "object-poc-finished-product",
+              "object-poc-bom",
+              "object-poc-equipment",
+              "object-poc-warehouse",
+              "object-poc-storage-bin",
+              "object-poc-routing",
+              "object-poc-routing-step",
+              "object-poc-supplier",
+              "object-poc-mps-header",
+              "object-poc-mps-plan-line",
+              "object-poc-plan-change",
+              "object-poc-production-order",
+              "object-poc-production-task",
+              "object-poc-task-detail",
+              "object-poc-purchase-order",
+              "object-poc-purchase-order-line",
+              "object-poc-arrival-order",
+              "object-poc-arrival-order-line",
+              "object-poc-inbound-order",
+              "object-poc-inbound-order-line",
+              "object-poc-inventory",
+              "object-poc-shipment-detail",
+              "object-poc-mrp-run-result",
+              "object-2e18def6-79d7-4457-891b-c91e379fd1f8"
+            ]
+          }
+        ],
+        "directoryActive": [
+          {
+            "modelId": "local-ontology",
+            "version": "snapshot-5",
+            "status": "published",
+            "active": true,
+            "activeInModel": true,
+            "workspaceActive": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "kernel.model.version.acceptance-r6-f1-20261126000349.1",
+      "issue": "#102",
+      "title": "explicit kernel model version read acceptance-r6-f1-20261126000349@1",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3104/api/ontology/kernel/models/acceptance-r6-f1-20261126000349/versions/1",
+        "headers": {
+          "Authorization": "<redacted>",
+          "Cookie": "<redacted>",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 0
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"revision\":3,\"status\":\"published\",\"digest\":\"7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368\",\"definition\":\"object\"}"
+      },
+      "expect": "200 (explicit version read works independently of active flags)",
+      "verdict": "pass",
+      "elapsedMs": 204
+    },
+    {
+      "id": "kernel.objects.page.acceptance-r6-f1-20261126000349.1",
+      "issue": "#102",
+      "title": "explicit data page acceptance-r6-f1-20261126000349@1",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3104/api/data/semantic/objects?modelId=acceptance-r6-f1-20261126000349&version=1&pageSize=5",
+        "headers": {
+          "Authorization": "<redacted>",
+          "Cookie": "<redacted>",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 0
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"items\":\"array(0)\",\"model\":\"object\",\"dataRevision\":\"69\",\"authorizationRevision\":\"366\",\"pagination\":\"object\"}"
+      },
+      "expect": "200 page for a published model version",
+      "verdict": "pass",
+      "elapsedMs": 191
+    },
+    {
+      "id": "kernel.model.version.local-ontology.22",
+      "issue": "#102",
+      "title": "explicit kernel model version read local-ontology@22",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3104/api/ontology/kernel/models/local-ontology/versions/22",
+        "headers": {
+          "Authorization": "<redacted>",
+          "Cookie": "<redacted>",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 0
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"revision\":23,\"status\":\"published\",\"digest\":\"d4c5652b82eb828616f3dcb303b8dd8472626086675442b9cd40c8a92156ba9f\",\"definition\":\"object\"}"
+      },
+      "expect": "200 (explicit version read works independently of active flags)",
+      "verdict": "pass",
+      "elapsedMs": 152
+    },
+    {
+      "id": "kernel.objects.page.local-ontology.22",
+      "issue": "#102",
+      "title": "explicit data page local-ontology@22",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3104/api/data/semantic/objects?modelId=local-ontology&version=22&pageSize=5",
+        "headers": {
+          "Authorization": "<redacted>",
+          "Cookie": "<redacted>",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 0
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"items\":\"array(0)\",\"model\":\"object\",\"dataRevision\":\"69\",\"authorizationRevision\":\"366\",\"pagination\":\"object\"}"
+      },
+      "expect": "200 page for a published model version",
+      "verdict": "pass",
+      "elapsedMs": 247
+    },
+    {
+      "id": "kernel.model.version.local-ontology.23.1",
+      "issue": "#102",
+      "title": "explicit kernel model version read local-ontology@23.1",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3104/api/ontology/kernel/models/local-ontology/versions/23.1",
+        "headers": {
+          "Authorization": "<redacted>",
+          "Cookie": "<redacted>",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 0
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"revision\":4,\"status\":\"published\",\"digest\":\"ab894eb300a28f6af50426af06eaa2b0399a058908594e1c620dae59d714886d\",\"definition\":\"object\"}"
+      },
+      "expect": "200 (explicit version read works independently of active flags)",
+      "verdict": "pass",
+      "elapsedMs": 153
+    },
+    {
+      "id": "kernel.objects.page.local-ontology.23.1",
+      "issue": "#102",
+      "title": "explicit data page local-ontology@23.1",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3104/api/data/semantic/objects?modelId=local-ontology&version=23.1&pageSize=5",
+        "headers": {
+          "Authorization": "<redacted>",
+          "Cookie": "<redacted>",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 0
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"items\":\"array(5)\",\"model\":\"object\",\"dataRevision\":\"69\",\"authorizationRevision\":\"366\",\"pagination\":\"object\"}"
+      },
+      "expect": "200 page for a published model version",
+      "verdict": "pass",
+      "elapsedMs": 210
+    },
+    {
+      "id": "kernel.model.version.local-ontology.snapshot-4",
+      "issue": "#102",
+      "title": "explicit kernel model version read local-ontology@snapshot-4",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3104/api/ontology/kernel/models/local-ontology/versions/snapshot-4",
+        "headers": {
+          "Authorization": "<redacted>",
+          "Cookie": "<redacted>",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 0
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"revision\":5,\"status\":\"published\",\"digest\":\"c2bf3423932b3aab295a831aac4575d9586e557599f5fb0a953e2d6c637fb987\",\"definition\":\"object\"}"
+      },
+      "expect": "200 (explicit version read works independently of active flags)",
+      "verdict": "pass",
+      "elapsedMs": 166
+    },
+    {
+      "id": "kernel.objects.page.local-ontology.snapshot-4",
+      "issue": "#102",
+      "title": "explicit data page local-ontology@snapshot-4",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3104/api/data/semantic/objects?modelId=local-ontology&version=snapshot-4&pageSize=5",
+        "headers": {
+          "Authorization": "<redacted>",
+          "Cookie": "<redacted>",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 0
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"items\":\"array(0)\",\"model\":\"object\",\"dataRevision\":\"69\",\"authorizationRevision\":\"366\",\"pagination\":\"object\"}"
+      },
+      "expect": "200 page for a published model version",
+      "verdict": "pass",
+      "elapsedMs": 171
+    },
+    {
+      "id": "kernel.model.version.local-ontology.snapshot-5",
+      "issue": "#102",
+      "title": "explicit kernel model version read local-ontology@snapshot-5",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3104/api/ontology/kernel/models/local-ontology/versions/snapshot-5",
+        "headers": {
+          "Authorization": "<redacted>",
+          "Cookie": "<redacted>",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 0
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"revision\":6,\"status\":\"published\",\"digest\":\"111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee\",\"definition\":\"object\"}"
+      },
+      "expect": "200 (explicit version read works independently of active flags)",
+      "verdict": "pass",
+      "elapsedMs": 337
+    },
+    {
+      "id": "kernel.objects.page.local-ontology.snapshot-5",
+      "issue": "#102",
+      "title": "explicit data page local-ontology@snapshot-5",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3104/api/data/semantic/objects?modelId=local-ontology&version=snapshot-5&pageSize=5",
+        "headers": {
+          "Authorization": "<redacted>",
+          "Cookie": "<redacted>",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 0
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"items\":\"array(5)\",\"model\":\"object\",\"dataRevision\":\"69\",\"authorizationRevision\":\"366\",\"pagination\":\"object\"}"
+      },
+      "expect": "200 page for a published model version",
+      "verdict": "pass",
+      "elapsedMs": 197
+    },
+    {
+      "id": "kernel.model.version.local-ontology.snapshot-6",
+      "issue": "#102",
+      "title": "explicit kernel model version read local-ontology@snapshot-6",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3104/api/ontology/kernel/models/local-ontology/versions/snapshot-6",
+        "headers": {
+          "Authorization": "<redacted>",
+          "Cookie": "<redacted>",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 0
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"revision\":7,\"status\":\"published\",\"digest\":\"1fda1061807f8b962a8023372016490b5771479e0dc70838ba2f91851af7ca98\",\"definition\":\"object\"}"
+      },
+      "expect": "200 (explicit version read works independently of active flags)",
+      "verdict": "pass",
+      "elapsedMs": 178
+    },
+    {
+      "id": "kernel.objects.page.local-ontology.snapshot-6",
+      "issue": "#102",
+      "title": "explicit data page local-ontology@snapshot-6",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3104/api/data/semantic/objects?modelId=local-ontology&version=snapshot-6&pageSize=5",
+        "headers": {
+          "Authorization": "<redacted>",
+          "Cookie": "<redacted>",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 0
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"items\":\"array(0)\",\"model\":\"object\",\"dataRevision\":\"69\",\"authorizationRevision\":\"366\",\"pagination\":\"object\"}"
+      },
+      "expect": "200 page for a published model version",
+      "verdict": "pass",
+      "elapsedMs": 163
+    },
+    {
+      "id": "kernel.model.version.local-ontology.snapshot-7",
+      "issue": "#102",
+      "title": "explicit kernel model version read local-ontology@snapshot-7",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3104/api/ontology/kernel/models/local-ontology/versions/snapshot-7",
+        "headers": {
+          "Authorization": "<redacted>",
+          "Cookie": "<redacted>",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 0
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"revision\":7,\"status\":\"published\",\"digest\":\"4ab82cdb9601e11cbe679bca0fed79b6fb2a3eb88a4341da974f0ba657cb90bc\",\"definition\":\"object\"}"
+      },
+      "expect": "200 (explicit version read works independently of active flags)",
+      "verdict": "pass",
+      "elapsedMs": 162
+    },
+    {
+      "id": "kernel.objects.page.local-ontology.snapshot-7",
+      "issue": "#102",
+      "title": "explicit data page local-ontology@snapshot-7",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3104/api/data/semantic/objects?modelId=local-ontology&version=snapshot-7&pageSize=5",
+        "headers": {
+          "Authorization": "<redacted>",
+          "Cookie": "<redacted>",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 0
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"items\":\"array(0)\",\"model\":\"object\",\"dataRevision\":\"69\",\"authorizationRevision\":\"366\",\"pagination\":\"object\"}"
+      },
+      "expect": "200 page for a published model version",
+      "verdict": "pass",
+      "elapsedMs": 205
+    },
+    {
+      "id": "kernel.model.version.本地初始化验收_20261026.1",
+      "issue": "#102",
+      "title": "explicit kernel model version read 本地初始化验收_20261026@1",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3104/api/ontology/kernel/models/%E6%9C%AC%E5%9C%B0%E5%88%9D%E5%A7%8B%E5%8C%96%E9%AA%8C%E6%94%B6_20261026/versions/1",
+        "headers": {
+          "Authorization": "<redacted>",
+          "Cookie": "<redacted>",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 0
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"revision\":2,\"status\":\"published\",\"digest\":\"94089d0f51feb11e7e0144f012cb18bdc50a80754bb0858e2e8318e1a6eb2d1e\",\"definition\":\"object\"}"
+      },
+      "expect": "200 (explicit version read works independently of active flags)",
+      "verdict": "pass",
+      "elapsedMs": 183
+    },
+    {
+      "id": "kernel.objects.page.本地初始化验收_20261026.1",
+      "issue": "#102",
+      "title": "explicit data page 本地初始化验收_20261026@1",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3104/api/data/semantic/objects?modelId=%E6%9C%AC%E5%9C%B0%E5%88%9D%E5%A7%8B%E5%8C%96%E9%AA%8C%E6%94%B6_20261026&version=1&pageSize=5",
+        "headers": {
+          "Authorization": "<redacted>",
+          "Cookie": "<redacted>",
+          "Origin": "http://127.0.0.1:3103"
+        },
+        "bodyBytes": 0
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "strict-transport-security": "max-age=31536000",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "bodyPreview": "{\"items\":\"array(2)\",\"model\":\"object\",\"dataRevision\":\"69\",\"authorizationRevision\":\"366\",\"pagination\":\"object\"}"
+      },
+      "expect": "200 page for a published model version",
+      "verdict": "pass",
+      "elapsedMs": 193
+    }
+  ],
+  "checks": {
+    "boundaryNoBearer": [
+      {
+        "attempt": 1,
+        "status": 401,
+        "retryAfter": null,
+        "body": {
+          "message": "请通过已授权宿主访问本地工作区。",
+          "code": "UNAUTHORIZED"
+        }
+      },
+      {
+        "attempt": 2,
+        "status": 401,
+        "retryAfter": null,
+        "body": {
+          "message": "请通过已授权宿主访问本地工作区。",
+          "code": "UNAUTHORIZED"
+        }
+      },
+      {
+        "attempt": 3,
+        "status": 401,
+        "retryAfter": null,
+        "body": {
+          "message": "请通过已授权宿主访问本地工作区。",
+          "code": "UNAUTHORIZED"
+        }
+      },
+      {
+        "attempt": 4,
+        "status": 401,
+        "retryAfter": null,
+        "body": {
+          "message": "请通过已授权宿主访问本地工作区。",
+          "code": "UNAUTHORIZED"
+        }
+      },
+      {
+        "attempt": 5,
+        "status": 401,
+        "retryAfter": null,
+        "body": {
+          "message": "请通过已授权宿主访问本地工作区。",
+          "code": "UNAUTHORIZED"
+        }
+      },
+      {
+        "attempt": 6,
+        "status": 401,
+        "retryAfter": null,
+        "body": {
+          "message": "请通过已授权宿主访问本地工作区。",
+          "code": "UNAUTHORIZED"
+        }
+      },
+      {
+        "attempt": 7,
+        "status": 401,
+        "retryAfter": null,
+        "body": {
+          "message": "请通过已授权宿主访问本地工作区。",
+          "code": "UNAUTHORIZED"
+        }
+      },
+      {
+        "attempt": 8,
+        "status": 401,
+        "retryAfter": null,
+        "body": {
+          "message": "请通过已授权宿主访问本地工作区。",
+          "code": "UNAUTHORIZED"
+        }
+      },
+      {
+        "attempt": 9,
+        "status": 401,
+        "retryAfter": null,
+        "body": {
+          "message": "请通过已授权宿主访问本地工作区。",
+          "code": "UNAUTHORIZED"
+        }
+      }
+    ],
+    "rateLimitBearer": [
+      {
+        "attempt": 1,
+        "status": 401,
+        "retryAfter": null,
+        "body": {
+          "message": "请登录后访问工作区。",
+          "code": "UNAUTHORIZED"
+        }
+      },
+      {
+        "attempt": 2,
+        "status": 401,
+        "retryAfter": null,
+        "body": {
+          "message": "请登录后访问工作区。",
+          "code": "UNAUTHORIZED"
+        }
+      },
+      {
+        "attempt": 3,
+        "status": 401,
+        "retryAfter": null,
+        "body": {
+          "message": "请登录后访问工作区。",
+          "code": "UNAUTHORIZED"
+        }
+      },
+      {
+        "attempt": 4,
+        "status": 401,
+        "retryAfter": null,
+        "body": {
+          "message": "请登录后访问工作区。",
+          "code": "UNAUTHORIZED"
+        }
+      },
+      {
+        "attempt": 5,
+        "status": 401,
+        "retryAfter": null,
+        "body": {
+          "message": "请登录后访问工作区。",
+          "code": "UNAUTHORIZED"
+        }
+      },
+      {
+        "attempt": 6,
+        "status": 401,
+        "retryAfter": null,
+        "body": {
+          "message": "请登录后访问工作区。",
+          "code": "UNAUTHORIZED"
+        }
+      },
+      {
+        "attempt": 7,
+        "status": 401,
+        "retryAfter": null,
+        "body": {
+          "message": "请登录后访问工作区。",
+          "code": "UNAUTHORIZED"
+        }
+      },
+      {
+        "attempt": 8,
+        "status": 401,
+        "retryAfter": null,
+        "body": {
+          "message": "请登录后访问工作区。",
+          "code": "UNAUTHORIZED"
+        }
+      },
+      {
+        "attempt": 9,
+        "status": 429,
+        "retryAfter": "60",
+        "body": {
+          "message": "请求过于频繁，请稍后重试。",
+          "code": "RATE_LIMITED"
+        }
+      }
+    ],
+    "rateLimitHost": [
+      {
+        "attempt": 1,
+        "status": 401,
+        "retryAfter": null,
+        "body": {
+          "message": "请登录后访问工作区。",
+          "code": "UNAUTHORIZED"
+        }
+      },
+      {
+        "attempt": 2,
+        "status": 401,
+        "retryAfter": null,
+        "body": {
+          "message": "请登录后访问工作区。",
+          "code": "UNAUTHORIZED"
+        }
+      },
+      {
+        "attempt": 3,
+        "status": 401,
+        "retryAfter": null,
+        "body": {
+          "message": "请登录后访问工作区。",
+          "code": "UNAUTHORIZED"
+        }
+      },
+      {
+        "attempt": 4,
+        "status": 401,
+        "retryAfter": null,
+        "body": {
+          "message": "请登录后访问工作区。",
+          "code": "UNAUTHORIZED"
+        }
+      },
+      {
+        "attempt": 5,
+        "status": 401,
+        "retryAfter": null,
+        "body": {
+          "message": "请登录后访问工作区。",
+          "code": "UNAUTHORIZED"
+        }
+      },
+      {
+        "attempt": 6,
+        "status": 401,
+        "retryAfter": null,
+        "body": {
+          "message": "请登录后访问工作区。",
+          "code": "UNAUTHORIZED"
+        }
+      },
+      {
+        "attempt": 7,
+        "status": 401,
+        "retryAfter": null,
+        "body": {
+          "message": "请登录后访问工作区。",
+          "code": "UNAUTHORIZED"
+        }
+      },
+      {
+        "attempt": 8,
+        "status": 401,
+        "retryAfter": null,
+        "body": {
+          "message": "请登录后访问工作区。",
+          "code": "UNAUTHORIZED"
+        }
+      },
+      {
+        "attempt": 9,
+        "status": 429,
+        "retryAfter": "60",
+        "body": {
+          "message": "请求过于频繁，请稍后重试。",
+          "code": "RATE_LIMITED"
+        }
+      }
+    ],
+    "catalogModels": [
+      {
+        "modelId": "acceptance-r6-f1-20261126000349",
+        "version": "1",
+        "digest": "7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368",
+        "status": null,
+        "active": true,
+        "activeInModel": true,
+        "workspaceActive": false,
+        "objectTypes": [
+          "object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118",
+          "object-6c281cc3-aeca-4ab4-9c1c-698cc6505377"
+        ]
+      },
+      {
+        "modelId": "local-ontology",
+        "version": "22",
+        "digest": "d4c5652b82eb828616f3dcb303b8dd8472626086675442b9cd40c8a92156ba9f",
+        "status": null,
+        "active": false,
+        "activeInModel": false,
+        "workspaceActive": false,
+        "objectTypes": [
+          "partner",
+          "work-item",
+          "resource",
+          "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+          "object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef",
+          "object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0",
+          "object-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88",
+          "object-excel-demo-device-1015",
+          "object-excel-demo-workshop-1015",
+          "object-poc-material",
+          "object-poc-finished-product",
+          "object-poc-bom",
+          "object-poc-equipment",
+          "object-poc-warehouse",
+          "object-poc-storage-bin",
+          "object-poc-routing",
+          "object-poc-routing-step",
+          "object-poc-supplier",
+          "object-poc-mps-header",
+          "object-poc-mps-plan-line",
+          "object-poc-plan-change",
+          "object-poc-production-order",
+          "object-poc-production-task",
+          "object-poc-task-detail",
+          "object-poc-purchase-order",
+          "object-poc-purchase-order-line",
+          "object-poc-arrival-order",
+          "object-poc-arrival-order-line",
+          "object-poc-inbound-order",
+          "object-poc-inbound-order-line",
+          "object-poc-inventory",
+          "object-poc-shipment-detail",
+          "object-poc-mrp-run-result"
+        ]
+      },
+      {
+        "modelId": "local-ontology",
+        "version": "23.1",
+        "digest": "ab894eb300a28f6af50426af06eaa2b0399a058908594e1c620dae59d714886d",
+        "status": null,
+        "active": false,
+        "activeInModel": false,
+        "workspaceActive": false,
+        "objectTypes": [
+          "partner",
+          "work-item",
+          "resource",
+          "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+          "object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef",
+          "object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0",
+          "object-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88",
+          "object-excel-demo-device-1015",
+          "object-excel-demo-workshop-1015",
+          "object-poc-material",
+          "object-poc-finished-product",
+          "object-poc-bom",
+          "object-poc-equipment",
+          "object-poc-warehouse",
+          "object-poc-storage-bin",
+          "object-poc-routing",
+          "object-poc-routing-step",
+          "object-poc-supplier",
+          "object-poc-mps-header",
+          "object-poc-mps-plan-line",
+          "object-poc-plan-change",
+          "object-poc-production-order",
+          "object-poc-production-task",
+          "object-poc-task-detail",
+          "object-poc-purchase-order",
+          "object-poc-purchase-order-line",
+          "object-poc-arrival-order",
+          "object-poc-arrival-order-line",
+          "object-poc-inbound-order",
+          "object-poc-inbound-order-line",
+          "object-poc-inventory",
+          "object-poc-shipment-detail",
+          "object-poc-mrp-run-result",
+          "object-2e18def6-79d7-4457-891b-c91e379fd1f8"
+        ]
+      },
+      {
+        "modelId": "local-ontology",
+        "version": "snapshot-4",
+        "digest": "c2bf3423932b3aab295a831aac4575d9586e557599f5fb0a953e2d6c637fb987",
+        "status": null,
+        "active": false,
+        "activeInModel": false,
+        "workspaceActive": false,
+        "objectTypes": [
+          "partner",
+          "work-item",
+          "resource",
+          "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+          "object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef",
+          "object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0",
+          "object-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88",
+          "object-excel-demo-device-1015",
+          "object-excel-demo-workshop-1015",
+          "object-poc-material",
+          "object-poc-finished-product",
+          "object-poc-bom",
+          "object-poc-equipment",
+          "object-poc-warehouse",
+          "object-poc-storage-bin",
+          "object-poc-routing",
+          "object-poc-routing-step",
+          "object-poc-supplier",
+          "object-poc-mps-header",
+          "object-poc-mps-plan-line",
+          "object-poc-plan-change",
+          "object-poc-production-order",
+          "object-poc-production-task",
+          "object-poc-task-detail",
+          "object-poc-purchase-order",
+          "object-poc-purchase-order-line",
+          "object-poc-arrival-order",
+          "object-poc-arrival-order-line",
+          "object-poc-inbound-order",
+          "object-poc-inbound-order-line",
+          "object-poc-inventory",
+          "object-poc-shipment-detail",
+          "object-poc-mrp-run-result",
+          "object-2e18def6-79d7-4457-891b-c91e379fd1f8"
+        ]
+      },
+      {
+        "modelId": "local-ontology",
+        "version": "snapshot-5",
+        "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee",
+        "status": null,
+        "active": true,
+        "activeInModel": true,
+        "workspaceActive": true,
+        "objectTypes": [
+          "partner",
+          "work-item",
+          "resource",
+          "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+          "object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef",
+          "object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0",
+          "object-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88",
+          "object-excel-demo-device-1015",
+          "object-excel-demo-workshop-1015",
+          "object-poc-material",
+          "object-poc-finished-product",
+          "object-poc-bom",
+          "object-poc-equipment",
+          "object-poc-warehouse",
+          "object-poc-storage-bin",
+          "object-poc-routing",
+          "object-poc-routing-step",
+          "object-poc-supplier",
+          "object-poc-mps-header",
+          "object-poc-mps-plan-line",
+          "object-poc-plan-change",
+          "object-poc-production-order",
+          "object-poc-production-task",
+          "object-poc-task-detail",
+          "object-poc-purchase-order",
+          "object-poc-purchase-order-line",
+          "object-poc-arrival-order",
+          "object-poc-arrival-order-line",
+          "object-poc-inbound-order",
+          "object-poc-inbound-order-line",
+          "object-poc-inventory",
+          "object-poc-shipment-detail",
+          "object-poc-mrp-run-result",
+          "object-2e18def6-79d7-4457-891b-c91e379fd1f8"
+        ]
+      },
+      {
+        "modelId": "local-ontology",
+        "version": "snapshot-6",
+        "digest": "1fda1061807f8b962a8023372016490b5771479e0dc70838ba2f91851af7ca98",
+        "status": null,
+        "active": false,
+        "activeInModel": false,
+        "workspaceActive": false,
+        "objectTypes": [
+          "partner",
+          "work-item",
+          "resource",
+          "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+          "object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef",
+          "object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0",
+          "object-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88",
+          "object-excel-demo-device-1015",
+          "object-excel-demo-workshop-1015",
+          "object-poc-material",
+          "object-poc-finished-product",
+          "object-poc-bom",
+          "object-poc-equipment",
+          "object-poc-warehouse",
+          "object-poc-storage-bin",
+          "object-poc-routing",
+          "object-poc-routing-step",
+          "object-poc-supplier",
+          "object-poc-mps-header",
+          "object-poc-mps-plan-line",
+          "object-poc-plan-change",
+          "object-poc-production-order",
+          "object-poc-production-task",
+          "object-poc-task-detail",
+          "object-poc-purchase-order",
+          "object-poc-purchase-order-line",
+          "object-poc-arrival-order",
+          "object-poc-arrival-order-line",
+          "object-poc-inbound-order",
+          "object-poc-inbound-order-line",
+          "object-poc-inventory",
+          "object-poc-shipment-detail",
+          "object-poc-mrp-run-result",
+          "object-2e18def6-79d7-4457-891b-c91e379fd1f8",
+          "engine_ebbb526fb5bb0648263376f20d727560"
+        ]
+      },
+      {
+        "modelId": "local-ontology",
+        "version": "snapshot-7",
+        "digest": "4ab82cdb9601e11cbe679bca0fed79b6fb2a3eb88a4341da974f0ba657cb90bc",
+        "status": null,
+        "active": false,
+        "activeInModel": false,
+        "workspaceActive": false,
+        "objectTypes": [
+          "partner",
+          "work-item",
+          "resource",
+          "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+          "object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef",
+          "object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0",
+          "object-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88",
+          "object-excel-demo-device-1015",
+          "object-excel-demo-workshop-1015",
+          "object-poc-material",
+          "object-poc-finished-product",
+          "object-poc-bom",
+          "object-poc-equipment",
+          "object-poc-warehouse",
+          "object-poc-storage-bin",
+          "object-poc-routing",
+          "object-poc-routing-step",
+          "object-poc-supplier",
+          "object-poc-mps-header",
+          "object-poc-mps-plan-line",
+          "object-poc-plan-change",
+          "object-poc-production-order",
+          "object-poc-production-task",
+          "object-poc-task-detail",
+          "object-poc-purchase-order",
+          "object-poc-purchase-order-line",
+          "object-poc-arrival-order",
+          "object-poc-arrival-order-line",
+          "object-poc-inbound-order",
+          "object-poc-inbound-order-line",
+          "object-poc-inventory",
+          "object-poc-shipment-detail",
+          "object-poc-mrp-run-result",
+          "object-2e18def6-79d7-4457-891b-c91e379fd1f8",
+          "engine_ebbb526fb5bb0648263376f20d727560"
+        ]
+      },
+      {
+        "modelId": "本地初始化验收_20261026",
+        "version": "1",
+        "digest": "94089d0f51feb11e7e0144f012cb18bdc50a80754bb0858e2e8318e1a6eb2d1e",
+        "status": null,
+        "active": true,
+        "activeInModel": true,
+        "workspaceActive": false,
+        "objectTypes": [
+          "product"
+        ]
+      }
+    ],
+    "directory": [
+      {
+        "modelId": "acceptance-r6-a1-20261125234631",
+        "version": "1",
+        "status": "draft",
+        "active": false,
+        "activeInModel": false,
+        "workspaceActive": false
+      },
+      {
+        "modelId": "acceptance-r6-f1-20261125235911",
+        "version": "1",
+        "status": "draft",
+        "active": false,
+        "activeInModel": false,
+        "workspaceActive": false
+      },
+      {
+        "modelId": "acceptance-r6-f1-20261126000349",
+        "version": "1",
+        "status": "published",
+        "active": true,
+        "activeInModel": true,
+        "workspaceActive": false
+      },
+      {
+        "modelId": "local-ontology",
+        "version": "22",
+        "status": "published",
+        "active": false,
+        "activeInModel": false,
+        "workspaceActive": false
+      },
+      {
+        "modelId": "local-ontology",
+        "version": "23.1",
+        "status": "published",
+        "active": false,
+        "activeInModel": false,
+        "workspaceActive": false
+      },
+      {
+        "modelId": "local-ontology",
+        "version": "23.2",
+        "status": "draft",
+        "active": false,
+        "activeInModel": false,
+        "workspaceActive": false
+      },
+      {
+        "modelId": "local-ontology",
+        "version": "auto-23",
+        "status": "draft",
+        "active": false,
+        "activeInModel": false,
+        "workspaceActive": false
+      },
+      {
+        "modelId": "local-ontology",
+        "version": "r3-97-probe",
+        "status": "draft",
+        "active": false,
+        "activeInModel": false,
+        "workspaceActive": false
+      },
+      {
+        "modelId": "local-ontology",
+        "version": "snapshot-4",
+        "status": "published",
+        "active": false,
+        "activeInModel": false,
+        "workspaceActive": false
+      },
+      {
+        "modelId": "local-ontology",
+        "version": "snapshot-5",
+        "status": "published",
+        "active": true,
+        "activeInModel": true,
+        "workspaceActive": true
+      },
+      {
+        "modelId": "local-ontology",
+        "version": "snapshot-6",
+        "status": "published",
+        "active": false,
+        "activeInModel": false,
+        "workspaceActive": false
+      },
+      {
+        "modelId": "local-ontology",
+        "version": "snapshot-7",
+        "status": "published",
+        "active": false,
+        "activeInModel": false,
+        "workspaceActive": false
+      },
+      {
+        "modelId": "本地初始化验收_20261026",
+        "version": "1",
+        "status": "published",
+        "active": true,
+        "activeInModel": true,
+        "workspaceActive": false
+      }
+    ],
+    "flagMismatches": [],
+    "activeModel": {
+      "activeDigest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee",
+      "activeStatus": "published",
+      "activeEntry": {
+        "modelId": "local-ontology",
+        "version": "snapshot-5",
+        "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee",
+        "status": null,
+        "active": true,
+        "activeInModel": true,
+        "workspaceActive": true,
+        "objectTypes": [
+          "partner",
+          "work-item",
+          "resource",
+          "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+          "object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef",
+          "object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0",
+          "object-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88",
+          "object-excel-demo-device-1015",
+          "object-excel-demo-workshop-1015",
+          "object-poc-material",
+          "object-poc-finished-product",
+          "object-poc-bom",
+          "object-poc-equipment",
+          "object-poc-warehouse",
+          "object-poc-storage-bin",
+          "object-poc-routing",
+          "object-poc-routing-step",
+          "object-poc-supplier",
+          "object-poc-mps-header",
+          "object-poc-mps-plan-line",
+          "object-poc-plan-change",
+          "object-poc-production-order",
+          "object-poc-production-task",
+          "object-poc-task-detail",
+          "object-poc-purchase-order",
+          "object-poc-purchase-order-line",
+          "object-poc-arrival-order",
+          "object-poc-arrival-order-line",
+          "object-poc-inbound-order",
+          "object-poc-inbound-order-line",
+          "object-poc-inventory",
+          "object-poc-shipment-detail",
+          "object-poc-mrp-run-result",
+          "object-2e18def6-79d7-4457-891b-c91e379fd1f8"
+        ]
+      },
+      "workspaceActiveEntries": [
+        {
+          "modelId": "local-ontology",
+          "version": "snapshot-5",
+          "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee",
+          "status": null,
+          "active": true,
+          "activeInModel": true,
+          "workspaceActive": true,
+          "objectTypes": [
+            "partner",
+            "work-item",
+            "resource",
+            "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+            "object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef",
+            "object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0",
+            "object-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88",
+            "object-excel-demo-device-1015",
+            "object-excel-demo-workshop-1015",
+            "object-poc-material",
+            "object-poc-finished-product",
+            "object-poc-bom",
+            "object-poc-equipment",
+            "object-poc-warehouse",
+            "object-poc-storage-bin",
+            "object-poc-routing",
+            "object-poc-routing-step",
+            "object-poc-supplier",
+            "object-poc-mps-header",
+            "object-poc-mps-plan-line",
+            "object-poc-plan-change",
+            "object-poc-production-order",
+            "object-poc-production-task",
+            "object-poc-task-detail",
+            "object-poc-purchase-order",
+            "object-poc-purchase-order-line",
+            "object-poc-arrival-order",
+            "object-poc-arrival-order-line",
+            "object-poc-inbound-order",
+            "object-poc-inbound-order-line",
+            "object-poc-inventory",
+            "object-poc-shipment-detail",
+            "object-poc-mrp-run-result",
+            "object-2e18def6-79d7-4457-891b-c91e379fd1f8"
+          ]
+        }
+      ]
+    },
+    "explicitVersionReads": [
+      {
+        "modelId": "acceptance-r6-f1-20261126000349",
+        "version": "1",
+        "workspaceActive": false,
+        "modelRead": {
+          "status": 200,
+          "code": null,
+          "digest": "7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368",
+          "revision": 3,
+          "statusCode": "published"
+        },
+        "dataRead": {
+          "status": 200,
+          "total": 0,
+          "code": null
+        }
+      },
+      {
+        "modelId": "local-ontology",
+        "version": "22",
+        "workspaceActive": false,
+        "modelRead": {
+          "status": 200,
+          "code": null,
+          "digest": "d4c5652b82eb828616f3dcb303b8dd8472626086675442b9cd40c8a92156ba9f",
+          "revision": 23,
+          "statusCode": "published"
+        },
+        "dataRead": {
+          "status": 200,
+          "total": 0,
+          "code": null
+        }
+      },
+      {
+        "modelId": "local-ontology",
+        "version": "23.1",
+        "workspaceActive": false,
+        "modelRead": {
+          "status": 200,
+          "code": null,
+          "digest": "ab894eb300a28f6af50426af06eaa2b0399a058908594e1c620dae59d714886d",
+          "revision": 4,
+          "statusCode": "published"
+        },
+        "dataRead": {
+          "status": 200,
+          "total": 135,
+          "code": null
+        }
+      },
+      {
+        "modelId": "local-ontology",
+        "version": "snapshot-4",
+        "workspaceActive": false,
+        "modelRead": {
+          "status": 200,
+          "code": null,
+          "digest": "c2bf3423932b3aab295a831aac4575d9586e557599f5fb0a953e2d6c637fb987",
+          "revision": 5,
+          "statusCode": "published"
+        },
+        "dataRead": {
+          "status": 200,
+          "total": 0,
+          "code": null
+        }
+      },
+      {
+        "modelId": "local-ontology",
+        "version": "snapshot-5",
+        "workspaceActive": true,
+        "modelRead": {
+          "status": 200,
+          "code": null,
+          "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee",
+          "revision": 6,
+          "statusCode": "published"
+        },
+        "dataRead": {
+          "status": 200,
+          "total": 21,
+          "code": null
+        }
+      },
+      {
+        "modelId": "local-ontology",
+        "version": "snapshot-6",
+        "workspaceActive": false,
+        "modelRead": {
+          "status": 200,
+          "code": null,
+          "digest": "1fda1061807f8b962a8023372016490b5771479e0dc70838ba2f91851af7ca98",
+          "revision": 7,
+          "statusCode": "published"
+        },
+        "dataRead": {
+          "status": 200,
+          "total": 0,
+          "code": null
+        }
+      },
+      {
+        "modelId": "local-ontology",
+        "version": "snapshot-7",
+        "workspaceActive": false,
+        "modelRead": {
+          "status": 200,
+          "code": null,
+          "digest": "4ab82cdb9601e11cbe679bca0fed79b6fb2a3eb88a4341da974f0ba657cb90bc",
+          "revision": 7,
+          "statusCode": "published"
+        },
+        "dataRead": {
+          "status": 200,
+          "total": 0,
+          "code": null
+        }
+      },
+      {
+        "modelId": "本地初始化验收_20261026",
+        "version": "1",
+        "workspaceActive": false,
+        "modelRead": {
+          "status": 200,
+          "code": null,
+          "digest": "94089d0f51feb11e7e0144f012cb18bdc50a80754bb0858e2e8318e1a6eb2d1e",
+          "revision": 2,
+          "statusCode": "published"
+        },
+        "dataRead": {
+          "status": 200,
+          "total": 2,
+          "code": null
+        }
+      }
+    ]
+  },
+  "summary": {
+    "cases": 73,
+    "counts": {
+      "pass": 73
+    }
+  },
+  "finishedAt": "2026-11-29T21:21:52.111Z"
+}

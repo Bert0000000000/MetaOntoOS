@@ -1,0 +1,79 @@
+{
+  "generatedAt": "2026-11-29T21:20:07.683Z",
+  "issue": "#100-layer",
+  "hasToken": true,
+  "steps": {},
+  "asserts": {
+    "backendImportBusyRetryAfter2": false,
+    "edgeImportBusyLacksRetryAfter": true,
+    "semanticLimiters": {
+      "edgeHas429": true,
+      "directHas429": true,
+      "edgeRetryAfter": null,
+      "directRetryAfter": "60"
+    }
+  },
+  "result": "fail",
+  "directImport": {
+    "statuses": [
+      403,
+      403,
+      403,
+      403,
+      403,
+      403,
+      403,
+      403
+    ],
+    "busy": [],
+    "ok": []
+  },
+  "edgeImport": {
+    "statuses": [
+      200,
+      200,
+      429,
+      429,
+      429,
+      429,
+      429,
+      429
+    ],
+    "busy": [
+      {
+        "retryAfter": null,
+        "code": "PARSER_BUSY"
+      },
+      {
+        "retryAfter": null,
+        "code": "PARSER_BUSY"
+      },
+      {
+        "retryAfter": null,
+        "code": "PARSER_BUSY"
+      },
+      {
+        "retryAfter": null,
+        "code": "PARSER_BUSY"
+      },
+      {
+        "retryAfter": null,
+        "code": "PARSER_BUSY"
+      },
+      {
+        "retryAfter": null,
+        "code": "PARSER_BUSY"
+      }
+    ]
+  },
+  "semanticEdge": {
+    "status": 429,
+    "code": "RATE_LIMITED",
+    "retryAfter": null
+  },
+  "semanticDirect": {
+    "status": 429,
+    "code": "RATE_LIMITED",
+    "retryAfter": "60"
+  }
+}

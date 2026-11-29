@@ -1,0 +1,642 @@
+{
+  "generatedAt": "2026-11-29T21:19:03.224Z",
+  "issue": "#100",
+  "steps": {
+    "import.after-retry-after": {
+      "path": "/data-api/integration/imports",
+      "method": "POST",
+      "status": 200,
+      "ms": 1576,
+      "bytes": 156,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "content-security-policy": "frame-ancestors 'self'",
+        "strict-transport-security": "max-age=31536000",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "body": {
+        "requestId": "7615e2db-cdfa-4d28-aabc-41541f375894",
+        "assetIds": [
+          "2474a4ad70e6c6460fe9af4279f46c3632ab36cdd7c568c49ae97245ef8f6677.t.Q1NW"
+        ],
+        "reusedAssets": 1
+      },
+      "assetId": null,
+      "assetIds": [
+        "2474a4ad70e6c6460fe9af4279f46c3632ab36cdd7c568c49ae97245ef8f6677.t.Q1NW"
+      ]
+    },
+    "service.create": {
+      "path": "/data-api/services",
+      "method": "POST",
+      "status": 200,
+      "ms": 431,
+      "bytes": 746,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "content-security-policy": "frame-ancestors 'self'",
+        "strict-transport-security": "max-age=31536000",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "body": {
+        "id": "8c66d124-0888-4ee9-94f5-6d66feab2918",
+        "name": "r5c-配额验收服务-mx2cdh5b",
+        "revision": 1,
+        "definition": {
+          "source": {
+            "id": "local-ontology",
+            "kind": "semantic",
+            "typeId": "object-poc-finished-product",
+            "modelVersion": "snapshot-5"
+          },
+          "columns": [
+            "objectId",
+            "revision",
+            "property-poc-fp-code",
+            "property-poc-fp-name",
+            "property-poc-fp-cycle"
+          ],
+          "filters": [],
+          "maxRows": 20,
+          "description": "验收：按 active 语义模型 local-ontology@snapshot-5 的成品对象提供只读表格；数据来自真实物化运行。"
+        },
+        "digest": "8f27d2961859066237c7913af79b11e567e53292b7b82935725b217c4bb538a2",
+        "status": "draft",
+        "createdBy": "local-operator",
+        "createdAt": "2026-11-29T21:18:48.240Z",
+        "updatedAt": "2026-11-29T21:18:48.240Z",
+        "publishedAt": null,
+        "invocationCount": 0
+      },
+      "id": "8c66d124-0888-4ee9-94f5-6d66feab2918",
+      "name": "r5c-配额验收服务-mx2cdh5b"
+    },
+    "service.publish": {
+      "path": "/data-api/services/8c66d124-0888-4ee9-94f5-6d66feab2918/publish",
+      "method": "POST",
+      "status": "published",
+      "ms": 399,
+      "bytes": 950,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "content-security-policy": "frame-ancestors 'self'",
+        "strict-transport-security": "max-age=31536000",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "body": {
+        "id": "8c66d124-0888-4ee9-94f5-6d66feab2918",
+        "name": "r5c-配额验收服务-mx2cdh5b",
+        "revision": 1,
+        "definition": {
+          "source": {
+            "id": "local-ontology",
+            "kind": "semantic",
+            "typeId": "object-poc-finished-product",
+            "modelVersion": "snapshot-5"
+          },
+          "columns": [
+            "objectId",
+            "revision",
+            "property-poc-fp-code",
+            "property-poc-fp-name",
+            "property-poc-fp-cycle"
+          ],
+          "filters": [],
+          "maxRows": 20,
+          "description": "验收：按 active 语义模型 local-ontology@snapshot-5 的成品对象提供只读表格；数据来自真实物化运行。"
+        },
+        "digest": "8f27d2961859066237c7913af79b11e567e53292b7b82935725b217c4bb538a2",
+        "status": "published",
+        "createdBy": "local-operator",
+        "createdAt": "2026-11-29T21:18:48.240Z",
+        "updatedAt": "2026-11-29T21:18:48.648Z",
+        "publishedAt": "2026-11-29T21:18:48.648Z",
+        "invocationCount": 0,
+        "recentVersions": [
+          {
+            "revision": 1,
+            "digest": "8f27d2961859066237c7913af79b11e567e53292b7b82935725b217c4bb538a2",
+            "createdBy": "local-operator",
+            "createdAt": "2026-11-29T21:18:48.648Z"
+          }
+        ]
+      }
+    },
+    "consumer.register": {
+      "path": "/data-api/services/8c66d124-0888-4ee9-94f5-6d66feab2918/consumers",
+      "method": "POST",
+      "status": "pending",
+      "ms": 316,
+      "bytes": 297,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "content-security-policy": "frame-ancestors 'self'",
+        "strict-transport-security": "max-age=31536000",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "body": {
+        "serviceId": "8c66d124-0888-4ee9-94f5-6d66feab2918",
+        "consumerId": "r5c-consumer-mx2cdh5b-mx2cdllz-rh554",
+        "label": "r5c 配额验收消费方",
+        "status": "pending",
+        "quotaPerHour": 1,
+        "usedLastHour": 0,
+        "createdBy": "local-operator",
+        "createdAt": "2026-11-29T21:18:49.131Z",
+        "approvedBy": null,
+        "approvedAt": null
+      },
+      "quotaPerHour": 1
+    },
+    "consumer.approve": {
+      "path": "/data-api/services/8c66d124-0888-4ee9-94f5-6d66feab2918/consumers/r5c-consumer-mx2cdh5b-mx2cdllz-rh554/approve",
+      "method": "POST",
+      "status": "active",
+      "ms": 258,
+      "bytes": 330,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "content-security-policy": "frame-ancestors 'self'",
+        "strict-transport-security": "max-age=31536000",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "body": {
+        "serviceId": "8c66d124-0888-4ee9-94f5-6d66feab2918",
+        "consumerId": "r5c-consumer-mx2cdh5b-mx2cdllz-rh554",
+        "label": "r5c 配额验收消费方",
+        "status": "active",
+        "quotaPerHour": 1,
+        "usedLastHour": 0,
+        "createdBy": "local-operator",
+        "createdAt": "2026-11-29T21:18:49.131Z",
+        "approvedBy": "local-operator",
+        "approvedAt": "2026-11-29T21:18:49.381Z"
+      }
+    },
+    "invoke.first": {
+      "path": "/data-api/services/8c66d124-0888-4ee9-94f5-6d66feab2918/invoke",
+      "method": "POST",
+      "status": 200,
+      "ms": 434,
+      "bytes": 1950,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "content-security-policy": "frame-ancestors 'self'",
+        "strict-transport-security": "max-age=31536000",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "body": {
+        "invocation": {
+          "id": "acc515b9-074e-4a0b-9a47-e9f0bfcf4a1c",
+          "serviceId": "8c66d124-0888-4ee9-94f5-6d66feab2918",
+          "serviceRevision": 1,
+          "consumerId": "r5c-consumer-mx2cdh5b-mx2cdllz-rh554",
+          "requestId": "r5c-quota-1-mx2cdh5b-mx2cdm1y-w50hw",
+          "at": "2026-11-29T21:18:49.656Z",
+          "status": "succeeded",
+          "rowCount": 5,
+          "durationMs": 175,
+          "errorCode": null,
+          "evidence": {
+            "source": {
+              "id": "local-ontology",
+              "kind": "semantic",
+              "digest": "f3662e8b3efcbb9a96278f1434bb502fb35976df4d2ac3fdb7e25a22161f3383",
+              "typeId": "object-poc-finished-product",
+              "version": null,
+              "modelVersion": "snapshot-5"
+            },
+            "columns": [
+              "objectId",
+              "revision",
+              "property-poc-fp-code",
+              "property-poc-fp-name",
+              "property-poc-fp-cycle"
+            ],
+            "service": {
+              "id": "8c66d124-0888-4ee9-94f5-6d66feab2918",
+              "digest": "8f27d2961859066237c7913af79b11e567e53292b7b82935725b217c4bb538a2",
+              "revision": 1
+            },
+            "rowCount": 5,
+            "requestId": "r5c-quota-1-mx2cdh5b-mx2cdm1y-w50hw",
+            "durationMs": 175,
+            "maskedColumns": []
+          }
+        },
+        "columns": [
+          {
+            "id": "objectId",
+            "name": "对象ID",
+            "type": "string"
+          },
+          {
+            "id": "revision",
+            "name": "修订",
+            "type": "number"
+          },
+          {
+            "id": "property-poc-fp-code",
+            "name": "产品编码",
+            "type": "string"
+          },
+          {
+            "id": "property-poc-fp-name",
+            "name": "产品名称",
+            "type": "string"
+          },
+          {
+            "id": "property-poc-fp-cycle",
+            "name": "总生产周期",
+            "type": "number"
+          }
+        ],
+        "rows": [
+          {
+            "row": 1,
+            "values": [
+              "src_1b8621e949c4236498323f20ab84c42348331cf328b0c6b079ad24fa1530347f",
+              "2",
+              "Gamma",
+              "R6-1003",
+              "300"
+            ]
+          },
+          {
+            "row": 2,
+            "values": [
+              "src_20165472f86bfc40d4f03de78a90be0d5ebc996d06a04322016b64e78e3e12f5",
+              "2",
+              "Alpha",
+              "R6-1001",
+              "100"
+            ]
+          },
+          {
+            "row": 3,
+            "values": [
+              "src_2cd64c73d1b2c14bdd80481fc91067a5a56db65802008815ac2b3ee6b59bc63d",
+              "4",
+              "R6-1003",
+              "Gamma",
+              "300"
+            ]
+          },
+          {
+            "row": 4,
+            "values": [
+              "src_599bc804a35007290aeab435a9a65d5077bdce6c96609e6cb0a6accec43703d7",
+              "6",
+              "Alpha",
+              "100",
+              "100"
+            ]
+          },
+          {
+            "row": 5,
+            "values": [
+              "src_68cb837752b1c9b131c1f6207eb7631366317791eb44c00e9c38df19b68aa27c",
+              "6",
+              "Beta",
+              "200",
+              "200"
+            ]
+          }
+        ],
+        "replayed": false,
+        "complete": true,
+        "pagination": {
+          "page": 1,
+          "pageSize": 5,
+          "total": 15,
+          "totalPages": 3,
+          "complete": true,
+          "scanned": 15
+        }
+      },
+      "invocationId": "acc515b9-074e-4a0b-9a47-e9f0bfcf4a1c",
+      "statusValue": "succeeded",
+      "rowCount": 5
+    },
+    "invoke.quota-exhausted": {
+      "path": "/data-api/services/8c66d124-0888-4ee9-94f5-6d66feab2918/invoke",
+      "method": "POST",
+      "status": 429,
+      "ms": 242,
+      "bytes": 80,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "content-security-policy": "frame-ancestors 'self'",
+        "strict-transport-security": "max-age=31536000",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "body": {
+        "message": "消费方每小时调用配额已用尽。",
+        "code": "QUOTA_EXCEEDED"
+      }
+    },
+    "invocations.list": {
+      "path": "/data-api/services/8c66d124-0888-4ee9-94f5-6d66feab2918/invocations?page=1&pageSize=20",
+      "method": "GET",
+      "status": 200,
+      "ms": 274,
+      "bytes": 1908,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "content-security-policy": "frame-ancestors 'self'",
+        "strict-transport-security": "max-age=31536000",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "body": {
+        "items": [
+          {
+            "id": "027728ff-ad7e-4152-8cfd-a2e1d9553d44",
+            "serviceId": "8c66d124-0888-4ee9-94f5-6d66feab2918",
+            "serviceRevision": 1,
+            "consumerId": "r5c-consumer-mx2cdh5b-mx2cdllz-rh554",
+            "requestId": "r5c-quota-2-mx2cdh5b-mx2cdme0-h4ko2",
+            "at": "2026-11-29T21:18:50.064Z",
+            "status": "quota_exceeded",
+            "rowCount": null,
+            "durationMs": 20,
+            "errorCode": "QUOTA_EXCEEDED",
+            "evidence": {
+              "error": {
+                "code": "QUOTA_EXCEEDED",
+                "status": 429,
+                "message": "消费方每小时调用配额已用尽。"
+              },
+              "source": {
+                "id": "local-ontology",
+                "kind": "semantic",
+                "digest": "",
+                "typeId": "object-poc-finished-product",
+                "version": null,
+                "modelVersion": "snapshot-5"
+              },
+              "columns": [
+                "objectId",
+                "revision",
+                "property-poc-fp-code",
+                "property-poc-fp-name",
+                "property-poc-fp-cycle"
+              ],
+              "service": {
+                "id": "8c66d124-0888-4ee9-94f5-6d66feab2918",
+                "digest": "8f27d2961859066237c7913af79b11e567e53292b7b82935725b217c4bb538a2",
+                "revision": 1
+              },
+              "rowCount": 0,
+              "requestId": "r5c-quota-2-mx2cdh5b-mx2cdme0-h4ko2",
+              "durationMs": 20,
+              "maskedColumns": []
+            }
+          },
+          {
+            "id": "acc515b9-074e-4a0b-9a47-e9f0bfcf4a1c",
+            "serviceId": "8c66d124-0888-4ee9-94f5-6d66feab2918",
+            "serviceRevision": 1,
+            "consumerId": "r5c-consumer-mx2cdh5b-mx2cdllz-rh554",
+            "requestId": "r5c-quota-1-mx2cdh5b-mx2cdm1y-w50hw",
+            "at": "2026-11-29T21:18:49.656Z",
+            "status": "succeeded",
+            "rowCount": 5,
+            "durationMs": 175,
+            "errorCode": null,
+            "evidence": {
+              "source": {
+                "id": "local-ontology",
+                "kind": "semantic",
+                "digest": "f3662e8b3efcbb9a96278f1434bb502fb35976df4d2ac3fdb7e25a22161f3383",
+                "typeId": "object-poc-finished-product",
+                "version": null,
+                "modelVersion": "snapshot-5"
+              },
+              "columns": [
+                "objectId",
+                "revision",
+                "property-poc-fp-code",
+                "property-poc-fp-name",
+                "property-poc-fp-cycle"
+              ],
+              "service": {
+                "id": "8c66d124-0888-4ee9-94f5-6d66feab2918",
+                "digest": "8f27d2961859066237c7913af79b11e567e53292b7b82935725b217c4bb538a2",
+                "revision": 1
+              },
+              "rowCount": 5,
+              "requestId": "r5c-quota-1-mx2cdh5b-mx2cdm1y-w50hw",
+              "durationMs": 175,
+              "maskedColumns": []
+            }
+          }
+        ],
+        "pagination": {
+          "page": 1,
+          "pageSize": 20,
+          "total": 2,
+          "totalPages": 1
+        }
+      },
+      "total": 2,
+      "items": [
+        {
+          "status": "quota_exceeded",
+          "errorCode": "QUOTA_EXCEEDED",
+          "requestId": "r5c-quota-2-mx2cdh5b-mx2cdme0-h4ko2"
+        },
+        {
+          "status": "succeeded",
+          "errorCode": null,
+          "requestId": "r5c-quota-1-mx2cdh5b-mx2cdm1y-w50hw"
+        }
+      ]
+    },
+    "service.retire": {
+      "path": "/data-api/services/8c66d124-0888-4ee9-94f5-6d66feab2918/retire",
+      "method": "POST",
+      "status": "retired",
+      "ms": 242,
+      "bytes": 770,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "content-security-policy": "frame-ancestors 'self'",
+        "strict-transport-security": "max-age=31536000",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "body": {
+        "id": "8c66d124-0888-4ee9-94f5-6d66feab2918",
+        "name": "r5c-配额验收服务-mx2cdh5b",
+        "revision": 1,
+        "definition": {
+          "source": {
+            "id": "local-ontology",
+            "kind": "semantic",
+            "typeId": "object-poc-finished-product",
+            "modelVersion": "snapshot-5"
+          },
+          "columns": [
+            "objectId",
+            "revision",
+            "property-poc-fp-code",
+            "property-poc-fp-name",
+            "property-poc-fp-cycle"
+          ],
+          "filters": [],
+          "maxRows": 20,
+          "description": "验收：按 active 语义模型 local-ontology@snapshot-5 的成品对象提供只读表格；数据来自真实物化运行。"
+        },
+        "digest": "8f27d2961859066237c7913af79b11e567e53292b7b82935725b217c4bb538a2",
+        "status": "retired",
+        "createdBy": "local-operator",
+        "createdAt": "2026-11-29T21:18:48.240Z",
+        "updatedAt": "2026-11-29T21:18:50.572Z",
+        "publishedAt": "2026-11-29T21:18:48.648Z",
+        "invocationCount": 2
+      }
+    }
+  },
+  "asserts": {
+    "importExactlyTwoSucceed": true,
+    "importRestBusy": true,
+    "importBusyCode": true,
+    "importBusyRetryAfter2": false,
+    "importNoRetryAfterOn200": true,
+    "importAssetCreated": true,
+    "importRetrySucceeds": true,
+    "serviceSourceFound": true,
+    "serviceCreated": true,
+    "servicePublished": true,
+    "consumerApproved": true,
+    "invokeFirst200": true,
+    "quota429": true,
+    "quotaRetryAfter3600": false,
+    "serviceRetired": true
+  },
+  "result": "fail",
+  "import": {
+    "requestId": "f6b6d130-1165-4577-8808-42c17dd920e7",
+    "elapsedMs": 728,
+    "statuses": [
+      200,
+      200,
+      429,
+      429,
+      429,
+      429,
+      429,
+      429
+    ],
+    "responses": [
+      {
+        "status": 200,
+        "retryAfter": null,
+        "code": null,
+        "message": null,
+        "assetIds": [
+          "2474a4ad70e6c6460fe9af4279f46c3632ab36cdd7c568c49ae97245ef8f6677.t.Q1NW"
+        ]
+      },
+      {
+        "status": 200,
+        "retryAfter": null,
+        "code": null,
+        "message": null,
+        "assetIds": [
+          "2474a4ad70e6c6460fe9af4279f46c3632ab36cdd7c568c49ae97245ef8f6677.t.Q1NW"
+        ]
+      },
+      {
+        "status": 429,
+        "retryAfter": null,
+        "code": "PARSER_BUSY",
+        "message": "解析任务繁忙，请稍后重试。",
+        "assetIds": null
+      },
+      {
+        "status": 429,
+        "retryAfter": null,
+        "code": "PARSER_BUSY",
+        "message": "解析任务繁忙，请稍后重试。",
+        "assetIds": null
+      },
+      {
+        "status": 429,
+        "retryAfter": null,
+        "code": "PARSER_BUSY",
+        "message": "解析任务繁忙，请稍后重试。",
+        "assetIds": null
+      },
+      {
+        "status": 429,
+        "retryAfter": null,
+        "code": "PARSER_BUSY",
+        "message": "解析任务繁忙，请稍后重试。",
+        "assetIds": null
+      },
+      {
+        "status": 429,
+        "retryAfter": null,
+        "code": "PARSER_BUSY",
+        "message": "解析任务繁忙，请稍后重试。",
+        "assetIds": null
+      },
+      {
+        "status": 429,
+        "retryAfter": null,
+        "code": "PARSER_BUSY",
+        "message": "解析任务繁忙，请稍后重试。",
+        "assetIds": null
+      }
+    ]
+  },
+  "serviceSource": {
+    "id": "68fdbe31-d07b-497e-b853-8707f6397b39",
+    "name": "F5 语义成品只读服务",
+    "status": "published",
+    "definition": {
+      "source": {
+        "id": "local-ontology",
+        "kind": "semantic",
+        "typeId": "object-poc-finished-product",
+        "modelVersion": "snapshot-5"
+      },
+      "columns": [
+        "objectId",
+        "revision",
+        "property-poc-fp-code",
+        "property-poc-fp-name",
+        "property-poc-fp-cycle"
+      ],
+      "filters": [],
+      "maxRows": 20,
+      "description": "验收：按 active 语义模型 local-ontology@snapshot-5 的成品对象提供只读表格；数据来自真实物化运行。"
+    }
+  },
+  "serviceId": "8c66d124-0888-4ee9-94f5-6d66feab2918",
+  "consumer": "r5c-consumer-mx2cdh5b-mx2cdllz-rh554",
+  "quota429": {
+    "status": 429,
+    "code": "QUOTA_EXCEEDED",
+    "message": "消费方每小时调用配额已用尽。",
+    "retryAfter": null
+  }
+}

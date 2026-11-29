@@ -1,0 +1,128 @@
+﻿{
+ "result": {
+  "#101": "pass",
+  "#102": "fail"
+ },
+ "a101": {
+  "forgedHeaderRejectedAtEdge": true,
+  "directForgedRejected422": true,
+  "directCorrectAccepted": true,
+  "directAbsentAccepted": true,
+  "businessPrefixRejectsForged": true,
+  "headersComplete": true
+ },
+ "a102": {
+  "kernelWorkspaceActiveUnique": true,
+  "activeRouteResolvesSnapshot5": true,
+  "catalogWorkspaceActiveSnapshot5": true,
+  "catalogOnlyOneWorkspaceActive": true,
+  "snapshot5DigestStable": true,
+  "snapshot6DigestStable": true,
+  "snapshot6ExplicitReadable": true,
+  "snapshot6KernelMatchesCatalog": true,
+  "explicitVersionTypeIsolation": false,
+  "draftNotOnSemanticSurface": true,
+  "kernelExposesDraftInternally": true,
+  "versionRequired": true,
+  "typeCountsDiffer": true,
+  "semanticAdditivity": true
+ },
+ "catalog": [
+  {
+   "version": "22",
+   "digest": "d4c5652b82eb828616f3dcb303b8dd8472626086675442b9cd40c8a92156ba9f",
+   "workspaceActive": false,
+   "active": false,
+   "objectTypes": 33,
+   "hasExclusiveType": false
+  },
+  {
+   "version": "23.1",
+   "digest": "ab894eb300a28f6af50426af06eaa2b0399a058908594e1c620dae59d714886d",
+   "workspaceActive": false,
+   "active": false,
+   "objectTypes": 34,
+   "hasExclusiveType": false
+  },
+  {
+   "version": "snapshot-4",
+   "digest": "c2bf3423932b3aab295a831aac4575d9586e557599f5fb0a953e2d6c637fb987",
+   "workspaceActive": false,
+   "active": false,
+   "objectTypes": 34,
+   "hasExclusiveType": false
+  },
+  {
+   "version": "snapshot-5",
+   "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee",
+   "workspaceActive": true,
+   "active": true,
+   "objectTypes": 34,
+   "hasExclusiveType": false
+  },
+  {
+   "version": "snapshot-6",
+   "digest": "1fda1061807f8b962a8023372016490b5771479e0dc70838ba2f91851af7ca98",
+   "workspaceActive": false,
+   "active": false,
+   "objectTypes": 35,
+   "hasExclusiveType": true
+  },
+  {
+   "version": "snapshot-7",
+   "digest": "4ab82cdb9601e11cbe679bca0fed79b6fb2a3eb88a4341da974f0ba657cb90bc",
+   "workspaceActive": false,
+   "active": false,
+   "objectTypes": 35,
+   "hasExclusiveType": true
+  }
+ ],
+ "active": {
+  "s": 200,
+  "v": "snapshot-5"
+ },
+ "v6": {
+  "s": 200,
+  "d": "1fda1061807f8b962a8023372016490b5771479e0dc70838ba2f91851af7ca98"
+ },
+ "t5": {
+  "s": 200,
+  "b": {
+   "items": [],
+   "model": {
+    "modelId": "local-ontology",
+    "version": "snapshot-5",
+    "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+   },
+   "dataRevision": "69",
+   "authorizationRevision": "366",
+   "pagination": {
+    "page": 1,
+    "pageSize": 5,
+    "total": 0,
+    "totalPages": 1
+   }
+  }
+ },
+ "t6": {
+  "s": 200,
+  "b": {
+   "modelId": "local-ontology",
+   "version": "snapshot-6",
+   "digest": "1fda1061807f8b962a8023372016490b5771479e0dc70838ba2f91851af7ca98"
+  }
+ },
+ "draft": {
+  "s": 404,
+  "b": {
+   "message": "模型版本不存在。",
+   "code": "MODEL_NOT_FOUND"
+  }
+ },
+ "nv": {
+  "s": 400,
+  "b": {
+   "message": "本体数据查询参数无效。"
+  }
+ }
+}

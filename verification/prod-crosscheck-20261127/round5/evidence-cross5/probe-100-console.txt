@@ -1,0 +1,81 @@
+﻿{
+ "result": "fail",
+ "asserts": {
+  "importExactlyTwoSucceed": true,
+  "importRestBusy": true,
+  "importBusyCode": true,
+  "importBusyRetryAfter2": false,
+  "importNoRetryAfterOn200": true,
+  "importAssetCreated": true,
+  "importRetrySucceeds": true,
+  "serviceSourceFound": true,
+  "serviceCreated": true,
+  "servicePublished": true,
+  "consumerApproved": true,
+  "invokeFirst200": true,
+  "quota429": true,
+  "quotaRetryAfter3600": false,
+  "serviceRetired": true
+ },
+ "import": {
+  "statuses": [
+   200,
+   200,
+   429,
+   429,
+   429,
+   429,
+   429,
+   429
+  ],
+  "responses": [
+   {
+    "s": 200,
+    "ra": null,
+    "code": null
+   },
+   {
+    "s": 200,
+    "ra": null,
+    "code": null
+   },
+   {
+    "s": 429,
+    "ra": null,
+    "code": "PARSER_BUSY"
+   },
+   {
+    "s": 429,
+    "ra": null,
+    "code": "PARSER_BUSY"
+   },
+   {
+    "s": 429,
+    "ra": null,
+    "code": "PARSER_BUSY"
+   },
+   {
+    "s": 429,
+    "ra": null,
+    "code": "PARSER_BUSY"
+   },
+   {
+    "s": 429,
+    "ra": null,
+    "code": "PARSER_BUSY"
+   },
+   {
+    "s": 429,
+    "ra": null,
+    "code": "PARSER_BUSY"
+   }
+  ]
+ },
+ "quota": {
+  "status": 429,
+  "code": "QUOTA_EXCEEDED",
+  "message": "消费方每小时调用配额已用尽。",
+  "retryAfter": null
+ },
+ "service": "8c66d124-0888-4ee9-94f5-6d66feab2918"
+}

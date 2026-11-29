@@ -166,6 +166,16 @@ test('integration routes forward exact business requests with only the host toke
  for(const status of [401,403,422,429,503]){f.respond(status,JSON.stringify({code:'DATA_REJECTED'}));const response=await f.get('/integration/datasets');assert.equal(response.status,status);assert.deepEqual(await response.json(),{code:'DATA_REJECTED'});}
 });
 
+test('data proxy preserves a bounded upstream Retry-After on rate-limited responses',async t=>{
+ const f=await fixture(t);
+ f.onUpstream((_req,res)=>{res.writeHead(429,{'Content-Type':'application/json','Retry-After':'3600'});res.end('{"code":"QUOTA_EXCEEDED"}');});
+ const limited=await f.get('/integration/datasets');
+ assert.equal(limited.status,429);assert.equal(limited.headers.get('retry-after'),'3600');
+ assert.deepEqual(await limited.json(),{code:'QUOTA_EXCEEDED'});
+ f.onUpstream((_req,res)=>{res.writeHead(429,{'Content-Type':'application/json','Retry-After':'soon'});res.end('{"code":"RATE_LIMITED"}');});
+ const invalid=await f.get('/integration/datasets');assert.equal(invalid.status,429);assert.equal(invalid.headers.get('retry-after'),null);
+});
+
 test('source operation routes forward only fixed operation paths and bounded receipt reads',async t=>{
  const f=await fixture(t),op='op_query',base='/integration/sources/'+source+'/operations/'+op,invoke={revision:1,requestId,input:{sku:'A1'}};
  const routes=[
