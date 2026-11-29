@@ -2,12 +2,12 @@
 
 ## 结论
 
-- 本地平台（3103/3104，HEAD `081b2647` + 本轮 host 修复）全功能链路可回归：
+- 本地平台（3103/3104，HEAD `56d4da60`）全功能链路可回归：
   - 三路独立复测：API 73/73 pass；UI 11/13 pass；跨中心 #98/#99/#101/#102 pass。
   - #100 安全头 14/14 通过（深链落点另立 #104）。
   - data/semantic 宿主 429 已透传 `Retry-After`；语义面 live 实测 3103 429 带 `retry-after:29`。
 - 生产仍不可判定：生产管理员登录 401（#91），无合法会话，不能执行已授权的 model/publish；生产 active 本体缺失（#83）。本地修复尚未部署到腾讯云。
-- 质量门禁：27 PASS / 1 WARN（REL-03 文档同步）/ 0 FAIL。
+- 质量门禁：28 PASS / 0 WARN / 0 FAIL（已补开发记录 `docs/development/2026-11-30-round5-full-function-remediation.md`）。
 
 ## 三路复测
 
@@ -27,7 +27,7 @@
 ## 关闭 / 保留
 
 - 关闭：#98、#99、#100、#101、#102。
-- 新开：#103（data/semantic 宿主 Retry-After，已修待提交）、#104（深链 `/workbench/<seg>` 303 后落首页，P3 产品决策）。
+- 新开并关闭：#103（data/semantic 宿主 Retry-After，已在 `56d4da60` 修复并关闭）；保留 #104（深链 `/workbench/<seg>` 303 后落首页，P3 产品决策）。
 - 保留：#83（生产无 active 本体）、#91（生产登录 401）、#85（>1000 行过滤边界）、#94（生产写路径验收）。
 - 说明：#99 的 422 是 release 1.0 冻结来源重复身份的数据问题，保留 fail-closed 并给出可操作错误；不是代码回归。
 
@@ -37,9 +37,9 @@
 node --test integrations/dsh-workbench/test/data-api-host.test.mjs integrations/dsh-workbench/test/semantic-api-host.test.mjs
 # 70/70
 node scripts/quality-gate.mjs
-# 27 PASS / 1 WARN / 0 FAIL
+# 28 PASS / 0 WARN / 0 FAIL
 npm run dev:status
-# 3103/3104 running, revision 081b2647
+# 3103/3104 running; source revision 56d4da60, host fix live (429 retry-after=29)
 ```
 
 ## 残余风险
@@ -47,4 +47,4 @@ npm run dev:status
 - 生产未部署、未登录、未写；#83/#91 仍是发布门槛。
 - #104 深链只回到 `/workbench`，不恢复本体/数据目录目标页；需要前端路由或明确“深链仅回工作台”的产品决策。
 - #85 的 >1000 行过滤仍不可达（当前数据只到 633 行），代码已 fail-closed 标记不完整。
-- `REL-03` 警告：`docs/` 尚未追加本轮开发记录；提交前应补 `docs/development/2026-11-30-...md`。
+- `REL-03` 已通过：本轮开发记录已补入 `docs/development/2026-11-30-round5-full-function-remediation.md`。
