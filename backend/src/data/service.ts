@@ -38,10 +38,9 @@ export const SERVICE_LIMITS = Object.freeze({
 });
 
 /**
- * A semantic table read is capped at this many objects and always starts at offset 0, so a data
- * service over a semantic source can only *scan* that prefix. Unfiltered windows past it are read
- * page by page through the published page API; a filtered query cannot see later matches, and says
- * so through `complete:false` instead of presenting the scanned window as the whole data set.
+ * One kernel page is capped at this many objects. An unfiltered window past it is read page by page
+ * through the published page API; a filtered query scans all pages with a pinned data revision so a
+ * match after the first page is still found and the total remains exact.
  */
 export const SEMANTIC_SCAN_LIMIT = SERVICE_LIMITS.maxRows;
 
@@ -374,6 +373,55 @@ export function semanticServicePage(input: {columns: DataColumnarColumn[]; rows:
   // An unfiltered window stays complete: later windows are read through the published page API.
   if (!input.filters.length) return {...page, total: input.total, scanned, complete: true};
   return {...page, total: matched.length, scanned, complete: scanned >= input.total};
+}
+
+export interface SemanticScanPage {
+  columns: DataColumnarColumn[];
+  rows: string[][];
+  total: number;
+  dataRevision: string;
+}
+
+/**
+ * Scan every kernel page for a filtered semantic run. The kernel reads at most one bounded prefix
+ * per call, so a filter that only matches after that prefix needs all pages; the data revision is
+ * pinned across calls and a page/schema drift is refused rather than mixing two snapshots. Only the
+ * requested match window is retained, while every row is counted so `total` is exact.
+ */
+export async function scanFilteredSemanticPage(input: {
+  first: SemanticScanPage;
+  load: (offset: number, limit: number) => Promise<SemanticScanPage>;
+  filters: ResolvedServiceFilter[];
+  selected: string[];
+  limit: number;
+  offset: number;
+}): Promise<ServiceRunPage> {
+  const {first,load,filters,selected,limit,offset}=input;
+  const columns=first.columns;
+  const wanted: string[][]=[];
+  let matched=0;
+  for(let start=0;start<first.total;start+=SEMANTIC_SCAN_LIMIT){
+    const page=start===0?first:await load(start,SEMANTIC_SCAN_LIMIT);
+    if(page.dataRevision!==first.dataRevision)throw new DomainError('语义数据在分页读取期间发生变化，请重试。',409,'SEMANTIC_REVISION_CHANGED');
+    if(page.total!==first.total)throw new DomainError('语义数据行数在分页读取期间发生变化，请重试。',409,'SEMANTIC_REVISION_CHANGED');
+    if(page.columns.length!==columns.length||page.columns.some((column,index)=>column.id!==columns[index]!.id||column.type!==columns[index]!.type)){
+      throw new DomainError('语义数据结构在分页读取期间发生变化，请重试。',409,'SEMANTIC_REVISION_CHANGED');
+    }
+    const rows=filters.length?filterServiceRows(page.rows,filters):page.rows;
+    for(const row of rows){
+      if(matched>=offset&&wanted.length<limit)wanted.push(row);
+      matched++;
+    }
+  }
+  const projected=selectServiceColumns(columns,wanted,selected,limit,0);
+  return {
+    columns:projected.columns,
+    rows:projected.rows.map((row,index)=>({...row,row:offset+index+1})),
+    rowCount:projected.rowCount,
+    total:matched,
+    scanned:first.total,
+    complete:true,
+  };
 }
 
 export type SemanticServiceWindow = {kind: 'prefix'} | {kind: 'page'; page: number; pageSize: number} | {kind: 'unaligned'} | {kind: 'out-of-range'; truncated: boolean};

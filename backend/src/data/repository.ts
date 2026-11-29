@@ -16,7 +16,7 @@ import {sourceCoverage,datasetFreshness} from './governance.ts';
 import {COLUMNAR_LIMITS,assertColumnarRowLimit,columnarCell,columnarDigest,columnarListQuery,columnarSourceInput,decodeColumnar,encodeColumnar,inferColumnarType,queryColumnar} from './columnar.ts';
 import {COMPUTE_LIMITS,canonicalComputeJson,compileComputeDefinition,computeDefinitionCreateInput,computeDefinitionDigest,computeDefinitionUpdateInput,computeRequestDigest,computeRunInput,computeRunQuery,executeComputeDefinition,parseComputeDefinition,type ComputeSourceSchema} from './compute.ts';
 import {METRIC_LIMITS,compileMetricDefinition,diffMetricDefinitions,executeMetricQuery,metricDefinitionCreateInput,metricDefinitionDigest,metricDefinitionUpdateInput,metricQueryId,metricRevision,metricSourceDigest,parseMetricConsistencyInput,parseMetricDefinition,parseMetricQueryInput,resolveMetricQuery,compareMetricResults,type MetricCompiled,type MetricCompiledMeasure} from './metric.ts';
-import {SEMANTIC_SCAN_LIMIT,servicePagePagination,semanticServicePage,semanticServiceWindow,projectSemanticPageRows,isSemanticObject,SERVICE_LIMITS,dataServiceCreateInput,dataServiceDefinitionDigest,dataServiceId,dataServiceInvocationKey,dataServiceInvokeInput,dataServiceInvocationQuery,dataServiceUpdateInput,dataServiceConsumerRegisterInput,dataServiceConsumerId,filterServiceRows,parseDataServiceDefinition,quotaAvailable,quotaWindowStart,resolveServiceFilters,selectServiceColumns,selectVisibleServiceColumns,serviceContractColumns,type ServicePagePagination,type ServiceRunPage} from './service.ts';
+import {SEMANTIC_SCAN_LIMIT,servicePagePagination,semanticServicePage,semanticServiceWindow,scanFilteredSemanticPage,projectSemanticPageRows,isSemanticObject,SERVICE_LIMITS,dataServiceCreateInput,dataServiceDefinitionDigest,dataServiceId,dataServiceInvocationKey,dataServiceInvokeInput,dataServiceInvocationQuery,dataServiceUpdateInput,dataServiceConsumerRegisterInput,dataServiceConsumerId,filterServiceRows,parseDataServiceDefinition,quotaAvailable,quotaWindowStart,resolveServiceFilters,selectServiceColumns,selectVisibleServiceColumns,serviceContractColumns,type ServicePagePagination,type ServiceRunPage} from './service.ts';
 import {Neo4jKernelStore} from '../ontology-kernel/neo4j/store.ts';
 import {PlatformKernelService} from '../ontology-kernel/platform-service.ts';
 import type {KernelStore,ObjectRecord} from '../ontology-kernel/contracts.ts';
@@ -1236,9 +1236,25 @@ export class DataRepository implements Omit<DataService,'register'> {
           const filters=resolveServiceFilters([...(definition.filters??[]),...invocationFilters],columns);
           const selected=selectVisibleServiceColumns(columns,definition.columns);
           if(!selected.length)throw new DomainError('所有输出列均被字段权限隐藏。',403,'DATA_FIELDS_FORBIDDEN');
-          // Filters run inside this process because the kernel has no server-side filter, so only the
-          // scanned prefix can match; the window decision refuses a filtered page past the prefix
-          // instead of reporting the window count as the total or serving a silently partial page.
+          // Filters run inside this process because the kernel has no server-side filter. Scan all
+          // pinned pages so a match after the first 1000 rows is still found; the old prefix-only
+          // behavior could only refuse the page and never returned later matches.
+          if(filters.length&&table.total>scanned){
+            const first={columns,rows:rows.map(item=>item.values),total:table.total,dataRevision:table.dataRevision};
+            return scanFilteredSemanticPage({
+              first,
+              filters,
+              selected,
+              limit,
+              offset,
+              load:async(pageOffset,pageLimit)=>{
+                const page=await kernel.semanticTable(this.session,{modelId:source.id,version:modelVersion,typeId,limit:pageLimit,offset:pageOffset,dataRevision:table.dataRevision});
+                const pageColumns=page.columns.filter(column=>visible.has(column.id));
+                const pageRows=page.rows.map(item=>({...item,values:item.values.filter((_value,index)=>visible.has(page.columns[index]!.id))})).map(item=>item.values);
+                return {columns:pageColumns,rows:pageRows,total:page.total,dataRevision:page.dataRevision};
+              },
+            });
+          }
           const window=semanticServiceWindow({filters:filters.length,total:table.total,scanned,offset,limit});
           if(window.kind==='out-of-range')throw new DomainError(window.truncated?'数据源只扫描了部分行，无法确认该页是否存在；请缩小过滤范围后重试。':'页码超出当前数据范围。',422,'SERVICE_PAGE_OUT_OF_RANGE');
           if(window.kind==='unaligned')throw new DomainError('语义来源分页必须按整页读取。',422,'INVALID_DATA_REQUEST');

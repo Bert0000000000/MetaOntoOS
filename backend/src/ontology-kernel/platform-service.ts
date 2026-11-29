@@ -142,21 +142,24 @@ export class PlatformKernelService {
   * caller is omitted from the columns instead of becoming an empty/null cell. The raw store is
   * never exposed, so a data-service source cannot bypass semantic field permissions.
   */
- async semanticTable(identity:Identity,query:{modelId:string;version:string;typeId:string;limit:number}):Promise<{
+ async semanticTable(identity:Identity,query:{modelId:string;version:string;typeId:string;limit:number;offset?:number;dataRevision?:string}):Promise<{
   model:{modelId:string;version:string;digest:string};dataRevision:string;
   columns:Array<{id:string;name:string;type:'string'|'number'|'boolean'}>;
   rows:Array<{row:number;values:string[]}>;total:number;
  }>{
   identifier(query.modelId);identifier(query.version);identifier(query.typeId);
   if(!Number.isSafeInteger(query.limit)||query.limit<1||query.limit>1000)throw new DomainError('语义数据服务行数上限必须是 1–1000。',422,'INVALID_REQUEST');
+  const offset=query.offset??0;
+  if(!Number.isSafeInteger(offset)||offset<0)throw new DomainError('语义数据服务偏移量必须是非负整数。',422,'INVALID_REQUEST');
   return this.run(identity,async(lease,store,kernel)=>{
    const snapshot=await store.transaction(lease.workspaceId,false,async tx=>{
     const dataRevision=await browse(tx).getDataRevision();
+    if(query.dataRevision!==undefined&&query.dataRevision!==dataRevision)throw new DomainError('语义数据在分页读取期间发生变化，请重试。',409,'SEMANTIC_REVISION_CHANGED');
     const model=await tx.getModel({modelId:query.modelId,version:query.version});
     if(!model||model.status!=='published')throw new DomainError('模型版本不存在。',404,'MODEL_NOT_FOUND');
     const type=model.definition.objectTypes.find(item=>item.id===query.typeId);
     if(!type)throw new DomainError('语义对象类型不存在。',404,'OBJECT_TYPE_NOT_FOUND');
-    const selected=await browse(tx).listEntityIds('objects',{modelId:query.modelId,version:query.version,typeId:query.typeId,offset:0,limit:query.limit});
+    const selected=await browse(tx).listEntityIds('objects',{modelId:query.modelId,version:query.version,typeId:query.typeId,offset,limit:query.limit});
     return {dataRevision,model,type,ids:selected.ids,total:selected.total};
    });
    const columns:Array<{id:string;name:string;type:'string'|'number'|'boolean'}>=[
