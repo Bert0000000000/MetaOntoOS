@@ -1,0 +1,19 @@
+﻿Round6 static check (curl, no browser) - 2026-11-30T06:12:22.5453308+08:00
+target: http://127.0.0.1:3103  commit: f50a5af6
+
+### GET /metaontoos-platform/auth/dev-login
+HTTP/1.1 303 See Other
+Location: http://127.0.0.1:3103/workbench
+Set-Cookie: metaontoos_session=ckUG0qqUf4VypGK-VA2um1qjPwq_EbzbZEDeRvurDRE; HttpOnly; SameSite=Strict; Path=/; Max-Age=86400
+
+### GET /workbench/ontology/model  (Accept: text/html, authenticated)
+HTTP/1.1 303 See Other
+Location: /workbench?panel=metaontoos-center-ONTO
+
+### GET /workbench/data/catalog  (Accept: text/html, authenticated)
+HTTP/1.1 303 See Other
+Location: /workbench?panel=metaontoos-center-DATA
+
+### GET /workbench/ai/knowledge  (Accept: text/html, authenticated)
+HTTP/1.1 303 See Other
+Location: /workbench?panel=metaontoos-center-AI

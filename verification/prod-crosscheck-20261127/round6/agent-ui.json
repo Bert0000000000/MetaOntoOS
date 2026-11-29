@@ -1,0 +1,742 @@
+{
+  "round": "round6",
+  "agent": "verify6-ui",
+  "issue": "#104 — 浏览器级深链落点（中心深链是否真正打开对应中心）",
+  "generatedAt": "2026-11-29T22:12:42.243Z",
+  "mode": "read-only（未改代码、未连生产、未写生产数据）",
+  "target": {
+    "origin": "http://127.0.0.1:3103",
+    "commit": "f50a5af6",
+    "commitSubject": "feat(workbench): restore center deep links"
+  },
+  "method": {
+    "browser": "Chrome/158.0.8127.37",
+    "mode": "headless",
+    "viewport": "1440x900",
+    "driver": "Chrome DevTools Protocol（node 内置 WebSocket 直连；本机无 playwright/puppeteer 依赖）",
+    "why": "agent-browser CLI 在页面长连接场景下 open 阻塞，改用 CDP 精确控制等待与断言",
+    "authFlow": {
+      "entry": "http://127.0.0.1:3103/metaontoos-platform/auth/dev-login",
+      "landed": "http://127.0.0.1:3103/workbench",
+      "status": 303,
+      "cookie": "metaontoos_session (HttpOnly=true, SameSite=Strict)",
+      "authenticated": true
+    },
+    "assertionStrategy": "ONTO 主页面不渲染 data-metaontoos-main，故按中心分别断言：ONTO 用 .ontology-center-page + 标题「本体列表」，DATA/AI 用 [data-metaontoos-main] + 标题"
+  },
+  "summary": {
+    "total": 3,
+    "pass": 3,
+    "fail": 0,
+    "blocked": 0,
+    "browserLevelVerified": true
+  },
+  "staticCheck": {
+    "checkedAt": "2026-11-29T22:12:42.242Z",
+    "method": "curl.exe -D - (authenticated, Accept: text/html)",
+    "results": [
+      {
+        "path": "/metaontoos-platform/auth/dev-login",
+        "status": 303,
+        "location": "http://127.0.0.1:3103/workbench",
+        "setsCookie": "metaontoos_session (HttpOnly; SameSite=Strict; Max-Age=86400)"
+      },
+      {
+        "path": "/workbench/ontology/model",
+        "status": 303,
+        "location": "/workbench?panel=metaontoos-center-ONTO"
+      },
+      {
+        "path": "/workbench/data/catalog",
+        "status": 303,
+        "location": "/workbench?panel=metaontoos-center-DATA"
+      },
+      {
+        "path": "/workbench/ai/knowledge",
+        "status": 303,
+        "location": "/workbench?panel=metaontoos-center-AI"
+      }
+    ],
+    "evidence": "evidence-ui6/static-redirects.txt"
+  },
+  "cases": [
+    {
+      "id": "ONTO",
+      "title": "本体列表",
+      "requestedUrl": "http://127.0.0.1:3103/workbench/ontology/model",
+      "verdict": "pass",
+      "expected": {
+        "panel": "metaontoos-center-ONTO",
+        "heading": "本体列表",
+        "note": "ONTO 主页面不渲染 data-metaontoos-main，改用 .ontology-center-page + 标题断言"
+      },
+      "observed": {
+        "finalUrl": "http://127.0.0.1:3103/workbench",
+        "finalPathname": "/workbench",
+        "finalSearch": "",
+        "pageTitle": "HuntianOS",
+        "panelParamRemoved": true,
+        "dataMetaontoosMain": null,
+        "markerMatches": null,
+        "primarySelector": ".ontology-center-page",
+        "primaryVisible": true,
+        "primaryRect": {
+          "w": 1160,
+          "h": 900,
+          "x": 280,
+          "y": 0
+        },
+        "headingText": "本体列表",
+        "navAriaCurrent": [
+          "本体中心"
+        ],
+        "subAreaSelector": null,
+        "subAreaSelected": false,
+        "showsSelectWorkspacePrompt": false,
+        "showsEmptyChatComposer": false,
+        "textSample": "NEO4J · 本体定义 本体列表 本体对象就是本体：列表里每一行是一份独立的语义定义，列出它的名称、标识、属性与关系。列表来自当前生效版本；点开即可编辑，需要修改已发布内容时先复制出新版本。 上传文档识别 新建本体 生效版本 snapshot-5 · 修订 6 · 共 34 个本体对象 筛选本体 刷新 采购订单明细 object-poc-purchase-order-line 9 个属性 · 3 条关系 采购订单主体 object-poc-purchase-order 5 个属性 · 4 条关系 仓库 object-poc-warehouse 5 个属性 · 2 条关系 产成品 object-poc-finished-product 7 个属性 · 2 条关系 到货单明细 object-poc-arrival-order-line 11 个属性 · 2 条关系 到货单主体 object-poc-arrival-order 7 个属性 · 3 条关系 发运详情 object-poc-shipment-detail 7 个属性 · 3 条关系 工艺路线明细 object-poc-routing-step 9 个属性 · 3 条关系 工艺路线主体 object-poc-routing 2 个属性 · 2 条关系 供应商 object-poc-supplier 5 个属性 · 4 条关系"
+      },
+      "checks": {
+        "urlPanelRemoved": true,
+        "redirectSetPanel": true,
+        "centerRendered": true,
+        "headingRendered": true,
+        "notStuckAtSelectWorkspace": true
+      },
+      "redirectChain": [
+        {
+          "from": null,
+          "to": "http://127.0.0.1:3103/workbench/ontology/model"
+        },
+        {
+          "from": {
+            "status": 303,
+            "url": "http://127.0.0.1:3103/workbench/ontology/model"
+          },
+          "to": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-ONTO"
+        }
+      ],
+      "console": {
+        "errors": [],
+        "exceptions": [],
+        "logErrors": [
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 18563
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-ONTO",
+            "at": 18564
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 19159
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench",
+            "at": 19159
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 19267
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 20541
+          }
+        ]
+      },
+      "network": {
+        "failures": [],
+        "httpErrors": [
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 18563
+          },
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 19159
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 19267
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 20540
+          }
+        ]
+      },
+      "timing": {
+        "readyAtMs": 2464,
+        "totalMs": 3995,
+        "elapsedMs": 4534
+      },
+      "screenshot": "screens-ui6/R6-01-onto.png"
+    },
+    {
+      "id": "DATA",
+      "title": "数据目录",
+      "requestedUrl": "http://127.0.0.1:3103/workbench/data/catalog",
+      "verdict": "pass",
+      "expected": {
+        "panel": "metaontoos-center-DATA",
+        "heading": "数据目录",
+        "note": "数据目录是数据中心默认入口，与 /data/catalog 语义一致"
+      },
+      "observed": {
+        "finalUrl": "http://127.0.0.1:3103/workbench",
+        "finalPathname": "/workbench",
+        "finalSearch": "",
+        "pageTitle": "HuntianOS",
+        "panelParamRemoved": true,
+        "dataMetaontoosMain": "DATA",
+        "markerMatches": true,
+        "primarySelector": "[data-metaontoos-main=\"DATA\"]",
+        "primaryVisible": true,
+        "primaryRect": {
+          "w": 1160,
+          "h": 900,
+          "x": 280,
+          "y": 0
+        },
+        "headingText": "数据目录",
+        "navAriaCurrent": [
+          "数据中心",
+          "数据目录"
+        ],
+        "subAreaSelector": null,
+        "subAreaSelected": false,
+        "showsSelectWorkspacePrompt": false,
+        "showsEmptyChatComposer": false,
+        "textSample": "数据目录 数据接入 业务对象 待处理 数据运算 运行记录 数据服务 添加数据 数据中心 / 数据目录 数据目录 找到业务需要的数据，了解内容、使用情况和接下来要做的事。 上传与登记 刷新目录 145 份可访问的数据 121 个来源数据集 13,618 条已保存记录 查看待处理 全部数据 最近使用 我负责的 已收藏 搜索 类型 全部类型 表格数据 文档资料 状态 全部状态 启用 停用 分组 全部分组 版本 仅当前版本 含历史版本 「业务关联」列统计这份数据已登记到业务对象的映射结果与检查问题；映射次数与消费者数量见数据详情「业务关联」页。 数据目录 数据名称与用途 当前情况 业务关联 最后更新 来源 下一步 ☆ 演示设备台账 尚未填写用途说明 表格 · 演示设备台账 · 已保存 3 行 数据 · 可查看 2 项问题 object-excel-demo-workshop-1015 2026/10/16 13:15:11 设备台账-真实Excel演示.xlsx 维护人 local-operator 查看内容 关联业务对象 ☆ BOM 尚未填写用途说明 表格 · BOM · 已保存 170 行 数据 · 可查看 未登记 2026/10/16 13:15:13 副本应用本体-生产齐套-poc适用(公开)(1).xlsx 维护人 local-operator 查看内容 关联业务对象 ☆ MPS"
+      },
+      "checks": {
+        "urlPanelRemoved": true,
+        "redirectSetPanel": true,
+        "centerRendered": true,
+        "headingRendered": true,
+        "notStuckAtSelectWorkspace": true
+      },
+      "redirectChain": [
+        {
+          "from": null,
+          "to": "http://127.0.0.1:3103/workbench/data/catalog"
+        },
+        {
+          "from": {
+            "status": 303,
+            "url": "http://127.0.0.1:3103/workbench/data/catalog"
+          },
+          "to": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-DATA"
+        }
+      ],
+      "console": {
+        "errors": [],
+        "exceptions": [],
+        "logErrors": [
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 22939
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-DATA",
+            "at": 22939
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 23456
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 24092
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench",
+            "at": 24092
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 24756
+          }
+        ]
+      },
+      "network": {
+        "failures": [],
+        "httpErrors": [
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 22939
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 23456
+          },
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 24092
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 24756
+          }
+        ]
+      },
+      "timing": {
+        "readyAtMs": 2243,
+        "totalMs": 3790,
+        "elapsedMs": 4280
+      },
+      "screenshot": "screens-ui6/R6-02-data.png"
+    },
+    {
+      "id": "AI",
+      "title": "AI 中心",
+      "requestedUrl": "http://127.0.0.1:3103/workbench/ai/knowledge",
+      "verdict": "pass",
+      "expected": {
+        "panel": "metaontoos-center-AI",
+        "heading": "AI 中心",
+        "note": "AI 中心可用；但 /ai/knowledge 的第二段 knowledge 未被消费（AiHubPage 固定 employees）"
+      },
+      "observed": {
+        "finalUrl": "http://127.0.0.1:3103/workbench",
+        "finalPathname": "/workbench",
+        "finalSearch": "",
+        "pageTitle": "HuntianOS",
+        "panelParamRemoved": true,
+        "dataMetaontoosMain": "AI",
+        "markerMatches": true,
+        "primarySelector": "[data-metaontoos-main=\"AI\"]",
+        "primaryVisible": true,
+        "primaryRect": {
+          "w": 1160,
+          "h": 900,
+          "x": 280,
+          "y": 0
+        },
+        "headingText": "AI 中心",
+        "navAriaCurrent": [
+          "AI 中心",
+          "数字员工"
+        ],
+        "subAreaSelector": "[data-ai-area=\"knowledge\"][aria-current=\"page\"]",
+        "subAreaSelected": false,
+        "showsSelectWorkspacePrompt": false,
+        "showsEmptyChatComposer": false,
+        "textSample": "AI 中心 配置数字员工，连接协作能力，管理任务与测评。 数字员工 知识库 A2A / MCP 连接 任务与测评 HuntianOS 平台内置 以本体理解业务，连接企业数据，提供有来源的分析、交互图表与决策辅助。 企业本体分析与决策助手 · 沿用发起人的个人模型配置 开始对话 原生预设可用 查看职责与能力定义 数字员工 搜索 新建数字员工 质量审阅员 team-reviewer · 已发布 v1 质量审阅员 研究分析员 team-researcher · 已发布 v1 研究分析员 ZZ-BLACKBOX-测试员工 zz-blackbox-agent · 草稿 角色待填写 F4 验收员工 23.1 f4-pin-ontology-23 · 已发布 v1 验收员工 F4 验收员工 snapshot-5 f4-pin-ontology-snapshot · 已发布 v1 验收员工 数字员工 选择员工查看配置，或创建新的员工草稿。 创建第一个数字员工"
+      },
+      "checks": {
+        "urlPanelRemoved": true,
+        "redirectSetPanel": true,
+        "centerRendered": true,
+        "headingRendered": true,
+        "notStuckAtSelectWorkspace": true
+      },
+      "redirectChain": [
+        {
+          "from": null,
+          "to": "http://127.0.0.1:3103/workbench/ai/knowledge"
+        },
+        {
+          "from": {
+            "status": 303,
+            "url": "http://127.0.0.1:3103/workbench/ai/knowledge"
+          },
+          "to": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-AI"
+        }
+      ],
+      "console": {
+        "errors": [],
+        "exceptions": [],
+        "logErrors": [
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 26964
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-AI",
+            "at": 26964
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 27414
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 27419
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench",
+            "at": 27419
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 28779
+          }
+        ]
+      },
+      "network": {
+        "failures": [],
+        "httpErrors": [
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 26964
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 27414
+          },
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 27419
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 28779
+          }
+        ]
+      },
+      "timing": {
+        "readyAtMs": 2086,
+        "totalMs": 3633,
+        "elapsedMs": 3893
+      },
+      "screenshot": "screens-ui6/R6-03-ai.png"
+    }
+  ],
+  "baseline": {
+    "purpose": "对照组：不带 panel 的 /workbench 应停在聊天壳，证明深链渲染由 panel 参数驱动而非默认行为",
+    "finalUrl": "http://127.0.0.1:3103/workbench",
+    "primaryVisible": false,
+    "centerRendered": false,
+    "showsSelectWorkspacePrompt": false,
+    "showsEmptyChatComposer": true,
+    "navAriaCurrent": [],
+    "documentRequests": [
+      "http://127.0.0.1:3103/workbench"
+    ],
+    "screenshot": "screens-ui6/R6-04-baseline-plain-workbench.png",
+    "textSample": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 发布态设备清单及来源说明 2天 查询平台设备台账清单 2天 入库单明细查询与物料编码相关对象排查 28天 本体实体数据统计与柱状图 28天 采购订单明细与供应商分析 1个月 展开其余 6 个会话 工作台操作员 官方网站 退出登录 设置 探索未至之境预览版 个人工作区 HuntianOS 描述你想要构建的内容, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High"
+  },
+  "console": {
+    "pageErrors": [],
+    "warnings": [],
+    "exceptions": [],
+    "logErrors": [
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 2142
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench",
+        "at": 2142
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 3157
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench",
+        "at": 3157
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 3246
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 4439
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 18563
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-ONTO",
+        "at": 18564
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 19159
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench",
+        "at": 19159
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 19267
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 20541
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 22939
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-DATA",
+        "at": 22939
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 23456
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 24092
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench",
+        "at": 24092
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 24756
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 26964
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-AI",
+        "at": 26964
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 27414
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 27419
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench",
+        "at": 27419
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 28779
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 30756
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench",
+        "at": 30756
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 31167
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench",
+        "at": 31167
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 31262
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 32478
+      }
+    ],
+    "httpErrors": {
+      "401 /manifest.webmanifest": 10,
+      "403 /api/remoteConnection/loginUrl": 10
+    },
+    "assessment": "三个深链均无 JS 报错、无未捕获异常、无网络失败；仅有的 4xx 是环境噪声，在基线页同样出现（每页 1 次 401 /manifest.webmanifest + 1 次 403 /api/remoteConnection/loginUrl），与深链无关"
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "pass",
+      "title": "三个中心深链在浏览器里真实打开对应中心",
+      "detail": "ONTO/DATA/AI 均完成 303 → /workbench?panel=... → 客户端 selectPanel → replaceState 去参，主区渲染对应中心；ONTO 渲染「本体列表」（34 个本体对象，生效版本 snapshot-5），DATA 渲染「数据目录」（145 份可访问数据 / 121 个来源数据集），AI 渲染「AI 中心」。",
+      "evidence": [
+        "screens-ui6/R6-01-onto.png",
+        "screens-ui6/R6-02-data.png",
+        "screens-ui6/R6-03-ai.png"
+      ]
+    },
+    {
+      "id": "F2",
+      "severity": "pass",
+      "title": "URL 规整：panel 参数被 replaceState 剥离",
+      "detail": "三个用例最终 URL 均为 http://127.0.0.1:3103/workbench（无 ?panel=），与 client.tsx 中 url.searchParams.delete(\"panel\") 一致；刷新/分享不会残留内部 panel id。",
+      "evidence": [
+        "cases[].observed.finalUrl",
+        "cases[].checks.urlPanelRemoved"
+      ]
+    },
+    {
+      "id": "F3",
+      "severity": "pass",
+      "title": "未停在「选择工作区」聊天壳",
+      "detail": "主区占用 1160x900（x=280）并为对应中心内容；基线 /workbench 同视口下主区为聊天壳（仅「描述你想要构建的内容」输入区），说明深链确实改变了落点。本会话中「选择工作区」提示在任何页面都未出现（该 headless 配置下已存在 workspace 与个人工作区）。",
+      "evidence": [
+        "screens-ui6/R6-04-baseline-plain-workbench.png",
+        "cases[].observed.primaryRect"
+      ]
+    },
+    {
+      "id": "F4",
+      "severity": "minor",
+      "title": "/workbench/ai/knowledge 的第二段 knowledge 未被消费",
+      "detail": "panelForWorkbenchPath 只解析第一段（/^\\/workbench\\/([^/]+)(?:\\/|$)/），AiHubPage 的 area 固定初值为 employees，因此 /workbench/ai/knowledge 打开的是「AI 中心 · 数字员工」而非「知识库」。点击「知识库」页签可正常进入（activeAiArea=knowledge，知识库工作区渲染），说明是子区路由缺失，不是知识库不可用。",
+      "evidence": [
+        "agent-ui-ai-subpath.json",
+        "screens-ui6/R6-05-ai-deeplink-before-click.png",
+        "screens-ui6/R6-06-ai-knowledge-after-click.png"
+      ]
+    },
+    {
+      "id": "F5",
+      "severity": "info",
+      "title": "ONTO 主页面缺少 data-metaontoos-main 标记",
+      "detail": "DATA/AI/APP/SHARED 的中心页都带 data-metaontoos-main，ONTO 的 OntologyCenterPage 没有，自动化与人工核对都只能靠内容断言。本轮已按内容断言通过（F1），但作为可观测性缺口记录。",
+      "evidence": [
+        "frontend/packages/workbench/src/features/ontology/kernel/OntologyCenterPage.tsx:50-53"
+      ]
+    }
+  ],
+  "aiSubPath": {
+    "deepLinkSelectedKnowledge": false,
+    "deepLinkActiveArea": [
+      "employees"
+    ],
+    "knowledgeReachableByClick": true,
+    "knowledgeWorkspacePresentAfterClick": true,
+    "conclusion": "deep link 只打开 AI 中心，第二段 knowledge 被丢弃；知识库子区需用户手动点击（点击可用：true）"
+  },
+  "evidence": {
+    "raw": "agent-ui-raw.json",
+    "aiSubPathRaw": "agent-ui-ai-subpath.json",
+    "staticRedirects": "evidence-ui6/static-redirects.txt",
+    "probes": [
+      "agent-ui-probe.mjs",
+      "agent-ui-ai-subpath.mjs"
+    ],
+    "screenshots": [
+      "screens-ui6/R6-00-dev-login-landing.png",
+      "screens-ui6/R6-01-onto.png",
+      "screens-ui6/R6-02-data.png",
+      "screens-ui6/R6-03-ai.png",
+      "screens-ui6/R6-04-baseline-plain-workbench.png",
+      "screens-ui6/R6-05-ai-deeplink-before-click.png",
+      "screens-ui6/R6-06-ai-knowledge-after-click.png"
+    ]
+  }
+}

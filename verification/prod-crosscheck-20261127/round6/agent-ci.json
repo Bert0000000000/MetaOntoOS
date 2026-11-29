@@ -1,0 +1,247 @@
+{
+  "schema": "round6.ci-diagnosis.v1",
+  "collectedAt": "2026-11-30T06:12:00+08:00",
+  "collector": "verify6-ci",
+  "readOnly": true,
+  "mutationsPerformed": [],
+  "repo": {
+    "fullName": "Bert0000000000/MetaOntoOS",
+    "private": true,
+    "visibility": "private",
+    "ownerType": "User",
+    "ownerLogin": "Bert0000000000",
+    "note": "owner is a user account, not an organization, so org-level runner-group/policy hypotheses are out of scope by construction"
+  },
+  "subject": {
+    "issue": 105,
+    "issueTitle": "[P0] CI jobs fail instantly with no runner/steps; main cannot be verified green",
+    "issueState": "open",
+    "issueCreatedAt": "2026-11-29T21:34:47Z",
+    "issueClaimedOnset": "2026-11-26",
+    "correctedOnset": "2026-11-04T16:34:07Z",
+    "latestMainSha": "f50a5af6",
+    "comparedShas": ["f50a5af6", "82092439", "22eac3e5"]
+  },
+  "runs": [
+    {
+      "id": 46314188622,
+      "name": "CI",
+      "workflowId": 384543909,
+      "headSha": "f50a5af6",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "failure",
+      "runAttempt": 1,
+      "createdAt": "2026-11-29T21:48:24Z",
+      "runStartedAt": "2026-11-29T21:48:24Z",
+      "updatedAt": "2026-11-29T21:48:29Z",
+      "durationMs": 5000,
+      "jobCount": 9,
+      "jobsWithZeroSteps": 9,
+      "jobsWithRunnerName": 0,
+      "annotationMessage": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings",
+      "jobs": [
+        {"id": 141507171220, "name": "Browser (website and official dsh)", "conclusion": "failure", "steps": 0, "runnerName": "", "labels": ["ubuntu-24.04"], "startedAt": "2026-11-29T21:48:24Z", "completedAt": "2026-11-29T21:48:27Z"},
+        {"id": 141507171544, "name": "Merge quality gate", "conclusion": "failure", "steps": 0, "runnerName": "", "labels": ["ubuntu-24.04"], "startedAt": "2026-11-29T21:48:25Z", "completedAt": "2026-11-29T21:48:26Z"},
+        {"id": 141507171553, "name": "Source tests and builds", "conclusion": "failure", "steps": 0, "runnerName": "", "labels": ["ubuntu-24.04"], "startedAt": "2026-11-29T21:48:25Z", "completedAt": "2026-11-29T21:48:27Z"},
+        {"id": 141507171557, "name": "Browser (prototype-ontology)", "conclusion": "failure", "steps": 0, "runnerName": "", "labels": ["ubuntu-24.04"], "startedAt": "2026-11-29T21:48:25Z", "completedAt": "2026-11-29T21:48:26Z"},
+        {"id": 141507171571, "name": "Browser (prototype-application)", "conclusion": "failure", "steps": 0, "runnerName": "", "labels": ["ubuntu-24.04"], "startedAt": "2026-11-29T21:48:25Z", "completedAt": "2026-11-29T21:48:26Z"},
+        {"id": 141507171613, "name": "Browser (prototype-data-shared)", "conclusion": "failure", "steps": 0, "runnerName": "", "labels": ["ubuntu-24.04"], "startedAt": "2026-11-29T21:48:25Z", "completedAt": "2026-11-29T21:48:27Z"},
+        {"id": 141507171653, "name": "Browser (prototype-ai)", "conclusion": "failure", "steps": 0, "runnerName": "", "labels": ["ubuntu-24.04"], "startedAt": "2026-11-29T21:48:25Z", "completedAt": "2026-11-29T21:48:26Z"},
+        {"id": 141507171665, "name": "Workflow validation", "conclusion": "failure", "steps": 0, "runnerName": "", "labels": ["ubuntu-24.04"], "startedAt": "2026-11-29T21:48:25Z", "completedAt": "2026-11-29T21:48:27Z"},
+        {"id": 141507184316, "name": "CI", "conclusion": "failure", "steps": 0, "runnerName": "", "labels": ["ubuntu-24.04"], "startedAt": "2026-11-29T21:48:27Z", "completedAt": "2026-11-29T21:48:29Z"}
+      ]
+    },
+    {
+      "id": 46313510066,
+      "name": "CI",
+      "workflowId": 384543909,
+      "headSha": "82092439",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "failure",
+      "runAttempt": 1,
+      "createdAt": "2026-11-29T21:41:03Z",
+      "runStartedAt": "2026-11-29T21:41:03Z",
+      "updatedAt": "2026-11-29T21:41:09Z",
+      "jobCount": 9,
+      "jobsWithZeroSteps": 9,
+      "jobsWithRunnerName": 0,
+      "annotationMessage": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings",
+      "jobs": [
+        {"id": 141505036282, "name": "Browser (website and official dsh)", "conclusion": "failure", "steps": 0, "runnerName": "", "labels": ["ubuntu-24.04"], "startedAt": "2026-11-29T21:41:04Z", "completedAt": "2026-11-29T21:41:06Z"},
+        {"id": 141505036504, "name": "Browser (prototype-ontology)", "conclusion": "failure", "steps": 0, "runnerName": "", "labels": ["ubuntu-24.04"], "startedAt": "2026-11-29T21:41:04Z", "completedAt": "2026-11-29T21:41:07Z"},
+        {"id": 141505036532, "name": "Workflow validation", "conclusion": "failure", "steps": 0, "runnerName": "", "labels": ["ubuntu-24.04"], "startedAt": "2026-11-29T21:41:04Z", "completedAt": "2026-11-29T21:41:07Z"},
+        {"id": 141505036533, "name": "Browser (prototype-ai)", "conclusion": "failure", "steps": 0, "runnerName": "", "labels": ["ubuntu-24.04"], "startedAt": "2026-11-29T21:41:04Z", "completedAt": "2026-11-29T21:41:06Z"},
+        {"id": 141505036547, "name": "Browser (prototype-application)", "conclusion": "failure", "steps": 0, "runnerName": "", "labels": ["ubuntu-24.04"], "startedAt": "2026-11-29T21:41:04Z", "completedAt": "2026-11-29T21:41:06Z"},
+        {"id": 141505036554, "name": "Merge quality gate", "conclusion": "failure", "steps": 0, "runnerName": "", "labels": ["ubuntu-24.04"], "startedAt": "2026-11-29T21:41:04Z", "completedAt": "2026-11-29T21:41:06Z"},
+        {"id": 141505036588, "name": "Browser (prototype-data-shared)", "conclusion": "failure", "steps": 0, "runnerName": "", "labels": ["ubuntu-24.04"], "startedAt": "2026-11-29T21:41:04Z", "completedAt": "2026-11-29T21:41:06Z"},
+        {"id": 141505036674, "name": "Source tests and builds", "conclusion": "failure", "steps": 0, "runnerName": "", "labels": ["ubuntu-24.04"], "startedAt": "2026-11-29T21:41:04Z", "completedAt": "2026-11-29T21:41:06Z"},
+        {"id": 141505049640, "name": "CI", "conclusion": "failure", "steps": 0, "runnerName": "", "labels": ["ubuntu-24.04"], "startedAt": "2026-11-29T21:41:07Z", "completedAt": "2026-11-29T21:41:08Z"}
+      ]
+    },
+    {
+      "id": 46312674992,
+      "name": "CI",
+      "workflowId": 384543909,
+      "headSha": "22eac3e5",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "failure",
+      "runAttempt": 2,
+      "note": "rerun of attempt 1; both attempts produced 9 jobs / 0 steps / empty runner_name",
+      "createdAt": "2026-11-29T21:32:08Z",
+      "runStartedAt": "2026-11-29T21:35:46Z",
+      "updatedAt": "2026-11-29T21:35:54Z",
+      "jobCount": 9,
+      "jobsWithZeroSteps": 9,
+      "jobsWithRunnerName": 0,
+      "annotationMessage": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings",
+      "attempt1Jobs": [
+        {"id": 141502414242, "name": "Source tests and builds", "conclusion": "failure", "steps": 0, "runnerNameLength": 0},
+        {"id": 141502414461, "name": "Browser (prototype-ontology)", "conclusion": "failure", "steps": 0, "runnerNameLength": 0},
+        {"id": 141502414484, "name": "Browser (website and official dsh)", "conclusion": "failure", "steps": 0, "runnerNameLength": 0},
+        {"id": 141502414511, "name": "Browser (prototype-data-shared)", "conclusion": "failure", "steps": 0, "runnerNameLength": 0},
+        {"id": 141502414514, "name": "Merge quality gate", "conclusion": "failure", "steps": 0, "runnerNameLength": 0},
+        {"id": 141502414536, "name": "Browser (prototype-ai)", "conclusion": "failure", "steps": 0, "runnerNameLength": 0},
+        {"id": 141502414571, "name": "Browser (prototype-application)", "conclusion": "failure", "steps": 0, "runnerNameLength": 0},
+        {"id": 141502414624, "name": "Workflow validation", "conclusion": "failure", "steps": 0, "runnerNameLength": 0},
+        {"id": 141502425544, "name": "CI", "conclusion": "failure", "steps": 0, "runnerNameLength": 0}
+      ],
+      "jobs": [
+        {"id": 141503516536, "name": "Merge quality gate", "conclusion": "failure", "steps": 0, "runnerName": "", "labels": ["ubuntu-24.04"], "startedAt": "2026-11-29T21:35:48Z", "completedAt": "2026-11-29T21:35:50Z"},
+        {"id": 141503516855, "name": "Browser (website and official dsh)", "conclusion": "failure", "steps": 0, "runnerName": "", "labels": ["ubuntu-24.04"], "startedAt": "2026-11-29T21:35:48Z", "completedAt": "2026-11-29T21:35:50Z"},
+        {"id": 141503516868, "name": "Browser (prototype-ontology)", "conclusion": "failure", "steps": 0, "runnerName": "", "labels": ["ubuntu-24.04"], "startedAt": "2026-11-29T21:35:48Z", "completedAt": "2026-11-29T21:35:50Z"},
+        {"id": 141503516876, "name": "Browser (prototype-application)", "conclusion": "failure", "steps": 0, "runnerName": "", "labels": ["ubuntu-24.04"], "startedAt": "2026-11-29T21:35:48Z", "completedAt": "2026-11-29T21:35:50Z"},
+        {"id": 141503516889, "name": "Source tests and builds", "conclusion": "failure", "steps": 0, "runnerName": "", "labels": ["ubuntu-24.04"], "startedAt": "2026-11-29T21:35:48Z", "completedAt": "2026-11-29T21:35:50Z"},
+        {"id": 141503516902, "name": "Browser (prototype-ai)", "conclusion": "failure", "steps": 0, "runnerName": "", "labels": ["ubuntu-24.04"], "startedAt": "2026-11-29T21:35:48Z", "completedAt": "2026-11-29T21:35:50Z"},
+        {"id": 141503516908, "name": "Workflow validation", "conclusion": "failure", "steps": 0, "runnerName": "", "labels": ["ubuntu-24.04"], "startedAt": "2026-11-29T21:35:48Z", "completedAt": "2026-11-29T21:35:51Z"},
+        {"id": 141503516989, "name": "Browser (prototype-data-shared)", "conclusion": "failure", "steps": 0, "runnerName": "", "labels": ["ubuntu-24.04"], "startedAt": "2026-11-29T21:35:48Z", "completedAt": "2026-11-29T21:35:51Z"},
+        {"id": 141503530766, "name": "CI", "conclusion": "failure", "steps": 0, "runnerName": "", "labels": ["ubuntu-24.04"], "startedAt": "2026-11-29T21:35:51Z", "completedAt": "2026-11-29T21:35:53Z"}
+      ]
+    }
+  ],
+  "annotations": {
+    "rawExample": {
+      "checkRunId": 141507171220,
+      "path": ".github",
+      "blobHref": "https://github.com/Bert0000000000/MetaOntoOS/blob/f50a5af650385d9c16a97e56fc644564c5fdd8cf/.github",
+      "startLine": 1,
+      "endLine": 1,
+      "annotationLevel": "failure",
+      "title": "",
+      "message": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings",
+      "rawDetails": ""
+    },
+    "shaCoverage": {
+      "f50a5af6": {"checkRuns": 10, "failureWithBillingAnnotation": 9, "skipped": 1},
+      "82092439": {"failureWithBillingAnnotation": 9, "skipped": 1},
+      "22eac3e5": {"failureWithBillingAnnotation": 9, "skipped": 2},
+      "034e8478_onsetRun41868569480": {"failureWithBillingAnnotation": 1}
+    },
+    "identicalAcrossShas": true
+  },
+  "logs": {
+    "runViewLog": "gh run view 46314188622 --log -> 'log not found: 141507171220'",
+    "logsEndpoint": "GET /actions/runs/46314188622/logs -> 22-byte empty ZIP (PK\\x05\\x06 trailer only)",
+    "interpretation": "no log streams exist because no job ever started"
+  },
+  "timing": {
+    "runId": 46314188622,
+    "billable": {"UBUNTU": {"totalMs": 0, "jobs": 9, "allJobDurationsMs": 0}},
+    "runDurationMs": 5000,
+    "interpretation": "zero billable milliseconds proves the runner was never allocated"
+  },
+  "repoSettings": {
+    "actionsPermissions": {"enabled": true, "allowed_actions": "all", "sha_pinning_required": false},
+    "selectedActions": {"status": 409, "message": "All actions and workflows are allowed on this repository"},
+    "workflowDefaults": {"default_workflow_permissions": "read", "can_approve_pull_request_reviews": false},
+    "workflows": [
+      {"id": 384543909, "name": "CI", "state": "active", "path": ".github/workflows/ci.yml"},
+      {"id": 388197154, "name": "Tencent deploy", "state": "active", "path": ".github/workflows/tencent-deploy.yml"}
+    ],
+    "selfHostedRunners": {"total_count": 0, "runners": []}
+  },
+  "workflowRunsOn": {
+    "file": ".github/workflows/ci.yml",
+    "allGithubHosted": true,
+    "entries": [
+      {"line": 24, "job": "Workflow validation", "runsOn": "ubuntu-24.04", "timeoutMinutes": 5},
+      {"line": 43, "job": "Source tests and builds", "runsOn": "ubuntu-24.04", "timeoutMinutes": 15},
+      {"line": 117, "job": "Browser (${{ matrix.suite }})", "runsOn": "ubuntu-24.04", "timeoutMinutes": 20},
+      {"line": 153, "job": "Browser (website and official dsh)", "runsOn": "ubuntu-24.04", "timeoutMinutes": 40},
+      {"line": 250, "job": "Merge quality gate", "runsOn": "ubuntu-24.04", "timeoutMinutes": 5},
+      {"line": 270, "job": "CI (aggregate gate)", "runsOn": "ubuntu-24.04", "timeoutMinutes": 5}
+    ],
+    "deployWorkflow": {"file": ".github/workflows/tencent-deploy.yml", "line": 30, "runsOn": "ubuntu-24.04", "timeoutMinutes": 70}
+  },
+  "impact": {
+    "lastSuccessfulCiRun": {"id": 41861277514, "sha": "ef54c0fe", "createdAt": "2026-11-04T15:46:48Z"},
+    "firstBillingBlockedCiRun": {"id": 41868569480, "sha": "034e8478", "createdAt": "2026-11-04T16:34:07Z", "runAttempt": 3},
+    "successesSinceOnset": 0,
+    "successesOnOrAfter20261105": 0,
+    "ciOutcomesSince20261104T1630Z": {"failure": 156, "success": 0, "cancelled": 1},
+    "totalHistoricalSuccessfulCiRuns": 60,
+    "githubStatusAtCollection": {"overall": "All Systems Operational", "actions": "operational"},
+    "tencentDeployRuns": {"conclusion": "skipped", "reason": "workflow_run gate requires a successful CI run for the same main SHA; CI never succeeds"}
+  },
+  "verdict": {
+    "rootCause": "account-level GitHub Actions billing block (failed payments or exhausted spending limit / minutes)",
+    "confidence": "high",
+    "ruledOut": [
+      {"hypothesis": "workflow syntax error", "why": "Workflow validation job fails at step 0; actionlint never executes; annotation is the billing message"},
+      {"hypothesis": "private-repo runner allocation failure", "why": "annotation appears before runner assignment; timing API shows 0 billable ms; labels are a valid hosted label"},
+      {"hypothesis": "organization policy", "why": "repo owner is a User account, so no org runner-group / policy layer exists"},
+      {"hypothesis": "repository settings (Actions disabled / restricted / workflow disabled)", "why": "enabled=true, allowed_actions=all, both workflows active, default permissions read"},
+      {"hypothesis": "GitHub platform incident", "why": "githubstatus.com reports All Systems Operational, Actions operational"},
+      {"hypothesis": "self-hosted runner missing", "why": "workflows target ubuntu-24.04 (GitHub-hosted); self-hosted count 0 is irrelevant to these runs"}
+    ],
+    "undetermined": "which sub-variant blocked the account: failed payment method vs spending limit set to 0/exhausted vs monthly included minutes exhausted with no overage"
+  },
+  "billingProbe": {
+    "endpoint": "GET /users/Bert0000000000/settings/billing/actions",
+    "httpStatus": 404,
+    "ghHint": "This API operation needs the \"user\" scope. To request it, run: gh auth refresh -h github.com -s user",
+    "tokenScopes": ["delete_repo", "gist", "read:org", "repo", "workflow"],
+    "action": "not escalated: read-only delegated session, approvals disabled, no auth refresh performed"
+  },
+  "nextActions": [
+    {"order": 1, "owner": "repo/account admin", "action": "Open https://github.com/settings/billing: verify payment method validity, current Actions spending limit, and included-minutes usage/reset date", "manual": true},
+    {"order": 2, "owner": "repo/account admin", "action": "If spending limit is $0 or exhausted: set a small positive limit (e.g. $5-10). If a payment failed: update the payment method and wait for the hold to clear", "manual": true},
+    {"order": 3, "owner": "any agent (read-only)", "action": "Discriminator after 2026-12-01T00:00Z: if CI recovers with no config change, cause was monthly-quota exhaustion; if still blocked, cause is failed payment or spending limit = 0", "manual": false},
+    {"order": 4, "owner": "any agent (read-only)", "action": "After unblocking: gh run rerun 46314188622 and confirm steps>0 and runner_name like 'GitHub Actions N'; then confirm f50a5af6 CI green before any deploy", "manual": false},
+    {"order": 5, "owner": "repo admin", "action": "Fallback only if billing cannot be restored: register a self-hosted runner AND change runs-on to its label in the same change (registering alone has no effect; changing runs-on alone also fails)", "manual": true}
+  ],
+  "doNotDo": [
+    "delete or downgrade the CI aggregate gate / required checks to make main look green",
+    "edit actionlint step or workflow structure to 'fix' the 0-step failure: the failure precedes any step",
+    "push new commits to trigger more runs before billing is restored (each run only adds another failure record)",
+    "change runs-on to self-hosted while total_count is 0"
+  ],
+  "production": {
+    "url": "https://192.144.136.178/metaontoos-platform/auth/session",
+    "method": "GET",
+    "credentialsSent": false,
+    "tlsVerify": false,
+    "httpStatus": 401,
+    "server": "nginx/1.28.3 (Ubuntu)",
+    "responseDate": "Sun, 29 Nov 2026 22:05:04 GMT",
+    "headers": {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Content-Type": "application/json; charset=utf-8"},
+    "body": {"message": "请登录后访问工作区。", "code": "UNAUTHORIZED"},
+    "consistentWithRound5": true,
+    "relatedIssues": [91, 83]
+  },
+  "blocking": {
+    "stillBlocking": true,
+    "layers": [
+      {"layer": "CI / release gate", "state": "blocked", "cause": "account Actions billing block; main cannot obtain a green CI run; Tencent deploy stays skipped", "resolvableBy": "account admin billing action, then rerun"},
+      {"layer": "production acceptance", "state": "blocked", "cause": "production auth/session still 401 (#91) and no active ontology in production (#83)", "resolvableBy": "production deployment + admin session, outside this read-only diagnosis"}
+    ],
+    "canReleaseFromMainNow": false
+  },
+  "limitations": [
+    "billing API unreadable without the user scope; no escalation performed",
+    "job logs do not exist (empty ZIP), which is itself evidence rather than a collection failure",
+    "no writes performed: no rerun, no workflow dispatch, no settings change, no push"
+  ]
+}

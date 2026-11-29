@@ -1,0 +1,45 @@
+{
+  "generatedAt": "2026-11-29T22:11:45.323Z",
+  "steps": [
+    {
+      "step": "deep-link /workbench/ai/knowledge",
+      "state": {
+        "href": "http://127.0.0.1:3103/workbench",
+        "activeAiArea": [
+          "employees"
+        ],
+        "knowledgeWorkspacePresent": false,
+        "hasKnowledgeHeading": true,
+        "knowledgeTextSample": "知识库 A2A / MCP 连接 任务与测评 HuntianOS 平台内置 以本体理解业务，连接企业数据，提供有来源的分析、交互图表与决策辅助。 企业本体分析与决策助手 · 沿用发起人的个人模型配置 开始对话 原生预设可用 查看职责与能力定义 数字员工 搜索 新建数字员工 质量审阅员 team-reviewer · 已发布 v1 质量审阅员 研究分析员 team-researcher · 已发布 v1 研究分析员 ZZ-BLACKBOX-测试员工 zz-blackbox-agent · 草稿 角色待填写 F4 验收员工 23.1 f4-pin-ontology-23 · 已发布 v1 验收员工 F4 验收员工 snapshot-5 f4-pin-ontology-snapshot · 已发布 v1 验收员工 数字员工 选择员工查看配置，或创建新的员工草稿。 创建第一个数字员工 发消息或创建",
+        "bodyLength": 699
+      }
+    },
+    {
+      "step": "click 知识库 tab",
+      "clicked": {
+        "clicked": true,
+        "label": "知识库"
+      },
+      "state": {
+        "href": "http://127.0.0.1:3103/workbench",
+        "activeAiArea": [
+          "knowledge"
+        ],
+        "knowledgeWorkspacePresent": true,
+        "hasKnowledgeHeading": true,
+        "knowledgeTextSample": "知识库 A2A / MCP 连接 任务与测评 知识库 知识接入必须引用数据中心资产或数据集；入库时记录来源与来源摘要。文档按空行分段、每段最多 800 字切片，同一内容不会重复写入。当前是子串检索，向量检索待嵌入模型选定。 标题 数据中心来源 请选择数据中心资产或数据集 资产 · 演示设备台账（资产 · 演示设备台账） 资产 · BOM（资产 · BOM） 资产 · MPS主体（资产 · MPS主体） 资产 · MPS计划明细行（资产 · MPS计划明细行） 资产 · MRP运行结果（资产 · MRP运行结果） 资产 · POC范围说明（资产 · POC范围说明） 资产 · 产成品（资产 · 产成品） 资产 · 仓库（资产 · 仓库） 资产 · 供应商（资产 · 供应商） 资产 · 入库单主体（资产 · 入库单主体） 资产 · 入库单明细（资产 · 入库单明细） 资产 · 到货单主体（资产",
+        "bodyLength": 1902
+      }
+    }
+  ],
+  "browser": "Chrome/158.0.8127.37",
+  "verdict": {
+    "deepLinkSelectedKnowledge": false,
+    "deepLinkActiveArea": [
+      "employees"
+    ],
+    "knowledgeReachableByClick": true,
+    "knowledgeWorkspacePresentAfterClick": true,
+    "conclusion": "deep link 只打开 AI 中心，第二段 knowledge 被丢弃；知识库子区需用户手动点击（点击可用：true）"
+  }
+}

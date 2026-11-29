@@ -467,6 +467,7 @@ test('each workbench center deep link keeps its target panel and unrelated query
     assert.equal(location.pathname,'/workbench',path);
     assert.equal(location.searchParams.get('panel'),panel,path);
     if(path.includes('?scope=all'))assert.equal(location.searchParams.get('scope'),'all',path);
+    if(path.startsWith('/workbench/ai/'))assert.equal(location.searchParams.get('area'),'knowledge',path);
   }
   assert.equal(f.hits.native.length,0);
 });

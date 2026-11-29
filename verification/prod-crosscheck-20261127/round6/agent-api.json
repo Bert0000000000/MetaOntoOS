@@ -1,0 +1,847 @@
+{
+  "runId": "r6-api-mx2e4ewn",
+  "round": "round6",
+  "agent": "verify6-api",
+  "mode": "read-only HTTP verification through the 3103 host proxy (product boundary); no code, config, or data writes",
+  "startedAt": "2026-11-29T22:08:00.118Z",
+  "finishedAt": "2026-11-29T22:08:03.787Z",
+  "environment": {
+    "ui": "http://127.0.0.1:3103",
+    "businessApi": "http://127.0.0.1:3104",
+    "hostPrefix": "/metaontoos-platform",
+    "workspaceId": "local-ontology",
+    "accountId": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+    "gitHead": "f50a5af650385d9c16a97e56fc644564c5fdd8cf",
+    "gitHeadShort": "f50a5af6",
+    "gitHeadSubject": "feat(workbench): restore center deep links",
+    "node": "v26.3.0",
+    "platform": "win32"
+  },
+  "session": {
+    "endpoint": "/metaontoos-platform/auth/dev-login",
+    "status": 303,
+    "cookie": "metaontoos_session=***",
+    "pass": true
+  },
+  "summary": {
+    "total": 19,
+    "pass": 19,
+    "fail": 0,
+    "info": 0,
+    "regressions": 0,
+    "requirementsCovered": [
+      "setup",
+      "1",
+      "1 (extra)",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6 (setup)",
+      "6",
+      "7",
+      "regression"
+    ]
+  },
+  "checks": [
+    {
+      "id": "session.dev-login",
+      "requirement": "setup",
+      "title": "dev-login establishes operator session (cookie jar equivalent)",
+      "method": "GET",
+      "path": "/metaontoos-platform/auth/dev-login",
+      "upstreamPath": "/auth/dev-login",
+      "status": 303,
+      "location": "http://127.0.0.1:3103/workbench",
+      "contentType": "application/json; charset=utf-8",
+      "requestHeaders": [
+        "Accept: text/html"
+      ],
+      "verdict": "pass",
+      "assertions": [
+        {
+          "name": "dev-login returns 303",
+          "pass": true,
+          "detail": "status 303"
+        },
+        {
+          "name": "Set-Cookie issues metaontoos_session",
+          "pass": true,
+          "detail": "metaontoos_session=***"
+        },
+        {
+          "name": "redirect stays in workbench",
+          "pass": true,
+          "detail": "http://127.0.0.1:3103/workbench (HttpOnly, SameSite=Strict)"
+        }
+      ],
+      "durationMs": 0
+    },
+    {
+      "id": "session.workbench",
+      "requirement": "setup",
+      "title": "session cookie accepted by /workbench",
+      "method": "GET",
+      "path": "/workbench",
+      "upstreamPath": null,
+      "status": 200,
+      "location": null,
+      "contentType": "text/html; charset=utf-8",
+      "requestHeaders": [
+        "Cookie: metaontoos_session=***",
+        "Accept: text/html"
+      ],
+      "verdict": "pass",
+      "assertions": [
+        {
+          "name": "status 200",
+          "pass": true,
+          "detail": "status 200"
+        }
+      ],
+      "durationMs": 333
+    },
+    {
+      "id": "deeplink.onto",
+      "requirement": "1",
+      "title": "/workbench/ontology/model deep link maps to ONTO and keeps original query",
+      "method": "GET",
+      "path": "/workbench/ontology/model?scope=all",
+      "upstreamPath": null,
+      "status": 303,
+      "location": "/workbench?panel=metaontoos-center-ONTO&scope=all",
+      "contentType": null,
+      "requestHeaders": [
+        "Cookie: metaontoos_session=***",
+        "Accept: text/html"
+      ],
+      "verdict": "pass",
+      "assertions": [
+        {
+          "name": "status 303",
+          "pass": true,
+          "detail": "status 303"
+        },
+        {
+          "name": "Location points at /workbench",
+          "pass": true,
+          "detail": "/workbench?panel=metaontoos-center-ONTO&scope=all"
+        },
+        {
+          "name": "panel=metaontoos-center-ONTO",
+          "pass": true,
+          "detail": "metaontoos-center-ONTO"
+        },
+        {
+          "name": "original query scope=all preserved",
+          "pass": true,
+          "detail": "all"
+        }
+      ],
+      "durationMs": 104
+    },
+    {
+      "id": "deeplink.data",
+      "requirement": "1",
+      "title": "/workbench/data/catalog deep link maps to DATA and keeps original query",
+      "method": "GET",
+      "path": "/workbench/data/catalog?scope=all",
+      "upstreamPath": null,
+      "status": 303,
+      "location": "/workbench?panel=metaontoos-center-DATA&scope=all",
+      "contentType": null,
+      "requestHeaders": [
+        "Cookie: metaontoos_session=***",
+        "Accept: text/html"
+      ],
+      "verdict": "pass",
+      "assertions": [
+        {
+          "name": "status 303",
+          "pass": true,
+          "detail": "status 303"
+        },
+        {
+          "name": "Location points at /workbench",
+          "pass": true,
+          "detail": "/workbench?panel=metaontoos-center-DATA&scope=all"
+        },
+        {
+          "name": "panel=metaontoos-center-DATA",
+          "pass": true,
+          "detail": "metaontoos-center-DATA"
+        },
+        {
+          "name": "original query scope=all preserved",
+          "pass": true,
+          "detail": "all"
+        }
+      ],
+      "durationMs": 91
+    },
+    {
+      "id": "deeplink.ai",
+      "requirement": "1",
+      "title": "/workbench/ai/knowledge deep link maps to AI and keeps original query",
+      "method": "GET",
+      "path": "/workbench/ai/knowledge?scope=all",
+      "upstreamPath": null,
+      "status": 303,
+      "location": "/workbench?panel=metaontoos-center-AI&scope=all",
+      "contentType": null,
+      "requestHeaders": [
+        "Cookie: metaontoos_session=***",
+        "Accept: text/html"
+      ],
+      "verdict": "pass",
+      "assertions": [
+        {
+          "name": "status 303",
+          "pass": true,
+          "detail": "status 303"
+        },
+        {
+          "name": "Location points at /workbench",
+          "pass": true,
+          "detail": "/workbench?panel=metaontoos-center-AI&scope=all"
+        },
+        {
+          "name": "panel=metaontoos-center-AI",
+          "pass": true,
+          "detail": "metaontoos-center-AI"
+        },
+        {
+          "name": "original query scope=all preserved",
+          "pass": true,
+          "detail": "all"
+        }
+      ],
+      "durationMs": 100
+    },
+    {
+      "id": "deeplink.app",
+      "requirement": "1",
+      "title": "/workbench/application/proposals deep link maps to APP and keeps original query",
+      "method": "GET",
+      "path": "/workbench/application/proposals?scope=all",
+      "upstreamPath": null,
+      "status": 303,
+      "location": "/workbench?panel=metaontoos-center-APP&scope=all",
+      "contentType": null,
+      "requestHeaders": [
+        "Cookie: metaontoos_session=***",
+        "Accept: text/html"
+      ],
+      "verdict": "pass",
+      "assertions": [
+        {
+          "name": "status 303",
+          "pass": true,
+          "detail": "status 303"
+        },
+        {
+          "name": "Location points at /workbench",
+          "pass": true,
+          "detail": "/workbench?panel=metaontoos-center-APP&scope=all"
+        },
+        {
+          "name": "panel=metaontoos-center-APP",
+          "pass": true,
+          "detail": "metaontoos-center-APP"
+        },
+        {
+          "name": "original query scope=all preserved",
+          "pass": true,
+          "detail": "all"
+        }
+      ],
+      "durationMs": 91
+    },
+    {
+      "id": "deeplink.shared",
+      "requirement": "1",
+      "title": "/workbench/shared/policies deep link maps to SHARED and keeps original query",
+      "method": "GET",
+      "path": "/workbench/shared/policies?scope=all",
+      "upstreamPath": null,
+      "status": 303,
+      "location": "/workbench?panel=metaontoos-center-SHARED&scope=all",
+      "contentType": null,
+      "requestHeaders": [
+        "Cookie: metaontoos_session=***",
+        "Accept: text/html"
+      ],
+      "verdict": "pass",
+      "assertions": [
+        {
+          "name": "status 303",
+          "pass": true,
+          "detail": "status 303"
+        },
+        {
+          "name": "Location points at /workbench",
+          "pass": true,
+          "detail": "/workbench?panel=metaontoos-center-SHARED&scope=all"
+        },
+        {
+          "name": "panel=metaontoos-center-SHARED",
+          "pass": true,
+          "detail": "metaontoos-center-SHARED"
+        },
+        {
+          "name": "original query scope=all preserved",
+          "pass": true,
+          "detail": "all"
+        }
+      ],
+      "durationMs": 100
+    },
+    {
+      "id": "deeplink.panel-dedupe",
+      "requirement": "1 (extra)",
+      "title": "existing panel param is replaced, not duplicated",
+      "method": "GET",
+      "path": "/workbench/ontology/model?panel=bogus&scope=all",
+      "upstreamPath": null,
+      "status": 303,
+      "location": "/workbench?panel=metaontoos-center-ONTO&scope=all",
+      "contentType": null,
+      "requestHeaders": [
+        "Cookie: metaontoos_session=***",
+        "Accept: text/html"
+      ],
+      "verdict": "pass",
+      "assertions": [
+        {
+          "name": "status 303",
+          "pass": true,
+          "detail": "status 303"
+        },
+        {
+          "name": "exactly one panel param",
+          "pass": true,
+          "detail": "[\"metaontoos-center-ONTO\"]"
+        },
+        {
+          "name": "panel is ONTO",
+          "pass": true,
+          "detail": "metaontoos-center-ONTO"
+        },
+        {
+          "name": "scope=all preserved",
+          "pass": true,
+          "detail": "all"
+        }
+      ],
+      "durationMs": 101
+    },
+    {
+      "id": "workbench.panel-data",
+      "requirement": "2",
+      "title": "/workbench?panel=metaontoos-center-DATA returns 200 HTML shell (not a chat-only shell)",
+      "method": "GET",
+      "path": "/workbench?panel=metaontoos-center-DATA",
+      "upstreamPath": null,
+      "status": 200,
+      "location": null,
+      "contentType": "text/html; charset=utf-8",
+      "requestHeaders": [
+        "Cookie: metaontoos_session=***",
+        "Accept: text/html"
+      ],
+      "verdict": "pass",
+      "assertions": [
+        {
+          "name": "status 200",
+          "pass": true,
+          "detail": "status 200"
+        },
+        {
+          "name": "content-type text/html",
+          "pass": true,
+          "detail": "text/html; charset=utf-8"
+        },
+        {
+          "name": "body is the DSH platform shell (__DSH_BOOT__)",
+          "pass": true,
+          "detail": "body 49316 bytes"
+        },
+        {
+          "name": "boot payload mounts @metaontoos/platform-frontend",
+          "pass": true,
+          "detail": "platform workbench client entry present"
+        },
+        {
+          "name": "browser account boundary bound to operator account",
+          "pass": true,
+          "detail": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e"
+        },
+        {
+          "name": "html body is non-trivial (>10 KiB)",
+          "pass": true,
+          "detail": "49316 bytes"
+        }
+      ],
+      "durationMs": 112,
+      "evidence": {
+        "bytes": 49316,
+        "title": "HuntianOS"
+      }
+    },
+    {
+      "id": "auth.config",
+      "requirement": "3",
+      "title": "/metaontoos-platform/auth/config is 200 and exposes no bootstrapEmail",
+      "method": "GET",
+      "path": "/metaontoos-platform/auth/config",
+      "upstreamPath": "/auth/config",
+      "status": 200,
+      "location": null,
+      "contentType": "application/json; charset=utf-8",
+      "requestHeaders": [
+        "Cookie: metaontoos_session=***",
+        "Accept: application/json"
+      ],
+      "verdict": "pass",
+      "assertions": [
+        {
+          "name": "status 200",
+          "pass": true,
+          "detail": "status 200"
+        },
+        {
+          "name": "valid JSON object",
+          "pass": true,
+          "detail": "mode,bootstrapRequired,bootstrapAuthorized,personalRuntime"
+        },
+        {
+          "name": "no bootstrapEmail key",
+          "pass": true,
+          "detail": "{\"mode\":\"account\",\"bootstrapRequired\":false,\"bootstrapAuthorized\":false,\"personalRuntime\":true}"
+        },
+        {
+          "name": "raw body does not contain bootstrapEmail",
+          "pass": true,
+          "detail": "literal absent"
+        }
+      ],
+      "durationMs": 45,
+      "evidence": {
+        "mode": "account",
+        "bootstrapRequired": false,
+        "bootstrapAuthorized": false,
+        "personalRuntime": true
+      }
+    },
+    {
+      "id": "dsh.runtime",
+      "requirement": "4",
+      "title": "/metaontoos-platform/dsh-runtime is 200 with session cookie only (no account-match header)",
+      "method": "GET",
+      "path": "/metaontoos-platform/dsh-runtime",
+      "upstreamPath": "/dsh-runtime",
+      "status": 200,
+      "location": null,
+      "contentType": "application/json; charset=utf-8",
+      "requestHeaders": [
+        "Cookie: metaontoos_session=***",
+        "Accept: application/json"
+      ],
+      "verdict": "pass",
+      "assertions": [
+        {
+          "name": "status 200",
+          "pass": true,
+          "detail": "status 200"
+        },
+        {
+          "name": "valid JSON object",
+          "pass": true,
+          "detail": "status,publishedVersion,appliedVersion,checkedAt,appliedAt,scope"
+        },
+        {
+          "name": "contains status",
+          "pass": true,
+          "detail": "applied"
+        }
+      ],
+      "durationMs": 162,
+      "evidence": {
+        "status": "applied",
+        "appliedVersion": 44,
+        "publishedVersion": 44
+      }
+    },
+    {
+      "id": "dsh.version",
+      "requirement": "4",
+      "title": "/metaontoos-platform/dsh-version is 200 with session cookie only (no account-match header)",
+      "method": "GET",
+      "path": "/metaontoos-platform/dsh-version",
+      "upstreamPath": "/dsh-version",
+      "status": 200,
+      "location": null,
+      "contentType": "application/json; charset=utf-8",
+      "requestHeaders": [
+        "Cookie: metaontoos_session=***",
+        "Accept: application/json"
+      ],
+      "verdict": "pass",
+      "assertions": [
+        {
+          "name": "status 200",
+          "pass": true,
+          "detail": "status 200"
+        },
+        {
+          "name": "valid JSON object",
+          "pass": true,
+          "detail": "current,packageName,registry,status,checkedAt,official"
+        },
+        {
+          "name": "contains current",
+          "pass": true,
+          "detail": "0.2.3-alpha.2"
+        }
+      ],
+      "durationMs": 108,
+      "evidence": {
+        "current": "0.2.3-alpha.2",
+        "packageName": "@deepseek-ai/dsh"
+      }
+    },
+    {
+      "id": "ontology.registration-context",
+      "requirement": "5",
+      "title": "ontology modeling registration-context is 200 with account-match",
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-api/modeling/registration-context",
+      "upstreamPath": "/api/ontology/modeling/registration-context",
+      "status": 200,
+      "location": null,
+      "contentType": "application/json; charset=utf-8",
+      "requestHeaders": [
+        "Cookie: metaontoos_session=***",
+        "x-metaontoos-account-match: 0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+        "Accept: application/json"
+      ],
+      "verdict": "pass",
+      "assertions": [
+        {
+          "name": "status 200",
+          "pass": true,
+          "detail": "status 200"
+        },
+        {
+          "name": "valid JSON object",
+          "pass": true,
+          "detail": "revision,workspaceRevision,modelRevision,modelId,version,digest,modelVersion,modelDigest"
+        },
+        {
+          "name": "numeric revision",
+          "pass": true,
+          "detail": "28"
+        },
+        {
+          "name": "modelId present",
+          "pass": true,
+          "detail": "local-ontology"
+        },
+        {
+          "name": "64-hex digest",
+          "pass": true,
+          "detail": "880826ab7d4d15815535fd694a44b6eb3fcb8aa63e14197389a3720e00f57f9f"
+        }
+      ],
+      "durationMs": 331,
+      "evidence": {
+        "revision": 28,
+        "modelId": "local-ontology",
+        "version": "auto-23",
+        "digest": "880826ab7d4d15815535fd694a44b6eb3fcb8aa63e14197389a3720e00f57f9f"
+      }
+    },
+    {
+      "id": "setup.assets",
+      "requirement": "6 (setup)",
+      "title": "list data assets to obtain a real assetId",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/assets",
+      "upstreamPath": "/api/data/assets",
+      "status": 200,
+      "location": null,
+      "contentType": "application/json; charset=utf-8",
+      "requestHeaders": [
+        "Cookie: metaontoos_session=***",
+        "x-metaontoos-account-match: 0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+        "Accept: application/json"
+      ],
+      "verdict": "pass",
+      "assertions": [
+        {
+          "name": "status 200",
+          "pass": true,
+          "detail": "status 200"
+        },
+        {
+          "name": "items is an array",
+          "pass": true,
+          "detail": "25 items"
+        },
+        {
+          "name": "found a valid assetId",
+          "pass": true,
+          "detail": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm"
+        }
+      ],
+      "durationMs": 708,
+      "evidence": {
+        "assetId": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+        "assetName": "演示设备台账",
+        "totalItems": 25
+      }
+    },
+    {
+      "id": "data.mapping-coverage",
+      "requirement": "6",
+      "title": "semantic mapping coverage returns {items:[...]} for a real assetId",
+      "method": "GET",
+      "path": "/metaontoos-platform/semantic-data-api/mapping/coverage?assetIds=9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+      "upstreamPath": "/api/data/semantic/mapping/coverage",
+      "status": 200,
+      "location": null,
+      "contentType": "application/json; charset=utf-8",
+      "requestHeaders": [
+        "Cookie: metaontoos_session=***",
+        "x-metaontoos-account-match: 0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+        "Accept: application/json"
+      ],
+      "verdict": "pass",
+      "assertions": [
+        {
+          "name": "status 200",
+          "pass": true,
+          "detail": "status 200"
+        },
+        {
+          "name": "body has items array",
+          "pass": true,
+          "detail": "1 items"
+        },
+        {
+          "name": "coverage item carries the requested assetId",
+          "pass": true,
+          "detail": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm"
+        }
+      ],
+      "durationMs": 242,
+      "evidence": {
+        "itemCount": 1,
+        "first": {
+          "assetId": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+          "typeId": "object-excel-demo-workshop-1015",
+          "status": "blocked",
+          "issueCount": 2
+        },
+        "assetSource": "live /metaontoos-platform/data-api/assets"
+      }
+    },
+    {
+      "id": "objects.query",
+      "requirement": "7",
+      "title": "object query endpoint is not 5xx (partner@1.1)",
+      "method": "POST",
+      "path": "/metaontoos-platform/ontology-api/objects/query",
+      "upstreamPath": "/api/ontology/objects/query",
+      "status": 200,
+      "location": null,
+      "contentType": "application/json; charset=utf-8",
+      "requestHeaders": [
+        "Cookie: metaontoos_session=***",
+        "x-metaontoos-account-match: 0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+        "Accept: application/json",
+        "Origin: http://127.0.0.1:3103",
+        "Content-Type: application/json"
+      ],
+      "verdict": "pass",
+      "assertions": [
+        {
+          "name": "status is 200",
+          "pass": true,
+          "detail": "status 200"
+        },
+        {
+          "name": "status is not 5xx",
+          "pass": true,
+          "detail": "status 200"
+        },
+        {
+          "name": "rows array present",
+          "pass": true,
+          "detail": "3 rows"
+        },
+        {
+          "name": "complete=true and modelVersion=1.1",
+          "pass": true,
+          "detail": "complete=true modelVersion=1.1"
+        }
+      ],
+      "durationMs": 366,
+      "evidence": {
+        "objectId": "partner",
+        "modelVersion": "1.1",
+        "totalRows": 3,
+        "matchingCount": 3,
+        "complete": true
+      }
+    },
+    {
+      "id": "data.semantic-catalog",
+      "requirement": "7",
+      "title": "semantic catalog endpoint is not 5xx",
+      "method": "GET",
+      "path": "/metaontoos-platform/semantic-data-api/catalog",
+      "upstreamPath": "/api/data/semantic/catalog",
+      "status": 200,
+      "location": null,
+      "contentType": "application/json; charset=utf-8",
+      "requestHeaders": [
+        "Cookie: metaontoos_session=***",
+        "x-metaontoos-account-match: 0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+        "Accept: application/json"
+      ],
+      "verdict": "pass",
+      "assertions": [
+        {
+          "name": "status is 200",
+          "pass": true,
+          "detail": "status 200"
+        },
+        {
+          "name": "status is not 5xx",
+          "pass": true,
+          "detail": "status 200"
+        },
+        {
+          "name": "models array present",
+          "pass": true,
+          "detail": "8 models"
+        },
+        {
+          "name": "engine reported",
+          "pass": true,
+          "detail": "neo4j"
+        }
+      ],
+      "durationMs": 359,
+      "evidence": {
+        "engine": "neo4j",
+        "dataRevision": "69",
+        "authorizationRevision": "366",
+        "modelCount": 8,
+        "workspaceActiveCount": 1
+      }
+    },
+    {
+      "id": "regression.anonymous-deeplink",
+      "requirement": "regression",
+      "title": "anonymous deep link cannot reach a center panel",
+      "method": "GET",
+      "path": "/workbench/data/catalog?scope=all",
+      "upstreamPath": null,
+      "status": 303,
+      "location": "/login?reason=session-expired",
+      "contentType": null,
+      "requestHeaders": [
+        "Accept: text/html (no cookie)"
+      ],
+      "verdict": "pass",
+      "assertions": [
+        {
+          "name": "anonymous deep link redirects (303)",
+          "pass": true,
+          "detail": "status 303"
+        },
+        {
+          "name": "redirect goes to login",
+          "pass": true,
+          "detail": "/login?reason=session-expired"
+        },
+        {
+          "name": "anonymous redirect does not select a panel",
+          "pass": true,
+          "detail": "/login?reason=session-expired"
+        }
+      ],
+      "durationMs": 0
+    },
+    {
+      "id": "regression.anonymous-workbench-401",
+      "requirement": "regression",
+      "title": "anonymous workbench request without HTML Accept stays 401 (unchanged guard)",
+      "method": "GET",
+      "path": "/workbench",
+      "upstreamPath": null,
+      "status": 401,
+      "location": null,
+      "contentType": "application/json; charset=utf-8",
+      "requestHeaders": [
+        "(no cookie, default Accept: */*)"
+      ],
+      "verdict": "pass",
+      "assertions": [
+        {
+          "name": "anonymous /workbench without Accept: text/html is 401 (unchanged)",
+          "pass": true,
+          "detail": "status 401"
+        }
+      ],
+      "durationMs": 0
+    }
+  ],
+  "deepLinks": [
+    {
+      "panel": "ONTO",
+      "path": "/workbench/ontology/model?scope=all",
+      "status": 303,
+      "location": "/workbench?panel=metaontoos-center-ONTO&scope=all",
+      "verdict": "pass"
+    },
+    {
+      "panel": "DATA",
+      "path": "/workbench/data/catalog?scope=all",
+      "status": 303,
+      "location": "/workbench?panel=metaontoos-center-DATA&scope=all",
+      "verdict": "pass"
+    },
+    {
+      "panel": "AI",
+      "path": "/workbench/ai/knowledge?scope=all",
+      "status": 303,
+      "location": "/workbench?panel=metaontoos-center-AI&scope=all",
+      "verdict": "pass"
+    },
+    {
+      "panel": "APP",
+      "path": "/workbench/application/proposals?scope=all",
+      "status": 303,
+      "location": "/workbench?panel=metaontoos-center-APP&scope=all",
+      "verdict": "pass"
+    },
+    {
+      "panel": "SHARED",
+      "path": "/workbench/shared/policies?scope=all",
+      "status": 303,
+      "location": "/workbench?panel=metaontoos-center-SHARED&scope=all",
+      "verdict": "pass"
+    }
+  ],
+  "failures": [],
+  "regressions": [],
+  "conclusion": "All 19 checks passed; no regression observed on commit f50a5af6.",
+  "notes": [
+    "All business API calls were made through the 3103 host proxy (the product boundary): /metaontoos-platform/ontology-api, /metaontoos-platform/semantic-data-api, /metaontoos-platform/data-api.",
+    "Real assetId used for coverage: 9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm (source: live /metaontoos-platform/data-api/assets).",
+    "No production host, production database, migration, restart, or write action was touched; the local fixed instances were only read."
+  ]
+}

@@ -22,7 +22,7 @@ import {registerMetaOntoOSChartViews} from './metaontoos-charts';
 import {startMetaOntoOSConversation} from './start-metaontoos-agent.mjs';
 import chartStyles from './metaontoos-charts.css';
 import { apply as applyWorkbench, inject as workbenchInject } from './client.mjs';
-import { panelFromWorkbenchSearch } from './workbench-deep-link.mjs';
+import { panelFromWorkbenchSearch,aiAreaFromWorkbenchSearch } from './workbench-deep-link.mjs';
 import { AuthGate } from './framework/AuthGate';
 import type { PlatformConfig, PlatformIdentity } from './framework/auth';
 import { HomePage } from './framework/HomePage';
@@ -118,6 +118,8 @@ export function apply(ctx: Context) {
   style.dataset.metaontoosFramework = 'true';
   style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + brandStyles + '\n' + websitePanelStyles + '\n' + panelMenuStyles + '\n' + ontologyStyles + '\n' + modelWorkspaceStyles + '\n' + schemaGraphStyles + '\n' + sharedStyles + '\n' + recognitionStyles + '\n' + aiStyles + '\n' + employeeStyles + '\n' + chartStyles + '\n' + semanticDataStyles + '\n' + mappingDataStyles + '\n' + dataStyles + '\n' + bindingStyles + '\n' + applicationStyles;
   ctx.effect(() => { document.head.appendChild(style); return () => style.remove(); });
+
+  const initialAiArea = typeof window === 'undefined' ? undefined : aiAreaFromWorkbenchSearch(window.location.search) ?? undefined;
 
   let identity: PlatformIdentity | null = null;
   let recognitionBinding: {update:()=>void;retry:()=>void;dispose:()=>void}|undefined;
@@ -302,7 +304,7 @@ export function apply(ctx: Context) {
       <ApplicationCapabilityContext.Provider value={currentServices.application}><OntologyCenterPage key={platformIdentityKey(user)} service={currentServices.kernel} session={currentServices.modelWorkspace} recognition={currentServices.recognition} identityKey={platformIdentityKey(user)+'@'+generation} archive={<LegacyArchivePage service={ontologyServices.ontology} draftService={ontologyServices.drafts} recognition={currentServices.recognition} />} onOpenDataCenter={()=>ctx.layout.selectPanel('metaontoos-center-DATA' as MainPanelId)} dataPreview={({modelId,version,objectId})=>currentServices.semantic?<OntologyObjectDataPreview service={currentServices.semantic} modelId={modelId} version={version} objectId={objectId} identityKey={platformIdentityKey(user)+'@'+generation} onOpenDataCenter={()=>ctx.layout.selectPanel('metaontoos-center-DATA' as MainPanelId)} />:undefined} dataCenterImpact={impact=><DataCenterModelImpact service={currentServices.data} {...impact}/>} /></ApplicationCapabilityContext.Provider>
     </WorkbenchUIProvider>;
   }
-  function PlatformAi(){const user=useIdentity();if(!user)return <div aria-busy="true"/>;return <WorkbenchUIProvider value={{Button,Input,Modal,Icon:PlatformIcon}}><AiHubPage key={platformIdentityKey(user)} service={currentServices.ai} runtime={currentServices.employeeRuntime} knowledge={currentServices.knowledge}/></WorkbenchUIProvider>;}
+  function PlatformAi(){const user=useIdentity();if(!user)return <div aria-busy="true"/>;return <WorkbenchUIProvider value={{Button,Input,Modal,Icon:PlatformIcon}}><AiHubPage key={platformIdentityKey(user)} service={currentServices.ai} runtime={currentServices.employeeRuntime} knowledge={currentServices.knowledge} initialArea={initialAiArea}/></WorkbenchUIProvider>;}
   function PlatformData(){const user=useIdentity();const [dataObject,setDataObject]=useState(()=>businessObjectFromHash(typeof window==='undefined'?'':window.location.hash));useEffect(()=>{if(typeof window==='undefined')return;const changed=()=>setDataObject(businessObjectFromHash(window.location.hash));window.addEventListener('hashchange',changed);return()=>window.removeEventListener('hashchange',changed);},[]);if(!user)return <div aria-busy="true"/>;return <WorkbenchUIProvider value={{Button,Input,Modal,Icon:PlatformIcon}}><DataCenterPage key={platformIdentityKey(user)} service={currentServices.data} integration={currentServices.dataIntegration} semantic={currentServices.semantic} mapping={currentServices.dataMapping} recognition={currentServices.recognition} records={currentServices.records} kernel={currentServices.kernel} registrationContext={currentServices.registrationContext} recoveryKey={platformIdentityKey(user)} initialObject={dataObject?{objectId:dataObject}:undefined}/></WorkbenchUIProvider>;}
   function PlatformApplication(){const user=useIdentity();if(!user)return <div aria-busy="true"/>;return <AppPage key={platformIdentityKey(user)} service={currentServices.application} query={currentServices.query} kernel={currentServices.kernel} onOpenCenter={center=>{if(center==='SHARED'){try{window.location.hash='shared-policies';}catch{/* Hash deep links are optional. */}}ctx.layout.selectPanel(`metaontoos-center-${center}` as MainPanelId);}}/>;}
   function PlatformShared(){const user=useIdentity();if(!user)return <div aria-busy="true"/>;return <WorkbenchUIProvider value={{Button,Input,Modal,Icon:PlatformIcon}}><SharedPage key={platformIdentityKey(user)} service={sharedService} authMode={accountMode?'account':undefined}/></WorkbenchUIProvider>;}
@@ -316,6 +318,7 @@ export function apply(ctx: Context) {
       if (!panel) return;
       const url = new URL(window.location.href);
       url.searchParams.delete('panel');
+      url.searchParams.delete('area');
       window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
       ctx.layout.selectPanel(panel as MainPanelId);
     };

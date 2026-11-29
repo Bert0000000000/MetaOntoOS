@@ -1,0 +1,217 @@
+{
+  "startedAt": "2026-11-29T22:22:55.555Z",
+  "origin": "http://127.0.0.1:3103",
+  "browser": {
+    "version": "Chrome/158.0.8127.37",
+    "mode": "headless-new (CDP)",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    }
+  },
+  "steps": {
+    "auth": {
+      "authenticated": true,
+      "landedUrl": "http://127.0.0.1:3103/workbench",
+      "ms": 2350
+    },
+    "deepLink": {
+      "readyState": "complete",
+      "href": "http://127.0.0.1:3103/workbench",
+      "pathname": "/workbench",
+      "search": "",
+      "initialHref": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-AI&area=knowledge",
+      "initialSearch": "?panel=metaontoos-center-AI&area=knowledge",
+      "activeAiArea": [
+        "knowledge"
+      ],
+      "aiMarker": true,
+      "aiRect": {
+        "x": 280,
+        "y": 0,
+        "w": 1160,
+        "h": 900
+      },
+      "knowledgePresent": true,
+      "knowledgeRect": {
+        "x": 310,
+        "y": 182,
+        "w": 1100,
+        "h": 523
+      },
+      "knowledgeIngest": true,
+      "knowledgeDocuments": true,
+      "builtinEmployeePresent": true,
+      "builtinEmployeeVisible": false,
+      "h1": "AI 中心",
+      "areaLabels": [
+        {
+          "id": "employees",
+          "label": "数字员工",
+          "current": null
+        },
+        {
+          "id": "knowledge",
+          "label": "知识库",
+          "current": "page"
+        },
+        {
+          "id": "connections",
+          "label": "A2A / MCP 连接",
+          "current": null
+        },
+        {
+          "id": "tasks",
+          "label": "任务与测评",
+          "current": null
+        }
+      ],
+      "bodySample": "AI 中心 配置数字员工，连接协作能力，管理任务与测评。 数字员工 知识库 A2A / MCP 连接 任务与测评 知识库 知识接入必须引用数据中心资产或数据集；入库时记录来源与来源摘要。文档按空行分段、每段最多 800 字切片，同一内容不会重复写入。当前是子串检索，向量检索待嵌入模型选定。 标题 数据中心来源 正在读取数据中心来源… 正文入库并切片 子串检索语义检索组合检索 已入库文档 0 上一页第 1 / 1 页下一页 正在读取知识库…",
+      "settleMs": 2988
+    },
+    "redirectChain": [
+      {
+        "from": null,
+        "to": "http://127.0.0.1:3103/metaontoos-platform/auth/dev-login"
+      },
+      {
+        "from": {
+          "status": 303,
+          "url": "http://127.0.0.1:3103/metaontoos-platform/auth/dev-login",
+          "location": "http://127.0.0.1:3103/workbench"
+        },
+        "to": "http://127.0.0.1:3103/workbench"
+      },
+      {
+        "from": null,
+        "to": "http://127.0.0.1:3103/workbench/ai/knowledge"
+      },
+      {
+        "from": {
+          "status": 303,
+          "url": "http://127.0.0.1:3103/workbench/ai/knowledge",
+          "location": "/workbench?panel=metaontoos-center-AI&area=knowledge"
+        },
+        "to": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-AI&area=knowledge"
+      }
+    ],
+    "controlPlainAi": {
+      "readyState": "complete",
+      "href": "http://127.0.0.1:3103/workbench",
+      "pathname": "/workbench",
+      "search": "",
+      "initialHref": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-AI",
+      "initialSearch": "?panel=metaontoos-center-AI",
+      "activeAiArea": [
+        "employees"
+      ],
+      "aiMarker": true,
+      "aiRect": {
+        "x": 280,
+        "y": 0,
+        "w": 1160,
+        "h": 900
+      },
+      "knowledgePresent": false,
+      "knowledgeRect": null,
+      "knowledgeIngest": false,
+      "knowledgeDocuments": false,
+      "builtinEmployeePresent": true,
+      "builtinEmployeeVisible": true,
+      "h1": "AI 中心",
+      "areaLabels": [
+        {
+          "id": "employees",
+          "label": "数字员工",
+          "current": "page"
+        },
+        {
+          "id": "knowledge",
+          "label": "知识库",
+          "current": null
+        },
+        {
+          "id": "connections",
+          "label": "A2A / MCP 连接",
+          "current": null
+        },
+        {
+          "id": "tasks",
+          "label": "任务与测评",
+          "current": null
+        }
+      ],
+      "bodySample": "AI 中心 配置数字员工，连接协作能力，管理任务与测评。 数字员工 知识库 A2A / MCP 连接 任务与测评 HuntianOS 平台内置 以本体理解业务，连接企业数据，提供有来源的分析、交互图表与决策辅助。 企业本体分析与决策助手 · 沿用发起人的个人模型配置 开始对话 正在核对当前个人实例的原生预设… 查看职责与能力定义 正在读取数字员工目录…",
+      "settleMs": 3325
+    }
+  },
+  "checks": {
+    "loginOk": true,
+    "urlPanelRemoved": true,
+    "urlAreaRemoved": true,
+    "initialSearchHadPanel": true,
+    "initialSearchHadArea": true,
+    "centerRendered": true,
+    "knowledgeSubAreaActive": true,
+    "knowledgeWorkspaceInDom": true,
+    "knowledgeWorkspaceVisible": true,
+    "notOnEmployees": true,
+    "controlPlainAiDefaultsToEmployees": true,
+    "noConsoleErrors": true
+  },
+  "console": {
+    "errors": [],
+    "exceptions": []
+  },
+  "network": {
+    "failures": [],
+    "httpErrors": [
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+      }
+    ]
+  },
+  "screenshot": "screens-ui6/R6-07-ai-knowledge-deeplink-fixed.png",
+  "verdict": "pass"
+}

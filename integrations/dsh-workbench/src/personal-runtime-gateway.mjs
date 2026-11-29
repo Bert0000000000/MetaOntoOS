@@ -17,7 +17,7 @@ import {permitNativeRpc,filterNativeSettings,nativeStreams,accountBootstrapScrip
 import {boundFeatureForBundle,boundFeatureForPlugin,overlayBundleEnvelope,overlayPluginEnvelope,boundChangeEnvelope} from './dsh-native-sync.mjs';
 import recognitionPolicy from '../../../frontend/packages/workbench/src/contracts/recognition-policy.json' with {type:'json'};
 import {applySecurityHeaders,securityResponseHeaders} from './security-headers.mjs';
-import {panelForWorkbenchPath} from './workbench-deep-link.mjs';
+import {panelForWorkbenchPath,aiAreaForWorkbenchPath} from './workbench-deep-link.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const {WebSocket,WebSocketServer}=createRequire(resolve(root,'.local/package.json'))('ws');
 const fail=(status,code='PERSONAL_RUNTIME_UNAVAILABLE')=>Object.assign(new Error('Personal runtime request rejected.'),{status,code});
@@ -255,7 +255,8 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
     try{await binding(req,false);}catch(error){if(error.status===401)return redirect(res,sessionExpiredLocation);throw error;}
     const target=new URL('/workbench',origin);const panel=panelForWorkbenchPath(path);
     if(panel)target.searchParams.set('panel',panel);
-    for(const [key,value] of url.searchParams)if(key!=='panel')target.searchParams.append(key,value);
+    const area=aiAreaForWorkbenchPath(path);if(area)target.searchParams.set('area',area);
+    for(const [key,value] of url.searchParams)if(key!=='panel'&&key!=='area')target.searchParams.append(key,value);
     return redirect(res,target.pathname+target.search);
    }
    let current;

@@ -11,8 +11,8 @@ import {BuiltinEmployee} from './employees/BuiltinEmployee.tsx';
 import {RunWorkspace} from './runs/RunWorkspace.tsx';
 import {employeeEditStore,employeeEdit,employeeDirty,newEmployeeEdit,type EmployeeSession} from './employees/employee-edit-session.ts';
 export const AI_AREAS=[{id:'employees',label:'数字员工'},{id:'knowledge',label:'知识库'},{id:'connections',label:'A2A / MCP 连接'},{id:'tasks',label:'任务与测评'}] as const;
-export function AiHubPage({service,runtime,knowledge}:{service:AiService;runtime:EmployeeRuntimeDirectory;knowledge:KnowledgeService}){
- const [area,setArea]=useState<string>('employees');
+export function AiHubPage({service,runtime,knowledge,initialArea}:{service:AiService;runtime:EmployeeRuntimeDirectory;knowledge:KnowledgeService;initialArea?:string}){
+ const [area,setArea]=useState<string>(()=>AI_AREAS.some((item)=>item.id===initialArea)?initialArea!:'employees');
  return <div className="moo-ai-root" data-testid="ai-frontend" data-metaontoos-main="AI"><main className="moo-ai-page moo-employee-page" data-metaontoos-scroll><header className="moo-ai-heading"><div><h1>AI 中心</h1><p>配置数字员工，连接协作能力，管理任务与测评。</p></div></header><nav className="moo-employee-areas" aria-label="AI 中心区域">{AI_AREAS.map(a=><button key={a.id} type="button" data-ai-area={a.id} aria-current={area===a.id?'page':undefined} onClick={()=>setArea(a.id)}>{a.label}</button>)}</nav><section hidden={area!=='employees'}><BuiltinEmployee runtime={runtime}/><EmployeeWorkspace service={service} runtime={runtime}/></section>{area==='knowledge'&&<KnowledgeWorkspace service={knowledge}/>}{area==='tasks'&&<RunWorkspace service={service}/>}{area==='connections'&&<section className="moo-ai-detail"><h2>A2A / MCP 连接</h2><p>暂未开放</p></section>}</main></div>;
 }
 function EmployeeWorkspace({service,runtime}:{service:AiService;runtime:EmployeeRuntimeDirectory}){
