@@ -22,6 +22,7 @@ import {registerMetaOntoOSChartViews} from './metaontoos-charts';
 import {startMetaOntoOSConversation} from './start-metaontoos-agent.mjs';
 import chartStyles from './metaontoos-charts.css';
 import { apply as applyWorkbench, inject as workbenchInject } from './client.mjs';
+import { panelFromWorkbenchSearch } from './workbench-deep-link.mjs';
 import { AuthGate } from './framework/AuthGate';
 import type { PlatformConfig, PlatformIdentity } from './framework/auth';
 import { HomePage } from './framework/HomePage';
@@ -307,6 +308,24 @@ export function apply(ctx: Context) {
   function PlatformShared(){const user=useIdentity();if(!user)return <div aria-busy="true"/>;return <WorkbenchUIProvider value={{Button,Input,Modal,Icon:PlatformIcon}}><SharedPage key={platformIdentityKey(user)} service={sharedService} authMode={accountMode?'account':undefined}/></WorkbenchUIProvider>;}
   function PlatformWebsite(){const user=useIdentity();return user?<WebsitePanel onOpenWorkbench={()=>ctx.layout.selectPanel(HOME)}/>:null;}
   applyWorkbench(ctx, { mainPages: { ONTO: PlatformOntology,SHARED:PlatformShared,AI:PlatformAi,DATA:PlatformData,APP:PlatformApplication }, prototypeMode: false });
+  ctx.effect(() => {
+    if (typeof window === 'undefined') return () => {};
+    let timer = 0;
+    const openPanelFromLink = () => {
+      const panel = panelFromWorkbenchSearch(window.location.search);
+      if (!panel) return;
+      const url = new URL(window.location.href);
+      url.searchParams.delete('panel');
+      window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+      ctx.layout.selectPanel(panel as MainPanelId);
+    };
+    timer = window.setTimeout(openPanelFromLink, 0);
+    window.addEventListener('popstate', openPanelFromLink);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('popstate', openPanelFromLink);
+    };
+  });
   function Account({ wide }: { wide: boolean }) {
     const user = useIdentity();
     if (!user) return null;

@@ -446,11 +446,29 @@ test('a deep workbench link redirects to the workbench entry instead of the chat
   f.onNative((req,res)=>{res.writeHead(200,{'Content-Type':'application/json'});res.end('{}');});
   const page=await f.raw('/workbench/data/assets?tab=relations',{Accept:'text/html'});
   assert.equal(page.status,303);
-  assert.equal(page.location,'/workbench?tab=relations');
+  assert.equal(page.location,'/workbench?panel=metaontoos-center-DATA&tab=relations');
   assert.equal(f.hits.native.length,0);
   const asset=await f.raw('/workbench/assets/index-abc123.js',{Accept:'text/html'});
   assert.equal(asset.status,200);
   assert.equal(f.hits.native.at(-1).url,'/workbench/assets/index-abc123.js');
+});
+
+test('each workbench center deep link keeps its target panel and unrelated query',async t=>{
+  const f=await boundaryFixture(t);
+  for(const [path,panel] of [
+    ['/workbench/ontology/model','metaontoos-center-ONTO'],
+    ['/workbench/ai/knowledge?scope=all','metaontoos-center-AI'],
+    ['/workbench/application/proposals','metaontoos-center-APP'],
+    ['/workbench/shared/policies','metaontoos-center-SHARED'],
+  ]){
+    const page=await f.raw(path,{Accept:'text/html'});
+    assert.equal(page.status,303,path);
+    const location=new URL(page.location,'http://runtime.local');
+    assert.equal(location.pathname,'/workbench',path);
+    assert.equal(location.searchParams.get('panel'),panel,path);
+    if(path.includes('?scope=all'))assert.equal(location.searchParams.get('scope'),'all',path);
+  }
+  assert.equal(f.hits.native.length,0);
 });
 
 test('an expired deep link sends the browser to login with a session-expired reason',async t=>{

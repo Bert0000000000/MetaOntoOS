@@ -24,3 +24,9 @@
 - 生产 #83（无 active 本体）与 #91（管理员登录 401）仍未解决，未部署、未写生产。
 - #85 >1000 行过滤仍无真实数据验证；#94 生产写路径未验收。
 - 本地 3103/3104 已重启到本轮代码；生产版本未更新。
+
+## Round6（2026-11-30）深链中心恢复
+
+- #104：`/workbench/ontology|data|ai|application|shared/...` 不再只重定向到 `/workbench` 首页。`workbench-deep-link.mjs` 把首段路径映射为中心 panel id，网关在 303 的 `Location` 中保留 `panel=` 及其他查询参数；客户端在启动/`popstate` 时读取并清除 `panel`，调用 `ctx.layout.selectPanel` 打开对应中心。
+- 验证：gateway/deep-link 目标测试 41/41；`npm run build:platform` 成功；重启后 curl `/workbench/ontology/model` → `303 Location: /workbench?panel=metaontoos-center-ONTO`，`/workbench/data/catalog` → `...-DATA`。未做浏览器级目标 tab 验证；本修复只保证中心级落点，不恢复深层 tab。
+- 质量门禁 28 项：27 PASS/1 WARN（实现改动已同步本文档）。
