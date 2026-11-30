@@ -1,0 +1,3093 @@
+{
+  "generatedAt": "2026-11-30T06:03:56.724Z",
+  "states": [
+    {
+      "name": "home",
+      "route": "/workbench",
+      "url": "/workbench",
+      "title": "HuntianOS",
+      "main": "HOME",
+      "bodyLen": 187,
+      "body": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 工作台操作员 官方网站 退出登录 设置 工作台 / 首页 工 工作台操作员 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High",
+      "navButtons": [],
+      "testids": [
+        "platform-home-orbit"
+      ],
+      "dataAttrs": [],
+      "classes": [],
+      "tables": [],
+      "inputs": [],
+      "scrolling": []
+    },
+    {
+      "name": "ontology",
+      "route": "/workbench/ontology/model",
+      "url": "/workbench",
+      "title": "HuntianOS",
+      "main": null,
+      "bodyLen": 1970,
+      "body": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 工作台操作员 官方网站 退出登录 设置 NEO4J · 本体定义 本体列表 本体对象就是本体：列表里每一行是一份独立的语义定义，列出它的名称、标识、属性与关系。列表来自当前生效版本；点开即可编辑，需要修改已发布内容时先复制出新版本。 上传文档识别 新建本体 生效版本 snapshot-5 · 修订 6 · 共 34 个本体对象 筛选本体 刷新 采购订单明细 object-poc-purchase-order-line 9 个属性 · 3 条关系 采购订单主体 object-poc-purchase-order 5 个属性 · 4 条关系 仓库 object-poc-warehouse 5 个属性 · 2 条关系 产成品 object-poc-finished-product 7 个属性 · 2 条关系 到货单明细 object-poc-arrival-order-line 11 个属性 · 2 条关系 到货单主体 object-poc-arrival-order 7 个属性 · 3 条关系 发运详情 object-poc-shipment-detail 7 个属性 · 3 条关系 工艺路线明细 object-poc-routing-step 9 个属性 · 3 条关系 工艺路线主体 object-poc-routing 2 个属性 · 2 条关系 供应商 object-poc-supplier 5 个属性 · 4 条关系 货位 object-poc-storage-bin 5 个属性 · 1 条关系 计划变更单 object-poc-plan-change 11 个属性 · 2 条关系 库存情况 object-poc-inventory 12 个属性 · 2 条关系 入库单明细 object-poc-inbound-order-line 10 个属性 · 2 条关系 入库单主体 object-poc-inbound-order 7 个属性 · 3 条关系 设备信息 object-poc-equipment 3 个属性 · 0 条关系 生产工单 object-poc-production-order 9 个属性 · 6 条关系 生产任务单 object-poc-production-task 7 个属性 · 3 条关系 生产任务明细 object-poc-task-detail 7 个属性 · 2 条关系 物料 object-poc-material 14 个属性 · 9 条关系 演示设备 5fbd5a56 object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f 1 个属性 · 0 条关系 演示设备 6e899ccb object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0 1 个属性 · 0 条关系 演示设备 9c30255e object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef 1 个属性 · 0 条关系 演示设备 ed14793c object-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88 1 个属性 · 0 条关系 业务伙伴 partner 3 个属性 · 2 条关系 业务事项 work-item 3 个属性 · 2 条关系 业务资源 resource 3 个属性 · 1 条关系 BOM object-poc-bom 9 个属性 · 2 条关系 Excel演示车间1015 object-excel-demo-workshop-1015 2 个属性 · 1 条关系 Excel演示设备1015 object-excel-demo-device-1015 6 个属性 · 1 条关系 MPS计划明细行 object-poc-mps-plan-line 9 个属性 · 5 条关系 MPS主体 object-poc-mps-header 9 个属性 · 1 条关系 MRP运行结果 object-poc-mrp-run-result 11 个属性 · 3 条关系 ZZ-VERIFY-验证对象 object-2e18def6-79d7-4457-891b-c91e379fd1f8 1 个属性 · 1 条关系 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High",
+      "navButtons": [
+        {
+          "tag": "BUTTON",
+          "cls": "hHd-Xa_brand hHd-Xa_wide",
+          "text": "HuntianOS",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "hHd-Xa_newSession",
+          "text": "新会话 Ctrl + Alt + N",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "hHd-Xa_panelRow",
+          "text": "平台首页",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "hHd-Xa_panelRow",
+          "text": "本体中心",
+          "current": "page",
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "hHd-Xa_panelRow",
+          "text": "数据中心",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "hHd-Xa_panelRow",
+          "text": "AI 中心",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "hHd-Xa_panelRow",
+          "text": "应用中心",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "hHd-Xa_panelRow",
+          "text": "共享配置",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "hHd-Xa_panelRow",
+          "text": "插件",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "hHd-Xa_panelRow",
+          "text": "自动化任务",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "hHd-Xa_panelRow",
+          "text": "更多",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-sidebar-footer-action",
+          "text": "工作台操作员",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "A",
+          "cls": "moo-sidebar-footer-action",
+          "text": "官方网站",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "A",
+          "cls": "moo-sidebar-footer-action",
+          "text": "退出登录",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {
+            "data-testid": "metaontoos-signout"
+          }
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "VOzbGW_trigger",
+          "text": "设置",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "model-primary model-landing-cta",
+          "text": "上传文档识别",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "model-outline model-landing-cta",
+          "text": "新建本体",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "model-outline",
+          "text": "刷新",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "model-object-row",
+          "text": "采购订单明细 object-poc-purchase-order-line 9 ",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "model-object-row",
+          "text": "采购订单主体 object-poc-purchase-order 5 个属性 ·",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "model-object-row",
+          "text": "仓库 object-poc-warehouse 5 个属性 · 2 条关系",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "model-object-row",
+          "text": "产成品 object-poc-finished-product 7 个属性 · ",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "model-object-row",
+          "text": "到货单明细 object-poc-arrival-order-line 11 个",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "model-object-row",
+          "text": "到货单主体 object-poc-arrival-order 7 个属性 · 3",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "model-object-row",
+          "text": "发运详情 object-poc-shipment-detail 7 个属性 · ",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "model-object-row",
+          "text": "工艺路线明细 object-poc-routing-step 9 个属性 · 3",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "model-object-row",
+          "text": "工艺路线主体 object-poc-routing 2 个属性 · 2 条关系",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "model-object-row",
+          "text": "供应商 object-poc-supplier 5 个属性 · 4 条关系",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "model-object-row",
+          "text": "货位 object-poc-storage-bin 5 个属性 · 1 条关系",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "model-object-row",
+          "text": "计划变更单 object-poc-plan-change 11 个属性 · 2 ",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "model-object-row",
+          "text": "库存情况 object-poc-inventory 12 个属性 · 2 条关系",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "model-object-row",
+          "text": "入库单明细 object-poc-inbound-order-line 10 个",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "model-object-row",
+          "text": "入库单主体 object-poc-inbound-order 7 个属性 · 3",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "model-object-row",
+          "text": "设备信息 object-poc-equipment 3 个属性 · 0 条关系",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "model-object-row",
+          "text": "生产工单 object-poc-production-order 9 个属性 ·",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "model-object-row",
+          "text": "生产任务单 object-poc-production-task 7 个属性 ·",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "model-object-row",
+          "text": "生产任务明细 object-poc-task-detail 7 个属性 · 2 ",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "model-object-row",
+          "text": "物料 object-poc-material 14 个属性 · 9 条关系",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "model-object-row",
+          "text": "演示设备 5fbd5a56 object-create-28cde791-0cf",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "model-object-row",
+          "text": "演示设备 6e899ccb object-create-ab7ec79e-761",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "model-object-row",
+          "text": "演示设备 9c30255e object-create-72ad68fb-4ff",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "model-object-row",
+          "text": "演示设备 ed14793c object-create-57c38dd7-cea",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "model-object-row",
+          "text": "业务伙伴 partner 3 个属性 · 2 条关系",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "model-object-row",
+          "text": "业务事项 work-item 3 个属性 · 2 条关系",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "model-object-row",
+          "text": "业务资源 resource 3 个属性 · 1 条关系",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "model-object-row",
+          "text": "BOM object-poc-bom 9 个属性 · 2 条关系",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "model-object-row",
+          "text": "Excel演示车间1015 object-excel-demo-workshop",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "model-object-row",
+          "text": "Excel演示设备1015 object-excel-demo-device-1",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "model-object-row",
+          "text": "MPS计划明细行 object-poc-mps-plan-line 9 个属性 ",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "model-object-row",
+          "text": "MPS主体 object-poc-mps-header 9 个属性 · 1 条关",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "model-object-row",
+          "text": "MRP运行结果 object-poc-mrp-run-result 11 个属性",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "model-object-row",
+          "text": "ZZ-VERIFY-验证对象 object-2e18def6-79d7-4457",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "iWlSmW_trigger",
+          "text": "工作区内修改",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_7KE1Ra_trigger",
+          "text": "DeepSeek-V4.1-Flash High",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        }
+      ],
+      "testids": [
+        "metaontoos-home",
+        "metaontoos-center-ONTO",
+        "metaontoos-center-DATA",
+        "metaontoos-center-AI",
+        "metaontoos-center-APP",
+        "metaontoos-center-SHARED",
+        "metaontoos-signout",
+        "metaontoos-chat-dock"
+      ],
+      "dataAttrs": [
+        "data-dsh-icon-sprite",
+        "data-slot",
+        "data-rightbar-collapsed",
+        "data-window-drag",
+        "data-metaontoos-brand-mark",
+        "data-sidebar-toggle",
+        "data-icon",
+        "data-sidebar-scrollport",
+        "data-metaontoos-icon",
+        "data-sidebar-workspace-header",
+        "data-sidebar-list-area",
+        "data-row-key",
+        "data-context-menu-trigger",
+        "data-wide",
+        "data-global-panel",
+        "data-metaontoos-composer-scroll",
+        "data-rightbar-col",
+        "data-metaontoos-chat-track",
+        "data-shell-bottom",
+        "data-shell-overlay",
+        "data-metaontoos-conversation-dock-css",
+        "data-presentation",
+        "data-conversation-content",
+        "data-conversation-session",
+        "data-conversation-region",
+        "data-content-phase",
+        "data-conversation-scroll",
+        "data-composer-seat",
+        "data-chain-overlay-fallback",
+        "data-composer-card",
+        "data-composer-overlay",
+        "data-input-scroll",
+        "data-composer-input",
+        "data-phase",
+        "data-placeholder",
+        "data-lexical-editor",
+        "data-composer-placeholder",
+        "data-provider-id",
+        "data-model-id",
+        "data-composer-dock",
+        "data-side"
+      ],
+      "classes": [
+        "moo-brand-mark",
+        "moo-sidebar-footer",
+        "moo-sidebar-footer-action",
+        "moo-auth-layer"
+      ],
+      "tables": [],
+      "inputs": [
+        {
+          "type": "text",
+          "placeholder": "搜索会话名称",
+          "value": "",
+          "name": ""
+        },
+        {
+          "type": "search",
+          "placeholder": "输入名称或标识",
+          "value": "",
+          "name": "object-filter"
+        }
+      ],
+      "scrolling": [
+        {
+          "cls": "ontology-model-landing",
+          "sh": 1613,
+          "ch": 722,
+          "scroll": false
+        }
+      ]
+    },
+    {
+      "name": "data",
+      "route": "/workbench/data/catalog",
+      "url": "/workbench",
+      "title": "HuntianOS",
+      "main": "DATA",
+      "bodyLen": 3880,
+      "body": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 工作台操作员 官方网站 退出登录 设置 数据目录 数据接入 业务对象 待处理 数据运算 运行记录 数据服务 添加数据 数据中心 / 数据目录 数据目录 找到业务需要的数据，了解内容、使用情况和接下来要做的事。 上传与登记 刷新目录 148 份可访问的数据 124 个来源数据集 14,824 条已保存记录 查看待处理 全部数据 最近使用 我负责的 已收藏 搜索 类型 全部类型 表格数据 文档资料 状态 全部状态 启用 停用 分组 全部分组 版本 仅当前版本 含历史版本 「业务关联」列统计这份数据已登记到业务对象的映射结果与检查问题；映射次数与消费者数量见数据详情「业务关联」页。 数据目录 数据名称与用途 当前情况 业务关联 最后更新 来源 下一步 ☆ 演示设备台账 尚未填写用途说明 表格 · 演示设备台账 · 已保存 3 行 数据 · 可查看 2 项问题 object-excel-demo-workshop-1015 2026/10/16 13:15:11 设备台账-真实Excel演示.xlsx 维护人 local-operator 查看内容 关联业务对象 ☆ BOM 尚未填写用途说明 表格 · BOM · 已保存 170 行 数据 · 可查看 未登记 2026/10/16 13:15:13 副本应用本体-生产齐套-poc适用(公开)(1).xlsx 维护人 local-operator 查看内容 关联业务对象 ☆ MPS主体 尚未填写用途说明 表格 · MPS主体 · 已保存 0 行 数据 · 可查看 未登记 2026/10/16 13:15:13 副本应用本体-生产齐套-poc适用(公开)(1).xlsx 维护人 local-operator 查看内容 关联业务对象 ☆ MPS计划明细行 尚未填写用途说明 表格 · MPS计划明细行 · 已保存 15 行 数据 · 可查看 未登记 2026/10/16 13:15:13 副本应用本体-生产齐套-poc适用(公开)(1).xlsx 维护人 local-operator 查看内容 关联业务对象 ☆ MRP运行结果 尚未填写用途说明 表格 · MRP运行结果 · 已保存 9,980 行 数据 · 可查看 未登记 2026/10/16 13:15:13 副本应用本体-生产齐套-poc适用(公开)(1).xlsx 维护人 local-operator 查看内容 关联业务对象 ☆ POC范围说明 尚未填写用途说明 表格 · POC范围说明 · 已保存 3 行 数据 · 可查看 未登记 2026/10/16 13:15:13 副本应用本体-生产齐套-poc适用(公开)(1).xlsx 维护人 local-operator 查看内容 关联业务对象 ☆ 产成品 尚未填写用途说明 表格 · 产成品 · 已保存 3 行 数据 · 可查看 未登记 2026/10/16 13:15:13 副本应用本体-生产齐套-poc适用(公开)(1).xlsx 维护人 local-operator 查看内容 关联业务对象 ☆ 仓库 尚未填写用途说明 表格 · 仓库 · 已保存 81 行 数据 · 可查看 未登记 2026/10/16 13:15:13 副本应用本体-生产齐套-poc适用(公开)(1).xlsx 维护人 local-operator 查看内容 关联业务对象 ☆ 供应商 尚未填写用途说明 表格 · 供应商 · 已保存 29 行 数据 · 可查看 未登记 2026/10/16 13:15:13 副本应用本体-生产齐套-poc适用(公开)(1).xlsx 维护人 local-operator 查看内容 关联业务对象 ☆ 入库单主体 尚未填写用途说明 表格 · 入库单主体 · 已保存 284 行 数据 · 可查看 未登记 2026/10/16 13:15:13 副本应用本体-生产齐套-poc适用(公开)(1).xlsx 维护人 local-operator 查看内容 关联业务对象 ☆ 入库单明细 尚未填写用途说明 表格 · 入库单明细 · 已保存 337 行 数据 · 可查看 未登记 2026/10/16 13:15:13 副本应用本体-生产齐套-poc适用(公开)(1).xlsx 维护人 local-operator 查看内容 关联业务对象 ☆ 到货单主体 尚未填写用途说明 表格 · 到货单主体 · 已保存 210 行 数据 · 可查看 未登记 2026/10/16 13:15:13 副本应用本体-生产齐套-poc适用(公开)(1).xlsx 维护人 local-operator 查看内容 关联业务对象 ☆ 到货单明细 尚未填写用途说明 表格 · 到货单明细 · 已保存 341 行 数据 · 可查看 未登记 2026/10/16 13:15:13 副本应用本体-生产齐套-poc适用(公开)(1).xlsx 维护人 local-operator 查看内容 关联业务对象 ☆ 发运详情 尚未填写用途说明 表格 · 发运详情 · 已保存 0 行 数据 · 可查看 未登记 2026/10/16 13:15:13 副本应用本体-生产齐套-poc适用(公开)(1).xlsx 维护人 local-operator 查看内容 关联业务对象 ☆ 工艺路线主体 尚未填写用途说明 表格 · 工艺路线主体 · 已保存 206 行 数据 · 可查看 未登记 2026/10/16 13:15:13 副本应用本体-生产齐套-poc适用(公开)(1).xlsx 维护人 local-operator 查看内容 关联业务对象 ☆ 工艺路线明细 尚未填写用途说明 表格 · 工艺路线明细 · 已保存 659 行 数据 · 可查看 未登记 2026/10/16 13:15:13 副本应用本体-生产齐套-poc适用(公开)(1).xlsx 维护人 local-operator 查看内容 关联业务对象 ☆ 库存情况 尚未填写用途说明 表格 · 库存情",
+      "navButtons": [
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "数据目录",
+          "current": "page",
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "数据接入",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "业务对象",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "待处理",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "数据运算",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "运行记录",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "数据服务",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_primary _1Nd1VW_sm moo-data-new-dataset",
+          "text": "添加数据",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_md",
+          "text": "上传与登记",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_md",
+          "text": "刷新目录",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-overview-link",
+          "text": "查看待处理",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_primary _1Nd1VW_sm",
+          "text": "全部数据",
+          "current": null,
+          "pressed": "true",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "最近使用",
+          "current": null,
+          "pressed": "false",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "我负责的",
+          "current": null,
+          "pressed": "false",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "已收藏",
+          "current": null,
+          "pressed": "false",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_outline _1Nd1VW_sm",
+          "text": "搜索",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-star",
+          "text": "☆",
+          "current": null,
+          "pressed": "false",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-name",
+          "text": "演示设备台账 尚未填写用途说明 表格 · 演示设备台账 · 已保存 3 行",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "查看内容",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "关联业务对象",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-star",
+          "text": "☆",
+          "current": null,
+          "pressed": "false",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-name",
+          "text": "BOM 尚未填写用途说明 表格 · BOM · 已保存 170 行",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "查看内容",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "关联业务对象",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-star",
+          "text": "☆",
+          "current": null,
+          "pressed": "false",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-name",
+          "text": "MPS主体 尚未填写用途说明 表格 · MPS主体 · 已保存 0 行",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "查看内容",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "关联业务对象",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-star",
+          "text": "☆",
+          "current": null,
+          "pressed": "false",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-name",
+          "text": "MPS计划明细行 尚未填写用途说明 表格 · MPS计划明细行 · 已保存 15",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "查看内容",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "关联业务对象",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-star",
+          "text": "☆",
+          "current": null,
+          "pressed": "false",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-name",
+          "text": "MRP运行结果 尚未填写用途说明 表格 · MRP运行结果 · 已保存 9,98",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "查看内容",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "关联业务对象",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-star",
+          "text": "☆",
+          "current": null,
+          "pressed": "false",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-name",
+          "text": "POC范围说明 尚未填写用途说明 表格 · POC范围说明 · 已保存 3 行",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "查看内容",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "关联业务对象",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-star",
+          "text": "☆",
+          "current": null,
+          "pressed": "false",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-name",
+          "text": "产成品 尚未填写用途说明 表格 · 产成品 · 已保存 3 行",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "查看内容",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "关联业务对象",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-star",
+          "text": "☆",
+          "current": null,
+          "pressed": "false",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-name",
+          "text": "仓库 尚未填写用途说明 表格 · 仓库 · 已保存 81 行",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "查看内容",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "关联业务对象",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-star",
+          "text": "☆",
+          "current": null,
+          "pressed": "false",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-name",
+          "text": "供应商 尚未填写用途说明 表格 · 供应商 · 已保存 29 行",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "查看内容",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "关联业务对象",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-star",
+          "text": "☆",
+          "current": null,
+          "pressed": "false",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-name",
+          "text": "入库单主体 尚未填写用途说明 表格 · 入库单主体 · 已保存 284 行",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "查看内容",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "关联业务对象",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-star",
+          "text": "☆",
+          "current": null,
+          "pressed": "false",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-name",
+          "text": "入库单明细 尚未填写用途说明 表格 · 入库单明细 · 已保存 337 行",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "查看内容",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "关联业务对象",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-star",
+          "text": "☆",
+          "current": null,
+          "pressed": "false",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-name",
+          "text": "到货单主体 尚未填写用途说明 表格 · 到货单主体 · 已保存 210 行",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "查看内容",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "关联业务对象",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-star",
+          "text": "☆",
+          "current": null,
+          "pressed": "false",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-name",
+          "text": "到货单明细 尚未填写用途说明 表格 · 到货单明细 · 已保存 341 行",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "查看内容",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "关联业务对象",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-star",
+          "text": "☆",
+          "current": null,
+          "pressed": "false",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-name",
+          "text": "发运详情 尚未填写用途说明 表格 · 发运详情 · 已保存 0 行",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "查看内容",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "关联业务对象",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-star",
+          "text": "☆",
+          "current": null,
+          "pressed": "false",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-name",
+          "text": "工艺路线主体 尚未填写用途说明 表格 · 工艺路线主体 · 已保存 206 行",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "查看内容",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "关联业务对象",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-star",
+          "text": "☆",
+          "current": null,
+          "pressed": "false",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-name",
+          "text": "工艺路线明细 尚未填写用途说明 表格 · 工艺路线明细 · 已保存 659 行",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "查看内容",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "关联业务对象",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-star",
+          "text": "☆",
+          "current": null,
+          "pressed": "false",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-name",
+          "text": "库存情况 尚未填写用途说明 表格 · 库存情况 · 已保存 633 行",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "查看内容",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "关联业务对象",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-star",
+          "text": "☆",
+          "current": null,
+          "pressed": "false",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-name",
+          "text": "物料 尚未填写用途说明 表格 · 物料 · 已保存 135 行",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "查看内容",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "关联业务对象",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-star",
+          "text": "☆",
+          "current": null,
+          "pressed": "false",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-name",
+          "text": "生产任务单 尚未填写用途说明 表格 · 生产任务单 · 已保存 0 行",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "查看内容",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "关联业务对象",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-star",
+          "text": "☆",
+          "current": null,
+          "pressed": "false",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-name",
+          "text": "生产任务明细 尚未填写用途说明 表格 · 生产任务明细 · 已保存 0 行",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "查看内容",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "关联业务对象",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-star",
+          "text": "☆",
+          "current": null,
+          "pressed": "false",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-name",
+          "text": "生产工单 尚未填写用途说明 表格 · 生产工单 · 已保存 8 行",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "查看内容",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "关联业务对象",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-star",
+          "text": "☆",
+          "current": null,
+          "pressed": "false",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-name",
+          "text": "计划变更单 尚未填写用途说明 表格 · 计划变更单 · 已保存 0 行",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "查看内容",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "关联业务对象",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-star",
+          "text": "☆",
+          "current": null,
+          "pressed": "false",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-name",
+          "text": "设备信息 尚未填写用途说明 表格 · 设备信息 · 已保存 0 行",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "查看内容",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "关联业务对象",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-star",
+          "text": "☆",
+          "current": null,
+          "pressed": "false",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-name",
+          "text": "货位 尚未填写用途说明 表格 · 货位 · 已保存 0 行",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "查看内容",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "关联业务对象",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-star",
+          "text": "☆",
+          "current": null,
+          "pressed": "false",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-dc-name",
+          "text": "采购订单主体 尚未填写用途说明 表格 · 采购订单主体 · 已保存 70 行",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "查看内容",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "关联业务对象",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_outline _1Nd1VW_sm",
+          "text": "上一页",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": true,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_outline _1Nd1VW_sm",
+          "text": "下一页",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        }
+      ],
+      "testids": [
+        "data-frontend"
+      ],
+      "dataAttrs": [
+        "data-metaontoos-input-bounds",
+        "data-metaontoos-scroll",
+        "data-metaontoos-composer-scroll",
+        "data-slot",
+        "data-size"
+      ],
+      "classes": [
+        "moo-data-work-nav",
+        "_1Nd1VW_button",
+        "_1Nd1VW_primary",
+        "_1Nd1VW_sm",
+        "moo-data-new-dataset",
+        "moo-data-center-content",
+        "moo-data-center-notice",
+        "moo-data-root",
+        "moo-data-page",
+        "moo-dc-page-head",
+        "moo-dc-eyebrow",
+        "moo-dc-description",
+        "moo-dc-page-actions",
+        "moo-dc-overview",
+        "moo-dc-overview-link",
+        "moo-dc-panel",
+        "moo-dc-catalog",
+        "moo-dc-seg",
+        "moo-dc-view-tabs",
+        "moo-dc-tools",
+        "moo-data-search",
+        "moo-dc-filters",
+        "moo-native-select",
+        "moo-data-muted",
+        "moo-dc-catalog-legend",
+        "moo-data-table-scroll",
+        "moo-data-table",
+        "moo-dc-catalog-table",
+        "moo-sr-only",
+        "moo-dc-asset-cell",
+        "moo-dc-star",
+        "moo-dc-name",
+        "moo-dc-status",
+        "moo-dc-tag",
+        "is-good",
+        "is-warning",
+        "moo-dc-nowrap",
+        "moo-dc-owner",
+        "moo-dc-row-actions",
+        "moo-dc-pager",
+        "moo-data-page-size"
+      ],
+      "tables": [
+        {
+          "rows": 25,
+          "heads": [
+            "数据名称与用途",
+            "当前情况",
+            "业务关联",
+            "最后更新",
+            "来源",
+            "下一步"
+          ]
+        }
+      ],
+      "inputs": [
+        {
+          "type": "text",
+          "placeholder": "搜索名称、用途或来源",
+          "value": "",
+          "name": "asset-search"
+        }
+      ],
+      "scrolling": [
+        {
+          "cls": "moo-data-page",
+          "sh": 1210,
+          "ch": 673,
+          "scroll": true
+        },
+        {
+          "cls": "moo-data-table-scroll",
+          "sh": 2298,
+          "ch": 583,
+          "scroll": false
+        }
+      ]
+    },
+    {
+      "name": "application",
+      "route": "/workbench/application",
+      "url": "/workbench",
+      "title": "HuntianOS",
+      "main": "APP",
+      "bodyLen": 1097,
+      "body": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 工作台操作员 官方网站 退出登录 设置 应用中心 · 正式业务操作 提案、人工确认与执行 从完整查询定位目标，核对差异后明确确认，再执行并读取实际回执。 业务提案应用编排 正式动作与查询 正式对象版本 / 动作 / 流程 选择正式动作… 业务伙伴 v1.0 · 维护业务伙伴基本信息 · 业务伙伴信息核对流程 业务伙伴 v1.1 · 维护业务伙伴基本信息 · 业务伙伴信息核对流程 持久化提案 刷新提案列表 执行成功（持久化回执） partner v1.1 3 条 · 0 091bc4da-200a-461b-b9ac-6728d8dcd2f1 已补偿（已回退业务值，持久化回执） partner v1.1 3 条 · 0 0b7b1b4b-553f-4b2c-9931-ab64a34bd134 已补偿（已回退业务值，持久化回执） partner v1.1 1 条 · 0 3d0cba67-8fbb-4b3b-a0a1-ad01b8300b74 已确认，待显式执行 partner v1.1 3 条 · 0 561bec25-30ba-41be-a36c-9a151f627174 执行成功（持久化回执） partner v1.1 3 条 · 0 5dc89823-dbfa-4883-bea4-aadf7bb1bcf0 待人工确认 partner v1.1 3 条 · 0 6a832b99-b624-477d-8f22-f395377fa2b8 已确认，待显式执行 partner v1.1 3 条 · 0 95b85cad-0532-4671-807d-b75a95a027c4 已确认，待显式执行 partner v1.1 3 条 · 0 a446551f-3225-48c1-877c-2f786e1c29c3 已确认，待显式执行 partner v1.1 3 条 · 0 b2e1819e-1d14-4252-a565-28c943bf5732 已补偿（已回退业务值，持久化回执） partner v1.1 3 条 · 0 ebf29028-f740-481d-b272-181539224f99 提案与执行证据 重新读取提案与回执 请选择提案。新提案或切换账号后须重新读取。 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High",
+      "navButtons": [
+        {
+          "tag": "BUTTON",
+          "cls": "",
+          "text": "业务提案",
+          "current": null,
+          "pressed": "true",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "",
+          "text": "应用编排",
+          "current": null,
+          "pressed": "false",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "",
+          "text": "刷新提案列表",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-app-list-item",
+          "text": "执行成功（持久化回执） partner v1.1 3 条 · 0 091bc4d",
+          "current": null,
+          "pressed": "false",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-app-list-item",
+          "text": "已补偿（已回退业务值，持久化回执） partner v1.1 3 条 · 0 0",
+          "current": null,
+          "pressed": "false",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-app-list-item",
+          "text": "已补偿（已回退业务值，持久化回执） partner v1.1 1 条 · 0 3",
+          "current": null,
+          "pressed": "false",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-app-list-item",
+          "text": "已确认，待显式执行 partner v1.1 3 条 · 0 561bec25-",
+          "current": null,
+          "pressed": "false",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-app-list-item",
+          "text": "执行成功（持久化回执） partner v1.1 3 条 · 0 5dc8982",
+          "current": null,
+          "pressed": "false",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-app-list-item",
+          "text": "待人工确认 partner v1.1 3 条 · 0 6a832b99-b624",
+          "current": null,
+          "pressed": "false",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-app-list-item",
+          "text": "已确认，待显式执行 partner v1.1 3 条 · 0 95b85cad-",
+          "current": null,
+          "pressed": "false",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-app-list-item",
+          "text": "已确认，待显式执行 partner v1.1 3 条 · 0 a446551f-",
+          "current": null,
+          "pressed": "false",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-app-list-item",
+          "text": "已确认，待显式执行 partner v1.1 3 条 · 0 b2e1819e-",
+          "current": null,
+          "pressed": "false",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "moo-app-list-item",
+          "text": "已补偿（已回退业务值，持久化回执） partner v1.1 3 条 · 0 e",
+          "current": null,
+          "pressed": "false",
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "",
+          "text": "重新读取提案与回执",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": true,
+          "data": {}
+        }
+      ],
+      "testids": [],
+      "dataAttrs": [
+        "data-metaontoos-scroll",
+        "data-metaontoos-input-bounds",
+        "data-metaontoos-composer-scroll"
+      ],
+      "classes": [
+        "moo-application-content",
+        "moo-app-tabs",
+        "moo-app-compose",
+        "moo-app-workspace",
+        "moo-app-list-item",
+        "moo-app-detail"
+      ],
+      "tables": [],
+      "inputs": [],
+      "scrolling": [
+        {
+          "cls": "moo-application-content",
+          "sh": 2655,
+          "ch": 722,
+          "scroll": true
+        }
+      ]
+    },
+    {
+      "name": "shared",
+      "route": "/workbench/shared",
+      "url": "/workbench",
+      "title": "HuntianOS",
+      "main": "SHARED",
+      "bodyLen": 3269,
+      "body": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 工作台操作员 官方网站 退出登录 设置 共享配置 平台基础与控制 成员与身份 角色与授权 执行策略 凭据引用 公共参数 品牌与外观 dsh 功能开关 变更记录 当前具有管理权限 共享配置 / 成员与身份 成员与身份 维护人员、用户组与服务身份，核对角色和委托关系。 刷新配置 人员与执行身份 新建身份 名称 / 联系方式 类型 角色 / 委托 状态 操作 工作台操作员 local-operator 人员 平台管理员 有效 编辑停用移除 C8 验收成员 wvg0vo c8-wvg0vo@example.test 人员 C8 字段掩码验收角色 wvg0vo 已停用 编辑启用移除 C8 验收成员 wvl4j1 c8-wvl4j1@example.test 人员 C8 字段掩码验收角色 wvl4j1 已停用 编辑启用移除 C8 验收成员 wvp0m5 c8-wvp0m5@example.test 人员 C8 字段掩码验收角色 wvp0m5 已停用 编辑启用移除 C8 验收成员 wvrgtj c8-wvrgtj@example.test 人员 C8 字段掩码验收角色 wvrgtj 已停用 编辑启用移除 C8 验收成员 wvsuu0 c8-wvsuu0@example.test 人员 C8 字段掩码验收角色 wvsuu0 已停用 编辑启用移除 C8 对象拒绝成员 wvz5po c8-deny-wvz5po@example.test 人员 C8 对象拒绝验收角色 wvz5po 已停用 编辑启用移除 C8 对象拒绝成员 ww0fwg c8-deny-ww0fwg@example.test 人员 C8 对象拒绝验收角色 ww0fwg 已停用 编辑启用移除 C8 对象拒绝成员 ww1mju c8-deny-ww1mju@example.test 人员 C8 对象拒绝验收角色 ww1mju 已停用 编辑启用移除 C8 对象拒绝成员 ww3p4v c8-deny-ww3p4v@example.test 人员 C8 对象拒绝验收角色 ww3p4v 已停用 编辑启用移除 C8 对象拒绝成员 ww535n c8-deny-ww535n@example.test 人员 C8 对象拒绝验收角色 ww535n 已停用 编辑启用移除 C8 验收成员 wwhv6i c8-wwhv6i@example.test 人员 C8 字段掩码验收角色 wwhv6i 已停用 编辑启用移除 C8 验收成员 wwjbkj c8-wwjbkj@example.test 人员 C8 字段掩码验收角色 wwjbkj 已停用 编辑启用移除 C8 验收成员 wwl0z8 c8-wwl0z8@example.test 人员 C8 字段掩码验收角色 wwl0z8 已停用 编辑启用移除 C8 对象授权验收成员 x0sc5t c8-obj-x0sc5t@example.test 人员 C8 对象授权验收角色 x0sc5t 已停用 编辑启用移除 C8 对象授权验收成员 x0ytv7 c8-obj-x0ytv7@example.test 人员 C8 对象授权验收角色 x0ytv7 已停用 编辑启用移除 C8 对象授权验收成员 x118c0 c8-obj-x118c0@example.test 人员 C8 对象授权验收角色 x118c0 已停用 编辑启用移除 C8 对象授权验收成员 x1bvyp c8-obj-x1bvyp@example.test 人员 C8 对象授权验收角色 x1bvyp 已停用 编辑启用移除 用户组 新建用户组 名称 成员 组角色 操作 ZZ-BLACKBOX-用户组 工作台操作员 — 编辑移除 登录账号 刷新账号绑定 人员 登录邮箱 账号标识 C8 对象拒绝成员 wvz5po c8-deny-wvz5po@example.test 6ea28690-b121-4ed0-9998-660ad6207c3f C8 对象拒绝成员 ww0fwg c8-deny-ww0fwg@example.test 8328cc73-4803-4c6d-a995-b5cf64d3c8f1 C8 对象拒绝成员 ww1mju c8-deny-ww1mju@example.test f1e6fcb5-38c2-491e-b855-34469678883e C8 对象拒绝成员 ww3p4v c8-deny-ww3p4v@example.test b6cc1c38-a1ed-47cd-b467-1778425bcd54 C8 对象拒绝成员 ww535n c8-deny-ww535n@example.test 3623fcc1-95a6-4621-a0b3-d935b4065b80 C8 验收成员 wvg0vo c8-wvg0vo@example.test 08b3600c-b0d2-496a-aa26-7541ca6ae878 C8 验收成员 wvl4j1 c8-wvl4j1@example.test 38f679c5-6793-441a-8e52-411591cf67df C8 验收成员 wvp0m5 c8-wvp0m5@example.test 0d7fc315-3b69-4de1-a184-2f4c9a13f038 C8 验收成员 wvrgtj c8-wvrgtj@example.test fa39a176-c307-4a0c-a3c1-1acf4a506b51 C8 验收成员 wvsuu0 c8-wvsuu0@example.test 7200b9c7-083c-48b5-8588-d18ce4dfe0b7 C8 验收成员 wwjbkj c8-wwjbkj@example.test a8867873-c2c2-44c5-92a3-3bc1647740b0 C8 验收成员 wwl0z8 c8-wwl0z8@example.test ddabad48-5e65-41ab-94cc-99b127298120 C8",
+      "navButtons": [
+        {
+          "tag": "BUTTON",
+          "cls": "",
+          "text": "成员与身份",
+          "current": "page",
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "",
+          "text": "角色与授权",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "",
+          "text": "执行策略",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "",
+          "text": "凭据引用",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "",
+          "text": "公共参数",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "",
+          "text": "品牌与外观",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "",
+          "text": "dsh 功能开关",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "",
+          "text": "变更记录",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_md",
+          "text": "刷新配置",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_primary _1Nd1VW_sm",
+          "text": "新建身份",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "编辑",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "停用",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "移除",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "编辑",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "启用",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "移除",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "编辑",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "启用",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "移除",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "编辑",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "启用",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "移除",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "编辑",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "启用",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "移除",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "编辑",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "启用",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "移除",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "编辑",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "启用",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "移除",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "编辑",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "启用",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "移除",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "编辑",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "启用",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "移除",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "编辑",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "启用",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "移除",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "编辑",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "启用",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "移除",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "编辑",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "启用",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "移除",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "编辑",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "启用",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "移除",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "编辑",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "启用",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "移除",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "编辑",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "启用",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "移除",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "编辑",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "启用",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "移除",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "编辑",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "启用",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "移除",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "编辑",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "启用",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "移除",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "新建用户组",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "编辑",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "移除",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "刷新账号绑定",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_primary _1Nd1VW_md",
+          "text": "创建登录账号",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": true,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "编辑会话策略",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_sm",
+          "text": "发布会话策略",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": true,
+          "data": {}
+        }
+      ],
+      "testids": [],
+      "dataAttrs": [
+        "data-metaontoos-scroll",
+        "data-metaontoos-input-bounds",
+        "data-metaontoos-composer-scroll",
+        "data-slot",
+        "data-size"
+      ],
+      "classes": [
+        "moo-shared-sidebar",
+        "moo-shared-main",
+        "moo-shared-heading",
+        "moo-shared-toolbar",
+        "moo-shared-stack",
+        "moo-shared-panel",
+        "moo-shared-panel-head",
+        "moo-shared-table-wrap",
+        "moo-shared-row-actions",
+        "moo-shared-content",
+        "moo-shared-note",
+        "moo-shared-form",
+        "moo-object-field",
+        "moo-native-select"
+      ],
+      "tables": [
+        {
+          "rows": 18,
+          "heads": [
+            "名称 / 联系方式",
+            "类型",
+            "角色 / 委托",
+            "状态",
+            "操作"
+          ]
+        },
+        {
+          "rows": 1,
+          "heads": [
+            "名称",
+            "成员",
+            "组角色",
+            "操作"
+          ]
+        },
+        {
+          "rows": 17,
+          "heads": [
+            "人员",
+            "登录邮箱",
+            "账号标识"
+          ]
+        }
+      ],
+      "inputs": [
+        {
+          "type": "text",
+          "placeholder": "搜索名称、标识或内容",
+          "value": "",
+          "name": ""
+        },
+        {
+          "type": "email",
+          "placeholder": "人员用于登录的工作邮箱",
+          "value": "",
+          "name": "email"
+        },
+        {
+          "type": "password",
+          "placeholder": "",
+          "value": "",
+          "name": "newAccountPassword"
+        }
+      ],
+      "scrolling": [
+        {
+          "cls": "moo-shared-main",
+          "sh": 3277,
+          "ch": 722,
+          "scroll": true
+        }
+      ]
+    },
+    {
+      "name": "ai",
+      "route": "/workbench/ai/knowledge",
+      "url": "/workbench",
+      "title": "HuntianOS",
+      "main": "AI",
+      "bodyLen": 374,
+      "body": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 工作台操作员 官方网站 退出登录 设置 AI 中心 配置数字员工，连接协作能力，管理任务与测评。 数字员工 知识库 A2A / MCP 连接 任务与测评 知识库 知识接入必须引用数据中心资产或数据集；入库时记录来源与来源摘要。文档按空行分段、每段最多 800 字切片，同一内容不会重复写入。当前是子串检索，向量检索待嵌入模型选定。 标题 数据中心来源 正在读取数据中心来源… 正文入库并切片 子串检索语义检索组合检索 已入库文档 0 上一页第 1 / 1 页下一页 正在读取知识库… 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 正在加载模型…",
+      "navButtons": [
+        {
+          "tag": "BUTTON",
+          "cls": "",
+          "text": "数字员工",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {
+            "data-ai-area": "employees"
+          }
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "",
+          "text": "知识库",
+          "current": "page",
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {
+            "data-ai-area": "knowledge"
+          }
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "",
+          "text": "A2A / MCP 连接",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {
+            "data-ai-area": "connections"
+          }
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "",
+          "text": "任务与测评",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": false,
+          "data": {
+            "data-ai-area": "tasks"
+          }
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_md",
+          "text": "入库并切片",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": true,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_md",
+          "text": "子串检索",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": true,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_md",
+          "text": "语义检索",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": true,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_md",
+          "text": "组合检索",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": true,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_outline _1Nd1VW_sm",
+          "text": "上一页",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": true,
+          "data": {}
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "_1Nd1VW_button _1Nd1VW_outline _1Nd1VW_sm",
+          "text": "下一页",
+          "current": null,
+          "pressed": null,
+          "selected": null,
+          "disabled": true,
+          "data": {}
+        }
+      ],
+      "testids": [
+        "ai-builtin-metaontoos",
+        "ai-builtin-start",
+        "ai-builtin-availability",
+        "ai-builtin-details"
+      ],
+      "dataAttrs": [
+        "data-metaontoos-scroll",
+        "data-metaontoos-composer-scroll",
+        "data-ai-area",
+        "data-detail-open",
+        "data-metaontoos-input-bounds"
+      ],
+      "classes": [
+        "moo-ai-page",
+        "moo-employee-page",
+        "moo-ai-heading",
+        "moo-employee-areas",
+        "moo-ai-detail",
+        "moo-builtin-employee",
+        "moo-ai-detail-heading",
+        "moo-builtin-title",
+        "moo-builtin-badge",
+        "moo-builtin-instructions",
+        "moo-ai-layout",
+        "moo-employee-layout",
+        "moo-ai-catalog",
+        "moo-ai-toolbar",
+        "moo-knowledge",
+        "moo-ai-muted",
+        "moo-knowledge-ingest",
+        "moo-knowledge-search",
+        "moo-knowledge-documents",
+        "moo-object-section-heading",
+        "moo-knowledge-pager"
+      ],
+      "tables": [],
+      "inputs": [
+        {
+          "type": "text",
+          "placeholder": "例如：采购管理制度",
+          "value": "",
+          "name": ""
+        },
+        {
+          "type": "text",
+          "placeholder": "检索正文或标题",
+          "value": "",
+          "name": ""
+        }
+      ],
+      "scrolling": [
+        {
+          "cls": "moo-ai-page moo-employee-page",
+          "sh": 933,
+          "ch": 722,
+          "scroll": true
+        }
+      ]
+    }
+  ],
+  "browser": "Chrome/158.0.8127.37"
+}

@@ -1,0 +1,231 @@
+{
+  "V07": {
+    "request": {
+      "method": "GET",
+      "path": "/metaontoos-platform/semantic-data-api/mapping/coverage?assetIds=9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm%2Cb4b7e5e6d0dfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+      "body": null
+    },
+    "status": 400,
+    "body": {
+      "message": "本体数据查询参数无效。"
+    }
+  },
+  "V14": {
+    "request": {
+      "method": "POST",
+      "path": "/metaontoos-platform/data-api/integration/runs/11111111-2222-4333-8444-555555555555/cancel",
+      "body": {}
+    },
+    "status": 422,
+    "body": {
+      "message": "修订号格式无效。",
+      "code": "INVALID_DATA_INTEGRATION_REQUEST"
+    }
+  },
+  "V21": {
+    "request": {
+      "method": "DELETE",
+      "path": "/metaontoos-platform/data-api/compute/definitions/11111111-2222-4333-8444-555555555555",
+      "body": null
+    },
+    "status": 403,
+    "body": {
+      "message": "仅允许当前平台的同源操作。",
+      "code": "FORBIDDEN"
+    }
+  },
+  "V24": {
+    "request": {
+      "method": "DELETE",
+      "path": "/metaontoos-platform/data-api/columnar/11111111-2222-4333-8444-555555555555",
+      "body": null
+    },
+    "status": 403,
+    "body": {
+      "message": "仅允许当前平台的同源操作。",
+      "code": "FORBIDDEN"
+    }
+  },
+  "V29": {
+    "request": {
+      "method": "PUT",
+      "path": "/metaontoos-platform/data-api/services/11111111-2222-4333-8444-555555555555",
+      "body": {}
+    },
+    "status": 422,
+    "body": {
+      "message": "数据服务修订号无效。",
+      "code": "INVALID_DATA_SERVICE"
+    }
+  },
+  "V36": {
+    "request": {
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/services/d25a8606-717d-4b94-8cbc-09cd178eaf8f/invocations?pageSize=4",
+      "body": null
+    },
+    "status": 200,
+    "body": {
+      "items": [
+        {
+          "id": "d0ffa4fd-0bff-453f-97b6-7301b3d84f50",
+          "serviceId": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+          "serviceRevision": 1,
+          "consumerId": "r9-data-1796019487233-life",
+          "requestId": "r9-data-1796019487233-q2",
+          "at": "2026-11-30T06:18:32.815Z",
+          "status": "quota_exceeded",
+          "rowCount": null,
+          "durationMs": 25,
+          "errorCode": "QUOTA_EXCEEDED",
+          "evidence": {
+            "error": {
+              "code": "QUOTA_EXCEEDED",
+              "status": 429,
+              "message": "消费方每小时调用配额已用尽。"
+            },
+            "source": {
+              "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+              "kind": "asset",
+              "digest": "",
+              "version": null
+            },
+            "columns": [
+              "column-1",
+              "column-2",
+              "column-6"
+            ],
+            "service": {
+              "id": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+              "digest": "e2e093fc69a8fc403fcec65665512919842da5e55170edcfda0c881ba1cee831",
+              "revision": 1
+            },
+            "rowCount": 0,
+            "requestId": "r9-data-1796019487233-q2",
+            "durationMs": 25,
+            "maskedColumns": []
+          }
+        },
+        {
+          "id": "6e96c1b7-91dc-4342-a759-4d79e3746964",
+          "serviceId": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+          "serviceRevision": 1,
+          "consumerId": "r9-data-1796019487233-life",
+          "requestId": "r9-data-1796019487233-q1",
+          "at": "2026-11-30T06:18:32.539Z",
+          "status": "succeeded",
+          "rowCount": 1,
+          "durationMs": 28,
+          "errorCode": null,
+          "evidence": {
+            "source": {
+              "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+              "kind": "asset",
+              "digest": "e46d526f3303dfc1ddb9ffb608b8506676d643b6da6d09cbe83e898e6f242fa1",
+              "version": null
+            },
+            "columns": [
+              "column-1",
+              "column-2",
+              "column-6"
+            ],
+            "service": {
+              "id": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+              "digest": "e2e093fc69a8fc403fcec65665512919842da5e55170edcfda0c881ba1cee831",
+              "revision": 1
+            },
+            "rowCount": 1,
+            "requestId": "r9-data-1796019487233-q1",
+            "durationMs": 28,
+            "maskedColumns": []
+          }
+        },
+        {
+          "id": "6e868a26-bbe1-4f2a-a06b-c80a856934b5",
+          "serviceId": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+          "serviceRevision": 1,
+          "consumerId": "local-operator",
+          "requestId": "r9-data-1796019487233-invoke-1",
+          "at": "2026-11-30T06:18:29.307Z",
+          "status": "succeeded",
+          "rowCount": 3,
+          "durationMs": 29,
+          "errorCode": null,
+          "evidence": {
+            "source": {
+              "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+              "kind": "asset",
+              "digest": "e46d526f3303dfc1ddb9ffb608b8506676d643b6da6d09cbe83e898e6f242fa1",
+              "version": null
+            },
+            "columns": [
+              "column-1",
+              "column-2",
+              "column-6"
+            ],
+            "service": {
+              "id": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+              "digest": "e2e093fc69a8fc403fcec65665512919842da5e55170edcfda0c881ba1cee831",
+              "revision": 1
+            },
+            "rowCount": 3,
+            "requestId": "r9-data-1796019487233-invoke-1",
+            "durationMs": 29,
+            "maskedColumns": []
+          }
+        },
+        {
+          "id": "0158e68d-3c5d-4e7a-902f-c53125fd321f",
+          "serviceId": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+          "serviceRevision": 1,
+          "consumerId": "local-operator",
+          "requestId": "r3-conc-15-1795979106271",
+          "at": "2026-11-29T19:04:46.602Z",
+          "status": "succeeded",
+          "rowCount": 1,
+          "durationMs": 837,
+          "errorCode": null,
+          "evidence": {
+            "source": {
+              "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+              "kind": "asset",
+              "digest": "e46d526f3303dfc1ddb9ffb608b8506676d643b6da6d09cbe83e898e6f242fa1",
+              "version": null
+            },
+            "columns": [
+              "column-1",
+              "column-2",
+              "column-6"
+            ],
+            "service": {
+              "id": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+              "digest": "e2e093fc69a8fc403fcec65665512919842da5e55170edcfda0c881ba1cee831",
+              "revision": 1
+            },
+            "rowCount": 1,
+            "requestId": "r3-conc-15-1795979106271",
+            "durationMs": 837,
+            "maskedColumns": []
+          }
+        }
+      ],
+      "pagination": {
+        "page": 1,
+        "pageSize": 4,
+        "total": 46,
+        "totalPages": 12
+      }
+    }
+  },
+  "V39": {
+    "request": {
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/columnar?sourceKind=compute",
+      "body": null
+    },
+    "status": 400,
+    "body": {
+      "message": "查询参数无效。"
+    }
+  }
+}

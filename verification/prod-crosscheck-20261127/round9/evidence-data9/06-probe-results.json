@@ -1,0 +1,182 @@
+{
+  "finishedAt": "2026-11-30T06:22:52.011Z",
+  "stamp": 1796019769627,
+  "summary": {
+    "total": 12,
+    "pass": 7,
+    "fail": 5
+  },
+  "results": [
+    {
+      "id": "W01",
+      "area": "governance",
+      "title": "coverage 两个真实资产",
+      "method": "GET",
+      "path": "/metaontoos-platform/semantic-data-api/mapping/coverage?assetIds=9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm,eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.Qk9N",
+      "status": 400,
+      "ms": 108,
+      "ok": false,
+      "issues": [
+        "status 400 expected 200"
+      ],
+      "code": null,
+      "message": "本体数据查询参数无效。",
+      "note": null
+    },
+    {
+      "id": "W02",
+      "area": "governance",
+      "title": "coverage 未知但格式合法资产",
+      "method": "GET",
+      "path": "/metaontoos-platform/semantic-data-api/mapping/coverage?assetIds=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.d",
+      "status": 200,
+      "ms": 267,
+      "ok": true,
+      "issues": [],
+      "code": null,
+      "message": null,
+      "note": "观察未知资产在 coverage 中的契约"
+    },
+    {
+      "id": "W03",
+      "area": "integration",
+      "title": "未知运行取消需 revision",
+      "method": "POST",
+      "path": "/metaontoos-platform/data-api/integration/runs/11111111-2222-4333-8444-555555555555/cancel",
+      "status": 404,
+      "ms": 256,
+      "ok": true,
+      "issues": [],
+      "code": "DATA_RUN_NOT_FOUND",
+      "message": "运行不存在或不在当前工作区。",
+      "note": null
+    },
+    {
+      "id": "W04",
+      "area": "services",
+      "title": "未知服务更新（带 revision）",
+      "method": "PUT",
+      "path": "/metaontoos-platform/data-api/services/11111111-2222-4333-8444-555555555555",
+      "status": 404,
+      "ms": 261,
+      "ok": true,
+      "issues": [],
+      "code": "DATA_SERVICE_NOT_FOUND",
+      "message": "数据服务不存在。",
+      "note": null
+    },
+    {
+      "id": "W05",
+      "area": "compute",
+      "title": "列式列表 sourceKind=compute-result",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/columnar?sourceKind=compute-result",
+      "status": 400,
+      "ms": 116,
+      "ok": false,
+      "issues": [
+        "status 400 expected 200"
+      ],
+      "code": null,
+      "message": "查询参数无效。",
+      "note": null
+    },
+    {
+      "id": "W06",
+      "area": "records",
+      "title": "平台记录 DELETE 未知对象",
+      "method": "DELETE",
+      "path": "/metaontoos-platform/data-api/records/unknown-type/unknown-object",
+      "status": 403,
+      "ms": 117,
+      "ok": false,
+      "issues": [
+        "status 403 expected 400/404/422"
+      ],
+      "code": "FORBIDDEN",
+      "message": "仅允许当前平台的同源操作。",
+      "note": "观察 DELETE 是否被同源守卫拦截"
+    },
+    {
+      "id": "W07",
+      "area": "compute",
+      "title": "DELETE 未知计算定义（带 Origin）",
+      "method": "DELETE",
+      "path": "/metaontoos-platform/data-api/compute/definitions/11111111-2222-4333-8444-555555555555",
+      "status": 403,
+      "ms": 102,
+      "ok": true,
+      "issues": [],
+      "code": "FORBIDDEN",
+      "message": "仅允许当前平台的同源操作。",
+      "note": null
+    },
+    {
+      "id": "W08",
+      "area": "compute",
+      "title": "DELETE 未知列式快照",
+      "method": "DELETE",
+      "path": "/metaontoos-platform/data-api/columnar/11111111-2222-4333-8444-555555555555",
+      "status": 403,
+      "ms": 107,
+      "ok": true,
+      "issues": [],
+      "code": "FORBIDDEN",
+      "message": "仅允许当前平台的同源操作。",
+      "note": null
+    },
+    {
+      "id": "B01",
+      "area": "auth-root-cause",
+      "title": "直连后端 DELETE+Origin 走通到处理层",
+      "method": "DELETE",
+      "path": "http://127.0.0.1:3104/api/data/columnar/:id",
+      "status": 401,
+      "ok": false,
+      "issues": [
+        "status 401"
+      ],
+      "code": "UNAUTHORIZED",
+      "message": "请登录后访问工作区。",
+      "note": "证明 endpoint 可用，缺 Origin 才 403"
+    },
+    {
+      "id": "B02",
+      "area": "auth-root-cause",
+      "title": "直连后端 DELETE 无 Origin 被 403",
+      "method": "DELETE",
+      "path": "http://127.0.0.1:3104/api/data/columnar/:id",
+      "status": 403,
+      "ok": true,
+      "issues": [],
+      "code": "FORBIDDEN",
+      "message": "仅允许当前平台的同源操作。"
+    },
+    {
+      "id": "B03",
+      "area": "auth-root-cause",
+      "title": "直连后端 POST 无 Origin 也被 403",
+      "method": "POST",
+      "path": "http://127.0.0.1:3104/api/data/compute/definitions/:id/runs",
+      "status": 403,
+      "ok": true,
+      "issues": [],
+      "code": "FORBIDDEN",
+      "message": "仅允许当前平台的同源操作。"
+    },
+    {
+      "id": "B04",
+      "area": "auth-root-cause",
+      "title": "直连后端 GET 无 Origin 正常",
+      "method": "GET",
+      "path": "http://127.0.0.1:3104/api/data/services",
+      "status": 401,
+      "ok": false,
+      "issues": [
+        "status 401"
+      ],
+      "code": null,
+      "message": null
+    }
+  ]
+}

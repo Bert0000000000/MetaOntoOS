@@ -1,0 +1,177 @@
+{
+  "finishedAt": "2026-11-30T06:25:02.394Z",
+  "summary": {
+    "total": 15,
+    "pass": 14,
+    "fail": 1
+  },
+  "results": [
+    {
+      "id": "Y01",
+      "title": "coverage 规范化编码（%2C）两个真实资产",
+      "method": "GET",
+      "path": "/metaontoos-platform/semantic-data-api/mapping/coverage?assetIds=9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm%2Ceab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.Qk9N",
+      "status": 200,
+      "ok": false,
+      "issues": [
+        "items 1 expected 2"
+      ],
+      "code": null,
+      "message": null
+    },
+    {
+      "id": "Y02",
+      "title": "coverage 未编码逗号（非规范形式）",
+      "method": "GET",
+      "path": "/metaontoos-platform/semantic-data-api/mapping/coverage?assetIds=9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm,eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.Qk9N",
+      "status": 400,
+      "ok": true,
+      "issues": [],
+      "code": null,
+      "message": "本体数据查询参数无效。"
+    },
+    {
+      "id": "Y03",
+      "title": "coverage 单个真实资产仍可用",
+      "method": "GET",
+      "path": "/metaontoos-platform/semantic-data-api/mapping/coverage?assetIds=9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+      "status": 200,
+      "ok": true,
+      "issues": [],
+      "code": null,
+      "message": null
+    },
+    {
+      "id": "Y04",
+      "title": "columnar 列表 compute-result 过滤",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/columnar?sourceKind=compute-result",
+      "status": 400,
+      "ok": true,
+      "issues": [],
+      "code": null,
+      "message": "查询参数无效。"
+    },
+    {
+      "id": "Y05",
+      "title": "columnar 列表 asset 过滤",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/columnar?sourceKind=asset",
+      "status": 200,
+      "ok": true,
+      "issues": [],
+      "code": null,
+      "message": null
+    },
+    {
+      "id": "Y06",
+      "title": "DELETE 计算定义（宿主路径）",
+      "method": "DELETE",
+      "path": "/metaontoos-platform/data-api/compute/definitions/11111111-2222-4333-8444-555555555555",
+      "status": 403,
+      "ok": true,
+      "issues": [],
+      "code": "FORBIDDEN",
+      "message": "仅允许当前平台的同源操作。"
+    },
+    {
+      "id": "Y07",
+      "title": "DELETE 列式快照（宿主路径）",
+      "method": "DELETE",
+      "path": "/metaontoos-platform/data-api/columnar/11111111-2222-4333-8444-555555555555",
+      "status": 403,
+      "ok": true,
+      "issues": [],
+      "code": "FORBIDDEN",
+      "message": "仅允许当前平台的同源操作。"
+    },
+    {
+      "id": "Z01",
+      "title": "直连 DELETE+Origin 到处理层（404）",
+      "method": "DELETE",
+      "path": "3104/api/data/columnar/11111111-2222-4333-8444-555555555555",
+      "status": 404,
+      "ok": true,
+      "issues": [],
+      "code": "COLUMNAR_NOT_FOUND",
+      "message": "列式快照不存在。"
+    },
+    {
+      "id": "Z02",
+      "title": "直连 DELETE 无 Origin（403 守卫）",
+      "method": "DELETE",
+      "path": "3104/api/data/columnar/11111111-2222-4333-8444-555555555555",
+      "status": 403,
+      "ok": true,
+      "issues": [],
+      "code": "FORBIDDEN",
+      "message": "仅允许当前平台的同源操作。"
+    },
+    {
+      "id": "Z03",
+      "title": "直连 POST 无 Origin（403 守卫）",
+      "method": "POST",
+      "path": "3104/api/data/compute/definitions/11111111-2222-4333-8444-555555555555/runs",
+      "status": 403,
+      "ok": true,
+      "issues": [],
+      "code": "FORBIDDEN",
+      "message": "仅允许当前平台的同源操作。"
+    },
+    {
+      "id": "Z04",
+      "title": "直连 POST+Origin 到处理层（404）",
+      "method": "POST",
+      "path": "3104/api/data/compute/definitions/11111111-2222-4333-8444-555555555555/runs",
+      "status": 404,
+      "ok": true,
+      "issues": [],
+      "code": "COMPUTE_DEFINITION_NOT_FOUND",
+      "message": "计算定义不存在。"
+    },
+    {
+      "id": "Z05",
+      "title": "直连 GET 无 Origin 正常（200）",
+      "method": "GET",
+      "path": "3104/api/data/columnar?sourceKind=compute-result",
+      "status": 200,
+      "ok": true,
+      "issues": [],
+      "code": null,
+      "message": null
+    },
+    {
+      "id": "Z06",
+      "title": "直连 DELETE 有 Origin 但无令牌（401）",
+      "method": "DELETE",
+      "path": "3104/api/data/columnar/11111111-2222-4333-8444-555555555555",
+      "status": 401,
+      "ok": true,
+      "issues": [],
+      "code": "UNAUTHORIZED",
+      "message": "请通过已授权宿主访问本地工作区。"
+    },
+    {
+      "id": "Y08",
+      "title": "网关 DELETE 实际响应体",
+      "method": "DELETE",
+      "path": "/metaontoos-platform/data-api/compute/definitions/:id",
+      "status": 403,
+      "ok": true,
+      "issues": [],
+      "code": "FORBIDDEN",
+      "message": "仅允许当前平台的同源操作。"
+    },
+    {
+      "id": "Y09",
+      "title": "同族 POST 经网关可到处理层（404 定义不存在）",
+      "method": "POST",
+      "path": "/metaontoos-platform/data-api/compute/definitions/:id/runs",
+      "status": 404,
+      "ok": true,
+      "issues": [],
+      "code": "COMPUTE_DEFINITION_NOT_FOUND",
+      "message": "计算定义不存在。"
+    }
+  ]
+}

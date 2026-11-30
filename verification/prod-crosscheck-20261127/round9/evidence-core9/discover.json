@@ -1,0 +1,747 @@
+{
+  "login": {
+    "status": 200,
+    "setCookieCount": 1,
+    "hasSession": true
+  },
+  "results": [
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/dsh-runtime",
+      "status": 200,
+      "durationMs": 317,
+      "summary": {
+        "status": "applied",
+        "publishedVersion": 44,
+        "appliedVersion": 44,
+        "checkedAt": "2026-11-30T06:06:30.345Z",
+        "appliedAt": "2026-11-30T03:59:19.971Z",
+        "scope": "new-sessions",
+        "message": "已读回会话预设。请新建或重新打开会话使用；运行中的会话保留原配置。",
+        "flags": {
+          "plan": true,
+          "goal": true,
+          "subagents": false,
+          "agentTeams": true,
+          "mcp": false,
+          "webSearch": true,
+          "webFetch": true,
+          "fileEditing": true,
+          "shell": true,
+          "backgroundJobs": true,
+          "sessionLog": true
+        },
+        "features": {
+          "arrayLength": 11,
+          "first": {
+            "id": "plan",
+            "availableIn": "[4]",
+            "detail": "新会话的规划模式。"
+          }
+        },
+        "metaontoosPreset": {
+          "id": "metaontoos",
+          "managed": true,
+          "ready": true
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/dsh-version",
+      "status": 200,
+      "durationMs": 107,
+      "summary": {
+        "current": "0.2.3-alpha.2",
+        "packageName": "@deepseek-ai/dsh",
+        "registry": "npm",
+        "status": "current",
+        "checkedAt": "2026-10-17T13:52:16.444Z",
+        "official": {
+          "arrayLength": 3,
+          "first": {
+            "tag": "latest",
+            "version": "0.2.0-rc.2"
+          }
+        },
+        "recommended": {
+          "tag": "alpha",
+          "version": "0.2.1-alpha.5"
+        },
+        "updateAvailable": false,
+        "message": "当前 0.2.3-alpha.2 已是同渠道最新版本。",
+        "error": null,
+        "autoCheck": {
+          "enabled": false,
+          "intervalMinutes": 360,
+          "nextCheckAt": null
+        },
+        "updatedAt": "2026-10-17T13:52:16.444Z",
+        "persistence": "saved"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/config",
+      "status": 200,
+      "durationMs": 1,
+      "summary": {
+        "authMode": "account",
+        "allowPreview": false,
+        "supabaseUrl": null,
+        "supabasePublishableKey": null,
+        "personalRuntime": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-api/modeling/registration-context",
+      "status": 200,
+      "durationMs": 471,
+      "summary": {
+        "revision": 28,
+        "workspaceRevision": 28,
+        "modelRevision": 28,
+        "modelId": "local-ontology",
+        "version": "auto-23",
+        "digest": "880826ab7d4d…",
+        "modelVersion": "auto-23",
+        "modelDigest": "880826ab7d4d15815535fd694a44b6eb3fcb8aa63e14197389a3720e00f57f9f",
+        "source": "internal-draft",
+        "model": {
+          "logs": {
+            "arrayLength": 0,
+            "first": null
+          },
+          "meta": {
+            "key": "enterprise_business",
+            "name": "企业业务本体",
+            "description": "以业务对象为主线的一体工作台；完整 CRUD 与版本为模拟原型方案。"
+          },
+          "review": null,
+          "sources": {
+            "arrayLength": 7,
+            "first": {
+              "id": "source-a",
+              "mode": "sync",
+              "name": "示例 A 系统",
+              "status": "available",
+              "entities": "[3]"
+            }
+          },
+          "working": {
+            "flows": "[1]",
+            "rules": "[3]",
+            "actions": "[1]",
+            "objects": "[41]",
+            "bindings": "[40]",
+            "relations": "[38]",
+            "valueRules": "[9]",
+            "identityRules": "[3]"
+          },
+          "releases": {
+            "arrayLength": 3,
+            "first": {
+              "note": "初始组合模型示例；发布粒度和兼容机制继续讨论。",
+              "scope": "示例企业业务范围",
+              "version": "1.0",
+              "snapshot": "{…}",
+              "simulated": true,
+              "publishedAt": "2026-10-14T01:00:00.000Z"
+            }
+          },
+          "semantics": {
+            "items": "[10]",
+            "schemaVersion": 1
+          },
+          "candidates": {
+            "arrayLength": 0,
+            "first": null
+          },
+          "exceptions": {
+            "arrayLength": 1,
+            "first": {
+              "id": "exception-partner-quantity",
+              "name": "业务伙伴数量来源差异",
+              "status": "pending",
+              "objectId": "partner",
+              "sourceIds": "[2]",
+              "propertyId": "partner-quantity",
+              "resolution": "{…}",
+              "description": "权威来源为 8，其他来源为 11；核对结论不覆盖源事实。"
+            }
+          },
+          "exampleData": true,
+          "schemaVersion": 2,
+          "archivedSemantics": {
+            "arrayLength": 0,
+            "first": null
+          }
+        },
+        "readAt": "2026-11-30T06:06:54.292Z"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-kernel-api/models/active",
+      "status": 200,
+      "durationMs": 578,
+      "summary": {
+        "revision": 6,
+        "status": "published",
+        "digest": "111e64f0cd53…",
+        "definition": {
+          "modelId": "local-ontology",
+          "version": "snapshot-5",
+          "objectTypes": {
+            "arrayLength": 34,
+            "first": {
+              "id": "partner",
+              "properties": "[3]",
+              "name": "业务伙伴",
+              "key": "partner",
+              "parentId": "",
+              "description": "中性的跨行业业务描述示例，不限定首个业务场景。"
+            }
+          },
+          "relationTypes": {
+            "arrayLength": 39,
+            "first": {
+              "id": "partner-work",
+              "roles": "[2]",
+              "name": "业务伙伴参与业务事项",
+              "from": "partner",
+              "to": "work-item",
+              "cardinality": "1:n",
+              "direction": "forward",
+              "condition": "存在明确业务参与依据",
+              "description": "关系含义；实际关联事实由数据中心提供。"
+            }
+          },
+          "sections": {
+            "source": "{…}",
+            "snapshot": "{…}",
+            "releases": "[5]"
+          }
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-kernel-api/models?page=1&pageSize=50",
+      "status": 200,
+      "durationMs": 386,
+      "summary": {
+        "engine": "neo4j",
+        "authorizationRevision": "374",
+        "dataRevision": "80",
+        "items": {
+          "arrayLength": 17,
+          "first": {
+            "modelId": "acceptance-r6-a1-20261125234631",
+            "version": "1",
+            "digest": "1808ab26c490…",
+            "revision": 1,
+            "status": "draft",
+            "active": false,
+            "activeInModel": false,
+            "workspaceActive": false
+          }
+        },
+        "pagination": {
+          "page": 1,
+          "pageSize": 50,
+          "total": 17,
+          "totalPages": 1
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/semantic-data-api/status",
+      "status": 200,
+      "durationMs": 258,
+      "summary": {
+        "engine": "neo4j",
+        "state": "ready"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/semantic-data-api/catalog",
+      "status": 200,
+      "durationMs": 459,
+      "summary": {
+        "engine": "neo4j",
+        "dataRevision": "80",
+        "authorizationRevision": "374",
+        "models": {
+          "arrayLength": 11,
+          "first": {
+            "model": "{…}",
+            "active": true,
+            "activeInModel": true,
+            "workspaceActive": false,
+            "objectTypes": "[2]",
+            "relationTypes": "[1]"
+          }
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-api/drafts",
+      "status": 200,
+      "durationMs": 322,
+      "summary": {
+        "arrayLength": 13,
+        "first": {
+          "id": "object-draft-12be1dfd-daaf-4e6f-8703-24ad35410ff6",
+          "data": {
+            "id": "object-create-94acaf1c-8316-4a80-8d17-ffea73e8336b",
+            "key": "",
+            "name": "",
+            "parentId": "",
+            "lifecycle": "[2]",
+            "identifier": "统一对象标识",
+            "properties": "[0]",
+            "description": "",
+            "semanticRefs": "[0]"
+          },
+          "step": 1,
+          "status": "draft",
+          "maxStep": 1,
+          "revision": 2,
+          "createdAt": "2026-10-15T01:13:42.527Z",
+          "updatedAt": "2026-10-15T01:49:19.091Z",
+          "completionRequested": false
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-api/archive/model",
+      "status": 200,
+      "durationMs": 385,
+      "summary": {
+        "model": {
+          "logs": {
+            "arrayLength": 0,
+            "first": null
+          },
+          "meta": {
+            "key": "enterprise_business",
+            "name": "企业业务本体",
+            "description": "以业务对象为主线的一体工作台；完整 CRUD 与版本为模拟原型方案。"
+          },
+          "review": null,
+          "sources": {
+            "arrayLength": 5,
+            "first": {
+              "id": "source-a",
+              "mode": "sync",
+              "name": "示例 A 系统",
+              "status": "available",
+              "entities": "[3]"
+            }
+          },
+          "working": {
+            "flows": "[1]",
+            "rules": "[3]",
+            "actions": "[1]",
+            "objects": "[33]",
+            "bindings": "[35]",
+            "relations": "[38]",
+            "valueRules": "[9]",
+            "identityRules": "[3]"
+          },
+          "releases": {
+            "arrayLength": 3,
+            "first": {
+              "note": "初始组合模型示例；发布粒度和兼容机制继续讨论。",
+              "scope": "示例企业业务范围",
+              "version": "1.0",
+              "snapshot": "{…}",
+              "simulated": true,
+              "publishedAt": "2026-10-14T01:00:00.000Z"
+            }
+          },
+          "semantics": {
+            "items": "[10]",
+            "schemaVersion": 1
+          },
+          "candidates": {
+            "arrayLength": 0,
+            "first": null
+          },
+          "exceptions": {
+            "arrayLength": 1,
+            "first": {
+              "id": "exception-partner-quantity",
+              "name": "业务伙伴数量来源差异",
+              "status": "pending",
+              "objectId": "partner",
+              "sourceIds": "[2]",
+              "propertyId": "partner-quantity",
+              "resolution": "{…}",
+              "description": "权威来源为 8，其他来源为 11；核对结论不覆盖源事实。"
+            }
+          },
+          "exampleData": true,
+          "schemaVersion": 2,
+          "archivedSemantics": {
+            "arrayLength": 0,
+            "first": null
+          }
+        },
+        "source": "database",
+        "revision": 22,
+        "updatedAt": "2026-10-26T02:39:14.803Z",
+        "schemaVersion": 1
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-api/model",
+      "status": 410,
+      "durationMs": 96,
+      "summary": {
+        "message": "旧模型读路径已退役，请使用本体内核当前模型或只读归档。",
+        "code": "LEGACY_MODEL_READ_RETIRED"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/shared-api/state",
+      "status": 200,
+      "durationMs": 277,
+      "summary": {
+        "state": {
+          "dsh": {
+            "draft": "{…}",
+            "version": 44,
+            "previous": "{…}",
+            "effective": "{…}"
+          },
+          "brand": {
+            "draft": "{…}",
+            "version": 9,
+            "effective": "{…}"
+          },
+          "roles": {
+            "arrayLength": 18,
+            "first": {
+              "id": "administrator",
+              "name": "平台管理员",
+              "draft": "{…}",
+              "status": "active",
+              "builtin": true,
+              "version": 1,
+              "effective": "{…}"
+            }
+          },
+          "groups": {
+            "arrayLength": 1,
+            "first": {
+              "id": "718544ed-223a-4ffa-9abb-763dff158311",
+              "name": "ZZ-BLACKBOX-用户组",
+              "roleIds": "[0]",
+              "memberIds": "[1]"
+            }
+          },
+          "members": {
+            "arrayLength": 18,
+            "first": {
+              "id": "local-operator",
+              "kind": "human",
+              "name": "工作台操作员",
+              "email": "",
+              "status": "active",
+              "roleIds": "[1]",
+              "delegateId": ""
+            }
+          },
+          "identity": {
+            "draft": "{…}",
+            "version": 2,
+            "effective": "{…}"
+          },
+          "policies": {
+            "arrayLength": 3,
+            "first": {
+              "id": "policy-application-default",
+              "name": "应用业务执行预授权",
+              "draft": "{…}",
+              "status": "active",
+              "version": 1,
+              "effective": "{…}"
+            }
+          },
+          "revision": 374,
+          "settings": {
+            "draft": "{…}",
+            "version": 1,
+            "effective": "{…}",
+            "overrides": "[0]",
+            "draftOverrides": "[0]"
+          },
+          "resources": {
+            "arrayLength": 8,
+            "first": {
+              "id": "shared",
+              "kind": "configuration",
+              "name": "共享配置",
+              "centre": "SHARED"
+            }
+          },
+          "updatedAt": "2026-11-30T03:40:36.512Z",
+          "credentials": {
+            "arrayLength": 1,
+            "first": {
+              "id": "223313eb-0f67-4b9e-88eb-ba07e6eee14c",
+              "name": "DeepSeek APIKEY",
+              "status": "active",
+              "version": 1,
+              "updatedAt": "2026-10-16T00:36:50.466Z",
+              "subjectIds": "[1]",
+              "resourceIds": "[3]"
+            }
+          },
+          "schemaVersion": 1,
+          "retiredCredentialIds": {
+            "arrayLength": 11,
+            "first": "r2b-pg-key-6df9bd2385"
+          }
+        },
+        "operatorId": "local-operator",
+        "canManage": true,
+        "runtime": {
+          "dsh": "host-managed",
+          "identity": "account"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/shared-api/history?limit=5",
+      "status": 400,
+      "durationMs": 268,
+      "summary": {
+        "message": "请求路径无效。"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/knowledge-api/documents?page=1&pageSize=5",
+      "status": 200,
+      "durationMs": 261,
+      "summary": {
+        "items": {
+          "arrayLength": 5,
+          "first": {
+            "id": "9f08a2d9-5dbc-44d2-9a9c-7cd53d650d44",
+            "title": "r4c-验收知识-1795983782905",
+            "sourceKind": "asset",
+            "sourceRef": "CSV",
+            "sourceId": "8c98cbc50f139fe75cac2d1c07446e3a875385f896b46383ba5bc4478da4f824.t.Q1NW",
+            "sourceDigest": "2905a9ba3042a7bc149d87beb873d1339121992dcd173f71aae9d9b0747f7838",
+            "contentHash": "f98db53edf4c…",
+            "chunkCount": 2,
+            "createdAt": "2026-11-29T20:22:45.102Z"
+          }
+        },
+        "pagination": {
+          "page": 1,
+          "pageSize": 5,
+          "total": 5,
+          "totalPages": 1
+        },
+        "hiddenFields": {
+          "arrayLength": 0,
+          "first": null
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/metaontoos-platform/knowledge-api/search",
+      "status": 200,
+      "durationMs": 262,
+      "summary": {
+        "items": {
+          "arrayLength": 6,
+          "first": {
+            "documentId": "6f41d4dc-68f5-4b07-b30c-579c43d877ea",
+            "chunkId": "f7296eaf-cca5-49c2-b660-d3453e4148dd",
+            "title": "D3 资产来源验收",
+            "text": "<string len=34>",
+            "hidden": false
+          }
+        },
+        "hiddenFields": {
+          "arrayLength": 0,
+          "first": null
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/metaontoos-platform/knowledge-api/combined",
+      "status": 200,
+      "durationMs": 442,
+      "summary": {
+        "items": {
+          "arrayLength": 7,
+          "first": {
+            "documentId": "6f41d4dc-68f5-4b07-b30c-579c43d877ea",
+            "chunkId": "f7296eaf-cca5-49c2-b660-d3453e4148dd",
+            "title": "D3 资产来源验收",
+            "text": "<string len=34>",
+            "hidden": false,
+            "matchedBy": "[2]",
+            "distance": 0.478914113109462,
+            "ordinal": 0,
+            "startOffset": 0,
+            "endOffset": 34
+          }
+        },
+        "lexical": {
+          "configured": true
+        },
+        "semantic": {
+          "configured": true,
+          "model": "text-embedding-v4",
+          "dimension": 1024,
+          "metric": "cosine",
+          "reason": null
+        },
+        "hiddenFields": {
+          "arrayLength": 0,
+          "first": null
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/metaontoos-platform/application-api/apps/list",
+      "status": 200,
+      "durationMs": 380,
+      "summary": {
+        "request": {
+          "limit": 20
+        },
+        "items": {
+          "arrayLength": 1,
+          "first": {
+            "id": "acb6ec56-66f2-461b-a041-498f579674f5",
+            "name": "验收应用-合作伙伴状态",
+            "status": "published",
+            "revision": 1,
+            "modelId": "local-ontology",
+            "modelVersion": "snapshot-5",
+            "objectId": "partner",
+            "objectVersion": "1.1",
+            "actionId": "maintain-partner",
+            "flowId": "partner-maintenance",
+            "updatedAt": "2026-11-27T00:34:12.297Z"
+          }
+        },
+        "nextCursor": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/metaontoos-platform/application-api/proposals/list",
+      "status": 200,
+      "durationMs": 317,
+      "summary": {
+        "request": {
+          "limit": 20
+        },
+        "items": {
+          "arrayLength": 10,
+          "first": {
+            "id": "091bc4da-200a-461b-b9ac-6728d8dcd2f1",
+            "status": "succeeded",
+            "revision": 2,
+            "selection": "{…}",
+            "createdAt": "2026-11-29T21:16:28.252Z",
+            "expiresAt": "2026-11-29T21:46:28.252Z",
+            "amount": "0",
+            "targetCount": 3,
+            "eligibility": "{…}",
+            "refreshRequired": false
+          }
+        },
+        "nextCursor": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/ai-api/resources",
+      "status": 200,
+      "durationMs": 258,
+      "summary": {
+        "principalId": "local-operator",
+        "canWrite": true,
+        "canPublish": true,
+        "canManage": true,
+        "resources": {
+          "arrayLength": 0,
+          "first": null
+        },
+        "nextCursor": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/ai-api/employees",
+      "status": 200,
+      "durationMs": 240,
+      "summary": {
+        "employees": {
+          "arrayLength": 4,
+          "first": {
+            "id": "18fa3696-1978-4d57-9c7d-1104ed40a33a",
+            "key": "f4-pin-ontology-23",
+            "name": "F4 验收员工 23.1",
+            "role": "验收员工",
+            "description": "F4 本体版本绑定运行态验收",
+            "publishedVersion": 1,
+            "publishedAt": "2026-11-27T00:38:10.857Z",
+            "ontology": "{…}"
+          }
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/ai-api/runs?limit=5",
+      "status": 200,
+      "durationMs": 241,
+      "summary": {
+        "runs": {
+          "arrayLength": 0,
+          "first": null
+        },
+        "nextCursor": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/ai-api/model-credentials",
+      "status": 200,
+      "durationMs": 241,
+      "summary": {
+        "credentials": {
+          "arrayLength": 1,
+          "first": {
+            "id": "223313eb-0f67-4b9e-88eb-ba07e6eee14c",
+            "name": "DeepSeek APIKEY",
+            "version": 1
+          }
+        }
+      }
+    }
+  ]
+}

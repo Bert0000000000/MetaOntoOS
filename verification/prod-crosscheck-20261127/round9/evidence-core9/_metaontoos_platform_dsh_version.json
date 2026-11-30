@@ -1,0 +1,40 @@
+{
+  "method": "GET",
+  "path": "/metaontoos-platform/dsh-version",
+  "status": 200,
+  "body": {
+    "current": "0.2.3-alpha.2",
+    "packageName": "@deepseek-ai/dsh",
+    "registry": "npm",
+    "status": "current",
+    "checkedAt": "2026-10-17T13:52:16.444Z",
+    "official": [
+      {
+        "tag": "latest",
+        "version": "0.2.0-rc.2"
+      },
+      {
+        "tag": "next",
+        "version": "0.2.1-rc.2"
+      },
+      {
+        "tag": "alpha",
+        "version": "0.2.1-alpha.5"
+      }
+    ],
+    "recommended": {
+      "tag": "alpha",
+      "version": "0.2.1-alpha.5"
+    },
+    "updateAvailable": false,
+    "message": "当前 0.2.3-alpha.2 已是同渠道最新版本。",
+    "error": null,
+    "autoCheck": {
+      "enabled": false,
+      "intervalMinutes": 360,
+      "nextCheckAt": null
+    },
+    "updatedAt": "2026-10-17T13:52:16.444Z",
+    "persistence": "saved"
+  }
+}

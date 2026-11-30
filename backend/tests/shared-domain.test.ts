@@ -35,6 +35,7 @@ test('business writes require one current policy, valid reviewers and bounded am
   s=run(s,'policy-save',{id:'policy',name:'订单执行',resourceId:'orders',mode:'auto',maxAmount:100,confirmGroupId:'review',validMinutes:30});
   s=run(s,'policy-publish',{id:'policy'});assert.equal(evaluateAccess(s,req).decision,'allow');assert.equal(evaluateAccess(s,{...req,amount:101}).decision,'confirm');
   assert.equal(evaluateAccess(s,{...req,amount:-1}).decision,'deny');
+  assert.equal(evaluateAccess(s,{...req,amount:-1}).access,false);
   s=run(s,'group-save',{id:'review',name:'核对人',memberIds:[],roleIds:[]});assert.equal(evaluateAccess(s,{...req,amount:101}).decision,'deny');
   assert.throws(()=>run(s,'group-delete',{id:'review'}),/引用/);
 });

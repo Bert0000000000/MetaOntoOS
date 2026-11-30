@@ -684,6 +684,8 @@ test('columnar export, listing, creation, verification, deletion and query use f
  assert.equal(f.seen.at(-1).url,'/api/data/columnar');
  assert.equal((await f.get('/columnar?sourceKind=dataset')).status,200);
  assert.equal(f.seen.at(-1).url,'/api/data/columnar?sourceKind=dataset');
+ assert.equal((await f.get('/columnar?sourceKind=compute-result')).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/columnar?sourceKind=compute-result');
  assert.equal((await f.get('/columnar?sourceKind=other')).status,400);
  assert.equal((await f.get('/columnar?x=1')).status,400);
  f.respond(200,JSON.stringify({match:true,storedSha:'a'.repeat(64),recomputedSha:'a'.repeat(64),rowCount:2,checkedAt:'2026-11-02T00:00:00.000Z'}));
@@ -694,6 +696,10 @@ test('columnar export, listing, creation, verification, deletion and query use f
  assert.equal((await f.send('/columnar/'+id,'DELETE',undefined)).status,200);
  assert.equal(f.seen.at(-1).url,'/api/data/columnar/'+id);
  assert.equal(f.seen.at(-1).method,'DELETE');
+ assert.equal(f.seen.at(-1).origin,f.origin);
+ const noOrigin=await fetch(f.origin+prefix+'/columnar/'+id,{method:'DELETE',headers:{Cookie:'metaontoos_session=current'}});
+ assert.equal(noOrigin.status,200);
+ assert.equal(f.seen.at(-1).origin,f.origin);
  f.respond(200,JSON.stringify({snapshotId:id,columns:[{id:'column-1',name:'编号',type:'string'}],rows:[],pagination:{page:1,pageSize:20,total:0,totalPages:1},aggregate:null,complete:true}));
  assert.equal((await f.send('/columnar/'+id+'/query','POST',{page:1,pageSize:20})).status,200);
  assert.equal(f.seen.at(-1).url,'/api/data/columnar/'+id+'/query');
@@ -703,7 +709,7 @@ test('columnar export, listing, creation, verification, deletion and query use f
  assert.equal((await f.get('/columnar/not-a-uuid/verify')).status,404);
  assert.equal((await f.get('/columnar/'+id+'/verify')).status,405);
  assert.equal((await f.send('/columnar/'+id,'POST',{})).status,405);
- assert.equal(f.seen.length,7);
+ assert.equal(f.seen.length,9);
 });
 
 test('metadata change routes are allowlisted with bounded queries and no caller identity',async t=>{

@@ -246,7 +246,7 @@ function validQuery(kind,raw,method){
  if(kind==='columnar'){
   if(!raw)return true;
   const query=new URLSearchParams(raw);
-  return query.toString()===raw&&query.size===1&&query.has('sourceKind')&&['asset','dataset','mapping-result'].includes(query.get('sourceKind'));
+  return query.toString()===raw&&query.size===1&&query.has('sourceKind')&&['asset','dataset','mapping-result','compute-result'].includes(query.get('sourceKind'));
  }
  if(kind==='columnarExport'||kind==='columnarQuery')return false;
  if(kind==='operations'){
@@ -360,7 +360,10 @@ export function createDataApiHandler({config,authorize,origin,timeoutMs=15000}){
   if(rejection!==undefined)return finish(rejection,'需要当前工作台的操作员访问授权。');
   if(!config)return finish(503,'数据业务服务尚未配置，当前输入仍保留。');
   const callerOrigin=typeof origin==='function'?origin():origin;
-  if(req.headers['sec-fetch-site']==='cross-site'||req.headers.origin&&req.headers.origin!==callerOrigin||req.method!=='GET'&&req.headers.origin!==callerOrigin)return finish(403,'仅允许当前工作台的同源操作。');
+  // A same-origin DELETE may omit Origin while still carrying Sec-Fetch-Site.
+  // The upstream guard requires Origin for every non-GET, so the host synthesizes
+  // callerOrigin below; rejecting the absent header here would block every delete.
+  if(req.headers['sec-fetch-site']==='cross-site'||req.headers.origin&&req.headers.origin!==callerOrigin||!['GET','DELETE'].includes(req.method??'GET')&&req.headers.origin!==callerOrigin)return finish(403,'仅允许当前工作台的同源操作。');
   if(Object.keys(req.headers).some(name=>identityHeader.test(name)))return finish(400,'调用者不能指定工作区或人员身份。');
   const raw=req.url;
   if(typeof raw!=='string'||raw.length>8192||!raw.startsWith(prefix+'/')||/[\\\u0000-\u0020\u007f#]/.test(raw))return finish(400,'请求路径无效。');
@@ -388,7 +391,11 @@ export function createDataApiHandler({config,authorize,origin,timeoutMs=15000}){
     if(!valid)return finish(400,'数据配置字段无效，当前输入仍保留。');
    }
    const cookie=config.authMode==='account'?sessionCookieHeader(req):undefined;
-   const response=await fetch(config.origin+'/api/data'+suffix,{method:req.method,headers:{Authorization:`Bearer ${config.token}`,Accept:'application/json',...(cookie?{Cookie:cookie}:{}),...(body===undefined?{}:{'Content-Type':'application/json',...(config.authMode==='account'?{Origin:callerOrigin}:{})})},body,redirect:'error',signal});
+   // The backend's same-origin guard applies to every non-GET command, including
+   // bodyless DELETEs. Forwarding Origin only when a body exists made all delete
+   // actions fail with 403 after the gateway had already authenticated them.
+   const mutation=!['GET','HEAD'].includes(req.method??'GET');
+   const response=await fetch(config.origin+'/api/data'+suffix,{method:req.method,headers:{Authorization:`Bearer ${config.token}`,Accept:'application/json',...(cookie?{Cookie:cookie}:{}),...(body===undefined?{}:{'Content-Type':'application/json'}),...(mutation&&config.authMode==='account'?{Origin:callerOrigin}:{})},body,redirect:'error',signal});
    const parts=[];let bytes=0;
    for await(const part of response.body??[]){
     bytes+=part.length;

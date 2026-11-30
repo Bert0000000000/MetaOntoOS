@@ -1,0 +1,9 @@
+{
+  "method": "GET",
+  "path": "/metaontoos-platform/semantic-data-api/status",
+  "status": 200,
+  "body": {
+    "engine": "neo4j",
+    "state": "ready"
+  }
+}

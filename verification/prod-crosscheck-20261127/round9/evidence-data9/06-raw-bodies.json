@@ -1,0 +1,81 @@
+{
+  "assets-sample": {
+    "count": 3,
+    "ids": [
+      "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+      "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.Qk9N",
+      "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.TVBT5Li75L2T"
+    ]
+  },
+  "W01": {
+    "request": {
+      "method": "GET",
+      "path": "/metaontoos-platform/semantic-data-api/mapping/coverage?assetIds=9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm,eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.Qk9N",
+      "body": null
+    },
+    "status": 400,
+    "body": {
+      "message": "本体数据查询参数无效。"
+    }
+  },
+  "W05": {
+    "request": {
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/columnar?sourceKind=compute-result",
+      "body": null
+    },
+    "status": 400,
+    "body": {
+      "message": "查询参数无效。"
+    }
+  },
+  "W06": {
+    "request": {
+      "method": "DELETE",
+      "path": "/metaontoos-platform/data-api/records/unknown-type/unknown-object",
+      "body": null
+    },
+    "status": 403,
+    "body": {
+      "message": "仅允许当前平台的同源操作。",
+      "code": "FORBIDDEN"
+    }
+  },
+  "config-keys": [
+    "databaseUrl",
+    "apiToken",
+    "port",
+    "workspaceId",
+    "operatorId",
+    "vaultKey",
+    "webOrigin",
+    "auth",
+    "ontologyKernel",
+    "objectStorage",
+    "embedding"
+  ],
+  "B01": {
+    "status": 401,
+    "json": {
+      "message": "请登录后访问工作区。",
+      "code": "UNAUTHORIZED"
+    }
+  },
+  "B02": {
+    "status": 403,
+    "json": {
+      "message": "仅允许当前平台的同源操作。",
+      "code": "FORBIDDEN"
+    }
+  },
+  "B03": {
+    "status": 403,
+    "json": {
+      "message": "仅允许当前平台的同源操作。",
+      "code": "FORBIDDEN"
+    }
+  },
+  "B04": {
+    "status": 401
+  }
+}

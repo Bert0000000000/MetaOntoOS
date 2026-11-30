@@ -1,0 +1,71 @@
+{
+  "method": "GET",
+  "path": "/metaontoos-platform/knowledge-api/documents?page=1&pageSize=5",
+  "status": 200,
+  "body": {
+    "items": [
+      {
+        "id": "9f08a2d9-5dbc-44d2-9a9c-7cd53d650d44",
+        "title": "r4c-验收知识-1795983782905",
+        "sourceKind": "asset",
+        "sourceRef": "CSV",
+        "sourceId": "8c98cbc50f139fe75cac2d1c07446e3a875385f896b46383ba5bc4478da4f824.t.Q1NW",
+        "sourceDigest": "2905a9ba3042a7bc149d87beb873d1339121992dcd173f71aae9d9b0747f7838",
+        "contentHash": "f98db53edf4cb3714ad905b1efb6a9599c54bc5ebeed1ac2343668180858c2c7",
+        "chunkCount": 2,
+        "createdAt": "2026-11-29T20:22:45.102Z"
+      },
+      {
+        "id": "6f41d4dc-68f5-4b07-b30c-579c43d877ea",
+        "title": "D3 资产来源验收",
+        "sourceKind": "asset",
+        "sourceRef": "演示设备台账",
+        "sourceId": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+        "sourceDigest": "0706b64703d32c478a7abf4dc9392fec62b932d8f09a8d0bd78fc13a5dc27247",
+        "contentHash": "e8bf818f7646a237ca787a054d5f98c0d5d417a5ea53f2606dc534f278048a76",
+        "chunkCount": 1,
+        "createdAt": "2026-11-27T00:42:12.363Z"
+      },
+      {
+        "id": "0f155930-c9a1-4314-a611-9bf9cd00d3cb",
+        "title": "设备维护说明",
+        "sourceKind": "manual",
+        "sourceRef": "设备维护说明",
+        "sourceId": null,
+        "sourceDigest": null,
+        "contentHash": "db67a1752bcd0109f0c43c3d6efd14aa4b5d3c62282397484cadbf2463b1265b",
+        "chunkCount": 4,
+        "createdAt": "2026-11-25T17:45:15.245Z"
+      },
+      {
+        "id": "0ff0c616-62b4-4731-bbbf-6397527b398e",
+        "title": "供应标准与采购合规管理办法",
+        "sourceKind": "manual",
+        "sourceRef": "供应标准与采购合规管理办法",
+        "sourceId": null,
+        "sourceDigest": null,
+        "contentHash": "8c1acb6ecb3f10a12f84ee3696198c86cdcc2b476b79c6463b36d62591ce39d0",
+        "chunkCount": 3,
+        "createdAt": "2026-11-25T17:45:15.245Z"
+      },
+      {
+        "id": "fb933c01-9133-4a42-9d87-d548577cb872",
+        "title": "采购管理制度",
+        "sourceKind": "manual",
+        "sourceRef": "采购管理制度",
+        "sourceId": null,
+        "sourceDigest": null,
+        "contentHash": "fc0db9b3b8b1a4e81826dfce9d553ffb5bedfffb1c36a0a728eeed4d0bf9971f",
+        "chunkCount": 4,
+        "createdAt": "2026-11-25T17:45:15.245Z"
+      }
+    ],
+    "pagination": {
+      "page": 1,
+      "pageSize": 5,
+      "total": 5,
+      "totalPages": 1
+    },
+    "hiddenFields": []
+  }
+}

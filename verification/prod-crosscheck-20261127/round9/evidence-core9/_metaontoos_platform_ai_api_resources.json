@@ -1,0 +1,13 @@
+{
+  "method": "GET",
+  "path": "/metaontoos-platform/ai-api/resources",
+  "status": 200,
+  "body": {
+    "principalId": "local-operator",
+    "canWrite": true,
+    "canPublish": true,
+    "canManage": true,
+    "resources": [],
+    "nextCursor": null
+  }
+}

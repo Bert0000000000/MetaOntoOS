@@ -1,0 +1,1069 @@
+{
+  "generatedAt": "2026-11-30T06:08:22.158Z",
+  "session": {
+    "status": 200,
+    "principalId": "local-operator",
+    "accountMasked": "0c70af***4e",
+    "expiresAt": "2026-12-01T06:08:22.366Z",
+    "capabilities": {
+      "dshAdmin": true
+    }
+  },
+  "results": [
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/integration/connectors",
+      "status": 200,
+      "durationMs": 334,
+      "bytes": 1124,
+      "keys": [
+        "items"
+      ],
+      "items": 3,
+      "sample": {
+        "items": {
+          "__array": 3,
+          "first": {
+            "type": "file",
+            "version": 1,
+            "operations": {
+              "__keys": [
+                "spec",
+                "check",
+                "discover",
+                "read",
+                "incremental",
+                "delete",
+                "upsert",
+                "write"
+              ]
+            },
+            "pagination": "none",
+            "limits": {
+              "__keys": [
+                "maxFiles",
+                "maxFileBytes",
+                "maxTotalBytes",
+                "maxFields"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/integration/connectors/postgresql/sources",
+      "status": 200,
+      "durationMs": 249,
+      "bytes": 6461,
+      "keys": [
+        "items",
+        "canManage",
+        "credentials",
+        "allowedTargets"
+      ],
+      "items": 6,
+      "sample": {
+        "items": {
+          "__array": 6,
+          "first": {
+            "name": "round6-pg-source-1795660305223",
+            "check": null,
+            "config": {
+              "__keys": [
+                "tls",
+                "auth",
+                "host",
+                "port",
+                "user",
+                "schema",
+                "database"
+              ]
+            },
+            "status": "disabled",
+            "connector": {
+              "__keys": [
+                "type",
+                "version"
+              ]
+            },
+            "description": "Round6 acceptance: isolated PostgreSQL source",
+            "capabilities": {
+              "__keys": [
+                "type",
+                "limits",
+                "version",
+                "operations",
+                "pagination",
+                "deleteDetection",
+                "incrementalMode"
+              ]
+            },
+            "id": "c6995abf-cbb2-4758-9640-bb003a3877e6",
+            "revision": 1,
+            "createdAt": "2026-11-26T02:31:33.505Z",
+            "updatedAt": "2026-11-26T02:31:34.746Z"
+          }
+        },
+        "canManage": true,
+        "credentials": {
+          "__array": 0
+        },
+        "allowedTargets": {
+          "__array": 0
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/integration/sources",
+      "status": 200,
+      "durationMs": 225,
+      "bytes": 6751,
+      "keys": [
+        "items",
+        "canManage",
+        "credentials",
+        "allowedOrigins",
+        "connectors",
+        "allowedPostgresTargets"
+      ],
+      "items": 6,
+      "sample": {
+        "items": {
+          "__array": 6,
+          "first": {
+            "name": "本地初始化验收（临时来源）",
+            "check": null,
+            "config": {
+              "__keys": [
+                "url",
+                "auth",
+                "body",
+                "query",
+                "method",
+                "keyPath",
+                "pagination",
+                "recordsPath"
+              ]
+            },
+            "status": "disabled",
+            "description": "初始化验收已完成，临时来源已停用；保留三份原始快照、治理问题和物化回执供审计查询。",
+            "id": "845c2318-e314-41ba-9fe9-5504e24360ff",
+            "revision": 1,
+            "createdAt": "2026-10-26T03:24:10.935Z",
+            "updatedAt": "2026-10-26T03:35:38.943Z",
+            "connector": {
+              "__keys": [
+                "type",
+                "version"
+              ]
+            },
+            "capabilities": {
+              "__keys": [
+                "type",
+                "version",
+                "operations",
+                "pagination",
+                "limits"
+              ]
+            }
+          }
+        },
+        "canManage": true,
+        "credentials": {
+          "__array": 0
+        },
+        "allowedOrigins": {
+          "__array": 0
+        },
+        "connectors": {
+          "__array": 3,
+          "first": {
+            "type": "file",
+            "version": 1,
+            "operations": {
+              "__keys": [
+                "spec",
+                "check",
+                "discover",
+                "read",
+                "incremental",
+                "delete",
+                "upsert",
+                "write"
+              ]
+            },
+            "pagination": "none",
+            "limits": {
+              "__keys": [
+                "maxFiles",
+                "maxFileBytes",
+                "maxTotalBytes",
+                "maxFields"
+              ]
+            }
+          }
+        },
+        "allowedPostgresTargets": {
+          "__array": 0
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/sources",
+      "status": 404,
+      "durationMs": 100,
+      "bytes": 22,
+      "keys": [
+        "message"
+      ],
+      "message": "数据接口不存在。",
+      "sample": {
+        "message": "数据接口不存在。"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/connectors",
+      "status": 404,
+      "durationMs": 108,
+      "bytes": 22,
+      "keys": [
+        "message"
+      ],
+      "message": "数据接口不存在。",
+      "sample": {
+        "message": "数据接口不存在。"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/integration/datasets",
+      "status": 200,
+      "durationMs": 258,
+      "bytes": 2260,
+      "keys": [
+        "items",
+        "canManage"
+      ],
+      "items": 2,
+      "sample": {
+        "items": {
+          "__array": 2,
+          "first": {
+            "mode": "copy",
+            "name": "本地初始化验收产品（停用留档）",
+            "fields": {
+              "__array": 3
+            },
+            "status": "disabled",
+            "sourceId": "845c2318-e314-41ba-9fe9-5504e24360ff",
+            "description": "初始化验收已完成，来源和数据集均已停用留档。原始快照及回执保留于平台；已物化图对象和历史修订继续可读。",
+            "sourceRevision": 0,
+            "qualityCheck": null,
+            "id": "5e42af9e1997fa8732733005f07911ffb8220529c2e77198157d3539a8d7b933",
+            "revision": 1,
+            "sourceName": "本地初始化验收（临时来源）",
+            "currentRunId": "47987fa3-b04b-4558-ba2e-5de41c9bf64d",
+            "lastQueryRunId": null,
+            "createdAt": "2026-10-26T03:26:16.002Z",
+            "updatedAt": "2026-10-26T03:54:28.801Z"
+          }
+        },
+        "canManage": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/integration/schedules",
+      "status": 200,
+      "durationMs": 266,
+      "bytes": 45,
+      "keys": [
+        "now",
+        "items"
+      ],
+      "items": 0,
+      "sample": {
+        "now": "2026-11-30T06:08:24.025Z",
+        "items": {
+          "__array": 0
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/integration/schedules/dispatches",
+      "status": 200,
+      "durationMs": 245,
+      "bytes": 123,
+      "keys": [
+        "items",
+        "page",
+        "pageSize",
+        "total",
+        "worker"
+      ],
+      "items": 0,
+      "total": 0,
+      "sample": {
+        "items": {
+          "__array": 0
+        },
+        "page": 1,
+        "pageSize": 20,
+        "total": 0,
+        "worker": {
+          "enabled": false,
+          "intervalMs": 15000,
+          "concurrency": 2,
+          "maxAttempts": 3
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/integration/runs",
+      "status": 200,
+      "durationMs": 256,
+      "bytes": 30769,
+      "keys": [
+        "items",
+        "page",
+        "pageSize",
+        "total"
+      ],
+      "items": 20,
+      "total": 24,
+      "sample": {
+        "items": {
+          "__array": 20,
+          "first": {
+            "id": "e0171667-c627-4b28-a3e5-67527ec733e7",
+            "datasetId": "3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f",
+            "requestId": "bfac9cea-a632-4e32-bcd6-e66730a13cd9",
+            "revision": 2,
+            "kind": "sync",
+            "status": "cancelled",
+            "attempt": 1,
+            "batchId": "bfac9cea-a632-4e32-bcd6-e66730a13cd9",
+            "sourceRevision": 0,
+            "datasetRevision": 0,
+            "credentialVersion": 1,
+            "startedAt": "2026-11-26T02:46:59.525Z",
+            "finishedAt": "2026-11-26T02:47:00.130Z",
+            "pageCount": 0,
+            "rowCount": 0,
+            "__more": 8
+          }
+        },
+        "page": 1,
+        "pageSize": 20,
+        "total": 24
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/integration/runs",
+      "status": 200,
+      "durationMs": 308,
+      "bytes": 8634,
+      "query": "?pageSize=5",
+      "keys": [
+        "items",
+        "page",
+        "pageSize",
+        "total"
+      ],
+      "items": 5,
+      "total": 24,
+      "sample": {
+        "items": {
+          "__array": 5,
+          "first": {
+            "id": "e0171667-c627-4b28-a3e5-67527ec733e7",
+            "datasetId": "3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f",
+            "requestId": "bfac9cea-a632-4e32-bcd6-e66730a13cd9",
+            "revision": 2,
+            "kind": "sync",
+            "status": "cancelled",
+            "attempt": 1,
+            "batchId": "bfac9cea-a632-4e32-bcd6-e66730a13cd9",
+            "sourceRevision": 0,
+            "datasetRevision": 0,
+            "credentialVersion": 1,
+            "startedAt": "2026-11-26T02:46:59.525Z",
+            "finishedAt": "2026-11-26T02:47:00.130Z",
+            "pageCount": 0,
+            "rowCount": 0,
+            "__more": 8
+          }
+        },
+        "page": 1,
+        "pageSize": 5,
+        "total": 24
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/integration/backfills",
+      "status": 200,
+      "durationMs": 274,
+      "bytes": 45,
+      "keys": [
+        "items",
+        "page",
+        "pageSize",
+        "total"
+      ],
+      "items": 0,
+      "total": 0,
+      "sample": {
+        "items": {
+          "__array": 0
+        },
+        "page": 1,
+        "pageSize": 20,
+        "total": 0
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/integration/events",
+      "status": 200,
+      "durationMs": 233,
+      "bytes": 4758,
+      "keys": [
+        "items",
+        "nextCursor",
+        "relay"
+      ],
+      "items": 20,
+      "sample": {
+        "items": {
+          "__array": 20,
+          "first": {
+            "id": "07cf73b4-b909-4ffe-8704-2980f257c1e3",
+            "eventType": "ABORT",
+            "occurredAt": "2026-11-26T02:47:18.589Z",
+            "aggregateKind": "run",
+            "aggregateId": "e0171667-c627-4b28-a3e5-67527ec733e7",
+            "status": "pending",
+            "attempts": 0,
+            "replays": 0
+          }
+        },
+        "nextCursor": "WyIyMDI2LTExLTI2VDAyOjQzOjA4LjIyNloiLCI1NWI1NjIwMC1jNmIzLTQ1NmMtOGUwZi02ZjdmMzhjODE4OWUiXQ",
+        "relay": {
+          "enabled": false,
+          "intervalMs": 15000,
+          "maxAttempts": 5,
+          "sinkConfigured": false
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/integration/events/export",
+      "status": 200,
+      "durationMs": 259,
+      "bytes": 37904,
+      "keys": [
+        "events",
+        "nextCursor"
+      ],
+      "sample": {
+        "events": {
+          "__array": 20,
+          "first": {
+            "job": {
+              "__keys": [
+                "name",
+                "facets",
+                "namespace"
+              ]
+            },
+            "run": {
+              "__keys": [
+                "runId",
+                "facets"
+              ]
+            },
+            "inputs": {
+              "__array": 1
+            },
+            "outputs": {
+              "__array": 1
+            },
+            "producer": "metaontoos/0.1.0",
+            "eventTime": "2026-11-26T02:47:18.589Z",
+            "eventType": "ABORT",
+            "schemaURL": "https://openlineage.io/spec/2-0-1/OpenLineage.json#/$defs/RunEvent"
+          }
+        },
+        "nextCursor": "WyIyMDI2LTExLTI2VDAyOjQzOjA4LjIyNloiLCI1NWI1NjIwMC1jNmIzLTQ1NmMtOGUwZi02ZjdmMzhjODE4OWUiXQ"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/assets",
+      "status": 200,
+      "durationMs": 866,
+      "bytes": 11965,
+      "keys": [
+        "items",
+        "pagination",
+        "summary",
+        "categories"
+      ],
+      "items": 25,
+      "sample": {
+        "items": {
+          "__array": 25,
+          "first": {
+            "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+            "datasetId": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad",
+            "kind": "table",
+            "sheet": "演示设备台账",
+            "name": "演示设备台账",
+            "description": "",
+            "sourceName": "设备台账-真实Excel演示.xlsx",
+            "rowCount": 3,
+            "columnCount": 8,
+            "status": "active",
+            "revision": 0,
+            "createdAt": "2026-10-16T05:15:11.468Z",
+            "updatedAt": null,
+            "scope": "original",
+            "category": "",
+            "__more": 3
+          }
+        },
+        "pagination": {
+          "page": 1,
+          "pageSize": 25,
+          "total": 148,
+          "totalPages": 6
+        },
+        "summary": {
+          "datasets": 124,
+          "assets": 148,
+          "storedRows": 14824
+        },
+        "categories": {
+          "__array": 0
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/governance",
+      "status": 200,
+      "durationMs": 258,
+      "bytes": 1112,
+      "keys": [
+        "generatedAt",
+        "modelSource",
+        "modelRevision",
+        "coverage",
+        "coverageReason",
+        "freshness"
+      ],
+      "sample": {
+        "generatedAt": "2026-11-30T06:08:26.732Z",
+        "modelSource": "kernel",
+        "modelRevision": 28,
+        "coverage": null,
+        "coverageReason": "KERNEL_MODEL_READER_PENDING",
+        "freshness": {
+          "items": {
+            "__array": 5
+          },
+          "stale": 5,
+          "staleAfterHours": 24
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/operations",
+      "status": 200,
+      "durationMs": 267,
+      "bytes": 5495,
+      "keys": [
+        "items",
+        "limit"
+      ],
+      "items": 20,
+      "sample": {
+        "items": {
+          "__array": 20,
+          "first": {
+            "source": "mapping",
+            "id": "5ce9b157-fefd-4227-962d-091862bd2c21",
+            "kind": "mapping",
+            "status": "committed",
+            "label": "object-2e18def6-79d7-4457-891b-c91e379fd1f8",
+            "attempt": 1,
+            "operationId": "mapping-5ce9b157-fefd-4227-962d-091862bd2c21",
+            "at": "2026-11-30T00:18:54.547Z",
+            "rowCount": null,
+            "problem": null
+          }
+        },
+        "limit": 20
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/service-calls",
+      "status": 200,
+      "durationMs": 242,
+      "bytes": 11787,
+      "keys": [
+        "items",
+        "limit"
+      ],
+      "items": 50,
+      "sample": {
+        "items": {
+          "__array": 50,
+          "first": {
+            "id": "a12e36af-c0c1-43d0-beb3-1c9921ffd30f",
+            "at": "2026-11-30T06:06:35.183Z",
+            "principalId": "local-operator",
+            "surface": "semantic",
+            "method": "GET",
+            "path": "/api/data/semantic/catalog",
+            "status": 200,
+            "durationMs": 300,
+            "operationId": null
+          }
+        },
+        "limit": 50
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/services",
+      "status": 200,
+      "durationMs": 266,
+      "bytes": 11028,
+      "keys": [
+        "items"
+      ],
+      "items": 15,
+      "sample": {
+        "items": {
+          "__array": 15,
+          "first": {
+            "id": "49011535-473c-407f-9c26-2ddcb1e4c239",
+            "name": "R8 验证服务 r8x-svc-mx2pl8ew",
+            "revision": 1,
+            "definition": {
+              "__keys": [
+                "source",
+                "columns",
+                "filters",
+                "maxRows"
+              ]
+            },
+            "digest": "eccc9e01dea3dff5954d6e21878ed6199c7b0c60a133b971a0c819b377d5f6f4",
+            "status": "retired",
+            "createdBy": "local-operator",
+            "createdAt": "2026-11-30T03:29:02.062Z",
+            "updatedAt": "2026-11-30T03:29:35.711Z",
+            "publishedAt": "2026-11-30T03:29:13.015Z",
+            "invocationCount": 1
+          }
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/compute/definitions",
+      "status": 200,
+      "durationMs": 275,
+      "bytes": 518,
+      "keys": [
+        "items"
+      ],
+      "items": 1,
+      "sample": {
+        "items": {
+          "__array": 1,
+          "first": {
+            "id": "c9d0a542-0e27-48f4-b950-77befbabfd85",
+            "name": "验收：设备台账可复现派生表",
+            "revision": 2,
+            "definition": {
+              "__keys": [
+                "kind",
+                "sort",
+                "limit",
+                "fields",
+                "filters",
+                "sources"
+              ]
+            },
+            "digest": "a88c0ee9c80e9890eb674853024cc117ecb403a6bdb363ba85ad9b6bb760a968",
+            "status": "active",
+            "createdBy": "local-operator",
+            "createdAt": "2026-11-25T22:30:52.619Z",
+            "updatedAt": "2026-11-25T22:30:55.575Z"
+          }
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/compute/runs",
+      "status": 200,
+      "durationMs": 283,
+      "bytes": 4594,
+      "keys": [
+        "items"
+      ],
+      "items": 3,
+      "sample": {
+        "items": {
+          "__array": 3,
+          "first": {
+            "id": "6d243943-9c41-433b-b0eb-7e9b16e5ac42",
+            "definitionId": "c9d0a542-0e27-48f4-b950-77befbabfd85",
+            "definitionRevision": 2,
+            "definitionDigest": "a88c0ee9c80e9890eb674853024cc117ecb403a6bdb363ba85ad9b6bb760a968",
+            "status": "succeeded",
+            "requestDigest": "78b5210746d4727f0e34900fba2594832478502ecc8aa890d8402b467ca0f177",
+            "resultSnapshotId": "b5ce7ad8-1158-4ab9-8a80-acfcdf8804a0",
+            "resultRowCount": 3,
+            "errorCode": null,
+            "evidence": {
+              "__keys": [
+                "output",
+                "sources",
+                "compiled",
+                "requestId",
+                "definition",
+                "durationMs",
+                "definitionSnapshot"
+              ]
+            },
+            "createdAt": "2026-11-25T22:30:37.548Z",
+            "finishedAt": "2026-11-25T22:30:37.933Z"
+          }
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/metrics",
+      "status": 200,
+      "durationMs": 250,
+      "bytes": 12,
+      "keys": [
+        "items"
+      ],
+      "items": 0,
+      "sample": {
+        "items": {
+          "__array": 0
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/columnar",
+      "status": 200,
+      "durationMs": 283,
+      "bytes": 3569,
+      "keys": [
+        "items"
+      ],
+      "items": 5,
+      "sample": {
+        "items": {
+          "__array": 5,
+          "first": {
+            "id": "823839cf-1a71-4b29-ab47-651a7ebc101d",
+            "sourceKind": "asset",
+            "sourceId": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+            "sourceName": "演示设备台账",
+            "sha256": "4f1dbc714623076d75fb648a2a0cd0f16721bd093de26d572909ce6e076ad16f",
+            "storageKey": "local-ontology/4f1dbc714623076d75fb648a2a0cd0f16721bd093de26d572909ce6e076ad16f",
+            "rowCount": 3,
+            "columns": {
+              "__array": 8
+            },
+            "createdAt": "2026-11-29T16:59:29.909Z",
+            "verifiedAt": null,
+            "verifiedSha256": null
+          }
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/notifications",
+      "status": 200,
+      "durationMs": 317,
+      "bytes": 4001,
+      "keys": [
+        "items",
+        "nextCursor",
+        "unreadCount",
+        "staleCheck"
+      ],
+      "items": 5,
+      "sample": {
+        "items": {
+          "__array": 5,
+          "first": {
+            "id": "dad41677-48ec-4953-9e4d-233a65850c12",
+            "kind": "run-failed",
+            "severity": "critical",
+            "title": "运行失败：round6-b-dataset-1795661213750",
+            "detail": {
+              "__keys": [
+                "code",
+                "runId",
+                "status",
+                "message",
+                "runKind",
+                "failedAt",
+                "failures",
+                "datasetId"
+              ]
+            },
+            "datasetId": "3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f",
+            "runId": "b2b8a4e4-217b-4146-bf8c-a10465f4a9f6",
+            "status": "read",
+            "createdAt": "2026-11-26T02:46:54.933Z",
+            "readAt": "2026-11-29T18:55:15.300Z"
+          }
+        },
+        "nextCursor": null,
+        "unreadCount": 0,
+        "staleCheck": {
+          "enabled": false,
+          "intervalMs": 3600000
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/metadata-changes/proposals",
+      "status": 200,
+      "durationMs": 367,
+      "bytes": 30,
+      "keys": [
+        "items",
+        "nextCursor"
+      ],
+      "items": 0,
+      "sample": {
+        "items": {
+          "__array": 0
+        },
+        "nextCursor": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/metadata-changes/log",
+      "status": 200,
+      "durationMs": 291,
+      "bytes": 455,
+      "keys": [
+        "items",
+        "nextCursor"
+      ],
+      "items": 1,
+      "sample": {
+        "items": {
+          "__array": 1,
+          "first": {
+            "id": "7088742d-bbc7-4302-85bd-d2850e8852f5",
+            "proposalId": null,
+            "targetKind": "dataset",
+            "targetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+            "version": 1,
+            "changeKind": "direct-save",
+            "beforeDigest": "9b7848a133ff0b147868ef96d31c4e70befd7017029ae0f015d9194ab29e2ca6",
+            "afterDigest": "aaa01180f871342005cb269b3e572fe80bf99293b2fe87c1aab069ca5c9fd00d",
+            "actorId": "local-operator",
+            "at": "2026-11-25T22:36:28.663Z"
+          }
+        },
+        "nextCursor": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/metadata-changes/projects",
+      "status": 200,
+      "durationMs": 275,
+      "bytes": 482,
+      "keys": [
+        "items",
+        "nextCursor",
+        "total"
+      ],
+      "items": 1,
+      "total": 1,
+      "sample": {
+        "items": {
+          "__array": 1,
+          "first": {
+            "targetKind": "dataset",
+            "targetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+            "version": 1,
+            "digest": "aaa01180f871342005cb269b3e572fe80bf99293b2fe87c1aab069ca5c9fd00d",
+            "summary": {
+              "__keys": [
+                "slo",
+                "name",
+                "description",
+                "partitioning",
+                "qualityPolicy",
+                "schemaColumns",
+                "contractPolicy",
+                "contractVersion"
+              ]
+            },
+            "updatedAt": "2026-11-25T22:36:28.663Z"
+          }
+        },
+        "nextCursor": null,
+        "total": 1
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/semantic-data-api/mapping/context",
+      "status": 200,
+      "durationMs": 436,
+      "bytes": 87042,
+      "keys": [
+        "canManage",
+        "sources",
+        "targets"
+      ],
+      "sample": {
+        "canManage": true,
+        "sources": {
+          "__array": 136,
+          "first": {
+            "kind": "http",
+            "datasetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+            "datasetName": "验收：C5订单质量-1795646186111",
+            "sourceName": "验收：C5质量来源-1795646184732",
+            "runId": "4b5f4774-a914-4255-be52-c2d00efa2f8b",
+            "rowCount": 3,
+            "columns": {
+              "__array": 3
+            }
+          }
+        },
+        "targets": {
+          "__array": 4,
+          "first": {
+            "model": {
+              "__keys": [
+                "modelId",
+                "version",
+                "digest"
+              ]
+            },
+            "objectTypes": {
+              "__array": 2
+            },
+            "relationTypes": {
+              "__array": 1
+            },
+            "rules": {
+              "__array": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/metaontoos-platform/semantic-data-api/mapping/runs",
+      "status": 200,
+      "durationMs": 264,
+      "bytes": 29538,
+      "keys": [
+        "items",
+        "page",
+        "pageSize",
+        "total"
+      ],
+      "items": 20,
+      "total": 32,
+      "sample": {
+        "items": {
+          "__array": 20,
+          "first": {
+            "id": "5ce9b157-fefd-4227-962d-091862bd2c21",
+            "revision": 1,
+            "createdAt": "2026-11-30T00:18:54.547Z",
+            "updatedAt": "2026-11-30T00:18:55.989Z",
+            "canAct": true,
+            "plan": {
+              "__keys": [
+                "model",
+                "fields",
+                "typeId",
+                "assetId",
+                "datasetId",
+                "sourceRunId",
+                "assetRevision",
+                "identityColumnId"
+              ]
+            },
+            "source": {
+              "__keys": [
+                "assetId",
+                "rowCount",
+                "inputDigest",
+                "assetRevision"
+              ]
+            },
+            "graphRevision": "70",
+            "status": "committed",
+            "summary": {
+              "__keys": [
+                "totalRows",
+                "validRows",
+                "issueCount",
+                "createCount",
+                "updateCount"
+              ]
+            },
+            "issues": {
+              "__array": 0
+            },
+            "issuesTruncated": false,
+            "comparison": null,
+            "operationId": "mapping-5ce9b157-fefd-4227-962d-091862bd2c21",
+            "outcome": {
+              "__keys": [
+                "state",
+                "receipt",
+                "operationId"
+              ]
+            }
+          }
+        },
+        "page": 1,
+        "pageSize": 20,
+        "total": 32
+      }
+    }
+  ]
+}

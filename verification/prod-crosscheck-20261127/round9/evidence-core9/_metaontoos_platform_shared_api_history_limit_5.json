@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/metaontoos-platform/shared-api/history?limit=5",
+  "status": 400,
+  "body": {
+    "message": "请求路径无效。"
+  }
+}

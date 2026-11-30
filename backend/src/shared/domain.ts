@@ -105,7 +105,7 @@ export function evaluateAccess(s:SharedState,r:AccessRequest,execution=true):Acc
   let result=access(s,principal,r,delegate?.id??principal.id);if(!result.access)return result;
   if(delegate){const other=access(s,delegate,r,delegate.id);if(!other.access)return {...other,reason:'委托人：'+other.reason};result={...result,roles:[...new Set([...result.roles,...other.roles])],scope:result.scope==='all'&&other.scope==='all'?'all':'own',hiddenFields:[...new Set([...result.hiddenFields,...other.hiddenFields])]};}
   if(!execution||r.action!=='write'||s.resources.find(x=>x.id===r.resourceId)?.kind!=='business')return result;
-  if(typeof r.amount!=='number'||!Number.isFinite(r.amount)||r.amount<0)return {...result,decision:'deny',reason:'业务动作金额必须是非负有效数值。'};
+  if(typeof r.amount!=='number'||!Number.isFinite(r.amount)||r.amount<0)return {...result,decision:'deny',access:false,reason:'业务动作金额必须是非负有效数值。'};
   const matches=s.policies.filter(p=>p.status==='active'&&p.effective?.resourceId===r.resourceId);
   if(matches.length!==1)return {...result,decision:'deny',reason:'业务写操作需要唯一有效的执行策略。'};
   const policy=matches[0]!,p=policy.effective!;

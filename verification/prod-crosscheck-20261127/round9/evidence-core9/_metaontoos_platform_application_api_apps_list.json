@@ -1,0 +1,26 @@
+{
+  "method": "POST",
+  "path": "/metaontoos-platform/application-api/apps/list",
+  "status": 200,
+  "body": {
+    "request": {
+      "limit": 20
+    },
+    "items": [
+      {
+        "id": "acb6ec56-66f2-461b-a041-498f579674f5",
+        "name": "验收应用-合作伙伴状态",
+        "status": "published",
+        "revision": 1,
+        "modelId": "local-ontology",
+        "modelVersion": "snapshot-5",
+        "objectId": "partner",
+        "objectVersion": "1.1",
+        "actionId": "maintain-partner",
+        "flowId": "partner-maintenance",
+        "updatedAt": "2026-11-27T00:34:12.297Z"
+      }
+    ],
+    "nextCursor": null
+  }
+}

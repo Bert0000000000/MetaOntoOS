@@ -1,0 +1,202 @@
+{
+  "at": "2026-11-30T06:28:33.655Z",
+  "models": [
+    {
+      "modelId": "acceptance-r6-a1-20261125234631",
+      "version": "1",
+      "status": "draft",
+      "active": false,
+      "activeInModel": false,
+      "workspaceActive": false,
+      "revision": 1,
+      "digest": "1808ab26c490de5b"
+    },
+    {
+      "modelId": "acceptance-r6-f1-20261125235911",
+      "version": "1",
+      "status": "draft",
+      "active": false,
+      "activeInModel": false,
+      "workspaceActive": false,
+      "revision": 2,
+      "digest": "e7c3eccc9141cb4c"
+    },
+    {
+      "modelId": "acceptance-r6-f1-20261126000349",
+      "version": "1",
+      "status": "published",
+      "active": true,
+      "activeInModel": true,
+      "workspaceActive": false,
+      "revision": 3,
+      "digest": "7934e389d166a422"
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "22",
+      "status": "published",
+      "active": false,
+      "activeInModel": false,
+      "workspaceActive": false,
+      "revision": 23,
+      "digest": "d4c5652b82eb8286"
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "23.1",
+      "status": "published",
+      "active": false,
+      "activeInModel": false,
+      "workspaceActive": false,
+      "revision": 4,
+      "digest": "ab894eb300a28f6a"
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "23.2",
+      "status": "draft",
+      "active": false,
+      "activeInModel": false,
+      "workspaceActive": false,
+      "revision": 2,
+      "digest": "80e00a416a594bf6"
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "auto-23",
+      "status": "draft",
+      "active": false,
+      "activeInModel": false,
+      "workspaceActive": false,
+      "revision": 28,
+      "digest": "880826ab7d4d1581"
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "r3-97-probe",
+      "status": "draft",
+      "active": false,
+      "activeInModel": false,
+      "workspaceActive": false,
+      "revision": 1,
+      "digest": "70182a6d0ce749c1"
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-4",
+      "status": "published",
+      "active": false,
+      "activeInModel": false,
+      "workspaceActive": false,
+      "revision": 5,
+      "digest": "c2bf3423932b3aab"
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-5",
+      "status": "published",
+      "active": true,
+      "activeInModel": true,
+      "workspaceActive": true,
+      "revision": 6,
+      "digest": "111e64f0cd5368df"
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-6",
+      "status": "published",
+      "active": false,
+      "activeInModel": false,
+      "workspaceActive": false,
+      "revision": 7,
+      "digest": "1fda1061807f8b96"
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-7",
+      "status": "published",
+      "active": false,
+      "activeInModel": false,
+      "workspaceActive": false,
+      "revision": 7,
+      "digest": "4ab82cdb9601e11c"
+    },
+    {
+      "modelId": "r8x-objrelease-mx2piedz",
+      "version": "0.9",
+      "status": "published",
+      "active": true,
+      "activeInModel": true,
+      "workspaceActive": false,
+      "revision": 2,
+      "digest": "f4cde790b86dfd3b"
+    },
+    {
+      "modelId": "r8x-objrelease-mx2piedz",
+      "version": "1.0",
+      "status": "published",
+      "active": false,
+      "activeInModel": false,
+      "workspaceActive": false,
+      "revision": 2,
+      "digest": "f16b8941cb6d02f3"
+    },
+    {
+      "modelId": "r8x-objrelease-mx2piedz",
+      "version": "1.1",
+      "status": "draft",
+      "active": false,
+      "activeInModel": false,
+      "workspaceActive": false,
+      "revision": 1,
+      "digest": "dd4a74b723da60b3"
+    },
+    {
+      "modelId": "r8x-objrelease-mx2piedz",
+      "version": "snapshot-1",
+      "status": "published",
+      "active": false,
+      "activeInModel": false,
+      "workspaceActive": false,
+      "revision": 3,
+      "digest": "c8b6ff8c80bf9d94"
+    },
+    {
+      "modelId": "本地初始化验收_20261026",
+      "version": "1",
+      "status": "published",
+      "active": true,
+      "activeInModel": true,
+      "workspaceActive": false,
+      "revision": 2,
+      "digest": "94089d0f51feb11e"
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "pageSize": 50,
+    "total": 17,
+    "totalPages": 1
+  },
+  "active": {
+    "revision": 6,
+    "status": "published",
+    "modelId": "local-ontology",
+    "version": "snapshot-5",
+    "objectTypes": 34,
+    "relationTypes": 39,
+    "sections": {
+      "source": "object",
+      "snapshot": "object",
+      "releases": 5
+    },
+    "snapshotKeys": [
+      "revision",
+      "updatedAt"
+    ],
+    "snapshotCounts": {
+      "revision": 6,
+      "updatedAt": "2026-11-25T20:36:10.301Z"
+    }
+  }
+}

@@ -1,0 +1,1163 @@
+{
+  "at": "2026-11-30T06:23:36.742Z",
+  "results": [
+    {
+      "id": "R1-kernel-status",
+      "method": "GET",
+      "path": "/ontology-kernel-api/status",
+      "status": 400,
+      "body": {
+        "message": "本体数据接口路径无效。"
+      }
+    },
+    {
+      "id": "R2-kernel-projection",
+      "method": "GET",
+      "path": "/ontology-kernel-api/projection",
+      "status": 400,
+      "body": {
+        "message": "本体数据接口路径无效。"
+      }
+    },
+    {
+      "id": "R3-kernel-catalog",
+      "method": "GET",
+      "path": "/ontology-kernel-api/catalog",
+      "status": 400,
+      "body": {
+        "message": "本体数据接口路径无效。"
+      }
+    },
+    {
+      "id": "R4-kernel-unknown-version",
+      "method": "GET",
+      "path": "/ontology-kernel-api/models/local-ontology/versions/nope-9",
+      "status": 404,
+      "body": {
+        "message": "模型版本不存在。",
+        "code": "MODEL_NOT_FOUND"
+      }
+    },
+    {
+      "id": "R5-kernel-models-page0",
+      "method": "GET",
+      "path": "/ontology-kernel-api/models?page=0&pageSize=10",
+      "status": 400,
+      "body": {
+        "message": "本体数据查询参数无效。"
+      }
+    },
+    {
+      "id": "R6-semantic-objects-page0",
+      "method": "GET",
+      "path": "/semantic-data-api/objects?modelId=local-ontology&version=snapshot-5&page=0&pageSize=5",
+      "status": 400,
+      "body": {
+        "message": "本体数据查询参数无效。"
+      }
+    },
+    {
+      "id": "R7-semantic-objects-pageSize0",
+      "method": "GET",
+      "path": "/semantic-data-api/objects?modelId=local-ontology&version=snapshot-5&page=1&pageSize=0",
+      "status": 400,
+      "body": {
+        "message": "本体数据查询参数无效。"
+      }
+    },
+    {
+      "id": "R8-semantic-object-unknown",
+      "method": "GET",
+      "path": "/semantic-data-api/objects/does-not-exist",
+      "status": 404,
+      "body": {
+        "message": "对象不存在。",
+        "code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "R9-semantic-measures",
+      "method": "GET",
+      "path": "/semantic-data-api/measures?modelId=local-ontology&version=snapshot-5",
+      "status": 400,
+      "body": {
+        "message": "本体数据接口路径无效。"
+      }
+    },
+    {
+      "id": "R10-app-capability-with-app",
+      "method": "POST",
+      "path": "/application-api/capability",
+      "status": 200,
+      "body": {
+        "selection": {
+          "objectId": "partner",
+          "version": "1.1",
+          "actionId": "maintain-partner",
+          "flowId": "partner-maintenance"
+        },
+        "status": "executable",
+        "code": "HUMAN_CONFIRMATION_REQUIRED",
+        "humanConfirmationRequired": true,
+        "provider": "platform-property-update@1"
+      }
+    },
+    {
+      "id": "R11-app-proposals-list-bad-after",
+      "method": "POST",
+      "path": "/application-api/proposals/list",
+      "status": 422,
+      "body": {
+        "code": "INVALID_APPLICATION_REQUEST",
+        "message": "应用请求格式无效。"
+      }
+    },
+    {
+      "id": "R12-app-proposal-unknown",
+      "method": "GET",
+      "path": "/application-api/proposals/00000000-0000-4000-8000-000000000000",
+      "status": 404,
+      "body": {
+        "message": "应用提案不存在。",
+        "code": "APPLICATION_NOT_FOUND"
+      }
+    },
+    {
+      "id": "R13-knowledge-documents-pageSize100",
+      "method": "GET",
+      "path": "/knowledge-api/documents?page=1&pageSize=100",
+      "status": 422,
+      "body": {
+        "message": "页码或每页条数无效。",
+        "code": "INVALID_REQUEST"
+      }
+    },
+    {
+      "id": "R14-knowledge-search-limit51",
+      "method": "POST",
+      "path": "/knowledge-api/search",
+      "status": 422,
+      "body": {
+        "message": "检索条数须为 1 至 50。",
+        "code": "INVALID_LIMIT"
+      }
+    },
+    {
+      "id": "R15-knowledge-search-long-query",
+      "method": "POST",
+      "path": "/knowledge-api/search",
+      "status": 422,
+      "body": {
+        "message": "检索词不能为空且不超过 200 字符。",
+        "code": "INVALID_QUERY"
+      }
+    },
+    {
+      "id": "R16-knowledge-combined-limit21",
+      "method": "POST",
+      "path": "/knowledge-api/combined",
+      "status": 422,
+      "body": {
+        "message": "检索条数须为 1 至 20。",
+        "code": "INVALID_LIMIT"
+      }
+    },
+    {
+      "id": "R17-param-onto-platformName",
+      "method": "GET",
+      "path": "/shared-api/parameters/ONTO/platformName",
+      "status": 200,
+      "body": {
+        "value": "MetaOntoOS",
+        "source": "platform",
+        "version": 1
+      }
+    },
+    {
+      "id": "R18-param-data-timezone",
+      "method": "GET",
+      "path": "/shared-api/parameters/DATA/timezone",
+      "status": 200,
+      "body": {
+        "value": "Asia/Shanghai",
+        "source": "platform",
+        "version": 1
+      }
+    },
+    {
+      "id": "R19-evaluate-amount-negative",
+      "method": "POST",
+      "path": "/shared-api/evaluate",
+      "status": 200,
+      "body": {
+        "decision": "deny",
+        "access": true,
+        "reason": "业务动作金额必须是非负有效数值。",
+        "roles": [
+          "平台管理员"
+        ],
+        "scope": "all",
+        "hiddenFields": []
+      }
+    },
+    {
+      "id": "R20-registration-releases",
+      "method": "GET",
+      "path": "/ontology-api/modeling/registration-context",
+      "status": 200,
+      "body": {
+        "revision": 28,
+        "workspaceRevision": 28,
+        "modelRevision": 28,
+        "modelId": "local-ontology",
+        "version": "auto-23",
+        "digest": "880826ab7d4d1581…",
+        "modelVersion": "auto-23",
+        "modelDigest": "880826ab7d4d15815535fd694a44b6eb3fcb8aa63e14197389a3720e00f57f9f",
+        "source": "internal-draft",
+        "model": {
+          "logs": [],
+          "meta": {
+            "key": "enterprise_business",
+            "name": "企业业务本体",
+            "description": "以业务对象为主线的一体工作台；完整 CRUD 与版本为模拟原型方案。"
+          },
+          "review": null,
+          "sources": [
+            {
+              "id": "source-a",
+              "mode": "sync",
+              "name": "示例 A 系统",
+              "status": "available",
+              "entities": [
+                {
+                  "id": "partner",
+                  "name": "业务伙伴示例结构",
+                  "fields": [
+                    "id",
+                    "name"
+                  ],
+                  "records": [
+                    {
+                      "id": "partner-001",
+                      "name": "业务伙伴示例 A",
+                      "status": "active",
+                      "quantity": 8,
+                      "updatedAt": "2026-10-14T02:00:00.000Z"
+                    }
+                  ],
+                  "keyField": "id"
+                },
+                {
+                  "id": "work-item",
+                  "name": "业务事项示例结构",
+                  "fields": [
+                    "id",
+                    "name"
+                  ],
+                  "records": [
+                    {
+                      "id": "work-item-001",
+                      "name": "业务事项示例 A",
+                      "status": "active",
+                      "quantity": 8,
+                      "updatedAt": "2026-10-14T02:00:00.000Z"
+                    }
+                  ],
+                  "keyField": "id"
+                }
+              ]
+            },
+            {
+              "id": "source-b",
+              "mode": "on-demand",
+              "name": "示例 B 系统",
+              "status": "available",
+              "entities": [
+                {
+                  "id": "partner",
+                  "name": "业务伙伴示例结构",
+                  "fields": [
+                    "id",
+                    "name"
+                  ],
+                  "records": [
+                    {
+                      "id": "partner-001",
+                      "name": "业务伙伴示例 A",
+                      "status": "inactive",
+                      "quantity": 11,
+                      "updatedAt": "2026-10-14T03:00:00.000Z"
+                    }
+                  ],
+                  "keyField": "id"
+                },
+                {
+                  "id": "work-item",
+                  "name": "业务事项示例结构",
+                  "fields": [
+                    "id",
+                    "name"
+                  ],
+                  "records": [
+                    {
+                      "id": "work-item-001",
+                      "name": "业务事项示例 A",
+                      "status": "inactive",
+                      "quantity": 11,
+                      "updatedAt": "2026-10-14T03:00:00.000Z"
+                    }
+                  ],
+                  "keyField": "id"
+                }
+              ]
+            }
+          ],
+          "working": {
+            "flows": [
+              {
+                "id": "partner-maintenance",
+                "key": "partner_maintenance",
+                "goal": "核对来源与维护信息",
+                "name": "业务伙伴信息核对流程",
+                "scope": "示例企业业务伙伴范围",
+                "steps": [
+                  {
+                    "id": "check",
+                    "kind": "condition",
+                    "name": "核对业务条件",
+                    "inputs": "统一对象引用、来源事实",
+                    "nextIds": [
+                      "maintain"
+                    ],
+                    "outputs": "核对结论",
+                    "actionId": "",
+                    "condition": "业务状态有效且资料可用"
+                  },
+                  {
+                    "id": "maintain",
+                    "kind": "action",
+                    "name": "引用维护动作",
+                    "inputs": "规范名称",
+                    "nextIds": [],
+                    "outputs": "业务结果核对要求",
+                    "actionId": "maintain-partner",
+                    "condition": "授权与企业确认要求由应用中心组织核对"
+                  }
+                ],
+                "trigger": "人员提出明确维护需求",
+                "objectId": "partner",
+                "description": "流程规范定义示例，没有启动业务任务。",
+                "endCondition": "维护结果已核对",
+                "participants": "业务核对人员、被授权执行者",
+                "exceptionPath": "事实不完整、权限不足或结果未知时等待核对"
+              }
+            ],
+            "rules": [
+              {
+                "id": "rule-partner-quantity",
+                "kind": "constraint",
+                "name": "业务伙伴数量约束",
+                "scope": "示例业务对象有效期间",
+                "objectId": "partner",
+                "priority": 1,
+                "expression": "quantity >= 0",
+                "description": "定义业务有效性，实际校验与计算由对应领域能力实施。",
+                "propertyIds": [
+                  "partner-quantity"
+                ],
+                "exceptionCondition": "例外需要明确业务核对记录"
+              },
+              {
+                "id": "rule-work-item-quantity",
+                "kind": "constraint",
+                "name": "业务事项数量约束",
+                "scope": "示例业务对象有效期间",
+                "objectId": "work-item",
+                "priority": 1,
+                "expression": "quantity >= 0",
+                "description": "定义业务有效性，实际校验与计算由对应领域能力实施。",
+                "propertyIds": [
+                  "work-item-quantity"
+                ],
+                "exceptionCondition": "例外需要明确业务核对记录"
+              }
+            ],
+            "actions": [
+              {
+                "id": "maintain-partner",
+                "key": "maintain_partner",
+                "goal": "经授权维护规范名称",
+                "name": "维护业务伙伴基本信息",
+                "objectId": "partner",
+                "parameters": [
+                  {
+                    "name": "name",
+                    "type": "string",
+                    "required": true,
+                    "propertyId": "partner-name"
+                  }
+                ],
+                "providerId": "source-a",
+                "description": "只定义动作意义；此页不执行企业业务写。",
+                "confirmation": "引用企业执行授权与确认策略，不在本体确认本次执行",
+                "precondition": "业务伙伴处于有效状态，执行时重新核对事实和权限",
+                "expectedResult": "原维护系统记录已变更且读回结果相符",
+                "failureMeaning": "原维护系统未接受业务改变",
+                "unknownMeaning": "执行结果未知，需要应用中心查询核对后再决策",
+                "maintenanceTarget": "示例 A 系统允许的维护能力",
+                "compensationMeaning": "只在原维护能力明确支持时由应用中心组织"
+              }
+            ],
+            "objects": [
+              {
+                "id": "partner",
+                "key": "partner",
+                "name": "业务伙伴",
+                "parentId": "",
+                "lifecycle": [
+                  "active",
+                  "inactive"
+                ],
+                "identifier": "跨来源统一业务标识；格式与匹配机制继续讨论",
+                "properties": [
+                  {
+                    "id": "partner-name",
+                    "key": "name",
+                    "name": "名称",
+                    "type": "string",
+                    "origin": "source",
+                    "required": true,
+                    "description": "当前业务对象的规范称呼。"
+                  },
+                  {
+                    "id": "partner-status",
+                    "key": "status",
+                    "name": "业务状态",
+                    "type": "enum",
+                    "origin": "platform",
+                    "required": true,
+                    "description": "业务使用状态，含义引用已发布语义。",
+                    "enumSemanticId": "status",
+                    "enumSemanticIdVersion": "1.0"
+                  }
+                ],
+                "description": "中性的跨行业业务描述示例，不限定首个业务场景。",
+                "semanticRefs": [
+                  {
+                    "version": "1.0",
+                    "semanticId": "partner"
+                  }
+                ]
+              },
+              {
+                "id": "work-item",
+                "key": "work_item",
+                "name": "业务事项",
+                "parentId": "",
+                "lifecycle": [
+                  "active",
+                  "inactive"
+                ],
+                "identifier": "跨来源统一业务标识；格式与匹配机制继续讨论",
+                "properties": [
+                  {
+                    "id": "work-item-name",
+                    "key": "name",
+                    "name": "名称",
+                    "type": "string",
+                    "origin": "source",
+                    "required": true,
+                    "description": "当前业务对象的规范称呼。"
+                  },
+                  {
+                    "id": "work-item-status",
+                    "key": "status",
+                    "name": "业务状态",
+                    "type": "enum",
+                    "origin": "platform",
+                    "required": true,
+                    "description": "业务使用状态，含义引用已发布语义。",
+                    "enumSemanticId": "status",
+                    "enumSemanticIdVersion": "1.0"
+                  }
+                ],
+                "description": "中性的跨行业业务描述示例，不限定首个业务场景。",
+                "semanticRefs": []
+              }
+            ],
+            "bindings": [
+              {
+                "id": "binding-partner-source-a",
+                "name": "业务伙伴 / 示例 A 系统绑定",
+                "mappings": [
+                  {
+                    "propertyId": "partner-name",
+                    "sourceField": "name"
+                  },
+                  {
+                    "propertyId": "partner-status",
+                    "sourceField": "status"
+                  }
+                ],
+                "objectId": "partner",
+                "sourceId": "source-a",
+                "sourceKey": "id",
+                "description": "业务含义对应示例；连接与技术转换由数据中心负责。",
+                "sourceEntity": "partner",
+                "maintenanceLocation": "示例 A 系统原系统允许的业务操作；由应用中心组织"
+              },
+              {
+                "id": "binding-partner-source-b",
+                "name": "业务伙伴 / 示例 B 系统绑定",
+                "mappings": [
+                  {
+                    "propertyId": "partner-name",
+                    "sourceField": "name"
+                  },
+                  {
+                    "propertyId": "partner-status",
+                    "sourceField": "status"
+                  }
+                ],
+                "objectId": "partner",
+                "sourceId": "source-b",
+                "sourceKey": "id",
+                "description": "业务含义对应示例；连接与技术转换由数据中心负责。",
+                "sourceEntity": "partner",
+                "maintenanceLocation": "示例 B 系统原系统允许的业务操作；由应用中心组织"
+              }
+            ],
+            "relations": [
+              {
+                "id": "partner-work",
+                "to": "work-item",
+                "from": "partner",
+                "name": "业务伙伴参与业务事项",
+                "condition": "存在明确业务参与依据",
+                "direction": "forward",
+                "cardinality": "1:n",
+                "description": "关系含义；实际关联事实由数据中心提供。"
+              },
+              {
+                "id": "work-resource",
+                "to": "resource",
+                "from": "work-item",
+                "name": "业务事项使用业务资源",
+                "condition": "存在业务使用依据",
+                "direction": "forward",
+                "cardinality": "n:n",
+                "description": "业务构成关系示例。"
+              }
+            ],
+            "valueRules": [
+              {
+                "id": "value-partner-name",
+                "name": "业务伙伴名称取值",
+                "objectId": "partner",
+                "condition": "权威来源可用且存在有效值",
+                "propertyId": "partner-name",
+                "description": "仅定义采用值含义，不改变写入位置或权限。",
+                "prioritySources": [
+                  "source-a",
+                  "source-b"
+                ],
+                "exceptionHandling": "来源失效或缺失时保留差异并等待专业核对，不静默回退",
+                "authoritativeSourceId": "source-a"
+              },
+              {
+                "id": "value-partner-status",
+                "name": "业务伙伴业务状态取值",
+                "objectId": "partner",
+                "condition": "权威来源可用且存在有效值",
+                "propertyId": "partner-status",
+                "description": "仅定义采用值含义，不改变写入位置或权限。",
+                "prioritySources": [
+                  "source-a",
+                  "source-b"
+                ],
+                "exceptionHandling": "来源失效或缺失时保留差异并等待专业核对，不静默回退",
+                "authoritativeSourceId": "platform"
+              }
+            ],
+            "identityRules": [
+              {
+                "id": "identity-partner",
+                "keys": [
+                  "partner-name"
+                ],
+                "name": "业务伙伴统一识别",
+                "objectId": "partner",
+                "description": "统一对象身份规则示例，不自动执行事实合并。",
+                "matchPolicy": "示例精确对应；真实识别规则需要逐项核对",
+                "mergeImpact": "核对来源身份与消费者引用；不合并或覆盖源系统事实",
+                "splitImpact": "核对新的统一对象引用与影响；不删除来源记录"
+              },
+              {
+                "id": "identity-work-item",
+                "keys": [
+                  "work-item-name"
+                ],
+                "name": "业务事项统一识别",
+                "objectId": "work-item",
+                "description": "统一对象身份规则示例，不自动执行事实合并。",
+                "matchPolicy": "示例精确对应；真实识别规则需要逐项核对",
+                "mergeImpact": "核对来源身份与消费者引用；不合并或覆盖源系统事实",
+                "splitImpact": "核对新的统一对象引用与影响；不删除来源记录"
+              }
+            ]
+          },
+          "releases": [
+            {
+              "note": "初始组合模型示例；发布粒度和兼容机制继续讨论。",
+              "scope": "示例企业业务范围",
+              "version": "1.0",
+              "snapshot": {
+                "flows": [
+                  {
+                    "id": "partner-maintenance",
+                    "key": "partner_maintenance",
+                    "goal": "核对来源与维护信息",
+                    "name": "业务伙伴信息核对流程",
+                    "scope": "示例企业业务伙伴范围",
+                    "steps": [
+                      {
+                        "id": "check",
+                        "kind": "condition",
+                        "name": "核对业务条件",
+                        "inputs": "统一对象引用、来源事实",
+                        "nextIds": [
+                          "maintain"
+                        ],
+                        "outputs": "核对结论",
+                        "actionId": "",
+                        "condition": "业务状态有效且资料可用"
+                      },
+                      {
+                        "id": "maintain",
+                        "kind": "action",
+                        "name": "引用维护动作",
+                        "inputs": "规范名称",
+                        "nextIds": [],
+                        "outputs": "业务结果核对要求",
+                        "actionId": "maintain-partner",
+                        "condition": "授权与企业确认要求由应用中心组织核对"
+                      }
+                    ],
+                    "trigger": "人员提出明确维护需求",
+                    "objectId": "partner",
+                    "description": "流程规范定义示例，没有启动业务任务。",
+                    "endCondition": "维护结果已核对",
+                    "participants": "业务核对人员、被授权执行者",
+                    "exceptionPath": "事实不完整、权限不足或结果未知时等待核对"
+                  }
+                ],
+                "rules": [
+                  {
+                    "id": "rule-partner-quantity",
+                    "kind": "constraint",
+                    "name": "业务伙伴数量约束",
+                    "scope": "示例业务对象有效期间",
+                    "objectId": "partner",
+                    "priority": 1,
+                    "expression": "quantity >= 0",
+                    "description": "定义业务有效性，实际校验与计算由对应领域能力实施。",
+                    "propertyIds": [
+                      "partner-quantity"
+                    ],
+                    "exceptionCondition": "例外需要明确业务核对记录"
+                  },
+                  {
+                    "id": "rule-work-item-quantity",
+                    "kind": "constraint",
+                    "name": "业务事项数量约束",
+                    "scope": "示例业务对象有效期间",
+                    "objectId": "work-item",
+                    "priority": 1,
+                    "expression": "quantity >= 0",
+                    "description": "定义业务有效性，实际校验与计算由对应领域能力实施。",
+                    "propertyIds": [
+                      "work-item-quantity"
+                    ],
+                    "exceptionCondition": "例外需要明确业务核对记录"
+                  }
+                ],
+                "actions": [
+                  {
+                    "id": "maintain-partner",
+                    "key": "maintain_partner",
+                    "goal": "经授权维护规范名称",
+                    "name": "维护业务伙伴基本信息",
+                    "objectId": "partner",
+                    "parameters": [
+                      {
+                        "name": "name",
+                        "type": "string",
+                        "required": true,
+                        "propertyId": "partner-name"
+                      }
+                    ],
+                    "providerId": "source-a",
+                    "description": "只定义动作意义；此页不执行企业业务写。",
+                    "confirmation": "引用企业执行授权与确认策略，不在本体确认本次执行",
+                    "precondition": "业务伙伴处于有效状态，执行时重新核对事实和权限",
+                    "expectedResult": "原维护系统记录已变更且读回结果相符",
+                    "failureMeaning": "原维护系统未接受业务改变",
+                    "unknownMeaning": "执行结果未知，需要应用中心查询核对后再决策",
+                    "maintenanceTarget": "示例 A 系统允许的维护能力",
+                    "compensationMeaning": "只在原维护能力明确支持时由应用中心组织"
+                  }
+                ],
+                "objects": [
+                  {
+                    "id": "partner",
+                    "key": "partner",
+                    "name": "业务伙伴",
+                    "parentId": "",
+                    "lifecycle": [
+                      "active",
+                      "inactive"
+                    ],
+                    "identifier": "跨来源统一业务标识；格式与匹配机制继续讨论",
+                    "properties": [
+                      {
+                        "id": "partner-name",
+                        "key": "name",
+                        "name": "名称",
+                        "type": "string",
+                        "origin": "source",
+                        "required": true,
+                        "description": "当前业务对象的规范称呼。"
+                      },
+                      {
+                        "id": "partner-status",
+                        "key": "status",
+                        "name": "业务状态",
+                        "type": "enum",
+                        "origin": "platform",
+                        "required": true,
+                        "description": "业务使用状态，含义引用已发布语义。",
+                        "enumSemanticId": "status",
+                        "enumSemanticIdVersion": "1.0"
+                      }
+                    ],
+                    "description": "中性的跨行业业务描述示例，不限定首个业务场景。",
+                    "semanticRefs": [
+                      {
+                        "version": "1.0",
+                        "semanticId": "partner"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "work-item",
+                    "key": "work_item",
+                    "name": "业务事项",
+                    "parentId": "",
+                    "lifecycle": [
+                      "active",
+                      "inactive"
+                    ],
+                    "identifier": "跨来源统一业务标识；格式与匹配机制继续讨论",
+                    "properties": [
+                      {
+                        "id": "work-item-name",
+                        "key": "name",
+                        "name": "名称",
+                        "type": "string",
+                        "origin": "source",
+                        "required": true,
+                        "description": "当前业务对象的规范称呼。"
+                      },
+                      {
+                        "id": "work-item-status",
+                        "key": "status",
+                        "name": "业务状态",
+                        "type": "enum",
+                        "origin": "platform",
+                        "required": true,
+                        "description": "业务使用状态，含义引用已发布语义。",
+                        "enumSemanticId": "status",
+                        "enumSemanticIdVersion": "1.0"
+                      }
+                    ],
+                    "description": "中性的跨行业业务描述示例，不限定首个业务场景。",
+                    "semanticRefs": []
+                  }
+                ],
+                "bindings": [
+                  {
+                    "id": "binding-partner-source-a",
+                    "name": "业务伙伴 / 示例 A 系统绑定",
+                    "mappings": [
+                      {
+                        "propertyId": "partner-name",
+                        "sourceField": "name"
+                      },
+                      {
+                        "propertyId": "partner-status",
+                        "sourceField": "status"
+                      }
+                    ],
+                    "objectId": "partner",
+                    "sourceId": "source-a",
+                    "sourceKey": "id",
+                    "description": "业务含义对应示例；连接与技术转换由数据中心负责。",
+                    "sourceEntity": "partner",
+                    "maintenanceLocation": "示例 A 系统原系统允许的业务操作；由应用中心组织"
+                  },
+                  {
+                    "id": "binding-partner-source-b",
+                    "name": "业务伙伴 / 示例 B 系统绑定",
+                    "mappings": [
+                      {
+                        "propertyId": "partner-name",
+                        "sourceField": "name"
+                      },
+                      {
+                        "propertyId": "partner-status",
+                        "sourceField": "status"
+                      }
+                    ],
+                    "objectId": "partner",
+                    "sourceId": "source-b",
+                    "sourceKey": "id",
+                    "description": "业务含义对应示例；连接与技术转换由数据中心负责。",
+                    "sourceEntity": "partner",
+                    "maintenanceLocation": "示例 B 系统原系统允许的业务操作；由应用中心组织"
+                  }
+                ],
+                "relations": [
+                  {
+                    "id": "partner-work",
+                    "to": "work-item",
+                    "from": "partner",
+                    "name": "业务伙伴参与业务事项",
+                    "condition": "存在明确业务参与依据",
+                    "direction": "forward",
+                    "cardinality": "1:n",
+                    "description": "关系含义；实际关联事实由数据中心提供。"
+                  },
+                  {
+                    "id": "work-resource",
+                    "to": "resource",
+                    "from": "work-item",
+                    "name": "业务事项使用业务资源",
+                    "condition": "存在业务使用依据",
+                    "direction": "forward",
+                    "cardinality": "n:n",
+                    "description": "业务构成关系示例。"
+                  }
+                ],
+                "valueRules": [
+                  {
+                    "id": "value-partner-name",
+                    "name": "业务伙伴名称取值",
+                    "objectId": "partner",
+                    "condition": "权威来源可用且存在有效值",
+                    "propertyId": "partner-name",
+                    "description": "仅定义采用值含义，不改变写入位置或权限。",
+                    "prioritySources": [
+                      "source-a",
+                      "source-b"
+                    ],
+                    "exceptionHandling": "来源失效或缺失时保留差异并等待专业核对，不静默回退",
+                    "authoritativeSourceId": "source-a"
+                  },
+                  {
+                    "id": "value-partner-status",
+                    "name": "业务伙伴业务状态取值",
+                    "objectId": "partner",
+                    "condition": "权威来源可用且存在有效值",
+                    "propertyId": "partner-status",
+                    "description": "仅定义采用值含义，不改变写入位置或权限。",
+                    "prioritySources": [
+                      "source-a",
+                      "source-b"
+                    ],
+                    "exceptionHandling": "来源失效或缺失时保留差异并等待专业核对，不静默回退",
+                    "authoritativeSourceId": "platform"
+                  }
+                ],
+                "identityRules": [
+                  {
+                    "id": "identity-partner",
+                    "keys": [
+                      "partner-name"
+                    ],
+                    "name": "业务伙伴统一识别",
+                    "objectId": "partner",
+                    "description": "统一对象身份规则示例，不自动执行事实合并。",
+                    "matchPolicy": "示例精确对应；真实识别规则需要逐项核对",
+                    "mergeImpact": "核对来源身份与消费者引用；不合并或覆盖源系统事实",
+                    "splitImpact": "核对新的统一对象引用与影响；不删除来源记录"
+                  },
+                  {
+                    "id": "identity-work-item",
+                    "keys": [
+                      "work-item-name"
+                    ],
+                    "name": "业务事项统一识别",
+                    "objectId": "work-item",
+                    "description": "统一对象身份规则示例，不自动执行事实合并。",
+                    "matchPolicy": "示例精确对应；真实识别规则需要逐项核对",
+                    "mergeImpact": "核对来源身份与消费者引用；不合并或覆盖源系统事实",
+                    "splitImpact": "核对新的统一对象引用与影响；不删除来源记录"
+                  }
+                ]
+              },
+              "simulated": true,
+              "publishedAt": "2026-10-14T01:00:00.000Z"
+            },
+            {
+              "note": "生效1.0",
+              "scope": "全部",
+              "version": "v1.0",
+              "objectId": "object-poc-material",
+              "snapshot": {
+                "flows": [],
+                "rules": [],
+                "actions": [],
+                "objects": [
+                  {
+                    "id": "object-poc-material",
+                    "key": "poc_material",
+                    "name": "物料",
+                    "parentId": "",
+                    "lifecycle": [
+                      "active"
+                    ],
+                    "identifier": "material_code",
+                    "properties": [
+                      {
+                        "id": "property-poc-material-code",
+                        "key": "material_code",
+                        "name": "物料编码",
+                        "type": "string",
+                        "origin": "source",
+                        "required": false,
+                        "description": "物料业务编码，保留前导0，按文本建模。"
+                      },
+                      {
+                        "id": "property-poc-material-name",
+                        "key": "material_name",
+                        "name": "物料名称",
+                        "type": "string",
+                        "origin": "source",
+                        "required": false,
+                        "description": "物料名称。"
+                      }
+                    ],
+                    "description": "源自工作簿“物料”工作表（全表136行，含表头，覆盖产成品/半成品/原材料），描述物料主数据与计划参数；保留原表全部列，不导入业务实例。",
+                    "semanticRefs": []
+                  }
+                ],
+                "bindings": [],
+                "relations": [],
+                "semantics": {
+                  "items": []
+                },
+                "references": [],
+                "valueRules": [],
+                "identityRules": []
+              },
+              "objectKey": "poc_material",
+              "simulated": false,
+              "objectName": "物料",
+              "publication": "formal",
+              "publishedAt": "2026-10-16T04:56:24.045Z"
+            }
+          ],
+          "semantics": {
+            "items": [
+              {
+                "id": "partner",
+                "draft": null,
+                "review": null,
+                "versions": [
+                  {
+                    "version": "1.0",
+                    "snapshot": {
+                      "key": "business_partner",
+                      "kind": "concept",
+                      "name": "业务伙伴",
+                      "scope": "示例企业的业务协作领域",
+                      "source": {
+                        "title": "示范术语说明",
+                        "excerpt": "业务伙伴用于描述存在业务往来的组织或个人，各系统可使用不同名称。",
+                        "version": "v1",
+                        "location": "第 2 节 · 业务参与者",
+                        "available": true
+                      },
+                      "examples": "正例：示例合作组织 A。反例：尚未建立业务往来的匿名访问者。",
+                      "mappings": [
+                        {
+                          "id": "map-a",
+                          "note": "业务含义一致；来源结构由数据中心获取。",
+                          "status": "confirmed",
+                          "available": true,
+                          "targetRef": "业务伙伴",
+                          "sourceName": "示例 A 系统",
+                          "sourceTerm": "合作方",
+                          "sourceType": "system",
+                          "sourceVersion": "v1",
+                          "targetVersion": "1.0"
+                        },
+                        {
+                          "id": "map-concept",
+                          "note": "ONTO-02 示例概念引用，尚未制作该模块。",
+                          "status": "confirmed",
+                          "available": true,
+                          "targetRef": "业务伙伴",
+                          "sourceName": "示例对象目录",
+                          "sourceTerm": "业务参与对象",
+                          "sourceType": "ontology",
+                          "sourceVersion": "v1",
+                          "targetVersion": "1.0"
+                        }
+                      ],
+                      "settings": {},
+                      "synonyms": [
+                        "合作方",
+                        "往来单位"
+                      ],
+                      "changeNote": "建立统一业务含义。",
+                      "definition": "与企业存在明确业务往来的组织或个人，是客户、供应方等角色共同引用的业务概念。",
+                      "description": "描述业务含义，不等同于某个系统中的单一记录。"
+                    },
+                    "publishedAt": "2026-10-12T02:00:00.000Z"
+                  }
+                ],
+                "deprecated": false
+              },
+              {
+                "id": "status",
+                "draft": null,
+                "review": null,
+                "versions": [
+                  {
+                    "version": "1.0",
+                    "snapshot": {
+                      "key": "business_status",
+                      "kind": "enum",
+                      "name": "业务状态",
+                      "scope": "示例企业的业务协作领域",
+                      "source": {
+                        "title": "示范术语说明",
+                        "excerpt": "业务伙伴用于描述存在业务往来的组织或个人，各系统可使用不同名称。",
+                        "version": "v1",
+                        "location": "第 2 节 · 业务参与者",
+                        "available": true
+                      },
+                      "examples": "正例：示例合作组织 A。反例：尚未建立业务往来的匿名访问者。",
+                      "mappings": [],
+                      "settings": {
+                        "values": [
+                          {
+                            "label": "有效",
+                            "value": "active",
+                            "description": "纳入当前业务使用范围。"
+                          },
+                          {
+                            "label": "停用",
+                            "value": "inactive",
+                            "description": "保留历史含义，停止新增使用。"
+                          }
+                        ]
+                      },
+                      "synonyms": [
+                        "启用状态"
+                      ],
+                      "changeNote": "建立统一业务含义。",
+                      "definition": "表明业务对象在当前业务范围内是否处于有效使用状态。",
+                      "description": "描述业务含义，不等同于某个系统中的单一记录。"
+                    },
+                    "publishedAt": "2026-10-12T02:00:00.000Z"
+                  }
+                ],
+                "deprecated": false
+              }
+            ],
+            "schemaVersion": 1
+          },
+          "candidates": [],
+          "exceptions": [
+            {
+              "id": "exception-partner-quantity",
+              "name": "业务伙伴数量来源差异",
+              "status": "pending",
+              "objectId": "partner",
+              "sourceIds": [
+                "source-a",
+                "source-b"
+              ],
+              "propertyId": "partner-quantity",
+              "resolution": null,
+              "description": "权威来源为 8，其他来源为 11；核对结论不覆盖源事实。"
+            }
+          ],
+          "exampleData": true,
+          "schemaVersion": 2,
+          "archivedSemantics": []
+        },
+        "readAt": "2026-11-30T06:23:36.723Z"
+      }
+    },
+    {
+      "id": "R20b-release-shape",
+      "status": 200,
+      "body": [
+        {
+          "version": "1.0",
+          "simulated": true,
+          "snapshotKeys": [
+            "flows",
+            "rules",
+            "actions",
+            "objects",
+            "bindings",
+            "relations",
+            "valueRules",
+            "identityRules"
+          ],
+          "note": "初始组合模型示例；发布粒度和兼容机制继续讨论。"
+        },
+        {
+          "version": "v1.0",
+          "simulated": false,
+          "snapshotKeys": [
+            "flows",
+            "rules",
+            "actions",
+            "objects",
+            "bindings",
+            "relations",
+            "semantics",
+            "references",
+            "valueRules",
+            "identityRules"
+          ],
+          "note": "生效1.0"
+        },
+        {
+          "version": "1.0.0",
+          "simulated": false,
+          "snapshotKeys": [
+            "flows",
+            "rules",
+            "actions",
+            "objects",
+            "sources",
+            "bindings",
+            "relations",
+            "semantics",
+            "references",
+            "valueRules",
+            "identityRules"
+          ],
+          "note": "发布"
+        }
+      ]
+    }
+  ]
+}

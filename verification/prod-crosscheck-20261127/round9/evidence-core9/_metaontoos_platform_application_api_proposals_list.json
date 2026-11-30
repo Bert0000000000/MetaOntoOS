@@ -1,0 +1,243 @@
+{
+  "method": "POST",
+  "path": "/metaontoos-platform/application-api/proposals/list",
+  "status": 200,
+  "body": {
+    "request": {
+      "limit": 20
+    },
+    "items": [
+      {
+        "id": "091bc4da-200a-461b-b9ac-6728d8dcd2f1",
+        "status": "succeeded",
+        "revision": 2,
+        "selection": {
+          "objectId": "partner",
+          "version": "1.1",
+          "actionId": "maintain-partner",
+          "flowId": "partner-maintenance"
+        },
+        "createdAt": "2026-11-29T21:16:28.252Z",
+        "expiresAt": "2026-11-29T21:46:28.252Z",
+        "amount": "0",
+        "targetCount": 3,
+        "eligibility": {
+          "canConfirm": false,
+          "canExecute": false,
+          "canCompensate": true,
+          "code": "EXPLICIT_COMPENSATION_REQUIRED",
+          "confirmGroupId": "718544ed-223a-4ffa-9abb-763dff158311"
+        },
+        "refreshRequired": false
+      },
+      {
+        "id": "0b7b1b4b-553f-4b2c-9931-ab64a34bd134",
+        "status": "compensated",
+        "revision": 3,
+        "selection": {
+          "objectId": "partner",
+          "version": "1.1",
+          "actionId": "maintain-partner",
+          "flowId": "partner-maintenance"
+        },
+        "createdAt": "2026-11-27T00:36:50.417Z",
+        "expiresAt": "2026-11-27T01:06:50.417Z",
+        "amount": "0",
+        "targetCount": 3,
+        "eligibility": {
+          "canConfirm": false,
+          "canExecute": false,
+          "canCompensate": false,
+          "code": "APPLICATION_TERMINAL",
+          "confirmGroupId": "718544ed-223a-4ffa-9abb-763dff158311"
+        },
+        "refreshRequired": false
+      },
+      {
+        "id": "3d0cba67-8fbb-4b3b-a0a1-ad01b8300b74",
+        "status": "compensated",
+        "revision": 3,
+        "selection": {
+          "objectId": "partner",
+          "version": "1.1",
+          "actionId": "maintain-partner",
+          "flowId": "partner-maintenance"
+        },
+        "createdAt": "2026-11-30T03:24:29.126Z",
+        "expiresAt": "2026-11-30T03:54:29.126Z",
+        "amount": "0",
+        "targetCount": 1,
+        "eligibility": {
+          "canConfirm": false,
+          "canExecute": false,
+          "canCompensate": false,
+          "code": "APPLICATION_TERMINAL",
+          "confirmGroupId": "718544ed-223a-4ffa-9abb-763dff158311"
+        },
+        "refreshRequired": false
+      },
+      {
+        "id": "561bec25-30ba-41be-a36c-9a151f627174",
+        "status": "confirmed",
+        "revision": 1,
+        "selection": {
+          "objectId": "partner",
+          "version": "1.1",
+          "actionId": "maintain-partner",
+          "flowId": "partner-maintenance"
+        },
+        "createdAt": "2026-11-29T20:19:01.976Z",
+        "expiresAt": "2026-11-29T20:49:01.976Z",
+        "amount": "0",
+        "targetCount": 3,
+        "eligibility": {
+          "canConfirm": false,
+          "canExecute": false,
+          "canCompensate": false,
+          "code": "APPLICATION_PROPOSAL_EXPIRED",
+          "confirmGroupId": "718544ed-223a-4ffa-9abb-763dff158311"
+        },
+        "refreshRequired": true
+      },
+      {
+        "id": "5dc89823-dbfa-4883-bea4-aadf7bb1bcf0",
+        "status": "succeeded",
+        "revision": 2,
+        "selection": {
+          "objectId": "partner",
+          "version": "1.1",
+          "actionId": "maintain-partner",
+          "flowId": "partner-maintenance"
+        },
+        "createdAt": "2026-11-25T20:36:13.679Z",
+        "expiresAt": "2026-11-25T21:06:13.679Z",
+        "amount": "0",
+        "targetCount": 3,
+        "eligibility": {
+          "canConfirm": false,
+          "canExecute": false,
+          "canCompensate": true,
+          "code": "EXPLICIT_COMPENSATION_REQUIRED",
+          "confirmGroupId": "718544ed-223a-4ffa-9abb-763dff158311"
+        },
+        "refreshRequired": false
+      },
+      {
+        "id": "6a832b99-b624-477d-8f22-f395377fa2b8",
+        "status": "pending",
+        "revision": 0,
+        "selection": {
+          "objectId": "partner",
+          "version": "1.1",
+          "actionId": "maintain-partner",
+          "flowId": "partner-maintenance"
+        },
+        "createdAt": "2026-11-29T20:16:36.761Z",
+        "expiresAt": "2026-11-29T20:46:36.761Z",
+        "amount": "0",
+        "targetCount": 3,
+        "eligibility": {
+          "canConfirm": false,
+          "canExecute": false,
+          "canCompensate": false,
+          "code": "APPLICATION_PROPOSAL_EXPIRED",
+          "confirmGroupId": "718544ed-223a-4ffa-9abb-763dff158311"
+        },
+        "refreshRequired": true
+      },
+      {
+        "id": "95b85cad-0532-4671-807d-b75a95a027c4",
+        "status": "confirmed",
+        "revision": 1,
+        "selection": {
+          "objectId": "partner",
+          "version": "1.1",
+          "actionId": "maintain-partner",
+          "flowId": "partner-maintenance"
+        },
+        "createdAt": "2026-11-30T00:25:12.027Z",
+        "expiresAt": "2026-11-30T00:55:12.027Z",
+        "amount": "0",
+        "targetCount": 3,
+        "eligibility": {
+          "canConfirm": false,
+          "canExecute": false,
+          "canCompensate": false,
+          "code": "APPLICATION_PROPOSAL_EXPIRED",
+          "confirmGroupId": "718544ed-223a-4ffa-9abb-763dff158311"
+        },
+        "refreshRequired": true
+      },
+      {
+        "id": "a446551f-3225-48c1-877c-2f786e1c29c3",
+        "status": "confirmed",
+        "revision": 1,
+        "selection": {
+          "objectId": "partner",
+          "version": "1.1",
+          "actionId": "maintain-partner",
+          "flowId": "partner-maintenance"
+        },
+        "createdAt": "2026-11-29T20:20:12.776Z",
+        "expiresAt": "2026-11-29T20:50:12.776Z",
+        "amount": "0",
+        "targetCount": 3,
+        "eligibility": {
+          "canConfirm": false,
+          "canExecute": false,
+          "canCompensate": false,
+          "code": "APPLICATION_PROPOSAL_EXPIRED",
+          "confirmGroupId": "718544ed-223a-4ffa-9abb-763dff158311"
+        },
+        "refreshRequired": true
+      },
+      {
+        "id": "b2e1819e-1d14-4252-a565-28c943bf5732",
+        "status": "confirmed",
+        "revision": 1,
+        "selection": {
+          "objectId": "partner",
+          "version": "1.1",
+          "actionId": "maintain-partner",
+          "flowId": "partner-maintenance"
+        },
+        "createdAt": "2026-11-29T20:17:45.557Z",
+        "expiresAt": "2026-11-29T20:47:45.557Z",
+        "amount": "0",
+        "targetCount": 3,
+        "eligibility": {
+          "canConfirm": false,
+          "canExecute": false,
+          "canCompensate": false,
+          "code": "APPLICATION_PROPOSAL_EXPIRED",
+          "confirmGroupId": "718544ed-223a-4ffa-9abb-763dff158311"
+        },
+        "refreshRequired": true
+      },
+      {
+        "id": "ebf29028-f740-481d-b272-181539224f99",
+        "status": "compensated",
+        "revision": 3,
+        "selection": {
+          "objectId": "partner",
+          "version": "1.1",
+          "actionId": "maintain-partner",
+          "flowId": "partner-maintenance"
+        },
+        "createdAt": "2026-11-29T20:23:03.348Z",
+        "expiresAt": "2026-11-29T20:53:03.348Z",
+        "amount": "0",
+        "targetCount": 3,
+        "eligibility": {
+          "canConfirm": false,
+          "canExecute": false,
+          "canCompensate": false,
+          "code": "APPLICATION_TERMINAL",
+          "confirmGroupId": "718544ed-223a-4ffa-9abb-763dff158311"
+        },
+        "refreshRequired": false
+      }
+    ],
+    "nextCursor": null
+  }
+}

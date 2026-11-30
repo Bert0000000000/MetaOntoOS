@@ -1,0 +1,12 @@
+{
+  "method": "GET",
+  "path": "/metaontoos-platform/config",
+  "status": 200,
+  "body": {
+    "authMode": "account",
+    "allowPreview": false,
+    "supabaseUrl": null,
+    "supabasePublishableKey": null,
+    "personalRuntime": true
+  }
+}

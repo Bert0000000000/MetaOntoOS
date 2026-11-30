@@ -1,7 +1,15 @@
 import {createOntologyApiHandler,readOntologyApiConfig} from './ontology-api-host.mjs';
 const prefix='/metaontoos-platform/shared-api';
+const sharedQueryParameters=(path,query)=>{
+  const keys=[...query.keys()];
+  if(path==='/history'){
+    const limit=query.get('limit');
+    return keys.length===1&&keys[0]==='limit'&&limit!==null&&/^[1-9][0-9]{0,2}$/u.test(limit)&&Number(limit)<=500;
+  }
+  return keys.length===0;
+};
 export function createSharedApiHandler(options) {
-  return createOntologyApiHandler({...options,pathPrefix:prefix,upstreamPrefix:'/api/shared',methods:[
+  return createOntologyApiHandler({...options,pathPrefix:prefix,upstreamPrefix:'/api/shared',queryParameters:sharedQueryParameters,methods:[
     [/^\/(?:state|history)$/,['GET']],[/^\/(?:commands|evaluate|credentials\/check)$/,['POST']],
     [/^\/parameters\/(?:SHARED|ONTO|DATA|AI|APP)\/[A-Za-z]+$/,['GET']]
   ]});

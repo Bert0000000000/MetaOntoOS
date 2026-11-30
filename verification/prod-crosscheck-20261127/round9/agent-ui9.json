@@ -1,0 +1,1945 @@
+{
+  "generatedAt": "2026-11-30T06:46:50.610Z",
+  "baseUrl": "http://127.0.0.1:3103",
+  "viewport": "1440x900",
+  "browser": "Chrome/158.0.8127.37",
+  "head": "ede4f620577fc49d63c5dbf627998a546e6e8e54",
+  "runningRevision": "ede4f620577fc49d63c5dbf627998a546e6e8e54",
+  "summary": {
+    "states": 28,
+    "pass": 21,
+    "fail": 7,
+    "blocked": 0,
+    "p0": 0,
+    "p1": 3,
+    "p2": 4,
+    "p3": 0,
+    "consoleErrors": 3,
+    "pageErrors": 0,
+    "httpErrors": 97,
+    "baselineHttpNoise": 68,
+    "failures": 2,
+    "screenshots": 26
+  },
+  "checks": [
+    {
+      "id": "U9-01",
+      "group": "home",
+      "state": "HOME",
+      "name": "/workbench 落 HOME，无空会话壳",
+      "severity": "P1",
+      "status": "fail",
+      "assertions": [
+        {
+          "name": "main=HOME",
+          "ok": false,
+          "detail": "null"
+        },
+        {
+          "name": "platform-home 呈现",
+          "ok": false,
+          "detail": "false"
+        },
+        {
+          "name": "正文含「平台首页」",
+          "ok": false,
+          "detail": "HARNESS Loading plugins…"
+        },
+        {
+          "name": "正文不含「选择工作区」",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "URL 干净（无 panel/area）",
+          "ok": true,
+          "detail": "/workbench"
+        },
+        {
+          "name": "无 console.error / pageerror / 失败请求",
+          "ok": false,
+          "detail": "console=2;pageerror=0;fail=0;http=13:502 http://127.0.0.1:3103/api/settings/describe | 0 Failed to load resource: the server responded with a status of 502 (Bad Gateway) http://127.0.0.1:3103/api/settings/describe | 401 http://127.0.0.1:3103/api/dynamicCordisRunner/syncInspectManifest"
+        }
+      ],
+      "detail": "url=/workbench; bodyLen=24; h1=[]",
+      "screenshot": "screens-ui9/U9-01-home.png",
+      "errors": {
+        "consoleErrors": [
+          "[cordis-client-runner] syncing inspect providers failed: Error: gateway/internal: client api: dynamicCordisRunner/syncInspectManifest failed: transport failure for /api/dynamicCordisRunner/syncInspectManifest: HTTP 401\n    at Object.sync (http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-api-gateway/client.js,@deepseek-ai/dsh-client-ui-file-actions/client.js,@deepseek-ai/dsh-client-ui-context-menu/client.js,@deepseek-ai/dsh-api-job-controller/client.js,@deepseek-ai/dsh-api-terminal-controller/cli",
+          "[ui-cordis] reading the Cordis inventory failed: Error: gateway/internal: client api: dynamicCordisRunner/inventory failed: transport failure for /api/dynamicCordisRunner/inventory: HTTP 401\n    at Object.inventory (http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-api-gateway/client.js,@deepseek-ai/dsh-client-ui-file-actions/client.js,@deepseek-ai/dsh-client-ui-context-menu/client.js,@deepseek-ai/dsh-api-job-controller/client.js,@deepseek-ai/dsh-api-terminal-controller/client.js,@deepseek-ai/dsh"
+        ],
+        "pageErrors": [],
+        "logErrors": [
+          "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+          "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401"
+        ],
+        "httpErrors": [
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest"
+          },
+          {
+            "status": 0,
+            "url": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:3103/manifest.webmanifest"
+          },
+          {
+            "status": 502,
+            "url": "http://127.0.0.1:3103/api/settings/describe"
+          },
+          {
+            "status": 0,
+            "url": "Failed to load resource: the server responded with a status of 502 (Bad Gateway) http://127.0.0.1:3103/api/settings/describe"
+          },
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/api/dynamicCordisRunner/syncInspectManifest"
+          },
+          {
+            "status": 0,
+            "url": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:3103/api/dynamicCordisRunner/syncInspectManifest"
+          },
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/api/dynamicCordisRunner/inventory"
+          },
+          {
+            "status": 0,
+            "url": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:3103/api/dynamicCordisRunner/inventory"
+          },
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/status"
+          },
+          {
+            "status": 0,
+            "url": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:3103/api/remoteConnection/status"
+          },
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/api/cotTranslation/limits"
+          },
+          {
+            "status": 0,
+            "url": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:3103/api/cotTranslation/limits"
+          },
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/api/session/modelCatalog"
+          },
+          {
+            "status": 0,
+            "url": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:3103/api/session/modelCatalog"
+          },
+          {
+            "status": 0,
+            "url": "WebSocket connection to 'ws://127.0.0.1:3103/api/remote.mux?accountMatch=0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e' failed: Connection closed before receiving a handshake response http://127.0.0.1:3103/workbench"
+          },
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest"
+          },
+          {
+            "status": 0,
+            "url": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:3103/manifest.webmanifest"
+          }
+        ],
+        "failures": []
+      }
+    },
+    {
+      "id": "U9-02",
+      "group": "data",
+      "state": "DATA/access",
+      "name": "数据中心 · 数据接入 可打开且无错误",
+      "severity": "P2",
+      "status": "fail",
+      "assertions": [
+        {
+          "name": "落到 DATA 主区",
+          "ok": false,
+          "detail": "null"
+        },
+        {
+          "name": "入口已点击",
+          "ok": false,
+          "detail": "[]"
+        },
+        {
+          "name": "入口高亮 aria-current=page",
+          "ok": false,
+          "detail": "false"
+        },
+        {
+          "name": "内容区有内容",
+          "ok": false,
+          "detail": "paneLen=0"
+        },
+        {
+          "name": "无错误提示/错误文案",
+          "ok": true,
+          "detail": "alerts=[]; error=null"
+        },
+        {
+          "name": "已结束加载",
+          "ok": true,
+          "detail": "false"
+        },
+        {
+          "name": "无 console.error / pageerror / 失败请求",
+          "ok": true,
+          "detail": "console=0;pageerror=0;fail=0;http=0"
+        }
+      ],
+      "detail": "url=/workbench; pane=",
+      "screenshot": "screens-ui9/U9-02-data-access.png",
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "logErrors": [],
+        "httpErrors": [],
+        "failures": []
+      }
+    },
+    {
+      "id": "U9-03",
+      "group": "data",
+      "state": "DATA/issues",
+      "name": "数据中心 · 待处理 可打开且无错误",
+      "severity": "P2",
+      "status": "fail",
+      "assertions": [
+        {
+          "name": "落到 DATA 主区",
+          "ok": false,
+          "detail": "null"
+        },
+        {
+          "name": "入口已点击",
+          "ok": false,
+          "detail": "[]"
+        },
+        {
+          "name": "入口高亮 aria-current=page",
+          "ok": false,
+          "detail": "false"
+        },
+        {
+          "name": "内容区有内容",
+          "ok": false,
+          "detail": "paneLen=0"
+        },
+        {
+          "name": "无错误提示/错误文案",
+          "ok": true,
+          "detail": "alerts=[]; error=null"
+        },
+        {
+          "name": "已结束加载",
+          "ok": true,
+          "detail": "false"
+        },
+        {
+          "name": "无 console.error / pageerror / 失败请求",
+          "ok": true,
+          "detail": "console=0;pageerror=0;fail=0;http=0"
+        }
+      ],
+      "detail": "url=/workbench; pane=",
+      "screenshot": "screens-ui9/U9-03-data-issues.png",
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "logErrors": [],
+        "httpErrors": [],
+        "failures": []
+      }
+    },
+    {
+      "id": "U9-04",
+      "group": "data",
+      "state": "DATA/runs",
+      "name": "数据中心 · 运行记录 可打开且无错误",
+      "severity": "P2",
+      "status": "fail",
+      "assertions": [
+        {
+          "name": "落到 DATA 主区",
+          "ok": false,
+          "detail": "null"
+        },
+        {
+          "name": "入口已点击",
+          "ok": false,
+          "detail": "[]"
+        },
+        {
+          "name": "入口高亮 aria-current=page",
+          "ok": false,
+          "detail": "false"
+        },
+        {
+          "name": "内容区有内容",
+          "ok": false,
+          "detail": "paneLen=0"
+        },
+        {
+          "name": "无错误提示/错误文案",
+          "ok": true,
+          "detail": "alerts=[]; error=null"
+        },
+        {
+          "name": "已结束加载",
+          "ok": true,
+          "detail": "false"
+        },
+        {
+          "name": "无 console.error / pageerror / 失败请求",
+          "ok": true,
+          "detail": "console=0;pageerror=0;fail=0;http=0"
+        }
+      ],
+      "detail": "url=/workbench; pane=",
+      "screenshot": "screens-ui9/U9-04-data-runs.png",
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "logErrors": [],
+        "httpErrors": [],
+        "failures": []
+      }
+    },
+    {
+      "id": "DATA-ROOT",
+      "group": "data",
+      "state": "DATA",
+      "name": "数据中心根页面未就绪（前置状态）",
+      "severity": "P1",
+      "status": "fail",
+      "assertions": [
+        {
+          "name": "数据中心落地",
+          "ok": false,
+          "detail": "data-catalog 未在 30s 内就绪"
+        }
+      ],
+      "detail": "main=null",
+      "screenshot": null
+    },
+    {
+      "id": "U9-06",
+      "group": "ontology",
+      "state": "ONTO/list",
+      "name": "本体中心 · 本体列表呈现",
+      "severity": "P2",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "落到 ONTO 主区",
+          "ok": true,
+          "detail": "main=null; centerPage=true"
+        },
+        {
+          "name": "对象卡片 ≥ 10",
+          "ok": true,
+          "detail": "rows=34"
+        },
+        {
+          "name": "含生效版本/对象总数",
+          "ok": true,
+          "detail": "NEO4J · 本体定义 本体列表 本体对象就是本体：列表里每一行是一份独立的语义定义，列出它的名称、标识、属性与关系。列表来自当前生效版本；点开即可编辑，需要修改已发布内容时先复制出新版本。 上传文档识别 新建本体 生效版本 snapshot-5 · 修订 6 · 共 34 个本体对象 筛选本体 刷新 采购订单明细 object-poc-purchase-"
+        },
+        {
+          "name": "无 console.error / pageerror / 失败请求",
+          "ok": true,
+          "detail": "console=0;pageerror=0;fail=0;http=0"
+        }
+      ],
+      "detail": "rows=34; centerPage=true; main=null; 注：本体中心根容器未设置 data-metaontoos-main（其他中心均有），探针回退 .ontology-center-page; text=NEO4J · 本体定义 本体列表 本体对象就是本体：列表里每一行是一份独立的语义定义，列出它的名称、标识、属性与关系。列表来自当前生效版本；点开即可编辑，需要修改已发布内容时先复制出新版本。 上传文档识别 新建本体 生效版本 snapshot-5 · 修订 6 · 共 34 个本体对象 筛选本体 刷新 采购订单明细 object-poc-purchase-order-line 9 个属性 · 3",
+      "screenshot": "screens-ui9/U9-05-onto-landing.png",
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "logErrors": [],
+        "httpErrors": [],
+        "failures": []
+      }
+    },
+    {
+      "id": "U9-07",
+      "group": "ontology",
+      "state": "ONTO/workbench",
+      "name": "本体中心 · 对象工作台打开（概览）",
+      "severity": "P2",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "打开对象工作台",
+          "ok": true,
+          "detail": "ontoWorkbench=true; body=HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 "
+        },
+        {
+          "name": "对象 tab 齐全（概览/属性/关系/动作/规则/来源）",
+          "ok": true,
+          "detail": "[\"概览\",\"属性\",\"关联语义\",\"关系\",\"动作与编排\",\"数据源绑定\",\"规则与取值\",\"数据预览\",\"版本\"]"
+        },
+        {
+          "name": "当前 tab=概览",
+          "ok": true,
+          "detail": "[\"概览\"]"
+        },
+        {
+          "name": "无错误提示/错误文案",
+          "ok": true,
+          "detail": "alerts=[]; error=null"
+        },
+        {
+          "name": "无 console.error / pageerror / 失败请求",
+          "ok": true,
+          "detail": "console=0;pageerror=0;fail=0;http=0"
+        }
+      ],
+      "detail": "click={\"clicked\":true,\"label\":\"采购订单明细 object-poc-purchase-order-line 9 个属性 · 3 条关系\",\"disabled\":false}; tabs=[\"概览\",\"属性\",\"关联语义\",\"关系\",\"动作与编排\",\"数据源绑定\",\"规则与取值\",\"数据预览\",\"版本\"]; h1=[\"本体工作台\",\"采购订单明细\"]",
+      "screenshot": "screens-ui9/U9-06-onto-workbench.png",
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "logErrors": [],
+        "httpErrors": [],
+        "failures": []
+      }
+    },
+    {
+      "id": "U9-07",
+      "group": "ontology",
+      "state": "ONTO/properties",
+      "name": "对象工作台 · 属性 tab 只读打开",
+      "severity": "P2",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "tab 已点击",
+          "ok": true,
+          "detail": "\"属性\""
+        },
+        {
+          "name": "tab aria-selected=true",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "选中 tab 控制对应面板",
+          "ok": true,
+          "detail": "controls=moo-object-properties; expect=moo-object-properties"
+        },
+        {
+          "name": "面板存在且有专属内容",
+          "ok": true,
+          "detail": "exists=true; len=400"
+        },
+        {
+          "name": "无错误提示/错误文案",
+          "ok": true,
+          "detail": "alerts=[]; error=null"
+        },
+        {
+          "name": "无 console.error / pageerror / 失败请求",
+          "ok": true,
+          "detail": "console=0;pageerror=0;fail=0;http=0"
+        }
+      ],
+      "detail": "panelId=moo-object-properties; text=自身属性 来源属性、平台维护属性和计算推导属性共同描述当前对象。 新增属性 属性 业务类型 来源 条件 操作 采购明细标识 purchase_line_id 采购明细标识，保留前导0，同一订单内多行复用。 文本 来源属性 可选 编辑删除 采购订单标识 purchase_order_id 所属采购订单标识。 文本 来源属性 可选 编辑删除 物料编码 material_code 物料编码，保留前导0。 文本 来源属性 可选 编辑删除 订购数量 ordered_qty 订购数量。 ",
+      "screenshot": "screens-ui9/U9-07-onto-properties.png",
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "logErrors": [],
+        "httpErrors": [],
+        "failures": []
+      }
+    },
+    {
+      "id": "U9-08",
+      "group": "ontology",
+      "state": "ONTO/relations",
+      "name": "对象工作台 · 关系 tab 只读打开",
+      "severity": "P2",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "tab 已点击",
+          "ok": true,
+          "detail": "\"关系\""
+        },
+        {
+          "name": "tab aria-selected=true",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "选中 tab 控制对应面板",
+          "ok": true,
+          "detail": "controls=moo-object-relations; expect=moo-object-relations"
+        },
+        {
+          "name": "面板存在且有专属内容",
+          "ok": true,
+          "detail": "exists=true; len=273"
+        },
+        {
+          "name": "无错误提示/错误文案",
+          "ok": true,
+          "detail": "alerts=[]; error=null"
+        },
+        {
+          "name": "无 console.error / pageerror / 失败请求",
+          "ok": true,
+          "detail": "console=0;pageerror=0;fail=0;http=0"
+        }
+      ],
+      "detail": "panelId=moo-object-relations; text=关系 关系归起点本体维护和发布；传入关系属于另一对象。 创建关系 采购订单明细所属采购订单 采购订单明细通过采购订单标识归属采购订单。 采购订单明细 → 采购订单主体 · n:1 编辑 删除 采购订单明细对应物料 采购订单明细通过物料编码指向物料。 采购订单明细 → 物料 · n:1 编辑 删除 发运详情关联采购订单明细 发运详情通过源列“采购明细标识”关联采购订单明细行，用于把供应商发运事实归集到具体采购行。现有“发运详情”对象仅定义了到供应商与物料的关系，尚未定义到采购订",
+      "screenshot": "screens-ui9/U9-08-onto-relations.png",
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "logErrors": [],
+        "httpErrors": [],
+        "failures": []
+      }
+    },
+    {
+      "id": "U9-09",
+      "group": "ontology",
+      "state": "ONTO/actions",
+      "name": "对象工作台 · 动作与编排 tab 只读打开",
+      "severity": "P2",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "tab 已点击",
+          "ok": true,
+          "detail": "\"动作与编排\""
+        },
+        {
+          "name": "tab aria-selected=true",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "选中 tab 控制对应面板",
+          "ok": true,
+          "detail": "controls=moo-object-actions; expect=moo-object-actions"
+        },
+        {
+          "name": "面板存在且有专属内容",
+          "ok": true,
+          "detail": "exists=true; len=72"
+        },
+        {
+          "name": "无错误提示/错误文案",
+          "ok": true,
+          "detail": "alerts=[]; error=null"
+        },
+        {
+          "name": "无 console.error / pageerror / 失败请求",
+          "ok": true,
+          "detail": "console=0;pageerror=0;fail=0;http=0"
+        }
+      ],
+      "detail": "panelId=moo-object-actions; text=动作与编排 定义动作契约、参数与步骤拓扑；保存后随本体版本发布。 创建动作 创建语义编排 动作 0 尚未定义动作。 语义编排 0 尚未定义编排。",
+      "screenshot": "screens-ui9/U9-09-onto-actions.png",
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "logErrors": [],
+        "httpErrors": [],
+        "failures": []
+      }
+    },
+    {
+      "id": "U9-10",
+      "group": "ontology",
+      "state": "ONTO/rules",
+      "name": "对象工作台 · 规则与取值 tab 只读打开",
+      "severity": "P2",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "tab 已点击",
+          "ok": true,
+          "detail": "\"规则与取值\""
+        },
+        {
+          "name": "tab aria-selected=true",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "选中 tab 控制对应面板",
+          "ok": true,
+          "detail": "controls=moo-object-rules; expect=moo-object-rules"
+        },
+        {
+          "name": "面板存在且有专属内容",
+          "ok": true,
+          "detail": "exists=true; len=72"
+        },
+        {
+          "name": "无错误提示/错误文案",
+          "ok": true,
+          "detail": "alerts=[]; error=null"
+        },
+        {
+          "name": "无 console.error / pageerror / 失败请求",
+          "ok": true,
+          "detail": "console=0;pageerror=0;fail=0;http=0"
+        }
+      ],
+      "detail": "panelId=moo-object-rules; text=规则与取值 业务规则、识别规则与取值规则共同定义取值口径；保存后随本体版本发布。 创建业务规则 创建识别规则 创建取值规则 尚未定义规则与取值。",
+      "screenshot": "screens-ui9/U9-10-onto-rules.png",
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "logErrors": [],
+        "httpErrors": [],
+        "failures": []
+      }
+    },
+    {
+      "id": "U9-11",
+      "group": "ontology",
+      "state": "ONTO/bindings",
+      "name": "对象工作台 · 数据源绑定 tab 只读打开",
+      "severity": "P2",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "tab 已点击",
+          "ok": true,
+          "detail": "\"数据源绑定\""
+        },
+        {
+          "name": "tab aria-selected=true",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "选中 tab 控制对应面板",
+          "ok": true,
+          "detail": "controls=moo-object-bindings; expect=moo-object-bindings"
+        },
+        {
+          "name": "面板存在且有专属内容",
+          "ok": true,
+          "detail": "exists=true; len=139"
+        },
+        {
+          "name": "无错误提示/错误文案",
+          "ok": true,
+          "detail": "alerts=[]; error=null"
+        },
+        {
+          "name": "无 console.error / pageerror / 失败请求",
+          "ok": true,
+          "detail": "console=0;pageerror=0;fail=0;http=0"
+        }
+      ],
+      "detail": "panelId=moo-object-bindings; text=数据源绑定 只维护属性与已登记来源实体的对应；数据接入与预览在数据中心完成。 创建数据源绑定 数据由数据中心提供：来源注册、连接凭据与数据预览不在本体中心维护。 文件来源：副本应用本体-生产齐套-poc适用(公开)(1).xlsx / 采购订单明细 尚未填写业务说明 编辑 删除",
+      "screenshot": "screens-ui9/U9-11-onto-bindings.png",
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "logErrors": [],
+        "httpErrors": [],
+        "failures": []
+      }
+    },
+    {
+      "id": "U9-13",
+      "group": "ontology",
+      "state": "ONTO/graph",
+      "name": "对象工作台 · 本体图谱页签",
+      "severity": "P2",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "页签已点击",
+          "ok": true,
+          "detail": "\"本体图谱\""
+        },
+        {
+          "name": "页签高亮",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "页面有内容",
+          "ok": true,
+          "detail": "panelLen=400"
+        },
+        {
+          "name": "无 console.error / pageerror / 失败请求",
+          "ok": true,
+          "detail": "console=0;pageerror=0;fail=0;http=0"
+        }
+      ],
+      "detail": "panel=ONTOLOGY WORKBENCH 本体工作台 从业务对象出发，定义含义、结构、业务运转与数据对应。 上传文档识别 新建版本 保存草稿 发布校验 发布版本 版本 snapshot-5 · 已发布 · 只读 · 修订 6 定义摘要 本体关系 34 / 34 类 · 44 关系 全部类型 局部关联 35% 业务伙伴 一级对象 业务事项 一级对象 业务资源 二级对象 演示设备 5fb… 二级对象 演示设备 9c3… 二级对象 演示设备 6e",
+      "screenshot": "screens-ui9/U9-12-onto-graph.png",
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "logErrors": [],
+        "httpErrors": [],
+        "failures": []
+      }
+    },
+    {
+      "id": "U9-14",
+      "group": "application",
+      "state": "APP/proposals",
+      "name": "应用中心 · 业务提案与正式动作",
+      "severity": "P2",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "落到 APP 主区",
+          "ok": true,
+          "detail": "APP"
+        },
+        {
+          "name": "含「正式动作与查询」",
+          "ok": true,
+          "detail": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 work"
+        },
+        {
+          "name": "含「持久化提案」",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "正式动作选择器存在",
+          "ok": true,
+          "detail": "selects=1"
+        },
+        {
+          "name": "无应用能力错误告警",
+          "ok": true,
+          "detail": "alerts=[]"
+        },
+        {
+          "name": "无 console.error / pageerror / 失败请求",
+          "ok": true,
+          "detail": "console=0;pageerror=0;fail=0;http=0"
+        }
+      ],
+      "detail": "proposals=10; selects=1; url=/workbench",
+      "screenshot": "screens-ui9/U9-13-app-proposals.png",
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "logErrors": [],
+        "httpErrors": [],
+        "failures": []
+      }
+    },
+    {
+      "id": "U9-15",
+      "group": "application",
+      "state": "APP/proposal-detail",
+      "name": "应用中心 · 提案详情读取（不点确认）",
+      "severity": "P2",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "提案已点击",
+          "ok": true,
+          "detail": "执行成功（持久化回执） partner v1.1 3 条 · 0 091bc4da-200a-461b-b9ac-6728d8dcd2f1"
+        },
+        {
+          "name": "详情出现「提案与执行证据」",
+          "ok": true,
+          "detail": "提案与执行证据 重新读取提案与回执 执行成功（持久化回执） 正式版本 / 提案修订 v1.1 · 提案修订 2 待核对目标 3 条 · 精确金额 0 发起身份 local-operator · 人工发起 确认组 718544ed-223a-4ffa-9abb-763dff1583"
+        },
+        {
+          "name": "详情含目标筛选/审计区",
+          "ok": true,
+          "detail": "提案与执行证据 重新读取提案与回执 执行成功（持久化回执） 正式版本 / 提案修订 v1.1 · 提案修订 2 待核对目标 3 条 · 精确金额 0 发起身份 local-operator · 人工发起 确认组 718544ed-223a-"
+        },
+        {
+          "name": "无 console.error / pageerror / 失败请求",
+          "ok": true,
+          "detail": "console=0;pageerror=0;fail=0;http=0"
+        }
+      ],
+      "detail": "detail=提案与执行证据 重新读取提案与回执 执行成功（持久化回执） 正式版本 / 提案修订 v1.1 · 提案修订 2 待核对目标 3 条 · 精确金额 0 发起身份 local-operator · 人工发起 确认组 718544ed-223a-4ffa-9abb-763dff158311 提案到期 2026/11/30 05:46:28 目标筛选条件（AND） 全部记录 业务记录 变更前 变更后 名称：平台内业务伙伴示例 · 提案基准修订 5 业务状态：active 业务状态：active 名称：业务伙伴示例 A · 提案基准修订 5 业务状态：active 业务状态：active 名称：业务伙伴示例 B · 提案基准修订 5 业务状态",
+      "screenshot": "screens-ui9/U9-14-app-proposal-detail.png",
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "logErrors": [],
+        "httpErrors": [],
+        "failures": []
+      }
+    },
+    {
+      "id": "U9-16",
+      "group": "application",
+      "state": "APP/authoring",
+      "name": "应用中心 · 应用列表（应用编排）",
+      "severity": "P2",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "页签已点击",
+          "ok": true,
+          "detail": "应用编排"
+        },
+        {
+          "name": "aria-pressed=true",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "应用编排面板呈现",
+          "ok": true,
+          "detail": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 work"
+        },
+        {
+          "name": "无错误提示/错误文案",
+          "ok": true,
+          "detail": "alerts=[]; error=null"
+        },
+        {
+          "name": "无 console.error / pageerror / 失败请求",
+          "ok": true,
+          "detail": "console=0;pageerror=0;fail=0;http=0"
+        }
+      ],
+      "detail": "apps=1; url=/workbench",
+      "screenshot": "screens-ui9/U9-15-app-authoring.png",
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "logErrors": [],
+        "httpErrors": [],
+        "failures": []
+      }
+    },
+    {
+      "id": "U9-17",
+      "group": "application",
+      "state": "APP/authoring-detail",
+      "name": "应用中心 · 应用详情（只读）",
+      "severity": "P2",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "应用已点击",
+          "ok": true,
+          "detail": "验收应用-合作伙伴状态 已发布 · 修订 1 partner v1.1 · maintain-partner acb6ec56-66f2-461b-a041-498f579674f5"
+        },
+        {
+          "name": "状态行呈现",
+          "ok": true,
+          "detail": "已发布 · 修订 1 · 发布于 2026/11/27 08:34:12"
+        },
+        {
+          "name": "名称输入框有值",
+          "ok": true,
+          "detail": "验收应用-合作伙伴状态"
+        },
+        {
+          "name": "无错误提示/错误文案",
+          "ok": true,
+          "detail": "已发布 · 修订 1 · 发布于 2026/11/27 08:34:12"
+        },
+        {
+          "name": "无 console.error / pageerror / 失败请求",
+          "ok": true,
+          "detail": "console=0;pageerror=0;fail=0;http=0"
+        }
+      ],
+      "detail": "status=已发布 · 修订 1 · 发布于 2026/11/27 08:34:12; name=验收应用-合作伙伴状态",
+      "screenshot": "screens-ui9/U9-16-app-authoring-detail.png",
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "logErrors": [],
+        "httpErrors": [],
+        "failures": []
+      }
+    },
+    {
+      "id": "U9-17",
+      "group": "shared",
+      "state": "SHARED/roles",
+      "name": "共享配置 · 角色与授权",
+      "severity": "P2",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "落到 SHARED 主区",
+          "ok": true,
+          "detail": "SHARED"
+        },
+        {
+          "name": "主题已点击并高亮",
+          "ok": true,
+          "detail": "click=true; active=true"
+        },
+        {
+          "name": "标题为「角色与授权」",
+          "ok": true,
+          "detail": "[\"角色与授权\"]"
+        },
+        {
+          "name": "主体有内容",
+          "ok": true,
+          "detail": "len=600"
+        },
+        {
+          "name": "无错误提示/错误文案",
+          "ok": true,
+          "detail": "alerts=[]; error=null"
+        },
+        {
+          "name": "无 console.error / pageerror / 失败请求",
+          "ok": true,
+          "detail": "console=0;pageerror=0;fail=0;http=0"
+        }
+      ],
+      "detail": "h1=[\"角色与授权\"]; text=共享配置 / 角色与授权 角色与授权 以资源和动作定义访问范围，发布后用于新的权限判断。 刷新配置 角色目录 新建角色 角色 授权规则 已发布版本 状态 操作 平台管理员 系统保护 1项草稿规则 v1 有效 编辑发布停用移除 C8 字段掩码验收角色 wvg0vo 2项草稿规则 v1 已停用 编辑发布启用移除 C8 字段掩码验收角色 wvl4j1 2项草稿规则 v1 已停用 编辑发布启用移除 C8 字段掩码验收角色 wvp0m5 2项草稿",
+      "screenshot": "screens-ui9/U9-17-shared-roles.png",
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "logErrors": [],
+        "httpErrors": [],
+        "failures": []
+      }
+    },
+    {
+      "id": "U9-18",
+      "group": "shared",
+      "state": "SHARED/policies",
+      "name": "共享配置 · 执行策略",
+      "severity": "P2",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "落到 SHARED 主区",
+          "ok": true,
+          "detail": "SHARED"
+        },
+        {
+          "name": "主题已点击并高亮",
+          "ok": true,
+          "detail": "click=true; active=true"
+        },
+        {
+          "name": "标题为「执行策略」",
+          "ok": true,
+          "detail": "[\"执行策略\"]"
+        },
+        {
+          "name": "主体有内容",
+          "ok": true,
+          "detail": "len=600"
+        },
+        {
+          "name": "无错误提示/错误文案",
+          "ok": true,
+          "detail": "alerts=[]; error=null"
+        },
+        {
+          "name": "无 console.error / pageerror / 失败请求",
+          "ok": true,
+          "detail": "console=0;pageerror=0;fail=0;http=0"
+        }
+      ],
+      "detail": "h1=[\"执行策略\"]; text=共享配置 / 执行策略 执行策略 配置业务写入的预授权条件与人工确认要求。 刷新配置 执行策略 新建执行策略 名称 / 资源 草稿条件 当前版本 状态 操作 应用业务执行预授权 应用业务执行 预授权 ≤ 10000 确认组：ZZ-BLACKBOX-用户组 · 30分钟 v1 · 预授权 ≤ 10000 有效 编辑发布停用移除 R8 验证策略 r8x-mx2pfe08 R8 验证资源 r8x-mx2pfe08 人工确认 确认组：ZZ-BL",
+      "screenshot": "screens-ui9/U9-18-shared-policies.png",
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "logErrors": [],
+        "httpErrors": [],
+        "failures": []
+      }
+    },
+    {
+      "id": "U9-19",
+      "group": "shared",
+      "state": "SHARED/credentials",
+      "name": "共享配置 · 凭据引用",
+      "severity": "P2",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "落到 SHARED 主区",
+          "ok": true,
+          "detail": "SHARED"
+        },
+        {
+          "name": "主题已点击并高亮",
+          "ok": true,
+          "detail": "click=true; active=true"
+        },
+        {
+          "name": "标题为「凭据引用」",
+          "ok": true,
+          "detail": "[\"凭据引用\"]"
+        },
+        {
+          "name": "主体有内容",
+          "ok": true,
+          "detail": "len=600"
+        },
+        {
+          "name": "无错误提示/错误文案",
+          "ok": true,
+          "detail": "alerts=[]; error=null"
+        },
+        {
+          "name": "无 console.error / pageerror / 失败请求",
+          "ok": true,
+          "detail": "console=0;pageerror=0;fail=0;http=0"
+        }
+      ],
+      "detail": "h1=[\"凭据引用\"]; text=共享配置 / 凭据引用 凭据引用 维护秘密材料的引用、使用范围和生命周期。 刷新配置 凭据引用 录入凭据 名称 / 引用 允许范围 版本 状态 操作 DeepSeek APIKEY 223313eb-0f67-4b9e-88eb-ba07e6eee14c 工作台操作员 共享配置、本体定义、AI资源 v1 有效 责任中心消费状态待核对 编辑轮换失效移除 引用范围检查 凭据引用 请选择凭据 DeepSeek APIKEY 检查身份 工作台操",
+      "screenshot": "screens-ui9/U9-19-shared-credentials.png",
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "logErrors": [],
+        "httpErrors": [],
+        "failures": []
+      }
+    },
+    {
+      "id": "U9-20",
+      "group": "shared",
+      "state": "SHARED/settings",
+      "name": "共享配置 · 公共参数",
+      "severity": "P2",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "落到 SHARED 主区",
+          "ok": true,
+          "detail": "SHARED"
+        },
+        {
+          "name": "主题已点击并高亮",
+          "ok": true,
+          "detail": "click=true; active=true"
+        },
+        {
+          "name": "标题为「公共参数」",
+          "ok": true,
+          "detail": "[\"公共参数\"]"
+        },
+        {
+          "name": "主体有内容",
+          "ok": true,
+          "detail": "len=213"
+        },
+        {
+          "name": "无错误提示/错误文案",
+          "ok": true,
+          "detail": "alerts=[]; error=null"
+        },
+        {
+          "name": "无 console.error / pageerror / 失败请求",
+          "ok": true,
+          "detail": "console=0;pageerror=0;fail=0;http=0"
+        }
+      ],
+      "detail": "h1=[\"公共参数\"]; text=共享配置 / 公共参数 公共参数 维护平台默认值和允许的中心覆盖。 刷新配置 平台公共默认值 编辑参数草稿 参数 当前生效值 草稿值 语言 zh-CN zh-CN 时区 Asia/Shanghai Asia/Shanghai 并发限额 5 5 通知方式 in-app in-app 工作台名称 MetaOntoOS MetaOntoOS 核对并发布公共参数 当前发布版本 v1 中心覆盖草稿 编辑中心覆盖 暂无记录，请先创建。",
+      "screenshot": "screens-ui9/U9-20-shared-settings.png",
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "logErrors": [],
+        "httpErrors": [],
+        "failures": []
+      }
+    },
+    {
+      "id": "U9-21",
+      "group": "ai",
+      "state": "AI/employees",
+      "name": "AI 中心 · 数字员工",
+      "severity": "P2",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "落到 AI 主区",
+          "ok": true,
+          "detail": "AI"
+        },
+        {
+          "name": "区域已点击并高亮",
+          "ok": true,
+          "detail": "click=true; active=true"
+        },
+        {
+          "name": "选中区域面板渲染",
+          "ok": true,
+          "detail": "exists=true; len=370"
+        },
+        {
+          "name": "区域正文含「新建数字员工」",
+          "ok": true,
+          "detail": "HuntianOS 平台内置 以本体理解业务，连接企业数据，提供有来源的分析、交互图表与决策辅助。 企业本体分析与决策助手 · 沿用发起人的个人模型配置 开始对话 原生预设可用 查看职责与能力定义 数字员工 搜索 新建数字员工 质量审阅员 team-reviewer · 已发布 v1 质量审阅员 研究分析员 team-"
+        },
+        {
+          "name": "无错误提示/错误文案",
+          "ok": true,
+          "detail": "alerts=[]; error=null"
+        },
+        {
+          "name": "无 console.error / pageerror / 失败请求",
+          "ok": true,
+          "detail": "console=0;pageerror=0;fail=0;http=0"
+        }
+      ],
+      "detail": "url=/workbench; section=HuntianOS 平台内置 以本体理解业务，连接企业数据，提供有来源的分析、交互图表与决策辅助。 企业本体分析与决策助手 · 沿用发起人的个人模型配置 开始对话 原生预设可用 查看职责与能力定义 数字员工 搜索 新建数字员工 质量审阅员 team-reviewer · 已发布 v1 质量审阅员 研究分析员 team-researcher · 已发布 v1 研究分析员 ZZ-BLACKBOX-测试员工 zz-blackbox-agent",
+      "screenshot": "screens-ui9/U9-21-ai-employees.png",
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "logErrors": [],
+        "httpErrors": [],
+        "failures": []
+      }
+    },
+    {
+      "id": "U9-22",
+      "group": "ai",
+      "state": "AI/tasks",
+      "name": "AI 中心 · 任务与测评",
+      "severity": "P2",
+      "status": "fail",
+      "assertions": [
+        {
+          "name": "落到 AI 主区",
+          "ok": true,
+          "detail": "AI"
+        },
+        {
+          "name": "区域已点击并高亮",
+          "ok": true,
+          "detail": "click=true; active=true"
+        },
+        {
+          "name": "选中区域面板渲染",
+          "ok": true,
+          "detail": "exists=true; len=53"
+        },
+        {
+          "name": "区域正文含「暂无真实运行记录」",
+          "ok": false,
+          "detail": "任务与测评 刷新运行记录 正在读取真实运行记录… 运行详情 选择一条运行记录查看成员、任务、交付物和事件。"
+        },
+        {
+          "name": "无错误提示/错误文案",
+          "ok": true,
+          "detail": "alerts=[]; error=null"
+        },
+        {
+          "name": "无 console.error / pageerror / 失败请求",
+          "ok": true,
+          "detail": "console=0;pageerror=0;fail=0;http=0"
+        }
+      ],
+      "detail": "url=/workbench; section=任务与测评 刷新运行记录 正在读取真实运行记录… 运行详情 选择一条运行记录查看成员、任务、交付物和事件。",
+      "screenshot": "screens-ui9/U9-22-ai-tasks.png",
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "logErrors": [],
+        "httpErrors": [],
+        "failures": []
+      }
+    },
+    {
+      "id": "U9-23",
+      "group": "ai",
+      "state": "AI/connections",
+      "name": "AI 中心 · A2A / MCP 连接",
+      "severity": "P3",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "落到 AI 主区",
+          "ok": true,
+          "detail": "AI"
+        },
+        {
+          "name": "区域已点击并高亮",
+          "ok": true,
+          "detail": "click=true; active=true"
+        },
+        {
+          "name": "选中区域面板渲染",
+          "ok": true,
+          "detail": "exists=true; len=17"
+        },
+        {
+          "name": "区域正文含「暂未开放」",
+          "ok": true,
+          "detail": "A2A / MCP 连接 暂未开放"
+        },
+        {
+          "name": "无错误提示/错误文案",
+          "ok": true,
+          "detail": "alerts=[]; error=null"
+        },
+        {
+          "name": "无 console.error / pageerror / 失败请求",
+          "ok": true,
+          "detail": "console=0;pageerror=0;fail=0;http=0"
+        }
+      ],
+      "detail": "url=/workbench; section=A2A / MCP 连接 暂未开放",
+      "screenshot": "screens-ui9/U9-23-ai-connections.png",
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "logErrors": [],
+        "httpErrors": [],
+        "failures": []
+      }
+    },
+    {
+      "id": "U9-24",
+      "group": "app",
+      "state": "APP/bottom",
+      "name": "APP 底部不被聊天 composer 遮挡",
+      "severity": "P1",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "落到主区",
+          "ok": true,
+          "detail": "APP"
+        },
+        {
+          "name": "滚动到容器底部",
+          "ok": true,
+          "detail": "{\"cls\":\"moo-application-content\",\"st\":1933,\"sh\":2655,\"ch\":722,\"maxed\":true,\"rect\":{\"top\":0,\"bottom\":722,\"w\":734,\"h\":722}}"
+        },
+        {
+          "name": "聊天浮层存在",
+          "ok": true,
+          "detail": "{\"top\":746,\"bottom\":876,\"w\":686,\"h\":130}"
+        },
+        {
+          "name": "内容底 < 浮层顶（clearance>0）",
+          "ok": true,
+          "detail": "contentBottom=204; dockTop=746; clearance=542"
+        },
+        {
+          "name": "无 console.error / pageerror / 失败请求",
+          "ok": true,
+          "detail": "console=0;pageerror=0;fail=0;http=0"
+        }
+      ],
+      "detail": "sc={\"cls\":\"moo-application-content\",\"st\":1933,\"sh\":2655,\"ch\":722,\"maxed\":true,\"rect\":{\"top\":0,\"bottom\":722,\"w\":734,\"h\":722}}; last={\"text\":\"持久化提案 刷新提案列表 执行成功（持久化回执） partner v1.1 3 条 · 0 091bc4da-200a-461b-b9ac-6728d8dcd2\",\"bottom\":204}; bodyLen=1097",
+      "screenshot": "screens-ui9/U9-24-app-bottom.png",
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "logErrors": [
+          "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+          "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401"
+        ],
+        "httpErrors": [
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest"
+          },
+          {
+            "status": 0,
+            "url": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:3103/manifest.webmanifest"
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+          },
+          {
+            "status": 0,
+            "url": "Failed to load resource: the server responded with a status of 403 (Forbidden) http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+          },
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest"
+          },
+          {
+            "status": 0,
+            "url": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:3103/manifest.webmanifest"
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+          },
+          {
+            "status": 0,
+            "url": "Failed to load resource: the server responded with a status of 403 (Forbidden) http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+          }
+        ],
+        "failures": []
+      }
+    },
+    {
+      "id": "U9-25",
+      "group": "shared",
+      "state": "SHARED/bottom",
+      "name": "SHARED 底部不被聊天 composer 遮挡",
+      "severity": "P1",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "落到主区",
+          "ok": true,
+          "detail": "SHARED"
+        },
+        {
+          "name": "滚动到容器底部",
+          "ok": true,
+          "detail": "{\"cls\":\"moo-shared-main\",\"st\":2555,\"sh\":3277,\"ch\":722,\"maxed\":true,\"rect\":{\"top\":0,\"bottom\":722,\"w\":964,\"h\":722}}"
+        },
+        {
+          "name": "聊天浮层存在",
+          "ok": true,
+          "detail": "{\"top\":746,\"bottom\":876,\"w\":800,\"h\":130}"
+        },
+        {
+          "name": "内容底 < 浮层顶（clearance>0）",
+          "ok": true,
+          "detail": "contentBottom=484; dockTop=746; clearance=262"
+        },
+        {
+          "name": "无 console.error / pageerror / 失败请求",
+          "ok": true,
+          "detail": "console=0;pageerror=0;fail=0;http=0"
+        }
+      ],
+      "detail": "sc={\"cls\":\"moo-shared-main\",\"st\":2555,\"sh\":3277,\"ch\":722,\"maxed\":true,\"rect\":{\"top\":0,\"bottom\":722,\"w\":964,\"h\":722}}; last={\"text\":\"人员与执行身份 新建身份 名称 / 联系方式 类型 角色 / 委托 状态 操作 工作台操作员 local-operator 人员 平台管理员 有效 编辑停用移除\",\"bottom\":484}; bodyLen=3269",
+      "screenshot": "screens-ui9/U9-25-shared-bottom.png",
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "logErrors": [
+          "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+          "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401"
+        ],
+        "httpErrors": [
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest"
+          },
+          {
+            "status": 0,
+            "url": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:3103/manifest.webmanifest"
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+          },
+          {
+            "status": 0,
+            "url": "Failed to load resource: the server responded with a status of 403 (Forbidden) http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+          },
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest"
+          },
+          {
+            "status": 0,
+            "url": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:3103/manifest.webmanifest"
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+          },
+          {
+            "status": 0,
+            "url": "Failed to load resource: the server responded with a status of 403 (Forbidden) http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+          }
+        ],
+        "failures": []
+      }
+    },
+    {
+      "id": "REV-01",
+      "group": "revision",
+      "state": "REV",
+      "name": "运行版本与 HEAD 一致",
+      "severity": "P1",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "runningRevision = HEAD",
+          "ok": true,
+          "detail": "running=ede4f620; head=ede4f620"
+        }
+      ],
+      "detail": "HEAD=ede4f620577fc49d63c5dbf627998a546e6e8e54; running=ede4f620577fc49d63c5dbf627998a546e6e8e54; UI 验证覆盖的是运行版本，不是 HEAD 源码",
+      "screenshot": null
+    },
+    {
+      "id": "LOG-01",
+      "group": "console",
+      "state": "LOG",
+      "name": "全程无 console.error / pageerror / 5xx",
+      "severity": "P1",
+      "status": "fail",
+      "assertions": [
+        {
+          "name": "console.error = 0",
+          "ok": false,
+          "detail": "[\"[cordis-client-runner] syncing inspect providers failed: Error: gateway/internal: client api: dynamicCordisRunner/syncInspectManifest failed: transport failure for /api/dynamicCordisRunner/syncInspectManifest: HTTP 401\\n    at Object.sync (http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-api-gateway/client.js,@deepseek-ai/dsh-client-ui-file-actions/client.js,@deepseek-ai/dsh-client-ui-context-menu/client.js,@deepseek-ai/dsh-api-job-controller/client.js,@deepseek-ai/dsh-api-terminal-controller/cli\",\"[ui-cordis] reading the Cordis inventory failed: Error: gateway/internal: client api: dynamicCordisRunner/inventory failed: transport failure for /api/dynamicCordisRunner/inventory: HTTP 401\\n    at Object.inventory (http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-api-gateway/client.js,@deepseek-ai/dsh-client-ui-file-actions/client.js,@deepseek-ai/dsh-client-ui-context-menu/client.js,@deepseek-ai/dsh-api-job-controller/client.js,@deepseek-ai/dsh-api-terminal-controller/client.js,@deepseek-ai/dsh\",\"[ui-cordis] reading the Cordis inventory failed: Error: gateway/internal: client api: dynamicCordisRunner/inventory failed: transport failure for /api/dynamicCordisRunner/inventory: HTTP 401\\n    at Object.inventory (http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-api-gateway/client.js,@deepseek-ai/dsh-client-ui-file-actions/client.js,@deepseek-ai/dsh-client-ui-context-menu/client.js,@deepseek-ai/dsh-api-job-controller/client.js,@deepseek-ai/dsh-api-terminal-controller/client.js,@deepseek-ai/dsh\"]"
+        },
+        {
+          "name": "pageerror = 0",
+          "ok": true,
+          "detail": "[]"
+        },
+        {
+          "name": "网络失败 = 0",
+          "ok": false,
+          "detail": "[{\"errorText\":\"net::ERR_CONNECTION_REFUSED\",\"type\":\"Fetch\"},{\"errorText\":\"net::ERR_CONNECTION_REFUSED\",\"type\":\"Fetch\"}]"
+        },
+        {
+          "name": "HTTP>=500 = 0",
+          "ok": false,
+          "detail": "[{\"status\":502,\"url\":\"http://127.0.0.1:3103/api/settings/describe\"}]"
+        }
+      ],
+      "detail": "console=3;pageerror=0;log=18;http>=400=97;fail=2",
+      "screenshot": null
+    }
+  ],
+  "findings": [
+    {
+      "id": "U9-01-F",
+      "checkId": "U9-01",
+      "severity": "P1",
+      "state": "HOME",
+      "title": "/workbench 落 HOME，无空会话壳",
+      "detail": "main=HOME: null | platform-home 呈现: false | 正文含「平台首页」: HARNESS Loading plugins… | 无 console.error / pageerror / 失败请求: console=2;pageerror=0;fail=0;http=13:502 http://127.0.0.1:3103/api/settings/describe | 0 Failed to load resource: the server responded with a status of 502 (Bad Gateway) http://127.0.0.1:3103/api/settings/describe | 401 http://127.0.0.1:3103/api/dynamicCordisRunner/syncInspectManifest",
+      "evidence": "screens-ui9/U9-01-home.png"
+    },
+    {
+      "id": "DATA-ROOT-F",
+      "checkId": "DATA-ROOT",
+      "severity": "P1",
+      "state": "DATA",
+      "title": "数据中心根页面未就绪（前置状态）",
+      "detail": "数据中心落地: data-catalog 未在 30s 内就绪",
+      "evidence": null
+    },
+    {
+      "id": "LOG-01-F",
+      "checkId": "LOG-01",
+      "severity": "P1",
+      "state": "LOG",
+      "title": "全程无 console.error / pageerror / 5xx",
+      "detail": "console.error = 0: [\"[cordis-client-runner] syncing inspect providers failed: Error: gateway/internal: client api: dynamicCordisRunner/syncInspectManifest failed: transport failure for /api/dynamicCordisRunner/syncInspectManifest: HTTP 401\\n    at Object.sync (http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-api-gateway/client.js,@deepseek-ai/dsh-client-ui-file-actions/client.js,@deepseek-ai/dsh-client-ui-context-menu/client.js,@deepseek-ai/dsh-api-job-controller/client.js,@deepseek-ai/dsh-api-terminal-controller/cli\",\"[ui-cordis] reading the Cordis inventory failed: Error: gateway/internal: client api: dynamicCordisRunner/inventory failed: transport failure for /api/dynamicCordisRunner/inventory: HTTP 401\\n    at Object.inventory (http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-api-gateway/client.js,@deepseek-ai/dsh-client-ui-file-actions/client.js,@deepseek-ai/dsh-client-ui-context-me",
+      "evidence": null
+    },
+    {
+      "id": "U9-02-F",
+      "checkId": "U9-02",
+      "severity": "P2",
+      "state": "DATA/access",
+      "title": "数据中心 · 数据接入 可打开且无错误",
+      "detail": "落到 DATA 主区: null | 入口已点击: [] | 入口高亮 aria-current=page: false | 内容区有内容: paneLen=0",
+      "evidence": "screens-ui9/U9-02-data-access.png"
+    },
+    {
+      "id": "U9-03-F",
+      "checkId": "U9-03",
+      "severity": "P2",
+      "state": "DATA/issues",
+      "title": "数据中心 · 待处理 可打开且无错误",
+      "detail": "落到 DATA 主区: null | 入口已点击: [] | 入口高亮 aria-current=page: false | 内容区有内容: paneLen=0",
+      "evidence": "screens-ui9/U9-03-data-issues.png"
+    },
+    {
+      "id": "U9-04-F",
+      "checkId": "U9-04",
+      "severity": "P2",
+      "state": "DATA/runs",
+      "title": "数据中心 · 运行记录 可打开且无错误",
+      "detail": "落到 DATA 主区: null | 入口已点击: [] | 入口高亮 aria-current=page: false | 内容区有内容: paneLen=0",
+      "evidence": "screens-ui9/U9-04-data-runs.png"
+    },
+    {
+      "id": "U9-22-F",
+      "checkId": "U9-22",
+      "severity": "P2",
+      "state": "AI/tasks",
+      "title": "AI 中心 · 任务与测评",
+      "detail": "区域正文含「暂无真实运行记录」: 任务与测评 刷新运行记录 正在读取真实运行记录… 运行详情 选择一条运行记录查看成员、任务、交付物和事件。",
+      "evidence": "screens-ui9/U9-22-ai-tasks.png"
+    }
+  ],
+  "console": {
+    "consoleErrors": [
+      "[cordis-client-runner] syncing inspect providers failed: Error: gateway/internal: client api: dynamicCordisRunner/syncInspectManifest failed: transport failure for /api/dynamicCordisRunner/syncInspectManifest: HTTP 401\n    at Object.sync (http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-api-gateway/client.js,@deepseek-ai/dsh-client-ui-file-actions/client.js,@deepseek-ai/dsh-client-ui-context-menu/client.js,@deepseek-ai/dsh-api-job-controller/client.js,@deepseek-ai/dsh-api-terminal-controller/cli",
+      "[ui-cordis] reading the Cordis inventory failed: Error: gateway/internal: client api: dynamicCordisRunner/inventory failed: transport failure for /api/dynamicCordisRunner/inventory: HTTP 401\n    at Object.inventory (http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-api-gateway/client.js,@deepseek-ai/dsh-client-ui-file-actions/client.js,@deepseek-ai/dsh-client-ui-context-menu/client.js,@deepseek-ai/dsh-api-job-controller/client.js,@deepseek-ai/dsh-api-terminal-controller/client.js,@deepseek-ai/dsh",
+      "[ui-cordis] reading the Cordis inventory failed: Error: gateway/internal: client api: dynamicCordisRunner/inventory failed: transport failure for /api/dynamicCordisRunner/inventory: HTTP 401\n    at Object.inventory (http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-api-gateway/client.js,@deepseek-ai/dsh-client-ui-file-actions/client.js,@deepseek-ai/dsh-client-ui-context-menu/client.js,@deepseek-ai/dsh-api-job-controller/client.js,@deepseek-ai/dsh-api-terminal-controller/client.js,@deepseek-ai/dsh"
+    ],
+    "pageErrors": [],
+    "logErrors": [
+      "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401"
+    ],
+    "httpErrors": [
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 403 (Forbidden) http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 403 (Forbidden) http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 403 (Forbidden) http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 403 (Forbidden) http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+      },
+      {
+        "status": 0,
+        "url": "WebSocket connection to 'ws://127.0.0.1:3103/api/remote.mux?accountMatch=0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED http://127.0.0.1:3103/workbench"
+      },
+      {
+        "status": 0,
+        "url": "WebSocket connection to 'ws://127.0.0.1:3103/api/remote.mux?accountMatch=0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED http://127.0.0.1:3103/workbench"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: net::ERR_CONNECTION_REFUSED http://127.0.0.1:3103/metaontoos-platform/auth/session"
+      },
+      {
+        "status": 0,
+        "url": "WebSocket connection to 'ws://127.0.0.1:3103/api/remote.mux?accountMatch=0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED http://127.0.0.1:3103/workbench"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: net::ERR_CONNECTION_REFUSED http://127.0.0.1:3103/metaontoos-platform/auth/session"
+      },
+      {
+        "status": 0,
+        "url": "WebSocket connection to 'ws://127.0.0.1:3103/api/remote.mux?accountMatch=0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED http://127.0.0.1:3103/workbench"
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 502,
+        "url": "http://127.0.0.1:3103/api/settings/describe"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 502 (Bad Gateway) http://127.0.0.1:3103/api/settings/describe"
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/api/dynamicCordisRunner/syncInspectManifest"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:3103/api/dynamicCordisRunner/syncInspectManifest"
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/api/dynamicCordisRunner/inventory"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:3103/api/dynamicCordisRunner/inventory"
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/status"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:3103/api/remoteConnection/status"
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/api/cotTranslation/limits"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:3103/api/cotTranslation/limits"
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/api/session/modelCatalog"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:3103/api/session/modelCatalog"
+      },
+      {
+        "status": 0,
+        "url": "WebSocket connection to 'ws://127.0.0.1:3103/api/remote.mux?accountMatch=0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e' failed: Connection closed before receiving a handshake response http://127.0.0.1:3103/workbench"
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/api/credentials/describe"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:3103/api/credentials/describe"
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/api/dynamicCordisRunner/inventory"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:3103/api/dynamicCordisRunner/inventory"
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/api/web/listProviders"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:3103/api/web/listProviders"
+      },
+      {
+        "status": 0,
+        "url": "WebSocket connection to 'ws://127.0.0.1:3103/api/remote.mux?accountMatch=0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e' failed: Connection closed before receiving a handshake response http://127.0.0.1:3103/workbench"
+      },
+      {
+        "status": 0,
+        "url": "WebSocket connection to 'ws://127.0.0.1:3103/api/remote.mux?accountMatch=0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e' failed: Connection closed before receiving a handshake response http://127.0.0.1:3103/workbench"
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-DATA"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:3103/workbench?panel=metaontoos-center-DATA"
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 403 (Forbidden) http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 403 (Forbidden) http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 403 (Forbidden) http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 403 (Forbidden) http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 403 (Forbidden) http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 403 (Forbidden) http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 403 (Forbidden) http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 403 (Forbidden) http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 403 (Forbidden) http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 403 (Forbidden) http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 403 (Forbidden) http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:3103/manifest.webmanifest"
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+      },
+      {
+        "status": 0,
+        "url": "Failed to load resource: the server responded with a status of 403 (Forbidden) http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+      }
+    ],
+    "failures": [
+      {
+        "errorText": "net::ERR_CONNECTION_REFUSED",
+        "type": "Fetch"
+      },
+      {
+        "errorText": "net::ERR_CONNECTION_REFUSED",
+        "type": "Fetch"
+      }
+    ]
+  },
+  "screenshots": [
+    "screens-ui9/U9-00-login-home.png",
+    "screens-ui9/U9-01-home.png",
+    "screens-ui9/U9-02-data-access.png",
+    "screens-ui9/U9-03-data-issues.png",
+    "screens-ui9/U9-04-data-runs.png",
+    "screens-ui9/U9-05-onto-landing.png",
+    "screens-ui9/U9-06-onto-workbench.png",
+    "screens-ui9/U9-07-onto-properties.png",
+    "screens-ui9/U9-08-onto-relations.png",
+    "screens-ui9/U9-09-onto-actions.png",
+    "screens-ui9/U9-10-onto-rules.png",
+    "screens-ui9/U9-11-onto-bindings.png",
+    "screens-ui9/U9-12-onto-graph.png",
+    "screens-ui9/U9-13-app-proposals.png",
+    "screens-ui9/U9-14-app-proposal-detail.png",
+    "screens-ui9/U9-15-app-authoring.png",
+    "screens-ui9/U9-16-app-authoring-detail.png",
+    "screens-ui9/U9-17-shared-roles.png",
+    "screens-ui9/U9-18-shared-policies.png",
+    "screens-ui9/U9-19-shared-credentials.png",
+    "screens-ui9/U9-20-shared-settings.png",
+    "screens-ui9/U9-21-ai-employees.png",
+    "screens-ui9/U9-22-ai-tasks.png",
+    "screens-ui9/U9-23-ai-connections.png",
+    "screens-ui9/U9-24-app-bottom.png",
+    "screens-ui9/U9-25-shared-bottom.png"
+  ]
+}

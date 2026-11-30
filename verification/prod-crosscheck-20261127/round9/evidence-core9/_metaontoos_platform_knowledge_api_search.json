@@ -1,0 +1,52 @@
+{
+  "method": "POST",
+  "path": "/metaontoos-platform/knowledge-api/search",
+  "status": 200,
+  "body": {
+    "items": [
+      {
+        "documentId": "6f41d4dc-68f5-4b07-b30c-579c43d877ea",
+        "chunkId": "f7296eaf-cca5-49c2-b660-d3453e4148dd",
+        "title": "D3 资产来源验收",
+        "text": "d3-valid-1795740150851\n设备台账来源绑定验收。",
+        "hidden": false
+      },
+      {
+        "documentId": "9f08a2d9-5dbc-44d2-9a9c-7cd53d650d44",
+        "chunkId": "afcc638f-bcdd-4364-ba3e-ffb13f589fc4",
+        "title": "r4c-验收知识-1795983782905",
+        "text": "R4C 验收知识段落一。设备 R4CKNOW1795983782905 由数据中心导入并映射。",
+        "hidden": false
+      },
+      {
+        "documentId": "0f155930-c9a1-4314-a611-9bf9cd00d3cb",
+        "chunkId": "df5f089a-7171-47df-a54e-7d6d403c93a3",
+        "title": "设备维护说明",
+        "text": "设备维护说明",
+        "hidden": false
+      },
+      {
+        "documentId": "0f155930-c9a1-4314-a611-9bf9cd00d3cb",
+        "chunkId": "5b0394b4-39ab-4ea8-835d-6fa9a3d99515",
+        "title": "设备维护说明",
+        "text": "一、设备台账每月核对一次，记录设备编号、位置、责任人和运行状态。",
+        "hidden": false
+      },
+      {
+        "documentId": "0f155930-c9a1-4314-a611-9bf9cd00d3cb",
+        "chunkId": "b79df42a-cd7a-493e-9443-1a5a1c99de34",
+        "title": "设备维护说明",
+        "text": "二、发现故障应立即停机并报修，维修完成后由使用部门验收。",
+        "hidden": false
+      },
+      {
+        "documentId": "0f155930-c9a1-4314-a611-9bf9cd00d3cb",
+        "chunkId": "123fdcca-fa86-4367-b831-afa7c3e37eba",
+        "title": "设备维护说明",
+        "text": "三、关键备件保持安全库存，领用和补充均需登记。",
+        "hidden": false
+      }
+    ],
+    "hiddenFields": []
+  }
+}

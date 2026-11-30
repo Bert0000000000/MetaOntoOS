@@ -1,0 +1,212 @@
+{
+  "agent": "verify9-core",
+  "round": "round9",
+  "head": "ede4f620577fc49d63c5dbf627998a546e6e8e54",
+  "verifiedAt": "2026-11-30T06:33:38Z",
+  "environment": {
+    "gateway": "http://127.0.0.1:3103",
+    "backend": "http://127.0.0.1:3104",
+    "accountId": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+    "principal": "local-operator",
+    "mode": "read-only"
+  },
+  "summary": {
+    "checks": 145,
+    "pass": 143,
+    "fail": 0,
+    "blocked": 2,
+    "p0": 0,
+    "p1": 0,
+    "p2": 0,
+    "p3": 3
+  },
+  "findings": [
+    {
+      "id": "core9-f1",
+      "severity": "P3",
+      "title": "共享配置历史接口经网关拒绝 limit 查询参数（后端支持，UI 未使用）",
+      "path": "/shared-api/history?limit=5",
+      "method": "GET",
+      "status": 400,
+      "expected": "200 并按 limit 截断（后端 repository.ts:125 支持 limit，默认 100）",
+      "actual": "400 {\"message\":\"请求路径无效。\"}；不带查询参数的 /shared-api/history 返回 200 100 条",
+      "repro": "1) POST /metaontoos-platform/auth/login（带 Origin: http://127.0.0.1:3103）取 cookie；2) GET /shared-api/history?limit=5，带 cookie 与 x-metaontoos-account-match: 0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e；3) 返回 400，body 为请求路径无效。",
+      "evidence": "round9/evidence-core9/deep.json (S3)"
+    },
+    {
+      "id": "core9-f2",
+      "severity": "P3",
+      "title": "共享配置 evaluate 对非法金额返回 decision=deny 但 access 仍为 true",
+      "path": "/shared-api/evaluate",
+      "method": "POST",
+      "status": 200,
+      "expected": "decision=deny 时 access=false（其余 deny 分支均为 access:false），或对 amount<0 返回 422",
+      "actual": "200 {\"decision\":\"deny\",\"access\":true,\"reason\":\"业务动作金额必须是非负有效数值。\",\"roles\":[\"平台管理员\"],\"scope\":\"all\",\"hiddenFields\":[]}",
+      "repro": "1) 登录并带账号匹配头；2) POST /shared-api/evaluate，body {\"subjectId\":\"local-operator\",\"resourceId\":\"application\",\"action\":\"write\",\"amount\":-1}；3) 观察 decision=deny 而 access=true。",
+      "evidence": "round9/evidence-core9/deep5.json (R19-evaluate-amount-negative)；源码 backend/src/shared/domain.ts:108 与 frontend/packages/workbench/src/features/shared/AccessProbe.tsx:18"
+    },
+    {
+      "id": "core9-f3",
+      "severity": "P3",
+      "title": "品牌资源 SVG 的 aria-label/title 为 HuntianOS，与平台名 MetaOntoOS 不一致（观察项）",
+      "path": "/shared-api/state",
+      "method": "GET",
+      "status": 200,
+      "expected": "品牌图标/字标的无障碍名称与平台名一致（MetaOntoOS）",
+      "actual": "state.brand.effective.iconSvg/wordmarkSvg 含 aria-label=\"HuntianOS icon\"、<title>HuntianOS icon</title>；state.settings.effective.platformName=\"MetaOntoOS\"",
+      "repro": "1) 登录并带账号匹配头；2) GET /shared-api/state；3) 读取 state.brand.effective 下 SVG 的 aria-label 与 state.settings.effective.platformName 对比。",
+      "evidence": "round9/evidence-core9/deep4.json (Q9b-shared-effective)"
+    }
+  ],
+  "coverage": [
+    {
+      "area": "本体中心-注册模型/草稿/归档/退役读路径",
+      "status": "verified",
+      "endpoints": [
+        "GET /ontology-api/modeling/registration-context",
+        "GET /ontology-api/drafts",
+        "GET /ontology-api/archive/model",
+        "GET /ontology-api/model"
+      ],
+      "notes": "registration-context revision 28、version auto-23、digest 880826ab… 与内核 auto-23 草稿一致；working 为待提交编辑（objects 2/flows 1/rules 2/actions 1/bindings 2 等），sources 2、releases 2（1.0 simulated）、exceptions 1 pending；drafts 13 条（8 draft/1 removed/4 completed）；archive/model 200 冻结 revision 22（33 objects/35 bindings）；legacy /model 410 LEGACY_MODEL_READ_RETIRED 符合预期。"
+    },
+    {
+      "area": "本体中心-内核模型/版本/激活指针",
+      "status": "verified",
+      "endpoints": [
+        "GET /ontology-kernel-api/models?page=1&pageSize=50",
+        "GET /ontology-kernel-api/models/active",
+        "GET /ontology-kernel-api/models/:id/versions/:version"
+      ],
+      "notes": "17 个模型版本（6 draft/11 published），workspaceActive 唯一指向 local-ontology snapshot-5（revision 6，digest 111e64f0…），models/active 与版本详情 digest 一致；local-ontology 版本链 22/23.1/23.2/auto-23/r3-97-probe/snapshot-4…7 可读；未知模型 404 MODEL_NOT_FOUND。未执行发布/激活/回滚写操作。"
+    },
+    {
+      "area": "本体中心-对象/关系/路径（语义数据）",
+      "status": "partial",
+      "endpoints": [
+        "GET /semantic-data-api/objects",
+        "GET /semantic-data-api/objects/:id",
+        "GET /semantic-data-api/relations",
+        "GET /semantic-data-api/paths"
+      ],
+      "notes": "snapshot-5 对象 1224 条（含来源 kind/datasetId/assetId/row/mappingRunId/batchId/planDigest），对象详情 revision=1 200、revision=2/0 404、revision=abc 400（此前 revision=6 404 为正确语义，已用 Q1–Q5 复核）；关系事实 0 条、paths 返回空，关系明细/路径仅覆盖空结果分支。"
+    },
+    {
+      "area": "本体中心-动作/流程/规则/来源绑定",
+      "status": "partial",
+      "endpoints": [
+        "GET /ontology-api/modeling/registration-context",
+        "GET /ontology-kernel-api/models/active"
+      ],
+      "notes": "动作/流程/规则只出现在 registration-context 的 working 待提交编辑中（actions 1/flows 1/rules 2），内核 active definition 仅含 objectTypes 34/relationTypes 39 与 sections 元数据（source/snapshot/releases），未携带 actions/flows/rules；backend/src/ontology-kernel/contracts.ts:24 注释称 sections 承载 typed core 之外的 actions/flows/bindings/rules，此处未观测到，属设计/契约待确认点，未构成可复现功能缺陷（应用中心解析 maintain-partner/partner-maintenance 正常）。"
+    },
+    {
+      "area": "应用中心-应用列表/详情/提案/能力",
+      "status": "verified",
+      "endpoints": [
+        "POST /application-api/apps/list",
+        "GET /application-api/apps/:id",
+        "POST /application-api/proposals/list",
+        "GET /application-api/proposals/:id",
+        "POST /application-api/capability"
+      ],
+      "notes": "1 个已发布应用 acb6ec56-66f2-461b-a041-498f579674f5（modelVersion snapshot-5/objectVersion 1.1/action maintain-partner/flow partner-maintenance，forms/tasks 完整）；提案 10 条（pending 6a832b99…、succeeded 091bc4da…）；capability 200 executable + HUMAN_CONFIRMATION_REQUIRED + provider platform-property-update@1；未知 app/proposal 404，非法 body 422。"
+    },
+    {
+      "area": "应用中心-确认/执行/补偿/幂等/状态守卫",
+      "status": "partial",
+      "endpoints": [
+        "POST /application-api/proposals/:id/confirm",
+        "POST /application-api/proposals/:id/execute",
+        "POST /application-api/proposals/:id/compensate"
+      ],
+      "notes": "只验证拒绝路径：pending 确认/执行、succeeded 执行、错误 digest 补偿均 409（STALE/NOT_CONFIRMED/NOT_COMPENSABLE）；调用前后提案列表状态与 revision 完全一致，证明被拒请求无副作用。成功 confirm/execute/compensate 与幂等命中未执行（写路径按任务要求不动）。"
+    },
+    {
+      "area": "应用中心-执行策略/权限边界",
+      "status": "verified",
+      "endpoints": [
+        "POST /shared-api/evaluate",
+        "POST /application-api/capability",
+        "GET /application-api/apps/:id"
+      ],
+      "notes": "application/write amount 0 → allow（policyVersion 1 满足预授权），amount 999999 → confirm（reviewers 工作台操作员，30 分钟）；未登记资源/动作 deny；已发布应用编辑/发布 409 NOT_EDITABLE；身份/来源头缺失被拒（ACCOUNT_CHANGED/CALLER_IDENTITY_FORBIDDEN 语义在源码/网关契约确认）。"
+    },
+    {
+      "area": "共享配置-成员/角色/策略/凭据/参数/品牌/版本/历史",
+      "status": "verified",
+      "endpoints": [
+        "GET /shared-api/state",
+        "GET /shared-api/history",
+        "POST /shared-api/evaluate",
+        "POST /shared-api/credentials/check",
+        "GET /shared-api/parameters/:centre/:key"
+      ],
+      "notes": "revision 374，成员 18、角色 18、策略 3（1 active/2 disabled）、组 1、凭据 1（仅引用）、资源 8；effective settings/brand/identity 可读；parameters SHARED/ONTO/DATA/AI 均按平台参数解析；credentials/check 有效引用 ok:true、越界 ok:false；history 200 100 条；history?limit 见 core9-f1。"
+    },
+    {
+      "area": "知识库-来源读取/检索/权限继承",
+      "status": "partial",
+      "endpoints": [
+        "GET /knowledge-api/documents",
+        "POST /knowledge-api/search",
+        "POST /knowledge-api/combined",
+        "POST /knowledge-api/similar"
+      ],
+      "notes": "documents 5 条含 sourceKind/sourceRef/sourceId/sourceDigest/contentHash；search/combined/similar 均 200（combined 命中 lexical+semantic，model text-embedding-v4 dim 1024）；空词/超长词/超限 422；ingest 状态无只读端点（仅能从文档来源字段间接观察），权限继承在单管理员账号下不可区分（hiddenFields 恒为空），标记 partial。"
+    },
+    {
+      "area": "AI 接入-资源/员工/凭据/运行",
+      "status": "partial",
+      "endpoints": [
+        "GET /ai-api/resources",
+        "GET /ai-api/employees",
+        "GET /ai-api/employees/:id/versions/:n",
+        "GET /ai-api/model-credentials",
+        "GET /ai-api/runs",
+        "GET /ai-api/model-calls/:id"
+      ],
+      "notes": "employees 4（首条 f4-pin-ontology-23，pins local-ontology 23.1）、model-credentials 1；resources 0、runs 0，故资源版本/发布/调用/运行事件端点无可测数据；未知资源/调用 404。"
+    },
+    {
+      "area": "首页/工作台状态",
+      "status": "verified",
+      "endpoints": [
+        "GET /dsh-runtime",
+        "GET /dsh-version",
+        "GET /config",
+        "GET /ontology-api/modeling/registration-context",
+        "GET /ontology-kernel-api/models/active"
+      ],
+      "notes": "dsh-runtime applied v44（published=applied，scope new-sessions，metaontoosPreset ready）；dsh-version 0.2.3-alpha.2 status current；config authMode account/personalRuntime true/allowPreview false；registration-context 与内核 active 指针、digest 一致。"
+    },
+    {
+      "area": "跨视图一致性与只读隔离",
+      "status": "verified",
+      "endpoints": [
+        "GET /ontology-kernel-api/models/active",
+        "GET /semantic-data-api/catalog",
+        "GET /semantic-data-api/status",
+        "GET /ontology-api/modeling/registration-context"
+      ],
+      "notes": "published 11 个 == semantic catalog 11 个；active digest 111e64f0… 在 models/active、版本详情、catalog 三处一致；注册草稿 digest 880826ab… 与内核 auto-23 一致；全部探针结束后 active 指针仍 revision 6/snapshot-5，未产生写副作用。"
+    }
+  ],
+  "notes": [
+    "登录 POST 必须带 Origin: http://127.0.0.1:3103，否则 403 仅允许当前页面的同源操作；业务请求缺少 x-metaontoos-account-match 时返回 409 ACCOUNT_CHANGED，属预期账号匹配门禁，不是缺陷。",
+    "deep3 的 P13–P15 与 deep2 的 P4 为测试脚本期望错误（对象详情不接受 modelId/version，对象 revision 为 1 而非 6），已由 deep4 Q1–Q5 修正，不计入 fail；原始记录保留在证据中。",
+    "deep.json 的 O7/O9（对象/关系明细取样）因列表无可用行而未执行，计 blocked 2。",
+    "未执行任何写操作：未发布模型、未激活版本、未回滚、未改共享策略/凭据、未执行应用提案；未重启服务、未改代码、未 git 操作。",
+    "证据目录不含密码/Cookie；登录凭据仅从环境变量读取。"
+  ],
+  "evidence": [
+    "round9/evidence-core9/discover.json",
+    "round9/evidence-core9/deep.json",
+    "round9/evidence-core9/deep2.json",
+    "round9/evidence-core9/deep3.json",
+    "round9/evidence-core9/deep4.json",
+    "round9/evidence-core9/deep5.json",
+    "round9/evidence-core9/deep6.json",
+    "round9/evidence-core9/models-full.json"
+  ]
+}
