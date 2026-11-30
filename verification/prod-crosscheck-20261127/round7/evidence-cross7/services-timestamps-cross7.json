@@ -1,0 +1,117 @@
+{
+  "status": 200,
+  "items": [
+    {
+      "id": "39f890e0-24a6-47af-b211-3c0bf90be885",
+      "name": "r7big-mx2it5ox-iz7sr-#85 多页过滤复测",
+      "status": "published",
+      "createdAt": "2026-11-30T00:19:20.706Z",
+      "publishedAt": "2026-11-30T00:19:10.555Z",
+      "revision": 1
+    },
+    {
+      "id": "8c66d124-0888-4ee9-94f5-6d66feab2918",
+      "name": "r5c-配额验收服务-mx2cdh5b",
+      "status": "retired",
+      "createdAt": "2026-11-29T21:18:48.240Z",
+      "publishedAt": "2026-11-29T21:18:48.648Z",
+      "revision": 1
+    },
+    {
+      "id": "cb5cc9a1-a659-48c6-88a8-af91a47f16c6",
+      "name": "r5c-配额验收服务-mx2cct2z",
+      "status": "retired",
+      "createdAt": "2026-11-29T21:18:15.511Z",
+      "publishedAt": "2026-11-29T21:18:15.960Z",
+      "revision": 1
+    },
+    {
+      "id": "68993a31-0efd-4629-a140-6452003570da",
+      "name": "r4c-幂等服务-20261129200805",
+      "status": "retired",
+      "createdAt": "2026-11-29T20:07:46.489Z",
+      "publishedAt": "2026-11-29T20:07:46.856Z",
+      "revision": 1
+    },
+    {
+      "id": "9bc7c766-4624-4d5d-a9e7-a405ea885ccc",
+      "name": "r4c-语义映射服务-20261129200729",
+      "status": "retired",
+      "createdAt": "2026-11-29T20:07:11.025Z",
+      "publishedAt": "2026-11-29T20:07:11.411Z",
+      "revision": 1
+    },
+    {
+      "id": "6663ce52-c0cb-461e-ad1a-0827a0904970",
+      "name": "F5 旧语义物料服务 20261126234109",
+      "status": "retired",
+      "createdAt": "2026-11-26T23:40:51.600Z",
+      "publishedAt": "2026-11-26T23:40:52.797Z",
+      "revision": 1
+    },
+    {
+      "id": "08519ff9-44b9-4ade-93cb-3fe1d9e837aa",
+      "name": "F5 旧语义物料服务 20261126233954",
+      "status": "retired",
+      "createdAt": "2026-11-26T23:39:37.272Z",
+      "publishedAt": "2026-11-26T23:39:38.731Z",
+      "revision": 1
+    },
+    {
+      "id": "f20b2cd6-9efb-4d85-9d7a-e249e00cc0ed",
+      "name": "F5 恢复的语义物料只读服务",
+      "status": "published",
+      "createdAt": "2026-11-26T23:38:14.273Z",
+      "publishedAt": "2026-11-26T23:38:15.406Z",
+      "revision": 1
+    },
+    {
+      "id": "7499822b-a1c7-4a32-87e7-01d2f38062c5",
+      "name": "F5 旧语义物料服务",
+      "status": "retired",
+      "createdAt": "2026-11-26T23:38:01.761Z",
+      "publishedAt": "2026-11-26T23:38:04.845Z",
+      "revision": 1
+    },
+    {
+      "id": "68fdbe31-d07b-497e-b853-8707f6397b39",
+      "name": "F5 语义成品只读服务",
+      "status": "published",
+      "createdAt": "2026-11-26T23:38:08.799Z",
+      "publishedAt": "2026-11-26T23:38:09.224Z",
+      "revision": 1
+    },
+    {
+      "id": "260b15d9-7577-466d-8e58-18aa6276e215",
+      "name": "A10 语义影响验收服务",
+      "status": "published",
+      "createdAt": "2026-11-26T00:18:08.157Z",
+      "publishedAt": "2026-11-26T00:17:50.796Z",
+      "revision": 1
+    },
+    {
+      "id": "8eb38e70-c223-4069-a2cc-0de5835c6d0e",
+      "name": "A10 资产影响验收服务",
+      "status": "published",
+      "createdAt": "2026-11-26T00:17:49.142Z",
+      "publishedAt": "2026-11-26T00:17:49.383Z",
+      "revision": 1
+    },
+    {
+      "id": "32ce328b-a5ab-4c07-8b77-a0fc8ce153b7",
+      "name": "F3 语义物料只读服务",
+      "status": "published",
+      "createdAt": "2026-11-25T21:09:17.267Z",
+      "publishedAt": "2026-11-25T21:09:18.400Z",
+      "revision": 1
+    },
+    {
+      "id": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+      "name": "演示设备台账只读服务",
+      "status": "published",
+      "createdAt": "2026-11-25T19:02:48.953Z",
+      "publishedAt": "2026-11-25T19:02:49.529Z",
+      "revision": 1
+    }
+  ]
+}

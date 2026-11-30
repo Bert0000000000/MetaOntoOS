@@ -1,0 +1,1170 @@
+{
+  "generatedAt": "2026-11-30T00:03:46.379Z",
+  "scanned": 208,
+  "nonEmpty": [
+    {
+      "typeId": "object-poc-material",
+      "total": 135,
+      "modelId": "local-ontology",
+      "version": "23.1"
+    },
+    {
+      "typeId": "object-poc-supplier",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-4"
+    },
+    {
+      "typeId": "object-poc-mps-header",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-4"
+    },
+    {
+      "typeId": "object-poc-mps-plan-line",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-4"
+    },
+    {
+      "typeId": "object-poc-plan-change",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-4"
+    },
+    {
+      "typeId": "object-poc-production-order",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-4"
+    },
+    {
+      "typeId": "object-poc-production-task",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-4"
+    },
+    {
+      "typeId": "object-poc-task-detail",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-4"
+    },
+    {
+      "typeId": "object-poc-purchase-order",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-4"
+    },
+    {
+      "typeId": "object-poc-purchase-order-line",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-4"
+    },
+    {
+      "typeId": "object-poc-arrival-order",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-4"
+    },
+    {
+      "typeId": "object-poc-arrival-order-line",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-4"
+    },
+    {
+      "typeId": "object-poc-inbound-order",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-4"
+    },
+    {
+      "typeId": "object-poc-inbound-order-line",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-4"
+    },
+    {
+      "typeId": "object-poc-inventory",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-4"
+    },
+    {
+      "typeId": "object-poc-shipment-detail",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-4"
+    },
+    {
+      "typeId": "object-poc-mrp-run-result",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-4"
+    },
+    {
+      "typeId": "object-2e18def6-79d7-4457-891b-c91e379fd1f8",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-4"
+    },
+    {
+      "typeId": "object-excel-demo-device-1015",
+      "total": 3,
+      "modelId": "local-ontology",
+      "version": "snapshot-5"
+    },
+    {
+      "typeId": "object-excel-demo-workshop-1015",
+      "total": 3,
+      "modelId": "local-ontology",
+      "version": "snapshot-5"
+    },
+    {
+      "typeId": "object-poc-finished-product",
+      "total": 15,
+      "modelId": "local-ontology",
+      "version": "snapshot-5"
+    },
+    {
+      "typeId": "object-poc-supplier",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-5"
+    },
+    {
+      "typeId": "object-poc-mps-header",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-5"
+    },
+    {
+      "typeId": "object-poc-mps-plan-line",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-5"
+    },
+    {
+      "typeId": "object-poc-plan-change",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-5"
+    },
+    {
+      "typeId": "object-poc-production-order",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-5"
+    },
+    {
+      "typeId": "object-poc-production-task",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-5"
+    },
+    {
+      "typeId": "object-poc-task-detail",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-5"
+    },
+    {
+      "typeId": "object-poc-purchase-order",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-5"
+    },
+    {
+      "typeId": "object-poc-purchase-order-line",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-5"
+    },
+    {
+      "typeId": "object-poc-arrival-order",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-5"
+    },
+    {
+      "typeId": "object-poc-arrival-order-line",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-5"
+    },
+    {
+      "typeId": "object-poc-inbound-order",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-5"
+    },
+    {
+      "typeId": "object-poc-inbound-order-line",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-5"
+    },
+    {
+      "typeId": "object-poc-inventory",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-5"
+    },
+    {
+      "typeId": "object-poc-shipment-detail",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-5"
+    },
+    {
+      "typeId": "object-poc-mrp-run-result",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-5"
+    },
+    {
+      "typeId": "object-2e18def6-79d7-4457-891b-c91e379fd1f8",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-5"
+    },
+    {
+      "typeId": "object-poc-routing-step",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-6"
+    },
+    {
+      "typeId": "object-poc-supplier",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-6"
+    },
+    {
+      "typeId": "object-poc-mps-header",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-6"
+    },
+    {
+      "typeId": "object-poc-mps-plan-line",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-6"
+    },
+    {
+      "typeId": "object-poc-plan-change",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-6"
+    },
+    {
+      "typeId": "object-poc-production-order",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-6"
+    },
+    {
+      "typeId": "object-poc-production-task",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-6"
+    },
+    {
+      "typeId": "object-poc-task-detail",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-6"
+    },
+    {
+      "typeId": "object-poc-purchase-order",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-6"
+    },
+    {
+      "typeId": "object-poc-purchase-order-line",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-6"
+    },
+    {
+      "typeId": "object-poc-arrival-order",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-6"
+    },
+    {
+      "typeId": "object-poc-arrival-order-line",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-6"
+    },
+    {
+      "typeId": "object-poc-inbound-order",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-6"
+    },
+    {
+      "typeId": "object-poc-inbound-order-line",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-6"
+    },
+    {
+      "typeId": "object-poc-inventory",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-6"
+    },
+    {
+      "typeId": "object-poc-shipment-detail",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-6"
+    },
+    {
+      "typeId": "object-poc-mrp-run-result",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-6"
+    },
+    {
+      "typeId": "object-2e18def6-79d7-4457-891b-c91e379fd1f8",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-6"
+    },
+    {
+      "typeId": "engine_ebbb526fb5bb0648263376f20d727560",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-6"
+    },
+    {
+      "typeId": "partner",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-7"
+    },
+    {
+      "typeId": "work-item",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-7"
+    },
+    {
+      "typeId": "resource",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-7"
+    },
+    {
+      "typeId": "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-7"
+    },
+    {
+      "typeId": "object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-7"
+    },
+    {
+      "typeId": "object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-7"
+    },
+    {
+      "typeId": "object-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-7"
+    },
+    {
+      "typeId": "object-excel-demo-device-1015",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-7"
+    },
+    {
+      "typeId": "object-excel-demo-workshop-1015",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-7"
+    },
+    {
+      "typeId": "object-poc-material",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-7"
+    },
+    {
+      "typeId": "object-poc-finished-product",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-7"
+    },
+    {
+      "typeId": "object-poc-bom",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-7"
+    },
+    {
+      "typeId": "object-poc-equipment",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-7"
+    },
+    {
+      "typeId": "object-poc-warehouse",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-7"
+    },
+    {
+      "typeId": "object-poc-storage-bin",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-7"
+    },
+    {
+      "typeId": "object-poc-routing",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-7"
+    },
+    {
+      "typeId": "object-poc-routing-step",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-7"
+    },
+    {
+      "typeId": "object-poc-supplier",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-7"
+    },
+    {
+      "typeId": "object-poc-mps-header",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-7"
+    },
+    {
+      "typeId": "object-poc-mps-plan-line",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-7"
+    },
+    {
+      "typeId": "object-poc-plan-change",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-7"
+    },
+    {
+      "typeId": "object-poc-production-order",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-7"
+    },
+    {
+      "typeId": "object-poc-production-task",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-7"
+    },
+    {
+      "typeId": "object-poc-task-detail",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-7"
+    },
+    {
+      "typeId": "object-poc-purchase-order",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-7"
+    },
+    {
+      "typeId": "object-poc-purchase-order-line",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-7"
+    },
+    {
+      "typeId": "object-poc-arrival-order",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-7"
+    },
+    {
+      "typeId": "object-poc-arrival-order-line",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-7"
+    },
+    {
+      "typeId": "object-poc-inbound-order",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-7"
+    },
+    {
+      "typeId": "object-poc-inbound-order-line",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-7"
+    },
+    {
+      "typeId": "object-poc-inventory",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-7"
+    },
+    {
+      "typeId": "object-poc-shipment-detail",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-7"
+    },
+    {
+      "typeId": "object-poc-mrp-run-result",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-7"
+    },
+    {
+      "typeId": "object-2e18def6-79d7-4457-891b-c91e379fd1f8",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-7"
+    },
+    {
+      "typeId": "engine_ebbb526fb5bb0648263376f20d727560",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "local-ontology",
+      "version": "snapshot-7"
+    },
+    {
+      "typeId": "product",
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "modelId": "本地初始化验收_20261026",
+      "version": "1"
+    }
+  ],
+  "byModel": [
+    {
+      "modelId": "acceptance-r6-f1-20261126000349",
+      "version": "1",
+      "workspaceActive": false,
+      "rows": []
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "22",
+      "workspaceActive": false,
+      "rows": []
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "23.1",
+      "workspaceActive": false,
+      "rows": [
+        {
+          "typeId": "object-poc-material",
+          "total": 135
+        }
+      ]
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-4",
+      "workspaceActive": false,
+      "rows": [
+        {
+          "typeId": "object-poc-supplier",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-mps-header",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-mps-plan-line",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-plan-change",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-production-order",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-production-task",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-task-detail",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-purchase-order",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-purchase-order-line",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-arrival-order",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-arrival-order-line",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-inbound-order",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-inbound-order-line",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-inventory",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-shipment-detail",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-mrp-run-result",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-2e18def6-79d7-4457-891b-c91e379fd1f8",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        }
+      ]
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-5",
+      "workspaceActive": true,
+      "rows": [
+        {
+          "typeId": "object-excel-demo-device-1015",
+          "total": 3
+        },
+        {
+          "typeId": "object-excel-demo-workshop-1015",
+          "total": 3
+        },
+        {
+          "typeId": "object-poc-finished-product",
+          "total": 15
+        },
+        {
+          "typeId": "object-poc-supplier",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-mps-header",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-mps-plan-line",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-plan-change",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-production-order",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-production-task",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-task-detail",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-purchase-order",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-purchase-order-line",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-arrival-order",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-arrival-order-line",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-inbound-order",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-inbound-order-line",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-inventory",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-shipment-detail",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-mrp-run-result",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-2e18def6-79d7-4457-891b-c91e379fd1f8",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        }
+      ]
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-6",
+      "workspaceActive": false,
+      "rows": [
+        {
+          "typeId": "object-poc-routing-step",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-supplier",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-mps-header",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-mps-plan-line",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-plan-change",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-production-order",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-production-task",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-task-detail",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-purchase-order",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-purchase-order-line",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-arrival-order",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-arrival-order-line",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-inbound-order",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-inbound-order-line",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-inventory",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-shipment-detail",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-mrp-run-result",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-2e18def6-79d7-4457-891b-c91e379fd1f8",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "engine_ebbb526fb5bb0648263376f20d727560",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        }
+      ]
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-7",
+      "workspaceActive": false,
+      "rows": [
+        {
+          "typeId": "partner",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "work-item",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "resource",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-excel-demo-device-1015",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-excel-demo-workshop-1015",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-material",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-finished-product",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-bom",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-equipment",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-warehouse",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-storage-bin",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-routing",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-routing-step",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-supplier",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-mps-header",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-mps-plan-line",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-plan-change",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-production-order",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-production-task",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-task-detail",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-purchase-order",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-purchase-order-line",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-arrival-order",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-arrival-order-line",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-inbound-order",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-inbound-order-line",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-inventory",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-shipment-detail",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-poc-mrp-run-result",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "object-2e18def6-79d7-4457-891b-c91e379fd1f8",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        },
+        {
+          "typeId": "engine_ebbb526fb5bb0648263376f20d727560",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        }
+      ]
+    },
+    {
+      "modelId": "本地初始化验收_20261026",
+      "version": "1",
+      "workspaceActive": false,
+      "rows": [
+        {
+          "typeId": "product",
+          "status": 429,
+          "code": "RATE_LIMITED"
+        }
+      ]
+    }
+  ]
+}

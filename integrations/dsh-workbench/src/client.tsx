@@ -314,7 +314,8 @@ export function apply(ctx: Context) {
     if (typeof window === 'undefined') return () => {};
     let timer = 0;
     const openPanelFromLink = () => {
-      const panel = panelFromWorkbenchSearch(window.location.search);
+      const panel = panelFromWorkbenchSearch(window.location.search)
+        ?? (window.location.pathname === '/workbench' ? HOME : null);
       if (!panel) return;
       const url = new URL(window.location.href);
       url.searchParams.delete('panel');

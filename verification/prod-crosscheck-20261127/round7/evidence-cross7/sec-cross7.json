@@ -1,0 +1,234 @@
+{
+  "tag": "r7sec-mx2iuxk5-8abwc",
+  "cases": {
+    "unauth.api.services": {
+      "path": "http://127.0.0.1:3103/metaontoos-platform/data-api/services",
+      "method": "GET",
+      "status": 401,
+      "ms": 32,
+      "bytes": 87,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "content-security-policy": "frame-ancestors 'self'",
+        "strict-transport-security": "max-age=31536000",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "body": {
+        "code": "UNAUTHORIZED",
+        "message": "登录状态已过期，请重新登录后继续。"
+      }
+    },
+    "unauth.workbench.html": {
+      "path": "http://127.0.0.1:3103/workbench/ontology/objects/partner",
+      "method": "GET",
+      "status": 303,
+      "ms": 3,
+      "bytes": 0,
+      "headers": {
+        "cache-control": "no-store",
+        "referrer-policy": "no-referrer",
+        "location": "/login?reason=session-expired",
+        "content-security-policy": "frame-ancestors 'self'",
+        "strict-transport-security": "max-age=31536000",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "body": null
+    },
+    "forged.accountMatch": {
+      "path": "http://127.0.0.1:3103/metaontoos-platform/data-api/services",
+      "method": "GET",
+      "status": 409,
+      "ms": 109,
+      "bytes": 90,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "content-security-policy": "frame-ancestors 'self'",
+        "strict-transport-security": "max-age=31536000",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "body": {
+        "code": "ACCOUNT_CHANGED",
+        "message": "账号已切换，请重新加载个人工作台。"
+      }
+    },
+    "unknown.platformApi": {
+      "path": "http://127.0.0.1:3103/metaontoos-platform/zzz-r7sec-mx2iuxk5-8abwc",
+      "method": "GET",
+      "status": 404,
+      "ms": 2,
+      "bytes": 63,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "content-security-policy": "frame-ancestors 'self'",
+        "strict-transport-security": "max-age=31536000",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "body": {
+        "code": "NOT_FOUND",
+        "message": "平台接口路径不存在。"
+      }
+    },
+    "unknown.ontologyApi": {
+      "path": "http://127.0.0.1:3103/ontology-api/zzz-r7sec-mx2iuxk5-8abwc",
+      "method": "GET",
+      "status": 404,
+      "ms": 319,
+      "bytes": 0,
+      "headers": {
+        "cache-control": "no-store",
+        "referrer-policy": "no-referrer",
+        "content-security-policy": "frame-ancestors 'self'",
+        "strict-transport-security": "max-age=31536000",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "body": null
+    },
+    "deeplink.ontology": {
+      "path": "http://127.0.0.1:3103/workbench/ontology/objects/partner?foo=1",
+      "method": "GET",
+      "status": 303,
+      "ms": 104,
+      "bytes": 0,
+      "headers": {
+        "cache-control": "no-store",
+        "referrer-policy": "no-referrer",
+        "location": "/workbench?panel=metaontoos-center-ONTO&foo=1",
+        "content-security-policy": "frame-ancestors 'self'",
+        "strict-transport-security": "max-age=31536000",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "body": null
+    },
+    "deeplink.data": {
+      "path": "http://127.0.0.1:3103/workbench/data/assets/abc",
+      "method": "GET",
+      "status": 303,
+      "ms": 99,
+      "bytes": 0,
+      "headers": {
+        "cache-control": "no-store",
+        "referrer-policy": "no-referrer",
+        "location": "/workbench?panel=metaontoos-center-DATA",
+        "content-security-policy": "frame-ancestors 'self'",
+        "strict-transport-security": "max-age=31536000",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "body": null
+    },
+    "deeplink.apps": {
+      "path": "http://127.0.0.1:3103/workbench/apps/list",
+      "method": "GET",
+      "status": 303,
+      "ms": 93,
+      "bytes": 0,
+      "headers": {
+        "cache-control": "no-store",
+        "referrer-policy": "no-referrer",
+        "location": "/workbench?panel=metaontoos-center-APP",
+        "content-security-policy": "frame-ancestors 'self'",
+        "strict-transport-security": "max-age=31536000",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "body": null
+    },
+    "deeplink.shared": {
+      "path": "http://127.0.0.1:3103/workbench/shared/config",
+      "method": "GET",
+      "status": 303,
+      "ms": 99,
+      "bytes": 0,
+      "headers": {
+        "cache-control": "no-store",
+        "referrer-policy": "no-referrer",
+        "location": "/workbench?panel=metaontoos-center-SHARED",
+        "content-security-policy": "frame-ancestors 'self'",
+        "strict-transport-security": "max-age=31536000",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "body": null
+    },
+    "deeplink.unknownSegment": {
+      "path": "http://127.0.0.1:3103/workbench/zzz-r7sec-mx2iuxk5-8abwc/view",
+      "method": "GET",
+      "status": 303,
+      "ms": 94,
+      "bytes": 0,
+      "headers": {
+        "cache-control": "no-store",
+        "referrer-policy": "no-referrer",
+        "location": "/workbench",
+        "content-security-policy": "frame-ancestors 'self'",
+        "strict-transport-security": "max-age=31536000",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "body": null
+    },
+    "deeplink.forgedPanelQuery": {
+      "path": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-EVIL",
+      "method": "GET",
+      "status": 200,
+      "ms": 102,
+      "bytes": 49316,
+      "headers": {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "no-store",
+        "referrer-policy": "no-referrer",
+        "vary": "Accept-Encoding",
+        "content-security-policy": "frame-ancestors 'self'",
+        "strict-transport-security": "max-age=31536000",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "body": "<!doctype html>\n<html lang=\"en\">\n  <head><base href=\"/\"><script>(function browserAccountBoundary(account,businessApiPrefixes){\r\n const originalFetch=window.fetch.bind(window),originalSocket=window.WebSocket;\r\n const prefix='metaontoos.account.'+account+'.';\r\n const rawStores=[window.localStorage,window.sessionStorage];\r\n function clearAccount(){for(const store of rawStores){try{for(let i=store.len"
+    }
+  },
+  "deepLinkUnit": {
+    "error": "Cannot find module 'D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\verification\\integrations\\dsh-workbench\\src\\workbench-deep-link.mjs' imported from D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\verification\\prod-crosscheck-20261127\\round7\\evidence-cross7\\sec-cross7.mjs"
+  },
+  "rateLimit": {
+    "attempts": 121,
+    "first429At": 121,
+    "statuses": {
+      "200": 120,
+      "429": 1
+    },
+    "lastOkMs": 333,
+    "sample429": {
+      "status": 429,
+      "ms": 101,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "retry-after": "15",
+        "content-security-policy": "frame-ancestors 'self'",
+        "strict-transport-security": "max-age=31536000",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "body": {
+        "message": "请求过于频繁，请稍后重试。",
+        "code": "RATE_LIMITED"
+      }
+    },
+    "sampleOk": {
+      "status": 200,
+      "ms": 851,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "content-security-policy": "frame-ancestors 'self'",
+        "strict-transport-security": "max-age=31536000",
+        "x-frame-options": "SAMEORIGIN"
+      }
+    }
+  }
+}

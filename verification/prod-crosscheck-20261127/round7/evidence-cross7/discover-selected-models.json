@@ -1,0 +1,321 @@
+{
+  "generatedAt": "2026-11-30T00:07:08.933Z",
+  "scanned": 35,
+  "results": [
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-7",
+      "typeId": "partner",
+      "status": 200,
+      "total": 0,
+      "code": null,
+      "retryAfter": null
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-7",
+      "typeId": "work-item",
+      "status": 200,
+      "total": 0,
+      "code": null,
+      "retryAfter": null
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-7",
+      "typeId": "resource",
+      "status": 200,
+      "total": 0,
+      "code": null,
+      "retryAfter": null
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-7",
+      "typeId": "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+      "status": 200,
+      "total": 0,
+      "code": null,
+      "retryAfter": null
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-7",
+      "typeId": "object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef",
+      "status": 200,
+      "total": 0,
+      "code": null,
+      "retryAfter": null
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-7",
+      "typeId": "object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0",
+      "status": 200,
+      "total": 0,
+      "code": null,
+      "retryAfter": null
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-7",
+      "typeId": "object-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88",
+      "status": 200,
+      "total": 0,
+      "code": null,
+      "retryAfter": null
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-7",
+      "typeId": "object-excel-demo-device-1015",
+      "status": 200,
+      "total": 0,
+      "code": null,
+      "retryAfter": null
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-7",
+      "typeId": "object-excel-demo-workshop-1015",
+      "status": 200,
+      "total": 0,
+      "code": null,
+      "retryAfter": null
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-7",
+      "typeId": "object-poc-material",
+      "status": 200,
+      "total": 0,
+      "code": null,
+      "retryAfter": null
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-7",
+      "typeId": "object-poc-finished-product",
+      "status": 200,
+      "total": 0,
+      "code": null,
+      "retryAfter": null
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-7",
+      "typeId": "object-poc-bom",
+      "status": 200,
+      "total": 0,
+      "code": null,
+      "retryAfter": null
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-7",
+      "typeId": "object-poc-equipment",
+      "status": 200,
+      "total": 0,
+      "code": null,
+      "retryAfter": null
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-7",
+      "typeId": "object-poc-warehouse",
+      "status": 200,
+      "total": 0,
+      "code": null,
+      "retryAfter": null
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-7",
+      "typeId": "object-poc-storage-bin",
+      "status": 200,
+      "total": 0,
+      "code": null,
+      "retryAfter": null
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-7",
+      "typeId": "object-poc-routing",
+      "status": 200,
+      "total": 0,
+      "code": null,
+      "retryAfter": null
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-7",
+      "typeId": "object-poc-routing-step",
+      "status": 200,
+      "total": 0,
+      "code": null,
+      "retryAfter": null
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-7",
+      "typeId": "object-poc-supplier",
+      "status": 200,
+      "total": 0,
+      "code": null,
+      "retryAfter": null
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-7",
+      "typeId": "object-poc-mps-header",
+      "status": 200,
+      "total": 0,
+      "code": null,
+      "retryAfter": null
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-7",
+      "typeId": "object-poc-mps-plan-line",
+      "status": 200,
+      "total": 0,
+      "code": null,
+      "retryAfter": null
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-7",
+      "typeId": "object-poc-plan-change",
+      "status": 200,
+      "total": 0,
+      "code": null,
+      "retryAfter": null
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-7",
+      "typeId": "object-poc-production-order",
+      "status": 200,
+      "total": 0,
+      "code": null,
+      "retryAfter": null
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-7",
+      "typeId": "object-poc-production-task",
+      "status": 200,
+      "total": 0,
+      "code": null,
+      "retryAfter": null
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-7",
+      "typeId": "object-poc-task-detail",
+      "status": 200,
+      "total": 0,
+      "code": null,
+      "retryAfter": null
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-7",
+      "typeId": "object-poc-purchase-order",
+      "status": 200,
+      "total": 0,
+      "code": null,
+      "retryAfter": null
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-7",
+      "typeId": "object-poc-purchase-order-line",
+      "status": 200,
+      "total": 0,
+      "code": null,
+      "retryAfter": null
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-7",
+      "typeId": "object-poc-arrival-order",
+      "status": 200,
+      "total": 0,
+      "code": null,
+      "retryAfter": null
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-7",
+      "typeId": "object-poc-arrival-order-line",
+      "status": 200,
+      "total": 0,
+      "code": null,
+      "retryAfter": null
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-7",
+      "typeId": "object-poc-inbound-order",
+      "status": 200,
+      "total": 0,
+      "code": null,
+      "retryAfter": null
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-7",
+      "typeId": "object-poc-inbound-order-line",
+      "status": 200,
+      "total": 0,
+      "code": null,
+      "retryAfter": null
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-7",
+      "typeId": "object-poc-inventory",
+      "status": 200,
+      "total": 0,
+      "code": null,
+      "retryAfter": null
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-7",
+      "typeId": "object-poc-shipment-detail",
+      "status": 200,
+      "total": 0,
+      "code": null,
+      "retryAfter": null
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-7",
+      "typeId": "object-poc-mrp-run-result",
+      "status": 200,
+      "total": 0,
+      "code": null,
+      "retryAfter": null
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-7",
+      "typeId": "object-2e18def6-79d7-4457-891b-c91e379fd1f8",
+      "status": 200,
+      "total": 0,
+      "code": null,
+      "retryAfter": null
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-7",
+      "typeId": "engine_ebbb526fb5bb0648263376f20d727560",
+      "status": 200,
+      "total": 0,
+      "code": null,
+      "retryAfter": null
+    }
+  ]
+}

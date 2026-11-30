@@ -1,0 +1,510 @@
+{
+  "schema": "metaontoos.round-verification/1",
+  "round": 7,
+  "agent": "verify7-cross",
+  "generatedAt": "2026-11-30T00:27:45.724Z",
+  "scope": "跨中心/回归复测：导入→映射→语义读取→数据服务→应用提案→共享配置；#85 多页过滤；跨面一致性；安全与边界。本地 3103/3104，只读为主，唯一前缀测试数据，不碰生产、不改 active 模型、不 commit。",
+  "environment": {
+    "workingDirectory": "D:/Hermes/Workspace/10_Projects/MetaPlatform-Ontology",
+    "headRevision": "c33a3314cf26bd60848adeeda570ccd5d51eb03f",
+    "currentRevision": "c33a3314cf26bd60848adeeda570ccd5d51eb03f",
+    "runningRevision": "c33a3314cf26bd60848adeeda570ccd5d51eb03f",
+    "website": "http://127.0.0.1:3103/",
+    "api": "http://127.0.0.1:3104",
+    "runtimeRoot": "D:/Hermes/Runtime/MetaOntoOS/development",
+    "accountId": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+    "auth": "POST /metaontoos-platform/auth/dev-login（cookie metaontoos_session）；业务请求带 x-metaontoos-account-match",
+    "productionTouched": false,
+    "writes": "仅唯一前缀测试数据：2 个 CSV 资产、1203 个 ZZ-VERIFY 对象、1 个语义数据服务、1 个消费方、1 个应用提案（仅确认未执行）"
+  },
+  "summary": {
+    "total": 16,
+    "pass": 16,
+    "fail": 0,
+    "blocked": 0,
+    "p0": 0,
+    "p1": 7,
+    "p2": 9,
+    "p3": 0,
+    "findings": 7,
+    "verdict": "pass"
+  },
+  "checks": [
+    {
+      "id": "chain.import",
+      "priority": "p1",
+      "title": "CSV 资产导入可写可复用",
+      "status": "pass",
+      "method": "POST /data-api/integration/imports（3 行 CSV，唯一 requestId；另 1200 行见 c7）",
+      "observed": {
+        "importStatus": 200,
+        "assetId": "e7c8721616e7bef0645da599a35edf4807b1f8576edf437997920411e42efef4.t.Q1NW",
+        "requestId": "f76906af-edcf-47c6-8e7d-a796bbeefb99",
+        "reusedAssets": 0,
+        "mappingSource": {
+          "datasetId": "4c247bcd108f03c1676888c0905c97ba15ed54ceb6fd842321e268b33c80e604",
+          "runId": "65b2f519-8d21-4711-8d53-13b4f377ff5b",
+          "assetRevision": 0,
+          "rowCount": 3,
+          "columns": ["编号", "名称", "备注"]
+        }
+      },
+      "evidence": ["evidence-cross7/flow-cross7.json", "evidence-cross7/flow-cross7.mjs"],
+      "note": "datasetName 为 sheet 名 \"CSV\"，不含文件名前缀；按 assetIds 匹配回 mapping context 是可靠方式。"
+    },
+    {
+      "id": "chain.mapping-check-apply",
+      "priority": "p1",
+      "title": "技术映射 check→apply 到 active 模型 snapshot-5",
+      "status": "pass",
+      "method": "POST /semantic-data-api/mapping/checks 后 POST /runs/{id}/apply",
+      "observed": {
+        "checkStatus": 200,
+        "summary": {
+          "totalRows": 3,
+          "validRows": 3,
+          "issueCount": 0,
+          "createCount": 3,
+          "updateCount": 0
+        },
+        "applyStatus": 200,
+        "state": "committed",
+        "operationId": "mapping-538761f8-8528-400c-aa0a-7f37a69ef1c3",
+        "receipt": {
+          "kind": "materializeObjects",
+          "revision": 1
+        },
+        "target": {
+          "modelId": "local-ontology",
+          "version": "snapshot-5",
+          "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee",
+          "typeId": "object-2e18def6-79d7-4457-891b-c91e379fd1f8"
+        }
+      },
+      "evidence": ["evidence-cross7/flow-cross7.json", "evidence-cross7/mapping-context.json", "evidence-cross7/snapshot5-definition.json"],
+      "note": "首跑漏传 assetId/assetRevision 时后端按 http-snapshot 处理并返回 422 DATASET_NOT_FOUND；补上 asset 字段即通过，属请求形状校验，非产品缺陷。"
+    },
+    {
+      "id": "chain.semantic-objects",
+      "priority": "p1",
+      "title": "映射结果可被语义对象查询读到",
+      "status": "pass",
+      "method": "GET /semantic-data-api/objects?modelId=local-ontology&version=snapshot-5&typeId=object-2e18def6…",
+      "observed": {
+        "status": 200,
+        "total": 3,
+        "dataRevision": "70",
+        "objectIds": [
+          "src_8951283e8a26b827d597a13851bf344306f4d16c73ec3aa7b192150f8b1b09bb",
+          "src_b022fd28bc479fe285c12687f9f17e28201e5b1bd3249160d9c8b66145d7c7b8",
+          "src_fdd88eef3fb743f4714214b1bcafa4b4377e78596edbd5dbca1959b365bc97ce"
+        ],
+        "values": ["跨中心验证甲", "跨中心验证乙", "跨中心验证丙"]
+      },
+      "evidence": ["evidence-cross7/flow-cross7.json", "evidence-cross7/snapshot5-definition.json"]
+    },
+    {
+      "id": "chain.data-service-lifecycle",
+      "priority": "p1",
+      "title": "数据服务创建→发布→消费方审批→调用",
+      "status": "pass",
+      "method": "POST /data-api/services → publish → consumers → approve → invoke；另复用 68fdbe31 调用两页",
+      "observed": {
+        "newService": {
+          "id": "39f890e0-24a6-47af-b211-3c0bf90be885",
+          "name": "r7big-mx2it5ox-iz7sr-#85 多页过滤复测",
+          "createStatus": 200,
+          "createState": "draft",
+          "publishStatus": 200,
+          "publishState": "published",
+          "publishedAt": "2026-11-30T00:19:10.555Z",
+          "createMs": 10530,
+          "publishMs": 8630
+        },
+        "consumer": {
+          "consumerId": "cross7-big-operator",
+          "registerStatus": 200,
+          "registerState": "pending",
+          "approveStatus": 200,
+          "approveState": "active",
+          "approvedBy": "local-operator",
+          "quotaPerHour": 200
+        },
+        "existingService": {
+          "id": "68fdbe31-d07b-497e-b853-8707f6397b39",
+          "page1": {"status": 200, "rows": 5, "total": 15, "page": 1, "complete": true},
+          "page2": {"status": 200, "rows": 5, "total": 15, "page": 2, "complete": true},
+          "invocationEvidence": {
+            "sourceDigest": "63e56ede5d9d517c9f237d560beb75b4e609b8539129c5796173868193f6e6d5",
+            "serviceDigest": "8f27d2961859066237c7913af79b11e567e53292b7b82935725b217c4bb538a2"
+          }
+        }
+      },
+      "evidence": ["evidence-cross7/flow-cross7.json", "evidence-cross7/flow85-cross7.json"],
+      "note": "创建/发布各 ~10.5s/8.6s（冷路径）；68fdbe31 两次调用 invocation.durationMs 为 216/217ms。"
+    },
+    {
+      "id": "chain.application-proposal-confirm",
+      "priority": "p1",
+      "title": "应用提案：能力→新建→确认（不执行）",
+      "status": "pass",
+      "method": "POST /application-api/capability → /proposals → /proposals/{id}/confirm",
+      "observed": {
+        "capabilityStatus": 200,
+        "capability": {"status": "executable", "code": "HUMAN_CONFIRMATION_REQUIRED"},
+        "createStatus": 200,
+        "proposalId": "95b85cad-0532-4671-807d-b75a95a027c4",
+        "createState": "pending",
+        "digest": "43ce0312bb62cc976427f0d3f5cfac224d6d9413ed258cdaf7472a81a1ca0a38",
+        "confirmStatus": 200,
+        "confirmState": "confirmed",
+        "revision": 1,
+        "pins": {
+          "policyId": "policy-application-default",
+          "provider": "platform-property-update@1",
+          "policyVersion": 1
+        },
+        "result": null,
+        "executed": false,
+        "expiresAt": "2026-11-30T00:55:12.027Z"
+      },
+      "evidence": ["evidence-cross7/application-chain-cross7.json", "evidence-cross7/application-chain-cross7.mjs", "evidence-cross7/application-proposals-cross7.json"],
+      "note": "旧 pending 6a832b99 已过期，见 c16；此处新建同选择提案并只确认、不 execute，业务事实未写。"
+    },
+    {
+      "id": "chain.shared-config",
+      "priority": "p1",
+      "title": "共享配置状态可读",
+      "status": "pass",
+      "method": "GET /shared-api/state",
+      "observed": {
+        "status": 200,
+        "bytes": 1211689,
+        "topKeys": ["state", "operatorId", "canManage", "runtime"]
+      },
+      "evidence": ["evidence-cross7/flow-cross7.json"]
+    },
+    {
+      "id": "issue85.filtered-multipage-scan",
+      "priority": "p1",
+      "title": "#85 带过滤数据服务的全分页扫描（total/offset/complete/固定 revision）",
+      "status": "pass",
+      "method": "制造 1200 行语义数据（唯一前缀，ZZ-VERIFY 专用类型）→ 带 contains 过滤与 maxRows=50 的数据服务 → 三次调用 page1/page2/page1",
+      "observed": {
+        "precondition": "全库既有语义对象最大 135 行（material@23.1），total>1000 分支不可达",
+        "dataset": {
+          "tag": "r7big-mx2it5ox-iz7sr",
+          "rows": 1200,
+          "matchEvery": 4,
+          "expectedTotal": 300
+        },
+        "semanticType": "object-2e18def6-79d7-4457-891b-c91e379fd1f8",
+        "semanticTotalBefore": 3,
+        "semanticTotalAfter": 1203,
+        "dataRevisionBefore": "70",
+        "dataRevisionAfter": "71",
+        "serviceId": "39f890e0-24a6-47af-b211-3c0bf90be885",
+        "invocations": {
+          "page1": {"http": 200, "complete": true, "page": 1, "total": 300, "totalPages": 6, "scanned": 1203, "rows": 50, "window": "1-50"},
+          "page2": {"http": 200, "complete": true, "page": 2, "total": 300, "totalPages": 6, "scanned": 1203, "rows": 50, "window": "51-100"},
+          "page1Repeat": {"http": 200, "complete": true, "sameRows": true}
+        },
+        "assertions": {
+          "totalExact": true,
+          "complete": true,
+          "scannedAllPages": true,
+          "page1Window": true,
+          "page2Window": true,
+          "stableRepeat": true,
+          "allRowsMatch": true
+        },
+        "unit": {"file": "backend/tests/semantic-service-scan.test.ts", "pass": 5, "fail": 0}
+      },
+      "evidence": ["evidence-cross7/flow85-cross7.json", "evidence-cross7/flow85-cross7.mjs", "evidence-cross7/unit-semantic-scan.log"],
+      "note": "total 1203 > SEMANTIC_SCAN_LIMIT(1000) 确证走 scanFilteredSemanticPage 全分页：total=匹配数 300、offset 窗口与行号正确、complete=true、连续三次调用结果一致；响应本身不暴露 dataRevision，语义面 revision 保持 71。"
+    },
+    {
+      "id": "cross.partner-published-vs-workspace",
+      "priority": "p2",
+      "title": "published partner 3 行 vs 语义工作区 0 行（版本/快照口径）",
+      "status": "pass",
+      "method": "POST /ontology-api/objects/query（mode=published）对比 /semantic-data-api/objects（snapshot-5）",
+      "observed": {
+        "published": {
+          "status": 200,
+          "modelVersion": "1.1",
+          "revision": 28,
+          "totalRows": 3,
+          "matchingCount": 3,
+          "complete": true
+        },
+        "workspace": {
+          "status": 200,
+          "total": 0,
+          "dataRevision": "71"
+        },
+        "explanation": "published 读的是 partner@1.1 冻结发布快照（snapshotRevision 6、snapshotDigest e1415fc4…）；workspace 读的是 active 模型 snapshot-5 的实时工作区对象（partner 0 行）。不是读取失败。",
+        "frozenPin": {
+          "snapshotVersion": "snapshot-5",
+          "snapshotRevision": 6,
+          "snapshotDigest": "e1415fc46b2aa2d85e6fbfbf556606abc73e0203fe1d20c55409f5bd114fc8d8",
+          "publishedAt": "2026-11-25T20:36:10.301Z"
+        }
+      },
+      "evidence": ["evidence-cross7/objects-partner-pub11.json", "evidence-cross7/flow-cross7.json", "evidence-cross7/discover.json"],
+      "note": "partner@1.0 另返回 422 STATE_IDENTITY_DUPLICATE（对象身份在 1.0 已存在、不可原地改身份），与跨面读口径无关。"
+    },
+    {
+      "id": "cross.workspace-active-unique",
+      "priority": "p2",
+      "title": "workspaceActive 唯一且稳定",
+      "status": "pass",
+      "method": "GET /ontology-kernel-api/models 与 /semantic-data-api/catalog",
+      "observed": {
+        "kernelModels": 13,
+        "workspaceActive": [
+          {"modelId": "local-ontology", "version": "snapshot-5", "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee", "revision": 6, "active": true}
+        ],
+        "modelLevelActive": [
+          "acceptance-r6-f1-20261126000349@1",
+          "本地初始化验收_20261026@1",
+          "local-ontology@snapshot-5"
+        ],
+        "semanticCatalogModels": 8,
+        "semanticCatalogRevision": "71",
+        "activationFlagsExposedByCatalog": false
+      },
+      "evidence": ["evidence-cross7/discover-catalog.json", "evidence-cross7/final-state-cross7.json"],
+      "note": "语义 catalog 仅 8 个模型且不返回 workspaceActive/active；唯一性必须从 kernel /models 判定。这与 round5 #102 结论一致。"
+    },
+    {
+      "id": "cross.release-pointers-unchanged",
+      "priority": "p2",
+      "title": "对象发布 snapshot-5/6 指针在整轮测试前后不变",
+      "status": "pass",
+      "method": "轮前/轮后递归抽取 /ontology-api/archive/model 的发布 releases（objectId+version+snapshotVersion+snapshotRevision+snapshotDigest），逐项比对",
+      "observed": {
+        "beforeAfterEqual": true,
+        "count": 3,
+        "pointers": [
+          {"objectId": "partner", "version": "1.0", "snapshotVersion": "snapshot-4", "snapshotRevision": 5, "snapshotDigest": "ca1ea21459b74ae1f3914e217a3d71ae9b57c29eae22f085aeea15404b24bb00", "publishedAt": "2026-11-25T20:33:42.274Z"},
+          {"objectId": "partner", "version": "1.1", "snapshotVersion": "snapshot-5", "snapshotRevision": 6, "snapshotDigest": "e1415fc46b2aa2d85e6fbfbf556606abc73e0203fe1d20c55409f5bd114fc8d8", "publishedAt": "2026-11-25T20:36:10.301Z"},
+          {"objectId": "engine_ebbb526fb5bb0648263376f20d727560", "version": "1.0.0", "snapshotVersion": "snapshot-6", "snapshotRevision": 7, "snapshotDigest": "943dfd7e95b8e3ad91f32f23528026b581590363ba94f67d2499c9c184ccd71f", "publishedAt": "2026-11-29T19:03:30.761Z"}
+        ],
+        "kernelSnapshotDigests": {
+          "snapshot-5": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee",
+          "snapshot-6": "1fda1061807f8b962a8023372016490b5771479e0dc70838ba2f91851af7ca98"
+        }
+      },
+      "evidence": ["evidence-cross7/flow-cross7.json", "evidence-cross7/archive-model.json"],
+      "note": "release 的 snapshotDigest 是发布时冻结快照 digest，不等于 kernel 同 version 的模型 digest；比对时按 release 自身前后一致判定。"
+    },
+    {
+      "id": "sec.unauthenticated",
+      "priority": "p2",
+      "title": "未认证访问被拒",
+      "status": "pass",
+      "method": "无 cookie 请求 API 与 workbench HTML 深链",
+      "observed": {
+        "api": {"status": 401, "code": "UNAUTHORIZED", "message": "登录状态已过期，请重新登录后继续。"},
+        "workbenchHtml": {"status": 303, "location": "/login?reason=session-expired"}
+      },
+      "evidence": ["evidence-cross7/sec-cross7.json", "evidence-cross7/sec-cross7.mjs"]
+    },
+    {
+      "id": "sec.account-match",
+      "priority": "p2",
+      "title": "伪造/缺失 account-match 被拒",
+      "status": "pass",
+      "method": "携带错误 uuid、畸形值、缺失该头请求业务端点",
+      "observed": {
+        "status": 409,
+        "code": "ACCOUNT_CHANGED",
+        "message": "账号已切换，请重新加载个人工作台。",
+        "expectedByTask": 422,
+        "actualDesign": "host 层 personal-runtime-gateway 对账号不匹配统一 409 ACCOUNT_CHANGED"
+      },
+      "evidence": ["evidence-cross7/sec-cross7.json", "integrations/dsh-workbench/src/personal-runtime-gateway.mjs"],
+      "note": "拒绝行为成立；与任务文案的 422 期望不一致，属预期口径差异。"
+    },
+    {
+      "id": "sec.unknown-route",
+      "priority": "p2",
+      "title": "未知路由 404",
+      "status": "pass",
+      "method": "GET 未知 /metaontoos-platform/* 与未知 /ontology-api/*",
+      "observed": {
+        "platformApi": {"status": 404, "code": "NOT_FOUND", "message": "平台接口路径不存在。"},
+        "legacyOntologyApi": {"status": 404, "body": ""}
+      },
+      "evidence": ["evidence-cross7/sec-cross7.json", "evidence-cross7/discover.json"],
+      "note": "legacy /ontology-api 未知路径为 host 404 空 body，不是 JSON 错误体。"
+    },
+    {
+      "id": "sec.rate-limit",
+      "priority": "p2",
+      "title": "限流 429 且在 3103 透传 Retry-After（round5 #100 回归）",
+      "status": "pass",
+      "method": "新 login session 对低成本端点连续 121 次请求",
+      "observed": {
+        "attempts": 121,
+        "statuses": {"200": 120, "429": 1},
+        "first429At": 121,
+        "retryAfter": "15",
+        "body": {"code": "RATE_LIMITED", "message": "请求过于频繁，请稍后重试。"}
+      },
+      "evidence": ["evidence-cross7/sec-cross7.json"],
+      "note": "round5 #100 的 3103 边车丢失 Retry-After 本轮未复现，应视为已修复/回归通过。"
+    },
+    {
+      "id": "sec.deep-link-panels",
+      "priority": "p2",
+      "title": "深链 panel 白名单",
+      "status": "pass",
+      "method": "无 cookie 请求 /workbench/<center>/… 观察 303 目标；伪造 panel query；运行 deep-link 单测",
+      "observed": {
+        "ontology": {"status": 303, "location": "/workbench?panel=metaontoos-center-ONTO&foo=1"},
+        "data": {"status": 303, "location": "/workbench?panel=metaontoos-center-DATA"},
+        "apps": {"status": 303, "location": "/workbench?panel=metaontoos-center-APP"},
+        "shared": {"status": 303, "location": "/workbench?panel=metaontoos-center-SHARED"},
+        "unknownSegment": {"status": 303, "location": "/workbench"},
+        "forgedPanelQuery": {"status": 200, "note": "仅返回 HTML 外壳，客户端白名单忽略非法 panel"},
+        "unit": {"file": "integrations/dsh-workbench/test/workbench-deep-link.test.mjs", "pass": 4, "fail": 0}
+      },
+      "evidence": ["evidence-cross7/sec-cross7.json", "evidence-cross7/unit-deeplink.log"]
+    },
+    {
+      "id": "sec.expired-proposal-guard",
+      "priority": "p2",
+      "title": "过期 pending 提案确认被拒且提示刷新",
+      "status": "pass",
+      "method": "对列表中的过期 pending 6a832b99 提交 confirm（带 digest/revision）",
+      "observed": {
+        "proposalId": "6a832b99-b624-477d-8f22-f395377fa2b8",
+        "listedStatus": "pending",
+        "expiresAt": "2026-11-29T20:46:36.761Z",
+        "eligibility": {"canConfirm": false, "canExecute": false, "code": "APPLICATION_PROPOSAL_EXPIRED"},
+        "confirmStatus": 409,
+        "confirmCode": "APPLICATION_PROPOSAL_EXPIRED",
+        "message": "应用状态已变化，请重新读取提案。",
+        "refreshRequired": true
+      },
+      "evidence": ["evidence-cross7/application-confirm-cross7.json", "evidence-cross7/application-proposals-cross7.json"],
+      "note": "过期提案仍以 status=pending 列出（仅 eligibility 暴露过期），属本地历史数据/展示口径问题；确认守卫正确。"
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "p3",
+      "title": "语义 catalog 不返回 workspaceActive/active",
+      "detail": "catalog 仅 8 个模型且无激活标记；唯一 workspaceActive 必须从 kernel /models（13 条）判定。前端或契约若依赖 catalog 判断激活会误判。",
+      "evidence": ["evidence-cross7/discover-catalog.json", "evidence-cross7/final-state-cross7.json"]
+    },
+    {
+      "id": "F2",
+      "severity": "p3",
+      "title": "account-match 不匹配为 409 而非任务预期的 422",
+      "detail": "host personal-runtime-gateway 对伪造/缺失账号匹配统一 409 ACCOUNT_CHANGED；拒绝成立，但任务验收文案需按代码口径修正。",
+      "evidence": ["evidence-cross7/sec-cross7.json"]
+    },
+    {
+      "id": "F3",
+      "severity": "p3",
+      "title": "legacy /ontology-api 未知路由 404 空 body",
+      "detail": "平台前缀返回 JSON NOT_FOUND，legacy 前缀返回空 404，响应形态不一致；不影响安全边界。",
+      "evidence": ["evidence-cross7/sec-cross7.json"]
+    },
+    {
+      "id": "F4",
+      "severity": "p3",
+      "title": "过期 pending 提案仍以 pending 列出",
+      "detail": "6a832b99 已过期但 status 仍 pending，仅 eligibility.code=APPLICATION_PROPOSAL_EXPIRED 暴露；确认被 409 拒绝并 refreshRequired。建议后续清理或列表侧归一化（非本轮门禁）。",
+      "evidence": ["evidence-cross7/application-proposals-cross7.json", "evidence-cross7/application-confirm-cross7.json"]
+    },
+    {
+      "id": "F5",
+      "severity": "p2",
+      "title": "#85 多页分支需要 >1000 行语义数据（已用测试数据覆盖）",
+      "detail": "既有语义对象最大 135 行，total>1000 分支不可达；本轮导入 1200 行到专用 ZZ-VERIFY 类型后真实验证通过。测试数据保留，若清理需一并删除资产/对象/服务（39f890e0…）与消费方 cross7-big-operator。",
+      "evidence": ["evidence-cross7/flow85-cross7.json"]
+    },
+    {
+      "id": "F6",
+      "severity": "p2",
+      "title": "round5 #100 已修复：3103 429 带 Retry-After",
+      "detail": "新 session 121 次请求，第 121 次 429 且 retry-after: 15；host 边车已透传后端头，回归通过。",
+      "evidence": ["evidence-cross7/sec-cross7.json"]
+    },
+    {
+      "id": "F7",
+      "severity": "p3",
+      "title": "数据服务创建/发布延迟偏高",
+      "detail": "本轮 create 10.5s、publish 8.6s，68fdbe31 调用 216/217ms；疑似冷路径/首次写锁，未单独归因，仅记录。",
+      "evidence": ["evidence-cross7/flow85-cross7.json"]
+    }
+  ],
+  "testData": {
+    "disclosure": "仅唯一前缀测试数据；active 模型、业务类型（partner/material 等）未写入；应用提案只确认未执行；未触碰生产。",
+    "runTags": ["r7cross-mx2ip0l7-vj900", "r7big-mx2it5ox-iz7sr"],
+    "assets": [
+      {
+        "purpose": "五段链路（3 行）",
+        "assetId": "e7c8721616e7bef0645da599a35edf4807b1f8576edf437997920411e42efef4.t.Q1NW",
+        "datasetId": "4c247bcd108f03c1676888c0905c97ba15ed54ceb6fd842321e268b33c80e604",
+        "runId": "65b2f519-8d21-4711-8d53-13b4f377ff5b",
+        "rows": 3,
+        "materializedType": "object-2e18def6-79d7-4457-891b-c91e379fd1f8",
+        "objects": 3
+      },
+      {
+        "purpose": "#85 多页（1200 行）",
+        "assetId": "6deb76901b29fce05b97ee402bc0057ab4d6e5b01bed5733be648612ec27e4ba.t.Q1NW",
+        "datasetId": "21bd6f75597b61988f68e3428f5acfcc7af5b29e9f96695aee4127a8c8c03cdb",
+        "runId": "1394b0c2-5ce1-4372-8a51-5a7a46e29111",
+        "rows": 1200,
+        "materializedType": "object-2e18def6-79d7-4457-891b-c91e379fd1f8",
+        "objects": 1200
+      }
+    ],
+    "dataService": {
+      "id": "39f890e0-24a6-47af-b211-3c0bf90be885",
+      "name": "r7big-mx2it5ox-iz7sr-#85 多页过滤复测",
+      "status": "published",
+      "consumerId": "cross7-big-operator",
+      "consumerStatus": "active"
+    },
+    "proposal": {
+      "id": "95b85cad-0532-4671-807d-b75a95a027c4",
+      "status": "confirmed",
+      "executed": false,
+      "expiresAt": "2026-11-30T00:55:12.027Z"
+    },
+    "dataRevision": {"before": "70", "after": "71"}
+  },
+  "evidence": [
+    "evidence-cross7/flow-cross7.json",
+    "evidence-cross7/flow-cross7.mjs",
+    "evidence-cross7/flow85-cross7.json",
+    "evidence-cross7/flow85-cross7.mjs",
+    "evidence-cross7/application-chain-cross7.json",
+    "evidence-cross7/application-chain-cross7.mjs",
+    "evidence-cross7/application-confirm-cross7.json",
+    "evidence-cross7/application-proposals-cross7.json",
+    "evidence-cross7/sec-cross7.json",
+    "evidence-cross7/sec-cross7.mjs",
+    "evidence-cross7/final-state-cross7.json",
+    "evidence-cross7/discover.json",
+    "evidence-cross7/discover-catalog.json",
+    "evidence-cross7/discover-totals.json",
+    "evidence-cross7/discover-all-models.json",
+    "evidence-cross7/discover-selected-models.json",
+    "evidence-cross7/mapping-context.json",
+    "evidence-cross7/snapshot5-definition.json",
+    "evidence-cross7/objects-partner-pub11.json",
+    "evidence-cross7/archive-model.json",
+    "evidence-cross7/unit-semantic-scan.log",
+    "evidence-cross7/unit-deeplink.log",
+    "evidence-cross7/lib.mjs"
+  ]
+}

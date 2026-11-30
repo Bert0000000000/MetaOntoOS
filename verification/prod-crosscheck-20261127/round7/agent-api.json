@@ -1,0 +1,2825 @@
+{
+  "round": "round7",
+  "agent": "verify7-api",
+  "kind": "api-recheck",
+  "generatedAt": "2026-11-30T00:23:38.913Z",
+  "environment": {
+    "baseUrl": "http://127.0.0.1:3103",
+    "businessApi": "http://127.0.0.1:3104",
+    "prefix": "/metaontoos-platform",
+    "origin": "http://127.0.0.1:3103",
+    "headCommit": "c33a3314cf26bd60848adeeda570ccd5d51eb03f",
+    "accountId": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+    "startedAt": "2026-11-30T00:23:18.457Z",
+    "finishedAt": "2026-11-30T00:23:38.913Z",
+    "dataRevision": 71,
+    "authorizationRevision": "366",
+    "modelRevision": 28,
+    "modelVersion": "auto-23",
+    "production": "untouched (production remains 401; no request sent to production)"
+  },
+  "summary": {
+    "total": 37,
+    "pass": 36,
+    "fail": 0,
+    "blocked": 1,
+    "p0": 0,
+    "p1": 1,
+    "p2": 0,
+    "p3": 0
+  },
+  "checks": [
+    {
+      "id": "session.dev-login",
+      "area": "session",
+      "title": "dev-login issues an HttpOnly workbench session cookie",
+      "method": "GET",
+      "path": "/metaontoos-platform/auth/dev-login",
+      "status": "pass",
+      "severity": null,
+      "httpStatus": 303,
+      "location": "http://127.0.0.1:3103/workbench",
+      "contentType": null,
+      "expected": "303 to /workbench with metaontoos_session cookie (HttpOnly, SameSite=Strict, Path=/, 24h)",
+      "observed": {
+        "status": 303,
+        "location": "http://127.0.0.1:3103/workbench",
+        "cookiePresent": true,
+        "cookieFlags": [
+          "HttpOnly",
+          "SameSite=Strict",
+          "Path=/",
+          "Max-Age=86400"
+        ]
+      },
+      "assertions": [
+        {
+          "name": "status is 303",
+          "pass": true,
+          "detail": "303"
+        },
+        {
+          "name": "Location is /workbench",
+          "pass": true,
+          "detail": "http://127.0.0.1:3103/workbench"
+        },
+        {
+          "name": "session cookie present",
+          "pass": true,
+          "detail": "metaontoos_session=…"
+        },
+        {
+          "name": "cookie is HttpOnly",
+          "pass": true,
+          "detail": "HttpOnly"
+        },
+        {
+          "name": "cookie is SameSite=Strict",
+          "pass": true,
+          "detail": "Strict"
+        },
+        {
+          "name": "cookie path is /",
+          "pass": true,
+          "detail": "Path=/"
+        },
+        {
+          "name": "cookie max-age is 86400",
+          "pass": true,
+          "detail": "Max-Age=86400"
+        }
+      ],
+      "evidence": {
+        "upstream": "http://127.0.0.1:3103/metaontoos-platform/auth/dev-login",
+        "setCookieFlags": "HttpOnly; SameSite=Strict; Path=/; Max-Age=86400",
+        "request": {
+          "status": 303,
+          "location": "http://127.0.0.1:3103/workbench",
+          "contentType": null,
+          "durationMs": 416
+        }
+      },
+      "durationMs": 416
+    },
+    {
+      "id": "session.workbench",
+      "area": "session",
+      "title": "authenticated workbench shell renders with security headers",
+      "method": "GET",
+      "path": "/workbench",
+      "status": "pass",
+      "severity": null,
+      "httpStatus": 200,
+      "location": null,
+      "contentType": "text/html; charset=utf-8",
+      "expected": "200 text/html workbench shell with CSP frame-ancestors self, X-Frame-Options SAMEORIGIN, Referrer-Policy no-referrer",
+      "observed": {
+        "status": 200,
+        "contentType": "text/html; charset=utf-8",
+        "htmlBytes": 49316,
+        "hasRoot": true,
+        "csp": "frame-ancestors 'self'",
+        "xFrameOptions": "SAMEORIGIN",
+        "referrerPolicy": "no-referrer"
+      },
+      "assertions": [
+        {
+          "name": "status is 200",
+          "pass": true,
+          "detail": "200"
+        },
+        {
+          "name": "content-type is text/html",
+          "pass": true,
+          "detail": "text/html; charset=utf-8"
+        },
+        {
+          "name": "html contains root mount",
+          "pass": true,
+          "detail": "id=\"root\""
+        },
+        {
+          "name": "html is non-trivial",
+          "pass": true,
+          "detail": "49316"
+        },
+        {
+          "name": "CSP has frame-ancestors self",
+          "pass": true,
+          "detail": "frame-ancestors 'self'"
+        },
+        {
+          "name": "X-Frame-Options is SAMEORIGIN",
+          "pass": true,
+          "detail": "SAMEORIGIN"
+        },
+        {
+          "name": "Referrer-Policy is no-referrer",
+          "pass": true,
+          "detail": "no-referrer"
+        }
+      ],
+      "evidence": {
+        "securityHeaders": {
+          "csp": "frame-ancestors 'self'",
+          "xFrameOptions": "SAMEORIGIN",
+          "referrerPolicy": "no-referrer"
+        },
+        "request": {
+          "status": 200,
+          "location": null,
+          "contentType": "text/html; charset=utf-8",
+          "attempts": 1,
+          "retried": false,
+          "sentHeaders": {
+            "accept": "text/html",
+            "origin": "http://127.0.0.1:3103",
+            "accountMatch": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+            "contentType": null,
+            "hasCookie": true
+          },
+          "durationMs": 288
+        }
+      },
+      "durationMs": 288
+    },
+    {
+      "id": "negative.anonymous-workbench",
+      "area": "session",
+      "title": "anonymous workbench request is rejected with 401",
+      "method": "GET",
+      "path": "/workbench",
+      "status": "pass",
+      "severity": null,
+      "httpStatus": 401,
+      "location": null,
+      "contentType": "application/json; charset=utf-8",
+      "expected": "401 JSON error",
+      "observed": {
+        "status": 401,
+        "body": "{\"code\":\"UNAUTHORIZED\",\"message\":\"登录状态已过期，请重新登录后继续。\"}"
+      },
+      "assertions": [
+        {
+          "name": "status is 401",
+          "pass": true,
+          "detail": "401"
+        },
+        {
+          "name": "no session cookie sent",
+          "pass": true,
+          "detail": "false"
+        }
+      ],
+      "evidence": {
+        "request": {
+          "status": 401,
+          "location": null,
+          "contentType": "application/json; charset=utf-8",
+          "attempts": 1,
+          "retried": false,
+          "sentHeaders": {
+            "accept": "application/json",
+            "origin": null,
+            "accountMatch": null,
+            "contentType": null,
+            "hasCookie": false
+          },
+          "durationMs": 1
+        }
+      },
+      "durationMs": 1
+    },
+    {
+      "id": "negative.anonymous-deeplink",
+      "area": "deeplink",
+      "title": "anonymous deep link is redirected to the login page with the session-expired reason",
+      "method": "GET",
+      "path": "/workbench/data/catalog?scope=all",
+      "status": "pass",
+      "severity": null,
+      "httpStatus": 303,
+      "location": "/login?reason=session-expired",
+      "contentType": null,
+      "expected": "303 Location /login?reason=session-expired",
+      "observed": {
+        "status": 303,
+        "location": "/login?reason=session-expired"
+      },
+      "assertions": [
+        {
+          "name": "status is 303",
+          "pass": true,
+          "detail": "303"
+        },
+        {
+          "name": "Location targets /login",
+          "pass": true,
+          "detail": "/login?reason=session-expired"
+        },
+        {
+          "name": "Location carries reason=session-expired",
+          "pass": true,
+          "detail": "/login?reason=session-expired"
+        }
+      ],
+      "evidence": {
+        "request": {
+          "status": 303,
+          "location": "/login?reason=session-expired",
+          "contentType": null,
+          "attempts": 1,
+          "retried": false,
+          "sentHeaders": {
+            "accept": "text/html",
+            "origin": null,
+            "accountMatch": null,
+            "contentType": null,
+            "hasCookie": false
+          },
+          "durationMs": 1
+        }
+      },
+      "durationMs": 1
+    },
+    {
+      "id": "deeplink.onto",
+      "area": "deeplink",
+      "title": "ontology deep link maps to ONTO center",
+      "method": "GET",
+      "path": "/workbench/ontology/model?scope=all",
+      "status": "pass",
+      "severity": null,
+      "httpStatus": 303,
+      "location": "/workbench?panel=metaontoos-center-ONTO&scope=all",
+      "contentType": null,
+      "expected": "303 to /workbench?panel=metaontoos-center-ONTO&scope=all",
+      "observed": {
+        "status": 303,
+        "location": "/workbench?panel=metaontoos-center-ONTO&scope=all"
+      },
+      "assertions": [
+        {
+          "name": "status is 303",
+          "pass": true,
+          "detail": "303"
+        },
+        {
+          "name": "Location pathname is /workbench",
+          "pass": true,
+          "detail": "/workbench"
+        },
+        {
+          "name": "panel is metaontoos-center-ONTO",
+          "pass": true,
+          "detail": "metaontoos-center-ONTO"
+        },
+        {
+          "name": "scope is preserved as all",
+          "pass": true,
+          "detail": "all"
+        }
+      ],
+      "evidence": {
+        "request": {
+          "status": 303,
+          "location": "/workbench?panel=metaontoos-center-ONTO&scope=all",
+          "contentType": null,
+          "attempts": 1,
+          "retried": false,
+          "sentHeaders": {
+            "accept": "text/html",
+            "origin": "http://127.0.0.1:3103",
+            "accountMatch": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+            "contentType": null,
+            "hasCookie": true
+          },
+          "durationMs": 97
+        }
+      },
+      "durationMs": 97
+    },
+    {
+      "id": "deeplink.data",
+      "area": "deeplink",
+      "title": "data catalog deep link maps to DATA center",
+      "method": "GET",
+      "path": "/workbench/data/catalog?scope=all",
+      "status": "pass",
+      "severity": null,
+      "httpStatus": 303,
+      "location": "/workbench?panel=metaontoos-center-DATA&scope=all",
+      "contentType": null,
+      "expected": "303 to /workbench?panel=metaontoos-center-DATA&scope=all",
+      "observed": {
+        "status": 303,
+        "location": "/workbench?panel=metaontoos-center-DATA&scope=all"
+      },
+      "assertions": [
+        {
+          "name": "status is 303",
+          "pass": true,
+          "detail": "303"
+        },
+        {
+          "name": "Location pathname is /workbench",
+          "pass": true,
+          "detail": "/workbench"
+        },
+        {
+          "name": "panel is metaontoos-center-DATA",
+          "pass": true,
+          "detail": "metaontoos-center-DATA"
+        },
+        {
+          "name": "scope is preserved as all",
+          "pass": true,
+          "detail": "all"
+        }
+      ],
+      "evidence": {
+        "request": {
+          "status": 303,
+          "location": "/workbench?panel=metaontoos-center-DATA&scope=all",
+          "contentType": null,
+          "attempts": 1,
+          "retried": false,
+          "sentHeaders": {
+            "accept": "text/html",
+            "origin": "http://127.0.0.1:3103",
+            "accountMatch": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+            "contentType": null,
+            "hasCookie": true
+          },
+          "durationMs": 100
+        }
+      },
+      "durationMs": 100
+    },
+    {
+      "id": "deeplink.ai",
+      "area": "deeplink",
+      "title": "AI knowledge deep link maps to AI center with area=knowledge",
+      "method": "GET",
+      "path": "/workbench/ai/knowledge?scope=all",
+      "status": "pass",
+      "severity": null,
+      "httpStatus": 303,
+      "location": "/workbench?panel=metaontoos-center-AI&area=knowledge&scope=all",
+      "contentType": null,
+      "expected": "303 to /workbench?panel=metaontoos-center-AI&area=knowledge&scope=all",
+      "observed": {
+        "status": 303,
+        "location": "/workbench?panel=metaontoos-center-AI&area=knowledge&scope=all"
+      },
+      "assertions": [
+        {
+          "name": "status is 303",
+          "pass": true,
+          "detail": "303"
+        },
+        {
+          "name": "Location pathname is /workbench",
+          "pass": true,
+          "detail": "/workbench"
+        },
+        {
+          "name": "panel is metaontoos-center-AI",
+          "pass": true,
+          "detail": "metaontoos-center-AI"
+        },
+        {
+          "name": "scope is preserved as all",
+          "pass": true,
+          "detail": "all"
+        },
+        {
+          "name": "area is knowledge",
+          "pass": true,
+          "detail": "knowledge"
+        }
+      ],
+      "evidence": {
+        "request": {
+          "status": 303,
+          "location": "/workbench?panel=metaontoos-center-AI&area=knowledge&scope=all",
+          "contentType": null,
+          "attempts": 1,
+          "retried": false,
+          "sentHeaders": {
+            "accept": "text/html",
+            "origin": "http://127.0.0.1:3103",
+            "accountMatch": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+            "contentType": null,
+            "hasCookie": true
+          },
+          "durationMs": 100
+        }
+      },
+      "durationMs": 100
+    },
+    {
+      "id": "deeplink.app",
+      "area": "deeplink",
+      "title": "application deep link maps to APP center",
+      "method": "GET",
+      "path": "/workbench/application/proposals?scope=all",
+      "status": "pass",
+      "severity": null,
+      "httpStatus": 303,
+      "location": "/workbench?panel=metaontoos-center-APP&scope=all",
+      "contentType": null,
+      "expected": "303 to /workbench?panel=metaontoos-center-APP&scope=all",
+      "observed": {
+        "status": 303,
+        "location": "/workbench?panel=metaontoos-center-APP&scope=all"
+      },
+      "assertions": [
+        {
+          "name": "status is 303",
+          "pass": true,
+          "detail": "303"
+        },
+        {
+          "name": "Location pathname is /workbench",
+          "pass": true,
+          "detail": "/workbench"
+        },
+        {
+          "name": "panel is metaontoos-center-APP",
+          "pass": true,
+          "detail": "metaontoos-center-APP"
+        },
+        {
+          "name": "scope is preserved as all",
+          "pass": true,
+          "detail": "all"
+        }
+      ],
+      "evidence": {
+        "request": {
+          "status": 303,
+          "location": "/workbench?panel=metaontoos-center-APP&scope=all",
+          "contentType": null,
+          "attempts": 1,
+          "retried": false,
+          "sentHeaders": {
+            "accept": "text/html",
+            "origin": "http://127.0.0.1:3103",
+            "accountMatch": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+            "contentType": null,
+            "hasCookie": true
+          },
+          "durationMs": 108
+        }
+      },
+      "durationMs": 108
+    },
+    {
+      "id": "deeplink.shared",
+      "area": "deeplink",
+      "title": "shared config deep link maps to SHARED center",
+      "method": "GET",
+      "path": "/workbench/shared/policies?scope=all",
+      "status": "pass",
+      "severity": null,
+      "httpStatus": 303,
+      "location": "/workbench?panel=metaontoos-center-SHARED&scope=all",
+      "contentType": null,
+      "expected": "303 to /workbench?panel=metaontoos-center-SHARED&scope=all",
+      "observed": {
+        "status": 303,
+        "location": "/workbench?panel=metaontoos-center-SHARED&scope=all"
+      },
+      "assertions": [
+        {
+          "name": "status is 303",
+          "pass": true,
+          "detail": "303"
+        },
+        {
+          "name": "Location pathname is /workbench",
+          "pass": true,
+          "detail": "/workbench"
+        },
+        {
+          "name": "panel is metaontoos-center-SHARED",
+          "pass": true,
+          "detail": "metaontoos-center-SHARED"
+        },
+        {
+          "name": "scope is preserved as all",
+          "pass": true,
+          "detail": "all"
+        }
+      ],
+      "evidence": {
+        "request": {
+          "status": 303,
+          "location": "/workbench?panel=metaontoos-center-SHARED&scope=all",
+          "contentType": null,
+          "attempts": 1,
+          "retried": false,
+          "sentHeaders": {
+            "accept": "text/html",
+            "origin": "http://127.0.0.1:3103",
+            "accountMatch": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+            "contentType": null,
+            "hasCookie": true
+          },
+          "durationMs": 108
+        }
+      },
+      "durationMs": 108
+    },
+    {
+      "id": "deeplink.panel-dedupe",
+      "area": "deeplink",
+      "title": "a forged panel query is replaced by the route-derived panel",
+      "method": "GET",
+      "path": "/workbench/ontology/model?panel=bogus&scope=all",
+      "status": "pass",
+      "severity": null,
+      "httpStatus": 303,
+      "location": "/workbench?panel=metaontoos-center-ONTO&scope=all",
+      "contentType": null,
+      "expected": "303 panel=metaontoos-center-ONTO, no bogus panel, scope preserved",
+      "observed": {
+        "status": 303,
+        "location": "/workbench?panel=metaontoos-center-ONTO&scope=all"
+      },
+      "assertions": [
+        {
+          "name": "status is 303",
+          "pass": true,
+          "detail": "303"
+        },
+        {
+          "name": "panel is route-derived",
+          "pass": true,
+          "detail": "metaontoos-center-ONTO"
+        },
+        {
+          "name": "bogus panel is not forwarded",
+          "pass": true,
+          "detail": "/workbench?panel=metaontoos-center-ONTO&scope=all"
+        },
+        {
+          "name": "scope is preserved",
+          "pass": true,
+          "detail": "all"
+        }
+      ],
+      "evidence": {
+        "request": {
+          "status": 303,
+          "location": "/workbench?panel=metaontoos-center-ONTO&scope=all",
+          "contentType": null,
+          "attempts": 1,
+          "retried": false,
+          "sentHeaders": {
+            "accept": "text/html",
+            "origin": "http://127.0.0.1:3103",
+            "accountMatch": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+            "contentType": null,
+            "hasCookie": true
+          },
+          "durationMs": 91
+        }
+      },
+      "durationMs": 91
+    },
+    {
+      "id": "host.auth-config",
+      "area": "host",
+      "title": "public auth config exposes account mode without bootstrap email leakage",
+      "method": "GET",
+      "path": "/metaontoos-platform/auth/config",
+      "status": "pass",
+      "severity": null,
+      "httpStatus": 200,
+      "location": null,
+      "contentType": "application/json; charset=utf-8",
+      "expected": "200 JSON {mode:account,bootstrapRequired:false,bootstrapAuthorized:false,personalRuntime:true} without bootstrapEmail",
+      "observed": {
+        "status": 200,
+        "body": {
+          "mode": "account",
+          "bootstrapRequired": false,
+          "bootstrapAuthorized": false,
+          "personalRuntime": true
+        }
+      },
+      "assertions": [
+        {
+          "name": "status is 200",
+          "pass": true,
+          "detail": "200"
+        },
+        {
+          "name": "mode is account",
+          "pass": true,
+          "detail": "account"
+        },
+        {
+          "name": "bootstrapRequired is false",
+          "pass": true,
+          "detail": "false"
+        },
+        {
+          "name": "bootstrapAuthorized is false",
+          "pass": true,
+          "detail": "false"
+        },
+        {
+          "name": "personalRuntime is true",
+          "pass": true,
+          "detail": "true"
+        },
+        {
+          "name": "bootstrapEmail is absent",
+          "pass": true,
+          "detail": "mode,bootstrapRequired,bootstrapAuthorized,personalRuntime"
+        }
+      ],
+      "evidence": {
+        "request": {
+          "status": 200,
+          "location": null,
+          "contentType": "application/json; charset=utf-8",
+          "attempts": 1,
+          "retried": false,
+          "sentHeaders": {
+            "accept": "application/json",
+            "origin": null,
+            "accountMatch": null,
+            "contentType": null,
+            "hasCookie": false
+          },
+          "durationMs": 42
+        }
+      },
+      "durationMs": 42
+    },
+    {
+      "id": "host.dsh-runtime-cookie-only",
+      "area": "host",
+      "title": "dsh runtime state is served to a Cookie-only request without account-match",
+      "method": "GET",
+      "path": "/metaontoos-platform/dsh-runtime",
+      "status": "pass",
+      "severity": null,
+      "httpStatus": 200,
+      "location": null,
+      "contentType": "application/json; charset=utf-8",
+      "expected": "200 status=applied with equal publishedVersion and appliedVersion; no account-match header required",
+      "observed": {
+        "status": 200,
+        "body": {
+          "status": "applied",
+          "publishedVersion": 44,
+          "appliedVersion": 44,
+          "checkedAt": "2026-11-30T00:22:56.957Z",
+          "appliedAt": "2026-11-30T00:05:39.501Z",
+          "scope": "new-sessions",
+          "message": "已读回会话预设。请新建或重新打开会话使用；运行中的会话保留原配置。",
+          "flags": {
+            "plan": true,
+            "goal": true,
+            "subagents": false,
+            "agentTeams": true,
+            "mcp": false,
+            "webSearch": true,
+            "webFetch": true,
+            "fileEditing": true,
+            "shell": true,
+            "backgroundJobs": true,
+            "sessionLog": true
+          },
+          "features": [
+            {
+              "id": "plan",
+              "availableIn": [
+                "standard",
+                "ptc",
+                "cordis",
+                "metaontoos"
+              ],
+              "detail": "新会话的规划模式。"
+            },
+            {
+              "id": "goal",
+              "availableIn": [
+                "standard",
+                "ptc",
+                "cordis",
+                "metaontoos"
+              ],
+              "detail": "新会话的目标工具；保留已有目标。"
+            },
+            {
+              "id": "subagents",
+              "availableIn": [
+                "standard",
+                "ptc",
+                "cordis",
+                "metaontoos"
+              ],
+              "detail": "新会话的直接委派，与团队工具互斥。"
+            },
+            {
+              "id": "agentTeams",
+              "availableIn": [
+                "standard",
+                "ptc",
+                "cordis",
+                "metaontoos"
+              ],
+              "detail": "新会话的官方 AgentTeam 工具；保留已有团队。"
+            },
+            {
+              "id": "mcp",
+              "availableIn": [
+                "standard",
+                "ptc",
+                "minimal",
+                "cordis",
+                "metaontoos"
+              ],
+              "detail": "允许不代表已连接；当前实例未配置 MCP 服务器。"
+            },
+            {
+              "id": "webSearch",
+              "availableIn": [
+                "standard",
+                "ptc",
+                "cordis",
+                "metaontoos"
+              ],
+              "detail": "新会话的搜索能力；仍受预设与模型配置约束。"
+            },
+            {
+              "id": "webFetch",
+              "availableIn": [
+                "standard",
+                "ptc",
+                "cordis",
+                "metaontoos"
+              ],
+              "detail": "新会话的网页抓取能力。"
+            },
+            {
+              "id": "fileEditing",
+              "availableIn": [
+                "standard",
+                "ptc",
+                "cordis",
+                "metaontoos"
+              ],
+              "detail": "禁用写入与编辑，保留文件读取；Shell 有独立开关。"
+            },
+            {
+              "id": "shell",
+              "availableIn": [
+                "standard",
+                "ptc",
+                "minimal",
+                "cordis",
+                "metaontoos"
+              ],
+              "detail": "新会话的命令工具，保留原操作系统选择。"
+            },
+            {
+              "id": "backgroundJobs",
+              "availableIn": [
+                "standard",
+                "ptc",
+                "cordis",
+                "metaontoos"
+              ],
+              "detail": "新会话的后台模式与任务工具；保留正在运行的任务。"
+            },
+            {
+              "id": "sessionLog",
+              "availableIn": [
+                "standard",
+                "ptc",
+                "minimal",
+                "cordis",
+                "metaontoos"
+              ],
+              "detail": "官方模型后续请求的会话日志上传设置。"
+            }
+          ],
+          "metaontoosPreset": {
+            "id": "metaontoos",
+            "managed": true,
+            "ready": true
+          }
+        }
+      },
+      "assertions": [
+        {
+          "name": "status is 200",
+          "pass": true,
+          "detail": "200"
+        },
+        {
+          "name": "account-match header was not sent",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "runtime status is applied",
+          "pass": true,
+          "detail": "applied"
+        },
+        {
+          "name": "publishedVersion equals appliedVersion",
+          "pass": true,
+          "detail": "44/44"
+        }
+      ],
+      "evidence": {
+        "request": {
+          "status": 200,
+          "location": null,
+          "contentType": "application/json; charset=utf-8",
+          "attempts": 1,
+          "retried": false,
+          "sentHeaders": {
+            "accept": "application/json",
+            "origin": "http://127.0.0.1:3103",
+            "accountMatch": null,
+            "contentType": null,
+            "hasCookie": true
+          },
+          "durationMs": 178
+        }
+      },
+      "durationMs": 178
+    },
+    {
+      "id": "host.dsh-version-cookie-only",
+      "area": "host",
+      "title": "dsh version is served to a Cookie-only request without account-match",
+      "method": "GET",
+      "path": "/metaontoos-platform/dsh-version",
+      "status": "pass",
+      "severity": null,
+      "httpStatus": 200,
+      "location": null,
+      "contentType": "application/json; charset=utf-8",
+      "expected": "200 current version from npm registry, status current, no account-match header required",
+      "observed": {
+        "status": 200,
+        "body": {
+          "current": "0.2.3-alpha.2",
+          "packageName": "@deepseek-ai/dsh",
+          "registry": "npm",
+          "status": "current",
+          "checkedAt": "2026-10-17T13:52:16.444Z",
+          "official": [
+            {
+              "tag": "latest",
+              "version": "0.2.0-rc.2"
+            },
+            {
+              "tag": "next",
+              "version": "0.2.1-rc.2"
+            },
+            {
+              "tag": "alpha",
+              "version": "0.2.1-alpha.5"
+            }
+          ],
+          "recommended": {
+            "tag": "alpha",
+            "version": "0.2.1-alpha.5"
+          },
+          "updateAvailable": false,
+          "message": "当前 0.2.3-alpha.2 已是同渠道最新版本。",
+          "error": null,
+          "autoCheck": {
+            "enabled": false,
+            "intervalMinutes": 360,
+            "nextCheckAt": null
+          },
+          "updatedAt": "2026-10-17T13:52:16.444Z",
+          "persistence": "saved"
+        }
+      },
+      "assertions": [
+        {
+          "name": "status is 200",
+          "pass": true,
+          "detail": "200"
+        },
+        {
+          "name": "account-match header was not sent",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "current version present",
+          "pass": true,
+          "detail": "0.2.3-alpha.2"
+        },
+        {
+          "name": "registry is npm",
+          "pass": true,
+          "detail": "npm"
+        },
+        {
+          "name": "status is current",
+          "pass": true,
+          "detail": "current"
+        }
+      ],
+      "evidence": {
+        "request": {
+          "status": 200,
+          "location": null,
+          "contentType": "application/json; charset=utf-8",
+          "attempts": 1,
+          "retried": false,
+          "sentHeaders": {
+            "accept": "application/json",
+            "origin": "http://127.0.0.1:3103",
+            "accountMatch": null,
+            "contentType": null,
+            "hasCookie": true
+          },
+          "durationMs": 108
+        }
+      },
+      "durationMs": 108
+    },
+    {
+      "id": "negative.anonymous-dsh-runtime",
+      "area": "host",
+      "title": "dsh runtime still requires a session even when account-match is not required",
+      "method": "GET",
+      "path": "/metaontoos-platform/dsh-runtime",
+      "status": "pass",
+      "severity": null,
+      "httpStatus": 401,
+      "location": null,
+      "contentType": "application/json; charset=utf-8",
+      "expected": "401 JSON error",
+      "observed": {
+        "status": 401,
+        "body": "{\"code\":\"UNAUTHORIZED\",\"message\":\"登录状态已过期，请重新登录后继续。\"}"
+      },
+      "assertions": [
+        {
+          "name": "status is 401",
+          "pass": true,
+          "detail": "401"
+        },
+        {
+          "name": "no cookie sent",
+          "pass": true,
+          "detail": "false"
+        }
+      ],
+      "evidence": {
+        "request": {
+          "status": 401,
+          "location": null,
+          "contentType": "application/json; charset=utf-8",
+          "attempts": 1,
+          "retried": false,
+          "sentHeaders": {
+            "accept": "application/json",
+            "origin": null,
+            "accountMatch": null,
+            "contentType": null,
+            "hasCookie": false
+          },
+          "durationMs": 1
+        }
+      },
+      "durationMs": 1
+    },
+    {
+      "id": "ontology.registration-context",
+      "area": "ontology",
+      "title": "modeling registration context exposes the internal draft model identity",
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-api/modeling/registration-context",
+      "status": "pass",
+      "severity": null,
+      "httpStatus": 200,
+      "location": null,
+      "contentType": "application/json; charset=utf-8",
+      "expected": "200 revision-consistent registration context for local-ontology auto version with matching digest",
+      "observed": {
+        "status": 200,
+        "modelId": "local-ontology",
+        "version": "auto-23",
+        "revision": 28,
+        "workspaceRevision": 28,
+        "digestMatches": true
+      },
+      "assertions": [
+        {
+          "name": "status is 200",
+          "pass": true,
+          "detail": "200"
+        },
+        {
+          "name": "modelId is local-ontology",
+          "pass": true,
+          "detail": "local-ontology"
+        },
+        {
+          "name": "source is internal-draft",
+          "pass": true,
+          "detail": "internal-draft"
+        },
+        {
+          "name": "revision matches workspaceRevision",
+          "pass": true,
+          "detail": "28/28"
+        },
+        {
+          "name": "digest matches modelDigest",
+          "pass": true,
+          "detail": "880826ab7d4d15815535fd694a44b6eb3fcb8aa63e14197389a3720e00f57f9f"
+        },
+        {
+          "name": "model version present",
+          "pass": true,
+          "detail": "auto-23"
+        }
+      ],
+      "evidence": {
+        "request": {
+          "status": 200,
+          "location": null,
+          "contentType": "application/json; charset=utf-8",
+          "attempts": 1,
+          "retried": false,
+          "sentHeaders": {
+            "accept": "application/json",
+            "origin": "http://127.0.0.1:3103",
+            "accountMatch": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+            "contentType": null,
+            "hasCookie": true
+          },
+          "durationMs": 320
+        }
+      },
+      "durationMs": 320
+    },
+    {
+      "id": "data.catalog",
+      "area": "data",
+      "title": "semantic catalog exposes one workspace-active model and the current data revision",
+      "method": "GET",
+      "path": "/metaontoos-platform/semantic-data-api/catalog",
+      "status": "pass",
+      "severity": null,
+      "httpStatus": 200,
+      "location": null,
+      "contentType": "application/json; charset=utf-8",
+      "expected": "200 engine=neo4j, 8 models, exactly 1 model with workspaceActive=true (local-ontology@snapshot-5), numeric dataRevision (string-encoded by the API)",
+      "observed": {
+        "status": 200,
+        "engine": "neo4j",
+        "models": 8,
+        "workspaceActive": 1,
+        "active": {
+          "modelId": "local-ontology",
+          "version": "snapshot-5",
+          "workspaceActive": true
+        },
+        "dataRevision": "71",
+        "dataRevisionType": "string"
+      },
+      "assertions": [
+        {
+          "name": "status is 200",
+          "pass": true,
+          "detail": "200"
+        },
+        {
+          "name": "engine is neo4j",
+          "pass": true,
+          "detail": "neo4j"
+        },
+        {
+          "name": "8 or more models listed",
+          "pass": true,
+          "detail": "8"
+        },
+        {
+          "name": "exactly 1 model has workspaceActive=true",
+          "pass": true,
+          "detail": "1"
+        },
+        {
+          "name": "active model is local-ontology@snapshot-5",
+          "pass": true,
+          "detail": "local-ontology@snapshot-5"
+        },
+        {
+          "name": "dataRevision is a numeric string",
+          "pass": true,
+          "detail": "71"
+        },
+        {
+          "name": "dataRevision parses as a number",
+          "pass": true,
+          "detail": "71"
+        }
+      ],
+      "evidence": {
+        "dataRevision": "71",
+        "authorizationRevision": "366",
+        "request": {
+          "status": 200,
+          "location": null,
+          "contentType": "application/json; charset=utf-8",
+          "attempts": 1,
+          "retried": false,
+          "sentHeaders": {
+            "accept": "application/json",
+            "origin": "http://127.0.0.1:3103",
+            "accountMatch": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+            "contentType": null,
+            "hasCookie": true
+          },
+          "durationMs": 369
+        }
+      },
+      "durationMs": 369
+    },
+    {
+      "id": "objects.query",
+      "area": "ontology",
+      "title": "published object query returns a complete partner page",
+      "method": "POST",
+      "path": "/metaontoos-platform/ontology-api/objects/query",
+      "status": "pass",
+      "severity": null,
+      "httpStatus": 200,
+      "location": null,
+      "contentType": "application/json; charset=utf-8",
+      "expected": "200 complete=true totalRows=3 matchingCount=3 rows=3 for partner@1.1",
+      "observed": {
+        "status": 200,
+        "objectId": "partner",
+        "modelVersion": "1.1",
+        "complete": true,
+        "totalRows": 3,
+        "matchingCount": 3,
+        "rows": 3
+      },
+      "assertions": [
+        {
+          "name": "status is 200",
+          "pass": true,
+          "detail": "200"
+        },
+        {
+          "name": "objectId is partner",
+          "pass": true,
+          "detail": "partner"
+        },
+        {
+          "name": "modelVersion is 1.1",
+          "pass": true,
+          "detail": "1.1"
+        },
+        {
+          "name": "complete is true",
+          "pass": true,
+          "detail": "true"
+        },
+        {
+          "name": "totalRows is at least 3",
+          "pass": true,
+          "detail": "3"
+        },
+        {
+          "name": "matchingCount equals totalRows",
+          "pass": true,
+          "detail": "3/3"
+        },
+        {
+          "name": "rows fill the requested page",
+          "pass": true,
+          "detail": "3"
+        }
+      ],
+      "evidence": {
+        "requestBody": {
+          "request": {
+            "objectId": "partner",
+            "mode": "published",
+            "version": "1.1",
+            "filters": [],
+            "aggregates": [],
+            "page": 1,
+            "pageSize": 5
+          }
+        },
+        "request": {
+          "status": 200,
+          "location": null,
+          "contentType": "application/json; charset=utf-8",
+          "attempts": 1,
+          "retried": false,
+          "sentHeaders": {
+            "accept": "application/json",
+            "origin": "http://127.0.0.1:3103",
+            "accountMatch": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+            "contentType": "application/json",
+            "hasCookie": true
+          },
+          "durationMs": 382
+        }
+      },
+      "durationMs": 382
+    },
+    {
+      "id": "negative.forged-account-match",
+      "area": "ontology",
+      "title": "object query with a forged account-match is rejected",
+      "method": "POST",
+      "path": "/metaontoos-platform/ontology-api/objects/query",
+      "status": "pass",
+      "severity": null,
+      "httpStatus": 409,
+      "location": null,
+      "contentType": "application/json; charset=utf-8",
+      "expected": "409 ACCOUNT_CHANGED",
+      "observed": {
+        "status": 409,
+        "body": {
+          "code": "ACCOUNT_CHANGED",
+          "message": "账号已切换，请重新加载个人工作台。"
+        }
+      },
+      "assertions": [
+        {
+          "name": "status is 409",
+          "pass": true,
+          "detail": "409"
+        },
+        {
+          "name": "code is ACCOUNT_CHANGED",
+          "pass": true,
+          "detail": "ACCOUNT_CHANGED"
+        },
+        {
+          "name": "forged account was actually sent",
+          "pass": true,
+          "detail": "11111111-2222-3333-4444-555555555555"
+        }
+      ],
+      "evidence": {
+        "forgedAccount": "11111111-2222-3333-4444-555555555555",
+        "request": {
+          "status": 409,
+          "location": null,
+          "contentType": "application/json; charset=utf-8",
+          "attempts": 1,
+          "retried": false,
+          "sentHeaders": {
+            "accept": "application/json",
+            "origin": "http://127.0.0.1:3103",
+            "accountMatch": "11111111-2222-3333-4444-555555555555",
+            "contentType": "application/json",
+            "hasCookie": true
+          },
+          "durationMs": 109
+        }
+      },
+      "durationMs": 109
+    },
+    {
+      "id": "data.mapping-coverage",
+      "area": "data",
+      "title": "mapping coverage returns an item per requested asset",
+      "method": "GET",
+      "path": "/metaontoos-platform/semantic-data-api/mapping/coverage?assetIds=…",
+      "status": "pass",
+      "severity": null,
+      "httpStatus": 200,
+      "location": null,
+      "contentType": "application/json; charset=utf-8",
+      "expected": "200 items[] with the requested assetId and issue contract fields",
+      "observed": {
+        "status": 200,
+        "items": 1,
+        "assetIdMatches": true,
+        "statusOfItem": "blocked",
+        "issueCount": 2
+      },
+      "assertions": [
+        {
+          "name": "status is 200",
+          "pass": true,
+          "detail": "200"
+        },
+        {
+          "name": "items is an array with one item",
+          "pass": true,
+          "detail": "1"
+        },
+        {
+          "name": "requested assetId is echoed",
+          "pass": true,
+          "detail": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm"
+        },
+        {
+          "name": "item status is a string",
+          "pass": true,
+          "detail": "blocked"
+        },
+        {
+          "name": "issueCount is a number",
+          "pass": true,
+          "detail": "2"
+        }
+      ],
+      "evidence": {
+        "assetId": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+        "responseItems": [
+          {
+            "assetId": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+            "typeId": "object-excel-demo-workshop-1015",
+            "status": "blocked",
+            "issueCount": 2,
+            "updatedAt": "2026-11-26T23:45:43.631Z"
+          }
+        ],
+        "request": {
+          "status": 200,
+          "location": null,
+          "contentType": "application/json; charset=utf-8",
+          "attempts": 1,
+          "retried": false,
+          "sentHeaders": {
+            "accept": "application/json",
+            "origin": "http://127.0.0.1:3103",
+            "accountMatch": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+            "contentType": null,
+            "hasCookie": true
+          },
+          "durationMs": 249
+        }
+      },
+      "durationMs": 249
+    },
+    {
+      "id": "data.assets",
+      "area": "data",
+      "title": "asset catalog page returns items with pagination and summary",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/assets",
+      "status": "pass",
+      "severity": null,
+      "httpStatus": 200,
+      "location": null,
+      "contentType": "application/json; charset=utf-8",
+      "expected": "200 25 items on page 1, pagination total consistent with summary, real asset id present",
+      "observed": {
+        "status": 200,
+        "items": 25,
+        "pagination": {
+          "page": 1,
+          "pageSize": 25,
+          "total": 148,
+          "totalPages": 6
+        },
+        "summary": {
+          "datasets": 124,
+          "assets": 148,
+          "storedRows": 14824
+        },
+        "firstId": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm"
+      },
+      "assertions": [
+        {
+          "name": "status is 200",
+          "pass": true,
+          "detail": "200"
+        },
+        {
+          "name": "page has 25 items",
+          "pass": true,
+          "detail": "25"
+        },
+        {
+          "name": "pagination total is a number",
+          "pass": true,
+          "detail": "148"
+        },
+        {
+          "name": "pagination total matches summary assets",
+          "pass": true,
+          "detail": "148/148"
+        },
+        {
+          "name": "assets have ids",
+          "pass": true,
+          "detail": "all items"
+        },
+        {
+          "name": "requested coverage asset exists",
+          "pass": true,
+          "detail": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm"
+        }
+      ],
+      "evidence": {
+        "coverageAssetId": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+        "totalAtRun": 148,
+        "request": {
+          "status": 200,
+          "location": null,
+          "contentType": "application/json; charset=utf-8",
+          "attempts": 1,
+          "retried": false,
+          "sentHeaders": {
+            "accept": "application/json",
+            "origin": "http://127.0.0.1:3103",
+            "accountMatch": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+            "contentType": null,
+            "hasCookie": true
+          },
+          "durationMs": 700
+        }
+      },
+      "durationMs": 700
+    },
+    {
+      "id": "data.services",
+      "area": "data",
+      "title": "service catalog lists published and retired data services",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/services",
+      "status": "pass",
+      "severity": null,
+      "httpStatus": 200,
+      "location": null,
+      "contentType": "application/json; charset=utf-8",
+      "expected": "200 service listing containing both published and retired entries and the semantic material service",
+      "observed": {
+        "status": 200,
+        "items": 14,
+        "published": 7,
+        "retired": 7,
+        "semanticService": {
+          "id": "f20b2cd6-9efb-4d85-9d7a-e249e00cc0ed",
+          "status": "published"
+        }
+      },
+      "assertions": [
+        {
+          "name": "status is 200",
+          "pass": true,
+          "detail": "200"
+        },
+        {
+          "name": "13 or more services listed",
+          "pass": true,
+          "detail": "14"
+        },
+        {
+          "name": "6 or more published services",
+          "pass": true,
+          "detail": "7"
+        },
+        {
+          "name": "7 or more retired services",
+          "pass": true,
+          "detail": "7"
+        },
+        {
+          "name": "semantic service is present and published",
+          "pass": true,
+          "detail": "published"
+        }
+      ],
+      "evidence": {
+        "publishedIds": [
+          "39f890e0-24a6-47af-b211-3c0bf90be885",
+          "f20b2cd6-9efb-4d85-9d7a-e249e00cc0ed",
+          "68fdbe31-d07b-497e-b853-8707f6397b39",
+          "260b15d9-7577-466d-8e58-18aa6276e215",
+          "8eb38e70-c223-4069-a2cc-0de5835c6d0e",
+          "32ce328b-a5ab-4c07-8b77-a0fc8ce153b7",
+          "d25a8606-717d-4b94-8cbc-09cd178eaf8f"
+        ],
+        "request": {
+          "status": 200,
+          "location": null,
+          "contentType": "application/json; charset=utf-8",
+          "attempts": 1,
+          "retried": false,
+          "sentHeaders": {
+            "accept": "application/json",
+            "origin": "http://127.0.0.1:3103",
+            "accountMatch": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+            "contentType": null,
+            "hasCookie": true
+          },
+          "durationMs": 177
+        }
+      },
+      "durationMs": 177
+    },
+    {
+      "id": "data.governance",
+      "area": "data",
+      "title": "governance summary reports kernel model revision and freshness",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/governance",
+      "status": "pass",
+      "severity": null,
+      "httpStatus": 200,
+      "location": null,
+      "contentType": "application/json; charset=utf-8",
+      "expected": "200 kernel model source/revision, coverage object or documented reason, freshness items",
+      "observed": {
+        "status": 200,
+        "modelSource": "kernel",
+        "modelRevision": 28,
+        "coverage": null,
+        "coverageReason": "KERNEL_MODEL_READER_PENDING",
+        "freshnessItems": 5
+      },
+      "assertions": [
+        {
+          "name": "status is 200",
+          "pass": true,
+          "detail": "200"
+        },
+        {
+          "name": "modelSource is kernel",
+          "pass": true,
+          "detail": "kernel"
+        },
+        {
+          "name": "modelRevision is a number",
+          "pass": true,
+          "detail": "28"
+        },
+        {
+          "name": "coverage is JSON or null",
+          "pass": true,
+          "detail": "object"
+        },
+        {
+          "name": "null coverage carries a reason",
+          "pass": true,
+          "detail": "KERNEL_MODEL_READER_PENDING"
+        },
+        {
+          "name": "freshness has 5 items",
+          "pass": true,
+          "detail": "5"
+        }
+      ],
+      "evidence": {
+        "request": {
+          "status": 200,
+          "location": null,
+          "contentType": "application/json; charset=utf-8",
+          "attempts": 1,
+          "retried": false,
+          "sentHeaders": {
+            "accept": "application/json",
+            "origin": "http://127.0.0.1:3103",
+            "accountMatch": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+            "contentType": null,
+            "hasCookie": true
+          },
+          "durationMs": 247
+        }
+      },
+      "durationMs": 247
+    },
+    {
+      "id": "data.operations",
+      "area": "data",
+      "title": "operation history returns recent data operations",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/operations",
+      "status": "pass",
+      "severity": null,
+      "httpStatus": 200,
+      "location": null,
+      "contentType": "application/json; charset=utf-8",
+      "expected": "200 20 operations with source/status/label fields",
+      "observed": {
+        "status": 200,
+        "items": 20,
+        "first": {
+          "source": "mapping",
+          "kind": "mapping",
+          "status": "committed"
+        }
+      },
+      "assertions": [
+        {
+          "name": "status is 200",
+          "pass": true,
+          "detail": "200"
+        },
+        {
+          "name": "20 operations listed",
+          "pass": true,
+          "detail": "20"
+        },
+        {
+          "name": "first operation has source",
+          "pass": true,
+          "detail": "mapping"
+        },
+        {
+          "name": "first operation has status",
+          "pass": true,
+          "detail": "committed"
+        }
+      ],
+      "evidence": {
+        "request": {
+          "status": 200,
+          "location": null,
+          "contentType": "application/json; charset=utf-8",
+          "attempts": 1,
+          "retried": false,
+          "sentHeaders": {
+            "accept": "application/json",
+            "origin": "http://127.0.0.1:3103",
+            "accountMatch": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+            "contentType": null,
+            "hasCookie": true
+          },
+          "durationMs": 241
+        }
+      },
+      "durationMs": 241
+    },
+    {
+      "id": "data-service.get",
+      "area": "semantic-data-service",
+      "title": "published semantic service definition is readable",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/services/f20b2cd6-9efb-4d85-9d7a-e249e00cc0ed",
+      "status": "pass",
+      "severity": null,
+      "httpStatus": 200,
+      "location": null,
+      "contentType": "application/json; charset=utf-8",
+      "expected": "200 published revision 1 semantic source local-ontology object-poc-material@23.1 maxRows=20 with 8 columns",
+      "observed": {
+        "status": 200,
+        "id": "f20b2cd6-9efb-4d85-9d7a-e249e00cc0ed",
+        "statusOfService": "published",
+        "revision": 1,
+        "source": {
+          "id": "local-ontology",
+          "kind": "semantic",
+          "typeId": "object-poc-material",
+          "modelVersion": "23.1"
+        },
+        "maxRows": 20,
+        "columns": 8
+      },
+      "assertions": [
+        {
+          "name": "status is 200",
+          "pass": true,
+          "detail": "200"
+        },
+        {
+          "name": "service is published",
+          "pass": true,
+          "detail": "published"
+        },
+        {
+          "name": "source kind is semantic",
+          "pass": true,
+          "detail": "semantic"
+        },
+        {
+          "name": "source type is object-poc-material",
+          "pass": true,
+          "detail": "object-poc-material"
+        },
+        {
+          "name": "source modelVersion is 23.1",
+          "pass": true,
+          "detail": "23.1"
+        },
+        {
+          "name": "maxRows is 20",
+          "pass": true,
+          "detail": "20"
+        },
+        {
+          "name": "8 columns exposed",
+          "pass": true,
+          "detail": "8"
+        }
+      ],
+      "evidence": {
+        "serviceId": "f20b2cd6-9efb-4d85-9d7a-e249e00cc0ed",
+        "digest": "f6e18359e6a9ce3ea75859fb8db5508e48134568d03711daf6d747d1edf2dd2b",
+        "request": {
+          "status": 200,
+          "location": null,
+          "contentType": "application/json; charset=utf-8",
+          "attempts": 1,
+          "retried": false,
+          "sentHeaders": {
+            "accept": "application/json",
+            "origin": "http://127.0.0.1:3103",
+            "accountMatch": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+            "contentType": null,
+            "hasCookie": true
+          },
+          "durationMs": 233
+        }
+      },
+      "durationMs": 233
+    },
+    {
+      "id": "negative.retired-service",
+      "area": "semantic-data-service",
+      "title": "calling a retired data service is refused",
+      "method": "POST",
+      "path": "/metaontoos-platform/data-api/services/7499822b…/invoke",
+      "status": "pass",
+      "severity": null,
+      "httpStatus": 410,
+      "location": null,
+      "contentType": "application/json; charset=utf-8",
+      "expected": "410 SERVICE_RETIRED",
+      "observed": {
+        "status": 410,
+        "body": {
+          "message": "数据服务已退役，不能调用。",
+          "code": "SERVICE_RETIRED"
+        }
+      },
+      "assertions": [
+        {
+          "name": "status is 410",
+          "pass": true,
+          "detail": "410"
+        },
+        {
+          "name": "code is SERVICE_RETIRED",
+          "pass": true,
+          "detail": "SERVICE_RETIRED"
+        }
+      ],
+      "evidence": {
+        "request": {
+          "status": 410,
+          "location": null,
+          "contentType": "application/json; charset=utf-8",
+          "attempts": 1,
+          "retried": false,
+          "sentHeaders": {
+            "accept": "application/json",
+            "origin": "http://127.0.0.1:3103",
+            "accountMatch": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+            "contentType": "application/json",
+            "hasCookie": true
+          },
+          "durationMs": 202
+        }
+      },
+      "durationMs": 202
+    },
+    {
+      "id": "semantic-service.unfiltered-complete",
+      "area": "semantic-data-service",
+      "title": "unfiltered service page reports the exact total and a complete scan",
+      "method": "POST",
+      "path": "/metaontoos-platform/data-api/services/f20b2cd6-9efb-4d85-9d7a-e249e00cc0ed/invoke",
+      "status": "pass",
+      "severity": null,
+      "httpStatus": 200,
+      "location": null,
+      "contentType": "application/json; charset=utf-8",
+      "expected": "200 succeeded 20 rows; total=135, totalPages=7, complete=true, scanned=135, rows numbered 1..20",
+      "observed": {
+        "status": 200,
+        "invocation": {
+          "status": "succeeded",
+          "rowCount": 20
+        },
+        "pagination": {
+          "page": 1,
+          "pageSize": 20,
+          "total": 135,
+          "totalPages": 7,
+          "complete": true,
+          "scanned": 135
+        },
+        "rows": 20,
+        "firstRow": 1,
+        "lastRow": 20,
+        "firstCode": "2000023585",
+        "firstType": "半成品"
+      },
+      "assertions": [
+        {
+          "name": "status is 200",
+          "pass": true,
+          "detail": "200"
+        },
+        {
+          "name": "invocation succeeded",
+          "pass": true,
+          "detail": "succeeded"
+        },
+        {
+          "name": "rowCount is 20",
+          "pass": true,
+          "detail": "20"
+        },
+        {
+          "name": "20 rows returned",
+          "pass": true,
+          "detail": "20"
+        },
+        {
+          "name": "complete is true",
+          "pass": true,
+          "detail": "true"
+        },
+        {
+          "name": "total is exactly 135",
+          "pass": true,
+          "detail": "135"
+        },
+        {
+          "name": "totalPages is 7",
+          "pass": true,
+          "detail": "7"
+        },
+        {
+          "name": "scanned is 135",
+          "pass": true,
+          "detail": "135"
+        },
+        {
+          "name": "pagination complete is true",
+          "pass": true,
+          "detail": "true"
+        },
+        {
+          "name": "rows start at 1",
+          "pass": true,
+          "detail": "1"
+        },
+        {
+          "name": "rows end at 20",
+          "pass": true,
+          "detail": "20"
+        },
+        {
+          "name": "first material code is 2000023585",
+          "pass": true,
+          "detail": "2000023585"
+        },
+        {
+          "name": "first material type is 半成品",
+          "pass": true,
+          "detail": "半成品"
+        }
+      ],
+      "evidence": {
+        "requestId": "r7-uf-mx2iyf21tq9ug",
+        "requestBody": {
+          "page": 1,
+          "pageSize": 20
+        },
+        "request": {
+          "status": 200,
+          "location": null,
+          "contentType": "application/json; charset=utf-8",
+          "attempts": 1,
+          "retried": false,
+          "sentHeaders": {
+            "accept": "application/json",
+            "origin": "http://127.0.0.1:3103",
+            "accountMatch": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+            "contentType": "application/json",
+            "hasCookie": true
+          },
+          "durationMs": 1774
+        }
+      },
+      "durationMs": 1774
+    },
+    {
+      "id": "semantic-service.page-window",
+      "area": "semantic-data-service",
+      "title": "last service page exposes the exact 121..135 window with global row numbers",
+      "method": "POST",
+      "path": "/metaontoos-platform/data-api/services/f20b2cd6-9efb-4d85-9d7a-e249e00cc0ed/invoke",
+      "status": "pass",
+      "severity": null,
+      "httpStatus": 200,
+      "location": null,
+      "contentType": "application/json; charset=utf-8",
+      "expected": "200 15 rows numbered 121..135, page 7 of 7, no overlap with page 1",
+      "observed": {
+        "status": 200,
+        "rows": 15,
+        "firstRow": 121,
+        "lastRow": 135,
+        "page": 7,
+        "overlapWithPage1": 0
+      },
+      "assertions": [
+        {
+          "name": "status is 200",
+          "pass": true,
+          "detail": "200"
+        },
+        {
+          "name": "15 rows returned",
+          "pass": true,
+          "detail": "15"
+        },
+        {
+          "name": "rows start at 121",
+          "pass": true,
+          "detail": "121"
+        },
+        {
+          "name": "rows end at 135",
+          "pass": true,
+          "detail": "135"
+        },
+        {
+          "name": "page is 7",
+          "pass": true,
+          "detail": "7"
+        },
+        {
+          "name": "no object id overlap with page 1",
+          "pass": true,
+          "detail": "0 overlap"
+        }
+      ],
+      "evidence": {
+        "requestId": "r7-p7-mx2iyf21tq9ug",
+        "request": {
+          "status": 200,
+          "location": null,
+          "contentType": "application/json; charset=utf-8",
+          "attempts": 1,
+          "retried": false,
+          "sentHeaders": {
+            "accept": "application/json",
+            "origin": "http://127.0.0.1:3103",
+            "accountMatch": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+            "contentType": "application/json",
+            "hasCookie": true
+          },
+          "durationMs": 1782
+        }
+      },
+      "durationMs": 1782
+    },
+    {
+      "id": "semantic-service.idempotent-replay",
+      "area": "semantic-data-service",
+      "title": "re-sending the same requestId replays the recorded invocation",
+      "method": "POST",
+      "path": "/metaontoos-platform/data-api/services/f20b2cd6-9efb-4d85-9d7a-e249e00cc0ed/invoke",
+      "status": "pass",
+      "severity": null,
+      "httpStatus": 200,
+      "location": null,
+      "contentType": "application/json; charset=utf-8",
+      "expected": "first call replayed=false, second call replayed=true with the same invocation id and row count",
+      "observed": {
+        "firstStatus": 200,
+        "secondStatus": 200,
+        "firstReplayed": false,
+        "secondReplayed": true,
+        "sameInvocation": true,
+        "invocationId": "3932b757-5249-48dd-b4ab-581776921ad4",
+        "rowCount": 20
+      },
+      "assertions": [
+        {
+          "name": "first call is 200 and not replayed",
+          "pass": true,
+          "detail": "200/false"
+        },
+        {
+          "name": "second call is 200 and replayed",
+          "pass": true,
+          "detail": "200/true"
+        },
+        {
+          "name": "invocation id is stable",
+          "pass": true,
+          "detail": "3932b757-5249-48dd-b4ab-581776921ad4"
+        },
+        {
+          "name": "rowCount is 20",
+          "pass": true,
+          "detail": "20"
+        },
+        {
+          "name": "rows are still returned",
+          "pass": true,
+          "detail": "20"
+        }
+      ],
+      "evidence": {
+        "requestId": "r7-rp-mx2iyf21tq9ug",
+        "request": {
+          "status": 200,
+          "location": null,
+          "contentType": "application/json; charset=utf-8",
+          "attempts": 1,
+          "retried": false,
+          "sentHeaders": {
+            "accept": "application/json",
+            "origin": "http://127.0.0.1:3103",
+            "accountMatch": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+            "contentType": "application/json",
+            "hasCookie": true
+          },
+          "durationMs": 234
+        }
+      },
+      "durationMs": 234
+    },
+    {
+      "id": "#85.filter-exact-total",
+      "area": "semantic-data-service",
+      "title": "#85 filtered service reports the exact matched total over the full source",
+      "method": "POST",
+      "path": "/metaontoos-platform/data-api/services/f20b2cd6-9efb-4d85-9d7a-e249e00cc0ed/invoke",
+      "status": "pass",
+      "severity": null,
+      "httpStatus": 200,
+      "location": null,
+      "contentType": "application/json; charset=utf-8",
+      "expected": "200 complete=true total=29 totalPages=3 scanned=135, 10 rows numbered 1..10, all type=材料",
+      "observed": {
+        "status": 200,
+        "complete": true,
+        "pagination": {
+          "page": 1,
+          "pageSize": 10,
+          "total": 29,
+          "totalPages": 3,
+          "complete": true,
+          "scanned": 135
+        },
+        "rows": 10,
+        "firstRow": 1,
+        "lastRow": 10,
+        "types": [
+          "材料"
+        ]
+      },
+      "assertions": [
+        {
+          "name": "status is 200",
+          "pass": true,
+          "detail": "200"
+        },
+        {
+          "name": "complete is true",
+          "pass": true,
+          "detail": "true"
+        },
+        {
+          "name": "total is exactly 29",
+          "pass": true,
+          "detail": "29"
+        },
+        {
+          "name": "totalPages is 3",
+          "pass": true,
+          "detail": "3"
+        },
+        {
+          "name": "scanned is 135",
+          "pass": true,
+          "detail": "135"
+        },
+        {
+          "name": "10 rows returned",
+          "pass": true,
+          "detail": "10"
+        },
+        {
+          "name": "rows are numbered 1..10",
+          "pass": true,
+          "detail": "1/10"
+        },
+        {
+          "name": "every row is 材料",
+          "pass": true,
+          "detail": "材料"
+        }
+      ],
+      "evidence": {
+        "filters": [
+          {
+            "columnId": "property-poc-material-type",
+            "op": "eq",
+            "value": "材料"
+          }
+        ],
+        "request": {
+          "status": 200,
+          "location": null,
+          "contentType": "application/json; charset=utf-8",
+          "attempts": 1,
+          "retried": false,
+          "sentHeaders": {
+            "accept": "application/json",
+            "origin": "http://127.0.0.1:3103",
+            "accountMatch": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+            "contentType": "application/json",
+            "hasCookie": true
+          },
+          "durationMs": 1615
+        }
+      },
+      "durationMs": 1615
+    },
+    {
+      "id": "#85.filter-offset-window",
+      "area": "semantic-data-service",
+      "title": "#85 filtered pagination keeps a stable offset window across the complete match set",
+      "method": "POST",
+      "path": "/metaontoos-platform/data-api/services/f20b2cd6-9efb-4d85-9d7a-e249e00cc0ed/invoke",
+      "status": "pass",
+      "severity": null,
+      "httpStatus": 200,
+      "location": null,
+      "contentType": "application/json; charset=utf-8",
+      "expected": "page2 rows 11..20, page3 rows 21..29, 29 unique object ids, no duplicates, all 材料",
+      "observed": {
+        "page2": {
+          "status": 200,
+          "rows": 10,
+          "firstRow": 11,
+          "lastRow": 20
+        },
+        "page3": {
+          "status": 200,
+          "rows": 9,
+          "firstRow": 21,
+          "lastRow": 29
+        },
+        "uniqueIds": 29,
+        "totalIds": 29
+      },
+      "assertions": [
+        {
+          "name": "page 2 is 200 with 10 rows",
+          "pass": true,
+          "detail": "200/10"
+        },
+        {
+          "name": "page 2 rows are 11..20",
+          "pass": true,
+          "detail": "11/20"
+        },
+        {
+          "name": "page 3 is 200 with 9 rows",
+          "pass": true,
+          "detail": "200/9"
+        },
+        {
+          "name": "page 3 rows are 21..29",
+          "pass": true,
+          "detail": "21/29"
+        },
+        {
+          "name": "29 unique object ids across pages",
+          "pass": true,
+          "detail": "29"
+        },
+        {
+          "name": "no duplicate object ids across pages",
+          "pass": true,
+          "detail": "29"
+        },
+        {
+          "name": "all rows are 材料",
+          "pass": true,
+          "detail": "type=材料"
+        }
+      ],
+      "evidence": {
+        "filters": [
+          {
+            "columnId": "property-poc-material-type",
+            "op": "eq",
+            "value": "材料"
+          }
+        ],
+        "pagesInvoked": [
+          2,
+          3
+        ],
+        "request": {
+          "status": 200,
+          "location": null,
+          "contentType": "application/json; charset=utf-8",
+          "attempts": 1,
+          "retried": false,
+          "sentHeaders": {
+            "accept": "application/json",
+            "origin": "http://127.0.0.1:3103",
+            "accountMatch": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+            "contentType": "application/json",
+            "hasCookie": true
+          },
+          "durationMs": 1616
+        }
+      },
+      "durationMs": 1616
+    },
+    {
+      "id": "#85.filter-late-row",
+      "area": "semantic-data-service",
+      "title": "#85 a filter on a row far beyond the legacy 1000-row prefix still matches exactly one row",
+      "method": "POST",
+      "path": "/metaontoos-platform/data-api/services/f20b2cd6-9efb-4d85-9d7a-e249e00cc0ed/invoke",
+      "status": "pass",
+      "severity": null,
+      "httpStatus": 200,
+      "location": null,
+      "contentType": "application/json; charset=utf-8",
+      "expected": "200 total=1 complete=true scanned=135; source object sits at global row 133 (past any small prefix)",
+      "observed": {
+        "status": 200,
+        "total": 1,
+        "complete": true,
+        "scanned": 135,
+        "rowCode": "2000007250",
+        "sourceRow": 133
+      },
+      "assertions": [
+        {
+          "name": "status is 200",
+          "pass": true,
+          "detail": "200"
+        },
+        {
+          "name": "total is exactly 1",
+          "pass": true,
+          "detail": "1"
+        },
+        {
+          "name": "complete is true",
+          "pass": true,
+          "detail": "true"
+        },
+        {
+          "name": "scanned is 135",
+          "pass": true,
+          "detail": "135"
+        },
+        {
+          "name": "matched row has code 2000007250",
+          "pass": true,
+          "detail": "2000007250"
+        },
+        {
+          "name": "source object is at global row 133",
+          "pass": true,
+          "detail": "133"
+        }
+      ],
+      "evidence": {
+        "filters": [
+          {
+            "columnId": "property-poc-material-code",
+            "op": "eq",
+            "value": "2000007250"
+          }
+        ],
+        "sourcePage": {
+          "page": 3,
+          "pageSize": 50
+        },
+        "request": {
+          "status": 200,
+          "location": null,
+          "contentType": "application/json; charset=utf-8",
+          "attempts": 1,
+          "retried": false,
+          "sentHeaders": {
+            "accept": "application/json",
+            "origin": "http://127.0.0.1:3103",
+            "accountMatch": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+            "contentType": "application/json",
+            "hasCookie": true
+          },
+          "durationMs": 1607
+        }
+      },
+      "durationMs": 1607
+    },
+    {
+      "id": "#85.revision-pinned",
+      "area": "semantic-data-service",
+      "title": "#85 paged semantic reads are pinned to one dataRevision and stale revisions are refused",
+      "method": "GET",
+      "path": "/metaontoos-platform/semantic-data-api/objects?…&dataRevision=…",
+      "status": "pass",
+      "severity": null,
+      "httpStatus": 409,
+      "location": null,
+      "contentType": "application/json; charset=utf-8",
+      "expected": "same dataRevision => 200 for page 1/2 with distinct rows; stale dataRevision => 409 SEMANTIC_REVISION_CHANGED",
+      "observed": {
+        "pinnedStatuses": [
+          200,
+          200
+        ],
+        "dataRevision": "71",
+        "firstIdsDiffer": true,
+        "staleStatus": 409,
+        "staleCode": "SEMANTIC_REVISION_CHANGED"
+      },
+      "assertions": [
+        {
+          "name": "page 1 with pinned revision is 200",
+          "pass": true,
+          "detail": "200"
+        },
+        {
+          "name": "page 2 with same revision is 200",
+          "pass": true,
+          "detail": "200"
+        },
+        {
+          "name": "pinned revision is echoed",
+          "pass": true,
+          "detail": "71 (string)"
+        },
+        {
+          "name": "page 2 starts at a different object",
+          "pass": true,
+          "detail": "distinct"
+        },
+        {
+          "name": "stale revision is 409",
+          "pass": true,
+          "detail": "409"
+        },
+        {
+          "name": "stale code is SEMANTIC_REVISION_CHANGED",
+          "pass": true,
+          "detail": "SEMANTIC_REVISION_CHANGED"
+        }
+      ],
+      "evidence": {
+        "revision": 71,
+        "staleRevision": 1,
+        "request": {
+          "status": 409,
+          "location": null,
+          "contentType": "application/json; charset=utf-8",
+          "attempts": 1,
+          "retried": false,
+          "sentHeaders": {
+            "accept": "application/json",
+            "origin": "http://127.0.0.1:3103",
+            "accountMatch": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+            "contentType": null,
+            "hasCookie": true
+          },
+          "durationMs": 226
+        }
+      },
+      "durationMs": 226
+    },
+    {
+      "id": "negative.service-page-out-of-range",
+      "area": "semantic-data-service",
+      "title": "a filtered page beyond the exact match set is refused",
+      "method": "POST",
+      "path": "/metaontoos-platform/data-api/services/f20b2cd6-9efb-4d85-9d7a-e249e00cc0ed/invoke",
+      "status": "pass",
+      "severity": null,
+      "httpStatus": 422,
+      "location": null,
+      "contentType": "application/json; charset=utf-8",
+      "expected": "422 SERVICE_PAGE_OUT_OF_RANGE",
+      "observed": {
+        "status": 422,
+        "body": {
+          "message": "页码超出当前数据范围。",
+          "code": "SERVICE_PAGE_OUT_OF_RANGE"
+        }
+      },
+      "assertions": [
+        {
+          "name": "status is 422",
+          "pass": true,
+          "detail": "422"
+        },
+        {
+          "name": "code is SERVICE_PAGE_OUT_OF_RANGE",
+          "pass": true,
+          "detail": "SERVICE_PAGE_OUT_OF_RANGE"
+        }
+      ],
+      "evidence": {
+        "requestedPage": 4,
+        "totalPages": 3,
+        "request": {
+          "status": 422,
+          "location": null,
+          "contentType": "application/json; charset=utf-8",
+          "attempts": 1,
+          "retried": false,
+          "sentHeaders": {
+            "accept": "application/json",
+            "origin": "http://127.0.0.1:3103",
+            "accountMatch": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+            "contentType": "application/json",
+            "hasCookie": true
+          },
+          "durationMs": 1682
+        }
+      },
+      "durationMs": 1682
+    },
+    {
+      "id": "#85.multipage-filter",
+      "area": "semantic-data-service",
+      "title": "#85 multi-page filtered scan (>1000 rows) has no local dataset and is blocked",
+      "method": "GET",
+      "path": "backend/src/data/service.ts + live semantic data",
+      "status": "blocked",
+      "severity": "P1",
+      "httpStatus": 200,
+      "location": null,
+      "contentType": "application/json; charset=utf-8",
+      "expected": "a filtered invocation over a semantic type with >1000 rows returns complete=true, exact total, offset windows and pinned dataRevision while scanning multiple pages",
+      "observed": {
+        "maxLocalSemanticRows": 135,
+        "scanLimit": 1000,
+        "multiPageBranchReachable": false,
+        "unitTestPass": 5,
+        "unitTestFail": 0,
+        "reason": "largest local semantic type has 135 rows; seeding >1000 rows would modify the active ontology and is out of scope for this read-only round"
+      },
+      "assertions": [
+        {
+          "name": "SEMANTIC_SCAN_LIMIT is derived from SERVICE_LIMITS.maxRows",
+          "pass": true,
+          "detail": "backend/src/data/service.ts:45"
+        },
+        {
+          "name": "SERVICE_LIMITS.maxRows is 1000",
+          "pass": true,
+          "detail": "1000"
+        },
+        {
+          "name": "scan loop walks every page by SEMANTIC_SCAN_LIMIT",
+          "pass": true,
+          "detail": "backend/src/data/service.ts:403"
+        },
+        {
+          "name": "repository wires scanFilteredSemanticPage",
+          "pass": true,
+          "detail": "backend/src/data/repository.ts:1244"
+        },
+        {
+          "name": "largest local semantic type is only 135 rows",
+          "pass": true,
+          "detail": "135"
+        },
+        {
+          "name": "135 rows is below the 1000-row scan limit",
+          "pass": true,
+          "detail": "135 < 1000"
+        },
+        {
+          "name": "unit test log shows 5 pass / 0 fail",
+          "pass": true,
+          "detail": "pass 5 / fail 0"
+        }
+      ],
+      "evidence": {
+        "files": [
+          "backend/src/data/service.ts:45",
+          "backend/src/data/service.ts:391-425",
+          "backend/src/data/service.ts:403",
+          "backend/src/data/repository.ts:1244",
+          "backend/tests/semantic-service-scan.test.ts",
+          "verification/prod-crosscheck-20261127/round7/evidence/semantic-service-scan.log"
+        ],
+        "justification": "No >1000-row semantic type exists locally (max 135). A real end-to-end proof needs a disposable dataset with >=2500 rows; modifying the active ontology is forbidden in this round.",
+        "blockedBy": "data-volume",
+        "request": {
+          "status": 200,
+          "location": null,
+          "contentType": "application/json; charset=utf-8",
+          "attempts": 1,
+          "retried": false,
+          "sentHeaders": {
+            "accept": "application/json",
+            "origin": "http://127.0.0.1:3103",
+            "accountMatch": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+            "contentType": null,
+            "hasCookie": true
+          },
+          "durationMs": 274
+        }
+      },
+      "durationMs": 274
+    },
+    {
+      "id": "#85.scan-unit-test",
+      "area": "semantic-data-service",
+      "title": "#85 supplementary unit test covers multi-page scanning and revision/schema drift",
+      "method": "GET",
+      "path": "backend/tests/semantic-service-scan.test.ts",
+      "status": "pass",
+      "severity": null,
+      "httpStatus": null,
+      "location": null,
+      "contentType": null,
+      "expected": "5 passing cases: match after the first kernel page, offset numbering, empty set, revision drift, schema drift",
+      "observed": {
+        "tests": 5,
+        "pass": 5,
+        "fail": 0,
+        "log": "round7/evidence/semantic-service-scan.log"
+      },
+      "assertions": [
+        {
+          "name": "test log exists",
+          "pass": true,
+          "detail": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\verification\\prod-crosscheck-20261127\\round7\\evidence\\semantic-service-scan.log"
+        },
+        {
+          "name": "5 tests executed",
+          "pass": true,
+          "detail": "tests 5"
+        },
+        {
+          "name": "5 tests passed",
+          "pass": true,
+          "detail": "5"
+        },
+        {
+          "name": "0 tests failed",
+          "pass": true,
+          "detail": "0"
+        },
+        {
+          "name": "late-match multi-page case logged",
+          "pass": true,
+          "detail": "late match case"
+        },
+        {
+          "name": "offset numbering case logged",
+          "pass": true,
+          "detail": "offset case"
+        },
+        {
+          "name": "revision drift case logged",
+          "pass": true,
+          "detail": "revision drift case"
+        },
+        {
+          "name": "schema drift case logged",
+          "pass": true,
+          "detail": "schema drift case"
+        }
+      ],
+      "evidence": {
+        "command": "cd backend && npx tsx --test --test-concurrency=1 tests/semantic-service-scan.test.ts",
+        "logFile": "verification/prod-crosscheck-20261127/round7/evidence/semantic-service-scan.log",
+        "scope": "supplementary to the blocked API-level multi-page check; replaces no live proof"
+      },
+      "durationMs": 0
+    },
+    {
+      "id": "negative.unknown-ontology-route",
+      "area": "routing",
+      "title": "unknown ontology route returns a structured 404",
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-api/definitely-not-a-route",
+      "status": "pass",
+      "severity": null,
+      "httpStatus": 404,
+      "location": null,
+      "contentType": "application/json; charset=utf-8",
+      "expected": "404 {\"message\":\"本体接口不存在。\"}",
+      "observed": {
+        "status": 404,
+        "body": {
+          "message": "本体接口不存在。"
+        }
+      },
+      "assertions": [
+        {
+          "name": "status is 404",
+          "pass": true,
+          "detail": "404"
+        },
+        {
+          "name": "message is 本体接口不存在。",
+          "pass": true,
+          "detail": "本体接口不存在。"
+        }
+      ],
+      "evidence": {
+        "request": {
+          "status": 404,
+          "location": null,
+          "contentType": "application/json; charset=utf-8",
+          "attempts": 1,
+          "retried": false,
+          "sentHeaders": {
+            "accept": "application/json",
+            "origin": "http://127.0.0.1:3103",
+            "accountMatch": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+            "contentType": null,
+            "hasCookie": true
+          },
+          "durationMs": 100
+        }
+      },
+      "durationMs": 100
+    },
+    {
+      "id": "negative.unknown-host-route",
+      "area": "routing",
+      "title": "unknown host route returns a structured 404",
+      "method": "GET",
+      "path": "/metaontoos-platform/nope",
+      "status": "pass",
+      "severity": null,
+      "httpStatus": 404,
+      "location": null,
+      "contentType": "application/json; charset=utf-8",
+      "expected": "404 {\"code\":\"NOT_FOUND\",\"message\":\"平台接口路径不存在。\"}",
+      "observed": {
+        "status": 404,
+        "body": {
+          "code": "NOT_FOUND",
+          "message": "平台接口路径不存在。"
+        }
+      },
+      "assertions": [
+        {
+          "name": "status is 404",
+          "pass": true,
+          "detail": "404"
+        },
+        {
+          "name": "code is NOT_FOUND",
+          "pass": true,
+          "detail": "NOT_FOUND"
+        },
+        {
+          "name": "message is 平台接口路径不存在。",
+          "pass": true,
+          "detail": "平台接口路径不存在。"
+        }
+      ],
+      "evidence": {
+        "request": {
+          "status": 404,
+          "location": null,
+          "contentType": "application/json; charset=utf-8",
+          "attempts": 1,
+          "retried": false,
+          "sentHeaders": {
+            "accept": "application/json",
+            "origin": "http://127.0.0.1:3103",
+            "accountMatch": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+            "contentType": null,
+            "hasCookie": true
+          },
+          "durationMs": 0
+        }
+      },
+      "durationMs": 0
+    }
+  ],
+  "findings": [
+    {
+      "id": "R7-API-01",
+      "severity": "P1",
+      "area": "semantic-data-service",
+      "status": "blocked",
+      "checkIds": [
+        "#85.multipage-filter"
+      ],
+      "title": "#85 multi-page filtered scan cannot be proven end-to-end locally: the largest semantic type has 135 rows vs a 1000-row scan limit",
+      "observed": "Filtering object-poc-material@23.1 by type/code returns complete=true, exact totals (29 / 1), correct offset windows and scanned=135. The multi-page branch (scanFilteredSemanticPage) never runs because total <= SEMANTIC_SCAN_LIMIT=1000.",
+      "expected": "A filtered service over a semantic type with >=2500 rows returns complete=true, an exact matched total, stable offset windows across pages, and a fixed dataRevision; a mid-scan revision change returns 409 SEMANTIC_REVISION_CHANGED.",
+      "impact": "The #85 fix is exercised at API level only for the single-page path. Its multi-page loop, total exactness above 1000 rows, and revision-drift guard are backed by unit tests (5/5) but not by live data in this environment.",
+      "recommendation": "In a disposable local workspace or test database, seed a semantic type with >=2500 rows, publish a read-only service over it, then invoke filtered pages 1..3 and assert total/complete/scanned plus a 409 when dataRevision changes mid-scan. Do not seed into the active local-ontology snapshots.",
+      "reproduce": [
+        "curl -s -c c.txt http://127.0.0.1:3103/metaontoos-platform/auth/dev-login -o /dev/null",
+        "curl -s -b c.txt -H \"Origin: http://127.0.0.1:3103\" -H \"x-metaontoos-account-match: 0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e\" -H \"content-type: application/json\" -X POST http://127.0.0.1:3103/metaontoos-platform/data-api/services/f20b2cd6-9efb-4d85-9d7a-e249e00cc0ed/invoke -d '{\"requestId\":\"proof-1\",\"page\":1,\"pageSize\":10,\"filters\":[{\"columnId\":\"property-poc-material-type\",\"op\":\"eq\",\"value\":\"材料\"}]}'",
+        "cd backend && npx tsx --test --test-concurrency=1 tests/semantic-service-scan.test.ts"
+      ],
+      "evidence": [
+        "backend/src/data/service.ts:45 (SEMANTIC_SCAN_LIMIT = SERVICE_LIMITS.maxRows)",
+        "backend/src/data/service.ts:391-425 (scanFilteredSemanticPage)",
+        "backend/src/data/repository.ts:1244 (single wired caller)",
+        "backend/tests/semantic-service-scan.test.ts (5 pass / 0 fail)",
+        "verification/prod-crosscheck-20261127/round7/evidence/semantic-service-scan.log",
+        "Live max semantic type total = 135 (object-poc-material@23.1); filtered invocation pagination.scanned = 135"
+      ],
+      "blockedBy": "No local semantic dataset with more than 1000 rows; creating one requires ontology writes that this read-only round forbids."
+    }
+  ],
+  "knownLimitations": [
+    {
+      "id": "KL-1",
+      "area": "data.governance",
+      "note": "coverage=null with coverageReason=KERNEL_MODEL_READER_PENDING (documented boundary: docs/superpowers/plans/2026-10-30-data-layer-target-iterations.md:1115,1208). Not a round7 regression."
+    },
+    {
+      "id": "KL-2",
+      "area": "data.mapping-coverage",
+      "note": "Asset 9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm maps to object-excel-demo-workshop-1015 with status=blocked and issueCount=2 (implementation gap remains outside this API sweep)."
+    },
+    {
+      "id": "KL-3",
+      "area": "semantic-data-service",
+      "note": "Local corpus is small: object-poc-material@23.1=135 rows, finished-product=15, excel demos=3+3, product=2; all other catalog types are empty."
+    },
+    {
+      "id": "KL-4",
+      "area": "host.dsh-version",
+      "note": "dsh-version reports current=0.2.3-alpha.2 and dsh-runtime reports applied=published=44; both consistent for this HEAD."
+    }
+  ],
+  "notes": [
+    "All business checks were executed through the 3103 host proxy; 3104 was not called directly.",
+    "No git commit, no build, no restart, no migration, no ontology/definition write. Data-service invocations are read-only business runs recorded under consumer local-operator.",
+    "One transient personal-runtime-gateway 401 occurred during exploration and was resolved by a fresh dev-login; the probe retries authenticated requests once and records retried=true.",
+    "Round6 baseline items (config 502, deep links, dsh Cookie-only, coverage items, Retry-After, 4MiB saveModel, stale apps, security headers) were not re-drilled here except where they appear as checks above.",
+    "The #85 multi-page API check is explicitly blocked, not passed; the unit test evidence is supplementary only."
+  ]
+}

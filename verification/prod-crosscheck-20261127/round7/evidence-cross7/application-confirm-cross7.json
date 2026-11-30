@@ -1,0 +1,23 @@
+{
+  "proposalId": "6a832b99-b624-477d-8f22-f395377fa2b8",
+  "requested": {
+    "digest": "771fcd018a6a322ffa1cdf949b46351e06e3d0c61b0eec4640c788256f92bc8b",
+    "revision": 0,
+    "expiresAt": "2026-11-29T20:46:36.761Z"
+  },
+  "response": {
+    "status": 409,
+    "body": {
+      "message": "应用状态已变化，请重新读取提案。",
+      "code": "APPLICATION_PROPOSAL_EXPIRED"
+    },
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "content-security-policy": "frame-ancestors 'self'",
+      "strict-transport-security": "max-age=31536000",
+      "x-frame-options": "SAMEORIGIN"
+    }
+  }
+}

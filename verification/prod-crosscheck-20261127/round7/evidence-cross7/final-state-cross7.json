@@ -1,0 +1,97 @@
+{
+  "semanticPartner": {
+    "status": 200,
+    "total": 0,
+    "dataRevision": "71"
+  },
+  "publishedPartner": {
+    "status": 200,
+    "modelVersion": "1.1",
+    "totalRows": 3,
+    "complete": true,
+    "revision": 28
+  },
+  "models": [
+    {
+      "modelId": "acceptance-r6-a1-20261125234631",
+      "version": "1",
+      "workspaceActive": false,
+      "active": false
+    },
+    {
+      "modelId": "acceptance-r6-f1-20261125235911",
+      "version": "1",
+      "workspaceActive": false,
+      "active": false
+    },
+    {
+      "modelId": "acceptance-r6-f1-20261126000349",
+      "version": "1",
+      "workspaceActive": false,
+      "active": true
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "22",
+      "workspaceActive": false,
+      "active": false
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "23.1",
+      "workspaceActive": false,
+      "active": false
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "23.2",
+      "workspaceActive": false,
+      "active": false
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "auto-23",
+      "workspaceActive": false,
+      "active": false
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "r3-97-probe",
+      "workspaceActive": false,
+      "active": false
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-4",
+      "workspaceActive": false,
+      "active": false
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-5",
+      "workspaceActive": true,
+      "active": true
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-6",
+      "workspaceActive": false,
+      "active": false
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-7",
+      "workspaceActive": false,
+      "active": false
+    },
+    {
+      "modelId": "本地初始化验收_20261026",
+      "version": "1",
+      "workspaceActive": false,
+      "active": true
+    }
+  ],
+  "workspaceActiveCount": 1,
+  "catalogModels": 8,
+  "catalogRevision": "71"
+}

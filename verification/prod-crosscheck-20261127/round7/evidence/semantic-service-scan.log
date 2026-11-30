@@ -1,0 +1,13 @@
+﻿✔ a filter that only matches after the first kernel page is still found (2.232ms)
+✔ a filtered page offsets into the complete match set and numbers rows from that offset (0.6254ms)
+✔ an empty match set is exact and does not invent a page (0.3378ms)
+✔ a data revision change between pages is refused instead of mixing snapshots (0.6442ms)
+✔ a schema change between pages is refused instead of projecting misaligned values (0.448ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 171.2965

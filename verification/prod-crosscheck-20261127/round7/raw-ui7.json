@@ -1,0 +1,4583 @@
+{
+  "generatedAt": "2026-11-30T00:10:26.008Z",
+  "origin": "http://127.0.0.1:3103",
+  "screenshotsDir": "screens-ui7",
+  "browser": {
+    "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+    "mode": "headless",
+    "viewport": "1440x900",
+    "version": "Chrome/158.0.8127.37"
+  },
+  "auth": {
+    "entryUrl": "http://127.0.0.1:3103/metaontoos-platform/auth/dev-login",
+    "navigateTimedOut": false,
+    "landedPath": "/workbench",
+    "landedHref": "http://127.0.0.1:3103/workbench",
+    "authenticated": true,
+    "cookie": {
+      "name": "metaontoos_session",
+      "httpOnly": true,
+      "sameSite": "Strict",
+      "secure": false,
+      "path": "/"
+    },
+    "documents": [
+      {
+        "status": 200,
+        "url": "http://127.0.0.1:3103/workbench",
+        "at": 1795997427258
+      }
+    ],
+    "errors": {
+      "consoleErrors": [],
+      "exceptions": [],
+      "logErrors": [
+        {
+          "source": "network",
+          "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+          "url": "http://127.0.0.1:3103/manifest.webmanifest",
+          "at": 1795997427400
+        },
+        {
+          "source": "other",
+          "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+          "url": "http://127.0.0.1:3103/workbench",
+          "at": 1795997427400
+        },
+        {
+          "source": "network",
+          "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+          "url": "http://127.0.0.1:3103/manifest.webmanifest",
+          "at": 1795997428206
+        },
+        {
+          "source": "other",
+          "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+          "url": "http://127.0.0.1:3103/workbench",
+          "at": 1795997428206
+        },
+        {
+          "source": "network",
+          "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+          "at": 1795997428313
+        }
+      ],
+      "httpErrors": [
+        {
+          "status": 401,
+          "url": "http://127.0.0.1:3103/manifest.webmanifest",
+          "at": 1795997427399
+        },
+        {
+          "status": 401,
+          "url": "http://127.0.0.1:3103/manifest.webmanifest",
+          "at": 1795997428206
+        },
+        {
+          "status": 403,
+          "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+          "at": 1795997428313
+        }
+      ],
+      "failures": []
+    }
+  },
+  "navCases": [
+    {
+      "id": "home-route",
+      "label": "工作台根路由 /workbench",
+      "route": "/workbench",
+      "requestedUrl": "http://127.0.0.1:3103/workbench",
+      "clickHome": null,
+      "navigateTimedOut": false,
+      "finalUrl": "http://127.0.0.1:3103/workbench",
+      "finalPathname": "/workbench",
+      "finalSearch": "",
+      "state": {
+        "href": "http://127.0.0.1:3103/workbench",
+        "pathname": "/workbench",
+        "search": "",
+        "hash": "",
+        "title": "HuntianOS",
+        "ready": "complete",
+        "bodyLen": 299,
+        "bodySample": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 发布态设备清单及来源说明 2天 查询平台设备台账清单 3天 入库单明细查询与物料编码相关对象排查 28天 本体实体数据统计与柱状图 28天 采购订单明细与供应商分析 1个月 展开其余 6 个会话 工作台操作员 官方网站 退出登录 设置 探索未至之境预览版 个人工作区 HuntianOS 描述你想要构建的内容, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High",
+        "loading": false,
+        "mainVisible": false,
+        "mainValue": null,
+        "mainTextLen": 0,
+        "mainTextSample": null,
+        "homePresent": false,
+        "homeVisible": false,
+        "ontoPresent": false,
+        "ontoVisible": false,
+        "areaSelected": null,
+        "activeNav": [],
+        "pressed": [],
+        "h1": [],
+        "h2": [],
+        "alerts": [],
+        "navButtons": [],
+        "chatShell": true,
+        "hasSelectWorkspace": false,
+        "hasEmptyChatComposer": true,
+        "errorText": null,
+        "tableRows": 0,
+        "objectCounts": [],
+        "bodyTailSample": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 发布态设备清单及来源说明 2天 查询平台设备台账清单 3天 入库单明细查询与物料编码相关对象排查 28天 本体实体数据统计与柱状图 28天 采购订单明细与供应商分析 1个月 展开其余 6 个会话 工作台操作员 官方网站 退出登录 设置 探索未至之境预览版 个人工作区 HuntianOS 描述你想要构建的内容, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High"
+      },
+      "timing": {
+        "elapsedMs": 3722,
+        "timedOut": false
+      },
+      "errors": {
+        "consoleErrors": [],
+        "exceptions": [],
+        "logErrors": [
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997429545
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997430867
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench",
+            "at": 1795997430867
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997431351
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench",
+            "at": 1795997431351
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997431453
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997432712
+          }
+        ],
+        "httpErrors": [
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997429545
+          },
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997430867
+          },
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997431351
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997431453
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997432712
+          }
+        ],
+        "failures": []
+      },
+      "documents": [
+        {
+          "status": 200,
+          "url": "http://127.0.0.1:3103/workbench",
+          "at": 1795997427258
+        },
+        {
+          "status": 200,
+          "url": "http://127.0.0.1:3103/workbench",
+          "at": 1795997430732
+        }
+      ],
+      "screenshot": "screens-ui7/R7-01-workbench-root.png"
+    },
+    {
+      "id": "home-panel",
+      "label": "平台首页（侧边栏入口）",
+      "route": null,
+      "requestedUrl": null,
+      "clickHome": {
+        "clicked": true
+      },
+      "navigateTimedOut": false,
+      "finalUrl": "http://127.0.0.1:3103/workbench",
+      "finalPathname": "/workbench",
+      "finalSearch": "",
+      "state": {
+        "href": "http://127.0.0.1:3103/workbench",
+        "pathname": "/workbench",
+        "search": "",
+        "hash": "",
+        "title": "HuntianOS",
+        "ready": "complete",
+        "bodyLen": 289,
+        "bodySample": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 发布态设备清单及来源说明 2天 查询平台设备台账清单 3天 入库单明细查询与物料编码相关对象排查 28天 本体实体数据统计与柱状图 28天 采购订单明细与供应商分析 1个月 展开其余 6 个会话 工作台操作员 官方网站 退出登录 设置 工作台 / 首页 工 工作台操作员 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High",
+        "loading": false,
+        "mainVisible": true,
+        "mainValue": "HOME",
+        "mainTextLen": 0,
+        "mainTextSample": "",
+        "homePresent": true,
+        "homeVisible": true,
+        "ontoPresent": false,
+        "ontoVisible": false,
+        "areaSelected": null,
+        "activeNav": [
+          "平台首页"
+        ],
+        "pressed": [],
+        "h1": [],
+        "h2": [],
+        "alerts": [],
+        "navButtons": [],
+        "chatShell": false,
+        "hasSelectWorkspace": false,
+        "hasEmptyChatComposer": false,
+        "errorText": null,
+        "tableRows": 0,
+        "objectCounts": [],
+        "bodyTailSample": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 发布态设备清单及来源说明 2天 查询平台设备台账清单 3天 入库单明细查询与物料编码相关对象排查 28天 本体实体数据统计与柱状图 28天 采购订单明细与供应商分析 1个月 展开其余 6 个会话 工作台操作员 官方网站 退出登录 设置 工作台 / 首页 工 工作台操作员 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High"
+      },
+      "timing": {
+        "elapsedMs": 2791,
+        "timedOut": false
+      },
+      "errors": {
+        "consoleErrors": [],
+        "exceptions": [],
+        "logErrors": [],
+        "httpErrors": [],
+        "failures": []
+      },
+      "documents": [
+        {
+          "status": 200,
+          "url": "http://127.0.0.1:3103/workbench",
+          "at": 1795997427258
+        },
+        {
+          "status": 200,
+          "url": "http://127.0.0.1:3103/workbench",
+          "at": 1795997430732
+        }
+      ],
+      "screenshot": "screens-ui7/R7-02-platform-home.png"
+    },
+    {
+      "id": "onto",
+      "label": "本体中心",
+      "route": "/workbench/ontology/model",
+      "requestedUrl": "http://127.0.0.1:3103/workbench/ontology/model",
+      "clickHome": null,
+      "navigateTimedOut": false,
+      "finalUrl": "http://127.0.0.1:3103/workbench",
+      "finalPathname": "/workbench",
+      "finalSearch": "",
+      "state": {
+        "href": "http://127.0.0.1:3103/workbench",
+        "pathname": "/workbench",
+        "search": "",
+        "hash": "",
+        "title": "HuntianOS",
+        "ready": "complete",
+        "bodyLen": 2072,
+        "bodySample": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 发布态设备清单及来源说明 2天 查询平台设备台账清单 3天 入库单明细查询与物料编码相关对象排查 28天 本体实体数据统计与柱状图 28天 采购订单明细与供应商分析 1个月 展开其余 6 个会话 工作台操作员 官方网站 退出登录 设置 NEO4J · 本体定义 本体列表 本体对象就是本体：列表里每一行是一份独立的语义定义，列出它的名称、标识、属性与关系。列表来自当前生效版本；点开即可编辑，需要修改已发布内容时先复制出新版本。 上传文档识别 新建本体 生效版本 snapshot-5 · 修订 6 · 共 34 个本体对象 筛选本体 刷新 采购订单明细 object-poc-purchase-order-line 9 个属性 · 3 条关系 采购订单主体 object-poc-purchase-order 5 个属性 · 4 条关系 仓库 object-poc-warehouse 5 个属性 · 2 条关系 产成品 object-poc-finished-product 7 个属性 · 2 条关系 到货单明细 object-poc-arrival-order-line 11 个属性 · 2 条关系 到货单主体 object-poc-arrival-order 7 个属性 · 3 条关系 发运详情 object-poc-shipment-detail 7 个属性 · 3 条关系 工艺路线明细 object-poc-routing-step 9 个属性 · 3 条关系 工艺路线主体 object-poc-routing 2 个属性 · 2 条关系 供应商 object-poc-supplier 5 个属性 · 4 条关系 货位 object-poc-storage-bin 5 个属性 · 1 条关系 计划变更单 object-poc-plan-change 11 个属性 · 2 条关系 库存情况 object-poc-inventory 12 个属性 · 2 条关系 入库单明细 object-poc-inbound-order-line 10 个属性 · 2 条关系 入库单主体 object-poc-inbound-order 7 个属性 · 3 条关系 设备信息 object-poc-equipment 3 个属性 · 0 条关系 生产工单 object-poc-production-order 9 个属性 · 6 条关系 生产任务单 object-poc-production-task 7 个属性 · 3 条关系 生产任务明细 object-poc-task-detail 7 个属性 · 2 条关系 物料 object-poc-material 14 个属性 · 9 条关系 演示设备 5fbd5a56 object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f 1 个属性 · 0 条关系 演示设备 6e899ccb object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0 1 个属性 · 0 条关系 演示设备 9c30255e object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef 1 个属性 · 0 条关系 演示设备 ed14793c object-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88 1 个属性 · 0 条关系 业务伙伴 partner 3 个属性 · 2 条关系 业务事项 ",
+        "loading": false,
+        "mainVisible": false,
+        "mainValue": null,
+        "mainTextLen": 0,
+        "mainTextSample": null,
+        "homePresent": false,
+        "homeVisible": false,
+        "ontoPresent": true,
+        "ontoVisible": true,
+        "areaSelected": null,
+        "activeNav": [
+          "本体中心"
+        ],
+        "pressed": [],
+        "h1": [
+          "本体列表"
+        ],
+        "h2": [],
+        "alerts": [],
+        "navButtons": [],
+        "chatShell": false,
+        "hasSelectWorkspace": false,
+        "hasEmptyChatComposer": false,
+        "errorText": null,
+        "tableRows": 0,
+        "objectCounts": [
+          "34 个本体",
+          "9 个属性",
+          "5 个属性",
+          "5 个属性",
+          "7 个属性",
+          "11 个属性",
+          "7 个属性",
+          "7 个属性",
+          "9 个属性",
+          "2 个属性",
+          "5 个属性",
+          "5 个属性"
+        ],
+        "bodyTailSample": "demo-device-1015 6 个属性 · 1 条关系 MPS计划明细行 object-poc-mps-plan-line 9 个属性 · 5 条关系 MPS主体 object-poc-mps-header 9 个属性 · 1 条关系 MRP运行结果 object-poc-mrp-run-result 11 个属性 · 3 条关系 ZZ-VERIFY-验证对象 object-2e18def6-79d7-4457-891b-c91e379fd1f8 1 个属性 · 1 条关系 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High"
+      },
+      "timing": {
+        "elapsedMs": 3982,
+        "timedOut": false
+      },
+      "errors": {
+        "consoleErrors": [],
+        "exceptions": [],
+        "logErrors": [
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997441397
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-ONTO",
+            "at": 1795997441397
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997441992
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997441993
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench",
+            "at": 1795997441993
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997443183
+          }
+        ],
+        "httpErrors": [
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997441396
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997441992
+          },
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997441993
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997443183
+          }
+        ],
+        "failures": []
+      },
+      "documents": [
+        {
+          "status": 200,
+          "url": "http://127.0.0.1:3103/workbench",
+          "at": 1795997427258
+        },
+        {
+          "status": 200,
+          "url": "http://127.0.0.1:3103/workbench",
+          "at": 1795997430732
+        },
+        {
+          "status": 200,
+          "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-ONTO",
+          "at": 1795997441264
+        }
+      ],
+      "screenshot": "screens-ui7/R7-03-onto.png"
+    },
+    {
+      "id": "data-catalog",
+      "label": "数据中心·数据目录",
+      "route": "/workbench/data/catalog",
+      "requestedUrl": "http://127.0.0.1:3103/workbench/data/catalog",
+      "clickHome": null,
+      "navigateTimedOut": false,
+      "finalUrl": "http://127.0.0.1:3103/workbench",
+      "finalPathname": "/workbench",
+      "finalSearch": "",
+      "state": {
+        "href": "http://127.0.0.1:3103/workbench",
+        "pathname": "/workbench",
+        "search": "",
+        "hash": "",
+        "title": "HuntianOS",
+        "ready": "complete",
+        "bodyLen": 3982,
+        "bodySample": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 发布态设备清单及来源说明 2天 查询平台设备台账清单 3天 入库单明细查询与物料编码相关对象排查 28天 本体实体数据统计与柱状图 28天 采购订单明细与供应商分析 1个月 展开其余 6 个会话 工作台操作员 官方网站 退出登录 设置 数据目录 数据接入 业务对象 待处理 数据运算 运行记录 数据服务 添加数据 数据中心 / 数据目录 数据目录 找到业务需要的数据，了解内容、使用情况和接下来要做的事。 上传与登记 刷新目录 145 份可访问的数据 121 个来源数据集 13,618 条已保存记录 查看待处理 全部数据 最近使用 我负责的 已收藏 搜索 类型 全部类型 表格数据 文档资料 状态 全部状态 启用 停用 分组 全部分组 版本 仅当前版本 含历史版本 「业务关联」列统计这份数据已登记到业务对象的映射结果与检查问题；映射次数与消费者数量见数据详情「业务关联」页。 数据目录 数据名称与用途 当前情况 业务关联 最后更新 来源 下一步 ☆ 演示设备台账 尚未填写用途说明 表格 · 演示设备台账 · 已保存 3 行 数据 · 可查看 2 项问题 object-excel-demo-workshop-1015 2026/10/16 13:15:11 设备台账-真实Excel演示.xlsx 维护人 local-operator 查看内容 关联业务对象 ☆ BOM 尚未填写用途说明 表格 · BOM · 已保存 170 行 数据 · 可查看 未登记 2026/10/16 13:15:13 副本应用本体-生产齐套-poc适用(公开)(1).xlsx 维护人 local-operator 查看内容 关联业务对象 ☆ MPS主体 尚未填写用途说明 表格 · MPS主体 · 已保存 0 行 数据 · 可查看 未登记 2026/10/16 13:15:13 副本应用本体-生产齐套-poc适用(公开)(1).xlsx 维护人 local-operator 查看内容 关联业务对象 ☆ MPS计划明细行 尚未填写用途说明 表格 · MPS计划明细行 · 已保存 15 行 数据 · 可查看 未登记 2026/10/16 13:15:13 副本应用本体-生产齐套-poc适用(公开)(1).xlsx 维护人 local-operator 查看内容 关联业务对象 ☆ MRP运行结果 尚未填写用途说明 表格 · MRP运行结果 · 已保存 9,980 行 数据 · 可查看 未登记 2026/10/16 13:15:13 副本应用本体-生产齐套-poc适用(公开)(1).xlsx 维护人 local-operator 查看内容 关联业务对象 ☆ POC范围说明 尚未填写用途说明 表格 · POC范围说明 · 已保存 3 行 数据 · 可查看 未登记 2026/10/16 13:15:13 副本应用本体-生产齐套-poc适用(公开)(1).xlsx 维护人 local-operator 查看内容 关联业务对象 ☆ 产成品 尚未填写用途说明 表格 · 产成品 · 已保存 3 行 数据 · 可查看 未登记 2026/10/16 13:15:13 副本应用本体-生产齐套-poc适用(公开)(1).xlsx 维护人 local-operator 查看内容 关联业务对象 ☆ 仓库 尚未填写用途说明 表格 · 仓库 · 已保存 81 行 数据 · 可查看 未登记 2026/10/16 13:15:13 副本应用本体-生产齐套-poc适用(公开)(1).xlsx 维护人 local-operator 查",
+        "loading": false,
+        "mainVisible": true,
+        "mainValue": "DATA",
+        "mainTextLen": 3710,
+        "mainTextSample": "数据目录 数据接入 业务对象 待处理 数据运算 运行记录 数据服务 添加数据 数据中心 / 数据目录 数据目录 找到业务需要的数据，了解内容、使用情况和接下来要做的事。 上传与登记 刷新目录 145 份可访问的数据 121 个来源数据集 13,618 条已保存记录 查看待处理 全部数据 最近使用 我负责的 已收藏 搜索 类型 全部类型 表格数据 文档资料 状态 全部状态 启用 停用 分组 全部分组 版本 仅当前版本 含历史版本 「业务关联」列统计这份数据已登记到业务对象的映射结果与检查问题；映射次数与消费者数量见数据详情「业务关联」页。 数据目录 数据名称与用途 当前情况 业务关联 最后更新 来源 下一步 ☆ 演示设备台账 尚未填写用途说明 表格 · 演示设备台账 · 已保存 3 行 数据 · 可查看 2 项问题 object-excel-demo-workshop-1015 2026/10/16 13:15:11 设备台账-真实Excel演示.xlsx 维护人 local-operator 查看内容 关联业务对象 ☆ BOM 尚未填写用途说明 表格 · BOM · 已保存 170 行 数据 · 可查看 未登记 2026/10/16 13:15:13 副本应用本体-生产齐套-poc适用(公开)(1).xlsx 维护人 local-operator 查看内容 关联业务对象 ☆ MPS主体 尚未填写用途说明 表格 · MPS主体 · 已保存 0 行 数据 · 可查看 未登记 2026/10/16 13:15:13 副本应用本体-生产齐套-poc适用(公开)(1).xlsx 维护人 local-operator 查看内容 关联业务对象 ☆ MPS计划明细行 尚未填写用途说明 表格 · MPS计划明细行 · 已保存 15 行 数据 · 可查看 未登记 2026/10/16 13:1",
+        "homePresent": false,
+        "homeVisible": false,
+        "ontoPresent": false,
+        "ontoVisible": false,
+        "areaSelected": null,
+        "activeNav": [
+          "数据中心",
+          "数据目录"
+        ],
+        "pressed": [
+          "全部数据"
+        ],
+        "h1": [
+          "数据目录"
+        ],
+        "h2": [],
+        "alerts": [],
+        "navButtons": [
+          {
+            "text": "数据目录",
+            "current": "page",
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "数据接入",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "业务对象",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "待处理",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "数据运算",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "运行记录",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "数据服务",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "添加数据",
+            "current": null,
+            "pressed": null,
+            "area": null
+          }
+        ],
+        "chatShell": false,
+        "hasSelectWorkspace": false,
+        "hasEmptyChatComposer": false,
+        "errorText": null,
+        "tableRows": 25,
+        "objectCounts": [],
+        "bodyTailSample": "本应用本体-生产齐套-poc适用(公开)(1).xlsx 维护人 local-operator 查看内容 关联业务对象 ☆ 采购订单主体 尚未填写用途说明 表格 · 采购订单主体 · 已保存 70 行 数据 · 可查看 未登记 2026/10/16 13:15:13 副本应用本体-生产齐套-poc适用(公开)(1).xlsx 维护人 local-operator 查看内容 关联业务对象 第 1 / 6 页 · 共 145 份 上一页 下一页 每页数据 10 份 25 份 50 份 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High"
+      },
+      "timing": {
+        "elapsedMs": 3707,
+        "timedOut": false
+      },
+      "errors": {
+        "consoleErrors": [],
+        "exceptions": [],
+        "logErrors": [
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997447166
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-DATA",
+            "at": 1795997447166
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997447665
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997447666
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench",
+            "at": 1795997447666
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997448864
+          }
+        ],
+        "httpErrors": [
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997447166
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997447664
+          },
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997447666
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997448864
+          }
+        ],
+        "failures": []
+      },
+      "documents": [
+        {
+          "status": 200,
+          "url": "http://127.0.0.1:3103/workbench",
+          "at": 1795997427258
+        },
+        {
+          "status": 200,
+          "url": "http://127.0.0.1:3103/workbench",
+          "at": 1795997430732
+        },
+        {
+          "status": 200,
+          "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-ONTO",
+          "at": 1795997441264
+        },
+        {
+          "status": 200,
+          "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-DATA",
+          "at": 1795997447024
+        }
+      ],
+      "screenshot": "screens-ui7/R7-04-data-catalog.png"
+    },
+    {
+      "id": "ai-knowledge",
+      "label": "AI 中心·知识库",
+      "route": "/workbench/ai/knowledge",
+      "requestedUrl": "http://127.0.0.1:3103/workbench/ai/knowledge",
+      "clickHome": null,
+      "navigateTimedOut": false,
+      "finalUrl": "http://127.0.0.1:3103/workbench",
+      "finalPathname": "/workbench",
+      "finalSearch": "",
+      "state": {
+        "href": "http://127.0.0.1:3103/workbench",
+        "pathname": "/workbench",
+        "search": "",
+        "hash": "",
+        "title": "HuntianOS",
+        "ready": "complete",
+        "bodyLen": 1902,
+        "bodySample": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 发布态设备清单及来源说明 2天 查询平台设备台账清单 3天 入库单明细查询与物料编码相关对象排查 28天 本体实体数据统计与柱状图 28天 采购订单明细与供应商分析 1个月 展开其余 6 个会话 工作台操作员 官方网站 退出登录 设置 AI 中心 配置数字员工，连接协作能力，管理任务与测评。 数字员工 知识库 A2A / MCP 连接 任务与测评 知识库 知识接入必须引用数据中心资产或数据集；入库时记录来源与来源摘要。文档按空行分段、每段最多 800 字切片，同一内容不会重复写入。当前是子串检索，向量检索待嵌入模型选定。 标题 数据中心来源 请选择数据中心资产或数据集 资产 · 演示设备台账（资产 · 演示设备台账） 资产 · BOM（资产 · BOM） 资产 · MPS主体（资产 · MPS主体） 资产 · MPS计划明细行（资产 · MPS计划明细行） 资产 · MRP运行结果（资产 · MRP运行结果） 资产 · POC范围说明（资产 · POC范围说明） 资产 · 产成品（资产 · 产成品） 资产 · 仓库（资产 · 仓库） 资产 · 供应商（资产 · 供应商） 资产 · 入库单主体（资产 · 入库单主体） 资产 · 入库单明细（资产 · 入库单明细） 资产 · 到货单主体（资产 · 到货单主体） 资产 · 到货单明细（资产 · 到货单明细） 资产 · 发运详情（资产 · 发运详情） 资产 · 工艺路线主体（资产 · 工艺路线主体） 资产 · 工艺路线明细（资产 · 工艺路线明细） 资产 · 库存情况（资产 · 库存情况） 资产 · 物料（资产 · 物料） 资产 · 生产任务单（资产 · 生产任务单） 资产 · 生产任务明细（资产 · 生产任务明细） 资产 · 生产工单（资产 · 生产工单） 资产 · 计划变更单（资产 · 计划变更单） 资产 · 设备信息（资产 · 设备信息） 资产 · 货位（资产 · 货位） 资产 · 采购订单主体（资产 · 采购订单主体） 资产 · 采购订单明细（资产 · 采购订单明细） 资产 · CSV（资产 · CSV） 资产 · CSV（资产 · CSV） 资产 · CSV（资产 · CSV） 资产 · CSV（资产 · CSV） 资产 · CSV（资产 · CSV） 资产 · CSV（资产 · CSV） 资产 · CSV（资产 · CSV） 资产 · CSV（资产 · CSV） 资产 · CSV（资产 · CSV） 资产 · CSV（资产 · CSV） 资产 · CSV（资产 · CSV） 资产 · CSV（资产 · CSV） 资产 · CSV（资产 · CSV） 资产 · CSV（资产 · CSV） 资产 · CSV（资产 · CSV） 资产 · CSV（资产 · CSV） 资产 · CSV（资产 · CSV） 资产 · CSV（资产 · CSV） 资产 · CSV（资产 · CSV） 资产 · CSV（资产 · CSV） 资产 · CSV（资产 · CSV） 资产 · CSV（资产 · CSV） 资产 · CSV（资产 · CSV） 数据集 · 验收：C5订单质量-1795646186111（数据集 · 修订 2） 正文入库并切片 子串检索语义检索组合检索 已入库文档 5 上一页第 1 / 1 页下一页 r4c-验收知识-17959837829052 个切片 · 资产 · 2026/11/30 04:22:45CSV · 来源摘要 2905a9ba3042… D3 资产来源验收1 个切片 · 资产 · 2026/",
+        "loading": false,
+        "mainVisible": true,
+        "mainValue": "AI",
+        "mainTextLen": 1630,
+        "mainTextSample": "AI 中心 配置数字员工，连接协作能力，管理任务与测评。 数字员工 知识库 A2A / MCP 连接 任务与测评 知识库 知识接入必须引用数据中心资产或数据集；入库时记录来源与来源摘要。文档按空行分段、每段最多 800 字切片，同一内容不会重复写入。当前是子串检索，向量检索待嵌入模型选定。 标题 数据中心来源 请选择数据中心资产或数据集 资产 · 演示设备台账（资产 · 演示设备台账） 资产 · BOM（资产 · BOM） 资产 · MPS主体（资产 · MPS主体） 资产 · MPS计划明细行（资产 · MPS计划明细行） 资产 · MRP运行结果（资产 · MRP运行结果） 资产 · POC范围说明（资产 · POC范围说明） 资产 · 产成品（资产 · 产成品） 资产 · 仓库（资产 · 仓库） 资产 · 供应商（资产 · 供应商） 资产 · 入库单主体（资产 · 入库单主体） 资产 · 入库单明细（资产 · 入库单明细） 资产 · 到货单主体（资产 · 到货单主体） 资产 · 到货单明细（资产 · 到货单明细） 资产 · 发运详情（资产 · 发运详情） 资产 · 工艺路线主体（资产 · 工艺路线主体） 资产 · 工艺路线明细（资产 · 工艺路线明细） 资产 · 库存情况（资产 · 库存情况） 资产 · 物料（资产 · 物料） 资产 · 生产任务单（资产 · 生产任务单） 资产 · 生产任务明细（资产 · 生产任务明细） 资产 · 生产工单（资产 · 生产工单） 资产 · 计划变更单（资产 · 计划变更单） 资产 · 设备信息（资产 · 设备信息） 资产 · 货位（资产 · 货位） 资产 · 采购订单主体（资产 · 采购订单主体） 资产 · 采购订单明细（资产 · 采购订单明细） 资产 · CSV（资产 · CSV） 资产 · CSV（资产 · CSV） 资产 · C",
+        "homePresent": false,
+        "homeVisible": false,
+        "ontoPresent": false,
+        "ontoVisible": false,
+        "areaSelected": {
+          "id": "knowledge",
+          "text": "知识库"
+        },
+        "activeNav": [
+          "AI 中心",
+          "知识库"
+        ],
+        "pressed": [],
+        "h1": [
+          "AI 中心"
+        ],
+        "h2": [
+          "HuntianOS",
+          "数字员工",
+          "数字员工",
+          "知识库"
+        ],
+        "alerts": [],
+        "navButtons": [
+          {
+            "text": "数字员工",
+            "current": null,
+            "pressed": null,
+            "area": "employees"
+          },
+          {
+            "text": "知识库",
+            "current": "page",
+            "pressed": null,
+            "area": "knowledge"
+          },
+          {
+            "text": "A2A / MCP 连接",
+            "current": null,
+            "pressed": null,
+            "area": "connections"
+          },
+          {
+            "text": "任务与测评",
+            "current": null,
+            "pressed": null,
+            "area": "tasks"
+          }
+        ],
+        "chatShell": false,
+        "hasSelectWorkspace": false,
+        "hasEmptyChatComposer": false,
+        "errorText": null,
+        "tableRows": 0,
+        "objectCounts": [],
+        "bodyTailSample": "/27 08:42:12演示设备台账 · 来源摘要 0706b64703d3… 设备维护说明4 个切片 · 历史手工入库 · 2026/11/26 01:45:15设备维护说明 · 历史入库（无来源摘要） 供应标准与采购合规管理办法3 个切片 · 历史手工入库 · 2026/11/26 01:45:15供应标准与采购合规管理办法 · 历史入库（无来源摘要） 采购管理制度4 个切片 · 历史手工入库 · 2026/11/26 01:45:15采购管理制度 · 历史入库（无来源摘要） 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High"
+      },
+      "timing": {
+        "elapsedMs": 4343,
+        "timedOut": false
+      },
+      "errors": {
+        "consoleErrors": [],
+        "exceptions": [],
+        "logErrors": [
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997452631
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-AI&area=knowledge",
+            "at": 1795997452631
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997453113
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997453115
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench",
+            "at": 1795997453115
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997454254
+          }
+        ],
+        "httpErrors": [
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997452631
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997453113
+          },
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997453114
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997454254
+          }
+        ],
+        "failures": []
+      },
+      "documents": [
+        {
+          "status": 200,
+          "url": "http://127.0.0.1:3103/workbench",
+          "at": 1795997430732
+        },
+        {
+          "status": 200,
+          "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-ONTO",
+          "at": 1795997441264
+        },
+        {
+          "status": 200,
+          "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-DATA",
+          "at": 1795997447024
+        },
+        {
+          "status": 200,
+          "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-AI&area=knowledge",
+          "at": 1795997452417
+        }
+      ],
+      "screenshot": "screens-ui7/R7-05-ai-knowledge.png"
+    },
+    {
+      "id": "app",
+      "label": "应用中心",
+      "route": "/workbench/application",
+      "requestedUrl": "http://127.0.0.1:3103/workbench/application",
+      "clickHome": null,
+      "navigateTimedOut": false,
+      "finalUrl": "http://127.0.0.1:3103/workbench",
+      "finalPathname": "/workbench",
+      "finalSearch": "",
+      "state": {
+        "href": "http://127.0.0.1:3103/workbench",
+        "pathname": "/workbench",
+        "search": "",
+        "hash": "",
+        "title": "HuntianOS",
+        "ready": "complete",
+        "bodyLen": 1055,
+        "bodySample": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 发布态设备清单及来源说明 2天 查询平台设备台账清单 3天 入库单明细查询与物料编码相关对象排查 28天 本体实体数据统计与柱状图 28天 采购订单明细与供应商分析 1个月 展开其余 6 个会话 工作台操作员 官方网站 退出登录 设置 应用中心 · 正式业务操作 提案、人工确认与执行 从完整查询定位目标，核对差异后明确确认，再执行并读取实际回执。 业务提案应用编排 正式动作与查询 正式对象版本 / 动作 / 流程 选择正式动作… 业务伙伴 v1.0 · 维护业务伙伴基本信息 · 业务伙伴信息核对流程 业务伙伴 v1.1 · 维护业务伙伴基本信息 · 业务伙伴信息核对流程 持久化提案 刷新提案列表 执行成功（持久化回执） partner v1.1 3 条 · 0 091bc4da-200a-461b-b9ac-6728d8dcd2f1 已补偿（已回退业务值，持久化回执） partner v1.1 3 条 · 0 0b7b1b4b-553f-4b2c-9931-ab64a34bd134 已确认，待显式执行 partner v1.1 3 条 · 0 561bec25-30ba-41be-a36c-9a151f627174 执行成功（持久化回执） partner v1.1 3 条 · 0 5dc89823-dbfa-4883-bea4-aadf7bb1bcf0 待人工确认 partner v1.1 3 条 · 0 6a832b99-b624-477d-8f22-f395377fa2b8 已确认，待显式执行 partner v1.1 3 条 · 0 a446551f-3225-48c1-877c-2f786e1c29c3 已确认，待显式执行 partner v1.1 3 条 · 0 b2e1819e-1d14-4252-a565-28c943bf5732 已补偿（已回退业务值，持久化回执） partner v1.1 3 条 · 0 ebf29028-f740-481d-b272-181539224f99 提案与执行证据 重新读取提案与回执 请选择提案。新提案或切换账号后须重新读取。 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High",
+        "loading": false,
+        "mainVisible": true,
+        "mainValue": "APP",
+        "mainTextLen": 783,
+        "mainTextSample": "应用中心 · 正式业务操作 提案、人工确认与执行 从完整查询定位目标，核对差异后明确确认，再执行并读取实际回执。 业务提案应用编排 正式动作与查询 正式对象版本 / 动作 / 流程 选择正式动作… 业务伙伴 v1.0 · 维护业务伙伴基本信息 · 业务伙伴信息核对流程 业务伙伴 v1.1 · 维护业务伙伴基本信息 · 业务伙伴信息核对流程 持久化提案 刷新提案列表 执行成功（持久化回执） partner v1.1 3 条 · 0 091bc4da-200a-461b-b9ac-6728d8dcd2f1 已补偿（已回退业务值，持久化回执） partner v1.1 3 条 · 0 0b7b1b4b-553f-4b2c-9931-ab64a34bd134 已确认，待显式执行 partner v1.1 3 条 · 0 561bec25-30ba-41be-a36c-9a151f627174 执行成功（持久化回执） partner v1.1 3 条 · 0 5dc89823-dbfa-4883-bea4-aadf7bb1bcf0 待人工确认 partner v1.1 3 条 · 0 6a832b99-b624-477d-8f22-f395377fa2b8 已确认，待显式执行 partner v1.1 3 条 · 0 a446551f-3225-48c1-877c-2f786e1c29c3 已确认，待显式执行 partner v1.1 3 条 · 0 b2e1819e-1d14-4252-a565-28c943bf5732 已补偿（已回退业务值，持久化回执） partner v1.1 3 条 · 0 ebf29028-f740-481d-b272-181539224f99 提案与执行证据 重新读取提案与回执 请选择提案。新提案或切换账号后须重新读取。",
+        "homePresent": false,
+        "homeVisible": false,
+        "ontoPresent": false,
+        "ontoVisible": false,
+        "areaSelected": null,
+        "activeNav": [
+          "应用中心"
+        ],
+        "pressed": [
+          "业务提案"
+        ],
+        "h1": [
+          "提案、人工确认与执行"
+        ],
+        "h2": [
+          "正式动作与查询",
+          "持久化提案",
+          "提案与执行证据"
+        ],
+        "alerts": [],
+        "navButtons": [
+          {
+            "text": "业务提案",
+            "current": null,
+            "pressed": "true",
+            "area": null
+          },
+          {
+            "text": "应用编排",
+            "current": null,
+            "pressed": "false",
+            "area": null
+          }
+        ],
+        "chatShell": false,
+        "hasSelectWorkspace": false,
+        "hasEmptyChatComposer": false,
+        "errorText": null,
+        "tableRows": 0,
+        "objectCounts": [],
+        "bodyTailSample": " partner v1.1 3 条 · 0 a446551f-3225-48c1-877c-2f786e1c29c3 已确认，待显式执行 partner v1.1 3 条 · 0 b2e1819e-1d14-4252-a565-28c943bf5732 已补偿（已回退业务值，持久化回执） partner v1.1 3 条 · 0 ebf29028-f740-481d-b272-181539224f99 提案与执行证据 重新读取提案与回执 请选择提案。新提案或切换账号后须重新读取。 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High"
+      },
+      "timing": {
+        "elapsedMs": 4648,
+        "timedOut": false
+      },
+      "errors": {
+        "consoleErrors": [],
+        "exceptions": [],
+        "logErrors": [
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997458643
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-APP",
+            "at": 1795997458644
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997459919
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997459920
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench",
+            "at": 1795997459920
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997461436
+          }
+        ],
+        "httpErrors": [
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997458643
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997459919
+          },
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997459920
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997461436
+          }
+        ],
+        "failures": []
+      },
+      "documents": [
+        {
+          "status": 200,
+          "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-ONTO",
+          "at": 1795997441264
+        },
+        {
+          "status": 200,
+          "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-DATA",
+          "at": 1795997447024
+        },
+        {
+          "status": 200,
+          "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-AI&area=knowledge",
+          "at": 1795997452417
+        },
+        {
+          "status": 200,
+          "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-APP",
+          "at": 1795997458551
+        }
+      ],
+      "screenshot": "screens-ui7/R7-06-app-proposals.png"
+    },
+    {
+      "id": "shared",
+      "label": "共享配置",
+      "route": "/workbench/shared",
+      "requestedUrl": "http://127.0.0.1:3103/workbench/shared",
+      "clickHome": null,
+      "navigateTimedOut": false,
+      "finalUrl": "http://127.0.0.1:3103/workbench",
+      "finalPathname": "/workbench",
+      "finalSearch": "",
+      "state": {
+        "href": "http://127.0.0.1:3103/workbench",
+        "pathname": "/workbench",
+        "search": "",
+        "hash": "",
+        "title": "HuntianOS",
+        "ready": "complete",
+        "bodyLen": 3371,
+        "bodySample": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 发布态设备清单及来源说明 2天 查询平台设备台账清单 3天 入库单明细查询与物料编码相关对象排查 28天 本体实体数据统计与柱状图 28天 采购订单明细与供应商分析 1个月 展开其余 6 个会话 工作台操作员 官方网站 退出登录 设置 共享配置 平台基础与控制 成员与身份 角色与授权 执行策略 凭据引用 公共参数 品牌与外观 dsh 功能开关 变更记录 当前具有管理权限 共享配置 / 成员与身份 成员与身份 维护人员、用户组与服务身份，核对角色和委托关系。 刷新配置 人员与执行身份 新建身份 名称 / 联系方式 类型 角色 / 委托 状态 操作 工作台操作员 local-operator 人员 平台管理员 有效 编辑停用移除 C8 验收成员 wvg0vo c8-wvg0vo@example.test 人员 C8 字段掩码验收角色 wvg0vo 已停用 编辑启用移除 C8 验收成员 wvl4j1 c8-wvl4j1@example.test 人员 C8 字段掩码验收角色 wvl4j1 已停用 编辑启用移除 C8 验收成员 wvp0m5 c8-wvp0m5@example.test 人员 C8 字段掩码验收角色 wvp0m5 已停用 编辑启用移除 C8 验收成员 wvrgtj c8-wvrgtj@example.test 人员 C8 字段掩码验收角色 wvrgtj 已停用 编辑启用移除 C8 验收成员 wvsuu0 c8-wvsuu0@example.test 人员 C8 字段掩码验收角色 wvsuu0 已停用 编辑启用移除 C8 对象拒绝成员 wvz5po c8-deny-wvz5po@example.test 人员 C8 对象拒绝验收角色 wvz5po 已停用 编辑启用移除 C8 对象拒绝成员 ww0fwg c8-deny-ww0fwg@example.test 人员 C8 对象拒绝验收角色 ww0fwg 已停用 编辑启用移除 C8 对象拒绝成员 ww1mju c8-deny-ww1mju@example.test 人员 C8 对象拒绝验收角色 ww1mju 已停用 编辑启用移除 C8 对象拒绝成员 ww3p4v c8-deny-ww3p4v@example.test 人员 C8 对象拒绝验收角色 ww3p4v 已停用 编辑启用移除 C8 对象拒绝成员 ww535n c8-deny-ww535n@example.test 人员 C8 对象拒绝验收角色 ww535n 已停用 编辑启用移除 C8 验收成员 wwhv6i c8-wwhv6i@example.test 人员 C8 字段掩码验收角色 wwhv6i 已停用 编辑启用移除 C8 验收成员 wwjbkj c8-wwjbkj@example.test 人员 C8 字段掩码验收角色 wwjbkj 已停用 编辑启用移除 C8 验收成员 wwl0z8 c8-wwl0z8@example.test 人员 C8 字段掩码验收角色 wwl0z8 已停用 编辑启用移除 C8 对象授权验收成员 x0sc5t c8-obj-x0sc5t@example.test 人员 C8 对象授权验收角色 x0sc5t 已停用 编辑启用移除 C8 对象授权验收成员 x0ytv7 c8-obj-x0ytv7@example.test 人员 C8 对象授权验收角色 x0ytv7 已停用 编辑启用移除 C8 对象授权验收成员 x118c0 c8-obj-x118c0@example.test 人员 C8 对象授权验收角色 x118c0 已停用",
+        "loading": false,
+        "mainVisible": true,
+        "mainValue": "SHARED",
+        "mainTextLen": 3099,
+        "mainTextSample": "共享配置 平台基础与控制 成员与身份 角色与授权 执行策略 凭据引用 公共参数 品牌与外观 dsh 功能开关 变更记录 当前具有管理权限 共享配置 / 成员与身份 成员与身份 维护人员、用户组与服务身份，核对角色和委托关系。 刷新配置 人员与执行身份 新建身份 名称 / 联系方式 类型 角色 / 委托 状态 操作 工作台操作员 local-operator 人员 平台管理员 有效 编辑停用移除 C8 验收成员 wvg0vo c8-wvg0vo@example.test 人员 C8 字段掩码验收角色 wvg0vo 已停用 编辑启用移除 C8 验收成员 wvl4j1 c8-wvl4j1@example.test 人员 C8 字段掩码验收角色 wvl4j1 已停用 编辑启用移除 C8 验收成员 wvp0m5 c8-wvp0m5@example.test 人员 C8 字段掩码验收角色 wvp0m5 已停用 编辑启用移除 C8 验收成员 wvrgtj c8-wvrgtj@example.test 人员 C8 字段掩码验收角色 wvrgtj 已停用 编辑启用移除 C8 验收成员 wvsuu0 c8-wvsuu0@example.test 人员 C8 字段掩码验收角色 wvsuu0 已停用 编辑启用移除 C8 对象拒绝成员 wvz5po c8-deny-wvz5po@example.test 人员 C8 对象拒绝验收角色 wvz5po 已停用 编辑启用移除 C8 对象拒绝成员 ww0fwg c8-deny-ww0fwg@example.test 人员 C8 对象拒绝验收角色 ww0fwg 已停用 编辑启用移除 C8 对象拒绝成员 ww1mju c8-deny-ww1mju@example.test 人员 C8 对象拒绝验收角色 ww1mju 已停用 编辑启用移除 C8 对象拒绝成员 ww",
+        "homePresent": false,
+        "homeVisible": false,
+        "ontoPresent": false,
+        "ontoVisible": false,
+        "areaSelected": null,
+        "activeNav": [
+          "共享配置",
+          "成员与身份"
+        ],
+        "pressed": [],
+        "h1": [
+          "成员与身份"
+        ],
+        "h2": [
+          "人员与执行身份",
+          "用户组",
+          "登录账号",
+          "身份接入与会话策略"
+        ],
+        "alerts": [],
+        "navButtons": [
+          {
+            "text": "成员与身份",
+            "current": "page",
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "角色与授权",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "执行策略",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "凭据引用",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "公共参数",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "品牌与外观",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "dsh 功能开关",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "变更记录",
+            "current": null,
+            "pressed": null,
+            "area": null
+          }
+        ],
+        "chatShell": false,
+        "hasSelectWorkspace": false,
+        "hasEmptyChatComposer": false,
+        "errorText": null,
+        "tableRows": 36,
+        "objectCounts": [],
+        "bodyTailSample": "57-4b6e-ae1a-ad77a12aec4e 为已登记的有效人员开通平台登录账号。当前原生工作台仅共享配置管理员可进入。 绑定人员 选择已登记人员 登录邮箱 初始密码 12 至 128 位，包含大小写字母、数字和符号。 创建登录账号 身份接入与会话策略 编辑会话策略 当前身份来源：人员绑定的工作账号。企业 SSO 尚未接入。 已发布会话策略：1440分钟 · v2；草稿：1440分钟。 已发布策略用于当前平台会话；缩短有效期后，服务端在下一次请求立即重新核验。 发布会话策略 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High"
+      },
+      "timing": {
+        "elapsedMs": 3664,
+        "timedOut": false
+      },
+      "errors": {
+        "consoleErrors": [],
+        "exceptions": [],
+        "logErrors": [
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997465284
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-SHARED",
+            "at": 1795997465284
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997465808
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997465810
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench",
+            "at": 1795997465810
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997467084
+          }
+        ],
+        "httpErrors": [
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997465284
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997465808
+          },
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997465810
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997467084
+          }
+        ],
+        "failures": []
+      },
+      "documents": [
+        {
+          "status": 200,
+          "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-DATA",
+          "at": 1795997447024
+        },
+        {
+          "status": 200,
+          "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-AI&area=knowledge",
+          "at": 1795997452417
+        },
+        {
+          "status": 200,
+          "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-APP",
+          "at": 1795997458551
+        },
+        {
+          "status": 200,
+          "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-SHARED",
+          "at": 1795997465144
+        }
+      ],
+      "screenshot": "screens-ui7/R7-07-shared-members.png"
+    }
+  ],
+  "tabCases": [
+    {
+      "id": "data-access",
+      "parent": "data",
+      "label": "数据接入",
+      "parentUrl": "/workbench/data/catalog",
+      "parentSettled": true,
+      "click": {
+        "clicked": true,
+        "label": "数据接入"
+      },
+      "finalUrl": "http://127.0.0.1:3103/workbench",
+      "state": {
+        "href": "http://127.0.0.1:3103/workbench",
+        "pathname": "/workbench",
+        "search": "",
+        "hash": "",
+        "title": "HuntianOS",
+        "ready": "complete",
+        "bodyLen": 3745,
+        "bodySample": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 发布态设备清单及来源说明 2天 查询平台设备台账清单 3天 入库单明细查询与物料编码相关对象排查 28天 本体实体数据统计与柱状图 28天 采购订单明细与供应商分析 1个月 展开其余 6 个会话 工作台操作员 官方网站 退出登录 设置 数据目录 数据接入 业务对象 待处理 数据运算 运行记录 数据服务 添加数据 数据中心 / 数据接入 数据接入 登记业务连接与读取范围；获取新版本在对应数据中进行，问题驱动的重新获取在待处理里。 上传文件 添加业务连接 刷新 当前数据网络尚未批准任何 HTTP 目标。连接可以登记，外部检查与读取需先获准。 当前数据网络尚未批准任何数据库目标。连接可以登记，连接检查与读取需先获准。 文件 可使用 文件上传 保存上传的表格与业务资料，导入后可按工作表形成可查看的数据。 可读取范围 上传者可管理的数据 关联数据 在数据目录查看 上传文件 接口 已停用 本地初始化验收（临时来源） 初始化验收已完成，临时来源已停用；保留三份原始快照、治理问题和物化回执供审计查询。 读取范围 http://127.0.0.1:56644 · GET 关联数据 1 份 最近检查 尚未检查 本地初始化验收产品（停用留档） · 同步副本 从此连接添加数据 检查连接 源操作 配置 接口 可使用 验收：C5质量来源-1795646013473 C5 质量规则验证 读取范围 http://127.0.0.1:62538 · GET 关联数据 暂无 最近检查 尚未检查 从此连接添加数据 检查连接 源操作 配置 接口 可使用 验收：C5质量来源-1795646119621 C5 质量规则验证 读取范围 http://127.0.0.1:3137 · GET 关联数据 暂无 最近检查 尚未检查 从此连接添加数据 检查连接 源操作 配置 接口 可使用 验收：C5质量来源-1795646184732 C5 质量规则验证 读取范围 http://127.0.0.1:3137 · GET 关联数据 1 份 最近检查 2026/11/26 06:36:25 验收：C5订单质量-1795646186111 · 同步副本 从此连接添加数据 检查连接 源操作 配置 接口 已停用 round6-http-source-1795650035419 round6 C1 runtime probe (isolated) 读取范围 http://127.0.0.1:3137 · GET 关联数据 暂无 最近检查 尚未检查 从此连接添加数据 检查连接 源操作 配置 接口 已停用 round6-http-source-1795650842858 round6 C1 runtime probe (isolated) 读取范围 http://127.0.0.1:3137 · GET 关联数据 暂无 最近检查 尚未检查 从此连接添加数据 检查连接 源操作 配置 数据库 已停用 round6-pg-source-1795660305223 Round6 acceptance: isolated PostgreSQL source 读取范围 127.0.0.1:56422 · metaontoos_acceptance_c/round6_c 关联数据 在数据目录查看 最近检查 尚未检查 数据库能力 可用 校验配置 spec 可用 连接检查 check 可用 结构发现 discover 可用 读取数据 read 可用 增量同步 incremental 不可用 删除记录 delete 不可用 更新插入 upse",
+        "loading": false,
+        "mainVisible": true,
+        "mainValue": "DATA",
+        "mainTextLen": 3473,
+        "mainTextSample": "数据目录 数据接入 业务对象 待处理 数据运算 运行记录 数据服务 添加数据 数据中心 / 数据接入 数据接入 登记业务连接与读取范围；获取新版本在对应数据中进行，问题驱动的重新获取在待处理里。 上传文件 添加业务连接 刷新 当前数据网络尚未批准任何 HTTP 目标。连接可以登记，外部检查与读取需先获准。 当前数据网络尚未批准任何数据库目标。连接可以登记，连接检查与读取需先获准。 文件 可使用 文件上传 保存上传的表格与业务资料，导入后可按工作表形成可查看的数据。 可读取范围 上传者可管理的数据 关联数据 在数据目录查看 上传文件 接口 已停用 本地初始化验收（临时来源） 初始化验收已完成，临时来源已停用；保留三份原始快照、治理问题和物化回执供审计查询。 读取范围 http://127.0.0.1:56644 · GET 关联数据 1 份 最近检查 尚未检查 本地初始化验收产品（停用留档） · 同步副本 从此连接添加数据 检查连接 源操作 配置 接口 可使用 验收：C5质量来源-1795646013473 C5 质量规则验证 读取范围 http://127.0.0.1:62538 · GET 关联数据 暂无 最近检查 尚未检查 从此连接添加数据 检查连接 源操作 配置 接口 可使用 验收：C5质量来源-1795646119621 C5 质量规则验证 读取范围 http://127.0.0.1:3137 · GET 关联数据 暂无 最近检查 尚未检查 从此连接添加数据 检查连接 源操作 配置 接口 可使用 验收：C5质量来源-1795646184732 C5 质量规则验证 读取范围 http://127.0.0.1:3137 · GET 关联数据 1 份 最近检查 2026/11/26 06:36:25 验收：C5订单质量-1795646186111 · 同步副本 从此连接添",
+        "homePresent": false,
+        "homeVisible": false,
+        "ontoPresent": false,
+        "ontoVisible": false,
+        "areaSelected": null,
+        "activeNav": [
+          "数据中心",
+          "数据接入"
+        ],
+        "pressed": [],
+        "h1": [
+          "数据接入"
+        ],
+        "h2": [
+          "文件上传",
+          "本地初始化验收（临时来源）",
+          "验收：C5质量来源-1795646013473",
+          "验收：C5质量来源-1795646119621",
+          "验收：C5质量来源-1795646184732",
+          "round6-http-source-1795650035419",
+          "round6-http-source-1795650842858",
+          "round6-pg-source-1795660305223",
+          "round6-pg-source-1795660342036",
+          "round6-b-source-1795660788012"
+        ],
+        "alerts": [],
+        "navButtons": [
+          {
+            "text": "数据目录",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "数据接入",
+            "current": "page",
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "业务对象",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "待处理",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "数据运算",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "运行记录",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "数据服务",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "添加数据",
+            "current": null,
+            "pressed": null,
+            "area": null
+          }
+        ],
+        "chatShell": false,
+        "hasSelectWorkspace": false,
+        "hasEmptyChatComposer": false,
+        "errorText": null,
+        "tableRows": 0,
+        "objectCounts": [],
+        "bodyTailSample": "近检查 尚未检查 数据库能力 可用 校验配置 spec 可用 连接检查 check 可用 结构发现 discover 可用 读取数据 read 可用 增量同步 incremental 不可用 删除记录 delete 不可用 更新插入 upsert 不可用 写入数据 write 分页：主键游标分页 · 每次运行页数 20 · 每次运行行数 2000 · 单页行数 500 · 主键列数 8 未声明的写入、增量、删除或更新能力不会出现在操作入口中。 创建数据集 检查连接 发现结构 配置 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High"
+      },
+      "timing": {
+        "elapsedMs": 2799,
+        "timedOut": false
+      },
+      "errors": {
+        "consoleErrors": [],
+        "exceptions": [],
+        "logErrors": [
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997470467
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-DATA",
+            "at": 1795997470468
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997470982
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997470983
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench",
+            "at": 1795997470983
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997472157
+          }
+        ],
+        "httpErrors": [
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997470467
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997470982
+          },
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997470983
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997472157
+          }
+        ],
+        "failures": []
+      },
+      "screenshot": "screens-ui7/R7-08-data-access.png"
+    },
+    {
+      "id": "data-objects",
+      "parent": "data",
+      "label": "业务对象",
+      "parentUrl": "/workbench/data/catalog",
+      "parentSettled": true,
+      "click": {
+        "clicked": true,
+        "label": "业务对象"
+      },
+      "finalUrl": "http://127.0.0.1:3103/workbench",
+      "state": {
+        "href": "http://127.0.0.1:3103/workbench",
+        "pathname": "/workbench",
+        "search": "",
+        "hash": "",
+        "title": "HuntianOS",
+        "ready": "complete",
+        "bodyLen": 7124,
+        "bodySample": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 发布态设备清单及来源说明 2天 查询平台设备台账清单 3天 入库单明细查询与物料编码相关对象排查 28天 本体实体数据统计与柱状图 28天 采购订单明细与供应商分析 1个月 展开其余 6 个会话 工作台操作员 官方网站 退出登录 设置 数据目录 数据接入 业务对象 待处理 数据运算 运行记录 数据服务 添加数据 数据中心 / 业务对象 业务对象 按已发布本体版本查看业务对象与关系，追溯每项记录来自哪份数据；字段与历史数据均遵守当前权限。 重新读取 本体权威存储 · 已就绪 已发布本体版本 acceptance-r6-f1-20261126000349 · 1 local-ontology · 22 local-ontology · 23.1 local-ontology · snapshot-4 local-ontology · snapshot-5 · 当前生效 local-ontology · snapshot-6 local-ontology · snapshot-7 本地初始化验收_20261026 · 1 对象关系 每页 10 20 50 全部类型 partner work-item resource object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0 object-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88 object-excel-demo-device-1015 object-excel-demo-workshop-1015 object-poc-material object-poc-finished-product object-poc-bom object-poc-equipment object-poc-warehouse object-poc-storage-bin object-poc-routing object-poc-routing-step object-poc-supplier object-poc-mps-header object-poc-mps-plan-line object-poc-plan-change object-poc-production-order object-poc-production-task object-poc-task-detail object-poc-purchase-order object-poc-purchase-order-line object-poc-arrival-order object-poc-arrival-order-line object-poc-inbound-order object-poc-inbound-order-line object-poc-inventory object-poc-shipment-detail object-poc-mrp-run-result object-2e18def6-79d7-4457-891b-c91e379fd1f8 搜索全部已发布记录 搜索 数据修订 69 · 授权修订 366 对象 property-excel-demo-device-1015-code property-excel-demo-device-1",
+        "loading": false,
+        "mainVisible": true,
+        "mainValue": "DATA",
+        "mainTextLen": 6852,
+        "mainTextSample": "数据目录 数据接入 业务对象 待处理 数据运算 运行记录 数据服务 添加数据 数据中心 / 业务对象 业务对象 按已发布本体版本查看业务对象与关系，追溯每项记录来自哪份数据；字段与历史数据均遵守当前权限。 重新读取 本体权威存储 · 已就绪 已发布本体版本 acceptance-r6-f1-20261126000349 · 1 local-ontology · 22 local-ontology · 23.1 local-ontology · snapshot-4 local-ontology · snapshot-5 · 当前生效 local-ontology · snapshot-6 local-ontology · snapshot-7 本地初始化验收_20261026 · 1 对象关系 每页 10 20 50 全部类型 partner work-item resource object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0 object-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88 object-excel-demo-device-1015 object-excel-demo-workshop-1015 object-poc-material object-poc-finished-product object-poc-bom object-poc-equipment object-poc-warehouse object-poc-storage-bin object-poc",
+        "homePresent": false,
+        "homeVisible": false,
+        "ontoPresent": false,
+        "ontoVisible": false,
+        "areaSelected": null,
+        "activeNav": [
+          "数据中心",
+          "业务对象"
+        ],
+        "pressed": [
+          "对象",
+          "全部类型"
+        ],
+        "h1": [
+          "业务对象"
+        ],
+        "h2": [
+          "平台记录"
+        ],
+        "alerts": [],
+        "navButtons": [
+          {
+            "text": "数据目录",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "数据接入",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "业务对象",
+            "current": "page",
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "待处理",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "数据运算",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "运行记录",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "数据服务",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "添加数据",
+            "current": null,
+            "pressed": null,
+            "area": null
+          }
+        ],
+        "chatShell": false,
+        "hasSelectWorkspace": false,
+        "hasEmptyChatComposer": false,
+        "errorText": null,
+        "tableRows": 20,
+        "objectCounts": [],
+        "bodyTailSample": "：未填写的非必填字段将从新修订中移除。 名称 · partner-name · string · 必填 业务状态 · partner-status · enum · 必填 业务数量 · partner-quantity · number 创建记录 提交后在这里显示内核回执、读回值与重放状态。 历史修订 读取历史后在这里按修订查看字段值。 删除 内核暂不支持删除平台记录：语义内核命令集尚无删除语义。删除入口保留用于明确说明该边界，不会伪造删除或直接修改存储。 尝试删除（将明确拒绝） 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High"
+      },
+      "timing": {
+        "elapsedMs": 2798,
+        "timedOut": false
+      },
+      "errors": {
+        "consoleErrors": [],
+        "exceptions": [],
+        "logErrors": [
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997478358
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-DATA",
+            "at": 1795997478359
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997479004
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997479006
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench",
+            "at": 1795997479006
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997480137
+          }
+        ],
+        "httpErrors": [
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997478358
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997479004
+          },
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997479006
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997480137
+          }
+        ],
+        "failures": []
+      },
+      "screenshot": "screens-ui7/R7-09-data-objects.png"
+    },
+    {
+      "id": "data-issues",
+      "parent": "data",
+      "label": "待处理",
+      "parentUrl": "/workbench/data/catalog",
+      "parentSettled": true,
+      "click": {
+        "clicked": true,
+        "label": "待处理"
+      },
+      "finalUrl": "http://127.0.0.1:3103/workbench",
+      "state": {
+        "href": "http://127.0.0.1:3103/workbench",
+        "pathname": "/workbench",
+        "search": "",
+        "hash": "",
+        "title": "HuntianOS",
+        "ready": "complete",
+        "bodyLen": 1998,
+        "bodySample": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 发布态设备清单及来源说明 2天 查询平台设备台账清单 3天 入库单明细查询与物料编码相关对象排查 28天 本体实体数据统计与柱状图 28天 采购订单明细与供应商分析 1个月 展开其余 6 个会话 工作台操作员 官方网站 退出登录 设置 数据目录 数据接入 业务对象 待处理 数据运算 运行记录 数据服务 添加数据 数据中心 / 待处理 待处理 先看清问题影响，再沿着当前数据完成处理与核对。 刷新列表 数据范围 全部数据 本地初始化验收产品（停用留档） 验收：C5订单质量-1795646186111 需要处理 2 已解决 14 数据更新未完成 9 次来源更新失败，上一成功版本仍可查看。 round6-b-dataset-1795661213750 同步副本 · b2b8a4e4-217b-4146-bf8c-a10465f4a9f6 更新未完成 数据契约检测到破坏性结构变更：删除列 id；删除列 code；删除列 name；删除列 amount；删除列 updated_at；主键从 [id] 变更为 []。本次运行未读取数据；请重新保存数据集并显式批准后再同步。 2026/11/26 10:46:54 round6-b-dataset-1795660965431 同步副本 · 14932daa-d538-4544-86f3-e99ebb734e9d 更新未完成 数据契约检测到破坏性结构变更：删除列 id；删除列 code；删除列 name；删除列 amount；删除列 updated_at；主键从 [id] 变更为 []。本次运行未读取数据；请重新保存数据集并显式批准后再同步。 2026/11/26 10:42:46 round6-b-dataset-1795660876722 同步副本 · 77e105a0-7774-40e7-b00e-0c312ca2e188 更新未完成 数据库对象被锁定，读取未能取得锁。 2026/11/26 10:41:48 round6-b-dataset-1795660876722 同步副本 · 0cb68f1b-3ca3-40f3-b10c-947526826c1e 更新未完成 数据库对象被锁定，读取未能取得锁。 2026/11/26 10:41:44 round6-b-dataset-1795660876722 同步副本 · 03b521eb-0d38-4aa7-a262-4487f11dcae8 更新未完成 数据库对象被锁定，读取未能取得锁。 2026/11/26 10:41:40 round6-b-dataset-1795660876722 同步副本 · d8f210c3-23db-4ff4-b304-344ed88f6fc9 更新未完成 数据契约检测到破坏性结构变更：删除列 id；删除列 code；删除列 name；删除列 amount；删除列 updated_at；主键从 [id] 变更为 []。本次运行未读取数据；请重新保存数据集并显式批准后再同步。 2026/11/26 10:41:35 验收：C5订单质量-1795646186111 同步副本 · b70d5622-f28a-4b50-8c19-261666401f6e 更新未完成 数据源尚未由运行环境管理员批准。 2026/11/26 07:41:37 验收：C5订单质量-1795646186111 同步副本 · 9bdc225c-c8af-47d9-9bff-bcd71b70dff2 更新未完成 数据源尚未由运行环境管理员批准。 2026/11/26 07:",
+        "loading": false,
+        "mainVisible": true,
+        "mainValue": "DATA",
+        "mainTextLen": 1726,
+        "mainTextSample": "数据目录 数据接入 业务对象 待处理 数据运算 运行记录 数据服务 添加数据 数据中心 / 待处理 待处理 先看清问题影响，再沿着当前数据完成处理与核对。 刷新列表 数据范围 全部数据 本地初始化验收产品（停用留档） 验收：C5订单质量-1795646186111 需要处理 2 已解决 14 数据更新未完成 9 次来源更新失败，上一成功版本仍可查看。 round6-b-dataset-1795661213750 同步副本 · b2b8a4e4-217b-4146-bf8c-a10465f4a9f6 更新未完成 数据契约检测到破坏性结构变更：删除列 id；删除列 code；删除列 name；删除列 amount；删除列 updated_at；主键从 [id] 变更为 []。本次运行未读取数据；请重新保存数据集并显式批准后再同步。 2026/11/26 10:46:54 round6-b-dataset-1795660965431 同步副本 · 14932daa-d538-4544-86f3-e99ebb734e9d 更新未完成 数据契约检测到破坏性结构变更：删除列 id；删除列 code；删除列 name；删除列 amount；删除列 updated_at；主键从 [id] 变更为 []。本次运行未读取数据；请重新保存数据集并显式批准后再同步。 2026/11/26 10:42:46 round6-b-dataset-1795660876722 同步副本 · 77e105a0-7774-40e7-b00e-0c312ca2e188 更新未完成 数据库对象被锁定，读取未能取得锁。 2026/11/26 10:41:48 round6-b-dataset-1795660876722 同步副本 · 0cb68f1b-3ca3-40f3-b10c-947526826c1e 更新未完成",
+        "homePresent": false,
+        "homeVisible": false,
+        "ontoPresent": false,
+        "ontoVisible": false,
+        "areaSelected": null,
+        "activeNav": [
+          "数据中心",
+          "待处理"
+        ],
+        "pressed": [
+          "需要处理 2"
+        ],
+        "h1": [
+          "待处理"
+        ],
+        "h2": [
+          "数据更新未完成"
+        ],
+        "alerts": [],
+        "navButtons": [
+          {
+            "text": "数据目录",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "数据接入",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "业务对象",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "待处理",
+            "current": "page",
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "数据运算",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "运行记录",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "数据服务",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "添加数据",
+            "current": null,
+            "pressed": null,
+            "area": null
+          }
+        ],
+        "chatShell": false,
+        "hasSelectWorkspace": false,
+        "hasEmptyChatComposer": false,
+        "errorText": null,
+        "tableRows": 0,
+        "objectCounts": [],
+        "bodyTailSample": "026/11/26 07:41:34 预检 · object-excel-demo-workshop-1015 f8849f99-eca7-4f63-961c-ff1e0b36d0f2 预检阻断 问题 2 · 记录 3 2026/11/27 07:45:43 预检 · product fbd13eb5-a370-4960-a6e1-8d0f19d9cf23 预检阻断 问题 1 · 记录 2 2026/10/26 11:27:39 上一页 第 1 / 1 页 · 共 2 项 下一页 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High"
+      },
+      "timing": {
+        "elapsedMs": 2795,
+        "timedOut": false
+      },
+      "errors": {
+        "consoleErrors": [],
+        "exceptions": [],
+        "logErrors": [
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997486303
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-DATA",
+            "at": 1795997486303
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997486802
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997486803
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench",
+            "at": 1795997486803
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997487885
+          }
+        ],
+        "httpErrors": [
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997486303
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997486802
+          },
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997486803
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997487885
+          }
+        ],
+        "failures": []
+      },
+      "screenshot": "screens-ui7/R7-10-data-issues.png"
+    },
+    {
+      "id": "data-runs",
+      "parent": "data",
+      "label": "运行记录",
+      "parentUrl": "/workbench/data/catalog",
+      "parentSettled": true,
+      "click": {
+        "clicked": true,
+        "label": "运行记录"
+      },
+      "finalUrl": "http://127.0.0.1:3103/workbench",
+      "state": {
+        "href": "http://127.0.0.1:3103/workbench",
+        "pathname": "/workbench",
+        "search": "",
+        "hash": "",
+        "title": "HuntianOS",
+        "ready": "complete",
+        "bodyLen": 12747,
+        "bodySample": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 发布态设备清单及来源说明 2天 查询平台设备台账清单 3天 入库单明细查询与物料编码相关对象排查 28天 本体实体数据统计与柱状图 28天 采购订单明细与供应商分析 1个月 展开其余 6 个会话 工作台操作员 官方网站 退出登录 设置 数据目录 数据接入 业务对象 待处理 数据运算 运行记录 数据服务 添加数据 数据中心 / 运行记录 运行记录 查看导入、检查、更新和业务关联的过程，核对每一次结果。 刷新列表 通知收件箱 运行失败、质量评估未通过与数据过期只写入应用内通知；通知只含标识、计数与错误摘要，不含源数据或凭据。 未读 全部 刷新 全部标记已读 数据过期扫描 worker 未启用（notifications.staleCheck.enabled=false）：不会自动产生“数据过期”通知。 没有未读通知。 运行状态 全部状态 预检阻断 预检就绪 已确认提交 结果未知 执行被拒绝 依据已变化 已核对未提交 数据范围 全部数据 本地初始化验收产品（停用留档） 验收：C5订单质量-1795646186111 业务关联 · object-excel-demo-workshop-1015 34f07849-866f-4b5b-be8a-646d14c6257a 已确认提交 问题 0 · 记录 3 2026/11/30 04:05:02 业务关联 · object-excel-demo-workshop-1015 f8849f99-eca7-4f63-961c-ff1e0b36d0f2 预检阻断 问题 2 · 记录 3 2026/11/27 07:45:43 业务关联 · object-excel-demo-device-1015 76321997-0d27-4007-8248-ced3be510050 已确认提交 问题 0 · 记录 3 2026/11/27 07:34:23 复检 · object-poc-finished-product c3638013-af4c-4166-b588-9dbcaa158a10 已确认提交 已解决 0 · 仍有问题 0 · 未匹配 0 2026/11/26 10:46:50 业务关联 · object-poc-finished-product 232f4c76-8c68-44b3-ad97-8025903f5416 依据已变化 问题 0 · 记录 3 2026/11/26 10:46:47 业务关联 · object-poc-finished-product 066fe606-5259-443c-8ade-ce6ed05dd802 已确认提交 问题 0 · 记录 3 2026/11/26 10:46:47 复检 · object-poc-finished-product 09383e39-d466-4374-b182-40fecf9a1d14 已确认提交 已解决 0 · 仍有问题 0 · 未匹配 0 2026/11/26 10:42:42 业务关联 · object-poc-finished-product b4533f40-725b-4000-9dc6-caacb62f364c 依据已变化 问题 0 · 记录 3 2026/11/26 10:42:40 业务关联 · object-poc-finished-product 06a9bb61-d66c-429d-94ae-101b4b74f81b 已确认提交 问题 0 · 记录 3 2026/11/26 10:42:40 复检 · object-poc-finished-",
+        "loading": false,
+        "mainVisible": true,
+        "mainValue": "DATA",
+        "mainTextLen": 12475,
+        "mainTextSample": "数据目录 数据接入 业务对象 待处理 数据运算 运行记录 数据服务 添加数据 数据中心 / 运行记录 运行记录 查看导入、检查、更新和业务关联的过程，核对每一次结果。 刷新列表 通知收件箱 运行失败、质量评估未通过与数据过期只写入应用内通知；通知只含标识、计数与错误摘要，不含源数据或凭据。 未读 全部 刷新 全部标记已读 数据过期扫描 worker 未启用（notifications.staleCheck.enabled=false）：不会自动产生“数据过期”通知。 没有未读通知。 运行状态 全部状态 预检阻断 预检就绪 已确认提交 结果未知 执行被拒绝 依据已变化 已核对未提交 数据范围 全部数据 本地初始化验收产品（停用留档） 验收：C5订单质量-1795646186111 业务关联 · object-excel-demo-workshop-1015 34f07849-866f-4b5b-be8a-646d14c6257a 已确认提交 问题 0 · 记录 3 2026/11/30 04:05:02 业务关联 · object-excel-demo-workshop-1015 f8849f99-eca7-4f63-961c-ff1e0b36d0f2 预检阻断 问题 2 · 记录 3 2026/11/27 07:45:43 业务关联 · object-excel-demo-device-1015 76321997-0d27-4007-8248-ced3be510050 已确认提交 问题 0 · 记录 3 2026/11/27 07:34:23 复检 · object-poc-finished-product c3638013-af4c-4166-b588-9dbcaa158a10 已确认提交 已解决 0 · 仍有问题 0 · 未匹配 0 2026/11/26 10:46:5",
+        "homePresent": false,
+        "homeVisible": false,
+        "ontoPresent": false,
+        "ontoVisible": false,
+        "areaSelected": null,
+        "activeNav": [
+          "数据中心",
+          "运行记录"
+        ],
+        "pressed": [
+          "未读"
+        ],
+        "h1": [
+          "运行记录"
+        ],
+        "h2": [
+          "通知收件箱",
+          "定时同步计划",
+          "调度执行",
+          "事件出口",
+          "数据获取运行",
+          "回填请求",
+          "统一运行视图",
+          "数据导入记录"
+        ],
+        "alerts": [],
+        "navButtons": [
+          {
+            "text": "数据目录",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "数据接入",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "业务对象",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "待处理",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "数据运算",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "运行记录",
+            "current": "page",
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "数据服务",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "添加数据",
+            "current": null,
+            "pressed": null,
+            "area": null
+          }
+        ],
+        "chatShell": false,
+        "hasSelectWorkspace": false,
+        "hasEmptyChatComposer": false,
+        "errorText": null,
+        "tableRows": 0,
+        "objectCounts": [
+          "0 条记录",
+          "3 条记录",
+          "0 条记录",
+          "3 条记录",
+          "3 条记录",
+          "0 条记录",
+          "3 条记录",
+          "0 条记录",
+          "3 条记录",
+          "3 条记录",
+          "0 条记录",
+          "0 条记录"
+        ],
+        "bodyTailSample": "/30 17:46:35 CSV 已保存文件 · CSV 已保存 2 条记录 2026/10/30 17:46:33 CSV 已保存文件 · CSV 已保存 2 条记录 2026/10/30 17:46:32 CSV 已保存文件 · CSV 已保存 2 条记录 2026/10/30 17:46:30 CSV 已保存文件 · CSV 已保存 2 条记录 2026/10/30 17:46:29 CSV 已保存文件 · CSV 已保存 2 条记录 2026/10/30 17:46:27 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High"
+      },
+      "timing": {
+        "elapsedMs": 2797,
+        "timedOut": false
+      },
+      "errors": {
+        "consoleErrors": [],
+        "exceptions": [],
+        "logErrors": [
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997494091
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-DATA",
+            "at": 1795997494091
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997494658
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997494660
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench",
+            "at": 1795997494660
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997495808
+          }
+        ],
+        "httpErrors": [
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997494091
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997494658
+          },
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997494659
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997495808
+          }
+        ],
+        "failures": []
+      },
+      "screenshot": "screens-ui7/R7-11-data-runs.png"
+    },
+    {
+      "id": "data-service",
+      "parent": "data",
+      "label": "数据服务",
+      "parentUrl": "/workbench/data/catalog",
+      "parentSettled": true,
+      "click": {
+        "clicked": true,
+        "label": "数据服务"
+      },
+      "finalUrl": "http://127.0.0.1:3103/workbench",
+      "state": {
+        "href": "http://127.0.0.1:3103/workbench",
+        "pathname": "/workbench",
+        "search": "",
+        "hash": "",
+        "title": "HuntianOS",
+        "ready": "complete",
+        "bodyLen": 4975,
+        "bodySample": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 发布态设备清单及来源说明 2天 查询平台设备台账清单 3天 入库单明细查询与物料编码相关对象排查 28天 本体实体数据统计与柱状图 28天 采购订单明细与供应商分析 1个月 展开其余 6 个会话 工作台操作员 官方网站 退出登录 设置 数据目录 数据接入 业务对象 待处理 数据运算 运行记录 数据服务 添加数据 数据中心 / 数据服务 数据服务 发布只读数据服务契约、注册与批准消费方、按配额调用并保留调用证据；语义服务状态与对外契约边界仍在此只读展示。 刷新状态 已发布服务与契约 13 刷新 数据服务是只读契约：选择来源、输出列、基础过滤与行数上限；发布后契约版本不可变，修改会生成新的草稿修订。调用方不能提交 SQL 或表达式，返回结果始终经过底层来源授权与字段掩码。 r5c-配额验收服务-mx2cdh5b 已停用 · 修订 1 · 来源 语义对象 · 输出 5 列 · 上限 20 行 摘要 8f27d2961859… · 调用 2 次 · 更新于 2026/11/30 05:18:50 详情与调用 以旧定义重建 r5c-配额验收服务-mx2cct2z 已停用 · 修订 1 · 来源 语义对象 · 输出 5 列 · 上限 20 行 摘要 8f27d2961859… · 调用 0 次 · 更新于 2026/11/30 05:18:17 详情与调用 以旧定义重建 r4c-幂等服务-20261129200805 已停用 · 修订 1 · 来源 语义对象 · 输出 4 列 · 上限 50 行 摘要 31b4335c65e1… · 调用 6 次 · 更新于 2026/11/30 04:07:50 详情与调用 以旧定义重建 r4c-语义映射服务-20261129200729 已停用 · 修订 1 · 来源 语义对象 · 输出 4 列 · 上限 50 行 摘要 7642b90d6fe5… · 调用 1 次 · 更新于 2026/11/30 04:07:14 详情与调用 以旧定义重建 F5 旧语义物料服务 20261126234109 已停用 · 修订 1 · 来源 语义对象 · 输出 8 列 · 上限 20 行 摘要 f6e18359e6a9… · 调用 2 次 · 更新于 2026/11/27 07:40:59 详情与调用 以旧定义重建 F5 旧语义物料服务 20261126233954 已停用 · 修订 1 · 来源 语义对象 · 输出 8 列 · 上限 20 行 摘要 f6e18359e6a9… · 调用 3 次 · 更新于 2026/11/27 07:40:07 详情与调用 以旧定义重建 F5 恢复的语义物料只读服务 已发布 · 修订 1 · 来源 语义对象 · 输出 8 列 · 上限 20 行 摘要 f6e18359e6a9… · 调用 11 次 · 更新于 2026/11/27 07:38:15 详情与调用 编辑 停用 F5 旧语义物料服务 已停用 · 修订 1 · 来源 语义对象 · 输出 8 列 · 上限 20 行 摘要 f6e18359e6a9… · 调用 2 次 · 更新于 2026/11/27 07:38:12 详情与调用 以旧定义重建 F5 语义成品只读服务 已发布 · 修订 1 · 来源 语义对象 · 输出 5 列 · 上限 20 行 摘要 8f27d2961859… · 调用 16 次 · 更新于 2026/11/27 07:38:09 详情与调用 编辑 停用 A10 语义影响验收服务 已发布 · 修订 1 · 来源 语义对象 · 输出 1",
+        "loading": false,
+        "mainVisible": true,
+        "mainValue": "DATA",
+        "mainTextLen": 4703,
+        "mainTextSample": "数据目录 数据接入 业务对象 待处理 数据运算 运行记录 数据服务 添加数据 数据中心 / 数据服务 数据服务 发布只读数据服务契约、注册与批准消费方、按配额调用并保留调用证据；语义服务状态与对外契约边界仍在此只读展示。 刷新状态 已发布服务与契约 13 刷新 数据服务是只读契约：选择来源、输出列、基础过滤与行数上限；发布后契约版本不可变，修改会生成新的草稿修订。调用方不能提交 SQL 或表达式，返回结果始终经过底层来源授权与字段掩码。 r5c-配额验收服务-mx2cdh5b 已停用 · 修订 1 · 来源 语义对象 · 输出 5 列 · 上限 20 行 摘要 8f27d2961859… · 调用 2 次 · 更新于 2026/11/30 05:18:50 详情与调用 以旧定义重建 r5c-配额验收服务-mx2cct2z 已停用 · 修订 1 · 来源 语义对象 · 输出 5 列 · 上限 20 行 摘要 8f27d2961859… · 调用 0 次 · 更新于 2026/11/30 05:18:17 详情与调用 以旧定义重建 r4c-幂等服务-20261129200805 已停用 · 修订 1 · 来源 语义对象 · 输出 4 列 · 上限 50 行 摘要 31b4335c65e1… · 调用 6 次 · 更新于 2026/11/30 04:07:50 详情与调用 以旧定义重建 r4c-语义映射服务-20261129200729 已停用 · 修订 1 · 来源 语义对象 · 输出 4 列 · 上限 50 行 摘要 7642b90d6fe5… · 调用 1 次 · 更新于 2026/11/30 04:07:14 详情与调用 以旧定义重建 F5 旧语义物料服务 20261126234109 已停用 · 修订 1 · 来源 语义对象 · 输出 8 列 · 上限 20 行 摘要 ",
+        "homePresent": false,
+        "homeVisible": false,
+        "ontoPresent": false,
+        "ontoVisible": false,
+        "areaSelected": null,
+        "activeNav": [
+          "数据中心",
+          "数据服务"
+        ],
+        "pressed": [],
+        "h1": [
+          "数据服务"
+        ],
+        "h2": [
+          "已发布服务与契约 13",
+          "新建数据服务草稿",
+          "调用证据 20",
+          "已发布本体版本 8"
+        ],
+        "alerts": [],
+        "navButtons": [
+          {
+            "text": "数据目录",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "数据接入",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "业务对象",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "待处理",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "数据运算",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "运行记录",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "数据服务",
+            "current": "page",
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "添加数据",
+            "current": null,
+            "pressed": null,
+            "area": null
+          }
+        ],
+        "chatShell": false,
+        "hasSelectWorkspace": false,
+        "hasEmptyChatComposer": false,
+        "errorText": null,
+        "tableRows": 8,
+        "objectCounts": [],
+        "bodyTailSample": "pshot-4 c2bf3423932b… 34 39 已发布 local-ontology snapshot-5 111e64f0cd53… 34 39 当前生效 local-ontology snapshot-6 1fda1061807f… 35 39 已发布 local-ontology snapshot-7 4ab82cdb9601… 35 39 已发布 本地初始化验收_20261026 1 94089d0f51fe… 1 1 已发布 数据版本 69 · 授权修订 366 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High"
+      },
+      "timing": {
+        "elapsedMs": 2793,
+        "timedOut": false
+      },
+      "errors": {
+        "consoleErrors": [],
+        "exceptions": [],
+        "logErrors": [
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997503115
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-DATA",
+            "at": 1795997503115
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997503672
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997503673
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench",
+            "at": 1795997503673
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997504888
+          }
+        ],
+        "httpErrors": [
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997503115
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997503672
+          },
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997503673
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997504887
+          }
+        ],
+        "failures": []
+      },
+      "screenshot": "screens-ui7/R7-12-data-service.png"
+    },
+    {
+      "id": "ai-employees",
+      "parent": "ai",
+      "label": "employees",
+      "parentUrl": "/workbench/ai/knowledge",
+      "parentSettled": true,
+      "click": {
+        "clicked": true,
+        "area": "employees"
+      },
+      "finalUrl": "http://127.0.0.1:3103/workbench",
+      "state": {
+        "href": "http://127.0.0.1:3103/workbench",
+        "pathname": "/workbench",
+        "search": "",
+        "hash": "",
+        "title": "HuntianOS",
+        "ready": "complete",
+        "bodyLen": 699,
+        "bodySample": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 发布态设备清单及来源说明 2天 查询平台设备台账清单 3天 入库单明细查询与物料编码相关对象排查 28天 本体实体数据统计与柱状图 28天 采购订单明细与供应商分析 1个月 展开其余 6 个会话 工作台操作员 官方网站 退出登录 设置 AI 中心 配置数字员工，连接协作能力，管理任务与测评。 数字员工 知识库 A2A / MCP 连接 任务与测评 HuntianOS 平台内置 以本体理解业务，连接企业数据，提供有来源的分析、交互图表与决策辅助。 企业本体分析与决策助手 · 沿用发起人的个人模型配置 开始对话 原生预设可用 查看职责与能力定义 数字员工 搜索 新建数字员工 质量审阅员 team-reviewer · 已发布 v1 质量审阅员 研究分析员 team-researcher · 已发布 v1 研究分析员 ZZ-BLACKBOX-测试员工 zz-blackbox-agent · 草稿 角色待填写 F4 验收员工 23.1 f4-pin-ontology-23 · 已发布 v1 验收员工 F4 验收员工 snapshot-5 f4-pin-ontology-snapshot · 已发布 v1 验收员工 数字员工 选择员工查看配置，或创建新的员工草稿。 创建第一个数字员工 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High",
+        "loading": false,
+        "mainVisible": true,
+        "mainValue": "AI",
+        "mainTextLen": 427,
+        "mainTextSample": "AI 中心 配置数字员工，连接协作能力，管理任务与测评。 数字员工 知识库 A2A / MCP 连接 任务与测评 HuntianOS 平台内置 以本体理解业务，连接企业数据，提供有来源的分析、交互图表与决策辅助。 企业本体分析与决策助手 · 沿用发起人的个人模型配置 开始对话 原生预设可用 查看职责与能力定义 数字员工 搜索 新建数字员工 质量审阅员 team-reviewer · 已发布 v1 质量审阅员 研究分析员 team-researcher · 已发布 v1 研究分析员 ZZ-BLACKBOX-测试员工 zz-blackbox-agent · 草稿 角色待填写 F4 验收员工 23.1 f4-pin-ontology-23 · 已发布 v1 验收员工 F4 验收员工 snapshot-5 f4-pin-ontology-snapshot · 已发布 v1 验收员工 数字员工 选择员工查看配置，或创建新的员工草稿。 创建第一个数字员工",
+        "homePresent": false,
+        "homeVisible": false,
+        "ontoPresent": false,
+        "ontoVisible": false,
+        "areaSelected": {
+          "id": "employees",
+          "text": "数字员工"
+        },
+        "activeNav": [
+          "AI 中心",
+          "数字员工"
+        ],
+        "pressed": [],
+        "h1": [
+          "AI 中心"
+        ],
+        "h2": [
+          "HuntianOS",
+          "数字员工",
+          "数字员工"
+        ],
+        "alerts": [],
+        "navButtons": [
+          {
+            "text": "数字员工",
+            "current": "page",
+            "pressed": null,
+            "area": "employees"
+          },
+          {
+            "text": "知识库",
+            "current": null,
+            "pressed": null,
+            "area": "knowledge"
+          },
+          {
+            "text": "A2A / MCP 连接",
+            "current": null,
+            "pressed": null,
+            "area": "connections"
+          },
+          {
+            "text": "任务与测评",
+            "current": null,
+            "pressed": null,
+            "area": "tasks"
+          }
+        ],
+        "chatShell": false,
+        "hasSelectWorkspace": false,
+        "hasEmptyChatComposer": false,
+        "errorText": null,
+        "tableRows": 0,
+        "objectCounts": [],
+        "bodyTailSample": "iewer · 已发布 v1 质量审阅员 研究分析员 team-researcher · 已发布 v1 研究分析员 ZZ-BLACKBOX-测试员工 zz-blackbox-agent · 草稿 角色待填写 F4 验收员工 23.1 f4-pin-ontology-23 · 已发布 v1 验收员工 F4 验收员工 snapshot-5 f4-pin-ontology-snapshot · 已发布 v1 验收员工 数字员工 选择员工查看配置，或创建新的员工草稿。 创建第一个数字员工 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High"
+      },
+      "timing": {
+        "elapsedMs": 2782,
+        "timedOut": false
+      },
+      "errors": {
+        "consoleErrors": [],
+        "exceptions": [],
+        "logErrors": [
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997511133
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-AI&area=knowledge",
+            "at": 1795997511133
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997511736
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997511738
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench",
+            "at": 1795997511739
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997512993
+          }
+        ],
+        "httpErrors": [
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997511133
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997511736
+          },
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997511738
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997512993
+          }
+        ],
+        "failures": []
+      },
+      "screenshot": "screens-ui7/R7-13-ai-employees.png"
+    },
+    {
+      "id": "ai-connections",
+      "parent": "ai",
+      "label": "connections",
+      "parentUrl": "/workbench/ai/knowledge",
+      "parentSettled": true,
+      "click": {
+        "clicked": true,
+        "area": "connections"
+      },
+      "finalUrl": "http://127.0.0.1:3103/workbench",
+      "state": {
+        "href": "http://127.0.0.1:3103/workbench",
+        "pathname": "/workbench",
+        "search": "",
+        "hash": "",
+        "title": "HuntianOS",
+        "ready": "complete",
+        "bodyLen": 346,
+        "bodySample": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 发布态设备清单及来源说明 2天 查询平台设备台账清单 3天 入库单明细查询与物料编码相关对象排查 28天 本体实体数据统计与柱状图 28天 采购订单明细与供应商分析 1个月 展开其余 6 个会话 工作台操作员 官方网站 退出登录 设置 AI 中心 配置数字员工，连接协作能力，管理任务与测评。 数字员工 知识库 A2A / MCP 连接 任务与测评 A2A / MCP 连接 暂未开放 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High",
+        "loading": false,
+        "mainVisible": true,
+        "mainValue": "AI",
+        "mainTextLen": 74,
+        "mainTextSample": "AI 中心 配置数字员工，连接协作能力，管理任务与测评。 数字员工 知识库 A2A / MCP 连接 任务与测评 A2A / MCP 连接 暂未开放",
+        "homePresent": false,
+        "homeVisible": false,
+        "ontoPresent": false,
+        "ontoVisible": false,
+        "areaSelected": {
+          "id": "connections",
+          "text": "A2A / MCP 连接"
+        },
+        "activeNav": [
+          "AI 中心",
+          "A2A / MCP 连接"
+        ],
+        "pressed": [],
+        "h1": [
+          "AI 中心"
+        ],
+        "h2": [
+          "HuntianOS",
+          "数字员工",
+          "数字员工",
+          "A2A / MCP 连接"
+        ],
+        "alerts": [],
+        "navButtons": [
+          {
+            "text": "数字员工",
+            "current": null,
+            "pressed": null,
+            "area": "employees"
+          },
+          {
+            "text": "知识库",
+            "current": null,
+            "pressed": null,
+            "area": "knowledge"
+          },
+          {
+            "text": "A2A / MCP 连接",
+            "current": "page",
+            "pressed": null,
+            "area": "connections"
+          },
+          {
+            "text": "任务与测评",
+            "current": null,
+            "pressed": null,
+            "area": "tasks"
+          }
+        ],
+        "chatShell": false,
+        "hasSelectWorkspace": false,
+        "hasEmptyChatComposer": false,
+        "errorText": null,
+        "tableRows": 0,
+        "objectCounts": [],
+        "bodyTailSample": " 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 发布态设备清单及来源说明 2天 查询平台设备台账清单 3天 入库单明细查询与物料编码相关对象排查 28天 本体实体数据统计与柱状图 28天 采购订单明细与供应商分析 1个月 展开其余 6 个会话 工作台操作员 官方网站 退出登录 设置 AI 中心 配置数字员工，连接协作能力，管理任务与测评。 数字员工 知识库 A2A / MCP 连接 任务与测评 A2A / MCP 连接 暂未开放 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High"
+      },
+      "timing": {
+        "elapsedMs": 2786,
+        "timedOut": false
+      },
+      "errors": {
+        "consoleErrors": [],
+        "exceptions": [],
+        "logErrors": [
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997519575
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-AI&area=knowledge",
+            "at": 1795997519575
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997520083
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997520085
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench",
+            "at": 1795997520085
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997521383
+          }
+        ],
+        "httpErrors": [
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997519575
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997520083
+          },
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997520085
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997521383
+          }
+        ],
+        "failures": []
+      },
+      "screenshot": "screens-ui7/R7-14-ai-connections.png"
+    },
+    {
+      "id": "ai-tasks",
+      "parent": "ai",
+      "label": "tasks",
+      "parentUrl": "/workbench/ai/knowledge",
+      "parentSettled": true,
+      "click": {
+        "clicked": true,
+        "area": "tasks"
+      },
+      "finalUrl": "http://127.0.0.1:3103/workbench",
+      "state": {
+        "href": "http://127.0.0.1:3103/workbench",
+        "pathname": "/workbench",
+        "search": "",
+        "hash": "",
+        "title": "HuntianOS",
+        "ready": "complete",
+        "bodyLen": 408,
+        "bodySample": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 发布态设备清单及来源说明 2天 查询平台设备台账清单 3天 入库单明细查询与物料编码相关对象排查 28天 本体实体数据统计与柱状图 28天 采购订单明细与供应商分析 1个月 展开其余 6 个会话 工作台操作员 官方网站 退出登录 设置 AI 中心 配置数字员工，连接协作能力，管理任务与测评。 数字员工 知识库 A2A / MCP 连接 任务与测评 任务与测评 刷新运行记录 暂无真实运行记录。完成一次 Team Lead 调度后，运行会出现在这里。 运行详情 选择一条运行记录查看成员、任务、交付物和事件。 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High",
+        "loading": false,
+        "mainVisible": true,
+        "mainValue": "AI",
+        "mainTextLen": 136,
+        "mainTextSample": "AI 中心 配置数字员工，连接协作能力，管理任务与测评。 数字员工 知识库 A2A / MCP 连接 任务与测评 任务与测评 刷新运行记录 暂无真实运行记录。完成一次 Team Lead 调度后，运行会出现在这里。 运行详情 选择一条运行记录查看成员、任务、交付物和事件。",
+        "homePresent": false,
+        "homeVisible": false,
+        "ontoPresent": false,
+        "ontoVisible": false,
+        "areaSelected": {
+          "id": "tasks",
+          "text": "任务与测评"
+        },
+        "activeNav": [
+          "AI 中心",
+          "任务与测评"
+        ],
+        "pressed": [],
+        "h1": [
+          "AI 中心"
+        ],
+        "h2": [
+          "HuntianOS",
+          "数字员工",
+          "数字员工",
+          "任务与测评",
+          "运行详情"
+        ],
+        "alerts": [],
+        "navButtons": [
+          {
+            "text": "数字员工",
+            "current": null,
+            "pressed": null,
+            "area": "employees"
+          },
+          {
+            "text": "知识库",
+            "current": null,
+            "pressed": null,
+            "area": "knowledge"
+          },
+          {
+            "text": "A2A / MCP 连接",
+            "current": null,
+            "pressed": null,
+            "area": "connections"
+          },
+          {
+            "text": "任务与测评",
+            "current": "page",
+            "pressed": null,
+            "area": "tasks"
+          }
+        ],
+        "chatShell": false,
+        "hasSelectWorkspace": false,
+        "hasEmptyChatComposer": false,
+        "errorText": null,
+        "tableRows": 0,
+        "objectCounts": [],
+        "bodyTailSample": " 2天 查询平台设备台账清单 3天 入库单明细查询与物料编码相关对象排查 28天 本体实体数据统计与柱状图 28天 采购订单明细与供应商分析 1个月 展开其余 6 个会话 工作台操作员 官方网站 退出登录 设置 AI 中心 配置数字员工，连接协作能力，管理任务与测评。 数字员工 知识库 A2A / MCP 连接 任务与测评 任务与测评 刷新运行记录 暂无真实运行记录。完成一次 Team Lead 调度后，运行会出现在这里。 运行详情 选择一条运行记录查看成员、任务、交付物和事件。 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High"
+      },
+      "timing": {
+        "elapsedMs": 2796,
+        "timedOut": false
+      },
+      "errors": {
+        "consoleErrors": [],
+        "exceptions": [],
+        "logErrors": [
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997528084
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-AI&area=knowledge",
+            "at": 1795997528084
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997528663
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997528665
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench",
+            "at": 1795997528665
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997529897
+          }
+        ],
+        "httpErrors": [
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997528083
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997528663
+          },
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997528664
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997529897
+          }
+        ],
+        "failures": []
+      },
+      "screenshot": "screens-ui7/R7-15-ai-tasks.png"
+    },
+    {
+      "id": "app-authoring",
+      "parent": "app",
+      "label": "应用编排",
+      "parentUrl": "/workbench/application",
+      "parentSettled": true,
+      "click": {
+        "clicked": true,
+        "label": "应用编排"
+      },
+      "finalUrl": "http://127.0.0.1:3103/workbench",
+      "state": {
+        "href": "http://127.0.0.1:3103/workbench",
+        "pathname": "/workbench",
+        "search": "",
+        "hash": "",
+        "title": "HuntianOS",
+        "ready": "complete",
+        "bodyLen": 643,
+        "bodySample": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 发布态设备清单及来源说明 2天 查询平台设备台账清单 3天 入库单明细查询与物料编码相关对象排查 28天 本体实体数据统计与柱状图 28天 采购订单明细与供应商分析 1个月 展开其余 6 个会话 工作台操作员 官方网站 退出登录 设置 应用中心 · 正式业务操作 提案、人工确认与执行 从完整查询定位目标，核对差异后明确确认，再执行并读取实际回执。 业务提案应用编排 应用编排 先保存草稿，再发布。发布时会按当前内核版本校验对象、动作、线性流程与表单属性；只有已发布应用可被业务提案引用。 应用列表 验收应用-合作伙伴状态 已发布 · 修订 1 partner v1.1 · maintain-partner acb6ec56-66f2-461b-a041-498f579674f5 新建应用草稿 刷新应用列表 新建应用草稿 应用名称 说明 正式对象版本 / 动作 / 流程 选择已发布的线性动作与流程… 业务伙伴 v1.0 · 维护业务伙伴基本信息 · 业务伙伴信息核对流程 业务伙伴 v1.1 · 维护业务伙伴基本信息 · 业务伙伴信息核对流程 保存草稿 发布应用 退役应用 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High",
+        "loading": false,
+        "mainVisible": true,
+        "mainValue": "APP",
+        "mainTextLen": 371,
+        "mainTextSample": "应用中心 · 正式业务操作 提案、人工确认与执行 从完整查询定位目标，核对差异后明确确认，再执行并读取实际回执。 业务提案应用编排 应用编排 先保存草稿，再发布。发布时会按当前内核版本校验对象、动作、线性流程与表单属性；只有已发布应用可被业务提案引用。 应用列表 验收应用-合作伙伴状态 已发布 · 修订 1 partner v1.1 · maintain-partner acb6ec56-66f2-461b-a041-498f579674f5 新建应用草稿 刷新应用列表 新建应用草稿 应用名称 说明 正式对象版本 / 动作 / 流程 选择已发布的线性动作与流程… 业务伙伴 v1.0 · 维护业务伙伴基本信息 · 业务伙伴信息核对流程 业务伙伴 v1.1 · 维护业务伙伴基本信息 · 业务伙伴信息核对流程 保存草稿 发布应用 退役应用",
+        "homePresent": false,
+        "homeVisible": false,
+        "ontoPresent": false,
+        "ontoVisible": false,
+        "areaSelected": null,
+        "activeNav": [
+          "应用中心"
+        ],
+        "pressed": [
+          "应用编排"
+        ],
+        "h1": [
+          "提案、人工确认与执行"
+        ],
+        "h2": [
+          "应用编排"
+        ],
+        "alerts": [],
+        "navButtons": [
+          {
+            "text": "业务提案",
+            "current": null,
+            "pressed": "false",
+            "area": null
+          },
+          {
+            "text": "应用编排",
+            "current": null,
+            "pressed": "true",
+            "area": null
+          }
+        ],
+        "chatShell": false,
+        "hasSelectWorkspace": false,
+        "hasEmptyChatComposer": false,
+        "errorText": null,
+        "tableRows": 0,
+        "objectCounts": [],
+        "bodyTailSample": "列表 验收应用-合作伙伴状态 已发布 · 修订 1 partner v1.1 · maintain-partner acb6ec56-66f2-461b-a041-498f579674f5 新建应用草稿 刷新应用列表 新建应用草稿 应用名称 说明 正式对象版本 / 动作 / 流程 选择已发布的线性动作与流程… 业务伙伴 v1.0 · 维护业务伙伴基本信息 · 业务伙伴信息核对流程 业务伙伴 v1.1 · 维护业务伙伴基本信息 · 业务伙伴信息核对流程 保存草稿 发布应用 退役应用 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High"
+      },
+      "timing": {
+        "elapsedMs": 2785,
+        "timedOut": false
+      },
+      "errors": {
+        "consoleErrors": [],
+        "exceptions": [],
+        "logErrors": [
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997536259
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-APP",
+            "at": 1795997536260
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997536640
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench",
+            "at": 1795997536640
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997536761
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997537852
+          }
+        ],
+        "httpErrors": [
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997536259
+          },
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997536640
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997536761
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997537852
+          }
+        ],
+        "failures": []
+      },
+      "screenshot": "screens-ui7/R7-16-app-authoring.png"
+    },
+    {
+      "id": "shared-roles",
+      "parent": "shared",
+      "label": "角色与授权",
+      "parentUrl": "/workbench/shared",
+      "parentSettled": true,
+      "click": {
+        "clicked": true,
+        "label": "角色与授权"
+      },
+      "finalUrl": "http://127.0.0.1:3103/workbench",
+      "state": {
+        "href": "http://127.0.0.1:3103/workbench",
+        "pathname": "/workbench",
+        "search": "",
+        "hash": "",
+        "title": "HuntianOS",
+        "ready": "complete",
+        "bodyLen": 2148,
+        "bodySample": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 发布态设备清单及来源说明 2天 查询平台设备台账清单 3天 入库单明细查询与物料编码相关对象排查 28天 本体实体数据统计与柱状图 28天 采购订单明细与供应商分析 1个月 展开其余 6 个会话 工作台操作员 官方网站 退出登录 设置 共享配置 平台基础与控制 成员与身份 角色与授权 执行策略 凭据引用 公共参数 品牌与外观 dsh 功能开关 变更记录 当前具有管理权限 共享配置 / 角色与授权 角色与授权 以资源和动作定义访问范围，发布后用于新的权限判断。 刷新配置 角色目录 新建角色 角色 授权规则 已发布版本 状态 操作 平台管理员 系统保护 1项草稿规则 v1 有效 编辑发布停用移除 C8 字段掩码验收角色 wvg0vo 2项草稿规则 v1 已停用 编辑发布启用移除 C8 字段掩码验收角色 wvl4j1 2项草稿规则 v1 已停用 编辑发布启用移除 C8 字段掩码验收角色 wvp0m5 2项草稿规则 v1 已停用 编辑发布启用移除 C8 字段掩码验收角色 wvrgtj 2项草稿规则 v1 已停用 编辑发布启用移除 C8 字段掩码验收角色 wvsuu0 2项草稿规则 v1 已停用 编辑发布启用移除 C8 对象拒绝验收角色 wvz5po 1项草稿规则 v1 已停用 编辑发布启用移除 C8 对象拒绝验收角色 ww0fwg 1项草稿规则 v1 已停用 编辑发布启用移除 C8 对象拒绝验收角色 ww1mju 1项草稿规则 v1 已停用 编辑发布启用移除 C8 对象拒绝验收角色 ww3p4v 1项草稿规则 v1 已停用 编辑发布启用移除 C8 对象拒绝验收角色 ww535n 1项草稿规则 v1 已停用 编辑发布启用移除 C8 字段掩码验收角色 wwhv6i 2项草稿规则 v1 已停用 编辑发布启用移除 C8 字段掩码验收角色 wwjbkj 2项草稿规则 v1 已停用 编辑发布启用移除 C8 字段掩码验收角色 wwl0z8 2项草稿规则 v1 已停用 编辑发布启用移除 C8 对象授权验收角色 x0sc5t 2项草稿规则 v1 已停用 编辑发布启用移除 C8 对象授权验收角色 x0ytv7 2项草稿规则 v1 已停用 编辑发布启用移除 C8 对象授权验收角色 x118c0 2项草稿规则 v1 已停用 编辑发布启用移除 C8 对象授权验收角色 x1bvyp 2项草稿规则 v1 已停用 编辑发布启用移除 资源登记 登记资源 名称 资源标识 责任中心 类型 操作 共享配置 shared SHARED 配置管理 编辑移除 本体定义 ontology ONTO 配置管理 编辑移除 AI资源 ai AI 配置管理 编辑移除 数据资产 data DATA 配置管理 编辑移除 应用业务执行 application APP 业务操作 编辑移除 知识库 knowledge AI 配置管理 编辑移除 权限与执行条件试算 检查身份 工作台操作员 C8 验收成员 wvg0vo（已停用） C8 验收成员 wvl4j1（已停用） C8 验收成员 wvp0m5（已停用） C8 验收成员 wvrgtj（已停用） C8 验收成员 wvsuu0（已停用） C8 对象拒绝成员 wvz5po（已停用） C8 对象拒绝成员 ww0fwg（已停用） C8 对象拒绝成员 ww1mju（已停用） C8 对象拒绝成员 ww3p4v（已停用） C8 对象拒绝成员 ww535n（已停用） C8 验收成员 wwhv6i（已停用） C8 验收成员 wwjbkj（已停用） C8 验收成员 wwl0z8（已停用） C8 对象",
+        "loading": false,
+        "mainVisible": true,
+        "mainValue": "SHARED",
+        "mainTextLen": 1876,
+        "mainTextSample": "共享配置 平台基础与控制 成员与身份 角色与授权 执行策略 凭据引用 公共参数 品牌与外观 dsh 功能开关 变更记录 当前具有管理权限 共享配置 / 角色与授权 角色与授权 以资源和动作定义访问范围，发布后用于新的权限判断。 刷新配置 角色目录 新建角色 角色 授权规则 已发布版本 状态 操作 平台管理员 系统保护 1项草稿规则 v1 有效 编辑发布停用移除 C8 字段掩码验收角色 wvg0vo 2项草稿规则 v1 已停用 编辑发布启用移除 C8 字段掩码验收角色 wvl4j1 2项草稿规则 v1 已停用 编辑发布启用移除 C8 字段掩码验收角色 wvp0m5 2项草稿规则 v1 已停用 编辑发布启用移除 C8 字段掩码验收角色 wvrgtj 2项草稿规则 v1 已停用 编辑发布启用移除 C8 字段掩码验收角色 wvsuu0 2项草稿规则 v1 已停用 编辑发布启用移除 C8 对象拒绝验收角色 wvz5po 1项草稿规则 v1 已停用 编辑发布启用移除 C8 对象拒绝验收角色 ww0fwg 1项草稿规则 v1 已停用 编辑发布启用移除 C8 对象拒绝验收角色 ww1mju 1项草稿规则 v1 已停用 编辑发布启用移除 C8 对象拒绝验收角色 ww3p4v 1项草稿规则 v1 已停用 编辑发布启用移除 C8 对象拒绝验收角色 ww535n 1项草稿规则 v1 已停用 编辑发布启用移除 C8 字段掩码验收角色 wwhv6i 2项草稿规则 v1 已停用 编辑发布启用移除 C8 字段掩码验收角色 wwjbkj 2项草稿规则 v1 已停用 编辑发布启用移除 C8 字段掩码验收角色 wwl0z8 2项草稿规则 v1 已停用 编辑发布启用移除 C8 对象授权验收角色 x0sc5t 2项草稿规则 v1 已停用 编辑发布启用移除 C8 对象授权验收角色 x0ytv7 2项草稿规则 v1 已",
+        "homePresent": false,
+        "homeVisible": false,
+        "ontoPresent": false,
+        "ontoVisible": false,
+        "areaSelected": null,
+        "activeNav": [
+          "共享配置",
+          "角色与授权"
+        ],
+        "pressed": [],
+        "h1": [
+          "角色与授权"
+        ],
+        "h2": [
+          "角色目录",
+          "资源登记",
+          "权限与执行条件试算"
+        ],
+        "alerts": [],
+        "navButtons": [
+          {
+            "text": "成员与身份",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "角色与授权",
+            "current": "page",
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "执行策略",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "凭据引用",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "公共参数",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "品牌与外观",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "dsh 功能开关",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "变更记录",
+            "current": null,
+            "pressed": null,
+            "area": null
+          }
+        ],
+        "chatShell": false,
+        "hasSelectWorkspace": false,
+        "hasEmptyChatComposer": false,
+        "errorText": null,
+        "tableRows": 24,
+        "objectCounts": [],
+        "bodyTailSample": "5po C8 对象拒绝成员 ww0fwg C8 对象拒绝成员 ww1mju C8 对象拒绝成员 ww3p4v C8 对象拒绝成员 ww535n C8 验收成员 wwhv6i C8 验收成员 wwjbkj C8 验收成员 wwl0z8 C8 对象授权验收成员 x0sc5t C8 对象授权验收成员 x0ytv7 C8 对象授权验收成员 x118c0 C8 对象授权验收成员 x1bvyp 动作金额 会话已用分钟 运行权限试算 按当前服务端配置计算；试算不创建业务确认，也不执行业务写入。 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High"
+      },
+      "timing": {
+        "elapsedMs": 2799,
+        "timedOut": false
+      },
+      "errors": {
+        "consoleErrors": [],
+        "exceptions": [],
+        "logErrors": [
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997544057
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-SHARED",
+            "at": 1795997544057
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997544675
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997544677
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench",
+            "at": 1795997544677
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997545950
+          }
+        ],
+        "httpErrors": [
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997544057
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997544675
+          },
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997544677
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997545950
+          }
+        ],
+        "failures": []
+      },
+      "screenshot": "screens-ui7/R7-17-shared-roles.png"
+    },
+    {
+      "id": "shared-policies",
+      "parent": "shared",
+      "label": "执行策略",
+      "parentUrl": "/workbench/shared",
+      "parentSettled": true,
+      "click": {
+        "clicked": true,
+        "label": "执行策略"
+      },
+      "finalUrl": "http://127.0.0.1:3103/workbench",
+      "state": {
+        "href": "http://127.0.0.1:3103/workbench",
+        "pathname": "/workbench",
+        "search": "",
+        "hash": "",
+        "title": "HuntianOS",
+        "ready": "complete",
+        "bodyLen": 1292,
+        "bodySample": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 发布态设备清单及来源说明 2天 查询平台设备台账清单 3天 入库单明细查询与物料编码相关对象排查 28天 本体实体数据统计与柱状图 28天 采购订单明细与供应商分析 1个月 展开其余 6 个会话 工作台操作员 官方网站 退出登录 设置 共享配置 平台基础与控制 成员与身份 角色与授权 执行策略 凭据引用 公共参数 品牌与外观 dsh 功能开关 变更记录 当前具有管理权限 共享配置 / 执行策略 执行策略 配置业务写入的预授权条件与人工确认要求。 刷新配置 执行策略 新建执行策略 名称 / 资源 草稿条件 当前版本 状态 操作 应用业务执行预授权 应用业务执行 预授权 ≤ 10000 确认组：ZZ-BLACKBOX-用户组 · 30分钟 v1 · 预授权 ≤ 10000 有效 编辑发布停用移除 权限与执行条件试算 检查身份 工作台操作员 C8 验收成员 wvg0vo（已停用） C8 验收成员 wvl4j1（已停用） C8 验收成员 wvp0m5（已停用） C8 验收成员 wvrgtj（已停用） C8 验收成员 wvsuu0（已停用） C8 对象拒绝成员 wvz5po（已停用） C8 对象拒绝成员 ww0fwg（已停用） C8 对象拒绝成员 ww1mju（已停用） C8 对象拒绝成员 ww3p4v（已停用） C8 对象拒绝成员 ww535n（已停用） C8 验收成员 wwhv6i（已停用） C8 验收成员 wwjbkj（已停用） C8 验收成员 wwl0z8（已停用） C8 对象授权验收成员 x0sc5t（已停用） C8 对象授权验收成员 x0ytv7（已停用） C8 对象授权验收成员 x118c0（已停用） C8 对象授权验收成员 x1bvyp（已停用） 检查资源 共享配置 本体定义 AI资源 数据资产 应用业务执行 知识库 检查动作 读取 写入 发布 管理 记录归属 未指定 工作台操作员 C8 验收成员 wvg0vo C8 验收成员 wvl4j1 C8 验收成员 wvp0m5 C8 验收成员 wvrgtj C8 验收成员 wvsuu0 C8 对象拒绝成员 wvz5po C8 对象拒绝成员 ww0fwg C8 对象拒绝成员 ww1mju C8 对象拒绝成员 ww3p4v C8 对象拒绝成员 ww535n C8 验收成员 wwhv6i C8 验收成员 wwjbkj C8 验收成员 wwl0z8 C8 对象授权验收成员 x0sc5t C8 对象授权验收成员 x0ytv7 C8 对象授权验收成员 x118c0 C8 对象授权验收成员 x1bvyp 动作金额 会话已用分钟 运行权限试算 按当前服务端配置计算；试算不创建业务确认，也不执行业务写入。 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High",
+        "loading": false,
+        "mainVisible": true,
+        "mainValue": "SHARED",
+        "mainTextLen": 1020,
+        "mainTextSample": "共享配置 平台基础与控制 成员与身份 角色与授权 执行策略 凭据引用 公共参数 品牌与外观 dsh 功能开关 变更记录 当前具有管理权限 共享配置 / 执行策略 执行策略 配置业务写入的预授权条件与人工确认要求。 刷新配置 执行策略 新建执行策略 名称 / 资源 草稿条件 当前版本 状态 操作 应用业务执行预授权 应用业务执行 预授权 ≤ 10000 确认组：ZZ-BLACKBOX-用户组 · 30分钟 v1 · 预授权 ≤ 10000 有效 编辑发布停用移除 权限与执行条件试算 检查身份 工作台操作员 C8 验收成员 wvg0vo（已停用） C8 验收成员 wvl4j1（已停用） C8 验收成员 wvp0m5（已停用） C8 验收成员 wvrgtj（已停用） C8 验收成员 wvsuu0（已停用） C8 对象拒绝成员 wvz5po（已停用） C8 对象拒绝成员 ww0fwg（已停用） C8 对象拒绝成员 ww1mju（已停用） C8 对象拒绝成员 ww3p4v（已停用） C8 对象拒绝成员 ww535n（已停用） C8 验收成员 wwhv6i（已停用） C8 验收成员 wwjbkj（已停用） C8 验收成员 wwl0z8（已停用） C8 对象授权验收成员 x0sc5t（已停用） C8 对象授权验收成员 x0ytv7（已停用） C8 对象授权验收成员 x118c0（已停用） C8 对象授权验收成员 x1bvyp（已停用） 检查资源 共享配置 本体定义 AI资源 数据资产 应用业务执行 知识库 检查动作 读取 写入 发布 管理 记录归属 未指定 工作台操作员 C8 验收成员 wvg0vo C8 验收成员 wvl4j1 C8 验收成员 wvp0m5 C8 验收成员 wvrgtj C8 验收成员 wvsuu0 C8 对象拒绝成员 wvz5po C8 对象拒绝成员 ww0fwg C",
+        "homePresent": false,
+        "homeVisible": false,
+        "ontoPresent": false,
+        "ontoVisible": false,
+        "areaSelected": null,
+        "activeNav": [
+          "共享配置",
+          "执行策略"
+        ],
+        "pressed": [],
+        "h1": [
+          "执行策略"
+        ],
+        "h2": [
+          "执行策略",
+          "权限与执行条件试算"
+        ],
+        "alerts": [],
+        "navButtons": [
+          {
+            "text": "成员与身份",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "角色与授权",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "执行策略",
+            "current": "page",
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "凭据引用",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "公共参数",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "品牌与外观",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "dsh 功能开关",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "变更记录",
+            "current": null,
+            "pressed": null,
+            "area": null
+          }
+        ],
+        "chatShell": false,
+        "hasSelectWorkspace": false,
+        "hasEmptyChatComposer": false,
+        "errorText": null,
+        "tableRows": 1,
+        "objectCounts": [],
+        "bodyTailSample": "5po C8 对象拒绝成员 ww0fwg C8 对象拒绝成员 ww1mju C8 对象拒绝成员 ww3p4v C8 对象拒绝成员 ww535n C8 验收成员 wwhv6i C8 验收成员 wwjbkj C8 验收成员 wwl0z8 C8 对象授权验收成员 x0sc5t C8 对象授权验收成员 x0ytv7 C8 对象授权验收成员 x118c0 C8 对象授权验收成员 x1bvyp 动作金额 会话已用分钟 运行权限试算 按当前服务端配置计算；试算不创建业务确认，也不执行业务写入。 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High"
+      },
+      "timing": {
+        "elapsedMs": 2789,
+        "timedOut": false
+      },
+      "errors": {
+        "consoleErrors": [],
+        "exceptions": [],
+        "logErrors": [
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997553367
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-SHARED",
+            "at": 1795997553367
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997553955
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997553957
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench",
+            "at": 1795997553957
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997555283
+          }
+        ],
+        "httpErrors": [
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997553367
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997553955
+          },
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997553957
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997555282
+          }
+        ],
+        "failures": []
+      },
+      "screenshot": "screens-ui7/R7-18-shared-policies.png"
+    },
+    {
+      "id": "shared-dsh",
+      "parent": "shared",
+      "label": "dsh 功能开关",
+      "parentUrl": "/workbench/shared",
+      "parentSettled": true,
+      "click": {
+        "clicked": true,
+        "label": "dsh 功能开关"
+      },
+      "finalUrl": "http://127.0.0.1:3103/workbench",
+      "state": {
+        "href": "http://127.0.0.1:3103/workbench",
+        "pathname": "/workbench",
+        "search": "",
+        "hash": "",
+        "title": "HuntianOS",
+        "ready": "complete",
+        "bodyLen": 1859,
+        "bodySample": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 发布态设备清单及来源说明 2天 查询平台设备台账清单 3天 入库单明细查询与物料编码相关对象排查 28天 本体实体数据统计与柱状图 28天 采购订单明细与供应商分析 1个月 展开其余 6 个会话 工作台操作员 官方网站 退出登录 设置 共享配置 平台基础与控制 成员与身份 角色与授权 执行策略 凭据引用 公共参数 品牌与外观 dsh 功能开关 变更记录 当前具有管理权限 共享配置 / dsh 功能开关 dsh 功能开关 管理规划、协作、工具、任务与记录的配置。 刷新配置 版本与更新 已是最新 当前运行版本 v0.2.3-alpha.2 来自已安装的官方包 官方同渠道版本 0.2.1-alpha.5 alpha 通道 最近检查 2026/10/17 21:52:16 仅手动检查 latest 0.2.0-rc.2 next 0.2.1-rc.2 alpha 0.2.1-alpha.5 当前 0.2.3-alpha.2 已是同渠道最新版本。 已保存到共享配置服务 · 2026/10/17 21:52:16。 检查官方版本 开启自动检查任务 检查结果和自动检查设置保存到共享配置服务；更新按钮只应用平台已构建的运行时镜像，重建当前个人容器并保留数据卷。自动检查只读取 npm 官方注册表并提示新版本，不会自行升级。 实例应用状态 已应用 已保存草稿 与已发布一致 已发布版本 v44 实例应用版本 v44 已读回会话预设。请新建或重新打开会话使用；运行中的会话保留原配置。 规划、协作与工具策略用于新会话和恢复会话；运行中的会话与任务保留原配置。日志开关用于后续模型请求。 实例应用值表示允许或禁用；预设范围由实例读回。MCP 允许接入不代表已配置服务器。 最近检查：2026/11/30 08:12:22 · 应用时间：2026/11/30 08:05:39 打开此标签时每 5 秒刷新运行状态。 功能配置 回滚到上一生效版本 核对并发布开关 功能 分组 已发布值 实例应用值 预设范围 / 说明 草稿开关 规划模式 规划与协作 允许 允许 standard、ptc、cordis、metaontoos 新会话的规划模式。 开启 Goal 持续目标 规划与协作 允许 允许 standard、ptc、cordis、metaontoos 新会话的目标工具；保留已有目标。 开启 直接子 Agent 委派 规划与协作 禁用 禁用 standard、ptc、cordis、metaontoos 新会话的直接委派，与团队工具互斥。 关闭 AgentTeam 团队协作 规划与协作 允许 允许 standard、ptc、cordis、metaontoos 新会话的官方 AgentTeam 工具；保留已有团队。 开启 MCP 服务与工具 工具与访问 禁用 禁用 standard、ptc、minimal、cordis、metaontoos 允许不代表已连接；当前实例未配置 MCP 服务器。 关闭 联网搜索 工具与访问 允许 允许 standard、ptc、cordis、metaontoos 新会话的搜索能力；仍受预设与模型配置约束。 开启 网页抓取 工具与访问 允许 允许 standard、ptc、cordis、metaontoos 新会话的网页抓取能力。 开启 工作区文件编辑 工具与访问 允许 允许 standard、ptc、cordis、metaontoos 禁用写入与编辑，保留文件读取；Shell 有独立开关。 开启 命令执行 工具与访问 允许 允许 standard、ptc、minimal",
+        "loading": false,
+        "mainVisible": true,
+        "mainValue": "SHARED",
+        "mainTextLen": 1587,
+        "mainTextSample": "共享配置 平台基础与控制 成员与身份 角色与授权 执行策略 凭据引用 公共参数 品牌与外观 dsh 功能开关 变更记录 当前具有管理权限 共享配置 / dsh 功能开关 dsh 功能开关 管理规划、协作、工具、任务与记录的配置。 刷新配置 版本与更新 已是最新 当前运行版本 v0.2.3-alpha.2 来自已安装的官方包 官方同渠道版本 0.2.1-alpha.5 alpha 通道 最近检查 2026/10/17 21:52:16 仅手动检查 latest 0.2.0-rc.2 next 0.2.1-rc.2 alpha 0.2.1-alpha.5 当前 0.2.3-alpha.2 已是同渠道最新版本。 已保存到共享配置服务 · 2026/10/17 21:52:16。 检查官方版本 开启自动检查任务 检查结果和自动检查设置保存到共享配置服务；更新按钮只应用平台已构建的运行时镜像，重建当前个人容器并保留数据卷。自动检查只读取 npm 官方注册表并提示新版本，不会自行升级。 实例应用状态 已应用 已保存草稿 与已发布一致 已发布版本 v44 实例应用版本 v44 已读回会话预设。请新建或重新打开会话使用；运行中的会话保留原配置。 规划、协作与工具策略用于新会话和恢复会话；运行中的会话与任务保留原配置。日志开关用于后续模型请求。 实例应用值表示允许或禁用；预设范围由实例读回。MCP 允许接入不代表已配置服务器。 最近检查：2026/11/30 08:12:22 · 应用时间：2026/11/30 08:05:39 打开此标签时每 5 秒刷新运行状态。 功能配置 回滚到上一生效版本 核对并发布开关 功能 分组 已发布值 实例应用值 预设范围 / 说明 草稿开关 规划模式 规划与协作 允许 允许 standard、ptc、cordis、metaontoos 新会话的规划模式。 开",
+        "homePresent": false,
+        "homeVisible": false,
+        "ontoPresent": false,
+        "ontoVisible": false,
+        "areaSelected": null,
+        "activeNav": [
+          "共享配置",
+          "dsh 功能开关"
+        ],
+        "pressed": [],
+        "h1": [
+          "dsh 功能开关"
+        ],
+        "h2": [
+          "版本与更新",
+          "实例应用状态",
+          "功能配置"
+        ],
+        "alerts": [],
+        "navButtons": [
+          {
+            "text": "成员与身份",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "角色与授权",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "执行策略",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "凭据引用",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "公共参数",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "品牌与外观",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "dsh 功能开关",
+            "current": "page",
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "变更记录",
+            "current": null,
+            "pressed": null,
+            "area": null
+          }
+        ],
+        "chatShell": false,
+        "hasSelectWorkspace": false,
+        "hasEmptyChatComposer": false,
+        "errorText": null,
+        "tableRows": 11,
+        "objectCounts": [],
+        "bodyTailSample": " 开启 命令执行 工具与访问 允许 允许 standard、ptc、minimal、cordis、metaontoos 新会话的命令工具，保留原操作系统选择。 开启 后台任务 任务与记录 允许 允许 standard、ptc、cordis、metaontoos 新会话的后台模式与任务工具；保留正在运行的任务。 开启 官方模型会话日志上传 任务与记录 允许 允许 standard、ptc、minimal、cordis、metaontoos 官方模型后续请求的会话日志上传设置。 开启 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High"
+      },
+      "timing": {
+        "elapsedMs": 2780,
+        "timedOut": false
+      },
+      "errors": {
+        "consoleErrors": [],
+        "exceptions": [],
+        "logErrors": [
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997561323
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-SHARED",
+            "at": 1795997561323
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997561853
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997561854
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench",
+            "at": 1795997561854
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997563103
+          }
+        ],
+        "httpErrors": [
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997561323
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997561853
+          },
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997561854
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997563103
+          }
+        ],
+        "failures": []
+      },
+      "screenshot": "screens-ui7/R7-19-shared-dsh.png"
+    },
+    {
+      "id": "shared-history",
+      "parent": "shared",
+      "label": "变更记录",
+      "parentUrl": "/workbench/shared",
+      "parentSettled": true,
+      "click": {
+        "clicked": true,
+        "label": "变更记录"
+      },
+      "finalUrl": "http://127.0.0.1:3103/workbench",
+      "state": {
+        "href": "http://127.0.0.1:3103/workbench",
+        "pathname": "/workbench",
+        "search": "",
+        "hash": "",
+        "title": "HuntianOS",
+        "ready": "complete",
+        "bodyLen": 4430,
+        "bodySample": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 发布态设备清单及来源说明 2天 查询平台设备台账清单 3天 入库单明细查询与物料编码相关对象排查 28天 本体实体数据统计与柱状图 28天 采购订单明细与供应商分析 1个月 展开其余 6 个会话 工作台操作员 官方网站 退出登录 设置 共享配置 平台基础与控制 成员与身份 角色与授权 执行策略 凭据引用 公共参数 品牌与外观 dsh 功能开关 变更记录 当前具有管理权限 共享配置 / 变更记录 变更记录 查看本工作区配置的实际修改记录。 刷新配置 最近100条变更 时间 操作 目标 变更 操作身份 2026/11/30 04:24:09 状态变更 policy-application-default 1 项 工作台操作员 2026/11/30 04:23:07 状态变更 policy-application-default 1 项 工作台操作员 2026/11/30 04:19:56 保存 — — 工作台操作员 2026/11/30 04:19:53 dsh-rollback — 1 项 工作台操作员 2026/11/30 04:19:53 发布 — 1 项 工作台操作员 2026/11/30 04:19:52 保存 backgroundJobs — 工作台操作员 2026/11/30 04:19:51 保存 fileEditing — 工作台操作员 2026/11/30 04:19:51 保存 sessionLog — 工作台操作员 2026/11/30 04:19:50 保存 agentTeams — 工作台操作员 2026/11/30 04:19:49 保存 webSearch — 工作台操作员 2026/11/30 04:19:49 保存 subagents — 工作台操作员 2026/11/30 04:19:48 保存 webFetch — 工作台操作员 2026/11/30 04:19:47 保存 shell — 工作台操作员 2026/11/30 04:19:47 保存 plan — 工作台操作员 2026/11/30 04:19:46 保存 goal — 工作台操作员 2026/11/30 04:19:45 保存 mcp — 工作台操作员 2026/11/30 04:19:43 发布 — 1 项 工作台操作员 2026/11/30 04:19:43 保存 — — 工作台操作员 2026/11/30 04:18:45 保存 — — 工作台操作员 2026/11/30 04:18:42 dsh-rollback — 1 项 工作台操作员 2026/11/30 04:18:41 发布 — 1 项 工作台操作员 2026/11/30 04:18:40 保存 backgroundJobs — 工作台操作员 2026/11/30 04:18:40 保存 fileEditing — 工作台操作员 2026/11/30 04:18:39 保存 sessionLog — 工作台操作员 2026/11/30 04:18:39 保存 agentTeams — 工作台操作员 2026/11/30 04:18:38 保存 webSearch — 工作台操作员 2026/11/30 04:18:37 保存 subagents — 工作台操作员 2026/11/30 04:18:37 保存 webFetch — 工作台操作员 2026/11/30 04:18:36 保存 shell — 工作台操作员 2026/11/30 04:18:35 保存 plan — 工作台操",
+        "loading": false,
+        "mainVisible": true,
+        "mainValue": "SHARED",
+        "mainTextLen": 4158,
+        "mainTextSample": "共享配置 平台基础与控制 成员与身份 角色与授权 执行策略 凭据引用 公共参数 品牌与外观 dsh 功能开关 变更记录 当前具有管理权限 共享配置 / 变更记录 变更记录 查看本工作区配置的实际修改记录。 刷新配置 最近100条变更 时间 操作 目标 变更 操作身份 2026/11/30 04:24:09 状态变更 policy-application-default 1 项 工作台操作员 2026/11/30 04:23:07 状态变更 policy-application-default 1 项 工作台操作员 2026/11/30 04:19:56 保存 — — 工作台操作员 2026/11/30 04:19:53 dsh-rollback — 1 项 工作台操作员 2026/11/30 04:19:53 发布 — 1 项 工作台操作员 2026/11/30 04:19:52 保存 backgroundJobs — 工作台操作员 2026/11/30 04:19:51 保存 fileEditing — 工作台操作员 2026/11/30 04:19:51 保存 sessionLog — 工作台操作员 2026/11/30 04:19:50 保存 agentTeams — 工作台操作员 2026/11/30 04:19:49 保存 webSearch — 工作台操作员 2026/11/30 04:19:49 保存 subagents — 工作台操作员 2026/11/30 04:19:48 保存 webFetch — 工作台操作员 2026/11/30 04:19:47 保存 shell — 工作台操作员 2026/11/30 04:19:47 保存 plan — 工作台操作员 2026/11/30 04:19:46 保存 goal — 工作台操作员 2026/11/30",
+        "homePresent": false,
+        "homeVisible": false,
+        "ontoPresent": false,
+        "ontoVisible": false,
+        "areaSelected": null,
+        "activeNav": [
+          "共享配置",
+          "变更记录"
+        ],
+        "pressed": [],
+        "h1": [
+          "变更记录"
+        ],
+        "h2": [
+          "最近100条变更"
+        ],
+        "alerts": [],
+        "navButtons": [
+          {
+            "text": "成员与身份",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "角色与授权",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "执行策略",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "凭据引用",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "公共参数",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "品牌与外观",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "dsh 功能开关",
+            "current": null,
+            "pressed": null,
+            "area": null
+          },
+          {
+            "text": "变更记录",
+            "current": "page",
+            "pressed": null,
+            "area": null
+          }
+        ],
+        "chatShell": false,
+        "hasSelectWorkspace": false,
+        "hasEmptyChatComposer": false,
+        "errorText": null,
+        "tableRows": 100,
+        "objectCounts": [],
+        "bodyTailSample": "保存 plan — 工作台操作员 2026/11/30 04:12:58 保存 goal — 工作台操作员 2026/11/30 04:12:56 保存 mcp — 工作台操作员 2026/11/30 04:12:55 发布 — 1 项 工作台操作员 2026/11/30 04:12:54 保存 — — 工作台操作员 2026/11/30 04:09:06 dsh-rollback — 1 项 工作台操作员 2026/11/30 04:09:06 发布 — 49 项 工作台操作员 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 DeepSeek-V4.1-Flash High"
+      },
+      "timing": {
+        "elapsedMs": 2800,
+        "timedOut": false
+      },
+      "errors": {
+        "consoleErrors": [],
+        "exceptions": [],
+        "logErrors": [
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997568949
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-SHARED",
+            "at": 1795997568949
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997569644
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997569644
+          },
+          {
+            "source": "other",
+            "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+            "url": "http://127.0.0.1:3103/workbench",
+            "at": 1795997569644
+          },
+          {
+            "source": "network",
+            "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997571216
+          }
+        ],
+        "httpErrors": [
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997568949
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997569643
+          },
+          {
+            "status": 401,
+            "url": "http://127.0.0.1:3103/manifest.webmanifest",
+            "at": 1795997569644
+          },
+          {
+            "status": 403,
+            "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+            "at": 1795997571216
+          }
+        ],
+        "failures": []
+      },
+      "screenshot": "screens-ui7/R7-20-shared-history.png"
+    }
+  ],
+  "console": {
+    "errors": [],
+    "exceptions": [],
+    "logErrors": [
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997427400
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench",
+        "at": 1795997427400
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997428206
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench",
+        "at": 1795997428206
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997428313
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997429545
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997430867
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench",
+        "at": 1795997430867
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997431351
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench",
+        "at": 1795997431351
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997431453
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997432712
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997441397
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-ONTO",
+        "at": 1795997441397
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997441992
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997441993
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench",
+        "at": 1795997441993
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997443183
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997447166
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-DATA",
+        "at": 1795997447166
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997447665
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997447666
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench",
+        "at": 1795997447666
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997448864
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997452631
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-AI&area=knowledge",
+        "at": 1795997452631
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997453113
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997453115
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench",
+        "at": 1795997453115
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997454254
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997458643
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-APP",
+        "at": 1795997458644
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997459919
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997459920
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench",
+        "at": 1795997459920
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997461436
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997465284
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-SHARED",
+        "at": 1795997465284
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997465808
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997465810
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench",
+        "at": 1795997465810
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997467084
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997470467
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-DATA",
+        "at": 1795997470468
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997470982
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997470983
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench",
+        "at": 1795997470983
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997472157
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997478358
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-DATA",
+        "at": 1795997478359
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997479004
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997479006
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench",
+        "at": 1795997479006
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997480137
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997486303
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-DATA",
+        "at": 1795997486303
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997486802
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997486803
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench",
+        "at": 1795997486803
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997487885
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997494091
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-DATA",
+        "at": 1795997494091
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997494658
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997494660
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench",
+        "at": 1795997494660
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997495808
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997503115
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-DATA",
+        "at": 1795997503115
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997503672
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997503673
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench",
+        "at": 1795997503673
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997504888
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997511133
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-AI&area=knowledge",
+        "at": 1795997511133
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997511736
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997511738
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench",
+        "at": 1795997511739
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997512993
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997519575
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-AI&area=knowledge",
+        "at": 1795997519575
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997520083
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997520085
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench",
+        "at": 1795997520085
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997521383
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997528084
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-AI&area=knowledge",
+        "at": 1795997528084
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997528663
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997528665
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench",
+        "at": 1795997528665
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997529897
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997536259
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-APP",
+        "at": 1795997536260
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997536640
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench",
+        "at": 1795997536640
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997536761
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997537852
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997544057
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-SHARED",
+        "at": 1795997544057
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997544675
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997544677
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench",
+        "at": 1795997544677
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997545950
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997553367
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-SHARED",
+        "at": 1795997553367
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997553955
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997553957
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench",
+        "at": 1795997553957
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997555283
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997561323
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-SHARED",
+        "at": 1795997561323
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997561853
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997561854
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench",
+        "at": 1795997561854
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997563103
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997568949
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-SHARED",
+        "at": 1795997568949
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997569644
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997569644
+      },
+      {
+        "source": "other",
+        "text": "Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+        "url": "http://127.0.0.1:3103/workbench",
+        "at": 1795997569644
+      },
+      {
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997571216
+      }
+    ]
+  },
+  "network": {
+    "failures": [],
+    "httpErrors": [
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997427399
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997428206
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997428313
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997429545
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997430867
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997431351
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997431453
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997432712
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997441396
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997441992
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997441993
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997443183
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997447166
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997447664
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997447666
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997448864
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997452631
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997453113
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997453114
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997454254
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997458643
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997459919
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997459920
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997461436
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997465284
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997465808
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997465810
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997467084
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997470467
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997470982
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997470983
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997472157
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997478358
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997479004
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997479006
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997480137
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997486303
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997486802
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997486803
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997487885
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997494091
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997494658
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997494659
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997495808
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997503115
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997503672
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997503673
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997504887
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997511133
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997511736
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997511738
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997512993
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997519575
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997520083
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997520085
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997521383
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997528083
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997528663
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997528664
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997529897
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997536259
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997536640
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997536761
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997537852
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997544057
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997544675
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997544677
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997545950
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997553367
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997553955
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997553957
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997555282
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997561323
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997561853
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997561854
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997563103
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997568949
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997569643
+      },
+      {
+        "status": 401,
+        "url": "http://127.0.0.1:3103/manifest.webmanifest",
+        "at": 1795997569644
+      },
+      {
+        "status": 403,
+        "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+        "at": 1795997571216
+      }
+    ],
+    "documents": [
+      {
+        "status": 200,
+        "url": "http://127.0.0.1:3103/workbench",
+        "at": 1795997427258
+      },
+      {
+        "status": 200,
+        "url": "http://127.0.0.1:3103/workbench",
+        "at": 1795997430732
+      },
+      {
+        "status": 200,
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-ONTO",
+        "at": 1795997441264
+      },
+      {
+        "status": 200,
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-DATA",
+        "at": 1795997447024
+      },
+      {
+        "status": 200,
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-AI&area=knowledge",
+        "at": 1795997452417
+      },
+      {
+        "status": 200,
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-APP",
+        "at": 1795997458551
+      },
+      {
+        "status": 200,
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-SHARED",
+        "at": 1795997465144
+      },
+      {
+        "status": 200,
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-DATA",
+        "at": 1795997470103
+      },
+      {
+        "status": 200,
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-DATA",
+        "at": 1795997478212
+      },
+      {
+        "status": 200,
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-DATA",
+        "at": 1795997486177
+      },
+      {
+        "status": 200,
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-DATA",
+        "at": 1795997493958
+      },
+      {
+        "status": 200,
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-DATA",
+        "at": 1795997503084
+      },
+      {
+        "status": 200,
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-AI&area=knowledge",
+        "at": 1795997510977
+      },
+      {
+        "status": 200,
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-AI&area=knowledge",
+        "at": 1795997519455
+      },
+      {
+        "status": 200,
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-AI&area=knowledge",
+        "at": 1795997527942
+      },
+      {
+        "status": 200,
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-APP",
+        "at": 1795997536126
+      },
+      {
+        "status": 200,
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-SHARED",
+        "at": 1795997543925
+      },
+      {
+        "status": 200,
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-SHARED",
+        "at": 1795997553237
+      },
+      {
+        "status": 200,
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-SHARED",
+        "at": 1795997561195
+      },
+      {
+        "status": 200,
+        "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-SHARED",
+        "at": 1795997568812
+      }
+    ]
+  },
+  "chromeStderr": "\r\nDevTools listening on ws://127.0.0.1:19265/devtools/browser/77d5ed95-8996-499d-8337-ee74fed61bcc\r\nCreated TensorFlow Lite XNNPACK delegate for CPU.\r\n",
+  "summary": {
+    "navCases": 7,
+    "tabCases": 13
+  }
+}

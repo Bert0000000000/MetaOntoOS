@@ -14,7 +14,7 @@ test('workbench center paths map to their panel ids', () => {
 test('only explicit known panels are accepted from the query string', () => {
   assert.equal(panelFromWorkbenchSearch('?panel=metaontoos-center-DATA'),'metaontoos-center-DATA');
   assert.equal(panelFromWorkbenchSearch('?panel=metaontoos-center-ONTO&tab=model'),'metaontoos-center-ONTO');
-  assert.equal(panelFromWorkbenchSearch('?panel=metaontoos-home'),null);
+  assert.equal(panelFromWorkbenchSearch('?panel=metaontoos-home'),'metaontoos-home');
   assert.equal(panelFromWorkbenchSearch('?panel=../../etc'),null);
   assert.equal(panelFromWorkbenchSearch(''),null);
 });

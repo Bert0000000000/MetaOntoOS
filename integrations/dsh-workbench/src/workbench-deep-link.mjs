@@ -7,7 +7,8 @@ const centerPanels = new Map([
   ['shared', 'metaontoos-center-SHARED'],
 ]);
 
-const panelPattern = /^metaontoos-center-(ONTO|DATA|AI|APP|SHARED)$/;
+const HOME_PANEL = 'metaontoos-home';
+const panelPattern = /^(?:metaontoos-center-(?:ONTO|DATA|AI|APP|SHARED)|metaontoos-home)$/;
 const aiAreaPattern = /^(employees|knowledge|connections|tasks)$/;
 
 export function panelForWorkbenchPath(pathname) {

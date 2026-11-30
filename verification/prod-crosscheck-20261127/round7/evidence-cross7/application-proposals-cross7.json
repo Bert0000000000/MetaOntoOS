@@ -1,0 +1,129 @@
+{
+  "status": 200,
+  "count": 9,
+  "statuses": {
+    "succeeded": 2,
+    "compensated": 2,
+    "confirmed": 4,
+    "pending": 1
+  },
+  "items": [
+    {
+      "id": "091bc4da-200a-461b-b9ac-6728d8dcd2f1",
+      "status": "succeeded",
+      "revision": 2,
+      "expiresAt": "2026-11-29T21:46:28.252Z",
+      "eligibility": {
+        "canConfirm": false,
+        "canExecute": false,
+        "canCompensate": true,
+        "code": "EXPLICIT_COMPENSATION_REQUIRED",
+        "confirmGroupId": "718544ed-223a-4ffa-9abb-763dff158311"
+      }
+    },
+    {
+      "id": "0b7b1b4b-553f-4b2c-9931-ab64a34bd134",
+      "status": "compensated",
+      "revision": 3,
+      "expiresAt": "2026-11-27T01:06:50.417Z",
+      "eligibility": {
+        "canConfirm": false,
+        "canExecute": false,
+        "canCompensate": false,
+        "code": "APPLICATION_TERMINAL",
+        "confirmGroupId": "718544ed-223a-4ffa-9abb-763dff158311"
+      }
+    },
+    {
+      "id": "561bec25-30ba-41be-a36c-9a151f627174",
+      "status": "confirmed",
+      "revision": 1,
+      "expiresAt": "2026-11-29T20:49:01.976Z",
+      "eligibility": {
+        "canConfirm": false,
+        "canExecute": false,
+        "canCompensate": false,
+        "code": "APPLICATION_PROPOSAL_EXPIRED",
+        "confirmGroupId": "718544ed-223a-4ffa-9abb-763dff158311"
+      }
+    },
+    {
+      "id": "5dc89823-dbfa-4883-bea4-aadf7bb1bcf0",
+      "status": "succeeded",
+      "revision": 2,
+      "expiresAt": "2026-11-25T21:06:13.679Z",
+      "eligibility": {
+        "canConfirm": false,
+        "canExecute": false,
+        "canCompensate": true,
+        "code": "EXPLICIT_COMPENSATION_REQUIRED",
+        "confirmGroupId": "718544ed-223a-4ffa-9abb-763dff158311"
+      }
+    },
+    {
+      "id": "6a832b99-b624-477d-8f22-f395377fa2b8",
+      "status": "pending",
+      "revision": 0,
+      "expiresAt": "2026-11-29T20:46:36.761Z",
+      "eligibility": {
+        "canConfirm": false,
+        "canExecute": false,
+        "canCompensate": false,
+        "code": "APPLICATION_PROPOSAL_EXPIRED",
+        "confirmGroupId": "718544ed-223a-4ffa-9abb-763dff158311"
+      }
+    },
+    {
+      "id": "95b85cad-0532-4671-807d-b75a95a027c4",
+      "status": "confirmed",
+      "revision": 1,
+      "expiresAt": "2026-11-30T00:55:12.027Z",
+      "eligibility": {
+        "canConfirm": false,
+        "canExecute": true,
+        "canCompensate": false,
+        "code": "EXPLICIT_EXECUTION_REQUIRED",
+        "confirmGroupId": "718544ed-223a-4ffa-9abb-763dff158311"
+      }
+    },
+    {
+      "id": "a446551f-3225-48c1-877c-2f786e1c29c3",
+      "status": "confirmed",
+      "revision": 1,
+      "expiresAt": "2026-11-29T20:50:12.776Z",
+      "eligibility": {
+        "canConfirm": false,
+        "canExecute": false,
+        "canCompensate": false,
+        "code": "APPLICATION_PROPOSAL_EXPIRED",
+        "confirmGroupId": "718544ed-223a-4ffa-9abb-763dff158311"
+      }
+    },
+    {
+      "id": "b2e1819e-1d14-4252-a565-28c943bf5732",
+      "status": "confirmed",
+      "revision": 1,
+      "expiresAt": "2026-11-29T20:47:45.557Z",
+      "eligibility": {
+        "canConfirm": false,
+        "canExecute": false,
+        "canCompensate": false,
+        "code": "APPLICATION_PROPOSAL_EXPIRED",
+        "confirmGroupId": "718544ed-223a-4ffa-9abb-763dff158311"
+      }
+    },
+    {
+      "id": "ebf29028-f740-481d-b272-181539224f99",
+      "status": "compensated",
+      "revision": 3,
+      "expiresAt": "2026-11-29T20:53:03.348Z",
+      "eligibility": {
+        "canConfirm": false,
+        "canExecute": false,
+        "canCompensate": false,
+        "code": "APPLICATION_TERMINAL",
+        "confirmGroupId": "718544ed-223a-4ffa-9abb-763dff158311"
+      }
+    }
+  ]
+}
