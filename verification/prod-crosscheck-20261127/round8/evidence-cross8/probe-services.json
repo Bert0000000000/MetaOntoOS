@@ -1,0 +1,179 @@
+{
+  "nonce": "r8x-svc-mx2pl8ew",
+  "chain2": {
+    "steps": [],
+    "consumers": {
+      "status": 200,
+      "items": [
+        {
+          "id": "cross7-big-operator",
+          "status": "active",
+          "quota": 200
+        }
+      ]
+    },
+    "consumerId": "cross7-big-operator",
+    "page1": {
+      "status": 200,
+      "code": null,
+      "complete": true,
+      "total": 300,
+      "scanned": 1203,
+      "page": 1,
+      "pageSize": 50,
+      "rows": 50,
+      "first": 1,
+      "last": 50,
+      "invocation": {
+        "id": "8a6ab8be-bb90-4cca-9a2e-f770089ebd73",
+        "status": "succeeded",
+        "requestId": "728e8ae1-dc41-40f7-adb0-bbdeef2ecdfc"
+      }
+    },
+    "page2": {
+      "status": 200,
+      "code": null,
+      "complete": true,
+      "total": 300,
+      "scanned": 1203,
+      "page": 2,
+      "pageSize": 50,
+      "rows": 50,
+      "first": 51,
+      "last": 100,
+      "invocation": {
+        "id": "4048515d-4492-4938-8d3f-15d31835cc56",
+        "status": "succeeded",
+        "requestId": "e999e0e4-9b01-4009-b816-5472db01e75b"
+      }
+    },
+    "page1Repeat": {
+      "status": 200,
+      "code": null,
+      "complete": true,
+      "total": 300,
+      "scanned": 1203,
+      "page": 1,
+      "pageSize": 50,
+      "rows": 50,
+      "first": 1,
+      "last": 50,
+      "invocation": {
+        "id": "8a6ab8be-bb90-4cca-9a2e-f770089ebd73",
+        "status": "succeeded",
+        "requestId": "728e8ae1-dc41-40f7-adb0-bbdeef2ecdfc"
+      }
+    },
+    "sameRequestSameInvocation": true,
+    "assertions": {
+      "all200": true,
+      "complete": true,
+      "total300": true,
+      "scanned1203": true,
+      "page1Window": true,
+      "page2Window": true,
+      "repeatStable": true
+    }
+  },
+  "chain4": {
+    "steps": [
+      {
+        "name": "create",
+        "status": 200,
+        "code": null
+      },
+      {
+        "name": "publish",
+        "status": 200,
+        "code": null,
+        "id": "49011535-473c-407f-9c26-2ddcb1e4c239"
+      },
+      {
+        "name": "register",
+        "status": 200,
+        "code": null,
+        "consumer": "r8x-svc-mx2pl8ew-operator"
+      },
+      {
+        "name": "approve",
+        "status": 200,
+        "code": null,
+        "consumer": "r8x-svc-mx2pl8ew-operator"
+      },
+      {
+        "name": "invoke",
+        "status": 200,
+        "code": null,
+        "req": "dbfffaf3-9ea0-48cb-836e-5502471f95c6"
+      },
+      {
+        "name": "invokeReplay",
+        "status": 200,
+        "code": null,
+        "req": "dbfffaf3-9ea0-48cb-836e-5502471f95c6"
+      },
+      {
+        "name": "retire",
+        "status": 200,
+        "code": null,
+        "id": "49011535-473c-407f-9c26-2ddcb1e4c239"
+      },
+      {
+        "name": "invokeAfterRetire",
+        "status": 410,
+        "code": "SERVICE_RETIRED",
+        "id": "49011535-473c-407f-9c26-2ddcb1e4c239"
+      }
+    ],
+    "serviceId": "49011535-473c-407f-9c26-2ddcb1e4c239",
+    "invoke": {
+      "status": 200,
+      "code": null,
+      "complete": true,
+      "total": 300,
+      "scanned": 1203,
+      "page": 1,
+      "pageSize": 5,
+      "rows": 5,
+      "first": 1,
+      "last": 5,
+      "invocation": {
+        "id": "d33aec07-b002-406c-aa63-426576246243",
+        "status": "succeeded",
+        "requestId": "dbfffaf3-9ea0-48cb-836e-5502471f95c6"
+      }
+    },
+    "replay": {
+      "status": 200,
+      "code": null,
+      "complete": true,
+      "total": 300,
+      "scanned": 1203,
+      "page": 1,
+      "pageSize": 5,
+      "rows": 5,
+      "first": 1,
+      "last": 5,
+      "invocation": {
+        "id": "d33aec07-b002-406c-aa63-426576246243",
+        "status": "succeeded",
+        "requestId": "dbfffaf3-9ea0-48cb-836e-5502471f95c6"
+      },
+      "sameInvocation": true
+    },
+    "afterRetire": {
+      "status": 410,
+      "code": "SERVICE_RETIRED",
+      "message": "数据服务已退役，不能调用。"
+    },
+    "assertions": {
+      "created": true,
+      "published": true,
+      "approved": true,
+      "invoked": true,
+      "replaySameInvocation": true,
+      "retired": true,
+      "invokeRejectedAfterRetire": false
+    }
+  }
+}

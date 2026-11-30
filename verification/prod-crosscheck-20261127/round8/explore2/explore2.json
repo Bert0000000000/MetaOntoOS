@@ -1,0 +1,3190 @@
+{
+  "pages": {
+    "home": {
+      "st": {
+        "title": "HuntianOS",
+        "bodyLen": 167,
+        "main": "HOME",
+        "home": true,
+        "booting": false,
+        "sample": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 工作台操作员 官方网站 退出登录 设置 工作台 / 首页 工 工作台操作员 选择或新建一个对话，即可在处理模块时继续交流。 选择已有对话 前往新建对话"
+      },
+      "g": {
+        "main": "HOME",
+        "mainRect": {
+          "top": 66,
+          "bottom": 900,
+          "left": 280,
+          "right": 1440,
+          "w": 1160,
+          "h": 834
+        },
+        "scrolls": [],
+        "composer": null,
+        "ancestors": [],
+        "chatRoot": null,
+        "chatAnc": [],
+        "areas": [],
+        "nav": [],
+        "lastVisible": [],
+        "bodyLen": 167
+      }
+    },
+    "onto": {
+      "st": {
+        "title": "HuntianOS",
+        "bodyLen": 1970,
+        "main": null,
+        "home": false,
+        "booting": false,
+        "sample": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 工作台操作员 官方网站 退出登录 设置 NEO4J · 本体定义 本体列表 本体对象就是本体：列表里每一行是一份独立的语义定义，列出它的名称、标识、属性与关系。列表来自当前生效"
+      },
+      "g": {
+        "main": null,
+        "mainRect": null,
+        "scrolls": [],
+        "composer": {
+          "top": 746,
+          "bottom": 876,
+          "left": 460,
+          "right": 1260,
+          "w": 800,
+          "h": 130
+        },
+        "ancestors": [
+          {
+            "tag": "DIV",
+            "cls": "wSkVaW_composerStack",
+            "id": "",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 460,
+              "right": 1260,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "id": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "id": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "wSkVaW_composerSeat",
+            "id": "",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 460,
+              "right": 1260,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "sticky",
+            "z": "9"
+          },
+          {
+            "tag": "DIV",
+            "cls": "wSkVaW_scrollBody",
+            "id": "",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 460,
+              "right": 1260,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "q08b7a_layer",
+            "id": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "id": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "wSkVaW_body wSkVaW_embeddedBody",
+            "id": "",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 460,
+              "right": 1260,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "relative",
+            "z": "auto"
+          }
+        ],
+        "chatRoot": {
+          "top": 746,
+          "bottom": 876,
+          "left": 460,
+          "right": 1260,
+          "w": 800,
+          "h": 130
+        },
+        "chatAnc": [
+          {
+            "tag": "DIV",
+            "cls": "wSkVaW_body wSkVaW_embeddedBody",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 460,
+              "right": 1260,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "relative"
+          },
+          {
+            "tag": "DIV",
+            "cls": "metaontoos-chat-dock-body",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 460,
+              "right": 1260,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "static"
+          },
+          {
+            "tag": "SECTION",
+            "cls": "metaontoos-chat-dock",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 460,
+              "right": 1260,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "fixed"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static"
+          },
+          {
+            "tag": "DIV",
+            "cls": "pI_x6G_overlayLayer",
+            "rect": {
+              "top": 0,
+              "bottom": 900,
+              "left": 0,
+              "right": 1440,
+              "w": 1440,
+              "h": 900
+            },
+            "pos": "absolute"
+          },
+          {
+            "tag": "DIV",
+            "cls": "pI_x6G_frame",
+            "rect": {
+              "top": 0,
+              "bottom": 900,
+              "left": 0,
+              "right": 1440,
+              "w": 1440,
+              "h": 900
+            },
+            "pos": "relative"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static"
+          }
+        ],
+        "areas": [],
+        "nav": [],
+        "lastVisible": [],
+        "bodyLen": 1970
+      }
+    },
+    "data": {
+      "st": {
+        "title": "HuntianOS",
+        "bodyLen": 3880,
+        "main": "DATA",
+        "home": false,
+        "booting": false,
+        "sample": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 工作台操作员 官方网站 退出登录 设置 数据目录 数据接入 业务对象 待处理 数据运算 运行记录 数据服务 添加数据 数据中心 / 数据目录 数据目录 找到业务需要的数据，了解"
+      },
+      "g": {
+        "main": "DATA",
+        "mainRect": {
+          "top": 0,
+          "bottom": 900,
+          "left": 280,
+          "right": 1440,
+          "w": 1160,
+          "h": 900
+        },
+        "scrolls": [
+          {
+            "cls": "moo-data-page",
+            "rect": {
+              "top": 49,
+              "bottom": 722,
+              "left": 280,
+              "right": 1440,
+              "w": 1160,
+              "h": 673
+            },
+            "sh": 1210,
+            "ch": 673,
+            "st": 0
+          }
+        ],
+        "composer": {
+          "top": 746,
+          "bottom": 876,
+          "left": 460,
+          "right": 1260,
+          "w": 800,
+          "h": 130
+        },
+        "ancestors": [
+          {
+            "tag": "DIV",
+            "cls": "wSkVaW_composerStack",
+            "id": "",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 460,
+              "right": 1260,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "id": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "id": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "wSkVaW_composerSeat",
+            "id": "",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 460,
+              "right": 1260,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "sticky",
+            "z": "9"
+          },
+          {
+            "tag": "DIV",
+            "cls": "wSkVaW_scrollBody",
+            "id": "",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 460,
+              "right": 1260,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "q08b7a_layer",
+            "id": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "id": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "wSkVaW_body wSkVaW_embeddedBody",
+            "id": "",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 460,
+              "right": 1260,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "relative",
+            "z": "auto"
+          }
+        ],
+        "chatRoot": {
+          "top": 746,
+          "bottom": 876,
+          "left": 460,
+          "right": 1260,
+          "w": 800,
+          "h": 130
+        },
+        "chatAnc": [
+          {
+            "tag": "DIV",
+            "cls": "wSkVaW_body wSkVaW_embeddedBody",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 460,
+              "right": 1260,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "relative"
+          },
+          {
+            "tag": "DIV",
+            "cls": "metaontoos-chat-dock-body",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 460,
+              "right": 1260,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "static"
+          },
+          {
+            "tag": "SECTION",
+            "cls": "metaontoos-chat-dock",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 460,
+              "right": 1260,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "fixed"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static"
+          },
+          {
+            "tag": "DIV",
+            "cls": "pI_x6G_overlayLayer",
+            "rect": {
+              "top": 0,
+              "bottom": 900,
+              "left": 0,
+              "right": 1440,
+              "w": 1440,
+              "h": 900
+            },
+            "pos": "absolute"
+          },
+          {
+            "tag": "DIV",
+            "cls": "pI_x6G_frame",
+            "rect": {
+              "top": 0,
+              "bottom": 900,
+              "left": 0,
+              "right": 1440,
+              "w": 1440,
+              "h": 900
+            },
+            "pos": "relative"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static"
+          }
+        ],
+        "areas": [],
+        "nav": [
+          {
+            "text": "数据目录",
+            "current": "page"
+          },
+          {
+            "text": "数据接入",
+            "current": null
+          },
+          {
+            "text": "业务对象",
+            "current": null
+          },
+          {
+            "text": "待处理",
+            "current": null
+          },
+          {
+            "text": "数据运算",
+            "current": null
+          },
+          {
+            "text": "运行记录",
+            "current": null
+          },
+          {
+            "text": "数据服务",
+            "current": null
+          },
+          {
+            "text": "添加数据",
+            "current": null
+          }
+        ],
+        "lastVisible": [
+          {
+            "tag": "TR",
+            "text": "☆ POC范围说明 尚未填写用途说明 表格 · POC范围说明 · 已保存 3 行 数据 · 可查看",
+            "rect": {
+              "top": 887,
+              "bottom": 973,
+              "left": 330,
+              "right": 1390,
+              "w": 1060,
+              "h": 87
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "text": "POC范围说明 尚未填写用途说明 表格 · POC范围说明 · 已保存 3 行",
+            "rect": {
+              "top": 899,
+              "bottom": 961,
+              "left": 360,
+              "right": 526,
+              "w": 166,
+              "h": 62
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "text": "查看内容",
+            "rect": {
+              "top": 899,
+              "bottom": 927,
+              "left": 1238,
+              "right": 1306,
+              "w": 68,
+              "h": 28
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "text": "☆",
+            "rect": {
+              "top": 899,
+              "bottom": 919,
+              "left": 340,
+              "right": 354,
+              "w": 14,
+              "h": 20
+            }
+          },
+          {
+            "tag": "TR",
+            "text": "☆ MRP运行结果 尚未填写用途说明 表格 · MRP运行结果 · 已保存 9,980 行 数据 ·",
+            "rect": {
+              "top": 782,
+              "bottom": 887,
+              "left": 330,
+              "right": 1390,
+              "w": 1060,
+              "h": 105
+            }
+          }
+        ],
+        "bodyLen": 3880
+      },
+      "bottomScroll": {
+        "cls": "moo-data-page",
+        "st": 537,
+        "sh": 1210,
+        "ch": 673
+      },
+      "bottom": {
+        "main": "DATA",
+        "mainRect": {
+          "top": 0,
+          "bottom": 900,
+          "left": 280,
+          "right": 1440,
+          "w": 1160,
+          "h": 900
+        },
+        "scrolls": [
+          {
+            "cls": "moo-data-page",
+            "rect": {
+              "top": 49,
+              "bottom": 722,
+              "left": 280,
+              "right": 1440,
+              "w": 1160,
+              "h": 673
+            },
+            "sh": 1210,
+            "ch": 673,
+            "st": 537
+          }
+        ],
+        "composer": {
+          "top": 746,
+          "bottom": 876,
+          "left": 460,
+          "right": 1260,
+          "w": 800,
+          "h": 130
+        },
+        "ancestors": [
+          {
+            "tag": "DIV",
+            "cls": "wSkVaW_composerStack",
+            "id": "",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 460,
+              "right": 1260,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "id": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "id": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "wSkVaW_composerSeat",
+            "id": "",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 460,
+              "right": 1260,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "sticky",
+            "z": "9"
+          },
+          {
+            "tag": "DIV",
+            "cls": "wSkVaW_scrollBody",
+            "id": "",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 460,
+              "right": 1260,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "q08b7a_layer",
+            "id": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "id": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "wSkVaW_body wSkVaW_embeddedBody",
+            "id": "",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 460,
+              "right": 1260,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "relative",
+            "z": "auto"
+          }
+        ],
+        "chatRoot": {
+          "top": 746,
+          "bottom": 876,
+          "left": 460,
+          "right": 1260,
+          "w": 800,
+          "h": 130
+        },
+        "chatAnc": [
+          {
+            "tag": "DIV",
+            "cls": "wSkVaW_body wSkVaW_embeddedBody",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 460,
+              "right": 1260,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "relative"
+          },
+          {
+            "tag": "DIV",
+            "cls": "metaontoos-chat-dock-body",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 460,
+              "right": 1260,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "static"
+          },
+          {
+            "tag": "SECTION",
+            "cls": "metaontoos-chat-dock",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 460,
+              "right": 1260,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "fixed"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static"
+          },
+          {
+            "tag": "DIV",
+            "cls": "pI_x6G_overlayLayer",
+            "rect": {
+              "top": 0,
+              "bottom": 900,
+              "left": 0,
+              "right": 1440,
+              "w": 1440,
+              "h": 900
+            },
+            "pos": "absolute"
+          },
+          {
+            "tag": "DIV",
+            "cls": "pI_x6G_frame",
+            "rect": {
+              "top": 0,
+              "bottom": 900,
+              "left": 0,
+              "right": 1440,
+              "w": 1440,
+              "h": 900
+            },
+            "pos": "relative"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static"
+          }
+        ],
+        "areas": [],
+        "nav": [
+          {
+            "text": "数据目录",
+            "current": "page"
+          },
+          {
+            "text": "数据接入",
+            "current": null
+          },
+          {
+            "text": "业务对象",
+            "current": null
+          },
+          {
+            "text": "待处理",
+            "current": null
+          },
+          {
+            "text": "数据运算",
+            "current": null
+          },
+          {
+            "text": "运行记录",
+            "current": null
+          },
+          {
+            "text": "数据服务",
+            "current": null
+          },
+          {
+            "text": "添加数据",
+            "current": null
+          }
+        ],
+        "lastVisible": [
+          {
+            "tag": "TR",
+            "text": "☆ 到货单主体 尚未填写用途说明 表格 · 到货单主体 · 已保存 210 行 数据 · 可查看 未",
+            "rect": {
+              "top": 870,
+              "bottom": 957,
+              "left": 330,
+              "right": 1390,
+              "w": 1060,
+              "h": 87
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "text": "到货单主体 尚未填写用途说明 表格 · 到货单主体 · 已保存 210 行",
+            "rect": {
+              "top": 882,
+              "bottom": 944,
+              "left": 360,
+              "right": 525,
+              "w": 165,
+              "h": 62
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "text": "查看内容",
+            "rect": {
+              "top": 882,
+              "bottom": 910,
+              "left": 1238,
+              "right": 1306,
+              "w": 68,
+              "h": 28
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "text": "☆",
+            "rect": {
+              "top": 882,
+              "bottom": 902,
+              "left": 340,
+              "right": 354,
+              "w": 14,
+              "h": 20
+            }
+          },
+          {
+            "tag": "TR",
+            "text": "☆ 入库单明细 尚未填写用途说明 表格 · 入库单明细 · 已保存 337 行 数据 · 可查看 未",
+            "rect": {
+              "top": 783,
+              "bottom": 870,
+              "left": 330,
+              "right": 1390,
+              "w": 1060,
+              "h": 87
+            }
+          }
+        ],
+        "bodyLen": 3880
+      }
+    },
+    "ai": {
+      "st": {
+        "title": "HuntianOS",
+        "bodyLen": 1800,
+        "main": "AI",
+        "home": false,
+        "booting": false,
+        "sample": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 工作台操作员 官方网站 退出登录 设置 AI 中心 配置数字员工，连接协作能力，管理任务与测评。 数字员工 知识库 A2A / MCP 连接 任务与测评 知识库 知识接入必须引"
+      },
+      "g": {
+        "main": "AI",
+        "mainRect": {
+          "top": 0,
+          "bottom": 900,
+          "left": 280,
+          "right": 1440,
+          "w": 1160,
+          "h": 900
+        },
+        "scrolls": [
+          {
+            "cls": "moo-ai-page moo-employee-page",
+            "rect": {
+              "top": 0,
+              "bottom": 722,
+              "left": 280,
+              "right": 1440,
+              "w": 1160,
+              "h": 722
+            },
+            "sh": 1018,
+            "ch": 722,
+            "st": 0
+          }
+        ],
+        "composer": {
+          "top": 746,
+          "bottom": 876,
+          "left": 460,
+          "right": 1260,
+          "w": 800,
+          "h": 130
+        },
+        "ancestors": [
+          {
+            "tag": "DIV",
+            "cls": "wSkVaW_composerStack",
+            "id": "",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 460,
+              "right": 1260,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "id": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "id": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "wSkVaW_composerSeat",
+            "id": "",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 460,
+              "right": 1260,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "sticky",
+            "z": "9"
+          },
+          {
+            "tag": "DIV",
+            "cls": "wSkVaW_scrollBody",
+            "id": "",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 460,
+              "right": 1260,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "q08b7a_layer",
+            "id": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "id": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "wSkVaW_body wSkVaW_embeddedBody",
+            "id": "",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 460,
+              "right": 1260,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "relative",
+            "z": "auto"
+          }
+        ],
+        "chatRoot": {
+          "top": 746,
+          "bottom": 876,
+          "left": 460,
+          "right": 1260,
+          "w": 800,
+          "h": 130
+        },
+        "chatAnc": [
+          {
+            "tag": "DIV",
+            "cls": "wSkVaW_body wSkVaW_embeddedBody",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 460,
+              "right": 1260,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "relative"
+          },
+          {
+            "tag": "DIV",
+            "cls": "metaontoos-chat-dock-body",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 460,
+              "right": 1260,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "static"
+          },
+          {
+            "tag": "SECTION",
+            "cls": "metaontoos-chat-dock",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 460,
+              "right": 1260,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "fixed"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static"
+          },
+          {
+            "tag": "DIV",
+            "cls": "pI_x6G_overlayLayer",
+            "rect": {
+              "top": 0,
+              "bottom": 900,
+              "left": 0,
+              "right": 1440,
+              "w": 1440,
+              "h": 900
+            },
+            "pos": "absolute"
+          },
+          {
+            "tag": "DIV",
+            "cls": "pI_x6G_frame",
+            "rect": {
+              "top": 0,
+              "bottom": 900,
+              "left": 0,
+              "right": 1440,
+              "w": 1440,
+              "h": 900
+            },
+            "pos": "relative"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static"
+          }
+        ],
+        "areas": [
+          {
+            "id": "employees",
+            "text": "数字员工",
+            "current": null
+          },
+          {
+            "id": "knowledge",
+            "text": "知识库",
+            "current": "page"
+          },
+          {
+            "id": "connections",
+            "text": "A2A / MCP 连接",
+            "current": null
+          },
+          {
+            "id": "tasks",
+            "text": "任务与测评",
+            "current": null
+          }
+        ],
+        "nav": [],
+        "lastVisible": [
+          {
+            "tag": "BUTTON",
+            "text": "上一页",
+            "rect": {
+              "top": 593,
+              "bottom": 621,
+              "left": 1205,
+              "right": 1266,
+              "w": 61,
+              "h": 28
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "text": "下一页",
+            "rect": {
+              "top": 593,
+              "bottom": 621,
+              "left": 1328,
+              "right": 1389,
+              "w": 61,
+              "h": 28
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "text": "子串检索",
+            "rect": {
+              "top": 543,
+              "bottom": 579,
+              "left": 508,
+              "right": 588,
+              "w": 80,
+              "h": 36
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "text": "语义检索",
+            "rect": {
+              "top": 543,
+              "bottom": 579,
+              "left": 588,
+              "right": 668,
+              "w": 80,
+              "h": 36
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "text": "组合检索",
+            "rect": {
+              "top": 543,
+              "bottom": 579,
+              "left": 668,
+              "right": 748,
+              "w": 80,
+              "h": 36
+            }
+          }
+        ],
+        "bodyLen": 1800
+      },
+      "bottomScroll": {
+        "cls": "moo-ai-page moo-employee-page",
+        "st": 296,
+        "sh": 1018,
+        "ch": 722
+      },
+      "bottom": {
+        "main": "AI",
+        "mainRect": {
+          "top": 0,
+          "bottom": 900,
+          "left": 280,
+          "right": 1440,
+          "w": 1160,
+          "h": 900
+        },
+        "scrolls": [
+          {
+            "cls": "moo-ai-page moo-employee-page",
+            "rect": {
+              "top": 0,
+              "bottom": 722,
+              "left": 280,
+              "right": 1440,
+              "w": 1160,
+              "h": 722
+            },
+            "sh": 1018,
+            "ch": 722,
+            "st": 296
+          }
+        ],
+        "composer": {
+          "top": 746,
+          "bottom": 876,
+          "left": 460,
+          "right": 1260,
+          "w": 800,
+          "h": 130
+        },
+        "ancestors": [
+          {
+            "tag": "DIV",
+            "cls": "wSkVaW_composerStack",
+            "id": "",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 460,
+              "right": 1260,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "id": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "id": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "wSkVaW_composerSeat",
+            "id": "",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 460,
+              "right": 1260,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "sticky",
+            "z": "9"
+          },
+          {
+            "tag": "DIV",
+            "cls": "wSkVaW_scrollBody",
+            "id": "",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 460,
+              "right": 1260,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "q08b7a_layer",
+            "id": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "id": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "wSkVaW_body wSkVaW_embeddedBody",
+            "id": "",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 460,
+              "right": 1260,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "relative",
+            "z": "auto"
+          }
+        ],
+        "chatRoot": {
+          "top": 746,
+          "bottom": 876,
+          "left": 460,
+          "right": 1260,
+          "w": 800,
+          "h": 130
+        },
+        "chatAnc": [
+          {
+            "tag": "DIV",
+            "cls": "wSkVaW_body wSkVaW_embeddedBody",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 460,
+              "right": 1260,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "relative"
+          },
+          {
+            "tag": "DIV",
+            "cls": "metaontoos-chat-dock-body",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 460,
+              "right": 1260,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "static"
+          },
+          {
+            "tag": "SECTION",
+            "cls": "metaontoos-chat-dock",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 460,
+              "right": 1260,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "fixed"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static"
+          },
+          {
+            "tag": "DIV",
+            "cls": "pI_x6G_overlayLayer",
+            "rect": {
+              "top": 0,
+              "bottom": 900,
+              "left": 0,
+              "right": 1440,
+              "w": 1440,
+              "h": 900
+            },
+            "pos": "absolute"
+          },
+          {
+            "tag": "DIV",
+            "cls": "pI_x6G_frame",
+            "rect": {
+              "top": 0,
+              "bottom": 900,
+              "left": 0,
+              "right": 1440,
+              "w": 1440,
+              "h": 900
+            },
+            "pos": "relative"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static"
+          }
+        ],
+        "areas": [
+          {
+            "id": "employees",
+            "text": "数字员工",
+            "current": null
+          },
+          {
+            "id": "knowledge",
+            "text": "知识库",
+            "current": "page"
+          },
+          {
+            "id": "connections",
+            "text": "A2A / MCP 连接",
+            "current": null
+          },
+          {
+            "id": "tasks",
+            "text": "任务与测评",
+            "current": null
+          }
+        ],
+        "nav": [],
+        "lastVisible": [
+          {
+            "tag": "BUTTON",
+            "text": "上一页",
+            "rect": {
+              "top": 297,
+              "bottom": 325,
+              "left": 1205,
+              "right": 1266,
+              "w": 61,
+              "h": 28
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "text": "下一页",
+            "rect": {
+              "top": 297,
+              "bottom": 325,
+              "left": 1328,
+              "right": 1389,
+              "w": 61,
+              "h": 28
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "text": "子串检索",
+            "rect": {
+              "top": 247,
+              "bottom": 283,
+              "left": 508,
+              "right": 588,
+              "w": 80,
+              "h": 36
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "text": "语义检索",
+            "rect": {
+              "top": 247,
+              "bottom": 283,
+              "left": 588,
+              "right": 668,
+              "w": 80,
+              "h": 36
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "text": "组合检索",
+            "rect": {
+              "top": 247,
+              "bottom": 283,
+              "left": 668,
+              "right": 748,
+              "w": 80,
+              "h": 36
+            }
+          }
+        ],
+        "bodyLen": 1800
+      }
+    },
+    "aiEmployeesClick": {
+      "clicked": true
+    },
+    "aiEmployees": {
+      "main": "AI",
+      "mainRect": {
+        "top": 0,
+        "bottom": 900,
+        "left": 280,
+        "right": 1440,
+        "w": 1160,
+        "h": 900
+      },
+      "scrolls": [
+        {
+          "cls": "moo-ai-page moo-employee-page",
+          "rect": {
+            "top": 0,
+            "bottom": 722,
+            "left": 280,
+            "right": 1440,
+            "w": 1160,
+            "h": 722
+          },
+          "sh": 1256,
+          "ch": 722,
+          "st": 534
+        }
+      ],
+      "composer": {
+        "top": 746,
+        "bottom": 876,
+        "left": 654,
+        "right": 1386,
+        "w": 732,
+        "h": 130
+      },
+      "ancestors": [
+        {
+          "tag": "DIV",
+          "cls": "wSkVaW_composerStack",
+          "id": "",
+          "rect": {
+            "top": 746,
+            "bottom": 876,
+            "left": 654,
+            "right": 1386,
+            "w": 732,
+            "h": 130
+          },
+          "pos": "static",
+          "z": "auto"
+        },
+        {
+          "tag": "DIV",
+          "cls": "",
+          "id": "",
+          "rect": {
+            "top": 0,
+            "bottom": 0,
+            "left": 0,
+            "right": 0,
+            "w": 0,
+            "h": 0
+          },
+          "pos": "static",
+          "z": "auto"
+        },
+        {
+          "tag": "DIV",
+          "cls": "",
+          "id": "",
+          "rect": {
+            "top": 0,
+            "bottom": 0,
+            "left": 0,
+            "right": 0,
+            "w": 0,
+            "h": 0
+          },
+          "pos": "static",
+          "z": "auto"
+        },
+        {
+          "tag": "DIV",
+          "cls": "wSkVaW_composerSeat",
+          "id": "",
+          "rect": {
+            "top": 746,
+            "bottom": 876,
+            "left": 654,
+            "right": 1386,
+            "w": 732,
+            "h": 130
+          },
+          "pos": "sticky",
+          "z": "9"
+        },
+        {
+          "tag": "DIV",
+          "cls": "wSkVaW_scrollBody",
+          "id": "",
+          "rect": {
+            "top": 746,
+            "bottom": 876,
+            "left": 654,
+            "right": 1386,
+            "w": 732,
+            "h": 130
+          },
+          "pos": "static",
+          "z": "auto"
+        },
+        {
+          "tag": "DIV",
+          "cls": "q08b7a_layer",
+          "id": "",
+          "rect": {
+            "top": 0,
+            "bottom": 0,
+            "left": 0,
+            "right": 0,
+            "w": 0,
+            "h": 0
+          },
+          "pos": "static",
+          "z": "auto"
+        },
+        {
+          "tag": "DIV",
+          "cls": "",
+          "id": "",
+          "rect": {
+            "top": 0,
+            "bottom": 0,
+            "left": 0,
+            "right": 0,
+            "w": 0,
+            "h": 0
+          },
+          "pos": "static",
+          "z": "auto"
+        },
+        {
+          "tag": "DIV",
+          "cls": "wSkVaW_body wSkVaW_embeddedBody",
+          "id": "",
+          "rect": {
+            "top": 746,
+            "bottom": 876,
+            "left": 654,
+            "right": 1386,
+            "w": 732,
+            "h": 130
+          },
+          "pos": "relative",
+          "z": "auto"
+        }
+      ],
+      "chatRoot": {
+        "top": 746,
+        "bottom": 876,
+        "left": 654,
+        "right": 1386,
+        "w": 732,
+        "h": 130
+      },
+      "chatAnc": [
+        {
+          "tag": "DIV",
+          "cls": "wSkVaW_body wSkVaW_embeddedBody",
+          "rect": {
+            "top": 746,
+            "bottom": 876,
+            "left": 654,
+            "right": 1386,
+            "w": 732,
+            "h": 130
+          },
+          "pos": "relative"
+        },
+        {
+          "tag": "DIV",
+          "cls": "metaontoos-chat-dock-body",
+          "rect": {
+            "top": 746,
+            "bottom": 876,
+            "left": 654,
+            "right": 1386,
+            "w": 732,
+            "h": 130
+          },
+          "pos": "static"
+        },
+        {
+          "tag": "SECTION",
+          "cls": "metaontoos-chat-dock",
+          "rect": {
+            "top": 746,
+            "bottom": 876,
+            "left": 654,
+            "right": 1386,
+            "w": 732,
+            "h": 130
+          },
+          "pos": "fixed"
+        },
+        {
+          "tag": "DIV",
+          "cls": "",
+          "rect": {
+            "top": 0,
+            "bottom": 0,
+            "left": 0,
+            "right": 0,
+            "w": 0,
+            "h": 0
+          },
+          "pos": "static"
+        },
+        {
+          "tag": "DIV",
+          "cls": "",
+          "rect": {
+            "top": 0,
+            "bottom": 0,
+            "left": 0,
+            "right": 0,
+            "w": 0,
+            "h": 0
+          },
+          "pos": "static"
+        },
+        {
+          "tag": "DIV",
+          "cls": "pI_x6G_overlayLayer",
+          "rect": {
+            "top": 0,
+            "bottom": 900,
+            "left": 0,
+            "right": 1440,
+            "w": 1440,
+            "h": 900
+          },
+          "pos": "absolute"
+        },
+        {
+          "tag": "DIV",
+          "cls": "pI_x6G_frame",
+          "rect": {
+            "top": 0,
+            "bottom": 900,
+            "left": 0,
+            "right": 1440,
+            "w": 1440,
+            "h": 900
+          },
+          "pos": "relative"
+        },
+        {
+          "tag": "DIV",
+          "cls": "",
+          "rect": {
+            "top": 0,
+            "bottom": 0,
+            "left": 0,
+            "right": 0,
+            "w": 0,
+            "h": 0
+          },
+          "pos": "static"
+        }
+      ],
+      "areas": [
+        {
+          "id": "employees",
+          "text": "数字员工",
+          "current": "page"
+        },
+        {
+          "id": "knowledge",
+          "text": "知识库",
+          "current": null
+        },
+        {
+          "id": "connections",
+          "text": "A2A / MCP 连接",
+          "current": null
+        },
+        {
+          "id": "tasks",
+          "text": "任务与测评",
+          "current": null
+        }
+      ],
+      "nav": [],
+      "lastVisible": [
+        {
+          "tag": "BUTTON",
+          "text": "F4 验收员工 snapshot-5 f4-pin-ontology-snapshot · 已发布 ",
+          "rect": {
+            "top": 388,
+            "bottom": 473,
+            "left": 331,
+            "right": 589,
+            "w": 258,
+            "h": 86
+          }
+        },
+        {
+          "tag": "BUTTON",
+          "text": "F4 验收员工 23.1 f4-pin-ontology-23 · 已发布 v1 验收员工",
+          "rect": {
+            "top": 297,
+            "bottom": 383,
+            "left": 331,
+            "right": 589,
+            "w": 258,
+            "h": 86
+          }
+        },
+        {
+          "tag": "BUTTON",
+          "text": "ZZ-BLACKBOX-测试员工 zz-blackbox-agent · 草稿 角色待填写",
+          "rect": {
+            "top": 206,
+            "bottom": 292,
+            "left": 331,
+            "right": 589,
+            "w": 258,
+            "h": 86
+          }
+        },
+        {
+          "tag": "BUTTON",
+          "text": "研究分析员 team-researcher · 已发布 v1 研究分析员",
+          "rect": {
+            "top": 115,
+            "bottom": 201,
+            "left": 331,
+            "right": 589,
+            "w": 258,
+            "h": 86
+          }
+        },
+        {
+          "tag": "BUTTON",
+          "text": "质量审阅员 team-reviewer · 已发布 v1 质量审阅员",
+          "rect": {
+            "top": 25,
+            "bottom": 110,
+            "left": 331,
+            "right": 589,
+            "w": 258,
+            "h": 86
+          }
+        }
+      ],
+      "bodyLen": 597
+    },
+    "aiEmployeesBottom": {
+      "main": "AI",
+      "mainRect": {
+        "top": 0,
+        "bottom": 900,
+        "left": 280,
+        "right": 1440,
+        "w": 1160,
+        "h": 900
+      },
+      "scrolls": [
+        {
+          "cls": "moo-ai-page moo-employee-page",
+          "rect": {
+            "top": 0,
+            "bottom": 722,
+            "left": 280,
+            "right": 1440,
+            "w": 1160,
+            "h": 722
+          },
+          "sh": 1256,
+          "ch": 722,
+          "st": 534
+        }
+      ],
+      "composer": {
+        "top": 746,
+        "bottom": 876,
+        "left": 654,
+        "right": 1386,
+        "w": 732,
+        "h": 130
+      },
+      "ancestors": [
+        {
+          "tag": "DIV",
+          "cls": "wSkVaW_composerStack",
+          "id": "",
+          "rect": {
+            "top": 746,
+            "bottom": 876,
+            "left": 654,
+            "right": 1386,
+            "w": 732,
+            "h": 130
+          },
+          "pos": "static",
+          "z": "auto"
+        },
+        {
+          "tag": "DIV",
+          "cls": "",
+          "id": "",
+          "rect": {
+            "top": 0,
+            "bottom": 0,
+            "left": 0,
+            "right": 0,
+            "w": 0,
+            "h": 0
+          },
+          "pos": "static",
+          "z": "auto"
+        },
+        {
+          "tag": "DIV",
+          "cls": "",
+          "id": "",
+          "rect": {
+            "top": 0,
+            "bottom": 0,
+            "left": 0,
+            "right": 0,
+            "w": 0,
+            "h": 0
+          },
+          "pos": "static",
+          "z": "auto"
+        },
+        {
+          "tag": "DIV",
+          "cls": "wSkVaW_composerSeat",
+          "id": "",
+          "rect": {
+            "top": 746,
+            "bottom": 876,
+            "left": 654,
+            "right": 1386,
+            "w": 732,
+            "h": 130
+          },
+          "pos": "sticky",
+          "z": "9"
+        },
+        {
+          "tag": "DIV",
+          "cls": "wSkVaW_scrollBody",
+          "id": "",
+          "rect": {
+            "top": 746,
+            "bottom": 876,
+            "left": 654,
+            "right": 1386,
+            "w": 732,
+            "h": 130
+          },
+          "pos": "static",
+          "z": "auto"
+        },
+        {
+          "tag": "DIV",
+          "cls": "q08b7a_layer",
+          "id": "",
+          "rect": {
+            "top": 0,
+            "bottom": 0,
+            "left": 0,
+            "right": 0,
+            "w": 0,
+            "h": 0
+          },
+          "pos": "static",
+          "z": "auto"
+        },
+        {
+          "tag": "DIV",
+          "cls": "",
+          "id": "",
+          "rect": {
+            "top": 0,
+            "bottom": 0,
+            "left": 0,
+            "right": 0,
+            "w": 0,
+            "h": 0
+          },
+          "pos": "static",
+          "z": "auto"
+        },
+        {
+          "tag": "DIV",
+          "cls": "wSkVaW_body wSkVaW_embeddedBody",
+          "id": "",
+          "rect": {
+            "top": 746,
+            "bottom": 876,
+            "left": 654,
+            "right": 1386,
+            "w": 732,
+            "h": 130
+          },
+          "pos": "relative",
+          "z": "auto"
+        }
+      ],
+      "chatRoot": {
+        "top": 746,
+        "bottom": 876,
+        "left": 654,
+        "right": 1386,
+        "w": 732,
+        "h": 130
+      },
+      "chatAnc": [
+        {
+          "tag": "DIV",
+          "cls": "wSkVaW_body wSkVaW_embeddedBody",
+          "rect": {
+            "top": 746,
+            "bottom": 876,
+            "left": 654,
+            "right": 1386,
+            "w": 732,
+            "h": 130
+          },
+          "pos": "relative"
+        },
+        {
+          "tag": "DIV",
+          "cls": "metaontoos-chat-dock-body",
+          "rect": {
+            "top": 746,
+            "bottom": 876,
+            "left": 654,
+            "right": 1386,
+            "w": 732,
+            "h": 130
+          },
+          "pos": "static"
+        },
+        {
+          "tag": "SECTION",
+          "cls": "metaontoos-chat-dock",
+          "rect": {
+            "top": 746,
+            "bottom": 876,
+            "left": 654,
+            "right": 1386,
+            "w": 732,
+            "h": 130
+          },
+          "pos": "fixed"
+        },
+        {
+          "tag": "DIV",
+          "cls": "",
+          "rect": {
+            "top": 0,
+            "bottom": 0,
+            "left": 0,
+            "right": 0,
+            "w": 0,
+            "h": 0
+          },
+          "pos": "static"
+        },
+        {
+          "tag": "DIV",
+          "cls": "",
+          "rect": {
+            "top": 0,
+            "bottom": 0,
+            "left": 0,
+            "right": 0,
+            "w": 0,
+            "h": 0
+          },
+          "pos": "static"
+        },
+        {
+          "tag": "DIV",
+          "cls": "pI_x6G_overlayLayer",
+          "rect": {
+            "top": 0,
+            "bottom": 900,
+            "left": 0,
+            "right": 1440,
+            "w": 1440,
+            "h": 900
+          },
+          "pos": "absolute"
+        },
+        {
+          "tag": "DIV",
+          "cls": "pI_x6G_frame",
+          "rect": {
+            "top": 0,
+            "bottom": 900,
+            "left": 0,
+            "right": 1440,
+            "w": 1440,
+            "h": 900
+          },
+          "pos": "relative"
+        },
+        {
+          "tag": "DIV",
+          "cls": "",
+          "rect": {
+            "top": 0,
+            "bottom": 0,
+            "left": 0,
+            "right": 0,
+            "w": 0,
+            "h": 0
+          },
+          "pos": "static"
+        }
+      ],
+      "areas": [
+        {
+          "id": "employees",
+          "text": "数字员工",
+          "current": "page"
+        },
+        {
+          "id": "knowledge",
+          "text": "知识库",
+          "current": null
+        },
+        {
+          "id": "connections",
+          "text": "A2A / MCP 连接",
+          "current": null
+        },
+        {
+          "id": "tasks",
+          "text": "任务与测评",
+          "current": null
+        }
+      ],
+      "nav": [],
+      "lastVisible": [
+        {
+          "tag": "BUTTON",
+          "text": "F4 验收员工 snapshot-5 f4-pin-ontology-snapshot · 已发布 ",
+          "rect": {
+            "top": 388,
+            "bottom": 473,
+            "left": 331,
+            "right": 589,
+            "w": 258,
+            "h": 86
+          }
+        },
+        {
+          "tag": "BUTTON",
+          "text": "F4 验收员工 23.1 f4-pin-ontology-23 · 已发布 v1 验收员工",
+          "rect": {
+            "top": 297,
+            "bottom": 383,
+            "left": 331,
+            "right": 589,
+            "w": 258,
+            "h": 86
+          }
+        },
+        {
+          "tag": "BUTTON",
+          "text": "ZZ-BLACKBOX-测试员工 zz-blackbox-agent · 草稿 角色待填写",
+          "rect": {
+            "top": 206,
+            "bottom": 292,
+            "left": 331,
+            "right": 589,
+            "w": 258,
+            "h": 86
+          }
+        },
+        {
+          "tag": "BUTTON",
+          "text": "研究分析员 team-researcher · 已发布 v1 研究分析员",
+          "rect": {
+            "top": 115,
+            "bottom": 201,
+            "left": 331,
+            "right": 589,
+            "w": 258,
+            "h": 86
+          }
+        },
+        {
+          "tag": "BUTTON",
+          "text": "质量审阅员 team-reviewer · 已发布 v1 质量审阅员",
+          "rect": {
+            "top": 25,
+            "bottom": 110,
+            "left": 331,
+            "right": 589,
+            "w": 258,
+            "h": 86
+          }
+        }
+      ],
+      "bodyLen": 597
+    },
+    "app": {
+      "st": {
+        "title": "HuntianOS",
+        "bodyLen": 1021,
+        "main": "APP",
+        "home": false,
+        "booting": false,
+        "sample": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 工作台操作员 官方网站 退出登录 设置 应用中心 · 正式业务操作 提案、人工确认与执行 从完整查询定位目标，核对差异后明确确认，再执行并读取实际回执。 业务提案应用编排 正式"
+      },
+      "g": {
+        "main": "APP",
+        "mainRect": {
+          "top": 0,
+          "bottom": 900,
+          "left": 493,
+          "right": 1227,
+          "w": 734,
+          "h": 900
+        },
+        "scrolls": [
+          {
+            "cls": "moo-application-content",
+            "rect": {
+              "top": 0,
+              "bottom": 900,
+              "left": 493,
+              "right": 1227,
+              "w": 734,
+              "h": 900
+            },
+            "sh": 2491,
+            "ch": 900,
+            "st": 0
+          }
+        ],
+        "composer": {
+          "top": 746,
+          "bottom": 876,
+          "left": 517,
+          "right": 1203,
+          "w": 686,
+          "h": 130
+        },
+        "ancestors": [
+          {
+            "tag": "DIV",
+            "cls": "wSkVaW_composerStack",
+            "id": "",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 517,
+              "right": 1203,
+              "w": 686,
+              "h": 130
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "id": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "id": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "wSkVaW_composerSeat",
+            "id": "",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 517,
+              "right": 1203,
+              "w": 686,
+              "h": 130
+            },
+            "pos": "sticky",
+            "z": "9"
+          },
+          {
+            "tag": "DIV",
+            "cls": "wSkVaW_scrollBody",
+            "id": "",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 517,
+              "right": 1203,
+              "w": 686,
+              "h": 130
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "q08b7a_layer",
+            "id": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "id": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "wSkVaW_body wSkVaW_embeddedBody",
+            "id": "",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 517,
+              "right": 1203,
+              "w": 686,
+              "h": 130
+            },
+            "pos": "relative",
+            "z": "auto"
+          }
+        ],
+        "chatRoot": {
+          "top": 746,
+          "bottom": 876,
+          "left": 517,
+          "right": 1203,
+          "w": 686,
+          "h": 130
+        },
+        "chatAnc": [
+          {
+            "tag": "DIV",
+            "cls": "wSkVaW_body wSkVaW_embeddedBody",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 517,
+              "right": 1203,
+              "w": 686,
+              "h": 130
+            },
+            "pos": "relative"
+          },
+          {
+            "tag": "DIV",
+            "cls": "metaontoos-chat-dock-body",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 517,
+              "right": 1203,
+              "w": 686,
+              "h": 130
+            },
+            "pos": "static"
+          },
+          {
+            "tag": "SECTION",
+            "cls": "metaontoos-chat-dock",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 517,
+              "right": 1203,
+              "w": 686,
+              "h": 130
+            },
+            "pos": "fixed"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static"
+          },
+          {
+            "tag": "DIV",
+            "cls": "pI_x6G_overlayLayer",
+            "rect": {
+              "top": 0,
+              "bottom": 900,
+              "left": 0,
+              "right": 1440,
+              "w": 1440,
+              "h": 900
+            },
+            "pos": "absolute"
+          },
+          {
+            "tag": "DIV",
+            "cls": "pI_x6G_frame",
+            "rect": {
+              "top": 0,
+              "bottom": 900,
+              "left": 0,
+              "right": 1440,
+              "w": 1440,
+              "h": 900
+            },
+            "pos": "relative"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static"
+          }
+        ],
+        "areas": [],
+        "nav": [],
+        "lastVisible": [
+          {
+            "tag": "BUTTON",
+            "text": "已补偿（已回退业务值，持久化回执） partner v1.1 3 条 · 0 0b7b1b4b-55",
+            "rect": {
+              "top": 766,
+              "bottom": 918,
+              "left": 550,
+              "right": 728,
+              "w": 178,
+              "h": 152
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "text": "执行成功（持久化回执） partner v1.1 3 条 · 0 091bc4da-200a-461",
+            "rect": {
+              "top": 602,
+              "bottom": 754,
+              "left": 550,
+              "right": 728,
+              "w": 178,
+              "h": 152
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "text": "刷新提案列表",
+            "rect": {
+              "top": 550,
+              "bottom": 590,
+              "left": 550,
+              "right": 660,
+              "w": 110,
+              "h": 40
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "text": "重新读取提案与回执",
+            "rect": {
+              "top": 550,
+              "bottom": 590,
+              "left": 790,
+              "right": 942,
+              "w": 152,
+              "h": 40
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "text": "业务提案",
+            "rect": {
+              "top": 191,
+              "bottom": 232,
+              "left": 529,
+              "right": 611,
+              "w": 82,
+              "h": 40
+            }
+          }
+        ],
+        "bodyLen": 1021
+      }
+    },
+    "shared": {
+      "st": {
+        "title": "HuntianOS",
+        "bodyLen": 3269,
+        "main": "SHARED",
+        "home": false,
+        "booting": false,
+        "sample": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 工作台操作员 官方网站 退出登录 设置 共享配置 平台基础与控制 成员与身份 角色与授权 执行策略 凭据引用 公共参数 品牌与外观 dsh 功能开关 变更记录 当前具有管理权限"
+      },
+      "g": {
+        "main": "SHARED",
+        "mainRect": {
+          "top": 0,
+          "bottom": 900,
+          "left": 280,
+          "right": 1440,
+          "w": 1160,
+          "h": 900
+        },
+        "scrolls": [
+          {
+            "cls": "moo-shared-main",
+            "rect": {
+              "top": 0,
+              "bottom": 900,
+              "left": 476,
+              "right": 1440,
+              "w": 964,
+              "h": 900
+            },
+            "sh": 3277,
+            "ch": 900,
+            "st": 0
+          }
+        ],
+        "composer": {
+          "top": 746,
+          "bottom": 876,
+          "left": 558,
+          "right": 1358,
+          "w": 800,
+          "h": 130
+        },
+        "ancestors": [
+          {
+            "tag": "DIV",
+            "cls": "wSkVaW_composerStack",
+            "id": "",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 558,
+              "right": 1358,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "id": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "id": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "wSkVaW_composerSeat",
+            "id": "",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 558,
+              "right": 1358,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "sticky",
+            "z": "9"
+          },
+          {
+            "tag": "DIV",
+            "cls": "wSkVaW_scrollBody",
+            "id": "",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 558,
+              "right": 1358,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "q08b7a_layer",
+            "id": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "id": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static",
+            "z": "auto"
+          },
+          {
+            "tag": "DIV",
+            "cls": "wSkVaW_body wSkVaW_embeddedBody",
+            "id": "",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 558,
+              "right": 1358,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "relative",
+            "z": "auto"
+          }
+        ],
+        "chatRoot": {
+          "top": 746,
+          "bottom": 876,
+          "left": 558,
+          "right": 1358,
+          "w": 800,
+          "h": 130
+        },
+        "chatAnc": [
+          {
+            "tag": "DIV",
+            "cls": "wSkVaW_body wSkVaW_embeddedBody",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 558,
+              "right": 1358,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "relative"
+          },
+          {
+            "tag": "DIV",
+            "cls": "metaontoos-chat-dock-body",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 558,
+              "right": 1358,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "static"
+          },
+          {
+            "tag": "SECTION",
+            "cls": "metaontoos-chat-dock",
+            "rect": {
+              "top": 746,
+              "bottom": 876,
+              "left": 558,
+              "right": 1358,
+              "w": 800,
+              "h": 130
+            },
+            "pos": "fixed"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static"
+          },
+          {
+            "tag": "DIV",
+            "cls": "pI_x6G_overlayLayer",
+            "rect": {
+              "top": 0,
+              "bottom": 900,
+              "left": 0,
+              "right": 1440,
+              "w": 1440,
+              "h": 900
+            },
+            "pos": "absolute"
+          },
+          {
+            "tag": "DIV",
+            "cls": "pI_x6G_frame",
+            "rect": {
+              "top": 0,
+              "bottom": 900,
+              "left": 0,
+              "right": 1440,
+              "w": 1440,
+              "h": 900
+            },
+            "pos": "relative"
+          },
+          {
+            "tag": "DIV",
+            "cls": "",
+            "rect": {
+              "top": 0,
+              "bottom": 0,
+              "left": 0,
+              "right": 0,
+              "w": 0,
+              "h": 0
+            },
+            "pos": "static"
+          }
+        ],
+        "areas": [],
+        "nav": [],
+        "lastVisible": [
+          {
+            "tag": "TR",
+            "text": "C8 对象拒绝成员 ww3p4v c8-deny-ww3p4v@example.test 人员 C8",
+            "rect": {
+              "top": 865,
+              "bottom": 928,
+              "left": 507,
+              "right": 1404,
+              "w": 897,
+              "h": 63
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "text": "编辑",
+            "rect": {
+              "top": 877,
+              "bottom": 905,
+              "left": 1217,
+              "right": 1261,
+              "w": 44,
+              "h": 28
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "text": "启用",
+            "rect": {
+              "top": 877,
+              "bottom": 905,
+              "left": 1263,
+              "right": 1307,
+              "w": 44,
+              "h": 28
+            }
+          },
+          {
+            "tag": "BUTTON",
+            "text": "移除",
+            "rect": {
+              "top": 877,
+              "bottom": 905,
+              "left": 1309,
+              "right": 1353,
+              "w": 44,
+              "h": 28
+            }
+          },
+          {
+            "tag": "TR",
+            "text": "C8 对象拒绝成员 ww1mju c8-deny-ww1mju@example.test 人员 C8",
+            "rect": {
+              "top": 802,
+              "bottom": 865,
+              "left": 507,
+              "right": 1404,
+              "w": 897,
+              "h": 63
+            }
+          }
+        ],
+        "bodyLen": 3269
+      }
+    }
+  }
+}

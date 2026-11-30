@@ -1,0 +1,91 @@
+{
+  "status": 200,
+  "record": {
+    "revision": 6,
+    "status": "published",
+    "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+  },
+  "definition": {
+    "modelId": "local-ontology",
+    "version": "snapshot-5",
+    "partner": {
+      "id": "partner",
+      "properties": [
+        {
+          "id": "partner-name",
+          "kind": "string",
+          "required": true,
+          "name": "名称",
+          "key": "name",
+          "origin": "source",
+          "description": "当前业务对象的规范称呼。"
+        },
+        {
+          "id": "partner-status",
+          "kind": "enum",
+          "required": true,
+          "name": "业务状态",
+          "key": "status",
+          "origin": "platform",
+          "description": "业务使用状态，含义引用已发布语义。"
+        },
+        {
+          "id": "partner-quantity",
+          "kind": "number",
+          "required": false,
+          "name": "业务数量",
+          "key": "quantity",
+          "origin": "source",
+          "description": "按规范单位表达的示例业务数量。"
+        }
+      ],
+      "name": "业务伙伴",
+      "key": "partner",
+      "parentId": "",
+      "description": "中性的跨行业业务描述示例，不限定首个业务场景。"
+    },
+    "sectionsKeys": [
+      "source",
+      "snapshot",
+      "releases"
+    ],
+    "sourceKeys": [
+      "logs",
+      "meta",
+      "review",
+      "sources",
+      "working",
+      "releases",
+      "semantics",
+      "candidates",
+      "exceptions",
+      "exampleData",
+      "schemaVersion",
+      "archivedSemantics"
+    ],
+    "releases": 5,
+    "releaseList": [
+      {
+        "version": "1.0"
+      },
+      {
+        "objectId": "object-poc-material",
+        "version": "v1.0"
+      },
+      {
+        "objectId": "object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0",
+        "version": "1.0.0"
+      },
+      {
+        "objectId": "partner",
+        "version": "1.0",
+        "snapshotVersion": "snapshot-4"
+      },
+      {
+        "objectId": "partner",
+        "version": "1.1",
+        "snapshotVersion": "snapshot-5"
+      }
+    ]
+  }
+}

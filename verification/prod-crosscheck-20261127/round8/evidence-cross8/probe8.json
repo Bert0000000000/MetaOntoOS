@@ -1,0 +1,660 @@
+{
+  "tag": "r8x-mx2p7o29-npuv5",
+  "loginStatus": 303,
+  "loginCookie": true,
+  "steps": [
+    {
+      "id": "kernel.models",
+      "status": 200,
+      "ms": 395,
+      "bytes": 3025
+    },
+    {
+      "id": "data.assets",
+      "status": 200,
+      "ms": 732,
+      "bytes": 13065
+    },
+    {
+      "id": "data.services",
+      "status": 200,
+      "ms": 233,
+      "bytes": 11314
+    },
+    {
+      "id": "semantic.zz",
+      "status": 200,
+      "ms": 300,
+      "bytes": 2803
+    },
+    {
+      "id": "ontology.partner.published",
+      "status": 200,
+      "ms": 382,
+      "bytes": 3970
+    },
+    {
+      "id": "knowledge.documents",
+      "status": 200,
+      "ms": 378,
+      "bytes": 1919
+    },
+    {
+      "id": "application.apps",
+      "status": 200,
+      "ms": 322,
+      "bytes": 371
+    },
+    {
+      "id": "application.proposals",
+      "status": 200,
+      "ms": 316,
+      "bytes": 4472
+    },
+    {
+      "id": "shared.state",
+      "status": 200,
+      "ms": 249,
+      "bytes": 1211689
+    },
+    {
+      "id": "model.localinit",
+      "status": 404,
+      "ms": 309,
+      "bytes": 63
+    },
+    {
+      "id": "model.r6f1",
+      "status": 404,
+      "ms": 257,
+      "bytes": 63
+    }
+  ],
+  "models": [
+    {
+      "modelId": "acceptance-r6-a1-20261125234631",
+      "version": "1",
+      "status": "draft",
+      "revision": 1,
+      "workspaceActive": false,
+      "active": false
+    },
+    {
+      "modelId": "acceptance-r6-f1-20261125235911",
+      "version": "1",
+      "status": "draft",
+      "revision": 2,
+      "workspaceActive": false,
+      "active": false
+    },
+    {
+      "modelId": "acceptance-r6-f1-20261126000349",
+      "version": "1",
+      "status": "published",
+      "revision": 3,
+      "workspaceActive": false,
+      "active": true
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "22",
+      "status": "published",
+      "revision": 23,
+      "workspaceActive": false,
+      "active": false
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "23.1",
+      "status": "published",
+      "revision": 4,
+      "workspaceActive": false,
+      "active": false
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "23.2",
+      "status": "draft",
+      "revision": 2,
+      "workspaceActive": false,
+      "active": false
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "auto-23",
+      "status": "draft",
+      "revision": 28,
+      "workspaceActive": false,
+      "active": false
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "r3-97-probe",
+      "status": "draft",
+      "revision": 1,
+      "workspaceActive": false,
+      "active": false
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-4",
+      "status": "published",
+      "revision": 5,
+      "workspaceActive": false,
+      "active": false
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-5",
+      "status": "published",
+      "revision": 6,
+      "workspaceActive": true,
+      "active": true
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-6",
+      "status": "published",
+      "revision": 7,
+      "workspaceActive": false,
+      "active": false
+    },
+    {
+      "modelId": "local-ontology",
+      "version": "snapshot-7",
+      "status": "published",
+      "revision": 7,
+      "workspaceActive": false,
+      "active": false
+    },
+    {
+      "modelId": "本地初始化验收_20261026",
+      "version": "1",
+      "status": "published",
+      "revision": 2,
+      "workspaceActive": false,
+      "active": true
+    }
+  ],
+  "assets": [
+    {
+      "datasetId": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad",
+      "rowCount": 3,
+      "revision": 0,
+      "status": "active",
+      "updatedAt": null
+    },
+    {
+      "datasetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61",
+      "rowCount": 170,
+      "revision": 0,
+      "status": "active",
+      "updatedAt": null
+    },
+    {
+      "datasetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61",
+      "rowCount": 0,
+      "revision": 0,
+      "status": "active",
+      "updatedAt": null
+    },
+    {
+      "datasetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61",
+      "rowCount": 15,
+      "revision": 0,
+      "status": "active",
+      "updatedAt": null
+    },
+    {
+      "datasetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61",
+      "rowCount": 9980,
+      "revision": 0,
+      "status": "active",
+      "updatedAt": null
+    },
+    {
+      "datasetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61",
+      "rowCount": 3,
+      "revision": 0,
+      "status": "active",
+      "updatedAt": null
+    },
+    {
+      "datasetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61",
+      "rowCount": 3,
+      "revision": 0,
+      "status": "active",
+      "updatedAt": null
+    },
+    {
+      "datasetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61",
+      "rowCount": 81,
+      "revision": 0,
+      "status": "active",
+      "updatedAt": null
+    },
+    {
+      "datasetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61",
+      "rowCount": 29,
+      "revision": 0,
+      "status": "active",
+      "updatedAt": null
+    },
+    {
+      "datasetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61",
+      "rowCount": 284,
+      "revision": 0,
+      "status": "active",
+      "updatedAt": null
+    },
+    {
+      "datasetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61",
+      "rowCount": 337,
+      "revision": 0,
+      "status": "active",
+      "updatedAt": null
+    },
+    {
+      "datasetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61",
+      "rowCount": 210,
+      "revision": 0,
+      "status": "active",
+      "updatedAt": null
+    },
+    {
+      "datasetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61",
+      "rowCount": 341,
+      "revision": 0,
+      "status": "active",
+      "updatedAt": null
+    },
+    {
+      "datasetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61",
+      "rowCount": 0,
+      "revision": 0,
+      "status": "active",
+      "updatedAt": null
+    },
+    {
+      "datasetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61",
+      "rowCount": 206,
+      "revision": 0,
+      "status": "active",
+      "updatedAt": null
+    },
+    {
+      "datasetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61",
+      "rowCount": 659,
+      "revision": 0,
+      "status": "active",
+      "updatedAt": null
+    },
+    {
+      "datasetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61",
+      "rowCount": 633,
+      "revision": 0,
+      "status": "active",
+      "updatedAt": null
+    },
+    {
+      "datasetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61",
+      "rowCount": 135,
+      "revision": 0,
+      "status": "active",
+      "updatedAt": null
+    },
+    {
+      "datasetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61",
+      "rowCount": 0,
+      "revision": 0,
+      "status": "active",
+      "updatedAt": null
+    },
+    {
+      "datasetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61",
+      "rowCount": 0,
+      "revision": 0,
+      "status": "active",
+      "updatedAt": null
+    },
+    {
+      "datasetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61",
+      "rowCount": 8,
+      "revision": 0,
+      "status": "active",
+      "updatedAt": null
+    },
+    {
+      "datasetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61",
+      "rowCount": 0,
+      "revision": 0,
+      "status": "active",
+      "updatedAt": null
+    },
+    {
+      "datasetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61",
+      "rowCount": 0,
+      "revision": 0,
+      "status": "active",
+      "updatedAt": null
+    },
+    {
+      "datasetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61",
+      "rowCount": 0,
+      "revision": 0,
+      "status": "active",
+      "updatedAt": null
+    },
+    {
+      "datasetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61",
+      "rowCount": 70,
+      "revision": 0,
+      "status": "active",
+      "updatedAt": null
+    }
+  ],
+  "services": [
+    {
+      "id": "39f890e0-24a6-47af-b211-3c0bf90be885",
+      "name": "r7big-mx2it5ox-iz7sr-#85 多页过滤复测",
+      "status": "published",
+      "updatedAt": "2026-11-30T00:19:10.555Z"
+    },
+    {
+      "id": "8c66d124-0888-4ee9-94f5-6d66feab2918",
+      "name": "r5c-配额验收服务-mx2cdh5b",
+      "status": "retired",
+      "updatedAt": "2026-11-29T21:18:50.572Z"
+    },
+    {
+      "id": "cb5cc9a1-a659-48c6-88a8-af91a47f16c6",
+      "name": "r5c-配额验收服务-mx2cct2z",
+      "status": "retired",
+      "updatedAt": "2026-11-29T21:18:17.727Z"
+    },
+    {
+      "id": "68993a31-0efd-4629-a140-6452003570da",
+      "name": "r4c-幂等服务-20261129200805",
+      "status": "retired",
+      "updatedAt": "2026-11-29T20:07:50.938Z"
+    },
+    {
+      "id": "9bc7c766-4624-4d5d-a9e7-a405ea885ccc",
+      "name": "r4c-语义映射服务-20261129200729",
+      "status": "retired",
+      "updatedAt": "2026-11-29T20:07:14.528Z"
+    },
+    {
+      "id": "6663ce52-c0cb-461e-ad1a-0827a0904970",
+      "name": "F5 旧语义物料服务 20261126234109",
+      "status": "retired",
+      "updatedAt": "2026-11-26T23:40:59.356Z"
+    },
+    {
+      "id": "08519ff9-44b9-4ade-93cb-3fe1d9e837aa",
+      "name": "F5 旧语义物料服务 20261126233954",
+      "status": "retired",
+      "updatedAt": "2026-11-26T23:40:07.011Z"
+    },
+    {
+      "id": "f20b2cd6-9efb-4d85-9d7a-e249e00cc0ed",
+      "name": "F5 恢复的语义物料只读服务",
+      "status": "published",
+      "updatedAt": "2026-11-26T23:38:15.406Z"
+    },
+    {
+      "id": "7499822b-a1c7-4a32-87e7-01d2f38062c5",
+      "name": "F5 旧语义物料服务",
+      "status": "retired",
+      "updatedAt": "2026-11-26T23:38:12.457Z"
+    },
+    {
+      "id": "68fdbe31-d07b-497e-b853-8707f6397b39",
+      "name": "F5 语义成品只读服务",
+      "status": "published",
+      "updatedAt": "2026-11-26T23:38:09.224Z"
+    },
+    {
+      "id": "260b15d9-7577-466d-8e58-18aa6276e215",
+      "name": "A10 语义影响验收服务",
+      "status": "published",
+      "updatedAt": "2026-11-26T00:17:50.796Z"
+    },
+    {
+      "id": "8eb38e70-c223-4069-a2cc-0de5835c6d0e",
+      "name": "A10 资产影响验收服务",
+      "status": "published",
+      "updatedAt": "2026-11-26T00:17:49.383Z"
+    },
+    {
+      "id": "32ce328b-a5ab-4c07-8b77-a0fc8ce153b7",
+      "name": "F3 语义物料只读服务",
+      "status": "published",
+      "updatedAt": "2026-11-25T21:09:18.400Z"
+    },
+    {
+      "id": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+      "name": "演示设备台账只读服务",
+      "status": "published",
+      "updatedAt": "2026-11-25T19:02:49.529Z"
+    }
+  ],
+  "zz": {
+    "status": 200,
+    "dataRevision": "71",
+    "model": {
+      "modelId": "local-ontology",
+      "version": "snapshot-5",
+      "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+    },
+    "pagination": {
+      "page": 1,
+      "pageSize": 3,
+      "total": 1203,
+      "totalPages": 401
+    },
+    "items": [
+      {
+        "objectId": "src_0016f11cfda56beb8e222496c5c2e257aed2372576df9eea1178560208b6ac9a",
+        "revision": 1,
+        "typeId": "object-2e18def6-79d7-4457-891b-c91e379fd1f8",
+        "values": {
+          "property-33acbd1b-96a4-4c2e-bea1-c7e3c6db815f": "TARGET-R7BIG-MX2IT5OX-IZ7SR-0452"
+        },
+        "source": {
+          "kind": "file-asset",
+          "datasetId": "21bd6f75597b61988f68e3428f5acfcc7af5b29e9f96695aee4127a8c8c03cdb",
+          "assetId": "6deb76901b29fce05b97ee402bc0057ab4d6e5b01bed5733be648612ec27e4ba.t.Q1NW",
+          "row": 453,
+          "inputDigest": "644900d811d131b82bd58a683d227266858f5ba0518fe4867f5b3519a01e9309",
+          "mappingRunId": "5ce9b157-fefd-4227-962d-091862bd2c21",
+          "batchId": "195990238dda45c2a1b8619b347b7ef9",
+          "planDigest": "c09d9eb494a8a2846075277fd1fbfadf982d0d70efee1aeaeec8e59b6af72226"
+        }
+      },
+      {
+        "objectId": "src_0019db9465669c9035b7cfebec96b384d18c98814541f3d32c1ba1d7d13c30d5",
+        "revision": 1,
+        "typeId": "object-2e18def6-79d7-4457-891b-c91e379fd1f8",
+        "values": {
+          "property-33acbd1b-96a4-4c2e-bea1-c7e3c6db815f": "FILLER-R7BIG-MX2IT5OX-IZ7SR-0253"
+        },
+        "source": {
+          "kind": "file-asset",
+          "datasetId": "21bd6f75597b61988f68e3428f5acfcc7af5b29e9f96695aee4127a8c8c03cdb",
+          "assetId": "6deb76901b29fce05b97ee402bc0057ab4d6e5b01bed5733be648612ec27e4ba.t.Q1NW",
+          "row": 254,
+          "inputDigest": "644900d811d131b82bd58a683d227266858f5ba0518fe4867f5b3519a01e9309",
+          "mappingRunId": "5ce9b157-fefd-4227-962d-091862bd2c21",
+          "batchId": "195990238dda45c2a1b8619b347b7ef9",
+          "planDigest": "c09d9eb494a8a2846075277fd1fbfadf982d0d70efee1aeaeec8e59b6af72226"
+        }
+      },
+      {
+        "objectId": "src_00624f93bd333035d088c2a09e8a1711e9754cdd96645e3a2363e00866c337bc",
+        "revision": 1,
+        "typeId": "object-2e18def6-79d7-4457-891b-c91e379fd1f8",
+        "values": {
+          "property-33acbd1b-96a4-4c2e-bea1-c7e3c6db815f": "FILLER-R7BIG-MX2IT5OX-IZ7SR-1086"
+        },
+        "source": {
+          "kind": "file-asset",
+          "datasetId": "21bd6f75597b61988f68e3428f5acfcc7af5b29e9f96695aee4127a8c8c03cdb",
+          "assetId": "6deb76901b29fce05b97ee402bc0057ab4d6e5b01bed5733be648612ec27e4ba.t.Q1NW",
+          "row": 1087,
+          "inputDigest": "644900d811d131b82bd58a683d227266858f5ba0518fe4867f5b3519a01e9309",
+          "mappingRunId": "5ce9b157-fefd-4227-962d-091862bd2c21",
+          "batchId": "195990238dda45c2a1b8619b347b7ef9",
+          "planDigest": "c09d9eb494a8a2846075277fd1fbfadf982d0d70efee1aeaeec8e59b6af72226"
+        }
+      }
+    ]
+  },
+  "partnerPublished": {
+    "status": 200,
+    "items": []
+  },
+  "knowledge": {
+    "status": 200,
+    "items": [
+      {
+        "id": "9f08a2d9-5dbc-44d2-9a9c-7cd53d650d44",
+        "title": "r4c-验收知识-1795983782905",
+        "chunks": 2
+      },
+      {
+        "id": "6f41d4dc-68f5-4b07-b30c-579c43d877ea",
+        "title": "D3 资产来源验收",
+        "chunks": 1
+      },
+      {
+        "id": "0f155930-c9a1-4314-a611-9bf9cd00d3cb",
+        "title": "设备维护说明",
+        "chunks": 4
+      },
+      {
+        "id": "0ff0c616-62b4-4731-bbbf-6397527b398e",
+        "title": "供应标准与采购合规管理办法",
+        "chunks": 3
+      },
+      {
+        "id": "fb933c01-9133-4a42-9d87-d548577cb872",
+        "title": "采购管理制度",
+        "chunks": 4
+      }
+    ]
+  },
+  "apps": [
+    {
+      "id": "acb6ec56-66f2-461b-a041-498f579674f5",
+      "name": "验收应用-合作伙伴状态",
+      "status": "published",
+      "revision": 1,
+      "updatedAt": "2026-11-27T00:34:12.297Z"
+    }
+  ],
+  "proposals": [
+    {
+      "id": "091bc4da-200a-461b-b9ac-6728d8dcd2f1",
+      "status": "succeeded",
+      "createdAt": "2026-11-29T21:16:28.252Z",
+      "expiresAt": "2026-11-29T21:46:28.252Z",
+      "eligibility": "EXPLICIT_COMPENSATION_REQUIRED"
+    },
+    {
+      "id": "0b7b1b4b-553f-4b2c-9931-ab64a34bd134",
+      "status": "compensated",
+      "createdAt": "2026-11-27T00:36:50.417Z",
+      "expiresAt": "2026-11-27T01:06:50.417Z",
+      "eligibility": "APPLICATION_TERMINAL"
+    },
+    {
+      "id": "561bec25-30ba-41be-a36c-9a151f627174",
+      "status": "confirmed",
+      "createdAt": "2026-11-29T20:19:01.976Z",
+      "expiresAt": "2026-11-29T20:49:01.976Z",
+      "eligibility": "APPLICATION_PROPOSAL_EXPIRED"
+    },
+    {
+      "id": "5dc89823-dbfa-4883-bea4-aadf7bb1bcf0",
+      "status": "succeeded",
+      "createdAt": "2026-11-25T20:36:13.679Z",
+      "expiresAt": "2026-11-25T21:06:13.679Z",
+      "eligibility": "EXPLICIT_COMPENSATION_REQUIRED"
+    },
+    {
+      "id": "6a832b99-b624-477d-8f22-f395377fa2b8",
+      "status": "pending",
+      "createdAt": "2026-11-29T20:16:36.761Z",
+      "expiresAt": "2026-11-29T20:46:36.761Z",
+      "eligibility": "APPLICATION_PROPOSAL_EXPIRED"
+    },
+    {
+      "id": "95b85cad-0532-4671-807d-b75a95a027c4",
+      "status": "confirmed",
+      "createdAt": "2026-11-30T00:25:12.027Z",
+      "expiresAt": "2026-11-30T00:55:12.027Z",
+      "eligibility": "APPLICATION_PROPOSAL_EXPIRED"
+    },
+    {
+      "id": "a446551f-3225-48c1-877c-2f786e1c29c3",
+      "status": "confirmed",
+      "createdAt": "2026-11-29T20:20:12.776Z",
+      "expiresAt": "2026-11-29T20:50:12.776Z",
+      "eligibility": "APPLICATION_PROPOSAL_EXPIRED"
+    },
+    {
+      "id": "b2e1819e-1d14-4252-a565-28c943bf5732",
+      "status": "confirmed",
+      "createdAt": "2026-11-29T20:17:45.557Z",
+      "expiresAt": "2026-11-29T20:47:45.557Z",
+      "eligibility": "APPLICATION_PROPOSAL_EXPIRED"
+    },
+    {
+      "id": "ebf29028-f740-481d-b272-181539224f99",
+      "status": "compensated",
+      "createdAt": "2026-11-29T20:23:03.348Z",
+      "expiresAt": "2026-11-29T20:53:03.348Z",
+      "eligibility": "APPLICATION_TERMINAL"
+    }
+  ],
+  "shared": {
+    "status": 200,
+    "keys": [
+      "state",
+      "operatorId",
+      "canManage",
+      "runtime"
+    ],
+    "stateKeys": [
+      "dsh",
+      "brand",
+      "roles",
+      "groups",
+      "members",
+      "identity",
+      "policies",
+      "revision",
+      "settings",
+      "resources",
+      "updatedAt",
+      "credentials",
+      "schemaVersion",
+      "retiredCredentialIds"
+    ],
+    "runtime": {
+      "dsh": "host-managed",
+      "identity": "account"
+    },
+    "canManage": true,
+    "policy": "[{\"id\":\"policy-application-default\",\"name\":\"应用业务执行预授权\",\"draft\":{\"mode\":\"auto\",\"name\":\"应用业务执行预授权\",\"maxAmount\":10000,\"resourceId\":\"application\",\"validMinutes\":30,\"confirmGroupId\":\"718544ed-223a-4ffa-9abb-763dff158311\"},\"status\":\"active\",\"version\":1,\"effective\":{\"mode\":\"auto\",\"name\":\"应用业务执行预授权\",\"maxAmount\":10000,\"resourceId\":\"application\",\"validMinutes\":30,\"confirmGroupId\":\"718544ed-223a-4ffa-9abb-763dff158311\"}}]"
+  },
+  "model.localinit": {
+    "status": 404,
+    "body": "{\"message\":\"模型版本不存在。\",\"code\":\"MODEL_NOT_FOUND\"}"
+  },
+  "model.r6f1": {
+    "status": 404,
+    "body": "{\"message\":\"模型版本不存在。\",\"code\":\"MODEL_NOT_FOUND\"}"
+  }
+}

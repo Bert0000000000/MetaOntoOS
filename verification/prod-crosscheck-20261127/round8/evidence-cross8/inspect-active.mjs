@@ -1,0 +1,11 @@
+﻿import { login, makeCaller } from './lib.mjs';
+const call = makeCaller((await login()).cookie);
+const a = await call('/ontology-kernel-api/models/active');
+console.log('active status', a.status, 'keys', Object.keys(a.body ?? {}));
+console.log(JSON.stringify(a.body).slice(0,1200));
+const j = (await import('node:fs')).readFileSync('probe-obj-release.json','utf8');
+const o = JSON.parse(j);
+const r = await call(`/ontology-kernel-api/models/${o.nonce}/versions/1.0`);
+console.log('v1.0 keys', Object.keys(r.body ?? {}), 'revision', r.body?.revision, 'releases', r.body?.definition?.sections?.source?.releases?.length);
+const r2 = await call(`/ontology-kernel-api/models/${o.nonce}/versions/1.1`);
+console.log('v1.1 status', r2.status, 'keys', Object.keys(r2.body ?? {}), 'revision', r2.body?.revision, 'status', r2.body?.status, 'releases', r2.body?.definition?.sections?.source?.releases?.length);

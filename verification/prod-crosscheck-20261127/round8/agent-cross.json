@@ -1,0 +1,225 @@
+{
+  "summary": {
+    "total": 16,
+    "pass": 14,
+    "fail": 1,
+    "blocked": 1,
+    "p0": 0,
+    "p1": 10,
+    "p2": 6,
+    "p3": 0
+  },
+  "checks": [
+    {
+      "id": "x01-asset-to-semantic-source",
+      "name": "数据资产/数据集列表 → 语义对象查询 → 来源字段可见",
+      "status": "pass",
+      "priority": "p1",
+      "detail": "GET /data-api/assets?page=1..3&pageSize=50 共 148 条；命中资产 id=6deb76901b29fce05b97ee402bc0057ab4d6e5b01bed5733be648612ec27e4ba.t.Q1NW，datasetId=6deb7690…，rowCount=1200，status=active，sourceName=r7big-mx2it5ox-iz7sr.csv。语义 ZZ 查询 total=1203，首条 source 字段 kind=file-asset、assetId=6deb7690….t.Q1NW、datasetId=21bd6f75…、row=inputDigest/mappingRunId/batchId/planDigest 均可见，assetId 与资产一致；source.datasetId 为 assetMappingDatasetId 派生值（backend/src/data-mapping/validation.ts:14 canonicalDigest(['file-asset',assetId])，复算与 21bd6f75… 一致），并非资产 datasetId，来源按 assetId/row 可追溯。",
+      "evidence": [
+        "evidence-cross8/probe9a.json",
+        "evidence-cross8/probe9b.json"
+      ]
+    },
+    {
+      "id": "x02-scan-1200-filter-300",
+      "name": "#85 1200 行数据过滤 300 命中，scanned>=1200，分页连续，complete=true",
+      "status": "pass",
+      "priority": "p1",
+      "detail": "复用已发布服务 39f890e0-24a6-47af-b211-3c0bf90be885，消费者 cross7-big-operator（active，quotaPerHour=200）。page1/page2/page1Repeat 全部 200，complete=true，pagination.total=300、scanned=1203、pageSize=50，行窗口 1–50 / 51–100，重复页返回同一 invocation 8a6ab8be-bb90-4cca-9a2e-f770089ebd73，无伪造数据。",
+      "evidence": [
+        "evidence-cross8/probe8h.log",
+        "evidence-cross8/probe-services.json"
+      ]
+    },
+    {
+      "id": "x03-release-publish-rollback",
+      "name": "对象发布 → 回滚，active snapshot 变化且 release 保留",
+      "status": "pass",
+      "priority": "p1",
+      "detail": "隔离模型 r8x-objrelease-mx2piedz：publishObjectRelease 以 source 1.1 rev1 生成 snapshot-1（revision 3），release 1 条 version 2.0、snapshotVersion snapshot-1。activateModel snapshot-1（expectedRevision=2）→ committed receipt revision 3，activeInModel 由 0.9 变为 snapshot-1，release 仍在；再 activateModel 0.9（expectedRevision=3）→ committed receipt revision 2，activeInModel 回到 0.9，snapshot-1 的 release 2.0 仍保留。workspace active 始终为 local-ontology snapshot-5 rev6 digest 111e64f0…，未被扰动（隔离模型上的 active 指针即为该模型的 active snapshot）。",
+      "evidence": [
+        "evidence-cross8/probe9c.json",
+        "evidence-cross8/probe-obj-release.json"
+      ]
+    },
+    {
+      "id": "x04-data-service-lifecycle",
+      "name": "数据服务创建/发布/审批/调用/同 requestId 幂等/retire",
+      "status": "pass",
+      "priority": "p1",
+      "detail": "新建服务 49011535-473c-407f-9c26-2ddcb1e4c239（R8 验证服务）→ publish 200 → 消费者 r8x-svc-mx2pl8ew-operator register 200、approve 200、active → invoke 200（rows>0）→ 同 requestId 重放返回同一 invocation（sameInvocation=true）→ retire 200 → retire 后 invoke 410 SERVICE_RETIRED。原断言只接受 409/403，属断言错误，产品语义 410 正确。",
+      "evidence": [
+        "evidence-cross8/probe8h.log",
+        "evidence-cross8/probe-services.json"
+      ]
+    },
+    {
+      "id": "x05-application-proposal-lifecycle",
+      "name": "应用提案 confirm → execute → compensate（使用已有 fixture，不新建生产）",
+      "status": "pass",
+      "priority": "p1",
+      "detail": "复用 app acb6ec56-66f2-461b-a041-498f579674f5（published rev1，modelVersion snapshot-5）与伙伴对象，新建提案 3d0cba67-8fbb-4b3b-a0a1-ad01b8300b74：capability executable/HUMAN_CONFIRMATION_REQUIRED；create pending rev0 digest c58d53…；confirm confirmed rev1（digest 不变）；execute succeeded rev2（executionId 43f25265…，changes=1），同 idempotencyKey 重放 sameExecution=true；compensate compensated rev3（reverted=1）；伙伴 A revision 6→7→8，状态仍 active。",
+      "evidence": [
+        "evidence-cross8/probe-app-shared.json",
+        "evidence-cross8/probe8f.log"
+      ]
+    },
+    {
+      "id": "x06-shared-policy-lifecycle",
+      "name": "共享策略 draft → 发布 → 回滚/生效",
+      "status": "pass",
+      "priority": "p1",
+      "detail": "自建资源 r8x-p9-mx2q032r-g6qwn-resource：resource-save→370、policy-save→371、policy-publish→372；策略 active version1、effective 与 draft 一致。发布后 write 评估（resource 自身、amount=5）→ decision=confirm、reviewers=[工作台操作员]、policyVersion=1；policy-status disabled→373 后同评估 → decision=deny（业务写操作需要唯一有效的执行策略），effective 仍保留。以 disable 作为该状态机的回滚路径，未触碰 active 的 policy-application-default。",
+      "evidence": [
+        "evidence-cross8/probe9c.json",
+        "evidence-cross8/probe9c.log"
+      ]
+    },
+    {
+      "id": "x07-knowledge-ingest-search-combined",
+      "name": "知识库 ingest → search → combined（使用已有数据）",
+      "status": "pass",
+      "priority": "p2",
+      "detail": "已有 5 篇知识文档（asset/文本来源，chunks 1–4）。POST /knowledge-api/search 200 items=5；POST /knowledge-api/combined 200 items=5，响应含 lexical/semantic/hiddenFields。未新建生产知识数据。",
+      "evidence": [
+        "evidence-cross8/probe9a.json",
+        "evidence-cross8/probe8.json"
+      ]
+    },
+    {
+      "id": "x08-auth-and-account-header",
+      "name": "认证/权限：无会话 401、伪造 account-match 422、跨账号拒绝",
+      "status": "fail",
+      "priority": "p1",
+      "detail": "无会话 GET /semantic-data-api/catalog 与对象查询均 401 UNAUTHORIZED（通过）。伪造 x-metaontoos-account-match: 11111111-1111-4111-8111-111111111111（真实 cookie，rawFetch）在 /data-api/assets、/ontology-api/objects/query、/ontology-api/measures/query 均返回 409 ACCOUNT_CHANGED，而非 #101 文档要求的 422。跨账号同样 409，拒绝语义成立但状态码契约不符。复现：node evidence-cross8/discover8i2.mjs（看 forged.assets/obj/measure），或 curl -s -o /dev/null -w '%{http_code}' -b \"metaontoos_session=<SESSION>\" -H 'x-metaontoos-account-match: 11111111-1111-4111-8111-111111111111' -H 'content-type: application/json' -d '{\"request\":{\"objectId\":\"partner\",\"mode\":\"published\"}}' http://127.0.0.1:3103/metaontoos-platform/ontology-api/objects/query → 409。",
+      "evidence": [
+        "evidence-cross8/discover8i2.json",
+        "docs/development/2026-11-30-round5-full-function-remediation.md:12"
+      ]
+    },
+    {
+      "id": "x09-data-catalog-lists",
+      "name": "数据目录“业务关联”读取、待处理列表、运行记录列表",
+      "status": "pass",
+      "priority": "p1",
+      "detail": "GET /semantic-data-api/mapping/coverage?assetIds=6deb7690….t.Q1NW → 200，status=committed、typeId=object-2e18def6…、issueCount=0；GET /data-api/governance → 200（stale 5，coverage=null，coverageReason=KERNEL_MODEL_READER_PENDING，round7 已记为文档化边界）；GET /data-api/operations → 200，20 条（committed 8、blocked 1、cancelled 2、succeeded 5、failed 2、conflict 2，覆盖 mapping/sync）；GET /data-api/compute/runs → 200，3 条均 succeeded；GET /data-api/service-calls?limit=5 → 200。",
+      "evidence": [
+        "evidence-cross8/probe9a.json",
+        "evidence-cross8/probe9c.json",
+        "evidence-cross8/catalog-lists.json"
+      ]
+    },
+    {
+      "id": "x10-catalog-total-workspace-active",
+      "name": "语义 catalog total 与 workspaceActive 一致",
+      "status": "pass",
+      "priority": "p2",
+      "detail": "GET /semantic-data-api/catalog → 200，models.length=11，全部来自 kernel published 版本（kernel 共 17 个版本，其中 6 个 draft 被 catalog 排除），无 total 字段；workspaceActive 唯一为 local-ontology@snapshot-5，digest 111e64f0…，与 GET /ontology-kernel-api/models/active rev6 的 modelId/version/digest 完全一致；active=true 与 activeInModel=true 均 4 个（模型内指针，非 workspace）。以 models.length 与唯一 workspaceActive 不变量判定一致；缺 total 字段见 F2。",
+      "evidence": [
+        "evidence-cross8/probe9b.json",
+        "evidence-cross8/probe9c.json"
+      ]
+    },
+    {
+      "id": "x11-app-stale-not-present",
+      "name": "应用 stale 不再出现（#98）",
+      "status": "pass",
+      "priority": "p1",
+      "detail": "GET /application-api/apps/acb6ec56-66f2-461b-a041-498f579674f5 → 200，status=published、revision=1、modelVersion=snapshot-5；POST /application-api/capability（完整 selection partner/1.1/maintain-partner/partner-maintenance）→ 200 status=executable、code=HUMAN_CONFIRMATION_REQUIRED，无 APPLICATION_APP_STALE。应用 pin 的 snapshot-5 与当前 workspace active 一致；未通过改变 workspace 指针制造 stale（只读约束）。",
+      "evidence": [
+        "evidence-cross8/probe9b.json",
+        "evidence-cross8/probe9a.json"
+      ]
+    },
+    {
+      "id": "x12-security-headers-retry-after",
+      "name": "安全头/Retry-After（#100/#101/#103）",
+      "status": "pass",
+      "priority": "p2",
+      "detail": "GET /login 200：Content-Security-Policy: frame-ancestors 'self'；Strict-Transport-Security: max-age=31536000；X-Frame-Options: SAMEORIGIN；X-Content-Type-Options: nosniff。限流：对 /semantic-data-api/status 连续 130 次 → 120×200 + 10×429，首个 429 带 Retry-After: 60、body {code:RATE_LIMITED,message:请求过于频繁，请稍后重试。}，宿主透传成立（#103）。注：#101 的伪造头 422 子项未成立，见 x08/F1。",
+      "evidence": [
+        "evidence-cross8/probe9d.log",
+        "evidence-cross8/probe9c.log"
+      ]
+    },
+    {
+      "id": "x13-deep-link-panel",
+      "name": "深链 303 → panel（#104）",
+      "status": "pass",
+      "priority": "p2",
+      "detail": "/workbench/ontology/model → 303 Location /workbench?panel=metaontoos-center-ONTO；/workbench/data/assets → DATA；/workbench/application/tasks → APP；/workbench/shared → SHARED；/workbench/ai/knowledge → panel=metaontoos-center-AI&area=knowledge；未知首段 /workbench/unknown → 303 /workbench；裸 /workbench 200 HTML。映射表在 integrations/dsh-workbench/src/workbench-deep-link.mjs。",
+      "evidence": [
+        "evidence-cross8/probe9a.json",
+        "evidence-cross8/probe9a.log"
+      ]
+    },
+    {
+      "id": "x14-object-measure-metadata-total",
+      "name": "对象/度量查询的 metadata 与 total 一致",
+      "status": "blocked",
+      "priority": "p2",
+      "detail": "对象侧通过：POST /ontology-api/objects/query（partner，published，pageSize=2）→ 200，complete=true、rows=2、totalRows=3、matchingCount=3、fields=3、limits.maxPageSize=100、limits.maxRows=50000，分页与总数一致。度量侧 blocked：POST /ontology-api/measures/query {\"request\":{\"measureId\":\"partner-count\",\"mode\":\"published\"}} → 404 MEASURE_NOT_FOUND；GET /ontology-api/archive/model 的 working 无 measures，semantics.items 中仅有 draft 的 metric active-count（version 为空），无已发布度量 fixture，无法验证度量 metadata/total，未伪造。复现：node evidence-cross8/probe9c.mjs（measureQuery），或 curl 同 body 到 /metaontoos-platform/ontology-api/measures/query。",
+      "evidence": [
+        "evidence-cross8/probe9c.json",
+        "evidence-cross8/probe9a.json"
+      ]
+    },
+    {
+      "id": "x15-platform-records",
+      "name": "平台记录读取",
+      "status": "pass",
+      "priority": "p2",
+      "detail": "GET /data-api/records/object-2e18def6-79d7-4457-891b-c91e379fd1f8/src_0016f11c… → 200，objectId/revision=1/typeId/model{local-ontology snapshot-5 digest 111e64f0…}/values/source 齐全；GET …/history 无 query → 200（revisions）。带 ?limit=5/20/1 均 400 {message:查询参数无效。}，为宿主代理限制，见 F3。未写入记录。",
+      "evidence": [
+        "evidence-cross8/probe9b.json",
+        "evidence-cross8/probe9a.json"
+      ]
+    },
+    {
+      "id": "x16-prod-readonly-anonymous",
+      "name": "生产只读：/auth/config 200、/auth/session 401（不尝试登录）",
+      "status": "pass",
+      "priority": "p1",
+      "detail": "对固定实例 3103（本机生产拓扑入口）无 cookie：GET /metaontoos-platform/auth/config → 200 {mode:account,bootstrapRequired:false,bootstrapAuthorized:false,personalRuntime:true}；GET /metaontoos-platform/auth/session → 401 {code:UNAUTHORIZED,message:请登录后访问工作区。}；未调用 dev-login、未尝试任何账号登录。未连接远端生产集群，此结论限于本机固定实例。",
+      "evidence": [
+        "evidence-cross8/probe9a.json"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "priority": "p3",
+      "title": "伪造 account-match 返回 409 ACCOUNT_CHANGED，而非 #101 文档承诺的 422",
+      "detail": "#101 修复记录写“对象/度量查询伪造 account-match 422”，实测 assets/objects/measures 三处均 409 ACCOUNT_CHANGED（消息“账号已切换，请重新加载个人工作台。”）。拒绝行为安全成立，但状态码与文档/契约不一致，UI 与自动化按 422 分支处理会漏判。",
+      "evidence": [
+        "evidence-cross8/discover8i2.json",
+        "docs/development/2026-11-30-round5-full-function-remediation.md:12"
+      ],
+      "repro": "cd verification/prod-crosscheck-20261127/round8/evidence-cross8 && node discover8i2.mjs → forged.assets.status=409、forged.obj.status=409、forged.measure.status=409；或 curl -s -o /dev/null -w '%{http_code}' -b \"metaontoos_session=<SESSION>\" -H 'x-metaontoos-account-match: 11111111-1111-4111-8111-111111111111' -H 'content-type: application/json' -d '{\"request\":{\"objectId\":\"partner\",\"mode\":\"published\"}}' http://127.0.0.1:3103/metaontoos-platform/ontology-api/objects/query → 409"
+    },
+    {
+      "id": "F2",
+      "priority": "p3",
+      "title": "语义 catalog 无 total 字段，无法直接核对分页总数",
+      "detail": "SemanticCatalog 契约只有 engine/dataRevision/authorizationRevision/models；实测 11 个 model 条目，kernel /models?page=1&pageSize=50 的 pagination.total=17（含 6 个 draft），catalog 只列 published（11 个）。消费者只能 models.length 推断 catalog 总数，无法区分“取完”与“截断”。",
+      "evidence": [
+        "evidence-cross8/probe9b.json",
+        "frontend/packages/workbench/src/contracts/semantic-data.ts:15-16"
+      ],
+      "repro": "curl -s -b \"metaontoos_session=<SESSION>\" -H 'x-metaontoos-account-match: 0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e' http://127.0.0.1:3103/metaontoos-platform/semantic-data-api/catalog → 无 total 键；对照 /ontology-kernel-api/models?page=1&pageSize=50 → pagination.total=17"
+    },
+    {
+      "id": "F3",
+      "priority": "p3",
+      "title": "平台记录 history 的 limit 参数被宿主代理整体拒绝",
+      "detail": "后端 GET /api/data/records/:typeId/:objectId/history 支持 limit 1..20（platformRecordLimit），但 integrations/dsh-workbench/src/data-api-host.mjs:153 对 platformRecord/platformRecordHistory 直接 `return !raw`，任何 query 均判非法。实测无 query 200，?limit=1/5/20/abc 全部 400 {message:查询参数无效。}，历史分页/限量能力在 UI 路径不可用。",
+      "evidence": [
+        "evidence-cross8/probe9b.json",
+        "integrations/dsh-workbench/src/data-api-host.mjs:153"
+      ],
+      "repro": "curl -s -o /dev/null -w '%{http_code}' -b \"metaontoos_session=<SESSION>\" -H 'x-metaontoos-account-match: 0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e' 'http://127.0.0.1:3103/metaontoos-platform/data-api/records/object-2e18def6-79d7-4457-891b-c91e379fd1f8/src_0016f11cfda56beb8e222496c5c2e257aed2372576df9eea1178560208b6ac9a/history?limit=5' → 400；去掉 ?limit=5 → 200"
+    }
+  ]
+}

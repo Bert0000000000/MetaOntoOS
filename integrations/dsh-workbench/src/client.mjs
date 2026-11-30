@@ -39,7 +39,7 @@ const moduleNavCss = `
 .metaontoos-module-topbar>button{flex:none}
 .metaontoos-module-unavailable{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0;overflow-y:auto;padding:clamp(24px,5vw,64px);box-sizing:border-box;color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-module-platform)}
 .metaontoos-module-unavailable-content{width:100%;margin:auto;text-align:center}
-[data-metaontoos-main="DATA"],[data-metaontoos-main="AI"]{box-sizing:border-box;padding-bottom:var(--metaontoos-composer-clearance,0px)}
+[data-metaontoos-main="DATA"],[data-metaontoos-main="AI"],[data-metaontoos-main="APP"],[data-metaontoos-main="SHARED"]{box-sizing:border-box;padding-bottom:var(--metaontoos-composer-clearance,0px)}
 .metaontoos-module-unavailable h1{font-size:24px;margin:16px 0 8px}.metaontoos-module-unavailable p{font-size:14px;color:var(--dsw-alias-label-secondary)}
 @media(max-width:600px){.metaontoos-module-topbar{min-height:48px;padding:9px 14px;gap:8px}.metaontoos-module-breadcrumb ol,.metaontoos-module-breadcrumb li{gap:7px}}
 `;

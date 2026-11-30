@@ -1,0 +1,52 @@
+{
+  "status": 200,
+  "body": {
+    "revision": 2,
+    "status": "published",
+    "digest": "94089d0f51feb11e7e0144f012cb18bdc50a80754bb0858e2e8318e1a6eb2d1e",
+    "definition": {
+      "modelId": "本地初始化验收_20261026",
+      "version": "1",
+      "objectTypes": [
+        {
+          "id": "product",
+          "properties": [
+            {
+              "id": "name",
+              "kind": "string",
+              "required": true
+            },
+            {
+              "id": "price",
+              "kind": "number",
+              "required": true
+            }
+          ]
+        }
+      ],
+      "relationTypes": [
+        {
+          "id": "替代产品",
+          "roles": [
+            {
+              "id": "original",
+              "objectTypeIds": [
+                "product"
+              ],
+              "min": 1,
+              "max": 1
+            },
+            {
+              "id": "replacement",
+              "objectTypeIds": [
+                "product"
+              ],
+              "min": 1,
+              "max": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

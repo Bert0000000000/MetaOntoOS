@@ -1,0 +1,262 @@
+{
+  "nonce": "r8x-mx2pfe08",
+  "app": {
+    "steps": [
+      {
+        "name": "capability",
+        "status": 200,
+        "code": "HUMAN_CONFIRMATION_REQUIRED",
+        "message": null
+      },
+      {
+        "name": "create",
+        "status": 200,
+        "code": null,
+        "message": null
+      },
+      {
+        "name": "confirm",
+        "status": 200,
+        "code": null,
+        "message": null
+      },
+      {
+        "name": "execute",
+        "status": 200,
+        "code": null,
+        "message": null
+      },
+      {
+        "name": "executeReplay",
+        "status": 200,
+        "code": null,
+        "message": null
+      },
+      {
+        "name": "compensate",
+        "status": 200,
+        "code": null,
+        "message": null
+      }
+    ],
+    "before": {
+      "status": 200,
+      "revision": 6,
+      "value": "active",
+      "totalRows": 3,
+      "matchingCount": 1
+    },
+    "capability": {
+      "selection": {
+        "objectId": "partner",
+        "version": "1.1",
+        "actionId": "maintain-partner",
+        "flowId": "partner-maintenance"
+      },
+      "status": "executable",
+      "code": "HUMAN_CONFIRMATION_REQUIRED",
+      "humanConfirmationRequired": true,
+      "provider": "platform-property-update@1"
+    },
+    "proposalId": "3d0cba67-8fbb-4b3b-a0a1-ad01b8300b74",
+    "created": {
+      "status": "pending",
+      "revision": 0,
+      "digest": "c58d53eccf9bf932ee2d9e3a6b285512c7d13cb882b33de2d2cec86090e58bdf"
+    },
+    "confirmed": {
+      "status": "confirmed",
+      "revision": 1,
+      "digest": "c58d53eccf9bf932ee2d9e3a6b285512c7d13cb882b33de2d2cec86090e58bdf"
+    },
+    "afterConfirm": {
+      "status": 200,
+      "revision": 6,
+      "value": "active",
+      "totalRows": 3,
+      "matchingCount": 1
+    },
+    "executed": {
+      "status": "succeeded",
+      "revision": 2,
+      "digest": "c58d53eccf9bf932ee2d9e3a6b285512c7d13cb882b33de2d2cec86090e58bdf",
+      "executionId": "43f25265-347f-487d-9ddd-91f697c0694e",
+      "changes": 1
+    },
+    "replay": {
+      "status": 200,
+      "sameExecution": true,
+      "revision": 2
+    },
+    "afterExecute": {
+      "status": 200,
+      "revision": 7,
+      "value": "active",
+      "totalRows": 3,
+      "matchingCount": 1
+    },
+    "currentBeforeCompensate": {
+      "status": "succeeded",
+      "revision": 2,
+      "digest": "c58d53eccf9bf932ee2d9e3a6b285512c7d13cb882b33de2d2cec86090e58bdf",
+      "executionId": "43f25265-347f-487d-9ddd-91f697c0694e",
+      "changes": 1
+    },
+    "compensated": {
+      "status": "compensated",
+      "revision": 3,
+      "digest": "c58d53eccf9bf932ee2d9e3a6b285512c7d13cb882b33de2d2cec86090e58bdf",
+      "executionId": "43f25265-347f-487d-9ddd-91f697c0694e",
+      "changes": 1,
+      "reverted": 1,
+      "compensationAt": "2026-11-30T03:24:32.474Z"
+    },
+    "afterCompensate": {
+      "status": 200,
+      "revision": 8,
+      "value": "active",
+      "totalRows": 3,
+      "matchingCount": 1
+    },
+    "final": {
+      "status": "compensated",
+      "revision": 3,
+      "digest": "c58d53eccf9bf932ee2d9e3a6b285512c7d13cb882b33de2d2cec86090e58bdf",
+      "executionId": "43f25265-347f-487d-9ddd-91f697c0694e",
+      "changes": 1
+    }
+  },
+  "policy": {
+    "steps": [
+      {
+        "name": "resource-save",
+        "status": 200,
+        "code": null,
+        "message": null,
+        "action": "resource-save",
+        "payload": {
+          "id": "r8x-mx2pfe08-resource",
+          "name": "R8 验证资源 r8x-mx2pfe08",
+          "centre": "DATA",
+          "kind": "business"
+        },
+        "responseRevision": 367
+      },
+      {
+        "name": "policy-save",
+        "status": 200,
+        "code": null,
+        "message": null,
+        "action": "policy-save",
+        "payload": {
+          "id": "r8x-mx2pfe08-policy",
+          "name": "R8 验证策略 r8x-mx2pfe08",
+          "resourceId": "r8x-mx2pfe08-resource",
+          "mode": "manual",
+          "maxAmount": 0,
+          "confirmGroupId": "718544ed-223a-4ffa-9abb-763dff158311",
+          "validMinutes": 30
+        },
+        "responseRevision": 368
+      },
+      {
+        "name": "policy-publish",
+        "status": 200,
+        "code": null,
+        "message": null,
+        "action": "policy-publish",
+        "payload": {
+          "id": "r8x-mx2pfe08-policy"
+        },
+        "responseRevision": 369
+      },
+      {
+        "name": "policy-disable",
+        "status": 200,
+        "code": null,
+        "message": null,
+        "action": "policy-status",
+        "payload": {
+          "id": "r8x-mx2pfe08-policy",
+          "status": "disabled"
+        },
+        "responseRevision": 370
+      }
+    ],
+    "initialRevision": 366,
+    "resource-save": {
+      "status": 200,
+      "code": null,
+      "revision": 367,
+      "message": null
+    },
+    "policy-save": {
+      "status": 200,
+      "code": null,
+      "revision": 368,
+      "message": null
+    },
+    "policy-publish": {
+      "status": 200,
+      "code": null,
+      "revision": 369,
+      "message": null
+    },
+    "afterPublish": {
+      "status": "active",
+      "version": 1,
+      "effectiveMatchesDraft": true,
+      "effective": {
+        "mode": "manual",
+        "name": "R8 验证策略 r8x-mx2pfe08",
+        "maxAmount": 0,
+        "resourceId": "r8x-mx2pfe08-resource",
+        "validMinutes": 30,
+        "confirmGroupId": "718544ed-223a-4ffa-9abb-763dff158311"
+      },
+      "policyRevision": 369
+    },
+    "evaluateAfterPublish": {
+      "status": 200,
+      "body": {
+        "decision": "allow",
+        "access": true,
+        "reason": "访问授权通过。",
+        "roles": [
+          "平台管理员"
+        ],
+        "scope": "all",
+        "hiddenFields": []
+      }
+    },
+    "policy-disable": {
+      "status": 200,
+      "code": null,
+      "revision": 370,
+      "message": null
+    },
+    "afterDisable": {
+      "status": "disabled",
+      "version": 1,
+      "effectivePreserved": true,
+      "policyRevision": 370
+    },
+    "evaluateAfterDisable": {
+      "status": 200,
+      "body": {
+        "decision": "allow",
+        "access": true,
+        "reason": "访问授权通过。",
+        "roles": [
+          "平台管理员"
+        ],
+        "scope": "all",
+        "hiddenFields": []
+      }
+    },
+    "history": {
+      "status": 400,
+      "entries": []
+    }
+  }
+}

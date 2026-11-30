@@ -1,0 +1,221 @@
+{
+  "items": [
+    {
+      "id": "partner",
+      "draft": null,
+      "review": null,
+      "versions": [
+        {
+          "version": "1.0",
+          "snapshot": {
+            "key": "business_partner",
+            "kind": "concept",
+            "name": "业务伙伴",
+            "scope": "示例企业的业务协作领域",
+            "source": {
+              "title": "示范术语说明",
+              "excerpt": "业务伙伴用于描述存在业务往来的组织或个人，各系统可使用不同名称。",
+              "version": "v1",
+              "location": "第 2 节 · 业务参与者",
+              "available": true
+            },
+            "examples": "正例：示例合作组织 A。反例：尚未建立业务往来的匿名访问者。",
+            "mappings": [
+              {
+                "id": "map-a",
+                "note": "业务含义一致；来源结构由数据中心获取。",
+                "status": "confirmed",
+                "available": true,
+                "targetRef": "业务伙伴",
+                "sourceName": "示例 A 系统",
+                "sourceTerm": "合作方",
+                "sourceType": "system",
+                "sourceVersion": "v1",
+                "targetVersion": "1.0"
+              },
+              {
+                "id": "map-concept",
+                "note": "ONTO-02 示例概念引用，尚未制作该模块。",
+                "status": "confirmed",
+                "available": true,
+                "targetRef": "业务伙伴",
+                "sourceName": "示例对象目录",
+                "sourceTerm": "业务参与对象",
+                "sourceType": "ontology",
+                "sourceVersion": "v1",
+                "targetVersion": "1.0"
+              },
+              {
+                "id": "map-knowledge",
+                "note": "引用 AI 知识库资料的示例片段，原文与规范定义分别保留。",
+                "status": "confirmed",
+                "available": true,
+                "targetRef": "业务伙伴",
+                "sourceName": "示范术语说明",
+                "sourceTerm": "业务往来主体",
+                "sourceType": "knowledge",
+                "sourceVersion": "v1",
+                "targetVersion": "1.0"
+              }
+            ],
+            "settings": {},
+            "synonyms": [
+              "合作方",
+              "往来单位"
+            ],
+            "changeNote": "建立统一业务含义。",
+            "definition": "与企业存在明确业务往来的组织或个人，是客户、供应方等角色共同引用的业务概念。",
+            "description": "描述业务含义，不等同于某个系统中的单一记录。"
+          },
+          "publishedAt": "2026-10-12T02:00:00.000Z"
+        }
+      ],
+      "deprecated": false
+    },
+    {
+      "id": "status",
+      "draft": null,
+      "review": null,
+      "versions": [
+        {
+          "version": "1.0",
+          "snapshot": {
+            "key": "business_status",
+            "kind": "enum",
+            "name": "业务状态",
+            "scope": "示例企业的业务协作领域",
+            "source": {
+              "title": "示范术语说明",
+              "excerpt": "业务伙伴用于描述存在业务往来的组织或个人，各系统可使用不同名称。",
+              "version": "v1",
+              "location": "第 2 节 · 业务参与者",
+              "available": true
+            },
+            "examples": "正例：示例合作组织 A。反例：尚未建立业务往来的匿名访问者。",
+            "mappings": [],
+            "settings": {
+              "values": [
+                {
+                  "label": "有效",
+                  "value": "active",
+                  "description": "纳入当前业务使用范围。"
+                },
+                {
+                  "label": "停用",
+                  "value": "inactive",
+                  "description": "保留历史含义，停止新增使用。"
+                }
+              ]
+            },
+            "synonyms": [
+              "启用状态"
+            ],
+            "changeNote": "建立统一业务含义。",
+            "definition": "表明业务对象在当前业务范围内是否处于有效使用状态。",
+            "description": "描述业务含义，不等同于某个系统中的单一记录。"
+          },
+          "publishedAt": "2026-10-12T02:00:00.000Z"
+        }
+      ],
+      "deprecated": false
+    },
+    {
+      "id": "candidate",
+      "draft": {
+        "key": "partner_candidate",
+        "kind": "concept",
+        "name": "合作方（候选）",
+        "scope": "示例企业的业务协作领域",
+        "source": {
+          "title": "示范术语说明",
+          "excerpt": "业务伙伴用于描述存在业务往来的组织或个人，各系统可使用不同名称。",
+          "version": "v1",
+          "location": "第 2 节 · 业务参与者",
+          "available": true
+        },
+        "examples": "正例：示例合作组织 A。反例：尚未建立业务往来的匿名访问者。",
+        "mappings": [
+          {
+            "id": "map-b",
+            "note": "含义可能仅覆盖组织，与当前定义存在范围差异。",
+            "status": "pending",
+            "available": true,
+            "targetRef": "业务伙伴",
+            "sourceName": "示例 B 系统",
+            "sourceTerm": "伙伴",
+            "sourceType": "system",
+            "sourceVersion": "v2",
+            "targetVersion": "1.0"
+          }
+        ],
+        "settings": {},
+        "synonyms": [
+          "合作方",
+          "往来单位"
+        ],
+        "changeNote": "来自示例 B 系统的业务词汇，需要核对范围。",
+        "definition": "示例候选定义，待澄清是否只包含组织。",
+        "description": "描述业务含义，不等同于某个系统中的单一记录。"
+      },
+      "review": null,
+      "versions": [],
+      "deprecated": false
+    },
+    {
+      "id": "semantic-production-order-status",
+      "draft": {
+        "id": "semantic-production-order-status",
+        "key": "production_order_status",
+        "kind": "enum",
+        "name": "生产工单订单状态",
+        "scope": "生产齐套POC范围内的生产工单",
+        "settings": {
+          "values": [
+            {
+              "label": "下达",
+              "value": "下达",
+              "description": "源表出现的取值，工单已下达执行。"
+            },
+            {
+              "label": "部分交货",
+              "value": "部分交货",
+              "description": "源表出现的取值，工单已部分交货。"
+            }
+          ]
+        },
+        "changeNote": "依据“生产工单”工作表“订单状态”列可见取值新建枚举草稿，待业务补充完整取值后发布。",
+        "definition": "描述生产工单在计划与执行过程中的状态取值，源表当前可见取值为“下达”与“部分交货”。"
+      },
+      "versions": [],
+      "deprecated": false
+    },
+    {
+      "id": "semantic-inventory-batch-status",
+      "draft": {
+        "id": "semantic-inventory-batch-status",
+        "key": "inventory_batch_status",
+        "kind": "enum",
+        "name": "库存批次状态",
+        "scope": "生产齐套POC范围内的库存批次",
+        "settings": {
+          "values": [
+            {
+              "label": "合格",
+              "value": "合格",
+              "description": "源表出现的取值，批次判定合格。"
+            },
+            {
+              "label": "废品",
+              "value": "废品",
+              "description": "源表出现的取值，批次判定为废品。"
+            }
+          ]
+        },
+        "changeNote": "依据“库存情况”工作表“批次状态”列可见取值新建枚举草稿，待业务补充待检、让步接收等取值后发布。",
+        "definition": "描述库存批次在质量状态上的取值，源表当前可见取值为“合格”与“废品”。"
+      },
+      "versions": [],
+      "deprecated": false
+    }
+  ]
+}

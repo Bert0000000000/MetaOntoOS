@@ -1,0 +1,232 @@
+{
+  "nonce": "r8x-objrelease-mx2piedz",
+  "steps": [
+    {
+      "name": "save-0.9",
+      "status": 200,
+      "code": null,
+      "state": "committed",
+      "receipt": {
+        "kind": "saveModel",
+        "entityId": "r8x-objrelease-mx2piedz",
+        "revision": 1
+      },
+      "message": null,
+      "operationId": "4ace2e49-087b-4254-b74d-816fb4613e3b"
+    },
+    {
+      "name": "publish-0.9",
+      "status": 200,
+      "code": null,
+      "state": "committed",
+      "receipt": {
+        "kind": "publishModel",
+        "entityId": "r8x-objrelease-mx2piedz",
+        "revision": 2
+      },
+      "message": null,
+      "operationId": "cb0bce3a-ac69-4f56-8697-118806605e89"
+    },
+    {
+      "name": "save-1.0",
+      "status": 200,
+      "code": null,
+      "state": "committed",
+      "receipt": {
+        "kind": "saveModel",
+        "entityId": "r8x-objrelease-mx2piedz",
+        "revision": 1
+      },
+      "message": null,
+      "operationId": "e4edf819-87c8-40c3-a6bf-5ff56e066d0f"
+    },
+    {
+      "name": "publish-1.0",
+      "status": 200,
+      "code": null,
+      "state": "committed",
+      "receipt": {
+        "kind": "publishModel",
+        "entityId": "r8x-objrelease-mx2piedz",
+        "revision": 2
+      },
+      "message": null,
+      "operationId": "2bf5b2b3-c317-4c09-8e40-94818d369fbd"
+    },
+    {
+      "name": "save-1.1-draft",
+      "status": 200,
+      "code": null,
+      "state": "committed",
+      "receipt": {
+        "kind": "saveModel",
+        "entityId": "r8x-objrelease-mx2piedz",
+        "revision": 1
+      },
+      "message": null,
+      "operationId": "f12cf105-7cb1-4450-97c9-5c57c1ac25d3"
+    },
+    {
+      "name": "publish-object-release",
+      "status": 200,
+      "code": null,
+      "state": "committed",
+      "receipt": {
+        "kind": "publishObjectRelease",
+        "entityId": "r8x-objrelease-mx2piedz",
+        "revision": 3
+      },
+      "message": null,
+      "operationId": "f05d806f-83bf-4c3f-934d-c3a23a950631"
+    },
+    {
+      "name": "rollback-activate-0.9",
+      "status": 200,
+      "code": "REVISION_CONFLICT",
+      "state": "conflict",
+      "receipt": null,
+      "message": null,
+      "operationId": "d10794b9-2a17-4d96-a158-daaa3050b4c0"
+    }
+  ],
+  "modelId": "r8x-objrelease-mx2piedz",
+  "objectId": "object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118",
+  "baseStatus": 200,
+  "v09": {
+    "revision": 2,
+    "digest": "f4cde790b86dfd3b0b3807ae8d22c27f3936d2541e79ab206055555d87a2caac"
+  },
+  "v09Revision": 2,
+  "v10": {
+    "revision": 2,
+    "status": "published",
+    "digest": "f16b8941cb6d02f3b71cadfc5c3e7f1cc98567d6ca547f57458f9eb517656c18",
+    "releases": 0
+  },
+  "activeBeforeRelease": {
+    "revision": 6,
+    "status": "published",
+    "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee",
+    "releases": 5
+  },
+  "v11Draft": {
+    "revision": 1,
+    "status": "draft",
+    "digest": "dd4a74b723da60b3d3b1d7bfb6aaa66865a00707affe506999cc6a3fe4a36b00",
+    "releases": 0
+  },
+  "activeAfterRelease": {
+    "revision": 6,
+    "status": "published",
+    "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee",
+    "releases": 5
+  },
+  "v10AfterRelease": {
+    "revision": 2,
+    "status": "published",
+    "digest": "f16b8941cb6d02f3b71cadfc5c3e7f1cc98567d6ca547f57458f9eb517656c18",
+    "releases": 0,
+    "releaseLog": []
+  },
+  "releaseRetained": false,
+  "activeAfterRollback": {
+    "revision": 6,
+    "status": "published",
+    "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee",
+    "releases": 5
+  },
+  "v09AfterRollback": {
+    "revision": 2,
+    "status": "published",
+    "digest": "f4cde790b86dfd3b0b3807ae8d22c27f3936d2541e79ab206055555d87a2caac",
+    "releases": 0
+  },
+  "v10AfterRollback": {
+    "revision": 2,
+    "status": "published",
+    "digest": "f16b8941cb6d02f3b71cadfc5c3e7f1cc98567d6ca547f57458f9eb517656c18",
+    "releases": 0,
+    "releaseLog": 0
+  },
+  "snapshotChanged": false,
+  "activeRestored": false,
+  "assertions": {
+    "releaseCommitted": true,
+    "snapshotCreated": true,
+    "rollbackMovedActive": true,
+    "releaseRetained": true,
+    "activeSnapshotChanged": true,
+    "workspaceUntouched": true
+  },
+  "rollback": {
+    "status": 200,
+    "body": {
+      "state": "committed",
+      "operationId": "e4b2dd45-f2eb-45bd-98d0-f10a7364ec01",
+      "receipt": {
+        "kind": "activateModel",
+        "entityId": "r8x-objrelease-mx2piedz",
+        "revision": 2
+      }
+    }
+  },
+  "afterRollbackVersions": [
+    {
+      "version": "0.9",
+      "revision": 2,
+      "status": "published",
+      "active": true,
+      "activeInModel": true,
+      "workspaceActive": false
+    },
+    {
+      "version": "1.0",
+      "revision": 2,
+      "status": "published",
+      "active": false,
+      "activeInModel": false,
+      "workspaceActive": false
+    },
+    {
+      "version": "1.1",
+      "revision": 1,
+      "status": "draft",
+      "active": false,
+      "activeInModel": false,
+      "workspaceActive": false
+    },
+    {
+      "version": "snapshot-1",
+      "revision": 3,
+      "status": "published",
+      "active": false,
+      "activeInModel": false,
+      "workspaceActive": false
+    }
+  ],
+  "snapshot1": {
+    "status": "published",
+    "revision": 3,
+    "releases": 1,
+    "release": {
+      "objectId": "object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118",
+      "version": "2.0",
+      "objectName": "验收设备甲",
+      "objectKey": "equipment-a-release-check",
+      "note": "round8 r8x-objrelease-mx2piedz",
+      "scope": "verification",
+      "publication": "formal",
+      "simulated": false,
+      "publishedAt": "2026-11-30T03:26:53.521Z",
+      "publishedBy": "local-operator",
+      "snapshotVersion": "snapshot-1",
+      "snapshotRevision": 3,
+      "snapshotDigest": "7b71cd8bd8a0a78c97f31436fb0918b8a5c75185bc9991eb20660c9248595882",
+      "snapshot": {
+        "marker": "r8x-objrelease-mx2piedz",
+        "capturedAt": "2026-11-30T03:26:53.259Z",
+        "objectId": "object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118"
+      }
+    }
+  }
+}

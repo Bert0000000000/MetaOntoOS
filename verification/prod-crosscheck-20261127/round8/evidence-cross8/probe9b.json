@@ -1,0 +1,285 @@
+{
+  "assetPages": [
+    {
+      "page": 1,
+      "status": 200,
+      "total": 148,
+      "count": 50,
+      "match": []
+    },
+    {
+      "page": 2,
+      "status": 200,
+      "total": 148,
+      "count": 50,
+      "match": []
+    },
+    {
+      "page": 3,
+      "status": 200,
+      "total": 148,
+      "count": 48,
+      "match": [
+        {
+          "id": "6deb76901b29fce05b97ee402bc0057ab4d6e5b01bed5733be648612ec27e4ba.t.Q1NW",
+          "datasetId": "6deb76901b29fce05b97ee402bc0057ab4d6e5b01bed5733be648612ec27e4ba",
+          "rowCount": 1200,
+          "name": "CSV",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "assetDetail": {
+    "status": 200,
+    "asset": {
+      "id": "6deb76901b29fce05b97ee402bc0057ab4d6e5b01bed5733be648612ec27e4ba.t.Q1NW",
+      "datasetId": "6deb76901b29fce05b97ee402bc0057ab4d6e5b01bed5733be648612ec27e4ba",
+      "kind": "table",
+      "sheet": "CSV",
+      "name": "CSV",
+      "description": "",
+      "sourceName": "r7big-mx2it5ox-iz7sr.csv",
+      "rowCount": 1200,
+      "columnCount": 3,
+      "status": "active",
+      "revision": 0,
+      "createdAt": "2026-11-30T00:18:53.816Z",
+      "updatedAt": null,
+      "scope": "original",
+      "category": "",
+      "owner": "local-operator",
+      "favorite": false
+    },
+    "sources": [
+      {
+        "taskId": "d1556407-2f76-4d65-9cd0-886dfc27174a",
+        "fileId": "ea6edf0b-6512-439f-90bb-8abeac9a9b07",
+        "name": "r7big-mx2it5ox-iz7sr.csv",
+        "entry": "data-import",
+        "taskStatus": "parsed",
+        "fileStatus": "parsed",
+        "createdAt": "2026-11-30T00:18:53.816Z",
+        "originalAvailable": true
+      }
+    ],
+    "columns": 3,
+    "consumers": []
+  },
+  "recordHistorynone": {
+    "status": 200,
+    "keys": [
+      "objectId",
+      "typeId",
+      "limit",
+      "truncated",
+      "revisions"
+    ],
+    "count": null
+  },
+  "recordHistory?limit=20": {
+    "status": 400,
+    "message": "查询参数无效。",
+    "keys": [
+      "message"
+    ],
+    "count": null
+  },
+  "recordHistory?limit=1": {
+    "status": 400,
+    "message": "查询参数无效。",
+    "keys": [
+      "message"
+    ],
+    "count": null
+  },
+  "recordHistory?limit=abc": {
+    "status": 400,
+    "message": "查询参数无效。",
+    "keys": [
+      "message"
+    ],
+    "count": null
+  },
+  "modelsPage": {
+    "status": 200,
+    "keys": [
+      "engine",
+      "authorizationRevision",
+      "dataRevision",
+      "items",
+      "pagination"
+    ],
+    "total": 17,
+    "count": 17
+  },
+  "r8x": [
+    {
+      "modelId": "r8x-objrelease-mx2piedz",
+      "version": "0.9",
+      "digest": "f4cde790b86dfd3b0b3807ae8d22c27f3936d2541e79ab206055555d87a2caac",
+      "revision": 2,
+      "status": "published",
+      "active": true,
+      "activeInModel": true,
+      "workspaceActive": false
+    },
+    {
+      "modelId": "r8x-objrelease-mx2piedz",
+      "version": "1.0",
+      "digest": "f16b8941cb6d02f3b71cadfc5c3e7f1cc98567d6ca547f57458f9eb517656c18",
+      "revision": 2,
+      "status": "published",
+      "active": false,
+      "activeInModel": false,
+      "workspaceActive": false
+    },
+    {
+      "modelId": "r8x-objrelease-mx2piedz",
+      "version": "1.1",
+      "digest": "dd4a74b723da60b3d3b1d7bfb6aaa66865a00707affe506999cc6a3fe4a36b00",
+      "revision": 1,
+      "status": "draft",
+      "active": false,
+      "activeInModel": false,
+      "workspaceActive": false
+    },
+    {
+      "modelId": "r8x-objrelease-mx2piedz",
+      "version": "snapshot-1",
+      "digest": "c8b6ff8c80bf9d9402cc2c2c0000d5256702d192bc04fe687ff873403433749e",
+      "revision": 3,
+      "status": "published",
+      "active": false,
+      "activeInModel": false,
+      "workspaceActive": false
+    }
+  ],
+  "r8x_0.9": {
+    "status": 200,
+    "keys": [
+      "revision",
+      "status",
+      "digest",
+      "definition"
+    ],
+    "statusField": "published",
+    "revision": 2,
+    "releases": 0,
+    "releaseVersions": []
+  },
+  "r8x_snapshot-1": {
+    "status": 200,
+    "keys": [
+      "revision",
+      "status",
+      "digest",
+      "definition"
+    ],
+    "statusField": "published",
+    "revision": 3,
+    "releases": 1,
+    "releaseVersions": [
+      "2.0"
+    ],
+    "releaseSnapshot": "snapshot-1"
+  },
+  "catalog": {
+    "status": 200,
+    "dataRevision": "78",
+    "count": 11,
+    "workspaceActive": [
+      {
+        "model": "local-ontology",
+        "version": "snapshot-5",
+        "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+      }
+    ],
+    "activeCount": 4,
+    "activeInModelCount": 4,
+    "hasTotal": false
+  },
+  "kernelActive": {
+    "status": 200,
+    "revision": 6,
+    "model": "local-ontology",
+    "version": "snapshot-5",
+    "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+  },
+  "app": {
+    "status": 200,
+    "inner": {
+      "status": "published",
+      "revision": 1,
+      "modelVersion": "snapshot-5",
+      "appId": "acb6ec56-66f2-461b-a041-498f579674f5"
+    },
+    "keys": [
+      "app"
+    ]
+  },
+  "capability": {
+    "status": 200,
+    "code": "HUMAN_CONFIRMATION_REQUIRED",
+    "body": {
+      "selection": {
+        "objectId": "partner",
+        "version": "1.1",
+        "actionId": "maintain-partner",
+        "flowId": "partner-maintenance"
+      },
+      "status": "executable",
+      "code": "HUMAN_CONFIRMATION_REQUIRED",
+      "humanConfirmationRequired": true,
+      "provider": "platform-property-update@1"
+    }
+  },
+  "policies": {
+    "revision": 370,
+    "all": [
+      {
+        "id": "policy-application-default",
+        "status": "active",
+        "version": 1,
+        "mode": "auto",
+        "resourceId": "application"
+      },
+      {
+        "id": "r8x-mx2pfe08-policy",
+        "status": "disabled",
+        "version": 1,
+        "mode": "manual",
+        "resourceId": "r8x-mx2pfe08-resource"
+      }
+    ],
+    "ours": [
+      {
+        "id": "r8x-mx2pfe08-policy",
+        "name": "R8 验证策略 r8x-mx2pfe08",
+        "draft": {
+          "mode": "manual",
+          "name": "R8 验证策略 r8x-mx2pfe08",
+          "maxAmount": 0,
+          "resourceId": "r8x-mx2pfe08-resource",
+          "validMinutes": 30,
+          "confirmGroupId": "718544ed-223a-4ffa-9abb-763dff158311"
+        },
+        "status": "disabled",
+        "version": 1,
+        "effective": {
+          "mode": "manual",
+          "name": "R8 验证策略 r8x-mx2pfe08",
+          "maxAmount": 0,
+          "resourceId": "r8x-mx2pfe08-resource",
+          "validMinutes": 30,
+          "confirmGroupId": "718544ed-223a-4ffa-9abb-763dff158311"
+        }
+      }
+    ]
+  },
+  "evaluateDisabled": {
+    "status": 200,
+    "decision": "deny",
+    "reason": "业务写操作需要唯一有效的执行策略。"
+  }
+}

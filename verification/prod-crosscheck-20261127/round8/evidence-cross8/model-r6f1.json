@@ -1,0 +1,143 @@
+{
+  "status": 200,
+  "body": {
+    "revision": 3,
+    "status": "published",
+    "digest": "7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368",
+    "definition": {
+      "modelId": "acceptance-r6-f1-20261126000349",
+      "version": "1",
+      "objectTypes": [
+        {
+          "id": "object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118",
+          "properties": [
+            {
+              "id": "property-40a65983-eae5-42fb-bf7d-815560bc9ad4",
+              "kind": "string",
+              "required": false,
+              "name": "设备编号",
+              "key": "r6-f1-device-code",
+              "origin": "source",
+              "description": "设备的业务编号，发布后用于对象识别。"
+            }
+          ],
+          "name": "验收设备甲",
+          "key": "r6-f1-device-a-20261126000349",
+          "parentId": "",
+          "description": "F1 验收用设备对象甲"
+        },
+        {
+          "id": "object-6c281cc3-aeca-4ab4-9c1c-698cc6505377",
+          "properties": [],
+          "name": "验收设备乙",
+          "key": "r6-f1-device-b-20261126000349",
+          "parentId": "",
+          "description": "F1 验收用设备对象乙"
+        }
+      ],
+      "relationTypes": [
+        {
+          "id": "relations-8f01a2fd-e82f-4e00-8b9b-804a896d9c18",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-6c281cc3-aeca-4ab4-9c1c-698cc6505377"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ],
+          "name": "设备归属产线",
+          "from": "object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118",
+          "to": "object-6c281cc3-aeca-4ab4-9c1c-698cc6505377",
+          "cardinality": "n:1",
+          "direction": "forward",
+          "condition": "",
+          "description": "设备归属到产线，用于关系发布验收。"
+        }
+      ],
+      "sections": {
+        "source": {
+          "schemaVersion": 2,
+          "working": {
+            "objects": [
+              {
+                "id": "object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118",
+                "name": "验收设备甲",
+                "key": "r6-f1-device-a-20261126000349",
+                "parentId": "",
+                "description": "F1 验收用设备对象甲",
+                "identifier": "按设备序列号唯一识别",
+                "lifecycle": [
+                  "有效"
+                ],
+                "semanticRefs": [],
+                "properties": [
+                  {
+                    "id": "property-40a65983-eae5-42fb-bf7d-815560bc9ad4",
+                    "name": "设备编号",
+                    "key": "r6-f1-device-code",
+                    "type": "string",
+                    "origin": "source",
+                    "required": false,
+                    "description": "设备的业务编号，发布后用于对象识别。"
+                  }
+                ]
+              },
+              {
+                "id": "object-6c281cc3-aeca-4ab4-9c1c-698cc6505377",
+                "name": "验收设备乙",
+                "key": "r6-f1-device-b-20261126000349",
+                "parentId": "",
+                "description": "F1 验收用设备对象乙",
+                "identifier": "按产线编号唯一识别",
+                "lifecycle": [
+                  "有效"
+                ],
+                "semanticRefs": [],
+                "properties": []
+              }
+            ],
+            "relations": [
+              {
+                "id": "relations-8f01a2fd-e82f-4e00-8b9b-804a896d9c18",
+                "name": "设备归属产线",
+                "key": "r6-f1-belongs-to-line",
+                "description": "设备归属到产线，用于关系发布验收。",
+                "from": "object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118",
+                "to": "object-6c281cc3-aeca-4ab4-9c1c-698cc6505377",
+                "direction": "forward",
+                "cardinality": "n:1",
+                "condition": ""
+              }
+            ],
+            "actions": [],
+            "flows": [],
+            "bindings": [],
+            "rules": [],
+            "identityRules": [],
+            "valueRules": [],
+            "measures": []
+          },
+          "semantics": {
+            "items": []
+          },
+          "releases": []
+        },
+        "snapshot": {
+          "revision": 0,
+          "updatedAt": "2026-11-26T00:04:04.747Z"
+        }
+      }
+    }
+  }
+}

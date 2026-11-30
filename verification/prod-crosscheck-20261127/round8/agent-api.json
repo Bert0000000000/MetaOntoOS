@@ -1,0 +1,584 @@
+{
+  "generatedAt": "2026-11-30T03:23:44.661Z",
+  "target": {
+    "gateway": "http://127.0.0.1:3103",
+    "backend": "http://127.0.0.1:3104",
+    "accountMasked": "0c70af***4e"
+  },
+  "environment": {
+    "head": "1299f5daba58bef1c96d07677c226d1ed94f126e",
+    "runningRevision": "c33a3314cf26bd60848adeeda570ccd5d51eb03f",
+    "note": "dev:status runningRevision 落后 HEAD 一个提交（0a447607 未构建）；未重启实例"
+  },
+  "summary": {
+    "total": 39,
+    "pass": 37,
+    "fail": 0,
+    "blocked": 2,
+    "p0": 5,
+    "p1": 22,
+    "p2": 6,
+    "p3": 6
+  },
+  "checks": [
+    {
+      "id": "C01",
+      "name": "auth-config 200 且响应不含 bootstrapEmail",
+      "status": "pass",
+      "severity": "p1",
+      "evidence": {
+        "durationMs": 51,
+        "status": 200,
+        "mode": "account",
+        "bootstrapRequired": false,
+        "keys": [
+          "mode",
+          "bootstrapRequired",
+          "bootstrapAuthorized",
+          "personalRuntime"
+        ],
+        "noBootstrapEmail": true
+      }
+    },
+    {
+      "id": "C02",
+      "name": "auth/session 200（dev-login 建立会话）",
+      "status": "pass",
+      "severity": "p1",
+      "evidence": {
+        "durationMs": 0,
+        "status": 200,
+        "principalId": "local-operator",
+        "accountMasked": "0c70af***4e",
+        "emailMasked": "admin@***om",
+        "expiresAt": "2026-12-01T03:23:27.066Z",
+        "capabilities": {
+          "dshAdmin": true
+        }
+      }
+    },
+    {
+      "id": "C03",
+      "name": "GET /workbench 200（已登录）",
+      "status": "pass",
+      "severity": "p1",
+      "evidence": {
+        "durationMs": 317,
+        "status": 200,
+        "htmlBytes": 49316,
+        "hasAppBundle": true
+      }
+    },
+    {
+      "id": "C04",
+      "name": "匿名 GET /workbench 重定向到 /login",
+      "status": "pass",
+      "severity": "p2",
+      "evidence": {
+        "durationMs": 1,
+        "status": 303,
+        "location": "/login?reason=session-expired"
+      }
+    },
+    {
+      "id": "C05",
+      "name": "工作台深链 ?panel=metaontoos-home 可达（HTTP 层）",
+      "status": "pass",
+      "severity": "p3",
+      "evidence": {
+        "durationMs": 100,
+        "status": 200,
+        "htmlBytes": 49316,
+        "note": "panel 由客户端解析，服务端统一回 200 shell"
+      }
+    },
+    {
+      "id": "C06",
+      "name": "/workbench 安全头 XFO/CSP/HSTS",
+      "status": "pass",
+      "severity": "p1",
+      "evidence": {
+        "durationMs": 101,
+        "status": 200,
+        "xFrameOptions": "SAMEORIGIN",
+        "csp": "frame-ancestors 'self'",
+        "hsts": "max-age=31536000"
+      }
+    },
+    {
+      "id": "C07",
+      "name": "API 安全头 XFO/CSP/HSTS + 语义版本头",
+      "status": "pass",
+      "severity": "p1",
+      "evidence": {
+        "durationMs": 262,
+        "status": 200,
+        "xFrameOptions": "SAMEORIGIN",
+        "csp": "frame-ancestors 'self'",
+        "hsts": "max-age=31536000",
+        "cacheControl": "no-store",
+        "apiVersion": "1"
+      }
+    },
+    {
+      "id": "C08",
+      "name": "dsh-runtime 仅带 Cookie（无 account-match）200 且 applied==published",
+      "status": "pass",
+      "severity": "p1",
+      "evidence": {
+        "durationMs": 113,
+        "status": 200,
+        "publishedVersion": 44,
+        "appliedVersion": 44,
+        "resolution": "applied",
+        "scope": "new-sessions",
+        "flags": [
+          "plan",
+          "goal",
+          "subagents",
+          "agentTeams",
+          "mcp",
+          "webSearch",
+          "webFetch",
+          "fileEditing",
+          "shell",
+          "backgroundJobs",
+          "sessionLog"
+        ]
+      }
+    },
+    {
+      "id": "C09",
+      "name": "dsh-version 仅带 Cookie 200 且 current 非空",
+      "status": "pass",
+      "severity": "p2",
+      "evidence": {
+        "durationMs": 107,
+        "status": 200,
+        "current": "0.2.3-alpha.2",
+        "packageName": "@deepseek-ai/dsh",
+        "registry": "npm"
+      }
+    },
+    {
+      "id": "C10",
+      "name": "匿名 dsh-runtime 401",
+      "status": "pass",
+      "severity": "p1",
+      "evidence": {
+        "durationMs": 1,
+        "status": 401,
+        "body": {
+          "code": "UNAUTHORIZED",
+          "message": "登录状态已过期，请重新登录后继续。"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "name": "semantic-data-api/status 200 state=ready",
+      "status": "pass",
+      "severity": "p1",
+      "evidence": {
+        "durationMs": 254,
+        "status": 200,
+        "engine": "neo4j",
+        "state": "ready"
+      }
+    },
+    {
+      "id": "C12",
+      "name": "semantic-data-api/catalog 200 且存在 workspaceActive 模型",
+      "status": "pass",
+      "severity": "p2",
+      "evidence": {
+        "durationMs": 385,
+        "status": 200,
+        "models": 8,
+        "workspaceActive": {
+          "modelId": "local-ontology",
+          "version": "snapshot-5",
+          "objectTypes": 34
+        },
+        "dataRevision": "71"
+      }
+    },
+    {
+      "id": "C13",
+      "name": "semantic-data-api/objects?typeId=<#85 类型> 合理 total",
+      "status": "pass",
+      "severity": "p1",
+      "evidence": {
+        "durationMs": 315,
+        "status": 200,
+        "total": 1203,
+        "returned": 5,
+        "pageSize": 5,
+        "dataRevision": "71"
+      }
+    },
+    {
+      "id": "C14",
+      "name": "mapping/coverage 返回 {items:[...]} 且含真实 assetId",
+      "status": "pass",
+      "severity": "p1",
+      "evidence": {
+        "durationMs": 241,
+        "status": 200,
+        "envelope": [
+          "items"
+        ],
+        "items": 1,
+        "first": {
+          "assetIdMasked": "9cf9ae***Sm",
+          "typeId": "object-excel-demo-workshop-1015",
+          "status": "blocked",
+          "issueCount": 2
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "name": "modeling/registration-context 200 且包含工作模型对象",
+      "status": "pass",
+      "severity": "p1",
+      "evidence": {
+        "durationMs": 357,
+        "status": 200,
+        "workspaceRevision": 28,
+        "modelVersion": "auto-23",
+        "source": "internal-draft",
+        "objectCount": 41
+      }
+    },
+    {
+      "id": "C16",
+      "name": "ontology-api/objects/query 200（draft 工作模型，complete=true）",
+      "status": "pass",
+      "severity": "p1",
+      "evidence": {
+        "durationMs": 0,
+        "status": 200,
+        "objectId": "object-excel-demo-device-1015",
+        "totalRows": 3,
+        "matchingCount": 3,
+        "complete": true,
+        "fields": 6,
+        "pageSize": 1
+      }
+    },
+    {
+      "id": "C17",
+      "name": "ontology-api/objects/query 带过滤 200 且匹配数正确",
+      "status": "pass",
+      "severity": "p1",
+      "evidence": {
+        "durationMs": 358,
+        "status": 200,
+        "filter": {
+          "propertyId": "property-excel-demo-device-1015-code",
+          "key": "device_code",
+          "op": "eq",
+          "value": "DEMO-E***01"
+        },
+        "matchingCount": 1,
+        "totalRows": 3,
+        "complete": true
+      }
+    },
+    {
+      "id": "C18",
+      "name": "度量查询未知 measure → 404 MEASURE_NOT_FOUND（错误映射）",
+      "status": "pass",
+      "severity": "p3",
+      "evidence": {
+        "durationMs": 400,
+        "status": 404,
+        "code": "MEASURE_NOT_FOUND"
+      }
+    },
+    {
+      "id": "C19",
+      "name": "data-api/services 列表 200",
+      "status": "pass",
+      "severity": "p2",
+      "evidence": {
+        "durationMs": 242,
+        "status": 200,
+        "total": 14,
+        "published": 7
+      }
+    },
+    {
+      "id": "C20",
+      "name": "data-api/services/:id 详情 200（published）",
+      "status": "pass",
+      "severity": "p3",
+      "evidence": {
+        "durationMs": 449,
+        "status": 200,
+        "serviceStatus": "published",
+        "revision": 1,
+        "sourceKind": "semantic",
+        "typeId": "object-2e18def6-79d7-4457-891b-c91e379fd1f8",
+        "invocationCount": 7
+      }
+    },
+    {
+      "id": "C21",
+      "name": "data-api/assets 列表 200",
+      "status": "pass",
+      "severity": "p3",
+      "evidence": {
+        "durationMs": 692,
+        "status": 200,
+        "items": 25,
+        "realAsset": {
+          "idMasked": "9cf9ae***Sm",
+          "rowCount": 3,
+          "sheet": "演示设备台账"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "name": "assets 列表拒绝不支持的 pageSize（400）",
+      "status": "pass",
+      "severity": "p3",
+      "evidence": {
+        "durationMs": 41,
+        "status": 400,
+        "message": "查询参数无效。"
+      }
+    },
+    {
+      "id": "C23",
+      "name": "伪造 account-match 经网关对象查询 → 409 ACCOUNT_CHANGED",
+      "status": "pass",
+      "severity": "p0",
+      "evidence": {
+        "durationMs": 175,
+        "status": 409,
+        "code": "ACCOUNT_CHANGED",
+        "message": "账号已切换，请重新加载个人工作台。"
+      }
+    },
+    {
+      "id": "C24",
+      "name": "伪造 account-match 经网关度量查询 → 409",
+      "status": "pass",
+      "severity": "p0",
+      "evidence": {
+        "durationMs": 217,
+        "status": 409,
+        "code": "ACCOUNT_CHANGED"
+      }
+    },
+    {
+      "id": "C25",
+      "name": "缺少 account-match 经网关业务查询 → 409",
+      "status": "pass",
+      "severity": "p0",
+      "evidence": {
+        "durationMs": 110,
+        "status": 409,
+        "code": "ACCOUNT_CHANGED"
+      }
+    },
+    {
+      "id": "C26",
+      "name": "直连 3104 无 Bearer → 401（宿主令牌边界）",
+      "status": "pass",
+      "severity": "p1",
+      "evidence": {
+        "durationMs": 64,
+        "health": 200,
+        "protectedStatus": 401,
+        "code": "UNAUTHORIZED"
+      }
+    },
+    {
+      "id": "C27",
+      "name": "直连 3104 伪造 account-match 对象查询 → 422 CALLER_IDENTITY_FORBIDDEN",
+      "status": "pass",
+      "severity": "p0",
+      "evidence": {
+        "durationMs": 154,
+        "status": 422,
+        "code": "CALLER_IDENTITY_FORBIDDEN",
+        "message": "请求声明的账号与当前会话不一致。"
+      }
+    },
+    {
+      "id": "C28",
+      "name": "直连 3104 伪造 account-match 度量查询 → 422",
+      "status": "pass",
+      "severity": "p0",
+      "evidence": {
+        "durationMs": 166,
+        "status": 422,
+        "code": "CALLER_IDENTITY_FORBIDDEN"
+      }
+    },
+    {
+      "id": "C29",
+      "name": "saveModel 300KiB 无效信封 → 422（通过 4MiB 尺寸门，未执行）",
+      "status": "pass",
+      "severity": "p1",
+      "evidence": {
+        "durationMs": 111,
+        "status": 422,
+        "code": "INVALID_REQUEST",
+        "bodyBytes": 307307,
+        "note": "信封多一个键，结构校验拒绝，未进入 saveModel 执行"
+      }
+    },
+    {
+      "id": "C30",
+      "name": "saveModel 接近 4MiB（4MiB-64KiB）→ 422（近上限可入）",
+      "status": "pass",
+      "severity": "p1",
+      "evidence": {
+        "durationMs": 133,
+        "status": 422,
+        "code": "INVALID_REQUEST",
+        "bodyBytes": 4128775
+      }
+    },
+    {
+      "id": "C31",
+      "name": "saveModel 超过 4MiB → 413",
+      "status": "pass",
+      "severity": "p1",
+      "evidence": {
+        "durationMs": 13,
+        "status": 413,
+        "code": "INVALID_REQUEST",
+        "bodyBytes": 4202603
+      }
+    },
+    {
+      "id": "C32",
+      "name": "非 saveModel 300KiB → 413 REQUEST_TOO_LARGE",
+      "status": "pass",
+      "severity": "p1",
+      "evidence": {
+        "durationMs": 2,
+        "status": 413,
+        "code": "REQUEST_TOO_LARGE",
+        "bodyBytes": 307307
+      }
+    },
+    {
+      "id": "C33",
+      "name": "认证失败限流：第 9 次 429 且 Retry-After 为正整数",
+      "status": "pass",
+      "severity": "p1",
+      "evidence": {
+        "durationMs": 143,
+        "sequence": [
+          401,
+          401,
+          401,
+          401,
+          401,
+          401,
+          401,
+          401,
+          429
+        ],
+        "retryAfter": "60",
+        "retryAfterInt": 60,
+        "tenth": 429,
+        "code": "RATE_LIMITED",
+        "emailMasked": "round8***id"
+      }
+    },
+    {
+      "id": "C34",
+      "name": "限流按账号隔离：另一个邮箱仍返回 401",
+      "status": "pass",
+      "severity": "p2",
+      "evidence": {
+        "durationMs": 21,
+        "status": 401,
+        "code": "UNAUTHORIZED"
+      }
+    },
+    {
+      "id": "C35",
+      "name": "#85 既有 1200 行数据带过滤：scanned>=1200 且 complete=true",
+      "status": "pass",
+      "severity": "p1",
+      "evidence": {
+        "durationMs": 10239,
+        "status": 200,
+        "serviceId": "39f890e0-24a6-47af-b211-3c0bf90be885",
+        "consumerId": "cross7-big-operator",
+        "scanned": 1203,
+        "total": 300,
+        "totalPages": 60,
+        "complete": true,
+        "rows": 5,
+        "invocationIdMasked": "e8f061***14"
+      }
+    },
+    {
+      "id": "C36",
+      "name": "运行版本与 HEAD 一致（0a447607 已构建上线）",
+      "status": "blocked",
+      "severity": "p1",
+      "evidence": {
+        "durationMs": 335,
+        "message": "本地实例运行 c33a3314cf26bd60848adeeda570ccd5d51eb03f（c33a3314），HEAD 为 1299f5daba58bef1c96d07677c226d1ed94f126e（含 0a447607），服务端 bundle 无 metaontoos-home 标记=false；重启改变运行版本，按约定未执行"
+      }
+    },
+    {
+      "id": "C37",
+      "name": "工作台首页路由修复在运行产物中可见（metaontoos-home）",
+      "status": "blocked",
+      "severity": "p1",
+      "evidence": {
+        "durationMs": 106,
+        "message": "运行中客户端 bundle 不含 metaontoos-home（0a447607 未构建），无法在线验证 UI 修复"
+      }
+    },
+    {
+      "id": "C38",
+      "name": "未知网关路径 → 404",
+      "status": "pass",
+      "severity": "p3",
+      "evidence": {
+        "durationMs": 1,
+        "status": 404
+      }
+    },
+    {
+      "id": "C39",
+      "name": "回归后会话仍有效（速率限制未波及已登录会话）",
+      "status": "pass",
+      "severity": "p2",
+      "evidence": {
+        "durationMs": 123,
+        "status": 200,
+        "accountMasked": "0c70af***4e"
+      }
+    }
+  ],
+  "findings": [
+    {
+      "checkId": "C36",
+      "severity": "p1",
+      "status": "blocked",
+      "title": "运行版本与 HEAD 一致（0a447607 已构建上线）",
+      "detail": "本地实例运行 c33a3314cf26bd60848adeeda570ccd5d51eb03f（c33a3314），HEAD 为 1299f5daba58bef1c96d07677c226d1ed94f126e（含 0a447607），服务端 bundle 无 metaontoos-home 标记=false；重启改变运行版本，按约定未执行"
+    },
+    {
+      "checkId": "C37",
+      "severity": "p1",
+      "status": "blocked",
+      "title": "工作台首页路由修复在运行产物中可见（metaontoos-home）",
+      "detail": "运行中客户端 bundle 不含 metaontoos-home（0a447607 未构建），无法在线验证 UI 修复"
+    }
+  ]
+}

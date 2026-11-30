@@ -1,0 +1,1519 @@
+{
+  "generatedAt": "2026-11-30T03:08:51.335Z",
+  "pages": {
+    "/workbench": {
+      "href": "http://127.0.0.1:3103/workbench",
+      "pathname": "/workbench",
+      "search": "",
+      "title": "DeepSeek Harness",
+      "ready": "complete",
+      "bodyLen": 166,
+      "bodyText": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 设置 选择或新建一个对话，即可在处理模块时继续交流。 选择已有对话 前往新建对话 HuntianOS · 统一工作台 登录工作台 正在确认登录会话…",
+      "main": null,
+      "home": null,
+      "iframe": null,
+      "nav": [],
+      "areas": [],
+      "appTabs": [],
+      "shared": [],
+      "selectWorkspace": false,
+      "platformHomeText": true,
+      "composerCandidates": [],
+      "scrolls": [],
+      "tables": [],
+      "buttons": [],
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      }
+    },
+    "/workbench/ontology/model": {
+      "href": "http://127.0.0.1:3103/workbench",
+      "pathname": "/workbench",
+      "search": "",
+      "title": "HuntianOS",
+      "ready": "complete",
+      "bodyLen": 1970,
+      "bodyText": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 工作台操作员 官方网站 退出登录 设置 NEO4J · 本体定义 本体列表 本体对象就是本体：列表里每一行是一份独立的语义定义，列出它的名称、标识、属性与关系。列表来自当前生效版本；点开即可编辑，需要修改已发布内容时先复制出新版本。 上传文档识别 新建本体 生效版本 snapshot-5 · 修订 6 · 共 34 个本体对象 筛选本体 刷新 采购订单明细 object-poc-purchase-order-line 9 个属性 · 3 条关系 采购订单主体 object-poc-purchase-order 5 个属性 · 4 条关系 仓库 object-poc-warehouse 5 个属性 · 2 条关系 产成品 object-poc-finished-product 7 个属性 · 2 条关系 到货单明细 object-poc-arrival-order-line 11 个属性 · 2 条关系 到货单主体 object-poc-arrival-order 7 个属性 · 3 条关系 发运详情 object-poc-shipment-detail 7 个属性 · 3 条关系 工艺路线明细 object-poc-routing-step 9 个属性 · 3 条关系 工艺路线主体 object-poc-routing 2 个属性 · 2 条关系 供应商 object-poc-supplier 5 个属性 · 4 条关系 货位 object-poc-storage-bin 5 个属性 · 1 条关系 计划变更单 object-poc-plan-change 11 个属性 · 2 条关系 库存情况 object-poc-inventory 12 个属性 · 2 条关系 入库单明细 object-poc-inbound-order-line 10 个属性 · 2 条关系 入库单主体 object-poc-inbound-order 7 个属性 · 3 条关系 设备信息 object-poc-equipment 3 个属性 · 0 条关系 生产工单 object-poc-production-order 9 个属性 · 6 条关系 生产任务单 object-poc-production-task 7 个属性 · 3 条关系 生产任务明细 object-poc-task-detail 7 个属性 · 2 条关系 物料 object-poc-material 14 个属性 · 9 条关系 演示设备 5fbd5a56 object-create-28cde791-0cfe-4d1a-b08",
+      "main": null,
+      "home": null,
+      "iframe": null,
+      "nav": [],
+      "areas": [],
+      "appTabs": [],
+      "shared": [],
+      "selectWorkspace": false,
+      "platformHomeText": true,
+      "composerCandidates": [
+        {
+          "cls": "wSkVaW_body wSkVaW_embeddedBody",
+          "tag": "DIV",
+          "rect": {
+            "top": 746,
+            "bottom": 876,
+            "left": 460,
+            "right": 1260,
+            "width": 800,
+            "height": 130
+          }
+        },
+        {
+          "cls": "wSkVaW_composerSeat",
+          "tag": "DIV",
+          "rect": {
+            "top": 746,
+            "bottom": 876,
+            "left": 460,
+            "right": 1260,
+            "width": 800,
+            "height": 130
+          }
+        },
+        {
+          "cls": "wSkVaW_composerStack",
+          "tag": "DIV",
+          "rect": {
+            "top": 746,
+            "bottom": 876,
+            "left": 460,
+            "right": 1260,
+            "width": 800,
+            "height": 130
+          }
+        }
+      ],
+      "scrolls": [],
+      "tables": [],
+      "buttons": [
+        {
+          "text": "刷新",
+          "rect": {
+            "top": 288,
+            "bottom": 322,
+            "left": 1323,
+            "right": 1378,
+            "width": 55,
+            "height": 34
+          }
+        },
+        {
+          "text": "采购订单明细 object-poc-purchase-order-line 9 ",
+          "rect": {
+            "top": 336,
+            "bottom": 422,
+            "left": 342,
+            "right": 679,
+            "width": 337,
+            "height": 86
+          }
+        },
+        {
+          "text": "采购订单主体 object-poc-purchase-order 5 个属性 ·",
+          "rect": {
+            "top": 336,
+            "bottom": 422,
+            "left": 691,
+            "right": 1029,
+            "width": 337,
+            "height": 86
+          }
+        },
+        {
+          "text": "仓库 object-poc-warehouse 5 个属性 · 2 条关系",
+          "rect": {
+            "top": 336,
+            "bottom": 422,
+            "left": 1041,
+            "right": 1378,
+            "width": 337,
+            "height": 86
+          }
+        },
+        {
+          "text": "产成品 object-poc-finished-product 7 个属性 · ",
+          "rect": {
+            "top": 434,
+            "bottom": 520,
+            "left": 342,
+            "right": 679,
+            "width": 337,
+            "height": 86
+          }
+        },
+        {
+          "text": "到货单明细 object-poc-arrival-order-line 11 个",
+          "rect": {
+            "top": 434,
+            "bottom": 520,
+            "left": 691,
+            "right": 1029,
+            "width": 337,
+            "height": 86
+          }
+        },
+        {
+          "text": "到货单主体 object-poc-arrival-order 7 个属性 · 3",
+          "rect": {
+            "top": 434,
+            "bottom": 520,
+            "left": 1041,
+            "right": 1378,
+            "width": 337,
+            "height": 86
+          }
+        },
+        {
+          "text": "发运详情 object-poc-shipment-detail 7 个属性 · ",
+          "rect": {
+            "top": 532,
+            "bottom": 618,
+            "left": 342,
+            "right": 679,
+            "width": 337,
+            "height": 86
+          }
+        },
+        {
+          "text": "工艺路线明细 object-poc-routing-step 9 个属性 · 3",
+          "rect": {
+            "top": 532,
+            "bottom": 618,
+            "left": 691,
+            "right": 1029,
+            "width": 337,
+            "height": 86
+          }
+        },
+        {
+          "text": "工艺路线主体 object-poc-routing 2 个属性 · 2 条关系",
+          "rect": {
+            "top": 532,
+            "bottom": 618,
+            "left": 1041,
+            "right": 1378,
+            "width": 337,
+            "height": 86
+          }
+        },
+        {
+          "text": "供应商 object-poc-supplier 5 个属性 · 4 条关系",
+          "rect": {
+            "top": 630,
+            "bottom": 716,
+            "left": 342,
+            "right": 679,
+            "width": 337,
+            "height": 86
+          }
+        },
+        {
+          "text": "货位 object-poc-storage-bin 5 个属性 · 1 条关系",
+          "rect": {
+            "top": 630,
+            "bottom": 716,
+            "left": 691,
+            "right": 1029,
+            "width": 337,
+            "height": 86
+          }
+        },
+        {
+          "text": "计划变更单 object-poc-plan-change 11 个属性 · 2 ",
+          "rect": {
+            "top": 630,
+            "bottom": 716,
+            "left": 1041,
+            "right": 1378,
+            "width": 337,
+            "height": 86
+          }
+        },
+        {
+          "text": "库存情况 object-poc-inventory 12 个属性 · 2 条关系",
+          "rect": {
+            "top": 728,
+            "bottom": 814,
+            "left": 342,
+            "right": 679,
+            "width": 337,
+            "height": 86
+          }
+        },
+        {
+          "text": "入库单明细 object-poc-inbound-order-line 10 个",
+          "rect": {
+            "top": 728,
+            "bottom": 814,
+            "left": 691,
+            "right": 1029,
+            "width": 337,
+            "height": 86
+          }
+        },
+        {
+          "text": "入库单主体 object-poc-inbound-order 7 个属性 · 3",
+          "rect": {
+            "top": 728,
+            "bottom": 814,
+            "left": 1041,
+            "right": 1378,
+            "width": 337,
+            "height": 86
+          }
+        },
+        {
+          "text": "设备信息 object-poc-equipment 3 个属性 · 0 条关系",
+          "rect": {
+            "top": 826,
+            "bottom": 912,
+            "left": 342,
+            "right": 679,
+            "width": 337,
+            "height": 86
+          }
+        },
+        {
+          "text": "生产工单 object-poc-production-order 9 个属性 ·",
+          "rect": {
+            "top": 826,
+            "bottom": 912,
+            "left": 691,
+            "right": 1029,
+            "width": 337,
+            "height": 86
+          }
+        },
+        {
+          "text": "生产任务单 object-poc-production-task 7 个属性 ·",
+          "rect": {
+            "top": 826,
+            "bottom": 912,
+            "left": 1041,
+            "right": 1378,
+            "width": 337,
+            "height": 86
+          }
+        },
+        {
+          "text": "生产任务明细 object-poc-task-detail 7 个属性 · 2 ",
+          "rect": {
+            "top": 924,
+            "bottom": 1010,
+            "left": 342,
+            "right": 679,
+            "width": 337,
+            "height": 86
+          }
+        },
+        {
+          "text": "物料 object-poc-material 14 个属性 · 9 条关系",
+          "rect": {
+            "top": 924,
+            "bottom": 1010,
+            "left": 691,
+            "right": 1029,
+            "width": 337,
+            "height": 86
+          }
+        },
+        {
+          "text": "演示设备 5fbd5a56 object-create-28cde791-0cf",
+          "rect": {
+            "top": 924,
+            "bottom": 1026,
+            "left": 1041,
+            "right": 1378,
+            "width": 337,
+            "height": 102
+          }
+        },
+        {
+          "text": "演示设备 6e899ccb object-create-ab7ec79e-761",
+          "rect": {
+            "top": 1038,
+            "bottom": 1140,
+            "left": 342,
+            "right": 679,
+            "width": 337,
+            "height": 102
+          }
+        },
+        {
+          "text": "演示设备 9c30255e object-create-72ad68fb-4ff",
+          "rect": {
+            "top": 1038,
+            "bottom": 1140,
+            "left": 691,
+            "right": 1029,
+            "width": 337,
+            "height": 102
+          }
+        },
+        {
+          "text": "演示设备 ed14793c object-create-57c38dd7-cea",
+          "rect": {
+            "top": 1038,
+            "bottom": 1140,
+            "left": 1041,
+            "right": 1378,
+            "width": 337,
+            "height": 102
+          }
+        },
+        {
+          "text": "业务伙伴 partner 3 个属性 · 2 条关系",
+          "rect": {
+            "top": 1152,
+            "bottom": 1238,
+            "left": 342,
+            "right": 679,
+            "width": 337,
+            "height": 86
+          }
+        },
+        {
+          "text": "业务事项 work-item 3 个属性 · 2 条关系",
+          "rect": {
+            "top": 1152,
+            "bottom": 1238,
+            "left": 691,
+            "right": 1029,
+            "width": 337,
+            "height": 86
+          }
+        },
+        {
+          "text": "业务资源 resource 3 个属性 · 1 条关系",
+          "rect": {
+            "top": 1152,
+            "bottom": 1238,
+            "left": 1041,
+            "right": 1378,
+            "width": 337,
+            "height": 86
+          }
+        },
+        {
+          "text": "BOM object-poc-bom 9 个属性 · 2 条关系",
+          "rect": {
+            "top": 1250,
+            "bottom": 1336,
+            "left": 342,
+            "right": 679,
+            "width": 337,
+            "height": 86
+          }
+        },
+        {
+          "text": "Excel演示车间1015 object-excel-demo-workshop",
+          "rect": {
+            "top": 1250,
+            "bottom": 1336,
+            "left": 691,
+            "right": 1029,
+            "width": 337,
+            "height": 86
+          }
+        }
+      ],
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      }
+    },
+    "/workbench/data/catalog": {
+      "href": "http://127.0.0.1:3103/workbench",
+      "pathname": "/workbench",
+      "search": "",
+      "title": "HuntianOS",
+      "ready": "complete",
+      "bodyLen": 3880,
+      "bodyText": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 工作台操作员 官方网站 退出登录 设置 数据目录 数据接入 业务对象 待处理 数据运算 运行记录 数据服务 添加数据 数据中心 / 数据目录 数据目录 找到业务需要的数据，了解内容、使用情况和接下来要做的事。 上传与登记 刷新目录 148 份可访问的数据 124 个来源数据集 14,824 条已保存记录 查看待处理 全部数据 最近使用 我负责的 已收藏 搜索 类型 全部类型 表格数据 文档资料 状态 全部状态 启用 停用 分组 全部分组 版本 仅当前版本 含历史版本 「业务关联」列统计这份数据已登记到业务对象的映射结果与检查问题；映射次数与消费者数量见数据详情「业务关联」页。 数据目录 数据名称与用途 当前情况 业务关联 最后更新 来源 下一步 ☆ 演示设备台账 尚未填写用途说明 表格 · 演示设备台账 · 已保存 3 行 数据 · 可查看 2 项问题 object-excel-demo-workshop-1015 2026/10/16 13:15:11 设备台账-真实Excel演示.xlsx 维护人 local-operator 查看内容 关联业务对象 ☆ BOM 尚未填写用途说明 表格 · BOM · 已保存 170 行 数据 · 可查看 未登记 2026/10/16 13:15:13 副本应用本体-生产齐套-poc适用(公开)(1).xlsx 维护人 local-operator 查看内容 关联业务对象 ☆ MPS主体 尚未填写用途说明 表格 · MPS主体 · 已保存 0 行 数据 · 可查看 未登记 2026/10/16 13:15:13 副本应用本体-生产齐套-poc适用(公开)(1).xlsx 维护人 local-operator 查看内容 关联业务对象 ☆ MPS计划明细行 尚未填写用途说明 表格 · MPS计划明细行 · 已保存 15 行 数据 · 可查看 未登记 2026/10/16 13:15:13 副本应用本体-生产齐套-poc适用(公开)(1).xlsx 维护人 local-operator 查看内容 关联业务对象 ☆ MRP运行结果 尚未填写用途说明 表格 · MRP运行结果 · 已保存 9,980 行 数据 · 可查看 未登记 2026/10/16 13:15:13 副本应用本体-生产齐套-poc适用(公开)(1).xlsx 维护人 local-operator 查看内容 关联业务对象 ☆ POC范围说明 尚未填写用途说明 表格 · POC范围说明 · 已保存 3 行 数据 · 可查看 未登记 2026/10/16 13:15:13 副本应用本体-",
+      "main": {
+        "value": "DATA",
+        "rect": {
+          "top": 0,
+          "bottom": 900,
+          "left": 280,
+          "right": 1440,
+          "width": 1160,
+          "height": 900
+        },
+        "textLen": 3710,
+        "text": "数据目录 数据接入 业务对象 待处理 数据运算 运行记录 数据服务 添加数据 数据中心 / 数据目录 数据目录 找到业务需要的数据，了解内容、使用情况和接下来要做的事。 上传与登记 刷新目录 148 份可访问的数据 124 个来源数据集 14,824 条已保存记录 查看待处理 全部数据 最近使用 我负责的 已收藏 搜索 类型 全部类型 表格数据 文档资料 状态 全部状态 启用 停用 分组 全部分组 版本 仅当前版本 含历史版本 「业务关联」列统计这份数据已登记到业务对象的映射结果与检查问题；映射次数与消费者数量见数据详情「业务关联」页。 数据目录 数据名称与用途 当前情况 业务关联 最后更新 来源 下一步 ☆ 演示设备台账 尚未填写用途说明 表格 · 演示设备台账 · 已保存 3 行 数据 · 可查看 2 项问题 object-excel-demo-workshop-1015 2026/10/16 13:15:11 设备台账-真实Excel演示.xlsx 维护人 local-operator 查看内容 关联业务对象 ☆ BOM 尚未填写用途说明 表格 · BOM · 已保存 170 行"
+      },
+      "home": null,
+      "iframe": null,
+      "nav": [
+        {
+          "text": "数据目录",
+          "current": "page",
+          "disabled": false
+        },
+        {
+          "text": "数据接入",
+          "current": null,
+          "disabled": false
+        },
+        {
+          "text": "业务对象",
+          "current": null,
+          "disabled": false
+        },
+        {
+          "text": "待处理",
+          "current": null,
+          "disabled": false
+        },
+        {
+          "text": "数据运算",
+          "current": null,
+          "disabled": false
+        },
+        {
+          "text": "运行记录",
+          "current": null,
+          "disabled": false
+        },
+        {
+          "text": "数据服务",
+          "current": null,
+          "disabled": false
+        },
+        {
+          "text": "添加数据",
+          "current": null,
+          "disabled": false
+        }
+      ],
+      "areas": [],
+      "appTabs": [],
+      "shared": [],
+      "selectWorkspace": false,
+      "platformHomeText": true,
+      "composerCandidates": [
+        {
+          "cls": "wSkVaW_body wSkVaW_embeddedBody",
+          "tag": "DIV",
+          "rect": {
+            "top": 746,
+            "bottom": 876,
+            "left": 460,
+            "right": 1260,
+            "width": 800,
+            "height": 130
+          }
+        },
+        {
+          "cls": "wSkVaW_composerSeat",
+          "tag": "DIV",
+          "rect": {
+            "top": 746,
+            "bottom": 876,
+            "left": 460,
+            "right": 1260,
+            "width": 800,
+            "height": 130
+          }
+        },
+        {
+          "cls": "wSkVaW_composerStack",
+          "tag": "DIV",
+          "rect": {
+            "top": 746,
+            "bottom": 876,
+            "left": 460,
+            "right": 1260,
+            "width": 800,
+            "height": 130
+          }
+        }
+      ],
+      "scrolls": [
+        {
+          "tag": "DIV",
+          "cls": "moo-data-page",
+          "scrollHeight": 1210,
+          "clientHeight": 673,
+          "rect": {
+            "top": 49,
+            "bottom": 722,
+            "left": 280,
+            "right": 1440,
+            "width": 1160,
+            "height": 673
+          }
+        }
+      ],
+      "tables": [
+        {
+          "rows": 25,
+          "rect": {
+            "top": 376,
+            "bottom": 2675,
+            "left": 330,
+            "right": 1390,
+            "width": 1060,
+            "height": 2298
+          }
+        }
+      ],
+      "buttons": [
+        {
+          "text": "数据目录",
+          "rect": {
+            "top": 10,
+            "bottom": 38,
+            "left": 302,
+            "right": 370,
+            "width": 68,
+            "height": 28
+          }
+        },
+        {
+          "text": "数据接入",
+          "rect": {
+            "top": 10,
+            "bottom": 38,
+            "left": 374,
+            "right": 442,
+            "width": 68,
+            "height": 28
+          }
+        },
+        {
+          "text": "业务对象",
+          "rect": {
+            "top": 10,
+            "bottom": 38,
+            "left": 446,
+            "right": 514,
+            "width": 68,
+            "height": 28
+          }
+        },
+        {
+          "text": "待处理",
+          "rect": {
+            "top": 10,
+            "bottom": 38,
+            "left": 518,
+            "right": 574,
+            "width": 56,
+            "height": 28
+          }
+        },
+        {
+          "text": "数据运算",
+          "rect": {
+            "top": 10,
+            "bottom": 38,
+            "left": 578,
+            "right": 646,
+            "width": 68,
+            "height": 28
+          }
+        },
+        {
+          "text": "运行记录",
+          "rect": {
+            "top": 10,
+            "bottom": 38,
+            "left": 650,
+            "right": 718,
+            "width": 68,
+            "height": 28
+          }
+        },
+        {
+          "text": "数据服务",
+          "rect": {
+            "top": 10,
+            "bottom": 38,
+            "left": 722,
+            "right": 790,
+            "width": 68,
+            "height": 28
+          }
+        },
+        {
+          "text": "添加数据",
+          "rect": {
+            "top": 10,
+            "bottom": 38,
+            "left": 1350,
+            "right": 1418,
+            "width": 68,
+            "height": 28
+          }
+        },
+        {
+          "text": "上传与登记",
+          "rect": {
+            "top": 77,
+            "bottom": 113,
+            "left": 1229,
+            "right": 1322,
+            "width": 93,
+            "height": 36
+          }
+        },
+        {
+          "text": "刷新目录",
+          "rect": {
+            "top": 77,
+            "bottom": 113,
+            "left": 1330,
+            "right": 1410,
+            "width": 80,
+            "height": 36
+          }
+        },
+        {
+          "text": "查看待处理",
+          "rect": {
+            "top": 180,
+            "bottom": 203,
+            "left": 1333,
+            "right": 1393,
+            "width": 60,
+            "height": 24
+          }
+        },
+        {
+          "text": "全部数据",
+          "rect": {
+            "top": 245,
+            "bottom": 273,
+            "left": 329,
+            "right": 401,
+            "width": 72,
+            "height": 28
+          }
+        },
+        {
+          "text": "最近使用",
+          "rect": {
+            "top": 245,
+            "bottom": 273,
+            "left": 407,
+            "right": 479,
+            "width": 72,
+            "height": 28
+          }
+        },
+        {
+          "text": "我负责的",
+          "rect": {
+            "top": 245,
+            "bottom": 273,
+            "left": 485,
+            "right": 557,
+            "width": 72,
+            "height": 28
+          }
+        },
+        {
+          "text": "已收藏",
+          "rect": {
+            "top": 245,
+            "bottom": 273,
+            "left": 563,
+            "right": 622,
+            "width": 59,
+            "height": 28
+          }
+        },
+        {
+          "text": "搜索",
+          "rect": {
+            "top": 300,
+            "bottom": 328,
+            "left": 914,
+            "right": 962,
+            "width": 48,
+            "height": 28
+          }
+        },
+        {
+          "text": "☆",
+          "rect": {
+            "top": 429,
+            "bottom": 449,
+            "left": 340,
+            "right": 354,
+            "width": 14,
+            "height": 20
+          }
+        },
+        {
+          "text": "演示设备台账 尚未填写用途说明 表格 · 演示设备台账 · 已保存 3 行",
+          "rect": {
+            "top": 429,
+            "bottom": 491,
+            "left": 360,
+            "right": 523,
+            "width": 163,
+            "height": 62
+          }
+        },
+        {
+          "text": "查看内容",
+          "rect": {
+            "top": 429,
+            "bottom": 457,
+            "left": 1238,
+            "right": 1306,
+            "width": 68,
+            "height": 28
+          }
+        },
+        {
+          "text": "关联业务对象",
+          "rect": {
+            "top": 459,
+            "bottom": 487,
+            "left": 1238,
+            "right": 1330,
+            "width": 92,
+            "height": 28
+          }
+        },
+        {
+          "text": "☆",
+          "rect": {
+            "top": 516,
+            "bottom": 536,
+            "left": 340,
+            "right": 354,
+            "width": 14,
+            "height": 20
+          }
+        },
+        {
+          "text": "BOM 尚未填写用途说明 表格 · BOM · 已保存 170 行",
+          "rect": {
+            "top": 516,
+            "bottom": 578,
+            "left": 360,
+            "right": 497,
+            "width": 137,
+            "height": 62
+          }
+        },
+        {
+          "text": "查看内容",
+          "rect": {
+            "top": 516,
+            "bottom": 544,
+            "left": 1238,
+            "right": 1306,
+            "width": 68,
+            "height": 28
+          }
+        },
+        {
+          "text": "关联业务对象",
+          "rect": {
+            "top": 546,
+            "bottom": 574,
+            "left": 1238,
+            "right": 1330,
+            "width": 92,
+            "height": 28
+          }
+        },
+        {
+          "text": "☆",
+          "rect": {
+            "top": 603,
+            "bottom": 622,
+            "left": 340,
+            "right": 354,
+            "width": 14,
+            "height": 20
+          }
+        },
+        {
+          "text": "MPS主体 尚未填写用途说明 表格 · MPS主体 · 已保存 0 行",
+          "rect": {
+            "top": 603,
+            "bottom": 664,
+            "left": 360,
+            "right": 504,
+            "width": 145,
+            "height": 62
+          }
+        },
+        {
+          "text": "查看内容",
+          "rect": {
+            "top": 603,
+            "bottom": 631,
+            "left": 1238,
+            "right": 1306,
+            "width": 68,
+            "height": 28
+          }
+        },
+        {
+          "text": "关联业务对象",
+          "rect": {
+            "top": 633,
+            "bottom": 661,
+            "left": 1238,
+            "right": 1330,
+            "width": 92,
+            "height": 28
+          }
+        },
+        {
+          "text": "☆",
+          "rect": {
+            "top": 689,
+            "bottom": 709,
+            "left": 340,
+            "right": 354,
+            "width": 14,
+            "height": 20
+          }
+        },
+        {
+          "text": "MPS计划明细行 尚未填写用途说明 表格 · MPS计划明细行 · 已保存 15",
+          "rect": {
+            "top": 689,
+            "bottom": 769,
+            "left": 360,
+            "right": 530,
+            "width": 170,
+            "height": 80
+          }
+        }
+      ],
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      }
+    },
+    "/workbench/ai/knowledge": {
+      "href": "http://127.0.0.1:3103/workbench",
+      "pathname": "/workbench",
+      "search": "",
+      "title": "DeepSeek Harness",
+      "ready": "complete",
+      "bodyLen": 166,
+      "bodyText": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 设置 选择或新建一个对话，即可在处理模块时继续交流。 选择已有对话 前往新建对话 HuntianOS · 统一工作台 登录工作台 正在确认登录会话…",
+      "main": null,
+      "home": null,
+      "iframe": null,
+      "nav": [],
+      "areas": [],
+      "appTabs": [],
+      "shared": [],
+      "selectWorkspace": false,
+      "platformHomeText": true,
+      "composerCandidates": [],
+      "scrolls": [],
+      "tables": [],
+      "buttons": [],
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      }
+    },
+    "/workbench/application": {
+      "href": "http://127.0.0.1:3103/workbench",
+      "pathname": "/workbench",
+      "search": "",
+      "title": "DeepSeek Harness",
+      "ready": "complete",
+      "bodyLen": 307,
+      "bodyText": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 工作台操作员 官方网站 退出登录 设置 应用中心 · 正式业务操作 提案、人工确认与执行 从完整查询定位目标，核对差异后明确确认，再执行并读取实际回执。 业务提案应用编排 正式动作与查询 正式对象版本 / 动作 / 流程 选择正式动作… 持久化提案 刷新提案列表 读取列表… 提案与执行证据 重新读取提案与回执 请选择提案。新提案或切换账号后须重新读取。 选择或新建一个对话，即可在处理模块时继续交流。 选择已有对话 前往新建对话",
+      "main": {
+        "value": "APP",
+        "rect": {
+          "top": 0,
+          "bottom": 900,
+          "left": 536,
+          "right": 1184,
+          "width": 648,
+          "height": 900
+        },
+        "textLen": 157,
+        "text": "应用中心 · 正式业务操作 提案、人工确认与执行 从完整查询定位目标，核对差异后明确确认，再执行并读取实际回执。 业务提案应用编排 正式动作与查询 正式对象版本 / 动作 / 流程 选择正式动作… 持久化提案 刷新提案列表 读取列表… 提案与执行证据 重新读取提案与回执 请选择提案。新提案或切换账号后须重新读取。"
+      },
+      "home": null,
+      "iframe": null,
+      "nav": [],
+      "areas": [],
+      "appTabs": [
+        {
+          "text": "业务提案",
+          "current": null
+        },
+        {
+          "text": "应用编排",
+          "current": null
+        }
+      ],
+      "shared": [],
+      "selectWorkspace": false,
+      "platformHomeText": true,
+      "composerCandidates": [],
+      "scrolls": [
+        {
+          "tag": "DIV",
+          "cls": "moo-application-content",
+          "scrollHeight": 1156,
+          "clientHeight": 900,
+          "rect": {
+            "top": 0,
+            "bottom": 900,
+            "left": 536,
+            "right": 1184,
+            "width": 648,
+            "height": 900
+          }
+        }
+      ],
+      "tables": [],
+      "buttons": [
+        {
+          "text": "业务提案",
+          "rect": {
+            "top": 191,
+            "bottom": 232,
+            "left": 572,
+            "right": 654,
+            "width": 82,
+            "height": 40
+          }
+        },
+        {
+          "text": "应用编排",
+          "rect": {
+            "top": 191,
+            "bottom": 232,
+            "left": 654,
+            "right": 736,
+            "width": 82,
+            "height": 40
+          }
+        },
+        {
+          "text": "刷新提案列表",
+          "rect": {
+            "top": 550,
+            "bottom": 590,
+            "left": 593,
+            "right": 703,
+            "width": 110,
+            "height": 40
+          }
+        },
+        {
+          "text": "重新读取提案与回执",
+          "rect": {
+            "top": 550,
+            "bottom": 590,
+            "left": 833,
+            "right": 985,
+            "width": 152,
+            "height": 40
+          }
+        }
+      ],
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      }
+    },
+    "/workbench/shared": {
+      "href": "http://127.0.0.1:3103/workbench",
+      "pathname": "/workbench",
+      "search": "",
+      "title": "HuntianOS",
+      "ready": "complete",
+      "bodyLen": 1924,
+      "bodyText": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 工作台操作员 官方网站 退出登录 设置 共享配置 平台基础与控制 成员与身份 角色与授权 执行策略 凭据引用 公共参数 品牌与外观 dsh 功能开关 变更记录 当前具有管理权限 共享配置 / 成员与身份 成员与身份 维护人员、用户组与服务身份，核对角色和委托关系。 刷新配置 人员与执行身份 新建身份 名称 / 联系方式 类型 角色 / 委托 状态 操作 工作台操作员 local-operator 人员 平台管理员 有效 编辑停用移除 C8 验收成员 wvg0vo c8-wvg0vo@example.test 人员 C8 字段掩码验收角色 wvg0vo 已停用 编辑启用移除 C8 验收成员 wvl4j1 c8-wvl4j1@example.test 人员 C8 字段掩码验收角色 wvl4j1 已停用 编辑启用移除 C8 验收成员 wvp0m5 c8-wvp0m5@example.test 人员 C8 字段掩码验收角色 wvp0m5 已停用 编辑启用移除 C8 验收成员 wvrgtj c8-wvrgtj@example.test 人员 C8 字段掩码验收角色 wvrgtj 已停用 编辑启用移除 C8 验收成员 wvsuu0 c8-wvsuu0@example.test 人员 C8 字段掩码验收角色 wvsuu0 已停用 编辑启用移除 C8 对象拒绝成员 wvz5po c8-deny-wvz5po@example.test 人员 C8 对象拒绝验收角色 wvz5po 已停用 编辑启用移除 C8 对象拒绝成员 ww0fwg c8-deny-ww0fwg@example.test 人员 C8 对象拒绝验收角色 ww0fwg 已停用 编辑启用移除 C8 对象拒绝成员 ww1mju c8-deny-ww1mju@example.test 人员 C8 对象拒绝验收角色 ww1mju 已停用 编辑启用移除 C8 对象拒绝成员 ww3p4v c8-deny-ww3p4v@example.test 人员 C8 对象拒绝验收角色 ww3p4v 已停用 编辑启用移除 C8 对象拒绝成员 ww535n c8-deny-ww535n@example.test 人员 C8 对象拒绝验收角色 ww535n 已停用 编辑启用移除 C8 验收成员 wwhv6i c8-wwhv6i@example.test 人员 C8 字段掩码验收角色 wwhv6i 已停用 编辑启用移除 C8 验收成员 wwjbkj c8-wwjbkj@example.test 人员 C8 字段掩码验收角色 wwjbkj 已停用 编辑启用移除 C8",
+      "main": {
+        "value": "SHARED",
+        "rect": {
+          "top": 0,
+          "bottom": 900,
+          "left": 280,
+          "right": 1440,
+          "width": 1160,
+          "height": 900
+        },
+        "textLen": 1771,
+        "text": "共享配置 平台基础与控制 成员与身份 角色与授权 执行策略 凭据引用 公共参数 品牌与外观 dsh 功能开关 变更记录 当前具有管理权限 共享配置 / 成员与身份 成员与身份 维护人员、用户组与服务身份，核对角色和委托关系。 刷新配置 人员与执行身份 新建身份 名称 / 联系方式 类型 角色 / 委托 状态 操作 工作台操作员 local-operator 人员 平台管理员 有效 编辑停用移除 C8 验收成员 wvg0vo c8-wvg0vo@example.test 人员 C8 字段掩码验收角色 wvg0vo 已停用 编辑启用移除 C8 验收成员 wvl4j1 c8-wvl4j1@example.test 人员 C8 字段掩码验收角色 wvl4j1 已停用 编辑启用移除 C8 验收成员 wvp0m5 c8-wvp0m5@example.test 人员 C8 字段掩码验收角色 wvp0m5 已停用 编辑启用移除 C8 验收成员 wvrgtj c8-wvrgtj@example.test 人员 C8 字段掩码验收角色 wvrgtj 已停用 编辑启用移除 C8 验收成员 wvsuu0 c8"
+      },
+      "home": null,
+      "iframe": null,
+      "nav": [],
+      "areas": [],
+      "appTabs": [],
+      "shared": [
+        {
+          "text": "成员与身份",
+          "current": "page",
+          "tag": "BUTTON"
+        },
+        {
+          "text": "角色与授权",
+          "current": null,
+          "tag": "BUTTON"
+        },
+        {
+          "text": "执行策略",
+          "current": null,
+          "tag": "BUTTON"
+        },
+        {
+          "text": "凭据引用",
+          "current": null,
+          "tag": "BUTTON"
+        },
+        {
+          "text": "公共参数",
+          "current": null,
+          "tag": "BUTTON"
+        },
+        {
+          "text": "品牌与外观",
+          "current": null,
+          "tag": "BUTTON"
+        },
+        {
+          "text": "dsh 功能开关",
+          "current": null,
+          "tag": "BUTTON"
+        },
+        {
+          "text": "变更记录",
+          "current": null,
+          "tag": "BUTTON"
+        }
+      ],
+      "selectWorkspace": false,
+      "platformHomeText": true,
+      "composerCandidates": [
+        {
+          "cls": "wSkVaW_body wSkVaW_embeddedBody",
+          "tag": "DIV",
+          "rect": {
+            "top": 746,
+            "bottom": 876,
+            "left": 558,
+            "right": 1358,
+            "width": 800,
+            "height": 130
+          }
+        },
+        {
+          "cls": "wSkVaW_composerSeat",
+          "tag": "DIV",
+          "rect": {
+            "top": 746,
+            "bottom": 876,
+            "left": 558,
+            "right": 1358,
+            "width": 800,
+            "height": 130
+          }
+        },
+        {
+          "cls": "wSkVaW_composerStack",
+          "tag": "DIV",
+          "rect": {
+            "top": 746,
+            "bottom": 876,
+            "left": 558,
+            "right": 1358,
+            "width": 800,
+            "height": 130
+          }
+        }
+      ],
+      "scrolls": [
+        {
+          "tag": "MAIN",
+          "cls": "moo-shared-main",
+          "scrollHeight": 2547,
+          "clientHeight": 900,
+          "rect": {
+            "top": 0,
+            "bottom": 900,
+            "left": 476,
+            "right": 1440,
+            "width": 964,
+            "height": 900
+          }
+        }
+      ],
+      "tables": [
+        {
+          "rows": 18,
+          "rect": {
+            "top": 252,
+            "bottom": 1433,
+            "left": 507,
+            "right": 1404,
+            "width": 897,
+            "height": 1181
+          }
+        },
+        {
+          "rows": 1,
+          "rect": {
+            "top": 1514,
+            "bottom": 1614,
+            "left": 507,
+            "right": 1404,
+            "width": 897,
+            "height": 100
+          }
+        }
+      ],
+      "buttons": [
+        {
+          "text": "成员与身份",
+          "rect": {
+            "top": 109,
+            "bottom": 150,
+            "left": 294,
+            "right": 461,
+            "width": 167,
+            "height": 41
+          }
+        },
+        {
+          "text": "角色与授权",
+          "rect": {
+            "top": 155,
+            "bottom": 195,
+            "left": 294,
+            "right": 461,
+            "width": 167,
+            "height": 41
+          }
+        },
+        {
+          "text": "执行策略",
+          "rect": {
+            "top": 200,
+            "bottom": 241,
+            "left": 294,
+            "right": 461,
+            "width": 167,
+            "height": 41
+          }
+        },
+        {
+          "text": "凭据引用",
+          "rect": {
+            "top": 246,
+            "bottom": 287,
+            "left": 294,
+            "right": 461,
+            "width": 167,
+            "height": 41
+          }
+        },
+        {
+          "text": "公共参数",
+          "rect": {
+            "top": 292,
+            "bottom": 333,
+            "left": 294,
+            "right": 461,
+            "width": 167,
+            "height": 41
+          }
+        },
+        {
+          "text": "品牌与外观",
+          "rect": {
+            "top": 338,
+            "bottom": 379,
+            "left": 294,
+            "right": 461,
+            "width": 167,
+            "height": 41
+          }
+        },
+        {
+          "text": "dsh 功能开关",
+          "rect": {
+            "top": 384,
+            "bottom": 424,
+            "left": 294,
+            "right": 461,
+            "width": 167,
+            "height": 41
+          }
+        },
+        {
+          "text": "变更记录",
+          "rect": {
+            "top": 429,
+            "bottom": 470,
+            "left": 294,
+            "right": 461,
+            "width": 167,
+            "height": 41
+          }
+        },
+        {
+          "text": "刷新配置",
+          "rect": {
+            "top": 55,
+            "bottom": 91,
+            "left": 1325,
+            "right": 1405,
+            "width": 80,
+            "height": 36
+          }
+        },
+        {
+          "text": "新建身份",
+          "rect": {
+            "top": 208,
+            "bottom": 236,
+            "left": 1314,
+            "right": 1386,
+            "width": 72,
+            "height": 28
+          }
+        },
+        {
+          "text": "编辑",
+          "rect": {
+            "top": 309,
+            "bottom": 337,
+            "left": 1217,
+            "right": 1261,
+            "width": 44,
+            "height": 28
+          }
+        },
+        {
+          "text": "停用",
+          "rect": {
+            "top": 309,
+            "bottom": 337,
+            "left": 1263,
+            "right": 1307,
+            "width": 44,
+            "height": 28
+          }
+        },
+        {
+          "text": "移除",
+          "rect": {
+            "top": 309,
+            "bottom": 337,
+            "left": 1309,
+            "right": 1353,
+            "width": 44,
+            "height": 28
+          }
+        },
+        {
+          "text": "编辑",
+          "rect": {
+            "top": 372,
+            "bottom": 400,
+            "left": 1217,
+            "right": 1261,
+            "width": 44,
+            "height": 28
+          }
+        },
+        {
+          "text": "启用",
+          "rect": {
+            "top": 372,
+            "bottom": 400,
+            "left": 1263,
+            "right": 1307,
+            "width": 44,
+            "height": 28
+          }
+        },
+        {
+          "text": "移除",
+          "rect": {
+            "top": 372,
+            "bottom": 400,
+            "left": 1309,
+            "right": 1353,
+            "width": 44,
+            "height": 28
+          }
+        },
+        {
+          "text": "编辑",
+          "rect": {
+            "top": 435,
+            "bottom": 463,
+            "left": 1217,
+            "right": 1261,
+            "width": 44,
+            "height": 28
+          }
+        },
+        {
+          "text": "启用",
+          "rect": {
+            "top": 435,
+            "bottom": 463,
+            "left": 1263,
+            "right": 1307,
+            "width": 44,
+            "height": 28
+          }
+        },
+        {
+          "text": "移除",
+          "rect": {
+            "top": 435,
+            "bottom": 463,
+            "left": 1309,
+            "right": 1353,
+            "width": 44,
+            "height": 28
+          }
+        },
+        {
+          "text": "编辑",
+          "rect": {
+            "top": 498,
+            "bottom": 526,
+            "left": 1217,
+            "right": 1261,
+            "width": 44,
+            "height": 28
+          }
+        },
+        {
+          "text": "启用",
+          "rect": {
+            "top": 498,
+            "bottom": 526,
+            "left": 1263,
+            "right": 1307,
+            "width": 44,
+            "height": 28
+          }
+        },
+        {
+          "text": "移除",
+          "rect": {
+            "top": 498,
+            "bottom": 526,
+            "left": 1309,
+            "right": 1353,
+            "width": 44,
+            "height": 28
+          }
+        },
+        {
+          "text": "编辑",
+          "rect": {
+            "top": 561,
+            "bottom": 589,
+            "left": 1217,
+            "right": 1261,
+            "width": 44,
+            "height": 28
+          }
+        },
+        {
+          "text": "启用",
+          "rect": {
+            "top": 561,
+            "bottom": 589,
+            "left": 1263,
+            "right": 1307,
+            "width": 44,
+            "height": 28
+          }
+        },
+        {
+          "text": "移除",
+          "rect": {
+            "top": 561,
+            "bottom": 589,
+            "left": 1309,
+            "right": 1353,
+            "width": 44,
+            "height": 28
+          }
+        },
+        {
+          "text": "编辑",
+          "rect": {
+            "top": 625,
+            "bottom": 653,
+            "left": 1217,
+            "right": 1261,
+            "width": 44,
+            "height": 28
+          }
+        },
+        {
+          "text": "启用",
+          "rect": {
+            "top": 625,
+            "bottom": 653,
+            "left": 1263,
+            "right": 1307,
+            "width": 44,
+            "height": 28
+          }
+        },
+        {
+          "text": "移除",
+          "rect": {
+            "top": 625,
+            "bottom": 653,
+            "left": 1309,
+            "right": 1353,
+            "width": 44,
+            "height": 28
+          }
+        },
+        {
+          "text": "编辑",
+          "rect": {
+            "top": 688,
+            "bottom": 716,
+            "left": 1217,
+            "right": 1261,
+            "width": 44,
+            "height": 28
+          }
+        },
+        {
+          "text": "启用",
+          "rect": {
+            "top": 688,
+            "bottom": 716,
+            "left": 1263,
+            "right": 1307,
+            "width": 44,
+            "height": 28
+          }
+        }
+      ],
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      }
+    }
+  },
+  "stderr": "\r\nDevTools listening on ws://127.0.0.1:19281/devtools/browser/9596768a-3ced-4017-b631-a0bfcf285ef4\r\n",
+  "browser": "Chrome/158.0.8127.37"
+}

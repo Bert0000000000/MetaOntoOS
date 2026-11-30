@@ -1,0 +1,53 @@
+{
+  "status": 200,
+  "body": {
+    "app": {
+      "id": "acb6ec56-66f2-461b-a041-498f579674f5",
+      "name": "验收应用-合作伙伴状态",
+      "forms": [
+        {
+          "id": "form-1",
+          "name": "业务表单",
+          "fields": [
+            {
+              "label": "业务状态",
+              "required": true,
+              "propertyId": "partner-status"
+            }
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "task-1",
+          "name": "执行任务",
+          "formId": "form-1"
+        }
+      ],
+      "flowId": "partner-maintenance",
+      "status": "published",
+      "modelId": "local-ontology",
+      "actionId": "maintain-partner",
+      "objectId": "partner",
+      "provider": "platform-property-update@1",
+      "revision": 1,
+      "createdAt": "2026-11-27T00:31:58.163Z",
+      "createdBy": {
+        "accountId": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+        "principalId": "local-operator"
+      },
+      "retiredAt": null,
+      "retiredBy": null,
+      "updatedAt": "2026-11-27T00:34:12.297Z",
+      "description": "D1/D2 运行态验收：绑定正式伙伴动作、线性流程与表单字段。",
+      "publishedAt": "2026-11-27T00:34:12.297Z",
+      "publishedBy": {
+        "accountId": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+        "principalId": "local-operator"
+      },
+      "modelVersion": "snapshot-5",
+      "objectVersion": "1.1",
+      "publishedDefinition": "602c01a814a7b5526dd4bb15aa904432cbb895ffc494d45ca3d9d7b847eed33a"
+    }
+  }
+}

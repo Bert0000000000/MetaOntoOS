@@ -1,0 +1,288 @@
+{
+  "status": 200,
+  "body": {
+    "proposal": {
+      "id": "0b7b1b4b-553f-4b2c-9931-ab64a34bd134",
+      "pins": {
+        "policy": "1ee32e18a6ebcd510c6a03eab41648f891cefd63012a9f79f9cffd87dd9c05c9",
+        "sources": "350cbd16ea384f7cce4e3f44c119fd33bc80e0bfa996b98259f9d601ccb02910",
+        "policyId": "policy-application-default",
+        "provider": "platform-property-update@1",
+        "definition": "602c01a814a7b5526dd4bb15aa904432cbb895ffc494d45ca3d9d7b847eed33a",
+        "policyVersion": 1
+      },
+      "amount": "0",
+      "digest": "c0a7dceb69d016cf4676ee1d522278a6fa673a591dc3fee1398f614a8ce69679",
+      "result": {
+        "changes": [
+          {
+            "values": {
+              "partner-status": "active"
+            },
+            "revision": 2,
+            "updatedAt": "2026-11-27T00:36:51.025Z",
+            "businessIdentityKey": "[[\"partner-name\",\"string\",\"业务伙伴示例 A\"]]"
+          },
+          {
+            "values": {
+              "partner-status": "active"
+            },
+            "revision": 2,
+            "updatedAt": "2026-11-27T00:36:51.025Z",
+            "businessIdentityKey": "[[\"partner-name\",\"string\",\"业务伙伴示例 B\"]]"
+          },
+          {
+            "values": {
+              "partner-status": "active"
+            },
+            "revision": 2,
+            "updatedAt": "2026-11-27T00:36:51.025Z",
+            "businessIdentityKey": "[[\"partner-name\",\"string\",\"平台内业务伙伴示例\"]]"
+          }
+        ],
+        "errorCode": null,
+        "finishedAt": "2026-11-27T00:36:51.112Z",
+        "executionId": "05713527-13e9-4a5f-92e4-5077c82fa4d5"
+      },
+      "status": "compensated",
+      "request": {
+        "appId": "acb6ec56-66f2-461b-a041-498f579674f5",
+        "flowId": "partner-maintenance",
+        "filters": [],
+        "version": "1.1",
+        "actionId": "maintain-partner",
+        "objectId": "partner",
+        "parameters": {},
+        "idempotencyKey": "d1d2-app-acceptance-20261127"
+      },
+      "targets": [
+        {
+          "after": {
+            "partner-status": "active"
+          },
+          "before": {
+            "partner-status": "active"
+          },
+          "relevant": {
+            "partner-status": {
+              "raw": "active",
+              "value": "active"
+            }
+          },
+          "revision": 1,
+          "canonicalRowId": "[\"platform\",\"partner\",0]",
+          "businessIdentityKey": "[[\"partner-name\",\"string\",\"平台内业务伙伴示例\"]]",
+          "definitionFingerprint": "b4cc45a824ae228490b7c1d7c9ad6921bbc7a915041b7ae7bbcd92b09f7b6515",
+          "identitySchemaFingerprint": "7cf4ac678f21b973b8e2a7cc9a456fec2193e9c80fdbcf4bc2dbdf9bac122771",
+          "platformSchemaFingerprint": "e0cd013003c9bdc074ac2ef6c8a535305564afa4e623ac0ddfc2559480be5575"
+        },
+        {
+          "after": {
+            "partner-status": "active"
+          },
+          "before": {
+            "partner-status": "active"
+          },
+          "relevant": {
+            "partner-status": {
+              "raw": "active",
+              "value": "active"
+            }
+          },
+          "revision": 1,
+          "canonicalRowId": "[\"source-a\",\"partner\",0]",
+          "businessIdentityKey": "[[\"partner-name\",\"string\",\"业务伙伴示例 A\"]]",
+          "definitionFingerprint": "b4cc45a824ae228490b7c1d7c9ad6921bbc7a915041b7ae7bbcd92b09f7b6515",
+          "identitySchemaFingerprint": "7cf4ac678f21b973b8e2a7cc9a456fec2193e9c80fdbcf4bc2dbdf9bac122771",
+          "platformSchemaFingerprint": "e0cd013003c9bdc074ac2ef6c8a535305564afa4e623ac0ddfc2559480be5575"
+        },
+        {
+          "after": {
+            "partner-status": "active"
+          },
+          "before": {
+            "partner-status": "active"
+          },
+          "relevant": {
+            "partner-status": {
+              "raw": "active",
+              "value": "active"
+            }
+          },
+          "revision": 1,
+          "canonicalRowId": "[\"source-b\",\"partner\",0]",
+          "businessIdentityKey": "[[\"partner-name\",\"string\",\"业务伙伴示例 B\"]]",
+          "definitionFingerprint": "b4cc45a824ae228490b7c1d7c9ad6921bbc7a915041b7ae7bbcd92b09f7b6515",
+          "identitySchemaFingerprint": "7cf4ac678f21b973b8e2a7cc9a456fec2193e9c80fdbcf4bc2dbdf9bac122771",
+          "platformSchemaFingerprint": "e0cd013003c9bdc074ac2ef6c8a535305564afa4e623ac0ddfc2559480be5575"
+        }
+      ],
+      "proposer": {
+        "accountId": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+        "invocation": "human",
+        "principalId": "local-operator"
+      },
+      "revision": 3,
+      "createdAt": "2026-11-27T00:36:50.417Z",
+      "expiresAt": "2026-11-27T01:06:50.417Z",
+      "compensation": {
+        "at": "2026-11-27T00:36:51.679Z",
+        "reverted": [
+          {
+            "values": {
+              "partner-status": "active"
+            },
+            "revision": 3,
+            "updatedAt": "2026-11-27T00:36:51.584Z",
+            "businessIdentityKey": "[[\"partner-name\",\"string\",\"业务伙伴示例 A\"]]"
+          },
+          {
+            "values": {
+              "partner-status": "active"
+            },
+            "revision": 3,
+            "updatedAt": "2026-11-27T00:36:51.584Z",
+            "businessIdentityKey": "[[\"partner-name\",\"string\",\"业务伙伴示例 B\"]]"
+          },
+          {
+            "values": {
+              "partner-status": "active"
+            },
+            "revision": 3,
+            "updatedAt": "2026-11-27T00:36:51.584Z",
+            "businessIdentityKey": "[[\"partner-name\",\"string\",\"平台内业务伙伴示例\"]]"
+          }
+        ],
+        "accountId": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+        "finishedAt": "2026-11-27T00:36:51.679Z",
+        "executionId": "33cca4cc-455d-4b26-8c63-711c97a35ba0",
+        "principalId": "local-operator"
+      },
+      "confirmation": {
+        "at": "2026-11-27T00:36:50.792Z",
+        "digest": "c0a7dceb69d016cf4676ee1d522278a6fa673a591dc3fee1398f614a8ce69679",
+        "accountId": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+        "expiresAt": "2026-11-27T01:06:50.417Z",
+        "sessionId": "d26ba4df-e8a1-49db-ab99-9f19918573fe",
+        "principalId": "local-operator"
+      }
+    },
+    "audit": [
+      {
+        "at": "2026-11-27T00:36:50.419Z",
+        "id": "a38fff91-ca05-41b3-916b-160e5eabcd68",
+        "event": "proposed",
+        "digest": "c0a7dceb69d016cf4676ee1d522278a6fa673a591dc3fee1398f614a8ce69679",
+        "result": null,
+        "actorId": "local-operator",
+        "accountId": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+        "errorCode": null,
+        "invocation": "human",
+        "proposalId": "0b7b1b4b-553f-4b2c-9931-ab64a34bd134"
+      },
+      {
+        "at": "2026-11-27T00:36:50.794Z",
+        "id": "4dcf4926-9275-42a8-9c2b-ffd9683f23a5",
+        "event": "confirmed",
+        "digest": "c0a7dceb69d016cf4676ee1d522278a6fa673a591dc3fee1398f614a8ce69679",
+        "result": null,
+        "actorId": "local-operator",
+        "accountId": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+        "errorCode": null,
+        "invocation": "human",
+        "proposalId": "0b7b1b4b-553f-4b2c-9931-ab64a34bd134"
+      },
+      {
+        "at": "2026-11-27T00:36:51.114Z",
+        "id": "5fc86931-9930-4556-88e6-b4740415a758",
+        "event": "succeeded",
+        "digest": "c0a7dceb69d016cf4676ee1d522278a6fa673a591dc3fee1398f614a8ce69679",
+        "result": {
+          "changes": [
+            {
+              "values": {
+                "partner-status": "active"
+              },
+              "revision": 2,
+              "updatedAt": "2026-11-27T00:36:51.025Z",
+              "businessIdentityKey": "[[\"partner-name\",\"string\",\"业务伙伴示例 A\"]]"
+            },
+            {
+              "values": {
+                "partner-status": "active"
+              },
+              "revision": 2,
+              "updatedAt": "2026-11-27T00:36:51.025Z",
+              "businessIdentityKey": "[[\"partner-name\",\"string\",\"业务伙伴示例 B\"]]"
+            },
+            {
+              "values": {
+                "partner-status": "active"
+              },
+              "revision": 2,
+              "updatedAt": "2026-11-27T00:36:51.025Z",
+              "businessIdentityKey": "[[\"partner-name\",\"string\",\"平台内业务伙伴示例\"]]"
+            }
+          ],
+          "errorCode": null,
+          "finishedAt": "2026-11-27T00:36:51.112Z",
+          "executionId": "05713527-13e9-4a5f-92e4-5077c82fa4d5"
+        },
+        "actorId": "local-operator",
+        "accountId": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+        "errorCode": null,
+        "invocation": "human",
+        "proposalId": "0b7b1b4b-553f-4b2c-9931-ab64a34bd134"
+      },
+      {
+        "at": "2026-11-27T00:36:51.686Z",
+        "id": "609e0881-3692-40cc-aa04-069751bf0747",
+        "event": "compensated",
+        "digest": "c0a7dceb69d016cf4676ee1d522278a6fa673a591dc3fee1398f614a8ce69679",
+        "result": {
+          "changes": [
+            {
+              "values": {
+                "partner-status": "active"
+              },
+              "revision": 2,
+              "updatedAt": "2026-11-27T00:36:51.025Z",
+              "businessIdentityKey": "[[\"partner-name\",\"string\",\"业务伙伴示例 A\"]]"
+            },
+            {
+              "values": {
+                "partner-status": "active"
+              },
+              "revision": 2,
+              "updatedAt": "2026-11-27T00:36:51.025Z",
+              "businessIdentityKey": "[[\"partner-name\",\"string\",\"业务伙伴示例 B\"]]"
+            },
+            {
+              "values": {
+                "partner-status": "active"
+              },
+              "revision": 2,
+              "updatedAt": "2026-11-27T00:36:51.025Z",
+              "businessIdentityKey": "[[\"partner-name\",\"string\",\"平台内业务伙伴示例\"]]"
+            }
+          ],
+          "errorCode": null,
+          "finishedAt": "2026-11-27T00:36:51.112Z",
+          "executionId": "05713527-13e9-4a5f-92e4-5077c82fa4d5"
+        },
+        "actorId": "local-operator",
+        "accountId": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+        "errorCode": null,
+        "invocation": "human",
+        "proposalId": "0b7b1b4b-553f-4b2c-9931-ab64a34bd134"
+      }
+    ],
+    "eligibility": {
+      "canConfirm": false,
+      "canExecute": false,
+      "canCompensate": false,
+      "code": "APPLICATION_TERMINAL",
+      "confirmGroupId": "718544ed-223a-4ffa-9abb-763dff158311"
+    }
+  }
+}

@@ -1,0 +1,288 @@
+{
+  "semZz": {
+    "status": 200,
+    "pagination": {
+      "page": 1,
+      "pageSize": 1,
+      "total": 1203,
+      "totalPages": 1203
+    },
+    "itemKeys": [
+      "objectId",
+      "revision",
+      "typeId",
+      "model",
+      "values",
+      "source"
+    ],
+    "item": {
+      "objectId": "src_0016f11cfda56beb8e222496c5c2e257aed2372576df9eea1178560208b6ac9a",
+      "revision": 1,
+      "typeId": "object-2e18def6-79d7-4457-891b-c91e379fd1f8",
+      "model": {
+        "modelId": "local-ontology",
+        "version": "snapshot-5",
+        "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+      },
+      "values": {
+        "property-33acbd1b-96a4-4c2e-bea1-c7e3c6db815f": "TARGET-R7BIG-MX2IT5OX-IZ7SR-0452"
+      },
+      "source": {
+        "kind": "file-asset",
+        "datasetId": "21bd6f75597b61988f68e3428f5acfcc7af5b29e9f96695aee4127a8c8c03cdb",
+        "assetId": "6deb76901b29fce05b97ee402bc0057ab4d6e5b01bed5733be648612ec27e4ba.t.Q1NW",
+        "row": 453,
+        "inputDigest": "644900d811d131b82bd58a683d227266858f5ba0518fe4867f5b3519a01e9309",
+        "mappingRunId": "5ce9b157-fefd-4227-962d-091862bd2c21",
+        "batchId": "195990238dda45c2a1b8619b347b7ef9",
+        "planDigest": "c09d9eb494a8a2846075277fd1fbfadf982d0d70efee1aeaeec8e59b6af72226"
+      }
+    },
+    "model": {
+      "modelId": "local-ontology",
+      "version": "snapshot-5",
+      "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+    },
+    "dataRevision": "78"
+  },
+  "semPartner": {
+    "status": 200,
+    "pagination": {
+      "page": 1,
+      "pageSize": 10,
+      "total": 0,
+      "totalPages": 1
+    },
+    "items": []
+  },
+  "archive": {
+    "status": 200,
+    "bodyKeys": [
+      "model",
+      "source",
+      "revision",
+      "updatedAt",
+      "schemaVersion"
+    ],
+    "modelKeys": [
+      "logs",
+      "meta",
+      "review",
+      "sources",
+      "working",
+      "releases",
+      "semantics",
+      "candidates",
+      "exceptions",
+      "exampleData",
+      "schemaVersion",
+      "archivedSemantics"
+    ],
+    "workingKeys": [
+      "flows",
+      "rules",
+      "actions",
+      "objects",
+      "bindings",
+      "relations",
+      "valueRules",
+      "identityRules"
+    ],
+    "measures": null
+  },
+  "assets": {
+    "status": 200,
+    "pagination": {
+      "page": 1,
+      "pageSize": 50,
+      "total": 148,
+      "totalPages": 3
+    },
+    "summary": {
+      "datasets": 124,
+      "assets": 148,
+      "storedRows": 14824
+    },
+    "itemCount": 50,
+    "itemKeys": [
+      "id",
+      "datasetId",
+      "kind",
+      "sheet",
+      "name",
+      "description",
+      "sourceName",
+      "rowCount",
+      "columnCount",
+      "status",
+      "revision",
+      "createdAt",
+      "updatedAt",
+      "scope",
+      "category",
+      "owner",
+      "favorite"
+    ]
+  },
+  "assetMatch": [],
+  "zzSource": {
+    "kind": "file-asset",
+    "datasetId": "21bd6f75597b61988f68e3428f5acfcc7af5b29e9f96695aee4127a8c8c03cdb",
+    "assetId": "6deb76901b29fce05b97ee402bc0057ab4d6e5b01bed5733be648612ec27e4ba.t.Q1NW",
+    "row": 453,
+    "inputDigest": "644900d811d131b82bd58a683d227266858f5ba0518fe4867f5b3519a01e9309",
+    "mappingRunId": "5ce9b157-fefd-4227-962d-091862bd2c21",
+    "batchId": "195990238dda45c2a1b8619b347b7ef9",
+    "planDigest": "c09d9eb494a8a2846075277fd1fbfadf982d0d70efee1aeaeec8e59b6af72226"
+  },
+  "records": [],
+  "forged": {
+    "assets": {
+      "status": 409,
+      "code": "ACCOUNT_CHANGED",
+      "message": "账号已切换，请重新加载个人工作台。"
+    },
+    "obj": {
+      "status": 409,
+      "code": "ACCOUNT_CHANGED",
+      "message": "账号已切换，请重新加载个人工作台。"
+    },
+    "measure": {
+      "status": 409,
+      "code": "ACCOUNT_CHANGED",
+      "message": "账号已切换，请重新加载个人工作台。"
+    }
+  },
+  "accounts": {
+    "status": 200,
+    "keys": [
+      "accounts"
+    ],
+    "body": {
+      "accounts": [
+        {
+          "id": "6ea28690-b121-4ed0-9998-660ad6207c3f",
+          "principalId": "c8-deny-member-wvz5po",
+          "email": "c8-deny-wvz5po@example.test"
+        },
+        {
+          "id": "8328cc73-4803-4c6d-a995-b5cf64d3c8f1",
+          "principalId": "c8-deny-member-ww0fwg",
+          "email": "c8-deny-ww0fwg@example.test"
+        },
+        {
+          "id": "f1e6fcb5-38c2-491e-b855-34469678883e",
+          "principalId": "c8-deny-member-ww1mju",
+          "email": "c8-deny-ww1mju@example.test"
+        },
+        {
+          "id": "b6cc1c38-a1ed-47cd-b467-1778425bcd54",
+          "principalId": "c8-deny-member-ww3p4v",
+          "email": "c8-deny-ww3p4v@example.test"
+        },
+        {
+          "id": "3623fcc1-95a6-4621-a0b3-d935b4065b80",
+          "principalId": "c8-deny-member-ww535n",
+          "email": "c8-deny-ww535n@example.test"
+        },
+        {
+          "id": "08b3600c-b0d2-496a-aa26-7541ca6ae878",
+          "principalId": "c8-member-wvg0vo",
+          "email": "c8-wvg0vo@example.test"
+        },
+        {
+          "id": "38f679c5-6793-441a-8e52-411591cf67df",
+          "principalId": "c8-member-wvl4j1",
+          "email": "c8-wvl4j1@example.test"
+        },
+        {
+          "id": "0d7fc315-3b69-4de1-a184-2f4c9a13f038",
+          "principalId": "c8-member-wvp0m5",
+          "email": "c8-wvp0m5@example.test"
+        },
+        {
+          "id": "fa39a176-c307-4a0c-a3c1-1acf4a506b51",
+          "principalId": "c8-member-wvrgtj",
+          "email": "c8-wvrgtj@example.test"
+        },
+        {
+          "id": "7200b9c7-083c-48b5-8588-d18ce4dfe0b7",
+          "principalId": "c8-member-wvsuu0",
+          "email": "c8-wvsuu0@example.test"
+        },
+        {
+          "id": "a8867873-c2c2-44c5-92a3-3bc1647740b0",
+          "principalId": "c8-member-wwjbkj",
+          "email": "c8-wwjbkj@example.test"
+        },
+        {
+          "id": "ddabad48-5e65-41ab-94cc-99b127298120",
+          "principalId": "c8-member-wwl0z8",
+          "email": "c8-wwl0z8@example.test"
+        },
+        {
+          "id": "00c1ab90-034e-4399-b984-3cfd64aeac61",
+          "principalId": "c8-obj-member-x0sc5t",
+          "email": "c8-obj-x0sc5t@example.test"
+        },
+        {
+          "id": "e29b707d-c034-4cb8-925f-0a8137ebf7be",
+          "principalId": "c8-obj-member-x0ytv7",
+          "email": "c8-obj-x0ytv7@example.test"
+        },
+        {
+          "id": "dd29c9c8-459b-4ea9-b964-d04a6d29512a",
+          "principalId": "c8-obj-member-x118c0",
+          "email": "c8-obj-x118c0@example.test"
+        },
+        {
+          "id": "5a256561-f0c8-434c-aca5-fd9bffe4f1f9",
+          "principalId": "c8-obj-member-x1bvyp",
+          "email": "c8-obj-x1bvyp@example.test"
+        },
+        {
+          "id": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+          "principalId": "local-operator",
+          "email": "admin@metaontoos.com"
+        }
+      ]
+    }
+  },
+  "links": [
+    {
+      "path": "/metaontoos-platform/workbench/onto",
+      "status": 404,
+      "contentType": "application/json; charset=utf-8"
+    },
+    {
+      "path": "/metaontoos-platform/workbench/data",
+      "status": 404,
+      "contentType": "application/json; charset=utf-8"
+    },
+    {
+      "path": "/metaontoos-platform/workbench/app",
+      "status": 404,
+      "contentType": "application/json; charset=utf-8"
+    },
+    {
+      "path": "/metaontoos-platform/workbench/shared",
+      "status": 404,
+      "contentType": "application/json; charset=utf-8"
+    },
+    {
+      "path": "/metaontoos-platform/workbench/unknown",
+      "status": 404,
+      "contentType": "application/json; charset=utf-8"
+    },
+    {
+      "path": "/metaontoos-platform/workbench",
+      "status": 404,
+      "contentType": "application/json; charset=utf-8"
+    },
+    {
+      "path": "/workbench/onto",
+      "status": 303,
+      "location": "/workbench"
+    }
+  ]
+}

@@ -1,0 +1,311 @@
+{
+  "login": {
+    "status": 303,
+    "location": "http://127.0.0.1:3103/workbench",
+    "cookieNames": [
+      "metaontoos_session"
+    ]
+  },
+  "session": {
+    "status": 200,
+    "user": {
+      "id": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+      "principalId": "local-operator",
+      "email": "admin@metaontoos.com",
+      "label": "工作台操作员"
+    }
+  },
+  "services": {
+    "status": 200,
+    "count": 14,
+    "sources": [
+      {
+        "id": "39f890e0-24a6-47af-b211-3c0bf90be885",
+        "name": "r7big-mx2it5ox-iz7sr-#85 多页过滤复测",
+        "status": "published",
+        "revision": 1,
+        "source": {
+          "id": "local-ontology",
+          "kind": "semantic",
+          "typeId": "object-2e18def6-79d7-4457-891b-c91e379fd1f8",
+          "modelVersion": "snapshot-5"
+        },
+        "maxRows": 50,
+        "columns": [
+          "objectId",
+          "property-33acbd1b-96a4-4c2e-bea1-c7e3c6db815f"
+        ]
+      },
+      {
+        "id": "8c66d124-0888-4ee9-94f5-6d66feab2918",
+        "name": "r5c-配额验收服务-mx2cdh5b",
+        "status": "retired",
+        "revision": 1,
+        "source": {
+          "id": "local-ontology",
+          "kind": "semantic",
+          "typeId": "object-poc-finished-product",
+          "modelVersion": "snapshot-5"
+        },
+        "maxRows": 20,
+        "columns": [
+          "objectId",
+          "revision",
+          "property-poc-fp-code",
+          "property-poc-fp-name",
+          "property-poc-fp-cycle"
+        ]
+      },
+      {
+        "id": "cb5cc9a1-a659-48c6-88a8-af91a47f16c6",
+        "name": "r5c-配额验收服务-mx2cct2z",
+        "status": "retired",
+        "revision": 1,
+        "source": {
+          "id": "local-ontology",
+          "kind": "semantic",
+          "typeId": "object-poc-finished-product",
+          "modelVersion": "snapshot-5"
+        },
+        "maxRows": 20,
+        "columns": [
+          "objectId",
+          "revision",
+          "property-poc-fp-code",
+          "property-poc-fp-name",
+          "property-poc-fp-cycle"
+        ]
+      },
+      {
+        "id": "68993a31-0efd-4629-a140-6452003570da",
+        "name": "r4c-幂等服务-20261129200805",
+        "status": "retired",
+        "revision": 1,
+        "source": {
+          "id": "local-ontology",
+          "kind": "semantic",
+          "typeId": "object-excel-demo-workshop-1015",
+          "modelVersion": "snapshot-5"
+        },
+        "maxRows": 50,
+        "columns": [
+          "objectId",
+          "revision",
+          "property-excel-demo-workshop-1015-code",
+          "property-excel-demo-workshop-1015-name"
+        ]
+      },
+      {
+        "id": "9bc7c766-4624-4d5d-a9e7-a405ea885ccc",
+        "name": "r4c-语义映射服务-20261129200729",
+        "status": "retired",
+        "revision": 1,
+        "source": {
+          "id": "local-ontology",
+          "kind": "semantic",
+          "typeId": "object-excel-demo-workshop-1015",
+          "modelVersion": "snapshot-5"
+        },
+        "maxRows": 50,
+        "columns": [
+          "objectId",
+          "revision",
+          "property-excel-demo-workshop-1015-code",
+          "property-excel-demo-workshop-1015-name"
+        ]
+      },
+      {
+        "id": "6663ce52-c0cb-461e-ad1a-0827a0904970",
+        "name": "F5 旧语义物料服务 20261126234109",
+        "status": "retired",
+        "revision": 1,
+        "source": {
+          "id": "local-ontology",
+          "kind": "semantic",
+          "typeId": "object-poc-material",
+          "modelVersion": "23.1"
+        },
+        "maxRows": 20,
+        "columns": [
+          "objectId",
+          "revision",
+          "property-poc-material-code",
+          "property-poc-material-name",
+          "property-poc-material-type",
+          "property-poc-material-base-unit"
+        ]
+      },
+      {
+        "id": "08519ff9-44b9-4ade-93cb-3fe1d9e837aa",
+        "name": "F5 旧语义物料服务 20261126233954",
+        "status": "retired",
+        "revision": 1,
+        "source": {
+          "id": "local-ontology",
+          "kind": "semantic",
+          "typeId": "object-poc-material",
+          "modelVersion": "23.1"
+        },
+        "maxRows": 20,
+        "columns": [
+          "objectId",
+          "revision",
+          "property-poc-material-code",
+          "property-poc-material-name",
+          "property-poc-material-type",
+          "property-poc-material-base-unit"
+        ]
+      },
+      {
+        "id": "f20b2cd6-9efb-4d85-9d7a-e249e00cc0ed",
+        "name": "F5 恢复的语义物料只读服务",
+        "status": "published",
+        "revision": 1,
+        "source": {
+          "id": "local-ontology",
+          "kind": "semantic",
+          "typeId": "object-poc-material",
+          "modelVersion": "23.1"
+        },
+        "maxRows": 20,
+        "columns": [
+          "objectId",
+          "revision",
+          "property-poc-material-code",
+          "property-poc-material-name",
+          "property-poc-material-type",
+          "property-poc-material-base-unit"
+        ]
+      },
+      {
+        "id": "7499822b-a1c7-4a32-87e7-01d2f38062c5",
+        "name": "F5 旧语义物料服务",
+        "status": "retired",
+        "revision": 1,
+        "source": {
+          "id": "local-ontology",
+          "kind": "semantic",
+          "typeId": "object-poc-material",
+          "modelVersion": "23.1"
+        },
+        "maxRows": 20,
+        "columns": [
+          "objectId",
+          "revision",
+          "property-poc-material-code",
+          "property-poc-material-name",
+          "property-poc-material-type",
+          "property-poc-material-base-unit"
+        ]
+      },
+      {
+        "id": "68fdbe31-d07b-497e-b853-8707f6397b39",
+        "name": "F5 语义成品只读服务",
+        "status": "published",
+        "revision": 1,
+        "source": {
+          "id": "local-ontology",
+          "kind": "semantic",
+          "typeId": "object-poc-finished-product",
+          "modelVersion": "snapshot-5"
+        },
+        "maxRows": 20,
+        "columns": [
+          "objectId",
+          "revision",
+          "property-poc-fp-code",
+          "property-poc-fp-name",
+          "property-poc-fp-cycle"
+        ]
+      },
+      {
+        "id": "260b15d9-7577-466d-8e58-18aa6276e215",
+        "name": "A10 语义影响验收服务",
+        "status": "published",
+        "revision": 1,
+        "source": {
+          "id": "local-ontology",
+          "kind": "semantic",
+          "typeId": "object-poc-material",
+          "modelVersion": "23.1"
+        },
+        "maxRows": 10,
+        "columns": [
+          "objectId",
+          "revision",
+          "property-poc-material-code",
+          "property-poc-material-name",
+          "property-poc-material-type",
+          "property-poc-material-base-unit"
+        ]
+      },
+      {
+        "id": "8eb38e70-c223-4069-a2cc-0de5835c6d0e",
+        "name": "A10 资产影响验收服务",
+        "status": "published",
+        "revision": 1,
+        "source": {
+          "id": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.54mp5paZ",
+          "kind": "asset"
+        },
+        "maxRows": 10,
+        "columns": [
+          "column-1",
+          "column-2"
+        ]
+      },
+      {
+        "id": "32ce328b-a5ab-4c07-8b77-a0fc8ce153b7",
+        "name": "F3 语义物料只读服务",
+        "status": "published",
+        "revision": 1,
+        "source": {
+          "id": "local-ontology",
+          "kind": "semantic",
+          "typeId": "object-poc-material",
+          "modelVersion": "23.1"
+        },
+        "maxRows": 20,
+        "columns": [
+          "objectId",
+          "revision",
+          "property-poc-material-code",
+          "property-poc-material-name",
+          "property-poc-material-type",
+          "property-poc-material-base-unit"
+        ]
+      },
+      {
+        "id": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+        "name": "演示设备台账只读服务",
+        "status": "published",
+        "revision": 1,
+        "source": {
+          "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+          "kind": "asset"
+        },
+        "maxRows": 10,
+        "columns": [
+          "column-1",
+          "column-2",
+          "column-6"
+        ]
+      }
+    ]
+  },
+  "datasets": {
+    "status": 400,
+    "keys": [
+      "message"
+    ],
+    "total": null,
+    "top": [],
+    "sample": null
+  },
+  "assets": {
+    "status": 400,
+    "total": null,
+    "top": [],
+    "sample": null
+  }
+}

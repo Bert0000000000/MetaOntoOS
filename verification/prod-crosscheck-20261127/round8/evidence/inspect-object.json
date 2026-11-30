@@ -1,0 +1,79 @@
+{
+  "status": 200,
+  "topKeys": [
+    "objectId",
+    "mode",
+    "modelVersion",
+    "revision",
+    "readAt",
+    "complete",
+    "page",
+    "pageSize",
+    "totalRows",
+    "matchingCount",
+    "rows",
+    "sums",
+    "aggregates",
+    "fields",
+    "evidence",
+    "limits"
+  ],
+  "fieldKeys": [
+    "id",
+    "key",
+    "name",
+    "type",
+    "origin"
+  ],
+  "fieldSample": {
+    "id": "property-excel-demo-device-1015-code",
+    "key": "device_code",
+    "name": "设备编码",
+    "type": "string",
+    "origin": "source"
+  },
+  "rowKeys": [
+    "recordId",
+    "values",
+    "rawValues",
+    "missingFields",
+    "canonicalRowId",
+    "provenance",
+    "identityStatus"
+  ],
+  "rowSample": {
+    "recordId": "DEMO-E001",
+    "values": {
+      "property-excel-demo-device-1015-code": "DEMO-E001",
+      "property-excel-demo-device-1015-name": "演示空压机",
+      "property-excel-demo-device-1015-category": "动力设备",
+      "property-excel-demo-device-1015-rated-power": 75,
+      "property-excel-demo-device-1015-commissioning-date": "2025-01-15T00:00:00.000Z",
+      "property-excel-demo-device-1015-run-status": "运行"
+    },
+    "rawValues": {
+      "property-excel-demo-device-1015-code": "DEMO-E001",
+      "property-excel-demo-device-1015-name": "演示空压机",
+      "property-excel-demo-device-1015-category": "动力设备",
+      "property-excel-demo-device-1015-rated-power": "75",
+      "property-excel-demo-device-1015-commissioning-date": "2025-01-15T00:00:00.000Z",
+      "property-excel-demo-device-1015-run-status": "运行"
+    },
+    "missingFields": [],
+    "canonicalRowId": "[\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad\",\"演示设备台账\",2]",
+    "provenance": {
+      "dataSetId": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad",
+      "sha256": "27daa3d57220fa41091c37f8d68dd9e9e2f4054b612f5b573b35b70d99fa1955",
+      "sheet": "演示设备台账",
+      "originalRow": 2,
+      "bindingIds": [
+        "binding-file-e79d52ffeaa1fb92d047b8ad"
+      ],
+      "sourceId": "file-9cf9aed86f8ddfcf4c817ca1"
+    },
+    "identityStatus": "present"
+  },
+  "valuesType": "object",
+  "cellKeys": null,
+  "cellSample": null
+}

@@ -1,0 +1,191 @@
+{
+  "assetSearchAssetId": {
+    "status": 200,
+    "pagination": {
+      "page": 1,
+      "pageSize": 25,
+      "total": 0,
+      "totalPages": 1
+    },
+    "items": []
+  },
+  "assetSearchDatasetId": {
+    "status": 200,
+    "pagination": {
+      "page": 1,
+      "pageSize": 25,
+      "total": 0,
+      "totalPages": 1
+    },
+    "items": []
+  },
+  "assetDirect": {
+    "status": 200,
+    "keys": [
+      "asset",
+      "columns",
+      "hiddenColumnCount",
+      "canEdit",
+      "sources",
+      "omittedSources",
+      "consumers",
+      "consumersRestricted",
+      "omittedConsumers",
+      "indexBuilds"
+    ]
+  },
+  "recordZz": {
+    "status": 200,
+    "keys": [
+      "objectId",
+      "revision",
+      "typeId",
+      "model",
+      "values",
+      "source"
+    ],
+    "body": {
+      "objectId": "src_0016f11cfda56beb8e222496c5c2e257aed2372576df9eea1178560208b6ac9a",
+      "revision": 1,
+      "typeId": "object-2e18def6-79d7-4457-891b-c91e379fd1f8",
+      "model": {
+        "modelId": "local-ontology",
+        "version": "snapshot-5",
+        "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+      },
+      "values": {
+        "property-33acbd1b-96a4-4c2e-bea1-c7e3c6db815f": "TARGET-R7BIG-MX2IT5OX-IZ7SR-0452"
+      },
+      "source": {
+        "kind": "file-asset",
+        "datasetId": "21bd6f75597b61988f68e3428f5acfcc7af5b29e9f96695aee4127a8c8c03cdb",
+        "assetId": "6deb76901b29fce05b97ee402bc0057ab4d6e5b01bed5733be648612ec27e4ba.t.Q1NW",
+        "row": 453,
+        "inputDigest": "644900d811d131b82bd58a683d227266858f5ba0518fe4867f5b3519a01e9309",
+        "mappingRunId": "5ce9b157-fefd-4227-962d-091862bd2c21",
+        "batchId": "195990238dda45c2a1b8619b347b7ef9",
+        "planDigest": "c09d9eb494a8a2846075277fd1fbfadf982d0d70efee1aeaeec8e59b6af72226"
+      }
+    }
+  },
+  "recordZzHistory": {
+    "status": 400,
+    "message": "查询参数无效。",
+    "keys": [
+      "message"
+    ],
+    "count": null,
+    "body": {
+      "message": "查询参数无效。"
+    }
+  },
+  "links": [
+    {
+      "path": "/workbench/ontology/model",
+      "status": 303,
+      "location": "/workbench?panel=metaontoos-center-ONTO"
+    },
+    {
+      "path": "/workbench/data/assets",
+      "status": 303,
+      "location": "/workbench?panel=metaontoos-center-DATA"
+    },
+    {
+      "path": "/workbench/application/tasks",
+      "status": 303,
+      "location": "/workbench?panel=metaontoos-center-APP"
+    },
+    {
+      "path": "/workbench/shared",
+      "status": 303,
+      "location": "/workbench?panel=metaontoos-center-SHARED"
+    },
+    {
+      "path": "/workbench/ai/knowledge",
+      "status": 303,
+      "location": "/workbench?panel=metaontoos-center-AI&area=knowledge"
+    },
+    {
+      "path": "/workbench/unknown",
+      "status": 303,
+      "location": "/workbench"
+    },
+    {
+      "path": "/workbench",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8"
+    }
+  ],
+  "loginHeaders": {
+    "status": 200,
+    "csp": "frame-ancestors 'self'",
+    "hsts": "max-age=31536000",
+    "xfo": "SAMEORIGIN",
+    "nosniff": "nosniff"
+  },
+  "anon": {
+    "config": {
+      "status": 200,
+      "body": {
+        "mode": "account",
+        "bootstrapRequired": false,
+        "bootstrapAuthorized": false,
+        "personalRuntime": true
+      }
+    },
+    "session": {
+      "status": 401,
+      "body": {
+        "message": "请登录后访问工作区。",
+        "code": "UNAUTHORIZED"
+      }
+    }
+  },
+  "app": {
+    "status": 200,
+    "keys": [
+      "app"
+    ]
+  },
+  "appCapability": {
+    "status": 422,
+    "code": "INVALID_APPLICATION_REQUEST",
+    "body": {
+      "code": "INVALID_APPLICATION_REQUEST",
+      "message": "应用请求格式无效。"
+    }
+  },
+  "knowledgeSearch": {
+    "status": 200,
+    "keys": [
+      "items",
+      "hiddenFields"
+    ],
+    "count": 5
+  },
+  "knowledgeCombined": {
+    "status": 200,
+    "keys": [
+      "items",
+      "lexical",
+      "semantic",
+      "hiddenFields"
+    ],
+    "count": 5
+  },
+  "sharedState": {
+    "status": 200,
+    "revision": 370,
+    "topKeys": [
+      "state",
+      "operatorId",
+      "canManage",
+      "runtime"
+    ]
+  },
+  "measure": {
+    "status": 404,
+    "code": "MEASURE_NOT_FOUND",
+    "message": "度量不存在。"
+  }
+}

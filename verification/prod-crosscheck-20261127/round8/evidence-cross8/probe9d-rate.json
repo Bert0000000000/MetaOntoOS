@@ -1,0 +1,16 @@
+{
+  "attempts": 130,
+  "first429": {
+    "status": 429,
+    "retryAfter": "60",
+    "body": {
+      "message": "请求过于频繁，请稍后重试。",
+      "code": "RATE_LIMITED"
+    }
+  },
+  "statuses": {
+    "200": 120,
+    "429": 10
+  },
+  "sampleRetryAfter": "60"
+}

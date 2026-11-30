@@ -1,0 +1,6015 @@
+{
+  "engine": "neo4j",
+  "dataRevision": "78",
+  "authorizationRevision": "370",
+  "models": [
+    {
+      "model": {
+        "modelId": "acceptance-r6-f1-20261126000349",
+        "version": "1",
+        "digest": "7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368"
+      },
+      "active": true,
+      "activeInModel": true,
+      "workspaceActive": false,
+      "objectTypes": [
+        {
+          "id": "object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118",
+          "propertyCount": 1
+        },
+        {
+          "id": "object-6c281cc3-aeca-4ab4-9c1c-698cc6505377",
+          "propertyCount": 0
+        }
+      ],
+      "relationTypes": [
+        {
+          "id": "relations-8f01a2fd-e82f-4e00-8b9b-804a896d9c18",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-6c281cc3-aeca-4ab4-9c1c-698cc6505377"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "model": {
+        "modelId": "local-ontology",
+        "version": "22",
+        "digest": "d4c5652b82eb828616f3dcb303b8dd8472626086675442b9cd40c8a92156ba9f"
+      },
+      "active": false,
+      "activeInModel": false,
+      "workspaceActive": false,
+      "objectTypes": [
+        {
+          "id": "partner",
+          "propertyCount": 3
+        },
+        {
+          "id": "work-item",
+          "propertyCount": 3
+        },
+        {
+          "id": "resource",
+          "propertyCount": 3
+        },
+        {
+          "id": "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+          "propertyCount": 1
+        },
+        {
+          "id": "object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef",
+          "propertyCount": 1
+        },
+        {
+          "id": "object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0",
+          "propertyCount": 1
+        },
+        {
+          "id": "object-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88",
+          "propertyCount": 1
+        },
+        {
+          "id": "object-excel-demo-device-1015",
+          "propertyCount": 6
+        },
+        {
+          "id": "object-excel-demo-workshop-1015",
+          "propertyCount": 2
+        },
+        {
+          "id": "object-poc-material",
+          "propertyCount": 14
+        },
+        {
+          "id": "object-poc-finished-product",
+          "propertyCount": 7
+        },
+        {
+          "id": "object-poc-bom",
+          "propertyCount": 9
+        },
+        {
+          "id": "object-poc-equipment",
+          "propertyCount": 3
+        },
+        {
+          "id": "object-poc-warehouse",
+          "propertyCount": 5
+        },
+        {
+          "id": "object-poc-storage-bin",
+          "propertyCount": 5
+        },
+        {
+          "id": "object-poc-routing",
+          "propertyCount": 2
+        },
+        {
+          "id": "object-poc-routing-step",
+          "propertyCount": 9
+        },
+        {
+          "id": "object-poc-supplier",
+          "propertyCount": 5
+        },
+        {
+          "id": "object-poc-mps-header",
+          "propertyCount": 9
+        },
+        {
+          "id": "object-poc-mps-plan-line",
+          "propertyCount": 9
+        },
+        {
+          "id": "object-poc-plan-change",
+          "propertyCount": 11
+        },
+        {
+          "id": "object-poc-production-order",
+          "propertyCount": 9
+        },
+        {
+          "id": "object-poc-production-task",
+          "propertyCount": 7
+        },
+        {
+          "id": "object-poc-task-detail",
+          "propertyCount": 7
+        },
+        {
+          "id": "object-poc-purchase-order",
+          "propertyCount": 5
+        },
+        {
+          "id": "object-poc-purchase-order-line",
+          "propertyCount": 9
+        },
+        {
+          "id": "object-poc-arrival-order",
+          "propertyCount": 7
+        },
+        {
+          "id": "object-poc-arrival-order-line",
+          "propertyCount": 11
+        },
+        {
+          "id": "object-poc-inbound-order",
+          "propertyCount": 7
+        },
+        {
+          "id": "object-poc-inbound-order-line",
+          "propertyCount": 10
+        },
+        {
+          "id": "object-poc-inventory",
+          "propertyCount": 12
+        },
+        {
+          "id": "object-poc-shipment-detail",
+          "propertyCount": 7
+        },
+        {
+          "id": "object-poc-mrp-run-result",
+          "propertyCount": 11
+        }
+      ],
+      "relationTypes": [
+        {
+          "id": "partner-work",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "partner"
+              ],
+              "min": 1,
+              "max": 1
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "work-item"
+              ],
+              "min": 0,
+              "max": 9007199254740991
+            }
+          ]
+        },
+        {
+          "id": "work-resource",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "work-item"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "resource"
+              ],
+              "min": 0,
+              "max": 9007199254740991
+            }
+          ]
+        },
+        {
+          "id": "relation-excel-demo-device-workshop-1015",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-excel-demo-device-1015"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-excel-demo-workshop-1015"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-bom-parent-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-bom"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-bom-child-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-bom"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-routing-step-routing",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-routing-step"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-routing"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-mps-plan-line-header",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-mps-plan-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-mps-header"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-mps-plan-line-product",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-mps-plan-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-finished-product"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-plan-change-mps-plan-line",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-plan-change"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-mps-plan-line"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-production-order-product",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-production-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-finished-product"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-production-order-routing",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-production-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-routing"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-production-order-mps-plan-line",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-production-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-mps-plan-line"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-production-task-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-production-task"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-production-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-task-detail-task",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-task-detail"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-production-task"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-task-detail-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-task-detail"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-purchase-order-supplier",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-purchase-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-supplier"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-purchase-order-line-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-purchase-order-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-purchase-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-purchase-order-line-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-purchase-order-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-arrival-order-supplier",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-arrival-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-supplier"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-arrival-order-line-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-arrival-order-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-arrival-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-arrival-order-line-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-arrival-order-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-inventory-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-inventory"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-inventory-warehouse",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-inventory"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-warehouse"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-arrival-order-purchase-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-arrival-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-purchase-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-inbound-order-purchase-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-inbound-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-purchase-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-inbound-order-supplier",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-inbound-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-supplier"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-inbound-order-line-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-inbound-order-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-mrp-run-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-mrp-run-result"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-mrp-run-production-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-mrp-run-result"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-production-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-mrp-run-mps-plan-line",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-mrp-run-result"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-mps-plan-line"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-shipment-detail-supplier",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-shipment-detail"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-supplier"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-shipment-detail-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-shipment-detail"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-plan-change-production-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-plan-change"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-production-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-routing-step-next-process",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-routing-step"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-routing-step"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-storage-bin-warehouse",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-storage-bin"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-warehouse"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-inbound-order-line-inbound-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-inbound-order-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-inbound-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-shipment-detail-purchase-order-line",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-shipment-detail"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-purchase-order-line"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-production-task-routing-step",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-production-task"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-routing-step"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "model": {
+        "modelId": "local-ontology",
+        "version": "23.1",
+        "digest": "ab894eb300a28f6af50426af06eaa2b0399a058908594e1c620dae59d714886d"
+      },
+      "active": false,
+      "activeInModel": false,
+      "workspaceActive": false,
+      "objectTypes": [
+        {
+          "id": "partner",
+          "propertyCount": 3
+        },
+        {
+          "id": "work-item",
+          "propertyCount": 3
+        },
+        {
+          "id": "resource",
+          "propertyCount": 3
+        },
+        {
+          "id": "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+          "propertyCount": 1
+        },
+        {
+          "id": "object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef",
+          "propertyCount": 1
+        },
+        {
+          "id": "object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0",
+          "propertyCount": 1
+        },
+        {
+          "id": "object-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88",
+          "propertyCount": 1
+        },
+        {
+          "id": "object-excel-demo-device-1015",
+          "propertyCount": 6
+        },
+        {
+          "id": "object-excel-demo-workshop-1015",
+          "propertyCount": 2
+        },
+        {
+          "id": "object-poc-material",
+          "propertyCount": 14
+        },
+        {
+          "id": "object-poc-finished-product",
+          "propertyCount": 7
+        },
+        {
+          "id": "object-poc-bom",
+          "propertyCount": 9
+        },
+        {
+          "id": "object-poc-equipment",
+          "propertyCount": 3
+        },
+        {
+          "id": "object-poc-warehouse",
+          "propertyCount": 5
+        },
+        {
+          "id": "object-poc-storage-bin",
+          "propertyCount": 5
+        },
+        {
+          "id": "object-poc-routing",
+          "propertyCount": 2
+        },
+        {
+          "id": "object-poc-routing-step",
+          "propertyCount": 9
+        },
+        {
+          "id": "object-poc-supplier",
+          "propertyCount": 5
+        },
+        {
+          "id": "object-poc-mps-header",
+          "propertyCount": 9
+        },
+        {
+          "id": "object-poc-mps-plan-line",
+          "propertyCount": 9
+        },
+        {
+          "id": "object-poc-plan-change",
+          "propertyCount": 11
+        },
+        {
+          "id": "object-poc-production-order",
+          "propertyCount": 9
+        },
+        {
+          "id": "object-poc-production-task",
+          "propertyCount": 7
+        },
+        {
+          "id": "object-poc-task-detail",
+          "propertyCount": 7
+        },
+        {
+          "id": "object-poc-purchase-order",
+          "propertyCount": 5
+        },
+        {
+          "id": "object-poc-purchase-order-line",
+          "propertyCount": 9
+        },
+        {
+          "id": "object-poc-arrival-order",
+          "propertyCount": 7
+        },
+        {
+          "id": "object-poc-arrival-order-line",
+          "propertyCount": 11
+        },
+        {
+          "id": "object-poc-inbound-order",
+          "propertyCount": 7
+        },
+        {
+          "id": "object-poc-inbound-order-line",
+          "propertyCount": 10
+        },
+        {
+          "id": "object-poc-inventory",
+          "propertyCount": 12
+        },
+        {
+          "id": "object-poc-shipment-detail",
+          "propertyCount": 7
+        },
+        {
+          "id": "object-poc-mrp-run-result",
+          "propertyCount": 11
+        },
+        {
+          "id": "object-2e18def6-79d7-4457-891b-c91e379fd1f8",
+          "propertyCount": 1
+        }
+      ],
+      "relationTypes": [
+        {
+          "id": "partner-work",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "partner"
+              ],
+              "min": 1,
+              "max": 1
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "work-item"
+              ],
+              "min": 0,
+              "max": 9007199254740991
+            }
+          ]
+        },
+        {
+          "id": "work-resource",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "work-item"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "resource"
+              ],
+              "min": 0,
+              "max": 9007199254740991
+            }
+          ]
+        },
+        {
+          "id": "relation-excel-demo-device-workshop-1015",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-excel-demo-device-1015"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-excel-demo-workshop-1015"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-bom-parent-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-bom"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-bom-child-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-bom"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-routing-step-routing",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-routing-step"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-routing"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-mps-plan-line-header",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-mps-plan-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-mps-header"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-mps-plan-line-product",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-mps-plan-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-finished-product"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-plan-change-mps-plan-line",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-plan-change"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-mps-plan-line"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-production-order-product",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-production-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-finished-product"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-production-order-routing",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-production-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-routing"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-production-order-mps-plan-line",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-production-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-mps-plan-line"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-production-task-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-production-task"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-production-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-task-detail-task",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-task-detail"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-production-task"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-task-detail-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-task-detail"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-purchase-order-supplier",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-purchase-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-supplier"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-purchase-order-line-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-purchase-order-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-purchase-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-purchase-order-line-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-purchase-order-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-arrival-order-supplier",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-arrival-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-supplier"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-arrival-order-line-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-arrival-order-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-arrival-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-arrival-order-line-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-arrival-order-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-inventory-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-inventory"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-inventory-warehouse",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-inventory"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-warehouse"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-arrival-order-purchase-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-arrival-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-purchase-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-inbound-order-purchase-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-inbound-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-purchase-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-inbound-order-supplier",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-inbound-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-supplier"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-inbound-order-line-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-inbound-order-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-mrp-run-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-mrp-run-result"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-mrp-run-production-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-mrp-run-result"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-production-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-mrp-run-mps-plan-line",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-mrp-run-result"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-mps-plan-line"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-shipment-detail-supplier",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-shipment-detail"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-supplier"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-shipment-detail-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-shipment-detail"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-plan-change-production-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-plan-change"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-production-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-routing-step-next-process",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-routing-step"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-routing-step"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-storage-bin-warehouse",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-storage-bin"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-warehouse"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-inbound-order-line-inbound-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-inbound-order-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-inbound-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-shipment-detail-purchase-order-line",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-shipment-detail"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-purchase-order-line"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-production-task-routing-step",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-production-task"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-routing-step"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relations-58d093c2-d3ce-4ce4-85be-212bf5feb036",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-2e18def6-79d7-4457-891b-c91e379fd1f8"
+              ],
+              "min": 1,
+              "max": 1
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "partner"
+              ],
+              "min": 0,
+              "max": 9007199254740991
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "model": {
+        "modelId": "local-ontology",
+        "version": "snapshot-4",
+        "digest": "c2bf3423932b3aab295a831aac4575d9586e557599f5fb0a953e2d6c637fb987"
+      },
+      "active": false,
+      "activeInModel": false,
+      "workspaceActive": false,
+      "objectTypes": [
+        {
+          "id": "partner",
+          "propertyCount": 3
+        },
+        {
+          "id": "work-item",
+          "propertyCount": 3
+        },
+        {
+          "id": "resource",
+          "propertyCount": 3
+        },
+        {
+          "id": "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+          "propertyCount": 1
+        },
+        {
+          "id": "object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef",
+          "propertyCount": 1
+        },
+        {
+          "id": "object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0",
+          "propertyCount": 1
+        },
+        {
+          "id": "object-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88",
+          "propertyCount": 1
+        },
+        {
+          "id": "object-excel-demo-device-1015",
+          "propertyCount": 6
+        },
+        {
+          "id": "object-excel-demo-workshop-1015",
+          "propertyCount": 2
+        },
+        {
+          "id": "object-poc-material",
+          "propertyCount": 14
+        },
+        {
+          "id": "object-poc-finished-product",
+          "propertyCount": 7
+        },
+        {
+          "id": "object-poc-bom",
+          "propertyCount": 9
+        },
+        {
+          "id": "object-poc-equipment",
+          "propertyCount": 3
+        },
+        {
+          "id": "object-poc-warehouse",
+          "propertyCount": 5
+        },
+        {
+          "id": "object-poc-storage-bin",
+          "propertyCount": 5
+        },
+        {
+          "id": "object-poc-routing",
+          "propertyCount": 2
+        },
+        {
+          "id": "object-poc-routing-step",
+          "propertyCount": 9
+        },
+        {
+          "id": "object-poc-supplier",
+          "propertyCount": 5
+        },
+        {
+          "id": "object-poc-mps-header",
+          "propertyCount": 9
+        },
+        {
+          "id": "object-poc-mps-plan-line",
+          "propertyCount": 9
+        },
+        {
+          "id": "object-poc-plan-change",
+          "propertyCount": 11
+        },
+        {
+          "id": "object-poc-production-order",
+          "propertyCount": 9
+        },
+        {
+          "id": "object-poc-production-task",
+          "propertyCount": 7
+        },
+        {
+          "id": "object-poc-task-detail",
+          "propertyCount": 7
+        },
+        {
+          "id": "object-poc-purchase-order",
+          "propertyCount": 5
+        },
+        {
+          "id": "object-poc-purchase-order-line",
+          "propertyCount": 9
+        },
+        {
+          "id": "object-poc-arrival-order",
+          "propertyCount": 7
+        },
+        {
+          "id": "object-poc-arrival-order-line",
+          "propertyCount": 11
+        },
+        {
+          "id": "object-poc-inbound-order",
+          "propertyCount": 7
+        },
+        {
+          "id": "object-poc-inbound-order-line",
+          "propertyCount": 10
+        },
+        {
+          "id": "object-poc-inventory",
+          "propertyCount": 12
+        },
+        {
+          "id": "object-poc-shipment-detail",
+          "propertyCount": 7
+        },
+        {
+          "id": "object-poc-mrp-run-result",
+          "propertyCount": 11
+        },
+        {
+          "id": "object-2e18def6-79d7-4457-891b-c91e379fd1f8",
+          "propertyCount": 1
+        }
+      ],
+      "relationTypes": [
+        {
+          "id": "partner-work",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "partner"
+              ],
+              "min": 1,
+              "max": 1
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "work-item"
+              ],
+              "min": 0,
+              "max": 9007199254740991
+            }
+          ]
+        },
+        {
+          "id": "work-resource",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "work-item"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "resource"
+              ],
+              "min": 0,
+              "max": 9007199254740991
+            }
+          ]
+        },
+        {
+          "id": "relation-excel-demo-device-workshop-1015",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-excel-demo-device-1015"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-excel-demo-workshop-1015"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-bom-parent-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-bom"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-bom-child-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-bom"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-routing-step-routing",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-routing-step"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-routing"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-mps-plan-line-header",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-mps-plan-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-mps-header"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-mps-plan-line-product",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-mps-plan-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-finished-product"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-plan-change-mps-plan-line",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-plan-change"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-mps-plan-line"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-production-order-product",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-production-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-finished-product"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-production-order-routing",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-production-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-routing"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-production-order-mps-plan-line",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-production-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-mps-plan-line"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-production-task-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-production-task"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-production-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-task-detail-task",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-task-detail"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-production-task"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-task-detail-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-task-detail"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-purchase-order-supplier",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-purchase-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-supplier"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-purchase-order-line-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-purchase-order-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-purchase-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-purchase-order-line-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-purchase-order-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-arrival-order-supplier",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-arrival-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-supplier"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-arrival-order-line-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-arrival-order-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-arrival-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-arrival-order-line-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-arrival-order-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-inventory-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-inventory"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-inventory-warehouse",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-inventory"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-warehouse"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-arrival-order-purchase-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-arrival-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-purchase-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-inbound-order-purchase-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-inbound-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-purchase-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-inbound-order-supplier",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-inbound-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-supplier"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-inbound-order-line-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-inbound-order-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-mrp-run-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-mrp-run-result"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-mrp-run-production-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-mrp-run-result"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-production-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-mrp-run-mps-plan-line",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-mrp-run-result"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-mps-plan-line"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-shipment-detail-supplier",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-shipment-detail"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-supplier"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-shipment-detail-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-shipment-detail"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-plan-change-production-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-plan-change"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-production-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-routing-step-next-process",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-routing-step"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-routing-step"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-storage-bin-warehouse",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-storage-bin"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-warehouse"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-inbound-order-line-inbound-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-inbound-order-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-inbound-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-shipment-detail-purchase-order-line",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-shipment-detail"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-purchase-order-line"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-production-task-routing-step",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-production-task"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-routing-step"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relations-58d093c2-d3ce-4ce4-85be-212bf5feb036",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-2e18def6-79d7-4457-891b-c91e379fd1f8"
+              ],
+              "min": 1,
+              "max": 1
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "partner"
+              ],
+              "min": 0,
+              "max": 9007199254740991
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "model": {
+        "modelId": "local-ontology",
+        "version": "snapshot-5",
+        "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+      },
+      "active": true,
+      "activeInModel": true,
+      "workspaceActive": true,
+      "objectTypes": [
+        {
+          "id": "partner",
+          "propertyCount": 3
+        },
+        {
+          "id": "work-item",
+          "propertyCount": 3
+        },
+        {
+          "id": "resource",
+          "propertyCount": 3
+        },
+        {
+          "id": "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+          "propertyCount": 1
+        },
+        {
+          "id": "object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef",
+          "propertyCount": 1
+        },
+        {
+          "id": "object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0",
+          "propertyCount": 1
+        },
+        {
+          "id": "object-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88",
+          "propertyCount": 1
+        },
+        {
+          "id": "object-excel-demo-device-1015",
+          "propertyCount": 6
+        },
+        {
+          "id": "object-excel-demo-workshop-1015",
+          "propertyCount": 2
+        },
+        {
+          "id": "object-poc-material",
+          "propertyCount": 14
+        },
+        {
+          "id": "object-poc-finished-product",
+          "propertyCount": 7
+        },
+        {
+          "id": "object-poc-bom",
+          "propertyCount": 9
+        },
+        {
+          "id": "object-poc-equipment",
+          "propertyCount": 3
+        },
+        {
+          "id": "object-poc-warehouse",
+          "propertyCount": 5
+        },
+        {
+          "id": "object-poc-storage-bin",
+          "propertyCount": 5
+        },
+        {
+          "id": "object-poc-routing",
+          "propertyCount": 2
+        },
+        {
+          "id": "object-poc-routing-step",
+          "propertyCount": 9
+        },
+        {
+          "id": "object-poc-supplier",
+          "propertyCount": 5
+        },
+        {
+          "id": "object-poc-mps-header",
+          "propertyCount": 9
+        },
+        {
+          "id": "object-poc-mps-plan-line",
+          "propertyCount": 9
+        },
+        {
+          "id": "object-poc-plan-change",
+          "propertyCount": 11
+        },
+        {
+          "id": "object-poc-production-order",
+          "propertyCount": 9
+        },
+        {
+          "id": "object-poc-production-task",
+          "propertyCount": 7
+        },
+        {
+          "id": "object-poc-task-detail",
+          "propertyCount": 7
+        },
+        {
+          "id": "object-poc-purchase-order",
+          "propertyCount": 5
+        },
+        {
+          "id": "object-poc-purchase-order-line",
+          "propertyCount": 9
+        },
+        {
+          "id": "object-poc-arrival-order",
+          "propertyCount": 7
+        },
+        {
+          "id": "object-poc-arrival-order-line",
+          "propertyCount": 11
+        },
+        {
+          "id": "object-poc-inbound-order",
+          "propertyCount": 7
+        },
+        {
+          "id": "object-poc-inbound-order-line",
+          "propertyCount": 10
+        },
+        {
+          "id": "object-poc-inventory",
+          "propertyCount": 12
+        },
+        {
+          "id": "object-poc-shipment-detail",
+          "propertyCount": 7
+        },
+        {
+          "id": "object-poc-mrp-run-result",
+          "propertyCount": 11
+        },
+        {
+          "id": "object-2e18def6-79d7-4457-891b-c91e379fd1f8",
+          "propertyCount": 1
+        }
+      ],
+      "relationTypes": [
+        {
+          "id": "partner-work",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "partner"
+              ],
+              "min": 1,
+              "max": 1
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "work-item"
+              ],
+              "min": 0,
+              "max": 9007199254740991
+            }
+          ]
+        },
+        {
+          "id": "work-resource",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "work-item"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "resource"
+              ],
+              "min": 0,
+              "max": 9007199254740991
+            }
+          ]
+        },
+        {
+          "id": "relation-excel-demo-device-workshop-1015",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-excel-demo-device-1015"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-excel-demo-workshop-1015"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-bom-parent-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-bom"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-bom-child-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-bom"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-routing-step-routing",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-routing-step"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-routing"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-mps-plan-line-header",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-mps-plan-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-mps-header"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-mps-plan-line-product",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-mps-plan-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-finished-product"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-plan-change-mps-plan-line",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-plan-change"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-mps-plan-line"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-production-order-product",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-production-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-finished-product"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-production-order-routing",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-production-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-routing"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-production-order-mps-plan-line",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-production-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-mps-plan-line"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-production-task-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-production-task"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-production-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-task-detail-task",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-task-detail"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-production-task"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-task-detail-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-task-detail"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-purchase-order-supplier",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-purchase-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-supplier"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-purchase-order-line-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-purchase-order-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-purchase-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-purchase-order-line-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-purchase-order-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-arrival-order-supplier",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-arrival-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-supplier"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-arrival-order-line-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-arrival-order-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-arrival-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-arrival-order-line-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-arrival-order-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-inventory-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-inventory"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-inventory-warehouse",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-inventory"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-warehouse"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-arrival-order-purchase-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-arrival-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-purchase-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-inbound-order-purchase-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-inbound-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-purchase-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-inbound-order-supplier",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-inbound-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-supplier"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-inbound-order-line-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-inbound-order-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-mrp-run-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-mrp-run-result"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-mrp-run-production-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-mrp-run-result"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-production-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-mrp-run-mps-plan-line",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-mrp-run-result"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-mps-plan-line"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-shipment-detail-supplier",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-shipment-detail"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-supplier"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-shipment-detail-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-shipment-detail"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-plan-change-production-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-plan-change"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-production-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-routing-step-next-process",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-routing-step"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-routing-step"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-storage-bin-warehouse",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-storage-bin"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-warehouse"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-inbound-order-line-inbound-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-inbound-order-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-inbound-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-shipment-detail-purchase-order-line",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-shipment-detail"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-purchase-order-line"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-production-task-routing-step",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-production-task"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-routing-step"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relations-58d093c2-d3ce-4ce4-85be-212bf5feb036",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-2e18def6-79d7-4457-891b-c91e379fd1f8"
+              ],
+              "min": 1,
+              "max": 1
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "partner"
+              ],
+              "min": 0,
+              "max": 9007199254740991
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "model": {
+        "modelId": "local-ontology",
+        "version": "snapshot-6",
+        "digest": "1fda1061807f8b962a8023372016490b5771479e0dc70838ba2f91851af7ca98"
+      },
+      "active": false,
+      "activeInModel": false,
+      "workspaceActive": false,
+      "objectTypes": [
+        {
+          "id": "partner",
+          "propertyCount": 3
+        },
+        {
+          "id": "work-item",
+          "propertyCount": 3
+        },
+        {
+          "id": "resource",
+          "propertyCount": 3
+        },
+        {
+          "id": "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+          "propertyCount": 1
+        },
+        {
+          "id": "object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef",
+          "propertyCount": 1
+        },
+        {
+          "id": "object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0",
+          "propertyCount": 1
+        },
+        {
+          "id": "object-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88",
+          "propertyCount": 1
+        },
+        {
+          "id": "object-excel-demo-device-1015",
+          "propertyCount": 6
+        },
+        {
+          "id": "object-excel-demo-workshop-1015",
+          "propertyCount": 2
+        },
+        {
+          "id": "object-poc-material",
+          "propertyCount": 14
+        },
+        {
+          "id": "object-poc-finished-product",
+          "propertyCount": 7
+        },
+        {
+          "id": "object-poc-bom",
+          "propertyCount": 9
+        },
+        {
+          "id": "object-poc-equipment",
+          "propertyCount": 3
+        },
+        {
+          "id": "object-poc-warehouse",
+          "propertyCount": 5
+        },
+        {
+          "id": "object-poc-storage-bin",
+          "propertyCount": 5
+        },
+        {
+          "id": "object-poc-routing",
+          "propertyCount": 2
+        },
+        {
+          "id": "object-poc-routing-step",
+          "propertyCount": 9
+        },
+        {
+          "id": "object-poc-supplier",
+          "propertyCount": 5
+        },
+        {
+          "id": "object-poc-mps-header",
+          "propertyCount": 9
+        },
+        {
+          "id": "object-poc-mps-plan-line",
+          "propertyCount": 9
+        },
+        {
+          "id": "object-poc-plan-change",
+          "propertyCount": 11
+        },
+        {
+          "id": "object-poc-production-order",
+          "propertyCount": 9
+        },
+        {
+          "id": "object-poc-production-task",
+          "propertyCount": 7
+        },
+        {
+          "id": "object-poc-task-detail",
+          "propertyCount": 7
+        },
+        {
+          "id": "object-poc-purchase-order",
+          "propertyCount": 5
+        },
+        {
+          "id": "object-poc-purchase-order-line",
+          "propertyCount": 9
+        },
+        {
+          "id": "object-poc-arrival-order",
+          "propertyCount": 7
+        },
+        {
+          "id": "object-poc-arrival-order-line",
+          "propertyCount": 11
+        },
+        {
+          "id": "object-poc-inbound-order",
+          "propertyCount": 7
+        },
+        {
+          "id": "object-poc-inbound-order-line",
+          "propertyCount": 10
+        },
+        {
+          "id": "object-poc-inventory",
+          "propertyCount": 12
+        },
+        {
+          "id": "object-poc-shipment-detail",
+          "propertyCount": 7
+        },
+        {
+          "id": "object-poc-mrp-run-result",
+          "propertyCount": 11
+        },
+        {
+          "id": "object-2e18def6-79d7-4457-891b-c91e379fd1f8",
+          "propertyCount": 1
+        },
+        {
+          "id": "engine_ebbb526fb5bb0648263376f20d727560",
+          "propertyCount": 1
+        }
+      ],
+      "relationTypes": [
+        {
+          "id": "partner-work",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "partner"
+              ],
+              "min": 1,
+              "max": 1
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "work-item"
+              ],
+              "min": 0,
+              "max": 9007199254740991
+            }
+          ]
+        },
+        {
+          "id": "work-resource",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "work-item"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "resource"
+              ],
+              "min": 0,
+              "max": 9007199254740991
+            }
+          ]
+        },
+        {
+          "id": "relation-excel-demo-device-workshop-1015",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-excel-demo-device-1015"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-excel-demo-workshop-1015"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-bom-parent-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-bom"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-bom-child-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-bom"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-routing-step-routing",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-routing-step"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-routing"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-mps-plan-line-header",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-mps-plan-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-mps-header"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-mps-plan-line-product",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-mps-plan-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-finished-product"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-plan-change-mps-plan-line",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-plan-change"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-mps-plan-line"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-production-order-product",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-production-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-finished-product"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-production-order-routing",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-production-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-routing"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-production-order-mps-plan-line",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-production-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-mps-plan-line"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-production-task-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-production-task"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-production-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-task-detail-task",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-task-detail"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-production-task"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-task-detail-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-task-detail"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-purchase-order-supplier",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-purchase-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-supplier"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-purchase-order-line-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-purchase-order-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-purchase-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-purchase-order-line-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-purchase-order-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-arrival-order-supplier",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-arrival-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-supplier"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-arrival-order-line-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-arrival-order-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-arrival-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-arrival-order-line-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-arrival-order-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-inventory-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-inventory"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-inventory-warehouse",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-inventory"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-warehouse"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-arrival-order-purchase-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-arrival-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-purchase-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-inbound-order-purchase-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-inbound-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-purchase-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-inbound-order-supplier",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-inbound-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-supplier"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-inbound-order-line-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-inbound-order-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-mrp-run-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-mrp-run-result"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-mrp-run-production-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-mrp-run-result"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-production-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-mrp-run-mps-plan-line",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-mrp-run-result"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-mps-plan-line"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-shipment-detail-supplier",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-shipment-detail"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-supplier"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-shipment-detail-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-shipment-detail"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-plan-change-production-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-plan-change"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-production-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-routing-step-next-process",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-routing-step"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-routing-step"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-storage-bin-warehouse",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-storage-bin"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-warehouse"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-inbound-order-line-inbound-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-inbound-order-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-inbound-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-shipment-detail-purchase-order-line",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-shipment-detail"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-purchase-order-line"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-production-task-routing-step",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-production-task"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-routing-step"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relations-58d093c2-d3ce-4ce4-85be-212bf5feb036",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-2e18def6-79d7-4457-891b-c91e379fd1f8"
+              ],
+              "min": 1,
+              "max": 1
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "partner"
+              ],
+              "min": 0,
+              "max": 9007199254740991
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "model": {
+        "modelId": "local-ontology",
+        "version": "snapshot-7",
+        "digest": "4ab82cdb9601e11cbe679bca0fed79b6fb2a3eb88a4341da974f0ba657cb90bc"
+      },
+      "active": false,
+      "activeInModel": false,
+      "workspaceActive": false,
+      "objectTypes": [
+        {
+          "id": "partner",
+          "propertyCount": 3
+        },
+        {
+          "id": "work-item",
+          "propertyCount": 3
+        },
+        {
+          "id": "resource",
+          "propertyCount": 3
+        },
+        {
+          "id": "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+          "propertyCount": 1
+        },
+        {
+          "id": "object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef",
+          "propertyCount": 1
+        },
+        {
+          "id": "object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0",
+          "propertyCount": 1
+        },
+        {
+          "id": "object-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88",
+          "propertyCount": 1
+        },
+        {
+          "id": "object-excel-demo-device-1015",
+          "propertyCount": 6
+        },
+        {
+          "id": "object-excel-demo-workshop-1015",
+          "propertyCount": 2
+        },
+        {
+          "id": "object-poc-material",
+          "propertyCount": 14
+        },
+        {
+          "id": "object-poc-finished-product",
+          "propertyCount": 7
+        },
+        {
+          "id": "object-poc-bom",
+          "propertyCount": 9
+        },
+        {
+          "id": "object-poc-equipment",
+          "propertyCount": 3
+        },
+        {
+          "id": "object-poc-warehouse",
+          "propertyCount": 5
+        },
+        {
+          "id": "object-poc-storage-bin",
+          "propertyCount": 5
+        },
+        {
+          "id": "object-poc-routing",
+          "propertyCount": 2
+        },
+        {
+          "id": "object-poc-routing-step",
+          "propertyCount": 9
+        },
+        {
+          "id": "object-poc-supplier",
+          "propertyCount": 5
+        },
+        {
+          "id": "object-poc-mps-header",
+          "propertyCount": 9
+        },
+        {
+          "id": "object-poc-mps-plan-line",
+          "propertyCount": 9
+        },
+        {
+          "id": "object-poc-plan-change",
+          "propertyCount": 11
+        },
+        {
+          "id": "object-poc-production-order",
+          "propertyCount": 9
+        },
+        {
+          "id": "object-poc-production-task",
+          "propertyCount": 7
+        },
+        {
+          "id": "object-poc-task-detail",
+          "propertyCount": 7
+        },
+        {
+          "id": "object-poc-purchase-order",
+          "propertyCount": 5
+        },
+        {
+          "id": "object-poc-purchase-order-line",
+          "propertyCount": 9
+        },
+        {
+          "id": "object-poc-arrival-order",
+          "propertyCount": 7
+        },
+        {
+          "id": "object-poc-arrival-order-line",
+          "propertyCount": 11
+        },
+        {
+          "id": "object-poc-inbound-order",
+          "propertyCount": 7
+        },
+        {
+          "id": "object-poc-inbound-order-line",
+          "propertyCount": 10
+        },
+        {
+          "id": "object-poc-inventory",
+          "propertyCount": 12
+        },
+        {
+          "id": "object-poc-shipment-detail",
+          "propertyCount": 7
+        },
+        {
+          "id": "object-poc-mrp-run-result",
+          "propertyCount": 11
+        },
+        {
+          "id": "object-2e18def6-79d7-4457-891b-c91e379fd1f8",
+          "propertyCount": 1
+        },
+        {
+          "id": "engine_ebbb526fb5bb0648263376f20d727560",
+          "propertyCount": 1
+        }
+      ],
+      "relationTypes": [
+        {
+          "id": "partner-work",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "partner"
+              ],
+              "min": 1,
+              "max": 1
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "work-item"
+              ],
+              "min": 0,
+              "max": 9007199254740991
+            }
+          ]
+        },
+        {
+          "id": "work-resource",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "work-item"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "resource"
+              ],
+              "min": 0,
+              "max": 9007199254740991
+            }
+          ]
+        },
+        {
+          "id": "relation-excel-demo-device-workshop-1015",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-excel-demo-device-1015"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-excel-demo-workshop-1015"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-bom-parent-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-bom"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-bom-child-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-bom"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-routing-step-routing",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-routing-step"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-routing"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-mps-plan-line-header",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-mps-plan-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-mps-header"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-mps-plan-line-product",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-mps-plan-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-finished-product"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-plan-change-mps-plan-line",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-plan-change"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-mps-plan-line"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-production-order-product",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-production-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-finished-product"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-production-order-routing",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-production-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-routing"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-production-order-mps-plan-line",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-production-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-mps-plan-line"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-production-task-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-production-task"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-production-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-task-detail-task",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-task-detail"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-production-task"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-task-detail-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-task-detail"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-purchase-order-supplier",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-purchase-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-supplier"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-purchase-order-line-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-purchase-order-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-purchase-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-purchase-order-line-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-purchase-order-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-arrival-order-supplier",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-arrival-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-supplier"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-arrival-order-line-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-arrival-order-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-arrival-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-arrival-order-line-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-arrival-order-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-inventory-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-inventory"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-inventory-warehouse",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-inventory"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-warehouse"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-arrival-order-purchase-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-arrival-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-purchase-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-inbound-order-purchase-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-inbound-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-purchase-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-inbound-order-supplier",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-inbound-order"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-supplier"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-inbound-order-line-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-inbound-order-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-mrp-run-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-mrp-run-result"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-mrp-run-production-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-mrp-run-result"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-production-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-mrp-run-mps-plan-line",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-mrp-run-result"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-mps-plan-line"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-shipment-detail-supplier",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-shipment-detail"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-supplier"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-shipment-detail-material",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-shipment-detail"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-material"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-plan-change-production-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-plan-change"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-production-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-routing-step-next-process",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-routing-step"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-routing-step"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-storage-bin-warehouse",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-storage-bin"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-warehouse"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-inbound-order-line-inbound-order",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-inbound-order-line"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-inbound-order"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-shipment-detail-purchase-order-line",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-shipment-detail"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-purchase-order-line"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relation-poc-production-task-routing-step",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-poc-production-task"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-poc-routing-step"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "id": "relations-58d093c2-d3ce-4ce4-85be-212bf5feb036",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-2e18def6-79d7-4457-891b-c91e379fd1f8"
+              ],
+              "min": 1,
+              "max": 1
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "partner"
+              ],
+              "min": 0,
+              "max": 9007199254740991
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "model": {
+        "modelId": "r8x-objrelease-mx2piedz",
+        "version": "0.9",
+        "digest": "f4cde790b86dfd3b0b3807ae8d22c27f3936d2541e79ab206055555d87a2caac"
+      },
+      "active": true,
+      "activeInModel": true,
+      "workspaceActive": false,
+      "objectTypes": [
+        {
+          "id": "object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118",
+          "propertyCount": 1
+        },
+        {
+          "id": "object-6c281cc3-aeca-4ab4-9c1c-698cc6505377",
+          "propertyCount": 0
+        }
+      ],
+      "relationTypes": [
+        {
+          "id": "relations-8f01a2fd-e82f-4e00-8b9b-804a896d9c18",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-6c281cc3-aeca-4ab4-9c1c-698cc6505377"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "model": {
+        "modelId": "r8x-objrelease-mx2piedz",
+        "version": "1.0",
+        "digest": "f16b8941cb6d02f3b71cadfc5c3e7f1cc98567d6ca547f57458f9eb517656c18"
+      },
+      "active": false,
+      "activeInModel": false,
+      "workspaceActive": false,
+      "objectTypes": [
+        {
+          "id": "object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118",
+          "propertyCount": 1
+        },
+        {
+          "id": "object-6c281cc3-aeca-4ab4-9c1c-698cc6505377",
+          "propertyCount": 0
+        }
+      ],
+      "relationTypes": [
+        {
+          "id": "relations-8f01a2fd-e82f-4e00-8b9b-804a896d9c18",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-6c281cc3-aeca-4ab4-9c1c-698cc6505377"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "model": {
+        "modelId": "r8x-objrelease-mx2piedz",
+        "version": "snapshot-1",
+        "digest": "c8b6ff8c80bf9d9402cc2c2c0000d5256702d192bc04fe687ff873403433749e"
+      },
+      "active": false,
+      "activeInModel": false,
+      "workspaceActive": false,
+      "objectTypes": [
+        {
+          "id": "object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118",
+          "propertyCount": 2
+        },
+        {
+          "id": "object-6c281cc3-aeca-4ab4-9c1c-698cc6505377",
+          "propertyCount": 0
+        }
+      ],
+      "relationTypes": [
+        {
+          "id": "relations-8f01a2fd-e82f-4e00-8b9b-804a896d9c18",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118"
+              ],
+              "min": 1,
+              "max": 9007199254740991
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "object-6c281cc3-aeca-4ab4-9c1c-698cc6505377"
+              ],
+              "min": 0,
+              "max": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "model": {
+        "modelId": "本地初始化验收_20261026",
+        "version": "1",
+        "digest": "94089d0f51feb11e7e0144f012cb18bdc50a80754bb0858e2e8318e1a6eb2d1e"
+      },
+      "active": true,
+      "activeInModel": true,
+      "workspaceActive": false,
+      "objectTypes": [
+        {
+          "id": "product",
+          "propertyCount": 2
+        }
+      ],
+      "relationTypes": [
+        {
+          "id": "替代产品",
+          "roles": [
+            {
+              "id": "original",
+              "objectTypeIds": [
+                "product"
+              ],
+              "min": 1,
+              "max": 1
+            },
+            {
+              "id": "replacement",
+              "objectTypeIds": [
+                "product"
+              ],
+              "min": 1,
+              "max": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

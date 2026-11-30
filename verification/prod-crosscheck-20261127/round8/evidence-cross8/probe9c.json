@@ -1,0 +1,241 @@
+{
+  "nonce": "r8x-p9-mx2q032r-g6qwn",
+  "resource": {
+    "revision": 370,
+    "status": 200
+  },
+  "policySave": {
+    "revision": 371,
+    "status": 200
+  },
+  "policyPublish": {
+    "revision": 372,
+    "status": 200
+  },
+  "evaluateActive": {
+    "status": 200,
+    "decision": "confirm",
+    "reason": "需要应用组织本次人工确认。",
+    "reviewers": [
+      "工作台操作员"
+    ],
+    "policyVersion": 1
+  },
+  "policyOn": [
+    {
+      "status": "active",
+      "version": 1,
+      "effective": {
+        "mode": "manual",
+        "name": "R8 P9 策略 r8x-p9-mx2q032r-g6qwn",
+        "maxAmount": 0,
+        "resourceId": "r8x-p9-mx2q032r-g6qwn-resource",
+        "validMinutes": 30,
+        "confirmGroupId": "718544ed-223a-4ffa-9abb-763dff158311"
+      }
+    }
+  ],
+  "policyDisable": {
+    "revision": 373,
+    "status": 200
+  },
+  "evaluateDisabled": {
+    "status": 200,
+    "decision": "deny",
+    "reason": "业务写操作需要唯一有效的执行策略。"
+  },
+  "policyOff": [
+    {
+      "status": "disabled",
+      "version": 1,
+      "effective": {
+        "mode": "manual",
+        "name": "R8 P9 策略 r8x-p9-mx2q032r-g6qwn",
+        "maxAmount": 0,
+        "resourceId": "r8x-p9-mx2q032r-g6qwn-resource",
+        "validMinutes": 30,
+        "confirmGroupId": "718544ed-223a-4ffa-9abb-763dff158311"
+      }
+    }
+  ],
+  "modelBefore": {
+    "status": 200,
+    "items": [
+      {
+        "version": "0.9",
+        "revision": 2,
+        "status": "published",
+        "activeInModel": true
+      },
+      {
+        "version": "1.0",
+        "revision": 2,
+        "status": "published",
+        "activeInModel": false
+      },
+      {
+        "version": "1.1",
+        "revision": 1,
+        "status": "draft",
+        "activeInModel": false
+      },
+      {
+        "version": "snapshot-1",
+        "revision": 3,
+        "status": "published",
+        "activeInModel": false
+      }
+    ]
+  },
+  "activationToSnapshot": {
+    "version": "snapshot-1",
+    "expectedRevision": 2,
+    "status": 200,
+    "state": "committed",
+    "receipt": {
+      "kind": "activateModel",
+      "entityId": "r8x-objrelease-mx2piedz",
+      "revision": 3
+    }
+  },
+  "modelAfterSnapshot": {
+    "status": 200,
+    "items": [
+      {
+        "version": "0.9",
+        "revision": 2,
+        "status": "published",
+        "activeInModel": false
+      },
+      {
+        "version": "1.0",
+        "revision": 2,
+        "status": "published",
+        "activeInModel": false
+      },
+      {
+        "version": "1.1",
+        "revision": 1,
+        "status": "draft",
+        "activeInModel": false
+      },
+      {
+        "version": "snapshot-1",
+        "revision": 3,
+        "status": "published",
+        "activeInModel": true
+      }
+    ]
+  },
+  "releaseAfterSnapshot": {
+    "status": 200,
+    "revision": 3,
+    "releases": 1,
+    "versions": [
+      "2.0"
+    ]
+  },
+  "workspaceAfterSnapshot": {
+    "status": 200,
+    "revision": 6,
+    "modelId": "local-ontology",
+    "version": "snapshot-5",
+    "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+  },
+  "activationBack": {
+    "version": "0.9",
+    "expectedRevision": 3,
+    "status": 200,
+    "state": "committed",
+    "receipt": {
+      "kind": "activateModel",
+      "entityId": "r8x-objrelease-mx2piedz",
+      "revision": 2
+    }
+  },
+  "modelAfterBack": {
+    "status": 200,
+    "items": [
+      {
+        "version": "0.9",
+        "revision": 2,
+        "status": "published",
+        "activeInModel": true
+      },
+      {
+        "version": "1.0",
+        "revision": 2,
+        "status": "published",
+        "activeInModel": false
+      },
+      {
+        "version": "1.1",
+        "revision": 1,
+        "status": "draft",
+        "activeInModel": false
+      },
+      {
+        "version": "snapshot-1",
+        "revision": 3,
+        "status": "published",
+        "activeInModel": false
+      }
+    ]
+  },
+  "releaseAfterBack": {
+    "status": 200,
+    "revision": 3,
+    "releases": 1,
+    "versions": [
+      "2.0"
+    ]
+  },
+  "workspaceAfterBack": {
+    "status": 200,
+    "revision": 6,
+    "modelId": "local-ontology",
+    "version": "snapshot-5",
+    "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+  },
+  "objectQuery": {
+    "status": 200,
+    "complete": true,
+    "page": 1,
+    "pageSize": 2,
+    "totalRows": 3,
+    "matchingCount": 3,
+    "rows": 2,
+    "fields": 3,
+    "limits": {
+      "maxFilters": 10,
+      "maxAggregates": 10,
+      "maxRows": 50000,
+      "maxPageSize": 100,
+      "requestBytes": 16384,
+      "responseBytes": 2097152,
+      "decimalDigits": 100,
+      "decimalScale": 100,
+      "decimalExponent": 100,
+      "sumDigits": 110
+    }
+  },
+  "measureQuery": {
+    "status": 404,
+    "code": "MEASURE_NOT_FOUND",
+    "message": "度量不存在。"
+  },
+  "headers": {
+    "status": 200,
+    "csp": "frame-ancestors 'self'",
+    "hsts": "max-age=31536000",
+    "xfo": "SAMEORIGIN",
+    "nosniff": "nosniff"
+  },
+  "rate": {
+    "attempts": 150,
+    "first429": null,
+    "statuses": {
+      "200": 150
+    }
+  }
+}

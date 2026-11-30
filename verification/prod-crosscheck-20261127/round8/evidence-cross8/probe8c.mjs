@@ -1,0 +1,12 @@
+﻿import { login, makeCaller, save } from './lib.mjs';
+const s=await login(); const call=makeCaller(s.cookie);
+const app=await call('/application-api/apps/acb6ec56-66f2-461b-a041-498f579674f5');
+console.log('app',app.status,JSON.stringify(app.body).slice(0,3000));
+save('probe-app.json',{status:app.status,body:app.body});
+const o=await call('/ontology-api/objects/query',{method:'POST',body:{request:{objectId:'partner',mode:'published',pageSize:10}}});
+console.log('partner',o.status,'rows',o.body?.rows?.length,'totalRows',o.body?.totalRows,'matchingCount',o.body?.matchingCount,'fields',JSON.stringify(o.body?.fields),'limits',JSON.stringify(o.body?.limits));
+console.log(JSON.stringify(o.body?.rows||[],null,1).slice(0,3500));
+save('probe-partner-full.json',{status:o.status,body:o.body});
+const w=await call('/ontology-api/objects/query',{method:'POST',body:{request:{objectId:'partner',mode:'workspace',pageSize:10}}});
+console.log('partner.workspace',w.status,'rows',w.body?.rows?.length,'totalRows',w.body?.totalRows,'matchingCount',w.body?.matchingCount);
+save('probe-partner-workspace.json',{status:w.status,body:w.body});

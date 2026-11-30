@@ -1,0 +1,1014 @@
+{
+  "summary": {
+    "generatedAt": "2026-11-30T03:32:33.517Z",
+    "baseUrl": "http://127.0.0.1:3103",
+    "browser": "Chrome/158.0.8127.37",
+    "viewport": "1440x900",
+    "head": "1299f5daba58bef1c96d07677c226d1ed94f126e",
+    "runningRevision": "c33a3314cf26bd60848adeeda570ccd5d51eb03f",
+    "states": 27,
+    "pass": 27,
+    "fail": 0,
+    "blocked": 0,
+    "p0": 0,
+    "p1": 0,
+    "p2": 0,
+    "p3": 3,
+    "consoleErrors": 0,
+    "screenshots": 15
+  },
+  "checks": [
+    {
+      "id": "C01",
+      "group": "home",
+      "state": "root",
+      "name": "根路径 /workbench 落到平台首页 HOME",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "标题为 HuntianOS",
+          "ok": true,
+          "detail": "HuntianOS"
+        },
+        {
+          "name": "主区 data-metaontoos-main=HOME",
+          "ok": true,
+          "detail": "HOME"
+        },
+        {
+          "name": "platform-home 可见",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "正文含「平台首页」",
+          "ok": true,
+          "detail": "bodyLen=170"
+        },
+        {
+          "name": "正文不含「选择工作区」",
+          "ok": true,
+          "detail": "bodyLen=170"
+        },
+        {
+          "name": "最终 URL 无 panel/area",
+          "ok": true,
+          "detail": "/workbench"
+        },
+        {
+          "name": "内嵌首页 iframe 存在",
+          "ok": true,
+          "detail": "{\"present\":true,\"loaded\":true,\"sample\":\"34 本体对象 39 业务关系 212 本体属性 ◎ 2D 切换 3D ▶ 动效已暂停 + − ⊡ 业务伙伴 业务事项 业务资源 演示设备 5fbd5a56 演示设备 9c30255e 演示设备 6e899ccb 演示设备 ed14793c Excel演示设备1015 Excel演示车间1015 物料 产成品 BOM 设备信息 仓库 货位 工艺路线主体 工艺\"}"
+        }
+      ],
+      "detail": "iframeLoaded=true; iframeSample=34 本体对象 39 业务关系 212 本体属性 ◎ 2D 切换 3D ▶ 动效已暂停 + − ⊡ 业务伙伴 业务事项 业务资源 演示设备 5fbd5a56 演示设备 9c30255e 演示设备 6e899ccb 演示设备 ed14793c Excel演示设备1015 Excel演示车间1015 物料 产成品 BOM 设备信息 仓库 货位 工艺路线主体 工艺; bodyLen=170",
+      "screenshot": "screens-ui8/01-root-home.png"
+    },
+    {
+      "id": "C02",
+      "group": "ontology",
+      "state": "deep-link",
+      "name": "深链 /workbench/ontology/model 落到本体中心",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "最终 URL 无 panel/area",
+          "ok": true,
+          "detail": "/workbench"
+        },
+        {
+          "name": "H1 为本体列表",
+          "ok": true,
+          "detail": "[\"本体列表\"]"
+        },
+        {
+          "name": "正文显示“共 N 个本体对象”",
+          "ok": true,
+          "detail": "bodyLen=1970"
+        },
+        {
+          "name": "不是空聊天壳",
+          "ok": true,
+          "detail": "bodyLen=1970"
+        }
+      ],
+      "detail": "url=/workbench; h1=[\"本体列表\"]; bodyLen=1970",
+      "screenshot": "screens-ui8/02-ontology.png"
+    },
+    {
+      "id": "C03",
+      "group": "data",
+      "state": "catalog",
+      "name": "深链 /workbench/data/catalog 落到数据中心·数据目录",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "主区 data-metaontoos-main=DATA",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "当前入口为数据目录",
+          "ok": true,
+          "detail": "数据目录"
+        },
+        {
+          "name": "最终 URL 无 panel/area",
+          "ok": true,
+          "detail": "/workbench"
+        },
+        {
+          "name": "正文为数据目录内容",
+          "ok": true,
+          "detail": "bodyLen=3880"
+        }
+      ],
+      "detail": "url=/workbench; h1=[\"数据目录\"]; bodyLen=3880",
+      "screenshot": "screens-ui8/03-data-catalog.png"
+    },
+    {
+      "id": "C04",
+      "group": "data",
+      "state": "数据接入",
+      "name": "数据中心入口「数据接入」可切换",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "入口按钮存在并可点击",
+          "ok": true,
+          "detail": "undefined"
+        },
+        {
+          "name": "入口高亮 aria-current=page",
+          "ok": true,
+          "detail": "数据接入"
+        },
+        {
+          "name": "主区仍为 DATA",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "最终 URL 无 panel/area",
+          "ok": true,
+          "detail": "/workbench"
+        },
+        {
+          "name": "正文出现「数据接入」",
+          "ok": true,
+          "detail": "bodyLen=3643"
+        },
+        {
+          "name": "内容已渲染（bodyLen ≥ 700）",
+          "ok": true,
+          "detail": "3643"
+        }
+      ],
+      "detail": "url=/workbench; current=数据接入; h1=[\"数据接入\"]; bodyLen=3643"
+    },
+    {
+      "id": "C05",
+      "group": "data",
+      "state": "业务对象",
+      "name": "数据中心入口「业务对象」可切换",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "入口按钮存在并可点击",
+          "ok": true,
+          "detail": "undefined"
+        },
+        {
+          "name": "入口高亮 aria-current=page",
+          "ok": true,
+          "detail": "业务对象"
+        },
+        {
+          "name": "主区仍为 DATA",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "最终 URL 无 panel/area",
+          "ok": true,
+          "detail": "/workbench"
+        },
+        {
+          "name": "正文出现「业务对象」",
+          "ok": true,
+          "detail": "bodyLen=7849"
+        },
+        {
+          "name": "内容已渲染（bodyLen ≥ 700）",
+          "ok": true,
+          "detail": "7849"
+        }
+      ],
+      "detail": "url=/workbench; current=业务对象; h1=[\"业务对象\"]; bodyLen=7849",
+      "screenshot": "screens-ui8/09-data-objects.png"
+    },
+    {
+      "id": "C06",
+      "group": "data",
+      "state": "待处理",
+      "name": "数据中心入口「待处理」可切换",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "入口按钮存在并可点击",
+          "ok": true,
+          "detail": "undefined"
+        },
+        {
+          "name": "入口高亮 aria-current=page",
+          "ok": true,
+          "detail": "待处理"
+        },
+        {
+          "name": "主区仍为 DATA",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "最终 URL 无 panel/area",
+          "ok": true,
+          "detail": "/workbench"
+        },
+        {
+          "name": "正文出现「待处理」",
+          "ok": true,
+          "detail": "bodyLen=1896"
+        },
+        {
+          "name": "内容已渲染（bodyLen ≥ 700）",
+          "ok": true,
+          "detail": "1896"
+        }
+      ],
+      "detail": "url=/workbench; current=待处理; h1=[\"待处理\"]; bodyLen=1896",
+      "screenshot": "screens-ui8/10-data-issues.png"
+    },
+    {
+      "id": "C07",
+      "group": "data",
+      "state": "数据运算",
+      "name": "数据中心入口「数据运算」可切换",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "入口按钮存在并可点击",
+          "ok": true,
+          "detail": "undefined"
+        },
+        {
+          "name": "入口高亮 aria-current=page",
+          "ok": true,
+          "detail": "数据运算"
+        },
+        {
+          "name": "主区仍为 DATA",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "最终 URL 无 panel/area",
+          "ok": true,
+          "detail": "/workbench"
+        },
+        {
+          "name": "正文出现「数据运算」",
+          "ok": true,
+          "detail": "bodyLen=2350"
+        },
+        {
+          "name": "内容已渲染（bodyLen ≥ 700）",
+          "ok": true,
+          "detail": "2350"
+        }
+      ],
+      "detail": "url=/workbench; current=数据运算; h1=[\"数据运算\"]; bodyLen=2350"
+    },
+    {
+      "id": "C08",
+      "group": "data",
+      "state": "运行记录",
+      "name": "数据中心入口「运行记录」可切换",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "入口按钮存在并可点击",
+          "ok": true,
+          "detail": "undefined"
+        },
+        {
+          "name": "入口高亮 aria-current=page",
+          "ok": true,
+          "detail": "运行记录"
+        },
+        {
+          "name": "主区仍为 DATA",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "最终 URL 无 panel/area",
+          "ok": true,
+          "detail": "/workbench"
+        },
+        {
+          "name": "正文出现「运行记录」",
+          "ok": true,
+          "detail": "bodyLen=12782"
+        },
+        {
+          "name": "内容已渲染（bodyLen ≥ 700）",
+          "ok": true,
+          "detail": "12782"
+        }
+      ],
+      "detail": "url=/workbench; current=运行记录; h1=[\"运行记录\"]; bodyLen=12782",
+      "screenshot": "screens-ui8/11-data-runs.png"
+    },
+    {
+      "id": "C09",
+      "group": "data",
+      "state": "数据服务",
+      "name": "数据中心入口「数据服务」可切换",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "入口按钮存在并可点击",
+          "ok": true,
+          "detail": "undefined"
+        },
+        {
+          "name": "入口高亮 aria-current=page",
+          "ok": true,
+          "detail": "数据服务"
+        },
+        {
+          "name": "主区仍为 DATA",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "最终 URL 无 panel/area",
+          "ok": true,
+          "detail": "/workbench"
+        },
+        {
+          "name": "正文出现「数据服务」",
+          "ok": true,
+          "detail": "bodyLen=5292"
+        },
+        {
+          "name": "内容已渲染（bodyLen ≥ 700）",
+          "ok": true,
+          "detail": "5292"
+        }
+      ],
+      "detail": "url=/workbench; current=数据服务; h1=[\"数据服务\"]; bodyLen=5292",
+      "screenshot": "screens-ui8/12-data-service.png"
+    },
+    {
+      "id": "C10",
+      "group": "data",
+      "state": "bottom",
+      "name": "数据中心滚到底部不被聊天浮层遮挡",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "滚动容器到达底部",
+          "ok": true,
+          "detail": "{\"cls\":\"moo-data-page\",\"st\":537,\"sh\":1210,\"ch\":673,\"maxed\":true,\"rect\":{\"top\":49,\"bottom\":722,\"left\":280,\"right\":1440}}"
+        },
+        {
+          "name": "聊天浮层存在",
+          "ok": true,
+          "detail": "{\"top\":746,\"bottom\":876,\"left\":460,\"right\":1260,\"w\":800,\"h\":130}"
+        },
+        {
+          "name": "内容容器底 < 浮层顶",
+          "ok": true,
+          "detail": "containerBottom=722; dockTop=746; gap=24"
+        },
+        {
+          "name": "最后一行可见底 < 浮层顶",
+          "ok": true,
+          "detail": "lastRowBottom=423; dockTop=746; gap=323; text=☆ 采购订单主体 尚未填写用途说明 表格 · 采购订单主体 · 已保存 70 行 数据 · 可查看 未登记 2026/10/16 13:15:13 副本应用本体-生产齐套-poc适"
+        }
+      ],
+      "detail": "sc={\"cls\":\"moo-data-page\",\"st\":537,\"sh\":1210,\"ch\":673,\"maxed\":true,\"rect\":{\"top\":49,\"bottom\":722,\"left\":280,\"right\":1440}}; lastRow={\"text\":\"☆ 采购订单主体 尚未填写用途说明 表格 · 采购订单主体 · 已保存 70 行 数据 · 可查看 未登记 2026/10/16 13:15:13 副本应用本体-生产齐套-poc适\",\"rect\":{\"top\":2034,\"bottom\":2138,\"left\":330,\"right\":1390,\"w\":1060,\"h\":104},\"visibleBottom\":423}; lastButton={\"text\":\"下一页\",\"rect\":{\"top\":437,\"bottom\":465,\"left\":1333,\"right\":1391,\"w\":58,\"h\":28},\"visibleBottom\":465}; dock={\"top\":746,\"bottom\":876,\"left\":460,\"right\":1260,\"w\":800,\"h\":130}; screenshot=07-data-bottom.png",
+      "screenshot": "screens-ui8/07-data-bottom.png"
+    },
+    {
+      "id": "C11",
+      "group": "ai",
+      "state": "knowledge",
+      "name": "深链 /workbench/ai/knowledge 落到 AI 中心·知识库",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "主区 data-metaontoos-main=AI",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "当前子区为 knowledge",
+          "ok": true,
+          "detail": "knowledge"
+        },
+        {
+          "name": "最终 URL 无 panel/area",
+          "ok": true,
+          "detail": "/workbench"
+        },
+        {
+          "name": "正文为知识库内容",
+          "ok": true,
+          "detail": "bodyLen=766"
+        }
+      ],
+      "detail": "url=/workbench; areas=[{\"id\":\"employees\",\"text\":\"数字员工\",\"current\":null},{\"id\":\"knowledge\",\"text\":\"知识库\",\"current\":\"page\"},{\"id\":\"connections\",\"text\":\"A2A / MCP 连接\",\"current\":null},{\"id\":\"tasks\",\"text\":\"任务与测评\",\"current\":null}]; bodyLen=766",
+      "screenshot": "screens-ui8/04-ai-knowledge.png"
+    },
+    {
+      "id": "C12",
+      "group": "ai",
+      "state": "employees",
+      "name": "AI 中心切换到数字员工",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "子区按钮存在并可点击",
+          "ok": true,
+          "detail": "undefined"
+        },
+        {
+          "name": "aria-current=page 切到 employees",
+          "ok": true,
+          "detail": "employees"
+        },
+        {
+          "name": "主区仍为 AI",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "正文含数字员工内容",
+          "ok": true,
+          "detail": "bodyLen=597"
+        },
+        {
+          "name": "最终 URL 无 panel/area",
+          "ok": true,
+          "detail": "/workbench"
+        }
+      ],
+      "detail": "areas=[{\"id\":\"employees\",\"text\":\"数字员工\",\"current\":\"page\"},{\"id\":\"knowledge\",\"text\":\"知识库\",\"current\":null},{\"id\":\"connections\",\"text\":\"A2A / MCP 连接\",\"current\":null},{\"id\":\"tasks\",\"text\":\"任务与测评\",\"current\":null}]; h1=[\"AI 中心\"]; bodyLen=597",
+      "screenshot": "screens-ui8/13-ai-employees.png"
+    },
+    {
+      "id": "C13",
+      "group": "ai",
+      "state": "knowledge-back",
+      "name": "AI 中心切回知识库",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "aria-current=page 回到 knowledge",
+          "ok": true,
+          "detail": "knowledge"
+        },
+        {
+          "name": "主区仍为 AI",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "最终 URL 无 panel/area",
+          "ok": true,
+          "detail": "/workbench"
+        }
+      ],
+      "detail": "current=knowledge; bodyLen=733"
+    },
+    {
+      "id": "C14",
+      "group": "ai",
+      "state": "bottom",
+      "name": "知识库滚到底部不被聊天浮层遮挡",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "滚动容器到达底部",
+          "ok": true,
+          "detail": "{\"cls\":\"moo-ai-page moo-employee-page\",\"st\":296,\"sh\":1018,\"ch\":722,\"maxed\":true,\"rect\":{\"top\":0,\"bottom\":722,\"left\":280,\"right\":1440}}"
+        },
+        {
+          "name": "聊天浮层存在",
+          "ok": true,
+          "detail": "{\"top\":746,\"bottom\":876,\"left\":460,\"right\":1260,\"w\":800,\"h\":130}"
+        },
+        {
+          "name": "内容容器底 < 浮层顶",
+          "ok": true,
+          "detail": "containerBottom=722; dockTop=746; gap=24"
+        },
+        {
+          "name": "最后内容卡/列表可见底 < 浮层顶",
+          "ok": true,
+          "detail": "lastChildBottom=494; dockTop=746; gap=252; text=知识库 知识接入必须引用数据中心资产或数据集；入库时记录来源与来源摘要。文档按空行分段、每段最多 800 字切片，同一内容不会重复写入。当前是子串检索，向量检索待嵌入模型选定。 标"
+        },
+        {
+          "name": "最后列表项可见底 < 浮层顶",
+          "ok": true,
+          "detail": "lastLiBottom=460; text=采购管理制度4 个切片 · 历史手工入库 · 2026/11/26 01:45:15采购管理制度 · 历史入库（无来源摘要）"
+        }
+      ],
+      "detail": "sc={\"cls\":\"moo-ai-page moo-employee-page\",\"st\":296,\"sh\":1018,\"ch\":722,\"maxed\":true,\"rect\":{\"top\":0,\"bottom\":722,\"left\":280,\"right\":1440}}; lastChild={\"text\":\"知识库 知识接入必须引用数据中心资产或数据集；入库时记录来源与来源摘要。文档按空行分段、每段最多 800 字切片，同一内容不会重复写入。当前是子串检索，向量检索待嵌入模型选定。 标\",\"rect\":{\"top\":-114,\"bottom\":494,\"left\":310,\"right\":1410,\"w\":1100,\"h\":608},\"visibleBottom\":494}; lastLi={\"text\":\"采购管理制度4 个切片 · 历史手工入库 · 2026/11/26 01:45:15采购管理制度 · 历史入库（无来源摘要）\",\"rect\":{\"top\":439,\"bottom\":460,\"left\":371,\"right\":1389,\"w\":1018,\"h\":21},\"visibleBottom\":460}; dock={\"top\":746,\"bottom\":876,\"left\":460,\"right\":1260,\"w\":800,\"h\":130}",
+      "screenshot": "screens-ui8/08-ai-knowledge-bottom.png"
+    },
+    {
+      "id": "C15",
+      "group": "application",
+      "state": "center",
+      "name": "深链 /workbench/application 落到应用中心",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "主区 data-metaontoos-main=APP",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "最终 URL 无 panel/area",
+          "ok": true,
+          "detail": "/workbench"
+        },
+        {
+          "name": "正文为应用中心内容",
+          "ok": true,
+          "detail": "bodyLen=1097"
+        },
+        {
+          "name": "非空聊天壳",
+          "ok": true,
+          "detail": "bodyLen=1097"
+        }
+      ],
+      "detail": "url=/workbench; h1=[\"提案、人工确认与执行\"]; tabs=[{\"text\":\"业务提案\",\"pressed\":\"true\"},{\"text\":\"应用编排\",\"pressed\":\"false\"}]",
+      "screenshot": "screens-ui8/05-application.png"
+    },
+    {
+      "id": "C16",
+      "group": "application",
+      "state": "authoring",
+      "name": "应用中心 · 应用编排视图可切换",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "页签按钮存在并可点击",
+          "ok": true,
+          "detail": "undefined"
+        },
+        {
+          "name": "应用编排 aria-pressed=true",
+          "ok": true,
+          "detail": "[{\"text\":\"业务提案\",\"pressed\":\"false\"},{\"text\":\"应用编排\",\"pressed\":\"true\"}]"
+        },
+        {
+          "name": "内容区发生变化（非聊天壳）",
+          "ok": true,
+          "detail": "bodyLen=541"
+        },
+        {
+          "name": "最终 URL 无 panel/area",
+          "ok": true,
+          "detail": "/workbench"
+        }
+      ],
+      "detail": "tabs=[{\"text\":\"业务提案\",\"pressed\":\"false\"},{\"text\":\"应用编排\",\"pressed\":\"true\"}]; bodyLen=541",
+      "screenshot": "screens-ui8/14-app-orchestration.png"
+    },
+    {
+      "id": "C17",
+      "group": "shared",
+      "state": "center",
+      "name": "深链 /workbench/shared 落到共享配置",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "主区 data-metaontoos-main=SHARED",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "最终 URL 无 panel/area",
+          "ok": true,
+          "detail": "/workbench"
+        },
+        {
+          "name": "正文为共享配置内容",
+          "ok": true,
+          "detail": "bodyLen=3269"
+        }
+      ],
+      "detail": "url=/workbench; h1=[\"成员与身份\"]; tabs=[{\"text\":\"成员与身份\",\"current\":\"page\"},{\"text\":\"角色与授权\",\"current\":null},{\"text\":\"执行策略\",\"current\":null},{\"text\":\"凭据引用\",\"current\":null},{\"text\":\"公共参数\",\"current\":null},{\"text\":\"品牌与外观\",\"current\":null},{\"text\":\"dsh 功能开关\",\"current\":null},{\"text\":\"变更记录\",\"current\":null}]",
+      "screenshot": "screens-ui8/06-shared.png"
+    },
+    {
+      "id": "C18",
+      "group": "shared",
+      "state": "成员与身份",
+      "name": "共享配置主题「成员与身份」可切换",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "主题按钮存在并可点击",
+          "ok": true,
+          "detail": "undefined"
+        },
+        {
+          "name": "主题高亮 aria-current=page",
+          "ok": true,
+          "detail": "成员与身份"
+        },
+        {
+          "name": "主区仍为 SHARED",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "最终 URL 无 panel/area",
+          "ok": true,
+          "detail": "/workbench"
+        },
+        {
+          "name": "正文含「成员与身份」",
+          "ok": true,
+          "detail": "bodyLen=3269"
+        }
+      ],
+      "detail": "current=成员与身份; h1=[\"成员与身份\"]; bodyLen=3269"
+    },
+    {
+      "id": "C19",
+      "group": "shared",
+      "state": "角色与授权",
+      "name": "共享配置主题「角色与授权」可切换",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "主题按钮存在并可点击",
+          "ok": true,
+          "detail": "undefined"
+        },
+        {
+          "name": "主题高亮 aria-current=page",
+          "ok": true,
+          "detail": "角色与授权"
+        },
+        {
+          "name": "主区仍为 SHARED",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "最终 URL 无 panel/area",
+          "ok": true,
+          "detail": "/workbench"
+        },
+        {
+          "name": "正文含「角色与授权」",
+          "ok": true,
+          "detail": "bodyLen=2125"
+        }
+      ],
+      "detail": "current=角色与授权; h1=[\"角色与授权\"]; bodyLen=2125",
+      "screenshot": "screens-ui8/15-shared-roles.png"
+    },
+    {
+      "id": "C20",
+      "group": "shared",
+      "state": "执行策略",
+      "name": "共享配置主题「执行策略」可切换",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "主题按钮存在并可点击",
+          "ok": true,
+          "detail": "undefined"
+        },
+        {
+          "name": "主题高亮 aria-current=page",
+          "ok": true,
+          "detail": "执行策略"
+        },
+        {
+          "name": "主区仍为 SHARED",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "最终 URL 无 panel/area",
+          "ok": true,
+          "detail": "/workbench"
+        },
+        {
+          "name": "正文含「执行策略」",
+          "ok": true,
+          "detail": "bodyLen=1308"
+        }
+      ],
+      "detail": "current=执行策略; h1=[\"执行策略\"]; bodyLen=1308"
+    },
+    {
+      "id": "C21",
+      "group": "shared",
+      "state": "凭据引用",
+      "name": "共享配置主题「凭据引用」可切换",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "主题按钮存在并可点击",
+          "ok": true,
+          "detail": "undefined"
+        },
+        {
+          "name": "主题高亮 aria-current=page",
+          "ok": true,
+          "detail": "凭据引用"
+        },
+        {
+          "name": "主区仍为 SHARED",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "最终 URL 无 panel/area",
+          "ok": true,
+          "detail": "/workbench"
+        },
+        {
+          "name": "正文含「凭据引用」",
+          "ok": true,
+          "detail": "bodyLen=920"
+        }
+      ],
+      "detail": "current=凭据引用; h1=[\"凭据引用\"]; bodyLen=920"
+    },
+    {
+      "id": "C22",
+      "group": "shared",
+      "state": "公共参数",
+      "name": "共享配置主题「公共参数」可切换",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "主题按钮存在并可点击",
+          "ok": true,
+          "detail": "undefined"
+        },
+        {
+          "name": "主题高亮 aria-current=page",
+          "ok": true,
+          "detail": "公共参数"
+        },
+        {
+          "name": "主区仍为 SHARED",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "最终 URL 无 panel/area",
+          "ok": true,
+          "detail": "/workbench"
+        },
+        {
+          "name": "正文含「公共参数」",
+          "ok": true,
+          "detail": "bodyLen=452"
+        }
+      ],
+      "detail": "current=公共参数; h1=[\"公共参数\"]; bodyLen=452"
+    },
+    {
+      "id": "C23",
+      "group": "shared",
+      "state": "品牌与外观",
+      "name": "共享配置主题「品牌与外观」可切换",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "主题按钮存在并可点击",
+          "ok": true,
+          "detail": "undefined"
+        },
+        {
+          "name": "主题高亮 aria-current=page",
+          "ok": true,
+          "detail": "品牌与外观"
+        },
+        {
+          "name": "主区仍为 SHARED",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "最终 URL 无 panel/area",
+          "ok": true,
+          "detail": "/workbench"
+        },
+        {
+          "name": "正文含「品牌与外观」",
+          "ok": true,
+          "detail": "bodyLen=408"
+        }
+      ],
+      "detail": "current=品牌与外观; h1=[\"品牌与外观\"]; bodyLen=408"
+    },
+    {
+      "id": "C24",
+      "group": "shared",
+      "state": "dsh 功能开关",
+      "name": "共享配置主题「dsh 功能开关」可切换",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "主题按钮存在并可点击",
+          "ok": true,
+          "detail": "undefined"
+        },
+        {
+          "name": "主题高亮 aria-current=page",
+          "ok": true,
+          "detail": "dsh 功能开关"
+        },
+        {
+          "name": "主区仍为 SHARED",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "最终 URL 无 panel/area",
+          "ok": true,
+          "detail": "/workbench"
+        },
+        {
+          "name": "正文含「dsh 功能开关」",
+          "ok": true,
+          "detail": "bodyLen=1757"
+        }
+      ],
+      "detail": "current=dsh 功能开关; h1=[\"dsh 功能开关\"]; bodyLen=1757"
+    },
+    {
+      "id": "C25",
+      "group": "shared",
+      "state": "变更记录",
+      "name": "共享配置主题「变更记录」可切换",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "主题按钮存在并可点击",
+          "ok": true,
+          "detail": "undefined"
+        },
+        {
+          "name": "主题高亮 aria-current=page",
+          "ok": true,
+          "detail": "变更记录"
+        },
+        {
+          "name": "主区仍为 SHARED",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "最终 URL 无 panel/area",
+          "ok": true,
+          "detail": "/workbench"
+        },
+        {
+          "name": "正文含「变更记录」",
+          "ok": true,
+          "detail": "bodyLen=297"
+        }
+      ],
+      "detail": "current=变更记录; h1=[\"变更记录\"]; bodyLen=297"
+    },
+    {
+      "id": "C26",
+      "group": "console",
+      "state": "errors",
+      "name": "无 console.error / pageerror",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "console.error + pageerror = 0",
+          "ok": true,
+          "detail": "console.error=0, pageerror=0"
+        }
+      ],
+      "detail": "console.error=[]; pageerror=[]; logErrors=37; http>=400=25"
+    },
+    {
+      "id": "C27",
+      "group": "screenshots",
+      "state": "deliverables",
+      "name": "截图交付完整（5 中心 + 根/数据底/AI 底）",
+      "status": "pass",
+      "assertions": [
+        {
+          "name": "必需截图 8 张齐全",
+          "ok": true,
+          "detail": "[]"
+        },
+        {
+          "name": "截图总数 ≥ 8",
+          "ok": true,
+          "detail": "15"
+        }
+      ],
+      "detail": "count=15; files=01-root-home.png,02-ontology.png,03-data-catalog.png,09-data-objects.png,10-data-issues.png,11-data-runs.png,12-data-service.png,07-data-bottom.png,04-ai-knowledge.png,13-ai-employees.png,08-ai-knowledge-bottom.png,05-application.png,14-app-orchestration.png,06-shared.png,15-shared-roles.png"
+    }
+  ],
+  "findings": [
+    {
+      "id": "F-APP-SHARED-OVERLAP",
+      "severity": "P3",
+      "title": "应用中心/共享配置内容可延伸到聊天浮层下方（本轮范围外观察）",
+      "detail": "共享配置滚动容器 bottom=900，聊天浮层 top=746；应用中心内容宽 734 居中，浮层同样覆盖内容区（explore2 实测 composer top=746、scroller bottom=900）。数据中心与 AI 中心已有 178px 底部安全区，本轮验收不包含 APP/SHARED 的浮层避让，记录供下一轮评估。",
+      "evidence": {
+        "shared": {
+          "sc": {
+            "rect": {
+              "top": 0,
+              "bottom": 900,
+              "left": 476,
+              "right": 1440,
+              "w": 964,
+              "h": 900
+            },
+            "st": 2377,
+            "sh": 3277,
+            "ch": 900
+          },
+          "dock": {
+            "top": 746,
+            "bottom": 876,
+            "left": 558,
+            "right": 1358,
+            "w": 800,
+            "h": 130
+          },
+          "lastRow": {
+            "text": "工作台操作员 admin@metaontoos.com 0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+            "rect": {
+              "top": 69,
+              "bottom": 113,
+              "left": 507,
+              "right": 1404,
+              "w": 897,
+              "h": 44
+            },
+            "visibleBottom": 113
+          }
+        },
+        "app": {
+          "composerTop": 746,
+          "scrollerBottom": 900
+        }
+      }
+    },
+    {
+      "id": "F-REVISION",
+      "severity": "P3",
+      "title": "运行版本标签与 HEAD 不一致（行为已验证含修复）",
+      "detail": "HEAD=1299f5daba58bef1c96d07677c226d1ed94f126e，npm run dev:status 报告 runningRevision=c33a3314cf26bd60848adeeda570ccd5d51eb03f。运行行为已包含 0a447607 的 HOME 默认与 DATA/AI 底部安全区，说明运行镜像构建于该提交前后、版本标签未随提交刷新；发布/回滚核对时需注意。",
+      "evidence": {
+        "head": "1299f5daba58bef1c96d07677c226d1ed94f126e",
+        "runningRevision": "c33a3314cf26bd60848adeeda570ccd5d51eb03f",
+        "behavior": "root=HOME, data/AI clearance pass"
+      }
+    },
+    {
+      "id": "F-NET-NOISE",
+      "severity": "P3",
+      "title": "控制台仅有 Log 级网络噪音，无 JS 错误",
+      "detail": "Log error=37，HTTP>=400=25（manifest/remoteConnection 等预期噪音）；console.error=0，pageerror=0。",
+      "evidence": {
+        "sample": [
+          "network: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+          "other: Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+          "network: Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "network: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+          "401 http://127.0.0.1:3103/manifest.webmanifest",
+          "403 http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+          "503 http://127.0.0.1:3103/metaontoos-platform/data-api/assets?page=1&pageSize=50"
+        ]
+      }
+    }
+  ]
+}
