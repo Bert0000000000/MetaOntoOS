@@ -1,0 +1,54 @@
+{
+  "generatedAt": "2026-11-30T17:29:48.748Z",
+  "webOrigin": "http://127.0.0.1:3103",
+  "simulatedColdBootMs": 4000,
+  "pageUrl": "http://127.0.0.1:60170/metaontoos-platform/auth/dev-login/starting",
+  "steps": [
+    {
+      "name": "probe host",
+      "at": "2026-11-30T17:29:39.582Z",
+      "detail": "http://127.0.0.1:60170/metaontoos-platform/auth/dev-login/starting (cold 4000ms, web origin http://127.0.0.1:3103)"
+    },
+    {
+      "name": "dev-login",
+      "at": "2026-11-30T17:29:40.676Z",
+      "detail": "303 -> http://127.0.0.1:3103/metaontoos-platform/auth/dev-login/starting cookies=1"
+    },
+    {
+      "name": "chrome",
+      "at": "2026-11-30T17:29:40.686Z",
+      "detail": "pid 231944 on 9331"
+    },
+    {
+      "name": "target",
+      "at": "2026-11-30T17:29:41.202Z",
+      "detail": "http://127.0.0.1:60170/metaontoos-platform/auth/dev-login/starting"
+    },
+    {
+      "name": "cookie",
+      "at": "2026-11-30T17:29:41.432Z",
+      "detail": "metaontoos_session installed=true"
+    },
+    {
+      "name": "first paint",
+      "at": "2026-11-30T17:29:42.138Z",
+      "detail": "http://127.0.0.1:60170/metaontoos-platform/auth/dev-login/starting | 个人工作台正在启动 | 个人工作台正在启动 首次启动需要准备本机运行环境，通常 1–2 分钟；启动完成后会自动进入。 已等待 1 秒"
+    },
+    {
+      "name": "landed",
+      "at": "2026-11-30T17:29:48.285Z",
+      "detail": "http://127.0.0.1:3103/workbench in 3582ms after the page, title=HuntianOS marker=HOME bodyLen=62 text=工作区 工作台 / 首页 工 工作台操作员 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 正在加载模型…"
+    }
+  ],
+  "checks": {
+    "the page renders the progress copy": true,
+    "the counter is live": true,
+    "the browser stays on the page while cold": true,
+    "the page lands on the workbench route": true,
+    "the landing is the workbench, not a login gate": true,
+    "no content security policy violation": true
+  },
+  "failed": [],
+  "hydration": true,
+  "securityEvents": []
+}

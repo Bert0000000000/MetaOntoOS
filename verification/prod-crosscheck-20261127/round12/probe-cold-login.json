@@ -1,0 +1,80 @@
+{
+  "generatedAt": "2026-11-30T17:25:05.692Z",
+  "platformApi": "http://127.0.0.1:3104",
+  "webOrigin": "http://127.0.0.1:3103",
+  "simulatedColdBootMs": 3000,
+  "readinessHits": 10,
+  "rows": [
+    {
+      "stage": "/api/auth/config",
+      "ms": 518,
+      "detail": "200 application/json; charset=utf-8"
+    },
+    {
+      "stage": "/api/auth/session (no cookie)",
+      "ms": 3,
+      "detail": "401"
+    },
+    {
+      "stage": "POST /api/auth/dev-session (foreign origin)",
+      "ms": 3,
+      "detail": "403 {\"message\":\"仅允许当前平台的同源操作。\",\"code\":\"FORBIDDEN\"}"
+    },
+    {
+      "stage": "POST /api/auth/dev-session",
+      "ms": 205,
+      "detail": "200"
+    },
+    {
+      "stage": "dev-session body",
+      "ms": 0,
+      "detail": "account=admin@metaontoos.com; cookies=1"
+    },
+    {
+      "stage": "/api/shared/state (no cookie)",
+      "ms": 1,
+      "detail": "401"
+    },
+    {
+      "stage": "GET /auth/dev-login (personal, redirect manual)",
+      "ms": 202,
+      "detail": "303 -> http://127.0.0.1:3103/metaontoos-platform/auth/dev-login/starting"
+    },
+    {
+      "stage": "GET /auth/dev-login/starting",
+      "ms": 2,
+      "detail": "200 text/html; charset=utf-8"
+    },
+    {
+      "stage": "progress page poll -> ready",
+      "ms": 2784,
+      "detail": "polls=10 landed=true"
+    },
+    {
+      "stage": "GET /auth/session with the minted cookie",
+      "ms": 389,
+      "detail": "200 account=admin@metaontoos.com"
+    },
+    {
+      "stage": "cold-login shape",
+      "ms": 0,
+      "detail": "a single redirect would have blocked 3000ms; the progress page arrives in 202ms and lands 2784ms later"
+    }
+  ],
+  "checks": {
+    "dev-login answers 303": true,
+    "dev-login lands on the progress page": true,
+    "dev-login minted one session cookie": true,
+    "dev-login does not wait for the cold boot": true,
+    "progress page is html": true,
+    "progress page is not cached": true,
+    "progress page carries a nonce CSP": true,
+    "progress page script has the same nonce": true,
+    "progress page polls the readiness endpoint": true,
+    "progress page lands on the workbench": true,
+    "progress page never calls the backend port": true,
+    "the minted session is live": true,
+    "the poll reached ready": true
+  },
+  "failed": []
+}

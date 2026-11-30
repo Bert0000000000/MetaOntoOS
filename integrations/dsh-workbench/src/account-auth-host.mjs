@@ -1,8 +1,9 @@
+import { randomUUID } from 'node:crypto';
 import { readOntologyApiConfig, sessionCookieHeader } from './ontology-api-host.mjs';
 import {issueBootstrapGrant,readBootstrapGrant,clearBootstrapGrant} from './bootstrap-grant.mjs';
 
 const prefix = '/metaontoos-platform/auth';
-const routes = new Map([['/config', ['GET']], ['/bootstrap', ['POST']], ['/session', ['GET']], ['/login', ['POST']], ['/initialize', ['POST']], ['/logout', ['POST', 'GET']], ['/accounts', ['GET', 'POST']], ['/enter', ['POST']], ['/dev-login', ['GET']]]);
+const routes = new Map([['/config', ['GET']], ['/bootstrap', ['POST']], ['/session', ['GET']], ['/login', ['POST']], ['/initialize', ['POST']], ['/logout', ['POST', 'GET']], ['/accounts', ['GET', 'POST']], ['/enter', ['POST']], ['/dev-login', ['GET']], ['/dev-login/starting', ['GET']]]);
 const headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' };
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const text = value => typeof value === 'string' && value.length > 0 && value.length <= 1024 && !/[\u0000-\u001f\u007f]/.test(value);
@@ -71,6 +72,80 @@ export async function checkAccountManagement(config, cookie, timeoutMs = 15000) 
   } catch { return 503; }
 }
 
+const readinessPath = '/metaontoos-platform/personal-runtime';
+/**
+ * Progress page for a personal-runtime dev-login (GitHub #112). The gateway boots this account's
+ * container only when the browser navigates into the workbench, and the first boot after a restart
+ * takes 60-85s; a single redirect left the browser on a blank navigation that timed out first.
+ * This page polls the readiness route of the same origin and then lands on the workbench, so a warm
+ * runtime costs one short request and a cold one shows progress from the first second.
+ */
+function startingPage(landing, res) {
+  const nonce = randomUUID().replaceAll('-', '');
+  const target = JSON.stringify(landing).replaceAll('<', '\\u003c').replaceAll('>', '\\u003e').replaceAll('&', '\\u0026');
+  const body = `<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>个人工作台正在启动</title>
+<style nonce="${nonce}">body{margin:0;display:grid;place-items:center;min-height:100vh;background:#0b1220;color:#e6edf5;font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}main{max-width:34rem;padding:2rem;text-align:center}h1{margin:0 0 .75rem;font-size:1.3rem;font-weight:600}p{margin:.4rem 0;color:#9fb0c3}.bar{height:4px;margin:1.4rem auto 0;max-width:17rem;border-radius:2px;background:#1c2942;overflow:hidden}.bar span{display:block;width:38%;height:100%;border-radius:2px;background:#5b8cff;animation:slide 1.2s ease-in-out infinite}@keyframes slide{from{transform:translateX(-110%)}to{transform:translateX(290%)}}a{color:#e6edf5}</style>
+<main>
+<h1>个人工作台正在启动</h1>
+<p>首次启动需要准备本机运行环境，通常 1–2 分钟；启动完成后会自动进入。</p>
+<p>已等待 <strong id="elapsed">0</strong> 秒</p>
+<div class="bar"><span></span></div>
+<p id="hint" hidden>启动时间比预期长，可以保持本页继续等待，或改用<a href="/login">登录页</a>。</p>
+</main>
+<script nonce="${nonce}">
+(() => {
+  const landing = ${target};
+  const started = Date.now();
+  const elapsed = document.getElementById('elapsed');
+  const hint = document.getElementById('hint');
+  const tick = setInterval(() => { elapsed.textContent = String(Math.round((Date.now() - started) / 1000)); }, 500);
+  const land = () => { clearInterval(tick); location.replace(landing); };
+  let misses = 0;
+  let busy = false;
+  const poll = async () => {
+    if (busy) return;
+    busy = true;
+    let delay = 1000;
+    try {
+      const response = await fetch('${readinessPath}', { headers: { Accept: 'application/json' }, credentials: 'same-origin', cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(20000) });
+      if (response.ok) {
+        const payload = await response.json().catch(() => null);
+        if (payload && payload.status === 'ready') return land();
+        delay = 800;
+      } else if (response.status === 401) {
+        clearInterval(tick);
+        location.replace('/login');
+        return;
+      } else if (response.status < 500) {
+        // This origin does not serve the readiness route: never trap the browser on a page
+        // that cannot succeed.
+        misses += 1;
+        if (misses >= 3) return land();
+        delay = 1500;
+      }
+    } catch { /* a probe that times out while the runtime is still booting is expected */ }
+    finally { busy = false; }
+    if (Date.now() - started > 150000) hint.hidden = false;
+    setTimeout(poll, delay);
+  };
+  poll();
+})();
+</script>
+</html>`;
+  res.writeHead(200, {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer',
+    'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'`,
+  });
+  res.end(body);
+}
+
 export function createAccountAuthHandler({ config, authorize, origin, authenticatedUrl, maxBytes = 64 * 1024, personalRuntime = false }) {
   return async (req, res) => {
     const finish = (status, payload, cookies = [], extra = {}) => { res.writeHead(status, { ...headers, ...extra, ...(cookies.length ? { 'Set-Cookie': cookies } : {}) }); res.end(JSON.stringify(payload)); };
@@ -84,6 +159,13 @@ export function createAccountAuthHandler({ config, authorize, origin, authentica
     if (!allowed) return finish(404, { message: '账号接口不存在。' });
     if (!allowed.includes(req.method)) return finish(405, { message: '该接口不支持此操作。' });
     if (config?.authMode !== 'account') return path === '/config' ? finish(200, { mode: 'preview' }) : finish(503, { message: '账号服务尚未配置。' });
+    if (path === '/dev-login/starting') {
+      // Landing page of the personal-runtime dev-login (GitHub #112). Same invisibility as
+      // /dev-login: a host without a personal runtime, or a non-loopback caller, sees no route.
+      if (personalRuntime !== true || !['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket?.remoteAddress)) return finish(404, { message: '账号接口不存在。' });
+      if (typeof authenticatedUrl !== 'function') return finish(503, { message: '工作台准入尚未配置。' });
+      return startingPage(authenticatedUrl(`${currentOrigin}/workbench`), res);
+    }
     if (path === '/dev-login') {
       // Local-only development shortcut: the backend refuses unless the private
       // runtime configuration carries auth.devLogin, and every refusal is reported
@@ -92,11 +174,18 @@ export function createAccountAuthHandler({ config, authorize, origin, authentica
       if (typeof authenticatedUrl !== 'function') return finish(503, { message: '工作台准入尚未配置。' });
       const redirect = (location, cookies = []) => { res.writeHead(303, { ...headers, Location: location, ...(cookies.length ? { 'Set-Cookie': cookies } : {}) }); res.end(); };
       const landing = cookies => redirect(authenticatedUrl(`${currentOrigin}/workbench`), cookies);
+      // The personal runtime starts this account's container only once the browser enters the
+      // workbench, and that first boot takes 60-85s (GitHub #112). Send the browser to a page that
+      // polls readiness instead of a navigation that outlives the client's patience; every other
+      // host keeps the single redirect it had.
+      const arrive = cookies => personalRuntime === true ? redirect(`${currentOrigin}${prefix}/dev-login/starting`, cookies) : landing(cookies);
       let existing;
       try { existing = await requestAccountApi(config, '/session', { cookie: sessionCookieHeader(req) }); } catch { existing = undefined; }
       if (existing?.status === 200) {
-        try { if (Date.parse(sessionProjection(existing.payload).expiresAt) > Date.now()) return landing(existing.cookies); }
+        let reuse = false;
+        try { reuse = Date.parse(sessionProjection(existing.payload).expiresAt) > Date.now(); }
         catch { /* an unreadable session is replaced by a fresh one below */ }
+        if (reuse) return arrive(existing.cookies);
       }
       let result;
       try { result = await requestAccountApi(config, '/dev-session', { method: 'POST', body: JSON.stringify({}), origin: currentOrigin }); }
@@ -105,7 +194,7 @@ export function createAccountAuthHandler({ config, authorize, origin, authentica
       let projected;
       try { projected = sessionProjection(result.payload); } catch { return finish(502, { message: '账号服务响应无效，请重试。' }); }
       if (Date.parse(projected.expiresAt) <= Date.now()) return finish(502, { message: '账号服务响应无效，请重试。' });
-      return landing(result.cookies);
+      return arrive(result.cookies);
     }
     if (path === '/logout' && req.method === 'GET') {
       // A browser sign-out is a navigation, not an XHR: a plain link or bookmark

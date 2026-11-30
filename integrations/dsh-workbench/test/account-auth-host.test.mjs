@@ -310,3 +310,85 @@ test('GET logout still clears this browser when the backend cannot confirm the r
   assert.ok(cleared, 'the browser must not keep presenting a session it asked to end');
   assert.match(cleared, /Max-Age=0/);
 });
+
+// GitHub #112: after `npm run dev:restart` the first dev-login took 69.5s because the
+// workbench navigation had to wait for this account's container to boot (60-85s inside
+// the container itself). The personal runtime now answers with a progress page that
+// polls readiness and lands the browser on the same workbench URL, so the browser never
+// sits on a blank navigation that times out first.
+const readinessPath = '/metaontoos-platform/personal-runtime';
+async function personal(t, upstream, { authenticatedUrl = url => url, readiness = { status: 200, payload: { status: 'ready' } } } = {}) {
+  let origin;
+  const auth = createHandler({ config: { origin: upstream.url, token: 'fixture-private-transport', authMode: 'account' }, authorize: () => 401, origin: () => origin, authenticatedUrl, personalRuntime: true });
+  const host = await instance(t, (req, res) => req.url === readinessPath ? json(res, readiness.status, readiness.payload) : auth(req, res));
+  origin = host.url;
+  return host;
+}
+
+test('personal dev-login hands the browser a progress page instead of the workbench navigation', async t => {
+  const cookie = 'metaontoos_session=fixture-dev-session; HttpOnly; SameSite=Strict; Path=/; Max-Age=86400';
+  const upstream = await instance(t, (req, res) => {
+    if (req.url === '/api/auth/session') return json(res, 401, { message: 'missing' });
+    if (req.url === '/api/auth/dev-session') return json(res, 200, session, { 'Set-Cookie': cookie });
+    return json(res, 404, { message: 'missing' });
+  });
+  const host = await personal(t, upstream);
+  const response = await fetch(host.url + prefix + '/dev-login', { redirect: 'manual' });
+  assert.equal(response.status, 303);
+  assert.equal(response.headers.get('location'), host.url + prefix + '/dev-login/starting');
+  assert.deepEqual(response.headers.getSetCookie(), [cookie]);
+});
+
+test('personal dev-login keeps the single redirect when a live session is reused', async t => {
+  let minted = 0;
+  const upstream = await instance(t, (req, res) => {
+    if (req.url === '/api/auth/session') return json(res, 200, session);
+    minted++; json(res, 200, session);
+  });
+  const host = await personal(t, upstream);
+  const response = await fetch(host.url + prefix + '/dev-login', { redirect: 'manual', headers: { Cookie: 'metaontoos_session=fixture-session' } });
+  assert.equal(response.status, 303);
+  assert.equal(response.headers.get('location'), host.url + prefix + '/dev-login/starting');
+  assert.equal(minted, 0);
+});
+
+test('the progress page polls readiness and lands the browser on the workbench', async t => {
+  const calls = [];
+  const upstream = await instance(t, (req, res) => { calls.push(req.url); json(res, 404, { message: 'missing' }); });
+  const host = await personal(t, upstream);
+  const response = await fetch(host.url + prefix + '/dev-login/starting');
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('content-type'), 'text/html; charset=utf-8');
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  const nonce = /script-src 'nonce-([a-z0-9]+)'/.exec(response.headers.get('content-security-policy') ?? '')?.[1];
+  assert.ok(nonce, 'the page must pin its own script with a nonce');
+  const html = await response.text();
+  assert.match(html, new RegExp(`<script nonce="${nonce}">`));
+  assert.ok(html.includes(`fetch('${readinessPath}'`), 'the page must poll this origin readiness route');
+  assert.ok(html.includes(JSON.stringify(host.url + '/workbench')), 'the page must land on this origin workbench');
+  assert.match(html, /个人工作台正在启动/);
+  assert.deepEqual(calls, [], 'serving the page must not touch the account service or the runtime');
+});
+
+test('the progress page is served even while the runtime is still starting', async t => {
+  const upstream = await instance(t, (_req, res) => json(res, 500, { message: 'unexpected' }));
+  const host = await personal(t, upstream, { readiness: { status: 503, payload: { code: 'PERSONAL_RUNTIME_UNAVAILABLE' } } });
+  assert.equal((await fetch(host.url + prefix + '/dev-login/starting')).status, 200);
+});
+
+test('a hostile landing URL cannot break out of the progress page script', async t => {
+  const upstream = await instance(t, (_req, res) => json(res, 404, { message: 'missing' }));
+  const landing = 'https://example.test/workbench?next=</script><script>alert(1)</script>';
+  const host = await personal(t, upstream, { authenticatedUrl: () => landing });
+  const html = await (await fetch(host.url + prefix + '/dev-login/starting')).text();
+  assert.ok(!html.includes('</script><script>alert(1)'));
+  assert.ok(html.includes('\\u003c/script\\u003e'));
+});
+
+test('the progress page stays a missing route outside the personal runtime', async t => {
+  const upstream = await instance(t, (_req, res) => json(res, 200, session));
+  const host = await proxy(t, upstream, { authenticatedUrl: url => url });
+  const response = await fetch(host.url + prefix + '/dev-login/starting');
+  assert.equal(response.status, 404);
+  assert.deepEqual(await response.json(), { message: '账号接口不存在。' });
+});

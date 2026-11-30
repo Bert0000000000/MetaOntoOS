@@ -1,0 +1,106 @@
+{
+  "generatedAt": "2026-11-30T17:27:32.144Z",
+  "url": "http://127.0.0.1:3103/metaontoos-platform/auth/dev-login",
+  "totalMs": 3241,
+  "reachedHome": true,
+  "phaseMarks": [
+    {
+      "t": 709,
+      "phase": "other",
+      "path": "/workbench",
+      "title": "",
+      "bodyLen": 0,
+      "bodyStart": "",
+      "h1": "",
+      "elapsed": "",
+      "error": null,
+      "active": []
+    },
+    {
+      "t": 1908,
+      "phase": "shell-boot",
+      "path": "/workbench",
+      "title": "HuntianOS",
+      "bodyLen": 24,
+      "bodyStart": "HARNESS Loading plugins…",
+      "h1": "",
+      "elapsed": "",
+      "error": null,
+      "active": []
+    },
+    {
+      "t": 2550,
+      "phase": "starting",
+      "path": "/workbench",
+      "title": "DeepSeek Harness",
+      "bodyLen": 151,
+      "bodyStart": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 设置 选择或新建一个对话，即可在处理模块时继续交流。 选择已有对话 前往新建对话 HuntianOS 正在准备工作台…",
+      "h1": "",
+      "elapsed": "",
+      "error": null,
+      "active": []
+    },
+    {
+      "t": 2954,
+      "phase": "home",
+      "path": "/workbench",
+      "title": "DeepSeek Harness",
+      "bodyLen": 167,
+      "bodyStart": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 工作台操作员 官方网站 退出登录 设置 工作台 / 首页 工 工作台操作员 选择或新建一个对话，即可在处理模块时继续交流。 选择已有对话 前往新建对话",
+      "h1": "",
+      "elapsed": "",
+      "error": null,
+      "active": [
+        "HOME"
+      ]
+    }
+  ],
+  "pathChanges": [
+    {
+      "t": 709,
+      "phase": "path",
+      "path": "/workbench",
+      "title": ""
+    }
+  ],
+  "final": {
+    "url": "http://127.0.0.1:3103/workbench",
+    "path": "/workbench",
+    "title": "HuntianOS",
+    "readyState": "complete",
+    "bodyLen": 192,
+    "bodyStart": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 工作台操作员 官方网站 退出登录 设置 工作台 / 首页 工 工作台操作员 发消息或创建任务, / 调用指令, @ 文件或对话 工作区内修改 正在加载模型… 会话账号绑定 正在",
+    "h1": "",
+    "home": true,
+    "homeMain": true,
+    "starting": false,
+    "elapsed": "",
+    "boot": false,
+    "login": false,
+    "error": null,
+    "active": [
+      "HOME"
+    ]
+  },
+  "screenshots": [
+    "probe-ui12-cold/cold-800ms.png",
+    "probe-ui12-cold/cold-2500ms.png",
+    "probe-ui12-cold/cold-home.png",
+    "probe-ui12-cold/cold-final.png"
+  ],
+  "consoleErrors": [],
+  "manifestWarnings": 0,
+  "httpErrors": [
+    {
+      "at": 1796059650760,
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+    },
+    {
+      "at": 1796059651759,
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl"
+    }
+  ],
+  "failures": []
+}
