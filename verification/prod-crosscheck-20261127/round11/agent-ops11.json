@@ -1,0 +1,415 @@
+{
+  "agent": "verify11-ops",
+  "role": "independent read-only operations and release audit",
+  "tree": "tree-bf02bb780c29431a",
+  "generatedAt": "2026-11-30T18:12:06+08:00",
+  "auditWindow": {
+    "start": "2026-11-30T18:01:14+08:00",
+    "end": "2026-11-30T18:12:06+08:00",
+    "method": "git/gh read-only; local HTTP GET; production curl -k GET; no production login; no write to production; no restart"
+  },
+  "facts": [
+    {
+      "id": "GIT-01",
+      "area": "git",
+      "statement": "Current branch is main; HEAD is 5bf24a43161b52c3fb5fb8f189be0d1b7c603271.",
+      "evidence": "git rev-parse HEAD; git rev-parse --abbrev-ref HEAD",
+      "observedAt": "2026-11-30T18:01:30+08:00"
+    },
+    {
+      "id": "GIT-02",
+      "area": "git",
+      "statement": "Local origin/main ref and remote refs/heads/main both equal 5bf24a43; HEAD...origin/main is 0 ahead / 0 behind.",
+      "evidence": "git rev-parse origin/main; git ls-remote origin refs/heads/main; git rev-list --left-right --count HEAD...origin/main",
+      "observedAt": "2026-11-30T18:01:30+08:00"
+    },
+    {
+      "id": "GIT-03",
+      "area": "git",
+      "statement": "6da0c0a2d572ad1fc9097828380431b8b9d2a6e6 is the parent of 5bf24a43 and therefore is contained in origin/main.",
+      "evidence": "git rev-parse 5bf24a43^ => 6da0c0a2d572ad1fc9097828380431b8b9d2a6e6; git log -1 6da0c0a2",
+      "observedAt": "2026-11-30T18:01:40+08:00"
+    },
+    {
+      "id": "GIT-04",
+      "area": "git",
+      "statement": "5bf24a43 is the origin/main tip (subject: docs: record round10 post-restart state, author/committer date 2026-11-30 15:42:43 +0800).",
+      "evidence": "git show -s --format=... 5bf24a43; gh api repos/Bert0000000000/MetaOntoOS/commits/main => sha 5bf24a43161b52c3fb5fb8f189be0d1b7c603271",
+      "observedAt": "2026-11-30T18:01:40+08:00"
+    },
+    {
+      "id": "GIT-05",
+      "area": "git",
+      "statement": "Working tree is not clean: 12 tracked files modified, 58 untracked porcelain entries, 0 staged, 0 deleted, at 18:09 CST. The 12 modified files are round9 UI artifacts (agent-ui9.json/md, round9-ui9.mjs, 8 screenshots, ui9-run.log) with mtimes 15:32-15:37 CST.",
+      "evidence": "git status --porcelain=v1 | count by prefix; git diff --stat -- verification/prod-crosscheck-20261127/round9 => 12 files changed, 340 insertions(+), 388 deletions(-)",
+      "observedAt": "2026-11-30T18:09:15+08:00"
+    },
+    {
+      "id": "GIT-06",
+      "area": "git",
+      "statement": "Untracked entries include a stray root-level round2/ directory, plus round10 scripts/raw evidence and round11 files being written by concurrent agents. Untracked count is a snapshot and may drift while other agents write round11.",
+      "evidence": "git status --porcelain=v1; Get-ChildItem round2 -Recurse",
+      "observedAt": "2026-11-30T18:09:15+08:00"
+    },
+    {
+      "id": "GIT-07",
+      "area": "git",
+      "statement": "verification/prod-crosscheck-20261127/round10/final-report.md is tracked in HEAD, blob f27d3c5d626cb59ce489cc25e0aa7f0ef781de56, and the worktree file is byte-identical to HEAD (git diff --quiet exit 0). It was last changed by 5bf24a43.",
+      "evidence": "git ls-files --error-unmatch <path>; git cat-file -e HEAD:<path>; git rev-parse HEAD:<path>; git hash-object <path>; git diff --quiet HEAD -- <path>; git log --oneline -- <path>",
+      "observedAt": "2026-11-30T18:03:00+08:00"
+    },
+    {
+      "id": "GIT-08",
+      "area": "git",
+      "statement": "5bf24a43 changes only round10/final-report.md (1 file, +43/-19); the local runtime being one commit behind changes no code.",
+      "evidence": "git show --stat --oneline 5bf24a43",
+      "observedAt": "2026-11-30T18:01:40+08:00"
+    },
+    {
+      "id": "LOCAL-01",
+      "area": "local",
+      "statement": "npm run dev:status exits 0 and reports currentRevision=5bf24a43161b52c3fb5fb8f189be0d1b7c603271, runningRevision=6da0c0a2d572ad1fc9097828380431b8b9d2a6e6, platformRunning=true, apiRunning=true.",
+      "evidence": "npm run dev:status",
+      "observedAt": "2026-11-30T18:02:00+08:00"
+    },
+    {
+      "id": "LOCAL-02",
+      "area": "local",
+      "statement": "D:/Hermes/Runtime/MetaOntoOS/development/instance.json has revision=6da0c0a2d572ad1fc9097828380431b8b9d2a6e6 and startedAt=2026-11-30T07:38:31.051Z (15:38:31 CST); platform pid 212960 and api pid 221940 are alive node processes.",
+      "evidence": "Get-Content -Raw instance.json; Get-Process -Id 221940,212960",
+      "observedAt": "2026-11-30T18:02:30+08:00"
+    },
+    {
+      "id": "LOCAL-03",
+      "area": "local",
+      "statement": "Local HTTP: GET http://127.0.0.1:3103/metaontoos-platform/auth/config => 200; body mode=account, bootstrapRequired=false, bootstrapAuthorized=false, personalRuntime=true.",
+      "evidence": "curl.exe -sS http://127.0.0.1:3103/metaontoos-platform/auth/config",
+      "observedAt": "2026-11-30T18:02:40+08:00"
+    },
+    {
+      "id": "LOCAL-04",
+      "area": "local",
+      "statement": "GET http://127.0.0.1:3103/workbench without a session => 401 JSON {code:UNAUTHORIZED,message:'登录状态已过期，请重新登录后继续。'}; with a local dev-login session => 200 text/html (49316 bytes, title HuntianOS).",
+      "evidence": "curl -sS -o NUL -w ... /workbench; local GET /metaontoos-platform/auth/dev-login => 303 Location /workbench; repeated GET with cookie jar => 200",
+      "observedAt": "2026-11-30T18:03:30+08:00"
+    },
+    {
+      "id": "LOCAL-05",
+      "area": "local",
+      "statement": "Route semantics: GET http://127.0.0.1:3103/auth/config is 401 without session and 404 with the dev session; GET http://127.0.0.1:3103/metaontoos-platform/workbench is 404. The documented local workbench is the root /workbench page and the API prefix is /metaontoos-platform.",
+      "evidence": "curl status probes; docs/development/local-environment.md lines 8-14, 47",
+      "observedAt": "2026-11-30T18:03:30+08:00"
+    },
+    {
+      "id": "LOCAL-06",
+      "area": "local",
+      "statement": "Local public entries: GET / => 200 (918 bytes), /login => 200 (918 bytes), /website/ => 200 (918 bytes); API health GET http://127.0.0.1:3104/health => 200 {ready:true,scope:'local-development-workspace'}.",
+      "evidence": "curl.exe status probes",
+      "observedAt": "2026-11-30T18:04:00+08:00"
+    },
+    {
+      "id": "LOCAL-07",
+      "area": "local",
+      "statement": "Local runtime is one commit behind source HEAD. The delta 5bf24a43 is docs-only, so behavior is expected to be identical; no restart was performed.",
+      "evidence": "dev:status currentRevision vs runningRevision; git show --stat 5bf24a43",
+      "observedAt": "2026-11-30T18:04:00+08:00"
+    },
+    {
+      "id": "PROD-01",
+      "area": "production",
+      "statement": "GET https://192.144.136.178/metaontoos-platform/auth/config => 200, 135 bytes; body mode=account, bootstrapRequired=false, bootstrapAuthorized=false, personalRuntime=true.",
+      "evidence": "curl.exe -k -sS https://192.144.136.178/metaontoos-platform/auth/config",
+      "observedAt": "2026-11-30T18:01:58+08:00"
+    },
+    {
+      "id": "PROD-02",
+      "area": "production",
+      "statement": "GET /metaontoos-platform/auth/session => 401, 66 bytes, body {message:'请登录后访问工作区。',code:'UNAUTHORIZED'}; no cookie was sent.",
+      "evidence": "curl.exe -k -sS https://192.144.136.178/metaontoos-platform/auth/session",
+      "observedAt": "2026-11-30T18:02:05+08:00"
+    },
+    {
+      "id": "PROD-03",
+      "area": "production",
+      "statement": "GET /metaontoos-platform/workbench => 401, 72 bytes, body {code:'UNAUTHORIZED',message:'请登录后访问个人工作台。'}; root /workbench also 401; /metaontoos-platform/ and /metaontoos-platform/website/ also 401.",
+      "evidence": "curl.exe -k -sS status probes",
+      "observedAt": "2026-11-30T18:02:10+08:00"
+    },
+    {
+      "id": "PROD-04",
+      "area": "production",
+      "statement": "Public anonymous entries on production: GET / => 200 (934 bytes, text/html), GET /login => 200 (934 bytes); GET /metaontoos-platform/auth/login => 405 (method not allowed, no POST attempted).",
+      "evidence": "curl.exe -k -sS status probes",
+      "observedAt": "2026-11-30T18:04:30+08:00"
+    },
+    {
+      "id": "PROD-05",
+      "area": "production",
+      "statement": "Live production git revision cannot be read through the anonymous endpoints used; no production session exists. Issue #83 recorded production revision 0fbdaf69f455e48c19239d37bf51dcc15db4dbef on 2026-11-28; this audit did not re-verify it.",
+      "evidence": "anonymous probes above; gh issue view 83 body",
+      "observedAt": "2026-11-30T18:04:30+08:00"
+    },
+    {
+      "id": "PROD-06",
+      "area": "production",
+      "statement": "HTTP response headers observed on GET /metaontoos-platform/workbench (401): Server nginx/1.28.3 (Ubuntu), Date 2026-11-30T10:01:58Z, Content-Type application/json; auth responses carry Cache-Control no-store and X-Content-Type-Options nosniff.",
+      "evidence": "curl.exe -k -sSI https://192.144.136.178/metaontoos-platform/workbench",
+      "observedAt": "2026-11-30T18:01:58+08:00"
+    },
+    {
+      "id": "CI-01",
+      "area": "ci",
+      "statement": "Latest CI run 46375795834 is failure, head Sha 5bf24a43, event push, branch main, created 2026-11-30T07:42:27Z, updated 07:42:33Z.",
+      "evidence": "gh run list --limit 3; gh run view 46375795834 --json ...",
+      "observedAt": "2026-11-30T18:02:20+08:00"
+    },
+    {
+      "id": "CI-02",
+      "area": "ci",
+      "statement": "Run 46375795834 has 9 jobs (Merge quality gate, Browser prototype-ai/application/data-shared/ontology/website-and-official-dsh, Workflow validation, Source tests and builds, CI); every job completed as failure with 0 steps and empty runner_name.",
+      "evidence": "gh api repos/Bert0000000000/MetaOntoOS/actions/runs/46375795834/jobs",
+      "observedAt": "2026-11-30T18:02:40+08:00"
+    },
+    {
+      "id": "CI-03",
+      "area": "ci",
+      "statement": "All 9 failed check-runs of run 46375795834 carry exactly one annotation: 'The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the Billing & plans section in your settings'.",
+      "evidence": "gh api repos/Bert0000000000/MetaOntoOS/check-runs/<id>/annotations for all 9 job ids",
+      "observedAt": "2026-11-30T18:03:10+08:00"
+    },
+    {
+      "id": "CI-04",
+      "area": "ci",
+      "statement": "Last successful CI run is 41861277514 (sha ef54c0fe) at 2026-11-04T15:46:48Z. The last 100 CI runs span 2026-11-05T13:07:52Z..2026-11-30T07:42:27Z and are 99 failure + 1 cancelled, 0 success.",
+      "evidence": "gh run list --workflow=CI --status success --limit 3; gh run list --workflow=CI --limit 100 grouped by conclusion",
+      "observedAt": "2026-11-30T18:09:40+08:00"
+    },
+    {
+      "id": "CI-05",
+      "area": "ci",
+      "statement": "Zero-step failure predates 2026-11-26: sampled runs 42033033807 (2026-11-05), 42734994598 (11-10), 44072225651 (11-17), 44707040917 (11-20), 45390227102 (11-24), 46375795834 (11-30) all have 0 steps; the 2026-11-05 job 127263988231 also carries the same billing annotation.",
+      "evidence": "gh api .../actions/runs/<id>/jobs; gh api .../check-runs/127263988231/annotations",
+      "observedAt": "2026-11-30T18:10:40+08:00"
+    },
+    {
+      "id": "CI-06",
+      "area": "deploy",
+      "statement": "Tencent deploy run 46375815117 (head 5bf24a43) was skipped at 2026-11-30T07:42:35Z; the workflow triggers on workflow_run and requires conclusion == success, so a red CI auto-skips deployment.",
+      "evidence": "gh run list --workflow='Tencent deploy' --limit 3; .github/workflows/tencent-deploy.yml lines 4-29",
+      "observedAt": "2026-11-30T18:02:20+08:00"
+    },
+    {
+      "id": "CI-07",
+      "area": "deploy",
+      "statement": "Tencent deploy has 0 successful runs all-time (1 failure; last 100 runs = 99 skipped + 1 failure). GitHub deployments API has exactly 1 record: environment tencent, sha 23988f5a, created 2026-11-04T02:53:20Z. No automated deploy occurred for any recent main commit.",
+      "evidence": "gh api .../actions/workflows/388197154/runs?status=success => total_count 0; gh run list --workflow='Tencent deploy' --limit 100; gh api .../deployments",
+      "observedAt": "2026-11-30T18:09:50+08:00"
+    },
+    {
+      "id": "CI-08",
+      "area": "ci",
+      "statement": "Issue #105 latest comment (2026-11-30T07:41:06Z) predates the newest failing run 46375795834 (07:42:27Z); its stated onset 'since 2026-11-26' is later than the observed 0-step billing failures beginning 2026-11-05.",
+      "evidence": "gh issue view 105; CI-04/CI-05",
+      "observedAt": "2026-11-30T18:10:50+08:00"
+    },
+    {
+      "id": "ISSUE-01",
+      "area": "github",
+      "statement": "23 issues are open: 16 are titled [产品设计] backlog (#60-#75), 7 are non-design (#50, #54, #55, #83, #91, #94, #105).",
+      "evidence": "gh issue list --state open --limit 100",
+      "observedAt": "2026-11-30T18:02:50+08:00"
+    },
+    {
+      "id": "ISSUE-02",
+      "area": "github",
+      "statement": "#83 is open (labels bug,p0-critical,audit,ontology-center; updated 2026-11-30T07:41:08Z). Latest comment: production still has no valid admin session so the authorized model publish could not run; no production write was made; local readiness 6da0c0a2, gate 28/28.",
+      "evidence": "gh issue view 83",
+      "observedAt": "2026-11-30T18:03:50+08:00"
+    },
+    {
+      "id": "ISSUE-03",
+      "area": "github",
+      "statement": "#91 is open (no labels; updated 2026-11-30T07:41:04Z). Latest comment rechecks production /auth/config 200 and /auth/session 401 and calls this the hard blocker for #83/#94. Our independent probes at 18:02 CST observed the same 401.",
+      "evidence": "gh issue view 91; PROD-01..03",
+      "observedAt": "2026-11-30T18:03:50+08:00"
+    },
+    {
+      "id": "ISSUE-04",
+      "area": "github",
+      "statement": "#94 is open (no labels; updated 2026-11-29T23:24:37Z) and remains only for production/broad fixture coverage: 28/28 published object types with real source bindings, production write-path acceptance, and the production admin session (#91).",
+      "evidence": "gh issue view 94",
+      "observedAt": "2026-11-30T18:03:50+08:00"
+    },
+    {
+      "id": "ISSUE-05",
+      "area": "github",
+      "statement": "#105 is open (no labels; updated 2026-11-30T07:41:06Z) as a P0 CI blocker; no code-side fix exists in the repository.",
+      "evidence": "gh issue view 105",
+      "observedAt": "2026-11-30T18:03:50+08:00"
+    },
+    {
+      "id": "ISSUE-06",
+      "area": "github",
+      "statement": "#50, #54, #55 are open p2-medium dsh-framework observations and are not release blockers; the 16 [产品设计] issues are product-design backlog, not current release blockers.",
+      "evidence": "gh issue list --state open --limit 100 labels",
+      "observedAt": "2026-11-30T18:03:50+08:00"
+    }
+  ],
+  "summary": {
+    "releaseVerdict": "blocked",
+    "releaseReady": false,
+    "head": "5bf24a43161b52c3fb5fb8f189be0d1b7c603271",
+    "originMain": "5bf24a43161b52c3fb5fb8f189be0d1b7c603271",
+    "branch": "main",
+    "ahead": 0,
+    "behind": 0,
+    "commitsInOriginMain": {
+      "6da0c0a2d572ad1fc9097828380431b8b9d2a6e6": true,
+      "5bf24a43161b52c3fb5fb8f189be0d1b7c603271": true
+    },
+    "worktree": {
+      "clean": false,
+      "modified": 12,
+      "untrackedPorcelainEntries": 58,
+      "deleted": 0,
+      "note": "12 modified files are round9 UI artifacts; untracked count is a 18:09 CST snapshot and drifts while concurrent agents write round11"
+    },
+    "localRuntime": {
+      "sourceRevision": "5bf24a43161b52c3fb5fb8f189be0d1b7c603271",
+      "runningRevision": "6da0c0a2d572ad1fc9097828380431b8b9d2a6e6",
+      "startedAt": "2026-11-30T07:38:31.051Z",
+      "platformRunning": true,
+      "apiRunning": true,
+      "drift": "1 docs-only commit (5bf24a43); no restart performed"
+    },
+    "localHttp": {
+      "apiPrefixConfig": 200,
+      "rootConfigWithoutSession": 401,
+      "rootConfigWithSession": 404,
+      "workbenchWithoutSession": 401,
+      "workbenchWithDevSession": 200,
+      "login": 200,
+      "website": 200,
+      "apiHealth3104": 200,
+      "apiHealthBody": {
+        "ready": true,
+        "scope": "local-development-workspace"
+      }
+    },
+    "productionHttp": {
+      "authConfig": 200,
+      "authSession": 401,
+      "workbench": 401,
+      "rootWorkbench": 401,
+      "platformRoot": 401,
+      "websitePrefixed": 401,
+      "root": 200,
+      "login": 200,
+      "authLoginGet": 405,
+      "sessionEstablished": false,
+      "revisionVerified": false
+    },
+    "ci": {
+      "latestRunId": 46375795834,
+      "latestRunSha": "5bf24a43161b52c3fb5fb8f189be0d1b7c603271",
+      "latestRunCreatedAt": "2026-11-30T07:42:27Z",
+      "latestRunConclusion": "failure",
+      "jobCount": 9,
+      "jobsWithZeroSteps": 9,
+      "billingAnnotation": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings",
+      "lastSuccessRunId": 41861277514,
+      "lastSuccessSha": "ef54c0fe",
+      "lastSuccessAt": "2026-11-04T15:46:48Z",
+      "recent100": {
+        "failure": 99,
+        "cancelled": 1,
+        "success": 0,
+        "oldest": "2026-11-05T13:07:52Z",
+        "newest": "2026-11-30T07:42:27Z"
+      }
+    },
+    "deploy": {
+      "latestRunId": 46375815117,
+      "latestRunStatus": "skipped",
+      "latestRunCreatedAt": "2026-11-30T07:42:35Z",
+      "successfulWorkflowRunsAllTime": 0,
+      "deploymentRecords": 1,
+      "lastDeploymentRecord": {
+        "id": 7536583530,
+        "environment": "tencent",
+        "sha": "23988f5a",
+        "createdAt": "2026-11-04T02:53:20Z"
+      },
+      "gate": "workflow_run conclusion == success required; red CI auto-skips deploy"
+    },
+    "issues": {
+      "open": 23,
+      "designBacklog": 16,
+      "nonDesign": 7,
+      "releaseBlockers": [
+        105,
+        91,
+        83,
+        94
+      ],
+      "p2Observations": [
+        50,
+        54,
+        55
+      ]
+    },
+    "round10Report": {
+      "path": "verification/prod-crosscheck-20261127/round10/final-report.md",
+      "tracked": true,
+      "committedIn": "5bf24a43161b52c3fb5fb8f189be0d1b7c603271",
+      "matchesHead": true,
+      "blob": "f27d3c5d626cb59ce489cc25e0aa7f0ef781de56"
+    },
+    "blockers": [
+      {
+        "id": "#105",
+        "severity": "P0",
+        "fact": "CI has had no successful run since 2026-11-04T15:46:48Z; latest run 46375795834 is 9/9 zero-step with billing annotation; main cannot be verified green."
+      },
+      {
+        "id": "#91",
+        "severity": "P1",
+        "fact": "Production admin login is blocked (401); no valid production session, so production acceptance cannot start."
+      },
+      {
+        "id": "#83",
+        "severity": "P0",
+        "fact": "Production has no workspace-active ontology; five centers remain blocked until a model matching workspaceId is published/activated with a rollback record."
+      },
+      {
+        "id": "#94",
+        "severity": "acceptance gap",
+        "fact": "Production write-path and 28/28 published-object fixture coverage remain unverified; depends on #91."
+      }
+    ],
+    "notBlockers": {
+      "designBacklog": "16 [产品设计] issues (#60-#75)",
+      "p2": [
+        "#50",
+        "#54",
+        "#55"
+      ]
+    },
+    "nextActions": [
+      "[repo admin] Restore GitHub Actions billing/spending limit, then rerun 46375795834; acceptance: 9 jobs show steps > 0 and CI concludes success.",
+      "[prod owner] Provide a legitimate production admin credential reset path (#91) without recording plaintext; acceptance: POST /auth/login + GET /auth/session => 200 and /workbench => 200.",
+      "[prod owner] After a session exists, restore a published+active kernel model whose modelId equals the configured workspaceId (#83); acceptance: /ontology-kernel-api/models/active => 200, /ontology-api/modeling/registration-context => 200, plus a rollback record.",
+      "[tester] After #91, execute the production write-path acceptance listed in #94 only under explicit authorization; keep production read-only until then.",
+      "[repo owner] Resolve the 12 uncommitted round9 files (commit or revert) and decide whether round10/11 scripts/evidence are committed, so release provenance is reproducible.",
+      "[local owner] If runtime must equal HEAD, run npm run dev:restart with approval; the delta is docs-only, so this is provenance-only and was not done in this audit.",
+      "[tracker] Update #105 with run 46375795834 and the 2026-11-05 billing onset; add the 18:00 CST recheck (still 401) to #91."
+    ],
+    "caveats": [
+      "curl -k was used per task; the TLS chain was not validated, so this audit makes no certificate claim.",
+      "No production credentials, cookies, or tokens were used or recorded; no production write/login was attempted.",
+      "Live production revision is not exposed by the anonymous endpoints checked; the 0fbdaf69 value comes from issue #83 (2026-11-28).",
+      "Local dev-login was used only to observe the local workbench status; its cookie was kept in a temporary file and deleted, and no value was recorded.",
+      "Other agents were writing round11 concurrently (agent-api11, agent-ui11, etc.); this audit wrote only agent-ops11.json/md."
+    ]
+  }
+}

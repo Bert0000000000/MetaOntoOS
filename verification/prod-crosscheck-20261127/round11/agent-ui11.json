@@ -1,0 +1,741 @@
+{
+  "round": "round11",
+  "head": "5bf24a43",
+  "running": "5bf24a43",
+  "runningFull": "5bf24a43161b52c3fb5fb8f189be0d1b7c603271",
+  "runtimeStartedAt": "2026-11-30T10:16:34.653Z",
+  "instanceRevisionAtFinish": "5bf24a43161b52c3fb5fb8f189be0d1b7c603271",
+  "restartedDuringRun": false,
+  "uncommittedProductPaths": [
+    "integrations/dsh-workbench/src/personal-runtime-gateway.mjs",
+    "integrations/dsh-workbench/test/personal-runtime-gateway.test.mjs"
+  ],
+  "generatedAt": "2026-11-30T10:20:04.956Z",
+  "base": "http://127.0.0.1:3103",
+  "browser": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+  "viewport": {
+    "width": 1440,
+    "height": 820
+  },
+  "durationMs": 125856,
+  "summary": {
+    "states": 18,
+    "pass": 15,
+    "fail": 3,
+    "blocked": 0,
+    "p0": 0,
+    "p1": 0,
+    "p2": 2,
+    "p3": 1
+  },
+  "checks": [
+    {
+      "id": "U11-01",
+      "name": "dev-login 后 /workbench 落平台首页（HOME，非“选择工作区”聊天壳）",
+      "group": "entry",
+      "severity": "P0",
+      "status": "pass",
+      "detail": "HuntianOS /workbench main=HOME bodyLen=187 homeComponent=true",
+      "assertions": [
+        {
+          "name": "主区域标记为 HOME",
+          "pass": true,
+          "detail": "HOME"
+        },
+        {
+          "name": "平台首页组件可见（data-testid=platform-home）",
+          "pass": true
+        },
+        {
+          "name": "页面非空白壳",
+          "pass": true,
+          "detail": 187
+        },
+        {
+          "name": "无“选择工作区”聊天壳 / 插件加载残留",
+          "pass": true,
+          "detail": false
+        }
+      ],
+      "screenshot": "screens-ui11/01-platform-home.png"
+    },
+    {
+      "id": "U11-11",
+      "name": "深链 /workbench/ontology/model 落本体中心",
+      "group": "deeplink",
+      "severity": "P0",
+      "status": "pass",
+      "detail": "path=/workbench main=null readyMs=45773 attempts=1 bodyLen=1976",
+      "assertions": [
+        {
+          "name": "主区域为 ONTO",
+          "pass": true,
+          "detail": "no data-metaontoos-main"
+        },
+        {
+          "name": "正文含「本体」",
+          "pass": true
+        },
+        {
+          "name": "非聊天壳（无插件加载残留）",
+          "pass": true,
+          "detail": 1976
+        }
+      ],
+      "screenshot": "screens-ui11/10-onto-deeplink.png"
+    },
+    {
+      "id": "U11-12",
+      "name": "深链 /workbench/data/catalog 落数据中心",
+      "group": "deeplink",
+      "severity": "P0",
+      "status": "pass",
+      "detail": "path=/workbench main=DATA readyMs=4541 attempts=1 bodyLen=4064",
+      "assertions": [
+        {
+          "name": "主区域为 DATA",
+          "pass": true,
+          "detail": "DATA"
+        },
+        {
+          "name": "正文含「数据目录」",
+          "pass": true
+        },
+        {
+          "name": "非聊天壳（无插件加载残留）",
+          "pass": true,
+          "detail": 4064
+        }
+      ],
+      "screenshot": "screens-ui11/10-data-deeplink.png"
+    },
+    {
+      "id": "U11-13",
+      "name": "深链 /workbench/ai/knowledge 落 AI 中心",
+      "group": "deeplink",
+      "severity": "P0",
+      "status": "pass",
+      "detail": "path=/workbench main=AI readyMs=4882 attempts=1 bodyLen=1804",
+      "assertions": [
+        {
+          "name": "主区域为 AI",
+          "pass": true,
+          "detail": "AI"
+        },
+        {
+          "name": "正文含「知识库」",
+          "pass": true
+        },
+        {
+          "name": "非聊天壳（无插件加载残留）",
+          "pass": true,
+          "detail": 1804
+        }
+      ],
+      "screenshot": "screens-ui11/10-ai-deeplink.png"
+    },
+    {
+      "id": "U11-14",
+      "name": "深链 /workbench/application 落应用中心",
+      "group": "deeplink",
+      "severity": "P0",
+      "status": "pass",
+      "detail": "path=/workbench main=APP readyMs=4176 attempts=1 bodyLen=1103",
+      "assertions": [
+        {
+          "name": "主区域为 APP",
+          "pass": true,
+          "detail": "APP"
+        },
+        {
+          "name": "正文含「应用中心」",
+          "pass": true
+        },
+        {
+          "name": "非聊天壳（无插件加载残留）",
+          "pass": true,
+          "detail": 1103
+        }
+      ],
+      "screenshot": "screens-ui11/10-app-deeplink.png"
+    },
+    {
+      "id": "U11-15",
+      "name": "深链 /workbench/shared 落共享配置",
+      "group": "deeplink",
+      "severity": "P0",
+      "status": "pass",
+      "detail": "path=/workbench main=SHARED readyMs=4422 attempts=1 bodyLen=3297",
+      "assertions": [
+        {
+          "name": "主区域为 SHARED",
+          "pass": true,
+          "detail": "SHARED"
+        },
+        {
+          "name": "正文含「共享配置」",
+          "pass": true
+        },
+        {
+          "name": "非聊天壳（无插件加载残留）",
+          "pass": true,
+          "detail": 3297
+        }
+      ],
+      "screenshot": "screens-ui11/10-shared-deeplink.png"
+    },
+    {
+      "id": "U11-16",
+      "name": "五个中心深链 URL 保持（未被客户端重写回 /workbench）",
+      "group": "deeplink",
+      "severity": "P3",
+      "status": "fail",
+      "detail": "[{\"expect\":\"ONTO\",\"route\":\"/workbench/ontology/model\",\"path\":\"/workbench\",\"search\":\"\",\"main\":null,\"title\":\"HuntianOS\",\"ms\":45773},{\"expect\":\"DATA\",\"route\":\"/workbench/data/catalog\",\"path\":\"/workbench\",\"search\":\"\",\"main\":\"DATA\",\"title\":\"HuntianOS\",\"ms\":4541},{\"expect\":\"AI\",\"route\":\"/workbench/ai/knowledge\",\"path\":\"/workbench\",\"search\":\"\",\"main\":\"AI\",\"title\":\"HuntianOS\",\"ms\":4882},{\"expect\":\"APP\",\"route\":\"/workbench/application\",\"path\":\"/workbench\",\"search\":\"\",\"main\":\"APP\",\"title\":\"HuntianOS\",\"ms\":4176},{\"expect\":\"SHARED\",\"route\":\"/workbench/shared\",\"path\":\"/workbench\",\"search\":\"\",\"main\":\"SHARED\",\"title\":\"HuntianOS\",\"ms\":4422}]",
+      "assertions": [
+        {
+          "name": "每个深链 pathname 与路由一致",
+          "pass": false,
+          "detail": "[\"ONTO:/workbench\",\"DATA:/workbench\",\"AI:/workbench\",\"APP:/workbench\",\"SHARED:/workbench\"]"
+        }
+      ],
+      "screenshot": null
+    },
+    {
+      "id": "U11-17",
+      "name": "五个中心深链首屏可读耗时（单路无并发窗口，阈值 15s）",
+      "group": "performance",
+      "severity": "P2",
+      "status": "fail",
+      "detail": "ONTO=45773ms / DATA=4541ms / AI=4882ms / APP=4176ms / SHARED=4422ms；超 15s：[[\"ONTO\",45773]]",
+      "assertions": [
+        {
+          "name": "ONTO 首屏可读 < 15000ms",
+          "pass": false,
+          "detail": "45773ms"
+        },
+        {
+          "name": "DATA 首屏可读 < 15000ms",
+          "pass": true,
+          "detail": "4541ms"
+        },
+        {
+          "name": "AI 首屏可读 < 15000ms",
+          "pass": true,
+          "detail": "4882ms"
+        },
+        {
+          "name": "APP 首屏可读 < 15000ms",
+          "pass": true,
+          "detail": "4176ms"
+        },
+        {
+          "name": "SHARED 首屏可读 < 15000ms",
+          "pass": true,
+          "detail": "4422ms"
+        }
+      ],
+      "screenshot": null
+    },
+    {
+      "id": "U11-21",
+      "name": "数据目录：等待“正在读取数据目录…”结束（≤30s）+ 目录表/分页器/业务关联列/统计图例",
+      "group": "data",
+      "severity": "P1",
+      "status": "pass",
+      "detail": "seenLoading=true readyMs=3112 rows=25 page=null pageSize=每页数据 10 份 25 份 50 份 labels=[{\"label\":\"上一页\",\"disabled\":true},{\"label\":\"下一页\",\"disabled\":false}] headers=[\"数据名称与用途\",\"当前情况\",\"业务关联\",\"最后更新\",\"来源\",\"下一步\"]",
+      "assertions": [
+        {
+          "name": "“正在读取数据目录…”出现并在 30s 内结束",
+          "pass": true,
+          "detail": "3112ms seen=true"
+        },
+        {
+          "name": "目录行 > 0",
+          "pass": true,
+          "detail": 25
+        },
+        {
+          "name": "分页器存在且有 上一页/下一页",
+          "pass": true,
+          "detail": "[{\"label\":\"上一页\",\"disabled\":true},{\"label\":\"下一页\",\"disabled\":false}]"
+        },
+        {
+          "name": "表头含「业务关联」",
+          "pass": true,
+          "detail": "[\"数据名称与用途\",\"当前情况\",\"业务关联\",\"最后更新\",\"来源\",\"下一步\"]"
+        },
+        {
+          "name": "业务关联统计图例可见",
+          "pass": true
+        },
+        {
+          "name": "业务关联读取无错误 + 无 alert",
+          "pass": true,
+          "detail": "[]"
+        }
+      ],
+      "screenshot": "screens-ui11/10-data-deeplink.png"
+    },
+    {
+      "id": "U11-70",
+      "name": "数据目录底部：首屏加载完成后滚到底，内容不被 composer 覆盖",
+      "group": "layout",
+      "severity": "P1",
+      "status": "pass",
+      "detail": "{\"dock\":true,\"presentation\":\"compact\",\"dockPosition\":\"fixed\",\"dockTop\":666,\"dockHeight\":130,\"clearanceVar\":\"178px\",\"scroller\":{\"kind\":\"data-metaontoos-scroll\",\"cls\":\"moo-data-page\",\"scrollTop\":565,\"scrollHeight\":1158,\"clientHeight\":593,\"atBottom\":true,\"boxBottom\":642,\"padBottom\":194,\"contentBoxBottom\":448,\"lastChild\":{\"tag\":\"SECTION\",\"cls\":\"moo-dc-panel moo-dc-catalog\",\"bottom\":448,\"text\":\"全部数据 最近使用 我负责的 已收藏 搜索 类型 全部类型 表格数据 文档资料 状态 全部状态 启用 停用 分组 全部分组 版本 仅当前版本\"},\"lastChildBottom\":448},\"main\":{\"rectBottom\":820,\"padBottom\":178,\"contentBoxBottom\":642,\"clearanceVarOnMain\":\"178px\"},\"contentBottom\":448,\"clearance\":218,\"mainClearance\":24}",
+      "assertions": [
+        {
+          "name": "聊天输入区存在（测点有效）",
+          "pass": true
+        },
+        {
+          "name": "滚动区已到真正底部",
+          "pass": true,
+          "detail": true
+        },
+        {
+          "name": "clearance > 0（最后一个真实内容元素在 composer 之上）",
+          "pass": true,
+          "detail": 218
+        }
+      ],
+      "screenshot": "screens-ui11/12-data-catalog-bottom.png"
+    },
+    {
+      "id": "U11-22a",
+      "name": "数据目录分页 1→2：等待读取结束后列表内容与分页器变化",
+      "group": "data",
+      "severity": "P1",
+      "status": "pass",
+      "detail": "clicked={\"clicked\":true} waitMs=1295 pager \"第 1 / 6 页 · 共 148 份 上一页 下一页\" -> \"第 2 / 6 页 · 共 148 份 上一页 下一页\" rows \"☆ 演示设备台账 尚未填写用途说明 表格 · 演示设备台账 · 已保存 3 行 数据 · 可查看 2 项问题 object-excel-demo-worksho\" -> \"☆ 采购订单明细 尚未填写用途说明 表格 · 采购订单明细 · 已保存 202 行 数据 · 可查看 未登记 2026/10/16 13:15:13 副本应用本\"",
+      "assertions": [
+        {
+          "name": "下一页按钮可点",
+          "pass": true
+        },
+        {
+          "name": "翻页后读取态结束",
+          "pass": true
+        },
+        {
+          "name": "翻页后分页器页码变化",
+          "pass": true,
+          "detail": "第 2 / 6 页 · 共 148 份 上一页 下一页"
+        },
+        {
+          "name": "翻页后首行不同",
+          "pass": true,
+          "detail": "\"☆ 演示设备台账 尚未填写用途说明 表格 · 演示设备台账 · 已保存 3 行 数据 · 可查看 2 项问题 object-excel-demo-worksho\" -> \"☆ 采购订单明细 尚未填写用途说明 表格 · 采购订单明细 · 已保存 202 行 数据 · 可查看 未登记 2026/10/16 13:15:13 副本应用本\""
+        }
+      ],
+      "screenshot": "screens-ui11/13-data-catalog-page2.png"
+    },
+    {
+      "id": "U11-22b",
+      "name": "数据目录分页 2→1：回到第 1 页且首行恢复",
+      "group": "data",
+      "severity": "P1",
+      "status": "pass",
+      "detail": "clicked={\"clicked\":true} waitMs=1079 pager=\"第 2 / 6 页 · 共 148 份 上一页 下一页\" -> \"第 1 / 6 页 · 共 148 份 上一页 下一页\" rowsNow=\"☆ 演示设备台账 尚未填写用途说明 表格 · 演示设备台账 · 已保存 3 行 数据 · 可查看 2 项问题 object-excel-demo-worksho\"",
+      "assertions": [
+        {
+          "name": "上一页按钮可点",
+          "pass": true
+        },
+        {
+          "name": "回到第 1 页且读取态结束",
+          "pass": true,
+          "detail": "第 1 / 6 页 · 共 148 份 上一页 下一页"
+        },
+        {
+          "name": "首行恢复为第 1 页首行",
+          "pass": true,
+          "detail": "\"☆ 演示设备台账 尚未填写用途说明 表格 · 演示设备台账 · 已保存 3 行 数据 · 可查看 2 项问题 object-excel-demo-worksho\""
+        }
+      ],
+      "screenshot": "screens-ui11/14-data-catalog-page1-restored-bottom.png"
+    },
+    {
+      "id": "U11-70b",
+      "name": "数据目录底部：翻页往返后再次滚到底，内容仍不被 composer 覆盖（round10 未测成的时点）",
+      "group": "layout",
+      "severity": "P1",
+      "status": "pass",
+      "detail": "page2={\"clearance\":218,\"lastChild\":{\"tag\":\"SECTION\",\"cls\":\"moo-dc-panel moo-dc-catalog\",\"bottom\":448,\"text\":\"全部数据 最近使用 我负责的 已收藏 搜索 类型 全部类型 表格数据 文档资料 状态 全部状态 启用 停用 分组 全部分组 版本 仅当前版本\"},\"atBottom\":true} | restored={\"dock\":true,\"presentation\":\"compact\",\"dockPosition\":\"fixed\",\"dockTop\":666,\"dockHeight\":130,\"clearanceVar\":\"178px\",\"scroller\":{\"kind\":\"data-metaontoos-scroll\",\"cls\":\"moo-data-page\",\"scrollTop\":565,\"scrollHeight\":1158,\"clientHeight\":593,\"atBottom\":true,\"boxBottom\":642,\"padBottom\":194,\"contentBoxBottom\":448,\"lastChild\":{\"tag\":\"SECTION\",\"cls\":\"moo-dc-panel moo-dc-catalog\",\"bottom\":448,\"text\":\"全部数据 最近使用 我负责的 已收藏 搜索 类型 全部类型 表格数据 文档资料 状态 全部状态 启用 停用 分组 全部分组 版本 仅当前版本\"},\"lastChildBottom\":448},\"main\":{\"rectBottom\":820,\"padBottom\":178,\"contentBoxBottom\":642,\"clearanceVarOnMain\":\"178px\"},\"contentBottom\":448,\"clearance\":218,\"mainClearance\":24}",
+      "assertions": [
+        {
+          "name": "翻页往返后滚动区仍存在（测点有效）",
+          "pass": true,
+          "detail": "moo-data-page"
+        },
+        {
+          "name": "滚动区已到真正底部",
+          "pass": true
+        },
+        {
+          "name": "clearance > 0",
+          "pass": true,
+          "detail": 218
+        }
+      ],
+      "screenshot": "screens-ui11/14-data-catalog-page1-restored-bottom.png"
+    },
+    {
+      "id": "U11-71",
+      "name": "应用中心底部内容不被 composer 覆盖（同法交叉验证）",
+      "group": "layout",
+      "severity": "P1",
+      "status": "pass",
+      "detail": "{\"dock\":true,\"presentation\":\"compact\",\"dockPosition\":\"fixed\",\"dockTop\":666,\"dockHeight\":130,\"clearanceVar\":\"178px\",\"scroller\":{\"kind\":\"data-metaontoos-scroll\",\"cls\":\"moo-application-content\",\"scrollTop\":2013,\"scrollHeight\":2655,\"clientHeight\":642,\"atBottom\":true,\"boxBottom\":642,\"padBottom\":340,\"contentBoxBottom\":302,\"lastChild\":{\"tag\":\"DIV\",\"cls\":\"moo-app-workspace\",\"bottom\":124,\"text\":\"持久化提案 刷新提案列表 执行成功（持久化回执） partner v1.1 3 条 · 0 091bc4da-200a-461b-b9ac-\"},\"lastChildBottom\":124},\"main\":{\"rectBottom\":820,\"padBottom\":178,\"contentBoxBottom\":642,\"clearanceVarOnMain\":\"178px\"},\"contentBottom\":124,\"clearance\":542,\"mainClearance\":24}",
+      "assertions": [
+        {
+          "name": "聊天输入区存在（测点有效）",
+          "pass": true
+        },
+        {
+          "name": "滚动区已到真正底部",
+          "pass": true
+        },
+        {
+          "name": "clearance > 0",
+          "pass": true,
+          "detail": 542
+        }
+      ],
+      "screenshot": "screens-ui11/20-app-bottom.png"
+    },
+    {
+      "id": "U11-80",
+      "name": "运行版本标签：磁盘 HEAD vs instance.json 记录 vs 两者差异是否含产品代码",
+      "group": "revision",
+      "severity": "P1",
+      "status": "pass",
+      "detail": "HEAD=5bf24a43 instanceRevision=5bf24a43 full=5bf24a43161b52c3fb5fb8f189be0d1b7c603271 started=2026-11-30T10:16:34.653Z diff=[]",
+      "assertions": [
+        {
+          "name": "磁盘 HEAD 为 5bf24a43（任务前提）",
+          "pass": true,
+          "detail": "5bf24a43"
+        },
+        {
+          "name": "instance.json revision 为 5bf24a43，或已重启到与磁盘 HEAD 一致（5bf24a43）",
+          "pass": true,
+          "detail": "5bf24a43"
+        },
+        {
+          "name": "HEAD 与运行版本的差异不含产品代码（仅 verification/docs）",
+          "pass": true,
+          "detail": "[]"
+        }
+      ],
+      "screenshot": null
+    },
+    {
+      "id": "U11-81",
+      "name": "运行时代码行为证据：宿主 /history 查询参数白名单在线生效",
+      "group": "revision",
+      "severity": "P1",
+      "status": "pass",
+      "detail": "limit=5 -> 200; limit=abc -> 400 {\"message\":\"请求路径无效。\"}",
+      "assertions": [
+        {
+          "name": "/history?limit=5 返回 200（不被 400 拒绝）",
+          "pass": true,
+          "detail": "200 [{\"revision\":374,\"at\":\"2026-11-30T03:40:36.512Z\",\"actorId\":\"local-operator\",\"act"
+        },
+        {
+          "name": "/history?limit=abc 被 400 拒绝（参数校验生效）",
+          "pass": true,
+          "detail": "400 {\"message\":\"请求路径无效。\"}"
+        }
+      ],
+      "screenshot": null
+    },
+    {
+      "id": "U11-82",
+      "name": "共享配置 / 运行记录中可读的运行版本标签（UI 内 git SHA 是否存在）",
+      "group": "revision",
+      "severity": "P2",
+      "status": "fail",
+      "detail": "dshVersionPanel=版本与更新 已是最新 当前运行版本 v0.2.3-alpha.2 来自已安装的官方包 官方同渠道版本 0.2.1-alpha.5 alpha 通道 最近检查 2026/10/17 21:52:16 仅手动检查 latest 0.2.0-rc.2 next 0.2.1-rc.2 alpha 0.2.1-alpha.5 当前 0.2.3-alpha.2 已是同渠道最新版本。 已保存到共享配置服务 · 2026/10/17 21:52:16。 检查官方版本 开启自动检查任务 检查结果和自动检查设置保存到共享配置服务；更新按钮只应用平台已构建的运行时镜像，重建当前个人容器并保留数据卷。自动检查只读取 npm 官方注册表并提示新版本，不会自行升级。；页面可见版本短文本=[\"版本与更新\",\"当前运行版本\",\"官方同渠道版本\",\"当前 0.2.3-alpha.2 已是同渠道最新版本。\",\"检查官方版本\",\"检查结果和自动检查设置保存到共享配置服务；更新按钮只应用平台已构建的运行时镜像，重建当前个人容器并保留数据卷。自动检查只读取 npm 官方注册表并提示新版本，不会自行升级。\",\"已发布版本\",\"实例应用版本\",\"回滚到上一生效版本\"]",
+      "assertions": [
+        {
+          "name": "“dsh 功能开关”标签可点开",
+          "pass": true
+        },
+        {
+          "name": "“版本与更新”面板可读（当前运行版本）",
+          "pass": true,
+          "detail": "版本与更新 已是最新 当前运行版本 v0.2.3-alpha.2 来自已安装的官方包 官方同渠道版本 0.2.1-alpha.5 alpha 通道 最近检查 2026/10/17 21:52:16 仅手动检查 latest 0.2.0-rc.2 next 0.2.1-rc.2 alpha 0.2.1-alpha.5 当前 0.2.3-alpha.2 已是同渠道最新版本。 已保存到共享配置服务 · "
+        },
+        {
+          "name": "UI 内存在 git SHA（8 位 hex）标签",
+          "pass": false,
+          "detail": "[\"版本与更新\",\"当前运行版本\",\"官方同渠道版本\",\"当前 0.2.3-alpha.2 已是同渠道最新版本。\",\"检查官方版本\",\"检查结果和自动检查设置保存到共享配置服务；更新按钮只应用平台已构建的运行时镜像，重建当前个人容器并保留数据卷。自动检查只读取 npm 官方注册表并提示新版本，不会自行升级。\",\"已发布版本\",\"实例应用版本\",\"回滚到上一生效版本\"]"
+        }
+      ],
+      "screenshot": "screens-ui11/30-shared-dsh-version.png"
+    },
+    {
+      "id": "U11-90",
+      "name": "整轮 console.error / pageerror / HTTP>=400（平台前缀单列）",
+      "group": "log",
+      "severity": "P1",
+      "status": "pass",
+      "detail": "console.error=0 pageerror=0 http>=400=1 平台前缀=0 宿主外壳=0 探针故意=1 loadFailed=0",
+      "assertions": [
+        {
+          "name": "console.error 为 0",
+          "pass": true,
+          "detail": "[]"
+        },
+        {
+          "name": "pageerror 为 0",
+          "pass": true,
+          "detail": "[]"
+        },
+        {
+          "name": "/metaontoos-platform/* 无 4xx/5xx",
+          "pass": true,
+          "detail": "[]"
+        }
+      ],
+      "screenshot": null
+    }
+  ],
+  "findings": [
+    {
+      "id": "U11-16",
+      "name": "五个中心深链 URL 保持（未被客户端重写回 /workbench）",
+      "severity": "P3",
+      "status": "fail",
+      "detail": "[{\"expect\":\"ONTO\",\"route\":\"/workbench/ontology/model\",\"path\":\"/workbench\",\"search\":\"\",\"main\":null,\"title\":\"HuntianOS\",\"ms\":45773},{\"expect\":\"DATA\",\"route\":\"/workbench/data/catalog\",\"path\":\"/workbench\",\"search\":\"\",\"main\":\"DATA\",\"title\":\"HuntianOS\",\"ms\":4541},{\"expect\":\"AI\",\"route\":\"/workbench/ai/knowledge\",\"path\":\"/workbench\",\"search\":\"\",\"main\":\"AI\",\"title\":\"HuntianOS\",\"ms\":4882},{\"expect\":\"APP\",\"route\":\"/workbench/application\",\"path\":\"/workbench\",\"search\":\"\",\"main\":\"APP\",\"title\":\"HuntianOS\",\"ms\":4176},{\"expect\":\"SHARED\",\"route\":\"/workbench/shared\",\"path\":\"/workbench\",\"search\":\"\",\"main\":\"SHARED\",\"title\":\"HuntianOS\",\"ms\":4422}]",
+      "screenshot": null,
+      "failedAssertions": [
+        {
+          "name": "每个深链 pathname 与路由一致",
+          "detail": "[\"ONTO:/workbench\",\"DATA:/workbench\",\"AI:/workbench\",\"APP:/workbench\",\"SHARED:/workbench\"]"
+        }
+      ]
+    },
+    {
+      "id": "U11-17",
+      "name": "五个中心深链首屏可读耗时（单路无并发窗口，阈值 15s）",
+      "severity": "P2",
+      "status": "fail",
+      "detail": "ONTO=45773ms / DATA=4541ms / AI=4882ms / APP=4176ms / SHARED=4422ms；超 15s：[[\"ONTO\",45773]]",
+      "screenshot": null,
+      "failedAssertions": [
+        {
+          "name": "ONTO 首屏可读 < 15000ms",
+          "detail": "45773ms"
+        }
+      ]
+    },
+    {
+      "id": "U11-82",
+      "name": "共享配置 / 运行记录中可读的运行版本标签（UI 内 git SHA 是否存在）",
+      "severity": "P2",
+      "status": "fail",
+      "detail": "dshVersionPanel=版本与更新 已是最新 当前运行版本 v0.2.3-alpha.2 来自已安装的官方包 官方同渠道版本 0.2.1-alpha.5 alpha 通道 最近检查 2026/10/17 21:52:16 仅手动检查 latest 0.2.0-rc.2 next 0.2.1-rc.2 alpha 0.2.1-alpha.5 当前 0.2.3-alpha.2 已是同渠道最新版本。 已保存到共享配置服务 · 2026/10/17 21:52:16。 检查官方版本 开启自动检查任务 检查结果和自动检查设置保存到共享配置服务；更新按钮只应用平台已构建的运行时镜像，重建当前个人容器并保留数据卷。自动检查只读取 npm 官方注册表并提示新版本，不会自行升级。；页面可见版本短文本=[\"版本与更新\",\"当前运行版本\",\"官方同渠道版本\",\"当前 0.2.3-alpha.2 已是同渠道最新版本。\",\"检查官方版本\",\"检查结果和自动检查设置保存到共享配置服务；更新按钮只应用平台已构建的运行时镜像，重建当前个人容器并保留数据卷。自动检查只读取 npm 官方注册表并提示新版本，不会自行升级。\",\"已发布版本\",\"实例应用版本\",\"回滚到上一生效版本\"]",
+      "screenshot": "screens-ui11/30-shared-dsh-version.png",
+      "failedAssertions": [
+        {
+          "name": "UI 内存在 git SHA（8 位 hex）标签",
+          "detail": "[\"版本与更新\",\"当前运行版本\",\"官方同渠道版本\",\"当前 0.2.3-alpha.2 已是同渠道最新版本。\",\"检查官方版本\",\"检查结果和自动检查设置保存到共享配置服务；更新按钮只应用平台已构建的运行时镜像，重建当前个人容器并保留数据卷。自动检查只读取 npm 官方注册表并提示新版本，不会自行升级。\",\"已发布版本\",\"实例应用版本\",\"回滚到上一生效版本\"]"
+        }
+      ]
+    }
+  ],
+  "measurements": {
+    "dataCatalogFirstLoad": {
+      "dock": true,
+      "presentation": "compact",
+      "dockPosition": "fixed",
+      "dockTop": 666,
+      "dockHeight": 130,
+      "clearanceVar": "178px",
+      "scroller": {
+        "kind": "data-metaontoos-scroll",
+        "cls": "moo-data-page",
+        "scrollTop": 565,
+        "scrollHeight": 1158,
+        "clientHeight": 593,
+        "atBottom": true,
+        "boxBottom": 642,
+        "padBottom": 194,
+        "contentBoxBottom": 448,
+        "lastChild": {
+          "tag": "SECTION",
+          "cls": "moo-dc-panel moo-dc-catalog",
+          "bottom": 448,
+          "text": "全部数据 最近使用 我负责的 已收藏 搜索 类型 全部类型 表格数据 文档资料 状态 全部状态 启用 停用 分组 全部分组 版本 仅当前版本"
+        },
+        "lastChildBottom": 448
+      },
+      "main": {
+        "rectBottom": 820,
+        "padBottom": 178,
+        "contentBoxBottom": 642,
+        "clearanceVarOnMain": "178px"
+      },
+      "contentBottom": 448,
+      "clearance": 218,
+      "mainClearance": 24
+    },
+    "dataCatalogPage2": {
+      "dock": true,
+      "presentation": "compact",
+      "dockPosition": "fixed",
+      "dockTop": 666,
+      "dockHeight": 130,
+      "clearanceVar": "178px",
+      "scroller": {
+        "kind": "data-metaontoos-scroll",
+        "cls": "moo-data-page",
+        "scrollTop": 565,
+        "scrollHeight": 1158,
+        "clientHeight": 593,
+        "atBottom": true,
+        "boxBottom": 642,
+        "padBottom": 194,
+        "contentBoxBottom": 448,
+        "lastChild": {
+          "tag": "SECTION",
+          "cls": "moo-dc-panel moo-dc-catalog",
+          "bottom": 448,
+          "text": "全部数据 最近使用 我负责的 已收藏 搜索 类型 全部类型 表格数据 文档资料 状态 全部状态 启用 停用 分组 全部分组 版本 仅当前版本"
+        },
+        "lastChildBottom": 448
+      },
+      "main": {
+        "rectBottom": 820,
+        "padBottom": 178,
+        "contentBoxBottom": 642,
+        "clearanceVarOnMain": "178px"
+      },
+      "contentBottom": 448,
+      "clearance": 218,
+      "mainClearance": 24
+    },
+    "dataCatalogRestored": {
+      "dock": true,
+      "presentation": "compact",
+      "dockPosition": "fixed",
+      "dockTop": 666,
+      "dockHeight": 130,
+      "clearanceVar": "178px",
+      "scroller": {
+        "kind": "data-metaontoos-scroll",
+        "cls": "moo-data-page",
+        "scrollTop": 565,
+        "scrollHeight": 1158,
+        "clientHeight": 593,
+        "atBottom": true,
+        "boxBottom": 642,
+        "padBottom": 194,
+        "contentBoxBottom": 448,
+        "lastChild": {
+          "tag": "SECTION",
+          "cls": "moo-dc-panel moo-dc-catalog",
+          "bottom": 448,
+          "text": "全部数据 最近使用 我负责的 已收藏 搜索 类型 全部类型 表格数据 文档资料 状态 全部状态 启用 停用 分组 全部分组 版本 仅当前版本"
+        },
+        "lastChildBottom": 448
+      },
+      "main": {
+        "rectBottom": 820,
+        "padBottom": 178,
+        "contentBoxBottom": 642,
+        "clearanceVarOnMain": "178px"
+      },
+      "contentBottom": 448,
+      "clearance": 218,
+      "mainClearance": 24
+    },
+    "application": {
+      "dock": true,
+      "presentation": "compact",
+      "dockPosition": "fixed",
+      "dockTop": 666,
+      "dockHeight": 130,
+      "clearanceVar": "178px",
+      "scroller": {
+        "kind": "data-metaontoos-scroll",
+        "cls": "moo-application-content",
+        "scrollTop": 2013,
+        "scrollHeight": 2655,
+        "clientHeight": 642,
+        "atBottom": true,
+        "boxBottom": 642,
+        "padBottom": 340,
+        "contentBoxBottom": 302,
+        "lastChild": {
+          "tag": "DIV",
+          "cls": "moo-app-workspace",
+          "bottom": 124,
+          "text": "持久化提案 刷新提案列表 执行成功（持久化回执） partner v1.1 3 条 · 0 091bc4da-200a-461b-b9ac-"
+        },
+        "lastChildBottom": 124
+      },
+      "main": {
+        "rectBottom": 820,
+        "padBottom": 178,
+        "contentBoxBottom": 642,
+        "clearanceVarOnMain": "178px"
+      },
+      "contentBottom": 124,
+      "clearance": 542,
+      "mainClearance": 24
+    }
+  },
+  "revision": {
+    "headHex": "5bf24a43",
+    "runningHex": "5bf24a43",
+    "runningFull": "5bf24a43161b52c3fb5fb8f189be0d1b7c603271",
+    "diffBetweenRunningAndHead": [],
+    "diffTouchesProduct": false,
+    "dshVersionPanel": "版本与更新 已是最新 当前运行版本 v0.2.3-alpha.2 来自已安装的官方包 官方同渠道版本 0.2.1-alpha.5 alpha 通道 最近检查 2026/10/17 21:52:16 仅手动检查 latest 0.2.0-rc.2 next 0.2.1-rc.2 alpha 0.2.1-alpha.5 当前 0.2.3-alpha.2 已是同渠道最新版本。 已保存到共享配置服务 · 2026/10/17 21:52:16。 检查官方版本 开启自动检查任务 检查结果和自动检查设置保存到共享配置服务；更新按钮只应用平台已构建的运行时镜像，重建当前个人容器并保留数据卷。自动检查只读取 npm 官方注册表并提示新版本，不会自行升级。",
+    "uiVisibleVersionTexts": [
+      "版本与更新",
+      "当前运行版本",
+      "官方同渠道版本",
+      "当前 0.2.3-alpha.2 已是同渠道最新版本。",
+      "检查官方版本",
+      "检查结果和自动检查设置保存到共享配置服务；更新按钮只应用平台已构建的运行时镜像，重建当前个人容器并保留数据卷。自动检查只读取 npm 官方注册表并提示新版本，不会自行升级。",
+      "已发布版本",
+      "实例应用版本",
+      "回滚到上一生效版本"
+    ],
+    "note": "运行版本与磁盘 HEAD 相同；工作树是否存在他人未提交的产品改动见 uncommittedProductPaths。"
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "httpErrors": [
+    {
+      "ts": 1796034004891,
+      "url": "http://127.0.0.1:3103/metaontoos-platform/shared-api/history?limit=abc",
+      "status": 400
+    }
+  ],
+  "networkFailures": [],
+  "navRetries": [],
+  "screenshots": [
+    "screens-ui11/01-platform-home.png",
+    "screens-ui11/10-onto-deeplink.png",
+    "screens-ui11/10-data-deeplink.png",
+    "screens-ui11/10-ai-deeplink.png",
+    "screens-ui11/10-app-deeplink.png",
+    "screens-ui11/10-shared-deeplink.png",
+    "screens-ui11/12-data-catalog-bottom.png",
+    "screens-ui11/13-data-catalog-page2.png",
+    "screens-ui11/13-data-catalog-page2-bottom.png",
+    "screens-ui11/14-data-catalog-page1-restored-bottom.png",
+    "screens-ui11/20-app-bottom.png",
+    "screens-ui11/30-shared-dsh-version.png"
+  ],
+  "untrackedTopLevel": [
+    "round2/"
+  ],
+  "dataNotes": "uncommittedProductPaths 原由脚本 slice(3) 截断首个字符，报告前按 git status --porcelain 复核修正；判定未变。"
+}

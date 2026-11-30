@@ -498,6 +498,16 @@ test('official dsh runtime panel reads with the session cookie and no account-ma
   }
 });
 
+test('dsh runtime rejects a forged account-match instead of silently ignoring it',async t=>{
+  const f=await boundaryFixture(t);
+  for(const endpoint of ['/metaontoos-platform/dsh-runtime','/metaontoos-platform/dsh-version']){
+    const response=await f.raw(endpoint,{match:'b'});
+    assert.equal(response.status,409,endpoint);
+    assert.equal(JSON.parse(response.body).code,'ACCOUNT_CHANGED');
+    assert.equal(f.hits.native.length,0);
+  }
+});
+
 test('official shell boot probes are forwarded to the owning runtime instead of being refused',async t=>{
   const f=await boundaryFixture(t);
   for(const endpoint of ['remoteConnection/status','web/listProviders']){

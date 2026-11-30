@@ -237,8 +237,13 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
     // The official settings page fetches this endpoint with the session cookie
     // and no account-match header. The cookie has already been resolved by the
     // broker; requiring a second browser-supplied identity header here made the
-    // panel fail with ACCOUNT_CHANGED (#92 UI-03).
-    const current=await binding(req,false),runtime=await pool.ensure(current.owner);
+    // panel fail with ACCOUNT_CHANGED (#92 UI-03). If a caller does send one, it
+    // must still match the cookie's account; otherwise reject rather than silently
+    // ignoring a forged identity claim.
+    const suppliedAccount=req.headers['x-metaontoos-account-match'];
+    const current=await binding(req,false);
+    if(suppliedAccount&&suppliedAccount!==current.owner.accountId)throw fail(409,'ACCOUNT_CHANGED');
+    const runtime=await pool.ensure(current.owner);
     await fresh(current,{verify:false});
     return await proxy(req,res,runtime,current,{});
    }
