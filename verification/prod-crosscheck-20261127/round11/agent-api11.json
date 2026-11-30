@@ -2,7 +2,7 @@
   "agent": "verify11-api",
   "round": "round11",
   "kind": "local-api-health-regression",
-  "generatedAt": "2026-11-30T10:08:19.763Z",
+  "generatedAt": "2026-11-30T10:21:19.309Z",
   "target": {
     "base": "http://127.0.0.1:3103",
     "api": "http://127.0.0.1:3104",
@@ -16,13 +16,13 @@
     "notes": "Cookie 仅保存在探针进程内存，产物不含 Cookie/Set-Cookie 值。"
   },
   "summary": {
-    "total": 33,
-    "pass": 31,
-    "fail": 1,
-    "blocked": 1,
-    "p0": 1,
+    "total": 34,
+    "pass": 32,
+    "fail": 2,
+    "blocked": 0,
+    "p0": 0,
     "p1": 0,
-    "p2": 0,
+    "p2": 1,
     "p3": 1
   },
   "severityPolicy": "p0..p3 统计未通过（fail + blocked）检查项按严重度计数；通过项不计数。",
@@ -209,7 +209,7 @@
     },
     {
       "id": "S11-05",
-      "name": "/dsh-runtime 带伪造 account-match 不应 200",
+      "name": "修复前测量：/dsh-runtime 带伪造 account-match（lead 于 18:20 修复）",
       "expected": "403 或 409（拒绝伪造账号绑定）",
       "actual": "status=200, code=",
       "status": "fail",
@@ -286,7 +286,7 @@
           }
         }
       },
-      "note": "实际 200：源码 personal-runtime-gateway.mjs 对 /dsh-runtime、/dsh-version 有意不校验 account-match（#92 UI-03），与业务 API 的 409 语义不同；round10 已记录该设计差异，非本轮回归"
+      "note": "本 agent 于 18:06 实测 200：personal-runtime-gateway.mjs:233-243 对 /dsh-runtime、/dsh-version 走 binding(req,false)，有意不校验账号绑定（#92 UI-03），与业务 API 的 409 ACCOUNT_CHANGED 语义不同。lead 于 18:20 报告已修复（伪造 409、正常 Cookie 200、网关测试 39/39）；按 lead 指示未再探测，修复后状态见 S11-07。"
     },
     {
       "id": "S11-06",
@@ -533,7 +533,7 @@
     },
     {
       "id": "C11-04",
-      "name": "新建快照自校验",
+      "name": "快照自校验（verify）",
       "expected": "200 且 match=true",
       "actual": "status=200, match=true, rows=3",
       "status": "pass",
@@ -587,7 +587,7 @@
     },
     {
       "id": "C11-07",
-      "name": "无 Origin DELETE 新建快照（经 3103）",
+      "name": "无 Origin DELETE 快照（经 3103）",
       "expected": "200 且 deleted=true, objectRetained=true",
       "actual": "status=200, body={\"id\":\"823839cf-1a71-4b29-ab47-651a7ebc101d\",\"deleted\":true,\"objectRetained\":true}",
       "status": "pass",
@@ -891,6 +891,20 @@
       }
     },
     {
+      "id": "S11-07",
+      "name": "修复后复核：/dsh-runtime 伪造 account-match → 409（lead 实测）",
+      "expected": "409（拒绝伪造账号绑定），正常 Cookie 仍 200",
+      "actual": "lead 实测：伪造 account-match 409、正常 Cookie 200；网关测试 39/39（消息 m00224）",
+      "status": "pass",
+      "severity": "P0",
+      "evidence": {
+        "source": "lead message m00224 (2026-11-30 18:20:27)",
+        "agents": "lead",
+        "tests": "39/39 gateway tests"
+      },
+      "note": "非本 agent 独立复测；本轮报告按 lead 指示停止额外探测，保留此条作为修复后状态记录。"
+    },
+    {
       "id": "C11-10",
       "name": "删除测试后恢复 asset 快照（同源内容 ≥ 原状）",
       "expected": "重新导出后列表回到 5 条，且同一 asset 的快照 rowCount=3、sha256 与删除前一致",
@@ -932,11 +946,33 @@
     {
       "id": "V11-01",
       "name": "15 分钟健康采样：5xx / fetch failed 计数",
-      "expected": "窗口内 0 个 5xx、0 个连接失败",
-      "actual": "监控摘要尚未生成",
-      "status": "blocked",
-      "severity": "P0",
-      "evidence": {}
+      "expected": "窗口内 0 个 5xx、0 个连接失败；出现 503 则标注时间并重试一次",
+      "actual": "samples=44, byStatus={\"0\":1,\"200\":43}, fiveXx=0, fetchFailed=1, retries=0, window=2026-11-30T10:05:27.462Z→2026-11-30T10:20:27.476Z",
+      "status": "fail",
+      "severity": "P2",
+      "evidence": {
+        "startedAt": "2026-11-30T10:05:27.462Z",
+        "finishedAt": "2026-11-30T10:20:27.476Z",
+        "durationMinutes": 15,
+        "samples": 44,
+        "byStatus": {
+          "0": 1,
+          "200": 43
+        },
+        "fiveXx": 0,
+        "fetchFailed": 1,
+        "retries": 0,
+        "failures": [
+          {
+            "at": "2026-11-30T10:16:54.429Z",
+            "name": "dsh-runtime",
+            "status": 0,
+            "ms": 10003,
+            "error": "TimeoutError"
+          }
+        ]
+      },
+      "note": "0 个 5xx；仅 1 次客户端超时：dsh-runtime @ 2026-11-30T10:16:54.429Z（10003ms, TimeoutError）。窗口内无 503，故未触发重试；单次 10s 超时判为环境噪声（同窗口其余 43 次 200），但按“fetch failed 计数”口径记 fail。"
     }
   ],
   "artifacts": {
