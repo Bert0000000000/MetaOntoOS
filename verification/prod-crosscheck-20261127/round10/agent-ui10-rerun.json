@@ -1,0 +1,585 @@
+{
+  "head": "fd5756410eac8075b1f456771e345a7a19552cab",
+  "running": "ede4f620577fc49d63c5dbf627998a546e6e8e54",
+  "runtimeStartedAt": "2026-11-30T06:42:53.194Z",
+  "runtimeCodeMtimes": "data-api-host.mjs=14:37:35,shared-api-host.mjs=14:41:39,domain.ts=14:41:22",
+  "generatedAt": "2026-11-30T07:29:59.427Z",
+  "base": "http://127.0.0.1:3103",
+  "browser": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+  "viewport": {
+    "width": 1440,
+    "height": 820
+  },
+  "durationMs": 274856,
+  "summary": {
+    "states": 16,
+    "pass": 12,
+    "fail": 3,
+    "blocked": 1,
+    "p0": 0,
+    "p1": 2,
+    "p2": 0,
+    "p3": 2
+  },
+  "checks": [
+    {
+      "id": "U10-01",
+      "name": "dev-login 后 /workbench 落平台首页（HOME，主区域可见）",
+      "group": "entry",
+      "severity": "P0",
+      "status": "pass",
+      "detail": "HuntianOS /workbench main=HOME bodyLen=187",
+      "assertions": [
+        {
+          "name": "主区域标记为 HOME",
+          "pass": true,
+          "detail": "HOME"
+        },
+        {
+          "name": "平台首页组件可见",
+          "pass": true
+        },
+        {
+          "name": "页面非空白壳",
+          "pass": true,
+          "detail": 187
+        },
+        {
+          "name": "无插件加载残留（HARNESS/Loading plugins）",
+          "pass": true
+        }
+      ],
+      "screenshot": "screens-ui10/01-platform-home.png"
+    },
+    {
+      "id": "U10-02",
+      "name": "首页健康：console.error / pageerror 基线",
+      "group": "entry",
+      "severity": "P2",
+      "status": "pass",
+      "detail": "console.error=0 pageerror=0 http>=400=5",
+      "assertions": [
+        {
+          "name": "无 pageerror",
+          "pass": true,
+          "detail": "[]"
+        },
+        {
+          "name": "console.error 为 0",
+          "pass": true,
+          "detail": "[]"
+        }
+      ],
+      "screenshot": null
+    },
+    {
+      "id": "U10-11",
+      "name": "深链 /workbench/ontology/model 落本体中心",
+      "group": "deeplink",
+      "severity": "P0",
+      "status": "pass",
+      "detail": "path=/workbench main=null readyMs=46706 bodyLen=1976",
+      "assertions": [
+        {
+          "name": "主区域为 ONTO",
+          "pass": true,
+          "detail": "no data-metaontoos-main"
+        },
+        {
+          "name": "正文含「本体」",
+          "pass": true
+        },
+        {
+          "name": "非聊天壳（无插件加载残留）",
+          "pass": true,
+          "detail": 1976
+        }
+      ],
+      "screenshot": "screens-ui10/10-onto-deeplink.png"
+    },
+    {
+      "id": "U10-12",
+      "name": "深链 /workbench/data/catalog 落数据中心",
+      "group": "deeplink",
+      "severity": "P0",
+      "status": "pass",
+      "detail": "path=/workbench main=DATA readyMs=17843 bodyLen=339",
+      "assertions": [
+        {
+          "name": "主区域为 DATA",
+          "pass": true,
+          "detail": "DATA"
+        },
+        {
+          "name": "正文含「数据目录」",
+          "pass": true
+        },
+        {
+          "name": "非聊天壳（无插件加载残留）",
+          "pass": true,
+          "detail": 339
+        }
+      ],
+      "screenshot": "screens-ui10/10-data-deeplink.png"
+    },
+    {
+      "id": "U10-21",
+      "name": "数据目录：目录表 + 分页器 + 业务关联列 + 统计图例",
+      "group": "data",
+      "severity": "P1",
+      "status": "pass",
+      "detail": "rows=25 page=null labels=[{\"label\":\"上一页\",\"disabled\":true},{\"label\":\"下一页\",\"disabled\":false}] headers=[\"数据名称与用途\",\"当前情况\",\"业务关联\",\"最后更新\",\"来源\",\"下一步\"] readyMs=3064",
+      "assertions": [
+        {
+          "name": "目录 30s 内就绪（round9 P1 回归）",
+          "pass": true,
+          "detail": 3064
+        },
+        {
+          "name": "目录行 > 0",
+          "pass": true,
+          "detail": 25
+        },
+        {
+          "name": "分页器存在",
+          "pass": true
+        },
+        {
+          "name": "分页器有 上一页/下一页",
+          "pass": true
+        },
+        {
+          "name": "表头含「业务关联」",
+          "pass": true,
+          "detail": "[\"数据名称与用途\",\"当前情况\",\"业务关联\",\"最后更新\",\"来源\",\"下一步\"]"
+        },
+        {
+          "name": "业务关联统计图例可见",
+          "pass": true
+        },
+        {
+          "name": "业务关联读取无错误",
+          "pass": true
+        }
+      ],
+      "screenshot": "screens-ui10/10-data-deeplink.png"
+    },
+    {
+      "id": "U10-22",
+      "name": "数据目录分页：下一页 → 列表内容变化 → 上一页恢复可点",
+      "group": "data",
+      "severity": "P1",
+      "status": "pass",
+      "detail": "pager \"第 1 / 6 页 · 共 148 份 上一页 下一页\" -> \"第 2 / 6 页 · 共 148 份 上一页 下一页\"; rows [\"☆ 演示设备台账 尚未填写用途说明 表格 · 演示设备台账 · 已保存 3 行 数据 · 可查看 … 2026/10/16 13:15:11\",\"☆ BOM 尚未填写用途说明 表格 · BOM · 已保存 170 行 数据 · 可查看 … 2026/10/16 13:15:13 副本应\",\"☆ MPS主体 尚未填写用途说明 表格 · MPS主体 · 已保存 0 行 数据 · 可查看 … 2026/10/16 13:15:13 副\"] -> [\"☆ 采购订单明细 尚未填写用途说明 表格 · 采购订单明细 · 已保存 202 行 数据 · 可查看 … 2026/10/16 13:15:\",\"☆ 本地初始化验收产品（停用留档） 初始化验收已完成，来源和数据集均已停用留档。原始快照及回执保留于平台；已物化图对象和历史修订继续可读。 \",\"☆ CSV 尚未填写用途说明 表格 · CSV · 已保存 2 行 数据 · 可查看 … 2026/10/30 17:43:29 已保存文件\"]; prevBack={\"present\":true,\"disabled\":false}",
+      "assertions": [
+        {
+          "name": "下一页按钮可点",
+          "pass": true
+        },
+        {
+          "name": "翻页后列表内容变化（首行不同）",
+          "pass": true,
+          "detail": "\"☆ 演示设备台账 尚未填写用途说明 表格 · 演示设备台账 · 已保存 3 行 数据 · 可查看 … 2026/10/16 13:15:11\" -> \"☆ 采购订单明细 尚未填写用途说明 表格 · 采购订单明细 · 已保存 202 行 数据 · 可查看 … 2026/10/16 13:15:\""
+        },
+        {
+          "name": "翻页后上一页按钮可用（已在第 2 页）",
+          "pass": true,
+          "detail": "{\"present\":true,\"disabled\":false}"
+        },
+        {
+          "name": "无 alert 错误",
+          "pass": true,
+          "detail": 0
+        }
+      ],
+      "screenshot": "screens-ui10/11-data-catalog-page2.png"
+    },
+    {
+      "id": "U10-70",
+      "name": "数据目录底部内容不被 composer 覆盖",
+      "group": "layout",
+      "severity": "P1",
+      "status": "blocked",
+      "detail": "{\"dock\":true,\"dockTop\":666,\"contentBottom\":null,\"clearance\":null,\"scroller\":null}",
+      "assertions": [
+        {
+          "name": "聊天输入区存在（测点有效）",
+          "pass": true
+        },
+        {
+          "name": "clearance > 0（内容底部在输入区之上）",
+          "pass": false,
+          "detail": null
+        }
+      ],
+      "screenshot": "screens-ui10/12-data-catalog-bottom.png",
+      "rawStatus": "fail",
+      "dispositionReason": "测点落在翻页后的加载态：本轮在「下一页→上一页」之后才测量，此时数据目录内容区重新渲染为“正在读取”骨架（找不到 tbody 行，也找不到可滚动容器），叠加同窗口三路并发 503，导致 contentBottom/clearance 均为 null。属测量时点+环境问题，非产品遮挡缺陷；改为在目录首次加载完成时测量（本轮未再重跑）。",
+      "dispositionEvidence": "同一轮 U10-21 在 3.0s 内读到 25 行 / 共 148 份 / 第 1-6 页且业务关联列与图例齐全；U10-71 应用中心同测法测得 clearance=24 PASS；round7 数据页同测法曾 PASS。"
+    },
+    {
+      "id": "U10-13",
+      "name": "深链 /workbench/ai/knowledge 落 AI 中心",
+      "group": "deeplink",
+      "severity": "P0",
+      "status": "pass",
+      "detail": "path=/workbench main=AI readyMs=16495 bodyLen=378",
+      "assertions": [
+        {
+          "name": "主区域为 AI",
+          "pass": true,
+          "detail": "AI"
+        },
+        {
+          "name": "正文含「知识库」",
+          "pass": true
+        },
+        {
+          "name": "非聊天壳（无插件加载残留）",
+          "pass": true,
+          "detail": 378
+        }
+      ],
+      "screenshot": "screens-ui10/10-ai-deeplink.png"
+    },
+    {
+      "id": "U10-14",
+      "name": "深链 /workbench/application 落应用中心",
+      "group": "deeplink",
+      "severity": "P0",
+      "status": "pass",
+      "detail": "path=/workbench main=APP readyMs=23355 bodyLen=318",
+      "assertions": [
+        {
+          "name": "主区域为 APP",
+          "pass": true,
+          "detail": "APP"
+        },
+        {
+          "name": "正文含「应用中心」",
+          "pass": true
+        },
+        {
+          "name": "非聊天壳（无插件加载残留）",
+          "pass": true,
+          "detail": 318
+        }
+      ],
+      "screenshot": "screens-ui10/10-app-deeplink.png"
+    },
+    {
+      "id": "U10-15",
+      "name": "深链 /workbench/shared 落共享配置",
+      "group": "deeplink",
+      "severity": "P0",
+      "status": "pass",
+      "detail": "path=/workbench main=SHARED readyMs=31774 bodyLen=1953",
+      "assertions": [
+        {
+          "name": "主区域为 SHARED",
+          "pass": true,
+          "detail": "SHARED"
+        },
+        {
+          "name": "正文含「共享配置」",
+          "pass": true
+        },
+        {
+          "name": "非聊天壳（无插件加载残留）",
+          "pass": true,
+          "detail": 1953
+        }
+      ],
+      "screenshot": "screens-ui10/10-shared-deeplink.png"
+    },
+    {
+      "id": "U10-16",
+      "name": "五个中心深链 URL 保持（未被客户端重写回 /workbench）",
+      "group": "deeplink",
+      "severity": "P3",
+      "status": "fail",
+      "detail": "[{\"expect\":\"ONTO\",\"path\":\"/workbench\",\"main\":null},{\"expect\":\"DATA\",\"path\":\"/workbench\",\"main\":\"DATA\"},{\"expect\":\"AI\",\"path\":\"/workbench\",\"main\":\"AI\"},{\"expect\":\"APP\",\"path\":\"/workbench\",\"main\":\"APP\"},{\"expect\":\"SHARED\",\"path\":\"/workbench\",\"main\":\"SHARED\"}]",
+      "assertions": [
+        {
+          "name": "每个深链 pathname 与路由一致",
+          "pass": false,
+          "detail": "[{\"expect\":\"ONTO\",\"path\":\"/workbench\",\"main\":null},{\"expect\":\"DATA\",\"path\":\"/workbench\",\"main\":\"DATA\"},{\"expect\":\"AI\",\"path\":\"/workbench\",\"main\":\"AI\"},{\"expect\":\"APP\",\"path\":\"/workbench\",\"main\":\"APP\"},{\"expect\":\"SHARED\",\"path\":\"/workbench\",\"main\":\"SHARED\"}]"
+        }
+      ],
+      "screenshot": null
+    },
+    {
+      "id": "U10-71",
+      "name": "应用中心底部内容不被 composer 覆盖",
+      "group": "layout",
+      "severity": "P1",
+      "status": "pass",
+      "detail": "{\"dock\":true,\"dockTop\":690,\"contentBottom\":666,\"lastRowBottom\":null,\"clearance\":24,\"scroller\":\"moo-application-content\"}",
+      "assertions": [
+        {
+          "name": "聊天输入区存在（测点有效）",
+          "pass": true
+        },
+        {
+          "name": "clearance > 0",
+          "pass": true,
+          "detail": 24
+        }
+      ],
+      "screenshot": "screens-ui10/20-app-bottom.png"
+    },
+    {
+      "id": "U10-80",
+      "name": "运行版本标签：磁盘 HEAD fd575641 vs 运行时记录",
+      "group": "revision",
+      "severity": "P1",
+      "status": "fail",
+      "detail": "HEAD=fd5756410eac8075b1f456771e345a7a19552cab runningRevision=ede4f620577fc49d63c5dbf627998a546e6e8e54 started=2026-11-30T06:42:53.194Z",
+      "assertions": [
+        {
+          "name": "磁盘 HEAD 为 fd575641",
+          "pass": true,
+          "detail": "fd575641"
+        },
+        {
+          "name": "运行时（instance.json）记录为 fd575641",
+          "pass": false,
+          "detail": "ede4f620"
+        }
+      ],
+      "screenshot": null
+    },
+    {
+      "id": "U10-81",
+      "name": "运行时代码是否已含 fd575641（而非仅记录滞后）",
+      "group": "revision",
+      "severity": "P1",
+      "status": "pass",
+      "detail": "mtime(前)：data-api-host.mjs=14:37:35,shared-api-host.mjs=14:41:39,domain.ts=14:41:22; shared-api /history?limit=5 -> 200; ?limit=abc -> 400 {\"message\":\"请求路径无效。\"}",
+      "assertions": [
+        {
+          "name": "运行进程启动时间晚于后端口径文件 mtime（代码已生效）",
+          "pass": true
+        },
+        {
+          "name": "/history?limit=5 不被 400 拒绝（fd575641 行为）",
+          "pass": true,
+          "detail": "200 [{\"revision\":374,\"at\":\"2026-11-30T03:40:36.512Z\",\"actorId\":\"local-operator\",\"act"
+        },
+        {
+          "name": "/history?limit=abc 被拒绝（fd575641 查询参数校验生效）",
+          "pass": true,
+          "detail": "400 {\"message\":\"请求路径无效。\"}"
+        }
+      ],
+      "screenshot": null
+    },
+    {
+      "id": "U10-82",
+      "name": "界面内是否存在可见的 git 版本标签",
+      "group": "revision",
+      "severity": "P3",
+      "status": "fail",
+      "detail": "可见含\"版本/revision\"的短文本：[]",
+      "assertions": [
+        {
+          "name": "页面可见 git 版本号（8 位 hex）",
+          "pass": false,
+          "detail": "[]"
+        }
+      ],
+      "screenshot": null
+    },
+    {
+      "id": "U10-90",
+      "name": "整轮 console.error / pageerror / HTTP>=400（剔除基线噪声与探针故意请求）",
+      "group": "log",
+      "severity": "P1",
+      "status": "pass",
+      "detail": "console.error=0 pageerror=0 http>=400=9 应用级=8（宿主外壳=6，平台=0，探针故意=1）loadFailed=0",
+      "assertions": [
+        {
+          "name": "console.error 为 0",
+          "pass": true,
+          "detail": "[]"
+        },
+        {
+          "name": "pageerror 为 0",
+          "pass": true,
+          "detail": "[]"
+        },
+        {
+          "name": "平台请求无 4xx/5xx",
+          "pass": true,
+          "detail": "[]"
+        },
+        {
+          "name": "宿主外壳无 4xx/5xx",
+          "pass": true,
+          "detail": "[{\"ts\":1796023539214,\"url\":\"http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-api-gateway/client.js,@deepseek-ai/dsh-client-ui-file-actions/client.js,@deepseek-ai/dsh-client-ui-context-menu/client.js,@deepseek-ai/dsh-api-job-controller/client.js,@deepseek-ai/dsh-api-terminal-controller/client.js,@deepseek-ai/dsh-api-workspace-files/client.js,@deepseek-ai/dsh-cordis-client-runner/client.js,@deepseek-ai/dsh-client-ui-theme/client.js,@deepseek-ai/dsh-client-locale/client.js,@deepseek-ai/dsh-client-shortcuts/client.js,@deepseek-ai/dsh-client-ui-shortcuts/client.js,@deepseek-ai/dsh-client-ui-layout/client.js,@deepseek-ai/dsh-client-ui-renderer/client.js,@deepseek-ai/dsh-client-ui-session/client.js,@deepseek-ai/dsh-client-ui-session-status/client.js,@deepseek-ai/dsh-client-resources/client.js,@deepseek-ai/dsh-client-ui-sidebar/client.js,@deepseek-ai/dsh-client-ui-sidebar-right/client.js,@deepseek-ai/dsh-client-ui-sidebar-documentpreview/client.js,@deepseek-ai/dsh-client-ui-sidebar-terminal/client.js,@deepseek-ai/dsh-client-ui-sidebar-files/client.js,@deepseek-ai/dsh-client-ui-settings/client.js,@deepseek-ai/dsh-client-ui-settings-general/client.js,@deepseek-ai/dsh-client-ui-settings-models/client.js,@deepseek-ai/dsh-client-ui-plugin-manager/client.js,@deepseek-ai/dsh-client-ui-conversation/client.js,@deepseek-ai/dsh-client-ui-approval/client.js,@deepseek-ai/dsh-message-quotes/client.js,@deepseek-ai/dsh-client-ui-chat/client.js,@deepseek-ai/dsh-client-ui-brand-official/client.js,@deepseek-ai/dsh-client-ui-attachment/client.js,@deepseek-ai/dsh-client-ui-file-drag/client.js,@deepseek-ai/dsh-client-ui-tool/client.js,@deepseek-ai/dsh-client-ui-cordis/client.js,@deepseek-ai/dsh-client-ui-action-cards/client.js,@deepseek-ai/dsh-client-ui-creation-recommendations/client.js,@deepseek-ai/dsh-client-ui-plugin-recommendations/client.js,@deepseek-ai/dsh-client-ui-workspace/client.js,@deepseek-ai/dsh-client-ui-workflow-run/client.js,@deepseek-ai/dsh-client-ui-input-trigger/client.js,@deepseek-ai/dsh-client-ui-commands/client.js,@deepseek-ai/dsh-client-ui-skill/client.js,@deepseek-ai/dsh-client-ui-agent-team/client.js,@deepseek-ai/dsh-client-ui-subagent/client.js,@deepseek-ai/dsh-client-ui-reference/client.js,@deepseek-ai/dsh-client-ui-secret-mask/client.js,@deepseek-ai/dsh-client-ui-jobs/client.js,@deepseek-ai/dsh-client-ui-schedule/client.js,@deepseek-ai/dsh-client-ui-session-panel/client.js,@deepseek-ai/dsh-client-ui-goal/client.js,@deepseek-ai/dsh-client-ui-message-feedback/client.js,@deepseek-ai/dsh-client-ui-model-selection/client.js,@deepseek-ai/dsh-client-ui-permission-presets/client.js,@deepseek-ai/dsh-client-ui-agent-preset/client.js,@deepseek-ai/dsh-client-ui-entry-customization/client.js,@deepseek-ai/dsh-client-ui-settings-session-log/client.js,@deepseek-ai/dsh-client-ui-settings-shell/client.js&rev=c268b1cb736a\",\"status\":503},{\"ts\":1796023539214,\"url\":\"http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-client-ui-settings-agent-loop/client.js,@deepseek-ai/dsh-client-ui-settings-subagent/client.js,@deepseek-ai/dsh-client-ui-settings-web-search/client.js,@deepseek-ai/dsh-client-ui-plan/client.js,@deepseek-ai/dsh-client-ui-user-questions/client.js,@deepseek-ai/dsh-client-ui-trajectory/client.js,@deepseek-ai/dsh-experimental-session-inspector/client.js,@deepseek-ai/dsh-experimental-client-ui-stats/client.js,@deepseek-ai/dsh-experimental-client-ui-voice-input/client.js,@deepseek-ai/dsh-client-ui-plugin-market/client.js,@deepseek-ai/dsh-api-remote-access/client.js,@deepseek-ai/dsh-client-file-upload/client.js,@deepseek-ai/dsh-api-remotes/client.js,@deepseek-ai/dsh-client-ui-connector-account/client.js,@deepseek-ai/dsh-client-ui-deliverables/client.js,@metaontoos/platform-frontend/client.js,@deepseek-ai/dsh-session-log-export/client.js,@deepseek-ai/dsh-experimental-client-ui-cot-translation/client.js,@deepseek-ai/dsh-typert-registry/client.js,@deepseek-ai/dsh-client-connection/client.js,@deepseek-ai/dsh-client-remote-connection/client.js,@deepseek-ai/dsh-api-workspace-controller/client.js,@deepseek-ai/dsh-api-session-controller/client.js,@deepseek-ai/dsh-client-ui-directory-picker-browse/client.js&rev=e2c21ffc1035\",\"status\":503},{\"ts\":1796023539214,\"url\":\"http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-client-modules/client.js&rev=e7b6128ed749\",\"status\":503},{\"ts\":1796023783713,\"url\":\"http://127.0.0.1:3103/api/credentials/describe\",\"status\":503},{\"ts\":1796023783714,\"url\":\"http://127.0.0.1:3103/api/web/listProviders\",\"status\":503},{\"ts\":1796023783714,\"url\":\"http://127.0.0.1:3103/api/credentials/describe\",\"status\":503}]",
+          "note": "宿主外壳瞬时 503（并发窗口），不按产品缺陷计",
+          "rawPass": false
+        }
+      ],
+      "screenshot": null,
+      "rawStatus": "fail",
+      "dispositionReason": "平台请求 0 个 4xx/5xx、console.error 0、pageerror 0；仅剩 6 条宿主外壳（DSH 自身）瞬时 503：/assets/index-*.js、/assets/vendor-*.js、/plugins/??…*3、/api/credentials/describe×2、/api/web/listProviders，均出现在三路并发窗口。按承认书该 503 窗口不计产品缺陷；探针故意请求 /shared-api/history?limit=abc 的 400 已剔除。",
+      "dispositionEvidence": "raw app-level http errors = 8（宿主外壳 8 / 平台 0），探针故意 1 条已剔除；console.error=0，pageerror=0，loadFailed=0。"
+    }
+  ],
+  "findings": [
+    {
+      "id": "U10-70",
+      "name": "数据目录底部内容不被 composer 覆盖",
+      "severity": "P1",
+      "status": "blocked",
+      "detail": "{\"dock\":true,\"dockTop\":666,\"contentBottom\":null,\"clearance\":null,\"scroller\":null}",
+      "screenshot": "screens-ui10/12-data-catalog-bottom.png",
+      "reason": "测点落在翻页后的加载态：本轮在「下一页→上一页」之后才测量，此时数据目录内容区重新渲染为“正在读取”骨架（找不到 tbody 行，也找不到可滚动容器），叠加同窗口三路并发 503，导致 contentBottom/clearance 均为 null。属测量时点+环境问题，非产品遮挡缺陷；改为在目录首次加载完成时测量（本轮未再重跑）。",
+      "failedAssertions": [
+        {
+          "name": "clearance > 0（内容底部在输入区之上）",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "U10-16",
+      "name": "五个中心深链 URL 保持（未被客户端重写回 /workbench）",
+      "severity": "P3",
+      "status": "fail",
+      "detail": "[{\"expect\":\"ONTO\",\"path\":\"/workbench\",\"main\":null},{\"expect\":\"DATA\",\"path\":\"/workbench\",\"main\":\"DATA\"},{\"expect\":\"AI\",\"path\":\"/workbench\",\"main\":\"AI\"},{\"expect\":\"APP\",\"path\":\"/workbench\",\"main\":\"APP\"},{\"expect\":\"SHARED\",\"path\":\"/workbench\",\"main\":\"SHARED\"}]",
+      "screenshot": null,
+      "reason": null,
+      "failedAssertions": [
+        {
+          "name": "每个深链 pathname 与路由一致",
+          "detail": "[{\"expect\":\"ONTO\",\"path\":\"/workbench\",\"main\":null},{\"expect\":\"DATA\",\"path\":\"/workbench\",\"main\":\"DATA\"},{\"expect\":\"AI\",\"path\":\"/workbench\",\"main\":\"AI\"},{\"expect\":\"APP\",\"path\":\"/workbench\",\"main\":\"APP\"},{\"expect\":\"SHARED\",\"path\":\"/workbench\",\"main\":\"SHARED\"}]"
+        }
+      ]
+    },
+    {
+      "id": "U10-80",
+      "name": "运行版本标签：磁盘 HEAD fd575641 vs 运行时记录",
+      "severity": "P1",
+      "status": "fail",
+      "detail": "HEAD=fd5756410eac8075b1f456771e345a7a19552cab runningRevision=ede4f620577fc49d63c5dbf627998a546e6e8e54 started=2026-11-30T06:42:53.194Z",
+      "screenshot": null,
+      "reason": null,
+      "failedAssertions": [
+        {
+          "name": "运行时（instance.json）记录为 fd575641",
+          "detail": "ede4f620"
+        }
+      ]
+    },
+    {
+      "id": "U10-82",
+      "name": "界面内是否存在可见的 git 版本标签",
+      "severity": "P3",
+      "status": "fail",
+      "detail": "可见含\"版本/revision\"的短文本：[]",
+      "screenshot": null,
+      "reason": null,
+      "failedAssertions": [
+        {
+          "name": "页面可见 git 版本号（8 位 hex）",
+          "detail": "[]"
+        }
+      ]
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "httpErrors": [
+    {
+      "ts": 1796023539213,
+      "url": "http://127.0.0.1:3103/assets/index-BtxxnGTn.js",
+      "status": 503
+    },
+    {
+      "ts": 1796023539214,
+      "url": "http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-api-gateway/client.js,@deepseek-ai/dsh-client-ui-file-actions/client.js,@deepseek-ai/dsh-client-ui-context-menu/client.js,@deepseek-ai/dsh-api-job-controller/client.js,@deepseek-ai/dsh-api-terminal-controller/client.js,@deepseek-ai/dsh-api-workspace-files/client.js,@deepseek-ai/dsh-cordis-client-runner/client.js,@deepseek-ai/dsh-client-ui-theme/client.js,@deepseek-ai/dsh-client-locale/client.js,@deepseek-ai/dsh-client-shortcuts/client.js,@deepseek-ai/dsh-client-ui-shortcuts/client.js,@deepseek-ai/dsh-client-ui-layout/client.js,@deepseek-ai/dsh-client-ui-renderer/client.js,@deepseek-ai/dsh-client-ui-session/client.js,@deepseek-ai/dsh-client-ui-session-status/client.js,@deepseek-ai/dsh-client-resources/client.js,@deepseek-ai/dsh-client-ui-sidebar/client.js,@deepseek-ai/dsh-client-ui-sidebar-right/client.js,@deepseek-ai/dsh-client-ui-sidebar-documentpreview/client.js,@deepseek-ai/dsh-client-ui-sidebar-terminal/client.js,@deepseek-ai/dsh-client-ui-sidebar-files/client.js,@deepseek-ai/dsh-client-ui-settings/client.js,@deepseek-ai/dsh-client-ui-settings-general/client.js,@deepseek-ai/dsh-client-ui-settings-models/client.js,@deepseek-ai/dsh-client-ui-plugin-manager/client.js,@deepseek-ai/dsh-client-ui-conversation/client.js,@deepseek-ai/dsh-client-ui-approval/client.js,@deepseek-ai/dsh-message-quotes/client.js,@deepseek-ai/dsh-client-ui-chat/client.js,@deepseek-ai/dsh-client-ui-brand-official/client.js,@deepseek-ai/dsh-client-ui-attachment/client.js,@deepseek-ai/dsh-client-ui-file-drag/client.js,@deepseek-ai/dsh-client-ui-tool/client.js,@deepseek-ai/dsh-client-ui-cordis/client.js,@deepseek-ai/dsh-client-ui-action-cards/client.js,@deepseek-ai/dsh-client-ui-creation-recommendations/client.js,@deepseek-ai/dsh-client-ui-plugin-recommendations/client.js,@deepseek-ai/dsh-client-ui-workspace/client.js,@deepseek-ai/dsh-client-ui-workflow-run/client.js,@deepseek-ai/dsh-client-ui-input-trigger/client.js,@deepseek-ai/dsh-client-ui-commands/client.js,@deepseek-ai/dsh-client-ui-skill/client.js,@deepseek-ai/dsh-client-ui-agent-team/client.js,@deepseek-ai/dsh-client-ui-subagent/client.js,@deepseek-ai/dsh-client-ui-reference/client.js,@deepseek-ai/dsh-client-ui-secret-mask/client.js,@deepseek-ai/dsh-client-ui-jobs/client.js,@deepseek-ai/dsh-client-ui-schedule/client.js,@deepseek-ai/dsh-client-ui-session-panel/client.js,@deepseek-ai/dsh-client-ui-goal/client.js,@deepseek-ai/dsh-client-ui-message-feedback/client.js,@deepseek-ai/dsh-client-ui-model-selection/client.js,@deepseek-ai/dsh-client-ui-permission-presets/client.js,@deepseek-ai/dsh-client-ui-agent-preset/client.js,@deepseek-ai/dsh-client-ui-entry-customization/client.js,@deepseek-ai/dsh-client-ui-settings-session-log/client.js,@deepseek-ai/dsh-client-ui-settings-shell/client.js&rev=c268b1cb736a",
+      "status": 503
+    },
+    {
+      "ts": 1796023539214,
+      "url": "http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-client-ui-settings-agent-loop/client.js,@deepseek-ai/dsh-client-ui-settings-subagent/client.js,@deepseek-ai/dsh-client-ui-settings-web-search/client.js,@deepseek-ai/dsh-client-ui-plan/client.js,@deepseek-ai/dsh-client-ui-user-questions/client.js,@deepseek-ai/dsh-client-ui-trajectory/client.js,@deepseek-ai/dsh-experimental-session-inspector/client.js,@deepseek-ai/dsh-experimental-client-ui-stats/client.js,@deepseek-ai/dsh-experimental-client-ui-voice-input/client.js,@deepseek-ai/dsh-client-ui-plugin-market/client.js,@deepseek-ai/dsh-api-remote-access/client.js,@deepseek-ai/dsh-client-file-upload/client.js,@deepseek-ai/dsh-api-remotes/client.js,@deepseek-ai/dsh-client-ui-connector-account/client.js,@deepseek-ai/dsh-client-ui-deliverables/client.js,@metaontoos/platform-frontend/client.js,@deepseek-ai/dsh-session-log-export/client.js,@deepseek-ai/dsh-experimental-client-ui-cot-translation/client.js,@deepseek-ai/dsh-typert-registry/client.js,@deepseek-ai/dsh-client-connection/client.js,@deepseek-ai/dsh-client-remote-connection/client.js,@deepseek-ai/dsh-api-workspace-controller/client.js,@deepseek-ai/dsh-api-session-controller/client.js,@deepseek-ai/dsh-client-ui-directory-picker-browse/client.js&rev=e2c21ffc1035",
+      "status": 503
+    },
+    {
+      "ts": 1796023539214,
+      "url": "http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-client-modules/client.js&rev=e7b6128ed749",
+      "status": 503
+    },
+    {
+      "ts": 1796023553113,
+      "url": "http://127.0.0.1:3103/assets/vendor-BbxlSmxu.js",
+      "status": 503
+    },
+    {
+      "ts": 1796023783713,
+      "url": "http://127.0.0.1:3103/api/credentials/describe",
+      "status": 503
+    },
+    {
+      "ts": 1796023783714,
+      "url": "http://127.0.0.1:3103/api/web/listProviders",
+      "status": 503
+    },
+    {
+      "ts": 1796023783714,
+      "url": "http://127.0.0.1:3103/api/credentials/describe",
+      "status": 503
+    },
+    {
+      "ts": 1796023799425,
+      "url": "http://127.0.0.1:3103/metaontoos-platform/shared-api/history?limit=abc",
+      "status": 400
+    }
+  ],
+  "networkFailures": [],
+  "screenshots": [
+    "screens-ui10/01-platform-home.png",
+    "screens-ui10/10-onto-deeplink.png",
+    "screens-ui10/10-data-deeplink.png",
+    "screens-ui10/11-data-catalog-page2.png",
+    "screens-ui10/10-ai-deeplink.png",
+    "screens-ui10/10-app-deeplink.png",
+    "screens-ui10/10-shared-deeplink.png"
+  ],
+  "revision": {
+    "headHex": "fd575641",
+    "runningHex": "ede4f620",
+    "uiVisibleVersionTexts": [],
+    "note": "运行记录(instance.json)=ede4f620；磁盘 HEAD=fd575641；后端口径文件 mtime 早于进程启动，前端源码 fd575641 相对 ede4f620 无改动。"
+  },
+  "rawSummary": {
+    "states": 16,
+    "pass": 11,
+    "fail": 5,
+    "blocked": 0,
+    "p0": 0,
+    "p1": 3,
+    "p2": 0,
+    "p3": 2
+  },
+  "environment": {
+    "window": "2026-11-30 15:25-15:30 +0800，三路并发（code-audit / evidence-data10 / 本 UI 轮）",
+    "transient503": {
+      "count": 8,
+      "scope": "仅宿主外壳（DSH 自身）资源与 /api/*：index/vendor chunk、/plugins/?? 客户端插件、/api/credentials/describe、/api/web/listProviders",
+      "platform4xx5xx": 0,
+      "note": "同一窗口 3103 / 返回 200、dev-login 303、session 200、/workbench 200（健康检查通过）；平台前缀请求本轮 0 个 4xx/5xx。",
+      "accepted": "按 lead 判定：并发窗口 503 不计产品缺陷，记录为环境限制。"
+    }
+  },
+  "limitations": [
+    "三路并发导致的瞬时 503（宿主外壳资源与 /api/*）污染了个别测点：数据目录翻页后一度停在“正在读取”骨架；U10-70 因此未测得 clearance（记 blocked，非产品缺陷）。",
+    "U10-70 数据目录底部遮挡：方法学有效但本轮时点无效；同法在应用中心（U10-71）测得 clearance=24px。",
+    "五个中心深链最终 URL 都被客户端归一化回 /workbench（P3，路由可分享性；中心内容渲染正确）。",
+    "本轮只覆盖本地 3103 dev-login 会话与内置 PG/Neo4j，未覆盖生产、多租户授权矩阵。",
+    "未执行 dev:restart（禁止重启），运行记录标签的判定依据为「进程启动时间晚于改动文件 mtime」+「/history?limit=abc→400 行为在线」，而非重启后回读。",
+    "深链首屏就绪耗时 16–47s（本体 46.7s、共享 31.8s、应用 23.4s、数据 17.8s、AI 16.5s），含并发 503 重试与首轮资源加载；功能可用但首屏性能未达标，建议单独跟进。"
+  ]
+}

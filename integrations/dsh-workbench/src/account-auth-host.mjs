@@ -101,7 +101,7 @@ export function createAccountAuthHandler({ config, authorize, origin, authentica
       let result;
       try { result = await requestAccountApi(config, '/dev-session', { method: 'POST', body: JSON.stringify({}), origin: currentOrigin }); }
       catch { return finish(503, { message: '本机一键登录暂不可用，请使用登录页。' }); }
-      if (result.status !== 200) return finish(404, { message: '账号接口不存在。' });
+      if (result.status !== 200) return finish(result.status >= 500 ? 503 : 404, { message: result.status >= 500 ? '本机一键登录暂不可用，请使用登录页。' : '账号接口不存在。' });
       let projected;
       try { projected = sessionProjection(result.payload); } catch { return finish(502, { message: '账号服务响应无效，请重试。' }); }
       if (Date.parse(projected.expiresAt) <= Date.now()) return finish(502, { message: '账号服务响应无效，请重试。' });

@@ -259,6 +259,18 @@ test('dev-login stays invisible when the private configuration keeps it disabled
   assert.deepEqual(await response.json(), { message: '账号接口不存在。' });
 });
 
+test('dev-login reports an account service outage as 503 instead of a missing route', async t => {
+  const upstream = await instance(t, (req, res) => {
+    if (req.url === '/api/auth/session') return json(res, 401, { message: 'missing' });
+    if (req.url === '/api/auth/dev-session') return json(res, 503, { message: 'unavailable' });
+    return json(res, 404, { message: 'missing' });
+  });
+  const host = await proxy(t, upstream, { authenticatedUrl: url => url });
+  const response = await fetch(host.url + prefix + '/dev-login', { redirect: 'manual' });
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { message: '本机一键登录暂不可用，请使用登录页。' });
+});
+
 // GitHub #92 D6: sign-out used to be POST only, so a plain navigation link (or a
 // bookmark) answered 405 and the workbench had no way out. A GET must end the
 // session and explain where the visitor landed.
