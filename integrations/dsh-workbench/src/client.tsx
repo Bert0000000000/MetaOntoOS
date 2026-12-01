@@ -277,12 +277,16 @@ export function apply(ctx: Context) {
     useLoginBarrier(barrierRef, !currentIdentity);
     useEffect(() => {
       const abort = new AbortController();
-      const timeout = window.setTimeout(() => { abort.abort(); setError(true); }, 3000);
+      // Loopback development may start before the host config route is ready. Fall
+      // back to the explicit local preview there; production still surfaces an error.
+      const loopback = ['127.0.0.1', 'localhost', '[::1]'].includes(window.location.hostname);
+      const fail = () => { if (loopback) setConfig({ supabaseUrl: null, supabasePublishableKey: null, allowPreview: true }); else setError(true); };
+      const timeout = window.setTimeout(() => { abort.abort(); fail(); }, 3000);
       setError(false);
       fetch('/metaontoos-platform/config', { credentials: 'same-origin', signal: abort.signal })
         .then(response => { if (!response.ok) throw new Error('Configuration unavailable'); return response.json(); })
         .then((value: PlatformConfig) => { if (!abort.signal.aborted) { accountMode = value.authMode === 'account'; setConfig(value); } })
-        .catch(() => { if (!abort.signal.aborted) setError(true); })
+        .catch(() => { if (!abort.signal.aborted) fail(); })
         .finally(() => window.clearTimeout(timeout));
       return () => { window.clearTimeout(timeout); abort.abort(); };
     }, [attempt]);
