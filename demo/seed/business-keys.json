@@ -1,0 +1,358 @@
+{
+  "version": "1.1",
+  "workspaceId": "demo-ontology",
+  "modelId": "demo-ontology",
+  "modelVersion": "1.0",
+  "sourcePack": "1.1.0",
+  "sourceConvention": "{objectTypeId}|{key1}={value1}|{key2}={value2}",
+  "confirmedByPrism": false,
+  "confirmationNote": "业务键采用 seed.json v1.1.0 的 canonicalBusinessKey / businessKeyHash（Vector 按规格 §4.9 生成）；Prism 尚未书面确认。",
+  "rule": "kernelId = demo-<shortName>-businessKeyHash[0:12]；businessKeyHash 由数据包按 canonicalBusinessKey 的 trim + NFKC + uppercase 规则计算；seedObjectId 只用于溯源。",
+  "objects": [
+    {
+      "objectTypeId": "object-poc-material",
+      "objectName": "物料",
+      "objectKey": "poc_material",
+      "businessKey": {
+        "kind": "single",
+        "label": "material_code",
+        "fields": [
+          {
+            "propertyId": "property-poc-material-code",
+            "propertyKey": "material_code",
+            "sourceHeader": "物料编码"
+          }
+        ]
+      },
+      "canonicalFormat": "object-poc-material|material_code=<value>",
+      "conventionFields": [
+        "material_code"
+      ],
+      "kernelIdPattern": "demo-material-<businessKeyHash[0:12]>",
+      "count": 24,
+      "unique": true,
+      "samples": [
+        {
+          "businessKey": "MAT-1001",
+          "canonicalBusinessKey": "object-poc-material|material_code=MAT-1001",
+          "businessKeyHash": "203d2fd59d0d6fc121fe3c0eaf95156a4291fea178c0941694c0a84d2c16108f",
+          "seedObjectId": "demo-material-MAT-1001",
+          "kernelId": "demo-material-203d2fd59d0d"
+        },
+        {
+          "businessKey": "MAT-1002",
+          "canonicalBusinessKey": "object-poc-material|material_code=MAT-1002",
+          "businessKeyHash": "28146edf75cb25905661684f6055f2516ba8381b17f7757903e4128626525a97",
+          "seedObjectId": "demo-material-MAT-1002",
+          "kernelId": "demo-material-28146edf75cb"
+        },
+        {
+          "businessKey": "MAT-1003",
+          "canonicalBusinessKey": "object-poc-material|material_code=MAT-1003",
+          "businessKeyHash": "5eb9e8d0d1f0668121f7fee89484a0eb8c9390e8cb8fc945549b7812ed8d681c",
+          "seedObjectId": "demo-material-MAT-1003",
+          "kernelId": "demo-material-5eb9e8d0d1f0"
+        }
+      ]
+    },
+    {
+      "objectTypeId": "object-poc-inventory",
+      "objectName": "库存情况",
+      "objectKey": "poc_inventory",
+      "businessKey": {
+        "kind": "composite",
+        "label": "material_code + warehouse_code + batch_no",
+        "fields": [
+          {
+            "propertyId": "property-poc-inv-material",
+            "propertyKey": "material_code",
+            "sourceHeader": "物料编码"
+          },
+          {
+            "propertyId": "property-poc-inv-warehouse",
+            "propertyKey": "warehouse_code",
+            "sourceHeader": "仓库编码"
+          },
+          {
+            "propertyId": "property-poc-inv-batch",
+            "propertyKey": "batch_no",
+            "sourceHeader": "批次号"
+          }
+        ]
+      },
+      "canonicalFormat": "object-poc-inventory|material_code=<value>|warehouse_code=<value>|batch_no=<value>",
+      "conventionFields": [
+        "material_code",
+        "warehouse_code",
+        "batch_no"
+      ],
+      "kernelIdPattern": "demo-inventory-<businessKeyHash[0:12]>",
+      "count": 48,
+      "unique": true,
+      "samples": [
+        {
+          "businessKey": "INV-0001",
+          "canonicalBusinessKey": "object-poc-inventory|material_code=MAT-1001|warehouse_code=WH-SH-01|batch_no=B20261201",
+          "businessKeyHash": "a7d554019329c840b5ae0006e42c0ff396205e0fbf1995189f8ff6f84dc82a3f",
+          "seedObjectId": "demo-inventory-INV-0001",
+          "kernelId": "demo-inventory-a7d554019329"
+        },
+        {
+          "businessKey": "INV-0002",
+          "canonicalBusinessKey": "object-poc-inventory|material_code=MAT-2001|warehouse_code=WH-SH-01|batch_no=B20261201",
+          "businessKeyHash": "9f1f054bd1d2d0ae7399a744170020dbfd256ab6dfcfdc765a03a0ac2baed98b",
+          "seedObjectId": "demo-inventory-INV-0002",
+          "kernelId": "demo-inventory-9f1f054bd1d2"
+        },
+        {
+          "businessKey": "INV-0003",
+          "canonicalBusinessKey": "object-poc-inventory|material_code=MAT-3001|warehouse_code=WH-SH-01|batch_no=B20261202",
+          "businessKeyHash": "e2ad285b9951d51c914f515aa018c6a06763a0a5bc0da5d7048ebc50b1e4a9e0",
+          "seedObjectId": "demo-inventory-INV-0003",
+          "kernelId": "demo-inventory-e2ad285b9951"
+        }
+      ]
+    },
+    {
+      "objectTypeId": "object-poc-warehouse",
+      "objectName": "仓库",
+      "objectKey": "poc_warehouse",
+      "businessKey": {
+        "kind": "single",
+        "label": "warehouse_code",
+        "fields": [
+          {
+            "propertyId": "property-poc-warehouse-code",
+            "propertyKey": "warehouse_code",
+            "sourceHeader": "仓库编码"
+          }
+        ]
+      },
+      "canonicalFormat": "object-poc-warehouse|warehouse_code=<value>",
+      "conventionFields": [
+        "warehouse_code"
+      ],
+      "kernelIdPattern": "demo-warehouse-<businessKeyHash[0:12]>",
+      "count": 2,
+      "unique": true,
+      "samples": [
+        {
+          "businessKey": "WH-SH-01",
+          "canonicalBusinessKey": "object-poc-warehouse|warehouse_code=WH-SH-01",
+          "businessKeyHash": "dc7d8870a4e0cb697adc4750fea99e092ac4576e05554e50202b228f7a9f64ff",
+          "seedObjectId": "demo-warehouse-WH-SH-01",
+          "kernelId": "demo-warehouse-dc7d8870a4e0"
+        },
+        {
+          "businessKey": "WH-SZ-01",
+          "canonicalBusinessKey": "object-poc-warehouse|warehouse_code=WH-SZ-01",
+          "businessKeyHash": "48785df48dffec33a8fb181363a738ab9374cd810bdeca17f0756ff419ff5add",
+          "seedObjectId": "demo-warehouse-WH-SZ-01",
+          "kernelId": "demo-warehouse-48785df48dff"
+        }
+      ]
+    },
+    {
+      "objectTypeId": "object-poc-supplier",
+      "objectName": "供应商",
+      "objectKey": "poc_supplier",
+      "businessKey": {
+        "kind": "single",
+        "label": "supplier_code",
+        "fields": [
+          {
+            "propertyId": "property-poc-supplier-code",
+            "propertyKey": "supplier_code",
+            "sourceHeader": "供应商编码"
+          }
+        ]
+      },
+      "canonicalFormat": "object-poc-supplier|supplier_code=<value>",
+      "conventionFields": [
+        "supplier_code"
+      ],
+      "kernelIdPattern": "demo-supplier-<businessKeyHash[0:12]>",
+      "count": 8,
+      "unique": true,
+      "samples": [
+        {
+          "businessKey": "SUP-001",
+          "canonicalBusinessKey": "object-poc-supplier|supplier_code=SUP-001",
+          "businessKeyHash": "a2ef88b93d78c57a80d1843f1dc19aedb440d9b364b8f08cbbcc588fbb0a1040",
+          "seedObjectId": "demo-supplier-SUP-001",
+          "kernelId": "demo-supplier-a2ef88b93d78"
+        },
+        {
+          "businessKey": "SUP-002",
+          "canonicalBusinessKey": "object-poc-supplier|supplier_code=SUP-002",
+          "businessKeyHash": "a6ba5de74a7360f0e2985e479f7261a6bfc8ebb8e8a36577420858876bcb2275",
+          "seedObjectId": "demo-supplier-SUP-002",
+          "kernelId": "demo-supplier-a6ba5de74a73"
+        },
+        {
+          "businessKey": "SUP-003",
+          "canonicalBusinessKey": "object-poc-supplier|supplier_code=SUP-003",
+          "businessKeyHash": "0f21d39803979bf8a9e954561f5a0ce0caca2863ada8d38bc8789c876527e16b",
+          "seedObjectId": "demo-supplier-SUP-003",
+          "kernelId": "demo-supplier-0f21d3980397"
+        }
+      ]
+    },
+    {
+      "objectTypeId": "object-poc-purchase-order",
+      "objectName": "采购订单主体",
+      "objectKey": "poc_purchase_order",
+      "businessKey": {
+        "kind": "single",
+        "label": "purchase_order_id",
+        "fields": [
+          {
+            "propertyId": "property-poc-poh-id",
+            "propertyKey": "purchase_order_id",
+            "sourceHeader": "采购订单标识"
+          }
+        ]
+      },
+      "canonicalFormat": "object-poc-purchase-order|purchase_order_id=<value>",
+      "conventionFields": [
+        "purchase_order_id"
+      ],
+      "kernelIdPattern": "demo-po-<businessKeyHash[0:12]>",
+      "count": 8,
+      "unique": true,
+      "samples": [
+        {
+          "businessKey": "PO-2026-1201",
+          "canonicalBusinessKey": "object-poc-purchase-order|purchase_order_id=PO-2026-1201",
+          "businessKeyHash": "9bc6d15ddb74b644e440fc8c5f588aa23b3df877a9d95d1108520fa08da7c224",
+          "seedObjectId": "demo-po-PO-2026-1201",
+          "kernelId": "demo-po-9bc6d15ddb74"
+        },
+        {
+          "businessKey": "PO-2026-1202",
+          "canonicalBusinessKey": "object-poc-purchase-order|purchase_order_id=PO-2026-1202",
+          "businessKeyHash": "69eac7ea4ec712a32a937067867d797501a8c87c9994784428a60b0c0746bc89",
+          "seedObjectId": "demo-po-PO-2026-1202",
+          "kernelId": "demo-po-69eac7ea4ec7"
+        },
+        {
+          "businessKey": "PO-2026-1203",
+          "canonicalBusinessKey": "object-poc-purchase-order|purchase_order_id=PO-2026-1203",
+          "businessKeyHash": "ebe8f774f9ca93612a731b35b96455d57bb3e85322b58c3b8f92b1045dc347e1",
+          "seedObjectId": "demo-po-PO-2026-1203",
+          "kernelId": "demo-po-ebe8f774f9ca"
+        }
+      ]
+    },
+    {
+      "objectTypeId": "object-poc-purchase-order-line",
+      "objectName": "采购订单明细",
+      "objectKey": "poc_purchase_order_line",
+      "businessKey": {
+        "kind": "composite",
+        "label": "purchase_order_id + purchase_line_id",
+        "fields": [
+          {
+            "propertyId": "property-poc-pol-order",
+            "propertyKey": "purchase_order_id",
+            "sourceHeader": "采购订单标识"
+          },
+          {
+            "propertyId": "property-poc-pol-id",
+            "propertyKey": "purchase_line_id",
+            "sourceHeader": "采购明细标识"
+          }
+        ]
+      },
+      "canonicalFormat": "object-poc-purchase-order-line|purchase_order_id=<value>|purchase_line_id=<value>",
+      "conventionFields": [
+        "purchase_order_id",
+        "purchase_line_id"
+      ],
+      "kernelIdPattern": "demo-pol-<businessKeyHash[0:12]>",
+      "count": 24,
+      "unique": true,
+      "samples": [
+        {
+          "businessKey": "POL-2026-1201-01",
+          "canonicalBusinessKey": "object-poc-purchase-order-line|purchase_order_id=PO-2026-1201|purchase_line_id=POL-2026-1201-01",
+          "businessKeyHash": "a7cc006e5974b20a729a04d815ca1f4b631fa4997ef853b4b6baf7761deb981d",
+          "seedObjectId": "demo-pol-POL-2026-1201-01",
+          "kernelId": "demo-pol-a7cc006e5974"
+        },
+        {
+          "businessKey": "POL-2026-1201-02",
+          "canonicalBusinessKey": "object-poc-purchase-order-line|purchase_order_id=PO-2026-1201|purchase_line_id=POL-2026-1201-02",
+          "businessKeyHash": "db14bdc736d1f17181bef9dfe11c0ea54b843250f2f51330cfa3b20a349091b3",
+          "seedObjectId": "demo-pol-POL-2026-1201-02",
+          "kernelId": "demo-pol-db14bdc736d1"
+        },
+        {
+          "businessKey": "POL-2026-1201-03",
+          "canonicalBusinessKey": "object-poc-purchase-order-line|purchase_order_id=PO-2026-1201|purchase_line_id=POL-2026-1201-03",
+          "businessKeyHash": "ee62f073cd49de6655b079d9c77053efa301c2df1cefa22954e0f5576f183b4e",
+          "seedObjectId": "demo-pol-POL-2026-1201-03",
+          "kernelId": "demo-pol-ee62f073cd49"
+        }
+      ]
+    },
+    {
+      "objectTypeId": "object-poc-bom",
+      "objectName": "BOM",
+      "objectKey": "poc_bom",
+      "businessKey": {
+        "kind": "composite",
+        "label": "bom_version + parent_material_code + child_material_code",
+        "fields": [
+          {
+            "propertyId": "property-poc-bom-version",
+            "propertyKey": "bom_version",
+            "sourceHeader": "BOM 版本"
+          },
+          {
+            "propertyId": "property-poc-bom-parent",
+            "propertyKey": "parent_material_code",
+            "sourceHeader": "父项物料编码"
+          },
+          {
+            "propertyId": "property-poc-bom-child",
+            "propertyKey": "child_material_code",
+            "sourceHeader": "子项物料编码"
+          }
+        ]
+      },
+      "canonicalFormat": "object-poc-bom|bom_version=<value>|parent_material_code=<value>|child_material_code=<value>",
+      "conventionFields": [
+        "bom_version",
+        "parent_material_code",
+        "child_material_code"
+      ],
+      "kernelIdPattern": "demo-bom-<businessKeyHash[0:12]>",
+      "count": 32,
+      "unique": true,
+      "samples": [
+        {
+          "businessKey": "MAT-3001/MAT-2001",
+          "canonicalBusinessKey": "object-poc-bom|bom_version=1.0|parent_material_code=MAT-3001|child_material_code=MAT-2001",
+          "businessKeyHash": "25b3e14f2e50a94226c605354784bc07d09affcb041c05b3f5294b5be45a1230",
+          "seedObjectId": "demo-bom-MAT-3001-01",
+          "kernelId": "demo-bom-25b3e14f2e50"
+        },
+        {
+          "businessKey": "MAT-3001/MAT-2002",
+          "canonicalBusinessKey": "object-poc-bom|bom_version=1.0|parent_material_code=MAT-3001|child_material_code=MAT-2002",
+          "businessKeyHash": "5629fd9d36e8547316acf2167981bfd86d05d58a5f7661be78e29201e3a27fc6",
+          "seedObjectId": "demo-bom-MAT-3001-02",
+          "kernelId": "demo-bom-5629fd9d36e8"
+        },
+        {
+          "businessKey": "MAT-3001/MAT-1004",
+          "canonicalBusinessKey": "object-poc-bom|bom_version=1.0|parent_material_code=MAT-3001|child_material_code=MAT-1004",
+          "businessKeyHash": "9fc5e40200bc539931d3bf773f673415a41c96715ceaa5beb8ddd5e5becc3939",
+          "seedObjectId": "demo-bom-MAT-3001-03",
+          "kernelId": "demo-bom-9fc5e40200bc"
+        }
+      ]
+    }
+  ]
+}

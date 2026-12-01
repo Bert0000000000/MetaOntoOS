@@ -1,0 +1,37 @@
+{
+  "demo": true,
+  "port": 3108,
+  "workspaceId": "demo-ontology",
+  "operatorId": "demo-operator",
+  "webOrigin": "http://127.0.0.1:3107",
+  "databaseUrl": "postgres://metaontoos_ontology_app:<password>@127.0.0.1:56422/postgres",
+  "apiToken": "<32+ chars>",
+  "vaultKey": "<43 chars>",
+  "auth": {
+    "url": "https://127.0.0.1:56421",
+    "anonKey": "<anon key>",
+    "serviceRoleKey": "<service role key>",
+    "caFile": "D:/Hermes/Runtime/MetaOntoOS/desktop/tls/ca.crt",
+    "bootstrapEmail": "demo.admin@metaontoos.demo",
+    "bootstrapTokenHash": "<sha256 of the bootstrap token>",
+    "devLogin": {
+      "email": "demo.admin@metaontoos.demo",
+      "password": "<12-128 chars, upper/lower/digit/symbol>"
+    }
+  },
+  "ontologyKernel": {
+    "provider": "neo4j",
+    "origin": "http://127.0.0.1:57443",
+    "username": "neo4j",
+    "password": "<neo4j password>",
+    "namespace": "metaontoos_demo"
+  },
+  "objectStorage": {
+    "origin": "https://127.0.0.1:56421",
+    "serviceKey": "<service role key>",
+    "bucket": "metaontoos-demo"
+  },
+  "legacyModeling": {
+    "mode": "retired"
+  }
+}

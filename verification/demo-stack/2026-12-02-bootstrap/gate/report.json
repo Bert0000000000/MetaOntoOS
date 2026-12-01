@@ -1,0 +1,482 @@
+{
+  "generatedAt": "2026-12-01T18:07:13.874Z",
+  "base": "http://127.0.0.1:3107",
+  "prefix": "/metaontoos-platform",
+  "session": {
+    "reused": false,
+    "account": "fec59d0b-6ad7-4810-8632-6be2ec519893",
+    "label": "工作台操作员"
+  },
+  "probes": [
+    {
+      "id": "ontology-active",
+      "center": "本体中心",
+      "label": "当前生效模型",
+      "method": "GET",
+      "path": "/ontology-kernel-api/models/active",
+      "status": 404,
+      "ok": false,
+      "durationMs": 262,
+      "body": {
+        "message": "当前工作区没有可读取的已发布 active 模型。"
+      }
+    },
+    {
+      "id": "registration-context",
+      "center": "本体中心",
+      "label": "注册上下文",
+      "method": "GET",
+      "path": "/ontology-api/modeling/registration-context",
+      "status": 503,
+      "ok": false,
+      "durationMs": 248,
+      "body": {
+        "message": "当前工作模型没有可读取的 head，请先发布模型或检查内核同步。",
+        "code": "MODEL_HEAD_UNAVAILABLE"
+      }
+    },
+    {
+      "id": "version-list",
+      "center": "版本列表",
+      "label": "内核模型目录（版本列表）",
+      "method": "GET",
+      "path": "/ontology-kernel-api/models?page=1&pageSize=50",
+      "status": 200,
+      "ok": true,
+      "durationMs": 203,
+      "body": {
+        "engine": "neo4j",
+        "authorizationRevision": "0",
+        "dataRevision": "0",
+        "items": [],
+        "pagination": {
+          "page": 1,
+          "pageSize": 50,
+          "total": 0,
+          "totalPages": 1
+        }
+      }
+    },
+    {
+      "id": "data-services",
+      "center": "数据中心",
+      "label": "数据服务列表",
+      "method": "GET",
+      "path": "/data-api/services",
+      "status": 200,
+      "ok": true,
+      "durationMs": 207,
+      "body": {
+        "items": []
+      }
+    },
+    {
+      "id": "data-assets",
+      "center": "数据中心",
+      "label": "数据目录首屏",
+      "method": "GET",
+      "path": "/data-api/assets?page=1&pageSize=20",
+      "status": 200,
+      "ok": true,
+      "durationMs": 200,
+      "body": {
+        "items": [],
+        "pagination": {
+          "page": 1,
+          "pageSize": 20,
+          "total": 0,
+          "totalPages": 1
+        },
+        "summary": {
+          "datasets": 0,
+          "assets": 0,
+          "storedRows": 0
+        },
+        "categories": []
+      }
+    },
+    {
+      "id": "semantic-catalog",
+      "center": "数据中心",
+      "label": "业务对象目录",
+      "method": "GET",
+      "path": "/semantic-data-api/catalog",
+      "status": 200,
+      "ok": true,
+      "durationMs": 200,
+      "body": {
+        "engine": "neo4j",
+        "dataRevision": "0",
+        "authorizationRevision": "0",
+        "models": []
+      }
+    },
+    {
+      "id": "apps",
+      "center": "应用中心",
+      "label": "应用编排列表",
+      "method": "POST",
+      "path": "/application-api/apps/list",
+      "status": 404,
+      "ok": false,
+      "durationMs": 297,
+      "body": {
+        "message": "该模型尚未发布 active 版本。",
+        "code": "MODEL_NOT_ACTIVE"
+      }
+    },
+    {
+      "id": "proposals",
+      "center": "应用中心",
+      "label": "业务提案列表",
+      "method": "POST",
+      "path": "/application-api/proposals/list",
+      "status": 403,
+      "ok": false,
+      "durationMs": 234,
+      "body": {
+        "message": "当前账号没有执行该应用操作的权限。",
+        "code": "APPLICATION_POLICY_UNAVAILABLE"
+      }
+    },
+    {
+      "id": "ai-employees",
+      "center": "AI 中心",
+      "label": "数字员工",
+      "method": "GET",
+      "path": "/ai-api/employees",
+      "status": 200,
+      "ok": true,
+      "durationMs": 202,
+      "body": {
+        "employees": []
+      }
+    },
+    {
+      "id": "knowledge-documents",
+      "center": "AI 中心",
+      "label": "知识文档",
+      "method": "GET",
+      "path": "/knowledge-api/documents",
+      "status": 200,
+      "ok": true,
+      "durationMs": 197,
+      "body": {
+        "items": [],
+        "pagination": {
+          "page": 1,
+          "pageSize": 20,
+          "total": 0,
+          "totalPages": 1
+        },
+        "hiddenFields": []
+      }
+    },
+    {
+      "id": "shared-state",
+      "center": "共享配置",
+      "label": "成员/角色/执行策略",
+      "method": "GET",
+      "path": "/shared-api/state",
+      "status": 200,
+      "ok": true,
+      "durationMs": 186,
+      "body": {
+        "state": {
+          "dsh": {
+            "draft": {
+              "mcp": false,
+              "goal": true,
+              "plan": true,
+              "shell": true,
+              "webFetch": true,
+              "subagents": true,
+              "webSearch": true,
+              "agentTeams": false,
+              "sessionLog": false,
+              "fileEditing": true,
+              "backgroundJobs": true
+            },
+            "version": 1,
+            "effective": {
+              "mcp": false,
+              "goal": true,
+              "plan": true,
+              "shell": true,
+              "webFetch": true,
+              "subagents": true,
+              "webSearch": true,
+              "agentTeams": false,
+              "sessionLog": false,
+              "fileEditing": true,
+              "backgroundJobs": true
+            }
+          },
+          "brand": {
+            "draft": {
+              "badge": "预览版",
+              "iconSvg": "",
+              "headline": "探索未至之境",
+              "wordmarkSvg": "",
+              "platformName": "HuntianOS"
+            },
+            "version": 1,
+            "effective": {
+              "badge": "预览版",
+              "iconSvg": "",
+              "headline": "探索未至之境",
+              "wordmarkSvg": "",
+              "platformName": "HuntianOS"
+            }
+          },
+          "roles": [
+            {
+              "id": "administrator",
+              "name": "平台管理员",
+              "draft": {
+                "grants": [
+                  {
+                    "effect": "allow",
+                    "actions": [
+                      "read",
+                      "write",
+                      "publish",
+                      "manage"
+                    ],
+                    "resourceId": "*",
+                    "recordScope": "all",
+                    "hiddenFields": []
+                  }
+                ]
+              },
+              "status": "active",
+              "builtin": true,
+              "version": 1,
+              "effective": {
+                "grants": [
+                  {
+                    "effect": "allow",
+                    "actions": [
+                      "read",
+                      "write",
+                      "publish",
+                      "manage"
+                    ],
+                    "resourceId": "*",
+                    "recordScope": "all",
+                    "hiddenFields": []
+                  }
+                ]
+              }
+            }
+          ],
+          "groups": [],
+          "members": [
+            {
+              "id": "demo-operator",
+              "kind": "human",
+              "name": "工作台操作员",
+              "email": "",
+              "status": "active",
+              "roleIds": [
+                "administrator"
+              ],
+              "delegateId": ""
+            }
+          ],
+          "identity": {
+            "draft": {
+              "sessionMinutes": 120
+            },
+            "version": 1,
+            "effective": {
+              "sessionMinutes": 120
+            }
+          },
+          "policies": [],
+          "revision": 0,
+          "settings": {
+            "draft": {
+              "language": "zh-CN",
+              "timezone": "Asia/Shanghai",
+              "concurrency": 5,
+              "notification": "in-app",
+              "platformName": "MetaOntoOS"
+            },
+            "version": 1,
+            "effective": {
+              "language": "zh-CN",
+              "timezone": "Asia/Shanghai",
+              "concurrency": 5,
+              "notification": "in-app",
+              "platformName": "MetaOntoOS"
+            },
+            "overrides": [],
+            "draftOverrides": []
+          },
+          "resources": [
+            {
+              "id": "shared",
+              "kind": "configuration",
+              "name": "共享配置",
+              "centre": "SHARED"
+            },
+            {
+              "id": "ontology",
+              "kind": "configuration",
+              "name": "本体定义",
+              "centre": "ONTO"
+            },
+            {
+              "id": "ai",
+              "kind": "configuration",
+              "name": "AI资源",
+              "centre": "AI"
+            },
+            {
+              "id": "data",
+              "kind": "configuration",
+              "name": "数据资产",
+              "centre": "DATA"
+            },
+            {
+              "id": "application",
+              "kind": "business",
+              "name": "应用业务执行",
+              "centre": "APP"
+            },
+            {
+              "id": "knowledge",
+              "kind": "configuration",
+              "name": "知识库",
+              "centre": "AI"
+            }
+          ],
+          "updatedAt": "2026-12-01T18:03:12.667Z",
+          "credentials": [],
+          "schemaVersion": 1,
+          "retiredCredentialIds": []
+        },
+        "operatorId": "demo-operator",
+        "canManage": true,
+        "runtime": {
+          "dsh": "host-managed",
+          "identity": "account"
+        }
+      }
+    }
+  ],
+  "summary": {
+    "status": "fail",
+    "parts": [
+      {
+        "id": "cleanliness",
+        "status": "unverified",
+        "checks": [
+          {
+            "id": "CLEAN-ontology-active",
+            "status": "unverified",
+            "detail": "本体中心·当前生效模型 不可读（HTTP 404），该项未覆盖"
+          },
+          {
+            "id": "CLEAN-registration-context",
+            "status": "unverified",
+            "detail": "本体中心·注册上下文 不可读（HTTP 503），该项未覆盖"
+          },
+          {
+            "id": "CLEAN-version-list",
+            "status": "pass",
+            "detail": "版本列表·内核模型目录（版本列表） 清洁"
+          },
+          {
+            "id": "CLEAN-data-services",
+            "status": "pass",
+            "detail": "数据中心·数据服务列表 清洁"
+          },
+          {
+            "id": "CLEAN-data-assets",
+            "status": "pass",
+            "detail": "数据中心·数据目录首屏 清洁"
+          },
+          {
+            "id": "CLEAN-semantic-catalog",
+            "status": "pass",
+            "detail": "数据中心·业务对象目录 清洁"
+          },
+          {
+            "id": "CLEAN-apps",
+            "status": "unverified",
+            "detail": "应用中心·应用编排列表 不可读（HTTP 404），该项未覆盖"
+          },
+          {
+            "id": "CLEAN-proposals",
+            "status": "unverified",
+            "detail": "应用中心·业务提案列表 不可读（HTTP 403），该项未覆盖"
+          },
+          {
+            "id": "CLEAN-ai-employees",
+            "status": "pass",
+            "detail": "AI 中心·数字员工 清洁"
+          },
+          {
+            "id": "CLEAN-knowledge-documents",
+            "status": "pass",
+            "detail": "AI 中心·知识文档 清洁"
+          },
+          {
+            "id": "CLEAN-shared-state",
+            "status": "pass",
+            "detail": "共享配置·成员/角色/执行策略 清洁"
+          },
+          {
+            "id": "CLEAN-COVERAGE-本体中心",
+            "status": "unverified",
+            "detail": "本体中心 没有可读采集项，清洁度未覆盖"
+          },
+          {
+            "id": "CLEAN-COVERAGE-应用中心",
+            "status": "unverified",
+            "detail": "应用中心 没有可读采集项，清洁度未覆盖"
+          }
+        ],
+        "hits": []
+      },
+      {
+        "id": "consistency",
+        "status": "fail",
+        "checks": [
+          {
+            "id": "CONSIST-C1",
+            "status": "unverified",
+            "detail": "registration-context 不可读（HTTP 503）"
+          },
+          {
+            "id": "CONSIST-C2",
+            "status": "fail",
+            "detail": "没有可读的生效模型（HTTP 404）——五中心业务面不可演示"
+          },
+          {
+            "id": "CONSIST-C3",
+            "status": "unverified",
+            "detail": "业务对象首屏不可读（HTTP ERR），无法核对实例数"
+          },
+          {
+            "id": "CONSIST-C4",
+            "status": "unverified",
+            "detail": "没有启用中的语义数据服务（共 0 个语义服务），无法核对版本绑定"
+          },
+          {
+            "id": "CONSIST-C6",
+            "status": "unverified",
+            "detail": "生效模型里没找到物料/库存/供应商对象，无法核对演示主线实例数"
+          },
+          {
+            "id": "CONSIST-C5",
+            "status": "unverified",
+            "detail": "应用列表不可读（HTTP 404）"
+          }
+        ]
+      }
+    ]
+  }
+}

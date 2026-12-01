@@ -1,0 +1,135 @@
+{
+  "manifestVersion": "1.1",
+  "manifestScope": "data-pack",
+  "pack": {
+    "packId": "demo-物料360",
+    "packVersion": "1.1.0",
+    "packDate": "2026-12-02",
+    "seeded": true,
+    "workspaceId": "demo-ontology",
+    "modelId": "demo-ontology",
+    "modelVersion": "1.0",
+    "sourceSpec": "docs/discussions/2026-12-02-demo-workspace-seed-spec.md",
+    "sourceSpecVersion": "1.1.1"
+  },
+  "generatedAt": "2026-12-02T00:00:00+08:00",
+  "generatedAtKind": "fixed-pack-timestamp",
+  "generator": {
+    "path": "tools/demo-seed/generate.mjs",
+    "version": "1.1.0",
+    "deterministic": true,
+    "randomSources": "none"
+  },
+  "files": [
+    {
+      "path": "demo-物料360-样例数据-20261202.xlsx",
+      "bytes": 97427,
+      "sha256": "537d9a3835e08911e4be26dac1d86d2a3f24cb19439e1473e8a3b090515c57e0"
+    },
+    {
+      "path": "seed.json",
+      "bytes": 279040,
+      "sha256": "c44e1238c1783ee1fd9e879d0169f204b6b72f7498613ff1e119fd11d3da4040"
+    }
+  ],
+  "counts": {
+    "objectTypes": 7,
+    "relationTypes": 7,
+    "sheets": 7,
+    "instances": 146,
+    "instancesByObject": {
+      "object-poc-material": 24,
+      "object-poc-inventory": 48,
+      "object-poc-warehouse": 2,
+      "object-poc-supplier": 8,
+      "object-poc-purchase-order": 8,
+      "object-poc-purchase-order-line": 24,
+      "object-poc-bom": 32
+    },
+    "relationshipInstances": 216,
+    "relationshipInstancesByRelation": {
+      "relation-poc-inventory-material": 48,
+      "relation-poc-inventory-warehouse": 48,
+      "relation-poc-purchase-order-supplier": 8,
+      "relation-poc-purchase-order-line-order": 24,
+      "relation-poc-purchase-order-line-material": 24,
+      "relation-poc-bom-parent-material": 32,
+      "relation-poc-bom-child-material": 32
+    }
+  },
+  "businessKey": {
+    "specSection": "§4.9",
+    "canonicalField": "canonicalBusinessKey",
+    "hashField": "businessKeyHash",
+    "instanceCount": 146,
+    "note": "加载器按 canonicalBusinessKey 查找/创建 kernel ID 并写 id-map；不得把 seedObjectId 当内核 ID。"
+  },
+  "mappingCoverage": {
+    "object-poc-material": {
+      "propertyCount": 14,
+      "mappedPropertyCount": 9,
+      "unmappedPropertyIds": [
+        "property-poc-material-min-pack",
+        "property-poc-material-key-material",
+        "property-poc-material-long-lead",
+        "property-poc-material-substitute",
+        "property-poc-material-assembly-scrap"
+      ]
+    },
+    "object-poc-inventory": {
+      "propertyCount": 12,
+      "mappedPropertyCount": 12,
+      "unmappedPropertyIds": []
+    },
+    "object-poc-warehouse": {
+      "propertyCount": 5,
+      "mappedPropertyCount": 4,
+      "unmappedPropertyIds": [
+        "property-poc-warehouse-field1"
+      ]
+    },
+    "object-poc-supplier": {
+      "propertyCount": 5,
+      "mappedPropertyCount": 5,
+      "unmappedPropertyIds": []
+    },
+    "object-poc-purchase-order": {
+      "propertyCount": 5,
+      "mappedPropertyCount": 5,
+      "unmappedPropertyIds": []
+    },
+    "object-poc-purchase-order-line": {
+      "propertyCount": 9,
+      "mappedPropertyCount": 9,
+      "unmappedPropertyIds": []
+    },
+    "object-poc-bom": {
+      "propertyCount": 9,
+      "mappedPropertyCount": 9,
+      "unmappedPropertyIds": []
+    }
+  },
+  "specCorrections": [
+    {
+      "id": "C1",
+      "field": "INV-0003 / INV-0004 的仓库编码",
+      "specValue": "WH-SH-02（v1.0 hero 表）",
+      "implementedValue": "WH-SH-01",
+      "reason": "规格 §4.2 只定义 2 个仓库（WH-SH-01 上海中心仓、WH-SZ-01 苏州线边仓），且 48 = 24 物料 × 2 仓库；WH-SH-02 不在仓库集合内。为保持 2 仓库 / 48 库存 / 216 关系的硬计数，两条 hero 库存落在上海中心仓；v1.1.1 已接受该修正。"
+    },
+    {
+      "id": "C2",
+      "field": "PO-2026-1201 采购状态",
+      "specValue": "已下达（v1.0）",
+      "implementedValue": "部分到货",
+      "reason": "示例行已有已收 200 / 20，v1.1.1 决定状态与实收一致。旧 seed 包 sha256 失效，本包为按 v1.1.1 重新生成的版本。"
+    }
+  ],
+  "notes": [
+    "规格 v1.1.1：C1 接受 WH-SH-01 修正，C2 PO-2026-1201 改为部分到货；本包已重新生成。",
+    "本文件是数据包 manifest（manifestScope=data-pack），不是 seed 运行后的模型 digest manifest；运行期 revision/digest 由 demo-seed 脚本另行生成。",
+    "manifest 不包含自身 sha256；xlsx 与 seed.json 的 sha256 用于 verify 与 seed 幂等键。",
+    "生成时间固定，不使用运行时钟；两次生成字节一致。",
+    "本数据包只生成文件，不写数据库、不调 API、不发布模型。"
+  ]
+}

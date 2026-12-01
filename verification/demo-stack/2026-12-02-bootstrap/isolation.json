@@ -1,0 +1,91 @@
+{
+  "checkedAt": "2026-12-01T18:06:28.595Z",
+  "sql": {
+    "workspaces": [
+      {
+        "id": "demo-ontology",
+        "operator_id": "demo-operator",
+        "revision": 0
+      },
+      {
+        "id": "local-ontology",
+        "operator_id": "local-operator",
+        "revision": 374
+      }
+    ],
+    "history": [
+      {
+        "workspace_id": "demo-ontology",
+        "entries": 1,
+        "revision": 0
+      },
+      {
+        "workspace_id": "local-ontology",
+        "entries": 371,
+        "revision": 374
+      }
+    ],
+    "accounts": [
+      {
+        "workspace_id": "demo-ontology",
+        "accounts": 1
+      },
+      {
+        "workspace_id": "local-ontology",
+        "accounts": 17
+      }
+    ],
+    "totals": {
+      "workspace_rows": 501
+    }
+  },
+  "neo4j": {
+    "scopes": [
+      {
+        "row": [
+          "metaontoos_local",
+          9989
+        ],
+        "meta": [
+          null,
+          null
+        ]
+      }
+    ],
+    "demoWorkspaceNodes": []
+  },
+  "http": {
+    "fixed3103": {
+      "base": "http://127.0.0.1:3103",
+      "account": "admin@metaontoos.com",
+      "principalId": "local-operator",
+      "modelCatalogStatus": 200,
+      "modelCount": 17,
+      "modelIds": [
+        "acceptance-r6-a1-20261125234631@1",
+        "acceptance-r6-f1-20261125235911@1",
+        "acceptance-r6-f1-20261126000349@1",
+        "local-ontology@22",
+        "local-ontology@23.1"
+      ],
+      "sharedStatus": 200,
+      "operatorId": "local-operator",
+      "members": 18,
+      "assetsStatus": 200,
+      "assetsTotal": 148
+    },
+    "demo3107": {
+      "base": "http://127.0.0.1:3107",
+      "account": "demo.admin@metaontoos.demo",
+      "principalId": "demo-operator",
+      "modelCatalogStatus": 200,
+      "modelCount": 0,
+      "modelIds": [],
+      "sharedStatus": 200,
+      "operatorId": "demo-operator",
+      "members": 1,
+      "assetsStatus": 200,
+      "assetsTotal": 0
+    }
+  }
+}

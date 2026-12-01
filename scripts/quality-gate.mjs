@@ -26,6 +26,7 @@
  *   REL-01 Conventional Commits
  *   REL-02 CI 门禁自检（ci.yml 结构、聚合 needs、§5 六命令；部署流程 ci_gate）
  *   REL-03 实现改动未伴随文档更新（警告级）
+ *   QA-01 缺陷台账关闭规则（已修复/已关闭必须有可执行回归命令，且引用文件存在）
  *
  * 纯 Node ESM、零依赖、无网络访问。git 一律以 execFileSync 数组参数调用。
  */
@@ -336,6 +337,90 @@ export function manifestCheck(manifestPath, migrationsDir) {
   if (extra.length) problems.push(`目录存在但未登记：${extra.join(', ')}（新增迁移必须登记 manifest.json）`);
   if (problems.length) return {ok: false, detail: problems.join('；')};
   return {ok: true, detail: `manifest 与目录一致（${declared.length} 个迁移）`};
+}
+
+// ---------------------------------------------------------------- 缺陷台账（QA-01）
+
+export const REGISTER_FILE = 'docs/quality/recurrence-register.md';
+
+export function splitTableRow(line) {
+  let text = line.trim();
+  if (text.startsWith('|')) text = text.slice(1);
+  if (text.endsWith('|')) text = text.slice(0, -1);
+  return text.split('|').map((cell) => cell.trim());
+}
+
+/** 解析 docs/quality/recurrence-register.md 的「## 缺陷台账」表；返回 {columns, rows, error}。 */
+export function parseDefectRegister(text) {
+  const lines = text.replace(/\r\n/g, '\n').split('\n');
+  const start = lines.findIndex((line) => line.trim() === '## 缺陷台账');
+  if (start < 0) return {columns: [], rows: [], error: '缺少「## 缺陷台账」小节'};
+  let columns = null;
+  const rows = [];
+  for (let i = start + 1; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (line.startsWith('## ')) break;
+    if (!line.startsWith('|')) continue;
+    const cells = splitTableRow(line);
+    if (cells.every((cell) => /^:?-{2,}:?$/.test(cell))) continue;
+    if (!columns) { columns = cells; continue; }
+    const record = {};
+    columns.forEach((name, index) => { record[name] = cells[index] ?? ''; });
+    rows.push(record);
+  }
+  if (!columns) return {columns: [], rows: [], error: '缺陷台账表头缺失'};
+  return {columns, rows};
+}
+
+const RUNNABLE_RE = /\b(?:npx|npm|node|tsx|pnpm|yarn)\b/;
+const PATH_TOKEN_RE = /[A-Za-z0-9_./@-]*\/[A-Za-z0-9_./@-]+\.(?:test\.ts|test\.mjs|test\.js|mjs|ts|md|json|yml)/g;
+
+/** 从回归命令里抽出被引用的仓库文件；`--prefix backend` 语境下 `tests/x.test.ts` 相对 backend/。 */
+export function referencedFiles(command) {
+  const tokens = new Set(String(command ?? '').match(PATH_TOKEN_RE) ?? []);
+  return [...tokens];
+}
+
+/**
+ * 校验台账：编号唯一、已修复/已关闭必须带可执行回归命令、命令引用的文件必须存在。
+ * 返回 {problems, warnings}；problems 会让 QA-01 FAIL。
+ */
+export function analyzeDefectRegister(rows, {exists = () => true} = {}) {
+  const problems = [];
+  const warnings = [];
+  const seen = new Set();
+  const required = ['编号', '级别', '现象', '根因', '修复', '状态', '负责人'];
+  for (const row of rows) {
+    const id = row['编号'];
+    if (!id) {
+      problems.push('存在没有编号的台账行');
+      continue;
+    }
+    if (seen.has(id)) problems.push(`编号重复：${id}`);
+    seen.add(id);
+    const missing = required.filter((name) => !row[name]);
+    if (missing.length) problems.push(`${id} 缺少字段：${missing.join('、')}`);
+    const status = row['状态'] ?? '';
+    const command = row['防复发检查（命令）'] ?? '';
+    const closed = /已关闭/.test(status);
+    const fixed = /已修复/.test(status);
+    if ((closed || fixed) && !command) {
+      problems.push(`${id} 状态为「${status}」但没有回归检查命令，不得关闭`);
+      continue;
+    }
+    if (closed && !RUNNABLE_RE.test(command)) {
+      problems.push(`${id} 已关闭但回归命令不是可执行命令（需 npx/npm/node/tsx）`);
+    }
+    if (!command) {
+      warnings.push(`${id}（${status || '状态未知'}）还没有回归检查命令，建议先补红用例`);
+      continue;
+    }
+    for (const token of referencedFiles(command)) {
+      if (exists(token) || exists(`backend/${token}`)) continue;
+      problems.push(`${id} 回归命令引用的文件不存在：${token}`);
+    }
+  }
+  return {problems, warnings};
 }
 
 // ---------------------------------------------------------------- 检查实现
@@ -662,6 +747,24 @@ function checkREL03(changed) {
   return {id: 'REL-03', name: '实现与文档同步', status: 'pass', detail: implChanged ? '实现改动伴随文档更新' : '无实现改动或已同步'};
 }
 
+function checkQA01() {
+  const file = REPO(REGISTER_FILE);
+  if (!existsSync(file)) {
+    return {id: 'QA-01', name: '缺陷台账关闭规则', status: 'fail', detail: `${REGISTER_FILE} 不存在（防复发台账缺失）`};
+  }
+  const parsed = parseDefectRegister(readFileSync(file, 'utf8'));
+  if (parsed.error) return {id: 'QA-01', name: '缺陷台账关闭规则', status: 'fail', detail: parsed.error};
+  if (!parsed.rows.length) return {id: 'QA-01', name: '缺陷台账关闭规则', status: 'fail', detail: '缺陷台账没有任何缺陷行'};
+  const {problems, warnings} = analyzeDefectRegister(parsed.rows, {exists: (p) => existsSync(REPO(p))});
+  if (problems.length) {
+    return {id: 'QA-01', name: '缺陷台账关闭规则', status: 'fail', detail: problems.slice(0, 5).join('；')};
+  }
+  if (warnings.length) {
+    return {id: 'QA-01', name: '缺陷台账关闭规则', status: 'warn', detail: warnings.slice(0, 5).join('；')};
+  }
+  return {id: 'QA-01', name: '缺陷台账关闭规则', status: 'pass', detail: `${parsed.rows.length} 条缺陷均有编号/状态/负责人，已修复项带可执行回归命令`};
+}
+
 /** C-C10 正式路径禁 mock 回退：新增实现代码中出现 mock 关键词即告警（非失败，需人工确认）。 */
 function checkMockKeywords(changed) {
   const hits = new Set();
@@ -696,6 +799,7 @@ export function runChecks() {
     ...checkLINT(changed),
     checkREL01(base),
     checkREL02(),
+    checkQA01(),
     checkREL03(changed),
   ];
   return {base, results};

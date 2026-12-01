@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "sourceRoot": "D:/Hermes/Workspace/10_Projects/MetaPlatform-Ontology",
+  "runtimeRoot": "D:/Hermes/Runtime/MetaOntoOS/demo",
+  "host": "127.0.0.1",
+  "platformPort": 3107,
+  "apiPort": 3108,
+  "platformDirectory": ".local/demo",
+  "workspaceId": "demo-ontology",
+  "operatorId": "demo-operator",
+  "pinSha": "8af88dc5d763a21d33ad0d91d958ed104657e360"
+}
