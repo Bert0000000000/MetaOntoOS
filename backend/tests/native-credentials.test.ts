@@ -73,16 +73,14 @@ test('session and native credential reads share only in-flight cookie verificati
   assert.equal((await independent).statusCode,200);assert.equal(provider.count()-before,2,'Distinct valid session cookies must have independent verification');
   assert.equal((await call(otherCookie,{},undefined,'/api/auth/logout')).statusCode,200);
   assert.equal((await session(otherCookie)).statusCode,401,'A completed session read followed by logout must not admit a later read');
-  // Queue a real workspace mutation before releasing the shared guard resolve.
-  // Credential transactions then wait behind revocation and must reject the
-  // previously verified snapshot rather than using it as current admission.
+  // Revocation can commit while provider verification is in flight: identity
+  // resolution deliberately holds no row lock across the network call (#88).
+  // Credential transactions must re-read the persisted session and reject the
+  // stale verified snapshot instead of admitting it.
   held=provider.hold();const revokedFirst=call(cookie,input,id);await held.started;
   const revokedRest=Array.from({length:3},()=>call(cookie,input,id));await nextTurn();
-  let mutationPid=0;
-  const mutation=admin.begin(async tx=>{mutationPid=(await tx`select pg_backend_pid() as pid`)[0]!.pid;await tx`select id from metaontoos_shared.workspaces where id=${config.workspaceId} for update`;await tx`update metaontoos_identity.sessions set revoked_at=now() where workspace_id=${config.workspaceId} and account_id=${id}`;});
-  let queued=false;
-  for(let attempt=0;attempt<100;attempt++){if(mutationPid&&(await admin`select 1 from pg_stat_activity where pid=${mutationPid} and cardinality(pg_blocking_pids(pid))>0`).length){queued=true;break;}await new Promise(resolve=>setTimeout(resolve,10));}
-  assert.equal(queued,true,'Revocation must already be queued ahead of credential transactions');held.release();held=undefined;await mutation;
+  await admin.begin(async tx=>{await tx`select id from metaontoos_shared.workspaces where id=${config.workspaceId} for update`;await tx`update metaontoos_identity.sessions set revoked_at=now() where workspace_id=${config.workspaceId} and account_id=${id}`;});
+  held.release();held=undefined;
   assert.deepEqual((await Promise.all([revokedFirst,...revokedRest])).map(r=>r.statusCode),[401,401,401,401]);
   before=provider.count();assert.equal((await call(cookie,input,id)).statusCode,401);assert.equal(provider.count(),before,'A currently revoked session must fail before external verification');
   assert.equal((await session(cookie)).statusCode,401,'A session read after committed revocation must resolve afresh and reject');
