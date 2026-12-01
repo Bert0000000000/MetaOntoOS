@@ -36,6 +36,10 @@ class NativeAccountGate {
     this.epoch = 0;
     this.failed = false;
     this.config = Promise.resolve().then(loadConfig).catch(() => { this.failed = true; return null; });
+    // The official static fallback renders its index for a Peer (it reads peer.signal
+    // and emits index injections). Native admission here is the account gate, so the
+    // server owns one owner Peer for those resource reads.
+    this.ownerPeer=(()=>{try{return contextRoot(this.ctx).get('connection')?.createPeer?.({principal:{kind:'owner'}});}catch{return undefined;}})();
     ctx.effect(() => {
       const timer = setInterval(() => { void this.recheck(); }, recheckMs);
       timer.unref?.();
@@ -184,7 +188,13 @@ export function createAccountWebServerClass(BaseWebServer, { loadConfig = () => 
     // answer admission at this seam and keep explicit route denies intact.
     authorize(request, auth) {
       const policy = this.authPolicy(auth, request);
-      return policy === 'deny' ? { kind: 'deny', status: 403 } : { kind: 'allow' };
+      if (policy === 'deny') return { kind: 'deny', status: 403 };
+      if (!this.ownerPeer) {
+        try { this.ownerPeer = contextRoot(this.ctx).get('connection')?.createPeer?.({ principal: { kind: 'owner' } }); } catch { /* fall through */ }
+      }
+      // Static resource reads need a Peer carrying a signal; a minimal owner-shaped
+      // fallback keeps them renderable if the connection service is still starting.
+      return { kind: 'allow', peer: this.ownerPeer ?? { principal: { kind: 'owner' }, signal: request.signal ?? new AbortController().signal } };
     }
     constructor(ctx, config) {
       super(ctx, config);
@@ -195,12 +205,37 @@ export function createAccountWebServerClass(BaseWebServer, { loadConfig = () => 
     }
     register(route) { return super.register({ ...route, handler: this.accountGate.http(route.handler, delegatedRoutes.has(route.path)||route.kind==='exact'&&['/','/login','/login/',inferenceRoute].includes(route.path)) }); }
     registerUpgrade(route) { return super.registerUpgrade({ ...route, handler: this.accountGate.upgrade(route.handler) }); }
-    registerFallback(handler) {
+    registerFallback(fallback) {
+      // The official frontend-static plugin registers a resource object, not a
+      // handler function. Gate that form in place; wrapping it as a handler would
+      // make the resource uncallable and the web server answer an empty 400.
+      if (typeof fallback !== 'function') {
+        const resource = fallback.resource;
+        return super.registerFallback({
+          ...fallback,
+          resource: async (request, peer) => {
+            const config = await this.accountGate.config;
+            if (!this.accountGate.failed && config?.authMode !== 'account') return resource(request, peer);
+            const headers = request.headers instanceof Headers ? Object.fromEntries(request.headers) : request.headers;
+            const rejected = this.accountGate.failed ? 503 : this.accountGate.trustRejection(request) ?? await this.accountGate.nativeRejection(config, sessionCookieHeader({ headers }));
+            if (rejected === 401 && ['GET','HEAD'].includes(request.method) && workbenchHistoryRoute(new URL(request.url, 'http://local').pathname) && acceptsHtml(headers.accept)) {
+              return new Response(null, { status: 303, headers: { ...responseHeaders, Location: '/login?reason=session-expired' } });
+            }
+            if (rejected !== undefined) return new Response(rejectionBody(rejected), { status: rejected, headers: responseHeaders });
+            // The official static resource serves its index at "/" only. Rewrite the
+            // workbench history path for this read so deep links and refreshes receive
+            // the same shell (the page URL itself stays unchanged).
+            const url = new URL(request.url, 'http://local');
+            const target = workbenchHistoryRoute(url.pathname) ? { ...request, url: new URL('/' + url.search, url), signal: request.signal } : request;
+            return resource(target, peer);
+          }
+        });
+      }
       return super.registerFallback(this.accountGate.http(async (req,res) => {
         const url=new URL(req.url||'/','http://local');
         // Deep links and refreshes under /workbench are client-side routes, not files
         // (GitHub #92 A09); only a real file request keeps the plain 404.
-        if (!workbenchHistoryRoute(url.pathname) || !['GET','HEAD'].includes(req.method)) return handler(req,res);
+        if (!workbenchHistoryRoute(url.pathname) || !['GET','HEAD'].includes(req.method)) return fallback(req,res);
         if (url.pathname==='/workbench/' && ['GET','HEAD'].includes(req.method)) {
           res.writeHead(303,{'Location':'/workbench'+url.search,'Cache-Control':'no-store'});res.end();return;
         }
@@ -236,7 +271,7 @@ export function createAccountWebServerClass(BaseWebServer, { loadConfig = () => 
           }
           return writeHead.call(this,status,...args);
         };
-        try { return await handler(req,res); } finally { req.url=original;res.writeHead=writeHead;res.write=originalWrite;res.end=originalEnd; }
+        try { return await fallback(req,res); } finally { req.url=original;res.writeHead=writeHead;res.write=originalWrite;res.end=originalEnd; }
       }));
     }
   };
