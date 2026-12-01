@@ -230,6 +230,18 @@ export async function clearApplicationRows(sql, workspaceId) {
   });
 }
 
+export async function clearProposal(sql, workspaceId, proposalId) {
+  return sql.begin(async (tx) => {
+    await tx.unsafe("set local session_replication_role = 'replica'");
+    const deleted = {};
+    for (const [table, column] of [['audit', 'proposal_id'], ['receipts', 'proposal_id'], ['proposals', 'id']]) {
+      const result = await tx.unsafe(`delete from metaontoos_application."${table}" where workspace_id=$1 and "${column}"=$2::uuid`, [workspaceId, proposalId]);
+      deleted[table] = result.count;
+    }
+    return deleted;
+  });
+}
+
 export async function captureWorkspaceRows(sql, workspaceId) {
   const [shared] = await sql`select state from metaontoos_shared.workspaces where id=${workspaceId}`;
   const [ontology] = await sql`select snapshot from metaontoos_ontology.workspaces where id=${workspaceId}`;
@@ -312,6 +324,30 @@ async function main() {
       timeoutMs: 60000,
     });
     try {
+      const proposalId = arg('proposal-id', '');
+      if (proposalId) {
+        if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(proposalId)) {
+          throw Object.assign(new Error('--proposal-id 必须是 UUID'), { code: 'INVALID_PROPOSAL_ID' });
+        }
+        const [before] = await sql`select record->>'status' as status, record->>'expiresAt' as expires_at from metaontoos_application.proposals where workspace_id=${guard.workspaceId} and id=${proposalId}::uuid`;
+        const plan = { mode: execute ? 'execute' : 'dry-run', target: guard, scope: 'proposal', proposalId, before: before ?? null };
+        if (execute) {
+          plan.deleted = before ? await clearProposal(sql, guard.workspaceId, proposalId) : null;
+          const [after] = await sql`select count(*)::int as n from metaontoos_application.proposals where workspace_id=${guard.workspaceId} and id=${proposalId}::uuid`;
+          plan.after = { proposals: after.n };
+          if (after.n) throw new Error(`提案 ${proposalId} 未删除`);
+          plan.result = before ? 'cleaned' : 'already-clean';
+        } else plan.result = 'planned';
+        const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+        const path = auditPath(configPath, stamp, 'reset-proposal');
+        writeFileSync(path, `${JSON.stringify({ auditVersion: '1.0', action: 'demo-seed-reset-proposal', at: new Date().toISOString(), mode: plan.mode, executed: execute, target: guard, proposalId, before: plan.before, deleted: plan.deleted ?? null, result: plan.result }, null, 2)}\n`, 'utf8');
+        plan.auditPath = path;
+        if (has('json')) console.log(JSON.stringify(plan, null, 2));
+        else console.log(`[reset] ${execute ? plan.result : 'DRY-RUN'} proposal ${proposalId} before=${JSON.stringify(plan.before)} audit ${path}`);
+        process.exitCode = 0;
+        return;
+      }
+
       if (has('application-only')) {
         const before = await inspectApplicationRows(sql, guard.workspaceId);
         const plan = { mode: execute ? 'execute' : 'dry-run', target: guard, scope: 'application-only', before };
