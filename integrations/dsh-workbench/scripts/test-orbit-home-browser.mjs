@@ -43,7 +43,9 @@ async function expandSearchResult(id){
   await orbit().locator(`[data-object="${id}"] .node-orb`).click();
 }
 try {
-  await page.goto(runtime.entryUrl,{waitUntil:'networkidle'});
+  await page.goto(runtime.entryUrl,{waitUntil:'domcontentloaded'});
+  // A fresh native profile shows its onboarding above the platform login; close it first.
+  await dismissNativeSetup(page);
   // The fresh fixture must enter preview; configuration and React can finish after navigation.
   await page.getByRole('button',{name:'进入本地预览',exact:true}).click();
   await page.locator('.moo-auth-layer').waitFor({state:'hidden'});

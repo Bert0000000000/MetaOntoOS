@@ -36,7 +36,7 @@ async function open(){
   current.on('pageerror',e=>report.pageErrors.push(clean(e.message)));
   current.on('request',r=>{const path=new URL(r.url()).pathname;if(r.method()==='POST'&&/\b(?:prompt|send-message|chat\/completions|responses)\b/.test(path))report.modelRequests.push(path);if(path===prefix+'/modeling/command')report.commands.push(r.postDataJSON()?.command?.type);});
   current.on('response',async r=>{if(new URL(r.url()).pathname==='/plugins/'){const bytes=await r.body().catch(()=>Buffer.alloc(0));if(bytes.includes(client)){if(restart)report.restartServedClientMatches=true;else report.servedClientMatches=true;}}});
-  await current.goto(runtime.entryUrl);await current.waitForLoadState('networkidle');
+  await current.goto(runtime.entryUrl,{waitUntil:'domcontentloaded'});await dismissNativeSetup(current);
   const preview=current.getByRole('button',{name:'进入本地预览',exact:true});if(await preview.isVisible())await preview.click();await dismissNativeSetup(current);
   if(!readonly){await current.getByRole('button',{name:'新建会话',exact:true}).first().click();const workspace=current.getByRole('button',{name:'选择工作区',exact:true});await workspace.waitFor();if(await workspace.innerText()!=='默认工作区'){await workspace.click();try{await current.getByRole('menuitem',{name:'默认工作区',exact:true}).click({timeout:5000});}catch{/* alpha.5 keeps the default workspace active without a menu item */}}}
   await current.getByTestId('metaontoos-center-ONTO').click();await current.getByRole('button',{name:'既有建模'}).click();await current.getByTestId('ontology-frontend').waitFor();await current.getByRole('button',{name:'刷新目录',exact:true}).waitFor();return current;

@@ -32,7 +32,15 @@ try {
   page.on('request', request => { if (new URL(request.url()).origin !== origin && !request.url().startsWith('data:')) report.externalRequests.push(new URL(request.url()).origin); });
   await check('匿名官网可访问，官方工作台保持本地 admission', async () => {
     assert.equal((await context.request.get(`${origin}/`)).status(), 200);
-    assert.equal((await context.request.get(`${origin}/metaontoos-platform/config`)).status(), 401);
+    // The login layer needs the browser-safe bootstrap config before any session
+    // exists; it must be public and must not carry secrets.
+    const platformConfig = await context.request.get(`${origin}/metaontoos-platform/config`);
+    assert.equal(platformConfig.status(), 200);
+    const platformValue = await platformConfig.json();
+    assert.equal(platformValue.supabaseUrl, null);
+    assert.equal(platformValue.supabasePublishableKey, null);
+    assert.equal(typeof platformValue.allowPreview, 'boolean');
+    assert.equal(Object.hasOwn(platformValue, 'authMode'), false);
     assert.equal((await context.request.get(`${origin}/website/`)).status(), 200);
     assert.equal((await context.request.post(`${origin}/metaontoos-platform/preview-entry`, { headers: { Origin: 'http://outside.test' } })).status(), 403);
     assert.equal((await context.request.get(`${origin}/metaontoos-platform/preview-entry`)).status(), 405);

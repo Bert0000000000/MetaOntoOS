@@ -23,13 +23,10 @@ async function open(context) {
   page = await context.newPage();
   page.setDefaultTimeout(12000);
   page.on('pageerror', error => report.pageErrors.push(error.message));
-  await page.goto(runtime.entryUrl);
-  await page.waitForLoadState('networkidle');
+  await page.goto(runtime.entryUrl, { waitUntil: 'domcontentloaded' });
   // A fresh native profile can show its setup/welcome layer above the platform
-  // login; dismiss it so the auth-layer assertions see one set of controls.
-  const nativeSetupVisible=await page.getByText('开始使用',{exact:true}).isVisible().catch(()=>false)
-    || await page.getByRole('button',{name:/^(继续|稍后配置)$/}).first().isVisible().catch(()=>false);
-  if(nativeSetupVisible)await dismissNativeSetup(page);
+  // login; dismiss it before waiting for the auth layer.
+  await dismissNativeSetup(page);
   return page;
 }
 async function onboarding() {

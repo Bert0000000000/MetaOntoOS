@@ -104,7 +104,8 @@ async function canvasEnd() {
   });
 }
 try {
-  await page.goto(runtime.entryUrl, { waitUntil: 'networkidle' });
+  await page.goto(runtime.entryUrl, { waitUntil: 'domcontentloaded' });
+  await dismissNativeSetup(page);
   await page.getByRole('button', { name: '进入本地预览', exact: true }).click();
   await dismissNativeSetup(page);
   if(await page.getByTestId('metaontoos-home').count())await page.getByTestId('metaontoos-home').click();

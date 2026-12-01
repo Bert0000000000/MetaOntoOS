@@ -22,7 +22,7 @@ async function check(name,run){try{await run();report.checks.push({name,passed:t
 async function open(){const context=await browser.newContext({viewport:{width:1440,height:1000},locale:'zh-CN',timezoneId:'Asia/Shanghai'});contexts.push(context);const p=await context.newPage();p.setDefaultTimeout(12000);
   p.on('pageerror',e=>report.errors.push(clean(e.message)));p.on('request',r=>{if(r.method()==='POST'&&/\b(?:prompt|send-message|chat\/completions|responses)\b/.test(new URL(r.url()).pathname))report.modelRequests.push(new URL(r.url()).pathname);});
   p.on('response',async r=>{if(new URL(r.url()).pathname==='/plugins/'){const body=await r.body().catch(()=>Buffer.alloc(0));report.servedClientMatches ||= body.includes(client);}});
-  await p.goto(runtime.entryUrl,{waitUntil:'networkidle'});await ensurePlatformShell(p);await dismissNativeSetup(p);await openSharedCenter(p);await p.getByRole('heading',{name:'人员与执行身份',exact:true}).waitFor();return p;
+  await p.goto(runtime.entryUrl,{waitUntil:'domcontentloaded'});await dismissNativeSetup(p);await ensurePlatformShell(p);await dismissNativeSetup(p);await openSharedCenter(p);await p.getByRole('heading',{name:'人员与执行身份',exact:true}).waitFor();return p;
 }
 /** The shell login story can reappear after a reload or a native session change; re-enter preview and wait it out. */
 async function ensurePlatformShell(current){

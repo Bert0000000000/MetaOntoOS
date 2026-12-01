@@ -246,7 +246,7 @@ export function LegacyAuthGate({ config, children, onEnter }: AuthGateProps): JS
           {error && <p className="mp-login-error" role="alert">{error}</p>}
           <button type="submit" className="mp-login-submit" disabled={disabled}>{checking ? '正在检查登录状态…' : busy ? '正在登录…' : '登录'}<span aria-hidden="true">→</span></button>
         </form>
-        {validated.previewAvailable && <div className="mp-login-preview"><div className="mp-login-divider"><span>查看页面框架</span></div><button type="button" className="mp-login-preview-button" onClick={openPreview} disabled={busy || checking}>进入本地预览<span aria-hidden="true">↗</span></button><p>预览不建立企业身份，也不授予业务权限。</p></div>}
+        {validated.previewAvailable && <div className="mp-login-preview"><div className="mp-login-divider"><span>查看页面框架</span></div><button type="button" data-testid="platform-preview" className="mp-login-preview-button" onClick={openPreview} disabled={busy || checking}>进入本地预览<span aria-hidden="true">↗</span></button><p>预览不建立企业身份，也不授予业务权限。</p></div>}
         {validated.kind === 'configured' && <p className="mp-login-session-note">登录状态仅保存在当前浏览器会话中。</p>}
       </div>
       <footer className="mp-login-footer">HuntianOS <span>·</span> 统一企业工作台</footer>

@@ -34,7 +34,7 @@ async function open(){
   current.on('pageerror',error=>report.pageErrors.push(clean(error.message)));
   current.on('request',request=>{if(request.method()==='POST'&&/\b(?:prompt|send-message|chat\/completions|responses)\b/.test(new URL(request.url()).pathname))report.modelRequests.push(new URL(request.url()).pathname);});
   current.on('response',async response=>{if(new URL(response.url()).pathname==='/plugins/'){const delivered=await response.body().catch(()=>Buffer.alloc(0));if(readbackOnly)report.restartServedClientMatches ||= delivered.includes(client);else report.servedClientMatches ||= delivered.includes(client);}});
-  await current.goto(runtime.entryUrl);await current.waitForLoadState('networkidle');
+  await current.goto(runtime.entryUrl,{waitUntil:'domcontentloaded'});await dismissNativeSetup(current);
   const preview=current.getByRole('button',{name:'进入本地预览',exact:true});if(await preview.isVisible())await preview.click();
   await dismissNativeSetup(current);if(await current.getByTestId('metaontoos-home').count())await current.getByTestId('metaontoos-home').click();await current.getByTestId('metaontoos-center-ONTO').click();await current.getByRole('button',{name:'既有建模'}).click();await current.getByTestId('ontology-frontend').waitFor();
   return {page:current,context};
