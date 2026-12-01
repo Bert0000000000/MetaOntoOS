@@ -29,7 +29,10 @@ export function createPlatformConfigHandler({ config, authorize }) {
 
 export function registerPlatformHost(ctx, { authMode } = {}) {
   const config = readPlatformConfig(process.env, { authMode });
-  const handler = createPlatformConfigHandler({ config, authorize: req => ctx.connection.requestRejection(req) });
+  // Browser-safe bootstrap config (Supabase public URL/key, preview flag, auth mode).
+  // The account webserver delegates this exact route; native admission is not required
+  // to learn how to render the login layer.
+  const handler = createPlatformConfigHandler({ config, authorize: () => undefined });
   ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: '/metaontoos-platform/config', handler }));
   return config;
 }

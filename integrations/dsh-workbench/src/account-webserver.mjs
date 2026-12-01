@@ -203,7 +203,7 @@ export function createAccountWebServerClass(BaseWebServer, { loadConfig = () => 
         return new URL(`${this.protocol}//${host}:${this.port}`).origin;
       } });
     }
-    register(route) { return super.register({ ...route, handler: this.accountGate.http(route.handler, delegatedRoutes.has(route.path)||route.kind==='exact'&&['/','/login','/login/',inferenceRoute].includes(route.path)) }); }
+    register(route) { return super.register({ ...route, handler: this.accountGate.http(route.handler, delegatedRoutes.has(route.path)||route.kind==='exact'&&['/','/login','/login/','/metaontoos-platform/config',inferenceRoute].includes(route.path)) }); }
     registerUpgrade(route) { return super.registerUpgrade({ ...route, handler: this.accountGate.upgrade(route.handler) }); }
     registerFallback(fallback) {
       // The official frontend-static plugin registers a resource object, not a

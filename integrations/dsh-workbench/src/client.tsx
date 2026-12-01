@@ -277,12 +277,14 @@ export function apply(ctx: Context) {
     useLoginBarrier(barrierRef, !currentIdentity);
     useEffect(() => {
       const abort = new AbortController();
+      const timeout = window.setTimeout(() => { abort.abort(); setError(true); }, 3000);
       setError(false);
       fetch('/metaontoos-platform/config', { credentials: 'same-origin', signal: abort.signal })
         .then(response => { if (!response.ok) throw new Error('Configuration unavailable'); return response.json(); })
         .then((value: PlatformConfig) => { if (!abort.signal.aborted) { accountMode = value.authMode === 'account'; setConfig(value); } })
-        .catch(() => { if (!abort.signal.aborted) setError(true); });
-      return () => abort.abort();
+        .catch(() => { if (!abort.signal.aborted) setError(true); })
+        .finally(() => window.clearTimeout(timeout));
+      return () => { window.clearTimeout(timeout); abort.abort(); };
     }, [attempt]);
     return <dialog ref={barrierRef} tabIndex={-1} className="moo-auth-layer" aria-label="平台登录与配置" onCancel={event => event.preventDefault()}>
       {!config ? <div tabIndex={-1} className="mp-login mp-login--loading" role="dialog" aria-modal="true" aria-label="平台登录">
