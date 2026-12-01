@@ -21,7 +21,7 @@ async function until(predicate){for(let i=0;i<100;i++){if(predicate())return;awa
 function activate(t,{denial=403,transport}={}){
  const effects=[],slots=[],cleanups=[],requests=[],sourceListeners=new Set();let id='raw-native',ready=false;
  const old={window:globalThis.window,document:globalThis.document,fetch:globalThis.fetch};
- const target=new EventTarget();target.location={origin:'https://fixture.test',hash:''};
+ const target=new EventTarget();target.location={origin:'https://fixture.test',hash:''};target.setTimeout=setTimeout;target.clearTimeout=clearTimeout;target.setInterval=setInterval;target.clearInterval=clearInterval;target.requestAnimationFrame=callback=>setTimeout(()=>callback(Date.now()),0);target.cancelAnimationFrame=id=>clearTimeout(id);
  globalThis.window=target;globalThis.document={createElement:()=>({dataset:{},remove(){}}),head:{appendChild(){}}};
  globalThis.fetch=async(url,options)=>{if(transport){if(url==='/metaontoos-platform/recognition-session')requests.push({url,options});return transport(url,options,old.fetch);}requests.push({url,options});return new Response(JSON.stringify(ready?{bound:true}:{code:denial===401?'BINDING_EXPIRED':'BINDING_FORBIDDEN'}),{status:ready?200:denial});};
  const react={...React,useEffect:fn=>effects.push(fn),useSyncExternalStore:(_subscribe,snapshot)=>snapshot(),useRef:()=>({current:null}),useState:initial=>[initial===null?{authMode:'account'}:initial,()=>{}]};
