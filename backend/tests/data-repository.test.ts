@@ -23,7 +23,7 @@ test('data layer uses persisted facts once with real paging, settings CAS, autho
  const config={...source,workspaceId:scope,auth:undefined},otherConfig={...config,workspaceId:otherScope};
  const adminConfig=JSON.parse(await readFile(process.env.METAONTOOS_DATA_TEST_ADMIN_CONFIG??new URL('../.local/migration-admin.json',import.meta.url),'utf8'));
  const admin=postgres(adminConfig.databaseUrl,{max:1,onnotice:()=>{}});
- const shared=new SharedRepository(config),ontology=new OntologyRepository(config),data=new DataRepository(config),otherData=new DataRepository(otherConfig),otherShared=new SharedRepository(otherConfig),otherOntology=new OntologyRepository(otherConfig);
+ const shared=new SharedRepository(config),ontology=new OntologyRepository(config),legacyOntology=new OntologyRepository({...config,legacyModeling:{mode:'writable'}}),data=new DataRepository(config),otherData=new DataRepository(otherConfig),otherShared=new SharedRepository(otherConfig),otherOntology=new OntologyRepository(otherConfig);
  const recognition=new RecognitionServiceImpl(new RecognitionRepository(ontology,memoryObjectStore().store));
  let app:Awaited<ReturnType<typeof createApp>>|undefined;
  try{
@@ -138,7 +138,7 @@ test('data layer uses persisted facts once with real paging, settings CAS, autho
     await assert.rejects(actor.localSources(),e=>(e as any).status===403);
     await assert.rejects(actor.preview({mode:'local',objectId:'unknown'}),e=>(e as any).status===403);
     const snapshot=await ontology.load();
-    await ontology.saveModel({...snapshot.model,sources:[{id:'legacy-source',name:'受限来源',status:'available',entities:[{id:'records',keyField:'id',fields:['id','成本'],records:[{id:'A1',成本:'999'}]}]}]},snapshot.revision);
+    await legacyOntology.saveModel({...snapshot.model,sources:[{id:'legacy-source',name:'受限来源',status:'available',entities:[{id:'records',keyField:'id',fields:['id','成本'],records:[{id:'A1',成本:'999'}]}]}]},snapshot.revision);
     await assert.rejects(actor.load(),e=>(e as any).status===403,'inline records cannot leak through a model response');
     await command('role-save',{id:'legacy-reader',name:'本体与只读数据',grants:[{resourceId:'ontology',actions:['read','write'],effect:'allow',recordScope:'all',hiddenFields:[]},{resourceId:'data',actions:['read'],effect:'allow',recordScope:'all',hiddenFields:[]}]});
     await command('role-publish',{id:'legacy-reader'});
@@ -189,7 +189,7 @@ test('data layer uses persisted facts once with real paging, settings CAS, autho
    assert.equal((await data.list({history:'all'})).items.some(item=>item.id===asset.id),true);
   });
  }finally{
-  await app?.close();await Promise.all([shared.close(),ontology.close(),data.close(),otherData.close(),otherShared.close(),otherOntology.close()]);
+  await app?.close();await Promise.all([shared.close(),ontology.close(),legacyOntology.close(),data.close(),otherData.close(),otherShared.close(),otherOntology.close()]);
   try{await admin.begin(async tx=>{
    for(const table of ['metaontoos_data.asset_views','metaontoos_data.asset_versions','metaontoos_data.asset_favorites','metaontoos_data.asset_settings','metaontoos_ontology.recognition_instance_links','metaontoos_ontology.recognition_object_instances','metaontoos_ontology.recognition_index_builds','metaontoos_ontology.recognition_adoptions','metaontoos_ontology.recognition_attachments','metaontoos_ontology.recognition_tasks','metaontoos_ontology.recognition_data_aliases','metaontoos_ontology.recognition_data_rows','metaontoos_ontology.recognition_data_sets','metaontoos_ontology.draft_history','metaontoos_ontology.model_history','metaontoos_ontology.objects','metaontoos_ontology.drafts','metaontoos_shared.history','metaontoos_shared.secrets'])await tx`delete from ${tx(table)} where workspace_id in (${scope},${otherScope})`;
    await tx`delete from metaontoos_ontology.workspaces where id in (${scope},${otherScope})`;

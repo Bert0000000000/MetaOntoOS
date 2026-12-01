@@ -29,6 +29,10 @@ const statusOf=(checks:{kind:string;status:string}[])=>Object.fromEntries(checks
 
 async function cleanup(admin:ReturnType<typeof postgres>,scopes:string[]){
  await admin.begin(async tx=>{
+  // The workspace cascade would hit the append-only guard; clear the log explicitly first.
+  await tx`alter table metaontoos_data.metadata_change_log disable trigger metadata_change_log_immutable`;
+  for(const scope of scopes)await tx`delete from metaontoos_data.metadata_change_log where workspace_id=${scope}`;
+  await tx`alter table metaontoos_data.metadata_change_log enable trigger metadata_change_log_immutable`;
   for(const table of ['metaontoos_data.integration_run_rows','metaontoos_data.integration_runs','metaontoos_data.integration_datasets','metaontoos_data.http_sources','metaontoos_ontology.model_history','metaontoos_ontology.draft_history','metaontoos_ontology.objects','metaontoos_ontology.drafts','metaontoos_shared.secrets','metaontoos_shared.history'])
    for(const scope of scopes)await tx`delete from ${tx(table)} where workspace_id=${scope}`;
   for(const scope of scopes){await tx`delete from metaontoos_ontology.workspaces where id=${scope}`;await tx`delete from metaontoos_shared.workspaces where id=${scope}`;}
