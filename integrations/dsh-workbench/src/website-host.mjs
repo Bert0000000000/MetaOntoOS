@@ -66,28 +66,12 @@ export async function registerWebsiteHost(ctx, { packageRoot, config }) {
   const authorize = req => ctx.connection.requestRejection(req);
   const handler = await createWebsiteHandler({ root: process.env.METAONTOOS_WEBSITE_ROOT || resolve(packageRoot, '../../frontend/apps/website/dist'), authorize });
   // The official remote-connection plugin owns an exact "/" route for its QR/pairing
-  // entry. Register the public pages normally; if "/" is already taken, serve it
-  // through the request phase instead of aborting plugin activation. A token-bearing
-  // "/" stays with the official authentication-token exchange.
-  for (const path of publicPages) {
-    ctx.effect(() => {
-      try { return ctx.webServer.register({ kind: 'exact', path, handler }); }
-      catch (error) {
-        if (path !== '/' || !/duplicate exact route/.test(String(error?.message))) throw error;
-        return ctx.on('webserver/request', (request, response, next) => {
-          let url;
-          try { url = new URL(request.url ?? '/', 'http://local'); } catch { return next(); }
-          if (url.pathname !== '/' || url.searchParams.has('token')) return next();
-          return handler(request, response);
-        });
-      }
-    });
-  }
-  // Account mode already carries the platform session cookie; the official token
-  // is exchanged only at "/", so drop a token left on the workbench entry.
-  if (typeof ctx.on === 'function') ctx.effect(() => ctx.on('webserver/request', (request, response, next) => {
+  // entry. Always serve "/" in the request phase so both plugins can activate; a
+  // token-bearing "/" stays with the official authentication-token exchange.
+  ctx.effect(() => ctx.on('webserver/request', (request, response, next) => {
     let url;
     try { url = new URL(request.url ?? '/', 'http://local'); } catch { return next(); }
+    if (url.pathname === '/' && !url.searchParams.has('token')) return handler(request, response);
     if (url.pathname === '/workbench' && url.searchParams.has('token') && config?.authMode === 'account') {
       response.writeHead(303, { Location: '/workbench', 'Cache-Control': 'no-store' });
       response.end();
@@ -95,6 +79,9 @@ export async function registerWebsiteHost(ctx, { packageRoot, config }) {
     }
     return next();
   }));
+  for (const path of ['/login', '/login/']) {
+    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path, handler }));
+  }
   ctx.effect(() => ctx.webServer.register({ kind: 'prefix', path: '/website', handler }));
   const origin = `http://127.0.0.1:${ctx.webServer.port}`;
   const entry = createPreviewEntryHandler({ origin, config, platformInstance: true, authorize, authenticatedUrl: url => ctx.connection.authenticatedUrl(url) });

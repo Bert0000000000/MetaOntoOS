@@ -28,9 +28,15 @@ const memberCookie = 'dsh_fixture=old-official; metaontoos_session=member-sessio
 class HttpRegistrationBase {
   constructor(_ctx, config) {
     this.config = config;
-    this.routes = []; this.upgrades = []; this.sockets = new Set();
+    this.routes = []; this.upgrades = []; this.sockets = new Set(); this.requestListeners = [];
     this.server = createServer(async (req, res) => {
-      const path = new URL(req.url, 'http://fixture').pathname;
+      const url = new URL(req.url, 'http://fixture');
+      for (const listener of this.requestListeners) {
+        let nextCalled = false;
+        await listener({ headers: req.headers, method: req.method, url: req.url, signal: new AbortController().signal, socket: req.socket }, res, async () => { nextCalled = true; });
+        if (!nextCalled) return;
+      }
+      const path = url.pathname;
       const route = this.routes.find(route => route.kind === 'exact' && route.path === path) ?? this.routes.filter(route => route.kind === 'prefix' && (path === route.path || path.startsWith(route.path + '/'))).sort((a, b) => b.path.length - a.path.length)[0];
       const handler = route?.handler ?? this.fallback;
       if (handler) await handler(req, res); else { res.writeHead(404); res.end(); }
@@ -45,6 +51,7 @@ class HttpRegistrationBase {
   register(route) { this.routes.push(route); return () => { this.routes.splice(this.routes.indexOf(route), 1); }; }
   registerUpgrade(route) { this.upgrades.push(route); return () => { this.upgrades.splice(this.upgrades.indexOf(route), 1); }; }
   registerFallback(handler) { this.fallback = handler; return () => { this.fallback = undefined; }; }
+  on(event, listener) { if (event !== 'webserver/request') return () => {}; this.requestListeners.push(listener); return () => { this.requestListeners = this.requestListeners.filter(item => item !== listener); }; }
 }
 
 async function backend(t, handler) {
@@ -56,7 +63,7 @@ function respond(res, status = 200) { res.writeHead(status, { 'Content-Type': 'a
 async function carrier(t, config, { authorize = () => undefined, recheckMs = 25, loadConfig = async () => config } = {}) {
   const effects = [];
   const connection = { requestRejection: authorize };
-  const ctx = { root: { get: () => connection }, get: () => connection, connection, effect: create => { const dispose = create(); effects.push(dispose); return dispose; } };
+  const ctx = { root: { get: () => connection }, get: () => connection, connection, on: (event, listener) => ctx.webServer ? ctx.webServer.on(event, listener) : (() => {}), effect: create => { const dispose = create(); effects.push(dispose); return dispose; } };
   const Carrier = factory(HttpRegistrationBase, { loadConfig, recheckMs });
   const host = new Carrier(ctx, { host: '127.0.0.1', port: 0 });
   await once(host.server, 'listening');
