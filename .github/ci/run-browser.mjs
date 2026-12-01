@@ -172,7 +172,7 @@ try {
     await assertFree(3101);
     await assertFree(5174);
     await assertFree(3104);
-    ontologyService = start(ontologyArgs, resolve(root, 'backend'), true);
+    ontologyService = start(ontologyArgs, resolve(root, 'backend'), true, { METAONTOOS_PREVIEW_BOOTSTRAP: 'true' });
     services.push(ontologyService);
     const integration = resolve(root, 'integrations/dsh-workbench');
     const home = resolve(integration, '.local/platform/home');

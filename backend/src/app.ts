@@ -155,8 +155,10 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   },objectStore?{objectStore}:undefined);
   const shared=new SharedRepository(config),personalAi=new PersonalAiRepository(config),nativeCredentials=new NativeCredentialRepository(config),identity=config.auth?new IdentityService(config):null;
   // Preview hosts still need the operator workspace so the published dsh config,
-  // brand and feature flags resolve before the first shared-state load.
-  await shared.prepare();
+  // brand and feature flags resolve before the first shared-state load. The CI
+  // platform browser host opts in explicitly; ordinary preview tests keep their
+  // existing empty-workspace expectations.
+  if(identity||process.env.METAONTOOS_PREVIEW_BOOTSTRAP==='true')await shared.prepare();
   const ai=new AiRepository(config);
   // Phase 3 §5.3: recognition adoption is a kernel command. Slice 2B puts the kernel-first executor
   // behind a server-only environment flag; the default remains the legacy PostgreSQL outbox channel.
