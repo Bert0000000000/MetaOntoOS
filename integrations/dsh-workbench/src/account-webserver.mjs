@@ -215,19 +215,20 @@ export function createAccountWebServerClass(BaseWebServer, { loadConfig = () => 
           ...fallback,
           resource: async (request, peer) => {
             const config = await this.accountGate.config;
-            if (!this.accountGate.failed && config?.authMode !== 'account') return resource(request, peer);
-            const headers = request.headers instanceof Headers ? Object.fromEntries(request.headers) : request.headers;
-            const rejected = this.accountGate.failed ? 503 : this.accountGate.trustRejection(request) ?? await this.accountGate.nativeRejection(config, sessionCookieHeader({ headers }));
-            if (rejected === 401 && ['GET','HEAD'].includes(request.method) && workbenchHistoryRoute(new URL(request.url, 'http://local').pathname) && acceptsHtml(headers.accept)) {
-              return new Response(null, { status: 303, headers: { ...responseHeaders, Location: '/login?reason=session-expired' } });
-            }
-            if (rejected !== undefined) return new Response(rejectionBody(rejected), { status: rejected, headers: responseHeaders });
             // The official static resource serves its index at "/" only. Rewrite the
             // workbench history path for this read so deep links and refreshes receive
             // the same shell (the page URL itself stays unchanged).
             const url = new URL(request.url, 'http://local');
             const target = workbenchHistoryRoute(url.pathname) ? { ...request, url: new URL('/' + url.search, url), signal: request.signal } : request;
-            return resource(target, peer);
+            const effectivePeer = peer ?? { principal: { kind: 'owner' }, signal: request.signal };
+            if (!this.accountGate.failed && config?.authMode !== 'account') return resource(target, effectivePeer);
+            const headers = request.headers instanceof Headers ? Object.fromEntries(request.headers) : request.headers;
+            const rejected = this.accountGate.failed ? 503 : this.accountGate.trustRejection(request) ?? await this.accountGate.nativeRejection(config, sessionCookieHeader({ headers }));
+            if (rejected === 401 && ['GET','HEAD'].includes(request.method) && workbenchHistoryRoute(url.pathname) && acceptsHtml(headers.accept)) {
+              return new Response(null, { status: 303, headers: { ...responseHeaders, Location: '/login?reason=session-expired' } });
+            }
+            if (rejected !== undefined) return new Response(rejectionBody(rejected), { status: rejected, headers: responseHeaders });
+            return resource(target, effectivePeer);
           }
         });
       }
