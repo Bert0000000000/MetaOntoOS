@@ -72,7 +72,10 @@ export async function registerWebsiteHost(ctx, { packageRoot, config }) {
     let url;
     try { url = new URL(request.url ?? '/', 'http://local'); } catch { return next(); }
     if (url.pathname === '/' && !url.searchParams.has('token')) return handler(request, response);
-    if (url.pathname === '/workbench' && url.searchParams.has('token') && config?.authMode === 'account') {
+    // The official token exchange only runs at "/"; a token left on /workbench
+    // otherwise keeps the shell in "reconnecting". Account mode also drops any
+    // admission query because its session cookie already admits the shell.
+    if (url.pathname === '/workbench' && (url.searchParams.has('token') || config?.authMode === 'account' && url.search !== '')) {
       response.writeHead(303, { Location: '/workbench', 'Cache-Control': 'no-store' });
       response.end();
       return;
