@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {compileFunction} from 'node:vm';
 import {semanticComponentDriver,dataButton,dataText,findDataElement} from './semantic-component-driver.mjs';
 const require=createRequire(import.meta.url),build=createRequire(new URL('../../../../integrations/dsh-workbench/package.json',import.meta.url))('esbuild').buildSync;
-const driver=semanticComponentDriver(),record=(view,id)=>findDataElement(view.tree,e=>e.type==='button'&&dataText(e).includes(id));
+const driver=semanticComponentDriver(),record=(view,id)=>findDataElement(view.tree,e=>e.type==='button'&&(dataText(e).includes(id)||e.props.title===id));
 const model={modelId:'supply',version:'1',digest:'a'.repeat(64)};
 const item={objectId:'设备一',typeId:'device',model,revision:2,values:{name:'已授权设备',amount:0,enabled:false}};
 const catalog={engine:'neo4j',dataRevision:'2',authorizationRevision:'auth',models:[{model,active:true,objectTypes:[{id:'device',propertyCount:3}],relationTypes:[{id:'supply',roles:[{id:'supplier',objectTypeIds:['device'],min:1,max:1}]}]}]};
@@ -14,7 +14,7 @@ const relation={relationId:'relation-one',model,typeId:'supply',revision:1,autho
 const service=(overrides={})=>({status:async()=>({engine:'neo4j',state:'ready'}),catalog:async()=>catalog,objects:async()=>page(),relations:async()=>page([relation],1,1),object:async()=>item,relation:async()=>relation,...overrides});
 const change=(view,name,value)=>{const node=findDataElement(view.tree,e=>e.props.name===name);assert.ok(node,name);node.props.onChange({target:{value}});};
 test('semantic explorer reads published models, filters and bounded real pages, renders projected fields and selected historical revisions',async()=>{
- const calls=[],reads=[],view=driver.mount(driver.SemanticDataExplorer,{service:service({objects:async(q)=>{calls.push(q);return page(q.page===2?[{...item,objectId:'最后设备'}]:[item],q.page??1);},object:async(id,revision)=>{reads.push({id,revision});return{...item,revision:revision??2,values:{name:revision===1?'历史设备':'已授权设备'}};}})});await view.flush();
+ const calls=[],reads=[],view=driver.mount(driver.SemanticDataExplorer,{service:service({objects:async(q)=>{calls.push(q);return page(q.page===2?[{...item,objectId:'最后设备',values:{name:'最后设备'}}]:[item],q.page??1);},object:async(id,revision)=>{reads.push({id,revision});return{...item,revision:revision??2,values:{name:revision===1?'历史设备':'已授权设备'}};}})});await view.flush();
  assert.match(dataText(view.tree),/本体权威存储/);assert.equal(calls[0].dataRevision,'2');assert.equal(calls[0].pageSize,20);
  record(view,'设备一').props.onClick();await view.flush();assert.match(dataText(view.tree),/已授权设备/);assert.equal(dataText(view.tree).includes('secret'),false);
  change(view,'semantic-revision','1');await view.flush();findDataElement(view.tree,e=>e.type==='form'&&e.props['aria-label']==='读取历史修订').props.onSubmit({preventDefault(){}});await view.flush();assert.deepEqual(reads.at(-1),{id:'设备一',revision:1});assert.match(dataText(view.tree),/历史设备/);
@@ -63,8 +63,8 @@ test('relation detail shows association property values, and shows no empty bloc
  assert.equal(dataText(plain.tree).includes('关系属性'),false,'a relation without values must not render an empty property block');plain.unmount();
 });
 test('service and identity changes clear visible records immediately and abort old account late responses',async()=>{
- let release;const signals=[],old=service({objects:(_q,signal)=>{signals.push(signal);return new Promise(r=>{release=r;});}}),fresh=service({objects:async()=>page([{...item,objectId:'新账号设备'}])});
- const view=driver.mount(driver.SemanticDataExplorer,{service:old,identityKey:'a'});await view.flush();view.render({service:fresh,identityKey:'b'});assert.equal(dataText(view.tree).includes('设备一'),false);await view.flush();assert.equal(signals[0].aborted,true);release(page([{...item,objectId:'旧账号设备'}]));await view.flush();assert.match(dataText(view.tree),/新账号设备/);assert.equal(dataText(view.tree).includes('旧账号设备'),false);
+ let release;const signals=[],old=service({objects:(_q,signal)=>{signals.push(signal);return new Promise(r=>{release=r;});}}),fresh=service({objects:async()=>page([{...item,objectId:'新账号设备',values:{name:'新账号设备'}}])});
+ const view=driver.mount(driver.SemanticDataExplorer,{service:old,identityKey:'a'});await view.flush();view.render({service:fresh,identityKey:'b'});assert.equal(dataText(view.tree).includes('设备一'),false);await view.flush();assert.equal(signals[0].aborted,true);release(page([{...item,objectId:'旧账号设备',values:{name:'旧账号设备'}}]));await view.flush();assert.match(dataText(view.tree),/新账号设备/);assert.equal(dataText(view.tree).includes('旧账号设备'),false);
  view.render({service:fresh,identityKey:'c'});assert.equal(dataText(view.tree).includes('新账号设备'),false);view.unmount();
 });
 test('unconfigured, unavailable, empty and revision-conflict states remain actionable without fabricated results',async()=>{
@@ -99,7 +99,7 @@ test('history cannot display a model absent from the verified published catalog'
 });
 test('a valid cross-model historical response remains invisible after its account generation ends',async()=>{
  const currentModel={...model,version:'2',digest:'b'.repeat(64)},current={...item,model:currentModel};let release,historySignal;
- const old=service({catalog:async()=>({...catalog,models:[{...catalog.models[0],model:currentModel},{...catalog.models[0],active:false}]}),objects:async()=>({...page([current]),model:currentModel}),object:async(_id,revision,signal)=>{if(revision!==1)return current;historySignal=signal;return new Promise(resolve=>{release=resolve;});}}),fresh=service({objects:async()=>page([{...item,objectId:'新身份记录'}])});
+ const old=service({catalog:async()=>({...catalog,models:[{...catalog.models[0],model:currentModel},{...catalog.models[0],active:false}]}),objects:async()=>({...page([current]),model:currentModel}),object:async(_id,revision,signal)=>{if(revision!==1)return current;historySignal=signal;return new Promise(resolve=>{release=resolve;});}}),fresh=service({objects:async()=>page([{...item,objectId:'新身份记录',values:{name:'新身份记录'}}])});
  const view=driver.mount(driver.SemanticDataExplorer,{service:old,identityKey:'old'});await view.flush();record(view,'设备一').props.onClick();await view.flush();change(view,'semantic-revision','1');await view.flush();findDataElement(view.tree,e=>e.type==='form'&&e.props['aria-label']==='读取历史修订').props.onSubmit({preventDefault(){}});await view.flush();
  view.render({service:fresh,identityKey:'new'});assert.equal(dataText(view.tree).includes('已授权设备'),false);await view.flush();assert.equal(historySignal.aborted,true);release({...item,revision:1,values:{name:'旧身份历史数据'}});await view.flush();assert.match(dataText(view.tree),/新身份记录/);assert.equal(dataText(view.tree).includes('旧身份历史数据'),false);view.unmount();
 });
@@ -123,11 +123,11 @@ test('path query keeps empty, unreadable endpoint and server error states distin
 test('object search queries the whole published set and renders projected fields',async()=>{
  const calls=[],other={...item,objectId:'车间一',values:{name:'装配车间',amount:1,enabled:true}};
  const view=driver.mount(driver.SemanticDataExplorer,{service:service({objects:async query=>{calls.push(query);const items=query.search?[other]:[item,other];return page(items,1,items.length);}})});await view.flush();
- assert.match(dataText(view.tree),/name/);assert.match(dataText(view.tree),/已授权设备/);assert.match(dataText(view.tree),/装配车间/);
+ assert.match(dataText(view.tree),/名称/);assert.match(dataText(view.tree),/已授权设备/);assert.match(dataText(view.tree),/装配车间/);
  change(view,'semantic-search','装配');await view.flush();
  findDataElement(view.tree,e=>e.type==='form'&&e.props['aria-label']==='搜索业务对象').props.onSubmit({preventDefault(){}});await view.flush();
  assert.equal(calls.at(-1).search,'装配');assert.equal(calls.at(-1).page,1);
- assert.equal(dataText(view.tree).includes('设备一'),false);assert.match(dataText(view.tree),/车间一/);view.unmount();
+ assert.equal(dataText(view.tree).includes('设备一'),false);assert.match(dataText(view.tree),/装配车间/);view.unmount();
 });
 const publishedModel={schemaVersion:2,working:{
  objects:[{id:'device',name:'设备',key:'device',parentId:'',description:'',identifier:'',lifecycle:[],semanticRefs:[],properties:[{id:'p1',name:'编号',key:'code',type:'string',origin:'source',required:true,description:''}]}],

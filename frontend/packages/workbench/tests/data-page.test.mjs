@@ -169,20 +169,20 @@ test('a failed coverage read is visible, retryable and never rendered as a missi
  assert.match(failed,/业务关联状态读取失败/);
  assert.match(failed,/状态未知/);
  assert.match(failed,/不代表这些数据没有关联/);
- assert.doesNotMatch(failed,/未登记/);
+ assert.doesNotMatch(failed,/尚未建立业务映射/);
  dataButton(page.tree,'重试读取业务关联').props.onClick();await page.flush();
  assert.equal(attempts.length,2,'the retry must read the coverage again');
  const recovered=dataText(page.tree);
  assert.doesNotMatch(recovered,/业务关联状态读取失败/);
- assert.match(recovered,/未登记/,'a successful read shows what is really unregistered');
+ assert.match(recovered,/尚未建立业务映射/,'a successful read shows what is really missing a mapping');
  page.unmount();
 });
 
 test('the catalog column names its own metric instead of implying the consumer list',async()=>{
  const page=driver.mount(driver.DataPage,{service:service(),mapping:{coverage:async()=>({items:[]})}});await page.flush();
  const text=dataText(page.tree);
- assert.match(text,/「业务关联」列统计这份数据已登记到业务对象的映射结果与检查问题/);
- assert.match(text,/映射次数与消费者数量见数据详情「业务关联」页/);
+ assert.match(text,/「业务关联」列显示这份数据是否已建立业务对象映射与检查问题/);
+ assert.match(text,/尚未建立映射是正常状态，不代表数据不可用/);
  page.unmount();
 });
 

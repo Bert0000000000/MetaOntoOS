@@ -45,12 +45,12 @@ export function listErrorGuidance(error:Error):CapabilityGuidance {
  const code=(error as Error&{code?:string}).code||'APPLICATION_REQUEST_REJECTED';
  return capabilityGuidance({status:'unavailable',code});
 }
-export function CapabilityNotice({guidance,provider,detail,onOpenCenter,testId='application-capability',role}:{guidance:CapabilityGuidance;provider?:string;detail?:string;onOpenCenter?:(center:'SHARED')=>void;testId?:string;role?:'alert'}){
+export function CapabilityNotice({guidance,provider,detail,onOpenCenter,testId='application-capability',role,collapseCode=false}:{guidance:CapabilityGuidance;provider?:string;detail?:string;onOpenCenter?:(center:'SHARED')=>void;testId?:string;role?:'alert';collapseCode?:boolean}){
  return <section className={`moo-app-capability moo-app-capability--${guidance.level}`} data-testid={testId} data-level={guidance.level} data-code={guidance.code} aria-live="polite" role={role}>
   <p className="moo-app-capability-title">{guidance.title}</p>
   <p className="moo-app-capability-hint">{guidance.hint}</p>
   {detail&&<p className="moo-app-capability-detail">{detail}</p>}
-  <p className="moo-app-capability-code">技术码 <code title={guidance.code}>{guidance.code}</code>{provider&&<> · 执行能力 {provider}</>}</p>
+  {collapseCode?<details className="moo-app-capability-code"><summary>技术详情</summary><p>技术码 <code title={guidance.code}>{guidance.code}</code>{provider&&<> · 执行能力 {provider}</>}</p></details>:<p className="moo-app-capability-code">技术码 <code title={guidance.code}>{guidance.code}</code>{provider&&<> · 执行能力 {provider}</>}</p>}
   {guidance.center==='SHARED'&&(onOpenCenter?<button type="button" className="moo-app-capability-link" onClick={()=>onOpenCenter('SHARED')}>前往共享配置 · 执行策略</button>:<p className="moo-app-capability-path">请从侧边栏进入「共享配置」，打开「执行策略」页签。</p>)}
  </section>;
 }
@@ -122,7 +122,7 @@ export function ProposalDetail({state,definitions,onConfirm,onExecute,onCompensa
  const expired=actionable&&!state.unknown&&!state.busy&&(Date.parse(p.expiresAt)<=Date.now()||p.confirmation&&Date.parse(p.confirmation.expiresAt)<=Date.now());
  return <section className="moo-app-detail" aria-busy={state.busy}>
   <h2>提案与执行证据</h2>{state.busy&&<p role="status">正在读取当前提案…</p>}
-  {state.error&&<p role="alert">{state.unknown?'执行结果未知；先重新读取，仍待执行时使用原幂等键恢复。':state.error.message} <code>{state.error.code}</code></p>}
+  {state.error&&<div role="alert"><p>{state.unknown?'执行结果未知；先重新读取，仍待执行时使用原幂等键恢复。':state.error.message}</p>{state.error.code&&<details className="moo-app-technical-inline"><summary>技术详情</summary><code>{state.error.code}</code></details>}</div>}
   <button type="button" disabled={!state.id||state.busy} onClick={onRefresh}>重新读取提案与回执</button>
   {!p?<p>请选择提案。新提案或切换账号后须重新读取。</p>:<>
    <p className="moo-app-status" data-testid="application-proposal-status">{actionable&&state.unknown?'执行结果未知，请先读取提案与回执':actionable&&state.busy?'当前操作处理中，请等待读取结果':expired?'已过期，需重新发起提案':statuses[p.status]}</p>
@@ -214,7 +214,7 @@ export function AppPage({service,kernel,query,onOpenCenter}:{service:Application
    {busy&&<p role="status">正在请求业务服务…</p>}{error&&<p role="alert">{error}</p>}
    {result&&<section data-testid="application-query-result"><h3>完整查询结果</h3><p>全部 {result.totalRows} 条 · 匹配 {result.matchingCount} 条 · complete=true · 版本 {result.modelVersion}</p>{sumsText(result.sums)?<p>{sumsText(result.sums)}</p>:null}<div className="moo-app-scroll"><table><thead><tr>{result.fields.map(f=><th key={f.id} title={f.id}>{fieldHeaderName(f)}</th>)}</tr></thead><tbody>{result.rows.map(r=><tr key={r.canonicalRowId}>{result.fields.map(f=><td key={f.id}>{printable(r.values[f.id]??null)}</td>)}</tr>)}</tbody></table></div><p>读取于 {result.readAt}。执行后点击查询重新读取。</p></section>}
   </section>
-  <div className="moo-app-workspace"><aside><h2>持久化提案</h2><button disabled={listBusy} onClick={()=>setRefresh(v=>v+1)}>刷新提案列表</button>{listBusy&&<p role="status">读取列表…</p>}{listError&&<CapabilityNotice guidance={listErrorGuidance(listError)} detail={listError.message} onOpenCenter={onOpenCenter} testId="application-list-error" role="alert"/>}<div className="moo-app-proposal-list" data-testid="application-proposal-list">{list?.items.map(p=><ProposalCard key={p.id} service={service} item={p} model={model} now={Date.now()} selected={state.id===p.id} onSelect={()=>{void workflow.select(p.id);}}/>)}</div>{list?.nextCursor&&<button disabled={listBusy} onClick={()=>void nextPage()}>读取下一页</button>}</aside><ProposalDetail definitions={proposalDefinitions(model,state.view?.proposal.request)} state={state} onConfirm={()=>void workflow.confirm()} onExecute={()=>void workflow.execute()} onCompensate={()=>void workflow.compensate()} onRefresh={()=>void workflow.recover()}/></div></>}
+  <div className="moo-app-workspace"><aside><h2>持久化提案</h2><button disabled={listBusy} onClick={()=>setRefresh(v=>v+1)}>刷新提案列表</button>{listBusy&&<p role="status">读取列表…</p>}{listError&&<CapabilityNotice guidance={listErrorGuidance(listError)} detail={listError.message} onOpenCenter={onOpenCenter} testId="application-list-error" role="alert" collapseCode={(listError as Error&{status?:number}).status===403}/>}<div className="moo-app-proposal-list" data-testid="application-proposal-list">{list?.items.map(p=><ProposalCard key={p.id} service={service} item={p} model={model} now={Date.now()} selected={state.id===p.id} onSelect={()=>{void workflow.select(p.id);}}/>)}</div>{list?.nextCursor&&<button disabled={listBusy} onClick={()=>void nextPage()}>读取下一页</button>}</aside><ProposalDetail definitions={proposalDefinitions(model,state.view?.proposal.request)} state={state} onConfirm={()=>void workflow.confirm()} onExecute={()=>void workflow.execute()} onCompensate={()=>void workflow.compensate()} onRefresh={()=>void workflow.recover()}/></div></>}
   </div>
  </main>;
 }

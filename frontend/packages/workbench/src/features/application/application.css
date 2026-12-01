@@ -32,3 +32,5 @@
 .moo-app-list-card strong:first-child{letter-spacing:.2px}
 .moo-app-diff-fields{margin:10px 0 0;font-size:12px;color:var(--moo-color-muted,#788497)}
 .moo-app-list-action{font-size:12px;font-weight:600;color:var(--moo-color-text,inherit);line-height:1.4}
+.moo-app-technical-inline{margin-top:4px;font-size:11px;color:var(--moo-color-muted,#788497)}
+.moo-app-technical-inline code{font-size:11px}

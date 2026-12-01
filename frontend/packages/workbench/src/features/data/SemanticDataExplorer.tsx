@@ -7,12 +7,28 @@ import {workbenchModelFromDefinition} from '../../services/ontology-workbench-pr
 import {declaresWorkspaceActive,isWorkspaceActive,workspaceActiveIndex} from '../../services/semantic-model-selection.ts';
 import {useWorkbenchUI} from '../../ui/WorkbenchUI';
 import {PlatformRecordsPanel} from './PlatformRecordsPanel';
+import {fieldLabel,recordTitle} from './OntologyObjectDataPreview';
 
 type Kind='objects'|'relations';
 type Entry=SemanticObject|SemanticRelation;
 type Selection={kind:Kind;id:string;revision?:number;model:SemanticModelRef};
 const errorText=(error:unknown)=>{const e=error as {message?:string;code?:string;status?:number};return [e.message??'本体数据读取失败。',e.status,e.code].filter(Boolean).join(' · ');};
 const aborted=(error:unknown)=>(error as {name?:string})?.name==='AbortError';
+const businessTypeNames:Record<string,string>={'material':'物料','inventory':'库存情况','warehouse':'仓库','supplier':'供应商','purchase-order':'采购订单主体','purchase-order-line':'采购订单明细','bom':'BOM'};
+/** The semantic catalog carries type ids only; show a readable business name until it carries labels. */
+export function friendlyTypeName(id:string):string{
+ const key=id.replace(/^object-(?:poc-)?/,'').replace(/^poc-/,'');
+ return businessTypeNames[key]??key.replace(/-/g,' ');
+}
+/** The catalog has no display order; prefer the common business objects over BOM on the first screen. */
+export function preferredObjectType(ids:string[]):string|undefined{
+ if(ids.length<2)return;
+ for(const name of ['material','inventory','warehouse','supplier','purchase-order']){
+  const found=ids.find(id=>id===name||id===`object-${name}`||id===`object-poc-${name}`||id.endsWith(`-${name}`));
+  if(found)return found;
+ }
+ return ids.find(id=>!/bom/i.test(id));
+}
 const CATALOG_TIMEOUT_MS=10000;
 const timeoutFailure=()=>Object.assign(Error('读取已发布本体版本超时，请重新读取。'),{name:'TimeoutError'});
 /** One bounded read; the caller's abort still wins on unmount or identity change. */
@@ -141,6 +157,21 @@ export function SemanticDataExplorer({service,records,kernel,identityKey,onOpenD
   }})();
   return()=>{active=false;abort.abort();};
  },[owner,epoch]);
+ // First screen: with several object types, open a business object instead of
+ // the alphabetically first one (which is BOM in the demo seed). An explicit
+ // user choice, including "全部类型", wins and is never overwritten.
+ const defaultTypeApplied=useRef('');
+ useEffect(()=>{
+  if(!catalog||!selectedModel||q.typeId)return;
+  const types=selectedModel.objectTypes.map(type=>type.id);
+  if(types.length<2)return;
+  const key=selectedModel.model.modelId+'@'+selectedModel.model.version;
+  if(defaultTypeApplied.current===key)return;
+  const preferred=preferredObjectType(types);
+  if(!preferred)return;
+  defaultTypeApplied.current=key;
+  setQuery({...q,owner,modelIndex:selectedIndex,typeId:preferred,page:1});
+ },[catalog,selectedModel,q.typeId,owner,selectedIndex]);
  useEffect(()=>{
   if(!catalog||!selectedModel)return;
   const abort=new AbortController();let active=true;
@@ -208,8 +239,10 @@ export function SemanticDataExplorer({service,records,kernel,identityKey,onOpenD
  const modelSelect=<label>已发布本体版本<select name="semantic-model" value={selectedIndex>=0?selectedIndex:''} onChange={event=>updateQuery({modelIndex:Number(event.target.value),typeId:''})}>{selectedIndex<0&&<option value="" disabled>请选择已发布本体版本</option>}{published.map((m,index)=><option key={m.model.modelId+'@'+m.model.version} value={index}>{m.model.modelId} · {m.model.version}{currentLabel(m)}</option>)}</select></label>;
  const page=visible?.page,record=visibleDetail?.value;
  const items=page?.items??[];
- const pathOptions=items.flatMap(item=>'objectId' in item?[{id:entryId(item),typeId:item.typeId,name:String(item.values.name??item.values.code??entryId(item))}]:[]);
+ const pathOptions=items.flatMap(item=>'objectId' in item?[{id:entryId(item),typeId:item.typeId,name:recordTitle(item.values as Record<string,string|number|boolean>,entryId(item))}]:[]);
  const fieldKeys=q.kind==='objects'?[...new Set((page?.items??[]).flatMap(item=>'objectId' in item?Object.keys(item.values as Record<string,unknown>):[]))].slice(0,3):[];
+ const propertyNames=currentLineage?.value?Object.fromEntries(currentLineage.value.properties.map(property=>[property.propertyId,property.name])):{};
+ const headerLabel=(key:string)=>propertyNames[key]??fieldLabel(key);
  return <section className="moo-semantic moo-data-workspace" data-testid="semantic-data-explorer" data-metaontoos-scroll>
   <header className="moo-dc-page-head"><div><p className="moo-dc-eyebrow">数据中心 / 业务对象</p><h1>业务对象</h1><p className="moo-dc-description">按已发布本体版本查看业务对象与关系，追溯每项记录来自哪份数据；字段与历史数据均遵守当前权限。</p></div><Button size="sm" variant="outline" onClick={refresh}>重新读取</Button></header>
   <p className="moo-semantic-storage" role="status">本体权威存储 · {state==='ready'?'已就绪':state==='unconfigured'?'未配置':state==='unavailable'?'暂不可用':current?.error?'读取失败':'正在检查'}</p>
@@ -231,17 +264,17 @@ export function SemanticDataExplorer({service,records,kernel,identityKey,onOpenD
     <div role="group" aria-label="本体记录类别"><Button size="sm" variant={q.kind==='objects'?'primary':'ghost'} aria-pressed={q.kind==='objects'} onClick={()=>updateQuery({kind:'objects',typeId:''})}>对象</Button><Button size="sm" variant={q.kind==='relations'?'primary':'ghost'} aria-pressed={q.kind==='relations'} onClick={()=>updateQuery({kind:'relations',typeId:''})}>关系</Button></div>
     <label>每页<select name="semantic-page-size" value={q.pageSize} onChange={event=>updateQuery({pageSize:Number(event.target.value)})}>{[10,20,50].map(size=><option key={size} value={size}>{size}</option>)}</select></label>
    </div>
-   <div className="moo-dc-type-tabs" role="group" aria-label="对象类型"><Button size="sm" variant={q.typeId===''?'primary':'ghost'} aria-pressed={q.typeId===''} onClick={()=>updateQuery({typeId:''})}>全部类型</Button>{types.map(t=><Button key={t.id} size="sm" variant={q.typeId===t.id?'primary':'ghost'} aria-pressed={q.typeId===t.id} onClick={()=>updateQuery({typeId:t.id})}>{t.id}</Button>)}</div>
-   {kernel&&q.typeId&&selectedModel&&<section className="moo-lineage moo-dc-panel" aria-label="属性来源映射"><h3>属性来源映射 · 列级血缘 <small>只读 · 内核已发布本体版本 {selectedModel.model.version}</small></h3>{currentLineage?.error&&<p role="alert" className="moo-semantic-error">{currentLineage.error}</p>}{!currentLineage&&<p role="status">正在读取已发布本体的来源映射…</p>}{currentLineage?.value&&<dl className="moo-mapping-facts">{currentLineage.value.properties.map(p=><React.Fragment key={p.propertyId}><dt>{p.name}<small> · {p.propertyId} · {p.type}</small></dt><dd>{p.sources.length?p.sources.map(s=>`${s.sourceName} · ${s.sourceEntity} · ${s.sourceField}`).join('；'):'无来源映射'}{p.measures.length?` · 度量：${p.measures.map(m=>`${m.name}(${m.aggregation})`).join('、')}`:''}</dd></React.Fragment>)}</dl>}</section>}
+   <div className="moo-dc-type-tabs" role="group" aria-label="对象类型"><Button size="sm" variant={q.typeId===''?'primary':'ghost'} aria-pressed={q.typeId===''} onClick={()=>updateQuery({typeId:''})}>全部类型</Button>{types.map(t=><Button key={t.id} size="sm" variant={q.typeId===t.id?'primary':'ghost'} aria-pressed={q.typeId===t.id} onClick={()=>updateQuery({typeId:t.id})}>{friendlyTypeName(t.id)}</Button>)}</div>
+   {kernel&&q.typeId&&selectedModel&&<section className="moo-lineage moo-dc-panel" aria-label="属性来源映射"><h3>属性来源映射 · 列级血缘 <small>只读 · 内核已发布本体版本 {selectedModel.model.version}</small></h3>{currentLineage?.error&&<p role="alert" className="moo-semantic-error">{currentLineage.error}</p>}{!currentLineage&&<p role="status">正在读取已发布本体的来源映射…</p>}{currentLineage?.value&&<dl className="moo-mapping-facts">{currentLineage.value.properties.map(p=><React.Fragment key={p.propertyId}><dt title={p.propertyId}>{p.name}<small> · {p.type}</small></dt><dd>{p.sources.length?p.sources.map(s=>`${s.sourceName} · ${s.sourceEntity} · ${s.sourceField}`).join('；'):'无来源映射'}{p.measures.length?` · 度量：${p.measures.map(m=>`${m.name}(${m.aggregation})`).join('、')}`:''}</dd></React.Fragment>)}</dl>}</section>}
    <form className="moo-dc-object-search" aria-label="搜索业务对象" onSubmit={event=>{event.preventDefault();updateQuery({search:terms.trim(),page:1});}}><span>搜索全部已发布记录</span><div className="moo-dc-object-search-row"><Input name="semantic-search" aria-label="搜索业务对象" placeholder="按编号、名称或字段值" maxLength={100} value={terms} onChange={event=>setTerms(event.target.value)}/><Button size="sm" variant="outline" type="submit">搜索</Button>{q.search&&<Button size="sm" variant="ghost" type="button" onClick={()=>{setTerms('');updateQuery({search:'',page:1});}}>清除</Button>}</div>{q.search&&<small>当前按「{q.search}」过滤全部记录</small>}</form>
    <p className="moo-semantic-revision">数据修订 {page?.dataRevision??catalog.dataRevision} · 授权修订 {page?.authorizationRevision??catalog.authorizationRevision}</p>
    {visible?.error&&<p role="alert" className="moo-semantic-error">{visible.error}。请重新读取以核对当前权限与数据修订。</p>}
    {!visible&&<p role="status">正在查询{q.kind==='objects'?'对象':'关系'}…</p>}
    {page&&<div className="moo-semantic-layout" data-detail-open={Boolean(selection)}><div className="moo-dc-panel">
-    {page.items.length===0?<p role="status">{q.search?`没有匹配「${q.search}」的${q.kind==='objects'?'对象':'关系'}。`:`当前条件下没有可读取的${q.kind==='objects'?'对象':'关系'}。`}</p>:<div className="moo-data-table-scroll" tabIndex={0} aria-label="本体记录，可横向滚动"><table className="moo-data-table moo-dc-object-table"><thead><tr><th>对象</th>{fieldKeys.map(key=><th key={key}>{key}</th>)}<th>类型与修订</th></tr></thead><tbody>{items.map(item=>{const values='objectId' in item?item.values as Record<string,unknown>:undefined;return <tr key={entryId(item)}><td><Button size="sm" variant="ghost" className="moo-dc-object-name" aria-pressed={selection?.value.id===entryId(item)} onClick={()=>open({kind:q.kind,id:entryId(item),revision:item.revision,model:item.model})}><strong>{String(values?.name??values?.code??entryId(item))}</strong><small>{entryId(item)}</small></Button></td>{fieldKeys.map(key=><td key={key}>{values&&values[key]!==undefined?String(values[key]):'—'}</td>)}<td>{item.typeId} · 修订 {item.revision}{'participants' in item?` · ${item.participants.length} 个参与者`:''}</td></tr>;})}</tbody></table></div>}
+    {page.items.length===0?<p role="status">{q.search?`没有匹配「${q.search}」的${q.kind==='objects'?'对象':'关系'}。`:`当前条件下没有可读取的${q.kind==='objects'?'对象':'关系'}。`}</p>:<div className="moo-data-table-scroll" tabIndex={0} aria-label="本体记录，可横向滚动"><table className="moo-data-table moo-dc-object-table"><thead><tr><th>对象</th>{fieldKeys.map(key=><th key={key} title={key}>{headerLabel(key)}</th>)}<th>类型与修订</th></tr></thead><tbody>{items.map(item=>{const values='objectId' in item?item.values as Record<string,unknown>:undefined;return <tr key={entryId(item)}><td><Button size="sm" variant="ghost" className="moo-dc-object-name" title={entryId(item)} aria-pressed={selection?.value.id===entryId(item)} onClick={()=>open({kind:q.kind,id:entryId(item),revision:item.revision,model:item.model})}><strong>{recordTitle(values??{},entryId(item))}</strong><small>业务记录 · 修订 {item.revision}</small></Button></td>{fieldKeys.map(key=><td key={key}>{values&&values[key]!==undefined?String(values[key]):'—'}</td>)}<td>{friendlyTypeName(item.typeId)} · 修订 {item.revision}{'participants' in item?` · ${item.participants.length} 个参与者`:''}</td></tr>;})}</tbody></table></div>}
     <nav className="moo-semantic-pagination" aria-label="本体数据分页"><Button size="sm" variant="outline" disabled={page.pagination.page<=1} onClick={()=>updateQuery({page:q.page-1})}>上一页</Button><span>第 {page.pagination.page} / {page.pagination.totalPages} 页 · 共 {page.pagination.total} 项</span><Button size="sm" variant="outline" disabled={page.pagination.page>=page.pagination.totalPages||page.pagination.page>=1000000} onClick={()=>updateQuery({page:q.page+1})}>下一页</Button></nav>
    </div>
-   {selection&&<aside className="moo-semantic-detail" aria-label="本体记录详情"><header><h2>{selection.value.id}</h2><Button size="sm" variant="ghost" onClick={()=>setSelected(null)}>关闭详情</Button></header>
+   {selection&&<aside className="moo-semantic-detail" aria-label="本体记录详情"><header><h2>{record&&'objectId' in record?recordTitle(record.values,selection.value.id):selection.value.id}</h2><Button size="sm" variant="ghost" onClick={()=>setSelected(null)}>关闭详情</Button></header>
     <form aria-label="读取历史修订" onSubmit={event=>{event.preventDefault();if(!/^(?:0|[1-9][0-9]*)$/.test(revisionText)||!Number.isSafeInteger(Number(revisionText))){setRevisionError('请输入有效的非负整数修订。');return;}open({...selection.value,revision:Number(revisionText)});}}><label>历史修订<Input name="semantic-revision" inputMode="numeric" value={revisionText} onChange={event=>setRevisionText(event.target.value)}/></label><Button size="sm" variant="outline" type="submit">读取修订</Button><Button size="sm" variant="ghost" type="button" onClick={()=>open({...selection.value,revision:undefined})}>读取最新</Button></form>
     {revisionError&&<p role="alert">{revisionError}</p>}{visibleDetail?.error&&<p role="alert" className="moo-semantic-error">{visibleDetail.error}</p>}{!visibleDetail&&<p role="status">正在读取详情…</p>}{visibleDetail&&!record&&!visibleDetail.error&&<p role="status">此记录或修订不存在，或当前身份不可读取。</p>}
     {record&&<><p>{record.typeId} · 修订 {record.revision} · 模型 {record.model.modelId} / {record.model.version}</p>{'objectId' in record?<>{record.source&&<section className="moo-semantic-source"><h3>来源物化 · 只读来源对象</h3><p>{record.source.kind==='file-asset'?'此修订来自已保存的文件数据，普通业务写入不能覆盖。':'此修订来自已保存的 HTTP 快照，普通业务写入不能覆盖。'}</p><dl className="moo-mapping-facts"><dt>{record.source.kind==='file-asset'?'来源数据':'来源数据集'}</dt><dd>{record.source.kind==='file-asset'?record.source.assetId:record.source.datasetId}</dd>{record.source.kind==='http-snapshot'&&<><dt>快照运行</dt><dd>{record.source.runId}</dd></>}<dt>快照行</dt><dd>{record.source.row}</dd><dt>映射运行</dt><dd>{record.source.mappingRunId}</dd></dl>{onOpenDataset&&record.source.kind==='http-snapshot'&&<Button size="sm" variant="outline" onClick={()=>onOpenDataset(record.source!.datasetId)}>查看来源数据集与 HTTP 运行</Button>}</section>}<h3>可读取字段</h3>{Object.keys(record.values).length?<dl className="moo-semantic-values">{Object.entries(record.values).map(([key,value])=><React.Fragment key={key}><dt>{key}</dt><dd>{String(value)}</dd></React.Fragment>)}</dl>:<p>没有可读取的字段。</p>}</>:<><h3>参与者 · 平台权威关系</h3><ul className="moo-semantic-participants">{record.participants.map(p=><li key={p.roleId+'\0'+p.objectId}><strong>{p.roleId}</strong><span>固定修订 {p.objectRevision}</span><Button size="sm" variant="ghost" onClick={()=>open({kind:'objects',id:p.objectId,revision:p.objectRevision,model:record.model})}>{p.objectId} · 修订 {p.objectRevision}</Button></li>)}</ul>{record.values&&Object.keys(record.values).length>0&&<section className="moo-semantic-relation-values"><h3>关系属性</h3><dl className="moo-semantic-values">{Object.entries(record.values).map(([key,value])=><React.Fragment key={key}><dt>{key}</dt><dd>{String(value)}</dd></React.Fragment>)}</dl></section>}</>}</>}

@@ -1,0 +1,27 @@
+﻿{
+  "ok": true,
+  "workspaceId": "demo-ontology",
+  "ttl": {
+    "updated": false,
+    "validMinutes": 120
+  },
+  "ttlContractMax": 120,
+  "deleted": [],
+  "proposal": {
+    "id": "2279548e-b4f7-441b-9b0d-7568a0f0a792",
+    "status": "pending",
+    "record": "INV-0003",
+    "before": "22",
+    "after": "25",
+    "expiresAt": "2026-12-01T23:56:21.504Z",
+    "remainingMinutes": 113,
+    "proposer": "demo-planner",
+    "reused": true
+  },
+  "statusCounts": {
+    "pending": 1,
+    "succeeded": 1,
+    "compensated": 1
+  },
+  "total": 3
+}

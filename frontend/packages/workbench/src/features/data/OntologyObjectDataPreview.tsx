@@ -27,7 +27,7 @@ export function fieldLabel(field:string):string{
  * (`MAT-3004`), then a human name, and never use the instance UUID as the
  * headline. The technical id stays available in the record details.
  */
-export function recordTitle(values:Record<string,string|number|boolean>,objectId:string):string{
+export function recordTitle(values:Record<string,unknown>,objectId:string):string{
  const entries=Object.entries(values).filter(([,value])=>String(value).trim()&&!uuidLike.test(String(value)));
  const code=entries.find(([key,value])=>/[-_]code$/i.test(key)||/^[A-Z][A-Z0-9]*[-_]\d/i.test(String(value)));
  const name=entries.find(([key])=>/[-_]name$/i.test(key));

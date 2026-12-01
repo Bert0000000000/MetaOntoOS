@@ -7,7 +7,7 @@
 | 输入 | Prism《演示工作区 + demo seed 规格》v1.1、Atlas《独立 demo 栈技术架构》、Vector seed 包 v1.1.0（2026-12-02 02:21 重生成） |
 | 目标 | 把 seed 包按 businessKey 映射进内核：发布 `demo-ontology@1.0`，导入 7 资产、写 146 实例/216 关系、3 服务、3 应用，并提供可幂等重放与 reset 骨架 |
 | 边界 | 只调宿主 API，不直写 PG/Neo4j/Cypher；不碰生产；不改 `backend/src/config.ts` 校验；新增后端 API 未做 |
-| 状态 | **P0-1/P0-2 已修：组权限归零、viewer 模型可读+字段/列双掩码、mapping 只读放行；gate 21/21 PASS；权限代码未提交，pin 310c190 未覆盖 dirty 改动，冻结前需提交并 repin** |
+| 状态 | **warmup 就绪（P1 22→25，剩余 113–119 分钟）；业务对象首屏已按模型类型序改为物料；gate 21/21 PASS；pin/HEAD 17093ba5，warmup/排序/权限改动未提交，冻结前需 commit + repin** |
 
 ## 1 交付物
 
@@ -570,3 +570,37 @@ P0-1/P0-2 权限矩阵由 Cipher 处理；本轮未改组/角色，也未改模�
 1. 权限代码提交 + 干净树 repin（P0，冻结前）。
 2. planner/warehouse 共享配置是 403 而非只读页，需 Prism 确认文案/是否给 shared read。
 3. viewer 应用中心按决策不开放；maker-checker、邮箱口径、映射“未登记”仍按 Cipher/Prism 路线图。
+
+## 13 warmup + 业务对象首屏（2026-12-02 05:54–06:05）
+
+### 13.1 TTL 与 warmup
+
+- shared 合同 `validMinutes` 上限是 **120**，不能到 240；提到 240 需要改共享合同（`shared/domain.ts`），本轮未做。
+- 新增 [warmup.mjs](<D:/Hermes/Workspace/10_Projects/MetaPlatform-Ontology/tools/demo-seed/warmup.mjs>) / `npm run demo:seed:warmup`：
+  - 读取私有凭证，以 demo-planner 登录；
+  - 查找 pending 且剩余 <30 分钟的 INV-0003 提案，按精确 UUID 删除（reset 守卫+审计）；
+  - 重建 INV-0003 `22 → 25`，断言 before=22、剩余 ≥30 分钟、状态 1/1/1；
+  - 已有新鲜 P1 时直接复用，不堆叠。
+- 实测：删除旧 P1 `68ef4768`，新 P1 `2279548e`，`22→25`，剩余 113–119 分钟；状态 `pending=1 / succeeded=1 / compensated=1`。
+- 证据：[warmup.json](<D:/Hermes/Workspace/10_Projects/MetaPlatform-Ontology/verification/demo-seed/2026-12-02-warmup.json>)。
+
+### 13.2 业务对象首屏
+
+- 后端 `Neo4jKernelStore.listEntityIds` 改为按**模型声明的对象/关系类型 position** 排序，再按 id；不再按 objectId 字典序（BOM 会排第一）。
+- 实测 all-types 第 1 页前 5 条全部是 `object-poc-material`（物料），BOM 不再占首屏。
+- 前端 `preferredObjectType`（物料 > 库存 > 仓库 > 供应商 > 采购订单 > 非 BOM）源码已在工作树；当前 personal runtime 镜像尚未重建，因此“全部类型”tab 仍显示原始 id，但首屏记录已是物料。正式部署前需由 Forge 重建 personal runtime 镜像。
+- 模型/实例 digest 未变。
+
+### 13.3 门禁 / 测试 / pin
+
+- demo-gate：**PASS 21/21**，证据 [gate-final-warmup](<D:/Hermes/Workspace/10_Projects/MetaPlatform-Ontology/verification/demo-seed/2026-12-02-gate-final-warmup/report.md>)。
+- 后端 typecheck 0；前端 typecheck 0；workbench 组件测试 762/762；semantic explorer 25/25；定向权限测试 35/35；quality-gate 29/29。
+- pin = running = HEAD = `17093ba5b9104c49b6239f2f094f35565c53a6f1`。
+- `demo/demo.json` 与 warmup、首屏排序、权限代码等改动**未提交**，worktree dirty；pin 不覆盖这些改动。正式冻结前需提交白名单并 `restart --repin`。
+- 模型 digest `59bd63ab…`；manifest contentDigest `7a99a7fc…`（policy v2/120 分钟）。
+
+### 13.4 剩余
+
+1. 提交本轮 warmup/首屏/权限改动并干净树 repin（冻结前必须）。
+2. 若要 TTL ≥240 分钟，需改 shared 合同；否则 T-5 跑 `demo:seed:warmup`。
+3. personal runtime 镜像重建后，业务对象「全部类型」tab 会自动落到“物料”，并显示中文类型名/属性 label（前端源码已具备）。

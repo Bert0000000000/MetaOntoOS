@@ -24,14 +24,14 @@ test('proposal cards use business time and never print a bare null before-value'
  assert.equal(m.principalLabel('demo-planner@metaontoos.demo'),'计划员');
  assert.deepEqual(m.beforeDisplay({},'available'),{text:'—',missing:true});
  assert.deepEqual(m.beforeDisplay({available:22},'available'),{text:'22',missing:false});
- const proposal={id:'11111111-1111-4111-8111-111111111111',status:'pending',revision:0,digest:'a'.repeat(64),request:{objectId:'object-poc-inventory',version:'1.0',actionId:'adjust',flowId:'flow',filters:[],parameters:{},idempotencyKey:'key'},proposer:{accountId:'account',principalId:'demo-planner',invocation:'human'},createdAt:'2026-12-02T04:00:00+08:00',expiresAt:'2026-12-02T06:05:53+08:00',amount:'0',targets:[{businessIdentityKey:'[["property-poc-inv-id","string","INV-0003"]]',canonicalRowId:'row',revision:0,before:{},after:{available:25},relevant:{},definitionFingerprint:'a'.repeat(64),identitySchemaFingerprint:'b'.repeat(64),platformSchemaFingerprint:'c'.repeat(64)}],pins:{definition:'a'.repeat(64),sources:'b'.repeat(64),provider:'platform-property-update@1',policy:'c'.repeat(64),policyId:'policy',policyVersion:2},confirmation:null,result:null};
+ const proposal={id:'11111111-1111-4111-8111-111111111111',status:'pending',revision:0,digest:'a'.repeat(64),request:{objectId:'object-poc-inventory',version:'1.0',actionId:'adjust',flowId:'flow',filters:[],parameters:{},idempotencyKey:'key'},proposer:{accountId:'account',principalId:'demo-planner',invocation:'human'},createdAt:'2026-12-02T04:00:00+08:00',expiresAt:'2099-01-01T00:00:00+08:00',amount:'0',targets:[{businessIdentityKey:'[["property-poc-inv-id","string","INV-0003"]]',canonicalRowId:'row',revision:0,before:{},after:{available:25},relevant:{},definitionFingerprint:'a'.repeat(64),identitySchemaFingerprint:'b'.repeat(64),platformSchemaFingerprint:'c'.repeat(64)}],pins:{definition:'a'.repeat(64),sources:'b'.repeat(64),provider:'platform-property-update@1',policy:'c'.repeat(64),policyId:'policy',policyVersion:2},confirmation:null,result:null};
  const view={proposal,audit:[],eligibility:{canConfirm:true,canExecute:false,code:'HUMAN_CONFIRMATION_REQUIRED',confirmGroupId:'demo-operations'}};
  const html=renderToStaticMarkup(React.createElement(m.ProposalDetail,{definitions:{fields:{'property-poc-inv-id':'库存编号',available:'可用库存'},preconditions:[]},state:{id:proposal.id,view,busy:false,unknown:false,error:null},onConfirm(){},onExecute(){},onRefresh(){}}));
  assert.match(html,/对比字段：可用库存/);
  assert.match(html,/库存编号：INV-0003/);
  assert.match(html,/未读取/);
  assert.match(html,/计划员/);
- assert.match(html,/剩余 \d+ (?:小时|分钟)/);
+ assert.match(html,/剩余 \d+ 天/);
  assert.equal(html.includes('>null<'),false,'a missing before-value must not render as the literal null');
 });
 
