@@ -97,8 +97,10 @@ export function ObjectDirectoryPage(props:ObjectDirectoryPageProps){
   </section>;
   const dataPreviewContent=typeof dataPreview==='function'?(selected&&modelKey?dataPreview({...modelKey,objectId:selected.id}):undefined):dataPreview;
   if(id==='data')return <section role="tabpanel" id="moo-object-data" className="moo-modeling-panel" aria-label="对象数据预览">
-   <div className="moo-object-section-heading"><div><h2>数据预览</h2><p>跨中心只读视图：数据由数据中心提供，本体中心不保存业务事实。</p></div></div>
-   {dataPreviewContent??<div className="moo-object-empty" role="status"><h3>数据中心数据尚未接入</h3><p>本页签是跨中心只读占位：实例数量、最近来源与预览记录由数据中心语义数据/平台记录契约提供。未接入时不显示 0 或伪造数字。</p>{onOpenDataCenter&&<Button variant="primary" onClick={onOpenDataCenter}>打开数据中心 · 业务对象/数据目录</Button>}</div>}
+   {/* The preview component owns its own heading, description and data-center
+       action; rendering a second heading here duplicated both. Keep the heading
+       only on the not-connected placeholder. */}
+   {dataPreviewContent??<><div className="moo-object-section-heading"><div><h2>数据预览</h2><p>跨中心只读视图：数据由数据中心提供，本体中心不保存业务事实。</p></div></div><div className="moo-object-empty" role="status"><h3>数据中心数据尚未接入</h3><p>本页签是跨中心只读占位：实例数量、最近来源与预览记录由数据中心语义数据/平台记录契约提供。未接入时不显示 0 或伪造数字。</p>{onOpenDataCenter&&<Button variant="primary" onClick={onOpenDataCenter}>打开数据中心 · 业务对象/数据目录</Button>}</div></>}
   </section>;
   if(id==='versions')return <section role="tabpanel" id="moo-object-versions" className="moo-modeling-panel" aria-label="对象版本">
    <div className="moo-object-section-heading"><div><h2>本体版本</h2><p role="status">{objectPublicationLabel(model,selected.id)}</p><p>对象级正式版本为只读归档；本体版本在“版本与发布”页维护。</p></div><Button variant="outline" onClick={onOpenReleases}>本体版本与发布</Button></div>
@@ -119,7 +121,7 @@ export function ObjectDirectoryPage(props:ObjectDirectoryPageProps){
   </aside>
   <div className="moo-object-definition" data-metaontoos-input-bounds>
   {!selected?<div className="moo-object-empty"><h1>创建第一个业务对象</h1><p>从对象的业务含义、标识与自身属性开始建立本体。</p><Button variant="primary" disabled={readonly} onClick={onCreate}>创建对象</Button></div>:<>
-   <div className="moo-object-title"><div><p className="moo-object-eyebrow">OBJECT DEFINITION</p><h1>{selected.name}</h1><p role="status" className="moo-object-tag">{objectPublicationLabel(model,selected.id)}</p><p>{selected.description||'尚未填写业务说明'}</p><p className="moo-object-muted">{selected.key}<span className="moo-object-draft">身份：{selected.identifier||'尚未填写'}</span></p><div className="moo-object-tags">{selected.lifecycle.map(value=><span className="moo-object-tag" key={value}>{value}</span>)}</div><p className="moo-object-muted">组织路径：{path.join(' / ')}</p></div>
+   <div className="moo-object-title"><div><p className="moo-object-eyebrow">OBJECT DEFINITION</p><h1>{selected.name}</h1><p role="status" className="moo-object-tag">{objectPublicationLabel(model,selected.id)}</p><p>{selected.description||'尚未填写业务说明'}</p><details className="moo-object-technical"><summary>技术标识</summary><p>{selected.key}<span className="moo-object-draft">身份：{selected.identifier||'尚未填写'}</span></p></details><div className="moo-object-tags">{selected.lifecycle.map(value=><span className="moo-object-tag" key={value}>{value}</span>)}</div><p className="moo-object-muted">组织路径：{path.join(' / ')}</p></div>
     <div className="moo-object-actions"><Button variant="outline" onClick={()=>onBeginObject(undefined,selected.id)} disabled={readonly||busy}>创建子对象</Button><Button variant="outline" onClick={()=>onBeginObject(selected)} disabled={readonly||busy}>修改对象</Button><Button onClick={()=>onRequestDelete({kind:'object',object:selected})} disabled={readonly||busy}>删除对象</Button></div>
    </div>
    <div className="moo-entity-reference"><div><strong>来源数据</strong><p>查看数据中心提供的对象数据与来源映射（只读）。</p></div><Button onClick={()=>onTab('data')}>查看数据预览</Button></div>

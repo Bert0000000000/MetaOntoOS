@@ -18,6 +18,7 @@
     "demo:seed:cleanup": "node tools/demo-seed/cleanup.mjs",
     "demo:seed:enrich": "node tools/demo-seed/enrich.mjs",
     "demo:seed:proposals": "node tools/demo-seed/proposals.mjs",
+    "demo:seed:verify-auth": "node tools/demo-seed/verify-auth.mjs",
     "demo:seed:reset": "node tools/demo-seed/reset.mjs --plan",
     "demo:seed:test": "node --test tools/demo-seed/tests/*.test.mjs",
     "dev:test": "node --test scripts/tests/*.test.mjs",

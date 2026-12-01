@@ -73,6 +73,48 @@ export function proposalDefinitions(model:OntologyModel|null,selection:Applicati
  if(!object||!action)return;return {fields:Object.fromEntries(object.properties.map(p=>[p.id,p.name])),preconditions:action.execution?.preconditions??[]};
 }
 function recordName(key:string,fields:Record<string,string>){try{const values=JSON.parse(key);if(Array.isArray(values)&&values.every(t=>Array.isArray(t)&&t.length===3&&fields[t[0]]))return values.map(t=>`${fields[t[0]]}：${String(t[2])}`).join(' / ');}catch{}return '业务身份（请展开技术证据核对）';}
+/** Business label for a persisted business-identity tuple; never the raw JSON. */
+export function identityValue(key:string|undefined):string|undefined{
+ if(!key)return;
+ try{const values=JSON.parse(key);if(Array.isArray(values)&&values.length&&values.every(t=>Array.isArray(t)&&t.length===3))return values.map(t=>String(t[2])).join(' / ');}catch{}
+ return;
+}
+/** Absolute time at minute precision: seconds on a demo screen invite the wrong question. */
+export function minuteText(value:string|number):string{
+ const date=new Date(value);if(Number.isNaN(date.getTime()))return '时间待核对';
+ return date.toLocaleString('zh-CN',{year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
+}
+/** Remaining time in business words; terminal proposals show when they started instead. */
+export function remainingText(expiresAt:string,now=Date.now()):string|undefined{
+ const left=Date.parse(expiresAt)-now;if(!Number.isFinite(left))return;
+ if(left<=0)return '已到期';
+ const minutes=Math.ceil(left/60000);
+ if(minutes<60)return `剩余 ${minutes} 分钟`;
+ const hours=Math.floor(minutes/60),rest=minutes%60;
+ if(hours<24)return rest?`剩余 ${hours} 小时 ${rest} 分`:`剩余 ${hours} 小时`;
+ return `剩余 ${Math.floor(hours/24)} 天`;
+}
+/** The demo identity directory is not exposed to this page yet; show the person, not the login id. */
+const principalLabels:Record<string,string>={'demo-admin':'客户平台负责人','demo-operator':'工作台操作员','demo-planner':'计划员','demo-warehouse':'仓库主管','demo-buyer':'采购专员','demo-viewer':'客户访客'};
+export function principalLabel(principalId:string):string{
+ const key=principalId.split('@')[0]??principalId;
+ return principalLabels[key]??key;
+}
+/** Display name of the business object/action behind a proposal selection. */
+export function proposalSubject(model:OntologyModel|null,selection:{objectId:string;version:string;actionId:string}|undefined):{object:string;action:string}|undefined{
+ if(!model||!selection)return;
+ const release=formalObjectReleases(model,selection.objectId).find(r=>r.version===selection.version);
+ const object=(release?.snapshot.objects as OntologyObject[]|undefined)?.find(o=>o.id===selection.objectId);
+ const action=(release?.snapshot.actions as ActionDefinition[]|undefined)?.find(a=>a.id===selection.actionId);
+ if(!object)return;
+ return {object:object.name||object.id,action:action?.name||'业务动作'};
+}
+/** Missing before-values (older proposals or unreadable sources) must not print a bare `null`. */
+export function beforeDisplay(before:Record<string,unknown>|undefined,id:string):{text:string;missing:boolean}{
+ const raw=before?.[id];
+ if(raw===undefined||raw===null)return {text:'—',missing:true};
+ return {text:printable(raw),missing:false};
+}
 export function ProposalDetail({state,definitions,onConfirm,onExecute,onCompensate,onRefresh}:{state:ApplicationWorkflowState;definitions?:ReviewDefinitions;onConfirm:()=>void;onExecute:()=>void;onCompensate?:()=>void;onRefresh:()=>void}){
  const p=state.view?.proposal,e=state.view?.eligibility;
  const fields=definitions?.fields??{},condition=(filters:ObjectFilter[])=>filters.map(f=>`${fields[f.propertyId]??f.propertyId} ${({eq:'=',gt:'>',gte:'>=',lt:'<',lte:'<='})[f.op]} ${String(f.value)}`).join(' 且 ');
@@ -84,11 +126,12 @@ export function ProposalDetail({state,definitions,onConfirm,onExecute,onCompensa
   <button type="button" disabled={!state.id||state.busy} onClick={onRefresh}>重新读取提案与回执</button>
   {!p?<p>请选择提案。新提案或切换账号后须重新读取。</p>:<>
    <p className="moo-app-status" data-testid="application-proposal-status">{actionable&&state.unknown?'执行结果未知，请先读取提案与回执':actionable&&state.busy?'当前操作处理中，请等待读取结果':expired?'已过期，需重新发起提案':statuses[p.status]}</p>
-   <dl><dt>正式版本 / 提案修订</dt><dd>v{p.request.version} · 提案修订 {p.revision}</dd><dt>待核对目标</dt><dd>{p.targets.length} 条 · 精确金额 {p.amount}</dd><dt>发起身份</dt><dd>{p.proposer.principalId} · {p.proposer.invocation==='agent'?'Agent 发起':'人工发起'}</dd><dt>确认组</dt><dd>{e?.confirmGroupId}</dd><dt>提案到期</dt><dd>{new Date(p.expiresAt).toLocaleString('zh-CN')}</dd></dl>
+   <dl><dt>正式版本 / 提案修订</dt><dd>v{p.request.version} · 提案修订 {p.revision}</dd><dt>待核对目标</dt><dd>{p.targets.length} 条{p.amount==='0'?' · 不涉及金额':` · 精确金额 ${p.amount}`}</dd><dt>发起身份</dt><dd>{principalLabel(p.proposer.principalId)} · {p.proposer.invocation==='agent'?'Agent 发起':'人工发起'}</dd><dt>确认组</dt><dd>{e?.confirmGroupId}</dd><dt>提案到期</dt><dd className="moo-app-expiry">{minuteText(p.expiresAt)}{actionable&&!state.unknown&&!state.busy?` · ${remainingText(p.expiresAt)??'到期时间待核对'}`:''}</dd></dl>
    {!definitions&&<p role="alert">尚未读取提案固定正式版本的字段名称，暂不能人工审阅或决策。</p>}
    <h3>目标筛选条件（AND）</h3><p>{condition(p.request.filters)||'全部记录'}</p>{!!definitions?.preconditions.length&&<p>动作前置条件：{condition(definitions.preconditions)}</p>}
-   <div className="moo-app-scroll"><table><thead><tr><th>业务记录</th><th>变更前</th><th>变更后</th></tr></thead><tbody>{p.targets.map(t=><tr key={t.businessIdentityKey}><td>{recordName(t.businessIdentityKey,fields)}<small> · 提案基准修订 {t.revision}</small></td><td>{Object.keys(t.after).map(id=><p key={id}>{fields[id]??id}：{printable(t.before[id]??null)}</p>)}</td><td>{Object.entries(t.after).map(([id,value])=><p key={id}>{fields[id]??id}：<strong>{printable(value)}</strong></p>)}</td></tr>)}</tbody></table></div>
-   {p.confirmation&&<p>确认人：{p.confirmation.principalId} · {new Date(p.confirmation.at).toLocaleString('zh-CN')}，确认到期 {new Date(p.confirmation.expiresAt).toLocaleString('zh-CN')}</p>}
+   <p className="moo-app-diff-fields">对比字段：{[...new Set(p.targets.flatMap(t=>Object.keys(t.after).map(id=>fields[id]??id)))].join('、')||'暂无变更字段'}</p>
+   <div className="moo-app-scroll"><table><thead><tr><th>业务记录</th><th>变更前</th><th>变更后</th></tr></thead><tbody>{p.targets.map(t=>{const ids=Object.keys(t.after),multiple=ids.length>1;return <tr key={t.businessIdentityKey}><td>{recordName(t.businessIdentityKey,fields)}<small> · 提案基准修订 {t.revision}</small></td><td>{ids.map(id=>{const before=beforeDisplay(t.before,id);return <p key={id}>{multiple?`${fields[id]??id}：`:''}{before.missing?<span className="moo-app-missing" title="该值未在提案基准修订中读取">—<small>未读取</small></span>:before.text}</p>;})}</td><td>{ids.map(id=><p key={id}>{multiple?`${fields[id]??id}：`:''}<strong>{printable(t.after[id])}</strong></p>)}</td></tr>;})}</tbody></table></div>
+   {p.confirmation&&<p>确认人：{principalLabel(p.confirmation.principalId)} · {minuteText(p.confirmation.at)}，确认到期 {minuteText(p.confirmation.expiresAt)}</p>}
    <p className="moo-app-eligibility">{eligibilityReasons[e?.code??'']??'当前操作暂不可用，请重新读取提案核对资格。'}</p><div className="moo-app-actions"><button type="button" data-testid="application-confirm" disabled={!definitions||state.busy||state.unknown||!!expired||!e?.canConfirm} onClick={onConfirm}>人工确认当前提案</button><button type="button" data-testid="application-execute" disabled={!definitions||state.busy||state.unknown||!!expired||!e?.canExecute} onClick={onExecute}>显式执行已确认提案</button>{p.status==='succeeded'&&<button type="button" data-testid="application-compensate" disabled={!definitions||state.busy||state.unknown||e?.canCompensate!==true} onClick={onCompensate}>显式补偿并回退业务值</button>}</div>
    <p>提案和确认只保存决策证据。业务状态以执行回执及重新查询为准。</p>
    {p.result&&<section data-testid="application-receipt"><h3>持久化执行回执</h3><p>{p.result.errorCode?'失败：'+p.result.errorCode:`实际更新 ${p.result.changes.length} 条`} · {new Date(p.result.finishedAt).toLocaleString('zh-CN')}</p><p>回执 ID：<code>{p.result.executionId}</code></p></section>}
@@ -97,6 +140,37 @@ export function ProposalDetail({state,definitions,onConfirm,onExecute,onCompensa
    <details className="moo-app-technical"><summary>技术证据：原始条件、身份、摘要、版本与审计</summary><p>提案 ID：{p.id}</p><p>digest：{p.digest}</p><pre>{JSON.stringify({request:p.request,pins:p.pins,targets:p.targets,proposer:p.proposer,confirmation:p.confirmation,result:p.result,compensation:p.compensation,audit:state.view!.audit,eligibility:e},null,2)}</pre></details>
   </>}
  </section>;
+}
+interface ProposalCardSummary{identity?:string;change?:string;proposer?:string}
+/**
+ * One proposal card. The list contract only carries selection/counts, so the card
+ * reads its own proposal once to show the business record and before→after
+ * values. A failed enrichment falls back to the business object name and target
+ * count; it never falls back to the technical object id.
+ */
+export function ProposalCard({service,item,model,now,selected,onSelect}:{service:ApplicationService;item:ApplicationList['items'][number];model:OntologyModel|null;now:number;selected:boolean;onSelect:()=>void}){
+ const [loaded,setLoaded]=useState<{key:string;value:ProposalCardSummary|null}|null>(null);
+ const key=`${item.id}@${item.revision}`;
+ useEffect(()=>{
+  const abort=new AbortController();let active=true;
+  void service.read(item.id,abort.signal).then(view=>{
+   if(!active)return;
+   const p=view.proposal,fields=proposalDefinitions(model,p.request)?.fields??{},target=p.targets[0];
+   const reverted=p.status==='compensated'?p.compensation?.reverted?.[0]?.values:undefined;
+   const ids=Object.keys(target?.after??{}),changes=ids.slice(0,2).map(id=>{const before=beforeDisplay(target?.before,id);const back=reverted&&Object.hasOwn(reverted,id)?` → ${printable(reverted[id])}`:'';return `${fields[id]??id} ${before.missing?'—':before.text} → ${printable(target!.after[id])}${back}`;});
+   setLoaded({key,value:{identity:identityValue(target?.businessIdentityKey),change:changes.join('；')||undefined,proposer:principalLabel(p.proposer.principalId)}});
+  }).catch(()=>{if(active)setLoaded({key,value:null});});
+  return()=>{active=false;abort.abort();};
+ },[service,item.id,item.revision,key,model]);
+ const summary=loaded?.key===key?loaded.value:null,subject=proposalSubject(model,item.selection),actionable=item.status==='pending'||item.status==='confirmed';
+ return <button type="button" className="moo-app-list-item moo-app-list-card" data-status={item.status} data-testid={`application-proposal-${item.id}`} aria-pressed={selected} onClick={onSelect}>
+  <strong>{statuses[item.status]}</strong>
+  <span className="moo-app-list-title">{subject?subject.object:'业务提案'}</span>
+  {subject&&<span className="moo-app-list-action">{subject.action}</span>}
+  <span className="moo-app-list-meta">{summary?.identity?`记录 ${summary.identity}`:`目标 ${item.targetCount} 条记录`}{summary?.change?` · ${summary.change}`:''}</span>
+  <span className="moo-app-list-meta">{summary?.proposer?`${summary.proposer}发起 · `:''}{actionable?`${remainingText(item.expiresAt,now)??'到期时间待核对'} · 到期 ${minuteText(item.expiresAt)}`:`发起于 ${minuteText(item.createdAt)}`}</span>
+  <small>提案号 {item.id.slice(0,8)}</small>
+ </button>;
 }
 export function AppPage({service,kernel,query,onOpenCenter}:{service:ApplicationService;kernel:OntologyKernelService;query:ObjectQueryService;onOpenCenter?:(center:'SHARED')=>void}){
  const workflow=useMemo(()=>new ApplicationWorkflow(service),[service]),state=useSyncExternalStore(workflow.subscribe,workflow.getSnapshot,workflow.getSnapshot);
@@ -140,7 +214,7 @@ export function AppPage({service,kernel,query,onOpenCenter}:{service:Application
    {busy&&<p role="status">正在请求业务服务…</p>}{error&&<p role="alert">{error}</p>}
    {result&&<section data-testid="application-query-result"><h3>完整查询结果</h3><p>全部 {result.totalRows} 条 · 匹配 {result.matchingCount} 条 · complete=true · 版本 {result.modelVersion}</p>{sumsText(result.sums)?<p>{sumsText(result.sums)}</p>:null}<div className="moo-app-scroll"><table><thead><tr>{result.fields.map(f=><th key={f.id} title={f.id}>{fieldHeaderName(f)}</th>)}</tr></thead><tbody>{result.rows.map(r=><tr key={r.canonicalRowId}>{result.fields.map(f=><td key={f.id}>{printable(r.values[f.id]??null)}</td>)}</tr>)}</tbody></table></div><p>读取于 {result.readAt}。执行后点击查询重新读取。</p></section>}
   </section>
-  <div className="moo-app-workspace"><aside><h2>持久化提案</h2><button disabled={listBusy} onClick={()=>setRefresh(v=>v+1)}>刷新提案列表</button>{listBusy&&<p role="status">读取列表…</p>}{listError&&<CapabilityNotice guidance={listErrorGuidance(listError)} detail={listError.message} onOpenCenter={onOpenCenter} testId="application-list-error" role="alert"/>}{list?.items.map(p=><button className="moo-app-list-item" key={p.id} aria-pressed={state.id===p.id} onClick={()=>{void workflow.select(p.id);}}><strong>{statuses[p.status]}</strong><span>{p.selection.objectId} v{p.selection.version}</span><span>{p.targetCount} 条 · {p.amount}</span><small>{p.id}</small></button>)}{list?.nextCursor&&<button disabled={listBusy} onClick={()=>void nextPage()}>读取下一页</button>}</aside><ProposalDetail definitions={proposalDefinitions(model,state.view?.proposal.request)} state={state} onConfirm={()=>void workflow.confirm()} onExecute={()=>void workflow.execute()} onCompensate={()=>void workflow.compensate()} onRefresh={()=>void workflow.recover()}/></div></>}
+  <div className="moo-app-workspace"><aside><h2>持久化提案</h2><button disabled={listBusy} onClick={()=>setRefresh(v=>v+1)}>刷新提案列表</button>{listBusy&&<p role="status">读取列表…</p>}{listError&&<CapabilityNotice guidance={listErrorGuidance(listError)} detail={listError.message} onOpenCenter={onOpenCenter} testId="application-list-error" role="alert"/>}<div className="moo-app-proposal-list" data-testid="application-proposal-list">{list?.items.map(p=><ProposalCard key={p.id} service={service} item={p} model={model} now={Date.now()} selected={state.id===p.id} onSelect={()=>{void workflow.select(p.id);}}/>)}</div>{list?.nextCursor&&<button disabled={listBusy} onClick={()=>void nextPage()}>读取下一页</button>}</aside><ProposalDetail definitions={proposalDefinitions(model,state.view?.proposal.request)} state={state} onConfirm={()=>void workflow.confirm()} onExecute={()=>void workflow.execute()} onCompensate={()=>void workflow.compensate()} onRefresh={()=>void workflow.recover()}/></div></>}
   </div>
  </main>;
 }

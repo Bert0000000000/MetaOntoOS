@@ -25,6 +25,8 @@ export interface OntologyModelWorkspaceProps{
  initialRecognitionOpen?:boolean;
  dataPreview?:OntologyDataPreviewContent;
  dataCenterImpact?:ModelImpactRender;
+ /** False only when the current identity has no ontology write capability. */
+ canWrite?:boolean;
 }
 const clearRecognitionHash=()=>{
  try{if(typeof window!=='undefined'&&/^#ontology-recognition(=|$)/.test(window.location.hash))window.history.replaceState(null,'',window.location.pathname+window.location.search);}catch{/* Hash clearing is optional. */}
@@ -43,7 +45,7 @@ const clearRecognitionHash=()=>{
  * The read-only recognition tool panel is owned here, not by the editor, so a
  * `#ontology-recognition=<taskId>` deep link opens it even before a model version is selected.
  */
-export function OntologyModelWorkspace({service,identityKey,initialPage,initialTab,initialObjectId,onOpenArchive,onOpenDataCenter,onOpenRecognition,recognition,initialRecognitionTaskId,initialRecognitionOpen,dataPreview,dataCenterImpact,session:providedSession}:OntologyModelWorkspaceProps){
+export function OntologyModelWorkspace({service,identityKey,initialPage,initialTab,initialObjectId,onOpenArchive,onOpenDataCenter,onOpenRecognition,recognition,initialRecognitionTaskId,initialRecognitionOpen,dataPreview,dataCenterImpact,canWrite,session:providedSession}:OntologyModelWorkspaceProps){
  const owner=useRef({service,identityKey,providedSession,session:providedSession??new ModelWorkspaceSession(service)});
  if(owner.current.service!==service||owner.current.identityKey!==identityKey||owner.current.providedSession!==providedSession)owner.current={service,identityKey,providedSession,session:providedSession??new ModelWorkspaceSession(service)};
  const session=owner.current.session;const [,redraw]=useState(0);
@@ -116,11 +118,11 @@ export function OntologyModelWorkspace({service,identityKey,initialPage,initialT
  const closeRecognition=()=>{setRecognitionOpen(false);setRecognitionTaskId(undefined);clearRecognitionHash();};
  const editor=session.snapshot.editor;
  const content=editor
-  ?<OntologyWorkbenchEditor session={session} identityKey={identityKey} initialPage={initialPage} initialTab={initialTab} initialObjectId={pendingObjectId??initialObjectId} onOpenArchive={onOpenArchive} onOpenDataCenter={onOpenDataCenter} onOpenRecognition={openRecognition} dataPreview={dataPreview} dataCenterImpact={dataCenterImpact}/>
+  ?<OntologyWorkbenchEditor session={session} identityKey={identityKey} initialPage={initialPage} initialTab={initialTab} initialObjectId={pendingObjectId??initialObjectId} onOpenArchive={onOpenArchive} onOpenDataCenter={onOpenDataCenter} onOpenRecognition={openRecognition} dataPreview={dataPreview} dataCenterImpact={dataCenterImpact} canWrite={canWrite}/>
   :<section className="ontology-model-landing" aria-label="本体列表">
    <header className="model-landing-hero">
     <div className="model-landing-hero-copy"><p className="model-eyebrow">NEO4J · 本体定义</p><h1>本体列表</h1><p className="model-landing-lead">本体对象就是本体：列表里每一行是一份独立的语义定义，列出它的名称、标识、属性与关系。列表来自当前生效版本；点开即可编辑，需要修改已发布内容时先复制出新版本。</p></div>
-    <div className="model-landing-hero-actions">{recognition?<button type="button" className="model-primary model-landing-cta" onClick={()=>openRecognition?.()}>上传文档识别</button>:<button type="button" className="model-primary model-landing-cta" disabled title="识别服务尚未接入，无法上传文件。">上传文档识别</button>}<button type="button" className="model-outline model-landing-cta" disabled={!!session.snapshot.pending} onClick={()=>session.create()}>新建本体</button></div>
+    {canWrite===false?<div className="model-landing-hero-actions"><span className="moo-object-tag" data-testid="ontology-landing-readonly">只读身份 · 不能上传或新建本体</span></div>:<div className="model-landing-hero-actions">{recognition?<button type="button" className="model-primary model-landing-cta" onClick={()=>openRecognition?.()}>上传文档识别</button>:<button type="button" className="model-primary model-landing-cta" disabled title="识别服务尚未接入，无法上传文件。">上传文档识别</button>}<button type="button" className="model-outline model-landing-cta" disabled={!!session.snapshot.pending} onClick={()=>session.create()}>新建本体</button></div>}
    </header>
    <main className="model-landing-panel model-workspace-main" aria-label="本体对象列表" aria-busy={!!session.snapshot.busy||activeSnapshot.busy}>
     {session.snapshot.error&&<p role="alert" className="model-error">{session.snapshot.error}</p>}

@@ -67,6 +67,8 @@ export interface OntologyWorkbenchEditorProps{
  onOpenRecognition?:()=>void;
  dataPreview?:OntologyDataPreviewContent;
  dataCenterImpact?:ModelImpactRender;
+ /** False only when the current identity has no ontology write capability. */
+ canWrite?:boolean;
 }
 
 /**
@@ -75,7 +77,7 @@ export interface OntologyWorkbenchEditorProps{
  * object tabs, object tree, four-step creation, draft inbox, publication review); the data
  * authority is the kernel session: every save/check/publish goes through `ModelWorkspaceSession`.
  */
-export function OntologyWorkbenchEditor({session,identityKey='workspace',initialPage='对象目录',initialTab='overview',initialObjectId='',onOpenArchive,onOpenDataCenter,onOpenRecognition,dataPreview,dataCenterImpact}:OntologyWorkbenchEditorProps){
+export function OntologyWorkbenchEditor({session,identityKey='workspace',initialPage='对象目录',initialTab='overview',initialObjectId='',onOpenArchive,onOpenDataCenter,onOpenRecognition,dataPreview,dataCenterImpact,canWrite}:OntologyWorkbenchEditorProps){
  const {Button,Modal}=useWorkbenchUI();
  const bufferKey=bufferKeyOf(identityKey);
  const [,redraw]=useState(0);
@@ -99,7 +101,7 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
  useEffect(()=>{void store.current?.list().then(list=>setDraftCount(list.filter(item=>item.status==='draft').length),()=>{});},[]);
  const editor=session.snapshot.editor;
  if(!editor)return null;
- const model=editor.model,readonly=session.readonly,historical=editor.historical,published=editor.saved?.status==='published';
+ const model=editor.model,readonly=session.readonly||canWrite===false,historical=editor.historical,published=editor.saved?.status==='published';
  const savedRevision=editor.saved?.revision??0,modelKey=editor.key;
  const objects=model.working.objects,effectiveSelectedId=resolveObjectSelection(objects,selectedId);
  // A chart/AI deep link names an object type from an older version; say so instead of silently
@@ -271,12 +273,12 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
    <main className="moo-object-content" data-page={page} data-metaontoos-scroll="ontology">
     <header className="moo-workbench-heading"><div><p className="moo-object-eyebrow">ONTOLOGY WORKBENCH</p><h1>本体工作台</h1><p>从业务对象出发，定义含义、结构、业务运转与数据对应。</p></div>
      <div className="moo-object-actions">
-      {onOpenRecognition&&<Button variant="primary" size="sm" disabled={Boolean(pending)} onClick={onOpenRecognition}>上传文档识别</Button>}
-      {page==='对象目录'&&selected&&<Button variant="outline" size="sm" disabled={!canPublishObject} onClick={()=>{setFormError('');setObjectVersion(nextObjectVersion(model,selected.id));setObjectNote('');setObjectPublishOpen(true);}}>发布对象版本</Button>}
-      <Button variant="outline" size="sm" disabled={Boolean(pending)} onClick={()=>{setNotice('');setCopyVersion('');setNewVersionOpen(true);}}>新建版本</Button>
+      {canWrite===false&&<span className="moo-object-tag" data-testid="ontology-readonly-identity">只读身份</span>}{canWrite!==false&&onOpenRecognition&&<Button variant="primary" size="sm" disabled={Boolean(pending)} onClick={onOpenRecognition}>上传文档识别</Button>}
+      {page==='对象目录'&&selected&&<Button variant="outline" size="sm" disabled={readonly||!canPublishObject} onClick={()=>{setFormError('');setObjectVersion(nextObjectVersion(model,selected.id));setObjectNote('');setObjectPublishOpen(true);}}>发布对象版本</Button>}
+      <Button variant="outline" size="sm" disabled={readonly||Boolean(pending)} onClick={()=>{setNotice('');setCopyVersion('');setNewVersionOpen(true);}}>新建版本</Button>
       <Button variant="outline" size="sm" disabled={!canSave} onClick={()=>void saveDraft()}>保存草稿</Button>
       <Button variant="outline" size="sm" disabled={!canSave||session.dirty||!editor.saved} onClick={()=>void session.check()}>发布校验</Button>
-      <Button variant="primary" size="sm" disabled={!session.canPublish} onClick={()=>setPublishConfirm(true)}>发布版本</Button>
+      <Button variant="primary" size="sm" disabled={readonly||!session.canPublish} onClick={()=>setPublishConfirm(true)}>发布版本</Button>
      </div>
     </header>
     <div className="model-editor-summary"><span className="moo-object-muted">版本 {editor.key.version||'新版本'} · {statusText}{editor.saved?' · 修订 '+editor.saved.revision:''}</span>{editor.saved&&<details><summary>定义摘要</summary><code>{editor.saved.digest}</code></details>}</div>

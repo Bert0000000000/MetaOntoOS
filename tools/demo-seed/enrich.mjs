@@ -102,7 +102,7 @@ const ROLE_DEFS = [
     name: '演示·只读访客',
     grants: [
       { resourceId: 'ontology', actions: ['read'], effect: 'allow', recordScope: 'all', hiddenFields: [] },
-      { resourceId: 'data', actions: ['read'], effect: 'allow', recordScope: 'all', hiddenFields: ['property-poc-material-safety-stock'] },
+      { resourceId: 'data', actions: ['read'], effect: 'allow', recordScope: 'all', hiddenFields: ['property-poc-material-safety-stock', '安全库存量'] },
       { resourceId: 'application', actions: ['read'], effect: 'allow', recordScope: 'all', hiddenFields: [] },
     ],
   },
@@ -175,11 +175,13 @@ async function command(client, action, payload) {
 async function ensureRole(client, role) {
   let state = await sharedState(client);
   let record = state.roles.find((item) => item.id === role.id);
-  if (!record) {
+  const expected = JSON.stringify(role.grants);
+  const current = JSON.stringify((record?.effective ?? record?.draft)?.grants ?? []);
+  if (!record || current !== expected) {
     state = await command(client, 'role-save', { id: role.id, name: role.name, grants: role.grants });
     record = state.roles.find((item) => item.id === role.id);
   }
-  if (!record?.effective) {
+  if (!record?.effective || JSON.stringify(record.effective.grants) !== expected) {
     state = await command(client, 'role-publish', { id: role.id });
     record = state.roles.find((item) => item.id === role.id);
   }
@@ -204,12 +206,12 @@ async function ensureMember(client, identity) {
 async function ensureGroup(client, id, name, memberIds) {
   let state = await sharedState(client);
   let group = state.groups.find((item) => item.id === id);
-  const merged = [...new Set([...(group?.memberIds ?? []), ...memberIds])];
-  if (!group) {
-    state = await command(client, 'group-save', { id, name, memberIds: merged, roleIds: [] });
-    group = state.groups.find((item) => item.id === id);
-  } else if (merged.length !== group.memberIds.length) {
-    state = await command(client, 'group-save', { id, name: group.name, memberIds: merged, roleIds: group.roleIds ?? [] });
+  const target = [...new Set(memberIds)].sort();
+  const current = [...(group?.memberIds ?? [])].sort();
+  const sameMembers = target.length === current.length && target.every((value, index) => value === current[index]);
+  // 目标态替换，不做并集：组只用于圈定确认人，不承载平台授权。
+  if (!group || !sameMembers || (group.roleIds ?? []).length) {
+    state = await command(client, 'group-save', { id, name: group?.name ?? name, memberIds: target, roleIds: [] });
     group = state.groups.find((item) => item.id === id);
   }
   return group;
@@ -247,7 +249,7 @@ async function main() {
     for (const role of ROLE_DEFS) roles.push(await ensureRole(client, role));
     const members = [];
     for (const identity of IDENTITIES) members.push(await ensureMember(client, identity));
-    const operations = await ensureGroup(client, 'demo-operations', '演示运营组', ['demo-operator', 'demo-admin', 'demo-planner', 'demo-warehouse']);
+    const operations = await ensureGroup(client, 'demo-operations', '演示运营组', ['demo-admin', 'demo-planner', 'demo-warehouse']);
     const procurement = await ensureGroup(client, 'demo-procurement', '演示采购组', ['demo-buyer']);
     const accounts = [];
     for (const identity of IDENTITIES) accounts.push({ id: identity.id, ...(await ensureAccount(client, identity, passwords[identity.id])) });

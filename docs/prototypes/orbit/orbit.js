@@ -189,6 +189,10 @@
   $('stat-properties').textContent = modelReady?objects.reduce((sum,object) => sum+object.properties.length,0):'—';
   $('hierarchy-count').textContent = modelReady?hierarchy.length:'—';
   $('relation-count').textContent = modelReady?relations.length:'—';
+  // A zero hierarchy count is negative information on the demo screen; show the
+  // legend item only when the model actually has parent/child structure.
+  const hierarchyLegend=$('hierarchy-count')?.closest('span');
+  if(hierarchyLegend)hierarchyLegend.hidden=modelReady&&hierarchy.length===0;
   $('graph-notice').hidden=modelReady&&objects.length>0;
   $('graph-notice').textContent=input?.message||(!objects.length?'尚无本体对象':'');
   if(input)$('orbit-app').querySelector('.bottom-note span').textContent=!modelReady?'本体模型尚未加载':input.source==='saved'?'当前本体模型 · 本地原型数据':'本体中心初始示例';
@@ -587,6 +591,17 @@
       const showLabel=!!selected||ui.focused===object.id||ui.hover===object.id||(!object.parentId&&roots.length<=12)||(ui.mode==='2d'&&(children(object.id).length?scale>.48:scale>1.15));
       element.classList.toggle('lod-hidden',!showLabel);
       element.style.setProperty('--label-scale',String(ui.mode==='2d'&&!selected&&ui.focused!==object.id?1/Math.min(scale,1):1));
+      // Overview captions sit radially outside the ring, away from the centre,
+      // so they never cover their own orb or an adjacent node. The label is
+      // absolutely positioned by CSS; offsets stay in the node's local space.
+      if(!selected){
+        const dx=pos.x-width*.5,dy=pos.y-height*.5,distance=Math.hypot(dx,dy)||1,cos=dx/distance,sin=dy/distance;
+        const labelWidth=metric.nameWidth||58,labelHeight=metric.nameHeight||22;
+        const support=labelWidth*.5*Math.abs(cos)+labelHeight*.5*Math.abs(sin);
+        const reach=metric.orbWidth*.5+10/scale+support;
+        metric.name.style.left=`${metric.orbX+cos*reach-labelWidth*.5}px`;
+        metric.name.style.top=`${metric.orbY+sin*reach-labelHeight*.5}px`;
+      }
       pos.material={x:pos.x+(metric.orbX-metric.width/2)*scale,y:pos.y+(metric.orbY-metric.height/2)*scale,radius:metric.orbWidth*.46*scale,compact:visible.has(object.id),family:modelLayout.get(object.id).family};
       const body=pos.material;
       pos.inView=body.x+body.radius>-40&&body.x-body.radius<width+40&&body.y+body.radius>-40&&body.y-body.radius<height+40;
@@ -594,28 +609,10 @@
       setNodeInteractive(element,interactive&&pos.inView);
       pos.scale=scale;
     }
-    // Query nearby particle centers instead of comparing every label to every
-    // object when the knowledge graph is zoomed in. Geometry stays cached.
-    const labelCells=new Map(),labelCellSize=96;let maxBodyRadius=0;
-    if(!selected)for(const [id,pos] of positions){
-      if(pos.opacity<.3||!pos.inView)continue;
-      const body=pos.material,key=Math.floor(body.x/labelCellSize)+','+Math.floor(body.y/labelCellSize),cell=labelCells.get(key)||[];
-      cell.push({id,body});labelCells.set(key,cell);maxBodyRadius=Math.max(maxBodyRadius,body.radius+2);
-    }
-    if(!selected)for(const object of objects){
-      const pos=positions.get(object.id),metric=nodeMetrics.get(object.id);
-      if(ui.focused===object.id||!pos.inView||nodeElements.get(object.id).classList.contains('lod-hidden'))continue;
-      const left=pos.x+(metric.nameX-metric.width/2)*pos.scale,top=pos.y+(metric.nameY-metric.height/2)*pos.scale;
-      const labelScale=ui.mode==='2d'?Math.max(1,pos.scale):pos.scale;
-      const center=left+metric.nameWidth*pos.scale/2,labelWidth=metric.nameWidth*labelScale;
-      const right=center+labelWidth/2,bottom=top+metric.nameHeight*labelScale;
-      let overlaps=false;
-      const firstX=Math.floor((center-labelWidth/2-maxBodyRadius)/labelCellSize),lastX=Math.floor((right+maxBodyRadius)/labelCellSize),firstY=Math.floor((top-maxBodyRadius)/labelCellSize),lastY=Math.floor((bottom+maxBodyRadius)/labelCellSize);
-      for(let x=firstX;x<=lastX&&!overlaps;x++)for(let y=firstY;y<=lastY&&!overlaps;y++)for(const {id,body} of labelCells.get(x+','+y)||empty){
-        if(id!==object.id&&Math.hypot(body.x-clamp(body.x,center-labelWidth/2,right),body.y-clamp(body.y,top,bottom))<body.radius+2){overlaps=true;break;}
-      }
-      nodeElements.get(object.id).classList.toggle('label-hidden',overlaps);
-    }
+    // Captions are placed radially outside each node above; they no longer
+    // need the old collision-hiding pass, which used to remove four of seven
+    // root labels. Clear any state left by an earlier frame.
+    if(!selected)for(const object of objects)nodeElements.get(object.id).classList.remove('label-hidden');
     if(!selected&&ui.focused){
       const source=positions.get(ui.focused).material,caption=$('selection-caption');
       caption.style.left=`${source.x-captionWidth/2}px`;caption.style.top=`${source.y+95}px`;

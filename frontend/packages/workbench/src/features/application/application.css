@@ -11,3 +11,24 @@
 .moo-app-capability-link{margin-top:10px}
 .moo-app-capability-path{margin:8px 0 0;font-size:12px}
 .moo-app-action-reason{flex:1 1 100%;margin:0;font-size:12px;color:var(--moo-color-muted,#788497)}
+
+/* Batch-1 visible fixes: the last action keeps the accent only while it is
+   actually available; disabled actions read as unavailable instead of a
+   primary button that invites a click. */
+.moo-app-actions button:last-child:not(:disabled){background:var(--moo-color-accent,#3377cc);color:var(--moo-color-on-accent,white)}
+.moo-app-actions button:disabled{background:transparent;border-style:dashed;color:var(--moo-color-muted,#788497);opacity:.72;cursor:not-allowed;box-shadow:none}
+.moo-app-list-item{position:relative}
+.moo-app-list-item[data-status="pending"]{border-left:3px solid var(--moo-color-warning,#c58a2b)}
+.moo-app-list-item[data-status="succeeded"]{border-left:3px solid var(--moo-color-success,#3e9c6b)}
+.moo-app-list-item[data-status="compensated"]{border-left:3px dashed var(--moo-color-muted,#788497)}
+.moo-app-list-item[data-status="failed"]{border-left:3px solid var(--moo-color-danger,#d36060)}
+.moo-app-list-title{font-weight:600;line-height:1.4}
+.moo-app-list-meta{font-size:12px;color:var(--moo-color-muted,#788497)}
+.moo-app-list-card small{color:var(--moo-color-muted,#788497)}
+.moo-app-missing{color:var(--moo-color-muted,#788497)}
+.moo-app-missing small{font-size:11px;margin-left:4px}
+.moo-app-expiry{font-variant-numeric:tabular-nums}
+.moo-app-proposal-list{display:flex;flex-direction:column;gap:0}
+.moo-app-list-card strong:first-child{letter-spacing:.2px}
+.moo-app-diff-fields{margin:10px 0 0;font-size:12px;color:var(--moo-color-muted,#788497)}
+.moo-app-list-action{font-size:12px;font-weight:600;color:var(--moo-color-text,inherit);line-height:1.4}

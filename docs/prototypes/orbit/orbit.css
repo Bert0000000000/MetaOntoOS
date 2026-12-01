@@ -72,6 +72,10 @@ html[data-metaontoos-platform-orbit="true"] .bottom-note { bottom: calc(18px + v
 .node-orb { position: relative; width: 48px; height: 48px; min-height: 48px; flex-shrink: 0; }
 .ontology-node.root-node .node-orb { width: 60px; height: 60px; min-height: 60px; }
 .node-name { white-space: nowrap; font-size: 12px; letter-spacing: .2px; padding: 3px 8px; background: color-mix(in srgb, var(--canvas) 88%, transparent); border: 1px solid transparent; border-radius: 6px; }
+/* Overview: captions are placed outside the node ring by orbit.js, instead of
+   stacking under the orb toward the ring centre. Absolute positioning keeps the
+   orb centred on its projected point and lets every root keep a readable label. */
+#orbit-app:not([data-phase="expanded"]) .node-name { position: absolute; left: 0; top: 0; z-index: 2; transform: scale(var(--label-scale, 1)); transform-origin: center center; }
 .node-key { display: none; font: 10px "Consolas", monospace; color: var(--muted); }
 .node-level { display: none; }
 #orbit-app[data-mode="3d"]:not([data-phase="expanded"]) .node-orb { width: 14px; height: 14px; min-height: 14px; }
@@ -91,7 +95,7 @@ html[data-metaontoos-platform-orbit="true"] .bottom-note { bottom: calc(18px + v
 #orbit-app[data-mode="2d"]:not([data-phase="expanded"]) .node-orb { width: 16px; height: 16px; min-height: 16px; }
 #orbit-app[data-mode="2d"]:not([data-phase="expanded"]) .branch-node .node-orb { width: 28px; height: 28px; min-height: 28px; }
 #orbit-app[data-mode="2d"]:not([data-phase="expanded"]) .root-node .node-orb { width: 42px; height: 42px; min-height: 42px; }
-#orbit-app[data-mode="2d"]:not([data-phase="expanded"]) .node-name { transform: scale(var(--label-scale,1)); transform-origin: center top; font-size: 11px; }
+#orbit-app[data-mode="2d"]:not([data-phase="expanded"]) .node-name { transform: scale(var(--label-scale,1)); transform-origin: center center; font-size: 11px; }
 .graph-controls { position: absolute; right: 28px; bottom: 146px; z-index: 20; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); box-shadow: 0 4px 20px var(--shadow); overflow: hidden; }
 .graph-controls button { width: 34px; height: 34px; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 19px; }
 .graph-controls button + button { border-top: 1px solid var(--line); }

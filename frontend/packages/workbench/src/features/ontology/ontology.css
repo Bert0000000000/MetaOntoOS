@@ -281,3 +281,7 @@ dialog.moo-object-fullscreen{position:fixed;inset:0;top:var(--moo-business-frame
 dialog.moo-object-fullscreen::backdrop{background:transparent}
 dialog.moo-object-fullscreen:not([open]){display:none}
 dialog.moo-object-fullscreen.moo-recognition-overlay{top:0}
+/* Technical identifiers stay available on demand instead of occupying the first screen. */
+.moo-object-technical{margin:6px 0;font-size:11px;line-height:1.6;color:var(--moo-color-muted,#8a7f70)}
+.moo-object-technical>summary{cursor:pointer}
+.moo-object-technical p{margin:2px 0;font-size:11px}

@@ -208,6 +208,28 @@ export async function inspectLocal(sql, neo4j) {
   };
 }
 
+export async function inspectApplicationRows(sql, workspaceId) {
+  const tables = ['audit', 'receipts', 'proposals'];
+  const counts = {};
+  for (const table of tables) {
+    const [row] = await sql.unsafe(`select count(*)::int as n from metaontoos_application."${table}" where workspace_id=$1`, [workspaceId]);
+    counts[table] = row.n;
+  }
+  return counts;
+}
+
+export async function clearApplicationRows(sql, workspaceId) {
+  return sql.begin(async (tx) => {
+    await tx.unsafe("set local session_replication_role = 'replica'");
+    const deleted = {};
+    for (const table of ['audit', 'receipts', 'proposals']) {
+      const result = await tx.unsafe(`delete from metaontoos_application."${table}" where workspace_id=$1`, [workspaceId]);
+      deleted[table] = result.count;
+    }
+    return deleted;
+  });
+}
+
 export async function captureWorkspaceRows(sql, workspaceId) {
   const [shared] = await sql`select state from metaontoos_shared.workspaces where id=${workspaceId}`;
   const [ontology] = await sql`select snapshot from metaontoos_ontology.workspaces where id=${workspaceId}`;
@@ -290,6 +312,29 @@ async function main() {
       timeoutMs: 60000,
     });
     try {
+      if (has('application-only')) {
+        const before = await inspectApplicationRows(sql, guard.workspaceId);
+        const plan = { mode: execute ? 'execute' : 'dry-run', target: guard, scope: 'application-only', before };
+        if (execute) {
+          plan.deleted = Object.values(before).some((value) => value) ? await clearApplicationRows(sql, guard.workspaceId) : null;
+          plan.after = await inspectApplicationRows(sql, guard.workspaceId);
+          if (Object.values(plan.after).some((value) => value)) throw new Error(`应用表仍有 demo 行：${JSON.stringify(plan.after)}`);
+          plan.result = plan.deleted ? 'cleaned' : 'already-clean';
+        } else plan.result = 'planned';
+        const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+        const path = auditPath(configPath, stamp, 'reset-application');
+        writeFileSync(path, `${JSON.stringify({
+          auditVersion: '1.0', action: 'demo-seed-reset-application', at: new Date().toISOString(), mode: plan.mode,
+          executed: execute, target: guard, before, after: plan.after ?? null, deleted: plan.deleted ?? null,
+          result: plan.result, note: '只删 metaontoos_application 的 proposals/receipts/audit；保留模型、对象状态和种子数据。',
+        }, null, 2)}\n`, 'utf8');
+        plan.auditPath = path;
+        if (has('json')) console.log(JSON.stringify(plan, null, 2));
+        else console.log(`[reset] ${execute ? plan.result : 'DRY-RUN'} application-only ${JSON.stringify(plan.before)} -> ${JSON.stringify(plan.after ?? {})} audit ${path}`);
+        process.exitCode = 0;
+        return;
+      }
+
       const tables = await listWorkspaceTables(sql);
       const edges = await fkEdges(sql);
       const order = deletionOrder(tables, edges);

@@ -294,7 +294,7 @@ async function ensurePolicy(client, policy, { dryRun }) {
     const saved = await client.json('POST', '/shared-api/commands', {
       revision,
       action: 'group-save',
-      payload: { id: policy.confirmGroupId, name: '演示运营组', memberIds: [principalId], roleIds: ['administrator'] },
+      payload: { id: policy.confirmGroupId, name: '演示运营组', memberIds: [principalId], roleIds: [] },
     });
     state = saved.state;
     revision = state.revision;

@@ -12,8 +12,10 @@ test('object data preview reads only the published data-center contract and rend
  const view=driver.mount(driver.OntologyObjectDataPreview,props({service}));await view.flush();
  assert.deepEqual(calls[0].query,{modelId:'supply',version:'3',typeId:'device',page:1,pageSize:5});
  const text=dataText(view.tree);
- assert.match(text,/数据来源：数据中心已发布本体 supply · 3/);
+ assert.match(text,/数据来源：数据中心 · 已发布本体 v3/);
  assert.match(text,/已读取 1 \/ 共 1 条实例/);
+ assert.match(text,/技术标识/);
+ assert.match(text,/模型 supply · 对象类型 device/);
  assert.match(text,/设备一/);assert.match(text,/D-1/);
  assert.equal(text.includes('hidden'),false,'only bounded visible fields are rendered');
  assert.ok(findDataElement(view.tree,e=>e.props['data-testid']==='ontology-object-data-preview'));

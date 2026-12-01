@@ -7,7 +7,7 @@
 | 输入 | Prism《演示工作区 + demo seed 规格》v1.1、Atlas《独立 demo 栈技术架构》、Vector seed 包 v1.1.0（2026-12-02 02:21 重生成） |
 | 目标 | 把 seed 包按 businessKey 映射进内核：发布 `demo-ontology@1.0`，导入 7 资产、写 146 实例/216 关系、3 服务、3 应用，并提供可幂等重放与 reset 骨架 |
 | 边界 | 只调宿主 API，不直写 PG/Neo4j/Cypher；不碰生产；不改 `backend/src/config.ts` 校验；新增后端 API 未做 |
-| 状态 | **1.0 最终基线 digest `59bd63ab…`；146/216、3 服务/3 应用、5 身份/2 组/3 知识、3 提案（pending/succeeded/compensated）、reset 前后 contentDigest 一致、demo-gate 21/21 PASS；仅剩干净树 repin 冻结** |
+| 状态 | **P0-1/P0-2 已修：组权限归零、viewer 模型可读+字段/列双掩码、mapping 只读放行；gate 21/21 PASS；权限代码未提交，pin 310c190 未覆盖 dirty 改动，冻结前需提交并 repin** |
 
 ## 1 交付物
 
@@ -452,3 +452,121 @@ node scripts/demo-gate.mjs --base http://127.0.0.1:3107
 ```
 
 当前 HEAD 与 pin 仍不一致且 worktree dirty，不能作为正式冻结版本。
+
+## 11 P0-3 提案与可见项修复（2026-12-02 04:03–04:08）
+
+### 11.1 提案重建（真实 API）
+
+为了得到非 null 的 `before`，先用 `proposals.mjs --setup` 建立平台状态（INV-0003=22、INV-0004=10），再用 `reset.mjs --application-only` 删除 setup 提案（保留 object_state），最后以 planner / warehouse 会话创建目标 3 条：
+
+| 状态 | 记录 | before → after | 发起人 | 有效期 |
+| --- | --- | --- | --- | --- |
+| pending | INV-0003 | 22 → 25 | demo-planner | 2026-12-01T22:05:56Z（本地 06:05，未过期） |
+| succeeded | INV-0004 | 10 → 12 | demo-warehouse | 2026-12-01T22:05:56Z |
+| compensated | INV-0004 | 12 → 14 → 12 | demo-warehouse | 2026-12-01T22:05:57Z |
+
+- 状态计数：`pending=1 / succeeded=1 / compensated=1`，共 3 条。
+- 平台状态读回：`INV-0003.available="22"` rev 1；`INV-0004.available="12"` rev 7。
+- 执行策略 TTL 从 30 分钟改为 **120 分钟**（shared 合同上限），policy version 2。
+- setup 提案清理审计：[reset-application-2026-12-01T20-05-49-914Z.json](<D:/Hermes/Runtime/MetaOntoOS/demo/audit/reset-application-2026-12-01T20-05-49-914Z.json>)。
+- 脚本：[proposals.mjs](<D:/Hermes/Workspace/10_Projects/MetaPlatform-Ontology/tools/demo-seed/proposals.mjs>)（支持 `--setup` / `--target`），[reset.mjs](<D:/Hermes/Workspace/10_Projects/MetaPlatform-Ontology/tools/demo-seed/reset.mjs>)（`--application-only`）。
+
+### 11.2 品牌 badge
+
+demo 共享配置 brand 已 `brand-save` + `brand-publish`：
+
+```json
+{"badge":"","platformName":"HuntianOS","headline":"探索未至之境"}
+```
+
+登录“预览版”提示不再由 badge 触发。平台名仍为 HuntianOS，品牌最终口径未定。
+
+### 11.3 数据目录“未登记”
+
+- `registration-context` 正常返回 `demo-ontology@1.0`，7 个资产的 `sources`/`entities` 可读。
+- `GET /api/data/semantic/mapping/coverage?assetIds=...` 返回 `{"items":[]}`：不是资产记录缺失，而是**没有 mapping run**，DataPage 因此显示“未登记”。
+- 这是 seed 用 `putObject` 直写实例、未跑 7 个映射 run 的展示缺口；补 mapping run 会与现有 146 实例重复，本轮不改模型/实例。建议演示前用“业务关联/映射”页做一次登记演示，或把文案改为“尚未建立业务映射”。
+
+### 11.4 新 manifest / gate
+
+- 模型 digest 不变：`59bd63ab935ed23b0a41aea0c49e622150ab16940c388b0a5956b5cfc9cd885a`。
+- 因 policy version 2，seed manifest contentDigest 更新为 `7a99a7fc117d91158a05c9d2be3363814cc7d22b14ffc2e6cf8e802f44fb920e`。
+- demo-gate：`PASS 21/21`，证据 [gate-p0-3](<D:/Hermes/Workspace/10_Projects/MetaPlatform-Ontology/verification/demo-seed/2026-12-02-gate-p0-3/report.md>)。
+
+### 11.5 冻结状态
+
+| 项 | 值 |
+| --- | --- |
+| HEAD | `45e37efe90062c26451b98deb732039cda141b6f` |
+| demo.json pin | `39696ce4449c9ea14485a99826fd2ddc282d3de6` |
+| 运行版本 | pin `39696ce4…`（Forge 已 repin；HEAD 后续又前进） |
+| worktree | 仍 dirty（pre-existing 验证产物 + demo 证据） |
+
+P0-1/P0-2 权限矩阵由 Cipher 处理；本轮未改组/角色，也未改模型/实例。正式冻结仍需干净树后 `restart --repin` 再跑 gate。
+
+## 12 P0-1 / P0-2 权限修复（2026-12-02 04:20–04:35）
+
+### 12.1 P0-1 组角色止血（shared API）
+
+目标态：
+
+| 组 | 成员 | roleIds |
+| --- | --- | --- |
+| `demo-operations` | demo-admin、demo-planner、demo-warehouse | `[]` |
+| `demo-procurement` | demo-buyer | `[]` |
+
+- 已执行 `group-save`，移出 `demo-operator`、组角色置空；未重启。
+- `demo-planner` / `demo-warehouse` 的 `shared/manage` 判定：**deny**；`demo-admin`：**allow**。
+- seed 工具已同步：`load.mjs` 建确认组时 `roleIds: []`；`enrich.mjs` 的 `ensureGroup`/`ensureRole` 改为目标态替换+校验，不再只并集。
+
+### 12.2 P0-2 代码修复
+
+1. `backend/src/ontology-kernel/platform-authority.ts`
+   - 删除“存在 hiddenFields 即拒绝 `model:*` / `operation:read`”的一刀切；
+   - 保留按 `request.field` 的字段拒绝；`manage` 仍要求无掩码。
+2. `backend/src/ontology-kernel/source-import.ts`
+   - 新增 `mappingReadAccess`：只做 `model:read` + `object:read`；
+   - `mappingAccess` 仍保留 `object:write` / `relation:write`，写路径不变。
+3. `backend/src/data-mapping/service.ts`
+   - `lease` 改用 `mappingReadAccess`；`check`/`apply` 内部仍调 `mappingAccess`。
+4. `backend/src/application/controller.ts`
+   - 403 文案业务化：viewer => “当前账号没有查看应用中心的权限。”；写权限 => “当前账号没有发起或确认应用的权限。”
+5. viewer 掩码双 token：`["property-poc-material-safety-stock","安全库存量"]`。
+   - 对象读取按属性 ID 隐藏；数据预览按源表头“安全库存量”隐藏。
+
+### 12.3 5 身份实测矩阵（重启后）
+
+证据：[2026-12-02-auth-matrix-final.json](<D:/Hermes/Workspace/10_Projects/MetaPlatform-Ontology/verification/demo-seed/2026-12-02-auth-matrix-final.json>)。
+
+| 身份 | shared | shared/manage | active 模型 | 安全库存可见 | 应用中心 | 映射 coverage |
+| --- | --- | --- | --- | --- | --- | --- |
+| demo-admin | 200 | allow | 200 | 是 | 200 | 200 |
+| demo-planner | 403 | deny | 200 | 是 | 200 | 200 |
+| demo-warehouse | 403 | deny | 200 | 是 | 200 | 200 |
+| demo-buyer | 403 | deny | 200 | 是 | 200 | 200 |
+| demo-viewer | 403 | deny | **200** | **否** | 403（业务文案） | **200** |
+
+- viewer 首页/本体中心不再 `MODEL_API_UNAVAILABLE`；对象值里无 `property-poc-material-safety-stock`；数据预览列无“安全库存量”。
+- planner/warehouse 不再能开共享配置（403）；Cipher 矩阵写的是“只读页”，实际是 403——安全上更紧，但 UX 需 Prism 确认是否接受。
+- viewer 应用中心仍 403（按 Cipher 建议本轮不开放），响应文案已业务化。
+
+### 12.4 验证与门禁
+
+- 定向测试 35/35 PASS（platform-authority、mapping-access、data-domain、model-workspace、round2-contract）。
+- `npm run typecheck --prefix backend` 0 error。
+- `node scripts/quality-gate.mjs` 29/29 PASS（NET-02 PASS）。
+- 全量 `npm test --prefix backend`：580 pass / 17 个环境 opt-in/DB 用例失败（AI UUID-scope、native credential DB、recognition DB 等），与本轮权限改动无关；定向用例全过。
+- demo-gate：**PASS 21/21**，证据 [gate-auth-fixed](<D:/Hermes/Workspace/10_Projects/MetaPlatform-Ontology/verification/demo-seed/2026-12-02-gate-auth-fixed/report.md>)。
+
+### 12.5 pin / 冻结
+
+- `demo:restart --repin` 后：pin = running = HEAD = `310c19088e0e3f698dd3bf5722e97dc9909c2054`。
+- 但本轮权限代码**尚未提交**，worktree 仍 dirty；pin 只覆盖 HEAD，不包含这些修改。
+- 正式冻结前必须只提交白名单文件（platform-authority、source-import、data-mapping/service、application/controller、对应测试、seed 工具），再 `restart --repin` + gate。
+- 当前模型 digest 仍 `59bd63ab…`；manifest contentDigest `7a99a7fc…`（policy v2）；未改模型/实例。
+
+### 12.6 剩余
+
+1. 权限代码提交 + 干净树 repin（P0，冻结前）。
+2. planner/warehouse 共享配置是 403 而非只读页，需 Prism 确认文案/是否给 shared read。
+3. viewer 应用中心按决策不开放；maker-checker、邮箱口径、映射“未登记”仍按 Cipher/Prism 路线图。
