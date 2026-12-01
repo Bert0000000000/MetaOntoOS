@@ -113,6 +113,11 @@ async function loadActiveKernelSnapshot(fetcher: typeof fetch, signal?: AbortSig
 }
 
 export function apply(ctx: Context) {
+  // Temporary demo-only read-only hint: the account session does not expose an
+  // ontology capability yet, so the demo visitor identity is the only account
+  // whose upload/new entries are hidden. Every write is still enforced by the
+  // backend; this only keeps the read-only demo from showing dead entries.
+  const demoReadOnlyPrincipals = new Set(['demo-viewer']);
   registerPlatformTheme(ctx);
   const style = document.createElement('style');
   style.dataset.metaontoosFramework = 'true';
@@ -276,18 +281,27 @@ export function apply(ctx: Context) {
     const [attempt, retry] = useState(0);
     useLoginBarrier(barrierRef, !currentIdentity);
     useEffect(() => {
+      const injected = (globalThis as { __METAONTOOS_PLATFORM_CONFIG__?: PlatformConfig }).__METAONTOOS_PLATFORM_CONFIG__;
+      if (injected) {
+        accountMode = injected.authMode === 'account';
+        setConfig(injected);
+        return () => {};
+      }
       const abort = new AbortController();
       // Loopback development may start before the host config route is ready. Fall
       // back to the explicit local preview there; production still surfaces an error.
       const loopback = ['127.0.0.1', 'localhost', '[::1]'].includes(window.location.hostname);
+      let settled = false;
       const fail = () => { if (loopback) setConfig({ supabaseUrl: null, supabasePublishableKey: null, allowPreview: true }); else setError(true); };
-      const timeout = window.setTimeout(() => { abort.abort(); fail(); }, 3000);
+      // Do not abort the fetch on timeout: a slow host may still return the real
+      // (possibly account-mode) config, which must replace the local fallback.
+      const timeout = window.setTimeout(() => { if (!settled) fail(); }, 5000);
       setError(false);
       fetch('/metaontoos-platform/config', { credentials: 'same-origin', signal: abort.signal })
         .then(response => { if (!response.ok) throw new Error('Configuration unavailable'); return response.json(); })
-        .then((value: PlatformConfig) => { if (!abort.signal.aborted) { accountMode = value.authMode === 'account'; setConfig(value); } })
-        .catch(() => { if (!abort.signal.aborted) fail(); })
-        .finally(() => window.clearTimeout(timeout));
+        .then((value: PlatformConfig) => { if (!abort.signal.aborted) { settled = true; accountMode = value.authMode === 'account'; setConfig(value); } })
+        .catch(() => { if (!abort.signal.aborted && !settled) fail(); })
+        .finally(() => { settled = true; window.clearTimeout(timeout); });
       return () => { window.clearTimeout(timeout); abort.abort(); };
     }, [attempt]);
     return <dialog ref={barrierRef} tabIndex={-1} className="moo-auth-layer" aria-label="平台登录与配置" onCancel={event => event.preventDefault()}>
@@ -306,8 +320,9 @@ export function apply(ctx: Context) {
   function PlatformOntology({ sessionId }: { sessionId?: string }) {
     const user = useIdentity();
     if (!user) return <div aria-busy="true" />;
+    const canWriteOntology = user.principalId ? !demoReadOnlyPrincipals.has(user.principalId) : undefined;
     return <WorkbenchUIProvider value={{ Button, Input, Modal, Icon: PlatformIcon }}>
-      <ApplicationCapabilityContext.Provider value={currentServices.application}><OntologyCenterPage key={platformIdentityKey(user)} service={currentServices.kernel} session={currentServices.modelWorkspace} recognition={currentServices.recognition} identityKey={platformIdentityKey(user)+'@'+generation} archive={<LegacyArchivePage service={ontologyServices.ontology} draftService={ontologyServices.drafts} recognition={currentServices.recognition} />} onOpenDataCenter={()=>ctx.layout.selectPanel('metaontoos-center-DATA' as MainPanelId)} dataPreview={({modelId,version,objectId})=>currentServices.semantic?<OntologyObjectDataPreview service={currentServices.semantic} modelId={modelId} version={version} objectId={objectId} identityKey={platformIdentityKey(user)+'@'+generation} onOpenDataCenter={()=>ctx.layout.selectPanel('metaontoos-center-DATA' as MainPanelId)} />:undefined} dataCenterImpact={impact=><DataCenterModelImpact service={currentServices.data} {...impact}/>} /></ApplicationCapabilityContext.Provider>
+      <ApplicationCapabilityContext.Provider value={currentServices.application}><OntologyCenterPage key={platformIdentityKey(user)} service={currentServices.kernel} session={currentServices.modelWorkspace} recognition={currentServices.recognition} identityKey={platformIdentityKey(user)+'@'+generation} canWrite={canWriteOntology} archive={<LegacyArchivePage service={ontologyServices.ontology} draftService={ontologyServices.drafts} recognition={currentServices.recognition} />} onOpenDataCenter={()=>ctx.layout.selectPanel('metaontoos-center-DATA' as MainPanelId)} dataPreview={({modelId,version,objectId})=>currentServices.semantic?<OntologyObjectDataPreview service={currentServices.semantic} modelId={modelId} version={version} objectId={objectId} identityKey={platformIdentityKey(user)+'@'+generation} onOpenDataCenter={()=>ctx.layout.selectPanel('metaontoos-center-DATA' as MainPanelId)} />:undefined} dataCenterImpact={impact=><DataCenterModelImpact service={currentServices.data} {...impact}/>} /></ApplicationCapabilityContext.Provider>
     </WorkbenchUIProvider>;
   }
   function PlatformAi(){const user=useIdentity();if(!user)return <div aria-busy="true"/>;return <WorkbenchUIProvider value={{Button,Input,Modal,Icon:PlatformIcon}}><AiHubPage key={platformIdentityKey(user)} service={currentServices.ai} runtime={currentServices.employeeRuntime} knowledge={currentServices.knowledge} initialArea={initialAiArea}/></WorkbenchUIProvider>;}

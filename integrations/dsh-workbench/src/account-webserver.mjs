@@ -12,7 +12,7 @@ const packageRoot = fileURLToPath(new URL('../', import.meta.url));
 // These fixed business gateways enforce their own transport/session checks and
 // backend domain permissions. Native account/manage admission must not replace
 // those permissions or register their HTTP sockets as revocable native streams.
-const delegatedRoutes = new Set(['/website', '/metaontoos-platform/auth', '/metaontoos-platform/ontology-api', '/metaontoos-platform/shared-api', '/metaontoos-platform/personal-ai-api', '/metaontoos-platform/ai-api', '/metaontoos-platform/semantic-data-api', '/metaontoos-platform/knowledge-api', '/metaontoos-platform/ontology-kernel-api', '/metaontoos-platform/data-api', '/metaontoos-platform/application-api']);
+const delegatedRoutes = new Set(['/website', '/plugins', '/metaontoos-platform/auth', '/metaontoos-platform/ontology-api', '/metaontoos-platform/shared-api', '/metaontoos-platform/personal-ai-api', '/metaontoos-platform/ai-api', '/metaontoos-platform/semantic-data-api', '/metaontoos-platform/knowledge-api', '/metaontoos-platform/ontology-kernel-api', '/metaontoos-platform/data-api', '/metaontoos-platform/application-api']);
 const inferenceRoute='/metaontoos-platform/recognition-inference';
 const sessionMutations = new Set(['/metaontoos-platform/auth/logout', '/metaontoos-platform/auth/login', '/metaontoos-platform/auth/initialize']);
 const permissionMutations = new Set(['/metaontoos-platform/shared-api/commands', '/metaontoos-platform/auth/accounts']);

@@ -34,5 +34,11 @@ export function registerPlatformHost(ctx, { authMode } = {}) {
   // to learn how to render the login layer.
   const handler = createPlatformConfigHandler({ config, authorize: () => undefined });
   ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: '/metaontoos-platform/config', handler }));
+  // The client bundle may be starved by a busy module connection pool on first
+  // paint; publish the same browser-safe config in the document head so the login
+  // layer never depends on a racing fetch.
+  if (typeof ctx.on === 'function') ctx.effect(() => ctx.on('webserver/index-inject', table => {
+    table.push({ kind: 'global', name: '__METAONTOOS_PLATFORM_CONFIG__', value: config });
+  }));
   return config;
 }
