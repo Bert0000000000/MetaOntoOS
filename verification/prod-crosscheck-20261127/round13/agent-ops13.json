@@ -1,0 +1,219 @@
+{
+  "round": 13,
+  "agent": "ops-verify",
+  "scope": "ops-and-release-status-readonly-audit",
+  "generatedAt": "2026-12-02T00:43:35+08:00",
+  "repo": "D:/Hermes/Workspace/10_Projects/MetaPlatform-Ontology",
+  "git": {
+    "head": "bb13152c597e9418e088c2f5dc58057bd7724aa1",
+    "originMain": "bb13152c597e9418e088c2f5dc58057bd7724aa1",
+    "inSync": true,
+    "branch": "main",
+    "headMatchesExpectation": true,
+    "statusPorcelainCount": 69,
+    "trackedModifiedCount": 0,
+    "stagedCount": 0,
+    "untrackedCount": 69,
+    "worktreeCleanOfTrackedChanges": true,
+    "untrackedNote": "全部为历史验证产物（round2/、verification/prod-crosscheck-20261127/round10|11|13/ 等），非源码改动",
+    "log3": [
+      "bb13152c fix(host): show startup progress on first dev login",
+      "842e310d docs(verification): finalize round11 agent evidence",
+      "aa9b2916 docs(verification): correct ontology first-paint measurement"
+    ],
+    "warnings": ["git status: .pytest_cache/ Permission denied（本机 ACL 噪音）"]
+  },
+  "issues": {
+    "openCount": 21,
+    "newIssues": false,
+    "stateChanges": false,
+    "items": [
+      {
+        "number": 105,
+        "title": "[P0] CI jobs fail instantly with no runner/steps; main cannot be verified green",
+        "state": "OPEN",
+        "labels": [],
+        "updatedAt": "2026-11-30T10:26:41Z",
+        "open": true,
+        "recentComment": "Round11 复查：最新 run 46375795834 仍 9/9 jobs 0 steps + billing annotation；最后成功 run 停在 2026-11-04；需仓库计费/额度操作"
+      },
+      {
+        "number": 91,
+        "title": "[P1] 腾讯云生产管理员登录 401，无法建立验收会话",
+        "state": "OPEN",
+        "labels": [],
+        "updatedAt": "2026-11-30T07:41:04Z",
+        "open": true,
+        "recentComment": "生产 /auth/config 200、/auth/session 401，无有效 admin 会话；未再猜密码；为 #83/#94 的硬阻断"
+      },
+      {
+        "number": 83,
+        "title": "P0: 生产环境无工作区 active 本体，五中心核心业务被阻断",
+        "state": "OPEN",
+        "labels": ["bug", "p0-critical", "audit", "ontology-center"],
+        "updatedAt": "2026-11-30T07:41:08Z",
+        "open": true,
+        "recentComment": "生产 workspaceId=cloud-platform 与内核唯一 verify502_qitao/1 不一致，/models/active 404；受 #91 阻塞无法发布"
+      },
+      {
+        "number": 94,
+        "title": "round2: 验收夹具缺口——published 对象 0/28 可用、写路径与生产登录后功能未验证",
+        "state": "OPEN",
+        "labels": [],
+        "updatedAt": "2026-11-29T23:24:37Z",
+        "open": true,
+        "recentComment": "夹具已打通（本地 active head snapshot-6，partner published 查询 3 行）；剩余部分全部依赖生产登录后写路径与五中心验收"
+      }
+    ],
+    "otherOpen": [75, 74, 73, 72, 71, 70, 69, 68, 67, 66, 65, 64, 63, 62, 61, 60, 55]
+  },
+  "ci": {
+    "latestRunId": 46477888572,
+    "workflow": "CI",
+    "conclusion": "failure",
+    "headSha": "bb13152c597e9418e088c2f5dc58057bd7724aa1",
+    "event": "push",
+    "durationSeconds": 7,
+    "createdAt": "2026-11-30T17:51:13Z",
+    "jobCount": 9,
+    "zeroStepJobCount": 9,
+    "emptyRunnerJobCount": 9,
+    "jobs": [
+      { "name": "Browser (website and official dsh)", "steps": 0, "runner_name": "", "conclusion": "failure" },
+      { "name": "Browser (prototype-ai)", "steps": 0, "runner_name": "", "conclusion": "failure" },
+      { "name": "Browser (prototype-application)", "steps": 0, "runner_name": "", "conclusion": "failure" },
+      { "name": "Browser (prototype-ontology)", "steps": 0, "runner_name": "", "conclusion": "failure" },
+      { "name": "Browser (prototype-data-shared)", "steps": 0, "runner_name": "", "conclusion": "failure" },
+      { "name": "Source tests and builds", "steps": 0, "runner_name": "", "conclusion": "failure" },
+      { "name": "Merge quality gate", "steps": 0, "runner_name": "", "conclusion": "failure" },
+      { "name": "Workflow validation", "steps": 0, "runner_name": "", "conclusion": "failure" },
+      { "name": "CI", "steps": 0, "runner_name": "", "conclusion": "failure" }
+    ],
+    "annotation": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings",
+    "annotationSource": "repos/Bert0000000000/MetaOntoOS/check-runs/142056930618/annotations",
+    "tencentDeploy": { "runId": 46477916735, "conclusion": "skipped", "durationSeconds": 1, "skipped": true },
+    "recentRuns": [
+      { "id": 46477916735, "workflow": "Tencent deploy", "conclusion": "skipped", "duration": "1s", "at": "2026-11-30T17:51:23Z" },
+      { "id": 46477888572, "workflow": "CI", "conclusion": "failure", "duration": "7s", "at": "2026-11-30T17:51:13Z" },
+      { "id": 46400495953, "workflow": "Tencent deploy", "conclusion": "skipped", "duration": "1s", "at": "2026-11-30T10:29:34Z" },
+      { "id": 46400473777, "workflow": "CI", "conclusion": "failure", "duration": "6s", "at": "2026-11-30T10:29:25Z" },
+      { "id": 46400031278, "workflow": "Tencent deploy", "conclusion": "skipped", "duration": "0s", "at": "2026-11-30T10:26:34Z" },
+      { "id": 46400009298, "workflow": "CI", "conclusion": "failure", "duration": "5s", "at": "2026-11-30T10:26:26Z" },
+      { "id": 46399269312, "workflow": "Tencent deploy", "conclusion": "skipped", "duration": "1s", "at": "2026-11-30T10:21:44Z" },
+      { "id": 46399239595, "workflow": "CI", "conclusion": "failure", "duration": "6s", "at": "2026-11-30T10:21:34Z" }
+    ]
+  },
+  "production": {
+    "base": "https://192.144.136.178",
+    "tls": "self-signed",
+    "method": "Node https GET, rejectUnauthorized:false (curl.exe schannel failed: SEC_E_NO_CREDENTIALS 0x8009030E)",
+    "authenticated": false,
+    "paths": {
+      "/metaontoos-platform/auth/config": {
+        "status": 200,
+        "body": { "mode": "account", "bootstrapRequired": false, "bootstrapEmail": "admin@metaontoos.com", "bootstrapAuthorized": false, "personalRuntime": true }
+      },
+      "/metaontoos-platform/auth/session": {
+        "status": 401,
+        "body": { "message": "请登录后访问工作区。", "code": "UNAUTHORIZED" }
+      },
+      "/metaontoos-platform/workbench": {
+        "status": 401,
+        "body": { "code": "UNAUTHORIZED", "message": "请登录后访问个人工作台。" }
+      },
+      "/": {
+        "status": 200,
+        "contentType": "text/html; charset=utf-8",
+        "length": 793,
+        "note": "HuntianOS 站点外壳"
+      },
+      "/login": {
+        "status": 200,
+        "contentType": "text/html; charset=utf-8",
+        "length": 793,
+        "note": "与 / 同字节数（SPA 回落）"
+      }
+    }
+  },
+  "local": {
+    "statusCommand": {
+      "command": "node scripts/development.mjs status",
+      "ok": false,
+      "error": "spawnSync powershell.exe EPERM（沙箱禁止派生子进程）",
+      "restarted": false
+    },
+    "receipt": {
+      "path": "D:/Hermes/Runtime/MetaOntoOS/development/instance.json",
+      "revision": "bb13152c597e9418e088c2f5dc58057bd7724aa1",
+      "startedAt": "2026-12-01T16:16:34.373Z",
+      "startedAtLocal": "2026-12-02T00:16:34+08:00",
+      "apiPid": 8828,
+      "platformPid": 225960
+    },
+    "portOwners": {
+      "3103": { "listening": true, "pid": 225960, "matchesReceipt": true },
+      "3104": { "listening": true, "pid": 8828, "matchesReceipt": true }
+    },
+    "endpoints": {
+      "GET http://127.0.0.1:3103/metaontoos-platform/auth/config": {
+        "status": 200,
+        "body": { "mode": "account", "bootstrapRequired": false, "bootstrapAuthorized": false, "personalRuntime": true }
+      },
+      "GET http://127.0.0.1:3103/workbench": {
+        "status": 401,
+        "body": { "code": "UNAUTHORIZED", "message": "登录状态已过期，请重新登录后继续。" },
+        "note": "未登录探测，预期"
+      },
+      "GET http://127.0.0.1:3104/health": {
+        "status": 200,
+        "body": { "ready": true, "scope": "local-development-workspace" }
+      },
+      "GET http://127.0.0.1:3104/": {
+        "status": 404,
+        "body": { "message": "请求内容或路径无效。", "code": "INVALID_REQUEST" },
+        "note": "API 根路由，预期"
+      }
+    },
+    "runningRevision": "bb13152c597e9418e088c2f5dc58057bd7724aa1",
+    "runningRevisionEvidence": ["instance.json revision", "3103/3104 监听 pid 与收据 pid 一致"]
+  },
+  "blockers": [
+    {
+      "issue": 105,
+      "title": "CI 0-step 计费阻断",
+      "stillOpen": true,
+      "evidence": "run 46477888572 9/9 jobs steps=0、runner_name 空、annotation 指向 account payments/spending limit；最后绿色 2026-11-04",
+      "owner": "仓库计费/额度（非代码）"
+    },
+    {
+      "issue": 91,
+      "title": "生产管理员登录 401",
+      "stillOpen": true,
+      "evidence": "生产 /auth/session 401、/workbench 401；auth/config 200 但 bootstrapRequired=false、bootstrapAuthorized=false",
+      "owner": "需合法生产凭据/初始化令牌"
+    },
+    {
+      "issue": 83,
+      "title": "生产无 active 本体",
+      "stillOpen": true,
+      "evidence": "受 #91 串行阻断，无新证据；此前 workspaceId 与内核唯一本体不一致、/models/active 404 仍无变化",
+      "owner": "依赖 #91"
+    },
+    {
+      "issue": 94,
+      "title": "生产写路径/验收夹具未验收",
+      "stillOpen": true,
+      "evidence": "夹具侧此前已通过；生产登录后写路径仍无法验收，依赖 #91",
+      "owner": "依赖 #91"
+    }
+  ],
+  "newFailures": [],
+  "boundaries": [
+    "生产仅 5 条 GET，未登录、未提交凭据、未猜密码",
+    "未对生产执行 POST/PUT/PATCH/DELETE，未初始化/发布/写业务数据",
+    "未重启或停止本地 3103/3104，未修改源码，未 commit/push",
+    "仓库路径写入被沙箱拒绝（workspace-write + 审批关闭），成果落盘于会话工作区同名路径",
+    "node scripts/development.mjs status 被沙箱 spawnSync EPERM 阻断，已改用收据+端口+HTTP 只读核对"
+  ],
+  "conclusion": "四个阻断项全部仍存在：#105 为账户计费 0-step，#91/#83/#94 被生产管理员 401 串行阻断。origin/main 与本地 HEAD 同步于 bb13152c，工作树无已跟踪改动，本地服务按该 revision 运行；生产只读探测无新增异常，Tencent deploy 仍 skipped。"
+}

@@ -1,0 +1,2149 @@
+{
+  "round": "round13",
+  "generatedAt": "2026-12-01T16:50:56.840Z",
+  "head": "bb13152c",
+  "headFull": "bb13152c597e9418e088c2f5dc58057bd7724aa1",
+  "instanceRevision": "bb13152c597e9418e088c2f5dc58057bd7724aa1",
+  "instanceStartedAt": "2026-12-01T16:16:34.373Z",
+  "instanceRevisionAtFinish": "bb13152c597e9418e088c2f5dc58057bd7724aa1",
+  "instanceStartedAtFinish": "2026-12-01T16:16:34.373Z",
+  "restartedDuringRun": false,
+  "base": "http://127.0.0.1:3103",
+  "devLogin": "http://127.0.0.1:3103/metaontoos-platform/auth/dev-login",
+  "browser": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+  "viewport": {
+    "width": 1440,
+    "height": 820
+  },
+  "durationMs": 53463,
+  "summary": {
+    "status": "pass",
+    "checks": {
+      "total": 24,
+      "pass": 24,
+      "fail": 0,
+      "blocked": 0
+    },
+    "severityCounts": {},
+    "p0": 0,
+    "p1": 0,
+    "highestPriority": "无 P0/P1 问题",
+    "coldInteractiveMs": 3341,
+    "hotDevLoginMs": 2830,
+    "directWorkbenchMs": 2729,
+    "normalizedDeepLinks": [
+      "ONTO:/workbench",
+      "DATA:/workbench",
+      "AI:/workbench",
+      "APP:/workbench",
+      "SHARED:/workbench"
+    ]
+  },
+  "environment": {
+    "rootStatus": 200,
+    "devLoginStatus": 303,
+    "devLoginLocation": "http://127.0.0.1:3103/metaontoos-platform/auth/dev-login/starting",
+    "consoleErrors": 24,
+    "pageErrors": 0,
+    "httpErrors": 48,
+    "networkFailures": 0,
+    "coldDocRequests": [
+      {
+        "t": 1796143858366,
+        "url": "http://127.0.0.1:3103/metaontoos-platform/auth/dev-login",
+        "redirectStatus": null,
+        "redirectLocation": null
+      },
+      {
+        "t": 1796143858819,
+        "url": "http://127.0.0.1:3103/metaontoos-platform/auth/dev-login/starting",
+        "redirectStatus": 303
+      },
+      {
+        "t": 1796143862385,
+        "url": "http://127.0.0.1:3103/metaontoos-platform/auth/dev-login",
+        "redirectStatus": null,
+        "redirectLocation": null
+      },
+      {
+        "t": 1796143862420,
+        "url": "http://127.0.0.1:3103/metaontoos-platform/auth/dev-login/starting",
+        "redirectStatus": 303
+      }
+    ],
+    "coldDocResponses": [
+      {
+        "t": 1796143858821,
+        "status": 200,
+        "url": "http://127.0.0.1:3103/metaontoos-platform/auth/dev-login/starting",
+        "type": "Document",
+        "mime": "text/html"
+      },
+      {
+        "t": 1796143859291,
+        "status": 200,
+        "url": "http://127.0.0.1:3103/workbench",
+        "type": "Document",
+        "mime": "text/html"
+      }
+    ]
+  },
+  "timings": {
+    "coldDevLogin": {
+      "interactiveMs": 3341,
+      "firstHomeMs": 3341,
+      "reached": true,
+      "error": null
+    },
+    "hotDevLogin": {
+      "ms": 2830,
+      "ready": true,
+      "state": {
+        "pathname": "/workbench",
+        "h1": ""
+      }
+    },
+    "directWorkbench": {
+      "ms": 2729,
+      "ready": true
+    },
+    "center_ONTO": 3008,
+    "center_DATA": 3162,
+    "center_AI": 3198,
+    "center_APP": 3066,
+    "center_SHARED": 3543,
+    "clearanceInitial": {
+      "scrollContainer": "moo-data-page",
+      "scrollerTop": 49,
+      "scrollerBottom": 642,
+      "scrollTop": 565,
+      "maxScroll": 565,
+      "atBottom": true,
+      "viewportBottom": 820,
+      "dockTop": 666,
+      "dockHeight": 130,
+      "contentBottom": 448,
+      "clearance": 218,
+      "lastChild": "moo-dc-panel moo-dc-catalog",
+      "lastRowBottom": 2110,
+      "pagerBottom": 385,
+      "pageSizeBottom": 429,
+      "dataPaddingBottom": "194px",
+      "mainPaddingBottom": "178px",
+      "clearanceVar": "178px"
+    },
+    "clearancePage2": {
+      "scrollContainer": "moo-data-page",
+      "scrollerTop": 49,
+      "scrollerBottom": 642,
+      "scrollTop": 565,
+      "maxScroll": 565,
+      "atBottom": true,
+      "viewportBottom": 820,
+      "dockTop": 666,
+      "dockHeight": 130,
+      "contentBottom": 448,
+      "clearance": 218,
+      "lastChild": "moo-dc-panel moo-dc-catalog",
+      "lastRowBottom": 2037,
+      "pagerBottom": 385,
+      "pageSizeBottom": 429,
+      "dataPaddingBottom": "194px",
+      "mainPaddingBottom": "178px",
+      "clearanceVar": "178px"
+    },
+    "clearanceBack": {
+      "scrollContainer": "moo-data-page",
+      "scrollerTop": 49,
+      "scrollerBottom": 642,
+      "scrollTop": 565,
+      "maxScroll": 565,
+      "atBottom": true,
+      "viewportBottom": 820,
+      "dockTop": 666,
+      "dockHeight": 130,
+      "contentBottom": 448,
+      "clearance": 218,
+      "lastChild": "moo-dc-panel moo-dc-catalog",
+      "lastRowBottom": 2110,
+      "pagerBottom": 385,
+      "pageSizeBottom": 429,
+      "dataPaddingBottom": "194px",
+      "mainPaddingBottom": "178px",
+      "clearanceVar": "178px"
+    },
+    "aiKnowledge": 2712,
+    "application": 4302,
+    "shared": 4517
+  },
+  "checks": [
+    {
+      "id": "ENV-00",
+      "name": "固定实例与运行版本可用",
+      "group": "environment",
+      "severity": "P0",
+      "state": "pass",
+      "url": "http://127.0.0.1:3103/",
+      "screenshot": null,
+      "classification": "product",
+      "repro": [],
+      "expected": "",
+      "actual": "",
+      "assertions": [
+        {
+          "ok": true,
+          "label": "读取 instance.json",
+          "actual": "ok"
+        },
+        {
+          "ok": true,
+          "label": "running revision 等于 HEAD",
+          "actual": "HEAD bb13152c / running bb13152c597e"
+        },
+        {
+          "ok": true,
+          "label": "GET / 返回 200",
+          "actual": "200"
+        },
+        {
+          "ok": true,
+          "label": "GET dev-login 303 到工作台/进度页",
+          "actual": "303 -> http://127.0.0.1:3103/metaontoos-platform/auth/dev-login/starting"
+        }
+      ],
+      "detail": "startedAt 2026-12-01T16:16:34.373Z; pid undefined"
+    },
+    {
+      "id": "COLD-01",
+      "name": "首次 dev-login（冷浏览器）到 HOME 可交互",
+      "group": "cold",
+      "severity": "P1",
+      "state": "pass",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/dev-login",
+      "screenshot": "screens-ui13/00-cold-home.png",
+      "classification": "product",
+      "repro": [
+        "新开无会话浏览器",
+        "访问 http://127.0.0.1:3103/metaontoos-platform/auth/dev-login",
+        "等待重定向并记录可交互时间"
+      ],
+      "expected": "重定向到 /workbench 并渲染 HOME；无“无法读取/请稍后重试”；≤15s",
+      "actual": "interactive=3341ms, firstHome=3341ms, error=none",
+      "assertions": [
+        {
+          "ok": true,
+          "label": "进入 /workbench 且 HOME 可交互",
+          "actual": "true"
+        },
+        {
+          "ok": true,
+          "label": "可交互耗时 ≤ 15000ms",
+          "actual": "3341ms"
+        },
+        {
+          "ok": true,
+          "label": "无“无法读取 / 请稍后重试 / 503”等文案",
+          "actual": "无"
+        },
+        {
+          "ok": true,
+          "label": "冷启动期间无 console.error",
+          "actual": "0"
+        },
+        {
+          "ok": true,
+          "label": "冷启动期间无 pageerror",
+          "actual": "0"
+        }
+      ],
+      "detail": "464ms path:/metaontoos-platform/auth/dev-login/starting; 916ms path:/workbench; 3341ms home-visible"
+    },
+    {
+      "id": "HOME-10",
+      "name": "平台首页 HOME 渲染（星图/五中心入口）",
+      "group": "home",
+      "severity": "P1",
+      "state": "pass",
+      "url": "http://127.0.0.1:3103/workbench",
+      "screenshot": "screens-ui13/00-cold-home.png",
+      "classification": "product",
+      "repro": [],
+      "expected": "",
+      "actual": "",
+      "assertions": [
+        {
+          "ok": true,
+          "label": "[data-testid=platform-home] 存在",
+          "actual": "true"
+        },
+        {
+          "ok": true,
+          "label": "[data-metaontoos-main=HOME] 存在",
+          "actual": "true"
+        },
+        {
+          "ok": true,
+          "label": "星图 iframe (platform-home-orbit) 存在",
+          "actual": "true"
+        },
+        {
+          "ok": true,
+          "label": "正文非空 ≥120 字符",
+          "actual": "170"
+        },
+        {
+          "ok": true,
+          "label": "可见五中心入口 ≥3",
+          "actual": "5"
+        }
+      ],
+      "detail": "centerLinks=本体中心 | 数据中心 | AI 中心 | 应用中心 | 共享配置"
+    },
+    {
+      "id": "COLD-02",
+      "name": "已有会话时 dev-login 热路径",
+      "group": "cold",
+      "severity": "P1",
+      "state": "pass",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/dev-login",
+      "screenshot": null,
+      "classification": "product",
+      "repro": [],
+      "expected": "",
+      "actual": "",
+      "assertions": [
+        {
+          "ok": true,
+          "label": "复用会话进入 HOME",
+          "actual": "ok"
+        },
+        {
+          "ok": true,
+          "label": "热路径可交互 ≤8000ms",
+          "actual": "2830ms"
+        },
+        {
+          "ok": true,
+          "label": "无错误文案",
+          "actual": "null"
+        }
+      ],
+      "detail": "same browser session, second dev-login"
+    },
+    {
+      "id": "COLD-03",
+      "name": "直接访问 /workbench（会话有效）",
+      "group": "cold",
+      "severity": "P1",
+      "state": "pass",
+      "url": "http://127.0.0.1:3103/workbench",
+      "screenshot": null,
+      "classification": "product",
+      "repro": [],
+      "expected": "",
+      "actual": "",
+      "assertions": [
+        {
+          "ok": true,
+          "label": "直接进入 HOME",
+          "actual": "ok"
+        },
+        {
+          "ok": true,
+          "label": "加载 ≤8000ms",
+          "actual": "2729ms"
+        },
+        {
+          "ok": true,
+          "label": "无错误文案",
+          "actual": "null"
+        }
+      ],
+      "detail": ""
+    },
+    {
+      "id": "CENTER-ONTO",
+      "name": "五中心深链 · ONTO",
+      "group": "centers",
+      "severity": "P0",
+      "state": "pass",
+      "url": "http://127.0.0.1:3103/workbench/ontology",
+      "screenshot": "screens-ui13/01-center-ontology.png",
+      "classification": "product",
+      "repro": [
+        "新导航到 http://127.0.0.1:3103/workbench/ontology"
+      ],
+      "expected": "落地 ONTO 中心（ontology landing），无错误文案",
+      "actual": "ms=3008; main=; h1=本体列表; final=/workbench",
+      "assertions": [
+        {
+          "ok": true,
+          "label": "页面在超时内可交互",
+          "actual": "ok"
+        },
+        {
+          "ok": true,
+          "label": "中心内容标记出现 (onto)",
+          "actual": "true"
+        },
+        {
+          "ok": true,
+          "label": "data-metaontoos-main=null",
+          "actual": ""
+        },
+        {
+          "ok": true,
+          "label": "落地耗时 ≤60000ms",
+          "actual": "3008ms"
+        },
+        {
+          "ok": true,
+          "label": "无错误文案",
+          "actual": "null"
+        }
+      ],
+      "detail": "finalUrl=http://127.0.0.1:3103/workbench (URL 归一化)"
+    },
+    {
+      "id": "CENTER-DATA",
+      "name": "五中心深链 · DATA",
+      "group": "centers",
+      "severity": "P0",
+      "state": "pass",
+      "url": "http://127.0.0.1:3103/workbench/data",
+      "screenshot": "screens-ui13/02-center-data.png",
+      "classification": "product",
+      "repro": [
+        "新导航到 http://127.0.0.1:3103/workbench/data"
+      ],
+      "expected": "落地 DATA 中心（DATA），无错误文案",
+      "actual": "ms=3162; main=DATA; h1=数据目录; final=/workbench",
+      "assertions": [
+        {
+          "ok": true,
+          "label": "页面在超时内可交互",
+          "actual": "ok"
+        },
+        {
+          "ok": true,
+          "label": "中心内容标记出现 (dataMain)",
+          "actual": "true"
+        },
+        {
+          "ok": true,
+          "label": "data-metaontoos-main=DATA",
+          "actual": "DATA"
+        },
+        {
+          "ok": true,
+          "label": "落地耗时 ≤20000ms",
+          "actual": "3162ms"
+        },
+        {
+          "ok": true,
+          "label": "无错误文案",
+          "actual": "null"
+        }
+      ],
+      "detail": "finalUrl=http://127.0.0.1:3103/workbench (URL 归一化)"
+    },
+    {
+      "id": "CENTER-AI",
+      "name": "五中心深链 · AI",
+      "group": "centers",
+      "severity": "P0",
+      "state": "pass",
+      "url": "http://127.0.0.1:3103/workbench/ai",
+      "screenshot": "screens-ui13/03-center-ai.png",
+      "classification": "product",
+      "repro": [
+        "新导航到 http://127.0.0.1:3103/workbench/ai"
+      ],
+      "expected": "落地 AI 中心（AI），无错误文案",
+      "actual": "ms=3198; main=AI; h1=AI 中心; final=/workbench",
+      "assertions": [
+        {
+          "ok": true,
+          "label": "页面在超时内可交互",
+          "actual": "ok"
+        },
+        {
+          "ok": true,
+          "label": "中心内容标记出现 (aiMain)",
+          "actual": "true"
+        },
+        {
+          "ok": true,
+          "label": "data-metaontoos-main=AI",
+          "actual": "AI"
+        },
+        {
+          "ok": true,
+          "label": "落地耗时 ≤20000ms",
+          "actual": "3198ms"
+        },
+        {
+          "ok": true,
+          "label": "无错误文案",
+          "actual": "null"
+        }
+      ],
+      "detail": "finalUrl=http://127.0.0.1:3103/workbench (URL 归一化)"
+    },
+    {
+      "id": "CENTER-APP",
+      "name": "五中心深链 · APP",
+      "group": "centers",
+      "severity": "P0",
+      "state": "pass",
+      "url": "http://127.0.0.1:3103/workbench/application",
+      "screenshot": "screens-ui13/04-center-application.png",
+      "classification": "product",
+      "repro": [
+        "新导航到 http://127.0.0.1:3103/workbench/application"
+      ],
+      "expected": "落地 APP 中心（APP），无错误文案",
+      "actual": "ms=3066; main=APP; h1=提案、人工确认与执行; final=/workbench",
+      "assertions": [
+        {
+          "ok": true,
+          "label": "页面在超时内可交互",
+          "actual": "ok"
+        },
+        {
+          "ok": true,
+          "label": "中心内容标记出现 (appMain)",
+          "actual": "true"
+        },
+        {
+          "ok": true,
+          "label": "data-metaontoos-main=APP",
+          "actual": "APP"
+        },
+        {
+          "ok": true,
+          "label": "落地耗时 ≤20000ms",
+          "actual": "3066ms"
+        },
+        {
+          "ok": true,
+          "label": "无错误文案",
+          "actual": "null"
+        }
+      ],
+      "detail": "finalUrl=http://127.0.0.1:3103/workbench (URL 归一化)"
+    },
+    {
+      "id": "CENTER-SHARED",
+      "name": "五中心深链 · SHARED",
+      "group": "centers",
+      "severity": "P0",
+      "state": "pass",
+      "url": "http://127.0.0.1:3103/workbench/shared",
+      "screenshot": "screens-ui13/05-center-shared.png",
+      "classification": "product",
+      "repro": [
+        "新导航到 http://127.0.0.1:3103/workbench/shared"
+      ],
+      "expected": "落地 SHARED 中心（SHARED），无错误文案",
+      "actual": "ms=3543; main=SHARED; h1=成员与身份; final=/workbench",
+      "assertions": [
+        {
+          "ok": true,
+          "label": "页面在超时内可交互",
+          "actual": "ok"
+        },
+        {
+          "ok": true,
+          "label": "中心内容标记出现 (sharedMain)",
+          "actual": "true"
+        },
+        {
+          "ok": true,
+          "label": "data-metaontoos-main=SHARED",
+          "actual": "SHARED"
+        },
+        {
+          "ok": true,
+          "label": "落地耗时 ≤20000ms",
+          "actual": "3543ms"
+        },
+        {
+          "ok": true,
+          "label": "无错误文案",
+          "actual": "null"
+        }
+      ],
+      "detail": "finalUrl=http://127.0.0.1:3103/workbench (URL 归一化)"
+    },
+    {
+      "id": "DATA-20",
+      "name": "数据目录加载与列表结构",
+      "group": "data",
+      "severity": "P0",
+      "state": "pass",
+      "url": "http://127.0.0.1:3103/workbench/data",
+      "screenshot": "screens-ui13/10-data-catalog.png",
+      "classification": "product",
+      "repro": [
+        "http://127.0.0.1:3103/workbench/data",
+        "等待“正在读取数据目录…”结束"
+      ],
+      "expected": "目录表格渲染、分页显示、含“业务关联”列、无错误",
+      "actual": "rows=25; pager=第 1 / 6 页 · 共 148 份 上一页 下一页; coverageErr=false",
+      "assertions": [
+        {
+          "ok": true,
+          "label": "目录数据已返回",
+          "actual": "true"
+        },
+        {
+          "ok": true,
+          "label": "目录表格存在",
+          "actual": "true"
+        },
+        {
+          "ok": true,
+          "label": "当前页有数据行",
+          "actual": "25"
+        },
+        {
+          "ok": true,
+          "label": "表头含“业务关联”",
+          "actual": "数据名称与用途|当前情况|业务关联|最后更新|来源|下一步"
+        },
+        {
+          "ok": true,
+          "label": "分页文案可见",
+          "actual": "第 1 / 6 页 · 共 148 份 上一页 下一页"
+        },
+        {
+          "ok": true,
+          "label": "无残留加载提示",
+          "actual": ""
+        },
+        {
+          "ok": true,
+          "label": "业务关联列读取无错误",
+          "actual": ""
+        },
+        {
+          "ok": true,
+          "label": "目录无错误 alert",
+          "actual": ""
+        }
+      ],
+      "detail": "pageSize=25; legend=「业务关联」列统计这份数据已登记到业务对象的映射结果与检查问题；映射次数与消费者数量见数据详情「业务关联」页。"
+    },
+    {
+      "id": "DATA-21",
+      "name": "数据目录分页往返（1→2→1）",
+      "group": "data",
+      "severity": "P0",
+      "state": "pass",
+      "url": "http://127.0.0.1:3103/workbench/data",
+      "screenshot": "screens-ui13/11-data-catalog-page2.png",
+      "classification": "product",
+      "repro": [
+        "数据目录第 1 页",
+        "点击“下一页”",
+        "点击“上一页”"
+      ],
+      "expected": "页码/首行随页变化，返回后恢复",
+      "actual": "next=第 2 / 6 页 · 共 148 份 上一页 下一页 first=采购订单明细; back=第 1 / 6 页 · 共 148 份 上一页 下一页",
+      "assertions": [
+        {
+          "ok": true,
+          "label": "点击“下一页”可用",
+          "actual": "ok"
+        },
+        {
+          "ok": true,
+          "label": "第 2 页页码与首行变化",
+          "actual": "第 2 / 6 页 · 共 148 份 上一页 下一页 / 采购订单明细"
+        },
+        {
+          "ok": true,
+          "label": "点击“上一页”可用",
+          "actual": "true"
+        },
+        {
+          "ok": true,
+          "label": "返回第 1 页且首行恢复",
+          "actual": "第 1 / 6 页 · 共 148 份 上一页 下一页 / 演示设备台账"
+        },
+        {
+          "ok": true,
+          "label": "翻页过程无 alert",
+          "actual": ""
+        }
+      ],
+      "detail": ""
+    },
+    {
+      "id": "DATA-22",
+      "name": "数据目录“业务关联”列状态",
+      "group": "data",
+      "severity": "P1",
+      "state": "pass",
+      "url": "http://127.0.0.1:3103/workbench/data",
+      "screenshot": "screens-ui13/10-data-catalog.png",
+      "classification": "product",
+      "repro": [
+        "数据目录",
+        "查看“业务关联”列与图例"
+      ],
+      "expected": "列有值（已关联/待确认/未登记），无“状态未知/读取失败”",
+      "actual": "{\"2 项问题 object-excel-demo-workshop-1015\":1,\"未登记\":23,\"已关联 object-poc-material\":1}",
+      "assertions": [
+        {
+          "ok": true,
+          "label": "表头含“业务关联”",
+          "actual": "数据名称与用途|当前情况|业务关联|最后更新|来源|下一步"
+        },
+        {
+          "ok": true,
+          "label": "无“状态未知/读取失败”单元格",
+          "actual": ""
+        },
+        {
+          "ok": true,
+          "label": "业务关联图例存在",
+          "actual": "「业务关联」列统计这份数据已登记到业务对象的映射结果与检查问题；映射次数与消费者数量见数据详情「业务关联」页。"
+        },
+        {
+          "ok": true,
+          "label": "无 coverage 读取错误条",
+          "actual": ""
+        }
+      ],
+      "detail": "coverageDist={\"2 项问题 object-excel-demo-workshop-1015\":1,\"未登记\":23,\"已关联 object-poc-material\":1}"
+    },
+    {
+      "id": "DATA-23",
+      "name": "数据目录底部 clearance（composer 不遮挡）",
+      "group": "data",
+      "severity": "P0",
+      "state": "pass",
+      "url": "http://127.0.0.1:3103/workbench/data",
+      "screenshot": "screens-ui13/10b-data-catalog-bottom.png",
+      "classification": "product",
+      "repro": [
+        "数据目录",
+        "等待加载完成",
+        "滚动到底部，比较分页与 composer 顶边"
+      ],
+      "expected": "clearance ≥24px，分页/每页数据均不被 composer 遮住",
+      "actual": "initial: clearance=218 dockTop=666 pagerBottom=385 pageSizeBottom=429 atBottom=true | page2: clearance=218 dockTop=666 pagerBottom=385 pageSizeBottom=429 atBottom=true | back: clearance=218 dockTop=666 pagerBottom=385 pageSizeBottom=429 atBottom=true",
+      "assertions": [
+        {
+          "ok": true,
+          "label": "三次测量（首载/第2页/返回）",
+          "actual": "3"
+        },
+        {
+          "ok": true,
+          "label": "每次 clearance ≥24px",
+          "actual": "218,218,218"
+        },
+        {
+          "ok": true,
+          "label": "分页条不被 composer 遮挡",
+          "actual": "385/666,385/666,385/666"
+        },
+        {
+          "ok": true,
+          "label": "每页数据选择器不被遮挡",
+          "actual": "429/666,429/666,429/666"
+        }
+      ],
+      "detail": "{\"scrollContainer\":\"moo-data-page\",\"scrollerTop\":49,\"scrollerBottom\":642,\"scrollTop\":565,\"maxScroll\":565,\"atBottom\":true,\"viewportBottom\":820,\"dockTop\":666,\"dockHeight\":130,\"contentBottom\":448,\"clearance\":218,\"lastChild\":\"moo-dc-panel moo-dc-catalog\",\"lastRowBottom\":2110,\"pagerBottom\":385,\"pageSizeBottom\":429,\"dataPaddingBottom\":\"194px\",\"mainPaddingBottom\":\"178px\",\"clearanceVar\":\"178px\"} || {\"scrollContainer\":\"moo-data-page\",\"scrollerTop\":49,\"scrollerBottom\":642,\"scrollTop\":565,\"maxScroll\":565,\"atBottom\":true,\"viewportBottom\":820,\"dockTop\":666,\"dockHeight\":130,\"contentBottom\":448,\"clearance\":218,\"lastChild\":\"moo-dc-panel moo-dc-catalog\",\"lastRowBottom\":2037,\"pagerBottom\":385,\"pageSizeBottom\":429,\"dataPaddingBottom\":\"194px\",\"mainPaddingBottom\":\"178px\",\"clearanceVar\":\"178px\"} || {\"scrollContainer\":\"moo-data-page\",\"scrollerTop\":49,\"scrollerBottom\":642,\"scrollTop\":565,\"maxScroll\":565,\"atBottom\":true,\"viewportBottom\":820,\"dockTop\":666,\"dockHeight\":130,\"contentBottom\":448,\"clearance\":218,\"lastChild\":\"moo-dc-panel moo-dc-catalog\",\"lastRowBottom\":2110,\"pagerBottom\":385,\"pageSizeBottom\":429,\"dataPaddingBottom\":\"194px\",\"mainPaddingBottom\":\"178px\",\"clearanceVar\":\"178px\"}"
+    },
+    {
+      "id": "DATA-24",
+      "name": "数据详情“业务关联”页",
+      "group": "data",
+      "severity": "P1",
+      "state": "pass",
+      "url": "http://127.0.0.1:3103/workbench/data",
+      "screenshot": "screens-ui13/13-data-asset-business.png",
+      "classification": "product",
+      "repro": [
+        "数据目录",
+        "点击首行数据名称",
+        "切换到“业务关联”页"
+      ],
+      "expected": "详情打开，业务关联页渲染（映射/消费者/空态），无读取失败",
+      "actual": "tabs=数据内容,业务关联*,检查问题,更新记录,来源与使用; assoc=rendered; alerts=",
+      "assertions": [
+        {
+          "ok": true,
+          "label": "打开首行数据详情",
+          "actual": "查看资产：演示设备台账"
+        },
+        {
+          "ok": true,
+          "label": "详情含“业务关联”页签",
+          "actual": "数据内容|业务关联|检查问题|更新记录|来源与使用"
+        },
+        {
+          "ok": true,
+          "label": "业务关联容器渲染",
+          "actual": "true"
+        },
+        {
+          "ok": true,
+          "label": "业务关联页无 alert",
+          "actual": ""
+        }
+      ],
+      "detail": "影响分析 2 次映射 · 20 项消费者 只读遍历：数据资产 → 映射运行 → 对象/关系 → 消费者。范围仅限当前工作区、已发布本体与已有映射；AI 员工与外部消费方不在本轮范围。 映射运行 2 受影响对象类型 2 受影响关系类型 1 消费者 20 受影响映射 object-excel-demo-workshop-1015 local-ontology@snapshot-5 · 检查未通过 · 2026/11/27 07:45:43 运行 f8849f99-eca7-4f63-961c-ff1e0b36d0f2 列级定位 来源列 业务属性 所属车间编码column-7 车间编码property-excel-demo-workshop-1015-code 所属车间名称column-8 车间名称property-excel-demo-workshop-1015-name object-excel-demo-device-1015 local-ontology@snapshot-5 · 已关联 · 2026/11/27 07:34:23 运行 76321997-0d27-4007-8248"
+    },
+    {
+      "id": "RUN-30",
+      "name": "数据中心 · 运行记录",
+      "group": "runs",
+      "severity": "P0",
+      "state": "pass",
+      "url": "http://127.0.0.1:3103/workbench/data",
+      "screenshot": "screens-ui13/20-data-runs.png",
+      "classification": "product",
+      "repro": [
+        "数据中心",
+        "点击“运行记录”"
+      ],
+      "expected": "运行记录面板加载完成，无错误",
+      "actual": "items=20; panels=通知收件箱|定时同步计划|调度执行|事件出口|数据获取运行|回填请求|统一运行视图",
+      "assertions": [
+        {
+          "ok": true,
+          "label": "点击“运行记录”",
+          "actual": "运行记录"
+        },
+        {
+          "ok": true,
+          "label": "标题为“运行记录”",
+          "actual": "运行记录"
+        },
+        {
+          "ok": true,
+          "label": "无“正在读取映射运行…”残留",
+          "actual": "false"
+        },
+        {
+          "ok": true,
+          "label": "运行列表或空态可见",
+          "actual": "items=20, empty=true"
+        },
+        {
+          "ok": true,
+          "label": "无错误 alert",
+          "actual": ""
+        }
+      ],
+      "detail": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 工作台操作员 官方网站 退出登录 设置 数据目录 数据接入 业务对象 待处理 数据运算 运行记录 数据服务 添加数据 数据中心 / 运行记录 运行记录 查看导入、检查、更新和业务关联的过程，核对每一次结果。 刷新列表 通知收件箱 运行失败、质量评估未通过与数据过期只写入应用内通知；通知只含标识、计数与错误摘要，不含源数据或凭据。 未读 全部 刷新 全部标记已读 数据过期扫描 worker 未启用（notifica"
+    },
+    {
+      "id": "SVC-31",
+      "name": "数据中心 · 数据服务",
+      "group": "service",
+      "severity": "P0",
+      "state": "pass",
+      "url": "http://127.0.0.1:3103/workbench/data",
+      "screenshot": "screens-ui13/21-data-service.png",
+      "classification": "product",
+      "repro": [
+        "数据中心",
+        "点击“数据服务”"
+      ],
+      "expected": "数据服务页：引擎状态/已发布本体版本/调用证据，无读取失败",
+      "actual": "catalog=true; models=11; heading=已发布本体版本 11; error=false",
+      "assertions": [
+        {
+          "ok": true,
+          "label": "点击“数据服务”",
+          "actual": "数据服务"
+        },
+        {
+          "ok": true,
+          "label": "标题为“数据服务”",
+          "actual": "数据服务"
+        },
+        {
+          "ok": true,
+          "label": "数据服务目录面板存在",
+          "actual": "true"
+        },
+        {
+          "ok": true,
+          "label": "引擎/语义状态可见",
+          "actual": "true"
+        },
+        {
+          "ok": true,
+          "label": "已发布本体版本表格或明确空态",
+          "actual": "rows=11"
+        },
+        {
+          "ok": true,
+          "label": "无加载残留",
+          "actual": "false"
+        },
+        {
+          "ok": true,
+          "label": "无数据服务读取失败",
+          "actual": "false"
+        },
+        {
+          "ok": true,
+          "label": "无错误 alert",
+          "actual": ""
+        }
+      ],
+      "detail": "已发布本体版本 11 当前工作区生效本体版本：local-ontology · snapshot-5 模型 版本 摘要 对象类型 关系类型 状态 acceptance-r6-f1-20261126000349 1 7934e389d166… 2 1 已发布 local-ontology 22 d4c5652b82eb… 33 38 已发布 local-ontology 23.1 ab894eb300a2… 34 39 已发布 local-ontology snapshot-4 c2bf3423932b… 34 39 已发布 local-ontology snapshot-5 111e64f0c"
+    },
+    {
+      "id": "AI-40",
+      "name": "AI 中心 · 知识库深链与来源读取",
+      "group": "ai",
+      "severity": "P0",
+      "state": "pass",
+      "url": "http://127.0.0.1:3103/workbench/ai/knowledge",
+      "screenshot": "screens-ui13/30-ai-knowledge.png",
+      "classification": "product",
+      "repro": [
+        "导航到 http://127.0.0.1:3103/workbench/ai/knowledge"
+      ],
+      "expected": "知识库区域激活、来源下拉读取完成、文档/空态可见，无来源读取失败",
+      "actual": "ms=2712; area=employees,knowledge*,connections,tasks; sources=51; docs=5",
+      "assertions": [
+        {
+          "ok": true,
+          "label": "知识库区域渲染",
+          "actual": "ok"
+        },
+        {
+          "ok": true,
+          "label": "知识库区域激活",
+          "actual": "employees:null,knowledge:page,connections:null,tasks:null"
+        },
+        {
+          "ok": true,
+          "label": "知识库标题",
+          "actual": "知识库"
+        },
+        {
+          "ok": true,
+          "label": "来源下拉已结束读取",
+          "actual": "51 options; error="
+        },
+        {
+          "ok": true,
+          "label": "无“数据中心来源读取失败”",
+          "actual": ""
+        },
+        {
+          "ok": true,
+          "label": "文档列表或空态可见",
+          "actual": "; "
+        },
+        {
+          "ok": true,
+          "label": "知识库无错误 alert",
+          "actual": ""
+        }
+      ],
+      "detail": "sourceFirst8=[{\"v\":\"\",\"t\":\"请选择数据中心资产或数据集\"},{\"v\":\"asset:9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"t\":\"资产 · 演示设备台账（资产 · 演示设备台账）\"},{\"v\":\"asset:eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.Qk9N\",\"t\":\"资产 · BOM（资产 · BOM）\"},{\"v\":\"asset:eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.TVBT5Li75L2T\",\"t\":\"资产 · MPS主体（资产 · MPS主体）\"},{\"v\":\"asset:eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.TVBT6K6h5YiS5piO57uG6KGM\",\"t\":\"资产 · MPS计划明细行（资产 · MPS计划明细行）\"},{\"v\":\"asset:eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.TVJQ6L-Q6KGM57uT5p6c\",\"t\":\"资产 · MRP运行结果（资产 · MRP运行结果）\"},{\"v\":\"asset:eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.UE9D6IyD5Zu06K-05piO\",\"t\":\"资产 · POC范围说明（资产 · POC范围说明）\"},{\"v\":\"asset:eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.5Lqn5oiQ5ZOB\",\"t\":\"资产 · 产成品（资产 · 产成品）\"}]; retrieval=入库并切片|子串检索|语义检索|组合检索|上一页|下一页"
+    },
+    {
+      "id": "AI-41",
+      "name": "AI 知识库 · 选择数据中心来源",
+      "group": "ai",
+      "severity": "P1",
+      "state": "pass",
+      "url": "http://127.0.0.1:3103/workbench/ai/knowledge",
+      "screenshot": "screens-ui13/31-ai-knowledge-source.png",
+      "classification": "product",
+      "repro": [
+        "AI 中心 → 知识库",
+        "在“数据中心来源”选择首个来源"
+      ],
+      "expected": "已选来源提示出现，无读取失败",
+      "actual": "pick=资产 · 演示设备台账（资产 · 演示设备台账）; selection=已选来源：资产 · 演示设备台账 · 9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm; error=",
+      "assertions": [
+        {
+          "ok": true,
+          "label": "选择来源",
+          "actual": "资产 · 演示设备台账（资产 · 演示设备台账）"
+        },
+        {
+          "ok": true,
+          "label": "已选来源状态可见",
+          "actual": "已选来源：资产 · 演示设备台账 · 9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm"
+        },
+        {
+          "ok": true,
+          "label": "无来源读取失败",
+          "actual": ""
+        },
+        {
+          "ok": true,
+          "label": "无错误 alert",
+          "actual": ""
+        }
+      ],
+      "detail": "请选择数据中心资产或数据集 | 资产 · 演示设备台账（资产 · 演示设备台账） | 资产 · BOM（资产 · BOM） | 资产 · MPS主体（资产 · MPS主体） | 资产 · MPS计划明细行（资产 · MPS计划明细行） | 资产 · MRP运行结果（资产 · MRP运行结果） | 资产 · POC范围说明（资产 · POC范围说明） | 资产 · 产成品（资产 · 产成品）"
+    },
+    {
+      "id": "APP-50",
+      "name": "应用中心深链落点",
+      "group": "app",
+      "severity": "P0",
+      "state": "pass",
+      "url": "http://127.0.0.1:3103/workbench/application",
+      "screenshot": "screens-ui13/40-application-center.png",
+      "classification": "product",
+      "repro": [
+        "导航到 http://127.0.0.1:3103/workbench/application"
+      ],
+      "expected": "应用中心 main=APP，提案/编排视图渲染",
+      "actual": "ms=4302; h1=提案、人工确认与执行; tabs=业务提案|应用编排; proposals=10",
+      "assertions": [
+        {
+          "ok": true,
+          "label": "APP main 渲染",
+          "actual": "ok"
+        },
+        {
+          "ok": true,
+          "label": "标题含“提案”",
+          "actual": "提案、人工确认与执行"
+        },
+        {
+          "ok": true,
+          "label": "业务提案视图入口",
+          "actual": "业务提案|应用编排"
+        },
+        {
+          "ok": true,
+          "label": "无残留加载",
+          "actual": "false"
+        },
+        {
+          "ok": true,
+          "label": "提案列表读取无错误",
+          "actual": ""
+        }
+      ],
+      "detail": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 工作台操作员 官方网站 退出登录 设置 应用中心 · 正式业务操作 提案、人工确认与执行 从完整查询定位目标，核对差异后明确确认，再执行并读取实际回执。 业务提案应用编排 正式动作与查询 正式对象版本 / 动作 / 流程 选择正式动作… 业务伙伴 v1.0 · 维护业务伙伴基本信息 · 业务伙伴信息核对流程 业务伙伴 v1.1 · 维护业务伙伴基本信息 · 业务伙伴信息核对流程 持久化提案 刷新提案列表 执行成功"
+    },
+    {
+      "id": "APP-51",
+      "name": "应用中心业务能力读取（已知 P1 回归）",
+      "group": "app",
+      "severity": "P1",
+      "state": "pass",
+      "url": "http://127.0.0.1:3103/workbench/application",
+      "screenshot": "screens-ui13/40-application-center.png",
+      "classification": "product",
+      "repro": [
+        "应用中心",
+        "读取动作能力/提案列表"
+      ],
+      "expected": "无 APP_CAPABILITY_NOT_FOUND / INVALID_SEMANTIC_SCOPE",
+      "actual": "no known error code in visible text",
+      "assertions": [
+        {
+          "ok": true,
+          "label": "无 APP_CAPABILITY_NOT_FOUND / INVALID_SEMANTIC_SCOPE",
+          "actual": "无"
+        }
+      ],
+      "detail": "capability notices: none"
+    },
+    {
+      "id": "SHARED-60",
+      "name": "共享配置深链落点与主题",
+      "group": "shared",
+      "severity": "P0",
+      "state": "pass",
+      "url": "http://127.0.0.1:3103/workbench/shared",
+      "screenshot": "screens-ui13/41-shared.png",
+      "classification": "product",
+      "repro": [
+        "导航到 http://127.0.0.1:3103/workbench/shared"
+      ],
+      "expected": "SHARED main、侧栏主题、标题渲染",
+      "actual": "ms=4517; h1=成员与身份; sidebar=8; active=成员与身份",
+      "assertions": [
+        {
+          "ok": true,
+          "label": "SHARED main 渲染",
+          "actual": "ok"
+        },
+        {
+          "ok": true,
+          "label": "侧栏主题 ≥6",
+          "actual": "8"
+        },
+        {
+          "ok": true,
+          "label": "标题可见",
+          "actual": "成员与身份"
+        },
+        {
+          "ok": true,
+          "label": "无“正在读取共享配置…”残留",
+          "actual": "false"
+        },
+        {
+          "ok": true,
+          "label": "无错误 alert",
+          "actual": ""
+        }
+      ],
+      "detail": "成员与身份 | 角色与授权 | 执行策略 | 凭据引用 | 公共参数 | 品牌与外观 | dsh 功能开关 | 变更记录"
+    },
+    {
+      "id": "SHARED-61",
+      "name": "共享配置 · dsh 功能开关/运行版本",
+      "group": "shared",
+      "severity": "P1",
+      "state": "pass",
+      "url": "http://127.0.0.1:3103/workbench/shared",
+      "screenshot": "screens-ui13/42-shared-dsh.png",
+      "classification": "product",
+      "repro": [
+        "共享配置",
+        "点击“dsh 功能开关”"
+      ],
+      "expected": "功能开关面板打开，显示 DSH 运行版本",
+      "actual": "click=dsh 功能开关; version=当前运行版本 v0.2.3-alpha.2 来自已安装的官方包 官方同渠道版本 0.2.1-alpha.5 alpha 通道 最近检查 2026/10/17 21:52:16 仅手动检查 la; panel=版本与更新 已是最新 当前运行版本 v0.2.3-alpha.2 来自已安装的官方包 官方同渠道版本 0.2.1-alpha.5 alpha 通道 最近检查 2026/10/17 21:52:16 仅手动检查 latest 0.2.0-rc.2 next 0.2.1-rc.2 alpha 0.2.1-alpha.5 当",
+      "assertions": [
+        {
+          "ok": true,
+          "label": "点击“dsh 功能开关”",
+          "actual": "dsh 功能开关"
+        },
+        {
+          "ok": true,
+          "label": "dsh 面板/版本可见",
+          "actual": "版本与更新 已是最新 当前运行版本 v0.2.3-alpha.2 来自已安装的官方包 官方同渠道版本 0.2.1-alpha.5 alpha 通道 最近检查 2026/10/17 21:52:16 仅手动检查 latest 0.2.0-rc.2 next 0.2.1-rc.2 alpha 0.2.1-alpha.5 当前 0.2.3-alpha.2 已是同渠道最新版本。 已保存到共享配置服务 · 2026/10/17 21:52:16。 检查官方版本 开启自动检查任务 检查结果和自动检查设置保存到共享配置服务；更新按钮只应用平台已构建的运行时镜像，重建当前个人容器并保留数据卷。自动检查只读取 npm 官方注册表并提示新版本，不会自行升级。"
+        },
+        {
+          "ok": true,
+          "label": "包含运行版本号",
+          "actual": "当前运行版本 v0.2.3-alpha.2 来自已安装的官方包 官方同渠道版本 0.2.1-alpha.5 alpha 通道 最近检查 2026/10/17 21:52:16 仅手动检查 la"
+        },
+        {
+          "ok": true,
+          "label": "无错误 alert",
+          "actual": ""
+        }
+      ],
+      "detail": "h1=dsh 功能开关; statuses=已是最新 | 当前 0.2.3-alpha.2 已是同渠道最新版本。 | 已应用"
+    },
+    {
+      "id": "LOG-70",
+      "name": "浏览器日志与网络错误",
+      "group": "logs",
+      "severity": "P2",
+      "state": "pass",
+      "url": "http://127.0.0.1:3103/workbench",
+      "screenshot": null,
+      "classification": "product",
+      "repro": [],
+      "expected": "",
+      "actual": "",
+      "assertions": [
+        {
+          "ok": true,
+          "label": "console.error 为 0（不含 manifest/登录探测噪声）",
+          "actual": "0"
+        },
+        {
+          "ok": true,
+          "label": "pageerror 为 0",
+          "actual": "0"
+        },
+        {
+          "ok": true,
+          "label": "无 5xx 响应",
+          "actual": ""
+        },
+        {
+          "ok": true,
+          "label": "业务 API 无 4xx",
+          "actual": ""
+        },
+        {
+          "ok": true,
+          "label": "无失败请求",
+          "actual": ""
+        }
+      ],
+      "detail": "responses=592; httpErrors=48; noise=48; consoleNoise=24"
+    }
+  ],
+  "findings": [
+    {
+      "id": "F-NAV-16",
+      "check": null,
+      "severity": "P3",
+      "status": "observation",
+      "classification": "product",
+      "title": "五中心深链 URL 被工作台 shell 归一化回 /workbench",
+      "url": "http://127.0.0.1:3103/workbench/ontology",
+      "repro": [
+        "直接导航到 /workbench/ontology、/workbench/data 等深链",
+        "等待页面可交互后读取地址栏"
+      ],
+      "expected": "地址栏保留深链 path（刷新/分享可回到同一中心）",
+      "actual": "ONTO: /workbench/ontology -> /workbench | DATA: /workbench/data -> /workbench | AI: /workbench/ai -> /workbench | APP: /workbench/application -> /workbench | SHARED: /workbench/shared -> /workbench",
+      "screenshot": "screens-ui13/01-center-ontology.png"
+    },
+    {
+      "id": "F-VER-80",
+      "check": null,
+      "severity": "P3",
+      "status": "observation",
+      "classification": "product",
+      "title": "UI 未展示平台 git revision（沿用 round11 U11-82）",
+      "url": "http://127.0.0.1:3103/workbench",
+      "repro": [
+        "打开任意中心",
+        "在页面文本中检索当前 HEAD 短 SHA"
+      ],
+      "expected": "页脚/共享配置显示当前运行 revision",
+      "actual": "页面文本未包含 bb13152c；从 instance.json 读到 revision bb13152c597e9418e088c2f5dc58057bd7724aa1",
+      "screenshot": "screens-ui13/41-shared.png"
+    }
+  ],
+  "states": [
+    {
+      "id": "cold-home",
+      "label": "冷浏览器 dev-login 后 HOME",
+      "group": "home",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/dev-login",
+      "finalUrl": "http://127.0.0.1:3103/workbench",
+      "ms": 3341,
+      "screenshot": "screens-ui13/00-cold-home.png",
+      "main": "HOME",
+      "h1": "",
+      "bodyLen": 170,
+      "alerts": [],
+      "error": null,
+      "notes": "firstHome@3341ms; docs=200 http://127.0.0.1:3103/metaontoos-platform/auth/dev-login/starting, 200 http://127.0.0.1:3103/workbench"
+    },
+    {
+      "id": "center-onto",
+      "label": "五中心深链 ONTO",
+      "group": "centers",
+      "url": "http://127.0.0.1:3103/workbench/ontology",
+      "finalUrl": "http://127.0.0.1:3103/workbench",
+      "ms": 3008,
+      "screenshot": "screens-ui13/01-center-ontology.png",
+      "main": "",
+      "h1": "本体列表",
+      "bodyLen": 315,
+      "alerts": [],
+      "error": null,
+      "notes": "URL normalized to /workbench"
+    },
+    {
+      "id": "center-data",
+      "label": "五中心深链 DATA",
+      "group": "centers",
+      "url": "http://127.0.0.1:3103/workbench/data",
+      "finalUrl": "http://127.0.0.1:3103/workbench",
+      "ms": 3162,
+      "screenshot": "screens-ui13/02-center-data.png",
+      "main": "DATA",
+      "h1": "数据目录",
+      "bodyLen": 357,
+      "alerts": [],
+      "error": null,
+      "notes": "URL normalized to /workbench"
+    },
+    {
+      "id": "center-ai",
+      "label": "五中心深链 AI",
+      "group": "centers",
+      "url": "http://127.0.0.1:3103/workbench/ai",
+      "finalUrl": "http://127.0.0.1:3103/workbench",
+      "ms": 3198,
+      "screenshot": "screens-ui13/03-center-ai.png",
+      "main": "AI",
+      "h1": "AI 中心",
+      "bodyLen": 352,
+      "alerts": [],
+      "error": null,
+      "notes": "URL normalized to /workbench"
+    },
+    {
+      "id": "center-app",
+      "label": "五中心深链 APP",
+      "group": "centers",
+      "url": "http://127.0.0.1:3103/workbench/application",
+      "finalUrl": "http://127.0.0.1:3103/workbench",
+      "ms": 3066,
+      "screenshot": "screens-ui13/04-center-application.png",
+      "main": "APP",
+      "h1": "提案、人工确认与执行",
+      "bodyLen": 332,
+      "alerts": [],
+      "error": null,
+      "notes": "URL normalized to /workbench"
+    },
+    {
+      "id": "center-shared",
+      "label": "五中心深链 SHARED",
+      "group": "centers",
+      "url": "http://127.0.0.1:3103/workbench/shared",
+      "finalUrl": "http://127.0.0.1:3103/workbench",
+      "ms": 3543,
+      "screenshot": "screens-ui13/05-center-shared.png",
+      "main": "SHARED",
+      "h1": "成员与身份",
+      "bodyLen": 3252,
+      "alerts": [],
+      "error": null,
+      "notes": "URL normalized to /workbench"
+    },
+    {
+      "id": "data-catalog",
+      "label": "数据目录",
+      "group": "data",
+      "url": "http://127.0.0.1:3103/workbench/data",
+      "finalUrl": "http://127.0.0.1:3103/workbench",
+      "screenshot": "screens-ui13/10-data-catalog.png",
+      "main": "DATA",
+      "h1": "数据目录",
+      "bodyLen": null,
+      "alerts": [],
+      "notes": "第 1 / 6 页 · 共 148 份 上一页 下一页"
+    },
+    {
+      "id": "data-catalog-bottom",
+      "label": "数据目录滚到底（composer clearance）",
+      "group": "data",
+      "url": "http://127.0.0.1:3103/workbench/data",
+      "screenshot": "screens-ui13/10b-data-catalog-bottom.png",
+      "notes": "clearance=218px; dockTop=666; pagerBottom=385"
+    },
+    {
+      "id": "data-catalog-page2",
+      "label": "数据目录第 2 页",
+      "group": "data",
+      "url": "http://127.0.0.1:3103/workbench/data",
+      "screenshot": "screens-ui13/11-data-catalog-page2.png",
+      "notes": "第 2 / 6 页 · 共 148 份 上一页 下一页; first=采购订单明细"
+    },
+    {
+      "id": "data-catalog-page2-bottom",
+      "label": "数据目录第 2 页滚到底",
+      "group": "data",
+      "url": "http://127.0.0.1:3103/workbench/data",
+      "screenshot": "screens-ui13/11b-data-catalog-page2-bottom.png",
+      "notes": "clearance=218px"
+    },
+    {
+      "id": "data-catalog-back",
+      "label": "数据目录返回第 1 页",
+      "group": "data",
+      "url": "http://127.0.0.1:3103/workbench/data",
+      "screenshot": "screens-ui13/12-data-catalog-back.png",
+      "notes": "clearance=218px; 第 1 / 6 页 · 共 148 份 上一页 下一页"
+    },
+    {
+      "id": "data-asset-business",
+      "label": "数据详情 · 业务关联",
+      "group": "data",
+      "url": "http://127.0.0.1:3103/workbench/data",
+      "screenshot": "screens-ui13/13-data-asset-business.png",
+      "notes": "影响分析 2 次映射 · 20 项消费者 只读遍历：数据资产 → 映射运行 → 对象/关系 → 消费者。范围仅限当前工作区、已发布本体与已有映射；AI 员工与外部消费方不在本轮范围。 映射运行 2 受影响对象类型 2 受影响关系类型 1 消费者 20 受影响映射 object-excel-demo-workshop-1015 local-ontology@snapshot-5 · 检查未通过 · "
+    },
+    {
+      "id": "data-runs",
+      "label": "数据中心 · 运行记录",
+      "group": "runs",
+      "url": "http://127.0.0.1:3103/workbench/data",
+      "screenshot": "screens-ui13/20-data-runs.png",
+      "h1": "运行记录",
+      "alerts": [],
+      "notes": "items=20; panels=通知收件箱|定时同步计划|调度执行|事件出口|数据获取运行|回填请求|统一运行视图",
+      "error": null
+    },
+    {
+      "id": "data-service",
+      "label": "数据中心 · 数据服务",
+      "group": "service",
+      "url": "http://127.0.0.1:3103/workbench/data",
+      "screenshot": "screens-ui13/21-data-service.png",
+      "h1": "数据服务",
+      "alerts": [],
+      "notes": "modelsRows=11; heading=已发布本体版本 11"
+    },
+    {
+      "id": "ai-knowledge",
+      "label": "AI 中心 · 知识库",
+      "group": "ai",
+      "url": "http://127.0.0.1:3103/workbench/ai/knowledge",
+      "finalUrl": "http://127.0.0.1:3103/workbench",
+      "ms": 2712,
+      "screenshot": "screens-ui13/30-ai-knowledge.png",
+      "h1": "AI 中心",
+      "alerts": [],
+      "notes": "sources=51; docs=5; 上一页第 1 / 1 页下一页"
+    },
+    {
+      "id": "ai-knowledge-source",
+      "label": "AI 知识库 · 已选来源",
+      "group": "ai",
+      "url": "http://127.0.0.1:3103/workbench/ai/knowledge",
+      "screenshot": "screens-ui13/31-ai-knowledge-source.png",
+      "notes": "已选来源：资产 · 演示设备台账 · 9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm"
+    },
+    {
+      "id": "application",
+      "label": "应用中心",
+      "group": "app",
+      "url": "http://127.0.0.1:3103/workbench/application",
+      "finalUrl": "http://127.0.0.1:3103/workbench",
+      "ms": 4302,
+      "screenshot": "screens-ui13/40-application-center.png",
+      "h1": "提案、人工确认与执行",
+      "alerts": [],
+      "notes": "proposals=10"
+    },
+    {
+      "id": "shared",
+      "label": "共享配置",
+      "group": "shared",
+      "url": "http://127.0.0.1:3103/workbench/shared",
+      "finalUrl": "http://127.0.0.1:3103/workbench",
+      "ms": 4517,
+      "screenshot": "screens-ui13/41-shared.png",
+      "h1": "成员与身份",
+      "alerts": [],
+      "notes": "成员与身份,角色与授权,执行策略,凭据引用,公共参数,品牌与外观,dsh 功能开关,变更记录"
+    },
+    {
+      "id": "shared-dsh",
+      "label": "共享配置 · dsh 功能开关",
+      "group": "shared",
+      "url": "http://127.0.0.1:3103/workbench/shared",
+      "screenshot": "screens-ui13/42-shared-dsh.png",
+      "h1": "dsh 功能开关",
+      "alerts": [],
+      "notes": "当前运行版本 v0.2.3-alpha.2 来自已安装的官方包 官方同渠道版本 0.2.1-alpha.5 alpha 通道 最近检查 2026/10/17 21:52:16 仅手动检查 la"
+    }
+  ],
+  "deepLinks": [
+    {
+      "id": "ONTO",
+      "requested": "/workbench/ontology",
+      "finalPath": "/workbench",
+      "normalized": true,
+      "ms": 3008,
+      "main": [],
+      "h1": "本体列表",
+      "screenshot": "screens-ui13/01-center-ontology.png"
+    },
+    {
+      "id": "DATA",
+      "requested": "/workbench/data",
+      "finalPath": "/workbench",
+      "normalized": true,
+      "ms": 3162,
+      "main": [
+        "DATA"
+      ],
+      "h1": "数据目录",
+      "screenshot": "screens-ui13/02-center-data.png"
+    },
+    {
+      "id": "AI",
+      "requested": "/workbench/ai",
+      "finalPath": "/workbench",
+      "normalized": true,
+      "ms": 3198,
+      "main": [
+        "AI"
+      ],
+      "h1": "AI 中心",
+      "screenshot": "screens-ui13/03-center-ai.png"
+    },
+    {
+      "id": "APP",
+      "requested": "/workbench/application",
+      "finalPath": "/workbench",
+      "normalized": true,
+      "ms": 3066,
+      "main": [
+        "APP"
+      ],
+      "h1": "提案、人工确认与执行",
+      "screenshot": "screens-ui13/04-center-application.png"
+    },
+    {
+      "id": "SHARED",
+      "requested": "/workbench/shared",
+      "finalPath": "/workbench",
+      "normalized": true,
+      "ms": 3543,
+      "main": [
+        "SHARED"
+      ],
+      "h1": "成员与身份",
+      "screenshot": "screens-ui13/05-center-shared.png"
+    }
+  ],
+  "measurements": {
+    "clearanceInitial": {
+      "scrollContainer": "moo-data-page",
+      "scrollerTop": 49,
+      "scrollerBottom": 642,
+      "scrollTop": 565,
+      "maxScroll": 565,
+      "atBottom": true,
+      "viewportBottom": 820,
+      "dockTop": 666,
+      "dockHeight": 130,
+      "contentBottom": 448,
+      "clearance": 218,
+      "lastChild": "moo-dc-panel moo-dc-catalog",
+      "lastRowBottom": 2110,
+      "pagerBottom": 385,
+      "pageSizeBottom": 429,
+      "dataPaddingBottom": "194px",
+      "mainPaddingBottom": "178px",
+      "clearanceVar": "178px"
+    },
+    "clearancePage2": {
+      "scrollContainer": "moo-data-page",
+      "scrollerTop": 49,
+      "scrollerBottom": 642,
+      "scrollTop": 565,
+      "maxScroll": 565,
+      "atBottom": true,
+      "viewportBottom": 820,
+      "dockTop": 666,
+      "dockHeight": 130,
+      "contentBottom": 448,
+      "clearance": 218,
+      "lastChild": "moo-dc-panel moo-dc-catalog",
+      "lastRowBottom": 2037,
+      "pagerBottom": 385,
+      "pageSizeBottom": 429,
+      "dataPaddingBottom": "194px",
+      "mainPaddingBottom": "178px",
+      "clearanceVar": "178px"
+    },
+    "clearanceBack": {
+      "scrollContainer": "moo-data-page",
+      "scrollerTop": 49,
+      "scrollerBottom": 642,
+      "scrollTop": 565,
+      "maxScroll": 565,
+      "atBottom": true,
+      "viewportBottom": 820,
+      "dockTop": 666,
+      "dockHeight": 130,
+      "contentBottom": 448,
+      "clearance": 218,
+      "lastChild": "moo-dc-panel moo-dc-catalog",
+      "lastRowBottom": 2110,
+      "pagerBottom": 385,
+      "pageSizeBottom": 429,
+      "dataPaddingBottom": "194px",
+      "mainPaddingBottom": "178px",
+      "clearanceVar": "178px"
+    }
+  },
+  "coldTrace": [
+    {
+      "t": 464,
+      "event": "path",
+      "path": "/metaontoos-platform/auth/dev-login/starting"
+    },
+    {
+      "t": 464,
+      "event": "state",
+      "path": "/metaontoos-platform/auth/dev-login/starting",
+      "bodyLen": 54,
+      "home": false,
+      "homeMain": false,
+      "onto": false,
+      "mains": [],
+      "h1": "个人工作台正在启动",
+      "error": null,
+      "alerts": [],
+      "statuses": []
+    },
+    {
+      "t": 916,
+      "event": "path",
+      "path": "/workbench"
+    },
+    {
+      "t": 916,
+      "event": "state",
+      "path": "/workbench",
+      "bodyLen": 0,
+      "home": false,
+      "homeMain": false,
+      "onto": false,
+      "mains": [],
+      "h1": "",
+      "error": null,
+      "alerts": [],
+      "statuses": []
+    },
+    {
+      "t": 3018,
+      "event": "state",
+      "path": "/workbench",
+      "bodyLen": 151,
+      "home": false,
+      "homeMain": false,
+      "onto": false,
+      "mains": [],
+      "h1": "",
+      "error": null,
+      "alerts": [],
+      "statuses": [
+        "正在准备工作台…"
+      ]
+    },
+    {
+      "t": 3341,
+      "event": "home-visible"
+    },
+    {
+      "t": 3341,
+      "event": "state",
+      "path": "/workbench",
+      "bodyLen": 167,
+      "home": true,
+      "homeMain": true,
+      "onto": false,
+      "mains": [
+        "HOME"
+      ],
+      "h1": "",
+      "error": null,
+      "alerts": [],
+      "statuses": []
+    }
+  ],
+  "consoleErrors": [
+    {
+      "t": 1796143859468,
+      "text": "[log] Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "source": "other",
+      "url": "http://127.0.0.1:3103/workbench"
+    },
+    {
+      "t": 1796143860873,
+      "text": "[log] Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "source": "other",
+      "url": "http://127.0.0.1:3103/workbench"
+    },
+    {
+      "t": 1796143863057,
+      "text": "[log] Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "source": "other",
+      "url": "http://127.0.0.1:3103/workbench"
+    },
+    {
+      "t": 1796143864372,
+      "text": "[log] Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "source": "other",
+      "url": "http://127.0.0.1:3103/workbench"
+    },
+    {
+      "t": 1796143865770,
+      "text": "[log] Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "source": "other",
+      "url": "http://127.0.0.1:3103/workbench"
+    },
+    {
+      "t": 1796143866814,
+      "text": "[log] Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "source": "other",
+      "url": "http://127.0.0.1:3103/workbench"
+    },
+    {
+      "t": 1796143868625,
+      "text": "[log] Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "source": "other",
+      "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-ONTO"
+    },
+    {
+      "t": 1796143869869,
+      "text": "[log] Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "source": "other",
+      "url": "http://127.0.0.1:3103/workbench"
+    },
+    {
+      "t": 1796143872113,
+      "text": "[log] Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "source": "other",
+      "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-DATA"
+    },
+    {
+      "t": 1796143873225,
+      "text": "[log] Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "source": "other",
+      "url": "http://127.0.0.1:3103/workbench"
+    },
+    {
+      "t": 1796143875127,
+      "text": "[log] Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "source": "other",
+      "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-AI"
+    },
+    {
+      "t": 1796143876144,
+      "text": "[log] Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "source": "other",
+      "url": "http://127.0.0.1:3103/workbench"
+    },
+    {
+      "t": 1796143878264,
+      "text": "[log] Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "source": "other",
+      "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-APP"
+    },
+    {
+      "t": 1796143879332,
+      "text": "[log] Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "source": "other",
+      "url": "http://127.0.0.1:3103/workbench"
+    },
+    {
+      "t": 1796143881430,
+      "text": "[log] Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "source": "other",
+      "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-SHARED"
+    },
+    {
+      "t": 1796143882599,
+      "text": "[log] Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "source": "other",
+      "url": "http://127.0.0.1:3103/workbench"
+    },
+    {
+      "t": 1796143884656,
+      "text": "[log] Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "source": "other",
+      "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-DATA"
+    },
+    {
+      "t": 1796143885588,
+      "text": "[log] Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "source": "other",
+      "url": "http://127.0.0.1:3103/workbench"
+    },
+    {
+      "t": 1796143896135,
+      "text": "[log] Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "source": "other",
+      "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-AI&area=knowledge"
+    },
+    {
+      "t": 1796143897159,
+      "text": "[log] Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "source": "other",
+      "url": "http://127.0.0.1:3103/workbench"
+    },
+    {
+      "t": 1796143902836,
+      "text": "[log] Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "source": "other",
+      "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-APP"
+    },
+    {
+      "t": 1796143903724,
+      "text": "[log] Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "source": "other",
+      "url": "http://127.0.0.1:3103/workbench"
+    },
+    {
+      "t": 1796143907068,
+      "text": "[log] Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "source": "other",
+      "url": "http://127.0.0.1:3103/workbench?panel=metaontoos-center-SHARED"
+    },
+    {
+      "t": 1796143907907,
+      "text": "[log] Manifest fetch from http://127.0.0.1:3103/manifest.webmanifest failed, code 401",
+      "source": "other",
+      "url": "http://127.0.0.1:3103/workbench"
+    }
+  ],
+  "pageErrors": [],
+  "httpErrors": [
+    {
+      "t": 1796143859468,
+      "status": 401,
+      "url": "http://127.0.0.1:3103/manifest.webmanifest",
+      "type": "Manifest",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143860369,
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+      "type": "Fetch",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143860872,
+      "status": 401,
+      "url": "http://127.0.0.1:3103/manifest.webmanifest",
+      "type": "Manifest",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143861694,
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+      "type": "Fetch",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143863057,
+      "status": 401,
+      "url": "http://127.0.0.1:3103/manifest.webmanifest",
+      "type": "Manifest",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143863742,
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+      "type": "Fetch",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143864371,
+      "status": 401,
+      "url": "http://127.0.0.1:3103/manifest.webmanifest",
+      "type": "Manifest",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143864968,
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+      "type": "Fetch",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143865769,
+      "status": 401,
+      "url": "http://127.0.0.1:3103/manifest.webmanifest",
+      "type": "Manifest",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143866325,
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+      "type": "Fetch",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143866814,
+      "status": 401,
+      "url": "http://127.0.0.1:3103/manifest.webmanifest",
+      "type": "Manifest",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143867583,
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+      "type": "Fetch",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143868625,
+      "status": 401,
+      "url": "http://127.0.0.1:3103/manifest.webmanifest",
+      "type": "Manifest",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143869150,
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+      "type": "Fetch",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143869869,
+      "status": 401,
+      "url": "http://127.0.0.1:3103/manifest.webmanifest",
+      "type": "Manifest",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143870632,
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+      "type": "Fetch",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143872113,
+      "status": 401,
+      "url": "http://127.0.0.1:3103/manifest.webmanifest",
+      "type": "Manifest",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143872582,
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+      "type": "Fetch",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143873225,
+      "status": 401,
+      "url": "http://127.0.0.1:3103/manifest.webmanifest",
+      "type": "Manifest",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143873914,
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+      "type": "Fetch",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143875127,
+      "status": 401,
+      "url": "http://127.0.0.1:3103/manifest.webmanifest",
+      "type": "Manifest",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143875608,
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+      "type": "Fetch",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143876143,
+      "status": 401,
+      "url": "http://127.0.0.1:3103/manifest.webmanifest",
+      "type": "Manifest",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143877072,
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+      "type": "Fetch",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143878264,
+      "status": 401,
+      "url": "http://127.0.0.1:3103/manifest.webmanifest",
+      "type": "Manifest",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143878756,
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+      "type": "Fetch",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143879332,
+      "status": 401,
+      "url": "http://127.0.0.1:3103/manifest.webmanifest",
+      "type": "Manifest",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143880139,
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+      "type": "Fetch",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143881429,
+      "status": 401,
+      "url": "http://127.0.0.1:3103/manifest.webmanifest",
+      "type": "Manifest",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143881945,
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+      "type": "Fetch",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143882599,
+      "status": 401,
+      "url": "http://127.0.0.1:3103/manifest.webmanifest",
+      "type": "Manifest",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143883336,
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+      "type": "Fetch",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143884656,
+      "status": 401,
+      "url": "http://127.0.0.1:3103/manifest.webmanifest",
+      "type": "Manifest",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143885111,
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+      "type": "Fetch",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143885588,
+      "status": 401,
+      "url": "http://127.0.0.1:3103/manifest.webmanifest",
+      "type": "Manifest",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143886752,
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+      "type": "Fetch",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143896134,
+      "status": 401,
+      "url": "http://127.0.0.1:3103/manifest.webmanifest",
+      "type": "Manifest",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143896783,
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+      "type": "Fetch",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143897159,
+      "status": 401,
+      "url": "http://127.0.0.1:3103/manifest.webmanifest",
+      "type": "Manifest",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143897849,
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+      "type": "Fetch",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143902836,
+      "status": 401,
+      "url": "http://127.0.0.1:3103/manifest.webmanifest",
+      "type": "Manifest",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143903332,
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+      "type": "Fetch",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143903724,
+      "status": 401,
+      "url": "http://127.0.0.1:3103/manifest.webmanifest",
+      "type": "Manifest",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143904480,
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+      "type": "Fetch",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143907068,
+      "status": 401,
+      "url": "http://127.0.0.1:3103/manifest.webmanifest",
+      "type": "Manifest",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143907503,
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+      "type": "Fetch",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143907907,
+      "status": 401,
+      "url": "http://127.0.0.1:3103/manifest.webmanifest",
+      "type": "Manifest",
+      "mime": "application/json"
+    },
+    {
+      "t": 1796143908928,
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/loginUrl",
+      "type": "Fetch",
+      "mime": "application/json"
+    }
+  ],
+  "networkFailures": [],
+  "screenshots": [
+    "screens-ui13/cold-01-1500ms.png",
+    "screens-ui13/cold-00-first-paint.png",
+    "screens-ui13/00-cold-home.png",
+    "screens-ui13/01-center-ontology.png",
+    "screens-ui13/02-center-data.png",
+    "screens-ui13/03-center-ai.png",
+    "screens-ui13/04-center-application.png",
+    "screens-ui13/05-center-shared.png",
+    "screens-ui13/10-data-catalog.png",
+    "screens-ui13/10b-data-catalog-bottom.png",
+    "screens-ui13/11-data-catalog-page2.png",
+    "screens-ui13/11b-data-catalog-page2-bottom.png",
+    "screens-ui13/12-data-catalog-back.png",
+    "screens-ui13/13-data-asset-business.png",
+    "screens-ui13/20-data-runs.png",
+    "screens-ui13/21-data-service.png",
+    "screens-ui13/30-ai-knowledge.png",
+    "screens-ui13/31-ai-knowledge-source.png",
+    "screens-ui13/40-application-center.png",
+    "screens-ui13/41-shared.png",
+    "screens-ui13/42-shared-dsh.png"
+  ]
+}

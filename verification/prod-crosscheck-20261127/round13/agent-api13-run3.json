@@ -1,0 +1,1824 @@
+{
+  "agent": "verify13-api",
+  "round": "round13",
+  "kind": "local-api-health-retest",
+  "generatedAt": "2026-12-01T17:06:35.365Z",
+  "startedAt": "2026-12-01T17:06:26.970Z",
+  "environment": {
+    "base": "http://127.0.0.1:3103",
+    "prefix": "/metaontoos-platform",
+    "accountMatch": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+    "forgedAccountMatch": "11111111-1111-4111-8111-111111111111",
+    "head": "bb13152c597e9418e088c2f5dc58057bd7724aa1",
+    "ports": {
+      "website": 3103,
+      "api": 3104
+    },
+    "note": "未重启服务；只读探测；4 MiB / DELETE / evaluate 均未产生业务写入"
+  },
+  "summary": {
+    "total": 53,
+    "pass": 53,
+    "fail": 0,
+    "blocked": 0,
+    "p0": 0,
+    "p1": 0,
+    "p2": 0,
+    "p3": 0,
+    "transient": 0
+  },
+  "timings": {
+    "devLogin": {
+      "coldPath": {
+        "samples": [
+          216
+        ],
+        "medianMs": 216,
+        "note": "无 Cookie 时新建会话（非进程冷启动）"
+      },
+      "warmPath": {
+        "samples": [
+          104,
+          100,
+          109
+        ],
+        "medianMs": 104,
+        "note": "既有 Cookie 直接落地"
+      }
+    },
+    "slowest": [
+      {
+        "id": "D12-01",
+        "path": "/data-api/assets?page=1&pageSize=5",
+        "status": 200,
+        "ms": 714
+      },
+      {
+        "id": "K12-11",
+        "path": "/ontology-api/modeling/registration-context",
+        "status": 200,
+        "ms": 363
+      },
+      {
+        "id": "D12-13",
+        "path": "/semantic-data-api/mapping/coverage?assetIds=9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+        "status": 200,
+        "ms": 317
+      },
+      {
+        "id": "D12-02",
+        "path": "/semantic-data-api/status",
+        "status": 200,
+        "ms": 308
+      },
+      {
+        "id": "S13-01C",
+        "path": "/personal-runtime",
+        "status": 200,
+        "ms": 297
+      },
+      {
+        "id": "D12-06",
+        "path": "/shared-api/history?limit=5",
+        "status": 200,
+        "ms": 283
+      },
+      {
+        "id": "K12-12",
+        "path": "/ontology-kernel-api/commands",
+        "status": 415,
+        "ms": 278
+      },
+      {
+        "id": "K12-04",
+        "path": "/shared-api/evaluate",
+        "status": 200,
+        "ms": 273
+      }
+    ]
+  },
+  "setCookieLeaks": 0,
+  "notes": [
+    "3103/3104 全程未重启；root 会话 dev:status 实测 current=running=bb13152c（本轮重启后）。本探针只按 HTTP 观测，不自行核对二进制构建时间。",
+    "dev-login 冷路径=无 Cookie 新建会话（不是进程冷启动），热路径=既有 Cookie 直接落地；两者都包含账号服务往返，因此绝对耗时受账号服务影响。",
+    "4 MiB 边界走的是声明 Content-Length 路径：4 MiB+1 → 413，恰好 4 MiB 通过尺寸闸门后因字段非法 → 400，非 saveModel 命令 >256 KiB → 413。未演练 chunked / 谎报长度路径。",
+    "未触达写路径：DELETE 目标为全零 UUID（404 COLUMNAR_NOT_FOUND），evaluate 是非写授权评估，所有 /ontology-kernel-api/commands 请求都在宿主层被 413/400/415/403 拒绝，未转发内核。",
+    "除 dev-login 下发的会话 Cookie 外，API 响应未回写 Set-Cookie（setCookieLeaks=0）。",
+    "dev-login 冷路径会在本地账号服务新建一条会话记录（登录行为，不是业务数据写入）；其余请求全部只读。",
+    "证据只保留状态、耗时、错误码与截断后的响应正文，不含 Cookie 值或密码。"
+  ],
+  "regressions": [
+    {
+      "id": "S11-05",
+      "area": "gateway",
+      "previous": "round11: /dsh-runtime 携带伪造 account-match 返回 200（设计差异）",
+      "current": "409 ACCOUNT_CHANGED（/dsh-runtime 与 /dsh-version 均如此）",
+      "verdict": "fixed-by-a70d116d"
+    }
+  ],
+  "notVerified": [
+    "3103 进程冷启动耗时（任务要求不重启服务）",
+    "4 MiB 流式（chunked / 谎报 Content-Length）超限路径",
+    "生产环境与真实消费方（本轮只针对本机固定实例）"
+  ],
+  "findings": [],
+  "checks": [
+    {
+      "id": "S13-01",
+      "area": "session",
+      "method": "GET",
+      "path": "/auth/dev-login",
+      "expected": [
+        303
+      ],
+      "status": 303,
+      "ms": 216,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": null,
+      "assertions": [
+        {
+          "what": "HTTP ∈ [303]",
+          "ok": true,
+          "got": "303"
+        },
+        {
+          "what": "Location 指向启动进度页",
+          "ok": true,
+          "got": "http://127.0.0.1:3103/metaontoos-platform/auth/dev-login/starting"
+        },
+        {
+          "what": "下发 metaontoos_session",
+          "ok": true,
+          "got": "true"
+        },
+        {
+          "what": "会话 Cookie 带 HttpOnly/SameSite=Strict/Path=/（无 Secure，因为本机 http）",
+          "ok": true,
+          "got": "{\"httpOnly\":true,\"sameSiteStrict\":true,\"pathRoot\":true,\"secure\":false,\"maxAge\":true}"
+        },
+        {
+          "what": "耗时记录（冷：无 Cookie 新建会话）",
+          "ok": true,
+          "got": "216ms"
+        }
+      ],
+      "note": "本机一键登录（冷路径：无既有会话）",
+      "body": "{\"location\":\"http://127.0.0.1:3103/metaontoos-platform/auth/dev-login/starting\",\"setCookie\":1}",
+      "error": null
+    },
+    {
+      "id": "S13-01B",
+      "area": "session",
+      "method": "GET",
+      "path": "/auth/dev-login/starting",
+      "expected": [
+        200
+      ],
+      "status": 200,
+      "ms": 3,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": null,
+      "assertions": [
+        {
+          "what": "HTTP ∈ [200]",
+          "ok": true,
+          "got": "200"
+        },
+        {
+          "what": "text/html 200",
+          "ok": true,
+          "got": "200 text/html; charset=utf-8"
+        },
+        {
+          "what": "包含启动提示",
+          "ok": true,
+          "got": " 个人工作台正在启动 body{margin:0;display:grid;place-items:center;min-height:100vh;background:#0b1220;color:#"
+        },
+        {
+          "what": "CSP 使用 nonce",
+          "ok": true,
+          "got": "default-src 'none'; script-src 'nonce-82a2dd1502094a88af84b1c39279ba5d'; style-src 'nonce-82a2dd1502094a88af84b1c39279ba5d'; img-src data:; "
+        },
+        {
+          "what": "Cache-Control no-store",
+          "ok": true,
+          "got": "no-store"
+        }
+      ],
+      "note": "dev-login 启动进度页（personal 宿主，#112）",
+      "body": "<!doctype html>\n<html lang=\"zh-CN\">\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>个人工作台正在启动</title>\n<style nonce=\"82a2dd1502094a88af84b1c39279ba5d\">body{margin:0;display:grid;place-items:center;min-height:100vh;background:#0b1220;color:#e6edf5;font:16px/1.6 system-ui,-apple-system,\"Segoe UI\",sans-serif}main{max-width:34rem;padding:2rem;text-align:center}h1{margin:0 0 .75rem;font-size:1.3rem;font-weight:600}p{margin:.4rem 0;color:#9fb0c3}.bar{height:4px;margin:1.4rem auto 0;max-width:17rem;border-radius:2px;background:#1c2942;overflow:hidden}.bar span{display:block;width:38%;height:100%;border-radius:2px;background:#5b8cff;animation:slide 1.2s ease-in-out infinite}@keyframes slide{from{transform:translateX(-110%)}to{transform:translateX(290%)}}a{color:#e6edf5}</style>\n<main>\n<h1>个人工作台正在启动</h1>\n<p>首次启动需要准备本机运行环境，通常 1–2 分钟；启动完成后会自动进入。</p>\n",
+      "error": null
+    },
+    {
+      "id": "S13-01C",
+      "area": "runtime",
+      "method": "GET",
+      "path": "/personal-runtime",
+      "expected": [
+        200
+      ],
+      "status": 200,
+      "ms": 297,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": null,
+      "assertions": [
+        {
+          "what": "HTTP ∈ [200]",
+          "ok": true,
+          "got": "200"
+        },
+        {
+          "what": "status=ready",
+          "ok": true,
+          "got": "200 {\"status\":\"ready\",\"accountId\":\"0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e\"}"
+        }
+      ],
+      "note": "个人运行时就绪端点（会等待容器就绪）",
+      "body": "{\"status\":\"ready\",\"accountId\":\"0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e\"}",
+      "error": null
+    },
+    {
+      "id": "S13-01D",
+      "area": "session",
+      "method": "GET",
+      "path": "/workbench",
+      "expected": [
+        200
+      ],
+      "status": 200,
+      "ms": 108,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": null,
+      "assertions": [
+        {
+          "what": "HTTP ∈ [200]",
+          "ok": true,
+          "got": "200"
+        },
+        {
+          "what": "工作台 200 HTML",
+          "ok": true,
+          "got": "200 text/html; charset=utf-8"
+        },
+        {
+          "what": "HTML 含 SPA 壳",
+          "ok": true,
+          "got": "<!doctype html>\n<html lang=\"en\">\n  <head><base href=\"/\"><script>(function browse"
+        }
+      ],
+      "note": "运行时就绪后工作台 HTML 可读",
+      "body": "<!doctype html>\n<html lang=\"en\">\n  <head><base href=\"/\"><script>(function browserAccountBoundary(account,businessApiPrefixes){\r\n const originalFetch=window.fetch.bind(window),originalSocket=window.WebSocket;\r\n const prefix='metaontoos.account.'+account+'.';\r\n const rawStores=[window.localStorage,window.sessionStorage];\r\n function clearAccount(){for(const store of rawStores){try{for(let i=store.length-1;i>=0;i--){const key=store.key(i);if(key?.startsWith(prefix))store.removeItem(key);}}catch{}}}\r\n function storageView(store){return new Proxy(store,{get(target,key){\r\n  if(key==='getItem')return name=>target.getItem(prefix+name);\r\n  if(key==='setItem')return(name,value)=>target.setItem(prefix+name,value);\r\n  if(key==='removeItem')return name=>target.removeItem(prefix+name);\r\n  if(key==='clear')return()=>{for(let i=target.length-1;i>=0;i--){const name=target.key(i);if(name?.startsWith(prefix",
+      "error": null
+    },
+    {
+      "id": "S13-02-1",
+      "area": "session",
+      "method": "GET",
+      "path": "/auth/dev-login",
+      "expected": [
+        303
+      ],
+      "status": 303,
+      "ms": 104,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": null,
+      "assertions": [
+        {
+          "what": "HTTP ∈ [303]",
+          "ok": true,
+          "got": "303"
+        },
+        {
+          "what": "复用既有会话返回 303",
+          "ok": true,
+          "got": "303"
+        },
+        {
+          "what": "Location 指向启动进度页",
+          "ok": true,
+          "got": "http://127.0.0.1:3103/metaontoos-platform/auth/dev-login/starting"
+        },
+        {
+          "what": "热耗时 104ms",
+          "ok": true,
+          "got": "104ms"
+        }
+      ],
+      "note": "热路径：既有会话直接落地（不重启服务，无法测进程冷启动）",
+      "body": "{\"location\":\"http://127.0.0.1:3103/metaontoos-platform/auth/dev-login/starting\",\"setCookie\":0}",
+      "error": null
+    },
+    {
+      "id": "S13-02-2",
+      "area": "session",
+      "method": "GET",
+      "path": "/auth/dev-login",
+      "expected": [
+        303
+      ],
+      "status": 303,
+      "ms": 100,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": null,
+      "assertions": [
+        {
+          "what": "HTTP ∈ [303]",
+          "ok": true,
+          "got": "303"
+        },
+        {
+          "what": "复用既有会话返回 303",
+          "ok": true,
+          "got": "303"
+        },
+        {
+          "what": "Location 指向启动进度页",
+          "ok": true,
+          "got": "http://127.0.0.1:3103/metaontoos-platform/auth/dev-login/starting"
+        },
+        {
+          "what": "热耗时 100ms",
+          "ok": true,
+          "got": "100ms"
+        }
+      ],
+      "note": "热路径：既有会话直接落地（不重启服务，无法测进程冷启动）",
+      "body": "{\"location\":\"http://127.0.0.1:3103/metaontoos-platform/auth/dev-login/starting\",\"setCookie\":0}",
+      "error": null
+    },
+    {
+      "id": "S13-02-3",
+      "area": "session",
+      "method": "GET",
+      "path": "/auth/dev-login",
+      "expected": [
+        303
+      ],
+      "status": 303,
+      "ms": 109,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": null,
+      "assertions": [
+        {
+          "what": "HTTP ∈ [303]",
+          "ok": true,
+          "got": "303"
+        },
+        {
+          "what": "复用既有会话返回 303",
+          "ok": true,
+          "got": "303"
+        },
+        {
+          "what": "Location 指向启动进度页",
+          "ok": true,
+          "got": "http://127.0.0.1:3103/metaontoos-platform/auth/dev-login/starting"
+        },
+        {
+          "what": "热耗时 109ms",
+          "ok": true,
+          "got": "109ms"
+        }
+      ],
+      "note": "热路径：既有会话直接落地（不重启服务，无法测进程冷启动）",
+      "body": "{\"location\":\"http://127.0.0.1:3103/metaontoos-platform/auth/dev-login/starting\",\"setCookie\":0}",
+      "error": null
+    },
+    {
+      "id": "S13-03",
+      "area": "gateway",
+      "method": "GET",
+      "path": "/auth/config",
+      "expected": [
+        200
+      ],
+      "status": 200,
+      "ms": 49,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": null,
+      "assertions": [
+        {
+          "what": "HTTP ∈ [200]",
+          "ok": true,
+          "got": "200"
+        },
+        {
+          "what": "mode=account",
+          "ok": true,
+          "got": "account"
+        },
+        {
+          "what": "不含 bootstrapEmail 字段",
+          "ok": true,
+          "got": "mode,bootstrapRequired,bootstrapAuthorized,personalRuntime"
+        }
+      ],
+      "note": "/auth/config 运行模式投影",
+      "body": "{\"mode\":\"account\",\"bootstrapRequired\":false,\"bootstrapAuthorized\":false,\"personalRuntime\":true}",
+      "error": null
+    },
+    {
+      "id": "S13-04",
+      "area": "gateway",
+      "method": "GET",
+      "path": "/auth/session",
+      "expected": [
+        200
+      ],
+      "status": 200,
+      "ms": 108,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": null,
+      "assertions": [
+        {
+          "what": "HTTP ∈ [200]",
+          "ok": true,
+          "got": "200"
+        },
+        {
+          "what": "user.label 非空",
+          "ok": true,
+          "got": "工作台操作员"
+        },
+        {
+          "what": "expiresAt 可解析",
+          "ok": true,
+          "got": "2026-12-02T17:06:27.161Z"
+        },
+        {
+          "what": "capabilities.dshAdmin 为布尔",
+          "ok": true,
+          "got": "boolean"
+        }
+      ],
+      "note": "/auth/session 会话投影",
+      "body": "{\"user\":{\"id\":\"0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e\",\"principalId\":\"local-operator\",\"email\":\"admin@metaontoos.com\",\"label\":\"工作台操作员\"},\"expiresAt\":\"2026-12-02T17:06:27.161Z\",\"capabilities\":{\"dshAdmin\":true}}",
+      "error": null
+    },
+    {
+      "id": "S13-05",
+      "area": "gateway",
+      "method": "GET",
+      "path": "/auth/session",
+      "expected": [
+        401
+      ],
+      "status": 401,
+      "ms": 1,
+      "verdict": "pass",
+      "severity": null,
+      "code": "UNAUTHORIZED",
+      "message": "请登录后访问工作区。",
+      "assertions": [
+        {
+          "what": "HTTP ∈ [401]",
+          "ok": true,
+          "got": "401"
+        }
+      ],
+      "note": "无会话不可读会话投影",
+      "body": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}",
+      "error": null
+    },
+    {
+      "id": "S13-06",
+      "area": "gateway",
+      "method": "GET",
+      "path": "/dsh-runtime",
+      "expected": [
+        200
+      ],
+      "status": 200,
+      "ms": 175,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": "已读回会话预设。请新建或重新打开会话使用；运行中的会话保留原配置。",
+      "assertions": [
+        {
+          "what": "HTTP ∈ [200]",
+          "ok": true,
+          "got": "200"
+        },
+        {
+          "what": "status=applied",
+          "ok": true,
+          "got": "applied"
+        },
+        {
+          "what": "appliedVersion 计数",
+          "ok": true,
+          "got": "44"
+        }
+      ],
+      "note": "个人 runtime 状态（仅 Cookie）",
+      "body": "{\"status\":\"applied\",\"publishedVersion\":44,\"appliedVersion\":44,\"checkedAt\":\"2026-12-01T17:06:06.497Z\",\"appliedAt\":\"2026-12-01T16:41:11.570Z\",\"scope\":\"new-sessions\",\"message\":\"已读回会话预设。请新建或重新打开会话使用；运行中的会话保留原配置。\",\"flags\":{\"plan\":true,\"goal\":true,\"subagents\":false,\"agentTeams\":true,\"mcp\":false,\"webSearch\":true,\"webFetch\":true,\"fileEditing\":true,\"shell\":true,\"backgroundJobs\":true,\"sessionLog\":true},\"features\":[{\"id\":\"plan\",\"availableIn\":[\"standard\",\"ptc\",\"cordis\",\"metaontoos\"],\"detail\":\"新会话的规划模式。\"},{\"id\":\"goal\",\"availableIn\":[\"standard\",\"ptc\",\"cordis\",\"metaontoos\"],\"detail\":\"新会话的目标工具；保留已有目标。\"},{\"id\":\"subagents\",\"availableIn\":[\"standard\",\"ptc\",\"cordis\",\"metaontoos\"],\"detail\":\"新会话的直接委派，与团队工具互斥。\"},{\"id\":\"agentTeams\",\"availableIn\":[\"standard\",\"ptc\",\"cordis\",\"metaontoos\"],\"detail\":\"新会话的官方 AgentTeam 工具；保留已有团队。\"},{\"id\":\"mcp\",\"availableIn\":[\"standard\",\"ptc\",\"minimal\",\"cordis\",\"metaontoos\"],\"detail\":\"允",
+      "error": null
+    },
+    {
+      "id": "S13-07",
+      "area": "gateway",
+      "method": "GET",
+      "path": "/dsh-version",
+      "expected": [
+        200
+      ],
+      "status": 200,
+      "ms": 100,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": "当前 0.2.3-alpha.2 已是同渠道最新版本。",
+      "assertions": [
+        {
+          "what": "HTTP ∈ [200]",
+          "ok": true,
+          "got": "200"
+        },
+        {
+          "what": "current 非空版本串",
+          "ok": true,
+          "got": "0.2.3-alpha.2"
+        },
+        {
+          "what": "packageName 非空",
+          "ok": true,
+          "got": "@deepseek-ai/dsh"
+        }
+      ],
+      "note": "DSH 版本（仅 Cookie）",
+      "body": "{\"current\":\"0.2.3-alpha.2\",\"packageName\":\"@deepseek-ai/dsh\",\"registry\":\"npm\",\"status\":\"current\",\"checkedAt\":\"2026-10-17T13:52:16.444Z\",\"official\":[{\"tag\":\"latest\",\"version\":\"0.2.0-rc.2\"},{\"tag\":\"next\",\"version\":\"0.2.1-rc.2\"},{\"tag\":\"alpha\",\"version\":\"0.2.1-alpha.5\"}],\"recommended\":{\"tag\":\"alpha\",\"version\":\"0.2.1-alpha.5\"},\"updateAvailable\":false,\"message\":\"当前 0.2.3-alpha.2 已是同渠道最新版本。\",\"error\":null,\"autoCheck\":{\"enabled\":false,\"intervalMinutes\":360,\"nextCheckAt\":null},\"updatedAt\":\"2026-10-17T13:52:16.444Z\",\"persistence\":\"saved\"}",
+      "error": null
+    },
+    {
+      "id": "S13-08",
+      "area": "gateway",
+      "method": "GET",
+      "path": "/dsh-runtime",
+      "expected": [
+        403,
+        409
+      ],
+      "status": 409,
+      "ms": 98,
+      "verdict": "pass",
+      "severity": null,
+      "code": "ACCOUNT_CHANGED",
+      "message": "账号已切换，请重新加载个人工作台。",
+      "assertions": [
+        {
+          "what": "HTTP ∈ [403/409]",
+          "ok": true,
+          "got": "409"
+        },
+        {
+          "what": "不返回 200 数据",
+          "ok": true,
+          "got": "409"
+        }
+      ],
+      "note": "伪造 account-match 必须被拒（a70d116d 修复点）",
+      "body": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}",
+      "error": null
+    },
+    {
+      "id": "S13-09",
+      "area": "gateway",
+      "method": "GET",
+      "path": "/dsh-version",
+      "expected": [
+        403,
+        409
+      ],
+      "status": 409,
+      "ms": 92,
+      "verdict": "pass",
+      "severity": null,
+      "code": "ACCOUNT_CHANGED",
+      "message": "账号已切换，请重新加载个人工作台。",
+      "assertions": [
+        {
+          "what": "HTTP ∈ [403/409]",
+          "ok": true,
+          "got": "409"
+        },
+        {
+          "what": "不返回 200 数据",
+          "ok": true,
+          "got": "409"
+        }
+      ],
+      "note": "伪造 account-match 必须被拒（a70d116d 修复点）",
+      "body": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}",
+      "error": null
+    },
+    {
+      "id": "S13-10",
+      "area": "gateway",
+      "method": "GET",
+      "path": "/dsh-runtime",
+      "expected": [
+        401
+      ],
+      "status": 401,
+      "ms": 0,
+      "verdict": "pass",
+      "severity": null,
+      "code": "UNAUTHORIZED",
+      "message": "登录状态已过期，请重新登录后继续。",
+      "assertions": [
+        {
+          "what": "HTTP ∈ [401]",
+          "ok": true,
+          "got": "401"
+        }
+      ],
+      "note": "无 Cookie 不可读 runtime 状态",
+      "body": "{\"code\":\"UNAUTHORIZED\",\"message\":\"登录状态已过期，请重新登录后继续。\"}",
+      "error": null
+    },
+    {
+      "id": "S13-11",
+      "area": "gateway",
+      "method": "GET",
+      "path": "/data-api/assets?page=1&pageSize=1",
+      "expected": [
+        401
+      ],
+      "status": 401,
+      "ms": 1,
+      "verdict": "pass",
+      "severity": null,
+      "code": "UNAUTHORIZED",
+      "message": "登录状态已过期，请重新登录后继续。",
+      "assertions": [
+        {
+          "what": "HTTP ∈ [401]",
+          "ok": true,
+          "got": "401"
+        }
+      ],
+      "note": "业务 API 无 Cookie 401",
+      "body": "{\"code\":\"UNAUTHORIZED\",\"message\":\"登录状态已过期，请重新登录后继续。\"}",
+      "error": null
+    },
+    {
+      "id": "S13-12",
+      "area": "gateway",
+      "method": "GET",
+      "path": "/data-api/assets?page=1&pageSize=1",
+      "expected": [
+        409
+      ],
+      "status": 409,
+      "ms": 107,
+      "verdict": "pass",
+      "severity": null,
+      "code": "ACCOUNT_CHANGED",
+      "message": "账号已切换，请重新加载个人工作台。",
+      "assertions": [
+        {
+          "what": "HTTP ∈ [409]",
+          "ok": true,
+          "got": "409"
+        }
+      ],
+      "note": "业务 API 伪造 account-match 409 ACCOUNT_CHANGED",
+      "body": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}",
+      "error": null
+    },
+    {
+      "id": "S13-13",
+      "area": "gateway",
+      "method": "GET",
+      "path": "/data-api/assets?page=1&pageSize=1",
+      "expected": [
+        403
+      ],
+      "status": 403,
+      "ms": 2,
+      "verdict": "pass",
+      "severity": null,
+      "code": "UNTRUSTED_ORIGIN",
+      "message": "当前账号没有执行此操作的权限；如确需该能力，请联系管理员调整授权。",
+      "assertions": [
+        {
+          "what": "HTTP ∈ [403]",
+          "ok": true,
+          "got": "403"
+        }
+      ],
+      "note": "跨源读取被拒",
+      "body": "{\"code\":\"UNTRUSTED_ORIGIN\",\"message\":\"当前账号没有执行此操作的权限；如确需该能力，请联系管理员调整授权。\"}",
+      "error": null
+    },
+    {
+      "id": "D12-01",
+      "area": "data",
+      "method": "GET",
+      "path": "/data-api/assets?page=1&pageSize=5",
+      "expected": [
+        200
+      ],
+      "status": 200,
+      "ms": 714,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": null,
+      "assertions": [
+        {
+          "what": "HTTP ∈ [200]",
+          "ok": true,
+          "got": "200"
+        },
+        {
+          "what": "items 为数组且 ≤5",
+          "ok": true,
+          "got": "5"
+        },
+        {
+          "what": "pagination.pageSize=5",
+          "ok": true,
+          "got": "5"
+        },
+        {
+          "what": "pagination.total>0",
+          "ok": true,
+          "got": "148"
+        }
+      ],
+      "note": "数据资产目录 pageSize=5",
+      "body": "{\"items\":[{\"id\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"datasetId\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad\",\"kind\":\"table\",\"sheet\":\"演示设备台账\",\"name\":\"演示设备台账\",\"description\":\"\",\"sourceName\":\"设备台账-真实Excel演示.xlsx\",\"rowCount\":3,\"columnCount\":8,\"status\":\"active\",\"revision\":0,\"createdAt\":\"2026-10-16T05:15:11.468Z\",\"updatedAt\":null,\"scope\":\"original\",\"category\":\"\",\"owner\":\"local-operator\",\"favorite\":false},{\"id\":\"eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.Qk9N\",\"datasetId\":\"eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61\",\"kind\":\"table\",\"sheet\":\"BOM\",\"name\":\"BOM\",\"description\":\"\",\"sourceName\":\"副本应用本体-生产齐套-poc适用(公开)(1).xlsx\",\"rowCount\":170,\"columnCount\":9,\"status\":\"active\",\"revision\":0,\"createdAt\":\"2026-10-16T05:15:13.122Z\",\"updatedAt\":null,\"scope\":\"original\",\"category\":\"\",\"owne",
+      "error": null
+    },
+    {
+      "id": "D12-02",
+      "area": "data",
+      "method": "GET",
+      "path": "/semantic-data-api/status",
+      "expected": [
+        200
+      ],
+      "status": 200,
+      "ms": 308,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": null,
+      "assertions": [
+        {
+          "what": "HTTP ∈ [200]",
+          "ok": true,
+          "got": "200"
+        },
+        {
+          "what": "engine=neo4j",
+          "ok": true,
+          "got": "neo4j"
+        },
+        {
+          "what": "state=ready",
+          "ok": true,
+          "got": "ready"
+        },
+        {
+          "what": "X-MetaOntoOS-Api-Version=1",
+          "ok": true,
+          "got": "1"
+        }
+      ],
+      "note": "语义服务内核连通性",
+      "body": "{\"engine\":\"neo4j\",\"state\":\"ready\"}",
+      "error": null
+    },
+    {
+      "id": "D12-03",
+      "area": "data",
+      "method": "GET",
+      "path": "/data-api/columnar?sourceKind=compute-result",
+      "expected": [
+        200
+      ],
+      "status": 200,
+      "ms": 225,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": null,
+      "assertions": [
+        {
+          "what": "HTTP ∈ [200]",
+          "ok": true,
+          "got": "200"
+        },
+        {
+          "what": "items 非空",
+          "ok": true,
+          "got": "3"
+        },
+        {
+          "what": "全部 sourceKind=compute-result",
+          "ok": true,
+          "got": "compute-result"
+        }
+      ],
+      "note": "列式快照按 sourceKind 过滤（#108）",
+      "body": "{\"items\":[{\"id\":\"b5ce7ad8-1158-4ab9-8a80-acfcdf8804a0\",\"sourceKind\":\"compute-result\",\"sourceId\":\"6d243943-9c41-433b-b0eb-7e9b16e5ac42\",\"sourceName\":\"验收：设备台账可复现派生表 · 计算结果\",\"sha256\":\"d00529bc1ffd4daa308c72db860b212a6aac5e95df7dacbf4f5638c0d9a4179b\",\"storageKey\":\"local-ontology/d00529bc1ffd4daa308c72db860b212a6aac5e95df7dacbf4f5638c0d9a4179b\",\"rowCount\":3,\"columns\":[{\"id\":\"column-1\",\"name\":\"设备编码\",\"type\":\"string\"},{\"id\":\"column-3\",\"name\":\"设备类别\",\"type\":\"string\"}],\"createdAt\":\"2026-11-25T22:30:37.715Z\",\"verifiedAt\":null,\"verifiedSha256\":null},{\"id\":\"93499f5f-2bbf-4e22-a817-a5f31a11be39\",\"sourceKind\":\"compute-result\",\"sourceId\":\"5859200c-c5cf-4953-90db-e3606f1b6361\",\"sourceName\":\"验收：设备台账可复现派生表 · 计算结果\",\"sha256\":\"c7a31c639e130ab217bf96b465197b327cdb11be5aa4d6d3c6dc054841748a58\",\"storageKey\":\"local-ontology/c7a31c639e130ab217bf96b465197b327cdb11be5aa4d6d3c6dc054841748a58\",\"rowCount\":3,\"columns\":[{",
+      "error": null
+    },
+    {
+      "id": "D12-04",
+      "area": "data",
+      "method": "GET",
+      "path": "/data-api/columnar?sourceKind=bad",
+      "expected": [
+        400
+      ],
+      "status": 400,
+      "ms": 92,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": "查询参数无效。",
+      "assertions": [
+        {
+          "what": "HTTP ∈ [400]",
+          "ok": true,
+          "got": "400"
+        }
+      ],
+      "note": "非法 sourceKind 必须 400",
+      "body": "{\"message\":\"查询参数无效。\"}",
+      "error": null
+    },
+    {
+      "id": "D12-05",
+      "area": "data",
+      "method": "GET",
+      "path": "/data-api/columnar?sourceKind=asset&sourceKind=dataset",
+      "expected": [
+        400
+      ],
+      "status": 400,
+      "ms": 100,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": "查询参数无效。",
+      "assertions": [
+        {
+          "what": "HTTP ∈ [400]",
+          "ok": true,
+          "got": "400"
+        }
+      ],
+      "note": "重复 sourceKind 参数必须 400",
+      "body": "{\"message\":\"查询参数无效。\"}",
+      "error": null
+    },
+    {
+      "id": "D12-06",
+      "area": "data",
+      "method": "GET",
+      "path": "/shared-api/history?limit=5",
+      "expected": [
+        200
+      ],
+      "status": 200,
+      "ms": 283,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": null,
+      "assertions": [
+        {
+          "what": "HTTP ∈ [200]",
+          "ok": true,
+          "got": "200"
+        },
+        {
+          "what": "数组且长度=5",
+          "ok": true,
+          "got": "5"
+        },
+        {
+          "what": "条目含 revision/at/action",
+          "ok": true,
+          "got": "revision,at,actorId,action,targetId,changes"
+        }
+      ],
+      "note": "共享历史 limit=5（#109）",
+      "body": "[{\"revision\":374,\"at\":\"2026-11-30T03:40:36.512Z\",\"actorId\":\"local-operator\",\"action\":\"policy-status\",\"targetId\":\"r8x-p9-mx2q032r-g6qwn-policy\",\"changes\":[{\"collection\":\"policies\",\"id\":\"r8x-p9-mx2q032r-g6qwn-policy\",\"kind\":\"modified\",\"fields\":[\"status\"],\"before\":{\"status\":\"active\"},\"after\":{\"status\":\"disabled\"}}]},{\"revision\":373,\"at\":\"2026-11-30T03:40:35.345Z\",\"actorId\":\"local-operator\",\"action\":\"policy-publish\",\"targetId\":\"r8x-p9-mx2q032r-g6qwn-policy\",\"changes\":[{\"collection\":\"policies\",\"id\":\"r8x-p9-mx2q032r-g6qwn-policy\",\"kind\":\"modified\",\"fields\":[\"version\",\"effective\"],\"before\":{\"version\":0,\"effective\":null},\"after\":{\"version\":1,\"effective\":\"[对象]\"}}]},{\"revision\":372,\"at\":\"2026-11-30T03:40:34.688Z\",\"actorId\":\"local-operator\",\"action\":\"policy-save\",\"targetId\":\"r8x-p9-mx2q032r-g6qwn-policy\",\"changes\":[{\"collection\":\"policies\",\"id\":\"r8x-p9-mx2q032r-g6qwn-policy\",\"kind\":\"added\",\"fields\"",
+      "error": null
+    },
+    {
+      "id": "D12-17",
+      "area": "data",
+      "method": "GET",
+      "path": "/shared-api/state",
+      "expected": [
+        200
+      ],
+      "status": 200,
+      "ms": 238,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": null,
+      "assertions": [
+        {
+          "what": "HTTP ∈ [200]",
+          "ok": true,
+          "got": "200"
+        },
+        {
+          "what": "state.revision 可读（body.state.revision）",
+          "ok": true,
+          "got": "374"
+        },
+        {
+          "what": "history[0].revision === state.revision",
+          "ok": true,
+          "got": "374 vs 374"
+        }
+      ],
+      "note": "历史头与共享状态版本一致（#109 一致性）",
+      "body": "{\"state\":{\"dsh\":{\"draft\":{\"mcp\":false,\"goal\":true,\"plan\":true,\"shell\":true,\"webFetch\":true,\"subagents\":false,\"webSearch\":true,\"agentTeams\":true,\"sessionLog\":true,\"fileEditing\":true,\"backgroundJobs\":true},\"version\":44,\"previous\":{\"flags\":{\"mcp\":false,\"goal\":true,\"plan\":true,\"shell\":true,\"webFetch\":true,\"subagents\":false,\"webSearch\":true,\"agentTeams\":true,\"sessionLog\":true,\"fileEditing\":true,\"backgroundJobs\":true},\"version\":43},\"effective\":{\"mcp\":false,\"goal\":true,\"plan\":true,\"shell\":true,\"webFetch\":true,\"subagents\":false,\"webSearch\":true,\"agentTeams\":true,\"sessionLog\":true,\"fileEditing\":true,\"backgroundJobs\":true}},\"brand\":{\"draft\":{\"badge\":\"预览版\",\"iconSvg\":\"<svg xmlns=\\\"http://www.w3.org/2000/svg\\\" xmlns:xlink=\\\"http://www.w3.org/1999/xlink\\\" width=\\\"554\\\" height=\\\"373\\\" viewBox=\\\"0 0 554 373\\\" role=\\\"img\\\" aria-label=\\\"HuntianOS icon\\\">\\n<title>HuntianOS icon</title>\\n<desc>Transparent b",
+      "error": null
+    },
+    {
+      "id": "D12-07",
+      "area": "data",
+      "method": "GET",
+      "path": "/shared-api/history?limit=0",
+      "expected": [
+        400
+      ],
+      "status": 400,
+      "ms": 92,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": "请求路径无效。",
+      "assertions": [
+        {
+          "what": "HTTP ∈ [400]",
+          "ok": true,
+          "got": "400"
+        }
+      ],
+      "note": "history 参数校验 ?limit=0",
+      "body": "{\"message\":\"请求路径无效。\"}",
+      "error": null
+    },
+    {
+      "id": "D12-08",
+      "area": "data",
+      "method": "GET",
+      "path": "/shared-api/history?limit=abc",
+      "expected": [
+        400
+      ],
+      "status": 400,
+      "ms": 99,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": "请求路径无效。",
+      "assertions": [
+        {
+          "what": "HTTP ∈ [400]",
+          "ok": true,
+          "got": "400"
+        }
+      ],
+      "note": "history 参数校验 ?limit=abc",
+      "body": "{\"message\":\"请求路径无效。\"}",
+      "error": null
+    },
+    {
+      "id": "D12-09",
+      "area": "data",
+      "method": "GET",
+      "path": "/shared-api/history?limit=501",
+      "expected": [
+        400
+      ],
+      "status": 400,
+      "ms": 100,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": "请求路径无效。",
+      "assertions": [
+        {
+          "what": "HTTP ∈ [400]",
+          "ok": true,
+          "got": "400"
+        }
+      ],
+      "note": "history 参数校验 ?limit=501",
+      "body": "{\"message\":\"请求路径无效。\"}",
+      "error": null
+    },
+    {
+      "id": "D12-10",
+      "area": "data",
+      "method": "GET",
+      "path": "/shared-api/history?limit=-1",
+      "expected": [
+        400
+      ],
+      "status": 400,
+      "ms": 100,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": "请求路径无效。",
+      "assertions": [
+        {
+          "what": "HTTP ∈ [400]",
+          "ok": true,
+          "got": "400"
+        }
+      ],
+      "note": "history 参数校验 ?limit=-1",
+      "body": "{\"message\":\"请求路径无效。\"}",
+      "error": null
+    },
+    {
+      "id": "D12-11",
+      "area": "data",
+      "method": "GET",
+      "path": "/shared-api/history?limit=1&limit=2",
+      "expected": [
+        400
+      ],
+      "status": 400,
+      "ms": 92,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": "请求路径无效。",
+      "assertions": [
+        {
+          "what": "HTTP ∈ [400]",
+          "ok": true,
+          "got": "400"
+        }
+      ],
+      "note": "history 参数校验 ?limit=1&limit=2",
+      "body": "{\"message\":\"请求路径无效。\"}",
+      "error": null
+    },
+    {
+      "id": "D12-12",
+      "area": "data",
+      "method": "GET",
+      "path": "/shared-api/history?foo=1",
+      "expected": [
+        400
+      ],
+      "status": 400,
+      "ms": 174,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": "请求路径无效。",
+      "assertions": [
+        {
+          "what": "HTTP ∈ [400]",
+          "ok": true,
+          "got": "400"
+        }
+      ],
+      "note": "history 参数校验 ?foo=1",
+      "body": "{\"message\":\"请求路径无效。\"}",
+      "error": null
+    },
+    {
+      "id": "D12-13",
+      "area": "data",
+      "method": "GET",
+      "path": "/semantic-data-api/mapping/coverage?assetIds=9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+      "expected": [
+        200
+      ],
+      "status": 200,
+      "ms": 317,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": null,
+      "assertions": [
+        {
+          "what": "HTTP ∈ [200]",
+          "ok": true,
+          "got": "200"
+        },
+        {
+          "what": "响应含 items 数组",
+          "ok": true,
+          "got": "array(1)"
+        },
+        {
+          "what": "X-MetaOntoOS-Api-Version=1",
+          "ok": true,
+          "got": "1"
+        },
+        {
+          "what": "条目含 assetId/typeId/status/issueCount/updatedAt",
+          "ok": true,
+          "got": "assetId,typeId,status,issueCount,updatedAt"
+        }
+      ],
+      "note": "coverage {items}，采样资产 9cf9aed86f8ddfcf4c…",
+      "body": "{\"items\":[{\"assetId\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"typeId\":\"object-excel-demo-workshop-1015\",\"status\":\"blocked\",\"issueCount\":2,\"updatedAt\":\"2026-11-26T23:45:43.631Z\"}]}",
+      "error": null
+    },
+    {
+      "id": "D12-14",
+      "area": "data",
+      "method": "GET",
+      "path": "/semantic-data-api/mapping/coverage?assetIds=bad",
+      "expected": [
+        400
+      ],
+      "status": 400,
+      "ms": 100,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": "本体数据查询参数无效。",
+      "assertions": [
+        {
+          "what": "HTTP ∈ [400]",
+          "ok": true,
+          "got": "400"
+        }
+      ],
+      "note": "非法资产 id 必须 400",
+      "body": "{\"message\":\"本体数据查询参数无效。\"}",
+      "error": null
+    },
+    {
+      "id": "D12-15",
+      "area": "data",
+      "method": "GET",
+      "path": "/semantic-data-api/mapping/coverage",
+      "expected": [
+        400
+      ],
+      "status": 400,
+      "ms": 101,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": "本体数据查询参数无效。",
+      "assertions": [
+        {
+          "what": "HTTP ∈ [400]",
+          "ok": true,
+          "got": "400"
+        }
+      ],
+      "note": "缺 assetIds 必须 400",
+      "body": "{\"message\":\"本体数据查询参数无效。\"}",
+      "error": null
+    },
+    {
+      "id": "D12-16",
+      "area": "data",
+      "method": "GET",
+      "path": "/semantic-data-api/mapping/coverage?assetIds=0000000000000000000000000000000000000000000000000000000000000000.d,0000000000000000000000000000000000000000000000000000000000000001.d,0000000000000000000000000000000000000000000000000000000000000002.d,0000000000000000000000000000000000000000000000000000000000000003.d,0000000000000000000000000000000000000000000000000000000000000004.d,0000000000000000000000000000000000000000000000000000000000000005.d,0000000000000000000000000000000000000000000000000000000000000006.d,0000000000000000000000000000000000000000000000000000000000000007.d,0000000000000000000000000000000000000000000000000000000000000008.d,0000000000000000000000000000000000000000000000000000000000000009.d,000000000000000000000000000000000000000000000000000000000000000a.d,000000000000000000000000000000000000000000000000000000000000000b.d,000000000000000000000000000000000000000000000000000000000000000c.d,000000000000000000000000000000000000000000000000000000000000000d.d,000000000000000000000000000000000000000000000000000000000000000e.d,000000000000000000000000000000000000000000000000000000000000000f.d,0000000000000000000000000000000000000000000000000000000000000010.d,0000000000000000000000000000000000000000000000000000000000000011.d,0000000000000000000000000000000000000000000000000000000000000012.d,0000000000000000000000000000000000000000000000000000000000000013.d,0000000000000000000000000000000000000000000000000000000000000014.d,0000000000000000000000000000000000000000000000000000000000000015.d,0000000000000000000000000000000000000000000000000000000000000016.d,0000000000000000000000000000000000000000000000000000000000000017.d,0000000000000000000000000000000000000000000000000000000000000018.d,0000000000000000000000000000000000000000000000000000000000000019.d,000000000000000000000000000000000000000000000000000000000000001a.d,000000000000000000000000000000000000000000000000000000000000001b.d,000000000000000000000000000000000000000000000000000000000000001c.d,000000000000000000000000000000000000000000000000000000000000001d.d,000000000000000000000000000000000000000000000000000000000000001e.d,000000000000000000000000000000000000000000000000000000000000001f.d,0000000000000000000000000000000000000000000000000000000000000020.d,0000000000000000000000000000000000000000000000000000000000000021.d,0000000000000000000000000000000000000000000000000000000000000022.d,0000000000000000000000000000000000000000000000000000000000000023.d,0000000000000000000000000000000000000000000000000000000000000024.d,0000000000000000000000000000000000000000000000000000000000000025.d,0000000000000000000000000000000000000000000000000000000000000026.d,0000000000000000000000000000000000000000000000000000000000000027.d,0000000000000000000000000000000000000000000000000000000000000028.d,0000000000000000000000000000000000000000000000000000000000000029.d,000000000000000000000000000000000000000000000000000000000000002a.d,000000000000000000000000000000000000000000000000000000000000002b.d,000000000000000000000000000000000000000000000000000000000000002c.d,000000000000000000000000000000000000000000000000000000000000002d.d,000000000000000000000000000000000000000000000000000000000000002e.d,000000000000000000000000000000000000000000000000000000000000002f.d,0000000000000000000000000000000000000000000000000000000000000030.d,0000000000000000000000000000000000000000000000000000000000000031.d,0000000000000000000000000000000000000000000000000000000000000032.d",
+      "expected": [
+        400
+      ],
+      "status": 400,
+      "ms": 91,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": "本体数据查询参数无效。",
+      "assertions": [
+        {
+          "what": "HTTP ∈ [400]",
+          "ok": true,
+          "got": "400"
+        }
+      ],
+      "note": "52 个 id 超上界必须 400",
+      "body": "{\"message\":\"本体数据查询参数无效。\"}",
+      "error": null
+    },
+    {
+      "id": "K12-01",
+      "area": "contract",
+      "method": "DELETE",
+      "path": "/data-api/columnar/00000000-0000-4000-8000-000000000000",
+      "expected": [
+        404
+      ],
+      "status": 404,
+      "ms": 208,
+      "verdict": "pass",
+      "severity": null,
+      "code": "COLUMNAR_NOT_FOUND",
+      "message": "列式快照不存在。",
+      "assertions": [
+        {
+          "what": "HTTP ∈ [404]",
+          "ok": true,
+          "got": "404"
+        },
+        {
+          "what": "不是 403（Origin 放行）且不是 5xx",
+          "ok": true,
+          "got": "404"
+        }
+      ],
+      "note": "#107 无 Origin 的 DELETE 不被 403 拦截（同源），目标不存在→404",
+      "body": "{\"message\":\"列式快照不存在。\",\"code\":\"COLUMNAR_NOT_FOUND\"}",
+      "error": null
+    },
+    {
+      "id": "K12-02",
+      "area": "contract",
+      "method": "DELETE",
+      "path": "/data-api/columnar/00000000-0000-4000-8000-000000000001",
+      "expected": [
+        404
+      ],
+      "status": 404,
+      "ms": 201,
+      "verdict": "pass",
+      "severity": null,
+      "code": "COLUMNAR_NOT_FOUND",
+      "message": "列式快照不存在。",
+      "assertions": [
+        {
+          "what": "HTTP ∈ [404]",
+          "ok": true,
+          "got": "404"
+        }
+      ],
+      "note": "带同源 Origin 的 DELETE 语义一致",
+      "body": "{\"message\":\"列式快照不存在。\",\"code\":\"COLUMNAR_NOT_FOUND\"}",
+      "error": null
+    },
+    {
+      "id": "K12-03",
+      "area": "contract",
+      "method": "DELETE",
+      "path": "/data-api/columnar/00000000-0000-4000-8000-000000000002",
+      "expected": [
+        403
+      ],
+      "status": 403,
+      "ms": 1,
+      "verdict": "pass",
+      "severity": null,
+      "code": "UNTRUSTED_ORIGIN",
+      "message": "当前账号没有执行此操作的权限；如确需该能力，请联系管理员调整授权。",
+      "assertions": [
+        {
+          "what": "HTTP ∈ [403]",
+          "ok": true,
+          "got": "403"
+        }
+      ],
+      "note": "#107 跨源 DELETE 仍被 403",
+      "body": "{\"code\":\"UNTRUSTED_ORIGIN\",\"message\":\"当前账号没有执行此操作的权限；如确需该能力，请联系管理员调整授权。\"}",
+      "error": null
+    },
+    {
+      "id": "K12-04",
+      "area": "contract",
+      "method": "POST",
+      "path": "/shared-api/evaluate",
+      "expected": [
+        200
+      ],
+      "status": 200,
+      "ms": 273,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": null,
+      "assertions": [
+        {
+          "what": "HTTP ∈ [200]",
+          "ok": true,
+          "got": "200"
+        },
+        {
+          "what": "decision=deny",
+          "ok": true,
+          "got": "deny"
+        },
+        {
+          "what": "access=false",
+          "ok": true,
+          "got": "false"
+        },
+        {
+          "what": "reason 中文非空",
+          "ok": true,
+          "got": "业务动作金额必须是非负有效数值。"
+        }
+      ],
+      "note": "#109 负金额拒绝",
+      "body": "{\"decision\":\"deny\",\"access\":false,\"reason\":\"业务动作金额必须是非负有效数值。\",\"roles\":[\"平台管理员\"],\"scope\":\"all\",\"hiddenFields\":[]}",
+      "error": null
+    },
+    {
+      "id": "K12-05",
+      "area": "contract",
+      "method": "POST",
+      "path": "/shared-api/evaluate",
+      "expected": [
+        200
+      ],
+      "status": 200,
+      "ms": 241,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": null,
+      "assertions": [
+        {
+          "what": "HTTP ∈ [200]",
+          "ok": true,
+          "got": "200"
+        },
+        {
+          "what": "decision=allow",
+          "ok": true,
+          "got": "allow"
+        },
+        {
+          "what": "access=true",
+          "ok": true,
+          "got": "true"
+        },
+        {
+          "what": "reason 中文非空",
+          "ok": true,
+          "got": "满足预授权条件，实际执行仍由应用组织。"
+        }
+      ],
+      "note": "#109 零金额放行",
+      "body": "{\"decision\":\"allow\",\"access\":true,\"reason\":\"满足预授权条件，实际执行仍由应用组织。\",\"roles\":[\"平台管理员\"],\"scope\":\"all\",\"hiddenFields\":[],\"policyVersion\":1}",
+      "error": null
+    },
+    {
+      "id": "K12-06",
+      "area": "contract",
+      "method": "POST",
+      "path": "/shared-api/evaluate",
+      "expected": [
+        200
+      ],
+      "status": 200,
+      "ms": 234,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": null,
+      "assertions": [
+        {
+          "what": "HTTP ∈ [200]",
+          "ok": true,
+          "got": "200"
+        },
+        {
+          "what": "decision=confirm",
+          "ok": true,
+          "got": "confirm"
+        },
+        {
+          "what": "access=true",
+          "ok": true,
+          "got": "true"
+        },
+        {
+          "what": "reason 中文非空",
+          "ok": true,
+          "got": "需要应用组织本次人工确认。"
+        }
+      ],
+      "note": "#109 超阈值需确认",
+      "body": "{\"decision\":\"confirm\",\"access\":true,\"reason\":\"需要应用组织本次人工确认。\",\"roles\":[\"平台管理员\"],\"scope\":\"all\",\"hiddenFields\":[],\"policyVersion\":1,\"reviewers\":[\"工作台操作员\"],\"validMinutes\":30}",
+      "error": null
+    },
+    {
+      "id": "K12-07",
+      "area": "contract",
+      "method": "POST",
+      "path": "/shared-api/evaluate",
+      "expected": [
+        200
+      ],
+      "status": 200,
+      "ms": 258,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": null,
+      "assertions": [
+        {
+          "what": "HTTP ∈ [200]",
+          "ok": true,
+          "got": "200"
+        },
+        {
+          "what": "decision=deny",
+          "ok": true,
+          "got": "deny"
+        },
+        {
+          "what": "access=false",
+          "ok": true,
+          "got": "false"
+        },
+        {
+          "what": "reason 中文非空",
+          "ok": true,
+          "got": "业务动作金额必须是非负有效数值。"
+        }
+      ],
+      "note": "#109 字符串金额拒绝",
+      "body": "{\"decision\":\"deny\",\"access\":false,\"reason\":\"业务动作金额必须是非负有效数值。\",\"roles\":[\"平台管理员\"],\"scope\":\"all\",\"hiddenFields\":[]}",
+      "error": null
+    },
+    {
+      "id": "K12-08",
+      "area": "contract",
+      "method": "POST",
+      "path": "/shared-api/evaluate",
+      "expected": [
+        200
+      ],
+      "status": 200,
+      "ms": 216,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": null,
+      "assertions": [
+        {
+          "what": "HTTP ∈ [200]",
+          "ok": true,
+          "got": "200"
+        },
+        {
+          "what": "decision=deny",
+          "ok": true,
+          "got": "deny"
+        },
+        {
+          "what": "access=false",
+          "ok": true,
+          "got": "false"
+        },
+        {
+          "what": "reason 中文非空",
+          "ok": true,
+          "got": "业务动作金额必须是非负有效数值。"
+        }
+      ],
+      "note": "#109 缺省金额拒绝",
+      "body": "{\"decision\":\"deny\",\"access\":false,\"reason\":\"业务动作金额必须是非负有效数值。\",\"roles\":[\"平台管理员\"],\"scope\":\"all\",\"hiddenFields\":[]}",
+      "error": null
+    },
+    {
+      "id": "K12-09",
+      "area": "contract",
+      "method": "POST",
+      "path": "/shared-api/evaluate",
+      "expected": [
+        200
+      ],
+      "status": 200,
+      "ms": 235,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": null,
+      "assertions": [
+        {
+          "what": "HTTP ∈ [200]",
+          "ok": true,
+          "got": "200"
+        },
+        {
+          "what": "decision=deny",
+          "ok": true,
+          "got": "deny"
+        },
+        {
+          "what": "access=false",
+          "ok": true,
+          "got": "false"
+        },
+        {
+          "what": "reason 中文非空",
+          "ok": true,
+          "got": "资源或动作未登记。"
+        }
+      ],
+      "note": "#109 未登记资源拒绝",
+      "body": "{\"decision\":\"deny\",\"access\":false,\"reason\":\"资源或动作未登记。\",\"roles\":[],\"scope\":\"none\",\"hiddenFields\":[]}",
+      "error": null
+    },
+    {
+      "id": "K12-10",
+      "area": "contract",
+      "method": "POST",
+      "path": "/shared-api/evaluate",
+      "expected": [
+        403
+      ],
+      "status": 403,
+      "ms": 99,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": "仅允许当前工作台的同源操作。",
+      "assertions": [
+        {
+          "what": "HTTP ∈ [403]",
+          "ok": true,
+          "got": "403"
+        }
+      ],
+      "note": "非 GET 缺 Origin 必须 403（抵抗 CSRF）",
+      "body": "{\"message\":\"仅允许当前工作台的同源操作。\"}",
+      "error": null
+    },
+    {
+      "id": "K12-11",
+      "area": "contract",
+      "method": "GET",
+      "path": "/ontology-api/modeling/registration-context",
+      "expected": [
+        200
+      ],
+      "status": 200,
+      "ms": 363,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": null,
+      "assertions": [
+        {
+          "what": "HTTP ∈ [200]",
+          "ok": true,
+          "got": "200"
+        },
+        {
+          "what": "modelId 非空",
+          "ok": true,
+          "got": "local-ontology"
+        },
+        {
+          "what": "revision 为整数",
+          "ok": true,
+          "got": "28"
+        },
+        {
+          "what": "digest 为 64 hex",
+          "ok": true,
+          "got": "880826ab7d4d15815535fd694a44b6eb3fcb8aa63e14197389a3720e00f57f9f"
+        }
+      ],
+      "note": "registration-context 只读投影",
+      "body": "{\"revision\":28,\"workspaceRevision\":28,\"modelRevision\":28,\"modelId\":\"local-ontology\",\"version\":\"auto-23\",\"digest\":\"880826ab7d4d15815535fd694a44b6eb3fcb8aa63e14197389a3720e00f57f9f\",\"modelVersion\":\"auto-23\",\"modelDigest\":\"880826ab7d4d15815535fd694a44b6eb3fcb8aa63e14197389a3720e00f57f9f\",\"source\":\"internal-draft\",\"model\":{\"logs\":[],\"meta\":{\"key\":\"enterprise_business\",\"name\":\"企业业务本体\",\"description\":\"以业务对象为主线的一体工作台；完整 CRUD 与版本为模拟原型方案。\"},\"review\":null,\"sources\":[{\"id\":\"source-a\",\"mode\":\"sync\",\"name\":\"示例 A 系统\",\"status\":\"available\",\"entities\":[{\"id\":\"partner\",\"name\":\"业务伙伴示例结构\",\"fields\":[\"id\",\"name\",\"status\",\"quantity\"],\"records\":[{\"id\":\"partner-001\",\"name\":\"业务伙伴示例 A\",\"status\":\"active\",\"quantity\":8,\"updatedAt\":\"2026-10-14T02:00:00.000Z\"}],\"keyField\":\"id\"},{\"id\":\"work-item\",\"name\":\"业务事项示例结构\",\"fields\":[\"id\",\"name\",\"status\",\"quantity\"],\"records\":[{\"id\":\"work-item-001\",\"name\":\"业务事项示例 A\",\"status\":\"acti",
+      "error": null
+    },
+    {
+      "id": "K12-12",
+      "area": "contract",
+      "method": "POST",
+      "path": "/ontology-kernel-api/commands",
+      "expected": [
+        415
+      ],
+      "status": 415,
+      "ms": 278,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": "请使用 JSON 业务请求。",
+      "assertions": [
+        {
+          "what": "HTTP ∈ [415]",
+          "ok": true,
+          "got": "415"
+        }
+      ],
+      "note": "非 JSON 请求体 415",
+      "body": "{\"message\":\"请使用 JSON 业务请求。\"}",
+      "error": null
+    },
+    {
+      "id": "K12-13",
+      "area": "contract",
+      "method": "POST",
+      "path": "/ontology-kernel-api/commands",
+      "expected": [
+        403
+      ],
+      "status": 403,
+      "ms": 107,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": "仅允许当前工作台的同源操作。",
+      "assertions": [
+        {
+          "what": "HTTP ∈ [403]",
+          "ok": true,
+          "got": "403"
+        }
+      ],
+      "note": "内核命令缺 Origin 必须 403",
+      "body": "{\"message\":\"仅允许当前工作台的同源操作。\"}",
+      "error": null
+    },
+    {
+      "id": "K12-14",
+      "area": "contract",
+      "method": "POST",
+      "path": "/ontology-kernel-api/commands",
+      "expected": [
+        400
+      ],
+      "status": 400,
+      "ms": 91,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": "本体维护请求字段无效。",
+      "assertions": [
+        {
+          "what": "HTTP ∈ [400]",
+          "ok": true,
+          "got": "400"
+        }
+      ],
+      "note": "payload 携带身份字段必须 400（权威不可附加）",
+      "body": "{\"message\":\"本体维护请求字段无效。\"}",
+      "error": null
+    },
+    {
+      "id": "K12-15",
+      "area": "contract",
+      "method": "POST",
+      "path": "/ontology-kernel-api/commands",
+      "expected": [
+        413
+      ],
+      "status": 413,
+      "ms": 114,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": "请求超过 4 MiB。",
+      "assertions": [
+        {
+          "what": "HTTP ∈ [413]",
+          "ok": true,
+          "got": "413"
+        },
+        {
+          "what": "错误信息为 4 MiB 上限",
+          "ok": true,
+          "got": "{\"message\":\"请求超过 4 MiB。\"}"
+        },
+        {
+          "what": "X-MetaOntoOS-Api-Version=1（拒绝响应也带契约版本）",
+          "ok": true,
+          "got": "1"
+        }
+      ],
+      "note": "4 MiB+1 的命令体必须 413（声明的 Content-Length 界限，未转发内核）",
+      "body": "{\"message\":\"请求超过 4 MiB。\"}",
+      "error": null
+    },
+    {
+      "id": "K12-16",
+      "area": "contract",
+      "method": "POST",
+      "path": "/ontology-kernel-api/commands",
+      "expected": [
+        400
+      ],
+      "status": 400,
+      "ms": 104,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": "本体维护请求字段无效。",
+      "assertions": [
+        {
+          "what": "HTTP ∈ [400]",
+          "ok": true,
+          "got": "400"
+        },
+        {
+          "what": "不是 413",
+          "ok": true,
+          "got": "400"
+        }
+      ],
+      "note": "恰好 4 MiB 通过尺寸闸门，因命令字段非法 400（未写内核）",
+      "body": "{\"message\":\"本体维护请求字段无效。\"}",
+      "error": null
+    },
+    {
+      "id": "K12-17",
+      "area": "contract",
+      "method": "POST",
+      "path": "/ontology-kernel-api/commands",
+      "expected": [
+        413
+      ],
+      "status": 413,
+      "ms": 103,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": "请求超过 256 KiB。",
+      "assertions": [
+        {
+          "what": "HTTP ∈ [413]",
+          "ok": true,
+          "got": "413"
+        },
+        {
+          "what": "错误信息为 256 KiB 上限",
+          "ok": true,
+          "got": "{\"message\":\"请求超过 256 KiB。\"}"
+        }
+      ],
+      "note": "非 saveModel 命令 >256 KiB 必须 413",
+      "body": "{\"message\":\"请求超过 256 KiB。\"}",
+      "error": null
+    },
+    {
+      "id": "K12-18",
+      "area": "contract",
+      "method": "POST",
+      "path": "/ontology-kernel-api/commands",
+      "expected": [
+        400
+      ],
+      "status": 400,
+      "ms": 100,
+      "verdict": "pass",
+      "severity": null,
+      "code": null,
+      "message": "本体维护请求字段无效。",
+      "assertions": [
+        {
+          "what": "HTTP ∈ [400]",
+          "ok": true,
+          "got": "400"
+        },
+        {
+          "what": "不是 413",
+          "ok": true,
+          "got": "400"
+        }
+      ],
+      "note": "saveModel 允许 >256 KiB 读取，字段非法时 400（未转发内核）",
+      "body": "{\"message\":\"本体维护请求字段无效。\"}",
+      "error": null
+    }
+  ],
+  "artifacts": {
+    "raw": "evidence-api13/api13-raw.json",
+    "md": "agent-api13.md",
+    "probe": "agent-api13.mjs"
+  }
+}
