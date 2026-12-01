@@ -38,6 +38,22 @@ test('own scopes fail closed; hidden fields and expired sessions cannot be read'
  await assert.rejects(authorize({workspaceId:'w',principalId:'alice',action:'object:read',field:'secret'}),{code:'FORBIDDEN'});
  await assert.rejects(authority.platformAuthorizer(state,'w',identity,()=>{throw new Error('expired');})({workspaceId:'w',principalId:'alice',action:'object:read'}),/expired/);
 });
+test('data field masks do not block model reads while hidden object fields still fail closed',async()=>{
+ const state=initialSharedState('alice');
+ state.roles.push({id:'viewer',name:'Viewer',status:'active',builtin:false,version:1,
+  draft:{grants:[]},effective:{grants:[
+   {resourceId:'ontology',actions:['read'],effect:'allow',recordScope:'all',hiddenFields:[]},
+   {resourceId:'data',actions:['read'],effect:'allow',recordScope:'all',hiddenFields:['property-poc-material-safety-stock','安全库存量']},
+   {resourceId:'application',actions:['read'],effect:'allow',recordScope:'all',hiddenFields:[]},
+  ]}});
+ state.members[0]!.roleIds=['viewer'];
+ const authorize=authority.platformAuthorizer(state,'w',identity,()=>{});
+ await authorize({workspaceId:'w',principalId:'alice',action:'model:read'});
+ await authorize({workspaceId:'w',principalId:'alice',action:'operation:read'});
+ await authorize({workspaceId:'w',principalId:'alice',action:'object:read',field:'name'});
+ await assert.rejects(authorize({workspaceId:'w',principalId:'alice',action:'object:read',field:'property-poc-material-safety-stock'}),{code:'FORBIDDEN'});
+ await assert.rejects(authorize({workspaceId:'w',principalId:'alice',action:'object:read',field:'安全库存量'}),{code:'FORBIDDEN'});
+});
 test('lease start failure cannot invoke Graph; cleanup failure preserves committed and unknown results',async()=>{
  assert.equal(typeof authority.withAuthorizationLease,'function');
  let touched=false;

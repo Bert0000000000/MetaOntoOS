@@ -97,7 +97,9 @@ test('model workspace respects real Shared structural-read grants and authorizat
  const f=fixture(),state=initialSharedState('alice');f.lease.authorizationRevision=String(state.revision);f.lease.authorizer=platformAuthorizer(state,'w',identity,()=>{}) as any;
  assert.equal((await f.api.models(identity,{})).items.length,3);assert.equal((await f.api.checkModel(identity,'a','1',1)).valid,true);
  state.roles[0]!.effective!.grants[0]!.hiddenFields=['secret'];
- const before=f.transactions();await assert.rejects(f.api.models(identity,{}),{code:'FORBIDDEN'});await assert.rejects(f.api.checkModel(identity,'a','1',1),{code:'FORBIDDEN'});assert.equal(f.transactions(),before);
+ // A field mask is partial visibility; structural model reads stay available.
+ assert.equal((await f.api.models(identity,{})).items.length,3);
+ assert.equal((await f.api.checkModel(identity,'a','1',1)).valid,true);
  const changed=fixture();changed.lease.authorizer=async()=>({revision:'8'});await assert.rejects(changed.api.models(identity,{}),{code:'AUTHORIZATION_CHANGED'});await assert.rejects(changed.api.checkModel(identity,'a','1',1),{code:'AUTHORIZATION_CHANGED'});
 });
 

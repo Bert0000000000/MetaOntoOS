@@ -31,8 +31,10 @@ export function platformAuthorizer(state:SharedState,workspaceId:string,identity
   for(const [resourceId,action] of requirements){
    const decision=evaluateAccess(state,{subjectId:identity.principalId,resourceId,action,sessionAgeMinutes},false);
    if(decision.decision!=='allow'||decision.scope!=='all'||request.field!==undefined&&decision.hiddenFields.includes(request.field))deny();
-   // Model and operation reads expose structural metadata, not a field projection.
-   if(decision.hiddenFields.length&&(request.action.startsWith('model:')||request.action==='operation:read'||action==='manage'))deny();
+   // Field masks are partial visibility, not a denial of the whole resource. Model/operation
+   // reads expose structure; object reads are filtered per field above. Management is different:
+   // a manager must not silently operate on a partially visible resource.
+   if(decision.hiddenFields.length&&action==='manage')deny();
   }
   return {revision:String(state.revision)};
  };

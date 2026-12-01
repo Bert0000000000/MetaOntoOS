@@ -15,7 +15,7 @@ function input(kind:'create'|'capability'|'confirm'|'execute'|'compensate'|'list
 // The repository and provider reject with the bare English code as the message (`reject(code,status)`),
 // which would otherwise leak the raw code as the user-facing message. Translate only those identities, keeping
 // the status and code intact so clients and tests keep matching on the contract code.
-const APPLICATION_MESSAGES:Record<string,string>={APPLICATION_APP_NOT_FOUND:'应用不存在。',APPLICATION_NOT_FOUND:'应用提案不存在。',APPLICATION_WORKSPACE_UNAVAILABLE:'当前工作区不可用，请重新登录。'};
+const APPLICATION_MESSAGES:Record<string,string>={APPLICATION_APP_NOT_FOUND:'应用不存在。',APPLICATION_NOT_FOUND:'应用提案不存在。',APPLICATION_WORKSPACE_UNAVAILABLE:'当前工作区不可用，请重新登录。',APPLICATION_READ_FORBIDDEN:'当前账号没有查看应用中心的权限。',APPLICATION_WRITE_FORBIDDEN:'当前账号没有发起或确认应用的权限。',APPLICATION_ACTOR_FORBIDDEN:'当前账号不是演示成员，无法访问应用中心。'};
 const applicationMessage=(status:number):string=>status===403?'当前账号没有执行该应用操作的权限。':status===404?'应用资源不存在。':status===409?'应用状态已变化，请重新读取提案。':status===503?'应用服务暂不可用，请稍后重试。':'应用请求未完成，请核对提案内容。';
 export function translateApplicationError(error:unknown):never {
  if(error instanceof DomainError&&typeof error.code==='string'&&error.message===error.code)throw new DomainError(APPLICATION_MESSAGES[error.code]??applicationMessage(error.status),error.status,error.code);

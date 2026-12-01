@@ -11,6 +11,12 @@ export async function mappingAccess(lease:AuthorizationLease,batch?:Pick<SourceB
  if(batch)for(const relation of batch.relations??[]){await check('relation:write',relation.relationId);for(const participant of relation.participants){await check('object:read',participant.objectId);await check('object:write',participant.objectId);}}
  lease.assertUnexpired();
 }
+/** Read-only mapping surfaces (context/runs/coverage/run): no object or relation write authority. */
+export async function mappingReadAccess(lease:AuthorizationLease){
+ const check=async(action:'model:read'|'object:read'|'object:write'|'relation:write',resourceId?:string,field?:string)=>{const result=await lease.authorizer({principalId:lease.principalId,workspaceId:lease.workspaceId,action,...(resourceId?{resourceId}:{}),...(field?{field}:{})});if(result.revision!==lease.authorizationRevision)fail('AUTHORIZATION_CHANGED');};
+ await check('model:read');await check('object:read');
+ lease.assertUnexpired();
+}
 export class SourceImportService {
  constructor(private readonly store:KernelStore){}
  private async marker(tx:KernelTransaction,lease:AuthorizationLease,batch:SourceBatch){

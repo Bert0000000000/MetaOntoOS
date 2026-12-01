@@ -33,6 +33,15 @@ test('hidden fields and a nonfirst source column never shift row values or leak 
  assert.deepEqual(projectRows([{row:12,values:['ignored','ignored','A001','999','0']}],columns),[{row:12,values:['A001','0']}]);
  assert.deepEqual(visibleColumns(table,['column-3','成本','库存']),[]);
 });
+test('viewer mask removes the source header token as well as the property id',()=>{
+ const table:{columns:{column:number;name:string;types:Record<string,number>}[]}={columns:[
+  {column:1,name:'物料编码',types:{text:2}},
+  {column:2,name:'安全库存量',types:{number:2}},
+  {column:3,name:'物料名称',types:{text:2}},
+ ]};
+ assert.deepEqual(visibleColumns(table,['安全库存量']).map(column=>column.name),['物料编码','物料名称']);
+ assert.deepEqual(visibleColumns(table,['property-poc-material-safety-stock']).map(column=>column.name),['物料编码','安全库存量','物料名称']);
+});
 test('asset settings validate CAS and reject attempts to change data identity',()=>{
  assert.deepEqual(assetUpdate({revision:0,name:' 采购订单 ',description:'说明',status:'active'}),{revision:0,name:'采购订单',description:'说明',status:'active',category:''});
  assert.deepEqual(assetUpdate({revision:0,name:'物料',description:'',status:'active',category:' 设备 '}),{revision:0,name:'物料',description:'',status:'active',category:'设备'});

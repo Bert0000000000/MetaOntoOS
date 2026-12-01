@@ -38,7 +38,7 @@ test('application codes are translated into Chinese while status and code stay i
   ['APPLICATION_NOT_FOUND',404,'应用提案不存在。'],
   ['APPLICATION_WORKSPACE_UNAVAILABLE',503,'当前工作区不可用，请重新登录。'],
   ['APPLICATION_APP_STALE',409,'应用状态已变化，请重新读取提案。'],
-  ['APPLICATION_ACTOR_FORBIDDEN',403,'当前账号没有执行该应用操作的权限。'],
+  ['APPLICATION_ACTOR_FORBIDDEN',403,'当前账号不是演示成员，无法访问应用中心。'],
   ['APPLICATION_COMMIT_UNKNOWN',500,'应用请求未完成，请核对提案内容。'],
  ];
  for(const [code,status,message] of cases){
