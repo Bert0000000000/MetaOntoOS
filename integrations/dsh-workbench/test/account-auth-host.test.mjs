@@ -113,7 +113,7 @@ test('auth writes map only approved paths and preserve trusted session Set-Cooki
     const response = await fetch(host.url + prefix + '/' + route, { ...post(host.url, JSON.stringify(body)), headers: { ...post(host.url).headers, Cookie: 'other=discard; metaontoos_session=fixture-session' } });
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), expected);
-    assert.deepEqual(response.headers.getSetCookie(), [cookie]);
+    assert.deepEqual(response.headers.getSetCookie(), route === 'logout' ? [cookie, 'metaontoos_session_view=; Path=/; Max-Age=0'] : [cookie]);
     assert.equal(response.headers.get('authorization'), null);
     assert.deepEqual(seen.at(-1), { path: '/api/auth/' + route, method: 'POST', body, cookie: 'metaontoos_session=fixture-session', origin: host.url });
   }

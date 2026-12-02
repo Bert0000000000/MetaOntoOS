@@ -266,13 +266,18 @@ export function createAccountAuthHandler({ config, authorize, origin, authentica
       const permissionRejection = await checkAccountManagement(config, cookie);
       if (permissionRejection !== undefined) return finish(permissionRejection, { message: permissionRejection === 403 ? '当前工作台的原生会话和工具仅向可信管理员开放。' : '无法确认工作台访问权限，请重新登录。' });
       if (typeof authenticatedUrl !== 'function') return finish(503, { message: '工作台准入尚未配置。' });
-      return redirect(authenticatedUrl(`${currentOrigin}/workbench`), result.cookies);
+      // UI-only session projection. The HttpOnly session cookie remains the authority;
+      // this non-HttpOnly view lets the workbench paint the signed-in shell before the
+      // native connection finishes reconnecting.
+      const view=Buffer.from(JSON.stringify({user:validSession.user,expiresAt:validSession.expiresAt})).toString('base64url');
+      return redirect(authenticatedUrl(`${currentOrigin}/workbench`),[...result.cookies,`metaontoos_session_view=${view}; Path=/; SameSite=Strict; Max-Age=3600`]);
     }
     let result;
     try { result = await requestAccountApi(config, path, { cookie, method: req.method, body, origin: currentOrigin }); }
     catch (error) { return finish(error instanceof SyntaxError || error.message?.startsWith('Invalid identity') || error.message?.includes('exceeds limit') ? 502 : 503, { message: '账号服务暂不可用，请重试。' }); }
     try {
       const value=safeResponse(path, req.method, result.payload, result.status),cookies=[...result.cookies];
+      if(path==='/logout'&&result.status===200)cookies.push('metaontoos_session_view=; Path=/; Max-Age=0');
       if(path==='/config'&&result.status===200){
         const grant=setup();value.bootstrapAuthorized=Boolean(value.bootstrapRequired&&grant&&grant.email===value.bootstrapEmail);
         if(personalRuntime)value.personalRuntime=true;

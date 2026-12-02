@@ -63,7 +63,9 @@ export function createPreviewEntryHandler({ origin, config, platformInstance, au
 }
 
 export async function registerWebsiteHost(ctx, { packageRoot, config }) {
-  const authorize = req => ctx.connection.requestRejection(req);
+  // Public marketing pages never require native admission; asking the connection
+  // service while it is reconnecting can stall the response indefinitely.
+  const authorize = () => undefined;
   const handler = await createWebsiteHandler({ root: process.env.METAONTOOS_WEBSITE_ROOT || resolve(packageRoot, '../../frontend/apps/website/dist'), authorize });
   // The official remote-connection plugin owns an exact "/" route for its QR/pairing
   // entry. Always serve "/" in the request phase so both plugins can activate; a
