@@ -17,8 +17,9 @@ import { createHash } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { assertDemoTarget, connect, loadDemoConfig } from './lib/http-client.mjs';
+import {demoConfigPath} from './lib/runtime-paths.mjs';
 
-const DEFAULT_CONFIG = 'D:/Hermes/Runtime/MetaOntoOS/demo/backend-config.json';
+const DEFAULT_CONFIG = demoConfigPath();
 const BLOCKED_KNOWLEDGE = [
   {
     title: '物料主数据管理办法',

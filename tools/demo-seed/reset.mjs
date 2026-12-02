@@ -25,8 +25,9 @@ import { pathToFileURL } from 'node:url';
 import { REPO_ROOT, MODEL_ID, MODEL_VERSION, WORKSPACE_ID } from './lib/seed-spec.mjs';
 import { DemoSeedError, assertDemoTarget, loadDemoConfig } from './lib/http-client.mjs';
 import { neo4jClient } from './lib/neo4j-http.mjs';
+import {demoConfigPath} from './lib/runtime-paths.mjs';
 
-const DEFAULT_CONFIG = 'D:/Hermes/Runtime/MetaOntoOS/demo/backend-config.json';
+const DEFAULT_CONFIG = demoConfigPath();
 const LOCAL_CONFIG = 'D:/Hermes/Runtime/MetaOntoOS/development/backend-config.json';
 const LOCAL_BASE = 'http://127.0.0.1:3103';
 const LOCAL_PREFIX = '/metaontoos-platform';

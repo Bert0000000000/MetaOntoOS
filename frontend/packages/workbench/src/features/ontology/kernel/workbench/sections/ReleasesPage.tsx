@@ -9,6 +9,7 @@ import type {ModelWorkspaceSession} from '../../workspace-state.ts';
 import {LegacyReleaseArchive} from '../workbench-dialogs.tsx';
 import type {ModelDirectory,ModelCheck} from '../../../../../contracts/ontology-kernel.ts';
 import type {ModelImpactRender} from '../../../../../contracts/model-impact-injection.ts';
+import {modelIssue} from '../../model-messages.ts';
 
 /**
  * 版本与发布: model identity, kernel version directory, revision history, publication check and
@@ -37,7 +38,7 @@ export function ReleasesPage({session,model,directory,directoryBusy,directoryErr
    {/* An existing ontology keeps its identity: it is the page context, not a field to read or
        edit. Only a brand-new draft still asks for the two identifiers it has not fixed yet. */}
    {!identityLocked&&<div className="model-fields moo-model-identity"><label>本体标识<Input name="model-id" maxLength={128} value={modelId} disabled={busy} onChange={event=>session.setKey({modelId:event.target.value})} placeholder="例如：供应本体"/></label><label>版本标识<Input name="model-version" maxLength={128} value={version} disabled={busy} onChange={event=>session.setKey({version:event.target.value})} placeholder="例如：22"/></label></div>}
-   {check&&<section className="model-check" aria-label="发布校验结果"><strong>{check.valid?'校验通过':'校验未通过'}</strong><p>绑定修订 {check.revision}；修改任一输入后须重新保存与校验。</p>{check.issues.length>0&&<ul>{check.issues.map((issue,index)=><li key={index}>{issue.code}</li>)}</ul>}</section>}
+   {check&&<section className="model-check" aria-label="发布校验结果"><strong>{check.valid?'校验通过':'校验未通过'}</strong><p>绑定修订 {check.revision}；修改任一输入后须重新保存与校验。</p>{check.issues.length>0&&<ul>{check.issues.map((issue,index)=><li key={index}>{modelIssue(issue.code)}（{issue.code}）</li>)}</ul>}</section>}
    <section className="moo-release-impact" aria-label="数据中心消费者影响摘要">
     <h3>数据中心消费者影响摘要</h3>
     {(()=>{

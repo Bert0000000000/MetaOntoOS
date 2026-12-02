@@ -140,7 +140,7 @@ test('published and historical revisions stay read only and the save control is 
   assert.match(dataText(view.tree),/已发布 · 只读/);
   assert.equal(directoryOf(view).props.readonly,true);
   assert.equal(buttonStartingWith(view.tree,'保存草稿').props.disabled,true);
-  assert.equal(buttonStartingWith(view.tree,'发布校验').props.disabled,true);
+  assert.equal(buttonStartingWith(view.tree,'校验当前草稿').props.disabled,true);
  }finally{view.unmount();session.dispose();}
  const history=await kernel();
  const historicalSession=new ModelWorkspaceSession(history.service);await historicalSession.open(key,22);
@@ -156,15 +156,16 @@ test('publication requires a server check and an explicit confirmation, and the 
  const {service,writes}=await kernel(),session=await openSession(service),view=mountEditor(session);
  try{
   await waitDirectory(view);
-  assert.equal(buttonStartingWith(view.tree,'发布版本').props.disabled,true);
-  buttonStartingWith(view.tree,'发布校验').props.onClick();
-  await view.waitFor(tree=>buttonStartingWith(tree,'发布版本')?.props.disabled===false,{label:'server check completed'});
+  dataButton(view.tree,'版本与发布').props.onClick();await view.flush();
+  assert.equal(buttonStartingWith(view.tree,'发布整模型').props.disabled,true);
+  buttonStartingWith(view.tree,'校验当前草稿').props.onClick();
+  await view.waitFor(tree=>buttonStartingWith(tree,'发布整模型')?.props.disabled===false,{label:'server check completed'});
   assert.match(dataText(view.tree),/校验通过/);
-  buttonStartingWith(view.tree,'发布版本').props.onClick();
-  await view.waitFor(tree=>!!dataButton(tree,'确认发布'),{label:'explicit publish confirmation'});
+  buttonStartingWith(view.tree,'发布整模型').props.onClick();
+  await view.waitFor(tree=>!!dataButton(tree,'确认发布整模型'),{label:'explicit publish confirmation'});
   assert.match(dataText(view.tree),/数据中心影响分析接口尚未接入/);
   assert.equal(writes.length,0,'opening the confirmation must not publish');
-  dataButton(view.tree,'确认发布').props.onClick();
+  dataButton(view.tree,'确认发布整模型').props.onClick();
   await view.waitFor(()=>writes.length===1&&session.snapshot.editor?.saved?.status==='published',{label:'published version read back'});
   assert.equal(writes[0].kind,'publishModel');
   assert.match(dataText(view.tree),/已发布 · 只读/);

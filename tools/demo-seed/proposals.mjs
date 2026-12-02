@@ -21,9 +21,10 @@ import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { assertDemoTarget, connect, loadDemoConfig } from './lib/http-client.mjs';
+import {demoConfigPath,demoSeedPath} from './lib/runtime-paths.mjs';
 
-const DEFAULT_CONFIG = 'D:/Hermes/Runtime/MetaOntoOS/demo/backend-config.json';
-const CREDENTIALS = 'D:/Hermes/Runtime/MetaOntoOS/demo/seed/identity-credentials.json';
+const DEFAULT_CONFIG = demoConfigPath();
+const CREDENTIALS = demoSeedPath('identity-credentials.json');
 const BASE = 'http://127.0.0.1:3107';
 const PREFIX = '/metaontoos-platform';
 const argv = process.argv.slice(2);
@@ -134,7 +135,7 @@ async function main() {
     const warehouse = await loginAs(credentials['demo-warehouse'].email, credentials['demo-warehouse'].password);
     const plannerApp = appClient(config, planner.cookie);
     const warehouseApp = appClient(config, warehouse.cookie);
-    const manifest = JSON.parse(readFileSync(arg('manifest', 'D:/Hermes/Runtime/MetaOntoOS/demo/seed/seed-manifest.json'), 'utf8'));
+    const manifest = JSON.parse(readFileSync(arg('manifest', demoSeedPath('seed-manifest.json')), 'utf8'));
     const appId = manifest.applications?.find((item) => item.name.includes('库存调整'))?.id;
     if (!appId) throw new Error('manifest 缺少库存调整应用');
 

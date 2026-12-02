@@ -228,15 +228,17 @@ test('the workbench requires a server check and an explicit confirmation before 
  const view=mountWorkbench(base,session);
  t.after(()=>view.unmount());
  await waitWorkbench(view);
- assert.equal(buttonStartingWith(view.tree,'发布版本').props.disabled,true);
- buttonStartingWith(view.tree,'发布校验').props.onClick();
- await view.waitFor(tree=>buttonStartingWith(tree,'发布版本')?.props.disabled===false,{label:'server publication check completed'});
- buttonStartingWith(view.tree,'发布版本').props.onClick();
- await view.waitFor(tree=>!!dataButton(tree,'确认发布'),{label:'explicit publish confirmation'});
- assert.match(dataText(view.tree),/发布后.*只读/);
- dataButton(view.tree,'确认发布').props.onClick();
+ dataButton(view.tree,'版本与发布').props.onClick();await view.flush();
+ assert.equal(buttonStartingWith(view.tree,'发布整模型').props.disabled,true);
+ buttonStartingWith(view.tree,'校验当前草稿').props.onClick();
+ await view.waitFor(tree=>buttonStartingWith(tree,'发布整模型')?.props.disabled===false,{label:'server publication check completed'});
+ buttonStartingWith(view.tree,'发布整模型').props.onClick();
+ await view.waitFor(tree=>!!dataButton(tree,'确认发布整模型'),{label:'explicit publish confirmation'});
+ assert.match(dataText(view.tree),/不会生成各对象的 release/);
+ dataButton(view.tree,'确认发布整模型').props.onClick();
  await view.waitFor(()=>session.snapshot.editor?.saved?.status==='published',{label:'published revision read back'});
  assert.match(dataText(view.tree),/已发布 · 只读/);
+ dataButton(view.tree,'对象目录').props.onClick();await view.flush();
  assert.equal(directoryPage(view).props.readonly,true);
 });
 
@@ -417,9 +419,9 @@ test('a clean draft exposes object release and the modal fixes the object identi
  const view=driver.mount(driver.OntologyWorkbenchEditor,{service:api,session,identityKey:'account-a'});
  try{
   await waitWorkbench(view);
-  const button=buttonStartingWith(view.tree,'发布对象版本');assert.ok(button);assert.equal(button.props.disabled,false);
+  const button=buttonStartingWith(view.tree,'发布「');assert.ok(button);assert.equal(button.props.disabled,false);
   button.props.onClick();await view.flush();
-  const text=dataText(view.tree);assert.match(text,/发布对象版本/);assert.match(text,/只发布当前对象的新版本/);assert.match(text,/历史快照与旧对象版本保持只读/);
+  const text=dataText(view.tree);assert.match(text,/发布「.+」对象版本/);assert.match(text,/本次只产生/);assert.match(text,/数据服务/);assert.match(text,/历史快照与旧对象版本保持只读/);
  }finally{view.unmount();session.dispose();}
 });
 

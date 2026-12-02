@@ -18,8 +18,9 @@ import {randomUUID} from 'node:crypto';
 import {readConfig} from '../../backend/src/config.ts';
 import {OntologyRepository} from '../../backend/src/ontology/repository.ts';
 import type {BoundRow} from '../../backend/src/ontology/bound-data.ts';
+import {demoConfigPath} from './lib/runtime-paths.mjs';
 
-const configPath=process.argv[2]??'D:/Hermes/Runtime/MetaOntoOS/demo/backend-config.json';
+const configPath=process.argv[2]??demoConfigPath();
 const OBJECTS=['object-poc-material','object-poc-inventory','object-poc-supplier'];
 const config=await readConfig(configPath);
 const repository=new OntologyRepository(config);

@@ -15,10 +15,11 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { REPO_ROOT } from './lib/seed-spec.mjs';
 import { assertDemoTarget, loadDemoConfig } from './lib/http-client.mjs';
+import {demoConfigPath,demoSeedPath} from './lib/runtime-paths.mjs';
 
-const CONFIG='D:/Hermes/Runtime/MetaOntoOS/demo/backend-config.json';
-const CREDENTIALS='D:/Hermes/Runtime/MetaOntoOS/demo/seed/identity-credentials.json';
-const MANIFEST='D:/Hermes/Runtime/MetaOntoOS/demo/seed/seed-manifest.json';
+const CONFIG=demoConfigPath();
+const CREDENTIALS=demoSeedPath('identity-credentials.json');
+const MANIFEST=demoSeedPath('seed-manifest.json');
 const BASE='http://127.0.0.1:3107',PREFIX='/metaontoos-platform',API='http://127.0.0.1:3108';
 const argv=process.argv.slice(2);const has=name=>argv.includes(`--${name}`);
 const MAX_TTL=120,MIN_REMAINING=30;
