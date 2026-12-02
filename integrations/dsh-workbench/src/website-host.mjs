@@ -73,9 +73,12 @@ export async function registerWebsiteHost(ctx, { packageRoot, config }) {
   ctx.effect(() => ctx.on('webserver/request', (request, response, next) => {
     let url;
     try { url = new URL(request.url ?? '/', 'http://local'); } catch { return next(); }
-    const rawCookie = typeof request.headers?.get === 'function' ? request.headers.get('cookie') : request.headers?.cookie;
+    const header = name => typeof request.headers?.get === 'function' ? request.headers.get(name) : request.headers?.[name];
+    const rawCookie = header('cookie');
     const cookies = typeof rawCookie === 'string' ? rawCookie.split(';').map(part => part.trim()) : [];
-    const tokenHandoff = cookies.includes('metaontoos_workbench=1');
+    // The marker only steers the top-level document back to the workbench; an
+    // embedded website iframe must keep serving the marketing page at "/".
+    const tokenHandoff = cookies.includes('metaontoos_workbench=1') && header('sec-fetch-dest') !== 'iframe';
     // The official token exchange only runs at "/". Hand the launch token to "/"
     // with a short-lived marker, then return to /workbench once the native cookie
     // exists; stripping the token would leave the shell "reconnecting".

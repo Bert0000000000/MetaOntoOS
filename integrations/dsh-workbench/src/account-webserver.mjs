@@ -160,9 +160,9 @@ class NativeAccountGate {
   }
 
   upgrade(handler) {
-    return async (req, socket, head) => {
+    return async (req, socket, head, peer) => {
       const config = await this.config;
-      if (!this.failed && config?.authMode !== 'account') return handler(req, socket, head);
+      if (!this.failed && config?.authMode !== 'account') return handler(req, socket, head, peer);
       const cookie = sessionCookieHeader(req);
       const rejected = this.failed ? 503 : this.trustRejection(req) ?? await this.nativeRejection(config, cookie);
       if (rejected !== undefined) {
@@ -173,7 +173,7 @@ class NativeAccountGate {
       }
       if (socket.destroyed) return;
       const cleanup = this.track(cookie, socket);
-      try { return await handler(req, socket, head); } catch (error) { cleanup(); throw error; }
+      try { return await handler(req, socket, head, peer); } catch (error) { cleanup(); throw error; }
     };
   }
 }
