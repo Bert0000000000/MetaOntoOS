@@ -1,5 +1,5 @@
 import {readFileSync} from 'node:fs';
-import {resolve} from 'node:path';
+import {dirname,resolve} from 'node:path';
 import {REPO_ROOT} from './seed-spec.mjs';
 
 /**
@@ -16,9 +16,26 @@ export function demoRuntimeRoot() {
   } catch {}
   return 'D:/Hermes/Runtime/MetaOntoOS/demo';
 }
-export function demoConfigPath() {
+export function demoConfigPath(env=process.env) {
+  if (typeof env?.METAONTOOS_DEMO_CONFIG === 'string' && env.METAONTOOS_DEMO_CONFIG.trim()) return resolve(env.METAONTOOS_DEMO_CONFIG.trim());
   return resolve(demoRuntimeRoot(), 'backend-config.json');
 }
+export function demoSeedDir(env=process.env) {
+  if (typeof env?.METAONTOOS_DEMO_CONFIG === 'string' && env.METAONTOOS_DEMO_CONFIG.trim()) return resolve(dirname(resolve(env.METAONTOOS_DEMO_CONFIG.trim())), 'seed');
+  return resolve(demoRuntimeRoot(), 'seed');
+}
+export function demoSeedPathFor(env, ...parts) {
+  return resolve(demoSeedDir(env), ...parts);
+}
 export function demoSeedPath(...parts) {
-  return resolve(demoRuntimeRoot(), 'seed', ...parts);
+  return demoSeedPathFor(process.env, ...parts);
+}
+/** Browser entry origin: cloud deployments set the public HTTPS origin; local defaults to loopback. */
+export function demoBaseOrigin(env=process.env) {
+  const raw = typeof env?.METAONTOOS_DEMO_PUBLIC_ORIGIN === 'string' ? env.METAONTOOS_DEMO_PUBLIC_ORIGIN.trim() : '';
+  return (raw || 'http://127.0.0.1:3107').replace(/\/$/, '');
+}
+/** Session cookie for a cloud host session; empty means the seed may use demo dev-login. */
+export function demoSessionCookie(env=process.env) {
+  return typeof env?.METAONTOOS_SESSION_COOKIE === 'string' ? env.METAONTOOS_SESSION_COOKIE.trim() : '';
 }

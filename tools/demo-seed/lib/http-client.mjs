@@ -14,7 +14,8 @@ export class DemoSeedError extends Error {
   }
 }
 
-export function loadDemoConfig(path) {
+export function loadDemoConfig(path = process.env.METAONTOOS_DEMO_CONFIG) {
+  if (!path) throw new DemoSeedError('缺少 demo 运行配置路径（传参或设置 METAONTOOS_DEMO_CONFIG）。', { code: 'CONFIG_UNREADABLE' });
   let config;
   try {
     config = JSON.parse(readFileSync(path, 'utf8'));
@@ -68,20 +69,26 @@ export function redact(value) {
   return output;
 }
 
-export async function connect({ base, prefix = '/metaontoos-platform', timeoutMs = 120000, apiOrigin = 'http://127.0.0.1:3108', apiToken = '', origin: webOrigin = '' }) {
+export async function connect({ base = process.env.METAONTOOS_DEMO_PUBLIC_ORIGIN || 'http://127.0.0.1:3107', prefix = '/metaontoos-platform', timeoutMs = 120000, apiOrigin = 'http://127.0.0.1:3108', apiToken = '', origin: webOrigin = '', sessionCookie = '' } = {}) {
   const origin = base.replace(/\/$/, '');
   const pathPrefix = prefix.replace(/\/$/, '');
-  const login = await fetch(`${origin}${pathPrefix}/auth/dev-login`, {
-    redirect: 'manual',
-    headers: { origin, accept: 'application/json' },
-    signal: AbortSignal.timeout(timeoutMs),
-  });
-  if (login.status !== 303 && login.status !== 200) {
-    throw new DemoSeedError(`dev-login 失败（HTTP ${login.status}）`, { code: 'LOGIN_FAILED', status: login.status });
-  }
-  const cookie = (login.headers.get('set-cookie') ?? '').split(';')[0];
-  if (!cookie.startsWith('metaontoos_session=')) {
-    throw new DemoSeedError('dev-login 未返回 demo 会话 Cookie', { code: 'LOGIN_NO_SESSION' });
+  let cookie = sessionCookie || process.env.METAONTOOS_SESSION_COOKIE || '';
+  if (cookie) {
+    // Cloud deployments close demo dev-login: reuse the caller's host session instead.
+    if (!cookie.startsWith('metaontoos_session=')) throw new DemoSeedError('宿主会话 Cookie 无效。', { code: 'SESSION_INVALID' });
+  } else {
+    const login = await fetch(`${origin}${pathPrefix}/auth/dev-login`, {
+      redirect: 'manual',
+      headers: { origin, accept: 'application/json' },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (login.status !== 303 && login.status !== 200) {
+      throw new DemoSeedError(`dev-login 失败（HTTP ${login.status}）；云上请设置 METAONTOOS_SESSION_COOKIE`, { code: 'LOGIN_FAILED', status: login.status });
+    }
+    cookie = (login.headers.get('set-cookie') ?? '').split(';')[0];
+    if (!cookie.startsWith('metaontoos_session=')) {
+      throw new DemoSeedError('dev-login 未返回 demo 会话 Cookie', { code: 'LOGIN_NO_SESSION' });
+    }
   }
   const sessionResponse = await fetch(`${origin}${pathPrefix}/auth/session`, {
     headers: { cookie, accept: 'application/json' },

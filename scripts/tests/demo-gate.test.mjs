@@ -211,6 +211,9 @@ test('一致性：C8 权限矩阵 admin allow / planner warehouse deny / buyer d
   const groupRole = sharedState();
   groupRole.body.state.groups[0].roleIds = ['administrator'];
   assert.equal(evaluateConsistency(baseProbes({'shared-state': groupRole})).checks.find((check) => check.id === 'CONSIST-C8').status, 'fail');
+  const wildcard = sharedState();
+  wildcard.body.state.roles = [{id: 'demo-role-planner', effective: {grants: [{resourceId: '*', actions: ['read']}]}}];
+  assert.equal(evaluateConsistency(baseProbes({'shared-state': wildcard})).checks.find((check) => check.id === 'CONSIST-C8').status, 'fail');
 });
 
 test('一致性：没有生效模型直接 FAIL；应用不足 3 个即 FAIL', () => {

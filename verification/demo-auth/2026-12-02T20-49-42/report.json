@@ -1,0 +1,81 @@
+{
+  "generatedAt": "2026-12-02T12:49:44.897Z",
+  "base": "http://127.0.0.1:3107",
+  "durationMs": 1997,
+  "ok": true,
+  "total": 14,
+  "passed": 14,
+  "failed": 0,
+  "checks": [
+    {
+      "id": "state",
+      "ok": true,
+      "detail": "共享配置 revision 75"
+    },
+    {
+      "id": "group:demo-operations",
+      "ok": true,
+      "detail": "无组角色"
+    },
+    {
+      "id": "group:demo-procurement",
+      "ok": true,
+      "detail": "无组角色"
+    },
+    {
+      "id": "member:demo-admin",
+      "ok": true,
+      "detail": "active"
+    },
+    {
+      "id": "member:demo-planner",
+      "ok": true,
+      "detail": "active"
+    },
+    {
+      "id": "member:demo-warehouse",
+      "ok": true,
+      "detail": "active"
+    },
+    {
+      "id": "member:demo-buyer",
+      "ok": true,
+      "detail": "active"
+    },
+    {
+      "id": "member:demo-viewer",
+      "ok": true,
+      "detail": "active"
+    },
+    {
+      "id": "wildcard",
+      "ok": true,
+      "detail": "除 administrator 外无 * 资源授权，无 actions=*"
+    },
+    {
+      "id": "evaluate:demo-admin/shared:manage",
+      "ok": true,
+      "detail": "allow（期望 allow）"
+    },
+    {
+      "id": "evaluate:demo-planner/shared:manage",
+      "ok": true,
+      "detail": "deny（期望 deny）"
+    },
+    {
+      "id": "evaluate:demo-warehouse/shared:manage",
+      "ok": true,
+      "detail": "deny（期望 deny）"
+    },
+    {
+      "id": "evaluate:demo-buyer/application:write",
+      "ok": true,
+      "detail": "deny（期望 deny）"
+    },
+    {
+      "id": "viewer:data-hidden",
+      "ok": true,
+      "detail": "decision=allow hidden=[property-poc-material-safety-stock,安全库存量]"
+    }
+  ]
+}

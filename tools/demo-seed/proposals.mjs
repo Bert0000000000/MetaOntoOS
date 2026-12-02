@@ -21,11 +21,11 @@ import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { assertDemoTarget, connect, loadDemoConfig } from './lib/http-client.mjs';
-import {demoConfigPath,demoSeedPath} from './lib/runtime-paths.mjs';
+import {demoBaseOrigin,demoConfigPath,demoSeedPath} from './lib/runtime-paths.mjs';
 
 const DEFAULT_CONFIG = demoConfigPath();
 const CREDENTIALS = demoSeedPath('identity-credentials.json');
-const BASE = 'http://127.0.0.1:3107';
+const BASE = demoBaseOrigin();
 const PREFIX = '/metaontoos-platform';
 const argv = process.argv.slice(2);
 const has = (name) => argv.includes(`--${name}`);

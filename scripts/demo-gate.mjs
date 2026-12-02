@@ -511,6 +511,7 @@ export function evaluateConsistency(probes) {
       for (const role of roles) {
         for (const grant of Array.isArray(role?.effective?.grants) ? role.effective.grants : []) {
           if ((grant.actions ?? []).includes('*')) problems.push(`角色 ${role.id} 含 * 授权`);
+          if (grant.resourceId === '*' && role.id !== 'administrator') problems.push(`角色 ${role.id} 含 * 资源授权`);
         }
       }
     }

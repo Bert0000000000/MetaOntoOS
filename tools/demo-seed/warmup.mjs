@@ -15,12 +15,12 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { REPO_ROOT } from './lib/seed-spec.mjs';
 import { assertDemoTarget, loadDemoConfig } from './lib/http-client.mjs';
-import {demoConfigPath,demoSeedPath} from './lib/runtime-paths.mjs';
+import {demoBaseOrigin,demoConfigPath,demoSeedPath,demoSessionCookie} from './lib/runtime-paths.mjs';
 
 const CONFIG=demoConfigPath();
 const CREDENTIALS=demoSeedPath('identity-credentials.json');
 const MANIFEST=demoSeedPath('seed-manifest.json');
-const BASE='http://127.0.0.1:3107',PREFIX='/metaontoos-platform',API='http://127.0.0.1:3108';
+const BASE=demoBaseOrigin(),PREFIX='/metaontoos-platform',API='http://127.0.0.1:3108';
 const argv=process.argv.slice(2);const has=name=>argv.includes(`--${name}`);
 const MAX_TTL=120,MIN_REMAINING=30;
 
@@ -33,6 +33,12 @@ async function login(email,password){
  return {cookie,principalId:body.user?.principalId};
 }
 async function devLogin(){
+ const provided=demoSessionCookie();
+ if(provided){
+  const s=await fetch(BASE+PREFIX+'/auth/session',{headers:{cookie:provided,accept:'application/json'}});const body=await s.json();
+  if(!s.ok)throw new Error('host session failed');
+  return {cookie:provided,accountId:body.user?.id};
+ }
  const r=await fetch(BASE+PREFIX+'/auth/dev-login',{redirect:'manual',headers:{origin:BASE,accept:'application/json'}});
  const cookie=(r.headers.get('set-cookie')??'').split(';')[0];
  const s=await fetch(BASE+PREFIX+'/auth/session',{headers:{cookie,accept:'application/json'}});const body=await s.json();
