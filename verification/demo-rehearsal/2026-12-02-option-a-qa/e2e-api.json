@@ -1,0 +1,172 @@
+{
+  "generatedAt": "2026-12-02T02:02:58.374Z",
+  "checks": [
+    {
+      "id": "E2E-01",
+      "name": "业务对象发布数据面 1.0：物料 24 / 库存 48 / 供应商 8",
+      "expected": "24/48/8",
+      "actual": "24/48/8",
+      "status": "pass"
+    },
+    {
+      "id": "E2E-02",
+      "name": "物料预览 5 / 24（pageSize=5，同一发布版本）",
+      "expected": "rows=5, total=24, modelVersion=1.0",
+      "actual": "rows=5, total=24, modelVersion=1.0",
+      "status": "pass"
+    },
+    {
+      "id": "E2E-03",
+      "name": "存在待确认提案（INV-0003 22→25）",
+      "expected": "pending 1 条",
+      "actual": "5c818618-b3e7-4e55-95aa-3376b28caed9",
+      "status": "pass"
+    },
+    {
+      "id": "E2E-04",
+      "name": "提案详情：before 22 / after 25 / 确认组可见",
+      "expected": "before=22, after=25, canConfirm 信息存在",
+      "actual": "status=200, before=true, after=true, eligibility={\"canConfirm\":true,\"canExecute\":false,\"canCompensate\":false,\"code\":\"HUMAN_CONFIRMATION_REQUIRED\",\"confirmGroupId\":\"demo-operations\"}",
+      "status": "pass"
+    },
+    {
+      "id": "E2E-05",
+      "name": "同一账号（warehouse）人工确认提案",
+      "expected": "200 且状态 confirmed",
+      "actual": "status=200, code=, proposalStatus=confirmed",
+      "status": "pass"
+    },
+    {
+      "id": "E2E-06",
+      "name": "同一账号（warehouse）显式执行提案",
+      "expected": "200 且回执 executionId",
+      "actual": "status=409, proposalStatus=, receipt=null",
+      "status": "fail"
+    },
+    {
+      "id": "E2E-07",
+      "name": "执行后读回 INV-0003 可用库存 = 25（同一数据面）",
+      "expected": "25",
+      "actual": "available=22, stateRevision=1",
+      "status": "fail"
+    },
+    {
+      "id": "E2E-08",
+      "name": "viewer 掩码：同对象同 release 比 admin 少字段且无安全库存",
+      "expected": "admin=14, viewer=0, safetyHidden=true",
+      "actual": "admin=14, viewer=0, viewerStatus=403, safetyPresent=false",
+      "status": "fail"
+    },
+    {
+      "id": "E2E-09",
+      "name": "buyer 访问共享配置被拒且返回业务文案",
+      "expected": "403 + 中文业务文案（非技术码直出）",
+      "actual": "status=403, code=FORBIDDEN, message=当前身份没有此操作的完整权限。",
+      "status": "pass"
+    },
+    {
+      "id": "E2E-10",
+      "name": "发布物料 1.1 后数据面 24 条且无 409",
+      "expected": "publish 200, count=24",
+      "actual": "check=404, publish=404, code=, count=RELEASE_NOT_FOUND",
+      "status": "fail"
+    }
+  ],
+  "transcript": {
+    "E2E-01": {
+      "material": 24,
+      "inventory": 48,
+      "supplier": 8
+    },
+    "E2E-02": {
+      "status": 200,
+      "rows": 5,
+      "total": 24
+    },
+    "E2E-03": {
+      "id": "5c818618-b3e7-4e55-95aa-3376b28caed9",
+      "status": "pending",
+      "revision": 0,
+      "selection": {
+        "objectId": "object-poc-inventory",
+        "version": "1.0",
+        "actionId": "demo-adjust-inventory",
+        "flowId": "demo-inventory-adjust-flow"
+      },
+      "createdAt": "2026-12-02T01:36:29.319Z",
+      "expiresAt": "2026-12-02T03:36:29.319Z",
+      "amount": "0",
+      "targetCount": 1,
+      "eligibility": {
+        "canConfirm": true,
+        "canExecute": false,
+        "canCompensate": false,
+        "code": "HUMAN_CONFIRMATION_REQUIRED",
+        "confirmGroupId": "demo-operations"
+      },
+      "refreshRequired": false
+    },
+    "E2E-04": {
+      "proposal": {
+        "id": "5c818618-b3e7-4e55-95aa-3376b28caed9",
+        "status": "pending",
+        "digest": "69a0a524fa93eb87d51fbdc5ea3d7e0e25903afa4984902390577f1cb5555077",
+        "revision": 0
+      }
+    },
+    "E2E-05": {
+      "status": 200,
+      "body": "confirmed"
+    },
+    "E2E-06": {
+      "status": 409,
+      "receipt": null
+    },
+    "E2E-07": {
+      "available": "22"
+    },
+    "E2E-08": {
+      "adminFields": 14,
+      "viewerFields": 0,
+      "hidden": [
+        "property-poc-material-code",
+        "property-poc-material-name",
+        "property-poc-material-type",
+        "property-poc-material-base-unit",
+        "property-poc-material-mfg-lead-time",
+        "property-poc-material-pur-lead-time",
+        "property-poc-material-safety-stock",
+        "property-poc-material-min-order-batch",
+        "property-poc-material-min-pack",
+        "property-poc-material-key-material",
+        "property-poc-material-long-lead",
+        "property-poc-material-quality-grade",
+        "property-poc-material-substitute",
+        "property-poc-material-assembly-scrap"
+      ]
+    },
+    "E2E-09": {
+      "status": 403,
+      "body": {
+        "message": "当前身份没有此操作的完整权限。",
+        "code": "FORBIDDEN"
+      }
+    },
+    "drafts": [
+      "1.1-source"
+    ],
+    "E2E-10": {
+      "attempted": true,
+      "draft": "1.1-source",
+      "check": 404,
+      "publish": 404
+    }
+  },
+  "publish": {
+    "attempted": true,
+    "draft": "1.1-source",
+    "check": 404,
+    "publish": 404
+  },
+  "executeOk": false
+}

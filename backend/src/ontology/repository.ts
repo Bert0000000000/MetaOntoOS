@@ -6,6 +6,7 @@ import { and,eq,asc,sql } from 'drizzle-orm';
 import {legacyModelingMode,LEGACY_MODELING_RETIRED_MESSAGE,type RuntimeConfig } from '../config.ts';
 import type { DraftSaveInput,DraftCompletion } from '../../../frontend/packages/workbench/src/contracts/object-drafts.ts';
 import type { OntologySnapshot,OntologyRelease } from '../../../frontend/packages/workbench/src/contracts/ontology.ts';
+import type {SharedState} from '../../../frontend/packages/workbench/src/contracts/shared.ts';
 import type { ModelingCommand,PublicationTarget,DataPreviewRequest } from '../../../frontend/packages/workbench/src/contracts/ontology-modeling.ts';
 import { applyModelingCommand,checkPublication,previewData } from './modeling.ts';
 import { emptyModel,makeDraft,copyDraft,saveDraft,changeStatus,completeDraft,validateModel,validateTransition,assertRevision,conflict,DomainError,type OntologyModel,type OntologyObject,type ObjectCreationDraft } from './domain.ts';
@@ -17,9 +18,11 @@ import {cachedStoredDataSet,dataSetExists,persistParsedData,previewStoredData,so
 import {parseRecognitionFiles} from '../recognition/parser.ts';
 import {formalObjectReleases} from '../../../frontend/packages/workbench/src/services/object-publication.ts';
 import {requireFullDataAccess,includesLegacyData} from '../data/legacy-access.ts';
+import {dataPermission} from '../data/domain.ts';
+import {assertObjectQueryVisible,maskObjectQueryResult} from '../data/object-query-mask.ts';
 import {openBoundObjectReader,type BoundObjectReader,type BoundSelection} from './bound-data.ts';
 import {validateObjectQuery,queryBoundObject} from './object-query.ts';
-import {openObjectStateSession} from '../data/object-state.ts';
+import {openObjectStateSession,type ObjectStateSession} from '../data/object-state.ts';
 import {ensureWorkspaceRoot} from '../shared/workspace-root.ts';
 import {projectOntologyModel,restoreOntologyModel} from '../ontology-kernel/model-projection.ts';
 import {routeRead} from './query-routing.ts';
@@ -347,8 +350,10 @@ export class OntologyRepository {
   private get kernelMode():boolean{return Boolean(this.config.ontologyKernel);}
   /** Workspace this repository is scoped to; object storage keys are namespaced by it. */
   get workspaceId():string{return this.config.workspaceId;}
-  private async transaction<T>(fn:(tx:Tx,snapshot:OntologySnapshot)=>Promise<T>,action:'read'|'write'='write',modelSource:'head'|'published'='head'):Promise<T> {
-    if(modelSource==='published'&&action==='write')throw new DomainError('发布读取模式不能用于写事务。',500,'INVALID_MODEL_SOURCE');
+  private async transaction<T>(fn:(tx:Tx,snapshot:OntologySnapshot)=>Promise<T>,action:'read'|'write'='write',modelSource:'head'|'published'='head',internalPublishedWrite=false,skipLegacyFullAccess=false):Promise<T> {
+    // Published-source writes are reserved for the trusted demo seed/bootstrap state writer: product
+    // writes must keep reading the draft head. The flag is never reachable from HTTP input.
+    if(modelSource==='published'&&action==='write'&&!internalPublishedWrite)throw new DomainError('发布读取模式不能用于写事务。',500,'INVALID_MODEL_SOURCE');
     try { const committed=await this.db.transaction(async tx=>{
       await tx.execute(sql`SELECT set_config('metaontoos.workspace_id',${this.config.workspaceId},true),set_config('metaontoos.operator_id',${this.config.operatorId},true)`);
       await this.authorize?.(tx,action,this.config);
@@ -374,7 +379,7 @@ export class OntologyRepository {
       const model=route.target==='kernel'?await this.kernelModel(liveRevision,workspace.snapshot,modelSource):workspace.snapshot.model;
       const snapshot=route.target==='kernel'?{...workspace.snapshot,revision:liveRevision,model}:workspace.snapshot;
       const result=await fn(tx,snapshot);
-      if(this.authorize&&includesLegacyData(result))await requireFullDataAccess(tx,this.config);
+      if(this.authorize&&!skipLegacyFullAccess&&includesLegacyData(result))await requireFullDataAccess(tx,this.config);
       return result;
     });
       // Mirroring happens after the commit, so a slow or unreachable kernel never holds the
@@ -464,8 +469,25 @@ export class OntologyRepository {
   async queryObject(input:unknown){
     const query=validateObjectQuery(input);
     return this.withBoundObjectReader({objectId:query.objectId,mode:query.mode,...(query.version===undefined?{}:{version:query.version})},async(reader,tx,snapshot)=>{
+      // A masked read still requires data-read authorization; hidden fields are projected away
+      // instead of refusing the whole page (that refusal is for legacy raw envelopes only).
+      const hidden=await this.hiddenDataFields(tx);
+      assertObjectQueryVisible(query,hidden);
       const session=await openObjectStateSession(tx,{scope:this.config,snapshot},reader);
-      return queryBoundObject(session?.reader??reader,query);
+      return maskObjectQueryResult(await queryBoundObject(session?.reader??reader,query),hidden);
+    },{masked:true});
+  }
+  /** Hidden field ids for the current actor on the data resource (viewer masks live here). */
+  private async hiddenDataFields(tx:Tx):Promise<string[]>{
+    const [row]=await tx.execute(sql`select state from metaontoos_shared.workspaces where id=${this.config.workspaceId} for key share`) as unknown as {state:SharedState}[];
+    if(!row)throw new DomainError('共享授权尚未初始化。',503,'AUTHORIZATION_UNAVAILABLE');
+    return dataPermission(row.state,this.config,'read').hiddenFields;
+  }
+  /** Publication guard probe: does this object type carry any stored platform state (of any version)? */
+  async hasObjectState(objectId:string,objectVersion?:string):Promise<boolean>{
+    return this.scoped(async tx=>{
+      const rows=await tx.execute(sql`select exists(select 1 from metaontoos_data.object_state where workspace_id=${this.config.workspaceId} and object_id=${objectId}${objectVersion===undefined?sql``:sql` and object_version=${objectVersion}`}) as present`) as unknown as {present:boolean}[];
+      return rows[0]?.present===true;
     });
   }
   async queryMeasure(input:unknown){
@@ -563,16 +585,36 @@ export class OntologyRepository {
    * A published selection resolves the active published model (#94); draft and default selections
    * keep reading the draft head so editing never sees a stale release.
    */
-  withBoundObjectReader<T>(selection:BoundSelection,consume:(reader:BoundObjectReader,tx:Tx,snapshot:OntologySnapshot)=>Promise<T>):Promise<T>{
+  withBoundObjectReader<T>(selection:BoundSelection,consume:(reader:BoundObjectReader,tx:Tx,snapshot:OntologySnapshot)=>Promise<T>,options:{masked?:boolean}={}):Promise<T>{
     const captured=structuredClone(selection);
     return this.transaction(async(tx,snapshot)=>{
       let active=true;const assertActive=()=>{if(!active)throw new DomainError('来源读取事务已经结束。',409,'BOUND_READER_CLOSED');};
-      try{return await consume(await this.boundReader(tx,snapshot,captured,assertActive),tx,snapshot);}
+      try{return await consume(await this.boundReader(tx,snapshot,captured,assertActive,options.masked===true),tx,snapshot);}
       finally{active=false;}
-    },'read',captured.mode==='published'?'published':'head');
+    },'read',captured.mode==='published'?'published':'head',false,options.masked===true);
   }
-  private boundReader(tx:Tx,snapshot:OntologySnapshot,selection:BoundSelection,assertActive:()=>void=()=>{}){
-    return openBoundObjectReader(tx,{scope:this.config,snapshot,assertActive,assertDataRead:async()=>{if(this.authorize)await requireFullDataAccess(tx,this.config);}},selection);
+  private boundReader(tx:Tx,snapshot:OntologySnapshot,selection:BoundSelection,assertActive:()=>void=()=>{},masked=false){
+    const assertDataRead=masked
+      // Masked release reads authorize per field in the caller; the full-data refusal applies only
+      // to legacy envelopes that cannot project columns.
+      ?async()=>{if(this.authorize)await this.authorize(tx,'read',this.config);}
+      :async()=>{if(this.authorize)await requireFullDataAccess(tx,this.config);};
+    return openBoundObjectReader(tx,{scope:this.config,snapshot,assertActive,assertDataRead},selection);
+  }
+  /**
+   * Trusted bootstrap only: open the platform-state session for a published object with write
+   * admission, so a seed can persist explicit initial state (`expectedRevision: 0`) for the frozen
+   * source rows. Product writes go through the application/command paths; this method exists for
+   * the demo seed/bootstrap tooling and never by itself authorizes an HTTP caller.
+   */
+  withObjectStateWriter<T>(selection:BoundSelection,consume:(tx:Tx,session:ObjectStateSession,snapshot:OntologySnapshot)=>Promise<T>):Promise<T>{
+    const captured=structuredClone(selection);
+    return this.transaction(async(tx,snapshot)=>{
+      const reader=await this.boundReader(tx,snapshot,captured);
+      const session=await openObjectStateSession(tx,{scope:this.config,snapshot},reader,{mode:'write',assertWrite:async()=>{if(this.authorize)await requireFullDataAccess(tx,this.config,'write');}});
+      if(!session)throw new DomainError('该正式版本没有启用平台状态身份规则，无法初始化平台状态。',409,'STATE_IDENTITY_UNAVAILABLE');
+      return consume(tx,session,snapshot);
+    },'write','published',true);
   }
   persistRecognitionModel(tx:Tx,model:OntologyModel,current:OntologySnapshot):Promise<OntologySnapshot>{validateTransition(current.model,model);return this.writeModel(tx,model,current);}
   private modelingContext() {return {secret:this.config.apiToken,workspaceId:this.config.workspaceId};}

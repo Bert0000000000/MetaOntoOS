@@ -17,6 +17,17 @@ export interface ObjectQueryResult {
   sources:{key:string;bindingIds:string[];sourceId:string;sourceEntity:string;kind:'file'|'inline';dataSetId?:string;sha256?:string;scope:string}[]};
  limits:typeof OBJECT_QUERY_LIMITS;
 }
+/**
+ * The business-object surface reads one object release at a time. The data
+ * version is the page-level release version; rows intentionally carry no
+ * `model` field (their source model would otherwise be mistaken for the
+ * page's release and trigger a false contract rejection).
+ */
+export interface ReleaseObjectPage {
+ typeId:string;typeName:string;releaseVersion:string;activeModelVersion:string;snapshotRevision:number;
+ page:number;pageSize:number;matchingCount:number;totalRows:number;
+ rows:ObjectQueryRow[];fields:ObjectQueryResult['fields'];evidence:ObjectQueryResult['evidence'];limits:ObjectQueryResult['limits'];
+}
 export const OBJECT_QUERY_LIMITS:Readonly<{maxFilters:10;maxAggregates:10;maxRows:50000;maxPageSize:100;requestBytes:16384;responseBytes:number;decimalDigits:100;decimalScale:100;decimalExponent:100;sumDigits:110}>;
 export const objectQueryParameters:Readonly<Record<string,unknown>>;
 export function validateObjectQueryShape(input:unknown):ValidatedObjectQuery;

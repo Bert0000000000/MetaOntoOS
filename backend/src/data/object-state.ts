@@ -30,10 +30,10 @@ const duplicateIdentity=(objectId:string,releaseVersion:string,ruleId:string,key
  `正式对象版本 ${objectId}@${releaseVersion} 的冻结来源行存在重复业务身份（身份规则 ${ruleId}，键 ${keys.join('、')}），无法安全叠加平台状态。该版本不可用；请读取该对象的其他已发布版本，或修正来源数据后重新发布；已发布版本不可原地修改。`,
  'STATE_IDENTITY_DUPLICATE',
 );
-const hash=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
+export const objectStateHash=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const objectRecord=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const validate=(run:()=>void)=>{try{run();}catch(e){fail((e as Error).message,'STATE_SCHEMA_INVALID');}};
-function identityKey(row:BoundRow,keys:OntologyProperty[]):string{
+export function objectStateIdentityKey(row:Pick<BoundRow,'values'|'rawValues'>,keys:OntologyProperty[]):string{
  const tuple=keys.map(property=>{
   const value=row.values[property.id];
   if(value===null||value===undefined||value==='')return fail('完整来源行存在缺失业务身份。','STATE_IDENTITY_MISSING');
@@ -47,6 +47,20 @@ function identityKey(row:BoundRow,keys:OntologyProperty[]):string{
  const result=JSON.stringify(tuple);
  if(Buffer.byteLength(result,'utf8')>OBJECT_STATE_LIMITS.identityBytes)fail('业务身份超过 UTF-8 长度限制。','STATE_IDENTITY_INVALID');
  return result;
+}
+/** Fingerprint contract shared by the object-state session, the guard and the semantic reader. */
+export interface PlatformStateFingerprints{
+ identitySchemaFingerprint:string;platformSchemaFingerprint:string;definitionFingerprint:string;
+ keys:OntologyProperty[];platform:OntologyProperty[];
+}
+export function platformStateFingerprints(rule:{id:string;keys:string[]},fields:OntologyProperty[],semantics:readonly unknown[]):PlatformStateFingerprints{
+ const keys=rule.keys.map(id=>fields.find(p=>p.id===id)!);
+ const platform=fields.filter(p=>p.origin==='platform');
+ const identitySchemaFingerprint=objectStateHash([rule.id,['exact-tuple',1],keys.map(p=>[p.id,p.type])]);
+ const platformSchema=platform.map(p=>[p.id,p.type,p.required,p.type==='enum'?enumValues(p,semantics as never).slice().sort():null]).sort((a,b)=>String(a[0])<String(b[0])?-1:String(a[0])>String(b[0])?1:0);
+ const platformSchemaFingerprint=objectStateHash(platformSchema);
+ const definitionFingerprint=objectStateHash([identitySchemaFingerprint,platformSchema,platform.map(p=>[p.id,p.defaultRule==null?null:['literal',p.defaultRule.value]]).sort((a,b)=>String(a[0]).localeCompare(String(b[0])))]);
+ return {identitySchemaFingerprint,platformSchemaFingerprint,definitionFingerprint,keys,platform};
 }
 /**
  * Same AppTx only. Uses the pinned formal snapshot and one complete canonical scan.
@@ -86,12 +100,9 @@ export async function openObjectStateSession(
  if([context.scope.workspaceId,selection.objectId].some(id=>Buffer.byteLength(id,'utf8')>OBJECT_STATE_LIMITS.scopeBytes))fail('状态工作区或对象标识超过 UTF-8 长度限制。','STATE_IDENTITY_INVALID');
  const rule=rules[0];validate(()=>validateIdentityRuntime(rule,fields));
  for(const p of fields)validate(()=>validateDefaultRule(p,semantics));
- const keys=(rule.keys as string[]).map(id=>fields.find(p=>p.id===id)!);
+ const fingerprints=platformStateFingerprints(rule as {id:string;keys:string[]},fields,semantics);
+ const {keys,identitySchemaFingerprint,platformSchemaFingerprint,definitionFingerprint}=fingerprints;
  if(source.sources.some(s=>keys.some(p=>!s.mappedPropertyIds.includes(p.id))))fail('身份字段缺少完整来源映射。','STATE_IDENTITY_MISSING');
- const identitySchemaFingerprint=hash([rule.id,['exact-tuple',1],keys.map(p=>[p.id,p.type])]);
- const platformSchema=platform.map(p=>[p.id,p.type,p.required,p.type==='enum'?enumValues(p,semantics).slice().sort():null]).sort((a,b)=>String(a[0])<String(b[0])?-1:String(a[0])>String(b[0])?1:0);
- const platformSchemaFingerprint=hash(platformSchema);
- const definitionFingerprint=hash([identitySchemaFingerprint,platformSchema,platform.map(p=>[p.id,p.defaultRule==null?null:['literal',p.defaultRule.value]]).sort((a,b)=>String(a[0]).localeCompare(String(b[0])))]);
  if(stored.length>OBJECT_QUERY_LIMITS.maxRows)fail('状态读取超过明确上限。','STATE_LIMIT');
  const state=new Map<string,StoredState>();
  for(const row of stored){
@@ -117,7 +128,7 @@ export async function openObjectStateSession(
    active();if(scanned)fail('状态会话只允许一次完整来源扫描。','STATE_SCAN_REUSED');scanned=true;
    const evidence=await source.scan(options,async rows=>{
     const composed:StatefulRow[]=rows.map(row=>{
-     const businessIdentityKey=identityKey(row,keys);
+     const businessIdentityKey=objectStateIdentityKey(row,keys);
      if(population.has(businessIdentityKey))duplicateIdentity(selection.objectId,release!.version,String(rule.id),keys.map(p=>p.id));
      const prior=state.get(businessIdentityKey),values={...row.values},rawValues={...row.rawValues};
      for(const p of platform){

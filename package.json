@@ -18,6 +18,7 @@
     "demo:seed:cleanup": "node tools/demo-seed/cleanup.mjs",
     "demo:seed:enrich": "node tools/demo-seed/enrich.mjs",
     "demo:seed:proposals": "node tools/demo-seed/proposals.mjs",
+    "demo:seed:state": "node backend/node_modules/tsx/dist/cli.mjs tools/demo-seed/seed-state.ts",
     "demo:seed:verify-auth": "node tools/demo-seed/verify-auth.mjs",
     "demo:seed:warmup": "node tools/demo-seed/warmup.mjs",
     "demo:seed:reset": "node tools/demo-seed/reset.mjs --plan",
