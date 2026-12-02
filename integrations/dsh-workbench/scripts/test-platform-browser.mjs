@@ -61,12 +61,12 @@ try {
     await page.screenshot({ path: resolve(output, 'home-desktop.png') });
   });
   await check('刷新恢复星图首页，五中心都进入各自业务页面', async () => {
-    await page.reload();
+    await page.evaluate(()=>window.stop()).catch(()=>{});await page.reload({waitUntil:"domcontentloaded"});
     await onboarding();
     await openPlatformHome(page);
     for (const [id, name] of [['ONTO','本体中心'],['DATA','数据中心'],['AI','AI 中心'],['APP','应用中心'],['SHARED','共享配置']]) {
       await page.getByTestId(`metaontoos-center-${id}`).click();
-      if (id === 'ONTO') { await page.getByRole('button',{name:'既有建模'}).click(); await page.getByTestId('ontology-frontend').waitFor(); }
+      if (id === 'ONTO') { await page.getByRole('button',{name:'新建本体'}).waitFor(); }
       else if(id==='SHARED')await page.getByTestId('shared-frontend').waitFor();
       else if(id==='AI')await page.getByTestId('ai-frontend').waitFor();
       else if(id==='DATA')await page.getByTestId('data-center').waitFor();
@@ -97,7 +97,7 @@ try {
     await page.getByTestId('platform-login').waitFor();
     await noOverflow('.mp-login');
     await page.screenshot({ path: resolve(output, 'login-mobile.png') });
-    await page.reload();
+    await page.evaluate(()=>window.stop()).catch(()=>{});await page.reload({waitUntil:"domcontentloaded"});
     await page.getByTestId('platform-login').waitFor();
     assert.equal(await page.getByTestId('platform-home').isVisible(), false);
   });
@@ -155,7 +155,7 @@ try {
   });
   await check('会话服务失效后恢复请求返回登录', async () => {
     expired = true;
-    await page.reload();
+    await page.evaluate(()=>window.stop()).catch(()=>{});await page.reload({waitUntil:"domcontentloaded"});
     await page.getByTestId('platform-login').waitFor();
     await page.getByRole('alert').waitFor();
     assert.equal(await page.getByTestId('platform-home').isVisible(), false);
@@ -172,7 +172,7 @@ try {
     await page.getByRole('button', { name: '退出登录', exact: true }).click();
     await page.getByTestId('platform-login').waitFor();
     await page.getByRole('alert').waitFor();
-    await page.reload();
+    await page.evaluate(()=>window.stop()).catch(()=>{});await page.reload({waitUntil:"domcontentloaded"});
     await page.getByTestId('platform-login').waitFor();
     assert.equal(await page.getByTestId('platform-home').isVisible(), false);
   });

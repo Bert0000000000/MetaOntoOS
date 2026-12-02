@@ -140,8 +140,8 @@ try {
   await check('平台中心、主区官网保留会话草稿与退出返回正式登录均可用', async () => {
     await page.getByTestId('metaontoos-center-ONTO').click();
     // alpha.5 opens the ontology center on its model workspace; the module main
-    // marker belongs to the existing-modeling content page.
-    await page.getByRole('button',{name:'既有建模'}).first().click();
+    // The ontology center now opens the kernel model workspace directly.
+    await page.getByRole('button',{name:'新建本体'}).waitFor();
     await page.locator('[data-metaontoos-main="ONTO"]').waitFor();
     await page.getByTestId('metaontoos-home').click();
     await page.getByRole('button',{name:'新建会话',exact:true}).filter({hasText:'新会话'}).click();await onboarding();
