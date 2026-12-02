@@ -48,6 +48,7 @@ const origin='http://127.0.0.1:'+port;
 report.origin=origin;
 async function check(name,run){await run();report.checks.push({name,passed:true});console.log('PASS '+name);}
 async function layout(page){const size=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));assert.ok(size.scroll<=size.width+1,JSON.stringify(size));}
+async function goto(current,url){await current.evaluate(()=>window.stop()).catch(()=>{});await current.goto(url,{waitUntil:'domcontentloaded'});}
 async function openHome(){await page.getByTestId('metaontoos-home').waitFor();await dismissNativeSetup(page);await page.getByTestId('metaontoos-home').click();await page.getByTestId('platform-home').waitFor();}
 async function build(args,cwd,env=process.env){const childBuild=spawn(process.execPath,args,{cwd,env,windowsHide:true,stdio:'inherit'});assert.equal((await once(childBuild,'exit'))[0],0,'Isolated routing build failed');}
 async function stopNative(){if(child&&child.exitCode===null&&child.signalCode===null){const exited=once(child,'exit');child.kill();await exited;}}
@@ -96,7 +97,7 @@ try{
   page.on('response',response=>{if(['script','stylesheet'].includes(response.request().resourceType())&&response.status()>=400)report.assetFailures.push({path:new URL(response.url()).pathname,status:response.status()});});
   const website=()=>page.getByRole('heading',{name:/^为企业，构建\s*可行动的硅基大脑。$/});
   await check('anonymous root renders the official site at / and its login link opens /login',async()=>{
-    await page.goto(origin+'/',{waitUntil:'domcontentloaded'});await website().waitFor();await layout(page);
+    await goto(page,origin+'/');await website().waitFor();await layout(page);
     assert.equal(new URL(page.url()).pathname,'/');
     await page.screenshot({path:resolve(output,'website-desktop.png')});
     await page.getByRole('link',{name:'登录平台',exact:true}).click();await page.getByRole('heading',{name:'登录平台',exact:true}).waitFor();
@@ -116,9 +117,9 @@ try{
     assert.equal(new URL(page.url()).search,'');await layout(page);await page.screenshot({path:resolve(output,'workbench-desktop.png')});
   });
   await check('signed-in users still see the website at / and re-enter the workbench without logging in again',async()=>{
-    await page.goto(origin+'/',{waitUntil:'domcontentloaded'});await website().waitFor();assert.equal(new URL(page.url()).pathname,'/');
+    await goto(page,origin+'/');await website().waitFor();assert.equal(new URL(page.url()).pathname,'/');
     await page.locator('.hero-actions').getByRole('link',{name:'进入工作台',exact:true}).click();await openHome();
-    assert.equal(new URL(page.url()).pathname,'/workbench');await page.reload();await openHome();
+    assert.equal(new URL(page.url()).pathname,'/workbench');await page.evaluate(()=>window.stop()).catch(()=>{});await page.reload({waitUntil:"domcontentloaded"});await openHome();
   });
   await check('embedded official site returns to the same workbench document',async()=>{
     await page.evaluate(()=>{window.entryRoutingDocument='mounted';});
@@ -128,12 +129,12 @@ try{
     assert.equal(new URL(page.url()).pathname,'/workbench');assert.equal(await page.evaluate(()=>window.entryRoutingDocument),'mounted');
   });
   await check('legacy website and login URLs stay usable and logout returns to canonical /login',async()=>{
-    await page.goto(origin+'/website/',{waitUntil:'domcontentloaded'});await website().waitFor();
-    await page.goto(origin+'/website/login',{waitUntil:'domcontentloaded'});await page.getByRole('heading',{name:'登录平台',exact:true}).waitFor();
-    await page.goto(origin+'/workbench',{waitUntil:'domcontentloaded'});await openHome();
+    await goto(page,origin+'/website/');await website().waitFor();
+    await goto(page,origin+'/website/login');await page.getByRole('heading',{name:'登录平台',exact:true}).waitFor();
+    await goto(page,origin+'/workbench');await openHome();
     await page.locator('.moo-home__account-trigger').click();await page.getByRole('button',{name:'退出登录',exact:true}).click();
     await page.waitForURL('**/login');await page.getByLabel('工作邮箱',{exact:true}).waitFor();
-    await page.goto(origin+'/workbench/',{waitUntil:'domcontentloaded'});await page.getByLabel('工作邮箱',{exact:true}).waitFor();assert.equal(new URL(page.url()).pathname,'/login');
+    await goto(page,origin+'/workbench/');await page.getByLabel('工作邮箱',{exact:true}).waitFor();assert.equal(new URL(page.url()).pathname,'/login');
   });
   const mobile=await browser.newContext({viewport:{width:390,height:844},locale:'zh-CN',reducedMotion:'reduce'}),phone=await mobile.newPage();
   await check('390px website and login retain usable navigation and no horizontal overflow',async()=>{
@@ -155,7 +156,7 @@ try{
     assert.ok(previewReady,'Owned preview runtime did not start');
     const previewContext=await browser.newContext({viewport:{width:1440,height:1000},locale:'zh-CN',reducedMotion:'reduce'});
     page=await previewContext.newPage();page.setDefaultTimeout(15000);page.on('pageerror',error=>report.pageErrors.push(error.message));
-    await page.goto(origin+'/workbench',{waitUntil:'domcontentloaded'});await page.getByText('前端体验模式',{exact:false}).waitFor();assert.equal(new URL(page.url()).pathname,'/login');
+    await goto(page,origin+'/workbench');await page.getByText('前端体验模式',{exact:false}).waitFor();assert.equal(new URL(page.url()).pathname,'/login');
     await page.getByRole('button',{name:'登录并进入工作台',exact:true}).click();await openHome();
     assert.equal(new URL(page.url()).pathname,'/workbench');assert.equal(new URL(page.url()).search,'');assert.equal(new URL(page.url()).hash,'');
     await page.locator('.moo-home__account-trigger').click();await page.getByRole('button',{name:'退出预览',exact:true}).click();await page.waitForURL('**/login');
