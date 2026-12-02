@@ -73,11 +73,34 @@ export async function registerWebsiteHost(ctx, { packageRoot, config }) {
   ctx.effect(() => ctx.on('webserver/request', (request, response, next) => {
     let url;
     try { url = new URL(request.url ?? '/', 'http://local'); } catch { return next(); }
+    const rawCookie = typeof request.headers?.get === 'function' ? request.headers.get('cookie') : request.headers?.cookie;
+    const cookies = typeof rawCookie === 'string' ? rawCookie.split(';').map(part => part.trim()) : [];
+    const tokenHandoff = cookies.includes('metaontoos_workbench=1');
+    // The official token exchange only runs at "/". Hand the launch token to "/"
+    // with a short-lived marker, then return to /workbench once the native cookie
+    // exists; stripping the token would leave the shell "reconnecting".
+    if (url.pathname === '/workbench' && url.searchParams.has('token')) {
+      response.writeHead(303, {
+        Location: `/${url.search}`,
+        'Set-Cookie': 'metaontoos_workbench=1; Path=/; Max-Age=60; SameSite=Lax',
+        'Cache-Control': 'no-store',
+      });
+      response.end();
+      return;
+    }
+    if (url.pathname === '/' && tokenHandoff && !url.searchParams.has('token')) {
+      response.writeHead(303, {
+        Location: '/workbench',
+        'Set-Cookie': 'metaontoos_workbench=; Path=/; Max-Age=0; SameSite=Lax',
+        'Cache-Control': 'no-store',
+      });
+      response.end();
+      return;
+    }
     if (url.pathname === '/' && !url.searchParams.has('token')) return handler(request, response);
-    // The official token exchange only runs at "/"; a token left on /workbench
-    // otherwise keeps the shell in "reconnecting". Account mode also drops any
-    // admission query because its session cookie already admits the shell.
-    if (url.pathname === '/workbench' && (url.searchParams.has('token') || config?.authMode === 'account' && url.search !== '')) {
+    // Account mode also drops any remaining admission query because its session
+    // cookie already admits the shell.
+    if (url.pathname === '/workbench' && config?.authMode === 'account' && url.search !== '') {
       response.writeHead(303, { Location: '/workbench', 'Cache-Control': 'no-store' });
       response.end();
       return;
