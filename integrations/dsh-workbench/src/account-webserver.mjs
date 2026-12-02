@@ -2,7 +2,7 @@ import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readOntologyApiConfig, sessionCookieHeader } from './ontology-api-host.mjs';
-import { checkAccountManagement } from './account-auth-host.mjs';
+import { checkAccountManagement, requestAccountApi } from './account-auth-host.mjs';
 import {revokeRecognition} from './recognition-revocation.mjs';
 import {contextRoot} from './context-root.mjs';
 import {acceptsHtml} from './website-host.mjs';
@@ -223,12 +223,27 @@ export function createAccountWebServerClass(BaseWebServer, { loadConfig = () => 
             const effectivePeer = peer ?? { principal: { kind: 'owner' }, signal: request.signal };
             if (!this.accountGate.failed && config?.authMode !== 'account') return resource(target, effectivePeer);
             const headers = request.headers instanceof Headers ? Object.fromEntries(request.headers) : request.headers;
-            const rejected = this.accountGate.failed ? 503 : this.accountGate.trustRejection(request) ?? await this.accountGate.nativeRejection(config, sessionCookieHeader({ headers }));
+            const cookie = sessionCookieHeader({ headers });
+            const rejected = this.accountGate.failed ? 503 : this.accountGate.trustRejection(request) ?? await this.accountGate.nativeRejection(config, cookie);
             if (rejected === 401 && ['GET','HEAD'].includes(request.method) && workbenchHistoryRoute(url.pathname) && acceptsHtml(headers.accept)) {
               return new Response(null, { status: 303, headers: { ...responseHeaders, Location: '/login?reason=session-expired' } });
             }
             if (rejected !== undefined) return new Response(rejectionBody(rejected), { status: rejected, headers: responseHeaders });
-            return resource(target, effectivePeer);
+            const response = await resource(target, effectivePeer);
+            // Refresh the UI-only session projection on the final workbench HTML.
+            // It must not depend on a cookie set several 303 hops earlier.
+            if (config?.authMode === 'account' && cookie && workbenchHistoryRoute(url.pathname) && response.ok) {
+              try {
+                const session = await requestAccountApi(config, '/session', { cookie, timeoutMs: 2000 });
+                if (session.status === 200 && session.payload?.user?.label && Number.isFinite(Date.parse(session.payload?.expiresAt))) {
+                  const view = Buffer.from(JSON.stringify({ user: session.payload.user, expiresAt: session.payload.expiresAt })).toString('base64url');
+                  const next = new Headers(response.headers);
+                  next.append('set-cookie', `metaontoos_session_view=${view}; Path=/; SameSite=Strict; Max-Age=3600`);
+                  return new Response(response.body, { status: response.status, statusText: response.statusText, headers: next });
+                }
+              } catch { /* keep the shell response */ }
+            }
+            return response;
           }
         });
       }
