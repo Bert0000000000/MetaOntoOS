@@ -15,6 +15,14 @@ const businessOrder=['物料','库存情况','仓库','供应商','采购订单�
 const typeRank=(name:string,id:string)=>{const index=businessOrder.indexOf(name);if(index>=0)return index;return 100+businessOrder.findIndex(label=>id.toLowerCase().includes(label.toLowerCase()))+1;};
 const sortReleases=(left:OntologyRelease,right:OntologyRelease)=>left.version.localeCompare(right.version,undefined,{numeric:true});
 const display=(value:unknown)=>value===null||value===undefined?'—':typeof value==='boolean'?(value?'是':'否'):String(value);
+const record=(value:unknown):value is Record<string,unknown>=>Boolean(value&&typeof value==='object'&&!Array.isArray(value));
+/** The release snapshot is the authoritative field set for this data version. */
+function releaseFieldNames(release:OntologyRelease|undefined,typeId:string):Array<{id:string;name:string}>{
+ const objects=record(release?.snapshot)&&Array.isArray(release.snapshot.objects)?release.snapshot.objects:[];
+ const object=objects.find(item=>record(item)&&item.id===typeId);
+ const properties=record(object)&&Array.isArray(object.properties)?object.properties:[];
+ return properties.filter(record).map(property=>({id:String(property.id),name:String(property.name||fieldLabel(String(property.id)))}));
+}
 
 /** Convert the bounded ObjectQuery result into the page-level release view. Rows never gain a model field. */
 export function buildReleaseObjectPage(result:ObjectQueryResult,meta:{typeId:string;typeName:string;activeModelVersion:string;releaseVersion:string}):ReleaseObjectPage{
@@ -23,7 +31,7 @@ export function buildReleaseObjectPage(result:ObjectQueryResult,meta:{typeId:str
  if(releaseVersion!==meta.releaseVersion)throw Object.assign(Error('对象发布数据版本与所选发布版本不一致。'),{code:'RELEASE_VERSION_MISMATCH'});
  return {typeId:meta.typeId,typeName:meta.typeName,releaseVersion,activeModelVersion:meta.activeModelVersion,
   snapshotRevision:result.revision,page:result.page,pageSize:result.pageSize,matchingCount:result.matchingCount,totalRows:result.totalRows,
-  rows:result.rows,fields:result.fields,evidence:result.evidence,limits:result.limits};
+  rows:result.rows,fields:result.fields,evidence:result.evidence,limits:result.limits,...(result.hiddenFields?{hiddenFields:result.hiddenFields}:{})};
 }
 
 /**
@@ -108,6 +116,11 @@ export function ReleaseObjectExplorer({kernel,query,identityKey,initialTypeId,on
  const visibleFailure=failure?.owner===owner&&failure.key===queryKey?failure.value:null;
  const totalPages=visibleResult&&visibleResult.matchingCount>0?Math.ceil(visibleResult.matchingCount/visibleResult.pageSize):0;
  const displayFields=visibleResult?visibleResult.fields.slice(0,8):[];
+ const expectedFields=effectiveRelease&&selectedType?(()=>{const fromRelease=releaseFieldNames(effectiveRelease,selectedType.id);return fromRelease.length?fromRelease:fieldMeta;})():[];
+ const maskedSignal=visibleResult?.hiddenFields;
+ // The server may report both the property id and its display token; count one masked field once.
+ const maskedEntries=Array.isArray(maskedSignal)?[...new Map(maskedSignal.map(token=>{const field=expectedFields.find(candidate=>candidate.id===token||candidate.name===token)??{id:token,name:fieldLabel(token)};return [field.id,field];})).values()]:[];
+ const showIdentity=Boolean(visibleResult?.rows.some(row=>row.identityStatus==='missing'));
  const activeLabel=current?.record?`${current.record.definition.modelId} / ${current.record.definition.version}`:'—';
  const releaseLabel=effectiveRelease?`v${effectiveRelease.version}`:'—';
  const changeType=(id:string)=>{setSelectedTypeId(id);setReleaseVersion('');setPage(1);setDraftFilters([]);setFilters([]);setSelectedRow(null);};
@@ -138,12 +151,13 @@ export function ReleaseObjectExplorer({kernel,query,identityKey,initialTypeId,on
    {busy&&!visibleResult&&<p role="status">正在读取对象发布数据…</p>}
    {visibleFailure&&<div role="alert" className="moo-semantic-error" data-testid="release-object-error"><p>{visibleFailure.text}</p>{visibleFailure.code&&<details><summary>技术详情</summary><code>{visibleFailure.code}{visibleFailure.status?` · HTTP ${visibleFailure.status}`:''}</code></details>}<Button size="sm" variant="outline" onClick={retry}>重新读取</Button></div>}
    {visibleResult&&<>
-    <p className="moo-semantic-revision" data-testid="release-object-summary">共 {visibleResult.matchingCount} 条匹配 · 扫描 {visibleResult.totalRows} 行 · 页面 {visibleResult.page} / {totalPages||1}{visibleResult.fields.length>displayFields.length?` · 表头显示前 ${displayFields.length} 个字段，详情含全部 ${visibleResult.fields.length} 个字段`:''}</p>
+    <p className="moo-semantic-revision" data-testid="release-object-summary">共 {visibleResult.matchingCount} 条匹配 · 扫描 {visibleResult.totalRows} 行 · 页面 {visibleResult.page} / {totalPages||1}{visibleResult.fields.length>displayFields.length?` · 表头显示前 ${displayFields.length} 个字段，详情含 ${visibleResult.fields.length} 个可读字段`:''}</p>
+    {expectedFields.length>0&&<p className="moo-release-mask-line" data-testid="release-mask-visibility">{!Array.isArray(maskedSignal)?'掩码信息不可用，请重新读取':maskedEntries.length?`当前身份可见 ${visibleResult.fields.length} 个字段，另有 ${maskedEntries.length} 个因权限掩码：🔒 ${maskedEntries.map(field=>field.name).join('、')}`:`${visibleResult.fields.length} 个字段全部可见`}</p>}
     {visibleResult.rows.length===0?<div className="moo-dc-empty" role="status" data-testid="release-object-empty"><h3>{visibleResult.totalRows>0?'当前过滤条件没有匹配记录':'当前对象发布版本没有可读取记录'}</h3><p>{visibleResult.totalRows>0?`已扫描 ${visibleResult.totalRows} 行，过滤条件无匹配；这不是发布失败。`:'该发布版本没有数据行，或来源绑定暂不可读；请核对来源与发布记录。'}</p></div>:<div className="moo-semantic-layout" data-detail-open={Boolean(selectedRow)}>
-     <div className="moo-dc-panel"><div className="moo-data-table-scroll" tabIndex={0} aria-label="对象发布记录，可横向滚动"><table className="moo-data-table moo-release-table"><thead><tr><th>业务记录</th>{displayFields.map(field=><th key={field.id} title={field.id}>{field.name||fieldLabel(field.id)}</th>)}<th>身份</th><th>详情</th></tr></thead><tbody>{visibleResult.rows.map(row=><tr key={row.canonicalRowId} data-record-id={row.recordId} aria-selected={selectedRow?.canonicalRowId===row.canonicalRowId}>
+     <div className="moo-dc-panel"><div className="moo-data-table-scroll" tabIndex={0} aria-label="对象发布记录，可横向滚动"><table className="moo-data-table moo-release-table"><thead><tr><th>业务记录</th>{displayFields.map(field=><th key={field.id} title={field.id}>{field.name||fieldLabel(field.id)}</th>)}{showIdentity&&<th>身份</th>}<th>详情</th></tr></thead><tbody>{visibleResult.rows.map(row=><tr key={row.canonicalRowId} data-record-id={row.recordId} aria-selected={selectedRow?.canonicalRowId===row.canonicalRowId}>
       <td><strong>{row.recordId}</strong></td>
       {displayFields.map(field=><td key={field.id}>{display(row.values[field.id])}{row.missingFields.includes(field.id)&&<small className="moo-release-missing">缺失</small>}</td>)}
-      <td>{row.identityStatus==='missing'?<span className="moo-release-warning">身份缺失</span>:'—'}</td>
+      {showIdentity&&<td>{row.identityStatus==='missing'?<span className="moo-release-warning">身份缺失</span>:'—'}</td>}
       <td><Button size="sm" variant="ghost" onClick={()=>setSelectedRow(row)}>查看</Button></td>
      </tr>)}</tbody></table></div>
      <nav className="moo-semantic-pagination" aria-label="对象发布数据分页"><Button size="sm" variant="outline" disabled={page<=1} onClick={()=>setPage(value=>Math.max(1,value-1))}>上一页</Button><span>第 {page} / {totalPages||1} 页 · 共 {visibleResult.matchingCount} 条匹配</span><Button size="sm" variant="outline" disabled={totalPages===0||page>=totalPages} onClick={()=>setPage(value=>value+1)}>下一页</Button></nav></div>

@@ -13,6 +13,8 @@ export interface ObjectQueryResult {
  objectId:string;mode:'draft'|'published';modelVersion:string|null;revision:number;readAt:string;complete:true;
  page:number;pageSize:number;totalRows:number;matchingCount:number;rows:ObjectQueryRow[];sums:Record<string,string>;aggregates:Record<string,string>;
  fields:Pick<OntologyProperty,'id'|'key'|'name'|'type'|'origin'>[];
+ /** Optional authoritative mask signal; when absent the release page derives masked columns from the release definition. */
+ hiddenFields?:string[];
  evidence:{scannedRows:number;totalRows:number;complete:true;duplicateRecordIds:string[];missingIdentityRows:number;
   sources:{key:string;bindingIds:string[];sourceId:string;sourceEntity:string;kind:'file'|'inline';dataSetId?:string;sha256?:string;scope:string}[]};
  limits:typeof OBJECT_QUERY_LIMITS;
@@ -27,6 +29,7 @@ export interface ReleaseObjectPage {
  typeId:string;typeName:string;releaseVersion:string;activeModelVersion:string;snapshotRevision:number;
  page:number;pageSize:number;matchingCount:number;totalRows:number;
  rows:ObjectQueryRow[];fields:ObjectQueryResult['fields'];evidence:ObjectQueryResult['evidence'];limits:ObjectQueryResult['limits'];
+ hiddenFields?:string[];
 }
 export const OBJECT_QUERY_LIMITS:Readonly<{maxFilters:10;maxAggregates:10;maxRows:50000;maxPageSize:100;requestBytes:16384;responseBytes:number;decimalDigits:100;decimalScale:100;decimalExponent:100;sumDigits:110}>;
 export const objectQueryParameters:Readonly<Record<string,unknown>>;

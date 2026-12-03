@@ -9,6 +9,8 @@ export interface MaskableObjectQueryResult{
  rows:Array<{values:Record<string,unknown>;rawValues:Record<string,string>;missingFields?:string[]}>;
  sums:Record<string,string>;
  aggregates:Record<string,string>;
+ /** Authoritative mask signal: the same hidden set that was projected away. */
+ hiddenFields?:string[];
 }
 
 /**
@@ -24,10 +26,10 @@ export function assertObjectQueryVisible(query:MaskableObjectQuery,hiddenFields:
 }
 
 /** Remove hidden fields from the projected page: columns, values, raw values, sums and aggregates. */
-export function maskObjectQueryResult<T extends MaskableObjectQueryResult>(result:T,hiddenFields:readonly string[]):T{
+export function maskObjectQueryResult<T extends MaskableObjectQueryResult>(result:T,hiddenFields:readonly string[]):T&{hiddenFields:string[]}{
  const hidden=new Set(hiddenFields);
- if(!hidden.size)return result;
- const masked=structuredClone(result) as T;
+ if(!hidden.size)return {...result,hiddenFields:[]};
+ const masked=structuredClone(result) as T&{hiddenFields:string[]};
  masked.fields=masked.fields.filter(field=>!hidden.has(field.id));
  for(const row of masked.rows){
   for(const id of hidden){delete row.values?.[id];delete row.rawValues?.[id];}
@@ -37,5 +39,7 @@ export function maskObjectQueryResult<T extends MaskableObjectQueryResult>(resul
   delete masked.sums?.[id];
   for(const key of Object.keys(masked.aggregates??{}))if(key.endsWith(`:${id}`))delete masked.aggregates[key];
  }
+ // The mask signal must come from the authorization decision, never from a frontend set difference.
+ masked.hiddenFields=[...hidden].sort();
  return masked;
 }

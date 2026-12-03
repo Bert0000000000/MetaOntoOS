@@ -4,17 +4,17 @@
 | --- | --- |
 | 日期 | 2026-12-02 |
 | 目标 | 在腾讯云**新主机 A2** 交付一套与本地 demo 等价的客户演示环境（HuntianOS 界面 / MetaOntoOS 平台） |
-| 代码候选 | `1039d10d94eb36699160ce2cbbd60370f542d5b3`（`origin/feat/option-a-demo`） |
-| Bundle | `bundle-1039d10d.tar.gz`，232,610,425 B（约 221.8 MiB），sha256 `2682c59715e50e3d5d9fc98f8b1ee30ddf7b24832fcb4f8b4b670aa4baaa3fd6` |
+| 代码候选 | `1c546206`（`origin/feat/option-a-demo`，Path B 已落地；旧包 `1039d10d` 仅作兜底） |
+| Bundle | `bundle-1c546206.tar.gz`，232,784,526 B（约 222.0 MiB），sha256 `5cb22889827d32257fc3038f07575f2b5e990c3fc2c9c266da8c0c612d26ed72` |
 | 镜像 | `sha256:f928415751f6693329d04d3e6d08712093e4fd353b243a39e65c9e3f54a9b8fa`，clientSha `1431e6a35d24b72fe7fcefc43a8c79e4c582c445860a7ae6c2b18b07a9d577f5` |
-| 本地基线 | demo-gate 25/25、dress v4 PASS；本手册**未实际开主机、未执行部署** |
+| 本地基线 | `1c546206`：demo-gate 25/25、seed 宿主会话 dry-run 通过；本手册**未实际开主机、未执行部署** |
 | 结论标注 | 「已验证」= 本地/代码核对；「推断」= 依据代码与拓扑；「未验证」= 必须在 A2 实测 |
 
 ## 0 结论摘要
 
-1. **A2 能复用本地 demo 栈，但不能原样暴露公网。** 本地 demo 启动器把 `webOrigin` 固定为 `http://127.0.0.1:3107`，seed/reset/warmup 全部依赖 `/auth/dev-login`；直接开 443 会有同源校验 403 和“任何人可 dev-login 成 admin”两个问题。
-2. **推荐路径 A（零代码，今天可做）**：A2 跑本地同款 demo 栈（3107/3108），nginx 终止 TLS 并把**来自正式域名的 Origin** 重写为 `http://127.0.0.1:3107`；seed 在公网关闭时完成，随后**删除 `auth.devLogin` 并重启**，再用密码登录验证 5 身份。风险与验收点见 §7。
-3. **路径 B（干净，0.5–1 人日）**：给 `scripts/demo-config.mjs` / `tools/demo-seed/lib/runtime-paths.mjs` 加 `METAONTOOS_DEMO_CONFIG` 与 `METAONTOOS_DEMO_PUBLIC_ORIGIN`，`webOrigin` 用公网 https；可消除 Origin 重写与 Secure cookie 缺陷，但需要新 commit + 重建 bundle，候选 SHA 会变。
+1. **2026-12-03 更新：Path B 已落地（`1c546206`），本手册以 Path B 为准。** `METAONTOOS_DEMO_CONFIG`、`METAONTOOS_DEMO_PUBLIC_ORIGIN`、`METAONTOOS_SESSION_COOKIE` 已实现；`webOrigin` 用公网 https，seed/reset/warmup 不再依赖 `/auth/dev-login`。
+2. **§3 的“路径 A”降为兜底**，仅当必须部署旧包 `1039d10d` 且不做任何配置改动时使用；新部署一律 Path B，**不要**再用 nginx 重写 Origin（会削弱同源/CSRF 边界）。
+3. **§7 的 devLogin 顺序作废**：Path B 下 A2 不启用 `auth.devLogin`；seed/reset/warmup 统一用 `METAONTOOS_SESSION_COOKIE`（管理员真实登录后取得）或身份密码会话。§6.2 的 `webOrigin` 取 `https://demo.<domain>`，nginx 原样传递 Origin。
 4. **规格建议 8C16G / 100GB**；4C8G 只有在“串行预热、最多同时 2 个 personal runtime”下可用，5 身份全预热时内存会顶到上限。
 5. **不能把“等 CI 绿”排进关键路径**：GitHub Actions 仍因账单起不了 job；部署走本机直传 bundle（222 MB，本机 31 秒可传 158 MB）或 rsync。
 
@@ -297,22 +297,25 @@ server {
 
 > 路径 B：`webOrigin=https://demo.<domain>` 后删除 `proxy_set_header Origin $demo_origin;` 与对应 map，让浏览器 Origin 原样进入后端。
 
-## 7 dev-login 与账号策略（关键顺序）
+## 7 账号与会话策略（Path B）
 
-seed / reset / warmup 全部依赖 `/auth/dev-login`，所以**顺序不能反**：
+Path B 下 A2 **不启用** `auth.devLogin`。seed / reset / warmup 使用宿主会话：管理员先在登录页用密码登录，从浏览器导出 `metaontoos_session` Cookie，通过环境变量传给脚本（只存当前 shell，不写盘、不打印）。
 
-1. **公网未开放**（安全组只开 22，或 nginx 未启用）时启动 API/网关；
-2. `npm run demo:bootstrap`（首次初始化管理员；读 `shared/credentials.json`，不打印口令）；
-3. 按 §8 完成 seed；
-4. **删除** `backend-config.json` 的 `auth.devLogin` 块，重启 API；
-5. 用身份密码跑登录检查（`scripts/demo-login-check.mjs`，需先拷入 release 或从运维机执行）：
+```bash
+export METAONTOOS_DEMO_CONFIG=/srv/metaontoos-demo/shared/demo.json
+export METAONTOOS_DEMO_PUBLIC_ORIGIN=https://demo.<domain>
+export METAONTOOS_SESSION_COOKIE='<管理员会话 Cookie>'   # 仅当前 shell；不进仓库/日志/截图
+```
+
+1. 首次管理员初始化走 `/metaontoos-platform/auth/initialize`（一次性 bootstrap token，0600 保存），完成后登录页设置/使用密码；
+2. 5 身份由 seed 创建后，用 `scripts/demo-login-check.mjs`（密码模式）验证：
    ```bash
    node scripts/demo-login-check.mjs --credentials /srv/metaontoos-demo/data/seed/identity-credentials.json
    ```
    期望 5/5 通过、principal 正确、不打印口令；
-6. 再开放 443 做公网验收。
+3. 公网开放后再跑一次，确认会话与权限。
 
-演示后若需 reset/重 seed，必须临时回到步骤 1 的封闭窗口，或在路径 B 中提供“仅回环允许 dev-login”的开关。
+> 兜底路径 A（旧包 `1039d10d`）才需要“先开 devLogin 完成 seed、再关闭并重启”的顺序；Path B 不适用，也不要在公网启用 dev-login。
 
 ## 8 Seed 与基线断言
 

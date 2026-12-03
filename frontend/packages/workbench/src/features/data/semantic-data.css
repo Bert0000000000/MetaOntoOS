@@ -104,3 +104,4 @@
 .moo-release-table th,.moo-release-table td{white-space:nowrap}
 .moo-release-table th{font-size:12px}
 .moo-release-table td small{display:block}
+.moo-release-mask-line{border-left:3px solid var(--dsh-accent,#d97706);background:rgba(217,119,6,.08);padding:6px 10px;margin:6px 0;border-radius:0 4px 4px 0;font-size:12px;line-height:1.5}

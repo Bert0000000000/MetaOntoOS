@@ -19,11 +19,25 @@ test('hidden fields are removed from columns, values, aggregates and provenance'
  assert.deepEqual(masked.rows[0].missingFields,[]);
  assert.deepEqual(masked.sums,{});
  assert.deepEqual(masked.aggregates,{'count:property-poc-material-code':'24'});
+ assert.deepEqual(masked.hiddenFields,['property-poc-material-safety-stock']);
 });
 
-test('no hidden fields means the page is returned unchanged',()=>{
+test('admin (no hidden fields) receives an explicit empty mask signal',()=>{
+ const masked=maskObjectQueryResult(structuredClone(page),[]);
+ assert.deepEqual(masked.hiddenFields,[]);
+ assert.equal(masked.fields.length,2);
+});
+
+test('viewer receives the authoritative hidden-field signal and never the value',()=>{
+ const masked=maskObjectQueryResult(structuredClone(page),hidden);
+ assert.deepEqual(masked.hiddenFields,['property-poc-material-safety-stock']);
+ assert.equal(Object.hasOwn(masked.rows[0].values,'property-poc-material-safety-stock'),false);
+ assert.equal(Object.hasOwn(masked.rows[0].rawValues,'property-poc-material-safety-stock'),false);
+});
+
+test('no hidden fields means the same page plus an empty mask signal',()=>{
  const original=structuredClone(page);
- assert.deepEqual(maskObjectQueryResult(structuredClone(page),[]),original);
+ assert.deepEqual(maskObjectQueryResult(structuredClone(page),[]),{...original,hiddenFields:[]});
 });
 
 test('filters and aggregates on hidden fields are refused instead of evaluated',()=>{
