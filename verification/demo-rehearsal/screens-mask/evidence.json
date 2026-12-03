@@ -1,0 +1,29 @@
+{
+  "generatedAt": "2026-12-03T07:56:14.877Z",
+  "shots": [
+    {
+      "name": "01-admin-1.0",
+      "mask": "14 个字段全部可见",
+      "hasLock": false,
+      "hasUpload": true
+    },
+    {
+      "name": "02-viewer-1.0",
+      "mask": "当前身份可见 13 个字段，另有 1 个因权限掩码：🔒 安全库存量",
+      "hasLock": true,
+      "hasUpload": false
+    },
+    {
+      "name": "03-admin-1.1",
+      "mask": "15 个字段全部可见",
+      "hasLock": false,
+      "hasUpload": true
+    },
+    {
+      "name": "04-viewer-1.1",
+      "mask": "当前身份可见 14 个字段，另有 1 个因权限掩码：🔒 安全库存量",
+      "hasLock": true,
+      "hasUpload": false
+    }
+  ]
+}
