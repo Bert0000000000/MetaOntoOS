@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {assertObjectQueryVisible,maskObjectQueryResult} from '../src/data/object-query-mask.ts';
+import {assertObjectQueryVisible,maskObjectQueryResult,projectionHiddenFields} from '../src/data/object-query-mask.ts';
 
 const hidden=['property-poc-material-safety-stock'];
 const page={
@@ -45,4 +45,33 @@ test('filters and aggregates on hidden fields are refused instead of evaluated',
  assert.throws(()=>assertObjectQueryVisible({aggregates:[{propertyId:'property-poc-material-safety-stock'}]},hidden),{code:'QUERY_FIELD_FORBIDDEN',status:403});
  assert.doesNotThrow(()=>assertObjectQueryVisible({filters:[{propertyId:'property-poc-material-code'}]},hidden));
  assert.doesNotThrow(()=>assertObjectQueryVisible({filters:[{propertyId:'property-poc-material-safety-stock'}]},[]));
+});
+
+test('authorization tokens normalize to the projection field ids and exact field difference',()=>{
+ const fields=[
+  {id:'property-poc-material-code',name:'物料编码'},
+  {id:'property-poc-material-safety-stock',name:'安全库存量'},
+ ];
+ assert.deepEqual(projectionHiddenFields(fields,['property-poc-material-safety-stock','安全库存量']),['property-poc-material-safety-stock']);
+ assert.deepEqual(projectionHiddenFields(fields,['安全库存量']),['property-poc-material-safety-stock']);
+ assert.deepEqual(projectionHiddenFields(fields,[]),[]);
+ assert.deepEqual(projectionHiddenFields(fields,['property-poc-material-safety-stock','安全库存量','unknown-column']),['property-poc-material-safety-stock']);
+ const masked=maskObjectQueryResult({...structuredClone(page),fields,rows:[]},projectionHiddenFields(fields,['property-poc-material-safety-stock','安全库存量']));
+ assert.deepEqual(masked.hiddenFields,['property-poc-material-safety-stock']);
+ assert.deepEqual(fields.map(field=>field.id).filter(id=>!masked.fields.some(field=>field.id===id)),masked.hiddenFields);
+ assert.deepEqual(masked.rows,[]);
+});
+
+test('empty result pages keep an explicit viewer/admin mask signal',()=>{
+ const fields=[
+  {id:'property-poc-material-code',name:'物料编码'},
+  {id:'property-poc-material-safety-stock',name:'安全库存量'},
+ ];
+ const empty={fields,rows:[],sums:{},aggregates:{}};
+ const viewer=maskObjectQueryResult(structuredClone(empty),projectionHiddenFields(fields,['property-poc-material-safety-stock','安全库存量']));
+ assert.deepEqual(viewer.hiddenFields,['property-poc-material-safety-stock']);
+ assert.deepEqual(viewer.fields.map(field=>field.id),['property-poc-material-code']);
+ const admin=maskObjectQueryResult(structuredClone(empty),projectionHiddenFields(fields,[]));
+ assert.deepEqual(admin.hiddenFields,[]);
+ assert.deepEqual(admin.fields.map(field=>field.id),['property-poc-material-code','property-poc-material-safety-stock']);
 });

@@ -5,12 +5,26 @@ export interface MaskableObjectQuery{
  aggregates?:Array<{propertyId:string}>;
 }
 export interface MaskableObjectQueryResult{
- fields:Array<{id:string}>;
+ fields:Array<{id:string;name?:string}>;
  rows:Array<{values:Record<string,unknown>;rawValues:Record<string,string>;missingFields?:string[]}>;
  sums:Record<string,string>;
  aggregates:Record<string,string>;
- /** Authoritative mask signal: the same hidden set that was projected away. */
+ /** Authoritative mask signal: projection-scope field ids, never raw authorization tokens. */
  hiddenFields?:string[];
+}
+
+/**
+ * Normalize the data permission's hidden tokens to the field ids of the projection being read.
+ * A role may hide an object property by id and a data column by display name; only the ids that
+ * actually exist in this release projection belong in the object-query response signal.
+ */
+export function projectionHiddenFields(
+ fields:readonly {id:string;name?:string}[],
+ hiddenFields:readonly string[],
+):string[]{
+ const byToken=new Map<string,string>();
+ for(const field of fields){byToken.set(field.id,field.id);if(field.name)byToken.set(field.name,field.id);}
+ return [...new Set(hiddenFields.map(token=>byToken.get(token)).filter((id):id is string=>Boolean(id)))].sort();
 }
 
 /**

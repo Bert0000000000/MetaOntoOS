@@ -19,7 +19,7 @@ import {parseRecognitionFiles} from '../recognition/parser.ts';
 import {formalObjectReleases} from '../../../frontend/packages/workbench/src/services/object-publication.ts';
 import {requireFullDataAccess,includesLegacyData} from '../data/legacy-access.ts';
 import {dataPermission} from '../data/domain.ts';
-import {assertObjectQueryVisible,maskObjectQueryResult} from '../data/object-query-mask.ts';
+import {assertObjectQueryVisible,maskObjectQueryResult,projectionHiddenFields} from '../data/object-query-mask.ts';
 import {openBoundObjectReader,type BoundObjectReader,type BoundSelection} from './bound-data.ts';
 import {validateObjectQuery,queryBoundObject} from './object-query.ts';
 import {openObjectStateSession,type ObjectStateSession} from '../data/object-state.ts';
@@ -471,10 +471,14 @@ export class OntologyRepository {
     return this.withBoundObjectReader({objectId:query.objectId,mode:query.mode,...(query.version===undefined?{}:{version:query.version})},async(reader,tx,snapshot)=>{
       // A masked read still requires data-read authorization; hidden fields are projected away
       // instead of refusing the whole page (that refusal is for legacy raw envelopes only).
-      const hidden=await this.hiddenDataFields(tx);
-      assertObjectQueryVisible(query,hidden);
+      const rawHidden=await this.hiddenDataFields(tx);
+      assertObjectQueryVisible(query,rawHidden);
       const session=await openObjectStateSession(tx,{scope:this.config,snapshot},reader);
-      return maskObjectQueryResult(await queryBoundObject(session?.reader??reader,query),hidden);
+      const result=await queryBoundObject(session?.reader??reader,query);
+      // The authorization list may carry display-name tokens for data columns. The object-query
+      // signal is projection-scoped field ids only; the raw list stays for visibility checks.
+      const hiddenIds=projectionHiddenFields(reader.fields,rawHidden);
+      return maskObjectQueryResult(result,hiddenIds);
     },{masked:true});
   }
   /** Hidden field ids for the current actor on the data resource (viewer masks live here). */
