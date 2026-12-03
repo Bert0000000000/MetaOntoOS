@@ -1,22 +1,22 @@
-# MetaOntoOS 本地 Demo Runbook v2.4（最终串场版）
+# MetaOntoOS 本地 Demo Runbook v2.5（dress v5 终版）
 
-> **FINAL v2.4（2026-12-02 13:00）— 冻结 4 `9bdc93a0`，5 身份登录 200，gate 25/25**
-> 冻结：pin = running = `9bdc93a08ad205acd8b695d4df85f8f8c383a2c9`；image `sha256:62a190a7…`、clientSha `489ad561…`。5 身份登录已实测 200；gate 升到 **25 项**（新增 C7 平台状态、C8 身份断言、发布后 30 秒读回）。
-> dress v3 已通过核心写幕（发布对象版本→24/48/8、同账号执行→25、viewer 24 条无安全库存）；Nova 批 1.6 修了发布入口语义与 viewer 写入口，gate 红转绿 25/25。
-> 本版为**最终串场脚本**（dress v4）；串场通过后本地可进客户彩排，剩余仍是腾讯云 4 个决定。
+> **FINAL v2.5（2026-12-03 18:15）— `ae4416a1`，掩码契约闭环，gate 25/25，dress v5 PASS**
+> 冻结：pin = running = `ae4416a12c7b02982418a891506a13397f8b824c`；image `sha256:5ba5bc2d…`、clientSha `f3486070…`；版本目录仅 `1.0`，5 身份登录 200。
+> dress v5：admin 1.0 14/14「全部可见」、viewer 13+1「🔒 安全库存量」、admin 1.1 15/15、viewer 14+1；`hiddenFields` 只含属性 ID 且与字段差集严格相等，隐藏字段 filter 403，`no-store`。
+> 本版为**客户彩排终版**；发布后切 viewer 前必须刷新标签页（release 列表不自动刷新）。剩余为腾讯云 4 项输入与业务决定。
 
 | 项目 | 内容 |
 | --- | --- |
-| 版本 | v2.4（2026-12-02，最终串场版） |
+| 版本 | v2.5（2026-12-03，dress v5 终版） |
 | 适用环境 | 本地 demo 栈 `http://127.0.0.1:3107` / API `3108`；**不是** 3103，不是腾讯云生产 |
-| 冻结 | pin = running = `9bdc93a08ad205acd8b695d4df85f8f8c383a2c9`；image `sha256:62a190a7…`、clientSha `489ad561…` |
-| 基线（已 reset） | `demo-ontology@1.0`，digest `59bd63ab…`，7 对象 / 7 关系 / 59 属性；146 实例 / 216 关系；物料 24 / 库存 48 / 供应商 8 |
-| 门禁 | `demo-gate` **25/25 PASS**，证据 `verification/demo-gate/2026-12-02T04-57-31/`；基线证据 `04-42-41` |
+| 冻结 | pin = running = `ae4416a12c7b02982418a891506a13397f8b824c`；image `sha256:5ba5bc2d…`、clientSha `f3486070…` |
+| 基线（已 reset） | `demo-ontology@1.0`，digest `59bd63ab…`，7 对象 / 7 关系 / 59 属性；146 实例 / 216 关系；物料 24 / 库存 48 / 供应商 8；版本目录仅 `1.0` |
+| 门禁 | `demo-gate` **25/25 PASS**，证据 `verification/demo-gate/2026-12-03T10-13-13/`；发布后 `--only publish` 2/2（`10-06-24`） |
 | 提案 | pending / succeeded / compensated 各 1（`INV-0003 22→25`、`INV-0004 10→12`、`INV-0004 12→14→12`；ID 以 warmup 输出为准） |
-| 实现状态 | Option A 已冻结（`e36ca8ce`）+ 冻结 4（`9bdc93a0`：gate 25 项、发布入口、viewer 只读、seed 凭据修正）；Plan A 可串场 |
+| 实现状态 | Option A + Path B + 掩码契约（`ae4416a1`）：hiddenFields 权威信号、发布入口、viewer 只读、云配置开关 |
 | 数据版本口径 | 业务对象页 = 对象发布数据面；数据版本按每个对象自己的 release（发布后物料 1.1、库存 1.0、供应商 1.0）；active 整模型只作定义上下文 |
 | 内容边界 | 知识库 `load.mjs` 不写（S8 NOT-IMPLEMENTED），`enrich.mjs` 可恢复 3 篇（1 chunk）；本版仍**不演示 AI / 知识**，30 分钟收尾改共享配置 |
-| dress v4 | **PASS**（最终串场）：发布对象版本→24/48/8、预览 5/24、同账号确认+执行→25（回执 `953913a4…`）、viewer 24 条无安全库存/无上传递口、buyer 业务 403、共享配置 6 人/2 组；报告 `docs/verification/2026-12-02-demo-final-rehearsal.md` |
+| dress v5 | **PASS**：四组掩码文案、`hiddenFields` 差集相等、filter 403、发布→24/48/8、同账号执行→25（回执 `8e3f2b8b…`）、buyer 403、共享配置 6/2；报告 `docs/verification/2026-12-03-demo-dress-v5.md` |
 | 身份 | 5 个 demo 账号，登录已实测 200；凭证 `D:/Hermes/Runtime/MetaOntoOS/demo/seed/identity-credentials.json`，**不写入本文件/仓库/PPT** |
 | 品牌 | 界面 HuntianOS / 项目 MetaOntoOS；演示前用户拍板 |
 
@@ -29,7 +29,7 @@
 | **A 写幕** | 现场发布 1.1 + 现场同一账号确认执行 P1 + 读回 | 2 次（发布、执行） | §2 六条全满足 | 见 §3 |
 | **B 只读 fallback** | 预置 pending/succeeded/compensated 讲治理结构 | 0 次（准备期 warmup 除外） | 基线 1.0 + gate 25/25 | 见 §5 |
 
-**决策顺序**：Option A 实现并通过 §7.1 → 干净 SHA commit + repin（核对 clientSha=commit）→ dress v4（§7.3）通过 → 用 A；任一条不满足 → 用 B。**不要**在 A 的前置没满足时“先演一半、失败再补”。
+**决策顺序**：Option A 实现并通过 §7.1 → 干净 SHA commit + repin（核对 clientSha=commit）→ dress v5（§7.3）通过 → 用 A；任一条不满足 → 用 B。**不要**在 A 的前置没满足时“先演一半、失败再补”。
 
 ---
 
@@ -57,13 +57,13 @@
 - [ ] 干净构建：`git status --porcelain` 为空；commit + `node scripts/demo-development.mjs restart --repin`；running 镜像 clientSha 与 commit 对应（**不从含实验补丁的工作树构建**）
 - [ ] 基线 1.0（digest `59bd63ab…`）、146/216、3 服务 / 3 应用、gate 25/25（reset 后新证据）
 - [ ] T-15 warmup 后 P1 pending、`22→25`、planner 发起、剩余 >30 分钟（ID 以 warmup 输出为准，不硬编码）
-- [ ] **dress v4（§7.3）已通过**：发布对象版本后 24/48/8、同账号确认+执行读回 25、掩码、服务 pin、全主线；gate 发布前/后均 25/25
+- [ ] **dress v5（§7.3）已通过**：发布对象版本后 24/48/8、同账号确认+执行读回 25、掩码四组文案、服务 pin、全主线；gate 发布前/后均 25/25
 - [ ] Plan B 的截图/话术已就绪（切模式不超过 30 秒）
 
 ### 2.1 T-30：gate 与版本
 
 - `node scripts/demo-gate.mjs --base http://127.0.0.1:3107` → **25/25**。新 gate 已支持发布数据面（C3/C6 按 release 计数、C7 平台状态、C8 身份断言），**发布 snapshot 后也能跑 25/25**（红转绿证据 `04-42-41`）。
-- 记录 pin/HEAD/image/clientSha；当前期望 `9bdc93a0…` / `62a190a7…` / `489ad561…`。
+- 记录 pin/HEAD/image/clientSha；当前期望 `ae4416a1…` / `5ba5bc2d…` / `f3486070…`。
 - 3107/3108 running；3103/3104 保持停机。
 
 ### 2.2 T-15：warmup
@@ -84,6 +84,7 @@
 - 业务对象：默认物料、24/48/8、数据版本 v1.0（发布前）；数据目录 7 行“尚未建立业务映射”。
 - 首页 7 标签；共享配置 6 人 / 2 组；应用中心无新增写状态。
 - viewer：无安全库存值；**无「添加数据」「上传与登记」入口**（冻结 4 已修）；若仍出现按 P1 记录、不点。
+- 若 viewer 标签页在发布前已打开：发布后它不会自动出现 `v1.1`，切过去之前先整页刷新（「重新读取」只刷行，不刷版本下拉）。
 
 ---
 
@@ -98,7 +99,7 @@
 | 6–9 | admin | 物料 → 数据预览 | 定义在本体、实例在数据中心；5/24 有界预览 | 标题不重复、无浮层遮挡 |
 | 9–14 | admin | 版本与发布 → **发布 1.1**（§3.1） | 复制新版本 → 加“补货策略” → 保存 → 发布校验 → 发布 → **立即读回** | 发布成功；30 秒内读回 24/48/8；版本对比 1 项差异 |
 | 14–17 | admin | 数据中心 → 业务对象（**对象发布数据面**）→ 数据服务 | 类型页签；物料 release 1.1 / 库存·供应商 1.0；计数 24/48；3 个服务显式 pin 1.0 | 页头「数据版本 / 定义上下文」分离；无 `INVALID_SEMANTIC_RESPONSE`；服务 3 个版本 1.0 |
-| 17–19 | viewer | 首页 → 本体中心 → **业务对象（发布数据面，只读）** → 应用中心 | 同一份数据换身份：物料 24 条可读、安全库存列 🔒/隐藏；不能上传/新建；**不点「添加数据」** | 数据面可读无 403；无 `MODEL_API_UNAVAILABLE`；掩码生效 |
+| 17–19 | viewer | **先整页刷新标签页** → 首页 → 本体中心 → **业务对象（发布数据面，只读）** → 应用中心 | 同一份数据换身份：物料 24 条可读、安全库存列 🔒/隐藏；不能上传/新建；**不点「添加数据」** | 数据面可读无 403；页面显示 `v1.1`（14+1）；若仍 1.0 说明未刷新；掩码生效 |
 | 19–23 | planner | 应用中心 → P1 卡/详情 | `INV-0003 22→25` 待确认；filter 定位、parameter 写值；确认组 `demo-operations` | 卡片无 null；before 22 / after 25 |
 | 23–26 | warehouse | 应用中心 → 同一 P1 → **人工确认 → 显式执行 → 读回**（§3.2） | 确认与执行同一账号；回执、读回 25；补偿是回滚路径 | 回执成功；读回可用库存 **25** |
 | 26–27 | buyer（可选） | 共享配置 → 应用中心 | 权限边界：共享配置 deny；应用中心业务文案 | 不出现管理页 |
@@ -231,7 +232,7 @@ Plan B 红线：
 
 ---
 
-## 7 写幕恢复条件（三幕 + 门禁 + dress v4，全过才可用 Plan A）
+## 7 写幕恢复条件（三幕 + 门禁 + dress v5，全过才可用 Plan A）
 
 | 幕 | 步骤 | 通过标准 | 证据 |
 | --- | --- | --- | --- |
@@ -264,7 +265,7 @@ Plan B 红线：
 
 三幕任一不通过 → 保持 Plan B，不进入客户彩排。
 
-### 7.3 dress v4 脚本（最终串场，Option A 冻结后执行）
+### 7.3 dress v5 脚本（最终串场，Option A 冻结后执行）
 
 前置（任一不满足不开始）：
 
@@ -288,7 +289,7 @@ Plan B 红线：
 | 7 | viewer 数据面 + 掩码 | viewer 打开业务对象页（发布数据面）；同对象同 release 与 admin 对比 | viewer 24/48/8（**无 403**）；15 vs 14 属性；viewer 见 🔒 `***` 行；掩码集合不变 | 截图 / API |
 | 8 | 服务 pin | 3 个数据服务页面/调用 | 仍 1.0、返回 24/48/8；未自动升级 | 截图/JSON |
 | 9 | 发布后回归 + gate | 业务对象页 24/48/8；预览 5/24；`INV-0003` 读回 25；版本页 1 项差异；`demo-gate --only publish` 2/2（执行过 P1 后全量 C7 会因 25≠22 预期漂移） | 全过 | 截图 + release query JSON + gate 报告 |
-| 10 | 判定 | 全过 → 本地验收通过；任一 FAIL → 保持 Plan B | — | dress-v4 报告 |
+| 10 | 判定 | 全过 → 本地验收通过；任一 FAIL → 保持 Plan B | — | dress-v5 报告 |
 
 证据目录 `verification/demo-rehearsal/dress-v3/`；报告 `docs/verification/2026-12-02-demo-dress-v3.md`。
 
@@ -353,7 +354,7 @@ Plan B 红线：
 - [ ] 同对象同 release：admin 15 属性 / viewer 14；viewer 见 🔒 `***` 行；掩码集合不变
 - [ ] 3 个数据服务仍 pin 1.0，返回 24/48/8，未自动升级
 - [ ] 发布走「发布对象版本」，版本页出现「物料 v1.1」归档；页面数据版本 = 1.1
-- [ ] dress v4 报告与截图归档；gate 发布前/后均 25/25（见 §3.1 第 10 条）
+- [ ] dress v5 报告与截图归档；gate 发布前/后均 25/25（见 §3.1 第 10 条）
 
 ### 10.4 Plan B 就绪
 
@@ -378,26 +379,27 @@ Plan B 红线：
 
 | 项 | 值 |
 | --- | --- |
-| 基线 | `demo-ontology@1.0` digest `59bd63ab…`；146/216；3 服务 / 3 应用；gate 25/25；active 已回 1.0 |
-| 冻结 | pin = running = `9bdc93a0…`；image `62a190a7…`、clientSha `489ad561…` |
+| 基线 | `demo-ontology@1.0` digest `59bd63ab…`；146/216；3 服务 / 3 应用；gate 25/25；active 已回 1.0；版本目录仅 `1.0` |
+| 冻结 | pin = running = `ae4416a1…`；image `5ba5bc2d…`、clientSha `f3486070…` |
 | 提案 | pending / succeeded / compensated 各 1（ID 以 warmup 输出为准） |
-| dress v4 | **PASS**：30 分钟主线跑通；发布对象版本→24/48/8、预览 5/24、同账号执行读回 25（回执 `953913a4…`）、viewer 24 条无安全库存/无上传入口、buyer 业务 403、共享配置 6 人/2 组 |
+| dress v5 | **PASS**：掩码四组文案（admin 1.0 14/14、viewer 13+1、admin 1.1 15/15、viewer 14+1）、`hiddenFields` 差集相等、filter 403、发布→24/48/8、同账号执行→25（回执 `8e3f2b8b…`）、buyer 403、共享配置 6/2；报告 `docs/verification/2026-12-03-demo-dress-v5.md` |
 | 数据基线 | 80 行 `object_state`（物料 24 / 库存 48 / 供应商 8）；`MAT-1001` 安全库存 500、`INV-0003` 可用 22、`SUP-001` 等级 A |
-| gate | **25/25**（终态 `05-24-37`）；发布后 `--only publish` 2/2；执行 P1 后全量 24/25（仅 C7 因 25≠22 预期漂移） |
+| gate | **25/25**（终态 `10-13-13`）；发布后 `--only publish` 2/2（`10-06-24`）；执行 P1 后全量会因 C7 `INV-0003=25` 预期漂移 |
 | 内容边界 | 知识库 `load.mjs` 不写（S8 NOT-IMPLEMENTED），`enrich.mjs` 可恢复 3 篇但不演；BOM 1.0 返回 422 `BOUND_FIELD_MISSING`（BOM-01），演示不开 BOM |
 | P0-B | 合同未改：确认账号本人执行；warehouse 确认+执行已实测可用，读回 25 |
 | 3103/生产 | 未碰；3103/3104 保持停机 |
 
-本地验收已完成（dress v4 PASS）。客户彩排前只保留运行前置，不再是功能阻塞：
+本地验收已完成（dress v5 PASS）。客户彩排前只保留运行前置，不再是功能阻塞：
 
 1. **T-30** 在 1.0 基线跑 `demo-gate` → 25/25。
 2. **T-15** warmup 刷新 P1（剩余 >30 分钟）。
 3. **T-10** 预热 5 身份；若 Docker 地址池耗尽，只清理无容器 personal-runtime 网络。
-4. **彩排前 reset 或清理遗留版本**（冻结状态曾含 `snapshot-8`、`1.1-source` 草稿），确保版本页干净。
-5. 业务侧仍待定：演示日期、品牌、腾讯云 A2 预算/域名、生产恢复包。
+4. **彩排前 reset 或清理遗留版本**，确保版本页只有 `1.0`。
+5. **发布后切 viewer 前刷新标签页**：已打开的 viewer 不会自动出现 `v1.1`；「重新读取」只刷行数据，需整页刷新或重新打开业务对象页。否则 viewer 仍是 1.0（13+1）。
+6. 业务侧仍待定：演示日期、品牌、腾讯云 A2 预算/域名/DNS/备案、SSH key、镜像源、生产恢复包。
 
 彩排回退：任一步失败按 §4 切 Plan B；Plan B 仍可用（预置 pending/succeeded/compensated）。
 
 ---
 
-*本文件只写文档，不改代码/数据；凭证不落仓库。证据：Option A 设计 `docs/discussions/2026-12-02-option-a-implementation-plan.md`、dress v4 报告 `docs/verification/2026-12-02-demo-final-rehearsal.md`、dress v3 报告 `docs/verification/2026-12-02-demo-dress-v3.md`、架构评审 `docs/discussions/2026-12-02-object-release-instance-binding.md`、gate 证据 `verification/demo-gate/2026-12-02T05-24-37`。*
+*本文件只写文档，不改代码/数据；凭证不落仓库。证据：Option A 设计 `docs/discussions/2026-12-02-option-a-implementation-plan.md`、dress v5 报告 `docs/verification/2026-12-03-demo-dress-v5.md`、dress v4 报告 `docs/verification/2026-12-02-demo-final-rehearsal.md`、架构评审 `docs/discussions/2026-12-02-object-release-instance-binding.md`、gate 证据 `verification/demo-gate/2026-12-03T10-13-13`。*
