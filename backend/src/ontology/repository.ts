@@ -475,10 +475,11 @@ export class OntologyRepository {
       assertObjectQueryVisible(query,rawHidden);
       const session=await openObjectStateSession(tx,{scope:this.config,snapshot},reader);
       const result=await queryBoundObject(session?.reader??reader,query);
-      // The authorization list may carry display-name tokens for data columns. The object-query
-      // signal is projection-scoped field ids only; the raw list stays for visibility checks.
-      const hiddenIds=projectionHiddenFields(reader.fields,rawHidden);
-      return maskObjectQueryResult(result,hiddenIds);
+      // The authorization list may carry display-name tokens for data columns. Map against both
+      // the release definition and the projected page so a single missing name source cannot
+      // silently normalize to [] and return unmasked values.
+      const hiddenIds=projectionHiddenFields([...reader.fields,...result.fields],rawHidden);
+      return maskObjectQueryResult(result,hiddenIds,rawHidden);
     },{masked:true});
   }
   /** Hidden field ids for the current actor on the data resource (viewer masks live here). */

@@ -40,9 +40,27 @@ export function assertObjectQueryVisible(query:MaskableObjectQuery,hiddenFields:
 }
 
 /** Remove hidden fields from the projected page: columns, values, raw values, sums and aggregates. */
-export function maskObjectQueryResult<T extends MaskableObjectQueryResult>(result:T,hiddenFields:readonly string[]):T&{hiddenFields:string[]}{
+export function maskObjectQueryResult<T extends MaskableObjectQueryResult>(
+ result:T,
+ hiddenFields:readonly string[],
+ rawHidden:readonly string[]=[],
+):T&{hiddenFields:string[]}{
  const hidden=new Set(hiddenFields);
- if(!hidden.size)return {...result,hiddenFields:[]};
+ if(!hidden.size){
+  if(rawHidden.length){
+   // A non-empty authorization mask that maps to no projection field is unresolved. Never
+   // return the original page (and never claim "all visible") just because the mapping missed.
+   const leaked=containsHiddenToken(result,rawHidden);
+   throw new DomainError(
+    leaked
+     ? '掩码信号无法解析到投影字段，且返回页仍含隐藏 token，已拒绝返回。'
+     : '掩码信号无法解析到投影字段，已拒绝返回未掩码数据。',
+    503,
+    'MASK_SIGNAL_UNRESOLVED',
+   );
+  }
+  return {...result,hiddenFields:[]};
+ }
  const masked=structuredClone(result) as T&{hiddenFields:string[]};
  masked.fields=masked.fields.filter(field=>!hidden.has(field.id));
  for(const row of masked.rows){
@@ -53,7 +71,18 @@ export function maskObjectQueryResult<T extends MaskableObjectQueryResult>(resul
   delete masked.sums?.[id];
   for(const key of Object.keys(masked.aggregates??{}))if(key.endsWith(`:${id}`))delete masked.aggregates[key];
  }
+ if(rawHidden.length&&containsHiddenToken(masked,rawHidden))throw new DomainError('掩码后仍残留隐藏字段 token，已拒绝返回。',503,'MASK_SIGNAL_UNRESOLVED');
  // The mask signal must come from the authorization decision, never from a frontend set difference.
  masked.hiddenFields=[...hidden].sort();
  return masked;
+}
+
+/** Detect any authorization token still present as a projected key/value key or field id. */
+function containsHiddenToken(result:MaskableObjectQueryResult,tokens:readonly string[]):boolean{
+ const hidden=new Set(tokens);
+ const hasKey=(value:Record<string,unknown>|undefined)=>Object.keys(value??{}).some(key=>hidden.has(key));
+ return result.fields.some(field=>hidden.has(field.id))
+  || result.rows.some(row=>hasKey(row.values)||hasKey(row.rawValues)||(row.missingFields??[]).some(id=>hidden.has(id)))
+  || hasKey(result.sums)
+  || Object.keys(result.aggregates??{}).some(key=>[...hidden].some(token=>key===token||key.endsWith(`:${token}`)));
 }

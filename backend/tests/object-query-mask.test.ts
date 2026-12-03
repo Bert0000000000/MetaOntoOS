@@ -75,3 +75,22 @@ test('empty result pages keep an explicit viewer/admin mask signal',()=>{
  assert.deepEqual(admin.hiddenFields,[]);
  assert.deepEqual(admin.fields.map(field=>field.id),['property-poc-material-code','property-poc-material-safety-stock']);
 });
+
+test('a name-only authorization mask maps through the definition and projected field union',()=>{
+ const definitionFields=[{id:'property-poc-material-safety-stock'}]; // no name
+ const projectedFields=[{id:'property-poc-material-safety-stock',name:'安全库存量'}];
+ const rawHidden=['安全库存量'];
+ const hiddenIds=projectionHiddenFields([...definitionFields,...projectedFields],rawHidden);
+ assert.deepEqual(hiddenIds,['property-poc-material-safety-stock']);
+ const masked=maskObjectQueryResult({...structuredClone(page),fields:projectedFields},hiddenIds,rawHidden);
+ assert.deepEqual(masked.hiddenFields,['property-poc-material-safety-stock']);
+ assert.equal(Object.hasOwn(masked.rows[0].values,'property-poc-material-safety-stock'),false);
+ assert.equal(Object.hasOwn(masked.rows[0].rawValues,'property-poc-material-safety-stock'),false);
+});
+
+test('an unresolved name-only mask fails closed instead of returning the original page',()=>{
+ const fields=[{id:'property-poc-material-safety-stock'}]; // no name on either side
+ const rawHidden=['安全库存量'];
+ assert.deepEqual(projectionHiddenFields(fields,rawHidden),[]);
+ assert.throws(()=>maskObjectQueryResult(structuredClone(page),[],rawHidden),{code:'MASK_SIGNAL_UNRESOLVED',status:503});
+});
