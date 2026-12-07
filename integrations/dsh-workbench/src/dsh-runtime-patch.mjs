@@ -6,5 +6,8 @@ export const nativeTeamToolPackage = '@deepseek-ai/dsh-tool-agent-team';
 export function dshRuntimePatch() {
   // Official overlays skip an absent optional row. The name selector also keeps
   // an unrelated plugin with the same id untouched.
-  return accountWebserverPatch(accountWebserverEntry)+`- id: tool-agent-team\n  name: ${JSON.stringify(nativeTeamToolPackage)}\n  disabled: true\n`;
+  // The platform workbench does not expose MCP management. Disabling both rows
+  // also avoids a broken optional @modelcontextprotocol/client import leaving the
+  // shell stuck at "Loading plugins..." on a fresh installation.
+  return accountWebserverPatch(accountWebserverEntry)+`- id: tool-agent-team\n  name: ${JSON.stringify(nativeTeamToolPackage)}\n  disabled: true\n- id: mcp-manager\n  name: "@deepseek-ai/dsh-mcp-manager"\n  disabled: true\n- id: mcp-account\n  name: "@deepseek-ai/dsh-mcp-account"\n  disabled: true\n`;
 }

@@ -48,7 +48,7 @@ export function OntologyCenterPage({
   setTab('model');
  };window.addEventListener('hashchange',navigate);return()=>window.removeEventListener('hashchange',navigate);},[archiveAvailable]);
  const closeArchive=()=>{setArchiveOpened(false);setTab('model');clearLegacyHash();};
- return <div className="ontology-center-page">
+ return <div className="ontology-center-page" data-metaontoos-main="ONTO">
   <section hidden={tab!=='model'} aria-label="本体中心"><OntologyModelWorkspace key={'model:'+objectId} service={service} identityKey={identityKey} session={session} initialPage={initialPage} initialTab={initialTab} initialObjectId={objectId} onOpenDataCenter={onOpenDataCenter} onOpenRecognition={onOpenRecognition} recognition={recognition} initialRecognitionTaskId={recognitionTaskId} initialRecognitionOpen={recognitionOpen} dataPreview={dataPreview} dataCenterImpact={dataCenterImpact} canWrite={canWrite}/></section>
   {archiveAvailable&&archiveOpened&&<section hidden={tab!=='archive'} aria-label="既有建模只读归档"><div className="moo-object-actions"><button type="button" className="model-secondary" onClick={closeArchive}>返回本体列表</button></div><p className="model-legacy-note">既有建模已冻结为只读归档；旧写入口返回 410，数据可在此查阅或由导出脚本导出。</p>{archive}</section>}
  </div>;
