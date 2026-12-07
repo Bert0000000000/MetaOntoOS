@@ -1,0 +1,151 @@
+# probe-07-regression
+
+generated: 2026-11-30T07:07:52.545Z
+
+checks=48 pass=44 fail=4 blocked=0
+
+- [fail] R10-21 内核对象分页读取（typeId+dataRevision）
+  - expected: 200
+  - actual: 400 本体数据接口路径无效。
+- [pass] R10-28 DELETE 平台记录到达业务层（501 设计决策，非宿主 403）
+  - expected: 501 PLATFORM_RECORD_DELETE_UNSUPPORTED
+  - actual: 501 PLATFORM_RECORD_DELETE_UNSUPPORTED
+  - note: 语义内核尚无删除命令，本轮不支持删除平台记录；需先扩展内核命令并补充 ADR。
+- [pass] R10-29 平台记录写入多余字段必须 422
+  - expected: 422
+  - actual: 422 INVALID_PLATFORM_RECORD
+- [pass] R10-30 平台记录写入缺字段必须 422
+  - expected: 422
+  - actual: 422 INVALID_PLATFORM_RECORD
+- [pass] R10-31 同源 POST 缺 Origin 必须 403
+  - expected: 403
+  - actual: 403 仅允许当前工作台的同源操作。
+- [pass] R10-32 跨源 POST 必须 403
+  - expected: 403
+  - actual: 403 UNTRUSTED_ORIGIN
+- [pass] L-assets 列表 /assets
+  - expected: 200
+  - actual: 200
+- [pass] L-assets-p2 列表 /assets?page=2&pageSize=10
+  - expected: 200
+  - actual: 200
+- [pass] L-assets-page0 列表 /assets?page=0&pageSize=10
+  - expected: 400
+  - actual: 400 查询参数无效。
+- [pass] L-assets-bigpage 列表 /assets?pageSize=1000
+  - expected: 400
+  - actual: 400 查询参数无效。
+- [pass] L-notifications 列表 /notifications
+  - expected: 200
+  - actual: 200
+- [pass] L-operations 列表 /operations
+  - expected: 200
+  - actual: 200
+- [pass] L-governance 列表 /governance
+  - expected: 200
+  - actual: 200
+- [pass] L-service-calls 列表 /service-calls
+  - expected: 200
+  - actual: 200
+- [pass] L-columnar 列表 /columnar
+  - expected: 200
+  - actual: 200
+- [pass] L-compute-definitions 列表 /compute/definitions
+  - expected: 200
+  - actual: 200
+- [pass] L-compute-runs 列表 /compute/runs
+  - expected: 200
+  - actual: 200
+- [pass] L-services 列表 /services
+  - expected: 200
+  - actual: 200
+- [pass] L-metrics 列表 /metrics
+  - expected: 200
+  - actual: 200
+- [pass] L-integration-datasets 列表 /integration/datasets
+  - expected: 200
+  - actual: 200
+- [pass] L-integration-runs 列表 /integration/runs
+  - expected: 200
+  - actual: 200
+- [pass] L-integration-events 列表 /integration/events
+  - expected: 200
+  - actual: 200
+- [pass] L-metadata-proposals 列表 /metadata-changes/proposals
+  - expected: 200
+  - actual: 200
+- [pass] L-metadata-log 列表 /metadata-changes/log
+  - expected: 200
+  - actual: 200
+- [pass] L-integration-sources 列表 /integration/sources
+  - expected: 200
+  - actual: 200
+- [pass] D-asset 资产详情 9cf9aed86f8ddfcf4c…
+  - expected: 200
+  - actual: 200
+- [pass] D-asset-rows 资产行分页读取
+  - expected: 200
+  - actual: 200
+- [pass] D-asset-versions 资产版本列表
+  - expected: 200
+  - actual: 200
+- [pass] D-asset-impact 资产影响面（64hex 集成数据集 id）
+  - expected: 200
+  - actual: 200
+- [pass] D-asset-404 不存在资产详情必须 404
+  - expected: 404
+  - actual: 404 DATA_ASSET_NOT_FOUND
+- [pass] D-asset-badid 非法资产 id 必须 404（宿主路由不匹配）
+  - expected: 404
+  - actual: 404 数据接口不存在。
+- [pass] D-asset-put 资产 PUT 缺 Origin 必须 403
+  - expected: 403
+  - actual: 403 仅允许当前工作台的同源操作。
+- [fail] D-columnar-query 列式快照查询（POST 只读）
+  - expected: 200
+  - actual: 422 INVALID_DATA_REQUEST
+- [pass] D-columnar-verify 列式快照校验（POST）
+  - expected: 200
+  - actual: 200
+- [pass] D-columnar-get 列式快照无详情路由必须 405/404
+  - expected: 404/405
+  - actual: 405 该接口不支持此操作。
+- [pass] D-compute-def 计算定义详情
+  - expected: 200
+  - actual: 200
+- [pass] D-compute-run 计算运行详情
+  - expected: 200
+  - actual: 200
+- [pass] D-service 数据服务详情
+  - expected: 200
+  - actual: 200
+- [fail] D-service-invocations 数据服务调用记录
+  - expected: 200
+  - actual: 400 查询参数无效。
+- [pass] D-service-consumers 数据服务消费方列表
+  - expected: 200
+  - actual: 200
+- [pass] D-dataset 集成数据集详情
+  - expected: 200
+  - actual: 200
+- [fail] D-dataset-rows 集成数据集行读取
+  - expected: 200
+  - actual: 400 查询参数无效。
+- [pass] B-method 不支持的方法必须 405
+  - expected: 405
+  - actual: 405 该接口不支持此操作。
+- [pass] B-route 未知路由必须 404
+  - expected: 404
+  - actual: 404 数据接口不存在。
+- [pass] B-route-traversal 路径穿越必须 400/404
+  - expected: 400/404
+  - actual: 400 INVALID_REQUEST_TARGET
+- [pass] B-nocookie 无 Cookie 必须 401
+  - expected: 401
+  - actual: 401 UNAUTHORIZED
+- [pass] B-badmatch 伪造账号匹配头必须 409/401/403
+  - expected: 401/403/409
+  - actual: 409 ACCOUNT_CHANGED
+- [pass] B-crosssite 跨站 GET 必须 403
+  - expected: 403
+  - actual: 403 UNTRUSTED_ORIGIN

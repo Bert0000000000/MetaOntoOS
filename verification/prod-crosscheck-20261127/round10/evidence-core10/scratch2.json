@@ -1,0 +1,499 @@
+[
+  {
+    "centre": "SHARED",
+    "name": "platformName",
+    "status": 200,
+    "body": {
+      "value": "MetaOntoOS",
+      "source": "platform",
+      "version": 1
+    }
+  },
+  {
+    "centre": "SHARED",
+    "name": "language",
+    "status": 200,
+    "body": {
+      "value": "zh-CN",
+      "source": "platform",
+      "version": 1
+    }
+  },
+  {
+    "centre": "SHARED",
+    "name": "timezone",
+    "status": 200,
+    "body": {
+      "value": "Asia/Shanghai",
+      "source": "platform",
+      "version": 1
+    }
+  },
+  {
+    "centre": "SHARED",
+    "name": "concurrency",
+    "status": 200,
+    "body": {
+      "value": 5,
+      "source": "platform",
+      "version": 1
+    }
+  },
+  {
+    "centre": "SHARED",
+    "name": "notification",
+    "status": 200,
+    "body": {
+      "value": "in-app",
+      "source": "platform",
+      "version": 1
+    }
+  },
+  {
+    "centre": "ONTO",
+    "name": "platformName",
+    "status": 200,
+    "body": {
+      "value": "MetaOntoOS",
+      "source": "platform",
+      "version": 1
+    }
+  },
+  {
+    "centre": "ONTO",
+    "name": "language",
+    "status": 200,
+    "body": {
+      "value": "zh-CN",
+      "source": "platform",
+      "version": 1
+    }
+  },
+  {
+    "centre": "ONTO",
+    "name": "timezone",
+    "status": 200,
+    "body": {
+      "value": "Asia/Shanghai",
+      "source": "platform",
+      "version": 1
+    }
+  },
+  {
+    "centre": "ONTO",
+    "name": "concurrency",
+    "status": 200,
+    "body": {
+      "value": 5,
+      "source": "platform",
+      "version": 1
+    }
+  },
+  {
+    "centre": "ONTO",
+    "name": "notification",
+    "status": 200,
+    "body": {
+      "value": "in-app",
+      "source": "platform",
+      "version": 1
+    }
+  },
+  {
+    "centre": "DATA",
+    "name": "platformName",
+    "status": 200,
+    "body": {
+      "value": "MetaOntoOS",
+      "source": "platform",
+      "version": 1
+    }
+  },
+  {
+    "centre": "DATA",
+    "name": "language",
+    "status": 200,
+    "body": {
+      "value": "zh-CN",
+      "source": "platform",
+      "version": 1
+    }
+  },
+  {
+    "centre": "DATA",
+    "name": "timezone",
+    "status": 200,
+    "body": {
+      "value": "Asia/Shanghai",
+      "source": "platform",
+      "version": 1
+    }
+  },
+  {
+    "centre": "DATA",
+    "name": "concurrency",
+    "status": 200,
+    "body": {
+      "value": 5,
+      "source": "platform",
+      "version": 1
+    }
+  },
+  {
+    "centre": "DATA",
+    "name": "notification",
+    "status": 200,
+    "body": {
+      "value": "in-app",
+      "source": "platform",
+      "version": 1
+    }
+  },
+  {
+    "centre": "AI",
+    "name": "platformName",
+    "status": 200,
+    "body": {
+      "value": "MetaOntoOS",
+      "source": "platform",
+      "version": 1
+    }
+  },
+  {
+    "centre": "AI",
+    "name": "language",
+    "status": 200,
+    "body": {
+      "value": "zh-CN",
+      "source": "platform",
+      "version": 1
+    }
+  },
+  {
+    "centre": "AI",
+    "name": "timezone",
+    "status": 200,
+    "body": {
+      "value": "Asia/Shanghai",
+      "source": "platform",
+      "version": 1
+    }
+  },
+  {
+    "centre": "AI",
+    "name": "concurrency",
+    "status": 200,
+    "body": {
+      "value": 5,
+      "source": "platform",
+      "version": 1
+    }
+  },
+  {
+    "centre": "AI",
+    "name": "notification",
+    "status": 200,
+    "body": {
+      "value": "in-app",
+      "source": "platform",
+      "version": 1
+    }
+  },
+  {
+    "centre": "APP",
+    "name": "platformName",
+    "status": 200,
+    "body": {
+      "value": "MetaOntoOS",
+      "source": "platform",
+      "version": 1
+    }
+  },
+  {
+    "centre": "APP",
+    "name": "language",
+    "status": 200,
+    "body": {
+      "value": "zh-CN",
+      "source": "platform",
+      "version": 1
+    }
+  },
+  {
+    "centre": "APP",
+    "name": "timezone",
+    "status": 200,
+    "body": {
+      "value": "Asia/Shanghai",
+      "source": "platform",
+      "version": 1
+    }
+  },
+  {
+    "centre": "APP",
+    "name": "concurrency",
+    "status": 200,
+    "body": {
+      "value": 5,
+      "source": "platform",
+      "version": 1
+    }
+  },
+  {
+    "centre": "APP",
+    "name": "notification",
+    "status": 200,
+    "body": {
+      "value": "in-app",
+      "source": "platform",
+      "version": 1
+    }
+  },
+  {
+    "path": "/knowledge-api/combined",
+    "method": "GET",
+    "status": 0,
+    "body": ""
+  },
+  {
+    "path": "/knowledge-api/combined",
+    "method": "GET",
+    "status": 0,
+    "body": ""
+  },
+  {
+    "path": "/knowledge-api/search",
+    "method": "GET",
+    "status": 0,
+    "body": ""
+  },
+  {
+    "path": "/knowledge-api/search",
+    "method": "GET",
+    "status": 0,
+    "body": ""
+  },
+  {
+    "path": "/ai-api/model-credentials",
+    "method": "GET",
+    "status": 200,
+    "body": {
+      "credentials": [
+        {
+          "id": "223313eb-0f67-4b9e-88eb-ba07e6eee14c",
+          "name": "DeepSeek APIKEY",
+          "version": 1
+        }
+      ]
+    }
+  },
+  {
+    "path": "/ai-api/runs?limit=5",
+    "method": "GET",
+    "status": 200,
+    "body": {
+      "runs": [],
+      "nextCursor": null
+    }
+  },
+  {
+    "path": "/ai-api/runs?limit=0",
+    "method": "GET",
+    "status": 400,
+    "body": {
+      "message": "请求路径无效。"
+    }
+  },
+  {
+    "path": "/knowledge-api/documents?page=1&pageSize=0",
+    "method": "GET",
+    "status": 400,
+    "body": {
+      "message": "请求路径无效。"
+    }
+  },
+  {
+    "path": "/knowledge-api/documents?page=0",
+    "method": "GET",
+    "status": 400,
+    "body": {
+      "message": "请求路径无效。"
+    }
+  },
+  {
+    "path": "/knowledge-api/documents?page=1&pageSize=100000000",
+    "method": "GET",
+    "status": 400,
+    "body": {
+      "message": "请求路径无效。"
+    }
+  },
+  {
+    "path": "/knowledge-api/combined",
+    "method": "POST",
+    "status": 200,
+    "body": {
+      "items": [
+        {
+          "documentId": "6f41d4dc-68f5-4b07-b30c-579c43d877ea",
+          "chunkId": "f7296eaf-cca5-49c2-b660-d3453e4148dd",
+          "title": "D3 资产来源验收",
+          "text": "d3-valid-1795740150851\n设备台账来源绑定验收。",
+          "hidden": false,
+          "matchedBy": [
+            "lexical",
+            "semantic"
+          ],
+          "distance": 0.430766829618824,
+          "ordinal": 0,
+          "startOffset": 0,
+          "endOffset": 34
+        },
+        {
+          "documentId": "9f08a2d9-5dbc-44d2-9a9c-7cd53d650d44",
+          "chunkId": "9bffff09-512f-4296-b423-e08f3de78d9a",
+          "title": "r4c-验收知识-1795983782905",
+          "text": "第二段：用于检索组合验证，空压机与输送机。",
+          "hidden": false,
+          "matchedBy": [
+            "lexical",
+            "semantic"
+          ],
+          "distance": 0.56104685548087,
+          "ordinal": 1,
+          "startOffset": 49,
+          "endOffset": 70
+        },
+        {
+          "documentId": "9f08a2d9-5dbc-44d2-9a9c-7cd53d650d44",
+          "chunkId": "afcc638f-bcdd-4364-ba3e-ffb13f589fc4",
+          "title": "r4c-验收知识-1795983782905",
+          "text": "R4C 验收知识段落一。设备 R4CKNOW1795983782905 由数据中心导入并映射。",
+          "hidden": false,
+          "matchedBy": [
+            "lexical",
+            "semantic"
+          ],
+          "distance": 0.563789362279976,
+          "ordinal": 0,
+          "startOffset": 0,
+          "endOffset": 47
+        },
+        {
+          "documentId": "0f155930-c9a1-4314-a611-9bf9cd00d3cb",
+          "chunkId": "b79df42a-cd7a-493e-9443-1a5a1c99de34",
+          "title": "设备维护说明",
+          "text": "二、发现故障应立即停机并报修，维修完成后由使用部门验收。",
+          "hidden": false,
+          "matchedBy": [
+            "lexical"
+          ],
+          "distance": null,
+          "ordinal": 2,
+          "startOffset": 42,
+          "endOffset": 70
+        },
+        {
+          "documentId": "0ff0c616-62b4-4731-bbbf-6397527b398e",
+          "chunkId": "a5d66a3e-5899-494a-ae3d-690728705164",
+          "title": "供应标准与采购合规管理办法",
+          "text": "第三条 采购合同、验收单与付款凭证应归档保存，保存期限不少于五年。",
+          "hidden": false,
+          "matchedBy": [
+            "lexical"
+          ],
+          "distance": null,
+          "ordinal": 2,
+          "startOffset": 91,
+          "endOffset": 124
+        },
+        {
+          "documentId": "fb933c01-9133-4a42-9d87-d548577cb872",
+          "chunkId": "398a3d12-05fd-4164-8d7e-b75e9db347b3",
+          "title": "采购管理制度",
+          "text": "三、到货后由需求部门、资产管理员共同验收，验收不合格的不得付款。",
+          "hidden": false,
+          "matchedBy": [
+            "lexical"
+          ],
+          "distance": null,
+          "ordinal": 3,
+          "startOffset": 62,
+          "endOffset": 94
+        }
+      ],
+      "lexical": {
+        "configured": true
+      },
+      "semantic": {
+        "configured": true,
+        "model": "text-embedding-v4",
+        "dimension": 1024,
+        "metric": "cosine",
+        "reason": null
+      },
+      "hiddenFields": []
+    }
+  },
+  {
+    "path": "/knowledge-api/combined",
+    "method": "POST",
+    "status": 422,
+    "body": {
+      "message": "检索词不能为空且不超过 200 字符。",
+      "code": "INVALID_QUERY"
+    }
+  },
+  {
+    "path": "/knowledge-api/search",
+    "method": "POST",
+    "status": 200,
+    "body": {
+      "items": [
+        {
+          "documentId": "6f41d4dc-68f5-4b07-b30c-579c43d877ea",
+          "chunkId": "f7296eaf-cca5-49c2-b660-d3453e4148dd",
+          "title": "D3 资产来源验收",
+          "text": "d3-valid-1795740150851\n设备台账来源绑定验收。",
+          "hidden": false
+        },
+        {
+          "documentId": "9f08a2d9-5dbc-44d2-9a9c-7cd53d650d44",
+          "chunkId": "afcc638f-bcdd-4364-ba3e-ffb13f589fc4",
+          "title": "r4c-验收知识-1795983782905",
+          "text": "R4C 验收知识段落一。设备 R4CKNOW1795983782905 由数据中心导入并映射。",
+          "hidden": false
+        },
+        {
+          "documentId": "9f08a2d9-5dbc-44d2-9a9c-7cd53d650d44",
+          "chunkId": "9bffff09-512f-4296-b423-e08f3de78d9a",
+          "title": "r4c-验收知识-1795983782905",
+          "text": "第二段：用于检索组合验证，空压机与输送机。",
+          "hidden": false
+        },
+        {
+          "documentId": "0ff0c616-62b4-4731-bbbf-6397527b398e",
+          "chunkId": "a5d66a3e-5899-494a-ae3d-690728705164",
+          "title": "供应标准与采购合规管理办法",
+          "text": "第三条 采购合同、验收单与付款凭证应归档保存，保存期限不少于五年。",
+          "hidden": false
+        },
+        {
+          "documentId": "0f155930-c9a1-4314-a611-9bf9cd00d3cb",
+          "chunkId": "b79df42a-cd7a-493e-9443-1a5a1c99de34",
+          "title": "设备维护说明",
+          "text": "二、发现故障应立即停机并报修，维修完成后由使用部门验收。",
+          "hidden": false
+        },
+        {
+          "documentId": "fb933c01-9133-4a42-9d87-d548577cb872",
+          "chunkId": "398a3d12-05fd-4164-8d7e-b75e9db347b3",
+          "title": "采购管理制度",
+          "text": "三、到货后由需求部门、资产管理员共同验收，验收不合格的不得付款。",
+          "hidden": false
+        }
+      ],
+      "hiddenFields": []
+    }
+  }
+]

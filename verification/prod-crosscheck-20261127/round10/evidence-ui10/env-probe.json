@@ -1,0 +1,50 @@
+{
+  "generatedAt": "2026-11-30T07:04:11.519Z",
+  "base": "http://127.0.0.1:3103",
+  "steps": {
+    "login": {
+      "status": 303,
+      "location": "http://127.0.0.1:3103/workbench",
+      "cookiePresent": true
+    },
+    "hostContracts": {
+      "columnar?sourceKind=compute-result": {
+        "status": 409,
+        "head": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}"
+      },
+      "columnar?sourceKind=bogus": {
+        "status": 503,
+        "head": "{\"code\":\"PERSONAL_RUNTIME_UNAVAILABLE\",\"message\":\"个人运行环境暂时不可用，稍后重试即可；当前输入仍保留。\"}"
+      },
+      "shared-api/history?limit=5": {
+        "status": 409,
+        "head": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}"
+      },
+      "shared-api/history?limit=0": {
+        "status": 503,
+        "head": "{\"code\":\"PERSONAL_RUNTIME_UNAVAILABLE\",\"message\":\"个人运行环境暂时不可用，稍后重试即可；当前输入仍保留。\"}"
+      },
+      "shared-api/state": {
+        "status": 503,
+        "bytes": 79
+      }
+    },
+    "verdict": {
+      "computeResultAccepted": false,
+      "sharedHistoryQueryAccepted": false
+    },
+    "shell": {
+      "status": 303,
+      "bytes": 0,
+      "cacheControl": "no-store",
+      "etag": null,
+      "lastModified": null,
+      "assets": []
+    },
+    "assets": [],
+    "dshVersion": {
+      "status": 404,
+      "head": "{\"code\":\"NOT_FOUND\",\"message\":\"平台接口路径不存在。\"}"
+    }
+  }
+}

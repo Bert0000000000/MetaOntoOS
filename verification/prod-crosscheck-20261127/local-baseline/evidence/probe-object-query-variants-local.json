@@ -1,0 +1,73 @@
+{
+  "probedAt": "2026-11-27T11:23:00.944Z",
+  "results": [
+    {
+      "name": "partner published no version",
+      "objectId": "partner",
+      "mode": "published",
+      "status": 422,
+      "ms": 690,
+      "snippet": "{\"message\":\"指定正式版本不可读取。\",\"code\":\"BOUND_SOURCE_UNAVAILABLE\"}"
+    },
+    {
+      "name": "partner published 1.1",
+      "objectId": "partner",
+      "mode": "published",
+      "version": "1.1",
+      "status": 422,
+      "ms": 865,
+      "snippet": "{\"message\":\"指定正式版本不可读取。\",\"code\":\"BOUND_SOURCE_UNAVAILABLE\"}"
+    },
+    {
+      "name": "partner published v1.1",
+      "objectId": "partner",
+      "mode": "published",
+      "version": "v1.1",
+      "status": 422,
+      "ms": 908,
+      "snippet": "{\"message\":\"指定正式版本不可读取。\",\"code\":\"BOUND_SOURCE_UNAVAILABLE\"}"
+    },
+    {
+      "name": "partner published 1.0",
+      "objectId": "partner",
+      "mode": "published",
+      "version": "1.0",
+      "status": 422,
+      "ms": 2070,
+      "snippet": "{\"message\":\"指定正式版本不可读取。\",\"code\":\"BOUND_SOURCE_UNAVAILABLE\"}"
+    },
+    {
+      "name": "partner draft",
+      "objectId": "partner",
+      "mode": "draft",
+      "status": 200,
+      "ms": 1135,
+      "snippet": "{\"objectId\":\"partner\",\"mode\":\"draft\",\"modelVersion\":null,\"revision\":28,\"readAt\":\"2026-11-27T11:22:59.066Z\",\"complete\":true,\"page\":1,\"pageSize\":3,\"totalRows\":3,\"matchingCount\":3,\"rows\":[{\"recordId\":\"partner-001\",\"updatedAt\":\"2026-10-14T02:00:00.000Z\",\"values\":{\"partner-name\":\"业务伙伴示例 A\",\"partner-statu"
+    },
+    {
+      "name": "object-poc-material published no version",
+      "objectId": "object-poc-material",
+      "mode": "published",
+      "status": 422,
+      "ms": 651,
+      "snippet": "{\"message\":\"对象尚未绑定可查询来源。\",\"code\":\"BOUND_OBJECT_UNBOUND\"}"
+    },
+    {
+      "name": "object-poc-material published v1.0",
+      "objectId": "object-poc-material",
+      "mode": "published",
+      "version": "v1.0",
+      "status": 422,
+      "ms": 492,
+      "snippet": "{\"message\":\"对象尚未绑定可查询来源。\",\"code\":\"BOUND_OBJECT_UNBOUND\"}"
+    },
+    {
+      "name": "object-excel-demo-device-1015 draft",
+      "objectId": "object-excel-demo-device-1015",
+      "mode": "draft",
+      "status": 200,
+      "ms": 473,
+      "snippet": "{\"objectId\":\"object-excel-demo-device-1015\",\"mode\":\"draft\",\"modelVersion\":null,\"revision\":28,\"readAt\":\"2026-11-27T11:23:00.848Z\",\"complete\":true,\"page\":1,\"pageSize\":3,\"totalRows\":3,\"matchingCount\":3,\"rows\":[{\"recordId\":\"DEMO-E001\",\"values\":{\"property-excel-demo-device-1015-code\":\"DEMO-E001\",\"propert"
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "method": "GET",
+  "path": "/metaontoos-platform/data-api/integration/datasets/d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d/rows",
+  "query": "?page=1&pageSize=5",
+  "status": 200,
+  "durationMs": 357,
+  "bytes": 510,
+  "error": null,
+  "json": {
+    "assetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d.t.5o6l5Y-j6K6w5b2V",
+    "columns": [
+      {
+        "id": "column-1",
+        "column": 1,
+        "name": "编号",
+        "types": {
+          "string": 3
+        }
+      },
+      {
+        "id": "column-2",
+        "column": 2,
+        "name": "金额",
+        "types": {
+          "number": 3
+        }
+      },
+      {
+        "id": "column-3",
+        "column": 3,
+        "name": "日期",
+        "types": {
+          "string": 3
+        }
+      }
+    ],
+    "rows": [
+      {
+        "row": 1,
+        "values": [
+          "A",
+          "10",
+          "2026-01-01"
+        ]
+      },
+      {
+        "row": 2,
+        "values": [
+          "A",
+          "20",
+          ""
+        ]
+      },
+      {
+        "row": 3,
+        "values": [
+          "C",
+          "200",
+          "bad"
+        ]
+      }
+    ],
+    "pagination": {
+      "page": 1,
+      "pageSize": 5,
+      "search": "",
+      "total": 3,
+      "totalPages": 1
+    },
+    "scope": "original"
+  }
+}

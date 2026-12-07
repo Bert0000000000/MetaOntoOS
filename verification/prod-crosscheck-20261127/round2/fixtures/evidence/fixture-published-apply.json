@@ -1,0 +1,43 @@
+{
+  "generatedAt": "2026-11-29T17:49:14.548Z",
+  "mode": "apply",
+  "objectId": "partner",
+  "releaseVersion": "1.2",
+  "commandBytes": 294360,
+  "limits": {
+    "kernel": 262144,
+    "route": 262144
+  },
+  "request": {
+    "kind": "saveModel",
+    "expectedRevision": 28,
+    "headVersion": "auto-23"
+  },
+  "before": {
+    "headVersion": "auto-23",
+    "headRevision": 28,
+    "headReleases": 2,
+    "targetReleasesInHead": [],
+    "livePublished": {
+      "status": 422,
+      "code": "BOUND_SOURCE_UNAVAILABLE",
+      "message": "指定正式版本不可读取。",
+      "totalRows": null,
+      "rowCount": null,
+      "modelVersion": null
+    }
+  },
+  "response": {
+    "status": 413,
+    "state": null,
+    "code": null,
+    "message": "请求超过 256 KiB。"
+  },
+  "applied": false,
+  "fixtureSnapshot": {
+    "bindingCount": 3,
+    "sourceCount": 3
+  },
+  "releaseDigestSource": "objectDraftSnapshot(headModel, objectId)",
+  "verdict": "官方写通道拒绝创建 published 夹具（见 response），夹具未能落库；plan 已证明读取侧不是夹具缺失。"
+}

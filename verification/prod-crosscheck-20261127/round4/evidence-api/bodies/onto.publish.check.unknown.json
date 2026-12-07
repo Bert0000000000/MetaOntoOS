@@ -1,0 +1,17 @@
+{
+ "id": "onto.publish.check.unknown",
+ "method": "POST",
+ "path": "/api/ontology/modeling/check",
+ "base": "api",
+ "status": 200,
+ "headers": {
+  "cache-control": "no-store",
+  "connection": "keep-alive",
+  "content-length": "718",
+  "content-type": "application/json; charset=utf-8",
+  "date": "Sun, 29 Nov 2026 20:20:02 GMT",
+  "keep-alive": "timeout=72",
+  "x-content-type-options": "nosniff"
+ },
+ "body": "{\"target\":{\"kind\":\"object\",\"objectId\":\"r4a-nonexistent\"},\"revision\":28,\"reviewToken\":\"4c942c58f85710b5f706845ec80f98d240a99728ba7961cbcb83a4061fc03491\",\"errors\":[{\"code\":\"PUBLICATION_INVALID\",\"path\":\"object\",\"message\":\"本体对象草稿不存在，且没有待发布删除的正式版本。\"}],\"warnings\":[],\"impacts\":[{\"collection\":\"objects\",\"id\":\"r4a-nonexistent\",\"name\":\"r4a-nonexistent\",\"message\":\"发布该本体的删除版本；旧正式历史保留。\"}],\"diff\":[{\"path\":\"working\",\"after\":{\"objects\":[],\"relations\":[],\"actions\":[],\"flows\":[],\"bindings\":[],\"rules\":[],\"identityRules\":[],\"valueRules\":[],\"measures\":[],\"references\":[],\"semantics\":{\"items\":[]},\"sources\":[]}}],\"breaking\":false,\"canPublish\":false}"
+}

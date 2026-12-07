@@ -1,0 +1,11 @@
+{
+  "method": "PATCH",
+  "path": "/metaontoos-platform/data-api/columnar",
+  "status": 403,
+  "durationMs": 99,
+  "bytes": 28,
+  "error": null,
+  "json": {
+    "message": "仅允许当前工作台的同源操作。"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "generated": "2026-11-30T07:02:26.566Z",
+  "checks": [
+    {
+      "id": "R10-00",
+      "title": "读取活动模型",
+      "verdict": "blocked",
+      "expected": "语义接口返回模型列表",
+      "actual": "models 不可读: 400"
+    }
+  ],
+  "observations": [],
+  "models": {
+    "status": 400,
+    "keys": [
+      "message"
+    ],
+    "items": null
+  },
+  "modelSample": [],
+  "objectTypeProbe": null
+}

@@ -1,0 +1,9 @@
+{
+  "method": "DELETE",
+  "path": "/metaontoos-platform/data-api/records/partner/acc10-ghost-1796022582878",
+  "status": null,
+  "durationMs": 7516,
+  "bytes": 0,
+  "error": "fetch failed",
+  "json": null
+}

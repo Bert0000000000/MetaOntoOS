@@ -1,0 +1,141 @@
+{
+  "probedAt": "2026-11-27T11:28:39.014Z",
+  "registration": {
+    "status": 200,
+    "version": "auto-23",
+    "source": "internal-draft",
+    "releases": [
+      {
+        "version": "1.0",
+        "deleted": false
+      },
+      {
+        "objectId": "object-poc-material",
+        "version": "v1.0",
+        "deleted": false,
+        "publication": "formal"
+      },
+      {
+        "objectId": "object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0",
+        "version": "1.0.0",
+        "deleted": false,
+        "publication": "formal"
+      }
+    ],
+    "workingObjects": [
+      "partner",
+      "work-item",
+      "resource",
+      "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+      "object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef",
+      "object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0",
+      "object-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88",
+      "object-excel-demo-device-1015",
+      "object-excel-demo-workshop-1015",
+      "object-poc-material",
+      "object-poc-finished-product",
+      "object-poc-bom",
+      "object-poc-equipment",
+      "object-poc-warehouse",
+      "object-poc-storage-bin",
+      "object-poc-routing",
+      "object-poc-routing-step",
+      "object-poc-supplier",
+      "object-poc-mps-header",
+      "object-poc-mps-plan-line",
+      "object-poc-plan-change",
+      "object-poc-production-order",
+      "object-poc-production-task",
+      "object-poc-task-detail",
+      "object-poc-purchase-order",
+      "object-poc-purchase-order-line",
+      "object-poc-arrival-order",
+      "object-poc-arrival-order-line",
+      "object-poc-inbound-order",
+      "object-poc-inbound-order-line",
+      "object-poc-inventory",
+      "object-poc-shipment-detail",
+      "object-poc-mrp-run-result",
+      "engine_528b70388c91f372d3f6a95b038fca72",
+      "engine_ebbb526fb5bb0648263376f20d727560",
+      "engine_59e9cc216f4f1344039e31a4d76b3138",
+      "engine_6d77f0b9762ae1f20dfd09c72802b5fb",
+      "engine_048f6c4b67514f7ddd5d77472e28a6a3",
+      "engine_88e29f9758cc9aea812d9011180040c4",
+      "engine_4fdf150cb664df1be1f13a3150afa0dc",
+      "engine_498e4938a32f4c4bba9eeb1b90ced28e"
+    ]
+  },
+  "active": {
+    "auto-23": {
+      "status": 200,
+      "version": "auto-23",
+      "topKeys": [
+        "modelId",
+        "version",
+        "sections",
+        "objectTypes",
+        "relationTypes"
+      ],
+      "releases": [
+        {
+          "version": "1.0",
+          "deleted": false
+        },
+        {
+          "objectId": "object-poc-material",
+          "version": "v1.0",
+          "deleted": false,
+          "publication": "formal"
+        },
+        {
+          "objectId": "object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0",
+          "version": "1.0.0",
+          "deleted": false,
+          "publication": "formal"
+        }
+      ]
+    },
+    "snapshot-5": {
+      "status": 200,
+      "version": "snapshot-5",
+      "topKeys": [
+        "modelId",
+        "version",
+        "objectTypes",
+        "relationTypes",
+        "sections"
+      ],
+      "releases": [
+        {
+          "version": "1.0",
+          "deleted": false
+        },
+        {
+          "objectId": "object-poc-material",
+          "version": "v1.0",
+          "deleted": false,
+          "publication": "formal"
+        },
+        {
+          "objectId": "object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0",
+          "version": "1.0.0",
+          "deleted": false,
+          "publication": "formal"
+        },
+        {
+          "objectId": "partner",
+          "version": "1.0",
+          "deleted": false,
+          "publication": "formal"
+        },
+        {
+          "objectId": "partner",
+          "version": "1.1",
+          "deleted": false,
+          "publication": "formal"
+        }
+      ]
+    }
+  }
+}

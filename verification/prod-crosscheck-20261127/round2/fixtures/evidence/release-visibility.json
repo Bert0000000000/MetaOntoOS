@@ -1,0 +1,544 @@
+{
+  "summary": {
+    "generatedAt": "2026-11-29T17:42:17.629Z",
+    "activeVersion": "snapshot-5",
+    "activeRevision": 6,
+    "activeReleases": [
+      {
+        "objectId": null,
+        "version": "1.0",
+        "publication": null,
+        "deleted": false,
+        "bindings": 9,
+        "sources": 0,
+        "mappedObjectPresent": false
+      },
+      {
+        "objectId": "object-poc-material",
+        "version": "v1.0",
+        "publication": "formal",
+        "deleted": false,
+        "bindings": 0,
+        "sources": 0,
+        "mappedObjectPresent": true
+      },
+      {
+        "objectId": "object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0",
+        "version": "1.0.0",
+        "publication": "formal",
+        "deleted": false,
+        "bindings": 0,
+        "sources": 0,
+        "mappedObjectPresent": true
+      },
+      {
+        "objectId": "partner",
+        "version": "1.0",
+        "publication": "formal",
+        "deleted": false,
+        "bindings": 3,
+        "sources": 5,
+        "mappedObjectPresent": true
+      },
+      {
+        "objectId": "partner",
+        "version": "1.1",
+        "publication": "formal",
+        "deleted": false,
+        "bindings": 3,
+        "sources": 5,
+        "mappedObjectPresent": true
+      }
+    ],
+    "observed": {
+      "partner": {
+        "activeReleases": [
+          {
+            "objectId": "partner",
+            "version": "1.0",
+            "publication": "formal",
+            "deleted": false,
+            "bindings": 3,
+            "sources": 5,
+            "mappedObjectPresent": true
+          },
+          {
+            "objectId": "partner",
+            "version": "1.1",
+            "publication": "formal",
+            "deleted": false,
+            "bindings": 3,
+            "sources": 5,
+            "mappedObjectPresent": true
+          }
+        ],
+        "draft": {
+          "status": 200,
+          "rows": 3,
+          "code": null,
+          "keys": [
+            "objectId",
+            "mode",
+            "modelVersion",
+            "revision",
+            "readAt",
+            "complete",
+            "page",
+            "pageSize",
+            "totalRows",
+            "matchingCount",
+            "rows",
+            "sums",
+            "aggregates",
+            "fields",
+            "evidence",
+            "limits"
+          ]
+        },
+        "published": {
+          "status": 422,
+          "code": "BOUND_SOURCE_UNAVAILABLE",
+          "message": "指定正式版本不可读取。"
+        },
+        "publishedPinned": {
+          "status": 422,
+          "code": "BOUND_SOURCE_UNAVAILABLE"
+        }
+      },
+      "object-poc-material": {
+        "activeReleases": [
+          {
+            "objectId": "object-poc-material",
+            "version": "v1.0",
+            "publication": "formal",
+            "deleted": false,
+            "bindings": 0,
+            "sources": 0,
+            "mappedObjectPresent": true
+          }
+        ],
+        "draft": {
+          "status": 422,
+          "rows": null,
+          "code": "BOUND_VALUE_INVALID",
+          "keys": [
+            "message",
+            "code"
+          ]
+        },
+        "published": {
+          "status": 422,
+          "code": "BOUND_OBJECT_UNBOUND",
+          "message": "对象尚未绑定可查询来源。"
+        },
+        "publishedPinned": {
+          "status": 422,
+          "code": "BOUND_OBJECT_UNBOUND"
+        }
+      },
+      "object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0": {
+        "activeReleases": [
+          {
+            "objectId": "object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0",
+            "version": "1.0.0",
+            "publication": "formal",
+            "deleted": false,
+            "bindings": 0,
+            "sources": 0,
+            "mappedObjectPresent": true
+          }
+        ],
+        "draft": {
+          "status": 422,
+          "rows": null,
+          "code": "BOUND_OBJECT_UNBOUND",
+          "keys": [
+            "message",
+            "code"
+          ]
+        },
+        "published": {
+          "status": 422,
+          "code": "BOUND_OBJECT_UNBOUND",
+          "message": "对象尚未绑定可查询来源。"
+        },
+        "publishedPinned": {
+          "status": 422,
+          "code": "BOUND_OBJECT_UNBOUND"
+        }
+      }
+    }
+  },
+  "results": {
+    "partner": {
+      "activeReleases": [
+        {
+          "objectId": "partner",
+          "version": "1.0",
+          "publication": "formal",
+          "deleted": false,
+          "bindings": 3,
+          "sources": 5,
+          "mappedObjectPresent": true
+        },
+        {
+          "objectId": "partner",
+          "version": "1.1",
+          "publication": "formal",
+          "deleted": false,
+          "bindings": 3,
+          "sources": 5,
+          "mappedObjectPresent": true
+        }
+      ],
+      "draft": {
+        "status": 200,
+        "ms": 441,
+        "body": {
+          "objectId": "partner",
+          "mode": "draft",
+          "modelVersion": null,
+          "revision": 28,
+          "readAt": "2026-11-29T17:42:15.756Z",
+          "complete": true,
+          "page": 1,
+          "pageSize": 10,
+          "totalRows": 3,
+          "matchingCount": 3,
+          "rows": [
+            {
+              "recordId": "partner-001",
+              "updatedAt": "2026-10-14T02:00:00.000Z",
+              "values": {
+                "partner-name": "业务伙伴示例 A",
+                "partner-status": "active",
+                "partner-quantity": 8
+              },
+              "rawValues": {
+                "partner-name": "业务伙伴示例 A",
+                "partner-status": "active",
+                "partner-quantity": "8"
+              },
+              "missingFields": [],
+              "canonicalRowId": "[\"source-a\",\"partner\",0]",
+              "provenance": {
+                "sheet": "partner",
+                "bindingIds": [
+                  "binding-partner-source-a"
+                ],
+                "sourceId": "source-a"
+              },
+              "identityStatus": "present"
+            },
+            {
+              "recordId": "partner-001",
+              "updatedAt": "2026-10-14T03:00:00.000Z",
+              "values": {
+                "partner-name": "业务伙伴示例 A",
+                "partner-status": "inactive",
+                "partner-quantity": 11
+              },
+              "rawValues": {
+                "partner-name": "业务伙伴示例 A",
+                "partner-status": "inactive",
+                "partner-quantity": "11"
+              },
+              "missingFields": [],
+              "canonicalRowId": "[\"source-b\",\"partner\",0]",
+              "provenance": {
+                "sheet": "partner",
+                "bindingIds": [
+                  "binding-partner-source-b"
+                ],
+                "sourceId": "source-b"
+              },
+              "identityStatus": "present"
+            },
+            {
+              "recordId": "partner-001",
+              "updatedAt": "2026-10-14T02:00:00.000Z",
+              "values": {
+                "partner-name": "业务伙伴示例 A",
+                "partner-status": "active",
+                "partner-quantity": 9
+              },
+              "rawValues": {
+                "partner-name": "业务伙伴示例 A",
+                "partner-status": "active",
+                "partner-quantity": "9"
+              },
+              "missingFields": [],
+              "canonicalRowId": "[\"platform\",\"partner\",0]",
+              "provenance": {
+                "sheet": "partner",
+                "bindingIds": [
+                  "binding-partner-platform"
+                ],
+                "sourceId": "platform"
+              },
+              "identityStatus": "present"
+            }
+          ],
+          "sums": {},
+          "aggregates": {},
+          "fields": [
+            {
+              "id": "partner-name",
+              "key": "name",
+              "name": "名称",
+              "type": "string",
+              "origin": "source"
+            },
+            {
+              "id": "partner-status",
+              "key": "status",
+              "name": "业务状态",
+              "type": "enum",
+              "origin": "platform"
+            },
+            {
+              "id": "partner-quantity",
+              "key": "quantity",
+              "name": "业务数量",
+              "type": "number",
+              "origin": "source"
+            }
+          ],
+          "evidence": {
+            "scannedRows": 3,
+            "totalRows": 3,
+            "complete": true,
+            "duplicateRecordIds": [
+              "partner-001"
+            ],
+            "missingIdentityRows": 0,
+            "sources": [
+              {
+                "key": "binding-partner-source-a",
+                "bindingIds": [
+                  "binding-partner-source-a"
+                ],
+                "sourceId": "source-a",
+                "sourceEntity": "partner",
+                "kind": "inline",
+                "scope": "inline"
+              },
+              {
+                "key": "binding-partner-source-b",
+                "bindingIds": [
+                  "binding-partner-source-b"
+                ],
+                "sourceId": "source-b",
+                "sourceEntity": "partner",
+                "kind": "inline",
+                "scope": "inline"
+              },
+              {
+                "key": "binding-partner-platform",
+                "bindingIds": [
+                  "binding-partner-platform"
+                ],
+                "sourceId": "platform",
+                "sourceEntity": "partner",
+                "kind": "inline",
+                "scope": "inline"
+              }
+            ]
+          },
+          "limits": {
+            "maxFilters": 10,
+            "maxAggregates": 10,
+            "maxRows": 50000,
+            "maxPageSize": 100,
+            "requestBytes": 16384,
+            "responseBytes": 2097152,
+            "decimalDigits": 100,
+            "decimalScale": 100,
+            "decimalExponent": 100,
+            "sumDigits": 110
+          }
+        },
+        "text": "{\"objectId\":\"partner\",\"mode\":\"draft\",\"modelVersion\":null,\"revision\":28,\"readAt\":\"2026-11-29T17:42:15.756Z\",\"complete\":true,\"page\":1,\"pageSize\":10,\"totalRows\":3,\"matchingCount\":3,\"rows\":[{\"recordId\":\"partner-001\",\"updatedAt\":\"2026-10-14T02:00:00.000Z\",\"values\":{\"partner-name\":\"业务伙伴示例 A\",\"partner-status\":\"active\",\"partner-quantity\":8},\"rawValues\":{\"partner-name\":\"业务伙伴示例 A\",\"partner-status\":\"active\",\"partner-quantity\":\"8\"},\"missingFields\":[],\"canonicalRowId\":\"[\\\"source-a\\\",\\\"partner\\\",0]\",\"provenance\":{\"sheet\":\"partner\",\"bindingIds\":[\"binding-partner-source-a\"],\"sourceId\":\"source-a\"},\"identityStatus\":\"present\"},{\"recordId\":\"partner-001\",\"updatedAt\":\"2026-10-14T03:00:00.000Z\",\"values\":{\"partner-name\":\"业务伙伴示例 A\",\"partner-status\":\"inactive\",\"partner-quantity\":11},\"rawValues\":{\"partner-name\":\"业务伙伴示例 A\",\"partner-status\":\"inactive\",\"partner-quantity\":\"11\"},\"missingFields\":[],\"canonicalRowId\":\"[\\\"source-b\\\",\\\"partner\\\",0]\",\"provenance\":{\"sheet\":\"partner\",\"bindingIds\":[\"binding-partner-source-b\"],\"sourceId\":\"source-b\"},\"identityStatus\":\"present\"},{\"recordId\":\"partner-001\",\"updatedAt\":\"2026-10-14T02:00:00.000Z\",\"values\":{\"partner-name\":\"业务伙伴示例 A\",\"partner-status\":\"active\",\"partner-quantity\":9},\"rawValues\":{\"partner-name\":\"业务伙伴示例 A\",\"partner-status\":\"active\",\"partner-quantity\":\"9\"},\"missingFields\":[],\"canonicalRowId\":\"[\\\"platform\\\",\\\"partner\\\",0]\",\"provenance\":{\"sheet\":\"partner\",\"bindingIds\":[\"binding-partner-platform\"],\"sourceId\":\"platform\"},\"identityStatus\":\"present\"}],\"sums\":{},\"aggregates\":{},\"fields\":[{\"id\":\"partner-name\",\"key\":\"name\",\"name\":\"名称\",\"type\":\"string\",\"origin\":\"source\"},{\"id\":\"partner-status\",\"key\":\"status\",\"name\":\"业务状态\",\"type\":\"enum\",\"origin\":\"platform\"},{\"id\":\"partner-quantity\",\"key\":\"quantity\",\"name\":\"业务数量\",\"type\":\"number\",\"origin\":\"source\"}],\"evidence\":{\"scannedRows\":3,\"totalRows\":3,\"complete\":true,\"duplicateRecordIds\":[\"partner-001\"],\"missingIdentityRows\":0,\"sources\":[{\"key\":\"binding-partner-source-a\",\"bindingIds\":[\"binding-partner-source-a\"],\"sourceId\":\"source-a\",\"sourceEntity\":\"partner\",\"kind\":\"inline\",\"scope\":\"inline\"},{\"key\":\"binding-partner-source-b\",\"bindingIds\":[\"binding-partner-source-b\"],\"sourceId\":\"source-b\",\"sourceEntity\":\"partner\",\"kind\":\"inline\",\"scope\":\"inline\"},{\"key\":\"binding-partner-platform\",\"bindingIds\":[\"binding-partner-platform\"],\"sourceId\":\"platform\",\"sourceEntity\":\"partner\",\"kind\":\"inline\",\"scope\":\"inline\"}]},\"limits\":{\"maxFilters\":10,\"maxAggregates\":10,\"maxRows\":50000,\"maxPageSize\":100,\"requestBytes\":16384,\"responseBytes\":2097152,\"decimalDigits\":100,\"decimalScale\":100,\"decimalExponent\":100,\"sumDigits\":110}}",
+        "headers": {
+          "cache-control": "no-store",
+          "connection": "keep-alive",
+          "content-length": "2676",
+          "content-type": "application/json; charset=utf-8",
+          "date": "Sun, 29 Nov 2026 17:42:15 GMT",
+          "keep-alive": "timeout=72",
+          "x-content-type-options": "nosniff"
+        }
+      },
+      "published": {
+        "status": 422,
+        "ms": 207,
+        "body": {
+          "message": "指定正式版本不可读取。",
+          "code": "BOUND_SOURCE_UNAVAILABLE"
+        },
+        "text": "{\"message\":\"指定正式版本不可读取。\",\"code\":\"BOUND_SOURCE_UNAVAILABLE\"}",
+        "headers": {
+          "cache-control": "no-store",
+          "connection": "keep-alive",
+          "content-length": "81",
+          "content-type": "application/json; charset=utf-8",
+          "date": "Sun, 29 Nov 2026 17:42:16 GMT",
+          "keep-alive": "timeout=72",
+          "x-content-type-options": "nosniff"
+        }
+      },
+      "publishedPinned": {
+        "status": 422,
+        "ms": 218,
+        "body": {
+          "message": "指定正式版本不可读取。",
+          "code": "BOUND_SOURCE_UNAVAILABLE"
+        },
+        "text": "{\"message\":\"指定正式版本不可读取。\",\"code\":\"BOUND_SOURCE_UNAVAILABLE\"}",
+        "headers": {
+          "cache-control": "no-store",
+          "connection": "keep-alive",
+          "content-length": "81",
+          "content-type": "application/json; charset=utf-8",
+          "date": "Sun, 29 Nov 2026 17:42:16 GMT",
+          "keep-alive": "timeout=72",
+          "x-content-type-options": "nosniff"
+        }
+      }
+    },
+    "object-poc-material": {
+      "activeReleases": [
+        {
+          "objectId": "object-poc-material",
+          "version": "v1.0",
+          "publication": "formal",
+          "deleted": false,
+          "bindings": 0,
+          "sources": 0,
+          "mappedObjectPresent": true
+        }
+      ],
+      "draft": {
+        "status": 422,
+        "ms": 221,
+        "body": {
+          "message": "来源包含无效数值。",
+          "code": "BOUND_VALUE_INVALID"
+        },
+        "text": "{\"message\":\"来源包含无效数值。\",\"code\":\"BOUND_VALUE_INVALID\"}",
+        "headers": {
+          "cache-control": "no-store",
+          "connection": "keep-alive",
+          "content-length": "70",
+          "content-type": "application/json; charset=utf-8",
+          "date": "Sun, 29 Nov 2026 17:42:16 GMT",
+          "keep-alive": "timeout=72",
+          "x-content-type-options": "nosniff"
+        }
+      },
+      "published": {
+        "status": 422,
+        "ms": 288,
+        "body": {
+          "message": "对象尚未绑定可查询来源。",
+          "code": "BOUND_OBJECT_UNBOUND"
+        },
+        "text": "{\"message\":\"对象尚未绑定可查询来源。\",\"code\":\"BOUND_OBJECT_UNBOUND\"}",
+        "headers": {
+          "cache-control": "no-store",
+          "connection": "keep-alive",
+          "content-length": "80",
+          "content-type": "application/json; charset=utf-8",
+          "date": "Sun, 29 Nov 2026 17:42:16 GMT",
+          "keep-alive": "timeout=72",
+          "x-content-type-options": "nosniff"
+        }
+      },
+      "publishedPinned": {
+        "status": 422,
+        "ms": 199,
+        "body": {
+          "message": "对象尚未绑定可查询来源。",
+          "code": "BOUND_OBJECT_UNBOUND"
+        },
+        "text": "{\"message\":\"对象尚未绑定可查询来源。\",\"code\":\"BOUND_OBJECT_UNBOUND\"}",
+        "headers": {
+          "cache-control": "no-store",
+          "connection": "keep-alive",
+          "content-length": "80",
+          "content-type": "application/json; charset=utf-8",
+          "date": "Sun, 29 Nov 2026 17:42:17 GMT",
+          "keep-alive": "timeout=72",
+          "x-content-type-options": "nosniff"
+        }
+      }
+    },
+    "object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0": {
+      "activeReleases": [
+        {
+          "objectId": "object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0",
+          "version": "1.0.0",
+          "publication": "formal",
+          "deleted": false,
+          "bindings": 0,
+          "sources": 0,
+          "mappedObjectPresent": true
+        }
+      ],
+      "draft": {
+        "status": 422,
+        "ms": 212,
+        "body": {
+          "message": "对象尚未绑定可查询来源。",
+          "code": "BOUND_OBJECT_UNBOUND"
+        },
+        "text": "{\"message\":\"对象尚未绑定可查询来源。\",\"code\":\"BOUND_OBJECT_UNBOUND\"}",
+        "headers": {
+          "cache-control": "no-store",
+          "connection": "keep-alive",
+          "content-length": "80",
+          "content-type": "application/json; charset=utf-8",
+          "date": "Sun, 29 Nov 2026 17:42:17 GMT",
+          "keep-alive": "timeout=72",
+          "x-content-type-options": "nosniff"
+        }
+      },
+      "published": {
+        "status": 422,
+        "ms": 214,
+        "body": {
+          "message": "对象尚未绑定可查询来源。",
+          "code": "BOUND_OBJECT_UNBOUND"
+        },
+        "text": "{\"message\":\"对象尚未绑定可查询来源。\",\"code\":\"BOUND_OBJECT_UNBOUND\"}",
+        "headers": {
+          "cache-control": "no-store",
+          "connection": "keep-alive",
+          "content-length": "80",
+          "content-type": "application/json; charset=utf-8",
+          "date": "Sun, 29 Nov 2026 17:42:17 GMT",
+          "keep-alive": "timeout=72",
+          "x-content-type-options": "nosniff"
+        }
+      },
+      "publishedPinned": {
+        "status": 422,
+        "ms": 201,
+        "body": {
+          "message": "对象尚未绑定可查询来源。",
+          "code": "BOUND_OBJECT_UNBOUND"
+        },
+        "text": "{\"message\":\"对象尚未绑定可查询来源。\",\"code\":\"BOUND_OBJECT_UNBOUND\"}",
+        "headers": {
+          "cache-control": "no-store",
+          "connection": "keep-alive",
+          "content-length": "80",
+          "content-type": "application/json; charset=utf-8",
+          "date": "Sun, 29 Nov 2026 17:42:17 GMT",
+          "keep-alive": "timeout=72",
+          "x-content-type-options": "nosniff"
+        }
+      }
+    }
+  }
+}

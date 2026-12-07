@@ -1,0 +1,18 @@
+import { chromium } from 'file:///C:/Users/houuu/AppData/Local/Temp/dsh-pw/node_modules/playwright/index.mjs';
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'zh-CN' });
+const page = await ctx.newPage();
+const hits = [];
+page.on('request', r => { if (/\/(dsh-runtime|dsh-version)/.test(r.url())) hits.push({ phase: 'req', method: r.method(), url: r.url().replace(/^http:\/\/127\.0\.0\.1:3103/, ''), account: r.headers()['x-metaontoos-account-match'] ?? null, origin: r.headers()['origin'] ?? null, contentType: r.headers()['content-type'] ?? null }); });
+page.on('response', async r => { if (/\/(dsh-runtime|dsh-version)/.test(r.url())) { let body = ''; try { body = (await r.text()).slice(0, 300); } catch {} hits.push({ phase: 'res', status: r.status(), url: r.url().replace(/^http:\/\/127\.0\.0\.1:3103/, ''), body }); } });
+await page.goto('http://127.0.0.1:3103/metaontoos-platform/auth/dev-login', { waitUntil: 'domcontentloaded' });
+await page.waitForTimeout(800);
+await page.goto('http://127.0.0.1:3103/workbench', { waitUntil: 'domcontentloaded' });
+await page.waitForTimeout(2800);
+const click = async (re) => { const l = page.getByText(re, { exact: false }).first(); if (await l.count().catch(() => 0)) await l.click({ timeout: 5000 }).catch(() => {}); };
+await click(/^共享配置$/);
+await page.waitForTimeout(1800);
+await click(/^dsh 功能开关$/);
+await page.waitForTimeout(3200);
+console.log(JSON.stringify(hits, null, 2));
+await browser.close();

@@ -1,0 +1,48 @@
+{
+  "probedAt": "2026-11-27T11:21:05.281Z",
+  "runtimeRevision": "0fbdaf69f455e48c19239d37bf51dcc15db4dbef",
+  "results": [
+    {
+      "name": "query object-poc-material@v1.0",
+      "status": 422,
+      "ms": 556,
+      "bytes": 56,
+      "snippet": "{\"message\":\"对象尚未绑定可查询来源。\",\"code\":\"BOUND_OBJECT_UNBOUND\"}"
+    },
+    {
+      "name": "query partner@1.1",
+      "status": 422,
+      "ms": 572,
+      "bytes": 59,
+      "snippet": "{\"message\":\"指定正式版本不可读取。\",\"code\":\"BOUND_SOURCE_UNAVAILABLE\"}"
+    },
+    {
+      "name": "query partner@1.0",
+      "status": 422,
+      "ms": 729,
+      "bytes": 59,
+      "snippet": "{\"message\":\"指定正式版本不可读取。\",\"code\":\"BOUND_SOURCE_UNAVAILABLE\"}"
+    },
+    {
+      "name": "query object-poc-material@snapshot-5",
+      "status": 422,
+      "ms": 733,
+      "bytes": 59,
+      "snippet": "{\"message\":\"指定正式版本不可读取。\",\"code\":\"BOUND_SOURCE_UNAVAILABLE\"}"
+    },
+    {
+      "name": "semantic page modelId=local-ontology&version=snapshot-5&page=1&pageSize=3",
+      "status": 200,
+      "ms": 664,
+      "bytes": 3061,
+      "snippet": "{\"items\":[{\"objectId\":\"src_19c1f58748657f2b02cc6a2943ffa8f489ef39b04dacb7b422d8d364276c0286\",\"revision\":1,\"typeId\":\"object-excel-demo-device-1015\",\"model\":{\"modelId\":\"local-ontology\",\"version\":\"snapshot-5\",\"digest\":\"111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee\"},\"values\":{\"property-excel-demo-device-1015-code\":\"DEMO-E003\",\"property-excel-demo-device-1015-name\":\"演示输送机\",\"property-excel-demo-device-1015-category\":\"输送设备\",\"property-excel-demo-device-1015-rated-power\":5.5,\"property-excel-demo-device-1015-commissioning-date\":\"2025-06-20T00:00:00.000Z\",\"property-excel-demo-device-1"
+    },
+    {
+      "name": "semantic page modelId=local-ontology&modelVersion=snapshot-5&page=1&pageSize=3",
+      "status": 400,
+      "ms": 100,
+      "bytes": 25,
+      "snippet": "{\"message\":\"本体数据查询参数无效。\"}"
+    }
+  ]
+}

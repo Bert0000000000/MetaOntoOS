@@ -1,0 +1,170 @@
+{
+  "pre": {
+    "version": "snapshot-5",
+    "revision": 6,
+    "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee",
+    "objects": 34
+  },
+  "payloadSummary": {
+    "objectId": "object-excel-demo-workshop-1015",
+    "version": "1.0",
+    "source": {
+      "modelId": "local-ontology",
+      "version": "snapshot-5",
+      "revision": 6
+    },
+    "owned": {
+      "objects": 1,
+      "relations": 0,
+      "actions": 0,
+      "flows": 0,
+      "bindings": 1,
+      "rules": 0,
+      "identityRules": 0,
+      "valueRules": 0,
+      "measures": 0,
+      "references": 0,
+      "sources": 0,
+      "semantics": "semantics"
+    }
+  },
+  "steps": [
+    {
+      "label": "published.before",
+      "path": "/ontology-api/objects/query",
+      "method": "POST",
+      "status": 404,
+      "ms": 317,
+      "bytes": 74,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "message": "指定正式版本不可读取。",
+        "code": "RELEASE_NOT_FOUND"
+      }
+    },
+    {
+      "label": "fail.wrongRevision",
+      "path": "/ontology-kernel-api/commands",
+      "method": "POST",
+      "status": 200,
+      "ms": 301,
+      "bytes": 130,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "state": "conflict",
+        "operationId": "r4c-publishObjectRelease-1795982988741-f02c375c",
+        "code": "REVISION_CONFLICT",
+        "actualRevision": 6
+      }
+    },
+    {
+      "label": "fail.sourceRevision",
+      "path": "/ontology-kernel-api/commands",
+      "method": "POST",
+      "status": 200,
+      "ms": 366,
+      "bytes": 110,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "state": "rejected",
+        "operationId": "r4c-publishObjectRelease-1795982988741-2c849d08",
+        "code": "SOURCE_NOT_DRAFT"
+      }
+    },
+    {
+      "label": "fail.sourceNotFound",
+      "path": "/ontology-kernel-api/commands",
+      "method": "POST",
+      "status": 200,
+      "ms": 342,
+      "bytes": 110,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "state": "rejected",
+        "operationId": "r4c-publishObjectRelease-1795982988741-2e4564a9",
+        "code": "SOURCE_NOT_FOUND"
+      }
+    },
+    {
+      "label": "fail.objectNotFound",
+      "path": "/ontology-kernel-api/commands",
+      "method": "POST",
+      "status": 200,
+      "ms": 699,
+      "bytes": 110,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "state": "rejected",
+        "operationId": "r4c-publishObjectRelease-1795982988741-8cbeecef",
+        "code": "SOURCE_NOT_DRAFT"
+      }
+    },
+    {
+      "label": "fail.oversizedSnapshot",
+      "path": "/ontology-kernel-api/commands",
+      "method": "POST",
+      "status": 413,
+      "ms": 143,
+      "bytes": 37,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "message": "请求超过 256 KiB。"
+      }
+    },
+    {
+      "label": "publish.valid",
+      "path": "/ontology-kernel-api/commands",
+      "method": "POST",
+      "status": 200,
+      "ms": 382,
+      "bytes": 110,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "state": "rejected",
+        "operationId": "r4c-publishObjectRelease-1795982988741-d8d1e7a4",
+        "code": "SOURCE_NOT_DRAFT"
+      },
+      "ok": true,
+      "errorCode": "SOURCE_NOT_DRAFT"
+    }
+  ],
+  "afterPublish": {
+    "status": 200,
+    "revision": 6,
+    "version": "snapshot-5",
+    "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee",
+    "objects": 34,
+    "added": [],
+    "removed": [],
+    "unchangedOther": true,
+    "releaseTail": []
+  }
+}

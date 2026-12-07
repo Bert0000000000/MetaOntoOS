@@ -1,0 +1,11 @@
+{
+  "method": "POST",
+  "path": "/metaontoos-platform/data-api/records/partner",
+  "status": 403,
+  "durationMs": 191,
+  "bytes": 28,
+  "error": null,
+  "json": {
+    "message": "仅允许当前工作台的同源操作。"
+  }
+}

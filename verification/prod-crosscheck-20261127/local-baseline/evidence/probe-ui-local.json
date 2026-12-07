@@ -1,0 +1,204 @@
+{
+  "probedAt": "2026-11-27T10:59:41.104Z",
+  "runtimeRevision": "0fbdaf69f455e48c19239d37bf51dcc15db4dbef",
+  "sourceHead": "0fbdaf69f455e48c19239d37bf51dcc15db4dbef",
+  "steps": [
+    {
+      "name": "login-config-timeout",
+      "ok": true,
+      "ms": 8353,
+      "detail": {
+        "alert": "暂时无法读取登录配置，请稍后重试。",
+        "retryButtons": 1,
+        "stillLoading": false
+      }
+    },
+    {
+      "name": "login",
+      "ok": false,
+      "ms": 60250,
+      "error": "page.waitForURL: Timeout 60000ms exceeded.\n=========================== logs ===========================\nwaiting for navigation until \"load\"\n============================================================"
+    },
+    {
+      "name": "workbench-first-screen",
+      "ok": true,
+      "ms": 17648,
+      "detail": {
+        "url": "http://127.0.0.1:3103/workbench",
+        "htmlBytes": 2427353,
+        "main": false,
+        "centres": [
+          "新建会话",
+          "收起侧边栏",
+          "新建会话",
+          "平台首页",
+          "从侧边栏取消固定平台首页",
+          "本体中心",
+          "从侧边栏取消固定本体中心",
+          "数据中心",
+          "从侧边栏取消固定数据中心",
+          "AI 中心",
+          "从侧边栏取消固定AI 中心",
+          "应用中心",
+          "从侧边栏取消固定应用中心",
+          "共享配置",
+          "从侧边栏取消固定共享配置",
+          "插件",
+          "自动化任务",
+          "从侧边栏取消固定自动化任务",
+          "更多",
+          "搜索会话"
+        ],
+        "text": "HuntianOS\n新会话\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\n插件\n自动化任务\n更多\n工作区\nworkspace\n个人工作区\n工作台操作员\n官方网站\n设置\n探索未至之境预览版\n选择工作区\nHuntianOS\n选择一个工作区开始",
+        "loadingPlugins": false,
+        "ms": 17648
+      }
+    },
+    {
+      "name": "authenticated-api-reads",
+      "ok": true,
+      "ms": 4848,
+      "detail": {
+        "kernelDirectory": {
+          "status": 200,
+          "ms": 1089,
+          "headers": {
+            "cacheControl": "no-store",
+            "nosniff": "nosniff"
+          },
+          "body": "{\"engine\":\"neo4j\",\"authorizationRevision\":\"251\",\"dataRevision\":\"63\",\"items\":[{\"modelId\":\"acceptance-r6-a1-20261125234631\",\"version\":\"1\",\"digest\":\"1808ab26c490de5bb70bacd0dbcc9519229b7b875879d80f6f16fecc66ff2d6b\",\"revision\":1,\"status\":\"draft\",\"active\":false,\"activeInModel\":false,\"workspaceActive\":false},{\"modelId\":\"acceptance-r6-f1-20261125235911\",\"version\":\"1\",\"digest\":\"e7c3eccc9141cb4ce853b1a0649ace64b131576a2c2b66840fdd5fc4aa02d9f9\",\"revision\":2,\"status\":\"draft\",\"active\":false,\"activeInModel\":false,\"workspaceActive\":false},{\"modelId\":\"acceptance-r6-f1-20261126000349\",\"version\":\"1\",\"digest\":\""
+        },
+        "kernelMissingVersion": {
+          "status": 404,
+          "ms": 493,
+          "headers": {
+            "cacheControl": "no-store",
+            "nosniff": "nosniff"
+          },
+          "body": "{\"message\":\"模型版本不存在。\",\"code\":\"MODEL_NOT_FOUND\"}"
+        },
+        "kernelObjectMissing": {
+          "status": 400,
+          "ms": 89,
+          "headers": {
+            "cacheControl": "no-store",
+            "nosniff": "nosniff"
+          },
+          "body": "{\"message\":\"本体数据接口路径无效。\"}"
+        },
+        "knowledgeSearch": {
+          "status": 200,
+          "ms": 426,
+          "headers": {
+            "cacheControl": "no-store",
+            "nosniff": "nosniff"
+          },
+          "body": "{\"items\":[{\"documentId\":\"6f41d4dc-68f5-4b07-b30c-579c43d877ea\",\"chunkId\":\"f7296eaf-cca5-49c2-b660-d3453e4148dd\",\"title\":\"D3 资产来源验收\",\"text\":\"d3-valid-1795740150851\\n设备台账来源绑定验收。\",\"hidden\":false},{\"documentId\":\"0f155930-c9a1-4314-a611-9bf9cd00d3cb\",\"chunkId\":\"df5f089a-7171-47df-a54e-7d6d403c93a3\",\"title\":\"设备维护说明\",\"text\":\"设备维护说明\",\"hidden\":false},{\"documentId\":\"0f155930-c9a1-4314-a611-9bf9cd00d3cb\",\"chunkId\":\"5b0394b4-39ab-4ea8-835d-6fa9a3d99515\",\"title\":\"设备维护说明\",\"text\":\"一、设备台账每月核对一次，记录设备编号、位置、责任人和运行状态。\",\"hidden\":false},{\"documentId\":\"0f155930-c9a1-4314-a611-9bf9cd00d3cb\",\"chunkId\":\"b79df42a-cd7a-4"
+        },
+        "aiEmployees": {
+          "status": 200,
+          "ms": 240,
+          "headers": {
+            "cacheControl": "no-store",
+            "nosniff": "nosniff"
+          },
+          "body": "{\"employees\":[{\"id\":\"18fa3696-1978-4d57-9c7d-1104ed40a33a\",\"key\":\"f4-pin-ontology-23\",\"name\":\"F4 验收员工 23.1\",\"role\":\"验收员工\",\"description\":\"F4 本体版本绑定运行态验收\",\"publishedVersion\":1,\"publishedAt\":\"2026-11-27T00:38:10.857Z\",\"ontology\":{\"modelId\":\"local-ontology\",\"version\":\"23.1\"}},{\"id\":\"97e7fdf0-ec96-4543-993c-6f5f70552285\",\"key\":\"f4-pin-ontology-snapshot\",\"name\":\"F4 验收员工 snapshot-5\",\"role\":\"验收员工\",\"description\":\"F4 本体版本绑定运行态验收\",\"publishedVersion\":1,\"publishedAt\":\"2026-11-27T00:38:11.616Z\",\"ontology\":{\"modelId\":\"local-ontology\",\"version\":\"snapshot-5\"}},{\"id\":\"b855f386-eba3-46ab-b44c-343034a932b7\",\"key\""
+        }
+      }
+    },
+    {
+      "name": "ontology-editor-close-button",
+      "ok": true,
+      "ms": 4466,
+      "detail": {
+        "listRows": 34,
+        "closeCount": 1,
+        "closeVisible": true,
+        "closeDisabled": false,
+        "clicked": true,
+        "after": {
+          "workbench": false,
+          "listVisible": true,
+          "draftInbox": false,
+          "notice": ""
+        }
+      }
+    },
+    {
+      "name": "centres-navigation-5xx",
+      "ok": true,
+      "ms": 7451,
+      "detail": {
+        "new5xx": []
+      }
+    }
+  ],
+  "shots": [
+    "shots/10-login-config-timeout.png",
+    "shots/11-workbench-first-screen.png",
+    "shots/12-ontology-list.png",
+    "shots/13-ontology-editor-before-close.png",
+    "shots/14-ontology-after-close.png",
+    "shots/15-centres-navigation.png"
+  ],
+  "http5xx": [],
+  "httpErrors": [
+    {
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/status",
+      "method": "POST"
+    },
+    {
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/web/listProviders",
+      "method": "POST"
+    },
+    {
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/status",
+      "method": "POST"
+    },
+    {
+      "status": 405,
+      "url": "http://127.0.0.1:3103/api/experimental-inspector/bootstrap",
+      "method": "GET"
+    },
+    {
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/web/listProviders",
+      "method": "POST"
+    },
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models/local-ontology/versions/999",
+      "method": "GET"
+    },
+    {
+      "status": 400,
+      "url": "http://127.0.0.1:3103/metaontoos-platform/ontology-kernel-api/models/local-ontology/objects/999999",
+      "method": "GET"
+    }
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "[session-status] Reminders could not be synchronized. Reload the page to reconnect: RemoteError: 该会话流未获准访问。\n    at RemoteStreamMuxClient.open (http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-api-gateway/client.js,@deepseek-ai/dsh-client-ui-file-actions/client.js,@deepseek-ai/dsh-client-ui-context-m",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "Failed to load resource: the server responded with a status of 405 (Method Not Allowed)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403"
+  ],
+  "pageErrors": [],
+  "consoleErrorCount": 17,
+  "pageErrorCount": 0
+}

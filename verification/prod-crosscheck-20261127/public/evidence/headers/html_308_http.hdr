@@ -1,0 +1,8 @@
+HTTP/1.1 308 Permanent Redirect
+Server: nginx/1.28.3 (Ubuntu)
+Date: Fri, 27 Nov 2026 11:05:44 GMT
+Content-Type: text/html
+Content-Length: 180
+Connection: keep-alive
+Location: https://192.144.136.178/
+

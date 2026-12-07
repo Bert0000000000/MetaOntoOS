@@ -1,0 +1,51 @@
+﻿[
+  {
+    "url": "/metaontoos-platform/semantic-data-api/mapping/coverage?assetIds=9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm%2Ceab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.Qk9N%2Ceab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.TVBT5Li75L2T%2Ceab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.TVBT6K6h5YiS5piO57uG6KGM%2Ceab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.TVJQ6L-Q6KGM57uT5p6c%2Ceab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.UE9D6IyD5Zu06K-05piO%2Ceab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.5Lqn5oiQ5ZOB%2Ceab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.5LuT5bqT%2Ceab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.5L6b5bqU5ZWG%2Ceab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.5YWl5bqT5Y2V5Li75L2T%2Ceab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.5YWl5bqT5Y2V5piO57uG%2Ceab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.5Yiw6LSn5Y2V5Li75L2T%2Ceab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.5Yiw6LSn5Y2V5piO57uG%2Ceab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.5Y-R6L-Q6K-m5oOF%2Ceab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.5bel6Im66Lev57q_5Li75L2T%2Ceab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.5bel6Im66Lev57q_5piO57uG%2Ceab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.5bqT5a2Y5oOF5Ya1%2Ceab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.54mp5paZ%2Ceab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.55Sf5Lqn5Lu75Yqh5Y2V%2Ceab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.55Sf5Lqn5Lu75Yqh5piO57uG%2Ceab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.55Sf5Lqn5bel5Y2V%2Ceab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.6K6h5YiS5Y-Y5pu05Y2V%2Ceab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.6K6-5aSH5L-h5oGv%2Ceab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.6LSn5L2N%2Ceab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.6YeH6LSt6K6i5Y2V5Li75L2T",
+    "status": 200,
+    "keys": [
+      "items"
+    ],
+    "sample": "{\"items\":[{\"assetId\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"typeId\":\"object-excel-demo-workshop-1015\",\"status\":\"blocked\",\"issueCount\":2,\"updatedAt\":\"2026-11-26T23:45:43.631Z\"},{\"assetId\":\"eab6c3e47f44d37a"
+  },
+  {
+    "url": "/metaontoos-platform/semantic-data-api/status",
+    "status": 200,
+    "keys": [
+      "engine",
+      "state"
+    ],
+    "sample": "{\"engine\":\"neo4j\",\"state\":\"ready\"}"
+  },
+  {
+    "url": "/metaontoos-platform/semantic-data-api/status",
+    "status": 200,
+    "keys": [
+      "engine",
+      "state"
+    ],
+    "sample": "{\"engine\":\"neo4j\",\"state\":\"ready\"}"
+  },
+  {
+    "url": "/metaontoos-platform/semantic-data-api/catalog",
+    "status": 200,
+    "keys": [
+      "engine",
+      "dataRevision",
+      "authorizationRevision",
+      "models"
+    ],
+    "sample": "{\"engine\":\"neo4j\",\"dataRevision\":\"69\",\"authorizationRevision\":\"364\",\"models\":[{\"model\":{\"modelId\":\"acceptance-r6-f1-20261126000349\",\"version\":\"1\",\"digest\":\"7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368\"},\"active\":true,\"activeInModel\":true,\"w"
+  },
+  {
+    "url": "/metaontoos-platform/semantic-data-api/objects?modelId=local-ontology&version=snapshot-5&page=1&pageSize=20&dataRevision=69",
+    "status": 200,
+    "keys": [
+      "items",
+      "model",
+      "dataRevision",
+      "authorizationRevision",
+      "pagination"
+    ],
+    "sample": "{\"items\":[{\"objectId\":\"src_19c1f58748657f2b02cc6a2943ffa8f489ef39b04dacb7b422d8d364276c0286\",\"revision\":1,\"typeId\":\"object-excel-demo-device-1015\",\"model\":{\"modelId\":\"local-ontology\",\"version\":\"snapshot-5\",\"digest\":\"111e64f0cd5368dfbc3dd079f9031809a15612ea4959"
+  }
+]

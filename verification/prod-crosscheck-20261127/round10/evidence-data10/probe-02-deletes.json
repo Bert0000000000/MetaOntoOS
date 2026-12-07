@@ -1,0 +1,146 @@
+{
+  "generated": "2026-11-30T06:55:54.635Z",
+  "checks": [
+    {
+      "id": "D10-01",
+      "title": "DELETE columnar/49f8dee2-a4df-4689-9eae-1a57685d3437",
+      "verdict": "fail",
+      "expected": "200 {deleted:true}",
+      "actual": "404 {\"message\":\"列式快照不存在。\",\"code\":\"COLUMNAR_NOT_FOUND\"}",
+      "note": "该快照在本次执行前已不存在（round9 已删除或不属于本工作区），见 D10-02 对“先创建再删除”的新快照验证"
+    },
+    {
+      "id": "D10-02",
+      "title": "重复 DELETE 同一 columnar 的幂等语义",
+      "verdict": "pass",
+      "expected": "200 或 404（记录实际语义）",
+      "actual": "404 code=COLUMNAR_NOT_FOUND",
+      "note": "实现为 404 COLUMNAR_NOT_FOUND，非幂等 200；语义明确、无副作用残留"
+    },
+    {
+      "id": "D10-03",
+      "title": "DELETE 不存在的 columnar 返回业务 404",
+      "verdict": "fail",
+      "expected": "404 COLUMNAR_NOT_FOUND",
+      "actual": "null code="
+    },
+    {
+      "id": "D10-04",
+      "title": "为真实资产创建临时列式快照",
+      "verdict": "pass",
+      "expected": "200 且返回快照 id",
+      "actual": "200 id=9778744c-6d56-4d0b-8d8f-0d44a3ab229a rows=81"
+    },
+    {
+      "id": "D10-05",
+      "title": "DELETE 新建的真实快照（无 Origin 头，验证宿主修复）",
+      "verdict": "pass",
+      "expected": "200 {deleted:true}",
+      "actual": "200 {\"id\":\"9778744c-6d56-4d0b-8d8f-0d44a3ab229a\",\"deleted\":true,\"objectRetained\":true}"
+    },
+    {
+      "id": "D10-06",
+      "title": "再次 DELETE 已删快照的实际语义",
+      "verdict": "pass",
+      "expected": "404 或 200，均须无副作用",
+      "actual": "404 COLUMNAR_NOT_FOUND"
+    },
+    {
+      "id": "D10-07",
+      "title": "跨源 DELETE 必须被拒",
+      "verdict": "pass",
+      "expected": "403",
+      "actual": "403 UNTRUSTED_ORIGIN"
+    },
+    {
+      "id": "D10-08",
+      "title": "同源 PATCH 未注册方法必须 405",
+      "verdict": "pass",
+      "expected": "405",
+      "actual": "405 该接口不支持此操作。"
+    },
+    {
+      "id": "D10-09",
+      "title": "DELETE 已有运行记录的计算定义（业务层拒绝，非宿主 403）",
+      "verdict": "pass",
+      "expected": "409 COMPUTE_DEFINITION_IN_USE（请求到达业务层）",
+      "actual": "409 code=COMPUTE_DEFINITION_IN_USE",
+      "note": ""
+    },
+    {
+      "id": "D10-10",
+      "title": "创建临时计算定义（用于验证 DELETE 真实成功路径）",
+      "verdict": "pass",
+      "expected": "200 且返回 id",
+      "actual": "200 id=d943ed79-c295-44d7-93e4-ecead73952f1 code= "
+    },
+    {
+      "id": "D10-11",
+      "title": "DELETE 无运行记录的临时计算定义应 200",
+      "verdict": "pass",
+      "expected": "200 {deleted:true}",
+      "actual": "200 {\"id\":\"d943ed79-c295-44d7-93e4-ecead73952f1\",\"deleted\":true}"
+    },
+    {
+      "id": "D10-12",
+      "title": "删除后读回临时定义应 404",
+      "verdict": "pass",
+      "expected": "404 COMPUTE_DEFINITION_NOT_FOUND",
+      "actual": "404 COMPUTE_DEFINITION_NOT_FOUND"
+    },
+    {
+      "id": "D10-13",
+      "title": "DELETE platform record",
+      "verdict": "blocked",
+      "expected": "业务层应答",
+      "actual": "无已发布/活动模型"
+    }
+  ],
+  "observations": [],
+  "briefColumnar": {
+    "status": 404,
+    "body": {
+      "message": "列式快照不存在。",
+      "code": "COLUMNAR_NOT_FOUND"
+    }
+  },
+  "briefColumnarRepeat": {
+    "status": 404,
+    "body": {
+      "message": "列式快照不存在。",
+      "code": "COLUMNAR_NOT_FOUND"
+    }
+  },
+  "assetDetail": {
+    "asset": "仓库",
+    "status": 200,
+    "columns": [
+      {
+        "id": "column-1",
+        "name": "仓库编码"
+      },
+      {
+        "id": "column-2",
+        "name": "1"
+      },
+      {
+        "id": "column-3",
+        "name": "启用状态"
+      },
+      {
+        "id": "column-4",
+        "name": "是否允许负库存"
+      },
+      {
+        "id": "column-5",
+        "name": "是否启用货位管理"
+      }
+    ]
+  },
+  "createdSnapshot": {
+    "status": 200,
+    "id": "9778744c-6d56-4d0b-8d8f-0d44a3ab229a",
+    "rowCount": 81,
+    "sourceKind": "asset"
+  }
+}

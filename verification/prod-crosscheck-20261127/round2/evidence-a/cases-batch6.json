@@ -1,0 +1,16 @@
+[
+{"id":"f01-gateway-kernel-models","area":"gateway","base":"http://127.0.0.1:3103","method":"GET","path":"/metaontoos-platform/ontology-kernel-api/models?pageSize=2","headers":{"x-metaontoos-account-match":"0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e"},"expect":[200]},
+{"id":"f02-gateway-kernel-active","area":"gateway","base":"http://127.0.0.1:3103","method":"GET","path":"/metaontoos-platform/ontology-kernel-api/models/active","headers":{"x-metaontoos-account-match":"0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e"},"expect":[200]},
+{"id":"f03-gateway-objects-query","area":"gateway","base":"http://127.0.0.1:3103","method":"POST","path":"/metaontoos-platform/ontology-api/objects/query","headers":{"x-metaontoos-account-match":"0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e"},"body":{"request":{"objectId":"partner","mode":"draft","pageSize":3}},"expect":[200]},
+{"id":"f04-gateway-objects-query-bad","area":"gateway","base":"http://127.0.0.1:3103","method":"POST","path":"/metaontoos-platform/ontology-api/objects/query","headers":{"x-metaontoos-account-match":"0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e"},"body":{"request":{"objectId":"partner","mode":"live"}},"expect":[422]},
+{"id":"f05-gateway-drafts-query-rejected","area":"gateway","base":"http://127.0.0.1:3103","method":"GET","path":"/metaontoos-platform/ontology-api/drafts?status=draft","headers":{"x-metaontoos-account-match":"0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e"},"expect":[200,400],"note":"后端忽略未知 query，网关可能 400，属两面不一致候选"},
+{"id":"f06-gateway-recognition-tasks","area":"gateway","base":"http://127.0.0.1:3103","method":"GET","path":"/metaontoos-platform/ontology-api/recognition/tasks","headers":{"x-metaontoos-account-match":"0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e"},"expect":[200]},
+{"id":"f07-gateway-legacy-model-blocked","area":"gateway","base":"http://127.0.0.1:3103","method":"GET","path":"/metaontoos-platform/ontology-api/model","headers":{"x-metaontoos-account-match":"0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e"},"expect":[404,410]},
+{"id":"f08-local-405-method","area":"data","method":"PUT","path":"/api/data/notifications","body":{},"expect":[404,405]},
+{"id":"f09-local-415-content-type","area":"data","method":"POST","path":"/api/ontology/objects/query","headers":{"content-type":"text/plain"},"body":"{\"request\":{\"objectId\":\"partner\",\"mode\":\"draft\"}}","expect":[415,422]},
+{"id":"f10-local-big-body","area":"ontology","method":"POST","path":"/api/ontology/objects/query","big":"page","expect":[413,422]},
+{"id":"f11-local-draft-detail-absent","area":"ontology","method":"GET","path":"/api/ontology/drafts/object-draft-12be1dfd-daaf-4e6f-8703-24ad35410ff6","expect":[404,405]},
+{"id":"f12-gateway-website-api","area":"gateway","base":"http://127.0.0.1:3103","method":"GET","path":"/metaontoos-platform/website-api/config","headers":{"x-metaontoos-account-match":"0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e"},"expect":[404,200]},
+{"id":"f13-gateway-private-prefix","area":"gateway","base":"http://127.0.0.1:3103","method":"GET","path":"/metaontoos-platform/token-api/x","headers":{"x-metaontoos-account-match":"0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e"},"expect":[404]},
+{"id":"f14-auth-login-probe","area":"auth","method":"POST","path":"/api/auth/login","body":{"email":"nobody@example.com","password":"not-a-real-password"},"expect":[401,422,423,429],"note":"仅一次失败尝试，不影响账号"}
+]

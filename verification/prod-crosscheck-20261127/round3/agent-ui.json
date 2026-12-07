@@ -1,0 +1,182 @@
+{
+  "round": "prod-crosscheck-20261127/round3",
+  "agent": "verify-ui",
+  "target": "http://127.0.0.1:3103 (local fixed instance, revision 0fbdaf69, personal-runtime mode)",
+  "testedAt": "2026-11-30T02:56:00+08:00..2026-11-30T03:30:00+08:00",
+  "tooling": "Playwright 1.65.1 + Chromium 1255 headless, viewport 1680x1050",
+  "summary": {
+    "states": 122,
+    "pass": 103,
+    "fail": 16,
+    "blocked": 3,
+    "p0": 2,
+    "p1": 4,
+    "p2": 2,
+    "p3": 1,
+    "screenshots": 131,
+    "notes": "122 个 UI 状态中 16 个主要断言失败、3 个因环境/安全原因未执行；另有约 12 个数据目录相关状态在通过自身断言的同时持续显示同一 P1 横幅（业务关联读取失败），未重复计入 fail。登录表单路径因 P0-1 完全不可用，故账号密码登录/退出后重新登录未验证。"
+  },
+  "findings": [
+    {
+      "id": "UI-01",
+      "severity": "P0",
+      "title": "/login 恒 502「暂时无法读取登录配置」，登录表单不存在（无法账号密码登录）",
+      "route": "/login",
+      "action": "匿名打开 /login；点「重新加载」；带 ?reason=signed-out / ?reason=session-expired；直接 GET /metaontoos-platform/auth/config",
+      "expected": "渲染账号/密码输入框并允许登录；退出与过期分别显示对应提示",
+      "actual": "页面只有「暂时无法读取登录配置，请稍后重试。」和「重新加载」，DOM 内 0 个 input；auth/config 返回 502 {\"message\":\"账号服务响应无效，请重试。\"}；三种 reason 参数均显示同一 502 文案",
+      "console": "无 JS 错误；页面内联错误文案（数据源是 502 响应）",
+      "network": "GET /metaontoos-platform/auth/config -> 502",
+      "rootCause": "backend/src/identity/service.ts:83-88 publicConfig() 在 initialized 时不再返回 bootstrapEmail；integrations/dsh-workbench/src/account-auth-host.mjs:36-39 对 '/config' 仍要求 text(payload.bootstrapEmail) 否则抛 'Invalid identity configuration.'，被 190 行 catch 成 502。带 Bearer apiToken 直调 3104 /api/auth/config 返回 200 {\"mode\":\"account\",\"bootstrapRequired\":false}，说明账号服务正常、宿主投影过严。单测 account-auth-host.test.mjs:33 夹具恒带 bootstrapEmail 故未捕获。",
+      "repro": "1) 打开 http://127.0.0.1:3103/login 2) 观察错误文案、检查页面无输入框 3) curl -i http://127.0.0.1:3103/metaontoos-platform/auth/config 得 502",
+      "screenshot": ["A01-login-anon.png", "A02-login-reload.png", "A05-auth-config-502.png"]
+    },
+    {
+      "id": "UI-02",
+      "severity": "P0",
+      "title": "任何 /workbench/<seg> 深链白屏（外壳资源相对路径 404）",
+      "route": "/workbench/ontology, /workbench/data, /workbench/shared/policies, /workbench/ai/employees, /workbench/unknown-segment-xyz",
+      "action": "已登录会话下直接访问上述 URL；刷新；浏览器后退",
+      "expected": "深链落到对应中心/子页；不应出现空白页",
+      "actual": "外壳 HTML 200 但为纯白页（截图 7,611 B）；浏览器解析相对资源为 /workbench/assets/index-*.js、/workbench/assets/vendor-*.css、/workbench/plugins/?? 等并 404；后退仍白屏",
+      "console": "Failed to load module script / 404 静态资源",
+      "network": "GET /workbench/assets/index-BtxxnGTn.js -> 404；vendor-*.css -> 404；plugins/... -> 404 (net::ERR_ABORTED)",
+      "rootCause": "personal-runtime-gateway.mjs:239 把 /workbench/<route> 重写成 /workbench 外壳，但 index.html 内资源全部是相对路径（./assets/...），子路径解析即 404。兼容做法：302 到 /workbench 或改为绝对 /assets 基路径。已核实 HTTP 探测：带 cookie + Accept:text/html 时 /workbench/ontology、/workbench/data/sub、/workbench/shared/policies 均 200 且 len=49301/title=HuntianOS（同一外壳）；无效 cookie 401；非 html Accept 404。",
+      "repro": "1) dev-login 获取会话 2) 访问 http://127.0.0.1:3103/workbench/ontology 3) 白屏，DevTools 见 /workbench/assets/*.js 404",
+      "screenshot": ["A08-deeplink-ontology.png", "A09-deeplink-data.png", "A10-deeplink-shared-policies.png", "A11-deeplink-ai-employees.png", "A12-deeplink-unknown.png", "A13-back-navigation.png"]
+    },
+    {
+      "id": "UI-03",
+      "severity": "P1",
+      "title": "共享配置 → dsh 功能开关：接口 404，面板恒「读取失败」（个人运行时死入口）",
+      "route": "共享配置 / dsh 功能开关（/workbench 内面板，无独立 URL）",
+      "action": "点击左侧「共享配置」→「dsh 功能开关」tab",
+      "expected": "显示 dsh 草稿/已发布/实例应用版本及开关",
+      "actual": "横幅「读取失败」；GET /metaontoos-platform/dsh-runtime 与 /dsh-version 均 404 {\"code\":\"NOT_FOUND\",\"message\":\"平台接口路径不存在。\"}",
+      "console": "404 资源错误",
+      "network": "GET /metaontoos-platform/dsh-runtime -> 404；GET /metaontoos-platform/dsh-version -> 404",
+      "rootCause": "实例为 personal-runtime 模式（D:/Hermes/Runtime/MetaOntoOS/development/instance.json + platform.log 2026-11-29T18:44:57Z 'Personal dsh gateway ready'）。 integrations/dsh-workbench/src/personal-runtime-gateway.mjs:79-88 businessHandlers 白名单不含 dsh-runtime/dsh-version；第 232 行对所有未列前缀统一 404。容器内 personal-runtime/host.mjs:30 注册了 dshRuntime host，但外部网关不放行。",
+      "repro": "1) 打开 /workbench，点「共享配置」 2) 点「dsh 功能开关」 3) 观察「读取失败」与 Network 中两个 404",
+      "screenshot": ["G06-shared-dsh 功能开关.png"]
+    },
+    {
+      "id": "UI-04",
+      "severity": "P1",
+      "title": "AI 中心 → 知识库：来源读取 400（pageSize=100 超出后端 50）",
+      "route": "AI 中心 / 知识库（/workbench 内面板）",
+      "action": "点击「AI 中心」→「知识库」",
+      "expected": "列出数据中心可接入的来源（资产/数据集）",
+      "actual": "横幅「数据中心来源读取失败。知识接入必须选择数据中心来源，请稍后重试。」；请求 GET /metaontoos-platform/data-api/assets?page=1&pageSize=100 -> 400 {\"message\":\"查询参数无效。\"}",
+      "console": "无 JS 错误（业务错误被界面捕获）",
+      "network": "GET /metaontoos-platform/data-api/assets?page=1&pageSize=100 -> 400",
+      "rootCause": "frontend/packages/workbench/src/features/ai/data-center-sources.ts:54 写死 pageSize=100，而 backend/src/data/domain.ts:33 catalog 查询限制 pageSize ∈ [25,50]。实测同接口 pageSize=25/50 → 200，pageSize=100 → 400。",
+      "repro": "1) 打开 /workbench 2) AI 中心 → 知识库 3) 观察横幅；或在已登录页内 fetch('/metaontoos-platform/data-api/assets?page=1&pageSize=100') 得 400、改 50 得 200",
+      "screenshot": ["F13-ai-tab.png"]
+    },
+    {
+      "id": "UI-05",
+      "severity": "P1",
+      "title": "数据中心 → 数据目录：「业务关联」列全量读取失败（所有行状态未知/读取失败）",
+      "route": "数据中心 / 数据目录（/workbench 内面板）",
+      "action": "进入数据目录；点「重试读取业务关联」；点「刷新目录」；翻页",
+      "expected": "每行显示已映射业务对象/未映射；重试应恢复",
+      "actual": "顶部红条「业务关联状态读取失败：对象映射响应无效或与请求不一致，请重新读取。。」（双句号）；每行「状态未知 / 读取失败」；重试与刷新后依旧，翻页到第 2 页仍失败",
+      "console": "无 JS 错误",
+      "network": "对应覆盖度请求返回 200 但载荷未通过前端契约校验（错误码 INVALID_DATA_MAPPING_RESPONSE），未出现 4xx/5xx",
+      "rootCause": "frontend/packages/workbench/src/services/http-data-mapping-service.ts:37 invalid()（契约校验失败路径）被触发；页面侧 DataPage.tsx:191 渲染该横幅。后端实际响应形状与前端 MappingCoverage 契约不一致（后端细节未验证）。",
+      "repro": "1) 数据中心 → 数据目录 2) 观察顶部红条与每行「状态未知/读取失败」 3) 点「重试读取业务关联」仍在 4) 点「下一页」到第 2 页仍在",
+      "screenshot": ["C01-data-directory.png", "C08-refresh-directory.png", "C09-retry-relation.png", "H21-data-catalog-page2.png"]
+    },
+    {
+      "id": "UI-06",
+      "severity": "P1",
+      "title": "数据中心 → 业务对象 tab：本体数据响应无效，重试无效",
+      "route": "数据中心 / 业务对象（/workbench 内面板）",
+      "action": "点击「业务对象」tab；点「重新读取」",
+      "expected": "列出已发布本体对象及其绑定",
+      "actual": "横幅「本体数据响应无效或与请求不一致，请重新读取。 · INVALID_SEMANTIC_RESPONSE。请重新读取以核对当前权限与数据修订。」；同屏「本体权威存储 · 已就绪」；点「重新读取」仍同样失败",
+      "console": "无 JS 错误",
+      "network": "语义数据请求 200 但未通过前端契约校验（INVALID_SEMANTIC_RESPONSE）；无 4xx/5xx",
+      "rootCause": "frontend/packages/workbench/src/services/http-semantic-data-service.ts:48 invalid() 被触发；具体响应形状差异未验证。",
+      "repro": "1) 数据中心 2) 点「业务对象」 3) 观察红条 4) 点「重新读取」仍失败",
+      "screenshot": ["C03-business-objects.png", "D10-business-objects-retry.png", "H23-data-objects-tab.png"]
+    },
+    {
+      "id": "UI-07",
+      "severity": "P2",
+      "title": "dsh 聊天输入条浮层遮挡工作台内容与底部分页控件",
+      "route": "/workbench 任意面板（数据中心、本体工作台等）",
+      "action": "滚动到列表底部，尝试用鼠标点击「下一页」",
+      "expected": "分页控件可点击且不被遮挡",
+      "actual": "底部约 100px 被「Message or run a task…」聊天输入条覆盖；鼠标点击被拦截（elementFromPoint 命中浮层），Playwright 点击 6s 超时；改用 DOM 直点后翻页成功（第 2 / 6 页）。截图中该浮层覆盖第 5–6 行表格",
+      "console": "无",
+      "network": "无",
+      "repro": "1) 数据中心 → 数据目录 2) 滚动到底部 3) 鼠标点击「下一页」无响应（被聊天浮层遮挡）",
+      "screenshot": ["H12-data-catalog-25.png", "H21-data-catalog-page2.png"]
+    },
+    {
+      "id": "UI-08",
+      "severity": "P2",
+      "title": "退出登录后访问 /workbench 显示「会话过期」原因码而非「已退出」",
+      "route": "/workbench（退出后）",
+      "action": "点侧栏「退出登录」（GET /auth/logout，303 → /login?reason=signed-out），随后直接访问 /workbench",
+      "expected": "保持已退出语义或中性提示",
+      "actual": "302/呈现 /login?reason=session-expired，文案「登录状态已过期，请重新登录。」；而 /login?reason=signed-out 本身文案正确（「你已退出登录…」）",
+      "console": "无",
+      "network": "GET /metaontoos-platform/auth/logout -> 303 Location /login?reason=signed-out；随后 /workbench -> 401",
+      "repro": "1) 登录 2) 点退出（到达 /login?reason=signed-out） 3) 访问 /workbench 4) 看到 session-expired 文案",
+      "screenshot": ["G20-logout.png", "G21-guard-after-logout.png", "G22-session-expired.png"]
+    },
+    {
+      "id": "UI-09",
+      "severity": "P3",
+      "title": "工作台加载时出现一次 403 console error（remoteConnection/loginUrl）",
+      "route": "/workbench（首屏/F5）",
+      "action": "直接进入 /workbench 并刷新",
+      "expected": "无 403 console 噪声",
+      "actual": "每次加载出现 1 条 403 + POST /api/remoteConnection/loginUrl net::ERR_ABORTED；不影响渲染",
+      "console": "Failed to load resource: the server responded with a status of 403",
+      "network": "POST /api/remoteConnection/loginUrl -> 403",
+      "repro": "1) 打开 /workbench 2) DevTools Console 观察 403",
+      "screenshot": ["A06-devlogin-workbench.png", "A07-workbench-refresh.png"]
+    }
+  ],
+  "verified": [
+    {
+      "id": "V-97",
+      "title": "#97 大模型保存（4 MiB 整模型）通过 UI 验证",
+      "steps": "本体中心 → 物料对象 → 新建版本 r3-97-probe → 保存草稿",
+      "result": "POST /metaontoos-platform/ontology-kernel-api/commands -> 200，request body 312,054 B（>256KiB），响应 {\"state\":\"committed\",\"receipt\":{\"kind\":\"saveModel\",\"revision\":1}}；界面显示「本体草稿已保存，尚未发布。提交已确认并读回修订 1。」；随后「发布校验」200 valid=true issues=[]。未见 256KiB/413 限制。",
+      "screenshot": ["H02-newversion-filled.png", "H03-version-created.png", "H04-save-draft.png", "H05-publish-check.png"],
+      "sideEffect": "在本地实例 local-ontology 下创建了未发布草稿版本 r3-97-probe（修订 1），未改动 active 版本，未发布。"
+    },
+    {
+      "id": "V-LOGOUT",
+      "title": "#92 D6 退出登录生效",
+      "result": "GET /auth/logout -> 303 /login?reason=signed-out，且登录页文案「你已退出登录，可以重新登录继续工作。」"
+    },
+    {
+      "id": "V-PAGINATION",
+      "title": "数据目录分页可翻页",
+      "result": "「下一页」->「第 2 / 6 页 · 共 138 份」；「上一页」可用；每页数据控件为 10/25/50 份分段按钮而非 select（早前 D09 选择器失败属测试工装误差）"
+    },
+    {
+      "id": "V-CENTERS",
+      "title": "五中心/六入口及其全部 tab 渲染",
+      "result": "平台首页、本体中心（对象目录/本体图谱/语义与口径/动作与编排/数据源绑定/版本与发布 + 对象详情 9 子页）、数据中心 7 tab、AI 中心 4 tab、应用中心 2 tab、共享配置 8 tab 逐一点击渲染；除上述缺陷外无 console error、无 4xx/5xx"
+    }
+  ],
+  "blocked": [
+    {"id": "B-01", "item": "账号密码登录与登录表单校验、错误提示", "reason": "P0-1 导致表单不存在"},
+    {"id": "B-02", "item": "「发布会话策略」实际提交", "reason": "会修改平台全局会话策略，未获授权执行；仅验证弹窗可打开（编辑身份会话策略：会话有效期（分钟））"},
+    {"id": "B-03", "item": "数字员工「开始对话」", "reason": "按钮点击 12s 超时；同屏提示内置助手「不可用 · 当前个人实例无法确认 HuntianOS 预设的平台归属」，个人实例限制，未能区分环境限制与缺陷"},
+    {"id": "B-04", "item": "知识接入选择数据中心来源", "reason": "被 UI-04 阻断，来源列表为空"}
+  ],
+  "environment": {
+    "instance": "personal-runtime (docker metaontoos-personal-dsh:0fbdaf69, revision 0fbdaf69f455e48c19239d37bf51dcc15db4dbef)",
+    "backend": "http://127.0.0.1:3104 health {\"ready\":true,\"scope\":\"local-development-workspace\"}",
+    "gitHead": "0fbdaf69",
+    "dirtyWorktree": "是；运行实例行为与工作树源码一致（GET /auth/logout 已 303，HEAD 版本仅 POST）",
+    "login": "dev-login 303 -> /workbench，Set-Cookie metaontoos_session HttpOnly SameSite=Strict Max-Age=86400"
+  }
+}

@@ -1,0 +1,9 @@
+HTTP/1.1 303 See Other
+Server: nginx/1.28.3 (Ubuntu)
+Date: Fri, 27 Nov 2026 11:24:41 GMT
+Transfer-Encoding: chunked
+Connection: keep-alive
+Location: /login
+Cache-Control: no-store
+Referrer-Policy: no-referrer
+

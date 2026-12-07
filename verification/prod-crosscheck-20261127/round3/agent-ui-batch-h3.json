@@ -1,0 +1,86 @@
+[
+  {
+    "id": "H10-ontology-filter",
+    "text": "HuntianOS\nNew Session\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\nPlugins\nAutomation tasks\nMore\nWorkspaces\nworkspace\n个人工作区\nNew Session\n发布态设备清单及来源说明\n2d\n查询平台设备台账清单\n2d\n入库单明细查询与物料编码相关对象排查\n28d\n本体实体数据统计与柱状图\n28d\n采购订单明细与供应商分析\n1mo\nShow 6 more sessions\n工作台操作员\n官方网站\n退出登录\nSettings\n\nNEO4J · 本体定义\n\n本体列表\n\n本体对象就是本体：列表里每一行是一份独立的语义定义，列出它的名称、标识、属性与关系。列表来自当前生效版本；点开即可编辑，需要修改已发布内容时先复制出新版本。\n\n上传文档识别\n新建本体\n\n生效版本 snapshot-5 · 修订 6 · 共 34 个本体对象\n\n筛选本体\n刷新\n采购订单明细\nobject-poc-purchase-order-line\n9 个属性 · 3 条关系\n采购订单主体\nobject-poc-purchase-order\n5 个属性 · 4 条关系\n仓库\nobject-poc-warehouse\n5 个属性 · 2 条关系\n产成品\nobject-poc-finished-product\n7 个属性 · 2 条关系\n到货单明细\nobject-poc-arrival-order-line\n11 个属性 · 2 条关系\n到货单主体\nobject-poc-arrival-order\n7 个属性 · 3 条关系\n发运详情\nobject-poc-shipment-detail\n7 个属性 · 3 条关系\n工艺路线明细\nobject-poc-routing-step\n9 个属性 · 3 条关系\n工艺路线主体\nobject-poc-routing\n2 个属性 · 2 条关系\n供应商\nobject-poc-supplier\n5 个属性 · 4 条关系\n货位\nobject-poc-storage-bin\n5 个属性 · 1 条关系\n计划变更单\nobject-poc-plan-change\n11 个属性 · 2 条关系\n库存情况\nobject-poc-inventory\n12 个属性 · 2 条关系\n入库单明细\nobject-poc-inbound-order-line\n10 个属性 · 2 条关系\n入库单主体\nobject-poc-inbound-order\n7 个属性 · 3 条关系\n设备信息\nobject-poc-equipment\n3 个属性 · 0 条关系\n生产工单\nobject-poc-production-order\n9 个属性 · 6 条关系\n生产任务单\nobject-poc-production-task\n7 个属性 · 3 条关系\n生产任务明细\nobject-poc-task-detail\n7 个属性 · 2 条关系\n物料\nobject-poc-material\n14 个属性 · 9 条关系\n演示设备 5fbd5a56\nobject-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f\n1 个属性 · 0 条关系\n演示设备 6e899ccb\nobject-create-ab7ec79e-7617-49c6-ae2e-b692230399d0\n1 个属性 · 0 条关系\n演示设备 9c30255e\nobject-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef\n1 个属性 · 0 条关系\n演示设备 ed14793c\nobject-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88\n1 个属性 · 0 条关系\n业务伙伴\npartner\n3 个属性 · 2 条关系\n业务事项\nwork-item\n3 个属性 · 2 条关系\n业务资源\nresource\n3 个属性 · 1 条关系\nBOM\nobject-poc-bom\n9 个属性 · 2 条关系\nExcel演示车间1015\nobject-excel-demo-workshop-1015\n2 个属性 · 1 条关系\nExcel演示设备1015\nobject-excel-demo-device-1015\n6 个属性 · 1 条关系\nMPS计划明细行\nobject-poc-mps-plan-line\n9 个属性 · 5 条关系\nMPS主体\nobject-poc-mps-header\n9 个属性 · 1 条关系\nMRP运行结果\nobject-poc-mrp-run-result\n11 个属性 · 3 条关系\nZZ-VERIFY-验证对象\nobject-2e18def6-79d7-4457-891b-c91e379fd1f8\n1 个属性 · 1 条关系\nMessage or run a task, / commands, @ files or sessions\nWorkspace Write\nDeepSeek-V4.1-Flash\nHigh",
+    "banner": [],
+    "console": [],
+    "network": []
+  },
+  {
+    "id": "H11-new-ontology",
+    "text": "HuntianOS\nNew Session\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\nPlugins\nAutomation tasks\nMore\nWorkspaces\nworkspace\n个人工作区\nNew Session\n发布态设备清单及来源说明\n2d\n查询平台设备台账清单\n2d\n入库单明细查询与物料编码相关对象排查\n28d\n本体实体数据统计与柱状图\n28d\n采购订单明细与供应商分析\n1mo\nShow 6 more sessions\n工作台操作员\n官方网站\n退出登录\nSettings\n本体中心\n/\n对象目录\n返回本体列表\n刷新目录\n\n业务模型与对象\n本体中心\n\n对象目录\n本体图谱\n语义与口径\n动作与编排\n数据源绑定\n版本与发布\n一体化建模\n\n围绕同一业务对象维护含义、结构、动作、来源和版本。\n\nONTOLOGY WORKBENCH\n\n本体工作台\n\n从业务对象出发，定义含义、结构、业务运转与数据对应。\n\n上传文档识别\n新建版本\n保存草稿\n发布校验\n发布版本\n版本 1 · 草稿 · 未保存\n本体对象 0\n+ 创建\n查看草稿箱\n0\n\n父子组织层级\n\n目录暂无对象\n\n父子归属不继承属性与动作。\n\n创建第一个业务对象\n\n从对象的业务含义、标识与自身属性开始建立本体。\n\n创建对象\nMessage or run a task, / commands, @ files or sessions\nWorkspace Write\nDeepSeek-V4.1-Flash\nHigh",
+    "banner": [],
+    "console": [],
+    "network": []
+  },
+  {
+    "id": "H12-data-catalog-25",
+    "text": "HuntianOS\nNew Session\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\nPlugins\nAutomation tasks\nMore\nWorkspaces\nworkspace\n个人工作区\nNew Session\n发布态设备清单及来源说明\n2d\n查询平台设备台账清单\n2d\n入库单明细查询与物料编码相关对象排查\n28d\n本体实体数据统计与柱状图\n28d\n采购订单明细与供应商分析\n1mo\nShow 6 more sessions\n工作台操作员\n官方网站\n退出登录\nSettings\n数据目录\n数据接入\n业务对象\n待处理\n数据运算\n运行记录\n数据服务\n添加数据\n\n数据中心 / 数据目录\n\n数据目录\n\n找到业务需要的数据，了解内容、使用情况和接下来要做的事。\n\n上传与登记\n刷新目录\n138 份可访问的数据\n114 个来源数据集\n13,604 条已保存记录\n查看待处理\n全部数据\n最近使用\n我负责的\n已收藏\n搜索\n类型\n全部类型\n表格数据\n文档资料\n状态\n全部状态\n启用\n停用\n分组\n全部分组\n版本\n仅当前版本\n含历史版本\n\n业务关联状态读取失败：对象映射响应无效或与请求不一致，请重新读取。。「业务关联」列暂时显示为“状态未知”，不代表这些数据没有关联；可重试读取，或打开数据详情核对。\n\n重试读取业务关联\n\n「业务关联」列统计这份数据已登记到业务对象的映射结果与检查问题；映射次数与消费者数量见数据详情「业务关联」页。\n\n数据目录\n数据名称与用途\t当前情况\t业务关联\t最后更新\t来源\t下一步\n\n☆\n演示设备台账\n尚未填写用途说明\n表格 · 演示设备台账 · 已保存 3 行\n\t\n数据 · 可查看\n\t\n状态未知\n读取失败\n\t2026/10/16 13:15:11\t设备台账-真实Excel演示.xlsx\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\nBOM\n尚未填写用途说明\n表格 · BOM · 已保存 170 行\n\t\n数据 · 可查看\n\t\n状态未知\n读取失败\n\t2026/10/16 13:15:13\t副本应用本体-生产齐套-poc适用(公开)(1).xlsx\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\nMPS主体\n尚未填写用途说明\n表格 · MPS主体 · 已保存 0 行\n\t\n数据 · 可查看\n\t\n状态未知\n读取失败\n\t2026/10/16 13:15:13\t副本应用本体-生产齐套-poc适用(公开)(1).xlsx\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\nMPS计划明细行\n尚未填写用途说明\n表格 · MPS计划明细行 · 已保存 15 行\n\t\n数据 · 可查看\n\t\n状态未知\n读取失败\n\t2026/10/16 13:15:13\t副本应用本体-生产齐套-poc适用(公开)(1).xlsx\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\nMRP运行结果\n尚未填写用途说明\n表格 · MRP运行结果 · 已保存 9,980 行\n\t\n数据 · 可查看\n\t\n状态未知\n读取失败\n\t2026/10/16 13:15:13\t副本应用本体-生产齐套-poc适用(公开)(1).xlsx\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\nPOC范围说明\n尚未填写用途说明\n表格 · POC范围说明 · 已保存 3 行\n\t\n数据 · 可查看\n\t\n状态未知\n读取失败\n\t2026/10/16 13:15:13\t副本应用本体-生产齐套-poc适用(公开)(1).xlsx\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\n产成品\n尚未填写用途说明\n表格 · 产成品 · 已保存 3 行\n\t\n数据 · 可查看\n\t\n状态未知\n读取失败\n\t2026/10/16 13:15:13\t副本应用本体-生产齐套-poc适用(公开)(1).xlsx\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\n仓库\n尚未填写用途说明\n表格 · 仓库 · 已保存 81 行\n\t\n数据 · 可查看\n\t\n状态未知\n读取失败\n\t2026/10/16 13:15:13\t副本应用本体-生产齐套-poc适用(公开)(1).xlsx\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\n供应商\n尚未填写用途说明\n表格 · 供应商 · 已保存 29 行\n\t\n数据 · 可查看\n\t\n状态未知\n读取失败\n\t2026/10/16 13:15:13\t副本应用本体-生产齐套-poc适用(公开)(1).xlsx\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\n入库单主体\n尚未填写用途说明\n表格 · 入库单主体 · 已保存 284 行\n\t\n数据 · 可查看\n\t\n状态未知\n读取失败\n\t2026/10/16 13:15:13\t副本应用本体-生产齐套-poc适用(公开)(1).xlsx\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\n入库单明细\n尚未填写用途说明\n表格 · 入库单明细 · 已保存 337 行\n\t\n数据 · 可查看\n\t\n状态未知\n读取失败\n\t2026/10/16 13:15:13\t副本应用本体-生产齐套-poc适用(公开)(1).xlsx\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\n到货单主体\n尚未填写用途说明\n表格 · 到货单主体 · 已保存 210 行\n\t\n数据 · 可查看\n\t\n状态未知\n读取失败\n\t2026/10/16 13:15:13\t副本应用本体-生产齐套-poc适用(公开)(1).xlsx\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\n到货单明细\n尚未填写用途说明\n表格 · 到货单明细 · 已保存 341 行\n\t\n数据 · 可查看\n\t\n状态未知\n读取失败\n\t2026/10/16 13:15:13\t副本应用本体-生产齐套-poc适用(公开)(1).xlsx\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\n发运详情",
+    "banner": [
+      "失败：对象映射响应无效或与请求不一致，请重新读取。。「业务关联」列暂时显示为“状态未知”，不代表这些数据没有关联；可重试读取，或打开数据详情核对。",
+      "失败",
+      "失败",
+      "失败"
+    ],
+    "console": [],
+    "network": []
+  },
+  {
+    "id": "H13-data-catalog-page2",
+    "text": "HuntianOS\nNew Session\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\nPlugins\nAutomation tasks\nMore\nWorkspaces\nworkspace\n个人工作区\nNew Session\n发布态设备清单及来源说明\n2d\n查询平台设备台账清单\n2d\n入库单明细查询与物料编码相关对象排查\n28d\n本体实体数据统计与柱状图\n28d\n采购订单明细与供应商分析\n1mo\nShow 6 more sessions\n工作台操作员\n官方网站\n退出登录\nSettings\n数据目录\n数据接入\n业务对象\n待处理\n数据运算\n运行记录\n数据服务\n添加数据\n\n数据中心 / 数据目录\n\n数据目录\n\n找到业务需要的数据，了解内容、使用情况和接下来要做的事。\n\n上传与登记\n刷新目录\n138 份可访问的数据\n114 个来源数据集\n13,604 条已保存记录\n查看待处理\n全部数据\n最近使用\n我负责的\n已收藏\n搜索\n类型\n全部类型\n表格数据\n文档资料\n状态\n全部状态\n启用\n停用\n分组\n全部分组\n版本\n仅当前版本\n含历史版本\n\n业务关联状态读取失败：对象映射响应无效或与请求不一致，请重新读取。。「业务关联」列暂时显示为“状态未知”，不代表这些数据没有关联；可重试读取，或打开数据详情核对。\n\n重试读取业务关联\n\n「业务关联」列统计这份数据已登记到业务对象的映射结果与检查问题；映射次数与消费者数量见数据详情「业务关联」页。\n\n数据目录\n数据名称与用途\t当前情况\t业务关联\t最后更新\t来源\t下一步\n\n☆\n演示设备台账\n尚未填写用途说明\n表格 · 演示设备台账 · 已保存 3 行\n\t\n数据 · 可查看\n\t\n状态未知\n读取失败\n\t2026/10/16 13:15:11\t设备台账-真实Excel演示.xlsx\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\nBOM\n尚未填写用途说明\n表格 · BOM · 已保存 170 行\n\t\n数据 · 可查看\n\t\n状态未知\n读取失败\n\t2026/10/16 13:15:13\t副本应用本体-生产齐套-poc适用(公开)(1).xlsx\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\nMPS主体\n尚未填写用途说明\n表格 · MPS主体 · 已保存 0 行\n\t\n数据 · 可查看\n\t\n状态未知\n读取失败\n\t2026/10/16 13:15:13\t副本应用本体-生产齐套-poc适用(公开)(1).xlsx\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\nMPS计划明细行\n尚未填写用途说明\n表格 · MPS计划明细行 · 已保存 15 行\n\t\n数据 · 可查看\n\t\n状态未知\n读取失败\n\t2026/10/16 13:15:13\t副本应用本体-生产齐套-poc适用(公开)(1).xlsx\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\nMRP运行结果\n尚未填写用途说明\n表格 · MRP运行结果 · 已保存 9,980 行\n\t\n数据 · 可查看\n\t\n状态未知\n读取失败\n\t2026/10/16 13:15:13\t副本应用本体-生产齐套-poc适用(公开)(1).xlsx\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\nPOC范围说明\n尚未填写用途说明\n表格 · POC范围说明 · 已保存 3 行\n\t\n数据 · 可查看\n\t\n状态未知\n读取失败\n\t2026/10/16 13:15:13\t副本应用本体-生产齐套-poc适用(公开)(1).xlsx\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\n产成品\n尚未填写用途说明\n表格 · 产成品 · 已保存 3 行\n\t\n数据 · 可查看\n\t\n状态未知\n读取失败\n\t2026/10/16 13:15:13\t副本应用本体-生产齐套-poc适用(公开)(1).xlsx\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\n仓库\n尚未填写用途说明\n表格 · 仓库 · 已保存 81 行\n\t\n数据 · 可查看\n\t\n状态未知\n读取失败\n\t2026/10/16 13:15:13\t副本应用本体-生产齐套-poc适用(公开)(1).xlsx\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\n供应商\n尚未填写用途说明\n表格 · 供应商 · 已保存 29 行\n\t\n数据 · 可查看\n\t\n状态未知\n读取失败\n\t2026/10/16 13:15:13\t副本应用本体-生产齐套-poc适用(公开)(1).xlsx\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\n入库单主体\n尚未填写用途说明\n表格 · 入库单主体 · 已保存 284 行\n\t\n数据 · 可查看\n\t\n状态未知\n读取失败\n\t2026/10/16 13:15:13\t副本应用本体-生产齐套-poc适用(公开)(1).xlsx\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\n入库单明细\n尚未填写用途说明\n表格 · 入库单明细 · 已保存 337 行\n\t\n数据 · 可查看\n\t\n状态未知\n读取失败\n\t2026/10/16 13:15:13\t副本应用本体-生产齐套-poc适用(公开)(1).xlsx\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\n到货单主体\n尚未填写用途说明\n表格 · 到货单主体 · 已保存 210 行\n\t\n数据 · 可查看\n\t\n状态未知\n读取失败\n\t2026/10/16 13:15:13\t副本应用本体-生产齐套-poc适用(公开)(1).xlsx\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\n到货单明细\n尚未填写用途说明\n表格 · 到货单明细 · 已保存 341 行\n\t\n数据 · 可查看\n\t\n状态未知\n读取失败\n\t2026/10/16 13:15:13\t副本应用本体-生产齐套-poc适用(公开)(1).xlsx\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\n发运详情",
+    "banner": [
+      "失败：对象映射响应无效或与请求不一致，请重新读取。。「业务关联」列暂时显示为“状态未知”，不代表这些数据没有关联；可重试读取，或打开数据详情核对。",
+      "失败",
+      "失败",
+      "失败"
+    ],
+    "console": [],
+    "network": []
+  },
+  {
+    "id": "H14-shared-login-account-form",
+    "text": "HuntianOS\nNew Session\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\nPlugins\nAutomation tasks\nMore\nWorkspaces\nworkspace\n个人工作区\nNew Session\n发布态设备清单及来源说明\n2d\n查询平台设备台账清单\n2d\n入库单明细查询与物料编码相关对象排查\n28d\n本体实体数据统计与柱状图\n28d\n采购订单明细与供应商分析\n1mo\nShow 6 more sessions\n工作台操作员\n官方网站\n退出登录\nSettings\n共享配置\n\n平台基础与控制\n\n成员与身份\n角色与授权\n执行策略\n凭据引用\n公共参数\n品牌与外观\ndsh 功能开关\n变更记录\n当前具有管理权限\n\n共享配置 / 成员与身份\n\n成员与身份\n维护人员、用户组与服务身份，核对角色和委托关系。\n刷新配置\n人员与执行身份\n新建身份\n名称 / 联系方式\t类型\t角色 / 委托\t状态\t操作\n工作台操作员\nlocal-operator\n\t人员\t平台管理员\t有效\t编辑停用移除\nC8 验收成员 wvg0vo\nc8-wvg0vo@example.test\n\t人员\tC8 字段掩码验收角色 wvg0vo\t已停用\t编辑启用移除\nC8 验收成员 wvl4j1\nc8-wvl4j1@example.test\n\t人员\tC8 字段掩码验收角色 wvl4j1\t已停用\t编辑启用移除\nC8 验收成员 wvp0m5\nc8-wvp0m5@example.test\n\t人员\tC8 字段掩码验收角色 wvp0m5\t已停用\t编辑启用移除\nC8 验收成员 wvrgtj\nc8-wvrgtj@example.test\n\t人员\tC8 字段掩码验收角色 wvrgtj\t已停用\t编辑启用移除\nC8 验收成员 wvsuu0\nc8-wvsuu0@example.test\n\t人员\tC8 字段掩码验收角色 wvsuu0\t已停用\t编辑启用移除\nC8 对象拒绝成员 wvz5po\nc8-deny-wvz5po@example.test\n\t人员\tC8 对象拒绝验收角色 wvz5po\t已停用\t编辑启用移除\nC8 对象拒绝成员 ww0fwg\nc8-deny-ww0fwg@example.test\n\t人员\tC8 对象拒绝验收角色 ww0fwg\t已停用\t编辑启用移除\nC8 对象拒绝成员 ww1mju\nc8-deny-ww1mju@example.test\n\t人员\tC8 对象拒绝验收角色 ww1mju\t已停用\t编辑启用移除\nC8 对象拒绝成员 ww3p4v\nc8-deny-ww3p4v@example.test\n\t人员\tC8 对象拒绝验收角色 ww3p4v\t已停用\t编辑启用移除\nC8 对象拒绝成员 ww535n\nc8-deny-ww535n@example.test\n\t人员\tC8 对象拒绝验收角色 ww535n\t已停用\t编辑启用移除\nC8 验收成员 wwhv6i\nc8-wwhv6i@example.test\n\t人员\tC8 字段掩码验收角色 wwhv6i\t已停用\t编辑启用移除\nC8 验收成员 wwjbkj\nc8-wwjbkj@example.test\n\t人员\tC8 字段掩码验收角色 wwjbkj\t已停用\t编辑启用移除\nC8 验收成员 wwl0z8\nc8-wwl0z8@example.test\n\t人员\tC8 字段掩码验收角色 wwl0z8\t已停用\t编辑启用移除\nC8 对象授权验收成员 x0sc5t\nc8-obj-x0sc5t@example.test\n\t人员\tC8 对象授权验收角色 x0sc5t\t已停用\t编辑启用移除\nC8 对象授权验收成员 x0ytv7\nc8-obj-x0ytv7@example.test\n\t人员\tC8 对象授权验收角色 x0ytv7\t已停用\t编辑启用移除\nC8 对象授权验收成员 x118c0\nc8-obj-x118c0@example.test\n\t人员\tC8 对象授权验收角色 x118c0\t已停用\t编辑启用移除\nC8 对象授权验收成员 x1bvyp\nc8-obj-x1bvyp@example.test\n\t人员\tC8 对象授权验收角色 x1bvyp\t已停用\t编辑启用移除\n用户组\n新建用户组\n名称\t成员\t组角色\t操作\nZZ-BLACKBOX-用户组\t工作台操作员\t—\t编辑移除\n登录账号\n刷新账号绑定\n人员\t登录邮箱\t账号标识\nC8 对象拒绝成员 wvz5po\tc8-deny-wvz5po@example.test\t6ea28690-b121-4ed0-9998-660ad6207c3f\nC8 对象拒绝成员 ww0fwg\tc8-deny-ww0fwg@example.test\t8328cc73-4803-4c6d-a995-b5cf64d3c8f1\nC8 对象拒绝成员 ww1mju\tc8-deny-ww1mju@example.test\tf1e6fcb5-38c2-491e-b855-34469678883e\nC8 对象拒绝成员 ww3p4v\tc8-deny-ww3p4v@example.test\tb6cc1c38-a1ed-47cd-b467-1778425bcd54\nC8 对象拒绝成员 ww535n\tc8-deny-ww535n@example.test\t3623fcc1-95a6-4621-a0b3-d935b4065b80\nC8 验收成员 wvg0vo\tc8-wvg0vo@example.test\t08b3600c-b0d2-496a-aa26-7541ca6ae878\nC8 验收成员 wvl4j1\tc8-wvl4j1@example.test\t38f679c5-6793-441a-8e52-411591cf67df\nC8 验收成员 wvp0m5\tc8-wvp0m5@example.test\t0d7fc315-3b69-4de1-a184-2f4c9a13f038\nC8 验收成员 wvrgtj\tc8-wvrgtj@example.test\tfa39a176-c307-4a0c-a3c1-1acf4a506b51\nC8 验收成员 wvsuu0\tc8-wvsuu0@example.test\t7200b9c7",
+    "banner": [],
+    "console": [],
+    "network": []
+  },
+  {
+    "id": "H15-shared-session-policy",
+    "text": "HuntianOS\nNew Session\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\nPlugins\nAutomation tasks\nMore\nWorkspaces\nworkspace\n个人工作区\nNew Session\n发布态设备清单及来源说明\n2d\n查询平台设备台账清单\n2d\n入库单明细查询与物料编码相关对象排查\n28d\n本体实体数据统计与柱状图\n28d\n采购订单明细与供应商分析\n1mo\nShow 6 more sessions\n工作台操作员\n官方网站\n退出登录\nSettings\n共享配置\n\n平台基础与控制\n\n成员与身份\n角色与授权\n执行策略\n凭据引用\n公共参数\n品牌与外观\ndsh 功能开关\n变更记录\n当前具有管理权限\n\n共享配置 / 成员与身份\n\n成员与身份\n维护人员、用户组与服务身份，核对角色和委托关系。\n刷新配置\n人员与执行身份\n新建身份\n名称 / 联系方式\t类型\t角色 / 委托\t状态\t操作\n工作台操作员\nlocal-operator\n\t人员\t平台管理员\t有效\t编辑停用移除\nC8 验收成员 wvg0vo\nc8-wvg0vo@example.test\n\t人员\tC8 字段掩码验收角色 wvg0vo\t已停用\t编辑启用移除\nC8 验收成员 wvl4j1\nc8-wvl4j1@example.test\n\t人员\tC8 字段掩码验收角色 wvl4j1\t已停用\t编辑启用移除\nC8 验收成员 wvp0m5\nc8-wvp0m5@example.test\n\t人员\tC8 字段掩码验收角色 wvp0m5\t已停用\t编辑启用移除\nC8 验收成员 wvrgtj\nc8-wvrgtj@example.test\n\t人员\tC8 字段掩码验收角色 wvrgtj\t已停用\t编辑启用移除\nC8 验收成员 wvsuu0\nc8-wvsuu0@example.test\n\t人员\tC8 字段掩码验收角色 wvsuu0\t已停用\t编辑启用移除\nC8 对象拒绝成员 wvz5po\nc8-deny-wvz5po@example.test\n\t人员\tC8 对象拒绝验收角色 wvz5po\t已停用\t编辑启用移除\nC8 对象拒绝成员 ww0fwg\nc8-deny-ww0fwg@example.test\n\t人员\tC8 对象拒绝验收角色 ww0fwg\t已停用\t编辑启用移除\nC8 对象拒绝成员 ww1mju\nc8-deny-ww1mju@example.test\n\t人员\tC8 对象拒绝验收角色 ww1mju\t已停用\t编辑启用移除\nC8 对象拒绝成员 ww3p4v\nc8-deny-ww3p4v@example.test\n\t人员\tC8 对象拒绝验收角色 ww3p4v\t已停用\t编辑启用移除\nC8 对象拒绝成员 ww535n\nc8-deny-ww535n@example.test\n\t人员\tC8 对象拒绝验收角色 ww535n\t已停用\t编辑启用移除\nC8 验收成员 wwhv6i\nc8-wwhv6i@example.test\n\t人员\tC8 字段掩码验收角色 wwhv6i\t已停用\t编辑启用移除\nC8 验收成员 wwjbkj\nc8-wwjbkj@example.test\n\t人员\tC8 字段掩码验收角色 wwjbkj\t已停用\t编辑启用移除\nC8 验收成员 wwl0z8\nc8-wwl0z8@example.test\n\t人员\tC8 字段掩码验收角色 wwl0z8\t已停用\t编辑启用移除\nC8 对象授权验收成员 x0sc5t\nc8-obj-x0sc5t@example.test\n\t人员\tC8 对象授权验收角色 x0sc5t\t已停用\t编辑启用移除\nC8 对象授权验收成员 x0ytv7\nc8-obj-x0ytv7@example.test\n\t人员\tC8 对象授权验收角色 x0ytv7\t已停用\t编辑启用移除\nC8 对象授权验收成员 x118c0\nc8-obj-x118c0@example.test\n\t人员\tC8 对象授权验收角色 x118c0\t已停用\t编辑启用移除\nC8 对象授权验收成员 x1bvyp\nc8-obj-x1bvyp@example.test\n\t人员\tC8 对象授权验收角色 x1bvyp\t已停用\t编辑启用移除\n用户组\n新建用户组\n名称\t成员\t组角色\t操作\nZZ-BLACKBOX-用户组\t工作台操作员\t—\t编辑移除\n登录账号\n刷新账号绑定\n人员\t登录邮箱\t账号标识\nC8 对象拒绝成员 wvz5po\tc8-deny-wvz5po@example.test\t6ea28690-b121-4ed0-9998-660ad6207c3f\nC8 对象拒绝成员 ww0fwg\tc8-deny-ww0fwg@example.test\t8328cc73-4803-4c6d-a995-b5cf64d3c8f1\nC8 对象拒绝成员 ww1mju\tc8-deny-ww1mju@example.test\tf1e6fcb5-38c2-491e-b855-34469678883e\nC8 对象拒绝成员 ww3p4v\tc8-deny-ww3p4v@example.test\tb6cc1c38-a1ed-47cd-b467-1778425bcd54\nC8 对象拒绝成员 ww535n\tc8-deny-ww535n@example.test\t3623fcc1-95a6-4621-a0b3-d935b4065b80\nC8 验收成员 wvg0vo\tc8-wvg0vo@example.test\t08b3600c-b0d2-496a-aa26-7541ca6ae878\nC8 验收成员 wvl4j1\tc8-wvl4j1@example.test\t38f679c5-6793-441a-8e52-411591cf67df\nC8 验收成员 wvp0m5\tc8-wvp0m5@example.test\t0d7fc315-3b69-4de1-a184-2f4c9a13f038\nC8 验收成员 wvrgtj\tc8-wvrgtj@example.test\tfa39a176-c307-4a0c-a3c1-1acf4a506b51\nC8 验收成员 wvsuu0\tc8-wvsuu0@example.test\t7200b9c7",
+    "banner": [],
+    "console": [],
+    "network": []
+  },
+  {
+    "id": "H16-meta",
+    "filterRes": "TimeoutError: locator.fill: Timeout 5000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('input[ar",
+    "newOnto": "pass",
+    "catInfo": null,
+    "pageNav": "fail25:TimeoutError: locator.selectOption: Timeout 6000ms exceeded.\nCall log:\n\u001b[2m  - w",
+    "t1": {
+      "seg": "6/10/16 13:15:13\t副本应用本体-生产齐套-poc适用(公开)(1).xlsx\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n第 1 / 6 页 · 共 138 份\n上一页\n下一页\n每页数据\n10 份\n25 份\n50 份\nMessage or run a task, / commands, @ files or sessions\nWorkspace Write\nDeepSeek-V4.1-Flash\nHigh"
+    },
+    "next": "fail:TimeoutError: locator.click: Timeout 6000ms exceeded.\nCall log:\n\u001b[2m  - waiting ",
+    "t2": {
+      "seg": "HuntianOS\nNew Session\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\nPlugins\nAutomation tasks\nMore\nWorkspaces\nworkspace\n个人工作区\nNew Session\n发布态设备清单及来源说明\n2d\n查询平台设备台账清单\n2d\n入库单明细查询与物料编码相关对象排查\n28d\n本体实体数据统计与柱状图\n28d\n采购订单明细与供应商分析\n1mo\nShow 6 more sessions\n工作台操作员\n官方网站\n退出登录\nSettings\n数据目录\n数据接入\n业务对象\n待处理\n数据运算\n运行记录\n数据服务\n添加数据\n\n数据中心 / 数据目录\n\n数据目录\n\n找到业务需要的数据，了解内容、使用情况和接下来要做的事。\n\n上传与登记\n刷新目录\n138 份可访问的数据\n114 个来源数据集\n13,604",
+      "has第2": true
+    },
+    "formInfo": {
+      "form": true,
+      "select": {
+        "options": [
+          "选择已登记人员"
+        ],
+        "value": ""
+      },
+      "btn": {
+        "disabled": true
+      }
+    },
+    "formEnable": {
+      "selected": false,
+      "note": "no principal options"
+    },
+    "policyText": "编辑身份会话策略\n会话有效期（分钟）\n\n身份策略可供提供者读取；当前登录由工作台身份服务管理，企业 SSO 尚未接入。\n\n取消\n保存草稿与修改"
+  }
+]

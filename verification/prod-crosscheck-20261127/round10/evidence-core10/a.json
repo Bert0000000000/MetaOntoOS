@@ -1,0 +1,4163 @@
+{
+  "at": "2026-11-30T06:52:15.974Z",
+  "login": {
+    "status": 303,
+    "setCookieCount": 1,
+    "hasSession": true
+  },
+  "results": [
+    {
+      "id": "A1-history-limit5",
+      "method": "GET",
+      "path": "/shared-api/history?limit=5",
+      "status": 200,
+      "durationMs": 310,
+      "body": [
+        {
+          "revision": 374,
+          "at": "2026-11-30T03:40:36.512Z",
+          "actorId": "local-operator",
+          "action": "policy-status",
+          "targetId": "r8x-p9-mx2q032r-g6qwn-policy",
+          "changes": [
+            {
+              "collection": "policies",
+              "id": "r8x-p9-mx2q032r-g6qwn-policy",
+              "kind": "modified",
+              "fields": [
+                "status"
+              ],
+              "before": {
+                "status": "active"
+              },
+              "after": {
+                "status": "disabled"
+              }
+            }
+          ]
+        },
+        {
+          "revision": 373,
+          "at": "2026-11-30T03:40:35.345Z",
+          "actorId": "local-operator",
+          "action": "policy-publish",
+          "targetId": "r8x-p9-mx2q032r-g6qwn-policy",
+          "changes": [
+            {
+              "collection": "policies",
+              "id": "r8x-p9-mx2q032r-g6qwn-policy",
+              "kind": "modified",
+              "fields": [
+                "version",
+                "effective"
+              ],
+              "before": {
+                "version": 0,
+                "effective": null
+              },
+              "after": {
+                "version": 1,
+                "effective": "[对象]"
+              }
+            }
+          ]
+        },
+        {
+          "revision": 372,
+          "at": "2026-11-30T03:40:34.688Z",
+          "actorId": "local-operator",
+          "action": "policy-save",
+          "targetId": "r8x-p9-mx2q032r-g6qwn-policy",
+          "changes": [
+            {
+              "collection": "policies",
+              "id": "r8x-p9-mx2q032r-g6qwn-policy",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "r8x-p9-mx2q032r-g6qwn-policy",
+                "name": "R8 P9 策略 r8x-p9-mx2q032r-g6qwn",
+                "draft": "[对象]",
+                "status": "active",
+                "version": 0,
+                "effective": null
+              }
+            }
+          ]
+        },
+        {
+          "revision": 371,
+          "at": "2026-11-30T03:40:34.042Z",
+          "actorId": "local-operator",
+          "action": "resource-save",
+          "targetId": "r8x-p9-mx2q032r-g6qwn-resource",
+          "changes": [
+            {
+              "collection": "resources",
+              "id": "r8x-p9-mx2q032r-g6qwn-resource",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "r8x-p9-mx2q032r-g6qwn-resource",
+                "kind": "business",
+                "name": "R8 P9 资源 r8x-p9-mx2q032r-g6qwn",
+                "centre": "DATA"
+              }
+            }
+          ]
+        },
+        {
+          "revision": 370,
+          "at": "2026-11-30T03:24:36.129Z",
+          "actorId": "local-operator",
+          "action": "policy-status",
+          "targetId": "r8x-mx2pfe08-policy",
+          "changes": [
+            {
+              "collection": "members",
+              "id": "local-operator",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "local-operator",
+                "kind": "human",
+                "name": "工作台操作员",
+                "email": "",
+                "status": "active",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-member-wvg0vo",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-member-wvg0vo",
+                "kind": "human",
+                "name": "C8 验收成员 wvg0vo",
+                "email": "c8-wvg0vo@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-member-wvl4j1",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-member-wvl4j1",
+                "kind": "human",
+                "name": "C8 验收成员 wvl4j1",
+                "email": "c8-wvl4j1@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-member-wvp0m5",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-member-wvp0m5",
+                "kind": "human",
+                "name": "C8 验收成员 wvp0m5",
+                "email": "c8-wvp0m5@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-member-wvrgtj",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-member-wvrgtj",
+                "kind": "human",
+                "name": "C8 验收成员 wvrgtj",
+                "email": "c8-wvrgtj@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-member-wvsuu0",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-member-wvsuu0",
+                "kind": "human",
+                "name": "C8 验收成员 wvsuu0",
+                "email": "c8-wvsuu0@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-deny-member-wvz5po",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-deny-member-wvz5po",
+                "kind": "human",
+                "name": "C8 对象拒绝成员 wvz5po",
+                "email": "c8-deny-wvz5po@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-deny-member-ww0fwg",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-deny-member-ww0fwg",
+                "kind": "human",
+                "name": "C8 对象拒绝成员 ww0fwg",
+                "email": "c8-deny-ww0fwg@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-deny-member-ww1mju",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-deny-member-ww1mju",
+                "kind": "human",
+                "name": "C8 对象拒绝成员 ww1mju",
+                "email": "c8-deny-ww1mju@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-deny-member-ww3p4v",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-deny-member-ww3p4v",
+                "kind": "human",
+                "name": "C8 对象拒绝成员 ww3p4v",
+                "email": "c8-deny-ww3p4v@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-deny-member-ww535n",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-deny-member-ww535n",
+                "kind": "human",
+                "name": "C8 对象拒绝成员 ww535n",
+                "email": "c8-deny-ww535n@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-member-wwhv6i",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-member-wwhv6i",
+                "kind": "human",
+                "name": "C8 验收成员 wwhv6i",
+                "email": "c8-wwhv6i@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-member-wwjbkj",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-member-wwjbkj",
+                "kind": "human",
+                "name": "C8 验收成员 wwjbkj",
+                "email": "c8-wwjbkj@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-member-wwl0z8",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-member-wwl0z8",
+                "kind": "human",
+                "name": "C8 验收成员 wwl0z8",
+                "email": "c8-wwl0z8@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-obj-member-x0sc5t",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-obj-member-x0sc5t",
+                "kind": "human",
+                "name": "C8 对象授权验收成员 x0sc5t",
+                "email": "c8-obj-x0sc5t@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-obj-member-x0ytv7",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-obj-member-x0ytv7",
+                "kind": "human",
+                "name": "C8 对象授权验收成员 x0ytv7",
+                "email": "c8-obj-x0ytv7@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-obj-member-x118c0",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-obj-member-x118c0",
+                "kind": "human",
+                "name": "C8 对象授权验收成员 x118c0",
+                "email": "c8-obj-x118c0@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-obj-member-x1bvyp",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-obj-member-x1bvyp",
+                "kind": "human",
+                "name": "C8 对象授权验收成员 x1bvyp",
+                "email": "c8-obj-x1bvyp@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "groups",
+              "id": "718544ed-223a-4ffa-9abb-763dff158311",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "718544ed-223a-4ffa-9abb-763dff158311",
+                "name": "ZZ-BLACKBOX-用户组",
+                "roleIds": "[0 项]",
+                "memberIds": "[1 项]"
+              }
+            },
+            {
+              "collection": "resources",
+              "id": "shared",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "shared",
+                "kind": "configuration",
+                "name": "共享配置",
+                "centre": "SHARED"
+              }
+            },
+            {
+              "collection": "resources",
+              "id": "ontology",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "ontology",
+                "kind": "configuration",
+                "name": "本体定义",
+                "centre": "ONTO"
+              }
+            },
+            {
+              "collection": "resources",
+              "id": "ai",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "ai",
+                "kind": "configuration",
+                "name": "AI资源",
+                "centre": "AI"
+              }
+            },
+            {
+              "collection": "resources",
+              "id": "data",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "data",
+                "kind": "configuration",
+                "name": "数据资产",
+                "centre": "DATA"
+              }
+            },
+            {
+              "collection": "resources",
+              "id": "application",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "application",
+                "kind": "business",
+                "name": "应用业务执行",
+                "centre": "APP"
+              }
+            },
+            {
+              "collection": "resources",
+              "id": "knowledge",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "knowledge",
+                "kind": "configuration",
+                "name": "知识库",
+                "centre": "AI"
+              }
+            },
+            {
+              "collection": "resources",
+              "id": "r8x-mx2pfe08-resource",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "r8x-mx2pfe08-resource",
+                "kind": "business",
+                "name": "R8 验证资源 r8x-mx2pfe08",
+                "centre": "DATA"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "administrator",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "administrator",
+                "name": "平台管理员",
+                "draft": "[对象]",
+                "status": "active",
+                "builtin": true,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-role-wvg0vo",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-role-wvg0vo",
+                "name": "C8 字段掩码验收角色 wvg0vo",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-role-wvl4j1",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-role-wvl4j1",
+                "name": "C8 字段掩码验收角色 wvl4j1",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-role-wvp0m5",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-role-wvp0m5",
+                "name": "C8 字段掩码验收角色 wvp0m5",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-role-wvrgtj",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-role-wvrgtj",
+                "name": "C8 字段掩码验收角色 wvrgtj",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-role-wvsuu0",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-role-wvsuu0",
+                "name": "C8 字段掩码验收角色 wvsuu0",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-deny-role-wvz5po",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-deny-role-wvz5po",
+                "name": "C8 对象拒绝验收角色 wvz5po",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-deny-role-ww0fwg",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-deny-role-ww0fwg",
+                "name": "C8 对象拒绝验收角色 ww0fwg",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-deny-role-ww1mju",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-deny-role-ww1mju",
+                "name": "C8 对象拒绝验收角色 ww1mju",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-deny-role-ww3p4v",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-deny-role-ww3p4v",
+                "name": "C8 对象拒绝验收角色 ww3p4v",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-deny-role-ww535n",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-deny-role-ww535n",
+                "name": "C8 对象拒绝验收角色 ww535n",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-role-wwhv6i",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-role-wwhv6i",
+                "name": "C8 字段掩码验收角色 wwhv6i",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-role-wwjbkj",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-role-wwjbkj",
+                "name": "C8 字段掩码验收角色 wwjbkj",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-role-wwl0z8",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-role-wwl0z8",
+                "name": "C8 字段掩码验收角色 wwl0z8",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-obj-role-x0sc5t",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-obj-role-x0sc5t",
+                "name": "C8 对象授权验收角色 x0sc5t",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-obj-role-x0ytv7",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-obj-role-x0ytv7",
+                "name": "C8 对象授权验收角色 x0ytv7",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-obj-role-x118c0",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-obj-role-x118c0",
+                "name": "C8 对象授权验收角色 x118c0",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-obj-role-x1bvyp",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-obj-role-x1bvyp",
+                "name": "C8 对象授权验收角色 x1bvyp",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "policies",
+              "id": "policy-application-default",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "policy-application-default",
+                "name": "应用业务执行预授权",
+                "draft": "[对象]",
+                "status": "active",
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "policies",
+              "id": "r8x-mx2pfe08-policy",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "r8x-mx2pfe08-policy",
+                "name": "R8 验证策略 r8x-mx2pfe08",
+                "draft": "[对象]",
+                "status": "disabled",
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "credentials",
+              "id": "223313eb-0f67-4b9e-88eb-ba07e6eee14c",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "223313eb-0f67-4b9e-88eb-ba07e6eee14c",
+                "name": "DeepSeek APIKEY",
+                "status": "active",
+                "version": 1,
+                "updatedAt": "2026-10-16T00:36:50.466Z",
+                "subjectIds": "[1 项]",
+                "resourceIds": "[3 项]"
+              }
+            },
+            {
+              "collection": "settings",
+              "id": "identity",
+              "kind": "modified",
+              "fields": [
+                "draft",
+                "version",
+                "effective"
+              ],
+              "before": {
+                "draft": "[对象]",
+                "version": "[对象]",
+                "effective": "[对象]"
+              },
+              "after": {
+                "draft": "[对象]",
+                "version": 2,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "settings",
+              "id": "settings",
+              "kind": "modified",
+              "fields": [
+                "draft",
+                "version",
+                "effective",
+                "overrides",
+                "draftOverrides"
+              ],
+              "before": {
+                "draft": "[对象]",
+                "version": "[对象]",
+                "effective": "[对象]",
+                "overrides": "[对象]",
+                "draftOverrides": "[对象]"
+              },
+              "after": {
+                "draft": "[对象]",
+                "version": 1,
+                "effective": "[对象]",
+                "overrides": "[0 项]",
+                "draftOverrides": "[0 项]"
+              }
+            },
+            {
+              "collection": "settings",
+              "id": "brand",
+              "kind": "modified",
+              "fields": [
+                "draft",
+                "version",
+                "effective"
+              ],
+              "before": {
+                "draft": "[对象]",
+                "version": "[对象]",
+                "effective": "[对象]"
+              },
+              "after": {
+                "draft": "[对象]",
+                "version": 9,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "settings",
+              "id": "dsh",
+              "kind": "modified",
+              "fields": [
+                "draft",
+                "version",
+                "previous",
+                "effective"
+              ],
+              "before": {
+                "draft": "[对象]",
+                "version": "[对象]",
+                "previous": "[对象]",
+                "effective": "[对象]"
+              },
+              "after": {
+                "draft": "[对象]",
+                "version": 44,
+                "previous": "[对象]",
+                "effective": "[对象]"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A2-history-limit0",
+      "method": "GET",
+      "path": "/shared-api/history?limit=0",
+      "status": 400,
+      "durationMs": 109,
+      "body": {
+        "message": "请求路径无效。"
+      }
+    },
+    {
+      "id": "A3-history-limit5-workspace",
+      "method": "GET",
+      "path": "/shared-api/history?limit=5&workspace=x",
+      "status": 400,
+      "durationMs": 123,
+      "body": {
+        "message": "请求路径无效。"
+      }
+    },
+    {
+      "id": "A4-history-limit-abc",
+      "method": "GET",
+      "path": "/shared-api/history?limit=abc",
+      "status": 400,
+      "durationMs": 109,
+      "body": {
+        "message": "请求路径无效。"
+      }
+    },
+    {
+      "id": "A5-history-limit501",
+      "method": "GET",
+      "path": "/shared-api/history?limit=501",
+      "status": 400,
+      "durationMs": 92,
+      "body": {
+        "message": "请求路径无效。"
+      }
+    },
+    {
+      "id": "A6-history-nolimit",
+      "method": "GET",
+      "path": "/shared-api/history",
+      "status": 200,
+      "durationMs": 2076,
+      "body": [
+        {
+          "revision": 374,
+          "at": "2026-11-30T03:40:36.512Z",
+          "actorId": "local-operator",
+          "action": "policy-status",
+          "targetId": "r8x-p9-mx2q032r-g6qwn-policy",
+          "changes": [
+            {
+              "collection": "policies",
+              "id": "r8x-p9-mx2q032r-g6qwn-policy",
+              "kind": "modified",
+              "fields": [
+                "status"
+              ],
+              "before": {
+                "status": "active"
+              },
+              "after": {
+                "status": "disabled"
+              }
+            }
+          ]
+        },
+        {
+          "revision": 373,
+          "at": "2026-11-30T03:40:35.345Z",
+          "actorId": "local-operator",
+          "action": "policy-publish",
+          "targetId": "r8x-p9-mx2q032r-g6qwn-policy",
+          "changes": [
+            {
+              "collection": "policies",
+              "id": "r8x-p9-mx2q032r-g6qwn-policy",
+              "kind": "modified",
+              "fields": [
+                "version",
+                "effective"
+              ],
+              "before": {
+                "version": 0,
+                "effective": null
+              },
+              "after": {
+                "version": 1,
+                "effective": "[对象]"
+              }
+            }
+          ]
+        },
+        {
+          "revision": 372,
+          "at": "2026-11-30T03:40:34.688Z",
+          "actorId": "local-operator",
+          "action": "policy-save",
+          "targetId": "r8x-p9-mx2q032r-g6qwn-policy",
+          "changes": [
+            {
+              "collection": "policies",
+              "id": "r8x-p9-mx2q032r-g6qwn-policy",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "r8x-p9-mx2q032r-g6qwn-policy",
+                "name": "R8 P9 策略 r8x-p9-mx2q032r-g6qwn",
+                "draft": "[对象]",
+                "status": "active",
+                "version": 0,
+                "effective": null
+              }
+            }
+          ]
+        },
+        {
+          "revision": 371,
+          "at": "2026-11-30T03:40:34.042Z",
+          "actorId": "local-operator",
+          "action": "resource-save",
+          "targetId": "r8x-p9-mx2q032r-g6qwn-resource",
+          "changes": [
+            {
+              "collection": "resources",
+              "id": "r8x-p9-mx2q032r-g6qwn-resource",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "r8x-p9-mx2q032r-g6qwn-resource",
+                "kind": "business",
+                "name": "R8 P9 资源 r8x-p9-mx2q032r-g6qwn",
+                "centre": "DATA"
+              }
+            }
+          ]
+        },
+        {
+          "revision": 370,
+          "at": "2026-11-30T03:24:36.129Z",
+          "actorId": "local-operator",
+          "action": "policy-status",
+          "targetId": "r8x-mx2pfe08-policy",
+          "changes": [
+            {
+              "collection": "policies",
+              "id": "r8x-mx2pfe08-policy",
+              "kind": "modified",
+              "fields": [
+                "status"
+              ],
+              "before": {
+                "status": "active"
+              },
+              "after": {
+                "status": "disabled"
+              }
+            }
+          ]
+        },
+        {
+          "revision": 369,
+          "at": "2026-11-30T03:24:35.137Z",
+          "actorId": "local-operator",
+          "action": "policy-publish",
+          "targetId": "r8x-mx2pfe08-policy",
+          "changes": [
+            {
+              "collection": "policies",
+              "id": "r8x-mx2pfe08-policy",
+              "kind": "modified",
+              "fields": [
+                "version",
+                "effective"
+              ],
+              "before": {
+                "version": 0,
+                "effective": null
+              },
+              "after": {
+                "version": 1,
+                "effective": "[对象]"
+              }
+            }
+          ]
+        },
+        {
+          "revision": 368,
+          "at": "2026-11-30T03:24:34.573Z",
+          "actorId": "local-operator",
+          "action": "policy-save",
+          "targetId": "r8x-mx2pfe08-policy",
+          "changes": [
+            {
+              "collection": "policies",
+              "id": "r8x-mx2pfe08-policy",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "r8x-mx2pfe08-policy",
+                "name": "R8 验证策略 r8x-mx2pfe08",
+                "draft": "[对象]",
+                "status": "active",
+                "version": 0,
+                "effective": null
+              }
+            }
+          ]
+        },
+        {
+          "revision": 367,
+          "at": "2026-11-30T03:24:34.099Z",
+          "actorId": "local-operator",
+          "action": "resource-save",
+          "targetId": "r8x-mx2pfe08-resource",
+          "changes": [
+            {
+              "collection": "resources",
+              "id": "r8x-mx2pfe08-resource",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "r8x-mx2pfe08-resource",
+                "kind": "business",
+                "name": "R8 验证资源 r8x-mx2pfe08",
+                "centre": "DATA"
+              }
+            }
+          ]
+        },
+        {
+          "revision": 366,
+          "at": "2026-11-29T20:24:09.020Z",
+          "actorId": "local-operator",
+          "action": "policy-status",
+          "targetId": "policy-application-default",
+          "changes": [
+            {
+              "collection": "policies",
+              "id": "policy-application-default",
+              "kind": "modified",
+              "fields": [
+                "status"
+              ],
+              "before": {
+                "status": "disabled"
+              },
+              "after": {
+                "status": "active"
+              }
+            }
+          ]
+        },
+        {
+          "revision": 365,
+          "at": "2026-11-29T20:23:07.849Z",
+          "actorId": "local-operator",
+          "action": "policy-status",
+          "targetId": "policy-application-default",
+          "changes": [
+            {
+              "collection": "policies",
+              "id": "policy-application-default",
+              "kind": "modified",
+              "fields": [
+                "status"
+              ],
+              "before": {
+                "status": "active"
+              },
+              "after": {
+                "status": "disabled"
+              }
+            }
+          ]
+        },
+        {
+          "revision": 364,
+          "at": "2026-11-29T20:19:56.150Z",
+          "actorId": "local-operator",
+          "action": "settings-save",
+          "targetId": "",
+          "changes": []
+        },
+        {
+          "revision": 363,
+          "at": "2026-11-29T20:19:53.742Z",
+          "actorId": "local-operator",
+          "action": "dsh-rollback",
+          "targetId": "",
+          "changes": [
+            {
+              "collection": "settings",
+              "id": "dsh",
+              "kind": "modified",
+              "fields": [
+                "version",
+                "previous.version"
+              ],
+              "before": {
+                "version": 43,
+                "previous.version": 42
+              },
+              "after": {
+                "version": 44,
+                "previous.version": 43
+              }
+            }
+          ]
+        },
+        {
+          "revision": 362,
+          "at": "2026-11-29T20:19:53.001Z",
+          "actorId": "local-operator",
+          "action": "dsh-publish",
+          "targetId": "",
+          "changes": [
+            {
+              "collection": "settings",
+              "id": "dsh",
+              "kind": "modified",
+              "fields": [
+                "version",
+                "previous.version"
+              ],
+              "before": {
+                "version": 42,
+                "previous.version": 41
+              },
+              "after": {
+                "version": 43,
+                "previous.version": 42
+              }
+            }
+          ]
+        },
+        {
+          "revision": 361,
+          "at": "2026-11-29T20:19:52.435Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "backgroundJobs",
+          "changes": []
+        },
+        {
+          "revision": 360,
+          "at": "2026-11-29T20:19:51.822Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "fileEditing",
+          "changes": []
+        },
+        {
+          "revision": 359,
+          "at": "2026-11-29T20:19:51.255Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "sessionLog",
+          "changes": []
+        },
+        {
+          "revision": 358,
+          "at": "2026-11-29T20:19:50.486Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "agentTeams",
+          "changes": []
+        },
+        {
+          "revision": 357,
+          "at": "2026-11-29T20:19:49.793Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "webSearch",
+          "changes": []
+        },
+        {
+          "revision": 356,
+          "at": "2026-11-29T20:19:49.216Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "subagents",
+          "changes": []
+        },
+        {
+          "revision": 355,
+          "at": "2026-11-29T20:19:48.503Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "webFetch",
+          "changes": []
+        },
+        {
+          "revision": 354,
+          "at": "2026-11-29T20:19:47.890Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "shell",
+          "changes": []
+        },
+        {
+          "revision": 353,
+          "at": "2026-11-29T20:19:47.309Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "plan",
+          "changes": []
+        },
+        {
+          "revision": 352,
+          "at": "2026-11-29T20:19:46.609Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "goal",
+          "changes": []
+        },
+        {
+          "revision": 351,
+          "at": "2026-11-29T20:19:45.967Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "mcp",
+          "changes": []
+        },
+        {
+          "revision": 350,
+          "at": "2026-11-29T20:19:43.429Z",
+          "actorId": "local-operator",
+          "action": "brand-publish",
+          "targetId": "",
+          "changes": [
+            {
+              "collection": "settings",
+              "id": "brand",
+              "kind": "modified",
+              "fields": [
+                "version"
+              ],
+              "before": {
+                "version": 8
+              },
+              "after": {
+                "version": 9
+              }
+            }
+          ]
+        },
+        {
+          "revision": 349,
+          "at": "2026-11-29T20:19:43.064Z",
+          "actorId": "local-operator",
+          "action": "brand-save",
+          "targetId": "",
+          "changes": []
+        },
+        {
+          "revision": 348,
+          "at": "2026-11-29T20:18:45.238Z",
+          "actorId": "local-operator",
+          "action": "settings-save",
+          "targetId": "",
+          "changes": []
+        },
+        {
+          "revision": 347,
+          "at": "2026-11-29T20:18:42.323Z",
+          "actorId": "local-operator",
+          "action": "dsh-rollback",
+          "targetId": "",
+          "changes": [
+            {
+              "collection": "settings",
+              "id": "dsh",
+              "kind": "modified",
+              "fields": [
+                "version",
+                "previous.version"
+              ],
+              "before": {
+                "version": 41,
+                "previous.version": 40
+              },
+              "after": {
+                "version": 42,
+                "previous.version": 41
+              }
+            }
+          ]
+        },
+        {
+          "revision": 346,
+          "at": "2026-11-29T20:18:41.547Z",
+          "actorId": "local-operator",
+          "action": "dsh-publish",
+          "targetId": "",
+          "changes": [
+            {
+              "collection": "settings",
+              "id": "dsh",
+              "kind": "modified",
+              "fields": [
+                "version",
+                "previous.version"
+              ],
+              "before": {
+                "version": 40,
+                "previous.version": 39
+              },
+              "after": {
+                "version": 41,
+                "previous.version": 40
+              }
+            }
+          ]
+        },
+        {
+          "revision": 345,
+          "at": "2026-11-29T20:18:40.914Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "backgroundJobs",
+          "changes": []
+        },
+        {
+          "revision": 344,
+          "at": "2026-11-29T20:18:40.300Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "fileEditing",
+          "changes": []
+        },
+        {
+          "revision": 343,
+          "at": "2026-11-29T20:18:39.699Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "sessionLog",
+          "changes": []
+        },
+        {
+          "revision": 342,
+          "at": "2026-11-29T20:18:39.127Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "agentTeams",
+          "changes": []
+        },
+        {
+          "revision": 341,
+          "at": "2026-11-29T20:18:38.425Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "webSearch",
+          "changes": []
+        },
+        {
+          "revision": 340,
+          "at": "2026-11-29T20:18:37.823Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "subagents",
+          "changes": []
+        },
+        {
+          "revision": 339,
+          "at": "2026-11-29T20:18:37.244Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "webFetch",
+          "changes": []
+        },
+        {
+          "revision": 338,
+          "at": "2026-11-29T20:18:36.433Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "shell",
+          "changes": []
+        },
+        {
+          "revision": 337,
+          "at": "2026-11-29T20:18:35.718Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "plan",
+          "changes": []
+        },
+        {
+          "revision": 336,
+          "at": "2026-11-29T20:18:35.117Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "goal",
+          "changes": []
+        },
+        {
+          "revision": 335,
+          "at": "2026-11-29T20:18:34.487Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "mcp",
+          "changes": []
+        },
+        {
+          "revision": 334,
+          "at": "2026-11-29T20:18:31.926Z",
+          "actorId": "local-operator",
+          "action": "brand-publish",
+          "targetId": "",
+          "changes": [
+            {
+              "collection": "settings",
+              "id": "brand",
+              "kind": "modified",
+              "fields": [
+                "version"
+              ],
+              "before": {
+                "version": 7
+              },
+              "after": {
+                "version": 8
+              }
+            }
+          ]
+        },
+        {
+          "revision": 333,
+          "at": "2026-11-29T20:18:31.577Z",
+          "actorId": "local-operator",
+          "action": "brand-save",
+          "targetId": "",
+          "changes": []
+        },
+        {
+          "revision": 332,
+          "at": "2026-11-29T20:17:28.424Z",
+          "actorId": "local-operator",
+          "action": "settings-save",
+          "targetId": "",
+          "changes": []
+        },
+        {
+          "revision": 331,
+          "at": "2026-11-29T20:17:25.865Z",
+          "actorId": "local-operator",
+          "action": "dsh-rollback",
+          "targetId": "",
+          "changes": [
+            {
+              "collection": "settings",
+              "id": "dsh",
+              "kind": "modified",
+              "fields": [
+                "version",
+                "previous.version"
+              ],
+              "before": {
+                "version": 39,
+                "previous.version": 38
+              },
+              "after": {
+                "version": 40,
+                "previous.version": 39
+              }
+            }
+          ]
+        },
+        {
+          "revision": 330,
+          "at": "2026-11-29T20:17:25.257Z",
+          "actorId": "local-operator",
+          "action": "dsh-publish",
+          "targetId": "",
+          "changes": [
+            {
+              "collection": "settings",
+              "id": "dsh",
+              "kind": "modified",
+              "fields": [
+                "version",
+                "previous.version"
+              ],
+              "before": {
+                "version": 38,
+                "previous.version": 37
+              },
+              "after": {
+                "version": 39,
+                "previous.version": 38
+              }
+            }
+          ]
+        },
+        {
+          "revision": 329,
+          "at": "2026-11-29T20:17:24.526Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "backgroundJobs",
+          "changes": []
+        },
+        {
+          "revision": 328,
+          "at": "2026-11-29T20:17:23.792Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "fileEditing",
+          "changes": []
+        },
+        {
+          "revision": 327,
+          "at": "2026-11-29T20:17:23.267Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "sessionLog",
+          "changes": []
+        },
+        {
+          "revision": 326,
+          "at": "2026-11-29T20:17:22.615Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "agentTeams",
+          "changes": []
+        },
+        {
+          "revision": 325,
+          "at": "2026-11-29T20:17:21.977Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "webSearch",
+          "changes": []
+        },
+        {
+          "revision": 324,
+          "at": "2026-11-29T20:17:21.365Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "subagents",
+          "changes": []
+        },
+        {
+          "revision": 323,
+          "at": "2026-11-29T20:17:20.732Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "webFetch",
+          "changes": []
+        },
+        {
+          "revision": 322,
+          "at": "2026-11-29T20:17:20.141Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "shell",
+          "changes": []
+        },
+        {
+          "revision": 321,
+          "at": "2026-11-29T20:17:19.561Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "plan",
+          "changes": []
+        },
+        {
+          "revision": 320,
+          "at": "2026-11-29T20:17:18.696Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "goal",
+          "changes": []
+        },
+        {
+          "revision": 319,
+          "at": "2026-11-29T20:17:18.099Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "mcp",
+          "changes": []
+        },
+        {
+          "revision": 318,
+          "at": "2026-11-29T20:17:15.803Z",
+          "actorId": "local-operator",
+          "action": "brand-publish",
+          "targetId": "",
+          "changes": [
+            {
+              "collection": "settings",
+              "id": "brand",
+              "kind": "modified",
+              "fields": [
+                "version"
+              ],
+              "before": {
+                "version": 6
+              },
+              "after": {
+                "version": 7
+              }
+            }
+          ]
+        },
+        {
+          "revision": 317,
+          "at": "2026-11-29T20:17:15.011Z",
+          "actorId": "local-operator",
+          "action": "brand-save",
+          "targetId": "",
+          "changes": []
+        },
+        {
+          "revision": 316,
+          "at": "2026-11-29T20:16:19.762Z",
+          "actorId": "local-operator",
+          "action": "settings-save",
+          "targetId": "",
+          "changes": []
+        },
+        {
+          "revision": 315,
+          "at": "2026-11-29T20:16:17.246Z",
+          "actorId": "local-operator",
+          "action": "dsh-rollback",
+          "targetId": "",
+          "changes": [
+            {
+              "collection": "settings",
+              "id": "dsh",
+              "kind": "modified",
+              "fields": [
+                "version",
+                "previous.version"
+              ],
+              "before": {
+                "version": 37,
+                "previous.version": 36
+              },
+              "after": {
+                "version": 38,
+                "previous.version": 37
+              }
+            }
+          ]
+        },
+        {
+          "revision": 314,
+          "at": "2026-11-29T20:16:16.555Z",
+          "actorId": "local-operator",
+          "action": "dsh-publish",
+          "targetId": "",
+          "changes": [
+            {
+              "collection": "settings",
+              "id": "dsh",
+              "kind": "modified",
+              "fields": [
+                "version",
+                "previous.version"
+              ],
+              "before": {
+                "version": 36,
+                "previous.version": 35
+              },
+              "after": {
+                "version": 37,
+                "previous.version": 36
+              }
+            }
+          ]
+        },
+        {
+          "revision": 313,
+          "at": "2026-11-29T20:16:15.953Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "backgroundJobs",
+          "changes": []
+        },
+        {
+          "revision": 312,
+          "at": "2026-11-29T20:16:15.381Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "fileEditing",
+          "changes": []
+        },
+        {
+          "revision": 311,
+          "at": "2026-11-29T20:16:14.587Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "sessionLog",
+          "changes": []
+        },
+        {
+          "revision": 310,
+          "at": "2026-11-29T20:16:14.010Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "agentTeams",
+          "changes": []
+        },
+        {
+          "revision": 309,
+          "at": "2026-11-29T20:16:13.409Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "webSearch",
+          "changes": []
+        },
+        {
+          "revision": 308,
+          "at": "2026-11-29T20:16:12.771Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "subagents",
+          "changes": []
+        },
+        {
+          "revision": 307,
+          "at": "2026-11-29T20:16:12.188Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "webFetch",
+          "changes": []
+        },
+        {
+          "revision": 306,
+          "at": "2026-11-29T20:16:11.612Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "shell",
+          "changes": []
+        },
+        {
+          "revision": 305,
+          "at": "2026-11-29T20:16:11.006Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "plan",
+          "changes": []
+        },
+        {
+          "revision": 304,
+          "at": "2026-11-29T20:16:10.363Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "goal",
+          "changes": []
+        },
+        {
+          "revision": 303,
+          "at": "2026-11-29T20:16:09.630Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "mcp",
+          "changes": []
+        },
+        {
+          "revision": 302,
+          "at": "2026-11-29T20:16:07.107Z",
+          "actorId": "local-operator",
+          "action": "brand-publish",
+          "targetId": "",
+          "changes": [
+            {
+              "collection": "settings",
+              "id": "brand",
+              "kind": "modified",
+              "fields": [
+                "version"
+              ],
+              "before": {
+                "version": 5
+              },
+              "after": {
+                "version": 6
+              }
+            }
+          ]
+        },
+        {
+          "revision": 301,
+          "at": "2026-11-29T20:16:06.767Z",
+          "actorId": "local-operator",
+          "action": "brand-save",
+          "targetId": "",
+          "changes": []
+        },
+        {
+          "revision": 300,
+          "at": "2026-11-29T20:15:10.797Z",
+          "actorId": "local-operator",
+          "action": "settings-save",
+          "targetId": "",
+          "changes": []
+        },
+        {
+          "revision": 299,
+          "at": "2026-11-29T20:15:08.127Z",
+          "actorId": "local-operator",
+          "action": "dsh-rollback",
+          "targetId": "",
+          "changes": [
+            {
+              "collection": "settings",
+              "id": "dsh",
+              "kind": "modified",
+              "fields": [
+                "version",
+                "previous.version"
+              ],
+              "before": {
+                "version": 35,
+                "previous.version": 34
+              },
+              "after": {
+                "version": 36,
+                "previous.version": 35
+              }
+            }
+          ]
+        },
+        {
+          "revision": 298,
+          "at": "2026-11-29T20:15:07.412Z",
+          "actorId": "local-operator",
+          "action": "dsh-publish",
+          "targetId": "",
+          "changes": [
+            {
+              "collection": "settings",
+              "id": "dsh",
+              "kind": "modified",
+              "fields": [
+                "version",
+                "previous.version"
+              ],
+              "before": {
+                "version": 34,
+                "previous.version": 33
+              },
+              "after": {
+                "version": 35,
+                "previous.version": 34
+              }
+            }
+          ]
+        },
+        {
+          "revision": 297,
+          "at": "2026-11-29T20:15:06.787Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "backgroundJobs",
+          "changes": []
+        },
+        {
+          "revision": 296,
+          "at": "2026-11-29T20:15:06.090Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "fileEditing",
+          "changes": []
+        },
+        {
+          "revision": 295,
+          "at": "2026-11-29T20:15:05.185Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "sessionLog",
+          "changes": []
+        },
+        {
+          "revision": 294,
+          "at": "2026-11-29T20:15:04.552Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "agentTeams",
+          "changes": []
+        },
+        {
+          "revision": 293,
+          "at": "2026-11-29T20:15:03.928Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "webSearch",
+          "changes": []
+        },
+        {
+          "revision": 292,
+          "at": "2026-11-29T20:15:03.288Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "subagents",
+          "changes": []
+        },
+        {
+          "revision": 291,
+          "at": "2026-11-29T20:15:02.598Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "webFetch",
+          "changes": []
+        },
+        {
+          "revision": 290,
+          "at": "2026-11-29T20:15:01.831Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "shell",
+          "changes": []
+        },
+        {
+          "revision": 289,
+          "at": "2026-11-29T20:15:01.157Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "plan",
+          "changes": []
+        },
+        {
+          "revision": 288,
+          "at": "2026-11-29T20:15:00.507Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "goal",
+          "changes": []
+        },
+        {
+          "revision": 287,
+          "at": "2026-11-29T20:14:59.712Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "mcp",
+          "changes": []
+        },
+        {
+          "revision": 286,
+          "at": "2026-11-29T20:14:56.988Z",
+          "actorId": "local-operator",
+          "action": "brand-publish",
+          "targetId": "",
+          "changes": [
+            {
+              "collection": "settings",
+              "id": "brand",
+              "kind": "modified",
+              "fields": [
+                "version"
+              ],
+              "before": {
+                "version": 4
+              },
+              "after": {
+                "version": 5
+              }
+            }
+          ]
+        },
+        {
+          "revision": 285,
+          "at": "2026-11-29T20:14:56.615Z",
+          "actorId": "local-operator",
+          "action": "brand-save",
+          "targetId": "",
+          "changes": []
+        },
+        {
+          "revision": 284,
+          "at": "2026-11-29T20:13:08.336Z",
+          "actorId": "local-operator",
+          "action": "settings-save",
+          "targetId": "",
+          "changes": []
+        },
+        {
+          "revision": 283,
+          "at": "2026-11-29T20:13:05.797Z",
+          "actorId": "local-operator",
+          "action": "dsh-rollback",
+          "targetId": "",
+          "changes": [
+            {
+              "collection": "settings",
+              "id": "dsh",
+              "kind": "modified",
+              "fields": [
+                "version",
+                "previous.version"
+              ],
+              "before": {
+                "version": 33,
+                "previous.version": 32
+              },
+              "after": {
+                "version": 34,
+                "previous.version": 33
+              }
+            }
+          ]
+        },
+        {
+          "revision": 282,
+          "at": "2026-11-29T20:13:05.208Z",
+          "actorId": "local-operator",
+          "action": "dsh-publish",
+          "targetId": "",
+          "changes": [
+            {
+              "collection": "settings",
+              "id": "dsh",
+              "kind": "modified",
+              "fields": [
+                "version",
+                "previous.version"
+              ],
+              "before": {
+                "version": 32,
+                "previous.version": 31
+              },
+              "after": {
+                "version": 33,
+                "previous.version": 32
+              }
+            }
+          ]
+        },
+        {
+          "revision": 281,
+          "at": "2026-11-29T20:13:04.632Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "backgroundJobs",
+          "changes": []
+        },
+        {
+          "revision": 280,
+          "at": "2026-11-29T20:13:04.073Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "fileEditing",
+          "changes": []
+        },
+        {
+          "revision": 279,
+          "at": "2026-11-29T20:13:03.324Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "sessionLog",
+          "changes": []
+        },
+        {
+          "revision": 278,
+          "at": "2026-11-29T20:13:02.705Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "agentTeams",
+          "changes": []
+        },
+        {
+          "revision": 277,
+          "at": "2026-11-29T20:13:01.912Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "webSearch",
+          "changes": []
+        },
+        {
+          "revision": 276,
+          "at": "2026-11-29T20:13:01.178Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "subagents",
+          "changes": []
+        },
+        {
+          "revision": 275,
+          "at": "2026-11-29T20:13:00.562Z",
+          "actorId": "local-operator",
+          "action": "dsh-save",
+          "targetId": "webFetch",
+          "changes": [
+            {
+              "collection": "members",
+              "id": "local-operator",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "local-operator",
+                "kind": "human",
+                "name": "工作台操作员",
+                "email": "",
+                "status": "active",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-member-wvg0vo",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-member-wvg0vo",
+                "kind": "human",
+                "name": "C8 验收成员 wvg0vo",
+                "email": "c8-wvg0vo@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-member-wvl4j1",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-member-wvl4j1",
+                "kind": "human",
+                "name": "C8 验收成员 wvl4j1",
+                "email": "c8-wvl4j1@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-member-wvp0m5",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-member-wvp0m5",
+                "kind": "human",
+                "name": "C8 验收成员 wvp0m5",
+                "email": "c8-wvp0m5@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-member-wvrgtj",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-member-wvrgtj",
+                "kind": "human",
+                "name": "C8 验收成员 wvrgtj",
+                "email": "c8-wvrgtj@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-member-wvsuu0",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-member-wvsuu0",
+                "kind": "human",
+                "name": "C8 验收成员 wvsuu0",
+                "email": "c8-wvsuu0@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-deny-member-wvz5po",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-deny-member-wvz5po",
+                "kind": "human",
+                "name": "C8 对象拒绝成员 wvz5po",
+                "email": "c8-deny-wvz5po@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-deny-member-ww0fwg",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-deny-member-ww0fwg",
+                "kind": "human",
+                "name": "C8 对象拒绝成员 ww0fwg",
+                "email": "c8-deny-ww0fwg@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-deny-member-ww1mju",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-deny-member-ww1mju",
+                "kind": "human",
+                "name": "C8 对象拒绝成员 ww1mju",
+                "email": "c8-deny-ww1mju@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-deny-member-ww3p4v",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-deny-member-ww3p4v",
+                "kind": "human",
+                "name": "C8 对象拒绝成员 ww3p4v",
+                "email": "c8-deny-ww3p4v@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-deny-member-ww535n",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-deny-member-ww535n",
+                "kind": "human",
+                "name": "C8 对象拒绝成员 ww535n",
+                "email": "c8-deny-ww535n@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-member-wwhv6i",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-member-wwhv6i",
+                "kind": "human",
+                "name": "C8 验收成员 wwhv6i",
+                "email": "c8-wwhv6i@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-member-wwjbkj",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-member-wwjbkj",
+                "kind": "human",
+                "name": "C8 验收成员 wwjbkj",
+                "email": "c8-wwjbkj@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-member-wwl0z8",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-member-wwl0z8",
+                "kind": "human",
+                "name": "C8 验收成员 wwl0z8",
+                "email": "c8-wwl0z8@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-obj-member-x0sc5t",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-obj-member-x0sc5t",
+                "kind": "human",
+                "name": "C8 对象授权验收成员 x0sc5t",
+                "email": "c8-obj-x0sc5t@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-obj-member-x0ytv7",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-obj-member-x0ytv7",
+                "kind": "human",
+                "name": "C8 对象授权验收成员 x0ytv7",
+                "email": "c8-obj-x0ytv7@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-obj-member-x118c0",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-obj-member-x118c0",
+                "kind": "human",
+                "name": "C8 对象授权验收成员 x118c0",
+                "email": "c8-obj-x118c0@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-obj-member-x1bvyp",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-obj-member-x1bvyp",
+                "kind": "human",
+                "name": "C8 对象授权验收成员 x1bvyp",
+                "email": "c8-obj-x1bvyp@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "groups",
+              "id": "718544ed-223a-4ffa-9abb-763dff158311",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "718544ed-223a-4ffa-9abb-763dff158311",
+                "name": "ZZ-BLACKBOX-用户组",
+                "roleIds": "[0 项]",
+                "memberIds": "[1 项]"
+              }
+            },
+            {
+              "collection": "resources",
+              "id": "shared",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "shared",
+                "kind": "configuration",
+                "name": "共享配置",
+                "centre": "SHARED"
+              }
+            },
+            {
+              "collection": "resources",
+              "id": "ontology",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "ontology",
+                "kind": "configuration",
+                "name": "本体定义",
+                "centre": "ONTO"
+              }
+            },
+            {
+              "collection": "resources",
+              "id": "ai",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "ai",
+                "kind": "configuration",
+                "name": "AI资源",
+                "centre": "AI"
+              }
+            },
+            {
+              "collection": "resources",
+              "id": "data",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "data",
+                "kind": "configuration",
+                "name": "数据资产",
+                "centre": "DATA"
+              }
+            },
+            {
+              "collection": "resources",
+              "id": "application",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "application",
+                "kind": "business",
+                "name": "应用业务执行",
+                "centre": "APP"
+              }
+            },
+            {
+              "collection": "resources",
+              "id": "knowledge",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "knowledge",
+                "kind": "configuration",
+                "name": "知识库",
+                "centre": "AI"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "administrator",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "administrator",
+                "name": "平台管理员",
+                "draft": "[对象]",
+                "status": "active",
+                "builtin": true,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-role-wvg0vo",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-role-wvg0vo",
+                "name": "C8 字段掩码验收角色 wvg0vo",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-role-wvl4j1",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-role-wvl4j1",
+                "name": "C8 字段掩码验收角色 wvl4j1",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-role-wvp0m5",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-role-wvp0m5",
+                "name": "C8 字段掩码验收角色 wvp0m5",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-role-wvrgtj",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-role-wvrgtj",
+                "name": "C8 字段掩码验收角色 wvrgtj",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-role-wvsuu0",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-role-wvsuu0",
+                "name": "C8 字段掩码验收角色 wvsuu0",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-deny-role-wvz5po",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-deny-role-wvz5po",
+                "name": "C8 对象拒绝验收角色 wvz5po",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-deny-role-ww0fwg",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-deny-role-ww0fwg",
+                "name": "C8 对象拒绝验收角色 ww0fwg",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-deny-role-ww1mju",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-deny-role-ww1mju",
+                "name": "C8 对象拒绝验收角色 ww1mju",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-deny-role-ww3p4v",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-deny-role-ww3p4v",
+                "name": "C8 对象拒绝验收角色 ww3p4v",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-deny-role-ww535n",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-deny-role-ww535n",
+                "name": "C8 对象拒绝验收角色 ww535n",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-role-wwhv6i",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-role-wwhv6i",
+                "name": "C8 字段掩码验收角色 wwhv6i",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-role-wwjbkj",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-role-wwjbkj",
+                "name": "C8 字段掩码验收角色 wwjbkj",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-role-wwl0z8",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-role-wwl0z8",
+                "name": "C8 字段掩码验收角色 wwl0z8",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-obj-role-x0sc5t",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-obj-role-x0sc5t",
+                "name": "C8 对象授权验收角色 x0sc5t",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-obj-role-x0ytv7",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-obj-role-x0ytv7",
+                "name": "C8 对象授权验收角色 x0ytv7",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-obj-role-x118c0",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-obj-role-x118c0",
+                "name": "C8 对象授权验收角色 x118c0",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-obj-role-x1bvyp",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-obj-role-x1bvyp",
+                "name": "C8 对象授权验收角色 x1bvyp",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "policies",
+              "id": "policy-application-default",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "policy-application-default",
+                "name": "应用业务执行预授权",
+                "draft": "[对象]",
+                "status": "active",
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "credentials",
+              "id": "223313eb-0f67-4b9e-88eb-ba07e6eee14c",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "223313eb-0f67-4b9e-88eb-ba07e6eee14c",
+                "name": "DeepSeek APIKEY",
+                "status": "active",
+                "version": 1,
+                "updatedAt": "2026-10-16T00:36:50.466Z",
+                "subjectIds": "[1 项]",
+                "resourceIds": "[3 项]"
+              }
+            },
+            {
+              "collection": "settings",
+              "id": "identity",
+              "kind": "modified",
+              "fields": [
+                "draft",
+                "version",
+                "effective"
+              ],
+              "before": {
+                "draft": "[对象]",
+                "version": "[对象]",
+                "effective": "[对象]"
+              },
+              "after": {
+                "draft": "[对象]",
+                "version": 2,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "settings",
+              "id": "settings",
+              "kind": "modified",
+              "fields": [
+                "draft",
+                "version",
+                "effective",
+                "overrides",
+                "draftOverrides"
+              ],
+              "before": {
+                "draft": "[对象]",
+                "version": "[对象]",
+                "effective": "[对象]",
+                "overrides": "[对象]",
+                "draftOverrides": "[对象]"
+              },
+              "after": {
+                "draft": "[对象]",
+                "version": 1,
+                "effective": "[对象]",
+                "overrides": "[0 项]",
+                "draftOverrides": "[0 项]"
+              }
+            },
+            {
+              "collection": "settings",
+              "id": "brand",
+              "kind": "modified",
+              "fields": [
+                "draft",
+                "version",
+                "effective"
+              ],
+              "before": {
+                "draft": "[对象]",
+                "version": "[对象]",
+                "effective": "[对象]"
+              },
+              "after": {
+                "draft": "[对象]",
+                "version": 4,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "settings",
+              "id": "dsh",
+              "kind": "modified",
+              "fields": [
+                "draft",
+                "version",
+                "previous",
+                "effective"
+              ],
+              "before": {
+                "draft": "[对象]",
+                "version": "[对象]",
+                "previous": "[对象]",
+                "effective": "[对象]"
+              },
+              "after": {
+                "draft": "[对象]",
+                "version": 32,
+                "previous": "[对象]",
+                "effective": "[对象]"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A7-history-limit1",
+      "method": "GET",
+      "path": "/shared-api/history?limit=1",
+      "status": 200,
+      "durationMs": 263,
+      "body": [
+        {
+          "revision": 374,
+          "at": "2026-11-30T03:40:36.512Z",
+          "actorId": "local-operator",
+          "action": "policy-status",
+          "targetId": "r8x-p9-mx2q032r-g6qwn-policy",
+          "changes": [
+            {
+              "collection": "members",
+              "id": "local-operator",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "local-operator",
+                "kind": "human",
+                "name": "工作台操作员",
+                "email": "",
+                "status": "active",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-member-wvg0vo",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-member-wvg0vo",
+                "kind": "human",
+                "name": "C8 验收成员 wvg0vo",
+                "email": "c8-wvg0vo@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-member-wvl4j1",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-member-wvl4j1",
+                "kind": "human",
+                "name": "C8 验收成员 wvl4j1",
+                "email": "c8-wvl4j1@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-member-wvp0m5",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-member-wvp0m5",
+                "kind": "human",
+                "name": "C8 验收成员 wvp0m5",
+                "email": "c8-wvp0m5@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-member-wvrgtj",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-member-wvrgtj",
+                "kind": "human",
+                "name": "C8 验收成员 wvrgtj",
+                "email": "c8-wvrgtj@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-member-wvsuu0",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-member-wvsuu0",
+                "kind": "human",
+                "name": "C8 验收成员 wvsuu0",
+                "email": "c8-wvsuu0@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-deny-member-wvz5po",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-deny-member-wvz5po",
+                "kind": "human",
+                "name": "C8 对象拒绝成员 wvz5po",
+                "email": "c8-deny-wvz5po@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-deny-member-ww0fwg",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-deny-member-ww0fwg",
+                "kind": "human",
+                "name": "C8 对象拒绝成员 ww0fwg",
+                "email": "c8-deny-ww0fwg@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-deny-member-ww1mju",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-deny-member-ww1mju",
+                "kind": "human",
+                "name": "C8 对象拒绝成员 ww1mju",
+                "email": "c8-deny-ww1mju@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-deny-member-ww3p4v",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-deny-member-ww3p4v",
+                "kind": "human",
+                "name": "C8 对象拒绝成员 ww3p4v",
+                "email": "c8-deny-ww3p4v@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-deny-member-ww535n",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-deny-member-ww535n",
+                "kind": "human",
+                "name": "C8 对象拒绝成员 ww535n",
+                "email": "c8-deny-ww535n@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-member-wwhv6i",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-member-wwhv6i",
+                "kind": "human",
+                "name": "C8 验收成员 wwhv6i",
+                "email": "c8-wwhv6i@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-member-wwjbkj",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-member-wwjbkj",
+                "kind": "human",
+                "name": "C8 验收成员 wwjbkj",
+                "email": "c8-wwjbkj@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-member-wwl0z8",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-member-wwl0z8",
+                "kind": "human",
+                "name": "C8 验收成员 wwl0z8",
+                "email": "c8-wwl0z8@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-obj-member-x0sc5t",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-obj-member-x0sc5t",
+                "kind": "human",
+                "name": "C8 对象授权验收成员 x0sc5t",
+                "email": "c8-obj-x0sc5t@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-obj-member-x0ytv7",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-obj-member-x0ytv7",
+                "kind": "human",
+                "name": "C8 对象授权验收成员 x0ytv7",
+                "email": "c8-obj-x0ytv7@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-obj-member-x118c0",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-obj-member-x118c0",
+                "kind": "human",
+                "name": "C8 对象授权验收成员 x118c0",
+                "email": "c8-obj-x118c0@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "members",
+              "id": "c8-obj-member-x1bvyp",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-obj-member-x1bvyp",
+                "kind": "human",
+                "name": "C8 对象授权验收成员 x1bvyp",
+                "email": "c8-obj-x1bvyp@example.test",
+                "status": "disabled",
+                "roleIds": "[1 项]",
+                "delegateId": ""
+              }
+            },
+            {
+              "collection": "groups",
+              "id": "718544ed-223a-4ffa-9abb-763dff158311",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "718544ed-223a-4ffa-9abb-763dff158311",
+                "name": "ZZ-BLACKBOX-用户组",
+                "roleIds": "[0 项]",
+                "memberIds": "[1 项]"
+              }
+            },
+            {
+              "collection": "resources",
+              "id": "shared",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "shared",
+                "kind": "configuration",
+                "name": "共享配置",
+                "centre": "SHARED"
+              }
+            },
+            {
+              "collection": "resources",
+              "id": "ontology",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "ontology",
+                "kind": "configuration",
+                "name": "本体定义",
+                "centre": "ONTO"
+              }
+            },
+            {
+              "collection": "resources",
+              "id": "ai",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "ai",
+                "kind": "configuration",
+                "name": "AI资源",
+                "centre": "AI"
+              }
+            },
+            {
+              "collection": "resources",
+              "id": "data",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "data",
+                "kind": "configuration",
+                "name": "数据资产",
+                "centre": "DATA"
+              }
+            },
+            {
+              "collection": "resources",
+              "id": "application",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "application",
+                "kind": "business",
+                "name": "应用业务执行",
+                "centre": "APP"
+              }
+            },
+            {
+              "collection": "resources",
+              "id": "knowledge",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "knowledge",
+                "kind": "configuration",
+                "name": "知识库",
+                "centre": "AI"
+              }
+            },
+            {
+              "collection": "resources",
+              "id": "r8x-mx2pfe08-resource",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "r8x-mx2pfe08-resource",
+                "kind": "business",
+                "name": "R8 验证资源 r8x-mx2pfe08",
+                "centre": "DATA"
+              }
+            },
+            {
+              "collection": "resources",
+              "id": "r8x-p9-mx2q032r-g6qwn-resource",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "r8x-p9-mx2q032r-g6qwn-resource",
+                "kind": "business",
+                "name": "R8 P9 资源 r8x-p9-mx2q032r-g6qwn",
+                "centre": "DATA"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "administrator",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "administrator",
+                "name": "平台管理员",
+                "draft": "[对象]",
+                "status": "active",
+                "builtin": true,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-role-wvg0vo",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-role-wvg0vo",
+                "name": "C8 字段掩码验收角色 wvg0vo",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-role-wvl4j1",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-role-wvl4j1",
+                "name": "C8 字段掩码验收角色 wvl4j1",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-role-wvp0m5",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-role-wvp0m5",
+                "name": "C8 字段掩码验收角色 wvp0m5",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-role-wvrgtj",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-role-wvrgtj",
+                "name": "C8 字段掩码验收角色 wvrgtj",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-role-wvsuu0",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-role-wvsuu0",
+                "name": "C8 字段掩码验收角色 wvsuu0",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-deny-role-wvz5po",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-deny-role-wvz5po",
+                "name": "C8 对象拒绝验收角色 wvz5po",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-deny-role-ww0fwg",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-deny-role-ww0fwg",
+                "name": "C8 对象拒绝验收角色 ww0fwg",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-deny-role-ww1mju",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-deny-role-ww1mju",
+                "name": "C8 对象拒绝验收角色 ww1mju",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-deny-role-ww3p4v",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-deny-role-ww3p4v",
+                "name": "C8 对象拒绝验收角色 ww3p4v",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-deny-role-ww535n",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-deny-role-ww535n",
+                "name": "C8 对象拒绝验收角色 ww535n",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-role-wwhv6i",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-role-wwhv6i",
+                "name": "C8 字段掩码验收角色 wwhv6i",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-role-wwjbkj",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-role-wwjbkj",
+                "name": "C8 字段掩码验收角色 wwjbkj",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-role-wwl0z8",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-role-wwl0z8",
+                "name": "C8 字段掩码验收角色 wwl0z8",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-obj-role-x0sc5t",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-obj-role-x0sc5t",
+                "name": "C8 对象授权验收角色 x0sc5t",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-obj-role-x0ytv7",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-obj-role-x0ytv7",
+                "name": "C8 对象授权验收角色 x0ytv7",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-obj-role-x118c0",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-obj-role-x118c0",
+                "name": "C8 对象授权验收角色 x118c0",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "roles",
+              "id": "c8-obj-role-x1bvyp",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "c8-obj-role-x1bvyp",
+                "name": "C8 对象授权验收角色 x1bvyp",
+                "draft": "[对象]",
+                "status": "disabled",
+                "builtin": false,
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "policies",
+              "id": "policy-application-default",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "policy-application-default",
+                "name": "应用业务执行预授权",
+                "draft": "[对象]",
+                "status": "active",
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "policies",
+              "id": "r8x-mx2pfe08-policy",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "r8x-mx2pfe08-policy",
+                "name": "R8 验证策略 r8x-mx2pfe08",
+                "draft": "[对象]",
+                "status": "disabled",
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "policies",
+              "id": "r8x-p9-mx2q032r-g6qwn-policy",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "r8x-p9-mx2q032r-g6qwn-policy",
+                "name": "R8 P9 策略 r8x-p9-mx2q032r-g6qwn",
+                "draft": "[对象]",
+                "status": "disabled",
+                "version": 1,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "credentials",
+              "id": "223313eb-0f67-4b9e-88eb-ba07e6eee14c",
+              "kind": "added",
+              "fields": [
+                "*"
+              ],
+              "after": {
+                "id": "223313eb-0f67-4b9e-88eb-ba07e6eee14c",
+                "name": "DeepSeek APIKEY",
+                "status": "active",
+                "version": 1,
+                "updatedAt": "2026-10-16T00:36:50.466Z",
+                "subjectIds": "[1 项]",
+                "resourceIds": "[3 项]"
+              }
+            },
+            {
+              "collection": "settings",
+              "id": "identity",
+              "kind": "modified",
+              "fields": [
+                "draft",
+                "version",
+                "effective"
+              ],
+              "before": {
+                "draft": "[对象]",
+                "version": "[对象]",
+                "effective": "[对象]"
+              },
+              "after": {
+                "draft": "[对象]",
+                "version": 2,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "settings",
+              "id": "settings",
+              "kind": "modified",
+              "fields": [
+                "draft",
+                "version",
+                "effective",
+                "overrides",
+                "draftOverrides"
+              ],
+              "before": {
+                "draft": "[对象]",
+                "version": "[对象]",
+                "effective": "[对象]",
+                "overrides": "[对象]",
+                "draftOverrides": "[对象]"
+              },
+              "after": {
+                "draft": "[对象]",
+                "version": 1,
+                "effective": "[对象]",
+                "overrides": "[0 项]",
+                "draftOverrides": "[0 项]"
+              }
+            },
+            {
+              "collection": "settings",
+              "id": "brand",
+              "kind": "modified",
+              "fields": [
+                "draft",
+                "version",
+                "effective"
+              ],
+              "before": {
+                "draft": "[对象]",
+                "version": "[对象]",
+                "effective": "[对象]"
+              },
+              "after": {
+                "draft": "[对象]",
+                "version": 9,
+                "effective": "[对象]"
+              }
+            },
+            {
+              "collection": "settings",
+              "id": "dsh",
+              "kind": "modified",
+              "fields": [
+                "draft",
+                "version",
+                "previous",
+                "effective"
+              ],
+              "before": {
+                "draft": "[对象]",
+                "version": "[对象]",
+                "previous": "[对象]",
+                "effective": "[对象]"
+              },
+              "after": {
+                "draft": "[对象]",
+                "version": 44,
+                "previous": "[对象]",
+                "effective": "[对象]"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A8-history-unknown-query",
+      "method": "GET",
+      "path": "/shared-api/history?foo=1",
+      "status": 400,
+      "durationMs": 108,
+      "body": {
+        "message": "请求路径无效。"
+      }
+    },
+    {
+      "id": "B1-evaluate-amount-neg1",
+      "method": "POST",
+      "path": "/shared-api/evaluate",
+      "status": 200,
+      "durationMs": 358,
+      "body": {
+        "decision": "deny",
+        "access": false,
+        "reason": "业务动作金额必须是非负有效数值。",
+        "roles": [
+          "平台管理员"
+        ],
+        "scope": "all",
+        "hiddenFields": []
+      }
+    },
+    {
+      "id": "B2-evaluate-amount0",
+      "method": "POST",
+      "path": "/shared-api/evaluate",
+      "status": 200,
+      "durationMs": 242,
+      "body": {
+        "decision": "allow",
+        "access": true,
+        "reason": "满足预授权条件，实际执行仍由应用组织。",
+        "roles": [
+          "平台管理员"
+        ],
+        "scope": "all",
+        "hiddenFields": [],
+        "policyVersion": 1
+      }
+    },
+    {
+      "id": "B3-evaluate-amount-big",
+      "method": "POST",
+      "path": "/shared-api/evaluate",
+      "status": 200,
+      "durationMs": 225,
+      "body": {
+        "decision": "confirm",
+        "access": true,
+        "reason": "需要应用组织本次人工确认。",
+        "roles": [
+          "平台管理员"
+        ],
+        "scope": "all",
+        "hiddenFields": [],
+        "policyVersion": 1,
+        "reviewers": [
+          "工作台操作员"
+        ],
+        "validMinutes": 30
+      }
+    },
+    {
+      "id": "B4-evaluate-amount-neg05",
+      "method": "POST",
+      "path": "/shared-api/evaluate",
+      "status": 200,
+      "durationMs": 241,
+      "body": {
+        "decision": "deny",
+        "access": false,
+        "reason": "业务动作金额必须是非负有效数值。",
+        "roles": [
+          "平台管理员"
+        ],
+        "scope": "all",
+        "hiddenFields": []
+      }
+    },
+    {
+      "id": "B5-evaluate-amount-string",
+      "method": "POST",
+      "path": "/shared-api/evaluate",
+      "status": 200,
+      "durationMs": 292,
+      "body": {
+        "decision": "deny",
+        "access": false,
+        "reason": "业务动作金额必须是非负有效数值。",
+        "roles": [
+          "平台管理员"
+        ],
+        "scope": "all",
+        "hiddenFields": []
+      }
+    },
+    {
+      "id": "B6-evaluate-missing-amount",
+      "method": "POST",
+      "path": "/shared-api/evaluate",
+      "status": 200,
+      "durationMs": 258,
+      "body": {
+        "decision": "deny",
+        "access": false,
+        "reason": "业务动作金额必须是非负有效数值。",
+        "roles": [
+          "平台管理员"
+        ],
+        "scope": "all",
+        "hiddenFields": []
+      }
+    },
+    {
+      "id": "B7-evaluate-unknown-resource",
+      "method": "POST",
+      "path": "/shared-api/evaluate",
+      "status": 200,
+      "durationMs": 250,
+      "body": {
+        "decision": "deny",
+        "access": false,
+        "reason": "资源或动作未登记。",
+        "roles": [],
+        "scope": "none",
+        "hiddenFields": []
+      }
+    }
+  ]
+}

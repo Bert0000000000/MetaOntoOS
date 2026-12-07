@@ -1,0 +1,36 @@
+{
+  "models": {
+    "path": "/metaontoos-platform/ontology-kernel-api/models?page=1&pageSize=50",
+    "status": 200,
+    "body": {
+      "engine": "neo4j",
+      "authorizationRevision": "7",
+      "dataRevision": "2",
+      "items": [
+        {
+          "modelId": "verify502_qitao",
+          "version": "1",
+          "digest": "0c81c8136751b6947c74fd3ac19c2de560222b7e85723df3275f4781e559802c",
+          "revision": 2,
+          "status": "published",
+          "active": true,
+          "activeInModel": true,
+          "workspaceActive": false
+        }
+      ],
+      "pagination": {
+        "page": 1,
+        "pageSize": 50,
+        "total": 1,
+        "totalPages": 1
+      }
+    }
+  },
+  "active": {
+    "path": "/metaontoos-platform/ontology-kernel-api/models/active",
+    "status": 404,
+    "body": {
+      "message": "当前工作区没有可读取的已发布 active 模型。"
+    }
+  }
+}

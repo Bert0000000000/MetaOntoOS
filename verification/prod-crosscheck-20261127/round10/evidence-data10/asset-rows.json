@@ -1,0 +1,126 @@
+{
+  "method": "GET",
+  "path": "/metaontoos-platform/data-api/assets/9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm/rows",
+  "query": "?page=1&pageSize=5",
+  "status": 200,
+  "durationMs": 401,
+  "bytes": 1045,
+  "error": null,
+  "json": {
+    "assetId": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+    "columns": [
+      {
+        "id": "column-1",
+        "column": 1,
+        "name": "设备编码",
+        "types": {
+          "string": 3
+        }
+      },
+      {
+        "id": "column-2",
+        "column": 2,
+        "name": "设备名称",
+        "types": {
+          "string": 3
+        }
+      },
+      {
+        "id": "column-3",
+        "column": 3,
+        "name": "设备类别",
+        "types": {
+          "string": 3
+        }
+      },
+      {
+        "id": "column-4",
+        "column": 4,
+        "name": "额定功率(kW)",
+        "types": {
+          "number": 3
+        }
+      },
+      {
+        "id": "column-5",
+        "column": 5,
+        "name": "投运日期",
+        "types": {
+          "date": 3
+        }
+      },
+      {
+        "id": "column-6",
+        "column": 6,
+        "name": "运行状态",
+        "types": {
+          "string": 3
+        }
+      },
+      {
+        "id": "column-7",
+        "column": 7,
+        "name": "所属车间编码",
+        "types": {
+          "string": 3
+        }
+      },
+      {
+        "id": "column-8",
+        "column": 8,
+        "name": "所属车间名称",
+        "types": {
+          "string": 3
+        }
+      }
+    ],
+    "rows": [
+      {
+        "row": 2,
+        "values": [
+          "DEMO-E001",
+          "演示空压机",
+          "动力设备",
+          "75",
+          "2025-01-15T00:00:00.000Z",
+          "运行",
+          "DEMO-W01",
+          "演示装配车间"
+        ]
+      },
+      {
+        "row": 3,
+        "values": [
+          "DEMO-E002",
+          "演示数控机床",
+          "加工设备",
+          "22",
+          "2025-03-02T00:00:00.000Z",
+          "停机检修",
+          "DEMO-W02",
+          "演示机加工车间"
+        ]
+      },
+      {
+        "row": 4,
+        "values": [
+          "DEMO-E003",
+          "演示输送机",
+          "输送设备",
+          "5.5",
+          "2025-06-20T00:00:00.000Z",
+          "运行",
+          "DEMO-W01",
+          "演示装配车间"
+        ]
+      }
+    ],
+    "pagination": {
+      "page": 1,
+      "pageSize": 5,
+      "total": 3,
+      "totalPages": 1
+    },
+    "scope": "original"
+  }
+}

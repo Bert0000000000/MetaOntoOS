@@ -1,0 +1,12 @@
+{
+  "method": "GET",
+  "path": "/metaontoos-platform/data-api/columnar",
+  "query": "?sourceKind=bogus",
+  "status": 400,
+  "durationMs": 292,
+  "bytes": 21,
+  "error": null,
+  "json": {
+    "message": "查询参数无效。"
+  }
+}

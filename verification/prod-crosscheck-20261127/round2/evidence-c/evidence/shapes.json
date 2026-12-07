@@ -1,0 +1,102 @@
+{
+ "assets": {
+  "url": "/metaontoos-platform/data-api/assets?page=1&pageSize=2",
+  "status": 200,
+  "body": "{\"items\":[{\"id\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"datasetId\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad\",\"kind\":\"table\",\"sheet\":\"演示设备台账\",\"name\":\"演示设备台账\",\"description\":\"\",\"sourceName\":\"设备台账-真实Excel演示.xlsx\",\"rowCount\":3,\"columnCount\":8,\"status\":\"active\",\"revision\":0,\"createdAt\":\"2026-10-16T05:15:11.468Z\",\"updatedAt\":null,\"scope\":\"original\",\"category\":\"\",\"owner\":\"local-operator\",\"favorite\":false},{\"id\":\"eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.Qk9N\",\"datasetId\":\"eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61\",\"kind\":\"table\",\"sheet\":\"BOM\",\"name\":\"BOM\",\"description\":\"\",\""
+ },
+ "assetDetail": {
+  "url": "/metaontoos-platform/data-api/assets/9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+  "status": 200,
+  "body": "{\"asset\":{\"id\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"datasetId\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad\",\"kind\":\"table\",\"sheet\":\"演示设备台账\",\"name\":\"演示设备台账\",\"description\":\"\",\"sourceName\":\"设备台账-真实Excel演示.xlsx\",\"rowCount\":3,\"columnCount\":8,\"status\":\"active\",\"revision\":0,\"createdAt\":\"2026-10-16T05:15:11.468Z\",\"updatedAt\":null,\"scope\":\"original\",\"category\":\"\",\"owner\":\"local-operator\",\"favorite\":false},\"columns\":[{\"id\":\"column-1\",\"column\":1,\"name\":\"设备编码\",\"types\":{\"string\":3}},{\"id\":\"column-2\",\"column\":2,\"name\":\"设备名称\",\"types\":{\"string\":3}},{\"id\":\"column-3\",\"column\":3,\"name\":\"设备类别\",\"types\":{\"string\":3}},{\"id\":\"column-4\","
+ },
+ "operations": {
+  "url": "/metaontoos-platform/data-api/operations?page=1&pageSize=3",
+  "status": 400,
+  "body": "{\"message\":\"查询参数无效。\"}"
+ },
+ "governance": {
+  "url": "/metaontoos-platform/data-api/governance?page=1&pageSize=3",
+  "status": 400,
+  "body": "{\"message\":\"查询参数无效。\"}"
+ },
+ "serviceCalls": {
+  "url": "/metaontoos-platform/data-api/service-calls?page=1&pageSize=3",
+  "status": 400,
+  "body": "{\"message\":\"查询参数无效。\"}"
+ },
+ "services": {
+  "url": "/metaontoos-platform/data-api/services",
+  "status": 200,
+  "body": "{\"items\":[{\"id\":\"6663ce52-c0cb-461e-ad1a-0827a0904970\",\"name\":\"F5 旧语义物料服务 20261126234109\",\"revision\":1,\"definition\":{\"source\":{\"id\":\"local-ontology\",\"kind\":\"semantic\",\"typeId\":\"object-poc-material\",\"modelVersion\":\"23.1\"},\"columns\":[\"objectId\",\"revision\",\"property-poc-material-code\",\"property-poc-material-name\",\"property-poc-material-type\",\"property-poc-material-base-unit\",\"property-poc-material-mfg-lead-time\",\"property-poc-material-pur-lead-time\"],\"filters\":[],\"maxRows\":20,\"description\":\"验收：按已发布语义模型 local-ontology@23.1 的物料对象提供只读表格；无 SQL、无直连 Cypher，最多 20 行。\"},\"digest\":\"f6e18359e6a9ce3ea75859fb8db5508e48134568d03711daf6d747d1edf2dd2b\",\"status\":\"retired\",\"createdBy\":\"local-operator\",\"createdAt\""
+ },
+ "sources": {
+  "url": "/metaontoos-platform/data-api/integration/sources?page=1&pageSize=2",
+  "status": 400,
+  "body": "{\"message\":\"查询参数无效。\"}"
+ },
+ "connectors": {
+  "url": "/metaontoos-platform/data-api/integration/connectors?page=1&pageSize=2",
+  "status": 400,
+  "body": "{\"message\":\"查询参数无效。\"}"
+ },
+ "datasets": {
+  "url": "/metaontoos-platform/data-api/integration/datasets?page=1&pageSize=2",
+  "status": 400,
+  "body": "{\"message\":\"查询参数无效。\"}"
+ },
+ "runs": {
+  "url": "/metaontoos-platform/data-api/integration/runs?page=1&pageSize=3",
+  "status": 200,
+  "body": "{\"items\":[{\"id\":\"e0171667-c627-4b28-a3e5-67527ec733e7\",\"datasetId\":\"3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f\",\"requestId\":\"bfac9cea-a632-4e32-bcd6-e66730a13cd9\",\"revision\":2,\"kind\":\"sync\",\"status\":\"cancelled\",\"attempt\":1,\"batchId\":\"bfac9cea-a632-4e32-bcd6-e66730a13cd9\",\"sourceRevision\":0,\"datasetRevision\":0,\"credentialVersion\":1,\"startedAt\":\"2026-11-26T02:46:59.525Z\",\"finishedAt\":\"2026-11-26T02:47:00.130Z\",\"pageCount\":0,\"rowCount\":0,\"durationMs\":0,\"sourceSnapshot\":{\"sourceId\":\"2171c8d6-63f0-4a9d-884d-ac353792ed79\",\"sourceRevision\":0,\"datasetRevision\":0,\"mode\":\"copy\",\"digest\":\"5bb598decfd1921c84ab25f2b6b7da8843052764e6225251059fc86cd069ead5\",\"fieldCount\":4,\"columnCount"
+ },
+ "events": {
+  "url": "/metaontoos-platform/data-api/integration/events?page=1&pageSize=3",
+  "status": 400,
+  "body": "{\"message\":\"查询参数无效。\"}"
+ },
+ "schedules": {
+  "url": "/metaontoos-platform/data-api/integration/schedules?page=1&pageSize=2",
+  "status": 400,
+  "body": "{\"message\":\"查询参数无效。\"}"
+ },
+ "documents": {
+  "url": "/metaontoos-platform/knowledge-api/documents?page=1&pageSize=2",
+  "status": 200,
+  "body": "{\"items\":[{\"id\":\"6f41d4dc-68f5-4b07-b30c-579c43d877ea\",\"title\":\"D3 资产来源验收\",\"sourceKind\":\"asset\",\"sourceRef\":\"演示设备台账\",\"sourceId\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"sourceDigest\":\"0706b64703d32c478a7abf4dc9392fec62b932d8f09a8d0bd78fc13a5dc27247\",\"contentHash\":\"e8bf818f7646a237ca787a054d5f98c0d5d417a5ea53f2606dc534f278048a76\",\"chunkCount\":1,\"createdAt\":\"2026-11-27T00:42:12.363Z\"},{\"id\":\"0f155930-c9a1-4314-a611-9bf9cd00d3cb\",\"title\":\"设备维护说明\",\"sourceKind\":\"manual\",\"sourceRef\":\"设备维护说明\",\"sourceId\":null,\"sourceDigest\":null,\"contentHash\":\"db67a1752bcd0109f0c43c3d6efd14aa4b5d3c62282397484cadbf2463b1265b\",\"chunkCount\":4,\"createdAt\":\"2026-11-25"
+ },
+ "notifications": {
+  "url": "/metaontoos-platform/data-api/notifications?page=1&pageSize=2",
+  "status": 400,
+  "body": "{\"message\":\"查询参数无效。\"}"
+ },
+ "sharedState": {
+  "url": "/metaontoos-platform/shared-api/state",
+  "status": 200,
+  "body": "{\"state\":{\"dsh\":{\"draft\":{\"mcp\":true,\"goal\":true,\"plan\":true,\"shell\":true,\"webFetch\":true,\"subagents\":false,\"webSearch\":true,\"agentTeams\":true,\"sessionLog\":true,\"fileEditing\":true,\"backgroundJobs\":true},\"version\":30,\"previous\":{\"flags\":{\"mcp\":true,\"goal\":true,\"plan\":true,\"shell\":true,\"webFetch\":true,\"subagents\":false,\"webSearch\":true,\"agentTeams\":true,\"sessionLog\":true,\"fileEditing\":true,\"backgroundJobs\":true},\"version\":29},\"effective\":{\"mcp\":false,\"goal\":true,\"plan\":true,\"shell\":true,\"webFetch\":true,\"subagents\":false,\"webSearch\":true,\"agentTeams\":true,\"sessionLog\":true,\"fileEditing\":true,\"backgroundJobs\":true}},\"brand\":{\"draft\":{\"badge\":\"测试版\",\"iconSvg\":\"<svg xmlns=\\\"http://www.w3.org/2000/s"
+ },
+ "sharedHistory": {
+  "url": "/metaontoos-platform/shared-api/history",
+  "status": 200,
+  "body": "[{\"revision\":251,\"at\":\"2026-11-26T04:12:50.948Z\",\"actorId\":\"local-operator\",\"action\":\"role-status\",\"targetId\":\"c8-obj-role-x1bvyp\",\"changes\":[{\"collection\":\"roles\",\"id\":\"c8-obj-role-x1bvyp\",\"kind\":\"modified\",\"fields\":[\"status\"],\"before\":{\"status\":\"active\"},\"after\":{\"status\":\"disabled\"}}]},{\"revision\":250,\"at\":\"2026-11-26T04:12:50.196Z\",\"actorId\":\"local-operator\",\"action\":\"member-status\",\"targetId\":\"c8-obj-member-x1bvyp\",\"changes\":[{\"collection\":\"members\",\"id\":\"c8-obj-member-x1bvyp\",\"kind\":\"modified\",\"fields\":[\"status\"],\"before\":{\"status\":\"active\"},\"after\":{\"status\":\"disabled\"}}]},{\"revision\":249,\"at\":\"2026-11-26T04:11:58.873Z\",\"actorId\":\"local-operator\",\"action\":\"member-save\",\"targetId\":\"c8-"
+ },
+ "catalog": {
+  "url": "/metaontoos-platform/semantic-data-api/catalog",
+  "status": 200,
+  "body": "{\"engine\":\"neo4j\",\"dataRevision\":\"63\",\"authorizationRevision\":\"251\",\"models\":[{\"model\":{\"modelId\":\"acceptance-r6-f1-20261126000349\",\"version\":\"1\",\"digest\":\"7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368\"},\"active\":true,\"activeInModel\":true,\"workspaceActive\":false,\"objectTypes\":[{\"id\":\"object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118\",\"propertyCount\":1},{\"id\":\"object-6c281cc3-aeca-4ab4-9c1c-698cc6505377\",\"propertyCount\":0}],\"relationTypes\":[{\"id\":\"relations-8f01a2fd-e82f-4e00-8b9b-804a896d9c18\",\"roles\":[{\"id\":\"from\",\"objectTypeIds\":[\"object-f4cad2e8-7009-4fe7-81e2-c70c4c7dc118\"],\"min\":1,\"max\":9007199254740991},{\"id\":\"to\",\"objectTypeIds\":[\"object-6c281cc3-aeca-4ab4-9c1c-698cc65053"
+ },
+ "regctx": {
+  "url": "/metaontoos-platform/ontology-api/modeling/registration-context",
+  "status": 200,
+  "body": "{\"revision\":28,\"workspaceRevision\":28,\"modelRevision\":28,\"modelId\":\"local-ontology\",\"version\":\"auto-23\",\"digest\":\"880826ab7d4d15815535fd694a44b6eb3fcb8aa63e14197389a3720e00f57f9f\",\"modelVersion\":\"auto-23\",\"modelDigest\":\"880826ab7d4d15815535fd694a44b6eb3fcb8aa63e14197389a3720e00f57f9f\",\"source\":\"internal-draft\",\"model\":{\"logs\":[],\"meta\":{\"key\":\"enterprise_business\",\"name\":\"企业业务本体\",\"description\":\"以业务对象为主线的一体工作台；完整 CRUD 与版本为模拟原型方案。\"},\"review\":null,\"sources\":[{\"id\":\"source-a\",\"mode\":\"sync\",\"name\":\"示例 A 系统\",\"status\":\"available\",\"entities\":[{\"id\":\"partner\",\"name\":\"业务伙伴示例结构\",\"fields\":[\"id\",\"name\",\"status\",\"quantity\"],\"records\":[{\"id\":\"partner-001\",\"name\":\"业务伙伴示例 A\",\"status\":\"active\",\"quantity\":8,\"u"
+ },
+ "models": {
+  "url": "/metaontoos-platform/ontology-kernel-api/models?page=1&pageSize=2",
+  "status": 200,
+  "body": "{\"engine\":\"neo4j\",\"authorizationRevision\":\"251\",\"dataRevision\":\"63\",\"items\":[{\"modelId\":\"acceptance-r6-a1-20261125234631\",\"version\":\"1\",\"digest\":\"1808ab26c490de5bb70bacd0dbcc9519229b7b875879d80f6f16fecc66ff2d6b\",\"revision\":1,\"status\":\"draft\",\"active\":false,\"activeInModel\":false,\"workspaceActive\":false},{\"modelId\":\"acceptance-r6-f1-20261125235911\",\"version\":\"1\",\"digest\":\"e7c3eccc9141cb4ce853b1a0649ace64b131576a2c2b66840fdd5fc4aa02d9f9\",\"revision\":2,\"status\":\"draft\",\"active\":false,\"activeInModel\":false,\"workspaceActive\":false}],\"pagination\":{\"page\":1,\"pageSize\":2,\"total\":10,\"totalPages\":5}}"
+ },
+ "activeModel": {
+  "url": "/metaontoos-platform/ontology-kernel-api/models/active",
+  "status": 200,
+  "body": "{\"revision\":6,\"status\":\"published\",\"digest\":\"111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee\",\"definition\":{\"modelId\":\"local-ontology\",\"version\":\"snapshot-5\",\"objectTypes\":[{\"id\":\"partner\",\"properties\":[{\"id\":\"partner-name\",\"kind\":\"string\",\"required\":true,\"name\":\"名称\",\"key\":\"name\",\"origin\":\"source\",\"description\":\"当前业务对象的规范称呼。\"},{\"id\":\"partner-status\",\"kind\":\"enum\",\"required\":true,\"name\":\"业务状态\",\"key\":\"status\",\"origin\":\"platform\",\"description\":\"业务使用状态，含义引用已发布语义。\"},{\"id\":\"partner-quantity\",\"kind\":\"number\",\"required\":false,\"name\":\"业务数量\",\"key\":\"quantity\",\"origin\":\"source\",\"description\":\"按规范单位表达的示例业务数量。\"}],\"name\":\"业务伙伴\",\"key\":\"partner\",\"parentId\":\"\",\"description\":\"中性的跨行业业务描述示例，不限定首"
+ }
+}

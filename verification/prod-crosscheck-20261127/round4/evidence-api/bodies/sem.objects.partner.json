@@ -1,0 +1,18 @@
+{
+ "id": "sem.objects.partner",
+ "method": "GET",
+ "path": "/api/data/semantic/objects?pageSize=100&typeId=partner",
+ "base": "ui",
+ "status": 400,
+ "headers": {
+  "cache-control": "no-store",
+  "connection": "keep-alive",
+  "content-type": "application/json; charset=utf-8",
+  "date": "Sun, 29 Nov 2026 20:20:04 GMT",
+  "keep-alive": "timeout=5",
+  "transfer-encoding": "chunked",
+  "x-content-type-options": "nosniff",
+  "x-metaontoos-api-version": "1"
+ },
+ "body": "{\"message\":\"本体数据查询参数无效。\"}"
+}

@@ -1,0 +1,137 @@
+{
+  "ranAt": "2026-11-29T19:04:03.624Z",
+  "base": "http://127.0.0.1:3103",
+  "steps": [
+    {
+      "label": "1-devlogin",
+      "status": 303,
+      "ms": 358,
+      "location": "http://127.0.0.1:3103/workbench",
+      "setCookie": "<redacted>; HttpOnly; SameSite=Strict; Path=/; Max-Age=86400",
+      "body": ""
+    },
+    {
+      "label": "2-session-before",
+      "status": 200,
+      "ms": 129,
+      "body": "{\"user\":{\"id\":\"0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e\",\"principalId\":\"local-operator\",\"email\":\"admin@metaontoos.com\",\"label\":\"工作台操作员\"},\"expiresAt\":\"2026-11-30T19:"
+    },
+    {
+      "label": "3-get-logout",
+      "status": 303,
+      "ms": 481,
+      "location": "http://127.0.0.1:3103/login?reason=signed-out",
+      "setCookie": "metaontoos_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0",
+      "body": ""
+    },
+    {
+      "label": "4-session-after-get-logout",
+      "status": 401,
+      "ms": 2,
+      "body": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
+    },
+    {
+      "label": "5-post-logout",
+      "status": 200,
+      "ms": 3,
+      "setCookie": "metaontoos_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0",
+      "body": "{\"ok\":true}"
+    },
+    {
+      "label": "6-session-after-post-logout",
+      "status": 401,
+      "ms": 1,
+      "body": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
+    },
+    {
+      "label": "7-devlogin-again",
+      "status": 303,
+      "ms": 200,
+      "location": "http://127.0.0.1:3103/workbench",
+      "setCookie": "<redacted>; HttpOnly; SameSite=Strict; Path=/; Max-Age=86400",
+      "body": ""
+    },
+    {
+      "label": "8-session-again",
+      "status": 200,
+      "ms": 101,
+      "body": "{\"user\":{\"id\":\"0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e\",\"principalId\":\"local-operator\",\"email\":\"admin@metaontoos.com\",\"label\":\"工作台操作员\"},\"expiresAt\":\"2026-11-30T19:"
+    }
+  ],
+  "checks": [
+    {
+      "id": "login.303",
+      "ok": true,
+      "got": 303,
+      "want": 303
+    },
+    {
+      "id": "login.location",
+      "ok": true,
+      "got": "http://127.0.0.1:3103/workbench",
+      "want": "…/workbench"
+    },
+    {
+      "id": "login.cookie",
+      "ok": true,
+      "got": true,
+      "want": true
+    },
+    {
+      "id": "session.before",
+      "ok": true,
+      "got": 200,
+      "want": 200
+    },
+    {
+      "id": "getlogout.303",
+      "ok": true,
+      "got": 303,
+      "want": 303
+    },
+    {
+      "id": "getlogout.location",
+      "ok": true,
+      "got": "http://127.0.0.1:3103/login?reason=signed-out",
+      "want": "…?reason=signed-out"
+    },
+    {
+      "id": "getlogout.clear",
+      "ok": true,
+      "got": "metaontoos_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0",
+      "want": "Max-Age=0"
+    },
+    {
+      "id": "session.after.getlogout",
+      "ok": true,
+      "got": 401,
+      "want": 401
+    },
+    {
+      "id": "postlogout.2xx",
+      "ok": true,
+      "got": 200,
+      "want": "200/204/303"
+    },
+    {
+      "id": "session.after.postlogout",
+      "ok": true,
+      "got": 401,
+      "want": 401
+    },
+    {
+      "id": "relogin.303",
+      "ok": true,
+      "got": 303,
+      "want": 303
+    },
+    {
+      "id": "session.again",
+      "ok": true,
+      "got": 200,
+      "want": 200
+    }
+  ],
+  "pass": 12,
+  "fail": 0
+}

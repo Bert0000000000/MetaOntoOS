@@ -1,0 +1,25 @@
+// Read-only: dump the published snapshot-5 model detail (object types, releases, bindings) for inspection.
+import {createRequire} from 'node:module';
+import {readFile,writeFile} from 'node:fs/promises';
+import {dirname,resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+const require=createRequire('C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/package.json');
+const {chromium}=require('playwright');
+const here=dirname(fileURLToPath(import.meta.url));
+const origin='http://127.0.0.1:3103';
+const account=JSON.parse(await readFile('D:/Hermes/Runtime/MetaOntoOS/development/local-account.json','utf8'));
+const browser=await chromium.launch({headless:true});
+const context=await browser.newContext();
+const page=await context.newPage();
+await page.goto(origin+'/login',{waitUntil:'domcontentloaded',timeout:60000});
+await page.locator('input[type="email"],input[name="email"]').first().fill(account.email);
+await page.locator('input[type="password"]').first().fill(account.password);
+await page.locator('button[type="submit"]').first().click();
+await page.waitForURL(u=>!u.pathname.startsWith('/login'),{timeout:60000});
+const data=await page.evaluate(async()=>{const r=await fetch('/metaontoos-platform/ontology-kernel-api/models/local-ontology/versions/snapshot-5',{credentials:'same-origin',signal:AbortSignal.timeout(30000)});return {status:r.status,text:await r.text()};});
+await writeFile(resolve(here,'..','kernel-model-snapshot5.json'),data.text+'\n','utf8');
+const body=JSON.parse(data.text);
+const def=body.definition??body;
+const types=(def.objectTypes??def.objects??[]).map(o=>({id:o.id,releases:(o.releases??[]).map(r=>({version:r.version,deleted:r.deleted,pins:(r.boundFilePins??[]).length})),bindings:(def.bindings??[]).filter(b=>b.objectId===o.id).map(b=>({id:b.id,sourceId:b.sourceId}))}));
+console.log(JSON.stringify({status:data.status,keys:Object.keys(body),defKeys:Object.keys(def),types,topReleases:def.releases?.length,version:def.version},null,2));
+await browser.close();

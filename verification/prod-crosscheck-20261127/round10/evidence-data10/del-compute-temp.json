@@ -1,0 +1,12 @@
+{
+  "method": "DELETE",
+  "path": "/metaontoos-platform/data-api/compute/definitions/d943ed79-c295-44d7-93e4-ecead73952f1",
+  "status": 200,
+  "durationMs": 307,
+  "bytes": 60,
+  "error": null,
+  "json": {
+    "id": "d943ed79-c295-44d7-93e4-ecead73952f1",
+    "deleted": true
+  }
+}

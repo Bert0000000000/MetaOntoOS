@@ -1,0 +1,315 @@
+{
+  "sharedRevision": 374,
+  "sharedCounts": {
+    "members": 18,
+    "roles": 18,
+    "policies": 3,
+    "groups": 1,
+    "credentials": 1,
+    "resources": 8,
+    "parameters": []
+  },
+  "sharedSample": {
+    "member": {
+      "id": "local-operator",
+      "kind": "human",
+      "name": "工作台操作员",
+      "email": "",
+      "status": "active",
+      "roleIds": [
+        "administrator"
+      ],
+      "delegateId": ""
+    },
+    "role": {
+      "id": "administrator",
+      "name": "平台管理员",
+      "draft": {
+        "grants": [
+          {
+            "effect": "allow",
+            "actions": [
+              "read",
+              "write",
+              "publish",
+              "manage"
+            ],
+            "resourceId": "*",
+            "recordScope": "all",
+            "hiddenFields": []
+          }
+        ]
+      },
+      "status": "active",
+      "builtin": true,
+      "version": 1,
+      "effective": {
+        "grants": [
+          {
+            "effect": "allow",
+            "actions": [
+              "read",
+              "write",
+              "publish",
+              "manage"
+            ],
+            "resourceId": "*",
+            "recordScope": "all",
+            "hiddenFields": []
+          }
+        ]
+      }
+    },
+    "policy": {
+      "id": "policy-application-default",
+      "name": "应用业务执行预授权",
+      "draft": {
+        "mode": "auto",
+        "name": "应用业务执行预授权",
+        "maxAmount": 10000,
+        "resourceId": "application",
+        "validMinutes": 30,
+        "confirmGroupId": "718544ed-223a-4ffa-9abb-763dff158311"
+      },
+      "status": "active",
+      "version": 1,
+      "effective": {
+        "mode": "auto",
+        "name": "应用业务执行预授权",
+        "maxAmount": 10000,
+        "resourceId": "application",
+        "validMinutes": 30,
+        "confirmGroupId": "718544ed-223a-4ffa-9abb-763dff158311"
+      }
+    },
+    "credential": {
+      "id": "223313eb-0f67-4b9e-88eb-ba07e6eee14c",
+      "name": "DeepSeek APIKEY",
+      "status": "active",
+      "version": 1,
+      "updatedAt": "2026-10-16T00:36:50.466Z",
+      "subjectIds": [
+        "local-operator"
+      ],
+      "resourceIds": [
+        "shared",
+        "ontology",
+        "ai"
+      ]
+    },
+    "resource": {
+      "id": "shared",
+      "kind": "configuration",
+      "name": "共享配置",
+      "centre": "SHARED"
+    },
+    "parameterKeys": []
+  },
+  "models": {
+    "count": 17,
+    "statuses": {
+      "draft": 6,
+      "published": 11
+    },
+    "first": {
+      "modelId": "acceptance-r6-a1-20261125234631",
+      "version": "1",
+      "digest": "1808ab26c490de5bb70bacd0dbcc9519229b7b875879d80f6f16fecc66ff2d6b",
+      "revision": 1,
+      "status": "draft",
+      "active": false,
+      "activeInModel": false,
+      "workspaceActive": false
+    },
+    "draft": {
+      "modelId": "acceptance-r6-a1-20261125234631",
+      "version": "1",
+      "digest": "1808ab26c490de5bb70bacd0dbcc9519229b7b875879d80f6f16fecc66ff2d6b",
+      "revision": 1,
+      "status": "draft",
+      "active": false,
+      "activeInModel": false,
+      "workspaceActive": false
+    },
+    "published": {
+      "modelId": "acceptance-r6-f1-20261126000349",
+      "version": "1",
+      "digest": "7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368",
+      "revision": 3,
+      "status": "published",
+      "active": true,
+      "activeInModel": true,
+      "workspaceActive": false
+    }
+  },
+  "active": {
+    "modelId": "local-ontology",
+    "version": "snapshot-5",
+    "revision": 6,
+    "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee",
+    "keys": [
+      "revision",
+      "status",
+      "digest",
+      "definition"
+    ]
+  },
+  "catalog": {
+    "count": 11,
+    "models": [
+      {
+        "modelId": "acceptance-r6-f1-20261126000349",
+        "version": "1",
+        "digest": "7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368",
+        "active": true
+      },
+      {
+        "modelId": "local-ontology",
+        "version": "22",
+        "digest": "d4c5652b82eb828616f3dcb303b8dd8472626086675442b9cd40c8a92156ba9f",
+        "active": false
+      },
+      {
+        "modelId": "local-ontology",
+        "version": "23.1",
+        "digest": "ab894eb300a28f6af50426af06eaa2b0399a058908594e1c620dae59d714886d",
+        "active": false
+      },
+      {
+        "modelId": "local-ontology",
+        "version": "snapshot-4",
+        "digest": "c2bf3423932b3aab295a831aac4575d9586e557599f5fb0a953e2d6c637fb987",
+        "active": false
+      },
+      {
+        "modelId": "local-ontology",
+        "version": "snapshot-5",
+        "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee",
+        "active": true
+      },
+      {
+        "modelId": "local-ontology",
+        "version": "snapshot-6",
+        "digest": "1fda1061807f8b962a8023372016490b5771479e0dc70838ba2f91851af7ca98",
+        "active": false
+      },
+      {
+        "modelId": "local-ontology",
+        "version": "snapshot-7",
+        "digest": "4ab82cdb9601e11cbe679bca0fed79b6fb2a3eb88a4341da974f0ba657cb90bc",
+        "active": false
+      },
+      {
+        "modelId": "r8x-objrelease-mx2piedz",
+        "version": "0.9",
+        "digest": "f4cde790b86dfd3b0b3807ae8d22c27f3936d2541e79ab206055555d87a2caac",
+        "active": true
+      },
+      {
+        "modelId": "r8x-objrelease-mx2piedz",
+        "version": "1.0",
+        "digest": "f16b8941cb6d02f3b71cadfc5c3e7f1cc98567d6ca547f57458f9eb517656c18",
+        "active": false
+      },
+      {
+        "modelId": "r8x-objrelease-mx2piedz",
+        "version": "snapshot-1",
+        "digest": "c8b6ff8c80bf9d9402cc2c2c0000d5256702d192bc04fe687ff873403433749e",
+        "active": false
+      },
+      {
+        "modelId": "本地初始化验收_20261026",
+        "version": "1",
+        "digest": "94089d0f51feb11e7e0144f012cb18bdc50a80754bb0858e2e8318e1a6eb2d1e",
+        "active": true
+      }
+    ]
+  },
+  "docs": {
+    "count": 5,
+    "first": {
+      "id": "9f08a2d9-5dbc-44d2-9a9c-7cd53d650d44",
+      "title": "r4c-验收知识-1795983782905",
+      "sourceKind": "asset",
+      "sourceRef": "CSV",
+      "sourceId": "8c98cbc50f139fe75cac2d1c07446e3a875385f896b46383ba5bc4478da4f824.t.Q1NW",
+      "sourceDigest": "2905a9ba3042a7bc149d87beb873d1339121992dcd173f71aae9d9b0747f7838",
+      "contentHash": "f98db53edf4cb3714ad905b1efb6a9599c54bc5ebeed1ac2343668180858c2c7",
+      "chunkCount": 2,
+      "createdAt": "2026-11-29T20:22:45.102Z"
+    }
+  },
+  "apps": {
+    "count": 1,
+    "first": {
+      "id": "acb6ec56-66f2-461b-a041-498f579674f5",
+      "name": "验收应用-合作伙伴状态",
+      "status": "published",
+      "revision": 1,
+      "modelId": "local-ontology",
+      "modelVersion": "snapshot-5",
+      "objectId": "partner",
+      "objectVersion": "1.1",
+      "actionId": "maintain-partner",
+      "flowId": "partner-maintenance",
+      "updatedAt": "2026-11-27T00:34:12.297Z"
+    }
+  },
+  "proposals": {
+    "count": 10,
+    "statuses": {
+      "succeeded": 2,
+      "compensated": 3,
+      "confirmed": 4,
+      "pending": 1
+    },
+    "first": {
+      "id": "091bc4da-200a-461b-b9ac-6728d8dcd2f1",
+      "status": "succeeded",
+      "revision": 2,
+      "selection": {
+        "objectId": "partner",
+        "version": "1.1",
+        "actionId": "maintain-partner",
+        "flowId": "partner-maintenance"
+      },
+      "createdAt": "2026-11-29T21:16:28.252Z",
+      "expiresAt": "2026-11-29T21:46:28.252Z",
+      "amount": "0",
+      "targetCount": 3,
+      "eligibility": {
+        "canConfirm": false,
+        "canExecute": false,
+        "canCompensate": true,
+        "code": "EXPLICIT_COMPENSATION_REQUIRED",
+        "confirmGroupId": "718544ed-223a-4ffa-9abb-763dff158311"
+      },
+      "refreshRequired": false
+    }
+  },
+  "employees": {
+    "count": 4,
+    "first": {
+      "id": "18fa3696-1978-4d57-9c7d-1104ed40a33a",
+      "key": "f4-pin-ontology-23",
+      "name": "F4 验收员工 23.1",
+      "role": "验收员工",
+      "description": "F4 本体版本绑定运行态验收",
+      "publishedVersion": 1,
+      "publishedAt": "2026-11-27T00:38:10.857Z",
+      "ontology": {
+        "modelId": "local-ontology",
+        "version": "23.1"
+      }
+    }
+  },
+  "creds": {
+    "count": 1,
+    "raw": {
+      "credentials": {
+        "arrayLength": 1,
+        "first": "{…}"
+      }
+    }
+  }
+}

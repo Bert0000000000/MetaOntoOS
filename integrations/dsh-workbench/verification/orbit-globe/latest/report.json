@@ -1,0 +1,331 @@
+{
+  "at": "2026-12-02T15:07:18.118Z",
+  "scope": "Exact standalone sources and actual OrbitHome/theme adapter in isolated browser fixtures; local test model only, no business calls or saved-settings writes",
+  "passed": 17,
+  "failed": 1,
+  "checks": [
+    {
+      "name": "source-3d-locate-then-expand",
+      "ok": true
+    },
+    {
+      "name": "source-2d-locate-then-expand",
+      "ok": true
+    },
+    {
+      "name": "OrbitHome-3d-locate-then-expand",
+      "ok": true
+    },
+    {
+      "name": "OrbitHome-2d-locate-then-expand",
+      "ok": true
+    },
+    {
+      "name": "OrbitHome-search-Enter-only-locates",
+      "ok": true
+    },
+    {
+      "name": "repeat-and-replace-search-never-skips-focus-phase",
+      "ok": true
+    },
+    {
+      "name": "clearing-search-and-Escape-cancel-focus",
+      "ok": true
+    },
+    {
+      "name": "no-results-recovers-without-stale-expanded-state",
+      "ok": true
+    },
+    {
+      "name": "focus-survives-theme-and-view-changes",
+      "ok": true
+    },
+    {
+      "name": "focused-stage-persists-through-reload-and-model-recovery",
+      "ok": false,
+      "error": "locator.waitFor: Timeout 6500ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"platform-home-orbit\"]').contentFrame().locator('#stat-objects').filter({ hasText: /^—$/ }) to be visible\u001b[22m\n"
+    },
+    {
+      "name": "deleting-focused-object-does-not-resurrect-it-on-recovery",
+      "ok": true
+    },
+    {
+      "name": "expanded-child-and-parent-navigation-stays-direct",
+      "ok": true
+    },
+    {
+      "name": "reduced-motion-focus-and-expansion-settle-to-static",
+      "ok": true
+    },
+    {
+      "name": "mobile-focus-remains-centered-and-clickable",
+      "ok": true
+    },
+    {
+      "name": "manual-drag-3d-exits-focus-and-persists-free-browsing",
+      "ok": true
+    },
+    {
+      "name": "manual-drag-2d-exits-focus-and-persists-free-browsing",
+      "ok": true
+    },
+    {
+      "name": "mobile-ancestor-spheres-remain-separate-and-return-directly",
+      "ok": true
+    },
+    {
+      "name": "animated-search-focus-holds-the-front-center-target",
+      "ok": true
+    }
+  ],
+  "observations": [
+    {
+      "name": "source-3d-focused",
+      "mode": "3d",
+      "state": null,
+      "geometry": [
+        {
+          "id": "order",
+          "centerX": 0.5,
+          "centerY": 0.5
+        }
+      ]
+    },
+    {
+      "name": "source-3d-expanded",
+      "mode": "3d",
+      "state": null,
+      "geometry": [
+        {
+          "id": "order",
+          "centerX": 0.3,
+          "centerY": 0.5002631578947369
+        }
+      ]
+    },
+    {
+      "name": "source-2d-focused",
+      "mode": "2d",
+      "state": null,
+      "geometry": [
+        {
+          "id": "order",
+          "centerX": 0.5,
+          "centerY": 0.5
+        }
+      ]
+    },
+    {
+      "name": "source-2d-expanded",
+      "mode": "2d",
+      "state": null,
+      "geometry": [
+        {
+          "id": "order",
+          "centerX": 0.3,
+          "centerY": 0.5002631578947369
+        }
+      ]
+    },
+    {
+      "name": "host-3d-focused",
+      "mode": "3d",
+      "state": {
+        "mode": "3d",
+        "motion": "system",
+        "focused": "order",
+        "selected": null,
+        "drawer": false,
+        "tab": "children",
+        "property": null,
+        "query": "订单",
+        "zoom": 1,
+        "yaw": -0.8291669029337564,
+        "pitch": 0,
+        "branchOffset": 0
+      },
+      "geometry": [
+        {
+          "id": "order",
+          "centerX": 0.5,
+          "centerY": 0.5
+        }
+      ]
+    },
+    {
+      "name": "host-3d-expanded",
+      "mode": "3d",
+      "state": {
+        "mode": "3d",
+        "motion": "system",
+        "focused": null,
+        "selected": "order",
+        "drawer": true,
+        "tab": "children",
+        "property": null,
+        "query": "订单",
+        "zoom": 1,
+        "yaw": -0.8291669029337564,
+        "pitch": 0,
+        "branchOffset": 0
+      },
+      "geometry": [
+        {
+          "id": "order",
+          "centerX": 0.3,
+          "centerY": 0.5002631578947369
+        }
+      ]
+    },
+    {
+      "name": "host-2d-focused",
+      "mode": "2d",
+      "state": {
+        "mode": "2d",
+        "motion": "system",
+        "focused": "order",
+        "selected": null,
+        "drawer": false,
+        "tab": "children",
+        "property": null,
+        "query": "订单",
+        "zoom": 1,
+        "yaw": -0.8291669029337564,
+        "pitch": 0,
+        "branchOffset": 0
+      },
+      "geometry": [
+        {
+          "id": "order",
+          "centerX": 0.5,
+          "centerY": 0.5
+        }
+      ]
+    },
+    {
+      "name": "host-2d-expanded",
+      "mode": "2d",
+      "state": {
+        "mode": "2d",
+        "motion": "system",
+        "focused": null,
+        "selected": "order",
+        "drawer": true,
+        "tab": "children",
+        "property": null,
+        "query": "订单",
+        "zoom": 1,
+        "yaw": -0.8291669029337564,
+        "pitch": 0,
+        "branchOffset": 0
+      },
+      "geometry": [
+        {
+          "id": "order",
+          "centerX": 0.3,
+          "centerY": 0.5002631578947369
+        }
+      ]
+    },
+    {
+      "name": "mobile-focused",
+      "mode": "3d",
+      "state": {
+        "mode": "3d",
+        "motion": "system",
+        "focused": "order",
+        "selected": null,
+        "drawer": false,
+        "tab": "children",
+        "property": null,
+        "query": "订单",
+        "zoom": 1,
+        "yaw": -0.8291669029337564,
+        "pitch": 0,
+        "branchOffset": 0
+      },
+      "geometry": [
+        {
+          "id": "order",
+          "centerX": 0.5,
+          "centerY": 0.5
+        }
+      ]
+    },
+    {
+      "name": "mobile-expanded",
+      "mode": "3d",
+      "state": {
+        "mode": "3d",
+        "motion": "system",
+        "focused": null,
+        "selected": "order",
+        "drawer": false,
+        "tab": "children",
+        "property": null,
+        "query": "订单",
+        "zoom": 1,
+        "yaw": -0.8291669029337564,
+        "pitch": 0,
+        "branchOffset": 0
+      },
+      "geometry": [
+        {
+          "id": "order",
+          "centerX": 0.28000000910972483,
+          "centerY": 0.5
+        }
+      ]
+    },
+    {
+      "name": "mobile-parent-return",
+      "mode": "3d",
+      "state": {
+        "mode": "3d",
+        "motion": "system",
+        "focused": null,
+        "selected": "work_item",
+        "drawer": true,
+        "tab": "children",
+        "property": null,
+        "query": "销售订单",
+        "zoom": 1,
+        "yaw": -1.7458712849401294,
+        "pitch": 0.10016742116155979,
+        "branchOffset": 0
+      },
+      "geometry": [
+        {
+          "id": "work_item",
+          "centerX": 0.28000000910972483,
+          "centerY": 0.5
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "unexpectedRequests": [],
+  "before": {
+    "docs/prototypes/orbit/index.html": "c2f87d87750c0ce3595d46f75ecbdc4dc0904c522a0e3264418b1fa13870a5c4",
+    "docs/prototypes/orbit/orbit.css": "e48fc343c177d72072f24a5999e1476cb21c62b4be8a0081347166f6a40d1c87",
+    "docs/prototypes/orbit/orbit-effects.js": "f5dbf250b2924ed15b18e55e9159e6908db7505d51ef1fe2d8136041fc0763d0",
+    "docs/prototypes/orbit/orbit.js": "5d7df0b1801ae08fe6e8f874b74b7695c5adf53d4c5e037d1ed67423b7d1fb25",
+    "integrations/dsh-workbench/src/framework/OrbitHome.tsx": "88b39699422c7d38e597bb3c4a1ff769abbe375a5039f44e2e41fa0a7d58d28a",
+    "integrations/dsh-workbench/src/framework/theme.ts": "98f5b7a8039d1241ed5e8ff9c4b93f624776e826ef8878079b84df67152714ff",
+    "integrations/dsh-workbench/src/framework/use-ontology-orbit.ts": "ff71c8b1b6b1290ea062f2732a501a6d143b6739c7392e465cc266d2a648d834",
+    "integrations/dsh-workbench/src/framework/ontology-orbit-model.ts": "4917d3ce828cbf548a2e4cf91294a5b53c15087e59ad44a59e7b6a122992597a",
+    "integrations/dsh-workbench/scripts/test-orbit-globe-browser.mjs": "5d34f257a5bbf925bec72d4c326ee5b320188ab91a50e48553e8dec545545e5c"
+  },
+  "after": {
+    "docs/prototypes/orbit/index.html": "c2f87d87750c0ce3595d46f75ecbdc4dc0904c522a0e3264418b1fa13870a5c4",
+    "docs/prototypes/orbit/orbit.css": "e48fc343c177d72072f24a5999e1476cb21c62b4be8a0081347166f6a40d1c87",
+    "docs/prototypes/orbit/orbit-effects.js": "f5dbf250b2924ed15b18e55e9159e6908db7505d51ef1fe2d8136041fc0763d0",
+    "docs/prototypes/orbit/orbit.js": "5d7df0b1801ae08fe6e8f874b74b7695c5adf53d4c5e037d1ed67423b7d1fb25",
+    "integrations/dsh-workbench/src/framework/OrbitHome.tsx": "88b39699422c7d38e597bb3c4a1ff769abbe375a5039f44e2e41fa0a7d58d28a",
+    "integrations/dsh-workbench/src/framework/theme.ts": "98f5b7a8039d1241ed5e8ff9c4b93f624776e826ef8878079b84df67152714ff",
+    "integrations/dsh-workbench/src/framework/use-ontology-orbit.ts": "ff71c8b1b6b1290ea062f2732a501a6d143b6739c7392e465cc266d2a648d834",
+    "integrations/dsh-workbench/src/framework/ontology-orbit-model.ts": "4917d3ce828cbf548a2e4cf91294a5b53c15087e59ad44a59e7b6a122992597a",
+    "integrations/dsh-workbench/scripts/test-orbit-globe-browser.mjs": "5d34f257a5bbf925bec72d4c326ee5b320188ab91a50e48553e8dec545545e5c"
+  },
+  "sourceStable": true
+}

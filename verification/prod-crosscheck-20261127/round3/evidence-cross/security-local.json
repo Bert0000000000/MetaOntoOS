@@ -1,0 +1,219 @@
+{
+  "startedAt": "2026-11-29T19:09:04.906Z",
+  "checks": [
+    {
+      "label": "anon.headers /metaontoos-platform/auth/config",
+      "status": 502,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "message": "账号服务响应无效，请重试。"
+      }
+    },
+    {
+      "label": "anon.headers /",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "text/html; charset=utf-8"
+      },
+      "body": "<!doctype html>\n<html lang=\"zh-CN\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <meta name=\"theme-color\" content=\"#08090b\" />\n    <meta name=\"description\" content=\"HuntianOS，以本体连接业务知识、企业数据与智能协作，为企业构建可行动的硅基大脑。\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/website/brand/huntian-icon.svg\" />\n    <title>HuntianOS</title>\n    <script type=\"module\" crossorigin src=\"/website/assets/index-B1sUj0BP.js\"></script>\n    <link rel=\"stylesheet\" crossorigin href=\"/website/assets/index-BxBpplBm.css\">\n  </head>\n  <body>\n    <div i"
+    },
+    {
+      "label": "anon.headers /login",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "text/html; charset=utf-8"
+      },
+      "body": "<!doctype html>\n<html lang=\"zh-CN\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <meta name=\"theme-color\" content=\"#08090b\" />\n    <meta name=\"description\" content=\"HuntianOS，以本体连接业务知识、企业数据与智能协作，为企业构建可行动的硅基大脑。\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/website/brand/huntian-icon.svg\" />\n    <title>HuntianOS</title>\n    <script type=\"module\" crossorigin src=\"/website/assets/index-B1sUj0BP.js\"></script>\n    <link rel=\"stylesheet\" crossorigin href=\"/website/assets/index-BxBpplBm.css\">\n  </head>\n  <body>\n    <div i"
+    },
+    {
+      "label": "anon.headers /workbench",
+      "status": 401,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "code": "UNAUTHORIZED",
+        "message": "登录状态已过期，请重新登录后继续。"
+      }
+    },
+    {
+      "label": "dev-login cookie",
+      "status": 303,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8",
+        "set-cookie": "metaontoos_session=1tEAFAGmOJpMi1zNOZVbF1yLvYT-DOM1kmYqAuJuqQk; HttpOnly; SameSite=Strict; Path=/; Max-Age=86400"
+      },
+      "body": "",
+      "setCookies": [
+        "metaontoos_session=1tEAFAGmOJpMi1zNOZVbF1yLvYT-DOM1kmYqAuJuqQk; HttpOnly; SameSite=Strict; Path=/; Max-Age=86400"
+      ]
+    },
+    {
+      "label": "leak unknown asset",
+      "status": 404,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "message": "数据接口不存在。"
+      }
+    },
+    {
+      "label": "leak traversal asset",
+      "status": 400,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "code": "INVALID_REQUEST_TARGET",
+        "message": "请求内容不完整或格式不正确，请检查后重试；当前输入仍保留。"
+      }
+    },
+    {
+      "label": "leak bad service id",
+      "status": 404,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "message": "数据接口不存在。"
+      }
+    },
+    {
+      "label": "leak invalid json query",
+      "status": 422,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "message": "对象查询格式无效。"
+      }
+    },
+    {
+      "label": "inject x-account-id",
+      "status": 400,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "message": "调用者不能指定工作区或人员身份。"
+      }
+    },
+    {
+      "label": "inject x-operator-id",
+      "status": 400,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "code": "CALLER_IDENTITY_FORBIDDEN",
+        "message": "请求内容不完整或格式不正确，请检查后重试；当前输入仍保留。"
+      }
+    },
+    {
+      "label": "inject x-workspace-id",
+      "status": 400,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "code": "CALLER_IDENTITY_FORBIDDEN",
+        "message": "请求内容不完整或格式不正确，请检查后重试；当前输入仍保留。"
+      }
+    },
+    {
+      "label": "inject anon write",
+      "status": 401,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "code": "UNAUTHORIZED",
+        "message": "登录状态已过期，请重新登录后继续。"
+      }
+    }
+  ],
+  "rateLimit": {
+    "email": "rate-limit-probe-1795979346049@example.test",
+    "statuses": [
+      {
+        "i": 1,
+        "status": 401,
+        "retryAfter": null,
+        "code": "UNAUTHORIZED",
+        "message": "请登录后访问工作区。"
+      },
+      {
+        "i": 2,
+        "status": 401,
+        "retryAfter": null,
+        "code": "UNAUTHORIZED",
+        "message": "请登录后访问工作区。"
+      },
+      {
+        "i": 3,
+        "status": 401,
+        "retryAfter": null,
+        "code": "UNAUTHORIZED",
+        "message": "请登录后访问工作区。"
+      },
+      {
+        "i": 4,
+        "status": 401,
+        "retryAfter": null,
+        "code": "UNAUTHORIZED",
+        "message": "请登录后访问工作区。"
+      },
+      {
+        "i": 5,
+        "status": 401,
+        "retryAfter": null,
+        "code": "UNAUTHORIZED",
+        "message": "请登录后访问工作区。"
+      },
+      {
+        "i": 6,
+        "status": 401,
+        "retryAfter": null,
+        "code": "UNAUTHORIZED",
+        "message": "请登录后访问工作区。"
+      },
+      {
+        "i": 7,
+        "status": 401,
+        "retryAfter": null,
+        "code": "UNAUTHORIZED",
+        "message": "请登录后访问工作区。"
+      },
+      {
+        "i": 8,
+        "status": 401,
+        "retryAfter": null,
+        "code": "UNAUTHORIZED",
+        "message": "请登录后访问工作区。"
+      },
+      {
+        "i": 9,
+        "status": 429,
+        "retryAfter": null,
+        "code": "RATE_LIMITED",
+        "message": "请求过于频繁，请稍后重试。"
+      }
+    ]
+  }
+}

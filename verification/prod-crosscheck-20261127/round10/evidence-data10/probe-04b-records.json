@@ -1,0 +1,42 @@
+{
+  "generated": "2026-11-30T07:03:24.283Z",
+  "checks": [
+    {
+      "id": "R10-00",
+      "title": "读取语义内核活动模型",
+      "verdict": "pass",
+      "expected": "200",
+      "actual": "200 "
+    },
+    {
+      "id": "R10-00b",
+      "title": "分页读取语义模型列表",
+      "verdict": "pass",
+      "expected": "200",
+      "actual": "200 items=null total=null"
+    },
+    {
+      "id": "R10-00c",
+      "title": "模型列表缺少分页参数必须 400",
+      "verdict": "fail",
+      "expected": "400",
+      "actual": "200 "
+    }
+  ],
+  "observations": [],
+  "model": {
+    "status": "published",
+    "keys": [
+      "revision",
+      "status",
+      "digest",
+      "definition"
+    ]
+  },
+  "models": {
+    "status": 200,
+    "items": null,
+    "total": null
+  },
+  "objectTypeProbe": null
+}

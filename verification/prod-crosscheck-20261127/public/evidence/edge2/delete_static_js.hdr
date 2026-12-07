@@ -1,0 +1,9 @@
+HTTP/1.1 405 Method Not Allowed
+Server: nginx/1.28.3 (Ubuntu)
+Date: Fri, 27 Nov 2026 11:21:29 GMT
+Content-Type: text/plain; charset=utf-8
+Transfer-Encoding: chunked
+Connection: keep-alive
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+

@@ -1,0 +1,17 @@
+{
+ "id": "auth.config.api",
+ "method": "GET",
+ "path": "/api/auth/config",
+ "base": "api",
+ "status": 200,
+ "headers": {
+  "cache-control": "no-store",
+  "connection": "keep-alive",
+  "content-length": "44",
+  "content-type": "application/json; charset=utf-8",
+  "date": "Sun, 29 Nov 2026 20:19:40 GMT",
+  "keep-alive": "timeout=72",
+  "x-content-type-options": "nosniff"
+ },
+ "body": "{\"mode\":\"account\",\"bootstrapRequired\":false}"
+}

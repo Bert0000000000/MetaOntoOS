@@ -1,0 +1,458 @@
+{
+  "generated": "2026-11-30T07:09:21.719Z",
+  "checks": [
+    {
+      "id": "R10-40",
+      "title": "活动模型读取",
+      "verdict": "fail",
+      "expected": "200",
+      "actual": "null fetch failed"
+    },
+    {
+      "id": "R10-41",
+      "title": "模型列表分页读取",
+      "verdict": "fail",
+      "expected": "200",
+      "actual": "null fetch failed"
+    },
+    {
+      "id": "R10-50",
+      "title": "DELETE 平台记录到达业务层（501 设计决策，非宿主 403）",
+      "verdict": "pass",
+      "expected": "501 PLATFORM_RECORD_DELETE_UNSUPPORTED",
+      "actual": "null ",
+      "note": ""
+    },
+    {
+      "id": "R10-51",
+      "title": "写入多余字段必须 422",
+      "verdict": "pass",
+      "expected": "422",
+      "actual": "422 INVALID_PLATFORM_RECORD"
+    },
+    {
+      "id": "R10-52",
+      "title": "写入缺字段必须 422",
+      "verdict": "pass",
+      "expected": "422",
+      "actual": "422 INVALID_PLATFORM_RECORD"
+    },
+    {
+      "id": "R10-53",
+      "title": "同源 POST 缺 Origin 必须 403",
+      "verdict": "pass",
+      "expected": "403",
+      "actual": "403 仅允许当前工作台的同源操作。"
+    },
+    {
+      "id": "R10-54",
+      "title": "跨源 POST 必须 403",
+      "verdict": "pass",
+      "expected": "403",
+      "actual": "403 UNTRUSTED_ORIGIN"
+    },
+    {
+      "id": "R10-55",
+      "title": "记录删除带查询参数必须 400（宿主），后端为 422",
+      "verdict": "pass",
+      "expected": "400",
+      "actual": "400 查询参数无效。"
+    },
+    {
+      "id": "L-assets",
+      "title": "列表 /assets",
+      "verdict": "pass",
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "id": "L-assets-p2",
+      "title": "列表 /assets?page=2&pageSize=10",
+      "verdict": "pass",
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "id": "L-assets-page0",
+      "title": "列表 /assets?page=0&pageSize=10",
+      "verdict": "pass",
+      "expected": "400",
+      "actual": "400 查询参数无效。"
+    },
+    {
+      "id": "L-assets-bigpage",
+      "title": "列表 /assets?pageSize=1000",
+      "verdict": "pass",
+      "expected": "400",
+      "actual": "400 查询参数无效。"
+    },
+    {
+      "id": "L-notifications",
+      "title": "列表 /notifications",
+      "verdict": "pass",
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "id": "L-operations",
+      "title": "列表 /operations",
+      "verdict": "pass",
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "id": "L-governance",
+      "title": "列表 /governance",
+      "verdict": "pass",
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "id": "L-service-calls",
+      "title": "列表 /service-calls",
+      "verdict": "pass",
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "id": "L-columnar",
+      "title": "列表 /columnar",
+      "verdict": "pass",
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "id": "L-columnar-compute",
+      "title": "列表 /columnar?sourceKind=compute-result",
+      "verdict": "pass",
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "id": "L-columnar-bogus",
+      "title": "列表 /columnar?sourceKind=bogus",
+      "verdict": "pass",
+      "expected": "400",
+      "actual": "400 查询参数无效。"
+    },
+    {
+      "id": "L-compute-definitions",
+      "title": "列表 /compute/definitions",
+      "verdict": "pass",
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "id": "L-compute-runs",
+      "title": "列表 /compute/runs",
+      "verdict": "pass",
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "id": "L-services",
+      "title": "列表 /services",
+      "verdict": "pass",
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "id": "L-metrics",
+      "title": "列表 /metrics",
+      "verdict": "pass",
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "id": "L-integration-datasets",
+      "title": "列表 /integration/datasets",
+      "verdict": "pass",
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "id": "L-integration-runs",
+      "title": "列表 /integration/runs",
+      "verdict": "pass",
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "id": "L-integration-events",
+      "title": "列表 /integration/events",
+      "verdict": "pass",
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "id": "L-metadata-proposals",
+      "title": "列表 /metadata-changes/proposals",
+      "verdict": "pass",
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "id": "L-metadata-log",
+      "title": "列表 /metadata-changes/log",
+      "verdict": "pass",
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "id": "L-integration-sources",
+      "title": "列表 /integration/sources",
+      "verdict": "pass",
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "id": "D-asset",
+      "title": "资产详情",
+      "verdict": "pass",
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "id": "D-asset-rows",
+      "title": "资产行 page/pageSize",
+      "verdict": "pass",
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "id": "D-asset-versions",
+      "title": "资产版本列表",
+      "verdict": "pass",
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "id": "D-asset-impact",
+      "title": "资产影响面（64hex 集成数据集）",
+      "verdict": "pass",
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "id": "D-asset-404",
+      "title": "不存在资产必须 404",
+      "verdict": "pass",
+      "expected": "404",
+      "actual": "404 DATA_ASSET_NOT_FOUND"
+    },
+    {
+      "id": "D-asset-badid",
+      "title": "非法资产 id 宿主不匹配路由必须 404",
+      "verdict": "pass",
+      "expected": "404",
+      "actual": "404 数据接口不存在。"
+    },
+    {
+      "id": "D-asset-put",
+      "title": "资产 PUT 缺 Origin 必须 403",
+      "verdict": "pass",
+      "expected": "403",
+      "actual": "403 仅允许当前工作台的同源操作。"
+    },
+    {
+      "id": "D-columnar-query",
+      "title": "列式查询（空查询体）",
+      "verdict": "pass",
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "id": "D-columnar-query-page",
+      "title": "列式查询（page/pageSize）",
+      "verdict": "pass",
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "id": "D-columnar-query-bad",
+      "title": "列式查询不支持的 limit 参数必须 422",
+      "verdict": "pass",
+      "expected": "422",
+      "actual": "422 INVALID_DATA_REQUEST"
+    },
+    {
+      "id": "D-columnar-verify",
+      "title": "列式校验（空体）",
+      "verdict": "pass",
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "id": "D-columnar-get",
+      "title": "列式快照无 GET 详情路由必须 405",
+      "verdict": "pass",
+      "expected": "405",
+      "actual": "405 该接口不支持此操作。"
+    },
+    {
+      "id": "D-columnar-del-query",
+      "title": "列式删除带查询参数必须 400（宿主）",
+      "verdict": "pass",
+      "expected": "400",
+      "actual": "400 查询参数无效。"
+    },
+    {
+      "id": "D-compute-def",
+      "title": "计算定义详情",
+      "verdict": "pass",
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "id": "D-compute-def-query",
+      "title": "计算定义详情带查询参数必须 422",
+      "verdict": "fail",
+      "expected": "422",
+      "actual": "400 查询参数无效。"
+    },
+    {
+      "id": "D-compute-run",
+      "title": "计算运行详情",
+      "verdict": "pass",
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "id": "D-service",
+      "title": "数据服务详情",
+      "verdict": "pass",
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "id": "D-service-invocations",
+      "title": "服务调用记录 page/pageSize",
+      "verdict": "pass",
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "id": "D-service-invocations-limit",
+      "title": "服务调用记录 limit 参数必须 400",
+      "verdict": "pass",
+      "expected": "400",
+      "actual": "400 查询参数无效。"
+    },
+    {
+      "id": "D-service-consumers",
+      "title": "服务消费方列表",
+      "verdict": "pass",
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "id": "D-dataset",
+      "title": "集成数据集详情",
+      "verdict": "pass",
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "id": "D-dataset-rows",
+      "title": "集成数据集行 page/pageSize（可能因停用 409）",
+      "verdict": "pass",
+      "expected": "200/409",
+      "actual": "200"
+    },
+    {
+      "id": "B-method",
+      "title": "不支持方法必须 405",
+      "verdict": "pass",
+      "expected": "405",
+      "actual": "405 该接口不支持此操作。"
+    },
+    {
+      "id": "B-route",
+      "title": "未知路由必须 404",
+      "verdict": "pass",
+      "expected": "404",
+      "actual": "404 数据接口不存在。"
+    },
+    {
+      "id": "B-traversal",
+      "title": "路径穿越必须 400/404",
+      "verdict": "pass",
+      "expected": "400/404",
+      "actual": "400 INVALID_REQUEST_TARGET"
+    },
+    {
+      "id": "B-nocookie",
+      "title": "无 Cookie 必须 401",
+      "verdict": "pass",
+      "expected": "401",
+      "actual": "401 UNAUTHORIZED"
+    },
+    {
+      "id": "B-badmatch",
+      "title": "伪造账号匹配头必须拒绝",
+      "verdict": "pass",
+      "expected": "401/403/409",
+      "actual": "409 ACCOUNT_CHANGED"
+    },
+    {
+      "id": "B-crosssite",
+      "title": "跨站 GET 必须 403",
+      "verdict": "pass",
+      "expected": "403",
+      "actual": "403 UNTRUSTED_ORIGIN"
+    },
+    {
+      "id": "B-createcolumnar",
+      "title": "POST /columnar 空体必须 422",
+      "verdict": "pass",
+      "expected": "422",
+      "actual": "422 INVALID_DATA_REQUEST"
+    },
+    {
+      "id": "B-export-nourl",
+      "title": "资产列式导出非法 id 必须 404",
+      "verdict": "pass",
+      "expected": "404",
+      "actual": "404 数据接口不存在。"
+    }
+  ],
+  "notes": [],
+  "model": {
+    "types": 0,
+    "dataRevision": ""
+  },
+  "deleteGhost": {
+    "status": null,
+    "message": ""
+  },
+  "ids": {
+    "assetId": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+    "snapshotId": "823839cf-1a71-4b29-ab47-651a7ebc101d",
+    "defId": "c9d0a542-0e27-48f4-b950-77befbabfd85",
+    "runId": "8aa1081a-db7b-47eb-ac39-eb6684158421",
+    "serviceId": "49011535-473c-407f-9c26-2ddcb1e4c239",
+    "datasetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+    "assetCount": 25,
+    "snapshotCount": 5
+  },
+  "assetSample": {
+    "keys": [
+      "id",
+      "datasetId",
+      "kind",
+      "sheet",
+      "name",
+      "description",
+      "sourceName",
+      "rowCount",
+      "columnCount",
+      "status",
+      "revision",
+      "createdAt"
+    ]
+  },
+  "tally": {
+    "fail": 3,
+    "pass": 56
+  }
+}

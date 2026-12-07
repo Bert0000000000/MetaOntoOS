@@ -1,0 +1,12 @@
+{
+  "method": "GET",
+  "path": "/metaontoos-platform/ontology-kernel-api/objects",
+  "query": "?typeId=partner&page=1&pageSize=3&dataRevision=80",
+  "status": 400,
+  "durationMs": 170,
+  "bytes": 25,
+  "error": null,
+  "json": {
+    "message": "本体数据接口路径无效。"
+  }
+}

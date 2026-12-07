@@ -1,0 +1,12 @@
+{
+  "method": "GET",
+  "path": "/metaontoos-platform/data-api/assets",
+  "query": "?page=0&pageSize=10",
+  "status": 400,
+  "durationMs": 351,
+  "bytes": 21,
+  "error": null,
+  "json": {
+    "message": "查询参数无效。"
+  }
+}

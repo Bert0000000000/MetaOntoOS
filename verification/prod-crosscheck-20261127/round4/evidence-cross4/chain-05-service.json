@@ -1,0 +1,1241 @@
+{
+  "typeId": "object-excel-demo-workshop-1015",
+  "version": "snapshot-5",
+  "consumer": "r4c-consumer-20261129200729",
+  "steps": [
+    {
+      "label": "services.before",
+      "path": "/data-api/services",
+      "method": "GET",
+      "status": 200,
+      "ms": 1170,
+      "bytes": 7588,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "items": [
+          {
+            "id": "6663ce52-c0cb-461e-ad1a-0827a0904970",
+            "name": "F5 旧语义物料服务 20261126234109",
+            "revision": 1,
+            "definition": {
+              "source": {
+                "id": "local-ontology",
+                "kind": "semantic",
+                "typeId": "object-poc-material",
+                "modelVersion": "23.1"
+              },
+              "columns": [
+                "objectId",
+                "revision",
+                "property-poc-material-code",
+                "property-poc-material-name",
+                "property-poc-material-type",
+                "property-poc-material-base-unit",
+                "property-poc-material-mfg-lead-time",
+                "property-poc-material-pur-lead-time"
+              ],
+              "filters": [],
+              "maxRows": 20,
+              "description": "验收：按已发布语义模型 local-ontology@23.1 的物料对象提供只读表格；无 SQL、无直连 Cypher，最多 20 行。"
+            },
+            "digest": "f6e18359e6a9ce3ea75859fb8db5508e48134568d03711daf6d747d1edf2dd2b",
+            "status": "retired",
+            "createdBy": "local-operator",
+            "createdAt": "2026-11-26T23:40:51.600Z",
+            "updatedAt": "2026-11-26T23:40:59.356Z",
+            "publishedAt": "2026-11-26T23:40:52.797Z",
+            "invocationCount": 2
+          },
+          {
+            "id": "08519ff9-44b9-4ade-93cb-3fe1d9e837aa",
+            "name": "F5 旧语义物料服务 20261126233954",
+            "revision": 1,
+            "definition": {
+              "source": {
+                "id": "local-ontology",
+                "kind": "semantic",
+                "typeId": "object-poc-material",
+                "modelVersion": "23.1"
+              },
+              "columns": [
+                "objectId",
+                "revision",
+                "property-poc-material-code",
+                "property-poc-material-name",
+                "property-poc-material-type",
+                "property-poc-material-base-unit",
+                "property-poc-material-mfg-lead-time",
+                "property-poc-material-pur-lead-time"
+              ],
+              "filters": [],
+              "maxRows": 20,
+              "description": "验收：按已发布语义模型 local-ontology@23.1 的物料对象提供只读表格；无 SQL、无直连 Cypher，最多 20 行。"
+            },
+            "digest": "f6e18359e6a9ce3ea75859fb8db5508e48134568d03711daf6d747d1edf2dd2b",
+            "status": "retired",
+            "createdBy": "local-operator",
+            "createdAt": "2026-11-26T23:39:37.272Z",
+            "updatedAt": "2026-11-26T23:40:07.011Z",
+            "publishedAt": "2026-11-26T23:39:38.731Z",
+            "invocationCount": 3
+          },
+          {
+            "id": "f20b2cd6-9efb-4d85-9d7a-e249e00cc0ed",
+            "name": "F5 恢复的语义物料只读服务",
+            "revision": 1,
+            "definition": {
+              "source": {
+                "id": "local-ontology",
+                "kind": "semantic",
+                "typeId": "object-poc-material",
+                "modelVersion": "23.1"
+              },
+              "columns": [
+                "objectId",
+                "revision",
+                "property-poc-material-code",
+                "property-poc-material-name",
+                "property-poc-material-type",
+                "property-poc-material-base-unit",
+                "property-poc-material-mfg-lead-time",
+                "property-poc-material-pur-lead-time"
+              ],
+              "filters": [],
+              "maxRows": 20,
+              "description": "验收：按已发布语义模型 local-ontology@23.1 的物料对象提供只读表格；无 SQL、无直连 Cypher，最多 20 行。"
+            },
+            "digest": "f6e18359e6a9ce3ea75859fb8db5508e48134568d03711daf6d747d1edf2dd2b",
+            "status": "published",
+            "createdBy": "local-operator",
+            "createdAt": "2026-11-26T23:38:14.273Z",
+            "updatedAt": "2026-11-26T23:38:15.406Z",
+            "publishedAt": "2026-11-26T23:38:15.406Z",
+            "invocationCount": 4
+          },
+          {
+            "id": "7499822b-a1c7-4a32-87e7-01d2f38062c5",
+            "name": "F5 旧语义物料服务",
+            "revision": 1,
+            "definition": {
+              "source": {
+                "id": "local-ontology",
+                "kind": "semantic",
+                "typeId": "object-poc-material",
+                "modelVersion": "23.1"
+              },
+              "columns": [
+                "objectId",
+                "revision",
+                "property-poc-material-code",
+                "property-poc-material-name",
+                "property-poc-material-type",
+                "property-poc-material-base-unit",
+                "property-poc-material-mfg-lead-time",
+                "property-poc-material-pur-lead-time"
+              ],
+              "filters": [],
+              "maxRows": 20,
+              "description": "验收：按已发布语义模型 local-ontology@23.1 的物料对象提供只读表格；无 SQL、无直连 Cypher，最多 20 行。"
+            },
+            "digest": "f6e18359e6a9ce3ea75859fb8db5508e48134568d03711daf6d747d1edf2dd2b",
+            "status": "retired",
+            "createdBy": "local-operator",
+            "createdAt": "2026-11-26T23:38:01.761Z",
+            "updatedAt": "2026-11-26T23:38:12.457Z",
+            "publishedAt": "2026-11-26T23:38:04.845Z",
+            "invocationCount": 2
+          },
+          {
+            "id": "68fdbe31-d07b-497e-b853-8707f6397b39",
+            "name": "F5 语义成品只读服务",
+            "revision": 1,
+            "definition": {
+              "source": {
+                "id": "local-ontology",
+                "kind": "semantic",
+                "typeId": "object-poc-finished-product",
+                "modelVersion": "snapshot-5"
+              },
+              "columns": [
+                "objectId",
+                "revision",
+                "property-poc-fp-code",
+                "property-poc-fp-name",
+                "property-poc-fp-cycle"
+              ],
+              "filters": [],
+              "maxRows": 20,
+              "description": "验收：按 active 语义模型 local-ontology@snapshot-5 的成品对象提供只读表格；数据来自真实物化运行。"
+            },
+            "digest": "8f27d2961859066237c7913af79b11e567e53292b7b82935725b217c4bb538a2",
+            "status": "published",
+            "createdBy": "local-operator",
+            "createdAt": "2026-11-26T23:38:08.799Z",
+            "updatedAt": "2026-11-26T23:38:09.224Z",
+            "publishedAt": "2026-11-26T23:38:09.224Z",
+            "invocationCount": 15
+          },
+          {
+            "id": "260b15d9-7577-466d-8e58-18aa6276e215",
+            "name": "A10 语义影响验收服务",
+            "revision": 1,
+            "definition": {
+              "source": {
+                "id": "local-ontology",
+                "kind": "semantic",
+                "typeId": "object-poc-material",
+                "modelVersion": "23.1"
+              },
+              "columns": [
+                "objectId",
+                "revision",
+                "property-poc-material-code",
+                "property-poc-material-name",
+                "property-poc-material-type",
+                "property-poc-material-base-unit",
+                "property-poc-material-mfg-lead-time",
+                "property-poc-material-pur-lead-time",
+                "property-poc-material-safety-stock",
+                "property-poc-material-min-order-batch",
+                "property-poc-material-assembly-scrap"
+              ],
+              "filters": [],
+              "maxRows": 10,
+              "description": "验收：用于 A10 模型级影响分析的语义数据服务，读取 local-ontology@23.1 物料对象。"
+            },
+            "digest": "c407e0df469aa12ee79f3a2602d5753ba69c03e2863a91a978071177675a9738",
+            "status": "published",
+            "createdBy": "local-operator",
+            "createdAt": "2026-11-26T00:18:08.157Z",
+            "updatedAt": "2026-11-26T00:17:50.796Z",
+            "publishedAt": "2026-11-26T00:17:50.796Z",
+            "invocationCount": 0
+          },
+          {
+            "id": "8eb38e70-c223-4069-a2cc-0de5835c6d0e",
+            "name": "A10 资产影响验收服务",
+            "revision": 1,
+            "definition": {
+              "source": {
+                "id": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.54mp5paZ",
+                "kind": "asset"
+              },
+              "columns": [
+                "column-1",
+                "column-2"
+              ],
+              "filters": [],
+              "maxRows": 10,
+              "description": "验收：用于 A10 资产级影响分析的数据服务，读取演示设备台账前两列。"
+            },
+            "digest": "fb84a8aa7dd1469599d7dce04ab55f69b295439897093d71b96502bee27254fb",
+            "status": "published",
+            "createdBy": "local-operator",
+            "createdAt": "2026-11-26T00:17:49.142Z",
+            "updatedAt": "2026-11-26T00:17:49.383Z",
+            "publishedAt": "2026-11-26T00:17:49.383Z",
+            "invocationCount": 0
+          },
+          {
+            "id": "32ce328b-a5ab-4c07-8b77-a0fc8ce153b7",
+            "name": "F3 语义物料只读服务",
+            "revision": 1,
+            "definition": {
+              "source": {
+                "id": "local-ontology",
+                "kind": "semantic",
+                "typeId": "object-poc-material",
+                "modelVersion": "23.1"
+              },
+              "columns": [
+                "objectId",
+                "revision",
+                "property-poc-material-code",
+                "property-poc-material-name",
+                "property-poc-material-type",
+                "property-poc-material-base-unit",
+                "property-poc-material-mfg-lead-time",
+                "property-poc-material-pur-lead-time"
+              ],
+              "filters": [],
+              "maxRows": 20,
+              "description": "验收：按已发布语义模型 local-ontology@23.1 的物料对象提供只读表格；无 SQL、无直连 Cypher，最多 20 行。"
+            },
+            "digest": "f6e18359e6a9ce3ea75859fb8db5508e48134568d03711daf6d747d1edf2dd2b",
+            "status": "published",
+            "createdBy": "local-operator",
+            "createdAt": "2026-11-25T21:09:17.267Z",
+            "updatedAt": "2026-11-25T21:09:18.400Z",
+            "publishedAt": "2026-11-25T21:09:18.400Z",
+            "invocationCount": 160
+          },
+          {
+            "id": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+            "name": "演示设备台账只读服务",
+            "revision": 1,
+            "definition": {
+              "source": {
+                "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+                "kind": "asset"
+              },
+              "columns": [
+                "column-1",
+                "column-2",
+                "column-6"
+              ],
+              "filters": [],
+              "maxRows": 10,
+              "description": "演示：按已登记资产返回设备编码、名称与运行状态；只读、无 SQL、最多 10 行。"
+            },
+            "digest": "e2e093fc69a8fc403fcec65665512919842da5e55170edcfda0c881ba1cee831",
+            "status": "published",
+            "createdBy": "local-operator",
+            "createdAt": "2026-11-25T19:02:48.953Z",
+            "updatedAt": "2026-11-25T19:02:49.529Z",
+            "publishedAt": "2026-11-25T19:02:49.529Z",
+            "invocationCount": 43
+          }
+        ]
+      },
+      "count": 9
+    },
+    {
+      "label": "service.create",
+      "path": "/data-api/services",
+      "method": "POST",
+      "status": "draft",
+      "ms": 391,
+      "bytes": 754,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "id": "9bc7c766-4624-4d5d-a9e7-a405ea885ccc",
+        "name": "r4c-语义映射服务-20261129200729",
+        "revision": 1,
+        "definition": {
+          "source": {
+            "id": "local-ontology",
+            "kind": "semantic",
+            "typeId": "object-excel-demo-workshop-1015",
+            "modelVersion": "snapshot-5"
+          },
+          "columns": [
+            "objectId",
+            "revision",
+            "property-excel-demo-workshop-1015-code",
+            "property-excel-demo-workshop-1015-name"
+          ],
+          "filters": [],
+          "maxRows": 50,
+          "description": "r4c 端到端链路验收：资产导入→字段映射→语义对象只读服务，无 SQL、无直连 Cypher。"
+        },
+        "digest": "7642b90d6fe540314ad5acdaea62aef8cc003f91a48f78d7ed6db4059d0e9dc6",
+        "status": "draft",
+        "createdBy": "local-operator",
+        "createdAt": "2026-11-29T20:07:11.025Z",
+        "updatedAt": "2026-11-29T20:07:11.025Z",
+        "publishedAt": null,
+        "invocationCount": 0
+      },
+      "id": "9bc7c766-4624-4d5d-a9e7-a405ea885ccc",
+      "revision": 1
+    },
+    {
+      "label": "service.publish",
+      "path": "/data-api/services/9bc7c766-4624-4d5d-a9e7-a405ea885ccc/publish",
+      "method": "POST",
+      "status": 200,
+      "ms": 357,
+      "bytes": 958,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "id": "9bc7c766-4624-4d5d-a9e7-a405ea885ccc",
+        "name": "r4c-语义映射服务-20261129200729",
+        "revision": 1,
+        "definition": {
+          "source": {
+            "id": "local-ontology",
+            "kind": "semantic",
+            "typeId": "object-excel-demo-workshop-1015",
+            "modelVersion": "snapshot-5"
+          },
+          "columns": [
+            "objectId",
+            "revision",
+            "property-excel-demo-workshop-1015-code",
+            "property-excel-demo-workshop-1015-name"
+          ],
+          "filters": [],
+          "maxRows": 50,
+          "description": "r4c 端到端链路验收：资产导入→字段映射→语义对象只读服务，无 SQL、无直连 Cypher。"
+        },
+        "digest": "7642b90d6fe540314ad5acdaea62aef8cc003f91a48f78d7ed6db4059d0e9dc6",
+        "status": "published",
+        "createdBy": "local-operator",
+        "createdAt": "2026-11-29T20:07:11.025Z",
+        "updatedAt": "2026-11-29T20:07:11.411Z",
+        "publishedAt": "2026-11-29T20:07:11.411Z",
+        "invocationCount": 0,
+        "recentVersions": [
+          {
+            "revision": 1,
+            "digest": "7642b90d6fe540314ad5acdaea62aef8cc003f91a48f78d7ed6db4059d0e9dc6",
+            "createdBy": "local-operator",
+            "createdAt": "2026-11-29T20:07:11.411Z"
+          }
+        ]
+      }
+    },
+    {
+      "label": "service.invoke.public",
+      "path": "/data-api/services/9bc7c766-4624-4d5d-a9e7-a405ea885ccc/invoke",
+      "method": "POST",
+      "status": 403,
+      "ms": 235,
+      "bytes": 90,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "message": "消费方尚未获准调用此数据服务。",
+        "code": "CONSUMER_NOT_APPROVED"
+      }
+    },
+    {
+      "label": "consumer.register",
+      "path": "/data-api/services/9bc7c766-4624-4d5d-a9e7-a405ea885ccc/consumers",
+      "method": "POST",
+      "status": 200,
+      "ms": 248,
+      "bytes": 284,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "serviceId": "9bc7c766-4624-4d5d-a9e7-a405ea885ccc",
+        "consumerId": "r4c-consumer-20261129200729",
+        "label": "r4c 验收消费方",
+        "status": "pending",
+        "quotaPerHour": 100,
+        "usedLastHour": 0,
+        "createdBy": "local-operator",
+        "createdAt": "2026-11-29T20:07:12.004Z",
+        "approvedBy": null,
+        "approvedAt": null
+      },
+      "statusValue": "pending",
+      "consumerId": "r4c-consumer-20261129200729"
+    },
+    {
+      "label": "service.invoke.consumer.pending",
+      "path": "/data-api/services/9bc7c766-4624-4d5d-a9e7-a405ea885ccc/invoke",
+      "method": "POST",
+      "status": 403,
+      "ms": 240,
+      "bytes": 90,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "message": "消费方尚未获准调用此数据服务。",
+        "code": "CONSUMER_NOT_APPROVED"
+      }
+    },
+    {
+      "label": "consumer.approve",
+      "path": "/data-api/services/9bc7c766-4624-4d5d-a9e7-a405ea885ccc/consumers/r4c-consumer-20261129200729/approve",
+      "method": "POST",
+      "status": 200,
+      "ms": 293,
+      "bytes": 317,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "serviceId": "9bc7c766-4624-4d5d-a9e7-a405ea885ccc",
+        "consumerId": "r4c-consumer-20261129200729",
+        "label": "r4c 验收消费方",
+        "status": "active",
+        "quotaPerHour": 100,
+        "usedLastHour": 0,
+        "createdBy": "local-operator",
+        "createdAt": "2026-11-29T20:07:12.004Z",
+        "approvedBy": "local-operator",
+        "approvedAt": "2026-11-29T20:07:33.110Z"
+      },
+      "statusValue": "active"
+    },
+    {
+      "label": "service.invoke.consumer.approved",
+      "path": "/data-api/services/9bc7c766-4624-4d5d-a9e7-a405ea885ccc/invoke",
+      "method": "POST",
+      "status": 200,
+      "ms": 367,
+      "bytes": 1748,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "invocation": {
+          "id": "966cda8f-7528-4f47-a133-91affeabe8f8",
+          "serviceId": "9bc7c766-4624-4d5d-a9e7-a405ea885ccc",
+          "serviceRevision": 1,
+          "consumerId": "r4c-consumer-20261129200729",
+          "requestId": "r4c-invoke-20261129200729-2",
+          "at": "2026-11-29T20:07:12.803Z",
+          "status": "succeeded",
+          "rowCount": 3,
+          "durationMs": 117,
+          "errorCode": null,
+          "evidence": {
+            "source": {
+              "id": "local-ontology",
+              "kind": "semantic",
+              "digest": "0e0fe0f8a57396c70440f604787987e6ef1c4860e7dd0f7aaea3cf8dea1e6afe",
+              "typeId": "object-excel-demo-workshop-1015",
+              "version": null,
+              "modelVersion": "snapshot-5"
+            },
+            "columns": [
+              "objectId",
+              "revision",
+              "property-excel-demo-workshop-1015-code",
+              "property-excel-demo-workshop-1015-name"
+            ],
+            "service": {
+              "id": "9bc7c766-4624-4d5d-a9e7-a405ea885ccc",
+              "digest": "7642b90d6fe540314ad5acdaea62aef8cc003f91a48f78d7ed6db4059d0e9dc6",
+              "revision": 1
+            },
+            "rowCount": 3,
+            "requestId": "r4c-invoke-20261129200729-2",
+            "durationMs": 117,
+            "maskedColumns": []
+          }
+        },
+        "columns": [
+          {
+            "id": "objectId",
+            "name": "对象ID",
+            "type": "string"
+          },
+          {
+            "id": "revision",
+            "name": "修订",
+            "type": "number"
+          },
+          {
+            "id": "property-excel-demo-workshop-1015-code",
+            "name": "车间编码",
+            "type": "string"
+          },
+          {
+            "id": "property-excel-demo-workshop-1015-name",
+            "name": "车间名称",
+            "type": "string"
+          }
+        ],
+        "rows": [
+          {
+            "row": 1,
+            "values": [
+              "src_4527cf31b4ff7fb9bc5da953506c7b076c5c78ccd8ac2c38f1fe757a843cb6bf",
+              "1",
+              "R4C-E002",
+              "r4c-验收数控机床-20261129200148"
+            ]
+          },
+          {
+            "row": 2,
+            "values": [
+              "src_a1e494d12c95b1702b2b75e8b57a49269a342d0a6827912b3be82289acde7285",
+              "1",
+              "R4C-E001",
+              "r4c-验收空压机-20261129200148"
+            ]
+          },
+          {
+            "row": 3,
+            "values": [
+              "src_d55b9a763272db5d85bf8e7a797915833d301e9a51331101e6efad483bb335a7",
+              "1",
+              "R4C-E003",
+              "r4c-验收输送机-20261129200148"
+            ]
+          }
+        ],
+        "replayed": false,
+        "complete": true,
+        "pagination": {
+          "page": 1,
+          "pageSize": 10,
+          "total": 3,
+          "totalPages": 1,
+          "complete": true,
+          "scanned": 3
+        }
+      }
+    },
+    {
+      "label": "service.invoke.replay",
+      "path": "/data-api/services/9bc7c766-4624-4d5d-a9e7-a405ea885ccc/invoke",
+      "method": "POST",
+      "status": 403,
+      "ms": 306,
+      "bytes": 90,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "message": "消费方尚未获准调用此数据服务。",
+        "code": "CONSUMER_NOT_APPROVED"
+      },
+      "sameRowCount": true
+    },
+    {
+      "label": "service.invocations",
+      "path": "/data-api/services/9bc7c766-4624-4d5d-a9e7-a405ea885ccc/invocations?page=1&pageSize=20",
+      "method": "GET",
+      "status": 200,
+      "ms": 326,
+      "bytes": 954,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "items": [
+          {
+            "id": "966cda8f-7528-4f47-a133-91affeabe8f8",
+            "serviceId": "9bc7c766-4624-4d5d-a9e7-a405ea885ccc",
+            "serviceRevision": 1,
+            "consumerId": "r4c-consumer-20261129200729",
+            "requestId": "r4c-invoke-20261129200729-2",
+            "at": "2026-11-29T20:07:12.803Z",
+            "status": "succeeded",
+            "rowCount": 3,
+            "durationMs": 117,
+            "errorCode": null,
+            "evidence": {
+              "source": {
+                "id": "local-ontology",
+                "kind": "semantic",
+                "digest": "0e0fe0f8a57396c70440f604787987e6ef1c4860e7dd0f7aaea3cf8dea1e6afe",
+                "typeId": "object-excel-demo-workshop-1015",
+                "version": null,
+                "modelVersion": "snapshot-5"
+              },
+              "columns": [
+                "objectId",
+                "revision",
+                "property-excel-demo-workshop-1015-code",
+                "property-excel-demo-workshop-1015-name"
+              ],
+              "service": {
+                "id": "9bc7c766-4624-4d5d-a9e7-a405ea885ccc",
+                "digest": "7642b90d6fe540314ad5acdaea62aef8cc003f91a48f78d7ed6db4059d0e9dc6",
+                "revision": 1
+              },
+              "rowCount": 3,
+              "requestId": "r4c-invoke-20261129200729-2",
+              "durationMs": 117,
+              "maskedColumns": []
+            }
+          }
+        ],
+        "pagination": {
+          "page": 1,
+          "pageSize": 20,
+          "total": 1,
+          "totalPages": 1
+        }
+      }
+    },
+    {
+      "label": "service.invoke.unknownColumn",
+      "path": "/data-api/services/9bc7c766-4624-4d5d-a9e7-a405ea885ccc/invoke",
+      "method": "POST",
+      "status": 403,
+      "ms": 243,
+      "bytes": 90,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "message": "消费方尚未获准调用此数据服务。",
+        "code": "CONSUMER_NOT_APPROVED"
+      }
+    },
+    {
+      "label": "service.invoke.missingRequestId",
+      "path": "/data-api/services/9bc7c766-4624-4d5d-a9e7-a405ea885ccc/invoke",
+      "method": "POST",
+      "status": 422,
+      "ms": 189,
+      "bytes": 110,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "message": "数据服务调用需要有效的 requestId（最多 200 字）。",
+        "code": "INVALID_DATA_SERVICE"
+      }
+    },
+    {
+      "label": "service.invoke.extraParam",
+      "path": "/data-api/services/9bc7c766-4624-4d5d-a9e7-a405ea885ccc/invoke",
+      "method": "POST",
+      "status": 422,
+      "ms": 201,
+      "bytes": 95,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "message": "数据服务调用请求包含不支持的参数。",
+        "code": "INVALID_DATA_SERVICE"
+      }
+    },
+    {
+      "label": "service.get.errorMethod",
+      "path": "/data-api/services/9bc7c766-4624-4d5d-a9e7-a405ea885ccc/invoke",
+      "method": "GET",
+      "status": 405,
+      "ms": 100,
+      "bytes": 44,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "message": "该接口不支持此操作。"
+      }
+    },
+    {
+      "label": "service.retire",
+      "path": "/data-api/services/9bc7c766-4624-4d5d-a9e7-a405ea885ccc/retire",
+      "method": "POST",
+      "status": 200,
+      "ms": 257,
+      "bytes": 778,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "id": "9bc7c766-4624-4d5d-a9e7-a405ea885ccc",
+        "name": "r4c-语义映射服务-20261129200729",
+        "revision": 1,
+        "definition": {
+          "source": {
+            "id": "local-ontology",
+            "kind": "semantic",
+            "typeId": "object-excel-demo-workshop-1015",
+            "modelVersion": "snapshot-5"
+          },
+          "columns": [
+            "objectId",
+            "revision",
+            "property-excel-demo-workshop-1015-code",
+            "property-excel-demo-workshop-1015-name"
+          ],
+          "filters": [],
+          "maxRows": 50,
+          "description": "r4c 端到端链路验收：资产导入→字段映射→语义对象只读服务，无 SQL、无直连 Cypher。"
+        },
+        "digest": "7642b90d6fe540314ad5acdaea62aef8cc003f91a48f78d7ed6db4059d0e9dc6",
+        "status": "retired",
+        "createdBy": "local-operator",
+        "createdAt": "2026-11-29T20:07:11.025Z",
+        "updatedAt": "2026-11-29T20:07:14.528Z",
+        "publishedAt": "2026-11-29T20:07:11.411Z",
+        "invocationCount": 1
+      }
+    },
+    {
+      "label": "service.invoke.afterRetire",
+      "path": "/data-api/services/9bc7c766-4624-4d5d-a9e7-a405ea885ccc/invoke",
+      "method": "POST",
+      "status": 410,
+      "ms": 216,
+      "bytes": 78,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "message": "数据服务已退役，不能调用。",
+        "code": "SERVICE_RETIRED"
+      }
+    },
+    {
+      "label": "service.invoke.unknownId",
+      "path": "/data-api/services/00000000-0000-4000-8000-000000000000/invoke",
+      "method": "POST",
+      "status": 404,
+      "ms": 216,
+      "bytes": 70,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "message": "数据服务不存在。",
+        "code": "DATA_SERVICE_NOT_FOUND"
+      }
+    },
+    {
+      "label": "services.queryParam",
+      "path": "/data-api/services?x=1",
+      "method": "GET",
+      "status": 400,
+      "ms": 109,
+      "bytes": 35,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "message": "查询参数无效。"
+      }
+    },
+    {
+      "label": "services.create.badDefinition",
+      "path": "/data-api/services",
+      "method": "POST",
+      "status": 422,
+      "ms": 291,
+      "bytes": 85,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "message": "数据服务需要 1–50 个输出列。",
+        "code": "INVALID_DATA_SERVICE"
+      }
+    },
+    {
+      "label": "services.create.unknownType",
+      "path": "/data-api/services",
+      "method": "POST",
+      "status": 404,
+      "ms": 297,
+      "bytes": 75,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "message": "语义对象类型不存在。",
+        "code": "OBJECT_TYPE_NOT_FOUND"
+      }
+    },
+    {
+      "label": "services.after",
+      "path": "/data-api/services",
+      "method": "GET",
+      "status": 200,
+      "ms": 244,
+      "bytes": 8367,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "items": [
+          {
+            "id": "9bc7c766-4624-4d5d-a9e7-a405ea885ccc",
+            "name": "r4c-语义映射服务-20261129200729",
+            "revision": 1,
+            "definition": {
+              "source": {
+                "id": "local-ontology",
+                "kind": "semantic",
+                "typeId": "object-excel-demo-workshop-1015",
+                "modelVersion": "snapshot-5"
+              },
+              "columns": [
+                "objectId",
+                "revision",
+                "property-excel-demo-workshop-1015-code",
+                "property-excel-demo-workshop-1015-name"
+              ],
+              "filters": [],
+              "maxRows": 50,
+              "description": "r4c 端到端链路验收：资产导入→字段映射→语义对象只读服务，无 SQL、无直连 Cypher。"
+            },
+            "digest": "7642b90d6fe540314ad5acdaea62aef8cc003f91a48f78d7ed6db4059d0e9dc6",
+            "status": "retired",
+            "createdBy": "local-operator",
+            "createdAt": "2026-11-29T20:07:11.025Z",
+            "updatedAt": "2026-11-29T20:07:14.528Z",
+            "publishedAt": "2026-11-29T20:07:11.411Z",
+            "invocationCount": 1
+          },
+          {
+            "id": "6663ce52-c0cb-461e-ad1a-0827a0904970",
+            "name": "F5 旧语义物料服务 20261126234109",
+            "revision": 1,
+            "definition": {
+              "source": {
+                "id": "local-ontology",
+                "kind": "semantic",
+                "typeId": "object-poc-material",
+                "modelVersion": "23.1"
+              },
+              "columns": [
+                "objectId",
+                "revision",
+                "property-poc-material-code",
+                "property-poc-material-name",
+                "property-poc-material-type",
+                "property-poc-material-base-unit",
+                "property-poc-material-mfg-lead-time",
+                "property-poc-material-pur-lead-time"
+              ],
+              "filters": [],
+              "maxRows": 20,
+              "description": "验收：按已发布语义模型 local-ontology@23.1 的物料对象提供只读表格；无 SQL、无直连 Cypher，最多 20 行。"
+            },
+            "digest": "f6e18359e6a9ce3ea75859fb8db5508e48134568d03711daf6d747d1edf2dd2b",
+            "status": "retired",
+            "createdBy": "local-operator",
+            "createdAt": "2026-11-26T23:40:51.600Z",
+            "updatedAt": "2026-11-26T23:40:59.356Z",
+            "publishedAt": "2026-11-26T23:40:52.797Z",
+            "invocationCount": 2
+          },
+          {
+            "id": "08519ff9-44b9-4ade-93cb-3fe1d9e837aa",
+            "name": "F5 旧语义物料服务 20261126233954",
+            "revision": 1,
+            "definition": {
+              "source": {
+                "id": "local-ontology",
+                "kind": "semantic",
+                "typeId": "object-poc-material",
+                "modelVersion": "23.1"
+              },
+              "columns": [
+                "objectId",
+                "revision",
+                "property-poc-material-code",
+                "property-poc-material-name",
+                "property-poc-material-type",
+                "property-poc-material-base-unit",
+                "property-poc-material-mfg-lead-time",
+                "property-poc-material-pur-lead-time"
+              ],
+              "filters": [],
+              "maxRows": 20,
+              "description": "验收：按已发布语义模型 local-ontology@23.1 的物料对象提供只读表格；无 SQL、无直连 Cypher，最多 20 行。"
+            },
+            "digest": "f6e18359e6a9ce3ea75859fb8db5508e48134568d03711daf6d747d1edf2dd2b",
+            "status": "retired",
+            "createdBy": "local-operator",
+            "createdAt": "2026-11-26T23:39:37.272Z",
+            "updatedAt": "2026-11-26T23:40:07.011Z",
+            "publishedAt": "2026-11-26T23:39:38.731Z",
+            "invocationCount": 3
+          },
+          {
+            "id": "f20b2cd6-9efb-4d85-9d7a-e249e00cc0ed",
+            "name": "F5 恢复的语义物料只读服务",
+            "revision": 1,
+            "definition": {
+              "source": {
+                "id": "local-ontology",
+                "kind": "semantic",
+                "typeId": "object-poc-material",
+                "modelVersion": "23.1"
+              },
+              "columns": [
+                "objectId",
+                "revision",
+                "property-poc-material-code",
+                "property-poc-material-name",
+                "property-poc-material-type",
+                "property-poc-material-base-unit",
+                "property-poc-material-mfg-lead-time",
+                "property-poc-material-pur-lead-time"
+              ],
+              "filters": [],
+              "maxRows": 20,
+              "description": "验收：按已发布语义模型 local-ontology@23.1 的物料对象提供只读表格；无 SQL、无直连 Cypher，最多 20 行。"
+            },
+            "digest": "f6e18359e6a9ce3ea75859fb8db5508e48134568d03711daf6d747d1edf2dd2b",
+            "status": "published",
+            "createdBy": "local-operator",
+            "createdAt": "2026-11-26T23:38:14.273Z",
+            "updatedAt": "2026-11-26T23:38:15.406Z",
+            "publishedAt": "2026-11-26T23:38:15.406Z",
+            "invocationCount": 4
+          },
+          {
+            "id": "7499822b-a1c7-4a32-87e7-01d2f38062c5",
+            "name": "F5 旧语义物料服务",
+            "revision": 1,
+            "definition": {
+              "source": {
+                "id": "local-ontology",
+                "kind": "semantic",
+                "typeId": "object-poc-material",
+                "modelVersion": "23.1"
+              },
+              "columns": [
+                "objectId",
+                "revision",
+                "property-poc-material-code",
+                "property-poc-material-name",
+                "property-poc-material-type",
+                "property-poc-material-base-unit",
+                "property-poc-material-mfg-lead-time",
+                "property-poc-material-pur-lead-time"
+              ],
+              "filters": [],
+              "maxRows": 20,
+              "description": "验收：按已发布语义模型 local-ontology@23.1 的物料对象提供只读表格；无 SQL、无直连 Cypher，最多 20 行。"
+            },
+            "digest": "f6e18359e6a9ce3ea75859fb8db5508e48134568d03711daf6d747d1edf2dd2b",
+            "status": "retired",
+            "createdBy": "local-operator",
+            "createdAt": "2026-11-26T23:38:01.761Z",
+            "updatedAt": "2026-11-26T23:38:12.457Z",
+            "publishedAt": "2026-11-26T23:38:04.845Z",
+            "invocationCount": 2
+          },
+          {
+            "id": "68fdbe31-d07b-497e-b853-8707f6397b39",
+            "name": "F5 语义成品只读服务",
+            "revision": 1,
+            "definition": {
+              "source": {
+                "id": "local-ontology",
+                "kind": "semantic",
+                "typeId": "object-poc-finished-product",
+                "modelVersion": "snapshot-5"
+              },
+              "columns": [
+                "objectId",
+                "revision",
+                "property-poc-fp-code",
+                "property-poc-fp-name",
+                "property-poc-fp-cycle"
+              ],
+              "filters": [],
+              "maxRows": 20,
+              "description": "验收：按 active 语义模型 local-ontology@snapshot-5 的成品对象提供只读表格；数据来自真实物化运行。"
+            },
+            "digest": "8f27d2961859066237c7913af79b11e567e53292b7b82935725b217c4bb538a2",
+            "status": "published",
+            "createdBy": "local-operator",
+            "createdAt": "2026-11-26T23:38:08.799Z",
+            "updatedAt": "2026-11-26T23:38:09.224Z",
+            "publishedAt": "2026-11-26T23:38:09.224Z",
+            "invocationCount": 15
+          },
+          {
+            "id": "260b15d9-7577-466d-8e58-18aa6276e215",
+            "name": "A10 语义影响验收服务",
+            "revision": 1,
+            "definition": {
+              "source": {
+                "id": "local-ontology",
+                "kind": "semantic",
+                "typeId": "object-poc-material",
+                "modelVersion": "23.1"
+              },
+              "columns": [
+                "objectId",
+                "revision",
+                "property-poc-material-code",
+                "property-poc-material-name",
+                "property-poc-material-type",
+                "property-poc-material-base-unit",
+                "property-poc-material-mfg-lead-time",
+                "property-poc-material-pur-lead-time",
+                "property-poc-material-safety-stock",
+                "property-poc-material-min-order-batch",
+                "property-poc-material-assembly-scrap"
+              ],
+              "filters": [],
+              "maxRows": 10,
+              "description": "验收：用于 A10 模型级影响分析的语义数据服务，读取 local-ontology@23.1 物料对象。"
+            },
+            "digest": "c407e0df469aa12ee79f3a2602d5753ba69c03e2863a91a978071177675a9738",
+            "status": "published",
+            "createdBy": "local-operator",
+            "createdAt": "2026-11-26T00:18:08.157Z",
+            "updatedAt": "2026-11-26T00:17:50.796Z",
+            "publishedAt": "2026-11-26T00:17:50.796Z",
+            "invocationCount": 0
+          },
+          {
+            "id": "8eb38e70-c223-4069-a2cc-0de5835c6d0e",
+            "name": "A10 资产影响验收服务",
+            "revision": 1,
+            "definition": {
+              "source": {
+                "id": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.54mp5paZ",
+                "kind": "asset"
+              },
+              "columns": [
+                "column-1",
+                "column-2"
+              ],
+              "filters": [],
+              "maxRows": 10,
+              "description": "验收：用于 A10 资产级影响分析的数据服务，读取演示设备台账前两列。"
+            },
+            "digest": "fb84a8aa7dd1469599d7dce04ab55f69b295439897093d71b96502bee27254fb",
+            "status": "published",
+            "createdBy": "local-operator",
+            "createdAt": "2026-11-26T00:17:49.142Z",
+            "updatedAt": "2026-11-26T00:17:49.383Z",
+            "publishedAt": "2026-11-26T00:17:49.383Z",
+            "invocationCount": 0
+          },
+          {
+            "id": "32ce328b-a5ab-4c07-8b77-a0fc8ce153b7",
+            "name": "F3 语义物料只读服务",
+            "revision": 1,
+            "definition": {
+              "source": {
+                "id": "local-ontology",
+                "kind": "semantic",
+                "typeId": "object-poc-material",
+                "modelVersion": "23.1"
+              },
+              "columns": [
+                "objectId",
+                "revision",
+                "property-poc-material-code",
+                "property-poc-material-name",
+                "property-poc-material-type",
+                "property-poc-material-base-unit",
+                "property-poc-material-mfg-lead-time",
+                "property-poc-material-pur-lead-time"
+              ],
+              "filters": [],
+              "maxRows": 20,
+              "description": "验收：按已发布语义模型 local-ontology@23.1 的物料对象提供只读表格；无 SQL、无直连 Cypher，最多 20 行。"
+            },
+            "digest": "f6e18359e6a9ce3ea75859fb8db5508e48134568d03711daf6d747d1edf2dd2b",
+            "status": "published",
+            "createdBy": "local-operator",
+            "createdAt": "2026-11-25T21:09:17.267Z",
+            "updatedAt": "2026-11-25T21:09:18.400Z",
+            "publishedAt": "2026-11-25T21:09:18.400Z",
+            "invocationCount": 160
+          },
+          {
+            "id": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+            "name": "演示设备台账只读服务",
+            "revision": 1,
+            "definition": {
+              "source": {
+                "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+                "kind": "asset"
+              },
+              "columns": [
+                "column-1",
+                "column-2",
+                "column-6"
+              ],
+              "filters": [],
+              "maxRows": 10,
+              "description": "演示：按已登记资产返回设备编码、名称与运行状态；只读、无 SQL、最多 10 行。"
+            },
+            "digest": "e2e093fc69a8fc403fcec65665512919842da5e55170edcfda0c881ba1cee831",
+            "status": "published",
+            "createdBy": "local-operator",
+            "createdAt": "2026-11-25T19:02:48.953Z",
+            "updatedAt": "2026-11-25T19:02:49.529Z",
+            "publishedAt": "2026-11-25T19:02:49.529Z",
+            "invocationCount": 43
+          }
+        ]
+      },
+      "count": 10
+    }
+  ],
+  "service": {
+    "id": "9bc7c766-4624-4d5d-a9e7-a405ea885ccc",
+    "name": "r4c-语义映射服务-20261129200729",
+    "revision": 1
+  },
+  "invokePublic": {
+    "status": 403
+  },
+  "invokeApproved": {
+    "status": 200
+  },
+  "serviceAfter": {
+    "id": "9bc7c766-4624-4d5d-a9e7-a405ea885ccc",
+    "name": "r4c-语义映射服务-20261129200729",
+    "revision": 1,
+    "definition": {
+      "source": {
+        "id": "local-ontology",
+        "kind": "semantic",
+        "typeId": "object-excel-demo-workshop-1015",
+        "modelVersion": "snapshot-5"
+      },
+      "columns": [
+        "objectId",
+        "revision",
+        "property-excel-demo-workshop-1015-code",
+        "property-excel-demo-workshop-1015-name"
+      ],
+      "filters": [],
+      "maxRows": 50,
+      "description": "r4c 端到端链路验收：资产导入→字段映射→语义对象只读服务，无 SQL、无直连 Cypher。"
+    },
+    "digest": "7642b90d6fe540314ad5acdaea62aef8cc003f91a48f78d7ed6db4059d0e9dc6",
+    "status": "retired",
+    "createdBy": "local-operator",
+    "createdAt": "2026-11-29T20:07:11.025Z",
+    "updatedAt": "2026-11-29T20:07:14.528Z",
+    "publishedAt": "2026-11-29T20:07:11.411Z",
+    "invocationCount": 1
+  }
+}

@@ -1,0 +1,161 @@
+{
+  "at": "2026-11-30T07:10:14.976Z",
+  "note": "9 concurrent reads per round x3; only failures are listed in the summary below",
+  "total": 27,
+  "failures": [],
+  "batches": [
+    {
+      "round": 0,
+      "at": "2026-11-30T07:10:10.470Z",
+      "results": [
+        {
+          "path": "/ontology-kernel-api/models?page=1&pageSize=5",
+          "status": 200,
+          "durationMs": 1943
+        },
+        {
+          "path": "/ontology-kernel-api/models?page=1&pageSize=5",
+          "status": 200,
+          "durationMs": 1944
+        },
+        {
+          "path": "/ontology-kernel-api/models?page=1&pageSize=5",
+          "status": 200,
+          "durationMs": 1943
+        },
+        {
+          "path": "/semantic-data-api/catalog",
+          "status": 200,
+          "durationMs": 1945
+        },
+        {
+          "path": "/semantic-data-api/catalog",
+          "status": 200,
+          "durationMs": 2657
+        },
+        {
+          "path": "/semantic-data-api/catalog",
+          "status": 200,
+          "durationMs": 2601
+        },
+        {
+          "path": "/ontology-kernel-api/models/active",
+          "status": 200,
+          "durationMs": 3032
+        },
+        {
+          "path": "/ontology-kernel-api/models/active",
+          "status": 200,
+          "durationMs": 3037
+        },
+        {
+          "path": "/ontology-kernel-api/models/active",
+          "status": 200,
+          "durationMs": 3405
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "at": "2026-11-30T07:10:12.780Z",
+      "results": [
+        {
+          "path": "/ontology-kernel-api/models?page=1&pageSize=5",
+          "status": 200,
+          "durationMs": 1044
+        },
+        {
+          "path": "/ontology-kernel-api/models?page=1&pageSize=5",
+          "status": 200,
+          "durationMs": 520
+        },
+        {
+          "path": "/ontology-kernel-api/models?page=1&pageSize=5",
+          "status": 200,
+          "durationMs": 520
+        },
+        {
+          "path": "/semantic-data-api/catalog",
+          "status": 200,
+          "durationMs": 720
+        },
+        {
+          "path": "/semantic-data-api/catalog",
+          "status": 200,
+          "durationMs": 717
+        },
+        {
+          "path": "/semantic-data-api/catalog",
+          "status": 200,
+          "durationMs": 780
+        },
+        {
+          "path": "/ontology-kernel-api/models/active",
+          "status": 200,
+          "durationMs": 1284
+        },
+        {
+          "path": "/ontology-kernel-api/models/active",
+          "status": 200,
+          "durationMs": 1904
+        },
+        {
+          "path": "/ontology-kernel-api/models/active",
+          "status": 200,
+          "durationMs": 1899
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "at": "2026-11-30T07:10:14.574Z",
+      "results": [
+        {
+          "path": "/ontology-kernel-api/models?page=1&pageSize=5",
+          "status": 200,
+          "durationMs": 631
+        },
+        {
+          "path": "/ontology-kernel-api/models?page=1&pageSize=5",
+          "status": 200,
+          "durationMs": 629
+        },
+        {
+          "path": "/ontology-kernel-api/models?page=1&pageSize=5",
+          "status": 200,
+          "durationMs": 580
+        },
+        {
+          "path": "/semantic-data-api/catalog",
+          "status": 200,
+          "durationMs": 672
+        },
+        {
+          "path": "/semantic-data-api/catalog",
+          "status": 200,
+          "durationMs": 856
+        },
+        {
+          "path": "/semantic-data-api/catalog",
+          "status": 200,
+          "durationMs": 925
+        },
+        {
+          "path": "/ontology-kernel-api/models/active",
+          "status": 200,
+          "durationMs": 1235
+        },
+        {
+          "path": "/ontology-kernel-api/models/active",
+          "status": 200,
+          "durationMs": 1230
+        },
+        {
+          "path": "/ontology-kernel-api/models/active",
+          "status": 200,
+          "durationMs": 1377
+        }
+      ]
+    }
+  ]
+}

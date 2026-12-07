@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-14T09:40:42.491Z",
+  "generatedAt": "2026-12-03T19:01:55.336Z",
   "origin": "http://127.0.0.1:3101",
   "label": "正式官网 / 登录 / 官方 dsh 前端流程",
   "checks": [
@@ -33,11 +33,8 @@
     },
     {
       "name": "官网登录页面同品牌设计，点击登录进入官方平台主页面",
-      "status": "passed"
-    },
-    {
-      "name": "平台中心、返回官网与退出返回正式登录均可用",
-      "status": "passed"
+      "status": "failed",
+      "error": "locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('platform-home') to be visible\u001b[22m\n"
     }
   ],
   "pageErrors": [],
@@ -47,5 +44,6 @@
     "登记只保存当前浏览器；导出内容使用虚构测试数据。",
     "官方 dsh 不发送模型消息或真实业务写操作。"
   ],
-  "websiteHtmlSha256": "e398eb38fdef4f12d279d7e3298e63781276a2ff776c93005f0630fd3e763a16"
+  "websiteHtmlSha256": "523bad3828169470d7a09b1d8ba2a695be0ba6a723c726673fc97c68c4663692",
+  "error": "locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('platform-home') to be visible\u001b[22m\n"
 }

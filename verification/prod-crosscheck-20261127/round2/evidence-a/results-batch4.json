@@ -1,0 +1,306 @@
+[
+ {
+  "id": "d01-paths-with-endpoints",
+  "area": "ontology-kernel",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/data/semantic/paths?modelId=local-ontology&version=22&from=partner&to=work-item&limit=10",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 260,
+  "ms": 439,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"engine\":\"neo4j\",\"model\":{\"modelId\":\"local-ontology\",\"version\":\"22\",\"digest\":\"d4c5652b82eb828616f3dcb303b8dd8472626086675442b9cd40c8a92156ba9f\"},\"dataRevision\":\"63\",\"authorizationRevision\":\"251\",\"paths\":[],\"truncated\":false,\"limits\":{\"maxDepth\":3,\"limit\":10}}",
+  "evidence": [
+   "d01-paths-with-endpoints.body.json",
+   "d01-paths-with-endpoints.headers.txt"
+  ]
+ },
+ {
+  "id": "d02-paths-missing-from",
+  "area": "ontology-kernel",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/data/semantic/paths?modelId=local-ontology&version=22&to=work-item",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 72,
+  "ms": 78,
+  "verdict": "PASS",
+  "expect": "422",
+  "snippet": "{\"message\":\"语义服务请求格式无效。\",\"code\":\"INVALID_REQUEST\"}",
+  "evidence": [
+   "d02-paths-missing-from.body.json",
+   "d02-paths-missing-from.headers.txt"
+  ]
+ },
+ {
+  "id": "d03-kernel-operation-real",
+  "area": "ontology-kernel",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/ontology/kernel/operations/11111111-1111-4111-8111-111111111111",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 4,
+  "ms": 123,
+  "verdict": "FAIL",
+  "expect": "404",
+  "snippet": "null",
+  "evidence": [
+   "d03-kernel-operation-real.body.json",
+   "d03-kernel-operation-real.headers.txt"
+  ]
+ },
+ {
+  "id": "d04-modeling-check-target-model",
+  "area": "ontology",
+  "base": "http://127.0.0.1:3104",
+  "method": "POST",
+  "path": "/api/ontology/modeling/check",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 376,
+  "ms": 199,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"target\":{\"kind\":\"model\"},\"revision\":28,\"reviewToken\":\"c2b18f4a21735ee43e885c06884ce53b65ba0d2b14f79a3e4b7ca7f6afdce813\",\"errors\":[{\"code\":\"LEGACY_PUBLICATION_DISABLED\",\"path\":\"target\",\"message\":\"发布与恢复须选择单个本体对象；语义仅随本体发布，原模型整体历史只读。\"}],\"warnings\":[],\"impacts\":[],\"diff\":[],\"breaking\":false,\"canPublish",
+  "evidence": [
+   "d04-modeling-check-target-model.body.json",
+   "d04-modeling-check-target-model.headers.txt"
+  ]
+ },
+ {
+  "id": "d05-modeling-check-badtarget",
+  "area": "ontology",
+  "base": "http://127.0.0.1:3104",
+  "method": "POST",
+  "path": "/api/ontology/modeling/check",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 55,
+  "ms": 177,
+  "verdict": "PASS",
+  "expect": "422",
+  "snippet": "{\"message\":\"核对目标无效。\",\"code\":\"VALIDATION\"}",
+  "evidence": [
+   "d05-modeling-check-badtarget.body.json",
+   "d05-modeling-check-badtarget.headers.txt"
+  ]
+ },
+ {
+  "id": "d06-object-query-published-released",
+  "area": "object-query",
+  "base": "http://127.0.0.1:3104",
+  "method": "POST",
+  "path": "/api/ontology/objects/query",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 80,
+  "ms": 187,
+  "verdict": "FAIL",
+  "expect": "200",
+  "snippet": "{\"message\":\"对象尚未绑定可查询来源。\",\"code\":\"BOUND_OBJECT_UNBOUND\"}",
+  "evidence": [
+   "d06-object-query-published-released.body.json",
+   "d06-object-query-published-released.headers.txt"
+  ]
+ },
+ {
+  "id": "d07-object-query-published-latest",
+  "area": "object-query",
+  "base": "http://127.0.0.1:3104",
+  "method": "POST",
+  "path": "/api/ontology/objects/query",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 80,
+  "ms": 176,
+  "verdict": "FAIL",
+  "expect": "200",
+  "snippet": "{\"message\":\"对象尚未绑定可查询来源。\",\"code\":\"BOUND_OBJECT_UNBOUND\"}",
+  "evidence": [
+   "d07-object-query-published-latest.body.json",
+   "d07-object-query-published-latest.headers.txt"
+  ]
+ },
+ {
+  "id": "d08-object-query-published-badversion",
+  "area": "object-query",
+  "base": "http://127.0.0.1:3104",
+  "method": "POST",
+  "path": "/api/ontology/objects/query",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 81,
+  "ms": 188,
+  "verdict": "PASS",
+  "expect": "422,404",
+  "snippet": "{\"message\":\"指定正式版本不可读取。\",\"code\":\"BOUND_SOURCE_UNAVAILABLE\"}",
+  "evidence": [
+   "d08-object-query-published-badversion.body.json",
+   "d08-object-query-published-badversion.headers.txt"
+  ]
+ },
+ {
+  "id": "d09-object-query-draft-mode-version-conflict",
+  "area": "object-query",
+  "base": "http://127.0.0.1:3104",
+  "method": "POST",
+  "path": "/api/ontology/objects/query",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 67,
+  "ms": 127,
+  "verdict": "PASS",
+  "expect": "422",
+  "snippet": "{\"message\":\"对象查询请求格式无效。\",\"code\":\"VALIDATION\"}",
+  "evidence": [
+   "d09-object-query-draft-mode-version-conflict.body.json",
+   "d09-object-query-draft-mode-version-conflict.headers.txt"
+  ]
+ },
+ {
+  "id": "d10-object-query-filter-unknown-prop",
+  "area": "object-query",
+  "base": "http://127.0.0.1:3104",
+  "method": "POST",
+  "path": "/api/ontology/objects/query",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 88,
+  "ms": 210,
+  "verdict": "PASS",
+  "expect": "200,422",
+  "snippet": "{\"message\":\"筛选属性不属于所选对象版本。\",\"code\":\"QUERY_PROPERTY_INVALID\"}",
+  "evidence": [
+   "d10-object-query-filter-unknown-prop.body.json",
+   "d10-object-query-filter-unknown-prop.headers.txt"
+  ]
+ },
+ {
+  "id": "d11-object-query-extra-envelope-key",
+  "area": "object-query",
+  "base": "http://127.0.0.1:3104",
+  "method": "POST",
+  "path": "/api/ontology/objects/query",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 67,
+  "ms": 355,
+  "verdict": "PASS",
+  "expect": "422",
+  "snippet": "{\"message\":\"对象查询请求格式无效。\",\"code\":\"VALIDATION\"}",
+  "evidence": [
+   "d11-object-query-extra-envelope-key.body.json",
+   "d11-object-query-extra-envelope-key.headers.txt"
+  ]
+ },
+ {
+  "id": "d12-mapping-run-missing-v4",
+  "area": "data-mapping",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/data/semantic/mapping/runs/11111111-1111-4111-8111-111111111111",
+  "note": "",
+  "http": 404,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 114,
+  "ms": 138,
+  "verdict": "PASS",
+  "expect": "404",
+  "snippet": "{\"message\":\"映射请求未能完成，请核对权限、输入及运行状态。\",\"code\":\"MAPPING_RUN_NOT_FOUND\"}",
+  "evidence": [
+   "d12-mapping-run-missing-v4.body.json",
+   "d12-mapping-run-missing-v4.headers.txt"
+  ]
+ },
+ {
+  "id": "d13-kernel-version-badid",
+  "area": "ontology-kernel",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/ontology/kernel/models/local-ontology/versions/..",
+  "note": "",
+  "http": 404,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 69,
+  "ms": 1,
+  "verdict": "PASS",
+  "expect": "422,404",
+  "snippet": "{\"message\":\"请求内容或路径无效。\",\"code\":\"INVALID_REQUEST\"}",
+  "evidence": [
+   "d13-kernel-version-badid.body.json",
+   "d13-kernel-version-badid.headers.txt"
+  ]
+ },
+ {
+  "id": "d14-semantic-page-max",
+  "area": "semantic",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/data/semantic/catalog",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 42924,
+  "ms": 232,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"engine\":\"neo4j\",\"dataRevision\":\"63\",\"authorizationRevision\":\"251\",\"models\":[{\"model\":{\"modelId\":\"acceptance-r6-f1-20261126000349\",\"version\":\"1\",\"digest\":\"7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368\"},\"active\":true,\"activeInModel\":true,\"workspaceActive\":false,\"objectTypes\":[{\"i",
+  "evidence": [
+   "d14-semantic-page-max.body.json",
+   "d14-semantic-page-max.headers.txt"
+  ]
+ },
+ {
+  "id": "d15-kernel-models-page-big",
+  "area": "ontology-kernel",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/ontology/kernel/models?page=1000001",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 72,
+  "ms": 82,
+  "verdict": "PASS",
+  "expect": "422",
+  "snippet": "{\"message\":\"语义服务请求格式无效。\",\"code\":\"INVALID_REQUEST\"}",
+  "evidence": [
+   "d15-kernel-models-page-big.body.json",
+   "d15-kernel-models-page-big.headers.txt"
+  ]
+ },
+ {
+  "id": "d16-audit-trail-health-recheck",
+  "area": "core",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/health",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 52,
+  "ms": 66,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"ready\":true,\"scope\":\"local-development-workspace\"}",
+  "evidence": [
+   "d16-audit-trail-health-recheck.body.json",
+   "d16-audit-trail-health-recheck.headers.txt"
+  ]
+ }
+]

@@ -1,0 +1,302 @@
+{
+  "summary": {
+    "at": "2026-11-29T19:05:50.921Z",
+    "model": "local-ontology",
+    "version": "snapshot-5",
+    "typeCount": 34,
+    "publishedTypes": [
+      {
+        "typeId": "partner",
+        "totalRows": 3
+      }
+    ],
+    "publishedObjectTypes": 1,
+    "publishedObjectRows": 3,
+    "ontologyStatusCounts": {
+      "200": 1,
+      "404": 31,
+      "422": 2
+    },
+    "semanticNonEmpty": 2,
+    "semanticEmpty": 32,
+    "inventoryDraftTotalRows": 633,
+    "divergence": [
+      "partner"
+    ]
+  },
+  "rows": [
+    {
+      "typeId": "partner",
+      "name": "业务伙伴",
+      "ontologyStatus": 200,
+      "ontologyTotalRows": 3,
+      "ontologyRows": 1,
+      "semanticStatus": 200,
+      "semanticTotal": 0
+    },
+    {
+      "typeId": "work-item",
+      "name": "业务事项",
+      "ontologyStatus": 404,
+      "ontologyCode": "RELEASE_NOT_FOUND",
+      "semanticStatus": 200,
+      "semanticTotal": 0
+    },
+    {
+      "typeId": "resource",
+      "name": "业务资源",
+      "ontologyStatus": 404,
+      "ontologyCode": "RELEASE_NOT_FOUND",
+      "semanticStatus": 200,
+      "semanticTotal": 0
+    },
+    {
+      "typeId": "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+      "name": "演示设备 5fbd5a56",
+      "ontologyStatus": 404,
+      "ontologyCode": "RELEASE_NOT_FOUND",
+      "semanticStatus": 200,
+      "semanticTotal": 0
+    },
+    {
+      "typeId": "object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef",
+      "name": "演示设备 9c30255e",
+      "ontologyStatus": 404,
+      "ontologyCode": "RELEASE_NOT_FOUND",
+      "semanticStatus": 200,
+      "semanticTotal": 0
+    },
+    {
+      "typeId": "object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0",
+      "name": "演示设备 6e899ccb",
+      "ontologyStatus": 422,
+      "ontologyCode": "BOUND_OBJECT_UNBOUND",
+      "semanticStatus": 200,
+      "semanticTotal": 0
+    },
+    {
+      "typeId": "object-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88",
+      "name": "演示设备 ed14793c",
+      "ontologyStatus": 404,
+      "ontologyCode": "RELEASE_NOT_FOUND",
+      "semanticStatus": 200,
+      "semanticTotal": 0
+    },
+    {
+      "typeId": "object-excel-demo-device-1015",
+      "name": "Excel演示设备1015",
+      "ontologyStatus": 404,
+      "ontologyCode": "RELEASE_NOT_FOUND",
+      "semanticStatus": 200,
+      "semanticTotal": 3
+    },
+    {
+      "typeId": "object-excel-demo-workshop-1015",
+      "name": "Excel演示车间1015",
+      "ontologyStatus": 404,
+      "ontologyCode": "RELEASE_NOT_FOUND",
+      "semanticStatus": 200,
+      "semanticTotal": 0
+    },
+    {
+      "typeId": "object-poc-material",
+      "name": "物料",
+      "ontologyStatus": 422,
+      "ontologyCode": "BOUND_OBJECT_UNBOUND",
+      "semanticStatus": 200,
+      "semanticTotal": 0
+    },
+    {
+      "typeId": "object-poc-finished-product",
+      "name": "产成品",
+      "ontologyStatus": 404,
+      "ontologyCode": "RELEASE_NOT_FOUND",
+      "semanticStatus": 200,
+      "semanticTotal": 15
+    },
+    {
+      "typeId": "object-poc-bom",
+      "name": "BOM",
+      "ontologyStatus": 404,
+      "ontologyCode": "RELEASE_NOT_FOUND",
+      "semanticStatus": 200,
+      "semanticTotal": 0
+    },
+    {
+      "typeId": "object-poc-equipment",
+      "name": "设备信息",
+      "ontologyStatus": 404,
+      "ontologyCode": "RELEASE_NOT_FOUND",
+      "semanticStatus": 200,
+      "semanticTotal": 0
+    },
+    {
+      "typeId": "object-poc-warehouse",
+      "name": "仓库",
+      "ontologyStatus": 404,
+      "ontologyCode": "RELEASE_NOT_FOUND",
+      "semanticStatus": 200,
+      "semanticTotal": 0
+    },
+    {
+      "typeId": "object-poc-storage-bin",
+      "name": "货位",
+      "ontologyStatus": 404,
+      "ontologyCode": "RELEASE_NOT_FOUND",
+      "semanticStatus": 200,
+      "semanticTotal": 0
+    },
+    {
+      "typeId": "object-poc-routing",
+      "name": "工艺路线主体",
+      "ontologyStatus": 404,
+      "ontologyCode": "RELEASE_NOT_FOUND",
+      "semanticStatus": 200,
+      "semanticTotal": 0
+    },
+    {
+      "typeId": "object-poc-routing-step",
+      "name": "工艺路线明细",
+      "ontologyStatus": 404,
+      "ontologyCode": "RELEASE_NOT_FOUND",
+      "semanticStatus": 200,
+      "semanticTotal": 0
+    },
+    {
+      "typeId": "object-poc-supplier",
+      "name": "供应商",
+      "ontologyStatus": 404,
+      "ontologyCode": "RELEASE_NOT_FOUND",
+      "semanticStatus": 200,
+      "semanticTotal": 0
+    },
+    {
+      "typeId": "object-poc-mps-header",
+      "name": "MPS主体",
+      "ontologyStatus": 404,
+      "ontologyCode": "RELEASE_NOT_FOUND",
+      "semanticStatus": 200,
+      "semanticTotal": 0
+    },
+    {
+      "typeId": "object-poc-mps-plan-line",
+      "name": "MPS计划明细行",
+      "ontologyStatus": 404,
+      "ontologyCode": "RELEASE_NOT_FOUND",
+      "semanticStatus": 200,
+      "semanticTotal": 0
+    },
+    {
+      "typeId": "object-poc-plan-change",
+      "name": "计划变更单",
+      "ontologyStatus": 404,
+      "ontologyCode": "RELEASE_NOT_FOUND",
+      "semanticStatus": 200,
+      "semanticTotal": 0
+    },
+    {
+      "typeId": "object-poc-production-order",
+      "name": "生产工单",
+      "ontologyStatus": 404,
+      "ontologyCode": "RELEASE_NOT_FOUND",
+      "semanticStatus": 200,
+      "semanticTotal": 0
+    },
+    {
+      "typeId": "object-poc-production-task",
+      "name": "生产任务单",
+      "ontologyStatus": 404,
+      "ontologyCode": "RELEASE_NOT_FOUND",
+      "semanticStatus": 200,
+      "semanticTotal": 0
+    },
+    {
+      "typeId": "object-poc-task-detail",
+      "name": "生产任务明细",
+      "ontologyStatus": 404,
+      "ontologyCode": "RELEASE_NOT_FOUND",
+      "semanticStatus": 200,
+      "semanticTotal": 0
+    },
+    {
+      "typeId": "object-poc-purchase-order",
+      "name": "采购订单主体",
+      "ontologyStatus": 404,
+      "ontologyCode": "RELEASE_NOT_FOUND",
+      "semanticStatus": 200,
+      "semanticTotal": 0
+    },
+    {
+      "typeId": "object-poc-purchase-order-line",
+      "name": "采购订单明细",
+      "ontologyStatus": 404,
+      "ontologyCode": "RELEASE_NOT_FOUND",
+      "semanticStatus": 200,
+      "semanticTotal": 0
+    },
+    {
+      "typeId": "object-poc-arrival-order",
+      "name": "到货单主体",
+      "ontologyStatus": 404,
+      "ontologyCode": "RELEASE_NOT_FOUND",
+      "semanticStatus": 200,
+      "semanticTotal": 0
+    },
+    {
+      "typeId": "object-poc-arrival-order-line",
+      "name": "到货单明细",
+      "ontologyStatus": 404,
+      "ontologyCode": "RELEASE_NOT_FOUND",
+      "semanticStatus": 200,
+      "semanticTotal": 0
+    },
+    {
+      "typeId": "object-poc-inbound-order",
+      "name": "入库单主体",
+      "ontologyStatus": 404,
+      "ontologyCode": "RELEASE_NOT_FOUND",
+      "semanticStatus": 200,
+      "semanticTotal": 0
+    },
+    {
+      "typeId": "object-poc-inbound-order-line",
+      "name": "入库单明细",
+      "ontologyStatus": 404,
+      "ontologyCode": "RELEASE_NOT_FOUND",
+      "semanticStatus": 200,
+      "semanticTotal": 0
+    },
+    {
+      "typeId": "object-poc-inventory",
+      "name": "库存情况",
+      "ontologyStatus": 404,
+      "ontologyCode": "RELEASE_NOT_FOUND",
+      "semanticStatus": 200,
+      "semanticTotal": 0
+    },
+    {
+      "typeId": "object-poc-shipment-detail",
+      "name": "发运详情",
+      "ontologyStatus": 404,
+      "ontologyCode": "RELEASE_NOT_FOUND",
+      "semanticStatus": 200,
+      "semanticTotal": 0
+    },
+    {
+      "typeId": "object-poc-mrp-run-result",
+      "name": "MRP运行结果",
+      "ontologyStatus": 404,
+      "ontologyCode": "RELEASE_NOT_FOUND",
+      "semanticStatus": 200,
+      "semanticTotal": 0
+    },
+    {
+      "typeId": "object-2e18def6-79d7-4457-891b-c91e379fd1f8",
+      "name": "ZZ-VERIFY-验证对象",
+      "ontologyStatus": 404,
+      "ontologyCode": "RELEASE_NOT_FOUND",
+      "semanticStatus": 200,
+      "semanticTotal": 0
+    }
+  ]
+}

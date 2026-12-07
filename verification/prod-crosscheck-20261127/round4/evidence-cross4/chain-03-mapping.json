@@ -1,0 +1,490 @@
+{
+  "assetId": "8c98cbc50f139fe75cac2d1c07446e3a875385f896b46383ba5bc4478da4f824.t.Q1NW",
+  "steps": [
+    {
+      "label": "mapping.check",
+      "path": "/semantic-data-api/mapping/checks",
+      "method": "POST",
+      "status": 200,
+      "ms": 559,
+      "bytes": 1288,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "id": "34f07849-866f-4b5b-be8a-646d14c6257a",
+        "revision": 0,
+        "createdAt": "2026-11-29T20:05:02.169Z",
+        "updatedAt": "2026-11-29T20:05:02.169Z",
+        "canAct": true,
+        "plan": {
+          "model": {
+            "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee",
+            "modelId": "local-ontology",
+            "version": "snapshot-5"
+          },
+          "fields": [
+            {
+              "columnId": "column-1",
+              "conversion": "string",
+              "propertyId": "property-excel-demo-workshop-1015-code"
+            },
+            {
+              "columnId": "column-2",
+              "conversion": "string",
+              "propertyId": "property-excel-demo-workshop-1015-name"
+            }
+          ],
+          "typeId": "object-excel-demo-workshop-1015",
+          "assetId": "8c98cbc50f139fe75cac2d1c07446e3a875385f896b46383ba5bc4478da4f824.t.Q1NW",
+          "ruleIds": [],
+          "datasetId": "a4296d230e638c2a3cac81d904b8bd36470f4715a99794483facfdd0c42c0a0b",
+          "sourceRunId": "2c7a7aaa-682c-4003-8e8e-71bfd46cd5f5",
+          "assetRevision": 0,
+          "identityColumnId": "column-1"
+        },
+        "source": {
+          "assetId": "8c98cbc50f139fe75cac2d1c07446e3a875385f896b46383ba5bc4478da4f824.t.Q1NW",
+          "rowCount": 3,
+          "inputDigest": "a025a75ca7990f90b6df972cb009e9bee1d137c61f3d754ce7618aaccd028b1f",
+          "assetRevision": 0
+        },
+        "graphRevision": "66",
+        "status": "ready",
+        "summary": {
+          "totalRows": 3,
+          "validRows": 3,
+          "issueCount": 0,
+          "createCount": 3,
+          "updateCount": 0
+        },
+        "issues": [],
+        "issuesTruncated": false,
+        "comparison": null,
+        "operationId": "mapping-34f07849-866f-4b5b-be8a-646d14c6257a",
+        "outcome": null
+      },
+      "runId": "34f07849-866f-4b5b-be8a-646d14c6257a",
+      "statusValue": "ready",
+      "revision": 0,
+      "issues": 0
+    },
+    {
+      "label": "mapping.apply.wrongRevision",
+      "path": "/semantic-data-api/mapping/runs/34f07849-866f-4b5b-be8a-646d14c6257a/apply",
+      "method": "POST",
+      "status": 200,
+      "ms": 283,
+      "bytes": 127,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "state": "conflict",
+        "operationId": "mapping-34f07849-866f-4b5b-be8a-646d14c6257a",
+        "code": "REVISION_CONFLICT",
+        "actualRevision": 0
+      }
+    },
+    {
+      "label": "mapping.check.unknownProperty",
+      "path": "/semantic-data-api/mapping/checks",
+      "method": "POST",
+      "status": 422,
+      "ms": 259,
+      "bytes": 108,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "message": "映射请求未能完成，请核对权限、输入及运行状态。",
+        "code": "INVALID_MAPPING"
+      }
+    },
+    {
+      "label": "mapping.check.wrongConversion",
+      "path": "/semantic-data-api/mapping/checks",
+      "method": "POST",
+      "status": 422,
+      "ms": 288,
+      "bytes": 108,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "message": "映射请求未能完成，请核对权限、输入及运行状态。",
+        "code": "INVALID_MAPPING"
+      }
+    },
+    {
+      "label": "mapping.check.badSourceRun",
+      "path": "/semantic-data-api/mapping/checks",
+      "method": "POST",
+      "status": 422,
+      "ms": 176,
+      "bytes": 107,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "message": "映射请求未能完成，请核对权限、输入及运行状态。",
+        "code": "INVALID_SOURCE"
+      }
+    },
+    {
+      "label": "mapping.check.queryParam",
+      "path": "/semantic-data-api/mapping/checks?x=1",
+      "method": "POST",
+      "status": 400,
+      "ms": 92,
+      "bytes": 47,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "message": "本体数据查询参数无效。"
+      }
+    },
+    {
+      "label": "mapping.run.afterNegatives",
+      "path": "/semantic-data-api/mapping/runs/34f07849-866f-4b5b-be8a-646d14c6257a",
+      "method": "GET",
+      "status": 200,
+      "ms": 250,
+      "bytes": 1288,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "id": "34f07849-866f-4b5b-be8a-646d14c6257a",
+        "revision": 0,
+        "createdAt": "2026-11-29T20:05:02.169Z",
+        "updatedAt": "2026-11-29T20:05:02.169Z",
+        "canAct": true,
+        "plan": {
+          "model": {
+            "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee",
+            "modelId": "local-ontology",
+            "version": "snapshot-5"
+          },
+          "fields": [
+            {
+              "columnId": "column-1",
+              "conversion": "string",
+              "propertyId": "property-excel-demo-workshop-1015-code"
+            },
+            {
+              "columnId": "column-2",
+              "conversion": "string",
+              "propertyId": "property-excel-demo-workshop-1015-name"
+            }
+          ],
+          "typeId": "object-excel-demo-workshop-1015",
+          "assetId": "8c98cbc50f139fe75cac2d1c07446e3a875385f896b46383ba5bc4478da4f824.t.Q1NW",
+          "ruleIds": [],
+          "datasetId": "a4296d230e638c2a3cac81d904b8bd36470f4715a99794483facfdd0c42c0a0b",
+          "sourceRunId": "2c7a7aaa-682c-4003-8e8e-71bfd46cd5f5",
+          "assetRevision": 0,
+          "identityColumnId": "column-1"
+        },
+        "source": {
+          "assetId": "8c98cbc50f139fe75cac2d1c07446e3a875385f896b46383ba5bc4478da4f824.t.Q1NW",
+          "rowCount": 3,
+          "inputDigest": "a025a75ca7990f90b6df972cb009e9bee1d137c61f3d754ce7618aaccd028b1f",
+          "assetRevision": 0
+        },
+        "graphRevision": "66",
+        "status": "ready",
+        "summary": {
+          "totalRows": 3,
+          "validRows": 3,
+          "issueCount": 0,
+          "createCount": 3,
+          "updateCount": 0
+        },
+        "issues": [],
+        "issuesTruncated": false,
+        "comparison": null,
+        "operationId": "mapping-34f07849-866f-4b5b-be8a-646d14c6257a",
+        "outcome": null
+      },
+      "statusValue": "ready",
+      "revision": 0
+    },
+    {
+      "label": "mapping.apply",
+      "path": "/semantic-data-api/mapping/runs/34f07849-866f-4b5b-be8a-646d14c6257a/apply",
+      "method": "POST",
+      "status": 200,
+      "ms": 1051,
+      "bytes": 185,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "state": "committed",
+        "operationId": "mapping-34f07849-866f-4b5b-be8a-646d14c6257a",
+        "receipt": {
+          "kind": "materializeObjects",
+          "entityId": "34f07849-866f-4b5b-be8a-646d14c6257a",
+          "revision": 1
+        }
+      }
+    },
+    {
+      "label": "mapping.apply.replay",
+      "path": "/semantic-data-api/mapping/runs/34f07849-866f-4b5b-be8a-646d14c6257a/apply",
+      "method": "POST",
+      "status": 400,
+      "ms": 108,
+      "bytes": 47,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "message": "对象映射执行字段无效。"
+      }
+    },
+    {
+      "label": "mapping.run.afterApply",
+      "path": "/semantic-data-api/mapping/runs/34f07849-866f-4b5b-be8a-646d14c6257a",
+      "method": "GET",
+      "status": 200,
+      "ms": 324,
+      "bytes": 1473,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "id": "34f07849-866f-4b5b-be8a-646d14c6257a",
+        "revision": 1,
+        "createdAt": "2026-11-29T20:05:02.169Z",
+        "updatedAt": "2026-11-29T20:05:04.059Z",
+        "canAct": true,
+        "plan": {
+          "model": {
+            "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee",
+            "modelId": "local-ontology",
+            "version": "snapshot-5"
+          },
+          "fields": [
+            {
+              "columnId": "column-1",
+              "conversion": "string",
+              "propertyId": "property-excel-demo-workshop-1015-code"
+            },
+            {
+              "columnId": "column-2",
+              "conversion": "string",
+              "propertyId": "property-excel-demo-workshop-1015-name"
+            }
+          ],
+          "typeId": "object-excel-demo-workshop-1015",
+          "assetId": "8c98cbc50f139fe75cac2d1c07446e3a875385f896b46383ba5bc4478da4f824.t.Q1NW",
+          "ruleIds": [],
+          "datasetId": "a4296d230e638c2a3cac81d904b8bd36470f4715a99794483facfdd0c42c0a0b",
+          "sourceRunId": "2c7a7aaa-682c-4003-8e8e-71bfd46cd5f5",
+          "assetRevision": 0,
+          "identityColumnId": "column-1"
+        },
+        "source": {
+          "assetId": "8c98cbc50f139fe75cac2d1c07446e3a875385f896b46383ba5bc4478da4f824.t.Q1NW",
+          "rowCount": 3,
+          "inputDigest": "a025a75ca7990f90b6df972cb009e9bee1d137c61f3d754ce7618aaccd028b1f",
+          "assetRevision": 0
+        },
+        "graphRevision": "66",
+        "status": "committed",
+        "summary": {
+          "totalRows": 3,
+          "validRows": 3,
+          "issueCount": 0,
+          "createCount": 3,
+          "updateCount": 0
+        },
+        "issues": [],
+        "issuesTruncated": false,
+        "comparison": null,
+        "operationId": "mapping-34f07849-866f-4b5b-be8a-646d14c6257a",
+        "outcome": {
+          "state": "committed",
+          "receipt": {
+            "kind": "materializeObjects",
+            "entityId": "34f07849-866f-4b5b-be8a-646d14c6257a",
+            "revision": 1
+          },
+          "operationId": "mapping-34f07849-866f-4b5b-be8a-646d14c6257a"
+        }
+      },
+      "statusValue": "committed",
+      "revision": 1
+    },
+    {
+      "label": "mapping.coverage.afterApply",
+      "path": "/semantic-data-api/mapping/coverage?assetIds=8c98cbc50f139fe75cac2d1c07446e3a875385f896b46383ba5bc4478da4f824.t.Q1NW",
+      "method": "GET",
+      "status": 200,
+      "ms": 233,
+      "bytes": 215,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "items": [
+          {
+            "assetId": "8c98cbc50f139fe75cac2d1c07446e3a875385f896b46383ba5bc4478da4f824.t.Q1NW",
+            "typeId": "object-excel-demo-workshop-1015",
+            "status": "committed",
+            "issueCount": 0,
+            "updatedAt": "2026-11-29T20:05:02.169Z"
+          }
+        ]
+      }
+    }
+  ],
+  "model": {
+    "modelId": "local-ontology",
+    "version": "snapshot-5",
+    "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+  },
+  "target": {
+    "id": "object-excel-demo-workshop-1015",
+    "properties": [
+      {
+        "id": "property-excel-demo-workshop-1015-code",
+        "kind": "string",
+        "required": true
+      },
+      {
+        "id": "property-excel-demo-workshop-1015-name",
+        "kind": "string",
+        "required": false
+      }
+    ]
+  },
+  "plan": {
+    "datasetId": "a4296d230e638c2a3cac81d904b8bd36470f4715a99794483facfdd0c42c0a0b",
+    "sourceRunId": "2c7a7aaa-682c-4003-8e8e-71bfd46cd5f5",
+    "model": {
+      "modelId": "local-ontology",
+      "version": "snapshot-5",
+      "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+    },
+    "typeId": "object-excel-demo-workshop-1015",
+    "identityColumnId": "column-1",
+    "fields": [
+      {
+        "propertyId": "property-excel-demo-workshop-1015-code",
+        "columnId": "column-1",
+        "conversion": "string"
+      },
+      {
+        "propertyId": "property-excel-demo-workshop-1015-name",
+        "columnId": "column-2",
+        "conversion": "string"
+      }
+    ],
+    "ruleIds": [],
+    "assetId": "8c98cbc50f139fe75cac2d1c07446e3a875385f896b46383ba5bc4478da4f824.t.Q1NW",
+    "assetRevision": 0
+  },
+  "check": {
+    "id": "34f07849-866f-4b5b-be8a-646d14c6257a",
+    "revision": 0,
+    "createdAt": "2026-11-29T20:05:02.169Z",
+    "updatedAt": "2026-11-29T20:05:02.169Z",
+    "canAct": true,
+    "plan": {
+      "model": {
+        "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee",
+        "modelId": "local-ontology",
+        "version": "snapshot-5"
+      },
+      "fields": [
+        {
+          "columnId": "column-1",
+          "conversion": "string",
+          "propertyId": "property-excel-demo-workshop-1015-code"
+        },
+        {
+          "columnId": "column-2",
+          "conversion": "string",
+          "propertyId": "property-excel-demo-workshop-1015-name"
+        }
+      ],
+      "typeId": "object-excel-demo-workshop-1015",
+      "assetId": "8c98cbc50f139fe75cac2d1c07446e3a875385f896b46383ba5bc4478da4f824.t.Q1NW",
+      "ruleIds": [],
+      "datasetId": "a4296d230e638c2a3cac81d904b8bd36470f4715a99794483facfdd0c42c0a0b",
+      "sourceRunId": "2c7a7aaa-682c-4003-8e8e-71bfd46cd5f5",
+      "assetRevision": 0,
+      "identityColumnId": "column-1"
+    },
+    "source": {
+      "assetId": "8c98cbc50f139fe75cac2d1c07446e3a875385f896b46383ba5bc4478da4f824.t.Q1NW",
+      "rowCount": 3,
+      "inputDigest": "a025a75ca7990f90b6df972cb009e9bee1d137c61f3d754ce7618aaccd028b1f",
+      "assetRevision": 0
+    },
+    "graphRevision": "66",
+    "status": "ready",
+    "summary": {
+      "totalRows": 3,
+      "validRows": 3,
+      "issueCount": 0,
+      "createCount": 3,
+      "updateCount": 0
+    },
+    "issues": [],
+    "issuesTruncated": false,
+    "comparison": null,
+    "operationId": "mapping-34f07849-866f-4b5b-be8a-646d14c6257a",
+    "outcome": null
+  },
+  "afterNegatives": {
+    "status": "ready",
+    "revision": 0
+  },
+  "apply": {
+    "state": "committed",
+    "operationId": "mapping-34f07849-866f-4b5b-be8a-646d14c6257a",
+    "receipt": {
+      "kind": "materializeObjects",
+      "entityId": "34f07849-866f-4b5b-be8a-646d14c6257a",
+      "revision": 1
+    }
+  },
+  "coverageAfter": {
+    "items": [
+      {
+        "assetId": "8c98cbc50f139fe75cac2d1c07446e3a875385f896b46383ba5bc4478da4f824.t.Q1NW",
+        "typeId": "object-excel-demo-workshop-1015",
+        "status": "committed",
+        "issueCount": 0,
+        "updatedAt": "2026-11-29T20:05:02.169Z"
+      }
+    ]
+  }
+}

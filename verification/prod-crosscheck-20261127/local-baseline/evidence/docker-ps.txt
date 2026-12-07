@@ -1,0 +1,21 @@
+﻿metaontoos-personal-412ae1eb045a-f77c564128f78337e53b	Up 16 minutes (healthy)	127.0.0.1:62221->3080/tcp
+metaontoos-personal-412ae1eb045a-4fd0157c233981d51fc0	Up 31 hours (healthy)	127.0.0.1:49770->3080/tcp
+metaontoos-personal-412ae1eb045a-983853e4713e55c63c06	Up 31 hours (healthy)	127.0.0.1:61928->3080/tcp
+metaontoos-personal-412ae1eb045a-8c16f1d81f25c28137a2	Up 31 hours (healthy)	127.0.0.1:59020->3080/tcp
+metaontoos-personal-412ae1eb045a-7e053015184ebdb6fda2	Up 34 hours (healthy)	127.0.0.1:64407->3080/tcp
+metaontoos-personal-412ae1eb045a-1703c4637792e9966fd5	Up 34 hours (healthy)	127.0.0.1:63857->3080/tcp
+metaontoos-personal-412ae1eb045a-7238e9a104f499bf5a33	Up 34 hours (healthy)	127.0.0.1:63015->3080/tcp
+metaontoos-personal-412ae1eb045a-483dde6efd5327466a31	Up 34 hours (healthy)	127.0.0.1:59880->3080/tcp
+metaontoos-personal-412ae1eb045a-9dacefaece9c11379cbb	Up 34 hours (healthy)	127.0.0.1:59406->3080/tcp
+metaontoos-personal-412ae1eb045a-f6abdadb00c3443ecb4b	Up 34 hours (healthy)	127.0.0.1:58734->3080/tcp
+metaontoos-personal-412ae1eb045a-3ab6185da6f93d57d456	Up 34 hours (healthy)	127.0.0.1:57607->3080/tcp
+metaontoos-personal-412ae1eb045a-1e4f599fb8a8829ff807	Up 34 hours (healthy)	127.0.0.1:55768->3080/tcp
+metaontoos-local-neo4j	Up 3 days	127.0.0.1:57443->7474/tcp
+supabase_studio_metaontoos	Up 2 weeks (healthy)	127.0.0.1:56423->3000/tcp
+supabase_kong_metaontoos	Up 10 days (healthy)	127.0.0.1:56421->8443/tcp
+supabase_db_metaontoos	Up 2 weeks (healthy)	127.0.0.1:56422->5432/tcp
+supabase_pg_meta_metaontoos	Up 2 weeks (healthy)	8080/tcp
+supabase_imgproxy_metaontoos	Up 2 weeks (healthy)	8080/tcp
+supabase_storage_metaontoos	Up 2 weeks (healthy)	5000/tcp
+supabase_rest_metaontoos	Up 2 weeks	3000/tcp
+supabase_auth_metaontoos	Up 2 weeks (healthy)	9999/tcp

@@ -1,0 +1,44 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+const BASE = 'http://127.0.0.1:3103';
+const P = '/metaontoos-platform';
+const ACCOUNT = '0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e';
+const OUT = 'verification/prod-crosscheck-20261127/round3/evidence-cross';
+const out = { startedAt: new Date().toISOString() };
+const login = await fetch(`${BASE}${P}/auth/dev-login`, { redirect: 'manual' });
+const cookie = (login.headers.getSetCookie?.() ?? []).map((v) => v.split(';')[0]).join('; ');
+const H = { cookie, 'x-metaontoos-account-match': ACCOUNT, origin: BASE };
+async function call(label, method, path, body, headers = H) {
+  const r = await fetch(`${BASE}${P}${path}`, { method, headers: { ...headers, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const text = await r.text(); let json = null; try { json = JSON.parse(text); } catch {}
+  out[label] = { status: r.status, code: json?.code, message: json?.message, data: json };
+  return { r, json };
+}
+const q = (extra = {}) => ({ request: { objectId: 'partner', mode: 'published', pageSize: 5, ...extra } });
+await call('partner.default', 'POST', '/ontology-api/objects/query', q());
+await call('partner.published.v11', 'POST', '/ontology-api/objects/query', q({ version: '1.1' }));
+await call('partner.published.v10', 'POST', '/ontology-api/objects/query', q({ version: '1.0' }));
+await call('partner.page99', 'POST', '/ontology-api/objects/query', q({ page: 99, pageSize: 2 }));
+await call('partner.emptyFilter', 'POST', '/ontology-api/objects/query', q({ filters: [{ propertyId: 'partner-name', op: 'eq', value: '__no_such_partner__' }] }));
+await call('inventory.avg', 'POST', '/ontology-api/objects/query', { request: { objectId: 'object-poc-inventory', mode: 'draft', pageSize: 1, aggregates: [{ propertyId: 'property-poc-inv-total', op: 'avg' }] } });
+await call('inventory.sumCount', 'POST', '/ontology-api/objects/query', { request: { objectId: 'object-poc-inventory', mode: 'draft', pageSize: 1, aggregates: [{ propertyId: 'property-poc-inv-total', op: 'sum' }, { propertyId: 'property-poc-inv-total', op: 'count' }] } });
+await call('inventory.published', 'POST', '/ontology-api/objects/query', { request: { objectId: 'object-poc-inventory', mode: 'published', pageSize: 1 } });
+await call('apps.list', 'POST', '/application-api/apps/list', { limit: 10 });
+await call('proposals.list', 'POST', '/application-api/proposals/list', { limit: 5 });
+await call('capability.noApp', 'POST', '/application-api/capability', { objectId: 'partner', version: '1.1', actionId: 'maintain-partner', flowId: 'partner-maintenance' });
+await call('capability.withApp', 'POST', '/application-api/capability', { objectId: 'partner', version: '1.1', actionId: 'maintain-partner', flowId: 'partner-maintenance', appId: 'acb6ec56-66f2-461b-a041-498f579674f5' });
+await call('knowledge.list', 'GET', '/knowledge-api/documents?page=1&pageSize=10');
+await call('shared.state', 'GET', '/shared-api/state');
+out.sharedRevision = out['shared.state'].data?.state?.revision;
+out.sharedPolicy = out['shared.state'].data?.state?.policies?.find?.((p) => p.id === 'policy-application-default') ?? out['shared.state'].data?.state?.policies?.[0] ?? null;
+const r405 = await fetch(`${BASE}${P}/data-api/assets`, { method: 'POST', headers: { ...H, 'content-type': 'application/json' }, body: '{}' });
+out['gateway.405'] = { status: r405.status, allow: r405.headers.get('allow'), body: (await r405.text()).slice(0, 200) };
+const active = JSON.parse(readFileSync(`${OUT}/active-now.json`, 'utf8'));
+out.active = { revision: active.revision, version: active.definition?.version, digest: active.digest, objectCount: active.definition?.objectTypes?.length, relationCount: active.definition?.relationTypes?.length };
+const catalog = await fetch(`${BASE}${P}/semantic-data-api/catalog`, { headers: H }); const cj = await catalog.json();
+out.semanticCatalog = { status: catalog.status, dataRevision: cj.dataRevision, models: cj.models?.map((m) => ({ id: m.model.modelId, version: m.model.version, active: m.active, workspaceActive: m.workspaceActive, types: m.objectTypes?.length })) };
+const sem = await fetch(`${BASE}${P}/semantic-data-api/objects?modelId=local-ontology&version=snapshot-5&typeId=partner&page=1&pageSize=5`, { headers: H });
+out.semanticObjects = { status: sem.status, data: await sem.json() };
+const sec = await fetch(`${BASE}${P}/auth/config`, { headers: {} });
+out.authConfigGatewayAnon = { status: sec.status, data: await sec.json().catch(() => null) };
+writeFileSync(`${OUT}/regressions.json`, JSON.stringify(out, null, 2));
+console.log(JSON.stringify({ partner: out['partner.default'].status, v11: out['partner.published.v11'].status, v10: out['partner.published.v10'].status + ':' + out['partner.published.v10'].code, page99: out['partner.page99'].status, empty: out['partner.emptyFilter'].status, emptyRows: out['partner.emptyFilter'].data?.rows?.length, emptyMatching: out['partner.emptyFilter'].data?.matchingCount, invAvg: out['inventory.avg'].status + ':' + JSON.stringify(out['inventory.avg'].data?.aggregates), invSum: out['inventory.sumCount'].status, invPub: out['inventory.published'].status + ':' + out['inventory.published'].code, apps: out['apps.list'].status, props: out['proposals.list'].status, capNo: out['capability.noApp'].data?.status, capApp: out['capability.withApp'].data?.code, sharedRev: out.sharedRevision, g405: out['gateway.405'].status + ' allow=' + out['gateway.405'].allow, active: out.active, semTotal: out.semanticObjects.data?.pagination?.total, authCfg: out.authConfigGatewayAnon.status }, null, 1));

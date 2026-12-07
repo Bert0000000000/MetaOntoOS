@@ -1,0 +1,1160 @@
+{
+  "target": "engine_ebbb526fb5bb0648263376f20d727560",
+  "snapshot": {
+    "objects": [
+      {
+        "id": "engine_ebbb526fb5bb0648263376f20d727560",
+        "key": "eng_ebbb526fb5bb0648263376f20d727560",
+        "name": "位置",
+        "parentId": "",
+        "discovery": {
+          "grain": "一个位置编码代表一个位置（按源表引用推断，缺位置主数据无法核实粒度）。",
+          "engine": "reverse-ontology",
+          "quality": {
+            "repairs": [],
+            "findings": [
+              {
+                "item": "location",
+                "kind": "identity",
+                "name": "位置",
+                "message": "位置：尚未定义业务身份，使用来源记录无法跨文件对齐。"
+              }
+            ],
+            "dataErrors": 1,
+            "identities": [
+              {
+                "name": "位置",
+                "rows": 0,
+                "classId": "location",
+                "examples": [],
+                "identity": [],
+                "candidates": [],
+                "emptyIdentityRows": 0,
+                "distinctIdentities": 0,
+                "conflictingIdentities": 0
+              }
+            ],
+            "fullDataRows": 2,
+            "repairRounds": 0,
+            "policyVersion": "excel-native-v1",
+            "unmappedSheets": [],
+            "structureErrors": 1,
+            "relationshipCandidates": []
+          },
+          "version": 1,
+          "abstract": false,
+          "accepted": false,
+          "identity": [],
+          "mappings": [],
+          "warnings": [
+            "此上位概念仅由子类来源支持，没有直接映射；不会自动建立文件绑定。"
+          ],
+          "semantics": [
+            {
+              "unit": "",
+              "basis": "设备表位置编码列样本 L001、L002",
+              "grain": "按位置编码一个位置（待核实）",
+              "scope": "源表位置编码引用",
+              "target": "class:location",
+              "aliases": [
+                "位置",
+                "场所"
+              ],
+              "confirmed": false,
+              "definition": "设备所处的生产位置，当前仅由位置的编码引用体现，属性与主数据归属待确认。",
+              "constraints": "缺少位置主数据与描述属性，标识未确认"
+            }
+          ],
+          "parentClassId": null,
+          "identityReason": "仅凭设备表中的位置编码引用列无法确认位置是否具备独立标识与属性，也缺少位置主数据表佐证其粒度，故标识状态为未解决，位置编码作为待复核候选标识。",
+          "identityStatus": "unresolved"
+        },
+        "lifecycle": [],
+        "identifier": "业务身份待确认",
+        "properties": [
+          {
+            "id": "engine_9d857c9b1d904a7ffb8fdfc1371e24e5",
+            "key": "p_9d857c9b1d904a7ffb8fdfc1371e24e5",
+            "name": "位置编码",
+            "type": "string",
+            "origin": "source",
+            "required": false,
+            "description": ""
+          }
+        ],
+        "description": "设备所处的生产位置或场所，源表仅以“位置编码”列引用，未提供位置名称、类型等描述属性，概念独立性与主数据归属待人工确认。",
+        "semanticRefs": []
+      }
+    ],
+    "relations": [],
+    "actions": [],
+    "flows": [],
+    "bindings": [],
+    "rules": [],
+    "identityRules": [],
+    "valueRules": [],
+    "measures": [],
+    "references": [],
+    "sources": [],
+    "semantics": {
+      "items": []
+    }
+  },
+  "basePayload": {
+    "modelId": "local-ontology",
+    "objectId": "engine_ebbb526fb5bb0648263376f20d727560",
+    "version": "1.0.0",
+    "source": {
+      "modelId": "local-ontology",
+      "version": "auto-23",
+      "revision": 28
+    },
+    "release": {
+      "objectId": "engine_ebbb526fb5bb0648263376f20d727560",
+      "objectName": "位置",
+      "objectKey": "eng_ebbb526fb5bb0648263376f20d727560",
+      "version": "1.0.0",
+      "note": "round3 cross-center verification",
+      "scope": "object",
+      "publication": "formal",
+      "snapshot": {
+        "objects": [
+          {
+            "id": "engine_ebbb526fb5bb0648263376f20d727560",
+            "key": "eng_ebbb526fb5bb0648263376f20d727560",
+            "name": "位置",
+            "parentId": "",
+            "discovery": {
+              "grain": "一个位置编码代表一个位置（按源表引用推断，缺位置主数据无法核实粒度）。",
+              "engine": "reverse-ontology",
+              "quality": {
+                "repairs": [],
+                "findings": [
+                  {
+                    "item": "location",
+                    "kind": "identity",
+                    "name": "位置",
+                    "message": "位置：尚未定义业务身份，使用来源记录无法跨文件对齐。"
+                  }
+                ],
+                "dataErrors": 1,
+                "identities": [
+                  {
+                    "name": "位置",
+                    "rows": 0,
+                    "classId": "location",
+                    "examples": [],
+                    "identity": [],
+                    "candidates": [],
+                    "emptyIdentityRows": 0,
+                    "distinctIdentities": 0,
+                    "conflictingIdentities": 0
+                  }
+                ],
+                "fullDataRows": 2,
+                "repairRounds": 0,
+                "policyVersion": "excel-native-v1",
+                "unmappedSheets": [],
+                "structureErrors": 1,
+                "relationshipCandidates": []
+              },
+              "version": 1,
+              "abstract": false,
+              "accepted": false,
+              "identity": [],
+              "mappings": [],
+              "warnings": [
+                "此上位概念仅由子类来源支持，没有直接映射；不会自动建立文件绑定。"
+              ],
+              "semantics": [
+                {
+                  "unit": "",
+                  "basis": "设备表位置编码列样本 L001、L002",
+                  "grain": "按位置编码一个位置（待核实）",
+                  "scope": "源表位置编码引用",
+                  "target": "class:location",
+                  "aliases": [
+                    "位置",
+                    "场所"
+                  ],
+                  "confirmed": false,
+                  "definition": "设备所处的生产位置，当前仅由位置的编码引用体现，属性与主数据归属待确认。",
+                  "constraints": "缺少位置主数据与描述属性，标识未确认"
+                }
+              ],
+              "parentClassId": null,
+              "identityReason": "仅凭设备表中的位置编码引用列无法确认位置是否具备独立标识与属性，也缺少位置主数据表佐证其粒度，故标识状态为未解决，位置编码作为待复核候选标识。",
+              "identityStatus": "unresolved"
+            },
+            "lifecycle": [],
+            "identifier": "业务身份待确认",
+            "properties": [
+              {
+                "id": "engine_9d857c9b1d904a7ffb8fdfc1371e24e5",
+                "key": "p_9d857c9b1d904a7ffb8fdfc1371e24e5",
+                "name": "位置编码",
+                "type": "string",
+                "origin": "source",
+                "required": false,
+                "description": ""
+              }
+            ],
+            "description": "设备所处的生产位置或场所，源表仅以“位置编码”列引用，未提供位置名称、类型等描述属性，概念独立性与主数据归属待人工确认。",
+            "semanticRefs": []
+          }
+        ],
+        "relations": [],
+        "actions": [],
+        "flows": [],
+        "bindings": [],
+        "rules": [],
+        "identityRules": [],
+        "valueRules": [],
+        "measures": [],
+        "references": [],
+        "sources": [],
+        "semantics": {
+          "items": []
+        }
+      }
+    }
+  },
+  "results": [
+    {
+      "step": "active.before",
+      "status": 200,
+      "revision": 6,
+      "version": "snapshot-5",
+      "objects": 34
+    },
+    {
+      "step": "partner.before",
+      "status": 200,
+      "count": 3,
+      "matching": 3
+    },
+    {
+      "label": "fail.expectedRevision5",
+      "request": {
+        "operationId": "r3-rel-wrong-rev-1795979008285",
+        "expectedRevision": 5,
+        "kind": "publishObjectRelease",
+        "payload": {
+          "modelId": "local-ontology",
+          "objectId": "engine_ebbb526fb5bb0648263376f20d727560",
+          "version": "1.0.0",
+          "source": {
+            "modelId": "local-ontology",
+            "version": "auto-23",
+            "revision": 28
+          },
+          "release": {
+            "objectId": "engine_ebbb526fb5bb0648263376f20d727560",
+            "objectName": "位置",
+            "objectKey": "eng_ebbb526fb5bb0648263376f20d727560",
+            "version": "1.0.0",
+            "note": "round3 cross-center verification",
+            "scope": "object",
+            "publication": "formal",
+            "snapshot": {
+              "objects": [
+                {
+                  "id": "engine_ebbb526fb5bb0648263376f20d727560",
+                  "key": "eng_ebbb526fb5bb0648263376f20d727560",
+                  "name": "位置",
+                  "parentId": "",
+                  "discovery": {
+                    "grain": "一个位置编码代表一个位置（按源表引用推断，缺位置主数据无法核实粒度）。",
+                    "engine": "reverse-ontology",
+                    "quality": {
+                      "repairs": [],
+                      "findings": [
+                        {
+                          "item": "location",
+                          "kind": "identity",
+                          "name": "位置",
+                          "message": "位置：尚未定义业务身份，使用来源记录无法跨文件对齐。"
+                        }
+                      ],
+                      "dataErrors": 1,
+                      "identities": [
+                        {
+                          "name": "位置",
+                          "rows": 0,
+                          "classId": "location",
+                          "examples": [],
+                          "identity": [],
+                          "candidates": [],
+                          "emptyIdentityRows": 0,
+                          "distinctIdentities": 0,
+                          "conflictingIdentities": 0
+                        }
+                      ],
+                      "fullDataRows": 2,
+                      "repairRounds": 0,
+                      "policyVersion": "excel-native-v1",
+                      "unmappedSheets": [],
+                      "structureErrors": 1,
+                      "relationshipCandidates": []
+                    },
+                    "version": 1,
+                    "abstract": false,
+                    "accepted": false,
+                    "identity": [],
+                    "mappings": [],
+                    "warnings": [
+                      "此上位概念仅由子类来源支持，没有直接映射；不会自动建立文件绑定。"
+                    ],
+                    "semantics": [
+                      {
+                        "unit": "",
+                        "basis": "设备表位置编码列样本 L001、L002",
+                        "grain": "按位置编码一个位置（待核实）",
+                        "scope": "源表位置编码引用",
+                        "target": "class:location",
+                        "aliases": [
+                          "位置",
+                          "场所"
+                        ],
+                        "confirmed": false,
+                        "definition": "设备所处的生产位置，当前仅由位置的编码引用体现，属性与主数据归属待确认。",
+                        "constraints": "缺少位置主数据与描述属性，标识未确认"
+                      }
+                    ],
+                    "parentClassId": null,
+                    "identityReason": "仅凭设备表中的位置编码引用列无法确认位置是否具备独立标识与属性，也缺少位置主数据表佐证其粒度，故标识状态为未解决，位置编码作为待复核候选标识。",
+                    "identityStatus": "unresolved"
+                  },
+                  "lifecycle": [],
+                  "identifier": "业务身份待确认",
+                  "properties": [
+                    {
+                      "id": "engine_9d857c9b1d904a7ffb8fdfc1371e24e5",
+                      "key": "p_9d857c9b1d904a7ffb8fdfc1371e24e5",
+                      "name": "位置编码",
+                      "type": "string",
+                      "origin": "source",
+                      "required": false,
+                      "description": ""
+                    }
+                  ],
+                  "description": "设备所处的生产位置或场所，源表仅以“位置编码”列引用，未提供位置名称、类型等描述属性，概念独立性与主数据归属待人工确认。",
+                  "semanticRefs": []
+                }
+              ],
+              "relations": [],
+              "actions": [],
+              "flows": [],
+              "bindings": [],
+              "rules": [],
+              "identityRules": [],
+              "valueRules": [],
+              "measures": [],
+              "references": [],
+              "sources": [],
+              "semantics": {
+                "items": []
+              }
+            }
+          }
+        }
+      },
+      "status": 200,
+      "response": {
+        "state": "conflict",
+        "operationId": "r3-rel-wrong-rev-1795979008285",
+        "code": "REVISION_CONFLICT",
+        "actualRevision": 6
+      }
+    },
+    {
+      "label": "fail.sourceOutdated",
+      "request": {
+        "operationId": "r3-rel-outdated-1795979008745",
+        "expectedRevision": 6,
+        "kind": "publishObjectRelease",
+        "payload": {
+          "modelId": "local-ontology",
+          "objectId": "engine_ebbb526fb5bb0648263376f20d727560",
+          "version": "1.0.0",
+          "source": {
+            "modelId": "local-ontology",
+            "version": "auto-23",
+            "revision": 27
+          },
+          "release": {
+            "objectId": "engine_ebbb526fb5bb0648263376f20d727560",
+            "objectName": "位置",
+            "objectKey": "eng_ebbb526fb5bb0648263376f20d727560",
+            "version": "1.0.0",
+            "note": "round3 cross-center verification",
+            "scope": "object",
+            "publication": "formal",
+            "snapshot": {
+              "objects": [
+                {
+                  "id": "engine_ebbb526fb5bb0648263376f20d727560",
+                  "key": "eng_ebbb526fb5bb0648263376f20d727560",
+                  "name": "位置",
+                  "parentId": "",
+                  "discovery": {
+                    "grain": "一个位置编码代表一个位置（按源表引用推断，缺位置主数据无法核实粒度）。",
+                    "engine": "reverse-ontology",
+                    "quality": {
+                      "repairs": [],
+                      "findings": [
+                        {
+                          "item": "location",
+                          "kind": "identity",
+                          "name": "位置",
+                          "message": "位置：尚未定义业务身份，使用来源记录无法跨文件对齐。"
+                        }
+                      ],
+                      "dataErrors": 1,
+                      "identities": [
+                        {
+                          "name": "位置",
+                          "rows": 0,
+                          "classId": "location",
+                          "examples": [],
+                          "identity": [],
+                          "candidates": [],
+                          "emptyIdentityRows": 0,
+                          "distinctIdentities": 0,
+                          "conflictingIdentities": 0
+                        }
+                      ],
+                      "fullDataRows": 2,
+                      "repairRounds": 0,
+                      "policyVersion": "excel-native-v1",
+                      "unmappedSheets": [],
+                      "structureErrors": 1,
+                      "relationshipCandidates": []
+                    },
+                    "version": 1,
+                    "abstract": false,
+                    "accepted": false,
+                    "identity": [],
+                    "mappings": [],
+                    "warnings": [
+                      "此上位概念仅由子类来源支持，没有直接映射；不会自动建立文件绑定。"
+                    ],
+                    "semantics": [
+                      {
+                        "unit": "",
+                        "basis": "设备表位置编码列样本 L001、L002",
+                        "grain": "按位置编码一个位置（待核实）",
+                        "scope": "源表位置编码引用",
+                        "target": "class:location",
+                        "aliases": [
+                          "位置",
+                          "场所"
+                        ],
+                        "confirmed": false,
+                        "definition": "设备所处的生产位置，当前仅由位置的编码引用体现，属性与主数据归属待确认。",
+                        "constraints": "缺少位置主数据与描述属性，标识未确认"
+                      }
+                    ],
+                    "parentClassId": null,
+                    "identityReason": "仅凭设备表中的位置编码引用列无法确认位置是否具备独立标识与属性，也缺少位置主数据表佐证其粒度，故标识状态为未解决，位置编码作为待复核候选标识。",
+                    "identityStatus": "unresolved"
+                  },
+                  "lifecycle": [],
+                  "identifier": "业务身份待确认",
+                  "properties": [
+                    {
+                      "id": "engine_9d857c9b1d904a7ffb8fdfc1371e24e5",
+                      "key": "p_9d857c9b1d904a7ffb8fdfc1371e24e5",
+                      "name": "位置编码",
+                      "type": "string",
+                      "origin": "source",
+                      "required": false,
+                      "description": ""
+                    }
+                  ],
+                  "description": "设备所处的生产位置或场所，源表仅以“位置编码”列引用，未提供位置名称、类型等描述属性，概念独立性与主数据归属待人工确认。",
+                  "semanticRefs": []
+                }
+              ],
+              "relations": [],
+              "actions": [],
+              "flows": [],
+              "bindings": [],
+              "rules": [],
+              "identityRules": [],
+              "valueRules": [],
+              "measures": [],
+              "references": [],
+              "sources": [],
+              "semantics": {
+                "items": []
+              }
+            }
+          }
+        }
+      },
+      "status": 200,
+      "response": {
+        "state": "rejected",
+        "operationId": "r3-rel-outdated-1795979008745",
+        "code": "SOURCE_OUTDATED"
+      }
+    },
+    {
+      "label": "fail.sourceNotFound",
+      "request": {
+        "operationId": "r3-rel-nosource-1795979009001",
+        "expectedRevision": 6,
+        "kind": "publishObjectRelease",
+        "payload": {
+          "modelId": "local-ontology",
+          "objectId": "engine_ebbb526fb5bb0648263376f20d727560",
+          "version": "1.0.0",
+          "source": {
+            "modelId": "local-ontology",
+            "version": "auto-99",
+            "revision": 28
+          },
+          "release": {
+            "objectId": "engine_ebbb526fb5bb0648263376f20d727560",
+            "objectName": "位置",
+            "objectKey": "eng_ebbb526fb5bb0648263376f20d727560",
+            "version": "1.0.0",
+            "note": "round3 cross-center verification",
+            "scope": "object",
+            "publication": "formal",
+            "snapshot": {
+              "objects": [
+                {
+                  "id": "engine_ebbb526fb5bb0648263376f20d727560",
+                  "key": "eng_ebbb526fb5bb0648263376f20d727560",
+                  "name": "位置",
+                  "parentId": "",
+                  "discovery": {
+                    "grain": "一个位置编码代表一个位置（按源表引用推断，缺位置主数据无法核实粒度）。",
+                    "engine": "reverse-ontology",
+                    "quality": {
+                      "repairs": [],
+                      "findings": [
+                        {
+                          "item": "location",
+                          "kind": "identity",
+                          "name": "位置",
+                          "message": "位置：尚未定义业务身份，使用来源记录无法跨文件对齐。"
+                        }
+                      ],
+                      "dataErrors": 1,
+                      "identities": [
+                        {
+                          "name": "位置",
+                          "rows": 0,
+                          "classId": "location",
+                          "examples": [],
+                          "identity": [],
+                          "candidates": [],
+                          "emptyIdentityRows": 0,
+                          "distinctIdentities": 0,
+                          "conflictingIdentities": 0
+                        }
+                      ],
+                      "fullDataRows": 2,
+                      "repairRounds": 0,
+                      "policyVersion": "excel-native-v1",
+                      "unmappedSheets": [],
+                      "structureErrors": 1,
+                      "relationshipCandidates": []
+                    },
+                    "version": 1,
+                    "abstract": false,
+                    "accepted": false,
+                    "identity": [],
+                    "mappings": [],
+                    "warnings": [
+                      "此上位概念仅由子类来源支持，没有直接映射；不会自动建立文件绑定。"
+                    ],
+                    "semantics": [
+                      {
+                        "unit": "",
+                        "basis": "设备表位置编码列样本 L001、L002",
+                        "grain": "按位置编码一个位置（待核实）",
+                        "scope": "源表位置编码引用",
+                        "target": "class:location",
+                        "aliases": [
+                          "位置",
+                          "场所"
+                        ],
+                        "confirmed": false,
+                        "definition": "设备所处的生产位置，当前仅由位置的编码引用体现，属性与主数据归属待确认。",
+                        "constraints": "缺少位置主数据与描述属性，标识未确认"
+                      }
+                    ],
+                    "parentClassId": null,
+                    "identityReason": "仅凭设备表中的位置编码引用列无法确认位置是否具备独立标识与属性，也缺少位置主数据表佐证其粒度，故标识状态为未解决，位置编码作为待复核候选标识。",
+                    "identityStatus": "unresolved"
+                  },
+                  "lifecycle": [],
+                  "identifier": "业务身份待确认",
+                  "properties": [
+                    {
+                      "id": "engine_9d857c9b1d904a7ffb8fdfc1371e24e5",
+                      "key": "p_9d857c9b1d904a7ffb8fdfc1371e24e5",
+                      "name": "位置编码",
+                      "type": "string",
+                      "origin": "source",
+                      "required": false,
+                      "description": ""
+                    }
+                  ],
+                  "description": "设备所处的生产位置或场所，源表仅以“位置编码”列引用，未提供位置名称、类型等描述属性，概念独立性与主数据归属待人工确认。",
+                  "semanticRefs": []
+                }
+              ],
+              "relations": [],
+              "actions": [],
+              "flows": [],
+              "bindings": [],
+              "rules": [],
+              "identityRules": [],
+              "valueRules": [],
+              "measures": [],
+              "references": [],
+              "sources": [],
+              "semantics": {
+                "items": []
+              }
+            }
+          }
+        }
+      },
+      "status": 200,
+      "response": {
+        "state": "rejected",
+        "operationId": "r3-rel-nosource-1795979009001",
+        "code": "SOURCE_NOT_FOUND"
+      }
+    },
+    {
+      "label": "fail.objectNotFound",
+      "request": {
+        "operationId": "r3-rel-noobj-1795979009301",
+        "expectedRevision": 6,
+        "kind": "publishObjectRelease",
+        "payload": {
+          "modelId": "local-ontology",
+          "objectId": "no-such-object",
+          "version": "1.0.0",
+          "source": {
+            "modelId": "local-ontology",
+            "version": "auto-23",
+            "revision": 28
+          },
+          "release": {
+            "objectId": "no-such-object",
+            "objectName": "位置",
+            "objectKey": "eng_ebbb526fb5bb0648263376f20d727560",
+            "version": "1.0.0",
+            "note": "round3 cross-center verification",
+            "scope": "object",
+            "publication": "formal",
+            "snapshot": {
+              "objects": [
+                {
+                  "id": "engine_ebbb526fb5bb0648263376f20d727560",
+                  "key": "eng_ebbb526fb5bb0648263376f20d727560",
+                  "name": "位置",
+                  "parentId": "",
+                  "discovery": {
+                    "grain": "一个位置编码代表一个位置（按源表引用推断，缺位置主数据无法核实粒度）。",
+                    "engine": "reverse-ontology",
+                    "quality": {
+                      "repairs": [],
+                      "findings": [
+                        {
+                          "item": "location",
+                          "kind": "identity",
+                          "name": "位置",
+                          "message": "位置：尚未定义业务身份，使用来源记录无法跨文件对齐。"
+                        }
+                      ],
+                      "dataErrors": 1,
+                      "identities": [
+                        {
+                          "name": "位置",
+                          "rows": 0,
+                          "classId": "location",
+                          "examples": [],
+                          "identity": [],
+                          "candidates": [],
+                          "emptyIdentityRows": 0,
+                          "distinctIdentities": 0,
+                          "conflictingIdentities": 0
+                        }
+                      ],
+                      "fullDataRows": 2,
+                      "repairRounds": 0,
+                      "policyVersion": "excel-native-v1",
+                      "unmappedSheets": [],
+                      "structureErrors": 1,
+                      "relationshipCandidates": []
+                    },
+                    "version": 1,
+                    "abstract": false,
+                    "accepted": false,
+                    "identity": [],
+                    "mappings": [],
+                    "warnings": [
+                      "此上位概念仅由子类来源支持，没有直接映射；不会自动建立文件绑定。"
+                    ],
+                    "semantics": [
+                      {
+                        "unit": "",
+                        "basis": "设备表位置编码列样本 L001、L002",
+                        "grain": "按位置编码一个位置（待核实）",
+                        "scope": "源表位置编码引用",
+                        "target": "class:location",
+                        "aliases": [
+                          "位置",
+                          "场所"
+                        ],
+                        "confirmed": false,
+                        "definition": "设备所处的生产位置，当前仅由位置的编码引用体现，属性与主数据归属待确认。",
+                        "constraints": "缺少位置主数据与描述属性，标识未确认"
+                      }
+                    ],
+                    "parentClassId": null,
+                    "identityReason": "仅凭设备表中的位置编码引用列无法确认位置是否具备独立标识与属性，也缺少位置主数据表佐证其粒度，故标识状态为未解决，位置编码作为待复核候选标识。",
+                    "identityStatus": "unresolved"
+                  },
+                  "lifecycle": [],
+                  "identifier": "业务身份待确认",
+                  "properties": [
+                    {
+                      "id": "engine_9d857c9b1d904a7ffb8fdfc1371e24e5",
+                      "key": "p_9d857c9b1d904a7ffb8fdfc1371e24e5",
+                      "name": "位置编码",
+                      "type": "string",
+                      "origin": "source",
+                      "required": false,
+                      "description": ""
+                    }
+                  ],
+                  "description": "设备所处的生产位置或场所，源表仅以“位置编码”列引用，未提供位置名称、类型等描述属性，概念独立性与主数据归属待人工确认。",
+                  "semanticRefs": []
+                }
+              ],
+              "relations": [],
+              "actions": [],
+              "flows": [],
+              "bindings": [],
+              "rules": [],
+              "identityRules": [],
+              "valueRules": [],
+              "measures": [],
+              "references": [],
+              "sources": [],
+              "semantics": {
+                "items": []
+              }
+            }
+          }
+        }
+      },
+      "status": 200,
+      "response": {
+        "state": "rejected",
+        "operationId": "r3-rel-noobj-1795979009301",
+        "code": "OBJECT_NOT_FOUND"
+      }
+    },
+    {
+      "label": "fail.versionExists",
+      "request": {
+        "operationId": "r3-rel-verexists-1795979009575",
+        "expectedRevision": 6,
+        "kind": "publishObjectRelease",
+        "payload": {
+          "modelId": "local-ontology",
+          "objectId": "partner",
+          "version": "1.1",
+          "source": {
+            "modelId": "local-ontology",
+            "version": "auto-23",
+            "revision": 28
+          },
+          "release": {
+            "objectId": "partner",
+            "objectName": "业务伙伴",
+            "objectKey": "partner",
+            "version": "1.1",
+            "note": "round3 cross-center verification",
+            "scope": "object",
+            "publication": "formal",
+            "snapshot": {
+              "objects": [
+                {
+                  "id": "engine_ebbb526fb5bb0648263376f20d727560",
+                  "key": "eng_ebbb526fb5bb0648263376f20d727560",
+                  "name": "位置",
+                  "parentId": "",
+                  "discovery": {
+                    "grain": "一个位置编码代表一个位置（按源表引用推断，缺位置主数据无法核实粒度）。",
+                    "engine": "reverse-ontology",
+                    "quality": {
+                      "repairs": [],
+                      "findings": [
+                        {
+                          "item": "location",
+                          "kind": "identity",
+                          "name": "位置",
+                          "message": "位置：尚未定义业务身份，使用来源记录无法跨文件对齐。"
+                        }
+                      ],
+                      "dataErrors": 1,
+                      "identities": [
+                        {
+                          "name": "位置",
+                          "rows": 0,
+                          "classId": "location",
+                          "examples": [],
+                          "identity": [],
+                          "candidates": [],
+                          "emptyIdentityRows": 0,
+                          "distinctIdentities": 0,
+                          "conflictingIdentities": 0
+                        }
+                      ],
+                      "fullDataRows": 2,
+                      "repairRounds": 0,
+                      "policyVersion": "excel-native-v1",
+                      "unmappedSheets": [],
+                      "structureErrors": 1,
+                      "relationshipCandidates": []
+                    },
+                    "version": 1,
+                    "abstract": false,
+                    "accepted": false,
+                    "identity": [],
+                    "mappings": [],
+                    "warnings": [
+                      "此上位概念仅由子类来源支持，没有直接映射；不会自动建立文件绑定。"
+                    ],
+                    "semantics": [
+                      {
+                        "unit": "",
+                        "basis": "设备表位置编码列样本 L001、L002",
+                        "grain": "按位置编码一个位置（待核实）",
+                        "scope": "源表位置编码引用",
+                        "target": "class:location",
+                        "aliases": [
+                          "位置",
+                          "场所"
+                        ],
+                        "confirmed": false,
+                        "definition": "设备所处的生产位置，当前仅由位置的编码引用体现，属性与主数据归属待确认。",
+                        "constraints": "缺少位置主数据与描述属性，标识未确认"
+                      }
+                    ],
+                    "parentClassId": null,
+                    "identityReason": "仅凭设备表中的位置编码引用列无法确认位置是否具备独立标识与属性，也缺少位置主数据表佐证其粒度，故标识状态为未解决，位置编码作为待复核候选标识。",
+                    "identityStatus": "unresolved"
+                  },
+                  "lifecycle": [],
+                  "identifier": "业务身份待确认",
+                  "properties": [
+                    {
+                      "id": "engine_9d857c9b1d904a7ffb8fdfc1371e24e5",
+                      "key": "p_9d857c9b1d904a7ffb8fdfc1371e24e5",
+                      "name": "位置编码",
+                      "type": "string",
+                      "origin": "source",
+                      "required": false,
+                      "description": ""
+                    }
+                  ],
+                  "description": "设备所处的生产位置或场所，源表仅以“位置编码”列引用，未提供位置名称、类型等描述属性，概念独立性与主数据归属待人工确认。",
+                  "semanticRefs": []
+                }
+              ],
+              "relations": [],
+              "actions": [],
+              "flows": [],
+              "bindings": [],
+              "rules": [],
+              "identityRules": [],
+              "valueRules": [],
+              "measures": [],
+              "references": [],
+              "sources": [],
+              "semantics": {
+                "items": []
+              }
+            }
+          }
+        }
+      },
+      "status": 200,
+      "response": {
+        "state": "rejected",
+        "operationId": "r3-rel-verexists-1795979009575",
+        "code": "OBJECT_VERSION_EXISTS"
+      }
+    },
+    {
+      "step": "active.afterFailures",
+      "status": 200,
+      "revision": 6,
+      "version": "snapshot-5",
+      "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee",
+      "objects": 34
+    },
+    {
+      "label": "publish.valid",
+      "request": {
+        "operationId": "r3-rel-publish-1795979010386",
+        "expectedRevision": 6,
+        "kind": "publishObjectRelease",
+        "payload": {
+          "modelId": "local-ontology",
+          "objectId": "engine_ebbb526fb5bb0648263376f20d727560",
+          "version": "1.0.0",
+          "source": {
+            "modelId": "local-ontology",
+            "version": "auto-23",
+            "revision": 28
+          },
+          "release": {
+            "objectId": "engine_ebbb526fb5bb0648263376f20d727560",
+            "objectName": "位置",
+            "objectKey": "eng_ebbb526fb5bb0648263376f20d727560",
+            "version": "1.0.0",
+            "note": "round3 cross-center verification",
+            "scope": "object",
+            "publication": "formal",
+            "snapshot": {
+              "objects": [
+                {
+                  "id": "engine_ebbb526fb5bb0648263376f20d727560",
+                  "key": "eng_ebbb526fb5bb0648263376f20d727560",
+                  "name": "位置",
+                  "parentId": "",
+                  "discovery": {
+                    "grain": "一个位置编码代表一个位置（按源表引用推断，缺位置主数据无法核实粒度）。",
+                    "engine": "reverse-ontology",
+                    "quality": {
+                      "repairs": [],
+                      "findings": [
+                        {
+                          "item": "location",
+                          "kind": "identity",
+                          "name": "位置",
+                          "message": "位置：尚未定义业务身份，使用来源记录无法跨文件对齐。"
+                        }
+                      ],
+                      "dataErrors": 1,
+                      "identities": [
+                        {
+                          "name": "位置",
+                          "rows": 0,
+                          "classId": "location",
+                          "examples": [],
+                          "identity": [],
+                          "candidates": [],
+                          "emptyIdentityRows": 0,
+                          "distinctIdentities": 0,
+                          "conflictingIdentities": 0
+                        }
+                      ],
+                      "fullDataRows": 2,
+                      "repairRounds": 0,
+                      "policyVersion": "excel-native-v1",
+                      "unmappedSheets": [],
+                      "structureErrors": 1,
+                      "relationshipCandidates": []
+                    },
+                    "version": 1,
+                    "abstract": false,
+                    "accepted": false,
+                    "identity": [],
+                    "mappings": [],
+                    "warnings": [
+                      "此上位概念仅由子类来源支持，没有直接映射；不会自动建立文件绑定。"
+                    ],
+                    "semantics": [
+                      {
+                        "unit": "",
+                        "basis": "设备表位置编码列样本 L001、L002",
+                        "grain": "按位置编码一个位置（待核实）",
+                        "scope": "源表位置编码引用",
+                        "target": "class:location",
+                        "aliases": [
+                          "位置",
+                          "场所"
+                        ],
+                        "confirmed": false,
+                        "definition": "设备所处的生产位置，当前仅由位置的编码引用体现，属性与主数据归属待确认。",
+                        "constraints": "缺少位置主数据与描述属性，标识未确认"
+                      }
+                    ],
+                    "parentClassId": null,
+                    "identityReason": "仅凭设备表中的位置编码引用列无法确认位置是否具备独立标识与属性，也缺少位置主数据表佐证其粒度，故标识状态为未解决，位置编码作为待复核候选标识。",
+                    "identityStatus": "unresolved"
+                  },
+                  "lifecycle": [],
+                  "identifier": "业务身份待确认",
+                  "properties": [
+                    {
+                      "id": "engine_9d857c9b1d904a7ffb8fdfc1371e24e5",
+                      "key": "p_9d857c9b1d904a7ffb8fdfc1371e24e5",
+                      "name": "位置编码",
+                      "type": "string",
+                      "origin": "source",
+                      "required": false,
+                      "description": ""
+                    }
+                  ],
+                  "description": "设备所处的生产位置或场所，源表仅以“位置编码”列引用，未提供位置名称、类型等描述属性，概念独立性与主数据归属待人工确认。",
+                  "semanticRefs": []
+                }
+              ],
+              "relations": [],
+              "actions": [],
+              "flows": [],
+              "bindings": [],
+              "rules": [],
+              "identityRules": [],
+              "valueRules": [],
+              "measures": [],
+              "references": [],
+              "sources": [],
+              "semantics": {
+                "items": []
+              }
+            }
+          }
+        }
+      },
+      "status": 200,
+      "response": {
+        "state": "committed",
+        "operationId": "r3-rel-publish-1795979010386",
+        "receipt": {
+          "kind": "publishObjectRelease",
+          "entityId": "local-ontology",
+          "revision": 7
+        }
+      }
+    },
+    {
+      "step": "active.afterPublish",
+      "status": 200,
+      "revision": 7,
+      "version": "snapshot-6",
+      "digest": "1fda1061807f8b962a8023372016490b5771479e0dc70838ba2f91851af7ca98",
+      "objects": 35,
+      "verify": {
+        "revision": 7,
+        "version": "snapshot-6",
+        "objectCount": 35,
+        "unchangedOtherObjects": true,
+        "targetAdded": true,
+        "relationTypesUnchanged": true,
+        "releaseTail": {
+          "objectId": "engine_ebbb526fb5bb0648263376f20d727560",
+          "version": "1.0.0",
+          "publication": "formal",
+          "snapshotVersion": "snapshot-6",
+          "hasSnapshot": true
+        },
+        "partner": {
+          "status": 200,
+          "rows": 3,
+          "matching": 3,
+          "modelVersion": "1.1"
+        }
+      }
+    },
+    {
+      "label": "rollback.activate-snapshot5",
+      "request": {
+        "operationId": "r3-rel-rollback-1795979015474",
+        "expectedRevision": 7,
+        "kind": "activateModel",
+        "payload": {
+          "modelId": "local-ontology",
+          "version": "snapshot-5"
+        }
+      },
+      "status": 200,
+      "response": {
+        "state": "committed",
+        "operationId": "r3-rel-rollback-1795979015474",
+        "receipt": {
+          "kind": "activateModel",
+          "entityId": "local-ontology",
+          "revision": 6
+        }
+      },
+      "check": {
+        "status": 200,
+        "revision": 6,
+        "version": "snapshot-5",
+        "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee",
+        "objects": 34,
+        "partnerStatus": 200,
+        "partnerRows": 3
+      }
+    }
+  ],
+  "verify": {
+    "revision": 7,
+    "version": "snapshot-6",
+    "objectCount": 35,
+    "unchangedOtherObjects": true,
+    "targetAdded": true,
+    "relationTypesUnchanged": true,
+    "releaseTail": {
+      "objectId": "engine_ebbb526fb5bb0648263376f20d727560",
+      "version": "1.0.0",
+      "publication": "formal",
+      "snapshotVersion": "snapshot-6",
+      "hasSnapshot": true
+    },
+    "partner": {
+      "status": 200,
+      "rows": 3,
+      "matching": 3,
+      "modelVersion": "1.1"
+    }
+  },
+  "rollback": {
+    "label": "rollback.activate-snapshot5",
+    "request": {
+      "operationId": "r3-rel-rollback-1795979015474",
+      "expectedRevision": 7,
+      "kind": "activateModel",
+      "payload": {
+        "modelId": "local-ontology",
+        "version": "snapshot-5"
+      }
+    },
+    "status": 200,
+    "response": {
+      "state": "committed",
+      "operationId": "r3-rel-rollback-1795979015474",
+      "receipt": {
+        "kind": "activateModel",
+        "entityId": "local-ontology",
+        "revision": 6
+      }
+    },
+    "check": {
+      "status": 200,
+      "revision": 6,
+      "version": "snapshot-5",
+      "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee",
+      "objects": 34,
+      "partnerStatus": 200,
+      "partnerRows": 3
+    }
+  }
+}

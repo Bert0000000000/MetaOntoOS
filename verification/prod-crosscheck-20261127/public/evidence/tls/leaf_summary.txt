@@ -1,0 +1,14 @@
+﻿subject=
+issuer=C=US, O=Let's Encrypt, CN=YE2
+notBefore=Nov 25 21:21:34 2026 GMT
+notAfter=Dec  2 13:21:33 2026 GMT
+serial=060C5A21DCE84FD563C27DD39CCB78FFC0F8
+sha256 Fingerprint=BD:02:2E:C9:0F:26:43:A1:30:E2:97:02:34:53:32:93:4E:A2:84:C2:EF:1F:6C:DB:4B:A9:98:EF:BC:D7:9D:CF
+X509v3 Key Usage: critical
+    Digital Signature
+X509v3 Extended Key Usage: 
+    TLS Web Server Authentication
+X509v3 Basic Constraints: critical
+    CA:FALSE
+X509v3 Subject Alternative Name: critical
+    IP Address:192.144.136.178

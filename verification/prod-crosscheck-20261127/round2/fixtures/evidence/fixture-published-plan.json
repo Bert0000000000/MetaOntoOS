@@ -1,0 +1,173 @@
+{
+  "generatedAt": "2026-11-29T17:55:47.900Z",
+  "mode": "plan",
+  "objectId": "partner",
+  "releaseVersion": "1.2",
+  "kernel": {
+    "headVersion": "auto-23",
+    "headRevision": 28,
+    "headReleaseCount": 2,
+    "activeRevision": 6,
+    "activeReleaseCount": 4,
+    "targetReleasesInHead": [],
+    "targetReleasesInActive": [
+      "1.0",
+      "1.1"
+    ]
+  },
+  "live": {
+    "draft": {
+      "status": 200,
+      "code": null,
+      "message": null,
+      "totalRows": 3,
+      "rowCount": 3,
+      "modelVersion": null
+    },
+    "published": {
+      "status": 422,
+      "code": "BOUND_SOURCE_UNAVAILABLE",
+      "message": "指定正式版本不可读取。",
+      "totalRows": null,
+      "rowCount": null,
+      "modelVersion": null
+    },
+    "pinned": {
+      "status": 422,
+      "code": "BOUND_SOURCE_UNAVAILABLE",
+      "message": "指定正式版本不可读取。",
+      "totalRows": null,
+      "rowCount": null,
+      "modelVersion": null
+    }
+  },
+  "offline": {
+    "head": {
+      "ok": false,
+      "code": "RELEASE_NOT_FOUND",
+      "status": 404,
+      "message": "指定正式版本不可读取。"
+    },
+    "active": {
+      "ok": true,
+      "resolvedReleases": 2,
+      "modelVersion": "1.1",
+      "totalRows": 3,
+      "rowCount": 3,
+      "fields": [
+        "partner-name",
+        "partner-status",
+        "partner-quantity"
+      ],
+      "sourceKinds": [],
+      "sources": [
+        {
+          "key": "binding-partner-source-a",
+          "kind": "inline",
+          "status": "available",
+          "totalRows": 1
+        },
+        {
+          "key": "binding-partner-source-b",
+          "kind": "inline",
+          "status": "available",
+          "totalRows": 1
+        },
+        {
+          "key": "binding-partner-platform",
+          "kind": "inline",
+          "status": "available",
+          "totalRows": 1
+        }
+      ]
+    }
+  },
+  "fixture": {
+    "snapshot": {
+      "bindingCount": 3,
+      "sourceCount": 3
+    },
+    "offlineHead": {
+      "ok": true,
+      "resolvedReleases": 1,
+      "modelVersion": "1.2",
+      "totalRows": 3,
+      "rowCount": 3,
+      "fields": [
+        "partner-name",
+        "partner-status",
+        "partner-quantity"
+      ],
+      "sourceKinds": [],
+      "sources": [
+        {
+          "key": "binding-partner-source-a",
+          "kind": "inline",
+          "status": "available",
+          "totalRows": 1
+        },
+        {
+          "key": "binding-partner-source-b",
+          "kind": "inline",
+          "status": "available",
+          "totalRows": 1
+        },
+        {
+          "key": "binding-partner-platform",
+          "kind": "inline",
+          "status": "available",
+          "totalRows": 1
+        }
+      ]
+    },
+    "offlineHeadPinned": {
+      "ok": true,
+      "resolvedReleases": 1,
+      "modelVersion": "1.2",
+      "totalRows": 3,
+      "rowCount": 3,
+      "fields": [
+        "partner-name",
+        "partner-status",
+        "partner-quantity"
+      ],
+      "sourceKinds": [],
+      "sources": [
+        {
+          "key": "binding-partner-source-a",
+          "kind": "inline",
+          "status": "available",
+          "totalRows": 1
+        },
+        {
+          "key": "binding-partner-source-b",
+          "kind": "inline",
+          "status": "available",
+          "totalRows": 1
+        },
+        {
+          "key": "binding-partner-platform",
+          "kind": "inline",
+          "status": "available",
+          "totalRows": 1
+        }
+      ]
+    },
+    "sizes": {
+      "definition": 294254,
+      "command": 294360,
+      "kernelLimit": 262144,
+      "routeBodyLimit": 262144
+    },
+    "writeBlocked": "kernel command limit 256 KiB exceeded"
+  },
+  "verdict": {
+    "fixtureSufficientOffline": true,
+    "livePublishedWorks": false,
+    "headHasTargetRelease": false,
+    "activeHasTargetRelease": true,
+    "writeChannelBlocked": true,
+    "liveFailureIsMissingRelease": true
+  },
+  "conclusion": "读取路径本身可用：只要 published 解析到的模型里有正式 release，就返回 200 行；本次失败是该模型没有 release，而不是夹具缺失或来源失效。"
+}

@@ -1,0 +1,42 @@
+{
+  "checkedAt": "2026-11-27T11:00:09.892Z",
+  "checks": [
+    {
+      "name": "supabase-auth-health",
+      "ok": true,
+      "ms": 0,
+      "detail": {
+        "status": 200,
+        "body": "{\"version\":\"v2.195.0\",\"name\":\"GoTrue\",\"description\":\"GoTrue is a user registration and authentication API\"}"
+      }
+    },
+    {
+      "name": "object-storage-bucket",
+      "ok": true,
+      "ms": 0,
+      "detail": {
+        "status": 200,
+        "body": "{\"id\":\"originals\",\"name\":\"originals\",\"owner\":\"\",\"public\":false,\"file_size_limit\":null,\"allowed_mime_types\":null,\"created_at\":\"2026-10-30T06:55:39.442Z\",\"updated_at\":\"2026-10-30T06:55:39.442Z\"}"
+      }
+    },
+    {
+      "name": "object-storage-list",
+      "ok": true,
+      "ms": 0,
+      "detail": {
+        "status": 200,
+        "count": 3,
+        "body": "[{\"name\":\"local-ontology\",\"id\":null,\"updated_at\":null,\"created_at\":null,\"last_accessed_at\":null,\"metadata\":null},{\"name\":\"probe-100-mvup1fup\",\"id\":null,\"updated_at\":null,\"created_at\":null,\"last_accessed_at\":null,\"metadata\":null},{\"name\":\"probe-100-mvup1pdg\",\"id\":null,\"updated_at\":null,\"created_at\":null,\"last_accessed_at\":null,\"metadata\":null}]"
+      }
+    },
+    {
+      "name": "neo4j-http",
+      "ok": true,
+      "ms": 0,
+      "detail": {
+        "status": 200,
+        "location": null
+      }
+    }
+  ]
+}

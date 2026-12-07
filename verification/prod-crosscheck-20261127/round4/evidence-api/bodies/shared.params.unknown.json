@@ -1,0 +1,17 @@
+{
+ "id": "shared.params.unknown",
+ "method": "GET",
+ "path": "/api/shared/parameters/r4a/nope",
+ "base": "ui",
+ "status": 404,
+ "headers": {
+  "cache-control": "no-store",
+  "connection": "keep-alive",
+  "content-type": "application/json; charset=utf-8",
+  "date": "Sun, 29 Nov 2026 20:19:42 GMT",
+  "keep-alive": "timeout=5",
+  "transfer-encoding": "chunked",
+  "x-content-type-options": "nosniff"
+ },
+ "body": "{\"message\":\"本体接口不存在。\"}"
+}

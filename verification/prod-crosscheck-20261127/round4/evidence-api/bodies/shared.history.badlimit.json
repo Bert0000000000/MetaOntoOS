@@ -1,0 +1,17 @@
+{
+ "id": "shared.history.badlimit",
+ "method": "GET",
+ "path": "/api/shared/history?limit=abc",
+ "base": "api",
+ "status": 422,
+ "headers": {
+  "cache-control": "no-store",
+  "connection": "keep-alive",
+  "content-length": "102",
+  "content-type": "application/json; charset=utf-8",
+  "date": "Sun, 29 Nov 2026 20:19:42 GMT",
+  "keep-alive": "timeout=72",
+  "x-content-type-options": "nosniff"
+ },
+ "body": "{\"message\":\"历史记录条数无效：limit 必须为 1–500 的整数。\",\"code\":\"INVALID_REQUEST\"}"
+}

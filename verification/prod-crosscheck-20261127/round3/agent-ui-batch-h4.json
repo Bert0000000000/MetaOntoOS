@@ -1,0 +1,78 @@
+[
+  {
+    "id": "H20-data-catalog-requests",
+    "text": "HuntianOS\nNew Session\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\nPlugins\nAutomation tasks\nMore\nWorkspaces\nworkspace\n个人工作区\nNew Session\n发布态设备清单及来源说明\n2d\n查询平台设备台账清单\n2d\n入库单明细查询与物料编码相关对象排查\n28d\n本体实体数据统计与柱状图\n28d\n采购订单明细与供应商分析\n1mo\nShow 6 more sessions\n工作台操作员\n官方网站\n退出登录\nSettings\n数据目录\n数据接入\n业务对象\n待处理\n数据运算\n运行记录\n数据服务\n添加数据\n\n数据中心 / 数据目录\n\n数据目录\n\n找到业务需要的数据，了解内容、使用情况和接下来要做的事。\n\n上传与登记\n刷新目录\n138 份可访问的数据\n114 个来源数据集\n13,604 条已保存记录\n查看待处理\n全部数据\n最近使用\n我负责的\n已收藏\n搜索\n类型\n全部类型\n表格数据\n文档资料\n状态\n全部状态\n启用\n停用\n分组\n全部分组\n版本\n仅当前版本\n含历史版本\n\n业务关联状态读取失败：对象映射响应无效或与请求不一致，请重新读取。。「业务关联」列暂时显示为“状态未知”，不代表这些数据没有关联；可重试读取，或打开数据详情核对。\n\n重试读取业务关联\n\n「业务关联」列统计这份数据已登记到业务对象的映射结果与检查问题；映射次数与消费者数量见数据详情「业务关联」页。\n\n数据目录\n数据名称与用途\t当前情况\t业务关联\t最后更新\t来源\t下一步\n\n☆\n演示设备台账\n尚未填写用途说明\n表格 · 演示设备台账 · 已保存 3 行\n\t\n数据 · 可查看\n\t\n状态未知\n读取失败\n\t2026/10/16 13:15:11\t设备台账-真实Excel演示.xlsx\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\nBOM\n尚未填写用途说明\n表格 · BOM · 已保存 170 行\n\t\n数据 · 可查看\n\t\n状态未知\n读取失败\n\t2026/10/16 13:15:13\t副本应用本体-生产齐套-poc适用(公开)(1).xlsx\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\nMPS主体\n尚未填写用途说明\n表格 · MPS主体 · 已保存 0 行\n\t\n数据 · 可查看\n\t\n状态未知\n读取失败\n\t2026/10/16 13:15:13\t副本应用本体-生产齐套-poc适用(公开)(1).xlsx\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\nMPS计划明细行\n尚未填写用途说明\n表格 · MPS计划明细行 · 已保存 15 行\n\t\n数据 · 可查看\n\t\n状态未知\n读取失败\n\t2026/10/16 13:15:13\t副本应用本体-生产齐套-poc适用(公开)(1).xlsx\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\nMRP运行结果\n尚未填写用途说明\n表格 · MRP运行结果 · 已保存 9,980 行\n\t\n数据 · 可查看\n\t\n状态未知\n读取失败\n\t2026/10/16 13:15:13\t副本应用本体-生产齐套-poc适用(公开)(1).xlsx\n维护人 local-operato",
+    "banner": [
+      "失败：对象映射响应无效或与请求不一致，请重新读取。。「业务关联」列暂时显示为“状态未知”，不代表这些数据没有关联；可重试读取，或打开数据详情核对。",
+      "失败",
+      "失败",
+      "失败",
+      "失败"
+    ],
+    "console": [],
+    "network": []
+  },
+  {
+    "id": "H21-data-catalog-page2",
+    "text": "HuntianOS\nNew Session\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\nPlugins\nAutomation tasks\nMore\nWorkspaces\nworkspace\n个人工作区\nNew Session\n发布态设备清单及来源说明\n2d\n查询平台设备台账清单\n2d\n入库单明细查询与物料编码相关对象排查\n28d\n本体实体数据统计与柱状图\n28d\n采购订单明细与供应商分析\n1mo\nShow 6 more sessions\n工作台操作员\n官方网站\n退出登录\nSettings\n数据目录\n数据接入\n业务对象\n待处理\n数据运算\n运行记录\n数据服务\n添加数据\n\n数据中心 / 数据目录\n\n数据目录\n\n找到业务需要的数据，了解内容、使用情况和接下来要做的事。\n\n上传与登记\n刷新目录\n138 份可访问的数据\n114 个来源数据集\n13,604 条已保存记录\n查看待处理\n全部数据\n最近使用\n我负责的\n已收藏\n搜索\n类型\n全部类型\n表格数据\n文档资料\n状态\n全部状态\n启用\n停用\n分组\n全部分组\n版本\n仅当前版本\n含历史版本\n\n业务关联状态读取失败：对象映射响应无效或与请求不一致，请重新读取。。「业务关联」列暂时显示为“状态未知”，不代表这些数据没有关联；可重试读取，或打开数据详情核对。\n\n重试读取业务关联\n\n「业务关联」列统计这份数据已登记到业务对象的映射结果与检查问题；映射次数与消费者数量见数据详情「业务关联」页。\n\n数据目录\n数据名称与用途\t当前情况\t业务关联\t最后更新\t来源\t下一步\n\n☆\n采购订单明细\n尚未填写用途说明\n表格 · 采购订单明细 · 已保存 202 行\n\t\n数据 · 可查看\n\t\n状态未知\n读取失败\n\t2026/10/16 13:15:13\t副本应用本体-生产齐套-poc适用(公开)(1).xlsx\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\n本地初始化验收产品（停用留档）\n初始化验收已完成，来源和数据集均已停用留档。原始快照及回执保留于平台；已物化图对象和历史修订继续可读。\n表格 · 接口记录 · 已保存 2 行\n\t\n数据 · 已停用\n\t\n状态未知\n读取失败\n\t2026/10/26 11:54:28\t本地初始化验收（临时来源）\n维护人 local-operator\n\t\n查看内容\n\n\n☆\nCSV\n尚未填写用途说明\n表格 · CSV · 已保存 2 行\n\t\n数据 · 可查看\n\t\n状态未知\n读取失败\n\t2026/10/30 17:43:29\t已保存文件\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\nCSV\n尚未填写用途说明\n表格 · CSV · 已保存 2 行\n\t\n数据 · 可查看\n\t\n状态未知\n读取失败\n\t2026/10/30 17:46:08\t已保存文件\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\nCSV\n尚未填写用途说明\n表格 · CSV · 已保存 2 行\n\t\n数据 · 可查看\n\t\n状态未知\n读取失败\n\t2026/10/30 17:46:09\t已保存文件\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\nCSV\n尚未填写用途说明\n表格 · CSV · 已保存 2 行\n\t\n数据",
+    "banner": [
+      "失败：对象映射响应无效或与请求不一致，请重新读取。。「业务关联」列暂时显示为“状态未知”，不代表这些数据没有关联；可重试读取，或打开数据详情核对。",
+      "失败",
+      "失败",
+      "失败",
+      "失败"
+    ],
+    "console": [],
+    "network": []
+  },
+  {
+    "id": "H22-data-catalog-25",
+    "text": "HuntianOS\nNew Session\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\nPlugins\nAutomation tasks\nMore\nWorkspaces\nworkspace\n个人工作区\nNew Session\n发布态设备清单及来源说明\n2d\n查询平台设备台账清单\n2d\n入库单明细查询与物料编码相关对象排查\n28d\n本体实体数据统计与柱状图\n28d\n采购订单明细与供应商分析\n1mo\nShow 6 more sessions\n工作台操作员\n官方网站\n退出登录\nSettings\n数据目录\n数据接入\n业务对象\n待处理\n数据运算\n运行记录\n数据服务\n添加数据\n\n数据中心 / 数据目录\n\n数据目录\n\n找到业务需要的数据，了解内容、使用情况和接下来要做的事。\n\n上传与登记\n刷新目录\n138 份可访问的数据\n114 个来源数据集\n13,604 条已保存记录\n查看待处理\n全部数据\n最近使用\n我负责的\n已收藏\n搜索\n类型\n全部类型\n表格数据\n文档资料\n状态\n全部状态\n启用\n停用\n分组\n全部分组\n版本\n仅当前版本\n含历史版本\n\n业务关联状态读取失败：对象映射响应无效或与请求不一致，请重新读取。。「业务关联」列暂时显示为“状态未知”，不代表这些数据没有关联；可重试读取，或打开数据详情核对。\n\n重试读取业务关联\n\n「业务关联」列统计这份数据已登记到业务对象的映射结果与检查问题；映射次数与消费者数量见数据详情「业务关联」页。\n\n数据目录\n数据名称与用途\t当前情况\t业务关联\t最后更新\t来源\t下一步\n\n☆\n采购订单明细\n尚未填写用途说明\n表格 · 采购订单明细 · 已保存 202 行\n\t\n数据 · 可查看\n\t\n状态未知\n读取失败\n\t2026/10/16 13:15:13\t副本应用本体-生产齐套-poc适用(公开)(1).xlsx\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\n本地初始化验收产品（停用留档）\n初始化验收已完成，来源和数据集均已停用留档。原始快照及回执保留于平台；已物化图对象和历史修订继续可读。\n表格 · 接口记录 · 已保存 2 行\n\t\n数据 · 已停用\n\t\n状态未知\n读取失败\n\t2026/10/26 11:54:28\t本地初始化验收（临时来源）\n维护人 local-operator\n\t\n查看内容\n\n\n☆\nCSV\n尚未填写用途说明\n表格 · CSV · 已保存 2 行\n\t\n数据 · 可查看\n\t\n状态未知\n读取失败\n\t2026/10/30 17:43:29\t已保存文件\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\nCSV\n尚未填写用途说明\n表格 · CSV · 已保存 2 行\n\t\n数据 · 可查看\n\t\n状态未知\n读取失败\n\t2026/10/30 17:46:08\t已保存文件\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\nCSV\n尚未填写用途说明\n表格 · CSV · 已保存 2 行\n\t\n数据 · 可查看\n\t\n状态未知\n读取失败\n\t2026/10/30 17:46:09\t已保存文件\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\nCSV\n尚未填写用途说明\n表格 · CSV · 已保存 2 行\n\t\n数据",
+    "banner": [
+      "失败：对象映射响应无效或与请求不一致，请重新读取。。「业务关联」列暂时显示为“状态未知”，不代表这些数据没有关联；可重试读取，或打开数据详情核对。",
+      "失败",
+      "失败",
+      "失败",
+      "失败"
+    ],
+    "console": [],
+    "network": []
+  },
+  {
+    "id": "H23-data-objects-tab",
+    "text": "HuntianOS\nNew Session\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\nPlugins\nAutomation tasks\nMore\nWorkspaces\nworkspace\n个人工作区\nNew Session\n发布态设备清单及来源说明\n2d\n查询平台设备台账清单\n2d\n入库单明细查询与物料编码相关对象排查\n28d\n本体实体数据统计与柱状图\n28d\n采购订单明细与供应商分析\n1mo\nShow 6 more sessions\n工作台操作员\n官方网站\n退出登录\nSettings\n数据目录\n数据接入\n业务对象\n待处理\n数据运算\n运行记录\n数据服务\n添加数据\n\n数据中心 / 业务对象\n\n业务对象\n\n按已发布本体版本查看业务对象与关系，追溯每项记录来自哪份数据；字段与历史数据均遵守当前权限。\n\n重新读取\n\n本体权威存储 · 已就绪\n\n已发布本体版本\nacceptance-r6-f1-20261126000349 · 1\nlocal-ontology · 22\nlocal-ontology · 23.1\nlocal-ontology · snapshot-4\nlocal-ontology · snapshot-5 · 当前生效\nlocal-ontology · snapshot-6\n本地初始化验收_20261026 · 1\n对象关系\n每页\n10\n20\n50\n全部类型\npartner\nwork-item\nresource\nobject-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f\nobject-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef\nobject-create-ab7ec79e-7617-49c6-ae2e-b692230399d0\nobject-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88\nobject-excel-demo-device-1015\nobject-excel-demo-workshop-1015\nobject-poc-material\nobject-poc-finished-product\nobject-poc-bom\nobject-poc-equipment\nobject-poc-warehouse\nobject-poc-storage-bin\nobject-poc-routing\nobject-poc-routing-step\nobject-poc-supplier\nobject-poc-mps-header\nobject-poc-mps-plan-line\nobject-poc-plan-change\nobject-poc-production-order\nobject-poc-production-task\nobject-poc-task-detail\nobject-poc-purchase-order\nobject-poc-purchase-order-line\nobject-poc-arrival-order\nobject-poc-arrival-order-line\nobject-poc-inbound-order\nobject-poc-in",
+    "banner": [
+      "无效或与请求不一致，请重新读取。 · INVALID_SEMANTIC_RESPONSE。请重新读取以核对当前权限与数据修订。"
+    ],
+    "console": [],
+    "network": []
+  },
+  {
+    "id": "H24-meta",
+    "pg": {
+      "found": true,
+      "disabled": false,
+      "rect": {
+        "x": 1573,
+        "y": 765.359375,
+        "width": 58,
+        "height": 28,
+        "top": 765.359375,
+        "right": 1631,
+        "bottom": 793.359375,
+        "left": 1573
+      },
+      "covered": {
+        "tag": "BUTTON",
+        "cls": "_1Nd1VW_button _1Nd1VW_outline _1Nd1VW_sm",
+        "text": "下一页"
+      }
+    },
+    "clicked": "clicked",
+    "pg2": "\t已保存文件\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n第 2 / 6 页 · 共 138 份\n上一页\n下一页\n每页数据\n10 份\n25 份\n50 份\nMessage or run a task, / command",
+    "size25": "missing",
+    "pg3": "\t已保存文件\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n第 2 / 6 页 · 共 138 份\n上一页\n下一页\n每页数据\n10 份\n25 份\n50 份\nMessage or run a task, / command",
+    "reqsH20": [],
+    "reqsH23": []
+  }
+]

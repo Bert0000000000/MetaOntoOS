@@ -1,0 +1,12 @@
+HTTP/1.1 303 See Other
+Content-Type: application/json; charset=utf-8
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Location: http://127.0.0.1:3103/workbench
+Set-Cookie: metaontoos_session=8fmEm_lHxDEq19ZG6IkiP7wTo_AIfMGzyblpyWxFO48; HttpOnly; SameSite=Strict; Path=/; Max-Age=86400
+Date: Sun, 29 Nov 2026 18:52:27 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+

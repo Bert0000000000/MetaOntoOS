@@ -1,0 +1,1681 @@
+{
+  "at": "2026-11-30T10:06:43.542Z",
+  "login": {
+    "status": 303,
+    "location": "http://127.0.0.1:3103/workbench",
+    "setCookieCount": 1,
+    "hasSession": true
+  },
+  "created": {
+    "snapshotId": "823839cf-1a71-4b29-ab47-651a7ebc101d"
+  },
+  "checks": [
+    {
+      "id": "S11-01",
+      "name": "dev-login 取得会话（303 + metaontoos_session + Location /workbench）",
+      "expected": "303, 有 metaontoos_session Cookie, Location 指向 /workbench",
+      "actual": "status=303, setCookie=1, location=http://127.0.0.1:3103/workbench",
+      "status": "pass",
+      "severity": "P0",
+      "evidence": {
+        "status": 303,
+        "location": "http://127.0.0.1:3103/workbench",
+        "setCookieCount": 1,
+        "hasSession": true
+      }
+    },
+    {
+      "id": "S11-02",
+      "name": "/auth/config 无 bootstrapEmail",
+      "expected": "200 且响应不含 bootstrapEmail 字段",
+      "actual": "status=200, keys=mode|bootstrapRequired|bootstrapAuthorized|personalRuntime, bootstrapRequired=false",
+      "status": "pass",
+      "severity": "P0",
+      "evidence": {
+        "method": "GET",
+        "path": "/auth/config",
+        "status": 200,
+        "durationMs": 46,
+        "contentType": "application/json; charset=utf-8",
+        "setCookieCount": 0,
+        "body": {
+          "mode": "account",
+          "bootstrapRequired": false,
+          "bootstrapAuthorized": false,
+          "personalRuntime": true
+        }
+      }
+    },
+    {
+      "id": "S11-03",
+      "name": "/dsh-runtime 仅凭 Cookie 可读",
+      "expected": "200 且 status=applied，含 appliedVersion",
+      "actual": "status=200, status=applied, appliedVersion=44, publishedVersion=44",
+      "status": "pass",
+      "severity": "P1",
+      "evidence": {
+        "method": "GET",
+        "path": "/dsh-runtime",
+        "status": 200,
+        "durationMs": 312,
+        "contentType": "application/json; charset=utf-8",
+        "setCookieCount": 0,
+        "body": {
+          "status": "applied",
+          "publishedVersion": 44,
+          "appliedVersion": 44,
+          "checkedAt": "2026-11-30T10:06:11.422Z",
+          "appliedAt": "2026-11-30T07:44:24.944Z",
+          "scope": "new-sessions",
+          "message": "已读回会话预设。请新建或重新打开会话使用；运行中的会话保留原配置。",
+          "flags": {
+            "keys": [
+              "plan",
+              "goal",
+              "subagents",
+              "agentTeams",
+              "mcp",
+              "webSearch",
+              "webFetch",
+              "fileEditing",
+              "shell",
+              "backgroundJobs",
+              "sessionLog"
+            ]
+          },
+          "features": {
+            "arrayLength": 11,
+            "sample": [
+              {
+                "keys": [
+                  "id",
+                  "availableIn",
+                  "detail"
+                ]
+              },
+              {
+                "keys": [
+                  "id",
+                  "availableIn",
+                  "detail"
+                ]
+              },
+              {
+                "keys": [
+                  "id",
+                  "availableIn",
+                  "detail"
+                ]
+              },
+              {
+                "keys": [
+                  "id",
+                  "availableIn",
+                  "detail"
+                ]
+              }
+            ]
+          },
+          "metaontoosPreset": {
+            "keys": [
+              "id",
+              "managed",
+              "ready"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "S11-04",
+      "name": "/dsh-version 仅凭 Cookie 可读",
+      "expected": "200 且 current 为非空版本串",
+      "actual": "status=200, current=0.2.3-alpha.2, packageName=@deepseek-ai/dsh",
+      "status": "pass",
+      "severity": "P1",
+      "evidence": {
+        "method": "GET",
+        "path": "/dsh-version",
+        "status": 200,
+        "durationMs": 107,
+        "contentType": "application/json; charset=utf-8",
+        "setCookieCount": 0,
+        "body": {
+          "current": "0.2.3-alpha.2",
+          "packageName": "@deepseek-ai/dsh",
+          "registry": "npm",
+          "status": "current",
+          "checkedAt": "2026-10-17T13:52:16.444Z",
+          "official": {
+            "arrayLength": 3,
+            "sample": [
+              {
+                "keys": [
+                  "tag",
+                  "version"
+                ]
+              },
+              {
+                "keys": [
+                  "tag",
+                  "version"
+                ]
+              },
+              {
+                "keys": [
+                  "tag",
+                  "version"
+                ]
+              }
+            ]
+          },
+          "recommended": {
+            "keys": [
+              "tag",
+              "version"
+            ]
+          },
+          "updateAvailable": false,
+          "message": "当前 0.2.3-alpha.2 已是同渠道最新版本。",
+          "error": null,
+          "autoCheck": {
+            "keys": [
+              "enabled",
+              "intervalMinutes",
+              "nextCheckAt"
+            ]
+          },
+          "updatedAt": "2026-10-17T13:52:16.444Z",
+          "persistence": "saved"
+        }
+      }
+    },
+    {
+      "id": "S11-05",
+      "name": "/dsh-runtime 带伪造 account-match 不应 200",
+      "expected": "403 或 409（拒绝伪造账号绑定）",
+      "actual": "status=200, code=",
+      "status": "fail",
+      "severity": "P3",
+      "evidence": {
+        "method": "GET",
+        "path": "/dsh-runtime",
+        "status": 200,
+        "durationMs": 133,
+        "contentType": "application/json; charset=utf-8",
+        "setCookieCount": 0,
+        "body": {
+          "status": "applied",
+          "publishedVersion": 44,
+          "appliedVersion": 44,
+          "checkedAt": "2026-11-30T10:06:11.422Z",
+          "appliedAt": "2026-11-30T07:44:24.944Z",
+          "scope": "new-sessions",
+          "message": "已读回会话预设。请新建或重新打开会话使用；运行中的会话保留原配置。",
+          "flags": {
+            "keys": [
+              "plan",
+              "goal",
+              "subagents",
+              "agentTeams",
+              "mcp",
+              "webSearch",
+              "webFetch",
+              "fileEditing",
+              "shell",
+              "backgroundJobs",
+              "sessionLog"
+            ]
+          },
+          "features": {
+            "arrayLength": 11,
+            "sample": [
+              {
+                "keys": [
+                  "id",
+                  "availableIn",
+                  "detail"
+                ]
+              },
+              {
+                "keys": [
+                  "id",
+                  "availableIn",
+                  "detail"
+                ]
+              },
+              {
+                "keys": [
+                  "id",
+                  "availableIn",
+                  "detail"
+                ]
+              },
+              {
+                "keys": [
+                  "id",
+                  "availableIn",
+                  "detail"
+                ]
+              }
+            ]
+          },
+          "metaontoosPreset": {
+            "keys": [
+              "id",
+              "managed",
+              "ready"
+            ]
+          }
+        }
+      },
+      "note": "实际 200：源码 personal-runtime-gateway.mjs 对 /dsh-runtime、/dsh-version 有意不校验 account-match（#92 UI-03），与业务 API 的 409 语义不同；round10 已记录该设计差异，非本轮回归"
+    },
+    {
+      "id": "S11-06",
+      "name": "/workbench 返回工作台外壳",
+      "expected": "200 + text/html + 非空 HTML",
+      "actual": "status=200, contentType=text/html; charset=utf-8, htmlBytes=2000",
+      "status": "pass",
+      "severity": "P0",
+      "evidence": {
+        "method": "GET",
+        "path": "/workbench",
+        "status": 200,
+        "durationMs": 102,
+        "contentType": "text/html; charset=utf-8",
+        "setCookieCount": 0,
+        "body": "<!doctype html>\n<html lang=\"en\">\n  <head><base href=\"/\"><script>(function browserAccountBoundary(account,businessApiPrefixes){\r\n const originalFetch=window.fetch.bind(window),originalSocket=window.WebSocket;\r\n const prefix='metaontoos.accou…"
+      }
+    },
+    {
+      "id": "H11-01",
+      "name": "/shared-api/history?limit=5",
+      "expected": "200，数组长度 5，元素含 revision/action",
+      "actual": "status=200, length=5, actions=policy-status,policy-publish,policy-save,resource-save,policy-status",
+      "status": "pass",
+      "severity": "P0",
+      "evidence": {
+        "status": 200,
+        "durationMs": 303,
+        "summary": {
+          "arrayLength": 5,
+          "sample": [
+            {
+              "keys": [
+                "revision",
+                "action",
+                "at"
+              ]
+            },
+            {
+              "keys": [
+                "revision",
+                "action",
+                "at"
+              ]
+            },
+            {
+              "keys": [
+                "revision",
+                "action",
+                "at"
+              ]
+            },
+            {
+              "keys": [
+                "revision",
+                "action",
+                "at"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "H11-02",
+      "name": "/shared-api/history?limit=0 参数校验",
+      "expected": "400",
+      "actual": "status=400, message=请求路径无效。",
+      "status": "pass",
+      "severity": "P1",
+      "evidence": {
+        "method": "GET",
+        "path": "/shared-api/history?limit=0",
+        "status": 400,
+        "durationMs": 108,
+        "contentType": "application/json; charset=utf-8",
+        "setCookieCount": 0,
+        "body": {
+          "message": "请求路径无效。"
+        }
+      }
+    },
+    {
+      "id": "H11-03",
+      "name": "/shared-api/history?limit=abc 参数校验",
+      "expected": "400",
+      "actual": "status=400, message=请求路径无效。",
+      "status": "pass",
+      "severity": "P1",
+      "evidence": {
+        "method": "GET",
+        "path": "/shared-api/history?limit=abc",
+        "status": 400,
+        "durationMs": 100,
+        "contentType": "application/json; charset=utf-8",
+        "setCookieCount": 0,
+        "body": {
+          "message": "请求路径无效。"
+        }
+      }
+    },
+    {
+      "id": "H11-04",
+      "name": "/shared-api/history?limit=501 参数校验",
+      "expected": "400",
+      "actual": "status=400, message=请求路径无效。",
+      "status": "pass",
+      "severity": "P1",
+      "evidence": {
+        "method": "GET",
+        "path": "/shared-api/history?limit=501",
+        "status": 400,
+        "durationMs": 108,
+        "contentType": "application/json; charset=utf-8",
+        "setCookieCount": 0,
+        "body": {
+          "message": "请求路径无效。"
+        }
+      }
+    },
+    {
+      "id": "C11-01",
+      "name": "GET /data-api/columnar 快照列表",
+      "expected": "200 且 items 为非空数组",
+      "actual": "status=200, count=5",
+      "status": "pass",
+      "severity": "P1",
+      "evidence": {
+        "status": 200,
+        "count": 5,
+        "first": {
+          "arrayLength": 5,
+          "sample": [
+            {
+              "keys": [
+                "id",
+                "kind",
+                "rows"
+              ]
+            },
+            {
+              "keys": [
+                "id",
+                "kind",
+                "rows"
+              ]
+            },
+            {
+              "keys": [
+                "id",
+                "kind",
+                "rows"
+              ]
+            },
+            {
+              "keys": [
+                "id",
+                "kind",
+                "rows"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "C11-02",
+      "name": "选择可导出的本地小表资产",
+      "expected": "存在 3 行 demo 表（或 <=10 行 table）",
+      "actual": "status=200, chosen=9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm, name=演示设备台账, rows=3",
+      "status": "pass",
+      "severity": "P2",
+      "evidence": {
+        "status": 200,
+        "count": 20,
+        "chosen": {
+          "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+          "name": "演示设备台账",
+          "rowCount": 3
+        }
+      }
+    },
+    {
+      "id": "C11-03",
+      "name": "新建本地 columnar 快照（asset 来源）",
+      "expected": "200，id 为 UUID、sourceKind=asset、rowCount=3",
+      "actual": "status=200, id=823839cf-1a71-4b29-ab47-651a7ebc101d, sourceKind=asset, rowCount=3, sha256=4f1dbc714623…",
+      "status": "pass",
+      "severity": "P1",
+      "evidence": {
+        "method": "POST",
+        "path": "/data-api/columnar",
+        "status": 200,
+        "durationMs": 1367,
+        "contentType": "application/json; charset=utf-8",
+        "setCookieCount": 0,
+        "body": {
+          "id": "823839cf-1a71-4b29-ab47-651a7ebc101d",
+          "sourceKind": "asset",
+          "sourceId": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+          "sourceName": "演示设备台账",
+          "sha256": "4f1dbc714623076d75fb648a2a0cd0f16721bd093de26d572909ce6e076ad16f",
+          "storageKey": "local-ontology/4f1dbc714623076d75fb648a2a0cd0f16721bd093de26d572909ce6e076ad16f",
+          "rowCount": 3,
+          "columns": {
+            "arrayLength": 8,
+            "sample": [
+              {
+                "keys": [
+                  "id",
+                  "name",
+                  "type"
+                ]
+              },
+              {
+                "keys": [
+                  "id",
+                  "name",
+                  "type"
+                ]
+              },
+              {
+                "keys": [
+                  "id",
+                  "name",
+                  "type"
+                ]
+              },
+              {
+                "keys": [
+                  "id",
+                  "name",
+                  "type"
+                ]
+              }
+            ]
+          },
+          "createdAt": "2026-11-29T16:59:29.909Z",
+          "verifiedAt": "2026-11-30T07:10:02.526Z",
+          "verifiedSha256": "4f1dbc714623076d75fb648a2a0cd0f16721bd093de26d572909ce6e076ad16f"
+        }
+      }
+    },
+    {
+      "id": "C11-04",
+      "name": "新建快照自校验",
+      "expected": "200 且 match=true",
+      "actual": "status=200, match=true, rows=3",
+      "status": "pass",
+      "severity": "P2",
+      "evidence": {
+        "method": "POST",
+        "path": "/data-api/columnar/823839cf-1a71-4b29-ab47-651a7ebc101d/verify",
+        "status": 200,
+        "durationMs": 390,
+        "contentType": "application/json; charset=utf-8",
+        "setCookieCount": 0,
+        "body": {
+          "match": true,
+          "storedSha": "4f1dbc714623076d75fb648a2a0cd0f16721bd093de26d572909ce6e076ad16f",
+          "recomputedSha": "4f1dbc714623076d75fb648a2a0cd0f16721bd093de26d572909ce6e076ad16f",
+          "rowCount": 3,
+          "checkedAt": "2026-11-30T10:06:40.484Z"
+        }
+      }
+    },
+    {
+      "id": "C11-05",
+      "name": "GET /data-api/columnar?sourceKind=compute-result",
+      "expected": "200，items 非空且全部 sourceKind=compute-result",
+      "actual": "status=200, count=3, kinds=compute-result",
+      "status": "pass",
+      "severity": "P0",
+      "evidence": {
+        "status": 200,
+        "count": 3
+      }
+    },
+    {
+      "id": "C11-06",
+      "name": "GET /data-api/columnar?sourceKind=bad",
+      "expected": "400",
+      "actual": "status=400, message=查询参数无效。",
+      "status": "pass",
+      "severity": "P1",
+      "evidence": {
+        "method": "GET",
+        "path": "/data-api/columnar?sourceKind=bad",
+        "status": 400,
+        "durationMs": 166,
+        "contentType": "application/json; charset=utf-8",
+        "setCookieCount": 0,
+        "body": {
+          "message": "查询参数无效。"
+        }
+      }
+    },
+    {
+      "id": "C11-07",
+      "name": "无 Origin DELETE 新建快照（经 3103）",
+      "expected": "200 且 deleted=true, objectRetained=true",
+      "actual": "status=200, body={\"id\":\"823839cf-1a71-4b29-ab47-651a7ebc101d\",\"deleted\":true,\"objectRetained\":true}",
+      "status": "pass",
+      "severity": "P0",
+      "evidence": {
+        "method": "DELETE",
+        "path": "/data-api/columnar/823839cf-1a71-4b29-ab47-651a7ebc101d",
+        "status": 200,
+        "durationMs": 300,
+        "contentType": "application/json; charset=utf-8",
+        "setCookieCount": 0,
+        "body": {
+          "id": "823839cf-1a71-4b29-ab47-651a7ebc101d",
+          "deleted": true,
+          "objectRetained": true
+        }
+      }
+    },
+    {
+      "id": "C11-08",
+      "name": "重复 DELETE 同一快照返回 404",
+      "expected": "404（COLUMNAR_NOT_FOUND）",
+      "actual": "status=404, code=COLUMNAR_NOT_FOUND",
+      "status": "pass",
+      "severity": "P1",
+      "evidence": {
+        "method": "DELETE",
+        "path": "/data-api/columnar/823839cf-1a71-4b29-ab47-651a7ebc101d",
+        "status": 404,
+        "durationMs": 234,
+        "contentType": "application/json; charset=utf-8",
+        "setCookieCount": 0,
+        "body": {
+          "message": "列式快照不存在。",
+          "code": "COLUMNAR_NOT_FOUND"
+        }
+      }
+    },
+    {
+      "id": "C11-09",
+      "name": "删除后快照清单不再包含该 id",
+      "expected": "200 且 items 不含已删 id",
+      "actual": "status=200, count=4, containsDeleted=false",
+      "status": "pass",
+      "severity": "P2",
+      "evidence": {
+        "status": 200,
+        "count": 4
+      }
+    },
+    {
+      "id": "E11-01",
+      "name": "POST /shared-api/evaluate amount=-1",
+      "expected": "200 且 decision=deny, access=false",
+      "actual": "status=200, decision=deny, access=false, reason=业务动作金额必须是非负有效数值。",
+      "status": "pass",
+      "severity": "P0",
+      "evidence": {
+        "method": "POST",
+        "path": "/shared-api/evaluate",
+        "status": 200,
+        "durationMs": 282,
+        "contentType": "application/json; charset=utf-8",
+        "setCookieCount": 0,
+        "body": {
+          "decision": "deny",
+          "access": false,
+          "reason": "业务动作金额必须是非负有效数值。",
+          "roles": {
+            "arrayLength": 1,
+            "sample": [
+              "平台管理员"
+            ]
+          },
+          "scope": "all",
+          "hiddenFields": {
+            "arrayLength": 0,
+            "sample": []
+          }
+        }
+      }
+    },
+    {
+      "id": "E11-02",
+      "name": "POST /shared-api/evaluate amount=\"1\"（字符串）",
+      "expected": "200 且 decision=deny, access=false",
+      "actual": "status=200, decision=deny, access=false, reason=业务动作金额必须是非负有效数值。",
+      "status": "pass",
+      "severity": "P2",
+      "evidence": {
+        "method": "POST",
+        "path": "/shared-api/evaluate",
+        "status": 200,
+        "durationMs": 267,
+        "contentType": "application/json; charset=utf-8",
+        "setCookieCount": 0,
+        "body": {
+          "decision": "deny",
+          "access": false,
+          "reason": "业务动作金额必须是非负有效数值。",
+          "roles": {
+            "arrayLength": 1,
+            "sample": [
+              "平台管理员"
+            ]
+          },
+          "scope": "all",
+          "hiddenFields": {
+            "arrayLength": 0,
+            "sample": []
+          }
+        }
+      }
+    },
+    {
+      "id": "E11-03",
+      "name": "POST /shared-api/evaluate amount=0",
+      "expected": "200 且 decision=allow, access=true",
+      "actual": "status=200, decision=allow, access=true, reason=满足预授权条件，实际执行仍由应用组织。",
+      "status": "pass",
+      "severity": "P2",
+      "evidence": {
+        "method": "POST",
+        "path": "/shared-api/evaluate",
+        "status": 200,
+        "durationMs": 316,
+        "contentType": "application/json; charset=utf-8",
+        "setCookieCount": 0,
+        "body": {
+          "decision": "allow",
+          "access": true,
+          "reason": "满足预授权条件，实际执行仍由应用组织。",
+          "roles": {
+            "arrayLength": 1,
+            "sample": [
+              "平台管理员"
+            ]
+          },
+          "scope": "all",
+          "hiddenFields": {
+            "arrayLength": 0,
+            "sample": []
+          },
+          "policyVersion": 1
+        }
+      }
+    },
+    {
+      "id": "O11-01",
+      "name": "/semantic-data-api/status 就绪",
+      "expected": "200 且 state=ready",
+      "actual": "status=200, state=ready, engine=neo4j",
+      "status": "pass",
+      "severity": "P0",
+      "evidence": {
+        "method": "GET",
+        "path": "/semantic-data-api/status",
+        "status": 200,
+        "durationMs": 374,
+        "contentType": "application/json; charset=utf-8",
+        "setCookieCount": 0,
+        "body": {
+          "engine": "neo4j",
+          "state": "ready"
+        }
+      }
+    },
+    {
+      "id": "O11-02",
+      "name": "/ontology-api/modeling/registration-context",
+      "expected": "200，含 revision/digest/modelId",
+      "actual": "status=200, revision=28, modelId=local-ontology, digest=880826ab7d4d…",
+      "status": "pass",
+      "severity": "P0",
+      "evidence": {
+        "method": "GET",
+        "path": "/ontology-api/modeling/registration-context",
+        "status": 200,
+        "durationMs": 366,
+        "contentType": "application/json; charset=utf-8",
+        "setCookieCount": 0,
+        "body": {
+          "revision": 28,
+          "workspaceRevision": 28,
+          "modelRevision": 28,
+          "modelId": "local-ontology",
+          "version": "auto-23",
+          "digest": "880826ab7d4d15815535fd694a44b6eb3fcb8aa63e14197389a3720e00f57f9f",
+          "modelVersion": "auto-23",
+          "modelDigest": "880826ab7d4d15815535fd694a44b6eb3fcb8aa63e14197389a3720e00f57f9f",
+          "source": "internal-draft",
+          "model": {
+            "keys": [
+              "logs",
+              "meta",
+              "review",
+              "sources",
+              "working",
+              "releases",
+              "semantics",
+              "candidates",
+              "exceptions",
+              "exampleData",
+              "schemaVersion",
+              "archivedSemantics"
+            ]
+          },
+          "readAt": "2026-11-30T10:06:43.315Z"
+        }
+      }
+    },
+    {
+      "id": "O11-03",
+      "name": "registration-context 无 Cookie 必须 401",
+      "expected": "401",
+      "actual": "status=401, code=UNAUTHORIZED",
+      "status": "pass",
+      "severity": "P1",
+      "evidence": {
+        "method": "GET",
+        "path": "/ontology-api/modeling/registration-context",
+        "status": 401,
+        "durationMs": 1,
+        "contentType": "application/json; charset=utf-8",
+        "setCookieCount": 0,
+        "body": {
+          "code": "UNAUTHORIZED",
+          "message": "登录状态已过期，请重新登录后继续。"
+        }
+      }
+    },
+    {
+      "id": "A11-01",
+      "name": "业务 API 无 Cookie 拒绝",
+      "expected": "401",
+      "actual": "status=401, code=UNAUTHORIZED",
+      "status": "pass",
+      "severity": "P0",
+      "evidence": {
+        "status": 401,
+        "code": "UNAUTHORIZED"
+      }
+    },
+    {
+      "id": "A11-02",
+      "name": "业务 API 伪造 account-match 拒绝",
+      "expected": "409 ACCOUNT_CHANGED",
+      "actual": "status=409, code=ACCOUNT_CHANGED",
+      "status": "pass",
+      "severity": "P0",
+      "evidence": {
+        "status": 409,
+        "code": "ACCOUNT_CHANGED"
+      }
+    },
+    {
+      "id": "A11-03",
+      "name": "业务 API 缺 account-match 拒绝",
+      "expected": "409",
+      "actual": "status=409, code=ACCOUNT_CHANGED",
+      "status": "pass",
+      "severity": "P1",
+      "evidence": {
+        "status": 409,
+        "code": "ACCOUNT_CHANGED"
+      }
+    },
+    {
+      "id": "A11-04",
+      "name": "跨源 POST 被宿主拒绝",
+      "expected": "403",
+      "actual": "status=403, message=当前账号没有执行此操作的权限；如确需该能力，请联系管理员调整授权。",
+      "status": "pass",
+      "severity": "P0",
+      "evidence": {
+        "method": "POST",
+        "path": "/data-api/columnar",
+        "status": 403,
+        "durationMs": 1,
+        "contentType": "application/json; charset=utf-8",
+        "setCookieCount": 0,
+        "body": {
+          "code": "UNTRUSTED_ORIGIN",
+          "message": "当前账号没有执行此操作的权限；如确需该能力，请联系管理员调整授权。"
+        }
+      }
+    },
+    {
+      "id": "A11-05",
+      "name": "API 响应不回写 Set-Cookie",
+      "expected": "除 dev-login 外无 Set-Cookie",
+      "actual": "checked=28, withSetCookie=none",
+      "status": "pass",
+      "severity": "P1",
+      "evidence": {
+        "checked": 28,
+        "withSetCookie": {
+          "arrayLength": 0,
+          "sample": []
+        }
+      }
+    }
+  ],
+  "transcript": {
+    "login": {
+      "status": 303,
+      "location": "http://127.0.0.1:3103/workbench",
+      "setCookieCount": 1,
+      "hasSession": true
+    },
+    "auth-config": {
+      "status": 200,
+      "durationMs": 46,
+      "body": {
+        "mode": "account",
+        "bootstrapRequired": false,
+        "bootstrapAuthorized": false,
+        "personalRuntime": true
+      }
+    },
+    "dsh-runtime": {
+      "status": 200,
+      "durationMs": 312,
+      "body": {
+        "status": "applied",
+        "publishedVersion": 44,
+        "appliedVersion": 44,
+        "checkedAt": "2026-11-30T10:06:11.422Z",
+        "appliedAt": "2026-11-30T07:44:24.944Z",
+        "scope": "new-sessions",
+        "message": "已读回会话预设。请新建或重新打开会话使用；运行中的会话保留原配置。",
+        "flags": {
+          "plan": true,
+          "goal": true,
+          "subagents": false,
+          "agentTeams": true,
+          "mcp": false,
+          "webSearch": true,
+          "webFetch": true,
+          "fileEditing": true,
+          "shell": true,
+          "backgroundJobs": true,
+          "sessionLog": true
+        },
+        "features": {
+          "arrayLength": 11,
+          "sample": [
+            {
+              "keys": [
+                "id",
+                "availableIn",
+                "detail"
+              ]
+            },
+            {
+              "keys": [
+                "id",
+                "availableIn",
+                "detail"
+              ]
+            },
+            {
+              "keys": [
+                "id",
+                "availableIn",
+                "detail"
+              ]
+            },
+            {
+              "keys": [
+                "id",
+                "availableIn",
+                "detail"
+              ]
+            }
+          ]
+        },
+        "metaontoosPreset": {
+          "id": "metaontoos",
+          "managed": true,
+          "ready": true
+        }
+      }
+    },
+    "dsh-version": {
+      "status": 200,
+      "durationMs": 107,
+      "body": {
+        "current": "0.2.3-alpha.2",
+        "packageName": "@deepseek-ai/dsh",
+        "registry": "npm",
+        "status": "current",
+        "checkedAt": "2026-10-17T13:52:16.444Z",
+        "official": {
+          "arrayLength": 3,
+          "sample": [
+            {
+              "keys": [
+                "tag",
+                "version"
+              ]
+            },
+            {
+              "keys": [
+                "tag",
+                "version"
+              ]
+            },
+            {
+              "keys": [
+                "tag",
+                "version"
+              ]
+            }
+          ]
+        },
+        "recommended": {
+          "tag": "alpha",
+          "version": "0.2.1-alpha.5"
+        },
+        "updateAvailable": false,
+        "message": "当前 0.2.3-alpha.2 已是同渠道最新版本。",
+        "error": null,
+        "autoCheck": {
+          "enabled": false,
+          "intervalMinutes": 360,
+          "nextCheckAt": null
+        },
+        "updatedAt": "2026-10-17T13:52:16.444Z",
+        "persistence": "saved"
+      }
+    },
+    "dsh-runtime-forged": {
+      "status": 200,
+      "durationMs": 133,
+      "body": {
+        "status": "applied",
+        "publishedVersion": 44,
+        "appliedVersion": 44,
+        "checkedAt": "2026-11-30T10:06:11.422Z",
+        "appliedAt": "2026-11-30T07:44:24.944Z",
+        "scope": "new-sessions",
+        "message": "已读回会话预设。请新建或重新打开会话使用；运行中的会话保留原配置。",
+        "flags": {
+          "plan": true,
+          "goal": true,
+          "subagents": false,
+          "agentTeams": true,
+          "mcp": false,
+          "webSearch": true,
+          "webFetch": true,
+          "fileEditing": true,
+          "shell": true,
+          "backgroundJobs": true,
+          "sessionLog": true
+        },
+        "features": {
+          "arrayLength": 11,
+          "sample": [
+            {
+              "keys": [
+                "id",
+                "availableIn",
+                "detail"
+              ]
+            },
+            {
+              "keys": [
+                "id",
+                "availableIn",
+                "detail"
+              ]
+            },
+            {
+              "keys": [
+                "id",
+                "availableIn",
+                "detail"
+              ]
+            },
+            {
+              "keys": [
+                "id",
+                "availableIn",
+                "detail"
+              ]
+            }
+          ]
+        },
+        "metaontoosPreset": {
+          "id": "metaontoos",
+          "managed": true,
+          "ready": true
+        }
+      }
+    },
+    "workbench": {
+      "status": 200,
+      "durationMs": 102,
+      "body": "<!doctype html>\n<html lang=\"en\">\n  <head><base href=\"/\"><script>(function browserAccountBoundary(account,businessApiPrefixes){\r\n const originalFetch=window.fetch.bind(window),originalSocket=window.WebSocket;\r\n const prefix='metaontoos.account.'+account+'.';\r\n const rawStores=[window.localStorage,window.sessionStorage];\r\n function clearAccount(){for(const store of rawStores){try{for(let i=store.length-1;i>=0;i--){const key=store.key(i);if(key?.startsWith(prefix))store.removeItem(key);}}catch{}}}\r…"
+    },
+    "history-5": {
+      "status": 200,
+      "durationMs": 303,
+      "body": {
+        "arrayLength": 5,
+        "sample": [
+          {
+            "revision": 374,
+            "at": "2026-11-30T03:40:36.512Z",
+            "actorId": "local-operator",
+            "action": "policy-status",
+            "targetId": "r8x-p9-mx2q032r-g6qwn-policy",
+            "changes": {
+              "arrayLength": 1,
+              "sample": [
+                {
+                  "keys": [
+                    "collection",
+                    "id",
+                    "kind",
+                    "fields",
+                    "before",
+                    "after"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "revision": 373,
+            "at": "2026-11-30T03:40:35.345Z",
+            "actorId": "local-operator",
+            "action": "policy-publish",
+            "targetId": "r8x-p9-mx2q032r-g6qwn-policy",
+            "changes": {
+              "arrayLength": 1,
+              "sample": [
+                {
+                  "keys": [
+                    "collection",
+                    "id",
+                    "kind",
+                    "fields",
+                    "before",
+                    "after"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "revision": 372,
+            "at": "2026-11-30T03:40:34.688Z",
+            "actorId": "local-operator",
+            "action": "policy-save",
+            "targetId": "r8x-p9-mx2q032r-g6qwn-policy",
+            "changes": {
+              "arrayLength": 1,
+              "sample": [
+                {
+                  "keys": [
+                    "collection",
+                    "id",
+                    "kind",
+                    "fields",
+                    "after"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "revision": 371,
+            "at": "2026-11-30T03:40:34.042Z",
+            "actorId": "local-operator",
+            "action": "resource-save",
+            "targetId": "r8x-p9-mx2q032r-g6qwn-resource",
+            "changes": {
+              "arrayLength": 1,
+              "sample": [
+                {
+                  "keys": [
+                    "collection",
+                    "id",
+                    "kind",
+                    "fields",
+                    "after"
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "history-0": {
+      "status": 400,
+      "durationMs": 108,
+      "body": {
+        "message": "请求路径无效。"
+      }
+    },
+    "history-abc": {
+      "status": 400,
+      "durationMs": 100,
+      "body": {
+        "message": "请求路径无效。"
+      }
+    },
+    "history-501": {
+      "status": 400,
+      "durationMs": 108,
+      "body": {
+        "message": "请求路径无效。"
+      }
+    },
+    "columnar-list": {
+      "status": 200,
+      "durationMs": 384,
+      "body": {
+        "items": {
+          "arrayLength": 5,
+          "sample": [
+            {
+              "keys": [
+                "id",
+                "sourceKind",
+                "sourceId",
+                "sourceName",
+                "sha256",
+                "storageKey",
+                "rowCount",
+                "columns",
+                "createdAt",
+                "verifiedAt",
+                "verifiedSha256"
+              ]
+            },
+            {
+              "keys": [
+                "id",
+                "sourceKind",
+                "sourceId",
+                "sourceName",
+                "sha256",
+                "storageKey",
+                "rowCount",
+                "columns",
+                "createdAt",
+                "verifiedAt",
+                "verifiedSha256"
+              ]
+            },
+            {
+              "keys": [
+                "id",
+                "sourceKind",
+                "sourceId",
+                "sourceName",
+                "sha256",
+                "storageKey",
+                "rowCount",
+                "columns",
+                "createdAt",
+                "verifiedAt",
+                "verifiedSha256"
+              ]
+            },
+            {
+              "keys": [
+                "id",
+                "sourceKind",
+                "sourceId",
+                "sourceName",
+                "sha256",
+                "storageKey",
+                "rowCount",
+                "columns",
+                "createdAt",
+                "verifiedAt",
+                "verifiedSha256"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "assets": {
+      "status": 200,
+      "durationMs": 699
+    },
+    "columnar-create": {
+      "status": 200,
+      "durationMs": 1367,
+      "body": {
+        "id": "823839cf-1a71-4b29-ab47-651a7ebc101d",
+        "sourceKind": "asset",
+        "sourceId": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+        "sourceName": "演示设备台账",
+        "sha256": "4f1dbc714623076d75fb648a2a0cd0f16721bd093de26d572909ce6e076ad16f",
+        "storageKey": "local-ontology/4f1dbc714623076d75fb648a2a0cd0f16721bd093de26d572909ce6e076ad16f",
+        "rowCount": 3,
+        "columns": {
+          "arrayLength": 8,
+          "sample": [
+            {
+              "keys": [
+                "id",
+                "name",
+                "type"
+              ]
+            },
+            {
+              "keys": [
+                "id",
+                "name",
+                "type"
+              ]
+            },
+            {
+              "keys": [
+                "id",
+                "name",
+                "type"
+              ]
+            },
+            {
+              "keys": [
+                "id",
+                "name",
+                "type"
+              ]
+            }
+          ]
+        },
+        "createdAt": "2026-11-29T16:59:29.909Z",
+        "verifiedAt": "2026-11-30T07:10:02.526Z",
+        "verifiedSha256": "4f1dbc714623076d75fb648a2a0cd0f16721bd093de26d572909ce6e076ad16f"
+      }
+    },
+    "columnar-verify": {
+      "status": 200,
+      "durationMs": 390,
+      "body": {
+        "match": true,
+        "storedSha": "4f1dbc714623076d75fb648a2a0cd0f16721bd093de26d572909ce6e076ad16f",
+        "recomputedSha": "4f1dbc714623076d75fb648a2a0cd0f16721bd093de26d572909ce6e076ad16f",
+        "rowCount": 3,
+        "checkedAt": "2026-11-30T10:06:40.484Z"
+      }
+    },
+    "columnar-compute": {
+      "status": 200,
+      "durationMs": 250,
+      "body": {
+        "items": {
+          "arrayLength": 3,
+          "sample": [
+            {
+              "keys": [
+                "id",
+                "sourceKind",
+                "sourceId",
+                "sourceName",
+                "sha256",
+                "storageKey",
+                "rowCount",
+                "columns",
+                "createdAt",
+                "verifiedAt",
+                "verifiedSha256"
+              ]
+            },
+            {
+              "keys": [
+                "id",
+                "sourceKind",
+                "sourceId",
+                "sourceName",
+                "sha256",
+                "storageKey",
+                "rowCount",
+                "columns",
+                "createdAt",
+                "verifiedAt",
+                "verifiedSha256"
+              ]
+            },
+            {
+              "keys": [
+                "id",
+                "sourceKind",
+                "sourceId",
+                "sourceName",
+                "sha256",
+                "storageKey",
+                "rowCount",
+                "columns",
+                "createdAt",
+                "verifiedAt",
+                "verifiedSha256"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "columnar-bad": {
+      "status": 400,
+      "durationMs": 166,
+      "body": {
+        "message": "查询参数无效。"
+      }
+    },
+    "columnar-delete": {
+      "status": 200,
+      "durationMs": 300,
+      "body": {
+        "id": "823839cf-1a71-4b29-ab47-651a7ebc101d",
+        "deleted": true,
+        "objectRetained": true
+      }
+    },
+    "columnar-delete-again": {
+      "status": 404,
+      "durationMs": 234,
+      "body": {
+        "message": "列式快照不存在。",
+        "code": "COLUMNAR_NOT_FOUND"
+      }
+    },
+    "columnar-list-after": {
+      "status": 200
+    },
+    "evaluate-E11-01": {
+      "status": 200,
+      "durationMs": 282,
+      "body": {
+        "decision": "deny",
+        "access": false,
+        "reason": "业务动作金额必须是非负有效数值。",
+        "roles": {
+          "arrayLength": 1,
+          "sample": [
+            "平台管理员"
+          ]
+        },
+        "scope": "all",
+        "hiddenFields": {
+          "arrayLength": 0,
+          "sample": []
+        }
+      }
+    },
+    "evaluate-E11-02": {
+      "status": 200,
+      "durationMs": 267,
+      "body": {
+        "decision": "deny",
+        "access": false,
+        "reason": "业务动作金额必须是非负有效数值。",
+        "roles": {
+          "arrayLength": 1,
+          "sample": [
+            "平台管理员"
+          ]
+        },
+        "scope": "all",
+        "hiddenFields": {
+          "arrayLength": 0,
+          "sample": []
+        }
+      }
+    },
+    "evaluate-E11-03": {
+      "status": 200,
+      "durationMs": 316,
+      "body": {
+        "decision": "allow",
+        "access": true,
+        "reason": "满足预授权条件，实际执行仍由应用组织。",
+        "roles": {
+          "arrayLength": 1,
+          "sample": [
+            "平台管理员"
+          ]
+        },
+        "scope": "all",
+        "hiddenFields": {
+          "arrayLength": 0,
+          "sample": []
+        },
+        "policyVersion": 1
+      }
+    },
+    "semantic-status": {
+      "status": 200,
+      "durationMs": 374,
+      "body": {
+        "engine": "neo4j",
+        "state": "ready"
+      }
+    },
+    "registration-context": {
+      "status": 200,
+      "durationMs": 366,
+      "body": {
+        "revision": 28,
+        "workspaceRevision": 28,
+        "modelRevision": 28,
+        "modelId": "local-ontology",
+        "version": "auto-23",
+        "digest": "880826ab7d4d15815535fd694a44b6eb3fcb8aa63e14197389a3720e00f57f9f",
+        "modelVersion": "auto-23",
+        "modelDigest": "880826ab7d4d15815535fd694a44b6eb3fcb8aa63e14197389a3720e00f57f9f",
+        "source": "internal-draft",
+        "model": {
+          "logs": {
+            "arrayLength": 0,
+            "sample": []
+          },
+          "meta": {
+            "keys": [
+              "key",
+              "name",
+              "description"
+            ]
+          },
+          "review": null,
+          "sources": {
+            "arrayLength": 7,
+            "sample": [
+              {
+                "keys": [
+                  "id",
+                  "mode",
+                  "name",
+                  "status",
+                  "entities"
+                ]
+              },
+              {
+                "keys": [
+                  "id",
+                  "mode",
+                  "name",
+                  "status",
+                  "entities"
+                ]
+              },
+              {
+                "keys": [
+                  "id",
+                  "mode",
+                  "name",
+                  "status",
+                  "entities"
+                ]
+              },
+              {
+                "keys": [
+                  "id",
+                  "mode",
+                  "name",
+                  "status",
+                  "assetRef",
+                  "entities",
+                  "updatedAt"
+                ]
+              }
+            ]
+          },
+          "working": {
+            "keys": [
+              "flows",
+              "rules",
+              "actions",
+              "objects",
+              "bindings",
+              "relations",
+              "valueRules",
+              "identityRules"
+            ]
+          },
+          "releases": {
+            "arrayLength": 3,
+            "sample": [
+              {
+                "keys": [
+                  "note",
+                  "scope",
+                  "version",
+                  "snapshot",
+                  "simulated",
+                  "publishedAt"
+                ]
+              },
+              {
+                "keys": [
+                  "note",
+                  "scope",
+                  "version",
+                  "objectId",
+                  "snapshot",
+                  "objectKey",
+                  "simulated",
+                  "objectName",
+                  "publication",
+                  "publishedAt"
+                ]
+              },
+              {
+                "keys": [
+                  "note",
+                  "scope",
+                  "version",
+                  "objectId",
+                  "snapshot",
+                  "objectKey",
+                  "simulated",
+                  "objectName",
+                  "localSource",
+                  "publication",
+                  "publishedAt",
+                  "boundFilePins"
+                ]
+              }
+            ]
+          },
+          "semantics": {
+            "keys": [
+              "items",
+              "schemaVersion"
+            ]
+          },
+          "candidates": {
+            "arrayLength": 0,
+            "sample": []
+          },
+          "exceptions": {
+            "arrayLength": 1,
+            "sample": [
+              {
+                "keys": [
+                  "id",
+                  "name",
+                  "status",
+                  "objectId",
+                  "sourceIds",
+                  "propertyId",
+                  "resolution",
+                  "description"
+                ]
+              }
+            ]
+          },
+          "exampleData": true,
+          "schemaVersion": 2,
+          "archivedSemantics": {
+            "arrayLength": 0,
+            "sample": []
+          }
+        },
+        "readAt": "2026-11-30T10:06:43.315Z"
+      }
+    },
+    "registration-context-anon": {
+      "status": 401,
+      "durationMs": 1,
+      "body": {
+        "code": "UNAUTHORIZED",
+        "message": "登录状态已过期，请重新登录后继续。"
+      }
+    },
+    "biz-anon": {
+      "status": 401,
+      "durationMs": 1,
+      "body": {
+        "code": "UNAUTHORIZED",
+        "message": "登录状态已过期，请重新登录后继续。"
+      }
+    },
+    "biz-forged": {
+      "status": 409,
+      "durationMs": 116,
+      "body": {
+        "code": "ACCOUNT_CHANGED",
+        "message": "账号已切换，请重新加载个人工作台。"
+      }
+    },
+    "biz-missing-header": {
+      "status": 409,
+      "durationMs": 91,
+      "body": {
+        "code": "ACCOUNT_CHANGED",
+        "message": "账号已切换，请重新加载个人工作台。"
+      }
+    },
+    "biz-cross-origin": {
+      "status": 403,
+      "durationMs": 1,
+      "body": {
+        "code": "UNTRUSTED_ORIGIN",
+        "message": "当前账号没有执行此操作的权限；如确需该能力，请联系管理员调整授权。"
+      }
+    }
+  }
+}

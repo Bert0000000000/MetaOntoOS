@@ -1,0 +1,17 @@
+{
+ "id": "auth.unknown",
+ "method": "GET",
+ "path": "http://127.0.0.1:3103/metaontoos-platform/ontology-api/r4a-does-not-exist",
+ "base": "ui",
+ "status": 404,
+ "headers": {
+  "cache-control": "no-store",
+  "connection": "keep-alive",
+  "content-type": "application/json; charset=utf-8",
+  "date": "Sun, 29 Nov 2026 20:19:41 GMT",
+  "keep-alive": "timeout=5",
+  "transfer-encoding": "chunked",
+  "x-content-type-options": "nosniff"
+ },
+ "body": "{\"message\":\"本体接口不存在。\"}"
+}

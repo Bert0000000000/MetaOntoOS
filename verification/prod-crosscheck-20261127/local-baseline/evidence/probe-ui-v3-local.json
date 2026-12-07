@@ -1,0 +1,360 @@
+{
+  "probedAt": "2026-11-27T11:01:36.342Z",
+  "runtimeRevision": "0fbdaf69f455e48c19239d37bf51dcc15db4dbef",
+  "steps": [
+    {
+      "name": "login",
+      "ok": true,
+      "ms": 2378,
+      "detail": {
+        "url": "http://127.0.0.1:3103/workbench"
+      }
+    },
+    {
+      "name": "personal-runtime-version",
+      "ok": false,
+      "ms": 13602,
+      "error": "page.evaluate: Execution context was destroyed, most likely because of a navigation."
+    },
+    {
+      "name": "centre-数据中心",
+      "ok": true,
+      "ms": 10119,
+      "detail": {
+        "text": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 发布态设备清单及来源说明 10小时 查询平台设备台账清单 11小时 入库单明细查询与物料编码相关对象排查 25天 本体实体数据统计与柱状图 25天 采购订单明细与供应商分析 1个月 展开其余 6 个会话 工作台操作员 官方网站 设置 数据目录 数据接入 业务对象 待处理 数据运算 运行记录 数据服务 添加数据 数据中心 / 数据目录 数据目录 找到业务需要的数据，了解内容、使用情况和接下来要做的事。 上传与登记 刷新目录 138 份可访问的数据 114 个来源数据集 13,604 条已保存记录 查看待处理 全部数据 最近使用 我负责的 已收藏 搜索 类型 全部类型 表格数据 文档资料 状态 全部状态 启用 停用 分组 全部分组 版本 仅当前版本 含历史版本 数据目录 数据名称与用途 当前情况 业务关联 最后更新 来源 下一步 ☆ 演示设备台账 尚未填写用途说明 表格 · 演示设备台账 · 已保存 3 行 数据 · 可查看 — 2026/10/16 13:15:11 设备台账-真实Excel演示.xlsx 维护人 local-operator 查看内容 关联业务对象 ☆ BOM 尚未填写用途说明"
+      }
+    },
+    {
+      "name": "centre-应用中心",
+      "ok": true,
+      "ms": 2305,
+      "detail": {
+        "text": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 发布态设备清单及来源说明 10小时 查询平台设备台账清单 11小时 入库单明细查询与物料编码相关对象排查 25天 本体实体数据统计与柱状图 25天 采购订单明细与供应商分析 1个月 展开其余 6 个会话 工作台操作员 官方网站 设置 应用中心 · 正式业务操作 提案、人工确认与执行 从完整查询定位目标，核对差异后明确确认，再执行并读取实际回执。 业务提案应用编排 正式动作与查询 正式对象版本 / 动作 / 流程 选择正式动作… 业务伙伴 v1.0 · 维护业务伙伴基本信息 · 业务伙伴信息核对流程 业务伙伴 v1.1 · 维护业务伙伴基本信息 · 业务伙伴信息核对流程 持久化提案 刷新提案列表 已补偿（已回退业务值，持久化回执） partner v1.1 3 条 · 0 0b7b1b4b-553f-4b2c-9931-ab64a34bd134 执行成功（持久化回执） partner v1.1 3 条 · 0 5dc89823-dbfa-4883-bea4-aadf7bb1bcf0 提案与执行证据 重新读取提案与回执 请选择提案。新提案或切换账号后须重新读取。 发消息或创建任务, / 调用指令,"
+      }
+    },
+    {
+      "name": "centre-AI 中心",
+      "ok": true,
+      "ms": 2320,
+      "detail": {
+        "text": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 发布态设备清单及来源说明 10小时 查询平台设备台账清单 11小时 入库单明细查询与物料编码相关对象排查 25天 本体实体数据统计与柱状图 25天 采购订单明细与供应商分析 1个月 展开其余 6 个会话 工作台操作员 官方网站 设置 AI 中心 配置数字员工，连接协作能力，管理任务与测评。 数字员工 知识库 A2A / MCP 连接 任务与测评 HuntianOS 平台内置 以本体理解业务，连接企业数据，提供有来源的分析、交互图表与决策辅助。 企业本体分析与决策助手 · 沿用发起人的个人模型配置 开始对话 原生预设可用 查看职责与能力定义 数字员工 搜索 新建数字员工 质量审阅员 team-reviewer · 已发布 v1 质量审阅员 研究分析员 team-researcher · 已发布 v1 研究分析员 ZZ-BLACKBOX-测试员工 zz-blackbox-agent · 草稿 角色待填写 F4 验收员工 23.1 f4-pin-ontology-23 · 已发布 v1 验收员工 F4 验收员工 snapshot-5 f4-pin-ontology-snapshot · 已发布 v1"
+      }
+    },
+    {
+      "name": "centre-共享配置",
+      "ok": true,
+      "ms": 2319,
+      "detail": {
+        "text": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 发布态设备清单及来源说明 10小时 查询平台设备台账清单 11小时 入库单明细查询与物料编码相关对象排查 25天 本体实体数据统计与柱状图 25天 采购订单明细与供应商分析 1个月 展开其余 6 个会话 工作台操作员 官方网站 设置 共享配置 平台基础与控制 成员与身份 角色与授权 执行策略 凭据引用 公共参数 品牌与外观 dsh 功能开关 变更记录 当前具有管理权限 共享配置 / 成员与身份 成员与身份 维护人员、用户组与服务身份，核对角色和委托关系。 刷新配置 人员与执行身份 新建身份 名称 / 联系方式 类型 角色 / 委托 状态 操作 工作台操作员 local-operator 人员 平台管理员 有效 编辑停用移除 C8 验收成员 wvg0vo c8-wvg0vo@example.test 人员 C8 字段掩码验收角色 wvg0vo 已停用 编辑启用移除 C8 验收成员 wvl4j1 c8-wvl4j1@example.test 人员 C8 字段掩码验收角色 wvl4j1 已停用 编辑启用移除 C8 验收成员 wvp0m5 c8-wvp0m5@example.test 人员 C8 字段"
+      }
+    },
+    {
+      "name": "application-capability",
+      "ok": true,
+      "ms": 1636,
+      "detail": {
+        "status": 405,
+        "body": "{\"code\":\"METHOD_NOT_ALLOWED\",\"message\":\"应用请求未完成，请核对当前提案与授权。\"}"
+      }
+    },
+    {
+      "name": "release-impact-placeholder",
+      "ok": true,
+      "ms": 4031,
+      "detail": {
+        "clicked": true,
+        "buttonTexts": [
+          "HuntianOS",
+          "新会话Ctrl+Alt+N",
+          "平台首页",
+          "本体中心",
+          "数据中心",
+          "AI 中心",
+          "应用中心",
+          "共享配置",
+          "插件",
+          "自动化任务",
+          "更多",
+          "展开其余 6 个会话",
+          "工作台操作员",
+          "设置",
+          "返回本体列表",
+          "刷新目录",
+          "对象目录",
+          "本体图谱",
+          "语义与口径",
+          "动作与编排",
+          "数据源绑定",
+          "版本与发布",
+          "上传文档识别",
+          "发布对象版本",
+          "新建版本",
+          "保存草稿",
+          "发布校验",
+          "发布版本",
+          "+ 创建",
+          "查看草稿箱 0",
+          "业务伙伴已发布 v1.1 · 有未发布变更1级",
+          "演示设备 5fbd5a56未发布草稿2级",
+          "演示设备 9c30255e未发布草稿2级",
+          "演示设备 6e899ccb已发布 v1.0.0 · 有未发布变更2级",
+          "演示设备 ed14793c未发布草稿2级",
+          "业务事项未发布草稿1级",
+          "业务资源未发布草稿2级",
+          "Excel演示设备1015未发布草稿1级",
+          "Excel演示车间1015未发布草稿1级",
+          "物料已发布 v1.0 · 有未发布变更1级",
+          "产成品未发布草稿1级",
+          "BOM未发布草稿1级",
+          "设备信息未发布草稿1级",
+          "仓库未发布草稿1级",
+          "货位未发布草稿1级",
+          "工艺路线主体未发布草稿1级",
+          "工艺路线明细未发布草稿1级",
+          "供应商未发布草稿1级",
+          "MPS主体未发布草稿1级",
+          "MPS计划明细行未发布草稿1级",
+          "计划变更单未发布草稿1级",
+          "生产工单未发布草稿1级",
+          "生产任务单未发布草稿1级",
+          "生产任务明细未发布草稿1级",
+          "采购订单主体未发布草稿1级",
+          "采购订单明细未发布草稿1级",
+          "到货单主体未发布草稿1级",
+          "到货单明细未发布草稿1级",
+          "入库单主体未发布草稿1级",
+          "入库单明细未发布草稿1级",
+          "库存情况未发布草稿1级",
+          "发运详情未发布草稿1级",
+          "MRP运行结果未发布草稿1级",
+          "ZZ-VERIFY-验证对象未发布草稿1级",
+          "创建子对象",
+          "修改对象",
+          "删除对象",
+          "查看数据预览",
+          "概览",
+          "属性",
+          "关联语义",
+          "关系",
+          "动作与编排",
+          "数据源绑定",
+          "规则与取值",
+          "数据预览",
+          "版本",
+          "9属性 →",
+          "3关系 →",
+          "0动作 →"
+        ],
+        "impactPlaceholder": false,
+        "snippet": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 发布态设备清单及来源说明 10小时 查询平台设备台账清单 11小时 入库单明细查询与物料编码相关对象排查 25天 本体实体数据统计与柱状图 25天 采购订单明细与供应商分析 1个月 展开其余 6 个会话 工作台操作员 官方网站 设置 本体中心 / 版本与发布 返回本体列表 刷新目录 业务模型与对象 本体中心 对象目录 本体图谱 语义与口径 动作与编排 数据源绑定 版本与发布 一体化建模 围绕同一业务对象维护含义、结构、动作、来源和版本。 ONTOLOGY WORKBENCH 本体工作台 从业务对象出发，定义含义、结构、业务运转与数据对应。 上传文档识别 新建版本 保存草稿 发布校验 发布版本 版本 snapshot-5 · 已发布 · 只读 · 修订 6 定义摘要 版本与发布 内核本体版本不可变；保存为草稿修订，校验后显式发布。回退按版本切换处理。 数据中心消费者影响摘要 候选版本 snapshot-5 分析范围 7 个数据资产 · 8 个映射运行 Breaking 0 项 新增定义 200 项 Breaking 清单 当前分析范围内没有已登记映射运行会被此候选定义破坏；这不代表不存在未登记消费者，请结合下方范围与提示核对。 新增定义（200 项） 消费者（12 项） data-service · 数据服务「F5 恢复的语义物料只读服务」 已发布数据服务 f20b2cd6-9efb-4d85-9d7a-e249e00cc0ed 通过 local-ontology@23.1 暴露对象类型 object-poc-material；候选版本 snapshot-5。 data-service · 数据服务「F5 语义成品只读服务」 已发布数据服务 68fdbe31-d07b-497e-b853-8707f6397b39 通过 local-ontology@snapshot-5 暴露对象类型 object-poc-finished-product；候选版本 snapshot-5。 data-service · 数据服务「A10 语义影响验收服务」 已发布数据服务 260b15d9-7577-466d-8e58-18aa6276e215 通过 local-ontology@23.1 暴露对象类型 object-poc-material；候选版本 snapshot-5。 data-service · 数据服务「F3 语义物料只读服务」 已发布数据服务 32ce328b-a5ab-4c07-8b77-a0fc8ce153b7 通过 local-ontology@23.1 暴露对象类型 "
+      }
+    }
+  ],
+  "shots": [
+    "shots/16-centre-数据中心.png",
+    "shots/16-centre-应用中心.png",
+    "shots/16-centre-AI中心.png",
+    "shots/16-centre-共享配置.png",
+    "shots/17-ontology-release-tab.png"
+  ],
+  "http5xx": [
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/session/list"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/permissionPresets/catalog"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/dynamicCordisRunner/inventory"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/status"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/cotTranslation/limits"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/agentPresets/list"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/agentPresets/list"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/session/modelCatalog"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/web/listProviders"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/experimental-inspector/bootstrap"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/settings/describe"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/dynamicCordisRunner/syncInspectManifest"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/agentPresets/list"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/workbench"
+    }
+  ],
+  "httpErrors": [
+    {
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/status",
+      "method": "POST"
+    },
+    {
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/web/listProviders",
+      "method": "POST"
+    },
+    {
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/status",
+      "method": "POST"
+    },
+    {
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/web/listProviders",
+      "method": "POST"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/session/list",
+      "method": "POST"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/permissionPresets/catalog",
+      "method": "POST"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/dynamicCordisRunner/inventory",
+      "method": "POST"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/status",
+      "method": "POST"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/cotTranslation/limits",
+      "method": "POST"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/agentPresets/list",
+      "method": "POST"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/agentPresets/list",
+      "method": "POST"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/session/modelCatalog",
+      "method": "POST"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/web/listProviders",
+      "method": "POST"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/experimental-inspector/bootstrap",
+      "method": "GET"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/settings/describe",
+      "method": "POST"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/dynamicCordisRunner/syncInspectManifest",
+      "method": "POST"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session",
+      "method": "GET"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session",
+      "method": "GET"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/api/agentPresets/list",
+      "method": "POST"
+    },
+    {
+      "status": 503,
+      "url": "http://127.0.0.1:3103/workbench",
+      "method": "GET"
+    },
+    {
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/status",
+      "method": "POST"
+    },
+    {
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/web/listProviders",
+      "method": "POST"
+    },
+    {
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/status",
+      "method": "POST"
+    },
+    {
+      "status": 405,
+      "url": "http://127.0.0.1:3103/api/experimental-inspector/bootstrap",
+      "method": "GET"
+    },
+    {
+      "status": 403,
+      "url": "http://127.0.0.1:3103/api/web/listProviders",
+      "method": "POST"
+    },
+    {
+      "status": 405,
+      "url": "http://127.0.0.1:3103/metaontoos-platform/application-api/capability",
+      "method": "GET"
+    }
+  ],
+  "pageErrors": [],
+  "pageErrorCount": 0
+}

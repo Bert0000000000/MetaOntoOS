@@ -1,0 +1,81 @@
+{
+  "method": "GET",
+  "path": "/metaontoos-platform/data-api/compute/runs/8aa1081a-db7b-47eb-ac39-eb6684158421",
+  "status": 200,
+  "durationMs": 316,
+  "bytes": 1534,
+  "error": null,
+  "json": {
+    "id": "8aa1081a-db7b-47eb-ac39-eb6684158421",
+    "definitionId": "c9d0a542-0e27-48f4-b950-77befbabfd85",
+    "definitionRevision": 2,
+    "definitionDigest": "a88c0ee9c80e9890eb674853024cc117ecb403a6bdb363ba85ad9b6bb760a968",
+    "status": "succeeded",
+    "requestDigest": "10cb29626f0f5b79d72e418b664a7774ccae343c98ac5f19d3b4767304cd72eb",
+    "resultSnapshotId": "49f8dee2-a4df-4689-9eae-1a57685d3437",
+    "resultRowCount": 3,
+    "errorCode": null,
+    "evidence": {
+      "output": {
+        "sha256": "d00529bc1ffd4daa308c72db860b212a6aac5e95df7dacbf4f5638c0d9a4179b",
+        "columns": [
+          {
+            "id": "column-1",
+            "name": "设备编码",
+            "type": "string"
+          },
+          {
+            "id": "column-3",
+            "name": "设备类别",
+            "type": "string"
+          }
+        ],
+        "rowCount": 3,
+        "storageKey": "local-ontology/d00529bc1ffd4daa308c72db860b212a6aac5e95df7dacbf4f5638c0d9a4179b"
+      },
+      "sources": [
+        {
+          "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+          "kind": "asset",
+          "name": "演示设备台账",
+          "rowCount": 3,
+          "columnCount": 8
+        }
+      ],
+      "compiled": {
+        "kind": "query",
+        "limit": 3,
+        "joinCount": 0,
+        "sortCount": 0,
+        "fieldCount": 2,
+        "aggregation": false,
+        "filterCount": 0
+      },
+      "requestId": "r9-data-1796019487233-compute-1",
+      "definition": {
+        "id": "c9d0a542-0e27-48f4-b950-77befbabfd85",
+        "digest": "a88c0ee9c80e9890eb674853024cc117ecb403a6bdb363ba85ad9b6bb760a968",
+        "revision": 2
+      },
+      "durationMs": 134,
+      "definitionSnapshot": {
+        "kind": "query",
+        "sort": [],
+        "limit": 3,
+        "fields": [
+          "column-1",
+          "column-3"
+        ],
+        "filters": [],
+        "sources": [
+          {
+            "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+            "kind": "asset"
+          }
+        ]
+      }
+    },
+    "createdAt": "2026-11-30T06:18:21.702Z",
+    "finishedAt": "2026-11-30T06:18:23.426Z"
+  }
+}

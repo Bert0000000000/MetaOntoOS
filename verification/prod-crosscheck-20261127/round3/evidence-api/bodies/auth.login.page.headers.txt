@@ -1,0 +1,10 @@
+HTTP 200
+cache-control: no-store
+connection: keep-alive
+content-length: 918
+content-security-policy: frame-ancestors 'self'
+content-type: text/html; charset=utf-8
+date: Sun, 29 Nov 2026 19:10:58 GMT
+keep-alive: timeout=5
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN

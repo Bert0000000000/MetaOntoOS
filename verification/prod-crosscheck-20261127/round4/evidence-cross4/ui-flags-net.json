@@ -1,0 +1,30 @@
+﻿[
+  {
+    "phase": "req",
+    "method": "GET",
+    "url": "/metaontoos-platform/dsh-runtime",
+    "account": null,
+    "origin": null,
+    "contentType": null
+  },
+  {
+    "phase": "req",
+    "method": "GET",
+    "url": "/metaontoos-platform/dsh-version",
+    "account": null,
+    "origin": null,
+    "contentType": null
+  },
+  {
+    "phase": "res",
+    "status": 404,
+    "url": "/metaontoos-platform/dsh-version",
+    "body": "{\"code\":\"NOT_FOUND\",\"message\":\"平台接口路径不存在。\"}"
+  },
+  {
+    "phase": "res",
+    "status": 409,
+    "url": "/metaontoos-platform/dsh-runtime",
+    "body": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}"
+  }
+]

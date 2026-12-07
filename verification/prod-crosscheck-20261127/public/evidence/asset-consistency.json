@@ -1,0 +1,58 @@
+{
+  "htmlBytes": 934,
+  "jsBytes": 189928,
+  "cssBytes": 38617,
+  "refs": [
+    "/website/assets/index-BxBpplBm.css",
+    "/website/assets/index-ZJT_bcIJ.js",
+    "/website/brand/huntian-icon.svg"
+  ],
+  "results": [
+    {
+      "url": "/website/assets/index-BxBpplBm.css",
+      "status": 200,
+      "bytes": 38617,
+      "sha256": "8d7dd527d5f82b62a1f54c5eddaa2da3dd7a98f78637dbaf6740a37b2dc15949",
+      "ctype": "text/css; charset=utf-8",
+      "cache": "no-store",
+      "etag": "",
+      "lastModified": "",
+      "error": ""
+    },
+    {
+      "url": "/website/assets/index-ZJT_bcIJ.js",
+      "status": 200,
+      "bytes": 189928,
+      "sha256": "4cd4ae37f326d47fec15ac2b03c6022f4b4a2bc414c02ad8c936d67ca17cfee5",
+      "ctype": "text/javascript; charset=utf-8",
+      "cache": "no-store",
+      "etag": "",
+      "lastModified": "",
+      "error": ""
+    },
+    {
+      "url": "/website/brand/huntian-icon.svg",
+      "status": 200,
+      "bytes": 250794,
+      "sha256": "bcc6e3a94ddcb9463348a1069c8ac729616d8454ce07c6662c3da07e355510e0",
+      "ctype": "image/svg+xml",
+      "cache": "no-store",
+      "etag": "",
+      "lastModified": "",
+      "error": ""
+    }
+  ],
+  "jsChecks": {
+    "sourceMappingURL": 0,
+    "dshBoot": 0,
+    "dshUnderscore": 0,
+    "authPaths": [
+      "/metaontoos-platform/auth",
+      "/metaontoos-platform/preview-entry",
+      "/metaontoos-platform/auth/enter"
+    ],
+    "authQueryLiterals": [],
+    "revisionLiteral": 0,
+    "sourceMappingComment": false
+  }
+}

@@ -1,0 +1,432 @@
+{
+  "typeId": "object-excel-demo-workshop-1015",
+  "version": "snapshot-5",
+  "steps": [
+    {
+      "label": "semantic.objects.type",
+      "path": "/semantic-data-api/objects?modelId=local-ontology&version=snapshot-5&typeId=object-excel-demo-workshop-1015&page=1&pageSize=10",
+      "method": "GET",
+      "status": 200,
+      "ms": 297,
+      "bytes": 2900,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "items": [
+          {
+            "objectId": "src_4527cf31b4ff7fb9bc5da953506c7b076c5c78ccd8ac2c38f1fe757a843cb6bf",
+            "revision": 1,
+            "typeId": "object-excel-demo-workshop-1015",
+            "model": {
+              "modelId": "local-ontology",
+              "version": "snapshot-5",
+              "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+            },
+            "values": {
+              "property-excel-demo-workshop-1015-code": "R4C-E002",
+              "property-excel-demo-workshop-1015-name": "r4c-验收数控机床-20261129200148"
+            },
+            "source": {
+              "kind": "file-asset",
+              "datasetId": "a4296d230e638c2a3cac81d904b8bd36470f4715a99794483facfdd0c42c0a0b",
+              "assetId": "8c98cbc50f139fe75cac2d1c07446e3a875385f896b46383ba5bc4478da4f824.t.Q1NW",
+              "row": 3,
+              "inputDigest": "a025a75ca7990f90b6df972cb009e9bee1d137c61f3d754ce7618aaccd028b1f",
+              "mappingRunId": "34f07849-866f-4b5b-be8a-646d14c6257a",
+              "batchId": "78ffba7dca146afad50a8838eb908fdc",
+              "planDigest": "580107a8c1e8681c08c677f6e86ff942311b81344088ee517bd367db8308ba7e"
+            }
+          },
+          {
+            "objectId": "src_a1e494d12c95b1702b2b75e8b57a49269a342d0a6827912b3be82289acde7285",
+            "revision": 1,
+            "typeId": "object-excel-demo-workshop-1015",
+            "model": {
+              "modelId": "local-ontology",
+              "version": "snapshot-5",
+              "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+            },
+            "values": {
+              "property-excel-demo-workshop-1015-code": "R4C-E001",
+              "property-excel-demo-workshop-1015-name": "r4c-验收空压机-20261129200148"
+            },
+            "source": {
+              "kind": "file-asset",
+              "datasetId": "a4296d230e638c2a3cac81d904b8bd36470f4715a99794483facfdd0c42c0a0b",
+              "assetId": "8c98cbc50f139fe75cac2d1c07446e3a875385f896b46383ba5bc4478da4f824.t.Q1NW",
+              "row": 2,
+              "inputDigest": "a025a75ca7990f90b6df972cb009e9bee1d137c61f3d754ce7618aaccd028b1f",
+              "mappingRunId": "34f07849-866f-4b5b-be8a-646d14c6257a",
+              "batchId": "78ffba7dca146afad50a8838eb908fdc",
+              "planDigest": "580107a8c1e8681c08c677f6e86ff942311b81344088ee517bd367db8308ba7e"
+            }
+          },
+          {
+            "objectId": "src_d55b9a763272db5d85bf8e7a797915833d301e9a51331101e6efad483bb335a7",
+            "revision": 1,
+            "typeId": "object-excel-demo-workshop-1015",
+            "model": {
+              "modelId": "local-ontology",
+              "version": "snapshot-5",
+              "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+            },
+            "values": {
+              "property-excel-demo-workshop-1015-code": "R4C-E003",
+              "property-excel-demo-workshop-1015-name": "r4c-验收输送机-20261129200148"
+            },
+            "source": {
+              "kind": "file-asset",
+              "datasetId": "a4296d230e638c2a3cac81d904b8bd36470f4715a99794483facfdd0c42c0a0b",
+              "assetId": "8c98cbc50f139fe75cac2d1c07446e3a875385f896b46383ba5bc4478da4f824.t.Q1NW",
+              "row": 4,
+              "inputDigest": "a025a75ca7990f90b6df972cb009e9bee1d137c61f3d754ce7618aaccd028b1f",
+              "mappingRunId": "34f07849-866f-4b5b-be8a-646d14c6257a",
+              "batchId": "78ffba7dca146afad50a8838eb908fdc",
+              "planDigest": "580107a8c1e8681c08c677f6e86ff942311b81344088ee517bd367db8308ba7e"
+            }
+          }
+        ],
+        "model": {
+          "modelId": "local-ontology",
+          "version": "snapshot-5",
+          "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+        },
+        "dataRevision": "67",
+        "authorizationRevision": "253",
+        "pagination": {
+          "page": 1,
+          "pageSize": 10,
+          "total": 3,
+          "totalPages": 1
+        }
+      },
+      "total": 3,
+      "items": 3
+    },
+    {
+      "label": "semantic.objects.all",
+      "path": "/semantic-data-api/objects?modelId=local-ontology&version=snapshot-5&page=1&pageSize=5",
+      "method": "GET",
+      "status": 200,
+      "ms": 331,
+      "bytes": 4802,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "items": [
+          {
+            "objectId": "src_19c1f58748657f2b02cc6a2943ffa8f489ef39b04dacb7b422d8d364276c0286",
+            "revision": 1,
+            "typeId": "object-excel-demo-device-1015",
+            "model": {
+              "modelId": "local-ontology",
+              "version": "snapshot-5",
+              "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+            },
+            "values": {
+              "property-excel-demo-device-1015-code": "DEMO-E003",
+              "property-excel-demo-device-1015-name": "演示输送机",
+              "property-excel-demo-device-1015-category": "输送设备",
+              "property-excel-demo-device-1015-rated-power": 5.5,
+              "property-excel-demo-device-1015-commissioning-date": "2025-06-20T00:00:00.000Z",
+              "property-excel-demo-device-1015-run-status": "运行"
+            },
+            "source": {
+              "kind": "file-asset",
+              "datasetId": "04400f2f020a13afd6c3d0d8c88889fc5a337c19153ae5f59ab4997f3cafe3e6",
+              "assetId": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+              "row": 4,
+              "inputDigest": "43a566aad3d01ecf65473849b9cab01f830d4deb2406eccfdb72a1254a510e84",
+              "mappingRunId": "76321997-0d27-4007-8248-ced3be510050",
+              "batchId": "61b5bd3e8a23d505a7892a48b276e948",
+              "planDigest": "e75dee3cd6bd219f0aa02bd7ea214ce98cbfae5298dafc52110b378c9bc27eaa"
+            }
+          },
+          {
+            "objectId": "src_1b8621e949c4236498323f20ab84c42348331cf328b0c6b079ad24fa1530347f",
+            "revision": 2,
+            "typeId": "object-poc-finished-product",
+            "model": {
+              "modelId": "local-ontology",
+              "version": "snapshot-5",
+              "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+            },
+            "values": {
+              "property-poc-fp-code": "Gamma",
+              "property-poc-fp-name": "R6-1003",
+              "property-poc-fp-cycle": 300
+            },
+            "source": {
+              "kind": "http-snapshot",
+              "datasetId": "a8fdb8e60bbf51ac39f7a8bb4f88e5c2b9a7b37b1369c9650daa53d4cb7a7634",
+              "sourceId": "84dec52b-48c9-44a2-980c-bcc22b3cdaf3",
+              "runId": "165c8357-93f1-4388-ae3d-7152cdb87864",
+              "row": 3,
+              "inputDigest": "0e890a4ec96b632d972ffc24a65f95816a9d3e95a678a9c9f095c45a955f0019",
+              "mappingRunId": "09383e39-d466-4374-b182-40fecf9a1d14",
+              "planDigest": "7a084772065d5f497a3521a98abe6d8c87ed2aa0acb0658afc7734d9d39794c9",
+              "batchId": "9affd1c6a8e73432473d389586d9bbb8"
+            }
+          },
+          {
+            "objectId": "src_20165472f86bfc40d4f03de78a90be0d5ebc996d06a04322016b64e78e3e12f5",
+            "revision": 2,
+            "typeId": "object-poc-finished-product",
+            "model": {
+              "modelId": "local-ontology",
+              "version": "snapshot-5",
+              "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+            },
+            "values": {
+              "property-poc-fp-code": "Alpha",
+              "property-poc-fp-name": "R6-1001",
+              "property-poc-fp-cycle": 100
+            },
+            "source": {
+              "kind": "http-snapshot",
+              "datasetId": "a8fdb8e60bbf51ac39f7a8bb4f88e5c2b9a7b37b1369c9650daa53d4cb7a7634",
+              "sourceId": "84dec52b-48c9-44a2-980c-bcc22b3cdaf3",
+              "runId": "165c8357-93f1-4388-ae3d-7152cdb87864",
+              "row": 1,
+              "inputDigest": "0e890a4ec96b632d972ffc24a65f95816a9d3e95a678a9c9f095c45a955f0019",
+              "mappingRunId": "09383e39-d466-4374-b182-40fecf9a1d14",
+              "planDigest": "7a084772065d5f497a3521a98abe6d8c87ed2aa0acb0658afc7734d9d39794c9",
+              "batchId": "9affd1c6a8e73432473d389586d9bbb8"
+            }
+          },
+          {
+            "objectId": "src_2cd64c73d1b2c14bdd80481fc91067a5a56db65802008815ac2b3ee6b59bc63d",
+            "revision": 4,
+            "typeId": "object-poc-finished-product",
+            "model": {
+              "modelId": "local-ontology",
+              "version": "snapshot-5",
+              "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+            },
+            "values": {
+              "property-poc-fp-code": "R6-1003",
+              "property-poc-fp-name": "Gamma",
+              "property-poc-fp-cycle": 300
+            },
+            "source": {
+              "kind": "file-asset",
+              "datasetId": "cb58c0361fa7b727c410ca07d44a629dc728f972840adde6426e63d8aad95296",
+              "assetId": "17daf2d86dc9149b4f75e7375bd32b3ed8f72fb067e30b159ece8b03015d8331.t.Q1NW",
+              "row": 4,
+              "inputDigest": "8abc774029ba15aac8dfe197c829b76c7badc8f823dd53dc85305dcc669e9dad",
+              "mappingRunId": "60586b29-2039-4a93-82da-ac9bd78dc1fd",
+              "planDigest": "b9c174d0e00d99c158fe72f91b6b77b3fae5ae81d2a11ec2c457ba69a8a37130",
+              "batchId": "6f45d6ca9e4622577b72ea2eb6707316"
+            }
+          },
+          {
+            "objectId": "src_4527cf31b4ff7fb9bc5da953506c7b076c5c78ccd8ac2c38f1fe757a843cb6bf",
+            "revision": 1,
+            "typeId": "object-excel-demo-workshop-1015",
+            "model": {
+              "modelId": "local-ontology",
+              "version": "snapshot-5",
+              "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+            },
+            "values": {
+              "property-excel-demo-workshop-1015-code": "R4C-E002",
+              "property-excel-demo-workshop-1015-name": "r4c-验收数控机床-20261129200148"
+            },
+            "source": {
+              "kind": "file-asset",
+              "datasetId": "a4296d230e638c2a3cac81d904b8bd36470f4715a99794483facfdd0c42c0a0b",
+              "assetId": "8c98cbc50f139fe75cac2d1c07446e3a875385f896b46383ba5bc4478da4f824.t.Q1NW",
+              "row": 3,
+              "inputDigest": "a025a75ca7990f90b6df972cb009e9bee1d137c61f3d754ce7618aaccd028b1f",
+              "mappingRunId": "34f07849-866f-4b5b-be8a-646d14c6257a",
+              "batchId": "78ffba7dca146afad50a8838eb908fdc",
+              "planDigest": "580107a8c1e8681c08c677f6e86ff942311b81344088ee517bd367db8308ba7e"
+            }
+          }
+        ],
+        "model": {
+          "modelId": "local-ontology",
+          "version": "snapshot-5",
+          "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+        },
+        "dataRevision": "67",
+        "authorizationRevision": "253",
+        "pagination": {
+          "page": 1,
+          "pageSize": 5,
+          "total": 21,
+          "totalPages": 5
+        }
+      },
+      "total": 21
+    },
+    {
+      "label": "semantic.relations",
+      "path": "/semantic-data-api/relations?modelId=local-ontology&version=snapshot-5&page=1&pageSize=5",
+      "method": "GET",
+      "status": 200,
+      "ms": 292,
+      "bytes": 260,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "items": [],
+        "model": {
+          "modelId": "local-ontology",
+          "version": "snapshot-5",
+          "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+        },
+        "dataRevision": "67",
+        "authorizationRevision": "253",
+        "pagination": {
+          "page": 1,
+          "pageSize": 5,
+          "total": 0,
+          "totalPages": 1
+        }
+      },
+      "total": 0
+    },
+    {
+      "label": "published.query.default",
+      "path": "/ontology-api/objects/query",
+      "method": "POST",
+      "status": 404,
+      "ms": 372,
+      "bytes": 74,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "message": "指定正式版本不可读取。",
+        "code": "RELEASE_NOT_FOUND"
+      },
+      "code": "RELEASE_NOT_FOUND"
+    },
+    {
+      "label": "published.query.version",
+      "path": "/ontology-api/objects/query",
+      "method": "POST",
+      "status": 404,
+      "ms": 328,
+      "bytes": 74,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "message": "指定正式版本不可读取。",
+        "code": "RELEASE_NOT_FOUND"
+      },
+      "code": "RELEASE_NOT_FOUND"
+    },
+    {
+      "label": "published.aggregate.count",
+      "path": "/ontology-api/objects/query",
+      "method": "POST",
+      "status": 404,
+      "ms": 293,
+      "bytes": 74,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "message": "指定正式版本不可读取。",
+        "code": "RELEASE_NOT_FOUND"
+      },
+      "code": "RELEASE_NOT_FOUND"
+    },
+    {
+      "label": "mapping.run.receipt",
+      "path": "/semantic-data-api/mapping/runs/34f07849-866f-4b5b-be8a-646d14c6257a",
+      "method": "GET",
+      "status": 200,
+      "ms": 247,
+      "bytes": 1473,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "id": "34f07849-866f-4b5b-be8a-646d14c6257a",
+        "revision": 1,
+        "createdAt": "2026-11-29T20:05:02.169Z",
+        "updatedAt": "2026-11-29T20:05:04.059Z",
+        "canAct": true,
+        "plan": {
+          "model": {
+            "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee",
+            "modelId": "local-ontology",
+            "version": "snapshot-5"
+          },
+          "fields": [
+            {
+              "columnId": "column-1",
+              "conversion": "string",
+              "propertyId": "property-excel-demo-workshop-1015-code"
+            },
+            {
+              "columnId": "column-2",
+              "conversion": "string",
+              "propertyId": "property-excel-demo-workshop-1015-name"
+            }
+          ],
+          "typeId": "object-excel-demo-workshop-1015",
+          "assetId": "8c98cbc50f139fe75cac2d1c07446e3a875385f896b46383ba5bc4478da4f824.t.Q1NW",
+          "ruleIds": [],
+          "datasetId": "a4296d230e638c2a3cac81d904b8bd36470f4715a99794483facfdd0c42c0a0b",
+          "sourceRunId": "2c7a7aaa-682c-4003-8e8e-71bfd46cd5f5",
+          "assetRevision": 0,
+          "identityColumnId": "column-1"
+        },
+        "source": {
+          "assetId": "8c98cbc50f139fe75cac2d1c07446e3a875385f896b46383ba5bc4478da4f824.t.Q1NW",
+          "rowCount": 3,
+          "inputDigest": "a025a75ca7990f90b6df972cb009e9bee1d137c61f3d754ce7618aaccd028b1f",
+          "assetRevision": 0
+        },
+        "graphRevision": "66",
+        "status": "committed",
+        "summary": {
+          "totalRows": 3,
+          "validRows": 3,
+          "issueCount": 0,
+          "createCount": 3,
+          "updateCount": 0
+        },
+        "issues": [],
+        "issuesTruncated": false,
+        "comparison": null,
+        "operationId": "mapping-34f07849-866f-4b5b-be8a-646d14c6257a",
+        "outcome": {
+          "state": "committed",
+          "receipt": {
+            "kind": "materializeObjects",
+            "entityId": "34f07849-866f-4b5b-be8a-646d14c6257a",
+            "revision": 1
+          },
+          "operationId": "mapping-34f07849-866f-4b5b-be8a-646d14c6257a"
+        }
+      },
+      "statusValue": "committed",
+      "revision": 1
+    }
+  ],
+  "semanticTotalAfterMap": 21,
+  "mappingStatus": "committed"
+}

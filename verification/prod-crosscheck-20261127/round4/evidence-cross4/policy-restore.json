@@ -1,0 +1,17 @@
+{
+  "before": {
+    "revision": 365,
+    "status": "disabled"
+  },
+  "restore": {
+    "status": 200,
+    "body": {
+      "revision": 366,
+      "policy": "active"
+    }
+  },
+  "after": {
+    "revision": 366,
+    "status": "active"
+  }
+}

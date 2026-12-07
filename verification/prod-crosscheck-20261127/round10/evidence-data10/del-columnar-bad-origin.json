@@ -1,0 +1,12 @@
+{
+  "method": "DELETE",
+  "path": "/metaontoos-platform/data-api/columnar/49f8dee2-a4df-4689-9eae-1a57685d3437",
+  "status": 403,
+  "durationMs": 1,
+  "bytes": 73,
+  "error": null,
+  "json": {
+    "code": "UNTRUSTED_ORIGIN",
+    "message": "当前账号没有执行此操作的权限；如确需该能力，请联系管理员调整授权。"
+  }
+}

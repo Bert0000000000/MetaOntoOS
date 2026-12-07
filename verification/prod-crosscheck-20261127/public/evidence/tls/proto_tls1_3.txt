@@ -1,0 +1,78 @@
+﻿openssl.exe : Connecting to 192.144.136.178
+所在位置 行:1 字符: 356
++ ... _3")){ "" | & $ossl s_client -connect 192.144.136.178:443 -servername ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Connecting to 192.144.136.178:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+depth=3 C=US, O=Internet Security Research Group, CN=ISRG Root X2
+verify return:1
+depth=2 C=US, O=ISRG, CN=Root YE
+verify return:1
+depth=1 C=US, O=Let's Encrypt, CN=YE2
+verify return:1
+depth=0 
+verify return:1
+CONNECTED(00000004)
+---
+Certificate chain
+ 0 s:
+   i:C=US, O=Let's Encrypt, CN=YE2
+   a:PKEY: EC, (prime256v1); sigalg: ecdsa-with-SHA384
+   v:NotBefore: Nov 25 21:21:34 2026 GMT; NotAfter: Dec  2 13:21:33 2026 GMT
+ 1 s:C=US, O=Let's Encrypt, CN=YE2
+   i:C=US, O=ISRG, CN=Root YE
+   a:PKEY: EC, (secp384r1); sigalg: ecdsa-with-SHA384
+   v:NotBefore: Sep  3 00:00:00 2025 GMT; NotAfter: Sep  2 23:59:59 2028 GMT
+ 2 s:C=US, O=ISRG, CN=Root YE
+   i:C=US, O=Internet Security Research Group, CN=ISRG Root X2
+   a:PKEY: EC, (secp384r1); sigalg: ecdsa-with-SHA384
+   v:NotBefore: May 13 00:00:00 2026 GMT; NotAfter: Sep  2 23:59:59 2032 GMT
+ 3 s:C=US, O=Internet Security Research Group, CN=ISRG Root X2
+   i:C=US, O=Internet Security Research Group, CN=ISRG Root X1
+   a:PKEY: EC, (secp384r1); sigalg: sha256WithRSAEncryption
+   v:NotBefore: May 13 00:00:00 2026 GMT; NotAfter: Sep  2 23:59:59 2032 GMT
+---
+Server certificate
+-----BEGIN CERTIFICATE-----
+MIIDVzCCAt2gAwIBAgISBgxaIdzoT9Vjwn3TnMt4/8D4MAoGCCqGSM49BAMDMDMx
+CzAJBgNVBAYTAlVTMRYwFAYDVQQKEw1MZXQncyBFbmNyeXB0MQwwCgYDVQQDEwNZ
+RTIwHhcNMjYxMTI1MjEyMTM0WhcNMjYxMjAyMTMyMTMzWjAAMFkwEwYHKoZIzj0C
+AQYIKoZIzj0DAQcDQgAEprjxOF67mo35D8vCJ5qqUGC1/e5y4QhAUo3Knsyuba4H
+nD1fm4I1qZuJj3A2/ZPI4+cGsphvX1kXMAAj2zU6L6OCAgIwggH+MA4GA1UdDwEB
+/wQEAwIHgDATBgNVHSUEDDAKBggrBgEFBQcDATAMBgNVHRMBAf8EAjAAMB8GA1Ud
+IwQYMBaAFLlZ8o7PIvCG0zdI/3YUGLqC2FWHMDMGCCsGAQUFBwEBBCcwJTAjBggr
+BgEFBQcwAoYXaHR0cDovL3llMi5pLmxlbmNyLm9yZy8wEgYDVR0RAQH/BAgwBocE
+wJCIsjATBgNVHSAEDDAKMAgGBmeBDAECATAvBgNVHR8EKDAmMCSgIqAghh5odHRw
+Oi8veWUyLmMubGVuY3Iub3JnLzEyMS5jcmwwggEXBgorBgEEAdZ5AgQCBIIBBwSC
+AQMBAQB+ABqLnWsP/r+BtHk5xtIxCobW0QLU8EbiGCyd419eJiXvAAABohTLaFoA
+CAAABQBLxyLGBAMARzBFAiEA0Zuduf25HLASjIxP7VMjWNMbhYLoLDBjC9XYLo8k
+VoQCIAsP21hU1FTdoN351fyCmQi6TzRfV9WfO19HoonC09xpAH8AbP5QGUOoXqkW
+vFLRM+TcyR7xQRx9JYQg0XOAnhgY6zoAAAGiFMtqgAAIAAAFAELuZQ0EAwBIMEYC
+IQCB14kwotJIq5NdcsknSfk4xFVeIIwbKJUWUN2hiApUIAIhANvVnPuO6eDELNvB
+6WMGWGIrFUJc/3VR8QpJl81e3KOCMAoGCCqGSM49BAMDA2gAMGUCMQDtoJ/sQkqZ
+udG7oS5RkK0j6KvEJzCGp1b7w1KCakXIKpKtcQ8J/ouqkeq3arzaiokCMC9opluE
+TrXoZfFsoOoMEL+gPPUEqmyYkSjF0LWjfheQw0MXWVCaO63rUwflBb3+9A==
+-----END CERTIFICATE-----
+subject=
+issuer=C=US, O=Let's Encrypt, CN=YE2
+---
+No client certificate CA names sent
+Peer signing digest: SHA256
+Peer signature type: ecdsa_secp256r1_sha256
+Negotiated TLS1.3 group: X25519MLKEM768
+---
+SSL handshake has read 4814 bytes and written 1555 bytes
+Verification: OK
+---
+New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
+Protocol: TLSv1.3
+Server public key is 256 bit
+This TLS version forbids renegotiation.
+Compression: NONE
+Expansion: NONE
+No ALPN negotiated
+Early data was not sent
+Verify return code: 0 (ok)
+---
+DONE

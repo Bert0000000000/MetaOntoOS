@@ -1,0 +1,968 @@
+{
+  "backendConfig": {
+    "status": 200,
+    "elapsed": 64,
+    "text": "{\"mode\":\"account\",\"bootstrapRequired\":false}",
+    "keys": [
+      "mode",
+      "bootstrapRequired"
+    ]
+  },
+  "results": [
+    {
+      "label": "asset.rows.page2",
+      "path": "/data-api/assets/9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm/rows?page=2&pageSize=2",
+      "status": 200,
+      "elapsed": 250,
+      "json": {
+        "assetId": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+        "columns": [
+          {
+            "id": "column-1",
+            "column": 1,
+            "name": "设备编码",
+            "types": {
+              "string": 3
+            }
+          },
+          {
+            "id": "column-2",
+            "column": 2,
+            "name": "设备名称",
+            "types": {
+              "string": 3
+            }
+          },
+          {
+            "id": "column-3",
+            "column": 3,
+            "name": "设备类别",
+            "types": {
+              "string": 3
+            }
+          },
+          {
+            "id": "column-4",
+            "column": 4,
+            "name": "额定功率(kW)",
+            "types": {
+              "number": 3
+            }
+          },
+          {
+            "id": "column-5",
+            "column": 5,
+            "name": "投运日期",
+            "types": {
+              "date": 3
+            }
+          },
+          {
+            "id": "column-6",
+            "column": 6,
+            "name": "运行状态",
+            "types": {
+              "string": 3
+            }
+          },
+          {
+            "id": "column-7",
+            "column": 7,
+            "name": "所属车间编码",
+            "types": {
+              "string": 3
+            }
+          },
+          {
+            "id": "column-8",
+            "column": 8,
+            "name": "所属车间名称",
+            "types": {
+              "string": 3
+            }
+          }
+        ],
+        "rows": [
+          {
+            "row": 4,
+            "values": [
+              "DEMO-E003",
+              "演示输送机",
+              "输送设备",
+              "5.5",
+              "2025-06-20T00:00:00.000Z",
+              "运行",
+              "DEMO-W01",
+              "演示装配车间"
+            ]
+          }
+        ],
+        "pagination": {
+          "page": 2,
+          "pageSize": 2,
+          "total": 3,
+          "totalPages": 2
+        },
+        "scope": "original"
+      },
+      "text": "{\"assetId\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"columns\":[{\"id\":\"column-1\",\"column\":1,\"name\":\"设备编码\",\"types\":{\"string\":3}},{\"id\":\"column-2\",\"column\":2,\"name\":\"设备名称\",\"types\":{\"string\":3}},{\"id\":\"column-3\",\"column\":3,\"name\":\"设备类别\",\"types\":{\"string\":3}},{\"id\":\"column-4\",\"column\":4,\"name\":\"额定功率(kW)\",\"types\":{\"number\":3}},{\"id\":\"column-5\",\"column\":5,\"name\":\"投运日期\",\"types\":{\"date\":3}},{\"id\":\"column-6\",\"column\":6,\"name\":\"运行状态\",\"types\":{\"string\":3}},{\"id\":\"column-7\",\"column\":7,\"name\":\"所属车间编码\",\"types\":{\"string\":3}},{\"id\":\"column-8\",\"column\":8,\"name\":\"所属车间名称\",\"types\":{\"string\":3}}],\"rows\":[{\"row\":4,\"values\":[\"DEMO-E003\",\"演示输送机\",\"输送设备\",\"5.5\",\"2025-06-20T00:00:00.000Z\",\"运行\",\"DEMO-W01\",\"演示装配车间\"]}],\"pagination\":{\"page\":2,\"pageSize\":2,\"total\":3,\"totalPages\":2},\"scope\":\"original\"}",
+      "headers": {
+        "allow": null,
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "strict-transport-security": null,
+        "set-cookie": null,
+        "location": null
+      }
+    },
+    {
+      "label": "asset.rows.page99",
+      "path": "/data-api/assets/9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm/rows?page=99&pageSize=2",
+      "status": 422,
+      "elapsed": 226,
+      "json": {
+        "message": "页码超出此数据资产的范围。",
+        "code": "DATA_PAGE_RANGE"
+      },
+      "text": "{\"message\":\"页码超出此数据资产的范围。\",\"code\":\"DATA_PAGE_RANGE\"}",
+      "headers": {
+        "allow": null,
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "strict-transport-security": null,
+        "set-cookie": null,
+        "location": null
+      }
+    },
+    {
+      "label": "asset.rows.page1",
+      "path": "/data-api/assets/9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm/rows?page=1&pageSize=2",
+      "status": 200,
+      "elapsed": 273,
+      "json": {
+        "assetId": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+        "columns": [
+          {
+            "id": "column-1",
+            "column": 1,
+            "name": "设备编码",
+            "types": {
+              "string": 3
+            }
+          },
+          {
+            "id": "column-2",
+            "column": 2,
+            "name": "设备名称",
+            "types": {
+              "string": 3
+            }
+          },
+          {
+            "id": "column-3",
+            "column": 3,
+            "name": "设备类别",
+            "types": {
+              "string": 3
+            }
+          },
+          {
+            "id": "column-4",
+            "column": 4,
+            "name": "额定功率(kW)",
+            "types": {
+              "number": 3
+            }
+          },
+          {
+            "id": "column-5",
+            "column": 5,
+            "name": "投运日期",
+            "types": {
+              "date": 3
+            }
+          },
+          {
+            "id": "column-6",
+            "column": 6,
+            "name": "运行状态",
+            "types": {
+              "string": 3
+            }
+          },
+          {
+            "id": "column-7",
+            "column": 7,
+            "name": "所属车间编码",
+            "types": {
+              "string": 3
+            }
+          },
+          {
+            "id": "column-8",
+            "column": 8,
+            "name": "所属车间名称",
+            "types": {
+              "string": 3
+            }
+          }
+        ],
+        "rows": [
+          {
+            "row": 2,
+            "values": [
+              "DEMO-E001",
+              "演示空压机",
+              "动力设备",
+              "75",
+              "2025-01-15T00:00:00.000Z",
+              "运行",
+              "DEMO-W01",
+              "演示装配车间"
+            ]
+          },
+          {
+            "row": 3,
+            "values": [
+              "DEMO-E002",
+              "演示数控机床",
+              "加工设备",
+              "22",
+              "2025-03-02T00:00:00.000Z",
+              "停机检修",
+              "DEMO-W02",
+              "演示机加工车间"
+            ]
+          }
+        ],
+        "pagination": {
+          "page": 1,
+          "pageSize": 2,
+          "total": 3,
+          "totalPages": 2
+        },
+        "scope": "original"
+      },
+      "text": "{\"assetId\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"columns\":[{\"id\":\"column-1\",\"column\":1,\"name\":\"设备编码\",\"types\":{\"string\":3}},{\"id\":\"column-2\",\"column\":2,\"name\":\"设备名称\",\"types\":{\"string\":3}},{\"id\":\"column-3\",\"column\":3,\"name\":\"设备类别\",\"types\":{\"string\":3}},{\"id\":\"column-4\",\"column\":4,\"name\":\"额定功率(kW)\",\"types\":{\"number\":3}},{\"id\":\"column-5\",\"column\":5,\"name\":\"投运日期\",\"types\":{\"date\":3}},{\"id\":\"column-6\",\"column\":6,\"name\":\"运行状态\",\"types\":{\"string\":3}},{\"id\":\"column-7\",\"column\":7,\"name\":\"所属车间编码\",\"types\":{\"string\":3}},{\"id\":\"column-8\",\"column\":8,\"name\":\"所属车间名称\",\"types\":{\"string\":3}}],\"rows\":[{\"row\":2,\"values\":[\"DEMO-E001\",\"演示空压机\",\"动力设备\",\"75\",\"2025-01-15T00:00:00.000Z\",\"运行\",\"DEMO-W01\",\"演示装配车间\"]},{\"row\":3,\"values\":[\"DEMO-E002\",\"演示数控机床\",\"加工设备\",\"22\",\"2025-03-02T00:00:00.000Z\",\"停机检修\",\"DEMO-W02\",\"演示机加工车间\"]}],\"pagination\":{\"page\":1,\"pageSize\":2,\"total\":3,\"totalPages\":2},\"scope\":\"original\"}",
+      "headers": {
+        "allow": null,
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "strict-transport-security": null,
+        "set-cookie": null,
+        "location": null
+      }
+    },
+    {
+      "label": "svc.demo.filter-empty",
+      "path": "/data-api/services/d25a8606-717d-4b94-8cbc-09cd178eaf8f/invoke",
+      "status": 200,
+      "elapsed": 283,
+      "json": {
+        "invocation": {
+          "id": "32efdfff-f0c8-4fab-ab10-d79bf8bc6558",
+          "serviceId": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+          "serviceRevision": 1,
+          "consumerId": "local-operator",
+          "requestId": "r3-empty2-1795978793655",
+          "at": "2026-11-29T18:59:33.331Z",
+          "status": "succeeded",
+          "rowCount": 0,
+          "durationMs": 28,
+          "errorCode": null,
+          "evidence": {
+            "source": {
+              "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+              "kind": "asset",
+              "digest": "e46d526f3303dfc1ddb9ffb608b8506676d643b6da6d09cbe83e898e6f242fa1",
+              "version": null
+            },
+            "columns": [
+              "column-1",
+              "column-2",
+              "column-6"
+            ],
+            "service": {
+              "id": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+              "digest": "e2e093fc69a8fc403fcec65665512919842da5e55170edcfda0c881ba1cee831",
+              "revision": 1
+            },
+            "rowCount": 0,
+            "requestId": "r3-empty2-1795978793655",
+            "durationMs": 28,
+            "maskedColumns": []
+          }
+        },
+        "columns": [
+          {
+            "id": "column-1",
+            "name": "设备编码",
+            "type": "string"
+          },
+          {
+            "id": "column-2",
+            "name": "设备名称",
+            "type": "string"
+          },
+          {
+            "id": "column-6",
+            "name": "运行状态",
+            "type": "string"
+          }
+        ],
+        "rows": [],
+        "replayed": false,
+        "complete": true,
+        "pagination": {
+          "page": 1,
+          "pageSize": 3,
+          "total": 0,
+          "totalPages": 0,
+          "complete": true
+        }
+      },
+      "text": "{\"invocation\":{\"id\":\"32efdfff-f0c8-4fab-ab10-d79bf8bc6558\",\"serviceId\":\"d25a8606-717d-4b94-8cbc-09cd178eaf8f\",\"serviceRevision\":1,\"consumerId\":\"local-operator\",\"requestId\":\"r3-empty2-1795978793655\",\"at\":\"2026-11-29T18:59:33.331Z\",\"status\":\"succeeded\",\"rowCount\":0,\"durationMs\":28,\"errorCode\":null,\"evidence\":{\"source\":{\"id\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"kind\":\"asset\",\"digest\":\"e46d526f3303dfc1ddb9ffb608b8506676d643b6da6d09cbe83e898e6f242fa1\",\"version\":null},\"columns\":[\"column-1\",\"column-2\",\"column-6\"],\"service\":{\"id\":\"d25a8606-717d-4b94-8cbc-09cd178eaf8f\",\"digest\":\"e2e093fc69a8fc403fcec65665512919842da5e55170edcfda0c881ba1cee831\",\"revision\":1},\"rowCount\":0,\"requestId\":\"r3-empty2-1795978793655\",\"durationMs\":28,\"maskedColumns\":[]}},\"columns\":[{\"id\":\"column-1\",\"name\":\"设备编码\",\"type\":\"string\"},{\"id\":\"column-2\",\"name\":\"设备名称\",\"type\":\"string\"},{\"id\":\"column-6\",\"name\":\"运行状态\",\"type\":\"string\"}],\"rows\":[],\"replayed\":false,\"complete\":true,\"pagination\":{\"page\":1,\"pageSize\":3,\"total\":0,\"totalPages\":0,\"complete\":true}}",
+      "headers": {
+        "allow": null,
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "strict-transport-security": null,
+        "set-cookie": null,
+        "location": null
+      }
+    },
+    {
+      "label": "svc.demo.filter-hit",
+      "path": "/data-api/services/d25a8606-717d-4b94-8cbc-09cd178eaf8f/invoke",
+      "status": 200,
+      "elapsed": 316,
+      "json": {
+        "invocation": {
+          "id": "e689c7a7-ea09-4528-9163-5930fc8f43db",
+          "serviceId": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+          "serviceRevision": 1,
+          "consumerId": "local-operator",
+          "requestId": "r3-hit-1795978793938",
+          "at": "2026-11-29T18:59:33.643Z",
+          "status": "succeeded",
+          "rowCount": 1,
+          "durationMs": 30,
+          "errorCode": null,
+          "evidence": {
+            "source": {
+              "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+              "kind": "asset",
+              "digest": "e46d526f3303dfc1ddb9ffb608b8506676d643b6da6d09cbe83e898e6f242fa1",
+              "version": null
+            },
+            "columns": [
+              "column-1",
+              "column-2",
+              "column-6"
+            ],
+            "service": {
+              "id": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+              "digest": "e2e093fc69a8fc403fcec65665512919842da5e55170edcfda0c881ba1cee831",
+              "revision": 1
+            },
+            "rowCount": 1,
+            "requestId": "r3-hit-1795978793938",
+            "durationMs": 30,
+            "maskedColumns": []
+          }
+        },
+        "columns": [
+          {
+            "id": "column-1",
+            "name": "设备编码",
+            "type": "string"
+          },
+          {
+            "id": "column-2",
+            "name": "设备名称",
+            "type": "string"
+          },
+          {
+            "id": "column-6",
+            "name": "运行状态",
+            "type": "string"
+          }
+        ],
+        "rows": [
+          {
+            "row": 1,
+            "values": [
+              "DEMO-E001",
+              "演示空压机",
+              "运行"
+            ]
+          }
+        ],
+        "replayed": false,
+        "complete": true,
+        "pagination": {
+          "page": 1,
+          "pageSize": 3,
+          "total": 1,
+          "totalPages": 1,
+          "complete": true
+        }
+      },
+      "text": "{\"invocation\":{\"id\":\"e689c7a7-ea09-4528-9163-5930fc8f43db\",\"serviceId\":\"d25a8606-717d-4b94-8cbc-09cd178eaf8f\",\"serviceRevision\":1,\"consumerId\":\"local-operator\",\"requestId\":\"r3-hit-1795978793938\",\"at\":\"2026-11-29T18:59:33.643Z\",\"status\":\"succeeded\",\"rowCount\":1,\"durationMs\":30,\"errorCode\":null,\"evidence\":{\"source\":{\"id\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"kind\":\"asset\",\"digest\":\"e46d526f3303dfc1ddb9ffb608b8506676d643b6da6d09cbe83e898e6f242fa1\",\"version\":null},\"columns\":[\"column-1\",\"column-2\",\"column-6\"],\"service\":{\"id\":\"d25a8606-717d-4b94-8cbc-09cd178eaf8f\",\"digest\":\"e2e093fc69a8fc403fcec65665512919842da5e55170edcfda0c881ba1cee831\",\"revision\":1},\"rowCount\":1,\"requestId\":\"r3-hit-1795978793938\",\"durationMs\":30,\"maskedColumns\":[]}},\"columns\":[{\"id\":\"column-1\",\"name\":\"设备编码\",\"type\":\"string\"},{\"id\":\"column-2\",\"name\":\"设备名称\",\"type\":\"string\"},{\"id\":\"column-6\",\"name\":\"运行状态\",\"type\":\"string\"}],\"rows\":[{\"row\":1,\"values\":[\"DEMO-E001\",\"演示空压机\",\"运行\"]}],\"replayed\":false,\"complete\":true,\"pagination\":{\"page\":1,\"pageSize\":3,\"total\":1,\"totalPages\":1,\"complete\":true}}",
+      "headers": {
+        "allow": null,
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "strict-transport-security": null,
+        "set-cookie": null,
+        "location": null
+      }
+    },
+    {
+      "label": "svc.demo.p1.size2",
+      "path": "/data-api/services/d25a8606-717d-4b94-8cbc-09cd178eaf8f/invoke",
+      "status": 200,
+      "elapsed": 291,
+      "json": {
+        "invocation": {
+          "id": "7d256ae3-1321-4170-8bed-71f58d9e5d67",
+          "serviceId": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+          "serviceRevision": 1,
+          "consumerId": "local-operator",
+          "requestId": "r3-page1-1795978794254",
+          "at": "2026-11-29T18:59:33.927Z",
+          "status": "succeeded",
+          "rowCount": 2,
+          "durationMs": 33,
+          "errorCode": null,
+          "evidence": {
+            "source": {
+              "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+              "kind": "asset",
+              "digest": "e46d526f3303dfc1ddb9ffb608b8506676d643b6da6d09cbe83e898e6f242fa1",
+              "version": null
+            },
+            "columns": [
+              "column-1",
+              "column-2",
+              "column-6"
+            ],
+            "service": {
+              "id": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+              "digest": "e2e093fc69a8fc403fcec65665512919842da5e55170edcfda0c881ba1cee831",
+              "revision": 1
+            },
+            "rowCount": 2,
+            "requestId": "r3-page1-1795978794254",
+            "durationMs": 33,
+            "maskedColumns": []
+          }
+        },
+        "columns": [
+          {
+            "id": "column-1",
+            "name": "设备编码",
+            "type": "string"
+          },
+          {
+            "id": "column-2",
+            "name": "设备名称",
+            "type": "string"
+          },
+          {
+            "id": "column-6",
+            "name": "运行状态",
+            "type": "string"
+          }
+        ],
+        "rows": [
+          {
+            "row": 1,
+            "values": [
+              "DEMO-E001",
+              "演示空压机",
+              "运行"
+            ]
+          },
+          {
+            "row": 2,
+            "values": [
+              "DEMO-E002",
+              "演示数控机床",
+              "停机检修"
+            ]
+          }
+        ],
+        "replayed": false,
+        "complete": true,
+        "pagination": {
+          "page": 1,
+          "pageSize": 2,
+          "total": 3,
+          "totalPages": 2,
+          "complete": true
+        }
+      },
+      "text": "{\"invocation\":{\"id\":\"7d256ae3-1321-4170-8bed-71f58d9e5d67\",\"serviceId\":\"d25a8606-717d-4b94-8cbc-09cd178eaf8f\",\"serviceRevision\":1,\"consumerId\":\"local-operator\",\"requestId\":\"r3-page1-1795978794254\",\"at\":\"2026-11-29T18:59:33.927Z\",\"status\":\"succeeded\",\"rowCount\":2,\"durationMs\":33,\"errorCode\":null,\"evidence\":{\"source\":{\"id\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"kind\":\"asset\",\"digest\":\"e46d526f3303dfc1ddb9ffb608b8506676d643b6da6d09cbe83e898e6f242fa1\",\"version\":null},\"columns\":[\"column-1\",\"column-2\",\"column-6\"],\"service\":{\"id\":\"d25a8606-717d-4b94-8cbc-09cd178eaf8f\",\"digest\":\"e2e093fc69a8fc403fcec65665512919842da5e55170edcfda0c881ba1cee831\",\"revision\":1},\"rowCount\":2,\"requestId\":\"r3-page1-1795978794254\",\"durationMs\":33,\"maskedColumns\":[]}},\"columns\":[{\"id\":\"column-1\",\"name\":\"设备编码\",\"type\":\"string\"},{\"id\":\"column-2\",\"name\":\"设备名称\",\"type\":\"string\"},{\"id\":\"column-6\",\"name\":\"运行状态\",\"type\":\"string\"}],\"rows\":[{\"row\":1,\"values\":[\"DEMO-E001\",\"演示空压机\",\"运行\"]},{\"row\":2,\"values\":[\"DEMO-E002\",\"演示数控机床\",\"停机检修\"]}],\"replayed\":false,\"complete\":true,\"pagination\":{\"page\":1,\"pageSize\":2,\"total\":3,\"totalPages\":2,\"complete\":true}}",
+      "headers": {
+        "allow": null,
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "strict-transport-security": null,
+        "set-cookie": null,
+        "location": null
+      }
+    },
+    {
+      "label": "svc.demo.p2.size2",
+      "path": "/data-api/services/d25a8606-717d-4b94-8cbc-09cd178eaf8f/invoke",
+      "status": 200,
+      "elapsed": 276,
+      "json": {
+        "invocation": {
+          "id": "1e448900-c8fb-4b4b-bb0b-d69a0851eb5b",
+          "serviceId": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+          "serviceRevision": 1,
+          "consumerId": "local-operator",
+          "requestId": "r3-page2-1795978794545",
+          "at": "2026-11-29T18:59:34.210Z",
+          "status": "succeeded",
+          "rowCount": 1,
+          "durationMs": 31,
+          "errorCode": null,
+          "evidence": {
+            "source": {
+              "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+              "kind": "asset",
+              "digest": "e46d526f3303dfc1ddb9ffb608b8506676d643b6da6d09cbe83e898e6f242fa1",
+              "version": null
+            },
+            "columns": [
+              "column-1",
+              "column-2",
+              "column-6"
+            ],
+            "service": {
+              "id": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+              "digest": "e2e093fc69a8fc403fcec65665512919842da5e55170edcfda0c881ba1cee831",
+              "revision": 1
+            },
+            "rowCount": 1,
+            "requestId": "r3-page2-1795978794545",
+            "durationMs": 31,
+            "maskedColumns": []
+          }
+        },
+        "columns": [
+          {
+            "id": "column-1",
+            "name": "设备编码",
+            "type": "string"
+          },
+          {
+            "id": "column-2",
+            "name": "设备名称",
+            "type": "string"
+          },
+          {
+            "id": "column-6",
+            "name": "运行状态",
+            "type": "string"
+          }
+        ],
+        "rows": [
+          {
+            "row": 3,
+            "values": [
+              "DEMO-E003",
+              "演示输送机",
+              "运行"
+            ]
+          }
+        ],
+        "replayed": false,
+        "complete": true,
+        "pagination": {
+          "page": 2,
+          "pageSize": 2,
+          "total": 3,
+          "totalPages": 2,
+          "complete": true
+        }
+      },
+      "text": "{\"invocation\":{\"id\":\"1e448900-c8fb-4b4b-bb0b-d69a0851eb5b\",\"serviceId\":\"d25a8606-717d-4b94-8cbc-09cd178eaf8f\",\"serviceRevision\":1,\"consumerId\":\"local-operator\",\"requestId\":\"r3-page2-1795978794545\",\"at\":\"2026-11-29T18:59:34.210Z\",\"status\":\"succeeded\",\"rowCount\":1,\"durationMs\":31,\"errorCode\":null,\"evidence\":{\"source\":{\"id\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"kind\":\"asset\",\"digest\":\"e46d526f3303dfc1ddb9ffb608b8506676d643b6da6d09cbe83e898e6f242fa1\",\"version\":null},\"columns\":[\"column-1\",\"column-2\",\"column-6\"],\"service\":{\"id\":\"d25a8606-717d-4b94-8cbc-09cd178eaf8f\",\"digest\":\"e2e093fc69a8fc403fcec65665512919842da5e55170edcfda0c881ba1cee831\",\"revision\":1},\"rowCount\":1,\"requestId\":\"r3-page2-1795978794545\",\"durationMs\":31,\"maskedColumns\":[]}},\"columns\":[{\"id\":\"column-1\",\"name\":\"设备编码\",\"type\":\"string\"},{\"id\":\"column-2\",\"name\":\"设备名称\",\"type\":\"string\"},{\"id\":\"column-6\",\"name\":\"运行状态\",\"type\":\"string\"}],\"rows\":[{\"row\":3,\"values\":[\"DEMO-E003\",\"演示输送机\",\"运行\"]}],\"replayed\":false,\"complete\":true,\"pagination\":{\"page\":2,\"pageSize\":2,\"total\":3,\"totalPages\":2,\"complete\":true}}",
+      "headers": {
+        "allow": null,
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "strict-transport-security": null,
+        "set-cookie": null,
+        "location": null
+      }
+    },
+    {
+      "label": "svc.demo.p3.size2",
+      "path": "/data-api/services/d25a8606-717d-4b94-8cbc-09cd178eaf8f/invoke",
+      "status": 422,
+      "elapsed": 291,
+      "json": {
+        "message": "页码超出当前数据范围。",
+        "code": "SERVICE_PAGE_OUT_OF_RANGE"
+      },
+      "text": "{\"message\":\"页码超出当前数据范围。\",\"code\":\"SERVICE_PAGE_OUT_OF_RANGE\"}",
+      "headers": {
+        "allow": null,
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "strict-transport-security": null,
+        "set-cookie": null,
+        "location": null
+      }
+    },
+    {
+      "label": "semantic.objects.partner",
+      "path": "/semantic-data-api/objects?modelId=local-ontology&version=snapshot-5&typeId=partner&page=1&pageSize=2",
+      "status": 200,
+      "elapsed": 275,
+      "json": {
+        "items": [],
+        "model": {
+          "modelId": "local-ontology",
+          "version": "snapshot-5",
+          "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+        },
+        "dataRevision": "63",
+        "authorizationRevision": "251",
+        "pagination": {
+          "page": 1,
+          "pageSize": 2,
+          "total": 0,
+          "totalPages": 1
+        }
+      },
+      "text": "{\"items\":[],\"model\":{\"modelId\":\"local-ontology\",\"version\":\"snapshot-5\",\"digest\":\"111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee\"},\"dataRevision\":\"63\",\"authorizationRevision\":\"251\",\"pagination\":{\"page\":1,\"pageSize\":2,\"total\":0,\"totalPages\":1}}",
+      "headers": {
+        "allow": null,
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "strict-transport-security": null,
+        "set-cookie": null,
+        "location": null
+      }
+    },
+    {
+      "label": "semantic.objects.inventory",
+      "path": "/semantic-data-api/objects?modelId=local-ontology&version=snapshot-5&typeId=object-poc-inventory&page=1&pageSize=2",
+      "status": 200,
+      "elapsed": 291,
+      "json": {
+        "items": [],
+        "model": {
+          "modelId": "local-ontology",
+          "version": "snapshot-5",
+          "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+        },
+        "dataRevision": "63",
+        "authorizationRevision": "251",
+        "pagination": {
+          "page": 1,
+          "pageSize": 2,
+          "total": 0,
+          "totalPages": 1
+        }
+      },
+      "text": "{\"items\":[],\"model\":{\"modelId\":\"local-ontology\",\"version\":\"snapshot-5\",\"digest\":\"111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee\"},\"dataRevision\":\"63\",\"authorizationRevision\":\"251\",\"pagination\":{\"page\":1,\"pageSize\":2,\"total\":0,\"totalPages\":1}}",
+      "headers": {
+        "allow": null,
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "strict-transport-security": null,
+        "set-cookie": null,
+        "location": null
+      }
+    },
+    {
+      "label": "semantic.objects.inventory.p21",
+      "path": "/semantic-data-api/objects?modelId=local-ontology&version=snapshot-5&typeId=object-poc-inventory&page=21&pageSize=50",
+      "status": 422,
+      "elapsed": 248,
+      "json": {
+        "message": "页码超出当前范围。",
+        "code": "SEMANTIC_PAGE_OUT_OF_RANGE"
+      },
+      "text": "{\"message\":\"页码超出当前范围。\",\"code\":\"SEMANTIC_PAGE_OUT_OF_RANGE\"}",
+      "headers": {
+        "allow": null,
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "strict-transport-security": null,
+        "set-cookie": null,
+        "location": null
+      }
+    },
+    {
+      "label": "semantic.objects.badtype",
+      "path": "/semantic-data-api/objects?modelId=local-ontology&version=snapshot-5&typeId=no-such&page=1&pageSize=2",
+      "status": 200,
+      "elapsed": 360,
+      "json": {
+        "items": [],
+        "model": {
+          "modelId": "local-ontology",
+          "version": "snapshot-5",
+          "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+        },
+        "dataRevision": "63",
+        "authorizationRevision": "251",
+        "pagination": {
+          "page": 1,
+          "pageSize": 2,
+          "total": 0,
+          "totalPages": 1
+        }
+      },
+      "text": "{\"items\":[],\"model\":{\"modelId\":\"local-ontology\",\"version\":\"snapshot-5\",\"digest\":\"111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee\"},\"dataRevision\":\"63\",\"authorizationRevision\":\"251\",\"pagination\":{\"page\":1,\"pageSize\":2,\"total\":0,\"totalPages\":1}}",
+      "headers": {
+        "allow": null,
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "strict-transport-security": null,
+        "set-cookie": null,
+        "location": null
+      }
+    },
+    {
+      "label": "knowledge.doc.demo",
+      "path": "/knowledge-api/documents/6f41d4dc-68f5-4b07-b30c-579c43d877ea",
+      "status": 404,
+      "elapsed": 100,
+      "json": {
+        "message": "本体接口不存在。"
+      },
+      "text": "{\"message\":\"本体接口不存在。\"}",
+      "headers": {
+        "allow": null,
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "strict-transport-security": null,
+        "set-cookie": null,
+        "location": null
+      }
+    },
+    {
+      "label": "apps.list.full",
+      "path": "/application-api/apps/list",
+      "status": 200,
+      "elapsed": 316,
+      "json": {
+        "request": {
+          "limit": 10
+        },
+        "items": [
+          {
+            "id": "acb6ec56-66f2-461b-a041-498f579674f5",
+            "name": "验收应用-合作伙伴状态",
+            "status": "published",
+            "revision": 1,
+            "modelId": "local-ontology",
+            "modelVersion": "snapshot-5",
+            "objectId": "partner",
+            "objectVersion": "1.1",
+            "actionId": "maintain-partner",
+            "flowId": "partner-maintenance",
+            "updatedAt": "2026-11-27T00:34:12.297Z"
+          }
+        ],
+        "nextCursor": null
+      },
+      "text": "{\"request\":{\"limit\":10},\"items\":[{\"id\":\"acb6ec56-66f2-461b-a041-498f579674f5\",\"name\":\"验收应用-合作伙伴状态\",\"status\":\"published\",\"revision\":1,\"modelId\":\"local-ontology\",\"modelVersion\":\"snapshot-5\",\"objectId\":\"partner\",\"objectVersion\":\"1.1\",\"actionId\":\"maintain-partner\",\"flowId\":\"partner-maintenance\",\"updatedAt\":\"2026-11-27T00:34:12.297Z\"}],\"nextCursor\":null}",
+      "headers": {
+        "allow": null,
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "strict-transport-security": null,
+        "set-cookie": null,
+        "location": null
+      }
+    },
+    {
+      "label": "proposals.list.full",
+      "path": "/application-api/proposals/list",
+      "status": 200,
+      "elapsed": 301,
+      "json": {
+        "request": {
+          "limit": 10
+        },
+        "items": [
+          {
+            "id": "0b7b1b4b-553f-4b2c-9931-ab64a34bd134",
+            "status": "compensated",
+            "revision": 3,
+            "selection": {
+              "objectId": "partner",
+              "version": "1.1",
+              "actionId": "maintain-partner",
+              "flowId": "partner-maintenance"
+            },
+            "createdAt": "2026-11-27T00:36:50.417Z",
+            "expiresAt": "2026-11-27T01:06:50.417Z",
+            "amount": "0",
+            "targetCount": 3,
+            "eligibility": {
+              "canConfirm": false,
+              "canExecute": false,
+              "canCompensate": false,
+              "code": "APPLICATION_TERMINAL",
+              "confirmGroupId": "718544ed-223a-4ffa-9abb-763dff158311"
+            },
+            "refreshRequired": false
+          },
+          {
+            "id": "5dc89823-dbfa-4883-bea4-aadf7bb1bcf0",
+            "status": "succeeded",
+            "revision": 2,
+            "selection": {
+              "objectId": "partner",
+              "version": "1.1",
+              "actionId": "maintain-partner",
+              "flowId": "partner-maintenance"
+            },
+            "createdAt": "2026-11-25T20:36:13.679Z",
+            "expiresAt": "2026-11-25T21:06:13.679Z",
+            "amount": "0",
+            "targetCount": 3,
+            "eligibility": {
+              "canConfirm": false,
+              "canExecute": false,
+              "canCompensate": true,
+              "code": "EXPLICIT_COMPENSATION_REQUIRED",
+              "confirmGroupId": "718544ed-223a-4ffa-9abb-763dff158311"
+            },
+            "refreshRequired": false
+          }
+        ],
+        "nextCursor": null
+      },
+      "text": "{\"request\":{\"limit\":10},\"items\":[{\"id\":\"0b7b1b4b-553f-4b2c-9931-ab64a34bd134\",\"status\":\"compensated\",\"revision\":3,\"selection\":{\"objectId\":\"partner\",\"version\":\"1.1\",\"actionId\":\"maintain-partner\",\"flowId\":\"partner-maintenance\"},\"createdAt\":\"2026-11-27T00:36:50.417Z\",\"expiresAt\":\"2026-11-27T01:06:50.417Z\",\"amount\":\"0\",\"targetCount\":3,\"eligibility\":{\"canConfirm\":false,\"canExecute\":false,\"canCompensate\":false,\"code\":\"APPLICATION_TERMINAL\",\"confirmGroupId\":\"718544ed-223a-4ffa-9abb-763dff158311\"},\"refreshRequired\":false},{\"id\":\"5dc89823-dbfa-4883-bea4-aadf7bb1bcf0\",\"status\":\"succeeded\",\"revision\":2,\"selection\":{\"objectId\":\"partner\",\"version\":\"1.1\",\"actionId\":\"maintain-partner\",\"flowId\":\"partner-maintenance\"},\"createdAt\":\"2026-11-25T20:36:13.679Z\",\"expiresAt\":\"2026-11-25T21:06:13.679Z\",\"amount\":\"0\",\"targetCount\":3,\"eligibility\":{\"canConfirm\":false,\"canExecute\":false,\"canCompensate\":true,\"code\":\"EXPLICIT_COMPENSATION_REQUIRED\",\"confirmGroupId\":\"718544ed-223a-4ffa-9abb-763dff158311\"},\"refreshRequired\":false}],\"nextCursor\":null}",
+      "headers": {
+        "allow": null,
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "strict-transport-security": null,
+        "set-cookie": null,
+        "location": null
+      }
+    },
+    {
+      "label": "dsh.config.anon",
+      "path": "/internal/dsh/config",
+      "status": 404,
+      "elapsed": 1,
+      "json": {
+        "code": "NOT_FOUND",
+        "message": "平台接口路径不存在。"
+      },
+      "text": "{\"code\":\"NOT_FOUND\",\"message\":\"平台接口路径不存在。\"}",
+      "headers": {
+        "allow": null,
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "strict-transport-security": null,
+        "set-cookie": null,
+        "location": null
+      }
+    },
+    {
+      "label": "website.root",
+      "path": "/website/",
+      "status": 404,
+      "elapsed": 0,
+      "json": {
+        "code": "NOT_FOUND",
+        "message": "平台接口路径不存在。"
+      },
+      "text": "{\"code\":\"NOT_FOUND\",\"message\":\"平台接口路径不存在。\"}",
+      "headers": {
+        "allow": null,
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "strict-transport-security": null,
+        "set-cookie": null,
+        "location": null
+      }
+    },
+    {
+      "label": "login.page",
+      "path": "/login",
+      "status": 404,
+      "elapsed": 1,
+      "json": {
+        "code": "NOT_FOUND",
+        "message": "平台接口路径不存在。"
+      },
+      "text": "{\"code\":\"NOT_FOUND\",\"message\":\"平台接口路径不存在。\"}",
+      "headers": {
+        "allow": null,
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "strict-transport-security": null,
+        "set-cookie": null,
+        "location": null
+      }
+    },
+    {
+      "label": "workbench.deep",
+      "path": "/workbench/ontology/model",
+      "status": 404,
+      "elapsed": 0,
+      "json": {
+        "code": "NOT_FOUND",
+        "message": "平台接口路径不存在。"
+      },
+      "text": "{\"code\":\"NOT_FOUND\",\"message\":\"平台接口路径不存在。\"}",
+      "headers": {
+        "allow": null,
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "strict-transport-security": null,
+        "set-cookie": null,
+        "location": null
+      }
+    },
+    {
+      "label": "auth.logout.get",
+      "path": "/auth/logout",
+      "status": 303,
+      "elapsed": 1,
+      "text": "",
+      "headers": {
+        "allow": null,
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "strict-transport-security": null,
+        "set-cookie": "metaontoos_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0",
+        "location": "http://127.0.0.1:3103/login?reason=signed-out"
+      }
+    },
+    {
+      "label": "auth.session.anon",
+      "path": "/auth/session",
+      "status": 401,
+      "elapsed": 0,
+      "json": {
+        "message": "请登录后访问工作区。",
+        "code": "UNAUTHORIZED"
+      },
+      "text": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}",
+      "headers": {
+        "allow": null,
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "strict-transport-security": null,
+        "set-cookie": null,
+        "location": null
+      }
+    }
+  ]
+}

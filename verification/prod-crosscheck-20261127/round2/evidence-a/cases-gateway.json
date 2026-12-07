@@ -1,0 +1,21 @@
+[
+{"id":"g01-gw-config","area":"gateway","base":"http://127.0.0.1:3103","method":"GET","path":"/metaontoos-platform/config","token":"none","cookie":"none","expect":[200],"note":"公开引导配置"},
+{"id":"g02-gw-auth-session-cookie","area":"gateway","base":"http://127.0.0.1:3103","method":"GET","path":"/metaontoos-platform/auth/session","token":"none","expect":[200],"note":"直连后端同一 cookie 有效；网关应一致"},
+{"id":"g03-gw-auth-session-nocookie","area":"gateway","base":"http://127.0.0.1:3103","method":"GET","path":"/metaontoos-platform/auth/session","token":"none","cookie":"none","expect":[401]},
+{"id":"g04-gw-brand","area":"gateway","base":"http://127.0.0.1:3103","method":"GET","path":"/metaontoos-platform/brand","token":"none","expect":[200]},
+{"id":"g05-gw-data-services-match","area":"gateway","base":"http://127.0.0.1:3103","method":"GET","path":"/metaontoos-platform/data-api/api/data/services","token":"none","headers":{"x-metaontoos-account-match":"0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e"},"expect":[200],"note":"业务前缀 + 正确 account-match，关键通道验证"},
+{"id":"g06-gw-data-services-nomatch","area":"gateway","base":"http://127.0.0.1:3103","method":"GET","path":"/metaontoos-platform/data-api/api/data/services","token":"none","expect":[409],"note":"缺 account-match 应 409 ACCOUNT_CHANGED"},
+{"id":"g07-gw-data-services-wrongmatch","area":"gateway","base":"http://127.0.0.1:3103","method":"GET","path":"/metaontoos-platform/data-api/api/data/services","token":"none","headers":{"x-metaontoos-account-match":"00000000-0000-0000-0000-000000000000"},"expect":[409]},
+{"id":"g08-gw-bad-origin","area":"gateway","base":"http://127.0.0.1:3103","method":"GET","path":"/metaontoos-platform/brand","token":"none","origin":"bad","expect":[403],"note":"trust() 拒绝非 canonical Origin"},
+{"id":"g09-gw-identity-header","area":"gateway","base":"http://127.0.0.1:3103","method":"GET","path":"/metaontoos-platform/brand","token":"none","headers":{"x-workspace-id":"w1"},"expect":[400],"note":"网关禁止调用方声明身份"},
+{"id":"g10-gw-website","area":"gateway","base":"http://127.0.0.1:3103","method":"GET","path":"/website","token":"none","cookie":"none","expect":[200]},
+{"id":"g11-gw-login","area":"gateway","base":"http://127.0.0.1:3103","method":"GET","path":"/login","token":"none","cookie":"none","expect":[200]},
+{"id":"g12-gw-root","area":"gateway","base":"http://127.0.0.1:3103","method":"GET","path":"/","token":"none","cookie":"none","expect":[200]},
+{"id":"g13-gw-native-rpc-get","area":"gateway","base":"http://127.0.0.1:3103","method":"GET","path":"/api/shared/state","token":"none","expect":[405,404],"note":"原生 RPC 仅 POST envelope"},
+{"id":"g14-gw-logout-no-origin","area":"gateway","base":"http://127.0.0.1:3103","method":"POST","path":"/metaontoos-platform/auth/logout","token":"none","origin":"none","expect":[403],"note":"登出必须同源"},
+{"id":"g15-gw-personal-ai","area":"gateway","base":"http://127.0.0.1:3103","method":"GET","path":"/metaontoos-platform/personal-ai-api/api/personal-ai/config","token":"none","expect":[410],"note":"个人 AI 已下线"},
+{"id":"g16-gw-unknown-prefix","area":"gateway","base":"http://127.0.0.1:3103","method":"GET","path":"/metaontoos-platform/nope-api/x","token":"none","expect":[404]},
+{"id":"g17-gw-token-param","area":"gateway","base":"http://127.0.0.1:3103","method":"GET","path":"/metaontoos-platform/brand?token=abc","token":"none","expect":[400],"note":"URL token 参数必须拒绝"},
+{"id":"g18-gw-workbench-html","area":"gateway","base":"http://127.0.0.1:3103","method":"GET","path":"/workbench/","token":"none","expect":[200,302,307],"note":"工作台壳；未登录时可能重定向 /login"},
+{"id":"g19-gw-session-logout-check","area":"gateway","base":"http://127.0.0.1:3103","method":"GET","path":"/metaontoos-platform/data-api/api/data/assets?pageSize=1","token":"none","headers":{"x-metaontoos-account-match":"0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e"},"expect":[200]}
+]

@@ -1,0 +1,8 @@
+HTTP 422
+cache-control: no-store
+connection: keep-alive
+content-length: 97
+content-type: application/json; charset=utf-8
+date: Sun, 29 Nov 2026 19:10:49 GMT
+keep-alive: timeout=72
+x-content-type-options: nosniff

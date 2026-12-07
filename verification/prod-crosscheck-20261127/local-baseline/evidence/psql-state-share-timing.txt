@@ -1,0 +1,122 @@
+﻿psql no-contention timing of the workspace state FOR SHARE read
+container: supabase_db_metaontoos  db: postgres  user: postgres
+captured: 
+2026-11-27T11:33:14Z
+
+--- run 1 ---
+                                                            QUERY PLAN                                                             
+-----------------------------------------------------------------------------------------------------------------------------------
+ LockRows  (cost=0.27..8.31 rows=1 width=10) (actual time=6.097..6.301 rows=1 loops=1)
+   Buffers: shared hit=53 dirtied=1
+   ->  Index Scan using workspaces_pkey on workspaces  (cost=0.27..8.30 rows=1 width=10) (actual time=6.064..6.265 rows=1 loops=1)
+         Index Cond: (id = 'local-ontology'::text)
+         Buffers: shared hit=52
+ Planning:
+   Buffers: shared hit=113
+ Planning Time: 0.340 ms
+ Execution Time: 6.374 ms
+(9 rows)
+
+--- run 2 ---
+                                                            QUERY PLAN                                                             
+-----------------------------------------------------------------------------------------------------------------------------------
+ LockRows  (cost=0.27..8.31 rows=1 width=10) (actual time=5.957..6.155 rows=1 loops=1)
+   Buffers: shared hit=53
+   ->  Index Scan using workspaces_pkey on workspaces  (cost=0.27..8.30 rows=1 width=10) (actual time=5.926..6.122 rows=1 loops=1)
+         Index Cond: (id = 'local-ontology'::text)
+         Buffers: shared hit=52
+ Planning:
+   Buffers: shared hit=113
+ Planning Time: 0.270 ms
+ Execution Time: 6.213 ms
+(9 rows)
+
+--- run 3 ---
+                                                            QUERY PLAN                                                             
+-----------------------------------------------------------------------------------------------------------------------------------
+ LockRows  (cost=0.27..8.31 rows=1 width=10) (actual time=6.513..6.813 rows=1 loops=1)
+   Buffers: shared hit=53
+   ->  Index Scan using workspaces_pkey on workspaces  (cost=0.27..8.30 rows=1 width=10) (actual time=6.485..6.783 rows=1 loops=1)
+         Index Cond: (id = 'local-ontology'::text)
+         Buffers: shared hit=52
+ Planning:
+   Buffers: shared hit=113
+ Planning Time: 0.275 ms
+ Execution Time: 6.873 ms
+(9 rows)
+
+--- run 4 ---
+                                                            QUERY PLAN                                                             
+-----------------------------------------------------------------------------------------------------------------------------------
+ LockRows  (cost=0.27..8.31 rows=1 width=10) (actual time=5.899..6.084 rows=1 loops=1)
+   Buffers: shared hit=53
+   ->  Index Scan using workspaces_pkey on workspaces  (cost=0.27..8.30 rows=1 width=10) (actual time=5.876..6.059 rows=1 loops=1)
+         Index Cond: (id = 'local-ontology'::text)
+         Buffers: shared hit=52
+ Planning:
+   Buffers: shared hit=113
+ Planning Time: 0.284 ms
+ Execution Time: 6.142 ms
+(9 rows)
+
+--- run 5 ---
+                                                            QUERY PLAN                                                             
+-----------------------------------------------------------------------------------------------------------------------------------
+ LockRows  (cost=0.27..8.31 rows=1 width=10) (actual time=6.072..6.324 rows=1 loops=1)
+   Buffers: shared hit=53
+   ->  Index Scan using workspaces_pkey on workspaces  (cost=0.27..8.30 rows=1 width=10) (actual time=6.042..6.293 rows=1 loops=1)
+         Index Cond: (id = 'local-ontology'::text)
+         Buffers: shared hit=52
+ Planning:
+   Buffers: shared hit=113
+ Planning Time: 0.273 ms
+ Execution Time: 6.385 ms
+(9 rows)
+
+
+--- full row select (state) ---
+--- run 1 ---
+                                                             QUERY PLAN                                                              
+-------------------------------------------------------------------------------------------------------------------------------------
+ LockRows  (cost=0.27..8.30 rows=1 width=1399) (actual time=0.026..0.027 rows=1 loops=1)
+   Buffers: shared hit=4
+   ->  Index Scan using workspaces_pkey on workspaces  (cost=0.27..8.29 rows=1 width=1399) (actual time=0.015..0.016 rows=1 loops=1)
+         Index Cond: (id = 'local-ontology'::text)
+         Buffers: shared hit=3
+ Planning:
+   Buffers: shared hit=107
+ Planning Time: 0.246 ms
+ Execution Time: 0.080 ms
+(9 rows)
+
+--- run 2 ---
+                                                             QUERY PLAN                                                              
+-------------------------------------------------------------------------------------------------------------------------------------
+ LockRows  (cost=0.27..8.30 rows=1 width=1399) (actual time=0.029..0.030 rows=1 loops=1)
+   Buffers: shared hit=4
+   ->  Index Scan using workspaces_pkey on workspaces  (cost=0.27..8.29 rows=1 width=1399) (actual time=0.018..0.018 rows=1 loops=1)
+         Index Cond: (id = 'local-ontology'::text)
+         Buffers: shared hit=3
+ Planning:
+   Buffers: shared hit=107
+ Planning Time: 0.299 ms
+ Execution Time: 0.087 ms
+(9 rows)
+
+--- run 3 ---
+                                                             QUERY PLAN                                                              
+-------------------------------------------------------------------------------------------------------------------------------------
+ LockRows  (cost=0.27..8.30 rows=1 width=1399) (actual time=0.028..0.029 rows=1 loops=1)
+   Buffers: shared hit=4
+   ->  Index Scan using workspaces_pkey on workspaces  (cost=0.27..8.29 rows=1 width=1399) (actual time=0.015..0.016 rows=1 loops=1)
+         Index Cond: (id = 'local-ontology'::text)
+         Buffers: shared hit=3
+ Planning:
+   Buffers: shared hit=107
+ Planning Time: 0.250 ms
+ Execution Time: 0.080 ms
+(9 rows)
+
+
+--- client round-trip (\\timing, row transferred) ---
+Time: 252.875 ms

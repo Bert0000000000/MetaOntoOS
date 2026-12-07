@@ -1,0 +1,17 @@
+{
+ "id": "onto.model.retired",
+ "method": "GET",
+ "path": "/api/ontology/model",
+ "base": "ui",
+ "status": 410,
+ "headers": {
+  "cache-control": "no-store",
+  "connection": "keep-alive",
+  "content-type": "application/json; charset=utf-8",
+  "date": "Sun, 29 Nov 2026 20:19:56 GMT",
+  "keep-alive": "timeout=5",
+  "transfer-encoding": "chunked",
+  "x-content-type-options": "nosniff"
+ },
+ "body": "{\"message\":\"旧模型读路径已退役，请使用本体内核当前模型或只读归档。\",\"code\":\"LEGACY_MODEL_READ_RETIRED\"}"
+}

@@ -1,0 +1,18 @@
+{
+ "id": "neg.traversal",
+ "method": "GET",
+ "path": "/api/data/assets/..%2f..%2fetc%2fpasswd/rows",
+ "base": "ui",
+ "status": 400,
+ "headers": {
+  "cache-control": "no-store",
+  "connection": "keep-alive",
+  "content-type": "application/json; charset=utf-8",
+  "date": "Sun, 29 Nov 2026 20:20:15 GMT",
+  "keep-alive": "timeout=5",
+  "referrer-policy": "no-referrer",
+  "transfer-encoding": "chunked",
+  "x-content-type-options": "nosniff"
+ },
+ "body": "{\"code\":\"INVALID_REQUEST_TARGET\",\"message\":\"请求内容不完整或格式不正确，请检查后重试；当前输入仍保留。\"}"
+}

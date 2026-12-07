@@ -1,0 +1,8 @@
+server: nginx/1.28.3 (Ubuntu)
+date: Fri, 27 Nov 2026 11:32:45 GMT
+content-type: application/json; charset=utf-8
+transfer-encoding: chunked
+connection: close
+cache-control: no-store
+x-content-type-options: nosniff
+referrer-policy: no-referrer

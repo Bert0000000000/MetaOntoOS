@@ -1,0 +1,12 @@
+{
+  "method": "GET",
+  "path": "/metaontoos-platform/data-api/assets",
+  "status": 401,
+  "durationMs": 0,
+  "bytes": 53,
+  "error": null,
+  "json": {
+    "code": "UNAUTHORIZED",
+    "message": "登录状态已过期，请重新登录后继续。"
+  }
+}

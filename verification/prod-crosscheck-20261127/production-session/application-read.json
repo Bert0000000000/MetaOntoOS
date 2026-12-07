@@ -1,0 +1,78 @@
+{
+  "account": "1ed3a2d9-d93b-4689-8627-646a40b9ba54",
+  "cases": [
+    {
+      "label": "apps-list",
+      "method": "POST",
+      "path": "/metaontoos-platform/application-api/apps/list",
+      "request": {
+        "limit": 10
+      },
+      "status": 404,
+      "body": "{\"message\":\"该模型尚未发布 active 版本。\",\"code\":\"MODEL_NOT_ACTIVE\"}"
+    },
+    {
+      "label": "proposals-list",
+      "method": "POST",
+      "path": "/metaontoos-platform/application-api/proposals/list",
+      "request": {
+        "limit": 10
+      },
+      "status": 403,
+      "body": "{\"message\":\"APPLICATION_POLICY_UNAVAILABLE\",\"code\":\"APPLICATION_POLICY_UNAVAILABLE\"}"
+    },
+    {
+      "label": "capability",
+      "method": "POST",
+      "path": "/metaontoos-platform/application-api/capability",
+      "request": {
+        "objectId": "object-mps-plan-line",
+        "version": "1.0.0",
+        "actionId": "action-none",
+        "flowId": "flow-none"
+      },
+      "status": 404,
+      "body": "{\"message\":\"该模型尚未发布 active 版本。\",\"code\":\"MODEL_NOT_ACTIVE\"}"
+    },
+    {
+      "label": "shared-config",
+      "method": "GET",
+      "path": "/metaontoos-platform/shared-api/config",
+      "request": null,
+      "status": 404,
+      "body": "{\"message\":\"本体接口不存在。\"}"
+    },
+    {
+      "label": "shared-brand",
+      "method": "GET",
+      "path": "/metaontoos-platform/shared-api/brand",
+      "request": null,
+      "status": 404,
+      "body": "{\"message\":\"本体接口不存在。\"}"
+    },
+    {
+      "label": "shared-version",
+      "method": "GET",
+      "path": "/metaontoos-platform/shared-api/version",
+      "request": null,
+      "status": 404,
+      "body": "{\"message\":\"本体接口不存在。\"}"
+    },
+    {
+      "label": "shared-state",
+      "method": "GET",
+      "path": "/metaontoos-platform/shared-api/state",
+      "request": null,
+      "status": 200,
+      "body": "{\"state\":{\"dsh\":{\"draft\":{\"mcp\":true,\"goal\":true,\"plan\":true,\"shell\":true,\"webFetch\":true,\"subagents\":false,\"webSearch\":true,\"agentTeams\":true,\"sessionLog\":false,\"fileEditing\":true,\"backgroundJobs\":true},\"version\":4,\"effective\":{\"mcp\":true,\"goal\":true,\"plan\":true,\"shell\":true,\"webFetch\":true,\"subagents\":false,\"webSearch\":true,\"agentTeams\":true,\"sessionLog\":false,\"fileEditing\":true,\"backgroundJobs\":true}},\"brand\":{\"draft\":{\"badge\":\"预览版\",\"iconSvg\":\"\",\"headline\":\"探索未至之境\",\"wordmarkSvg\":\"\",\"platformName\":\"HuntianOS\"},\"version\":1,\"effective\":{\"badge\":\"预览版\",\"iconSvg\":\"\",\"headline\":\"探索未至之境\",\"wordmarkSvg\":\"\",\"platformName\":\"HuntianOS\"}},\"roles\":[{\"id\":\"administrator\",\"name\":\"平台管理员\",\"draft\":{\"grants\":[{\"effect\":\"allow\",\"actions\":[\"read\",\"write\",\"publish\",\"manage\"],\"resourceId\":\"*\",\"recordScope\":\"all\",\"hiddenFields\":[]}]},\"status\":\"active\",\"builtin\":true,\"version\":1,\"effective\":{\"grants\":[{\"effect\":\"allow\",\"actions\":[\"read\",\"write\",\"publish\",\"manage\"],\"resourceId\":\"*\",\"recordScope\":\"all\",\"hiddenFields\":[]}]}}],\"groups\":[],\"members\":[{\"id\":\"cloud-administrator\",\"kind\":\"human\",\"name\":\"工作台操作员\",\"email\":\"\",\"status\":\"active\",\"roleIds\":[\"administrator\"],\"delegateId\":\"\"}],\"identity\":{\"draft\":{\"sessionMinutes\":120},\"version\":1,\"effective\":{\"sessionMinutes\":120}},\"policies\":[],\"revision\":7,\"settings\":{\"draft\":{\"language\":\"zh-CN\",\"timezone\":\"Asia/Shanghai\",\"concurrency\":5,\"notification\":\"in-app\",\"platformName\":\"MetaOntoOS\"},\"version\":1,\"effective\":{\"language\":\"zh-CN\",\"timezone\":\"Asia/Shanghai\",\"concurrency\":5,\"notification\":\"in-app\",\"platformName\":\"MetaOntoOS\"},\"overrides\":[],\"draftOverrides\":[]},\"resources\":[{\"id\":\"shared\",\"kind\":\"configuration\",\"name\":\"共享配置\",\"centre\":\"SHARED\"},{\"id\":\"ontology\",\"kind\":\"configuration\",\"name\":\"本体定义\",\"centre\":\"ONTO\"},{\"id\":\"ai\",\"kind\":\"configuration\",\"name\":\"AI资源\",\"centre\":\"AI\"},{\"id\":\"data\",\"name\":\"数据资产\",\"centre\":\"DATA\",\"kind\":\"configuration\"},{\"id\":\"application\",\"name\":\"应用业务执行\",\"centre\":\"APP\",\"kind\":\"business\"},{\"id\":\"knowledge\",\"name\":\"知识库\",\"centre\":\"AI\",\"kind\":\"configuration\"}],\"updatedAt\":\"2026-10-19T17:26:14.714Z\",\"credentials\":[],\"schemaVersion\":1,\"retiredCredentialIds\":[]},\"operatorId\":\"cloud-administrator\",\"canManage\":true,\"runtime\":{\"dsh\":\"host-managed\",\"identity\":\"account\"}}"
+    },
+    {
+      "label": "shared-parameters",
+      "method": "GET",
+      "path": "/metaontoos-platform/shared-api/parameters/identity/displayName",
+      "request": null,
+      "status": 404,
+      "body": "{\"message\":\"本体接口不存在。\"}"
+    }
+  ]
+}

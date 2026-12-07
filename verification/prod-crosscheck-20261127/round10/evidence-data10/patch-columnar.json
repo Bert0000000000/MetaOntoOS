@@ -1,0 +1,11 @@
+{
+  "method": "PATCH",
+  "path": "/metaontoos-platform/data-api/columnar",
+  "status": 405,
+  "durationMs": 145,
+  "bytes": 24,
+  "error": null,
+  "json": {
+    "message": "该接口不支持此操作。"
+  }
+}

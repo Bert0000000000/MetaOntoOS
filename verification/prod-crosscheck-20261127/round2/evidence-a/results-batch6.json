@@ -1,0 +1,268 @@
+[
+ {
+  "id": "f01-gateway-kernel-models",
+  "area": "gateway",
+  "base": "http://127.0.0.1:3103",
+  "method": "GET",
+  "path": "/metaontoos-platform/ontology-kernel-api/models?pageSize=2",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 595,
+  "ms": 512,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"engine\":\"neo4j\",\"authorizationRevision\":\"251\",\"dataRevision\":\"63\",\"items\":[{\"modelId\":\"acceptance-r6-a1-20261125234631\",\"version\":\"1\",\"digest\":\"1808ab26c490de5bb70bacd0dbcc9519229b7b875879d80f6f16fecc66ff2d6b\",\"revision\":1,\"status\":\"draft\",\"active\":false,\"activeInModel\":false,\"workspaceActive\":fal",
+  "evidence": [
+   "f01-gateway-kernel-models.body.json",
+   "f01-gateway-kernel-models.headers.txt"
+  ]
+ },
+ {
+  "id": "f02-gateway-kernel-active",
+  "area": "gateway",
+  "base": "http://127.0.0.1:3103",
+  "method": "GET",
+  "path": "/metaontoos-platform/ontology-kernel-api/models/active",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 411447,
+  "ms": 896,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"revision\":6,\"status\":\"published\",\"digest\":\"111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee\",\"definition\":{\"modelId\":\"local-ontology\",\"version\":\"snapshot-5\",\"objectTypes\":[{\"id\":\"partner\",\"properties\":[{\"id\":\"partner-name\",\"kind\":\"string\",\"required\":true,\"name\":\"名称\",\"key\":\"name\",\"o",
+  "evidence": [
+   "f02-gateway-kernel-active.body.json",
+   "f02-gateway-kernel-active.headers.txt"
+  ]
+ },
+ {
+  "id": "f03-gateway-objects-query",
+  "area": "gateway",
+  "base": "http://127.0.0.1:3103",
+  "method": "POST",
+  "path": "/metaontoos-platform/ontology-api/objects/query",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 2675,
+  "ms": 863,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"objectId\":\"partner\",\"mode\":\"draft\",\"modelVersion\":null,\"revision\":28,\"readAt\":\"2026-11-29T17:09:10.374Z\",\"complete\":true,\"page\":1,\"pageSize\":3,\"totalRows\":3,\"matchingCount\":3,\"rows\":[{\"recordId\":\"partner-001\",\"updatedAt\":\"2026-10-14T02:00:00.000Z\",\"values\":{\"partner-name\":\"业务伙伴示例 A\",\"partner-statu",
+  "evidence": [
+   "f03-gateway-objects-query.body.json",
+   "f03-gateway-objects-query.headers.txt"
+  ]
+ },
+ {
+  "id": "f04-gateway-objects-query-bad",
+  "area": "gateway",
+  "base": "http://127.0.0.1:3103",
+  "method": "POST",
+  "path": "/metaontoos-platform/ontology-api/objects/query",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 41,
+  "ms": 109,
+  "verdict": "PASS",
+  "expect": "422",
+  "snippet": "{\"message\":\"对象查询格式无效。\"}",
+  "evidence": [
+   "f04-gateway-objects-query-bad.body.json",
+   "f04-gateway-objects-query-bad.headers.txt"
+  ]
+ },
+ {
+  "id": "f05-gateway-drafts-query-rejected",
+  "area": "gateway",
+  "base": "http://127.0.0.1:3103",
+  "method": "GET",
+  "path": "/metaontoos-platform/ontology-api/drafts?status=draft",
+  "note": "后端忽略未知 query，网关可能 400，属两面不一致候选",
+  "http": 400,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 35,
+  "ms": 139,
+  "verdict": "PASS",
+  "expect": "200,400",
+  "snippet": "{\"message\":\"请求路径无效。\"}",
+  "evidence": [
+   "f05-gateway-drafts-query-rejected.body.json",
+   "f05-gateway-drafts-query-rejected.headers.txt"
+  ]
+ },
+ {
+  "id": "f06-gateway-recognition-tasks",
+  "area": "gateway",
+  "base": "http://127.0.0.1:3103",
+  "method": "GET",
+  "path": "/metaontoos-platform/ontology-api/recognition/tasks",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 91399,
+  "ms": 617,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "[{\"id\":\"091c70a4-f4cb-4105-88ff-5601cb0b7b79\",\"runs\":[],\"entry\":\"upload\",\"files\":[{\"id\":\"691a3010-d1c1-42af-b6f4-015d28db9638\",\"name\":\"副本应用本体-生产齐套-poc适用(公开)(1).xlsx\",\"size\":638805,\"blocks\":[],\"format\":\"xlsx\",\"parser\":\"ooxml-fxp-5.11.2/csv-7.0.3/pdfjs-6.4.299-v1\",\"sha256\":\"88bf88f089262844dc1849f3723",
+  "evidence": [
+   "f06-gateway-recognition-tasks.body.json",
+   "f06-gateway-recognition-tasks.headers.txt"
+  ]
+ },
+ {
+  "id": "f07-gateway-legacy-model-blocked",
+  "area": "gateway",
+  "base": "http://127.0.0.1:3103",
+  "method": "GET",
+  "path": "/metaontoos-platform/ontology-api/model",
+  "note": "",
+  "http": 404,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 38,
+  "ms": 98,
+  "verdict": "PASS",
+  "expect": "404,410",
+  "snippet": "{\"message\":\"本体接口不存在。\"}",
+  "evidence": [
+   "f07-gateway-legacy-model-blocked.body.json",
+   "f07-gateway-legacy-model-blocked.headers.txt"
+  ]
+ },
+ {
+  "id": "f08-local-405-method",
+  "area": "data",
+  "base": "http://127.0.0.1:3104",
+  "method": "PUT",
+  "path": "/api/data/notifications",
+  "note": "",
+  "http": 404,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 69,
+  "ms": 3,
+  "verdict": "PASS",
+  "expect": "404,405",
+  "snippet": "{\"message\":\"请求内容或路径无效。\",\"code\":\"INVALID_REQUEST\"}",
+  "evidence": [
+   "f08-local-405-method.body.json",
+   "f08-local-405-method.headers.txt"
+  ]
+ },
+ {
+  "id": "f09-local-415-content-type",
+  "area": "data",
+  "base": "http://127.0.0.1:3104",
+  "method": "POST",
+  "path": "/api/ontology/objects/query",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 2676,
+  "ms": 270,
+  "verdict": "FAIL",
+  "expect": "415,422",
+  "snippet": "{\"objectId\":\"partner\",\"mode\":\"draft\",\"modelVersion\":null,\"revision\":28,\"readAt\":\"2026-11-29T17:09:11.742Z\",\"complete\":true,\"page\":1,\"pageSize\":50,\"totalRows\":3,\"matchingCount\":3,\"rows\":[{\"recordId\":\"partner-001\",\"updatedAt\":\"2026-10-14T02:00:00.000Z\",\"values\":{\"partner-name\":\"业务伙伴示例 A\",\"partner-stat",
+  "evidence": [
+   "f09-local-415-content-type.body.json",
+   "f09-local-415-content-type.headers.txt"
+  ]
+ },
+ {
+  "id": "f10-local-big-body",
+  "area": "ontology",
+  "base": "http://127.0.0.1:3104",
+  "method": "POST",
+  "path": "/api/ontology/objects/query",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 67,
+  "ms": 116,
+  "verdict": "PASS",
+  "expect": "413,422",
+  "snippet": "{\"message\":\"对象查询请求格式无效。\",\"code\":\"VALIDATION\"}",
+  "evidence": [
+   "f10-local-big-body.body.json",
+   "f10-local-big-body.headers.txt"
+  ]
+ },
+ {
+  "id": "f11-local-draft-detail-absent",
+  "area": "ontology",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/ontology/drafts/object-draft-12be1dfd-daaf-4e6f-8703-24ad35410ff6",
+  "note": "",
+  "http": 404,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 69,
+  "ms": 1,
+  "verdict": "PASS",
+  "expect": "404,405",
+  "snippet": "{\"message\":\"请求内容或路径无效。\",\"code\":\"INVALID_REQUEST\"}",
+  "evidence": [
+   "f11-local-draft-detail-absent.body.json",
+   "f11-local-draft-detail-absent.headers.txt"
+  ]
+ },
+ {
+  "id": "f12-gateway-website-api",
+  "area": "gateway",
+  "base": "http://127.0.0.1:3103",
+  "method": "GET",
+  "path": "/metaontoos-platform/website-api/config",
+  "note": "",
+  "http": 400,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 103,
+  "ms": 1,
+  "verdict": "FAIL",
+  "expect": "404,200",
+  "snippet": "{\"code\":\"CALLER_IDENTITY_FORBIDDEN\",\"message\":\"当前个人工作台请求无法完成，请重试。\"}",
+  "evidence": [
+   "f12-gateway-website-api.body.json",
+   "f12-gateway-website-api.headers.txt"
+  ]
+ },
+ {
+  "id": "f13-gateway-private-prefix",
+  "area": "gateway",
+  "base": "http://127.0.0.1:3103",
+  "method": "GET",
+  "path": "/metaontoos-platform/token-api/x",
+  "note": "",
+  "http": 400,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 103,
+  "ms": 0,
+  "verdict": "FAIL",
+  "expect": "404",
+  "snippet": "{\"code\":\"CALLER_IDENTITY_FORBIDDEN\",\"message\":\"当前个人工作台请求无法完成，请重试。\"}",
+  "evidence": [
+   "f13-gateway-private-prefix.body.json",
+   "f13-gateway-private-prefix.headers.txt"
+  ]
+ },
+ {
+  "id": "f14-auth-login-probe",
+  "area": "auth",
+  "base": "http://127.0.0.1:3104",
+  "method": "POST",
+  "path": "/api/auth/login",
+  "note": "仅一次失败尝试，不影响账号",
+  "http": 401,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 66,
+  "ms": 18,
+  "verdict": "PASS",
+  "expect": "401,422,423,429",
+  "snippet": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}",
+  "evidence": [
+   "f14-auth-login-probe.body.json",
+   "f14-auth-login-probe.headers.txt"
+  ]
+ }
+]

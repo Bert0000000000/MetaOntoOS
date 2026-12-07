@@ -1,0 +1,17 @@
+{
+ "id": "app.capability.invalid",
+ "method": "POST",
+ "path": "/api/application/capability",
+ "base": "api",
+ "status": 422,
+ "headers": {
+  "cache-control": "no-store",
+  "connection": "keep-alive",
+  "content-length": "78",
+  "content-type": "application/json; charset=utf-8",
+  "date": "Sun, 29 Nov 2026 20:20:12 GMT",
+  "keep-alive": "timeout=72",
+  "x-content-type-options": "nosniff"
+ },
+ "body": "{\"message\":\"应用请求格式无效。\",\"code\":\"INVALID_APPLICATION_REQUEST\"}"
+}

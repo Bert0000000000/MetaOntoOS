@@ -1,0 +1,12 @@
+{
+  "method": "DELETE",
+  "path": "/metaontoos-platform/data-api/records/no-such-type/acc10-ghost-1796022329532",
+  "status": 501,
+  "durationMs": 360,
+  "bytes": 97,
+  "error": null,
+  "json": {
+    "message": "语义内核尚无删除命令，本轮不支持删除平台记录；需先扩展内核命令并补充 ADR。",
+    "code": "PLATFORM_RECORD_DELETE_UNSUPPORTED"
+  }
+}

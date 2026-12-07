@@ -1,0 +1,213 @@
+{
+  "head": "fd5756410eac8075b1f456771e345a7a19552cab",
+  "generated": "2026-11-30T06:52:33.346Z",
+  "checks": [
+    {
+      "id": "A10-00",
+      "title": "dev-login 取得会话",
+      "verdict": "pass",
+      "expected": "303 + metaontoos_session cookie",
+      "actual": "status=303 location=http://127.0.0.1:3103/workbench cookies=1"
+    },
+    {
+      "id": "V10-01",
+      "title": "运行版本标签应为 fd575641",
+      "verdict": "fail",
+      "expected": "200 且含 fd575641，实际 200 {\"current\":\"0.2.3-alpha.2\",\"packageName\":\"@deepseek-ai/dsh\",\"registry\":\"npm\",\"status\":\"current\",\"checkedAt\":\"2026-10-17T13:52:16.444Z\",\"official\":[{\"tag\":\"latest\",\"version\":\"0.2.0-rc.2\"},{\"tag\":\"next\"",
+      "actual": "{\"current\":\"0.2.3-alpha.2\",\"packageName\":\"@deepseek-ai/dsh\",\"registry\":\"npm\",\"status\":\"current\",\"checkedAt\":\"2026-10-17T13:52:16.444Z\",\"official\":[{\"tag\":\"latest\",\"version\":\"0.2.0-rc.2\"},{\"tag\":\"next\""
+    },
+    {
+      "id": "A10-01",
+      "title": "无 Cookie 的 data-api 请求必须被拒",
+      "verdict": "pass",
+      "expected": "401/403",
+      "actual": "401 登录状态已过期，请重新登录后继续。"
+    },
+    {
+      "id": "A10-02",
+      "title": "跨源 POST 必须被拒",
+      "verdict": "pass",
+      "expected": "403/400",
+      "actual": "403 当前账号没有执行此操作的权限；如确需该能力，请联系管理员调整授权。"
+    },
+    {
+      "id": "A10-03",
+      "title": "伪造工作区头必须被拒",
+      "verdict": "fail",
+      "expected": "400",
+      "actual": "200 "
+    },
+    {
+      "id": "A10-04",
+      "title": "伪造账号匹配头必须被拒",
+      "verdict": "fail",
+      "expected": "401/403/400",
+      "actual": "409 账号已切换，请重新加载个人工作台。"
+    },
+    {
+      "id": "A10-05",
+      "title": "未注册方法必须 405",
+      "verdict": "fail",
+      "expected": "405",
+      "actual": "403"
+    },
+    {
+      "id": "C10-00",
+      "title": "列式快照列表可达",
+      "verdict": "pass",
+      "expected": "200",
+      "actual": "200 items=5"
+    },
+    {
+      "id": "C10-01",
+      "title": "GET columnar?sourceKind=compute-result 应 200",
+      "verdict": "pass",
+      "expected": "200",
+      "actual": "200 items=3 code="
+    },
+    {
+      "id": "C10-02",
+      "title": "非法 sourceKind 必须 400",
+      "verdict": "pass",
+      "expected": "400",
+      "actual": "400"
+    }
+  ],
+  "observations": [],
+  "session": {
+    "status": 303,
+    "location": "http://127.0.0.1:3103/workbench",
+    "setCookieCount": 1,
+    "cookiePresent": true
+  },
+  "version": {
+    "status": 200,
+    "body": {
+      "current": "0.2.3-alpha.2",
+      "packageName": "@deepseek-ai/dsh",
+      "registry": "npm",
+      "status": "current",
+      "checkedAt": "2026-10-17T13:52:16.444Z",
+      "official": [
+        {
+          "tag": "latest",
+          "version": "0.2.0-rc.2"
+        },
+        {
+          "tag": "next",
+          "version": "0.2.1-rc.2"
+        },
+        {
+          "tag": "alpha",
+          "version": "0.2.1-alpha.5"
+        }
+      ],
+      "recommended": {
+        "tag": "alpha",
+        "version": "0.2.1-alpha.5"
+      },
+      "updateAvailable": false,
+      "message": "当前 0.2.3-alpha.2 已是同渠道最新版本。",
+      "error": null,
+      "autoCheck": {
+        "enabled": false,
+        "intervalMinutes": 360,
+        "nextCheckAt": null
+      },
+      "updatedAt": "2026-10-17T13:52:16.444Z",
+      "persistence": "saved"
+    }
+  },
+  "columnar": {
+    "status": 200,
+    "count": 5,
+    "byKind": {
+      "asset": 2,
+      "compute-result": 3
+    },
+    "ids": [
+      {
+        "id": "823839cf-1a71-4b29-ab47-651a7ebc101d",
+        "sourceKind": "asset",
+        "sourceName": "演示设备台账",
+        "rowCount": 3
+      },
+      {
+        "id": "b5ce7ad8-1158-4ab9-8a80-acfcdf8804a0",
+        "sourceKind": "compute-result",
+        "sourceName": "验收：设备台账可复现派生表 · 计算结果",
+        "rowCount": 3
+      },
+      {
+        "id": "93499f5f-2bbf-4e22-a817-a5f31a11be39",
+        "sourceKind": "compute-result",
+        "sourceName": "验收：设备台账可复现派生表 · 计算结果",
+        "rowCount": 3
+      },
+      {
+        "id": "c75f8225-3735-490c-9fcd-5f17791ade4e",
+        "sourceKind": "compute-result",
+        "sourceName": "验收：设备台账可复现派生表 · 计算结果",
+        "rowCount": 3
+      },
+      {
+        "id": "700345ff-7c69-460a-9f03-a2a6fb249a0a",
+        "sourceKind": "asset",
+        "sourceName": "MRP运行结果",
+        "rowCount": 9980
+      }
+    ]
+  },
+  "computeColumnar": {
+    "status": 200,
+    "count": 3
+  },
+  "computeDefinitions": {
+    "status": 200,
+    "count": 1,
+    "sample": [
+      {
+        "id": "c9d0a542-0e27-48f4-b950-77befbabfd85",
+        "name": "验收：设备台账可复现派生表",
+        "status": "active"
+      }
+    ]
+  },
+  "computeRuns": {
+    "status": 200,
+    "count": 4,
+    "sample": [
+      {
+        "id": "8aa1081a-db7b-47eb-ac39-eb6684158421",
+        "definitionId": "c9d0a542-0e27-48f4-b950-77befbabfd85",
+        "status": "succeeded"
+      },
+      {
+        "id": "6d243943-9c41-433b-b0eb-7e9b16e5ac42",
+        "definitionId": "c9d0a542-0e27-48f4-b950-77befbabfd85",
+        "status": "succeeded"
+      },
+      {
+        "id": "5859200c-c5cf-4953-90db-e3606f1b6361",
+        "definitionId": "c9d0a542-0e27-48f4-b950-77befbabfd85",
+        "status": "succeeded"
+      },
+      {
+        "id": "63e55b2b-903a-4df9-993e-5638c534a919",
+        "definitionId": "c9d0a542-0e27-48f4-b950-77befbabfd85",
+        "status": "succeeded"
+      }
+    ]
+  },
+  "assets": {
+    "status": 200,
+    "count": 25,
+    "total": null,
+    "keys": [
+      "items",
+      "pagination",
+      "summary",
+      "categories"
+    ]
+  }
+}

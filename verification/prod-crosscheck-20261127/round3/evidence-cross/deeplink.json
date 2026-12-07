@@ -1,0 +1,44 @@
+{
+  "/workbench": {
+    "status": 200,
+    "len": 49301,
+    "ctype": "text/html; charset=utf-8",
+    "location": null,
+    "body": "<!doctype html>\n<html lang=\"en\">\n  <head><script>(function browserAccountBoundar"
+  },
+  "/workbench/": {
+    "status": 303,
+    "len": 0,
+    "ctype": null,
+    "location": "/workbench",
+    "body": ""
+  },
+  "/workbench/ontology/model": {
+    "status": 404,
+    "len": 0,
+    "ctype": null,
+    "location": null,
+    "body": ""
+  },
+  "/workbench/ontology/model?x=1": {
+    "status": 503,
+    "len": 79,
+    "ctype": "application/json; charset=utf-8",
+    "location": null,
+    "body": "{\"code\":\"PERSONAL_RUNTIME_UNAVAILABLE\",\"message\":\"个人运行环境暂时不可用，稍后重试即可；当前输入仍保留。\"}"
+  },
+  "/workbench/zzz": {
+    "status": 503,
+    "len": 79,
+    "ctype": "application/json; charset=utf-8",
+    "location": null,
+    "body": "{\"code\":\"PERSONAL_RUNTIME_UNAVAILABLE\",\"message\":\"个人运行环境暂时不可用，稍后重试即可；当前输入仍保留。\"}"
+  },
+  "/workbench/#/ontology/model": {
+    "status": 503,
+    "len": 79,
+    "ctype": "application/json; charset=utf-8",
+    "location": null,
+    "body": "{\"code\":\"PERSONAL_RUNTIME_UNAVAILABLE\",\"message\":\"个人运行环境暂时不可用，稍后重试即可；当前输入仍保留。\"}"
+  }
+}

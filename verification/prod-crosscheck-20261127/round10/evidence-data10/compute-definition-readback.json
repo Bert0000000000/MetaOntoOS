@@ -1,0 +1,12 @@
+{
+  "method": "GET",
+  "path": "/metaontoos-platform/data-api/compute/definitions/d943ed79-c295-44d7-93e4-ecead73952f1",
+  "status": 404,
+  "durationMs": 250,
+  "bytes": 60,
+  "error": null,
+  "json": {
+    "message": "计算定义不存在。",
+    "code": "COMPUTE_DEFINITION_NOT_FOUND"
+  }
+}

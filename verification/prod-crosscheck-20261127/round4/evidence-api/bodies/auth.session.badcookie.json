@@ -1,0 +1,18 @@
+{
+ "id": "auth.session.badcookie",
+ "method": "GET",
+ "path": "http://127.0.0.1:3103/metaontoos-platform/auth/session",
+ "base": "ui",
+ "status": 401,
+ "headers": {
+  "cache-control": "no-store",
+  "connection": "keep-alive",
+  "content-type": "application/json; charset=utf-8",
+  "date": "Sun, 29 Nov 2026 20:19:40 GMT",
+  "keep-alive": "timeout=5",
+  "referrer-policy": "no-referrer",
+  "transfer-encoding": "chunked",
+  "x-content-type-options": "nosniff"
+ },
+ "body": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}"
+}

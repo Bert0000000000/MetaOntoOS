@@ -1,0 +1,35 @@
+{
+  "at": "2026-11-30T10:07:09.978Z",
+  "loginStatus": 303,
+  "restore": {
+    "beforeCount": 4,
+    "createStatus": 200,
+    "created": {
+      "id": "8117c098-fbd3-4a60-8be8-2843f6866fe2",
+      "sha256": "4f1dbc714623076d75fb648a2a0cd0f16721bd093de26d572909ce6e076ad16f",
+      "rowCount": 3,
+      "createdAt": "2026-11-30T10:07:10.546Z"
+    },
+    "afterCount": 5,
+    "target": {
+      "id": "8117c098-fbd3-4a60-8be8-2843f6866fe2",
+      "rowCount": 3,
+      "sha256": "4f1dbc714623076d75fb648a2a0cd0f16721bd093de26d572909ce6e076ad16f",
+      "createdAt": "2026-11-30T10:07:10.546Z"
+    },
+    "shaMatchesOriginal": true
+  },
+  "origin": {
+    "sameOriginEmptyBody": {
+      "status": 422,
+      "message": "列式快照来源类型无效。"
+    },
+    "crossOriginEmptyBody": {
+      "status": 403,
+      "message": "当前账号没有执行此操作的权限；如确需该能力，请联系管理员调整授权。"
+    },
+    "crossOriginGetBadParam": {
+      "status": 403
+    }
+  }
+}

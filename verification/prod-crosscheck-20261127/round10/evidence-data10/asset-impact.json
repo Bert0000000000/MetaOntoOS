@@ -1,0 +1,31 @@
+{
+  "method": "GET",
+  "path": "/metaontoos-platform/data-api/assets/d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d/impact",
+  "status": 200,
+  "durationMs": 358,
+  "bytes": 563,
+  "error": null,
+  "json": {
+    "asset": {
+      "id": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d.t.5o6l5Y-j6K6w5b2V",
+      "datasetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+      "kind": "table",
+      "sheet": "接口记录",
+      "name": "验收：C5订单质量-1795646186111",
+      "sourceName": "验收：C5质量来源-1795646184732"
+    },
+    "dataset": {
+      "id": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+      "name": "验收：C5订单质量-1795646186111",
+      "mode": "copy",
+      "sourceKind": "http-json"
+    },
+    "mappings": [],
+    "objects": [],
+    "relations": [],
+    "models": [],
+    "consumers": [],
+    "warnings": [],
+    "generatedAt": "2026-11-30T07:10:17.888Z"
+  }
+}

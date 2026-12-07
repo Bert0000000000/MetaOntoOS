@@ -1,0 +1,11 @@
+HTTP/1.1 206 Partial Content
+Server: nginx/1.28.3 (Ubuntu)
+Date: Fri, 27 Nov 2026 11:11:18 GMT
+Content-Type: application/json
+Content-Length: 10
+Last-Modified: Fri, 27 Nov 2026 09:34:57 GMT
+Connection: keep-alive
+ETag: "6b094ec1-38"
+Cache-Control: no-store
+Content-Range: bytes 0-9/56
+

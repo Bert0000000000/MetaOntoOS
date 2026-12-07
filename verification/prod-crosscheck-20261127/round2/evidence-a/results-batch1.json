@@ -1,0 +1,992 @@
+[
+ {
+  "id": "a01-health",
+  "area": "core",
+  "method": "GET",
+  "path": "/health",
+  "note": "健康检查免鉴权",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 52,
+  "ms": 90,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"ready\":true,\"scope\":\"local-development-workspace\"}",
+  "evidence": [
+   "a01-health.body.json",
+   "a01-health.headers.txt"
+  ]
+ },
+ {
+  "id": "a02-root",
+  "area": "core",
+  "method": "GET",
+  "path": "/",
+  "note": "根路径未注册",
+  "http": 404,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 69,
+  "ms": 4,
+  "verdict": "PASS",
+  "expect": "404",
+  "snippet": "{\"message\":\"请求内容或路径无效。\",\"code\":\"INVALID_REQUEST\"}",
+  "evidence": [
+   "a02-root.body.json",
+   "a02-root.headers.txt"
+  ]
+ },
+ {
+  "id": "a03-metrics-noauth",
+  "area": "core",
+  "method": "GET",
+  "path": "/metrics",
+  "note": "Prometheus 指标是否免鉴权",
+  "http": 401,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 84,
+  "ms": 1,
+  "verdict": "PASS",
+  "expect": "200,401",
+  "snippet": "{\"message\":\"请通过已授权宿主访问本地工作区。\",\"code\":\"UNAUTHORIZED\"}",
+  "evidence": [
+   "a03-metrics-noauth.body.json",
+   "a03-metrics-noauth.headers.txt"
+  ]
+ },
+ {
+  "id": "a04-session-noauth",
+  "area": "auth",
+  "method": "GET",
+  "path": "/api/auth/session",
+  "note": "",
+  "http": 401,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 84,
+  "ms": 1,
+  "verdict": "PASS",
+  "expect": "401",
+  "snippet": "{\"message\":\"请通过已授权宿主访问本地工作区。\",\"code\":\"UNAUTHORIZED\"}",
+  "evidence": [
+   "a04-session-noauth.body.json",
+   "a04-session-noauth.headers.txt"
+  ]
+ },
+ {
+  "id": "a05-session-valid",
+  "area": "auth",
+  "method": "GET",
+  "path": "/api/auth/session",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 217,
+  "ms": 94,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"user\":{\"id\":\"0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e\",\"email\":\"admin@metaontoos.com\",\"principalId\":\"local-operator\",\"label\":\"工作台操作员\"},\"expiresAt\":\"2026-11-30T16:52:07.229Z\",\"capabilities\":{\"dshAdmin\":true}}",
+  "evidence": [
+   "a05-session-valid.body.json",
+   "a05-session-valid.headers.txt"
+  ]
+ },
+ {
+  "id": "a06-session-badtoken",
+  "area": "auth",
+  "method": "GET",
+  "path": "/api/auth/session",
+  "note": "",
+  "http": 401,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 84,
+  "ms": 1,
+  "verdict": "PASS",
+  "expect": "401",
+  "snippet": "{\"message\":\"请通过已授权宿主访问本地工作区。\",\"code\":\"UNAUTHORIZED\"}",
+  "evidence": [
+   "a06-session-badtoken.body.json",
+   "a06-session-badtoken.headers.txt"
+  ]
+ },
+ {
+  "id": "a07-session-badcookie",
+  "area": "auth",
+  "method": "GET",
+  "path": "/api/auth/session",
+  "note": "",
+  "http": 401,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 66,
+  "ms": 1,
+  "verdict": "PASS",
+  "expect": "401",
+  "snippet": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}",
+  "evidence": [
+   "a07-session-badcookie.body.json",
+   "a07-session-badcookie.headers.txt"
+  ]
+ },
+ {
+  "id": "a08-session-legacycookie",
+  "area": "auth",
+  "method": "GET",
+  "path": "/api/auth/session",
+  "note": "任务给定 cookie 已过期",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 217,
+  "ms": 177,
+  "verdict": "FAIL",
+  "expect": "401",
+  "snippet": "{\"user\":{\"id\":\"0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e\",\"email\":\"admin@metaontoos.com\",\"principalId\":\"local-operator\",\"label\":\"工作台操作员\"},\"expiresAt\":\"2026-11-30T16:48:47.526Z\",\"capabilities\":{\"dshAdmin\":true}}",
+  "evidence": [
+   "a08-session-legacycookie.body.json",
+   "a08-session-legacycookie.headers.txt"
+  ]
+ },
+ {
+  "id": "a09-accounts",
+  "area": "auth",
+  "method": "GET",
+  "path": "/api/auth/accounts",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 1996,
+  "ms": 123,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"accounts\":[{\"id\":\"6ea28690-b121-4ed0-9998-660ad6207c3f\",\"principalId\":\"c8-deny-member-wvz5po\",\"email\":\"c8-deny-wvz5po@example.test\"},{\"id\":\"8328cc73-4803-4c6d-a995-b5cf64d3c8f1\",\"principalId\":\"c8-deny-member-ww0fwg\",\"email\":\"c8-deny-ww0fwg@example.test\"},{\"id\":\"f1e6fcb5-38c2-491e-b855-34469678883e",
+  "evidence": [
+   "a09-accounts.body.json",
+   "a09-accounts.headers.txt"
+  ]
+ },
+ {
+  "id": "a10-auth-config",
+  "area": "auth",
+  "method": "GET",
+  "path": "/api/auth/config",
+  "note": "登录页所需配置，预期免鉴权",
+  "http": 401,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 84,
+  "ms": 1,
+  "verdict": "FAIL",
+  "expect": "200",
+  "snippet": "{\"message\":\"请通过已授权宿主访问本地工作区。\",\"code\":\"UNAUTHORIZED\"}",
+  "evidence": [
+   "a10-auth-config.body.json",
+   "a10-auth-config.headers.txt"
+  ]
+ },
+ {
+  "id": "a11-assets-list",
+  "area": "data-assets",
+  "method": "GET",
+  "path": "/api/data/assets",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 13065,
+  "ms": 564,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"items\":[{\"id\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"datasetId\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad\",\"kind\":\"table\",\"sheet\":\"演示设备台账\",\"name\":\"演示设备台账\",\"description\":\"\",\"sourceName\":\"设备台账-真实Excel演示.xlsx\",\"rowCount\":",
+  "evidence": [
+   "a11-assets-list.body.json",
+   "a11-assets-list.headers.txt"
+  ]
+ },
+ {
+  "id": "a12-assets-page-cap",
+  "area": "data-assets",
+  "method": "GET",
+  "path": "/api/data/assets?pageSize=51",
+  "note": "catalogQuery pageSize 上限 50",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 86,
+  "ms": 90,
+  "verdict": "PASS",
+  "expect": "422",
+  "snippet": "{\"message\":\"页码或每页条数超出允许范围。\",\"code\":\"INVALID_DATA_REQUEST\"}",
+  "evidence": [
+   "a12-assets-page-cap.body.json",
+   "a12-assets-page-cap.headers.txt"
+  ]
+ },
+ {
+  "id": "a13-assets-page-zero",
+  "area": "data-assets",
+  "method": "GET",
+  "path": "/api/data/assets?page=0",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 86,
+  "ms": 83,
+  "verdict": "PASS",
+  "expect": "422",
+  "snippet": "{\"message\":\"页码和每页条数必须为正整数。\",\"code\":\"INVALID_DATA_REQUEST\"}",
+  "evidence": [
+   "a13-assets-page-zero.body.json",
+   "a13-assets-page-zero.headers.txt"
+  ]
+ },
+ {
+  "id": "a14-assets-unknown-param",
+  "area": "data-assets",
+  "method": "GET",
+  "path": "/api/data/assets?foo=1",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 83,
+  "ms": 91,
+  "verdict": "PASS",
+  "expect": "422",
+  "snippet": "{\"message\":\"数据请求包含不支持的参数。\",\"code\":\"INVALID_DATA_REQUEST\"}",
+  "evidence": [
+   "a14-assets-unknown-param.body.json",
+   "a14-assets-unknown-param.headers.txt"
+  ]
+ },
+ {
+  "id": "a15-assets-search-empty",
+  "area": "data-assets",
+  "method": "GET",
+  "path": "/api/data/assets?search=zzzz-no-such-asset",
+  "note": "空集必须 200 且 items=[]",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 150,
+  "ms": 1109,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"items\":[],\"pagination\":{\"page\":1,\"pageSize\":25,\"total\":0,\"totalPages\":1},\"summary\":{\"datasets\":114,\"assets\":138,\"storedRows\":13604},\"categories\":[]}",
+  "evidence": [
+   "a15-assets-search-empty.body.json",
+   "a15-assets-search-empty.headers.txt"
+  ]
+ },
+ {
+  "id": "a16-assets-kind-filter",
+  "area": "data-assets",
+  "method": "GET",
+  "path": "/api/data/assets?kind=table&page=1&pageSize=10",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 5261,
+  "ms": 531,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"items\":[{\"id\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"datasetId\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad\",\"kind\":\"table\",\"sheet\":\"演示设备台账\",\"name\":\"演示设备台账\",\"description\":\"\",\"sourceName\":\"设备台账-真实Excel演示.xlsx\",\"rowCount\":",
+  "evidence": [
+   "a16-assets-kind-filter.body.json",
+   "a16-assets-kind-filter.headers.txt"
+  ]
+ },
+ {
+  "id": "a17-assets-detail",
+  "area": "data-assets",
+  "method": "GET",
+  "path": "/api/data/assets/9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 1755,
+  "ms": 274,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"asset\":{\"id\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"datasetId\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad\",\"kind\":\"table\",\"sheet\":\"演示设备台账\",\"name\":\"演示设备台账\",\"description\":\"\",\"sourceName\":\"设备台账-真实Excel演示.xlsx\",\"rowCount\":3",
+  "evidence": [
+   "a17-assets-detail.body.json",
+   "a17-assets-detail.headers.txt"
+  ]
+ },
+ {
+  "id": "a18-assets-detail-badid",
+  "area": "data-assets",
+  "method": "GET",
+  "path": "/api/data/assets/not-an-asset-id",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 71,
+  "ms": 91,
+  "verdict": "PASS",
+  "expect": "422,404",
+  "snippet": "{\"message\":\"数据资产标识无效。\",\"code\":\"INVALID_DATA_REQUEST\"}",
+  "evidence": [
+   "a18-assets-detail-badid.body.json",
+   "a18-assets-detail-badid.headers.txt"
+  ]
+ },
+ {
+  "id": "a19-assets-detail-extra-query",
+  "area": "data-assets",
+  "method": "GET",
+  "path": "/api/data/assets/9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm?x=1",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 86,
+  "ms": 116,
+  "verdict": "PASS",
+  "expect": "422",
+  "snippet": "{\"message\":\"资产详情不接受附加查询参数。\",\"code\":\"INVALID_DATA_REQUEST\"}",
+  "evidence": [
+   "a19-assets-detail-extra-query.body.json",
+   "a19-assets-detail-extra-query.headers.txt"
+  ]
+ },
+ {
+  "id": "a20-assets-rows",
+  "area": "data-assets",
+  "method": "GET",
+  "path": "/api/data/assets/9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm/rows?page=1&pageSize=5",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 1227,
+  "ms": 132,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"assetId\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"columns\":[{\"id\":\"column-1\",\"column\":1,\"name\":\"设备编码\",\"types\":{\"string\":3}},{\"id\":\"column-2\",\"column\":2,\"name\":\"设备名称\",\"types\":{\"string\":3}},{\"id\":\"column-3\",\"column\":3,\"name\":\"设备类别\",\"types\":{\"stri",
+  "evidence": [
+   "a20-assets-rows.body.json",
+   "a20-assets-rows.headers.txt"
+  ]
+ },
+ {
+  "id": "a21-assets-rows-page-cap",
+  "area": "data-assets",
+  "method": "GET",
+  "path": "/api/data/assets/9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm/rows?pageSize=101",
+  "note": "rowsQuery pageSize 上限 100",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 86,
+  "ms": 83,
+  "verdict": "PASS",
+  "expect": "422",
+  "snippet": "{\"message\":\"页码或每页条数超出允许范围。\",\"code\":\"INVALID_DATA_REQUEST\"}",
+  "evidence": [
+   "a21-assets-rows-page-cap.body.json",
+   "a21-assets-rows-page-cap.headers.txt"
+  ]
+ },
+ {
+  "id": "a22-assets-rows-badpage",
+  "area": "data-assets",
+  "method": "GET",
+  "path": "/api/data/assets/9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm/rows?search=qqq-no-match",
+  "note": "搜索无命中 200",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 799,
+  "ms": 141,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"assetId\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"columns\":[{\"id\":\"column-1\",\"column\":1,\"name\":\"设备编码\",\"types\":{\"string\":3}},{\"id\":\"column-2\",\"column\":2,\"name\":\"设备名称\",\"types\":{\"string\":3}},{\"id\":\"column-3\",\"column\":3,\"name\":\"设备类别\",\"types\":{\"stri",
+  "evidence": [
+   "a22-assets-rows-badpage.body.json",
+   "a22-assets-rows-badpage.headers.txt"
+  ]
+ },
+ {
+  "id": "a23-assets-query",
+  "area": "data-assets",
+  "method": "POST",
+  "path": "/api/data/assets/9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm/query",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 1260,
+  "ms": 174,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"assetId\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"columns\":[{\"id\":\"column-1\",\"column\":1,\"name\":\"设备编码\",\"types\":{\"string\":3}},{\"id\":\"column-2\",\"column\":2,\"name\":\"设备名称\",\"types\":{\"string\":3}},{\"id\":\"column-3\",\"column\":3,\"name\":\"设备类别\",\"types\":{\"stri",
+  "evidence": [
+   "a23-assets-query.body.json",
+   "a23-assets-query.headers.txt"
+  ]
+ },
+ {
+  "id": "a24-assets-query-badop",
+  "area": "data-assets",
+  "method": "POST",
+  "path": "/api/data/assets/9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm/query",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 65,
+  "ms": 107,
+  "verdict": "PASS",
+  "expect": "422",
+  "snippet": "{\"message\":\"过滤条件无效。\",\"code\":\"INVALID_DATA_REQUEST\"}",
+  "evidence": [
+   "a24-assets-query-badop.body.json",
+   "a24-assets-query-badop.headers.txt"
+  ]
+ },
+ {
+  "id": "a25-assets-query-page-cap",
+  "area": "data-assets",
+  "method": "POST",
+  "path": "/api/data/assets/9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm/query",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 86,
+  "ms": 99,
+  "verdict": "PASS",
+  "expect": "422",
+  "snippet": "{\"message\":\"页码或每页条数超出允许范围。\",\"code\":\"INVALID_DATA_REQUEST\"}",
+  "evidence": [
+   "a25-assets-query-page-cap.body.json",
+   "a25-assets-query-page-cap.headers.txt"
+  ]
+ },
+ {
+  "id": "a26-assets-query-empty-body",
+  "area": "data-assets",
+  "method": "POST",
+  "path": "/api/data/assets/9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm/query",
+  "note": "缺 body 也不得 500",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 1261,
+  "ms": 157,
+  "verdict": "FAIL",
+  "expect": "422",
+  "snippet": "{\"assetId\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"columns\":[{\"id\":\"column-1\",\"column\":1,\"name\":\"设备编码\",\"types\":{\"string\":3}},{\"id\":\"column-2\",\"column\":2,\"name\":\"设备名称\",\"types\":{\"string\":3}},{\"id\":\"column-3\",\"column\":3,\"name\":\"设备类别\",\"types\":{\"stri",
+  "evidence": [
+   "a26-assets-query-empty-body.body.json",
+   "a26-assets-query-empty-body.headers.txt"
+  ]
+ },
+ {
+  "id": "a27-assets-favorite-badbody",
+  "area": "data-assets",
+  "method": "POST",
+  "path": "/api/data/assets/9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm/favorite",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 77,
+  "ms": 91,
+  "verdict": "PASS",
+  "expect": "422",
+  "snippet": "{\"message\":\"请提供有效的收藏状态。\",\"code\":\"INVALID_DATA_REQUEST\"}",
+  "evidence": [
+   "a27-assets-favorite-badbody.body.json",
+   "a27-assets-favorite-badbody.headers.txt"
+  ]
+ },
+ {
+  "id": "a28-assets-versions",
+  "area": "data-assets",
+  "method": "GET",
+  "path": "/api/data/assets/9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm/versions",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 212,
+  "ms": 283,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"items\":[{\"assetId\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"name\":\"演示设备台账\",\"rowCount\":3,\"createdAt\":\"2026-10-16T05:15:11.468Z\",\"current\":true}]}",
+  "evidence": [
+   "a28-assets-versions.body.json",
+   "a28-assets-versions.headers.txt"
+  ]
+ },
+ {
+  "id": "a29-assets-impact",
+  "area": "data-assets",
+  "method": "GET",
+  "path": "/api/data/assets/9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm/impact",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 8030,
+  "ms": 2197,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"asset\":{\"id\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"datasetId\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad\",\"kind\":\"table\",\"sheet\":\"演示设备台账\",\"name\":\"演示设备台账\",\"sourceName\":\"已保存文件\"},\"dataset\":{\"id\":\"9cf9aed86f8ddfcf4c817ca1f",
+  "evidence": [
+   "a29-assets-impact.body.json",
+   "a29-assets-impact.headers.txt"
+  ]
+ },
+ {
+  "id": "a30-operations",
+  "area": "data-runs",
+  "method": "GET",
+  "path": "/api/data/operations",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 5764,
+  "ms": 309,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"items\":[{\"source\":\"mapping\",\"id\":\"f8849f99-eca7-4f63-961c-ff1e0b36d0f2\",\"kind\":\"mapping\",\"status\":\"blocked\",\"label\":\"object-excel-demo-workshop-1015\",\"attempt\":1,\"operationId\":\"mapping-f8849f99-eca7-4f63-961c-ff1e0b36d0f2\",\"at\":\"2026-11-26T23:45:43.631Z\",\"rowCount\":null,\"problem\":null},{\"source\":\"",
+  "evidence": [
+   "a30-operations.body.json",
+   "a30-operations.headers.txt"
+  ]
+ },
+ {
+  "id": "a31-governance",
+  "area": "data-governance",
+  "method": "GET",
+  "path": "/api/data/governance",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 1155,
+  "ms": 132,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"generatedAt\":\"2026-11-29T16:59:45.355Z\",\"modelSource\":\"kernel\",\"modelRevision\":28,\"coverage\":null,\"coverageReason\":\"KERNEL_MODEL_READER_PENDING\",\"freshness\":{\"items\":[{\"id\":\"5e42af9e1997fa8732733005f07911ffb8220529c2e77198157d3539a8d7b933\",\"name\":\"本地初始化验收产品（停用留档）\",\"lastSuccessAt\":\"2026-10-26T03:31",
+  "evidence": [
+   "a31-governance.body.json",
+   "a31-governance.headers.txt"
+  ]
+ },
+ {
+  "id": "a32-service-calls",
+  "area": "data-services",
+  "method": "GET",
+  "path": "/api/data/service-calls",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 11940,
+  "ms": 116,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"items\":[{\"id\":\"bc24ed89-dec2-48cb-b678-3a250946890c\",\"at\":\"2026-11-29T16:59:45.248Z\",\"principalId\":\"local-operator\",\"surface\":\"semantic\",\"method\":\"GET\",\"path\":\"/api/data/semantic/mapping/coverage\",\"status\":200,\"durationMs\":501,\"operationId\":null},{\"id\":\"ce01468e-d216-4ac4-bb2a-9f97988e9e18\",\"at\":\"",
+  "evidence": [
+   "a32-service-calls.body.json",
+   "a32-service-calls.headers.txt"
+  ]
+ },
+ {
+  "id": "a33-service-calls-page-cap",
+  "area": "data-services",
+  "method": "GET",
+  "path": "/api/data/service-calls?pageSize=999",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 83,
+  "ms": 158,
+  "verdict": "PASS",
+  "expect": "422",
+  "snippet": "{\"message\":\"数据请求包含不支持的参数。\",\"code\":\"INVALID_DATA_REQUEST\"}",
+  "evidence": [
+   "a33-service-calls-page-cap.body.json",
+   "a33-service-calls-page-cap.headers.txt"
+  ]
+ },
+ {
+  "id": "a34-compute-definitions",
+  "area": "data-compute",
+  "method": "GET",
+  "path": "/api/data/compute/definitions",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 544,
+  "ms": 200,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"items\":[{\"id\":\"c9d0a542-0e27-48f4-b950-77befbabfd85\",\"name\":\"验收：设备台账可复现派生表\",\"revision\":2,\"definition\":{\"kind\":\"query\",\"sort\":[],\"limit\":3,\"fields\":[\"column-1\",\"column-3\"],\"filters\":[],\"sources\":[{\"id\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"ki",
+  "evidence": [
+   "a34-compute-definitions.body.json",
+   "a34-compute-definitions.headers.txt"
+  ]
+ },
+ {
+  "id": "a35-compute-definitions-query",
+  "area": "data-compute",
+  "method": "GET",
+  "path": "/api/data/compute/definitions?page=1",
+  "note": "接口明确不接受查询参数",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 86,
+  "ms": 91,
+  "verdict": "PASS",
+  "expect": "422",
+  "snippet": "{\"message\":\"计算定义列表不接受查询参数。\",\"code\":\"INVALID_DATA_REQUEST\"}",
+  "evidence": [
+   "a35-compute-definitions-query.body.json",
+   "a35-compute-definitions-query.headers.txt"
+  ]
+ },
+ {
+  "id": "a36-compute-definition-detail",
+  "area": "data-compute",
+  "method": "GET",
+  "path": "/api/data/compute/definitions/c9d0a542-0e27-48f4-b950-77befbabfd85",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 532,
+  "ms": 141,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"id\":\"c9d0a542-0e27-48f4-b950-77befbabfd85\",\"name\":\"验收：设备台账可复现派生表\",\"revision\":2,\"definition\":{\"kind\":\"query\",\"sort\":[],\"limit\":3,\"fields\":[\"column-1\",\"column-3\"],\"filters\":[],\"sources\":[{\"id\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"kind\":\"asset",
+  "evidence": [
+   "a36-compute-definition-detail.body.json",
+   "a36-compute-definition-detail.headers.txt"
+  ]
+ },
+ {
+  "id": "a37-compute-definition-badid",
+  "area": "data-compute",
+  "method": "GET",
+  "path": "/api/data/compute/definitions/not-a-uuid",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 71,
+  "ms": 90,
+  "verdict": "PASS",
+  "expect": "422",
+  "snippet": "{\"message\":\"计算定义标识无效。\",\"code\":\"INVALID_DATA_REQUEST\"}",
+  "evidence": [
+   "a37-compute-definition-badid.body.json",
+   "a37-compute-definition-badid.headers.txt"
+  ]
+ },
+ {
+  "id": "a38-compute-runs",
+  "area": "data-compute",
+  "method": "GET",
+  "path": "/api/data/compute/runs",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 4678,
+  "ms": 124,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"items\":[{\"id\":\"6d243943-9c41-433b-b0eb-7e9b16e5ac42\",\"definitionId\":\"c9d0a542-0e27-48f4-b950-77befbabfd85\",\"definitionRevision\":2,\"definitionDigest\":\"a88c0ee9c80e9890eb674853024cc117ecb403a6bdb363ba85ad9b6bb760a968\",\"status\":\"succeeded\",\"requestDigest\":\"78b5210746d4727f0e34900fba2594832478502ecc8a",
+  "evidence": [
+   "a38-compute-runs.body.json",
+   "a38-compute-runs.headers.txt"
+  ]
+ },
+ {
+  "id": "a39-compute-run-detail",
+  "area": "data-compute",
+  "method": "GET",
+  "path": "/api/data/compute/runs/6d243943-9c41-433b-b0eb-7e9b16e5ac42",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 1554,
+  "ms": 124,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"id\":\"6d243943-9c41-433b-b0eb-7e9b16e5ac42\",\"definitionId\":\"c9d0a542-0e27-48f4-b950-77befbabfd85\",\"definitionRevision\":2,\"definitionDigest\":\"a88c0ee9c80e9890eb674853024cc117ecb403a6bdb363ba85ad9b6bb760a968\",\"status\":\"succeeded\",\"requestDigest\":\"78b5210746d4727f0e34900fba2594832478502ecc8aa890d8402b",
+  "evidence": [
+   "a39-compute-run-detail.body.json",
+   "a39-compute-run-detail.headers.txt"
+  ]
+ },
+ {
+  "id": "a40-metrics-list",
+  "area": "data-metrics",
+  "method": "GET",
+  "path": "/api/data/metrics",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 12,
+  "ms": 116,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"items\":[]}",
+  "evidence": [
+   "a40-metrics-list.body.json",
+   "a40-metrics-list.headers.txt"
+  ]
+ },
+ {
+  "id": "a41-metrics-list-query",
+  "area": "data-metrics",
+  "method": "GET",
+  "path": "/api/data/metrics?page=1",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 86,
+  "ms": 74,
+  "verdict": "PASS",
+  "expect": "422",
+  "snippet": "{\"message\":\"指标定义列表不接受查询参数。\",\"code\":\"INVALID_DATA_REQUEST\"}",
+  "evidence": [
+   "a41-metrics-list-query.body.json",
+   "a41-metrics-list-query.headers.txt"
+  ]
+ },
+ {
+  "id": "a42-services-list",
+  "area": "data-services",
+  "method": "GET",
+  "path": "/api/data/services",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 7588,
+  "ms": 124,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"items\":[{\"id\":\"6663ce52-c0cb-461e-ad1a-0827a0904970\",\"name\":\"F5 旧语义物料服务 20261126234109\",\"revision\":1,\"definition\":{\"source\":{\"id\":\"local-ontology\",\"kind\":\"semantic\",\"typeId\":\"object-poc-material\",\"modelVersion\":\"23.1\"},\"columns\":[\"objectId\",\"revision\",\"property-poc-material-code\",\"property-poc-mat",
+  "evidence": [
+   "a42-services-list.body.json",
+   "a42-services-list.headers.txt"
+  ]
+ },
+ {
+  "id": "a43-services-list-query",
+  "area": "data-services",
+  "method": "GET",
+  "path": "/api/data/services?status=published",
+  "note": "列表不接受查询参数；筛选只能在客户端",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 86,
+  "ms": 207,
+  "verdict": "PASS",
+  "expect": "422",
+  "snippet": "{\"message\":\"数据服务列表不接受查询参数。\",\"code\":\"INVALID_DATA_REQUEST\"}",
+  "evidence": [
+   "a43-services-list-query.body.json",
+   "a43-services-list-query.headers.txt"
+  ]
+ },
+ {
+  "id": "a44-service-detail",
+  "area": "data-services",
+  "method": "GET",
+  "path": "/api/data/services/f20b2cd6-9efb-4d85-9d7a-e249e00cc0ed",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 1075,
+  "ms": 133,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"id\":\"f20b2cd6-9efb-4d85-9d7a-e249e00cc0ed\",\"name\":\"F5 恢复的语义物料只读服务\",\"revision\":1,\"definition\":{\"source\":{\"id\":\"local-ontology\",\"kind\":\"semantic\",\"typeId\":\"object-poc-material\",\"modelVersion\":\"23.1\"},\"columns\":[\"objectId\",\"revision\",\"property-poc-material-code\",\"property-poc-material-name\",\"property",
+  "evidence": [
+   "a44-service-detail.body.json",
+   "a44-service-detail.headers.txt"
+  ]
+ },
+ {
+  "id": "a45-service-detail-badid",
+  "area": "data-services",
+  "method": "GET",
+  "path": "/api/data/services/not-a-uuid",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 71,
+  "ms": 82,
+  "verdict": "PASS",
+  "expect": "422",
+  "snippet": "{\"message\":\"数据服务标识无效。\",\"code\":\"INVALID_DATA_REQUEST\"}",
+  "evidence": [
+   "a45-service-detail-badid.body.json",
+   "a45-service-detail-badid.headers.txt"
+  ]
+ },
+ {
+  "id": "a46-service-invocations",
+  "area": "data-services",
+  "method": "GET",
+  "path": "/api/data/services/f20b2cd6-9efb-4d85-9d7a-e249e00cc0ed/invocations",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 3934,
+  "ms": 141,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"items\":[{\"id\":\"72762f7a-fac4-4449-8e4b-754a37088637\",\"serviceId\":\"f20b2cd6-9efb-4d85-9d7a-e249e00cc0ed\",\"serviceRevision\":1,\"consumerId\":\"local-operator\",\"requestId\":\"f5-restored-1795740324477\",\"at\":\"2026-11-27T00:45:05.774Z\",\"status\":\"succeeded\",\"rowCount\":20,\"durationMs\":1563,\"errorCode\":null,\"e",
+  "evidence": [
+   "a46-service-invocations.body.json",
+   "a46-service-invocations.headers.txt"
+  ]
+ },
+ {
+  "id": "a47-service-invocations-badpage",
+  "area": "data-services",
+  "method": "GET",
+  "path": "/api/data/services/f20b2cd6-9efb-4d85-9d7a-e249e00cc0ed/invocations?pageSize=999",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 98,
+  "ms": 74,
+  "verdict": "PASS",
+  "expect": "422",
+  "snippet": "{\"message\":\"调用记录每页条数必须是 1–100 的整数。\",\"code\":\"INVALID_DATA_SERVICE\"}",
+  "evidence": [
+   "a47-service-invocations-badpage.body.json",
+   "a47-service-invocations-badpage.headers.txt"
+  ]
+ },
+ {
+  "id": "a48-service-invoke-limitconflict",
+  "area": "data-services",
+  "method": "POST",
+  "path": "/api/data/services/f20b2cd6-9efb-4d85-9d7a-e249e00cc0ed/invoke",
+  "note": "limit 与 page 互斥，校验应早于执行，不产生调用记录",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 110,
+  "ms": 83,
+  "verdict": "PASS",
+  "expect": "422",
+  "snippet": "{\"message\":\"数据服务调用需要有效的 requestId（最多 200 字）。\",\"code\":\"INVALID_DATA_SERVICE\"}",
+  "evidence": [
+   "a48-service-invoke-limitconflict.body.json",
+   "a48-service-invoke-limitconflict.headers.txt"
+  ]
+ },
+ {
+  "id": "a49-service-invoke-retired",
+  "area": "data-services",
+  "method": "POST",
+  "path": "/api/data/services/6663ce52-c0cb-461e-ad1a-0827a0904970/invoke",
+  "note": "已停用服务不得可调用",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 110,
+  "ms": 99,
+  "verdict": "PASS",
+  "expect": "409,422",
+  "snippet": "{\"message\":\"数据服务调用需要有效的 requestId（最多 200 字）。\",\"code\":\"INVALID_DATA_SERVICE\"}",
+  "evidence": [
+   "a49-service-invoke-retired.body.json",
+   "a49-service-invoke-retired.headers.txt"
+  ]
+ },
+ {
+  "id": "a50-service-invoke-noorigin",
+  "area": "data-services",
+  "method": "POST",
+  "path": "/api/data/services/f20b2cd6-9efb-4d85-9d7a-e249e00cc0ed/invoke",
+  "note": "",
+  "http": 403,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 72,
+  "ms": 1,
+  "verdict": "PASS",
+  "expect": "403",
+  "snippet": "{\"message\":\"仅允许当前平台的同源操作。\",\"code\":\"FORBIDDEN\"}",
+  "evidence": [
+   "a50-service-invoke-noorigin.body.json",
+   "a50-service-invoke-noorigin.headers.txt"
+  ]
+ },
+ {
+  "id": "a51-service-invoke-badorigin",
+  "area": "data-services",
+  "method": "POST",
+  "path": "/api/data/services/f20b2cd6-9efb-4d85-9d7a-e249e00cc0ed/invoke",
+  "note": "",
+  "http": 403,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 72,
+  "ms": 1,
+  "verdict": "PASS",
+  "expect": "403",
+  "snippet": "{\"message\":\"仅允许当前平台的同源操作。\",\"code\":\"FORBIDDEN\"}",
+  "evidence": [
+   "a51-service-invoke-badorigin.body.json",
+   "a51-service-invoke-badorigin.headers.txt"
+  ]
+ },
+ {
+  "id": "a52-identity-header-forbidden",
+  "area": "auth",
+  "method": "GET",
+  "path": "/api/data/services",
+  "note": "后端拒绝任何 x-*account* 身份头",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 7588,
+  "ms": 463,
+  "verdict": "FAIL",
+  "expect": "422",
+  "snippet": "{\"items\":[{\"id\":\"6663ce52-c0cb-461e-ad1a-0827a0904970\",\"name\":\"F5 旧语义物料服务 20261126234109\",\"revision\":1,\"definition\":{\"source\":{\"id\":\"local-ontology\",\"kind\":\"semantic\",\"typeId\":\"object-poc-material\",\"modelVersion\":\"23.1\"},\"columns\":[\"objectId\",\"revision\",\"property-poc-material-code\",\"property-poc-mat",
+  "evidence": [
+   "a52-identity-header-forbidden.body.json",
+   "a52-identity-header-forbidden.headers.txt"
+  ]
+ },
+ {
+  "id": "a53-unknown-header-allowed",
+  "area": "auth",
+  "method": "GET",
+  "path": "/api/data/services",
+  "note": "非身份头应放行",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 7588,
+  "ms": 140,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"items\":[{\"id\":\"6663ce52-c0cb-461e-ad1a-0827a0904970\",\"name\":\"F5 旧语义物料服务 20261126234109\",\"revision\":1,\"definition\":{\"source\":{\"id\":\"local-ontology\",\"kind\":\"semantic\",\"typeId\":\"object-poc-material\",\"modelVersion\":\"23.1\"},\"columns\":[\"objectId\",\"revision\",\"property-poc-material-code\",\"property-poc-mat",
+  "evidence": [
+   "a53-unknown-header-allowed.body.json",
+   "a53-unknown-header-allowed.headers.txt"
+  ]
+ },
+ {
+  "id": "a54-columnar-list",
+  "area": "data-columnar",
+  "method": "GET",
+  "path": "/api/data/columnar",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 2975,
+  "ms": 249,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"items\":[{\"id\":\"b5ce7ad8-1158-4ab9-8a80-acfcdf8804a0\",\"sourceKind\":\"compute-result\",\"sourceId\":\"6d243943-9c41-433b-b0eb-7e9b16e5ac42\",\"sourceName\":\"验收：设备台账可复现派生表 · 计算结果\",\"sha256\":\"d00529bc1ffd4daa308c72db860b212a6aac5e95df7dacbf4f5638c0d9a4179b\",\"storageKey\":\"local-ontology/d00529bc1ffd4daa308c72db",
+  "evidence": [
+   "a54-columnar-list.body.json",
+   "a54-columnar-list.headers.txt"
+  ]
+ },
+ {
+  "id": "a55-assets-columnar-export",
+  "area": "data-columnar",
+  "method": "POST",
+  "path": "/api/data/assets/9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm/columnar",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 944,
+  "ms": 2124,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"id\":\"823839cf-1a71-4b29-ab47-651a7ebc101d\",\"sourceKind\":\"asset\",\"sourceId\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"sourceName\":\"演示设备台账\",\"sha256\":\"4f1dbc714623076d75fb648a2a0cd0f16721bd093de26d572909ce6e076ad16f\",\"storageKey\":\"local-ontology/4f",
+  "evidence": [
+   "a55-assets-columnar-export.body.json",
+   "a55-assets-columnar-export.headers.txt"
+  ]
+ }
+]

@@ -1,0 +1,45 @@
+{
+  "published11": {
+    "status": 200,
+    "rows": 3,
+    "matching": 3
+  },
+  "published10": {
+    "status": 422,
+    "code": "STATE_IDENTITY_DUPLICATE",
+    "message": "不同规范行具有相同业务身份，拒绝状态操作。"
+  },
+  "publishedDefault": {
+    "status": 200,
+    "rows": 3,
+    "modelVersion": "1.1"
+  },
+  "semanticPartner": {
+    "status": 200,
+    "total": 0,
+    "items": 0
+  },
+  "semanticMapped": {
+    "status": 200,
+    "total": 3
+  },
+  "capability": {
+    "status": 200,
+    "code": "APPLICATION_APP_STALE",
+    "statusValue": "unavailable"
+  },
+  "services": {
+    "status": 200,
+    "count": 11
+  },
+  "shared": {
+    "revision": 366,
+    "policy": "active"
+  },
+  "active": {
+    "modelId": "local-ontology",
+    "version": "snapshot-5",
+    "revision": 6,
+    "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+  }
+}

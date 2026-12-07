@@ -1,0 +1,12 @@
+{
+  "method": "GET",
+  "path": "/metaontoos-platform/data-api/metadata-changes/proposals",
+  "status": 200,
+  "durationMs": 298,
+  "bytes": 30,
+  "error": null,
+  "json": {
+    "items": [],
+    "nextCursor": null
+  }
+}

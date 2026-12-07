@@ -1,0 +1,122 @@
+{
+  "requestId": "bd9e197d-9cea-4c90-8e7d-4cbc60452724",
+  "statuses": [
+    200,
+    429,
+    429,
+    200,
+    429,
+    429,
+    429,
+    429
+  ],
+  "retryAfter": null,
+  "bodies": [
+    {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "assetIds": [
+          "76f927162413a4508e335dfb21ffec4d9f7e666269fedf856e2d69dc9368b3e3.t.Q1NW"
+        ],
+        "requestId": "bd9e197d-9cea-4c90-8e7d-4cbc60452724",
+        "reusedAssets": 0
+      }
+    },
+    {
+      "status": 429,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "message": "解析任务繁忙，请稍后重试。",
+        "code": "PARSER_BUSY"
+      }
+    },
+    {
+      "status": 429,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "message": "解析任务繁忙，请稍后重试。",
+        "code": "PARSER_BUSY"
+      }
+    },
+    {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "requestId": "bd9e197d-9cea-4c90-8e7d-4cbc60452724",
+        "assetIds": [
+          "76f927162413a4508e335dfb21ffec4d9f7e666269fedf856e2d69dc9368b3e3.t.Q1NW"
+        ],
+        "reusedAssets": 0
+      }
+    },
+    {
+      "status": 429,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "message": "解析任务繁忙，请稍后重试。",
+        "code": "PARSER_BUSY"
+      }
+    },
+    {
+      "status": 429,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "message": "解析任务繁忙，请稍后重试。",
+        "code": "PARSER_BUSY"
+      }
+    },
+    {
+      "status": 429,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "message": "解析任务繁忙，请稍后重试。",
+        "code": "PARSER_BUSY"
+      }
+    },
+    {
+      "status": 429,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "message": "解析任务繁忙，请稍后重试。",
+        "code": "PARSER_BUSY"
+      }
+    }
+  ],
+  "distinct": [
+    "[\"76f927162413a4508e335dfb21ffec4d9f7e666269fedf856e2d69dc9368b3e3.t.Q1NW\"]"
+  ],
+  "elapsedMs": 686
+}

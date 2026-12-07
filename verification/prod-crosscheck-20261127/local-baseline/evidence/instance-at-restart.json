@@ -1,0 +1,15 @@
+{
+  "sourceRoot": "D:/Hermes/Workspace/10_Projects/MetaPlatform-Ontology",
+  "revision": "0fbdaf69f455e48c19239d37bf51dcc15db4dbef",
+  "startedAt": "2026-11-27T10:57:48.427Z",
+  "api": {
+    "pid": 106032,
+    "createdAt": "2026-11-27T10:57:48.433Z",
+    "marker": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\backend\\src\\main.ts"
+  },
+  "platform": {
+    "pid": 179100,
+    "createdAt": "2026-11-27T10:57:52.475Z",
+    "marker": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\integrations\\dsh-workbench\\scripts\\start-personal-runtime.mjs"
+  }
+}

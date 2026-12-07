@@ -1,0 +1,17 @@
+{
+ "id": "onto.model.publish.badrev",
+ "method": "POST",
+ "path": "/api/ontology/model/publish",
+ "base": "api",
+ "status": 410,
+ "headers": {
+  "cache-control": "no-store",
+  "connection": "keep-alive",
+  "content-length": "113",
+  "content-type": "application/json; charset=utf-8",
+  "date": "Sun, 29 Nov 2026 20:20:02 GMT",
+  "keep-alive": "timeout=72",
+  "x-content-type-options": "nosniff"
+ },
+ "body": "{\"message\":\"旧建模已冻结为只读归档，用户写入通道已关闭。\",\"code\":\"LEGACY_MODELING_RETIRED\"}"
+}

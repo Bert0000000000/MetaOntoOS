@@ -1,0 +1,1 @@
+{"target":{"kind":"model"},"revision":28,"reviewToken":"c2b18f4a21735ee43e885c06884ce53b65ba0d2b14f79a3e4b7ca7f6afdce813","errors":[{"code":"LEGACY_PUBLICATION_DISABLED","path":"target","message":"发布与恢复须选择单个本体对象；语义仅随本体发布，原模型整体历史只读。"}],"warnings":[],"impacts":[],"diff":[],"breaking":false,"canPublish":false}

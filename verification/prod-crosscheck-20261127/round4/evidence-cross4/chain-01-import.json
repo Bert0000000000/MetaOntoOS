@@ -1,0 +1,420 @@
+{
+  "startedAt": "2026-11-29T20:01:48.261Z",
+  "loginStatus": 303,
+  "steps": [
+    {
+      "label": "import.csv",
+      "path": "/data-api/integration/imports",
+      "method": "POST",
+      "status": 200,
+      "ms": 1504,
+      "bytes": 156,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "requestId": "b7cb75a0-df73-4a5a-8f37-150208ea7c34",
+        "assetIds": [
+          "8c98cbc50f139fe75cac2d1c07446e3a875385f896b46383ba5bc4478da4f824.t.Q1NW"
+        ],
+        "reusedAssets": 0
+      }
+    },
+    {
+      "label": "asset.detail",
+      "path": "/data-api/assets/8c98cbc50f139fe75cac2d1c07446e3a875385f896b46383ba5bc4478da4f824.t.Q1NW",
+      "method": "GET",
+      "status": 200,
+      "ms": 339,
+      "bytes": 1192,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "asset": {
+          "id": "8c98cbc50f139fe75cac2d1c07446e3a875385f896b46383ba5bc4478da4f824.t.Q1NW",
+          "datasetId": "8c98cbc50f139fe75cac2d1c07446e3a875385f896b46383ba5bc4478da4f824",
+          "kind": "table",
+          "sheet": "CSV",
+          "name": "CSV",
+          "description": "",
+          "sourceName": "r4c-验收数据-20261129200148.csv",
+          "rowCount": 3,
+          "columnCount": 4,
+          "status": "active",
+          "revision": 0,
+          "createdAt": "2026-11-29T20:01:28.139Z",
+          "updatedAt": null,
+          "scope": "original",
+          "category": "",
+          "owner": "local-operator",
+          "favorite": false
+        },
+        "columns": [
+          {
+            "id": "column-1",
+            "column": 1,
+            "name": "设备编码",
+            "types": {
+              "string": 3
+            }
+          },
+          {
+            "id": "column-2",
+            "column": 2,
+            "name": "设备名称",
+            "types": {
+              "string": 3
+            }
+          },
+          {
+            "id": "column-3",
+            "column": 3,
+            "name": "设备类别",
+            "types": {
+              "string": 3
+            }
+          },
+          {
+            "id": "column-4",
+            "column": 4,
+            "name": "运行状态",
+            "types": {
+              "string": 3
+            }
+          }
+        ],
+        "hiddenColumnCount": 0,
+        "canEdit": true,
+        "sources": [
+          {
+            "taskId": "b7cb75a0-df73-4a5a-8f37-150208ea7c34",
+            "fileId": "4b92cab5-33d1-479d-afef-9361bdd1fc35",
+            "name": "r4c-验收数据-20261129200148.csv",
+            "entry": "data-import",
+            "taskStatus": "parsed",
+            "fileStatus": "parsed",
+            "createdAt": "2026-11-29T20:01:28.139Z",
+            "originalAvailable": true
+          }
+        ],
+        "omittedSources": 0,
+        "consumers": [],
+        "consumersRestricted": false,
+        "omittedConsumers": 0,
+        "indexBuilds": []
+      }
+    },
+    {
+      "label": "asset.rows",
+      "path": "/data-api/assets/8c98cbc50f139fe75cac2d1c07446e3a875385f896b46383ba5bc4478da4f824.t.Q1NW/rows?page=1&pageSize=20",
+      "method": "GET",
+      "status": 200,
+      "ms": 333,
+      "bytes": 764,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "assetId": "8c98cbc50f139fe75cac2d1c07446e3a875385f896b46383ba5bc4478da4f824.t.Q1NW",
+        "columns": [
+          {
+            "id": "column-1",
+            "column": 1,
+            "name": "设备编码",
+            "types": {
+              "string": 3
+            }
+          },
+          {
+            "id": "column-2",
+            "column": 2,
+            "name": "设备名称",
+            "types": {
+              "string": 3
+            }
+          },
+          {
+            "id": "column-3",
+            "column": 3,
+            "name": "设备类别",
+            "types": {
+              "string": 3
+            }
+          },
+          {
+            "id": "column-4",
+            "column": 4,
+            "name": "运行状态",
+            "types": {
+              "string": 3
+            }
+          }
+        ],
+        "rows": [
+          {
+            "row": 2,
+            "values": [
+              "R4C-E001",
+              "r4c-验收空压机-20261129200148",
+              "动力设备",
+              "运行"
+            ]
+          },
+          {
+            "row": 3,
+            "values": [
+              "R4C-E002",
+              "r4c-验收数控机床-20261129200148",
+              "加工设备",
+              "停机检修"
+            ]
+          },
+          {
+            "row": 4,
+            "values": [
+              "R4C-E003",
+              "r4c-验收输送机-20261129200148",
+              "输送设备",
+              "运行"
+            ]
+          }
+        ],
+        "pagination": {
+          "page": 1,
+          "pageSize": 20,
+          "total": 3,
+          "totalPages": 1
+        },
+        "scope": "original"
+      },
+      "rowCount": 3
+    },
+    {
+      "label": "mapping.context.contains",
+      "path": "/semantic-data-api/mapping/context",
+      "status": 200,
+      "ms": 478,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "kind": "asset",
+        "datasetId": "a4296d230e638c2a3cac81d904b8bd36470f4715a99794483facfdd0c42c0a0b",
+        "datasetName": "CSV",
+        "sourceName": "文件上传",
+        "runId": "2c7a7aaa-682c-4003-8e8e-71bfd46cd5f5",
+        "assetId": "8c98cbc50f139fe75cac2d1c07446e3a875385f896b46383ba5bc4478da4f824.t.Q1NW",
+        "assetRevision": 0,
+        "rowCount": 3,
+        "columns": [
+          {
+            "id": "column-1",
+            "name": "设备编码"
+          },
+          {
+            "id": "column-2",
+            "name": "设备名称"
+          },
+          {
+            "id": "column-3",
+            "name": "设备类别"
+          },
+          {
+            "id": "column-4",
+            "name": "运行状态"
+          }
+        ]
+      },
+      "found": true
+    },
+    {
+      "label": "import.replay.sameBytes",
+      "path": "/data-api/integration/imports",
+      "method": "POST",
+      "status": 200,
+      "ms": 464,
+      "bytes": 156,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "assetIds": [
+          "8c98cbc50f139fe75cac2d1c07446e3a875385f896b46383ba5bc4478da4f824.t.Q1NW"
+        ],
+        "requestId": "b7cb75a0-df73-4a5a-8f37-150208ea7c34",
+        "reusedAssets": 0
+      },
+      "sameAssetIds": true
+    },
+    {
+      "label": "import.replay.diffBytes",
+      "path": "/data-api/integration/imports",
+      "method": "POST",
+      "status": 409,
+      "ms": 337,
+      "bytes": 95,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "message": "配置或运行已变化，请重新读取并核对。",
+        "code": "REVISION_CONFLICT"
+      }
+    },
+    {
+      "label": "import.negative.emptyFiles",
+      "path": "/data-api/integration/imports",
+      "method": "POST",
+      "status": 422,
+      "ms": 244,
+      "bytes": 92,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "message": "请选择一至四个有效文件。",
+        "code": "INVALID_DATA_INTEGRATION_REQUEST"
+      }
+    },
+    {
+      "label": "import.negative.notBase64",
+      "path": "/data-api/integration/imports",
+      "method": "POST",
+      "status": 422,
+      "ms": 334,
+      "bytes": 57,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "message": "文件编码无效。",
+        "code": "INVALID_FILE"
+      }
+    },
+    {
+      "label": "import.negative.queryParam",
+      "path": "/data-api/integration/imports?x=1",
+      "method": "POST",
+      "status": 400,
+      "ms": 125,
+      "bytes": 35,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "message": "查询参数无效。"
+      }
+    }
+  ],
+  "requestId": "b7cb75a0-df73-4a5a-8f37-150208ea7c34",
+  "assetIds": [
+    "8c98cbc50f139fe75cac2d1c07446e3a875385f896b46383ba5bc4478da4f824.t.Q1NW"
+  ],
+  "assetId": "8c98cbc50f139fe75cac2d1c07446e3a875385f896b46383ba5bc4478da4f824.t.Q1NW",
+  "assetColumns": [
+    {
+      "id": "column-1",
+      "name": "设备编码",
+      "types": {
+        "string": 3
+      }
+    },
+    {
+      "id": "column-2",
+      "name": "设备名称",
+      "types": {
+        "string": 3
+      }
+    },
+    {
+      "id": "column-3",
+      "name": "设备类别",
+      "types": {
+        "string": 3
+      }
+    },
+    {
+      "id": "column-4",
+      "name": "运行状态",
+      "types": {
+        "string": 3
+      }
+    }
+  ],
+  "sampleRows": [
+    {
+      "row": 2,
+      "values": [
+        "R4C-E001",
+        "r4c-验收空压机-20261129200148",
+        "动力设备",
+        "运行"
+      ]
+    },
+    {
+      "row": 3,
+      "values": [
+        "R4C-E002",
+        "r4c-验收数控机床-20261129200148",
+        "加工设备",
+        "停机检修"
+      ]
+    },
+    {
+      "row": 4,
+      "values": [
+        "R4C-E003",
+        "r4c-验收输送机-20261129200148",
+        "输送设备",
+        "运行"
+      ]
+    }
+  ],
+  "mappingSource": {
+    "kind": "asset",
+    "datasetId": "a4296d230e638c2a3cac81d904b8bd36470f4715a99794483facfdd0c42c0a0b",
+    "datasetName": "CSV",
+    "sourceName": "文件上传",
+    "runId": "2c7a7aaa-682c-4003-8e8e-71bfd46cd5f5",
+    "assetId": "8c98cbc50f139fe75cac2d1c07446e3a875385f896b46383ba5bc4478da4f824.t.Q1NW",
+    "assetRevision": 0,
+    "rowCount": 3,
+    "columns": [
+      {
+        "id": "column-1",
+        "name": "设备编码"
+      },
+      {
+        "id": "column-2",
+        "name": "设备名称"
+      },
+      {
+        "id": "column-3",
+        "name": "设备类别"
+      },
+      {
+        "id": "column-4",
+        "name": "运行状态"
+      }
+    ]
+  }
+}

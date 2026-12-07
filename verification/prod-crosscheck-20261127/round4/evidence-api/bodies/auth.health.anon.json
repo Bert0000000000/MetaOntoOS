@@ -1,0 +1,17 @@
+{
+ "id": "auth.health.anon",
+ "method": "GET",
+ "path": "/health",
+ "base": "api",
+ "status": 200,
+ "headers": {
+  "cache-control": "no-store",
+  "connection": "keep-alive",
+  "content-length": "52",
+  "content-type": "application/json; charset=utf-8",
+  "date": "Sun, 29 Nov 2026 20:19:40 GMT",
+  "keep-alive": "timeout=72",
+  "x-content-type-options": "nosniff"
+ },
+ "body": "{\"ready\":true,\"scope\":\"local-development-workspace\"}"
+}

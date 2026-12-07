@@ -1,0 +1,14 @@
+{
+  "probedAt": "2026-11-27T11:11:33.921Z",
+  "runtimeRevision": "0fbdaf69f455e48c19239d37bf51dcc15db4dbef",
+  "timing": {
+    "startedAt": "2026-11-27T11:11:31.188Z",
+    "formReadyMs": 19,
+    "loginToUrlMs": 1740,
+    "navigated": true,
+    "workbenchReady": true,
+    "readyAfterSubmitMs": 2709,
+    "shellBeforeReady": "HARNESS Loading plugins…",
+    "bodyAfterReady": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 设置 探索未至之境预览版 选择工作区 选择一个工作区开始 HuntianOS 正在准备工作台…"
+  }
+}

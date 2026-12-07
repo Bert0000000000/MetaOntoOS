@@ -1,0 +1,18 @@
+{
+ "id": "auth.account.missing",
+ "method": "GET",
+ "path": "http://127.0.0.1:3103/metaontoos-platform/data-api/assets",
+ "base": "ui",
+ "status": 409,
+ "headers": {
+  "cache-control": "no-store",
+  "connection": "keep-alive",
+  "content-type": "application/json; charset=utf-8",
+  "date": "Sun, 29 Nov 2026 20:19:40 GMT",
+  "keep-alive": "timeout=5",
+  "referrer-policy": "no-referrer",
+  "transfer-encoding": "chunked",
+  "x-content-type-options": "nosniff"
+ },
+ "body": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}"
+}

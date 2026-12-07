@@ -1,0 +1,205 @@
+{
+  "method": "GET",
+  "path": "/metaontoos-platform/data-api/assets/eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.5LuT5bqT",
+  "status": 200,
+  "durationMs": 11739,
+  "bytes": 4166,
+  "error": null,
+  "json": {
+    "asset": {
+      "id": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.5LuT5bqT",
+      "datasetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61",
+      "kind": "table",
+      "sheet": "仓库",
+      "name": "仓库",
+      "description": "",
+      "sourceName": "副本应用本体-生产齐套-poc适用(公开)(1).xlsx",
+      "rowCount": 81,
+      "columnCount": 5,
+      "status": "active",
+      "revision": 0,
+      "createdAt": "2026-10-16T05:15:13.122Z",
+      "updatedAt": null,
+      "scope": "original",
+      "category": "",
+      "owner": "local-operator",
+      "favorite": false
+    },
+    "columns": [
+      {
+        "id": "column-1",
+        "column": 1,
+        "name": "仓库编码",
+        "types": {
+          "number": 81
+        }
+      },
+      {
+        "id": "column-2",
+        "column": 2,
+        "name": "1",
+        "types": {
+          "string": 81
+        }
+      },
+      {
+        "id": "column-3",
+        "column": 3,
+        "name": "启用状态",
+        "types": {}
+      },
+      {
+        "id": "column-4",
+        "column": 4,
+        "name": "是否允许负库存",
+        "types": {
+          "string": 81
+        }
+      },
+      {
+        "id": "column-5",
+        "column": 5,
+        "name": "是否启用货位管理",
+        "types": {
+          "string": 7
+        }
+      }
+    ],
+    "hiddenColumnCount": 0,
+    "canEdit": true,
+    "sources": [
+      {
+        "taskId": "b560fedf-703f-4f5c-92ae-f9b0865fcf3d",
+        "fileId": "4198ee12-217c-478f-a230-555626d862fd",
+        "name": "副本应用本体-生产齐套-poc适用(公开)(1).xlsx",
+        "entry": "upload",
+        "taskStatus": "failed",
+        "fileStatus": "parsed",
+        "createdAt": "2026-10-15T11:35:00.332Z",
+        "originalAvailable": true
+      },
+      {
+        "taskId": "8783d4f7-0731-41c2-8b01-27dd89a113f3",
+        "fileId": "4a0a8802-5178-4e28-ace5-656777326034",
+        "name": "副本应用本体-生产齐套-poc适用(公开)(1).xlsx",
+        "entry": "upload",
+        "taskStatus": "ready",
+        "fileStatus": "parsed",
+        "createdAt": "2026-10-15T14:35:50.699Z",
+        "originalAvailable": true
+      },
+      {
+        "taskId": "8ec66a3e-5cf2-4cc7-a09c-86cc2c17d81f",
+        "fileId": "7a9a935c-4e49-4d74-ae03-4d0163524927",
+        "name": "副本应用本体-生产齐套-poc适用(公开)(1).xlsx",
+        "entry": "upload",
+        "taskStatus": "ready",
+        "fileStatus": "parsed",
+        "createdAt": "2026-10-18T05:30:38.422Z",
+        "originalAvailable": true
+      },
+      {
+        "taskId": "cf9b0c18-e533-47e9-973f-506ae981b4a6",
+        "fileId": "d6e8b799-555f-4c28-923d-46c18377db5f",
+        "name": "副本应用本体-生产齐套-poc适用(公开)(1).xlsx",
+        "entry": "upload",
+        "taskStatus": "parsed",
+        "fileStatus": "parsed",
+        "createdAt": "2026-11-01T13:50:03.533Z",
+        "originalAvailable": true
+      },
+      {
+        "taskId": "9b2ca635-c2ac-4cf7-bda1-eb18649f817d",
+        "fileId": "7597e8df-ed7f-4b7c-9a7d-9c687728ec2c",
+        "name": "副本应用本体-生产齐套-poc适用(公开)(1).xlsx",
+        "entry": "upload",
+        "taskStatus": "parsed",
+        "fileStatus": "parsed",
+        "createdAt": "2026-11-01T14:41:57.015Z",
+        "originalAvailable": true
+      },
+      {
+        "taskId": "96e68137-28fb-4a9b-8deb-00a4740785b1",
+        "fileId": "2c5f9634-e2fd-41ee-943c-8ef845af489f",
+        "name": "副本应用本体-生产齐套-poc适用(公开)(1).xlsx",
+        "entry": "upload",
+        "taskStatus": "parsed",
+        "fileStatus": "parsed",
+        "createdAt": "2026-11-06T04:41:42.440Z",
+        "originalAvailable": true
+      },
+      {
+        "taskId": "e5e9b821-64f8-45e3-8ea1-322566d8f1d9",
+        "fileId": "7907d89b-2b2e-48ee-a715-304658a75f58",
+        "name": "副本应用本体-生产齐套-poc适用(公开)(1).xlsx",
+        "entry": "upload",
+        "taskStatus": "parsed",
+        "fileStatus": "parsed",
+        "createdAt": "2026-11-06T04:42:44.231Z",
+        "originalAvailable": true
+      },
+      {
+        "taskId": "728d61f6-5d10-4004-b068-b3ceec3deb3c",
+        "fileId": "5a766f62-cca9-49d4-bb39-915ef4aac0bf",
+        "name": "副本应用本体-生产齐套-poc适用(公开)(1).xlsx",
+        "entry": "upload",
+        "taskStatus": "parsed",
+        "fileStatus": "parsed",
+        "createdAt": "2026-11-06T05:11:04.154Z",
+        "originalAvailable": true
+      },
+      {
+        "taskId": "e403dbbd-f10e-4183-806d-4431fe6be739",
+        "fileId": "2b28fa28-2e14-44d5-8080-6b50b43070de",
+        "name": "副本应用本体-生产齐套-poc适用(公开)(1).xlsx",
+        "entry": "upload",
+        "taskStatus": "parsed",
+        "fileStatus": "parsed",
+        "createdAt": "2026-11-06T05:12:12.222Z",
+        "originalAvailable": true
+      },
+      {
+        "taskId": "33e305fa-eb0b-40af-aba2-097475d5d516",
+        "fileId": "6ba6418d-662d-483c-8c17-eccabc43cf9d",
+        "name": "副本应用本体-生产齐套-poc适用(公开)(1).xlsx",
+        "entry": "upload",
+        "taskStatus": "parsed",
+        "fileStatus": "parsed",
+        "createdAt": "2026-11-18T14:29:09.227Z",
+        "originalAvailable": true
+      },
+      {
+        "taskId": "374ef50f-cecf-4686-93d8-8e67a168a20a",
+        "fileId": "f5c1ecac-4768-4226-b7ba-3caa0237c117",
+        "name": "副本应用本体-生产齐套-poc适用(公开)(1).xlsx",
+        "entry": "upload",
+        "taskStatus": "failed",
+        "fileStatus": "parsed",
+        "createdAt": "2026-11-24T12:00:27.885Z",
+        "originalAvailable": true
+      },
+      {
+        "taskId": "091c70a4-f4cb-4105-88ff-5601cb0b7b79",
+        "fileId": "691a3010-d1c1-42af-b6f4-015d28db9638",
+        "name": "副本应用本体-生产齐套-poc适用(公开)(1).xlsx",
+        "entry": "upload",
+        "taskStatus": "parsed",
+        "fileStatus": "parsed",
+        "createdAt": "2026-11-26T13:05:21.781Z",
+        "originalAvailable": true
+      }
+    ],
+    "omittedSources": 0,
+    "consumers": [
+      {
+        "objectId": "object-poc-warehouse",
+        "name": "仓库",
+        "version": null,
+        "bindingCount": 1
+      }
+    ],
+    "consumersRestricted": false,
+    "omittedConsumers": 0,
+    "indexBuilds": []
+  }
+}

@@ -1,0 +1,11 @@
+HTTP/1.1 200 OK
+Server: nginx/1.28.3 (Ubuntu)
+Date: Fri, 27 Nov 2026 10:56:11 GMT
+Content-Type: image/svg+xml
+Content-Length: 250794
+Connection: keep-alive
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+Content-Security-Policy: frame-ancestors 'self'
+

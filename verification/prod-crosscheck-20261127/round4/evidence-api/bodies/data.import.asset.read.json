@@ -1,0 +1,17 @@
+{
+ "id": "data.import.asset.read",
+ "method": "GET",
+ "path": "/api/data/assets/a7d01dea52df74ddbaf2704fde02dd45dd15380abfbf38b731b64e85beee306a.t.Q1NW/rows?pageSize=10",
+ "base": "ui",
+ "status": 200,
+ "headers": {
+  "cache-control": "no-store",
+  "connection": "keep-alive",
+  "content-type": "application/json; charset=utf-8",
+  "date": "Sun, 29 Nov 2026 20:20:11 GMT",
+  "keep-alive": "timeout=5",
+  "transfer-encoding": "chunked",
+  "x-content-type-options": "nosniff"
+ },
+ "body": "{\"assetId\":\"a7d01dea52df74ddbaf2704fde02dd45dd15380abfbf38b731b64e85beee306a.t.Q1NW\",\"columns\":[{\"id\":\"column-1\",\"column\":1,\"name\":\"id\",\"types\":{\"string\":2}},{\"id\":\"column-2\",\"column\":2,\"name\":\"name\",\"types\":{\"string\":2}},{\"id\":\"column-3\",\"column\":3,\"name\":\"quantity\",\"types\":{\"number\":2}}],\"rows\":[{\"row\":2,\"values\":[\"r4a-1\",\"验收行\",\"1\"]},{\"row\":3,\"values\":[\"r4a-2\",\"验收行二\",\"2\"]}],\"pagination\":{\"page\":1,\"pageSize\":10,\"total\":2,\"totalPages\":1},\"scope\":\"original\"}"
+}

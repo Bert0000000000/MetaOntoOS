@@ -1,0 +1,14 @@
+﻿{
+  "hasInvalid": true,
+  "around": "t\nobject-2e18def6-79d7-4457-891b-c91e379fd1f8\n搜索全部已发布记录\n搜索\n\n数据修订 69 · 授权修订 364\n\n本体数据响应无效或与请求不一致，请重新读取。 · INVALID_SEMANTIC_RESPONSE。请重新读取以核对当前权限与数据修订。\n\n路径查询\n\n在已发布本体版本内查找两个业务对象之间的路径。服务端按当前权限逐节点核验，只返回完整可读路径；当前接口不按关系类型或方向过滤。\n\n起点对象\n终点对象\n最大深度\n1 跳\n2 跳\n3 跳\n4 跳\n最多路径\n5 条\n10 条\n20 条\n查询路径\n平台记录\n\n按当前本体版本创建或更新业务对象。",
+  "hits": [
+    {
+      "url": "/metaontoos-platform/semantic-data-api/objects?modelId=local-ontology&version=snapshot-5&page=1&pageSize=20&dataRevision=69",
+      "status": 200,
+      "dataRevision": "69",
+      "total": 21,
+      "pageSize": 20,
+      "itemCount": 20
+    }
+  ]
+}

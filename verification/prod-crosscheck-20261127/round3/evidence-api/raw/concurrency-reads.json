@@ -1,0 +1,118 @@
+{
+  "at": "2026-11-29T19:04:20.792Z",
+  "wallMs": 858,
+  "reads": [
+    {
+      "name": "session",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session",
+      "status": 200,
+      "ms": 92,
+      "bytes": 217
+    },
+    {
+      "name": "assets",
+      "url": "http://127.0.0.1:3104/api/data/assets",
+      "status": 200,
+      "ms": 656,
+      "bytes": 13065
+    },
+    {
+      "name": "services",
+      "url": "http://127.0.0.1:3104/api/data/services",
+      "status": 200,
+      "ms": 182,
+      "bytes": 7588
+    },
+    {
+      "name": "governance",
+      "url": "http://127.0.0.1:3104/api/data/governance",
+      "status": 200,
+      "ms": 232,
+      "bytes": 1155
+    },
+    {
+      "name": "runs",
+      "url": "http://127.0.0.1:3104/api/data/integration/runs",
+      "status": 200,
+      "ms": 232,
+      "bytes": 31611
+    },
+    {
+      "name": "schedules",
+      "url": "http://127.0.0.1:3104/api/data/integration/schedules",
+      "status": 200,
+      "ms": 231,
+      "bytes": 45
+    },
+    {
+      "name": "semantic-status",
+      "url": "http://127.0.0.1:3104/api/data/semantic/status",
+      "status": 200,
+      "ms": 231,
+      "bytes": 34
+    },
+    {
+      "name": "kernel-models",
+      "url": "http://127.0.0.1:3104/api/data/semantic/catalog",
+      "status": 200,
+      "ms": 348,
+      "bytes": 53512
+    },
+    {
+      "name": "shared-state",
+      "url": "http://127.0.0.1:3104/api/shared/state",
+      "status": 200,
+      "ms": 481,
+      "bytes": 1211687
+    },
+    {
+      "name": "ai-resources",
+      "url": "http://127.0.0.1:3104/api/ai/resources",
+      "status": 200,
+      "ms": 230,
+      "bytes": 116
+    },
+    {
+      "name": "knowledge-docs",
+      "url": "http://127.0.0.1:3104/api/knowledge/documents",
+      "status": 200,
+      "ms": 400,
+      "bytes": 1491
+    },
+    {
+      "name": "archive-model",
+      "url": "http://127.0.0.1:3104/api/ontology/archive/model",
+      "status": 200,
+      "ms": 392,
+      "bytes": 167297
+    },
+    {
+      "name": "drafts",
+      "url": "http://127.0.0.1:3104/api/ontology/drafts",
+      "status": 200,
+      "ms": 497,
+      "bytes": 6719
+    },
+    {
+      "name": "workspace-assets",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/data-api/assets",
+      "status": 200,
+      "ms": 855,
+      "bytes": 13065
+    },
+    {
+      "name": "workspace-semantic",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/semantic-data-api/status",
+      "status": 200,
+      "ms": 440,
+      "bytes": 34
+    },
+    {
+      "name": "workspace-shared",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/shared-api/state",
+      "status": 200,
+      "ms": 549,
+      "bytes": 1211687
+    }
+  ]
+}

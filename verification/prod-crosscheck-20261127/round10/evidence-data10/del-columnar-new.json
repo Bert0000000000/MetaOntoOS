@@ -1,0 +1,13 @@
+{
+  "method": "DELETE",
+  "path": "/metaontoos-platform/data-api/columnar/9778744c-6d56-4d0b-8d8f-0d44a3ab229a",
+  "status": 200,
+  "durationMs": 397,
+  "bytes": 82,
+  "error": null,
+  "json": {
+    "id": "9778744c-6d56-4d0b-8d8f-0d44a3ab229a",
+    "deleted": true,
+    "objectRetained": true
+  }
+}

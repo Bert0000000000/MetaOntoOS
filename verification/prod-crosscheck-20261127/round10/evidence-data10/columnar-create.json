@@ -1,0 +1,47 @@
+{
+  "method": "POST",
+  "path": "/metaontoos-platform/data-api/assets/eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.5LuT5bqT/columnar",
+  "status": 200,
+  "durationMs": 11261,
+  "bytes": 693,
+  "error": null,
+  "json": {
+    "id": "9778744c-6d56-4d0b-8d8f-0d44a3ab229a",
+    "sourceKind": "asset",
+    "sourceId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.5LuT5bqT",
+    "sourceName": "仓库",
+    "sha256": "2fd60d8f3009a92500deda5543a72da1756042176657bdda65da67f4b448dfd2",
+    "storageKey": "local-ontology/2fd60d8f3009a92500deda5543a72da1756042176657bdda65da67f4b448dfd2",
+    "rowCount": 81,
+    "columns": [
+      {
+        "id": "column-1",
+        "name": "仓库编码",
+        "type": "number"
+      },
+      {
+        "id": "column-2",
+        "name": "1",
+        "type": "string"
+      },
+      {
+        "id": "column-3",
+        "name": "启用状态",
+        "type": "string"
+      },
+      {
+        "id": "column-4",
+        "name": "是否允许负库存",
+        "type": "string"
+      },
+      {
+        "id": "column-5",
+        "name": "是否启用货位管理",
+        "type": "string"
+      }
+    ],
+    "createdAt": "2026-11-30T06:56:38.213Z",
+    "verifiedAt": null,
+    "verifiedSha256": null
+  }
+}

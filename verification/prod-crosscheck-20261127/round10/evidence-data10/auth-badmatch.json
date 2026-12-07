@@ -1,0 +1,12 @@
+{
+  "method": "GET",
+  "path": "/metaontoos-platform/data-api/assets",
+  "status": 409,
+  "durationMs": 284,
+  "bytes": 56,
+  "error": null,
+  "json": {
+    "code": "ACCOUNT_CHANGED",
+    "message": "账号已切换，请重新加载个人工作台。"
+  }
+}

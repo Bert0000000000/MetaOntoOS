@@ -1,0 +1,11 @@
+HTTP 401
+cache-control: no-store
+connection: keep-alive
+content-type: application/json; charset=utf-8
+date: Sun, 29 Nov 2026 19:04:03 GMT
+keep-alive: timeout=5
+referrer-policy: no-referrer
+transfer-encoding: chunked
+x-content-type-options: nosniff
+
+{"message":"请登录后访问工作区。","code":"UNAUTHORIZED"}

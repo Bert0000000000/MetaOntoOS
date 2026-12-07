@@ -1,0 +1,8 @@
+﻿[2026-11-27T00:54:38.946Z] Local platform API ready at 127.0.0.1:3104; Supabase persistence enabled.
+[2026-11-27T10:57:51.072Z] Local platform API ready at 127.0.0.1:3104; Supabase persistence enabled.
+[2026-11-27T11:02:03.109Z] [api] request failed {
+[2026-11-27T11:02:03.109Z]   status: 503,
+[2026-11-27T11:02:03.109Z]   method: 'GET',
+[2026-11-27T11:02:03.109Z]   path: '/api/data/services',
+[2026-11-27T11:02:03.109Z]   cause: '{"name":"Error","code":null,"message":"Failed query: select state from metaontoos_shared.workspaces where id=$1 for key share\\nparams: local-ontology","cause":[{"name":"PostgresError","code":"57014","message":"canceling statement due to statement timeout"}]}'
+[2026-11-27T11:02:03.109Z] }

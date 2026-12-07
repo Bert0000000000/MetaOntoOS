@@ -1,0 +1,17 @@
+{
+ "id": "data.import.badfile",
+ "method": "POST",
+ "path": "/api/data/integration/imports",
+ "base": "ui",
+ "status": 422,
+ "headers": {
+  "cache-control": "no-store",
+  "connection": "keep-alive",
+  "content-type": "application/json; charset=utf-8",
+  "date": "Sun, 29 Nov 2026 20:20:11 GMT",
+  "keep-alive": "timeout=5",
+  "transfer-encoding": "chunked",
+  "x-content-type-options": "nosniff"
+ },
+ "body": "{\"message\":\"文件编码无效。\",\"code\":\"INVALID_FILE\"}"
+}

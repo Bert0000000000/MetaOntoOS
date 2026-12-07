@@ -1,0 +1,17 @@
+{
+ "id": "data.assets.page101",
+ "method": "GET",
+ "path": "/api/data/assets?pageSize=101",
+ "base": "ui",
+ "status": 400,
+ "headers": {
+  "cache-control": "no-store",
+  "connection": "keep-alive",
+  "content-type": "application/json; charset=utf-8",
+  "date": "Sun, 29 Nov 2026 20:20:05 GMT",
+  "keep-alive": "timeout=5",
+  "transfer-encoding": "chunked",
+  "x-content-type-options": "nosniff"
+ },
+ "body": "{\"message\":\"查询参数无效。\"}"
+}

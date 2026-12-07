@@ -1,0 +1,1294 @@
+[
+ {
+  "id": "c01-integration-connectors",
+  "area": "data-integration",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/data/integration/connectors",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 1124,
+  "ms": 399,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"items\":[{\"type\":\"file\",\"version\":1,\"operations\":{\"spec\":true,\"check\":false,\"discover\":true,\"read\":true,\"incremental\":false,\"delete\":false,\"upsert\":false,\"write\":false},\"pagination\":\"none\",\"limits\":{\"maxFiles\":4,\"maxFileBytes\":8388608,\"maxTotalBytes\":16777216,\"maxFields\":50}},{\"type\":\"http-json\",\"v",
+  "evidence": [
+   "c01-integration-connectors.body.json",
+   "c01-integration-connectors.headers.txt"
+  ]
+ },
+ {
+  "id": "c02-pg-sources",
+  "area": "data-integration",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/data/integration/connectors/postgresql/sources",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 6461,
+  "ms": 127,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"items\":[{\"name\":\"round6-pg-source-1795660305223\",\"check\":null,\"config\":{\"tls\":{\"mode\":\"disable\"},\"auth\":{\"kind\":\"password\",\"credentialRef\":\"9690e0a8-a655-4c97-8db1-7c1d76f80120\"},\"host\":\"127.0.0.1\",\"port\":56422,\"user\":\"metaontoos_ontology_app\",\"schema\":\"round6_c\",\"database\":\"metaontoos_acceptance_",
+  "evidence": [
+   "c02-pg-sources.body.json",
+   "c02-pg-sources.headers.txt"
+  ]
+ },
+ {
+  "id": "c03-pg-spec-empty",
+  "area": "data-integration",
+  "base": "http://127.0.0.1:3104",
+  "method": "POST",
+  "path": "/api/data/integration/connectors/postgresql/spec",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 79,
+  "ms": 91,
+  "verdict": "PASS",
+  "expect": "422",
+  "snippet": "{\"message\":\"数据配置格式无效。\",\"code\":\"INVALID_DATA_POSTGRES_CONFIG\"}",
+  "evidence": [
+   "c03-pg-spec-empty.body.json",
+   "c03-pg-spec-empty.headers.txt"
+  ]
+ },
+ {
+  "id": "c04-sources",
+  "area": "data-integration",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/data/integration/sources",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 6937,
+  "ms": 132,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"items\":[{\"name\":\"本地初始化验收（临时来源）\",\"check\":null,\"config\":{\"url\":\"http://127.0.0.1:56644/products\",\"auth\":{\"kind\":\"none\"},\"body\":null,\"query\":{},\"method\":\"GET\",\"keyPath\":\"/code\",\"pagination\":{\"kind\":\"none\"},\"recordsPath\":\"/items\"},\"status\":\"disabled\",\"description\":\"初始化验收已完成，临时来源已停用；保留三份原始快照、治理问题和物化回执供",
+  "evidence": [
+   "c04-sources.body.json",
+   "c04-sources.headers.txt"
+  ]
+ },
+ {
+  "id": "c05-source-register-empty",
+  "area": "data-integration",
+  "base": "http://127.0.0.1:3104",
+  "method": "POST",
+  "path": "/api/data/integration/sources",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 97,
+  "ms": 85,
+  "verdict": "PASS",
+  "expect": "422",
+  "snippet": "{\"message\":\"数据配置包含缺失或不支持的参数。\",\"code\":\"INVALID_DATA_SOURCE_INPUT\"}",
+  "evidence": [
+   "c05-source-register-empty.body.json",
+   "c05-source-register-empty.headers.txt"
+  ]
+ },
+ {
+  "id": "c06-source-detail",
+  "area": "data-integration",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/data/integration/sources/845c2318-e314-41ba-9fe9-5504e24360ff",
+  "note": "",
+  "http": 404,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 69,
+  "ms": 2,
+  "verdict": "FAIL",
+  "expect": "200",
+  "snippet": "{\"message\":\"请求内容或路径无效。\",\"code\":\"INVALID_REQUEST\"}",
+  "evidence": [
+   "c06-source-detail.body.json",
+   "c06-source-detail.headers.txt"
+  ]
+ },
+ {
+  "id": "c07-source-inspect",
+  "area": "data-integration",
+  "base": "http://127.0.0.1:3104",
+  "method": "POST",
+  "path": "/api/data/integration/sources/845c2318-e314-41ba-9fe9-5504e24360ff/inspect",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 80,
+  "ms": 96,
+  "verdict": "PASS",
+  "expect": "200,422",
+  "snippet": "{\"message\":\"修订号格式无效。\",\"code\":\"INVALID_DATA_INTEGRATION_REQUEST\"}",
+  "evidence": [
+   "c07-source-inspect.body.json",
+   "c07-source-inspect.headers.txt"
+  ]
+ },
+ {
+  "id": "c08-datasets",
+  "area": "data-integration",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/data/integration/datasets",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 2498,
+  "ms": 122,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"items\":[{\"mode\":\"copy\",\"name\":\"本地初始化验收产品（停用留档）\",\"fields\":[{\"name\":\"code\",\"path\":\"/code\"},{\"name\":\"name\",\"path\":\"/name\"},{\"name\":\"price\",\"path\":\"/price\"}],\"status\":\"disabled\",\"sourceId\":\"845c2318-e314-41ba-9fe9-5504e24360ff\",\"description\":\"初始化验收已完成，来源和数据集均已停用留档。原始快照及回执保留于平台；已物化图对象和历史修订继续可读。\",\"sourc",
+  "evidence": [
+   "c08-datasets.body.json",
+   "c08-datasets.headers.txt"
+  ]
+ },
+ {
+  "id": "c09-dataset-detail",
+  "area": "data-integration",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/data/integration/datasets/d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 7212,
+  "ms": 124,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"dataset\":{\"mode\":\"copy\",\"name\":\"验收：C5订单质量-1795646186111\",\"fields\":[{\"name\":\"编号\",\"path\":\"/id\"},{\"name\":\"金额\",\"path\":\"/amount\"},{\"name\":\"日期\",\"path\":\"/note\"}],\"status\":\"active\",\"contract\":{\"columns\":[{\"id\":\"/id\",\"name\":\"编号\",\"type\":\"unknown\",\"unique\":false,\"nullable\":true},{\"id\":\"/amount\",\"name\":\"金额\",\"",
+  "evidence": [
+   "c09-dataset-detail.body.json",
+   "c09-dataset-detail.headers.txt"
+  ]
+ },
+ {
+  "id": "c10-dataset-rows",
+  "area": "data-integration",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/data/integration/datasets/d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d/rows?page=1&pageSize=5",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 522,
+  "ms": 141,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"assetId\":\"d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d.t.5o6l5Y-j6K6w5b2V\",\"columns\":[{\"id\":\"column-1\",\"column\":1,\"name\":\"编号\",\"types\":{\"string\":3}},{\"id\":\"column-2\",\"column\":2,\"name\":\"金额\",\"types\":{\"number\":3}},{\"id\":\"column-3\",\"column\":3,\"name\":\"日期\",\"types\":{\"string\":3}}],\"rows",
+  "evidence": [
+   "c10-dataset-rows.body.json",
+   "c10-dataset-rows.headers.txt"
+  ]
+ },
+ {
+  "id": "c11-dataset-rows-pagesize1000",
+  "area": "data-integration",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/data/integration/datasets/d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d/rows?pageSize=1000",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 86,
+  "ms": 75,
+  "verdict": "PASS",
+  "expect": "422",
+  "snippet": "{\"message\":\"页码或每页条数超出允许范围。\",\"code\":\"INVALID_DATA_REQUEST\"}",
+  "evidence": [
+   "c11-dataset-rows-pagesize1000.body.json",
+   "c11-dataset-rows-pagesize1000.headers.txt"
+  ]
+ },
+ {
+  "id": "c12-dataset-partitions",
+  "area": "data-integration",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/data/integration/datasets/d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d/partitions",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 65,
+  "ms": 148,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"items\":[],\"page\":1,\"pageSize\":20,\"total\":0,\"partitioning\":null}",
+  "evidence": [
+   "c12-dataset-partitions.body.json",
+   "c12-dataset-partitions.headers.txt"
+  ]
+ },
+ {
+  "id": "c13-dataset-quality",
+  "area": "data-integration",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/data/integration/datasets/d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d/quality-checks",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 635,
+  "ms": 133,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"rules\":[{\"issues\":[{\"row\":2,\"message\":\"必填列为空。\",\"columnIds\":[\"/note\"]}],\"ruleId\":\"rule_missing1\",\"status\":\"failed\",\"checked\":3,\"issueCount\":1},{\"issues\":[{\"row\":3,\"message\":\"值超出允许的数字范围。\",\"columnIds\":[\"/amount\"]}],\"ruleId\":\"rule_range1\",\"status\":\"failed\",\"checked\":3,\"issueCount\":1}],\"runId\":\"4b5f477",
+  "evidence": [
+   "c13-dataset-quality.body.json",
+   "c13-dataset-quality.headers.txt"
+  ]
+ },
+ {
+  "id": "c14-dataset-slo",
+  "area": "data-integration",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/data/integration/datasets/d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d/slo-evaluations",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 28,
+  "ms": 224,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"latest\":null,\"history\":[]}",
+  "evidence": [
+   "c14-dataset-slo.body.json",
+   "c14-dataset-slo.headers.txt"
+  ]
+ },
+ {
+  "id": "c15-dataset-backfills",
+  "area": "data-integration",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/data/integration/datasets/d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d/backfills",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 45,
+  "ms": 125,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"items\":[],\"page\":1,\"pageSize\":20,\"total\":0}",
+  "evidence": [
+   "c15-dataset-backfills.body.json",
+   "c15-dataset-backfills.headers.txt"
+  ]
+ },
+ {
+  "id": "c16-dataset-badid",
+  "area": "data-integration",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/data/integration/datasets/not-a-digest",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 86,
+  "ms": 76,
+  "verdict": "PASS",
+  "expect": "422,404",
+  "snippet": "{\"message\":\"数据集标识格式无效。\",\"code\":\"INVALID_DATA_INTEGRATION_REQUEST\"}",
+  "evidence": [
+   "c16-dataset-badid.body.json",
+   "c16-dataset-badid.headers.txt"
+  ]
+ },
+ {
+  "id": "c17-backfills",
+  "area": "data-integration",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/data/integration/backfills",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 45,
+  "ms": 114,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"items\":[],\"page\":1,\"pageSize\":20,\"total\":0}",
+  "evidence": [
+   "c17-backfills.body.json",
+   "c17-backfills.headers.txt"
+  ]
+ },
+ {
+  "id": "c18-backfill-missing",
+  "area": "data-integration",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/data/integration/backfills/11111111-1111-4111-8111-111111111111",
+  "note": "",
+  "http": 404,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 90,
+  "ms": 100,
+  "verdict": "PASS",
+  "expect": "404",
+  "snippet": "{\"message\":\"回填请求不存在或不在当前工作区。\",\"code\":\"BACKFILL_NOT_FOUND\"}",
+  "evidence": [
+   "c18-backfill-missing.body.json",
+   "c18-backfill-missing.headers.txt"
+  ]
+ },
+ {
+  "id": "c19-events",
+  "area": "data-integration",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/data/integration/events",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 4758,
+  "ms": 123,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"items\":[{\"id\":\"07cf73b4-b909-4ffe-8704-2980f257c1e3\",\"eventType\":\"ABORT\",\"occurredAt\":\"2026-11-26T02:47:18.589Z\",\"aggregateKind\":\"run\",\"aggregateId\":\"e0171667-c627-4b28-a3e5-67527ec733e7\",\"status\":\"pending\",\"attempts\":0,\"replays\":0},{\"id\":\"34be9b6a-2175-47cc-8c4d-36331dab9861\",\"eventType\":\"RUNNING",
+  "evidence": [
+   "c19-events.body.json",
+   "c19-events.headers.txt"
+  ]
+ },
+ {
+  "id": "c20-events-limit",
+  "area": "data-integration",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/data/integration/events?limit=5",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 1333,
+  "ms": 133,
+  "verdict": "PASS",
+  "expect": "200,422",
+  "snippet": "{\"items\":[{\"id\":\"07cf73b4-b909-4ffe-8704-2980f257c1e3\",\"eventType\":\"ABORT\",\"occurredAt\":\"2026-11-26T02:47:18.589Z\",\"aggregateKind\":\"run\",\"aggregateId\":\"e0171667-c627-4b28-a3e5-67527ec733e7\",\"status\":\"pending\",\"attempts\":0,\"replays\":0},{\"id\":\"34be9b6a-2175-47cc-8c4d-36331dab9861\",\"eventType\":\"RUNNING",
+  "evidence": [
+   "c20-events-limit.body.json",
+   "c20-events-limit.headers.txt"
+  ]
+ },
+ {
+  "id": "c21-event-detail",
+  "area": "data-integration",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/data/integration/events/07cf73b4-b909-4ffe-8704-2980f257c1e3",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 2463,
+  "ms": 124,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"id\":\"07cf73b4-b909-4ffe-8704-2980f257c1e3\",\"eventType\":\"ABORT\",\"occurredAt\":\"2026-11-26T02:47:18.589Z\",\"aggregateKind\":\"run\",\"aggregateId\":\"e0171667-c627-4b28-a3e5-67527ec733e7\",\"status\":\"pending\",\"attempts\":0,\"replays\":0,\"lastError\":null,\"availableAt\":\"2026-11-26T02:47:00.130Z\",\"deliveredAt\":null",
+  "evidence": [
+   "c21-event-detail.body.json",
+   "c21-event-detail.headers.txt"
+  ]
+ },
+ {
+  "id": "c22-events-export",
+  "area": "data-integration",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/data/integration/events/export?format=json",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 83,
+  "ms": 91,
+  "verdict": "FAIL",
+  "expect": "200",
+  "snippet": "{\"message\":\"事件查询参数无效。\",\"code\":\"INVALID_DATA_INTEGRATION_REQUEST\"}",
+  "evidence": [
+   "c22-events-export.body.json",
+   "c22-events-export.headers.txt"
+  ]
+ },
+ {
+  "id": "c23-integration-runs",
+  "area": "data-integration",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/data/integration/runs",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 31611,
+  "ms": 119,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"items\":[{\"id\":\"e0171667-c627-4b28-a3e5-67527ec733e7\",\"datasetId\":\"3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f\",\"requestId\":\"bfac9cea-a632-4e32-bcd6-e66730a13cd9\",\"revision\":2,\"kind\":\"sync\",\"status\":\"cancelled\",\"attempt\":1,\"batchId\":\"bfac9cea-a632-4e32-bcd6-e66730a13cd9\",\"sourc",
+  "evidence": [
+   "c23-integration-runs.body.json",
+   "c23-integration-runs.headers.txt"
+  ]
+ },
+ {
+  "id": "c24-run-detail",
+  "area": "data-integration",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/data/integration/runs/2433ffb1-1cd4-4c82-ad19-fa736a0b25ef",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 1815,
+  "ms": 171,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"id\":\"2433ffb1-1cd4-4c82-ad19-fa736a0b25ef\",\"datasetId\":\"3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f\",\"requestId\":\"04bcbf5c-8a57-4429-b342-4182eb39f625\",\"revision\":5,\"kind\":\"sync\",\"status\":\"succeeded\",\"attempt\":1,\"batchId\":\"04bcbf5c-8a57-4429-b342-4182eb39f625\",\"sourceRevision\"",
+  "evidence": [
+   "c24-run-detail.body.json",
+   "c24-run-detail.headers.txt"
+  ]
+ },
+ {
+  "id": "c25-run-evidence",
+  "area": "data-integration",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/data/integration/runs/2433ffb1-1cd4-4c82-ad19-fa736a0b25ef/evidence",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 2748,
+  "ms": 124,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"run\":{\"id\":\"2433ffb1-1cd4-4c82-ad19-fa736a0b25ef\",\"datasetId\":\"3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f\",\"requestId\":\"04bcbf5c-8a57-4429-b342-4182eb39f625\",\"revision\":5,\"kind\":\"sync\",\"status\":\"succeeded\",\"attempt\":1,\"batchId\":\"04bcbf5c-8a57-4429-b342-4182eb39f625\",\"sourceRe",
+  "evidence": [
+   "c25-run-evidence.body.json",
+   "c25-run-evidence.headers.txt"
+  ]
+ },
+ {
+  "id": "c26-schedules",
+  "area": "data-integration",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/data/integration/schedules",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 45,
+  "ms": 116,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"now\":\"2026-11-29T17:06:37.861Z\",\"items\":[]}",
+  "evidence": [
+   "c26-schedules.body.json",
+   "c26-schedules.headers.txt"
+  ]
+ },
+ {
+  "id": "c27-dispatches",
+  "area": "data-integration",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/data/integration/schedules/dispatches",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 123,
+  "ms": 132,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"items\":[],\"page\":1,\"pageSize\":20,\"total\":0,\"worker\":{\"enabled\":false,\"intervalMs\":15000,\"concurrency\":2,\"maxAttempts\":3}}",
+  "evidence": [
+   "c27-dispatches.body.json",
+   "c27-dispatches.headers.txt"
+  ]
+ },
+ {
+  "id": "c28-receipts",
+  "area": "data-integration",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/data/integration/receipts",
+  "note": "",
+  "http": 404,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 69,
+  "ms": 1,
+  "verdict": "FAIL",
+  "expect": "200",
+  "snippet": "{\"message\":\"请求内容或路径无效。\",\"code\":\"INVALID_REQUEST\"}",
+  "evidence": [
+   "c28-receipts.body.json",
+   "c28-receipts.headers.txt"
+  ]
+ },
+ {
+  "id": "c29-receipt-missing",
+  "area": "data-integration",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/data/integration/receipts/probe-request-a",
+  "note": "",
+  "http": 404,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 69,
+  "ms": 1,
+  "verdict": "PASS",
+  "expect": "404",
+  "snippet": "{\"message\":\"请求内容或路径无效。\",\"code\":\"INVALID_REQUEST\"}",
+  "evidence": [
+   "c29-receipt-missing.body.json",
+   "c29-receipt-missing.headers.txt"
+  ]
+ },
+ {
+  "id": "c30-integration-method-not-allowed",
+  "area": "data-integration",
+  "base": "http://127.0.0.1:3104",
+  "method": "DELETE",
+  "path": "/api/data/integration/runs/2433ffb1-1cd4-4c82-ad19-fa736a0b25ef",
+  "note": "",
+  "http": 404,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 69,
+  "ms": 1,
+  "verdict": "PASS",
+  "expect": "404,405",
+  "snippet": "{\"message\":\"请求内容或路径无效。\",\"code\":\"INVALID_REQUEST\"}",
+  "evidence": [
+   "c30-integration-method-not-allowed.body.json",
+   "c30-integration-method-not-allowed.headers.txt"
+  ]
+ },
+ {
+  "id": "c31-notifications",
+  "area": "notifications",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/data/notifications",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 4359,
+  "ms": 128,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"items\":[{\"id\":\"dad41677-48ec-4953-9e4d-233a65850c12\",\"kind\":\"run-failed\",\"severity\":\"critical\",\"title\":\"运行失败：round6-b-dataset-1795661213750\",\"detail\":{\"code\":\"CONTRACT_BREAKING_REQUIRES_APPROVAL\",\"runId\":\"b2b8a4e4-217b-4146-bf8c-a10465f4a9f6\",\"status\":\"failed\",\"message\":\"数据契约检测到破坏性结构变更：删除列 id；删除列 ",
+  "evidence": [
+   "c31-notifications.body.json",
+   "c31-notifications.headers.txt"
+  ]
+ },
+ {
+  "id": "c32-notifications-limit",
+  "area": "notifications",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/data/notifications?limit=2",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 2063,
+  "ms": 133,
+  "verdict": "PASS",
+  "expect": "200,422",
+  "snippet": "{\"items\":[{\"id\":\"dad41677-48ec-4953-9e4d-233a65850c12\",\"kind\":\"run-failed\",\"severity\":\"critical\",\"title\":\"运行失败：round6-b-dataset-1795661213750\",\"detail\":{\"code\":\"CONTRACT_BREAKING_REQUIRES_APPROVAL\",\"runId\":\"b2b8a4e4-217b-4146-bf8c-a10465f4a9f6\",\"status\":\"failed\",\"message\":\"数据契约检测到破坏性结构变更：删除列 id；删除列 ",
+  "evidence": [
+   "c32-notifications-limit.body.json",
+   "c32-notifications-limit.headers.txt"
+  ]
+ },
+ {
+  "id": "c33-notification-read-badid",
+  "area": "notifications",
+  "base": "http://127.0.0.1:3104",
+  "method": "POST",
+  "path": "/api/data/notifications/not-a-uuid/read",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 92,
+  "ms": 116,
+  "verdict": "PASS",
+  "expect": "422,404",
+  "snippet": "{\"message\":\"请求或来源标识格式无效。\",\"code\":\"INVALID_DATA_INTEGRATION_REQUEST\"}",
+  "evidence": [
+   "c33-notification-read-badid.body.json",
+   "c33-notification-read-badid.headers.txt"
+  ]
+ },
+ {
+  "id": "c34-proposals",
+  "area": "metadata-changes",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/data/metadata-changes/proposals",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 30,
+  "ms": 124,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"items\":[],\"nextCursor\":null}",
+  "evidence": [
+   "c34-proposals.body.json",
+   "c34-proposals.headers.txt"
+  ]
+ },
+ {
+  "id": "c35-proposals-status",
+  "area": "metadata-changes",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/data/metadata-changes/proposals?status=pending",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 74,
+  "ms": 103,
+  "verdict": "PASS",
+  "expect": "200,422",
+  "snippet": "{\"message\":\"提案状态筛选无效。\",\"code\":\"INVALID_METADATA_CHANGE\"}",
+  "evidence": [
+   "c35-proposals-status.body.json",
+   "c35-proposals-status.headers.txt"
+  ]
+ },
+ {
+  "id": "c36-proposal-missing",
+  "area": "metadata-changes",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/data/metadata-changes/proposals/11111111-1111-4111-8111-111111111111",
+  "note": "",
+  "http": 404,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 108,
+  "ms": 138,
+  "verdict": "PASS",
+  "expect": "404",
+  "snippet": "{\"message\":\"元数据变更提案不存在或不在当前工作区。\",\"code\":\"METADATA_PROPOSAL_NOT_FOUND\"}",
+  "evidence": [
+   "c36-proposal-missing.body.json",
+   "c36-proposal-missing.headers.txt"
+  ]
+ },
+ {
+  "id": "c37-metadata-log",
+  "area": "metadata-changes",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/data/metadata-changes/log",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 455,
+  "ms": 149,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"items\":[{\"id\":\"7088742d-bbc7-4302-85bd-d2850e8852f5\",\"proposalId\":null,\"targetKind\":\"dataset\",\"targetId\":\"d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d\",\"version\":1,\"changeKind\":\"direct-save\",\"beforeDigest\":\"9b7848a133ff0b147868ef96d31c4e70befd7017029ae0f015d9194ab29e2ca6\",\"afte",
+  "evidence": [
+   "c37-metadata-log.body.json",
+   "c37-metadata-log.headers.txt"
+  ]
+ },
+ {
+  "id": "c38-metadata-projects",
+  "area": "metadata-changes",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/data/metadata-changes/projects",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 508,
+  "ms": 141,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"items\":[{\"targetKind\":\"dataset\",\"targetId\":\"d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d\",\"version\":1,\"digest\":\"aaa01180f871342005cb269b3e572fe80bf99293b2fe87c1aab069ca5c9fd00d\",\"summary\":{\"slo\":false,\"name\":\"验收：C5订单质量-1795646186111\",\"description\":\"C5 质量规则验证\",\"partitioning\":nul",
+  "evidence": [
+   "c38-metadata-projects.body.json",
+   "c38-metadata-projects.headers.txt"
+  ]
+ },
+ {
+  "id": "c39-proposal-approve-missing",
+  "area": "metadata-changes",
+  "base": "http://127.0.0.1:3104",
+  "method": "POST",
+  "path": "/api/data/metadata-changes/proposals/11111111-1111-4111-8111-111111111111/approve",
+  "note": "",
+  "http": 404,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 108,
+  "ms": 127,
+  "verdict": "PASS",
+  "expect": "404,422",
+  "snippet": "{\"message\":\"元数据变更提案不存在或不在当前工作区。\",\"code\":\"METADATA_PROPOSAL_NOT_FOUND\"}",
+  "evidence": [
+   "c39-proposal-approve-missing.body.json",
+   "c39-proposal-approve-missing.headers.txt"
+  ]
+ },
+ {
+  "id": "c40-shared-state",
+  "area": "shared",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/shared/state",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 1211687,
+  "ms": 163,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"state\":{\"dsh\":{\"draft\":{\"mcp\":true,\"goal\":true,\"plan\":true,\"shell\":true,\"webFetch\":true,\"subagents\":false,\"webSearch\":true,\"agentTeams\":true,\"sessionLog\":true,\"fileEditing\":true,\"backgroundJobs\":true},\"version\":30,\"previous\":{\"flags\":{\"mcp\":true,\"goal\":true,\"plan\":true,\"shell\":true,\"webFetch\":true",
+  "evidence": [
+   "c40-shared-state.body.json",
+   "c40-shared-state.headers.txt"
+  ]
+ },
+ {
+  "id": "c41-shared-history",
+  "area": "shared",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/shared/history?limit=5",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 33966,
+  "ms": 1206,
+  "verdict": "PASS",
+  "expect": "200,422",
+  "snippet": "[{\"revision\":251,\"at\":\"2026-11-26T04:12:50.948Z\",\"actorId\":\"local-operator\",\"action\":\"role-status\",\"targetId\":\"c8-obj-role-x1bvyp\",\"changes\":[{\"collection\":\"roles\",\"id\":\"c8-obj-role-x1bvyp\",\"kind\":\"modified\",\"fields\":[\"status\"],\"before\":{\"status\":\"active\"},\"after\":{\"status\":\"disabled\"}}]},{\"revision",
+  "evidence": [
+   "c41-shared-history.body.json",
+   "c41-shared-history.headers.txt"
+  ]
+ },
+ {
+  "id": "c42-shared-parameter-missing",
+  "area": "shared",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/shared/parameters/data/no-such-key",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 64,
+  "ms": 97,
+  "verdict": "PASS",
+  "expect": "404,422",
+  "snippet": "{\"message\":\"参数名称或中心无效。\",\"code\":\"VALIDATION\"}",
+  "evidence": [
+   "c42-shared-parameter-missing.body.json",
+   "c42-shared-parameter-missing.headers.txt"
+  ]
+ },
+ {
+  "id": "c43-shared-parameter-badcentre",
+  "area": "shared",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/shared/parameters/unknown-centre/no-such-key",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 64,
+  "ms": 106,
+  "verdict": "PASS",
+  "expect": "422,404",
+  "snippet": "{\"message\":\"参数名称或中心无效。\",\"code\":\"VALIDATION\"}",
+  "evidence": [
+   "c43-shared-parameter-badcentre.body.json",
+   "c43-shared-parameter-badcentre.headers.txt"
+  ]
+ },
+ {
+  "id": "c44-apps-list",
+  "area": "application",
+  "base": "http://127.0.0.1:3104",
+  "method": "POST",
+  "path": "/api/application/apps/list",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 78,
+  "ms": 78,
+  "verdict": "FAIL",
+  "expect": "200",
+  "snippet": "{\"message\":\"应用请求格式无效。\",\"code\":\"INVALID_APPLICATION_REQUEST\"}",
+  "evidence": [
+   "c44-apps-list.body.json",
+   "c44-apps-list.headers.txt"
+  ]
+ },
+ {
+  "id": "c45-apps-list-noingress",
+  "area": "application",
+  "base": "http://127.0.0.1:3104",
+  "method": "POST",
+  "path": "/api/application/apps/list",
+  "note": "",
+  "http": 403,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 79,
+  "ms": 85,
+  "verdict": "PASS",
+  "expect": "403",
+  "snippet": "{\"message\":\"需要受信应用入口。\",\"code\":\"APPLICATION_INGRESS_REQUIRED\"}",
+  "evidence": [
+   "c45-apps-list-noingress.body.json",
+   "c45-apps-list-noingress.headers.txt"
+  ]
+ },
+ {
+  "id": "c46-apps-list-badingress",
+  "area": "application",
+  "base": "http://127.0.0.1:3104",
+  "method": "POST",
+  "path": "/api/application/apps/list",
+  "note": "",
+  "http": 403,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 79,
+  "ms": 81,
+  "verdict": "PASS",
+  "expect": "403,422",
+  "snippet": "{\"message\":\"需要受信应用入口。\",\"code\":\"APPLICATION_INGRESS_REQUIRED\"}",
+  "evidence": [
+   "c46-apps-list-badingress.body.json",
+   "c46-apps-list-badingress.headers.txt"
+  ]
+ },
+ {
+  "id": "c47-app-detail-missing",
+  "area": "application",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/application/apps/app-no-such",
+  "note": "",
+  "http": 404,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 74,
+  "ms": 175,
+  "verdict": "PASS",
+  "expect": "404,422",
+  "snippet": "{\"message\":\"APPLICATION_APP_NOT_FOUND\",\"code\":\"APPLICATION_APP_NOT_FOUND\"}",
+  "evidence": [
+   "c47-app-detail-missing.body.json",
+   "c47-app-detail-missing.headers.txt"
+  ]
+ },
+ {
+  "id": "c48-capability-probe",
+  "area": "application",
+  "base": "http://127.0.0.1:3104",
+  "method": "POST",
+  "path": "/api/application/capability",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 78,
+  "ms": 101,
+  "verdict": "PASS",
+  "expect": "200,422",
+  "snippet": "{\"message\":\"应用请求格式无效。\",\"code\":\"INVALID_APPLICATION_REQUEST\"}",
+  "evidence": [
+   "c48-capability-probe.body.json",
+   "c48-capability-probe.headers.txt"
+  ]
+ },
+ {
+  "id": "c49-proposals-list",
+  "area": "application",
+  "base": "http://127.0.0.1:3104",
+  "method": "POST",
+  "path": "/api/application/proposals/list",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 78,
+  "ms": 104,
+  "verdict": "FAIL",
+  "expect": "200",
+  "snippet": "{\"message\":\"应用请求格式无效。\",\"code\":\"INVALID_APPLICATION_REQUEST\"}",
+  "evidence": [
+   "c49-proposals-list.body.json",
+   "c49-proposals-list.headers.txt"
+  ]
+ },
+ {
+  "id": "c50-ai-resources",
+  "area": "ai",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/ai/resources",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 116,
+  "ms": 124,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"principalId\":\"local-operator\",\"canWrite\":true,\"canPublish\":true,\"canManage\":true,\"resources\":[],\"nextCursor\":null}",
+  "evidence": [
+   "c50-ai-resources.body.json",
+   "c50-ai-resources.headers.txt"
+  ]
+ },
+ {
+  "id": "c51-ai-resource-missing",
+  "area": "ai",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/ai/resources/11111111-1111-4111-8111-111111111111",
+  "note": "",
+  "http": 404,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 54,
+  "ms": 99,
+  "verdict": "PASS",
+  "expect": "404",
+  "snippet": "{\"message\":\"AI 资源不存在。\",\"code\":\"NOT_FOUND\"}",
+  "evidence": [
+   "c51-ai-resource-missing.body.json",
+   "c51-ai-resource-missing.headers.txt"
+  ]
+ },
+ {
+  "id": "c52-ai-credentials",
+  "area": "ai",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/ai/model-credentials",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 100,
+  "ms": 115,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"credentials\":[{\"id\":\"223313eb-0f67-4b9e-88eb-ba07e6eee14c\",\"name\":\"DeepSeek APIKEY\",\"version\":1}]}",
+  "evidence": [
+   "c52-ai-credentials.body.json",
+   "c52-ai-credentials.headers.txt"
+  ]
+ },
+ {
+  "id": "c53-ai-employees",
+  "area": "ai",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/ai/employees",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 1205,
+  "ms": 124,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"employees\":[{\"id\":\"18fa3696-1978-4d57-9c7d-1104ed40a33a\",\"key\":\"f4-pin-ontology-23\",\"name\":\"F4 验收员工 23.1\",\"role\":\"验收员工\",\"description\":\"F4 本体版本绑定运行态验收\",\"publishedVersion\":1,\"publishedAt\":\"2026-11-27T00:38:10.857Z\",\"ontology\":{\"modelId\":\"local-ontology\",\"version\":\"23.1\"}},{\"id\":\"97e7fdf0-ec96-4543-9",
+  "evidence": [
+   "c53-ai-employees.body.json",
+   "c53-ai-employees.headers.txt"
+  ]
+ },
+ {
+  "id": "c54-ai-employee-version",
+  "area": "ai",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/ai/employees/18fa3696-1978-4d57-9c7d-1104ed40a33a/versions/1",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 564,
+  "ms": 125,
+  "verdict": "PASS",
+  "expect": "200,404",
+  "snippet": "{\"employeeId\":\"18fa3696-1978-4d57-9c7d-1104ed40a33a\",\"version\":1,\"name\":\"F4 验收员工 23.1\",\"config\":{\"role\":\"验收员工\",\"skills\":[],\"ontology\":{\"modelId\":\"local-ontology\",\"version\":\"23.1\"},\"provider\":{\"mode\":\"initiator-default\"},\"useCases\":[],\"boundaries\":[],\"description\":\"F4 本体版本绑定运行态验收\",\"allowedTools\":[],\"",
+  "evidence": [
+   "c54-ai-employee-version.body.json",
+   "c54-ai-employee-version.headers.txt"
+  ]
+ },
+ {
+  "id": "c55-ai-runs",
+  "area": "ai",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/ai/runs",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 29,
+  "ms": 124,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"runs\":[],\"nextCursor\":null}",
+  "evidence": [
+   "c55-ai-runs.body.json",
+   "c55-ai-runs.headers.txt"
+  ]
+ },
+ {
+  "id": "c56-ai-runs-limit",
+  "area": "ai",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/ai/runs?limit=1",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 29,
+  "ms": 127,
+  "verdict": "PASS",
+  "expect": "200,422",
+  "snippet": "{\"runs\":[],\"nextCursor\":null}",
+  "evidence": [
+   "c56-ai-runs-limit.body.json",
+   "c56-ai-runs-limit.headers.txt"
+  ]
+ },
+ {
+  "id": "c57-ai-run-events-probe",
+  "area": "ai",
+  "base": "http://127.0.0.1:3104",
+  "method": "POST",
+  "path": "/api/ai/runs/events",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 69,
+  "ms": 188,
+  "verdict": "PASS",
+  "expect": "200,422",
+  "snippet": "{\"message\":\"运行事件批次无效。\",\"code\":\"INVALID_RUN_EVENTS\"}",
+  "evidence": [
+   "c57-ai-run-events-probe.body.json",
+   "c57-ai-run-events-probe.headers.txt"
+  ]
+ },
+ {
+  "id": "c58-ai-resource-check",
+  "area": "ai",
+  "base": "http://127.0.0.1:3104",
+  "method": "POST",
+  "path": "/api/ai/resources/11111111-1111-4111-8111-111111111111/check",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 69,
+  "ms": 124,
+  "verdict": "PASS",
+  "expect": "404,422",
+  "snippet": "{\"message\":\"调用请求字段无效。\",\"code\":\"INVALID_MODEL_CALL\"}",
+  "evidence": [
+   "c58-ai-resource-check.body.json",
+   "c58-ai-resource-check.headers.txt"
+  ]
+ },
+ {
+  "id": "c59-knowledge-search",
+  "area": "knowledge",
+  "base": "http://127.0.0.1:3104",
+  "method": "POST",
+  "path": "/api/knowledge/search",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 1141,
+  "ms": 136,
+  "verdict": "PASS",
+  "expect": "200,422",
+  "snippet": "{\"items\":[{\"documentId\":\"6f41d4dc-68f5-4b07-b30c-579c43d877ea\",\"chunkId\":\"f7296eaf-cca5-49c2-b660-d3453e4148dd\",\"title\":\"D3 资产来源验收\",\"text\":\"d3-valid-1795740150851\\n设备台账来源绑定验收。\",\"hidden\":false},{\"documentId\":\"0f155930-c9a1-4314-a611-9bf9cd00d3cb\",\"chunkId\":\"df5f089a-7171-47df-a54e-7d6d403c93a3\",\"titl",
+  "evidence": [
+   "c59-knowledge-search.body.json",
+   "c59-knowledge-search.headers.txt"
+  ]
+ },
+ {
+  "id": "c60-knowledge-search-empty",
+  "area": "knowledge",
+  "base": "http://127.0.0.1:3104",
+  "method": "POST",
+  "path": "/api/knowledge/search",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 84,
+  "ms": 79,
+  "verdict": "PASS",
+  "expect": "422",
+  "snippet": "{\"message\":\"检索词不能为空且不超过 200 字符。\",\"code\":\"INVALID_QUERY\"}",
+  "evidence": [
+   "c60-knowledge-search-empty.body.json",
+   "c60-knowledge-search-empty.headers.txt"
+  ]
+ },
+ {
+  "id": "c61-knowledge-similar",
+  "area": "knowledge",
+  "base": "http://127.0.0.1:3104",
+  "method": "POST",
+  "path": "/api/knowledge/similar",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 338,
+  "ms": 313,
+  "verdict": "PASS",
+  "expect": "200,422",
+  "snippet": "{\"items\":[{\"documentId\":\"6f41d4dc-68f5-4b07-b30c-579c43d877ea\",\"chunkId\":\"f7296eaf-cca5-49c2-b660-d3453e4148dd\",\"title\":\"D3 资产来源验收\",\"text\":\"d3-valid-1795740150851\\n设备台账来源绑定验收。\",\"hidden\":false,\"distance\":0.478914113109462}],\"model\":\"text-embedding-v4\",\"dimension\":1024,\"metric\":\"cosine\",\"hiddenFields\"",
+  "evidence": [
+   "c61-knowledge-similar.body.json",
+   "c61-knowledge-similar.headers.txt"
+  ]
+ },
+ {
+  "id": "c62-knowledge-combined",
+  "area": "knowledge",
+  "base": "http://127.0.0.1:3104",
+  "method": "POST",
+  "path": "/api/knowledge/combined",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 1719,
+  "ms": 297,
+  "verdict": "PASS",
+  "expect": "200,422",
+  "snippet": "{\"items\":[{\"documentId\":\"6f41d4dc-68f5-4b07-b30c-579c43d877ea\",\"chunkId\":\"f7296eaf-cca5-49c2-b660-d3453e4148dd\",\"title\":\"D3 资产来源验收\",\"text\":\"d3-valid-1795740150851\\n设备台账来源绑定验收。\",\"hidden\":false,\"matchedBy\":[\"lexical\",\"semantic\"],\"distance\":0.478914113109462,\"ordinal\":0,\"startOffset\":0,\"endOffset\":34},",
+  "evidence": [
+   "c62-knowledge-combined.body.json",
+   "c62-knowledge-combined.headers.txt"
+  ]
+ },
+ {
+  "id": "c63-knowledge-documents",
+  "area": "knowledge",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/knowledge/documents",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 1491,
+  "ms": 145,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"items\":[{\"id\":\"6f41d4dc-68f5-4b07-b30c-579c43d877ea\",\"title\":\"D3 资产来源验收\",\"sourceKind\":\"asset\",\"sourceRef\":\"演示设备台账\",\"sourceId\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"sourceDigest\":\"0706b64703d32c478a7abf4dc9392fec62b932d8f09a8d0bd78fc13a5dc272",
+  "evidence": [
+   "c63-knowledge-documents.body.json",
+   "c63-knowledge-documents.headers.txt"
+  ]
+ },
+ {
+  "id": "c64-knowledge-ingest-empty",
+  "area": "knowledge",
+  "base": "http://127.0.0.1:3104",
+  "method": "POST",
+  "path": "/api/knowledge/documents",
+  "note": "",
+  "http": 422,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 61,
+  "ms": 75,
+  "verdict": "PASS",
+  "expect": "422",
+  "snippet": "{\"message\":\"标题格式无效。\",\"code\":\"INVALID_DOCUMENT\"}",
+  "evidence": [
+   "c64-knowledge-ingest-empty.body.json",
+   "c64-knowledge-ingest-empty.headers.txt"
+  ]
+ },
+ {
+  "id": "c65-auth-wrong-token",
+  "area": "auth",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/shared/state",
+  "note": "",
+  "http": 401,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 84,
+  "ms": 1,
+  "verdict": "PASS",
+  "expect": "401",
+  "snippet": "{\"message\":\"请通过已授权宿主访问本地工作区。\",\"code\":\"UNAUTHORIZED\"}",
+  "evidence": [
+   "c65-auth-wrong-token.body.json",
+   "c65-auth-wrong-token.headers.txt"
+  ]
+ },
+ {
+  "id": "c66-auth-bad-cookie",
+  "area": "auth",
+  "base": "http://127.0.0.1:3104",
+  "method": "GET",
+  "path": "/api/shared/state",
+  "note": "",
+  "http": 401,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 66,
+  "ms": 1,
+  "verdict": "PASS",
+  "expect": "401",
+  "snippet": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}",
+  "evidence": [
+   "c66-auth-bad-cookie.body.json",
+   "c66-auth-bad-cookie.headers.txt"
+  ]
+ },
+ {
+  "id": "c67-auth-post-no-origin",
+  "area": "auth",
+  "base": "http://127.0.0.1:3104",
+  "method": "POST",
+  "path": "/api/data/notifications/read-all",
+  "note": "",
+  "http": 403,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 72,
+  "ms": 1,
+  "verdict": "PASS",
+  "expect": "403",
+  "snippet": "{\"message\":\"仅允许当前平台的同源操作。\",\"code\":\"FORBIDDEN\"}",
+  "evidence": [
+   "c67-auth-post-no-origin.body.json",
+   "c67-auth-post-no-origin.headers.txt"
+  ]
+ },
+ {
+  "id": "c68-auth-safe-methods-no-origin",
+  "area": "auth",
+  "base": "http://127.0.0.1:3104",
+  "method": "PUT",
+  "path": "/api/data/assets/9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+  "note": "",
+  "http": 403,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 72,
+  "ms": 1,
+  "verdict": "PASS",
+  "expect": "403,422",
+  "snippet": "{\"message\":\"仅允许当前平台的同源操作。\",\"code\":\"FORBIDDEN\"}",
+  "evidence": [
+   "c68-auth-safe-methods-no-origin.body.json",
+   "c68-auth-safe-methods-no-origin.headers.txt"
+  ]
+ }
+]

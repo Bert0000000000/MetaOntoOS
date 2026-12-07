@@ -1,9 +1,17 @@
 {
-  "at": "2026-10-15T08:34:04.512Z",
+  "at": "2026-12-03T18:09:44.453Z",
   "scope": "Actual OrbitHome and registerPlatformTheme, isolated browser, local seed model, no business API or saved-settings writes",
-  "passed": 8,
-  "failed": 0,
+  "passed": 18,
+  "failed": 1,
   "checks": [
+    {
+      "name": "follow-up: explicit playback overrides reduced motion and survives mode changes and reload",
+      "ok": true
+    },
+    {
+      "name": "follow-up: graph background and canvas material use live platform palette tokens",
+      "ok": true
+    },
     {
       "name": "light: both 2D and 3D follow the resolved platform theme",
       "ok": true
@@ -25,35 +33,72 @@
       "ok": true
     },
     {
+      "name": "idle particle playback does not repeatedly measure a settled selected layout",
+      "ok": true
+    },
+    {
+      "name": "idle graph automatically emits a gentle particle pulse without a click",
+      "ok": true
+    },
+    {
+      "name": "ontology nodes render as filled luminous spheres in both themes",
+      "ok": true
+    },
+    {
+      "name": "interactive objects have particle material rendered at their visible hit targets",
+      "ok": true
+    },
+    {
+      "name": "reference fan layout keeps eighteen child rows separate and clickable",
+      "ok": true
+    },
+    {
+      "name": "dense overview particle centers select their own objects instead of transparent neighbors",
+      "ok": false,
+      "error": "2d particle hit intercepted: {\"id\":\"employee\",\"hit\":\"partner\",\"part\":\"node-name\",\"x\":769.1430358886719,\"y\":377.0430450439453,\"hitBounds\":{\"x\":718.40478515625,\"y\":355.0477294921875,\"width\":72.234375,\"height\":28.17498779296875}}\n+ actual - expected\n\n+ 'partner'\n- 'employee'\n"
+    },
+    {
+      "name": "short windows keep fan rows readable and let the last child scroll into view",
+      "ok": true
+    },
+    {
+      "name": "narrow graph keeps complete child and property rows inside the canvas",
+      "ok": true
+    },
+    {
+      "name": "drawer PageDown scrolls its own list without paging the graph",
+      "ok": true
+    },
+    {
+      "name": "paging a focused graph row retains graph focus and permits paging back",
+      "ok": true
+    },
+    {
       "name": "reduced motion remains static when switching to 3D",
       "ok": true
     },
     {
       "name": "390px: both themes and modes retain usable search, statistics and drawer",
       "ok": true
-    },
-    {
-      "name": "official dsh host serves the built client and follows live OS theme in all four combinations",
-      "ok": true
     }
   ],
   "errors": [],
   "externalRequests": [],
   "before": {
-    "docs/prototypes/orbit/index.html": "627e554a3dc114e5b015ed258898c63a5fc9bc8d03f5eb8c4ffdea5fb623108e",
-    "docs/prototypes/orbit/orbit.js": "1c72c452cb4b287a6729b858c64bc2e6fb24c9b87be9fa653625b7d1525a4d42",
-    "docs/prototypes/orbit/orbit-effects.js": "46a70a09e5026370c59501c614b42165126c3c01c811dcd9f3eaf79051e27a0a",
-    "docs/prototypes/orbit/orbit.css": "689159b0c898d27096bd9f48460d4234123006f2933c550c19759b572130b586",
-    "integrations/dsh-workbench/src/framework/theme.ts": "fd936acff3927c640dd8eef76d627c44309f4a12e95fe9f537d09e92873efc90",
-    "integrations/dsh-workbench/src/framework/OrbitHome.tsx": "db33c7de3ba71b56c111ffeedfa014b19f8496f16d1fa823540305d56f5dae3e"
+    "docs/prototypes/orbit/index.html": "c2f87d87750c0ce3595d46f75ecbdc4dc0904c522a0e3264418b1fa13870a5c4",
+    "docs/prototypes/orbit/orbit.js": "5d7df0b1801ae08fe6e8f874b74b7695c5adf53d4c5e037d1ed67423b7d1fb25",
+    "docs/prototypes/orbit/orbit-effects.js": "f5dbf250b2924ed15b18e55e9159e6908db7505d51ef1fe2d8136041fc0763d0",
+    "docs/prototypes/orbit/orbit.css": "e48fc343c177d72072f24a5999e1476cb21c62b4be8a0081347166f6a40d1c87",
+    "integrations/dsh-workbench/src/framework/theme.ts": "98f5b7a8039d1241ed5e8ff9c4b93f624776e826ef8878079b84df67152714ff",
+    "integrations/dsh-workbench/src/framework/OrbitHome.tsx": "88b39699422c7d38e597bb3c4a1ff769abbe375a5039f44e2e41fa0a7d58d28a"
   },
   "after": {
-    "docs/prototypes/orbit/index.html": "627e554a3dc114e5b015ed258898c63a5fc9bc8d03f5eb8c4ffdea5fb623108e",
-    "docs/prototypes/orbit/orbit.js": "1c72c452cb4b287a6729b858c64bc2e6fb24c9b87be9fa653625b7d1525a4d42",
-    "docs/prototypes/orbit/orbit-effects.js": "46a70a09e5026370c59501c614b42165126c3c01c811dcd9f3eaf79051e27a0a",
-    "docs/prototypes/orbit/orbit.css": "689159b0c898d27096bd9f48460d4234123006f2933c550c19759b572130b586",
-    "integrations/dsh-workbench/src/framework/theme.ts": "fd936acff3927c640dd8eef76d627c44309f4a12e95fe9f537d09e92873efc90",
-    "integrations/dsh-workbench/src/framework/OrbitHome.tsx": "db33c7de3ba71b56c111ffeedfa014b19f8496f16d1fa823540305d56f5dae3e"
+    "docs/prototypes/orbit/index.html": "c2f87d87750c0ce3595d46f75ecbdc4dc0904c522a0e3264418b1fa13870a5c4",
+    "docs/prototypes/orbit/orbit.js": "5d7df0b1801ae08fe6e8f874b74b7695c5adf53d4c5e037d1ed67423b7d1fb25",
+    "docs/prototypes/orbit/orbit-effects.js": "f5dbf250b2924ed15b18e55e9159e6908db7505d51ef1fe2d8136041fc0763d0",
+    "docs/prototypes/orbit/orbit.css": "e48fc343c177d72072f24a5999e1476cb21c62b4be8a0081347166f6a40d1c87",
+    "integrations/dsh-workbench/src/framework/theme.ts": "98f5b7a8039d1241ed5e8ff9c4b93f624776e826ef8878079b84df67152714ff",
+    "integrations/dsh-workbench/src/framework/OrbitHome.tsx": "88b39699422c7d38e597bb3c4a1ff769abbe375a5039f44e2e41fa0a7d58d28a"
   },
   "sourceStable": true
 }

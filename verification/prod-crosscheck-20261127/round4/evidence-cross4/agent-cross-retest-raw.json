@@ -1,0 +1,513 @@
+{
+  "generatedAt": "2026-11-29T20:35:25.556Z",
+  "base": "http://127.0.0.1:3103",
+  "account": "0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e",
+  "api": [
+    {
+      "path": "/dsh-version",
+      "withHeader": false,
+      "status": 200,
+      "body": {
+        "current": "0.2.3-alpha.2",
+        "packageName": "@deepseek-ai/dsh",
+        "registry": "npm",
+        "status": "current",
+        "checkedAt": "2026-10-17T13:52:16.444Z",
+        "official": [
+          {
+            "tag": "latest",
+            "version": "0.2.0-rc.2"
+          },
+          {
+            "tag": "next",
+            "version": "0.2.1-rc.2"
+          },
+          {
+            "tag": "alpha",
+            "version": "0.2.1-alpha.5"
+          }
+        ],
+        "recommended": {
+          "tag": "alpha",
+          "version": "0.2.1-alpha.5"
+        },
+        "updateAvailable": false,
+        "message": "当前 0.2.3-alpha.2 已是同渠道最新版本。",
+        "error": null,
+        "autoCheck": {
+          "enabled": false,
+          "intervalMinutes": 360,
+          "nextCheckAt": null
+        },
+        "updatedAt": "2026-10-17T13:52:16.444Z",
+        "persistence": "saved"
+      },
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "vary": "Accept-Encoding"
+      },
+      "raw": "{\"current\":\"0.2.3-alpha.2\",\"packageName\":\"@deepseek-ai/dsh\",\"registry\":\"npm\",\"status\":\"current\",\"checkedAt\":\"2026-10-17T13:52:16.444Z\",\"official\":[{\"tag\":\"latest\",\"version\":\"0.2.0-rc.2\"},{\"tag\":\"next\",\"version\":\"0.2.1-rc.2\"},{\"tag\":\"alpha\",\"version\":\"0.2.1-alpha.5\"}],\"recommended\":{\"tag\":\"alpha\",\"ve"
+    },
+    {
+      "path": "/dsh-version",
+      "withHeader": true,
+      "status": 200,
+      "body": {
+        "current": "0.2.3-alpha.2",
+        "packageName": "@deepseek-ai/dsh",
+        "registry": "npm",
+        "status": "current",
+        "checkedAt": "2026-10-17T13:52:16.444Z",
+        "official": [
+          {
+            "tag": "latest",
+            "version": "0.2.0-rc.2"
+          },
+          {
+            "tag": "next",
+            "version": "0.2.1-rc.2"
+          },
+          {
+            "tag": "alpha",
+            "version": "0.2.1-alpha.5"
+          }
+        ],
+        "recommended": {
+          "tag": "alpha",
+          "version": "0.2.1-alpha.5"
+        },
+        "updateAvailable": false,
+        "message": "当前 0.2.3-alpha.2 已是同渠道最新版本。",
+        "error": null,
+        "autoCheck": {
+          "enabled": false,
+          "intervalMinutes": 360,
+          "nextCheckAt": null
+        },
+        "updatedAt": "2026-10-17T13:52:16.444Z",
+        "persistence": "saved"
+      },
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "vary": "Accept-Encoding"
+      },
+      "raw": "{\"current\":\"0.2.3-alpha.2\",\"packageName\":\"@deepseek-ai/dsh\",\"registry\":\"npm\",\"status\":\"current\",\"checkedAt\":\"2026-10-17T13:52:16.444Z\",\"official\":[{\"tag\":\"latest\",\"version\":\"0.2.0-rc.2\"},{\"tag\":\"next\",\"version\":\"0.2.1-rc.2\"},{\"tag\":\"alpha\",\"version\":\"0.2.1-alpha.5\"}],\"recommended\":{\"tag\":\"alpha\",\"ve"
+    },
+    {
+      "path": "/dsh-runtime",
+      "withHeader": false,
+      "status": 200,
+      "body": {
+        "status": "applied",
+        "publishedVersion": 44,
+        "appliedVersion": 44,
+        "checkedAt": "2026-11-29T20:35:00.875Z",
+        "appliedAt": "2026-11-29T20:33:23.936Z",
+        "scope": "new-sessions",
+        "message": "已读回会话预设。请新建或重新打开会话使用；运行中的会话保留原配置。",
+        "flags": {
+          "plan": true,
+          "goal": true,
+          "subagents": false,
+          "agentTeams": true,
+          "mcp": false,
+          "webSearch": true,
+          "webFetch": true,
+          "fileEditing": true,
+          "shell": true,
+          "backgroundJobs": true,
+          "sessionLog": true
+        },
+        "features": [
+          {
+            "id": "plan",
+            "availableIn": [
+              "standard",
+              "ptc",
+              "cordis",
+              "metaontoos"
+            ],
+            "detail": "新会话的规划模式。"
+          },
+          {
+            "id": "goal",
+            "availableIn": [
+              "standard",
+              "ptc",
+              "cordis",
+              "metaontoos"
+            ],
+            "detail": "新会话的目标工具；保留已有目标。"
+          },
+          {
+            "id": "subagents",
+            "availableIn": [
+              "standard",
+              "ptc",
+              "cordis",
+              "metaontoos"
+            ],
+            "detail": "新会话的直接委派，与团队工具互斥。"
+          },
+          {
+            "id": "agentTeams",
+            "availableIn": [
+              "standard",
+              "ptc",
+              "cordis",
+              "metaontoos"
+            ],
+            "detail": "新会话的官方 AgentTeam 工具；保留已有团队。"
+          },
+          {
+            "id": "mcp",
+            "availableIn": [
+              "standard",
+              "ptc",
+              "minimal",
+              "cordis",
+              "metaontoos"
+            ],
+            "detail": "允许不代表已连接；当前实例未配置 MCP 服务器。"
+          },
+          {
+            "id": "webSearch",
+            "availableIn": [
+              "standard",
+              "ptc",
+              "cordis",
+              "metaontoos"
+            ],
+            "detail": "新会话的搜索能力；仍受预设与模型配置约束。"
+          },
+          {
+            "id": "webFetch",
+            "availableIn": [
+              "standard",
+              "ptc",
+              "cordis",
+              "metaontoos"
+            ],
+            "detail": "新会话的网页抓取能力。"
+          },
+          {
+            "id": "fileEditing",
+            "availableIn": [
+              "standard",
+              "ptc",
+              "cordis",
+              "metaontoos"
+            ],
+            "detail": "禁用写入与编辑，保留文件读取；Shell 有独立开关。"
+          },
+          {
+            "id": "shell",
+            "availableIn": [
+              "standard",
+              "ptc",
+              "minimal",
+              "cordis",
+              "metaontoos"
+            ],
+            "detail": "新会话的命令工具，保留原操作系统选择。"
+          },
+          {
+            "id": "backgroundJobs",
+            "availableIn": [
+              "standard",
+              "ptc",
+              "cordis",
+              "metaontoos"
+            ],
+            "detail": "新会话的后台模式与任务工具；保留正在运行的任务。"
+          },
+          {
+            "id": "sessionLog",
+            "availableIn": [
+              "standard",
+              "ptc",
+              "minimal",
+              "cordis",
+              "metaontoos"
+            ],
+            "detail": "官方模型后续请求的会话日志上传设置。"
+          }
+        ],
+        "metaontoosPreset": {
+          "id": "metaontoos",
+          "managed": true,
+          "ready": true
+        }
+      },
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "vary": "Accept-Encoding"
+      },
+      "raw": "{\"status\":\"applied\",\"publishedVersion\":44,\"appliedVersion\":44,\"checkedAt\":\"2026-11-29T20:35:00.875Z\",\"appliedAt\":\"2026-11-29T20:33:23.936Z\",\"scope\":\"new-sessions\",\"message\":\"已读回会话预设。请新建或重新打开会话使用；运行中的会话保留原配置。\",\"flags\":{\"plan\":true,\"goal\":true,\"subagents\":false,\"agentTeams\":true,\"mcp\":false,\"webSearch"
+    },
+    {
+      "path": "/dsh-runtime",
+      "withHeader": true,
+      "status": 200,
+      "body": {
+        "status": "applied",
+        "publishedVersion": 44,
+        "appliedVersion": 44,
+        "checkedAt": "2026-11-29T20:35:00.875Z",
+        "appliedAt": "2026-11-29T20:33:23.936Z",
+        "scope": "new-sessions",
+        "message": "已读回会话预设。请新建或重新打开会话使用；运行中的会话保留原配置。",
+        "flags": {
+          "plan": true,
+          "goal": true,
+          "subagents": false,
+          "agentTeams": true,
+          "mcp": false,
+          "webSearch": true,
+          "webFetch": true,
+          "fileEditing": true,
+          "shell": true,
+          "backgroundJobs": true,
+          "sessionLog": true
+        },
+        "features": [
+          {
+            "id": "plan",
+            "availableIn": [
+              "standard",
+              "ptc",
+              "cordis",
+              "metaontoos"
+            ],
+            "detail": "新会话的规划模式。"
+          },
+          {
+            "id": "goal",
+            "availableIn": [
+              "standard",
+              "ptc",
+              "cordis",
+              "metaontoos"
+            ],
+            "detail": "新会话的目标工具；保留已有目标。"
+          },
+          {
+            "id": "subagents",
+            "availableIn": [
+              "standard",
+              "ptc",
+              "cordis",
+              "metaontoos"
+            ],
+            "detail": "新会话的直接委派，与团队工具互斥。"
+          },
+          {
+            "id": "agentTeams",
+            "availableIn": [
+              "standard",
+              "ptc",
+              "cordis",
+              "metaontoos"
+            ],
+            "detail": "新会话的官方 AgentTeam 工具；保留已有团队。"
+          },
+          {
+            "id": "mcp",
+            "availableIn": [
+              "standard",
+              "ptc",
+              "minimal",
+              "cordis",
+              "metaontoos"
+            ],
+            "detail": "允许不代表已连接；当前实例未配置 MCP 服务器。"
+          },
+          {
+            "id": "webSearch",
+            "availableIn": [
+              "standard",
+              "ptc",
+              "cordis",
+              "metaontoos"
+            ],
+            "detail": "新会话的搜索能力；仍受预设与模型配置约束。"
+          },
+          {
+            "id": "webFetch",
+            "availableIn": [
+              "standard",
+              "ptc",
+              "cordis",
+              "metaontoos"
+            ],
+            "detail": "新会话的网页抓取能力。"
+          },
+          {
+            "id": "fileEditing",
+            "availableIn": [
+              "standard",
+              "ptc",
+              "cordis",
+              "metaontoos"
+            ],
+            "detail": "禁用写入与编辑，保留文件读取；Shell 有独立开关。"
+          },
+          {
+            "id": "shell",
+            "availableIn": [
+              "standard",
+              "ptc",
+              "minimal",
+              "cordis",
+              "metaontoos"
+            ],
+            "detail": "新会话的命令工具，保留原操作系统选择。"
+          },
+          {
+            "id": "backgroundJobs",
+            "availableIn": [
+              "standard",
+              "ptc",
+              "cordis",
+              "metaontoos"
+            ],
+            "detail": "新会话的后台模式与任务工具；保留正在运行的任务。"
+          },
+          {
+            "id": "sessionLog",
+            "availableIn": [
+              "standard",
+              "ptc",
+              "minimal",
+              "cordis",
+              "metaontoos"
+            ],
+            "detail": "官方模型后续请求的会话日志上传设置。"
+          }
+        ],
+        "metaontoosPreset": {
+          "id": "metaontoos",
+          "managed": true,
+          "ready": true
+        }
+      },
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "vary": "Accept-Encoding"
+      },
+      "raw": "{\"status\":\"applied\",\"publishedVersion\":44,\"appliedVersion\":44,\"checkedAt\":\"2026-11-29T20:35:00.875Z\",\"appliedAt\":\"2026-11-29T20:33:23.936Z\",\"scope\":\"new-sessions\",\"message\":\"已读回会话预设。请新建或重新打开会话使用；运行中的会话保留原配置。\",\"flags\":{\"plan\":true,\"goal\":true,\"subagents\":false,\"agentTeams\":true,\"mcp\":false,\"webSearch"
+    }
+  ],
+  "ui": [
+    {
+      "step": "UI03.shared.dshFlags",
+      "url": "http://127.0.0.1:3103/workbench",
+      "title": "HuntianOS",
+      "text": "HuntianOS\n新会话\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\n插件\n自动化任务\n更多\n工作区\nworkspace\n个人工作区\n新会话\n发布态设备清单及来源说明\n2天\n查询平台设备台账清单\n2天\n入库单明细查询与物料编码相关对象排查\n28天\n本体实体数据统计与柱状图\n28天\n采购订单明细与供应商分析\n1个月\n展开其余 6 个会话\n工作台操作员\n官方网站\n退出登录\n设置\n共享配置\n\n平台基础与控制\n\n成员与身份\n角色与授权\n执行策略\n凭据引用\n公共参数\n品牌与外观\ndsh 功能开关\n变更记录\n当前具有管理权限\n\n共享配置 / dsh 功能开关\n\ndsh 功能开关\n管理规划、协作、工具、任务与记录的配置。\n刷新配置\n版本与更新\n已是最新\n当前运行版本\nv0.2.3-alpha.2\n来自已安装的官方包\n官方同渠道版本\n0.2.1-alpha.5\nalpha 通道\n最近检查\n2026/10/17 21:52:16\n仅手动检查\nlatest\n0.2.0-rc.2\nnext\n0.2.1-rc.2\nalpha\n0.2.1-alpha.5\n\n当前 0.2.3-alpha.2 已是同渠道最新版本。\n\n已保存到共享配置服务 · 2026/10/17 21:52:16。\n\n检查官方版本\n开启自动检查任务\n\n检查结果和自动检查设置保存到共享配置服务；更新按钮只应用平台已构建的运行时镜像，重建当前个人容器并保留数据卷。自动检查只读取 npm 官方注册表并提示新版本，不会自行升级。\n\n实例应用状态\n已应用\n已保存草稿\n与已发布一致\n已发布版本\nv44\n实例应用版本\nv44\n\n已读回会话预设。请新建或重新打开会话使用；运行中的会话保留原配置。\n\n规划、协作与工具策略用于新会话和恢复会话；运行中的会话与任务保留原配置。日志开关用于后续模型请求。\n\n实例应用值表示允许或禁用；预设范围由实例读回。MCP 允许接入不代表已配置服务器。\n\n最近检查：2026/11/30 04:35:10 · 应用时间：2026/11/30 04:33:23\n\n打开此标签时每 5 秒刷新运行状态。\n功能配置\n回滚到上一生效版本\n核对并发布开关\n功能\t分组\t已发布值\t实例应用值\t预设范围 / 说明\t草稿开关\n规划模式\t规划与协作\t允许\t允许\tstandard、ptc、cordis、metaontoos\n新会话的规划模式。\n\t\n开启\nGoal 持续目标\t规划与协作\t允许\t允许\tstandard、ptc、cordis、metaontoos\n新会话的目标工具；保留已有目标。\n\t\n开启\n直接子 Agent 委派\t规划与协作\t禁用\t禁用\tstandard、ptc、cordis、metaontoos\n新会话的直接委派，与团队工具互斥。\n\t\n关闭\nAgentTeam 团队协作\t规划与协作\t允许\t允许\tstandard、ptc、cordis、metaontoos\n新会话的官方 AgentTeam 工具；保留已有团队。\n\t\n开启\nMCP 服务与工具\t工具与访问\t禁用\t禁用\tstandard、ptc、minimal、cordis、metaontoos\n允许不代表已连接；当前实例未配置 MCP 服务器。\n\t\n关闭\n联网搜索\t工具与访问\t允许\t允许\tstandard、ptc、cordis、metaontoos\n新会话的搜索能力；仍受预设与模型配置约束。\n\t\n开启\n网页抓取\t工具与访问\t允许\t允许\tstandard、ptc、cordis、metaontoos\n新会话的网页抓取能力。\n\t\n开启\n工作区文件编辑\t工具与访问\t允许\t允许\tstandard、ptc、cordis、metaontoos\n禁用写入与编辑，保留文件读取；Shell 有独立开关。\n\t\n开启\n命令执行\t工具",
+      "errorKeywords": [],
+      "net": [
+        {
+          "phase": "request",
+          "method": "GET",
+          "url": "/metaontoos-platform/dsh-runtime",
+          "cookie": false,
+          "accountHeader": null
+        },
+        {
+          "phase": "request",
+          "method": "GET",
+          "url": "/metaontoos-platform/dsh-version",
+          "cookie": false,
+          "accountHeader": null
+        },
+        {
+          "phase": "response",
+          "status": 200,
+          "url": "/metaontoos-platform/dsh-runtime",
+          "body": "{\"status\":\"applied\",\"publishedVersion\":44,\"appliedVersion\":44,\"checkedAt\":\"2026-11-29T20:35:10.874Z\",\"appliedAt\":\"2026-11-29T20:33:23.936Z\",\"scope\":\"new-sessions\",\"message\":\"已读回会话预设。请新建或重新打开会话使用；运行中的会话保留原配置。\",\"flags\":{\"plan\":true,\"goal\":true,\"subagents\":false,\"agentTeams\":true,\"mcp\":false,\"webSearch"
+        },
+        {
+          "phase": "response",
+          "status": 200,
+          "url": "/metaontoos-platform/dsh-version",
+          "body": "{\"current\":\"0.2.3-alpha.2\",\"packageName\":\"@deepseek-ai/dsh\",\"registry\":\"npm\",\"status\":\"current\",\"checkedAt\":\"2026-10-17T13:52:16.444Z\",\"official\":[{\"tag\":\"latest\",\"version\":\"0.2.0-rc.2\"},{\"tag\":\"next\",\"version\":\"0.2.1-rc.2\"},{\"tag\":\"alpha\",\"version\":\"0.2.1-alpha.5\"}],\"recommended\":{\"tag\":\"alpha\",\"ve"
+        }
+      ]
+    },
+    {
+      "step": "UI06.businessObjects",
+      "url": "http://127.0.0.1:3103/workbench",
+      "title": "HuntianOS",
+      "text": "HuntianOS\n新会话\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\n插件\n自动化任务\n更多\n工作区\nworkspace\n个人工作区\n新会话\n发布态设备清单及来源说明\n2天\n查询平台设备台账清单\n2天\n入库单明细查询与物料编码相关对象排查\n28天\n本体实体数据统计与柱状图\n28天\n采购订单明细与供应商分析\n1个月\n展开其余 6 个会话\n工作台操作员\n官方网站\n退出登录\n设置\n数据目录\n数据接入\n业务对象\n待处理\n数据运算\n运行记录\n数据服务\n添加数据\n\n数据中心 / 业务对象\n\n业务对象\n\n按已发布本体版本查看业务对象与关系，追溯每项记录来自哪份数据；字段与历史数据均遵守当前权限。\n\n重新读取\n\n本体权威存储 · 已就绪\n\n已发布本体版本\nacceptance-r6-f1-20261126000349 · 1\nlocal-ontology · 22\nlocal-ontology · 23.1\nlocal-ontology · snapshot-4\nlocal-ontology · snapshot-5 · 当前生效\nlocal-ontology · snapshot-6\nlocal-ontology · snapshot-7\n本地初始化验收_20261026 · 1\n对象关系\n每页\n10\n20\n50\n全部类型\npartner\nwork-item\nresource\nobject-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f\nobject-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef\nobject-create-ab7ec79e-7617-49c6-ae2e-b692230399d0\nobject-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88\nobject-excel-demo-device-1015\nobject-excel-demo-workshop-1015\nobject-poc-material\nobject-poc-finished-product\nobject-poc-bom\nobject-poc-equipment\nobject-poc-warehouse\nobject-poc-storage-bin\nobject-poc-routing\nobject-poc-routing-step\nobject-poc-supplier\nobject-poc-mps-header\nobject-poc-mps-plan-line\nobject-poc-plan-change\nobject-poc-production-order\nobject-poc-production-task\nobject-poc-task-detail\nobject-poc-purchase-order\nobject-poc-purchase-order-line\nobject-poc-arrival-order\nobject-poc-arrival-order-line\nobject-poc-inbound-order\nobject-poc-inbound-order-line\nobject-poc-inventory\nobject-poc-shipment-detail\nobject-poc-mrp-run-result\nobject-2e18def6-79d7-4457-891b-c91e379fd1f8\n搜索全部已发布记录\n搜索\n\n数据修订 69 · 授权修订 366\n\n对象\tproperty-excel-demo-device-1015-code\tproperty-excel-demo-",
+      "errorKeywords": [
+        "重新读取"
+      ],
+      "net": [
+        {
+          "method": "GET",
+          "url": "/metaontoos-platform/semantic-data-api/status",
+          "status": 200,
+          "total": null,
+          "dataRevision": null,
+          "items": null
+        },
+        {
+          "method": "GET",
+          "url": "/metaontoos-platform/semantic-data-api/status",
+          "status": 200,
+          "total": null,
+          "dataRevision": null,
+          "items": null
+        },
+        {
+          "method": "GET",
+          "url": "/metaontoos-platform/semantic-data-api/catalog",
+          "status": 200,
+          "total": null,
+          "dataRevision": "69",
+          "items": null
+        },
+        {
+          "method": "GET",
+          "url": "/metaontoos-platform/semantic-data-api/objects?modelId=local-ontology&version=snapshot-5&page=1&pageSize=20&dataRevision=69",
+          "status": 200,
+          "total": 21,
+          "dataRevision": "69",
+          "items": 20
+        }
+      ]
+    },
+    {
+      "step": "F04.ontology",
+      "target": "/workbench/ontology",
+      "finalUrl": "http://127.0.0.1:3103/workbench/ontology",
+      "status": 200,
+      "title": "HuntianOS",
+      "text": "HuntianOS\n新会话\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\n插件\n自动化任务\n更多\n工作区\nworkspace\n个人工作区\n工作台操作员\n官方网站\n退出登录\n设置\n探索未至之境预览版\n选择工作区\n选择一个工作区开始",
+      "chooserOnly": false,
+      "markerMatched": true
+    },
+    {
+      "step": "F04.knowledge-sources",
+      "target": "/workbench/knowledge?section=sources",
+      "finalUrl": "http://127.0.0.1:3103/workbench/knowledge?section=sources",
+      "status": 200,
+      "title": "HuntianOS",
+      "text": "HuntianOS\n新会话\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\n插件\n自动化任务\n更多\n工作区\nworkspace\n个人工作区\n工作台操作员\n官方网站\n退出登录\n设置\n探索未至之境预览版\n选择工作区\n选择一个工作区开始",
+      "chooserOnly": true,
+      "markerMatched": false
+    }
+  ]
+}

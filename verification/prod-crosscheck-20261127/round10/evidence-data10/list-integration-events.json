@@ -1,0 +1,219 @@
+{
+  "method": "GET",
+  "path": "/metaontoos-platform/data-api/integration/events",
+  "status": 200,
+  "durationMs": 307,
+  "bytes": 4758,
+  "error": null,
+  "json": {
+    "items": [
+      {
+        "id": "07cf73b4-b909-4ffe-8704-2980f257c1e3",
+        "eventType": "ABORT",
+        "occurredAt": "2026-11-26T02:47:18.589Z",
+        "aggregateKind": "run",
+        "aggregateId": "e0171667-c627-4b28-a3e5-67527ec733e7",
+        "status": "pending",
+        "attempts": 0,
+        "replays": 0
+      },
+      {
+        "id": "34be9b6a-2175-47cc-8c4d-36331dab9861",
+        "eventType": "RUNNING",
+        "occurredAt": "2026-11-26T02:47:18.144Z",
+        "aggregateKind": "run",
+        "aggregateId": "e0171667-c627-4b28-a3e5-67527ec733e7",
+        "status": "pending",
+        "attempts": 0,
+        "replays": 0
+      },
+      {
+        "id": "011c8a79-1408-4d13-8d0a-005a895f38ce",
+        "eventType": "START",
+        "occurredAt": "2026-11-26T02:47:17.990Z",
+        "aggregateKind": "run",
+        "aggregateId": "e0171667-c627-4b28-a3e5-67527ec733e7",
+        "status": "pending",
+        "attempts": 0,
+        "replays": 0
+      },
+      {
+        "id": "83858136-a1ad-4215-82f2-fd26f02cd753",
+        "eventType": "COMPLETE",
+        "occurredAt": "2026-11-26T02:47:15.878Z",
+        "aggregateKind": "run",
+        "aggregateId": "2433ffb1-1cd4-4c82-ad19-fa736a0b25ef",
+        "status": "pending",
+        "attempts": 0,
+        "replays": 0
+      },
+      {
+        "id": "26e8ea6c-b4fa-4e2c-898f-442187897168",
+        "eventType": "RUNNING",
+        "occurredAt": "2026-11-26T02:47:14.923Z",
+        "aggregateKind": "run",
+        "aggregateId": "2433ffb1-1cd4-4c82-ad19-fa736a0b25ef",
+        "status": "pending",
+        "attempts": 0,
+        "replays": 0
+      },
+      {
+        "id": "4b508ceb-2792-4ac2-8efb-f08631cc675c",
+        "eventType": "START",
+        "occurredAt": "2026-11-26T02:47:14.766Z",
+        "aggregateKind": "run",
+        "aggregateId": "2433ffb1-1cd4-4c82-ad19-fa736a0b25ef",
+        "status": "pending",
+        "attempts": 0,
+        "replays": 0
+      },
+      {
+        "id": "38f9faef-f850-46ad-870e-13e894f45470",
+        "eventType": "FAIL",
+        "occurredAt": "2026-11-26T02:47:13.350Z",
+        "aggregateKind": "run",
+        "aggregateId": "b2b8a4e4-217b-4146-bf8c-a10465f4a9f6",
+        "status": "pending",
+        "attempts": 0,
+        "replays": 0
+      },
+      {
+        "id": "ded90f47-518a-49b3-8de4-d74c385d9ba3",
+        "eventType": "RUNNING",
+        "occurredAt": "2026-11-26T02:47:13.098Z",
+        "aggregateKind": "run",
+        "aggregateId": "b2b8a4e4-217b-4146-bf8c-a10465f4a9f6",
+        "status": "pending",
+        "attempts": 0,
+        "replays": 0
+      },
+      {
+        "id": "3bf55d70-6d96-4156-8792-563d261595e3",
+        "eventType": "START",
+        "occurredAt": "2026-11-26T02:47:12.766Z",
+        "aggregateKind": "run",
+        "aggregateId": "b2b8a4e4-217b-4146-bf8c-a10465f4a9f6",
+        "status": "pending",
+        "attempts": 0,
+        "replays": 0
+      },
+      {
+        "id": "5b09f973-2cfe-4a2d-8f7b-7703d5c1ed83",
+        "eventType": "COMPLETE",
+        "occurredAt": "2026-11-26T02:47:11.213Z",
+        "aggregateKind": "run",
+        "aggregateId": "e6f73fd5-0ac4-44e7-823d-1854933f1b89",
+        "status": "pending",
+        "attempts": 0,
+        "replays": 0
+      },
+      {
+        "id": "89888d0e-1316-46ea-8acc-743c534de466",
+        "eventType": "RUNNING",
+        "occurredAt": "2026-11-26T02:47:10.038Z",
+        "aggregateKind": "run",
+        "aggregateId": "e6f73fd5-0ac4-44e7-823d-1854933f1b89",
+        "status": "pending",
+        "attempts": 0,
+        "replays": 0
+      },
+      {
+        "id": "7aeea4c8-261d-41b1-804e-679491144211",
+        "eventType": "START",
+        "occurredAt": "2026-11-26T02:47:09.860Z",
+        "aggregateKind": "run",
+        "aggregateId": "e6f73fd5-0ac4-44e7-823d-1854933f1b89",
+        "status": "pending",
+        "attempts": 0,
+        "replays": 0
+      },
+      {
+        "id": "d381b11d-b79f-4cb4-85b6-629cf11e3cca",
+        "eventType": "COMPLETE",
+        "occurredAt": "2026-11-26T02:47:03.585Z",
+        "aggregateKind": "run",
+        "aggregateId": "5fbd5026-7e9b-442b-b562-7761771e1f44",
+        "status": "pending",
+        "attempts": 0,
+        "replays": 0
+      },
+      {
+        "id": "c11d2fce-d904-4dc1-896c-e4df23522df3",
+        "eventType": "RUNNING",
+        "occurredAt": "2026-11-26T02:47:02.581Z",
+        "aggregateKind": "run",
+        "aggregateId": "5fbd5026-7e9b-442b-b562-7761771e1f44",
+        "status": "pending",
+        "attempts": 0,
+        "replays": 0
+      },
+      {
+        "id": "603520db-f4c1-40a2-820a-480642ec2b84",
+        "eventType": "START",
+        "occurredAt": "2026-11-26T02:47:02.393Z",
+        "aggregateKind": "run",
+        "aggregateId": "5fbd5026-7e9b-442b-b562-7761771e1f44",
+        "status": "pending",
+        "attempts": 0,
+        "replays": 0
+      },
+      {
+        "id": "7ef49d9c-1fbd-4a00-8399-3a1a598414e2",
+        "eventType": "DATASET",
+        "occurredAt": "2026-11-26T02:47:02.035Z",
+        "aggregateKind": "dataset",
+        "aggregateId": "3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f",
+        "status": "pending",
+        "attempts": 0,
+        "replays": 0
+      },
+      {
+        "id": "b40faf44-35a6-4059-8998-c9bf96c97062",
+        "eventType": "ABORT",
+        "occurredAt": "2026-11-26T02:43:10.995Z",
+        "aggregateKind": "run",
+        "aggregateId": "24169c4e-e6a5-474e-90b5-5c99cb10c6c9",
+        "status": "pending",
+        "attempts": 0,
+        "replays": 0
+      },
+      {
+        "id": "71227883-46cb-44e8-8332-8c59ea9c572d",
+        "eventType": "RUNNING",
+        "occurredAt": "2026-11-26T02:43:10.552Z",
+        "aggregateKind": "run",
+        "aggregateId": "24169c4e-e6a5-474e-90b5-5c99cb10c6c9",
+        "status": "pending",
+        "attempts": 0,
+        "replays": 0
+      },
+      {
+        "id": "8bff9246-67c7-4bdd-83a9-2989e4d6ce72",
+        "eventType": "START",
+        "occurredAt": "2026-11-26T02:43:10.319Z",
+        "aggregateKind": "run",
+        "aggregateId": "24169c4e-e6a5-474e-90b5-5c99cb10c6c9",
+        "status": "pending",
+        "attempts": 0,
+        "replays": 0
+      },
+      {
+        "id": "55b56200-c6b3-456c-8e0f-6f7f38c8189e",
+        "eventType": "COMPLETE",
+        "occurredAt": "2026-11-26T02:43:08.226Z",
+        "aggregateKind": "run",
+        "aggregateId": "fa6bc85e-021c-4dfa-be0c-63fcc7c85120",
+        "status": "pending",
+        "attempts": 0,
+        "replays": 0
+      }
+    ],
+    "nextCursor": "WyIyMDI2LTExLTI2VDAyOjQzOjA4LjIyNloiLCI1NWI1NjIwMC1jNmIzLTQ1NmMtOGUwZi02ZjdmMzhjODE4OWUiXQ",
+    "relay": {
+      "enabled": false,
+      "intervalMs": 15000,
+      "maxAttempts": 5,
+      "sinkConfigured": false
+    }
+  }
+}

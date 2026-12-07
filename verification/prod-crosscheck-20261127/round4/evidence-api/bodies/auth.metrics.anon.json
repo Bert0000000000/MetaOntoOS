@@ -1,0 +1,17 @@
+{
+ "id": "auth.metrics.anon",
+ "method": "GET",
+ "path": "/metrics",
+ "base": "api",
+ "status": 401,
+ "headers": {
+  "cache-control": "no-store",
+  "connection": "keep-alive",
+  "content-length": "84",
+  "content-type": "application/json; charset=utf-8",
+  "date": "Sun, 29 Nov 2026 20:19:40 GMT",
+  "keep-alive": "timeout=72",
+  "x-content-type-options": "nosniff"
+ },
+ "body": "{\"message\":\"请通过已授权宿主访问本地工作区。\",\"code\":\"UNAUTHORIZED\"}"
+}

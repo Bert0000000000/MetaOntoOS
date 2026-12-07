@@ -1,0 +1,12 @@
+{
+  "method": "DELETE",
+  "path": "/metaontoos-platform/data-api/columnar/9778744c-6d56-4d0b-8d8f-0d44a3ab229a",
+  "status": 404,
+  "durationMs": 285,
+  "bytes": 50,
+  "error": null,
+  "json": {
+    "message": "列式快照不存在。",
+    "code": "COLUMNAR_NOT_FOUND"
+  }
+}

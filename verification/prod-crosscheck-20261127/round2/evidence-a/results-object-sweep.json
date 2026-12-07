@@ -1,0 +1,657 @@
+{
+  "types": 33,
+  "rows": [
+    {
+      "objectId": "partner",
+      "draft": {
+        "status": 200,
+        "ms": 455,
+        "bytes": 1717,
+        "items": null,
+        "complete": true,
+        "error": null
+      },
+      "published": {
+        "status": 422,
+        "ms": 666,
+        "items": null,
+        "error": "BOUND_SOURCE_UNAVAILABLE",
+        "message": "指定正式版本不可读取。"
+      }
+    },
+    {
+      "objectId": "work-item",
+      "draft": {
+        "status": 200,
+        "ms": 528,
+        "bytes": 1765,
+        "items": null,
+        "complete": true,
+        "error": null
+      },
+      "published": {
+        "status": 422,
+        "ms": 192,
+        "items": null,
+        "error": "BOUND_SOURCE_UNAVAILABLE",
+        "message": "指定正式版本不可读取。"
+      }
+    },
+    {
+      "objectId": "resource",
+      "draft": {
+        "status": 200,
+        "ms": 675,
+        "bytes": 1741,
+        "items": null,
+        "complete": true,
+        "error": null
+      },
+      "published": {
+        "status": 422,
+        "ms": 440,
+        "items": null,
+        "error": "BOUND_SOURCE_UNAVAILABLE",
+        "message": "指定正式版本不可读取。"
+      }
+    },
+    {
+      "objectId": "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f",
+      "draft": {
+        "status": 422,
+        "ms": 272,
+        "bytes": 56,
+        "items": null,
+        "complete": null,
+        "error": "BOUND_OBJECT_UNBOUND"
+      },
+      "published": {
+        "status": 422,
+        "ms": 407,
+        "items": null,
+        "error": "BOUND_SOURCE_UNAVAILABLE",
+        "message": "指定正式版本不可读取。"
+      }
+    },
+    {
+      "objectId": "object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef",
+      "draft": {
+        "status": 422,
+        "ms": 572,
+        "bytes": 56,
+        "items": null,
+        "complete": null,
+        "error": "BOUND_OBJECT_UNBOUND"
+      },
+      "published": {
+        "status": 422,
+        "ms": 520,
+        "items": null,
+        "error": "BOUND_SOURCE_UNAVAILABLE",
+        "message": "指定正式版本不可读取。"
+      }
+    },
+    {
+      "objectId": "object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0",
+      "draft": {
+        "status": 422,
+        "ms": 513,
+        "bytes": 56,
+        "items": null,
+        "complete": null,
+        "error": "BOUND_OBJECT_UNBOUND"
+      },
+      "published": {
+        "status": 422,
+        "ms": 680,
+        "items": null,
+        "error": "BOUND_OBJECT_UNBOUND",
+        "message": "对象尚未绑定可查询来源。"
+      }
+    },
+    {
+      "objectId": "object-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88",
+      "draft": {
+        "status": 422,
+        "ms": 995,
+        "bytes": 56,
+        "items": null,
+        "complete": null,
+        "error": "BOUND_OBJECT_UNBOUND"
+      },
+      "published": {
+        "status": 422,
+        "ms": 182,
+        "items": null,
+        "error": "BOUND_SOURCE_UNAVAILABLE",
+        "message": "指定正式版本不可读取。"
+      }
+    },
+    {
+      "objectId": "object-excel-demo-device-1015",
+      "draft": {
+        "status": 200,
+        "ms": 392,
+        "bytes": 2810,
+        "items": null,
+        "complete": true,
+        "error": null
+      },
+      "published": {
+        "status": 422,
+        "ms": 167,
+        "items": null,
+        "error": "BOUND_SOURCE_UNAVAILABLE",
+        "message": "指定正式版本不可读取。"
+      }
+    },
+    {
+      "objectId": "object-excel-demo-workshop-1015",
+      "draft": {
+        "status": 200,
+        "ms": 257,
+        "bytes": 1866,
+        "items": null,
+        "complete": true,
+        "error": null
+      },
+      "published": {
+        "status": 422,
+        "ms": 181,
+        "items": null,
+        "error": "BOUND_SOURCE_UNAVAILABLE",
+        "message": "指定正式版本不可读取。"
+      }
+    },
+    {
+      "objectId": "object-poc-material",
+      "draft": {
+        "status": 422,
+        "ms": 189,
+        "bytes": 52,
+        "items": null,
+        "complete": null,
+        "error": "BOUND_VALUE_INVALID"
+      },
+      "published": {
+        "status": 422,
+        "ms": 180,
+        "items": null,
+        "error": "BOUND_OBJECT_UNBOUND",
+        "message": "对象尚未绑定可查询来源。"
+      }
+    },
+    {
+      "objectId": "object-poc-finished-product",
+      "draft": {
+        "status": 422,
+        "ms": 288,
+        "bytes": 52,
+        "items": null,
+        "complete": null,
+        "error": "BOUND_VALUE_INVALID"
+      },
+      "published": {
+        "status": 422,
+        "ms": 310,
+        "items": null,
+        "error": "BOUND_SOURCE_UNAVAILABLE",
+        "message": "指定正式版本不可读取。"
+      }
+    },
+    {
+      "objectId": "object-poc-bom",
+      "draft": {
+        "status": 422,
+        "ms": 206,
+        "bytes": 52,
+        "items": null,
+        "complete": null,
+        "error": "BOUND_VALUE_INVALID"
+      },
+      "published": {
+        "status": 422,
+        "ms": 178,
+        "items": null,
+        "error": "BOUND_SOURCE_UNAVAILABLE",
+        "message": "指定正式版本不可读取。"
+      }
+    },
+    {
+      "objectId": "object-poc-equipment",
+      "draft": {
+        "status": 200,
+        "ms": 259,
+        "bytes": 1239,
+        "items": null,
+        "complete": true,
+        "error": null
+      },
+      "published": {
+        "status": 422,
+        "ms": 235,
+        "items": null,
+        "error": "BOUND_SOURCE_UNAVAILABLE",
+        "message": "指定正式版本不可读取。"
+      }
+    },
+    {
+      "objectId": "object-poc-warehouse",
+      "draft": {
+        "status": 200,
+        "ms": 290,
+        "bytes": 2272,
+        "items": null,
+        "complete": true,
+        "error": null
+      },
+      "published": {
+        "status": 422,
+        "ms": 274,
+        "items": null,
+        "error": "BOUND_SOURCE_UNAVAILABLE",
+        "message": "指定正式版本不可读取。"
+      }
+    },
+    {
+      "objectId": "object-poc-storage-bin",
+      "draft": {
+        "status": 200,
+        "ms": 326,
+        "bytes": 1421,
+        "items": null,
+        "complete": true,
+        "error": null
+      },
+      "published": {
+        "status": 422,
+        "ms": 181,
+        "items": null,
+        "error": "BOUND_SOURCE_UNAVAILABLE",
+        "message": "指定正式版本不可读取。"
+      }
+    },
+    {
+      "objectId": "object-poc-routing",
+      "draft": {
+        "status": 200,
+        "ms": 327,
+        "bytes": 1791,
+        "items": null,
+        "complete": true,
+        "error": null
+      },
+      "published": {
+        "status": 422,
+        "ms": 179,
+        "items": null,
+        "error": "BOUND_SOURCE_UNAVAILABLE",
+        "message": "指定正式版本不可读取。"
+      }
+    },
+    {
+      "objectId": "object-poc-routing-step",
+      "draft": {
+        "status": 422,
+        "ms": 184,
+        "bytes": 52,
+        "items": null,
+        "complete": null,
+        "error": "BOUND_VALUE_INVALID"
+      },
+      "published": {
+        "status": 422,
+        "ms": 171,
+        "items": null,
+        "error": "BOUND_SOURCE_UNAVAILABLE",
+        "message": "指定正式版本不可读取。"
+      }
+    },
+    {
+      "objectId": "object-poc-supplier",
+      "draft": {
+        "status": 422,
+        "ms": 354,
+        "bytes": 52,
+        "items": null,
+        "complete": null,
+        "error": "BOUND_VALUE_INVALID"
+      },
+      "published": {
+        "status": 422,
+        "ms": 840,
+        "items": null,
+        "error": "BOUND_SOURCE_UNAVAILABLE",
+        "message": "指定正式版本不可读取。"
+      }
+    },
+    {
+      "objectId": "object-poc-mps-header",
+      "draft": {
+        "status": 200,
+        "ms": 328,
+        "bytes": 1874,
+        "items": null,
+        "complete": true,
+        "error": null
+      },
+      "published": {
+        "status": 422,
+        "ms": 174,
+        "items": null,
+        "error": "BOUND_SOURCE_UNAVAILABLE",
+        "message": "指定正式版本不可读取。"
+      }
+    },
+    {
+      "objectId": "object-poc-mps-plan-line",
+      "draft": {
+        "status": 422,
+        "ms": 169,
+        "bytes": 52,
+        "items": null,
+        "complete": null,
+        "error": "BOUND_VALUE_INVALID"
+      },
+      "published": {
+        "status": 422,
+        "ms": 176,
+        "items": null,
+        "error": "BOUND_SOURCE_UNAVAILABLE",
+        "message": "指定正式版本不可读取。"
+      }
+    },
+    {
+      "objectId": "object-poc-plan-change",
+      "draft": {
+        "status": 200,
+        "ms": 248,
+        "bytes": 2140,
+        "items": null,
+        "complete": true,
+        "error": null
+      },
+      "published": {
+        "status": 422,
+        "ms": 222,
+        "items": null,
+        "error": "BOUND_SOURCE_UNAVAILABLE",
+        "message": "指定正式版本不可读取。"
+      }
+    },
+    {
+      "objectId": "object-poc-production-order",
+      "draft": {
+        "status": 200,
+        "ms": 353,
+        "bytes": 2933,
+        "items": null,
+        "complete": true,
+        "error": null
+      },
+      "published": {
+        "status": 422,
+        "ms": 325,
+        "items": null,
+        "error": "BOUND_SOURCE_UNAVAILABLE",
+        "message": "指定正式版本不可读取。"
+      }
+    },
+    {
+      "objectId": "object-poc-production-task",
+      "draft": {
+        "status": 200,
+        "ms": 673,
+        "bytes": 1702,
+        "items": null,
+        "complete": true,
+        "error": null
+      },
+      "published": {
+        "status": 422,
+        "ms": 396,
+        "items": null,
+        "error": "BOUND_SOURCE_UNAVAILABLE",
+        "message": "指定正式版本不可读取。"
+      }
+    },
+    {
+      "objectId": "object-poc-task-detail",
+      "draft": {
+        "status": 200,
+        "ms": 646,
+        "bytes": 1650,
+        "items": null,
+        "complete": true,
+        "error": null
+      },
+      "published": {
+        "status": 422,
+        "ms": 222,
+        "items": null,
+        "error": "BOUND_SOURCE_UNAVAILABLE",
+        "message": "指定正式版本不可读取。"
+      }
+    },
+    {
+      "objectId": "object-poc-purchase-order",
+      "draft": {
+        "status": 200,
+        "ms": 376,
+        "bytes": 2296,
+        "items": null,
+        "complete": true,
+        "error": null
+      },
+      "published": {
+        "status": 422,
+        "ms": 170,
+        "items": null,
+        "error": "BOUND_SOURCE_UNAVAILABLE",
+        "message": "指定正式版本不可读取。"
+      }
+    },
+    {
+      "objectId": "object-poc-purchase-order-line",
+      "draft": {
+        "status": 200,
+        "ms": 272,
+        "bytes": 3107,
+        "items": null,
+        "complete": true,
+        "error": null
+      },
+      "published": {
+        "status": 422,
+        "ms": 261,
+        "items": null,
+        "error": "BOUND_SOURCE_UNAVAILABLE",
+        "message": "指定正式版本不可读取。"
+      }
+    },
+    {
+      "objectId": "object-poc-arrival-order",
+      "draft": {
+        "status": 200,
+        "ms": 467,
+        "bytes": 2657,
+        "items": null,
+        "complete": true,
+        "error": null
+      },
+      "published": {
+        "status": 422,
+        "ms": 218,
+        "items": null,
+        "error": "BOUND_SOURCE_UNAVAILABLE",
+        "message": "指定正式版本不可读取。"
+      }
+    },
+    {
+      "objectId": "object-poc-arrival-order-line",
+      "draft": {
+        "status": 422,
+        "ms": 192,
+        "bytes": 52,
+        "items": null,
+        "complete": null,
+        "error": "BOUND_VALUE_INVALID"
+      },
+      "published": {
+        "status": 422,
+        "ms": 171,
+        "items": null,
+        "error": "BOUND_SOURCE_UNAVAILABLE",
+        "message": "指定正式版本不可读取。"
+      }
+    },
+    {
+      "objectId": "object-poc-inbound-order",
+      "draft": {
+        "status": 200,
+        "ms": 374,
+        "bytes": 2629,
+        "items": null,
+        "complete": true,
+        "error": null
+      },
+      "published": {
+        "status": 422,
+        "ms": 173,
+        "items": null,
+        "error": "BOUND_SOURCE_UNAVAILABLE",
+        "message": "指定正式版本不可读取。"
+      }
+    },
+    {
+      "objectId": "object-poc-inbound-order-line",
+      "draft": {
+        "status": 422,
+        "ms": 270,
+        "bytes": 52,
+        "items": null,
+        "complete": null,
+        "error": "BOUND_VALUE_INVALID"
+      },
+      "published": {
+        "status": 422,
+        "ms": 208,
+        "items": null,
+        "error": "BOUND_SOURCE_UNAVAILABLE",
+        "message": "指定正式版本不可读取。"
+      }
+    },
+    {
+      "objectId": "object-poc-inventory",
+      "draft": {
+        "status": 200,
+        "ms": 357,
+        "bytes": 3435,
+        "items": null,
+        "complete": true,
+        "error": null
+      },
+      "published": {
+        "status": 422,
+        "ms": 327,
+        "items": null,
+        "error": "BOUND_SOURCE_UNAVAILABLE",
+        "message": "指定正式版本不可读取。"
+      }
+    },
+    {
+      "objectId": "object-poc-shipment-detail",
+      "draft": {
+        "status": 200,
+        "ms": 231,
+        "bytes": 1645,
+        "items": null,
+        "complete": true,
+        "error": null
+      },
+      "published": {
+        "status": 422,
+        "ms": 197,
+        "items": null,
+        "error": "BOUND_SOURCE_UNAVAILABLE",
+        "message": "指定正式版本不可读取。"
+      }
+    },
+    {
+      "objectId": "object-poc-mrp-run-result",
+      "draft": {
+        "status": 422,
+        "ms": 265,
+        "bytes": 52,
+        "items": null,
+        "complete": null,
+        "error": "BOUND_VALUE_INVALID"
+      },
+      "published": {
+        "status": 422,
+        "ms": 171,
+        "items": null,
+        "error": "BOUND_SOURCE_UNAVAILABLE",
+        "message": "指定正式版本不可读取。"
+      }
+    }
+  ],
+  "boundaries": [
+    {
+      "name": "page-max",
+      "status": 200,
+      "error": null,
+      "message": null,
+      "items": null
+    },
+    {
+      "name": "page-over",
+      "status": 422,
+      "error": "VALIDATION",
+      "message": "对象查询请求格式无效。",
+      "items": null
+    },
+    {
+      "name": "page-zero",
+      "status": 422,
+      "error": "VALIDATION",
+      "message": "对象查询请求格式无效。",
+      "items": null
+    },
+    {
+      "name": "ten-filters",
+      "status": 422,
+      "error": "QUERY_PROPERTY_INVALID",
+      "message": "筛选属性不属于所选对象版本。",
+      "items": null
+    },
+    {
+      "name": "aggregate-count",
+      "status": 422,
+      "error": "QUERY_PROPERTY_INVALID",
+      "message": "聚合属性不属于所选对象版本。",
+      "items": null
+    },
+    {
+      "name": "sort-valid",
+      "status": 422,
+      "error": "VALIDATION",
+      "message": "对象查询请求格式无效。",
+      "items": null
+    },
+    {
+      "name": "sort-bad-direction",
+      "status": 422,
+      "error": "VALIDATION",
+      "message": "对象查询请求格式无效。",
+      "items": null
+    },
+    {
+      "name": "filter-control-char",
+      "status": 422,
+      "error": "VALIDATION",
+      "message": "对象查询请求格式无效。",
+      "items": null
+    }
+  ]
+}

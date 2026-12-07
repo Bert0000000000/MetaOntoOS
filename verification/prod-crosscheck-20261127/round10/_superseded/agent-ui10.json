@@ -1,0 +1,560 @@
+{
+  "head": "fd5756410eac8075b1f456771e345a7a19552cab",
+  "running": "ede4f620577fc49d63c5dbf627998a546e6e8e54",
+  "runtimeStartedAt": "2026-11-30T06:42:53.194Z",
+  "runtimeCodeMtimes": "data-api-host.mjs=14:37:35,shared-api-host.mjs=14:41:39,domain.ts=14:41:22",
+  "generatedAt": "2026-11-30T07:22:01.549Z",
+  "base": "http://127.0.0.1:3103",
+  "browser": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+  "viewport": {
+    "width": 1440,
+    "height": 820
+  },
+  "durationMs": 228825,
+  "summary": {
+    "states": 16,
+    "pass": 10,
+    "fail": 6,
+    "blocked": 0,
+    "p0": 0,
+    "p1": 4,
+    "p2": 0,
+    "p3": 2
+  },
+  "checks": [
+    {
+      "id": "U10-01",
+      "name": "dev-login 后 /workbench 落平台首页（HOME，主区域可见）",
+      "group": "entry",
+      "severity": "P0",
+      "status": "pass",
+      "detail": "HuntianOS /workbench main=HOME bodyLen=187",
+      "assertions": [
+        {
+          "name": "主区域标记为 HOME",
+          "pass": true,
+          "detail": "HOME"
+        },
+        {
+          "name": "平台首页组件可见",
+          "pass": true
+        },
+        {
+          "name": "页面非空白壳",
+          "pass": true,
+          "detail": 187
+        },
+        {
+          "name": "无插件加载残留（HARNESS/Loading plugins）",
+          "pass": true
+        }
+      ],
+      "screenshot": "screens-ui10/01-platform-home.png"
+    },
+    {
+      "id": "U10-02",
+      "name": "首页健康：console.error / pageerror 基线",
+      "group": "entry",
+      "severity": "P2",
+      "status": "pass",
+      "detail": "console.error=0 pageerror=0 http>=400=0",
+      "assertions": [
+        {
+          "name": "无 pageerror",
+          "pass": true,
+          "detail": "[]"
+        },
+        {
+          "name": "console.error 为 0",
+          "pass": true,
+          "detail": "[]"
+        }
+      ],
+      "screenshot": null
+    },
+    {
+      "id": "U10-11",
+      "name": "深链 /workbench/ontology/model 落本体中心",
+      "group": "deeplink",
+      "severity": "P0",
+      "status": "pass",
+      "detail": "path=/workbench main=null readyMs=45826 bodyLen=1976",
+      "assertions": [
+        {
+          "name": "主区域为 ONTO",
+          "pass": true,
+          "detail": "no data-metaontoos-main"
+        },
+        {
+          "name": "正文含「本体」",
+          "pass": true
+        },
+        {
+          "name": "非聊天壳（无插件加载残留）",
+          "pass": true,
+          "detail": 1976
+        }
+      ],
+      "screenshot": "screens-ui10/10-onto-deeplink.png"
+    },
+    {
+      "id": "U10-12",
+      "name": "深链 /workbench/data/catalog 落数据中心",
+      "group": "deeplink",
+      "severity": "P0",
+      "status": "pass",
+      "detail": "path=/workbench main=DATA readyMs=24144 bodyLen=339",
+      "assertions": [
+        {
+          "name": "主区域为 DATA",
+          "pass": true,
+          "detail": "DATA"
+        },
+        {
+          "name": "正文含「数据目录」",
+          "pass": true
+        },
+        {
+          "name": "非聊天壳（无插件加载残留）",
+          "pass": true,
+          "detail": 339
+        }
+      ],
+      "screenshot": "screens-ui10/10-data-deeplink.png"
+    },
+    {
+      "id": "U10-21",
+      "name": "数据目录：目录表 + 分页器 + 业务关联列 + 统计图例",
+      "group": "data",
+      "severity": "P1",
+      "status": "pass",
+      "detail": "rows=25 page=null labels=[{\"label\":\"上一页\",\"disabled\":true},{\"label\":\"下一页\",\"disabled\":false}] headers=[\"数据名称与用途\",\"当前情况\",\"业务关联\",\"最后更新\",\"来源\",\"下一步\"] readyMs=5087",
+      "assertions": [
+        {
+          "name": "目录 30s 内就绪（round9 P1 回归）",
+          "pass": true,
+          "detail": 5087
+        },
+        {
+          "name": "目录行 > 0",
+          "pass": true,
+          "detail": 25
+        },
+        {
+          "name": "分页器存在",
+          "pass": true
+        },
+        {
+          "name": "分页器有 上一页/下一页",
+          "pass": true
+        },
+        {
+          "name": "表头含「业务关联」",
+          "pass": true,
+          "detail": "[\"数据名称与用途\",\"当前情况\",\"业务关联\",\"最后更新\",\"来源\",\"下一步\"]"
+        },
+        {
+          "name": "业务关联统计图例可见",
+          "pass": true
+        },
+        {
+          "name": "业务关联读取无错误",
+          "pass": true
+        }
+      ],
+      "screenshot": "screens-ui10/10-data-deeplink.png"
+    },
+    {
+      "id": "U10-22",
+      "name": "数据目录分页可翻页（下一页 → 页码变化 → 上一页回到首页）",
+      "group": "data",
+      "severity": "P1",
+      "status": "fail",
+      "detail": "null -> null; firstRow null -> ☆ 采购订单明细 尚未填写用途说明 表格 · 采购订单明细 · 已保存 202 行 数据 · 可查看 未登记 2026/",
+      "assertions": [
+        {
+          "name": "下一页按钮可点",
+          "pass": true
+        },
+        {
+          "name": "页码文本变化",
+          "pass": false,
+          "detail": "null -> null"
+        },
+        {
+          "name": "首行数据随页码变化",
+          "pass": true
+        },
+        {
+          "name": "无 alert 错误",
+          "pass": true
+        }
+      ],
+      "screenshot": "screens-ui10/11-data-catalog-page2.png"
+    },
+    {
+      "id": "U10-70",
+      "name": "数据目录底部内容不被 composer 覆盖",
+      "group": "layout",
+      "severity": "P1",
+      "status": "fail",
+      "detail": "{\"dock\":true,\"dockTop\":666,\"contentBottom\":null,\"clearance\":null}",
+      "assertions": [
+        {
+          "name": "聊天输入区存在（测点有效）",
+          "pass": true
+        },
+        {
+          "name": "clearance > 0（内容底部在输入区之上）",
+          "pass": false,
+          "detail": null
+        }
+      ],
+      "screenshot": "screens-ui10/12-data-catalog-bottom.png"
+    },
+    {
+      "id": "U10-13",
+      "name": "深链 /workbench/ai/knowledge 落 AI 中心",
+      "group": "deeplink",
+      "severity": "P0",
+      "status": "pass",
+      "detail": "path=/workbench main=AI readyMs=14828 bodyLen=378",
+      "assertions": [
+        {
+          "name": "主区域为 AI",
+          "pass": true,
+          "detail": "AI"
+        },
+        {
+          "name": "正文含「知识库」",
+          "pass": true
+        },
+        {
+          "name": "非聊天壳（无插件加载残留）",
+          "pass": true,
+          "detail": 378
+        }
+      ],
+      "screenshot": "screens-ui10/10-ai-deeplink.png"
+    },
+    {
+      "id": "U10-14",
+      "name": "深链 /workbench/application 落应用中心",
+      "group": "deeplink",
+      "severity": "P0",
+      "status": "pass",
+      "detail": "path=/workbench main=APP readyMs=25668 bodyLen=316",
+      "assertions": [
+        {
+          "name": "主区域为 APP",
+          "pass": true,
+          "detail": "APP"
+        },
+        {
+          "name": "正文含「应用中心」",
+          "pass": true
+        },
+        {
+          "name": "非聊天壳（无插件加载残留）",
+          "pass": true,
+          "detail": 316
+        }
+      ],
+      "screenshot": "screens-ui10/10-app-deeplink.png"
+    },
+    {
+      "id": "U10-15",
+      "name": "深链 /workbench/shared 落共享配置",
+      "group": "deeplink",
+      "severity": "P0",
+      "status": "pass",
+      "detail": "path=/workbench main=SHARED readyMs=28132 bodyLen=1953",
+      "assertions": [
+        {
+          "name": "主区域为 SHARED",
+          "pass": true,
+          "detail": "SHARED"
+        },
+        {
+          "name": "正文含「共享配置」",
+          "pass": true
+        },
+        {
+          "name": "非聊天壳（无插件加载残留）",
+          "pass": true,
+          "detail": 1953
+        }
+      ],
+      "screenshot": "screens-ui10/10-shared-deeplink.png"
+    },
+    {
+      "id": "U10-16",
+      "name": "五个中心深链 URL 保持（未被客户端重写回 /workbench）",
+      "group": "deeplink",
+      "severity": "P3",
+      "status": "fail",
+      "detail": "[{\"expect\":\"ONTO\",\"path\":\"/workbench\",\"main\":null},{\"expect\":\"DATA\",\"path\":\"/workbench\",\"main\":\"DATA\"},{\"expect\":\"AI\",\"path\":\"/workbench\",\"main\":\"AI\"},{\"expect\":\"APP\",\"path\":\"/workbench\",\"main\":\"APP\"},{\"expect\":\"SHARED\",\"path\":\"/workbench\",\"main\":\"SHARED\"}]",
+      "assertions": [
+        {
+          "name": "每个深链 pathname 与路由一致",
+          "pass": false,
+          "detail": "[{\"expect\":\"ONTO\",\"path\":\"/workbench\",\"main\":null},{\"expect\":\"DATA\",\"path\":\"/workbench\",\"main\":\"DATA\"},{\"expect\":\"AI\",\"path\":\"/workbench\",\"main\":\"AI\"},{\"expect\":\"APP\",\"path\":\"/workbench\",\"main\":\"APP\"},{\"expect\":\"SHARED\",\"path\":\"/workbench\",\"main\":\"SHARED\"}]"
+        }
+      ],
+      "screenshot": null
+    },
+    {
+      "id": "U10-71",
+      "name": "应用中心底部内容不被 composer 覆盖",
+      "group": "layout",
+      "severity": "P1",
+      "status": "pass",
+      "detail": "{\"dock\":true,\"dockTop\":690,\"contentBottom\":666,\"clearance\":24,\"scroller\":\"moo-application-content\"}",
+      "assertions": [
+        {
+          "name": "聊天输入区存在（测点有效）",
+          "pass": true
+        },
+        {
+          "name": "clearance > 0",
+          "pass": true,
+          "detail": 24
+        }
+      ],
+      "screenshot": "screens-ui10/20-app-bottom.png"
+    },
+    {
+      "id": "U10-80",
+      "name": "运行版本标签：磁盘 HEAD fd575641 vs 运行时记录",
+      "group": "revision",
+      "severity": "P1",
+      "status": "fail",
+      "detail": "HEAD=fd5756410eac8075b1f456771e345a7a19552cab runningRevision=ede4f620577fc49d63c5dbf627998a546e6e8e54 started=2026-11-30T06:42:53.194Z",
+      "assertions": [
+        {
+          "name": "磁盘 HEAD 为 fd575641",
+          "pass": true,
+          "detail": "fd575641"
+        },
+        {
+          "name": "运行时（instance.json）记录为 fd575641",
+          "pass": false,
+          "detail": "ede4f620"
+        }
+      ],
+      "screenshot": null
+    },
+    {
+      "id": "U10-81",
+      "name": "运行时代码是否已含 fd575641（而非仅记录滞后）",
+      "group": "revision",
+      "severity": "P1",
+      "status": "pass",
+      "detail": "mtime(前)：data-api-host.mjs=14:37:35,shared-api-host.mjs=14:41:39,domain.ts=14:41:22; shared-api /history?limit=5 -> 200; ?limit=abc -> 400 {\"message\":\"请求路径无效。\"}",
+      "assertions": [
+        {
+          "name": "运行进程启动时间晚于后端口径文件 mtime（代码已生效）",
+          "pass": true
+        },
+        {
+          "name": "/history?limit=5 不被 400 拒绝（fd575641 行为）",
+          "pass": true,
+          "detail": "200 [{\"revision\":374,\"at\":\"2026-11-30T03:40:36.512Z\",\"actorId\":\"local-operator\",\"act"
+        },
+        {
+          "name": "/history?limit=abc 被拒绝（fd575641 查询参数校验生效）",
+          "pass": true,
+          "detail": "400 {\"message\":\"请求路径无效。\"}"
+        }
+      ],
+      "screenshot": null
+    },
+    {
+      "id": "U10-82",
+      "name": "界面内是否存在可见的 git 版本标签",
+      "group": "revision",
+      "severity": "P3",
+      "status": "fail",
+      "detail": "可见含\"版本/revision\"的短文本：[]",
+      "assertions": [
+        {
+          "name": "页面可见 git 版本号（8 位 hex）",
+          "pass": false,
+          "detail": "[]"
+        }
+      ],
+      "screenshot": null
+    },
+    {
+      "id": "U10-90",
+      "name": "整轮 console.error / pageerror / HTTP>=400（已剔除基线噪声）",
+      "group": "log",
+      "severity": "P1",
+      "status": "fail",
+      "detail": "console.error=1 pageerror=0 httpError=6 loadFailed=0",
+      "assertions": [
+        {
+          "name": "console.error 为 0",
+          "pass": false,
+          "detail": "[{\"ts\":1796023261791,\"args\":\"[ui-cordis] reading the Cordis inventory failed: Error: gateway/internal: client api: dynamicCordisRunner/inventory failed: transport failure for /api/dynamicCordisRunner/inventory: HTTP 503\\n    at Object.inventory (http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-api-gateway/client.js,@deepseek-ai/dsh-client-ui-file-actions/client.js,@deepseek-ai/dsh-client-ui-context-menu/client.js,@deepseek-ai/\"}]"
+        },
+        {
+          "name": "pageerror 为 0",
+          "pass": true,
+          "detail": "[]"
+        },
+        {
+          "name": "无应用级 4xx/5xx（剔除 manifest/loginUrl 基线噪声）",
+          "pass": false,
+          "detail": "[{\"ts\":1796023261789,\"url\":\"http://127.0.0.1:3103/api/session/list\",\"status\":503},{\"ts\":1796023261791,\"url\":\"http://127.0.0.1:3103/api/permissionPresets/catalog\",\"status\":503},{\"ts\":1796023261791,\"url\":\"http://127.0.0.1:3103/api/dynamicCordisRunner/inventory\",\"status\":503},{\"ts\":1796023261792,\"url\":\"http://127.0.0.1:3103/api/remoteConnection/status\",\"status\":503},{\"ts\":1796023261792,\"url\":\"http://127.0.0.1:3103/api/cotTranslation/limits\",\"status\":503},{\"ts\":1796023321546,\"url\":\"http://127.0.0.1:3103/metaontoos-platform/shared-api/history?limit=abc\",\"status\":400}]"
+        }
+      ],
+      "screenshot": null
+    }
+  ],
+  "findings": [
+    {
+      "id": "U10-22",
+      "name": "数据目录分页可翻页（下一页 → 页码变化 → 上一页回到首页）",
+      "severity": "P1",
+      "status": "fail",
+      "detail": "null -> null; firstRow null -> ☆ 采购订单明细 尚未填写用途说明 表格 · 采购订单明细 · 已保存 202 行 数据 · 可查看 未登记 2026/",
+      "screenshot": "screens-ui10/11-data-catalog-page2.png",
+      "failedAssertions": [
+        {
+          "name": "页码文本变化",
+          "detail": "null -> null"
+        }
+      ]
+    },
+    {
+      "id": "U10-70",
+      "name": "数据目录底部内容不被 composer 覆盖",
+      "severity": "P1",
+      "status": "fail",
+      "detail": "{\"dock\":true,\"dockTop\":666,\"contentBottom\":null,\"clearance\":null}",
+      "screenshot": "screens-ui10/12-data-catalog-bottom.png",
+      "failedAssertions": [
+        {
+          "name": "clearance > 0（内容底部在输入区之上）",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "U10-16",
+      "name": "五个中心深链 URL 保持（未被客户端重写回 /workbench）",
+      "severity": "P3",
+      "status": "fail",
+      "detail": "[{\"expect\":\"ONTO\",\"path\":\"/workbench\",\"main\":null},{\"expect\":\"DATA\",\"path\":\"/workbench\",\"main\":\"DATA\"},{\"expect\":\"AI\",\"path\":\"/workbench\",\"main\":\"AI\"},{\"expect\":\"APP\",\"path\":\"/workbench\",\"main\":\"APP\"},{\"expect\":\"SHARED\",\"path\":\"/workbench\",\"main\":\"SHARED\"}]",
+      "screenshot": null,
+      "failedAssertions": [
+        {
+          "name": "每个深链 pathname 与路由一致",
+          "detail": "[{\"expect\":\"ONTO\",\"path\":\"/workbench\",\"main\":null},{\"expect\":\"DATA\",\"path\":\"/workbench\",\"main\":\"DATA\"},{\"expect\":\"AI\",\"path\":\"/workbench\",\"main\":\"AI\"},{\"expect\":\"APP\",\"path\":\"/workbench\",\"main\":\"APP\"},{\"expect\":\"SHARED\",\"path\":\"/workbench\",\"main\":\"SHARED\"}]"
+        }
+      ]
+    },
+    {
+      "id": "U10-80",
+      "name": "运行版本标签：磁盘 HEAD fd575641 vs 运行时记录",
+      "severity": "P1",
+      "status": "fail",
+      "detail": "HEAD=fd5756410eac8075b1f456771e345a7a19552cab runningRevision=ede4f620577fc49d63c5dbf627998a546e6e8e54 started=2026-11-30T06:42:53.194Z",
+      "screenshot": null,
+      "failedAssertions": [
+        {
+          "name": "运行时（instance.json）记录为 fd575641",
+          "detail": "ede4f620"
+        }
+      ]
+    },
+    {
+      "id": "U10-82",
+      "name": "界面内是否存在可见的 git 版本标签",
+      "severity": "P3",
+      "status": "fail",
+      "detail": "可见含\"版本/revision\"的短文本：[]",
+      "screenshot": null,
+      "failedAssertions": [
+        {
+          "name": "页面可见 git 版本号（8 位 hex）",
+          "detail": "[]"
+        }
+      ]
+    },
+    {
+      "id": "U10-90",
+      "name": "整轮 console.error / pageerror / HTTP>=400（已剔除基线噪声）",
+      "severity": "P1",
+      "status": "fail",
+      "detail": "console.error=1 pageerror=0 httpError=6 loadFailed=0",
+      "screenshot": null,
+      "failedAssertions": [
+        {
+          "name": "console.error 为 0",
+          "detail": "[{\"ts\":1796023261791,\"args\":\"[ui-cordis] reading the Cordis inventory failed: Error: gateway/internal: client api: dynamicCordisRunner/inventory failed: transport failure for /api/dynamicCordisRunner/inventory: HTTP 503\\n    at Object.inventory (http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-api-gateway/client.js,@deepseek-ai/dsh-client-ui-file-actions/client.js,@deepseek-ai/dsh-client-ui-context-menu/client.js,@deepseek-ai/\"}]"
+        },
+        {
+          "name": "无应用级 4xx/5xx（剔除 manifest/loginUrl 基线噪声）",
+          "detail": "[{\"ts\":1796023261789,\"url\":\"http://127.0.0.1:3103/api/session/list\",\"status\":503},{\"ts\":1796023261791,\"url\":\"http://127.0.0.1:3103/api/permissionPresets/catalog\",\"status\":503},{\"ts\":1796023261791,\"url\":\"http://127.0.0.1:3103/api/dynamicCordisRunner/inventory\",\"status\":503},{\"ts\":1796023261792,\"url\":\"http://127.0.0.1:3103/api/remoteConnection/status\",\"status\":503},{\"ts\":1796023261792,\"url\":\"http://127.0.0.1:3103/api/cotTranslation/limits\",\"status\":503},{\"ts\":1796023321546,\"url\":\"http://127.0.0.1:3103/metaontoos-platform/shared-api/history?limit=abc\",\"status\":400}]"
+        }
+      ]
+    }
+  ],
+  "consoleErrors": [
+    {
+      "ts": 1796023261791,
+      "args": "[ui-cordis] reading the Cordis inventory failed: Error: gateway/internal: client api: dynamicCordisRunner/inventory failed: transport failure for /api/dynamicCordisRunner/inventory: HTTP 503\n    at Object.inventory (http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-api-gateway/client.js,@deepseek-ai/dsh-client-ui-file-actions/client.js,@deepseek-ai/dsh-client-ui-context-menu/client.js,@deepseek-ai/"
+    }
+  ],
+  "pageErrors": [],
+  "httpErrors": [
+    {
+      "ts": 1796023261789,
+      "url": "http://127.0.0.1:3103/api/session/list",
+      "status": 503
+    },
+    {
+      "ts": 1796023261791,
+      "url": "http://127.0.0.1:3103/api/permissionPresets/catalog",
+      "status": 503
+    },
+    {
+      "ts": 1796023261791,
+      "url": "http://127.0.0.1:3103/api/dynamicCordisRunner/inventory",
+      "status": 503
+    },
+    {
+      "ts": 1796023261792,
+      "url": "http://127.0.0.1:3103/api/remoteConnection/status",
+      "status": 503
+    },
+    {
+      "ts": 1796023261792,
+      "url": "http://127.0.0.1:3103/api/cotTranslation/limits",
+      "status": 503
+    },
+    {
+      "ts": 1796023321546,
+      "url": "http://127.0.0.1:3103/metaontoos-platform/shared-api/history?limit=abc",
+      "status": 400
+    }
+  ],
+  "networkFailures": [],
+  "screenshots": [
+    "screens-ui10/01-platform-home.png",
+    "screens-ui10/10-onto-deeplink.png",
+    "screens-ui10/10-data-deeplink.png",
+    "screens-ui10/11-data-catalog-page2.png",
+    "screens-ui10/10-ai-deeplink.png",
+    "screens-ui10/10-app-deeplink.png",
+    "screens-ui10/10-shared-deeplink.png"
+  ],
+  "revision": {
+    "headHex": "fd575641",
+    "runningHex": "ede4f620",
+    "uiVisibleVersionTexts": [],
+    "note": "运行记录(instance.json)=ede4f620；磁盘 HEAD=fd575641；后端口径文件 mtime 早于进程启动，前端源码 fd575641 相对 ede4f620 无改动。"
+  }
+}

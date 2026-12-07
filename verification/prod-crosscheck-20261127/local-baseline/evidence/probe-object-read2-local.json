@@ -1,0 +1,11 @@
+{
+  "probedAt": "2026-11-27T11:14:35.416Z",
+  "runtimeRevision": "0fbdaf69f455e48c19239d37bf51dcc15db4dbef",
+  "out": {
+    "page": {
+      "status": 200,
+      "text": "{\"items\":[{\"objectId\":\"src_19c1f58748657f2b02cc6a2943ffa8f489ef39b04dacb7b422d8d364276c0286\",\"revision\":1,\"typeId\":\"object-excel-demo-device-1015\",\"model\":{\"modelId\":\"local-ontology\",\"version\":\"snapshot-5\",\"digest\":\"111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee\"},\"values\":{\"property-excel-demo-device-1015-code\":\"DEMO-E003\",\"property-excel-demo-device-1015-name\":\"演示输送机\",\"property-excel-demo-device-1015-category\":\"输送设备\",\"property-excel-demo-device-1015-rated-power\":5.5,\"property-excel-demo-device-1015-commissioning-date\":\"2025-06-20T00:00:00.000Z\",\"property-excel-demo-device-1015-run-status\":\"运行\"},\"source\":{\"kind\":\"file-asset\",\"datasetId\":\"04400f2f020a13afd6c3d0d8c88889fc5a337c19153ae5f59ab4997f3cafe3e6\",\"assetId\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"row\":4,\"inputDigest\":\"43a566aad3d01ecf65473849b9cab01f830d4deb2406eccfdb72a1254a510e84\",\"mappingRunId\":\"76321997-0d27-4007-8248-ced3be510050\",\"batchId\":\"61b5bd3e8a23d505a7892a48b276e948\",\"planDigest\":\"e75dee3cd6bd219f0aa02bd7ea214ce98cbfae5298dafc52110b378c9bc27eaa\"}},{\"objectId\":\"src_1b8621e949c4236498323f20ab84c42348331cf328b0c6b079ad24fa1530347f\",\"revision\":2,\"typeId\":\"object-poc-finished-product\",\"model\":{\"modelId\":\"local-ontology\",\"version\":\"snapshot-5\",\"digest\":\"111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee\"},\"values\":{\"property-poc-fp-code\":\"Gamma\",\"property-poc-fp-name\":\"R6-1003\",\"property-poc-fp-cycle\":300},\"source\":{\"kind\":\"htt"
+    },
+    "firstItems": []
+  }
+}

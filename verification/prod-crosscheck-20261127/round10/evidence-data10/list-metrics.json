@@ -1,0 +1,11 @@
+{
+  "method": "GET",
+  "path": "/metaontoos-platform/data-api/metrics",
+  "status": 200,
+  "durationMs": 583,
+  "bytes": 12,
+  "error": null,
+  "json": {
+    "items": []
+  }
+}

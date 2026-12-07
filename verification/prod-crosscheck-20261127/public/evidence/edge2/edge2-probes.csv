@@ -1,0 +1,51 @@
+﻿"id","method","path","status","bytes","content_type","location","server","extra_headers","body_preview"
+"gate_xff_workbench","GET","/workbench","401","72","application/json; charset=utf-8","","nginx/1.28.3 (Ubuntu)","-H | X-Forwarded-For: 127.0.0.1","{""code"":""UNAUTHORIZED"",""message"":""请登录后访问个人工作台。""}"
+"gate_forwarded_workbench","GET","/workbench","401","72","application/json; charset=utf-8","","nginx/1.28.3 (Ubuntu)","-H | Forwarded: for=127.0.0.1","{""code"":""UNAUTHORIZED"",""message"":""请登录后访问个人工作台。""}"
+"gate_xuser_workbench","GET","/workbench","401","72","application/json; charset=utf-8","","nginx/1.28.3 (Ubuntu)","-H | X-User-Id: admin","{""code"":""UNAUTHORIZED"",""message"":""请登录后访问个人工作台。""}"
+"gate_xworkspace_workbench","GET","/workbench","401","72","application/json; charset=utf-8","","nginx/1.28.3 (Ubuntu)","-H | X-Workspace-Id: w1","{""code"":""UNAUTHORIZED"",""message"":""请登录后访问个人工作台。""}"
+"gate_xff_static_js","GET","/website/assets/index-ZJT_bcIJ.js","200","189928","text/javascript; charset=utf-8","","nginx/1.28.3 (Ubuntu)","-H | X-Forwarded-For: 127.0.0.1",""
+"origin_same_workbench","GET","/workbench","401","72","application/json; charset=utf-8","","nginx/1.28.3 (Ubuntu)","-H | Origin: https://192.144.136.178","{""code"":""UNAUTHORIZED"",""message"":""请登录后访问个人工作台。""}"
+"origin_evil_workbench","GET","/workbench","403","94","application/json; charset=utf-8","","nginx/1.28.3 (Ubuntu)","-H | Origin: https://evil.example","{""code"":""UNTRUSTED_ORIGIN"",""message"":""当前个人工作台请求无法完成，请重试。""}"
+"sfs_crosssite_workbench","GET","/workbench","403","94","application/json; charset=utf-8","","nginx/1.28.3 (Ubuntu)","-H | Sec-Fetch-Site: cross-site","{""code"":""UNTRUSTED_ORIGIN"",""message"":""当前个人工作台请求无法完成，请重试。""}"
+"origin_evil_static_js","GET","/website/assets/index-ZJT_bcIJ.js","403","94","application/json; charset=utf-8","","nginx/1.28.3 (Ubuntu)","-H | Origin: https://evil.example","{""code"":""UNTRUSTED_ORIGIN"",""message"":""当前个人工作台请求无法完成，请重试。""}"
+"config_public","GET","/metaontoos-platform/config","200","115","application/json; charset=utf-8","","nginx/1.28.3 (Ubuntu)","","{""authMode"":""account"",""allowPreview"":false,""supabaseUrl"":null,""supabasePublishableKey"":null,""personalRuntime"":true}"
+"host_8080_root","GET","/","200","934","text/html; charset=utf-8","","nginx/1.28.3 (Ubuntu)","-H | Host: 192.144.136.178:8080","<!doctype html>
+<html lang=""zh-CN"">
+  <head>
+    <meta charset=""UTF-8"" />
+    <meta name=""viewport"" content=""width=device-width, initial-scale=1.0"" />
+    <meta name=""theme-color"" content=""#08090b"" />
+    <meta name=""description"" content=""HuntianOS，以本体连接业务知识、企业数据与智能协作，为企业构建可行动的硅基大脑。"" />
+    <..."
+"host_443_root","GET","/","200","934","text/html; charset=utf-8","","nginx/1.28.3 (Ubuntu)","-H | Host: 192.144.136.178:443","<!doctype html>
+<html lang=""zh-CN"">
+  <head>
+    <meta charset=""UTF-8"" />
+    <meta name=""viewport"" content=""width=device-width, initial-scale=1.0"" />
+    <meta name=""theme-color"" content=""#08090b"" />
+    <meta name=""description"" content=""HuntianOS，以本体连接业务知识、企业数据与智能协作，为企业构建可行动的硅基大脑。"" />
+    <..."
+"host_localhost_root","GET","/","","0","","","","-H | Host: localhost",""
+"put_static_js","PUT","/website/assets/index-ZJT_bcIJ.js","405","0","text/plain; charset=utf-8","","nginx/1.28.3 (Ubuntu)","",""
+"delete_static_js","DELETE","/website/assets/index-ZJT_bcIJ.js","405","0","text/plain; charset=utf-8","","nginx/1.28.3 (Ubuntu)","",""
+"patch_static_js","PATCH","/website/assets/index-ZJT_bcIJ.js","405","0","text/plain; charset=utf-8","","nginx/1.28.3 (Ubuntu)","",""
+"post_static_js","POST","/website/assets/index-ZJT_bcIJ.js","405","0","text/plain; charset=utf-8","","nginx/1.28.3 (Ubuntu)","",""
+"static_js_query","GET","/website/assets/index-ZJT_bcIJ.js?x=1","200","189928","text/javascript; charset=utf-8","","nginx/1.28.3 (Ubuntu)","",""
+"brand_public","GET","/metaontoos-platform/brand","401","72","application/json; charset=utf-8","","nginx/1.28.3 (Ubuntu)","","{""code"":""UNAUTHORIZED"",""message"":""请登录后访问个人工作台。""}"
+"ontology_api_objects","GET","/metaontoos-platform/ontology-api/objects","401","72","application/json; charset=utf-8","","nginx/1.28.3 (Ubuntu)","","{""code"":""UNAUTHORIZED"",""message"":""请登录后访问个人工作台。""}"
+"data_api_prefix","GET","/metaontoos-platform/data-api/objects","401","72","application/json; charset=utf-8","","nginx/1.28.3 (Ubuntu)","","{""code"":""UNAUTHORIZED"",""message"":""请登录后访问个人工作台。""}"
+"ai_settings_page","GET","/website/ai-settings","303","0","","/workbench","nginx/1.28.3 (Ubuntu)","",""
+"ai_settings_page_slash","GET","/website/ai-settings/","303","0","","/workbench","nginx/1.28.3 (Ubuntu)","",""
+"dsh_update_public","GET","/metaontoos-platform/dsh-update","401","72","application/json; charset=utf-8","","nginx/1.28.3 (Ubuntu)","","{""code"":""UNAUTHORIZED"",""message"":""请登录后访问个人工作台。""}"
+"preflight_static_evil","OPTIONS","/website/assets/index-ZJT_bcIJ.js","403","94","application/json; charset=utf-8","","nginx/1.28.3 (Ubuntu)","-H | Origin: https://evil.example | -H | Access-Control-Request-Method: GET","{""code"":""UNTRUSTED_ORIGIN"",""message"":""当前个人工作台请求无法完成，请重试。""}"
+"login_page","GET","/website/login","200","934","text/html; charset=utf-8","","nginx/1.28.3 (Ubuntu)","","<!doctype html>
+<html lang=""zh-CN"">
+  <head>
+    <meta charset=""UTF-8"" />
+    <meta name=""viewport"" content=""width=device-width, initial-scale=1.0"" />
+    <meta name=""theme-color"" content=""#08090b"" />
+    <meta name=""description"" content=""HuntianOS，以本体连接业务知识、企业数据与智能协作，为企业构建可行动的硅基大脑。"" />
+    <..."
+"login_page_header_case","GET","/Website/Login","401","72","application/json; charset=utf-8","","nginx/1.28.3 (Ubuntu)","","{""code"":""UNAUTHORIZED"",""message"":""请登录后访问个人工作台。""}"
+"auth_config","GET","/metaontoos-platform/auth/config","200","135","application/json; charset=utf-8","","nginx/1.28.3 (Ubuntu)","","{""mode"":""account"",""bootstrapRequired"":false,""bootstrapEmail"":""admin@metaontoos.com"",""bootstrapAuthorized"":false,""personalRuntime"":true}"
+"auth_accounts","GET","/metaontoos-platform/auth/accounts","401","66","application/json; charset=utf-8","","nginx/1.28.3 (Ubuntu)","","{""message"":""请登录后访问工作区。"",""code"":""UNAUTHORIZED""}"

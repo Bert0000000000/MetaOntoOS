@@ -1,0 +1,9 @@
+HTTP/1.1 200 OK
+content-type: application/json; charset=utf-8
+x-content-type-options: nosniff
+cache-control: no-store
+content-length: 45
+Date: Sun, 29 Nov 2026 16:54:28 GMT
+Connection: keep-alive
+Keep-Alive: timeout=72
+

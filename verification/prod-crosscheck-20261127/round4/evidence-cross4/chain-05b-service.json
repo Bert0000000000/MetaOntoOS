@@ -1,0 +1,953 @@
+{
+  "consumer": "r4c-consumer-b-20261129200805",
+  "steps": [
+    {
+      "label": "service.create",
+      "path": "/data-api/services",
+      "method": "POST",
+      "status": 200,
+      "ms": 395,
+      "bytes": 663,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "id": "68993a31-0efd-4629-a140-6452003570da",
+        "name": "r4c-幂等服务-20261129200805",
+        "revision": 1,
+        "definition": {
+          "source": {
+            "id": "local-ontology",
+            "kind": "semantic",
+            "typeId": "object-excel-demo-workshop-1015",
+            "modelVersion": "snapshot-5"
+          },
+          "columns": [
+            "objectId",
+            "revision",
+            "property-excel-demo-workshop-1015-code",
+            "property-excel-demo-workshop-1015-name"
+          ],
+          "filters": [],
+          "maxRows": 50,
+          "description": "r4c 幂等/配额验收服务"
+        },
+        "digest": "31b4335c65e18c8749b449831d547f7a8619e988b80c800b3e8419fb8fc1441c",
+        "status": "draft",
+        "createdBy": "local-operator",
+        "createdAt": "2026-11-29T20:07:46.489Z",
+        "updatedAt": "2026-11-29T20:07:46.489Z",
+        "publishedAt": null,
+        "invocationCount": 0
+      },
+      "id": "68993a31-0efd-4629-a140-6452003570da"
+    },
+    {
+      "label": "service.publish",
+      "path": "/data-api/services/68993a31-0efd-4629-a140-6452003570da/publish",
+      "method": "POST",
+      "status": 200,
+      "ms": 407,
+      "bytes": 867,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "id": "68993a31-0efd-4629-a140-6452003570da",
+        "name": "r4c-幂等服务-20261129200805",
+        "revision": 1,
+        "definition": {
+          "source": {
+            "id": "local-ontology",
+            "kind": "semantic",
+            "typeId": "object-excel-demo-workshop-1015",
+            "modelVersion": "snapshot-5"
+          },
+          "columns": [
+            "objectId",
+            "revision",
+            "property-excel-demo-workshop-1015-code",
+            "property-excel-demo-workshop-1015-name"
+          ],
+          "filters": [],
+          "maxRows": 50,
+          "description": "r4c 幂等/配额验收服务"
+        },
+        "digest": "31b4335c65e18c8749b449831d547f7a8619e988b80c800b3e8419fb8fc1441c",
+        "status": "published",
+        "createdBy": "local-operator",
+        "createdAt": "2026-11-29T20:07:46.489Z",
+        "updatedAt": "2026-11-29T20:07:46.856Z",
+        "publishedAt": "2026-11-29T20:07:46.856Z",
+        "invocationCount": 0,
+        "recentVersions": [
+          {
+            "revision": 1,
+            "digest": "31b4335c65e18c8749b449831d547f7a8619e988b80c800b3e8419fb8fc1441c",
+            "createdBy": "local-operator",
+            "createdAt": "2026-11-29T20:07:46.856Z"
+          }
+        ]
+      }
+    },
+    {
+      "label": "consumer.register",
+      "path": "/data-api/services/68993a31-0efd-4629-a140-6452003570da/consumers",
+      "method": "POST",
+      "status": 200,
+      "ms": 241,
+      "bytes": 284,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "serviceId": "68993a31-0efd-4629-a140-6452003570da",
+        "consumerId": "r4c-consumer-b-20261129200805",
+        "label": "r4c 幂等消费方",
+        "status": "pending",
+        "quotaPerHour": 3,
+        "usedLastHour": 0,
+        "createdBy": "local-operator",
+        "createdAt": "2026-11-29T20:07:47.256Z",
+        "approvedBy": null,
+        "approvedAt": null
+      },
+      "statusValue": "pending"
+    },
+    {
+      "label": "consumer.approve",
+      "path": "/data-api/services/68993a31-0efd-4629-a140-6452003570da/consumers/r4c-consumer-b-20261129200805/approve",
+      "method": "POST",
+      "status": 200,
+      "ms": 318,
+      "bytes": 317,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "serviceId": "68993a31-0efd-4629-a140-6452003570da",
+        "consumerId": "r4c-consumer-b-20261129200805",
+        "label": "r4c 幂等消费方",
+        "status": "active",
+        "quotaPerHour": 3,
+        "usedLastHour": 0,
+        "createdBy": "local-operator",
+        "createdAt": "2026-11-29T20:07:47.256Z",
+        "approvedBy": "local-operator",
+        "approvedAt": "2026-11-29T20:07:47.563Z"
+      }
+    },
+    {
+      "label": "invoke.first",
+      "path": "/data-api/services/68993a31-0efd-4629-a140-6452003570da/invoke",
+      "method": "POST",
+      "status": 422,
+      "ms": 200,
+      "bytes": 89,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "message": "limit 与 page/pageSize 不能同时提交。",
+        "code": "INVALID_DATA_SERVICE"
+      }
+    },
+    {
+      "label": "invoke.replay",
+      "path": "/data-api/services/68993a31-0efd-4629-a140-6452003570da/invoke",
+      "method": "POST",
+      "status": 200,
+      "ms": 391,
+      "bytes": 1742,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "invocation": {
+          "id": "5045fc5e-9eb1-43cb-8f86-422f376a1db3",
+          "serviceId": "68993a31-0efd-4629-a140-6452003570da",
+          "serviceRevision": 1,
+          "consumerId": "r4c-consumer-b-20261129200805",
+          "requestId": "r4c-idem-20261129200805",
+          "at": "2026-11-29T20:07:48.014Z",
+          "status": "succeeded",
+          "rowCount": 3,
+          "durationMs": 166,
+          "errorCode": null,
+          "evidence": {
+            "source": {
+              "id": "local-ontology",
+              "kind": "semantic",
+              "digest": "0e0fe0f8a57396c70440f604787987e6ef1c4860e7dd0f7aaea3cf8dea1e6afe",
+              "typeId": "object-excel-demo-workshop-1015",
+              "version": null,
+              "modelVersion": "snapshot-5"
+            },
+            "columns": [
+              "objectId",
+              "revision",
+              "property-excel-demo-workshop-1015-code",
+              "property-excel-demo-workshop-1015-name"
+            ],
+            "service": {
+              "id": "68993a31-0efd-4629-a140-6452003570da",
+              "digest": "31b4335c65e18c8749b449831d547f7a8619e988b80c800b3e8419fb8fc1441c",
+              "revision": 1
+            },
+            "rowCount": 3,
+            "requestId": "r4c-idem-20261129200805",
+            "durationMs": 166,
+            "maskedColumns": []
+          }
+        },
+        "columns": [
+          {
+            "id": "objectId",
+            "name": "对象ID",
+            "type": "string"
+          },
+          {
+            "id": "revision",
+            "name": "修订",
+            "type": "number"
+          },
+          {
+            "id": "property-excel-demo-workshop-1015-code",
+            "name": "车间编码",
+            "type": "string"
+          },
+          {
+            "id": "property-excel-demo-workshop-1015-name",
+            "name": "车间名称",
+            "type": "string"
+          }
+        ],
+        "rows": [
+          {
+            "row": 1,
+            "values": [
+              "src_4527cf31b4ff7fb9bc5da953506c7b076c5c78ccd8ac2c38f1fe757a843cb6bf",
+              "1",
+              "R4C-E002",
+              "r4c-验收数控机床-20261129200148"
+            ]
+          },
+          {
+            "row": 2,
+            "values": [
+              "src_a1e494d12c95b1702b2b75e8b57a49269a342d0a6827912b3be82289acde7285",
+              "1",
+              "R4C-E001",
+              "r4c-验收空压机-20261129200148"
+            ]
+          },
+          {
+            "row": 3,
+            "values": [
+              "src_d55b9a763272db5d85bf8e7a797915833d301e9a51331101e6efad483bb335a7",
+              "1",
+              "R4C-E003",
+              "r4c-验收输送机-20261129200148"
+            ]
+          }
+        ],
+        "replayed": false,
+        "complete": true,
+        "pagination": {
+          "page": 1,
+          "pageSize": 50,
+          "total": 3,
+          "totalPages": 1,
+          "complete": true,
+          "scanned": 3
+        }
+      },
+      "invocationId": "5045fc5e-9eb1-43cb-8f86-422f376a1db3",
+      "rowCount": 3,
+      "reused": false
+    },
+    {
+      "label": "invoke.replay.diffInput",
+      "path": "/data-api/services/68993a31-0efd-4629-a140-6452003570da/invoke",
+      "method": "POST",
+      "status": 200,
+      "ms": 257,
+      "bytes": 1741,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "invocation": {
+          "id": "5045fc5e-9eb1-43cb-8f86-422f376a1db3",
+          "serviceId": "68993a31-0efd-4629-a140-6452003570da",
+          "serviceRevision": 1,
+          "consumerId": "r4c-consumer-b-20261129200805",
+          "requestId": "r4c-idem-20261129200805",
+          "at": "2026-11-29T20:07:48.014Z",
+          "status": "succeeded",
+          "rowCount": 3,
+          "durationMs": 166,
+          "errorCode": null,
+          "evidence": {
+            "source": {
+              "id": "local-ontology",
+              "kind": "semantic",
+              "digest": "0e0fe0f8a57396c70440f604787987e6ef1c4860e7dd0f7aaea3cf8dea1e6afe",
+              "typeId": "object-excel-demo-workshop-1015",
+              "version": null,
+              "modelVersion": "snapshot-5"
+            },
+            "columns": [
+              "objectId",
+              "revision",
+              "property-excel-demo-workshop-1015-code",
+              "property-excel-demo-workshop-1015-name"
+            ],
+            "service": {
+              "id": "68993a31-0efd-4629-a140-6452003570da",
+              "digest": "31b4335c65e18c8749b449831d547f7a8619e988b80c800b3e8419fb8fc1441c",
+              "revision": 1
+            },
+            "rowCount": 3,
+            "requestId": "r4c-idem-20261129200805",
+            "durationMs": 166,
+            "maskedColumns": []
+          }
+        },
+        "columns": [
+          {
+            "id": "objectId",
+            "name": "对象ID",
+            "type": "string"
+          },
+          {
+            "id": "revision",
+            "name": "修订",
+            "type": "number"
+          },
+          {
+            "id": "property-excel-demo-workshop-1015-code",
+            "name": "车间编码",
+            "type": "string"
+          },
+          {
+            "id": "property-excel-demo-workshop-1015-name",
+            "name": "车间名称",
+            "type": "string"
+          }
+        ],
+        "rows": [
+          {
+            "row": 1,
+            "values": [
+              "src_4527cf31b4ff7fb9bc5da953506c7b076c5c78ccd8ac2c38f1fe757a843cb6bf",
+              "1",
+              "R4C-E002",
+              "r4c-验收数控机床-20261129200148"
+            ]
+          },
+          {
+            "row": 2,
+            "values": [
+              "src_a1e494d12c95b1702b2b75e8b57a49269a342d0a6827912b3be82289acde7285",
+              "1",
+              "R4C-E001",
+              "r4c-验收空压机-20261129200148"
+            ]
+          },
+          {
+            "row": 3,
+            "values": [
+              "src_d55b9a763272db5d85bf8e7a797915833d301e9a51331101e6efad483bb335a7",
+              "1",
+              "R4C-E003",
+              "r4c-验收输送机-20261129200148"
+            ]
+          }
+        ],
+        "replayed": true,
+        "complete": true,
+        "pagination": {
+          "page": 1,
+          "total": 3,
+          "scanned": 3,
+          "complete": true,
+          "pageSize": 50,
+          "totalPages": 1
+        }
+      }
+    },
+    {
+      "label": "invoke.filter.eq",
+      "path": "/data-api/services/68993a31-0efd-4629-a140-6452003570da/invoke",
+      "method": "POST",
+      "status": 200,
+      "ms": 417,
+      "bytes": 1458,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "invocation": {
+          "id": "e5ee246f-1b81-462a-986a-4344f4d9892a",
+          "serviceId": "68993a31-0efd-4629-a140-6452003570da",
+          "serviceRevision": 1,
+          "consumerId": "r4c-consumer-b-20261129200805",
+          "requestId": "r4c-filter-20261129200805",
+          "at": "2026-11-29T20:07:48.671Z",
+          "status": "succeeded",
+          "rowCount": 1,
+          "durationMs": 145,
+          "errorCode": null,
+          "evidence": {
+            "source": {
+              "id": "local-ontology",
+              "kind": "semantic",
+              "digest": "0e0fe0f8a57396c70440f604787987e6ef1c4860e7dd0f7aaea3cf8dea1e6afe",
+              "typeId": "object-excel-demo-workshop-1015",
+              "version": null,
+              "modelVersion": "snapshot-5"
+            },
+            "columns": [
+              "objectId",
+              "revision",
+              "property-excel-demo-workshop-1015-code",
+              "property-excel-demo-workshop-1015-name"
+            ],
+            "service": {
+              "id": "68993a31-0efd-4629-a140-6452003570da",
+              "digest": "31b4335c65e18c8749b449831d547f7a8619e988b80c800b3e8419fb8fc1441c",
+              "revision": 1
+            },
+            "rowCount": 1,
+            "requestId": "r4c-filter-20261129200805",
+            "durationMs": 145,
+            "maskedColumns": []
+          }
+        },
+        "columns": [
+          {
+            "id": "objectId",
+            "name": "对象ID",
+            "type": "string"
+          },
+          {
+            "id": "revision",
+            "name": "修订",
+            "type": "number"
+          },
+          {
+            "id": "property-excel-demo-workshop-1015-code",
+            "name": "车间编码",
+            "type": "string"
+          },
+          {
+            "id": "property-excel-demo-workshop-1015-name",
+            "name": "车间名称",
+            "type": "string"
+          }
+        ],
+        "rows": [
+          {
+            "row": 1,
+            "values": [
+              "src_4527cf31b4ff7fb9bc5da953506c7b076c5c78ccd8ac2c38f1fe757a843cb6bf",
+              "1",
+              "R4C-E002",
+              "r4c-验收数控机床-20261129200148"
+            ]
+          }
+        ],
+        "replayed": false,
+        "complete": true,
+        "pagination": {
+          "page": 1,
+          "pageSize": 50,
+          "total": 1,
+          "totalPages": 1,
+          "complete": true,
+          "scanned": 3
+        }
+      },
+      "rowCount": 1
+    },
+    {
+      "label": "invoke.filter.empty",
+      "path": "/data-api/services/68993a31-0efd-4629-a140-6452003570da/invoke",
+      "method": "POST",
+      "status": 200,
+      "ms": 341,
+      "bytes": 1324,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "invocation": {
+          "id": "2a207338-c794-481a-a324-fa68b6336df7",
+          "serviceId": "68993a31-0efd-4629-a140-6452003570da",
+          "serviceRevision": 1,
+          "consumerId": "r4c-consumer-b-20261129200805",
+          "requestId": "r4c-filter-empty-20261129200805",
+          "at": "2026-11-29T20:07:49.080Z",
+          "status": "succeeded",
+          "rowCount": 0,
+          "durationMs": 109,
+          "errorCode": null,
+          "evidence": {
+            "source": {
+              "id": "local-ontology",
+              "kind": "semantic",
+              "digest": "0e0fe0f8a57396c70440f604787987e6ef1c4860e7dd0f7aaea3cf8dea1e6afe",
+              "typeId": "object-excel-demo-workshop-1015",
+              "version": null,
+              "modelVersion": "snapshot-5"
+            },
+            "columns": [
+              "objectId",
+              "revision",
+              "property-excel-demo-workshop-1015-code",
+              "property-excel-demo-workshop-1015-name"
+            ],
+            "service": {
+              "id": "68993a31-0efd-4629-a140-6452003570da",
+              "digest": "31b4335c65e18c8749b449831d547f7a8619e988b80c800b3e8419fb8fc1441c",
+              "revision": 1
+            },
+            "rowCount": 0,
+            "requestId": "r4c-filter-empty-20261129200805",
+            "durationMs": 109,
+            "maskedColumns": []
+          }
+        },
+        "columns": [
+          {
+            "id": "objectId",
+            "name": "对象ID",
+            "type": "string"
+          },
+          {
+            "id": "revision",
+            "name": "修订",
+            "type": "number"
+          },
+          {
+            "id": "property-excel-demo-workshop-1015-code",
+            "name": "车间编码",
+            "type": "string"
+          },
+          {
+            "id": "property-excel-demo-workshop-1015-name",
+            "name": "车间名称",
+            "type": "string"
+          }
+        ],
+        "rows": [],
+        "replayed": false,
+        "complete": true,
+        "pagination": {
+          "page": 1,
+          "pageSize": 50,
+          "total": 0,
+          "totalPages": 0,
+          "complete": true,
+          "scanned": 3
+        }
+      },
+      "rowCount": 0
+    },
+    {
+      "label": "invoke.page2",
+      "path": "/data-api/services/68993a31-0efd-4629-a140-6452003570da/invoke",
+      "method": "POST",
+      "status": 429,
+      "ms": 267,
+      "bytes": 80,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "message": "消费方每小时调用配额已用尽。",
+        "code": "QUOTA_EXCEEDED"
+      }
+    },
+    {
+      "label": "invoke.unknownColumn",
+      "path": "/data-api/services/68993a31-0efd-4629-a140-6452003570da/invoke",
+      "method": "POST",
+      "status": 429,
+      "ms": 350,
+      "bytes": 80,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "message": "消费方每小时调用配额已用尽。",
+        "code": "QUOTA_EXCEEDED"
+      }
+    },
+    {
+      "label": "invoke.badOp",
+      "path": "/data-api/services/68993a31-0efd-4629-a140-6452003570da/invoke",
+      "method": "POST",
+      "status": 422,
+      "ms": 208,
+      "bytes": 77,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "message": "数据服务过滤方式无效。",
+        "code": "INVALID_DATA_SERVICE"
+      }
+    },
+    {
+      "label": "invoke.quota",
+      "path": "/data-api/services/68993a31-0efd-4629-a140-6452003570da/invoke",
+      "method": "POST",
+      "status": 429,
+      "ms": 351,
+      "bytes": 80,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "message": "消费方每小时调用配额已用尽。",
+        "code": "QUOTA_EXCEEDED"
+      }
+    },
+    {
+      "label": "invocations.list",
+      "path": "/data-api/services/68993a31-0efd-4629-a140-6452003570da/invocations?page=1&pageSize=20",
+      "method": "GET",
+      "status": 200,
+      "ms": 324,
+      "bytes": 5504,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "items": [
+          {
+            "id": "612b554b-e143-482e-b1d5-cb3390e6e151",
+            "serviceId": "68993a31-0efd-4629-a140-6452003570da",
+            "serviceRevision": 1,
+            "consumerId": "r4c-consumer-b-20261129200805",
+            "requestId": "r4c-quota-20261129200805",
+            "at": "2026-11-29T20:07:50.246Z",
+            "status": "quota_exceeded",
+            "rowCount": null,
+            "durationMs": 19,
+            "errorCode": "QUOTA_EXCEEDED",
+            "evidence": {
+              "error": {
+                "code": "QUOTA_EXCEEDED",
+                "status": 429,
+                "message": "消费方每小时调用配额已用尽。"
+              },
+              "source": {
+                "id": "local-ontology",
+                "kind": "semantic",
+                "digest": "",
+                "typeId": "object-excel-demo-workshop-1015",
+                "version": null,
+                "modelVersion": "snapshot-5"
+              },
+              "columns": [
+                "objectId",
+                "revision",
+                "property-excel-demo-workshop-1015-code",
+                "property-excel-demo-workshop-1015-name"
+              ],
+              "service": {
+                "id": "68993a31-0efd-4629-a140-6452003570da",
+                "digest": "31b4335c65e18c8749b449831d547f7a8619e988b80c800b3e8419fb8fc1441c",
+                "revision": 1
+              },
+              "rowCount": 0,
+              "requestId": "r4c-quota-20261129200805",
+              "durationMs": 19,
+              "maskedColumns": []
+            }
+          },
+          {
+            "id": "8ce6f6ec-0a1f-4fa5-ad2e-f1c5416a460d",
+            "serviceId": "68993a31-0efd-4629-a140-6452003570da",
+            "serviceRevision": 1,
+            "consumerId": "r4c-consumer-b-20261129200805",
+            "requestId": "r4c-uc-20261129200805",
+            "at": "2026-11-29T20:07:49.788Z",
+            "status": "quota_exceeded",
+            "rowCount": null,
+            "durationMs": 25,
+            "errorCode": "QUOTA_EXCEEDED",
+            "evidence": {
+              "error": {
+                "code": "QUOTA_EXCEEDED",
+                "status": 429,
+                "message": "消费方每小时调用配额已用尽。"
+              },
+              "source": {
+                "id": "local-ontology",
+                "kind": "semantic",
+                "digest": "",
+                "typeId": "object-excel-demo-workshop-1015",
+                "version": null,
+                "modelVersion": "snapshot-5"
+              },
+              "columns": [
+                "objectId",
+                "revision",
+                "property-excel-demo-workshop-1015-code",
+                "property-excel-demo-workshop-1015-name"
+              ],
+              "service": {
+                "id": "68993a31-0efd-4629-a140-6452003570da",
+                "digest": "31b4335c65e18c8749b449831d547f7a8619e988b80c800b3e8419fb8fc1441c",
+                "revision": 1
+              },
+              "rowCount": 0,
+              "requestId": "r4c-uc-20261129200805",
+              "durationMs": 25,
+              "maskedColumns": []
+            }
+          },
+          {
+            "id": "b3dc903e-e381-4fd8-93eb-12cfe98a6b2c",
+            "serviceId": "68993a31-0efd-4629-a140-6452003570da",
+            "serviceRevision": 1,
+            "consumerId": "r4c-consumer-b-20261129200805",
+            "requestId": "r4c-page-20261129200805",
+            "at": "2026-11-29T20:07:49.438Z",
+            "status": "quota_exceeded",
+            "rowCount": null,
+            "durationMs": 24,
+            "errorCode": "QUOTA_EXCEEDED",
+            "evidence": {
+              "error": {
+                "code": "QUOTA_EXCEEDED",
+                "status": 429,
+                "message": "消费方每小时调用配额已用尽。"
+              },
+              "source": {
+                "id": "local-ontology",
+                "kind": "semantic",
+                "digest": "",
+                "typeId": "object-excel-demo-workshop-1015",
+                "version": null,
+                "modelVersion": "snapshot-5"
+              },
+              "columns": [
+                "objectId",
+                "revision",
+                "property-excel-demo-workshop-1015-code",
+                "property-excel-demo-workshop-1015-name"
+              ],
+              "service": {
+                "id": "68993a31-0efd-4629-a140-6452003570da",
+                "digest": "31b4335c65e18c8749b449831d547f7a8619e988b80c800b3e8419fb8fc1441c",
+                "revision": 1
+              },
+              "rowCount": 0,
+              "requestId": "r4c-page-20261129200805",
+              "durationMs": 24,
+              "maskedColumns": []
+            }
+          },
+          {
+            "id": "2a207338-c794-481a-a324-fa68b6336df7",
+            "serviceId": "68993a31-0efd-4629-a140-6452003570da",
+            "serviceRevision": 1,
+            "consumerId": "r4c-consumer-b-20261129200805",
+            "requestId": "r4c-filter-empty-20261129200805",
+            "at": "2026-11-29T20:07:49.080Z",
+            "status": "succeeded",
+            "rowCount": 0,
+            "durationMs": 109,
+            "errorCode": null,
+            "evidence": {
+              "source": {
+                "id": "local-ontology",
+                "kind": "semantic",
+                "digest": "0e0fe0f8a57396c70440f604787987e6ef1c4860e7dd0f7aaea3cf8dea1e6afe",
+                "typeId": "object-excel-demo-workshop-1015",
+                "version": null,
+                "modelVersion": "snapshot-5"
+              },
+              "columns": [
+                "objectId",
+                "revision",
+                "property-excel-demo-workshop-1015-code",
+                "property-excel-demo-workshop-1015-name"
+              ],
+              "service": {
+                "id": "68993a31-0efd-4629-a140-6452003570da",
+                "digest": "31b4335c65e18c8749b449831d547f7a8619e988b80c800b3e8419fb8fc1441c",
+                "revision": 1
+              },
+              "rowCount": 0,
+              "requestId": "r4c-filter-empty-20261129200805",
+              "durationMs": 109,
+              "maskedColumns": []
+            }
+          },
+          {
+            "id": "e5ee246f-1b81-462a-986a-4344f4d9892a",
+            "serviceId": "68993a31-0efd-4629-a140-6452003570da",
+            "serviceRevision": 1,
+            "consumerId": "r4c-consumer-b-20261129200805",
+            "requestId": "r4c-filter-20261129200805",
+            "at": "2026-11-29T20:07:48.671Z",
+            "status": "succeeded",
+            "rowCount": 1,
+            "durationMs": 145,
+            "errorCode": null,
+            "evidence": {
+              "source": {
+                "id": "local-ontology",
+                "kind": "semantic",
+                "digest": "0e0fe0f8a57396c70440f604787987e6ef1c4860e7dd0f7aaea3cf8dea1e6afe",
+                "typeId": "object-excel-demo-workshop-1015",
+                "version": null,
+                "modelVersion": "snapshot-5"
+              },
+              "columns": [
+                "objectId",
+                "revision",
+                "property-excel-demo-workshop-1015-code",
+                "property-excel-demo-workshop-1015-name"
+              ],
+              "service": {
+                "id": "68993a31-0efd-4629-a140-6452003570da",
+                "digest": "31b4335c65e18c8749b449831d547f7a8619e988b80c800b3e8419fb8fc1441c",
+                "revision": 1
+              },
+              "rowCount": 1,
+              "requestId": "r4c-filter-20261129200805",
+              "durationMs": 145,
+              "maskedColumns": []
+            }
+          },
+          {
+            "id": "5045fc5e-9eb1-43cb-8f86-422f376a1db3",
+            "serviceId": "68993a31-0efd-4629-a140-6452003570da",
+            "serviceRevision": 1,
+            "consumerId": "r4c-consumer-b-20261129200805",
+            "requestId": "r4c-idem-20261129200805",
+            "at": "2026-11-29T20:07:48.014Z",
+            "status": "succeeded",
+            "rowCount": 3,
+            "durationMs": 166,
+            "errorCode": null,
+            "evidence": {
+              "source": {
+                "id": "local-ontology",
+                "kind": "semantic",
+                "digest": "0e0fe0f8a57396c70440f604787987e6ef1c4860e7dd0f7aaea3cf8dea1e6afe",
+                "typeId": "object-excel-demo-workshop-1015",
+                "version": null,
+                "modelVersion": "snapshot-5"
+              },
+              "columns": [
+                "objectId",
+                "revision",
+                "property-excel-demo-workshop-1015-code",
+                "property-excel-demo-workshop-1015-name"
+              ],
+              "service": {
+                "id": "68993a31-0efd-4629-a140-6452003570da",
+                "digest": "31b4335c65e18c8749b449831d547f7a8619e988b80c800b3e8419fb8fc1441c",
+                "revision": 1
+              },
+              "rowCount": 3,
+              "requestId": "r4c-idem-20261129200805",
+              "durationMs": 166,
+              "maskedColumns": []
+            }
+          }
+        ],
+        "pagination": {
+          "page": 1,
+          "pageSize": 20,
+          "total": 6,
+          "totalPages": 1
+        }
+      },
+      "total": 0
+    },
+    {
+      "label": "service.retire",
+      "path": "/data-api/services/68993a31-0efd-4629-a140-6452003570da/retire",
+      "method": "POST",
+      "status": 200,
+      "ms": 283,
+      "bytes": 687,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "body": {
+        "id": "68993a31-0efd-4629-a140-6452003570da",
+        "name": "r4c-幂等服务-20261129200805",
+        "revision": 1,
+        "definition": {
+          "source": {
+            "id": "local-ontology",
+            "kind": "semantic",
+            "typeId": "object-excel-demo-workshop-1015",
+            "modelVersion": "snapshot-5"
+          },
+          "columns": [
+            "objectId",
+            "revision",
+            "property-excel-demo-workshop-1015-code",
+            "property-excel-demo-workshop-1015-name"
+          ],
+          "filters": [],
+          "maxRows": 50,
+          "description": "r4c 幂等/配额验收服务"
+        },
+        "digest": "31b4335c65e18c8749b449831d547f7a8619e988b80c800b3e8419fb8fc1441c",
+        "status": "retired",
+        "createdBy": "local-operator",
+        "createdAt": "2026-11-29T20:07:46.489Z",
+        "updatedAt": "2026-11-29T20:07:50.938Z",
+        "publishedAt": "2026-11-29T20:07:46.856Z",
+        "invocationCount": 6
+      }
+    }
+  ],
+  "quotaHeaders": {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "no-store",
+    "x-content-type-options": "nosniff"
+  }
+}

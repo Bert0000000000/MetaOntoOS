@@ -1,0 +1,18 @@
+{
+ "id": "onto.kernel.projection",
+ "method": "GET",
+ "path": "/api/ontology/kernel/projection",
+ "base": "api",
+ "status": 200,
+ "headers": {
+  "cache-control": "no-store",
+  "connection": "keep-alive",
+  "content-length": "12",
+  "content-type": "application/json; charset=utf-8",
+  "date": "Sun, 29 Nov 2026 20:20:03 GMT",
+  "keep-alive": "timeout=72",
+  "x-content-type-options": "nosniff",
+  "x-metaontoos-api-version": "1"
+ },
+ "body": "{\"facts\":80}"
+}

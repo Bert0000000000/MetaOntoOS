@@ -1,0 +1,110 @@
+{
+  "assets": {
+    "status": 200,
+    "body": "{\"items\":[{\"id\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"datasetId\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad\",\"kind\":\"table\",\"sheet\":\"演示设备台账\",\"name\":\"演示设备台账\",\"description\":\"\",\"sourceName\":\"设备台账-真实Excel演示.xlsx\",\"rowCount\":3,\"columnCount\":8,\"status\":\"active\",\"revision\":0,\"createdAt\":\"2026-10-16T05:15:11.468Z\",\"updatedAt\":null,\"scope\":\"original\",\"category\":\"\",\"owner\":\"local-operator\",\"favorite\":false},{\"id\":\"eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.Qk9N\",\"datasetId\":\"eab6c3e47f44d37ad2cd6cd218"
+  },
+  "rows": {
+    "status": 200,
+    "body": "{\"assetId\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"columns\":[{\"id\":\"column-1\",\"column\":1,\"name\":\"设备编码\",\"types\":{\"string\":3}},{\"id\":\"column-2\",\"column\":2,\"name\":\"设备名称\",\"types\":{\"string\":3}},{\"id\":\"column-3\",\"column\":3,\"name\":\"设备类别\",\"types\":{\"string\":3}},{\"id\":\"column-4\",\"column\":4,\"name\":\"额定功率(kW)\",\"types\":{\"number\":3}},{\"id\":\"column-5\",\"column\":5,\"name\":\"投运日期\",\"types\":{\"date\":3}},{\"id\":\"column-6\",\"column\":6,\"name\":\"运行状态\",\"types\":{\"string\":3}},{\"id\":\"column-7\",\"column\":7,\"name\":\"所属车间编码\",\"types\":{\"string\":3}},{\"id\":\"column-8\",\"column\":8,\"nam"
+  },
+  "operations": {
+    "status": 200,
+    "body": "{\"items\":[{\"source\":\"mapping\",\"id\":\"f8849f99-eca7-4f63-961c-ff1e0b36d0f2\",\"kind\":\"mapping\",\"status\":\"blocked\",\"label\":\"object-excel-demo-workshop-1015\",\"attempt\":1,\"operationId\":\"mapping-f8849f99-eca7-4f63-961c-ff1e0b36d0f2\",\"at\":\"2026-11-26T23:45:43.631Z\",\"rowCount\":null,\"problem\":null},{\"source\":\"mapping\",\"id\":\"76321997-0d27-4007-8248-ced3be510050\",\"kind\":\"mapping\",\"status\":\"committed\",\"label\":\"object-excel-demo-device-1015\",\"attempt\":1,\"operationId\":\"mapping-76321997-0d27-4007-8248-ced3be510050\",\"at\":\"2026-11-26T23:34:23.610Z\",\"rowCount\":null,\"problem\":null},{\"source\":\"integration\",\"id\":\"e0"
+  },
+  "events": {
+    "status": 200,
+    "body": "{\"items\":[{\"id\":\"07cf73b4-b909-4ffe-8704-2980f257c1e3\",\"eventType\":\"ABORT\",\"occurredAt\":\"2026-11-26T02:47:18.589Z\",\"aggregateKind\":\"run\",\"aggregateId\":\"e0171667-c627-4b28-a3e5-67527ec733e7\",\"status\":\"pending\",\"attempts\":0,\"replays\":0},{\"id\":\"34be9b6a-2175-47cc-8c4d-36331dab9861\",\"eventType\":\"RUNNING\",\"occurredAt\":\"2026-11-26T02:47:18.144Z\",\"aggregateKind\":\"run\",\"aggregateId\":\"e0171667-c627-4b28-a3e5-67527ec733e7\",\"status\":\"pending\",\"attempts\":0,\"replays\":0},{\"id\":\"011c8a79-1408-4d13-8d0a-005a895f38ce\",\"eventType\":\"START\",\"occurredAt\":\"2026-11-26T02:47:17.990Z\",\"aggregateKind\":\"run\",\"aggregateI"
+  },
+  "schedules": {
+    "status": 200,
+    "body": "{\"now\":\"2026-11-29T17:07:32.813Z\",\"items\":[]}"
+  },
+  "notifications": {
+    "status": 200,
+    "body": "{\"items\":[{\"id\":\"dad41677-48ec-4953-9e4d-233a65850c12\",\"kind\":\"run-failed\",\"severity\":\"critical\",\"title\":\"运行失败：round6-b-dataset-1795661213750\",\"detail\":{\"code\":\"CONTRACT_BREAKING_REQUIRES_APPROVAL\",\"runId\":\"b2b8a4e4-217b-4146-bf8c-a10465f4a9f6\",\"status\":\"failed\",\"message\":\"数据契约检测到破坏性结构变更：删除列 id；删除列 code；删除列 name；删除列 amount；删除列 updated_at；主键从 [id] 变更为 []。本次运行未读取数据；请重新保存数据集并显式批准后再同步。\",\"runKind\":\"sync\",\"failedAt\":\"2026-11-26T02:47:13.354Z\",\"failures\":1,\"datasetId\":\"3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f\",\"datasetName\":\"round6-b-dataset-1795661213750\",\"partitionKey\":null}"
+  },
+  "mappingContext": {
+    "status": 200,
+    "body": "{\"canManage\":true,\"sources\":[{\"kind\":\"http\",\"datasetId\":\"d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d\",\"datasetName\":\"验收：C5订单质量-1795646186111\",\"sourceName\":\"验收：C5质量来源-1795646184732\",\"runId\":\"4b5f4774-a914-4255-be52-c2d00efa2f8b\",\"rowCount\":3,\"columns\":[{\"id\":\"column-1\",\"name\":\"编号\"},{\"id\":\"column-2\",\"name\":\"金额\"},{\"id\":\"column-3\",\"name\":\"日期\"}]},{\"kind\":\"asset\",\"datasetId\":\"04400f2f020a13afd6c3d0d8c88889fc5a337c19153ae5f59ab4997f3cafe3e6\",\"datasetName\":\"演示设备台账\",\"sourceName\":\"文件上传\",\"runId\":\"02f4c2f9-f3ad-4624-8960-e21e5edcc2f2\",\"assetId\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca"
+  },
+  "mappingCoverageDs": {
+    "status": 400,
+    "body": "{\"message\":\"本体数据查询参数无效。\"}"
+  },
+  "mappingCoverageAsset": {
+    "status": 200,
+    "body": "[{\"assetId\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"typeId\":\"object-excel-demo-workshop-1015\",\"status\":\"blocked\",\"issueCount\":2,\"updatedAt\":\"2026-11-26T23:45:43.631Z\"}]"
+  },
+  "mappingRuns": {
+    "status": 200,
+    "body": "{\"items\":[{\"id\":\"f8849f99-eca7-4f63-961c-ff1e0b36d0f2\",\"revision\":0,\"createdAt\":\"2026-11-26T23:45:43.631Z\",\"updatedAt\":\"2026-11-26T23:45:43.631Z\",\"canAct\":true,\"plan\":{\"model\":{\"digest\":\"111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee\",\"modelId\":\"local-ontology\",\"version\":\"snapshot-5\"},\"fields\":[{\"columnId\":\"column-7\",\"conversion\":\"string\",\"propertyId\":\"property-excel-demo-workshop-1015-code\"},{\"columnId\":\"column-8\",\"conversion\":\"string\",\"propertyId\":\"property-excel-demo-workshop-1015-name\"}],\"typeId\":\"object-excel-demo-workshop-1015\",\"assetId\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc"
+  },
+  "status": {
+    "status": 200,
+    "body": "{\"engine\":\"neo4j\",\"state\":\"ready\"}"
+  },
+  "proposalsList": {
+    "status": 422,
+    "body": "{\"code\":\"CALLER_IDENTITY_FORBIDDEN\",\"message\":\"应用请求未完成，请核对当前提案与授权。\"}"
+  },
+  "proposalsNoIngress": {
+    "status": 200,
+    "body": "{\"request\":{\"limit\":5},\"items\":[{\"id\":\"0b7b1b4b-553f-4b2c-9931-ab64a34bd134\",\"status\":\"compensated\",\"revision\":3,\"selection\":{\"objectId\":\"partner\",\"version\":\"1.1\",\"actionId\":\"maintain-partner\",\"flowId\":\"partner-maintenance\"},\"createdAt\":\"2026-11-27T00:36:50.417Z\",\"expiresAt\":\"2026-11-27T01:06:50.417Z\",\"amount\":\"0\",\"targetCount\":3},{\"id\":\"5dc89823-dbfa-4883-bea4-aadf7bb1bcf0\",\"status\":\"succeeded\",\"revision\":2,\"selection\":{\"objectId\":\"partner\",\"version\":\"1.1\",\"actionId\":\"maintain-partner\",\"flowId\":\"partner-maintenance\"},\"createdAt\":\"2026-11-25T20:36:13.679Z\",\"expiresAt\":\"2026-11-25T21:06:13.679Z"
+  },
+  "appsList": {
+    "status": 422,
+    "body": "{\"code\":\"CALLER_IDENTITY_FORBIDDEN\",\"message\":\"应用请求未完成，请核对当前提案与授权。\"}"
+  },
+  "ksSearch": {
+    "status": 200,
+    "body": "{\"items\":[{\"documentId\":\"6f41d4dc-68f5-4b07-b30c-579c43d877ea\",\"chunkId\":\"f7296eaf-cca5-49c2-b660-d3453e4148dd\",\"title\":\"D3 资产来源验收\",\"text\":\"d3-valid-1795740150851\\n设备台账来源绑定验收。\",\"hidden\":false},{\"documentId\":\"0f155930-c9a1-4314-a611-9bf9cd00d3cb\",\"chunkId\":\"df5f089a-7171-47df-a54e-7d6d403c93a3\",\"title\":\"设备维护说明\",\"text\":\"设备维护说明\",\"hidden\":false},{\"documentId\":\"0f155930-c9a1-4314-a611-9bf9cd00d3cb\",\"chunkId\":\"5b0394b4-39ab-4ea8-835d-6fa9a3d99515\",\"title\":\"设备维护说明\",\"text\":\"一、设备台账每月核对一次，记录设备编号、位置、责任人和运行状态。\",\"hidden\":false}],\"hiddenFields\":[]}"
+  },
+  "ksEmpty": {
+    "status": 422,
+    "body": "{\"message\":\"检索词不能为空且不超过 200 字符。\",\"code\":\"INVALID_QUERY\"}"
+  },
+  "ksLong": {
+    "status": 422,
+    "body": "{\"message\":\"检索词不能为空且不超过 200 字符。\",\"code\":\"INVALID_QUERY\"}"
+  },
+  "evaluate": {
+    "status": 200,
+    "body": "{\"decision\":\"deny\",\"access\":false,\"reason\":\"资源或动作未登记。\",\"roles\":[],\"scope\":\"none\",\"hiddenFields\":[]}"
+  },
+  "evaluateBad": {
+    "status": 200,
+    "body": "{\"decision\":\"deny\",\"access\":false,\"reason\":\"资源或动作未登记。\",\"roles\":[],\"scope\":\"none\",\"hiddenFields\":[]}"
+  },
+  "coverageMissing": {
+    "status": 400,
+    "body": "{\"message\":\"本体数据查询参数无效。\"}"
+  },
+  "modelsBig": {
+    "status": 400,
+    "body": "{\"message\":\"本体数据查询参数无效。\"}"
+  },
+  "pageBig": {
+    "status": 400,
+    "body": "{\"message\":\"本体数据查询参数无效。\"}"
+  },
+  "search101": {
+    "status": 400,
+    "body": "{\"message\":\"本体数据查询参数无效。\"}"
+  },
+  "pathsBadDepth": {
+    "status": 400,
+    "body": "{\"message\":\"本体数据查询参数无效。\"}"
+  },
+  "objectsActive": {
+    "status": 200,
+    "body": "{\"items\":[],\"model\":{\"modelId\":\"acceptance-r6-f1-20261126000349\",\"version\":\"1\",\"digest\":\"7934e389d166a4227f861d0f6a51aafae578601ad8f2509ecc81e1f3cab20368\"},\"dataRevision\":\"63\",\"authorizationRevision\":\"[redacted]\",\"pagination\":{\"page\":1,\"pageSize\":5,\"total\":0,\"totalPages\":1}}"
+  },
+  "traversal": {
+    "status": 400,
+    "body": "{\"code\":\"INVALID_REQUEST_TARGET\",\"message\":\"当前个人工作台请求无法完成，请重试。\"}"
+  },
+  "identityHdr": {
+    "status": 400,
+    "body": "{\"code\":\"CALLER_IDENTITY_FORBIDDEN\",\"message\":\"当前个人工作台请求无法完成，请重试。\"}"
+  }
+}

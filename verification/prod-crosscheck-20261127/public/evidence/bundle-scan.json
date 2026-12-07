@@ -1,0 +1,30 @@
+{
+  "source": "evidence/headers/js_200_asset.body",
+  "bytes": 189928,
+  "sha256": "4cd4ae37f326d47fec15ac2b03c6022f4b4a2bc414c02ad8c936d67ca17cfee5",
+  "counts": {
+    "sourceMappingURL": 0,
+    "dshBoot": 0,
+    "dshUnderscore": 0,
+    "revisionLiteral": 0,
+    "buildIdLiteral": 0,
+    "jwtLike": 0,
+    "awsOrPrivateKey": 0,
+    "apiKeyLike": 0,
+    "envVarLiterals": 0,
+    "loopbackOrLocalhost": 0
+  },
+  "unique": {
+    "websiteAssets": [],
+    "relativeAssets": [],
+    "platformPaths": [
+      "/metaontoos-platform/auth",
+      "/metaontoos-platform/preview-entry",
+      "/metaontoos-platform/auth/enter"
+    ]
+  },
+  "notes": [
+    "sourceMappingURL=0 与 __DSH_BOOT__=0 表示公开 bundle 未暴露 sourcemap 或宿主注入对象。",
+    "本文件只记录计数与路径，不记录任何凭据值；扫描未发现凭据值。"
+  ]
+}

@@ -1,0 +1,363 @@
+[
+ {
+  "id": "g01-gw-config",
+  "area": "gateway",
+  "base": "http://127.0.0.1:3103",
+  "method": "GET",
+  "path": "/metaontoos-platform/config",
+  "note": "公开引导配置",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 115,
+  "ms": 48,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"authMode\":\"account\",\"allowPreview\":false,\"supabaseUrl\":null,\"supabasePublishableKey\":null,\"personalRuntime\":true}",
+  "evidence": [
+   "g01-gw-config.body.json",
+   "g01-gw-config.headers.txt"
+  ]
+ },
+ {
+  "id": "g02-gw-auth-session-cookie",
+  "area": "gateway",
+  "base": "http://127.0.0.1:3103",
+  "method": "GET",
+  "path": "/metaontoos-platform/auth/session",
+  "note": "直连后端同一 cookie 有效；网关应一致",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 217,
+  "ms": 272,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"user\":{\"id\":\"0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e\",\"principalId\":\"local-operator\",\"email\":\"admin@metaontoos.com\",\"label\":\"工作台操作员\"},\"expiresAt\":\"2026-11-30T16:52:07.229Z\",\"capabilities\":{\"dshAdmin\":true}}",
+  "evidence": [
+   "g02-gw-auth-session-cookie.body.json",
+   "g02-gw-auth-session-cookie.headers.txt"
+  ]
+ },
+ {
+  "id": "g03-gw-auth-session-nocookie",
+  "area": "gateway",
+  "base": "http://127.0.0.1:3103",
+  "method": "GET",
+  "path": "/metaontoos-platform/auth/session",
+  "note": "",
+  "http": 401,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 66,
+  "ms": 2,
+  "verdict": "PASS",
+  "expect": "401",
+  "snippet": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}",
+  "evidence": [
+   "g03-gw-auth-session-nocookie.body.json",
+   "g03-gw-auth-session-nocookie.headers.txt"
+  ]
+ },
+ {
+  "id": "g04-gw-brand",
+  "area": "gateway",
+  "base": "http://127.0.0.1:3103",
+  "method": "GET",
+  "path": "/metaontoos-platform/brand",
+  "note": "",
+  "http": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 597828,
+  "ms": 137,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "{\"version\":2,\"brand\":{\"badge\":\"预览版\",\"iconSvg\":\"<svg xmlns=\\\"http://www.w3.org/2000/svg\\\" xmlns:xlink=\\\"http://www.w3.org/1999/xlink\\\" width=\\\"554\\\" height=\\\"373\\\" viewBox=\\\"0 0 554 373\\\" role=\\\"img\\\" aria-label=\\\"HuntianOS icon\\\">\\n<title>HuntianOS icon</title>\\n<desc>Transparent background. True ve",
+  "evidence": [
+   "g04-gw-brand.body.json",
+   "g04-gw-brand.headers.txt"
+  ]
+ },
+ {
+  "id": "g05-gw-data-services-match",
+  "area": "gateway",
+  "base": "http://127.0.0.1:3103",
+  "method": "GET",
+  "path": "/metaontoos-platform/data-api/api/data/services",
+  "note": "业务前缀 + 正确 account-match，关键通道验证",
+  "http": 404,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 38,
+  "ms": 80,
+  "verdict": "FAIL",
+  "expect": "200",
+  "snippet": "{\"message\":\"数据接口不存在。\"}",
+  "evidence": [
+   "g05-gw-data-services-match.body.json",
+   "g05-gw-data-services-match.headers.txt"
+  ]
+ },
+ {
+  "id": "g06-gw-data-services-nomatch",
+  "area": "gateway",
+  "base": "http://127.0.0.1:3103",
+  "method": "GET",
+  "path": "/metaontoos-platform/data-api/api/data/services",
+  "note": "缺 account-match 应 409 ACCOUNT_CHANGED",
+  "http": 409,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 90,
+  "ms": 326,
+  "verdict": "PASS",
+  "expect": "409",
+  "snippet": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}",
+  "evidence": [
+   "g06-gw-data-services-nomatch.body.json",
+   "g06-gw-data-services-nomatch.headers.txt"
+  ]
+ },
+ {
+  "id": "g07-gw-data-services-wrongmatch",
+  "area": "gateway",
+  "base": "http://127.0.0.1:3103",
+  "method": "GET",
+  "path": "/metaontoos-platform/data-api/api/data/services",
+  "note": "",
+  "http": 409,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 90,
+  "ms": 111,
+  "verdict": "PASS",
+  "expect": "409",
+  "snippet": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}",
+  "evidence": [
+   "g07-gw-data-services-wrongmatch.body.json",
+   "g07-gw-data-services-wrongmatch.headers.txt"
+  ]
+ },
+ {
+  "id": "g08-gw-bad-origin",
+  "area": "gateway",
+  "base": "http://127.0.0.1:3103",
+  "method": "GET",
+  "path": "/metaontoos-platform/brand",
+  "note": "trust() 拒绝非 canonical Origin",
+  "http": 403,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 94,
+  "ms": 1,
+  "verdict": "PASS",
+  "expect": "403",
+  "snippet": "{\"code\":\"UNTRUSTED_ORIGIN\",\"message\":\"当前个人工作台请求无法完成，请重试。\"}",
+  "evidence": [
+   "g08-gw-bad-origin.body.json",
+   "g08-gw-bad-origin.headers.txt"
+  ]
+ },
+ {
+  "id": "g09-gw-identity-header",
+  "area": "gateway",
+  "base": "http://127.0.0.1:3103",
+  "method": "GET",
+  "path": "/metaontoos-platform/brand",
+  "note": "网关禁止调用方声明身份",
+  "http": 400,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 103,
+  "ms": 1,
+  "verdict": "PASS",
+  "expect": "400",
+  "snippet": "{\"code\":\"CALLER_IDENTITY_FORBIDDEN\",\"message\":\"当前个人工作台请求无法完成，请重试。\"}",
+  "evidence": [
+   "g09-gw-identity-header.body.json",
+   "g09-gw-identity-header.headers.txt"
+  ]
+ },
+ {
+  "id": "g10-gw-website",
+  "area": "gateway",
+  "base": "http://127.0.0.1:3103",
+  "method": "GET",
+  "path": "/website",
+  "note": "",
+  "http": 200,
+  "contentType": "text/html; charset=utf-8",
+  "bytes": 918,
+  "ms": 2,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "<!doctype html> <html lang=\"zh-CN\"> <head> <meta charset=\"UTF-8\" /> <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" /> <meta name=\"theme-color\" content=\"#08090b\" /> <meta name=\"description\" content=\"HuntianOS，以本体连接业务知识、企业数据与智能协作，为企业构建可行动的硅基大脑。\" /> <link rel=\"icon\" type=\"image/s",
+  "evidence": [
+   "g10-gw-website.body.json",
+   "g10-gw-website.headers.txt"
+  ]
+ },
+ {
+  "id": "g11-gw-login",
+  "area": "gateway",
+  "base": "http://127.0.0.1:3103",
+  "method": "GET",
+  "path": "/login",
+  "note": "",
+  "http": 200,
+  "contentType": "text/html; charset=utf-8",
+  "bytes": 918,
+  "ms": 2,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "<!doctype html> <html lang=\"zh-CN\"> <head> <meta charset=\"UTF-8\" /> <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" /> <meta name=\"theme-color\" content=\"#08090b\" /> <meta name=\"description\" content=\"HuntianOS，以本体连接业务知识、企业数据与智能协作，为企业构建可行动的硅基大脑。\" /> <link rel=\"icon\" type=\"image/s",
+  "evidence": [
+   "g11-gw-login.body.json",
+   "g11-gw-login.headers.txt"
+  ]
+ },
+ {
+  "id": "g12-gw-root",
+  "area": "gateway",
+  "base": "http://127.0.0.1:3103",
+  "method": "GET",
+  "path": "/",
+  "note": "",
+  "http": 200,
+  "contentType": "text/html; charset=utf-8",
+  "bytes": 918,
+  "ms": 1,
+  "verdict": "PASS",
+  "expect": "200",
+  "snippet": "<!doctype html> <html lang=\"zh-CN\"> <head> <meta charset=\"UTF-8\" /> <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" /> <meta name=\"theme-color\" content=\"#08090b\" /> <meta name=\"description\" content=\"HuntianOS，以本体连接业务知识、企业数据与智能协作，为企业构建可行动的硅基大脑。\" /> <link rel=\"icon\" type=\"image/s",
+  "evidence": [
+   "g12-gw-root.body.json",
+   "g12-gw-root.headers.txt"
+  ]
+ },
+ {
+  "id": "g13-gw-native-rpc-get",
+  "area": "gateway",
+  "base": "http://127.0.0.1:3103",
+  "method": "GET",
+  "path": "/api/shared/state",
+  "note": "原生 RPC 仅 POST envelope",
+  "http": 409,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 90,
+  "ms": 483,
+  "verdict": "FAIL",
+  "expect": "405,404",
+  "snippet": "{\"code\":\"ACCOUNT_CHANGED\",\"message\":\"账号已切换，请重新加载个人工作台。\"}",
+  "evidence": [
+   "g13-gw-native-rpc-get.body.json",
+   "g13-gw-native-rpc-get.headers.txt"
+  ]
+ },
+ {
+  "id": "g14-gw-logout-no-origin",
+  "area": "gateway",
+  "base": "http://127.0.0.1:3103",
+  "method": "POST",
+  "path": "/metaontoos-platform/auth/logout",
+  "note": "登出必须同源",
+  "http": 403,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 53,
+  "ms": 1,
+  "verdict": "PASS",
+  "expect": "403",
+  "snippet": "{\"message\":\"仅允许当前页面的同源操作。\"}",
+  "evidence": [
+   "g14-gw-logout-no-origin.body.json",
+   "g14-gw-logout-no-origin.headers.txt"
+  ]
+ },
+ {
+  "id": "g15-gw-personal-ai",
+  "area": "gateway",
+  "base": "http://127.0.0.1:3103",
+  "method": "GET",
+  "path": "/metaontoos-platform/personal-ai-api/api/personal-ai/config",
+  "note": "个人 AI 已下线",
+  "http": 410,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 62,
+  "ms": 1,
+  "verdict": "PASS",
+  "expect": "410",
+  "snippet": "{\"message\":\"请打开个人配置中的官方模型页面。\"}",
+  "evidence": [
+   "g15-gw-personal-ai.body.json",
+   "g15-gw-personal-ai.headers.txt"
+  ]
+ },
+ {
+  "id": "g16-gw-unknown-prefix",
+  "area": "gateway",
+  "base": "http://127.0.0.1:3103",
+  "method": "GET",
+  "path": "/metaontoos-platform/nope-api/x",
+  "note": "",
+  "http": 404,
+  "contentType": "",
+  "bytes": 0,
+  "ms": 785,
+  "verdict": "PASS",
+  "expect": "404",
+  "snippet": "",
+  "evidence": [
+   "g16-gw-unknown-prefix.body.json",
+   "g16-gw-unknown-prefix.headers.txt"
+  ]
+ },
+ {
+  "id": "g17-gw-token-param",
+  "area": "gateway",
+  "base": "http://127.0.0.1:3103",
+  "method": "GET",
+  "path": "/metaontoos-platform/brand?token=abc",
+  "note": "URL token 参数必须拒绝",
+  "http": 400,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 100,
+  "ms": 1,
+  "verdict": "PASS",
+  "expect": "400",
+  "snippet": "{\"code\":\"NATIVE_TOKEN_FORBIDDEN\",\"message\":\"当前个人工作台请求无法完成，请重试。\"}",
+  "evidence": [
+   "g17-gw-token-param.body.json",
+   "g17-gw-token-param.headers.txt"
+  ]
+ },
+ {
+  "id": "g18-gw-workbench-html",
+  "area": "gateway",
+  "base": "http://127.0.0.1:3103",
+  "method": "GET",
+  "path": "/workbench/",
+  "note": "工作台壳；未登录时可能重定向 /login",
+  "http": 303,
+  "contentType": "",
+  "bytes": 0,
+  "ms": 1217,
+  "verdict": "FAIL",
+  "expect": "200,302,307",
+  "snippet": "",
+  "evidence": [
+   "g18-gw-workbench-html.body.json",
+   "g18-gw-workbench-html.headers.txt"
+  ]
+ },
+ {
+  "id": "g19-gw-session-logout-check",
+  "area": "gateway",
+  "base": "http://127.0.0.1:3103",
+  "method": "GET",
+  "path": "/metaontoos-platform/data-api/api/data/assets?pageSize=1",
+  "note": "",
+  "http": 404,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 38,
+  "ms": 1719,
+  "verdict": "FAIL",
+  "expect": "200",
+  "snippet": "{\"message\":\"数据接口不存在。\"}",
+  "evidence": [
+   "g19-gw-session-logout-check.body.json",
+   "g19-gw-session-logout-check.headers.txt"
+  ]
+ }
+]

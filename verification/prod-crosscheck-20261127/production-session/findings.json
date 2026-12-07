@@ -1,0 +1,119 @@
+[
+  {
+    "id": "PROD-01",
+    "severity": "P1",
+    "title": "生产无可读取的 active 本体 head，五中心核心链路阻断且 UI 无恢复入口",
+    "area": "本体中心/跨中心",
+    "source": [
+      "production"
+    ],
+    "productionStatus": "已确认（2026-11-28 生产会话，registration-context 503，首页/本体/业务对象/数据服务/应用中心均报无生效模型）",
+    "localStatus": "未复现；本地 registration-context 200（revision 28、auto-23、internal-draft）",
+    "evidence": [
+      "verification/prod-crosscheck-20261127/production-session/read-matrix.json",
+      "verification/prod-crosscheck-20261127/production-session/archive-model.json",
+      "verification/prod-crosscheck-20261127/production-session/application-read.json",
+      "verification/prod-crosscheck-20261127/production-session/ui-panel-平台首页.png",
+      "verification/prod-crosscheck-20261127/production-session/ui-panel-本体中心.png",
+      "verification/prod-crosscheck-20261127/production-session/ui-panel-应用中心.png"
+    ],
+    "impact": "生产登录后无法使用本体、业务对象、数据服务、应用中心；数据目录/共享配置/AI 框架仍可用，但核心业务不可验收。",
+    "trigger": "生产内核整模型 active head 缺失或未同步；archive/model 仍有快照但 working 不是 active head；verify502_qitao 仅有 2 个类型/0 实例。",
+    "recommendation": "按产品发布/激活流程恢复 active head；加 readiness 自检（registration-context 必须 200）；本体中心补激活/恢复入口；发布后校验 archive 与 active head 一致。",
+    "relatedAcc": [
+      "ACC-003",
+      "ACC-021"
+    ],
+    "resolution": null
+  },
+  {
+    "id": "PROD-02",
+    "severity": "P1",
+    "title": "库存均值聚合 633 行即触发 QUERY_DECIMAL_OVERFLOW",
+    "area": "数据中心/对象查询",
+    "source": [
+      "production"
+    ],
+    "productionStatus": "已确认（object-inventory 633 行 avg available_qty → 422；sum/min+max/count 200）",
+    "localStatus": "同代码，未用 633 行库存数据复测 avg",
+    "evidence": [
+      "verification/prod-crosscheck-20261127/production-session/object-query.json",
+      "backend/src/ontology/object-query.ts:45-53"
+    ],
+    "impact": "正常规模的库存数据无法计算平均值；用户看到 422，而不是聚合结果；sum 可用但 avg 不可用，属数据可用性/正确性缺陷。",
+    "trigger": "object-inventory 全量 633 行对 property-inventory-available-qty 做 avg；divideDecimal 固定乘以 10^100，scale 较大时 coefficient 超过 110 位。",
+    "recommendation": "改用十进制库或整数分数除法；按 sumDigits 动态计算 scale；超限时降精度并标记；补 633 行/不同 scale/空集/单行测试。",
+    "relatedAcc": [
+      "ACC-029"
+    ],
+    "resolution": null
+  },
+  {
+    "id": "PROD-03",
+    "severity": "P2",
+    "title": "业务对象单个无效数值导致整对象查询 422 BOUND_VALUE_INVALID",
+    "area": "数据中心/对象查询",
+    "source": [
+      "production"
+    ],
+    "productionStatus": "已确认（object-material / object-mrp-result draft 均 422「来源包含无效数值。」）",
+    "localStatus": "未复测；本地对应对象数据规模 135/48 行，数据不同",
+    "evidence": [
+      "verification/prod-crosscheck-20261127/production-session/object-query.json",
+      "backend/src/ontology/bound-data.ts"
+    ],
+    "impact": "一个无效值让整个对象查询失败，用户无法读取其他正常行，也无法定位是哪一行/哪个字段。",
+    "trigger": "语义来源中存在无法解析为声明类型的值（生产 material/mrp）；查询层整批失败而非字段级容错。",
+    "recommendation": "解析时记录行号/字段/原值，返回字段级错误或跳过并标记 partial；不要因单值拖垮整对象；补脏数据夹具测试。",
+    "relatedAcc": [
+      "ACC-036",
+      "ACC-047"
+    ],
+    "resolution": null
+  },
+  {
+    "id": "PROD-04",
+    "severity": "P2",
+    "title": "知识库稳定报「数据中心来源读取失败」，无法选择数据源",
+    "area": "AI 中心/知识库",
+    "source": [
+      "production"
+    ],
+    "productionStatus": "已确认（生产 AI 中心→知识库稳定复现；数据目录本身 200/74 份）",
+    "localStatus": "未复测；本地数据目录 200，知识库来源链路未做 UI 回归",
+    "evidence": [
+      "verification/prod-crosscheck-20261127/production-session/ui-tab-知识库.png",
+      "verification/prod-crosscheck-20261127/production-session/read-matrix.json"
+    ],
+    "impact": "用户无法从数据中心选择知识接入来源，知识库无法入库/检索；与数据目录可用性矛盾，属独立产品缺陷。",
+    "trigger": "生产知识库页读取数据中心来源失败；数据目录/资产接口正常，排除数据源为空。",
+    "recommendation": "复核知识页的数据源读取接口与 account-match/宿主代理路径；补 UI 回归与错误可观测性；区分“无来源”和“读取失败”。",
+    "relatedAcc": [
+      "ACC-038"
+    ],
+    "resolution": null
+  },
+  {
+    "id": "PROD-05",
+    "severity": "P2",
+    "title": "生产执行策略 0 条，应用中心 403 APPLICATION_POLICY_UNAVAILABLE",
+    "area": "应用中心/共享配置",
+    "source": [
+      "production"
+    ],
+    "productionStatus": "已确认（共享配置执行策略「暂无记录，请先创建」；apps/list 404 MODEL_NOT_ACTIVE，proposals/list 403）",
+    "localStatus": "未复现；本地 proposals/list 200",
+    "evidence": [
+      "verification/prod-crosscheck-20261127/production-session/ui-panel-共享配置.png",
+      "verification/prod-crosscheck-20261127/production-session/ui-tab-执行策略.png",
+      "verification/prod-crosscheck-20261127/production-session/application-read.json"
+    ],
+    "impact": "应用中心在恢复 active 模型后仍会因为无执行策略而不可用；用户看到技术码而不是初始化引导。",
+    "trigger": "生产共享配置未初始化执行策略；应用中心 gate 返回 APPLICATION_POLICY_UNAVAILABLE。",
+    "recommendation": "生产初始化最小执行策略或在应用中心空态提供「前往共享配置创建」引导；区分未配置/无权限/模型未激活三种状态。",
+    "relatedAcc": [
+      "ACC-021"
+    ],
+    "resolution": null
+  }
+]

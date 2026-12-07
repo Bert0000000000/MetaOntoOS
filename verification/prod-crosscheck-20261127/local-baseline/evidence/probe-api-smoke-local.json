@@ -1,0 +1,278 @@
+{
+  "probedAt": "2026-11-27T11:11:33.922Z",
+  "runtimeRevision": "0fbdaf69f455e48c19239d37bf51dcc15db4dbef",
+  "login": {
+    "ms": 36791
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "at": "2026-11-27T11:11:22.046Z",
+      "results": [
+        {
+          "name": "auth/session",
+          "status": 200,
+          "ms": 97,
+          "bytes": 205,
+          "snippet": "{\"user\":{\"id\":\"0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e\",\"principalId\":\"local-operator\",\"email\":\"admin@metaontoos.com\",\"label\":\"工作台操作员\"},\"expiresAt\":\"2026-11-28T11:10:39.976Z\",\"capabilities\":{\"dshAdmin\":true}}"
+        },
+        {
+          "name": "personal-runtime",
+          "status": 200,
+          "ms": 281,
+          "bytes": 69,
+          "snippet": "{\"status\":\"ready\",\"accountId\":\"0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e\"}"
+        },
+        {
+          "name": "kernel/models",
+          "status": 200,
+          "ms": 327,
+          "bytes": 2345,
+          "snippet": "{\"engine\":\"neo4j\",\"authorizationRevision\":\"251\",\"dataRevision\":\"63\",\"items\":[{\"modelId\":\"acceptance-r6-a1-20261125234631\",\"version\":\"1\",\"digest\":\"1808ab26c490de5bb70bacd0dbcc9519229b7b875879d80f6f16fecc66ff2d6b\",\"revision\":1,\"status\":\"draft\",\"active\":false,\"activeInModel\":false,\"workspaceActive\":false},{\"modelId\":\"acceptance-r6-f1-20261125235911\",\"version\":\"1\",\"digest\":\"e7c3eccc9141cb4ce853b1a0649ace64b131576a2c2b66840fdd5fc4aa02d9f9\",\"revision\":2,\"status\":\"draft\",\"active\":false,\"activeInModel\":"
+        },
+        {
+          "name": "kernel/model-detail",
+          "status": 200,
+          "ms": 232,
+          "bytes": 319645,
+          "snippet": "{\"revision\":6,\"status\":\"published\",\"digest\":\"111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee\",\"definition\":{\"modelId\":\"local-ontology\",\"version\":\"snapshot-5\",\"objectTypes\":[{\"id\":\"partner\",\"properties\":[{\"id\":\"partner-name\",\"kind\":\"string\",\"required\":true,\"name\":\"名称\",\"key\":\"name\",\"origin\":\"source\",\"description\":\"当前业务对象的规范称呼。\"},{\"id\":\"partner-status\",\"kind\":\"enum\",\"required\":true,\"name\":\"业务状态\",\"key\":\"status\",\"origin\":\"platform\",\"description\":\"业务使用状态，含义引用已发布语义。\"},{\"id\":\"partner-qu"
+        },
+        {
+          "name": "semantic/status",
+          "status": 200,
+          "ms": 218,
+          "bytes": 34,
+          "snippet": "{\"engine\":\"neo4j\",\"state\":\"ready\"}"
+        },
+        {
+          "name": "semantic/objects-page",
+          "status": 400,
+          "ms": 75,
+          "bytes": 21,
+          "snippet": "{\"message\":\"请求路径无效。\"}"
+        },
+        {
+          "name": "shared/state",
+          "status": 200,
+          "ms": 241,
+          "bytes": 1211063,
+          "snippet": "{\"state\":{\"dsh\":{\"draft\":{\"mcp\":true,\"goal\":true,\"plan\":true,\"shell\":true,\"webFetch\":true,\"subagents\":false,\"webSearch\":true,\"agentTeams\":true,\"sessionLog\":true,\"fileEditing\":true,\"backgroundJobs\":true},\"version\":30,\"previous\":{\"flags\":{\"mcp\":true,\"goal\":true,\"plan\":true,\"shell\":true,\"webFetch\":true,\"subagents\":false,\"webSearch\":true,\"agentTeams\":true,\"sessionLog\":true,\"fileEditing\":true,\"backgroundJobs\":true},\"version\":29},\"effective\":{\"mcp\":false,\"goal\":true,\"plan\":true,\"shell\":true,\"webFetch\""
+        },
+        {
+          "name": "shared/history",
+          "status": 200,
+          "ms": 2287,
+          "bytes": 33118,
+          "snippet": "[{\"revision\":251,\"at\":\"2026-11-26T04:12:50.948Z\",\"actorId\":\"local-operator\",\"action\":\"role-status\",\"targetId\":\"c8-obj-role-x1bvyp\",\"changes\":[{\"collection\":\"roles\",\"id\":\"c8-obj-role-x1bvyp\",\"kind\":\"modified\",\"fields\":[\"status\"],\"before\":{\"status\":\"active\"},\"after\":{\"status\":\"disabled\"}}]},{\"revision\":250,\"at\":\"2026-11-26T04:12:50.196Z\",\"actorId\":\"local-operator\",\"action\":\"member-status\",\"targetId\":\"c8-obj-member-x1bvyp\",\"changes\":[{\"collection\":\"members\",\"id\":\"c8-obj-member-x1bvyp\",\"kind\":\"modif"
+        },
+        {
+          "name": "knowledge/search",
+          "status": 200,
+          "ms": 369,
+          "bytes": 540,
+          "snippet": "{\"items\":[{\"documentId\":\"6f41d4dc-68f5-4b07-b30c-579c43d877ea\",\"chunkId\":\"f7296eaf-cca5-49c2-b660-d3453e4148dd\",\"title\":\"D3 资产来源验收\",\"text\":\"d3-valid-1795740150851\\n设备台账来源绑定验收。\",\"hidden\":false},{\"documentId\":\"0f155930-c9a1-4314-a611-9bf9cd00d3cb\",\"chunkId\":\"df5f089a-7171-47df-a54e-7d6d403c93a3\",\"title\":\"设备维护说明\",\"text\":\"设备维护说明\",\"hidden\":false},{\"documentId\":\"0f155930-c9a1-4314-a611-9bf9cd00d3cb\",\"chunkId\":\"5b0394b4-39ab-4ea8-835d-6fa9a3d99515\",\"title\":\"设备维护说明\",\"text\":\"一、设备台账每月核对一次，记录设备编号、位置、责任人和运行"
+        },
+        {
+          "name": "ai/employees",
+          "status": 200,
+          "ms": 177,
+          "bytes": 989,
+          "snippet": "{\"employees\":[{\"id\":\"18fa3696-1978-4d57-9c7d-1104ed40a33a\",\"key\":\"f4-pin-ontology-23\",\"name\":\"F4 验收员工 23.1\",\"role\":\"验收员工\",\"description\":\"F4 本体版本绑定运行态验收\",\"publishedVersion\":1,\"publishedAt\":\"2026-11-27T00:38:10.857Z\",\"ontology\":{\"modelId\":\"local-ontology\",\"version\":\"23.1\"}},{\"id\":\"97e7fdf0-ec96-4543-993c-6f5f70552285\",\"key\":\"f4-pin-ontology-snapshot\",\"name\":\"F4 验收员工 snapshot-5\",\"role\":\"验收员工\",\"description\":\"F4 本体版本绑定运行态验收\",\"publishedVersion\":1,\"publishedAt\":\"2026-11-27T00:38:11.616Z\",\"ontology\":{\"m"
+        },
+        {
+          "name": "data/assets",
+          "status": 200,
+          "ms": 709,
+          "bytes": 2515,
+          "snippet": "{\"items\":[{\"id\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"datasetId\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad\",\"kind\":\"table\",\"sheet\":\"演示设备台账\",\"name\":\"演示设备台账\",\"description\":\"\",\"sourceName\":\"设备台账-真实Excel演示.xlsx\",\"rowCount\":3,\"columnCount\":8,\"status\":\"active\",\"revision\":0,\"createdAt\":\"2026-10-16T05:15:11.468Z\",\"updatedAt\":null,\"scope\":\"original\",\"category\":\"\",\"owner\":\"local-operator\",\"favorite\":false},{\"id\":\"eab6c3e47f44"
+        },
+        {
+          "name": "data/services",
+          "status": 200,
+          "ms": 216,
+          "bytes": 6868,
+          "snippet": "{\"items\":[{\"id\":\"6663ce52-c0cb-461e-ad1a-0827a0904970\",\"name\":\"F5 旧语义物料服务 20261126234109\",\"revision\":1,\"definition\":{\"source\":{\"id\":\"local-ontology\",\"kind\":\"semantic\",\"typeId\":\"object-poc-material\",\"modelVersion\":\"23.1\"},\"columns\":[\"objectId\",\"revision\",\"property-poc-material-code\",\"property-poc-material-name\",\"property-poc-material-type\",\"property-poc-material-base-unit\",\"property-poc-material-mfg-lead-time\",\"property-poc-material-pur-lead-time\"],\"filters\":[],\"maxRows\":20,\"description\":\"验收：按已发布"
+        },
+        {
+          "name": "data/governance",
+          "status": 200,
+          "ms": 216,
+          "bytes": 1111,
+          "snippet": "{\"generatedAt\":\"2026-11-27T11:11:21.707Z\",\"modelSource\":\"kernel\",\"modelRevision\":28,\"coverage\":null,\"coverageReason\":\"KERNEL_MODEL_READER_PENDING\",\"freshness\":{\"items\":[{\"id\":\"5e42af9e1997fa8732733005f07911ffb8220529c2e77198157d3539a8d7b933\",\"name\":\"本地初始化验收产品（停用留档）\",\"lastSuccessAt\":\"2026-10-26T03:31:29.442Z\",\"ageHours\":775.7,\"stale\":true},{\"id\":\"d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d\",\"name\":\"验收：C5订单质量-1795646186111\",\"lastSuccessAt\":\"2026-11-25T22:36:09.592Z\",\"ageHours\""
+        },
+        {
+          "name": "semantic/mapping-runs",
+          "status": 200,
+          "ms": 217,
+          "bytes": 7609,
+          "snippet": "{\"items\":[{\"id\":\"f8849f99-eca7-4f63-961c-ff1e0b36d0f2\",\"revision\":0,\"createdAt\":\"2026-11-26T23:45:43.631Z\",\"updatedAt\":\"2026-11-26T23:45:43.631Z\",\"canAct\":true,\"plan\":{\"model\":{\"digest\":\"111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee\",\"modelId\":\"local-ontology\",\"version\":\"snapshot-5\"},\"fields\":[{\"columnId\":\"column-7\",\"conversion\":\"string\",\"propertyId\":\"property-excel-demo-workshop-1015-code\"},{\"columnId\":\"column-8\",\"conversion\":\"string\",\"propertyId\":\"property-excel-demo-worksho"
+        },
+        {
+          "name": "application/capability",
+          "status": 422,
+          "ms": 92,
+          "bytes": 70,
+          "snippet": "{\"code\":\"INVALID_APPLICATION_REQUEST\",\"message\":\"应用请求未完成，请核对当前提案与授权。\"}"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "at": "2026-11-27T11:11:27.045Z",
+      "results": [
+        {
+          "name": "auth/session",
+          "status": 200,
+          "ms": 150,
+          "bytes": 205,
+          "snippet": "{\"user\":{\"id\":\"0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e\",\"principalId\":\"local-operator\",\"email\":\"admin@metaontoos.com\",\"label\":\"工作台操作员\"},\"expiresAt\":\"2026-11-28T11:10:39.976Z\",\"capabilities\":{\"dshAdmin\":true}}"
+        },
+        {
+          "name": "personal-runtime",
+          "status": 200,
+          "ms": 264,
+          "bytes": 69,
+          "snippet": "{\"status\":\"ready\",\"accountId\":\"0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e\"}"
+        },
+        {
+          "name": "kernel/models",
+          "status": 200,
+          "ms": 344,
+          "bytes": 2345,
+          "snippet": "{\"engine\":\"neo4j\",\"authorizationRevision\":\"251\",\"dataRevision\":\"63\",\"items\":[{\"modelId\":\"acceptance-r6-a1-20261125234631\",\"version\":\"1\",\"digest\":\"1808ab26c490de5bb70bacd0dbcc9519229b7b875879d80f6f16fecc66ff2d6b\",\"revision\":1,\"status\":\"draft\",\"active\":false,\"activeInModel\":false,\"workspaceActive\":false},{\"modelId\":\"acceptance-r6-f1-20261125235911\",\"version\":\"1\",\"digest\":\"e7c3eccc9141cb4ce853b1a0649ace64b131576a2c2b66840fdd5fc4aa02d9f9\",\"revision\":2,\"status\":\"draft\",\"active\":false,\"activeInModel\":"
+        },
+        {
+          "name": "kernel/model-detail",
+          "status": 200,
+          "ms": 315,
+          "bytes": 319645,
+          "snippet": "{\"revision\":6,\"status\":\"published\",\"digest\":\"111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee\",\"definition\":{\"modelId\":\"local-ontology\",\"version\":\"snapshot-5\",\"objectTypes\":[{\"id\":\"partner\",\"properties\":[{\"id\":\"partner-name\",\"kind\":\"string\",\"required\":true,\"name\":\"名称\",\"key\":\"name\",\"origin\":\"source\",\"description\":\"当前业务对象的规范称呼。\"},{\"id\":\"partner-status\",\"kind\":\"enum\",\"required\":true,\"name\":\"业务状态\",\"key\":\"status\",\"origin\":\"platform\",\"description\":\"业务使用状态，含义引用已发布语义。\"},{\"id\":\"partner-qu"
+        },
+        {
+          "name": "semantic/status",
+          "status": 200,
+          "ms": 209,
+          "bytes": 34,
+          "snippet": "{\"engine\":\"neo4j\",\"state\":\"ready\"}"
+        },
+        {
+          "name": "semantic/objects-page",
+          "status": 400,
+          "ms": 84,
+          "bytes": 21,
+          "snippet": "{\"message\":\"请求路径无效。\"}"
+        },
+        {
+          "name": "shared/state",
+          "status": 200,
+          "ms": 260,
+          "bytes": 1211063,
+          "snippet": "{\"state\":{\"dsh\":{\"draft\":{\"mcp\":true,\"goal\":true,\"plan\":true,\"shell\":true,\"webFetch\":true,\"subagents\":false,\"webSearch\":true,\"agentTeams\":true,\"sessionLog\":true,\"fileEditing\":true,\"backgroundJobs\":true},\"version\":30,\"previous\":{\"flags\":{\"mcp\":true,\"goal\":true,\"plan\":true,\"shell\":true,\"webFetch\":true,\"subagents\":false,\"webSearch\":true,\"agentTeams\":true,\"sessionLog\":true,\"fileEditing\":true,\"backgroundJobs\":true},\"version\":29},\"effective\":{\"mcp\":false,\"goal\":true,\"plan\":true,\"shell\":true,\"webFetch\""
+        },
+        {
+          "name": "shared/history",
+          "status": 200,
+          "ms": 1315,
+          "bytes": 33118,
+          "snippet": "[{\"revision\":251,\"at\":\"2026-11-26T04:12:50.948Z\",\"actorId\":\"local-operator\",\"action\":\"role-status\",\"targetId\":\"c8-obj-role-x1bvyp\",\"changes\":[{\"collection\":\"roles\",\"id\":\"c8-obj-role-x1bvyp\",\"kind\":\"modified\",\"fields\":[\"status\"],\"before\":{\"status\":\"active\"},\"after\":{\"status\":\"disabled\"}}]},{\"revision\":250,\"at\":\"2026-11-26T04:12:50.196Z\",\"actorId\":\"local-operator\",\"action\":\"member-status\",\"targetId\":\"c8-obj-member-x1bvyp\",\"changes\":[{\"collection\":\"members\",\"id\":\"c8-obj-member-x1bvyp\",\"kind\":\"modif"
+        },
+        {
+          "name": "knowledge/search",
+          "status": 200,
+          "ms": 224,
+          "bytes": 540,
+          "snippet": "{\"items\":[{\"documentId\":\"6f41d4dc-68f5-4b07-b30c-579c43d877ea\",\"chunkId\":\"f7296eaf-cca5-49c2-b660-d3453e4148dd\",\"title\":\"D3 资产来源验收\",\"text\":\"d3-valid-1795740150851\\n设备台账来源绑定验收。\",\"hidden\":false},{\"documentId\":\"0f155930-c9a1-4314-a611-9bf9cd00d3cb\",\"chunkId\":\"df5f089a-7171-47df-a54e-7d6d403c93a3\",\"title\":\"设备维护说明\",\"text\":\"设备维护说明\",\"hidden\":false},{\"documentId\":\"0f155930-c9a1-4314-a611-9bf9cd00d3cb\",\"chunkId\":\"5b0394b4-39ab-4ea8-835d-6fa9a3d99515\",\"title\":\"设备维护说明\",\"text\":\"一、设备台账每月核对一次，记录设备编号、位置、责任人和运行"
+        },
+        {
+          "name": "ai/employees",
+          "status": 200,
+          "ms": 208,
+          "bytes": 989,
+          "snippet": "{\"employees\":[{\"id\":\"18fa3696-1978-4d57-9c7d-1104ed40a33a\",\"key\":\"f4-pin-ontology-23\",\"name\":\"F4 验收员工 23.1\",\"role\":\"验收员工\",\"description\":\"F4 本体版本绑定运行态验收\",\"publishedVersion\":1,\"publishedAt\":\"2026-11-27T00:38:10.857Z\",\"ontology\":{\"modelId\":\"local-ontology\",\"version\":\"23.1\"}},{\"id\":\"97e7fdf0-ec96-4543-993c-6f5f70552285\",\"key\":\"f4-pin-ontology-snapshot\",\"name\":\"F4 验收员工 snapshot-5\",\"role\":\"验收员工\",\"description\":\"F4 本体版本绑定运行态验收\",\"publishedVersion\":1,\"publishedAt\":\"2026-11-27T00:38:11.616Z\",\"ontology\":{\"m"
+        },
+        {
+          "name": "data/assets",
+          "status": 200,
+          "ms": 609,
+          "bytes": 2515,
+          "snippet": "{\"items\":[{\"id\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"datasetId\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad\",\"kind\":\"table\",\"sheet\":\"演示设备台账\",\"name\":\"演示设备台账\",\"description\":\"\",\"sourceName\":\"设备台账-真实Excel演示.xlsx\",\"rowCount\":3,\"columnCount\":8,\"status\":\"active\",\"revision\":0,\"createdAt\":\"2026-10-16T05:15:11.468Z\",\"updatedAt\":null,\"scope\":\"original\",\"category\":\"\",\"owner\":\"local-operator\",\"favorite\":false},{\"id\":\"eab6c3e47f44"
+        },
+        {
+          "name": "data/services",
+          "status": 200,
+          "ms": 482,
+          "bytes": 6868,
+          "snippet": "{\"items\":[{\"id\":\"6663ce52-c0cb-461e-ad1a-0827a0904970\",\"name\":\"F5 旧语义物料服务 20261126234109\",\"revision\":1,\"definition\":{\"source\":{\"id\":\"local-ontology\",\"kind\":\"semantic\",\"typeId\":\"object-poc-material\",\"modelVersion\":\"23.1\"},\"columns\":[\"objectId\",\"revision\",\"property-poc-material-code\",\"property-poc-material-name\",\"property-poc-material-type\",\"property-poc-material-base-unit\",\"property-poc-material-mfg-lead-time\",\"property-poc-material-pur-lead-time\"],\"filters\":[],\"maxRows\":20,\"description\":\"验收：按已发布"
+        },
+        {
+          "name": "data/governance",
+          "status": 200,
+          "ms": 251,
+          "bytes": 1111,
+          "snippet": "{\"generatedAt\":\"2026-11-27T11:11:26.731Z\",\"modelSource\":\"kernel\",\"modelRevision\":28,\"coverage\":null,\"coverageReason\":\"KERNEL_MODEL_READER_PENDING\",\"freshness\":{\"items\":[{\"id\":\"5e42af9e1997fa8732733005f07911ffb8220529c2e77198157d3539a8d7b933\",\"name\":\"本地初始化验收产品（停用留档）\",\"lastSuccessAt\":\"2026-10-26T03:31:29.442Z\",\"ageHours\":775.7,\"stale\":true},{\"id\":\"d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d\",\"name\":\"验收：C5订单质量-1795646186111\",\"lastSuccessAt\":\"2026-11-25T22:36:09.592Z\",\"ageHours\""
+        },
+        {
+          "name": "semantic/mapping-runs",
+          "status": 200,
+          "ms": 200,
+          "bytes": 7609,
+          "snippet": "{\"items\":[{\"id\":\"f8849f99-eca7-4f63-961c-ff1e0b36d0f2\",\"revision\":0,\"createdAt\":\"2026-11-26T23:45:43.631Z\",\"updatedAt\":\"2026-11-26T23:45:43.631Z\",\"canAct\":true,\"plan\":{\"model\":{\"digest\":\"111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee\",\"modelId\":\"local-ontology\",\"version\":\"snapshot-5\"},\"fields\":[{\"columnId\":\"column-7\",\"conversion\":\"string\",\"propertyId\":\"property-excel-demo-workshop-1015-code\"},{\"columnId\":\"column-8\",\"conversion\":\"string\",\"propertyId\":\"property-excel-demo-worksho"
+        },
+        {
+          "name": "application/capability",
+          "status": 422,
+          "ms": 84,
+          "bytes": 70,
+          "snippet": "{\"code\":\"INVALID_APPLICATION_REQUEST\",\"message\":\"应用请求未完成，请核对当前提案与授权。\"}"
+        }
+      ]
+    }
+  ],
+  "burst": {
+    "concurrency": 16,
+    "totalMs": 3740,
+    "statuses": [
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200
+    ],
+    "latenciesMs": [
+      206,
+      406,
+      607,
+      914,
+      1198,
+      1388,
+      1580,
+      1780,
+      1988,
+      2196,
+      2388,
+      2587,
+      2882,
+      3195,
+      3505,
+      3737
+    ]
+  },
+  "objectQuery": {
+    "name": "ontology/objects-query",
+    "status": 422,
+    "ms": 364,
+    "bytes": 59,
+    "snippet": "{\"message\":\"指定正式版本不可读取。\",\"code\":\"BOUND_SOURCE_UNAVAILABLE\"}"
+  }
+}

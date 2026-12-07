@@ -1,0 +1,47 @@
+{
+  "generatedAt": "2026-11-29T17:49:51.533Z",
+  "workspaceId": "local-ontology",
+  "kernel": {
+    "headVersion": "auto-23",
+    "headRevision": 28,
+    "headReleases": 2,
+    "activeRevision": 6,
+    "activeReleases": 4
+  },
+  "target": "partner",
+  "headReleasesForTarget": [],
+  "activeReleasesForTarget": [
+    {
+      "version": "1.0",
+      "deleted": false,
+      "bindings": 3,
+      "sources": 5,
+      "publishedAt": "2026-11-25T20:33:42.274Z"
+    },
+    {
+      "version": "1.1",
+      "deleted": false,
+      "bindings": 3,
+      "sources": 5,
+      "publishedAt": "2026-11-25T20:36:10.301Z"
+    }
+  ],
+  "live": {
+    "draft": {
+      "status": 200,
+      "code": null,
+      "message": null,
+      "totalRows": 3,
+      "rowCount": 3,
+      "modelVersion": null
+    },
+    "published": {
+      "status": 422,
+      "code": "BOUND_SOURCE_UNAVAILABLE",
+      "message": "指定正式版本不可读取。",
+      "totalRows": null,
+      "rowCount": null,
+      "modelVersion": null
+    }
+  }
+}

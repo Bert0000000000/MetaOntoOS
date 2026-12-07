@@ -1,0 +1,33 @@
+{
+  "method": "POST",
+  "path": "/metaontoos-platform/data-api/compute/definitions",
+  "status": 200,
+  "durationMs": 313,
+  "bytes": 490,
+  "error": null,
+  "json": {
+    "id": "d943ed79-c295-44d7-93e4-ecead73952f1",
+    "name": "验收-临时待删定义-1796021820702",
+    "revision": 1,
+    "definition": {
+      "kind": "query",
+      "sort": [],
+      "limit": 10,
+      "fields": [
+        "column-1"
+      ],
+      "filters": [],
+      "sources": [
+        {
+          "id": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.5LuT5bqT",
+          "kind": "asset"
+        }
+      ]
+    },
+    "digest": "91294ccecbc428f8a9a4874377bc7f1382eb185cd89f6d94758619f4853bd8e9",
+    "status": "active",
+    "createdBy": "local-operator",
+    "createdAt": "2026-11-30T06:56:40.092Z",
+    "updatedAt": "2026-11-30T06:56:40.092Z"
+  }
+}

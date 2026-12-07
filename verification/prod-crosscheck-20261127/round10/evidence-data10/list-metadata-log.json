@@ -1,0 +1,25 @@
+{
+  "method": "GET",
+  "path": "/metaontoos-platform/data-api/metadata-changes/log",
+  "status": 200,
+  "durationMs": 340,
+  "bytes": 455,
+  "error": null,
+  "json": {
+    "items": [
+      {
+        "id": "7088742d-bbc7-4302-85bd-d2850e8852f5",
+        "proposalId": null,
+        "targetKind": "dataset",
+        "targetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+        "version": 1,
+        "changeKind": "direct-save",
+        "beforeDigest": "9b7848a133ff0b147868ef96d31c4e70befd7017029ae0f015d9194ab29e2ca6",
+        "afterDigest": "aaa01180f871342005cb269b3e572fe80bf99293b2fe87c1aab069ca5c9fd00d",
+        "actorId": "local-operator",
+        "at": "2026-11-25T22:36:28.663Z"
+      }
+    ],
+    "nextCursor": null
+  }
+}

@@ -1,0 +1,17 @@
+{
+ "id": "onto.objects.filter",
+ "method": "POST",
+ "path": "/api/ontology/objects/query",
+ "base": "ui",
+ "status": 200,
+ "headers": {
+  "cache-control": "no-store",
+  "connection": "keep-alive",
+  "content-type": "application/json; charset=utf-8",
+  "date": "Sun, 29 Nov 2026 20:20:01 GMT",
+  "keep-alive": "timeout=5",
+  "transfer-encoding": "chunked",
+  "x-content-type-options": "nosniff"
+ },
+ "body": "{\"objectId\":\"partner\",\"mode\":\"draft\",\"modelVersion\":null,\"revision\":28,\"readAt\":\"2026-11-29T20:20:01.856Z\",\"complete\":true,\"page\":1,\"pageSize\":10,\"totalRows\":3,\"matchingCount\":0,\"rows\":[],\"sums\":{},\"aggregates\":{},\"fields\":[{\"id\":\"partner-name\",\"key\":\"name\",\"name\":\"名称\",\"type\":\"string\",\"origin\":\"source\"},{\"id\":\"partner-status\",\"key\":\"status\",\"name\":\"业务状态\",\"type\":\"enum\",\"origin\":\"platform\"},{\"id\":\"partner-quantity\",\"key\":\"quantity\",\"name\":\"业务数量\",\"type\":\"number\",\"origin\":\"source\"}],\"evidence\":{\"scannedRows\":3,\"totalRows\":3,\"complete\":true,\"duplicateRecordIds\":[\"partner-001\"],\"missingIdentityRows\":0,\"sources\":[{\"key\":\"binding-partner-source-a\",\"bindingIds\":[\"binding-partner-source-a\"],\"sourceId\":\"source-a\",\"sourceEntity\":\"partner\",\"kind\":\"inline\",\"scope\":\"inline\"},{\"key\":\"binding-partner-source-b\",\"bindingIds\":[\"binding-partner-source-b\"],\"sourceId\":\"source-b\",\"sourceEntity\":\"partner\",\"kind\":\"inline\",\"scope\":\"inline\"},{\"key\":\"binding-partner-platform\",\"bindingIds\":[\"binding-partner-platform\"],\"sourceId\":\"platform\",\"sourceEntity\":\"partner\",\"kind\":\"inline\",\"scope\":\"inline\"}]},\"limits\":{\"maxFilters\":10,\"maxAggregates\":10,\"maxRows\":50000,\"maxPageSize\":100,\"requestBytes\":16384,\"responseBytes\":2097152,\"decimalDigits\":100,\"decimalScale\":100,\"decimalExponent\":100,\"sumDigits\":110}}"
+}

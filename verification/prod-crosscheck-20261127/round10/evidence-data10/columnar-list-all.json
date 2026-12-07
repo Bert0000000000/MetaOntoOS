@@ -1,0 +1,207 @@
+{
+  "method": "GET",
+  "path": "/metaontoos-platform/data-api/columnar",
+  "status": 200,
+  "durationMs": 249,
+  "bytes": 3653,
+  "error": null,
+  "json": {
+    "items": [
+      {
+        "id": "823839cf-1a71-4b29-ab47-651a7ebc101d",
+        "sourceKind": "asset",
+        "sourceId": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+        "sourceName": "演示设备台账",
+        "sha256": "4f1dbc714623076d75fb648a2a0cd0f16721bd093de26d572909ce6e076ad16f",
+        "storageKey": "local-ontology/4f1dbc714623076d75fb648a2a0cd0f16721bd093de26d572909ce6e076ad16f",
+        "rowCount": 3,
+        "columns": [
+          {
+            "id": "column-1",
+            "name": "设备编码",
+            "type": "string"
+          },
+          {
+            "id": "column-2",
+            "name": "设备名称",
+            "type": "string"
+          },
+          {
+            "id": "column-3",
+            "name": "设备类别",
+            "type": "string"
+          },
+          {
+            "id": "column-4",
+            "name": "额定功率(kW)",
+            "type": "number"
+          },
+          {
+            "id": "column-5",
+            "name": "投运日期",
+            "type": "string"
+          },
+          {
+            "id": "column-6",
+            "name": "运行状态",
+            "type": "string"
+          },
+          {
+            "id": "column-7",
+            "name": "所属车间编码",
+            "type": "string"
+          },
+          {
+            "id": "column-8",
+            "name": "所属车间名称",
+            "type": "string"
+          }
+        ],
+        "createdAt": "2026-11-29T16:59:29.909Z",
+        "verifiedAt": "2026-11-30T06:18:24.848Z",
+        "verifiedSha256": "4f1dbc714623076d75fb648a2a0cd0f16721bd093de26d572909ce6e076ad16f"
+      },
+      {
+        "id": "b5ce7ad8-1158-4ab9-8a80-acfcdf8804a0",
+        "sourceKind": "compute-result",
+        "sourceId": "6d243943-9c41-433b-b0eb-7e9b16e5ac42",
+        "sourceName": "验收：设备台账可复现派生表 · 计算结果",
+        "sha256": "d00529bc1ffd4daa308c72db860b212a6aac5e95df7dacbf4f5638c0d9a4179b",
+        "storageKey": "local-ontology/d00529bc1ffd4daa308c72db860b212a6aac5e95df7dacbf4f5638c0d9a4179b",
+        "rowCount": 3,
+        "columns": [
+          {
+            "id": "column-1",
+            "name": "设备编码",
+            "type": "string"
+          },
+          {
+            "id": "column-3",
+            "name": "设备类别",
+            "type": "string"
+          }
+        ],
+        "createdAt": "2026-11-25T22:30:37.715Z",
+        "verifiedAt": null,
+        "verifiedSha256": null
+      },
+      {
+        "id": "93499f5f-2bbf-4e22-a817-a5f31a11be39",
+        "sourceKind": "compute-result",
+        "sourceId": "5859200c-c5cf-4953-90db-e3606f1b6361",
+        "sourceName": "验收：设备台账可复现派生表 · 计算结果",
+        "sha256": "c7a31c639e130ab217bf96b465197b327cdb11be5aa4d6d3c6dc054841748a58",
+        "storageKey": "local-ontology/c7a31c639e130ab217bf96b465197b327cdb11be5aa4d6d3c6dc054841748a58",
+        "rowCount": 3,
+        "columns": [
+          {
+            "id": "column-1",
+            "name": "设备编码",
+            "type": "string"
+          },
+          {
+            "id": "column-2",
+            "name": "设备名称",
+            "type": "string"
+          }
+        ],
+        "createdAt": "2026-11-25T22:30:36.610Z",
+        "verifiedAt": null,
+        "verifiedSha256": null
+      },
+      {
+        "id": "c75f8225-3735-490c-9fcd-5f17791ade4e",
+        "sourceKind": "compute-result",
+        "sourceId": "63e55b2b-903a-4df9-993e-5638c534a919",
+        "sourceName": "验收：设备台账可复现派生表 · 计算结果",
+        "sha256": "c7a31c639e130ab217bf96b465197b327cdb11be5aa4d6d3c6dc054841748a58",
+        "storageKey": "local-ontology/c7a31c639e130ab217bf96b465197b327cdb11be5aa4d6d3c6dc054841748a58",
+        "rowCount": 3,
+        "columns": [
+          {
+            "id": "column-1",
+            "name": "设备编码",
+            "type": "string"
+          },
+          {
+            "id": "column-2",
+            "name": "设备名称",
+            "type": "string"
+          }
+        ],
+        "createdAt": "2026-11-25T22:30:35.601Z",
+        "verifiedAt": null,
+        "verifiedSha256": null
+      },
+      {
+        "id": "700345ff-7c69-460a-9f03-a2a6fb249a0a",
+        "sourceKind": "asset",
+        "sourceId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61.t.TVJQ6L-Q6KGM57uT5p6c",
+        "sourceName": "MRP运行结果",
+        "sha256": "76b1a3ec735d18a80585eefd317ad87807df99867886251fbcb788717adc227a",
+        "storageKey": "local-ontology/76b1a3ec735d18a80585eefd317ad87807df99867886251fbcb788717adc227a",
+        "rowCount": 9980,
+        "columns": [
+          {
+            "id": "column-1",
+            "name": "MRP运行标识",
+            "type": "string"
+          },
+          {
+            "id": "column-2",
+            "name": "MPS计划明细标识",
+            "type": "string"
+          },
+          {
+            "id": "column-3",
+            "name": "生产工单标识",
+            "type": "string"
+          },
+          {
+            "id": "column-4",
+            "name": "物料编码",
+            "type": "string"
+          },
+          {
+            "id": "column-5",
+            "name": "需求日期",
+            "type": "number"
+          },
+          {
+            "id": "column-6",
+            "name": "需求数量",
+            "type": "number"
+          },
+          {
+            "id": "column-7",
+            "name": "可用库存数量",
+            "type": "number"
+          },
+          {
+            "id": "column-8",
+            "name": "在途数量",
+            "type": "number"
+          },
+          {
+            "id": "column-9",
+            "name": "净需求数量",
+            "type": "string"
+          },
+          {
+            "id": "column-10",
+            "name": "建议供应日期",
+            "type": "number"
+          },
+          {
+            "id": "column-11",
+            "name": "供应方式",
+            "type": "string"
+          }
+        ],
+        "createdAt": "2026-11-02T15:15:11.596Z",
+        "verifiedAt": "2026-11-05T14:08:13.392Z",
+        "verifiedSha256": "76b1a3ec735d18a80585eefd317ad87807df99867886251fbcb788717adc227a"
+      }
+    ]
+  }
+}

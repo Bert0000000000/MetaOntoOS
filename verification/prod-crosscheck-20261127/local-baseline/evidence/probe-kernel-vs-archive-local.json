@@ -1,0 +1,74 @@
+{
+  "probedAt": "2026-11-27T11:24:45.745Z",
+  "checks": [
+    {
+      "path": "/metaontoos-platform/ontology-kernel-api/models/local-ontology",
+      "status": 400,
+      "summary": "{\"message\":\"本体数据接口路径无效。\"}"
+    },
+    {
+      "path": "/metaontoos-platform/ontology-api/archive/model",
+      "status": 200,
+      "summary": {
+        "version": null,
+        "releases": [
+          {
+            "version": "1.0"
+          },
+          {
+            "version": "v1.0",
+            "objectId": "object-poc-material",
+            "publication": "formal"
+          },
+          {
+            "version": "1.0.0",
+            "objectId": "object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0",
+            "publication": "formal"
+          }
+        ],
+        "keys": [
+          "model",
+          "source",
+          "revision",
+          "updatedAt",
+          "schemaVersion"
+        ]
+      }
+    },
+    {
+      "path": "/metaontoos-platform/ontology-api/modeling/registration-context",
+      "status": 200,
+      "summary": {
+        "version": "auto-23",
+        "releases": [
+          {
+            "version": "1.0"
+          },
+          {
+            "version": "v1.0",
+            "objectId": "object-poc-material",
+            "publication": "formal"
+          },
+          {
+            "version": "1.0.0",
+            "objectId": "object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0",
+            "publication": "formal"
+          }
+        ],
+        "keys": [
+          "revision",
+          "workspaceRevision",
+          "modelRevision",
+          "modelId",
+          "version",
+          "digest",
+          "modelVersion",
+          "modelDigest",
+          "source",
+          "model",
+          "readAt"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,272 @@
+﻿### q_session_qonly
+GET /metaontoos-platform/auth/session?
+status=401 bytes=66 time=0.039362
+HTTP/1.1 401 Unauthorized
+Server: nginx/1.28.3 (Ubuntu)
+Date: Fri, 27 Nov 2026 11:12:52 GMT
+Content-Type: application/json; charset=utf-8
+Transfer-Encoding: chunked
+Connection: keep-alive
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+--body--
+{"message":"请登录后访问工作区。","code":"UNAUTHORIZED"}
+
+### q_session_x
+GET /metaontoos-platform/auth/session?x
+status=400 bytes=35 time=0.037072
+HTTP/1.1 400 Bad Request
+Server: nginx/1.28.3 (Ubuntu)
+Date: Fri, 27 Nov 2026 11:12:53 GMT
+Content-Type: application/json; charset=utf-8
+Transfer-Encoding: chunked
+Connection: keep-alive
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+--body--
+{"message":"请求路径无效。"}
+
+### q_session_xy
+GET /metaontoos-platform/auth/session?x=1&y=2
+status=400 bytes=35 time=0.037229
+HTTP/1.1 400 Bad Request
+Server: nginx/1.28.3 (Ubuntu)
+Date: Fri, 27 Nov 2026 11:12:53 GMT
+Content-Type: application/json; charset=utf-8
+Transfer-Encoding: chunked
+Connection: keep-alive
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+--body--
+{"message":"请求路径无效。"}
+
+### q_login_x
+GET /metaontoos-platform/auth/login?x=1
+status=400 bytes=35 time=0.036316
+HTTP/1.1 400 Bad Request
+Server: nginx/1.28.3 (Ubuntu)
+Date: Fri, 27 Nov 2026 11:12:53 GMT
+Content-Type: application/json; charset=utf-8
+Transfer-Encoding: chunked
+Connection: keep-alive
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+--body--
+{"message":"请求路径无效。"}
+
+### q_workbench
+GET /workbench?x=1
+status=401 bytes=72 time=0.038369
+HTTP/1.1 401 Unauthorized
+Server: nginx/1.28.3 (Ubuntu)
+Date: Fri, 27 Nov 2026 11:12:53 GMT
+Content-Type: application/json; charset=utf-8
+Transfer-Encoding: chunked
+Connection: keep-alive
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+--body--
+{"code":"UNAUTHORIZED","message":"请登录后访问个人工作台。"}
+
+### q_api_unknown
+GET /api/nonexistent-xyz?x=1
+status=401 bytes=72 time=0.036848
+HTTP/1.1 401 Unauthorized
+Server: nginx/1.28.3 (Ubuntu)
+Date: Fri, 27 Nov 2026 11:12:53 GMT
+Content-Type: application/json; charset=utf-8
+Transfer-Encoding: chunked
+Connection: keep-alive
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+--body--
+{"code":"UNAUTHORIZED","message":"请登录后访问个人工作台。"}
+
+### cond_js_inm_real
+GET /website/assets/index-ZJT_bcIJ.js
+status=200 bytes=189928 time=0.058492
+HTTP/1.1 200 OK
+Server: nginx/1.28.3 (Ubuntu)
+Date: Fri, 27 Nov 2026 11:12:53 GMT
+Content-Type: text/javascript; charset=utf-8
+Content-Length: 189928
+Connection: keep-alive
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+Content-Security-Policy: frame-ancestors 'self'
+--body--
+(function(){const L=document.createElement("link").relList;if(L&&L.supports&&L.supports("modulepreload"))return;for(const k of document.quer
+
+### cond_js_ims_real
+GET /website/assets/index-ZJT_bcIJ.js
+status=200 bytes=189928 time=0.093168
+HTTP/1.1 200 OK
+Server: nginx/1.28.3 (Ubuntu)
+Date: Fri, 27 Nov 2026 11:12:53 GMT
+Content-Type: text/javascript; charset=utf-8
+Content-Length: 189928
+Connection: keep-alive
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+Content-Security-Policy: frame-ancestors 'self'
+--body--
+(function(){const L=document.createElement("link").relList;if(L&&L.supports&&L.supports("modulepreload"))return;for(const k of document.quer
+
+### cond_release_inm_real
+GET /_metaontoos/release.json
+status=200 bytes=56 time=0.037160
+HTTP/1.1 200 OK
+Server: nginx/1.28.3 (Ubuntu)
+Date: Fri, 27 Nov 2026 11:12:53 GMT
+Content-Type: application/json
+Content-Length: 56
+Last-Modified: Fri, 27 Nov 2026 09:34:57 GMT
+Connection: keep-alive
+ETag: "6b094ec1-38"
+Cache-Control: no-store
+Accept-Ranges: bytes
+--body--
+{"revision":"0fbdaf69f455e48c19239d37bf51dcc15db4dbef"} 
+
+### path_nullbyte
+GET /website/assets/index-ZJT_bcIJ.js%00.png
+status=400 bytes=166 time=0.037626
+HTTP/1.1 400 Bad Request
+Server: nginx/1.28.3 (Ubuntu)
+Date: Fri, 27 Nov 2026 11:12:53 GMT
+Content-Type: text/html
+Content-Length: 166
+Connection: close
+--body--
+<html>  <head><title>400 Bad Request</title></head>  <body>  <center><h1>400 Bad Request</h1></center>  <hr><center>nginx/1.28.3 (Ubuntu)</c
+
+### path_bad_utf8_on_workbench
+GET /workbench/%C3%28
+status=400 bytes=100 time=0.039558
+HTTP/1.1 400 Bad Request
+Server: nginx/1.28.3 (Ubuntu)
+Date: Fri, 27 Nov 2026 11:12:53 GMT
+Content-Type: application/json; charset=utf-8
+Transfer-Encoding: chunked
+Connection: keep-alive
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+--body--
+{"code":"INVALID_REQUEST_TARGET","message":"当前个人工作台请求无法完成，请重试。"}
+
+### hdr_xff_spoof
+GET /metaontoos-platform/auth/session
+status=401 bytes=66 time=0.052489
+HTTP/1.1 401 Unauthorized
+Server: nginx/1.28.3 (Ubuntu)
+Date: Fri, 27 Nov 2026 11:12:53 GMT
+Content-Type: application/json; charset=utf-8
+Transfer-Encoding: chunked
+Connection: keep-alive
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+--body--
+{"message":"请登录后访问工作区。","code":"UNAUTHORIZED"}
+
+### hdr_bearer_workbench
+GET /workbench
+status=400 bytes=103 time=0.036574
+HTTP/1.1 400 Bad Request
+Server: nginx/1.28.3 (Ubuntu)
+Date: Fri, 27 Nov 2026 11:12:53 GMT
+Content-Type: application/json; charset=utf-8
+Transfer-Encoding: chunked
+Connection: keep-alive
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+--body--
+{"code":"CALLER_IDENTITY_FORBIDDEN","message":"当前个人工作台请求无法完成，请重试。"}
+
+### hdr_override_workbench
+GET /workbench
+status=401 bytes=72 time=0.038043
+HTTP/1.1 401 Unauthorized
+Server: nginx/1.28.3 (Ubuntu)
+Date: Fri, 27 Nov 2026 11:12:53 GMT
+Content-Type: application/json; charset=utf-8
+Transfer-Encoding: chunked
+Connection: keep-alive
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+--body--
+{"code":"UNAUTHORIZED","message":"请登录后访问个人工作台。"}
+
+### logout_badjson
+POST /metaontoos-platform/auth/logout
+status=400 bytes=54 time=0.037948
+HTTP/1.1 400 Bad Request
+Server: nginx/1.28.3 (Ubuntu)
+Date: Fri, 27 Nov 2026 11:12:54 GMT
+Content-Type: application/json; charset=utf-8
+Transfer-Encoding: chunked
+Connection: keep-alive
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+--body--
+{"message":"账号请求必须是有效JSON对象。"}
+
+### logout_array_json
+POST /metaontoos-platform/auth/logout
+status=400 bytes=54 time=0.037954
+HTTP/1.1 400 Bad Request
+Server: nginx/1.28.3 (Ubuntu)
+Date: Fri, 27 Nov 2026 11:12:54 GMT
+Content-Type: application/json; charset=utf-8
+Transfer-Encoding: chunked
+Connection: keep-alive
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+--body--
+{"message":"账号请求必须是有效JSON对象。"}
+
+### logout_textplain
+POST /metaontoos-platform/auth/logout
+status=415 bytes=42 time=0.036215
+HTTP/1.1 415 Unsupported Media Type
+Server: nginx/1.28.3 (Ubuntu)
+Date: Fri, 27 Nov 2026 11:12:54 GMT
+Content-Type: application/json; charset=utf-8
+Transfer-Encoding: chunked
+Connection: keep-alive
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+--body--
+{"message":"请使用JSON账号请求。"}
+
+### logout_1mb
+POST /metaontoos-platform/auth/logout
+status=413 bytes=47 time=0.181263
+HTTP/1.1 100 Continue
+
+HTTP/1.1 413 Payload Too Large
+Server: nginx/1.28.3 (Ubuntu)
+Date: Fri, 27 Nov 2026 11:12:54 GMT
+Content-Type: application/json; charset=utf-8
+Transfer-Encoding: chunked
+Connection: keep-alive
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+--body--
+{"message":"提交内容超过允许大小。"}
+

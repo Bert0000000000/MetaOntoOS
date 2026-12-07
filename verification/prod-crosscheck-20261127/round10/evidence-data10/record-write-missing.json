@@ -1,0 +1,12 @@
+{
+  "method": "POST",
+  "path": "/metaontoos-platform/data-api/records/partner",
+  "status": 422,
+  "durationMs": 605,
+  "bytes": 58,
+  "error": null,
+  "json": {
+    "message": "平台记录请求格式无效。",
+    "code": "INVALID_PLATFORM_RECORD"
+  }
+}

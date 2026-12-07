@@ -1,0 +1,132 @@
+{
+  "probedAt": "2026-11-27T11:02:31.995Z",
+  "network": [
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/login",
+      "body": "<!doctype html>\n<html lang=\"zh-CN\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <meta name=\"theme-color\" content=\"#08090b\" />\n    <meta name=\"description\" content=\"HuntianOS，以本体连接业务知识、企业数据与智能协作，为企业构建可行动的硅基大脑。\" />\n    <link re"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/config",
+      "body": "{\"mode\":\"account\",\"bootstrapRequired\":false,\"bootstrapEmail\":\"admin@metaontoos.com\",\"bootstrapAuthorized\":false,\"personalRuntime\":true}"
+    },
+    {
+      "status": 303,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/enter",
+      "body": "<unreadable>"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/login",
+      "body": "<unreadable>"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-client-ui-settings-shell/client.js,@deepseek-ai/dsh-client-ui-settings-agent-loop/client.js,@deepseek-ai/dsh-client-ui-settings-subagent/client.js,@deepseek-ai/dsh-client-ui-settings-web-sear",
+      "body": "\nwindow.__ModuleLoader__.load({id:`@deepseek-ai/dsh-client-ui-settings-shell`,factory:require=>{var module={exports:{}};var exports=module.exports;Object.defineProperty(exports,Symbol.toStringTag,{value:`Module`});let react_jsx_runtime=require(\"react/jsx-runtime\");let _deepseek_ai_dsh_client_ui_prim"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-api-gateway/client.js,@deepseek-ai/dsh-client-ui-file-actions/client.js,@deepseek-ai/dsh-client-ui-context-menu/client.js,@deepseek-ai/dsh-api-job-controller/client.js,@deepseek-ai/dsh-api-te",
+      "body": "\nwindow.__ModuleLoader__.load({id:`@deepseek-ai/dsh-api-gateway`,factory:require=>{var module={exports:{}};var exports=module.exports;Object.defineProperty(exports,Symbol.toStringTag,{value:`Module`});let _deepseek_ai_cordis=require(\"@deepseek-ai/cordis\");var HarnessError=class extends Error{code;co"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-client-ui-settings-shell/client.js,@deepseek-ai/dsh-client-ui-settings-agent-loop/client.js,@deepseek-ai/dsh-client-ui-settings-subagent/client.js,@deepseek-ai/dsh-client-ui-settings-web-sear",
+      "body": "\nwindow.__ModuleLoader__.load({id:`@deepseek-ai/dsh-client-ui-settings-shell`,factory:require=>{var module={exports:{}};var exports=module.exports;Object.defineProperty(exports,Symbol.toStringTag,{value:`Module`});let react_jsx_runtime=require(\"react/jsx-runtime\");let _deepseek_ai_dsh_client_ui_prim"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-api-gateway/client.js,@deepseek-ai/dsh-client-ui-file-actions/client.js,@deepseek-ai/dsh-client-ui-context-menu/client.js,@deepseek-ai/dsh-api-job-controller/client.js,@deepseek-ai/dsh-api-te",
+      "body": "\nwindow.__ModuleLoader__.load({id:`@deepseek-ai/dsh-api-gateway`,factory:require=>{var module={exports:{}};var exports=module.exports;Object.defineProperty(exports,Symbol.toStringTag,{value:`Module`});let _deepseek_ai_cordis=require(\"@deepseek-ai/cordis\");var HarnessError=class extends Error{code;co"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/session/modelCatalog",
+      "body": "{\"type\":\"server-response\",\"rpcId\":\"63236d02-79e7-480b-a32b-6c95488d4cff\",\"result\":{\"ok\":true,\"value\":{\"default\":{\"provider\":\"deepseek-official\",\"model\":\"deepseek-flash\"},\"routableProviders\":[\"deepseek-official\"],\"groups\":[{\"id\":\"deepseek-official\",\"name\":\"DeepSeek API\",\"models\":[{\"id\":\"deepseek-flas"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/session/list",
+      "body": "{\"type\":\"server-response\",\"rpcId\":\"fae8f0fe-c639-4412-8cf2-7cdfec0ed553\",\"result\":{\"ok\":true,\"value\":{\"items\":[{\"sessionId\":\"session-d158c8e2-cab3-4a71-9598-6fb46e574eb3\",\"updatedAt\":1795740953258,\"agentAvailable\":false,\"formatStatus\":\"current\",\"running\":false,\"blank\":false,\"cwd\":\"/workspace/deepsee"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session",
+      "body": "{\"user\":{\"id\":\"0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e\",\"principalId\":\"local-operator\",\"email\":\"admin@metaontoos.com\",\"label\":\"工作台操作员\"},\"expiresAt\":\"2026-11-28T11:02:33.145Z\",\"capabilities\":{\"dshAdmin\":true}}"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/session/create",
+      "body": "{\"type\":\"server-response\",\"rpcId\":\"e3be0155-9910-48db-883b-46140f187762\",\"result\":{\"ok\":true,\"value\":{\"sessionId\":\"session-60da9b20-36a0-43ba-a13b-f0b36f9cdf4d\",\"agentPreset\":\"metaontoos\"}}}"
+    },
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/recognition-session",
+      "body": "{\"bound\":true,\"sessionId\":\"session-60da9b20-36a0-43ba-a13b-f0b36f9cdf4d\",\"expiresAt\":\"2026-11-28T11:02:33.145Z\"}"
+    },
+    {
+      "status": 200,
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/metaontoos-platform/auth/session",
+      "body": "{\"user\":{\"id\":\"0c70afbb-ec57-4b6e-ae1a-ad77a12aec4e\",\"principalId\":\"local-operator\",\"email\":\"admin@metaontoos.com\",\"label\":\"工作台操作员\"},\"expiresAt\":\"2026-11-28T11:02:33.145Z\",\"capabilities\":{\"dshAdmin\":true}}"
+    }
+  ],
+  "console": [
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "[session-status] Reminders could not be synchronized. Reload the page to reconnect: RemoteError: 该会话流未获准访问。\n    at RemoteStreamMuxClient.open (http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-api-gateway/client.js,@deepseek-ai/dsh-client-ui-file-actions/client.js,@deepseek-ai/dsh-client-ui-context-m",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "[session-status] Reminders could not be synchronized. Reload the page to reconnect: RemoteError: 该会话流未获准访问。\n    at RemoteStreamMuxClient.open (http://127.0.0.1:3103/plugins/??@deepseek-ai/dsh-api-gateway/client.js,@deepseek-ai/dsh-client-ui-file-actions/client.js,@deepseek-ai/dsh-client-ui-context-m",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "WebSocket connection to 'ws://127.0.0.1:9230/ingest' failed: Error during WebSocket handshake: Unexpected response code: 403",
+    "Failed to load resource: the server responded with a status of 405 (Method Not Allowed)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+  ],
+  "urls": [
+    {
+      "label": "after-goto",
+      "url": "http://127.0.0.1:3103/login",
+      "title": "HuntianOS",
+      "text": "HuntianOS 返回官网 YOUR ENTERPRISE. CONNECTED. 业务的下一步， 从共同的认知开始。 连接业务模型、数据与智能协作。 让每一个行动，都有业务依据。 ONTOLOGY DATA INTELLIGENCE WORKSPACE ACCESS 登录平台 进入你的企业智能工作台。 工作邮箱 密码 登录并进入工作台 使用管理员为你开通的工作账号。 希望了解平台？与我们沟通 © 2026 HuntianOS 企业本体操作平台",
+      "cookies": 0,
+      "storageKeys": [
+        "metaontoos.visual-motion.v1"
+      ]
+    },
+    {
+      "label": "after-1000ms",
+      "url": "http://127.0.0.1:3103/workbench",
+      "title": "HuntianOS",
+      "text": "HARNESS Loading plugins…",
+      "cookies": 0,
+      "storageKeys": [
+        "metaontoos.visual-motion.v1"
+      ]
+    }
+  ],
+  "postLogin": {
+    "url": "http://127.0.0.1:3103/workbench",
+    "text": "HuntianOS 新会话 Ctrl + Alt + N 平台首页 本体中心 数据中心 AI 中心 应用中心 共享配置 插件 自动化任务 更多 工作区 workspace 个人工作区 新会话 发布态设备清单及来源说明 10小时 查询平台设备台账清单 11小时 入库单明细查询与物料编码相关对象排查 25天 本体实体数据统计与柱状图 25天 采购订单明细与供应商分析 1个月 展开其余 6 个会话 工作台操作员 官方网站 设置 探索未至之境预览版 个人工作区 HuntianOS 描述你想要构建的内容, / 调用指令, @ 文件或对话 工作区内修改 正在加载模型…"
+  }
+}

@@ -1,0 +1,15 @@
+import { chromium } from 'file:///C:/Users/houuu/AppData/Local/Temp/dsh-pw/node_modules/playwright/index.mjs';
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'zh-CN' });
+const page = await ctx.newPage();
+const hits = [];
+page.on('response', async r => { if (r.url().includes('/semantic-data-api/')) { let body = null; try { body = await r.json(); } catch {} hits.push({ url: r.url().replace(/^http:\/\/127\.0\.0\.1:3103/, ''), status: r.status(), keys: body && typeof body === 'object' ? Object.keys(body) : null, sample: body && typeof body === 'object' ? JSON.stringify(body).slice(0, 260) : null }); } });
+await page.goto('http://127.0.0.1:3103/metaontoos-platform/auth/dev-login', { waitUntil: 'domcontentloaded' });
+await page.waitForTimeout(700);
+await page.goto('http://127.0.0.1:3103/workbench', { waitUntil: 'domcontentloaded' });
+await page.waitForTimeout(2800);
+const click = async (re) => { const l = page.getByText(re, { exact: false }).first(); if (await l.count().catch(() => 0)) { await l.click({ timeout: 5000 }).catch(() => {}); return true; } return false; };
+await click(/^数据中心$/); await page.waitForTimeout(2000);
+await click(/^业务对象$/); await page.waitForTimeout(3500);
+console.log(JSON.stringify(hits, null, 2));
+await browser.close();

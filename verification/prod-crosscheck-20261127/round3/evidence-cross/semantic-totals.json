@@ -1,0 +1,206 @@
+{
+  "resource": {
+    "name": "业务资源",
+    "status": 200,
+    "items": 0,
+    "ms": 308
+  },
+  "object-create-28cde791-0cfe-4d1a-b087-4197dbe31a1f": {
+    "name": "演示设备 5fbd5a56",
+    "status": 200,
+    "items": 0,
+    "ms": 1113
+  },
+  "partner": {
+    "name": "业务伙伴",
+    "status": 200,
+    "items": 0,
+    "ms": 1117
+  },
+  "work-item": {
+    "name": "业务事项",
+    "status": 200,
+    "items": 0,
+    "ms": 1116
+  },
+  "object-create-ab7ec79e-7617-49c6-ae2e-b692230399d0": {
+    "name": "演示设备 6e899ccb",
+    "status": 200,
+    "items": 0,
+    "ms": 284
+  },
+  "object-create-72ad68fb-4ff4-4eea-b510-46e58153d8ef": {
+    "name": "演示设备 9c30255e",
+    "status": 200,
+    "items": 0,
+    "ms": 1115
+  },
+  "object-excel-demo-device-1015": {
+    "name": "Excel演示设备1015",
+    "status": 200,
+    "items": 1,
+    "ms": 309
+  },
+  "object-create-57c38dd7-cea9-4238-8d1d-dd6cfe1ecf88": {
+    "name": "演示设备 ed14793c",
+    "status": 200,
+    "items": 0,
+    "ms": 310
+  },
+  "object-excel-demo-workshop-1015": {
+    "name": "Excel演示车间1015",
+    "status": 200,
+    "items": 0,
+    "ms": 199
+  },
+  "object-poc-material": {
+    "name": "物料",
+    "status": 200,
+    "items": 0,
+    "ms": 325
+  },
+  "object-poc-bom": {
+    "name": "BOM",
+    "status": 200,
+    "items": 0,
+    "ms": 348
+  },
+  "object-poc-finished-product": {
+    "name": "产成品",
+    "status": 200,
+    "items": 1,
+    "ms": 349
+  },
+  "object-poc-equipment": {
+    "name": "设备信息",
+    "status": 200,
+    "items": 0,
+    "ms": 285
+  },
+  "object-poc-routing": {
+    "name": "工艺路线主体",
+    "status": 200,
+    "items": 0,
+    "ms": 216
+  },
+  "object-poc-storage-bin": {
+    "name": "货位",
+    "status": 200,
+    "items": 0,
+    "ms": 241
+  },
+  "object-poc-warehouse": {
+    "name": "仓库",
+    "status": 200,
+    "items": 0,
+    "ms": 266
+  },
+  "object-poc-routing-step": {
+    "name": "工艺路线明细",
+    "status": 200,
+    "items": 0,
+    "ms": 240
+  },
+  "object-poc-mps-plan-line": {
+    "name": "MPS计划明细行",
+    "status": 200,
+    "items": 0,
+    "ms": 300
+  },
+  "object-poc-mps-header": {
+    "name": "MPS主体",
+    "status": 200,
+    "items": 0,
+    "ms": 325
+  },
+  "object-poc-supplier": {
+    "name": "供应商",
+    "status": 200,
+    "items": 0,
+    "ms": 351
+  },
+  "object-poc-plan-change": {
+    "name": "计划变更单",
+    "status": 200,
+    "items": 0,
+    "ms": 294
+  },
+  "object-poc-production-order": {
+    "name": "生产工单",
+    "status": 200,
+    "items": 0,
+    "ms": 216
+  },
+  "object-poc-production-task": {
+    "name": "生产任务单",
+    "status": 200,
+    "items": 0,
+    "ms": 336
+  },
+  "object-poc-purchase-order": {
+    "name": "采购订单主体",
+    "status": 200,
+    "items": 0,
+    "ms": 260
+  },
+  "object-poc-task-detail": {
+    "name": "生产任务明细",
+    "status": 200,
+    "items": 0,
+    "ms": 357
+  },
+  "object-poc-purchase-order-line": {
+    "name": "采购订单明细",
+    "status": 200,
+    "items": 0,
+    "ms": 276
+  },
+  "object-poc-arrival-order-line": {
+    "name": "到货单明细",
+    "status": 200,
+    "items": 0,
+    "ms": 297
+  },
+  "object-poc-arrival-order": {
+    "name": "到货单主体",
+    "status": 200,
+    "items": 0,
+    "ms": 298
+  },
+  "object-poc-inbound-order": {
+    "name": "入库单主体",
+    "status": 200,
+    "items": 0,
+    "ms": 276
+  },
+  "object-poc-inbound-order-line": {
+    "name": "入库单明细",
+    "status": 200,
+    "items": 0,
+    "ms": 258
+  },
+  "object-poc-shipment-detail": {
+    "name": "发运详情",
+    "status": 200,
+    "items": 0,
+    "ms": 307
+  },
+  "object-poc-inventory": {
+    "name": "库存情况",
+    "status": 200,
+    "items": 0,
+    "ms": 333
+  },
+  "object-poc-mrp-run-result": {
+    "name": "MRP运行结果",
+    "status": 200,
+    "items": 0,
+    "ms": 333
+  },
+  "object-2e18def6-79d7-4457-891b-c91e379fd1f8": {
+    "name": "ZZ-VERIFY-验证对象",
+    "status": 200,
+    "items": 0,
+    "ms": 242
+  }
+}

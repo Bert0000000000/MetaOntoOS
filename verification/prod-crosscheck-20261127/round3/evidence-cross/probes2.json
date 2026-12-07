@@ -1,0 +1,2159 @@
+[
+  {
+    "label": "auth.config.anon",
+    "path": "/auth/config",
+    "status": 502,
+    "elapsed": 49,
+    "json": {
+      "message": "账号服务响应无效，请重试。"
+    },
+    "text": "{\"message\":\"账号服务响应无效，请重试。\"}",
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "set-cookie": null,
+      "strict-transport-security": null
+    }
+  },
+  {
+    "label": "auth.config.authed",
+    "path": "/auth/config",
+    "status": 502,
+    "elapsed": 72,
+    "json": {
+      "message": "账号服务响应无效，请重试。"
+    },
+    "text": "{\"message\":\"账号服务响应无效，请重试。\"}",
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "set-cookie": null,
+      "strict-transport-security": null
+    }
+  },
+  {
+    "label": "partner.published.emptyfilter",
+    "path": "/ontology-api/objects/query",
+    "status": 200,
+    "elapsed": 829,
+    "json": {
+      "objectId": "partner",
+      "mode": "published",
+      "modelVersion": "1.1",
+      "revision": 28,
+      "readAt": "2026-11-29T18:56:28.807Z",
+      "complete": true,
+      "page": 1,
+      "pageSize": 5,
+      "totalRows": 3,
+      "matchingCount": 0,
+      "rows": [],
+      "sums": {},
+      "aggregates": {},
+      "fields": [
+        {
+          "id": "partner-name",
+          "key": "name",
+          "name": "名称",
+          "type": "string",
+          "origin": "source"
+        },
+        {
+          "id": "partner-status",
+          "key": "status",
+          "name": "业务状态",
+          "type": "enum",
+          "origin": "platform"
+        },
+        {
+          "id": "partner-quantity",
+          "key": "quantity",
+          "name": "业务数量",
+          "type": "number",
+          "origin": "source"
+        }
+      ],
+      "evidence": {
+        "scannedRows": 3,
+        "totalRows": 3,
+        "complete": true,
+        "duplicateRecordIds": [
+          "partner-001"
+        ],
+        "missingIdentityRows": 0,
+        "sources": [
+          {
+            "key": "binding-partner-source-a",
+            "bindingIds": [
+              "binding-partner-source-a"
+            ],
+            "sourceId": "source-a",
+            "sourceEntity": "partner",
+            "kind": "inline",
+            "scope": "inline"
+          },
+          {
+            "key": "binding-partner-source-b",
+            "bindingIds": [
+              "binding-partner-source-b"
+            ],
+            "sourceId": "source-b",
+            "sourceEntity": "partner",
+            "kind": "inline",
+            "scope": "inline"
+          },
+          {
+            "key": "binding-partner-platform",
+            "bindingIds": [
+              "binding-partner-platform"
+            ],
+            "sourceId": "platform",
+            "sourceEntity": "partner",
+            "kind": "inline",
+            "scope": "inline"
+          }
+        ]
+      },
+      "limits": {
+        "maxFilters": 10,
+        "maxAggregates": 10,
+        "maxRows": 50000,
+        "maxPageSize": 100,
+        "requestBytes": 16384,
+        "responseBytes": 2097152,
+        "decimalDigits": 100,
+        "decimalScale": 100,
+        "decimalExponent": 100,
+        "sumDigits": 110
+      }
+    },
+    "text": "{\"objectId\":\"partner\",\"mode\":\"published\",\"modelVersion\":\"1.1\",\"revision\":28,\"readAt\":\"2026-11-29T18:56:28.807Z\",\"complete\":true,\"page\":1,\"pageSize\":5,\"totalRows\":3,\"matchingCount\":0,\"rows\":[],\"sums\":{},\"aggregates\":{},\"fields\":[{\"id\":\"partner-name\",\"key\":\"name\",\"name\":\"名称\",\"type\":\"string\",\"origin\":\"source\"},{\"id\":\"partner-status\",\"key\":\"status\",\"name\":\"业务状态\",\"type\":\"enum\",\"origin\":\"platform\"},{\"id\":\"partner-quantity\",\"key\":\"quantity\",\"name\":\"业务数量\",\"type\":\"number\",\"origin\":\"source\"}],\"evidence\":{\"scannedRows\":3,\"totalRows\":3,\"complete\":true,\"duplicateRecordIds\":[\"partner-001\"],\"missingIdentityRows\":0,\"sources\":[{\"key\":\"binding-partner-source-a\",\"bindingIds\":[\"binding-partner-source-a\"],\"sourceId\":\"source-a\",\"sourceEntity\":\"partner\",\"kind\":\"inline\",\"scope\":\"inline\"},{\"key\":\"binding-partner-source-b\",\"bindingIds\":[\"binding-partner-source-b\"],\"sourceId\":\"source-b\",\"sourceEntity\":\"partner\",\"kind\":\"inline\",\"scope\":\"inline\"},{\"key\":\"binding-partner-platform\",\"bindingIds\":[\"binding-partner-platform\"],\"sourceId\":\"platform\",\"sourceEntity\":\"partner\",\"kind\":\"inline\",\"scope\":\"inline\"}]},\"limits\":{\"maxFilters\":10,\"maxAggregates\":10,\"maxRows\":50000,\"maxPageSize\":100,\"requestBytes\":16384,\"responseBytes\":2097152,\"decimalDigits\":100,\"decimalScale\":100,\"decimalExponent\":100,\"sumDigits\":110}}",
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "set-cookie": null,
+      "strict-transport-security": null
+    }
+  },
+  {
+    "label": "partner.published.page99",
+    "path": "/ontology-api/objects/query",
+    "status": 200,
+    "elapsed": 338,
+    "json": {
+      "objectId": "partner",
+      "mode": "published",
+      "modelVersion": "1.1",
+      "revision": 28,
+      "readAt": "2026-11-29T18:56:29.595Z",
+      "complete": true,
+      "page": 99,
+      "pageSize": 2,
+      "totalRows": 3,
+      "matchingCount": 3,
+      "rows": [],
+      "sums": {},
+      "aggregates": {},
+      "fields": [
+        {
+          "id": "partner-name",
+          "key": "name",
+          "name": "名称",
+          "type": "string",
+          "origin": "source"
+        },
+        {
+          "id": "partner-status",
+          "key": "status",
+          "name": "业务状态",
+          "type": "enum",
+          "origin": "platform"
+        },
+        {
+          "id": "partner-quantity",
+          "key": "quantity",
+          "name": "业务数量",
+          "type": "number",
+          "origin": "source"
+        }
+      ],
+      "evidence": {
+        "scannedRows": 3,
+        "totalRows": 3,
+        "complete": true,
+        "duplicateRecordIds": [
+          "partner-001"
+        ],
+        "missingIdentityRows": 0,
+        "sources": [
+          {
+            "key": "binding-partner-source-a",
+            "bindingIds": [
+              "binding-partner-source-a"
+            ],
+            "sourceId": "source-a",
+            "sourceEntity": "partner",
+            "kind": "inline",
+            "scope": "inline"
+          },
+          {
+            "key": "binding-partner-source-b",
+            "bindingIds": [
+              "binding-partner-source-b"
+            ],
+            "sourceId": "source-b",
+            "sourceEntity": "partner",
+            "kind": "inline",
+            "scope": "inline"
+          },
+          {
+            "key": "binding-partner-platform",
+            "bindingIds": [
+              "binding-partner-platform"
+            ],
+            "sourceId": "platform",
+            "sourceEntity": "partner",
+            "kind": "inline",
+            "scope": "inline"
+          }
+        ]
+      },
+      "limits": {
+        "maxFilters": 10,
+        "maxAggregates": 10,
+        "maxRows": 50000,
+        "maxPageSize": 100,
+        "requestBytes": 16384,
+        "responseBytes": 2097152,
+        "decimalDigits": 100,
+        "decimalScale": 100,
+        "decimalExponent": 100,
+        "sumDigits": 110
+      }
+    },
+    "text": "{\"objectId\":\"partner\",\"mode\":\"published\",\"modelVersion\":\"1.1\",\"revision\":28,\"readAt\":\"2026-11-29T18:56:29.595Z\",\"complete\":true,\"page\":99,\"pageSize\":2,\"totalRows\":3,\"matchingCount\":3,\"rows\":[],\"sums\":{},\"aggregates\":{},\"fields\":[{\"id\":\"partner-name\",\"key\":\"name\",\"name\":\"名称\",\"type\":\"string\",\"origin\":\"source\"},{\"id\":\"partner-status\",\"key\":\"status\",\"name\":\"业务状态\",\"type\":\"enum\",\"origin\":\"platform\"},{\"id\":\"partner-quantity\",\"key\":\"quantity\",\"name\":\"业务数量\",\"type\":\"number\",\"origin\":\"source\"}],\"evidence\":{\"scannedRows\":3,\"totalRows\":3,\"complete\":true,\"duplicateRecordIds\":[\"partner-001\"],\"missingIdentityRows\":0,\"sources\":[{\"key\":\"binding-partner-source-a\",\"bindingIds\":[\"binding-partner-source-a\"],\"sourceId\":\"source-a\",\"sourceEntity\":\"partner\",\"kind\":\"inline\",\"scope\":\"inline\"},{\"key\":\"binding-partner-source-b\",\"bindingIds\":[\"binding-partner-source-b\"],\"sourceId\":\"source-b\",\"sourceEntity\":\"partner\",\"kind\":\"inline\",\"scope\":\"inline\"},{\"key\":\"binding-partner-platform\",\"bindingIds\":[\"binding-partner-platform\"],\"sourceId\":\"platform\",\"sourceEntity\":\"partner\",\"kind\":\"inline\",\"scope\":\"inline\"}]},\"limits\":{\"maxFilters\":10,\"maxAggregates\":10,\"maxRows\":50000,\"maxPageSize\":100,\"requestBytes\":16384,\"responseBytes\":2097152,\"decimalDigits\":100,\"decimalScale\":100,\"decimalExponent\":100,\"sumDigits\":110}}",
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "set-cookie": null,
+      "strict-transport-security": null
+    }
+  },
+  {
+    "label": "partner.draft",
+    "path": "/ontology-api/objects/query",
+    "status": 200,
+    "elapsed": 408,
+    "json": {
+      "objectId": "partner",
+      "mode": "draft",
+      "modelVersion": null,
+      "revision": 28,
+      "readAt": "2026-11-29T18:56:29.967Z",
+      "complete": true,
+      "page": 1,
+      "pageSize": 5,
+      "totalRows": 3,
+      "matchingCount": 3,
+      "rows": [
+        {
+          "recordId": "partner-001",
+          "updatedAt": "2026-10-14T02:00:00.000Z",
+          "values": {
+            "partner-name": "业务伙伴示例 A",
+            "partner-status": "active",
+            "partner-quantity": 8
+          },
+          "rawValues": {
+            "partner-name": "业务伙伴示例 A",
+            "partner-status": "active",
+            "partner-quantity": "8"
+          },
+          "missingFields": [],
+          "canonicalRowId": "[\"source-a\",\"partner\",0]",
+          "provenance": {
+            "sheet": "partner",
+            "bindingIds": [
+              "binding-partner-source-a"
+            ],
+            "sourceId": "source-a"
+          },
+          "identityStatus": "present"
+        },
+        {
+          "recordId": "partner-001",
+          "updatedAt": "2026-10-14T03:00:00.000Z",
+          "values": {
+            "partner-name": "业务伙伴示例 A",
+            "partner-status": "inactive",
+            "partner-quantity": 11
+          },
+          "rawValues": {
+            "partner-name": "业务伙伴示例 A",
+            "partner-status": "inactive",
+            "partner-quantity": "11"
+          },
+          "missingFields": [],
+          "canonicalRowId": "[\"source-b\",\"partner\",0]",
+          "provenance": {
+            "sheet": "partner",
+            "bindingIds": [
+              "binding-partner-source-b"
+            ],
+            "sourceId": "source-b"
+          },
+          "identityStatus": "present"
+        },
+        {
+          "recordId": "partner-001",
+          "updatedAt": "2026-10-14T02:00:00.000Z",
+          "values": {
+            "partner-name": "业务伙伴示例 A",
+            "partner-status": "active",
+            "partner-quantity": 9
+          },
+          "rawValues": {
+            "partner-name": "业务伙伴示例 A",
+            "partner-status": "active",
+            "partner-quantity": "9"
+          },
+          "missingFields": [],
+          "canonicalRowId": "[\"platform\",\"partner\",0]",
+          "provenance": {
+            "sheet": "partner",
+            "bindingIds": [
+              "binding-partner-platform"
+            ],
+            "sourceId": "platform"
+          },
+          "identityStatus": "present"
+        }
+      ],
+      "sums": {},
+      "aggregates": {},
+      "fields": [
+        {
+          "id": "partner-name",
+          "key": "name",
+          "name": "名称",
+          "type": "string",
+          "origin": "source"
+        },
+        {
+          "id": "partner-status",
+          "key": "status",
+          "name": "业务状态",
+          "type": "enum",
+          "origin": "platform"
+        },
+        {
+          "id": "partner-quantity",
+          "key": "quantity",
+          "name": "业务数量",
+          "type": "number",
+          "origin": "source"
+        }
+      ],
+      "evidence": {
+        "scannedRows": 3,
+        "totalRows": 3,
+        "complete": true,
+        "duplicateRecordIds": [
+          "partner-001"
+        ],
+        "missingIdentityRows": 0,
+        "sources": [
+          {
+            "key": "binding-partner-source-a",
+            "bindingIds": [
+              "binding-partner-source-a"
+            ],
+            "sourceId": "source-a",
+            "sourceEntity": "partner",
+            "kind": "inline",
+            "scope": "inline"
+          },
+          {
+            "key": "binding-partner-source-b",
+            "bindingIds": [
+              "binding-partner-source-b"
+            ],
+            "sourceId": "source-b",
+            "sourceEntity": "partner",
+            "kind": "inline",
+            "scope": "inline"
+          },
+          {
+            "key": "binding-partner-platform",
+            "bindingIds": [
+              "binding-partner-platform"
+            ],
+            "sourceId": "platform",
+            "sourceEntity": "partner",
+            "kind": "inline",
+            "scope": "inline"
+          }
+        ]
+      },
+      "limits": {
+        "maxFilters": 10,
+        "maxAggregates": 10,
+        "maxRows": 50000,
+        "maxPageSize": 100,
+        "requestBytes": 16384,
+        "responseBytes": 2097152,
+        "decimalDigits": 100,
+        "decimalScale": 100,
+        "decimalExponent": 100,
+        "sumDigits": 110
+      }
+    },
+    "text": "{\"objectId\":\"partner\",\"mode\":\"draft\",\"modelVersion\":null,\"revision\":28,\"readAt\":\"2026-11-29T18:56:29.967Z\",\"complete\":true,\"page\":1,\"pageSize\":5,\"totalRows\":3,\"matchingCount\":3,\"rows\":[{\"recordId\":\"partner-001\",\"updatedAt\":\"2026-10-14T02:00:00.000Z\",\"values\":{\"partner-name\":\"业务伙伴示例 A\",\"partner-status\":\"active\",\"partner-quantity\":8},\"rawValues\":{\"partner-name\":\"业务伙伴示例 A\",\"partner-status\":\"active\",\"partner-quantity\":\"8\"},\"missingFields\":[],\"canonicalRowId\":\"[\\\"source-a\\\",\\\"partner\\\",0]\",\"provenance\":{\"sheet\":\"partner\",\"bindingIds\":[\"binding-partner-source-a\"],\"sourceId\":\"source-a\"},\"identityStatus\":\"present\"},{\"recordId\":\"partner-001\",\"updatedAt\":\"2026-10-14T03:00:00.000Z\",\"values\":{\"partner-name\":\"业务伙伴示例 A\",\"partner-status\":\"inactive\",\"partner-quantity\":11},\"rawValues\":{\"partner-name\":\"业务伙伴示例 A\",\"partner-status\":\"inactive\",\"partner-quantity\":\"11\"},\"missingFields\":[],\"canonicalRowId\":\"[\\\"source-b\\\",\\\"partner\\\",0]\",\"provenance\":{\"sheet\":\"partner\",\"bindingIds\":[\"binding-partner-source-b\"],\"sourceId\":\"source-b\"},\"identityStatus\":\"present\"},{\"recordId\":\"partner-001\",\"updatedAt\":\"2026-10-14T02:00:00.000Z\",\"values\":{\"partner-name\":\"业务伙伴示例 A\",\"partner-status\":\"active\",\"partner-quantity\":9},\"rawValues\":{\"partner-name\":\"业务伙伴示例 A\",\"partner-status\":\"active\",\"partner-quantity\":\"9\"},\"missingFields\":[],\"canonicalRowId\":\"[\\\"platform\\\",\\\"partner\\\",0]\",\"provenance\":{\"sheet\":\"partner\",\"bindingIds\":[\"binding-partner-platform\"],\"sourceId\":\"platform\"},\"identityStatus\":\"present\"}],\"sums\":{},\"aggregates\":{},\"fields\":[{\"id\":\"partner-name\",\"key\":\"name\",\"name\":\"名称\",\"type\":\"string\",\"origin\":\"source\"},{\"id\":\"partner-status\",\"key\":\"status\",\"name\":\"业务状态\",\"type\":\"enum\",\"origin\":\"platform\"},{\"id\":\"partner-quantity\",\"key\":\"quantity\",\"name\":\"业务数量\",\"type\":\"number\",\"origin\":\"source\"}],\"evidence\":{\"scannedRows\":3,\"totalRows\":3,\"complete\":true,\"duplicateRecordIds\":[\"partner-001\"],\"missingIdentityRows\":0,\"sources\":[{\"key\":\"binding-partner-source-a\",\"bindingIds\":[\"binding-partner-source-a\"],\"sourceId\":\"source-a\",\"sourceEntity\":\"partner\",\"kind\":\"inline\",\"scope\":\"inline\"},{\"key\":\"binding-partner-source-b\",\"bindingIds\":[\"binding-partner-source-b\"],\"sourceId\":\"source-b\",\"sourceEntity\":\"partner\",\"kind\":\"inline\",\"scope\":\"inline\"},{\"key\":\"binding-partner-platform\",\"bindingIds\":[\"binding-partner-platform\"],\"sourceId\":\"platform\",\"sourceEntity\":\"partner\",\"kind\":\"inline\",\"scope\":\"inline\"}]},\"limits\":{\"maxFilters\":10,\"maxAggregates\":10,\"maxRows\":50000,\"maxPageSize\":100,\"requestBytes\":16384,\"responseBytes\":2097152,\"decimalDigits\":100,\"decimalScale\":100,\"decimalExponent\":100,\"sumDigits\":110}}",
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "set-cookie": null,
+      "strict-transport-security": null
+    }
+  },
+  {
+    "label": "inventory.draft.avg",
+    "path": "/ontology-api/objects/query",
+    "status": 200,
+    "elapsed": 484,
+    "json": {
+      "objectId": "object-poc-inventory",
+      "mode": "draft",
+      "modelVersion": null,
+      "revision": 28,
+      "readAt": "2026-11-29T18:56:30.467Z",
+      "complete": true,
+      "page": 1,
+      "pageSize": 2,
+      "totalRows": 633,
+      "matchingCount": 633,
+      "rows": [
+        {
+          "recordId": "",
+          "values": {
+            "property-poc-inv-id": "",
+            "property-poc-inv-material": "2000003165",
+            "property-poc-inv-warehouse": "2003",
+            "property-poc-inv-total": 40,
+            "property-poc-inv-frozen": 0,
+            "property-poc-inv-allocated": 0,
+            "property-poc-inv-transit": 0,
+            "property-poc-inv-available": 40,
+            "property-poc-inv-batch": "10190669",
+            "property-poc-inv-batch-status": "合格",
+            "property-poc-inv-timepoint": "",
+            "property-poc-inv-sync": ""
+          },
+          "rawValues": {
+            "property-poc-inv-id": "",
+            "property-poc-inv-material": "2000003165",
+            "property-poc-inv-warehouse": "2003",
+            "property-poc-inv-total": "40",
+            "property-poc-inv-frozen": "0",
+            "property-poc-inv-allocated": "0",
+            "property-poc-inv-transit": "0",
+            "property-poc-inv-available": "40",
+            "property-poc-inv-batch": "10190669",
+            "property-poc-inv-batch-status": "合格",
+            "property-poc-inv-timepoint": "",
+            "property-poc-inv-sync": ""
+          },
+          "missingFields": [],
+          "canonicalRowId": "[\"eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61\",\"库存情况\",2]",
+          "provenance": {
+            "dataSetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61",
+            "sha256": "88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b",
+            "sheet": "库存情况",
+            "originalRow": 2,
+            "bindingIds": [
+              "binding-file-8513114415131b5ee446ebfd"
+            ],
+            "sourceId": "file-eab6c3e47f44d37ad2cd6cd2"
+          },
+          "identityStatus": "missing"
+        },
+        {
+          "recordId": "",
+          "values": {
+            "property-poc-inv-id": "",
+            "property-poc-inv-material": "2000002881",
+            "property-poc-inv-warehouse": "2003",
+            "property-poc-inv-total": 40,
+            "property-poc-inv-frozen": 0,
+            "property-poc-inv-allocated": 0,
+            "property-poc-inv-transit": 0,
+            "property-poc-inv-available": 40,
+            "property-poc-inv-batch": "20199111",
+            "property-poc-inv-batch-status": "合格",
+            "property-poc-inv-timepoint": "",
+            "property-poc-inv-sync": ""
+          },
+          "rawValues": {
+            "property-poc-inv-id": "",
+            "property-poc-inv-material": "2000002881",
+            "property-poc-inv-warehouse": "2003",
+            "property-poc-inv-total": "40",
+            "property-poc-inv-frozen": "0",
+            "property-poc-inv-allocated": "0",
+            "property-poc-inv-transit": "0",
+            "property-poc-inv-available": "40",
+            "property-poc-inv-batch": "20199111",
+            "property-poc-inv-batch-status": "合格",
+            "property-poc-inv-timepoint": "",
+            "property-poc-inv-sync": ""
+          },
+          "missingFields": [],
+          "canonicalRowId": "[\"eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61\",\"库存情况\",3]",
+          "provenance": {
+            "dataSetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61",
+            "sha256": "88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b",
+            "sheet": "库存情况",
+            "originalRow": 3,
+            "bindingIds": [
+              "binding-file-8513114415131b5ee446ebfd"
+            ],
+            "sourceId": "file-eab6c3e47f44d37ad2cd6cd2"
+          },
+          "identityStatus": "missing"
+        }
+      ],
+      "sums": {},
+      "aggregates": {
+        "avg:property-poc-inv-total": "476.0481753554502370854660347551342812006319115323854660347551342812006319115323854660347551342812006319115324"
+      },
+      "fields": [
+        {
+          "id": "property-poc-inv-id",
+          "key": "inventory_record_id",
+          "name": "库存记录标识",
+          "type": "string",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-material",
+          "key": "material_code",
+          "name": "物料编码",
+          "type": "string",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-warehouse",
+          "key": "warehouse_code",
+          "name": "仓库编码",
+          "type": "string",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-total",
+          "key": "total_qty",
+          "name": "库存总数量",
+          "type": "number",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-frozen",
+          "key": "frozen_qty",
+          "name": "冻结量",
+          "type": "number",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-allocated",
+          "key": "allocated_qty",
+          "name": "已分配量",
+          "type": "number",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-transit",
+          "key": "in_transit_qty",
+          "name": "在途量",
+          "type": "number",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-available",
+          "key": "available_qty",
+          "name": "可用库存",
+          "type": "number",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-batch",
+          "key": "batch_no",
+          "name": "批次号",
+          "type": "string",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-batch-status",
+          "key": "batch_status",
+          "name": "批次状态",
+          "type": "string",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-timepoint",
+          "key": "inventory_time_point",
+          "name": "库存时间点",
+          "type": "date",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-sync",
+          "key": "last_sync_time",
+          "name": "最后同步时间",
+          "type": "date",
+          "origin": "source"
+        }
+      ],
+      "evidence": {
+        "scannedRows": 633,
+        "totalRows": 633,
+        "complete": true,
+        "duplicateRecordIds": [],
+        "missingIdentityRows": 633,
+        "sources": [
+          {
+            "key": "binding-file-8513114415131b5ee446ebfd",
+            "bindingIds": [
+              "binding-file-8513114415131b5ee446ebfd"
+            ],
+            "sourceId": "file-eab6c3e47f44d37ad2cd6cd2",
+            "sourceEntity": "库存情况",
+            "kind": "file",
+            "dataSetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61",
+            "sha256": "88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b",
+            "scope": "original"
+          }
+        ]
+      },
+      "limits": {
+        "maxFilters": 10,
+        "maxAggregates": 10,
+        "maxRows": 50000,
+        "maxPageSize": 100,
+        "requestBytes": 16384,
+        "responseBytes": 2097152,
+        "decimalDigits": 100,
+        "decimalScale": 100,
+        "decimalExponent": 100,
+        "sumDigits": 110
+      }
+    },
+    "text": "{\"objectId\":\"object-poc-inventory\",\"mode\":\"draft\",\"modelVersion\":null,\"revision\":28,\"readAt\":\"2026-11-29T18:56:30.467Z\",\"complete\":true,\"page\":1,\"pageSize\":2,\"totalRows\":633,\"matchingCount\":633,\"rows\":[{\"recordId\":\"\",\"values\":{\"property-poc-inv-id\":\"\",\"property-poc-inv-material\":\"2000003165\",\"property-poc-inv-warehouse\":\"2003\",\"property-poc-inv-total\":40,\"property-poc-inv-frozen\":0,\"property-poc-inv-allocated\":0,\"property-poc-inv-transit\":0,\"property-poc-inv-available\":40,\"property-poc-inv-batch\":\"10190669\",\"property-poc-inv-batch-status\":\"合格\",\"property-poc-inv-timepoint\":\"\",\"property-poc-inv-sync\":\"\"},\"rawValues\":{\"property-poc-inv-id\":\"\",\"property-poc-inv-material\":\"2000003165\",\"property-poc-inv-warehouse\":\"2003\",\"property-poc-inv-total\":\"40\",\"property-poc-inv-frozen\":\"0\",\"property-poc-inv-allocated\":\"0\",\"property-poc-inv-transit\":\"0\",\"property-poc-inv-available\":\"40\",\"property-poc-inv-batch\":\"10190669\",\"property-poc-inv-batch-status\":\"合格\",\"property-poc-inv-timepoint\":\"\",\"property-poc-inv-sync\":\"\"},\"missingFields\":[],\"canonicalRowId\":\"[\\\"eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61\\\",\\\"库存情况\\\",2]\",\"provenance\":{\"dataSetId\":\"eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61\",\"sha256\":\"88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b\",\"sheet\":\"库存情况\",\"originalRow\":2,\"bindingIds\":[\"binding-file-8513114415131b5ee446ebfd\"],\"sourceId\":\"file-eab6c3e47f44d37ad2cd6cd2\"},\"identityStatus\":\"missing\"},{\"recordId\":\"\",\"values\":{\"property-poc-inv-id\":\"\",\"property-poc-inv-material\":\"2000002881\",\"property-poc-inv-warehouse\":\"2003\",\"property-poc-inv-total\":40,\"property-poc-inv-frozen\":0,\"property-poc-inv-allocated\":0,\"property-poc-inv-transit\":0,\"property-poc-inv-available\":40,\"property-poc-inv-batch\":\"20199111\",\"property-poc-inv-batch-status\":\"合格\",\"property-poc-inv-timepoint\":\"\",\"property-poc-inv-sync\":\"\"},\"rawValues\":{\"property-poc-inv-id\":\"\",\"property-poc-inv-material\":\"2000002881\",\"property-poc-inv-warehouse\":\"2003\",\"property-poc-inv-total\":\"40\",\"property-poc-inv-frozen\":\"0\",\"property-poc-inv-allocated\":\"0\",\"property-poc-inv-transit\":\"0\",\"property-poc-inv-available\":\"40\",\"property-poc-inv-batch\":\"20199111\",\"property-poc-inv-batch-status\":\"合格\",\"property-poc-inv-timepoint\":\"\",\"property-poc-inv-sync\":\"\"},\"missingFields\":[],\"canonicalRowId\":\"[\\\"eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61\\\",\\\"库存情况\\\",3]\",\"provenance\":{\"dataSetId\":\"eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61\",\"sha256\":\"88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b\",\"sheet\":\"库存情况\",\"originalRow\":3,\"bindingIds\":[\"binding-file-8513114415131b5ee446ebfd\"],\"sourceId\":\"file-eab6c3e47f44d37ad2cd6cd2\"},\"identityStatus\":\"missing\"}],\"sums\":{},\"aggregates\":{\"avg:property-poc-inv-total\":\"476.0481753554502370854660347551342812006319115323854660347551342812006319115323854660347551342812006319115324\"},\"fields\":[{\"id\":\"property-poc-inv-id\",\"key\":\"inventory_record_id\",\"name\":\"库存记录标识\",\"type\":\"string\",\"origin\":\"source\"},{\"id\":\"property-poc-inv-material\",\"key\":\"material_code\",\"name\":\"物料编码\",\"type\":\"string\",\"origin\":\"source\"},{\"id\":\"property-poc-inv-warehouse\",\"key\":\"warehouse_code\",\"name\":\"仓库编码\",\"type\":\"string\",\"origin\":\"source\"},{\"id\":\"property-poc-inv-total\",\"key\":\"total_qty\",\"name\":\"库存总数量\",\"type\":\"number\",\"origin\":\"source\"},{\"id\":\"property-poc-inv-frozen\",\"key\":\"frozen_qty\",\"name\":\"冻结量\",\"type\":\"number\",\"origin\":\"source\"},{\"id\":\"property-poc-inv-allocated\",\"key\":\"allocated_qty\",\"name\":\"已分配量\",\"type\":\"number\",\"origin\":\"source\"},{\"id\":\"property-poc-inv-transit\",\"key\":\"in_transit_qty\",\"name\":\"在途量\",\"type\":\"number\",\"origin\":\"source\"},{\"id\":\"property-poc-inv-available\",\"key\":\"available_qty\",\"name\":\"可用库存\",\"type\":\"number\",\"origin\":\"source\"},{\"id\":\"property-poc-inv-batch\",\"key\":\"batch_no\",\"name\":\"批次号\",\"type\":\"string\",\"origin\":\"source\"},{\"id\":\"property-poc-inv-batch-status\",\"key\":\"batch_status\",\"name\":\"批次状态\",\"type\":\"string\",\"origin\":\"source\"},{\"id\":\"property-poc-inv-timepoint\",\"key\":\"inventory_time_poin",
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "set-cookie": null,
+      "strict-transport-security": null
+    }
+  },
+  {
+    "label": "inventory.draft.sum",
+    "path": "/ontology-api/objects/query",
+    "status": 200,
+    "elapsed": 491,
+    "json": {
+      "objectId": "object-poc-inventory",
+      "mode": "draft",
+      "modelVersion": null,
+      "revision": 28,
+      "readAt": "2026-11-29T18:56:30.951Z",
+      "complete": true,
+      "page": 1,
+      "pageSize": 2,
+      "totalRows": 633,
+      "matchingCount": 633,
+      "rows": [
+        {
+          "recordId": "",
+          "values": {
+            "property-poc-inv-id": "",
+            "property-poc-inv-material": "2000003165",
+            "property-poc-inv-warehouse": "2003",
+            "property-poc-inv-total": 40,
+            "property-poc-inv-frozen": 0,
+            "property-poc-inv-allocated": 0,
+            "property-poc-inv-transit": 0,
+            "property-poc-inv-available": 40,
+            "property-poc-inv-batch": "10190669",
+            "property-poc-inv-batch-status": "合格",
+            "property-poc-inv-timepoint": "",
+            "property-poc-inv-sync": ""
+          },
+          "rawValues": {
+            "property-poc-inv-id": "",
+            "property-poc-inv-material": "2000003165",
+            "property-poc-inv-warehouse": "2003",
+            "property-poc-inv-total": "40",
+            "property-poc-inv-frozen": "0",
+            "property-poc-inv-allocated": "0",
+            "property-poc-inv-transit": "0",
+            "property-poc-inv-available": "40",
+            "property-poc-inv-batch": "10190669",
+            "property-poc-inv-batch-status": "合格",
+            "property-poc-inv-timepoint": "",
+            "property-poc-inv-sync": ""
+          },
+          "missingFields": [],
+          "canonicalRowId": "[\"eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61\",\"库存情况\",2]",
+          "provenance": {
+            "dataSetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61",
+            "sha256": "88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b",
+            "sheet": "库存情况",
+            "originalRow": 2,
+            "bindingIds": [
+              "binding-file-8513114415131b5ee446ebfd"
+            ],
+            "sourceId": "file-eab6c3e47f44d37ad2cd6cd2"
+          },
+          "identityStatus": "missing"
+        },
+        {
+          "recordId": "",
+          "values": {
+            "property-poc-inv-id": "",
+            "property-poc-inv-material": "2000002881",
+            "property-poc-inv-warehouse": "2003",
+            "property-poc-inv-total": 40,
+            "property-poc-inv-frozen": 0,
+            "property-poc-inv-allocated": 0,
+            "property-poc-inv-transit": 0,
+            "property-poc-inv-available": 40,
+            "property-poc-inv-batch": "20199111",
+            "property-poc-inv-batch-status": "合格",
+            "property-poc-inv-timepoint": "",
+            "property-poc-inv-sync": ""
+          },
+          "rawValues": {
+            "property-poc-inv-id": "",
+            "property-poc-inv-material": "2000002881",
+            "property-poc-inv-warehouse": "2003",
+            "property-poc-inv-total": "40",
+            "property-poc-inv-frozen": "0",
+            "property-poc-inv-allocated": "0",
+            "property-poc-inv-transit": "0",
+            "property-poc-inv-available": "40",
+            "property-poc-inv-batch": "20199111",
+            "property-poc-inv-batch-status": "合格",
+            "property-poc-inv-timepoint": "",
+            "property-poc-inv-sync": ""
+          },
+          "missingFields": [],
+          "canonicalRowId": "[\"eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61\",\"库存情况\",3]",
+          "provenance": {
+            "dataSetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61",
+            "sha256": "88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b",
+            "sheet": "库存情况",
+            "originalRow": 3,
+            "bindingIds": [
+              "binding-file-8513114415131b5ee446ebfd"
+            ],
+            "sourceId": "file-eab6c3e47f44d37ad2cd6cd2"
+          },
+          "identityStatus": "missing"
+        }
+      ],
+      "sums": {
+        "property-poc-inv-total": "301338.4950000000000751"
+      },
+      "aggregates": {
+        "sum:property-poc-inv-total": "301338.4950000000000751"
+      },
+      "fields": [
+        {
+          "id": "property-poc-inv-id",
+          "key": "inventory_record_id",
+          "name": "库存记录标识",
+          "type": "string",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-material",
+          "key": "material_code",
+          "name": "物料编码",
+          "type": "string",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-warehouse",
+          "key": "warehouse_code",
+          "name": "仓库编码",
+          "type": "string",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-total",
+          "key": "total_qty",
+          "name": "库存总数量",
+          "type": "number",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-frozen",
+          "key": "frozen_qty",
+          "name": "冻结量",
+          "type": "number",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-allocated",
+          "key": "allocated_qty",
+          "name": "已分配量",
+          "type": "number",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-transit",
+          "key": "in_transit_qty",
+          "name": "在途量",
+          "type": "number",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-available",
+          "key": "available_qty",
+          "name": "可用库存",
+          "type": "number",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-batch",
+          "key": "batch_no",
+          "name": "批次号",
+          "type": "string",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-batch-status",
+          "key": "batch_status",
+          "name": "批次状态",
+          "type": "string",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-timepoint",
+          "key": "inventory_time_point",
+          "name": "库存时间点",
+          "type": "date",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-sync",
+          "key": "last_sync_time",
+          "name": "最后同步时间",
+          "type": "date",
+          "origin": "source"
+        }
+      ],
+      "evidence": {
+        "scannedRows": 633,
+        "totalRows": 633,
+        "complete": true,
+        "duplicateRecordIds": [],
+        "missingIdentityRows": 633,
+        "sources": [
+          {
+            "key": "binding-file-8513114415131b5ee446ebfd",
+            "bindingIds": [
+              "binding-file-8513114415131b5ee446ebfd"
+            ],
+            "sourceId": "file-eab6c3e47f44d37ad2cd6cd2",
+            "sourceEntity": "库存情况",
+            "kind": "file",
+            "dataSetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61",
+            "sha256": "88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b",
+            "scope": "original"
+          }
+        ]
+      },
+      "limits": {
+        "maxFilters": 10,
+        "maxAggregates": 10,
+        "maxRows": 50000,
+        "maxPageSize": 100,
+        "requestBytes": 16384,
+        "responseBytes": 2097152,
+        "decimalDigits": 100,
+        "decimalScale": 100,
+        "decimalExponent": 100,
+        "sumDigits": 110
+      }
+    },
+    "text": "{\"objectId\":\"object-poc-inventory\",\"mode\":\"draft\",\"modelVersion\":null,\"revision\":28,\"readAt\":\"2026-11-29T18:56:30.951Z\",\"complete\":true,\"page\":1,\"pageSize\":2,\"totalRows\":633,\"matchingCount\":633,\"rows\":[{\"recordId\":\"\",\"values\":{\"property-poc-inv-id\":\"\",\"property-poc-inv-material\":\"2000003165\",\"property-poc-inv-warehouse\":\"2003\",\"property-poc-inv-total\":40,\"property-poc-inv-frozen\":0,\"property-poc-inv-allocated\":0,\"property-poc-inv-transit\":0,\"property-poc-inv-available\":40,\"property-poc-inv-batch\":\"10190669\",\"property-poc-inv-batch-status\":\"合格\",\"property-poc-inv-timepoint\":\"\",\"property-poc-inv-sync\":\"\"},\"rawValues\":{\"property-poc-inv-id\":\"\",\"property-poc-inv-material\":\"2000003165\",\"property-poc-inv-warehouse\":\"2003\",\"property-poc-inv-total\":\"40\",\"property-poc-inv-frozen\":\"0\",\"property-poc-inv-allocated\":\"0\",\"property-poc-inv-transit\":\"0\",\"property-poc-inv-available\":\"40\",\"property-poc-inv-batch\":\"10190669\",\"property-poc-inv-batch-status\":\"合格\",\"property-poc-inv-timepoint\":\"\",\"property-poc-inv-sync\":\"\"},\"missingFields\":[],\"canonicalRowId\":\"[\\\"eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61\\\",\\\"库存情况\\\",2]\",\"provenance\":{\"dataSetId\":\"eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61\",\"sha256\":\"88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b\",\"sheet\":\"库存情况\",\"originalRow\":2,\"bindingIds\":[\"binding-file-8513114415131b5ee446ebfd\"],\"sourceId\":\"file-eab6c3e47f44d37ad2cd6cd2\"},\"identityStatus\":\"missing\"},{\"recordId\":\"\",\"values\":{\"property-poc-inv-id\":\"\",\"property-poc-inv-material\":\"2000002881\",\"property-poc-inv-warehouse\":\"2003\",\"property-poc-inv-total\":40,\"property-poc-inv-frozen\":0,\"property-poc-inv-allocated\":0,\"property-poc-inv-transit\":0,\"property-poc-inv-available\":40,\"property-poc-inv-batch\":\"20199111\",\"property-poc-inv-batch-status\":\"合格\",\"property-poc-inv-timepoint\":\"\",\"property-poc-inv-sync\":\"\"},\"rawValues\":{\"property-poc-inv-id\":\"\",\"property-poc-inv-material\":\"2000002881\",\"property-poc-inv-warehouse\":\"2003\",\"property-poc-inv-total\":\"40\",\"property-poc-inv-frozen\":\"0\",\"property-poc-inv-allocated\":\"0\",\"property-poc-inv-transit\":\"0\",\"property-poc-inv-available\":\"40\",\"property-poc-inv-batch\":\"20199111\",\"property-poc-inv-batch-status\":\"合格\",\"property-poc-inv-timepoint\":\"\",\"property-poc-inv-sync\":\"\"},\"missingFields\":[],\"canonicalRowId\":\"[\\\"eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61\\\",\\\"库存情况\\\",3]\",\"provenance\":{\"dataSetId\":\"eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61\",\"sha256\":\"88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b\",\"sheet\":\"库存情况\",\"originalRow\":3,\"bindingIds\":[\"binding-file-8513114415131b5ee446ebfd\"],\"sourceId\":\"file-eab6c3e47f44d37ad2cd6cd2\"},\"identityStatus\":\"missing\"}],\"sums\":{\"property-poc-inv-total\":\"301338.4950000000000751\"},\"aggregates\":{\"sum:property-poc-inv-total\":\"301338.4950000000000751\"},\"fields\":[{\"id\":\"property-poc-inv-id\",\"key\":\"inventory_record_id\",\"name\":\"库存记录标识\",\"type\":\"string\",\"origin\":\"source\"},{\"id\":\"property-poc-inv-material\",\"key\":\"material_code\",\"name\":\"物料编码\",\"type\":\"string\",\"origin\":\"source\"},{\"id\":\"property-poc-inv-warehouse\",\"key\":\"warehouse_code\",\"name\":\"仓库编码\",\"type\":\"string\",\"origin\":\"source\"},{\"id\":\"property-poc-inv-total\",\"key\":\"total_qty\",\"name\":\"库存总数量\",\"type\":\"number\",\"origin\":\"source\"},{\"id\":\"property-poc-inv-frozen\",\"key\":\"frozen_qty\",\"name\":\"冻结量\",\"type\":\"number\",\"origin\":\"source\"},{\"id\":\"property-poc-inv-allocated\",\"key\":\"allocated_qty\",\"name\":\"已分配量\",\"type\":\"number\",\"origin\":\"source\"},{\"id\":\"property-poc-inv-transit\",\"key\":\"in_transit_qty\",\"name\":\"在途量\",\"type\":\"number\",\"origin\":\"source\"},{\"id\":\"property-poc-inv-available\",\"key\":\"available_qty\",\"name\":\"可用库存\",\"type\":\"number\",\"origin\":\"source\"},{\"id\":\"property-poc-inv-batch\",\"key\":\"batch_no\",\"name\":\"批次号\",\"type\":\"string\",\"origin\":\"source\"},{\"id\":\"property-poc-inv-batch-status\",\"key\":\"batch_status\",\"name\":\"批次状态\",\"type\":\"string\",\"origin\":\"source\"},{\"id\":\"property-poc-inv-timepoint\",\"key\":\"inventory_time_point\",\"name\":\"库存时间点\",\"type\":\"date\",\"orig",
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "set-cookie": null,
+      "strict-transport-security": null
+    }
+  },
+  {
+    "label": "inventory.draft.count",
+    "path": "/ontology-api/objects/query",
+    "status": 200,
+    "elapsed": 458,
+    "json": {
+      "objectId": "object-poc-inventory",
+      "mode": "draft",
+      "modelVersion": null,
+      "revision": 28,
+      "readAt": "2026-11-29T18:56:31.425Z",
+      "complete": true,
+      "page": 1,
+      "pageSize": 1,
+      "totalRows": 633,
+      "matchingCount": 633,
+      "rows": [
+        {
+          "recordId": "",
+          "values": {
+            "property-poc-inv-id": "",
+            "property-poc-inv-material": "2000003165",
+            "property-poc-inv-warehouse": "2003",
+            "property-poc-inv-total": 40,
+            "property-poc-inv-frozen": 0,
+            "property-poc-inv-allocated": 0,
+            "property-poc-inv-transit": 0,
+            "property-poc-inv-available": 40,
+            "property-poc-inv-batch": "10190669",
+            "property-poc-inv-batch-status": "合格",
+            "property-poc-inv-timepoint": "",
+            "property-poc-inv-sync": ""
+          },
+          "rawValues": {
+            "property-poc-inv-id": "",
+            "property-poc-inv-material": "2000003165",
+            "property-poc-inv-warehouse": "2003",
+            "property-poc-inv-total": "40",
+            "property-poc-inv-frozen": "0",
+            "property-poc-inv-allocated": "0",
+            "property-poc-inv-transit": "0",
+            "property-poc-inv-available": "40",
+            "property-poc-inv-batch": "10190669",
+            "property-poc-inv-batch-status": "合格",
+            "property-poc-inv-timepoint": "",
+            "property-poc-inv-sync": ""
+          },
+          "missingFields": [],
+          "canonicalRowId": "[\"eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61\",\"库存情况\",2]",
+          "provenance": {
+            "dataSetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61",
+            "sha256": "88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b",
+            "sheet": "库存情况",
+            "originalRow": 2,
+            "bindingIds": [
+              "binding-file-8513114415131b5ee446ebfd"
+            ],
+            "sourceId": "file-eab6c3e47f44d37ad2cd6cd2"
+          },
+          "identityStatus": "missing"
+        }
+      ],
+      "sums": {},
+      "aggregates": {
+        "count:property-poc-inv-total": "633"
+      },
+      "fields": [
+        {
+          "id": "property-poc-inv-id",
+          "key": "inventory_record_id",
+          "name": "库存记录标识",
+          "type": "string",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-material",
+          "key": "material_code",
+          "name": "物料编码",
+          "type": "string",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-warehouse",
+          "key": "warehouse_code",
+          "name": "仓库编码",
+          "type": "string",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-total",
+          "key": "total_qty",
+          "name": "库存总数量",
+          "type": "number",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-frozen",
+          "key": "frozen_qty",
+          "name": "冻结量",
+          "type": "number",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-allocated",
+          "key": "allocated_qty",
+          "name": "已分配量",
+          "type": "number",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-transit",
+          "key": "in_transit_qty",
+          "name": "在途量",
+          "type": "number",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-available",
+          "key": "available_qty",
+          "name": "可用库存",
+          "type": "number",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-batch",
+          "key": "batch_no",
+          "name": "批次号",
+          "type": "string",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-batch-status",
+          "key": "batch_status",
+          "name": "批次状态",
+          "type": "string",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-timepoint",
+          "key": "inventory_time_point",
+          "name": "库存时间点",
+          "type": "date",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-sync",
+          "key": "last_sync_time",
+          "name": "最后同步时间",
+          "type": "date",
+          "origin": "source"
+        }
+      ],
+      "evidence": {
+        "scannedRows": 633,
+        "totalRows": 633,
+        "complete": true,
+        "duplicateRecordIds": [],
+        "missingIdentityRows": 633,
+        "sources": [
+          {
+            "key": "binding-file-8513114415131b5ee446ebfd",
+            "bindingIds": [
+              "binding-file-8513114415131b5ee446ebfd"
+            ],
+            "sourceId": "file-eab6c3e47f44d37ad2cd6cd2",
+            "sourceEntity": "库存情况",
+            "kind": "file",
+            "dataSetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61",
+            "sha256": "88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b",
+            "scope": "original"
+          }
+        ]
+      },
+      "limits": {
+        "maxFilters": 10,
+        "maxAggregates": 10,
+        "maxRows": 50000,
+        "maxPageSize": 100,
+        "requestBytes": 16384,
+        "responseBytes": 2097152,
+        "decimalDigits": 100,
+        "decimalScale": 100,
+        "decimalExponent": 100,
+        "sumDigits": 110
+      }
+    },
+    "text": "{\"objectId\":\"object-poc-inventory\",\"mode\":\"draft\",\"modelVersion\":null,\"revision\":28,\"readAt\":\"2026-11-29T18:56:31.425Z\",\"complete\":true,\"page\":1,\"pageSize\":1,\"totalRows\":633,\"matchingCount\":633,\"rows\":[{\"recordId\":\"\",\"values\":{\"property-poc-inv-id\":\"\",\"property-poc-inv-material\":\"2000003165\",\"property-poc-inv-warehouse\":\"2003\",\"property-poc-inv-total\":40,\"property-poc-inv-frozen\":0,\"property-poc-inv-allocated\":0,\"property-poc-inv-transit\":0,\"property-poc-inv-available\":40,\"property-poc-inv-batch\":\"10190669\",\"property-poc-inv-batch-status\":\"合格\",\"property-poc-inv-timepoint\":\"\",\"property-poc-inv-sync\":\"\"},\"rawValues\":{\"property-poc-inv-id\":\"\",\"property-poc-inv-material\":\"2000003165\",\"property-poc-inv-warehouse\":\"2003\",\"property-poc-inv-total\":\"40\",\"property-poc-inv-frozen\":\"0\",\"property-poc-inv-allocated\":\"0\",\"property-poc-inv-transit\":\"0\",\"property-poc-inv-available\":\"40\",\"property-poc-inv-batch\":\"10190669\",\"property-poc-inv-batch-status\":\"合格\",\"property-poc-inv-timepoint\":\"\",\"property-poc-inv-sync\":\"\"},\"missingFields\":[],\"canonicalRowId\":\"[\\\"eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61\\\",\\\"库存情况\\\",2]\",\"provenance\":{\"dataSetId\":\"eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61\",\"sha256\":\"88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b\",\"sheet\":\"库存情况\",\"originalRow\":2,\"bindingIds\":[\"binding-file-8513114415131b5ee446ebfd\"],\"sourceId\":\"file-eab6c3e47f44d37ad2cd6cd2\"},\"identityStatus\":\"missing\"}],\"sums\":{},\"aggregates\":{\"count:property-poc-inv-total\":\"633\"},\"fields\":[{\"id\":\"property-poc-inv-id\",\"key\":\"inventory_record_id\",\"name\":\"库存记录标识\",\"type\":\"string\",\"origin\":\"source\"},{\"id\":\"property-poc-inv-material\",\"key\":\"material_code\",\"name\":\"物料编码\",\"type\":\"string\",\"origin\":\"source\"},{\"id\":\"property-poc-inv-warehouse\",\"key\":\"warehouse_code\",\"name\":\"仓库编码\",\"type\":\"string\",\"origin\":\"source\"},{\"id\":\"property-poc-inv-total\",\"key\":\"total_qty\",\"name\":\"库存总数量\",\"type\":\"number\",\"origin\":\"source\"},{\"id\":\"property-poc-inv-frozen\",\"key\":\"frozen_qty\",\"name\":\"冻结量\",\"type\":\"number\",\"origin\":\"source\"},{\"id\":\"property-poc-inv-allocated\",\"key\":\"allocated_qty\",\"name\":\"已分配量\",\"type\":\"number\",\"origin\":\"source\"},{\"id\":\"property-poc-inv-transit\",\"key\":\"in_transit_qty\",\"name\":\"在途量\",\"type\":\"number\",\"origin\":\"source\"},{\"id\":\"property-poc-inv-available\",\"key\":\"available_qty\",\"name\":\"可用库存\",\"type\":\"number\",\"origin\":\"source\"},{\"id\":\"property-poc-inv-batch\",\"key\":\"batch_no\",\"name\":\"批次号\",\"type\":\"string\",\"origin\":\"source\"},{\"id\":\"property-poc-inv-batch-status\",\"key\":\"batch_status\",\"name\":\"批次状态\",\"type\":\"string\",\"origin\":\"source\"},{\"id\":\"property-poc-inv-timepoint\",\"key\":\"inventory_time_point\",\"name\":\"库存时间点\",\"type\":\"date\",\"origin\":\"source\"},{\"id\":\"property-poc-inv-sync\",\"key\":\"last_sync_time\",\"name\":\"最后同步时间\",\"type\":\"date\",\"origin\":\"source\"}],\"evidence\":{\"scannedRows\":633,\"totalRows\":633,\"complete\":true,\"duplicateRecordIds\":[],\"missingIdentityRows\":633,\"sources\":[{\"key\":\"binding-file-8513114415131b5ee446ebfd\",\"bindingIds\":[\"binding-file-8513114415131b5ee446ebfd\"],\"sourceId\":\"file-eab6c3e47f44d37ad2cd6cd2\",\"sourceEntity\":\"库存情况\",\"kind\":\"file\",\"dataSetId\":\"eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61\",\"sha256\":\"88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b\",\"scope\":\"original\"}]},\"limits\":{\"maxFilters\":10,\"maxAggregates\":10,\"maxRows\":50000,\"maxPageSize\":100,\"requestBytes\":16384,\"responseBytes\":2097152,\"decimalDigits\":100,\"decimalScale\":100,\"decimalExponent\":100,\"sumDigits\":110}}",
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "set-cookie": null,
+      "strict-transport-security": null
+    }
+  },
+  {
+    "label": "inventory.draft.rows",
+    "path": "/ontology-api/objects/query",
+    "status": 200,
+    "elapsed": 575,
+    "json": {
+      "objectId": "object-poc-inventory",
+      "mode": "draft",
+      "modelVersion": null,
+      "revision": 28,
+      "readAt": "2026-11-29T18:56:31.896Z",
+      "complete": true,
+      "page": 1,
+      "pageSize": 3,
+      "totalRows": 633,
+      "matchingCount": 633,
+      "rows": [
+        {
+          "recordId": "",
+          "values": {
+            "property-poc-inv-id": "",
+            "property-poc-inv-material": "2000003165",
+            "property-poc-inv-warehouse": "2003",
+            "property-poc-inv-total": 40,
+            "property-poc-inv-frozen": 0,
+            "property-poc-inv-allocated": 0,
+            "property-poc-inv-transit": 0,
+            "property-poc-inv-available": 40,
+            "property-poc-inv-batch": "10190669",
+            "property-poc-inv-batch-status": "合格",
+            "property-poc-inv-timepoint": "",
+            "property-poc-inv-sync": ""
+          },
+          "rawValues": {
+            "property-poc-inv-id": "",
+            "property-poc-inv-material": "2000003165",
+            "property-poc-inv-warehouse": "2003",
+            "property-poc-inv-total": "40",
+            "property-poc-inv-frozen": "0",
+            "property-poc-inv-allocated": "0",
+            "property-poc-inv-transit": "0",
+            "property-poc-inv-available": "40",
+            "property-poc-inv-batch": "10190669",
+            "property-poc-inv-batch-status": "合格",
+            "property-poc-inv-timepoint": "",
+            "property-poc-inv-sync": ""
+          },
+          "missingFields": [],
+          "canonicalRowId": "[\"eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61\",\"库存情况\",2]",
+          "provenance": {
+            "dataSetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61",
+            "sha256": "88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b",
+            "sheet": "库存情况",
+            "originalRow": 2,
+            "bindingIds": [
+              "binding-file-8513114415131b5ee446ebfd"
+            ],
+            "sourceId": "file-eab6c3e47f44d37ad2cd6cd2"
+          },
+          "identityStatus": "missing"
+        },
+        {
+          "recordId": "",
+          "values": {
+            "property-poc-inv-id": "",
+            "property-poc-inv-material": "2000002881",
+            "property-poc-inv-warehouse": "2003",
+            "property-poc-inv-total": 40,
+            "property-poc-inv-frozen": 0,
+            "property-poc-inv-allocated": 0,
+            "property-poc-inv-transit": 0,
+            "property-poc-inv-available": 40,
+            "property-poc-inv-batch": "20199111",
+            "property-poc-inv-batch-status": "合格",
+            "property-poc-inv-timepoint": "",
+            "property-poc-inv-sync": ""
+          },
+          "rawValues": {
+            "property-poc-inv-id": "",
+            "property-poc-inv-material": "2000002881",
+            "property-poc-inv-warehouse": "2003",
+            "property-poc-inv-total": "40",
+            "property-poc-inv-frozen": "0",
+            "property-poc-inv-allocated": "0",
+            "property-poc-inv-transit": "0",
+            "property-poc-inv-available": "40",
+            "property-poc-inv-batch": "20199111",
+            "property-poc-inv-batch-status": "合格",
+            "property-poc-inv-timepoint": "",
+            "property-poc-inv-sync": ""
+          },
+          "missingFields": [],
+          "canonicalRowId": "[\"eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61\",\"库存情况\",3]",
+          "provenance": {
+            "dataSetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61",
+            "sha256": "88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b",
+            "sheet": "库存情况",
+            "originalRow": 3,
+            "bindingIds": [
+              "binding-file-8513114415131b5ee446ebfd"
+            ],
+            "sourceId": "file-eab6c3e47f44d37ad2cd6cd2"
+          },
+          "identityStatus": "missing"
+        },
+        {
+          "recordId": "",
+          "values": {
+            "property-poc-inv-id": "",
+            "property-poc-inv-material": "2010027406",
+            "property-poc-inv-warehouse": "2003",
+            "property-poc-inv-total": 100,
+            "property-poc-inv-frozen": 0,
+            "property-poc-inv-allocated": 0,
+            "property-poc-inv-transit": 0,
+            "property-poc-inv-available": 100,
+            "property-poc-inv-batch": "20199506",
+            "property-poc-inv-batch-status": "合格",
+            "property-poc-inv-timepoint": "",
+            "property-poc-inv-sync": ""
+          },
+          "rawValues": {
+            "property-poc-inv-id": "",
+            "property-poc-inv-material": "2010027406",
+            "property-poc-inv-warehouse": "2003",
+            "property-poc-inv-total": "100",
+            "property-poc-inv-frozen": "0",
+            "property-poc-inv-allocated": "0",
+            "property-poc-inv-transit": "0",
+            "property-poc-inv-available": "100",
+            "property-poc-inv-batch": "20199506",
+            "property-poc-inv-batch-status": "合格",
+            "property-poc-inv-timepoint": "",
+            "property-poc-inv-sync": ""
+          },
+          "missingFields": [],
+          "canonicalRowId": "[\"eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61\",\"库存情况\",4]",
+          "provenance": {
+            "dataSetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61",
+            "sha256": "88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b",
+            "sheet": "库存情况",
+            "originalRow": 4,
+            "bindingIds": [
+              "binding-file-8513114415131b5ee446ebfd"
+            ],
+            "sourceId": "file-eab6c3e47f44d37ad2cd6cd2"
+          },
+          "identityStatus": "missing"
+        }
+      ],
+      "sums": {},
+      "aggregates": {},
+      "fields": [
+        {
+          "id": "property-poc-inv-id",
+          "key": "inventory_record_id",
+          "name": "库存记录标识",
+          "type": "string",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-material",
+          "key": "material_code",
+          "name": "物料编码",
+          "type": "string",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-warehouse",
+          "key": "warehouse_code",
+          "name": "仓库编码",
+          "type": "string",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-total",
+          "key": "total_qty",
+          "name": "库存总数量",
+          "type": "number",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-frozen",
+          "key": "frozen_qty",
+          "name": "冻结量",
+          "type": "number",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-allocated",
+          "key": "allocated_qty",
+          "name": "已分配量",
+          "type": "number",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-transit",
+          "key": "in_transit_qty",
+          "name": "在途量",
+          "type": "number",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-available",
+          "key": "available_qty",
+          "name": "可用库存",
+          "type": "number",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-batch",
+          "key": "batch_no",
+          "name": "批次号",
+          "type": "string",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-batch-status",
+          "key": "batch_status",
+          "name": "批次状态",
+          "type": "string",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-timepoint",
+          "key": "inventory_time_point",
+          "name": "库存时间点",
+          "type": "date",
+          "origin": "source"
+        },
+        {
+          "id": "property-poc-inv-sync",
+          "key": "last_sync_time",
+          "name": "最后同步时间",
+          "type": "date",
+          "origin": "source"
+        }
+      ],
+      "evidence": {
+        "scannedRows": 633,
+        "totalRows": 633,
+        "complete": true,
+        "duplicateRecordIds": [],
+        "missingIdentityRows": 633,
+        "sources": [
+          {
+            "key": "binding-file-8513114415131b5ee446ebfd",
+            "bindingIds": [
+              "binding-file-8513114415131b5ee446ebfd"
+            ],
+            "sourceId": "file-eab6c3e47f44d37ad2cd6cd2",
+            "sourceEntity": "库存情况",
+            "kind": "file",
+            "dataSetId": "eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61",
+            "sha256": "88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b",
+            "scope": "original"
+          }
+        ]
+      },
+      "limits": {
+        "maxFilters": 10,
+        "maxAggregates": 10,
+        "maxRows": 50000,
+        "maxPageSize": 100,
+        "requestBytes": 16384,
+        "responseBytes": 2097152,
+        "decimalDigits": 100,
+        "decimalScale": 100,
+        "decimalExponent": 100,
+        "sumDigits": 110
+      }
+    },
+    "text": "{\"objectId\":\"object-poc-inventory\",\"mode\":\"draft\",\"modelVersion\":null,\"revision\":28,\"readAt\":\"2026-11-29T18:56:31.896Z\",\"complete\":true,\"page\":1,\"pageSize\":3,\"totalRows\":633,\"matchingCount\":633,\"rows\":[{\"recordId\":\"\",\"values\":{\"property-poc-inv-id\":\"\",\"property-poc-inv-material\":\"2000003165\",\"property-poc-inv-warehouse\":\"2003\",\"property-poc-inv-total\":40,\"property-poc-inv-frozen\":0,\"property-poc-inv-allocated\":0,\"property-poc-inv-transit\":0,\"property-poc-inv-available\":40,\"property-poc-inv-batch\":\"10190669\",\"property-poc-inv-batch-status\":\"合格\",\"property-poc-inv-timepoint\":\"\",\"property-poc-inv-sync\":\"\"},\"rawValues\":{\"property-poc-inv-id\":\"\",\"property-poc-inv-material\":\"2000003165\",\"property-poc-inv-warehouse\":\"2003\",\"property-poc-inv-total\":\"40\",\"property-poc-inv-frozen\":\"0\",\"property-poc-inv-allocated\":\"0\",\"property-poc-inv-transit\":\"0\",\"property-poc-inv-available\":\"40\",\"property-poc-inv-batch\":\"10190669\",\"property-poc-inv-batch-status\":\"合格\",\"property-poc-inv-timepoint\":\"\",\"property-poc-inv-sync\":\"\"},\"missingFields\":[],\"canonicalRowId\":\"[\\\"eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61\\\",\\\"库存情况\\\",2]\",\"provenance\":{\"dataSetId\":\"eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61\",\"sha256\":\"88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b\",\"sheet\":\"库存情况\",\"originalRow\":2,\"bindingIds\":[\"binding-file-8513114415131b5ee446ebfd\"],\"sourceId\":\"file-eab6c3e47f44d37ad2cd6cd2\"},\"identityStatus\":\"missing\"},{\"recordId\":\"\",\"values\":{\"property-poc-inv-id\":\"\",\"property-poc-inv-material\":\"2000002881\",\"property-poc-inv-warehouse\":\"2003\",\"property-poc-inv-total\":40,\"property-poc-inv-frozen\":0,\"property-poc-inv-allocated\":0,\"property-poc-inv-transit\":0,\"property-poc-inv-available\":40,\"property-poc-inv-batch\":\"20199111\",\"property-poc-inv-batch-status\":\"合格\",\"property-poc-inv-timepoint\":\"\",\"property-poc-inv-sync\":\"\"},\"rawValues\":{\"property-poc-inv-id\":\"\",\"property-poc-inv-material\":\"2000002881\",\"property-poc-inv-warehouse\":\"2003\",\"property-poc-inv-total\":\"40\",\"property-poc-inv-frozen\":\"0\",\"property-poc-inv-allocated\":\"0\",\"property-poc-inv-transit\":\"0\",\"property-poc-inv-available\":\"40\",\"property-poc-inv-batch\":\"20199111\",\"property-poc-inv-batch-status\":\"合格\",\"property-poc-inv-timepoint\":\"\",\"property-poc-inv-sync\":\"\"},\"missingFields\":[],\"canonicalRowId\":\"[\\\"eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61\\\",\\\"库存情况\\\",3]\",\"provenance\":{\"dataSetId\":\"eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61\",\"sha256\":\"88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b\",\"sheet\":\"库存情况\",\"originalRow\":3,\"bindingIds\":[\"binding-file-8513114415131b5ee446ebfd\"],\"sourceId\":\"file-eab6c3e47f44d37ad2cd6cd2\"},\"identityStatus\":\"missing\"},{\"recordId\":\"\",\"values\":{\"property-poc-inv-id\":\"\",\"property-poc-inv-material\":\"2010027406\",\"property-poc-inv-warehouse\":\"2003\",\"property-poc-inv-total\":100,\"property-poc-inv-frozen\":0,\"property-poc-inv-allocated\":0,\"property-poc-inv-transit\":0,\"property-poc-inv-available\":100,\"property-poc-inv-batch\":\"20199506\",\"property-poc-inv-batch-status\":\"合格\",\"property-poc-inv-timepoint\":\"\",\"property-poc-inv-sync\":\"\"},\"rawValues\":{\"property-poc-inv-id\":\"\",\"property-poc-inv-material\":\"2010027406\",\"property-poc-inv-warehouse\":\"2003\",\"property-poc-inv-total\":\"100\",\"property-poc-inv-frozen\":\"0\",\"property-poc-inv-allocated\":\"0\",\"property-poc-inv-transit\":\"0\",\"property-poc-inv-available\":\"100\",\"property-poc-inv-batch\":\"20199506\",\"property-poc-inv-batch-status\":\"合格\",\"property-poc-inv-timepoint\":\"\",\"property-poc-inv-sync\":\"\"},\"missingFields\":[],\"canonicalRowId\":\"[\\\"eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61\\\",\\\"库存情况\\\",4]\",\"provenance\":{\"dataSetId\":\"eab6c3e47f44d37ad2cd6cd21859ef420653944b347c6058acd7b9e6a4e1ab61\",\"sha256\":\"88bf88f089262844dc1849f37234d635f07da8bd99044f6a0d34dcd2d68f414b\",\"sheet\":\"库存情况\",\"originalRow\":4,\"bindingIds\":[\"binding-file-8513114415131b5ee446ebfd\"],\"sourceId\":\"file-eab6c3e47f44d37ad2cd6cd2\"},\"identityStatus\":\"missing\"}],\"sums\":{},",
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "set-cookie": null,
+      "strict-transport-security": null
+    }
+  },
+  {
+    "label": "asset.demo.detail",
+    "path": "/data-api/assets/9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+    "status": 200,
+    "elapsed": 266,
+    "json": {
+      "asset": {
+        "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+        "datasetId": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad",
+        "kind": "table",
+        "sheet": "演示设备台账",
+        "name": "演示设备台账",
+        "description": "",
+        "sourceName": "设备台账-真实Excel演示.xlsx",
+        "rowCount": 3,
+        "columnCount": 8,
+        "status": "active",
+        "revision": 0,
+        "createdAt": "2026-10-16T05:15:11.468Z",
+        "updatedAt": null,
+        "scope": "original",
+        "category": "",
+        "owner": "local-operator",
+        "favorite": false
+      },
+      "columns": [
+        {
+          "id": "column-1",
+          "column": 1,
+          "name": "设备编码",
+          "types": {
+            "string": 3
+          }
+        },
+        {
+          "id": "column-2",
+          "column": 2,
+          "name": "设备名称",
+          "types": {
+            "string": 3
+          }
+        },
+        {
+          "id": "column-3",
+          "column": 3,
+          "name": "设备类别",
+          "types": {
+            "string": 3
+          }
+        },
+        {
+          "id": "column-4",
+          "column": 4,
+          "name": "额定功率(kW)",
+          "types": {
+            "number": 3
+          }
+        },
+        {
+          "id": "column-5",
+          "column": 5,
+          "name": "投运日期",
+          "types": {
+            "date": 3
+          }
+        },
+        {
+          "id": "column-6",
+          "column": 6,
+          "name": "运行状态",
+          "types": {
+            "string": 3
+          }
+        },
+        {
+          "id": "column-7",
+          "column": 7,
+          "name": "所属车间编码",
+          "types": {
+            "string": 3
+          }
+        },
+        {
+          "id": "column-8",
+          "column": 8,
+          "name": "所属车间名称",
+          "types": {
+            "string": 3
+          }
+        }
+      ],
+      "hiddenColumnCount": 0,
+      "canEdit": true,
+      "sources": [
+        {
+          "taskId": "f8bb924f-96f4-4066-a80e-9a39a38e8731",
+          "fileId": "fbfff6cf-ea5e-4b6c-867c-823dc534e903",
+          "name": "设备台账-真实Excel演示.xlsx",
+          "entry": "upload",
+          "taskStatus": "ready",
+          "fileStatus": "parsed",
+          "createdAt": "2026-10-15T14:09:23.956Z",
+          "originalAvailable": true
+        }
+      ],
+      "omittedSources": 0,
+      "consumers": [
+        {
+          "objectId": "object-excel-demo-device-1015",
+          "name": "Excel演示设备1015",
+          "version": null,
+          "bindingCount": 1
+        },
+        {
+          "objectId": "object-excel-demo-workshop-1015",
+          "name": "Excel演示车间1015",
+          "version": null,
+          "bindingCount": 1
+        }
+      ],
+      "consumersRestricted": false,
+      "omittedConsumers": 0,
+      "indexBuilds": []
+    },
+    "text": "{\"asset\":{\"id\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"datasetId\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad\",\"kind\":\"table\",\"sheet\":\"演示设备台账\",\"name\":\"演示设备台账\",\"description\":\"\",\"sourceName\":\"设备台账-真实Excel演示.xlsx\",\"rowCount\":3,\"columnCount\":8,\"status\":\"active\",\"revision\":0,\"createdAt\":\"2026-10-16T05:15:11.468Z\",\"updatedAt\":null,\"scope\":\"original\",\"category\":\"\",\"owner\":\"local-operator\",\"favorite\":false},\"columns\":[{\"id\":\"column-1\",\"column\":1,\"name\":\"设备编码\",\"types\":{\"string\":3}},{\"id\":\"column-2\",\"column\":2,\"name\":\"设备名称\",\"types\":{\"string\":3}},{\"id\":\"column-3\",\"column\":3,\"name\":\"设备类别\",\"types\":{\"string\":3}},{\"id\":\"column-4\",\"column\":4,\"name\":\"额定功率(kW)\",\"types\":{\"number\":3}},{\"id\":\"column-5\",\"column\":5,\"name\":\"投运日期\",\"types\":{\"date\":3}},{\"id\":\"column-6\",\"column\":6,\"name\":\"运行状态\",\"types\":{\"string\":3}},{\"id\":\"column-7\",\"column\":7,\"name\":\"所属车间编码\",\"types\":{\"string\":3}},{\"id\":\"column-8\",\"column\":8,\"name\":\"所属车间名称\",\"types\":{\"string\":3}}],\"hiddenColumnCount\":0,\"canEdit\":true,\"sources\":[{\"taskId\":\"f8bb924f-96f4-4066-a80e-9a39a38e8731\",\"fileId\":\"fbfff6cf-ea5e-4b6c-867c-823dc534e903\",\"name\":\"设备台账-真实Excel演示.xlsx\",\"entry\":\"upload\",\"taskStatus\":\"ready\",\"fileStatus\":\"parsed\",\"createdAt\":\"2026-10-15T14:09:23.956Z\",\"originalAvailable\":true}],\"omittedSources\":0,\"consumers\":[{\"objectId\":\"object-excel-demo-device-1015\",\"name\":\"Excel演示设备1015\",\"version\":null,\"bindingCount\":1},{\"objectId\":\"object-excel-demo-workshop-1015\",\"name\":\"Excel演示车间1015\",\"version\":null,\"bindingCount\":1}],\"consumersRestricted\":false,\"omittedConsumers\":0,\"indexBuilds\":[]}",
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "set-cookie": null,
+      "strict-transport-security": null
+    }
+  },
+  {
+    "label": "asset.demo.rows",
+    "path": "/data-api/assets/9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm/rows?offset=0&limit=2",
+    "status": 400,
+    "elapsed": 92,
+    "json": {
+      "message": "查询参数无效。"
+    },
+    "text": "{\"message\":\"查询参数无效。\"}",
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "set-cookie": null,
+      "strict-transport-security": null
+    }
+  },
+  {
+    "label": "asset.demo.rows.offset3",
+    "path": "/data-api/assets/9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm/rows?offset=3&limit=2",
+    "status": 400,
+    "elapsed": 100,
+    "json": {
+      "message": "查询参数无效。"
+    },
+    "text": "{\"message\":\"查询参数无效。\"}",
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "set-cookie": null,
+      "strict-transport-security": null
+    }
+  },
+  {
+    "label": "asset.demo.rows.limit100",
+    "path": "/data-api/assets/9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm/rows?offset=0&limit=100",
+    "status": 400,
+    "elapsed": 100,
+    "json": {
+      "message": "查询参数无效。"
+    },
+    "text": "{\"message\":\"查询参数无效。\"}",
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "set-cookie": null,
+      "strict-transport-security": null
+    }
+  },
+  {
+    "label": "asset.demo.versions",
+    "path": "/data-api/assets/9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm/versions",
+    "status": 200,
+    "elapsed": 275,
+    "json": {
+      "items": [
+        {
+          "assetId": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+          "name": "演示设备台账",
+          "rowCount": 3,
+          "createdAt": "2026-10-16T05:15:11.468Z",
+          "current": true
+        }
+      ]
+    },
+    "text": "{\"items\":[{\"assetId\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"name\":\"演示设备台账\",\"rowCount\":3,\"createdAt\":\"2026-10-16T05:15:11.468Z\",\"current\":true}]}",
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "set-cookie": null,
+      "strict-transport-security": null
+    }
+  },
+  {
+    "label": "integration.datasets",
+    "path": "/data-api/integration/datasets",
+    "status": 200,
+    "elapsed": 249,
+    "json": {
+      "items": [
+        {
+          "mode": "copy",
+          "name": "本地初始化验收产品（停用留档）",
+          "fields": [
+            {
+              "name": "code",
+              "path": "/code"
+            },
+            {
+              "name": "name",
+              "path": "/name"
+            },
+            {
+              "name": "price",
+              "path": "/price"
+            }
+          ],
+          "status": "disabled",
+          "sourceId": "845c2318-e314-41ba-9fe9-5504e24360ff",
+          "description": "初始化验收已完成，来源和数据集均已停用留档。原始快照及回执保留于平台；已物化图对象和历史修订继续可读。",
+          "sourceRevision": 0,
+          "qualityCheck": null,
+          "id": "5e42af9e1997fa8732733005f07911ffb8220529c2e77198157d3539a8d7b933",
+          "revision": 1,
+          "sourceName": "本地初始化验收（临时来源）",
+          "currentRunId": "47987fa3-b04b-4558-ba2e-5de41c9bf64d",
+          "lastQueryRunId": null,
+          "createdAt": "2026-10-26T03:26:16.002Z",
+          "updatedAt": "2026-10-26T03:54:28.801Z"
+        },
+        {
+          "mode": "copy",
+          "name": "验收：C5订单质量-1795646186111",
+          "fields": [
+            {
+              "name": "编号",
+              "path": "/id"
+            },
+            {
+              "name": "金额",
+              "path": "/amount"
+            },
+            {
+              "name": "日期",
+              "path": "/note"
+            }
+          ],
+          "status": "active",
+          "contract": {
+            "columns": [
+              {
+                "id": "/id",
+                "name": "编号",
+                "type": "unknown",
+                "unique": false,
+                "nullable": true
+              },
+              {
+                "id": "/amount",
+                "name": "金额",
+                "type": "unknown",
+                "unique": false,
+                "nullable": true
+              },
+              {
+                "id": "/note",
+                "name": "日期",
+                "type": "unknown",
+                "unique": false,
+                "nullable": true
+              }
+            ],
+            "version": 1,
+            "createdAt": "2026-11-25T22:36:26.624Z",
+            "primaryKey": [],
+            "compatPolicy": "strict"
+          },
+          "sourceId": "fb74c705-0e8d-4a5f-a736-eebb00de8b82",
+          "description": "C5 质量规则验证",
+          "qualityRules": [
+            {
+              "id": "rule_missing1",
+              "name": "日期必填",
+              "type": "missing",
+              "params": {},
+              "enabled": true,
+              "severity": "error",
+              "columnIds": [
+                "/note"
+              ]
+            },
+            {
+              "id": "rule_range1",
+              "name": "金额范围",
+              "type": "range",
+              "params": {
+                "max": 100,
+                "min": 0,
+                "kind": "number"
+              },
+              "enabled": true,
+              "severity": "error",
+              "columnIds": [
+                "/amount"
+              ]
+            }
+          ],
+          "contractCheck": {
+            "policy": "strict",
+            "result": "UNCHANGED",
+            "source": "save",
+            "changes": [],
+            "checkedAt": "2026-11-25T22:36:28.654Z",
+            "contractVersion": 1
+          },
+          "qualityPolicy": "off",
+          "sourceRevision": 0,
+          "qualityCheck": {
+            "status": "failed",
+            "evaluatedAt": "2026-11-25T22:36:28.875Z",
+            "runId": "4b5f4774-a914-4255-be52-c2d00efa2f8b",
+            "structureVersion": 1,
+            "ruleVersion": "a1eae6a607031a9b34d241f3d690b3e2491369b2a1e0f9931adda0bde53d55fb",
+            "ruleCount": 2,
+            "issueCount": 2,
+            "truncated": false,
+            "failedRules": 2,
+            "stale": false
+          },
+          "id": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+          "revision": 2,
+          "sourceName": "验收：C5质量来源-1795646184732",
+          "currentRunId": "4b5f4774-a914-4255-be52-c2d00efa2f8b",
+          "lastQueryRunId": null,
+          "createdAt": "2026-11-25T22:36:08.188Z",
+          "updatedAt": "2026-11-25T22:36:10.528Z"
+        }
+      ],
+      "canManage": true
+    },
+    "text": "{\"items\":[{\"mode\":\"copy\",\"name\":\"本地初始化验收产品（停用留档）\",\"fields\":[{\"name\":\"code\",\"path\":\"/code\"},{\"name\":\"name\",\"path\":\"/name\"},{\"name\":\"price\",\"path\":\"/price\"}],\"status\":\"disabled\",\"sourceId\":\"845c2318-e314-41ba-9fe9-5504e24360ff\",\"description\":\"初始化验收已完成，来源和数据集均已停用留档。原始快照及回执保留于平台；已物化图对象和历史修订继续可读。\",\"sourceRevision\":0,\"qualityCheck\":null,\"id\":\"5e42af9e1997fa8732733005f07911ffb8220529c2e77198157d3539a8d7b933\",\"revision\":1,\"sourceName\":\"本地初始化验收（临时来源）\",\"currentRunId\":\"47987fa3-b04b-4558-ba2e-5de41c9bf64d\",\"lastQueryRunId\":null,\"createdAt\":\"2026-10-26T03:26:16.002Z\",\"updatedAt\":\"2026-10-26T03:54:28.801Z\"},{\"mode\":\"copy\",\"name\":\"验收：C5订单质量-1795646186111\",\"fields\":[{\"name\":\"编号\",\"path\":\"/id\"},{\"name\":\"金额\",\"path\":\"/amount\"},{\"name\":\"日期\",\"path\":\"/note\"}],\"status\":\"active\",\"contract\":{\"columns\":[{\"id\":\"/id\",\"name\":\"编号\",\"type\":\"unknown\",\"unique\":false,\"nullable\":true},{\"id\":\"/amount\",\"name\":\"金额\",\"type\":\"unknown\",\"unique\":false,\"nullable\":true},{\"id\":\"/note\",\"name\":\"日期\",\"type\":\"unknown\",\"unique\":false,\"nullable\":true}],\"version\":1,\"createdAt\":\"2026-11-25T22:36:26.624Z\",\"primaryKey\":[],\"compatPolicy\":\"strict\"},\"sourceId\":\"fb74c705-0e8d-4a5f-a736-eebb00de8b82\",\"description\":\"C5 质量规则验证\",\"qualityRules\":[{\"id\":\"rule_missing1\",\"name\":\"日期必填\",\"type\":\"missing\",\"params\":{},\"enabled\":true,\"severity\":\"error\",\"columnIds\":[\"/note\"]},{\"id\":\"rule_range1\",\"name\":\"金额范围\",\"type\":\"range\",\"params\":{\"max\":100,\"min\":0,\"kind\":\"number\"},\"enabled\":true,\"severity\":\"error\",\"columnIds\":[\"/amount\"]}],\"contractCheck\":{\"policy\":\"strict\",\"result\":\"UNCHANGED\",\"source\":\"save\",\"changes\":[],\"checkedAt\":\"2026-11-25T22:36:28.654Z\",\"contractVersion\":1},\"qualityPolicy\":\"off\",\"sourceRevision\":0,\"qualityCheck\":{\"status\":\"failed\",\"evaluatedAt\":\"2026-11-25T22:36:28.875Z\",\"runId\":\"4b5f4774-a914-4255-be52-c2d00efa2f8b\",\"structureVersion\":1,\"ruleVersion\":\"a1eae6a607031a9b34d241f3d690b3e2491369b2a1e0f9931adda0bde53d55fb\",\"ruleCount\":2,\"issueCount\":2,\"truncated\":false,\"failedRules\":2,\"stale\":false},\"id\":\"d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d\",\"revision\":2,\"sourceName\":\"验收：C5质量来源-1795646184732\",\"currentRunId\":\"4b5f4774-a914-4255-be52-c2d00efa2f8b\",\"lastQueryRunId\":null,\"createdAt\":\"2026-11-25T22:36:08.188Z\",\"updatedAt\":\"2026-11-25T22:36:10.528Z\"}],\"canManage\":true}",
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "set-cookie": null,
+      "strict-transport-security": null
+    }
+  },
+  {
+    "label": "catalog",
+    "path": "/data-api/catalog",
+    "status": 404,
+    "elapsed": 100,
+    "json": {
+      "message": "数据接口不存在。"
+    },
+    "text": "{\"message\":\"数据接口不存在。\"}",
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "set-cookie": null,
+      "strict-transport-security": null
+    }
+  },
+  {
+    "label": "svc.demo.filter-empty",
+    "path": "/data-api/services/d25a8606-717d-4b94-8cbc-09cd178eaf8f/invoke",
+    "status": 422,
+    "elapsed": 192,
+    "json": {
+      "message": "第 1 个数据服务过滤条件包含不支持的参数。",
+      "code": "INVALID_DATA_SERVICE"
+    },
+    "text": "{\"message\":\"第 1 个数据服务过滤条件包含不支持的参数。\",\"code\":\"INVALID_DATA_SERVICE\"}",
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "set-cookie": null,
+      "strict-transport-security": null
+    }
+  },
+  {
+    "label": "svc.demo.limit-override-max",
+    "path": "/data-api/services/d25a8606-717d-4b94-8cbc-09cd178eaf8f/invoke",
+    "status": 200,
+    "elapsed": 258,
+    "json": {
+      "invocation": {
+        "id": "06910a66-3dd6-4a8c-aaf3-4374a8841deb",
+        "serviceId": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+        "serviceRevision": 1,
+        "consumerId": "local-operator",
+        "requestId": "r3-limit-1795978593453",
+        "at": "2026-11-29T18:56:13.099Z",
+        "status": "succeeded",
+        "rowCount": 3,
+        "durationMs": 30,
+        "errorCode": null,
+        "evidence": {
+          "source": {
+            "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+            "kind": "asset",
+            "digest": "e46d526f3303dfc1ddb9ffb608b8506676d643b6da6d09cbe83e898e6f242fa1",
+            "version": null
+          },
+          "columns": [
+            "column-1",
+            "column-2",
+            "column-6"
+          ],
+          "service": {
+            "id": "d25a8606-717d-4b94-8cbc-09cd178eaf8f",
+            "digest": "e2e093fc69a8fc403fcec65665512919842da5e55170edcfda0c881ba1cee831",
+            "revision": 1
+          },
+          "rowCount": 3,
+          "requestId": "r3-limit-1795978593453",
+          "durationMs": 30,
+          "maskedColumns": []
+        }
+      },
+      "columns": [
+        {
+          "id": "column-1",
+          "name": "设备编码",
+          "type": "string"
+        },
+        {
+          "id": "column-2",
+          "name": "设备名称",
+          "type": "string"
+        },
+        {
+          "id": "column-6",
+          "name": "运行状态",
+          "type": "string"
+        }
+      ],
+      "rows": [
+        {
+          "row": 1,
+          "values": [
+            "DEMO-E001",
+            "演示空压机",
+            "运行"
+          ]
+        },
+        {
+          "row": 2,
+          "values": [
+            "DEMO-E002",
+            "演示数控机床",
+            "停机检修"
+          ]
+        },
+        {
+          "row": 3,
+          "values": [
+            "DEMO-E003",
+            "演示输送机",
+            "运行"
+          ]
+        }
+      ],
+      "replayed": false,
+      "complete": true,
+      "pagination": {
+        "page": 1,
+        "pageSize": 10,
+        "total": 3,
+        "totalPages": 1,
+        "complete": true
+      }
+    },
+    "text": "{\"invocation\":{\"id\":\"06910a66-3dd6-4a8c-aaf3-4374a8841deb\",\"serviceId\":\"d25a8606-717d-4b94-8cbc-09cd178eaf8f\",\"serviceRevision\":1,\"consumerId\":\"local-operator\",\"requestId\":\"r3-limit-1795978593453\",\"at\":\"2026-11-29T18:56:13.099Z\",\"status\":\"succeeded\",\"rowCount\":3,\"durationMs\":30,\"errorCode\":null,\"evidence\":{\"source\":{\"id\":\"9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm\",\"kind\":\"asset\",\"digest\":\"e46d526f3303dfc1ddb9ffb608b8506676d643b6da6d09cbe83e898e6f242fa1\",\"version\":null},\"columns\":[\"column-1\",\"column-2\",\"column-6\"],\"service\":{\"id\":\"d25a8606-717d-4b94-8cbc-09cd178eaf8f\",\"digest\":\"e2e093fc69a8fc403fcec65665512919842da5e55170edcfda0c881ba1cee831\",\"revision\":1},\"rowCount\":3,\"requestId\":\"r3-limit-1795978593453\",\"durationMs\":30,\"maskedColumns\":[]}},\"columns\":[{\"id\":\"column-1\",\"name\":\"设备编码\",\"type\":\"string\"},{\"id\":\"column-2\",\"name\":\"设备名称\",\"type\":\"string\"},{\"id\":\"column-6\",\"name\":\"运行状态\",\"type\":\"string\"}],\"rows\":[{\"row\":1,\"values\":[\"DEMO-E001\",\"演示空压机\",\"运行\"]},{\"row\":2,\"values\":[\"DEMO-E002\",\"演示数控机床\",\"停机检修\"]},{\"row\":3,\"values\":[\"DEMO-E003\",\"演示输送机\",\"运行\"]}],\"replayed\":false,\"complete\":true,\"pagination\":{\"page\":1,\"pageSize\":10,\"total\":3,\"totalPages\":1,\"complete\":true}}",
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "set-cookie": null,
+      "strict-transport-security": null
+    }
+  },
+  {
+    "label": "svc.sem.p1",
+    "path": "/data-api/services/68fdbe31-d07b-497e-b853-8707f6397b39/invoke",
+    "status": 200,
+    "elapsed": 549,
+    "json": {
+      "invocation": {
+        "id": "d37b1fb3-29c0-4784-a072-55a42c546bdb",
+        "serviceId": "68fdbe31-d07b-497e-b853-8707f6397b39",
+        "serviceRevision": 1,
+        "consumerId": "local-operator",
+        "requestId": "r3-sem1-1795978593711",
+        "at": "2026-11-29T18:56:13.365Z",
+        "status": "succeeded",
+        "rowCount": 2,
+        "durationMs": 319,
+        "errorCode": null,
+        "evidence": {
+          "source": {
+            "id": "local-ontology",
+            "kind": "semantic",
+            "digest": "1584e2e686d5f036ffb6d05c16261bb285b2f93160e645361318f18c4fbc5756",
+            "typeId": "object-poc-finished-product",
+            "version": null,
+            "modelVersion": "snapshot-5"
+          },
+          "columns": [
+            "objectId",
+            "revision",
+            "property-poc-fp-code",
+            "property-poc-fp-name",
+            "property-poc-fp-cycle"
+          ],
+          "service": {
+            "id": "68fdbe31-d07b-497e-b853-8707f6397b39",
+            "digest": "8f27d2961859066237c7913af79b11e567e53292b7b82935725b217c4bb538a2",
+            "revision": 1
+          },
+          "rowCount": 2,
+          "requestId": "r3-sem1-1795978593711",
+          "durationMs": 319,
+          "maskedColumns": []
+        }
+      },
+      "columns": [
+        {
+          "id": "objectId",
+          "name": "对象ID",
+          "type": "string"
+        },
+        {
+          "id": "revision",
+          "name": "修订",
+          "type": "number"
+        },
+        {
+          "id": "property-poc-fp-code",
+          "name": "产品编码",
+          "type": "string"
+        },
+        {
+          "id": "property-poc-fp-name",
+          "name": "产品名称",
+          "type": "string"
+        },
+        {
+          "id": "property-poc-fp-cycle",
+          "name": "总生产周期",
+          "type": "number"
+        }
+      ],
+      "rows": [
+        {
+          "row": 1,
+          "values": [
+            "src_1b8621e949c4236498323f20ab84c42348331cf328b0c6b079ad24fa1530347f",
+            "2",
+            "Gamma",
+            "R6-1003",
+            "300"
+          ]
+        },
+        {
+          "row": 2,
+          "values": [
+            "src_20165472f86bfc40d4f03de78a90be0d5ebc996d06a04322016b64e78e3e12f5",
+            "2",
+            "Alpha",
+            "R6-1001",
+            "100"
+          ]
+        }
+      ],
+      "replayed": false,
+      "complete": true,
+      "pagination": {
+        "page": 1,
+        "pageSize": 2,
+        "total": 15,
+        "totalPages": 8,
+        "complete": true,
+        "scanned": 15
+      }
+    },
+    "text": "{\"invocation\":{\"id\":\"d37b1fb3-29c0-4784-a072-55a42c546bdb\",\"serviceId\":\"68fdbe31-d07b-497e-b853-8707f6397b39\",\"serviceRevision\":1,\"consumerId\":\"local-operator\",\"requestId\":\"r3-sem1-1795978593711\",\"at\":\"2026-11-29T18:56:13.365Z\",\"status\":\"succeeded\",\"rowCount\":2,\"durationMs\":319,\"errorCode\":null,\"evidence\":{\"source\":{\"id\":\"local-ontology\",\"kind\":\"semantic\",\"digest\":\"1584e2e686d5f036ffb6d05c16261bb285b2f93160e645361318f18c4fbc5756\",\"typeId\":\"object-poc-finished-product\",\"version\":null,\"modelVersion\":\"snapshot-5\"},\"columns\":[\"objectId\",\"revision\",\"property-poc-fp-code\",\"property-poc-fp-name\",\"property-poc-fp-cycle\"],\"service\":{\"id\":\"68fdbe31-d07b-497e-b853-8707f6397b39\",\"digest\":\"8f27d2961859066237c7913af79b11e567e53292b7b82935725b217c4bb538a2\",\"revision\":1},\"rowCount\":2,\"requestId\":\"r3-sem1-1795978593711\",\"durationMs\":319,\"maskedColumns\":[]}},\"columns\":[{\"id\":\"objectId\",\"name\":\"对象ID\",\"type\":\"string\"},{\"id\":\"revision\",\"name\":\"修订\",\"type\":\"number\"},{\"id\":\"property-poc-fp-code\",\"name\":\"产品编码\",\"type\":\"string\"},{\"id\":\"property-poc-fp-name\",\"name\":\"产品名称\",\"type\":\"string\"},{\"id\":\"property-poc-fp-cycle\",\"name\":\"总生产周期\",\"type\":\"number\"}],\"rows\":[{\"row\":1,\"values\":[\"src_1b8621e949c4236498323f20ab84c42348331cf328b0c6b079ad24fa1530347f\",\"2\",\"Gamma\",\"R6-1003\",\"300\"]},{\"row\":2,\"values\":[\"src_20165472f86bfc40d4f03de78a90be0d5ebc996d06a04322016b64e78e3e12f5\",\"2\",\"Alpha\",\"R6-1001\",\"100\"]}],\"replayed\":false,\"complete\":true,\"pagination\":{\"page\":1,\"pageSize\":2,\"total\":15,\"totalPages\":8,\"complete\":true,\"scanned\":15}}",
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "set-cookie": null,
+      "strict-transport-security": null
+    }
+  },
+  {
+    "label": "svc.sem.p2",
+    "path": "/data-api/services/68fdbe31-d07b-497e-b853-8707f6397b39/invoke",
+    "status": 200,
+    "elapsed": 400,
+    "json": {
+      "invocation": {
+        "id": "c4e96e3f-08ba-44d0-9f2b-97c4a05b6943",
+        "serviceId": "68fdbe31-d07b-497e-b853-8707f6397b39",
+        "serviceRevision": 1,
+        "consumerId": "local-operator",
+        "requestId": "r3-sem2-1795978594260",
+        "at": "2026-11-29T18:56:13.864Z",
+        "status": "succeeded",
+        "rowCount": 2,
+        "durationMs": 217,
+        "errorCode": null,
+        "evidence": {
+          "source": {
+            "id": "local-ontology",
+            "kind": "semantic",
+            "digest": "1584e2e686d5f036ffb6d05c16261bb285b2f93160e645361318f18c4fbc5756",
+            "typeId": "object-poc-finished-product",
+            "version": null,
+            "modelVersion": "snapshot-5"
+          },
+          "columns": [
+            "objectId",
+            "revision",
+            "property-poc-fp-code",
+            "property-poc-fp-name",
+            "property-poc-fp-cycle"
+          ],
+          "service": {
+            "id": "68fdbe31-d07b-497e-b853-8707f6397b39",
+            "digest": "8f27d2961859066237c7913af79b11e567e53292b7b82935725b217c4bb538a2",
+            "revision": 1
+          },
+          "rowCount": 2,
+          "requestId": "r3-sem2-1795978594260",
+          "durationMs": 217,
+          "maskedColumns": []
+        }
+      },
+      "columns": [
+        {
+          "id": "objectId",
+          "name": "对象ID",
+          "type": "string"
+        },
+        {
+          "id": "revision",
+          "name": "修订",
+          "type": "number"
+        },
+        {
+          "id": "property-poc-fp-code",
+          "name": "产品编码",
+          "type": "string"
+        },
+        {
+          "id": "property-poc-fp-name",
+          "name": "产品名称",
+          "type": "string"
+        },
+        {
+          "id": "property-poc-fp-cycle",
+          "name": "总生产周期",
+          "type": "number"
+        }
+      ],
+      "rows": [
+        {
+          "row": 3,
+          "values": [
+            "src_2cd64c73d1b2c14bdd80481fc91067a5a56db65802008815ac2b3ee6b59bc63d",
+            "4",
+            "R6-1003",
+            "Gamma",
+            "300"
+          ]
+        },
+        {
+          "row": 4,
+          "values": [
+            "src_599bc804a35007290aeab435a9a65d5077bdce6c96609e6cb0a6accec43703d7",
+            "6",
+            "Alpha",
+            "100",
+            "100"
+          ]
+        }
+      ],
+      "replayed": false,
+      "complete": true,
+      "pagination": {
+        "page": 2,
+        "pageSize": 2,
+        "total": 15,
+        "totalPages": 8,
+        "complete": true,
+        "scanned": 15
+      }
+    },
+    "text": "{\"invocation\":{\"id\":\"c4e96e3f-08ba-44d0-9f2b-97c4a05b6943\",\"serviceId\":\"68fdbe31-d07b-497e-b853-8707f6397b39\",\"serviceRevision\":1,\"consumerId\":\"local-operator\",\"requestId\":\"r3-sem2-1795978594260\",\"at\":\"2026-11-29T18:56:13.864Z\",\"status\":\"succeeded\",\"rowCount\":2,\"durationMs\":217,\"errorCode\":null,\"evidence\":{\"source\":{\"id\":\"local-ontology\",\"kind\":\"semantic\",\"digest\":\"1584e2e686d5f036ffb6d05c16261bb285b2f93160e645361318f18c4fbc5756\",\"typeId\":\"object-poc-finished-product\",\"version\":null,\"modelVersion\":\"snapshot-5\"},\"columns\":[\"objectId\",\"revision\",\"property-poc-fp-code\",\"property-poc-fp-name\",\"property-poc-fp-cycle\"],\"service\":{\"id\":\"68fdbe31-d07b-497e-b853-8707f6397b39\",\"digest\":\"8f27d2961859066237c7913af79b11e567e53292b7b82935725b217c4bb538a2\",\"revision\":1},\"rowCount\":2,\"requestId\":\"r3-sem2-1795978594260\",\"durationMs\":217,\"maskedColumns\":[]}},\"columns\":[{\"id\":\"objectId\",\"name\":\"对象ID\",\"type\":\"string\"},{\"id\":\"revision\",\"name\":\"修订\",\"type\":\"number\"},{\"id\":\"property-poc-fp-code\",\"name\":\"产品编码\",\"type\":\"string\"},{\"id\":\"property-poc-fp-name\",\"name\":\"产品名称\",\"type\":\"string\"},{\"id\":\"property-poc-fp-cycle\",\"name\":\"总生产周期\",\"type\":\"number\"}],\"rows\":[{\"row\":3,\"values\":[\"src_2cd64c73d1b2c14bdd80481fc91067a5a56db65802008815ac2b3ee6b59bc63d\",\"4\",\"R6-1003\",\"Gamma\",\"300\"]},{\"row\":4,\"values\":[\"src_599bc804a35007290aeab435a9a65d5077bdce6c96609e6cb0a6accec43703d7\",\"6\",\"Alpha\",\"100\",\"100\"]}],\"replayed\":false,\"complete\":true,\"pagination\":{\"page\":2,\"pageSize\":2,\"total\":15,\"totalPages\":8,\"complete\":true,\"scanned\":15}}",
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "set-cookie": null,
+      "strict-transport-security": null
+    }
+  },
+  {
+    "label": "svc.sem.p51",
+    "path": "/data-api/services/68fdbe31-d07b-497e-b853-8707f6397b39/invoke",
+    "status": 422,
+    "elapsed": 450,
+    "json": {
+      "message": "页码超出当前数据范围。",
+      "code": "SERVICE_PAGE_OUT_OF_RANGE"
+    },
+    "text": "{\"message\":\"页码超出当前数据范围。\",\"code\":\"SERVICE_PAGE_OUT_OF_RANGE\"}",
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "set-cookie": null,
+      "strict-transport-security": null
+    }
+  },
+  {
+    "label": "svc.sem.p99",
+    "path": "/data-api/services/68fdbe31-d07b-497e-b853-8707f6397b39/invoke",
+    "status": 422,
+    "elapsed": 433,
+    "json": {
+      "message": "页码超出当前数据范围。",
+      "code": "SERVICE_PAGE_OUT_OF_RANGE"
+    },
+    "text": "{\"message\":\"页码超出当前数据范围。\",\"code\":\"SERVICE_PAGE_OUT_OF_RANGE\"}",
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "set-cookie": null,
+      "strict-transport-security": null
+    }
+  },
+  {
+    "label": "semantic.objects.page1",
+    "path": "/semantic-data-api/objects?modelId=local-ontology&version=snapshot-5&typeId=partner&page=1&pageSize=2",
+    "status": 200,
+    "elapsed": 267,
+    "json": {
+      "items": [],
+      "model": {
+        "modelId": "local-ontology",
+        "version": "snapshot-5",
+        "digest": "111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee"
+      },
+      "dataRevision": "63",
+      "authorizationRevision": "251",
+      "pagination": {
+        "page": 1,
+        "pageSize": 2,
+        "total": 0,
+        "totalPages": 1
+      }
+    },
+    "text": "{\"items\":[],\"model\":{\"modelId\":\"local-ontology\",\"version\":\"snapshot-5\",\"digest\":\"111e64f0cd5368dfbc3dd079f9031809a15612ea4959cdbe729f928c4a5496ee\"},\"dataRevision\":\"63\",\"authorizationRevision\":\"251\",\"pagination\":{\"page\":1,\"pageSize\":2,\"total\":0,\"totalPages\":1}}",
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "set-cookie": null,
+      "strict-transport-security": null
+    }
+  },
+  {
+    "label": "semantic.objects.page600",
+    "path": "/semantic-data-api/objects?modelId=local-ontology&version=snapshot-5&typeId=object-poc-inventory&page=600&pageSize=2",
+    "status": 422,
+    "elapsed": 273,
+    "json": {
+      "message": "页码超出当前范围。",
+      "code": "SEMANTIC_PAGE_OUT_OF_RANGE"
+    },
+    "text": "{\"message\":\"页码超出当前范围。\",\"code\":\"SEMANTIC_PAGE_OUT_OF_RANGE\"}",
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "set-cookie": null,
+      "strict-transport-security": null
+    }
+  },
+  {
+    "label": "semantic.objects.page11.size100",
+    "path": "/semantic-data-api/objects?modelId=local-ontology&version=snapshot-5&typeId=object-poc-inventory&page=11&pageSize=100",
+    "status": 400,
+    "elapsed": 132,
+    "json": {
+      "message": "本体数据查询参数无效。"
+    },
+    "text": "{\"message\":\"本体数据查询参数无效。\"}",
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "set-cookie": null,
+      "strict-transport-security": null
+    }
+  }
+]

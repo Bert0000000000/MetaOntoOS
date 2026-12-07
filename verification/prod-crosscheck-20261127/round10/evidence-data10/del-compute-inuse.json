@@ -1,0 +1,12 @@
+{
+  "method": "DELETE",
+  "path": "/metaontoos-platform/data-api/compute/definitions/c9d0a542-0e27-48f4-b950-77befbabfd85",
+  "status": 409,
+  "durationMs": 244,
+  "bytes": 70,
+  "error": null,
+  "json": {
+    "message": "计算定义已有运行记录，只能停用，不能删除。",
+    "code": "COMPUTE_DEFINITION_IN_USE"
+  }
+}

@@ -1,0 +1,8 @@
+﻿Controlled two-session lock test on metaontoos_shared.workspaces row local-ontology
+A: BEGIN; SELECT length(state::text) ... FOR UPDATE; pg_sleep(4); COMMIT;
+B (after ~1.2s): \timing SELECT length(state::text) ... FOR SHARE;
+captured: 
+2026-11-27T11:34:56Z
+
+A output:  length   ---------  1212329 (1 row)   pg_sleep  ----------   (1 row) 
+B output: Time: 2953.567 ms (00:02.954)

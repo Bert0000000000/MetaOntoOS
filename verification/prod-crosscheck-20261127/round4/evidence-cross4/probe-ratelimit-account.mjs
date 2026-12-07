@@ -1,0 +1,18 @@
+import { login, makeCaller, rawFetch, save, EVID, BASE, API, ACCOUNT } from './lib.mjs';
+const { cookie } = await login();
+const call = makeCaller(cookie);
+const csv = ['设备编码,设备名称,设备类别,运行状态', 'R4C-R001,r4c-限流空压机,动力设备,运行'].join('\n');
+const body = { requestId: 'r4c-ratelimit-' + Date.now(), files: [{ name: 'r4c-限流.csv', base64: Buffer.from('\ufeff' + csv, 'utf8').toString('base64') }] };
+const r = await call('/data-api/integration/imports', { method: 'POST', body });
+console.log('import', r.status, JSON.stringify(r.headers), JSON.stringify(r.body).slice(0, 300));
+const g = await call('/data-api/assets?page=1&pageSize=25');
+console.log('assets', g.status, JSON.stringify(g.body).slice(0, 120));
+const wrong = await rawFetch(`${API}/data-api/assets`, { headers: { accept: 'application/json', origin: BASE, cookie, 'x-metaontoos-account-match': '00000000-0000-4000-8000-000000000000' } });
+console.log('wrongAccount', wrong.status, JSON.stringify(wrong.body).slice(0, 200));
+const wrong2 = await rawFetch(`${API}/data-api/assets`, { headers: { accept: 'application/json', origin: BASE, cookie, 'X-MetaOntoOS-Account-Match': '11111111-1111-4111-8111-111111111111' } });
+console.log('wrongAccount2', wrong2.status, JSON.stringify(wrong2.body).slice(0, 200));
+const apps = await call('/application-api/apps/list', { method: 'POST', body: { page: 1, pageSize: 20 } });
+console.log('apps', apps.status, JSON.stringify(apps.body).slice(0, 160));
+const props = await call('/application-api/proposals/list', { method: 'POST', body: { page: 1, pageSize: 20 } });
+console.log('props', props.status, JSON.stringify(props.body).slice(0, 160));
+save('rate-account-probe.json', { import: { status: r.status, headers: r.headers, body: r.body }, assets: g.status, wrong: { status: wrong.status, body: wrong.body }, wrong2: { status: wrong2.status, body: wrong2.body }, apps: apps.status, proposals: props.status });

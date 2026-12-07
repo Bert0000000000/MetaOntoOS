@@ -1,0 +1,105 @@
+﻿openssl.exe : Connecting to 192.144.136.178
+所在位置 行:1 字符: 356
++ ... _3")){ "" | & $ossl s_client -connect 192.144.136.178:443 -servername ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Connecting to 192.144.136.178:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+depth=3 C=US, O=Internet Security Research Group, CN=ISRG Root X2
+verify return:1
+depth=2 C=US, O=ISRG, CN=Root YE
+verify return:1
+depth=1 C=US, O=Let's Encrypt, CN=YE2
+verify return:1
+depth=0 
+verify return:1
+CONNECTED(00000004)
+---
+Certificate chain
+ 0 s:
+   i:C=US, O=Let's Encrypt, CN=YE2
+   a:PKEY: EC, (prime256v1); sigalg: ecdsa-with-SHA384
+   v:NotBefore: Nov 25 21:21:34 2026 GMT; NotAfter: Dec  2 13:21:33 2026 GMT
+ 1 s:C=US, O=Let's Encrypt, CN=YE2
+   i:C=US, O=ISRG, CN=Root YE
+   a:PKEY: EC, (secp384r1); sigalg: ecdsa-with-SHA384
+   v:NotBefore: Sep  3 00:00:00 2025 GMT; NotAfter: Sep  2 23:59:59 2028 GMT
+ 2 s:C=US, O=ISRG, CN=Root YE
+   i:C=US, O=Internet Security Research Group, CN=ISRG Root X2
+   a:PKEY: EC, (secp384r1); sigalg: ecdsa-with-SHA384
+   v:NotBefore: May 13 00:00:00 2026 GMT; NotAfter: Sep  2 23:59:59 2032 GMT
+ 3 s:C=US, O=Internet Security Research Group, CN=ISRG Root X2
+   i:C=US, O=Internet Security Research Group, CN=ISRG Root X1
+   a:PKEY: EC, (secp384r1); sigalg: sha256WithRSAEncryption
+   v:NotBefore: May 13 00:00:00 2026 GMT; NotAfter: Sep  2 23:59:59 2032 GMT
+---
+Server certificate
+-----BEGIN CERTIFICATE-----
+MIIDVzCCAt2gAwIBAgISBgxaIdzoT9Vjwn3TnMt4/8D4MAoGCCqGSM49BAMDMDMx
+CzAJBgNVBAYTAlVTMRYwFAYDVQQKEw1MZXQncyBFbmNyeXB0MQwwCgYDVQQDEwNZ
+RTIwHhcNMjYxMTI1MjEyMTM0WhcNMjYxMjAyMTMyMTMzWjAAMFkwEwYHKoZIzj0C
+AQYIKoZIzj0DAQcDQgAEprjxOF67mo35D8vCJ5qqUGC1/e5y4QhAUo3Knsyuba4H
+nD1fm4I1qZuJj3A2/ZPI4+cGsphvX1kXMAAj2zU6L6OCAgIwggH+MA4GA1UdDwEB
+/wQEAwIHgDATBgNVHSUEDDAKBggrBgEFBQcDATAMBgNVHRMBAf8EAjAAMB8GA1Ud
+IwQYMBaAFLlZ8o7PIvCG0zdI/3YUGLqC2FWHMDMGCCsGAQUFBwEBBCcwJTAjBggr
+BgEFBQcwAoYXaHR0cDovL3llMi5pLmxlbmNyLm9yZy8wEgYDVR0RAQH/BAgwBocE
+wJCIsjATBgNVHSAEDDAKMAgGBmeBDAECATAvBgNVHR8EKDAmMCSgIqAghh5odHRw
+Oi8veWUyLmMubGVuY3Iub3JnLzEyMS5jcmwwggEXBgorBgEEAdZ5AgQCBIIBBwSC
+AQMBAQB+ABqLnWsP/r+BtHk5xtIxCobW0QLU8EbiGCyd419eJiXvAAABohTLaFoA
+CAAABQBLxyLGBAMARzBFAiEA0Zuduf25HLASjIxP7VMjWNMbhYLoLDBjC9XYLo8k
+VoQCIAsP21hU1FTdoN351fyCmQi6TzRfV9WfO19HoonC09xpAH8AbP5QGUOoXqkW
+vFLRM+TcyR7xQRx9JYQg0XOAnhgY6zoAAAGiFMtqgAAIAAAFAELuZQ0EAwBIMEYC
+IQCB14kwotJIq5NdcsknSfk4xFVeIIwbKJUWUN2hiApUIAIhANvVnPuO6eDELNvB
+6WMGWGIrFUJc/3VR8QpJl81e3KOCMAoGCCqGSM49BAMDA2gAMGUCMQDtoJ/sQkqZ
+udG7oS5RkK0j6KvEJzCGp1b7w1KCakXIKpKtcQ8J/ouqkeq3arzaiokCMC9opluE
+TrXoZfFsoOoMEL+gPPUEqmyYkSjF0LWjfheQw0MXWVCaO63rUwflBb3+9A==
+-----END CERTIFICATE-----
+subject=
+issuer=C=US, O=Let's Encrypt, CN=YE2
+---
+No client certificate CA names sent
+Peer signing digest: SHA256
+Peer signature type: ecdsa_secp256r1_sha256
+Peer Temp Key: X25519, 253 bits
+---
+SSL handshake has read 3837 bytes and written 308 bytes
+Verification: OK
+---
+New, TLSv1.2, Cipher is ECDHE-ECDSA-AES256-GCM-SHA384
+Protocol: TLSv1.2
+Server public key is 256 bit
+Secure Renegotiation IS supported
+Compression: NONE
+Expansion: NONE
+No ALPN negotiated
+SSL-Session:
+    Protocol  : TLSv1.2
+    Cipher    : ECDHE-ECDSA-AES256-GCM-SHA384
+    Session-ID: 7FC412B97B1825D3CADE972C4E331C994E297C6A210D8AB224C7A4CF9D4F838F
+    Session-ID-ctx: 
+    Master-Key: 0717865AAB8B2B0C1D1B1DDC0E4D8AD51497BFBE07B00C6993C4057713D189B6E189151733D3FF366D815F76F2DAC26D
+    PSK identity: None
+    PSK identity hint: None
+    SRP username: None
+    TLS session ticket lifetime hint: 300 (seconds)
+    TLS session ticket:
+    0000 - 01 fa 38 b8 65 ca 7b c1-62 a9 bd 64 14 44 14 f7   ..8.e.{.b..d.D..
+    0010 - 3c 6d 6a ae 9c 4a ad bd-d4 5d 86 57 50 a3 ea 13   <mj..J...].WP...
+    0020 - 6a 2d e2 ca 82 9f 16 61-dc 9e 5b af 10 8e 03 5c   j-.....a..[....\
+    0030 - 9e 15 b9 d4 5b 64 dc c4-1c f9 e4 d5 1e 2e f5 91   ....[d..........
+    0040 - 54 d3 7c 81 17 1b e6 58-7b cf 6e 2d 53 96 42 4b   T.|....X{.n-S.BK
+    0050 - fe b9 9c 85 a5 f9 5a 4c-7d cc fb be 27 43 40 1e   ......ZL}...'C@.
+    0060 - ba ce 76 ba 8c 86 26 ef-68 e0 9f 41 b5 e3 32 1d   ..v...&.h..A..2.
+    0070 - e3 75 fc 93 72 5f d1 7f-4c ff 92 de 3f e8 f9 87   .u..r_..L...?...
+    0080 - 7e 0b d3 6e c6 62 0d b6-81 b5 2e 9c 74 1e f1 2f   ~..n.b......t../
+    0090 - a8 d0 cd 27 aa 63 71 09-2d 64 55 8e de 25 04 3e   ...'.cq.-dU..%.>
+    00a0 - 4c dc 29 04 a0 ef 35 35-bc 69 54 1f 48 46 13 57   L.)...55.iT.HF.W
+    00b0 - 12 4f cc 2a 06 b8 25 e7-e1 a5 b9 1f 28 35 73 7b   .O.*..%.....(5s{
+    00c0 - 04 53 e5 13 0f b6 13 8c-dd a8 ff 3a 60 c5 ca 88   .S.........:`...
+
+    Start Time: 1795777034
+    Timeout   : 7200 (sec)
+    Verify return code: 0 (ok)
+    Extended master secret: yes
+---
+DONE

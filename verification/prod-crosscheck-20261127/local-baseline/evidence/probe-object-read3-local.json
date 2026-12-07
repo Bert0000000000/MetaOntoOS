@@ -1,0 +1,30 @@
+{
+  "probedAt": "2026-11-27T11:15:53.290Z",
+  "runtimeRevision": "0fbdaf69f455e48c19239d37bf51dcc15db4dbef",
+  "out": [
+    {
+      "objectId": "object-excel-demo-device-1015",
+      "mode": "published",
+      "status": 422,
+      "text": "{\"message\":\"指定正式版本不可读取。\",\"code\":\"BOUND_SOURCE_UNAVAILABLE\"}"
+    },
+    {
+      "objectId": "object-excel-demo-device-1015",
+      "mode": "draft",
+      "status": 422,
+      "text": "{\"message\":\"对象查询格式无效。\"}"
+    },
+    {
+      "objectId": "object-poc-material",
+      "mode": "published",
+      "status": 422,
+      "text": "{\"message\":\"指定正式版本不可读取。\",\"code\":\"BOUND_SOURCE_UNAVAILABLE\"}"
+    },
+    {
+      "objectId": "object-poc-material",
+      "mode": "draft",
+      "status": 422,
+      "text": "{\"message\":\"对象查询格式无效。\"}"
+    }
+  ]
+}

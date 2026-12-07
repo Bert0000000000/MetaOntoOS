@@ -1,0 +1,304 @@
+{
+  "method": "GET",
+  "path": "/metaontoos-platform/data-api/compute/runs",
+  "status": 200,
+  "durationMs": 299,
+  "bytes": 6129,
+  "error": null,
+  "json": {
+    "items": [
+      {
+        "id": "8aa1081a-db7b-47eb-ac39-eb6684158421",
+        "definitionId": "c9d0a542-0e27-48f4-b950-77befbabfd85",
+        "definitionRevision": 2,
+        "definitionDigest": "a88c0ee9c80e9890eb674853024cc117ecb403a6bdb363ba85ad9b6bb760a968",
+        "status": "succeeded",
+        "requestDigest": "10cb29626f0f5b79d72e418b664a7774ccae343c98ac5f19d3b4767304cd72eb",
+        "resultSnapshotId": "49f8dee2-a4df-4689-9eae-1a57685d3437",
+        "resultRowCount": 3,
+        "errorCode": null,
+        "evidence": {
+          "output": {
+            "sha256": "d00529bc1ffd4daa308c72db860b212a6aac5e95df7dacbf4f5638c0d9a4179b",
+            "columns": [
+              {
+                "id": "column-1",
+                "name": "设备编码",
+                "type": "string"
+              },
+              {
+                "id": "column-3",
+                "name": "设备类别",
+                "type": "string"
+              }
+            ],
+            "rowCount": 3,
+            "storageKey": "local-ontology/d00529bc1ffd4daa308c72db860b212a6aac5e95df7dacbf4f5638c0d9a4179b"
+          },
+          "sources": [
+            {
+              "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+              "kind": "asset",
+              "name": "演示设备台账",
+              "rowCount": 3,
+              "columnCount": 8
+            }
+          ],
+          "compiled": {
+            "kind": "query",
+            "limit": 3,
+            "joinCount": 0,
+            "sortCount": 0,
+            "fieldCount": 2,
+            "aggregation": false,
+            "filterCount": 0
+          },
+          "requestId": "r9-data-1796019487233-compute-1",
+          "definition": {
+            "id": "c9d0a542-0e27-48f4-b950-77befbabfd85",
+            "digest": "a88c0ee9c80e9890eb674853024cc117ecb403a6bdb363ba85ad9b6bb760a968",
+            "revision": 2
+          },
+          "durationMs": 134,
+          "definitionSnapshot": {
+            "kind": "query",
+            "sort": [],
+            "limit": 3,
+            "fields": [
+              "column-1",
+              "column-3"
+            ],
+            "filters": [],
+            "sources": [
+              {
+                "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+                "kind": "asset"
+              }
+            ]
+          }
+        },
+        "createdAt": "2026-11-30T06:18:21.702Z",
+        "finishedAt": "2026-11-30T06:18:23.426Z"
+      },
+      {
+        "id": "6d243943-9c41-433b-b0eb-7e9b16e5ac42",
+        "definitionId": "c9d0a542-0e27-48f4-b950-77befbabfd85",
+        "definitionRevision": 2,
+        "definitionDigest": "a88c0ee9c80e9890eb674853024cc117ecb403a6bdb363ba85ad9b6bb760a968",
+        "status": "succeeded",
+        "requestDigest": "78b5210746d4727f0e34900fba2594832478502ecc8aa890d8402b467ca0f177",
+        "resultSnapshotId": "b5ce7ad8-1158-4ab9-8a80-acfcdf8804a0",
+        "resultRowCount": 3,
+        "errorCode": null,
+        "evidence": {
+          "output": {
+            "sha256": "d00529bc1ffd4daa308c72db860b212a6aac5e95df7dacbf4f5638c0d9a4179b",
+            "columns": [
+              {
+                "id": "column-1",
+                "name": "设备编码",
+                "type": "string"
+              },
+              {
+                "id": "column-3",
+                "name": "设备类别",
+                "type": "string"
+              }
+            ],
+            "rowCount": 3,
+            "storageKey": "local-ontology/d00529bc1ffd4daa308c72db860b212a6aac5e95df7dacbf4f5638c0d9a4179b"
+          },
+          "sources": [
+            {
+              "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+              "kind": "asset",
+              "name": "演示设备台账",
+              "rowCount": 3,
+              "columnCount": 8
+            }
+          ],
+          "compiled": {
+            "kind": "query",
+            "limit": 3,
+            "joinCount": 0,
+            "sortCount": 0,
+            "fieldCount": 2,
+            "aggregation": false,
+            "filterCount": 0
+          },
+          "requestId": "c6-repro-c-1795645855634",
+          "definition": {
+            "id": "c9d0a542-0e27-48f4-b950-77befbabfd85",
+            "digest": "a88c0ee9c80e9890eb674853024cc117ecb403a6bdb363ba85ad9b6bb760a968",
+            "revision": 2
+          },
+          "durationMs": 92,
+          "definitionSnapshot": {
+            "kind": "query",
+            "sort": [],
+            "limit": 3,
+            "fields": [
+              "column-1",
+              "column-3"
+            ],
+            "filters": [],
+            "sources": [
+              {
+                "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+                "kind": "asset"
+              }
+            ]
+          }
+        },
+        "createdAt": "2026-11-25T22:30:37.548Z",
+        "finishedAt": "2026-11-25T22:30:37.933Z"
+      },
+      {
+        "id": "5859200c-c5cf-4953-90db-e3606f1b6361",
+        "definitionId": "c9d0a542-0e27-48f4-b950-77befbabfd85",
+        "definitionRevision": 1,
+        "definitionDigest": "9bfa31c3b9ad25ddcdf75dd385e34e97f9993dfac0c435cf999df676e0be3c50",
+        "status": "succeeded",
+        "requestDigest": "2ad05b5563660e9cb5b22804a32419586cba4284f44643b03220a91e2b783f51",
+        "resultSnapshotId": "93499f5f-2bbf-4e22-a817-a5f31a11be39",
+        "resultRowCount": 3,
+        "errorCode": null,
+        "evidence": {
+          "output": {
+            "sha256": "c7a31c639e130ab217bf96b465197b327cdb11be5aa4d6d3c6dc054841748a58",
+            "columns": [
+              {
+                "id": "column-1",
+                "name": "设备编码",
+                "type": "string"
+              },
+              {
+                "id": "column-2",
+                "name": "设备名称",
+                "type": "string"
+              }
+            ],
+            "rowCount": 3,
+            "storageKey": "local-ontology/c7a31c639e130ab217bf96b465197b327cdb11be5aa4d6d3c6dc054841748a58"
+          },
+          "sources": [
+            {
+              "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+              "kind": "asset",
+              "name": "演示设备台账",
+              "rowCount": 3,
+              "columnCount": 8
+            }
+          ],
+          "compiled": {
+            "kind": "query",
+            "limit": 3,
+            "joinCount": 0,
+            "sortCount": 0,
+            "fieldCount": 2,
+            "aggregation": false,
+            "filterCount": 0
+          },
+          "requestId": "c6-repro-b-1795645854335",
+          "definition": {
+            "id": "c9d0a542-0e27-48f4-b950-77befbabfd85",
+            "digest": "9bfa31c3b9ad25ddcdf75dd385e34e97f9993dfac0c435cf999df676e0be3c50",
+            "revision": 1
+          },
+          "durationMs": 100,
+          "definitionSnapshot": {
+            "kind": "query",
+            "sort": [],
+            "limit": 3,
+            "fields": [
+              "column-1",
+              "column-2"
+            ],
+            "filters": [],
+            "sources": [
+              {
+                "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+                "kind": "asset"
+              }
+            ]
+          }
+        },
+        "createdAt": "2026-11-25T22:30:36.405Z",
+        "finishedAt": "2026-11-25T22:30:36.772Z"
+      },
+      {
+        "id": "63e55b2b-903a-4df9-993e-5638c534a919",
+        "definitionId": "c9d0a542-0e27-48f4-b950-77befbabfd85",
+        "definitionRevision": 1,
+        "definitionDigest": "9bfa31c3b9ad25ddcdf75dd385e34e97f9993dfac0c435cf999df676e0be3c50",
+        "status": "succeeded",
+        "requestDigest": "b18b13de0a690b223dcbded6f33b0cf9c8653c0579f64a09e4b13fd4ddbec734",
+        "resultSnapshotId": "c75f8225-3735-490c-9fcd-5f17791ade4e",
+        "resultRowCount": 3,
+        "errorCode": null,
+        "evidence": {
+          "output": {
+            "sha256": "c7a31c639e130ab217bf96b465197b327cdb11be5aa4d6d3c6dc054841748a58",
+            "columns": [
+              {
+                "id": "column-1",
+                "name": "设备编码",
+                "type": "string"
+              },
+              {
+                "id": "column-2",
+                "name": "设备名称",
+                "type": "string"
+              }
+            ],
+            "rowCount": 3,
+            "storageKey": "local-ontology/c7a31c639e130ab217bf96b465197b327cdb11be5aa4d6d3c6dc054841748a58"
+          },
+          "sources": [
+            {
+              "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+              "kind": "asset",
+              "name": "演示设备台账",
+              "rowCount": 3,
+              "columnCount": 8
+            }
+          ],
+          "compiled": {
+            "kind": "query",
+            "limit": 3,
+            "joinCount": 0,
+            "sortCount": 0,
+            "fieldCount": 2,
+            "aggregation": false,
+            "filterCount": 0
+          },
+          "requestId": "c6-repro-a-1795645852677",
+          "definition": {
+            "id": "c9d0a542-0e27-48f4-b950-77befbabfd85",
+            "digest": "9bfa31c3b9ad25ddcdf75dd385e34e97f9993dfac0c435cf999df676e0be3c50",
+            "revision": 1
+          },
+          "durationMs": 407,
+          "definitionSnapshot": {
+            "kind": "query",
+            "sort": [],
+            "limit": 3,
+            "fields": [
+              "column-1",
+              "column-2"
+            ],
+            "filters": [],
+            "sources": [
+              {
+                "id": "9cf9aed86f8ddfcf4c817ca1f2ff7bc193b3dca5cd4580ae8a4977cdb96ad5ad.t.5ryU56S66K6-5aSH5Y-w6LSm",
+                "kind": "asset"
+              }
+            ]
+          }
+        },
+        "createdAt": "2026-11-25T22:30:34.648Z",
+        "finishedAt": "2026-11-25T22:30:35.806Z"
+      }
+    ]
+  }
+}

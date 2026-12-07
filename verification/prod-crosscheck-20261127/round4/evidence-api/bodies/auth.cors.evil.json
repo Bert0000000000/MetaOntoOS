@@ -1,0 +1,18 @@
+{
+ "id": "auth.cors.evil",
+ "method": "GET",
+ "path": "http://127.0.0.1:3103/metaontoos-platform/auth/session",
+ "base": "ui",
+ "status": 403,
+ "headers": {
+  "cache-control": "no-store",
+  "connection": "keep-alive",
+  "content-type": "application/json; charset=utf-8",
+  "date": "Sun, 29 Nov 2026 20:19:41 GMT",
+  "keep-alive": "timeout=5",
+  "referrer-policy": "no-referrer",
+  "transfer-encoding": "chunked",
+  "x-content-type-options": "nosniff"
+ },
+ "body": "{\"code\":\"UNTRUSTED_ORIGIN\",\"message\":\"当前账号没有执行此操作的权限；如确需该能力，请联系管理员调整授权。\"}"
+}

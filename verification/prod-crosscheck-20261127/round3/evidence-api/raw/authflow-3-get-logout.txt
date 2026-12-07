@@ -1,0 +1,12 @@
+HTTP 303
+cache-control: no-store
+connection: keep-alive
+content-type: application/json; charset=utf-8
+date: Sun, 29 Nov 2026 19:04:03 GMT
+keep-alive: timeout=5
+location: http://127.0.0.1:3103/login?reason=signed-out
+referrer-policy: no-referrer
+set-cookie: metaontoos_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0
+transfer-encoding: chunked
+x-content-type-options: nosniff
+

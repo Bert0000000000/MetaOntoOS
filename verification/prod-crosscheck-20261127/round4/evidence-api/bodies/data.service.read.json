@@ -1,0 +1,17 @@
+{
+ "id": "data.service.read",
+ "method": "GET",
+ "path": "/api/data/services/68993a31-0efd-4629-a140-6452003570da",
+ "base": "ui",
+ "status": 200,
+ "headers": {
+  "cache-control": "no-store",
+  "connection": "keep-alive",
+  "content-type": "application/json; charset=utf-8",
+  "date": "Sun, 29 Nov 2026 20:20:07 GMT",
+  "keep-alive": "timeout=5",
+  "transfer-encoding": "chunked",
+  "x-content-type-options": "nosniff"
+ },
+ "body": "{\"id\":\"68993a31-0efd-4629-a140-6452003570da\",\"name\":\"r4c-幂等服务-20261129200805\",\"revision\":1,\"definition\":{\"source\":{\"id\":\"local-ontology\",\"kind\":\"semantic\",\"typeId\":\"object-excel-demo-workshop-1015\",\"modelVersion\":\"snapshot-5\"},\"columns\":[\"objectId\",\"revision\",\"property-excel-demo-workshop-1015-code\",\"property-excel-demo-workshop-1015-name\"],\"filters\":[],\"maxRows\":50,\"description\":\"r4c 幂等/配额验收服务\"},\"digest\":\"31b4335c65e18c8749b449831d547f7a8619e988b80c800b3e8419fb8fc1441c\",\"status\":\"retired\",\"createdBy\":\"local-operator\",\"createdAt\":\"2026-11-29T20:07:46.489Z\",\"updatedAt\":\"2026-11-29T20:07:50.938Z\",\"publishedAt\":\"2026-11-29T20:07:46.856Z\",\"invocationCount\":6,\"recentVersions\":[{\"revision\":1,\"digest\":\"31b4335c65e18c8749b449831d547f7a8619e988b80c800b3e8419fb8fc1441c\",\"createdBy\":\"local-operator\",\"createdAt\":\"2026-11-29T20:07:46.856Z\"}]}"
+}

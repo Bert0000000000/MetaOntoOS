@@ -1,0 +1,145 @@
+﻿{
+  "steps": [
+    {
+      "label": "catalog",
+      "url": "http://127.0.0.1:3103/workbench",
+      "text": "HuntianOS\n新会话\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\n插件\n自动化任务\n更多\n工作区\nworkspace\n个人工作区\n新会话\n发布态设备清单及来源说明\n2天\n查询平台设备台账清单\n2天\n入库单明细查询与物料编码相关对象排查\n28天\n本体实体数据统计与柱状图\n28天\n采购订单明细与供应商分析\n1个月\n展开其余 6 个会话\n工作台操作员\n官方网站\n退出登录\n设置\n数据目录\n数据接入\n业务对象\n待处理\n数据运算\n运行记录\n数据服务\n添加数据\n\n数据中心 / 数据目录\n\n数据目录\n\n找到业务需要的数据，了解内容、使用情况和接下来要做的事。\n\n上传与登记\n刷新目录\n143 份可访问的数据\n119 个来源数据集\n13,614 条已保存记录\n查看待处理\n全部数据\n最近使用\n我负责的\n已收藏\n搜索\n类型\n全部类型\n表格数据\n文档资料\n状态\n全部状态\n启用\n停用\n分组\n全部分组\n版本\n仅当前版本\n含历史版本\n\n「业务关联」列统计这份数据已登记到业务对象的映射结果与检查问题；映射次数与消费者数量见数据详情「业务关联」页。\n\n数据目录\n数据名称与用途\t当前情况\t业务关联\t最后更新\t来源\t下一步\n\n☆\n演示设备台账\n尚未填写用途说明\n表格 · 演示设备台账 · 已保存 3 行\n\t\n数据 · 可查看\n\t\n2 项问题\nobject-excel-demo-workshop-1015\n\t2026/10/16 13:15:11\t设备台账-真实Excel演示.xlsx\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\nBOM\n尚未填写用途说明\n表格 · BOM · 已保存 170 行\n\t\n数据 · 可查看\n\t未登记\t2026/10/16 13:15:13\t副本应用本体-生产齐套-poc适用(公开)(1).xlsx\n维护人 local-operator\n\t\n查看内容\n关联业务对象\n\n\n☆\nMPS主体\n尚未填写用途说明\n表格 · MPS主体 · 已保存 0 行\n\t\n数据 · 可查看\n\t未登记\t2026/10/16 13:",
+      "http": [
+        {
+          "status": 403,
+          "url": "/api/remoteConnection/loginUrl"
+        },
+        {
+          "status": 403,
+          "url": "/api/remoteConnection/loginUrl"
+        },
+        {
+          "status": 403,
+          "url": "/api/remoteConnection/loginUrl"
+        }
+      ],
+      "console": [
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+      ],
+      "flags": []
+    },
+    {
+      "label": "asset.detail",
+      "url": "http://127.0.0.1:3103/workbench",
+      "text": "HuntianOS\n新会话\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\n插件\n自动化任务\n更多\n工作区\nworkspace\n个人工作区\n发布态设备清单及来源说明\n2天\n查询平台设备台账清单\n2天\n入库单明细查询与物料编码相关对象排查\n28天\n本体实体数据统计与柱状图\n采购订单明细与供应商分析\n1个月\n展开其余 6 个会话\n工作台操作员\n官方网站\n退出登录\n设置\n入库单明细查询与物料编码相关对象排查\nHuntianOS\n会话面板\n对话\n轨迹\n统计\n环境\ndefault-workspace\n/workspace/deepseek-harness\n加载更早\n入库单明细 这个下面有多少实体数据？\n11月1日 22:08\n已完成\n已完成，用时 30秒\n\n结论：入库单明细（object-poc-inbound-order-line）当前来源共 337 行实例数据。\n\n项目\t内容\n对象\t入库单明细（object-poc-inbound-order-line，键 poc_inbound_order_line）\n实例行数\t337 行\n来源\t文件《副本应用本体-生产齐套-poc适用(公开)(1).xlsx》→ 工作表「入库单明细」\n绑定\tbinding-file-615a2c35696d222d3dc4a89e（10 个字段映射，文件模式）\n读取口径\t已入库文件数据，按数据集分页统计总行数\n本体版本\t草稿 revision 22，读取时间 2026-11-01 22:08（Asia/Shanghai）\n\n说明与限制：\n\n337 是业务实例行数，不是建模数量；该对象的建模属性为 10 个（入库明细标识、入库单标识、采购单行号、物料编码、物料名称、采购订单数量、本次入库数量、待入库剩余数量、库位、采购订单）。\n我另外尝试按字段做精确查询（草稿与已发布两种模式）均返回“对象查询未完成”，因此暂时无法按条件筛选或对“本次入库数量”等字段做求和；这不代表数据为空，只表示精确查询链路未通过（可能与该对象尚未发布、字段绑定或权限状态有关）。\n\n下一步建议：",
+      "http": [
+        {
+          "status": 409,
+          "url": "/metaontoos-platform/recognition-session"
+        }
+      ],
+      "console": [
+        "Failed to load resource: the server responded with a status of 409 (Conflict)"
+      ],
+      "flags": [
+        "失败"
+      ]
+    },
+    {
+      "label": "asset.relationTab",
+      "url": "http://127.0.0.1:3103/workbench",
+      "text": "HuntianOS\n新会话\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\n插件\n自动化任务\n更多\n工作区\nworkspace\n个人工作区\n发布态设备清单及来源说明\n2天\n查询平台设备台账清单\n2天\n入库单明细查询与物料编码相关对象排查\n28天\n本体实体数据统计与柱状图\n采购订单明细与供应商分析\n1个月\n展开其余 6 个会话\n工作台操作员\n官方网站\n退出登录\n设置\n入库单明细查询与物料编码相关对象排查\nHuntianOS\n会话面板\n对话\n轨迹\n统计\n环境\ndefault-workspace\n/workspace/deepseek-harness\n加载更早\n入库单明细 这个下面有多少实体数据？\n11月1日 22:08\n已完成\n已完成，用时 30秒\n\n结论：入库单明细（object-poc-inbound-order-line）当前来源共 337 行实例数据。\n\n项目\t内容\n对象\t入库单明细（object-poc-inbound-order-line，键 poc_inbound_order_line）\n实例行数\t337 行\n来源\t文件《副本应用本体-生产齐套-poc适用(公开)(1).xlsx》→ 工作表「入库单明细」\n绑定\tbinding-file-615a2c35696d222d3dc4a89e（10 个字段映射，文件模式）\n读取口径\t已入库文件数据，按数据集分页统计总行数\n本体版本\t草稿 revision 22，读取时间 2026-11-01 22:08（Asia/Shanghai）\n\n说明与限制：\n\n337 是业务实例行数，不是建模数量；该对象的建模属性为 10 个（入库明细标识、入库单标识、采购单行号、物料编码、物料名称、采购订单数量、本次入库数量、待入库剩余数量、库位、采购订单）。\n我另外尝试按字段做精确查询（草稿与已发布两种模式）均返回“对象查询未完成”，因此暂时无法按条件筛选或对“本次入库数量”等字段做求和；这不代表数据为空，只表示精确查询链路未通过（可能与该对象尚未发布、字段绑定或权限状态有关）。\n\n下一步建议：",
+      "http": [],
+      "console": [],
+      "flags": [
+        "失败"
+      ]
+    },
+    {
+      "label": "deeplink.ontology",
+      "url": "http://127.0.0.1:3103/workbench/ontology",
+      "text": "HuntianOS\n新会话\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\n插件\n自动化任务\n更多\n工作区\nworkspace\n个人工作区\n工作台操作员\n官方网站\n退出登录\n设置\n探索未至之境预览版\n选择工作区\n选择一个工作区开始",
+      "http": [
+        {
+          "status": 409,
+          "url": "/api/settings/describe"
+        },
+        {
+          "status": 409,
+          "url": "/api/dynamicCordisRunner/syncInspectManifest"
+        },
+        {
+          "status": 409,
+          "url": "/api/dynamicCordisRunner/inventory"
+        },
+        {
+          "status": 409,
+          "url": "/api/remoteConnection/status"
+        },
+        {
+          "status": 409,
+          "url": "/api/cotTranslation/limits"
+        },
+        {
+          "status": 409,
+          "url": "/api/session/modelCatalog"
+        },
+        {
+          "status": 409,
+          "url": "/api/credentials/describe"
+        },
+        {
+          "status": 409,
+          "url": "/api/web/listProviders"
+        },
+        {
+          "status": 409,
+          "url": "/api/dynamicCordisRunner/inventory"
+        },
+        {
+          "status": 409,
+          "url": "/api/agentPresets/list"
+        }
+      ],
+      "console": [
+        "Failed to load resource: the server responded with a status of 409 (Conflict)",
+        "Failed to load resource: the server responded with a status of 409 (Conflict)",
+        "[cordis-client-runner] syncing inspect providers failed: Error: gateway/internal: client api: dynamicCordisRunner/syncInspectManifest failed: transport failure ",
+        "Failed to load resource: the server responded with a status of 409 (Conflict)",
+        "[ui-cordis] reading the Cordis inventory failed: Error: gateway/internal: client api: dynamicCordisRunner/inventory failed: transport failure for /api/dynamicCo",
+        "Failed to load resource: the server responded with a status of 409 (Conflict)"
+      ],
+      "flags": []
+    },
+    {
+      "label": "ai.knowledge",
+      "url": "http://127.0.0.1:3103/workbench",
+      "text": "HuntianOS\n新会话\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\n插件\n自动化任务\n更多\n工作区\nworkspace\n个人工作区\n发布态设备清单及来源说明\n2天\n查询平台设备台账清单\n2天\n入库单明细查询与物料编码相关对象排查\n28天\n本体实体数据统计与柱状图\n28天\n采购订单明细与供应商分析\n1个月\n展开其余 6 个会话\n工作台操作员\n官方网站\n退出登录\n设置\nAI 中心\n\n配置数字员工，连接协作能力，管理任务与测评。\n\n数字员工\n知识库\nA2A / MCP 连接\n任务与测评\n知识库\n\n知识接入必须引用数据中心资产或数据集；入库时记录来源与来源摘要。文档按空行分段、每段最多 800 字切片，同一内容不会重复写入。当前是子串检索，向量检索待嵌入模型选定。\n\n标题\n数据中心来源\n请选择数据中心资产或数据集\n资产 · 演示设备台账（资产 · 演示设备台账）\n资产 · BOM（资产 · BOM）\n资产 · MPS主体（资产 · MPS主体）\n资产 · MPS计划明细行（资产 · MPS计划明细行）\n资产 · MRP运行结果（资产 · MRP运行结果）\n资产 · POC范围说明（资产 · POC范围说明）\n资产 · 产成品（资产 · 产成品）\n资产 · 仓库（资产 · 仓库）\n资产 · 供应商（资产 · 供应商）\n资产 · 入库单主体（资产 · 入库单主体）\n资产 · 入库单明细（资产 · 入库单明细）\n资产 · 到货单主体（资产 · 到货单主体）\n资产 · 到货单明细（资产 · 到货单明细）\n资产 · 发运详情（资产 · 发运详情）\n资产 · 工艺路线主体（资产 · 工艺路线主体）\n资产 · 工艺路线明细（资产 · 工艺路线明细）\n资产 · 库存情况（资产 · 库存情况）\n资产 · 物料（资产 · 物料）\n资产 · 生产任务单（资产 · 生产任务单）\n资产 · 生产任务明细（资产 · 生产任务明细）\n资产 · 生产工单（资产 · 生产工单）\n资产 · 计划变更单（资产 · 计划变更单）\n资产 · 设备信息（资产 · 设备信",
+      "http": [
+        {
+          "status": 403,
+          "url": "/api/remoteConnection/loginUrl"
+        },
+        {
+          "status": 403,
+          "url": "/api/remoteConnection/loginUrl"
+        },
+        {
+          "status": 409,
+          "url": "/metaontoos-platform/dsh-runtime"
+        }
+      ],
+      "console": [
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 409 (Conflict)"
+      ],
+      "flags": []
+    },
+    {
+      "label": "ai.knowledge.sources",
+      "url": "http://127.0.0.1:3103/workbench",
+      "text": "HuntianOS\n新会话\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\n插件\n自动化任务\n更多\n工作区\nworkspace\n个人工作区\n发布态设备清单及来源说明\n2天\n查询平台设备台账清单\n2天\n入库单明细查询与物料编码相关对象排查\n28天\n本体实体数据统计与柱状图\n28天\n采购订单明细与供应商分析\n1个月\n展开其余 6 个会话\n工作台操作员\n官方网站\n退出登录\n设置\nAI 中心\n\n配置数字员工，连接协作能力，管理任务与测评。\n\n数字员工\n知识库\nA2A / MCP 连接\n任务与测评\n知识库\n\n知识接入必须引用数据中心资产或数据集；入库时记录来源与来源摘要。文档按空行分段、每段最多 800 字切片，同一内容不会重复写入。当前是子串检索，向量检索待嵌入模型选定。\n\n标题\n数据中心来源\n请选择数据中心资产或数据集\n资产 · 演示设备台账（资产 · 演示设备台账）\n资产 · BOM（资产 · BOM）\n资产 · MPS主体（资产 · MPS主体）\n资产 · MPS计划明细行（资产 · MPS计划明细行）\n资产 · MRP运行结果（资产 · MRP运行结果）\n资产 · POC范围说明（资产 · POC范围说明）\n资产 · 产成品（资产 · 产成品）\n资产 · 仓库（资产 · 仓库）\n资产 · 供应商（资产 · 供应商）\n资产 · 入库单主体（资产 · 入库单主体）\n资产 · 入库单明细（资产 · 入库单明细）\n资产 · 到货单主体（资产 · 到货单主体）\n资产 · 到货单明细（资产 · 到货单明细）\n资产 · 发运详情（资产 · 发运详情）\n资产 · 工艺路线主体（资产 · 工艺路线主体）\n资产 · 工艺路线明细（资产 · 工艺路线明细）\n资产 · 库存情况（资产 · 库存情况）\n资产 · 物料（资产 · 物料）\n资产 · 生产任务单（资产 · 生产任务单）\n资产 · 生产任务明细（资产 · 生产任务明细）\n资产 · 生产工单（资产 · 生产工单）\n资产 · 计划变更单（资产 · 计划变更单）\n资产 · 设备信息（资产 · 设备信",
+      "http": [],
+      "console": [],
+      "flags": []
+    }
+  ]
+}

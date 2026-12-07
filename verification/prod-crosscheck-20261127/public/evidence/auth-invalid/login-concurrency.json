@@ -1,0 +1,99 @@
+{
+  "generatedAt": "2026-11-27T11:33:04.605Z",
+  "requestBodySha256": "f839044c4b74d0b30ea2001da147b3f44eb3429ad2b1721ce412e0b27341e637",
+  "requestBodyBytes": 84,
+  "credentials": {
+    "email": "audit-probe-20261127@example.invalid",
+    "password": "NotARealPassword-2026!"
+  },
+  "totalPostsThisScript": 3,
+  "single": {
+    "tag": "single",
+    "startedAt": 1639004962,
+    "endedAt": 1639005003.8,
+    "latencyMs": 41.7,
+    "status": 401,
+    "headers": {
+      "server": "nginx/1.28.3 (Ubuntu)",
+      "date": "Fri, 27 Nov 2026 11:32:44 GMT",
+      "content-type": "application/json; charset=utf-8",
+      "transfer-encoding": "chunked",
+      "connection": "close",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "no-referrer"
+    },
+    "body": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}",
+    "bodyBytes": 66
+  },
+  "pair": {
+    "requestedTogether": true,
+    "pairStart": 1639005363.5,
+    "pairEnd": 1639005410.9,
+    "wallClockMs": 47.4,
+    "a": {
+      "tag": "pair-a",
+      "startedAt": 1639005363.5,
+      "endedAt": 1639005398.7,
+      "latencyMs": 35.1,
+      "status": 401,
+      "headers": {
+        "server": "nginx/1.28.3 (Ubuntu)",
+        "date": "Fri, 27 Nov 2026 11:32:45 GMT",
+        "content-type": "application/json; charset=utf-8",
+        "transfer-encoding": "chunked",
+        "connection": "close",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer"
+      },
+      "body": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}",
+      "bodyBytes": 66
+    },
+    "b": {
+      "tag": "pair-b",
+      "startedAt": 1639005364.5,
+      "endedAt": 1639005409.5,
+      "latencyMs": 45.1,
+      "status": 401,
+      "headers": {
+        "server": "nginx/1.28.3 (Ubuntu)",
+        "date": "Fri, 27 Nov 2026 11:32:45 GMT",
+        "content-type": "application/json; charset=utf-8",
+        "transfer-encoding": "chunked",
+        "connection": "close",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer"
+      },
+      "body": "{\"message\":\"请登录后访问工作区。\",\"code\":\"UNAUTHORIZED\"}",
+      "bodyBytes": 66
+    },
+    "startsDeltaMs": -1,
+    "latenciesDifferenceMs": -10,
+    "overlapMs": 34.2
+  },
+  "rateLimitSignals": [
+    {
+      "tag": "single",
+      "status": 401,
+      "retryAfter": null,
+      "rateLimit": null,
+      "setCookie": null
+    },
+    {
+      "tag": "pair-a",
+      "status": 401,
+      "retryAfter": null,
+      "rateLimit": null,
+      "setCookie": null
+    },
+    {
+      "tag": "pair-b",
+      "status": 401,
+      "retryAfter": null,
+      "rateLimit": null,
+      "setCookie": null
+    }
+  ]
+}

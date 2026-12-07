@@ -1,0 +1,1490 @@
+[
+ {
+  "file": "backend/src/ai/controller.ts",
+  "name": "AiController",
+  "base": "api/ai",
+  "routes": [
+   {
+    "method": "POST",
+    "path": "/api/ai/resources/:id/check",
+    "handler": "HttpCode",
+    "line": 7
+   },
+   {
+    "method": "POST",
+    "path": "/api/ai/resources/:id/calls",
+    "handler": "HttpCode",
+    "line": 8
+   },
+   {
+    "method": "GET",
+    "path": "/api/ai/resources/:id/calls",
+    "handler": "calls",
+    "line": 9
+   },
+   {
+    "method": "GET",
+    "path": "/api/ai/model-calls/:id",
+    "handler": "call",
+    "line": 10
+   },
+   {
+    "method": "POST",
+    "path": "/api/ai/model-calls/:id/cancel",
+    "handler": "HttpCode",
+    "line": 11
+   },
+   {
+    "method": "GET",
+    "path": "/api/ai/model-credentials",
+    "handler": "modelCredentials",
+    "line": 12
+   },
+   {
+    "method": "GET",
+    "path": "/api/ai/resources",
+    "handler": "list",
+    "line": 13
+   },
+   {
+    "method": "GET",
+    "path": "/api/ai/resources/:id",
+    "handler": "get",
+    "line": 14
+   },
+   {
+    "method": "POST",
+    "path": "/api/ai/resources",
+    "handler": "HttpCode",
+    "line": 15
+   },
+   {
+    "method": "PUT",
+    "path": "/api/ai/resources/:id",
+    "handler": "save",
+    "line": 16
+   },
+   {
+    "method": "POST",
+    "path": "/api/ai/resources/:id/publish",
+    "handler": "HttpCode",
+    "line": 17
+   },
+   {
+    "method": "POST",
+    "path": "/api/ai/resources/:id/status",
+    "handler": "HttpCode",
+    "line": 18
+   },
+   {
+    "method": "GET",
+    "path": "/api/ai/resources/:id/versions",
+    "handler": "versions",
+    "line": 19
+   },
+   {
+    "method": "GET",
+    "path": "/api/ai/resources/:id/versions/:version",
+    "handler": "version",
+    "line": 20
+   },
+   {
+    "method": "GET",
+    "path": "/api/ai/employees",
+    "handler": "runtimeEmployees",
+    "line": 21
+   },
+   {
+    "method": "GET",
+    "path": "/api/ai/employees/:id/versions/:version",
+    "handler": "runtimeEmployeeVersion",
+    "line": 22
+   },
+   {
+    "method": "POST",
+    "path": "/api/ai/runs/events",
+    "handler": "HttpCode",
+    "line": 23
+   },
+   {
+    "method": "GET",
+    "path": "/api/ai/runs",
+    "handler": "listRuns",
+    "line": 24
+   },
+   {
+    "method": "GET",
+    "path": "/api/ai/runs/:id",
+    "handler": "getRun",
+    "line": 25
+   }
+  ],
+  "line": 6
+ },
+ {
+  "file": "backend/src/app.ts",
+  "name": "IdentityController",
+  "base": "api/auth",
+  "routes": [
+   {
+    "method": "GET",
+    "path": "/api/auth/config",
+    "handler": "config",
+    "line": 235
+   },
+   {
+    "method": "POST",
+    "path": "/api/auth/login",
+    "handler": "HttpCode",
+    "line": 236
+   },
+   {
+    "method": "POST",
+    "path": "/api/auth/initialize",
+    "handler": "HttpCode",
+    "line": 237
+   },
+   {
+    "method": "POST",
+    "path": "/api/auth/dev-session",
+    "handler": "HttpCode",
+    "line": 238
+   },
+   {
+    "method": "GET",
+    "path": "/api/auth/session",
+    "handler": "session",
+    "line": 239
+   },
+   {
+    "method": "POST",
+    "path": "/api/auth/logout",
+    "handler": "HttpCode",
+    "line": 240
+   },
+   {
+    "method": "GET",
+    "path": "/api/auth/accounts",
+    "handler": "accounts",
+    "line": 241
+   },
+   {
+    "method": "POST",
+    "path": "/api/auth/accounts",
+    "handler": "HttpCode",
+    "line": 242
+   }
+  ],
+  "line": 234
+ },
+ {
+  "file": "backend/src/app.ts",
+  "name": "DshConfigController",
+  "base": "api/internal/dsh",
+  "routes": [
+   {
+    "method": "GET",
+    "path": "/api/internal/dsh/config",
+    "handler": "config",
+    "line": 246
+   },
+   {
+    "method": "GET",
+    "path": "/api/internal/dsh/brand",
+    "handler": "brand",
+    "line": 247
+   },
+   {
+    "method": "GET",
+    "path": "/api/internal/dsh/version",
+    "handler": "version",
+    "line": 248
+   },
+   {
+    "method": "POST",
+    "path": "/api/internal/dsh/version",
+    "handler": "HttpCode",
+    "line": 249
+   },
+   {
+    "method": "POST",
+    "path": "/api/internal/dsh/feature",
+    "handler": "HttpCode",
+    "line": 250
+   }
+  ],
+  "line": 245
+ },
+ {
+  "file": "backend/src/app.ts",
+  "name": "PersonalAiController",
+  "base": "api/personal-ai",
+  "routes": [
+   {
+    "method": "GET",
+    "path": "/api/personal-ai/config",
+    "handler": "load",
+    "line": 254
+   },
+   {
+    "method": "POST",
+    "path": "/api/personal-ai/commands",
+    "handler": "HttpCode",
+    "line": 255
+   }
+  ],
+  "line": 253
+ },
+ {
+  "file": "backend/src/app.ts",
+  "name": "NativeCredentialController",
+  "base": "api/internal/personal-runtime",
+  "routes": [
+   {
+    "method": "POST",
+    "path": "/api/internal/personal-runtime/credentials",
+    "handler": "HttpCode",
+    "line": 259
+   }
+  ],
+  "line": 258
+ },
+ {
+  "file": "backend/src/app.ts",
+  "name": "SharedController",
+  "base": "api/shared",
+  "routes": [
+   {
+    "method": "GET",
+    "path": "/api/shared/state",
+    "handler": "load",
+    "line": 267
+   },
+   {
+    "method": "GET",
+    "path": "/api/shared/history",
+    "handler": "history",
+    "line": 268
+   },
+   {
+    "method": "POST",
+    "path": "/api/shared/commands",
+    "handler": "HttpCode",
+    "line": 269
+   },
+   {
+    "method": "POST",
+    "path": "/api/shared/evaluate",
+    "handler": "HttpCode",
+    "line": 270
+   },
+   {
+    "method": "POST",
+    "path": "/api/shared/credentials/check",
+    "handler": "HttpCode",
+    "line": 271
+   },
+   {
+    "method": "GET",
+    "path": "/api/shared/parameters/:centre/:key",
+    "handler": "parameter",
+    "line": 272
+   }
+  ],
+  "line": 266
+ },
+ {
+  "file": "backend/src/app.ts",
+  "name": "OntologyController",
+  "base": "api/ontology",
+  "routes": [
+   {
+    "method": "GET",
+    "path": "/api/ontology/model",
+    "handler": "load",
+    "line": 279
+   },
+   {
+    "method": "GET",
+    "path": "/api/ontology/archive/model",
+    "handler": "archiveModel",
+    "line": 284
+   },
+   {
+    "method": "GET",
+    "path": "/api/ontology/modeling/registration-context",
+    "handler": "registrationContext",
+    "line": 285
+   },
+   {
+    "method": "POST",
+    "path": "/api/ontology/model/publish",
+    "handler": "HttpCode",
+    "line": 286
+   },
+   {
+    "method": "POST",
+    "path": "/api/ontology/objects/query",
+    "handler": "HttpCode",
+    "line": 299
+   },
+   {
+    "method": "POST",
+    "path": "/api/ontology/measures/query",
+    "handler": "HttpCode",
+    "line": 306
+   },
+   {
+    "method": "POST",
+    "path": "/api/ontology/modeling/command",
+    "handler": "HttpCode",
+    "line": 313
+   },
+   {
+    "method": "POST",
+    "path": "/api/ontology/modeling/check",
+    "handler": "HttpCode",
+    "line": 314
+   },
+   {
+    "method": "PUT",
+    "path": "/api/ontology/model",
+    "handler": "save",
+    "line": 315
+   },
+   {
+    "method": "POST",
+    "path": "/api/ontology/import",
+    "handler": "HttpCode",
+    "line": 316
+   },
+   {
+    "method": "GET",
+    "path": "/api/ontology/drafts",
+    "handler": "list",
+    "line": 317
+   },
+   {
+    "method": "POST",
+    "path": "/api/ontology/drafts",
+    "handler": "HttpCode",
+    "line": 318
+   },
+   {
+    "method": "POST",
+    "path": "/api/ontology/drafts/copy",
+    "handler": "HttpCode",
+    "line": 319
+   },
+   {
+    "method": "PUT",
+    "path": "/api/ontology/drafts/:id",
+    "handler": "saveDraft",
+    "line": 320
+   },
+   {
+    "method": "POST",
+    "path": "/api/ontology/drafts/:id/remove",
+    "handler": "HttpCode",
+    "line": 321
+   },
+   {
+    "method": "POST",
+    "path": "/api/ontology/drafts/:id/restore",
+    "handler": "HttpCode",
+    "line": 322
+   },
+   {
+    "method": "POST",
+    "path": "/api/ontology/drafts/:id/complete",
+    "handler": "HttpCode",
+    "line": 323
+   }
+  ],
+  "line": 275
+ },
+ {
+  "file": "backend/src/app.ts",
+  "name": "RecognitionController",
+  "base": "api/ontology/recognition",
+  "routes": [
+   {
+    "method": "GET",
+    "path": "/api/ontology/recognition/tasks",
+    "handler": "list",
+    "line": 327
+   },
+   {
+    "method": "POST",
+    "path": "/api/ontology/recognition/tasks",
+    "handler": "HttpCode",
+    "line": 328
+   },
+   {
+    "method": "POST",
+    "path": "/api/ontology/recognition/tasks/:id/files/:fileId/remove",
+    "handler": "HttpCode",
+    "line": 329
+   },
+   {
+    "method": "POST",
+    "path": "/api/ontology/recognition/tasks/:id/indexes",
+    "handler": "HttpCode",
+    "line": 330
+   },
+   {
+    "method": "POST",
+    "path": "/api/ontology/recognition/tasks/:id/index-suggestions",
+    "handler": "HttpCode",
+    "line": 331
+   },
+   {
+    "method": "GET",
+    "path": "/api/ontology/recognition/tasks/:id",
+    "handler": "get",
+    "line": 332
+   },
+   {
+    "method": "POST",
+    "path": "/api/ontology/recognition/tasks/:id/draft",
+    "handler": "HttpCode",
+    "line": 333
+   },
+   {
+    "method": "POST",
+    "path": "/api/ontology/recognition/tasks/:id/prepare",
+    "handler": "HttpCode",
+    "line": 334
+   },
+   {
+    "method": "POST",
+    "path": "/api/ontology/recognition/tasks/:id/analyze",
+    "handler": "HttpCode",
+    "line": 335
+   },
+   {
+    "method": "POST",
+    "path": "/api/ontology/recognition/tasks/:id/start",
+    "handler": "HttpCode",
+    "line": 336
+   },
+   {
+    "method": "POST",
+    "path": "/api/ontology/recognition/tasks/:id/candidates",
+    "handler": "HttpCode",
+    "line": 337
+   },
+   {
+    "method": "POST",
+    "path": "/api/ontology/recognition/tasks/:id/cancel",
+    "handler": "HttpCode",
+    "line": 338
+   },
+   {
+    "method": "POST",
+    "path": "/api/ontology/recognition/tasks/:id/adopt",
+    "handler": "HttpCode",
+    "line": 339
+   }
+  ],
+  "line": 326
+ },
+ {
+  "file": "backend/src/app.ts",
+  "name": "HealthController",
+  "base": "",
+  "routes": [],
+  "line": 342
+ },
+ {
+  "file": "backend/src/app.ts",
+  "name": "MetricsController",
+  "base": "",
+  "routes": [],
+  "line": 344
+ },
+ {
+  "file": "backend/src/application/controller.ts",
+  "name": "ApplicationController",
+  "base": "api/application",
+  "routes": [
+   {
+    "method": "POST",
+    "path": "/api/application/capability",
+    "handler": "HttpCode",
+    "line": 18
+   },
+   {
+    "method": "POST",
+    "path": "/api/application/proposals",
+    "handler": "HttpCode",
+    "line": 19
+   },
+   {
+    "method": "POST",
+    "path": "/api/application/proposals/list",
+    "handler": "HttpCode",
+    "line": 20
+   },
+   {
+    "method": "GET",
+    "path": "/api/application/proposals/:id",
+    "handler": "read",
+    "line": 21
+   },
+   {
+    "method": "POST",
+    "path": "/api/application/proposals/:id/confirm",
+    "handler": "HttpCode",
+    "line": 22
+   },
+   {
+    "method": "POST",
+    "path": "/api/application/proposals/:id/execute",
+    "handler": "HttpCode",
+    "line": 23
+   },
+   {
+    "method": "POST",
+    "path": "/api/application/proposals/:id/compensate",
+    "handler": "HttpCode",
+    "line": 24
+   },
+   {
+    "method": "POST",
+    "path": "/api/application/apps/list",
+    "handler": "HttpCode",
+    "line": 25
+   },
+   {
+    "method": "POST",
+    "path": "/api/application/apps/save",
+    "handler": "HttpCode",
+    "line": 26
+   },
+   {
+    "method": "GET",
+    "path": "/api/application/apps/:id",
+    "handler": "appRead",
+    "line": 27
+   },
+   {
+    "method": "POST",
+    "path": "/api/application/apps/:id/publish",
+    "handler": "HttpCode",
+    "line": 28
+   },
+   {
+    "method": "POST",
+    "path": "/api/application/apps/:id/retire",
+    "handler": "HttpCode",
+    "line": 29
+   }
+  ],
+  "line": 17
+ },
+ {
+  "file": "backend/src/data-mapping/controller.ts",
+  "name": "DataMappingController",
+  "base": "api/data/semantic/mapping",
+  "routes": [
+   {
+    "method": "GET",
+    "path": "/api/data/semantic/mapping/context",
+    "handler": "context",
+    "line": 29
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/semantic/mapping/coverage",
+    "handler": "coverage",
+    "line": 30
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/semantic/mapping/runs",
+    "handler": "runs",
+    "line": 31
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/semantic/mapping/runs/:id",
+    "handler": "run",
+    "line": 32
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/semantic/mapping/checks",
+    "handler": "HttpCode",
+    "line": 33
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/semantic/mapping/runs/:id/apply",
+    "handler": "HttpCode",
+    "line": 34
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/semantic/mapping/runs/:id/reconcile",
+    "handler": "HttpCode",
+    "line": 35
+   }
+  ],
+  "line": 28
+ },
+ {
+  "file": "backend/src/data/controller.ts",
+  "name": "DataController",
+  "base": "api/data",
+  "routes": [
+   {
+    "method": "POST",
+    "path": "/api/data/registrations",
+    "handler": "HttpCode",
+    "line": 24
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/assets",
+    "handler": "list",
+    "line": 28
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/operations",
+    "handler": "operations",
+    "line": 29
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/governance",
+    "handler": "governance",
+    "line": 30
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/service-calls",
+    "handler": "serviceCalls",
+    "line": 31
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/compute/definitions",
+    "handler": "computeDefinitions",
+    "line": 32
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/compute/definitions",
+    "handler": "HttpCode",
+    "line": 36
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/compute/definitions/:id",
+    "handler": "computeDefinition",
+    "line": 40
+   },
+   {
+    "method": "PUT",
+    "path": "/api/data/compute/definitions/:id",
+    "handler": "updateComputeDefinition",
+    "line": 44
+   },
+   {
+    "method": "DELETE",
+    "path": "/api/data/compute/definitions/:id",
+    "handler": "deleteComputeDefinition",
+    "line": 48
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/compute/definitions/:id/runs",
+    "handler": "HttpCode",
+    "line": 52
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/compute/runs",
+    "handler": "computeRuns",
+    "line": 56
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/compute/runs/:id",
+    "handler": "computeRun",
+    "line": 57
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/metrics",
+    "handler": "metricDefinitions",
+    "line": 61
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/metrics",
+    "handler": "HttpCode",
+    "line": 65
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/metrics/:id",
+    "handler": "metricDefinition",
+    "line": 69
+   },
+   {
+    "method": "PUT",
+    "path": "/api/data/metrics/:id",
+    "handler": "updateMetricDefinition",
+    "line": 73
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/metrics/:id/versions",
+    "handler": "metricVersions",
+    "line": 77
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/metrics/:id/versions/:from/diff/:to",
+    "handler": "diffMetricVersions",
+    "line": 81
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/metrics/:id/versions/:revision",
+    "handler": "metricVersion",
+    "line": 85
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/metrics/:id/query",
+    "handler": "HttpCode",
+    "line": 89
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/metrics/:id/consistency",
+    "handler": "HttpCode",
+    "line": 93
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/services",
+    "handler": "dataServices",
+    "line": 97
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/services",
+    "handler": "HttpCode",
+    "line": 101
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/services/:id",
+    "handler": "dataService",
+    "line": 105
+   },
+   {
+    "method": "PUT",
+    "path": "/api/data/services/:id",
+    "handler": "updateDataService",
+    "line": 109
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/services/:id/publish",
+    "handler": "HttpCode",
+    "line": 113
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/services/:id/retire",
+    "handler": "HttpCode",
+    "line": 118
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/services/:id/consumers",
+    "handler": "serviceConsumers",
+    "line": 123
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/services/:id/consumers",
+    "handler": "HttpCode",
+    "line": 127
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/services/:id/consumers/:consumer/approve",
+    "handler": "HttpCode",
+    "line": 131
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/services/:id/consumers/:consumer/revoke",
+    "handler": "HttpCode",
+    "line": 136
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/services/:id/invoke",
+    "handler": "HttpCode",
+    "line": 141
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/services/:id/invocations",
+    "handler": "serviceInvocations",
+    "line": 145
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/assets/:id/columnar",
+    "handler": "HttpCode",
+    "line": 148
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/columnar",
+    "handler": "columnar",
+    "line": 153
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/columnar",
+    "handler": "HttpCode",
+    "line": 156
+   },
+   {
+    "method": "DELETE",
+    "path": "/api/data/columnar/:id",
+    "handler": "deleteColumnar",
+    "line": 160
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/columnar/:id/verify",
+    "handler": "HttpCode",
+    "line": 164
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/columnar/:id/query",
+    "handler": "HttpCode",
+    "line": 169
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/records/:typeId",
+    "handler": "HttpCode",
+    "line": 173
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/records/:typeId/:objectId/history",
+    "handler": "platformRecordHistory",
+    "line": 177
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/records/:typeId/:objectId",
+    "handler": "platformRecord",
+    "line": 180
+   },
+   {
+    "method": "DELETE",
+    "path": "/api/data/records/:typeId/:objectId",
+    "handler": "deletePlatformRecord",
+    "line": 184
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/assets/:id",
+    "handler": "get",
+    "line": 188
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/assets/:id/impact",
+    "handler": "impactAnalysis",
+    "line": 192
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/impact/model",
+    "handler": "HttpCode",
+    "line": 197
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/assets/:id/rows",
+    "handler": "rows",
+    "line": 202
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/assets/:id/query",
+    "handler": "HttpCode",
+    "line": 203
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/assets/:id/favorite",
+    "handler": "HttpCode",
+    "line": 207
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/assets/:id/versions",
+    "handler": "versions",
+    "line": 212
+   },
+   {
+    "method": "PUT",
+    "path": "/api/data/assets/:id",
+    "handler": "save",
+    "line": 216
+   }
+  ],
+  "line": 23
+ },
+ {
+  "file": "backend/src/data/integration-controller.ts",
+  "name": "DataIntegrationController",
+  "base": "api/data/integration",
+  "routes": [
+   {
+    "method": "GET",
+    "path": "/api/data/integration/connectors",
+    "handler": "connectors",
+    "line": 34
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/integration/connectors/postgresql/spec",
+    "handler": "HttpCode",
+    "line": 35
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/integration/connectors/postgresql/sources",
+    "handler": "postgresSources",
+    "line": 36
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/integration/connectors/postgresql/sources",
+    "handler": "HttpCode",
+    "line": 37
+   },
+   {
+    "method": "PUT",
+    "path": "/api/data/integration/connectors/postgresql/sources/:id",
+    "handler": "savePostgresSource",
+    "line": 38
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/integration/connectors/postgresql/sources/:id/check",
+    "handler": "HttpCode",
+    "line": 39
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/integration/connectors/postgresql/sources/:id/discover",
+    "handler": "HttpCode",
+    "line": 40
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/integration/sources",
+    "handler": "sources",
+    "line": 41
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/integration/sources",
+    "handler": "HttpCode",
+    "line": 42
+   },
+   {
+    "method": "PUT",
+    "path": "/api/data/integration/sources/:id",
+    "handler": "saveSource",
+    "line": 43
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/integration/sources/:id/inspect",
+    "handler": "HttpCode",
+    "line": 44
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/integration/sources/:id/operations/:operationId/invoke",
+    "handler": "HttpCode",
+    "line": 45
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/integration/sources/:id/operations/:operationId/receipts",
+    "handler": "sourceOperationReceipts",
+    "line": 46
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/integration/sources/:id/operations/:operationId/receipts/:requestId",
+    "handler": "sourceOperationReceipt",
+    "line": 47
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/integration/sources/:id/operations/:operationId/reconcile",
+    "handler": "HttpCode",
+    "line": 48
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/integration/datasets",
+    "handler": "datasets",
+    "line": 49
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/integration/schedules",
+    "handler": "schedules",
+    "line": 50
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/integration/schedules/run",
+    "handler": "HttpCode",
+    "line": 51
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/integration/schedules/dispatches",
+    "handler": "scheduleDispatches",
+    "line": 53
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/integration/schedules/dispatches/retry",
+    "handler": "HttpCode",
+    "line": 54
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/integration/schedules/:datasetId/cancel",
+    "handler": "HttpCode",
+    "line": 55
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/integration/datasets",
+    "handler": "HttpCode",
+    "line": 56
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/integration/datasets/:id",
+    "handler": "getDataset",
+    "line": 57
+   },
+   {
+    "method": "PUT",
+    "path": "/api/data/integration/datasets/:id",
+    "handler": "saveDataset",
+    "line": 58
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/integration/datasets/:id/rows",
+    "handler": "rows",
+    "line": 59
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/integration/datasets/:id/partitions",
+    "handler": "partitions",
+    "line": 60
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/integration/datasets/:id/backfills",
+    "handler": "HttpCode",
+    "line": 61
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/integration/datasets/:id/backfills",
+    "handler": "backfills",
+    "line": 62
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/integration/backfills",
+    "handler": "allBackfills",
+    "line": 64
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/integration/backfills/:id",
+    "handler": "getBackfill",
+    "line": 65
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/integration/backfills/:id/retry",
+    "handler": "HttpCode",
+    "line": 66
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/integration/backfills/:id/cancel",
+    "handler": "HttpCode",
+    "line": 67
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/integration/datasets/:id/quality-checks",
+    "handler": "HttpCode",
+    "line": 68
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/integration/datasets/:id/quality-checks",
+    "handler": "latestQualityCheck",
+    "line": 69
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/integration/datasets/:id/slo-evaluations",
+    "handler": "HttpCode",
+    "line": 70
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/integration/datasets/:id/slo-evaluations",
+    "handler": "latestSloEvaluation",
+    "line": 71
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/integration/datasets/:id/runs",
+    "handler": "HttpCode",
+    "line": 72
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/integration/events",
+    "handler": "events",
+    "line": 74
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/integration/events/export",
+    "handler": "exportEvents",
+    "line": 75
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/integration/events/:id",
+    "handler": "event",
+    "line": 76
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/integration/events/:id/replay",
+    "handler": "HttpCode",
+    "line": 77
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/integration/runs",
+    "handler": "listRuns",
+    "line": 78
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/integration/runs/:id/evidence",
+    "handler": "runEvidence",
+    "line": 79
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/integration/runs/:id",
+    "handler": "getRun",
+    "line": 80
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/integration/runs/:id/cancel",
+    "handler": "HttpCode",
+    "line": 81
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/integration/runs/:id/resume",
+    "handler": "HttpCode",
+    "line": 82
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/integration/imports",
+    "handler": "HttpCode",
+    "line": 83
+   }
+  ],
+  "line": 33
+ },
+ {
+  "file": "backend/src/data/metadata-changes-controller.ts",
+  "name": "MetadataChangesController",
+  "base": "api/data/metadata-changes",
+  "routes": [
+   {
+    "method": "GET",
+    "path": "/api/data/metadata-changes/proposals",
+    "handler": "proposals",
+    "line": 14
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/metadata-changes/proposals",
+    "handler": "HttpCode",
+    "line": 15
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/metadata-changes/proposals/:id",
+    "handler": "proposal",
+    "line": 16
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/metadata-changes/proposals/:id/approve",
+    "handler": "HttpCode",
+    "line": 17
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/metadata-changes/proposals/:id/reject",
+    "handler": "HttpCode",
+    "line": 18
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/metadata-changes/proposals/:id/apply",
+    "handler": "HttpCode",
+    "line": 20
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/metadata-changes/rebuild",
+    "handler": "HttpCode",
+    "line": 22
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/metadata-changes/log",
+    "handler": "log",
+    "line": 23
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/metadata-changes/projects",
+    "handler": "projects",
+    "line": 24
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/metadata-changes/log/:id/replay",
+    "handler": "HttpCode",
+    "line": 26
+   }
+  ],
+  "line": 13
+ },
+ {
+  "file": "backend/src/data/notifications-controller.ts",
+  "name": "NotificationController",
+  "base": "api/data/notifications",
+  "routes": [
+   {
+    "method": "GET",
+    "path": "/api/data/notifications",
+    "handler": "list",
+    "line": 19
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/notifications/read-all",
+    "handler": "HttpCode",
+    "line": 20
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/notifications/:id/read",
+    "handler": "HttpCode",
+    "line": 21
+   },
+   {
+    "method": "POST",
+    "path": "/api/data/notifications/:id/dismiss",
+    "handler": "HttpCode",
+    "line": 22
+   }
+  ],
+  "line": 18
+ },
+ {
+  "file": "backend/src/knowledge/controller.ts",
+  "name": "KnowledgeController",
+  "base": "api/knowledge",
+  "routes": [
+   {
+    "method": "POST",
+    "path": "/api/knowledge/search",
+    "handler": "HttpCode",
+    "line": 10
+   },
+   {
+    "method": "POST",
+    "path": "/api/knowledge/similar",
+    "handler": "HttpCode",
+    "line": 11
+   },
+   {
+    "method": "POST",
+    "path": "/api/knowledge/combined",
+    "handler": "HttpCode",
+    "line": 12
+   },
+   {
+    "method": "POST",
+    "path": "/api/knowledge/documents",
+    "handler": "HttpCode",
+    "line": 13
+   },
+   {
+    "method": "GET",
+    "path": "/api/knowledge/documents",
+    "handler": "list",
+    "line": 14
+   }
+  ],
+  "line": 9
+ },
+ {
+  "file": "backend/src/ontology-kernel/controller.ts",
+  "name": "SemanticDataController",
+  "base": "api/data/semantic",
+  "routes": [
+   {
+    "method": "GET",
+    "path": "/api/data/semantic/status",
+    "handler": "status",
+    "line": 64
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/semantic/catalog",
+    "handler": "catalog",
+    "line": 65
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/semantic/objects",
+    "handler": "objects",
+    "line": 66
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/semantic/relations",
+    "handler": "relations",
+    "line": 67
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/semantic/paths",
+    "handler": "paths",
+    "line": 68
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/semantic/objects/:id",
+    "handler": "object",
+    "line": 69
+   },
+   {
+    "method": "GET",
+    "path": "/api/data/semantic/relations/:id",
+    "handler": "relation",
+    "line": 70
+   }
+  ],
+  "line": 63
+ },
+ {
+  "file": "backend/src/ontology-kernel/controller.ts",
+  "name": "OntologyKernelController",
+  "base": "api/ontology/kernel",
+  "routes": [
+   {
+    "method": "GET",
+    "path": "/api/ontology/kernel/models",
+    "handler": "models",
+    "line": 74
+   },
+   {
+    "method": "GET",
+    "path": "/api/ontology/kernel/models/active",
+    "handler": "activeModel",
+    "line": 75
+   },
+   {
+    "method": "POST",
+    "path": "/api/ontology/kernel/models/:modelId/versions/:version/check",
+    "handler": "HttpCode",
+    "line": 76
+   },
+   {
+    "method": "POST",
+    "path": "/api/ontology/kernel/commands",
+    "handler": "HttpCode",
+    "line": 77
+   },
+   {
+    "method": "GET",
+    "path": "/api/ontology/kernel/models/:modelId/versions/:version",
+    "handler": "model",
+    "line": 78
+   },
+   {
+    "method": "GET",
+    "path": "/api/ontology/kernel/operations/:id",
+    "handler": "operation",
+    "line": 79
+   },
+   {
+    "method": "GET",
+    "path": "/api/ontology/kernel/projection",
+    "handler": "projection",
+    "line": 80
+   },
+   {
+    "method": "POST",
+    "path": "/api/ontology/kernel/projection/rebuild",
+    "handler": "HttpCode",
+    "line": 81
+   }
+  ],
+  "line": 73
+ }
+]

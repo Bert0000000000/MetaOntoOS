@@ -1,0 +1,1632 @@
+{
+  "method": "GET",
+  "path": "/metaontoos-platform/data-api/integration/runs",
+  "status": 200,
+  "durationMs": 400,
+  "bytes": 30769,
+  "error": null,
+  "json": {
+    "items": [
+      {
+        "id": "e0171667-c627-4b28-a3e5-67527ec733e7",
+        "datasetId": "3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f",
+        "requestId": "bfac9cea-a632-4e32-bcd6-e66730a13cd9",
+        "revision": 2,
+        "kind": "sync",
+        "status": "cancelled",
+        "attempt": 1,
+        "batchId": "bfac9cea-a632-4e32-bcd6-e66730a13cd9",
+        "sourceRevision": 0,
+        "datasetRevision": 0,
+        "credentialVersion": 1,
+        "startedAt": "2026-11-26T02:46:59.525Z",
+        "finishedAt": "2026-11-26T02:47:00.130Z",
+        "pageCount": 0,
+        "rowCount": 0,
+        "durationMs": 0,
+        "sourceSnapshot": {
+          "sourceId": "2171c8d6-63f0-4a9d-884d-ac353792ed79",
+          "sourceRevision": 0,
+          "datasetRevision": 0,
+          "mode": "copy",
+          "digest": "5bb598decfd1921c84ab25f2b6b7da8843052764e6225251059fc86cd069ead5",
+          "fieldCount": 4,
+          "columnCount": 4
+        },
+        "complete": false,
+        "error": {
+          "code": "DATA_RUN_CANCELLED",
+          "message": "运行已取消，未更新可用版本。"
+        },
+        "canResume": false,
+        "contract": {
+          "policy": "strict",
+          "result": "UNCHANGED",
+          "source": "sync",
+          "changes": [],
+          "checkedAt": "2026-11-26T02:47:17.988Z",
+          "contractVersion": 1
+        },
+        "datasetName": "round6-b-dataset-1795661213750"
+      },
+      {
+        "id": "2433ffb1-1cd4-4c82-ad19-fa736a0b25ef",
+        "datasetId": "3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f",
+        "requestId": "04bcbf5c-8a57-4429-b342-4182eb39f625",
+        "revision": 5,
+        "kind": "sync",
+        "status": "succeeded",
+        "attempt": 1,
+        "batchId": "04bcbf5c-8a57-4429-b342-4182eb39f625",
+        "sourceRevision": 0,
+        "datasetRevision": 0,
+        "credentialVersion": 1,
+        "startedAt": "2026-11-26T02:46:56.318Z",
+        "finishedAt": "2026-11-26T02:46:57.454Z",
+        "pageCount": 1,
+        "rowCount": 3,
+        "durationMs": 1111,
+        "sourceSnapshot": {
+          "sourceId": "2171c8d6-63f0-4a9d-884d-ac353792ed79",
+          "sourceRevision": 0,
+          "datasetRevision": 0,
+          "mode": "copy",
+          "digest": "5bb598decfd1921c84ab25f2b6b7da8843052764e6225251059fc86cd069ead5",
+          "fieldCount": 4,
+          "columnCount": 4
+        },
+        "complete": true,
+        "error": null,
+        "canResume": false,
+        "drift": {
+          "added": [],
+          "reasons": [],
+          "removed": [],
+          "blocking": false,
+          "observed": {
+            "table": "orders",
+            "schema": "round6_c",
+            "columns": [
+              {
+                "name": "id",
+                "ordinal": 1,
+                "udtName": "int4",
+                "dataType": "integer",
+                "nullable": false,
+                "comparable": true,
+                "primaryKey": true
+              },
+              {
+                "name": "code",
+                "ordinal": 2,
+                "udtName": "text",
+                "dataType": "text",
+                "nullable": false,
+                "comparable": true,
+                "primaryKey": false
+              },
+              {
+                "name": "name",
+                "ordinal": 3,
+                "udtName": "text",
+                "dataType": "text",
+                "nullable": true,
+                "comparable": true,
+                "primaryKey": false
+              },
+              {
+                "name": "amount",
+                "ordinal": 4,
+                "udtName": "numeric",
+                "dataType": "numeric",
+                "nullable": true,
+                "comparable": true,
+                "primaryKey": false
+              },
+              {
+                "name": "updated_at",
+                "ordinal": 5,
+                "udtName": "timestamptz",
+                "dataType": "timestamp with time zone",
+                "nullable": false,
+                "comparable": true,
+                "primaryKey": false
+              }
+            ],
+            "capturedAt": "2026-11-26T02:47:15.164Z",
+            "primaryKey": [
+              "id"
+            ]
+          },
+          "checkedAt": "2026-11-26T02:47:15.164Z",
+          "keyChanged": null,
+          "typeChanged": [],
+          "acknowledged": false,
+          "deleteDetection": "none"
+        },
+        "contract": {
+          "policy": "strict",
+          "result": "UNCHANGED",
+          "source": "sync",
+          "changes": [],
+          "checkedAt": "2026-11-26T02:47:15.164Z",
+          "contractVersion": 1
+        },
+        "datasetName": "round6-b-dataset-1795661213750"
+      },
+      {
+        "id": "b2b8a4e4-217b-4146-bf8c-a10465f4a9f6",
+        "datasetId": "3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f",
+        "requestId": "e86d15e3-5098-4e86-8ffc-087c48ecfdf1",
+        "revision": 4,
+        "kind": "sync",
+        "status": "failed",
+        "attempt": 1,
+        "batchId": "e86d15e3-5098-4e86-8ffc-087c48ecfdf1",
+        "sourceRevision": 0,
+        "datasetRevision": 0,
+        "credentialVersion": 1,
+        "startedAt": "2026-11-26T02:46:54.319Z",
+        "finishedAt": "2026-11-26T02:46:54.927Z",
+        "pageCount": 0,
+        "rowCount": 0,
+        "durationMs": 584,
+        "sourceSnapshot": {
+          "sourceId": "2171c8d6-63f0-4a9d-884d-ac353792ed79",
+          "sourceRevision": 0,
+          "datasetRevision": 0,
+          "mode": "copy",
+          "digest": "5bb598decfd1921c84ab25f2b6b7da8843052764e6225251059fc86cd069ead5",
+          "fieldCount": 4,
+          "columnCount": 4
+        },
+        "complete": false,
+        "error": {
+          "code": "CONTRACT_BREAKING_REQUIRES_APPROVAL",
+          "message": "数据契约检测到破坏性结构变更：删除列 id；删除列 code；删除列 name；删除列 amount；删除列 updated_at；主键从 [id] 变更为 []。本次运行未读取数据；请重新保存数据集并显式批准后再同步。"
+        },
+        "canResume": false,
+        "drift": {
+          "added": [],
+          "reasons": [
+            "critical:source-table-missing"
+          ],
+          "removed": [
+            "id",
+            "code",
+            "name",
+            "amount",
+            "updated_at"
+          ],
+          "blocking": true,
+          "observed": null,
+          "checkedAt": "2026-11-26T02:47:13.281Z",
+          "keyChanged": {
+            "to": [],
+            "from": [
+              "id"
+            ]
+          },
+          "typeChanged": [],
+          "acknowledged": false,
+          "deleteDetection": "none"
+        },
+        "contract": {
+          "policy": "strict",
+          "result": "BREAKING",
+          "source": "sync",
+          "changes": [
+            {
+              "kind": "column-removed",
+              "noted": false,
+              "column": "id",
+              "message": "删除列 id",
+              "severity": "BREAKING"
+            },
+            {
+              "kind": "column-removed",
+              "noted": false,
+              "column": "code",
+              "message": "删除列 code",
+              "severity": "BREAKING"
+            },
+            {
+              "kind": "column-removed",
+              "noted": false,
+              "column": "name",
+              "message": "删除列 name",
+              "severity": "BREAKING"
+            },
+            {
+              "kind": "column-removed",
+              "noted": false,
+              "column": "amount",
+              "message": "删除列 amount",
+              "severity": "BREAKING"
+            },
+            {
+              "kind": "column-removed",
+              "noted": false,
+              "column": "updated_at",
+              "message": "删除列 updated_at",
+              "severity": "BREAKING"
+            },
+            {
+              "to": "",
+              "from": "id",
+              "kind": "primary-key-changed",
+              "noted": false,
+              "column": null,
+              "message": "主键从 [id] 变更为 []",
+              "severity": "BREAKING"
+            }
+          ],
+          "checkedAt": "2026-11-26T02:47:13.281Z",
+          "contractVersion": 1
+        },
+        "datasetName": "round6-b-dataset-1795661213750"
+      },
+      {
+        "id": "e6f73fd5-0ac4-44e7-823d-1854933f1b89",
+        "datasetId": "3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f",
+        "requestId": "7eb3caa5-eeca-4fd2-827c-8adb90c0a7c1",
+        "revision": 5,
+        "kind": "sync",
+        "status": "succeeded",
+        "attempt": 1,
+        "batchId": "7eb3caa5-eeca-4fd2-827c-8adb90c0a7c1",
+        "sourceRevision": 0,
+        "datasetRevision": 0,
+        "credentialVersion": 1,
+        "startedAt": "2026-11-26T02:46:51.392Z",
+        "finishedAt": "2026-11-26T02:46:52.769Z",
+        "pageCount": 1,
+        "rowCount": 3,
+        "durationMs": 1352,
+        "sourceSnapshot": {
+          "sourceId": "2171c8d6-63f0-4a9d-884d-ac353792ed79",
+          "sourceRevision": 0,
+          "datasetRevision": 0,
+          "mode": "copy",
+          "digest": "5bb598decfd1921c84ab25f2b6b7da8843052764e6225251059fc86cd069ead5",
+          "fieldCount": 4,
+          "columnCount": 4
+        },
+        "complete": true,
+        "error": null,
+        "canResume": false,
+        "drift": {
+          "added": [],
+          "reasons": [],
+          "removed": [],
+          "blocking": false,
+          "observed": {
+            "table": "orders",
+            "schema": "round6_c",
+            "columns": [
+              {
+                "name": "id",
+                "ordinal": 1,
+                "udtName": "int4",
+                "dataType": "integer",
+                "nullable": false,
+                "comparable": true,
+                "primaryKey": true
+              },
+              {
+                "name": "code",
+                "ordinal": 2,
+                "udtName": "text",
+                "dataType": "text",
+                "nullable": false,
+                "comparable": true,
+                "primaryKey": false
+              },
+              {
+                "name": "name",
+                "ordinal": 3,
+                "udtName": "text",
+                "dataType": "text",
+                "nullable": true,
+                "comparable": true,
+                "primaryKey": false
+              },
+              {
+                "name": "amount",
+                "ordinal": 4,
+                "udtName": "numeric",
+                "dataType": "numeric",
+                "nullable": true,
+                "comparable": true,
+                "primaryKey": false
+              },
+              {
+                "name": "updated_at",
+                "ordinal": 5,
+                "udtName": "timestamptz",
+                "dataType": "timestamp with time zone",
+                "nullable": false,
+                "comparable": true,
+                "primaryKey": false
+              }
+            ],
+            "capturedAt": "2026-11-26T02:47:10.285Z",
+            "primaryKey": [
+              "id"
+            ]
+          },
+          "checkedAt": "2026-11-26T02:47:10.285Z",
+          "keyChanged": null,
+          "typeChanged": [],
+          "acknowledged": false,
+          "deleteDetection": "none"
+        },
+        "contract": {
+          "policy": "strict",
+          "result": "UNCHANGED",
+          "source": "sync",
+          "changes": [],
+          "checkedAt": "2026-11-26T02:47:10.285Z",
+          "contractVersion": 1
+        },
+        "datasetName": "round6-b-dataset-1795661213750"
+      },
+      {
+        "id": "5fbd5026-7e9b-442b-b562-7761771e1f44",
+        "datasetId": "3e71ebd268e416d419d2896b4e5e4f00ef27e38739ef90e3ccc273646aef0f4f",
+        "requestId": "2aa67739-0402-4ff7-9ab6-40d4e83ce456",
+        "revision": 5,
+        "kind": "sync",
+        "status": "succeeded",
+        "attempt": 1,
+        "batchId": "2aa67739-0402-4ff7-9ab6-40d4e83ce456",
+        "sourceRevision": 0,
+        "datasetRevision": 0,
+        "credentialVersion": 1,
+        "startedAt": "2026-11-26T02:46:43.910Z",
+        "finishedAt": "2026-11-26T02:46:45.140Z",
+        "pageCount": 1,
+        "rowCount": 3,
+        "durationMs": 1192,
+        "sourceSnapshot": {
+          "sourceId": "2171c8d6-63f0-4a9d-884d-ac353792ed79",
+          "sourceRevision": 0,
+          "datasetRevision": 0,
+          "mode": "copy",
+          "digest": "5bb598decfd1921c84ab25f2b6b7da8843052764e6225251059fc86cd069ead5",
+          "fieldCount": 4,
+          "columnCount": 4
+        },
+        "complete": true,
+        "error": null,
+        "canResume": false,
+        "drift": {
+          "added": [],
+          "reasons": [],
+          "removed": [],
+          "blocking": false,
+          "observed": {
+            "table": "orders",
+            "schema": "round6_c",
+            "columns": [
+              {
+                "name": "id",
+                "ordinal": 1,
+                "udtName": "int4",
+                "dataType": "integer",
+                "nullable": false,
+                "comparable": true,
+                "primaryKey": true
+              },
+              {
+                "name": "code",
+                "ordinal": 2,
+                "udtName": "text",
+                "dataType": "text",
+                "nullable": false,
+                "comparable": true,
+                "primaryKey": false
+              },
+              {
+                "name": "name",
+                "ordinal": 3,
+                "udtName": "text",
+                "dataType": "text",
+                "nullable": true,
+                "comparable": true,
+                "primaryKey": false
+              },
+              {
+                "name": "amount",
+                "ordinal": 4,
+                "udtName": "numeric",
+                "dataType": "numeric",
+                "nullable": true,
+                "comparable": true,
+                "primaryKey": false
+              },
+              {
+                "name": "updated_at",
+                "ordinal": 5,
+                "udtName": "timestamptz",
+                "dataType": "timestamp with time zone",
+                "nullable": false,
+                "comparable": true,
+                "primaryKey": false
+              }
+            ],
+            "capturedAt": "2026-11-26T02:47:02.866Z",
+            "primaryKey": [
+              "id"
+            ]
+          },
+          "checkedAt": "2026-11-26T02:47:02.866Z",
+          "keyChanged": null,
+          "typeChanged": [],
+          "acknowledged": false,
+          "deleteDetection": "none"
+        },
+        "contract": {
+          "policy": "strict",
+          "result": "UNCHANGED",
+          "source": "sync",
+          "changes": [],
+          "checkedAt": "2026-11-26T02:47:02.866Z",
+          "contractVersion": 1
+        },
+        "datasetName": "round6-b-dataset-1795661213750"
+      },
+      {
+        "id": "24169c4e-e6a5-474e-90b5-5c99cb10c6c9",
+        "datasetId": "a8fdb8e60bbf51ac39f7a8bb4f88e5c2b9a7b37b1369c9650daa53d4cb7a7634",
+        "requestId": "6918f3df-6158-42d3-868f-122ce420feb8",
+        "revision": 2,
+        "kind": "sync",
+        "status": "cancelled",
+        "attempt": 1,
+        "batchId": "6918f3df-6158-42d3-868f-122ce420feb8",
+        "sourceRevision": 0,
+        "datasetRevision": 0,
+        "credentialVersion": 1,
+        "startedAt": "2026-11-26T02:42:51.846Z",
+        "finishedAt": "2026-11-26T02:42:52.535Z",
+        "pageCount": 0,
+        "rowCount": 0,
+        "durationMs": 0,
+        "sourceSnapshot": {
+          "sourceId": "84dec52b-48c9-44a2-980c-bcc22b3cdaf3",
+          "sourceRevision": 0,
+          "datasetRevision": 0,
+          "mode": "copy",
+          "digest": "2d5246e37ad53d5f2a0b714bbfccddada01d16c9222a75e81fd5165ec56e676d",
+          "fieldCount": 4,
+          "columnCount": 4
+        },
+        "complete": false,
+        "error": {
+          "code": "DATA_RUN_CANCELLED",
+          "message": "运行已取消，未更新可用版本。"
+        },
+        "canResume": false,
+        "contract": {
+          "policy": "strict",
+          "result": "UNCHANGED",
+          "source": "sync",
+          "changes": [],
+          "checkedAt": "2026-11-26T02:43:10.318Z",
+          "contractVersion": 1
+        },
+        "datasetName": "round6-b-dataset-1795660965431"
+      },
+      {
+        "id": "fa6bc85e-021c-4dfa-be0c-63fcc7c85120",
+        "datasetId": "a8fdb8e60bbf51ac39f7a8bb4f88e5c2b9a7b37b1369c9650daa53d4cb7a7634",
+        "requestId": "40496369-9b4c-4aef-a315-9cf37416b0c6",
+        "revision": 5,
+        "kind": "sync",
+        "status": "succeeded",
+        "attempt": 1,
+        "batchId": "40496369-9b4c-4aef-a315-9cf37416b0c6",
+        "sourceRevision": 0,
+        "datasetRevision": 0,
+        "credentialVersion": 1,
+        "startedAt": "2026-11-26T02:42:48.598Z",
+        "finishedAt": "2026-11-26T02:42:49.785Z",
+        "pageCount": 1,
+        "rowCount": 3,
+        "durationMs": 1162,
+        "sourceSnapshot": {
+          "sourceId": "84dec52b-48c9-44a2-980c-bcc22b3cdaf3",
+          "sourceRevision": 0,
+          "datasetRevision": 0,
+          "mode": "copy",
+          "digest": "2d5246e37ad53d5f2a0b714bbfccddada01d16c9222a75e81fd5165ec56e676d",
+          "fieldCount": 4,
+          "columnCount": 4
+        },
+        "complete": true,
+        "error": null,
+        "canResume": false,
+        "drift": {
+          "added": [],
+          "reasons": [],
+          "removed": [],
+          "blocking": false,
+          "observed": {
+            "table": "orders",
+            "schema": "round6_c",
+            "columns": [
+              {
+                "name": "id",
+                "ordinal": 1,
+                "udtName": "int4",
+                "dataType": "integer",
+                "nullable": false,
+                "comparable": true,
+                "primaryKey": true
+              },
+              {
+                "name": "code",
+                "ordinal": 2,
+                "udtName": "text",
+                "dataType": "text",
+                "nullable": false,
+                "comparable": true,
+                "primaryKey": false
+              },
+              {
+                "name": "name",
+                "ordinal": 3,
+                "udtName": "text",
+                "dataType": "text",
+                "nullable": true,
+                "comparable": true,
+                "primaryKey": false
+              },
+              {
+                "name": "amount",
+                "ordinal": 4,
+                "udtName": "numeric",
+                "dataType": "numeric",
+                "nullable": true,
+                "comparable": true,
+                "primaryKey": false
+              },
+              {
+                "name": "updated_at",
+                "ordinal": 5,
+                "udtName": "timestamptz",
+                "dataType": "timestamp with time zone",
+                "nullable": false,
+                "comparable": true,
+                "primaryKey": false
+              }
+            ],
+            "capturedAt": "2026-11-26T02:43:07.586Z",
+            "primaryKey": [
+              "id"
+            ]
+          },
+          "checkedAt": "2026-11-26T02:43:07.586Z",
+          "keyChanged": null,
+          "typeChanged": [],
+          "acknowledged": false,
+          "deleteDetection": "none"
+        },
+        "contract": {
+          "policy": "strict",
+          "result": "UNCHANGED",
+          "source": "sync",
+          "changes": [],
+          "checkedAt": "2026-11-26T02:43:07.586Z",
+          "contractVersion": 1
+        },
+        "datasetName": "round6-b-dataset-1795660965431"
+      },
+      {
+        "id": "14932daa-d538-4544-86f3-e99ebb734e9d",
+        "datasetId": "a8fdb8e60bbf51ac39f7a8bb4f88e5c2b9a7b37b1369c9650daa53d4cb7a7634",
+        "requestId": "f8f1da98-ebf6-4bb7-b9b8-57e62215c96c",
+        "revision": 4,
+        "kind": "sync",
+        "status": "failed",
+        "attempt": 1,
+        "batchId": "f8f1da98-ebf6-4bb7-b9b8-57e62215c96c",
+        "sourceRevision": 0,
+        "datasetRevision": 0,
+        "credentialVersion": 1,
+        "startedAt": "2026-11-26T02:42:46.322Z",
+        "finishedAt": "2026-11-26T02:42:47.049Z",
+        "pageCount": 0,
+        "rowCount": 0,
+        "durationMs": 700,
+        "sourceSnapshot": {
+          "sourceId": "84dec52b-48c9-44a2-980c-bcc22b3cdaf3",
+          "sourceRevision": 0,
+          "datasetRevision": 0,
+          "mode": "copy",
+          "digest": "2d5246e37ad53d5f2a0b714bbfccddada01d16c9222a75e81fd5165ec56e676d",
+          "fieldCount": 4,
+          "columnCount": 4
+        },
+        "complete": false,
+        "error": {
+          "code": "CONTRACT_BREAKING_REQUIRES_APPROVAL",
+          "message": "数据契约检测到破坏性结构变更：删除列 id；删除列 code；删除列 name；删除列 amount；删除列 updated_at；主键从 [id] 变更为 []。本次运行未读取数据；请重新保存数据集并显式批准后再同步。"
+        },
+        "canResume": false,
+        "drift": {
+          "added": [],
+          "reasons": [
+            "critical:source-table-missing"
+          ],
+          "removed": [
+            "id",
+            "code",
+            "name",
+            "amount",
+            "updated_at"
+          ],
+          "blocking": true,
+          "observed": null,
+          "checkedAt": "2026-11-26T02:43:05.407Z",
+          "keyChanged": {
+            "to": [],
+            "from": [
+              "id"
+            ]
+          },
+          "typeChanged": [],
+          "acknowledged": false,
+          "deleteDetection": "none"
+        },
+        "contract": {
+          "policy": "strict",
+          "result": "BREAKING",
+          "source": "sync",
+          "changes": [
+            {
+              "kind": "column-removed",
+              "noted": false,
+              "column": "id",
+              "message": "删除列 id",
+              "severity": "BREAKING"
+            },
+            {
+              "kind": "column-removed",
+              "noted": false,
+              "column": "code",
+              "message": "删除列 code",
+              "severity": "BREAKING"
+            },
+            {
+              "kind": "column-removed",
+              "noted": false,
+              "column": "name",
+              "message": "删除列 name",
+              "severity": "BREAKING"
+            },
+            {
+              "kind": "column-removed",
+              "noted": false,
+              "column": "amount",
+              "message": "删除列 amount",
+              "severity": "BREAKING"
+            },
+            {
+              "kind": "column-removed",
+              "noted": false,
+              "column": "updated_at",
+              "message": "删除列 updated_at",
+              "severity": "BREAKING"
+            },
+            {
+              "to": "",
+              "from": "id",
+              "kind": "primary-key-changed",
+              "noted": false,
+              "column": null,
+              "message": "主键从 [id] 变更为 []",
+              "severity": "BREAKING"
+            }
+          ],
+          "checkedAt": "2026-11-26T02:43:05.407Z",
+          "contractVersion": 1
+        },
+        "datasetName": "round6-b-dataset-1795660965431"
+      },
+      {
+        "id": "d3832a56-09ba-4998-aaf1-7fbf30c2b631",
+        "datasetId": "a8fdb8e60bbf51ac39f7a8bb4f88e5c2b9a7b37b1369c9650daa53d4cb7a7634",
+        "requestId": "78e01732-a6df-4cea-b774-ec08e8311bb0",
+        "revision": 5,
+        "kind": "sync",
+        "status": "succeeded",
+        "attempt": 1,
+        "batchId": "78e01732-a6df-4cea-b774-ec08e8311bb0",
+        "sourceRevision": 0,
+        "datasetRevision": 0,
+        "credentialVersion": 1,
+        "startedAt": "2026-11-26T02:42:43.456Z",
+        "finishedAt": "2026-11-26T02:42:44.718Z",
+        "pageCount": 1,
+        "rowCount": 3,
+        "durationMs": 1236,
+        "sourceSnapshot": {
+          "sourceId": "84dec52b-48c9-44a2-980c-bcc22b3cdaf3",
+          "sourceRevision": 0,
+          "datasetRevision": 0,
+          "mode": "copy",
+          "digest": "2d5246e37ad53d5f2a0b714bbfccddada01d16c9222a75e81fd5165ec56e676d",
+          "fieldCount": 4,
+          "columnCount": 4
+        },
+        "complete": true,
+        "error": null,
+        "canResume": false,
+        "drift": {
+          "added": [],
+          "reasons": [],
+          "removed": [],
+          "blocking": false,
+          "observed": {
+            "table": "orders",
+            "schema": "round6_c",
+            "columns": [
+              {
+                "name": "id",
+                "ordinal": 1,
+                "udtName": "int4",
+                "dataType": "integer",
+                "nullable": false,
+                "comparable": true,
+                "primaryKey": true
+              },
+              {
+                "name": "code",
+                "ordinal": 2,
+                "udtName": "text",
+                "dataType": "text",
+                "nullable": false,
+                "comparable": true,
+                "primaryKey": false
+              },
+              {
+                "name": "name",
+                "ordinal": 3,
+                "udtName": "text",
+                "dataType": "text",
+                "nullable": true,
+                "comparable": true,
+                "primaryKey": false
+              },
+              {
+                "name": "amount",
+                "ordinal": 4,
+                "udtName": "numeric",
+                "dataType": "numeric",
+                "nullable": true,
+                "comparable": true,
+                "primaryKey": false
+              },
+              {
+                "name": "updated_at",
+                "ordinal": 5,
+                "udtName": "timestamptz",
+                "dataType": "timestamp with time zone",
+                "nullable": false,
+                "comparable": true,
+                "primaryKey": false
+              }
+            ],
+            "capturedAt": "2026-11-26T02:43:02.385Z",
+            "primaryKey": [
+              "id"
+            ]
+          },
+          "checkedAt": "2026-11-26T02:43:02.385Z",
+          "keyChanged": null,
+          "typeChanged": [],
+          "acknowledged": false,
+          "deleteDetection": "none"
+        },
+        "contract": {
+          "policy": "strict",
+          "result": "UNCHANGED",
+          "source": "sync",
+          "changes": [],
+          "checkedAt": "2026-11-26T02:43:02.385Z",
+          "contractVersion": 1
+        },
+        "datasetName": "round6-b-dataset-1795660965431"
+      },
+      {
+        "id": "165c8357-93f1-4388-ae3d-7152cdb87864",
+        "datasetId": "a8fdb8e60bbf51ac39f7a8bb4f88e5c2b9a7b37b1369c9650daa53d4cb7a7634",
+        "requestId": "ad45c876-f123-4067-9f9f-fa35255b2991",
+        "revision": 5,
+        "kind": "sync",
+        "status": "succeeded",
+        "attempt": 1,
+        "batchId": "ad45c876-f123-4067-9f9f-fa35255b2991",
+        "sourceRevision": 0,
+        "datasetRevision": 0,
+        "credentialVersion": 1,
+        "startedAt": "2026-11-26T02:42:36.533Z",
+        "finishedAt": "2026-11-26T02:42:37.691Z",
+        "pageCount": 1,
+        "rowCount": 3,
+        "durationMs": 1108,
+        "sourceSnapshot": {
+          "sourceId": "84dec52b-48c9-44a2-980c-bcc22b3cdaf3",
+          "sourceRevision": 0,
+          "datasetRevision": 0,
+          "mode": "copy",
+          "digest": "2d5246e37ad53d5f2a0b714bbfccddada01d16c9222a75e81fd5165ec56e676d",
+          "fieldCount": 4,
+          "columnCount": 4
+        },
+        "complete": true,
+        "error": null,
+        "canResume": false,
+        "drift": {
+          "added": [],
+          "reasons": [],
+          "removed": [],
+          "blocking": false,
+          "observed": {
+            "table": "orders",
+            "schema": "round6_c",
+            "columns": [
+              {
+                "name": "id",
+                "ordinal": 1,
+                "udtName": "int4",
+                "dataType": "integer",
+                "nullable": false,
+                "comparable": true,
+                "primaryKey": true
+              },
+              {
+                "name": "code",
+                "ordinal": 2,
+                "udtName": "text",
+                "dataType": "text",
+                "nullable": false,
+                "comparable": true,
+                "primaryKey": false
+              },
+              {
+                "name": "name",
+                "ordinal": 3,
+                "udtName": "text",
+                "dataType": "text",
+                "nullable": true,
+                "comparable": true,
+                "primaryKey": false
+              },
+              {
+                "name": "amount",
+                "ordinal": 4,
+                "udtName": "numeric",
+                "dataType": "numeric",
+                "nullable": true,
+                "comparable": true,
+                "primaryKey": false
+              },
+              {
+                "name": "updated_at",
+                "ordinal": 5,
+                "udtName": "timestamptz",
+                "dataType": "timestamp with time zone",
+                "nullable": false,
+                "comparable": true,
+                "primaryKey": false
+              }
+            ],
+            "capturedAt": "2026-11-26T02:42:55.445Z",
+            "primaryKey": [
+              "id"
+            ]
+          },
+          "checkedAt": "2026-11-26T02:42:55.445Z",
+          "keyChanged": null,
+          "typeChanged": [],
+          "acknowledged": false,
+          "deleteDetection": "none"
+        },
+        "contract": {
+          "policy": "strict",
+          "result": "UNCHANGED",
+          "source": "sync",
+          "changes": [],
+          "checkedAt": "2026-11-26T02:42:55.445Z",
+          "contractVersion": 1
+        },
+        "datasetName": "round6-b-dataset-1795660965431"
+      },
+      {
+        "id": "77e105a0-7774-40e7-b00e-0c312ca2e188",
+        "datasetId": "c6896e53865aa2e1ca7dab79feb7fe5520d8d13425a7dbe3ceaafec01cd8431d",
+        "requestId": "1070968b-7e42-4fb2-bb37-c4c0b8c9717e",
+        "revision": 2,
+        "kind": "sync",
+        "status": "failed",
+        "attempt": 1,
+        "batchId": "1070968b-7e42-4fb2-bb37-c4c0b8c9717e",
+        "sourceRevision": 0,
+        "datasetRevision": 0,
+        "credentialVersion": 1,
+        "startedAt": "2026-11-26T02:41:48.737Z",
+        "finishedAt": "2026-11-26T02:41:50.270Z",
+        "pageCount": 0,
+        "rowCount": 0,
+        "durationMs": 1507,
+        "sourceSnapshot": {
+          "sourceId": "893b4d06-aab1-4b96-a0ee-1d237f77b6c1",
+          "sourceRevision": 0,
+          "datasetRevision": 0,
+          "mode": "copy",
+          "digest": "9cd8383c9a56415a76863313ff3d24349b7b014694aff7e4abb52e269de63969",
+          "fieldCount": 4,
+          "columnCount": 4
+        },
+        "complete": false,
+        "error": {
+          "code": "DATA_POSTGRES_LOCK_TIMEOUT",
+          "message": "数据库对象被锁定，读取未能取得锁。"
+        },
+        "canResume": true,
+        "contract": {
+          "policy": "strict",
+          "result": "UNCHANGED",
+          "source": "sync",
+          "changes": [],
+          "checkedAt": "2026-11-26T02:42:07.166Z",
+          "contractVersion": 1
+        },
+        "datasetName": "round6-b-dataset-1795660876722"
+      },
+      {
+        "id": "0cb68f1b-3ca3-40f3-b10c-947526826c1e",
+        "datasetId": "c6896e53865aa2e1ca7dab79feb7fe5520d8d13425a7dbe3ceaafec01cd8431d",
+        "requestId": "a959b226-8c7e-4672-b340-fd2e8e05ad86",
+        "revision": 2,
+        "kind": "sync",
+        "status": "failed",
+        "attempt": 1,
+        "batchId": "a959b226-8c7e-4672-b340-fd2e8e05ad86",
+        "sourceRevision": 0,
+        "datasetRevision": 0,
+        "credentialVersion": 1,
+        "startedAt": "2026-11-26T02:41:44.530Z",
+        "finishedAt": "2026-11-26T02:41:45.946Z",
+        "pageCount": 0,
+        "rowCount": 0,
+        "durationMs": 1391,
+        "sourceSnapshot": {
+          "sourceId": "893b4d06-aab1-4b96-a0ee-1d237f77b6c1",
+          "sourceRevision": 0,
+          "datasetRevision": 0,
+          "mode": "copy",
+          "digest": "9cd8383c9a56415a76863313ff3d24349b7b014694aff7e4abb52e269de63969",
+          "fieldCount": 4,
+          "columnCount": 4
+        },
+        "complete": false,
+        "error": {
+          "code": "DATA_POSTGRES_LOCK_TIMEOUT",
+          "message": "数据库对象被锁定，读取未能取得锁。"
+        },
+        "canResume": true,
+        "contract": {
+          "policy": "strict",
+          "result": "UNCHANGED",
+          "source": "sync",
+          "changes": [],
+          "checkedAt": "2026-11-26T02:42:02.974Z",
+          "contractVersion": 1
+        },
+        "datasetName": "round6-b-dataset-1795660876722"
+      },
+      {
+        "id": "03b521eb-0d38-4aa7-a262-4487f11dcae8",
+        "datasetId": "c6896e53865aa2e1ca7dab79feb7fe5520d8d13425a7dbe3ceaafec01cd8431d",
+        "requestId": "5f778914-09d5-4d1d-b025-4d0479c49f15",
+        "revision": 2,
+        "kind": "sync",
+        "status": "failed",
+        "attempt": 1,
+        "batchId": "5f778914-09d5-4d1d-b025-4d0479c49f15",
+        "sourceRevision": 0,
+        "datasetRevision": 0,
+        "credentialVersion": 1,
+        "startedAt": "2026-11-26T02:41:40.643Z",
+        "finishedAt": "2026-11-26T02:41:42.178Z",
+        "pageCount": 0,
+        "rowCount": 0,
+        "durationMs": 1510,
+        "sourceSnapshot": {
+          "sourceId": "893b4d06-aab1-4b96-a0ee-1d237f77b6c1",
+          "sourceRevision": 0,
+          "datasetRevision": 0,
+          "mode": "copy",
+          "digest": "9cd8383c9a56415a76863313ff3d24349b7b014694aff7e4abb52e269de63969",
+          "fieldCount": 4,
+          "columnCount": 4
+        },
+        "complete": false,
+        "error": {
+          "code": "DATA_POSTGRES_LOCK_TIMEOUT",
+          "message": "数据库对象被锁定，读取未能取得锁。"
+        },
+        "canResume": true,
+        "contract": {
+          "policy": "strict",
+          "result": "UNCHANGED",
+          "source": "sync",
+          "changes": [],
+          "checkedAt": "2026-11-26T02:41:59.093Z",
+          "contractVersion": 1
+        },
+        "datasetName": "round6-b-dataset-1795660876722"
+      },
+      {
+        "id": "1c61e9f1-1d70-40a0-aed0-c6a88fdf7d65",
+        "datasetId": "c6896e53865aa2e1ca7dab79feb7fe5520d8d13425a7dbe3ceaafec01cd8431d",
+        "requestId": "d1cfb1d4-d05a-4c08-9e5d-fb18f3f01275",
+        "revision": 5,
+        "kind": "sync",
+        "status": "succeeded",
+        "attempt": 1,
+        "batchId": "d1cfb1d4-d05a-4c08-9e5d-fb18f3f01275",
+        "sourceRevision": 0,
+        "datasetRevision": 0,
+        "credentialVersion": 1,
+        "startedAt": "2026-11-26T02:41:37.223Z",
+        "finishedAt": "2026-11-26T02:41:38.272Z",
+        "pageCount": 1,
+        "rowCount": 3,
+        "durationMs": 1023,
+        "sourceSnapshot": {
+          "sourceId": "893b4d06-aab1-4b96-a0ee-1d237f77b6c1",
+          "sourceRevision": 0,
+          "datasetRevision": 0,
+          "mode": "copy",
+          "digest": "9cd8383c9a56415a76863313ff3d24349b7b014694aff7e4abb52e269de63969",
+          "fieldCount": 4,
+          "columnCount": 4
+        },
+        "complete": true,
+        "error": null,
+        "canResume": false,
+        "drift": {
+          "added": [],
+          "reasons": [],
+          "removed": [],
+          "blocking": false,
+          "observed": {
+            "table": "orders",
+            "schema": "round6_c",
+            "columns": [
+              {
+                "name": "id",
+                "ordinal": 1,
+                "udtName": "int4",
+                "dataType": "integer",
+                "nullable": false,
+                "comparable": true,
+                "primaryKey": true
+              },
+              {
+                "name": "code",
+                "ordinal": 2,
+                "udtName": "text",
+                "dataType": "text",
+                "nullable": false,
+                "comparable": true,
+                "primaryKey": false
+              },
+              {
+                "name": "name",
+                "ordinal": 3,
+                "udtName": "text",
+                "dataType": "text",
+                "nullable": true,
+                "comparable": true,
+                "primaryKey": false
+              },
+              {
+                "name": "amount",
+                "ordinal": 4,
+                "udtName": "numeric",
+                "dataType": "numeric",
+                "nullable": true,
+                "comparable": true,
+                "primaryKey": false
+              },
+              {
+                "name": "updated_at",
+                "ordinal": 5,
+                "udtName": "timestamptz",
+                "dataType": "timestamp with time zone",
+                "nullable": false,
+                "comparable": true,
+                "primaryKey": false
+              }
+            ],
+            "capturedAt": "2026-11-26T02:41:56.072Z",
+            "primaryKey": [
+              "id"
+            ]
+          },
+          "checkedAt": "2026-11-26T02:41:56.072Z",
+          "keyChanged": null,
+          "typeChanged": [],
+          "acknowledged": false,
+          "deleteDetection": "none"
+        },
+        "contract": {
+          "policy": "strict",
+          "result": "UNCHANGED",
+          "source": "sync",
+          "changes": [],
+          "checkedAt": "2026-11-26T02:41:56.072Z",
+          "contractVersion": 1
+        },
+        "datasetName": "round6-b-dataset-1795660876722"
+      },
+      {
+        "id": "d8f210c3-23db-4ff4-b304-344ed88f6fc9",
+        "datasetId": "c6896e53865aa2e1ca7dab79feb7fe5520d8d13425a7dbe3ceaafec01cd8431d",
+        "requestId": "a685c226-1979-4329-9489-d7e82beed83a",
+        "revision": 4,
+        "kind": "sync",
+        "status": "failed",
+        "attempt": 1,
+        "batchId": "a685c226-1979-4329-9489-d7e82beed83a",
+        "sourceRevision": 0,
+        "datasetRevision": 0,
+        "credentialVersion": 1,
+        "startedAt": "2026-11-26T02:41:35.030Z",
+        "finishedAt": "2026-11-26T02:41:35.531Z",
+        "pageCount": 0,
+        "rowCount": 0,
+        "durationMs": 473,
+        "sourceSnapshot": {
+          "sourceId": "893b4d06-aab1-4b96-a0ee-1d237f77b6c1",
+          "sourceRevision": 0,
+          "datasetRevision": 0,
+          "mode": "copy",
+          "digest": "9cd8383c9a56415a76863313ff3d24349b7b014694aff7e4abb52e269de63969",
+          "fieldCount": 4,
+          "columnCount": 4
+        },
+        "complete": false,
+        "error": {
+          "code": "CONTRACT_BREAKING_REQUIRES_APPROVAL",
+          "message": "数据契约检测到破坏性结构变更：删除列 id；删除列 code；删除列 name；删除列 amount；删除列 updated_at；主键从 [id] 变更为 []。本次运行未读取数据；请重新保存数据集并显式批准后再同步。"
+        },
+        "canResume": false,
+        "drift": {
+          "added": [],
+          "reasons": [
+            "critical:source-table-missing"
+          ],
+          "removed": [
+            "id",
+            "code",
+            "name",
+            "amount",
+            "updated_at"
+          ],
+          "blocking": true,
+          "observed": null,
+          "checkedAt": "2026-11-26T02:41:53.878Z",
+          "keyChanged": {
+            "to": [],
+            "from": [
+              "id"
+            ]
+          },
+          "typeChanged": [],
+          "acknowledged": false,
+          "deleteDetection": "none"
+        },
+        "contract": {
+          "policy": "strict",
+          "result": "BREAKING",
+          "source": "sync",
+          "changes": [
+            {
+              "kind": "column-removed",
+              "noted": false,
+              "column": "id",
+              "message": "删除列 id",
+              "severity": "BREAKING"
+            },
+            {
+              "kind": "column-removed",
+              "noted": false,
+              "column": "code",
+              "message": "删除列 code",
+              "severity": "BREAKING"
+            },
+            {
+              "kind": "column-removed",
+              "noted": false,
+              "column": "name",
+              "message": "删除列 name",
+              "severity": "BREAKING"
+            },
+            {
+              "kind": "column-removed",
+              "noted": false,
+              "column": "amount",
+              "message": "删除列 amount",
+              "severity": "BREAKING"
+            },
+            {
+              "kind": "column-removed",
+              "noted": false,
+              "column": "updated_at",
+              "message": "删除列 updated_at",
+              "severity": "BREAKING"
+            },
+            {
+              "to": "",
+              "from": "id",
+              "kind": "primary-key-changed",
+              "noted": false,
+              "column": null,
+              "message": "主键从 [id] 变更为 []",
+              "severity": "BREAKING"
+            }
+          ],
+          "checkedAt": "2026-11-26T02:41:53.878Z",
+          "contractVersion": 1
+        },
+        "datasetName": "round6-b-dataset-1795660876722"
+      },
+      {
+        "id": "3e745fb1-a717-4186-b3f5-f73429b247e4",
+        "datasetId": "c6896e53865aa2e1ca7dab79feb7fe5520d8d13425a7dbe3ceaafec01cd8431d",
+        "requestId": "a44f043a-8d00-49c2-abf2-f137675e45b6",
+        "revision": 5,
+        "kind": "sync",
+        "status": "succeeded",
+        "attempt": 1,
+        "batchId": "a44f043a-8d00-49c2-abf2-f137675e45b6",
+        "sourceRevision": 0,
+        "datasetRevision": 0,
+        "credentialVersion": 1,
+        "startedAt": "2026-11-26T02:41:32.333Z",
+        "finishedAt": "2026-11-26T02:41:33.562Z",
+        "pageCount": 1,
+        "rowCount": 3,
+        "durationMs": 1204,
+        "sourceSnapshot": {
+          "sourceId": "893b4d06-aab1-4b96-a0ee-1d237f77b6c1",
+          "sourceRevision": 0,
+          "datasetRevision": 0,
+          "mode": "copy",
+          "digest": "9cd8383c9a56415a76863313ff3d24349b7b014694aff7e4abb52e269de63969",
+          "fieldCount": 4,
+          "columnCount": 4
+        },
+        "complete": true,
+        "error": null,
+        "canResume": false,
+        "drift": {
+          "added": [],
+          "reasons": [],
+          "removed": [],
+          "blocking": false,
+          "observed": {
+            "table": "orders",
+            "schema": "round6_c",
+            "columns": [
+              {
+                "name": "id",
+                "ordinal": 1,
+                "udtName": "int4",
+                "dataType": "integer",
+                "nullable": false,
+                "comparable": true,
+                "primaryKey": true
+              },
+              {
+                "name": "code",
+                "ordinal": 2,
+                "udtName": "text",
+                "dataType": "text",
+                "nullable": false,
+                "comparable": true,
+                "primaryKey": false
+              },
+              {
+                "name": "name",
+                "ordinal": 3,
+                "udtName": "text",
+                "dataType": "text",
+                "nullable": true,
+                "comparable": true,
+                "primaryKey": false
+              },
+              {
+                "name": "amount",
+                "ordinal": 4,
+                "udtName": "numeric",
+                "dataType": "numeric",
+                "nullable": true,
+                "comparable": true,
+                "primaryKey": false
+              },
+              {
+                "name": "updated_at",
+                "ordinal": 5,
+                "udtName": "timestamptz",
+                "dataType": "timestamp with time zone",
+                "nullable": false,
+                "comparable": true,
+                "primaryKey": false
+              }
+            ],
+            "capturedAt": "2026-11-26T02:41:51.180Z",
+            "primaryKey": [
+              "id"
+            ]
+          },
+          "checkedAt": "2026-11-26T02:41:51.180Z",
+          "keyChanged": null,
+          "typeChanged": [],
+          "acknowledged": false,
+          "deleteDetection": "none"
+        },
+        "contract": {
+          "policy": "strict",
+          "result": "UNCHANGED",
+          "source": "sync",
+          "changes": [],
+          "checkedAt": "2026-11-26T02:41:51.180Z",
+          "contractVersion": 1
+        },
+        "datasetName": "round6-b-dataset-1795660876722"
+      },
+      {
+        "id": "c3758a4e-34c0-4c9e-b650-1512b092e06f",
+        "datasetId": "c6896e53865aa2e1ca7dab79feb7fe5520d8d13425a7dbe3ceaafec01cd8431d",
+        "requestId": "56221eff-1dc6-4e61-b871-ed765f34bb21",
+        "revision": 5,
+        "kind": "sync",
+        "status": "succeeded",
+        "attempt": 1,
+        "batchId": "56221eff-1dc6-4e61-b871-ed765f34bb21",
+        "sourceRevision": 0,
+        "datasetRevision": 0,
+        "credentialVersion": 1,
+        "startedAt": "2026-11-26T02:41:23.680Z",
+        "finishedAt": "2026-11-26T02:41:25.027Z",
+        "pageCount": 1,
+        "rowCount": 3,
+        "durationMs": 1251,
+        "sourceSnapshot": {
+          "sourceId": "893b4d06-aab1-4b96-a0ee-1d237f77b6c1",
+          "sourceRevision": 0,
+          "datasetRevision": 0,
+          "mode": "copy",
+          "digest": "9cd8383c9a56415a76863313ff3d24349b7b014694aff7e4abb52e269de63969",
+          "fieldCount": 4,
+          "columnCount": 4
+        },
+        "complete": true,
+        "error": null,
+        "canResume": false,
+        "drift": {
+          "added": [],
+          "reasons": [],
+          "removed": [],
+          "blocking": false,
+          "observed": {
+            "table": "orders",
+            "schema": "round6_c",
+            "columns": [
+              {
+                "name": "id",
+                "ordinal": 1,
+                "udtName": "int4",
+                "dataType": "integer",
+                "nullable": false,
+                "comparable": true,
+                "primaryKey": true
+              },
+              {
+                "name": "code",
+                "ordinal": 2,
+                "udtName": "text",
+                "dataType": "text",
+                "nullable": false,
+                "comparable": true,
+                "primaryKey": false
+              },
+              {
+                "name": "name",
+                "ordinal": 3,
+                "udtName": "text",
+                "dataType": "text",
+                "nullable": true,
+                "comparable": true,
+                "primaryKey": false
+              },
+              {
+                "name": "amount",
+                "ordinal": 4,
+                "udtName": "numeric",
+                "dataType": "numeric",
+                "nullable": true,
+                "comparable": true,
+                "primaryKey": false
+              },
+              {
+                "name": "updated_at",
+                "ordinal": 5,
+                "udtName": "timestamptz",
+                "dataType": "timestamp with time zone",
+                "nullable": false,
+                "comparable": true,
+                "primaryKey": false
+              }
+            ],
+            "capturedAt": "2026-11-26T02:41:42.716Z",
+            "primaryKey": [
+              "id"
+            ]
+          },
+          "checkedAt": "2026-11-26T02:41:42.716Z",
+          "keyChanged": null,
+          "typeChanged": [],
+          "acknowledged": false,
+          "deleteDetection": "none"
+        },
+        "contract": {
+          "policy": "strict",
+          "result": "UNCHANGED",
+          "source": "sync",
+          "changes": [],
+          "checkedAt": "2026-11-26T02:41:42.716Z",
+          "contractVersion": 1
+        },
+        "datasetName": "round6-b-dataset-1795660876722"
+      },
+      {
+        "id": "b70d5622-f28a-4b50-8c19-261666401f6e",
+        "datasetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+        "requestId": "34487403-e7f6-4786-9c1e-a6cbbfee191d",
+        "revision": 2,
+        "kind": "sync",
+        "status": "failed",
+        "attempt": 1,
+        "batchId": "34487403-e7f6-4786-9c1e-a6cbbfee191d",
+        "sourceRevision": 0,
+        "datasetRevision": 2,
+        "credentialVersion": null,
+        "startedAt": "2026-11-25T23:41:37.474Z",
+        "finishedAt": "2026-11-25T23:41:37.699Z",
+        "pageCount": 0,
+        "rowCount": 0,
+        "durationMs": 199,
+        "sourceSnapshot": {
+          "sourceId": "fb74c705-0e8d-4a5f-a736-eebb00de8b82",
+          "sourceRevision": 0,
+          "datasetRevision": 2,
+          "mode": "copy",
+          "digest": "b3a9a36ea8ee01c6d5092b1b60981e28861c7fc8c6f74dc63d0727efa50a2c31",
+          "fieldCount": 3,
+          "columnCount": 3
+        },
+        "complete": false,
+        "error": {
+          "code": "DATA_ORIGIN_NOT_APPROVED",
+          "message": "数据源尚未由运行环境管理员批准。"
+        },
+        "canResume": false,
+        "contract": {
+          "policy": "strict",
+          "result": "UNCHANGED",
+          "source": "sync",
+          "changes": [],
+          "checkedAt": "2026-11-25T23:41:55.840Z",
+          "contractVersion": 1
+        },
+        "datasetName": "验收：C5订单质量-1795646186111"
+      },
+      {
+        "id": "9bdc225c-c8af-47d9-9bff-bcd71b70dff2",
+        "datasetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+        "requestId": "1ab631c5-7a08-4f84-9d0c-a0dd2212a651",
+        "revision": 2,
+        "kind": "sync",
+        "status": "failed",
+        "attempt": 1,
+        "batchId": "1ab631c5-7a08-4f84-9d0c-a0dd2212a651",
+        "sourceRevision": 0,
+        "datasetRevision": 2,
+        "credentialVersion": null,
+        "startedAt": "2026-11-25T23:41:35.463Z",
+        "finishedAt": "2026-11-25T23:41:35.678Z",
+        "pageCount": 0,
+        "rowCount": 0,
+        "durationMs": 190,
+        "sourceSnapshot": {
+          "sourceId": "fb74c705-0e8d-4a5f-a736-eebb00de8b82",
+          "sourceRevision": 0,
+          "datasetRevision": 2,
+          "mode": "copy",
+          "digest": "b3a9a36ea8ee01c6d5092b1b60981e28861c7fc8c6f74dc63d0727efa50a2c31",
+          "fieldCount": 3,
+          "columnCount": 3
+        },
+        "complete": false,
+        "error": {
+          "code": "DATA_ORIGIN_NOT_APPROVED",
+          "message": "数据源尚未由运行环境管理员批准。"
+        },
+        "canResume": false,
+        "contract": {
+          "policy": "strict",
+          "result": "UNCHANGED",
+          "source": "sync",
+          "changes": [],
+          "checkedAt": "2026-11-25T23:41:53.858Z",
+          "contractVersion": 1
+        },
+        "datasetName": "验收：C5订单质量-1795646186111"
+      },
+      {
+        "id": "41374f22-46a1-40dc-9c5a-a26cd69432b6",
+        "datasetId": "d73f0ef9cd74eccddd4b386df2caedaa2c864a23dbde0700486eb8af96d7f87d",
+        "requestId": "7deee78c-7f98-49b0-ac64-2e0694ea6de4",
+        "revision": 2,
+        "kind": "sync",
+        "status": "failed",
+        "attempt": 1,
+        "batchId": "7deee78c-7f98-49b0-ac64-2e0694ea6de4",
+        "sourceRevision": 0,
+        "datasetRevision": 2,
+        "credentialVersion": null,
+        "startedAt": "2026-11-25T23:41:34.314Z",
+        "finishedAt": "2026-11-25T23:41:34.647Z",
+        "pageCount": 0,
+        "rowCount": 0,
+        "durationMs": 216,
+        "sourceSnapshot": {
+          "sourceId": "fb74c705-0e8d-4a5f-a736-eebb00de8b82",
+          "sourceRevision": 0,
+          "datasetRevision": 2,
+          "mode": "copy",
+          "digest": "b3a9a36ea8ee01c6d5092b1b60981e28861c7fc8c6f74dc63d0727efa50a2c31",
+          "fieldCount": 3,
+          "columnCount": 3
+        },
+        "complete": false,
+        "error": {
+          "code": "DATA_ORIGIN_NOT_APPROVED",
+          "message": "数据源尚未由运行环境管理员批准。"
+        },
+        "canResume": false,
+        "contract": {
+          "policy": "strict",
+          "result": "UNCHANGED",
+          "source": "sync",
+          "changes": [],
+          "checkedAt": "2026-11-25T23:41:52.800Z",
+          "contractVersion": 1
+        },
+        "datasetName": "验收：C5订单质量-1795646186111"
+      }
+    ],
+    "page": 1,
+    "pageSize": 20,
+    "total": 24
+  }
+}

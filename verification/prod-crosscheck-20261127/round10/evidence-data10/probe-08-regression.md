@@ -1,0 +1,183 @@
+# probe-08-regression
+
+generated: 2026-11-30T07:10:27.079Z
+
+checks=59 pass=56 fail=3 blocked=0
+
+- [fail] R10-40 活动模型读取
+  - expected: 200
+  - actual: null fetch failed
+- [fail] R10-41 模型列表分页读取
+  - expected: 200
+  - actual: null fetch failed
+- [pass] R10-50 DELETE 平台记录到达业务层（501 设计决策，非宿主 403）
+  - expected: 501 PLATFORM_RECORD_DELETE_UNSUPPORTED
+  - actual: null 
+- [pass] R10-51 写入多余字段必须 422
+  - expected: 422
+  - actual: 422 INVALID_PLATFORM_RECORD
+- [pass] R10-52 写入缺字段必须 422
+  - expected: 422
+  - actual: 422 INVALID_PLATFORM_RECORD
+- [pass] R10-53 同源 POST 缺 Origin 必须 403
+  - expected: 403
+  - actual: 403 仅允许当前工作台的同源操作。
+- [pass] R10-54 跨源 POST 必须 403
+  - expected: 403
+  - actual: 403 UNTRUSTED_ORIGIN
+- [pass] R10-55 记录删除带查询参数必须 400（宿主），后端为 422
+  - expected: 400
+  - actual: 400 查询参数无效。
+- [pass] L-assets 列表 /assets
+  - expected: 200
+  - actual: 200
+- [pass] L-assets-p2 列表 /assets?page=2&pageSize=10
+  - expected: 200
+  - actual: 200
+- [pass] L-assets-page0 列表 /assets?page=0&pageSize=10
+  - expected: 400
+  - actual: 400 查询参数无效。
+- [pass] L-assets-bigpage 列表 /assets?pageSize=1000
+  - expected: 400
+  - actual: 400 查询参数无效。
+- [pass] L-notifications 列表 /notifications
+  - expected: 200
+  - actual: 200
+- [pass] L-operations 列表 /operations
+  - expected: 200
+  - actual: 200
+- [pass] L-governance 列表 /governance
+  - expected: 200
+  - actual: 200
+- [pass] L-service-calls 列表 /service-calls
+  - expected: 200
+  - actual: 200
+- [pass] L-columnar 列表 /columnar
+  - expected: 200
+  - actual: 200
+- [pass] L-columnar-compute 列表 /columnar?sourceKind=compute-result
+  - expected: 200
+  - actual: 200
+- [pass] L-columnar-bogus 列表 /columnar?sourceKind=bogus
+  - expected: 400
+  - actual: 400 查询参数无效。
+- [pass] L-compute-definitions 列表 /compute/definitions
+  - expected: 200
+  - actual: 200
+- [pass] L-compute-runs 列表 /compute/runs
+  - expected: 200
+  - actual: 200
+- [pass] L-services 列表 /services
+  - expected: 200
+  - actual: 200
+- [pass] L-metrics 列表 /metrics
+  - expected: 200
+  - actual: 200
+- [pass] L-integration-datasets 列表 /integration/datasets
+  - expected: 200
+  - actual: 200
+- [pass] L-integration-runs 列表 /integration/runs
+  - expected: 200
+  - actual: 200
+- [pass] L-integration-events 列表 /integration/events
+  - expected: 200
+  - actual: 200
+- [pass] L-metadata-proposals 列表 /metadata-changes/proposals
+  - expected: 200
+  - actual: 200
+- [pass] L-metadata-log 列表 /metadata-changes/log
+  - expected: 200
+  - actual: 200
+- [pass] L-integration-sources 列表 /integration/sources
+  - expected: 200
+  - actual: 200
+- [pass] D-asset 资产详情
+  - expected: 200
+  - actual: 200
+- [pass] D-asset-rows 资产行 page/pageSize
+  - expected: 200
+  - actual: 200
+- [pass] D-asset-versions 资产版本列表
+  - expected: 200
+  - actual: 200
+- [pass] D-asset-impact 资产影响面（64hex 集成数据集）
+  - expected: 200
+  - actual: 200
+- [pass] D-asset-404 不存在资产必须 404
+  - expected: 404
+  - actual: 404 DATA_ASSET_NOT_FOUND
+- [pass] D-asset-badid 非法资产 id 宿主不匹配路由必须 404
+  - expected: 404
+  - actual: 404 数据接口不存在。
+- [pass] D-asset-put 资产 PUT 缺 Origin 必须 403
+  - expected: 403
+  - actual: 403 仅允许当前工作台的同源操作。
+- [pass] D-columnar-query 列式查询（空查询体）
+  - expected: 200
+  - actual: 200
+- [pass] D-columnar-query-page 列式查询（page/pageSize）
+  - expected: 200
+  - actual: 200
+- [pass] D-columnar-query-bad 列式查询不支持的 limit 参数必须 422
+  - expected: 422
+  - actual: 422 INVALID_DATA_REQUEST
+- [pass] D-columnar-verify 列式校验（空体）
+  - expected: 200
+  - actual: 200
+- [pass] D-columnar-get 列式快照无 GET 详情路由必须 405
+  - expected: 405
+  - actual: 405 该接口不支持此操作。
+- [pass] D-columnar-del-query 列式删除带查询参数必须 400（宿主）
+  - expected: 400
+  - actual: 400 查询参数无效。
+- [pass] D-compute-def 计算定义详情
+  - expected: 200
+  - actual: 200
+- [fail] D-compute-def-query 计算定义详情带查询参数必须 422
+  - expected: 422
+  - actual: 400 查询参数无效。
+- [pass] D-compute-run 计算运行详情
+  - expected: 200
+  - actual: 200
+- [pass] D-service 数据服务详情
+  - expected: 200
+  - actual: 200
+- [pass] D-service-invocations 服务调用记录 page/pageSize
+  - expected: 200
+  - actual: 200
+- [pass] D-service-invocations-limit 服务调用记录 limit 参数必须 400
+  - expected: 400
+  - actual: 400 查询参数无效。
+- [pass] D-service-consumers 服务消费方列表
+  - expected: 200
+  - actual: 200
+- [pass] D-dataset 集成数据集详情
+  - expected: 200
+  - actual: 200
+- [pass] D-dataset-rows 集成数据集行 page/pageSize（可能因停用 409）
+  - expected: 200/409
+  - actual: 200
+- [pass] B-method 不支持方法必须 405
+  - expected: 405
+  - actual: 405 该接口不支持此操作。
+- [pass] B-route 未知路由必须 404
+  - expected: 404
+  - actual: 404 数据接口不存在。
+- [pass] B-traversal 路径穿越必须 400/404
+  - expected: 400/404
+  - actual: 400 INVALID_REQUEST_TARGET
+- [pass] B-nocookie 无 Cookie 必须 401
+  - expected: 401
+  - actual: 401 UNAUTHORIZED
+- [pass] B-badmatch 伪造账号匹配头必须拒绝
+  - expected: 401/403/409
+  - actual: 409 ACCOUNT_CHANGED
+- [pass] B-crosssite 跨站 GET 必须 403
+  - expected: 403
+  - actual: 403 UNTRUSTED_ORIGIN
+- [pass] B-createcolumnar POST /columnar 空体必须 422
+  - expected: 422
+  - actual: 422 INVALID_DATA_REQUEST
+- [pass] B-export-nourl 资产列式导出非法 id 必须 404
+  - expected: 404
+  - actual: 404 数据接口不存在。
