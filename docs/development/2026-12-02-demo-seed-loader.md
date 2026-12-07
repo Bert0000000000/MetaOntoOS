@@ -7,7 +7,7 @@
 | 输入 | Prism《演示工作区 + demo seed 规格》v1.1、Atlas《独立 demo 栈技术架构》、Vector seed 包 v1.1.0（2026-12-02 02:21 重生成） |
 | 目标 | 把 seed 包按 businessKey 映射进内核：发布 `demo-ontology@1.0`，导入 7 资产、写 146 实例/216 关系、3 服务、3 应用，并提供可幂等重放与 reset 骨架 |
 | 边界 | 只调宿主 API，不直写 PG/Neo4j/Cypher；不碰生产；不改 `backend/src/config.ts` 校验；新增后端 API 未做 |
-| 状态 | **warmup 就绪（P1 22→25，剩余 113–119 分钟）；业务对象首屏已按模型类型序改为物料；gate 21/21 PASS；pin/HEAD 17093ba5，warmup/排序/权限改动未提交，冻结前需 commit + repin** |
+| 状态 | **P0-A/P0-C 已修并现场验证（snapshot-8 计数 24/48/8、INV-0003=25）；已 reset 回 1.0/146/216/3 提案，gate 21/21；P0-B 需 runbook 同账号确认+执行；修复代码未提交** |
 
 ## 1 交付物
 
@@ -604,3 +604,69 @@ P0-1/P0-2 权限矩阵由 Cipher 处理；本轮未改组/角色，也未改模�
 1. 提交本轮 warmup/首屏/权限改动并干净树 repin（冻结前必须）。
 2. 若要 TTL ≥240 分钟，需改 shared 合同；否则 T-5 跑 `demo:seed:warmup`。
 3. personal runtime 镜像重建后，业务对象「全部类型」tab 会自动落到“物料”，并显示中文类型名/属性 label（前端源码已具备）。
+
+## 14 P0-A / P0-C 诊断与最小修复（2026-12-02 06:40–07:00）
+
+### 14.1 根因
+
+**P0-A：发布 1.1 后 active 数据读成 0**
+- `Neo4jKernelStore.listEntityIds` 按 `r.modelVersion=$version` 精确过滤。
+- 146 个实例是在 1.0 物化的，`ObjectRevision.modelVersion` 仍是 `1.0`；active 切到 `snapshot-8` 后查询 `version=snapshot-8` 自然得到 0。
+- 发布本身没有删实例；1.0 仍能读 24/48/8 就是证据。
+
+**P0-C：执行回执成功但读回 20**
+- 应用动作写的是 `metaontoos_data.object_state.platform_values`（平台属性层）；`/semantic-data-api/objects` 读的是 Neo4j 中的源事实对象，未叠加平台状态。
+- 证据：`object_state` 中 INV-0003 已是 `available=25`、revision=2、objectVersion=1.0；语义对象读回仍是 20/revision=1。
+- `?revision=2` 404 是因为 2 是平台状态修订号，不是内核对象修订号；两者是不同存储的修订。
+
+### 14.2 修复
+
+1. **对象/关系列表按“目标模型声明的类型”而不是实例物化版本过滤**
+   - `listEntityIds` 不再用 `r.modelVersion=$version`；改为匹配 `modelId` + 目标 model revision 的 `HAS_OBJECT_TYPE/HAS_RELATION_TYPE`，仍按类型 position 排序。
+   - 只要 1.1 仍声明该类型，1.0 物化的实例就继续可读；1.1 删除的类型不会出现。
+2. **语义对象读回叠加平台状态**
+   - 新增 `PostgresPlatformStateReader`：按 `object_state.object_id`（对象类型 ID）+ `business_identity_key`（身份键元组）匹配实例，读取 `platform_values`。
+   - `PlatformKernelService` 的 `page` / `object` / `semanticTable` 在字段授权之后叠加平台值；不会重新加回被掩码的字段。
+   - 历史修订不叠加（显式 revision 小于当前对象修订时保持原值）。
+   - 注意：平台状态修订仍不等于内核对象修订，`?revision=2` 仍 404；业务读回以值为准。
+
+### 14.3 现场验证（snapshot-8）
+
+修复前证据：[active.json](<D:/Hermes/Workspace/10_Projects/MetaPlatform-Ontology/verification/demo-dress/p0-evidence/active.json>)、[counts.json](<D:/Hermes/Workspace/10_Projects/MetaPlatform-Ontology/verification/demo-dress/p0-evidence/counts.json>)、[inv-0003.json](<D:/Hermes/Workspace/10_Projects/MetaPlatform-Ontology/verification/demo-dress/p0-evidence/inv-0003.json>)。
+
+修复后（重启 demo，仍在 snapshot-8）：
+
+```text
+active snapshot-8 digest 52fa3603…
+物料 24 / 库存 48 / 供应商 8
+INV-0003 revision 1，available = 25
+```
+
+证据：[post-fix.json](<D:/Hermes/Workspace/10_Projects/MetaPlatform-Ontology/verification/demo-dress/p0-evidence/post-fix.json>)。
+
+### 14.4 回归测试
+
+- 新增 `backend/tests/ontology-kernel-entity-version.test.ts`：断言查询不再带 `r.modelVersion=$version`，并使用目标类型成员关系与 position 排序。
+- 新增 `ontology-kernel-platform-service` overlay 用例：页面/详情叠加平台值，不重新加回隐藏字段；semanticTable 也叠加。
+- 定向 31 项 PASS；后端 typecheck 0；quality-gate 29/29；seed 工具 18/18。
+
+### 14.5 reset 回 1.0 基线
+
+按任务要求保留 snapshot-8 证据后 reset：
+
+- reset：PG demo → 0，Neo4j 1449 → 0；local 374/28/17/9989 不变；审计 `reset-execute-2026-12-01T22-50-49-270Z.json`。
+- 重新 seed：`demo-ontology@1.0`，digest `59bd63ab…`，146/216，3 服务/3 应用。
+- 提案：setup 建平台状态后清理，再建 3 条：
+  - pending `0b5f97fa` INV-0003 22→25，planner，剩余 119 分钟；
+  - succeeded `57e995ce` INV-0004 10→12，warehouse；
+  - compensated `68bf104e` INV-0004 12→14→12，warehouse。
+- 3 身份/2 组/3 知识已恢复。
+- demo-gate：**PASS 21/21**，证据 [gate-p0-fixed](<D:/Hermes/Workspace/10_Projects/MetaPlatform-Ontology/verification/demo-seed/2026-12-02-gate-p0-fixed/report.md>)。
+- 当前 pin=HEAD=`b521aba21310bc5f0de37922b87b8eedfb57c8b7`，但本轮修复未提交，worktree dirty。
+
+### 14.6 未修 / 需决策
+
+1. **P0-B**：provider 合同要求“实际确认账号执行或补偿”；planner 确认→warehouse 执行仍不允许。最小修复是 runbook 改成同一账号确认+执行；要跨账号需改应用合同，未做。
+2. **平台状态修订 vs 对象修订**：`?revision=2` 仍 404。值已正确，若 UI 要显示“平台修订 2”，需要契约新增字段；未做。
+3. **数据服务 pin**：3 个服务仍 pin 1.0；发布 1.1 后它们继续读 1.0（叠加平台状态），不会自动升级。演示时不要同时强调“active 1.1 / 服务 1.0”。
+4. 本轮 P0 修复代码未提交；冻结前需 commit + repin。
