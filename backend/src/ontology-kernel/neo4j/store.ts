@@ -53,14 +53,17 @@ class GraphTransaction implements KernelTransaction {
     const search=kind==='objects'
       ? ' AND ($search IS NULL OR toLower(i.objectId) CONTAINS $search OR toLower(r.typeId) CONTAINS $search OR toLower(coalesce(r.valuesJson,\'\')) CONTAINS $search)'
       : ' AND ($search IS NULL OR toLower(i.relationId) CONTAINS $search OR toLower(r.typeId) CONTAINS $search)';
-    const match=`MATCH (i:${label} {namespace:$namespace,workspaceId:$workspaceId})-[:HAS_REVISION]->(r:${revisionLabel} {namespace:$namespace,workspaceId:$workspaceId}) WHERE r.revision=i.currentRevision AND r.modelId=$modelId AND r.modelVersion=$version AND ($typeId IS NULL OR r.typeId=$typeId)`+search;
-    const params={...query,typeId:query.typeId??null,search:query.search?query.search.toLowerCase():null};const [count]=await this.query(match+' RETURN count(i) AS total',params);
-    // The model declares object/relation type order; the first business screen must follow it,
-    // not the lexical objectId order (which starts with BOM in the demo model).
-    const orderMatch=kind==='objects'
-      ? 'OPTIONAL MATCH (mr:OntoKernelModelRevision {namespace:$namespace,workspaceId:$workspaceId,modelId:$modelId,version:$version,status:\'published\'})-[:HAS_OBJECT_TYPE]->(ot:OntoKernelObjectType {namespace:$namespace,workspaceId:$workspaceId,id:r.typeId})'
-      : 'OPTIONAL MATCH (mr:OntoKernelModelRevision {namespace:$namespace,workspaceId:$workspaceId,modelId:$modelId,version:$version,status:\'published\'})-[:HAS_RELATION_TYPE]->(ot:OntoKernelRelationType {namespace:$namespace,workspaceId:$workspaceId,id:r.typeId})';
-    const rows=await this.query(match+` ${orderMatch} RETURN i.${id} AS id ORDER BY coalesce(ot.position,999999),id SKIP $offset LIMIT $limit`,params);
+    const match=`MATCH (i:${label} {namespace:$namespace,workspaceId:$workspaceId})-[:HAS_REVISION]->(r:${revisionLabel} {namespace:$namespace,workspaceId:$workspaceId}) WHERE r.revision=i.currentRevision AND r.modelId=$modelId AND ($typeId IS NULL OR r.typeId=$typeId)`+search;
+    const params={...query,typeId:query.typeId??null,search:query.search?query.search.toLowerCase():null};
+    // Instances are materialized against the model revision that first admitted them. A later
+    // whole-model snapshot (1.0 -> 1.1) must keep those instances readable as long as the target
+    // version still declares the type; filtering by r.modelVersion would orphan all existing data.
+    const typeMatch=kind==='objects'
+      ? 'MATCH (mr:OntoKernelModelRevision {namespace:$namespace,workspaceId:$workspaceId,modelId:$modelId,version:$version,status:\'published\'})-[:HAS_OBJECT_TYPE]->(ot:OntoKernelObjectType {namespace:$namespace,workspaceId:$workspaceId,id:r.typeId})'
+      : 'MATCH (mr:OntoKernelModelRevision {namespace:$namespace,workspaceId:$workspaceId,modelId:$modelId,version:$version,status:\'published\'})-[:HAS_RELATION_TYPE]->(ot:OntoKernelRelationType {namespace:$namespace,workspaceId:$workspaceId,id:r.typeId})';
+    const scoped=match+` ${typeMatch}`;
+    const [count]=await this.query(scoped+' RETURN count(i) AS total',params);
+    const rows=await this.query(scoped+` RETURN i.${id} AS id ORDER BY coalesce(ot.position,999999),id SKIP $offset LIMIT $limit`,params);
     if(!Number.isSafeInteger(count?.total)||count!.total<0)throw new KernelError('STORE_PROTOCOL_FAILED','Invalid page count');return {ids:rows.map(row=>row.id),total:count!.total};
   }
   async getModel(key:ModelKey,revision?:number):Promise<ModelRecord|null>{

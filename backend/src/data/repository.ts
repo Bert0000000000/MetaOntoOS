@@ -19,6 +19,7 @@ import {METRIC_LIMITS,compileMetricDefinition,diffMetricDefinitions,executeMetri
 import {SEMANTIC_SCAN_LIMIT,servicePagePagination,semanticServicePage,semanticServiceWindow,scanFilteredSemanticPage,projectSemanticPageRows,isSemanticObject,SERVICE_LIMITS,dataServiceCreateInput,dataServiceDefinitionDigest,dataServiceId,dataServiceInvocationKey,dataServiceInvokeInput,dataServiceInvocationQuery,dataServiceUpdateInput,dataServiceConsumerRegisterInput,dataServiceConsumerId,filterServiceRows,parseDataServiceDefinition,quotaAvailable,quotaWindowStart,resolveServiceFilters,selectServiceColumns,selectVisibleServiceColumns,serviceContractColumns,type ServicePagePagination,type ServiceRunPage} from './service.ts';
 import {Neo4jKernelStore} from '../ontology-kernel/neo4j/store.ts';
 import {PlatformKernelService} from '../ontology-kernel/platform-service.ts';
+import {PostgresPlatformStateReader} from '../ontology-kernel/platform-state-read.ts';
 import type {KernelStore,ObjectRecord} from '../ontology-kernel/contracts.ts';
 import {createHash,randomUUID} from 'node:crypto';
 import {assertStoredAssetEnabled,readStoredRows,countStoredRows,sourceDataSetId} from './file-store.ts';
@@ -1221,7 +1222,7 @@ export class DataRepository implements Omit<DataService,'register'> {
     if(source.kind==='semantic'){
       if(!source.modelVersion||!source.typeId)throw new DomainError('语义来源缺少模型版本或对象类型。',422,'INVALID_DATA_REQUEST');
       const modelVersion=source.modelVersion,typeId=source.typeId;
-      const kernel=new PlatformKernelService(this.config);
+      const kernel=new PlatformKernelService(this.config,undefined,undefined,undefined,undefined,new PostgresPlatformStateReader(this.config));
       let table:Awaited<ReturnType<PlatformKernelService['semanticTable']>>;
       try{table=await kernel.semanticTable(this.session,{modelId:source.id,version:modelVersion,typeId,limit:SEMANTIC_SCAN_LIMIT});}
       catch(error){await kernel.close().catch(()=>{});throw error;}

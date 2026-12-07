@@ -18,6 +18,15 @@ test('platform pages use kernel field projection and reject stale or changing gr
  await assert.rejects(api.page(identity,'objects',{...query,dataRevision:'0'}),{code:'SEMANTIC_REVISION_CHANGED'});
  const original=f.tx.getObject;f.tx.getObject=async()=>{f.setRevision('2');return original();};await assert.rejects(api.page(identity,'objects',query),{code:'SEMANTIC_REVISION_CHANGED'});
 });
+test('semantic object reads overlay platform state without re-adding hidden fields',async()=>{
+ const f=fixture();
+ const stateReader={read:async()=>new Map([['o',{name:'25',secret:'leak'}]]),close:async()=>{}};
+ const api=new service.PlatformKernelService({ontologyKernel:{provider:'neo4j'}},f.authority,()=>f.store,undefined,undefined,stateReader);
+ const page=await api.page(identity,'objects',{modelId:'m',version:'1'});
+ assert.deepEqual(page.items[0].values,{name:'25'});
+ const object=await api.object(identity,'o');
+ assert.deepEqual(object.values,{name:'25'});
+});
 test('initialization is coalesced, retries failure, status sanitizes configuration',async()=>{
  assert.equal(typeof service.PlatformKernelService,'function');const f=fixture();const api=new service.PlatformKernelService({ontologyKernel:{provider:'neo4j',password:'never-output'}},f.authority,()=>f.store);
  assert.deepEqual(await Promise.all([api.status(identity),api.status(identity)]),[{engine:'neo4j',state:'ready'},{engine:'neo4j',state:'ready'}]);assert.equal(f.initializes(),1);
@@ -97,6 +106,13 @@ test('semantic data service tables use published model projections and drop hidd
  await assert.rejects(api.semanticTable(identity,{modelId:'m',version:'1',typeId:'thing',limit:0}),{status:422,code:'INVALID_REQUEST'});
 });
 
+test('semantic data service tables overlay platform state for the pinned object version',async()=>{
+ const f=fixture();
+ const stateReader={read:async()=>new Map([['o',{name:'25'}]]),close:async()=>{}};
+ const api=new service.PlatformKernelService({ontologyKernel:{provider:'neo4j'}},f.authority,()=>f.store,undefined,undefined,stateReader);
+ const table=await api.semanticTable(identity,{modelId:'m',version:'1',typeId:'thing',limit:1000});
+ assert.deepEqual(table.rows,[{row:1,values:['o','1','25']}]);
+});
 test('an explicit publish flips a draft kernel version, is idempotent and needs publish permission',async()=>{
  const f=fixture();f.state.roles[0]!.effective!.grants[0]!.hiddenFields=[];
  const tx:any=f.tx;let stored:any={...model,status:'draft',revision:2},active:any=null;const operations=new Map<string,any>();

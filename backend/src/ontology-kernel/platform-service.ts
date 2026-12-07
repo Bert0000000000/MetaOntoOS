@@ -9,6 +9,7 @@ import {Neo4jKernelStore} from './neo4j/store.ts';
 import {DerivedProjection} from './neo4j/projection.ts';
 import {OntologyKernelService} from './service.ts';
 import {PlatformAuthority,type AuthorizationLease} from './platform-authority.ts';
+import type {PlatformStateReader} from './platform-state-read.ts';
 
 type BrowseTransaction=KernelTransaction&Required<Pick<KernelTransaction,'getDataRevision'|'listPublishedModels'|'listEntityIds'>>;
 type InitializableStore=KernelStore&{initialize():Promise<void>};
@@ -35,7 +36,7 @@ function pathQuery(query:SemanticPathQuery){
 }
 export class PlatformKernelService {
  private readonly authority:Pick<PlatformAuthority,'withLease'|'close'>;private initialized?:Promise<InitializableStore>;
- constructor(private readonly config:RuntimeConfig,authority?:Pick<PlatformAuthority,'withLease'|'close'>,private readonly makeStore:(config:NonNullable<RuntimeConfig['ontologyKernel']>)=>InitializableStore=config=>new Neo4jKernelStore(config),private readonly makeProjection:(config:NonNullable<RuntimeConfig['ontologyKernel']>)=>ProjectionStore=config=>new DerivedProjection(config),private readonly adoptionExecutor?:RecognitionAdoptionExecutor){this.authority=authority??new PlatformAuthority(config);}
+ constructor(private readonly config:RuntimeConfig,authority?:Pick<PlatformAuthority,'withLease'|'close'>,private readonly makeStore:(config:NonNullable<RuntimeConfig['ontologyKernel']>)=>InitializableStore=config=>new Neo4jKernelStore(config),private readonly makeProjection:(config:NonNullable<RuntimeConfig['ontologyKernel']>)=>ProjectionStore=config=>new DerivedProjection(config),private readonly adoptionExecutor?:RecognitionAdoptionExecutor,private readonly platformState?:PlatformStateReader){this.authority=authority??new PlatformAuthority(config);}
  private ready():Promise<InitializableStore>{
   if(!this.config.ontologyKernel)throw new DomainError('语义存储尚未配置。',503,'SEMANTIC_UNCONFIGURED');
   if(!this.initialized){const pending=Promise.resolve().then(async()=>{const store=this.makeStore(this.config.ontologyKernel!);await store.initialize();return store;});this.initialized=pending;void pending.catch(()=>{if(this.initialized===pending)this.initialized=undefined;});}
@@ -45,6 +46,20 @@ export class PlatformKernelService {
   return this.authority.withLease(identity,async lease=>{await lease.authorizer({workspaceId:lease.workspaceId,principalId:lease.principalId,action,...(resourceId===undefined?{}:{resourceId})});const store=await this.ready();return boundedSemanticResult(await callback(lease,store,new OntologyKernelService(store,lease.authorizer,this.adoptionExecutor)));});
  }
  private readAccess(lease:AuthorizationLease){return lease.authorizer({workspaceId:lease.workspaceId,principalId:lease.principalId,action:'object:read'});}
+ /** Merge application platform values without re-adding fields the field authorizer removed. */
+ private async overlayObjects<T extends {objectId:string;typeId:string;values:Record<string,unknown>}>(workspaceId:string,items:T[]):Promise<T[]>{
+  if(!this.platformState||!items.length)return items;
+  const states=await this.platformState.read(workspaceId,items.map(item=>({objectId:item.objectId,typeId:item.typeId,values:item.values})));
+  for(const item of items){
+   const platform=states.get(item.objectId);if(!platform)continue;
+   for(const [id,raw] of Object.entries(platform)){
+    if(!Object.hasOwn(item.values,id))continue;
+    const current=item.values[id];
+    item.values[id]=typeof current==='number'?Number(raw):typeof current==='boolean'?raw===true||raw==='true':raw;
+   }
+  }
+  return items;
+ }
  private projection():ProjectionStore{if(!this.config.ontologyKernel)throw new DomainError('语义存储尚未配置。',503,'SEMANTIC_UNCONFIGURED');return this.makeProjection(this.config.ontologyKernel);}
  /**
   * Derived facts are rebuildable, so reading them needs only model read access; rebuilding writes
@@ -98,6 +113,7 @@ export class PlatformKernelService {
   const totalPages=Math.max(1,Math.ceil(start.total/pageSize));if(page>totalPages)throw new DomainError('页码超出当前范围。',422,'SEMANTIC_PAGE_OUT_OF_RANGE');
   const items:Array<SemanticObject|SemanticRelation>=[];
   for(const id of start.ids){const value=kind==='objects'?await kernel.readObject(lease,{workspaceId:lease.workspaceId,objectId:id}):await kernel.readRelation(lease,{workspaceId:lease.workspaceId,relationId:id});if(!value)changed();items.push(value!);}
+  if(kind==='objects')await this.overlayObjects(lease.workspaceId,items.filter((item):item is SemanticObject=>'objectId' in item));
   if(start.dataRevision!==await store.transaction(lease.workspaceId,false,tx=>browse(tx).getDataRevision()))changed();lease.assertUnexpired();
   return {items,model:start.model,dataRevision:start.dataRevision,authorizationRevision:lease.authorizationRevision,pagination:{page,pageSize,total:start.total,totalPages}};
  });}
@@ -135,7 +151,7 @@ export class PlatformKernelService {
   if(start.dataRevision!==await store.transaction(lease.workspaceId,false,modelRevision))changed();lease.assertUnexpired();
   return {engine:'neo4j',model:{modelId:q.modelId,version:q.version,digest:start.digest},dataRevision:start.dataRevision,authorizationRevision:lease.authorizationRevision,paths,truncated:found.truncated,limits:{maxDepth:q.maxDepth,limit:q.limit}};
  },'object:read',q.from);}
- object(identity:Identity,id:string,revision?:number){return this.run(identity,(lease,_store,kernel)=>kernel.readObject(lease,{workspaceId:lease.workspaceId,objectId:id,revision}),'object:read',id);}
+ object(identity:Identity,id:string,revision?:number){return this.run(identity,async(lease,_store,kernel)=>{const value=await kernel.readObject(lease,{workspaceId:lease.workspaceId,objectId:id,revision});if(!value)return null;if(revision!==undefined){const current=await kernel.readObject(lease,{workspaceId:lease.workspaceId,objectId:id});if(!current||value.revision!==current.revision)return value;}return (await this.overlayObjects(lease.workspaceId,[value]))[0]!;},'object:read',id);}
  /**
   * Read one published object type as a bounded tabular projection for a data service. Field
   * authorization runs inside the same lease as the object reads: a property hidden from the
@@ -179,7 +195,8 @@ export class PlatformKernelService {
    for(const id of snapshot.ids){
     const object=await kernel.readObject(lease,{workspaceId:lease.workspaceId,objectId:id});
     if(!object)throw new DomainError('语义对象已变化，请重新读取。',409,'SEMANTIC_REVISION_CHANGED');
-    const values:Record<string,string|number|boolean>=object.values??{};
+    const enriched=(await this.overlayObjects(lease.workspaceId,[object]))[0]!;
+    const values:Record<string,string|number|boolean>=enriched.values??{};
     rows.push({row:rows.length+1,values:columns.map(column=>{
      if(column.id==='objectId')return object.objectId;
      if(column.id==='revision')return String(object.revision);
@@ -243,5 +260,5 @@ export class PlatformKernelService {
  }
  operation(identity:Identity,operationId:string){return this.run(identity,(lease,_store,kernel)=>kernel.readOperation(lease,{workspaceId:lease.workspaceId,operationId}),'operation:read');}
  command(identity:Identity,input:Omit<Command,'workspaceId'>){const action={saveModel:'model:write',publishModel:'model:publish',activateModel:'model:publish',adoptRecognitionCandidates:'model:write',putObject:'object:write',putRelation:'relation:write',publishObjectRelease:'model:publish'} as const;return this.run(identity,(lease,_store,kernel)=>kernel.execute(lease,{...input,workspaceId:lease.workspaceId} as Command),action[input.kind]);}
- close(){return this.authority.close();}
+ close(){return Promise.all([this.authority.close(),this.platformState?.close?.()]).then(()=>undefined);}
 }
