@@ -58,8 +58,13 @@ async function hostFixture(t,items){
   const seen=[];
   const upstream=await listen(t,(req,res)=>{
     seen.push(req.url);
-    const value=req.url.startsWith('/api/ontology/kernel/models?')?directory(items)
-      :req.url==='/api/ontology/kernel/models/workspace/versions/22'?workspaceRecord:null;
+    // ADR 0024: the host reads the kernel's exact active pointer instead of composing the directory.
+    // The fixture keeps the workspace-marker semantics for the three historical directory cases.
+    const declared=items.some(item=>typeof item.workspaceActive==='boolean');
+    const marked=items.find(item=>item.workspaceActive===true);
+    const value=req.url==='/api/ontology/kernel/models/active'
+      ?(declared?(marked?workspaceRecord:null):workspaceRecord)
+      :null;
     res.writeHead(value===null?404:200,{'Content-Type':'application/json'});
     res.end(value===null?'{"message":"unexpected"}':JSON.stringify(value));
   });
@@ -89,10 +94,10 @@ test('misleading directory order: workbench first screen, catalog selection and 
   assert.equal(workspaceActiveIndex(models),1,'index selection follows the marker, not list order');
 
   const host=await hostFixture(t,items);
-  const active=await host.read();
-  assert.equal(active.status,200);
-  assert.deepEqual({modelId:active.body.definition.modelId,version:active.body.definition.version,revision:active.body.revision,digest:active.body.digest},expectedWorkspace);
-  assert.deepEqual(host.seen,['/api/ontology/kernel/models?page=1&pageSize=50','/api/ontology/kernel/models/workspace/versions/22']);
+ const active=await host.read();
+ assert.equal(active.status,200);
+ assert.deepEqual({modelId:active.body.definition.modelId,version:active.body.definition.version,revision:active.body.revision,digest:active.body.digest},expectedWorkspace);
+ assert.deepEqual(host.seen,['/api/ontology/kernel/models/active']);
 });
 
 test('a declared but false marker fails closed in all three consumers instead of selecting another active model',async t=>{
@@ -105,9 +110,9 @@ test('a declared but false marker fails closed in all three consumers instead of
   assert.equal(workspaceActiveIndex(models),-1);
 
   const host=await hostFixture(t,items);
-  const active=await host.read();
-  assert.equal(active.status,404,'the host must not guess a workspace model from the directory');
-  assert.deepEqual(host.seen,['/api/ontology/kernel/models?page=1&pageSize=50'],'no version read is attempted without a selected model');
+ const active=await host.read();
+ assert.equal(active.status,404,'the host must not guess a workspace model from the directory');
+ assert.deepEqual(host.seen,['/api/ontology/kernel/models/active'],'the exact pointer is refused without a second guess');
 });
 
 test('legacy directories without the marker keep the previous fallback in all three consumers',async t=>{

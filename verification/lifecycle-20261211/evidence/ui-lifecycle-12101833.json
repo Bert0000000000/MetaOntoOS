@@ -1,0 +1,71 @@
+{
+  "origin": "http://127.0.0.1:3103",
+  "startedAt": "2026-12-10T18:33:18.205Z",
+  "typeId": "ot-ui-12101833",
+  "typeName": "UI 验收本体 12101833",
+  "checks": [
+    {
+      "name": "workbench shell renders the five centers",
+      "passed": true
+    },
+    {
+      "name": "ontology landing lists type versions without batch wording",
+      "passed": true
+    },
+    {
+      "name": "new ontology opens as a single object-type draft",
+      "passed": true
+    },
+    {
+      "name": "saving the new type returns a saved draft revision",
+      "passed": true
+    },
+    {
+      "name": "publishing the new type makes it the read-only active version",
+      "passed": true
+    },
+    {
+      "name": "published type is readable through the type-first host contract",
+      "passed": true
+    },
+    {
+      "name": "data center renders the semantic object explorer with records",
+      "passed": true
+    },
+    {
+      "name": "platform home renders without a false active-model error",
+      "passed": true
+    },
+    {
+      "name": "agent chart session is listed in the workbench",
+      "passed": false,
+      "error": "chart session title not in sidebar: 列出对象类型并生成柱状图"
+    }
+  ],
+  "screenshots": [
+    "screens/01-workbench.png",
+    "screens/02-ontology-landing.png",
+    "screens/03-create-dialog.png",
+    "screens/04-type-editor.png",
+    "screens/05-draft-saved.png",
+    "screens/06-check-passed.png",
+    "screens/07-publish-dialog.png",
+    "screens/08-published.png",
+    "screens/09-data-center.png",
+    "screens/10-platform-home.png"
+  ],
+  "errors": [],
+  "published": {
+    "modelId": "ot-ui-12101833",
+    "version": "1.0",
+    "revision": 2,
+    "objects": {
+      "page": 1,
+      "pageSize": 1,
+      "total": 0,
+      "totalPages": 1
+    }
+  },
+  "finishedAt": "2026-12-10T18:34:50.790Z",
+  "passed": false
+}

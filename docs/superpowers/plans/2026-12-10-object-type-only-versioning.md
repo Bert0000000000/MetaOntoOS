@@ -195,3 +195,11 @@
 - 无头 Chrome/CDP 走真实 dev-login 与客户端：3/3 通过——落地页类型列表、类型工作台「本体版本」、数据中心「业务对象」按类型取数；截图与 `evidence.json` 在 `verification/browser-smoke-20261211/`。
 - 冒烟发现真实缺口：数据中心「业务对象」在语义服务已接入时仍优先旧「对象发布数据面」，清退后卡在读取生效本体。已改为语义服务可用时优先 `SemanticDataExplorer`，旧数据面仅作无语义服务回退。
 - 顺带统一类型标签（`制造 · 0001`），前端全量 **789/789** 仍通过，重启后复跑冒烟通过。
+
+### 2026-12-11 第十五/十六切片（全生命周期验收与修复）
+
+- 单个创建：落地页新增「新建本体」对话框，`session.createType()` 直接生成 `objectTypes[0].id===modelId` 的单对象类型草稿；清掉「批次标识」文案。
+- 识别链路：解除 200 个目录版本扫描上限（按 `totalPages` 翻页到 20000）；PG 空快照跳过镜像；`InternalModelWriter` 与 kernel-first 采纳支持类型 id；采纳通道缺省 kernel-first；识别面板增加目标对象类型选择。
+- 宿主/Agent：新增 `models/active?typeId=` 直读，去掉 13 页目录扫描；`metaontoos_list_object_types`、`metaontoos_object_chart`；`object_instances`/`object_query` type-first；图表契约支持 `object-type` 来源与 `object-instance` 详情目标；首页无工作区模型时回退第一个 active 类型。
+- 验收：真实浏览器 **10/10**、Agent 柱状图 **1 图 8 点 100/100 覆盖**、Agent 实例/明细 `matchingCount=100 complete=true`、文件上传→分析→候选→创建发布 `ot-file-*`；前端 **809/809**、后端平台 **131/131**、合并质量门禁 **29/29**。
+- 边界：识别采纳 `link-existing` 的数据登记上下文与内部草稿提升仍是后续工作；详见[交付记录](../../development/2026-12-11-ontology-lifecycle-acceptance.md)。

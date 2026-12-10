@@ -1,0 +1,60 @@
+{
+  "at": "2026-12-10T18:47:09.373Z",
+  "sourceFile": "backend/tests/fixtures/recognition-equipment.xlsx",
+  "task": {
+    "id": "98997ea7-4409-4e05-ad91-a3d8ab62c9e6",
+    "status": "ready",
+    "revision": 2,
+    "fileStatus": "parsed",
+    "format": "xlsx",
+    "sheet": "设备表"
+  },
+  "candidate": {
+    "id": "engine_86deb2f17a1bde57ec5abd35b0400114",
+    "name": "设备",
+    "properties": [
+      {
+        "id": "ot-file-b1531a07-p_8ff8062e17d060475ec3bd2f8391b624",
+        "name": "设备编码",
+        "type": "string"
+      },
+      {
+        "id": "ot-file-b1531a07-p_96293b2c51bb694281d7e64fd22a3a45",
+        "name": "设备名称",
+        "type": "string"
+      },
+      {
+        "id": "ot-file-b1531a07-p_b514c1005bdd6440b19a1bb61106e4b7",
+        "name": "位置编码",
+        "type": "string"
+      }
+    ]
+  },
+  "type": {
+    "modelId": "ot-file-b1531a07",
+    "version": "1.0"
+  },
+  "save": {
+    "status": 200,
+    "revision": 1
+  },
+  "check": {
+    "status": 200,
+    "valid": true,
+    "issues": []
+  },
+  "publish": {
+    "status": 200,
+    "state": "committed",
+    "revision": 2
+  },
+  "active": {
+    "status": 200,
+    "version": "1.0",
+    "published": "published"
+  },
+  "objects": {
+    "status": 200,
+    "total": 0
+  }
+}
