@@ -239,6 +239,7 @@ test('the workbench requires a server check and an explicit confirmation before 
  dataButton(view.tree,'确认发布').props.onClick();
  await view.waitFor(()=>session.snapshot.editor?.saved?.status==='published',{label:'published revision read back'});
  assert.match(dataText(view.tree),/已发布 · 只读/);
+ dataButton(view.tree,'本体目录').props.onClick();await view.flush();
  assert.equal(directoryPage(view).props.readonly,true);
 });
 
@@ -458,7 +459,7 @@ test('the workbench hands the opened version status to the object directory and 
   assert.equal(directoryPage(view).props.modelVersion,undefined);
   const text=dataText(view.tree);
   assert.match(text,/发布批次 1 · 已发布 · 只读 · 内核修订 1/,'the header names the library batch and the kernel revision');
-  assert.ok(buttonStartingWith(view.tree,'发布本体版本'),'each ontology has its own publish entry');
+  assert.ok(buttonStartingWith(view.tree,'发布「'),'each ontology has its own publish entry');
   assert.equal(buttonStartingWith(view.tree,'保存草稿').props.disabled,true,'a published version is read only');
   assert.ok(buttonStartingWith(view.tree,'发布批次'),'the library batch keeps its own internal publish entry');
  }finally{view.unmount();session.dispose();}

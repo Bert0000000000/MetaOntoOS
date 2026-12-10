@@ -275,8 +275,8 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
    <main className="moo-object-content" data-page={page} data-metaontoos-scroll="ontology">
     <header className="moo-workbench-heading"><div><p className="moo-object-eyebrow">ONTOLOGY WORKBENCH</p><h1>本体工作台</h1><p>从业务对象出发，定义含义、结构、业务运转与数据对应。</p></div>
      <div className="moo-object-actions">
-      {canWrite===false&&<span className="moo-object-tag" data-testid="ontology-readonly-identity">只读身份</span>}{canWrite!==false&&onOpenRecognition&&<Button variant="primary" size="sm" disabled={Boolean(pending)} onClick={onOpenRecognition}>上传文档识别</Button>}
-      {page==='本体目录'&&selected&&<Button variant="outline" size="sm" disabled={readonly||!canPublishObject} onClick={()=>{setFormError('');setObjectVersion(nextObjectVersion(model,selected.id));setObjectNote('');setObjectPublishOpen(true);}}>发布本体版本</Button>}
+      {canWrite===false&&<span className="moo-object-tag" data-testid="ontology-readonly-identity">只读身份</span>}{canWrite!==false&&onOpenRecognition&&<Button variant="outline" size="sm" disabled={Boolean(pending)} onClick={onOpenRecognition}>上传文档识别</Button>}
+      {page==='本体目录'&&selected&&<Button variant="primary" size="sm" disabled={readonly||!canPublishObject} onClick={()=>{setFormError('');setObjectVersion(nextObjectVersion(model,selected.id));setObjectNote('');setObjectPublishOpen(true);}}>发布「{selected.name}」本体版本 v{nextObjectVersion(model,selected.id)}</Button>}
       <Button variant="outline" size="sm" disabled={readonly||Boolean(pending)} onClick={()=>{setNotice('');setCopyVersion('');setNewVersionOpen(true);}}>新建发布批次草稿</Button>
       <Button variant="outline" size="sm" disabled={!canSave} onClick={()=>void saveDraft()}>保存草稿</Button>
       <Button variant="outline" size="sm" disabled={!canSave||session.dirty||!editor.saved} onClick={()=>void session.check()}>发布校验</Button>
@@ -292,6 +292,10 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
     {check&&<section className="model-check" aria-label="发布校验结果"><strong>{check.valid?'校验通过':'校验未通过'}</strong><p>绑定修订 {check.revision}，修改任一输入后须重新保存与校验。</p>{check.issues.length>0&&<ul>{check.issues.map((issue,index)=><li key={index}>{modelIssue(issue.code)}（{issue.code}）</li>)}</ul>}</section>}
     {edit&&!editOpen&&<div className="moo-modeling-retained"><p>“{edit.value.name||edit.value.key}”的未提交输入已保留。</p><Button disabled={readonly||busy} onClick={()=>setEditOpen(true)}>继续对象或属性编辑</Button><Button disabled={readonly||busy} onClick={discardRetained}>放弃保留输入</Button></div>}
     {pageContent()}
+    {page==='发布批次'&&<footer className="moo-model-release-footer" data-testid="whole-model-publish-footer">
+     <div><strong>发布批次</strong><p>发布批次只把当前整库定义设为消费方生效快照，不生成各本体版本；本体版本请回到本体目录使用「发布本体版本」。数据服务保持显式 pin 的版本，不自动升级。</p></div>
+     <Button variant="outline" size="sm" disabled={readonly||!session.canPublish} onClick={()=>setPublishConfirm(true)}>发布批次 v{editor.key.version||'…'} · {model.working.objects.length} 个本体</Button>
+    </footer>}
    </main>
   </div>
   </div>
@@ -307,17 +311,20 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
   {publishConfirm&&<Modal open title="确认发布发布批次" closeLabel="取消发布" className="model-dialog" onClose={()=>setPublishConfirm(false)}
     footer={<><Button onClick={()=>setPublishConfirm(false)}>取消发布</Button><Button variant="primary" onClick={()=>void publish()}>确认发布</Button></>}>
     <h2>发布批次 {editor.key.modelId} / {editor.key.version}</h2>
-    <p>发布后此整库快照只读，并成为消费方当前生效的发布批次。它不是本体版本；各本体的版本请在本体页「版本」页签发布。</p>
+    <p>发布后此整库快照只读，并成为消费方当前生效的发布批次。它不是本体版本；各本体版本请在对象页「版本」页签发布。</p>
     <section className="moo-release-impact" aria-label="数据中心消费者影响摘要"><h3>数据中心消费者影响摘要</h3>{dataCenterImpact?.({modelId:editor.key.modelId,version:editor.key.version,candidateDefinition:editor.definition})??<p className="moo-object-muted" role="status">数据中心影响分析接口尚未接入；发布前请到数据中心核对映射运行、应用动作与 AI 工具引用。本面板不显示 0 或伪造影响数字。</p>}</section>
    </Modal>}
-  {objectPublishOpen&&selected&&<Modal open title="发布本体版本" closeLabel="取消发布本体版本" className="model-dialog" onClose={()=>{if(!busy)setObjectPublishOpen(false);}}
+  {objectPublishOpen&&selected&&<Modal open title={`发布「${selected.name}」本体版本`} closeLabel="取消发布本体版本" className="model-dialog" onClose={()=>{if(!busy)setObjectPublishOpen(false);}}
     footer={<><Button disabled={busy} onClick={()=>setObjectPublishOpen(false)}>取消</Button><Button variant="primary" disabled={busy||!objectVersion.trim()} onClick={()=>void publishObject()}>发布并生成快照</Button></>}>
-    <h2>发布本体「{selected.name||selected.id}」</h2>
-    <p>只发布当前本体的新版本。内核会校验其他本体没有改动，并把当前快照与本次本体版本组合成新的发布批次。</p>
+    <h2>{selected.name} · 本体版本 v{objectVersion||'…'}</h2>
+    <p>本次只产生「{selected.name}」的本体版本；内核会把该本体版本合入一个新的发布批次（active 定义上下文），其他本体定义保持不变。</p>
+    <ul className="moo-release-impact-facts"><li>数据面：{selected.name} 本体版本 → v{objectVersion||'…'}；其他本体继续读取各自最新正式版本。</li><li>发布批次：active 定义上下文前移，只用于类型与版本选择。</li><li>数据服务：保持原显式 pin 版本，不自动升级。</li></ul>
     <label>本体版本<input autoFocus className="moo-input" maxLength={32} value={objectVersion} onChange={event=>setObjectVersion(event.target.value)}/></label>
-    <label>变更说明<textarea className="moo-input" rows={3} value={objectNote} onChange={event=>setObjectNote(event.target.value)}/></label>
-    <p className="moo-object-muted">发布后当前生效发布批次会更新；历史批次与旧本体版本保持只读。回退通过历史内容创建新版本完成，不修改历史。</p>
-   </Modal>}
+    <label>变更说明<input className="moo-input" maxLength={2000} value={objectNote} onChange={event=>setObjectNote(event.target.value)} placeholder="可选，例如：新增统一社会信用代码"/></label>
+    <p className="moo-object-muted">发布后当前生效发布批次会更新；历史批次与旧本体版本保持只读。回退通过历史版本创建新版本完成，不修改历史。</p>
+    {session.dirty&&<p className="moo-object-error" role="alert">当前有未保存输入，请先保存草稿；本体发布不能包含未保存内容。</p>}
+    {formError&&<p className="moo-object-error" role="alert">{formError}</p>}
+  </Modal>}
   {newVersionOpen&&<Modal open title="新建发布批次草稿" closeLabel="取消新建批次" className="model-dialog" onClose={()=>setNewVersionOpen(false)}
     footer={<><Button onClick={()=>setNewVersionOpen(false)}>取消</Button><Button variant="primary" disabled={!copyVersion} onClick={()=>copyToVersion()}>创建版本</Button></>}>
     <h2>新建发布批次草稿</h2>

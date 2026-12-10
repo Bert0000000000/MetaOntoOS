@@ -1,0 +1,59 @@
+{
+    "recordedAt":  "2026-12-02T01:42:00.000Z",
+    "scope":  "Option A backend: explicit platform-state baseline, 1.1 publish, gate",
+    "stateBaseline":  {
+                          "rows":  80,
+                          "writtenBySeedState":  78,
+                          "existingFromProposals":  2,
+                          "byObject":  {
+                                           "object-poc-material":  24,
+                                           "object-poc-inventory":  48,
+                                           "object-poc-supplier":  8
+                                       }
+                      },
+    "baseline10":  {
+                       "MAT-1001.property-poc-material-safety-stock":  "500",
+                       "INV-0003.property-poc-inv-available":  "22",
+                       "SUP-001.property-poc-supplier-grade":  "A",
+                       "stateRevision":  1
+                   },
+    "publish11":  {
+                      "objectId":  "object-poc-material",
+                      "objectVersion":  "1.1",
+                      "result":  "committed",
+                      "receiptRevision":  3,
+                      "activeAfter":  "snapshot-9",
+                      "guard":  "pass",
+                      "counts":  {
+                                     "material":  24,
+                                     "inventory":  48,
+                                     "warehouse":  2,
+                                     "supplier":  8,
+                                     "purchaseOrder":  8,
+                                     "purchaseOrderLine":  24
+                                 },
+                      "schemaCompatibility":  "1.1 added property is origin=source; no STATE_PROPERTY_SCHEMA_CHANGED"
+                  },
+    "afterVerification":  {
+                              "active":  "1.0",
+                              "revision":  2,
+                              "demoGate":  "21/21 PASS",
+                              "gateEvidence":  "verification/demo-gate/2026-12-02T01-42-06/report.md"
+                          },
+    "image":  {
+                  "imageId":  "sha256:fb299a9cb797687648cfaf98f7dc525fc72ec8bcba470c2cc7a33bf0db11f3eb",
+                  "clientSha":  "8ea4334c7d207d35a6e8e95b1991acfd4016f1baf4eb16d5c212bdc9ec023f7c"
+              },
+    "knownIssue":  {
+                       "object-poc-bom@1.0":  "HTTP 422 BOUND_FIELD_MISSING (pre-existing; Sentinel)"
+                   },
+    "viewer":  {
+                   "login":  200,
+                   "query":  200,
+                   "matchingCount":  24,
+                   "safetyFieldVisible":  false,
+                   "hiddenFieldFilter":  403,
+                   "evidence":  "viewer-check.mjs output"
+               },
+    "finalPublishLog":  "verification/demo-rehearsal/2026-12-02-option-a-backend/publish-1.1-final.log"
+}

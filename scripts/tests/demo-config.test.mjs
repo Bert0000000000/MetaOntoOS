@@ -14,6 +14,7 @@ import {
   DEMO_NAMESPACE,
   DEMO_BUCKET,
   DEMO_BOOTSTRAP_EMAIL,
+  demoPublicOrigin,
 } from '../demo-config.mjs';
 
 const checkout=resolve(tmpdir(),'metaontoos-demo-checkout');
@@ -119,5 +120,28 @@ test('the demo guards refuse a configuration that points at the fixed environmen
   ];
   for(const [label,patch] of cases){
     assert.throws(()=>assertDemoPrivateConfig({...config,...patch}),undefined,label);
+  }
+});
+
+test('public demo origin comes from METAONTOOS_DEMO_PUBLIC_ORIGIN and must be a bare HTTPS origin',()=>{
+  assert.equal(demoPublicOrigin({}),'http://127.0.0.1:3107');
+  assert.equal(demoPublicOrigin({METAONTOOS_DEMO_PUBLIC_ORIGIN:'https://demo.example.com'}),'https://demo.example.com');
+  assert.throws(()=>demoPublicOrigin({METAONTOOS_DEMO_PUBLIC_ORIGIN:'https://demo.example.com/app'}),/origin/);
+  assert.throws(()=>demoPublicOrigin({METAONTOOS_DEMO_PUBLIC_ORIGIN:'http://demo.example.com'}),/HTTPS/);
+  assert.throws(()=>demoPublicOrigin({METAONTOOS_DEMO_PUBLIC_ORIGIN:'not a url'}),/absolute origin/);
+});
+
+test('derived config uses the configured public origin and rejects a loopback origin in public mode',()=>{
+  const development=developmentFixture();
+  const derived=deriveDemoPrivateConfig(development,{random:size=>Buffer.alloc(size,7),publicOrigin:'https://demo.example.com'});
+  assert.equal(derived.config.webOrigin,'https://demo.example.com');
+  const previous=process.env.METAONTOOS_DEMO_PUBLIC_ORIGIN;
+  process.env.METAONTOOS_DEMO_PUBLIC_ORIGIN='https://demo.example.com';
+  try{
+    assert.doesNotThrow(()=>assertDemoPrivateConfig(derived.config));
+    assert.throws(()=>assertDemoPrivateConfig({...derived.config,webOrigin:'http://127.0.0.1:3107'}),/web origin/);
+  }finally{
+    if(previous===undefined)delete process.env.METAONTOOS_DEMO_PUBLIC_ORIGIN;
+    else process.env.METAONTOOS_DEMO_PUBLIC_ORIGIN=previous;
   }
 });

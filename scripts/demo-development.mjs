@@ -13,6 +13,7 @@ import {
   validateDemoConfig,
   deriveDemoPrivateConfig,
   assertDemoPrivateConfig,
+  demoPublicOrigin,
   DEMO_WORKSPACE_ID,
   DEMO_PLATFORM_PORT,
   DEMO_API_PORT,
@@ -38,7 +39,7 @@ const checkout=fileURLToPath(new URL('../',import.meta.url));
 const demoConfig=validateDemoConfig(JSON.parse(await readFile(resolve(checkout,'demo/demo.json'),'utf8')),checkout);
 const integration=resolve(checkout,'integrations/dsh-workbench');
 const runtimeRoot=demoConfig.runtimeRoot;
-const privateConfig=resolve(runtimeRoot,'backend-config.json');
+const privateConfig=process.env.METAONTOOS_DEMO_CONFIG?resolve(process.env.METAONTOOS_DEMO_CONFIG):resolve(runtimeRoot,'backend-config.json');
 const credentialsPath=resolve(runtimeRoot,'credentials.json');
 const receiptPath=resolve(runtimeRoot,'instance.json');
 const websiteRoot=resolve(runtimeRoot,'build/website');
@@ -91,7 +92,7 @@ async function ensurePrivateConfig() {
   if(!developmentConfig?.runtimeRoot)throw new Error('development.json is missing; the demo configuration cannot be derived.');
   const developmentPrivate=await readJsonOptional(resolve(developmentConfig.runtimeRoot,'backend-config.json'));
   if(!developmentPrivate)throw new Error(`The fixed private configuration is missing (${developmentConfig.runtimeRoot}/backend-config.json). Follow docs/development/local-environment.md first.`);
-  const derived=deriveDemoPrivateConfig(developmentPrivate);
+  const derived=deriveDemoPrivateConfig(developmentPrivate,{publicOrigin:demoPublicOrigin()});
   await writePrivate(privateConfig,derived.config);
   await writePrivate(credentialsPath,derived.credentials);
   console.log(`Demo private configuration created: ${privateConfig}`);

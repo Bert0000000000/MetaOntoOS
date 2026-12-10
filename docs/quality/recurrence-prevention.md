@@ -58,9 +58,10 @@
 # 本地固定实例（自动 dev-login，只读）
 node scripts/demo-gate.mjs
 
-# 只跑清洁度 / 只跑版本一致性
+# 只跑清洁度 / 只跑版本一致性 / 只跑发布后可用性
 node scripts/demo-gate.mjs --only cleanliness
 node scripts/demo-gate.mjs --only consistency
+node scripts/demo-gate.mjs --only publish --expect "物料=24,库存=48,供应商=8"
 
 # 生产/腾讯云（复用浏览器会话 Cookie，只读）
 METAONTOOS_SESSION_COOKIE='metaontoos_session=…' \
@@ -95,6 +96,30 @@ node scripts/demo-gate.mjs --from verification/demo-gate/<时间戳>/report.json
 | C6 | 物料 / 库存 / 供应商在生效版本各 > 0 条实例 | P0-1 |
 
 C4 是「数据在 23.1、生效是 snapshot-5」的机械探测器；C6 是「点开是空的」的机械探测器。
+
+### 4.4 发布后数据可用性（PUBLISH）
+
+发布动作本身是演示最容易翻车的一步：dress 里发布 1.1 后 active 数据读 0（P0-A），而页面把 0 渲染成“共 0 项”，等于当着客户面把发布讲成事故。
+
+| 检查 | 判据 | 对应缺陷 |
+| --- | --- | --- |
+| PUBLISH-01 | 发布后 active release 数据面：物料/库存/供应商 = 期望计数（演示基线 24/48/8），任何一项 0 或不等即 FAIL | P0-A |
+| PUBLISH-02 | 显式 pin 在 1.0 的语义服务仍能按 1.0 读到同样计数（显式版本契约、不自动升级） | P0-A |
+| PUBLISH-03（后端） | `publishObjectRelease` 提交后自检：发布前有数据、发布后 0 条 → 回滚 active 并返回 409；类型删除、平台 schema 变化同样阻断 | P0-A（Atlas 设计） |
+| PUBLISH-04（读回） | 执行提案后同一数据面读回目标值（`INV-0003` = 25）与回执 ID；只断言回执状态不算通过 | P0-C |
+
+```bash
+# 发布 1.1 之后立刻跑（独立只读验证，不依赖浏览器）
+node scripts/demo-gate.mjs --only publish --expect "物料=24,库存=48,供应商=8"
+```
+
+接入方案（三层，缺一不可）：
+
+1. **后端硬门禁**（Keel，Atlas 设计）：发布提交后在同一命令里查 release 数据面，0 条则回滚 active + 409，错误码可读（如 `RELEASE_DATA_UNAVAILABLE`）。
+2. **demo-gate 独立复核**（本仓已实现）：发布后由 Forge 的 dress 脚本或验收人执行上面的命令；它是只读的，不复用后端自检结论，避免“自己判自己”。
+3. **quality-gate 静态锚点**（第二批，待 Keel 落地后加）：在 `quality-gate.mjs` 增加 `LINT-09` 锚点（回滚调用 + 错误码 + 发布前基线比较），防止门禁代码被悄悄删回；本批先登记，不提前加会误报的锚点。
+
+边界：`paths` 仍留在语义实例面；类型删除只在 release 页隐藏，旧 release 仍可显式读；`semanticTable.revision` 仍是内核对象修订，平台修订另加可选字段，不再用 `?revision=2` 冒充。发布后计数必须来自与页面同一批 `objectId`，不能拿 1.0 的 gate 21/21 当 1.1 的覆盖。
 
 ## 5 新增缺陷时怎么防复发（五步）
 
@@ -143,6 +168,9 @@ C4 是「数据在 23.1、生效是 snapshot-5」的机械探测器；C6 是「�
 | 类别 | 典型错误 | 5 分钟发现方法 |
 | --- | --- | --- |
 | 版本/数据错位 | 生效版本与数据绑定版本不同（P0-1、PROD-01、LB-02） | `node scripts/demo-gate.mjs --only consistency`；看 C4/C6 |
+| 发布后数据断裂 | 发布新版本后 active 读 0、服务仍 pin 旧版（P0-A） | 发布后立刻跑 `node scripts/demo-gate.mjs --only publish --expect "物料=24,库存=48,供应商=8"`；再浏览器验一遍分页与版本标签 |
+| 回执当生效 | 执行回执成功但读回不变（P0-C） | 同一数据面读回目标值（如 25）+ 回执 ID；只断言回执状态不算通过 |
+| 跨账号执行 | planner 确认、warehouse 执行被契约拒绝（P0-B） | 用 runbook 规定的同一账号走确认+执行，并把该路径写进 dress 步骤 |
 | 环境不干净 | 测试数据抢首屏（P0-2） | `node scripts/demo-gate.mjs --only cleanliness`；看命中明细 |
 | 并发/锁 | 读路径 `FOR UPDATE` 跨网络往返（P1-04） | `rg -n "for\('update'\)" backend/src/<模块>` + 对应并发用例 |
 | 数据正确性边界 | 固定截断、固定放大精度（P1-01、PROD-02） | 找 `limit:`、`10^N`、`sumDigits` 等常量，补 >1 页/大数用例 |

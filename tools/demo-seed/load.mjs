@@ -39,9 +39,10 @@ import {
 } from './lib/seed-spec.mjs';
 import { buildArtifacts } from './build-template.mjs';
 import { DemoSeedError, assertDemoTarget, connect, loadDemoConfig, readGitPin, redact, uuidFromText } from './lib/http-client.mjs';
+import {demoBaseOrigin,demoConfigPath} from './lib/runtime-paths.mjs';
 
-const DEFAULT_CONFIG = 'D:/Hermes/Runtime/MetaOntoOS/demo/backend-config.json';
-const DEFAULT_BASE = 'http://127.0.0.1:3107';
+const DEFAULT_CONFIG = demoConfigPath();
+const DEFAULT_BASE = demoBaseOrigin();
 
 const argv = process.argv.slice(2);
 const has = (name) => argv.includes(`--${name}`);

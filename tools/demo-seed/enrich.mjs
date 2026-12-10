@@ -17,8 +17,9 @@ import { createHash } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { assertDemoTarget, connect, loadDemoConfig } from './lib/http-client.mjs';
+import {demoBaseOrigin,demoConfigPath} from './lib/runtime-paths.mjs';
 
-const DEFAULT_CONFIG = 'D:/Hermes/Runtime/MetaOntoOS/demo/backend-config.json';
+const DEFAULT_CONFIG = demoConfigPath();
 const BLOCKED_KNOWLEDGE = [
   {
     title: '物料主数据管理办法',
@@ -244,7 +245,7 @@ async function main() {
     const config = loadDemoConfig(configPath);
     const guard = assertDemoTarget(config);
     const { passwords, credentialsPath } = resolveIdentityPasswords(configPath, config.apiToken);
-    const client = await connect({ base: arg('base', 'http://127.0.0.1:3107'), apiToken: config.apiToken, origin: config.webOrigin });
+    const client = await connect({ base: arg('base', demoBaseOrigin()), apiToken: config.apiToken, origin: config.webOrigin });
     const roles = [];
     for (const role of ROLE_DEFS) roles.push(await ensureRole(client, role));
     const members = [];

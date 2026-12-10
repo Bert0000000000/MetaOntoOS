@@ -9,6 +9,7 @@ import {Neo4jKernelStore} from './neo4j/store.ts';
 import {DerivedProjection} from './neo4j/projection.ts';
 import {OntologyKernelService} from './service.ts';
 import {PlatformAuthority,type AuthorizationLease} from './platform-authority.ts';
+import type {ReleaseDataGuard} from './release-data-guard.ts';
 
 type BrowseTransaction=KernelTransaction&Required<Pick<KernelTransaction,'getDataRevision'|'listPublishedModels'|'listEntityIds'>>;
 type InitializableStore=KernelStore&{initialize():Promise<void>};
@@ -35,7 +36,7 @@ function pathQuery(query:SemanticPathQuery){
 }
 export class PlatformKernelService {
  private readonly authority:Pick<PlatformAuthority,'withLease'|'close'>;private initialized?:Promise<InitializableStore>;
- constructor(private readonly config:RuntimeConfig,authority?:Pick<PlatformAuthority,'withLease'|'close'>,private readonly makeStore:(config:NonNullable<RuntimeConfig['ontologyKernel']>)=>InitializableStore=config=>new Neo4jKernelStore(config),private readonly makeProjection:(config:NonNullable<RuntimeConfig['ontologyKernel']>)=>ProjectionStore=config=>new DerivedProjection(config),private readonly adoptionExecutor?:RecognitionAdoptionExecutor){this.authority=authority??new PlatformAuthority(config);}
+ constructor(private readonly config:RuntimeConfig,authority?:Pick<PlatformAuthority,'withLease'|'close'>,private readonly makeStore:(config:NonNullable<RuntimeConfig['ontologyKernel']>)=>InitializableStore=config=>new Neo4jKernelStore(config),private readonly makeProjection:(config:NonNullable<RuntimeConfig['ontologyKernel']>)=>ProjectionStore=config=>new DerivedProjection(config),private readonly adoptionExecutor?:RecognitionAdoptionExecutor,private readonly releaseDataGuard?:Pick<ReleaseDataGuard,'verify'>){this.authority=authority??new PlatformAuthority(config);}
  private ready():Promise<InitializableStore>{
   if(!this.config.ontologyKernel)throw new DomainError('语义存储尚未配置。',503,'SEMANTIC_UNCONFIGURED');
   if(!this.initialized){const pending=Promise.resolve().then(async()=>{const store=this.makeStore(this.config.ontologyKernel!);await store.initialize();return store;});this.initialized=pending;void pending.catch(()=>{if(this.initialized===pending)this.initialized=undefined;});}
@@ -242,6 +243,46 @@ export class PlatformKernelService {
   },'model:read');
  }
  operation(identity:Identity,operationId:string){return this.run(identity,(lease,_store,kernel)=>kernel.readOperation(lease,{workspaceId:lease.workspaceId,operationId}),'operation:read');}
- command(identity:Identity,input:Omit<Command,'workspaceId'>){const action={saveModel:'model:write',publishModel:'model:publish',activateModel:'model:publish',adoptRecognitionCandidates:'model:write',putObject:'object:write',putRelation:'relation:write',publishObjectRelease:'model:publish'} as const;return this.run(identity,(lease,_store,kernel)=>kernel.execute(lease,{...input,workspaceId:lease.workspaceId} as Command),action[input.kind]);}
+ private async activePublication(lease:AuthorizationLease,store:InitializableStore){
+  return store.transaction(lease.workspaceId,false,async tx=>{
+   const ref=await tx.getActiveModel(this.config.workspaceId);
+   if(!ref)return null;
+   const record=await tx.getModel({modelId:ref.modelId,version:ref.version});
+   return record?{active:{modelId:ref.modelId,version:ref.version,digest:ref.digest},definition:record.definition,record}:null;
+  });
+ }
+ private async rollbackPublication(lease:AuthorizationLease,store:InitializableStore,kernel:OntologyKernelService,before:NonNullable<Awaited<ReturnType<PlatformKernelService['activePublication']>>>,operationId:string):Promise<boolean>{
+  try{
+   const current=await this.activePublication(lease,store);
+   if(!current)throw new Error('active publication unavailable');
+   const rollback=await kernel.execute(lease,{workspaceId:lease.workspaceId,operationId:`release-data-guard-rollback:${operationId}`,expectedRevision:current.record.revision,kind:'activateModel',payload:{modelId:before.active.modelId,version:before.active.version}} as Command);
+   if(rollback.state!=='committed')throw new Error(rollback.state);
+   return true;
+  }catch(error){console.error('RELEASE_ROLLBACK_FAILED',JSON.stringify({operationId,error:String((error as Error)?.message??error)}));return false;}
+ }
+ private async verifyReleaseData(lease:AuthorizationLease,store:InitializableStore,kernel:OntologyKernelService,operationId:string,before:NonNullable<Awaited<ReturnType<PlatformKernelService['activePublication']>>|null>|null){
+  if(!this.releaseDataGuard)return;
+  const next=await this.activePublication(lease,store);
+  if(!next)return;
+  let verdict;
+  try{verdict=await this.releaseDataGuard.verify({workspaceId:lease.workspaceId,modelId:this.config.workspaceId,newVersion:next.definition.version,previousActive:before?.active??null,previousDefinition:before?.definition??null,nextDefinition:next.definition});}
+  catch(error){
+   console.error('RELEASE_DATA_GUARD_UNAVAILABLE',JSON.stringify({operationId,error:String((error as Error)?.message??error)}));
+   if(before&&!await this.rollbackPublication(lease,store,kernel,before,operationId))throw new DomainError('发布后数据校验不可用，且回滚未完成，请立即人工核对。',503,'RELEASE_ROLLBACK_FAILED');
+   throw new DomainError('发布后数据校验不可用，已回滚到上一生效版本。',503,'RELEASE_DATA_GUARD_UNAVAILABLE');
+  }
+  if(verdict.ok)return;
+  console.error('RELEASE_DATA_GUARD_BLOCKED',JSON.stringify({operationId,code:verdict.code,details:verdict.details}));
+  if(before&&!await this.rollbackPublication(lease,store,kernel,before,operationId))throw new DomainError('发布后数据校验失败，且回滚未完成，请立即人工核对。',503,'RELEASE_ROLLBACK_FAILED');
+  const message=verdict.code==='RELEASE_DATA_UNAVAILABLE'?'发布后目标对象数据为空，已回滚到上一生效版本。':verdict.code==='RELEASE_TYPE_REMOVAL_REQUIRES_MIGRATION'?'发布删除了仍有实例的对象类型，需要先迁移或退役，已回滚。':'发布改变了平台状态结构且已有状态数据，需要显式迁移，已回滚。';
+  throw new DomainError(message,409,verdict.code);
+ }
+ command(identity:Identity,input:Omit<Command,'workspaceId'>){const action={saveModel:'model:write',publishModel:'model:publish',activateModel:'model:publish',adoptRecognitionCandidates:'model:write',putObject:'object:write',putRelation:'relation:write',publishObjectRelease:'model:publish'} as const;return this.run(identity,async(lease,store,kernel)=>{
+  const guarded=input.kind==='publishObjectRelease'&&this.releaseDataGuard;
+  const before=guarded?await this.activePublication(lease,store):null;
+  const result=await kernel.execute(lease,{...input,workspaceId:lease.workspaceId} as Command);
+  if(guarded&&result.state==='committed')await this.verifyReleaseData(lease,store,kernel,input.operationId,before);
+  return result;
+ },action[input.kind]);}
  close(){return this.authority.close();}
 }

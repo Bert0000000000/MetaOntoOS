@@ -1,0 +1,136 @@
+{
+  "generatedAt": "2026-12-02T02:34:59.321Z",
+  "checks": [
+    {
+      "id": "R2-01",
+      "name": "active 1.0 发布数据面 24/48/8",
+      "expected": "24/48/8",
+      "actual": "24/48/8（active=1.0）",
+      "status": "pass"
+    },
+    {
+      "id": "R2-02",
+      "name": "物料预览 5/24",
+      "expected": "rows=5, total=24",
+      "actual": "rows=5, total=24, modelVersion=1.0",
+      "status": "pass"
+    },
+    {
+      "id": "R2-03",
+      "name": "viewer 读取发布数据面 200、24/48/8",
+      "expected": "200 且 24/48/8",
+      "actual": "200/200/200 → 24/48/8",
+      "status": "pass"
+    },
+    {
+      "id": "R2-04",
+      "name": "viewer 安全库存字段与行值均不可见",
+      "expected": "admin=14 字段, viewer=13，无 property-poc-material-safety-stock",
+      "actual": "admin=14, viewer=13, fieldHidden=true, valueHidden=true",
+      "status": "pass"
+    },
+    {
+      "id": "R2-05",
+      "name": "viewer 用隐藏字段过滤 → 403 QUERY_FIELD_FORBIDDEN",
+      "expected": "403 + QUERY_FIELD_FORBIDDEN",
+      "actual": "403 QUERY_FIELD_FORBIDDEN",
+      "status": "pass"
+    },
+    {
+      "id": "R2-06",
+      "name": "发布记录 snapshot-8 真实存在且含物料 1.1（补货策略 origin=source）",
+      "expected": "published revision 3，15 属性，1.1 release，origin=source",
+      "actual": "status=published, revision=3, release11=true, properties=15, replenish=source",
+      "status": "pass"
+    },
+    {
+      "id": "R2-07",
+      "name": "active 回 1.0 后 1.1 数据面不可读（版本指针语义，符合设计）",
+      "expected": "404 RELEASE_NOT_FOUND",
+      "actual": "404 RELEASE_NOT_FOUND",
+      "status": "pass"
+    },
+    {
+      "id": "R2-09",
+      "name": "同一账号（warehouse）确认 + 执行 P1 后读回 25",
+      "expected": "confirm 200、execute 200、readback 25",
+      "actual": "confirm=200, execute=200, readback=25, receipt=88387c88-122c-4921-a8c7-b7a44de0f15f",
+      "status": "pass"
+    },
+    {
+      "id": "R2-10",
+      "name": "buyer 共享配置 403 + 业务文案",
+      "expected": "403 且中文业务文案",
+      "actual": "403 FORBIDDEN 当前身份没有此操作的完整权限。",
+      "status": "pass"
+    },
+    {
+      "id": "R2-11",
+      "name": "BOM 1.0 仍为可解释 422（不进演示）",
+      "expected": "422 BOUND_FIELD_MISSING",
+      "actual": "422 BOUND_FIELD_MISSING",
+      "status": "pass"
+    }
+  ],
+  "transcript": {
+    "R2-01": {
+      "active": "1.0",
+      "material": 24,
+      "inventory": 48,
+      "supplier": 8
+    },
+    "R2-02": {
+      "rows": 5,
+      "total": 24
+    },
+    "R2-03": {
+      "material": 24,
+      "inventory": 48,
+      "supplier": 8
+    },
+    "R2-04": {
+      "adminFields": 14,
+      "viewerFields": 13
+    },
+    "R2-05": {
+      "status": 403,
+      "code": "QUERY_FIELD_FORBIDDEN"
+    },
+    "R2-06": {
+      "publishedAt": "2026-12-02T02:30:51.833Z",
+      "replenish": {
+        "id": "property-poc-material-replenish-policy",
+        "origin": "source"
+      }
+    },
+    "R2-07": {
+      "status": 404,
+      "code": "RELEASE_NOT_FOUND"
+    },
+    "R2-08": {
+      "confirm": 200,
+      "execute": 200,
+      "receipt": "88387c88-122c-4921-a8c7-b7a44de0f15f",
+      "readback": "25",
+      "stateRevision": 3
+    },
+    "R2-09": {
+      "confirm": 200,
+      "execute": 200,
+      "receipt": "88387c88-122c-4921-a8c7-b7a44de0f15f",
+      "readback": "25",
+      "stateRevision": 3
+    },
+    "R2-10": {
+      "status": 403,
+      "body": {
+        "message": "当前身份没有此操作的完整权限。",
+        "code": "FORBIDDEN"
+      }
+    },
+    "R2-11": {
+      "status": 422,
+      "code": "BOUND_FIELD_MISSING"
+    }
+  }
+}

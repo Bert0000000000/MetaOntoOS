@@ -10,11 +10,12 @@ import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { assertDemoTarget, loadDemoConfig } from './lib/http-client.mjs';
+import {demoBaseOrigin,demoConfigPath,demoSeedPath} from './lib/runtime-paths.mjs';
 
-const CONFIG='D:/Hermes/Runtime/MetaOntoOS/demo/backend-config.json';
-const CREDENTIALS='D:/Hermes/Runtime/MetaOntoOS/demo/seed/identity-credentials.json';
-const MANIFEST='D:/Hermes/Runtime/MetaOntoOS/demo/seed/seed-manifest.json';
-const BASE='http://127.0.0.1:3107';
+const CONFIG=demoConfigPath();
+const CREDENTIALS=demoSeedPath('identity-credentials.json');
+const MANIFEST=demoSeedPath('seed-manifest.json');
+const BASE=demoBaseOrigin();
 const PREFIX='/metaontoos-platform';
 const API='http://127.0.0.1:3108';
 const IDS=['demo-admin','demo-planner','demo-warehouse','demo-buyer','demo-viewer'];
