@@ -1,16 +1,18 @@
 /**
- * @typedef {{kind:'ontology-object',objectId:string}} ChartTarget
+ * @typedef {{kind:'ontology-object',objectId:string}|{kind:'object-instance',objectId:string,typeId:string}} ChartTarget
  * @typedef {{label:string,value:number,target?:ChartTarget}} ChartPoint
- * @typedef {{kind:'ontology-model',label:string,revision:number,readAt:string}|{kind:'provided',label:string}} ChartSource
+ * @typedef {{kind:'ontology-model',label:string,revision:number,readAt:string}|{kind:'provided',label:string}|{kind:'object-type',label:string,typeId:string,typeVersion:string,digest:string,revision:number,readAt:string,totalRows:number,scannedRows:number,complete:boolean}} ChartSource
  * @typedef {{schemaVersion:1,kind:'metaontoos-chart',chart:'bar'|'line'|'pie',title:string,unit:string,points:ChartPoint[],source:ChartSource}} AgentChart
  */
 const chartKinds=new Set(['bar','line','pie']);
-export const chartToolNames=Object.freeze(['metaontoos_ontology_chart','metaontoos_show_chart']);
+export const chartToolNames=Object.freeze(['metaontoos_ontology_chart','metaontoos_show_chart','metaontoos_object_chart']);
 const fail=()=>{throw new Error('图表数据格式无效、超出限制或包含不支持的字段。');};
 const record=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 function keys(value,required,optional=[]){if(!record(value)||Reflect.ownKeys(value).length!==Object.keys(value).length||required.some(key=>!Object.hasOwn(value,key))||Object.keys(value).some(key=>!required.includes(key)&&!optional.includes(key)))fail();}
 function text(value,max,empty=false){if(typeof value!=='string'||value.length>max||(!empty&&!value.trim())||/[\x00-\x1f\x7f]/.test(value))fail();return value;}
 export const validChartObjectId=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{1,160}$/.test(value);
+const validTypeVersion=value=>typeof value==='string'&&/^[A-Za-z0-9_.-]{1,128}$/.test(value);
+const safeCount=value=>Number.isSafeInteger(value)&&value>=0&&value<=10000000;
 
 /** Validate both live output and persisted replay; never return the caller's mutable graph. @returns {AgentChart} */
 export function validateAgentChart(value){
@@ -22,12 +24,24 @@ export function validateAgentChart(value){
  if(source?.kind==='ontology-model'){
   keys(source,['kind','label','revision','readAt']);
   if(!Number.isSafeInteger(source.revision)||source.revision<0||typeof source.readAt!=='string'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(source.readAt)||!Number.isFinite(Date.parse(source.readAt))||new Date(source.readAt).toISOString()!==source.readAt)fail();
- }else if(source?.kind==='provided')keys(source,['kind','label']);else fail();
+ }else if(source?.kind==='provided')keys(source,['kind','label']);
+ else if(source?.kind==='object-type'){
+  // A verified entity chart is bound to one object type version and states exactly how much of the
+  // authorized instance set it covered. A partial scan must never present itself as the full set.
+  keys(source,['kind','label','typeId','typeVersion','digest','revision','readAt','totalRows','scannedRows','complete']);
+  if(!validChartObjectId(source.typeId)||!validTypeVersion(source.typeVersion)||typeof source.digest!=='string'||!/^[a-f0-9]{64}$/.test(source.digest))fail();
+  if(!Number.isSafeInteger(source.revision)||source.revision<0||typeof source.readAt!=='string'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(source.readAt)||!Number.isFinite(Date.parse(source.readAt))||new Date(source.readAt).toISOString()!==source.readAt)fail();
+  if(!safeCount(source.totalRows)||!safeCount(source.scannedRows)||source.scannedRows>source.totalRows||typeof source.complete!=='boolean'||source.complete&&source.scannedRows!==source.totalRows)fail();
+ }else fail();
  text(source.label,500);
  for(const point of value.points){
   keys(point,['label','value'],['target']);text(point.label,120);
   if(typeof point.value!=='number'||!Number.isFinite(point.value)||Math.abs(point.value)>1e15||value.chart==='pie'&&point.value<0)fail();
-  if(Object.hasOwn(point,'target')){keys(point.target,['kind','objectId']);if(source.kind!=='ontology-model'||point.target.kind!=='ontology-object'||!validChartObjectId(point.target.objectId))fail();}
+  if(Object.hasOwn(point,'target')){
+   if(source.kind==='ontology-model'){keys(point.target,['kind','objectId']);if(point.target.kind!=='ontology-object'||!validChartObjectId(point.target.objectId))fail();}
+   else if(source.kind==='object-type'){keys(point.target,['kind','objectId','typeId']);if(point.target.kind!=='object-instance'||!validChartObjectId(point.target.objectId)||point.target.typeId!==source.typeId)fail();}
+   else fail();
+  }
  }
  if(new TextEncoder().encode(JSON.stringify(value)).byteLength>24*1024)fail();
  return JSON.parse(JSON.stringify(value));
@@ -63,7 +77,7 @@ export function chartsFromToolData(data){
  function visit(block,depth){
   if(!record(block)||depth>12||++visited>2000)return;
   if(block.kind==='tool-result'&&block.isError===false&&chartToolNames.includes(block.name)&&typeof block.callId==='string'&&!seen.has(block.callId)){
-   try{const chart=validateAgentChart(block.meta?.metaontoosChart);if(block.name==='metaontoos_ontology_chart'&&chart.source.kind!=='ontology-model'||block.name==='metaontoos_show_chart'&&chart.source.kind!=='provided')return;seen.add(block.callId);result.push({callId:block.callId,chart});}catch{/* Other or malformed tools keep the official fallback. */}
+   try{const chart=validateAgentChart(block.meta?.metaontoosChart);const expected=block.name==='metaontoos_ontology_chart'?'ontology-model':block.name==='metaontoos_show_chart'?'provided':block.name==='metaontoos_object_chart'?'object-type':null;if(chart.source.kind!==expected)return;seen.add(block.callId);result.push({callId:block.callId,chart});}catch{/* Other or malformed tools keep the official fallback. */}
   }
   if(Array.isArray(block.subCalls))for(const child of block.subCalls)visit(child,depth+1);
  }

@@ -17,12 +17,20 @@ import type {ModelDefinition,ModelRecord} from '../ontology-kernel/contracts.ts'
 /** Reserved prefix for internal drafts; user-visible versions from the workbench never start with it. */
 export const INTERNAL_DRAFT_PREFIX='auto-';
 
+/** Page size for the kernel directory scan; the kernel store caps `listModels` at 50 per page. */
+export const INTERNAL_DRAFT_SCAN_PAGE_SIZE=50;
+
 /**
  * Upper bound for the kernel directory scan that rediscovers the internal draft after a restart.
- * A workspace with more current model versions than this needs an audit before the channel can
- * choose a target deterministically, so the caller fails instead of guessing.
+ *
+ * ADR 0024 turns the directory from a couple of library models into one model version per object
+ * type, so the old 200-version ceiling refused ordinary deployments and broke recognition/index
+ * reads. The scan therefore pages to `pagination.total` instead of rejecting that size. The
+ * remaining bound is deliberately high but finite: a workspace above it still needs an audit
+ * before the channel can choose a target deterministically, so the caller fails loudly instead of
+ * silently truncating the directory.
  */
-export const INTERNAL_DRAFT_SCAN_LIMIT=200;
+export const INTERNAL_DRAFT_SCAN_LIMIT=20000;
 
 /** Name for a newly created internal draft: `auto-<PostgreSQL revision>` (plan §2.3 suggestion). */
 export function internalDraftVersionName(revision:number):string{

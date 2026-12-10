@@ -1,5 +1,5 @@
 import type {RuntimeConfig} from '../config.ts';
-import {INTERNAL_DRAFT_PREFIX,INTERNAL_DRAFT_SCAN_LIMIT} from '../ontology/write-model-channel.ts';
+import {INTERNAL_DRAFT_PREFIX,INTERNAL_DRAFT_SCAN_LIMIT,INTERNAL_DRAFT_SCAN_PAGE_SIZE} from '../ontology/write-model-channel.ts';
 import {KernelError,type Actor,type Authorizer,type KernelStore,type KernelTransaction,type ModelDefinition,type ModelRecord,type Receipt} from './contracts.ts';
 import {Neo4jKernelStore} from './neo4j/store.ts';
 import {OntologyKernelService} from './service.ts';
@@ -68,15 +68,18 @@ export class InternalModelWriter{
   }
 
   /**
-   * Read-only head resolution. The head is the unique internal draft when one exists, otherwise the
-   * active published model. More than one internal draft is an explicit ambiguity, not a reason to
-   * pick the newest; no draft and no active pointer is an explicit absence, never a PG fallback.
+   * Read-only head resolution scoped to one workspace and one model.
+   *
+   * `modelId` is the model identity inside `workspaceId`; since ADR 0024 it is normally an object type
+   * id and need not equal the workspace id. The head is the unique internal draft for that model when
+   * one exists, otherwise that model's active published model. More than one internal draft is an
+   * explicit ambiguity, not a reason to pick the newest; no draft and no active pointer is an
+   * explicit absence, never a PG fallback.
    */
   async head(input:{workspaceId:string;modelId:string}):Promise<InternalModelHead>{
     const scope=structuredClone(input);
     shape(scope,['workspaceId','modelId']);
     identifier(scope.workspaceId);identifier(scope.modelId);
-    if(scope.workspaceId!==scope.modelId)fail('INVALID_WORKSPACE_MODEL');
     await this.authorizeRead(scope.workspaceId,scope.modelId);
     const head=await this.store.transaction(scope.workspaceId,false,async tx=>this.resolveHead(tx,scope.modelId));
     await this.authorizeRead(scope.workspaceId,scope.modelId);
@@ -94,7 +97,6 @@ export class InternalModelWriter{
     try{
       shape(input,['workspaceId','modelId','operationId','expectedRevision','definition']);
       identifier(input.workspaceId);identifier(input.modelId);identifier(input.operationId);revision(input.expectedRevision);
-      if(input.workspaceId!==input.modelId)fail('INVALID_WORKSPACE_MODEL');
       definition=structuredClone(input.definition);
       // Validate before the kernel call so a malformed definition is rejected without opening a
       // transaction. The kernel validates again inside its own transaction.
@@ -120,14 +122,14 @@ export class InternalModelWriter{
   }
 
   /**
-   * Read-only published active pointer. Recognition adoption keeps the legacy guard that the active
-   * revision named by the reviewed command has not moved; the draft head is resolved separately.
+   * Read-only published active pointer for `modelId` inside `workspaceId` (a type id under ADR 0024).
+   * Recognition adoption keeps the legacy guard that the active revision named by the reviewed
+   * command has not moved; the draft head is resolved separately.
    */
   async active(input:{workspaceId:string;modelId:string}):Promise<InternalActiveModel|null>{
     const scope=structuredClone(input);
     shape(scope,['workspaceId','modelId']);
     identifier(scope.workspaceId);identifier(scope.modelId);
-    if(scope.workspaceId!==scope.modelId)fail('INVALID_WORKSPACE_MODEL');
     await this.authorizeRead(scope.workspaceId,scope.modelId);
     const result=await this.store.transaction(scope.workspaceId,false,async tx=>{
       const active=await tx.getActiveModel(scope.modelId);
@@ -153,7 +155,6 @@ export class InternalModelWriter{
     const scope=structuredClone(input);
     shape(scope,['workspaceId','operationId','modelId','principalId']);
     identifier(scope.workspaceId);identifier(scope.operationId);identifier(scope.modelId);identifier(scope.principalId);
-    if(scope.workspaceId!==scope.modelId)fail('INVALID_WORKSPACE_MODEL');
     await this.authorizeRead(scope.workspaceId,scope.modelId);
     const result=await this.store.transaction(scope.workspaceId,false,async tx=>{
       const operation=await tx.getOperation(scope.operationId);
@@ -203,19 +204,25 @@ export class InternalModelWriter{
     return {source:'active-published',modelId,version:record.definition.version,revision:record.revision,digest:record.digest,definition:structuredClone(record.definition)};
   }
 
-  /** Bounded directory read; a directory too large to resolve a unique head is an explicit refusal. */
+  /**
+   * Bounded directory read.
+   *
+   * ADR 0024 holds hundreds of type versions, so the scan pages to the directory total instead of
+   * refusing the size. A directory above the (high) audit ceiling, or a page gap before the
+   * reported total, is still an explicit refusal: a partial directory could resolve the wrong head.
+   */
   private async directory(tx:KernelTransaction):Promise<ModelRecord[]>{
     if(typeof tx.listModels!=='function')throw new KernelError('KERNEL_UNAVAILABLE','Model browsing unavailable');
-    const first=await tx.listModels({offset:0,limit:50});
-    if(!Number.isSafeInteger(first.total)||first.total<0)throw new KernelError('STORE_PROTOCOL_FAILED','Invalid model count');
-    if(first.total>INTERNAL_DRAFT_SCAN_LIMIT)throw new KernelError('INTERNAL_DRAFT_SCAN_LIMIT','Kernel model directory is too large to resolve a unique head');
-    const records=[...first.items];
-    while(records.length<first.total){
-      const page=await tx.listModels({offset:records.length,limit:50});
+    const records:ModelRecord[]=[];
+    for(;;){
+      const page=await tx.listModels({offset:records.length,limit:INTERNAL_DRAFT_SCAN_PAGE_SIZE});
+      if(!Number.isSafeInteger(page.total)||page.total<0)throw new KernelError('STORE_PROTOCOL_FAILED','Invalid model count');
+      if(page.total>INTERNAL_DRAFT_SCAN_LIMIT)throw new KernelError('INTERNAL_DRAFT_SCAN_LIMIT',`Kernel model directory holds ${page.total} versions, over the internal channel scan limit ${INTERNAL_DRAFT_SCAN_LIMIT}; audit the directory`);
+      if(records.length>=page.total)return records;
       if(!page.items.length)throw new KernelError('STORE_PROTOCOL_FAILED','Incomplete model directory');
       records.push(...page.items);
+      if(records.length>=page.total)return records;
     }
-    return records;
   }
 
   private async authorizeRead(workspaceId:string,modelId:string):Promise<void>{

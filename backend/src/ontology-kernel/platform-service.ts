@@ -18,6 +18,12 @@ type Identity=PersistedCurrentSessionEvidence|undefined;
 function browse(tx:KernelTransaction):BrowseTransaction {if(!tx.getDataRevision||!tx.listPublishedModels||!tx.listEntityIds)throw new KernelError('KERNEL_UNAVAILABLE','Browse unavailable');return tx as BrowseTransaction;}
 export function boundedSemanticResult<T>(value:T):T {if(Buffer.byteLength(JSON.stringify(value??null),'utf8')>2*1024*1024)throw new DomainError('响应过大，请缩小读取范围。',413,'SEMANTIC_RESPONSE_TOO_LARGE');return value;}
 const changed=()=>{throw new DomainError('数据已变化，请重新读取。',409,'SEMANTIC_REVISION_CHANGED');};
+/**
+ * A directory label is free text taken from a definition, while the workbench directory contract
+ * only accepts a bounded, control-free label. An unusable legacy value is omitted instead of
+ * making the whole directory fail contract validation downstream.
+ */
+const directoryLabel=(value:unknown):value is string=>typeof value==='string'&&value.length>0&&value.length<=256&&!/[\p{Cc}\p{Cs}]/u.test(value);
 const modelValidationCodes=new Set(['INVALID_JSON','INVALID_SHAPE','UNKNOWN_FIELD','INVALID_IDENTIFIER','INVALID_DEFINITION','EMPTY_MODEL','DUPLICATE_DEFINITION','INVALID_PROPERTY','EMPTY_ROLES','CARDINALITY','UNKNOWN_OBJECT_TYPE','INVALID_SECTIONS','INVALID_RULE','INVALID_ACTION','INVALID_FLOW','INVALID_BINDING','FLOW_CYCLE','FLOW_ENTRY','UNKNOWN_ACTION','UNKNOWN_PROPERTY','UNKNOWN_SOURCE','UNKNOWN_SOURCE_ENTITY','UNKNOWN_SOURCE_FIELD','UNKNOWN_SEMANTIC']);
 function modelPage(query:ModelDirectoryQuery){
  if(!query||typeof query!=='object'||Array.isArray(query)||Object.keys(query).some(key=>!['page','pageSize','dataRevision'].includes(key)))throw new DomainError('模型目录查询无效。',422,'INVALID_REQUEST');
@@ -166,7 +172,10 @@ export class PlatformKernelService {
     if(!model||model.status!=='published')throw new DomainError('模型版本不存在。',404,'MODEL_NOT_FOUND');
     const type=model.definition.objectTypes.find(item=>item.id===query.typeId);
     if(!type)throw new DomainError('语义对象类型不存在。',404,'OBJECT_TYPE_NOT_FOUND');
-    const selected=await browse(tx).listEntityIds('objects',{modelId:query.modelId,version:query.version,typeId:query.typeId,offset,limit:query.limit});
+    // ADR 0024: a type model owns every instance of its type across versions, exactly like the
+    // paged object read; a library model keeps the version-scoped listing it had before.
+    const typeModel=model.definition.objectTypes.length===1&&model.definition.objectTypes[0]?.id===model.definition.modelId;
+    const selected=await browse(tx).listEntityIds('objects',{modelId:query.modelId,version:query.version,typeId:query.typeId,...(typeModel?{allVersions:true}:{}),offset,limit:query.limit});
     return {dataRevision,model,type,ids:selected.ids,total:selected.total};
    });
    const columns:Array<{id:string;name:string;type:'string'|'number'|'boolean'}>=[
@@ -195,7 +204,9 @@ export class PlatformKernelService {
    }
    if(snapshot.dataRevision!==await store.transaction(lease.workspaceId,false,modelRevision))changed();
    lease.assertUnexpired();
-   return boundedSemanticResult({model:{modelId:snapshot.model.definition.modelId,version:snapshot.model.definition.version,digest:snapshot.model.digest},dataRevision:snapshot.dataRevision,columns,rows,total:snapshot.total});
+   // A cross-version read stays self-consistent with the paged contract: the projection names the
+   // requested type version, not the stored version of each row.
+   return boundedSemanticResult({model:{modelId:query.modelId,version:query.version,digest:snapshot.model.digest},dataRevision:snapshot.dataRevision,columns,rows,total:snapshot.total});
   },'object:read');
  }
  relation(identity:Identity,id:string,revision?:number){return this.run(identity,(lease,_store,kernel)=>kernel.readRelation(lease,{workspaceId:lease.workspaceId,relationId:id,revision}));}
@@ -222,7 +233,11 @@ export class PlatformKernelService {
      // explicit fields separate that fact from the platform-wide workspace model: several model
      // ids may each be active in one workspace, but only the bound workspace id is "current".
      const activeInModel=record.status==='published'&&active?.version===d.version&&active.digest===record.digest;
-      items.push({modelId:d.modelId,version:d.version,digest:record.digest,revision:record.revision,status:record.status,active:activeInModel,activeInModel});
+     // ADR 0024: a model is an object type, so the directory labels the type it declares. Both
+     // fields are additive; a name is projected only when it is a usable label, and an older
+     // backend simply omits both.
+     const primary=d.objectTypes[0];
+      items.push({modelId:d.modelId,version:d.version,digest:record.digest,revision:record.revision,status:record.status,active:activeInModel,activeInModel,...(primary===undefined?{}:{objectTypeId:primary.id}),...(primary!==undefined&&directoryLabel(primary.name)?{objectTypeName:primary.name}:{})});
     }
     return {dataRevision,items,pagination:{page,pageSize,total:selected.total,totalPages}};
    });

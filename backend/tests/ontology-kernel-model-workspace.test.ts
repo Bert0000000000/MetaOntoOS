@@ -27,7 +27,9 @@ function fixture(records=[record('a','1'),record('a','2','published'),record('b'
 test('model directory includes drafts and published current versions with stable bounded pages and active markers',async()=>{
  const f=fixture(),first=await f.api.models(identity,{page:1,pageSize:2});
  assert.equal(first.items[0].status,'draft');
- assert.deepEqual(first,{engine:'neo4j',dataRevision:'3',authorizationRevision:'7',items:[{modelId:'a',version:'1',digest:f.records[0].digest,revision:1,status:'draft',active:false,activeInModel:false},{modelId:'a',version:'2',digest:f.records[1].digest,revision:2,status:'published',active:true,activeInModel:true}],pagination:{page:1,pageSize:2,total:3,totalPages:2}});
+ // ADR 0024: the directory also names the object type each definition declares. It is additive,
+ // so every legacy field keeps its exact place and meaning.
+ assert.deepEqual(first,{engine:'neo4j',dataRevision:'3',authorizationRevision:'7',items:[{modelId:'a',version:'1',digest:f.records[0].digest,revision:1,status:'draft',active:false,activeInModel:false,objectTypeId:'产品'},{modelId:'a',version:'2',digest:f.records[1].digest,revision:2,status:'published',active:true,activeInModel:true,objectTypeId:'产品'}],pagination:{page:1,pageSize:2,total:3,totalPages:2}});
  const second=await f.api.models(identity,{page:2,pageSize:2,dataRevision:'3'});assert.equal(second.items[0].modelId,'b');assert.equal(second.items.length,1);
  const empty=fixture([]);assert.deepEqual((await empty.api.models(identity,{})).pagination,{page:1,pageSize:20,total:0,totalPages:1});
  await assert.rejects(empty.api.models(identity,{page:2}),{code:'SEMANTIC_PAGE_OUT_OF_RANGE'});assert.equal(f.writes(),0);

@@ -5,6 +5,11 @@ import {KernelError,type Command,type ModelDirectoryQuery} from './contracts.ts'
 import {PlatformKernelService} from './platform-service.ts';
 import type {SemanticQuery,SemanticPathQuery} from '../../../frontend/packages/workbench/src/contracts/semantic-data.ts';
 interface Request {url:string;headers:Record<string,string|undefined>;identity?:VerifiedIdentity}
+/**
+ * Contract of the read-only semantic table route: one type of one published version, bounded rows.
+ * The type is mandatory; `limit` defaults to the 1000-row ceiling and `offset` to 0.
+ */
+export type SemanticTableQuery={modelId:string;version:string;typeId:string;limit:number;offset:number;dataRevision?:string};
 export const semanticIdentityHeader=(name:string)=>/^x-(?:metaontoos-)?(?:account|identity|workspace|user|operator|principal|tenant|role)(?:-|$)/i.test(name);
 const invalid=():never=>{throw new DomainError('语义服务请求格式无效。',422,'INVALID_REQUEST');};
 // A whole-model `saveModel` is a bounded management write (this workspace's 41-object model is
@@ -21,9 +26,9 @@ export function publicSemanticId(value:unknown):string {
  if(typeof value!=='string'||!value||value.length>128||value.trim()!==value||value==='.'||value==='..'||/[\p{Cc}\p{Cs}%/\\]/u.test(value))invalid();return value as string;
 }
 function integer(value:string|undefined,fallback?:number,max=Number.MAX_SAFE_INTEGER):number|undefined {if(value===undefined)return fallback;if(!/^(0|[1-9][0-9]*)$/.test(value))invalid();const n=Number(value);if(!Number.isSafeInteger(n)||n>max)invalid();return n;}
-export function semanticRequest(request:Pick<Request,'url'|'headers'>,kind:'none'|'detail'|'page'|'models'|'paths'):SemanticQuery|ModelDirectoryQuery|SemanticPathQuery|{revision?:number}|undefined {
+export function semanticRequest(request:Pick<Request,'url'|'headers'>,kind:'none'|'detail'|'page'|'models'|'paths'|'table'):SemanticQuery|ModelDirectoryQuery|SemanticPathQuery|SemanticTableQuery|{revision?:number}|undefined {
  if(Object.keys(request.headers).some(semanticIdentityHeader))throw new DomainError('语义请求不得声明身份。',422,'CALLER_IDENTITY_FORBIDDEN');
- const url=new URL(request.url,'http://localhost'),allowed=kind==='none'?[]:kind==='detail'?['revision']:kind==='models'?['page','pageSize','dataRevision']:kind==='paths'?['modelId','version','from','to','maxDepth','limit','dataRevision']:['modelId','version','typeId','page','pageSize','dataRevision','search'];const values:Record<string,string>={};
+ const url=new URL(request.url,'http://localhost'),allowed=kind==='none'?[]:kind==='detail'?['revision']:kind==='models'?['page','pageSize','dataRevision']:kind==='paths'?['modelId','version','from','to','maxDepth','limit','dataRevision']:kind==='table'?['modelId','version','typeId','limit','offset','dataRevision']:['modelId','version','typeId','page','pageSize','dataRevision','search'];const values:Record<string,string>={};
  if((kind==='models'||kind==='paths')&&request.url.includes('?')&&(!url.searchParams.size||url.searchParams.toString()!==request.url.slice(request.url.indexOf('?')+1)))invalid();
  for(const [key,value] of url.searchParams){if(!allowed.includes(key)||Object.hasOwn(values,key))invalid();values[key]=value;}
  if(kind==='none')return;
@@ -38,6 +43,15 @@ export function semanticRequest(request:Pick<Request,'url'|'headers'>,kind:'none
   ...(values.maxDepth===undefined?{}:{maxDepth:integer(values.maxDepth)}),...(values.limit===undefined?{}:{limit:integer(values.limit)}),
   ...(values.dataRevision===undefined?{}:{dataRevision:values.dataRevision}),
  };
+ }
+ if(kind==='table'){
+  // A table is exactly one type of one published version: name what is missing instead of letting
+  // an absent id fall through to the generic envelope error.
+  const missing=['modelId','version','typeId'].filter(key=>values[key]===undefined);
+  if(missing.length)throw new DomainError(`语义表查询缺少必填参数：${missing.join('、')}。`,422,'INVALID_REQUEST');
+  const limit=integer(values.limit,1000,1000)!,offset=integer(values.offset,0)!,dataRevision=values.dataRevision;
+  if(limit<1||offset<0||dataRevision!==undefined&&!/^(0|[1-9][0-9]{0,19})$/.test(dataRevision))invalid();
+  return {modelId:publicSemanticId(values.modelId),version:publicSemanticId(values.version),typeId:publicSemanticId(values.typeId),limit,offset,...(dataRevision===undefined?{}:{dataRevision})};
  }
  const page=integer(values.page,1,1000000)!,pageSize=integer(values.pageSize,20,50)!;if(page<1||pageSize<1)invalid();
  if(values.dataRevision!==undefined&&!/^(0|[1-9][0-9]{0,19})$/.test(values.dataRevision))invalid();
@@ -84,6 +98,7 @@ export function semanticControllers(service:PlatformKernelService){
   @Get('objects') objects(@Req() request:Request){const query=semanticRequest(request,'page') as SemanticQuery;return response(()=>service.page(request.identity,'objects',query));}
   @Get('relations') relations(@Req() request:Request){const query=semanticRequest(request,'page') as SemanticQuery;return response(()=>service.page(request.identity,'relations',query));}
   @Get('paths') paths(@Req() request:Request){const query=semanticRequest(request,'paths') as SemanticPathQuery;return response(()=>service.paths(request.identity,query));}
+  @Get('table') table(@Req() request:Request){const query=semanticRequest(request,'table') as SemanticTableQuery;return response(()=>service.semanticTable(request.identity,query));}
   @Get('objects/:id') async object(@Req() request:Request,@Param('id') value:string){const r=revision(request);const object=await response(()=>service.object(request.identity,id(value),r));if(object===null)throw new DomainError('对象不存在。',404,'NOT_FOUND');return object;}
   @Get('relations/:id') async relation(@Req() request:Request,@Param('id') value:string){const r=revision(request);const relation=await response(()=>service.relation(request.identity,id(value),r));if(relation===null)throw new DomainError('关系不存在。',404,'NOT_FOUND');return relation;}
  }

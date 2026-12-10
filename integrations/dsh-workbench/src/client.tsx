@@ -64,6 +64,7 @@ import {OntologyObjectDataPreview} from '../../../frontend/packages/workbench/sr
 import {createHttpDataService} from '../../../frontend/packages/workbench/src/services/http-data-service';
 import {createHttpRegistrationContextService} from '../../../frontend/packages/workbench/src/services/http-registration-context-service';
 import {createHttpSemanticDataService} from '../../../frontend/packages/workbench/src/services/http-semantic-data-service';
+import {chartObjectInstanceRecord,chartObjectTypeDetail} from './chart-object-detail.mjs';
 import {createHttpPlatformRecordsService} from '../../../frontend/packages/workbench/src/services/http-platform-records-service';
 import {createHttpDataIntegrationService} from '../../../frontend/packages/workbench/src/services/http-data-integration-service';
 import {createHttpDataMappingService} from '../../../frontend/packages/workbench/src/services/http-data-mapping-service';
@@ -84,7 +85,9 @@ export const inject = [...new Set([...workbenchInject, 'theme','uiSession','work
 const HOME = 'metaontoos-home' as MainPanelId;
 const WEBSITE = 'metaontoos-website' as MainPanelId;
 const KERNEL_ACTIVE_MODEL = '/metaontoos-platform/ontology-kernel-api/models/active';
+const SEMANTIC_OBJECTS = '/metaontoos-platform/semantic-data-api/objects';
 const modelError = (message: string, code: string, status?: number) => Object.assign(Error(message), { code, ...(status === undefined ? {} : { status }) });
+const jsonContent = (response: Response) => response.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase() === 'application/json';
 /**
  * Read the kernel's active published model through the fixed host adapter (host composes the existing
  * kernel directory + immutable version read; the browser never learns credentials, workspace or
@@ -110,6 +113,63 @@ async function loadActiveKernelSnapshot(fetcher: typeof fetch, signal?: AbortSig
   return Object.assign({ schemaVersion: 1 as const, revision: value.revision, updatedAt: new Date().toISOString(), source: 'database' as const, model }, {
     modelRef: { modelId: String(value.definition.modelId), version: String(value.definition.version), digest: String(value.digest) },
   });
+}
+
+/**
+ * ADR 0024 type-first reads for the entity drawer. The browser names only the object type; the
+ * host resolves that type's active published version and rewrites the semantic query to its model
+ * identity. A refusal (401/403/404/409) stays a typed error so the drawer can show a stable
+ * Chinese state instead of pretending there are no instances.
+ */
+async function loadTypeSnapshot(fetcher: typeof fetch, typeId: string, signal?: AbortSignal): Promise<unknown> {
+  const response = await fetcher(`${KERNEL_ACTIVE_MODEL}?typeId=${encodeURIComponent(typeId)}`, { method: 'GET', credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' }, redirect: 'error', signal });
+  if (!response.ok) throw modelError(`对象类型已发布版本读取失败（${response.status}）。`, 'CHART_TYPE_UNAVAILABLE', response.status);
+  if (!jsonContent(response)) throw modelError('对象类型已发布版本响应无效。', 'CHART_TYPE_INVALID');
+  let value: unknown;
+  try { value = await response.json(); } catch { throw modelError('对象类型已发布版本响应无效。', 'CHART_TYPE_INVALID'); }
+  if (!kernelRecord(value)) throw modelError('对象类型已发布版本响应无效。', 'CHART_TYPE_INVALID');
+  return value;
+}
+/** Page one type-first instance read; the host rewrites `typeId`/`typeVersion` to modelId/version. */
+async function readTypeInstances(fetcher: typeof fetch, input: { typeId: string; typeVersion?: string; page: number; pageSize: number }, signal?: AbortSignal): Promise<unknown> {
+  const params = new URLSearchParams({ typeId: input.typeId, page: String(input.page), pageSize: String(input.pageSize) });
+  if (input.typeVersion) params.set('typeVersion', input.typeVersion);
+  const response = await fetcher(`${SEMANTIC_OBJECTS}?${params.toString()}`, { method: 'GET', credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' }, redirect: 'error', signal });
+  if (!response.ok) throw modelError(`对象类型实例读取失败（${response.status}）。`, 'CHART_TYPE_INSTANCES_UNAVAILABLE', response.status);
+  if (!jsonContent(response)) throw modelError('对象类型实例响应无效。', 'CHART_TYPE_INSTANCES_INVALID');
+  let value: unknown;
+  try { value = await response.json(); } catch { throw modelError('对象类型实例响应无效。', 'CHART_TYPE_INSTANCES_INVALID'); }
+  if (!kernelRecord(value) || !Array.isArray(value.items) || !kernelRecord(value.pagination) || !kernelCount((value.pagination as { total?: unknown }).total)) throw modelError('对象类型实例响应无效。', 'CHART_TYPE_INSTANCES_INVALID');
+  return value;
+}
+/** One semantic entity by id; the drawer verifies its typeId before showing anything. */
+async function readTypeObject(fetcher: typeof fetch, objectId: string, signal?: AbortSignal): Promise<unknown> {
+  const response = await fetcher(`${SEMANTIC_OBJECTS}/${encodeURIComponent(objectId)}`, { method: 'GET', credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' }, redirect: 'error', signal });
+  if (!response.ok) throw modelError(`实体详情读取失败（${response.status}）。`, 'CHART_ENTITY_UNAVAILABLE', response.status);
+  if (!jsonContent(response)) throw modelError('实体详情响应无效。', 'CHART_ENTITY_INVALID');
+  let value: unknown;
+  try { value = await response.json(); } catch { throw modelError('实体详情响应无效。', 'CHART_ENTITY_INVALID'); }
+  if (!kernelRecord(value)) throw modelError('实体详情响应无效。', 'CHART_ENTITY_INVALID');
+  return value;
+}
+/** The entity drawer reads the type's active definition, the entity by id and its readable total. */
+async function loadObjectDetail(fetcher: typeof fetch, input: { typeId: string; objectId: string }, signal?: AbortSignal): Promise<unknown> {
+  const record = await loadTypeSnapshot(fetcher, input.typeId, signal);
+  const type = chartObjectTypeDetail(record, input.typeId);
+  if (!type) throw modelError('对象类型已发布版本响应无效。', 'CHART_TYPE_INVALID');
+  const raw = await readTypeObject(fetcher, input.objectId, signal);
+  const object = chartObjectInstanceRecord(raw, input.typeId, input.objectId);
+  if (!object) throw modelError('实体详情响应无效或不属于该对象类型。', 'CHART_ENTITY_INVALID');
+  let totalRows: number | null = null;
+  try {
+    const page = await readTypeInstances(fetcher, { typeId: input.typeId, typeVersion: type.version, page: 1, pageSize: 1 }, signal);
+    const total = kernelRecord(page) && kernelRecord(page.pagination) ? (page.pagination as { total?: unknown }).total : undefined;
+    if (kernelCount(total)) totalRows = total;
+  } catch (error) {
+    // The total is supplementary evidence; a refused count must not hide the authorized entity.
+    if (signal?.aborted) throw error;
+  }
+  return { type, object, totalRows, readAt: new Date().toISOString() };
 }
 
 export function apply(ctx: Context) {
@@ -204,7 +264,7 @@ export function apply(ctx: Context) {
     const fetch = createIdentityFetch(() => identity, globalThis.fetch.bind(globalThis), () => generation === current);
     const kernel=createHttpOntologyKernelService({fetch}),modelWorkspace=new ModelWorkspaceSession(kernel),application=createHttpApplicationService({fetch});
     const stopModelReloadProtection=bindModelWorkspaceReloadProtection(modelWorkspace,window);
-    return { kernel,modelWorkspace,application,dispose(){stopModelReloadProtection();modelWorkspace.dispose();application.dispose();},modelSnapshot:async(signal?:AbortSignal)=>{const snapshot=await loadActiveKernelSnapshot(fetch,signal);publishLiveOntology(snapshot);return snapshot;}, query:createHttpObjectQueryService({fetch}), data:createHttpDataService({fetch}), semantic:createHttpSemanticDataService({fetch}), records:createHttpPlatformRecordsService({fetch}), dataMapping:createHttpDataMappingService({fetch}), dataIntegration:createHttpDataIntegrationService({fetch}), ai:createHttpAiService({fetch}),knowledge:createHttpKnowledgeService({fetch}), employeeRuntime:createEmployeeRuntimeDirectory({catalog:()=>ctx.remote.session.modelCatalog(),current:()=>generation===current,openWorkbench:()=>ctx.layout.selectPanel(HOME),presetCatalog:()=>ctx.remote.agentPresets.list(),presetStatus:async()=>{const response=await fetch('/metaontoos-platform/dsh-runtime',{credentials:'same-origin'});if(!response.ok)throw Error('预设状态不可用。');return response.json();},startPreset:()=>startMetaOntoOSConversation(ctx,{current:()=>generation===current})}), recognition:createHttpRecognitionService({fetch}),registrationContext:createHttpRegistrationContextService({fetch}), archive: createHttpLegacyArchiveServices({fetch}), shared: createHttpSharedService({ fetch }) };
+    return { kernel,modelWorkspace,application,dispose(){stopModelReloadProtection();modelWorkspace.dispose();application.dispose();},modelSnapshot:async(signal?:AbortSignal)=>{const snapshot=await loadActiveKernelSnapshot(fetch,signal);publishLiveOntology(snapshot);return snapshot;},loadObjectDetail:(input:{typeId:string;objectId:string},signal?:AbortSignal)=>loadObjectDetail(fetch,input,signal), query:createHttpObjectQueryService({fetch}), data:createHttpDataService({fetch}), semantic:createHttpSemanticDataService({fetch}), records:createHttpPlatformRecordsService({fetch}), dataMapping:createHttpDataMappingService({fetch}), dataIntegration:createHttpDataIntegrationService({fetch}), ai:createHttpAiService({fetch}),knowledge:createHttpKnowledgeService({fetch}), employeeRuntime:createEmployeeRuntimeDirectory({catalog:()=>ctx.remote.session.modelCatalog(),current:()=>generation===current,openWorkbench:()=>ctx.layout.selectPanel(HOME),presetCatalog:()=>ctx.remote.agentPresets.list(),presetStatus:async()=>{const response=await fetch('/metaontoos-platform/dsh-runtime',{credentials:'same-origin'});if(!response.ok)throw Error('预设状态不可用。');return response.json();},startPreset:()=>startMetaOntoOSConversation(ctx,{current:()=>generation===current})}), recognition:createHttpRecognitionService({fetch}),registrationContext:createHttpRegistrationContextService({fetch}), archive: createHttpLegacyArchiveServices({fetch}), shared: createHttpSharedService({ fetch }) };
   }
   let currentServices = services();
   ctx.effect(()=>()=>currentServices.dispose());
@@ -214,7 +274,7 @@ export function apply(ctx: Context) {
   const listeners = new Set<() => void>();
   const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
   const useIdentity = () => useSyncExternalStore(subscribe, () => identity);
-  registerMetaOntoOSChartViews(ctx,{subscribe,identityKey:()=>platformBindingIdentityKey(identity,generation),loadSnapshot:signal=>currentServices.modelSnapshot(signal),readObjectInstances:({objectTypeId,modelId,version},signal)=>currentServices.semantic.objects({modelId,version,typeId:objectTypeId,page:1,pageSize:1},signal)});
+  registerMetaOntoOSChartViews(ctx,{subscribe,identityKey:()=>platformBindingIdentityKey(identity,generation),loadSnapshot:signal=>currentServices.modelSnapshot(signal),loadObjectDetail:(input,signal)=>currentServices.loadObjectDetail(input,signal),readObjectInstances:({objectTypeId,modelId,version},signal)=>currentServices.semantic.objects({modelId,version,typeId:objectTypeId,page:1,pageSize:1},signal)});
   const updateIdentity = (next: PlatformIdentity | null) => {
     if (platformIdentityKey(identity) === platformIdentityKey(next) && identity?.label === next?.label && identity?.email === next?.email && identity?.expiresAt === next?.expiresAt) return;
     if (platformIdentityKey(identity) !== platformIdentityKey(next)) {

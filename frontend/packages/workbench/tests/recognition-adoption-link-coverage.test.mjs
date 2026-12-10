@@ -9,6 +9,7 @@ const driver=modelComponentDriver();
 const all=(tree,predicate)=>{if(Array.isArray(tree))return tree.flatMap(item=>all(item,predicate));if(!React.isValidElement(tree))return [];return [...(predicate(tree)?[tree]:[]),...all(tree.props.children,predicate),...all(tree.props.footer,predicate)];};
 const checkbox=(tree,index)=>{const boxes=all(tree,element=>element.type==='input'&&element.props.type==='checkbox');assert.ok(boxes[index],'candidate checkbox '+index);return boxes[index];};
 const control=(tree,predicate)=>{const found=findDataElement(tree,predicate);assert.ok(found,'control exists');return found;};
+const select=(view,label)=>control(view.tree,element=>element.type==='select'&&element.props['aria-label']===label);
 const setSelect=(view,label,value)=>{control(view.tree,element=>element.type==='select'&&element.props['aria-label']===label).props.onChange({target:{value}});};
 const selectValue=(view,label)=>control(view.tree,element=>element.type==='select'&&element.props['aria-label']===label).props.value;
 const buttonWith=(tree,label)=>findDataElement(tree,element=>element.type==='button'&&dataText(element).startsWith(label));
@@ -37,6 +38,9 @@ const kernel=async({command}={})=>{const digest=await canonicalModelDigest(defin
 };return service;};
 const mount=async(taskValue,api,expected=1)=>{const service=recognition(taskValue);const view=driver.mount(driver.RecognitionToolPanel,{service,kernel:api,taskId:'task-one',onClose(){}});
  await view.waitFor(tree=>all(tree,element=>element.type==='input'&&element.props.type==='checkbox').length===expected,{label:'candidate choices ready'});
+ select(view,'目标对象类型').props.onChange({target:{value:'供应模型'}});
+ view.render();
+ await view.flush();
  return {service,view};};
 const startLink=(view,index,candidateId)=>{checkbox(view.tree,index).props.onChange({target:{checked:true}});view.render();setSelect(view,`采纳方式 ${candidateId}`,'link-existing');view.render();setSelect(view,`关联目标对象 ${candidateId}`,'equipment-existing');view.render();};
 const configureSource=(view,candidateId,source,identityField,nameField)=>{

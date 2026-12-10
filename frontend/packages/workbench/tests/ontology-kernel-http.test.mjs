@@ -50,6 +50,16 @@ test('the model directory accepts an optional strict workspaceActive marker with
  ])await assert.rejects(read(items),e=>e.code==='INVALID_MODEL_RESPONSE',JSON.stringify(items));
 });
 
+test('the model directory accepts optional ADR 0024 type identity/name fields but rejects malformed ones',async()=>{
+ const published={...item,status:'published',active:true};
+ const directoryFor=items=>({...directory,items,pagination:{page:1,pageSize:20,total:items.length,totalPages:1}});
+ const read=items=>createHttpOntologyKernelService({fetch:async()=>json(directoryFor(items))}).models({});
+ const named=await read([{...published,objectTypeId:'ot-mfg-0001',objectTypeName:'制造·设备台账 0001'}]);
+ assert.equal(named.items[0].objectTypeName,'制造·设备台账 0001');
+ assert.equal(named.items[0].objectTypeId,'ot-mfg-0001');
+ for(const extra of [{objectTypeId:'bad%id'},{objectTypeId:''},{objectTypeName:''},{objectTypeName:'x'.repeat(257)},{objectTypeName:42}])await assert.rejects(read([{...published,...extra}]),e=>e.code==='INVALID_MODEL_RESPONSE',JSON.stringify(extra));
+});
+
 test('digest-matching model reads reject non-string property kind enums',async()=>{
  for(const kind of [['string'],['number'],['boolean'],[['string']],null,true,1]){
   const malformed=structuredClone(definition);malformed.objectTypes[0].properties[0].kind=kind;

@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import type {CreateRecognitionInput,RecognitionCandidate,RecognitionEvidence,RecognitionFile,RecognitionService,RecognitionTask} from '../../../../contracts/recognition.ts';
 import {validateUpload} from '../../recognition/review-state.ts';
-import type {AdoptRecognitionCandidatesPayload,AdoptionCandidateDecision,AdoptionLinkSource,ModelCommand,ModelCommandResult,ModelReceipt,OntologyKernelService} from '../../../../contracts/ontology-kernel.ts';
+import type {AdoptRecognitionCandidatesPayload,AdoptionCandidateDecision,AdoptionLinkSource,ModelCommand,ModelCommandResult,ModelDirectoryItem,ModelReceipt,OntologyKernelService} from '../../../../contracts/ontology-kernel.ts';
 import type {OntologyModel,OntologyObject} from '../../../../contracts/ontology.ts';
 import {commandResult,prepareModelCommand} from '../../../../services/model-contract-validation.ts';
 import {workbenchModelFromDefinition} from '../../../../services/ontology-workbench-projection.ts';
@@ -29,6 +29,41 @@ const adoptionError=(code:string):string=>{
  if(code==='LINK_INVALID')return '关联计划与当前任务/模型不一致（来源不在任务已保存的工作表、来源标识列不存在或同一文件工作表重复），请重新核对来源与映射。';
  return '';
 };
+/** Directory pages are capped at 50 entries; 40 pages cover the documented 2000-version budget. */
+const targetTypePageSize=50,targetTypePageLimit=40;
+export type RecognitionTargetType={modelId:string;version:string;revision:number;name:string};
+/** `objectTypeName` is an additive directory projection; older hosts omit it and the type id is the label. */
+function targetTypeName(entry:ModelDirectoryItem):string{
+ const name=entry.objectTypeName;
+ return typeof name==='string'&&name.trim()?name.trim():entry.modelId;
+}
+/** Only published active entries can receive candidates; each modelId is listed once across pages. */
+export function collectRecognitionTargetTypes(items:ModelDirectoryItem[],seen:Set<string>):RecognitionTargetType[]{
+ const types:RecognitionTargetType[]=[];
+ for(const entry of items){
+  if(entry.status!=='published'||!entry.active||seen.has(entry.modelId))continue;
+  seen.add(entry.modelId);
+  types.push({modelId:entry.modelId,version:entry.version,revision:entry.revision,name:targetTypeName(entry)});
+ }
+ return types;
+}
+/** A directory read failure must name its cause instead of looking like an empty type list. */
+export function targetTypeLoadError(cause:unknown):string{
+ const error=cause as {code?:unknown;message?:unknown;status?:unknown};
+ const code=typeof error?.code==='string'?error.code:'';
+ const reason=typeof error?.message==='string'?error.message.trim():'';
+ const detail=reason?`${reason} `:'';
+ if(code==='KERNEL_NOT_READY')return `内核模型目录尚未就绪（KERNEL_NOT_READY），无法读取目标对象类型。${detail}请稍后重试；若持续出现，请先审计内核模型目录。`;
+ if(error?.status===503)return `内核服务暂不可用（503），无法读取目标对象类型。${detail}请稍后重试。`;
+ return reason?`目标对象类型目录读取失败：${reason}`:'目标对象类型目录读取失败，请重试。';
+}
+/** A 409 means the reviewed revision moved; the user must re-read the type directory before retrying. */
+export function targetTypeConflictError(code:string,target:RecognitionTargetType|null):string{
+ const name=target?`“${target.name}”（${target.modelId}）`:'目标对象类型';
+ if(code==='REVISION_CONFLICT')return `${name}的已发布生效版本已变化（核对时修订 ${target?.revision??'未知'}），请重新读取目标类型后再核对采纳。`;
+ if(code==='MODEL_NOT_ACTIVE')return `${name}当前没有可写入的已发布生效版本，请重新选择目标对象类型。`;
+ return '';
+}
 
 /** Read one selected file as base64 without the data-url prefix the recognition contract expects. */
 export function readFileBase64(file:{name:string}):Promise<string>{
@@ -62,7 +97,8 @@ export function isAbortFailure(cause:unknown):boolean{
 export function listLoadError(cause:unknown):string{
  if(isAbortFailure(cause))return '';
  const reason=cause instanceof Error?cause.message.trim():typeof cause==='string'?cause.trim():'';
- return reason?`识别任务列表读取失败：${reason}`:'识别任务列表读取失败，请重试。';
+ const code=(cause as {code?:unknown})?.code,codeTag=typeof code==='string'&&code&&!reason.includes(code)?`（${code}）`:'';
+ return reason?`识别任务列表读取失败：${reason}${codeTag}`:'识别任务列表读取失败，请重试。';
 }
 /** Keep the review count next to the task title so the first screen shows whether results exist. */
 export function candidateReviewSummary(count:number):string{
@@ -133,7 +169,7 @@ function blankLink(candidate:RecognitionCandidate,task:RecognitionTask,targetObj
 /** Local preflight of the kernel link envelope; the server re-checks it against the working model. */
 export function linkProblems(candidate:RecognitionCandidate,link:LinkState,model:OntologyModel|null,task:RecognitionTask):string[]{
  const problems:string[]=[];const target=linkTargetObjects(model).find(object=>object.id===link.targetObjectId);
- if(!target)return ['请选择 active 模型中的目标对象。'];
+ if(!target)return ['请选择目标对象类型中的目标对象。'];
  const targets=sourceTargetProperties(target),properties=candidateProperties(candidate);
  if(link.sources.length<1||link.sources.length>10)problems.push('请选择 1–10 个来源工作表。');
  for(const source of link.sources){
@@ -194,9 +230,11 @@ function candidateCard(candidate:RecognitionCandidate,selectable:boolean,checked
  *
  * The panel reads the recognition task/detail contract (files, evidence, candidates, status) and
  * offers an explicit, confirmed adoption that only uses the kernel `adoptRecognitionCandidates`
- * command. Object candidates may keep `create` or explicitly link onto an existing active-model
- * object with a reviewed file/sheet/field plan; the kernel re-checks every link against the working
- * model and registered sources. It never calls the legacy `RecognitionService.adopt` write path.
+ * command. The operator must choose the published target object type; its active revision becomes
+ * both the command precondition and `expectedModelRevision`. Object candidates may keep `create` or
+ * explicitly link onto an object of that type with a reviewed file/sheet/field plan; the kernel
+ * re-checks every link against the working model and registered sources. It never calls the legacy
+ * `RecognitionService.adopt` write path.
  */
 export function RecognitionToolPanel({service,kernel,taskId,onClose}:{service?:RecognitionService;kernel?:OntologyKernelService;taskId?:string;onClose:()=>void}){
  const [tasks,setTasks]=useState<RecognitionTask[]>([]);
@@ -205,7 +243,13 @@ export function RecognitionToolPanel({service,kernel,taskId,onClose}:{service?:R
  const [listSettled,setListSettled]=useState(!service);
  const [listError,setListError]=useState('');
  const [error,setError]=useState(''),[attempt,setAttempt]=useState(0),[activeId,setActiveId]=useState(taskId??'');
- const [active,setActive]=useState<{modelId:string;version:string;revision:number}|null>(null),[activeError,setActiveError]=useState('');
+ const [targetTypes,setTargetTypes]=useState<RecognitionTargetType[]>([]);
+ const [targetTypeLoading,setTargetTypeLoading]=useState(Boolean(kernel));
+ const [targetTypeError,setTargetTypeError]=useState('');
+ const [targetTypeTruncated,setTargetTypeTruncated]=useState(false);
+ const [selectedTypeId,setSelectedTypeId]=useState('');
+ const [targetTypeAttempt,setTargetTypeAttempt]=useState(0);
+ const [targetConflict,setTargetConflict]=useState(false);
  const [targets,setTargets]=useState<OntologyModel|null>(null),[targetsError,setTargetsError]=useState('');
  const [selected,setSelected]=useState<Set<string>>(()=>new Set());
  const [modes,setModes]=useState<Record<string,'create'|'link-existing'>>({}),[links,setLinks]=useState<Record<string,LinkState>>({});
@@ -215,6 +259,7 @@ export function RecognitionToolPanel({service,kernel,taskId,onClose}:{service?:R
  const [uploadFiles,setUploadFiles]=useState<File[]>([]),[uploading,setUploading]=useState(false),[uploadError,setUploadError]=useState(''),[uploadNotice,setUploadNotice]=useState(''),[uploadInputKey,setUploadInputKey]=useState(0),[uploadDrag,setUploadDrag]=useState(false);
  const [analysisBusy,setAnalysisBusy]=useState(false),[analysisError,setAnalysisError]=useState(''),[analysisNotice,setAnalysisNotice]=useState('');
  const dialog=useRef<HTMLDialogElement>(null);
+ const selectedTarget=targetTypes.find(type=>type.modelId===selectedTypeId)??null;
  useDialogTopLayer(dialog);
  useEffect(()=>{setActiveId(taskId??'');},[taskId]);
  useEffect(()=>{
@@ -231,36 +276,57 @@ export function RecognitionToolPanel({service,kernel,taskId,onClose}:{service?:R
   service.get(activeId,abort.signal).then(value=>{if(!abort.signal.aborted){setTask(value);setLoading(false);setUploadNotice('');}},cause=>{if(!abort.signal.aborted){setTask(null);setLoading(false);setError(cause instanceof Error?cause.message:'识别任务读取失败，请重试。');}});
   return()=>abort.abort();
  },[service,activeId,attempt]);
- /** Adoption targets the current active published model revision; the server owns the actual write. */
+ /**
+  * Adoption targets one explicitly selected published object type. The directory is walked to its
+  * last page (50-entry pages, 40 pages / 2000 versions at most) because the kernel has no
+  * workspace-level active pointer after ADR 0024; no directory order may decide the write target.
+  */
  useEffect(()=>{
-  if(!kernel){setActive(null);setTargets(null);setActiveError('');return;}
-  const abort=new AbortController();setActiveError('');setTargetsError('');
-  // The directory contract caps pageSize at 50, so the active pointer is located through the same
-  // bounded page walk the host adapters use instead of asking for one oversized page.
+  if(!kernel){setTargetTypes([]);setTargetTypeLoading(false);setTargetTypeError('');setTargetTypeTruncated(false);return;}
+  const abort=new AbortController();
+  setTargetTypeLoading(true);setTargetTypeError('');setTargetTypeTruncated(false);
   void (async()=>{
-   let found:{modelId:string;version:string;revision:number}|null=null,declaredWorkspace=false;
-   for(let page=1;page<=10&&!found;page++){
-    const directory=await kernel.models({page,pageSize:50},abort.signal);
-    if(abort.signal.aborted)return;
-    // Prefer the explicit workspace marker; only an older directory without the field may fall
-    // back to the first per-model active entry.
-    declaredWorkspace=declaredWorkspace||directory.items.some(entry=>typeof entry.workspaceActive==='boolean');
-    const item=directory.items.find(entry=>entry.workspaceActive===true&&entry.active)??(declaredWorkspace?undefined:directory.items.find(entry=>entry.active));
-    if(item)found={modelId:item.modelId,version:item.version,revision:item.revision};
-    if(page>=directory.pagination.totalPages)break;
+   const seen=new Set<string>(),types:RecognitionTargetType[]=[];
+   let truncated=false;
+   try{
+    for(let page=1;page<=targetTypePageLimit;page++){
+     const directory=await kernel.models({page,pageSize:targetTypePageSize},abort.signal);
+     if(abort.signal.aborted)return;
+     types.push(...collectRecognitionTargetTypes(directory.items,seen));
+     const totalPages=Math.max(1,directory.pagination.totalPages);
+     if(page>=totalPages)break;
+     if(page===targetTypePageLimit)truncated=true;
+    }
+   }catch(cause){
+    if(abort.signal.aborted||isAbortFailure(cause))return;
+    setTargetTypes([]);setTargetTypeError(targetTypeLoadError(cause));setTargetTypeLoading(false);
+    return;
    }
    if(abort.signal.aborted)return;
-   setActive(found);
-   if(!found){setActiveError('未找到已发布生效的本体版本，暂不能采纳候选。');return;}
-   try{
-    const record=await kernel.model(found.modelId,found.version,undefined,abort.signal);
-    if(abort.signal.aborted)return;
-    setTargets(record?workbenchModelFromDefinition(record.definition):null);
-    if(!record)setTargetsError('未能读取当前已发布本体版本的本体目录，关联已有对象暂不可用。');
-   }catch{if(!abort.signal.aborted)setTargetsError('未能读取当前已发布本体版本的本体目录，关联已有对象暂不可用。');}
-  })().catch(cause=>{if(!abort.signal.aborted){setActive(null);setActiveError(modelError(cause));}});
+   setTargetTypes(types);setTargetTypeTruncated(truncated);setTargetTypeLoading(false);
+   setTargetTypeError(types.length?'':truncated?'内核模型目录超过 2000 个版本，仅扫描了前 40 页，仍未找到已发布且生效的对象类型。请稍后重试。':'内核目录中没有已发布且生效的对象类型。请先在本体中心创建并发布对象类型，再采纳识别候选。');
+   // A re-read keeps a still-existing selection; a vanished type must be chosen again.
+   setSelectedTypeId(current=>types.some(type=>type.modelId===current)?current:'');
+  })().catch(cause=>{
+   if(abort.signal.aborted)return;
+   setTargetTypes([]);setTargetTypeLoading(false);setTargetTypeError(targetTypeLoadError(cause));
+  });
   return()=>abort.abort();
- },[kernel]);
+ },[kernel,targetTypeAttempt]);
+ /** The selected type's published definition supplies the objects available for link-existing adoption. */
+ useEffect(()=>{
+  setTargets(null);setTargetsError('');
+  if(!kernel||!selectedTarget)return;
+  const abort=new AbortController();
+  kernel.model(selectedTarget.modelId,selectedTarget.version,selectedTarget.revision,abort.signal).then(record=>{
+   if(abort.signal.aborted)return;
+   setTargets(record?workbenchModelFromDefinition(record.definition):null);
+   if(!record)setTargetsError(`未能读取目标对象类型“${selectedTarget.name}”的已发布定义，关联已有对象暂不可用。`);
+  },()=>{if(!abort.signal.aborted)setTargetsError(`未能读取目标对象类型“${selectedTarget.name}”的已发布定义，关联已有对象暂不可用。`);});
+  return()=>abort.abort();
+ },[kernel,selectedTarget]);
+ /** Link plans reference objects of one type; switching the type invalidates every reviewed link. */
+ useEffect(()=>{setLinks({});setModes({});setConfirming(false);setTargetConflict(false);},[selectedTypeId]);
  useEffect(()=>{setSelected(new Set());setModes({});setLinks({});setWriteError('');setWriteNotice('');setPending(null);setConfirming(false);setForbidden(false);},[task?.id]);
  const open=(id:string)=>{setActiveId(id);setLoading(true);setError('');};
  function chooseUploadFiles(files:File[]){
@@ -313,7 +379,7 @@ async function refreshTask(){
  catch(cause){setTask(null);setError(cause instanceof Error?cause.message:'识别任务读取失败，请重试。');}
  finally{setLoading(false);}
 }
- const adoptionAvailable=Boolean(service&&kernel&&active&&!forbidden&&!pending&&task);
+ const adoptionAvailable=Boolean(service&&kernel&&targetTypes.length>0&&!forbidden&&!pending&&task);
  const adopted=task?task.candidates.filter(candidate=>selected.has(candidate.id)):[];
  const provenanceNotice=task?failedRunCandidateNotice(task):'';
  const summarize=()=>adopted.map(candidate=>{const link=candidate.kind==='object'&&modes[candidate.id]==='link-existing'?links[candidate.id]:undefined;const target=link?linkTargetObjects(targets).find(object=>object.id===link.targetObjectId):undefined;return <li key={candidate.id}>{candidateTitle(candidate)} · {candidateKindNames[candidate.kind]??candidate.kind} · decision adopt{link?` · 关联已有对象 ${target?.name??link.targetObjectId} · ${link.sources.length} 个来源`:''}</li>;});
@@ -331,22 +397,23 @@ async function refreshTask(){
  };
  const issues=planIssues();
  const buildCommand=():ModelCommand|null=>{
-  if(!task||!active||!adopted.length)return null;
+  if(!task||!selectedTarget||!adopted.length)return null;
   const candidates:AdoptionCandidateDecision[]=task.candidates.map(candidate=>{
    if(!selected.has(candidate.id))return {candidateId:candidate.id,decision:'skip'};
    const link=links[candidate.id],mode=modes[candidate.id];
    if(candidate.kind==='object'&&mode==='link-existing'&&link)return {candidateId:candidate.id,decision:'adopt',mode:'link-existing',targetObjectId:link.targetObjectId,sources:link.sources.map(source=>({fileId:source.fileId,sheet:source.sheet,sourceKey:source.sourceKey,mappings:source.mappings.map(mapping=>({candidatePropertyId:mapping.candidatePropertyId,targetPropertyId:mapping.targetPropertyId,sourceField:mapping.sourceField}))}))};
    return {candidateId:candidate.id,decision:'adopt'};
   });
-  const payload:AdoptRecognitionCandidatesPayload={modelId:active.modelId,taskId:task.id,expectedModelRevision:active.revision,candidates};
-  return {operationId:crypto.randomUUID(),expectedRevision:active.revision,kind:'adoptRecognitionCandidates',payload};
+  const payload:AdoptRecognitionCandidatesPayload={modelId:selectedTarget.modelId,taskId:task.id,expectedModelRevision:selectedTarget.revision,candidates};
+  return {operationId:crypto.randomUUID(),expectedRevision:selectedTarget.revision,kind:'adoptRecognitionCandidates',payload};
  };
  function accept(result:ModelCommandResult,frozen:ModelCommand){
   setPending(null);
   if(result.state==='unknown'){setPending({command:frozen,phase:'unknown'});setWriteNotice('提交结果尚未确认。请核对原操作，核对前不会再次提交。');return;}
   if(result.state==='rejected'||result.state==='conflict'){
-   const specific=adoptionError(result.code),message=specific||modelError({code:result.code});
+   const specific=result.state==='conflict'?targetTypeConflictError(result.code,selectedTarget):adoptionError(result.code),message=specific||modelError({code:result.code});
    setWriteError(message);setWriteNotice('服务已明确拒绝此操作，候选选择与关联配置已保留。');
+   setTargetConflict(result.state==='conflict'&&(result.code==='REVISION_CONFLICT'||result.code==='MODEL_NOT_ACTIVE'));
    if(result.code==='FORBIDDEN'){setForbidden(true);setWriteError('当前账号没有本体写入权限，无法采纳识别候选。请联系管理员。');}
    return;
   }
@@ -354,10 +421,10 @@ async function refreshTask(){
   setWriteError('');setSelected(new Set());setModes({});setLinks({});
  }
  async function submit(){
-  if(!kernel||!task||!active)return;
+  if(!kernel||!task||!selectedTarget)return;
   const command=buildCommand();if(!command)return;
   let frozen:ModelCommand;try{frozen=prepareModelCommand(command);}catch(cause){setWriteError(cause instanceof Error?cause.message:'采纳请求不完整，请核对选择。');return;}
-  setConfirming(false);setWriteError('');setWriteNotice('正在提交采纳请求…');
+  setConfirming(false);setWriteError('');setTargetConflict(false);setWriteNotice('正在提交采纳请求…');
   setPending({command:frozen,phase:'sending'});
   let result:ModelCommandResult;try{result=await kernel.command(structuredClone(frozen));}catch{result={state:'unknown',operationId:frozen.operationId,reconciliationRequired:true};}
   if(!commandResult(result,frozen.operationId,frozen)){accept({state:'unknown',operationId:frozen.operationId,reconciliationRequired:true},frozen);return;}
@@ -372,6 +439,8 @@ async function refreshTask(){
   if(operation.result.state!=='committed'){setWriteNotice('操作标记未确认提交成功，仍需核对原操作。');return;}
   accept(operation.result,pending.command);
  }
+ /** Re-read the type directory after a failed/stale read; a 409 must never be retried blindly. */
+ function retryTargetTypes(){setWriteError('');setTargetConflict(false);setTargetTypeAttempt(value=>value+1);}
  function setSource(candidateId:string,fileId:string,sheet:string,patch:Partial<AdoptionLinkSource>){
   setLinks(current=>{const link=current[candidateId];if(!link)return current;return {...current,[candidateId]:{...link,sources:link.sources.map(source=>source.fileId===fileId&&source.sheet===sheet?{...source,...patch}:source)}};});
  }
@@ -382,8 +451,7 @@ async function refreshTask(){
   const target=objects.find(object=>object.id===link?.targetObjectId),targetProps=sourceTargetProperties(target),available=link?linkProblems(candidate,link,targets,task!):[];
   return <div className="moo-recognition-link" role="group" aria-label={`关联已有对象 ${candidate.id}`}>
    <label className="moo-recognition-adopt-choice">采纳方式<select aria-label={`采纳方式 ${candidate.id}`} value={mode} onChange={event=>{const value=event.target.value as 'create'|'link-existing';setModes(current=>({...current,[candidate.id]:value}));if(value==='create')setLinks(current=>{const next={...current};delete next[candidate.id];return next;});}}><option value="create">新建对象</option><option value="link-existing">采纳并关联已有对象</option></select></label>
-   <label className="moo-recognition-adopt-choice">已有关联对象<select aria-label={`关联目标对象 ${candidate.id}`} value={link?.targetObjectId??''} onChange={event=>setLinks(current=>({...current,[candidate.id]:blankLink(candidate,task!,event.target.value,targets)}))}><option value="">选择 active 本体版本中的对象</option>{objects.map(object=><option key={object.id} value={object.id}>{object.name}（来源属性 {object.properties.filter(property=>property.origin==='source').length}）</option>)}</select></label>
-   {targetsError&&<p role="alert" className="moo-object-error">{targetsError}</p>}
+   <label className="moo-recognition-adopt-choice">已有关联对象<select aria-label={`关联目标对象 ${candidate.id}`} value={link?.targetObjectId??''} onChange={event=>setLinks(current=>({...current,[candidate.id]:blankLink(candidate,task!,event.target.value,targets)}))}><option value="">选择目标对象类型中的对象</option>{objects.map(object=><option key={object.id} value={object.id}>{object.name}（来源属性 {object.properties.filter(property=>property.origin==='source').length}）</option>)}</select></label>
    {target&&link?link.sources.map(source=>{const known=sourceOptions.find(item=>item.fileId===source.fileId&&item.sheet===source.sheet),fields=known?.columns??[];return <fieldset key={`${source.fileId}:${source.sheet}`} aria-label={`关联来源 ${candidate.id} ${source.fileId} ${source.sheet}`}>
     <legend>{known?.name||source.fileId} / {source.sheet} · 候选原始证据工作表 <button type="button" aria-label={`移除来源 ${candidate.id} ${source.fileId} ${source.sheet}`} disabled={link.sources.length<=1} onClick={()=>setLinks(current=>{const currentLink=current[candidate.id];if(!currentLink)return current;return {...current,[candidate.id]:{...currentLink,sources:currentLink.sources.filter(item=>!(item.fileId===source.fileId&&item.sheet===source.sheet))}};})}>移除来源</button></legend>
     <label className="moo-recognition-adopt-choice">来源标识字段<select aria-label={`来源标识字段 ${candidate.id} ${source.fileId} ${source.sheet}`} value={source.sourceKey} onChange={event=>{
@@ -402,11 +470,11 @@ async function refreshTask(){
    {available.length>0&&<ul className="moo-recognition-link-issues" role="alert">{available.map((issue,index)=><li key={index}>{issue}</li>)}</ul>}
   </div>;
  }
- const disabledReason=!service?'识别服务尚未接入。':!kernel?'缺少内核服务，不能采纳候选。':activeError||(!active?'未找到已发布生效的本体版本，暂不能采纳候选。':'')||(forbidden?'当前账号没有本体写入权限。':'');
+ const disabledReason=!service?'识别服务尚未接入。':!kernel?'缺少内核服务，不能采纳候选。':forbidden?'当前账号没有本体写入权限。':targetTypeLoading?'正在读取内核对象类型目录…':targetTypeError?'目标对象类型目录读取失败，暂不能采纳候选。':!targetTypes.length?'内核目录中没有已发布且生效的对象类型，暂不能采纳候选。':!selectedTarget?'请选择目标对象类型。':'';
  const candidateCount=task?.candidates.length??0;
 
  return <dialog ref={dialog} role="dialog" aria-modal="true" aria-labelledby="recognition-tool-title" className="moo-object-fullscreen moo-recognition moo-recognition-readonly moo-recognition-overlay" data-testid="ontology-recognition" onCancel={event=>{event.preventDefault();onClose();}}>
-  <header className="moo-flow-header"><div><p className="moo-object-eyebrow">本体中心 · 文件辅助建模</p><h1 id="recognition-tool-title">识别候选审核</h1><p>读取识别任务的文件、候选定义与来源证据；采纳只经内核模型变更命令写入内部 draft，不在此发布。对象候选可新建对象，也可关联 active 模型中的已有对象并登记来源。</p></div><button type="button" aria-label="关闭识别审核" className="moo-recognition-close" onClick={onClose}>×</button></header>
+  <header className="moo-flow-header"><div><p className="moo-object-eyebrow">本体中心 · 文件辅助建模</p><h1 id="recognition-tool-title">识别候选审核</h1><p>读取识别任务的文件、候选定义与来源证据；采纳只经内核模型变更命令写入内部 draft，不在此发布。对象候选可新建对象，也可关联所选目标对象类型中的已有对象并登记来源。</p></div><button type="button" aria-label="关闭识别审核" className="moo-recognition-close" onClick={onClose}>×</button></header>
   <div className="moo-flow-body moo-recognition-body">
    <aside className="moo-recognition-tasks"><h2>识别任务</h2><p className="moo-object-muted">任务与候选数据来自识别服务，模型写入走内核命令。</p>
     {service&&<section className="moo-recognition-upload" aria-label="上传识别文件">
@@ -446,14 +514,22 @@ async function refreshTask(){
       {analysisNotice&&<p role="status" className="moo-object-notice moo-recognition-alert is-success">{analysisNotice}</p>}
      </section>
      <section className="moo-recognition-adoption" aria-label="采纳候选">
-      <div><h3>本体变更摘要</h3><p className="moo-object-muted">{active?`目标本体版本：${active.modelId} · 当前已发布生效修订 ${active.revision}`:'尚未确定目标本体版本。'}</p><p className="moo-object-muted">确认后批量写入内核内部本体版本变更通道（auto-* draft），不会发布；候选未勾选按跳过记录。关联已有对象会登记文件来源绑定，不改写目标对象定义。</p></div>
+      <div><h3>本体变更摘要</h3><p className="moo-object-muted">确认后批量写入所选对象类型的内核内部本体版本变更通道（auto-* draft），不会发布；候选未勾选按跳过记录。关联已有对象会登记文件来源绑定，不改写目标对象定义。</p></div>
+      {kernel&&<div className="moo-recognition-target-type">
+       <label>目标对象类型<select name="recognition-target-type" aria-label="目标对象类型" value={selectedTypeId} disabled={targetTypeLoading||targetTypes.length===0} onChange={event=>{setSelectedTypeId(event.target.value);setLinks({});setModes({});setConfirming(false);setTargetConflict(false);}}><option value="">请选择目标对象类型</option>{targetTypes.map(type=><option key={type.modelId} value={type.modelId}>{type.name}</option>)}</select></label>
+       {targetTypeLoading&&<p role="status" className="moo-object-muted">正在读取内核对象类型目录…</p>}
+       {targetTypeTruncated&&!targetTypeError&&<p className="moo-object-muted">内核目录版本超过 2000 个，仅列出了前 40 页中的对象类型。</p>}
+       {selectedTarget?<p role="status" className="moo-object-muted">目标对象类型：{selectedTarget.name}（{selectedTarget.modelId}）· 版本 {selectedTarget.version} · 已发布生效修订 {selectedTarget.revision}。</p>:<p className="moo-object-muted">未选择目标对象类型前，采纳命令不会写入任何类型。</p>}
+      </div>}
+      {targetTypeError&&<div><p role="alert" className="moo-object-error">{targetTypeError}</p><button type="button" onClick={retryTargetTypes}>重试读取目标类型</button></div>}
+      {targetsError&&<p role="alert" className="moo-object-error">{targetsError}</p>}
       {disabledReason&&<p className="moo-object-notice" role="status">{disabledReason}</p>}
       {pending?.phase==='unknown'&&<div className="moo-object-notice"><p role="alert">提交结果尚未确认，请核对原操作；核对前不会再次提交。</p><button type="button" onClick={()=>void reconcile()}>核对原操作</button></div>}
-      {writeError&&<p role="alert" className="moo-object-error">{writeError}</p>}
+      {writeError&&<div><p role="alert" className="moo-object-error">{writeError}</p>{targetConflict&&<button type="button" onClick={retryTargetTypes}>重新读取目标类型</button>}</div>}
       {writeNotice&&<p role="status" className="moo-object-notice">{writeNotice}</p>}
       <p className="moo-object-muted">已选择采纳 {adopted.length} / {candidateCount} 个候选；其中关联已有对象 {linkStates().length} 个。</p>
       {issues.length>0&&<ul className="moo-recognition-link-issues" role="alert">{[...new Set(issues)].map((issue,index)=><li key={index}>{issue}</li>)}</ul>}
-      <button type="button" disabled={!adoptionAvailable||!adopted.length||Boolean(pending)||issues.length>0} title={disabledReason||(issues.length?'请先处理关联配置问题':undefined)} onClick={()=>setConfirming(true)}>核对采纳变更（{adopted.length}）</button>
+      <button type="button" disabled={!adoptionAvailable||!selectedTarget||!adopted.length||Boolean(pending)||issues.length>0} title={disabledReason||(issues.length?'请先处理关联配置问题':undefined)} onClick={()=>setConfirming(true)}>核对采纳变更（{adopted.length}）</button>
      </section>
      {task.error&&<p className="moo-object-error" role="alert">{task.error.code}：{task.error.message}</p>}
      <section aria-label="识别任务状态"><h2>任务状态</h2>
@@ -466,9 +542,9 @@ async function refreshTask(){
    </main>
   </div>
   <footer className="moo-flow-footer"><p className="moo-object-muted">采纳只经内核 adoptRecognitionCandidates 命令；不调用旧识别直写草稿接口。</p><button type="button" onClick={onClose}>关闭识别审核</button></footer>
-  {confirming&&task&&active&&<div className="model-dialog-backdrop"><section role="dialog" aria-modal="true" aria-label="确认采纳识别候选" className="model-dialog">
+  {confirming&&task&&selectedTarget&&<div className="model-dialog-backdrop"><section role="dialog" aria-modal="true" aria-label="确认采纳识别候选" className="model-dialog">
    <h2>确认采纳 {adopted.length} 个识别候选</h2>
-   <p>目标本体版本 <strong>{active.modelId}</strong> · 当前已发布生效修订 <strong>{active.revision}</strong>。</p>
+   <p>目标对象类型 <strong>{selectedTarget.name}</strong>（{selectedTarget.modelId}）· 版本 {selectedTarget.version} · 已发布生效修订 <strong>{selectedTarget.revision}</strong>。</p>
    <p>将写入内核内部本体版本变更通道（auto-* draft），不会发布；完成后仍需在本体目录/版本与发布路径核对并显式发布。</p>
    <ul>{summarize()}</ul>
    <p className="moo-object-muted">未勾选的 {candidateCount-adopted.length} 个候选按 skip 记录，不改变模型。</p>

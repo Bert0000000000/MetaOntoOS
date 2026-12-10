@@ -4,7 +4,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-chat/client';
 import type {} from '@deepseek-ai/dsh-client-ui-tool/client';
 import type {PropsRuntime} from '@deepseek-ai/dsh-client-ui-slots';
 import {chartsFromToolData,validChartObjectId,type AgentChart,type ChartPoint} from '../../../frontend/packages/workbench/src/contracts/agent-chart.mjs';import type {OntologySnapshot} from '../../../frontend/packages/workbench/src/contracts/ontology.ts';
-import {chartObjectDetail,chartObjectInstanceError,chartObjectInstanceSummary,chartObjectModelRef,type ChartObjectDetail,type ChartObjectInstanceSummary} from './chart-object-detail.mjs';
+import {chartObjectDetail,chartObjectEntityDetail,chartObjectEntityError,chartObjectInstanceError,chartObjectInstanceSummary,chartObjectModelRef,type ChartObjectDetail,type ChartObjectEntityDetail,type ChartObjectInstanceSummary} from './chart-object-detail.mjs';
 import {pathsFromToolData,type AgentPath} from '../../../frontend/packages/workbench/src/contracts/agent-path.mjs';
 
 const colors=['var(--moo-color-accent,#dc2626)','#3b82f6','#16a34a','#d97706','#8b5cf6','#0891b2'];
@@ -12,11 +12,13 @@ const number=(value:number)=>new Intl.NumberFormat('zh-CN',{maximumFractionDigit
 const propertyTypeNames:Record<string,string>={string:'文本',number:'数值',boolean:'布尔',date:'日期',enum:'枚举',reference:'对象引用'};
 const propertyOriginNames:Record<string,string>={source:'来源映射',platform:'平台维护',derived:'计算推导'};
 const timeText=(value:string)=>{const date=new Date(value);return Number.isFinite(date.getTime())?date.toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}):'时间不可用';};
-type ChartProps={chart:AgentChart;canNavigate:boolean;onOpen:(id:string)=>void};
-function activation(point:ChartPoint,canNavigate:boolean,onOpen:(id:string)=>void){
- const id=point.target?.objectId,enabled=canNavigate&&Boolean(id);
- const open=enabled?()=>onOpen(id!):undefined;
- return {'data-chart-object':id,role:enabled?'button':undefined,tabIndex:enabled?0:undefined,'aria-label':`${point.label}：${number(point.value)}${enabled?'，在本页查看对象详情':''}`,onClick:open,onKeyDown:enabled?(event:React.KeyboardEvent<Element>)=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();open!();}}:undefined};
+/** A chart target carries the type only for a type-first entity; ontology objects keep one id. */
+type OpenChartObject=(id:string,typeId?:string)=>void;
+type ChartProps={chart:AgentChart;canNavigate:boolean;onOpen:OpenChartObject};
+function activation(point:ChartPoint,canNavigate:boolean,onOpen:OpenChartObject){
+ const target=point.target,id=target?.objectId,typeId=target?.kind==='object-instance'?target.typeId:undefined,entity=target?.kind==='object-instance',enabled=canNavigate&&Boolean(id);
+ const open=enabled?()=>onOpen(id!,typeId):undefined;
+ return {'data-chart-object':id,role:enabled?'button':undefined,tabIndex:enabled?0:undefined,'aria-label':`${point.label}：${number(point.value)}${enabled?entity?'，在本页查看实体详情':'，在本页查看对象详情':''}`,onClick:open,onKeyDown:enabled?(event:React.KeyboardEvent<Element>)=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();open!();}}:undefined};
 }
 function ChartPlot({chart,canNavigate,onOpen}:ChartProps){
  const {points}=chart,width=Math.max(360,points.length*54+64),height=232,left=46,right=18,top=24,bottom=52;
@@ -45,13 +47,18 @@ function ChartPlot({chart,canNavigate,onOpen}:ChartProps){
 }
 /** The same accessible chart renders for live tools and durable transcript replay. */
 export function AgentChartView({chart,canNavigate,onOpen}:ChartProps){
- const source=chart.source;
- return <section className="moo-agent-chart" data-testid="metaontoos-chart" data-chart-kind={chart.chart}>
-  <header><h4>{chart.title}</h4>{chart.unit&&<span>单位：{chart.unit}</span>}</header>
-  {chart.points.length?<ChartPlot chart={chart} canNavigate={canNavigate} onOpen={onOpen}/>:<p className="moo-agent-chart-empty" role="status">暂无数据；当前范围没有可统计的对象。</p>}
-  <footer><span>{source.label}</span>{source.kind==='ontology-model'?<span>内核已发布模型 v{source.revision} · 读取于 {new Date(source.readAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})}</span>:<span className="moo-agent-chart-unverified">用户提供或 Agent 整理，未经平台取数核验</span>}{chart.points.some(p=>p.target)&&<span>点击图形、图例或下表对象，在当前聊天上方打开详情抽屉，不离开对话。</span>}</footer>
-  <details><summary>查看数据表（{chart.points.length}项）</summary><div className="moo-agent-chart-table"><table><thead><tr><th scope="col">对象 / 类别</th><th scope="col">数值{chart.unit?`（${chart.unit}）`:''}</th></tr></thead><tbody>{chart.points.map((point,index)=><tr key={index}><th scope="row">{point.target?<button type="button" disabled={!canNavigate} onClick={()=>onOpen(point.target!.objectId)} aria-label={`在本页查看对象详情：${point.label}`}>{point.label}</button>:point.label}</th><td>{number(point.value)}</td></tr>)}</tbody></table></div></details>
- </section>;
+  const source=chart.source;
+  return <section className="moo-agent-chart" data-testid="metaontoos-chart" data-chart-kind={chart.chart}>
+   <header><h4>{chart.title}</h4>{chart.unit&&<span>单位：{chart.unit}</span>}</header>
+   {chart.points.length?<ChartPlot chart={chart} canNavigate={canNavigate} onOpen={onOpen}/>:<p className="moo-agent-chart-empty" role="status">暂无数据；当前范围没有可统计的对象。</p>}
+   <footer>{source.kind==='object-type'?<>
+    <span>{source.label}</span>
+    <span>{`对象类型 ${source.typeId} · 类型版本 v${source.typeVersion} · 内核修订 v${source.revision}`}</span>
+    <span className={source.complete?undefined:'moo-agent-chart-partial'}>{`已覆盖 ${source.scannedRows}/${source.totalRows} 条${source.complete?'':' · 样本，不完整，勿当作全量'}`}</span>
+    <span>{`读取于 ${timeText(source.readAt)}`}</span>
+   </>:source.kind==='ontology-model'?<><span>{source.label}</span><span>内核已发布模型 v{source.revision} · 读取于 {new Date(source.readAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})}</span></>:<><span>{source.label}</span><span className="moo-agent-chart-unverified">用户提供或 Agent 整理，未经平台取数核验</span></>}{chart.points.some(p=>p.target)&&<span>点击图形、图例或下表条目，在当前聊天上方打开详情抽屉，不离开对话。</span>}</footer>
+   <details><summary>查看数据表（{chart.points.length}项）</summary><div className="moo-agent-chart-table"><table><thead><tr><th scope="col">实体/类别</th><th scope="col">数值{chart.unit?`（${chart.unit}）`:''}</th></tr></thead><tbody>{chart.points.map((point,index)=><tr key={index}><th scope="row">{point.target?<button type="button" disabled={!canNavigate} onClick={canNavigate?()=>onOpen(point.target!.objectId,point.target!.kind==='object-instance'?point.target!.typeId:undefined):undefined} aria-label={`在本页查看${point.target.kind==='object-instance'?'实体':'对象'}详情：${point.label}`}>{point.label}</button>:point.label}</th><td>{number(point.value)}</td></tr>)}</tbody></table></div></details>
+  </section>;
 }
 
 /** Auditable ontology relation path; never presented as instance-level evidence. */
@@ -67,13 +74,19 @@ export function AgentPathView({path,canNavigate,onOpen}:{path:AgentPath;canNavig
  </section>;
 }
 
-type ChartDrawerState={id:string;request:number;owner:string};
-type DrawerResult={status:'loading'}|{status:'ready';detail:ChartObjectDetail;loadedAt:string}|{status:'missing'}|{status:'error';message:string};
+type ChartDrawerState={id:string;typeId?:string;request:number;owner:string};
+export type DrawerResult={status:'loading'}|{status:'ready';variant?:'ontology';detail:ChartObjectDetail;loadedAt:string}|{status:'ready';variant:'instance';detail:ChartObjectEntityDetail;loadedAt:string}|{status:'missing'}|{status:'error';message:string};
 type InstanceResult={status:'loading'}|{status:'error';message:string}|{status:'ready';summary:ChartObjectInstanceSummary;readAt:string};
+export type ChartObjectDrawerLoaders={
+ loadSnapshot?:(signal?:AbortSignal)=>Promise<unknown>;
+ loadObjectDetail?:(input:{typeId:string;objectId:string},signal?:AbortSignal)=>Promise<unknown>;
+ readObjectInstances?:(input:{objectTypeId:string;modelId:string;version:string},signal?:AbortSignal)=>Promise<unknown>;
+};
+export type ChartObjectDrawerTarget={id:string;typeId?:string};
 let chartDrawer:ChartDrawerState|null=null;
 const chartDrawerListeners=new Set<()=>void>();
 const emitChartDrawer=()=>{for(const listener of chartDrawerListeners)listener();};
-export function openChartObject(id:string,owner:string){if(!owner||!validChartObjectId(id))return;chartDrawer={id,request:(chartDrawer?.request??0)+1,owner};emitChartDrawer();}
+export function openChartObject(id:string,owner:string,typeId?:string){if(!owner||!validChartObjectId(id)||typeId!==undefined&&!validChartObjectId(typeId))return;chartDrawer={id,...(typeId===undefined?{}:{typeId}),request:(chartDrawer?.request??0)+1,owner};emitChartDrawer();}
 export function closeChartObject(){if(!chartDrawer)return;chartDrawer=null;emitChartDrawer();}
 export function chartDrawerSnapshot(){return chartDrawer;}
 export function subscribeChartDrawer(listener:()=>void){chartDrawerListeners.add(listener);return()=>{chartDrawerListeners.delete(listener);};}
@@ -99,17 +112,18 @@ function DataInstances({instances,onRetry}:{instances:InstanceResult;onRetry:()=
 }
 /** Pure drawer body, kept separately so its complete data surface can be rendered in verification. */
 export function ChartObjectDrawerContent({objectId,result,instances,onClose,onRetry,closeRef}:{objectId:string;result:DrawerResult;instances:InstanceResult;onClose:()=>void;onRetry:()=>void;closeRef?:React.RefObject<HTMLButtonElement>}){
+ const ready=result.status==='ready'&&result.variant!=='instance'?result:null;
  return <div className="moo-chart-drawer-backdrop" data-testid="metaontoos-chart-object-drawer" onMouseDown={event=>{if(event.target===event.currentTarget)onClose();}}>
-  <aside className="moo-chart-drawer" role="dialog" aria-modal="true" aria-labelledby="moo-chart-drawer-title" data-chart-object-id={objectId}>
-   <header className="moo-chart-drawer-header">
-    <div><p>图表关联对象</p><h2 id="moo-chart-drawer-title">{result.status==='ready'?result.detail.name:'对象详情'}</h2></div>
+   <aside className="moo-chart-drawer" role="dialog" aria-modal="true" aria-labelledby="moo-chart-drawer-title" data-chart-object-id={objectId}>
+    <header className="moo-chart-drawer-header">
+    <div><p>图表关联对象</p><h2 id="moo-chart-drawer-title">{ready?ready.detail.name:'对象详情'}</h2></div>
     <button ref={closeRef} type="button" className="moo-chart-drawer-close" onClick={onClose} aria-label="关闭对象详情抽屉">×</button>
    </header>
    <div className="moo-chart-drawer-body">
     {result.status==='loading'&&<div className="moo-chart-drawer-loading" role="status"><span aria-hidden="true"/><p>正在读取当前账号可见的内核已发布模型对象详情…</p></div>}
     {result.status==='missing'&&<div className="moo-chart-drawer-state" role="status"><h3>对象已移除或不在可查看范围</h3><p>图表可能来自较早的修订。当前抽屉不会跳转到其他页面，也不会展示未经授权的数据。</p><button type="button" onClick={onRetry}>重新读取</button></div>}
     {result.status==='error'&&<div className="moo-chart-drawer-state" role="alert"><h3>对象详情暂时不可用</h3><p>{result.message}</p><button type="button" onClick={onRetry}>重新读取</button></div>}
-    {result.status==='ready'&&(()=>{const detail=result.detail;return <>
+    {ready&&(()=>{const detail=ready.detail;return <>
      <div className="moo-chart-drawer-identity">
       <p>{detail.key||'未设置对象编码'}{detail.identifier&&<span> · 身份：{detail.identifier}</span>}</p>
       {detail.lifecycle.length>0&&<div className="moo-chart-drawer-tags">{detail.lifecycle.map(value=><span key={value}>{value}</span>)}</div>}
@@ -148,16 +162,116 @@ export function ChartObjectDrawerContent({objectId,result,instances,onClose,onRe
       {!detail.semanticRefs.length?<EmptyGroup>当前对象没有对象级语义引用；属性仍可单独引用语义与口径。</EmptyGroup>:<ul className="moo-chart-drawer-tags is-list">{detail.semanticRefs.map(value=><li key={`${value.id}@${value.version}`}>{value.label}</li>)}</ul>}
      </section>
      </details>
-     <footer className="moo-chart-drawer-source"><span>来源：当前账号可读的内核已发布模型 · 修订 v{detail.revision}</span><span>刷新读取于 {timeText(result.loadedAt)}</span></footer>
+     <footer className="moo-chart-drawer-source"><span>来源：当前账号可读的内核已发布模型 · 修订 v{detail.revision}</span><span>刷新读取于 {timeText(ready.loadedAt)}</span></footer>
     </>;})()}
    </div>
   </aside>
  </div>;
 }
 
-type IdentityOptions={identityKey:()=>string|undefined;subscribe:(listener:()=>void)=>()=>void;loadSnapshot?:(signal?:AbortSignal)=>Promise<unknown>;readObjectInstances?:(input:{objectTypeId:string;modelId:string;version:string},signal?:AbortSignal)=>Promise<unknown>};
+const entityValueText=(value:string|number|boolean|undefined)=>{
+ if(value===undefined)return '未提供';
+ if(typeof value==='boolean')return value?'是':'否';
+ if(typeof value==='number')return number(value);
+ return value===''?'（空字符串）':value;
+};
+const sourceKindNames:Record<string,string>={'file-asset':'文件资产','http-snapshot':'HTTP 快照'};
+function EntitySource({source}:{source:ChartObjectEntityDetail['source']}){
+ if(!source)return <EmptyGroup>该实体记录未提供来源信息；数据中心语义对象契约按当前权限返回可读字段。</EmptyGroup>;
+ return <dl className="moo-chart-drawer-facts">
+  <div><dt>来源类型</dt><dd>{sourceKindNames[source.kind]||source.kind||'未提供'}</dd></div>
+  {source.assetId&&<div><dt>来源资产</dt><dd>{source.assetId}</dd></div>}
+  {source.datasetId&&<div><dt>数据集</dt><dd>{source.datasetId}</dd></div>}
+  {source.row!==null&&<div><dt>来源行号</dt><dd>{`第 ${source.row} 行`}</dd></div>}
+  {source.mappingRunId&&<div><dt>映射运行</dt><dd>{source.mappingRunId}</dd></div>}
+  {source.batchId&&<div><dt>批次</dt><dd>{source.batchId}</dd></div>}
+ </dl>;
+}
+/**
+ * Type-first entity drawer body. It renders only what the type's active published version and
+ * the semantic entity read returned: no legacy workspace snapshot, no synthesized values.
+ */
+export function ChartEntityDrawerContent({objectId,result,onClose,onRetry,closeRef}:{objectId:string;result:DrawerResult;onClose:()=>void;onRetry:()=>void;closeRef?:React.RefObject<HTMLButtonElement>}){
+ const entity=result.status==='ready'&&result.variant==='instance'?result:null,detail=entity?.detail;
+ return <div className="moo-chart-drawer-backdrop" data-testid="metaontoos-chart-entity-drawer" onMouseDown={event=>{if(event.target===event.currentTarget)onClose();}}>
+  <aside className="moo-chart-drawer" role="dialog" aria-modal="true" aria-labelledby="moo-chart-drawer-title" data-chart-object-id={objectId} data-chart-target="object-instance">
+   <header className="moo-chart-drawer-header">
+    <div><p>图表关联实体</p><h2 id="moo-chart-drawer-title">{detail?detail.typeName:'实体详情'}</h2></div>
+    <button ref={closeRef} type="button" className="moo-chart-drawer-close" onClick={onClose} aria-label="关闭实体详情抽屉">×</button>
+   </header>
+   <div className="moo-chart-drawer-body">
+    {result.status==='loading'&&<div className="moo-chart-drawer-loading" role="status"><span aria-hidden="true"/><p>正在按对象类型读取已发布版本与实体详情…</p></div>}
+    {result.status==='missing'&&<div className="moo-chart-drawer-state" role="status"><h3>实体已移除或不在可查看范围</h3><p>图表可能来自较早的数据版本。当前抽屉不会跳转到其他页面，也不会展示未经授权的数据。</p><button type="button" onClick={onRetry}>重新读取</button></div>}
+    {result.status==='error'&&<div className="moo-chart-drawer-state" role="alert"><h3>实体详情暂时不可用</h3><p>{result.message}</p><button type="button" onClick={onRetry}>重新读取</button></div>}
+    {detail&&entity&&<>
+     <div className="moo-chart-drawer-identity">
+      <p>{`实体 ${detail.entityId} · 对象类型 ${detail.typeId}`}</p>
+      <div className="moo-chart-drawer-tags"><span>{detail.typeName}</span><span>{`v${detail.typeVersion}`}</span>{detail.entityModel&&<span>{`记录 ${detail.entityModel.modelId} v${detail.entityModel.version}`}</span>}</div>
+     </div>
+     <section className="moo-chart-drawer-section">
+      <h3>对象类型与版本</h3>
+      <dl className="moo-chart-drawer-facts">
+       <div><dt>对象类型名称</dt><dd>{detail.typeName}</dd></div>
+       <div><dt>对象类型 ID</dt><dd>{detail.typeId}</dd></div>
+       <div><dt>类型版本</dt><dd>{`v${detail.typeVersion}`}</dd></div>
+       <div><dt>类型修订</dt><dd>{`v${detail.typeRevision}`}</dd></div>
+       <div><dt>实体标识</dt><dd>{detail.entityId}</dd></div>
+       <div><dt>实体修订</dt><dd>{`v${detail.entityRevision}`}</dd></div>
+       {detail.totalRows!==null&&<div><dt>该类型可读实例</dt><dd>{`${number(detail.totalRows)} 条`}</dd></div>}
+       {detail.typeDigest&&<div><dt>类型摘要</dt><dd title={detail.typeDigest}>{`${detail.typeDigest.slice(0,12)}…`}</dd></div>}
+       <div><dt>读取时间</dt><dd>{timeText(entity.loadedAt)}</dd></div>
+      </dl>
+     </section>
+     <section className="moo-chart-drawer-section">
+      <div className="moo-chart-drawer-section-heading"><h3>属性值</h3><span>{detail.properties.length} 项</span></div>
+      {!detail.properties.length?<EmptyGroup>该对象类型尚未定义属性；实体记录也没有可读属性值。</EmptyGroup>:<div className="moo-chart-drawer-table-wrap moo-chart-drawer-values"><table><thead><tr><th scope="col">属性</th><th scope="col">类型</th><th scope="col">值</th></tr></thead><tbody>{detail.properties.map(property=><tr key={property.id}><th scope="row"><strong>{property.name}</strong>{property.key&&<small>{property.key}</small>}{!property.type&&!property.key&&<small>{property.id}</small>}</th><td>{propertyTypeNames[property.type]||property.type||'—'}</td><td>{entityValueText(property.value)}</td></tr>)}</tbody></table></div>}
+     </section>
+     <section className="moo-chart-drawer-section">
+      <h3>数据来源</h3>
+      <EntitySource source={detail.source}/>
+     </section>
+     <footer className="moo-chart-drawer-source"><span>{`来源：数据中心语义对象契约 · 按对象类型 ${detail.typeId} v${detail.typeVersion} 读取`}</span><span>{`读取时间 ${timeText(entity.loadedAt)}`}</span></footer>
+    </>}
+   </div>
+  </aside>
+ </div>;
+}
+
+type IdentityOptions={identityKey:()=>string|undefined;subscribe:(listener:()=>void)=>()=>void}&ChartObjectDrawerLoaders;
+/** Load the drawer's read-only detail for one target; exported so both paths stay testable. */
+export async function loadChartObjectDetail(target:ChartObjectDrawerTarget,loaders:ChartObjectDrawerLoaders,signal:AbortSignal):Promise<{detail:DrawerResult;instances:InstanceResult}>{
+ const cancelled:{detail:DrawerResult;instances:InstanceResult}={detail:{status:'loading'},instances:{status:'loading'}};
+ const failed=(message:string):{detail:DrawerResult;instances:InstanceResult}=>({detail:{status:'error',message},instances:{status:'error',message}});
+ if(target.typeId){
+  const {typeId,id:objectId}=target;
+  if(!loaders.loadObjectDetail)return failed('实体详情服务尚未就绪，请稍后重试。');
+  try{
+   const value=await loaders.loadObjectDetail({typeId,objectId},signal);
+   if(signal.aborted)return cancelled;
+   const detail=chartObjectEntityDetail(value,typeId,objectId) as ChartObjectEntityDetail|null;
+   if(!detail)return failed('对象类型或实体详情响应无效，无法显示可信数据。');
+   return {detail:{status:'ready',variant:'instance',detail,loadedAt:new Date().toISOString()},instances:{status:'error',message:'实体详情按对象类型读取，不使用对象实例摘要。'}};
+  }catch(error){if(signal.aborted)return cancelled;return failed(chartObjectEntityError(error));}
+ }
+ if(!loaders.loadSnapshot)return failed('对象详情服务尚未就绪，请稍后重试。');
+ try{
+  const snapshot=await loaders.loadSnapshot(signal);
+  if(signal.aborted)return cancelled;
+  const detail=chartObjectDetail(snapshot as OntologySnapshot,target.id);
+  if(!detail)return {detail:{status:'missing'},instances:{status:'error',message:'对象已移除或不在当前可查看范围，无法查询数据实例。'}};
+  const ready:DrawerResult={status:'ready',variant:'ontology',detail,loadedAt:new Date().toISOString()};
+  const ref=chartObjectModelRef(snapshot);
+  if(!ref)return {detail:ready,instances:{status:'error',message:'当前已发布模型的模型引用不可用，无法读取数据实例。'}};
+  if(!loaders.readObjectInstances)return {detail:ready,instances:{status:'error',message:'数据实例服务尚未就绪，请稍后重试。'}};
+  try{
+   const page=await loaders.readObjectInstances({objectTypeId:target.id,modelId:ref.modelId,version:ref.version},signal);
+   if(signal.aborted)return cancelled;
+   return {detail:ready,instances:{status:'ready',summary:chartObjectInstanceSummary(page),readAt:new Date().toISOString()}};
+  }catch(error){if(signal.aborted)return cancelled;return {detail:ready,instances:{status:'error',message:chartObjectInstanceError(error)}};}
+ }catch(error){if(signal.aborted)return cancelled;return failed(error instanceof Error?error.message:'对象详情暂时不可用，请重试。');}
+}
 /** Frame-wide drawer host; chart clicks open here instead of changing the main panel. */
-export function ChartDrawerHost({identityKey,subscribe,loadSnapshot,readObjectInstances}:IdentityOptions){
+export function ChartDrawerHost({identityKey,subscribe,loadSnapshot,loadObjectDetail,readObjectInstances}:IdentityOptions){
  const state=useSyncExternalStore(subscribeChartDrawer,chartDrawerSnapshot,chartDrawerSnapshot),identity=useSyncExternalStore(subscribe,identityKey);
  const active=Boolean(state&&identity&&state.owner===identity),closeRef=useRef<HTMLButtonElement>(null),previousFocus=useRef<HTMLElement|SVGElement|null>(null),[attempt,setAttempt]=useState(0),[detailLoad,setDetailLoad]=useState<{key:string;result:DrawerResult}|null>(null),[instanceLoad,setInstanceLoad]=useState<{key:string;instances:InstanceResult}|null>(null);
  const requestKey=state?state.id+':'+state.request+':'+attempt:'',result=detailLoad?.key===requestKey?detailLoad.result:{status:'loading'} as DrawerResult,instances=instanceLoad?.key===requestKey?instanceLoad.instances:{status:'loading'} as InstanceResult;
@@ -182,46 +296,35 @@ export function ChartDrawerHost({identityKey,subscribe,loadSnapshot,readObjectIn
  },[active]);
  useEffect(()=>{
   if(!active||!state)return;
-  const key=requestKey,objectId=state.id;
-  if(!loadSnapshot){setDetailLoad({key,result:{status:'error',message:'对象详情服务尚未就绪，请稍后重试。'}});setInstanceLoad({key,instances:{status:'error',message:'数据实例服务尚未就绪，请稍后重试。'}});return;}
+  const key=requestKey,target:ChartObjectDrawerTarget={id:state.id,...(state.typeId===undefined?{}:{typeId:state.typeId})};
   const abort=new AbortController();
-  async function read(){
-   const snapshot=await loadSnapshot!(abort.signal) as OntologySnapshot;
+  loadChartObjectDetail(target,{loadSnapshot,loadObjectDetail,readObjectInstances},abort.signal).then(loaded=>{
    if(abort.signal.aborted)return;
-   const detail=chartObjectDetail(snapshot,objectId);
-   if(!detail){setDetailLoad({key,result:{status:'missing'}});setInstanceLoad({key,instances:{status:'error',message:'对象已移除或不在当前可查看范围，无法查询数据实例。'}});return;}
-   setDetailLoad({key,result:{status:'ready',detail,loadedAt:new Date().toISOString()}});
-   const ref=chartObjectModelRef(snapshot);
-   if(!ref){setInstanceLoad({key,instances:{status:'error',message:'当前已发布模型的模型引用不可用，无法读取数据实例。'}});return;}
-   if(!readObjectInstances){setInstanceLoad({key,instances:{status:'error',message:'数据实例服务尚未就绪，请稍后重试。'}});return;}
-   try{
-    const page=await readObjectInstances({objectTypeId:objectId,modelId:ref.modelId,version:ref.version},abort.signal);
-    if(abort.signal.aborted)return;
-    setInstanceLoad({key,instances:{status:'ready',summary:chartObjectInstanceSummary(page),readAt:new Date().toISOString()}});
-   }catch(error){if(abort.signal.aborted)return;setInstanceLoad({key,instances:{status:'error',message:chartObjectInstanceError(error)}});}
-  }
-  read().catch(error=>{if(!abort.signal.aborted)setDetailLoad({key,result:{status:'error',message:error instanceof Error?error.message:'对象详情暂时不可用，请重试。'}});});
+   setDetailLoad({key,result:loaded.detail});setInstanceLoad({key,instances:loaded.instances});
+  }).catch(error=>{if(!abort.signal.aborted)setDetailLoad({key,result:{status:'error',message:error instanceof Error?error.message:'对象详情暂时不可用，请重试。'}});});
   return()=>abort.abort();
- },[active,requestKey,loadSnapshot,readObjectInstances]);
+ },[active,requestKey,loadSnapshot,loadObjectDetail,readObjectInstances]);
  if(!active||!state)return null;
- return <ChartObjectDrawerContent objectId={state.id} result={result} instances={instances} onClose={closeChartObject} onRetry={()=>setAttempt(value=>value+1)} closeRef={closeRef}/>;
+ return result.status==='ready'&&result.variant==='instance'
+  ?<ChartEntityDrawerContent objectId={state.id} result={result} onClose={closeChartObject} onRetry={()=>setAttempt(value=>value+1)} closeRef={closeRef}/>
+  :<ChartObjectDrawerContent objectId={state.id} result={result} instances={instances} onClose={closeChartObject} onRetry={()=>setAttempt(value=>value+1)} closeRef={closeRef}/>;
 }
 /** Public extension slots only; no DOM scraping or parsing of assistant prose. */
 export function registerMetaOntoOSChartViews(ctx:Context,options:IdentityOptions){
  function useOwner(){const current=useSyncExternalStore(options.subscribe,options.identityKey),owner=useRef(current);if(!owner.current&&current)owner.current=current;return {current,valid:()=>Boolean(owner.current)&&options.identityKey()===owner.current};}
- function open(id:string,owner:{current?:string;valid:()=>boolean}){if(!owner.valid()||!owner.current)return;openChartObject(id,owner.current);}
+ function open(id:string,owner:{current?:string;valid:()=>boolean},typeId?:string){if(!owner.valid()||!owner.current)return;openChartObject(id,owner.current,typeId);}
  function ToolView(props:PropsRuntime<'tool.call.toolview'>){
   const owner=useOwner();if(!owner.current||!owner.valid())return null;
   if(props.phase!=='result')return <p className="moo-agent-chart-status" role="status">正在准备分析图表…</p>;
   if(props.block.isError)return <p className="moo-agent-chart-status" role="alert">图表未生成，请核对数据或当前业务访问权限。</p>;
   const chart=chartsFromToolData([{root:props.block}])[0]?.chart;if(!chart)return <p className="moo-agent-chart-status">图表数据无法显示，请查看工具结果。</p>;
-  return <AgentChartView chart={chart} canNavigate={owner.valid()} onOpen={id=>open(id,owner)}/>;
+  return <AgentChartView chart={chart} canNavigate={owner.valid()} onOpen={(id,typeId)=>open(id,owner,typeId)}/>;
  }
  function TurnCharts(props:PropsRuntime<'conversation.chat.turnTail'>){
   const owner=useOwner(),nodes=props.useChat(snapshot=>snapshot.nodes),source=useMemo(()=>nodes.turnDataSource(props.turn.turn,'tool-call'),[nodes,props.turn.turn]);
   const data=useSyncExternalStore(source.subscribe,source.getSnapshot),charts=useMemo(()=>chartsFromToolData(data),[data]);
   if(!owner.current||!owner.valid()||!charts.length)return null;
-  return <div className="moo-agent-chart-reply" data-testid="metaontoos-chart-reply">{charts.map(({callId,chart})=><AgentChartView key={callId} chart={chart} canNavigate={owner.valid()} onOpen={id=>open(id,owner)}/>)}</div>;
+  return <div className="moo-agent-chart-reply" data-testid="metaontoos-chart-reply">{charts.map(({callId,chart})=><AgentChartView key={callId} chart={chart} canNavigate={owner.valid()} onOpen={(id,typeId)=>open(id,owner,typeId)}/>)}</div>;
  }
  function PathToolView(props:PropsRuntime<'tool.call.toolview'>){
   const owner=useOwner();if(!owner.current||!owner.valid())return null;
@@ -236,8 +339,8 @@ export function registerMetaOntoOSChartViews(ctx:Context,options:IdentityOptions
   if(!owner.current||!owner.valid()||!paths.length)return null;
   return <div className="moo-agent-chart-reply" data-testid="metaontoos-path-reply">{paths.map(({callId,path})=><AgentPathView key={callId} path={path} canNavigate={owner.valid()} onOpen={id=>open(id,owner)}/>)}</div>;
  }
- ctx.effect(()=>ctx.slots.inject('tool.call.toolview',()=>{const stops=[ctx.slots.register({name:'tool.call.toolview',key:'metaontoos_ontology_chart'},ToolView),ctx.slots.register({name:'tool.call.toolview',key:'metaontoos_show_chart'},ToolView),ctx.slots.register({name:'tool.call.toolview',key:'metaontoos_ontology_path'},PathToolView)];return()=>stops.forEach(stop=>stop());}));
+ ctx.effect(()=>ctx.slots.inject('tool.call.toolview',()=>{const stops=[ctx.slots.register({name:'tool.call.toolview',key:'metaontoos_ontology_chart'},ToolView),ctx.slots.register({name:'tool.call.toolview',key:'metaontoos_show_chart'},ToolView),ctx.slots.register({name:'tool.call.toolview',key:'metaontoos_object_chart'},ToolView),ctx.slots.register({name:'tool.call.toolview',key:'metaontoos_ontology_path'},PathToolView)];return()=>stops.forEach(stop=>stop());}));
  ctx.effect(()=>ctx.slots.inject('conversation.chat.turnTail',()=>ctx.slots.register({name:'conversation.chat.turnTail',id:'metaontoos-analysis-charts',order:10},TurnCharts)));
  ctx.effect(()=>ctx.slots.inject('conversation.chat.turnTail',()=>ctx.slots.register({name:'conversation.chat.turnTail',id:'metaontoos-analysis-paths',order:11},TurnPaths)));
- ctx.effect(()=>ctx.slots.inject('shell.overlay',()=>ctx.slots.register({name:'shell.overlay',id:'metaontoos-chart-object-drawer',order:80},()=><ChartDrawerHost identityKey={options.identityKey} subscribe={options.subscribe} loadSnapshot={options.loadSnapshot} readObjectInstances={options.readObjectInstances}/>)));
+ ctx.effect(()=>ctx.slots.inject('shell.overlay',()=>ctx.slots.register({name:'shell.overlay',id:'metaontoos-chart-object-drawer',order:80},()=><ChartDrawerHost identityKey={options.identityKey} subscribe={options.subscribe} loadSnapshot={options.loadSnapshot} loadObjectDetail={options.loadObjectDetail} readObjectInstances={options.readObjectInstances}/>)));
 }

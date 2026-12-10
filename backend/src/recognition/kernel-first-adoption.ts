@@ -34,16 +34,25 @@ import type {
  * never publishes. PostgreSQL keeps the business receipt (operationId, kernel version/revision/digest
  * and receipt); the kernel remains the only model authority.
  *
- * The channel is selected by server-side environment only. Browser input cannot choose it; the
- * default is `legacy`, where the existing `RecognitionKernelAdoption` is used unchanged.
+ * The channel is selected by server-side environment only. Browser input cannot choose it.
+ *
+ * ADR 0024 retires the workspace model: the legacy `RecognitionKernelAdoption` projects the
+ * PostgreSQL workbench model into `modelId===workspaceId`, which no longer exists (and would adopt
+ * into the wrong model even if it did). `kernel-first` is therefore the default; `legacy` remains an
+ * explicit rollback switch for deployments that still run a workspace-level model.
  */
 export const RECOGNITION_ADOPTION_CHANNEL_ENV='METAONTOOS_RECOGNITION_ADOPTION_CHANNEL';
 export type RecognitionAdoptionChannel='legacy'|'kernel-first';
 
-/** Server-owned feature flag. Absent/empty keeps the legacy outbox channel. */
+/**
+ * Server-owned feature flag.
+ *
+ * Absent/empty selects `kernel-first` (ADR 0024 type models). `legacy` must be explicit and keeps the
+ * old PostgreSQL outbox channel; no production environment change is implied by this default.
+ */
 export function recognitionAdoptionChannel(environment:NodeJS.ProcessEnv=process.env):RecognitionAdoptionChannel{
   const value=environment[RECOGNITION_ADOPTION_CHANNEL_ENV];
-  if(value===undefined||value==='')return 'legacy';
+  if(value===undefined||value==='')return 'kernel-first';
   if(value==='legacy'||value==='kernel-first')return value;
   throw new Error('Private recognition adoption channel configuration invalid.');
 }
@@ -70,8 +79,9 @@ function internalWriterAuthorizer(principalId:string):Authorizer{
  * `sections.source`/`sections.snapshot` come from the new projection; other partitions are carried
  * over verbatim from the head definition so an internal write cannot silently drop them.
  */
-export function projectAdoptionDefinition(input:{model:OntologyModel;workspaceId:string;version:string;base:ModelDefinition;workspaceRevision:number;adoptedAt:string}):ModelDefinition{
-  const projected=projectOntologyModel(input.model,{modelId:input.workspaceId,version:input.version},{revision:input.workspaceRevision,updatedAt:input.adoptedAt});
+export function projectAdoptionDefinition(input:{model:OntologyModel;modelId:string;version:string;base:ModelDefinition;workspaceRevision:number;adoptedAt:string}):ModelDefinition{
+  // ADR 0024: the adopted draft belongs to the target object type, not to the workspace container.
+  const projected=projectOntologyModel(input.model,{modelId:input.modelId,version:input.version},{revision:input.workspaceRevision,updatedAt:input.adoptedAt});
   const extra=Object.fromEntries(Object.entries(input.base.sections??{}).filter(([key])=>key!=='source'&&key!=='snapshot'));
   return Object.keys(extra).length?{...projected,sections:{...extra,...projected.sections}}:projected;
 }
@@ -126,8 +136,10 @@ export class KernelFirstRecognitionAdoption implements RecognitionAdoptionExecut
     const payload=structuredClone(input.payload);
     identifier(input.workspaceId);identifier(input.principalId);identifier(input.operationId);
     if(!payload||typeof payload!=='object')throw new KernelError('INVALID_CANDIDATE','Adoption payload is invalid');
-    // One workspace exposes one model to this channel; multi-model workspaces are not guessable.
-    if(input.workspaceId!==this.config.workspaceId||payload.modelId!==input.workspaceId)throw new KernelError('MODEL_NOT_ACTIVE','Workspace has no active model');
+    // `payload.modelId` is the target object type id; the workspace stays the server-owned scope and
+    // the two are different identities under ADR 0024.
+    if(input.workspaceId!==this.config.workspaceId)throw new KernelError('MODEL_NOT_ACTIVE','Workspace has no active model');
+    identifier(payload.modelId);
     const writer=this.writer(input.principalId),payloadHash=fingerprint({taskId:payload.taskId,candidates:payload.candidates});
     try{
       const prior=await this.reader.findApplied({taskId:payload.taskId,operationId:input.operationId});
@@ -173,7 +185,7 @@ export class KernelFirstRecognitionAdoption implements RecognitionAdoptionExecut
         if(verified.source!==head.source||verified.version!==head.version||verified.revision!==head.revision||verified.digest!==head.digest)throw new KernelError('REVISION_CONFLICT','Model head changed while planning the adoption',verified.revision);
         const version=head.source==='internal-draft'?head.version:kernelAdoptionDraftVersion(input.operationId);
         const expectedRevision=head.source==='internal-draft'?head.revision:0;
-        const definition=projectAdoptionDefinition({model:plan.model,workspaceId:input.workspaceId,version,base:head.definition,workspaceRevision:plan.workspaceRevision,adoptedAt:plan.adoptedAt});
+        const definition=projectAdoptionDefinition({model:plan.model,modelId:payload.modelId,version,base:head.definition,workspaceRevision:plan.workspaceRevision,adoptedAt:plan.adoptedAt});
         const result=await writer.saveInternalDraft({workspaceId:input.workspaceId,modelId:payload.modelId,operationId:input.operationId,expectedRevision,definition});
         if(result.state==='conflict')throw new KernelError(result.code,'Kernel model revision changed',result.actualRevision);
         if(result.state==='rejected')throw new KernelError(result.code,'Kernel rejected the internal draft');

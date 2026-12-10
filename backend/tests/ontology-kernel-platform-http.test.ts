@@ -51,6 +51,35 @@ test('path queries name the missing required parameters instead of a generic env
   });
  }
 });
+test('the semantic table route requires one type identity and a bounded row window',()=>{
+ assert.equal(typeof api.semanticRequest,'function');
+ const req=(url:string,headers={})=>({url,headers}),at='/api/data/semantic/table?';
+ assert.deepEqual(api.semanticRequest(req(at+'modelId=m&version=1&typeId=t'),'table'),{modelId:'m',version:'1',typeId:'t',limit:1000,offset:0});
+ assert.deepEqual(api.semanticRequest(req(at+'modelId=m&version=1&typeId=t&limit=10&offset=5&dataRevision=3'),'table'),{modelId:'m',version:'1',typeId:'t',limit:10,offset:5,dataRevision:'3'});
+ for(const query of [
+  'modelId=m&version=1',                                   // the type is mandatory
+  'modelId=m&version=1&typeId=t&limit=0',
+  'modelId=m&version=1&typeId=t&limit=1001',
+  'modelId=m&version=1&typeId=t&offset=-1',
+  'modelId=m&version=1&typeId=t&offset=1.5',
+  'modelId=m&version=1&typeId=t&page=1',                   // a table is a bounded window, not a page
+  'modelId=m&version=1&typeId=t&typeVersion=2',            // a type version is resolved by the host
+  'modelId=m&version=1&typeId=t&search=x',
+  'modelId=m&version=1&typeId=t&typeId=u',
+  'modelId=m&version=1&typeId=t&dataRevision=01',
+  'modelId=m&version=1&typeId=t&workspaceId=w',
+ ])assert.throws(()=>api.semanticRequest(req(at+query),'table'),{status:422},query);
+ assert.throws(()=>api.semanticRequest(req(at+'modelId=m&version=1&typeId=t',{'x-metaontoos-workspace':'w'}),'table'),{code:'CALLER_IDENTITY_FORBIDDEN'});
+});
+test('the semantic table route forwards the parsed window and keeps a bounded response a 413',async()=>{
+ const {SemanticDataController}=api.semanticControllers({semanticTable:async(_identity:unknown,query:unknown)=>({query})});
+ const controller=new SemanticDataController();
+ assert.deepEqual(await controller.table({url:'/api/data/semantic/table?modelId=m&version=1&typeId=t&limit=5&offset=2',headers:{}}),{query:{modelId:'m',version:'1',typeId:'t',limit:5,offset:2}});
+ // The route must not hide the projection budget: an oversized table stays the documented 413.
+ const {DomainError}=await import('../src/ontology/domain.ts');
+ const bounded=api.semanticControllers({semanticTable:async()=>{throw new DomainError('响应过大，请缩小读取范围。',413,'SEMANTIC_RESPONSE_TOO_LARGE');}});
+ await assert.rejects(()=>new bounded.SemanticDataController().table({url:'/api/data/semantic/table?modelId=m&version=1&typeId=t',headers:{}}),(error:any)=>error.status===413&&error.code==='SEMANTIC_RESPONSE_TOO_LARGE');
+});
 test('absent object, relation and operation reads answer the documented 404 instead of a 200 null',async()=>{
  const service={object:async()=>null,relation:async()=>null,operation:async()=>null} as any;
  const {SemanticDataController,OntologyKernelController}=api.semanticControllers(service);

@@ -104,6 +104,47 @@ test('semantic data service tables use published model projections and drop hidd
  await assert.rejects(api.semanticTable(identity,{modelId:'m',version:'1',typeId:'missing',limit:10}),{status:404,code:'OBJECT_TYPE_NOT_FOUND'});
  await assert.rejects(api.semanticTable(identity,{modelId:'m',version:'1',typeId:'thing',limit:0}),{status:422,code:'INVALID_REQUEST'});
 });
+test('semantic tables read a type model across its versions and name the requested type version',async()=>{
+ const f=fixture();
+ const typeModel={definition:{modelId:'product',version:'1.1',objectTypes:[{id:'product',name:'产品',properties:[{id:'name',kind:'string',required:false}]}],relationTypes:[]},digest:'d'.repeat(64),revision:3,status:'published'};
+ const asked:any[]=[];
+ (f.tx as any).getModel=async()=>typeModel;
+ (f.tx as any).listEntityIds=async(_kind:string,query:any)=>{asked.push(query);return {ids:['o1','o2'],total:2};};
+ // Instances were stored against an older type version: a type-model table must still list them.
+ (f.tx as any).getObject=async(id:string)=>({objectId:id,model:{modelId:'product',version:id==='o1'?'1.0':'1.1',digest:'e'.repeat(64)},revision:1,typeId:'product',values:{name:id}});
+ const api=new service.PlatformKernelService({ontologyKernel:{provider:'neo4j'}},f.authority,()=>f.store);
+ const table=await api.semanticTable(identity,{modelId:'product',version:'1.1',typeId:'product',limit:2,offset:1});
+ assert.deepEqual(asked,[{modelId:'product',version:'1.1',typeId:'product',allVersions:true,offset:1,limit:2}],'a type model lists every instance of the type across versions');
+ assert.deepEqual(table.model,{modelId:'product',version:'1.1',digest:'d'.repeat(64)},'the projection names the requested type version');
+ assert.deepEqual(table.columns.map((column:any)=>column.id),['objectId','revision','name']);
+ assert.deepEqual(table.rows,[{row:1,values:['o1','1','o1']},{row:2,values:['o2','1','o2']}]);
+ assert.equal(table.total,2);assert.equal(table.dataRevision,'1');
+});
+test('a library-model semantic table keeps its version-scoped listing',async()=>{
+ const f=fixture();const asked:any[]=[];
+ (f.tx as any).listEntityIds=async(_kind:string,query:any)=>{asked.push(query);return {ids:['o'],total:1};};
+ const api=new service.PlatformKernelService({ontologyKernel:{provider:'neo4j'}},f.authority,()=>f.store);
+ const table=await api.semanticTable(identity,{modelId:'m',version:'1',typeId:'thing',limit:10});
+ assert.deepEqual(asked,[{modelId:'m',version:'1',typeId:'thing',offset:0,limit:10}],'a multi-type library model stays version scoped');
+ assert.deepEqual(table.model,{modelId:'m',version:'1',digest:'a'.repeat(64)});
+});
+test('directory entries project the object type a model declares (ADR 0024)',async()=>{
+ const f=fixture();
+ const typed={definition:{modelId:'product',version:'2',objectTypes:[{id:'product',name:'产品',properties:[]}],relationTypes:[]},digest:'d'.repeat(64),revision:2,status:'published'};
+ const unlabeled={definition:{modelId:'legacy',version:'1',objectTypes:[{id:'legacy',properties:[]}],relationTypes:[]},digest:'e'.repeat(64),revision:1,status:'published'};
+ const typeless={definition:{modelId:'empty',version:'1',objectTypes:[],relationTypes:[]},digest:'f'.repeat(64),revision:1,status:'draft'};
+ // A definition may legally store any `name`; a label the workbench contract cannot accept is
+ // omitted instead of making the whole directory invalid.
+ const unusable={definition:{modelId:'odd',version:'1',objectTypes:[{id:'odd',name:'x'.repeat(300),properties:[]}],relationTypes:[]},digest:'9'.repeat(64),revision:1,status:'published'};
+ (f.tx as any).listModels=async()=>({items:[typed,unlabeled,typeless,unusable],total:4});
+ (f.tx as any).getActiveModel=async()=>null;
+ const api=new service.PlatformKernelService({ontologyKernel:{provider:'neo4j'}},f.authority,()=>f.store);
+ const directory=await api.models(identity);
+ assert.deepEqual(directory.items[0],{modelId:'product',version:'2',digest:'d'.repeat(64),revision:2,status:'published',active:false,activeInModel:false,objectTypeId:'product',objectTypeName:'产品'});
+ assert.deepEqual(directory.items[1],{modelId:'legacy',version:'1',digest:'e'.repeat(64),revision:1,status:'published',active:false,activeInModel:false,objectTypeId:'legacy'},'a type without a label carries no name field');
+ assert.deepEqual(directory.items[2],{modelId:'empty',version:'1',digest:'f'.repeat(64),revision:1,status:'draft',active:false,activeInModel:false},'a definition without object types keeps the legacy entry shape');
+ assert.deepEqual(directory.items[3],{modelId:'odd',version:'1',digest:'9'.repeat(64),revision:1,status:'published',active:false,activeInModel:false,objectTypeId:'odd'},'an unusable label is omitted, not projected');
+});
 
 test('an explicit publish flips a draft kernel version, is idempotent and needs publish permission',async()=>{
  const f=fixture();f.state.roles[0]!.effective!.grants[0]!.hiddenFields=[];

@@ -14,6 +14,7 @@ import type {OntologyEdit as Edit, EditRecovery} from '../../edit-recovery';
 import {resolveObjectSelection} from '../../object-selection';
 import {modelIssue} from '../model-messages.ts';
 import {snapshotOf,type ModelWorkspaceSession} from '../workspace-state.ts';
+import {TYPE_MODEL_SINGLE_OBJECT,isTypeModel} from '../type-model.ts';
 import {MemoryObjectDraftStore,blankObject} from './model-draft-store.ts';
 import {ObjectDirectoryPage} from './ObjectDirectoryPage.tsx';
 import {RecordEditorDialog,DeleteRecordDialog} from './workbench-dialogs.tsx';
@@ -95,6 +96,9 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
  const model=editor.model,readonly=session.readonly||canWrite===false,historical=editor.historical,published=editor.saved?.status==='published';
  const savedRevision=editor.saved?.revision??0,modelKey=editor.key;
  const objects=model.working.objects,effectiveSelectedId=resolveObjectSelection(objects,selectedId);
+  // ADR 0024: a type model owns exactly one object type (itself). Creating another `object-*`
+  // object inside it would turn the ontology back into a model library.
+  const typeModel=isTypeModel(model,modelKey.modelId);
  // A chart/AI deep link names an object type from an older version; say so instead of silently
  // selecting the first object or pretending the model is empty.
  const missingInitialObject=Boolean(initialObjectId)&&!linkNoticeDismissed&&!objects.some(object=>object.id===initialObjectId);
@@ -105,6 +109,7 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
 
  function beginObject(value?:OntologyObject,parentId=''){
   if(readonly||busy)return;
+  if(typeModel){setNotice(TYPE_MODEL_SINGLE_OBJECT);return;}
   if(edit){setNotice('已有对象或属性输入保留，请先继续编辑或明确放弃输入。');return;}
   setFormError('');
   persist({kind:'object',value:value?clone(value):blankObject(parentId),isNew:!value,revision:savedRevision});
@@ -182,6 +187,7 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
  }
  async function startCreation(parentId=''){
   if(readonly||busy||!store.current)return;
+  if(typeModel){setNotice(TYPE_MODEL_SINGLE_OBJECT);return;}
   setBusy(true);setNotice('');
   try{const draft=await store.current.create(parentId);setCreation(draft);setInbox(false);refreshDrafts();}
   catch(error){setNotice(errorText(error));}
@@ -218,6 +224,7 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
    readonly={readonly} busy={busy||Boolean(session.snapshot.busy)} draftCount={draftCount}
    onSelect={id=>{setSelectedId(id);setLinkNoticeDismissed(true);setTab('overview');}} onTab={setTab} onQuery={setQuery}
    onCreate={()=>void startCreation()} onOpenInbox={()=>setInbox(true)}
+   typeLocked={typeModel}
    onBeginObject={beginObject} onBeginProperty={beginProperty}
    onRequestDelete={request=>request.kind==='object'?requestDeleteObject(request.object):requestDeleteProperty(request.property)}
    onCreateRecord={collection=>beginRecord(collection)} onEditRecord={(collection,value)=>beginRecord(collection,value)}
@@ -262,6 +269,10 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
      </div>
     </header>
     <div className="model-editor-summary"><span className="moo-object-muted">本体版本 {editor.key.version||'新版本'} · {statusText}{editor.saved?' · 内核修订 '+editor.saved.revision:''}</span>{editor.saved&&<details><summary>定义摘要</summary><code>{editor.saved.digest}</code></details>}</div>
+    {!editor.saved&&typeModel&&<section className="moo-object-notice moo-type-draft-guide" role="status" aria-label="新建对象类型草稿引导" data-testid="new-type-guide">
+     <strong>已创建对象类型草稿</strong>
+     <p>请添加属性后保存并发布。对象类型「{objects[0].name||modelKey.modelId}」的标识就是本体标识 {modelKey.modelId}；发布后成为该类型的当前生效版本。</p>
+    </section>}
     {notice&&<p className="moo-object-notice" role="status">{notice}</p>}
     {session.snapshot.error&&<p role="alert" className="moo-object-error">{session.snapshot.error}</p>}
     {missingInitialObject&&<p className="moo-object-notice" role="status" data-testid="deep-link-missing-object">深层链接对象「{initialObjectId}」不在当前本体版本（{editor.key.modelId} / {editor.key.version}）中，可能已归档或版本已切换；请从左下对象树选择当前对象。</p>}

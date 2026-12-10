@@ -8,6 +8,11 @@ const semantic='/metaontoos-platform/semantic-data-api',kernel='/metaontoos-plat
 // ~235 KB save rejected with 413 before the backend saw it).
 const maxCommandBytes=256*1024;
 const modelSaveBytes=4*1024*1024,commandTooLarge='请求超过 256 KiB。',modelTooLarge='请求超过 4 MiB。';
+// ADR 0024: a type's active version is one directory entry among per-type versions, so resolving a
+// type means scanning the whole directory. The scan follows `pagination.totalPages` up to this bound
+// (40 pages x 50 = 2000 versions, well past this workspace's 13 pages) instead of a fixed ten-page
+// window that silently reported real types as missing.
+const maxDirectoryPages=40,directoryLimitMessage='本体模型目录超过按类型解析上限（40 页），请缩小范围后重试。';
 const commandLimit=value=>value?.kind==='saveModel'?modelSaveBytes:maxCommandBytes;
 const identityHeader=/^(?:x-(?:metaontoos-)?(?:account|identity|user|workspace|operator|principal|tenant|role)(?:-|$)|x-forwarded-|forwarded$)/i;
 const identities=new Set(['workspace','workspaceid','account','accountid','user','userid','operator','operatorid','principal','principalid','tenant','tenantid','role','roles','identity','capabilities']);
@@ -28,7 +33,7 @@ function route(path,isKernel){
   const m=/^\/mapping\/runs\/([^/]+)(?:\/(apply|reconcile))?$/.exec(path);
   if(m&&uuid(m[1]))return{kind:m[2]?'mapping-action':'static',method:m[2]?'POST':'GET',runId:m[1]};return undefined;
  }
- if(!isKernel){if(path==='/status'||path==='/catalog')return{kind:'static',method:'GET'};if(path==='/objects'||path==='/relations')return{kind:'page',method:'GET'};if(path==='/paths')return{kind:'paths',method:'GET'};const m=/^\/(objects|relations)\/([^/]+)$/.exec(path);if(m&&segment(m[2])!==undefined)return{kind:'detail',method:'GET'};}
+ if(!isKernel){if(path==='/status'||path==='/catalog')return{kind:'static',method:'GET'};if(path==='/table')return{kind:'table',method:'GET'};if(path==='/objects'||path==='/relations')return{kind:'page',method:'GET'};if(path==='/paths')return{kind:'paths',method:'GET'};const m=/^\/(objects|relations)\/([^/]+)$/.exec(path);if(m&&segment(m[2])!==undefined)return{kind:'detail',method:'GET'};}
  else{if(path==='/models')return{kind:'models',method:'GET'};if(path==='/models/active')return{kind:'active-model',method:'GET'};if(path==='/commands')return{kind:'command',method:'POST'};const m=/^\/models\/([^/]+)\/versions\/([^/]+)(\/check)?$/.exec(path);if(m&&segment(m[1])!==undefined&&segment(m[2])!==undefined)return{kind:m[3]?'model-check':'detail',method:m[3]?'POST':'GET'};const op=/^\/operations\/([^/]+)$/.exec(path);if(op&&segment(op[1])!==undefined)return{kind:'static',method:'GET'};}
  return undefined;
 }
@@ -69,6 +74,21 @@ function validQuery(kind,raw){
   const p=new URLSearchParams(raw);if(!raw||p.toString()!==raw)return false;
   const keys=[...p.keys()];if(keys.length!==1||keys[0]!=='typeId')return false;
   return id(p.get('typeId'));
+ }
+ if(kind==='table'){
+  const p=new URLSearchParams(raw);if(!raw||p.toString()!==raw)return false;
+  for(const [key,value]of p){
+   if(!['modelId','version','typeId','typeVersion','limit','offset','dataRevision'].includes(key)||p.getAll(key).length!==1)return false;
+   if(['modelId','version','typeId','typeVersion'].includes(key)&&!id(value))return false;
+   if(key==='limit'&&(!/^[1-9][0-9]*$/.test(value)||!count(Number(value))||Number(value)>1000))return false;
+   if(key==='offset'&&(!/^(?:0|[1-9][0-9]*)$/.test(value)||!count(Number(value))))return false;
+   if(key==='dataRevision'&&!revisionTag(value))return false;
+  }
+  // Same identity rule as a page read: a model identity pins (modelId, version); a type identity
+  // resolves the type's active version here and is rewritten to the backend's model contract.
+  const hasModel=p.has('modelId'),hasType=p.has('typeId');
+  if(hasModel&&p.has('typeVersion')||!hasModel&&p.has('version'))return false;
+  return hasModel?p.has('version'):hasType;
  }
  if(!['page','detail','models'].includes(kind))return false;
   const params=new URLSearchParams(raw),allowed=kind==='page'?['modelId','version','typeId','typeVersion','page','pageSize','dataRevision','search']:kind==='models'?['page','pageSize','dataRevision']:['revision'];
@@ -195,7 +215,7 @@ export function createSemanticApiHandler({config,authorize,origin,timeoutMs=1500
   const suffix=raw.slice(prefix.length),separator=suffix.indexOf('?'),path=separator<0?suffix:suffix.slice(0,separator);
   if(path.split('/').some(s=>s==='.'||s==='..'))return finish(400,'请求路径无效。');
   const target=route(path,isKernel);if(!target)return finish(400,'本体数据接口路径无效。');if(req.method!==target.method)return finish(405,'此接口不支持该操作。');
-  if(separator>=0&&!validQuery(target.kind,suffix.slice(separator+1))||separator<0&&['page','paths','mapping-coverage'].includes(target.kind))return finish(400,'本体数据查询参数无效。');
+  if(separator>=0&&!validQuery(target.kind,suffix.slice(separator+1))||separator<0&&['page','paths','table','mapping-coverage'].includes(target.kind))return finish(400,'本体数据查询参数无效。');
   const abort=new AbortController(),disconnected=()=>{if(!res.writableEnded)abort.abort();};req.once('aborted',disconnected);res.once('close',disconnected);
   const signal=AbortSignal.any([abort.signal,AbortSignal.timeout(timeoutMs)]);
   let operationId,command,dispatched=false,knownHttpStatus;
@@ -225,13 +245,17 @@ export function createSemanticApiHandler({config,authorize,origin,timeoutMs=1500
    if(!id(expected))return finish(503,'本体数据入口尚未绑定工作区模型。');
    let selected;
    // A directory may expose several active model ids; only the requested identity is selected, so no
-   // active pointer is guessed from ordering. The directory read is bounded.
-   for(let page=1;page<=10&&!selected;page++){
+   // active pointer is guessed from ordering. ADR 0024 directory growth: the walk follows
+   // `pagination.totalPages` (this workspace listed 612 versions over 13 pages on 2026-12-11) and
+   // refuses to pretend a type is missing when the directory exceeds the 40-page scan bound.
+   for(let page=1;!selected;page++){
+    if(page>maxDirectoryPages)return finish(503,directoryLimitMessage);
     const directory=await readKernel('/api/ontology/kernel/models?page='+page+'&pageSize=50');
     if(!directory)return finish(502,'本体数据服务响应无效。');
     if(directory.status!==200)return finish([401,403,404].includes(directory.status)?directory.status:502,'当前账号无法读取已发布模型目录。');
     const body=directory.value;
     if(!object(body)||body.engine!=='neo4j'||!Array.isArray(body.items)||!object(body.pagination)||!count(body.pagination.totalPages))return finish(502,'本体数据服务响应无效。');
+    if(body.pagination.totalPages>maxDirectoryPages)return finish(503,directoryLimitMessage);
     for(const raw of body.items){
      const entry=activeModelEntry(raw);
      if(!entry||entry.modelId!==expected||!entry.active||entry.status!=='published')continue;
@@ -249,20 +273,29 @@ export function createSemanticApiHandler({config,authorize,origin,timeoutMs=1500
    if(!activeModelRecord(detail.value,expected,selected))return finish(502,'本体数据服务响应与工作区模型不一致。');
    return detail.value;
   };
-  /** Resolve one type's latest published version from the same bounded directory. */
+  /**
+   * Resolve one type's latest published version from the same whole-directory walk.
+   *
+   * The outcome is tagged so an unscannable or unreadable directory can never masquerade as "no
+   * such type": `found`, `absent`, `limit` (beyond 40 pages / 2000 versions), `failed` (upstream
+   * refused) and `invalid` (malformed directory). This workspace already lists 612 versions over
+   * 13 pages, so the old fixed ten-page window reported real types as absent.
+   */
   const resolveTypeVersion=async typeId=>{
-   for(let page=1;page<=10;page++){
+   for(let page=1;page<=maxDirectoryPages;page++){
     const directory=await readKernel('/api/ontology/kernel/models?page='+page+'&pageSize=50');
-    if(!directory||directory.status!==200)return null;
+    if(!directory)return {state:'invalid'};
+    if(directory.status!==200)return {state:'failed',status:directory.status};
     const body=directory.value;
-    if(!object(body)||!Array.isArray(body.items)||!object(body.pagination)||!count(body.pagination.totalPages))return null;
+    if(!object(body)||!Array.isArray(body.items)||!object(body.pagination)||!count(body.pagination.totalPages))return {state:'invalid'};
+    if(body.pagination.totalPages>maxDirectoryPages)return {state:'limit'};
     for(const raw of body.items){
      const entry=activeModelEntry(raw);
-     if(entry&&entry.modelId===typeId&&entry.active&&entry.status==='published')return entry.version;
+     if(entry&&entry.modelId===typeId&&entry.active&&entry.status==='published')return {state:'found',version:entry.version};
     }
-    if(page>=body.pagination.totalPages)break;
+    if(page>=body.pagination.totalPages)return {state:'absent'};
    }
-   return null;
+   return {state:'limit'};
   };
   try{
    let body;if(['command','model-check','mapping-check','mapping-action'].includes(target.kind)){
@@ -292,18 +325,25 @@ export function createSemanticApiHandler({config,authorize,origin,timeoutMs=1500
     res.writeHead(200,jsonHeaders('1'));
     res.end(JSON.stringify(value));return;
    }
-   // ADR 0024: a page or path read may name its identity with typeId (+ optional typeVersion).
+   // ADR 0024: a page, path or table read may name its identity with typeId (+ optional typeVersion).
    // The legacy (modelId, version) shape is forwarded unchanged; a type identity is resolved against
    // the type's own active pointer and rewritten to the backend's model contract.
    let forwardSuffix=suffix;
-   if(!isKernel&&(target.kind==='page'||target.kind==='paths')&&separator>=0){
+   if(!isKernel&&(target.kind==='page'||target.kind==='paths'||target.kind==='table')&&separator>=0){
     const params=new URLSearchParams(suffix.slice(separator+1));
     if(!params.has('modelId')&&params.has('typeId')){
-     const typeId=params.get('typeId'),version=params.get('typeVersion')??await resolveTypeVersion(typeId);
-     if(!version)return finish(404,'该对象类型没有可读取的已发布版本。');
-     params.delete('typeId');params.delete('typeVersion');
+     const typeId=params.get('typeId'),pinned=params.has('typeVersion');
+     const resolved=pinned?{state:'found',version:params.get('typeVersion')}:await resolveTypeVersion(typeId);
+     if(resolved.state==='limit')return finish(503,directoryLimitMessage);
+     if(resolved.state==='invalid')return finish(502,'本体数据服务响应无效。');
+     if(resolved.state==='failed')return finish([401,403,404].includes(resolved.status)?resolved.status:502,'当前账号无法读取已发布模型目录。');
+     if(!resolved.version)return finish(404,'该对象类型没有可读取的已发布版本。');
+     params.delete('typeVersion');
+     // A table names its type explicitly, so the rewritten model identity keeps it; page and path
+     // reads keep their historical shape, where typeId was only a filter inside the model.
+     if(target.kind!=='table')params.delete('typeId');
      const rewritten=new URLSearchParams();
-     rewritten.set('modelId',typeId);rewritten.set('version',version);
+     rewritten.set('modelId',typeId);rewritten.set('version',resolved.version);
      for(const [key,value]of params)rewritten.append(key,value);
      forwardSuffix=path+'?'+rewritten.toString();
     }

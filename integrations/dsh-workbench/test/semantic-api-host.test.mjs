@@ -330,3 +330,94 @@ test('type identity queries reject ambiguous or malformed combinations before di
  ])assert.equal((await f.get(path)).status,400,path);
  assert.equal(f.seen.length,0,'invalid identities never reach the upstream kernel');
 });
+
+const tableDigest='c'.repeat(64);
+const tableBody=modelId=>JSON.stringify({model:{modelId,version:'22',digest:tableDigest},dataRevision:'1',columns:[{id:'objectId',name:'对象ID',type:'string'}],rows:[{row:1,values:['o-1']}],total:1});
+function tableUpstream(directory){
+ return(req,res)=>{
+  if(req.url.startsWith('/api/ontology/kernel/models?')){
+   res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(directory));return;
+  }
+  res.writeHead(200,{'Content-Type':'application/json'});
+  res.end(tableBody(req.url.includes('modelId=ot-ret-0052')?'ot-ret-0052':'supply'));
+ };
+}
+test('a table read may name its type and is rewritten to the backend model contract',async t=>{
+ const f=await fixture(t,{authMode:'account',workspaceId:'workspace'});
+ f.upstream(tableUpstream(activeDirectory([supplyEntry()])));
+ const read=await f.get('/table?typeId=supply&limit=100&offset=0');
+ assert.equal(read.status,200);assert.deepEqual(await read.json(),JSON.parse(tableBody('supply')));
+ assert.equal(f.seen.at(-1).url,'/api/data/semantic/table?modelId=supply&version=22&typeId=supply&limit=100&offset=0','a table keeps the type it projects');
+ const before=f.seen.length;
+ assert.equal((await f.get('/table?typeId=supply&typeVersion=21&limit=10')).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/semantic/table?modelId=supply&version=21&typeId=supply&limit=10');
+ assert.equal(f.seen.length,before+1,'an explicit typeVersion skips the directory read');
+ assert.equal((await f.get('/table?modelId=legacy&version=3&typeId=thing&offset=5')).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/semantic/table?modelId=legacy&version=3&typeId=thing&offset=5','the legacy model shape is forwarded unchanged');
+});
+test('a type listed past the tenth directory page is resolved from the whole directory',async t=>{
+ // ADR 0024: this workspace lists 610 versions over 13 pages of 50, so the old fixed ten-page
+ // window reported real types (ot-ret-0052, ot-tel-0247) as missing.
+ const f=await fixture(t,{authMode:'account',workspaceId:'workspace'});
+ const lateEntry={modelId:'ot-ret-0052',version:'3',digest:tableDigest,revision:4,status:'published',active:true,objectTypeId:'ot-ret-0052',objectTypeName:'零售退货单'};
+ const lateRecord={definition:{modelId:'ot-ret-0052',version:'3',objectTypes:[{id:'ot-ret-0052',name:'零售退货单',properties:[]}],relationTypes:[]},revision:4,status:'published',digest:tableDigest};
+ const filler=page=>Array.from({length:50},(_value,index)=>({modelId:`filler-${page}-${index}`,version:'1',digest:'b'.repeat(64),revision:1,status:'published',active:index===0}));
+ f.upstream((req,res)=>{
+  const url=new URL(req.url,'http://host.invalid'),json=(status,value)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(value));};
+  if(url.pathname==='/api/ontology/kernel/models'){
+   const page=Number(url.searchParams.get('page'));
+   return json(200,activeDirectory(page===13?[...filler(12).slice(0,49),lateEntry]:filler(page),13));
+  }
+  if(url.pathname==='/api/ontology/kernel/models/ot-ret-0052/versions/3')return json(200,lateRecord);
+  res.writeHead(200,{'Content-Type':'application/json'});res.end(tableBody('ot-ret-0052'));
+ });
+ assert.equal((await f.get('/table?typeId=ot-ret-0052&limit=1000')).status,200);
+ const directoryReads=f.seen.filter(seen=>seen.url.startsWith('/api/ontology/kernel/models?'));
+ assert.equal(directoryReads.length,13,'the scan follows pagination.totalPages instead of stopping at ten');
+ assert.equal(directoryReads.at(-1).url,'/api/ontology/kernel/models?page=13&pageSize=50');
+ assert.equal(f.seen.at(-1).url,'/api/data/semantic/table?modelId=ot-ret-0052&version=3&typeId=ot-ret-0052&limit=1000');
+ // The active-model adapter walks the same whole directory, so a late type has an active read too.
+ const activeStart=f.seen.length;
+ const active=await activeGet(f,'/models/active?typeId=ot-ret-0052');
+ assert.equal(active.status,200);assert.deepEqual(await active.json(),lateRecord);
+ assert.equal(f.seen.slice(activeStart).filter(seen=>seen.url.startsWith('/api/ontology/kernel/models?')).length,13);
+});
+test('a directory beyond the 40 page scan bound fails explicitly instead of reporting a missing type',async t=>{
+ const f=await fixture(t,{authMode:'account',workspaceId:'workspace'});
+ f.upstream((req,res)=>{
+  const url=new URL(req.url,'http://host.invalid'),page=Number(url.searchParams.get('page'));
+  res.writeHead(200,{'Content-Type':'application/json'});
+  res.end(JSON.stringify(activeDirectory([{modelId:'filler-'+page,version:'1',digest:'b'.repeat(64),revision:1,status:'published',active:true}],41)));
+ });
+ assert.equal((await f.get('/table?typeId=ot-ret-0052&limit=10')).status,503);
+ assert.equal((await activeGet(f,'/models/active?typeId=ot-ret-0052')).status,503);
+ assert.equal(f.seen.length,2,'an oversized directory is refused on its first page, not scanned blindly');
+});
+test('table queries reject unbounded windows and ambiguous identities before dispatch',async t=>{
+ const f=await fixture(t,{authMode:'account',workspaceId:'workspace'});
+ for(const path of [
+  '/table',
+  '/table?typeId=supply&limit=0',
+  '/table?typeId=supply&limit=1001',
+  '/table?typeId=supply&offset=-1',
+  '/table?typeId=supply&offset=1.5',
+  '/table?typeId=supply&page=1',
+  '/table?modelId=m&typeId=t',
+  '/table?version=1&typeId=t',
+  '/table?modelId=m&version=1&typeVersion=2',
+  '/table?typeId=supply&typeId=other',
+  '/table?typeId=supply&principalId=foreign',
+  '/table?typeId=supply&dataRevision=01',
+  '/table?typeId=bad%20id',
+ ])assert.equal((await f.get(path)).status,400,path);
+ assert.equal(f.seen.length,0,'invalid table queries never reach the upstream kernel');
+ const post=await fetch(f.origin+prefix+'/table?typeId=supply&limit=10',{method:'POST',headers:{Origin:f.origin,Cookie:'metaontoos_session=current','Content-Type':'application/json'},body:'{}'});
+ assert.equal(post.status,405);assert.equal(f.seen.length,0);
+});
+test('additive object type names reach the workbench and are ignored by active-model selection',async t=>{
+ const f=await fixture(t,{authMode:'account',workspaceId:activeWorkspace});
+ const directory=activeDirectory([activeEntry({objectTypeId:activeWorkspace,objectTypeName:'订单'})]);
+ f.upstream((req,res)=>{const payload=req.url.startsWith('/api/ontology/kernel/models?')?directory:req.url.endsWith('/versions/22')?activeRecord:null;res.writeHead(payload===null?404:200,{'Content-Type':'application/json'});res.end(payload===null?'{}':JSON.stringify(payload));});
+ assert.deepEqual(await(await activeGet(f,'/models?page=1&pageSize=50')).json(),directory,'the directory is forwarded unchanged, including the additive name fields');
+ assert.deepEqual(await(await activeGet(f)).json(),activeRecord,'the active-model adapter ignores the extra fields');
+});

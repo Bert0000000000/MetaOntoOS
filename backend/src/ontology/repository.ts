@@ -30,9 +30,11 @@ import {createObjectStore,type ObjectStoreLike} from '../storage/object-store.ts
 import {canonicalDigest,validateModel as validateKernelModel} from '../ontology-kernel/validation.ts';
 import {Neo4jKernelStore} from '../ontology-kernel/neo4j/store.ts';
 import type {ModelDefinition,ModelRecord} from '../ontology-kernel/contracts.ts';
-import {INTERNAL_DRAFT_SCAN_LIMIT,internalDraftVersionName,retargetInternalDefinition,selectInternalDraft} from './write-model-channel.ts';
+import {INTERNAL_DRAFT_SCAN_LIMIT,INTERNAL_DRAFT_SCAN_PAGE_SIZE,internalDraftVersionName,retargetInternalDefinition,selectInternalDraft} from './write-model-channel.ts';
 type Database=PostgresJsDatabase<typeof schema>;
 type Tx=Parameters<Parameters<Database['transaction']>[0]>[0];
+/** Explicit mirror state: the frozen PostgreSQL workbench snapshot holds no model content to project. */
+export const KERNEL_MIRROR_SKIPPED_EMPTY='KERNEL_MIRROR_SKIPPED_EMPTY';
 /** One flush per workspace at a time: overlapping flushes could each create a different internal draft. */
 const modelSyncFlushes=new Map<string,Promise<unknown>>();
 /** Last resolved internal draft version; the kernel directory remains the source of truth and is re-probed. */
@@ -70,6 +72,14 @@ export class OntologyRepository {
     const [row]=await this.scoped(tx=>tx.execute(sql`select w.revision as revision,w.snapshot as snapshot,(select count(*)::int from metaontoos_ontology.model_sync_intents i where i.workspace_id=w.id and i.revision=w.revision) as intents from metaontoos_ontology.workspaces w where w.id=${this.config.workspaceId}`)) as unknown as {revision:string|number;snapshot:OntologySnapshot;intents:number}[];
     if(!row||Number(row.intents)>0)return;
     const revision=Number(row.revision),snapshot=row.snapshot;
+    // ADR 0024 retires the PostgreSQL workbench model, so the frozen snapshot may legitimately hold
+    // no objects. Projecting it would fabricate an empty kernel model (`EMPTY_MODEL`) and fail every
+    // health check; the mirror is simply not needed for this workspace and is skipped explicitly.
+    const objects=snapshot?.model?.working?.objects;
+    if(!Array.isArray(objects)||objects.length===0){
+      console.info(KERNEL_MIRROR_SKIPPED_EMPTY,{workspace:this.config.workspaceId,revision,snapshotRevision:snapshot?.revision??null});
+      return;
+    }
     // The frozen snapshot only describes this revision while revision 0 has not advanced past it.
     // Once it has, nothing in this process knows what the current model is; serving the old snapshot
     // would make PostgreSQL a second authority, so fail loudly instead of fabricating a mirror.
@@ -153,14 +163,20 @@ export class OntologyRepository {
   /** Kernel directory pages, bounded; `null` means the configured adapter cannot browse the catalog. */
   private async kernelDirectory():Promise<ModelRecord[]|null>{
     const store=this.store(),collected:ModelRecord[]=[];
-    for(let page=0;page<=Math.ceil(INTERNAL_DRAFT_SCAN_LIMIT/50);page++){
-      const result=await store.transaction(this.config.workspaceId,false,tx=>typeof tx.listModels==='function'?tx.listModels({offset:page*50,limit:50}):Promise.resolve(null));
+    for(;;){
+      const result=await store.transaction(this.config.workspaceId,false,tx=>typeof tx.listModels==='function'?tx.listModels({offset:collected.length,limit:INTERNAL_DRAFT_SCAN_PAGE_SIZE}):Promise.resolve(null));
       if(!result)return collected.length?collected:null;
-      if(result.total>INTERNAL_DRAFT_SCAN_LIMIT)throw new DomainError('内核模型目录过大，无法确定内部变更通道版本，请先审计模型版本。',503,'KERNEL_NOT_READY');
+      if(!Number.isSafeInteger(result.total)||result.total<0)throw new DomainError('内核模型目录分页信息无效，请人工核对内核存储。',503,'KERNEL_NOT_READY');
+      // ADR 0024 makes hundreds of type versions normal, so the ceiling is high; above it an audit is
+      // genuinely required and a silent truncation could pick the wrong internal draft.
+      if(result.total>INTERNAL_DRAFT_SCAN_LIMIT)throw new DomainError(`内核模型目录包含 ${result.total} 个版本，超过内部变更通道扫描上限 ${INTERNAL_DRAFT_SCAN_LIMIT}，请先审计模型版本。`,503,'KERNEL_NOT_READY');
+      if(collected.length>=result.total)return collected;
+      // An empty page before `total` is a protocol failure: returning the partial directory would
+      // silently omit the internal draft and make the channel guess a target version.
+      if(!result.items.length)throw new DomainError('内核模型目录分页不完整，无法确定内部变更通道版本，请人工核对内核存储。',503,'KERNEL_NOT_READY');
       collected.push(...result.items);
-      if(collected.length>=result.total||!result.items.length)return collected;
+      if(collected.length>=result.total)return collected;
     }
-    throw new DomainError('内核模型目录过大，无法确定内部变更通道版本，请先审计模型版本。',503,'KERNEL_NOT_READY');
   }
   /** The reserved draft the internal channel currently appends to, if one exists. */
   private async internalDraft():Promise<{version:string;record:ModelRecord}|null>{

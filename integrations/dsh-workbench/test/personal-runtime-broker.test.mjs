@@ -154,6 +154,35 @@ test('runtime tools can read published kernel and semantic object pages through 
  assert.equal((await get('/api/data/semantic/objects?modelId=local-ontology&version=23.1&page=1&pageSize=1')).status,400);
  assert.equal((await fetch(base+modelPath,{method:'POST',headers})).status,405);
 });
+test('runtime tools may read a bounded semantic table and nothing wider',async t=>{
+ const seen=[];
+ const backend=createServer(async(req,res)=>{for await(const part of req){}seen.push({url:req.url,match:req.headers['x-metaontoos-account-match']});res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({model:{modelId:'local-ontology',version:'1.1',digest:'a'.repeat(64)},dataRevision:'1',columns:[],rows:[],total:0}));});
+ await new Promise(r=>backend.listen(0,'127.0.0.1',r));
+ const broker=mod.createRuntimeBroker({config:{origin:'http://127.0.0.1:'+backend.address().port,token:'private-transport'},origin:'http://127.0.0.1:3103',workspaceId:'workspace',verify:async()=>({user:{id:'account-a'},expiresAt:new Date(Date.now()+60000).toISOString()})});
+ const grant=await broker.resolve('metaontoos_session=a'),server=createServer(broker.handler);
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ t.after(async()=>{await broker.close();for(const value of [server,backend])value.closeAllConnections();await Promise.all([server,backend].map(value=>new Promise(r=>value.close(r))));});
+ const base='http://127.0.0.1:'+server.address().port,headers={Authorization:'Bearer '+grant.owner.capability,Cookie:'metaontoos_session=a',Origin:'http://127.0.0.1:3103'};
+ const get=path=>fetch(base+path,{headers}),table='/api/data/semantic/table?modelId=local-ontology&version=1.1&typeId=object-poc-material&limit=1000&offset=0';
+ assert.equal((await get(table)).status,200);assert.equal(seen.at(-1).url,table);assert.equal(seen.at(-1).match,undefined,'a private tool read never claims an account identity');
+ assert.equal((await get('/api/data/semantic/table?modelId=local-ontology&version=1.1&typeId=object-poc-material')).status,200,'limit and offset stay optional inside the bounded contract');
+ for(const path of [
+  '/api/data/semantic/table?modelId=local-ontology&version=1.1&limit=10',
+  '/api/data/semantic/table?modelId=local-ontology&version=1.1&typeId=object-poc-material&limit=0',
+  '/api/data/semantic/table?modelId=local-ontology&version=1.1&typeId=object-poc-material&limit=1001',
+  '/api/data/semantic/table?modelId=local-ontology&version=1.1&typeId=object-poc-material&offset=-1',
+  '/api/data/semantic/table?modelId=local-ontology&version=1.1&typeId=object-poc-material&offset=1.5',
+  '/api/data/semantic/table?modelId=local-ontology&version=1.1&typeId=object-poc-material&dataRevision=01',
+  '/api/data/semantic/table?modelId=local-ontology&version=1.1&typeId=object-poc-material&page=1',
+  '/api/data/semantic/table?modelId=local-ontology&version=1.1&typeId=object-poc-material&typeVersion=2',
+  '/api/data/semantic/table?modelId=bad%20id&version=1.1&typeId=object-poc-material',
+  '/api/data/semantic/table?modelId=local-ontology&version=1.1&typeId=object-poc-material&search=x',
+ ])assert.equal((await get(path)).status,400,path);
+ assert.equal((await fetch(base+table,{method:'POST',headers})).status,405);
+ // The kernel directory keeps its narrow contract: page and pageSize only, never a type filter.
+ assert.equal((await get('/api/ontology/kernel/models?page=1&pageSize=50&typeId=x')).status,400);
+ assert.equal((await get('/api/ontology/kernel/models?page=1&pageSize=50')).status,200);
+});
 test('a new grant waits for the previous account instance to finish stopping',async()=>{
  let finishStop,stopping=false;
  const stopped=new Promise(r=>{finishStop=r;});

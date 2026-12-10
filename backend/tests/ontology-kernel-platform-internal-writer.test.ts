@@ -77,8 +77,8 @@ function memoryStore():MemoryStore{
   };
 }
 
-const model=(version:string,objectId='thing'):ModelDefinition=>({
-  modelId:'w',
+const model=(version:string,objectId='thing',modelId='w'):ModelDefinition=>({
+  modelId,
   version,
   objectTypes:[{id:objectId,properties:[{id:'name',kind:'string',required:true}]}],
   relationTypes:[],
@@ -154,7 +154,7 @@ test('rejects malformed envelopes and non-internal targets before the kernel wri
   const memory=memoryStore(),writer=new InternalModelWriter(memory,allow);
   const cases:[unknown,string][]=[
     [input({definition:model('v1')}),'INTERNAL_DRAFT_REQUIRED'],
-    [input({modelId:'other'}),'INVALID_WORKSPACE_MODEL'],
+    [input({modelId:''}),'INVALID_IDENTIFIER'],
     [input({definition:{...model('auto-1'),modelId:'other'}}),'INVALID_DEFINITION'],
     [input({extra:true} as never),'UNKNOWN_FIELD'],
   ];
@@ -200,6 +200,51 @@ test('refuses to guess between multiple internal drafts',async()=>{
 test('reports an explicit absence when there is neither a draft nor an active model',async()=>{
   const memory=memoryStore(),writer=new InternalModelWriter(memory,allow);
   await assert.rejects(writer.head({workspaceId:'w',modelId:'w'}),{code:'MODEL_HEAD_UNAVAILABLE'});
+});
+
+test('writes and reads a type draft whose modelId differs from the workspace',async()=>{
+  const workspaceId='local-ontology',typeId='ot-x-0001',memory=memoryStore(),writer=new InternalModelWriter(memory,allow),definition=model('auto-kf-1',typeId,typeId);
+  const result=await writer.saveInternalDraft({workspaceId,modelId:typeId,operationId:'op-type',expectedRevision:0,definition});
+  assert.equal(result.state,'committed');
+  assert.equal(result.modelId,typeId);
+  assert.equal(memory.revisions(workspaceId,typeId,'auto-kf-1').length,1,'the draft is stored under the workspace, keyed by the type model');
+
+  const head=await writer.head({workspaceId,modelId:typeId});
+  assert.equal(head.source,'internal-draft');
+  assert.equal(head.modelId,typeId);
+  assert.equal(head.version,'auto-kf-1');
+  assert.equal(head.revision,1);
+  assert.deepEqual(head.definition,definition);
+
+  const committed=await writer.committedOperation({workspaceId,operationId:'op-type',modelId:typeId,principalId:INTERNAL_MODEL_WRITER_PRINCIPAL});
+  assert.ok(committed);
+  assert.equal(committed!.version,'auto-kf-1');
+  assert.equal(committed!.definition.modelId,typeId);
+});
+
+test('reads a type model active pointer whose modelId differs from the workspace',async()=>{
+  const workspaceId='local-ontology',typeId='ot-x-0002',memory=memoryStore(),writer=new InternalModelWriter(memory,allow);
+  const definition=model('1.1',typeId,typeId),published=record(definition,9,'published');
+  memory.seed(workspaceId,published,{modelId:typeId,version:'1.1',digest:published.digest});
+  assert.deepEqual(await writer.active({workspaceId,modelId:typeId}),{modelId:typeId,version:'1.1',revision:9,digest:published.digest});
+  const head=await writer.head({workspaceId,modelId:typeId});
+  assert.equal(head.source,'active-published');
+  assert.equal(head.modelId,typeId);
+  assert.equal(head.version,'1.1');
+});
+
+test('pages through a large kernel directory when resolving a type head',async()=>{
+  const typeId='ot-x-0009',memory=memoryStore(),writer=new InternalModelWriter(memory,allow);
+  const active=record(model('1.0',typeId,typeId),2,'published');
+  memory.seed('w',active,{modelId:typeId,version:'1.0',digest:active.digest});
+  for(let index=0;index<120;index++){
+    const otherId=`ot-other-${String(index).padStart(4,'0')}`,definition=model('1.0',otherId,otherId);
+    memory.seed('w',record(definition,1,'published'));
+  }
+  const head=await writer.head({workspaceId:'w',modelId:typeId});
+  assert.equal(head.source,'active-published','the directory is read past the first 50-version page');
+  assert.equal(head.modelId,typeId);
+  assert.equal(head.version,'1.0');
 });
 
 test('the writer module has no PostgreSQL, outbox or publish dependency',async()=>{

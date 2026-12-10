@@ -12,7 +12,7 @@ async function readBody(req,limit){const chunks=[];let bytes=0;if(Number(req.hea
 async function jsonResponse(response,limit=1024*1024){const chunks=[];let size=0;for await(const part of response.body??[]){size+=part.length;if(size>limit)throw failure(502);chunks.push(part);}if(!response.headers.get('content-type')?.includes('application/json'))throw failure(502);return JSON.parse(Buffer.concat(chunks).toString('utf8'));}
 const businessPath=path=>/^\/api\/ontology\/(?:model|recognition\/tasks(?:\/[A-Za-z0-9_-]{1,100}(?:\/(?:draft|prepare|start|analyze|candidates|cancel|adopt))?)?)$/.test(path);
 const kernelVersionPath=/^\/api\/ontology\/kernel\/models\/[A-Za-z0-9_-]{1,128}\/versions\/[A-Za-z0-9_.-]{1,128}$/;
-const toolReadPath=path=>path==='/api/ontology/kernel/models'||kernelVersionPath.test(path)||path==='/api/data/semantic/objects';
+const toolReadPath=path=>path==='/api/ontology/kernel/models'||kernelVersionPath.test(path)||path==='/api/data/semantic/objects'||path==='/api/data/semantic/table';
 const modelIdPattern=/^[A-Za-z0-9_-]{1,128}$/,versionPattern=/^[A-Za-z0-9_.-]{1,128}$/,objectIdPattern=/^[A-Za-z0-9_-]{1,160}$/;
 const positiveInt=(value,max)=>typeof value==='string'&&/^[1-9][0-9]*$/.test(value)&&Number(value)<=max;
 function toolReadQuery(url){
@@ -25,6 +25,16 @@ function toolReadQuery(url){
   if(keys.some(key=>!['modelId','version','typeId','page','pageSize'].includes(key)))return false;
   const modelId=url.searchParams.get('modelId')??'',version=url.searchParams.get('version')??'',typeId=url.searchParams.get('typeId')??'';
   return modelIdPattern.test(modelId)&&versionPattern.test(version)&&objectIdPattern.test(typeId)&&positiveInt(url.searchParams.get('page')??'1',1000000)&&positiveInt(url.searchParams.get('pageSize')??'1',50);
+ }
+ // A table read is the bounded projection of one published type: the identity is still pinned, and
+ // the row window stays inside the backend's 1000-row/2 MiB contract.
+ if(url.pathname==='/api/data/semantic/table'){
+  if(keys.some(key=>!['modelId','version','typeId','limit','offset','dataRevision'].includes(key)))return false;
+  const modelId=url.searchParams.get('modelId')??'',version=url.searchParams.get('version')??'',typeId=url.searchParams.get('typeId')??'',limit=url.searchParams.get('limit'),offset=url.searchParams.get('offset'),dataRevision=url.searchParams.get('dataRevision');
+  return modelIdPattern.test(modelId)&&versionPattern.test(version)&&objectIdPattern.test(typeId)
+   &&(limit===null||positiveInt(limit,1000))
+   &&(offset===null||/^(?:0|[1-9][0-9]*)$/.test(offset)&&Number.isSafeInteger(Number(offset)))
+   &&(dataRevision===null||/^(?:0|[1-9][0-9]{0,19})$/.test(dataRevision));
  }
  return url.search==='';
 }

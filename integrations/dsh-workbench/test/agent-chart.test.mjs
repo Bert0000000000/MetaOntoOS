@@ -49,3 +49,31 @@ test('data center business-object deep links stay in the read-only data surface 
  for(const value of ['#ontology-object=record-1','#data-object=record-1&url=evil','#data-object=..%2Fsecret','#data-object=%00'])assert.equal(businessObjectFromHash(value),undefined);
  assert.throws(()=>businessObjectHash('../secret'));
 });
+
+const typeSource=()=>({kind:'object-type',label:'制造 · 设备台账 0001',typeId:'ot-mfg-0001',typeVersion:'1.1',digest:'a'.repeat(64),revision:2,readAt,totalRows:100,scannedRows:100,complete:true});
+const entityChart=()=>({schemaVersion:1,kind:'metaontoos-chart',chart:'bar',title:'设备台账 · 金额 Top 2',unit:'元',points:[{label:'设备 A',value:4515,target:{kind:'object-instance',objectId:'ot-mfg-0001-0001',typeId:'ot-mfg-0001'}}],source:typeSource()});
+
+test('object-type entity charts bind verified coverage and entity detail targets to one type version',()=>{
+ const value=validateAgentChart(entityChart());
+ assert.deepEqual(value.source,typeSource());
+ assert.deepEqual(value.points[0].target,{kind:'object-instance',objectId:'ot-mfg-0001-0001',typeId:'ot-mfg-0001'});
+ const partial=validateAgentChart({...entityChart(),source:{...typeSource(),scannedRows:50,complete:false}});
+ assert.equal(partial.source.complete,false);assert.equal(partial.source.scannedRows,50);
+ for(const patch of [
+  {source:{...typeSource(),complete:true,scannedRows:50}},
+  {source:{...typeSource(),scannedRows:101}},
+  {source:{...typeSource(),totalRows:-1}},
+  {source:{...typeSource(),digest:'not-a-digest'}},
+  {source:{...typeSource(),typeVersion:'bad version'}},
+  {points:[{label:'x',value:1,target:{kind:'ontology-object',objectId:'ot-mfg-0001'}}]},
+  {points:[{label:'x',value:1,target:{kind:'object-instance',objectId:'ot-mfg-0001-0001',typeId:'ot-other'}}]},
+ ])assert.throws(()=>validateAgentChart({...entityChart(),...patch}));
+});
+
+test('entity chart replay is accepted only from the object chart tool with object-type evidence',()=>{
+ const chart=entityChart(),root={kind:'tool-result',callId:'e1',name:'metaontoos_object_chart',isError:false,meta:{metaontoosChart:chart},subCalls:[]};
+ assert.deepEqual(chartsFromToolData([{root}]),[{callId:'e1',chart}]);
+ assert.deepEqual(chartsFromToolData([{root:{...root,name:'metaontoos_ontology_chart'}}]),[]);
+ const malformed={...root,meta:{metaontoosChart:{...chart,source:{...typeSource(),complete:true,scannedRows:1}}}};
+ assert.deepEqual(chartsFromToolData([{root:malformed}]),[]);
+});

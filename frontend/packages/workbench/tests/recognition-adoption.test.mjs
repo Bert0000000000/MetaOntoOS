@@ -22,25 +22,42 @@ const task={
  ],
 };
 const recognitionFor=()=>{const calls=[];const service={calls,legacyAdopt:0,list:async()=>[task],get:async id=>{calls.push(['get',id]);return {...task,id};},adopt:async()=>{service.legacyAdopt++;throw Error('legacy adopt must not be called');}};return service;};
-const kernelFor=({command:configuredCommand,operation:configuredOperation,active=true}={})=>{const calls=[],operations=[];const service={
- calls,operations,
- models:async()=>({engine:'neo4j',dataRevision:'1',authorizationRevision:'auth',items:active?[{modelId:'供应模型',version:'22',digest:'a'.repeat(64),revision:23,status:'published',active:true}]:[],pagination:{page:1,pageSize:100,total:active?1:0,totalPages:1}}),
- model:async()=>null,checkModel:async()=>{throw Error('unused');},
- command:async command=>{calls.push(command);return configuredCommand?configuredCommand(command):command;},
- operation:async id=>{operations.push(id);return configuredOperation?configuredOperation(id):null;},
-};return service;};
+const publishedType=(overrides={})=>({modelId:'供应模型',version:'22',digest:'a'.repeat(64),revision:23,status:'published',active:true,...overrides});
+/** The panel reads the kernel directory through the contract page size; page 2+ must also be readable. */
+const kernelFor=({command:configuredCommand,operation:configuredOperation,types=[publishedType()],pages}={})=>{
+ const state={types},calls=[],operations=[];
+ const service={
+  calls,operations,state,
+  models:async query=>{
+   if(pages)return pages[query.page-1];
+   return {engine:'neo4j',dataRevision:'1',authorizationRevision:'auth',items:query.page===1?state.types:[],pagination:{page:query.page,pageSize:50,total:state.types.length,totalPages:1}};
+  },
+  model:async()=>null,checkModel:async()=>{throw Error('unused');},
+  command:async command=>{calls.push(command);return configuredCommand?configuredCommand(command):command;},
+  operation:async id=>{operations.push(id);return configuredOperation?configuredOperation(id):null;},
+ };return service;
+};
 const mountPanel=(service,kernel,extra={})=>driver.mount(driver.RecognitionToolPanel,{service,kernel,taskId:'task-one',onClose(){},...extra});
-const waitTask=view=>view.waitFor(tree=>/候选定义/.test(dataText(tree))&&checkboxes(tree).length===3,{label:'task detail with adoption choices'});
+const targetSelect=tree=>findDataElement(tree,element=>element.type==='select'&&element.props.name==='recognition-target-type');
+const waitTask=view=>view.waitFor(tree=>/候选定义/.test(dataText(tree))&&checkboxes(tree).length===3&&targetSelect(tree)?.props.disabled===false,{label:'task detail with adoption choices and target types'});
+const chooseTarget=(view,modelId='供应模型')=>{
+ const select=targetSelect(view.tree);assert.ok(select,'target type selector exists');
+ select.props.onChange({target:{value:modelId}});
+ view.render();
+};
 const toggle=(view,index)=>{const box=checkboxes(view.tree)[index];assert.ok(box,'candidate choice exists');box.props.onChange({target:{checked:!box.props.checked}});};
 const buttonContaining=(tree,label)=>findDataElement(tree,element=>element.type==='button'&&dataText(element).includes(label));
 
-test('no command is sent before a candidate is selected and the confirmation is submitted',async()=>{
+test('no command is sent before a target type and a candidate are selected and the confirmation is submitted',async()=>{
  const recognition=recognitionFor(),kernel=kernelFor(),view=mountPanel(recognition,kernel);
  try{
   await waitTask(view);
   const plan=buttonContaining(view.tree,'核对采纳变更');
   assert.ok(plan,'adoption plan control exists');
-  assert.equal(plan.props.disabled,true,'no selection means no plan');
+  assert.equal(plan.props.disabled,true,'no target type means no plan');
+  assert.match(dataText(view.tree),/请选择目标对象类型/);
+  chooseTarget(view);await view.flush();
+  assert.equal(buttonContaining(view.tree,'核对采纳变更（0）').props.disabled,true,'no candidates means no plan');
   assert.equal(kernel.calls.length,0,'nothing is written before selection');
   toggle(view,0);
   await view.flush();
@@ -49,64 +66,83 @@ test('no command is sent before a candidate is selected and the confirmation is 
   buttonContaining(view.tree,'核对采纳变更（1）').props.onClick();
   await view.flush();
   assert.match(dataText(view.tree),/确认采纳 1 个识别候选/);
-  assert.match(dataText(view.tree),/目标本体版本 供应模型 · 当前已发布生效修订 23/);
+  assert.match(dataText(view.tree),/目标对象类型 供应模型（供应模型）· 版本 22 · 已发布生效修订 23/);
   assert.match(dataText(view.tree),/设备 · 业务对象 · decision adopt/);
   assert.match(dataText(view.tree),/auto-\* draft/);
   assert.equal(kernel.calls.length,0,'opening the confirmation does not write');
  }finally{view.unmount();}
 });
 
-test('the adoption target is found through bounded directory pages using the contract page size',async()=>{
+test('the directory is read through every contract page and duplicated active versions collapse per modelId',async()=>{
  const recognition=recognitionFor(),calls=[];
- const inactive={modelId:'旧模型',version:'21',digest:'b'.repeat(64),revision:7,status:'published',active:false};
- const activeModel={modelId:'供应模型',version:'22',digest:'a'.repeat(64),revision:23,status:'published',active:true};
+ const inactive=publishedType({modelId:'旧类型',version:'21',revision:7,active:false});
+ const first=publishedType({modelId:'ot-a',version:'1',revision:5,objectTypeName:'设备'});
+ const second=publishedType({modelId:'ot-b',version:'2',revision:9});
  const pages=[
-  {engine:'neo4j',dataRevision:'1',authorizationRevision:'auth',items:[inactive],pagination:{page:1,pageSize:50,total:2,totalPages:2}},
-  {engine:'neo4j',dataRevision:'1',authorizationRevision:'auth',items:[activeModel],pagination:{page:2,pageSize:50,total:2,totalPages:2}},
+  {engine:'neo4j',dataRevision:'1',authorizationRevision:'auth',items:[inactive,first],pagination:{page:1,pageSize:50,total:3,totalPages:2}},
+  {engine:'neo4j',dataRevision:'1',authorizationRevision:'auth',items:[second,{...first,version:'3',revision:6}],pagination:{page:2,pageSize:50,total:3,totalPages:2}},
  ];
- const kernel={...kernelFor(),models:async query=>{calls.push(query);return pages[query.page-1];}};
+ const kernel={...kernelFor({types:[]}),models:async query=>{calls.push({page:query.page,pageSize:query.pageSize});return pages[query.page-1];}};
  const view=mountPanel(recognition,kernel);
  try{
   await waitTask(view);
-  assert.deepEqual(calls.map(query=>({page:query.page,pageSize:query.pageSize})),[{page:1,pageSize:50},{page:2,pageSize:50}]);
-  assert.doesNotMatch(dataText(view.tree),/本体版本目录参数无效/,'the contract page-size cap is respected');
-  assert.doesNotMatch(dataText(view.tree),/未找到已发布生效的本体版本/);
+  assert.deepEqual(calls,[{page:1,pageSize:50},{page:2,pageSize:50}]);
+  const select=targetSelect(view.tree);
+  assert.equal(select.props.value,'','the selector starts without an implicit target');
+  const labels=allElements(select,element=>element.type==='option').map(option=>dataText(option));
+  assert.deepEqual(labels,['请选择目标对象类型','设备','ot-b'],'only published active types are listed once, name falls back to the type id');
+  chooseTarget(view,'ot-b');await view.flush();
   toggle(view,0);await view.flush();
   assert.equal(buttonContaining(view.tree,'核对采纳变更（1）').props.disabled,false);
+  buttonContaining(view.tree,'核对采纳变更（1）').props.onClick();await view.flush();
+  dataButton(view.tree,'确认采纳并写入内核').props.onClick();
+  await view.waitFor(()=>kernel.calls.length===1,{label:'adoption command sent'});
+  assert.equal(kernel.calls[0].payload.modelId,'ot-b');
+  assert.equal(kernel.calls[0].payload.expectedModelRevision,9);
+  assert.equal(kernel.calls[0].expectedRevision,9);
  }finally{view.unmount();}
 });
 
-test('the adoption target follows the explicit workspaceActive marker instead of the first active entry',async()=>{
+test('the adoption target follows the explicit type selection instead of directory order',async()=>{
  const recognition=recognitionFor();
- const other={modelId:'其他模型',version:'9',digest:'b'.repeat(64),revision:7,status:'published',active:true,workspaceActive:false};
- const workspace={modelId:'供应模型',version:'22',digest:'a'.repeat(64),revision:23,status:'published',active:true,workspaceActive:true};
- const kernel={...kernelFor(),models:async()=>({engine:'neo4j',dataRevision:'1',authorizationRevision:'auth',items:[other,workspace],pagination:{page:1,pageSize:50,total:2,totalPages:1}})};
+ const other=publishedType({modelId:'其他类型',version:'9',revision:7,status:'published',active:true});
+ const chosen=publishedType({modelId:'供应模型',version:'22',revision:23});
+ const kernel=kernelFor({types:[other,chosen]});
  const view=mountPanel(recognition,kernel);
  try{
   await waitTask(view);
+  chooseTarget(view,'供应模型');await view.flush();
   toggle(view,0);await view.flush();
   buttonContaining(view.tree,'核对采纳变更（1）').props.onClick();await view.flush();
-  assert.match(dataText(view.tree),/目标本体版本 供应模型 · 当前已发布生效修订 23/);
-  assert.doesNotMatch(dataText(view.tree),/目标本体版本 其他模型/);
+  assert.match(dataText(view.tree),/目标对象类型 供应模型（供应模型）· 版本 22 · 已发布生效修订 23/);
+  assert.doesNotMatch(dataText(view.tree),/目标对象类型 其他类型/);
+  dataButton(view.tree,'确认采纳并写入内核').props.onClick();
+  await view.waitFor(()=>kernel.calls.length===1,{label:'explicit target command sent'});
+  assert.equal(kernel.calls[0].payload.modelId,'供应模型');
+  assert.equal(kernel.calls[0].payload.expectedModelRevision,23);
  }finally{view.unmount();}
 });
 
-test('a workspaceActive:false entry never becomes the adoption target',async()=>{
- const recognition=recognitionFor();
- const other={modelId:'其他模型',version:'9',digest:'b'.repeat(64),revision:7,status:'published',active:true,workspaceActive:false};
- const kernel={...kernelFor(),models:async()=>({engine:'neo4j',dataRevision:'1',authorizationRevision:'auth',items:[other],pagination:{page:1,pageSize:50,total:1,totalPages:1}})};
- const view=mountPanel(recognition,kernel);
+test('adoption stays disabled with a readable reason until a target object type is selected',async()=>{
+ const recognition=recognitionFor(),kernel=kernelFor(),view=mountPanel(recognition,kernel);
  try{
-  await view.waitFor(tree=>/未找到已发布生效的本体版本/.test(dataText(tree)),{label:'missing workspace-active adoption target'});
+  await waitTask(view);
   assert.equal(buttonContaining(view.tree,'核对采纳变更（0）').props.disabled,true);
+  assert.match(dataText(view.tree),/请选择目标对象类型/);
+  chooseTarget(view);await view.flush();
+  toggle(view,0);await view.flush();
+  assert.equal(buttonContaining(view.tree,'核对采纳变更（1）').props.disabled,false,'a selected target unlocks the reviewed plan');
+  assert.match(dataText(view.tree),/目标对象类型：供应模型（供应模型）· 版本 22 · 已发布生效修订 23/);
+  assert.doesNotMatch(dataText(view.tree),/未选择目标对象类型前/);
  }finally{view.unmount();}
 });
 
-test('confirming sends one adoptRecognitionCandidates kernel command with the active published revision and never calls legacy adopt',async()=>{
+test('confirming sends one adoptRecognitionCandidates kernel command with the selected active revision and never calls legacy adopt',async()=>{
  const recognition=recognitionFor(),kernel=kernelFor({command:async c=>({state:'committed',operationId:c.operationId,receipt:{kind:'adoptRecognitionCandidates',entityId:c.payload.taskId,revision:5}})});
  const view=mountPanel(recognition,kernel);
  try{
   await waitTask(view);
+  chooseTarget(view);await view.flush();
   toggle(view,0);toggle(view,2);await view.flush();
   buttonContaining(view.tree,'核对采纳变更（2）').props.onClick();await view.flush();
   dataButton(view.tree,'确认采纳并写入内核').props.onClick();
@@ -130,7 +166,7 @@ test('confirming sends one adoptRecognitionCandidates kernel command with the ac
 test('cancelling the confirmation keeps the selection and sends nothing',async()=>{
  const recognition=recognitionFor(),kernel=kernelFor(),view=mountPanel(recognition,kernel);
  try{
-  await waitTask(view);toggle(view,1);await view.flush();
+  await waitTask(view);chooseTarget(view);await view.flush();toggle(view,1);await view.flush();
   buttonContaining(view.tree,'核对采纳变更（1）').props.onClick();await view.flush();
   dataButton(view.tree,'取消采纳').props.onClick();await view.flush();
   assert.equal(findDataElement(view.tree,e=>e.props['aria-label']==='确认采纳识别候选'),null);
@@ -145,7 +181,7 @@ test('an unknown adoption result freezes the command and reconciling the same op
  kernel.operation=async id=>{kernel.operations.push(id);return {operationId:id,principalId:'account',digest:'a'.repeat(64),result:{state:'committed',operationId:id,receipt:{kind:'adoptRecognitionCandidates',entityId:'task-one',revision:6}}};};
  const view=mountPanel(recognition,kernel);
  try{
-  await waitTask(view);toggle(view,0);await view.flush();
+  await waitTask(view);chooseTarget(view);await view.flush();toggle(view,0);await view.flush();
   buttonContaining(view.tree,'核对采纳变更（1）').props.onClick();await view.flush();
   dataButton(view.tree,'确认采纳并写入内核').props.onClick();
   await view.waitFor(tree=>!!dataButton(tree,'核对原操作'),{label:'unknown command reconciliation control'});
@@ -163,7 +199,7 @@ test('an unresolved unknown result keeps the pending operation without a second 
  kernel.operation=async()=>null;
  const view=mountPanel(recognition,kernel);
  try{
-  await waitTask(view);toggle(view,0);await view.flush();
+  await waitTask(view);chooseTarget(view);await view.flush();toggle(view,0);await view.flush();
   buttonContaining(view.tree,'核对采纳变更（1）').props.onClick();await view.flush();
   dataButton(view.tree,'确认采纳并写入内核').props.onClick();
   await view.waitFor(tree=>!!dataButton(tree,'核对原操作'),{label:'unknown command reconciliation control'});
@@ -178,7 +214,7 @@ test('a rejected adoption keeps the selection and a forbidden response disables 
  const recognition=recognitionFor(),kernel=kernelFor({command:async c=>({state:'rejected',operationId:c.operationId,code:'FORBIDDEN'})});
  const view=mountPanel(recognition,kernel);
  try{
-  await waitTask(view);toggle(view,0);await view.flush();
+  await waitTask(view);chooseTarget(view);await view.flush();toggle(view,0);await view.flush();
   buttonContaining(view.tree,'核对采纳变更（1）').props.onClick();await view.flush();
   dataButton(view.tree,'确认采纳并写入内核').props.onClick();
   await view.waitFor(tree=>/没有本体写入权限/.test(dataText(tree)),{label:'forbidden reason rendered'});
@@ -188,19 +224,26 @@ test('a rejected adoption keeps the selection and a forbidden response disables 
  }finally{view.unmount();}
 });
 
-test('a conflict keeps the input and reports the model revision conflict in Chinese',async()=>{
+test('a revision conflict explains that the selected type moved and offers a type re-read instead of resubmitting',async()=>{
  const recognition=recognitionFor(),kernel=kernelFor({command:async c=>({state:'conflict',operationId:c.operationId,code:'REVISION_CONFLICT',actualRevision:24})});
  const view=mountPanel(recognition,kernel);
  try{
-  await waitTask(view);toggle(view,0);await view.flush();
+  await waitTask(view);chooseTarget(view);await view.flush();toggle(view,0);await view.flush();
   buttonContaining(view.tree,'核对采纳变更（1）').props.onClick();await view.flush();
   dataButton(view.tree,'确认采纳并写入内核').props.onClick();
-  await view.waitFor(tree=>/修订/.test(dataText(tree))&&/候选选择.*已保留/.test(dataText(tree)),{label:'conflict message rendered'});
-  assert.equal(buttonContaining(view.tree,'核对采纳变更（1）').props.disabled,false,'conflict keeps the selection retryable');
+  await view.waitFor(tree=>/已发布生效版本已变化/.test(dataText(tree)),{label:'conflict message rendered'});
+  assert.match(dataText(view.tree),/重新读取目标类型/);
+  assert.ok(dataButton(view.tree,'重新读取目标类型'),'a conflict offers an explicit type re-read');
+  assert.match(dataText(view.tree),/候选选择.*已保留/);
+  assert.equal(kernel.calls.length,1,'the conflict is not retried automatically');
+  kernel.state.types=[publishedType({version:'23',revision:24})];
+  dataButton(view.tree,'重新读取目标类型').props.onClick();
+  await view.waitFor(tree=>/已发布生效修订 24/.test(dataText(tree)),{label:'target type re-read after conflict'});
+  assert.equal(buttonContaining(view.tree,'核对采纳变更（1）').props.disabled,false,'the re-read revision unlocks a new review');
  }finally{view.unmount();}
 });
 
-test('without a kernel service or an active published model adoption is disabled with an explicit reason',async()=>{
+test('without a kernel service or with no published active type adoption is disabled with an explicit reason',async()=>{
  const recognition=recognitionFor();
  const readOnly=driver.mount(driver.RecognitionToolPanel,{service:recognition,taskId:'task-one',onClose(){}});
  try{
@@ -208,11 +251,14 @@ test('without a kernel service or an active published model adoption is disabled
   assert.equal(buttonContaining(readOnly.tree,'核对采纳变更').props.disabled,true);
   assert.match(dataText(readOnly.tree),/缺少内核服务/);
   assert.equal(checkboxes(readOnly.tree).length,0,'no adoption choices without a kernel service');
+  assert.equal(targetSelect(readOnly.tree),null,'no target selector without a kernel service');
  }finally{readOnly.unmount();}
- const noActive=kernelFor({active:false}),view=mountPanel(recognition,noActive);
+ const noActive=kernelFor({types:[]}),view=mountPanel(recognition,noActive);
  try{
-  await view.waitFor(tree=>/未找到已发布生效的本体版本/.test(dataText(tree)),{label:'missing active model reason'});
+  await view.waitFor(tree=>/内核目录中没有已发布且生效的对象类型/.test(dataText(tree)),{label:'missing active type reason'});
   assert.equal(buttonContaining(view.tree,'核对采纳变更').props.disabled,true);
   assert.equal(checkboxes(view.tree).length,0);
+  assert.equal(targetSelect(view.tree).props.disabled,true);
+  assert.ok(dataButton(view.tree,'重试读取目标类型'),'an empty type directory stays retryable');
  }finally{view.unmount();}
 });

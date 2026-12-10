@@ -14,7 +14,12 @@ export type ModelDirectoryQuery={page?:number;pageSize?:number;dataRevision?:str
  * is optional so an older backend remains readable; when present it marks exactly one entry as the
  * bound workspace's current model, and `workspaceActive === true` implies `active === true`.
  */
-export type ModelDirectoryItem=ModelRef&{revision:number;status:ModelRecord['status'];active:boolean;activeInModel?:boolean;workspaceActive?:boolean};
+/**
+ * ADR 0024: a model is an object type, so an entry may name the type its definition declares.
+ * `objectTypeId`/`objectTypeName` are optional and additive: an older backend omits both, and a
+ * consumer that predates them keeps reading the entry unchanged.
+ */
+export type ModelDirectoryItem=ModelRef&{revision:number;status:ModelRecord['status'];active:boolean;activeInModel?:boolean;workspaceActive?:boolean;objectTypeId?:string;objectTypeName?:string};
 export type ModelDirectory={engine:'neo4j';dataRevision:string;authorizationRevision:string;items:ModelDirectoryItem[];pagination:{page:number;pageSize:number;total:number;totalPages:number}};
 export type ModelCheck={model:ModelRef;revision:number;status:ModelRecord['status'];valid:boolean;issues:Array<{code:string}>};
 /** Recognition candidate decisions are model-change requests; publication stays a separate command. */

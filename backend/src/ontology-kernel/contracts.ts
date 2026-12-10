@@ -36,6 +36,13 @@ export type ModelDirectoryQuery = {page?:number;pageSize?:number;dataRevision?:s
  */
 export type ModelDirectoryItem = ModelRef & {
   revision:number;status:ModelRecord['status'];active:boolean;activeInModel:boolean;
+  /**
+   * ADR 0024 directory projection: the object type the model declares, when it declares one.
+   * `objectTypeId` is the type the model is named after; `objectTypeName` is absent when the
+   * definition carries no label. Both are additive, so a directory consumer that predates them
+   * keeps reading the entry unchanged.
+   */
+  objectTypeId?:string;objectTypeName?:string;
 };
 export type ModelDirectory = {engine:'neo4j';dataRevision:string;authorizationRevision:string;items:ModelDirectoryItem[];pagination:{page:number;pageSize:number;total:number;totalPages:number}};
 export type ModelCheck = {model:ModelRef;revision:number;status:ModelRecord['status'];valid:boolean;issues:Array<{code:string}>};

@@ -30,6 +30,9 @@ const kernel=async({command}={})=>{const digest=await canonicalModelDigest(defin
 const mount=async(service,api)=>{
  const view=driver.mount(driver.RecognitionToolPanel,{service,kernel:api,taskId:'task-one',onClose(){}});
  await view.waitFor(tree=>/候选定义/.test(dataText(tree))&&all(tree,element=>element.type==='input'&&element.props.type==='checkbox').length===1,{label:'adoption choices ready'});
+ select(view,'目标对象类型').props.onChange({target:{value:'供应模型'}});
+ view.render();
+ await view.flush();
  return view;
 };
 // Drive the link-existing plan: target object, source identity field and two candidate→target mappings.

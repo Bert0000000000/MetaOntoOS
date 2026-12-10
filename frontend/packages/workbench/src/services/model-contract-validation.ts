@@ -42,7 +42,11 @@ export function directory(v:unknown,q:ModelDirectoryQuery):v is ModelDirectory {
  if(!shape(v,['engine','dataRevision','authorizationRevision','items','pagination'])||v.engine!=='neo4j'||!dataRevision(v.dataRevision)||q.dataRevision!==undefined&&q.dataRevision!==v.dataRevision||!tag(v.authorizationRevision)||!Array.isArray(v.items)||!shape(v.pagination,['page','pageSize','total','totalPages']))return false;
  const p=v.pagination;if(!count(p.page)||p.page!==(q.page??1)||p.page>1000000||!count(p.pageSize)||p.pageSize!==(q.pageSize??20)||!count(p.total)||!count(p.totalPages)||p.totalPages!==Math.max(1,Math.ceil(p.total/p.pageSize))||p.page>p.totalPages||v.items.length!==Math.min(p.pageSize,Math.max(0,p.total-(p.page-1)*p.pageSize)))return false;
  const seen=new Set<string>(),active=new Set<string>();let workspaceActive=false;
- return v.items.every(m=>{if(!shape(m,['modelId','version','digest','revision','status','active',...(Object.hasOwn(m,'activeInModel')?['activeInModel']:[]),...(Object.hasOwn(m,'workspaceActive')?['workspaceActive']:[])])||!identifier(m.modelId)||!identifier(m.version)||!digest(m.digest)||!count(m.revision)||m.revision<1||!status(m.status)||typeof m.active!=='boolean'||m.active&&m.status!=='published')return false;
+ return v.items.every(m=>{if(!shape(m,['modelId','version','digest','revision','status','active',...(Object.hasOwn(m,'activeInModel')?['activeInModel']:[]),...(Object.hasOwn(m,'workspaceActive')?['workspaceActive']:[]),...(Object.hasOwn(m,'objectTypeId')?['objectTypeId']:[]),...(Object.hasOwn(m,'objectTypeName')?['objectTypeName']:[])])||!identifier(m.modelId)||!identifier(m.version)||!digest(m.digest)||!count(m.revision)||m.revision<1||!status(m.status)||typeof m.active!=='boolean'||m.active&&m.status!=='published')return false;
+  // ADR 0024 adds the type identity/name to directory pages. They stay optional so an older kernel
+  // response remains valid, but a present value must be a real identifier/text (never a guess).
+  if(Object.hasOwn(m,'objectTypeId')&&!identifier(m.objectTypeId))return false;
+  if(Object.hasOwn(m,'objectTypeName')&&!tag(m.objectTypeName))return false;
   // The fields are optional for older backends; when present they are strict booleans and must
   // agree with the kernel's per-model active pointer.
   if(Object.hasOwn(m,'activeInModel')&&(typeof m.activeInModel!=='boolean'||m.activeInModel!==m.active))return false;

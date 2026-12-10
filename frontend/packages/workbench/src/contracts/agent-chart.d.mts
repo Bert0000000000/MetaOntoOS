@@ -1,6 +1,6 @@
-export interface ChartTarget {kind:'ontology-object';objectId:string}
+export type ChartTarget={kind:'ontology-object';objectId:string}|{kind:'object-instance';objectId:string;typeId:string};
 export interface ChartPoint {label:string;value:number;target?:ChartTarget}
-export type ChartSource={kind:'ontology-model';label:string;revision:number;readAt:string}|{kind:'provided';label:string};
+export type ChartSource={kind:'ontology-model';label:string;revision:number;readAt:string}|{kind:'provided';label:string}|{kind:'object-type';label:string;typeId:string;typeVersion:string;digest:string;revision:number;readAt:string;totalRows:number;scannedRows:number;complete:boolean};
 export interface AgentChart {schemaVersion:1;kind:'metaontoos-chart';chart:'bar'|'line'|'pie';title:string;unit:string;points:ChartPoint[];source:ChartSource}
 export const chartToolNames:readonly string[];
 export function validChartObjectId(value:unknown):value is string;

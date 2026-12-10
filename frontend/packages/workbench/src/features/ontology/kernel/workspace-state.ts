@@ -5,8 +5,10 @@ import {projectWorkbenchModel,synthesizeWorkbenchModel,workbenchModelFromDefinit
 import {normalizeOntologyModel} from '../../../services/modeling-helpers.ts';
 import {objectDraftSnapshot} from '../../../services/object-publication.ts';
 import {modelError} from './model-messages.ts';
+import {DEFAULT_TYPE_VERSION,INVALID_TYPE_IDENTIFIER,TYPE_MODEL_MULTIPLE_OBJECTS,TYPE_NAME_REQUIRED,TYPE_NAME_TOO_LONG,adoptObjectTypeIdentity,emptyTypeModel,typeIdentifier,typeKey} from './type-model.ts';
 
 type Navigation={kind:'open';key:ModelKey;revision?:number}|{kind:'create';model:OntologyModel;key:ModelKey};
+export type CreateTypeInput={modelId:string;name:string;key?:string};
 /**
  * The workbench edits one `OntologyModel`; the kernel-shaped definition is projected from it.
  * `definition` is kept as a value (not a getter) so redraws and tests can read it without
@@ -72,6 +74,21 @@ function payloadFor(editor:ModelEditorState):ModelDefinition{
  return {...projected,sections:{...extra,...projected.sections}};
 }
 const editorState=(model:OntologyModel,key:ModelKey,saved?:ModelRecord,historical=false):ModelEditorState=>({model,key,...(saved?{saved}:{}),historical,definition:deriveDefinition(model,key,saved)});
+/**
+ * ADR 0024 save guard for a draft that has never been saved: it must become one object type whose
+ * id is the model id. A historical `object-*` placeholder is rewritten once (with its references);
+ * anything else with more than one object type is refused instead of publishing a model library as
+ * an ontology. Saved and published models are never rewritten here.
+ */
+function newTypeIdentity(editor:ModelEditorState):{editor?:ModelEditorState;error?:string}{
+ if(editor.saved)return {};
+ const objects=Array.isArray(editor.model.working?.objects)?editor.model.working.objects:[];
+ if(objects.length>1)return {error:TYPE_MODEL_MULTIPLE_OBJECTS};
+ if(objects.length!==1)return {};
+ const modelId=typeIdentifier(editor.key.modelId);
+ if(!modelId||objects[0].id===modelId)return {};
+ return {editor:editorState(adoptObjectTypeIdentity(editor.model,modelId),editor.key)};
+}
 
 /** An account-generation scoped, memory-only session. All late results are selection guarded. */
 export class ModelWorkspaceSession {
@@ -132,6 +149,25 @@ export class ModelWorkspaceSession {
  }
  /** Start a new ontology (not a version); the version page collects the ontology identifier. */
  create(){void this.navigate({kind:'create',model:emptyModel(),key:{modelId:'',version:'1'}});}
+ /**
+  * ADR 0024 create path: the new ontology *is* its object type, so the draft is born as a kernel
+  * type model — key `(modelId, 1.0)` and exactly one object type with `id === modelId`. The user
+  * is no longer asked to fill a container id later and no `object-<uuid>` placeholder is created.
+  */
+ createType(input:CreateTypeInput):boolean{
+  if(this.disposed)return false;
+  if(this.snapshot.pending){this.set({notice:'原操作尚未核对完成，请先核对操作或恢复已提交读回。'});return false;}
+  if(this.dirty){this.set({notice:'当前有未保存修改。请先保存草稿，再新建本体。'});return false;}
+  const modelId=typeIdentifier(input.modelId);
+  if(!modelId){this.set({error:INVALID_TYPE_IDENTIFIER});return false;}
+  const name=typeof input.name==='string'?input.name.trim():'';
+  if(!name){this.set({error:TYPE_NAME_REQUIRED});return false;}
+  if(name.length>120){this.set({error:TYPE_NAME_TOO_LONG});return false;}
+  const key=typeKey(typeof input.key==='string'?input.key:undefined,name,modelId);
+  this.cancelRead();
+  void this.navigate({kind:'create',model:emptyTypeModel(modelId,name,key),key:{modelId,version:DEFAULT_TYPE_VERSION}});
+  return true;
+ }
  /**
   * Create a version of an existing ontology. The ontology identity never changes; only the
   * version label is new. Content is copied from the selected published/active version so the
@@ -215,6 +251,18 @@ export class ModelWorkspaceSession {
   let payload:ModelDefinition;
   try{payload=payloadFor(e);}catch(error){this.set({error:modelError(error)});return false;}
   if(!definition(payload)){this.set({error:'请填写有效的本体标识、版本及至少一个对象类型；属性、角色标识不能重复，角色基数须有效。'});return false;}
+  // Same closed envelope the transport uses, checked before the ADR 0024 identity guard so an
+  // oversized draft keeps its own size error instead of a type-shape one.
+  try{prepareModelCommand({operationId:crypto.randomUUID(),expectedRevision:e.saved?.revision??0,kind:'saveModel',payload});}
+  catch(error){this.set({error:modelError(error)});return false;}
+  const identity=newTypeIdentity(e);
+  if(identity.error){this.set({error:identity.error});return false;}
+  if(identity.editor){
+   try{payload=payloadFor(identity.editor);}catch(error){this.set({error:modelError(error)});return false;}
+   if(!definition(payload)){this.set({error:'请填写有效的本体标识、版本及至少一个对象类型；属性、角色标识不能重复，角色基数须有效。'});return false;}
+   // Adopt the repaired identity in the live editor so the header and the payload agree.
+   this.cancelRead();this.set({editor:identity.editor,check:undefined,error:undefined});
+  }
   return this.send({operationId:crypto.randomUUID(),expectedRevision:e.saved?.revision??0,kind:'saveModel',payload});
  }
  async publish():Promise<boolean>{if(!this.canPublish)return false;const e=this.snapshot.editor!;return this.send({operationId:crypto.randomUUID(),expectedRevision:e.saved!.revision,kind:'publishModel',payload:{modelId:e.key.modelId,version:e.key.version}});}

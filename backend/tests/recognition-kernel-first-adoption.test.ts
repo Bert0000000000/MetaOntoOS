@@ -42,13 +42,13 @@ function workbench(...ids:string[]):OntologyModel{
   return model;
 }
 const baseModel=()=>workbench('thing');
-const baseDefinition=(version='22')=>{
-  const definition=projectOntologyModel(baseModel(),{modelId:'w',version},{revision:22,updatedAt:'2026-11-08T00:00:00.000Z'});
+const baseDefinition=(version='22',modelId='w')=>{
+  const definition=projectOntologyModel(baseModel(),{modelId,version},{revision:22,updatedAt:'2026-11-08T00:00:00.000Z'});
   return {...definition,sections:{...definition.sections,custom:{kept:true}}};
 };
 const nextModel=()=>workbench('thing','object-new');
-const head=(source:'internal-draft'|'active-published'='active-published',version='22',revision=22):InternalModelHead=>({
-  source,modelId:'w',version,revision,digest:canonicalDigest(baseDefinition(version)),definition:baseDefinition(version),
+const head=(source:'internal-draft'|'active-published'='active-published',version='22',revision=22,modelId='w'):InternalModelHead=>({
+  source,modelId,version,revision,digest:canonicalDigest(baseDefinition(version,modelId)),definition:baseDefinition(version,modelId),
 });
 const active=(override:Partial<ActiveModelHead>={}):ActiveModelHead=>({modelId:'w',version:'22',revision:22,digest:head().digest,...override});
 const committedReceipt=(revision=1):Receipt=>({kind:'saveModel',entityId:'w',revision});
@@ -245,13 +245,12 @@ test('stable planning rejections become kernel rejection codes and write nothing
 test('workspace/model mismatch is MODEL_NOT_ACTIVE before any read',async()=>{
   const {executor,state}=fixture();
   await assert.rejects(executor.adopt({workspaceId:'other',principalId:'alice',operationId:'op-1',payload:payload()}),{code:'MODEL_NOT_ACTIVE'});
-  await assert.rejects(executor.adopt({workspaceId:'w',principalId:'alice',operationId:'op-1',payload:payload({modelId:'other'})}),{code:'MODEL_NOT_ACTIVE'});
   assert.deepEqual(state.events,[]);
 });
 
-test('the adoption channel defaults to legacy and only accepts an explicit kernel-first value',()=>{
-  assert.equal(recognitionAdoptionChannel({}),'legacy');
-  assert.equal(recognitionAdoptionChannel({[RECOGNITION_ADOPTION_CHANNEL_ENV]:''}),'legacy');
+test('the adoption channel defaults to kernel-first and keeps legacy as an explicit rollback',()=>{
+  assert.equal(recognitionAdoptionChannel({}),'kernel-first','ADR 0024 type models have no workspace-level model for the legacy channel');
+  assert.equal(recognitionAdoptionChannel({[RECOGNITION_ADOPTION_CHANNEL_ENV]:''}),'kernel-first');
   assert.equal(recognitionAdoptionChannel({[RECOGNITION_ADOPTION_CHANNEL_ENV]:'legacy'}),'legacy');
   assert.equal(recognitionAdoptionChannel({[RECOGNITION_ADOPTION_CHANNEL_ENV]:'kernel-first'}),'kernel-first');
   assert.throws(()=>recognitionAdoptionChannel({[RECOGNITION_ADOPTION_CHANNEL_ENV]:'on'}),/configuration invalid/);
@@ -265,12 +264,50 @@ test('the new draft version is deterministic, prefixed and URL-safe',()=>{
 });
 
 test('projection preserves sections.source and every unedited section',()=>{
-  const definition=projectAdoptionDefinition({model:nextModel(),workspaceId:'w',version:'auto-kf-1',base:baseDefinition(),workspaceRevision:7,adoptedAt:'2026-11-08T00:00:00.000Z'});
+  const definition=projectAdoptionDefinition({model:nextModel(),modelId:'w',version:'auto-kf-1',base:baseDefinition(),workspaceRevision:7,adoptedAt:'2026-11-08T00:00:00.000Z'});
   assert.equal(definition.modelId,'w');
   assert.equal(definition.version,'auto-kf-1');
   assert.equal((definition.sections as Record<string,unknown>).custom && ((definition.sections as any).custom as any).kept,true);
   assert.ok((definition.sections as Record<string,any>).source.working.objects.some((object:{id:string})=>object.id==='object-new'));
   assert.equal((definition.sections as Record<string,any>).snapshot.revision,7);
+});
+
+test('adopts into a target object type whose id differs from the workspace id',async()=>{
+  const typeId='ot-x-0001',definition=baseDefinition('1.1',typeId),published=active({modelId:typeId,version:'1.1',revision:9,digest:canonicalDigest(definition)});
+  const {executor,state}=fixture({head:head('active-published','1.1',9,typeId),active:published});
+  const result=await executor.adopt({workspaceId:'w',principalId:'alice',operationId:'op-1',payload:payload({modelId:typeId,expectedModelRevision:9})});
+  assert.equal(result.receipt.revision,1);
+  assert.deepEqual(state.events,['find-applied','committed-operation','lock-enter','find-applied','active','head','plan','head','save','record','lock-exit']);
+  const saved=state.saveInputs[0]!;
+  assert.equal(saved.workspaceId,'w','the workspace stays the server-owned scope');
+  assert.equal(saved.modelId,typeId,'the target model is the object type id');
+  assert.equal(saved.definition.modelId,typeId,'the adopted definition belongs to the type, not the workspace');
+  assert.equal(saved.definition.version,kernelAdoptionDraftVersion('op-1'));
+  assert.equal(saved.expectedRevision,0);
+  assert.equal(state.applied.length,1);
+  assert.equal(state.applied[0]!.kernel.version,saved.definition.version);
+});
+
+test('a target type without an active published version is MODEL_NOT_ACTIVE and writes nothing',async()=>{
+  const typeId='ot-x-0002';
+  const {executor,state}=fixture({head:head('active-published','1.1',9,typeId),active:null});
+  await assert.rejects(executor.adopt({workspaceId:'w',principalId:'alice',operationId:'op-1',payload:payload({modelId:typeId,expectedModelRevision:9})}),{code:'MODEL_NOT_ACTIVE'});
+  assert.equal(state.saveCalls,0);
+  assert.equal(state.applied.length,0);
+  assert.deepEqual(state.events,['find-applied','committed-operation','lock-enter','find-applied','active','lock-exit']);
+});
+
+test('a moved type revision conflicts before planning',async()=>{
+  const typeId='ot-x-0003',definition=baseDefinition('1.1',typeId);
+  const {executor,state}=fixture({head:head('active-published','1.1',9,typeId),active:active({modelId:typeId,version:'1.1',revision:10,digest:canonicalDigest(definition)})});
+  await assert.rejects(executor.adopt({workspaceId:'w',principalId:'alice',operationId:'op-1',payload:payload({modelId:typeId,expectedModelRevision:9})}),error=>{
+    assert.equal((error as KernelError).code,'REVISION_CONFLICT');
+    assert.equal((error as KernelError).actualRevision,10);
+    return true;
+  });
+  assert.equal(state.events.includes('plan'),false);
+  assert.equal(state.saveCalls,0);
+  assert.equal(state.applied.length,0);
 });
 
 test('the kernel-first executor has no PostgreSQL snapshot, outbox or publish dependency',async()=>{

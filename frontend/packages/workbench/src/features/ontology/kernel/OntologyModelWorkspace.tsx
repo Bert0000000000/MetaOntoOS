@@ -10,6 +10,8 @@ import {ontologyDisplayName,objectTypeDisplayName} from './ontology-display.ts';
 import type {BusinessPage,ObjectTab} from './workbench/record-templates.ts';
 import type {OntologyDataPreviewContent} from '../../data/OntologyObjectDataPreview.tsx';
 import type {ModelImpactRender} from '../../../contracts/model-impact-injection.ts';
+import {useWorkbenchUI} from '../../../ui/WorkbenchUI.tsx';
+import {INVALID_TYPE_IDENTIFIER} from './type-model.ts';
 
 export interface OntologyModelWorkspaceProps{
  service:OntologyKernelService;
@@ -48,11 +50,15 @@ const clearRecognitionHash=()=>{
  * `#ontology-recognition=<taskId>` deep link opens it even before a model version is selected.
  */
 export function OntologyModelWorkspace({service,identityKey,initialPage,initialTab,initialObjectId,onOpenArchive,onOpenDataCenter,onOpenRecognition,recognition,initialRecognitionTaskId,initialRecognitionOpen,dataPreview,dataCenterImpact,canWrite,session:providedSession}:OntologyModelWorkspaceProps){
+ const {Button,Input,Modal}=useWorkbenchUI();
  const owner=useRef({service,identityKey,providedSession,session:providedSession??new ModelWorkspaceSession(service)});
  if(owner.current.service!==service||owner.current.identityKey!==identityKey||owner.current.providedSession!==providedSession)owner.current={service,identityKey,providedSession,session:providedSession??new ModelWorkspaceSession(service)};
  const session=owner.current.session;const [,redraw]=useState(0);
  const [recognitionTaskId,setRecognitionTaskId]=useState(initialRecognitionTaskId);
  const [recognitionOpen,setRecognitionOpen]=useState(Boolean(initialRecognitionOpen||initialRecognitionTaskId));
+  // ADR 0024: a new ontology is created from this dialog as its object type, not by filling a
+  // container id inside the workbench and then adding a second `object-*` object.
+  const [createOpen,setCreateOpen]=useState(false),[createId,setCreateId]=useState(''),[createName,setCreateName]=useState(''),[createError,setCreateError]=useState('');
  const [pendingObjectId,setPendingObjectId]=useState<string|undefined>(undefined);
  const [activeSnapshot,setActiveSnapshot]=useState<{record?:ModelRecord;busy:boolean;error?:string}>({busy:true});
  const activeGeneration=useRef(0);
@@ -127,11 +133,18 @@ export function OntologyModelWorkspace({service,identityKey,initialPage,initialT
  },[initialRecognitionTaskId,initialRecognitionOpen]);
  const openRecognition=recognition||onOpenRecognition?()=>{if(!recognition){onOpenRecognition?.();return;}setRecognitionTaskId(undefined);setRecognitionOpen(true);}:undefined;
   const openObject=(key:ModelKey,objectId:string)=>{setPendingObjectId(objectId);void session.open(key);};
-  // The landing is the object-type directory of the current ontology. Creating another ontology
-  // is a multi-ontology action (P1); the honest action here is to open the ontology workbench,
-  // where a draft version can be created and object types can be added.
+  // The landing is the object-type directory of the current ontology. With a workspace-wide model
+  // the hero action opens it; otherwise it creates a new ontology as its own object type through
+  // the dialog below (ADR 0024), never by adding a generated `object-*` object in an empty draft.
   const openActiveWorkbench=()=>{const record=activeSnapshot.record;if(!record)return;void session.open({modelId:record.definition.modelId,version:record.definition.version});};
- const closeRecognition=()=>{setRecognitionOpen(false);setRecognitionTaskId(undefined);clearRecognitionHash();};
+  const openCreateDialog=()=>{setCreateId('');setCreateName('');setCreateError('');setCreateOpen(true);};
+  const closeCreateDialog=()=>{setCreateOpen(false);setCreateError('');};
+  const confirmCreate=()=>{
+   if(canWrite===false||session.snapshot.pending)return;
+   if(!session.createType({modelId:createId,name:createName})){setCreateError(session.snapshot.error??INVALID_TYPE_IDENTIFIER);return;}
+   setCreateOpen(false);setCreateId('');setCreateName('');setCreateError('');
+  };
+  const closeRecognition=()=>{setRecognitionOpen(false);setRecognitionTaskId(undefined);clearRecognitionHash();};
   // ADR 0024 fallback: without a workspace-wide model, the landing lists object types (one active
   // version per type) straight from the bounded kernel directory.
   const directory=session.snapshot.directory,typeRows:Array<{modelId:string;version:string;revision:number}>=[];
@@ -146,7 +159,7 @@ export function OntologyModelWorkspace({service,identityKey,initialPage,initialT
   :<section className="ontology-model-landing" aria-label="本体列表">
    <header className="model-landing-hero">
     <div className="model-landing-hero-copy"><p className="model-eyebrow">NEO4J · 本体库{activeSnapshot.record?` · ${ontologyDisplayName(activeSnapshot.record.definition.modelId)}`:''}</p><h1>本体列表</h1><p className="model-landing-lead">{activeSnapshot.record?'每个本体是一份独立的业务语义定义，包含自己的属性、语义、关系、动作与数据绑定。列表展示本体库中的对象类型；点开即可编辑，发布时生成本体自己的版本。':'每个对象类型是一份独立的本体，包含自己的属性、语义、关系、动作与数据绑定。列表按类型列出版本；点开即可编辑并发布该类型的新版本。'}</p></div>
-    {canWrite===false?<div className="model-landing-hero-actions"><span className="moo-object-tag" data-testid="ontology-landing-readonly">只读身份 · 不能上传或修改本体</span></div>:<div className="model-landing-hero-actions">{recognition?<button type="button" className="model-primary model-landing-cta" onClick={()=>openRecognition?.()}>上传文档识别</button>:<button type="button" className="model-primary model-landing-cta" disabled title="识别服务尚未接入，无法上传文件。">上传文档识别</button>}<button type="button" className="model-outline model-landing-cta" disabled={!!session.snapshot.pending} onClick={activeSnapshot.record?openActiveWorkbench:()=>session.create()} title={activeSnapshot.record?'打开本体工作台；创建版本草稿后可编辑':'新建一个对象类型草稿'}>新建 / 编辑本体</button></div>}
+    {canWrite===false?<div className="model-landing-hero-actions"><span className="moo-object-tag" data-testid="ontology-landing-readonly">只读身份 · 不能上传或修改本体</span></div>:<div className="model-landing-hero-actions">{recognition?<button type="button" className="model-primary model-landing-cta" onClick={()=>openRecognition?.()}>上传文档识别</button>:<button type="button" className="model-primary model-landing-cta" disabled title="识别服务尚未接入，无法上传文件。">上传文档识别</button>}<button type="button" className="model-outline model-landing-cta" disabled={!!session.snapshot.pending} onClick={activeSnapshot.record?openActiveWorkbench:openCreateDialog} title={activeSnapshot.record?'打开本体工作台；创建版本草稿后可编辑':'新建一个对象类型草稿'}>新建 / 编辑本体</button></div>}
    </header>
    <main className="model-landing-panel model-workspace-main" aria-label="本体列表" aria-busy={!!session.snapshot.busy||activeSnapshot.busy}>
     {session.snapshot.error&&<p role="alert" className="model-error">{session.snapshot.error}</p>}
@@ -156,7 +169,7 @@ export function OntologyModelWorkspace({service,identityKey,initialPage,initialT
     {activeSnapshot.record||activeSnapshot.busy||activeSnapshot.error
      ?<ObjectTypeDirectory record={activeSnapshot.record} busy={activeSnapshot.busy} error={activeSnapshot.error} disabled={!!session.snapshot.pending} onOpen={openObject} onRefresh={()=>void loadActiveRef.current()}/>
      :<section className="model-type-list" aria-label="对象类型列表">
-      {activeSnapshot.error&&<p className="moo-object-muted" role="status">当前工作区按对象类型读取，不再有整库生效版本。</p>}
+      {activeSnapshot.error&&<p className="moo-object-muted" role="status">当前工作区按对象类型读取，不再有跨类型的统一生效版本。</p>}
       {session.snapshot.directoryError&&<p role="alert" className="model-error">{session.snapshot.directoryError}<button type="button" onClick={()=>void session.loadDirectory(1,true)}>重新读取</button></p>}
       {directory
        ?<>
@@ -168,5 +181,15 @@ export function OntologyModelWorkspace({service,identityKey,initialPage,initialT
      </section>}
    </main>
   </section>;
- return <>{content}{recognitionOpen&&<RecognitionToolPanel service={recognition} kernel={service} taskId={recognitionTaskId} onClose={closeRecognition}/>}</>;
-}
+  return <>{content}
+   {createOpen&&<Modal open title="新建本体" closeLabel="取消新建本体" className="model-dialog" onClose={closeCreateDialog}
+    footer={<><Button onClick={closeCreateDialog}>取消</Button><Button variant="primary" disabled={!!session.snapshot.pending} onClick={confirmCreate}>确认创建</Button></>}>
+    <h2>新建本体（对象类型）</h2>
+    <p>一个本体就是一个对象类型。创建后进入工作台，添加属性后保存并发布该类型自己的版本。</p>
+    <label className="moo-object-field">本体标识（对象类型标识）<Input name="type-model-id" autoFocus maxLength={128} value={createId} onChange={event=>setCreateId(event.target.value)} placeholder="例如：ot-accept-0001"/><small>1–128 个 ASCII 字符，不能包含空格、控制字符、% 或路径符号；创建后不可修改。</small></label>
+    <label className="moo-object-field">本体名称<Input name="type-model-name" maxLength={120} value={createName} onChange={event=>setCreateName(event.target.value)} placeholder="例如：验收对象"/><small>面向业务的显示名，可使用中文。</small></label>
+    {createError&&<p role="alert" className="moo-object-error" data-testid="create-type-error">{createError}</p>}
+   </Modal>}
+   {recognitionOpen&&<RecognitionToolPanel service={recognition} kernel={service} taskId={recognitionTaskId} onClose={closeRecognition}/>}
+  </>;
+ }

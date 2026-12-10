@@ -8,10 +8,9 @@ import type {ModelImpactRender} from '../../../../../contracts/model-impact-inje
 import {modelIssue} from '../../model-messages.ts';
 
 /**
- * 发布批次: the whole-library consumer snapshot gate. It is not an ontology version; each ontology
- * (object type) publishes its own version from its 版本 tab. The consumer impact summary is injected
- * by the data center contract (or shows an explicit not-connected state); the workbench never
- * fabricates instance counts or consumer numbers.
+ * ADR 0024: each ontology (object type) publishes its own version here; there is no library-level
+ * publication batch. The consumer impact summary is injected by the data center contract (or shows
+ * an explicit not-connected state); the workbench never fabricates instance counts or numbers.
  */
 export function ReleasesPage({session,directory,directoryBusy,directoryError,check,busy,identityLocked,history,onHistory,onReadHistory,copyVersion,onCopyVersion,onCopyVersionChange,onOpenDirectory,onPageDirectory,onRefreshDirectory,dataCenterImpact,onOpenArchive}:{
  session:ModelWorkspaceSession;
@@ -30,9 +29,9 @@ export function ReleasesPage({session,directory,directoryBusy,directoryError,che
   return <div className="moo-releases-layout">
    <section className="moo-modeling-panel moo-release-panel">
     <div className="moo-object-section-heading"><div><h2>本体版本</h2><p>每个对象类型独立版本。保存为草稿、校验后发布；发布后该版本只读，历史版本保留。</p></div></div>
-   {/* An existing ontology keeps its identity: it is the page context, not a field to read or
-       edit. Only a brand-new draft still asks for the two identifiers it has not fixed yet. */}
-    {!identityLocked&&<div className="model-fields moo-model-identity"><label>本体库标识<Input name="model-id" maxLength={128} value={modelId} disabled={busy} onChange={event=>session.setKey({modelId:event.target.value})} placeholder="例如：供应本体库"/></label><label>批次标识<Input name="model-version" maxLength={128} value={version} disabled={busy} onChange={event=>session.setKey({version:event.target.value})} placeholder="例如：2026.11.1"/></label></div>}
+    {/* An existing ontology keeps its identity: it is the page context, not a field to read or
+        edit. Only a draft that still has no fixed identity asks for the two identifiers. */}
+    {!identityLocked&&<div className="model-fields moo-model-identity"><label>本体标识（对象类型标识）<Input name="model-id" maxLength={128} value={modelId} disabled={busy} onChange={event=>session.setKey({modelId:event.target.value})} placeholder="例如：ot-mfg-0001"/></label><label>版本标识<Input name="model-version" maxLength={128} value={version} disabled={busy} onChange={event=>session.setKey({version:event.target.value})} placeholder="例如：1.0"/></label></div>}
    {check&&<section className="model-check" aria-label="发布校验结果"><strong>{check.valid?'校验通过':'校验未通过'}</strong><p>绑定修订 {check.revision}；修改任一输入后须重新保存与校验。</p>{check.issues.length>0&&<ul>{check.issues.map((issue,index)=><li key={index}>{modelIssue(issue.code)}（{issue.code}）</li>)}</ul>}</section>}
    <section className="moo-release-impact" aria-label="数据中心消费者影响摘要">
     <h3>数据中心消费者影响摘要</h3>
