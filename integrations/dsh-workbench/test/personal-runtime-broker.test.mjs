@@ -147,10 +147,15 @@ test('runtime tools can read published kernel and semantic object pages through 
  assert.equal((await get(modelPath)).status,200);assert.equal(seen.at(-1).url,modelPath);assert.equal(seen.at(-1).match,undefined);
  const versionPath='/api/ontology/kernel/models/local-ontology/versions/23.1';
  assert.equal((await get(versionPath)).status,200);assert.equal(seen.at(-1).url,versionPath);
+ const activePath='/api/ontology/kernel/models/active?typeId=ot-mfg-0001';
+ assert.equal((await get(activePath)).status,200);assert.equal(seen.at(-1).url,activePath);
+ assert.equal((await get('/api/ontology/kernel/models/active')).status,200,'the legacy workspace pointer read stays available');
  const semanticPath='/api/data/semantic/objects?modelId=local-ontology&version=23.1&typeId=object-poc-material&page=1&pageSize=1';
  assert.equal((await get(semanticPath)).status,200);assert.equal(seen.at(-1).url,semanticPath);assert.equal(seen.at(-1).match,undefined);
  assert.equal((await get(modelPath+'&extra=1')).status,400);
  assert.equal((await get('/api/ontology/kernel/models?pageSize=51')).status,400);
+ assert.equal((await get('/api/ontology/kernel/models/active?typeId=bad%20id')).status,400);
+ assert.equal((await get(activePath+'&modelId=x')).status,400);
  assert.equal((await get('/api/data/semantic/objects?modelId=local-ontology&version=23.1&page=1&pageSize=1')).status,400);
  assert.equal((await fetch(base+modelPath,{method:'POST',headers})).status,405);
 });

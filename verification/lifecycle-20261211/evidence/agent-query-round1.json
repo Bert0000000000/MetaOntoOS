@@ -1,0 +1,53 @@
+{
+  "origin": "http://127.0.0.1:3103",
+  "preset": "metaontoos",
+  "sessionId": "session-a129911c-4085-49b8-8eda-f8fdf00b63c8",
+  "binding": {
+    "status": 200,
+    "body": "{\"bound\":true,\"sessionId\":\"session-a129911c-4085-49b8-8eda-f8fdf00b63c8\",\"expiresAt\":\"2026-12-10T20:14:00.237Z\"}"
+  },
+  "prompt": "请调用 metaontoos_object_instances 读取对象类型 ot-mfg-0001 的实例摘要（可读总数与来源），再调用 metaontoos_object_query 查询该类型前 5 行（objectId=ot-mfg-0001，mode=published，page=1，pageSize=5）。只引用工具返回的 matchingCount/complete/evidence，不要编造；用三句话说明结果与来源。",
+  "startedAt": "2026-12-10T18:14:00.879Z",
+  "finishedAt": "2026-12-10T18:14:55.924Z",
+  "finished": true,
+  "eventTypes": [
+    "permission/preset",
+    "sandbox/mode",
+    "approval/policy",
+    "agent/inbox/spliced",
+    "turn/start",
+    "step/start",
+    "system/message",
+    "user/message",
+    "request/header",
+    "request/context",
+    "session/title",
+    "session/title-llm-request",
+    "assistant/message",
+    "tool/call",
+    "tool/result",
+    "step/end",
+    "turn/end"
+  ],
+  "tools": [
+    "metaontoos_get_proposal",
+    "metaontoos_list_object_types",
+    "metaontoos_object_chart",
+    "metaontoos_object_instances",
+    "metaontoos_object_query",
+    "metaontoos_ontology_chart",
+    "metaontoos_ontology_path",
+    "metaontoos_propose_action",
+    "metaontoos_show_chart"
+  ],
+  "toolEventCount": 12,
+  "charts": [],
+  "assistant": [
+    "我先读取实例摘要，并执行分页查询。",
+    "[{\"type\":\"tool-call\",\"id\":\"call_00_ET_WdtUEWx32nRfcGepZrh40919\",\"name\":\"metaontoos_object_instances\",\"arguments\":\"{\\\"objectIds\\\": [\\\"ot-mfg-0001\\\"]}\"},{\"type\":\"tool-call\",\"id\":\"call_01_ET_T9jWBbQUp3172dQe2tvP1913\",\"name\":\"metaontoos_object_query\",\"arguments\":\"{\\\"objectId\\\": \\\"ot-mfg-0001\\\", \\\"mode\\\": \\\"published\\\", \\\"page\\\": 1, \\\"pageSize\\\": 5}\"}]",
+    "**结论：** `ot-mfg-0001`（制造·设备台账 0001，类型版本 1.1，模型修订 2）在数据中心语义对象契约下共有 **100 条可读实例**；随后 `metaontoos_object_query` 以 `mode=published` 查询的结果显示 `matchingCount=100`、`complete=true`、`evidence.scannedRows=100` 与 `evidence.totalRows=100`，说明本次聚合与分页覆盖全部 100 行，而非样本。\n\n**查询返回的前 5 行明细**如下（数据修订 revision=2，读取时间 2026-12-10T18:14:50Z）：\n\n| 编码 | 名称 | 状态 | 金额 | 启用 | out_qty | yield_rate |\n|---|---|---|---|---|---|---|\n| ot-mfg-0001-0095 | 示例记录 0095 | 正常运行 | 4515 | false | 286 | 286 |\n| ot-mfg-0001-0096 | 示例记录 0096 | 待审核 | 4552 | true | 289 | 289 |\n| ot-mfg-0001-0045 | 示例记录 0045 | 正常运行 | 2665 | false | 136 | 136 |\n| ot-mfg-0001-0085 | 示例记录 0085 | 正常运行 | 4145 | false | 256 | 256 |\n| ot-mfg-0001-0030 | 示例记录 0030 | 正常运行 | 2110 | false | 91 | 91 |\n\n**来源：** 实例摘要显示，来源由读取工具标注为 `data-center:semantic-object-contract`，关联文件资产 `a787cec6…db1d2.t.Q1NW`，数据集 `85461069…b4b7c`，批次 `f8a3ae78c9a75aa218b04479302b1c87`，样例行号为 96、97、46；但该类型的 `bindings` 数组为空，`data.totalRows=100` 与查询面的 100 行一致，因此我没有推断未声明的来源绑定，也没有提供虚构数值。\n\n需要我进一步按 `ot-mfg-0001-status` 分组计数，或按 `ot-mfg-0001-amount` 取 TopN 并生成可点击实体详情的图表吗？"
+  ],
+  "failureCount": 0,
+  "failures": [],
+  "eventCount": 27
+}

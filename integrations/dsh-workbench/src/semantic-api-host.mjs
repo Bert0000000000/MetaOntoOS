@@ -243,35 +243,23 @@ export function createSemanticApiHandler({config,authorize,origin,timeoutMs=1500
   const readActiveModel=async(typeId)=>{
    const expected=typeId??config.workspaceId;
    if(!id(expected))return finish(503,'本体数据入口尚未绑定工作区模型。');
-   let selected;
-   // A directory may expose several active model ids; only the requested identity is selected, so no
-   // active pointer is guessed from ordering. ADR 0024 directory growth: the walk follows
-   // `pagination.totalPages` (this workspace listed 612 versions over 13 pages on 2026-12-11) and
-   // refuses to pretend a type is missing when the directory exceeds the 40-page scan bound.
-   for(let page=1;!selected;page++){
-    if(page>maxDirectoryPages)return finish(503,directoryLimitMessage);
-    const directory=await readKernel('/api/ontology/kernel/models?page='+page+'&pageSize=50');
-    if(!directory)return finish(502,'本体数据服务响应无效。');
-    if(directory.status!==200)return finish([401,403,404].includes(directory.status)?directory.status:502,'当前账号无法读取已发布模型目录。');
-    const body=directory.value;
-    if(!object(body)||body.engine!=='neo4j'||!Array.isArray(body.items)||!object(body.pagination)||!count(body.pagination.totalPages))return finish(502,'本体数据服务响应无效。');
-    if(body.pagination.totalPages>maxDirectoryPages)return finish(503,directoryLimitMessage);
-    for(const raw of body.items){
-     const entry=activeModelEntry(raw);
-     if(!entry||entry.modelId!==expected||!entry.active||entry.status!=='published')continue;
-     // The workspace marker only applies to the legacy workspace path. A type identity is exhaustive.
-     if(typeId===undefined&&entry.workspaceActive!==undefined&&entry.workspaceActive!==true)continue;
-     selected=entry;break;
-    }
-    if(page>=body.pagination.totalPages)break;
-   }
-   if(!selected)return finish(404,typeId===undefined?'当前工作区没有可读取的已发布 active 模型。':'该对象类型没有可读取的已发布版本。');
-   if(abort.signal.aborted)return;
-   const detail=await readKernel('/api/ontology/kernel/models/'+encodeURIComponent(selected.modelId)+'/versions/'+encodeURIComponent(selected.version));
-   if(!detail)return finish(502,'本体数据服务响应无效。');
-   if(detail.status!==200)return finish([401,403,404].includes(detail.status)?detail.status:502,'active 本体版本不可读取。');
-   if(!activeModelRecord(detail.value,expected,selected))return finish(502,'本体数据服务响应与工作区模型不一致。');
-   return detail.value;
+   // ADR 0024: the kernel exposes the per-type active pointer directly. Composing a whole-directory
+   // walk for every active read made each tool call cost 13 page requests and could trip the
+   // semantic rate limit; the exact pointer read is one request and cannot pick a neighbouring type.
+   const query=typeId===undefined?'':'?typeId='+encodeURIComponent(typeId);
+   const active=await readKernel('/api/ontology/kernel/models/active'+query);
+   if(!active)return finish(502,'本体数据服务响应无效。');
+   if(active.status===404)return finish(404,typeId===undefined?'当前工作区没有可读取的已发布 active 模型。':'该对象类型没有可读取的已发布版本。');
+   if(active.status!==200)return finish([401,403].includes(active.status)?active.status:502,'active 本体版本不可读取。');
+   const record=active.value;
+   if(record===null||record===undefined)return finish(404,typeId===undefined?'当前工作区没有可读取的已发布 active 模型。':'该对象类型没有可读取的已发布版本。');
+   const definition=record.definition;
+   const selected=object(definition)?{modelId:definition.modelId,version:definition.version,revision:record.revision,digest:record.digest}:null;
+   if(!selected||!activeModelRecord(record,expected,selected))return finish(502,'本体数据服务响应与 active 模型不一致。');
+   // A type identity must additionally describe exactly one object type with its own id; a
+   // whole-library legacy record is never accepted under a type id.
+   if(typeId!==undefined&&(definition.objectTypes.length!==1||definition.objectTypes[0]?.id!==expected))return finish(502,'本体数据服务返回的不是对象类型版本。');
+   return record;
   };
   /**
    * Resolve one type's latest published version from the same whole-directory walk.
@@ -282,20 +270,15 @@ export function createSemanticApiHandler({config,authorize,origin,timeoutMs=1500
    * 13 pages, so the old fixed ten-page window reported real types as absent.
    */
   const resolveTypeVersion=async typeId=>{
-   for(let page=1;page<=maxDirectoryPages;page++){
-    const directory=await readKernel('/api/ontology/kernel/models?page='+page+'&pageSize=50');
-    if(!directory)return {state:'invalid'};
-    if(directory.status!==200)return {state:'failed',status:directory.status};
-    const body=directory.value;
-    if(!object(body)||!Array.isArray(body.items)||!object(body.pagination)||!count(body.pagination.totalPages))return {state:'invalid'};
-    if(body.pagination.totalPages>maxDirectoryPages)return {state:'limit'};
-    for(const raw of body.items){
-     const entry=activeModelEntry(raw);
-     if(entry&&entry.modelId===typeId&&entry.active&&entry.status==='published')return {state:'found',version:entry.version};
-    }
-    if(page>=body.pagination.totalPages)return {state:'absent'};
-   }
-   return {state:'limit'};
+   // Same exact pointer as readActiveModel, but as a plain result so page/path/table rewrites can
+   // distinguish "absent" from "unreadable" without writing a response themselves.
+   const active=await readKernel('/api/ontology/kernel/models/active?typeId='+encodeURIComponent(typeId));
+   if(!active)return {state:'invalid'};
+   if(active.status===404)return {state:'absent'};
+   if(active.status!==200)return {state:'failed',status:active.status};
+   const definition=active.value?.definition;
+   if(!object(definition)||definition.modelId!==typeId||!id(definition.version)||active.value.status!=='published')return {state:'invalid'};
+   return {state:'found',version:definition.version};
   };
   try{
    let body;if(['command','model-check','mapping-check','mapping-action'].includes(target.kind)){

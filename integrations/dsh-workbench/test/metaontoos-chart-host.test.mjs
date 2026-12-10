@@ -89,7 +89,7 @@ function largeObjectsPayload(url){
  * Fixture HTTP origin. The kernel directory is type-only by default (610 versions / 13 pages, the
  * target type on the last page); no request ever leaves 127.0.0.1.
  */
-async function fixture(t,{directory,records,table,objects,directoryFailure=null,versionFailure=null,tableFailure=null,objectsFailure=null,directoryHook=null}={}){
+async function fixture(t,{directory,records,table,objects,activeRecord=null,directoryFailure=null,versionFailure=null,tableFailure=null,objectsFailure=null,directoryHook=null}={}){
  const requests={kernel:[],table:[],objects:[]};
  const items=directory?.items??(directory?.item?null:defaultDirectoryItems()),pageSize=directory?.pageSize??50;
  const total=directory?.total??items?.length??0;
@@ -110,6 +110,23 @@ async function fixture(t,{directory,records,table,objects,directoryFailure=null,
     const page=Number(url.searchParams.get('page')),size=Number(url.searchParams.get('pageSize'));
     const pageItems=Array.from({length:Math.max(0,Math.min(size,total-(page-1)*size))},(_,index)=>itemAt(page,(page-1)*size+index)).filter(Boolean);
     send(200,{engine:'neo4j',dataRevision:'9',authorizationRevision:'8',items:pageItems,pagination:{page,pageSize:size,total,totalPages}});return;
+   }
+   // ADR 0024 exact per-type active pointer: one request, never a directory walk.
+   if(req.method==='GET'&&url.pathname==='/api/ontology/kernel/models/active'){
+    requests.kernel.push(req.url);
+    if(directoryHook&&await directoryHook(req,res))return;
+    if(directoryFailure){send(directoryFailure.status,directoryFailure.body??{});return;}
+    const requested=url.searchParams.get('typeId')??workspaceId;
+    if(requested===workspaceId){
+     const item=(directory?.items??[]).find(entry=>entry.modelId===workspaceId&&entry.status==='published'&&entry.active===true);
+     const record=item?recordMap.get(workspaceId+'@'+item.version):undefined;
+     if(record===undefined){send(404,{code:'MODEL_NOT_ACTIVE'});return;}
+     send(200,record);return;
+    }
+    // A custom directory may expose other types; only the shared fixture's type id has a record.
+    const record=requested===typeId?activeRecord??recordMap.get(requested+'@'+typeVersion):recordMap.get(requested+'@'+typeVersion);
+    if(record===undefined){send(404,{code:'MODEL_NOT_ACTIVE'});return;}
+    send(200,record);return;
    }
    const versionPath=/^\/api\/ontology\/kernel\/models\/([^/]+)\/versions\/([^/]+)$/.exec(url.pathname);
    if(req.method==='GET'&&versionPath){
@@ -193,14 +210,16 @@ test('a catalog larger than 40 pages is reported as truncated instead of pretend
  assert.equal(result.directory.complete,false);
  assert.equal(result.truncated,true);
  assert.equal(result.total,2000);
- await assert.rejects(f.tools.get('metaontoos_object_chart').execute({typeId:'ot-missing',chart:'bar',mode:'group',groupBy:'x'},f.exec()),error=>error.code==='MODEL_DIRECTORY_TOO_LARGE'&&/40 页/.test(error.message));
+ // An object chart names one exact type, so a large directory is irrelevant: the kernel pointer
+ // answers "type missing" without walking the catalog.
+ await assert.rejects(f.tools.get('metaontoos_object_chart').execute({typeId:'ot-missing',chart:'bar',mode:'group',groupBy:'x'},f.exec()),error=>error.code==='OBJECT_TYPE_NOT_FOUND');
 });
 
 test('object_instances resolves each object type by its own active published version',async t=>{
  const f=await fixture(t);await bind(f);
  const result=await f.tools.get('metaontoos_object_instances').execute({objectIds:[typeId]},f.exec());
  assert.deepEqual(f.requests.objects,[`/api/data/semantic/objects?modelId=${typeId}&version=${typeVersion}&typeId=${typeId}&page=1&pageSize=3`]);
- assert.equal(f.requests.kernel.length,14,'13 directory pages plus one immutable version read');
+ assert.equal(f.requests.kernel.length,1,'one exact active pointer, not a 13-page directory walk');
  const object=result.objects[0];
  assert.equal(object.objectId,typeId);assert.equal(object.typeId,typeId);assert.equal(object.name,'设备');assert.equal(object.key,'device');
  assert.equal(object.typeVersion,typeVersion);assert.equal(object.digest,typeDigest);assert.equal(object.modelRevision,typeRevision);
@@ -320,12 +339,12 @@ test('object_chart validates the property against the type definition before rea
  assert.equal(f.requests.table.length,0);
 });
 
-test('object_chart maps a missing type, a directory over the page bound and an invalid catalog separately',async t=>{
+test('object_chart maps a missing type, an unavailable pointer and an invalid active record separately',async t=>{
  const missing=await fixture(t);await bind(missing);
  await assert.rejects(missing.tools.get('metaontoos_object_chart').execute({typeId:'ot-missing',chart:'bar',mode:'group',groupBy:'x'},missing.exec()),error=>error.code==='OBJECT_TYPE_NOT_FOUND'&&error.message==='对象类型不存在或没有已发布版本。'&&!error.message.includes('请先发布模型'));
- const oversized=await fixture(t,{directory:{total:2250,totalPages:45,item:(page,index)=>({modelId:'ot-bulk-'+pad(page)+'-'+pad(index),version:'1.0',digest:digestFor(page*100+index),revision:1,status:'published',active:true})}});await bind(oversized);
- await assert.rejects(oversized.tools.get('metaontoos_object_chart').execute({typeId:'ot-missing',chart:'bar',mode:'group',groupBy:'x'},oversized.exec()),error=>error.code==='MODEL_DIRECTORY_TOO_LARGE');
- const invalid=await fixture(t,{directory:{items:[{modelId:typeId,version:'1.1'}]}});await bind(invalid);
+ const unavailable=await fixture(t,{directoryFailure:{status:503,body:{code:'PERSONAL_RUNTIME_UNAVAILABLE'}}});await bind(unavailable);
+ await assert.rejects(unavailable.tools.get('metaontoos_object_chart').execute({typeId,chart:'bar',mode:'group',groupBy:'ot-mfg-0001-status'},unavailable.exec()),error=>error.code==='PERSONAL_RUNTIME_UNAVAILABLE');
+ const invalid=await fixture(t,{activeRecord:{definition:{modelId:'other',version:typeVersion,objectTypes:[],relationTypes:[]},revision:typeRevision,status:'published',digest:typeDigest}});await bind(invalid);
  await assert.rejects(invalid.tools.get('metaontoos_object_chart').execute({typeId,chart:'bar',mode:'group',groupBy:'x'},invalid.exec()),error=>error.code==='MODEL_RESPONSE_INVALID');
 });
 

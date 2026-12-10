@@ -120,3 +120,15 @@ test('public command envelope disallows caller scope and applies public identity
  assert.throws(()=>api.semanticCommand({...release,payload:{...release.payload,objectId:''}}),{status:422});
  assert.throws(()=>api.semanticCommand({...release,payload:{...release.payload,source:{...release.payload.source,modelId:'../m'}}}),{status:422});
 });
+test('the active model route accepts one exact object type identity and keeps the legacy workspace read',async()=>{
+ const calls:string[]=[];
+ const {OntologyKernelController}=api.semanticControllers({activeModel:async(_identity:unknown,typeId?:string)=>{calls.push(typeId??'(workspace)');return typeId?{definition:{modelId:typeId,version:'1.1',objectTypes:[{id:typeId,properties:[]}],relationTypes:[]},revision:2,status:'published',digest:'a'.repeat(64)}:null;}});
+ const controller=new OntologyKernelController();
+ assert.deepEqual(api.semanticRequest({url:'/api/ontology/kernel/models/active?typeId=ot-mfg-0001',headers:{}},'active'),{typeId:'ot-mfg-0001'});
+ assert.deepEqual(api.semanticRequest({url:'/api/ontology/kernel/models/active',headers:{}},'active'),{});
+ const record=await controller.activeModel({url:'/api/ontology/kernel/models/active?typeId=ot-mfg-0001',headers:{}});
+ assert.equal(record.definition.modelId,'ot-mfg-0001');assert.equal(record.status,'published');
+ assert.equal(await controller.activeModel({url:'/api/ontology/kernel/models/active',headers:{}}),null);
+ assert.deepEqual(calls,['ot-mfg-0001','(workspace)']);
+ for(const url of ['/api/ontology/kernel/models/active?modelId=x','/api/ontology/kernel/models/active?typeId=..','/api/ontology/kernel/models/active?typeId=a&typeId=b'])assert.throws(()=>api.semanticRequest({url,headers:{}},'active'),{status:422},url);
+});

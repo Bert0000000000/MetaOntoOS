@@ -12,7 +12,7 @@ async function readBody(req,limit){const chunks=[];let bytes=0;if(Number(req.hea
 async function jsonResponse(response,limit=1024*1024){const chunks=[];let size=0;for await(const part of response.body??[]){size+=part.length;if(size>limit)throw failure(502);chunks.push(part);}if(!response.headers.get('content-type')?.includes('application/json'))throw failure(502);return JSON.parse(Buffer.concat(chunks).toString('utf8'));}
 const businessPath=path=>/^\/api\/ontology\/(?:model|recognition\/tasks(?:\/[A-Za-z0-9_-]{1,100}(?:\/(?:draft|prepare|start|analyze|candidates|cancel|adopt))?)?)$/.test(path);
 const kernelVersionPath=/^\/api\/ontology\/kernel\/models\/[A-Za-z0-9_-]{1,128}\/versions\/[A-Za-z0-9_.-]{1,128}$/;
-const toolReadPath=path=>path==='/api/ontology/kernel/models'||kernelVersionPath.test(path)||path==='/api/data/semantic/objects'||path==='/api/data/semantic/table';
+const toolReadPath=path=>path==='/api/ontology/kernel/models'||path==='/api/ontology/kernel/models/active'||kernelVersionPath.test(path)||path==='/api/data/semantic/objects'||path==='/api/data/semantic/table';
 const modelIdPattern=/^[A-Za-z0-9_-]{1,128}$/,versionPattern=/^[A-Za-z0-9_.-]{1,128}$/,objectIdPattern=/^[A-Za-z0-9_-]{1,160}$/;
 const positiveInt=(value,max)=>typeof value==='string'&&/^[1-9][0-9]*$/.test(value)&&Number(value)<=max;
 function toolReadQuery(url){
@@ -20,6 +20,13 @@ function toolReadQuery(url){
  if(url.pathname==='/api/ontology/kernel/models'){
   if(keys.some(key=>!['page','pageSize'].includes(key)))return false;
   return positiveInt(url.searchParams.get('page')??'',1000000)&&positiveInt(url.searchParams.get('pageSize')??'',50);
+ }
+ // ADR 0024: one exact type pointer. A type id is optional so the legacy workspace read still works;
+ // any other query key or an unknown id shape is refused.
+ if(url.pathname==='/api/ontology/kernel/models/active'){
+  if(keys.some(key=>!['typeId'].includes(key)))return false;
+  const typeId=url.searchParams.get('typeId');
+  return typeId===null||objectIdPattern.test(typeId);
  }
  if(url.pathname==='/api/data/semantic/objects'){
   if(keys.some(key=>!['modelId','version','typeId','page','pageSize'].includes(key)))return false;

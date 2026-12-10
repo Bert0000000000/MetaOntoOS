@@ -41,6 +41,11 @@ const post=async(method,args)=>{
 const created=await post('session/create',{request:{agentPreset:preset}});
 const sessionId=created?.sessionId??created?.value?.sessionId;
 if(!sessionId)throw new Error('session/create returned no sessionId: '+JSON.stringify(created).slice(0,400));
+// The platform tools read data through the browser account binding, not the model's identity.
+// A session created outside the workbench must bind its session id to the current cookie first.
+const bound=await fetch(ORIGIN+'/metaontoos-platform/recognition-session',{method:'POST',headers:{cookie,'x-metaontoos-account-match':account,'content-type':'application/json',origin:ORIGIN,accept:'application/json'},body:JSON.stringify({sessionId})});
+const binding={status:bound.status,body:await bound.text()};
+if(bound.status!==200)throw new Error('recognition-session binding failed: '+binding.status+' '+binding.body.slice(0,300));
 const startedAt=new Date().toISOString();
 const accepted=await post('session/prompt',{request:{requestId:crypto.randomUUID(),sessionId,mode:'queue',content:[{type:'text',text:prompt}]}});
 if(accepted?.accepted!==true)throw new Error('session/prompt was not accepted: '+JSON.stringify(accepted).slice(0,400));
@@ -79,7 +84,7 @@ for(const event of events){
  const value=JSON.stringify(event.data??'');
  if(/"isError":true/.test(value)||/"(error|failure)":\{/.test(value))failures.push({type:event.type,data:event.data});
 }
-const evidence={origin:ORIGIN,preset,sessionId,prompt,startedAt,finishedAt:new Date().toISOString(),finished,eventTypes:[...new Set(events.map(event=>event.type))],tools,toolEventCount:toolEvents.length,charts:chartValues.map(item=>({event:item.event,source:item.chart?.source,points:item.chart?.points?.length,title:item.chart?.title,chart:item.chart?.chart,firstTarget:item.chart?.points?.[0]?.target})),assistant,failureCount:failures.length,failures:failures.slice(0,5),eventCount:events.length};
+const evidence={origin:ORIGIN,preset,sessionId,binding,prompt,startedAt,finishedAt:new Date().toISOString(),finished,eventTypes:[...new Set(events.map(event=>event.type))],tools,toolEventCount:toolEvents.length,charts:chartValues.map(item=>({event:item.event,source:item.chart?.source,points:item.chart?.points?.length,title:item.chart?.title,chart:item.chart?.chart,firstTarget:item.chart?.points?.[0]?.target})),assistant,failureCount:failures.length,failures:failures.slice(0,5),eventCount:events.length};
 await mkdir(dirname(outFile),{recursive:true});
 await writeFile(outFile,JSON.stringify(evidence,null,2));
 console.log(JSON.stringify({sessionId,finished,eventCount:events.length,eventTypes:evidence.eventTypes,tools,charts:evidence.charts,assistant:assistant.slice(0,4),failureCount:evidence.failureCount,failures:evidence.failures.map(failure=>failure.type)},null,2));

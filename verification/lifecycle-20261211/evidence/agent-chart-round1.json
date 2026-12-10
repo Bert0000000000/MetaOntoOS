@@ -1,0 +1,79 @@
+{
+  "origin": "http://127.0.0.1:3103",
+  "preset": "metaontoos",
+  "sessionId": "session-93958900-ee9e-4a34-aae9-0f11e40ad106",
+  "binding": {
+    "status": 200,
+    "body": "{\"bound\":true,\"sessionId\":\"session-93958900-ee9e-4a34-aae9-0f11e40ad106\",\"expiresAt\":\"2026-12-10T20:12:55.843Z\"}"
+  },
+  "prompt": "请先调用 metaontoos_list_object_types 列出对象类型（前 3 个即可），然后对 typeId=ot-mfg-0001 调用 metaontoos_object_chart：chart=bar, mode=entities, propertyId=ot-mfg-0001-amount, limit=8。不要编造数据；最后用一句话说明图表来源与覆盖度。",
+  "startedAt": "2026-12-10T18:12:57.103Z",
+  "finishedAt": "2026-12-10T18:13:56.148Z",
+  "finished": true,
+  "eventTypes": [
+    "permission/preset",
+    "sandbox/mode",
+    "approval/policy",
+    "agent/inbox/spliced",
+    "turn/start",
+    "step/start",
+    "system/message",
+    "user/message",
+    "request/header",
+    "request/context",
+    "session/title",
+    "session/title-llm-request",
+    "assistant/message",
+    "tool/call",
+    "tool/result",
+    "step/end",
+    "turn/end"
+  ],
+  "tools": [
+    "metaontoos_get_proposal",
+    "metaontoos_list_object_types",
+    "metaontoos_object_chart",
+    "metaontoos_object_instances",
+    "metaontoos_object_query",
+    "metaontoos_ontology_chart",
+    "metaontoos_ontology_path",
+    "metaontoos_propose_action",
+    "metaontoos_show_chart"
+  ],
+  "toolEventCount": 20,
+  "charts": [
+    {
+      "event": "tool/result",
+      "source": {
+        "kind": "object-type",
+        "label": "对象类型 · 制造·设备台账 0001",
+        "typeId": "ot-mfg-0001",
+        "typeVersion": "1.1",
+        "digest": "caad7ff485f7f5e0f66f05d63d5fdde93958d8c7a43340ad406662a4b0adf080",
+        "revision": 2,
+        "readAt": "2026-12-10T18:13:50.656Z",
+        "totalRows": 100,
+        "scannedRows": 100,
+        "complete": true
+      },
+      "points": 8,
+      "title": "制造·设备台账 0001 · 按金额降序前8项",
+      "chart": "bar",
+      "firstTarget": {
+        "kind": "object-instance",
+        "objectId": "src_5291ceb358d1a13288081337268829cb40792ca250c050b08f9292e932e6c9c4",
+        "typeId": "ot-mfg-0001"
+      }
+    }
+  ],
+  "assistant": [
+    "我会先列出对象类型，再为 `ot-mfg-0001` 生成图表。",
+    "[{\"type\":\"tool-call\",\"id\":\"call_00_ET_fkKqWZjZZvLBQIRhOCgZ7581\",\"name\":\"metaontoos_list_object_types\",\"arguments\":\"{}\"}]",
+    "[{\"type\":\"tool-call\",\"id\":\"call_00_k2YwviCJn8euryYv1eQL3603\",\"name\":\"metaontoos_list_object_types\",\"arguments\":\"{\\\"query\\\": \\\"ot-mfg-0001\\\"}\"}]",
+    "[{\"type\":\"tool-call\",\"id\":\"call_00_46SW4mU74QA04qN5UJVZ6370\",\"name\":\"metaontoos_object_chart\",\"arguments\":\"{\\\"typeId\\\": \\\"ot-mfg-0001\\\", \\\"chart\\\": \\\"bar\\\", \\\"mode\\\": \\\"entities\\\", \\\"propertyId\\\": \\\"ot-mfg-0001-amount\\\", \\\"limit\\\": 8}\"}]",
+    "**结论**：已按要求先列出对象类型（目录共 312 项，本次仅展示前 3 项），并对 `ot-mfg-0001`（制造·设备台账 0001，v1.1，revision 2）按金额属性 `ot-mfg-0001-amount` 取前 8 条实体生成柱状图。图表显示，金额最高的记录为 4700，第 8 位为 4441，相邻记录呈规律递减；这些实体的标签为“示例记录”，说明该类型当前使用样例数据，而不是真实业务台账数据。\n\n对象类型目录（前 3 项）：\n\n| # | typeId | typeVersion | 名称 | revision |\n|---|---|---|---|---|\n| 1 | `ot-acpt-202612101753` | 1.0 | 生命周期验收对象 | 2 |\n| 2 | `ot-acpt-202612101812` | 1.0 | 生命周期验收对象 | 2 |\n| 3 | `ot-agr-0010` | 1.1 | 农业·农场 0010 | 2 |\n\n图表中的对象入口由服务端生成，可直接点击进入实体详情；若需查看字段全集、精确合计或筛选行数，我可以用 `metaontoos_object_query` 先发现字段，再进行聚合。\n\n**来源与覆盖度（一句话）**：本图由平台服务端从对象类型 `ot-mfg-0001`（v1.1，revision 2）的已发布语义契约实时读取生成，读取时间 2026-12-10T18:13:50Z，扫描 100 行，覆盖全部 100 行（complete=true，属于全量取数，不是抽样），但其中的记录目前以“示例记录”形式呈现，因此仅代表该类型当前已接入的数据，不能视为真实产线设备台账。"
+  ],
+  "failureCount": 0,
+  "failures": [],
+  "eventCount": 35
+}

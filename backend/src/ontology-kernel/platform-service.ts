@@ -211,10 +211,15 @@ export class PlatformKernelService {
  }
  relation(identity:Identity,id:string,revision?:number){return this.run(identity,(lease,_store,kernel)=>kernel.readRelation(lease,{workspaceId:lease.workspaceId,relationId:id,revision}));}
  model(identity:Identity,modelId:string,version:string,revision?:number){return this.run(identity,(lease,_store,kernel)=>kernel.readModel(lease,{workspaceId:lease.workspaceId,key:{modelId,version},revision}),'model:read');}
- activeModel(identity:Identity):Promise<ModelRecord|null>{return this.run(identity,async(lease,store,kernel)=>{
-  const ref=await store.transaction(lease.workspaceId,false,tx=>tx.getActiveModel(this.config.workspaceId));
+ /**
+  * Read the active published model. ADR 0024: a caller may name one object type explicitly; without
+  * an id the legacy workspace-wide pointer is read (which is normally absent after retirement).
+  * The kernel pointer remains per-modelId, so a type identity is an exact lookup, not a directory scan.
+  */
+ activeModel(identity:Identity,typeId?:string):Promise<ModelRecord|null>{return this.run(identity,async(lease,store,kernel)=>{
+  const ref=await store.transaction(lease.workspaceId,false,tx=>tx.getActiveModel(typeId??this.config.workspaceId));
   return ref?kernel.readModel(lease,{workspaceId:lease.workspaceId,key:{modelId:ref.modelId,version:ref.version}}):null;
- },'model:read');}
+ },'model:read',typeId);}
  private async modelAccess(lease:AuthorizationLease,resourceId?:string){
   const decision=await lease.authorizer({workspaceId:lease.workspaceId,principalId:lease.principalId,action:'model:read',...(resourceId===undefined?{}:{resourceId})});
   if(decision.revision!==lease.authorizationRevision)throw new KernelError('AUTHORIZATION_CHANGED','Authorization changed');

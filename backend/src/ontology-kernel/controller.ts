@@ -26,13 +26,16 @@ export function publicSemanticId(value:unknown):string {
  if(typeof value!=='string'||!value||value.length>128||value.trim()!==value||value==='.'||value==='..'||/[\p{Cc}\p{Cs}%/\\]/u.test(value))invalid();return value as string;
 }
 function integer(value:string|undefined,fallback?:number,max=Number.MAX_SAFE_INTEGER):number|undefined {if(value===undefined)return fallback;if(!/^(0|[1-9][0-9]*)$/.test(value))invalid();const n=Number(value);if(!Number.isSafeInteger(n)||n>max)invalid();return n;}
-export function semanticRequest(request:Pick<Request,'url'|'headers'>,kind:'none'|'detail'|'page'|'models'|'paths'|'table'):SemanticQuery|ModelDirectoryQuery|SemanticPathQuery|SemanticTableQuery|{revision?:number}|undefined {
+export function semanticRequest(request:Pick<Request,'url'|'headers'>,kind:'none'|'detail'|'page'|'models'|'paths'|'table'|'active'):SemanticQuery|ModelDirectoryQuery|SemanticPathQuery|SemanticTableQuery|{revision?:number}|{typeId?:string}|undefined {
  if(Object.keys(request.headers).some(semanticIdentityHeader))throw new DomainError('语义请求不得声明身份。',422,'CALLER_IDENTITY_FORBIDDEN');
- const url=new URL(request.url,'http://localhost'),allowed=kind==='none'?[]:kind==='detail'?['revision']:kind==='models'?['page','pageSize','dataRevision']:kind==='paths'?['modelId','version','from','to','maxDepth','limit','dataRevision']:kind==='table'?['modelId','version','typeId','limit','offset','dataRevision']:['modelId','version','typeId','page','pageSize','dataRevision','search'];const values:Record<string,string>={};
+ const url=new URL(request.url,'http://localhost'),allowed=kind==='none'?[]:kind==='detail'?['revision']:kind==='active'?['typeId']:kind==='models'?['page','pageSize','dataRevision']:kind==='paths'?['modelId','version','from','to','maxDepth','limit','dataRevision']:kind==='table'?['modelId','version','typeId','limit','offset','dataRevision']:['modelId','version','typeId','page','pageSize','dataRevision','search'];const values:Record<string,string>={};
  if((kind==='models'||kind==='paths')&&request.url.includes('?')&&(!url.searchParams.size||url.searchParams.toString()!==request.url.slice(request.url.indexOf('?')+1)))invalid();
  for(const [key,value] of url.searchParams){if(!allowed.includes(key)||Object.hasOwn(values,key))invalid();values[key]=value;}
  if(kind==='none')return;
  if(kind==='detail')return values.revision===undefined?{}:{revision:integer(values.revision)};
+ // ADR 0024: the active pointer is per object type. An optional exact type id avoids a whole
+ // directory walk just to answer "which version is current"; no id keeps the legacy workspace read.
+ if(kind==='active')return values.typeId===undefined?{}:{typeId:publicSemanticId(values.typeId)};
  if(kind==='paths'){
   // Contract: modelId, version, from and to are required. Name what is missing instead of letting
   // the first absent id fall through to the generic envelope error.
@@ -105,7 +108,7 @@ export function semanticControllers(service:PlatformKernelService){
  @Controller('api/ontology/kernel')
  class OntologyKernelController {
   @Get('models') models(@Req() request:Request){const query=semanticRequest(request,'models') as ModelDirectoryQuery;return response(()=>service.models(request.identity,query));}
-  @Get('models/active') activeModel(@Req() request:Request){semanticRequest(request,'none');return response(()=>service.activeModel(request.identity));}
+  @Get('models/active') activeModel(@Req() request:Request){const query=semanticRequest(request,'active') as {typeId?:string};return response(()=>service.activeModel(request.identity,query.typeId));}
   @Post('models/:modelId/versions/:version/check') @HttpCode(200) checkModel(@Req() request:Request,@Param('modelId') modelId:string,@Param('version') version:string,@Body() input:unknown){semanticRequest(request,'none');const expected=modelCheckRevision(input);return response(()=>service.checkModel(request.identity,id(modelId),id(version),expected));}
   @Post('commands') @HttpCode(200) command(@Req() request:Request,@Body() input:unknown){semanticRequest(request,'none');const command=semanticCommand(input);return response(()=>service.command(request.identity,command));}
   @Get('models/:modelId/versions/:version') async model(@Req() request:Request,@Param('modelId') modelId:string,@Param('version') version:string){const r=revision(request);const value=await response(()=>service.model(request.identity,id(modelId),id(version),r));if(value===null)throw new DomainError('模型版本不存在。',404,'MODEL_NOT_FOUND');return value;}

@@ -164,14 +164,18 @@ async function readTypeModel(read,directory,typeId,typeVersion){
   const record=result.value;
   return {record,modelRef:{modelId:typeId,version:typeVersion,digest:record.digest,revision:record.revision},type,name:type.name};
  }
- const selected=await directory.find(entry=>entry.modelId===typeId&&entry.status==='published'&&entry.active===true);
- if(!selected)throw typeReadError(typeUnavailableMessage,'OBJECT_TYPE_NOT_FOUND',404);
- const result=await read('/models/'+encodeURIComponent(selected.modelId)+'/versions/'+encodeURIComponent(selected.version));
+ // ADR 0024: read the kernel's exact per-type active pointer. A directory scan could take 13 page
+ // requests per tool call and race with the semantic rate limit; one pointer read cannot select a
+ // neighbouring type either.
+ const result=await read('/models/active?typeId='+encodeURIComponent(typeId));
  if(!result.ok)throw httpFailure(result,{notFoundMessage:typeUnavailableMessage,notFoundCode:'OBJECT_TYPE_NOT_FOUND'});
- if(!objectValue(result.value)||result.value.status!=='published')throw typeReadError(typeUnavailableMessage,'OBJECT_TYPE_NOT_FOUND',404);
- const type=typeRecord(result.value,{typeId,version:selected.version,revision:selected.revision,digest:selected.digest});
+ const record=result.value;
+ if(record===null||record===undefined||!objectValue(record)||record.status!=='published')throw typeReadError(typeUnavailableMessage,'OBJECT_TYPE_NOT_FOUND',404);
+ const version=record.definition?.version;
+ if(typeof version!=='string'||!typeVersionPattern.test(version))throw typeReadError(invalidResponseMessage,'MODEL_RESPONSE_INVALID',502);
+ const type=typeRecord(record,{typeId,version,revision:record.revision,digest:record.digest});
  if(!type)throw typeReadError(invalidResponseMessage,'MODEL_RESPONSE_INVALID',502);
- return {record:result.value,modelRef:{modelId:selected.modelId,version:selected.version,digest:selected.digest,revision:selected.revision},type,name:selected.objectTypeName??type.name};
+ return {record,modelRef:{modelId:typeId,version,digest:record.digest,revision:record.revision},type,name:type.name};
 }
 /**
  * Validate one `GET /api/data/semantic/objects` page before any number reaches the agent. The item
