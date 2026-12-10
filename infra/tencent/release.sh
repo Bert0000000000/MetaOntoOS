@@ -103,8 +103,9 @@ recover() {
   # still-active one, and the next successful release rewrites this file.
   local diag=''
   if [[ -s "$state/logs/$revision.log" ]]; then
-    diag=$(grep -aiE 'npm ERR|error|Error|failed|Cannot|ENOSPC|EACCES|not found|No space|exit' "$state/logs/$revision.log" | grep -aivE 'token|password|secret|api[_-]?key|authorization|bearer' | tail -n 6 | tr '\n' ' ' | cut -c1-1200 || true)
+    diag=$(tail -n 40 "$state/logs/$revision.log" | grep -aivE 'token|password|secret|api[_-]?key|authorization|bearer' | tail -n 6 | tr '\n' ' ' | cut -c1-1200 || true)
   fi
+  [[ -n $diag ]] || diag="release.sh exited $code without matching log lines"
   if [[ -n $diag ]]; then
     python3 - "$state" "$previous_revision" "$diag" <<'PY' || true
 import json,os,sys
