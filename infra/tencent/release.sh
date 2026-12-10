@@ -97,6 +97,12 @@ activate() {
 recover() {
   local code=$?
   trap - ERR
+  # Capture the failing lines before the rollback trace appends more output to the same log.
+  local diag=''
+  if [[ -s "$state/logs/$revision.log" ]]; then
+    diag=$(tail -n 200 "$state/logs/$revision.log" | grep -aivE 'token|password|secret|api[_-]?key|authorization|bearer' | tail -n 10 | tr '\n' ' ' | cut -c1-1600 || true)
+  fi
+  [[ -n $diag ]] || diag="release.sh exited $code without matching log lines"
   local result=failed
   if [[ $switched == 1 && -n $previous_revision ]]; then
     if activate "$previous"; then result=failed_rolled_back; else result=failed_rollback_failed; fi
@@ -106,11 +112,6 @@ recover() {
   # release marker so an operator can distinguish build/config/disk failures; revision stays the
   # still-active one, and the next successful release rewrites this file. This runs after the
   # rollback activation, because a successful rollback rewrites the same public marker.
-  local diag=''
-  if [[ -s "$state/logs/$revision.log" ]]; then
-    diag=$(tail -n 200 "$state/logs/$revision.log" | grep -aivE 'token|password|secret|api[_-]?key|authorization|bearer' | tail -n 10 | tr '\n' ' ' | cut -c1-1600 || true)
-  fi
-  [[ -n $diag ]] || diag="release.sh exited $code without matching log lines"
   local active
   active=$(readlink -f "$root/current" 2>/dev/null || true)
   active=${active##*/}
