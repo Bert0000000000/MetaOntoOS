@@ -4,7 +4,8 @@ import type {OntologyModel,OntologyLineage} from '../../contracts/ontology.ts';
 import type {OntologyKernelService} from '../../contracts/ontology-kernel.ts';
 import type {PlatformRecordsService} from '../../contracts/platform-records.ts';
 import {workbenchModelFromDefinition} from '../../services/ontology-workbench-projection.ts';
-import {declaresWorkspaceActive,isWorkspaceActive,workspaceActiveIndex} from '../../services/semantic-model-selection.ts';
+import {catalogTypes} from '../../services/semantic-type-selection.ts';
+import {objectTypeDisplayName} from '../ontology/kernel/ontology-display.ts';
 import {useWorkbenchUI} from '../../ui/WorkbenchUI';
 import {PlatformRecordsPanel} from './PlatformRecordsPanel';
 import {fieldLabel,recordTitle} from './OntologyObjectDataPreview';
@@ -17,6 +18,8 @@ const aborted=(error:unknown)=>(error as {name?:string})?.name==='AbortError';
 const businessTypeNames:Record<string,string>={'material':'物料','inventory':'库存情况','warehouse':'仓库','supplier':'供应商','purchase-order':'采购订单主体','purchase-order-line':'采购订单明细','bom':'BOM'};
 /** The semantic catalog carries type ids only; show a readable business name until it carries labels. */
 export function friendlyTypeName(id:string):string{
+ const generated=objectTypeDisplayName(id);
+ if(generated!==id)return generated;
  const key=id.replace(/^object-(?:poc-)?/,'').replace(/^poc-/,'');
  return businessTypeNames[key]??key.replace(/-/g,' ');
 }
@@ -87,9 +90,11 @@ export function SemanticDataExplorer({service,records,kernel,identityKey,onOpenD
  // -1 means "no explicit user choice yet"; the workspace marker (or the legacy active fallback)
  // supplies the default. Never use list order as a proxy for the platform current model.
  const q=query?.owner===owner?query:{owner,modelIndex:-1,kind:'objects' as Kind,typeId:'',page:1,pageSize:20,search:''};
- const published=catalog?.models??[],markerDeclared=declaresWorkspaceActive(published),preferredIndex=workspaceActiveIndex(published);
- const selectedIndex=q.modelIndex>=0&&q.modelIndex<published.length?q.modelIndex:preferredIndex;
- const selectedModel=selectedIndex>=0?published[selectedIndex]:undefined;
+ // ADR 0024: the selector lists object types (one active version each), not hundreds of versions.
+ const published=catalog?.models??[],typeEntries=catalogTypes(published);
+ const preferredIndex=typeEntries.findIndex(entry=>entry.active);
+ const selectedIndex=q.modelIndex>=0&&q.modelIndex<typeEntries.length?q.modelIndex:preferredIndex;
+ const selectedModel=selectedIndex>=0?typeEntries[selectedIndex]:undefined;
  const queryKey=JSON.stringify([epoch,selectedModel?.model,q.kind,q.typeId,q.page,q.pageSize,q.search]);
  const [result,setResult]=useState<{owner:typeof owner;key:string;page?:SemanticPage<Entry>;error?:string}|null>(null);
  const visible=result?.owner===owner&&result.key===queryKey?result:null;
@@ -112,17 +117,19 @@ export function SemanticDataExplorer({service,records,kernel,identityKey,onOpenD
  // A chart/AI deep link names one object; resolve it against the verified published catalog first,
  // then filter the object list to its type and open the same read-only detail the user could click.
  useEffect(()=>{
-  if(!initialObject||!catalog||published.length===0)return;
+  if(!initialObject||!catalog||typeEntries.length===0)return;
   const key=JSON.stringify([initialObject.objectId,initialObject.modelId??'',initialObject.version??'']);
   if(deepLinkStarted.current===key)return;
   deepLinkStarted.current=key;
-  let index=initialObject.modelId&&initialObject.version?published.findIndex(entry=>entry.model.modelId===initialObject.modelId&&entry.model.version===initialObject.version):-1;
-  if(index<0)index=preferredIndex;
-  // Legacy catalogs (no marker field) keep the historical first-model fallback; a backend that
-  // declares the marker but has no workspace model must not silently open another model id.
-  if(index<0&&!markerDeclared)index=0;
-  if(index<0){setDeepLink({owner,status:'error',objectId:initialObject.objectId,error:'当前工作区尚无已发布生效本体版本，无法打开深层链接对象。'});return;}
-  const target=published[index]!;
+  // Resolve the exact published type version named by the link, then switch the page to that type's
+  // selector entry (its active version). The detail still opens the exact record.
+  const exact=initialObject.modelId&&initialObject.version?published.findIndex(entry=>entry.model.modelId===initialObject.modelId&&entry.model.version===initialObject.version):-1;
+  const target=exact>=0?published[exact]:undefined;
+  let index=target?typeEntries.findIndex(entry=>entry.model.modelId===target.model.modelId):-1;
+  if(index<0)index=typeEntries.findIndex(entry=>entry.model.modelId===initialObject.modelId);
+  if(index<0)index=0;
+  if(index<0||!typeEntries[index]){setDeepLink({owner,status:'error',objectId:initialObject.objectId,error:'没有可读取的已发布对象类型，无法打开深层链接对象。'});return;}
+  const pageTarget=target??typeEntries[index]!;
   const abort=new AbortController();let active=true;
   setDeepLink({owner,status:'resolving',objectId:initialObject.objectId});
   void(async()=>{
@@ -130,13 +137,13 @@ export function SemanticDataExplorer({service,records,kernel,identityKey,onOpenD
     const record=await service.object(initialObject.objectId,undefined,abort.signal);
     if(!active||identity.current!==owner)return;
     if(!record)throw Object.assign(Error('深层链接的对象不存在或当前身份不可读取。'),{code:'OBJECT_NOT_READABLE'});
-    if(!matchModel(record.model,target.model))throw Object.assign(Error('深层链接的对象不属于该已发布本体版本，可能已归档或版本已切换。'),{code:'OBJECT_MODEL_MISMATCH'});
+    if(!matchModel(record.model,pageTarget.model))throw Object.assign(Error('深层链接的对象不属于该已发布对象类型版本，可能已归档或版本已切换。'),{code:'OBJECT_MODEL_MISMATCH'});
     setQuery({owner,modelIndex:index,kind:'objects',typeId:record.typeId,page:1,pageSize:20,search:''});
     setDeepLink({owner,status:'pending-open',objectId:record.objectId,record});
    }catch(error){if(active&&identity.current===owner&&!aborted(error))setDeepLink({owner,status:'error',objectId:initialObject.objectId,error:errorText(error)});}
   })();
   return()=>{active=false;abort.abort();};
- },[owner,catalog,initialObject,service,identityKey,published,preferredIndex,markerDeclared]);
+ },[owner,catalog,initialObject,service,identityKey,published,typeEntries,preferredIndex]);
  useEffect(()=>{
   if(deepLink?.owner!==owner||deepLink.status!=='pending-open'||!deepLink.record)return;
   if(q.typeId!==deepLink.record.typeId)return;
@@ -235,8 +242,8 @@ export function SemanticDataExplorer({service,records,kernel,identityKey,onOpenD
  };
 
  const state=current?.status?.state,types=selectedModel?(q.kind==='objects'?selectedModel.objectTypes:selectedModel.relationTypes):[];
- const currentLabel=(item:SemanticCatalog['models'][number])=>isWorkspaceActive(item,markerDeclared)?(markerDeclared?' · 当前生效':' · 当前版本'):'';
- const modelSelect=<label>已发布本体版本<select name="semantic-model" value={selectedIndex>=0?selectedIndex:''} onChange={event=>updateQuery({modelIndex:Number(event.target.value),typeId:''})}>{selectedIndex<0&&<option value="" disabled>请选择已发布本体版本</option>}{published.map((m,index)=><option key={m.model.modelId+'@'+m.model.version} value={index}>{m.model.modelId} · {m.model.version}{currentLabel(m)}</option>)}</select></label>;
+ const currentLabel=(item:SemanticCatalog['models'][number])=>item.active?' · 当前版本':'';
+ const modelSelect=<label>对象类型<select name="semantic-model" value={selectedIndex>=0?selectedIndex:''} onChange={event=>updateQuery({modelIndex:Number(event.target.value),typeId:''})}>{selectedIndex<0&&<option value="" disabled>请选择对象类型</option>}{typeEntries.map((m,index)=><option key={m.model.modelId+'@'+m.model.version} value={index}>{friendlyTypeName(m.model.modelId)} · {m.model.version}{currentLabel(m)}</option>)}</select></label>;
  const page=visible?.page,record=visibleDetail?.value;
  const items=page?.items??[];
  const pathOptions=items.flatMap(item=>'objectId' in item?[{id:entryId(item),typeId:item.typeId,name:recordTitle(item.values as Record<string,string|number|boolean>,entryId(item))}]:[]);
@@ -244,7 +251,7 @@ export function SemanticDataExplorer({service,records,kernel,identityKey,onOpenD
  const propertyNames=currentLineage?.value?Object.fromEntries(currentLineage.value.properties.map(property=>[property.propertyId,property.name])):{};
  const headerLabel=(key:string)=>propertyNames[key]??fieldLabel(key);
  return <section className="moo-semantic moo-data-workspace" data-testid="semantic-data-explorer" data-metaontoos-scroll>
-  <header className="moo-dc-page-head"><div><p className="moo-dc-eyebrow">数据中心 / 业务对象</p><h1>业务对象</h1><p className="moo-dc-description">按已发布本体版本查看业务对象与关系，追溯每项记录来自哪份数据；字段与历史数据均遵守当前权限。</p></div><Button size="sm" variant="outline" onClick={refresh}>重新读取</Button></header>
+  <header className="moo-dc-page-head"><div><p className="moo-dc-eyebrow">数据中心 / 业务对象</p><h1>业务对象</h1><p className="moo-dc-description">按对象类型查看业务对象与关系，追溯每项记录来自哪份数据；字段与历史数据均遵守当前权限。</p></div><Button size="sm" variant="outline" onClick={refresh}>重新读取</Button></header>
   <p className="moo-semantic-storage" role="status">本体权威存储 · {state==='ready'?'已就绪':state==='unconfigured'?'未配置':state==='unavailable'?'暂不可用':current?.error?'读取失败':'正在检查'}</p>
   {deepLink?.owner===owner&&deepLink.status==='resolving'&&<p role="status" className="moo-semantic-storage">正在打开深层链接对象 {deepLink.objectId}…</p>}
   {deepLink?.owner===owner&&deepLink.status==='error'&&<p role="alert" className="moo-semantic-error">无法打开深层链接对象：{deepLink.error}</p>}
@@ -253,8 +260,8 @@ export function SemanticDataExplorer({service,records,kernel,identityKey,onOpenD
   {state==='unconfigured'&&<p>平台尚未配置本体权威存储，请联系管理员完成配置后重新读取。</p>}
   {state==='unavailable'&&<p>本体权威存储暂不可用，请稍后重新读取。</p>}
   {state==='ready'&&!catalog&&!current?.error&&!current?.catalogError&&<p role="status">正在读取已发布本体版本…</p>}
-  {catalog&&published.length===0&&<p role="status">没有可读取的已发布本体版本。</p>}
-  {catalog&&published.length>0&&!selectedModel&&<>
+  {catalog&&typeEntries.length===0&&<p role="status">没有可读取的已发布对象类型。</p>}
+  {catalog&&typeEntries.length>0&&!selectedModel&&<>
    <div className="moo-semantic-controls">{modelSelect}</div>
    <p role="status">当前工作区尚无已发布生效本体版本；请从已发布版本中明确选择要浏览的本体版本。</p>
   </>}

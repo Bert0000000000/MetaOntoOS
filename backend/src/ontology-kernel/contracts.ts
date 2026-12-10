@@ -26,17 +26,16 @@ export type ModelDefinition = ModelKey & {objectTypes:ObjectType[];relationTypes
 export type ModelRecord = {definition:ModelDefinition;revision:number;status:'draft'|'published';digest:string};
 export type ModelDirectoryQuery = {page?:number;pageSize?:number;dataRevision?:string};
 /**
- * One directory entry. The kernel keeps one active pointer per `modelId`, so a workspace that
- * exposes several model ids can have several items with `active === true`.
+ * One directory entry. ADR 0024: a model is an object type, and the kernel keeps one active
+ * pointer per `modelId` (the type's latest published version). Several entries can therefore be
+ * active at once; there is no workspace-wide current model.
  *
  * - `active` / `activeInModel`: this exact revision is the published record the kernel's
- *   `modelId`-scoped active pointer names. `active` is the original directory field and keeps
- *   that meaning; `activeInModel` is the same fact under an explicit name.
- * - `workspaceActive`: the platform's current model for the bound workspace, i.e. `activeInModel`
- *   AND `modelId === config.workspaceId`. It is at most one item per directory.
+ *   `modelId`-scoped active pointer names. Both fields carry the same fact; `active` is the
+ *   original field name kept for older consumers.
  */
 export type ModelDirectoryItem = ModelRef & {
-  revision:number;status:ModelRecord['status'];active:boolean;activeInModel:boolean;workspaceActive:boolean;
+  revision:number;status:ModelRecord['status'];active:boolean;activeInModel:boolean;
 };
 export type ModelDirectory = {engine:'neo4j';dataRevision:string;authorizationRevision:string;items:ModelDirectoryItem[];pagination:{page:number;pageSize:number;total:number;totalPages:number}};
 export type ModelCheck = {model:ModelRef;revision:number;status:ModelRecord['status'];valid:boolean;issues:Array<{code:string}>};
@@ -124,6 +123,11 @@ export interface KernelTransaction {
   getDataRevision?():Promise<string>;
   listModels?(query:{offset:number;limit:number}):Promise<{items:ModelRecord[];total:number}>;
   listPublishedModels?():Promise<ModelRecord[]>;
-  listEntityIds?(kind:'objects'|'relations',query:ModelKey&{typeId?:string;offset:number;limit:number}):Promise<{ids:string[];total:number}>;
+  /**
+   * ADR 0024: a type-model lists every instance of the type, regardless of the type version the
+   * row was written under. `allVersions` is only set by the page reader for type-models; the
+   * legacy library model keeps its version-scoped listing.
+   */
+  listEntityIds?(kind:'objects'|'relations',query:ModelKey&{typeId?:string;allVersions?:boolean;offset:number;limit:number}):Promise<{ids:string[];total:number}>;
 }
 export interface KernelStore {transaction<T>(workspaceId:string,write:boolean,callback:(tx:KernelTransaction)=>Promise<T>):Promise<T>}

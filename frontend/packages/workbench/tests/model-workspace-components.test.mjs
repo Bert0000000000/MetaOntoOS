@@ -120,7 +120,7 @@ test('the center landing reads the effective snapshot once and has a single leve
  }finally{view.unmount();session.dispose();}
 });
 
-test('the version directory marks only the workspaceActive entry as current',()=>{
+test('the version directory marks each model active version as current',()=>{
  const directoryValue={engine:'neo4j',dataRevision:'1',authorizationRevision:'auth',items:[
   {modelId:'外部模型',version:'9',digest:'b'.repeat(64),revision:3,status:'published',active:true,workspaceActive:false},
   {modelId:'工作区模型',version:'22',digest:'a'.repeat(64),revision:4,status:'published',active:true,workspaceActive:true},
@@ -129,9 +129,9 @@ test('the version directory marks only the workspaceActive entry as current',()=
  const view=driver.mount(driver.ModelVersionDirectory,{directory:directoryValue,busy:false,onOpen(){},onPage(){},onRefresh(){}});
  try{
   const button=modelId=>findDataElement(view.tree,element=>element.type==='button'&&dataText(element).includes(modelId));
-  assert.doesNotMatch(dataText(button('外部模型')),/当前生效/);
-  assert.match(dataText(button('工作区模型')),/当前生效/);
-  assert.match(dataText(button('旧响应模型')),/当前生效/,'legacy active entries keep the old fallback');
+assert.match(dataText(button('外部模型')),/当前版本/,'every active model entry is current for its own type');
+assert.match(dataText(button('工作区模型')),/当前版本/);
+assert.match(dataText(button('旧响应模型')),/当前版本/,'per-model active pointers need no workspace marker');
  }finally{view.unmount();}
 });
 
@@ -146,7 +146,7 @@ test('the grouped directory lists one row per ontology with its current effectiv
  try{
   assert.match(dataText(view.tree),/本体列表/);
   assert.match(dataText(view.tree),/供应模型/);
-  assert.match(dataText(view.tree),/当前生效 批次 22/);
+  assert.match(dataText(view.tree),/当前版本 22/);
   assert.match(dataText(view.tree),/客户模型/);
   assert.match(dataText(view.tree),/草稿/);
   dataButton(view.tree,'打开本体').props.onClick();
@@ -162,11 +162,11 @@ test('the grouped directory opens the kernel-active version even when a newer dr
  const opened=[];
  const view=driver.mount(driver.ModelVersionDirectory,{directory:directoryValue,busy:false,groupByOntology:true,heading:'本体列表',onOpen:key=>opened.push(key),onPage(){},onRefresh(){}});
  try{
-  assert.match(dataText(view.tree),/当前生效 批次 22 · 内核修订 4/);
-  assert.doesNotMatch(dataText(view.tree),/当前生效 批次 23/);
+  assert.match(dataText(view.tree),/当前版本 22 · 内核修订 4/);
+  assert.doesNotMatch(dataText(view.tree),/当前版本 23/);
   dataButton(view.tree,'打开本体').props.onClick();
   assert.deepEqual(opened,[{modelId:'供应模型',version:'22'}],'the open action targets the version the header names');
-  assert.match(dataText(view.tree),/批次 23 · 内核修订 9/,'the newer draft stays reachable as a version card');
+  assert.match(dataText(view.tree),/版本 23 · 内核修订 9/,'the newer draft stays reachable as a version card');
  }finally{view.unmount();}
 });
 
@@ -177,8 +177,8 @@ test('a draft-only ontology is labelled as a draft instead of claiming an effect
  const opened=[];
  const view=driver.mount(driver.ModelVersionDirectory,{directory:directoryValue,busy:false,groupByOntology:true,heading:'本体列表',onOpen:key=>opened.push(key),onPage(){},onRefresh(){}});
  try{
-  assert.match(dataText(view.tree),/仅草稿 批次 3 · 内核修订 2/);
-  assert.doesNotMatch(dataText(view.tree),/当前生效 批次/);
+  assert.match(dataText(view.tree),/仅草稿 版本 3 · 内核修订 2/);
+  assert.doesNotMatch(dataText(view.tree),/当前版本/);
   dataButton(view.tree,'打开本体').props.onClick();
   assert.deepEqual(opened,[{modelId:'客户模型',version:'3'}]);
  }finally{view.unmount();}
@@ -191,7 +191,7 @@ test('the grouped directory filters ontologies by name and restores the full lis
  ],pagination:{page:1,pageSize:20,total:2,totalPages:1}};
  const view=driver.mount(driver.ModelVersionDirectory,{directory:directoryValue,busy:false,groupByOntology:true,heading:'本体列表',onOpen(){},onPage(){},onRefresh(){}});
  try{
-  assert.match(dataText(view.tree),/共 2 个本体 · 本页 2 个批次/);
+  assert.match(dataText(view.tree),/共 2 个本体 · 本页 2 个版本/);
   change(view,'ontology-filter','客户');view.render();
   assert.match(dataText(view.tree),/匹配 1 \/ 共 2 个本体/);
   assert.match(dataText(view.tree),/客户模型/);
@@ -229,7 +229,7 @@ test('the workbench requires a server check and an explicit confirmation before 
  const view=mountWorkbench(base,session);
  t.after(()=>view.unmount());
  await waitWorkbench(view);
-  const batchButton=tree=>findDataElement(tree,e=>e.type==='button'&&dataText(e)==='发布批次'&&typeof e.props.disabled==='boolean');
+  const batchButton=tree=>findDataElement(tree,e=>e.type==='button'&&dataText(e)==='发布本体版本'&&typeof e.props.disabled==='boolean');
   assert.equal(batchButton(view.tree).props.disabled,true);
   buttonStartingWith(view.tree,'发布校验').props.onClick();
   await view.waitFor(tree=>batchButton(tree)?.props.disabled===false,{label:'server publication check completed'});
@@ -251,7 +251,7 @@ test('unsaved model changes require an explicit keep or discard choice before sw
   await waitWorkbench(view);
   session.editModel(model=>({...model,working:{...model.working,objects:[{id:'编辑中',name:'编辑中',key:'editing',parentId:'',description:'',identifier:'',lifecycle:[],semanticRefs:[],properties:[]}]}}));
   assert.equal(session.dirty,true);
-  dataButton(view.tree,'发布批次').props.onClick();
+  dataButton(view.tree,'本体版本').props.onClick();
   const page=await view.waitFor(tree=>findDataElement(tree,e=>e.type===driver.ReleasesPage),{label:'release page'});
   findDataElement(page,e=>e.type===driver.ReleasesPage).props.onOpenDirectory({modelId:'供应模型',version:'1'});
   await view.waitFor(tree=>!!dataButton(tree,'保留输入，取消切换'),{label:'navigation guard'});
@@ -271,11 +271,11 @@ test('the publishing page scopes version records to this ontology only',()=>{
  const scoped=ownModelDirectory(directoryValue,'供应模型');
  assert.deepEqual(scoped.items.map(item=>`${item.modelId}@${item.version}`),['供应模型@1','供应模型@2'],'other model containers are not offered as a level');
  assert.equal(scoped.pagination.total,2);
- const view=driver.mount(driver.ModelVersionDirectory,{directory:scoped,busy:false,heading:'发布批次记录',showModelId:false,onOpen(){},onPage(){},onRefresh(){}});
+ const view=driver.mount(driver.ModelVersionDirectory,{directory:scoped,busy:false,heading:'本体版本记录',showModelId:false,onOpen(){},onPage(){},onRefresh(){}});
  try{
-  assert.match(dataText(view.tree),/发布批次记录/);
-  assert.match(dataText(view.tree),/批次 1 · 内核修订 1/);
-  assert.match(dataText(view.tree),/批次 2 · 内核修订 2/);
+  assert.match(dataText(view.tree),/本体版本记录/);
+  assert.match(dataText(view.tree),/版本 1 · 内核修订 1/);
+  assert.match(dataText(view.tree),/版本 2 · 内核修订 2/);
   assert.doesNotMatch(dataText(view.tree),/供应模型/,'the ontology identifier is not repeated as a pickable level');
   assert.doesNotMatch(dataText(view.tree),/外部模型/);
  }finally{view.unmount();}
@@ -290,7 +290,7 @@ test('an unknown command freezes the workbench, keeps input, and only reconcilin
   buttonStartingWith(view.tree,'保存草稿').props.onClick();
   await view.waitFor(tree=>!!dataButton(tree,'核对原操作'),{label:'unknown command reconciliation control'});
   assert.equal(buttonStartingWith(view.tree,'保存草稿').props.disabled,true);
-  assert.equal(buttonStartingWith(view.tree,'新建发布批次草稿').props.disabled,true);
+  assert.equal(buttonStartingWith(view.tree,'新建本体版本草稿').props.disabled,true);
   assert.match(dataText(view.tree),/提交结果尚未确认/);
   dataButton(view.tree,'核对原操作').props.onClick();
   await view.waitFor(tree=>/操作标记尚未确认/.test(dataText(tree))&&dataButton(tree,'核对原操作')?.props.disabled===false,{label:'missing operation reconciliation completed'});
@@ -303,7 +303,7 @@ test('the version page reads an explicit revision as read only and copies an uns
  const view=mountWorkbench(base,session);
  try{
   await waitWorkbench(view);
-  dataButton(view.tree,'发布批次').props.onClick();
+  dataButton(view.tree,'本体版本').props.onClick();
   await view.waitFor(tree=>findDataElement(tree,e=>e.type===driver.ReleasesPage),{label:'release page'});
   const page=()=>findDataElement(view.tree,e=>e.type===driver.ReleasesPage).props;
   page().onHistory('1');
@@ -435,7 +435,7 @@ test("a single ontology's state comes from its own release, never from the libra
  }finally{released.unmount();}
 });
 
-test('the ontology version tab lists that ontology release and offers its own publish entry',()=>{
+test('the ontology version tab lists that ontology release and points version publication to the version page',()=>{
  const releasedModel={...bareModel,releases:[{objectId:'产品',version:'1.0',publication:'formal',simulated:false,publishedAt:'2026-12-10T00:00:00.000Z',scope:'生产',note:'首次发布',snapshot:bareModel.working}]};
  const view=driver.mount(driver.ObjectDirectoryPage,objectPageProps({model:releasedModel,tab:'versions',onPublishObject(){}}));
  try{
@@ -443,10 +443,10 @@ test('the ontology version tab lists that ontology release and offers its own pu
   assert.match(text,/本体版本/);
   assert.match(text,/版本 1\.0/);
   assert.match(text,/首次发布/);
-  assert.ok(dataButton(view.tree,'发布本体版本'),'the ontology owns its publish entry');
+  assert.equal(dataButton(view.tree,'发布本体版本'),null,'ADR 0024 publishes type versions from the 本体版本 page, not the object tab');
  }finally{view.unmount();}
  const empty=driver.mount(driver.ObjectDirectoryPage,objectPageProps({tab:'versions',onPublishObject(){}}));
- try{assert.match(dataText(empty.tree),/该本体尚无正式版本/);}finally{empty.unmount();}
+  try{assert.match(dataText(empty.tree),/该对象类型尚无正式版本/);}finally{empty.unmount();}
 });
 
 test('the workbench hands the opened version status to the object directory and owns the only publish gate',async()=>{
@@ -458,10 +458,10 @@ test('the workbench hands the opened version status to the object directory and 
   assert.equal(directoryPage(view).props.published,undefined,'the object page no longer inherits the library batch status');
   assert.equal(directoryPage(view).props.modelVersion,undefined);
   const text=dataText(view.tree);
-  assert.match(text,/发布批次 1 · 已发布 · 只读 · 内核修订 1/,'the header names the library batch and the kernel revision');
-  assert.ok(buttonStartingWith(view.tree,'发布「'),'each ontology has its own publish entry');
+  assert.match(text,/本体版本 1 · 已发布 · 只读 · 内核修订 1/,'the header names the library batch and the kernel revision');
+  assert.equal(buttonStartingWith(view.tree,'发布「'),null,'the object-level publish entry is retired');
   assert.equal(buttonStartingWith(view.tree,'保存草稿').props.disabled,true,'a published version is read only');
-  assert.ok(buttonStartingWith(view.tree,'发布批次'),'the library batch keeps its own internal publish entry');
+  assert.ok(buttonStartingWith(view.tree,'发布本体版本'),'the type version keeps its own publish entry');
  }finally{view.unmount();session.dispose();}
  const draftApi=await service(),draftSession=new ModelWorkspaceSession(draftApi);
  await draftSession.open({modelId:'供应模型',version:'1'});
@@ -469,11 +469,11 @@ test('the workbench hands the opened version status to the object directory and 
  try{
   await waitWorkbench(draftView);
   assert.equal(directoryPage(draftView).props.published,undefined);
-  assert.match(dataText(draftView.tree),/发布批次 1 · 草稿 · 已保存 · 内核修订 1/);
+  assert.match(dataText(draftView.tree),/本体版本 1 · 草稿 · 已保存 · 内核修订 1/);
  }finally{draftView.unmount();draftSession.dispose();}
 });
 
-test('the library batch page never pretends to be an ontology version page',async()=>{
+test('the version page scopes version records to this ontology and keeps object-level archives out',async()=>{
  const api=await service(),session=new ModelWorkspaceSession(api);
  await session.open({modelId:'供应模型',version:'1'});
  const server=dir([{modelId:'供应模型',version:'1',digest:'a'.repeat(64),revision:1,status:'published',active:true},{modelId:'供应模型',version:'auto-2',digest:'b'.repeat(64),revision:6,status:'draft'}]);
@@ -482,13 +482,13 @@ test('the library batch page never pretends to be an ontology version page',asyn
   onOpenDirectory(){},onPageDirectory(){},onRefreshDirectory(){}});
  try{
   const text=dataText(view.tree);
-   assert.match(text,/发布批次是整库消费快照，不是本体版本/);
+    assert.match(text,/每个对象类型独立版本/);
   assert.doesNotMatch(text,/对象级正式版本/);
   assert.doesNotMatch(text,/发布对象版本/);
   assert.equal(findDataElement(view.tree,e=>e.props['aria-label']==='对象级正式版本只读归档'),null);
   assert.equal(findDataElement(view.tree,e=>e.type===driver.LegacyReleaseArchive),null,'the release page renders no object-level archive');
-   assert.equal(findDataElement(view.tree,e=>e.type===driver.ModelVersionDirectory).props.heading,'发布批次记录');
-  assert.equal(findDataElement(view.tree,e=>e.type===driver.ModelVersionCompare),null,'the batch page keeps object-version comparison out of the batch surface');
+   assert.equal(findDataElement(view.tree,e=>e.type===driver.ModelVersionDirectory).props.heading,'本体版本记录');
+   assert.equal(findDataElement(view.tree,e=>e.type===driver.ModelVersionCompare),null,'the version page keeps object-version comparison out');
  }finally{view.unmount();session.dispose();}
 });
 
@@ -500,8 +500,8 @@ test('the version directory keeps auto-* internal copies out of the user version
  const opened=[];
  const view=driver.mount(driver.ModelVersionDirectory,{directory:directoryValue,busy:false,groupByOntology:true,heading:'本体列表',onOpen:key=>opened.push(key),onPage(){},onRefresh(){}});
  try{
-  assert.match(dataText(view.tree),/当前生效 批次 22 · 内核修订 4/);
-  assert.doesNotMatch(dataText(view.tree),/当前生效 批次 auto-3/,'an internal working copy is never the effective version');
+  assert.match(dataText(view.tree),/当前版本 22 · 内核修订 4/);
+  assert.doesNotMatch(dataText(view.tree),/当前版本 auto-3/,'an internal working copy is never the effective version');
   const userVersions=findDataElement(view.tree,element=>element.props.className==='model-ontology-versions');
   assert.ok(userVersions,'the user version list is rendered');
   assert.equal(dataText(userVersions).includes('auto-3'),false,'the user version list contains no auto-* entry');
@@ -518,10 +518,10 @@ test('a page holding only internal copies names them instead of pretending there
  const directoryValue={engine:'neo4j',dataRevision:'1',authorizationRevision:'auth',items:[
   {modelId:'供应模型',version:'auto-7',digest:'e'.repeat(64),revision:5,status:'draft'},
  ],pagination:{page:1,pageSize:20,total:1,totalPages:1}};
- const view=driver.mount(driver.ModelVersionDirectory,{directory:directoryValue,busy:false,heading:'发布批次记录',onOpen(){},onPage(){},onRefresh(){}});
+ const view=driver.mount(driver.ModelVersionDirectory,{directory:directoryValue,busy:false,heading:'本体版本记录',onOpen(){},onPage(){},onRefresh(){}});
  try{
   const text=dataText(view.tree);
-  assert.match(text,/共 1 个批次 · 本页 0 个 · 隐藏 1 个内部工作副本/);
+  assert.match(text,/共 1 个版本 · 本页 0 个 · 隐藏 1 个内部工作副本/);
   assert.match(text,/本页 1 个条目都是内部工作副本（auto-\*），不是本体版本/);
   assert.match(text,/内部工作副本（1）· 非本体版本/);
  }finally{view.unmount();}
@@ -530,4 +530,27 @@ test('a page holding only internal copies names them instead of pretending there
 test('without an archive element the archive hash cannot open a blank center',async()=>{
  const previous=globalThis.window;globalThis.window={location:{hash:'#ontology-archive'},addEventListener:()=>{},removeEventListener:()=>{}};
  try{const view=driver.mount(driver.OntologyCenterPage,{service:await service()});assert.equal(findDataElement(view.tree,e=>e.props['aria-label']==='既有建模只读归档')??undefined,undefined);assert.equal(findDataElement(view.tree,e=>e.props['aria-label']==='本体中心').props.hidden,false);assert.equal(findDataElement(view.tree,e=>e.type==='button'&&dataText(e)==='既有建模'),null);view.unmount();}finally{globalThis.window=previous;}
+});
+
+test('without a workspace model the landing lists object types from the bounded directory',async()=>{
+ const typeDefinition={modelId:'ot-mfg-0001',version:'1.1',objectTypes:[{id:'ot-mfg-0001',properties:[]}],relationTypes:[]};
+ const typeRecord={definition:typeDefinition,revision:2,status:'published',digest:await canonicalModelDigest(typeDefinition)};
+ const items=[
+  {modelId:'ot-mfg-0001',version:'1.0',digest:'a'.repeat(64),revision:2,status:'published',active:false},
+  {modelId:'ot-mfg-0001',version:'1.1',digest:typeRecord.digest,revision:2,status:'published',active:true},
+  {modelId:'ot-ret-0002',version:'1.1',digest:'b'.repeat(64),revision:2,status:'published',active:true},
+ ];
+ const api={models:async()=>dir(items),activeModel:async()=>{throw Object.assign(Error('没有工作区模型'),{status:404});},model:async(id,version)=>id==='ot-mfg-0001'&&version==='1.1'?typeRecord:null,checkModel:async()=>null,command:async()=>{throw Error('not used');},operation:async()=>null};
+ const view=driver.mount(driver.OntologyModelWorkspace,{service:api});
+ try{
+  await view.flush();
+  const text=dataText(view.tree);
+  assert.match(text,/制造 · 0001/);
+  assert.match(text,/版本 1\.1/);
+  assert.doesNotMatch(text,/发布批次|整库快照/);
+  const row=findDataElement(view.tree,e=>e.type==='button'&&dataText(e).includes('制造 · 0001'));
+  assert.ok(row,'the landing lists the object type');
+  row.props.onClick();await view.flush();
+  assert.ok(workbench(view),'opening a type row enters its workbench');
+ }finally{view.unmount();}
 });

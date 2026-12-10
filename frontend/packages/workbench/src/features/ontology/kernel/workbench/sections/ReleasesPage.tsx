@@ -29,7 +29,7 @@ export function ReleasesPage({session,directory,directoryBusy,directoryError,che
  const ownDirectory=ownModelDirectory(directory,modelId);
   return <div className="moo-releases-layout">
    <section className="moo-modeling-panel moo-release-panel">
-    <div className="moo-object-section-heading"><div><h2>发布批次</h2><p>发布批次是整库消费快照，不是本体版本。保存为草稿修订，校验后发布；各本体自己的版本请在本体页「版本」页签发布。</p></div></div>
+    <div className="moo-object-section-heading"><div><h2>本体版本</h2><p>每个对象类型独立版本。保存为草稿、校验后发布；发布后该版本只读，历史版本保留。</p></div></div>
    {/* An existing ontology keeps its identity: it is the page context, not a field to read or
        edit. Only a brand-new draft still asks for the two identifiers it has not fixed yet. */}
     {!identityLocked&&<div className="model-fields moo-model-identity"><label>本体库标识<Input name="model-id" maxLength={128} value={modelId} disabled={busy} onChange={event=>session.setKey({modelId:event.target.value})} placeholder="例如：供应本体库"/></label><label>批次标识<Input name="model-version" maxLength={128} value={version} disabled={busy} onChange={event=>session.setKey({version:event.target.value})} placeholder="例如：2026.11.1"/></label></div>}
@@ -43,10 +43,10 @@ export function ReleasesPage({session,directory,directoryBusy,directoryError,che
     })()}
    </section>
    <div className="model-history-tools">
-    <div className="model-fields"><label>批次修订号<Input name="model-history-revision" type="number" min="0" step="1" value={history} disabled={busy} onChange={event=>onHistory(event.target.value)}/></label><Button type="button" disabled={busy} onClick={onReadHistory}>读取历史修订</Button></div>
-    <div className="model-fields"><label>新批次标识<Input name="model-copy-version" maxLength={128} value={copyVersion} disabled={busy} onChange={event=>onCopyVersionChange(event.target.value)}/></label><Button type="button" disabled={busy} onClick={onCopyVersion}>复制到新批次草稿</Button></div>   </div>
+     <div className="model-fields"><label>内核修订号<Input name="model-history-revision" type="number" min="0" step="1" value={history} disabled={busy} onChange={event=>onHistory(event.target.value)}/></label><Button type="button" disabled={busy} onClick={onReadHistory}>读取历史修订</Button></div>
+     <div className="model-fields"><label>新版本标识<Input name="model-copy-version" maxLength={128} value={copyVersion} disabled={busy} onChange={event=>onCopyVersionChange(event.target.value)}/></label><Button type="button" disabled={busy} onClick={onCopyVersion}>复制到新版本</Button></div>   </div>
    {onOpenArchive&&<p className="moo-object-muted">旧建模只读归档：<Button type="button" onClick={onOpenArchive}>打开旧建模归档</Button>（旧数据只读保留，不再作为本体权威）。</p>}
   </section>
-  <ModelVersionDirectory directory={ownDirectory} busy={directoryBusy} error={directoryError} onOpen={onOpenDirectory} onPage={onPageDirectory} onRefresh={onRefreshDirectory} disabled={busy} heading="发布批次记录" showModelId={false}/>
+  <ModelVersionDirectory directory={ownDirectory} busy={directoryBusy} error={directoryError} onOpen={onOpenDirectory} onPage={onPageDirectory} onRefresh={onRefreshDirectory} disabled={busy} heading="本体版本记录" showModelId={false}/>
  </div>;
 }

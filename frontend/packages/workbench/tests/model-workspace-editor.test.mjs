@@ -50,7 +50,7 @@ test('the single workspace renders the six business pages and the eight object t
   const tree=await view.waitFor(()=>!!directoryOf(view)&&Boolean(buttonStartingWith(view.tree,'保存草稿')),{label:'workbench editor rendered'});
   const navigation=findDataElement(tree,element=>element.props['aria-label']==='本体业务导航');
   assert.ok(navigation,'business navigation is present');
-  assert.deepEqual(navigation.props.children.map(button=>button.props.children),['本体目录','本体图谱','语义与口径','动作与编排','数据源绑定','发布批次']);
+  assert.deepEqual(navigation.props.children.map(button=>button.props.children),['本体目录','本体图谱','语义与口径','动作与编排','数据源绑定','本体版本']);
   assert.match(dataText(view.tree),/本体工作台/);
   assert.match(dataText(view.tree),/一体化建模/);
  }finally{view.unmount();session.dispose();}
@@ -81,7 +81,7 @@ test('a model carrying sections opens every partition in the workbench and keeps
   assert.equal(props.model.working.valueRules.length,1);
   assert.equal(props.model.semantics.items.length,2);
   assert.ok(props.model.releases.length>=1);
-  assert.match(dataText(view.tree),/发布批次 22/);
+  assert.match(dataText(view.tree),/本体版本 22/);
   assert.doesNotMatch(dataText(view.tree),/local-ontology/);
   assert.match(dataText(view.tree),/草稿 · 已保存/);
  }finally{view.unmount();session.dispose();}
@@ -116,7 +116,7 @@ test('copying to a new version keeps every workbench partition and opens it as a
  const {service}=await kernel(),session=await openSession(service),view=mountEditor(session);
  try{
   await waitDirectory(view);
-  dataButton(view.tree,'发布批次').props.onClick();
+  dataButton(view.tree,'本体版本').props.onClick();
   const tree=await view.waitFor(()=>!!findDataElement(view.tree,element=>element.type===driver.ReleasesPage),{label:'release page mounted'});
   const page=findDataElement(tree,element=>element.type===driver.ReleasesPage);
   page.props.onCopyVersionChange('23');
@@ -157,7 +157,7 @@ test('publication requires a server check and an explicit confirmation, and the 
  const {service,writes}=await kernel(),session=await openSession(service),view=mountEditor(session);
  try{
   await waitDirectory(view);
-  const batchButton=tree=>findDataElement(tree,e=>e.type==='button'&&dataText(e)==='发布批次'&&typeof e.props.disabled==='boolean');
+  const batchButton=tree=>findDataElement(tree,e=>e.type==='button'&&dataText(e)==='发布本体版本'&&typeof e.props.disabled==='boolean');
   assert.equal(batchButton(view.tree).props.disabled,true);
   buttonStartingWith(view.tree,'发布校验').props.onClick();
   await view.waitFor(tree=>batchButton(tree)?.props.disabled===false,{label:'server check completed'});

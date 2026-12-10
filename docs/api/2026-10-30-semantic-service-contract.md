@@ -79,6 +79,8 @@ x-metaontoos-account / x-identity / x-workspace / … → 422 CALLER_IDENTITY_FO
 
 两个显式字段都是**加性可选字段**：旧后端可省略，前端/宿主此时回退旧 `active` 选择；一旦后端声明了 `workspaceActive`（即使全部为 `false`），消费方只认 `workspaceActive === true`，不得用其他 `modelId` 的 `active` 顶替。`workspaceActive === true` 必然同时 `active === true`。数据中心的业务对象、平台记录与数据服务页面按此规则选择默认模型；目录顺序不参与选择。
 
+> 2026-12-10 起（ADR 0024）：新后端目录**不再发出** `workspaceActive`，工作区默认版本随之退役。类型身份与读取规则见本文末「对象类型身份（ADR 0024）」；上两段保留为过渡期兼容说明。
+
 ### 版本选择、激活与两个数据面（2026-11-30）
 
 - **默认读取哪个版本**：目录中 `workspaceActive === true` 的唯一条目就是工作区默认本体版本；没有该标记时不存在默认工作区版本，消费方不得按目录顺序、其他 `modelId` 的 `active` 或“最新发布”自行推断。`GET /api/ontology/kernel/models/active` 返回同一事实。分页接口 `objects`/`relations`/`paths` 始终要求显式 `modelId` + `version`，服务端不会替调用方改选默认版本。
@@ -240,3 +242,18 @@ X-MetaOntoOS-Api-Version: 1
 结论：服务账号能在浏览器之外认证，但平台 API 边界只接受宿主令牌。**已按此把契约定为"外部一律经宿主转发"**。
 
 探测用的实例、临时配置与进程均已清理，未改动 3103/3104。
+
+## 对象类型身份（ADR 0024，2026-12-10）
+
+ADR 0024 取消整库发布批次：**本体 = 对象类型**，版本属于对象类型；本体库不是版本化实体。对宿主边界而言，下列参数是**加性**的，旧参数在过渡期继续可用。
+
+| 接口 | 新参数 | 规则 |
+| --- | --- | --- |
+| `GET /objects`、`/relations` | `typeId`（替代 `modelId`）、`typeVersion`（替代 `version`，可选） | `typeId` 单独出现时，宿主解析该类型**最新已发布版本**；没有则 404。给 `typeVersion` 则按该版本读取。 |
+| `GET /paths` | 同上，另需 `from`、`to` | 同上；路径只在所请求的类型版本内搜索。 |
+| `GET /models/active?typeId=T` | `typeId` | 返回类型 T 的 active 已发布版本；不带 `typeId` 时保留工作区旧行为一个过渡期。 |
+
+- 同一请求不得混用身份：`typeId` 与 `typeVersion` 不能与 `modelId`/`version` 交叉出现（同时出现按 400 拒绝）。旧 `modelId + version + typeId(过滤)` 形态保持原义。
+- 目录不再发出 `workspaceActive`；每个模型只暴露自己的 `active`（= 该类型最新正式版本）。
+- 消费方默认读各类型最新已发布版本；需要可复现时按类型 pin `typeVersion`。**不承诺跨类型同一时点快照**，跨类型一致性由消费方固定各类型版本负责。
+- 过渡期结束后移除工作区级 `models/active` 与 `workspaceActive` 术语；旧参数在数据中心与 AI 工具迁移完成后下线。

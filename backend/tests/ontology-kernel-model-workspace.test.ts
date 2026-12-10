@@ -27,7 +27,7 @@ function fixture(records=[record('a','1'),record('a','2','published'),record('b'
 test('model directory includes drafts and published current versions with stable bounded pages and active markers',async()=>{
  const f=fixture(),first=await f.api.models(identity,{page:1,pageSize:2});
  assert.equal(first.items[0].status,'draft');
- assert.deepEqual(first,{engine:'neo4j',dataRevision:'3',authorizationRevision:'7',items:[{modelId:'a',version:'1',digest:f.records[0].digest,revision:1,status:'draft',active:false,activeInModel:false,workspaceActive:false},{modelId:'a',version:'2',digest:f.records[1].digest,revision:2,status:'published',active:true,activeInModel:true,workspaceActive:false}],pagination:{page:1,pageSize:2,total:3,totalPages:2}});
+ assert.deepEqual(first,{engine:'neo4j',dataRevision:'3',authorizationRevision:'7',items:[{modelId:'a',version:'1',digest:f.records[0].digest,revision:1,status:'draft',active:false,activeInModel:false},{modelId:'a',version:'2',digest:f.records[1].digest,revision:2,status:'published',active:true,activeInModel:true}],pagination:{page:1,pageSize:2,total:3,totalPages:2}});
  const second=await f.api.models(identity,{page:2,pageSize:2,dataRevision:'3'});assert.equal(second.items[0].modelId,'b');assert.equal(second.items.length,1);
  const empty=fixture([]);assert.deepEqual((await empty.api.models(identity,{})).pagination,{page:1,pageSize:20,total:0,totalPages:1});
  await assert.rejects(empty.api.models(identity,{page:2}),{code:'SEMANTIC_PAGE_OUT_OF_RANGE'});assert.equal(f.writes(),0);
@@ -45,17 +45,17 @@ test('active model controller reads only the workspace bound model',async()=>{
  assert.equal(active.definition.version,'2');
 });
 
-test('directory separates the per-model active pointer from the bound workspace active model',async()=>{
- // Two model ids each have their own active pointer. Only the model id bound to the workspace is
- // the platform's current model; consumers must not infer that from directory ordering.
+test('every model exposes only its own active pointer (ADR 0024)',async()=>{
+ // Each model id keeps its own active pointer. There is no workspace-wide current model and no
+ // marker that would let a consumer infer one from directory ordering.
  const f=fixture([record('w','1'),record('w','2','published'),record('other','1','published')],'w');
  const page=await f.api.models(identity,{});
  const item=(modelId:string,version:string)=>page.items.find((entry:any)=>entry.modelId===modelId&&entry.version===version)!;
  const draft=item('w','1'),current=item('w','2'),other=item('other','1');
- assert.deepEqual({active:draft.active,activeInModel:draft.activeInModel,workspaceActive:draft.workspaceActive},{active:false,activeInModel:false,workspaceActive:false});
- assert.deepEqual({active:current.active,activeInModel:current.activeInModel,workspaceActive:current.workspaceActive},{active:true,activeInModel:true,workspaceActive:true});
- assert.deepEqual({active:other.active,activeInModel:other.activeInModel,workspaceActive:other.workspaceActive},{active:true,activeInModel:true,workspaceActive:false});
- assert.equal(page.items.filter((entry:any)=>entry.workspaceActive).length,1,'the directory exposes at most one workspace-active model');
+ assert.deepEqual({active:draft.active,activeInModel:draft.activeInModel},{active:false,activeInModel:false});
+ assert.deepEqual({active:current.active,activeInModel:current.activeInModel},{active:true,activeInModel:true});
+ assert.deepEqual({active:other.active,activeInModel:other.activeInModel},{active:true,activeInModel:true});
+ assert.ok(page.items.every((entry:any)=>entry.workspaceActive===undefined),'the workspace marker is retired');
 });
 
 test('directory rejects stale or changing Graph revisions and checks permission again before returning',async()=>{

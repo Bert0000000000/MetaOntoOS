@@ -6,7 +6,7 @@ import {ObjectTypeDirectory} from './ObjectTypeDirectory.tsx';
 import {modelError} from './model-messages.ts';
 import {OntologyWorkbenchEditor} from './workbench/OntologyWorkbenchEditor.tsx';
 import {RecognitionToolPanel} from './workbench/RecognitionToolPanel.tsx';
-import {ontologyDisplayName} from './ontology-display.ts';
+import {ontologyDisplayName,objectTypeDisplayName} from './ontology-display.ts';
 import type {BusinessPage,ObjectTab} from './workbench/record-templates.ts';
 import type {OntologyDataPreviewContent} from '../../data/OntologyObjectDataPreview.tsx';
 import type {ModelImpactRender} from '../../../contracts/model-impact-injection.ts';
@@ -62,7 +62,13 @@ export function OntologyModelWorkspace({service,identityKey,initialPage,initialT
   if(!service.activeModel){setActiveSnapshot({busy:false,error:'当前服务不支持读取生效版本。'});return;}
   setActiveSnapshot(current=>({...current,busy:true,error:undefined}));
   try{const value=await service.activeModel();if(generation!==activeGeneration.current)return;setActiveSnapshot({busy:false,record:value??undefined});}
-  catch(error){if(generation!==activeGeneration.current)return;setActiveSnapshot(current=>({busy:false,record:current.record,error:modelError(error)}));}
+  catch(error){
+   if(generation!==activeGeneration.current)return;
+   // ADR 0024: a workspace-wide active model is optional. A missing one is the normal type-first
+   // state, not an error; every other failure stays visible with its retry.
+   if((error as {status?:number}).status===404){setActiveSnapshot({busy:false,record:undefined});return;}
+   setActiveSnapshot(current=>({busy:false,record:current.record,error:modelError(error)}));
+  }
  };
  const autoOpenedActive=useRef(false);
  useEffect(()=>{const stop=session.subscribe(()=>redraw(value=>value+1));void session.loadDirectory(1,true);return()=>{stop();if(!providedSession)session.dispose();};},[session,providedSession]);
@@ -78,9 +84,12 @@ export function OntologyModelWorkspace({service,identityKey,initialPage,initialT
   if(!directory||session.snapshot.directoryBusy)return;
   let cancelled=false;
   const open=async()=>{
-   let active:ModelKey|undefined;
    const items=directory.items;
+   // ADR 0024: a deep link may name an object type directly; open that type's active version.
+   const direct=items.find(entry=>entry.modelId===initialObjectId&&entry.active);
+   let active:ModelKey|undefined=direct?{modelId:direct.modelId,version:direct.version}:undefined;
    const declaredWorkspace=items.some(entry=>typeof entry.workspaceActive==='boolean');
+   if(!active){
    // The directory can list several per-`modelId` active entries. The explicit workspace marker is
    // the only safe first-screen choice when present; older backends omit it and keep the previous
    // single-active fallback (the workspace adapter is still preferred when it is available).
@@ -103,6 +112,7 @@ export function OntologyModelWorkspace({service,identityKey,initialPage,initialT
     const item=items.find(entry=>entry.active);
     if(item)active={modelId:item.modelId,version:item.version};
    }
+   }
    if(cancelled||autoOpenedActive.current)return;
    autoOpenedActive.current=true;
    if(!active)return;
@@ -122,20 +132,40 @@ export function OntologyModelWorkspace({service,identityKey,initialPage,initialT
   // where a draft version can be created and object types can be added.
   const openActiveWorkbench=()=>{const record=activeSnapshot.record;if(!record)return;void session.open({modelId:record.definition.modelId,version:record.definition.version});};
  const closeRecognition=()=>{setRecognitionOpen(false);setRecognitionTaskId(undefined);clearRecognitionHash();};
- const editor=session.snapshot.editor;
+  // ADR 0024 fallback: without a workspace-wide model, the landing lists object types (one active
+  // version per type) straight from the bounded kernel directory.
+  const directory=session.snapshot.directory,typeRows:Array<{modelId:string;version:string;revision:number}>=[];
+  if(directory){
+   const byModel=new Map<string,(typeof directory.items)[number]>();
+   for(const item of directory.items){const current=byModel.get(item.modelId);if(!current||(!current.active&&item.active))byModel.set(item.modelId,item);}
+   for(const item of [...byModel.values()].sort((left,right)=>left.modelId.localeCompare(right.modelId,'zh-CN')))typeRows.push({modelId:item.modelId,version:item.version,revision:item.revision});
+  }
+  const editor=session.snapshot.editor;
  const content=editor
   ?<OntologyWorkbenchEditor session={session} identityKey={identityKey} initialPage={initialPage} initialTab={initialTab} initialObjectId={pendingObjectId??initialObjectId} onOpenArchive={onOpenArchive} onOpenDataCenter={onOpenDataCenter} onOpenRecognition={openRecognition} dataPreview={dataPreview} dataCenterImpact={dataCenterImpact} canWrite={canWrite}/>
   :<section className="ontology-model-landing" aria-label="本体列表">
    <header className="model-landing-hero">
-    <div className="model-landing-hero-copy"><p className="model-eyebrow">NEO4J · 本体库 · {ontologyDisplayName(activeSnapshot.record?.definition.modelId)}</p><h1>本体列表</h1><p className="model-landing-lead">每个本体是一份独立的业务语义定义，包含自己的属性、语义、关系、动作与数据绑定。列表展示当前发布批次中的 310 个本体；点开即可编辑，发布时生成本体自己的版本。整库 1.0/1.1 是发布批次，不是本体版本。</p></div>
-    {canWrite===false?<div className="model-landing-hero-actions"><span className="moo-object-tag" data-testid="ontology-landing-readonly">只读身份 · 不能上传或修改本体</span></div>:<div className="model-landing-hero-actions">{recognition?<button type="button" className="model-primary model-landing-cta" onClick={()=>openRecognition?.()}>上传文档识别</button>:<button type="button" className="model-primary model-landing-cta" disabled title="识别服务尚未接入，无法上传文件。">上传文档识别</button>}<button type="button" className="model-outline model-landing-cta" disabled={!!session.snapshot.pending||!activeSnapshot.record} onClick={openActiveWorkbench} title="打开本体工作台；创建发布批次草稿后可新建本体">新建 / 编辑本体</button></div>}
+    <div className="model-landing-hero-copy"><p className="model-eyebrow">NEO4J · 本体库{activeSnapshot.record?` · ${ontologyDisplayName(activeSnapshot.record.definition.modelId)}`:''}</p><h1>本体列表</h1><p className="model-landing-lead">{activeSnapshot.record?'每个本体是一份独立的业务语义定义，包含自己的属性、语义、关系、动作与数据绑定。列表展示本体库中的对象类型；点开即可编辑，发布时生成本体自己的版本。':'每个对象类型是一份独立的本体，包含自己的属性、语义、关系、动作与数据绑定。列表按类型列出版本；点开即可编辑并发布该类型的新版本。'}</p></div>
+    {canWrite===false?<div className="model-landing-hero-actions"><span className="moo-object-tag" data-testid="ontology-landing-readonly">只读身份 · 不能上传或修改本体</span></div>:<div className="model-landing-hero-actions">{recognition?<button type="button" className="model-primary model-landing-cta" onClick={()=>openRecognition?.()}>上传文档识别</button>:<button type="button" className="model-primary model-landing-cta" disabled title="识别服务尚未接入，无法上传文件。">上传文档识别</button>}<button type="button" className="model-outline model-landing-cta" disabled={!!session.snapshot.pending} onClick={activeSnapshot.record?openActiveWorkbench:()=>session.create()} title={activeSnapshot.record?'打开本体工作台；创建版本草稿后可编辑':'新建一个对象类型草稿'}>新建 / 编辑本体</button></div>}
    </header>
    <main className="model-landing-panel model-workspace-main" aria-label="本体列表" aria-busy={!!session.snapshot.busy||activeSnapshot.busy}>
     {session.snapshot.error&&<p role="alert" className="model-error">{session.snapshot.error}</p>}
     {session.snapshot.notice&&<p role="status" className="model-notice">{session.snapshot.notice}</p>}
     {session.snapshot.pending&&<section className="model-pending" aria-label="操作核对"><strong>{session.snapshot.pending.phase==='committed'?'提交已确认，读回待恢复':session.snapshot.pending.phase==='unknown'?'提交结果尚未确认':'正在提交'}</strong><p>操作标识 <code>{session.snapshot.pending.command.operationId}</code></p>{session.snapshot.pending.phase==='unknown'&&<button type="button" disabled={!!session.snapshot.busy} onClick={()=>void session.reconcile()}>核对原操作</button>}{session.snapshot.pending.phase==='committed'&&<button type="button" disabled={!!session.snapshot.busy} onClick={()=>void session.readCommitted()}>重新读取已提交修订</button>}</section>}
     {session.snapshot.busy==='read'&&<p role="status" className="model-landing-loading">正在读取本体定义…</p>}
-    <ObjectTypeDirectory record={activeSnapshot.record} busy={activeSnapshot.busy} error={activeSnapshot.error} disabled={!!session.snapshot.pending} onOpen={openObject} onRefresh={()=>void loadActiveRef.current()}/>
+    {activeSnapshot.record||activeSnapshot.busy||activeSnapshot.error
+     ?<ObjectTypeDirectory record={activeSnapshot.record} busy={activeSnapshot.busy} error={activeSnapshot.error} disabled={!!session.snapshot.pending} onOpen={openObject} onRefresh={()=>void loadActiveRef.current()}/>
+     :<section className="model-type-list" aria-label="对象类型列表">
+      {activeSnapshot.error&&<p className="moo-object-muted" role="status">当前工作区按对象类型读取，不再有整库生效版本。</p>}
+      {session.snapshot.directoryError&&<p role="alert" className="model-error">{session.snapshot.directoryError}<button type="button" onClick={()=>void session.loadDirectory(1,true)}>重新读取</button></p>}
+      {directory
+       ?<>
+        <p className="moo-object-muted" role="status">共 {directory.pagination.total} 个版本 · 本页 {typeRows.length} 个对象类型</p>
+        {typeRows.length?<ul className="model-type-items">{typeRows.map(row=><li key={row.modelId}><button type="button" disabled={!!session.snapshot.pending} onClick={()=>void session.open({modelId:row.modelId,version:row.version})}><strong>{objectTypeDisplayName(row.modelId)}</strong><span>版本 {row.version} · 内核修订 {row.revision}</span><small>{row.modelId}</small></button></li>)}</ul>:<p role="status">本页没有对象类型。</p>}
+        {directory.pagination.totalPages>1&&<div className="model-type-pager"><button type="button" disabled={(directory.pagination.page??1)<=1} onClick={()=>void session.loadDirectory((directory.pagination.page??1)-1)}>上一页</button><span>第 {directory.pagination.page} / {directory.pagination.totalPages} 页</span><button type="button" disabled={(directory.pagination.page??1)>=directory.pagination.totalPages} onClick={()=>void session.loadDirectory((directory.pagination.page??1)+1)}>下一页</button></div>}
+       </>
+       :<p role="status">正在读取对象类型…</p>}
+     </section>}
    </main>
   </section>;
  return <>{content}{recognitionOpen&&<RecognitionToolPanel service={recognition} kernel={service} taskId={recognitionTaskId} onClose={closeRecognition}/>}</>;

@@ -89,16 +89,22 @@ export class PlatformKernelService {
    // only the bound workspace id is "current".
    const activeInModel=active?.version===d.version&&active.digest===record.digest;
    for(const type of d.objectTypes){let propertyCount=0;for(const p of type.properties){try{await lease.authorizer({workspaceId:lease.workspaceId,principalId:lease.principalId,action:'object:read',field:p.id});propertyCount++;}catch(error){if(!(error instanceof KernelError&&error.code==='FORBIDDEN'))throw error;}}objectTypes.push({id:type.id,propertyCount});}
-   models.push({model:{modelId:d.modelId,version:d.version,digest:record.digest},active:activeInModel,activeInModel,workspaceActive:activeInModel&&d.modelId===this.config.workspaceId,objectTypes,relationTypes:d.relationTypes.map(type=>({id:type.id,roles:type.roles.map(role=>({id:role.id,objectTypeIds:role.objectTypeIds,min:role.min,max:role.max}))}))});
+    // ADR 0024: every model is an object type with its own active pointer. There is no workspace
+    // model, so no entry is marked as the platform-wide current model.
+    models.push({model:{modelId:d.modelId,version:d.version,digest:record.digest},active:activeInModel,activeInModel,objectTypes,relationTypes:d.relationTypes.map(type=>({id:type.id,roles:type.roles.map(role=>({id:role.id,objectTypeIds:role.objectTypeIds,min:role.min,max:role.max}))}))});
   }return models;});
   if(dataRevision!==await store.transaction(lease.workspaceId,false,tx=>browse(tx).getDataRevision()))changed();lease.assertUnexpired();return {engine:'neo4j',dataRevision,authorizationRevision:lease.authorizationRevision,models};
  });}
- async page(identity:Identity,kind:'objects'|'relations',query:SemanticQuery):Promise<SemanticPage<SemanticObject|SemanticRelation>>{return this.run(identity,async(lease,store,kernel)=>{
+  async page(identity:Identity,kind:'objects'|'relations',query:SemanticQuery):Promise<SemanticPage<SemanticObject|SemanticRelation>>{return this.run(identity,async(lease,store,kernel)=>{
   await this.readAccess(lease);const page=query.page??1,pageSize=query.pageSize??20;
-  const start=await store.transaction(lease.workspaceId,false,async tx=>{const dataRevision=await browse(tx).getDataRevision();if(query.dataRevision!==undefined&&query.dataRevision!==dataRevision)changed();const model=await tx.getModel(query);if(!model||model.status!=='published')throw new DomainError('模型版本不存在。',404,'MODEL_NOT_FOUND');const selected=await browse(tx).listEntityIds(kind,{modelId:query.modelId,version:query.version,...(query.typeId?{typeId:query.typeId}:{}),...(query.search?{search:query.search}:{}),offset:(page-1)*pageSize,limit:pageSize});return {dataRevision,model:{modelId:query.modelId,version:query.version,digest:model.digest},...selected};});
+  const start=await store.transaction(lease.workspaceId,false,async tx=>{const dataRevision=await browse(tx).getDataRevision();if(query.dataRevision!==undefined&&query.dataRevision!==dataRevision)changed();const model=await tx.getModel(query);if(!model||model.status!=='published')throw new DomainError('模型版本不存在。',404,'MODEL_NOT_FOUND');const typeModel=model.definition.objectTypes.length===1&&model.definition.objectTypes[0]?.id===model.definition.modelId;const selected=await browse(tx).listEntityIds(kind,{modelId:query.modelId,version:query.version,...(typeModel?{allVersions:true}:{}),...(query.typeId?{typeId:query.typeId}:{}),...(query.search?{search:query.search}:{}),offset:(page-1)*pageSize,limit:pageSize});return {dataRevision,typeModel,model:{modelId:query.modelId,version:query.version,digest:model.digest},...selected};});
   const totalPages=Math.max(1,Math.ceil(start.total/pageSize));if(page>totalPages)throw new DomainError('页码超出当前范围。',422,'SEMANTIC_PAGE_OUT_OF_RANGE');
   const items:Array<SemanticObject|SemanticRelation>=[];
   for(const id of start.ids){const value=kind==='objects'?await kernel.readObject(lease,{workspaceId:lease.workspaceId,objectId:id}):await kernel.readRelation(lease,{workspaceId:lease.workspaceId,relationId:id});if(!value)changed();items.push(value!);}
+  // ADR 0024: a type-model reads its instances across the type's versions. The row's stored model
+  // remains the provenance authority in the graph revision, but the page is the requested type
+  // version so the semantic contract stays self-consistent.
+  if(start.typeModel)for(const item of items)item.model=start.model;
   if(start.dataRevision!==await store.transaction(lease.workspaceId,false,tx=>browse(tx).getDataRevision()))changed();lease.assertUnexpired();
   return {items,model:start.model,dataRevision:start.dataRevision,authorizationRevision:lease.authorizationRevision,pagination:{page,pageSize,total:start.total,totalPages}};
  });}
@@ -216,7 +222,7 @@ export class PlatformKernelService {
      // explicit fields separate that fact from the platform-wide workspace model: several model
      // ids may each be active in one workspace, but only the bound workspace id is "current".
      const activeInModel=record.status==='published'&&active?.version===d.version&&active.digest===record.digest;
-     items.push({modelId:d.modelId,version:d.version,digest:record.digest,revision:record.revision,status:record.status,active:activeInModel,activeInModel,workspaceActive:activeInModel&&d.modelId===this.config.workspaceId});
+      items.push({modelId:d.modelId,version:d.version,digest:record.digest,revision:record.revision,status:record.status,active:activeInModel,activeInModel});
     }
     return {dataRevision,items,pagination:{page,pageSize,total:selected.total,totalPages}};
    });

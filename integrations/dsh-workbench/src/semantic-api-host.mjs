@@ -53,24 +53,38 @@ function validQuery(kind,raw){
  if(kind==='paths'){
   const p=new URLSearchParams(raw);if(!raw||p.toString()!==raw)return false;
   for(const [k,v]of p){
-   if(!['modelId','version','from','to','maxDepth','limit','dataRevision'].includes(k)||p.getAll(k).length!==1)return false;
-   if(['modelId','version','from','to'].includes(k)&&!id(v))return false;
+   if(!['modelId','version','typeId','typeVersion','from','to','maxDepth','limit','dataRevision'].includes(k)||p.getAll(k).length!==1)return false;
+   if(['modelId','version','typeId','typeVersion','from','to'].includes(k)&&!id(v))return false;
    if(k==='maxDepth'&&(!/^[1-9][0-9]*$/.test(v)||Number(v)<1||Number(v)>4))return false;
    if(k==='limit'&&(!/^[1-9][0-9]*$/.test(v)||Number(v)<1||Number(v)>20))return false;
    if(k==='dataRevision'&&!revisionTag(v))return false;
   }
-  return p.has('modelId')&&p.has('version')&&p.has('from')&&p.has('to')&&p.get('from')!==p.get('to');
+  // ADR 0024: a type id may carry the identity instead of (modelId, version); typeVersion pins the
+  // type version, and omitting it lets the host resolve the type's latest published version.
+  const hasModel=p.has('modelId'),hasType=p.has('typeId');
+  if(hasModel&&p.has('typeVersion')||!hasModel&&p.has('version')||!hasModel&&!hasType)return false;
+  return p.has('from')&&p.has('to')&&p.get('from')!==p.get('to');
+ }
+ if(kind==='active-model'){
+  const p=new URLSearchParams(raw);if(!raw||p.toString()!==raw)return false;
+  const keys=[...p.keys()];if(keys.length!==1||keys[0]!=='typeId')return false;
+  return id(p.get('typeId'));
  }
  if(!['page','detail','models'].includes(kind))return false;
- const params=new URLSearchParams(raw),allowed=kind==='page'?['modelId','version','typeId','page','pageSize','dataRevision','search']:kind==='models'?['page','pageSize','dataRevision']:['revision'];
- if(!raw||params.toString()!==raw)return false;
- for(const [key,value]of params){if(!allowed.includes(key)||params.getAll(key).length!==1)return false;
-  if(['modelId','version','typeId'].includes(key)&&!id(value))return false;
-  if(['page','pageSize','revision'].includes(key)&&(!/^(?:0|[1-9][0-9]*)$/.test(value)||!count(Number(value))||key!=='revision'&&(Number(value)<1||Number(value)>(key==='page'?1000000:50))))return false;
-  if(key==='dataRevision'&&!revisionTag(value))return false;
-  if(key==='search'&&(value.length<1||value.length>100||/[\u0000-\u001f\u007f]/.test(value)))return false;
- }
- return kind!=='page'||params.has('modelId')&&params.has('version');
+  const params=new URLSearchParams(raw),allowed=kind==='page'?['modelId','version','typeId','typeVersion','page','pageSize','dataRevision','search']:kind==='models'?['page','pageSize','dataRevision']:['revision'];
+  if(!raw||params.toString()!==raw)return false;
+  for(const [key,value]of params){if(!allowed.includes(key)||params.getAll(key).length!==1)return false;
+   if(['modelId','version','typeId','typeVersion'].includes(key)&&!id(value))return false;
+   if(['page','pageSize','revision'].includes(key)&&(!/^(?:0|[1-9][0-9]*)$/.test(value)||!count(Number(value))||key!=='revision'&&(Number(value)<1||Number(value)>(key==='page'?1000000:50))))return false;
+   if(key==='dataRevision'&&!revisionTag(value))return false;
+   if(key==='search'&&(value.length<1||value.length>100||/[\u0000-\u001f\u007f]/.test(value)))return false;
+  }
+  if(kind!=='page')return true;
+  const hasModel=params.has('modelId'),hasType=params.has('typeId');
+  // A model identity keeps the historical (modelId, version, optional typeId filter) shape; a type
+  // identity uses typeId (+ optional typeVersion) and must not carry the model-only version key.
+  if(hasModel&&params.has('typeVersion')||!hasModel&&params.has('version'))return false;
+  return hasModel?params.has('version'):hasType;
 }
 function validCommand(v){
  if(!object(v)||Object.keys(v).length!==4||!['operationId','expectedRevision','kind','payload'].every(k=>Object.hasOwn(v,k))||!id(v.operationId)||!count(v.expectedRevision)||!['saveModel','publishModel','activateModel','adoptRecognitionCandidates','putObject','putRelation','publishObjectRelease'].includes(v.kind)||!object(v.payload)||!safeJson(v))return false;
@@ -152,10 +166,10 @@ function catalogWorkspaceMarkers(value){
  return true;
 }
 /** Strict published ModelRecord binding: definition identity, revision and digest must all agree. */
-function activeModelRecord(value,workspaceId,selected){
+function activeModelRecord(value,expectedModelId,selected){
  if(!object(value)||!object(value.definition)||!count(value.revision)||value.revision<1||value.status!=='published'||!digest(value.digest))return false;
  const definition=value.definition;
- return object(definition)&&definition.modelId===workspaceId&&id(definition.modelId)&&id(definition.version)&&Array.isArray(definition.objectTypes)&&Array.isArray(definition.relationTypes)
+ return object(definition)&&definition.modelId===expectedModelId&&id(definition.modelId)&&id(definition.version)&&Array.isArray(definition.objectTypes)&&Array.isArray(definition.relationTypes)
   &&selected.modelId===definition.modelId&&selected.version===definition.version&&selected.revision===value.revision&&selected.digest===value.digest;
 }
 /** Fixed account-only transport. Backend injects workspace and derives every permission. */
@@ -192,52 +206,63 @@ export function createSemanticApiHandler({config,authorize,origin,timeoutMs=1500
    res.writeHead(200,jsonHeaders('1'));
    res.end(JSON.stringify({state:'unknown',operationId,reconciliationRequired:true}));
   };
+  const readKernel=async path=>{
+   const response=await fetch(config.origin+path,{method:'GET',credentials:'omit',headers:{Authorization:`Bearer ${config.token}`,Accept:'application/json',Cookie:cookie,Origin:callerOrigin},redirect:'error',signal});
+   const parts=[];let size=0;for await(const part of response.body??[]){size+=part.length;if(size>2*1024*1024){abort.abort();return null;}parts.push(part);}
+   if(response.headers.get('content-type')?.split(';',1)[0].trim().toLowerCase()!=='application/json')return null;
+   try{const value=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(parts)));return safeJson(value)?{status:response.status,value}:null;}catch{return null;}
+  };
   /**
-   * Read-only adapter for the workspace's active published model.
+   * Read-only adapter for one active published model.
    *
    * No new backend kernel route is introduced: the adapter composes the existing model directory
-   * (`GET /api/ontology/kernel/models`) with the immutable version read. The workspace/model identity
-   * is the host's private configuration, never a browser query parameter, and every permission is
-   * still derived by the backend from the forwarded session. Resolves to the validated ModelRecord, or
-   * `undefined` when this function already wrote the response.
+   * (`GET /api/ontology/kernel/models`) with the immutable version read. ADR 0024: a type id may
+   * name the model explicitly; without one the host keeps the private workspace binding. Every
+   * permission is still derived by the backend from the forwarded session.
    */
-  const readActiveModel=async()=>{
-   const workspaceId=config.workspaceId;
-   if(!id(workspaceId))return finish(503,'本体数据入口尚未绑定工作区模型。');
-   const read=async path=>{
-    const response=await fetch(config.origin+path,{method:'GET',credentials:'omit',headers:{Authorization:`Bearer ${config.token}`,Accept:'application/json',Cookie:cookie,Origin:callerOrigin},redirect:'error',signal});
-    const parts=[];let size=0;for await(const part of response.body??[]){size+=part.length;if(size>2*1024*1024){abort.abort();return null;}parts.push(part);}
-    if(response.headers.get('content-type')?.split(';',1)[0].trim().toLowerCase()!=='application/json')return null;
-    try{const value=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(parts)));return safeJson(value)?{status:response.status,value}:null;}catch{return null;}
-   };
+  const readActiveModel=async(typeId)=>{
+   const expected=typeId??config.workspaceId;
+   if(!id(expected))return finish(503,'本体数据入口尚未绑定工作区模型。');
    let selected;
-   // A workspace may expose several model ids; only the one named by the private workspace binding is
-   // the workbench model, so no active pointer is ever guessed from ordering. The directory is bounded
-   // so a hostile catalog cannot keep this read open.
+   // A directory may expose several active model ids; only the requested identity is selected, so no
+   // active pointer is guessed from ordering. The directory read is bounded.
    for(let page=1;page<=10&&!selected;page++){
-    const directory=await read('/api/ontology/kernel/models?page='+page+'&pageSize=50');
+    const directory=await readKernel('/api/ontology/kernel/models?page='+page+'&pageSize=50');
     if(!directory)return finish(502,'本体数据服务响应无效。');
     if(directory.status!==200)return finish([401,403,404].includes(directory.status)?directory.status:502,'当前账号无法读取已发布模型目录。');
     const body=directory.value;
     if(!object(body)||body.engine!=='neo4j'||!Array.isArray(body.items)||!object(body.pagination)||!count(body.pagination.totalPages))return finish(502,'本体数据服务响应无效。');
-    // The field is additive: when a backend emits it, only a workspace model explicitly marked
-    // `workspaceActive === true` may be selected. Older backends omit it, so those directories keep
-    // the previous `modelId === workspaceId` + per-model active fallback.
     for(const raw of body.items){
      const entry=activeModelEntry(raw);
-     if(!entry||entry.modelId!==workspaceId||!entry.active||entry.status!=='published')continue;
-     if(entry.workspaceActive!==undefined&&entry.workspaceActive!==true)continue;
+     if(!entry||entry.modelId!==expected||!entry.active||entry.status!=='published')continue;
+     // The workspace marker only applies to the legacy workspace path. A type identity is exhaustive.
+     if(typeId===undefined&&entry.workspaceActive!==undefined&&entry.workspaceActive!==true)continue;
      selected=entry;break;
     }
     if(page>=body.pagination.totalPages)break;
    }
-   if(!selected)return finish(404,'当前工作区没有可读取的已发布 active 模型。');
+   if(!selected)return finish(404,typeId===undefined?'当前工作区没有可读取的已发布 active 模型。':'该对象类型没有可读取的已发布版本。');
    if(abort.signal.aborted)return;
-   const detail=await read('/api/ontology/kernel/models/'+encodeURIComponent(selected.modelId)+'/versions/'+encodeURIComponent(selected.version));
+   const detail=await readKernel('/api/ontology/kernel/models/'+encodeURIComponent(selected.modelId)+'/versions/'+encodeURIComponent(selected.version));
    if(!detail)return finish(502,'本体数据服务响应无效。');
    if(detail.status!==200)return finish([401,403,404].includes(detail.status)?detail.status:502,'active 本体版本不可读取。');
-   if(!activeModelRecord(detail.value,workspaceId,selected))return finish(502,'本体数据服务响应与工作区模型不一致。');
+   if(!activeModelRecord(detail.value,expected,selected))return finish(502,'本体数据服务响应与工作区模型不一致。');
    return detail.value;
+  };
+  /** Resolve one type's latest published version from the same bounded directory. */
+  const resolveTypeVersion=async typeId=>{
+   for(let page=1;page<=10;page++){
+    const directory=await readKernel('/api/ontology/kernel/models?page='+page+'&pageSize=50');
+    if(!directory||directory.status!==200)return null;
+    const body=directory.value;
+    if(!object(body)||!Array.isArray(body.items)||!object(body.pagination)||!count(body.pagination.totalPages))return null;
+    for(const raw of body.items){
+     const entry=activeModelEntry(raw);
+     if(entry&&entry.modelId===typeId&&entry.active&&entry.status==='published')return entry.version;
+    }
+    if(page>=body.pagination.totalPages)break;
+   }
+   return null;
   };
   try{
    let body;if(['command','model-check','mapping-check','mapping-action'].includes(target.kind)){
@@ -258,7 +283,8 @@ export function createSemanticApiHandler({config,authorize,origin,timeoutMs=1500
    }
    const nextRejected=authorize(req);if(nextRejected!==undefined)return finish(nextRejected,'当前工作台授权已失效。');
    if(target.kind==='active-model'){
-    const value=await readActiveModel();
+    const query=separator>=0?new URLSearchParams(suffix.slice(separator+1)):null;
+    const value=await readActiveModel(query?.get('typeId')??undefined);
     if(value===undefined)return;
     // Recheck admission after the read, exactly like the generic read path below.
     const finalRejected=authorize(req);if(finalRejected!==undefined)return finish(finalRejected,'当前工作台授权已失效。');
@@ -266,8 +292,24 @@ export function createSemanticApiHandler({config,authorize,origin,timeoutMs=1500
     res.writeHead(200,jsonHeaders('1'));
     res.end(JSON.stringify(value));return;
    }
+   // ADR 0024: a page or path read may name its identity with typeId (+ optional typeVersion).
+   // The legacy (modelId, version) shape is forwarded unchanged; a type identity is resolved against
+   // the type's own active pointer and rewritten to the backend's model contract.
+   let forwardSuffix=suffix;
+   if(!isKernel&&(target.kind==='page'||target.kind==='paths')&&separator>=0){
+    const params=new URLSearchParams(suffix.slice(separator+1));
+    if(!params.has('modelId')&&params.has('typeId')){
+     const typeId=params.get('typeId'),version=params.get('typeVersion')??await resolveTypeVersion(typeId);
+     if(!version)return finish(404,'该对象类型没有可读取的已发布版本。');
+     params.delete('typeId');params.delete('typeVersion');
+     const rewritten=new URLSearchParams();
+     rewritten.set('modelId',typeId);rewritten.set('version',version);
+     for(const [key,value]of params)rewritten.append(key,value);
+     forwardSuffix=path+'?'+rewritten.toString();
+    }
+   }
    dispatched=target.kind==='command'||target.kind==='mapping-action';
-   const response=await fetch(config.origin+(isKernel?'/api/ontology/kernel':'/api/data/semantic')+suffix,{method:req.method,credentials:'omit',headers:{Authorization:`Bearer ${config.token}`,Accept:'application/json',Cookie:cookie,...(body?{'Content-Type':'application/json',Origin:callerOrigin}:{})},body,redirect:'error',signal});
+   const response=await fetch(config.origin+(isKernel?'/api/ontology/kernel':'/api/data/semantic')+forwardSuffix,{method:req.method,credentials:'omit',headers:{Authorization:`Bearer ${config.token}`,Accept:'application/json',Cookie:cookie,...(body?{'Content-Type':'application/json',Origin:callerOrigin}:{})},body,redirect:'error',signal});
    if(!response.ok)knownHttpStatus=response.status;
    const parts=[];let size=0;for await(const part of response.body??[]){size+=part.length;if(size>2*1024*1024){abort.abort();return unavailable(502,'响应超过 2 MiB，请缩小页面后重试。');}parts.push(part);}
    if(response.headers.get('content-type')?.split(';',1)[0].trim().toLowerCase()!=='application/json')return unavailable(502,'本体数据服务响应无效。');

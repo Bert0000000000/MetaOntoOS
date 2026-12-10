@@ -36,13 +36,26 @@ test('empty catalog pages have one page and out-of-range pages reject explicitly
  const empty=await api.page(identity,'objects',{modelId:'m',version:'1'});assert.equal(empty.pagination.totalPages,1);assert.deepEqual(empty.items,[]);
  await assert.rejects(api.page(identity,'objects',{modelId:'m',version:'1',page:2}),{code:'SEMANTIC_PAGE_OUT_OF_RANGE'});
 });
+test('a type-model page reads instances across type versions and reports the requested version',async()=>{
+ const f=fixture();
+ const typeModel={definition:{modelId:'product',version:'1.1',objectTypes:[{id:'product',properties:[{id:'name',kind:'string',required:false}]}],relationTypes:[]},digest:'d'.repeat(64),revision:2,status:'published'};
+ const asked:any[]=[];
+ f.tx.getModel=async()=>typeModel;
+ (f.tx as any).listEntityIds=async(_kind:string,q:any)=>{asked.push(q);return {ids:['o1','o2'],total:2};};
+ (f.tx as any).getObject=async(id:string)=>({objectId:id,model:{modelId:'product',version:id==='o1'?'1.0':'1.1',digest:'e'.repeat(64)},revision:1,typeId:'product',values:{name:id}});
+ const api=new service.PlatformKernelService({ontologyKernel:{provider:'neo4j'}},f.authority,()=>f.store);
+ const page=await api.page(identity,'objects',{modelId:'product',version:'1.1'});
+ assert.equal(asked[0].allVersions,true,'a type-model lists every instance of the type');
+ assert.deepEqual(page.items.map((item:any)=>item.model),[{modelId:'product',version:'1.1',digest:typeModel.digest},{modelId:'product',version:'1.1',digest:typeModel.digest}]);
+ assert.equal(page.pagination.total,2);
+});
 test('catalog exposes model types and projected property counts; response budget rejects rather than truncates',async()=>{
  const f=fixture();const api=new service.PlatformKernelService({ontologyKernel:{provider:'neo4j'}},f.authority,()=>f.store);
  const catalog=await api.catalog(identity);assert.deepEqual(catalog.models[0].objectTypes,[{id:'thing',propertyCount:1}]);assert.equal(catalog.models[0].active,true);assert.equal(catalog.dataRevision,'1');assert.equal(catalog.authorizationRevision,'0');
  assert.throws(()=>service.boundedSemanticResult({data:'a'.repeat(2*1024*1024)}),{status:413,code:'SEMANTIC_RESPONSE_TOO_LARGE'});
  const list=f.tx.listPublishedModels;f.tx.listPublishedModels=async()=>{f.setRevision('2');return list();};await assert.rejects(api.catalog(identity),{code:'SEMANTIC_REVISION_CHANGED'});
 });
-test('semantic catalog separates per-model active pointers from the bound workspace model',async()=>{
+test('semantic catalog exposes each model active pointer and no workspace marker (ADR 0024)',async()=>{
  const f=fixture();
  const other={definition:{modelId:'other',version:'1',objectTypes:[],relationTypes:[]},digest:'b'.repeat(64),revision:1,status:'published'};
  const workspace={definition:{modelId:'w',version:'9',objectTypes:[],relationTypes:[]},digest:'c'.repeat(64),revision:2,status:'published'};
@@ -50,18 +63,13 @@ test('semantic catalog separates per-model active pointers from the bound worksp
  (f.tx as any).getActiveModel=async(id:string)=>id==='other'?{modelId:'other',version:'1',digest:other.digest}:{modelId:'w',version:'9',digest:workspace.digest};
  const api=new service.PlatformKernelService({ontologyKernel:{provider:'neo4j'},workspaceId:'w'},f.authority,()=>f.store);
  const catalog=await api.catalog(identity);
- assert.deepEqual(catalog.models.map((m:any)=>({id:m.model.modelId,active:m.active,activeInModel:m.activeInModel,workspaceActive:m.workspaceActive})),[
-  {id:'other',active:true,activeInModel:true,workspaceActive:false},
-  {id:'w',active:true,activeInModel:true,workspaceActive:true},
+ assert.deepEqual(catalog.models.map((m:any)=>({id:m.model.modelId,active:m.active,activeInModel:m.activeInModel})),[
+  {id:'other',active:true,activeInModel:true},
+  {id:'w',active:true,activeInModel:true},
  ]);
  // `active` keeps its per-modelId pointer meaning: two model ids can both be active here.
  assert.equal(catalog.models.filter((m:any)=>m.active).length,2);
- assert.equal(catalog.models.filter((m:any)=>m.workspaceActive).length,1,'only one entry is the platform current model');
- // The workspace model is listed last, so list order cannot be used to find it.
- assert.equal(catalog.models.at(-1).model.modelId,'w');
- const unbound=new service.PlatformKernelService({ontologyKernel:{provider:'neo4j'},workspaceId:'elsewhere'},f.authority,()=>f.store);
- const withoutCurrent=await unbound.catalog(identity);
- assert.ok(withoutCurrent.models.every((m:any)=>m.active&&m.activeInModel&&!m.workspaceActive),'no bound model means no workspace marker, not another active model');
+ assert.ok(catalog.models.every((m:any)=>m.workspaceActive===undefined),'the workspace marker is retired');
 });
 test('object-scoped grants authorize one object through the platform service and deny the next',async()=>{
  const f=fixture();const api=new service.PlatformKernelService({ontologyKernel:{provider:'neo4j'}},f.authority,()=>f.store);

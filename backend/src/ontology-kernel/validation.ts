@@ -313,6 +313,11 @@ export function validateModel(model:ModelDefinition,publish:boolean):void {
   entries(model.objectTypes);entries(model.relationTypes);if(!model.objectTypes.length)fail('EMPTY_MODEL');
   unique(model.objectTypes);unique(model.relationTypes);
   for(const type of model.objectTypes){shape(type,['id','properties','name','key','parentId','description']);entries(type.properties);unique(type.properties);for(const p of type.properties)propertyDefinition(p,'INVALID_PROPERTY');}
+  // ADR 0024: once the versioned unit is the object type, a type-model owns its relation types
+  // but a role may point at any object type in the library. The per-model closure below therefore
+  // only applies to the legacy library-shaped model; a type-model (modelId === its single type id)
+  // is closed when relations are written, not when the type is published.
+  const typeModel=model.objectTypes.length===1&&model.objectTypes[0]!.id===model.modelId;
   for(const type of model.relationTypes){shape(type,['id','roles','properties','name','from','to','cardinality','direction','condition','description']);entries(type.roles);unique(type.roles);if(!type.roles.length)fail('EMPTY_ROLES');
     // Relation properties are the same value-bearing definitions as object properties; they are
     // declared on the association type, not on either endpoint.
@@ -323,7 +328,7 @@ export function validateModel(model:ModelDefinition,publish:boolean):void {
       entries(role.objectTypeIds);const seen=new Set<string>();for(const id of role.objectTypeIds){identifier(id);if(seen.has(id))fail('DUPLICATE_DEFINITION');seen.add(id);}
       if(!Number.isSafeInteger(role.min)||!Number.isSafeInteger(role.max)||role.min<0||role.max<role.min)fail('CARDINALITY');
       if(role.maxRelationsPerObject!==undefined&&(!Number.isSafeInteger(role.maxRelationsPerObject)||role.maxRelationsPerObject<1))fail('CARDINALITY');
-      if(publish&&(!role.objectTypeIds.length||role.objectTypeIds.some(id=>!model.objectTypes.some(t=>t.id===id))))fail('UNKNOWN_OBJECT_TYPE');
+      if(publish&&(!role.objectTypeIds.length||(!typeModel&&role.objectTypeIds.some(id=>!model.objectTypes.some(t=>t.id===id)))))fail('UNKNOWN_OBJECT_TYPE');
     }
   }
   validateSections(model);

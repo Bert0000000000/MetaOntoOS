@@ -277,3 +277,56 @@ test('active model adapter rejects malformed identities, queries, methods and in
  const noSession=await activeModelFixture(t);assert.equal((await fetch(noSession.origin+kernel+'/models/active')).status,401);
 });
 
+const supplyDigest='b'.repeat(64);
+const supplyDefinition={modelId:'supply',version:'22',objectTypes:[{id:'supply',properties:[]}],relationTypes:[]};
+const supplyRecord={definition:supplyDefinition,revision:23,status:'published',digest:supplyDigest};
+const supplyEntry=(overrides={})=>({modelId:'supply',version:'22',digest:supplyDigest,revision:23,status:'published',active:true,...overrides});
+
+test('active model adapter accepts an explicit type identity (ADR 0024)',async t=>{
+ const f=await fixture(t,{authMode:'account',workspaceId:'workspace'});
+ f.upstream((req,res)=>{
+  const payload=req.url.startsWith('/api/ontology/kernel/models?')?activeDirectory([supplyEntry()]):req.url.endsWith('/versions/22')?supplyRecord:null;
+  res.writeHead(payload===null?404:200,{'Content-Type':'application/json'});res.end(payload===null?'{}':JSON.stringify(payload));
+ });
+ const response=await activeGet(f,'/models/active?typeId=supply');
+ assert.equal(response.status,200);
+ assert.deepEqual(await response.json(),supplyRecord);
+ assert.deepEqual(f.seen.map(s=>s.url),['/api/ontology/kernel/models?page=1&pageSize=50','/api/ontology/kernel/models/supply/versions/22']);
+ const missing=await activeGet(f,'/models/active?typeId=other');
+ assert.equal(missing.status,404);
+});
+
+test('a page or path read may name its identity with typeId and resolves or pins the type version',async t=>{
+ const f=await fixture(t,{authMode:'account',workspaceId:'workspace'});
+ const pageBody=JSON.stringify({items:[],model:{modelId:'supply',version:'22',digest:supplyDigest},dataRevision:'1',authorizationRevision:'1',pagination:{page:1,pageSize:20,total:0,totalPages:1}});
+ f.upstream((req,res)=>{
+  if(req.url.startsWith('/api/ontology/kernel/models?')){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(activeDirectory([supplyEntry()])));return;}
+  res.writeHead(200,{'Content-Type':'application/json'});res.end(req.url.startsWith('/api/data/semantic/objects')?pageBody:'{"paths":[],"truncated":false}');
+ });
+ assert.equal((await f.get('/objects?typeId=supply&page=1&pageSize=20')).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/semantic/objects?modelId=supply&version=22&page=1&pageSize=20');
+ const before=f.seen.length;
+ assert.equal((await f.get('/objects?typeId=supply&typeVersion=21&page=1')).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/semantic/objects?modelId=supply&version=21&page=1');
+ assert.equal(f.seen.length,before+1,'an explicit typeVersion skips the directory read');
+ assert.equal((await f.get('/paths?typeId=supply&from=a&to=b')).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/semantic/paths?modelId=supply&version=22&from=a&to=b');
+ assert.equal((await f.get('/objects?modelId=legacy&version=3&typeId=thing')).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/semantic/objects?modelId=legacy&version=3&typeId=thing','the legacy model shape is forwarded unchanged');
+});
+
+test('type identity queries reject ambiguous or malformed combinations before dispatch',async t=>{
+ const f=await fixture(t,{authMode:'account',workspaceId:'workspace'});
+ for(const path of [
+  '/objects?typeId=supply&version=1',
+  '/objects?modelId=m&version=1&typeVersion=2',
+  '/objects?typeVersion=1',
+  '/objects?typeId=supply&typeId=other&page=1',
+  '/objects?modelId=m&version=1&typeVersion=2&typeId=thing',
+  '/paths?typeId=supply&from=a&to=b&typeVersion=1&modelId=m',
+  '/paths?typeId=supply&from=a',
+  '/models/active?typeId=supply&modelId=x',
+  '/models/active?typeId=bad%20id',
+ ])assert.equal((await f.get(path)).status,400,path);
+ assert.equal(f.seen.length,0,'invalid identities never reach the upstream kernel');
+});

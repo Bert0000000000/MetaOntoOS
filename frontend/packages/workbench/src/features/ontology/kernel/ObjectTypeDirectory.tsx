@@ -37,16 +37,16 @@ export function ObjectTypeDirectory({record,busy,error,disabled=false,onOpen,onR
  return <section className="model-object-directory" aria-label="本体列表" aria-busy={busy}>
   <header className="model-object-directory-head">
    <div>
-    <p className="model-object-summary">{record?`发布批次 ${record.definition.version} · 内核修订 ${record.revision} · 共 ${objects.length} 个本体`:error?'当前生效发布批次暂时无法读取':'正在读取当前生效的发布批次'}</p>
+    <p className="model-object-summary">{record?`本体库 · 内核修订 ${record.revision} · 共 ${objects.length} 个本体`:error?'本体库暂时无法读取':'正在读取本体库'}</p>
     <label className="model-object-filter"><span>筛选本体</span><input type="search" name="object-filter" value={filter} placeholder="输入名称或标识" autoComplete="off" onChange={event=>setFilter(event.target.value)}/></label>
    </div>
    <div className="model-object-directory-actions">
     <button type="button" className="model-outline" disabled={busy} onClick={onRefresh}>刷新</button>
    </div>
   </header>
-  {error&&<div className="model-object-empty" role="alert"><h3>本体列表暂时无法读取</h3><p>{message||'请稍后重新读取当前生效的发布批次。'}</p><p className="model-object-hint">读取失败不等于“没有本体”。先重新读取；仍失败时再核对发布状态或联系平台管理员。</p><button type="button" className="model-outline" disabled={busy} onClick={onRefresh}>重新读取</button>{technicalCode&&<details className="model-object-hint"><summary>技术详情</summary><p>错误码 {technicalCode}</p></details>}</div>}
+  {error&&<div className="model-object-empty" role="alert"><h3>本体列表暂时无法读取</h3><p>{message||'请稍后重新读取本体库。'}</p><p className="model-object-hint">读取失败不等于“没有本体”。先重新读取；仍失败时再核对发布状态或联系平台管理员。</p><button type="button" className="model-outline" disabled={busy} onClick={onRefresh}>重新读取</button>{technicalCode&&<details className="model-object-hint"><summary>技术详情</summary><p>错误码 {technicalCode}</p></details>}</div>}
   {busy&&!record&&!error&&<p role="status" className="model-landing-loading">正在读取生效版本…</p>}
-  {!busy&&!error&&objects.length===0&&<div className="model-object-empty"><p>当前发布批次里还没有本体。</p><p className="model-object-hint">上传文档识别，或在本体工作台里定义第一个本体。</p></div>}
+  {!busy&&!error&&objects.length===0&&<div className="model-object-empty"><p>本体库里还没有本体。</p><p className="model-object-hint">上传文档识别，或在本体工作台里定义第一个本体。</p></div>}
   {objects.length>0&&matched.length===0&&<div className="model-object-empty"><p>没有匹配“{filter.trim()}”的本体。</p><button type="button" className="model-outline" onClick={()=>setFilter('')}>清除筛选</button></div>}
   {matched.length>0&&<ul className="model-object-list">{matched.map(object=><li key={object.id}>
    <button type="button" className="model-object-row" disabled={disabled||!key} title={object.id} onClick={()=>key&&onOpen(key,object.id)}>

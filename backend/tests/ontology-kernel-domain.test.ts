@@ -21,6 +21,15 @@ test('model publication closes role references while structurally sound drafts m
   assert.doesNotThrow(()=>validateModel(m,false));
   assert.throws(()=>validateModel(m,true),{code:'UNKNOWN_OBJECT_TYPE'});
 });
+test('a type-model may reference object types from the rest of the library at publication',()=>{
+  const typeModel:ModelDefinition={modelId:'product',version:'1.0',objectTypes:[
+    {id:'product',properties:[{id:'name',kind:'string',required:true}]}],relationTypes:[
+    {id:'supplied-by',roles:[{id:'product',objectTypeIds:['product'],min:1,max:1},
+      {id:'supplier',objectTypeIds:['supplier'],min:1,max:1}]}]};
+  assert.doesNotThrow(()=>validateModel(typeModel,true));
+  const emptyRole=structuredClone(typeModel);emptyRole.relationTypes[0].roles[1].objectTypeIds=[];
+  assert.throws(()=>validateModel(emptyRole,true),{code:'UNKNOWN_OBJECT_TYPE'});
+});
 test('rules carried in the lossless snapshot must reference real types, properties and semantics',()=>{
   const withRules=(rules:any[],identityRules:any[]=[],valueRules:any[]=[])=>({...structuredClone(model),sections:{source:{working:{rules,identityRules,valueRules},sources:[{id:'src'}],semantics:{items:[{id:'unit',draft:{name:'单位'},versions:[]}]}}}} as ModelDefinition);
   assert.doesNotThrow(()=>validateModel(withRules([{id:'r1',objectId:'product',propertyIds:['name']}]),false));

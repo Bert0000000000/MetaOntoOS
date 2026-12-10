@@ -10,7 +10,7 @@ export type RecordCollection='relations'|'actions'|'flows'|'bindings'|'rules'|'i
 export const recordLabels:Record<RecordCollection,string>={...collectionNames,semantics:'语义定义'};
 export const objectTabs=[['overview','概览'],['properties','属性'],['semantics','关联语义'],['relations','关系'],['actions','动作与编排'],['bindings','数据源绑定'],['rules','规则与取值'],['data','数据摘要'],['versions','版本']] as const;
 export type ObjectTab=typeof objectTabs[number][0];
-export const businessPages=['本体目录','本体图谱','语义与口径','动作与编排','数据源绑定','发布批次'] as const;
+export const businessPages=['本体目录','本体图谱','语义与口径','动作与编排','数据源绑定','本体版本'] as const;
 export type BusinessPage=typeof businessPages[number];
 const clone=<T>(v:T):T=>structuredClone(v);
 

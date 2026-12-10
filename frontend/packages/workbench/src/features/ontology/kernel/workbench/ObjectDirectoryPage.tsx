@@ -27,7 +27,6 @@ export interface ObjectDirectoryPageProps{
  onDeleteRecord:(collection:RecordCollection,id:string,name:string)=>void;
  onOpenDataCenter?:()=>void;dataPreview?:OntologyDataPreviewContent;
  /** Publish this ontology's own version (object release). */
- onPublishObject?:(objectId:string)=>void;
  modelKey?:{modelId:string;version:string};
  /** Status of the containing ontology version: object state is derived from it, never from an object-level release. */
  published?:boolean;modelVersion?:string;
@@ -35,7 +34,7 @@ export interface ObjectDirectoryPageProps{
 const copy=<T,>(value:T):T=>structuredClone(value);
 
 export function ObjectDirectoryPage(props:ObjectDirectoryPageProps){
- const {model,revision,selectedId,tab,query,readonly,busy,draftCount,onSelect,onTab,onQuery,onCreate,onOpenInbox,onBeginObject,onBeginProperty,onRequestDelete,onCreateRecord,onEditRecord,onDeleteRecord,onOpenDataCenter,dataPreview,modelKey,onPublishObject}=props;
+ const {model,revision,selectedId,tab,query,readonly,busy,draftCount,onSelect,onTab,onQuery,onCreate,onOpenInbox,onBeginObject,onBeginProperty,onRequestDelete,onCreateRecord,onEditRecord,onDeleteRecord,onOpenDataCenter,dataPreview,modelKey}=props;
  const {Button,Input}=useWorkbenchUI();
  const objects=model.working.objects;
  const selected=objects.find(object=>object.id===selectedId);
@@ -105,12 +104,12 @@ export function ObjectDirectoryPage(props:ObjectDirectoryPageProps){
   if(id==='versions'){
    const releases=formalObjectReleases(model,selected.id).slice().reverse();
    return <section role="tabpanel" id="moo-object-versions" className="moo-modeling-panel" aria-label="本体版本">
-    <div className="moo-object-section-heading"><div><h2>本体版本</h2><p role="status">{publicationLabel(selected.id)}</p><p>每个本体独立发布；发布后生成本体自己的不可变版本。整库 1.0/1.1 是发布批次，不是本体版本。</p></div><Button variant="primary" disabled={readonly||busy||!onPublishObject} onClick={()=>onPublishObject?.(selected.id)}>发布本体版本</Button></div>
+    <div className="moo-object-section-heading"><div><h2>本体版本</h2><p role="status">{publicationLabel(selected.id)}</p><p>该对象类型的正式版本；新版本请到「本体版本」页创建并发布。</p></div></div>
     {releases.length?<div className="moo-modeling-cards">{releases.map(release=><article className="moo-modeling-card" key={`${release.objectId}:${release.version}`}>
      <h3>{release.objectName||selected.name} · 版本 {release.version.replace(/^v/i,'')} <span className="moo-object-tag">{release.deleted?'正式删除版本':'正式发布'}</span></h3>
      <p>{release.publishedAt||'未记录发布时间'}{release.scope?` · 生效范围：${release.scope}`:''}</p>
      <p>{release.note||'未记录变更说明'}</p>
-    </article>)}</div>:<p className="moo-object-muted">该本体尚无正式版本。先保存发布批次草稿，再在这里发布本体版本。</p>}
+    </article>)}</div>:<p className="moo-object-muted">该对象类型尚无正式版本。请到「本体版本」页创建并发布新版本。</p>}
    </section>;
   }
   if(id==='data')return <section role="tabpanel" id="moo-object-data" className="moo-modeling-panel" aria-label="数据摘要">
