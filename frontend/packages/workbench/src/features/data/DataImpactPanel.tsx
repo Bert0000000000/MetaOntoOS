@@ -45,7 +45,7 @@ export function DataImpactPanel({service,assetId}:{service:DataService;assetId:s
   {value&&<>
    <dl className="moo-data-facts">
     <div><dt>映射运行</dt><dd>{value.mappings.length}</dd></div>
-    <div><dt>受影响对象类型</dt><dd>{value.objects.length}</dd></div>
+    <div><dt>受影响本体</dt><dd>{value.objects.length}</dd></div>
     <div><dt>受影响关系类型</dt><dd>{value.relations.length}</dd></div>
     <div><dt>消费者</dt><dd>{value.consumers.length}</dd></div>
    </dl>
@@ -59,7 +59,7 @@ export function DataImpactPanel({service,assetId}:{service:DataService;assetId:s
      <tbody>{mapping.columns.map(column=><tr key={column.columnId+':'+column.propertyId}><td>{column.columnName||'（列名不可回查）'}<small>{column.columnId}</small></td><td>{column.propertyName}<small>{column.propertyId}</small></td></tr>)}</tbody>
     </table></div>:<p className="moo-data-muted">这次映射没有可回查的列级对应关系。</p>}
    </li>)}</ul></section>}
-   {value.objects.length>0&&<section><h3>受影响对象类型</h3><ul className="moo-data-evidence">{value.objects.map(object=><li key={object.typeId}><strong>{object.objectTypeName}</strong><p>{object.properties.map(property=>`${property.propertyName}（${property.kind}）`).join(' · ')||'没有受影响属性'}</p><small>{object.typeId}</small></li>)}</ul></section>}
+   {value.objects.length>0&&<section><h3>受影响本体</h3><ul className="moo-data-evidence">{value.objects.map(object=><li key={object.typeId}><strong>{object.objectTypeName}</strong><p>{object.properties.map(property=>`${property.propertyName}（${property.kind}）`).join(' · ')||'没有受影响属性'}</p><small>{object.typeId}</small></li>)}</ul></section>}
    {value.relations.length>0&&<section><h3>受影响关系类型</h3><ul className="moo-data-evidence">{value.relations.map(relation=><li key={relation.typeId}><strong>{relation.name}</strong><p>{relation.roles.map(role=>`${role.roleId}: ${role.objectTypeIds.join('、')}`).join(' · ')||'没有角色定义'}</p><small>{relation.typeId} · {relation.source==='mapping'?'映射绑定':'模型引用'}</small></li>)}</ul></section>}
    {value.models.length>0&&<section><h3>本体版本</h3><ul className="moo-data-evidence">{value.models.map(model=><li key={model.modelId+'@'+model.version}><strong>{model.modelId}@{model.version}</strong><p>{model.published?'已发布':'未确认已发布'}</p></li>)}</ul></section>}
    {value.consumers.length>0&&<section><h3>消费者</h3><ul className="moo-data-evidence">{value.consumers.map(consumer=><li key={consumer.kind+':'+consumer.id}><strong>{consumer.name}</strong><p>{consumerKindText[consumer.kind]} · {consumer.evidence}</p><small>{consumer.id}</small></li>)}</ul></section>}

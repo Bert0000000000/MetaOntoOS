@@ -33,7 +33,7 @@ export function OrbitHome({onOpenCenter}:{onOpenCenter:(id:string)=>void}) {
     window.addEventListener('message',receive);
     return ()=>window.removeEventListener('message',receive);
   },[onOpenCenter,origin,model.status]);
-  return <section className="moo-home__orbit" data-metaontoos-main="HOME" data-metaontoos-orbit-home="true" aria-label="全部本体对象星图">
-    <iframe ref={frame} name="metaontoos:platform-home-orbit" data-testid="platform-home-orbit" title="平台首页 · 全部本体对象" srcDoc={document} referrerPolicy="same-origin" />
+  return <section className="moo-home__orbit" data-metaontoos-main="HOME" data-metaontoos-orbit-home="true" aria-label="全部本体星图">
+    <iframe ref={frame} name="metaontoos:platform-home-orbit" data-testid="platform-home-orbit" title="平台首页 · 全部本体" srcDoc={document} referrerPolicy="same-origin" />
   </section>;
 }
