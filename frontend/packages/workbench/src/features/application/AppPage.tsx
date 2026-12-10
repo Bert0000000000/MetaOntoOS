@@ -26,7 +26,7 @@ export function capabilityGuidance(capability:CapabilitySignal|undefined):Capabi
  if(!capability)return {level:'attention',title:'正在读取动作能力',hint:'读取完成后这里会说明当前动作可以做什么、还缺什么。',code:'CAPABILITY_PENDING'};
  if(capability.status==='executable')return {level:'ready',title:'可执行（须人工确认）',hint:'生成待确认提案后，由确认组成员核对目标与变更并明确确认，再显式执行。',code:capability.code};
  if(capability.status==='queryable')return {level:'attention',title:'可以查询，但尚不能生成提案',hint:'该动作只有定义，尚未注册执行能力；需执行方注册后才能生成待确认提案。',code:capability.code};
- if(capability.status==='definition-only')return {level:'attention',title:'尚未绑定可读取的数据',hint:'请先为本体对象绑定来源数据并确认映射，再生成待确认提案。',code:capability.code};
+  if(capability.status==='definition-only')return {level:'attention',title:'尚未绑定可读取的数据',hint:'请先为本体绑定来源数据并确认映射，再生成待确认提案。',code:capability.code};
  if(capability.code==='APPLICATION_POLICY_UNAVAILABLE')return {level:'blocked',title:'执行策略未发布或未覆盖当前动作',hint:'请先到「共享配置 · 执行策略」发布覆盖当前动作的策略，再重新读取并重试。',code:capability.code,center:'SHARED'};
  if(capability.code==='APPLICATION_IDENTITY_UNAVAILABLE')return {level:'blocked',title:'来源对象身份不可用',hint:'请核对对象绑定与来源身份，处理后重新读取。',code:capability.code};
  return {level:'blocked',title:'当前动作暂不可用',hint:'请按技术码核对共享配置中的执行策略、授权和来源绑定，处理后重新读取。',code:capability.code};

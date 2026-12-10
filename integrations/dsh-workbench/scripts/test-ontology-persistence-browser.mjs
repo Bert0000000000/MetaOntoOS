@@ -59,7 +59,7 @@ async function create(current){await current.getByRole('button',{name:/^[+＋] �
 async function next(current){await wizard(current).getByRole('button',{name:'下一步',exact:true}).click();}
 async function box(current){await current.getByRole('button',{name:/^查看草稿箱/}).click();await inbox(current).waitFor();}
 async function closeBox(current){await inbox(current).locator('footer').getByRole('button',{name:'关闭草稿箱',exact:true}).click();await inbox(current).waitFor({state:'hidden'});}
-async function selectObject(current,name){await current.getByPlaceholder('搜索本体对象').fill(name);await current.getByRole('button',{name:new RegExp('选择'+name)}).click();await current.getByRole('heading',{name,exact:true}).waitFor();}
+async function selectObject(current,name){await current.getByPlaceholder('搜索本体').fill(name);await current.getByRole('button',{name:new RegExp('选择'+name)}).click();await current.getByRole('heading',{name,exact:true}).waitFor();}
 
 try {
   const first=await open();page=first.page;
@@ -117,7 +117,7 @@ try {
       assert.equal(await page.getByRole('button',{name:'导入原型工作副本',exact:true}).count(),0);
       assert.equal(await page.getByRole('button',{name:/原型/}).count(),0);
       assert.equal(await page.locator('[data-metaontoos-reference]').count(),0);
-      await page.getByRole('button',{name:/^[+＋] 创建$/}).waitFor();await page.getByPlaceholder('搜索本体对象').waitFor();
+      await page.getByRole('button',{name:/^[+＋] 创建$/}).waitFor();await page.getByPlaceholder('搜索本体').waitFor();
       assert.equal(await page.getByRole('button',{name:'对象目录',exact:true}).count(),1);
       await page.screenshot({path:resolve(output,'directory-initial.png')});
     });
@@ -134,7 +134,7 @@ try {
       const controls=wizard(page).locator('button:enabled:visible,input:enabled:visible,select:enabled:visible,textarea:enabled:visible');
       await controls.last().focus();await page.keyboard.press('Tab');
       assert.ok(await wizard(page).evaluate(element=>element.contains(document.activeElement)));
-      await wizard(page).getByRole('button',{name:'关闭创建本体对象'}).focus();await page.keyboard.press('Shift+Tab');
+      await wizard(page).getByRole('button',{name:'关闭创建本体'}).focus();await page.keyboard.press('Shift+Tab');
       assert.ok(await wizard(page).evaluate(element=>element.contains(document.activeElement)));
       assert.equal(await page.locator('.moo-ontology-background').evaluate(element=>element.inert),true);
       await page.getByTestId('metaontoos-chat-dock').waitFor({state:'hidden'});

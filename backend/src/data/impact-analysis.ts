@@ -146,7 +146,7 @@ export function buildImpactAnalysis(input:ImpactBuildInput):DataImpactAnalysis {
   const properties:DataImpactProperty[]=[];
   for(const propertyId of [...propertyIds].sort()){
    const property=type?.properties.find(candidate=>candidate.id===propertyId);
-   if(!property&&input.modelLookup!=='unavailable')warn(`PROPERTY_NOT_FOUND: 对象类型 ${typeId} 的属性 ${propertyId} 不在当前已发布模型中。`);
+   if(!property&&input.modelLookup!=='unavailable')warn(`PROPERTY_NOT_FOUND: 本体 ${typeId} 的属性 ${propertyId} 不在当前已发布模型中。`);
    properties.push({propertyId,propertyName:property?.name??propertyId,kind:property?.kind??'unknown'});
   }
   objects.push({typeId,objectTypeName:type?.name??typeId,properties});
@@ -185,7 +185,7 @@ export function buildImpactAnalysis(input:ImpactBuildInput):DataImpactAnalysis {
    const objectId=typeof action.objectId==='string'?action.objectId:undefined,id=typeof action.id==='string'?action.id:undefined;
    if(objectId===undefined||id===undefined||!affectedProperties.has(objectId))continue;
    affectedActions.add(id);
-   consume({kind:'application-action',id:key+':'+id,name:typeof action.name==='string'?action.name:id,evidence:`模型 ${key} 的动作 ${id} 引用对象类型 ${objectId}。`});
+   consume({kind:'application-action',id:key+':'+id,name:typeof action.name==='string'?action.name:id,evidence:`模型 ${key} 的动作 ${id} 引用本体 ${objectId}。`});
   }
   for(const flow of flows){
    const objectId=typeof flow.objectId==='string'?flow.objectId:undefined,id=typeof flow.id==='string'?flow.id:undefined;
@@ -193,18 +193,18 @@ export function buildImpactAnalysis(input:ImpactBuildInput):DataImpactAnalysis {
    const steps=Array.isArray(flow.steps)?flow.steps as Record<string,unknown>[]:[];
    const referencesAction=steps.some(step=>typeof step.actionId==='string'&&affectedActions.has(step.actionId));
    if(!(objectId!==undefined&&affectedProperties.has(objectId))&&!referencesAction)continue;
-   consume({kind:'application-flow',id:key+':'+id,name:typeof flow.name==='string'?flow.name:id,evidence:objectId!==undefined&&affectedProperties.has(objectId)?`模型 ${key} 的流程 ${id} 引用对象类型 ${objectId}。`:`模型 ${key} 的流程 ${id} 引用受影响的应用动作。`});
+   consume({kind:'application-flow',id:key+':'+id,name:typeof flow.name==='string'?flow.name:id,evidence:objectId!==undefined&&affectedProperties.has(objectId)?`模型 ${key} 的流程 ${id} 引用本体 ${objectId}。`:`模型 ${key} 的流程 ${id} 引用受影响的应用动作。`});
   }
  }
  for(const [key,definition]of publishedDefinitions){
   for(const typeId of affectedProperties.keys())if(definition.objectTypes.some(type=>type.id===typeId)){
-   consume({kind:'semantic-query',id:'object:'+key+':'+typeId,name:`${findType(typeId,key)?.name??typeId}（语义对象查询）`,evidence:`已发布模型 ${key} 通过 GET /api/data/semantic/objects 暴露对象类型 ${typeId}。`});
+   consume({kind:'semantic-query',id:'object:'+key+':'+typeId,name:`${findType(typeId,key)?.name??typeId}（语义对象查询）`,evidence:`已发布模型 ${key} 通过 GET /api/data/semantic/objects 暴露本体 ${typeId}。`});
   }
   for(const relation of relationEntries.values())if(definition.relationTypes.some(type=>type.id===relation.typeId)){
    consume({kind:'semantic-query',id:'relation:'+key+':'+relation.typeId,name:`${relation.name}（语义关系查询）`,evidence:`已发布模型 ${key} 通过 GET /api/data/semantic/relations 暴露关系类型 ${relation.typeId}。`});
   }
  }
- for(const run of input.otherRuns??[])consume({kind:'mapping',id:run.id,name:`其他映射运行 · ${run.typeId}`,evidence:`同一模型 ${run.model.modelId}@${run.model.version} 与对象类型 ${run.typeId}；运行 ${run.id}。`});
+ for(const run of input.otherRuns??[])consume({kind:'mapping',id:run.id,name:`其他映射运行 · ${run.typeId}`,evidence:`同一模型 ${run.model.modelId}@${run.model.version} 与本体 ${run.typeId}；运行 ${run.id}。`});
  // Published data services are read-only consumers too. Match only the source identities the
  // analysis already resolved; a service name is not evidence that it reads this asset.
  for(const service of input.services??[]){
@@ -213,7 +213,7 @@ export function buildImpactAnalysis(input:ImpactBuildInput):DataImpactAnalysis {
   if(!source||typeof id!=='string')continue;
   if(source.kind==='asset'&&id===input.asset.id)consume({kind:'data-service',id:service.id,name:`数据服务「${service.name}」`,evidence:`已发布数据服务 ${service.id} 直接读取资产 ${input.asset.name}。`});
   else if(source.kind==='dataset'&&id===input.dataset.id)consume({kind:'data-service',id:service.id,name:`数据服务「${service.name}」`,evidence:`已发布数据服务 ${service.id} 直接读取数据集 ${input.dataset.name}。`});
-  else if(source.kind==='semantic'&&key!==null&&records.has(key)&&(typeof source.typeId==='string'&&affectedProperties.has(source.typeId)))consume({kind:'data-service',id:service.id,name:`数据服务「${service.name}」`,evidence:`已发布数据服务 ${service.id} 通过 ${key} 暴露受影响对象类型 ${source.typeId}。`});
+  else if(source.kind==='semantic'&&key!==null&&records.has(key)&&(typeof source.typeId==='string'&&affectedProperties.has(source.typeId)))consume({kind:'data-service',id:service.id,name:`数据服务「${service.name}」`,evidence:`已发布数据服务 ${service.id} 通过 ${key} 暴露受影响本体 ${source.typeId}。`});
  }
  const consumers=[...consumerMap.values()].sort((a,b)=>{const left=a.kind+':'+a.id,right=b.kind+':'+b.id;return left<right?-1:left>right?1:0;});
  const boundedConsumers=consumers.slice(0,200);
@@ -504,7 +504,7 @@ export function buildModelImpactAnalysis(input:{modelId:string;version:string;fr
   usedTypes.add(run.typeId);
   const type=types.get(run.typeId);
   if(!type){
-   breaking.push({assetId:run.assetId,assetName:run.assetName,datasetId:run.datasetId,typeId:run.typeId,runId:run.runId,collection:'object',item:run.typeId,kind:'object-type-removed',reason:`映射运行 ${run.runId} 绑定的对象类型 ${run.typeId} 不在候选模型中。`});
+   breaking.push({assetId:run.assetId,assetName:run.assetName,datasetId:run.datasetId,typeId:run.typeId,runId:run.runId,collection:'object',item:run.typeId,kind:'object-type-removed',reason:`映射运行 ${run.runId} 绑定的本体 ${run.typeId} 不在候选模型中。`});
    affectedTypes.add(run.typeId);
    continue;
   }
@@ -531,7 +531,7 @@ export function buildModelImpactAnalysis(input:{modelId:string;version:string;fr
  }
  const additive:DataModelImpactAdditive[]=[];
  for(const type of candidate.objectTypes){
-  if(!usedTypes.has(type.id))additive.push({collection:'object',item:type.id,kind:'object-type-added',reason:`候选模型新增对象类型 ${type.name??type.id}，当前没有映射运行使用它。`});
+  if(!usedTypes.has(type.id))additive.push({collection:'object',item:type.id,kind:'object-type-added',reason:`候选模型新增本体 ${type.name??type.id}，当前没有映射运行使用它。`});
   for(const property of type.properties)if(!input.runs.some(run=>run.propertyIds.includes(property.id)))additive.push({collection:'property',item:type.id+'.'+property.id,kind:'property-added',reason:`候选模型新增属性 ${type.id}.${property.name??property.id}，当前没有映射运行写入它。`});
  }
  for(const relation of candidate.relationTypes)if(!usedRelations.has(relation.id))additive.push({collection:'relation',item:relation.id,kind:'relation-added',reason:`候选模型新增关系 ${relation.name??relation.id}，当前没有映射运行绑定它。`});
@@ -543,7 +543,7 @@ export function buildModelImpactAnalysis(input:{modelId:string;version:string;fr
  for(const action of actions){
   const objectId=typeof action.objectId==='string'?action.objectId:'',id=typeof action.id==='string'?action.id:'';
   if(!id||!affectedTypes.has(objectId))continue;
-  applicationActions.push({kind:'application-action',id:input.modelId+':'+id,name:typeof action.name==='string'?action.name:id,evidence:`候选模型动作 ${id} 引用受影响对象类型 ${objectId}。`});
+  applicationActions.push({kind:'application-action',id:input.modelId+':'+id,name:typeof action.name==='string'?action.name:id,evidence:`候选模型动作 ${id} 引用受影响本体 ${objectId}。`});
  }
  for(const flow of flows){
   const objectId=typeof flow.objectId==='string'?flow.objectId:'',id=typeof flow.id==='string'?flow.id:'';
@@ -551,18 +551,18 @@ export function buildModelImpactAnalysis(input:{modelId:string;version:string;fr
   const steps=Array.isArray(flow.steps)?flow.steps as Record<string,unknown>[]:[];
   const referencesAction=steps.some(step=>typeof step.actionId==='string'&&applicationActions.some(consumer=>consumer.id===input.modelId+':'+step.actionId));
   if(!affectedTypes.has(objectId)&&!referencesAction)continue;
-  applicationFlows.push({kind:'application-flow',id:input.modelId+':'+id,name:typeof flow.name==='string'?flow.name:id,evidence:affectedTypes.has(objectId)?`候选模型流程 ${id} 引用受影响对象类型 ${objectId}。`:`候选模型流程 ${id} 引用受影响的应用动作。`});
+  applicationFlows.push({kind:'application-flow',id:input.modelId+':'+id,name:typeof flow.name==='string'?flow.name:id,evidence:affectedTypes.has(objectId)?`候选模型流程 ${id} 引用受影响本体 ${objectId}。`:`候选模型流程 ${id} 引用受影响的应用动作。`});
  }
  const semanticQueries:DataImpactConsumer[]=[];
- for(const typeId of affectedTypes)semanticQueries.push({kind:'semantic-query',id:'object:'+input.modelId+':'+typeId,name:`${types.get(typeId)?.name??typeId}（语义对象查询）`,evidence:`候选模型通过 GET /api/data/semantic/objects 暴露对象类型 ${typeId}。`});
+ for(const typeId of affectedTypes)semanticQueries.push({kind:'semantic-query',id:'object:'+input.modelId+':'+typeId,name:`${types.get(typeId)?.name??typeId}（语义对象查询）`,evidence:`候选模型通过 GET /api/data/semantic/objects 暴露本体 ${typeId}。`});
  for(const relationId of affectedRelations)semanticQueries.push({kind:'semantic-query',id:'relation:'+input.modelId+':'+relationId,name:`${relations.get(relationId)?.name??relationId}（语义关系查询）`,evidence:`候选模型通过 GET /api/data/semantic/relations 暴露关系类型 ${relationId}。`});
- const mappings:DataImpactConsumer[]=input.runs.map(run=>({kind:'mapping',id:run.runId,name:`映射运行 · ${run.assetName} / ${run.typeId}`,evidence:`映射运行 ${run.runId} 写入对象类型 ${run.typeId}（资产 ${run.assetName}）。`}));
+ const mappings:DataImpactConsumer[]=input.runs.map(run=>({kind:'mapping',id:run.runId,name:`映射运行 · ${run.assetName} / ${run.typeId}`,evidence:`映射运行 ${run.runId} 写入本体 ${run.typeId}（资产 ${run.assetName}）。`}));
  // A data service pinned to this model/type is a downstream contract even when no mapping run
  // changes. Keep it visible so publishing a breaking candidate cannot look consumer-free.
  const dataServices=(input.services??[]).filter(service=>{
   const source=service.definition?.source;
   return service.status==='published'&&source?.kind==='semantic'&&source.id===input.modelId&&typeof source.typeId==='string'&&types.has(source.typeId);
- }).map(service=>({kind:'data-service' as const,id:service.id,name:`数据服务「${service.name}」`,evidence:`已发布数据服务 ${service.id} 通过 ${input.modelId}@${service.definition.source.modelVersion??input.version} 暴露对象类型 ${service.definition.source.typeId}；候选版本 ${input.version}。`}));
+ }).map(service=>({kind:'data-service' as const,id:service.id,name:`数据服务「${service.name}」`,evidence:`已发布数据服务 ${service.id} 通过 ${input.modelId}@${service.definition.source.modelVersion??input.version} 暴露本体 ${service.definition.source.typeId}；候选版本 ${input.version}。`}));
  const boundedConsumers=(items:DataImpactConsumer[]):DataImpactConsumer[]=>{const selected=items.slice(0,MODEL_IMPACT_LIMITS.consumers);if(items.length>selected.length)warn(`CONSUMERS_TRUNCATED: 共 ${items.length} 项消费者，仅返回前 ${selected.length} 项。`);return selected;};
  const boundedAdditive=additive.slice(0,MODEL_IMPACT_LIMITS.additive);
  if(additive.length>boundedAdditive.length)warn(`ADDITIVE_TRUNCATED: 共 ${additive.length} 项新增定义，仅返回前 ${boundedAdditive.length} 项。`);

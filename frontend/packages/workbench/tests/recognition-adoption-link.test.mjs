@@ -67,7 +67,7 @@ test('link-existing adoption sends the exact reviewed target/source mapping payl
   ]}]}]);
   assert.equal(recognitionService.legacyAdopt,0);
   await view.waitFor(tree=>/已写入内核 draft/.test(dataText(tree)),{label:'draft notice'});
-  assert.match(dataText(view.tree),/不会发布|需在对象目录/);
+  assert.match(dataText(view.tree),/不会发布|需在本体目录/);
  }finally{view.unmount();}
 });
 

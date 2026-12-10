@@ -7,14 +7,32 @@ import { formalObjectReleases,objectDraftSnapshot,objectPublicationState,semanti
 import { Field,useWorkbenchUI } from '../../ui/WorkbenchUI';
 import { DefinitionDiff } from './ModelingReview';
 
-export function objectPublicationLabel(model:OntologyModel,objectId:string):string{
+/**
+ * How one object type stands relative to the ontology version that contains it.
+ *
+ * An object type has no version of its own: it is a semantic unit inside an immutable ontology
+ * version. Callers that know the containing version pass `context`; the object state is then
+ * derived from that version instead of from the legacy object-level release log. A caller without
+ * a version context (legacy object publication surfaces) still gets the old release-based label.
+ */
+export interface ObjectPublicationContext{published?:boolean;version?:string}
+export function objectPublicationLabel(model:OntologyModel,objectId:string,context?:ObjectPublicationContext):string{
+  if(context&&typeof context.published==='boolean'){
+    if(!context.published)return '草稿 · 未随本体版本发布';
+    const version=(context.version??'').trim();
+    return version?`已随本体版本 ${version} 发布`:'已随本体版本发布';
+  }
   const state=objectPublicationState(model,objectId);
   if(state.status==='draft')return '未发布草稿';
   if(state.status==='deleted')return `已发布删除 ${publicationVersionLabel(state.version!)}`;
   return `已发布 ${publicationVersionLabel(state.version!)}${state.status==='modified'?' · 有未发布变更':state.status==='pending-deletion'?' · 待发布删除':''}`;
 }
 
-/** Both navigation entries render this object-owned publication workflow. */
+/**
+ * Legacy object-owned publication surface, kept only for older callers: the single workbench no
+ * longer renders it, because an object type is not published on its own. The workbench derives the
+ * object state from its ontology version instead (see `objectPublicationLabel` with a context).
+ */
 export function ObjectVersions({model,object,initialObjectId='',readonly,busy,onReview}:{model:OntologyModel;object?:OntologyObject;initialObjectId?:string;readonly:boolean;busy:boolean;onReview:(target:PublicationTarget)=>void}){
   const {Button}=useWorkbenchUI(),[selection,setSelection]=useState(initialObjectId);
   const owners=new Map(model.working.objects.map(item=>[item.id,{id:item.id,name:item.name}]));
@@ -23,8 +41,8 @@ export function ObjectVersions({model,object,initialObjectId='',readonly,busy,on
   const releases=selectedId?formalObjectReleases(model,selectedId).slice().reverse():[];
   const legacy=model.releases.filter(release=>!release.objectId);
   return <section className="moo-modeling-panel">
-    <div className="moo-object-section-heading"><div><h2>{object?'本体版本':'版本与发布'}</h2><p>每个本体独立发布。正式历史不可修改，恢复只生成该本体的新草稿。</p></div></div>
-    {!object&&<Field label="发布对象"><NativeSelect value={selection} disabled={busy} onChange={event=>setSelection(event.target.value)}><option value="">请选择本体对象</option>{[...owners.values()].map(item=><option key={item.id} value={item.id}>{item.name} · {objectPublicationLabel(model,item.id)}</option>)}</NativeSelect></Field>}
+    <div className="moo-object-section-heading"><div><h2>{object?'本体版本':'版本与发布'}</h2><p>对象类型不单独发布；发布单位是整域本体。正式历史不可修改，恢复只生成新草稿。</p></div></div>
+    {!object&&<Field label="发布对象"><NativeSelect value={selection} disabled={busy} onChange={event=>setSelection(event.target.value)}><option value="">请选择本体</option>{[...owners.values()].map(item=><option key={item.id} value={item.id}>{item.name} · {objectPublicationLabel(model,item.id)}</option>)}</NativeSelect></Field>}
     {owner?<>
       <div className="moo-object-section-heading"><div><h3>{owner.name}</h3><p role="status">{objectPublicationLabel(model,selectedId)}</p></div><Button variant="primary" disabled={readonly||busy||state?.status==='deleted'} onClick={()=>onReview({kind:'object',objectId:selectedId})}>{state?.status==='pending-deletion'?'核对并发布删除':'核对并发布本体'}</Button></div>
       {state?.status==='pending-deletion'&&<p className="moo-object-notice">目录草稿已移除，最后正式版本继续有效。发布删除后生成保留历史的删除版本。</p>}

@@ -595,7 +595,7 @@ export const LINT_RULES = [
   {id: 'LINT-02', name: '缺失本体版本必须 404', file: 'backend/src/ontology-kernel/controller.ts', anchors: ['value===null', "'MODEL_NOT_FOUND'"]},
   {id: 'LINT-03', name: 'API 安全响应头', file: 'backend/src/app.ts', anchors: ["reply.header('X-Content-Type-Options','nosniff')", "reply.header('Cache-Control','no-store')"]},
   {id: 'LINT-04a', name: '本体编辑器关闭语义', file: 'frontend/packages/workbench/src/features/ontology/kernel/workspace-state.ts', anchors: ['closeEditor()']},
-  {id: 'LINT-04b', name: '本体工作台返回按钮', file: 'frontend/packages/workbench/src/features/ontology/kernel/workbench/OntologyWorkbenchEditor.tsx', anchors: ['返回本体列表', 'session.closeEditor()']},
+{id: 'LINT-04b', name: '本体工作台返回按钮', file: 'frontend/packages/workbench/src/features/ontology/kernel/workbench/OntologyWorkbenchEditor.tsx', anchors: ['返回本体列表', 'session.closeEditor()']},
   {id: 'LINT-05', name: 'AI 员工宿主白名单', file: 'integrations/dsh-workbench/src/ai-api-host.mjs', anchors: ["/^\\/employees$/"]},
   {id: 'LINT-06', name: '动作执行与身份运行时允许数值 schema 版本', file: 'backend/src/ontology-kernel/controller.ts', anchors: ["['execution','runtime'].includes", "typeof item==='number'"]},
   {id: 'LINT-07', name: '个人运行时健康检查探测实际桥接地址', file: 'integrations/dsh-workbench/personal-runtime/Dockerfile', anchors: ['!item.internal', 'net.connect(3080,address)']},

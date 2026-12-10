@@ -10,7 +10,7 @@ export function DefinitionsPage({model,onObject}:{model:OntologyModel;onObject:(
   <section className="moo-modeling-panel moo-relation-panel">
    <div className="moo-object-section-heading"><h3>关系定义 <span className="moo-modeling-count">{model.working.relations.length}</span></h3></div>
    <p className="moo-object-muted">关系归起点本体维护和发布；传入关系属于另一对象。</p>
-   {model.working.relations.length===0&&<p className="moo-object-muted">尚无关系定义。可在对象目录的关系页签中创建。</p>}
+   {model.working.relations.length===0&&<p className="moo-object-muted">尚无关系定义。可在本体目录的关系页签中创建。</p>}
    {model.working.relations.map((relation,index)=><article key={String(relation.id??index)} className="moo-modeling-card">
     <h4>{recordLabel(relation)}</h4>
     <p>{model.working.objects.find(object=>object.id===relation.from)?.name||String(relation.from||'未选择起点')} → {model.working.objects.find(object=>object.id===relation.to)?.name||String(relation.to||'未选择终点')} · {String(relation.cardinality||'未定义数量约束')}</p>

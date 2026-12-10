@@ -48,7 +48,7 @@ export function readOntologyOrbit(storage:Pick<Storage,'getItem'>,createSeed?:()
       const reverse=relation.direction==='reverse'||relation.direction==='backward';
       relations.push({a:text(reverse?relation.to:relation.from),b:text(reverse?relation.from:relation.to),name:text(relation.name),type:'relation',direction:text(relation.direction)});
     }
-    return {status:'ready',source,objects,relations,message:objects.length?'': '尚无本体对象，请在本体中心创建后返回首页。'};
+     return {status:'ready',source,objects,relations,message:objects.length?'': '尚无本体，请在本体中心创建后返回首页。'};
   } catch { return unavailable(); }
 }
 

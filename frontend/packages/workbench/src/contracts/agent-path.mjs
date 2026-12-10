@@ -45,8 +45,8 @@ export function ontologyPath(snapshot,args,readAt=new Date().toISOString()){
  const object=(value)=>objects.filter(item=>item&&(item.id===value||item.key===value||item.name===value));
  const resolve=value=>{
   const matches=object(value);
-  if(!matches.length)throw new Error('未找到对应的本体对象，请核对名称、编码或标识。');
-  if(matches.length>1)throw new Error('本体对象名称不唯一，请使用对象编码或标识。');
+  if(!matches.length)throw new Error('未找到对应的本体，请核对名称、编码或标识。');
+  if(matches.length>1)throw new Error('本体名称不唯一，请使用对象编码或标识。');
   return matches[0];
  };
  const start=resolve(from),target=resolve(to);

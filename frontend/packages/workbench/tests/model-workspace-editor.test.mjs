@@ -44,23 +44,24 @@ const mountEditor=(session,identityKey='test')=>driver.mount(driver.OntologyWork
 const directoryOf=view=>findDataElement(view.tree,element=>element.type===driver.ObjectDirectoryPage);
 const waitDirectory=view=>view.waitFor(()=>!!directoryOf(view),{label:'object directory rendered'});
 
-test('the single workspace renders the six business pages and the nine object tabs with the legacy layout',async()=>{
+test('the single workspace renders the six business pages and the eight object tabs with the legacy layout',async()=>{
  const {service}=await kernel(),session=await openSession(service),view=mountEditor(session);
  try{
   const tree=await view.waitFor(()=>!!directoryOf(view)&&Boolean(buttonStartingWith(view.tree,'保存草稿')),{label:'workbench editor rendered'});
   const navigation=findDataElement(tree,element=>element.props['aria-label']==='本体业务导航');
   assert.ok(navigation,'business navigation is present');
-  assert.deepEqual(navigation.props.children.map(button=>button.props.children),['对象目录','本体图谱','语义与口径','动作与编排','数据源绑定','版本与发布']);
+  assert.deepEqual(navigation.props.children.map(button=>button.props.children),['本体目录','本体图谱','语义与口径','动作与编排','数据源绑定','发布批次']);
   assert.match(dataText(view.tree),/本体工作台/);
   assert.match(dataText(view.tree),/一体化建模/);
  }finally{view.unmount();session.dispose();}
- // The object directory page renders the nine object tabs itself.
- const view2=driver.mount(driver.ObjectDirectoryPage,{model:uiModel,revision:23,selectedId:'partner',tab:'overview',query:'',readonly:false,busy:false,draftCount:0,onSelect(){},onTab(){},onQuery(){},onCreate(){},onOpenInbox(){},onBeginObject(){},onBeginProperty(){},onRequestDelete(){},onCreateRecord(){},onEditRecord(){},onDeleteRecord(){},onOpenReleases(){}});
- try{
-  const tabs=findDataElement(view2.tree,element=>element.props.role==='tablist'&&element.props['aria-label']==='对象定义');
-  assert.ok(tabs,'nine object tabs are rendered');
-  assert.deepEqual(tabs.props.children.map(button=>button.props.children),['概览','属性','关联语义','关系','动作与编排','数据源绑定','规则与取值','数据预览','版本']);
-  assert.match(dataText(view2.tree),/本体对象/);
+  // The object directory page renders the nine object tabs itself.
+  const view2=driver.mount(driver.ObjectDirectoryPage,{model:uiModel,revision:23,selectedId:'partner',tab:'overview',query:'',readonly:false,busy:false,draftCount:0,onSelect(){},onTab(){},onQuery(){},onCreate(){},onOpenInbox(){},onBeginObject(){},onBeginProperty(){},onRequestDelete(){},onCreateRecord(){},onEditRecord(){},onDeleteRecord(){}});
+  try{
+   const tabs=findDataElement(view2.tree,element=>element.props.role==='tablist'&&element.props['aria-label']==='对象定义');
+   assert.ok(tabs,'eight object tabs are rendered');
+  assert.deepEqual(tabs.props.children.map(button=>button.props.children),['概览','属性','关联语义','关系','动作与编排','数据源绑定','规则与取值','数据摘要','版本']);
+  assert.ok(findDataElement(view2.tree,element=>element.type==='button'&&dataText(element)==='版本'),'each ontology owns its version tab');
+   assert.match(dataText(view2.tree),/对象类型/);
   assert.match(dataText(view2.tree),/父子组织层级/);
  }finally{view2.unmount();}
 });
@@ -80,7 +81,7 @@ test('a model carrying sections opens every partition in the workbench and keeps
   assert.equal(props.model.working.valueRules.length,1);
   assert.equal(props.model.semantics.items.length,2);
   assert.ok(props.model.releases.length>=1);
-  assert.match(dataText(view.tree),/版本 22/);
+  assert.match(dataText(view.tree),/发布批次 22/);
   assert.doesNotMatch(dataText(view.tree),/local-ontology/);
   assert.match(dataText(view.tree),/草稿 · 已保存/);
  }finally{view.unmount();session.dispose();}
@@ -115,7 +116,7 @@ test('copying to a new version keeps every workbench partition and opens it as a
  const {service}=await kernel(),session=await openSession(service),view=mountEditor(session);
  try{
   await waitDirectory(view);
-  dataButton(view.tree,'版本与发布').props.onClick();
+  dataButton(view.tree,'发布批次').props.onClick();
   const tree=await view.waitFor(()=>!!findDataElement(view.tree,element=>element.type===driver.ReleasesPage),{label:'release page mounted'});
   const page=findDataElement(tree,element=>element.type===driver.ReleasesPage);
   page.props.onCopyVersionChange('23');
@@ -156,11 +157,12 @@ test('publication requires a server check and an explicit confirmation, and the 
  const {service,writes}=await kernel(),session=await openSession(service),view=mountEditor(session);
  try{
   await waitDirectory(view);
-  assert.equal(buttonStartingWith(view.tree,'发布版本').props.disabled,true);
+  const batchButton=tree=>findDataElement(tree,e=>e.type==='button'&&dataText(e)==='发布批次'&&typeof e.props.disabled==='boolean');
+  assert.equal(batchButton(view.tree).props.disabled,true);
   buttonStartingWith(view.tree,'发布校验').props.onClick();
-  await view.waitFor(tree=>buttonStartingWith(tree,'发布版本')?.props.disabled===false,{label:'server check completed'});
+  await view.waitFor(tree=>batchButton(tree)?.props.disabled===false,{label:'server check completed'});
   assert.match(dataText(view.tree),/校验通过/);
-  buttonStartingWith(view.tree,'发布版本').props.onClick();
+  batchButton(view.tree).props.onClick();
   await view.waitFor(tree=>!!dataButton(tree,'确认发布'),{label:'explicit publish confirmation'});
   assert.match(dataText(view.tree),/数据中心影响分析接口尚未接入/);
   assert.equal(writes.length,0,'opening the confirmation must not publish');
@@ -171,20 +173,23 @@ test('publication requires a server check and an explicit confirmation, and the 
  }finally{view.unmount();session.dispose();}
 });
 
-test('data preview is a cross-center read-only placeholder that never fabricates instance counts',()=>{
- const state={tab:'overview'};
- let view;
- const props=()=>({model:uiModel,revision:23,selectedId:'partner',tab:state.tab,query:'',readonly:false,busy:false,draftCount:0,
-  onSelect(){},onTab(value){state.tab=value;view.render(props());},onQuery(){},onCreate(){},onOpenInbox(){},onBeginObject(){},onBeginProperty(){},onRequestDelete(){},onCreateRecord(){},onEditRecord(){},onDeleteRecord(){},onOpenReleases(){}});
- view=driver.mount(driver.ObjectDirectoryPage,props());
- try{
-  dataButton(view.tree,'数据预览').props.onClick();
-  const text=dataText(view.tree);
-  assert.match(text,/数据中心数据尚未接入/);
-  assert.match(text,/跨中心只读占位/);
-  assert.doesNotMatch(text,/条记录/);
-  assert.equal(dataButton(view.tree,'打开数据中心 · 业务对象/数据目录'),null,'without an injected data center action no jump is offered');
- }finally{view.unmount();}
+test('the data summary tab is a cross-center read-only placeholder that never fabricates instance counts',()=>{
+  const state={tab:'overview'};
+  let view;
+  const props=()=>({model:uiModel,revision:23,selectedId:'partner',tab:state.tab,query:'',readonly:false,busy:false,draftCount:0,
+   onSelect(){},onTab(value){state.tab=value;view.render(props());},onQuery(){},onCreate(){},onOpenInbox(){},onBeginObject(){},onBeginProperty(){},onRequestDelete(){},onCreateRecord(){},onEditRecord(){},onDeleteRecord(){}});
+  view=driver.mount(driver.ObjectDirectoryPage,props());
+  try{
+   dataButton(view.tree,'数据摘要').props.onClick();
+   const text=dataText(view.tree);
+   assert.match(text,/数据中心数据尚未接入/);
+   assert.match(text,/跨中心只读摘要占位/);
+   assert.match(text,/数据摘要（数据中心只读）/);
+   assert.match(text,/实例明细在数据中心查看/);
+   assert.equal((text.match(/数据摘要/g)||[]).length,3,'tab label, object action and the not-connected placeholder heading');
+   assert.doesNotMatch(text,/条记录/);
+   assert.equal(dataButton(view.tree,'打开数据中心 · 业务对象/数据目录'),null,'without an injected data center action no jump is offered');
+  }finally{view.unmount();}
 });
 
 test('a chart deep link to an object type absent from the opened version explains it instead of silently selecting another object',async()=>{

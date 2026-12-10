@@ -39,7 +39,7 @@ test('scoped histories reject duplicate owner versions, foreign definitions and 
   const base=model();publish(base,'a');
   const duplicate=structuredClone(base);duplicate.releases.push(structuredClone(duplicate.releases[0]));assert.match(validateOntologyModel(duplicate).join('\n'),/版本号重复/);
   const foreign=structuredClone(base);foreign.releases[0].snapshot.objects.push(object('b'));assert.match(validateOntologyModel(foreign).join('\n'),/只能包含/);
-  const foreignAction=structuredClone(base);foreignAction.releases[0].snapshot.actions.push({id:'bad',name:'foreign action',objectId:'b',parameters:[]});assert.match(validateOntologyModel(foreignAction).join('\n'),/其他本体对象/);
+  const foreignAction=structuredClone(base);foreignAction.releases[0].snapshot.actions.push({id:'bad',name:'foreign action',objectId:'b',parameters:[]});assert.match(validateOntologyModel(foreignAction).join('\n'),/其他本体/);
   const metadata=structuredClone(base);metadata.releases[0].snapshot.references[0].properties=[{id:'private'}];assert.match(validateOntologyModel(metadata).join('\n'),/只能包含有效/);
 });
 test('a deletion release is empty and historical semantic pins must be frozen',()=>{

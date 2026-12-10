@@ -85,7 +85,7 @@ export function DataRegistrationPanel({service,recognition,context,recoveryKey,o
  }
  const active=visibleOwner===owner,viewTask=active?task:null,busy=state==='busy',uncertain=active&&state==='unknown';
  return <Modal open title="上传与登记文件来源" closeLabel="关闭文件登记" description="登记已解析文件，供现有本体选择数据源。" className="moo-data-modal moo-data-registration-modal" contentClassName="moo-data-modal-content" onClose={onClose}><section className="moo-data-registration" aria-label="上传与登记文件来源" aria-busy={busy}>
-  <p>文件先保存为数据资产，再登记到本体的来源选择；无需创建本体对象。</p>
+   <p>文件先保存为数据资产，再登记到本体的来源选择；无需创建本体。</p>
   <label>上传文件<input type="file" aria-label="选择数据文件" accept=".xlsx,.csv,.docx,.pdf" multiple disabled={busy||uncertain} onChange={event=>{setFiles(Array.from(event.target.files??[]));setError('');}}/></label>
   <Button disabled={busy||uncertain||!files.length} onClick={()=>{void run(upload);}}>上传并解析</Button>
   <div className="moo-data-search"><label>已解析任务 ID<Input name="registration-task-id" value={active?taskId:''} maxLength={100} disabled={busy||uncertain} onChange={event=>setTaskId(event.target.value)}/></label><Button disabled={busy||uncertain||!taskId.trim()} onClick={()=>{void run(()=>open(taskId));}}>打开任务</Button></div>

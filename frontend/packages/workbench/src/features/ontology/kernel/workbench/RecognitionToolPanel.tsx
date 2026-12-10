@@ -256,8 +256,8 @@ export function RecognitionToolPanel({service,kernel,taskId,onClose}:{service?:R
     const record=await kernel.model(found.modelId,found.version,undefined,abort.signal);
     if(abort.signal.aborted)return;
     setTargets(record?workbenchModelFromDefinition(record.definition):null);
-    if(!record)setTargetsError('未能读取当前已发布本体版本的对象目录，关联已有对象暂不可用。');
-   }catch{if(!abort.signal.aborted)setTargetsError('未能读取当前已发布本体版本的对象目录，关联已有对象暂不可用。');}
+    if(!record)setTargetsError('未能读取当前已发布本体版本的本体目录，关联已有对象暂不可用。');
+   }catch{if(!abort.signal.aborted)setTargetsError('未能读取当前已发布本体版本的本体目录，关联已有对象暂不可用。');}
   })().catch(cause=>{if(!abort.signal.aborted){setActive(null);setActiveError(modelError(cause));}});
   return()=>abort.abort();
  },[kernel]);
@@ -350,7 +350,7 @@ async function refreshTask(){
    if(result.code==='FORBIDDEN'){setForbidden(true);setWriteError('当前账号没有本体写入权限，无法采纳识别候选。请联系管理员。');}
    return;
   }
-  setWriteNotice('已写入内核 draft（内部修订 '+result.receipt.revision+'），需在对象目录保存/发布路径确认。');
+  setWriteNotice('已写入内核 draft（内部修订 '+result.receipt.revision+'），需在本体目录保存/发布路径确认。');
   setWriteError('');setSelected(new Set());setModes({});setLinks({});
  }
  async function submit(){
@@ -469,7 +469,7 @@ async function refreshTask(){
   {confirming&&task&&active&&<div className="model-dialog-backdrop"><section role="dialog" aria-modal="true" aria-label="确认采纳识别候选" className="model-dialog">
    <h2>确认采纳 {adopted.length} 个识别候选</h2>
    <p>目标本体版本 <strong>{active.modelId}</strong> · 当前已发布生效修订 <strong>{active.revision}</strong>。</p>
-   <p>将写入内核内部本体版本变更通道（auto-* draft），不会发布；完成后仍需在对象目录/版本与发布路径核对并显式发布。</p>
+   <p>将写入内核内部本体版本变更通道（auto-* draft），不会发布；完成后仍需在本体目录/版本与发布路径核对并显式发布。</p>
    <ul>{summarize()}</ul>
    <p className="moo-object-muted">未勾选的 {candidateCount-adopted.length} 个候选按 skip 记录，不改变模型。</p>
    <div className="model-toolbar"><button type="button" autoFocus onClick={()=>setConfirming(false)}>取消采纳</button><button type="button" className="model-primary" onClick={()=>void submit()}>确认采纳并写入内核</button></div>

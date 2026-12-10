@@ -17,7 +17,7 @@ export function BindingsPage({model,readonly,busy,onCreate,onEdit,onDelete,onObj
  const items=recordList(model,'bindings').filter(record=>!scope||record.objectId===scope);
  return <section className="moo-modeling-panel">
   <div className="moo-object-section-heading"><div><h2>数据源绑定</h2><p>这里只维护本体属性与已登记来源实体的对应关系；数据接入、解析与预览在数据中心完成。</p></div><div className="moo-object-actions"><label>对象范围<select value={scope} onChange={event=>setScope(event.target.value)}><option value="">全部对象</option>{model.working.objects.map(object=><option key={object.id} value={object.id}>{object.name}</option>)}</select></label><Button variant="primary" disabled={readonly||busy} onClick={()=>onCreate('bindings')}>创建数据源绑定</Button></div></div>
-  <p className="moo-object-notice" role="status">数据由数据中心提供：来源注册、连接凭据与数据预览不在本体中心维护。</p>
+  <p className="moo-object-notice" role="status">数据由数据中心提供：来源注册、连接凭据与实例明细不在本体中心维护；本体中心只保留绑定定义与数据摘要。</p>
   {items.length?<div className="moo-modeling-cards">{items.map(record=><article className="moo-modeling-card" key={String(record.id)}>
    <div className="moo-modeling-card-heading"><h3>{recordLabel(record)}</h3><span className="moo-object-tag">数据源绑定</span></div>
    <p>{String(record.description||'尚未填写业务说明')}</p>

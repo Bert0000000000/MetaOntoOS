@@ -16,3 +16,26 @@ export function ownModelDirectory(directory: ModelDirectory | undefined, modelId
     pagination: { ...directory.pagination, total: items.length, totalPages: 1 },
   };
 }
+
+/**
+ * `auto-*` containers are internal working copies written by recognition adoption and automatic
+ * registration, never user-named ontology versions. `revision`/`dataRevision`/semantic frozen
+ * copies are not versions either, so the user-visible version list must exclude them by name.
+ */
+export const isInternalWorkingCopy = (item: { version?: unknown }): boolean =>
+  typeof item.version === 'string' && item.version.startsWith('auto-');
+
+/**
+ * Split one directory page into user-facing ontology versions and internal working copies.
+ * Callers keep the kernel pagination counts as-is and show the internal copies in a separate,
+ * explicitly non-version region, so no page count double-counts a hidden container.
+ */
+export function splitInternalVersions<T extends { version?: unknown }>(items: T[]): { visible: T[]; internal: T[] } {
+  const visible: T[] = [];
+  const internal: T[] = [];
+  for (const item of items) {
+    if (isInternalWorkingCopy(item)) internal.push(item);
+    else visible.push(item);
+  }
+  return { visible, internal };
+}

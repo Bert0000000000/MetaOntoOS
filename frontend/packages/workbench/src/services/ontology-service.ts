@@ -243,9 +243,9 @@ export function validateOntologyModel(model: OntologyModel): string[] {
     const path=`发布历史 ${text(release.objectName)||text(release.objectId)} v${text(release.version)}`;
     const scoped=release.objectId!==undefined;
     if(!text(release.version)||typeof release.version!=='string')fail(path,'请填写版本号。');
-    if(scoped&&(!text(release.objectId)||typeof release.objectId!=='string'))fail(path,'本体对象标识格式无效。');
+    if(scoped&&(!text(release.objectId)||typeof release.objectId!=='string'))fail(path,'本体标识格式无效。');
     const key=JSON.stringify([scoped?'object':'legacy',release.objectId??'',release.version]);
-    if(releaseIds.has(key))fail(path,'同一本体对象的版本号重复。');
+    if(releaseIds.has(key))fail(path,'同一本体的版本号重复。');
     releaseIds.add(key);
     if(!scoped){checkWorking(release.snapshot,path,true);continue;}
     for(const field of ['objectName','objectKey'])if(release[field]!==undefined&&typeof release[field]!=='string')fail(path,`${field}格式无效。`);
@@ -272,8 +272,8 @@ export function validateOntologyModel(model: OntologyModel): string[] {
     if(release.deleted){
       if(collections.some(collection=>records(snapshot[collection]).length)||references.length||captured.length)fail(path,'删除发布必须使用空的对象快照。');
     }else{
-      if(owned.length!==1||owned[0]?.id!==release.objectId)fail(path,'对象版本必须且只能包含当前本体对象。');
-      for(const collection of collections)if(collection!=='objects')for(const item of records(snapshot[collection]))if((collection==='relations'?item.from:item.objectId)!==release.objectId)fail(path,'对象版本不能包含其他本体对象的定义。');
+      if(owned.length!==1||owned[0]?.id!==release.objectId)fail(path,'对象版本必须且只能包含当前本体。');
+      for(const collection of collections)if(collection!=='objects')for(const item of records(snapshot[collection]))if((collection==='relations'?item.from:item.objectId)!==release.objectId)fail(path,'对象版本不能包含其他本体的定义。');
     }
     checkWorking(snapshot,path,true,references,captured);
   }

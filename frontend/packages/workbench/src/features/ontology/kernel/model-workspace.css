@@ -250,7 +250,7 @@
 .model-version-create label{display:grid;gap:4px;max-width:320px;font-weight:600;color:var(--moo-color-text-secondary,#4a4036)}
 .model-version-create input{height:34px;padding:0 10px;border:1px solid var(--moo-color-border-strong,#cbbca4);border-radius:8px;background:var(--moo-color-surface,#fff);color:var(--moo-color-text,#332c24);font:inherit}
 
-/* Landing: one row per 本体对象 (an object type is the ontology itself). */
+/* Landing: one row per object type (an Ontology resource, not an ontology itself). */
 .model-object-directory{display:flex;flex-direction:column;gap:14px;margin-top:16px}
 .model-object-directory-head{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap}
 .model-object-summary{margin:0 0 8px;font-size:12.5px;color:var(--moo-color-muted,#8a7f70)}

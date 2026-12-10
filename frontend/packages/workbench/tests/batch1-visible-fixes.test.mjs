@@ -40,12 +40,12 @@ test('the data tab renders one heading when the preview component owns it',()=>{
  const model={working:{objects:[{id:'material',name:'物料',key:'material',parentId:'',description:'',lifecycle:[],properties:[],semanticRefs:[]}],relations:[],actions:[],flows:[],bindings:[],rules:[],identityRules:[],valueRules:[],measures:[]},semantics:{items:[]},releases:[]};
  const props={model,revision:1,selectedId:'material',tab:'data',query:'',readonly:false,busy:false,draftCount:0,onSelect(){},onTab(){},onQuery(){},onCreate(){},onOpenInbox(){},onBeginObject(){},onBeginProperty(){},onRequestDelete(){},onCreateRecord(){},onEditRecord(){},onDeleteRecord(){},onOpenReleases(){},dataPreview:React.createElement('div',null,'预览组件')};
  const view=driver.mount(driver.ObjectDirectoryPage,props);
- // The tab label and the object header action both contain 数据预览; a third
+ // The tab label and the object header action both contain 数据摘要; a third
  // copy meant the outer heading and the preview header both rendered.
- assert.equal((dataText(view.tree).match(/数据预览/g)||[]).length,2);
+ assert.equal((dataText(view.tree).match(/数据摘要/g)||[]).length,2);
  view.unmount();
  const placeholder=driver.mount(driver.ObjectDirectoryPage,{...props,dataPreview:undefined});
- assert.equal((dataText(placeholder.tree).match(/数据预览/g)||[]).length,3,'tab label, object action and the not-connected placeholder heading');
+ assert.equal((dataText(placeholder.tree).match(/数据摘要/g)||[]).length,3,'tab label, object action and the not-connected placeholder heading');
  placeholder.unmount();
 });
 
@@ -53,18 +53,18 @@ test('a read-only identity sees no upload/new entry on the ontology landing',asy
  const driver=modelComponentDriver();
  const directory={items:[],nextCursor:null,pagination:{page:1,pageSize:20,total:0,totalPages:0},dataRevision:'r1'};
  const service={models:async()=>directory,activeModel:async()=>null};
- const base={service,identityKey:'viewer-test',session:undefined,initialPage:'对象目录',initialTab:'overview'};
+  const base={service,identityKey:'viewer-test',session:undefined,initialPage:'本体目录',initialTab:'overview'};
  const readOnly=driver.mount(driver.OntologyModelWorkspace,{...base,canWrite:false});
  await readOnly.flush();
  const readOnlyText=dataText(readOnly.tree);
  assert.match(readOnlyText,/只读身份/);
  assert.equal(dataButton(readOnly.tree,'上传文档识别'),null);
- assert.equal(dataButton(readOnly.tree,'新建本体'),null);
+  assert.equal(dataButton(readOnly.tree,'新建 / 编辑本体'),null);
  readOnly.unmount();
  const writable=driver.mount(driver.OntologyModelWorkspace,base);
  await writable.flush();
  assert.ok(dataButton(writable.tree,'上传文档识别'));
- assert.ok(dataButton(writable.tree,'新建本体'));
+  assert.ok(dataButton(writable.tree,'新建 / 编辑本体'));
  assert.equal(dataText(writable.tree).includes('只读身份'),false);
  writable.unmount();
 });

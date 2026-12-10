@@ -41,7 +41,7 @@ export function ontologyChart(snapshot,args,readAt=new Date().toISOString()){
  const {objects,relations}=snapshot.model.working,ids=new Set();
  for(const object of objects){if(!validChartObjectId(object?.id)||ids.has(object.id)||!Array.isArray(object.properties))fail();text(object.name,120);ids.add(object.id);}
  for(const relation of relations)if(!record(relation)||!validChartObjectId(relation.from)||!validChartObjectId(relation.to))fail();
- if(args.objectIds!==undefined&&(!Array.isArray(args.objectIds)||!args.objectIds.length||args.objectIds.length>50||new Set(args.objectIds).size!==args.objectIds.length||args.objectIds.some(id=>!validChartObjectId(id)||!ids.has(id))))throw new Error('请选择当前有权查看且仍存在的本体对象。');
+  if(args.objectIds!==undefined&&(!Array.isArray(args.objectIds)||!args.objectIds.length||args.objectIds.length>50||new Set(args.objectIds).size!==args.objectIds.length||args.objectIds.some(id=>!validChartObjectId(id)||!ids.has(id))))throw new Error('请选择当前有权查看且仍存在的本体。');
  const selected=args.objectIds?objects.filter(object=>args.objectIds.includes(object.id)):objects;
  const label=args.metric==='properties'?'属性数量':'关系数量',limited=selected.length>50;
  return validateAgentChart({schemaVersion:1,kind:'metaontoos-chart',chart:args.chart,title:`各对象${label}${limited?`（前50个 / 共${selected.length}个）`:''}`,unit:'个',

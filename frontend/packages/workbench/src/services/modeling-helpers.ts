@@ -44,8 +44,8 @@ export function definitionDependencies(model:OntologyModel,collection:Definition
 export function semanticConsumers(model:OntologyModel,id:string):ModelingImpact[]{
   const result:ModelingImpact[]=[];
   for(const o of model.working.objects){
-    if(o.semanticRefs.some(r=>r.semanticId===id)) result.push({collection:'objects',id:o.id,name:o.name,message:'对象引用该语义，随本体对象发布固定版本。'});
-    for(const p of o.properties) if([p.semanticId,p.unitSemanticId,p.enumSemanticId].includes(id)) result.push({collection:'properties',id:p.id,name:`${o.name} / ${p.name}`,message:'属性引用该语义，随本体对象发布固定版本。'});
+    if(o.semanticRefs.some(r=>r.semanticId===id)) result.push({collection:'objects',id:o.id,name:o.name,message:'对象引用该语义，随本体发布固定版本。'});
+    for(const p of o.properties) if([p.semanticId,p.unitSemanticId,p.enumSemanticId].includes(id)) result.push({collection:'properties',id:p.id,name:`${o.name} / ${p.name}`,message:'属性引用该语义，随本体发布固定版本。'});
   }
   for(const collection of ['rules','identityRules','valueRules'] as const) for(const rule of model.working[collection]) if(records(rule.semanticRefs).some(r=>r.semanticId===id)) result.push({collection,id:String(rule.id),name:String(rule.name||rule.id),message:'规则引用该语义，随本体发布固定版本。'});
   for(const item of model.semantics.items) if(item.id!==id&&refersSemantic(item,id)) result.push({collection:'semantics',id:item.id,name:String(item.name||item.id),message:'语义口径依赖该概念。'});

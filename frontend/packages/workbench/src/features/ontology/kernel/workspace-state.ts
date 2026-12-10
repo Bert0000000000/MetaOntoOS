@@ -126,7 +126,7 @@ export class ModelWorkspaceSession {
  closeEditor(){
   if(this.disposed)return;
   if(this.snapshot.pending){this.set({notice:'原操作尚未核对完成，请先核对操作或恢复已提交读回。'});return;}
-  if(this.dirty){this.set({notice:'当前本体有未保存修改。请先保存草稿，再返回本体列表。'});return;}
+  if(this.dirty){this.set({notice:'当前有未保存修改。请先保存草稿，再返回本体列表。'});return;}
   this.cancelRead();
   this.set({editor:undefined,check:undefined,navigation:undefined,error:undefined,notice:undefined});
  }

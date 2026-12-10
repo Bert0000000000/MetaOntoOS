@@ -121,7 +121,7 @@ test('confirming sends one adoptRecognitionCandidates kernel command with the ac
    {candidateId:'candidate-semantic',decision:'adopt'},
   ]});
   assert.match(dataText(view.tree),/内部修订 5/);
-  assert.match(dataText(view.tree),/需在对象目录保存\/发布路径确认/);
+  assert.match(dataText(view.tree),/需在本体目录保存\/发布路径确认/);
   assert.equal(recognition.legacyAdopt,0,'legacy RecognitionService.adopt is never called');
   assert.equal(buttonContaining(view.tree,'核对采纳变更（0）').props.disabled,true,'selection is cleared after success');
  }finally{view.unmount();}

@@ -6,7 +6,6 @@ import {objectPublicationLabel} from '../../ObjectVersions';
 import {useWorkbenchUI} from '../../../../ui/WorkbenchUI.tsx';
 import {ObjectTree} from '../../ObjectTree';
 import {propertyOriginNames} from '../../PropertyEditor';
-import {LegacyReleaseArchive} from './workbench-dialogs.tsx';
 import {recordLabel,type RecordCollection} from './record-templates.ts';
 import type {FormRecord} from '../../modeling-fields.ts';
 import type {OntologyDataPreviewContent} from '../../../data/OntologyObjectDataPreview.tsx';
@@ -26,16 +25,23 @@ export interface ObjectDirectoryPageProps{
  onCreateRecord:(collection:RecordCollection)=>void;
  onEditRecord:(collection:RecordCollection,value:FormRecord)=>void;
  onDeleteRecord:(collection:RecordCollection,id:string,name:string)=>void;
- onOpenReleases:()=>void;onOpenDataCenter?:()=>void;dataPreview?:OntologyDataPreviewContent;
+ onOpenDataCenter?:()=>void;dataPreview?:OntologyDataPreviewContent;
+ /** Publish this ontology's own version (object release). */
+ onPublishObject?:(objectId:string)=>void;
  modelKey?:{modelId:string;version:string};
+ /** Status of the containing ontology version: object state is derived from it, never from an object-level release. */
+ published?:boolean;modelVersion?:string;
 }
 const copy=<T,>(value:T):T=>structuredClone(value);
 
 export function ObjectDirectoryPage(props:ObjectDirectoryPageProps){
- const {model,revision,selectedId,tab,query,readonly,busy,draftCount,onSelect,onTab,onQuery,onCreate,onOpenInbox,onBeginObject,onBeginProperty,onRequestDelete,onCreateRecord,onEditRecord,onDeleteRecord,onOpenReleases,onOpenDataCenter,dataPreview,modelKey}=props;
+ const {model,revision,selectedId,tab,query,readonly,busy,draftCount,onSelect,onTab,onQuery,onCreate,onOpenInbox,onBeginObject,onBeginProperty,onRequestDelete,onCreateRecord,onEditRecord,onDeleteRecord,onOpenDataCenter,dataPreview,modelKey,onPublishObject}=props;
  const {Button,Input}=useWorkbenchUI();
  const objects=model.working.objects;
  const selected=objects.find(object=>object.id===selectedId);
+ // Each row is one ontology; its publication state comes from that ontology's own release log,
+ // never from the library's publication batch.
+ const publicationLabel=(id:string)=>objectPublicationLabel(model,id);
  const path:string[]=[];const seen=new Set<string>();
  let ancestor=selected;
  while(ancestor&&!seen.has(ancestor.id)){seen.add(ancestor.id);path.unshift(ancestor.name);ancestor=objects.find(item=>item.id===ancestor?.parentId);}
@@ -88,7 +94,7 @@ export function ObjectDirectoryPage(props:ObjectDirectoryPageProps){
   </section>;
   if(id==='bindings')return <section role="tabpanel" id="moo-object-bindings" className="moo-modeling-panel" aria-label="对象数据源绑定">
    <div className="moo-object-section-heading"><div><h2>数据源绑定</h2><p>只维护属性与已登记来源实体的对应；数据接入与预览在数据中心完成。</p></div><Button variant="primary" disabled={readonly||busy} onClick={()=>onCreateRecord('bindings')}>创建数据源绑定</Button></div>
-   <p className="moo-object-notice" role="status">数据由数据中心提供：来源注册、连接凭据与数据预览不在本体中心维护。</p>
+    <p className="moo-object-notice" role="status">数据由数据中心提供：来源注册、连接凭据与实例明细不在本体中心维护；本体中心只保留绑定定义与数据摘要。</p>
    {ownBindings.length?<div className="moo-modeling-cards">{ownBindings.map(record=>recordCard('bindings',record))}</div>:<p className="moo-object-muted">尚无数据源绑定。绑定前请先在数据中心登记来源。</p>}
   </section>;
   if(id==='rules')return <section role="tabpanel" id="moo-object-rules" className="moo-modeling-panel" aria-label="对象规则与取值">
@@ -96,35 +102,42 @@ export function ObjectDirectoryPage(props:ObjectDirectoryPageProps){
    {[...ownRules,...ownIdentityRules,...ownValueRules].length?<div className="moo-modeling-cards">{ownRules.map(record=>recordCard('rules',record))}{ownIdentityRules.map(record=>recordCard('identityRules',record))}{ownValueRules.map(record=>recordCard('valueRules',record))}</div>:<p className="moo-object-muted">尚未定义规则与取值。</p>}
   </section>;
   const dataPreviewContent=typeof dataPreview==='function'?(selected&&modelKey?dataPreview({...modelKey,objectId:selected.id}):undefined):dataPreview;
-  if(id==='data')return <section role="tabpanel" id="moo-object-data" className="moo-modeling-panel" aria-label="对象数据预览">
-   {/* The preview component owns its own heading, description and data-center
+  if(id==='versions'){
+   const releases=formalObjectReleases(model,selected.id).slice().reverse();
+   return <section role="tabpanel" id="moo-object-versions" className="moo-modeling-panel" aria-label="本体版本">
+    <div className="moo-object-section-heading"><div><h2>本体版本</h2><p role="status">{publicationLabel(selected.id)}</p><p>每个本体独立发布；发布后生成本体自己的不可变版本。整库 1.0/1.1 是发布批次，不是本体版本。</p></div><Button variant="primary" disabled={readonly||busy||!onPublishObject} onClick={()=>onPublishObject?.(selected.id)}>发布本体版本</Button></div>
+    {releases.length?<div className="moo-modeling-cards">{releases.map(release=><article className="moo-modeling-card" key={`${release.objectId}:${release.version}`}>
+     <h3>{release.objectName||selected.name} · 版本 {release.version.replace(/^v/i,'')} <span className="moo-object-tag">{release.deleted?'正式删除版本':'正式发布'}</span></h3>
+     <p>{release.publishedAt||'未记录发布时间'}{release.scope?` · 生效范围：${release.scope}`:''}</p>
+     <p>{release.note||'未记录变更说明'}</p>
+    </article>)}</div>:<p className="moo-object-muted">该本体尚无正式版本。先保存发布批次草稿，再在这里发布本体版本。</p>}
+   </section>;
+  }
+  if(id==='data')return <section role="tabpanel" id="moo-object-data" className="moo-modeling-panel" aria-label="数据摘要">
+    {/* The preview component owns its own heading, description and data-center
        action; rendering a second heading here duplicated both. Keep the heading
        only on the not-connected placeholder. */}
-   {dataPreviewContent??<><div className="moo-object-section-heading"><div><h2>数据预览</h2><p>跨中心只读视图：数据由数据中心提供，本体中心不保存业务事实。</p></div></div><div className="moo-object-empty" role="status"><h3>数据中心数据尚未接入</h3><p>本页签是跨中心只读占位：实例数量、最近来源与预览记录由数据中心语义数据/平台记录契约提供。未接入时不显示 0 或伪造数字。</p>{onOpenDataCenter&&<Button variant="primary" onClick={onOpenDataCenter}>打开数据中心 · 业务对象/数据目录</Button>}</div></>}
-  </section>;
-  if(id==='versions')return <section role="tabpanel" id="moo-object-versions" className="moo-modeling-panel" aria-label="对象版本">
-   <div className="moo-object-section-heading"><div><h2>本体版本</h2><p role="status">{objectPublicationLabel(model,selected.id)}</p><p>对象级正式版本为只读归档；本体版本在“版本与发布”页维护。</p></div><Button variant="outline" onClick={onOpenReleases}>本体版本与发布</Button></div>
-   <LegacyReleaseArchive releases={formalObjectReleases(model,selected.id).map(release=>({version:release.version,objectName:release.objectName??selected.name,scope:release.scope,note:release.note,publishedAt:release.publishedAt,deleted:release.deleted}))}/>
-  </section>;
+    {dataPreviewContent??<><div className="moo-object-section-heading"><div><h2>数据摘要（数据中心只读）</h2><p>跨中心只读视图：数据由数据中心提供，本体中心只保留绑定定义与摘要，不保存业务事实。</p></div></div><div className="moo-object-empty" role="status"><h3>数据中心数据尚未接入</h3><p>本页签是跨中心只读摘要占位：本体版本、实例总数、来源与最近映射运行/批次由数据中心语义数据与平台记录契约提供。实例明细在数据中心查看；未接入时不显示 0 或伪造数字。</p>{onOpenDataCenter&&<Button variant="primary" onClick={onOpenDataCenter}>打开数据中心 · 业务对象/数据目录</Button>}</div></>}
+   </section>;
   return null;
  };
 
  const tabName=(id:ObjectTab)=>objectTabs.find(([key])=>key===id)?.[1]??id;
  return <div className="moo-object-workspace">
   <aside className="moo-object-sidebar">
-   <div className="moo-object-sidebar-heading"><h2>本体对象 <span>{objects.length}</span></h2><Button size="sm" variant="primary" onClick={onCreate} disabled={readonly||busy}>+ 创建</Button></div>
-   <div className="moo-object-sidebar-actions" aria-label="对象目录操作">
+   <div className="moo-object-sidebar-heading"><h2>本体 <span>{objects.length}</span></h2><Button size="sm" variant="primary" onClick={onCreate} disabled={readonly||busy}>+ 创建</Button></div>
+   <div className="moo-object-sidebar-actions" aria-label="本体目录操作">
     <Button size="sm" variant="outline" onClick={onOpenInbox} disabled={busy}><span className="moo-object-action-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M4 6h16v12H4z"/><path d="M4 8l8 5 8-5"/></svg></span>查看草稿箱 <span className="moo-object-action-count">{draftCount}</span></Button>
    </div>
-   <div className="moo-object-list-body"><Input placeholder="搜索本体对象" aria-label="搜索对象" value={query} onChange={event=>onQuery(event.target.value)} /><p className="moo-object-muted">父子组织层级</p><ObjectTree objects={objects} model={model} selectedId={selectedId} query={query} onSelect={onSelect}/></div>
+    <div className="moo-object-list-body"><Input placeholder="搜索本体" aria-label="搜索本体" value={query} onChange={event=>onQuery(event.target.value)} /><p className="moo-object-muted">父子组织层级</p><ObjectTree objects={objects} model={model} selectedId={selectedId} query={query} onSelect={onSelect}/></div>
    <p className="moo-object-sidebar-note">父子归属不继承属性与动作。</p>
   </aside>
   <div className="moo-object-definition" data-metaontoos-input-bounds>
   {!selected?<div className="moo-object-empty"><h1>创建第一个业务对象</h1><p>从对象的业务含义、标识与自身属性开始建立本体。</p><Button variant="primary" disabled={readonly} onClick={onCreate}>创建对象</Button></div>:<>
-   <div className="moo-object-title"><div><p className="moo-object-eyebrow">OBJECT DEFINITION</p><h1>{selected.name}</h1><p role="status" className="moo-object-tag">{objectPublicationLabel(model,selected.id)}</p><p>{selected.description||'尚未填写业务说明'}</p><details className="moo-object-technical"><summary>技术标识</summary><p>{selected.key}<span className="moo-object-draft">身份：{selected.identifier||'尚未填写'}</span></p></details><div className="moo-object-tags">{selected.lifecycle.map(value=><span className="moo-object-tag" key={value}>{value}</span>)}</div><p className="moo-object-muted">组织路径：{path.join(' / ')}</p></div>
+    <div className="moo-object-title"><div><p className="moo-object-eyebrow">OBJECT DEFINITION</p><h1>{selected.name}</h1><p role="status" className="moo-object-tag">{publicationLabel(selected.id)}</p><p>{selected.description||'尚未填写业务说明'}</p><details className="moo-object-technical"><summary>技术标识</summary><p>{selected.key}<span className="moo-object-draft">身份：{selected.identifier||'尚未填写'}</span></p></details><div className="moo-object-tags">{selected.lifecycle.map(value=><span className="moo-object-tag" key={value}>{value}</span>)}</div><p className="moo-object-muted">组织路径：{path.join(' / ')}</p></div>
     <div className="moo-object-actions"><Button variant="outline" onClick={()=>onBeginObject(undefined,selected.id)} disabled={readonly||busy}>创建子对象</Button><Button variant="outline" onClick={()=>onBeginObject(selected)} disabled={readonly||busy}>修改对象</Button><Button onClick={()=>onRequestDelete({kind:'object',object:selected})} disabled={readonly||busy}>删除对象</Button></div>
    </div>
-   <div className="moo-entity-reference"><div><strong>来源数据</strong><p>查看数据中心提供的对象数据与来源映射（只读）。</p></div><Button onClick={()=>onTab('data')}>查看数据预览</Button></div>
+   <div className="moo-entity-reference"><div><strong>来源数据</strong><p>查看数据中心提供的对象数据与来源映射（只读）。</p></div><Button onClick={()=>onTab('data')}>查看数据摘要</Button></div>
    <div role="tablist" aria-label="对象定义" className="moo-object-tabs">{objectTabs.map(([id,name])=><button role="tab" type="button" key={id} aria-selected={tab===id} aria-controls={`moo-object-${id}`} onClick={()=>onTab(id)}>{name}</button>)}</div>
    {tab==='overview'||tab==='properties'?panel(tab):<section role="tabpanel" id={`moo-object-${tab}`} key={tab} aria-label={tabName(tab)}>{panel(tab)}</section>}
   </>}

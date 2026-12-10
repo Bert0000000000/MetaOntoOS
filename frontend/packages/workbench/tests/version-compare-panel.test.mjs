@@ -171,19 +171,12 @@ test('identical typed cores with different digests are reported honestly, not as
  }finally{inconsistent.unmount();}
 });
 
-test('the release page mounts the compare panel scoped to this ontology and wires it to session.readVersion',async()=>{
+test('the batch page keeps the object-version compare panel off the library batch surface',async()=>{
  const session={snapshot:{editor:{key:{modelId:'供应模型',version:'2'}}},readVersion:async key=>recordFor(key.version)};
  const model={schemaVersion:2,working:{objects:[],relations:[],actions:[],flows:[],bindings:[],rules:[],identityRules:[],valueRules:[],measures:[]},semantics:{items:[]},releases:[]};
  const directory={engine:'neo4j',dataRevision:'1',authorizationRevision:'auth',items:[...items,{...directoryItem('9',1),modelId:'外部模型'}],pagination:{page:1,pageSize:20,total:3,totalPages:1}};
  const view=driver.mount(driver.ReleasesPage,{session,model,directory,directoryBusy:false,busy:false,identityLocked:true,history:'',onHistory(){},onReadHistory(){},copyVersion:'',onCopyVersionChange(){},onCopyVersion(){},onOpenDirectory(){},onPageDirectory(){},onRefreshDirectory(){}});
  try{
-  const panel=findDataElement(view.tree,element=>element.type===driver.ModelVersionCompare);
-  assert.ok(panel,'the release page renders the comparison panel');
-  assert.equal(panel.props.modelId,'供应模型');
-  assert.deepEqual(panel.props.items.map(item=>item.version),['1','2'],'only this ontology versions reach the panel');
-  assert.equal(panel.props.disabled,false);
-  const read=await panel.props.loadVersion({modelId:'供应模型',version:'2'});
-  assert.equal(read.definition.version,'2');
-  assert.equal(read.definition.modelId,'供应模型');
+   assert.equal(findDataElement(view.tree,element=>element.type===driver.ModelVersionCompare),null,'the batch page no longer mounts the batch comparison panel');
  }finally{view.unmount();}
 });

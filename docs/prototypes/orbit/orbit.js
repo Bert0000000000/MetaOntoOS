@@ -194,7 +194,7 @@
   const hierarchyLegend=$('hierarchy-count')?.closest('span');
   if(hierarchyLegend)hierarchyLegend.hidden=modelReady&&hierarchy.length===0;
   $('graph-notice').hidden=modelReady&&objects.length>0;
-  $('graph-notice').textContent=input?.message||(!objects.length?'尚无本体对象':'');
+ $('graph-notice').textContent=input?.message||(!objects.length?'尚无本体':'');
   if(input)$('orbit-app').querySelector('.bottom-note span').textContent=!modelReady?'本体模型尚未加载':input.source==='saved'?'当前本体模型 · 本地原型数据':'本体中心初始示例';
   const manage=$('insight-drawer').querySelector('a');
   if(window.MetaOntoOSOrbitBridge){
@@ -206,7 +206,7 @@
     const node = document.createElement('button');
     node.type = 'button'; node.className = 'ontology-node'; node.dataset.object = object.id;
     node.dataset.family = String(Math.max(0,roots.indexOf(rootOf(object.id)))%3);
-    node.setAttribute('aria-label',`本体：${object.name}，${children(object.id).length} 个下级，${object.properties.length} 个属性`);
+ node.setAttribute('aria-label',`本体：${object.name}，${children(object.id).length} 个下级，${object.properties.length} 个属性`);
     node.innerHTML = `<span class="node-orb" aria-hidden="true"></span><span class="node-name">${escape(object.name)}</span><span class="node-key">${escape(object.key)}</span><span class="node-level"></span>`;
     node.addEventListener('click', () => selectObject(object.id));
     node.addEventListener('pointerenter', () => {ui.hover=object.id;requestFrame();});
@@ -241,7 +241,7 @@
     $('view-name').textContent=ui.mode==='3d'?'3D':'2D';
     $('next-view').textContent=ui.mode==='3d'?'切换 2D':'切换 3D';
     $('view-symbol').textContent=ui.mode==='3d'?'◉':'◎';
-    $('interaction-hint').textContent = selected ? (isLeaf?'点击属性查看 · 点击父级返回':'点击下级展开 · 点击父级返回') : focused?'已定位 · 点击中央本体展开下一级':(ui.mode==='3d'?'拖动旋转 · 搜索定位 · 点击展开':'拖动平移 · 滚轮缩放 · 搜索定位');
+ $('interaction-hint').textContent = selected ? (isLeaf?'点击属性查看 · 点击父级返回':'点击下级展开 · 点击父级返回') : focused?'已定位 · 点击中央本体展开下一级':(ui.mode==='3d'?'拖动旋转 · 搜索定位 · 点击展开':'拖动平移 · 滚轮缩放 · 搜索定位');
     $('graph-controls').hidden=!!selected;
     $('graph-breadcrumb').hidden=!selected&&!focused;
     $('graph-breadcrumb').innerHTML = `<button type="button" data-go="all">全部本体</button>` + (selected?pathTo(selected.id).map(object => `<span aria-hidden="true">/</span><button type="button" data-go="${escape(object.id)}" ${object.id===selected.id?'aria-current="location"':''}>${escape(object.name)}</button>`).join(''):'');
@@ -254,13 +254,13 @@
       node.setAttribute('aria-hidden',String(!!selected&&!active&&!child&&!ancestor));
       node.inert = !!selected&&!active&&!child&&!ancestor;
       node.querySelector('.node-level').textContent=ancestor?(object.id===selected.parentId?'父级':'上级'):'';
-      node.setAttribute('aria-label',ancestor?`返回上级本体：${object.name}`:`本体：${object.name}，${children(object.id).length} 个下级，${object.properties.length} 个属性`);
+ node.setAttribute('aria-label',ancestor?`返回上级本体：${object.name}`:`本体：${object.name}，${children(object.id).length} 个下级，${object.properties.length} 个属性`);
     }
     $('selection-caption').hidden = !selected&&!focused;
     $('branch-caption').hidden = !selected;
     if (selected) {
-      $('selection-caption').innerHTML = `${escape(selected.description)}<span>${branch.length?branch.length+' 个直属下级':'末级本体'} · ${selected.properties.length} 个自身属性</span>`;
-      $('branch-caption').textContent = branch.length ? `下级本体 · ${branch.length} 个` : `本体属性 · ${selected.properties.length} 个`;
+ $('selection-caption').innerHTML = `${escape(selected.description)}<span>${branch.length?branch.length+' 个直属下级':'末级本体'} · ${selected.properties.length} 个自身属性</span>`;
+ $('branch-caption').textContent = branch.length ? `下级本体 · ${branch.length} 个` : `本体属性 · ${selected.properties.length} 个`;
       $('drawer-title').textContent = selected.name;
       $('drawer-summary').innerHTML = `<span class="drawer-code">${escape(selected.key)}</span><p class="drawer-description">${escape(selected.description)}</p><div class="definition-tags"><span>${branch.length?'含下级本体':'末级本体'}</span><span>${selected.parentId?'上级：'+escape(byId.get(selected.parentId).name):'根对象'}</span>${(selected.lifecycle||[]).map(state=>'<span>'+escape(state)+'</span>').join('')}</div>`;
       renderDrawer();
@@ -315,7 +315,7 @@
     aimAt(id);selectionTime=performance.now();
     $('search-results').hidden=true;$('ontology-search').setAttribute('aria-expanded','false');
     renderState();updateHash();
-    status(`已定位${byId.get(id).name}，点击中央本体展开下一级`);
+ status(`已定位${byId.get(id).name}，点击中央本体展开下一级`);
   }
   function selectObject(id) {
     if (!byId.has(id)) return;
@@ -343,7 +343,7 @@
     ui.focused=null;focusRotation=null;ui.selected=null;ui.drawer=false;ui.property=null;ui.hover=null;ui.panX=0;ui.panY=0;ui.branchOffset=0;
     ui.zoom=1;ui.query='';searchIds.clear();$('ontology-search').value='';$('search-results').hidden=true;$('ontology-search').setAttribute('aria-expanded','false');
     emitBurst(width*.5,height*.5,1.4);
-    renderState();updateHash();status('已返回全部本体总览');
+ renderState();updateHash();status('已返回全部本体总览');
   }
   function updateHash() {
     if(window.MetaOntoOSOrbitBridge){publishState();return;}
@@ -382,7 +382,7 @@
   $('graph-zoom-out').addEventListener('click',()=>zoom(-.1));
   $('graph-fit').addEventListener('click',()=>{
     ui.focused=null;ui.hover=null;focusRotation=null;ui.zoom=1;ui.panX=ui.panY=0;
-    renderState();updateHash();status('已适应画布，显示全部本体');
+ renderState();updateHash();status('已适应画布，显示全部本体');
   });
   stage.addEventListener('wheel',event=>{
     event.preventDefault();
@@ -397,7 +397,7 @@
     if(!dragged&&Math.hypot(event.clientX-drag.startX,event.clientY-drag.startY)<=6)return;
     if(!dragged&&Math.hypot(event.clientX-drag.startX,event.clientY-drag.startY)>6&&ui.focused){
       if(ui.mode==='2d'){const focus=modelLayout.get(ui.focused),scale=flatScale();ui.panX-=focus.flatX*scale;ui.panY-=focus.flatY*scale;}
-      ui.focused=null;focusRotation=null;renderState();updateHash();status('已返回自由浏览，拖动旋转本体星球');
+ ui.focused=null;focusRotation=null;renderState();updateHash();status('已返回自由浏览，拖动旋转星图');
     }
     if(ui.mode==='3d'){ui.yaw+=dx*.007;ui.pitch=clamp(ui.pitch+dy*.006,-Math.PI/2,Math.PI/2);}
     else {ui.panX+=dx;ui.panY+=dy;}
@@ -621,7 +621,7 @@
       const source=positions.get(selected.id),caption=$('selection-caption');
       caption.style.left=`${source.x-captionWidth/2}px`;caption.style.top=`${source.y+95}px`;
       const count=branch.length||selected.properties.length,first=branchLayout(count,window.offset),label=$('branch-caption');label.style.left=`${first.x-90}px`;label.style.top=`${first.y-45}px`;
-      const branchText=`${branch.length?'下级本体':'本体属性'} · ${count} 个${window.visible<count?' · '+(window.offset+1)+'–'+(window.offset+window.visible)+' · 滚动查看':''}`;
+ const branchText=`${branch.length?'下级本体':'本体属性'} · ${count} 个${window.visible<count?' · '+(window.offset+1)+'–'+(window.offset+window.visible)+' · 滚动查看':''}`;
       if(label.textContent!==branchText)label.textContent=branchText;
       const hint=window.visible<count?'滚轮 / PgUp、PgDn 浏览 · 点击继续展开':branch.length?'点击下级展开 · 点击父级返回':'点击属性查看 · 点击父级返回';
       if($('interaction-hint').textContent!==hint)$('interaction-hint').textContent=hint;
