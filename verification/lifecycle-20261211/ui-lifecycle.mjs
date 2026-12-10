@@ -150,13 +150,20 @@ await check('data center renders the semantic object explorer with records',asyn
 await clickText('平台首页').catch(()=>{});
 await sleep(2500);
 await screenshot('10-platform-home.png');
+await check('platform home renders without a false active-model error',async()=>{
+ const document=await bodyText();
+ if(/内核已发布的 active 本体模型暂不可用/.test(document))throw new Error('home still reports the retired workspace model as unavailable');
+});
+// Sessions live under the workspace group; expand it before looking for the chart conversation.
+await evaluate(`(()=>{const node=[...document.querySelectorAll('[role="treeitem"]')].find(item=>(item.textContent??'').trim()==='未分组');if(!node)return false;node.click();return true;})()`).catch(()=>{});
+await sleep(1500);
 const chartTitle=(process.env.CHART_SESSION_TITLE??'列出对象类型并生成柱状图');
 await check('agent chart session is listed in the workbench',async()=>{
- const listed=await evaluate(`[...document.querySelectorAll('button,a,[role="button"]')].some(node=>(node.textContent??'').includes(${JSON.stringify(chartTitle)}))`);
+ const listed=await evaluate(`[...document.querySelectorAll('[role="treeitem"]')].some(node=>(node.textContent??'').includes(${JSON.stringify(chartTitle)}))`);
  if(!listed)throw new Error('chart session title not in sidebar: '+chartTitle);
 });
-if(await evaluate(`[...document.querySelectorAll('button,a,[role="button"]')].some(node=>(node.textContent??'').includes(${JSON.stringify(chartTitle)}))`)){
- await clickText(chartTitle,{exact:false});
+if(await evaluate(`[...document.querySelectorAll('[role="treeitem"]')].some(node=>(node.textContent??'').includes(${JSON.stringify(chartTitle)}))`)){
+ await evaluate(`(()=>{const node=[...document.querySelectorAll('[role="treeitem"]')].find(item=>(item.textContent??'').includes(${JSON.stringify(chartTitle)}));if(node)node.click();})()`);
  await sleep(4000);
  await waitFor(`/已覆盖|覆盖/.test(document.body?.innerText??"")||Boolean(document.querySelector('svg'))`,'chart card',40000).catch(()=>{});
  await screenshot('11-chart-message.png');
@@ -164,9 +171,13 @@ if(await evaluate(`[...document.querySelectorAll('button,a,[role="button"]')].so
   const document=await bodyText();
   if(!/已覆盖\s*\d+\s*\/\s*\d+\s*条/.test(document))throw new Error('coverage footer missing');
   if(!/制造·设备台账|ot-mfg-0001/.test(document))throw new Error('type label missing');
-  if(!/实体\/类别|数值/.test(document))throw new Error('data table headers missing');
   const bars=await evaluate('document.querySelectorAll("svg rect, svg path").length');
   if(bars<1)throw new Error('no chart marks rendered');
+  // The detail table is collapsed by default; expand it and prove the entity/value columns exist.
+  await evaluate(`(()=>{const node=[...document.querySelectorAll('summary,button')].find(item=>/查看数据表/.test(item.textContent??''));if(node)node.click();})()`);
+  await sleep(800);
+  const expanded=await bodyText();
+  if(!/实体\/类别|数值/.test(expanded))throw new Error('data table headers missing');
  });
 }
 

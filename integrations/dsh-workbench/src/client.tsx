@@ -95,9 +95,23 @@ const jsonContent = (response: Response) => response.headers.get('content-type')
  * consume, but its definition comes from the kernel instead of the frozen PostgreSQL copy.
  */
 async function loadActiveKernelSnapshot(fetcher: typeof fetch, signal?: AbortSignal): Promise<OntologySnapshot> {
-  const response = await fetcher(KERNEL_ACTIVE_MODEL, { method: 'GET', credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' }, redirect: 'error', signal });
+  const read = (url: string) => fetcher(url, { method: 'GET', credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' }, redirect: 'error', signal });
+  let response = await read(KERNEL_ACTIVE_MODEL);
+  // ADR 0024: a workspace-wide active model is normally absent. The home/orbit still needs one
+  // readable structure, so fall back to the first published active object type instead of showing
+  // a false "model unavailable" alarm on every visit.
+  if (!response.ok && response.status === 404) {
+    const directoryResponse = await read('/metaontoos-platform/ontology-kernel-api/models?page=1&pageSize=50');
+    if (directoryResponse.ok && jsonContent(directoryResponse)) {
+      let directory: unknown;
+      try { directory = await directoryResponse.json(); } catch { directory = undefined; }
+      const items = kernelRecord(directory) && Array.isArray(directory.items) ? directory.items : [];
+      const first = items.find(item => kernelRecord(item) && item.active === true && item.status === 'published' && kernelIdentifier(item.modelId));
+      if (kernelRecord(first)) response = await read(`${KERNEL_ACTIVE_MODEL}?typeId=${encodeURIComponent(String(first.modelId))}`);
+    }
+  }
   if (!response.ok) {
-    let message = `内核已发布模型读取失败（${response.status}）。`;
+    let message = response.status === 404 ? '当前按对象类型管理本体，还没有可读取的已发布对象类型。' : `内核已发布模型读取失败（${response.status}）。`;
     try { const value = await response.json() as unknown; if (kernelRecord(value) && typeof value.message === 'string') message = value.message; } catch { /* keep the status message */ }
     throw modelError(message, 'KERNEL_MODEL_UNAVAILABLE', response.status);
   }
