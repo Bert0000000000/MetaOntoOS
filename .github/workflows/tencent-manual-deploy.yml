@@ -1,0 +1,64 @@
+name: Tencent manual deploy
+
+# Emergency/manual release path used only when the normal CI gate is unavailable.
+# It never runs automatically and never bypasses the repository/variable checks below:
+# it is dispatched explicitly from main and uses the environment-scoped deployment key.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type DEPLOY to confirm a manual release of current main
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' && inputs.confirm == 'DEPLOY'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    environment: tencent
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Record the deployed revision
+        id: revision
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Test deployment trust boundaries
+        run: python3 -m unittest discover -s infra/tencent/tests -p 'test_cicd.py' -v
+      - name: Bundle only the exact committed source
+        env:
+          RELEASE_SHA: ${{ steps.revision.outputs.sha }}
+        run: python3 infra/tencent/bundle.py --sha "$RELEASE_SHA" --output "$RUNNER_TEMP/metaontoos-source.tar.gz"
+      - name: Deploy through the restricted controller
+        id: deploy
+        env:
+          RELEASE_SHA: ${{ steps.revision.outputs.sha }}
+          TENCENT_SSH_KEY: ${{ secrets.TENCENT_SSH_KEY }}
+          TENCENT_SSH_HOST: ${{ vars.TENCENT_SSH_HOST }}
+          TENCENT_SSH_USER: ${{ vars.TENCENT_SSH_USER }}
+          TENCENT_SSH_KNOWN_HOSTS: ${{ vars.TENCENT_SSH_KNOWN_HOSTS }}
+        run: |
+          python3 infra/tencent/ci_client.py --operation deploy --sha "$RELEASE_SHA" \
+            --bundle "$RUNNER_TEMP/metaontoos-source.tar.gz" \
+            --receipt "$RUNNER_TEMP/tencent-release-result.json"
+      - name: Verify public frontend and deployed full revision
+        if: vars.TENCENT_PUBLIC_URL != ''
+        env:
+          DEPLOYED_REVISION: ${{ steps.deploy.outputs.revision }}
+          TENCENT_PUBLIC_URL: ${{ vars.TENCENT_PUBLIC_URL }}
+        run: >-
+          python3 infra/tencent/ci_client.py --verify-public --sha "$DEPLOYED_REVISION"
+          --public-url "$TENCENT_PUBLIC_URL"
+      - name: Preserve the safe deployment receipt
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tencent-manual-release-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/tencent-release-result.json
+          if-no-files-found: warn
