@@ -108,7 +108,7 @@ recover() {
   # rollback activation, because a successful rollback rewrites the same public marker.
   local diag=''
   if [[ -s "$state/logs/$revision.log" ]]; then
-    diag=$(tail -n 40 "$state/logs/$revision.log" | grep -aivE 'token|password|secret|api[_-]?key|authorization|bearer' | tail -n 6 | tr '\n' ' ' | cut -c1-1200 || true)
+    diag=$(tail -n 200 "$state/logs/$revision.log" | grep -aivE 'token|password|secret|api[_-]?key|authorization|bearer' | tail -n 10 | tr '\n' ' ' | cut -c1-1600 || true)
   fi
   [[ -n $diag ]] || diag="release.sh exited $code without matching log lines"
   local active
@@ -150,7 +150,11 @@ if [[ $operation != rollback ]]; then
   prepare_data "$target"
 fi
 switched=1
+# A failed activation otherwise leaves only the last successful check in the log. Trace the
+# activation commands so the sanitized failure marker identifies the exact failing step.
+set -x
 activate "$target"
+set +x
 if [[ -n $previous_revision && $previous_revision != "$revision" ]]; then
   ln -sfn "$previous" "$root/previous"
 fi
