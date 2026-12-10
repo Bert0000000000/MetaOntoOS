@@ -97,17 +97,25 @@ activate() {
 recover() {
   local code=$?
   trap - ERR
+  local result=failed
+  if [[ $switched == 1 && -n $previous_revision ]]; then
+    if activate "$previous"; then result=failed_rolled_back; else result=failed_rollback_failed; fi
+  fi
   # Diagnostic-only: the worker log is root-private and the controller deliberately returns no
   # log content. When a release fails, expose a short, sanitized reason through the public
   # release marker so an operator can distinguish build/config/disk failures; revision stays the
-  # still-active one, and the next successful release rewrites this file.
+  # still-active one, and the next successful release rewrites this file. This runs after the
+  # rollback activation, because a successful rollback rewrites the same public marker.
   local diag=''
   if [[ -s "$state/logs/$revision.log" ]]; then
     diag=$(tail -n 40 "$state/logs/$revision.log" | grep -aivE 'token|password|secret|api[_-]?key|authorization|bearer' | tail -n 6 | tr '\n' ' ' | cut -c1-1200 || true)
   fi
   [[ -n $diag ]] || diag="release.sh exited $code without matching log lines"
-  if [[ -n $diag ]]; then
-    python3 - "$state" "$previous_revision" "$diag" <<'PY' || true
+  local active
+  active=$(readlink -f "$root/current" 2>/dev/null || true)
+  active=${active##*/}
+  [[ $active =~ ^[a-f0-9]{40}$ ]] || active=''
+  python3 - "$state" "$active" "$diag" <<'PY' || true
 import json,os,sys
 from pathlib import Path
 root,revision,message=sys.argv[1:]
@@ -118,10 +126,7 @@ os.replace(tmp,p)
 try:p.chmod(0o644)
 except OSError:pass
 PY
-  fi
-  if [[ $switched == 1 && -n $previous_revision ]]; then
-    if activate "$previous"; then write_result failed_rolled_back; else write_result failed_rollback_failed; fi
-  else write_result failed; fi
+  write_result "$result"
   exit "$code"
 }
 trap recover ERR
