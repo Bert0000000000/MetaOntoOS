@@ -174,6 +174,15 @@ if [[ $operation != rollback ]]; then
     METAONTOOS_SHARED_ROOT="$root/shared" "$target/backend/node_modules/.bin/tsx" "$target/infra/tencent/reset-admin.ts" || return 1
     echo 'RESET_ADMIN finished'
   fi
+  # One-shot workspace snapshot repair: the demo reset left `snapshot = '{}'`, which breaks every
+  # legacy workspace-head read (recognition tasks) with KERNEL_NOT_READY even though all type
+  # models are healthy. Bootstrap a valid empty snapshot at the current revision.
+  if [[ -f "$target/infra/tencent/RESET_WORKSPACE" ]]; then
+    echo 'RESET_WORKSPACE starting'
+    METAONTOOS_SHARED_ROOT="$root/shared" "$target/backend/node_modules/.bin/tsx" "$target/infra/tencent/reset-workspace.ts" || return 1
+    systemctl restart metaontoos-api || return 1
+    echo 'RESET_WORKSPACE finished'
+  fi
 fi
 switched=1
 # A failed activation otherwise leaves only the last successful check in the log. Trace the
