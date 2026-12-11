@@ -1,4 +1,4 @@
-﻿name: Tencent maintenance probe
+name: Tencent maintenance probe
 
 # One-off diagnostic: check whether the deployment key is also accepted by the host's
 # ubuntu/root accounts, and query the restricted controller for one release SHA.
@@ -8,6 +8,10 @@ on:
       confirm:
         description: Type PROBE to run the read-only SSH probe
         required: true
+        type: string
+      sha:
+        description: Release SHA to query on the restricted controller
+        required: false
         type: string
 
 permissions:
@@ -33,4 +37,4 @@ jobs:
           printf '%s\n' "$TENCENT_SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
           chmod 600 "$HOME/.ssh/known_hosts"
           echo "--- controller status"
-          ssh -i "$HOME/.ssh/deploy_key" -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -o BatchMode=yes -o ConnectTimeout=15 "metaontoos-ci@$TENCENT_SSH_HOST" 'status 8787132b161e5f46172fa54d8eaf1348813eb1a5' || true
+          ssh -i "$HOME/.ssh/deploy_key" -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -o BatchMode=yes -o ConnectTimeout=15 "metaontoos-ci@$TENCENT_SSH_HOST" 'status ${{ inputs.sha }}' || true
