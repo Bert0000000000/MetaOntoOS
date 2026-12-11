@@ -166,6 +166,14 @@ if [[ $operation != rollback ]]; then
     METAONTOOS_SHARED_ROOT="$root/shared" "$target/backend/node_modules/.bin/tsx" "$target/infra/tencent/demo-reset.ts" || return 1
     echo 'DEMO_RESET finished'
   fi
+  # One-shot acceptance credential provisioning. The account email and action are logged; the
+  # password never is. The marker, the script and the temporary password are removed from main in
+  # the commit that follows acceptance, and the operator rotates the password afterwards.
+  if [[ -f "$target/infra/tencent/RESET_ADMIN" ]]; then
+    echo 'RESET_ADMIN starting'
+    METAONTOOS_SHARED_ROOT="$root/shared" "$target/backend/node_modules/.bin/tsx" "$target/infra/tencent/reset-admin.ts" || return 1
+    echo 'RESET_ADMIN finished'
+  fi
 fi
 switched=1
 # A failed activation otherwise leaves only the last successful check in the log. Trace the
