@@ -97,12 +97,14 @@ activate() {
 recover() {
   local code=$?
   trap - ERR
+  local failing=${BASH_COMMAND:-unknown}
   # Capture the failing lines before the rollback trace appends more output to the same log.
   local diag=''
   if [[ -s "$state/logs/$revision.log" ]]; then
-    diag=$(tail -n 200 "$state/logs/$revision.log" | grep -aivE 'token|password|secret|api[_-]?key|authorization|bearer' | tail -n 10 | tr '\n' ' ' | cut -c1-1600 || true)
+    diag=$(tail -n 250 "$state/logs/$revision.log" | grep -aivE 'token|password|secret|api[_-]?key|authorization|bearer' | tail -n 16 | tr '\n' ' ' | cut -c1-2400 || true)
   fi
   [[ -n $diag ]] || diag="release.sh exited $code without matching log lines"
+  diag="failing_command=${failing} ${diag}"
   local result=failed
   if [[ $switched == 1 && -n $previous_revision ]]; then
     if activate "$previous"; then result=failed_rolled_back; else result=failed_rollback_failed; fi
@@ -153,6 +155,7 @@ fi
 switched=1
 # A failed activation otherwise leaves only the last successful check in the log. Trace the
 # activation commands so the sanitized failure marker identifies the exact failing step.
+export PS4='+${BASH_SOURCE##*/}:${LINENO}: '
 set -x
 activate "$target"
 set +x
