@@ -3,4 +3,5 @@
 verification/** export-ignore
 integrations/dsh-workbench/verification/** export-ignore
 docs/** export-ignore
+docs/prototypes -export-ignore
 docs/prototypes/** -export-ignore
