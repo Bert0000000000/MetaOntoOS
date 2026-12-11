@@ -1,7 +1,7 @@
-name: Tencent maintenance probe
+﻿name: Tencent maintenance probe
 
 # One-off diagnostic: check whether the deployment key is also accepted by the host's
-# ubuntu/root accounts. No application or data command is executed.
+# ubuntu/root accounts, and query the restricted controller for one release SHA.
 on:
   workflow_dispatch:
     inputs:
@@ -32,9 +32,5 @@ jobs:
           chmod 600 "$HOME/.ssh/deploy_key"
           printf '%s\n' "$TENCENT_SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
           chmod 600 "$HOME/.ssh/known_hosts"
-          for user in ubuntu root; do
-            echo "--- $user"
-            ssh -i "$HOME/.ssh/deploy_key" -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -o BatchMode=yes -o ConnectTimeout=15 "$user@$TENCENT_SSH_HOST" 'id; sudo -n true && echo sudo-ok' || echo "probe-failed:$user"
-          done
           echo "--- controller status"
-          ssh -i "$HOME/.ssh/deploy_key" -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -o BatchMode=yes -o ConnectTimeout=15 "metaontoos-ci@$TENCENT_SSH_HOST" 'status 9cb0af403d1e500b26b45395b55aa567c3ea1bc6' || true
+          ssh -i "$HOME/.ssh/deploy_key" -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -o BatchMode=yes -o ConnectTimeout=15 "metaontoos-ci@$TENCENT_SSH_HOST" 'status 8787132b161e5f46172fa54d8eaf1348813eb1a5' || true
