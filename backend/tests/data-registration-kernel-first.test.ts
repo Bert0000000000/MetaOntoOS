@@ -132,7 +132,7 @@ test('commits one internal draft and records applied only after the kernel commi
   assert.deepEqual(state.events,['find-applied','committed-operation','lock-enter','find-applied','head','plan','head','save','record','lock-exit']);
   assert.equal(state.saveCalls,1);
   const saved=state.saveInputs[0]!;
-  const operationId=registrationOperationId({workspaceId:'w',taskId:'task-1',requestId:'request-1'});
+  const operationId=registrationOperationId({workspaceId:'w',modelId:'w',taskId:'task-1',requestId:'request-1'});
   assert.equal(saved.operationId,operationId);
   assert.equal(saved.expectedRevision,0);
   assert.equal(saved.definition.version,registrationDraftVersion(operationId));
@@ -144,6 +144,15 @@ test('commits one internal draft and records applied only after the kernel commi
   assert.equal(state.applied[0]!.kernel.version,registrationDraftVersion(operationId));
   assert.equal(state.applied[0]!.kernel.revision,1);
   assert.ok(state.applied[0]!.kernel.receipt,'the kernel receipt is recorded');
+});
+
+test('registration targets the selected object type instead of the retired workspace model',async()=>{
+  const {executor,state}=fixture();
+  await executor.register({...input(),typeId:'ot-mfg-0001'});
+  const saved=state.saveInputs[0]!;
+  assert.equal(saved.modelId,'ot-mfg-0001');
+  assert.equal(saved.definition.modelId,'ot-mfg-0001');
+  assert.notEqual(saved.operationId,registrationOperationId({workspaceId:'w',taskId:'task-1',requestId:'request-1'}),'the type identity is part of the operation key');
 });
 
 test('appends to the unique internal draft and uses its revision as expectedRevision',async()=>{
@@ -262,9 +271,9 @@ test('planning rejections stay domain errors and write nothing',async()=>{
   assert.equal(state.applied.length,0);
 });
 
-test('the registration channel defaults to legacy and only accepts an explicit kernel-first value',()=>{
-  assert.equal(dataRegistrationChannel({}),'legacy');
-  assert.equal(dataRegistrationChannel({[DATA_REGISTRATION_CHANNEL_ENV]:''}),'legacy');
+test('the type-first registration channel defaults to kernel-first and keeps legacy explicitly selectable',()=>{
+ assert.equal(dataRegistrationChannel({}),'kernel-first');
+ assert.equal(dataRegistrationChannel({[DATA_REGISTRATION_CHANNEL_ENV]:''}),'kernel-first');
   assert.equal(dataRegistrationChannel({[DATA_REGISTRATION_CHANNEL_ENV]:'legacy'}),'legacy');
   assert.equal(dataRegistrationChannel({[DATA_REGISTRATION_CHANNEL_ENV]:'kernel-first'}),'kernel-first');
   assert.throws(()=>dataRegistrationChannel({[DATA_REGISTRATION_CHANNEL_ENV]:'on'}),/configuration invalid/);
@@ -281,7 +290,7 @@ test('the operation id and draft version are deterministic, prefixed and URL-saf
 });
 
 test('projection preserves sections.source and every unedited section',()=>{
-  const definition=projectRegistrationDefinition({model:nextModel(),workspaceId:'w',version:'auto-reg-1',base:baseDefinition(),workspaceRevision:7,registeredAt:'2026-11-10T00:00:00.000Z'});
+ const definition=projectRegistrationDefinition({model:nextModel(),modelId:'w',version:'auto-reg-1',base:baseDefinition(),workspaceRevision:7,registeredAt:'2026-11-10T00:00:00.000Z'});
   assert.equal(definition.modelId,'w');
   assert.equal(definition.version,'auto-reg-1');
   assert.deepEqual((definition.sections as any).custom,{kept:true});

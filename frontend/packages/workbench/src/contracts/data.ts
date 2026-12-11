@@ -38,6 +38,8 @@ export interface RegisterParsedFilesInput {
   requestId:string;taskId:string;taskRevision:number;modelRevision:number;
   /** Kernel head digest; mandatory on the kernel-first channel, ignored by legacy inputs. */
   modelDigest?:string;
+  /** ADR 0024: target object type whose version receives the registered file sources. */
+  typeId?:string;
   /** PostgreSQL workspace revision (business metadata), explicit for cross-channel compatibility. */
   workspaceRevision?:number;
   files:{fileId:string;sheets:string[];includeDocument:boolean}[];previousAssetId?:string;

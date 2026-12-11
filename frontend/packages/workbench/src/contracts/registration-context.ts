@@ -30,5 +30,6 @@ export interface RegistrationContext {
   readAt:string;
 }
 export interface RegistrationContextService {
-  load(signal?:AbortSignal):Promise<RegistrationContext>;
+  /** ADR 0024: load the head of one object type; without an id the legacy workspace head is read. */
+  load(typeId?:string,signal?:AbortSignal):Promise<RegistrationContext>;
 }

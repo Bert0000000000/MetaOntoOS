@@ -1,0 +1,57 @@
+{
+  "at": "2026-12-11T01:16:56.070Z",
+  "taskId": "09edd784-a0f2-45a2-8908-263f7afa64ec",
+  "targetType": "ot-link-202612110115",
+  "activeRevision": 2,
+  "draftVersion": "auto-reg-c37a5154ba87fd5d7717dd3b",
+  "candidate": {
+    "id": "engine_d9350b329821e23f6fc2caac18f29bbb",
+    "properties": [
+      {
+        "id": "engine_dddc7e345f984b5352a7218411d4ec95",
+        "name": "设备编码",
+        "type": "string"
+      },
+      {
+        "id": "engine_752b20dfb371fe7058aa485a707867c7",
+        "name": "设备名称",
+        "type": "string"
+      },
+      {
+        "id": "engine_7095253ed4e9d3f206b75d064a9a1e0e",
+        "name": "位置编码",
+        "type": "string"
+      }
+    ]
+  },
+  "registration": {
+    "status": 200,
+    "taskRevision": 3,
+    "modelVersion": "auto-reg-c37a5154ba87fd5d7717dd3b"
+  },
+  "adoption": {
+    "status": 200,
+    "state": "committed",
+    "receipt": {
+      "kind": "adoptRecognitionCandidates",
+      "entityId": "09edd784-a0f2-45a2-8908-263f7afa64ec",
+      "revision": 2
+    }
+  },
+  "draft": {
+    "version": "auto-reg-c37a5154ba87fd5d7717dd3b",
+    "status": "draft",
+    "sources": 1,
+    "bindings": 1,
+    "mappings": 3
+  },
+  "promotion": {
+    "version": "1.1",
+    "status": "published",
+    "sources": 1,
+    "bindings": 1,
+    "mappings": 3
+  },
+  "sourceFile": "recognition-equipment.xlsx",
+  "sheet": "设备表"
+}

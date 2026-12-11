@@ -343,7 +343,8 @@ function validRegistration(value){
  const object=v=>!!v&&typeof v==='object'&&!Array.isArray(v),text=v=>typeof v==='string'&&v.trim().length>0&&v.length<=100,revision=v=>Number.isSafeInteger(v)&&v>=0;
  // Additive Slice 3B fields: `modelDigest` is the kernel head digest and `workspaceRevision` the
  // explicit PostgreSQL counter. Both stay optional so old workbench clients keep working.
- return object(value)&&Object.keys(value).length>=5&&Object.keys(value).length<=8&&Object.keys(value).every(k=>['requestId','taskId','taskRevision','modelRevision','modelDigest','workspaceRevision','files','previousAssetId'].includes(k))&&text(value.requestId)&&text(value.taskId)&&revision(value.taskRevision)&&revision(value.modelRevision)
+ return object(value)&&Object.keys(value).length>=5&&Object.keys(value).length<=9&&Object.keys(value).every(k=>['requestId','taskId','taskRevision','modelRevision','modelDigest','typeId','workspaceRevision','files','previousAssetId'].includes(k))&&text(value.requestId)&&text(value.taskId)&&revision(value.taskRevision)&&revision(value.modelRevision)
+  &&(value.typeId===undefined||(typeof value.typeId==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(value.typeId)))
   &&(value.modelDigest===undefined||(typeof value.modelDigest==='string'&&/^[a-f0-9]{64}$/.test(value.modelDigest)))
   &&(value.workspaceRevision===undefined||revision(value.workspaceRevision))
   &&(value.previousAssetId===undefined||(typeof value.previousAssetId==='string'&&value.previousAssetId.length>0&&value.previousAssetId.length<=1500))
@@ -375,7 +376,9 @@ export function createDataApiHandler({config,authorize,origin,timeoutMs=15000}){
   if(separator>=0&&!validQuery(target.kind,suffix.slice(separator+1),req.method))return finish(400,'查询参数无效。');
   const abort=new AbortController(),disconnected=()=>{if(!res.writableEnded)abort.abort();};
   req.once('aborted',disconnected);res.once('close',disconnected);
-  const signal=AbortSignal.any([abort.signal,AbortSignal.timeout(timeoutMs)]);
+ // Kernel-first registration reads the kernel head and may scan a large typed catalog on the
+ // first write; give it the same bounded budget as an upload rather than the read timeout.
+ const signal=AbortSignal.any([abort.signal,AbortSignal.timeout(target.kind==='registration'?120000:timeoutMs)]);
   try{
    let body;
    if(req.method==='PUT'||req.method==='POST'){

@@ -23,10 +23,17 @@ const METHODS = [
 ];
 // Mirrors the only documented filter on a read route: `GET /drafts?status=draft`. The backend answers
 // the same read with or without it, so refusing the parameter here would be a host-only defect.
-const archiveFilters = (path,params) => path === '/drafts'
-  && [...params.keys()].every(key => key === 'status')
-  && params.getAll('status').length === 1
-  && /^[a-z][a-z-]{0,39}$/i.test(params.get('status') ?? '');
+const archiveFilters = (path,params) => {
+  // ADR 0024: the registration head may name one object type. The host forwards only this exact,
+  // bounded identity; any other query on this route stays refused.
+  if (path === '/modeling/registration-context') return params.size === 0 || ([...params.keys()].every(key => key === 'typeId')
+    && params.getAll('typeId').length === 1
+    && /^[A-Za-z0-9_-]{1,128}$/.test(params.get('typeId') ?? ''));
+  return path === '/drafts'
+    && [...params.keys()].every(key => key === 'status')
+    && params.getAll('status').length === 1
+    && /^[a-z][a-z-]{0,39}$/i.test(params.get('status') ?? '');
+};
 export async function readOntologyApiConfig(packageRoot) {
   const file = process.env.METAONTOOS_ONTOLOGY_CONFIG || resolve(packageRoot, '../../backend/.local/runtime-config.json');
   let config;

@@ -25,6 +25,7 @@ import {validateObjectQuery,queryBoundObject} from './object-query.ts';
 import {openObjectStateSession,type ObjectStateSession} from '../data/object-state.ts';
 import {ensureWorkspaceRoot} from '../shared/workspace-root.ts';
 import {projectOntologyModel,restoreOntologyModel} from '../ontology-kernel/model-projection.ts';
+import {synthesizeWorkbenchModel} from '../../../frontend/packages/workbench/src/services/ontology-workbench-projection.ts';
 import {routeRead} from './query-routing.ts';
 import {createObjectStore,type ObjectStoreLike} from '../storage/object-store.ts';
 import {canonicalDigest,validateModel as validateKernelModel} from '../ontology-kernel/validation.ts';
@@ -179,23 +180,34 @@ export class OntologyRepository {
     }
   }
   /** The reserved draft the internal channel currently appends to, if one exists. */
-  private async internalDraft():Promise<{version:string;record:ModelRecord}|null>{
-    const cached=internalDrafts.get(this.channelKey);
+  private async internalDraft(modelId:string=this.config.workspaceId):Promise<{version:string;record:ModelRecord}|null>{
+    const key=`${this.channelKey}/${modelId}`,cached=internalDrafts.get(key);
     if(cached!==undefined){
-      const record=await this.store().transaction(this.config.workspaceId,false,tx=>tx.getModel({modelId:this.config.workspaceId,version:cached}));
+      const record=await this.store().transaction(this.config.workspaceId,false,tx=>tx.getModel({modelId,version:cached}));
       if(record&&record.status==='draft')return {version:cached,record};
-      internalDrafts.delete(this.channelKey);
+      internalDrafts.delete(key);
+    }
+    // Exact draft lookup first: catalog-wide directory reads carry every definition and make a
+    // plain registration-head read take 17s on a 600+ version workspace.
+    const store=this.store();
+    const drafts=await store.transaction(this.config.workspaceId,false,tx=>typeof tx.listInternalDrafts==='function'?tx.listInternalDrafts(modelId):Promise.resolve(null));
+    if(drafts!==null){
+      if(drafts.length>1)throw new DomainError(`模型 ${modelId} 存在多个内部草稿，无法确定内部变更通道版本，请先审计。`,503,'KERNEL_NOT_READY');
+      if(!drafts.length)return null;
+      const version=drafts[0]!,record=await store.transaction(this.config.workspaceId,false,tx=>tx.getModel({modelId,version}));
+      if(record&&record.status==='draft'){internalDrafts.set(key,version);return {version,record};}
+      return null;
     }
     const directory=await this.kernelDirectory();
     if(!directory)return null;
-    const selected=selectInternalDraft(directory,this.config.workspaceId);
-    if(selected)internalDrafts.set(this.channelKey,selected.version);
+    const selected=selectInternalDraft(directory,modelId);
+    if(selected)internalDrafts.set(key,selected.version);
     return selected;
   }
   /** The model currently published as active; pointer moves do not move PostgreSQL's revision counter. */
-  private async activeModelRecord():Promise<ModelRecord|null>{
+  private async activeModelRecord(modelId:string=this.config.workspaceId):Promise<ModelRecord|null>{
     const store=this.store();
-    const ref=await store.transaction(this.config.workspaceId,false,tx=>typeof tx.getActiveModel==='function'?tx.getActiveModel(this.config.workspaceId):Promise.resolve(null));
+    const ref=await store.transaction(this.config.workspaceId,false,tx=>typeof tx.getActiveModel==='function'?tx.getActiveModel(modelId):Promise.resolve(null));
     if(!ref)return null;
     return store.transaction(this.config.workspaceId,false,tx=>tx.getModel({modelId:ref.modelId,version:ref.version}));
   }
@@ -470,17 +482,20 @@ export class OntologyRepository {
    * error instead of a legacy snapshot fallback — data registration must never confirm against a
    * frozen copy. No write, no graph mutation.
    */
-  async registrationContext():Promise<{revision:number;workspaceRevision:number;modelRevision:number;modelId:string;version:string;digest:string;modelVersion:string;modelDigest:string;source:'internal-draft'|'active-published';model:OntologyModel;readAt:string}>{
+  async registrationContext(typeId?:string):Promise<{revision:number;workspaceRevision:number;modelRevision:number;modelId:string;version:string;digest:string;modelVersion:string;modelDigest:string;source:'internal-draft'|'active-published';model:OntologyModel;readAt:string}>{
    if(!this.config.ontologyKernel)throw new DomainError('语义内核未配置，无法读取注册上下文。',503,'KERNEL_NOT_CONFIGURED');
-   const snapshot=await this.load(),readAt=new Date().toISOString();
+   const modelId=typeId??this.config.workspaceId,snapshot=await this.load(),readAt=new Date().toISOString();
+   // A migrated type model may have no lossless `sections.source`; synthesize the checked-in
+   // workbench shape from its typed core instead of failing the registration head.
+   const typeModel=(definition:Parameters<typeof restoreOntologyModel>[0])=>definition.sections&&typeof definition.sections==='object'&&definition.sections.source?restoreOntologyModel(definition):synthesizeWorkbenchModel(definition);
    // `revision`/`workspaceRevision` are PostgreSQL workspace counters (business metadata);
    // `modelRevision`/`modelVersion`/`modelDigest` are the kernel head the registration CAS uses.
    // They are different counters and must never be substituted for one another.
-   const draft=await this.internalDraft();
-   if(draft)return {revision:snapshot.revision,workspaceRevision:snapshot.revision,modelRevision:draft.record.revision,modelId:this.config.workspaceId,version:draft.version,digest:draft.record.digest,modelVersion:draft.version,modelDigest:draft.record.digest,source:'internal-draft',model:snapshot.model,readAt};
-   const active=await this.activeModelRecord();
-   if(active)return {revision:snapshot.revision,workspaceRevision:snapshot.revision,modelRevision:active.revision,modelId:this.config.workspaceId,version:active.definition.version,digest:active.digest,modelVersion:active.definition.version,modelDigest:active.digest,source:'active-published',model:snapshot.model,readAt};
-   throw new DomainError('当前工作模型没有可读取的 head，请先发布模型或检查内核同步。',503,'MODEL_HEAD_UNAVAILABLE');
+   const draft=await this.internalDraft(modelId);
+   if(draft)return {revision:snapshot.revision,workspaceRevision:snapshot.revision,modelRevision:draft.record.revision,modelId,version:draft.version,digest:draft.record.digest,modelVersion:draft.version,modelDigest:draft.record.digest,source:'internal-draft',model:typeId?typeModel(draft.record.definition):snapshot.model,readAt};
+   const active=await this.activeModelRecord(modelId);
+   if(active)return {revision:snapshot.revision,workspaceRevision:snapshot.revision,modelRevision:active.revision,modelId,version:active.definition.version,digest:active.digest,modelVersion:active.definition.version,modelDigest:active.digest,source:'active-published',model:typeId?typeModel(active.definition):snapshot.model,readAt};
+   throw new DomainError(typeId?'该对象类型没有可登记的模型 head，请先发布对象类型。':'当前工作模型没有可读取的 head，请先发布模型或检查内核同步。',503,'MODEL_HEAD_UNAVAILABLE');
   }
   async queryObject(input:unknown){
     const query=validateObjectQuery(input);

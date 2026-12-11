@@ -16,11 +16,14 @@ test('registration POST forwards only task selections with the same session and 
  const f=await fixture(t),post=(value,extra={},path='/registrations')=>fetch(f.origin+prefix+path,{method:'POST',headers:{Origin:f.origin,'Content-Type':'application/json',Cookie:'metaontoos_session=current',...extra},body:JSON.stringify(value)});
  assert.equal((await post(registration)).status,200);
  assert.equal(f.seen[0].url,'/api/data/registrations');assert.equal(f.seen[0].method,'POST');assert.equal(f.seen[0].cookie,'metaontoos_session=current');assert.deepEqual(JSON.parse(f.seen[0].body),registration);
- for(const bad of [{...registration,workspaceId:'other'},{...registration,dataSetId:dataset},{...registration,taskRevision:-1},{...registration,files:[{...registration.files[0],assetRef:{}}]},{...registration,files:[]}])assert.equal((await post(bad)).status,400);
+ const typed={...registration,typeId:'ot-mfg-0001'};
+ assert.equal((await post(typed)).status,200,'ADR 0024 type identity reaches the registration executor');
+ assert.deepEqual(JSON.parse(f.seen[1].body),typed);
+ for(const bad of [{...registration,workspaceId:'other'},{...registration,dataSetId:dataset},{...registration,taskRevision:-1},{...registration,files:[{...registration.files[0],assetRef:{}}]},{...registration,files:[]},{...registration,typeId:'bad id'},{...registration,typeId:'..'}])assert.equal((await post(bad)).status,400);
  assert.equal((await post(registration,{Origin:'https://attacker.test'})).status,403);
  assert.equal((await post(registration,{'X-Workspace-Id':'other'})).status,400);
  assert.equal((await post(registration,{},'/registrations?modelRevision=0')).status,400);
- assert.equal((await f.get('/registrations')).status,405);assert.equal(f.seen.length,1);
+ assert.equal((await f.get('/registrations')).status,405);assert.equal(f.seen.length,2,'only the two valid registrations reached the backend');
 });
 
 test('registration forwards optional kernel head revision and digest but rejects malformed values',async t=>{

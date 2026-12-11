@@ -12,7 +12,7 @@
 4. 平台 Agent 框架真实会话：`metaontoos_list_object_types`、`metaontoos_object_instances`、`metaontoos_object_query`、`metaontoos_object_chart` 全部调用成功；
 5. 消息内柱状图渲染实体数据（8 项 TopN）、来源类型版本、扫描覆盖度、实体详情入口。
 
-**边界：** 识别候选的“采纳并关联已有对象（link-existing）”仍未在类型模型上完成端到端；它依赖的数据登记上下文与模型 head 仍是工作区整库模型语义（`MODEL_HEAD_UNAVAILABLE`）。本轮“文件创建本体”走的是候选定义 → 新对象类型 → 发布；不宣称文件数据已绑定或物化。详见 §6。
+**补充（2026-12-11 第二轮）：** 识别候选的“采纳并关联已有对象（link-existing）”已按对象类型打通：登记上下文支持 `typeId`，文件来源写入类型 `auto-reg-*` 草稿，link-existing 采纳追加绑定，采纳草稿可显式提升为用户版本并发布。详见 §9。
 
 ## 2 代码改动
 
@@ -83,7 +83,7 @@
 
 ## 6 边界与后续
 
-1. **文件采纳（link-existing）未打通**：数据登记上下文仍读工作区整库模型 head，类型化后返回 `MODEL_HEAD_UNAVAILABLE`；即使登记成功，kernel-first 采纳写入的是类型下的 `auto-kf-*` 内部草稿，产品缺少“把内部草稿提升为用户版本并发布”的路径。本轮文件创建走“候选 → 新类型 → 发布”，不宣称数据绑定或实例物化。后续需按类型实现登记上下文 + 采纳草稿提升。
+1. **文件采纳（link-existing）已打通（2026-12-11 第二轮）**：登记上下文支持 `typeId`；登记写入类型 `auto-reg-*` 草稿；link-existing 采纳追加到同一草稿；面板提供“登记当前文件来源”和“发布采纳结果为新版本”。实测 `ot-link-202612110115` 从 1.0 发布到 1.1，来源 1、绑定 1、映射 3。详见 §9。数据行物化仍由后续数据映射运行完成，本轮不宣称实例已物化。
 2. `metaontoos_object_instances` 的 `bindings` 对迁移类型为空（来源在实例 source 中）；Agent 已按实例来源如实说明。后续可把实例来源汇总进 bindings。
 3. 首页回退展示“第一个 active 类型”的结构，不是整库聚合；类型选择器仍是后续工作。
 4. 生产嵌入模型未配置、Neo4j 冷备份、对象存储单机卷等既有生产边界不变。
@@ -100,3 +100,31 @@
 - 发布后实测：`/_metaontoos/release.json` revision = `43639e12…`；`/` 200、`/login` 200、TLS 校验 `ssl_verify_result=0`；匿名 `/workbench` → 303 `/login?reason=session-expired`；`ci_client.py --verify-public` 通过。
 - 边界：生产管理员密码未在本次会话中提供，因此未在生产执行真实账号登录与类型工作台写入；本记录不宣称生产业务数据已验收。发布回执与 `release.json` 只证明应用与基础设施验收通过。
 - 诊断说明：`release.sh` 保留了一段仅在失败时写入的**脱敏**日志尾部（过滤 token/password/secret/key/authorization），用于在 CI 故障、无 SSH 日志权限时定位问题；成功发布时会话日志只在 root 私有的 `state/logs/<sha>.log`。后续可移除。
+
+## 9 类型化 link-existing 采纳补充（2026-12-11 第二轮）
+
+### 9.1 修复
+
+- `GET /api/ontology/modeling/registration-context?typeId=`：按对象类型的 active 发布版本（或既有 `auto-*` 草稿）返回登记 head；无 `sections.source` 的类型模型用 typed core 合成 workbench 模型，不再 `SECTIONS_MISSING`。
+- `RegistrationContextService.load(typeId?)` 与数据登记面板传递 `typeId`；登记输入新增可选 `typeId`，服务端校验。
+- kernel-first 登记的 `modelId` 改为 `input.typeId ?? workspaceId`；`auto-reg-*` 草稿写在目标类型下；operation id 纳入模型身份。
+- 数据登记通道缺省改为 kernel-first（无内核的测试/旧部署回退 legacy，显式 env 仍 fail closed）。
+- 新增 store 精确查询 `listInternalDrafts(modelId)`：登记/采纳 head 不再扫描 600+ 条带定义的目录，首次类型上下文从 17s 降到约 1.5s。
+- 识别面板新增“登记当前文件来源”（按所选目标类型）与“发布采纳结果为新版本”：读取 `auto-reg-*` 草稿，保存为下一个用户版本并发布；来源与绑定随版本生效。
+- 宿主 `ontology-api-host` 允许 `registration-context?typeId=` 的精确查询；`data-api-host` 允许登记输入 `typeId`，登记请求超时提高到 120s。
+
+### 9.2 实测
+
+- 目标类型 `ot-link-202612110115`：创建并发布 1.0（revision 2）。
+- 上传 `recognition-equipment.xlsx` → 解析 → AI 分析 → 对象候选“设备”3 属性。
+- 登记上下文 200（`modelId=目标类型`、`modelRevision=2`、`source=active-published`）。
+- 登记 200：`auto-reg-…` 草稿 revision 1，taskRevision 3。
+- link-existing 采纳 200 `committed` revision 2；草稿来源 1、绑定 1、映射 3。
+- 提升保存/发布 200；active 读回 1.1 published、来源 1、绑定 1、映射 3。
+- 浏览器面板冒烟：真实上传/识别面板中选择目标类型后，显示“登记当前文件来源”，link-existing 控件可用；截图 `screens/12-recognition-link-existing.png`。
+
+### 9.3 证据
+
+- `verification/lifecycle-20261211/evidence/link-existing-ot-link-202612110115.json`
+- `verification/lifecycle-20261211/evidence/ui-link-existing-ot-link-202612110115.json`
+- `verification/lifecycle-20261211/link-existing.mjs`（可复跑：`METAONTOOS_ACCEPTANCE_MUTATIONS=true node …`）

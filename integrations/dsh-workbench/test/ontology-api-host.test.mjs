@@ -35,10 +35,12 @@ test('registration context reads cross the authorized host with only the control
   let origin;const proxy=await instance(createOntologyApiHandler({config:{origin:upstream.url,token:'private-server-token',authMode:'account'},authorize:()=>undefined,origin:()=>origin}));origin=proxy.url;t.after(()=>proxy.server.close());
   const response=await fetch(origin+prefix+'/modeling/registration-context',{headers:{Cookie:'dsh_fixture=official; metaontoos_session=fixture-session',Authorization:'Bearer caller','X-Workspace-Id':'spoof'}});
   assert.equal(response.status,200);assert.deepEqual(await response.json(),{model:{modelId:'supply',version:'1'}});
-  assert.deepEqual(seen.map(request=>request.path),['/api/ontology/modeling/registration-context']);
+  const typed=await fetch(origin+prefix+'/modeling/registration-context?typeId=ot-mfg-0001',{headers:{Cookie:'metaontoos_session=fixture-session'}});
+  assert.equal(typed.status,200,'ADR 0024 type identity is forwarded to the registration head');
+  assert.deepEqual(seen.map(request=>request.path),['/api/ontology/modeling/registration-context','/api/ontology/modeling/registration-context?typeId=ot-mfg-0001']);
   assert.ok(seen.every(request=>request.method==='GET'&&request.cookie==='metaontoos_session=fixture-session'&&request.auth==='Bearer private-server-token'&&request.workspace===undefined));
   assert.equal((await fetch(origin+prefix+'/modeling/registration-context',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'})).status,405);
-  assert.equal(seen.length,1);
+  assert.equal(seen.length,2);
 });
 
 test('the documented draft status filter is forwarded while unknown read filters stay rejected',async t=>{

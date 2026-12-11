@@ -129,6 +129,8 @@ export interface KernelTransaction {
   /** Optional browse capability; older kernel-only adapters need not implement it. */
   getDataRevision?():Promise<string>;
   listModels?(query:{offset:number;limit:number}):Promise<{items:ModelRecord[];total:number}>;
+  /** ADR 0024: internal `auto-*` drafts of one model, without scanning the whole catalog. */
+  listInternalDrafts?(modelId:string):Promise<string[]>;
   listPublishedModels?():Promise<ModelRecord[]>;
   /**
    * ADR 0024: a type-model lists every instance of the type, regardless of the type version the

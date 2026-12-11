@@ -38,7 +38,7 @@ export function DataRegistrationPanel({service,recognition,context,recoveryKey,o
   catch(reason){if(!current())return;const failure=reason as {status?:number};const unknown=Boolean(pending.current)&&(receiptReadback.current||!failure.status||failure.status>=500);setState(unknown?'unknown':'error');setError((unknown?(receiptReadback.current?'登记已返回成功回执，后续读回未完成；保留原请求，请重试确认。 ':'登记结果未知；保留原请求，请重试确认。 '):'')+(failure.status===401?'登录已失效，请重新登录。':failure.status===403?'当前账号没有登记所需的本体写入和完整数据读写权限。':message(reason)));if(!unknown)remember(null);}
  }
  async function open(id:string){
-  const signal=abortRef.current!.signal,[value,model]=await Promise.all([recognition.get(id.trim(),signal),context.load(signal)]);
+ const signal=abortRef.current!.signal,[value,model]=await Promise.all([recognition.get(id.trim(),signal),context.load(undefined,signal)]);
   if(current()){accept(value,model);remember(null);}
  }
  async function upload(){
@@ -46,11 +46,11 @@ export function DataRegistrationPanel({service,recognition,context,recoveryKey,o
   if(uploadRequest.current?.key!==key)uploadRequest.current={key,id:crypto.randomUUID()};
   const encoded=await Promise.all(files.map(async file=>{const bytes=new Uint8Array(await file.arrayBuffer());let text='';for(let i=0;i<bytes.length;i+=32768)text+=String.fromCharCode(...bytes.subarray(i,i+32768));return {name:file.name,base64:btoa(text)};}));
   const signal=abortRef.current!.signal,value=await recognition.create({entry:'upload',files:encoded,requestId:uploadRequest.current!.id},signal);
-  const model=await context.load(signal);if(current()){accept(value,model);setFiles([]);uploadRequest.current=null;}
+ const model=await context.load(undefined,signal);if(current()){accept(value,model);setFiles([]);uploadRequest.current=null;}
  }
  async function prepare(){
   const invalid=recognitionRangeError(ranges);if(invalid)throw Error(invalid);
-  const signal=abortRef.current!.signal,value=await recognition.prepare(task!.id,{revision:task!.revision,selections:ranges},signal),model=await context.load(signal);
+ const signal=abortRef.current!.signal,value=await recognition.prepare(task!.id,{revision:task!.revision,selections:ranges},signal),model=await context.load(undefined,signal);
   if(current())accept(value,model);
  }
  async function register(){
@@ -60,13 +60,13 @@ export function DataRegistrationPanel({service,recognition,context,recoveryKey,o
    // New backends expose the kernel head revision/digest separately from the PostgreSQL workspace
    // revision. Send both; an old backend omits them and keeps the legacy `modelRevision` meaning.
    const kernelHead=snapshot.modelRevision!==undefined&&snapshot.modelDigest!==undefined;
-   remember({requestId:crypto.randomUUID(),taskId:task.id,taskRevision:task.revision,modelRevision:kernelHead?snapshot.modelRevision!:snapshot.revision,...(kernelHead?{modelDigest:snapshot.modelDigest,workspaceRevision:snapshot.workspaceRevision??snapshot.revision}:{}),files:chosen});
+   remember({requestId:crypto.randomUUID(),taskId:task.id,taskRevision:task.revision,typeId:snapshot.modelId,modelRevision:kernelHead?snapshot.modelRevision!:snapshot.revision,...(kernelHead?{modelDigest:snapshot.modelDigest,workspaceRevision:snapshot.workspaceRevision??snapshot.revision}:{}),files:chosen});
   }
   const result:ParsedFilesRegistration=await service.register(pending.current!,signal);
   if(!current())return;
   receiptReadback.current=true;
   // A receipt alone is not a UI success. Confirm the current source metadata and canonical assets.
-  const model=await context.load(signal);
+ const model=await context.load(undefined,signal);
   if(!current())return;
   // Compare the counter the receipt actually used: the kernel revision on the kernel-first channel,
   // the PostgreSQL workspace revision on legacy. Never compare one counter against the other.

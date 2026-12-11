@@ -29,7 +29,7 @@ import {NotificationStore,StaleNotificationWorker} from './data/notifications-st
 import {notificationController} from './data/notifications-controller.ts';
 import {metadataChangesController} from './data/metadata-changes-controller.ts';
 import {ParsedFileRegistrationRepository} from './data/registration.ts';
-import {KernelFirstParsedFileRegistration,dataRegistrationChannel} from './data/kernel-first-registration.ts';
+import {DATA_REGISTRATION_CHANNEL_ENV,KernelFirstParsedFileRegistration,dataRegistrationChannel} from './data/kernel-first-registration.ts';
 import {PostgresModelChangeLock} from './ontology-kernel/model-change-lock.ts';
 import {ModelCallRepository} from './ai/model-call-repository.ts';
 import {ModelCallRuntime,ModelCallService} from './ai/model-call-service.ts';
@@ -167,11 +167,16 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   const adoptionChannel=recognitionAdoptionChannel();
   if(adoptionChannel==='kernel-first')console.info('[recognition] adoption channel kernel-first');
   const adoption=adoptionChannel==='kernel-first'?new KernelFirstRecognitionAdoption(config):new RecognitionKernelAdoption(config);
-  // Slice 3B: data registration has the same server-only channel switch. When kernel-first is
-  // selected, registrations append an internal draft before PostgreSQL records the receipt; the
-  // default remains the legacy synchronous PG channel. Browser input cannot choose it.
-  const registrationChannel=dataRegistrationChannel();
-  if(registrationChannel==='kernel-first'&&!config.ontologyKernel)throw new Error('Data registration kernel-first channel requires a semantic kernel.');
+  // Slice 3B: data registration has the same server-only channel switch. Kernel-first is the
+  // ADR 0024 default; a deployment without a kernel (unit fixtures, legacy hosts) keeps the
+  // synchronous PG channel unless the operator explicitly demanded kernel-first. Browser input
+  // cannot choose either.
+  let registrationChannel=dataRegistrationChannel();
+  if(registrationChannel==='kernel-first'&&!config.ontologyKernel){
+    const explicit=process.env[DATA_REGISTRATION_CHANNEL_ENV];
+    if(explicit!==undefined&&explicit!=='')throw new Error('Data registration kernel-first channel requires a semantic kernel.');
+    registrationChannel='legacy';
+  }
   if(registrationChannel==='kernel-first')console.info('[data] registration channel kernel-first');
   // One dedicated advisory-lock client per app (separate from the ontology pool), shared by every
   // request; the executor itself is per-request because PostgreSQL reads are actor-scoped.
@@ -309,7 +314,10 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
     }
     // Explicit archive read: PostgreSQL frozen snapshot only, no kernel projection or head fallback.
     @Get('archive/model') archiveModel(@Req() request:IdentityRequest){return ontologyFor(request).archiveSnapshot();}
-    @Get('modeling/registration-context') registrationContext(@Req() request:IdentityRequest){return ontologyFor(request).registrationContext();}
+    @Get('modeling/registration-context') registrationContext(@Req() request:IdentityRequest,@Query('typeId') typeId?:string){
+      if(typeId!==undefined&&(typeof typeId!=='string'||typeId.length>128||!/^[A-Za-z0-9_-]{1,128}$/.test(typeId)))throw new DomainError('目标对象类型标识无效。',422,'INVALID_REQUEST');
+      return ontologyFor(request).registrationContext(typeId);
+    }
     @Post('model/publish') @HttpCode(200) async publishModel(@Req() request:IdentityRequest,@Body() input:unknown){
       const b=body(input);if(Object.keys(b).length!==1||!Object.hasOwn(b,'revision'))throw new DomainError('发布请求格式无效。',422,'INVALID_REQUEST');
       const expected=revision(b.revision),repository=ontologyFor(request);let status=await repository.kernelMirrorStatus();

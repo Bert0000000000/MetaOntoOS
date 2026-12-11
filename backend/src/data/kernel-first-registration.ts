@@ -45,10 +45,13 @@ export type DataRegistrationChannel='legacy'|'kernel-first';
 /** The writer acts as a server-owned system principal so operation-marker recovery is repeatable. */
 export const INTERNAL_REGISTRATION_PRINCIPAL='system:data-registration';
 
-/** Server-owned feature flag. Absent/empty keeps the legacy synchronous PG registration channel. */
+/**
+ * Server-owned feature flag. ADR 0024 retires the workspace-wide model, so the kernel-first channel
+ * is the default; the legacy synchronous PG channel must be selected explicitly for old deployments.
+ */
 export function dataRegistrationChannel(environment:NodeJS.ProcessEnv=process.env):DataRegistrationChannel{
   const value=environment[DATA_REGISTRATION_CHANNEL_ENV];
-  if(value===undefined||value==='')return 'legacy';
+  if(value===undefined||value==='')return 'kernel-first';
   if(value==='legacy'||value==='kernel-first')return value;
   throw new Error('Private data registration channel configuration invalid.');
 }
@@ -57,8 +60,8 @@ export function dataRegistrationChannel(environment:NodeJS.ProcessEnv=process.en
  * Stable server-owned kernel operation id. The browser's `requestId` is only an idempotency input;
  * the command id is derived from workspace + task + request so a retry can never mint a new key.
  */
-export function registrationOperationId(input:{workspaceId:string;taskId:string;requestId:string}):string{
-  return 'reg-'+createHash('sha256').update(`metaontoos:data-registration\0${input.workspaceId}\0${input.taskId}\0${input.requestId}`).digest('hex').slice(0,40);
+export function registrationOperationId(input:{workspaceId:string;modelId?:string;taskId:string;requestId:string}):string{
+ return 'reg-'+createHash('sha256').update(`metaontoos:data-registration\0${input.workspaceId}\0${input.modelId??''}\0${input.taskId}\0${input.requestId}`).digest('hex').slice(0,40);
 }
 
 /** Deterministic, URL-safe version for a new internal draft started from an active published head. */
@@ -83,8 +86,8 @@ function internalWriterAuthorizer():Authorizer{
  * `sections.source`/`sections.snapshot` come from the new projection; other partitions are carried
  * over verbatim from the head definition so an internal write cannot silently drop them.
  */
-export function projectRegistrationDefinition(input:{model:OntologyModel;workspaceId:string;version:string;base:ModelDefinition;workspaceRevision:number;registeredAt:string}):ModelDefinition{
-  const projected=projectOntologyModel(input.model,{modelId:input.workspaceId,version:input.version},{revision:input.workspaceRevision,updatedAt:input.registeredAt});
+export function projectRegistrationDefinition(input:{model:OntologyModel;modelId:string;version:string;base:ModelDefinition;workspaceRevision:number;registeredAt:string}):ModelDefinition{
+ const projected=projectOntologyModel(input.model,{modelId:input.modelId,version:input.version},{revision:input.workspaceRevision,updatedAt:input.registeredAt});
   const extra=Object.fromEntries(Object.entries(input.base.sections??{}).filter(([key])=>key!=='source'&&key!=='snapshot'));
   return Object.keys(extra).length?{...projected,sections:{...extra,...projected.sections}}:projected;
 }
@@ -153,10 +156,14 @@ export class KernelFirstParsedFileRegistration{
   async register(value:unknown):Promise<ParsedFilesRegistration>{
     const input=registrationInput(value),workspaceId=this.config.workspaceId;
     identifier(workspaceId);
+    // ADR 0024: a file registration targets one object type. The type id names the kernel model;
+    // without it the legacy workspace model is used (and normally fails closed after retirement).
+    const modelId=input.typeId??workspaceId;
+    identifier(modelId);
     // The reviewed digest is mandatory on this channel: the kernel CAS must bind both revision and
     // content, and a bare revision could silently apply to a different model.
     if(input.modelDigest===undefined)throw new DomainError('内核优先登记必须携带模型摘要，请重新读取登记上下文。',422,'MODEL_DIGEST_REQUIRED');
-    const operationId=registrationOperationId({workspaceId,taskId:input.taskId,requestId:input.requestId}),inputHash=fingerprint(input);
+    const operationId=registrationOperationId({workspaceId,modelId,taskId:input.taskId,requestId:input.requestId}),inputHash=fingerprint(input);
     try{
       const prior=await this.reader.findApplied({taskId:input.taskId,operationId:input.requestId});
       if(prior){
@@ -165,26 +172,26 @@ export class KernelFirstParsedFileRegistration{
       }
       // The kernel may already hold this operation from an attempt whose PostgreSQL write failed.
       // Read it back instead of recomputing (which could double-apply) or re-writing.
-      const committed=await this.writer.committedOperation({workspaceId,operationId,modelId:workspaceId,principalId:INTERNAL_REGISTRATION_PRINCIPAL});
+      const committed=await this.writer.committedOperation({workspaceId,operationId,modelId,principalId:INTERNAL_REGISTRATION_PRINCIPAL});
       if(committed){
         const plan=await this.reader.recover({operationId:input.requestId,request:input,committed});
         return (await this.recordApplied(input,plan,{version:committed.version,revision:committed.revision,digest:committed.digest,receipt:committed.receipt})).result;
       }
       // Serialize the read-modify-write per workspace/model so two registrations starting from the
       // active published head append to one `auto-*` draft instead of creating two versions.
-      return await this.lock.run({workspaceId,modelId:workspaceId},async()=>{
+      return await this.lock.run({workspaceId,modelId},async()=>{
         const waited=await this.reader.findApplied({taskId:input.taskId,operationId:input.requestId});
         if(waited){
           if(waited.inputHash!==inputHash)throw new DomainError('同一登记请求标识不能用于不同内容。',409,'IDEMPOTENCY_CONFLICT');
           return waited.result;
         }
-        const head=await this.writer.head({workspaceId,modelId:workspaceId});
+        const head=await this.writer.head({workspaceId,modelId});
         if(head.revision!==input.modelRevision)throw new DomainError('模型修订已变化，请重新读取。',409,'REVISION_CONFLICT');
         if(head.digest!==input.modelDigest)throw new DomainError('模型摘要已变化，请重新读取。',409,'MODEL_DIGEST_CONFLICT');
         // Read-only plan: task/files/datasets plus the existing row/sha/sheet/source validations.
         const plan=await this.reader.plan({operationId:input.requestId,request:input,base:head});
         // A concurrent internal write or publish invalidates the baseline the plan was computed from.
-        const verified=await this.writer.head({workspaceId,modelId:workspaceId});
+        const verified=await this.writer.head({workspaceId,modelId});
         if(verified.source!==head.source||verified.version!==head.version||verified.revision!==head.revision||verified.digest!==head.digest)throw new DomainError('模型 head 在登记期间已变化，请重新读取。',409,'REVISION_CONFLICT');
         if(!plan.modelChanged){
           // Document-only or already-registered sources: no kernel draft and no second revision.
@@ -192,8 +199,8 @@ export class KernelFirstParsedFileRegistration{
         }
         const version=head.source==='internal-draft'?head.version:registrationDraftVersion(operationId);
         const expectedRevision=head.source==='internal-draft'?head.revision:0;
-        const definition=projectRegistrationDefinition({model:plan.model,workspaceId,version,base:head.definition,workspaceRevision:plan.workspaceRevision,registeredAt:plan.registeredAt});
-        const result=await this.writer.saveInternalDraft({workspaceId,modelId:workspaceId,operationId,expectedRevision,definition});
+        const definition=projectRegistrationDefinition({model:plan.model,modelId,version,base:head.definition,workspaceRevision:plan.workspaceRevision,registeredAt:plan.registeredAt});
+        const result=await this.writer.saveInternalDraft({workspaceId,modelId,operationId,expectedRevision,definition});
         if(result.state==='conflict')throw kernelRejection(result.code);
         if(result.state==='rejected')throw kernelRejection(result.code);
         if(result.state==='unknown')throw new StoreOutcomeUnknown();

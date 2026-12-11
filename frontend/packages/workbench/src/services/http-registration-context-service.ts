@@ -31,10 +31,12 @@ export function registrationContext(value:unknown):RegistrationContext{
 export function createHttpRegistrationContextService(options:{fetch?:typeof globalThis.fetch;baseUrl?:string}={}):RegistrationContextService{
  const fetcher=options.fetch??globalThis.fetch,base=(options.baseUrl??'/metaontoos-platform/ontology-api').replace(/\/$/,'');
  if(!/^\/(?!\/)[A-Za-z0-9_/-]+$/.test(base)||base.includes('//')||base.split('/').some(part=>part==='.'||part==='..'))throw Error('注册上下文服务必须使用同源规范路径。');
- return {
-  async load(signal){
+  return {
+  async load(typeId, signal){
    signal?.throwIfAborted();
-   const response=await fetcher(base+'/modeling/registration-context',{method:'GET',credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'},redirect:'error',signal});
+   if(typeId!==undefined&&(typeof typeId!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(typeId)))throw Object.assign(Error('目标对象类型标识无效。'),{code:'INVALID_REGISTRATION_CONTEXT'});
+   const query=typeId===undefined?'':'?typeId='+encodeURIComponent(typeId);
+   const response=await fetcher(base+'/modeling/registration-context'+query,{method:'GET',credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'},redirect:'error',signal});
    let value:unknown;
    try{value=await response.json();}catch{if(!response.ok)throw Object.assign(Error('注册上下文暂不可用。'),{status:response.status,code:'REGISTRATION_CONTEXT_UNAVAILABLE'});throw invalid();}
    signal?.throwIfAborted();

@@ -256,6 +256,11 @@ export function RecognitionToolPanel({service,kernel,taskId,onClose}:{service?:R
  const [confirming,setConfirming]=useState(false);
  const [pending,setPending]=useState<{command:ModelCommand;phase:'sending'|'unknown';receipt?:ModelReceipt}|null>(null);
  const [writeError,setWriteError]=useState(''),[writeNotice,setWriteNotice]=useState(''),[forbidden,setForbidden]=useState(false);
+  // File source registration and adoption promotion are explicit, separately confirmed steps:
+  // registration writes sources into the type draft, adoption appends bindings, promotion creates
+  // the next user version and publishes it. None of them infer a target from directory order.
+  const [registrationBusy,setRegistrationBusy]=useState(false),[registrationError,setRegistrationError]=useState(''),[registrationNotice,setRegistrationNotice]=useState('');
+  const [adoptionCommitted,setAdoptionCommitted]=useState(false),[publishing,setPublishing]=useState(false),[publishError,setPublishError]=useState(''),[publishNotice,setPublishNotice]=useState('');
  const [uploadFiles,setUploadFiles]=useState<File[]>([]),[uploading,setUploading]=useState(false),[uploadError,setUploadError]=useState(''),[uploadNotice,setUploadNotice]=useState(''),[uploadInputKey,setUploadInputKey]=useState(0),[uploadDrag,setUploadDrag]=useState(false);
  const [analysisBusy,setAnalysisBusy]=useState(false),[analysisError,setAnalysisError]=useState(''),[analysisNotice,setAnalysisNotice]=useState('');
  const dialog=useRef<HTMLDialogElement>(null);
@@ -418,7 +423,86 @@ async function refreshTask(){
    return;
   }
   setWriteNotice('已写入内核 draft（内部修订 '+result.receipt.revision+'），需在本体目录保存/发布路径确认。');
+  setAdoptionCommitted(true);setPublishError('');setPublishNotice('');
   setWriteError('');setSelected(new Set());setModes({});setLinks({});
+ }
+ /** Next minor user version for the selected type (1.0 → 1.1); an occupied version moves forward. */
+ function nextVersion(base:string):string{
+  const match=/^(\d+)\.(\d+)$/.exec(base);
+  if(!match)return base+'.1';
+  return `${match[1]}.${Number(match[2])+1}`;
+ }
+ /**
+  * Data-center registration for the selected object type. The file rows and their exact dataset
+  * identity are registered as type sources in an internal draft; adoption can then link them.
+  * Uses only the same-origin host routes with the current session (no identity headers).
+  */
+ async function registerSourcesNow(){
+  if(!task||!selectedTarget)return;
+  const chosen=task.files.filter(file=>file.status==='parsed').map(file=>({fileId:file.id,sheets:file.tables.map(table=>table.sheet),includeDocument:file.blocks.length>0})).filter(file=>file.sheets.length>0||file.includeDocument);
+  if(!chosen.length){setRegistrationError('该任务没有已解析的文件工作表可登记。');return;}
+  setRegistrationBusy(true);setRegistrationError('');setRegistrationNotice('');
+  try{
+   const contextResponse=await fetch('/metaontoos-platform/ontology-api/modeling/registration-context?typeId='+encodeURIComponent(selectedTarget.modelId),{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});
+   let context:Record<string,unknown>;
+   try{context=await contextResponse.json() as Record<string,unknown>;}catch{throw Error('登记上下文响应无效。');}
+   if(!contextResponse.ok)throw Object.assign(Error(typeof context.message==='string'?context.message:'登记上下文暂不可用。'),{status:contextResponse.status,code:typeof context.code==='string'?context.code:'REGISTRATION_CONTEXT_UNAVAILABLE'});
+   if(typeof context.modelRevision!=='number'||typeof context.modelDigest!=='string')throw Error('登记上下文缺少内核修订或摘要，请刷新后重试。');
+   const body={requestId:crypto.randomUUID(),taskId:task.id,taskRevision:task.revision,typeId:selectedTarget.modelId,modelRevision:context.modelRevision,modelDigest:context.modelDigest,workspaceRevision:typeof context.workspaceRevision==='number'?context.workspaceRevision:context.revision,files:chosen};
+   const response=await fetch('/metaontoos-platform/data-api/registrations',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json','Content-Type':'application/json'},body:JSON.stringify(body)});
+   let value:Record<string,unknown>;
+   try{value=await response.json() as Record<string,unknown>;}catch{throw Error('登记响应无效。');}
+   if(!response.ok)throw Object.assign(Error(typeof value.message==='string'?value.message:'文件来源登记失败。'),{status:response.status,code:typeof value.code==='string'?value.code:'REGISTRATION_FAILED'});
+   const kernel=isRecord(value.kernel)?value.kernel:null;
+   const draftVersion=kernel&&typeof kernel.version==='string'?kernel.version:'';
+   setRegistrationNotice(`已把 ${chosen.length} 个文件工作表登记到目标对象类型${draftVersion?`（内部草稿 ${draftVersion}）`:''}。`);
+   setPublishNotice('');setAdoptionCommitted(false);
+   // The registration advances the task revision; re-read so the next adoption is checked against
+   // the current task rather than the pre-registration copy.
+   if(service){try{const latest=await service.get(task.id);setTask(latest);}catch{/* Adoption still re-reads the task server-side. */}}
+  }catch(cause){
+   const error=cause as {message?:unknown;code?:unknown;status?:unknown};
+   setRegistrationError((typeof error.message==='string'&&error.message)||'文件来源登记失败，请重试。');
+  }finally{setRegistrationBusy(false);}
+ }
+ /**
+  * Promote the internal adoption draft into the next user version and publish it. The draft is the
+  * only model head that carries the registered sources and adopted bindings; publishing a new
+  * version is what makes them active for data-center consumers.
+  */
+ async function publishAdoptionNow(){
+  if(!kernel||!selectedTarget)return;
+  setPublishing(true);setPublishError('');setPublishNotice('');
+  try{
+   // Locate the type's single internal draft. The server guarantees at most one auto-* draft per
+   // model; scanning is bounded and only used to name the draft to promote.
+   let draftVersion='';
+   for(let page=1;page<=targetTypePageLimit&&!draftVersion;page++){
+    const directory=await kernel.models({page,pageSize:targetTypePageSize});
+    const entry=directory.items.find(item=>item.modelId===selectedTarget.modelId&&item.status==='draft'&&item.version.startsWith('auto-'));
+    if(entry)draftVersion=entry.version;
+    if(page>=Math.max(1,directory.pagination.totalPages))break;
+   }
+   if(!draftVersion)throw Error('未找到该对象类型的内部采纳草稿，请先完成来源登记与采纳。');
+   const draft=await kernel.model(selectedTarget.modelId,draftVersion);
+   if(!draft||draft.status!=='draft')throw Error('内部采纳草稿不可读取或已不是草稿。');
+   let targetVersion=nextVersion(selectedTarget.version);
+   for(let attempt=0;attempt<20;attempt++){
+    const existing=await kernel.model(selectedTarget.modelId,targetVersion);
+    if(!existing)break;
+    if(existing.status==='draft'&&JSON.stringify(existing.definition)===JSON.stringify({...draft.definition,version:targetVersion})){const publish=await kernel.command({operationId:crypto.randomUUID(),expectedRevision:existing.revision,kind:'publishModel',payload:{modelId:selectedTarget.modelId,version:targetVersion}});if(publish.state!=='committed')throw Object.assign(Error(modelError({code:publish.state==='conflict'?publish.code:'MODEL_PUBLISH_REJECTED'})),{code:publish.state==='conflict'?publish.code:undefined});setPublishNotice(`已发布 ${selectedTarget.name} 的新版本 ${targetVersion}（包含登记来源与采纳绑定）。`);setAdoptionCommitted(false);retryTargetTypes();return;}
+    targetVersion=nextVersion(targetVersion);
+   }
+   const save=await kernel.command({operationId:crypto.randomUUID(),expectedRevision:0,kind:'saveModel',payload:{...draft.definition,version:targetVersion}});
+   if(save.state!=='committed')throw Object.assign(Error(modelError({code:save.state==='conflict'?save.code:'MODEL_SAVE_REJECTED'})),{code:save.state==='conflict'?save.code:undefined});
+   const published=await kernel.command({operationId:crypto.randomUUID(),expectedRevision:save.receipt.revision,kind:'publishModel',payload:{modelId:selectedTarget.modelId,version:targetVersion}});
+   if(published.state!=='committed')throw Object.assign(Error(modelError({code:published.state==='conflict'?published.code:'MODEL_PUBLISH_REJECTED'})),{code:published.state==='conflict'?published.code:undefined});
+   setPublishNotice(`已把采纳草稿发布为 ${selectedTarget.name} 的新版本 ${targetVersion}，来源与绑定随版本生效。`);
+   setAdoptionCommitted(false);retryTargetTypes();
+  }catch(cause){
+   const error=cause as {message?:unknown};
+   setPublishError((typeof error.message==='string'&&error.message)||'发布采纳结果失败，请重试。');
+  }finally{setPublishing(false);}
  }
  async function submit(){
   if(!kernel||!task||!selectedTarget)return;
@@ -473,8 +557,8 @@ async function refreshTask(){
  const disabledReason=!service?'识别服务尚未接入。':!kernel?'缺少内核服务，不能采纳候选。':forbidden?'当前账号没有本体写入权限。':targetTypeLoading?'正在读取内核对象类型目录…':targetTypeError?'目标对象类型目录读取失败，暂不能采纳候选。':!targetTypes.length?'内核目录中没有已发布且生效的对象类型，暂不能采纳候选。':!selectedTarget?'请选择目标对象类型。':'';
  const candidateCount=task?.candidates.length??0;
 
- return <dialog ref={dialog} role="dialog" aria-modal="true" aria-labelledby="recognition-tool-title" className="moo-object-fullscreen moo-recognition moo-recognition-readonly moo-recognition-overlay" data-testid="ontology-recognition" onCancel={event=>{event.preventDefault();onClose();}}>
-  <header className="moo-flow-header"><div><p className="moo-object-eyebrow">本体中心 · 文件辅助建模</p><h1 id="recognition-tool-title">识别候选审核</h1><p>读取识别任务的文件、候选定义与来源证据；采纳只经内核模型变更命令写入内部 draft，不在此发布。对象候选可新建对象，也可关联所选目标对象类型中的已有对象并登记来源。</p></div><button type="button" aria-label="关闭识别审核" className="moo-recognition-close" onClick={onClose}>×</button></header>
+  return <dialog ref={dialog} role="dialog" aria-modal="true" aria-labelledby="recognition-tool-title" className="moo-object-fullscreen moo-recognition moo-recognition-readonly moo-recognition-overlay" data-testid="ontology-recognition" onCancel={event=>{event.preventDefault();onClose();}}>
+   <header className="moo-flow-header"><div><p className="moo-object-eyebrow">本体中心 · 文件辅助建模</p><h1 id="recognition-tool-title">识别候选审核</h1><p>读取识别任务的文件、候选定义与来源证据；采纳只经内核模型变更命令写入内部 draft，不自动发布。可先把文件来源登记到目标对象类型，再把采纳草稿显式发布为新版本。</p></div><button type="button" aria-label="关闭识别审核" className="moo-recognition-close" onClick={onClose}>×</button></header>
   <div className="moo-flow-body moo-recognition-body">
    <aside className="moo-recognition-tasks"><h2>识别任务</h2><p className="moo-object-muted">任务与候选数据来自识别服务，模型写入走内核命令。</p>
     {service&&<section className="moo-recognition-upload" aria-label="上传识别文件">
@@ -514,19 +598,31 @@ async function refreshTask(){
       {analysisNotice&&<p role="status" className="moo-object-notice moo-recognition-alert is-success">{analysisNotice}</p>}
      </section>
      <section className="moo-recognition-adoption" aria-label="采纳候选">
-      <div><h3>本体变更摘要</h3><p className="moo-object-muted">确认后批量写入所选对象类型的内核内部本体版本变更通道（auto-* draft），不会发布；候选未勾选按跳过记录。关联已有对象会登记文件来源绑定，不改写目标对象定义。</p></div>
+ <div><h3>本体变更摘要</h3><p className="moo-object-muted">确认后批量写入所选对象类型的内核内部本体版本变更通道（auto-* draft），不会自动发布；采纳完成后可在面板显式发布为新版本。候选未勾选按跳过记录。关联已有对象会登记文件来源绑定，不改写目标对象定义。</p></div>
       {kernel&&<div className="moo-recognition-target-type">
-       <label>目标对象类型<select name="recognition-target-type" aria-label="目标对象类型" value={selectedTypeId} disabled={targetTypeLoading||targetTypes.length===0} onChange={event=>{setSelectedTypeId(event.target.value);setLinks({});setModes({});setConfirming(false);setTargetConflict(false);}}><option value="">请选择目标对象类型</option>{targetTypes.map(type=><option key={type.modelId} value={type.modelId}>{type.name}</option>)}</select></label>
+       <label>目标对象类型<select name="recognition-target-type" aria-label="目标对象类型" value={selectedTypeId} disabled={targetTypeLoading||targetTypes.length===0} onChange={event=>{setSelectedTypeId(event.target.value);setLinks({});setModes({});setConfirming(false);setTargetConflict(false);setAdoptionCommitted(false);setRegistrationNotice('');setRegistrationError('');setPublishNotice('');setPublishError('');}}><option value="">请选择目标对象类型</option>{targetTypes.map(type=><option key={type.modelId} value={type.modelId}>{type.name}</option>)}</select></label>
        {targetTypeLoading&&<p role="status" className="moo-object-muted">正在读取内核对象类型目录…</p>}
        {targetTypeTruncated&&!targetTypeError&&<p className="moo-object-muted">内核目录版本超过 2000 个，仅列出了前 40 页中的对象类型。</p>}
        {selectedTarget?<p role="status" className="moo-object-muted">目标对象类型：{selectedTarget.name}（{selectedTarget.modelId}）· 版本 {selectedTarget.version} · 已发布生效修订 {selectedTarget.revision}。</p>:<p className="moo-object-muted">未选择目标对象类型前，采纳命令不会写入任何类型。</p>}
       </div>}
       {targetTypeError&&<div><p role="alert" className="moo-object-error">{targetTypeError}</p><button type="button" onClick={retryTargetTypes}>重试读取目标类型</button></div>}
       {targetsError&&<p role="alert" className="moo-object-error">{targetsError}</p>}
+      {task&&selectedTarget&&kernel&&<section className="moo-recognition-source-registration" aria-label="文件来源登记">
+       <p className="moo-object-muted">关联已有对象前，先把任务中已解析的文件/工作表登记为目标对象类型的来源。登记只写内部草稿，不发布。</p>
+       <button type="button" disabled={registrationBusy||Boolean(pending)} onClick={()=>void registerSourcesNow()}>{registrationBusy?'正在登记文件来源…':'登记当前文件来源'}</button>
+       {registrationError&&<p role="alert" className="moo-object-error">{registrationError}</p>}
+       {registrationNotice&&<p role="status" className="moo-object-notice">{registrationNotice}</p>}
+      </section>}
       {disabledReason&&<p className="moo-object-notice" role="status">{disabledReason}</p>}
       {pending?.phase==='unknown'&&<div className="moo-object-notice"><p role="alert">提交结果尚未确认，请核对原操作；核对前不会再次提交。</p><button type="button" onClick={()=>void reconcile()}>核对原操作</button></div>}
       {writeError&&<div><p role="alert" className="moo-object-error">{writeError}</p>{targetConflict&&<button type="button" onClick={retryTargetTypes}>重新读取目标类型</button>}</div>}
       {writeNotice&&<p role="status" className="moo-object-notice">{writeNotice}</p>}
+      {adoptionCommitted&&<div className="moo-recognition-publish-adoption">
+       <p role="status" className="moo-object-notice">采纳结果已在内部草稿中。发布前会把它写成该对象类型的下一个版本，来源与绑定随版本生效。</p>
+       <button type="button" disabled={publishing||Boolean(pending)} onClick={()=>void publishAdoptionNow()}>{publishing?'正在发布采纳结果…':'发布采纳结果为新版本'}</button>
+       {publishError&&<p role="alert" className="moo-object-error">{publishError}</p>}
+       {publishNotice&&<p role="status" className="moo-object-notice">{publishNotice}</p>}
+      </div>}
       <p className="moo-object-muted">已选择采纳 {adopted.length} / {candidateCount} 个候选；其中关联已有对象 {linkStates().length} 个。</p>
       {issues.length>0&&<ul className="moo-recognition-link-issues" role="alert">{[...new Set(issues)].map((issue,index)=><li key={index}>{issue}</li>)}</ul>}
       <button type="button" disabled={!adoptionAvailable||!selectedTarget||!adopted.length||Boolean(pending)||issues.length>0} title={disabledReason||(issues.length?'请先处理关联配置问题':undefined)} onClick={()=>setConfirming(true)}>核对采纳变更（{adopted.length}）</button>
@@ -545,7 +641,7 @@ async function refreshTask(){
   {confirming&&task&&selectedTarget&&<div className="model-dialog-backdrop"><section role="dialog" aria-modal="true" aria-label="确认采纳识别候选" className="model-dialog">
    <h2>确认采纳 {adopted.length} 个识别候选</h2>
    <p>目标对象类型 <strong>{selectedTarget.name}</strong>（{selectedTarget.modelId}）· 版本 {selectedTarget.version} · 已发布生效修订 <strong>{selectedTarget.revision}</strong>。</p>
-   <p>将写入内核内部本体版本变更通道（auto-* draft），不会发布；完成后仍需在本体目录/版本与发布路径核对并显式发布。</p>
+    <p>将写入内核内部本体版本变更通道（auto-* draft），不会自动发布；采纳完成后可显式发布为新版本。</p>
    <ul>{summarize()}</ul>
    <p className="moo-object-muted">未勾选的 {candidateCount-adopted.length} 个候选按 skip 记录，不改变模型。</p>
    <div className="model-toolbar"><button type="button" autoFocus onClick={()=>setConfirming(false)}>取消采纳</button><button type="button" className="model-primary" onClick={()=>void submit()}>确认采纳并写入内核</button></div>

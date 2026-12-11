@@ -89,6 +89,13 @@ class GraphTransaction implements KernelTransaction {
       objectTypes:types.map(({t})=>({id:t.id,properties:properties.filter(p=>p.typeId===t.id).map(({p})=>({id:p.id,kind:p.kind,required:p.required}))})),
       relationTypes:relations.map(({t})=>{const declared=relationProperties.filter(property=>property.typeId===t.id).map(({p})=>({id:p.id,kind:p.kind,required:p.required}));return {id:t.id,roles:roles.filter(role=>role.typeId===t.id).map(({r})=>({id:r.id,objectTypeIds:r.objectTypeIds,min:r.min,max:r.max,...(r.maxRelationsPerObject===undefined?{}:{maxRelationsPerObject:r.maxRelationsPerObject})})),...(declared.length?{properties:declared}:{})};})}};
   }
+  /** Current internal drafts of one model only; the catalog-wide listing is too expensive for a head read. */
+  async listInternalDrafts(modelId:string):Promise<string[]>{
+    const rows=await this.query(`MATCH (i:OntoKernelModel {namespace:$namespace,workspaceId:$workspaceId})-[:HAS_REVISION]->(r:OntoKernelModelRevision {namespace:$namespace,workspaceId:$workspaceId})
+      WHERE r.revision=i.currentRevision AND r.modelId=$modelId AND r.status='draft' AND r.version STARTS WITH 'auto-'
+      RETURN r.version AS version ORDER BY r.version`,{modelId});
+    return rows.map(row=>row.version).filter(version=>typeof version==='string');
+  }
   async hasModelRevision(key:ModelKey,revision:number):Promise<boolean>{
     const [row]=await this.query('MATCH (r:OntoKernelModelRevision {namespace:$namespace,workspaceId:$workspaceId,key:$key}) RETURN count(r) AS n',{key:this.key('modelRevision',key.modelId,key.version,revision)});
     return Number(row?.n??0)>0;

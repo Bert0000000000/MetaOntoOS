@@ -6,7 +6,7 @@ import {keys,text,fingerprint} from '../recognition/domain.ts';
 import {storedDataSet,assertStoredAssetEnabled} from './file-store.ts';
 import {assetIdentity,decodeAssetIdentity} from './domain.ts';
 import {ensureRegisteredFileSources,fileSourceId,type RegisteredFileMetadata} from '../ontology/file-bindings.ts';
-import {restoreOntologyModel} from '../ontology-kernel/model-projection.ts';
+import {restoreWorkbenchModelOrSynthesize} from '../ontology-kernel/model-projection.ts';
 import type {RuntimeConfig} from '../config.ts';
 import type {InternalCommittedOperation,InternalModelHead} from '../ontology-kernel/internal-model-writer.ts';
 import type {
@@ -21,8 +21,9 @@ import type {RegisterParsedFilesInput,ParsedFilesRegistration} from '../../../fr
 const invalid=(message:string):never=>{throw new DomainError(message,422,'INVALID_DATA_REQUEST');};
 export function registrationInput(value:unknown):RegisterParsedFilesInput {
  if(Buffer.byteLength(JSON.stringify(value)??'','utf8')>16*1024)invalid('文件登记请求超过 16 KiB。');
- keys(value,['requestId','taskId','taskRevision','modelRevision','modelDigest','workspaceRevision','files','previousAssetId']);const input=value as RegisterParsedFilesInput;
+ keys(value,['requestId','taskId','taskRevision','modelRevision','modelDigest','typeId','workspaceRevision','files','previousAssetId']);const input=value as RegisterParsedFilesInput;
  text(input.requestId,100);text(input.taskId,100);
+ if(input.typeId!==undefined&&(typeof input.typeId!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(input.typeId)))invalid('目标对象类型标识无效。');
  if(input.previousAssetId!==undefined){if(typeof input.previousAssetId!=='string')invalid('原数据标识无效。');decodeAssetIdentity(input.previousAssetId);}
  for(const revision of [input.taskRevision,input.modelRevision,input.workspaceRevision])if(revision!==undefined&&(!Number.isSafeInteger(revision)||revision<0))invalid('登记修订号无效。');
  // `modelRevision` is the kernel head revision on the kernel-first channel and the PostgreSQL
@@ -149,7 +150,7 @@ export class ParsedFileRegistrationRepository implements RegistrationExecutor{
     assertRegistrationOpen(task);
     // Deterministic business timestamp: a replay of the same operation reproduces the same kernel
     // command digest even if it runs after the PostgreSQL applied write failed.
-    const registeredAt=task.updatedAt,collection=await collectParsedFiles(request,task,scope,tx,registeredAt),baseModel=restoreOntologyModel(base.definition),model=ensureRegisteredFileSources(baseModel,collection.metadata);
+ const registeredAt=task.updatedAt,collection=await collectParsedFiles(request,task,scope,tx,registeredAt),baseModel=restoreWorkbenchModelOrSynthesize(base.definition),model=ensureRegisteredFileSources(baseModel,collection.metadata);
     validateTransition(baseModel,model);
     return {task,taskRevision:task.revision,workspaceRevision,inputHash:fingerprint(request),...collection,model,modelChanged:!isDeepStrictEqual(model,baseModel),base,registeredAt};
    },'write');
@@ -168,7 +169,7 @@ export class ParsedFileRegistrationRepository implements RegistrationExecutor{
     if(!row)throw new DomainError('识别任务不存在。',404,'NOT_FOUND');
     const task=row.payload,registeredAt=task.updatedAt,collection=await collectParsedFiles(request,task,scope,tx,registeredAt);
     const base:InternalModelHead={source:'internal-draft',modelId:scope.workspaceId,version:committed.version,revision:committed.revision,digest:committed.digest,definition:structuredClone(committed.definition)};
-    return {task,taskRevision:task.revision,workspaceRevision,inputHash:fingerprint(request),...collection,model:restoreOntologyModel(committed.definition),modelChanged:true,base,registeredAt};
+ return {task,taskRevision:task.revision,workspaceRevision,inputHash:fingerprint(request),...collection,model:restoreWorkbenchModelOrSynthesize(committed.definition),modelChanged:true,base,registeredAt};
    });
   }
 

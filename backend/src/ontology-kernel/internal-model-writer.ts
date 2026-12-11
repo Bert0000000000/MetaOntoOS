@@ -190,12 +190,24 @@ export class InternalModelWriter{
   }
 
   private async resolveHead(tx:KernelTransaction,modelId:string):Promise<InternalModelHead>{
-    const directory=await this.directory(tx);
-    const drafts=directory.filter(record=>record.status==='draft'&&record.definition?.modelId===modelId&&record.definition.version?.startsWith(INTERNAL_DRAFT_PREFIX));
-    if(drafts.length>1)throw new KernelError('INTERNAL_DRAFT_AMBIGUOUS','More than one internal draft exists; audit the kernel directory before writing');
-    if(drafts.length===1){
-      const record=drafts[0]!;
-      return {source:'internal-draft',modelId,version:record.definition.version,revision:record.revision,digest:record.digest,definition:structuredClone(record.definition)};
+    // Exact draft lookup when the store supports it: the catalog-wide directory carries every
+    // definition and made the first type registration take more than the host timeout.
+    const exact=typeof tx.listInternalDrafts==='function'?await tx.listInternalDrafts(modelId):null;
+    if(exact!==null){
+      if(exact.length>1)throw new KernelError('INTERNAL_DRAFT_AMBIGUOUS','More than one internal draft exists; audit the kernel directory before writing');
+      if(exact.length===1){
+        const version=exact[0]!,record=await tx.getModel({modelId,version});
+        if(!record||record.status!=='draft'||record.definition?.modelId!==modelId||!version.startsWith(INTERNAL_DRAFT_PREFIX))throw new KernelError('MODEL_HEAD_UNAVAILABLE','Internal draft is missing or not writable');
+        return {source:'internal-draft',modelId,version,revision:record.revision,digest:record.digest,definition:structuredClone(record.definition)};
+      }
+    }else{
+      const directory=await this.directory(tx);
+      const drafts=directory.filter(record=>record.status==='draft'&&record.definition?.modelId===modelId&&record.definition.version?.startsWith(INTERNAL_DRAFT_PREFIX));
+      if(drafts.length>1)throw new KernelError('INTERNAL_DRAFT_AMBIGUOUS','More than one internal draft exists; audit the kernel directory before writing');
+      if(drafts.length===1){
+        const record=drafts[0]!;
+        return {source:'internal-draft',modelId,version:record.definition.version,revision:record.revision,digest:record.digest,definition:structuredClone(record.definition)};
+      }
     }
     const active=await tx.getActiveModel(modelId);
     if(!active)throw new KernelError('MODEL_HEAD_UNAVAILABLE','No internal draft or active published model');

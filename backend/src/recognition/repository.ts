@@ -14,7 +14,7 @@ import type {ObjectStoreLike} from '../storage/object-store.ts';
 import {legacyDigest} from '../shared/identity.ts';
 import {validateLinkedData,resolveLinkDataSets} from './link-validation.ts';
 import {kernelAdoptionSelections,hasLinkExisting} from './kernel-adoption-selection.ts';
-import {restoreOntologyModel} from '../ontology-kernel/model-projection.ts';
+import {restoreWorkbenchModelOrSynthesize} from '../ontology-kernel/model-projection.ts';
 import type {RecognitionTask,RecognitionRun,RecognitionFile,RecognitionAnalysisResult,RecognitionAdoptionInput,RecognitionAdoptionResult,RecognitionSelection,SaveRecognitionDraftInput,BuildRecognitionIndexInput,SuggestRecognitionIndexInput,RecognitionIndexSuggestion} from '../../../frontend/packages/workbench/src/contracts/recognition.ts';
 import type {AdoptRecognitionCandidatesPayload,ModelDefinition,Receipt} from '../ontology-kernel/contracts.ts';
 import type {InternalModelHead} from '../ontology-kernel/internal-model-writer.ts';
@@ -280,7 +280,7 @@ export class RecognitionRepository {
       text(input.operationId,100);
       const task=await taskRowRead(tx,scope.workspaceId,captured.taskId);
       if(task.status!=='ready')throw new DomainError('当前候选未就绪。',409,'TASK_STATE');
-      const model=restoreOntologyModel(base.definition);
+      const model=restoreWorkbenchModelOrSynthesize(base.definition);
       const selections=kernelAdoptionSelections(captured,task,model);
       if(!selections.length)throw new DomainError('请至少选择一个可采纳候选。',422,'INVALID_CANDIDATE');
       if(selections.length>50)throw new DomainError('请选择1到50个候选。',422,'INVALID_CANDIDATE');
@@ -305,7 +305,7 @@ export class RecognitionRepository {
     return this.ontology.withRecognitionPlanTransaction(async(tx,scope,workspaceRevision)=>{
       text(input.operationId,100);
       const task=await taskRowRead(tx,scope.workspaceId,captured.taskId);
-      const model=restoreOntologyModel(committed.definition);
+      const model=restoreWorkbenchModelOrSynthesize(committed.definition);
       const selections=kernelAdoptionSelections(captured,task,model);
       if(!selections.length)throw new DomainError('请至少选择一个可采纳候选。',422,'INVALID_CANDIDATE');
       const adoptedAt=task.updatedAt,adopted=recoverAdopted(task,model,selections);

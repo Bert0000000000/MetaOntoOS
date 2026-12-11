@@ -202,4 +202,4 @@
 - 识别链路：解除 200 个目录版本扫描上限（按 `totalPages` 翻页到 20000）；PG 空快照跳过镜像；`InternalModelWriter` 与 kernel-first 采纳支持类型 id；采纳通道缺省 kernel-first；识别面板增加目标对象类型选择。
 - 宿主/Agent：新增 `models/active?typeId=` 直读，去掉 13 页目录扫描；`metaontoos_list_object_types`、`metaontoos_object_chart`；`object_instances`/`object_query` type-first；图表契约支持 `object-type` 来源与 `object-instance` 详情目标；首页无工作区模型时回退第一个 active 类型。
 - 验收：真实浏览器 **10/10**、Agent 柱状图 **1 图 8 点 100/100 覆盖**、Agent 实例/明细 `matchingCount=100 complete=true`、文件上传→分析→候选→创建发布 `ot-file-*`；前端 **809/809**、后端平台 **131/131**、合并质量门禁 **29/29**。
-- 边界：识别采纳 `link-existing` 的数据登记上下文与内部草稿提升仍是后续工作；详见[交付记录](../../development/2026-12-11-ontology-lifecycle-acceptance.md)。
+- `link-existing` 补充：登记上下文/登记写入/采纳草稿提升均按对象类型打通（`ot-link-202612110115` 1.0→1.1，来源 1、绑定 1、映射 3）；详见[交付记录](../../development/2026-12-11-ontology-lifecycle-acceptance.md) §9。
