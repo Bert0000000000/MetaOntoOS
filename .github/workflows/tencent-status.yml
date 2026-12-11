@@ -1,0 +1,28 @@
+﻿name: Tencent controller status
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Release SHA to query
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  status:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: tencent
+    steps:
+      - name: Query the restricted controller
+        env:
+          TENCENT_SSH_KEY: ${{ secrets.TENCENT_SSH_KEY }}
+          TENCENT_SSH_HOST: ${{ vars.TENCENT_SSH_HOST }}
+          TENCENT_SSH_KNOWN_HOSTS: ${{ vars.TENCENT_SSH_KNOWN_HOSTS }}
+          SHA: ${{ inputs.sha }}
+        run: |
+          install -m 700 -d "$HOME/.ssh"
+          printf '%s\n' "$TENCENT_SSH_KEY" > "$HOME/.ssh/deploy_key"
+          chmod 600 "$HOME/.ssh/deploy_key"
+          printf '%s\n' "$TENCENT_SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          ssh -i "$HOME/.ssh/deploy_key" -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -o BatchMode=yes "metaontoos-ci@$TENCENT_SSH_HOST" "status $SHA"
