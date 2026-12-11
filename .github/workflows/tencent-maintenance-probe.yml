@@ -36,3 +36,5 @@ jobs:
             echo "--- $user"
             ssh -i "$HOME/.ssh/deploy_key" -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -o BatchMode=yes -o ConnectTimeout=15 "$user@$TENCENT_SSH_HOST" 'id; sudo -n true && echo sudo-ok' || echo "probe-failed:$user"
           done
+          echo "--- controller status"
+          ssh -i "$HOME/.ssh/deploy_key" -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -o BatchMode=yes -o ConnectTimeout=15 "metaontoos-ci@$TENCENT_SSH_HOST" 'status 9cb0af403d1e500b26b45395b55aa567c3ea1bc6' || true
