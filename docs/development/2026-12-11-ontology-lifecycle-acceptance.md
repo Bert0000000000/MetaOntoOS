@@ -91,3 +91,12 @@
 ## 7 回滚
 
 代码回滚到 `a52a16c9`；数据侧本轮新增的 `ot-acpt-*`、`ot-ui-*`、`ot-file-*` 为验收类型，可按 modelId 删除其模型修订与 active 指针（不影响既有 310 个业务类型）。识别任务/附件为本地验收数据，按需清理。
+
+## 8 腾讯云部署（2026-12-11）
+
+- 发布目标：`43639e12`（main），生产主机 `192.144.136.178`。
+- 发布通道：仓库新增 `.github/workflows/tencent-manual-deploy.yml`，仅在 `workflow_dispatch` 且输入 `DEPLOY` 时运行，使用 `tencent` environment 的 SSH secret 与 host/user/known_hosts 变量；不读取 `TENCENT_DEPLOY_ENABLED`，也不要求同 SHA 的 CI 成功（按用户要求忽略 CI 故障）。工作流 run `48679501960` **成功**。
+- 首次两次尝试在 `verify.mjs` 失败：匿名 `/workbench` 现在重定向到 `/login?reason=session-expired`，旧验收仍断言精确 `/login`。已改为接受 `/login` 前缀并带出实际状态/位置；第三次发布通过。
+- 发布后实测：`/_metaontoos/release.json` revision = `43639e12…`；`/` 200、`/login` 200、TLS 校验 `ssl_verify_result=0`；匿名 `/workbench` → 303 `/login?reason=session-expired`；`ci_client.py --verify-public` 通过。
+- 边界：生产管理员密码未在本次会话中提供，因此未在生产执行真实账号登录与类型工作台写入；本记录不宣称生产业务数据已验收。发布回执与 `release.json` 只证明应用与基础设施验收通过。
+- 诊断说明：`release.sh` 保留了一段仅在失败时写入的**脱敏**日志尾部（过滤 token/password/secret/key/authorization），用于在 CI 故障、无 SSH 日志权限时定位问题；成功发布时会话日志只在 root 私有的 `state/logs/<sha>.log`。后续可移除。
