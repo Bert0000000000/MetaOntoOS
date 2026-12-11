@@ -1,0 +1,38 @@
+name: Tencent maintenance probe
+
+# One-off diagnostic: check whether the deployment key is also accepted by the host's
+# ubuntu/root accounts. No application or data command is executed.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type PROBE to run the read-only SSH probe
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    if: github.ref == 'refs/heads/main' && inputs.confirm == 'PROBE'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: tencent
+    steps:
+      - name: Probe host accounts with the deployment key
+        env:
+          TENCENT_SSH_KEY: ${{ secrets.TENCENT_SSH_KEY }}
+          TENCENT_SSH_HOST: ${{ vars.TENCENT_SSH_HOST }}
+          TENCENT_SSH_KNOWN_HOSTS: ${{ vars.TENCENT_SSH_KNOWN_HOSTS }}
+        run: |
+          set -u
+          install -m 700 -d "$HOME/.ssh"
+          printf '%s\n' "$TENCENT_SSH_KEY" > "$HOME/.ssh/deploy_key"
+          chmod 600 "$HOME/.ssh/deploy_key"
+          printf '%s\n' "$TENCENT_SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/known_hosts"
+          for user in ubuntu root; do
+            echo "--- $user"
+            ssh -i "$HOME/.ssh/deploy_key" -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -o BatchMode=yes -o ConnectTimeout=15 "$user@$TENCENT_SSH_HOST" 'id; sudo -n true && echo sudo-ok' || echo "probe-failed:$user"
+          done
