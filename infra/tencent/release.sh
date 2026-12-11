@@ -22,6 +22,7 @@ else
 fi
 [[ $revision =~ ^[a-f0-9]{40}$ && $target == "$root/releases/$revision" && -d $target ]] || { echo 'Invalid release target'; exit 1; }
 switched=0
+demo_services_stopped=0
 write_result() {
   python3 - "$state" "$1" "$revision" "$previous_revision" <<'PY'
 import json,os,sys,time
@@ -108,6 +109,10 @@ recover() {
   local result=failed
   if [[ $switched == 1 && -n $previous_revision ]]; then
     if activate "$previous"; then result=failed_rolled_back; else result=failed_rollback_failed; fi
+  elif [[ ${demo_services_stopped:-0} == 1 ]]; then
+    # The reset stopped the old app before switching; restore it so a failed reset does not leave
+    # the previous release offline.
+    systemctl start metaontoos-api metaontoos-web || true
   fi
   # Diagnostic-only: the worker log is root-private and the controller deliberately returns no
   # log content. When a release fails, expose a short, sanitized reason through the public
@@ -151,6 +156,16 @@ if [[ $operation != rollback ]]; then
   runuser -u ubuntu -- env PATH="$PATH" npm run build:platform --prefix integrations/dsh-workbench
   node --input-type=module -e "import {buildPersonalRuntime} from './integrations/dsh-workbench/scripts/build-personal-runtime.mjs'; await buildPersonalRuntime({image:'metaontoos-personal-dsh:$revision',debianMirror:'http://mirrors.cloud.tencent.com/debian'});"
   prepare_data "$target"
+  # One-shot demo reset marker: backup PostgreSQL is already written by prepare_data; the reset
+  # script copies the Neo4j data directory, clears business schemas and the kernel namespace, then
+  # seeds one published demo type. The marker is removed from main immediately after acceptance.
+  if [[ -f "$target/infra/tencent/DEMO_RESET" ]]; then
+    echo 'DEMO_RESET starting'
+    systemctl stop metaontoos-api metaontoos-web || true
+    demo_services_stopped=1
+    METAONTOOS_SHARED_ROOT="$root/shared" "$target/backend/node_modules/.bin/tsx" "$target/infra/tencent/demo-reset.ts" || return 1
+    echo 'DEMO_RESET finished'
+  fi
 fi
 switched=1
 # A failed activation otherwise leaves only the last successful check in the log. Trace the
