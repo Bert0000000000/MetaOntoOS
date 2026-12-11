@@ -1,4 +1,5 @@
 # Acceptance evidence is not part of the runtime release; excluding it keeps the SSH source
 # bundle small enough for the restricted controller while the Git commit remains complete.
 verification/** export-ignore
+integrations/dsh-workbench/verification/** export-ignore
 docs/** export-ignore
