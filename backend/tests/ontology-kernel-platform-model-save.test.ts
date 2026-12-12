@@ -49,3 +49,12 @@ test('the commands route carries a 294 KB saveModel but still refuses >4 MiB and
   assert.deepEqual(put.json(),{message:'语义命令超出允许大小。',code:'REQUEST_TOO_LARGE'});
  }finally{await app.close();}
 });
+
+test('a draft carrying a numeric discovery schema version is a valid saveModel envelope',()=>{
+ // File-adopted candidate types embed `discovery.version` as a number. The public-id walk used to
+ // reject it, so the adoption draft could be written but never saved as a user version.
+ const payload={modelId:'ot-adopted',version:'1.1',objectTypes:[{id:'ot-adopted',properties:[]}],relationTypes:[],sections:{source:{schemaVersion:2,working:{objects:[{id:'ot-adopted',discovery:{version:1,label:'x'}}],relations:[],actions:[],flows:[],bindings:[],rules:[],identityRules:[],valueRules:[],measures:[]},semantics:{items:[]},releases:[]}}};
+ const command=semanticCommand({operationId:'adopt-save',expectedRevision:0,kind:'saveModel',payload});
+ assert.equal(command.kind,'saveModel');
+ assert.equal(command.payload.version,'1.1');
+});

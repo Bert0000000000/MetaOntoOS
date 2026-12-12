@@ -487,8 +487,11 @@ async function refreshTask(){
    const draft=await kernel.model(selectedTarget.modelId,draftVersion);
    if(!draft||draft.status!=='draft')throw Error('内部采纳草稿不可读取或已不是草稿。');
    let targetVersion=nextVersion(selectedTarget.version);
+   // `model()` throws for an absent version instead of returning null, so probe with an explicit
+   // 404 → absent mapping; otherwise the first free version would abort the promotion.
+   const readVersion=async(version:string)=>{try{return await kernel.model(selectedTarget.modelId,version);}catch(error){if((error as {status?:number}).status===404)return null;throw error;}};
    for(let attempt=0;attempt<20;attempt++){
-    const existing=await kernel.model(selectedTarget.modelId,targetVersion);
+    const existing=await readVersion(targetVersion);
     if(!existing)break;
     if(existing.status==='draft'&&JSON.stringify(existing.definition)===JSON.stringify({...draft.definition,version:targetVersion})){const publish=await kernel.command({operationId:crypto.randomUUID(),expectedRevision:existing.revision,kind:'publishModel',payload:{modelId:selectedTarget.modelId,version:targetVersion}});if(publish.state!=='committed')throw Object.assign(Error(modelError({code:publish.state==='conflict'?publish.code:'MODEL_PUBLISH_REJECTED'})),{code:publish.state==='conflict'?publish.code:undefined});setPublishNotice(`已发布 ${selectedTarget.name} 的新版本 ${targetVersion}（包含登记来源与采纳绑定）。`);setAdoptionCommitted(false);retryTargetTypes();return;}
     targetVersion=nextVersion(targetVersion);
