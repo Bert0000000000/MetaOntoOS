@@ -1,7 +1,7 @@
 {
   "origin": "https://192.144.136.178",
-  "startedAt": "2026-12-14T16:31:45.333Z",
-  "fixture": "patrol-devices-20261215.xlsx",
+  "startedAt": "2026-12-14T16:44:22.817Z",
+  "fixture": "recognition-equipment-review2-20261215.xlsx",
   "checks": [
     {
       "id": "open-recognition",
@@ -11,7 +11,7 @@
     {
       "id": "select-new-file",
       "passed": true,
-      "evidence": "distinct patrol-devices workbook selected"
+      "evidence": "review workbook selected"
     },
     {
       "id": "upload-click",
@@ -30,8 +30,98 @@
     },
     {
       "id": "analyze-done",
-      "passed": false,
-      "evidence": "analysis did not finish"
+      "passed": true,
+      "evidence": "AI analysis completed"
+    },
+    {
+      "id": "candidates-produced",
+      "passed": true,
+      "evidence": "[{\"i\":0,\"text\":\"设备 业务对象 eng_71f9d91845995442c2fb74cfb2e49124 · engine_abc880bec536b54467b4b85734b2036c 证据 3 条 采纳此候选（未勾选的候选按跳过记录） 来源设备表中的设备实体，记录每台设备的基本信息及其所在\"}]"
+    },
+    {
+      "id": "new-destination-available",
+      "passed": true,
+      "evidence": "[{\"value\":\"\",\"text\":\"请选择采纳去向\"},{\"value\":\"new:%object-type%\",\"text\":\"新建为独立本体（来自单个对象候选）\"},{\"value\":\"engine_4e6ca42c7183c9c9c9ce404510b5ccd7\",\"text\":\"已有类型：设备\"},{\"value\":\"engine_b7433fc8753f76d7ef38ab25a42da347\",\"text\":\"已有类型：位置\"},{\"value\":\"engine_fbe905b70ebf97579a5131ebaba7386f\",\"text\":\"已有类型：设备\"},{\"value\":\"ot-acc-retest1212\",\"text\":\"已有类型：验收设备台账 1212\"},{\"value\":\"ot-accept-20261211214052-a\",\"text\":\"已有类型：验收工单-20261211-214052\"},{\"value\":\"ot-demo-0001\",\"text\":\"已有类型：演示设备台账\"},{\"value\":\"ot-review-20261215a-a\",\"text\":\"已有类型：Review smoke 20261215a A\"},{\"value\":\"ot-review-20261215a-b\",\"text\":\"已有类型：Review smoke 20261215a B\"}]"
+    },
+    {
+      "id": "pick-new-destination",
+      "passed": true,
+      "evidence": "{\"ok\":true,\"value\":\"new:%object-type%\",\"text\":\"新建为独立本体（来自单个对象候选）\"}"
+    },
+    {
+      "id": "tick-single-object",
+      "passed": true,
+      "evidence": "{\"checked\":true,\"title\":\"设备 业务对象\",\"text\":\"设备 业务对象 eng_71f9d91845995442c2fb74cfb2e49124 · engine_abc880bec536b54467b4b85734b2036c 证据 3 条 采纳此候选（未勾选的候选按跳过记录） 来源设备表中的设备实体，记录每台设备的基本信息及其所在位置。 完整数据逆向发现建议，需人工确认。 来源证据 设备编码 设备名称 位置编码 推断证据 · 工作表 设备表 · 第 1–1 行 · 第 1–3 列 · 根据原始表头及完整数据诊断提出候选；尚待人工核对。 设备编码 设备名称 位置编码 推断证据 · 工作表 设备表 · 第 1–1 行 · 第 1–3 列 · 根据原始表头及完整数据诊断提出候选；尚待人工核对。 设备编码 推断证据 · 工作表 设备表 · 第 1–1 行 · 第 1–1 列 · 根据原始表头及完整数据诊断提出候选；尚待人工核对。\"}"
+    },
+    {
+      "id": "no-plan-issues",
+      "passed": true,
+      "evidence": "[]"
+    },
+    {
+      "id": "review-click",
+      "passed": true,
+      "evidence": "true"
+    },
+    {
+      "id": "confirm-explains-new-type",
+      "passed": true,
+      "evidence": "确认采纳 1 个识别候选\n\n新建独立本体 设备（标识 engine_71f9d91845995442c2fb74cfb2e49124）· 首个用户版本 1.0 · 预期修订 0。\n\n将写入只包含该对象类型的独立内核内部草稿（auto-* draft），不会自动发布；采纳完成后可在本面板显式发布为该类型的首个版本 1.0。\n\n设备 · 业务对象 · decision adopt · 新建独立本体（engine_71f9d91845995442c2fb74cfb2e49124）\n\n未勾选的 0 个候选按 skip 记录，不改变模型。\n\n取消采纳\n确认采纳并写入内核"
+    },
+    {
+      "id": "confirm-click",
+      "passed": true,
+      "evidence": "click confirm"
+    },
+    {
+      "id": "adoption-committed",
+      "passed": true,
+      "evidence": "adoption draft written"
+    },
+    {
+      "id": "publish-click",
+      "passed": true,
+      "evidence": "发布为新对象类型“设备”的首个版本 1.0"
+    },
+    {
+      "id": "published-new-type",
+      "passed": true,
+      "evidence": "new type published as 1.0"
+    },
+    {
+      "id": "publish-notice-and-marker-visible",
+      "passed": true,
+      "evidence": "本体中心 · 文件辅助建模\n\n识别候选审核\n\n读取识别任务的文件、候选定义与来源证据；采纳只经内核模型变更命令写入内部 draft，不自动发布。可把单个对象候选新建为独立本体，或选择已有类型关联已有对象；采纳后在本面板显式发布为新版本。\n\n×\n识别任务\n\n任务与候选数据来自识别服务，模型写入走内核命令。\n\n上传文档识别\n从文件开始建模\n选择或拖拽识别文件\n支持 .xlsx/.csv/.docx/.pdf\n1–4 个文件 · 单文件 ≤8 MiB · 合计 ≤16 MiB\n上传并解析\n\n上传后自动解析并生成识别任务；未完成的任务保留在识别任务列表中。\n\nrecognition-equipment-review2-20261215.xlsx\n待审核 · 修订 2\nrecognition-equipment-review2-20261215.xlsx\n待审核 · 修订 3\nrecognition-equipment-review-20261215.xlsx\n待审核 · 修订 3\nrecognition-equipment-probe-20261215.xlsx\n待审核 · 修订 2\npatrol-devices-20261215.xlsx\n分析失败 · 修订 2\npatrol-robots-20261215.xlsx\n分析失败 · 修订 2\nrecognition-equipment.xlsx\n待审核 · 修订 9\nrecognition-equipment-review2-20261215.xlsx\n\n待审核 候选 1 个待审核 任务修订 2 · 目标本体修订 0 · 更新于 2026-12-14T16:45:10.497Z\n\nAI 分析\n\n文件已解析。确认文件与表格无误后开始 AI 分析，生成业务对象、关系与语义口径候选；分析只生成候选，不会直接写入模型。\n\n重新分析\n刷新任务\n\nAI 分析完成：1 个候选待审核。\n\n本体变更摘要\n\n先选择采纳去向：可把单个对象候选“新建为独立本体”（ADR 0024：一个本体就是一个对象类型），写入以候选定义标识命名的独立内核 auto-* draft，仅包含该对象类型；也可选择已有已发布对象类型，把对象候选“关联已有对象”并登记来源绑定（不改写目标对象定义），或采纳关系/语义口径候选。采纳不会自动发布；完成后在本面板显式发布为新版本。候选未勾选按跳过记录。\n\n采纳去向\n请选择采纳去向\n新建为独立本体（来自单个对象候选）\n已有类型：设备\n已有类型：设备\n已有类型：位置\n已有类型：设备\n已有类型：验收设备台账 1212\n已有类型：验收工单-20261211-214052\n已有类型：演示设备台账\n已有类型：Review smoke 20261215a A\n已有类型：Review smoke 20261215a B\n\n目标对象类型：设备（engine_71f9d91845995442c2fb74cfb2e49124）· 版本 1.0 · 已发布生效修订 2。\n\n关联已有对象前，先把任务中已解析的文件/工作表登记为目标对象类型的"
+    },
+    {
+      "id": "new-type-id-captured",
+      "passed": true,
+      "evidence": "engine_71f9d91845995442c2fb74cfb2e49124"
+    },
+    {
+      "id": "new-type-now-selectable",
+      "passed": true,
+      "evidence": "[{\"value\":\"new:%object-type%\",\"text\":\"新建为独立本体（来自单个对象候选）\"},{\"value\":\"engine_71f9d91845995442c2fb74cfb2e49124\",\"text\":\"已有类型：设备\"}]"
+    },
+    {
+      "id": "landing-shows-new-type",
+      "passed": true,
+      "evidence": true
+    },
+    {
+      "id": "landing-hides-internal-auto-drafts",
+      "passed": true,
+      "evidence": "no auto-* draft identifier visible"
+    },
+    {
+      "id": "platform-records-multiple-types",
+      "passed": true,
+      "evidence": "[{\"value\":\"[\\\"engine_4e6ca42c7183c9c9c9ce404510b5ccd7\\\",\\\"1.0\\\",\\\"engine_4e6ca42c7183c9c9c9ce404510b5ccd7\\\"]\",\"text\":\"engine_4e6ca42c7183c9c9c9ce404510b5ccd7\"},{\"value\":\"[\\\"engine_71f9d91845995442c2fb74cfb2e49124\\\",\\\"1.0\\\",\\\"engine_71f9d91845995442c2fb74cfb2e49124\\\"]\",\"text\":\"engine_71f9d91845995442c2fb74cfb2e49124\"},{\"value\":\"[\\\"engine_b7433fc8753f76d7ef38ab25a42da347\\\",\\\"1.0\\\",\\\"engine_b7433fc8753f76d7ef38ab25a42da347\\\"]\",\"text\":\"engine_b7433fc8753f76d7ef38ab25a42da347\"},{\"value\":\"[\\\"engine_fbe905b70ebf97579a5131ebaba7386f\\\",\\\"1.0\\\",\\\"engine_fbe905b70ebf97579a5131ebaba7386f\\\"]\",\"text\":\"engine_fbe905b70ebf97579a5131ebaba7386f\"},{\"value\":\"[\\\"ot-acc-retest1212\\\",\\\"1.3\\\",\\\"ot-acc-retest1212\\\"]\",\"text\":\"ot-acc-retest1212\"},{\"value\":\"[\\\"ot-accept-20261211214052-a\\\",\\\"1.1\\\",\\\"ot-accept-20261211214052-a\\\"]\",\"text\":\"ot-accept-20261211214052-a\"},{\"value\":\"[\\\"ot-demo-0001\\\",\\\"1.2\\\",\\\"ot-demo-0001\\\"]\",\"text\":\"ot-demo-0001\"},{\"value\":\"[\\\"ot-review-20261215a-a\\\",\\\"1.1\\\",\\\"ot-review-20261215a-a\\\"]\",\"text\":\"ot-review-20261215a-a\"},{\"value\":\"[\\\"ot-review-20261215a-b\\\",\\\"1.0\\\",\\\"ot-review-20261215a-b\\\"]\",\"text\":\"ot-review-20261215a-b\"}]"
+    },
+    {
+      "id": "platform-records-nonfirst-selectable",
+      "passed": true,
+      "evidence": "{\"chosen\":{\"ok\":true,\"value\":\"[\\\"engine_4e6ca42c7183c9c9c9ce404510b5ccd7\\\",\\\"1.0\\\",\\\"engine_4e6ca42c7183c9c9c9ce404510b5ccd7\\\"]\",\"text\":\"engine_4e6ca42c7183c9c9c9ce404510b5ccd7\"},\"selected\":\"[\\\"engine_4e6ca42c7183c9c9c9ce404510b5ccd7\\\",\\\"1.0\\\",\\\"engine_4e6ca42c7183c9c9c9ce404510b5ccd7\\\"]\",\"fields\":[\"platform-record-engine_c0b91a55aff5a0a7d1e0ec210d5be805\",\"platform-record-engine_e52d74b1d70f67f42f77db2a901feb08\",\"platform-record-engine_3987a214e0c9eff98b58d5d5d48edd8a\"]}"
     }
   ],
   "screenshots": [
@@ -39,19 +129,161 @@
     "screens/ui-02-file-selected.png",
     "screens/ui-03-parsed-task.png",
     "screens/ui-04-analysis-result.png",
-    "screens/ui-99-error.png"
+    "screens/ui-05-new-destination-ticked.png",
+    "screens/ui-06-confirm-dialog.png",
+    "screens/ui-07-adopted-draft.png",
+    "screens/ui-08-published-new-type.png",
+    "screens/ui-09-ontology-landing-after.png",
+    "screens/ui-10-platform-records-other-type.png"
   ],
-  "candidateTitles": [],
-  "targetOptions": [],
+  "candidateTitles": [
+    "设备 业务对象 eng_71f9d91845995442c2fb74cfb2e49124 · engine_abc880bec536b54467b4b85734b2036c 证据 3 条 采纳此候选（未勾选的候选按跳过记录） 来源设备表中的设备实体，记录每台设备的基本信息及其所在位置。 完整数据逆向发现建议，需人工确认。 来源证据 设备编码 设备名称 位置编码 推断证据 · 工作表 设备表 · 第 1–1 行 · 第 1–3 列 · 根据原始表头及完整数据诊断提出候选；尚待人工核对。 设备编码 设备名称 位置编码 推断证据 · 工作表 设备表 · 第 1–1 行 · 第 1–3 列 · 根据原始表头及完整数据诊断提出候选；尚待人工核对。 设备编码 推断证据 · 工作表 设备表 · 第 1–1 行 · 第 1–1 列 · 根据原始表头及完整数据诊断提出候选；尚待人工核对。"
+  ],
+  "targetOptions": [
+    {
+      "value": "",
+      "text": "请选择采纳去向"
+    },
+    {
+      "value": "new:%object-type%",
+      "text": "新建为独立本体（来自单个对象候选）"
+    },
+    {
+      "value": "engine_4e6ca42c7183c9c9c9ce404510b5ccd7",
+      "text": "已有类型：设备"
+    },
+    {
+      "value": "engine_b7433fc8753f76d7ef38ab25a42da347",
+      "text": "已有类型：位置"
+    },
+    {
+      "value": "engine_fbe905b70ebf97579a5131ebaba7386f",
+      "text": "已有类型：设备"
+    },
+    {
+      "value": "ot-acc-retest1212",
+      "text": "已有类型：验收设备台账 1212"
+    },
+    {
+      "value": "ot-accept-20261211214052-a",
+      "text": "已有类型：验收工单-20261211-214052"
+    },
+    {
+      "value": "ot-demo-0001",
+      "text": "已有类型：演示设备台账"
+    },
+    {
+      "value": "ot-review-20261215a-a",
+      "text": "已有类型：Review smoke 20261215a A"
+    },
+    {
+      "value": "ot-review-20261215a-b",
+      "text": "已有类型：Review smoke 20261215a B"
+    }
+  ],
   "notes": [],
   "login": {
     "ok": true,
     "reusedSession": true,
     "url": "https://192.144.136.178/workbench"
   },
-  "panel": "本体中心 · 文件辅助建模\n\n识别候选审核\n\n读取识别任务的文件、候选定义与来源证据；采纳只经内核模型变更命令写入内部 draft，不自动发布。可把单个对象候选新建为独立本体，或选择已有类型关联已有对象；采纳后在本面板显式发布为新版本。\n\n×\n识别任务\n\n任务与候选数据来自识别服务，模型写入走内核命令。\n\n上传文档识别\n从文件开始建模\n选择或拖拽识别文件\n支持 .xlsx/.csv/.docx/.pdf\n1–4 个文件 · 单文件 ≤8 MiB · 合计 ≤16 MiB\n上传并解析\n\n上传后自动解析并生成识别任务；未完成的任务保留在识别任务列表中。\n\npatrol-devices-20261215.xlsx\n分析失败 · 修订 2\npatrol-robots-20261215.xlsx\n分析失败 · 修订 2\nrecognition-equipment.xlsx\n待审核 · 修订 9\npatrol-devices-20261215.xlsx\n\n分析失败 候选 0 个待审核 任务修订 2 · 目标本体修订 0 · 更新于 2026-12-14T16:33:27.133Z\n\nAI 分析\n\n文件已解析。确认文件与表格无误后开始 AI 分析，生成业务对象、关系与语义口径候选；分析只生成候选，不会直接写入模型。\n\n开始 AI 分析\n刷新任务\n\nENGINE_VALIDATION：本体引擎校验未通过，原文件和任务已保留，请核对数据范围与业务说明。\n\nAI 正在分析（已等待 77 秒）…\n\n本体变更摘要\n\n先选择采纳去向：可把单个对象候选“新建为独立本体”（ADR 0024：一个本体就是一个对象类型），写入以候选定义标识命名的独立内核 auto-* draft，仅包含该对象类型；也可选择已有已发布对象类型，把对象候选“关联已有对象”并登记来源绑定（不改写目标对象定义），或采纳关系/语义口径候选。采纳不会自动发布；完成后在本面板显式发布为新版本。候选未勾选按跳过记录。\n\n采纳去向\n请选择采纳去向\n新建为独立本体（来自单个对象候选）\n已有类型：设备\n已有类型：位置\n已有类型：验收设备台账 1212\n已有类型：验收工单-20261211-214052\n已有类型：演示设备台账\n已有类型：Review smoke 20261215a A\n已有类型：Review smoke 20261215a B\n\n请选择采纳去向：可把单个对象候选“新建为独立本体”，或选择已有类型关联已有对象。未选择前不会写入任何模型。\n\n请选择采纳去向。\n\n已选择采纳 0 / 0 个候选；其中关联已有对象 0 个。\n\n核对采纳变更（0）\n\nENGINE_VALIDATION：本体引擎校验未通过，原文件和任务已保留，请核对数据范围与业务说明。\n\n任务状态\n文件 1\n候选项 0\n分析运行 1\n待确认问题 0\n未完成\n文件\npatrol-devices-20261215.xlsx 已解析\n\nxlsx · ooxml-fxp-5.11.2/csv-7.0.3/pdfjs-6.4.299-v1 · 5 KiB · 1 个工作表 · 1 张解析表 · 0 个文本块\n\n解析警告 1 条\n候选定义 0\n\n候选按对象、关系与语义口径分组呈现；采纳前须由业务人员核对定义与证据。\n\n该任务尚无候选定义。\n\n采纳只经内核 adoptRecognitionCandidates 命令；不调用旧识别直写草稿接口。\n\n关闭识别审核",
-  "error": "analysis not completed",
-  "ok": false,
-  "finishedAt": "2026-12-14T16:36:11.462Z",
-  "body": "HuntianOS\n新会话\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\n插件\n自动化任务\n更多\n工作区\n个人工作区\n工作台操作员\n官方网站\n退出登录\n设置\n\nNEO4J · 本体库\n\n本体列表\n\n每个对象类型是一份独立的本体，包含自己的属性、语义、关系、动作与数据绑定。列表按类型列出版本；点开即可编辑并发布该类型的新版本。\n\n上传文档识别\n新建 / 编辑本体\n\n本页 7 个对象类型 · 已隐藏 3 个内部工作副本\n\n设备\n当前生效\n版本 1.0 · 内核修订 2\nengine_4e6ca42c7183c9c9c9ce404510b5ccd7\n位置\n当前生效\n版本 1.0 · 内核修订 2\nengine_b7433fc8753f76d7ef38ab25a42da347\n验收设备台账 1212\n当前生效\n版本 1.3 · 内核修订 2\not-acc-retest1212\n验收工单-20261211-214052\n当前生效\n版本 1.1 · 内核修订 3\not-accept-20261211214052-a\n演示设备台账\n当前生效\n版本 1.2 · 内核修订 2\not-demo-0001\nReview smoke 20261215a A\n当前生效\n版本 1.1 · 内核修订 2\not-review-20261215a-a\nReview smoke 20261215a B\n当前生效\n版本 1.0 · 内核修订 2\not-review-20261215a-b\n\n本体中心 · 文件辅助建模\n\n识别候选审核\n\n读取识别任务的文件、候选定义与来源证据；采纳只经内核模型变更命令写入内部 draft，不自动发布。可把单个对象候选新建为独立本体，或选择已有类型关联已有对象；采纳后在本面板显式发布为新版本。\n\n×\n识别任务\n\n任务与候选数据来自识别服务，模型写入走内核命令。\n\n上传文档识别\n从文件开始建模\n选择或拖拽识别文件\n支持 .xlsx/.csv/.docx/.pdf\n1–4 个文件 · 单文件 ≤8 MiB · 合计 ≤16 MiB\n上传并解析\n\n上传后自动解析并生成识别任务；未完成的任务保留在识别任务列表中。\n\npatrol-devices-20261215.xlsx\n分析失败 · 修订 2\npatrol-robots-20261215.xlsx\n分析失败 · 修订 2\nrecognition-equipment.xlsx\n待审核 · 修订 9\npatrol-devices-20261215.xlsx\n\n分析失败 候选 0 个待审核 任务修订 2 · 目标本体修订 0 · 更新于 2026-12-14T16:33:27.133Z\n\nAI 分析\n\n文件已解析。确认文件与表格无误后开始 AI 分析，生成业务对象、关系与语义口径候选；分析只生成候选，不会直接写入模型。\n\n开始 AI 分析\n刷新任务\n\nENGINE_VALIDATION：本体引擎校验未通过，原文件和任务已保留，请核对数据范围与业务说明。\n\nAI 正在分析（已等待 77 秒）…\n\n本体变更摘要\n\n先选择采纳去向：可把单个对象候选“新建为独立本体”（ADR 0024：一个本体就是一个对象类型），写入以候选定义标识命名的独立内核 auto-* draft，仅包含该对象类型；也可选择已有已发布对象类型，把对象候选“关联已有对象”并登记来源绑定（不改写目标对象定义），或采纳关系/语义口径候选。采纳不会自动发布；完成后在本面板显式发布为新版本。候选未勾选按跳过记录。\n\n采纳去向\n请选择采纳去向\n新建为独立本体（来自单个对象候选）\n已有类型：设备\n已有类型：位置\n已有类型：验收设备台账 1212\n已有类型：验收工单-20261211-214052\n已有类型：演示设备台账\n已有类型：Review smoke 20261215a A\n已有类型：Review smoke 20261215a B\n\n请选择采纳去向：可把单个对象候选“新建为独立本体”，或选择已有类型关联已有对象。未选择前不会写入任何模型。\n\n请选择采纳去向。\n\n已选择采纳 0 / 0 个候选；其中关联已有对象 0 个。\n\n核对采纳变更（0）\n\nENGINE_VALIDATION：本体引擎校验未通过，原文件和任务已保留，请核对数据范围与业务说明。\n\n任务状态\n文件 1\n候选项 0\n分析运行 1\n待确认问题 0\n未完成\n文件\npatrol-devices-20261215.xlsx 已解析\n\nxlsx · ooxml-fxp-5.11.2/csv-7.0.3/pdfjs-6.4.299-v1 · 5 KiB · 1 个工作表 · 1 张解析表 · 0 个文本块\n\n解析警告 1 条\n候选定义 0\n\n候选按对象、关系与语义口径分组呈现；采纳前须由业务人员核对定义与证据。\n\n该任务尚无候选定义。\n\n采纳只经内核 adoptRecognitionCandidates 命令；不调用旧识别直写草稿接口。\n\n关闭识别审核\n发消息或创建任务, / 调用指令, @ 文件或对话\n工作区内修改\nDeepSeek-V4-Pro\nLow"
+  "panelAfterAdopt": "本体中心 · 文件辅助建模\n\n识别候选审核\n\n读取识别任务的文件、候选定义与来源证据；采纳只经内核模型变更命令写入内部 draft，不自动发布。可把单个对象候选新建为独立本体，或选择已有类型关联已有对象；采纳后在本面板显式发布为新版本。\n\n×\n识别任务\n\n任务与候选数据来自识别服务，模型写入走内核命令。\n\n上传文档识别\n从文件开始建模\n选择或拖拽识别文件\n支持 .xlsx/.csv/.docx/.pdf\n1–4 个文件 · 单文件 ≤8 MiB · 合计 ≤16 MiB\n上传并解析\n\n上传后自动解析并生成识别任务；未完成的任务保留在识别任务列表中。\n\nrecognition-equipment-review2-20261215.xlsx\n待审核 · 修订 2\nrecognition-equipment-review2-20261215.xlsx\n待审核 · 修订 3\nrecognition-equipment-review-20261215.xlsx\n待审核 · 修订 3\nrecognition-equipment-probe-20261215.xlsx\n待审核 · 修订 2\npatrol-devices-20261215.xlsx\n分析失败 · 修订 2\npatrol-robots-20261215.xlsx\n分析失败 · 修订 2\nrecognition-equipment.xlsx\n待审核 · 修订 9\nrecognition-equipment-review2-20261215.xlsx\n\n待审核 候选 1 个待审核 任务修订 2 · 目标本体修订 0 · 更新于 2026-12-14T16:45:10.497Z\n\nAI 分析\n\n文件已解析。确认文件与表格无误后开始 AI 分析，生成业务对象、关系与语义口径候选；分析只生成候选，不会直接写入模型。\n\n重新分析\n刷新任务\n\nAI 分析完成：1 个候选待审核。\n\n本体变更摘要\n\n先选择采纳去向：可把单个对象候选“新建为独立本体”（ADR 0024：一个本体就是一个对象类型），写入以候选定义标识命名的独立内核 auto-* draft，仅包含该对象类型；也可选择已有已发布对象类型，把对象候选“关联已有对象”并登记来源绑定（不改写目标对象定义），或采纳关系/语义口径候选。采纳不会自动发布；完成后在本面板显式发布为新版本。候选未勾选按跳过记录。\n\n采纳去向\n请选择采纳去向\n新建为独立本体（来自单个对象候选）\n已有类型：设备\n已有类型：位置\n已有类型：设备\n已有类型：验收设备台账 1212\n已有类型：验收工单-20261211-214052\n已有类型：演示设备台账\n已有类型：Review smoke 20261215a A\n已有类型：Review smoke 20261215a B\n\n新建独立本体：只采纳 1 个“新建对象”候选，内核以该候选的定义标识作为新对象类型的本体标识，写入只含该对象类型的 auto-* 草稿；发布后首个用户版本为 1.0。\n\n已写入内核 draft（内部修订 1），尚未发布。请在下方发布新对象类型“设备”（engine_71f9d91845995442c2fb74cfb2e49124）的首个用户版本 1.0。\n\n采纳结果已写入新对象类型“设备”（engine_71f9d91845995442c2fb74cfb2e49124）的独立内部草稿。发布将创建该类型的首个用户版本 1.0，仅包含该对象类型，不会影响其他本体。\n\n发布为新对象类型“设备”的首个版本 1.0\n\n已选择采纳 0 / 1 个候选；其中关联已有对象 0 个。\n\n核对采纳变更（0）\n任务状态\n文件 1\n候选项 1\n分析运行 1\n待确认问题 7\n未完成\n文件\nrecognition-equipment-review2-20261215.xlsx 已解析\n\nxlsx · ooxml-fxp-5.11.2/csv-7.0.3/pdfjs-6.4.299-v1 · 2 KiB · 1 个工作表 · 1 张解析表 · 0 个文本块\n\n解析警告 1 条\n候选定义 1\n\n候选按对象、关系与语义口径分组呈现；采纳前须由业务人员核对定义与证据。\n\n设备 业务对象\n\neng_71f9d91845995442c2fb74cfb2e49124 · engine_abc880bec536b54467b4b85734b2036c\n\n证据 3 条\n采纳此候选（未勾选的候选按跳过记录）\n\n来源设备表中的设备实体，记录每台设备的基本信息及其所在位置。\n\n完整数据逆向发现建议，需人工确认。\n\n来源证据\n设备编码\t设备名称\t位置编码\n\n推断证据 · 工作表 设备表 · 第 1–1 行 · 第 1–3 列 · 根据原始表头及完整数据诊断提出候选；尚待人工核对。\n\n设备编码\t设备名称\t位置编码\n\n推断证据 · 工作表 设备表 · 第 1–1 行 · 第 1–3 列 · 根据原始表头及完整数据诊断提出候选；尚待人工核对。\n\n设备编码\n\n推断证据 · 工作表 设备表 · 第 1–1 行 · 第 1–1 列 · 根据原始表头及完整数据诊断提出候选；尚待人工核对。\n\n待确认问题\n位置编码指向外部位置实体，但来源未提供位置表，无法确证位置概念及关系；建议补充位置数据后建立设备到位置的关系。\n设备名称（压缩机、泵）为自由文本，无分类列或业务说明支撑设备类型层级，故不建立 is-a 层级，parentClassId 保持为空。\n现有类型 ot-demo-0001（演示设备台账）与本类高度重合，建议评审时考虑复用或合并；其运行状态、金额字段在本数据源中不存在。\n本数据源仅两张样例行且无业务上下文，身份与唯一键结论均为候选，需人工确认后方可发布。\n全局类 equipment 的三个属性均在本表有对应来源列，映射完整，无未映射列。\n位置编码作为文本外键字段，若存在独立位置实体，可后续补充位置类并建立设备到位置的关系。\n引擎语义建议暂未自动转换，请在语义工作区人工核对。\n\n采纳只经内核 adoptRecognitionCandidates 命令；不调用旧识别直写草稿接口。\n\n关闭识别审核",
+  "panelAfterPublish": "本体中心 · 文件辅助建模\n\n识别候选审核\n\n读取识别任务的文件、候选定义与来源证据；采纳只经内核模型变更命令写入内部 draft，不自动发布。可把单个对象候选新建为独立本体，或选择已有类型关联已有对象；采纳后在本面板显式发布为新版本。\n\n×\n识别任务\n\n任务与候选数据来自识别服务，模型写入走内核命令。\n\n上传文档识别\n从文件开始建模\n选择或拖拽识别文件\n支持 .xlsx/.csv/.docx/.pdf\n1–4 个文件 · 单文件 ≤8 MiB · 合计 ≤16 MiB\n上传并解析\n\n上传后自动解析并生成识别任务；未完成的任务保留在识别任务列表中。\n\nrecognition-equipment-review2-20261215.xlsx\n待审核 · 修订 2\nrecognition-equipment-review2-20261215.xlsx\n待审核 · 修订 3\nrecognition-equipment-review-20261215.xlsx\n待审核 · 修订 3\nrecognition-equipment-probe-20261215.xlsx\n待审核 · 修订 2\npatrol-devices-20261215.xlsx\n分析失败 · 修订 2\npatrol-robots-20261215.xlsx\n分析失败 · 修订 2\nrecognition-equipment.xlsx\n待审核 · 修订 9\nrecognition-equipment-review2-20261215.xlsx\n\n待审核 候选 1 个待审核 任务修订 2 · 目标本体修订 0 · 更新于 2026-12-14T16:45:10.497Z\n\nAI 分析\n\n文件已解析。确认文件与表格无误后开始 AI 分析，生成业务对象、关系与语义口径候选；分析只生成候选，不会直接写入模型。\n\n重新分析\n刷新任务\n\nAI 分析完成：1 个候选待审核。\n\n本体变更摘要\n\n先选择采纳去向：可把单个对象候选“新建为独立本体”（ADR 0024：一个本体就是一个对象类型），写入以候选定义标识命名的独立内核 auto-* draft，仅包含该对象类型；也可选择已有已发布对象类型，把对象候选“关联已有对象”并登记来源绑定（不改写目标对象定义），或采纳关系/语义口径候选。采纳不会自动发布；完成后在本面板显式发布为新版本。候选未勾选按跳过记录。\n\n采纳去向\n请选择采纳去向\n新建为独立本体（来自单个对象候选）\n已有类型：设备\n已有类型：设备\n已有类型：位置\n已有类型：设备\n已有类型：验收设备台账 1212\n已有类型：验收工单-20261211-214052\n已有类型：演示设备台账\n已有类型：Review smoke 20261215a A\n已有类型：Review smoke 20261215a B\n\n目标对象类型：设备（engine_71f9d91845995442c2fb74cfb2e49124）· 版本 1.0 · 已发布生效修订 2。\n\n关联已有对象前，先把任务中已解析的文件/工作表登记为目标对象类型的来源。登记只写内部草稿，不发布。\n\n登记当前文件来源\n\n已发布新对象类型“设备”（engine_71f9d91845995442c2fb74cfb2e49124）的首个用户版本 1.0。它已出现在“采纳去向”的已有类型中，可继续选择它关联已有对象或采纳关系、语义候选。 旧内部草稿 auto-kf-704fda3358e7cdad3a7e1ee6 已标记为已提升（promoted），后续采纳/登记不会复用该草稿。\n\n已选择采纳 0 / 1 个候选；其中关联已有对象 0 个。\n\n核对采纳变更（0）\n任务状态\n文件 1\n候选项 1\n分析运行 1\n待确认问题 7\n未完成\n文件\nrecognition-equipment-review2-20261215.xlsx 已解析\n\nxlsx · ooxml-fxp-5.11.2/csv-7.0.3/pdfjs-6.4.299-v1 · 2 KiB · 1 个工作表 · 1 张解析表 · 0 个文本块\n\n解析警告 1 条\n候选定义 1\n\n候选按对象、关系与语义口径分组呈现；采纳前须由业务人员核对定义与证据。\n\n设备 业务对象\n\neng_71f9d91845995442c2fb74cfb2e49124 · engine_abc880bec536b54467b4b85734b2036c\n\n证据 3 条\n采纳此候选（未勾选的候选按跳过记录）\n\n来源设备表中的设备实体，记录每台设备的基本信息及其所在位置。\n\n完整数据逆向发现建议，需人工确认。\n\n来源证据\n设备编码\t设备名称\t位置编码\n\n推断证据 · 工作表 设备表 · 第 1–1 行 · 第 1–3 列 · 根据原始表头及完整数据诊断提出候选；尚待人工核对。\n\n设备编码\t设备名称\t位置编码\n\n推断证据 · 工作表 设备表 · 第 1–1 行 · 第 1–3 列 · 根据原始表头及完整数据诊断提出候选；尚待人工核对。\n\n设备编码\n\n推断证据 · 工作表 设备表 · 第 1–1 行 · 第 1–1 列 · 根据原始表头及完整数据诊断提出候选；尚待人工核对。\n\n待确认问题\n位置编码指向外部位置实体，但来源未提供位置表，无法确证位置概念及关系；建议补充位置数据后建立设备到位置的关系。\n设备名称（压缩机、泵）为自由文本，无分类列或业务说明支撑设备类型层级，故不建立 is-a 层级，parentClassId 保持为空。\n现有类型 ot-demo-0001（演示设备台账）与本类高度重合，建议评审时考虑复用或合并；其运行状态、金额字段在本数据源中不存在。\n本数据源仅两张样例行且无业务上下文，身份与唯一键结论均为候选，需人工确认后方可发布。\n全局类 equipment 的三个属性均在本表有对应来源列，映射完整，无未映射列。\n位置编码作为文本外键字段，若存在独立位置实体，可后续补充位置类并建立设备到位置的关系。\n引擎语义建议暂未自动转换，请在语义工作区人工核对。\n\n采纳只经内核 adoptRecognitionCandidates 命令；不调用旧识别直写草稿接口。\n\n关闭识别审核",
+  "newTypeId": "engine_71f9d91845995442c2fb74cfb2e49124",
+  "targetOptionsAfter": [
+    {
+      "value": "",
+      "text": "请选择采纳去向"
+    },
+    {
+      "value": "new:%object-type%",
+      "text": "新建为独立本体（来自单个对象候选）"
+    },
+    {
+      "value": "engine_4e6ca42c7183c9c9c9ce404510b5ccd7",
+      "text": "已有类型：设备"
+    },
+    {
+      "value": "engine_71f9d91845995442c2fb74cfb2e49124",
+      "text": "已有类型：设备"
+    },
+    {
+      "value": "engine_b7433fc8753f76d7ef38ab25a42da347",
+      "text": "已有类型：位置"
+    },
+    {
+      "value": "engine_fbe905b70ebf97579a5131ebaba7386f",
+      "text": "已有类型：设备"
+    },
+    {
+      "value": "ot-acc-retest1212",
+      "text": "已有类型：验收设备台账 1212"
+    },
+    {
+      "value": "ot-accept-20261211214052-a",
+      "text": "已有类型：验收工单-20261211-214052"
+    },
+    {
+      "value": "ot-demo-0001",
+      "text": "已有类型：演示设备台账"
+    },
+    {
+      "value": "ot-review-20261215a-a",
+      "text": "已有类型：Review smoke 20261215a A"
+    },
+    {
+      "value": "ot-review-20261215a-b",
+      "text": "已有类型：Review smoke 20261215a B"
+    }
+  ],
+  "ontologyLandingExcerpt": "HuntianOS\n新会话\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\n插件\n自动化任务\n更多\n工作区\n个人工作区\n工作台操作员\n官方网站\n退出登录\n设置\n\nNEO4J · 本体库\n\n本体列表\n\n每个对象类型是一份独立的本体，包含自己的属性、语义、关系、动作与数据绑定。列表按类型列出版本；点开即可编辑并发布该类型的新版本。\n\n上传文档识别\n新建 / 编辑本体\n\n本页 8 个对象类型 · 已隐藏 6 个内部工作副本\n\n设备\n当前生效\n版本 1.0 · 内核修订 2\nengine_4e6ca42c7183c9c9c9ce404510b5ccd7\n设备\n当前生效\n版本 1.0 · 内核修订 2\nengine_71f9d91845995442c2fb74cfb2e49124\n位置\n当前生效\n版本 1.0 · 内核修订 2\nengine_b7433fc8753f76d7ef38ab25a42da347\n设备\n当前生效\n版本 1.0 · 内核修订 2\nengine_fbe905b70ebf97579a5131ebaba7386f\n验收设备台账 1212\n当前生效\n版本 1.3 · 内核修订 2\not-acc-retest1212\n验收工单-20261211-214052\n当前生效\n版本 1.1 · 内核修订 3\not-accept-20261211214052-a\n演示设备台账\n当前生效\n版本 1.2 · 内核修订 2\not-demo-0001\nReview smoke 20261215a A\n已发布\n版本 1.0 · 内核修订 2\not-review-20261215a-a\n上一页第 1 / 2 页下一页\n发消息或创建任务, / 调用指令, @ 文件或对话\n工作区内修改\nDeepSeek-V4-Pro\nLow",
+  "platformRecordOptions": [
+    {
+      "value": "[\"engine_4e6ca42c7183c9c9c9ce404510b5ccd7\",\"1.0\",\"engine_4e6ca42c7183c9c9c9ce404510b5ccd7\"]",
+      "text": "engine_4e6ca42c7183c9c9c9ce404510b5ccd7"
+    },
+    {
+      "value": "[\"engine_71f9d91845995442c2fb74cfb2e49124\",\"1.0\",\"engine_71f9d91845995442c2fb74cfb2e49124\"]",
+      "text": "engine_71f9d91845995442c2fb74cfb2e49124"
+    },
+    {
+      "value": "[\"engine_b7433fc8753f76d7ef38ab25a42da347\",\"1.0\",\"engine_b7433fc8753f76d7ef38ab25a42da347\"]",
+      "text": "engine_b7433fc8753f76d7ef38ab25a42da347"
+    },
+    {
+      "value": "[\"engine_fbe905b70ebf97579a5131ebaba7386f\",\"1.0\",\"engine_fbe905b70ebf97579a5131ebaba7386f\"]",
+      "text": "engine_fbe905b70ebf97579a5131ebaba7386f"
+    },
+    {
+      "value": "[\"ot-acc-retest1212\",\"1.3\",\"ot-acc-retest1212\"]",
+      "text": "ot-acc-retest1212"
+    },
+    {
+      "value": "[\"ot-accept-20261211214052-a\",\"1.1\",\"ot-accept-20261211214052-a\"]",
+      "text": "ot-accept-20261211214052-a"
+    },
+    {
+      "value": "[\"ot-demo-0001\",\"1.2\",\"ot-demo-0001\"]",
+      "text": "ot-demo-0001"
+    },
+    {
+      "value": "[\"ot-review-20261215a-a\",\"1.1\",\"ot-review-20261215a-a\"]",
+      "text": "ot-review-20261215a-a"
+    },
+    {
+      "value": "[\"ot-review-20261215a-b\",\"1.0\",\"ot-review-20261215a-b\"]",
+      "text": "ot-review-20261215a-b"
+    }
+  ],
+  "platformRecordSelected": {
+    "selected": "[\"engine_4e6ca42c7183c9c9c9ce404510b5ccd7\",\"1.0\",\"engine_4e6ca42c7183c9c9c9ce404510b5ccd7\"]",
+    "text": "平台记录\n\n按已发布生效的对象类型创建或更新业务对象。写入只经语义内核命令路径，带并发修订核对与字段级授权；提交后以服务端读回为准。\n\n对象类型\nengine_4e6ca42c7183c9c9c9ce404510b5ccd7\nengine_71f9d91845995442c2fb74cfb2e49124\nengine_b7433fc8753f76d7ef38ab25a42da347\nengine_fbe905b70ebf97579a5131ebaba7386f\not-acc-retest1212\not-accept-20261211214052-a\not-demo-0001\not-review-20261215a-a\not-review-20261215a-b\n对象 ID\n读取记录\n读取历史\n\n当前类型 engine_4e6ca42c7183c9c9c9ce404510b5ccd7 · 设备 · 所在模型 engine_4e6ca42c7183c9c9c9ce404510b5ccd7 / 1.0 · 提交修订 0\n\n创建记录\n\n更新会替换整条记录：未填写的非必填字段将从新修订中移除。\n\n设备编码\n· string\n设备名称\n· string\n位置编码\n· string\n创建记录\n\n提交后在这里显示内核回执、读回值与重放状态。\n\n历史修订\n\n读取历史后在这里按修订查看字段值。\n\n删除\n\n内核暂不支持删除平台记录：语义内核命令集尚无删除语义。删除入口保留用于明确说明该边界，不会伪造删除或直接修改存储。\n\n尝试删除（将明确拒绝）",
+    "fields": [
+      "platform-record-engine_c0b91a55aff5a0a7d1e0ec210d5be805",
+      "platform-record-engine_e52d74b1d70f67f42f77db2a901feb08",
+      "platform-record-engine_3987a214e0c9eff98b58d5d5d48edd8a"
+    ]
+  },
+  "ok": true,
+  "finishedAt": "2026-12-14T16:45:53.297Z"
 }

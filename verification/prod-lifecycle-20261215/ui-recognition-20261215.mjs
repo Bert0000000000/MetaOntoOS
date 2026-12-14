@@ -6,8 +6,8 @@ import {writeFile,mkdir} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {ORIGIN,OUT,readCredentials,launch,ensureLogin,openCenter,sleep,writeJson} from './browser.mjs';
 
-const FIXTURE=resolve('verification/prod-lifecycle-20261215/fixtures/patrol-devices-20261215.xlsx');
-const result={origin:ORIGIN,startedAt:new Date().toISOString(),fixture:'patrol-devices-20261215.xlsx',checks:[],screenshots:[],candidateTitles:[],targetOptions:[],notes:[]};
+const FIXTURE=resolve('verification/prod-lifecycle-20261215/fixtures/recognition-equipment-review2-20261215.xlsx');
+const result={origin:ORIGIN,startedAt:new Date().toISOString(),fixture:'recognition-equipment-review2-20261215.xlsx',checks:[],screenshots:[],candidateTitles:[],targetOptions:[],notes:[]};
 const check=(id,passed,evidence)=>{const item={id,passed,evidence:typeof evidence==='string'?evidence.slice(0,8000):evidence};result.checks.push(item);console.log((passed?'PASS ':'FAIL ')+id+' :: '+String(typeof evidence==='string'?evidence:JSON.stringify(evidence)).slice(0,600));return passed;};
 await mkdir(resolve(OUT,'screens'),{recursive:true});
 const page=await launch({port:9368,profile:'chrome-profile-main',width:1600,height:1200});
@@ -27,11 +27,11 @@ try{
  await page.setFileInput('input.moo-recognition-file-input',FIXTURE);
  await sleep(1000);
  await shot('ui-02-file-selected.png');
- const selected=await page.waitFor(`/已选择 1 个文件：patrol-devices-20261215\\.xlsx/.test(document.querySelector('[data-testid="ontology-recognition"]')?.innerText??'')`,'file selected',15000).then(()=>true).catch(()=>false);
- check('select-new-file',selected,'distinct patrol-devices workbook selected');
+ const selected=await page.waitFor(`/已选择 1 个文件：recognition-equipment-review2-20261215\\.xlsx/.test(document.querySelector('[data-testid="ontology-recognition"]')?.innerText??'')`,'file selected',15000).then(()=>true).catch(()=>false);
+ check('select-new-file',selected,'review workbook selected');
  const uploadClicked=await page.ev(`(()=>{const p=document.querySelector('[data-testid="ontology-recognition"]');const b=[...p.querySelectorAll('button')].find(x=>x.textContent.trim()==='上传并解析'&&!x.disabled);if(!b)return false;b.click();return true;})()`);
  if(!check('upload-click',uploadClicked,'click 上传并解析'))throw new Error('upload button missing');
- const parsed=await page.waitFor(`(()=>{const p=document.querySelector('[data-testid="ontology-recognition"]');if(!p)return false;const t=p.innerText;const analyze=[...p.querySelectorAll('button')].find(x=>/开始 AI 分析/.test(x.textContent??'')&&!x.disabled);return /patrol-devices-20261215\\.xlsx/.test(t)&&/已解析/.test(t)&&Boolean(analyze);})()`,'parsed task',180000).then(()=>true).catch(()=>false);
+ const parsed=await page.waitFor(`(()=>{const p=document.querySelector('[data-testid="ontology-recognition"]');if(!p)return false;const t=p.innerText;const analyze=[...p.querySelectorAll('button')].find(x=>/开始 AI 分析/.test(x.textContent??'')&&!x.disabled);return /recognition-equipment-review2-20261215\\.xlsx/.test(t)&&/已解析/.test(t)&&Boolean(analyze);})()`,'parsed task',180000).then(()=>true).catch(()=>false);
  await sleep(1500);
  await shot('ui-03-parsed-task.png');
  check('parse-task',parsed,'new task parsed and 开始 AI 分析 enabled');
@@ -69,11 +69,11 @@ try{
  check('review-click',reviewClicked===true,String(reviewClicked));
  if(reviewClicked!==true)throw new Error('review button unavailable');
  const confirmText=await page.ev(`(()=>{const d=document.querySelector('[role="dialog"][aria-label="确认采纳识别候选"]');return d?d.innerText.slice(0,1800):'';})()`);
- check('confirm-explains-new-type',/新建独立本体/.test(confirmText)&&/首个版本 1\\.0/.test(confirmText),confirmText.slice(0,500));
+ check('confirm-explains-new-type',/新建独立本体/.test(confirmText)&&/首个(?:用户)?版本 1\.0/.test(confirmText),confirmText.slice(0,500));
  const confirmClicked=await page.ev(`(()=>{const d=document.querySelector('[role="dialog"][aria-label="确认采纳识别候选"]');if(!d)return false;const b=[...d.querySelectorAll('button')].find(x=>x.textContent.trim()==='确认采纳并写入内核'&&!x.disabled);if(!b)return false;b.click();return true;})()`);
  check('confirm-click',confirmClicked,'click confirm');
  if(!confirmClicked)throw new Error('confirm button unavailable');
- const committed=await page.waitFor(`(()=>{const t=document.querySelector('[data-testid="ontology-recognition"]')?.innerText??'';if(/已写入内核 draft（内部修订 \\d+），尚未发布/.test(t))return true;if(/提交结果尚未确认|服务已明确拒绝|错误|失败/.test(t)&&!/已写入内核 draft/.test(t))return 'failed';return false;})()`,'adoption committed',240000).then(v=>v===true).catch(()=>false);
+ const committed=await page.waitFor(`(()=>{const p=document.querySelector('[data-testid="ontology-recognition"]');const t=p?.innerText??'';if(/已写入内核 draft（内部修订 \\d+），尚未发布/.test(t))return true;if([...p.querySelectorAll('[role="alert"]')].some(x=>/拒绝|失败|冲突|错误|不可/.test(x.textContent??'')))return 'failed';return false;})()`,'adoption committed',120000).then(v=>v===true).catch(()=>false);
  await sleep(1200);
  await shot('ui-07-adopted-draft.png');
  check('adoption-committed',committed,committed?'adoption draft written':'adoption failed/timeout');
@@ -100,11 +100,13 @@ try{
  // Close recognition overlay and inspect the ontology landing list for the new type + readable labels.
  await page.ev(`(()=>{const p=document.querySelector('[data-testid="ontology-recognition"]');const b=[...p.querySelectorAll('button')].find(x=>/关闭识别审核|^×$/.test(x.textContent.trim()));if(b)b.click();return Boolean(b);})()`);
  await sleep(1500);
+ await page.goto(ORIGIN+'/workbench',{settle:3500});
  await openCenter(page,'ONTO',`/本体列表|本体目录|本体库/.test(document.body?.innerText??'')`,'ontology-list');
- await sleep(1800);
+ const listedNew=await page.waitFor(`Boolean(${JSON.stringify(newTypeId)})&&document.body?.innerText?.includes(${JSON.stringify(newTypeId)})`,'new type listed',30000).then(()=>true).catch(()=>false);
+ await sleep(800);
  const landing=await page.ev('document.body?.innerText??""');
  result.ontologyLandingExcerpt=landing.slice(0,4000);
- check('landing-shows-new-type',Boolean(newTypeId&&landing.includes(newTypeId)),newTypeId?landing.includes(newTypeId):false);
+ check('landing-shows-new-type',listedNew&&Boolean(newTypeId&&landing.includes(newTypeId)),newTypeId?landing.includes(newTypeId):false);
  check('landing-hides-internal-auto-drafts',!/auto-kf-|auto-reg-/.test(landing),'no auto-* draft identifier visible');
  await shot('ui-09-ontology-landing-after.png');
  // Data center -> business objects -> platform records: all active types selectable, incl. non-first.

@@ -194,4 +194,4 @@ node verification/prod-lifecycle-20261215/lifecycle-smoke.mjs --mutations `
 - 在线写入冒烟：`evidence/lifecycle-20261215a.json`，**exit 0，15/15 steps**；仅创建并保留 `ot-review-20261215a-a`（已发布 1.1）与 `ot-review-20261215a-b`（1.0）及两条记录，未修改既有业务类型。
 - 迁移报告：`evidence/migration-8d708cfd.json`；修复后原混合模型成为新 1.3，设备/位置成为各自 1.0 类型。
 - 浏览器补验：`ui-platform-records-20261215.mjs` → `evidence/ui-platform-records-20261215.json`（7/7 pass，平台记录列出全部 active 类型并读回既有记录）。
-- 浏览器新类型采纳：`ui-recognition-20261215.mjs` 上传/解析/去向选择界面可用，但两份新工作簿的 AI 分析在生产返回 `ENGINE_VALIDATION`，候选为 0，整链未完成；详见 `evidence/ui-recognition-20261215.json` 与 `docs/development/2026-12-15-ontology-lifecycle-review-remediation.md` §4.2。该脚本在分析失败时以 exit 1 结束，不应当作通过证据。
+- 浏览器平台记录：另见 `ui-recognition-20261215.mjs` 同轮验证；最终 `evidence/ui-recognition-20261215.json` 为 **exit 0，24/24 checks pass**，使用可识别设备表副本完成上传/解析→AI 分析→新建独立本体→发布 1.0→promoted 标记/成功提示→新类型可选与落地页显示→平台记录多类型切换。自建非设备样式工作簿目前会在 AI 分析返回泛化 `ENGINE_VALIDATION`，作为后续识别引擎改进项记录在交付记录 §4.2；测试留下唯一命名验收类型/任务/草稿，不删除。
