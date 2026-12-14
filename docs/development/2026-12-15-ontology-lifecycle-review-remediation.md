@@ -67,7 +67,41 @@
 
 ## 4. 验证记录
 
-[本节由发布后的最终证据替换/补全]
+### 4.1 本地质量门禁（提交 `8d708cfd` 前）
+
+| 验证 | 结果 | 说明 |
+| --- | --- | --- |
+| `npm run typecheck --prefix backend` | 0 error | 另补掉一个既有的测试联合类型窄化错误，未改生产契约 |
+| `npm run test:ontology-kernel-platform --prefix backend` | **134/134 pass** | 含新增 mixed 模型拒绝、promoted 草稿忽略、迁移规划器等单测 |
+| `npx tsx --test backend/tests/recognition-kernel-first-adoption.test.ts` | 20/20 pass（另有 domain/迁移/migration 合计 31 项全过） | 新类型 canonical 草稿、单候选约束、已有类型拒绝第二对象 |
+| 前端 `npm run typecheck --prefix frontend` | 0 error | website + workbench |
+| `node --test frontend/packages/workbench/tests/*.test.mjs` | **833/833 pass** | 含新增平台记录多类型选择、新类型采纳/1.0 发布、promoted 旧草稿不被复用、失败标记告警与重试 |
+| `npm run build --prefix frontend` | pass | 生产构建通过 |
+| 宿主 `npm run typecheck --prefix integrations/dsh-workbench` | 0 error | 本轮未改宿主代理 |
+| 宿主 semantic/data API 测试 | 74/75 pass | 唯一失败为基线已记录的 256 KiB 请求 `ECONNRESET`（文档多次记载，非本轮回归） |
+| `node scripts/quality-gate.mjs` | **29/29 pass，0 warning，0 fail** | REL-03 随本文更新 |
+| 真库/Neo4j 新采纳通道用例 | 跳过 | 本机 127.0.0.1:56422/56643 未启动，Docker daemon 不可用；新增 2 条真实 rig 用例已通过 typecheck 加载，无环境时 8 skipped；不冒称真库已执行 |
+| 后端完整 `test:recognition` | 未全绿（环境） | 15 项需要固定 PG/Neo4j 或 disposable 工作区；纯单测通过，失败均为连接/环境前置，非断言回归 |
+
+### 4.2 生产发布与数据修复（2026-12-15 00:2x +08:00）
+
+- 发布提交 **`8d708cfda5d9c91a8919000fe02d13c0a05db3af`**，通过受限控制器手工发布；回执 `status=success / release_status=success / exit_code=0`，`previous_revision=3fffd750…`。`https://192.144.136.178/_metaontoos/release.json` 读回同一 SHA。控制器 `verify.mjs`（loopback ready、账号模式、匿名拒绝、跨源拒绝、RLS 与事务读回、数据中心）通过。旧发布树（含已失效的 reset 脚本）被新版本替代。
+- **存量修复**（`tools/ontology-migration/repair-mixed-active-types.mjs --apply`，报告 `verification/prod-lifecycle-20261215/evidence/migration-8d708cfd.json`）：
+  - 修复前只读预检：active 混合模型 `ot-acc-retest1212`（1.2，3 个 objectTypes，含目标+设备+位置）；目标及各候选在全部已发布版本中的实例数均为 **0**，因此不涉及实例孤儿化；
+  - 新独立类型：`engine_4e6ca42c7183c9c9c9ce404510b5ccd7`（设备）1.0 active，`engine_b7433fc8753f76d7ef38ab25a42da347`（位置）1.0 active；「设备」携带原文件来源绑定 1 条，目标类型保留自己的 0 条绑定；旧 1.0/1.1/1.2 保留为历史不可变记录；
+  - `ot-acc-retest1212` 新版本 **1.3** 仅含自身对象类型并 active；旧的混合 `auto-kf-ff4b…` 草稿清理为单类型并标记 promoted；canonical 旧草稿 `ot-demo-0001@auto-reg-10be4c…` 经 material 内容比较与 active 1.2 相同，被标记 promoted，避免后续采纳回到旧基线。迁移备份在 `.local/mixed-type-repair-backup-8d708cfd.json`（含旧定义，未入 Git）。
+- **发布后只读回归**：`verify-online.mjs --expected-revision=8d708cfd… --page-size=3` → **exit 0，4/4 checks pass，0 defect**（证据 `evidence/readonly-8d708cfd-20261215.json`）。所有 active 条目（含拆分后的设备/位置、原目标、工单、演示类型）均 200 且 `definition.objectTypes` 恰为 `[modelId]`；semantic objects/table 与平台记录接口跨类型可达。
+- **在线生命周期写入冒烟**：`lifecycle-smoke.mjs --mutations --run-id=20261215a` → **exit 0，15/15 steps pass**（证据 `evidence/lifecycle-20261215a.json`）。在线创建并发布 `ot-review-20261215a-a` 1.0→1.1（新增属性、旧 1.0 不可变）、`ot-review-20261215a-b` 1.0；在 A 创建/读取/更新/读取两修订历史，在 B 创建记录，A 记录在 B 发布后仍可继续更新，跨类型/对象错配返回 404 `PLATFORM_RECORD_NOT_FOUND`。这两个类型与记录作为本轮唯一命名验收数据保留（内核无删除命令）。
+- **真实浏览器 · 平台记录与类型列表**：`ui-platform-records-20261215.mjs` → **exit 0，7/7 pass**（证据 `evidence/ui-platform-records-20261215.json`、截图 `screens/ui-20-ontology-landing.png`、`ui-22-platform-records-selected.png`）。本体列表显示 7 个对象类型（业务名优先、含拆分后的设备/位置与迁移目标 1.3），隐藏 3 个内部工作副本；数据中心业务对象的「平台记录」下拉同时列出 7 个 active 类型，选择非首个类型 `ot-demo-0001` 后加载「设备编码/设备名称/运行状态/金额/位置编码」字段，并真实读回既有记录 `DEV-ACC-b`（修订 2）。
+- **真实浏览器 · 新文件采纳为独立本体：未完成在线验证**。`ui-recognition-20261215.mjs` 的上传与解析、识别任务创建、新去向选项、业务名/平台记录等 UI 均已出现；但两份新构造的 xlsx（`patrol-robots-20261215`、`patrol-devices-20261215`）在生产「开始 AI 分析」后分别约 57s/78s 返回通用错误 `ENGINE_VALIDATION：本体引擎校验未通过，原文件和任务已保留，请核对数据范围与业务说明。`，候选数 0，后续采纳/发布无法在浏览器继续。证据 `evidence/ui-recognition-20261215.json` 与 `screens/ui-04-analysis-result.png`。因此：
+  - 新类型采纳命令/发布 1.0/promoted 标记/旧 promoted 草稿不被复用的前端逻辑由 114 项识别测试（含新增 12 项）与 833 项全量测试覆盖；
+  - 后端新类型 canonical 草稿与拒绝混合的路径由单测覆盖，真实生产 HTTP 的 canonical 类型生命周期由 15 步冒烟覆盖；**但「上传新文档→AI 分析→浏览器采纳为新类型→发布」整链未在生产实跑通过**，原因卡在识别分析阶段。这是本轮新发现的线上可用性问题，不能计为 PASS，需后续排查引擎推理/校验错误（并把 `completion_error` 等底层原因从泛化 `ENGINE_VALIDATION` 中区分出来）。
+
+### 4.3 安全与运维收尾
+
+- 旧 fallback 管理员口令（旧 release 树中的硬编码值）实测登录生产返回 **401**，当前口令不匹配旧值；当前账号凭据继续只保存在被忽略的 `.local/`，未写入仓库/证据。
+- 生产发布使用临时受限 SSH 公钥（保留 `restrict,command=...` 前缀）；发布完成后从服务器 `metaontoos-ci` 的 `authorized_keys` 恢复原 2 行并删除临时备份，本地临时私钥、用户目录临时私钥与本次生成的 `.local/prod-cookie-refresh.json` 一并清除。
+- 未执行 `git push` 成功：本地 `main` 已提交 `8d708cfd`，但 HTTPS `git push` 等待 Git Credential Manager 交互凭据，非交互通道未取得 GitHub 凭据；生产已从该提交打包发布。最终交付时 `origin/main` 仍停在 `ce0ef4cc`，需在具备 GitHub 凭据的环境快进推送 `main`（不改变生产运行版本）。
 
 ## 5. 剩余风险与未闭环项
 

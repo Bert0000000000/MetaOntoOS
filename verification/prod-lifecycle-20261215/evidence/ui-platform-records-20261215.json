@@ -1,0 +1,96 @@
+{
+  "origin": "https://192.144.136.178",
+  "startedAt": "2026-12-14T16:37:43.041Z",
+  "checks": [
+    {
+      "id": "landing-shows-business-names",
+      "passed": true,
+      "evidence": "ontology landing loaded"
+    },
+    {
+      "id": "landing-hides-auto-drafts",
+      "passed": true,
+      "evidence": "no auto-* identifiers in landing text"
+    },
+    {
+      "id": "open-data-center",
+      "passed": true,
+      "evidence": "data center opened"
+    },
+    {
+      "id": "open-business-objects",
+      "passed": true,
+      "evidence": "click 业务对象"
+    },
+    {
+      "id": "records-list-multiple-active-types",
+      "passed": true,
+      "evidence": "[{\"value\":\"[\\\"engine_4e6ca42c7183c9c9c9ce404510b5ccd7\\\",\\\"1.0\\\",\\\"engine_4e6ca42c7183c9c9c9ce404510b5ccd7\\\"]\",\"text\":\"engine_4e6ca42c7183c9c9c9ce404510b5ccd7\"},{\"value\":\"[\\\"engine_b7433fc8753f76d7ef38ab25a42da347\\\",\\\"1.0\\\",\\\"engine_b7433fc8753f76d7ef38ab25a42da347\\\"]\",\"text\":\"engine_b7433fc8753f76d7ef38ab25a42da347\"},{\"value\":\"[\\\"ot-acc-retest1212\\\",\\\"1.3\\\",\\\"ot-acc-retest1212\\\"]\",\"text\":\"ot-acc-retest1212\"},{\"value\":\"[\\\"ot-accept-20261211214052-a\\\",\\\"1.1\\\",\\\"ot-accept-20261211214052-a\\\"]\",\"text\":\"ot-accept-20261211214052-a\"},{\"value\":\"[\\\"ot-demo-0001\\\",\\\"1.2\\\",\\\"ot-demo-0001\\\"]\",\"text\":\"ot-demo-0001\"},{\"value\":\"[\\\"ot-review-20261215a-a\\\",\\\"1.1\\\",\\\"ot-review-20261215a-a\\\"]\",\"text\":\"ot-review-20261215a-a\"},{\"value\":\"[\\\"ot-review-20261215a-b\\\",\\\"1.0\\\",\\\"ot-review-20261215a-b\\\"]\",\"text\":\"ot-review-20261215a-b\"}]"
+    },
+    {
+      "id": "records-nonfirst-type-loads",
+      "passed": true,
+      "evidence": "{\"chosen\":{\"ok\":true,\"value\":\"[\\\"ot-demo-0001\\\",\\\"1.2\\\",\\\"ot-demo-0001\\\"]\",\"text\":\"ot-demo-0001\"},\"selected\":\"[\\\"ot-demo-0001\\\",\\\"1.2\\\",\\\"ot-demo-0001\\\"]\",\"fields\":[\"设备编码· string · 必填\",\"设备名称· string\",\"运行状态· string\",\"金额· number\",\"位置编码· string\"]}"
+    },
+    {
+      "id": "records-read-existing-object",
+      "passed": true,
+      "evidence": "平台记录\n\n按已发布生效的对象类型创建或更新业务对象。写入只经语义内核命令路径，带并发修订核对与字段级授权；提交后以服务端读回为准。\n\n对象类型\nengine_4e6ca42c7183c9c9c9ce404510b5ccd7\nengine_b7433fc8753f76d7ef38ab25a42da347\not-acc-retest1212\not-accept-20261211214052-a\not-demo-0001\not-review-20261215a-a\not-review-20261215a-b\n对象 ID\n读取记录\n读取历史\n\n当前类型 ot-demo-0001 · 演示设备台账 · 所在模型 ot-demo-0001 / 1.2 · 提交修订 2\n\n当前记录\n\n修订 2 · 模型 ot-demo-0001 / 1.0\n\not-demo-0001-code\nDEV-ACC-b\not-demo-0001-name\n验收设备 b\not-demo-0001-status\n在用-改\not-demo-0001-amount\n12345.67\not-demo-0001-location\nDEV-ACC-b\n更新记录\n\n更新会替换整条记录：未填写的非必填字段将从新修订中移除。\n\n设备编码\n· string · 必填\n设备名称\n· string\n运行状态\n· string\n金额\n· number\n位置编码\n· string\n提交更新\n重新读取\n\n提交后在这里显示内核回执、读回值与重放状态。\n\n历史修订\n\n读取历史后在这里按修订查看字段值。\n\n删除\n\n内核暂不支持删除平台记录：语义内核"
+    }
+  ],
+  "screenshots": [
+    "screens/ui-20-ontology-landing.png",
+    "screens/ui-22-platform-records-selected.png"
+  ],
+  "login": {
+    "ok": true,
+    "reusedSession": true,
+    "url": "https://192.144.136.178/workbench"
+  },
+  "landingExcerpt": "HuntianOS\n新会话\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\n插件\n自动化任务\n更多\n工作区\n个人工作区\n工作台操作员\n官方网站\n退出登录\n设置\n\nNEO4J · 本体库\n\n本体列表\n\n每个对象类型是一份独立的本体，包含自己的属性、语义、关系、动作与数据绑定。列表按类型列出版本；点开即可编辑并发布该类型的新版本。\n\n上传文档识别\n新建 / 编辑本体\n\n本页 7 个对象类型 · 已隐藏 3 个内部工作副本\n\n设备\n当前生效\n版本 1.0 · 内核修订 2\nengine_4e6ca42c7183c9c9c9ce404510b5ccd7\n位置\n当前生效\n版本 1.0 · 内核修订 2\nengine_b7433fc8753f76d7ef38ab25a42da347\n验收设备台账 1212\n当前生效\n版本 1.3 · 内核修订 2\not-acc-retest1212\n验收工单-20261211-214052\n当前生效\n版本 1.1 · 内核修订 3\not-accept-20261211214052-a\n演示设备台账\n当前生效\n版本 1.2 · 内核修订 2\not-demo-0001\nReview smoke 20261215a A\n当前生效\n版本 1.1 · 内核修订 2\not-review-20261215a-a\nReview smoke 20261215a B\n当前生效\n版本 1.0 · 内核修订 2\not-review-20261215a-b\n发消息或创建任务, / 调用指令, @ 文件或对话\n工作区内修改\nDeepSeek-V4-Pro\nLow",
+  "options": [
+    {
+      "value": "[\"engine_4e6ca42c7183c9c9c9ce404510b5ccd7\",\"1.0\",\"engine_4e6ca42c7183c9c9c9ce404510b5ccd7\"]",
+      "text": "engine_4e6ca42c7183c9c9c9ce404510b5ccd7"
+    },
+    {
+      "value": "[\"engine_b7433fc8753f76d7ef38ab25a42da347\",\"1.0\",\"engine_b7433fc8753f76d7ef38ab25a42da347\"]",
+      "text": "engine_b7433fc8753f76d7ef38ab25a42da347"
+    },
+    {
+      "value": "[\"ot-acc-retest1212\",\"1.3\",\"ot-acc-retest1212\"]",
+      "text": "ot-acc-retest1212"
+    },
+    {
+      "value": "[\"ot-accept-20261211214052-a\",\"1.1\",\"ot-accept-20261211214052-a\"]",
+      "text": "ot-accept-20261211214052-a"
+    },
+    {
+      "value": "[\"ot-demo-0001\",\"1.2\",\"ot-demo-0001\"]",
+      "text": "ot-demo-0001"
+    },
+    {
+      "value": "[\"ot-review-20261215a-a\",\"1.1\",\"ot-review-20261215a-a\"]",
+      "text": "ot-review-20261215a-a"
+    },
+    {
+      "value": "[\"ot-review-20261215a-b\",\"1.0\",\"ot-review-20261215a-b\"]",
+      "text": "ot-review-20261215a-b"
+    }
+  ],
+  "selectedType": "[\"ot-demo-0001\",\"1.2\",\"ot-demo-0001\"]",
+  "recordsDetail": {
+    "selected": "[\"ot-demo-0001\",\"1.2\",\"ot-demo-0001\"]",
+    "text": "平台记录\n\n按已发布生效的对象类型创建或更新业务对象。写入只经语义内核命令路径，带并发修订核对与字段级授权；提交后以服务端读回为准。\n\n对象类型\nengine_4e6ca42c7183c9c9c9ce404510b5ccd7\nengine_b7433fc8753f76d7ef38ab25a42da347\not-acc-retest1212\not-accept-20261211214052-a\not-demo-0001\not-review-20261215a-a\not-review-20261215a-b\n对象 ID\n读取记录\n读取历史\n\n当前类型 ot-demo-0001 · 演示设备台账 · 所在模型 ot-demo-0001 / 1.2 · 提交修订 0\n\n创建记录\n\n更新会替换整条记录：未填写的非必填字段将从新修订中移除。\n\n设备编码\n· string · 必填\n设备名称\n· string\n运行状态\n· string\n金额\n· number\n位置编码\n· string\n创建记录\n\n提交后在这里显示内核回执、读回值与重放状态。\n\n历史修订\n\n读取历史后在这里按修订查看字段值。\n\n删除\n\n内核暂不支持删除平台记录：语义内核命令集尚无删除语义。删除入口保留用于明确说明该边界，不会伪造删除或直接修改存储。\n\n尝试删除（将明确拒绝）",
+    "fields": [
+      "设备编码· string · 必填",
+      "设备名称· string",
+      "运行状态· string",
+      "金额· number",
+      "位置编码· string"
+    ]
+  },
+  "recordReadExcerpt": "平台记录\n\n按已发布生效的对象类型创建或更新业务对象。写入只经语义内核命令路径，带并发修订核对与字段级授权；提交后以服务端读回为准。\n\n对象类型\nengine_4e6ca42c7183c9c9c9ce404510b5ccd7\nengine_b7433fc8753f76d7ef38ab25a42da347\not-acc-retest1212\not-accept-20261211214052-a\not-demo-0001\not-review-20261215a-a\not-review-20261215a-b\n对象 ID\n读取记录\n读取历史\n\n当前类型 ot-demo-0001 · 演示设备台账 · 所在模型 ot-demo-0001 / 1.2 · 提交修订 2\n\n当前记录\n\n修订 2 · 模型 ot-demo-0001 / 1.0\n\not-demo-0001-code\nDEV-ACC-b\not-demo-0001-name\n验收设备 b\not-demo-0001-status\n在用-改\not-demo-0001-amount\n12345.67\not-demo-0001-location\nDEV-ACC-b\n更新记录\n\n更新会替换整条记录：未填写的非必填字段将从新修订中移除。\n\n设备编码\n· string · 必填\n设备名称\n· string\n运行状态\n· string\n金额\n· number\n位置编码\n· string\n提交更新\n重新读取\n\n提交后在这里显示内核回执、读回值与重放状态。\n\n历史修订\n\n读取历史后在这里按修订查看字段值。\n\n删除\n\n内核暂不支持删除平台记录：语义内核命令集尚无删除语义。删除入口保留用于明确说明该边界，不会伪造删除或直接修改存储。\n\n尝试删除（将明确拒绝）",
+  "ok": true,
+  "finishedAt": "2026-12-14T16:38:11.782Z"
+}

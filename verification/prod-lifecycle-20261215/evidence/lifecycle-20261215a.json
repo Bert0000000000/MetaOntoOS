@@ -1,0 +1,790 @@
+{
+  "tool": "lifecycle-smoke",
+  "version": "1.0.0",
+  "mode": "mutations",
+  "runId": "20261215a",
+  "startedAt": "2026-12-14T16:25:57.880Z",
+  "updatedAt": "2026-12-14T16:26:03.776Z",
+  "finishedAt": "2026-12-14T16:26:03.776Z",
+  "durationMs": 5896,
+  "origin": "https://192.144.136.178",
+  "expectedRevision": "8d708cfda5d9c91a8919000fe02d13c0a05db3af",
+  "observedRevision": "8d708cfda5d9c91a8919000fe02d13c0a05db3af",
+  "ok": true,
+  "exitCode": 0,
+  "mutated": true,
+  "credentialsSource": "file",
+  "auth": {
+    "ok": true,
+    "httpStatus": 200,
+    "sessionVerified": true,
+    "accountId": "1ed3a2d9-d93b-4689-8627-646a40b9ba54",
+    "sessionHttpStatus": 200,
+    "expiresAt": "2026-12-14T18:25:57.741Z"
+  },
+  "target": {
+    "typeIdA": "ot-review-20261215a-a",
+    "typeIdB": "ot-review-20261215a-b",
+    "objectIdA": "review-rec-20261215a-a",
+    "objectIdB": "review-rec-20261215a-b",
+    "versions": [
+      "1.0",
+      "1.1"
+    ]
+  },
+  "steps": [
+    {
+      "name": "preflight-release",
+      "startedAt": "2026-12-14T16:25:57.881Z",
+      "finishedAt": "2026-12-14T16:25:57.936Z",
+      "durationMs": 54,
+      "passed": true,
+      "details": {
+        "httpStatus": 200,
+        "observedRevision": "8d708cfda5d9c91a8919000fe02d13c0a05db3af",
+        "expectedRevision": "8d708cfda5d9c91a8919000fe02d13c0a05db3af",
+        "matches": true
+      },
+      "error": null
+    },
+    {
+      "name": "preflight-directory-collision",
+      "startedAt": "2026-12-14T16:25:58.200Z",
+      "finishedAt": "2026-12-14T16:25:58.426Z",
+      "durationMs": 225,
+      "passed": true,
+      "details": {
+        "directoryTotal": 14,
+        "totalPages": 1,
+        "collected": 14,
+        "pages": [
+          {
+            "page": 1,
+            "itemCount": 14,
+            "status": 200
+          }
+        ],
+        "existingModelCount": 6,
+        "collisionCandidates": [
+          "ot-review-20261215a-a",
+          "ot-review-20261215a-b"
+        ],
+        "collisions": [],
+        "complete": true
+      },
+      "error": null
+    },
+    {
+      "name": "type-a-1.0-save-draft",
+      "startedAt": "2026-12-14T16:25:58.426Z",
+      "finishedAt": "2026-12-14T16:25:58.934Z",
+      "durationMs": 508,
+      "passed": true,
+      "details": {
+        "command": {
+          "httpStatus": 200,
+          "state": "committed",
+          "receipt": {
+            "kind": "saveModel",
+            "entityId": "ot-review-20261215a-a",
+            "revision": 1
+          }
+        },
+        "model": {
+          "httpStatus": 200,
+          "status": "draft",
+          "revision": 1
+        }
+      },
+      "error": null
+    },
+    {
+      "name": "type-a-1.0-check",
+      "startedAt": "2026-12-14T16:25:58.935Z",
+      "finishedAt": "2026-12-14T16:25:59.069Z",
+      "durationMs": 134,
+      "passed": true,
+      "details": {
+        "httpStatus": 200,
+        "valid": true,
+        "issues": [],
+        "revision": 1
+      },
+      "error": null
+    },
+    {
+      "name": "type-a-1.0-publish",
+      "startedAt": "2026-12-14T16:25:59.069Z",
+      "finishedAt": "2026-12-14T16:25:59.366Z",
+      "durationMs": 297,
+      "passed": true,
+      "details": {
+        "command": {
+          "httpStatus": 200,
+          "state": "committed",
+          "receipt": {
+            "kind": "publishModel",
+            "entityId": "ot-review-20261215a-a",
+            "revision": 2
+          }
+        },
+        "active": {
+          "httpStatus": 200,
+          "version": "1.0",
+          "revision": 2,
+          "status": "published",
+          "modelId": "ot-review-20261215a-a",
+          "objectTypeIds": [
+            "ot-review-20261215a-a"
+          ],
+          "propertyIds": [
+            "reviewCode"
+          ]
+        }
+      },
+      "error": null
+    },
+    {
+      "name": "type-a-1.1-save-draft",
+      "startedAt": "2026-12-14T16:25:59.367Z",
+      "finishedAt": "2026-12-14T16:25:59.663Z",
+      "durationMs": 296,
+      "passed": true,
+      "details": {
+        "command": {
+          "httpStatus": 200,
+          "state": "committed",
+          "receipt": {
+            "kind": "saveModel",
+            "entityId": "ot-review-20261215a-a",
+            "revision": 1
+          }
+        },
+        "model": {
+          "httpStatus": 200,
+          "status": "draft",
+          "revision": 1,
+          "propertyIds": [
+            "reviewCode",
+            "reviewNote",
+            "reviewCount"
+          ]
+        }
+      },
+      "error": null
+    },
+    {
+      "name": "type-a-1.1-check",
+      "startedAt": "2026-12-14T16:25:59.663Z",
+      "finishedAt": "2026-12-14T16:25:59.792Z",
+      "durationMs": 128,
+      "passed": true,
+      "details": {
+        "httpStatus": 200,
+        "valid": true,
+        "issues": [],
+        "revision": 1
+      },
+      "error": null
+    },
+    {
+      "name": "type-a-1.1-publish-and-readback",
+      "startedAt": "2026-12-14T16:25:59.792Z",
+      "finishedAt": "2026-12-14T16:26:00.190Z",
+      "durationMs": 398,
+      "passed": true,
+      "details": {
+        "command": {
+          "httpStatus": 200,
+          "state": "committed",
+          "receipt": {
+            "kind": "publishModel",
+            "entityId": "ot-review-20261215a-a",
+            "revision": 2
+          }
+        },
+        "active": {
+          "httpStatus": 200,
+          "version": "1.1",
+          "revision": 2,
+          "status": "published",
+          "modelId": "ot-review-20261215a-a",
+          "objectTypeIds": [
+            "ot-review-20261215a-a"
+          ],
+          "propertyIds": [
+            "reviewCode",
+            "reviewNote",
+            "reviewCount"
+          ]
+        },
+        "immutablePrevious": {
+          "httpStatus": 200,
+          "status": "published",
+          "revision": 2,
+          "propertyIds": [
+            "reviewCode"
+          ]
+        }
+      },
+      "error": null
+    },
+    {
+      "name": "record-a-create",
+      "startedAt": "2026-12-14T16:26:00.191Z",
+      "finishedAt": "2026-12-14T16:26:00.665Z",
+      "durationMs": 474,
+      "passed": true,
+      "details": {
+        "httpStatus": 200,
+        "state": "committed",
+        "receipt": {
+          "kind": "putObject",
+          "entityId": "review-rec-20261215a-a",
+          "revision": 1
+        },
+        "recordRevision": 1,
+        "recordValues": {
+          "reviewCode": "CODE-20261215a",
+          "reviewNote": "initial",
+          "reviewCount": 1
+        }
+      },
+      "error": null
+    },
+    {
+      "name": "record-a-read",
+      "startedAt": "2026-12-14T16:26:00.665Z",
+      "finishedAt": "2026-12-14T16:26:00.796Z",
+      "durationMs": 131,
+      "passed": true,
+      "details": {
+        "httpStatus": 200,
+        "objectId": "review-rec-20261215a-a",
+        "typeId": "ot-review-20261215a-a",
+        "revision": 1,
+        "values": {
+          "reviewCode": "CODE-20261215a",
+          "reviewNote": "initial",
+          "reviewCount": 1
+        }
+      },
+      "error": null
+    },
+    {
+      "name": "record-a-update",
+      "startedAt": "2026-12-14T16:26:00.797Z",
+      "finishedAt": "2026-12-14T16:26:01.139Z",
+      "durationMs": 342,
+      "passed": true,
+      "details": {
+        "write": {
+          "httpStatus": 200,
+          "state": "committed",
+          "receipt": {
+            "kind": "putObject",
+            "entityId": "review-rec-20261215a-a",
+            "revision": 2
+          },
+          "recordRevision": 2,
+          "recordValues": {
+            "reviewCode": "CODE-20261215a",
+            "reviewNote": "updated",
+            "reviewCount": 2
+          }
+        },
+        "read": {
+          "httpStatus": 200,
+          "revision": 2,
+          "values": {
+            "reviewCode": "CODE-20261215a",
+            "reviewNote": "updated",
+            "reviewCount": 2
+          }
+        }
+      },
+      "error": null
+    },
+    {
+      "name": "record-a-history",
+      "startedAt": "2026-12-14T16:26:01.139Z",
+      "finishedAt": "2026-12-14T16:26:01.278Z",
+      "durationMs": 139,
+      "passed": true,
+      "details": {
+        "httpStatus": 200,
+        "objectId": "review-rec-20261215a-a",
+        "typeId": "ot-review-20261215a-a",
+        "revisionNumbers": [
+          2,
+          1
+        ],
+        "revision1Values": {
+          "reviewCode": "CODE-20261215a",
+          "reviewNote": "initial",
+          "reviewCount": 1
+        },
+        "revision2Values": {
+          "reviewCode": "CODE-20261215a",
+          "reviewNote": "updated",
+          "reviewCount": 2
+        },
+        "truncated": false
+      },
+      "error": null
+    },
+    {
+      "name": "type-b-1.0-create-check-publish",
+      "startedAt": "2026-12-14T16:26:01.279Z",
+      "finishedAt": "2026-12-14T16:26:01.824Z",
+      "durationMs": 546,
+      "passed": true,
+      "details": {
+        "save": {
+          "httpStatus": 200,
+          "state": "committed",
+          "receipt": {
+            "kind": "saveModel",
+            "entityId": "ot-review-20261215a-b",
+            "revision": 1
+          }
+        },
+        "check": {
+          "httpStatus": 200,
+          "valid": true,
+          "issues": []
+        },
+        "publish": {
+          "httpStatus": 200,
+          "state": "committed",
+          "receipt": {
+            "kind": "publishModel",
+            "entityId": "ot-review-20261215a-b",
+            "revision": 2
+          }
+        },
+        "active": {
+          "httpStatus": 200,
+          "version": "1.0",
+          "revision": 2,
+          "status": "published",
+          "modelId": "ot-review-20261215a-b",
+          "objectTypeIds": [
+            "ot-review-20261215a-b"
+          ],
+          "propertyIds": [
+            "reviewLabel"
+          ]
+        }
+      },
+      "error": null
+    },
+    {
+      "name": "record-b-create-and-read",
+      "startedAt": "2026-12-14T16:26:01.825Z",
+      "finishedAt": "2026-12-14T16:26:02.587Z",
+      "durationMs": 761,
+      "passed": true,
+      "details": {
+        "create": {
+          "httpStatus": 200,
+          "state": "committed",
+          "receipt": {
+            "kind": "putObject",
+            "entityId": "review-rec-20261215a-b",
+            "revision": 1
+          },
+          "recordRevision": 1
+        },
+        "read": {
+          "httpStatus": 200,
+          "objectId": "review-rec-20261215a-b",
+          "typeId": "ot-review-20261215a-b",
+          "revision": 1,
+          "values": {
+            "reviewLabel": "LABEL-20261215a"
+          }
+        }
+      },
+      "error": null
+    },
+    {
+      "name": "cross-type-isolation",
+      "startedAt": "2026-12-14T16:26:02.587Z",
+      "finishedAt": "2026-12-14T16:26:03.776Z",
+      "durationMs": 1189,
+      "passed": true,
+      "details": {
+        "activeA": {
+          "httpStatus": 200,
+          "version": "1.1",
+          "revision": 2,
+          "status": "published",
+          "modelId": "ot-review-20261215a-a",
+          "objectTypeIds": [
+            "ot-review-20261215a-a"
+          ],
+          "propertyIds": [
+            "reviewCode",
+            "reviewNote",
+            "reviewCount"
+          ]
+        },
+        "activeB": {
+          "httpStatus": 200,
+          "version": "1.0",
+          "revision": 2,
+          "status": "published",
+          "modelId": "ot-review-20261215a-b",
+          "objectTypeIds": [
+            "ot-review-20261215a-b"
+          ],
+          "propertyIds": [
+            "reviewLabel"
+          ]
+        },
+        "readABeforeUpdate": {
+          "httpStatus": 200,
+          "revision": 2,
+          "values": {
+            "reviewCode": "CODE-20261215a",
+            "reviewNote": "updated",
+            "reviewCount": 2
+          }
+        },
+        "readB": {
+          "httpStatus": 200,
+          "revision": 1,
+          "values": {
+            "reviewLabel": "LABEL-20261215a"
+          }
+        },
+        "wrongPairAObjectB": {
+          "httpStatus": 404,
+          "code": "PLATFORM_RECORD_NOT_FOUND"
+        },
+        "wrongPairBObjectA": {
+          "httpStatus": 404,
+          "code": "PLATFORM_RECORD_NOT_FOUND"
+        },
+        "updateAAfterB": {
+          "httpStatus": 200,
+          "state": "committed",
+          "receipt": {
+            "kind": "putObject",
+            "entityId": "review-rec-20261215a-a",
+            "revision": 3
+          }
+        },
+        "readAUpdated": {
+          "httpStatus": 200,
+          "revision": 3,
+          "values": {
+            "reviewCode": "CODE-20261215a",
+            "reviewNote": "updated-after-b",
+            "reviewCount": 3
+          }
+        },
+        "readBStill": {
+          "httpStatus": 200,
+          "revision": 1
+        }
+      },
+      "error": null
+    }
+  ],
+  "requests": [
+    {
+      "label": "release",
+      "method": "GET",
+      "path": "/_metaontoos/release.json",
+      "status": 200,
+      "bytes": 56,
+      "durationMs": 54
+    },
+    {
+      "label": "auth:login",
+      "method": "POST",
+      "path": "/metaontoos-platform/auth/login",
+      "status": 200,
+      "bytes": 189,
+      "durationMs": 177
+    },
+    {
+      "label": "auth:session",
+      "method": "GET",
+      "path": "/metaontoos-platform/auth/session",
+      "status": 200,
+      "bytes": 222,
+      "durationMs": 83
+    },
+    {
+      "label": "models:page:1",
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-kernel-api/models?page=1&pageSize=50",
+      "status": 200,
+      "bytes": 4050,
+      "durationMs": 225
+    },
+    {
+      "label": "command:saveModel:a1.0",
+      "method": "POST",
+      "path": "/metaontoos-platform/ontology-kernel-api/commands",
+      "status": 200,
+      "bytes": 141,
+      "durationMs": 370
+    },
+    {
+      "label": "models:detail:a1.0",
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-kernel-api/models/ot-review-20261215a-a/versions/1.0",
+      "status": 200,
+      "bytes": 362,
+      "durationMs": 137
+    },
+    {
+      "label": "check:a1.0",
+      "method": "POST",
+      "path": "/metaontoos-platform/ontology-kernel-api/models/ot-review-20261215a-a/versions/1.0/check",
+      "status": 200,
+      "bytes": 192,
+      "durationMs": 134
+    },
+    {
+      "label": "command:publishModel:a1.0",
+      "method": "POST",
+      "path": "/metaontoos-platform/ontology-kernel-api/commands",
+      "status": 200,
+      "bytes": 147,
+      "durationMs": 161
+    },
+    {
+      "label": "models:active:a1.0",
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-kernel-api/models/active?typeId=ot-review-20261215a-a",
+      "status": 200,
+      "bytes": 366,
+      "durationMs": 136
+    },
+    {
+      "label": "command:saveModel:a1.1",
+      "method": "POST",
+      "path": "/metaontoos-platform/ontology-kernel-api/commands",
+      "status": 200,
+      "bytes": 141,
+      "durationMs": 160
+    },
+    {
+      "label": "models:detail:a1.1",
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-kernel-api/models/ot-review-20261215a-a/versions/1.1",
+      "status": 200,
+      "bytes": 513,
+      "durationMs": 137
+    },
+    {
+      "label": "check:a1.1",
+      "method": "POST",
+      "path": "/metaontoos-platform/ontology-kernel-api/models/ot-review-20261215a-a/versions/1.1/check",
+      "status": 200,
+      "bytes": 192,
+      "durationMs": 128
+    },
+    {
+      "label": "command:publishModel:a1.11",
+      "method": "POST",
+      "path": "/metaontoos-platform/ontology-kernel-api/commands",
+      "status": 200,
+      "bytes": 147,
+      "durationMs": 151
+    },
+    {
+      "label": "models:active:a1.1",
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-kernel-api/models/active?typeId=ot-review-20261215a-a",
+      "status": 200,
+      "bytes": 517,
+      "durationMs": 130
+    },
+    {
+      "label": "models:detail:a1.0-immutable",
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-kernel-api/models/ot-review-20261215a-a/versions/1.0",
+      "status": 200,
+      "bytes": 366,
+      "durationMs": 117
+    },
+    {
+      "label": "records:create:a",
+      "method": "POST",
+      "path": "/metaontoos-platform/data-api/records/ot-review-20261215a-a",
+      "status": 200,
+      "bytes": 611,
+      "durationMs": 474
+    },
+    {
+      "label": "records:read:a",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/records/ot-review-20261215a-a/review-rec-20261215a-a",
+      "status": 200,
+      "bytes": 299,
+      "durationMs": 131
+    },
+    {
+      "label": "records:update:a",
+      "method": "POST",
+      "path": "/metaontoos-platform/data-api/records/ot-review-20261215a-a",
+      "status": 200,
+      "bytes": 611,
+      "durationMs": 212
+    },
+    {
+      "label": "records:read:a-after-update",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/records/ot-review-20261215a-a/review-rec-20261215a-a",
+      "status": 200,
+      "bytes": 299,
+      "durationMs": 130
+    },
+    {
+      "label": "records:history:a",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/records/ot-review-20261215a-a/review-rec-20261215a-a/history",
+      "status": 200,
+      "bytes": 641,
+      "durationMs": 139
+    },
+    {
+      "label": "command:saveModel:b1.0",
+      "method": "POST",
+      "path": "/metaontoos-platform/ontology-kernel-api/commands",
+      "status": 200,
+      "bytes": 141,
+      "durationMs": 139
+    },
+    {
+      "label": "check:b1.0",
+      "method": "POST",
+      "path": "/metaontoos-platform/ontology-kernel-api/models/ot-review-20261215a-b/versions/1.0/check",
+      "status": 200,
+      "bytes": 192,
+      "durationMs": 128
+    },
+    {
+      "label": "command:publishModel:b1.0",
+      "method": "POST",
+      "path": "/metaontoos-platform/ontology-kernel-api/commands",
+      "status": 200,
+      "bytes": 147,
+      "durationMs": 154
+    },
+    {
+      "label": "models:active:b1.0",
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-kernel-api/models/active?typeId=ot-review-20261215a-b",
+      "status": 200,
+      "bytes": 367,
+      "durationMs": 125
+    },
+    {
+      "label": "records:create:b",
+      "method": "POST",
+      "path": "/metaontoos-platform/data-api/records/ot-review-20261215a-b",
+      "status": 200,
+      "bytes": 574,
+      "durationMs": 618
+    },
+    {
+      "label": "records:read:b",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/records/ot-review-20261215a-b/review-rec-20261215a-b",
+      "status": 200,
+      "bytes": 262,
+      "durationMs": 144
+    },
+    {
+      "label": "models:active:a-after-b",
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-kernel-api/models/active?typeId=ot-review-20261215a-a",
+      "status": 200,
+      "bytes": 517,
+      "durationMs": 139
+    },
+    {
+      "label": "models:active:b-after-b",
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-kernel-api/models/active?typeId=ot-review-20261215a-b",
+      "status": 200,
+      "bytes": 367,
+      "durationMs": 130
+    },
+    {
+      "label": "records:read:a-after-b",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/records/ot-review-20261215a-a/review-rec-20261215a-a",
+      "status": 200,
+      "bytes": 299,
+      "durationMs": 112
+    },
+    {
+      "label": "records:read:b-after-b",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/records/ot-review-20261215a-b/review-rec-20261215a-b",
+      "status": 200,
+      "bytes": 262,
+      "durationMs": 113
+    },
+    {
+      "label": "records:read:b-under-a",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/records/ot-review-20261215a-a/review-rec-20261215a-b",
+      "status": 404,
+      "bytes": 100,
+      "durationMs": 116
+    },
+    {
+      "label": "records:read:a-under-b",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/records/ot-review-20261215a-b/review-rec-20261215a-a",
+      "status": 404,
+      "bytes": 100,
+      "durationMs": 121
+    },
+    {
+      "label": "records:update:a-after-b",
+      "method": "POST",
+      "path": "/metaontoos-platform/data-api/records/ot-review-20261215a-a",
+      "status": 200,
+      "bytes": 620,
+      "durationMs": 226
+    },
+    {
+      "label": "records:read:a-rev3",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/records/ot-review-20261215a-a/review-rec-20261215a-a",
+      "status": 200,
+      "bytes": 307,
+      "durationMs": 118
+    },
+    {
+      "label": "records:read:b-still",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/records/ot-review-20261215a-b/review-rec-20261215a-b",
+      "status": 200,
+      "bytes": 262,
+      "durationMs": 112
+    }
+  ],
+  "cleanup": {
+    "performed": false,
+    "note": "This tool never deletes. All objects it creates are listed under target; cleanup (if ever supported) is a separate deliberate operation."
+  },
+  "fatal": null,
+  "plan": "Create and publish only the two unique ot-review-<runId>-a/-b types; exercise draft/check/publish/new version/records; never delete or modify existing business types.",
+  "summary": {
+    "stepCount": 15,
+    "passedCount": 15,
+    "failedCount": 0,
+    "failedSteps": []
+  }
+}

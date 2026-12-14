@@ -1,0 +1,57 @@
+{
+  "origin": "https://192.144.136.178",
+  "startedAt": "2026-12-14T16:31:45.333Z",
+  "fixture": "patrol-devices-20261215.xlsx",
+  "checks": [
+    {
+      "id": "open-recognition",
+      "passed": true,
+      "evidence": "click 上传文档识别"
+    },
+    {
+      "id": "select-new-file",
+      "passed": true,
+      "evidence": "distinct patrol-devices workbook selected"
+    },
+    {
+      "id": "upload-click",
+      "passed": true,
+      "evidence": "click 上传并解析"
+    },
+    {
+      "id": "parse-task",
+      "passed": true,
+      "evidence": "new task parsed and 开始 AI 分析 enabled"
+    },
+    {
+      "id": "analyze-click",
+      "passed": true,
+      "evidence": "true"
+    },
+    {
+      "id": "analyze-done",
+      "passed": false,
+      "evidence": "analysis did not finish"
+    }
+  ],
+  "screenshots": [
+    "screens/ui-01-ontology-list.png",
+    "screens/ui-02-file-selected.png",
+    "screens/ui-03-parsed-task.png",
+    "screens/ui-04-analysis-result.png",
+    "screens/ui-99-error.png"
+  ],
+  "candidateTitles": [],
+  "targetOptions": [],
+  "notes": [],
+  "login": {
+    "ok": true,
+    "reusedSession": true,
+    "url": "https://192.144.136.178/workbench"
+  },
+  "panel": "本体中心 · 文件辅助建模\n\n识别候选审核\n\n读取识别任务的文件、候选定义与来源证据；采纳只经内核模型变更命令写入内部 draft，不自动发布。可把单个对象候选新建为独立本体，或选择已有类型关联已有对象；采纳后在本面板显式发布为新版本。\n\n×\n识别任务\n\n任务与候选数据来自识别服务，模型写入走内核命令。\n\n上传文档识别\n从文件开始建模\n选择或拖拽识别文件\n支持 .xlsx/.csv/.docx/.pdf\n1–4 个文件 · 单文件 ≤8 MiB · 合计 ≤16 MiB\n上传并解析\n\n上传后自动解析并生成识别任务；未完成的任务保留在识别任务列表中。\n\npatrol-devices-20261215.xlsx\n分析失败 · 修订 2\npatrol-robots-20261215.xlsx\n分析失败 · 修订 2\nrecognition-equipment.xlsx\n待审核 · 修订 9\npatrol-devices-20261215.xlsx\n\n分析失败 候选 0 个待审核 任务修订 2 · 目标本体修订 0 · 更新于 2026-12-14T16:33:27.133Z\n\nAI 分析\n\n文件已解析。确认文件与表格无误后开始 AI 分析，生成业务对象、关系与语义口径候选；分析只生成候选，不会直接写入模型。\n\n开始 AI 分析\n刷新任务\n\nENGINE_VALIDATION：本体引擎校验未通过，原文件和任务已保留，请核对数据范围与业务说明。\n\nAI 正在分析（已等待 77 秒）…\n\n本体变更摘要\n\n先选择采纳去向：可把单个对象候选“新建为独立本体”（ADR 0024：一个本体就是一个对象类型），写入以候选定义标识命名的独立内核 auto-* draft，仅包含该对象类型；也可选择已有已发布对象类型，把对象候选“关联已有对象”并登记来源绑定（不改写目标对象定义），或采纳关系/语义口径候选。采纳不会自动发布；完成后在本面板显式发布为新版本。候选未勾选按跳过记录。\n\n采纳去向\n请选择采纳去向\n新建为独立本体（来自单个对象候选）\n已有类型：设备\n已有类型：位置\n已有类型：验收设备台账 1212\n已有类型：验收工单-20261211-214052\n已有类型：演示设备台账\n已有类型：Review smoke 20261215a A\n已有类型：Review smoke 20261215a B\n\n请选择采纳去向：可把单个对象候选“新建为独立本体”，或选择已有类型关联已有对象。未选择前不会写入任何模型。\n\n请选择采纳去向。\n\n已选择采纳 0 / 0 个候选；其中关联已有对象 0 个。\n\n核对采纳变更（0）\n\nENGINE_VALIDATION：本体引擎校验未通过，原文件和任务已保留，请核对数据范围与业务说明。\n\n任务状态\n文件 1\n候选项 0\n分析运行 1\n待确认问题 0\n未完成\n文件\npatrol-devices-20261215.xlsx 已解析\n\nxlsx · ooxml-fxp-5.11.2/csv-7.0.3/pdfjs-6.4.299-v1 · 5 KiB · 1 个工作表 · 1 张解析表 · 0 个文本块\n\n解析警告 1 条\n候选定义 0\n\n候选按对象、关系与语义口径分组呈现；采纳前须由业务人员核对定义与证据。\n\n该任务尚无候选定义。\n\n采纳只经内核 adoptRecognitionCandidates 命令；不调用旧识别直写草稿接口。\n\n关闭识别审核",
+  "error": "analysis not completed",
+  "ok": false,
+  "finishedAt": "2026-12-14T16:36:11.462Z",
+  "body": "HuntianOS\n新会话\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\n插件\n自动化任务\n更多\n工作区\n个人工作区\n工作台操作员\n官方网站\n退出登录\n设置\n\nNEO4J · 本体库\n\n本体列表\n\n每个对象类型是一份独立的本体，包含自己的属性、语义、关系、动作与数据绑定。列表按类型列出版本；点开即可编辑并发布该类型的新版本。\n\n上传文档识别\n新建 / 编辑本体\n\n本页 7 个对象类型 · 已隐藏 3 个内部工作副本\n\n设备\n当前生效\n版本 1.0 · 内核修订 2\nengine_4e6ca42c7183c9c9c9ce404510b5ccd7\n位置\n当前生效\n版本 1.0 · 内核修订 2\nengine_b7433fc8753f76d7ef38ab25a42da347\n验收设备台账 1212\n当前生效\n版本 1.3 · 内核修订 2\not-acc-retest1212\n验收工单-20261211-214052\n当前生效\n版本 1.1 · 内核修订 3\not-accept-20261211214052-a\n演示设备台账\n当前生效\n版本 1.2 · 内核修订 2\not-demo-0001\nReview smoke 20261215a A\n当前生效\n版本 1.1 · 内核修订 2\not-review-20261215a-a\nReview smoke 20261215a B\n当前生效\n版本 1.0 · 内核修订 2\not-review-20261215a-b\n\n本体中心 · 文件辅助建模\n\n识别候选审核\n\n读取识别任务的文件、候选定义与来源证据；采纳只经内核模型变更命令写入内部 draft，不自动发布。可把单个对象候选新建为独立本体，或选择已有类型关联已有对象；采纳后在本面板显式发布为新版本。\n\n×\n识别任务\n\n任务与候选数据来自识别服务，模型写入走内核命令。\n\n上传文档识别\n从文件开始建模\n选择或拖拽识别文件\n支持 .xlsx/.csv/.docx/.pdf\n1–4 个文件 · 单文件 ≤8 MiB · 合计 ≤16 MiB\n上传并解析\n\n上传后自动解析并生成识别任务；未完成的任务保留在识别任务列表中。\n\npatrol-devices-20261215.xlsx\n分析失败 · 修订 2\npatrol-robots-20261215.xlsx\n分析失败 · 修订 2\nrecognition-equipment.xlsx\n待审核 · 修订 9\npatrol-devices-20261215.xlsx\n\n分析失败 候选 0 个待审核 任务修订 2 · 目标本体修订 0 · 更新于 2026-12-14T16:33:27.133Z\n\nAI 分析\n\n文件已解析。确认文件与表格无误后开始 AI 分析，生成业务对象、关系与语义口径候选；分析只生成候选，不会直接写入模型。\n\n开始 AI 分析\n刷新任务\n\nENGINE_VALIDATION：本体引擎校验未通过，原文件和任务已保留，请核对数据范围与业务说明。\n\nAI 正在分析（已等待 77 秒）…\n\n本体变更摘要\n\n先选择采纳去向：可把单个对象候选“新建为独立本体”（ADR 0024：一个本体就是一个对象类型），写入以候选定义标识命名的独立内核 auto-* draft，仅包含该对象类型；也可选择已有已发布对象类型，把对象候选“关联已有对象”并登记来源绑定（不改写目标对象定义），或采纳关系/语义口径候选。采纳不会自动发布；完成后在本面板显式发布为新版本。候选未勾选按跳过记录。\n\n采纳去向\n请选择采纳去向\n新建为独立本体（来自单个对象候选）\n已有类型：设备\n已有类型：位置\n已有类型：验收设备台账 1212\n已有类型：验收工单-20261211-214052\n已有类型：演示设备台账\n已有类型：Review smoke 20261215a A\n已有类型：Review smoke 20261215a B\n\n请选择采纳去向：可把单个对象候选“新建为独立本体”，或选择已有类型关联已有对象。未选择前不会写入任何模型。\n\n请选择采纳去向。\n\n已选择采纳 0 / 0 个候选；其中关联已有对象 0 个。\n\n核对采纳变更（0）\n\nENGINE_VALIDATION：本体引擎校验未通过，原文件和任务已保留，请核对数据范围与业务说明。\n\n任务状态\n文件 1\n候选项 0\n分析运行 1\n待确认问题 0\n未完成\n文件\npatrol-devices-20261215.xlsx 已解析\n\nxlsx · ooxml-fxp-5.11.2/csv-7.0.3/pdfjs-6.4.299-v1 · 5 KiB · 1 个工作表 · 1 张解析表 · 0 个文本块\n\n解析警告 1 条\n候选定义 0\n\n候选按对象、关系与语义口径分组呈现；采纳前须由业务人员核对定义与证据。\n\n该任务尚无候选定义。\n\n采纳只经内核 adoptRecognitionCandidates 命令；不调用旧识别直写草稿接口。\n\n关闭识别审核\n发消息或创建任务, / 调用指令, @ 文件或对话\n工作区内修改\nDeepSeek-V4-Pro\nLow"
+}

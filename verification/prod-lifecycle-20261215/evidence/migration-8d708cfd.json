@@ -1,0 +1,163 @@
+{
+  "origin": "https://192.144.136.178",
+  "startedAt": "2026-12-14T16:25:40.652Z",
+  "apply": true,
+  "readOnly": false,
+  "now": "2026-12-14T16:25:37.698Z",
+  "backupFile": ".local/mixed-type-repair-backup-8d708cfd.json",
+  "summary": {
+    "mixedActiveModels": 1,
+    "plannedTargetVersions": [
+      {
+        "modelId": "ot-acc-retest1212",
+        "from": "1.2",
+        "to": "1.3"
+      }
+    ],
+    "newTypes": [
+      {
+        "typeId": "engine_4e6ca42c7183c9c9c9ce404510b5ccd7",
+        "version": "1.0"
+      },
+      {
+        "typeId": "engine_b7433fc8753f76d7ef38ab25a42da347",
+        "version": "1.0"
+      }
+    ],
+    "draftsToRepair": [
+      "ot-acc-retest1212@auto-kf-ff4b628fffe23d63d8943dac"
+    ],
+    "instances": [
+      {
+        "modelId": "ot-acc-retest1212",
+        "counts": {
+          "ot-acc-retest1212": 0,
+          "engine_4e6ca42c7183c9c9c9ce404510b5ccd7": 0,
+          "engine_b7433fc8753f76d7ef38ab25a42da347": 0
+        }
+      }
+    ],
+    "staleCanonicalDrafts": [
+      "ot-demo-0001@auto-reg-10be4c75fa5936be5505df1a"
+    ],
+    "reviewedPendingDrafts": []
+  },
+  "operations": [
+    {
+      "step": "repair-internal-drafts",
+      "modelId": "ot-acc-retest1212",
+      "results": [
+        {
+          "version": "auto-kf-ff4b628fffe23d63d8943dac",
+          "action": "draft-cleaned",
+          "receipt": {
+            "kind": "saveModel",
+            "entityId": "ot-acc-retest1212",
+            "revision": 3
+          },
+          "digest": "5b758641bf77e3a7986f81be1d1282bb32482468c68398f584d0679047c13232"
+        }
+      ]
+    },
+    {
+      "step": "mark-consumed-canonical-drafts",
+      "results": [
+        {
+          "modelId": "ot-demo-0001",
+          "version": "auto-reg-10be4c75fa5936be5505df1a",
+          "action": "draft-marked-promoted",
+          "receipt": {
+            "kind": "saveModel",
+            "entityId": "ot-demo-0001",
+            "revision": 4
+          },
+          "digest": "2ad535ddece40234009c37d662556bd27cb275e39f5514eb764f526b1e18e0d4"
+        }
+      ]
+    },
+    {
+      "step": "publish-new-type",
+      "typeId": "engine_4e6ca42c7183c9c9c9ce404510b5ccd7"
+    },
+    {
+      "typeId": "engine_4e6ca42c7183c9c9c9ce404510b5ccd7",
+      "version": "1.0",
+      "action": "saved",
+      "digest": "8c0d5e6383f90308cf934a9ef3b63856852009b019eb7eb1bab7b2b9ce332968",
+      "receipt": {
+        "kind": "saveModel",
+        "entityId": "engine_4e6ca42c7183c9c9c9ce404510b5ccd7",
+        "revision": 1
+      }
+    },
+    {
+      "typeId": "engine_4e6ca42c7183c9c9c9ce404510b5ccd7",
+      "version": "1.0",
+      "action": "published",
+      "digest": "8c0d5e6383f90308cf934a9ef3b63856852009b019eb7eb1bab7b2b9ce332968",
+      "receipt": {
+        "kind": "publishModel",
+        "entityId": "engine_4e6ca42c7183c9c9c9ce404510b5ccd7",
+        "revision": 2
+      },
+      "name": "设备"
+    },
+    {
+      "step": "publish-new-type",
+      "typeId": "engine_b7433fc8753f76d7ef38ab25a42da347"
+    },
+    {
+      "typeId": "engine_b7433fc8753f76d7ef38ab25a42da347",
+      "version": "1.0",
+      "action": "saved",
+      "digest": "098a07e398f773dc9582252f89f6cf4b4e00883d6d91cec348863541fd4a5c89",
+      "receipt": {
+        "kind": "saveModel",
+        "entityId": "engine_b7433fc8753f76d7ef38ab25a42da347",
+        "revision": 1
+      }
+    },
+    {
+      "typeId": "engine_b7433fc8753f76d7ef38ab25a42da347",
+      "version": "1.0",
+      "action": "published",
+      "digest": "098a07e398f773dc9582252f89f6cf4b4e00883d6d91cec348863541fd4a5c89",
+      "receipt": {
+        "kind": "publishModel",
+        "entityId": "engine_b7433fc8753f76d7ef38ab25a42da347",
+        "revision": 2
+      },
+      "name": "位置"
+    },
+    {
+      "step": "publish-corrected-target",
+      "typeId": "ot-acc-retest1212",
+      "fromVersion": "1.2",
+      "toVersion": "1.3"
+    },
+    {
+      "typeId": "ot-acc-retest1212",
+      "version": "1.3",
+      "action": "saved",
+      "digest": "1810eee2b44673c74543ca37d2174e36fc4e59aa4bea2f0bd4b6888d4e6348cb",
+      "receipt": {
+        "kind": "saveModel",
+        "entityId": "ot-acc-retest1212",
+        "revision": 1
+      }
+    },
+    {
+      "typeId": "ot-acc-retest1212",
+      "version": "1.3",
+      "action": "published",
+      "digest": "1810eee2b44673c74543ca37d2174e36fc4e59aa4bea2f0bd4b6888d4e6348cb",
+      "receipt": {
+        "kind": "publishModel",
+        "entityId": "ot-acc-retest1212",
+        "revision": 2
+      },
+      "name": "验收设备台账 1212"
+    }
+  ],
+  "finishedAt": "2026-12-14T16:25:47.944Z"
+}

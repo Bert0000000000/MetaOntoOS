@@ -185,3 +185,13 @@ node verification/prod-lifecycle-20261215/lifecycle-smoke.mjs --mutations `
 - 只读脚本会留下一个登录会话（不调用 logout）；重复运行受登录限流（8 次/分钟/账号）。请勿在短时间内循环运行。
 - 证据 JSON 中 `accountId` 是账号 UUID（非凭据）；`requests[]` 不含请求体/响应体/头。`lifecycle-smoke.mjs` 证据里的 `values` 仅为本次测试记录的业务字段值（`reviewCode` 等合成值）。
 - 任何运行失败都先看 `summary.failedChecks` / `fatal`；单类型 active 502 修复后，`verify-online.mjs` 应恢复 exit 0，否则请保留证据并按缺陷处理。
+
+## 5) 2026-12-15 发布后实测补充（运行版本 `8d708cfd`）
+
+本节记录修复真正发布后的结果，覆盖上文“尚未对生产执行写入”的旧基线：
+
+- 只读回归：`evidence/readonly-8d708cfd-20261215.json`，**exit 0，4/4 checks，0 defect**；全部 active 类型为 canonical 单类型模型。
+- 在线写入冒烟：`evidence/lifecycle-20261215a.json`，**exit 0，15/15 steps**；仅创建并保留 `ot-review-20261215a-a`（已发布 1.1）与 `ot-review-20261215a-b`（1.0）及两条记录，未修改既有业务类型。
+- 迁移报告：`evidence/migration-8d708cfd.json`；修复后原混合模型成为新 1.3，设备/位置成为各自 1.0 类型。
+- 浏览器补验：`ui-platform-records-20261215.mjs` → `evidence/ui-platform-records-20261215.json`（7/7 pass，平台记录列出全部 active 类型并读回既有记录）。
+- 浏览器新类型采纳：`ui-recognition-20261215.mjs` 上传/解析/去向选择界面可用，但两份新工作簿的 AI 分析在生产返回 `ENGINE_VALIDATION`，候选为 0，整链未完成；详见 `evidence/ui-recognition-20261215.json` 与 `docs/development/2026-12-15-ontology-lifecycle-review-remediation.md` §4.2。该脚本在分析失败时以 exit 1 结束，不应当作通过证据。
