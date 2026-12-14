@@ -1,0 +1,37 @@
+{
+  "origin": "https://192.144.136.178",
+  "startedAt": "2026-12-14T23:36:57.061Z",
+  "checks": [
+    {
+      "id": "home-shows-library-not-single-fallback",
+      "passed": true,
+      "evidence": {
+        "objects": "9",
+        "relations": "1",
+        "properties": "24",
+        "note": "全部已发布对象类型 · 草稿不计入",
+        "notice": "",
+        "nodes": 9
+      }
+    },
+    {
+      "id": "home-active-count-matches-center-active",
+      "passed": true,
+      "evidence": {
+        "homeObjects": "9",
+        "centerSummary": "本页 9 个对象类型 · 共 9 个（生效 9 个） · 已隐藏 6 个内部工作副本"
+      }
+    }
+  ],
+  "home": {
+    "objects": "9",
+    "relations": "1",
+    "properties": "24",
+    "note": "全部已发布对象类型 · 草稿不计入",
+    "notice": "",
+    "nodes": 9
+  },
+  "ontologySummary": "本页 9 个对象类型 · 共 9 个（生效 9 个） · 已隐藏 6 个内部工作副本",
+  "ok": true,
+  "finishedAt": "2026-12-14T23:37:29.636Z"
+}

@@ -1,0 +1,14 @@
+{
+  "origin": "http://127.0.0.1:3103",
+  "home": {
+    "objects": "331",
+    "relations": "301",
+    "properties": "2461",
+    "notice": "",
+    "note": "全部已发布对象类型 · 草稿不计入",
+    "statsAria": "全部已发布对象类型统计，仅统计当前生效版本",
+    "nodes": 331
+  },
+  "ontologySummary": "本页 12 个对象类型 · 共 332 个（生效 331 个 · 草稿 1 个） · 已隐藏 4 个内部工作副本",
+  "match": true
+}

@@ -1,0 +1,39 @@
+{
+  "tool": "local-home-ontology-consistency",
+  "date": "2026-12-15",
+  "origin": "http://127.0.0.1:3103",
+  "sourceRevisionWithFix": "c1c616daa6bed0f5789752717c08515b4c32672f",
+  "originalMismatch": {
+    "homeBefore": {"objects": 1, "relations": 0, "properties": 4, "nodeSample": "生命周期验收对象"},
+    "ontologyCenterBefore": "本页 12 个对象类型 · 共 332 个 · 已隐藏 4 个内部工作副本",
+    "rootCause": "After ADR 0024 retired the workspace-wide active pointer, loadActiveKernelSnapshot fell back to the first active directory row and rendered that single type as the whole home ontology."
+  },
+  "overviewApi": {
+    "path": "/metaontoos-platform/ontology-kernel-api/models/active-overview",
+    "httpStatus": 200,
+    "localLatencyMs": 4304,
+    "bytes": 404354,
+    "dataRevision": "1687",
+    "models": 331,
+    "objectTypes": 331,
+    "properties": 2461,
+    "relationTypes": 301
+  },
+  "afterFix": {
+    "home": {"objects": 331, "relations": 301, "properties": 2461, "renderedNodes": 331, "note": "全部已发布对象类型 · 草稿不计入", "statsAria": "全部已发布对象类型统计，仅统计当前生效版本"},
+    "ontologyCenterSummary": "本页 12 个对象类型 · 共 332 个（生效 331 个 · 草稿 1 个） · 已隐藏 4 个内部工作副本",
+    "explanation": "Home counts active published types only; the center also lists one user draft, so its total 332 is split explicitly into 331 active and 1 draft.",
+    "match": true
+  },
+  "screenshots": [
+    "verification/prod-lifecycle-20261215/local-review-screens/home-overview-331-301-2461.png",
+    "verification/prod-lifecycle-20261215/local-review-screens/ontology-center-summary-331-active-plus-1-draft.png"
+  ],
+  "tests": {
+    "backendTargeted": {"passed": 28, "total": 28, "files": ["ontology-kernel-platform-http.test.ts", "ontology-kernel-platform-service.test.ts"]},
+    "frontend": {"passed": 835, "total": 835},
+    "orbitBuilder": {"passed": 11, "total": 11},
+    "hostNewRouteAndExistingSuite": "new active-overview host test and orbit builder tests pass; host full file retains baseline 256 KiB ECONNRESET case",
+    "typecheck": {"backend": "pass", "dshWorkbench": "pass", "frontendWorkbench": "pass"}
+  }
+}

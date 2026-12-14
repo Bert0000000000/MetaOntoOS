@@ -121,6 +121,23 @@
 4. **新增回归**：`model-workspace-components.test.mjs` 增加「版本页边界上的类型只出现一次、全目录聚合并按类型分页」用例；`platform-records-components.test.mjs` 增加业务名称增强用例；前端全量 **835/835 pass**、typecheck 0 error、build 通过。
 5. **上线闭环**：本地纠偏已提交为 **`21210035a0a3e7ca1cff4cad1f9509f4a923112f`** 并再次通过受限控制器发布成功（`previous_revision=8d708cfd…`；`/_metaontoos/release.json` 读回同一 SHA）。发布后只读回归 4/4、0 defect；真实浏览器打开生产的业务对象页，9 个 active 类型的平台记录选项均显示业务名 + typeId（如 `设备（engine_4e6ca42c…）`、`验收设备台账 1212（ot-acc-retest1212）`），证据为 `verification/prod-lifecycle-20261215/evidence/readonly-21210035-20261215.json` 与 `ui-platform-records-hotfix-21210035.json`。本轮本地证据同时归档在 `evidence/local-fixed-instance-review-20261215.json` 与 `local-review-screens/`。
 
+### 4.5 首页与本体中心口径统一（2026-12-15）
+
+用户指出本地“首页的数据和本体中心的数据对不上”。真实浏览器复现：**首页显示「1 本体 / 0 业务关系 / 4 本体属性」且只画出一个「生命周期验收对象」节点；本体中心显示 331 个生效对象类型 + 1 个用户草稿（总计 332）**。这不是统计延迟，而是 ADR 0024 后的真实口径错误：
+
+- **根因**：`integrations/dsh-workbench/src/client.tsx` 的 `loadActiveKernelSnapshot` 仍先读工作区级 `/models/active`；ADR 0024 后该指针返回 404，随后 fallback 只取目录中**第一个** active 对象类型并把它当作“整个首页本体模型”渲染。单类型时代这套 fallback 合理，类型库时代则把 1 个类型误报成全部本体。
+- **修正（代码提交 `c1c616da`）**：
+  1. 内核新增只读接口 `GET /api/ontology/kernel/models/active-overview`：固定同一 `dataRevision` 返回**全部 active 且已发布**的模型记录（`models[]`，按 `modelId` 稳定排序；草稿、历史版本、内部 auto 草稿不进入；检查 `model:read` 与各模型资源权限、数据修订漂移）。
+  2. 宿主 `semantic-api-host.mjs` 白名单新增 `models/active-overview`（只读、无查询参数、经宿主令牌转发）；新增控制器/服务/宿主及主页聚合器测试。
+  3. 首页 `OrbitHome` 改用新的 `orbitModelSource`：`orbitModelFromActiveOverview` 将全库 active 类型聚合为星图节点、属性与关系（关系按 relationType 的 role 端点连接；缺失 active 端点不画不计数），不再调用单模型 fallback。`modelSnapshot` 保留给原图表通道，不再发布到首页 live source。
+  4. 本体中心摘要明确拆分口径：显示「共 332 个（生效 331 个 · 草稿 1 个）」；首页标注「全部已发布对象类型 · 草稿不计入」、无障碍标签「全部已发布对象类型统计，仅统计当前生效版本」。
+- **本地实测**（`http://127.0.0.1:3103`，真实浏览器 + 真 API）：
+  - 新接口 HTTP 200，404,354 bytes，约 4.3s，`dataRevision=1687`，返回 331 个 active 模型；聚合 **331 对象类型 / 2,461 属性 / 301 关系定义**。
+  - 修复后首页 **331 本体 / 301 业务关系 / 2,461 本体属性**，iframe 渲染 331 个节点、无错误提示；本体中心摘要 **共 332 个（生效 331 个 · 草稿 1 个）**，与首页的 331 生效类型一致；草稿差异显式可见。
+  - 截图与机器证据：`verification/prod-lifecycle-20261215/local-review-screens/home-overview-331-301-2461.png`、`ontology-center-summary-331-active-plus-1-draft.png`、`evidence/local-home-ontology-consistency-20261215.json`。
+- **测试**：后端定向 28/28（含新 overview 路由/服务漂移与 active-only 测试）；前端 835/835；orbit 聚合器 11/11；`backend`、`dsh-workbench`、`frontend/packages/workbench` typecheck 均 0 error。宿主整文件仍有既有 256 KiB ECONNRESET 基线失败，新 overview 用例通过。
+- **上线闭环**：`c1c616daa6bed0f5789752717c08515b4c32672f` 经受限控制器发布成功（`previous_revision=21210035…`，`/_metaontoos/release.json` 返回同一 SHA）；发布后只读回归 4/4、0 defect（`evidence/readonly-c1c616da-20261215.json`）。生产真实浏览器验证：首页 **9 本体 / 1 业务关系 / 24 本体属性 / 9 个节点**、标注「全部已发布对象类型 · 草稿不计入」；本体中心「共 9 个（生效 9 个）」与首页一致（`evidence/ui-home-ontology-c1c616da-20261215.json`、`screens/home-overview-c1c616da-20261215.png`）。
+
 ## 5. 剩余风险与未闭环项
 
 以下由多角色审计确认，但**不在本轮可安全落地的修复范围**，不得因本轮上线而视为已解决：
