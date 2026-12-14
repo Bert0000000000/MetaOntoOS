@@ -45,6 +45,9 @@ export type ModelDirectoryItem = ModelRef & {
   objectTypeId?:string;objectTypeName?:string;
 };
 export type ModelDirectory = {engine:'neo4j';dataRevision:string;authorizationRevision:string;items:ModelDirectoryItem[];pagination:{page:number;pageSize:number;total:number;totalPages:number}};
+/** Every active published object type, read at one pinned data revision for the home overview. */
+export type ActiveModelOverviewItem = {model:ModelRef;revision:number;definition:ModelDefinition};
+export type ActiveModelOverview = {engine:'neo4j';dataRevision:string;authorizationRevision:string;models:ActiveModelOverviewItem[]};
 export type ModelCheck = {model:ModelRef;revision:number;status:ModelRecord['status'];valid:boolean;issues:Array<{code:string}>};
 /**
  * Phase 3 recognition adoption (D7): a candidate decision is a model-change request, not a

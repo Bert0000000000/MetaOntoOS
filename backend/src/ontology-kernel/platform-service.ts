@@ -2,7 +2,7 @@ import type {RuntimeConfig} from '../config.ts';
 import type {PersistedCurrentSessionEvidence} from '../identity/current-session.ts';
 import type {SemanticCatalog,SemanticPage,SemanticObject,SemanticRelation,SemanticQuery,SemanticStatus,SemanticPathQuery,SemanticPaths,SemanticPath} from '../../../frontend/packages/workbench/src/contracts/semantic-data.ts';
 import {DomainError} from '../ontology/domain.ts';
-import {KernelError,type AuthorizationRequest,type Command,type KernelStore,type KernelTransaction,type ModelDirectoryQuery,type ModelDirectory,type ModelCheck,type ModelRecord,type RecognitionAdoptionExecutor} from './contracts.ts';
+import {KernelError,type AuthorizationRequest,type Command,type KernelStore,type KernelTransaction,type ModelDirectoryQuery,type ModelDirectory,type ModelCheck,type ModelRecord,type RecognitionAdoptionExecutor,type ActiveModelOverview} from './contracts.ts';
 import {identifier,revision,validateModel} from './validation.ts';
 import {PATH_LIMITS,findObjectPaths} from './path-query.ts';
 import {Neo4jKernelStore} from './neo4j/store.ts';
@@ -220,6 +220,28 @@ export class PlatformKernelService {
   const ref=await store.transaction(lease.workspaceId,false,tx=>tx.getActiveModel(typeId??this.config.workspaceId));
   return ref?kernel.readModel(lease,{workspaceId:lease.workspaceId,key:{modelId:ref.modelId,version:ref.version}}):null;
  },'model:read',typeId);}
+ /**
+  * Read every active published object type at one pinned data revision. ADR 0024 has no
+  * workspace-wide current model; the home overview must therefore aggregate the whole active
+  * library instead of guessing one type and presenting it as the ontology. Only the active
+  * version selected by each model's own pointer is returned, never drafts or history.
+  */
+ async activeModelOverview(identity:Identity):Promise<ActiveModelOverview>{return this.run(identity,async(lease,store)=>{
+  const start=await store.transaction(lease.workspaceId,false,async tx=>{
+   const dataRevision=await modelRevision(tx);
+   const models:ActiveModelOverview['models']=[];
+   for(const record of await browse(tx).listPublishedModels()){
+    const d=record.definition,active=await tx.getActiveModel(d.modelId);
+    if(active?.version===d.version&&active.digest===record.digest)models.push({model:{modelId:d.modelId,version:d.version,digest:record.digest},revision:record.revision,definition:d});
+   }
+   models.sort((a,b)=>a.model.modelId<b.model.modelId?-1:a.model.modelId>b.model.modelId?1:0);
+   return {dataRevision,models};
+  });
+  await this.modelAccess(lease);for(const item of start.models)await this.modelAccess(lease,item.model.modelId);
+  if(start.dataRevision!==await store.transaction(lease.workspaceId,false,modelRevision))changed();
+  lease.assertUnexpired();
+  return {engine:'neo4j',authorizationRevision:lease.authorizationRevision,...start};
+ },'model:read');}
  private async modelAccess(lease:AuthorizationLease,resourceId?:string){
   const decision=await lease.authorizer({workspaceId:lease.workspaceId,principalId:lease.principalId,action:'model:read',...(resourceId===undefined?{}:{resourceId})});
   if(decision.revision!==lease.authorizationRevision)throw new KernelError('AUTHORIZATION_CHANGED','Authorization changed');

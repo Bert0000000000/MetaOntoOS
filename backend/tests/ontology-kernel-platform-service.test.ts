@@ -71,6 +71,20 @@ test('semantic catalog exposes each model active pointer and no workspace marker
  assert.equal(catalog.models.filter((m:any)=>m.active).length,2);
  assert.ok(catalog.models.every((m:any)=>m.workspaceActive===undefined),'the workspace marker is retired');
 });
+test('active overview returns every active published type at one pinned revision and rejects drift',async()=>{
+ const f=fixture();
+ const old={...model,definition:{...model.definition,version:'0'},digest:'0'.repeat(64),revision:1};
+ const other={definition:{modelId:'other',version:'1',objectTypes:[{id:'other',name:'另一个类型',properties:[]}],relationTypes:[]},digest:'b'.repeat(64),revision:3,status:'published'};
+ f.tx.listPublishedModels=async()=>[old,model,other];
+ (f.tx as any).getActiveModel=async(id:string)=>id==='other'?{modelId:'other',version:'1',digest:other.digest}:{modelId:'m',version:'1',digest:model.digest};
+ const api=new service.PlatformKernelService({ontologyKernel:{provider:'neo4j'},workspaceId:'w'},f.authority,()=>f.store);
+ const overview=await api.activeModelOverview(identity);
+ assert.deepEqual(overview.models.map((item:any)=>[item.model.modelId,item.model.version]),[['m','1'],['other','1']]);
+ assert.equal(overview.dataRevision,'1');assert.equal(overview.authorizationRevision,'0');assert.ok(overview.models.every((item:any)=>item.definition.objectTypes.length>0));
+ assert.equal(overview.models.some((item:any)=>item.model.version==='0'),false,'historical published versions stay out of the home overview');
+ const list=f.tx.listPublishedModels;f.tx.listPublishedModels=async()=>{f.setRevision('2');return list();};
+ await assert.rejects(api.activeModelOverview(identity),{code:'SEMANTIC_REVISION_CHANGED'});
+});
 test('object-scoped grants authorize one object through the platform service and deny the next',async()=>{
  const f=fixture();const api=new service.PlatformKernelService({ontologyKernel:{provider:'neo4j'}},f.authority,()=>f.store);
  f.state.roles[0]!.effective!.grants=[{resourceId:'object:o',actions:['read'],effect:'allow',recordScope:'all',hiddenFields:[]}];

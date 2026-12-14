@@ -34,7 +34,7 @@ function route(path,isKernel){
   if(m&&uuid(m[1]))return{kind:m[2]?'mapping-action':'static',method:m[2]?'POST':'GET',runId:m[1]};return undefined;
  }
  if(!isKernel){if(path==='/status'||path==='/catalog')return{kind:'static',method:'GET'};if(path==='/table')return{kind:'table',method:'GET'};if(path==='/objects'||path==='/relations')return{kind:'page',method:'GET'};if(path==='/paths')return{kind:'paths',method:'GET'};const m=/^\/(objects|relations)\/([^/]+)$/.exec(path);if(m&&segment(m[2])!==undefined)return{kind:'detail',method:'GET'};}
- else{if(path==='/models')return{kind:'models',method:'GET'};if(path==='/models/active')return{kind:'active-model',method:'GET'};if(path==='/commands')return{kind:'command',method:'POST'};const m=/^\/models\/([^/]+)\/versions\/([^/]+)(\/check)?$/.exec(path);if(m&&segment(m[1])!==undefined&&segment(m[2])!==undefined)return{kind:m[3]?'model-check':'detail',method:m[3]?'POST':'GET'};const op=/^\/operations\/([^/]+)$/.exec(path);if(op&&segment(op[1])!==undefined)return{kind:'static',method:'GET'};}
+ else{if(path==='/models')return{kind:'models',method:'GET'};if(path==='/models/active-overview')return{kind:'active-overview',method:'GET'};if(path==='/models/active')return{kind:'active-model',method:'GET'};if(path==='/commands')return{kind:'command',method:'POST'};const m=/^\/models\/([^/]+)\/versions\/([^/]+)(\/check)?$/.exec(path);if(m&&segment(m[1])!==undefined&&segment(m[2])!==undefined)return{kind:m[3]?'model-check':'detail',method:m[3]?'POST':'GET'};const op=/^\/operations\/([^/]+)$/.exec(path);if(op&&segment(op[1])!==undefined)return{kind:'static',method:'GET'};}
  return undefined;
 }
 function validQuery(kind,raw){
@@ -75,6 +75,7 @@ function validQuery(kind,raw){
   const keys=[...p.keys()];if(keys.length!==1||keys[0]!=='typeId')return false;
   return id(p.get('typeId'));
  }
+ if(kind==='active-overview')return false;
  if(kind==='table'){
   const p=new URLSearchParams(raw);if(!raw||p.toString()!==raw)return false;
   for(const [key,value]of p){

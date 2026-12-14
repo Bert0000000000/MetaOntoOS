@@ -58,3 +58,33 @@ test('home prefers the formal frontend working model and a corrupt formal save c
   assert.equal(read(storage,ontology.createDemo).objects.length,4);
   assert.equal(read({getItem:key=>key===ONTOLOGY_STORAGE_KEY?'{corrupt':JSON.stringify(ontology.createDemo())},ontology.createDemo).status,'unavailable');
 });
+test('active-library overview aggregates every active type, its properties and declared relations',()=>{
+ const build=implementation.orbitModelFromActiveOverview??(()=>undefined);
+ const overview={engine:'neo4j',dataRevision:'17',models:[
+  {model:{modelId:'equipment',version:'1.1',digest:'a'.repeat(64)},revision:2,definition:{modelId:'equipment',version:'1.1',relationTypes:[{id:'rel-owned-by',name:'归属',roles:[{id:'member',objectTypeIds:['equipment']},{id:'owner',objectTypeIds:['plant']}]}],objectTypes:[{id:'equipment',name:'设备',description:'生产设备',properties:[{id:'code',name:'编码',key:'code',type:'string',required:true,identifier:true},{id:'power',name:'功率',type:'number'}]}]}},
+  {model:{modelId:'plant',version:'2.0',digest:'b'.repeat(64)},revision:3,definition:{modelId:'plant',version:'2.0',relationTypes:[],objectTypes:[{id:'plant',name:'工厂',properties:[{id:'name',name:'名称',type:'string',required:true},{id:'area',name:'面积',type:'number'}]}]}},
+ ]};
+ const graph=build(overview);
+ assert.equal(graph?.status,'ready');
+ assert.equal(graph.source,'live');
+ assert.equal(graph.objects.length,2);
+ assert.equal(graph.relations.length,1);
+ assert.equal(graph.objects.reduce((sum,item)=>sum+item.properties.length,0),4);
+ assert.equal(graph.objects.find(item=>item.id==='equipment').properties[0].type,'文本');
+ assert.deepEqual({a:graph.relations[0].a,b:graph.relations[0].b,name:graph.relations[0].name},{a:'equipment',b:'plant',name:'归属'});
+});
+test('overview skips relations with absent endpoints, neutralizes stale parents, and rejects malformed payloads',()=>{
+ const build=implementation.orbitModelFromActiveOverview??(()=>undefined);
+ const overview={models:[
+  {definition:{modelId:'a',version:'1',objectTypes:[{id:'a',name:'A',parentId:'missing',properties:[]}],relationTypes:[{id:'r1',name:'悬空关系',roles:[{id:'l',objectTypeIds:['a']},{id:'r',objectTypeIds:['not-active']}]}]}},
+  {definition:{modelId:'b',version:'1',objectTypes:[{id:'b',name:'B',parentId:'a',properties:[]}],relationTypes:[]}},
+ ]};
+ const graph=build(overview);
+ assert.equal(graph.status,'ready');
+ assert.equal(graph.objects.length,2);
+ assert.equal(graph.relations.length,0);
+ assert.equal(graph.objects.find(item=>item.id==='a').parentId,'');
+ assert.equal(graph.objects.find(item=>item.id==='b').parentId,'a');
+ for(const bad of [null,{}, {models:[{definition:{objectTypes:'nope'}}]},{models:[{definition:{objectTypes:[{id:'x',name:'X',properties:'nope'}],relationTypes:[]}}]}])assert.equal(build(bad).status,'unavailable');
+ assert.equal(build({models:[]}).status,'ready');
+});

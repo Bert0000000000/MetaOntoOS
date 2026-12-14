@@ -14,11 +14,11 @@ export function OrbitHome({onOpenCenter}:{onOpenCenter:(id:string)=>void}) {
     const bootstrap=`window.MetaOntoOSOrbitInput=${serializeOrbitValue(model)};window.MetaOntoOSOrbitInitial=${serializeOrbitValue(ui.current)};window.MetaOntoOSOrbitBridge=${serializeOrbitValue(origin)};`;
     return markup.replace('<html lang="zh-CN">','<html lang="zh-CN" data-metaontoos-platform-orbit="true">')
       .replace('<title>MetaOntoOS · 本体星图效果稿</title>','<title>HuntianOS · 平台首页</title>')
-      .replace('aria-label="全模型示例统计"','aria-label="当前本体模型统计"')
+      .replace('aria-label="全模型示例统计"','aria-label="全部已发布对象类型统计，仅统计当前生效版本"')
       .replace('<link rel="stylesheet" href="orbit.css">',`<style>${styles}</style>`)
       .replace('<script src="orbit-effects.js" defer></script>',`<script>${effects.replace(/<\/script/gi,'<\\/script')}</script>`)
       .replace('<script src="orbit.js" defer></script>',`<script>${bootstrap}</script>`)
-      .replace('</body>',`<script>${script.replace('当前本体模型 · 本地原型数据','当前本体模型').replace(/<\/script/gi,'<\\/script')}</script></body>`);
+      .replace('</body>',`<script>${script.replace("input.source==='saved'?'当前本体模型 · 本地原型数据':'本体中心初始示例'","input.source==='seed'?'本体中心初始示例':'全部已发布对象类型 · 草稿不计入'").replace(/<\/script/gi,'<\\/script')}</script></body>`);
   },[model,origin]);
   useEffect(()=>{
     const receive=(event:MessageEvent)=>{

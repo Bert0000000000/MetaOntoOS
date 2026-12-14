@@ -391,3 +391,18 @@ test('additive object type names reach the workbench and are ignored by active-m
  assert.deepEqual(await(await activeGet(f,'/models?page=1&pageSize=50')).json(),directory,'the directory is forwarded unchanged, including the additive name fields');
  assert.deepEqual(await(await activeGet(f)).json(),activeRecord,'the active-model adapter reads the exact pointer');
 });
+test('active overview is forwarded read-only as one whole-library payload and rejects queries',async t=>{
+ const f=await fixture(t);
+ const overview={engine:'neo4j',dataRevision:'17',authorizationRevision:'auth',models:[]};
+ f.respond(200,JSON.stringify(overview));
+ const response=await fetch(f.origin+kernel+'/models/active-overview',{headers:{Cookie:'metaontoos_session=current'}});
+ assert.equal(response.status,200);
+ assert.deepEqual(await response.json(),overview);
+ assert.equal(f.seen.length,1);
+ assert.equal(f.seen[0].url,'/api/ontology/kernel/models/active-overview');
+ assert.equal(f.seen[0].headers.authorization,'Bearer private-host');
+ for(const path of ['/models/active-overview?typeId=m','/models/active-overview?page=1','/models/active-overview?']){assert.equal((await fetch(f.origin+kernel+path,{headers:{Cookie:'metaontoos_session=current'}})).status,400,path);}
+ assert.equal(f.seen.length,1,'invalid overview queries never reach the upstream kernel');
+ const post=await fetch(f.origin+kernel+'/models/active-overview',{method:'POST',headers:{Origin:f.origin,Cookie:'metaontoos_session=current','Content-Type':'application/json'},body:'{}'});
+ assert.equal(post.status,405);assert.equal(f.seen.length,1);
+});

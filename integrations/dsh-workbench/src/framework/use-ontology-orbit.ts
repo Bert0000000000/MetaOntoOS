@@ -5,19 +5,19 @@ import type { OrbitModel } from './ontology-orbit-model';
 import { ONTOLOGY_STORAGE_KEY } from '../../../../frontend/packages/workbench/src/services/ontology-service';
 import { liveOntologyLoader, liveOntologySnapshot, subscribeLiveOntology } from './ontology-live-source';
 
-type LiveSnapshot = NonNullable<ReturnType<typeof liveOntologySnapshot>>;
+type LiveSnapshot = OrbitModel;
 export function useOntologyOrbit() {
   const [model,setModel]=useState<OrbitModel>({status:'loading',source:'seed',objects:[],relations:[],message:'正在读取本体模型…'});
   useEffect(()=>{
     const live = liveOntologyLoader();
     if (live) {
       let active = true, abort: AbortController | null = null;
-      // The loader resolves the kernel active published model; the returned snapshot is authoritative
-      // and the shared live source keeps other published snapshots for the same identity generation.
-      const apply = (snapshot?: LiveSnapshot) => {
-        const saved = snapshot ?? liveOntologySnapshot();
+      // The loader returns the whole active published type library at one pinned revision, so this
+      // page never substitutes one arbitrary type for the whole ontology.
+      const apply = (next?: LiveSnapshot) => {
+        const saved = next ?? liveOntologySnapshot();
         if (!active || !saved) return;
-        setModel(readOntologyOrbit({ getItem: key => key === dashboardStorageKeys.ontology ? JSON.stringify(saved.model) : null }));
+        setModel(saved);
       };
       const read = () => {
         abort?.abort(); abort = new AbortController(); const signal = abort.signal;
@@ -25,7 +25,7 @@ export function useOntologyOrbit() {
           if (!active || signal.aborted) return;
           apply(snapshot);
         }).catch(() => {
-          if (active && !signal.aborted) setModel({ status: 'unavailable', source: 'saved', objects: [], relations: [], message: '内核已发布的 active 本体模型暂不可用；请在本体中心核对发布状态后重新进入或刷新。' });
+          if (active && !signal.aborted) setModel({ status: 'unavailable', source: 'live', objects: [], relations: [], message: '已发布对象类型总览暂不可用；请刷新重试，或在本体中心核对发布状态。' });
         });
       };
       const unsubscribe = subscribeLiveOntology(apply);

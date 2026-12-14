@@ -47,6 +47,7 @@ import { ModelWorkspaceSession, bindModelWorkspaceReloadProtection } from '../..
 import modelWorkspaceStyles from '../../../frontend/packages/workbench/src/features/ontology/kernel/model-workspace.css';
 import { createHttpLegacyArchiveServices } from '../../../frontend/packages/workbench/src/services/http-ontology-service';
 import { clearLiveOntology, configureLiveOntology, publishLiveOntology } from './framework/ontology-live-source';
+import { orbitModelFromActiveOverview, type OrbitModel } from './framework/ontology-orbit-model';
 import { clearAccountEditBuffers, createIdentityFetch, platformBindingIdentityKey, platformIdentityKey } from './framework/auth-client';
 import {createHttpRecognitionService} from '../../../frontend/packages/workbench/src/services/http-recognition-service';
 import recognitionStyles from '../../../frontend/packages/workbench/src/features/ontology/recognition/recognition.css';
@@ -127,6 +128,26 @@ async function loadActiveKernelSnapshot(fetcher: typeof fetch, signal?: AbortSig
   return Object.assign({ schemaVersion: 1 as const, revision: value.revision, updatedAt: new Date().toISOString(), source: 'database' as const, model }, {
     modelRef: { modelId: String(value.definition.modelId), version: String(value.definition.version), digest: String(value.digest) },
   });
+}
+
+/**
+ * Home orbit reads every active published object type from one pinned kernel overview. A legacy
+ * workspace-active model no longer exists after ADR 0024, so falling back to one directory row
+ * would make the home metrics and graph contradict the whole ontology library shown in the center.
+ */
+async function loadOrbitModel(fetcher: typeof fetch, signal?: AbortSignal): Promise<OrbitModel> {
+  const response=await fetcher('/metaontoos-platform/ontology-kernel-api/models/active-overview',{method:'GET',credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'},redirect:'error',signal});
+  if(!response.ok){
+    let message=`已发布对象类型总览读取失败（${response.status}）。`;
+    try{const value=await response.json() as unknown;if(kernelRecord(value)&&typeof value.message==='string')message=value.message;}catch{/* keep the status message */}
+    throw modelError(message,'ORBIT_OVERVIEW_UNAVAILABLE',response.status);
+  }
+  if(!jsonContent(response))throw modelError('已发布对象类型总览响应无效。','ORBIT_OVERVIEW_INVALID');
+  let value:unknown;
+  try{value=await response.json();}catch{throw modelError('已发布对象类型总览响应无效。','ORBIT_OVERVIEW_INVALID');}
+  const model=orbitModelFromActiveOverview(value);
+  if(model.status!=='ready')throw modelError(model.message,'ORBIT_OVERVIEW_INVALID');
+  return model;
 }
 
 /**
@@ -278,12 +299,12 @@ export function apply(ctx: Context) {
     const fetch = createIdentityFetch(() => identity, globalThis.fetch.bind(globalThis), () => generation === current);
     const kernel=createHttpOntologyKernelService({fetch}),modelWorkspace=new ModelWorkspaceSession(kernel),application=createHttpApplicationService({fetch});
     const stopModelReloadProtection=bindModelWorkspaceReloadProtection(modelWorkspace,window);
-    return { kernel,modelWorkspace,application,dispose(){stopModelReloadProtection();modelWorkspace.dispose();application.dispose();},modelSnapshot:async(signal?:AbortSignal)=>{const snapshot=await loadActiveKernelSnapshot(fetch,signal);publishLiveOntology(snapshot);return snapshot;},loadObjectDetail:(input:{typeId:string;objectId:string},signal?:AbortSignal)=>loadObjectDetail(fetch,input,signal), query:createHttpObjectQueryService({fetch}), data:createHttpDataService({fetch}), semantic:createHttpSemanticDataService({fetch}), records:createHttpPlatformRecordsService({fetch}), dataMapping:createHttpDataMappingService({fetch}), dataIntegration:createHttpDataIntegrationService({fetch}), ai:createHttpAiService({fetch}),knowledge:createHttpKnowledgeService({fetch}), employeeRuntime:createEmployeeRuntimeDirectory({catalog:()=>ctx.remote.session.modelCatalog(),current:()=>generation===current,openWorkbench:()=>ctx.layout.selectPanel(HOME),presetCatalog:()=>ctx.remote.agentPresets.list(),presetStatus:async()=>{const response=await fetch('/metaontoos-platform/dsh-runtime',{credentials:'same-origin'});if(!response.ok)throw Error('预设状态不可用。');return response.json();},startPreset:()=>startMetaOntoOSConversation(ctx,{current:()=>generation===current})}), recognition:createHttpRecognitionService({fetch}),registrationContext:createHttpRegistrationContextService({fetch}), archive: createHttpLegacyArchiveServices({fetch}), shared: createHttpSharedService({ fetch }) };
+    return { kernel,modelWorkspace,application,dispose(){stopModelReloadProtection();modelWorkspace.dispose();application.dispose();},modelSnapshot:async(signal?:AbortSignal)=>loadActiveKernelSnapshot(fetch,signal),orbitModel:async(signal?:AbortSignal)=>{const model=await loadOrbitModel(fetch,signal);publishLiveOntology(model);return model;},loadObjectDetail:(input:{typeId:string;objectId:string},signal?:AbortSignal)=>loadObjectDetail(fetch,input,signal), query:createHttpObjectQueryService({fetch}), data:createHttpDataService({fetch}), semantic:createHttpSemanticDataService({fetch}), records:createHttpPlatformRecordsService({fetch}), dataMapping:createHttpDataMappingService({fetch}), dataIntegration:createHttpDataIntegrationService({fetch}), ai:createHttpAiService({fetch}),knowledge:createHttpKnowledgeService({fetch}), employeeRuntime:createEmployeeRuntimeDirectory({catalog:()=>ctx.remote.session.modelCatalog(),current:()=>generation===current,openWorkbench:()=>ctx.layout.selectPanel(HOME),presetCatalog:()=>ctx.remote.agentPresets.list(),presetStatus:async()=>{const response=await fetch('/metaontoos-platform/dsh-runtime',{credentials:'same-origin'});if(!response.ok)throw Error('预设状态不可用。');return response.json();},startPreset:()=>startMetaOntoOSConversation(ctx,{current:()=>generation===current})}), recognition:createHttpRecognitionService({fetch}),registrationContext:createHttpRegistrationContextService({fetch}), archive: createHttpLegacyArchiveServices({fetch}), shared: createHttpSharedService({ fetch }) };
   }
   let currentServices = services();
   ctx.effect(()=>()=>currentServices.dispose());
   let ontologyServices = currentServices.archive, sharedService = currentServices.shared;
-  configureLiveOntology(signal => currentServices.modelSnapshot(signal));
+  configureLiveOntology(signal => currentServices.orbitModel(signal));
   let signOut: () => Promise<void> = async () => {};
   const listeners = new Set<() => void>();
   const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };

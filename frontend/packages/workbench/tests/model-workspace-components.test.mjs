@@ -613,6 +613,7 @@ test('the type-first landing hides internal working copies and uses objectTypeNa
   await view.flush();
   const text=dataText(view.tree);
   assert.match(text,/本页 3 个对象类型/);
+  assert.match(text,/共 3 个（生效 2 个 · 草稿 1 个）/,'the directory summary separates active published types from user drafts');
   assert.match(text,/已隐藏 2 个内部工作副本/);
   assert.match(text,/制造设备台账/);
   assert.match(text,/演示设备台账/);
@@ -671,7 +672,7 @@ test('the type-first landing groups the whole version-paged directory before pag
  // page 1 and its active version at the start of raw page 2 must still be ONE row on ONE page.
  const items=[];
  const type=(n,versions)=>versions.forEach((version,index)=>items.push({modelId:`ot-t${String(n).padStart(2,'0')}`,version,digest:String.fromCharCode(96+n).repeat(64),revision:index+1,status:'published',active:version==='1.1',objectTypeId:`ot-t${String(n).padStart(2,'0')}`,objectTypeName:`类型 ${n}`}));
- type(1,['1.0']);
+ type(1,['1.1']);
  for(let n=2;n<=13;n++)type(n,['1.0','1.1']); // 25 raw versions: T01 at index 0; T11 straddles page 1/2 at pageSize 20
  const rawPage=(page,pageSize)=>items.slice((page-1)*pageSize,page*pageSize);
  // Prove the old per-page grouping is wrong on this real shape (T11 old on page 1, active on page 2).
@@ -697,6 +698,7 @@ test('the type-first landing groups the whole version-paged directory before pag
  try{
   await view.waitFor(tree=>/共 13 个/.test(dataText(tree))&&/第 1 \/ 2 页/.test(dataText(tree)),{label:'global type listing first page'});
   let text=dataText(view.tree);
+  assert.match(text,/共 13 个（生效 13 个）/);
   assert.equal(findDataElement(view.tree,e=>e.props['aria-label']==='可管理的对象类型').props.children.length,TYPE_DIRECTORY_PAGE_SIZE);
   const next=dataButton(view.tree,'下一页');assert.ok(next);
   next.props.onClick();await view.flush();

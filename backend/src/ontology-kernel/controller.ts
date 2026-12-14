@@ -111,6 +111,7 @@ export function semanticControllers(service:PlatformKernelService){
  @Controller('api/ontology/kernel')
  class OntologyKernelController {
   @Get('models') models(@Req() request:Request){const query=semanticRequest(request,'models') as ModelDirectoryQuery;return response(()=>service.models(request.identity,query));}
+  @Get('models/active-overview') activeModelOverview(@Req() request:Request){semanticRequest(request,'none');return response(()=>service.activeModelOverview(request.identity));}
   @Get('models/active') activeModel(@Req() request:Request){const query=semanticRequest(request,'active') as {typeId?:string};return response(()=>service.activeModel(request.identity,query.typeId));}
   @Post('models/:modelId/versions/:version/check') @HttpCode(200) checkModel(@Req() request:Request,@Param('modelId') modelId:string,@Param('version') version:string,@Body() input:unknown){semanticRequest(request,'none');const expected=modelCheckRevision(input);return response(()=>service.checkModel(request.identity,id(modelId),id(version),expected));}
   @Post('commands') @HttpCode(200) command(@Req() request:Request,@Body() input:unknown){semanticRequest(request,'none');const command=semanticCommand(input);return response(()=>service.command(request.identity,command));}

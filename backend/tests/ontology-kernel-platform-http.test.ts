@@ -130,5 +130,15 @@ test('the active model route accepts one exact object type identity and keeps th
  assert.equal(record.definition.modelId,'ot-mfg-0001');assert.equal(record.status,'published');
  assert.equal(await controller.activeModel({url:'/api/ontology/kernel/models/active',headers:{}}),null);
  assert.deepEqual(calls,['ot-mfg-0001','(workspace)']);
- for(const url of ['/api/ontology/kernel/models/active?modelId=x','/api/ontology/kernel/models/active?typeId=..','/api/ontology/kernel/models/active?typeId=a&typeId=b'])assert.throws(()=>api.semanticRequest({url,headers:{}},'active'),{status:422},url);
+  for(const url of ['/api/ontology/kernel/models/active?modelId=x','/api/ontology/kernel/models/active?typeId=..','/api/ontology/kernel/models/active?typeId=a&typeId=b'])assert.throws(()=>api.semanticRequest({url,headers:{}},'active'),{status:422},url);
+});
+
+test('the active overview route returns the whole library only with no query parameters',async()=>{
+ const overview={engine:'neo4j',dataRevision:'17',authorizationRevision:'auth',models:[{model:{modelId:'m',version:'1.1',digest:'a'.repeat(64)},revision:2,definition:{modelId:'m',version:'1.1',objectTypes:[{id:'m',properties:[]}],relationTypes:[]}}]};
+ let calls=0;
+ const {OntologyKernelController}=api.semanticControllers({activeModelOverview:async()=>{calls++;return overview;}});
+ const controller=new OntologyKernelController();
+ assert.deepEqual(await controller.activeModelOverview({url:'/api/ontology/kernel/models/active-overview',headers:{}}),overview);
+ assert.equal(calls,1);
+ for(const url of ['/api/ontology/kernel/models/active-overview?typeId=m','/api/ontology/kernel/models/active-overview?page=1'])assert.throws(()=>controller.activeModelOverview({url,headers:{}}),{status:422},url);
 });

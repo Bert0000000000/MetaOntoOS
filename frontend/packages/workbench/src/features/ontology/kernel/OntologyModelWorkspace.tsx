@@ -177,6 +177,8 @@ export function OntologyModelWorkspace({service,identityKey,initialPage,initialT
   const typeRows=currentListing?.listing?.rows??[];
   const hiddenInternal=currentListing?.listing?.hiddenInternal??0;
   const totalTypes=currentListing?.listing?.rows.length??0;
+  const activeTypeCount=typeRows.filter(row=>row.status==='published'&&row.active).length;
+  const draftTypeCount=typeRows.filter(row=>row.status==='draft').length;
   const typeTotalPages=currentListing?.listing?.totalPages??1;
   const clampedTypePage=Math.min(Math.max(1,typePage),typeTotalPages);
   const visibleTypeRows=typeRows.slice((clampedTypePage-1)*TYPE_DIRECTORY_PAGE_SIZE,clampedTypePage*TYPE_DIRECTORY_PAGE_SIZE);
@@ -201,7 +203,7 @@ export function OntologyModelWorkspace({service,identityKey,initialPage,initialT
       {!currentListing?.error&&session.snapshot.directoryError&&<p role="alert" className="model-error">{session.snapshot.directoryError}<button type="button" onClick={reloadTypeListing}>重新读取</button></p>}
       {currentListing?.listing
        ?<>
-        <p className="moo-object-muted" role="status">本页 {visibleTypeRows.length} 个对象类型 · 共 {totalTypes} 个{hiddenInternal>0?` · 已隐藏 ${hiddenInternal} 个内部工作副本`:''}</p>
+        <p className="moo-object-muted" role="status">本页 {visibleTypeRows.length} 个对象类型 · 共 {totalTypes} 个{totalTypes>0?`（生效 ${activeTypeCount} 个${draftTypeCount>0?` · 草稿 ${draftTypeCount} 个`:''}）`:''}{hiddenInternal>0?` · 已隐藏 ${hiddenInternal} 个内部工作副本`:''}</p>
         {visibleTypeRows.length?<ul className="model-object-list" aria-label="可管理的对象类型">{visibleTypeRows.map(row=>{
          const displayName=row.objectTypeName||objectTypeDisplayName(row.modelId),stateLabel=row.status==='published'?(row.active?'当前生效':'已发布'):'草稿';
          return <li key={row.modelId}><button type="button" className="model-object-row" title={`${displayName}（${row.modelId}）`} disabled={!!session.snapshot.pending} onClick={()=>void session.open({modelId:row.modelId,version:row.version})}>
