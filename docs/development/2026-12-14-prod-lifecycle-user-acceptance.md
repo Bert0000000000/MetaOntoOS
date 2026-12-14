@@ -64,4 +64,4 @@ GitHub Actions 因账号账单/支出上限拒绝起作业（annotation 原文�
 
 - 本轮验证到「来源 + 绑定 + 映射随版本生效」，未验证数据行物化（映射运行/列式落库）。
 - `cloud-platform / auto-kf-acceptance-20261211` 是排障期补的工作区内部草稿；工作区快照已由 `reset-workspace.ts` 补齐，该草稿后续可清理。
-- 验收期间一次性管理员密码脚本仍在仓库（`infra/tencent/reset-admin.ts`、`RESET_ADMIN`、`RESET_WORKSPACE`），清理后需轮换管理员密码。
+- 验收用的一次性脚本与标记（`reset-admin.ts`、`reset-workspace.ts`、`demo-reset.ts`、`demo-seed.ts` 及 `RESET_ADMIN`/`RESET_WORKSPACE`/`DEMO_RESET`）已从 main 清理；管理员密码已重置为新的强密码，验收期间的旧临时密码已失效（登录 401）。
