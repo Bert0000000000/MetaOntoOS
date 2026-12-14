@@ -1,0 +1,18 @@
+{
+  "probe": "state",
+  "screenshots": [
+    "screens/70-ontology-list.png",
+    "screens/71-recognition-state.png"
+  ],
+  "list": "HuntianOS\n新会话\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\n插件\n自动化任务\n更多\n工作区\n个人工作区\n工作台操作员\n官方网站\n退出登录\n设置\n\nNEO4J · 本体库\n\n本体列表\n\n每个对象类型是一份独立的本体，包含自己的属性、语义、关系、动作与数据绑定。列表按类型列出版本；点开即可编辑并发布该类型的新版本。\n\n上传文档识别\n新建 / 编辑本体\n\n共 7 个版本 · 本页 4 个对象类型\n\ncloud-platform版本 auto-kf-acceptance-20261211 · 内核修订 2cloud-platform\not-acc-retest1212版本 1.0 · 内核修订 3ot-acc-retest1212\not-accept-20261211214052-a版本 1.1 · 内核修订 3ot-accept-20261211214052-a\not-demo-0001版本 1.0 · 内核修订 2ot-demo-0001\n发消息或创建任务, / 调用指令, @ 文件或对话\n工作区内修改\nDeepSeek-V4-Pro\nLow",
+  "rows": [
+    "cloud-platform版本 auto-kf-acceptance-20261211 · 内核修订 2cloud-platform",
+    "ot-acc-retest1212版本 1.0 · 内核修订 3ot-acc-retest1212",
+    "ot-accept-20261211214052-a版本 1.1 · 内核修订 3ot-accept-20261211214052-a",
+    "ot-demo-0001版本 1.0 · 内核修订 2ot-demo-0001"
+  ],
+  "recognition": "本体中心 · 文件辅助建模\n\n识别候选审核\n\n读取识别任务的文件、候选定义与来源证据；采纳只经内核模型变更命令写入内部 draft，不自动发布。可先把文件来源登记到目标对象类型，再把采纳草稿显式发布为新版本。\n\n×\n识别任务\n\n任务与候选数据来自识别服务，模型写入走内核命令。\n\n上传文档识别\n从文件开始建模\n选择或拖拽识别文件\n支持 .xlsx/.csv/.docx/.pdf\n1–4 个文件 · 单文件 ≤8 MiB · 合计 ≤16 MiB\n上传并解析\n\n上传后自动解析并生成识别任务；未完成的任务保留在识别任务列表中。\n\nrecognition-equipment.xlsx\n待审核 · 修订 6\n选择一个识别任务\n\n从左侧选择任务查看文件、候选定义与来源证据。也可以用 #ontology-recognition=<taskId> 直接打开。\n\n采纳只经内核 adoptRecognitionCandidates 命令；不调用旧识别直写草稿接口。\n\n关闭识别审核",
+  "blocked": false,
+  "targetTypes": null,
+  "finishedAt": "2026-12-12T01:26:19.001Z"
+}

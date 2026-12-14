@@ -1,0 +1,79 @@
+{
+  "step": "publish-draft-via-workbench",
+  "type": "ot-demo-0001",
+  "samples": [
+    {
+      "step": "6a/open-type",
+      "actual": "open=clicked url=https://192.144.136.178/workbench status=本体版本",
+      "passed": true
+    },
+    {
+      "step": "6a/toolbar",
+      "actual": "[{\"l\":\"本体版本\",\"d\":false},{\"l\":\"新建本体版本草稿\",\"d\":true},{\"l\":\"保存草稿\",\"d\":true},{\"l\":\"发布校验\",\"d\":true},{\"l\":\"发布本体版本\",\"d\":true},{\"l\":\"查看草稿箱 0\",\"d\":false},{\"l\":\"演示设备台账未发布草稿1级\",\"d\":false},{\"l\":\"版本\",\"d\":false}]",
+      "passed": true
+    },
+    {
+      "step": "6a/publish",
+      "actual": "pub=missing-or-disabled confirm=no-dialog published=true err=",
+      "passed": false
+    },
+    {
+      "step": "6a/verify-version",
+      "actual": "line=",
+      "passed": false,
+      "line": ""
+    }
+  ],
+  "screenshots": [
+    "screens/e0-workbench.png",
+    "screens/e1-after-publish.png",
+    "screens/e2-ontology-list.png"
+  ],
+  "login": {
+    "ok": true,
+    "reusedSession": true,
+    "url": "https://192.144.136.178/workbench"
+  },
+  "rows": [
+    "ot-demo-0001版本 1.0 · 内核修订 2ot-demo-0001"
+  ],
+  "statusLine": "本体版本",
+  "buttons": [
+    {
+      "l": "本体版本",
+      "d": false
+    },
+    {
+      "l": "新建本体版本草稿",
+      "d": true
+    },
+    {
+      "l": "保存草稿",
+      "d": true
+    },
+    {
+      "l": "发布校验",
+      "d": true
+    },
+    {
+      "l": "发布本体版本",
+      "d": true
+    },
+    {
+      "l": "查看草稿箱 0",
+      "d": false
+    },
+    {
+      "l": "演示设备台账未发布草稿1级",
+      "d": false
+    },
+    {
+      "l": "版本",
+      "d": false
+    }
+  ],
+  "publishError": "",
+  "published": true,
+  "listLine": "",
+  "finishedAt": "2026-12-12T01:24:43.177Z"
+}

@@ -1,0 +1,470 @@
+{
+  "runId": "acc2128",
+  "startedAt": "2026-12-11T13:36:34.322Z",
+  "login": {
+    "ok": true,
+    "reusedSession": true,
+    "url": "https://192.144.136.178/workbench"
+  },
+  "samples": [
+    {
+      "step": "login",
+      "expected": "复用已登录会话",
+      "actual": "https://192.144.136.178/workbench",
+      "passed": true
+    },
+    {
+      "step": "recognition/open",
+      "expected": "打开「识别候选审核」面板",
+      "actual": "panel=true",
+      "passed": true
+    },
+    {
+      "step": "recognition/select",
+      "expected": "选择真实文件 recognition-equipment.xlsx",
+      "actual": "已选择 1 个文件：recognition-equipment.xlsx",
+      "passed": true
+    },
+    {
+      "step": "recognition/upload",
+      "expected": "点击「上传并解析」",
+      "actual": "clicked",
+      "passed": true
+    },
+    {
+      "step": "recognition/parse",
+      "expected": "文件解析生成识别任务",
+      "actual": "waited=true 2872ms failed=true text=HuntianOS\n新会话\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\n插件\n自动化任务\n更多\n工作区\n个人工作区\n工作台操作员\n官方网站\n退出登录\n设置\n\nNEO4J · 本体库\n\n本体列表\n\n每个对象类型是一份独立的本体，包含自己的属性、语义、关系、动作与数据绑定。列表按类型列出版本；点开即可编辑并发布该类型的新版本。\n\n上传文档识别\n新建 / 编辑本体\n\n共 1 个版本 · 本页 1 个对象类型\n\not-demo-0001版本 1.0 · 内核修订 2ot-demo-0001\n\n本体中心 · 文件辅助建模\n\n识别候选审核\n\n读取识别任务的文",
+      "passed": false,
+      "parseMs": 2872
+    },
+    {
+      "step": "recognition/task",
+      "expected": "打开识别任务",
+      "actual": "opened=no-task candidates=?",
+      "passed": false
+    },
+    {
+      "step": "recognition/analyze",
+      "expected": "AI 分析产出候选",
+      "actual": "start={\"ok\":false,\"reason\":\"missing-or-disabled\",\"text\":\"\"} result=timeout 240086ms candidates=null",
+      "passed": false,
+      "analysisMs": 240086
+    }
+  ],
+  "defects": [
+    {
+      "severity": "high",
+      "title": "上传文件解析失败",
+      "detail": "上传 recognition-equipment.xlsx 后界面出现解析失败提示。",
+      "repro": "上传并解析后查看任务状态与错误文案。"
+    },
+    {
+      "severity": "high",
+      "title": "AI 分析未产出候选",
+      "detail": "分析结果=timeout，提示=本体镜像尚未同步到当前修订，请稍后重试。 | 识别任务列表读取失败：本体镜像尚未同步到当前修订，请稍后重试。（KERNEL_NOT_READY）；耗时 240086ms。",
+      "repro": "上传后点击「开始 AI 分析」，等待 4 分钟观察候选与错误提示。"
+    }
+  ],
+  "screenshots": [
+    "screens/step-ontology-landing.png",
+    "screens/step-recognition-entry.png",
+    "screens/step-recognition-panel.png",
+    "screens/30-file-selected.png",
+    "screens/step-recognition-parsed.png",
+    "screens/step-recognition-task.png",
+    "screens/step-recognition-analysed.png"
+  ],
+  "notes": {
+    "phase:login": {
+      "ok": true,
+      "startedAt": "2026-12-11T13:36:35.207Z"
+    },
+    "phase:onto": {
+      "ok": true,
+      "startedAt": "2026-12-11T13:36:50.122Z"
+    },
+    "parseMs": 2872,
+    "analysisStart": {
+      "ok": false,
+      "reason": "missing-or-disabled",
+      "text": ""
+    },
+    "analysisMs": 240086,
+    "analysisError": {
+      "result": "timeout",
+      "text": "本体镜像尚未同步到当前修订，请稍后重试。 | 识别任务列表读取失败：本体镜像尚未同步到当前修订，请稍后重试。（KERNEL_NOT_READY）"
+    },
+    "candidates": "",
+    "phase:recognition": {
+      "ok": true,
+      "startedAt": "2026-12-11T13:36:59.296Z"
+    }
+  },
+  "results": {
+    "onto": {
+      "url": "https://192.144.136.178/workbench",
+      "text": "HuntianOS\n新会话\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\n插件\n自动化任务\n更多\n工作区\n个人工作区\n工作台操作员\n官方网站\n退出登录\n设置\n\nNEO4J · 本体库\n\n本体列表\n\n每个对象类型是一份独立的本体，包含自己的属性、语义、关系、动作与数据绑定。列表按类型列出版本；点开即可编辑并发布该类型的新版本。\n\n上传文档识别\n新建 / 编辑本体\n\n共 1 个版本 · 本页 1 个对象类型\n\not-demo-0001版本 1.0 · 内核修订 2ot-demo-0001\n发消息或创建任务, / 调用指令, @ 文件或对话\n工作区内修改\nDeepSeek-V4-Pro\nLow",
+      "controls": [
+        {
+          "t": "BUTTON",
+          "ty": "button",
+          "n": null,
+          "id": null,
+          "al": "新建会话",
+          "l": "HuntianOS",
+          "d": false
+        },
+        {
+          "t": "BUTTON",
+          "ty": "button",
+          "n": null,
+          "id": null,
+          "al": "收起侧边栏",
+          "l": "",
+          "d": false
+        },
+        {
+          "t": "BUTTON",
+          "ty": "button",
+          "n": null,
+          "id": null,
+          "al": "新建会话",
+          "l": "新会话Ctrl+Alt+N",
+          "d": false
+        },
+        {
+          "t": "BUTTON",
+          "ty": "button",
+          "n": null,
+          "id": null,
+          "al": "平台首页",
+          "l": "平台首页",
+          "d": false
+        },
+        {
+          "t": "BUTTON",
+          "ty": "button",
+          "n": null,
+          "id": null,
+          "al": "从侧边栏取消固定平台首页",
+          "l": "",
+          "d": false
+        },
+        {
+          "t": "BUTTON",
+          "ty": "button",
+          "n": null,
+          "id": null,
+          "al": "本体中心",
+          "l": "本体中心",
+          "d": false
+        },
+        {
+          "t": "BUTTON",
+          "ty": "button",
+          "n": null,
+          "id": null,
+          "al": "从侧边栏取消固定本体中心",
+          "l": "",
+          "d": false
+        },
+        {
+          "t": "BUTTON",
+          "ty": "button",
+          "n": null,
+          "id": null,
+          "al": "数据中心",
+          "l": "数据中心",
+          "d": false
+        },
+        {
+          "t": "BUTTON",
+          "ty": "button",
+          "n": null,
+          "id": null,
+          "al": "从侧边栏取消固定数据中心",
+          "l": "",
+          "d": false
+        },
+        {
+          "t": "BUTTON",
+          "ty": "button",
+          "n": null,
+          "id": null,
+          "al": "AI 中心",
+          "l": "AI 中心",
+          "d": false
+        },
+        {
+          "t": "BUTTON",
+          "ty": "button",
+          "n": null,
+          "id": null,
+          "al": "从侧边栏取消固定AI 中心",
+          "l": "",
+          "d": false
+        },
+        {
+          "t": "BUTTON",
+          "ty": "button",
+          "n": null,
+          "id": null,
+          "al": "应用中心",
+          "l": "应用中心",
+          "d": false
+        },
+        {
+          "t": "BUTTON",
+          "ty": "button",
+          "n": null,
+          "id": null,
+          "al": "从侧边栏取消固定应用中心",
+          "l": "",
+          "d": false
+        },
+        {
+          "t": "BUTTON",
+          "ty": "button",
+          "n": null,
+          "id": null,
+          "al": "共享配置",
+          "l": "共享配置",
+          "d": false
+        },
+        {
+          "t": "BUTTON",
+          "ty": "button",
+          "n": null,
+          "id": null,
+          "al": "从侧边栏取消固定共享配置",
+          "l": "",
+          "d": false
+        },
+        {
+          "t": "BUTTON",
+          "ty": "button",
+          "n": null,
+          "id": null,
+          "al": "插件",
+          "l": "插件",
+          "d": false
+        },
+        {
+          "t": "BUTTON",
+          "ty": "button",
+          "n": null,
+          "id": null,
+          "al": "自动化任务",
+          "l": "自动化任务",
+          "d": false
+        },
+        {
+          "t": "BUTTON",
+          "ty": "button",
+          "n": null,
+          "id": null,
+          "al": "从侧边栏取消固定自动化任务",
+          "l": "",
+          "d": false
+        },
+        {
+          "t": "BUTTON",
+          "ty": "button",
+          "n": null,
+          "id": null,
+          "al": "更多",
+          "l": "更多",
+          "d": false
+        },
+        {
+          "t": "BUTTON",
+          "ty": "button",
+          "n": null,
+          "id": null,
+          "al": "搜索会话",
+          "l": "",
+          "d": false
+        },
+        {
+          "t": "INPUT",
+          "ty": "text",
+          "n": null,
+          "id": null,
+          "al": "",
+          "l": "搜索会话名称",
+          "d": false
+        },
+        {
+          "t": "BUTTON",
+          "ty": "button",
+          "n": null,
+          "id": null,
+          "al": "视图选项",
+          "l": "",
+          "d": false
+        },
+        {
+          "t": "BUTTON",
+          "ty": "button",
+          "n": null,
+          "id": null,
+          "al": "添加工作区",
+          "l": "",
+          "d": false
+        },
+        {
+          "t": "BUTTON",
+          "ty": "button",
+          "n": null,
+          "id": null,
+          "al": "工作区“个人工作区”的操作",
+          "l": "",
+          "d": false
+        },
+        {
+          "t": "BUTTON",
+          "ty": "button",
+          "n": null,
+          "id": null,
+          "al": "在“个人工作区”中新建会话",
+          "l": "",
+          "d": false
+        },
+        {
+          "t": "BUTTON",
+          "ty": "button",
+          "n": null,
+          "id": null,
+          "al": "返回平台首页与账户",
+          "l": "工作台操作员",
+          "d": false
+        },
+        {
+          "t": "A",
+          "ty": "",
+          "n": null,
+          "id": null,
+          "al": "官方网站",
+          "l": "官方网站",
+          "d": false
+        },
+        {
+          "t": "A",
+          "ty": "",
+          "n": null,
+          "id": "metaontoos-signout",
+          "al": "退出登录",
+          "l": "退出登录",
+          "d": false
+        },
+        {
+          "t": "BUTTON",
+          "ty": "button",
+          "n": null,
+          "id": null,
+          "al": "设置",
+          "l": "设置",
+          "d": false
+        },
+        {
+          "t": "BUTTON",
+          "ty": "button",
+          "n": null,
+          "id": null,
+          "al": "",
+          "l": "上传文档识别",
+          "d": false
+        },
+        {
+          "t": "BUTTON",
+          "ty": "button",
+          "n": null,
+          "id": null,
+          "al": "",
+          "l": "新建 / 编辑本体",
+          "d": false
+        },
+        {
+          "t": "BUTTON",
+          "ty": "button",
+          "n": null,
+          "id": null,
+          "al": "",
+          "l": "ot-demo-0001版本 1.0 · 内核修订 2ot-demo-0001",
+          "d": false
+        },
+        {
+          "t": "BUTTON",
+          "ty": "button",
+          "n": null,
+          "id": null,
+          "al": "",
+          "l": "展开对话",
+          "d": false
+        },
+        {
+          "t": "BUTTON",
+          "ty": "button",
+          "n": null,
+          "id": null,
+          "al": "添加文件或调用指令",
+          "l": "",
+          "d": false
+        },
+        {
+          "t": "INPUT",
+          "ty": "file",
+          "n": null,
+          "id": null,
+          "al": "",
+          "l": "",
+          "d": false
+        },
+        {
+          "t": "BUTTON",
+          "ty": "button",
+          "n": null,
+          "id": null,
+          "al": "访问模式，当前：工作区内修改",
+          "l": "工作区内修改",
+          "d": false
+        },
+        {
+          "t": "BUTTON",
+          "ty": "button",
+          "n": null,
+          "id": null,
+          "al": "展开对话",
+          "l": "",
+          "d": false
+        },
+        {
+          "t": "BUTTON",
+          "ty": "button",
+          "n": null,
+          "id": null,
+          "al": "选择模型，当前 DeepSeek-V4-Pro，推理等级 Low",
+          "l": "DeepSeek-V4-ProLow",
+          "d": false
+        },
+        {
+          "t": "BUTTON",
+          "ty": "button",
+          "n": null,
+          "id": null,
+          "al": "发送消息",
+          "l": "",
+          "d": true
+        }
+      ]
+    },
+    "recognition": {
+      "ok": false,
+      "candidates": null,
+      "analysisMs": 240086,
+      "parseMs": 2872
+    }
+  },
+  "finishedAt": "2026-12-11T13:41:13.912Z"
+}

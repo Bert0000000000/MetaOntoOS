@@ -1,0 +1,34 @@
+URL: https://192.144.136.178/login?reason=session-expired
+
+INPUTS:
+[{"tag":"INPUT","type":"email","name":"email","label":"请输入工作邮箱","disabled":false},{"tag":"INPUT","type":"password","name":"password","label":"请输入密码","disabled":false},{"tag":"BUTTON","type":"submit","name":"","label":"登录并进入工作台","disabled":false}]
+
+TEXT:
+HuntianOS
+返回官网
+YOUR ENTERPRISE. CONNECTED.
+业务的下一步，
+从共同的认知开始。
+
+连接业务模型、数据与智能协作。
+让每一个行动，都有业务依据。
+
+ONTOLOGY
+DATA
+INTELLIGENCE
+WORKSPACE ACCESS
+登录平台
+
+进入你的企业智能工作台。
+
+登录状态已过期，请重新登录后继续；刚才的工作台页面已经退出。
+
+工作邮箱
+密码
+登录并进入工作台
+
+使用管理员为你开通的工作账号。
+
+希望了解平台？与我们沟通
+© 2026 HuntianOS
+企业本体操作平台

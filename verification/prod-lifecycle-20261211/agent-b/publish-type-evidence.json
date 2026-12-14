@@ -1,0 +1,22 @@
+{
+  "step": "publish-type",
+  "modelId": "ot-acc-2128",
+  "samples": [
+    {
+      "step": "publish/open-type",
+      "actual": "open=missing url=https://192.144.136.178/workbench",
+      "passed": false
+    },
+    {
+      "step": "publish/property-open",
+      "actual": "tab=missing add=missing",
+      "passed": false
+    }
+  ],
+  "screenshots": [
+    "screens/60-type-workbench.png",
+    "screens/61-property-form.png"
+  ],
+  "error": "新增属性不可用: ",
+  "finishedAt": "2026-12-11T13:54:33.079Z"
+}

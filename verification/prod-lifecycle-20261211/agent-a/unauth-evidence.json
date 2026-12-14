@@ -1,0 +1,46 @@
+{
+  "capturedAt": "2026-12-11T09:05:55.620Z",
+  "origin": "https://192.144.136.178",
+  "observations": [
+    {
+      "step": "root",
+      "url": "https://192.144.136.178/",
+      "title": "HuntianOS",
+      "text": "跳到主要内容\nHuntianOS\n平台介绍\n客户问题\n平台架构\n联系合作\n登录平台\nONTOLOGY. DATA. INTELLIGENCE.\n暂停特效\n为企业，构建\n可行动的硅基大脑。\n\n让业务知识、企业数据与 AI 连接在一起。\n从共同认知，走向分析、决策与授权行动。\n\n进入工作台\n了解平台\n本体驱动\n智能协作\n企业独立部署\nBUSINESS CONTEXT\nCONNECTED INTELLIGENCE\n◇ METAONTOOS / SEMANTIC CORE\n让企业，拥有共同的业务认知。\nSCROLL TO EXPLORE\n01 / THE PLATFORM\n平台介绍\n让业务，成为\n人与 AI 共同的语言。\n\nHuntianOS 是以本体为核心的企业平台。将业务人员的知识与现有系统、数据结合，用对象、关系和规则描述企业如何运转。\n\n在人与智能体共享的工作台中，看清业务上下文，形成分析与决策，并按授权组织行动。\n\n业务知识\n企业系统\n业务数据\n◇\n本体\n业务的共同语言\n共同认知\n分析决策\n授权行动\n01\n理解业务\n\n把经验和数据，组织为清晰的业务对象与关系。\n\n02\n连接智能\n\n让分析、知识与工具，在业务上下文中协同。\n\n03\n推进工作\n\n围绕应用与流程，组织有依据、可核对的行动。\n\n02 / WHY IT MATTERS\n客户问题\n跨越系统之间的断层，\n回到业务本身。\n\n企业"
+    },
+    {
+      "step": "website",
+      "url": "https://192.144.136.178/website/",
+      "title": "HuntianOS"
+    },
+    {
+      "step": "login-page",
+      "url": "https://192.144.136.178/login",
+      "hasEmailInput": true,
+      "hasPasswordInput": true,
+      "hasSubmit": true,
+      "text": "HuntianOS\n返回官网\nYOUR ENTERPRISE. CONNECTED.\n业务的下一步，\n从共同的认知开始。\n\n连接业务模型、数据与智能协作。\n让每一个行动，都有业务依据。\n\nONTOLOGY\nDATA\nINTELLIGENCE\nWORKSPACE ACCESS\n登录平台\n\n进入你的企业智能工作台。\n\n工作邮箱\n密码\n登录并进入工作台\n\n使用管理员为你开通的工作账号。\n\n希望了解平台？与我们沟通\n© 2026 HuntianOS\n企业本体操作平台"
+    },
+    {
+      "step": "workbench-logged-out",
+      "elapsedMs": 4219,
+      "url": "https://192.144.136.178/login?reason=session-expired",
+      "title": "HuntianOS",
+      "text": "HuntianOS\n返回官网\nYOUR ENTERPRISE. CONNECTED.\n业务的下一步，\n从共同的认知开始。\n\n连接业务模型、数据与智能协作。\n让每一个行动，都有业务依据。\n\nONTOLOGY\nDATA\nINTELLIGENCE\nWORKSPACE ACCESS\n登录平台\n\n进入你的企业智能工作台。\n\n登录状态已过期，请重新登录后继续；刚才的工作台页面已经退出。\n\n工作邮箱\n密码\n登录并进入工作台\n\n使用管理员为你开通的工作账号。\n\n希望了解平台？与我们沟通\n© 2026 HuntianOS\n企业本体操作平台",
+      "html": "<html lang=\"zh-CN\" data-motion-preference=\"auto\"><head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <meta name=\"theme-color\" content=\"#080",
+      "http": {
+        "status": 401,
+        "location": null,
+        "contentType": "application/json; charset=utf-8",
+        "body": "{\"code\":\"UNAUTHORIZED\",\"message\":\"登录状态已过期，请重新登录后继续。\"}"
+      }
+    },
+    {
+      "step": "kernel-api-logged-out",
+      "status": 401,
+      "ct": "application/json; charset=utf-8",
+      "body": "{\"code\":\"UNAUTHORIZED\",\"message\":\"登录状态已过期，请重新登录后继续。\"}"
+    }
+  ],
+  "finishedAt": "2026-12-11T09:06:20.635Z"
+}

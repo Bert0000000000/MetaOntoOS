@@ -1,0 +1,69 @@
+{
+  "step": "link-existing",
+  "target": "ot-demo-0001",
+  "samples": [
+    {
+      "step": "5/open-task",
+      "actual": "recognition-equipment.xlsx待审核 · 修订 3",
+      "passed": true
+    },
+    {
+      "step": "5/select-target",
+      "actual": "{\"ok\":true,\"value\":\"ot-demo-0001\",\"text\":\"演示设备台账\"}",
+      "passed": true
+    },
+    {
+      "step": "5/register-source",
+      "actual": "click=clicked result=ok notices=[\"共 6 个版本 · 本页 4 个对象类型\",\"待审核 候选 3 个待审核 任务修订 4 · 目标本体修订 1 · 更新于 2026-12-12T01:19:38.093Z\",\"目标对象类型：演示设备台账（ot-demo-0001）· 版本 1.0 · 已发布生效修订 2。\",\"已把 1 个文件工作表登记到目标对象类型（内部草稿 auto-reg-10be4c75fa5936be5505df1a）。\"]",
+      "passed": true
+    },
+    {
+      "step": "5/link-mode",
+      "actual": "tick={\"title\":\"设备 业务对象\",\"checked\":true} mode=set group=采纳方式 | 新建对象 | 采纳并关联已有对象 | 已有关联对象 | 选择目标对象类型中的对象 | 演示设备台账（来源属性 5） | recognition-equipment.xlsx / 设备表 · 候选原始证据工作表 移除来源 | 来源标识字段 | 选择工作表列 | 设备编码 | 设备名称 | 位置编码 | 候选属性 | 设备编码（string） | 设备名称（string） | 位置编码（string） | 目标来源属性 | 设备编码（string） | 设备名称（string） | 运行状态（string） | 金额（number） | 位置编码（string） | 来源字段 | 设",
+      "passed": true
+    },
+    {
+      "step": "5/link-target",
+      "actual": "no-empty-select",
+      "passed": true
+    },
+    {
+      "step": "5/review",
+      "actual": "review={\"ok\":false,\"text\":\"已选择采纳 1 / 3 个候选；其中关联已有对象 1 个。\"} issues=recognition-equipment.xlsx / 设备表：请选择来源标识字段。\n设备表：请为每条映射选择来源字段。 dialog=",
+      "passed": false
+    }
+  ],
+  "screenshots": [
+    "screens/c0-register.png",
+    "screens/c1-link-mode.png",
+    "screens/c2-link-target.png",
+    "screens/c3-confirm.png"
+  ],
+  "notices": [
+    {
+      "label": "after-register",
+      "at": "2026-12-12T01:21:22.125Z",
+      "items": [
+        "共 6 个版本 · 本页 4 个对象类型",
+        "待审核 候选 3 个待审核 任务修订 4 · 目标本体修订 1 · 更新于 2026-12-12T01:19:38.093Z",
+        "目标对象类型：演示设备台账（ot-demo-0001）· 版本 1.0 · 已发布生效修订 2。",
+        "已把 1 个文件工作表登记到目标对象类型（内部草稿 auto-reg-10be4c75fa5936be5505df1a）。"
+      ]
+    }
+  ],
+  "login": {
+    "ok": true,
+    "reusedSession": true,
+    "url": "https://192.144.136.178/workbench"
+  },
+  "registered": true,
+  "ticked": {
+    "title": "设备 业务对象",
+    "checked": true
+  },
+  "linkTarget": "no-empty-select",
+  "linkIssues": "recognition-equipment.xlsx / 设备表：请选择来源标识字段。\n设备表：请为每条映射选择来源字段。",
+  "blockedAtReview": true,
+  "error": "link 配置未通过，无法进入采纳确认：recognition-equipment.xlsx / 设备表：请选择来源标识字段。\n设备表：请为每条映射选择来源字段。",
+  "finishedAt": "2026-12-12T01:21:34.310Z"
+}

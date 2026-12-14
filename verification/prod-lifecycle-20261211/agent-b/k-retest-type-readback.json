@@ -1,0 +1,55 @@
+{
+  "type": "ot-acc-retest1212",
+  "attempts": [
+    {
+      "path": "/metaontoos-platform/ontology-kernel-api/models/active?typeId=ot-acc-retest1212",
+      "status": 502,
+      "bytes": 32,
+      "modelId": null,
+      "version": null,
+      "statusField": null,
+      "properties": null,
+      "bindings": 0,
+      "body": "{\"message\":\"本体数据服务返回的不是对象类型版本。\"}"
+    },
+    {
+      "path": "/metaontoos-platform/ontology-kernel-api/models?typeId=ot-acc-retest1212",
+      "status": 400,
+      "bytes": 25,
+      "modelId": null,
+      "version": null,
+      "statusField": null,
+      "properties": null,
+      "bindings": 0,
+      "body": "{\"message\":\"本体数据查询参数无效。\"}"
+    },
+    {
+      "path": "/metaontoos-platform/ontology-kernel-api/models/ot-acc-retest1212/1.2",
+      "status": 400,
+      "bytes": 25,
+      "modelId": null,
+      "version": null,
+      "statusField": null,
+      "properties": null,
+      "bindings": 0,
+      "body": "{\"message\":\"本体数据接口路径无效。\"}"
+    },
+    {
+      "path": "/metaontoos-platform/ontology-kernel-api/models?modelId=ot-acc-retest1212&version=1.2",
+      "status": 400,
+      "bytes": 25,
+      "modelId": null,
+      "version": null,
+      "statusField": null,
+      "properties": null,
+      "bindings": 0,
+      "body": "{\"message\":\"本体数据查询参数无效。\"}"
+    }
+  ],
+  "login": {
+    "ok": true,
+    "reusedSession": true,
+    "url": "https://192.144.136.178/workbench"
+  },
+  "finishedAt": "2026-12-14T07:17:45.352Z"
+}

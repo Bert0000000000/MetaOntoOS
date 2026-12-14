@@ -1,0 +1,53 @@
+{
+  "step": "create-and-publish-type",
+  "modelId": "ot-acc-retest1212",
+  "modelName": "验收设备台账 1212",
+  "samples": [
+    {
+      "step": "4a/create",
+      "actual": "open=clicked submit=clicked workbench=true",
+      "passed": true
+    },
+    {
+      "step": "4a/property-open",
+      "actual": "tab=clicked add=clicked",
+      "passed": true
+    },
+    {
+      "step": "4a/property-fill",
+      "actual": "{\"count\":3,\"name\":\"设备编码\",\"key\":\"code\"}",
+      "passed": true
+    },
+    {
+      "step": "4a/property-save",
+      "actual": "save=clicked hasProp=true",
+      "passed": true
+    },
+    {
+      "step": "4a/validate",
+      "actual": "saveDraft=clicked validate=clicked passed=true 校验",
+      "passed": true
+    },
+    {
+      "step": "4a/publish",
+      "actual": "pub=clicked confirm=clicked published=true 已发布 · 只读 · 内核修订 3",
+      "passed": true
+    }
+  ],
+  "screenshots": [
+    "screens/a0-create-filled.png",
+    "screens/a1-after-create.png",
+    "screens/a2-property-dialog.png",
+    "screens/a3-property-filled.png",
+    "screens/a4-after-property.png",
+    "screens/a5-check.png",
+    "screens/a6-published.png"
+  ],
+  "login": {
+    "ok": true,
+    "reusedSession": true,
+    "url": "https://192.144.136.178/workbench"
+  },
+  "publishedText": "HuntianOS\n新会话\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\n插件\n自动化任务\n更多\n工作区\n个人工作区\n工作台操作员\n官方网站\n退出登录\n设置\n本体中心\n/\n本体目录\n/\n验收设备台账 1212\n返回本体列表\n刷新目录\n\n业务模型与本体\n本体中心\n\n本体目录\n本体图谱\n语义与口径\n动作与编排\n数据源绑定\n本体版本\n一体化建模\n\n围绕同一业务对象维护含义、结构、动作、来源和版本。\n\nONTOLOGY WORKBENCH\n\n本体工作台\n\n从业务对象出发，定义含义、结构、业务运转与数据对应。\n\n上传文档识别\n新建本体版本草稿\n保存草稿\n发布校验\n发布本体版本\n本体版本 1.0 · 已发布 · 只读 · 内核修订 3\n定义摘要\n\n本体版本已发布，成为该对象类型的当前生效版本。\n\n提交已确认并读回修订 3。\n\n本体 1\n+ 创建\n查看草稿箱\n0\n\n父子组织层级\n\n验收设备台账 1212\n未发布草稿\n1级\n\n父子归属不继承属性与动作。\n\nOBJECT DEFINITION\n\n验收设备台账 1212\n\n未发布草稿\n\n尚未填写业务说明\n\n技术标识\nactive\ninactive\n\n组织路径：验收设备台账 1212\n\n创建子对象\n修改对象\n删除对象\n来源数据\n\n查看数据中心提供的对象数据与来源映射（只读）。\n\n查看数据摘要\n概览\n属性\n关联语义\n关系\n动作与编排\n数据源绑定\n规则与取值\n数据摘要\n版本\n自身属性\n\n来源属性、平台维护属性和计算推导属性共同描述当前对象。\n\n新增属性\n属性\t业务类型\t来源\t条件\t操作\n设备编码\ncode\n\n设备唯一编码（验收自建）\n\n\t文本\t来源属性\t可选\t编辑删除\n发消息或创建任务, / 调用指令, @ 文件或对话\n工作区内修改\nDeepSeek-V4-Pro\nLow",
+  "finishedAt": "2026-12-12T01:18:32.190Z"
+}

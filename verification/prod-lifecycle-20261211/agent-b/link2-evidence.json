@@ -1,0 +1,107 @@
+{
+  "step": "link-existing",
+  "target": "ot-demo-0001",
+  "samples": [
+    {
+      "step": "5/open-task",
+      "actual": "recognition-equipment.xlsx待审核 · 修订 4",
+      "passed": true
+    },
+    {
+      "step": "5/select-target",
+      "actual": "{\"ok\":true,\"value\":\"ot-demo-0001\",\"text\":\"演示设备台账\"}",
+      "passed": true
+    },
+    {
+      "step": "5/register-source",
+      "actual": "click=clicked",
+      "passed": true
+    },
+    {
+      "step": "5/link-mode",
+      "actual": "tick={\"title\":\"设备 业务对象\",\"checked\":true} mode=采纳并关联已有对象",
+      "passed": true
+    },
+    {
+      "step": "5/link-object",
+      "actual": "target=no-option:选择目标对象类型中的对象|演示设备台账（来源属性 5）",
+      "passed": false
+    },
+    {
+      "step": "5/source-key",
+      "actual": "key=设备编码",
+      "passed": true
+    },
+    {
+      "step": "5/map-fields",
+      "actual": "[{\"row\":\"设备编码（string）\",\"column\":\"设备编码\",\"set\":\"设备编码\"}]",
+      "passed": true
+    },
+    {
+      "step": "5/review",
+      "actual": "review={\"ok\":true,\"label\":\"核对采纳变更（1）\"} issues= dialog=确认采纳 1 个识别候选 |  | 目标对象类型 演示设备台账（ot-demo-0001）· 版本 1.0 · 已发布生效修订 2。 |  | 将写入内核内部本体版本变更通道（auto-* draft），不会自动发布；采纳完成后可显式发布为新版本。 |  | 设备 · 业务对象 · decision adopt · 关联已有对象 演示设备台账 · 1 个来源 |  | 未勾选的 2 个候选按 skip 记录，不改变模型。 |  | 取消采纳 | 确认采纳并写入内核",
+      "passed": true
+    },
+    {
+      "step": "5/commit",
+      "actual": "confirm=clicked result=committed",
+      "passed": true
+    },
+    {
+      "step": "5/publish",
+      "actual": "click=clicked errors=[\"模型版本不存在。\"] notices=[\"待审核 候选 3 个待审核 任务修订 5 · 目标本体修订 1 · 更新于 2026-12-12T01:19:38.093Z\",\"目标对象类型：演示设备台账（ot-demo-0001）· 版本 1.0 · 已发布生效修订 2。\",\"已把 1 个文件工作表登记到目标对象类型。\",\"已写入内核 draft（内部修订 2），需在本体目录保存/发布路径确认。\",\"采纳结果已在内部草稿中。发布前会把它写成该对象类型的下一个版本，来源与绑定随版本生效。\"]",
+      "passed": false,
+      "publishErrors": [
+        "模型版本不存在。"
+      ]
+    },
+    {
+      "step": "5/verify-version",
+      "actual": "line=ot-demo-0001版本 1.0 · 内核修订 2ot-demo-0001",
+      "passed": false,
+      "line": "ot-demo-0001版本 1.0 · 内核修订 2ot-demo-0001"
+    }
+  ],
+  "screenshots": [
+    "screens/d0-link-configured.png",
+    "screens/d1-confirm.png",
+    "screens/d2-committed.png",
+    "screens/d3-publish.png",
+    "screens/d4-ontology-list.png"
+  ],
+  "notices": [],
+  "login": {
+    "ok": true,
+    "reusedSession": true,
+    "url": "https://192.144.136.178/workbench"
+  },
+  "registered": "",
+  "candidateRows": [
+    "设备编码（string）"
+  ],
+  "mappings": [
+    {
+      "row": "设备编码（string）",
+      "column": "设备编码",
+      "set": "设备编码"
+    }
+  ],
+  "linkIssues": "",
+  "confirmSummary": "确认采纳 1 个识别候选\n\n目标对象类型 演示设备台账（ot-demo-0001）· 版本 1.0 · 已发布生效修订 2。\n\n将写入内核内部本体版本变更通道（auto-* draft），不会自动发布；采纳完成后可显式发布为新版本。\n\n设备 · 业务对象 · decision adopt · 关联已有对象 演示设备台账 · 1 个来源\n\n未勾选的 2 个候选按 skip 记录，不改变模型。\n\n取消采纳\n确认采纳并写入内核",
+  "committed": true,
+  "publishResult": {
+    "errors": [
+      "模型版本不存在。"
+    ],
+    "notices": [
+      "待审核 候选 3 个待审核 任务修订 5 · 目标本体修订 1 · 更新于 2026-12-12T01:19:38.093Z",
+      "目标对象类型：演示设备台账（ot-demo-0001）· 版本 1.0 · 已发布生效修订 2。",
+      "已把 1 个文件工作表登记到目标对象类型。",
+      "已写入内核 draft（内部修订 2），需在本体目录保存/发布路径确认。",
+      "采纳结果已在内部草稿中。发布前会把它写成该对象类型的下一个版本，来源与绑定随版本生效。"
+    ]
+  },
+  "published": false,
+  "listLine": "ot-demo-0001版本 1.0 · 内核修订 2ot-demo-0001",
+  "finishedAt": "2026-12-12T01:23:29.728Z"
+}

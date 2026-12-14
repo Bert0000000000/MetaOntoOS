@@ -1,0 +1,31 @@
+{
+  "modelId": "ot-demo-0001",
+  "version": "1.2",
+  "status": "published",
+  "revision": 2,
+  "digest": "47bd3f2bbdb7be9a",
+  "mentionsFile": true,
+  "workingKeys": [
+    "objects",
+    "relations",
+    "actions",
+    "flows",
+    "bindings",
+    "rules",
+    "identityRules",
+    "valueRules",
+    "measures"
+  ],
+  "objectCount": 1,
+  "relationCount": 1,
+  "bindings": [
+    {
+      "id": "binding-file-88dd80b9a72d6a4944bb4235",
+      "objectId": "ot-demo-0001",
+      "sourceId": "file-9e320ac1695dfc06d1545691",
+      "fields": null
+    }
+  ],
+  "sources": null,
+  "fileContext": "ng\",\"origin\":\"source\",\"required\":false,\"description\":\"\"}]}],\"relations\":[{\"id\":\"rel-demo-linked-device\",\"key\":\"rel-demo-linked-device\",\"name\":\"关联设备\",\"from\":\"ot-demo-0001\",\"to\":\"ot-demo-0001\",\"direction\":\"forward\",\"cardinality\":\"1:1\",\"condition\":\"\",\"description\":\"\"}],\"actions\":[],\"flows\":[],\"bindings\":[{\"id\":\"binding-file-88dd80b9a72d6a4944bb4235\",\"key\":\"file_88dd80b9a72d6a4944bb4235\",\"name\":\"文件来源：recognition-equipment.xlsx / 设备表\",\"objectId\":\"ot-demo-0001\",\"sourceId\":\"file-9e320ac1695dfc06d1545691\",\"sourceEntity\":\"设备表\",\"sourceKey\":\"设备编码\",\"mappings\":[{\"propertyId\":\"ot-demo-0001-code\",\"sourceField\":\"设备编码\"}],\"mappingStatus\":\"mapped\",\"assetRef\":{\"provider\":\"local-file\",\"taskId\":\"0196f31a-997c-44fa-8b43-eaf025efcf32\",\"fileId\":\"56ed2f56-4378-497f-a36e-152c23d3e154\",\"dataSetId\":\"9e320ac1695dfc06d1"
+}

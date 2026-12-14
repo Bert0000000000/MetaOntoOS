@@ -1,0 +1,59 @@
+{
+  "cmd": "list",
+  "runId": "20261211-212911",
+  "typeModelId": "ot-accept-20261211212911-a",
+  "typeName": "验收工单-20261211-212911",
+  "startedAt": "2026-12-11T13:30:01.360Z",
+  "list": {
+    "summary": "",
+    "rows": [],
+    "typeRows": [
+      "ot-demo-0001版本 1.0 · 内核修订 2ot-demo-0001"
+    ],
+    "noActiveHint": [],
+    "bodyText": "HuntianOS\n新会话\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\n插件\n自动化任务\n更多\n工作区\n个人工作区\n工作台操作员\n官方网站\n退出登录\n设置\n\nNEO4J · 本体库\n\n本体列表\n\n每个对象类型是一份独立的本体，包含自己的属性、语义、关系、动作与数据绑定。列表按类型列出版本；点开即可编辑并发布该类型的新版本。\n\n上传文档识别\n新建 / 编辑本体\n\n共 1 个版本 · 本页 1 个对象类型\n\not-demo-0001版本 1.0 · 内核修订 2ot-demo-0001\n发消息或创建任务, / 调用指令, @ 文件或对话\n工作区内修改\nDeepSeek-V4-Pro\nLow"
+  },
+  "apiModels": {
+    "status": 200,
+    "body": {
+      "engine": "neo4j",
+      "authorizationRevision": "7",
+      "dataRevision": "8",
+      "items": [
+        {
+          "modelId": "ot-demo-0001",
+          "version": "1.0",
+          "digest": "b092ec93b746f92b693d0daae4f0e7a330f72c9a091637d4f8ce7fbcc89e2858",
+          "revision": 2,
+          "status": "published",
+          "active": true,
+          "activeInModel": true,
+          "objectTypeId": "ot-demo-0001",
+          "objectTypeName": "演示设备台账"
+        }
+      ],
+      "pagination": {
+        "page": 1,
+        "pageSize": 50,
+        "total": 1,
+        "totalPages": 1
+      }
+    }
+  },
+  "shot": "screens/20-ontology-list.png",
+  "ok": true,
+  "finishedAt": "2026-12-11T13:32:07.983Z",
+  "samples": [
+    {
+      "step": "login",
+      "expected": "登录成功进入工作台",
+      "actual": "成功，用时 14740ms，落到 https://192.144.136.178/workbench",
+      "passed": true,
+      "evidence": "https://192.144.136.178/workbench"
+    }
+  ],
+  "defects": [],
+  "screenshots": [
+    "screens/30-login-filled.png"
+  ]
+}

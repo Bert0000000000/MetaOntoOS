@@ -1,0 +1,49 @@
+{
+  "runId": "b-interim-20261211",
+  "startedAt": "2026-12-11T16:44:24+08:00",
+  "finishedAt": null,
+  "status": "BLOCKED_CREDENTIALS",
+  "origin": "https://192.144.136.178",
+  "login": {
+    "ok": false,
+    "reason": "凭据文件缺失：.local/prod-admin.json 不存在（自 16:44 起每 15 秒轮询，至 16:59:53 满 15 分钟仍未出现；经 lead 同意延长至 45 分钟窗口，继续等待）",
+    "attemptsConsumed": 0
+  },
+  "samples": [
+    {
+      "step": "reachability/workbench-gate",
+      "expected": "未登录访问 /workbench 应跳转到登录页并说明原因",
+      "actual": "HTTP 302 → https://192.144.136.178/login?reason=session-expired，页面显示「登录状态已过期，请重新登录后继续；刚才的工作台页面已经退出。」",
+      "passed": true,
+      "evidence": "screens/probe-workbench.png; probe-workbench.txt"
+    },
+    {
+      "step": "reachability/login-page",
+      "expected": "登录页真实渲染，具备工作邮箱/密码/提交按钮",
+      "actual": "渲染正常：input[name=email]（占位「请输入工作邮箱」）、input[name=password]、button[type=submit]「登录并进入工作台」；标题「登录平台」",
+      "passed": true,
+      "evidence": "screens/probe-login.png; probe-login.txt"
+    },
+    {
+      "step": "credential-source",
+      "expected": "凭据文件 .local/prod-admin.json 可读",
+      "actual": "文件不存在（同期 .local/probe-login-resp.json、.local/probe-login-resp2.json 显示先前他人探测均为 UNAUTHORIZED「账号或密码无效，或登录状态已失效」，提示本日演示数据重置后旧密码已失效）",
+      "passed": false,
+      "evidence": ".local/prod-admin.json 缺失；.local/probe-login-resp2.json"
+    }
+  ],
+  "defects": [
+    {
+      "severity": "blocker",
+      "title": "验收凭据缺失，用户视角登录不可执行",
+      "detail": "约定的凭据文件 .local/prod-admin.json 未生成，且旧密码已被后端拒绝（UNAUTHORIZED）。在拿到当前有效密码前无法走真实 UI 登录，因此对象实例维护、文件辅助建模、采纳发布三条链路均未验证（非产品缺陷，属验收环境阻塞）。",
+      "repro": "等待 .local/prod-admin.json；用旧凭据 POST https://192.144.136.178/metaontoos-platform/auth/login 返回 401 UNAUTHORIZED。"
+    }
+  ],
+  "screenshots": ["screens/probe-workbench.png", "screens/probe-login.png"],
+  "notes": {
+    "pendingPhases": ["instance（数据中心 → 业务对象 → 平台记录）", "recognition（上传 recognition-equipment.xlsx → 解析 → AI 分析）", "adopt（采纳为对象类型并发布）", "link（登记当前文件来源 + 发布采纳结果为新版本）"],
+    "drivers": ["cdp.mjs", "00-probe.mjs", "01-login.mjs", "run.mjs", "run-all.mjs"],
+    "sourceRiskNoted": "工作台源码无独立「对象实例」菜单，实例写入位于数据中心 → 业务对象 → 平台记录（data-testid=platform-records）；该面板依赖「工作区级生效已发布本体」，ADR 0024 下可能提示无生效本体而不可写，待线上实测确认。"
+  }
+}

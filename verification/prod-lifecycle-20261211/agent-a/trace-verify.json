@@ -1,0 +1,619 @@
+{
+  "cmd": "verify",
+  "runId": "20261211-214052",
+  "typeModelId": "ot-accept-20261211214052-a",
+  "startedAt": "2026-12-11T13:50:01.901Z",
+  "landingText": "HuntianOS\n新会话\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\n插件\n自动化任务\n更多\n工作区\n个人工作区\n工作台操作员\n官方网站\n退出登录\n设置\n\nNEO4J · 本体库\n\n本体列表\n\n每个对象类型是一份独立的本体，包含自己的属性、语义、关系、动作与数据绑定。列表按类型列出版本；点开即可编辑并发布该类型的新版本。\n\n上传文档识别\n新建 / 编辑本体\n\n共 3 个版本 · 本页 2 个对象类型\n\not-accept-20261211214052-a版本 1.1 · 内核修订 3ot-accept-20261211214052-a\not-demo-0001版本 1.0 · 内核修订 2ot-demo-0001\n发消息或创建任务, / 调用指令, @ 文件或对话\n工作区内修改\nDeepSeek-V4-Pro\nLow",
+  "models": {
+    "status": 200,
+    "body": {
+      "engine": "neo4j",
+      "authorizationRevision": "7",
+      "dataRevision": "18",
+      "items": [
+        {
+          "modelId": "ot-accept-20261211214052-a",
+          "version": "1.0",
+          "digest": "fa68f01d22eae15512c15f9517ee254276d478ea97fce9fd7596699453262b09",
+          "revision": 5,
+          "status": "published",
+          "active": false,
+          "activeInModel": false,
+          "objectTypeId": "ot-accept-20261211214052-a",
+          "objectTypeName": "验收工单-20261211-214052"
+        },
+        {
+          "modelId": "ot-accept-20261211214052-a",
+          "version": "1.1",
+          "digest": "23a26fc31dcdc6aa41852b953aeae7f768b649ccbcffdc863b81525f5dde3e38",
+          "revision": 3,
+          "status": "published",
+          "active": true,
+          "activeInModel": true,
+          "objectTypeId": "ot-accept-20261211214052-a",
+          "objectTypeName": "验收工单-20261211-214052"
+        },
+        {
+          "modelId": "ot-demo-0001",
+          "version": "1.0",
+          "digest": "b092ec93b746f92b693d0daae4f0e7a330f72c9a091637d4f8ce7fbcc89e2858",
+          "revision": 2,
+          "status": "published",
+          "active": true,
+          "activeInModel": true,
+          "objectTypeId": "ot-demo-0001",
+          "objectTypeName": "演示设备台账"
+        }
+      ],
+      "pagination": {
+        "page": 1,
+        "pageSize": 50,
+        "total": 3,
+        "totalPages": 1
+      }
+    }
+  },
+  "myVersions": [
+    {
+      "version": "1.0",
+      "status": "published",
+      "active": false,
+      "revision": 5
+    },
+    {
+      "version": "1.1",
+      "status": "published",
+      "active": true,
+      "revision": 3
+    }
+  ],
+  "activeByType": {
+    "status": 200,
+    "body": {
+      "revision": 3,
+      "status": "published",
+      "digest": "23a26fc31dcdc6aa41852b953aeae7f768b649ccbcffdc863b81525f5dde3e38",
+      "definition": {
+        "modelId": "ot-accept-20261211214052-a",
+        "version": "1.1",
+        "objectTypes": [
+          {
+            "id": "ot-accept-20261211214052-a",
+            "properties": [
+              {
+                "id": "property-ac7223ae-c692-4371-8505-9a17ba4194ea",
+                "kind": "string",
+                "required": false,
+                "name": "工单编号",
+                "key": "workOrderNo",
+                "origin": "source",
+                "description": ""
+              },
+              {
+                "id": "property-872ce6fb-518a-4759-bab6-691fcb9a1c93",
+                "kind": "number",
+                "required": false,
+                "name": "计划工时",
+                "key": "plannedHours",
+                "origin": "source",
+                "description": ""
+              },
+              {
+                "id": "property-b830b682-452a-43a0-9ca0-13553703c5de",
+                "kind": "date",
+                "required": false,
+                "name": "开工日期",
+                "key": "startDate",
+                "origin": "source",
+                "description": ""
+              },
+              {
+                "id": "property-b573cfec-1686-461d-82b1-f1777bcc0857",
+                "kind": "number",
+                "required": false,
+                "name": "实际工时",
+                "key": "actualHours",
+                "origin": "source",
+                "description": ""
+              }
+            ],
+            "name": "验收工单-20261211-214052",
+            "key": "20261211_214052",
+            "parentId": "",
+            "description": ""
+          }
+        ],
+        "relationTypes": [],
+        "sections": {
+          "source": {
+            "schemaVersion": 2,
+            "working": {
+              "objects": [
+                {
+                  "id": "ot-accept-20261211214052-a",
+                  "name": "验收工单-20261211-214052",
+                  "key": "20261211_214052",
+                  "parentId": "",
+                  "description": "",
+                  "identifier": "",
+                  "lifecycle": [
+                    "active",
+                    "inactive"
+                  ],
+                  "semanticRefs": [],
+                  "properties": [
+                    {
+                      "id": "property-ac7223ae-c692-4371-8505-9a17ba4194ea",
+                      "name": "工单编号",
+                      "key": "workOrderNo",
+                      "type": "string",
+                      "origin": "source",
+                      "required": false,
+                      "description": "",
+                      "defaultRule": null
+                    },
+                    {
+                      "id": "property-872ce6fb-518a-4759-bab6-691fcb9a1c93",
+                      "name": "计划工时",
+                      "key": "plannedHours",
+                      "type": "number",
+                      "origin": "source",
+                      "required": false,
+                      "description": "",
+                      "defaultRule": null
+                    },
+                    {
+                      "id": "property-b830b682-452a-43a0-9ca0-13553703c5de",
+                      "name": "开工日期",
+                      "key": "startDate",
+                      "type": "date",
+                      "origin": "source",
+                      "required": false,
+                      "description": "",
+                      "defaultRule": null
+                    },
+                    {
+                      "id": "property-b573cfec-1686-461d-82b1-f1777bcc0857",
+                      "name": "实际工时",
+                      "key": "actualHours",
+                      "type": "number",
+                      "origin": "source",
+                      "required": false,
+                      "description": "",
+                      "defaultRule": null
+                    }
+                  ]
+                }
+              ],
+              "relations": [],
+              "actions": [],
+              "flows": [],
+              "bindings": [],
+              "rules": [],
+              "identityRules": [],
+              "valueRules": [],
+              "measures": []
+            },
+            "semantics": {
+              "items": []
+            },
+            "releases": []
+          },
+          "snapshot": {
+            "revision": 0,
+            "updatedAt": "2026-12-11T13:48:25.754Z"
+          }
+        }
+      }
+    }
+  },
+  "activeWorkspace": {
+    "status": 404,
+    "body": {
+      "message": "当前工作区没有可读取的已发布 active 模型。"
+    }
+  },
+  "v10": {
+    "status": 200,
+    "body": {
+      "revision": 5,
+      "status": "published",
+      "digest": "fa68f01d22eae15512c15f9517ee254276d478ea97fce9fd7596699453262b09",
+      "definition": {
+        "modelId": "ot-accept-20261211214052-a",
+        "version": "1.0",
+        "objectTypes": [
+          {
+            "id": "ot-accept-20261211214052-a",
+            "properties": [
+              {
+                "id": "property-ac7223ae-c692-4371-8505-9a17ba4194ea",
+                "kind": "string",
+                "required": false,
+                "name": "工单编号",
+                "key": "workOrderNo",
+                "origin": "source",
+                "description": ""
+              },
+              {
+                "id": "property-872ce6fb-518a-4759-bab6-691fcb9a1c93",
+                "kind": "number",
+                "required": false,
+                "name": "计划工时",
+                "key": "plannedHours",
+                "origin": "source",
+                "description": ""
+              },
+              {
+                "id": "property-b830b682-452a-43a0-9ca0-13553703c5de",
+                "kind": "date",
+                "required": false,
+                "name": "开工日期",
+                "key": "startDate",
+                "origin": "source",
+                "description": ""
+              }
+            ],
+            "name": "验收工单-20261211-214052",
+            "key": "20261211_214052",
+            "parentId": "",
+            "description": ""
+          }
+        ],
+        "relationTypes": [],
+        "sections": {
+          "source": {
+            "schemaVersion": 2,
+            "working": {
+              "objects": [
+                {
+                  "id": "ot-accept-20261211214052-a",
+                  "name": "验收工单-20261211-214052",
+                  "key": "20261211_214052",
+                  "parentId": "",
+                  "description": "",
+                  "identifier": "",
+                  "lifecycle": [
+                    "active",
+                    "inactive"
+                  ],
+                  "semanticRefs": [],
+                  "properties": [
+                    {
+                      "id": "property-ac7223ae-c692-4371-8505-9a17ba4194ea",
+                      "name": "工单编号",
+                      "key": "workOrderNo",
+                      "type": "string",
+                      "origin": "source",
+                      "required": false,
+                      "description": "",
+                      "defaultRule": null
+                    },
+                    {
+                      "id": "property-872ce6fb-518a-4759-bab6-691fcb9a1c93",
+                      "name": "计划工时",
+                      "key": "plannedHours",
+                      "type": "number",
+                      "origin": "source",
+                      "required": false,
+                      "description": "",
+                      "defaultRule": null
+                    },
+                    {
+                      "id": "property-b830b682-452a-43a0-9ca0-13553703c5de",
+                      "name": "开工日期",
+                      "key": "startDate",
+                      "type": "date",
+                      "origin": "source",
+                      "required": false,
+                      "description": "",
+                      "defaultRule": null
+                    }
+                  ]
+                }
+              ],
+              "relations": [],
+              "actions": [],
+              "flows": [],
+              "bindings": [],
+              "rules": [],
+              "identityRules": [],
+              "valueRules": [],
+              "measures": []
+            },
+            "semantics": {
+              "items": []
+            },
+            "releases": []
+          },
+          "snapshot": {
+            "revision": 0,
+            "updatedAt": "2026-12-11T13:42:46.392Z"
+          }
+        }
+      }
+    }
+  },
+  "v11": {
+    "status": 200,
+    "body": {
+      "revision": 3,
+      "status": "published",
+      "digest": "23a26fc31dcdc6aa41852b953aeae7f768b649ccbcffdc863b81525f5dde3e38",
+      "definition": {
+        "modelId": "ot-accept-20261211214052-a",
+        "version": "1.1",
+        "objectTypes": [
+          {
+            "id": "ot-accept-20261211214052-a",
+            "properties": [
+              {
+                "id": "property-ac7223ae-c692-4371-8505-9a17ba4194ea",
+                "kind": "string",
+                "required": false,
+                "name": "工单编号",
+                "key": "workOrderNo",
+                "origin": "source",
+                "description": ""
+              },
+              {
+                "id": "property-872ce6fb-518a-4759-bab6-691fcb9a1c93",
+                "kind": "number",
+                "required": false,
+                "name": "计划工时",
+                "key": "plannedHours",
+                "origin": "source",
+                "description": ""
+              },
+              {
+                "id": "property-b830b682-452a-43a0-9ca0-13553703c5de",
+                "kind": "date",
+                "required": false,
+                "name": "开工日期",
+                "key": "startDate",
+                "origin": "source",
+                "description": ""
+              },
+              {
+                "id": "property-b573cfec-1686-461d-82b1-f1777bcc0857",
+                "kind": "number",
+                "required": false,
+                "name": "实际工时",
+                "key": "actualHours",
+                "origin": "source",
+                "description": ""
+              }
+            ],
+            "name": "验收工单-20261211-214052",
+            "key": "20261211_214052",
+            "parentId": "",
+            "description": ""
+          }
+        ],
+        "relationTypes": [],
+        "sections": {
+          "source": {
+            "schemaVersion": 2,
+            "working": {
+              "objects": [
+                {
+                  "id": "ot-accept-20261211214052-a",
+                  "name": "验收工单-20261211-214052",
+                  "key": "20261211_214052",
+                  "parentId": "",
+                  "description": "",
+                  "identifier": "",
+                  "lifecycle": [
+                    "active",
+                    "inactive"
+                  ],
+                  "semanticRefs": [],
+                  "properties": [
+                    {
+                      "id": "property-ac7223ae-c692-4371-8505-9a17ba4194ea",
+                      "name": "工单编号",
+                      "key": "workOrderNo",
+                      "type": "string",
+                      "origin": "source",
+                      "required": false,
+                      "description": "",
+                      "defaultRule": null
+                    },
+                    {
+                      "id": "property-872ce6fb-518a-4759-bab6-691fcb9a1c93",
+                      "name": "计划工时",
+                      "key": "plannedHours",
+                      "type": "number",
+                      "origin": "source",
+                      "required": false,
+                      "description": "",
+                      "defaultRule": null
+                    },
+                    {
+                      "id": "property-b830b682-452a-43a0-9ca0-13553703c5de",
+                      "name": "开工日期",
+                      "key": "startDate",
+                      "type": "date",
+                      "origin": "source",
+                      "required": false,
+                      "description": "",
+                      "defaultRule": null
+                    },
+                    {
+                      "id": "property-b573cfec-1686-461d-82b1-f1777bcc0857",
+                      "name": "实际工时",
+                      "key": "actualHours",
+                      "type": "number",
+                      "origin": "source",
+                      "required": false,
+                      "description": "",
+                      "defaultRule": null
+                    }
+                  ]
+                }
+              ],
+              "relations": [],
+              "actions": [],
+              "flows": [],
+              "bindings": [],
+              "rules": [],
+              "identityRules": [],
+              "valueRules": [],
+              "measures": []
+            },
+            "semantics": {
+              "items": []
+            },
+            "releases": []
+          },
+          "snapshot": {
+            "revision": 0,
+            "updatedAt": "2026-12-11T13:48:25.754Z"
+          }
+        }
+      }
+    }
+  },
+  "keys10": [
+    "workOrderNo",
+    "plannedHours",
+    "startDate"
+  ],
+  "keys11": [
+    "workOrderNo",
+    "plannedHours",
+    "startDate",
+    "actualHours"
+  ],
+  "kinds11": [
+    "workOrderNo:string",
+    "plannedHours:number",
+    "startDate:date",
+    "actualHours:number"
+  ],
+  "versionsText": "HuntianOS\n新会话\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\n插件\n自动化任务\n更多\n工作区\n个人工作区\n工作台操作员\n官方网站\n退出登录\n设置\n本体中心\n/\n本体版本\n返回本体列表\n刷新目录\n\n业务模型与本体\n本体中心\n\n本体目录\n本体图谱\n语义与口径\n动作与编排\n数据源绑定\n本体版本\n一体化建模\n\n围绕同一业务对象维护含义、结构、动作、来源和版本。\n\nONTOLOGY WORKBENCH\n\n本体工作台\n\n从业务对象出发，定义含义、结构、业务运转与数据对应。\n\n上传文档识别\n新建本体版本草稿\n保存草稿\n发布校验\n发布本体版本\n本体版本 1.1 · 已发布 · 只读 · 内核修订 3\n定义摘要\n本体版本\n\n每个对象类型独立版本。保存为草稿、校验后发布；发布后该版本只读，历史版本保留。\n\n数据中心消费者影响摘要\n候选版本\n1.1\n分析范围\n0 个数据资产 · 0 个映射运行\nBreaking\n0 项\n新增定义\n5 项\nBreaking 清单\n\n当前分析范围内没有已登记映射运行会被此候选定义破坏；这不代表不存在未登记消费者，请结合下方范围与提示核对。\n\n新增定义（5 项）\n消费者（0 项）\n\n当前分析范围内没有可登记的消费者；这只表示没有已登记的映射运行、应用动作或数据服务引用，不代表不存在外部消费者。\n\n不完整/截断提示\nNO_MAPPING_RUNS: 当前工作区没有引用该模型的映射运行，breaking 清单为空只表示没有已登记消费者。\n\n只读分析，不写库；生成于 2026/12/11 21:50:56。\n\n内核修订号\n读取历史修订\n新版本标识\n复制到新版本\n本体版本记录\n刷新目录\n\n共 2 个版本 · 本页 2 个\n\n版本 1.0 · 内核修订 5\n已发布\n版本 1.1 · 内核修订 3\n已发布 · 当前版本\n上一页\n1 / 1\n下一页\n本体版本\n\n本体版本是该对象类型的不可变发布快照；发布后只读。数据服务与应用动作保持显式 pin 的版本，不自动升级。\n\n发布本体版本 v1.1\n发消息或创建任务, / 调用指令, @ 文件或对话\n工作区内修改\nDeepSeek-V4-Pro\nLow",
+  "ok": true,
+  "finishedAt": "2026-12-11T13:51:01.193Z",
+  "samples": [
+    {
+      "step": "复核R1 内核目录列出两个版本",
+      "expected": "/models 返回该类型 1.0 与 1.1",
+      "actual": "status=200; 版本=[{\"version\":\"1.0\",\"status\":\"published\",\"active\":false,\"revision\":5},{\"version\":\"1.1\",\"status\":\"published\",\"active\":true,\"revision\":3}]",
+      "passed": true,
+      "evidence": [
+        {
+          "version": "1.0",
+          "status": "published",
+          "active": false,
+          "revision": 5
+        },
+        {
+          "version": "1.1",
+          "status": "published",
+          "active": true,
+          "revision": 3
+        }
+      ]
+    },
+    {
+      "step": "复核R2 生效版本唯一且为 1.1",
+      "expected": "1.1 active=true，1.0 active=false",
+      "actual": "1.0:active=false, 1.1:active=true",
+      "passed": true,
+      "evidence": [
+        {
+          "version": "1.0",
+          "status": "published",
+          "active": false,
+          "revision": 5
+        },
+        {
+          "version": "1.1",
+          "status": "published",
+          "active": true,
+          "revision": 3
+        }
+      ]
+    },
+    {
+      "step": "复核R3 按 typeId 读生效版本",
+      "expected": "200 且 version=1.1",
+      "actual": "status=200; version=1.1",
+      "passed": true,
+      "evidence": {
+        "version": "1.1",
+        "status": "published"
+      }
+    },
+    {
+      "step": "复核R4 工作区级 /models/active 无模型属预期",
+      "expected": "线上不存在工作区级 active 模型时返回 404 且不臆造数据",
+      "actual": "status=404; message=\"当前工作区没有可读取的已发布 active 模型。\"",
+      "passed": true,
+      "evidence": {
+        "status": 404,
+        "message": "当前工作区没有可读取的已发布 active 模型。"
+      }
+    },
+    {
+      "step": "复核R5 1.0 有 3 个属性且含数值/日期",
+      "expected": "1.0 = workOrderNo(string), plannedHours(number), startDate(date)",
+      "actual": "1.0 属性=[\"workOrderNo\",\"plannedHours\",\"startDate\"]",
+      "passed": true,
+      "evidence": {
+        "keys10": [
+          "workOrderNo",
+          "plannedHours",
+          "startDate"
+        ],
+        "kinds10": [
+          "workOrderNo:string",
+          "plannedHours:number",
+          "startDate:date"
+        ]
+      }
+    },
+    {
+      "step": "复核R6 1.1 完整继承 1.0 并新增一属性",
+      "expected": "1.1 含 1.0 全部 3 个 + actualHours",
+      "actual": "1.1 属性=[\"workOrderNo:string\",\"plannedHours:number\",\"startDate:date\",\"actualHours:number\"]",
+      "passed": true,
+      "evidence": {
+        "keys10": [
+          "workOrderNo",
+          "plannedHours",
+          "startDate"
+        ],
+        "keys11": [
+          "workOrderNo",
+          "plannedHours",
+          "startDate",
+          "actualHours"
+        ],
+        "kinds11": [
+          "workOrderNo:string",
+          "plannedHours:number",
+          "startDate:date",
+          "actualHours:number"
+        ]
+      }
+    },
+    {
+      "step": "复核R7 页面版本目录对两个版本给出可读状态",
+      "expected": "1.0=已发布，1.1=已发布·当前版本",
+      "actual": "版本 1.1 · 已发布 · 只读 · 内核修订 3 | 版本 1.0 · 内核修订 5 | 版本 1.1 · 内核修订 3 || 已发布 · 只读 · 内核修订 3 | 已发布 | 已发布 · 当前版本",
+      "passed": true,
+      "evidence": {
+        "excerpt": [
+          "版本 1.1 · 已发布 · 只读 · 内核修订 3\n定义摘要",
+          "版本 1.0 · 内核修订 5\n已发布",
+          "版本 1.1 · 内核修订 3\n已发布 · 当前版本"
+        ]
+      }
+    }
+  ],
+  "screenshots": [
+    "screens/60-verify-landing.png",
+    "screens/61-verify-version-directory.png"
+  ]
+}

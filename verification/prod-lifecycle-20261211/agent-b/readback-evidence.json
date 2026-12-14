@@ -1,0 +1,38 @@
+{
+  "runId": "acc2128",
+  "step": "instance/readback",
+  "objectId": "DEV-ACC-b",
+  "samples": [
+    {
+      "step": "readback/click",
+      "actual": "clicked",
+      "passed": true
+    },
+    {
+      "step": "readback/detail",
+      "expected": "当前记录显示对象 ID 与修订号",
+      "actual": "",
+      "passed": false
+    },
+    {
+      "step": "readback/list",
+      "expected": "列表行与详情一致",
+      "actual": "",
+      "passed": false
+    }
+  ],
+  "screenshots": [
+    "screens/22-instance-readback.png"
+  ],
+  "panelText": "平台记录\n\n按当前本体版本创建或更新业务对象。写入只经语义内核命令路径，带并发修订核对与字段级授权；提交后以服务端读回为准。\n\n对象类型\not-accept-20261211214052-a · 验收工单-20261211-214052\n对象 ID\n读取记录\n读取历史\n\n活动模型 ot-accept-20261211214052-a · 1.1 · 提交修订 0\n\n创建记录\n\n更新会替换整条记录：未填写的非必填字段将从新修订中移除。\n\n工单编号\n· string\n计划工时\n· number\n开工日期\n· date\n实际工时\n· number\n创建记录\n\n提交后在这里显示内核回执、读回值与重放状态。\n\n历史修订\n\n读取历史后在这里按修订查看字段值。\n\n删除\n\n内核暂不支持删除平台记录：语义内核命令集尚无删除语义。删除入口保留用于明确说明该边界，不会伪造删除或直接修改存储。\n\n尝试删除（将明确拒绝）",
+  "blocked": false,
+  "pinnedType": {
+    "model": "no-option:ot accept 20261211214052 a · 1.1 · 当前版本|ot demo 0001 · 1.0 · 当前版本",
+    "record": "no-option:ot-accept-20261211214052-a · 验收工单-20261211-214052"
+  },
+  "revision": null,
+  "current": "",
+  "history": "历史修订\n\n平台记录不存在或当前身份不可读取。 · 404 · PLATFORM_RECORD_NOT_FOUND",
+  "listRow": "",
+  "finishedAt": "2026-12-11T14:05:28.017Z"
+}

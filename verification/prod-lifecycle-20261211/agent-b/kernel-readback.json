@@ -1,0 +1,174 @@
+{
+  "step": "kernel-readback",
+  "types": [
+    "ot-acc-retest1212",
+    "ot-demo-0001"
+  ],
+  "samples": [
+    {
+      "step": "api/models",
+      "actual": "status=200 engine=neo4j dataRevision=36 items=11",
+      "passed": true
+    },
+    {
+      "step": "api/models rows",
+      "actual": "[{\"modelId\":\"ot-acc-retest1212\",\"version\":\"1.0\",\"status\":\"published\",\"digest\":\"2c3a73ba8f227980\",\"sources\":null,\"bindings\":null,\"properties\":null},{\"modelId\":\"ot-acc-retest1212\",\"version\":\"1.1\",\"status\":\"published\",\"digest\":\"39ae27c4e054a19d\",\"sources\":null,\"bindings\":null,\"properties\":null},{\"modelId\":\"ot-acc-retest1212\",\"version\":\"1.2\",\"status\":\"published\",\"digest\":\"7083253676dee06d\",\"sources\":null,\"bindings\":null,\"properties\":null},{\"modelId\":\"ot-acc-retest1212\",\"version\":\"auto-kf-ff4b628fffe23d63d8943dac\",\"status\":\"draft\",\"digest\":\"3ddff50678fe0a3c\",\"sources\":null,\"bindings\":null,\"properties\":null},{\"modelId\":\"ot-demo-0001\",\"version\":\"1.0\",\"status\":\"published\",\"digest\":\"b092ec93b746f92b\",\"sources\":null,\"bindings\":null,\"properties\":null},{\"modelId\":\"ot-demo-0001\",\"version\":\"1.1\",\"status\":\"published\",\"digest\":\"a98e2e13c189c583\",\"sources\":null,\"bindings\":null,\"properties\":null},{\"modelI",
+      "passed": true
+    },
+    {
+      "step": "active/ot-acc-retest1212",
+      "actual": "{\"status\":502,\"revision\":null,\"statusField\":null,\"version\":null,\"properties\":null,\"relations\":null,\"sources\":null,\"bindings\":null,\"digest\":\"\"}",
+      "passed": false,
+      "version": null
+    },
+    {
+      "step": "active/ot-demo-0001",
+      "actual": "{\"status\":200,\"revision\":2,\"statusField\":\"published\",\"version\":\"1.2\",\"properties\":5,\"relations\":null,\"sources\":null,\"bindings\":null,\"digest\":\"47bd3f2bbdb7be9a\"}",
+      "passed": true,
+      "version": "1.2"
+    },
+    {
+      "step": "list/refresh",
+      "actual": "[{\"type\":\"ot-acc-retest1212\",\"line\":\"ot-acc-retest1212版本 1.2 · 内核修订 2ot-acc-retest1212\"},{\"type\":\"ot-demo-0001\",\"line\":\"ot-demo-0001版本 1.2 · 内核修订 2ot-demo-0001\"}]",
+      "passed": true
+    }
+  ],
+  "screenshots": [
+    "screens/k-ontology-list.png"
+  ],
+  "api": [
+    {
+      "path": "/metaontoos-platform/ontology-kernel-api/models?pageSize=50",
+      "status": 200,
+      "bytes": 3057
+    },
+    {
+      "path": "/metaontoos-platform/ontology-kernel-api/models/active?typeId=ot-acc-retest1212",
+      "status": 502,
+      "bytes": 32
+    },
+    {
+      "path": "/metaontoos-platform/ontology-kernel-api/models/active?typeId=ot-demo-0001",
+      "status": 200,
+      "bytes": 4459
+    }
+  ],
+  "login": {
+    "ok": true,
+    "reusedSession": true,
+    "url": "https://192.144.136.178/workbench"
+  },
+  "listEnvelope": {
+    "status": 200,
+    "engine": "neo4j",
+    "dataRevision": "36",
+    "count": 11
+  },
+  "rows": [
+    {
+      "modelId": "ot-acc-retest1212",
+      "version": "1.0",
+      "status": "published",
+      "digest": "2c3a73ba8f227980",
+      "sources": null,
+      "bindings": null,
+      "properties": null
+    },
+    {
+      "modelId": "ot-acc-retest1212",
+      "version": "1.1",
+      "status": "published",
+      "digest": "39ae27c4e054a19d",
+      "sources": null,
+      "bindings": null,
+      "properties": null
+    },
+    {
+      "modelId": "ot-acc-retest1212",
+      "version": "1.2",
+      "status": "published",
+      "digest": "7083253676dee06d",
+      "sources": null,
+      "bindings": null,
+      "properties": null
+    },
+    {
+      "modelId": "ot-acc-retest1212",
+      "version": "auto-kf-ff4b628fffe23d63d8943dac",
+      "status": "draft",
+      "digest": "3ddff50678fe0a3c",
+      "sources": null,
+      "bindings": null,
+      "properties": null
+    },
+    {
+      "modelId": "ot-demo-0001",
+      "version": "1.0",
+      "status": "published",
+      "digest": "b092ec93b746f92b",
+      "sources": null,
+      "bindings": null,
+      "properties": null
+    },
+    {
+      "modelId": "ot-demo-0001",
+      "version": "1.1",
+      "status": "published",
+      "digest": "a98e2e13c189c583",
+      "sources": null,
+      "bindings": null,
+      "properties": null
+    },
+    {
+      "modelId": "ot-demo-0001",
+      "version": "1.2",
+      "status": "published",
+      "digest": "47bd3f2bbdb7be9a",
+      "sources": null,
+      "bindings": null,
+      "properties": null
+    },
+    {
+      "modelId": "ot-demo-0001",
+      "version": "auto-reg-10be4c75fa5936be5505df1a",
+      "status": "draft",
+      "digest": "6bd70f7a36ed19e2",
+      "sources": null,
+      "bindings": null,
+      "properties": null
+    }
+  ],
+  "active_ot-acc-retest1212": {
+    "status": 502,
+    "revision": null,
+    "statusField": null,
+    "version": null,
+    "properties": null,
+    "relations": null,
+    "sources": null,
+    "bindings": null,
+    "digest": ""
+  },
+  "active_ot-demo-0001": {
+    "status": 200,
+    "revision": 2,
+    "statusField": "published",
+    "version": "1.2",
+    "properties": 5,
+    "relations": null,
+    "sources": null,
+    "bindings": null,
+    "digest": "47bd3f2bbdb7be9a"
+  },
+  "listLines": [
+    {
+      "type": "ot-acc-retest1212",
+      "line": "ot-acc-retest1212版本 1.2 · 内核修订 2ot-acc-retest1212"
+    },
+    {
+      "type": "ot-demo-0001",
+      "line": "ot-demo-0001版本 1.2 · 内核修订 2ot-demo-0001"
+    }
+  ],
+  "finishedAt": "2026-12-14T07:16:55.090Z"
+}

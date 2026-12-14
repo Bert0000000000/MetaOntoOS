@@ -1,0 +1,241 @@
+{
+  "runId": "acc2128 / retest1212 / retest1214",
+  "startedAt": "2026-12-11T21:29:00+08:00",
+  "finishedAt": "2026-12-14T15:40:00+08:00",
+  "origin": "https://192.144.136.178",
+  "release": {
+    "revision": "3fffd750",
+    "verifiedBy": "lead（发布说明）；本 agent 未直接读取 /release.json（该路径需登录，401）",
+    "fixesInThisRelease": [
+      "「发布采纳结果为新版本」不再把 404 当错误",
+      "内核命令校验放行数字 discovery.version"
+    ]
+  },
+  "verdict": "PASS（对象实例维护 + 文件辅助建模 + 采纳 + link-existing 全链路打通；4c/5d 复测均成功递增到 1.2）。遗留：1 个接口一致性缺陷（models/active 对新建类型 502）+ 若干可用性问题。",
+  "retest": {
+    "at": "2026-12-14T15:08–15:40 (+08:00)",
+    "scope": ["4c 采纳→发布（新类型）", "5d link-existing→发布"],
+    "result": "4c PASS / 5d PASS",
+    "previousFailuresNowFixed": [
+      "12-12 的「发布采纳结果为新版本 → 模型版本不存在。」在 3fffd750 上不再复现：两次发布均成功并递增版本"
+    ]
+  },
+  "login": {
+    "ok": true,
+    "method": "真实浏览器 UI 登录（12-11、12-12、12-14 各一次），之后复用会话",
+    "attemptsConsumed": 3
+  },
+  "samples": [
+    {
+      "step": "1. 登录",
+      "expected": "用当前有效凭据经真实登录表单进入工作台",
+      "actual": "PASS。登录页 → 提交 → /workbench；会话可复用。",
+      "passed": true,
+      "evidence": "screens/after-login.png"
+    },
+    {
+      "step": "1. 平台记录（对象实例维护入口）可用",
+      "expected": "数据中心 → 业务对象 → 平台记录面板可用",
+      "actual": "PASS。面板渲染，未见「当前工作区没有生效的已发布本体」；对象类型下拉为 ot-demo-0001 · 演示设备台账。（与 lead 最初预期相反，该面板可用）",
+      "passed": true,
+      "evidence": "screens/step-data-objects.png; dump-data-objects.txt"
+    },
+    {
+      "step": "2a. 新增实例 DEV-ACC-b",
+      "expected": "填编码/名称/运行状态/金额/位置后创建成功并出现内核回执",
+      "actual": "PASS。字段由已发布本体生成。回执「写入已提交」，操作 29ed35f5-e770-43e7-ab57-a7dfd5aee390，修订 1，模型 ot-demo-0001 / 1.0，objectId=DEV-ACC-b",
+      "passed": true,
+      "evidence": "screens/20-instance-form-filled.png; screens/step-instance-after-write.png"
+    },
+    {
+      "step": "2b. 编辑一个字段",
+      "expected": "改字段后保存产生新修订",
+      "actual": "PASS。运行状态「在用」→「在用-改」，回执「写入已提交」，操作 5c84d6aa-…，修订 2",
+      "passed": true,
+      "evidence": "screens/21-instance-edit-filled.png; screens/step-instance-after-edit.png"
+    },
+    {
+      "step": "2c. 查询读回（列表 + 详情一致）",
+      "expected": "按对象 ID 读回，列表行与详情一致",
+      "actual": "PASS（两次独立验证）。平台记录「当前记录 修订 2」；业务对象按 DEV-ACC-b 筛选行「DEV-ACC-b 业务记录 · 修订 2」。objectId=DEV-ACC-b，revision=2",
+      "passed": true,
+      "evidence": "screens/80-instance-list.png; screens/81-instance-detail.png; verify-instance.json; readback.txt"
+    },
+    {
+      "step": "2d. 演示数据核对",
+      "expected": "ot-demo-0001 1.0 + 5 个设备实例存在",
+      "actual": "PASS。业务对象列表含 DEV-001…DEV-005 五条（修订 1）与新增的 DEV-ACC-b。",
+      "passed": true,
+      "evidence": "dump-instance-readback.txt"
+    },
+    {
+      "step": "3a. 打开文件辅助建模面板",
+      "expected": "本体列表 → 上传文档识别 → 识别候选审核面板",
+      "actual": "PASS。12-12 复测时任务列表 1 次读取即成功（12-11 的 KERNEL_NOT_READY 已由环境修复消除）。",
+      "passed": true,
+      "evidence": "screens/30-recognition-list.png"
+    },
+    {
+      "step": "3b. 选择真实文件",
+      "expected": "选中 recognition-equipment.xlsx 并显示已选择提示",
+      "actual": "PASS。「已选择 1 个文件：recognition-equipment.xlsx」",
+      "passed": true,
+      "evidence": "screens/31-file-selected.png"
+    },
+    {
+      "step": "3c. 上传并解析",
+      "expected": "解析生成识别任务",
+      "actual": "PASS。任务「recognition-equipment.xlsx · 待审核」，文件信息 xlsx · 1 个工作表 · 1 张解析表 · 2 KiB，并提示「解析警告 1 条」。",
+      "passed": true,
+      "evidence": "screens/90-analysis-finished.png; retest-analysis-panel.txt"
+    },
+    {
+      "step": "3d. AI 分析",
+      "expected": "产出对象/属性/关系候选",
+      "actual": "PASS。3 个候选：①设备（业务对象：设备编码/设备名称/位置编码）②位置（业务对象：位置编码）③设备位于位置（关系）。每候选带 2–7 条来源证据，标注「推断证据 · 工作表 设备表 · … 尚待人工核对」。",
+      "passed": true,
+      "evidence": "retest-candidates.txt; screens/91-candidates.png"
+    },
+    {
+      "step": "4a. 新建对象类型并发布 v1.0",
+      "expected": "新建类型 → 加属性 → 保存 → 发布校验 → 发布",
+      "actual": "PASS。ot-acc-retest1212「验收设备台账 1212」+ 属性 设备编码/code；校验通过；发布后「已发布 · 只读 · 内核修订 3」。",
+      "passed": true,
+      "evidence": "screens/a6-published.png; create-publish-evidence.json"
+    },
+    {
+      "step": "4b. 采纳对象候选",
+      "expected": "选择目标类型 → 勾选候选 → 核对 → 确认采纳写入内核",
+      "actual": "PASS。采纳「位置」候选到 ot-acc-retest1212（版本 1.1）：核对框列出「位置 · 业务对象 · decision adopt」；确认后「已写入内核 draft（内部修订 2）」。",
+      "passed": true,
+      "evidence": "screens/r-4c-confirm.png; screens/r-4c-committed.png; retest-4c.json"
+    },
+    {
+      "step": "4c. 发布采纳结果为新版本（复测 3fffd750）",
+      "expected": "发布成功，版本递增（1.1 → 1.2）",
+      "actual": "PASS（12-14 复测）。点击「发布采纳结果为新版本」后无任何错误，面板目标类型行变为「验收设备台账 1212（ot-acc-retest1212）· 版本 1.2 · 已发布生效修订 2」。内核读回 /models?pageSize=50 显示 ot-acc-retest1212 存在 1.0 / 1.1 / **1.2（published，digest 7083253676dee06d）**；本体列表刷新后显示「ot-acc-retest1212 版本 1.2 · 内核修订 2」。",
+      "passed": true,
+      "evidence": "screens/r-4c-published.png; r-4c-after-publish.txt; retest-4c.json; k-models.json; k-ontology-list.png"
+    },
+    {
+      "step": "5a. link-existing：登记当前文件来源",
+      "expected": "选择目标类型 → 点登记当前文件来源 → 确认提示",
+      "actual": "PASS。目标类型 演示设备台账（ot-demo-0001）· 版本 1.1 · 已发布生效修订 2；点击后提示「已把 1 个文件工作表登记到目标对象类型。」",
+      "passed": true,
+      "evidence": "screens/r-5d-configured.png; retest-5d.json"
+    },
+    {
+      "step": "5b. link-existing：配置关联与映射",
+      "expected": "切换「采纳并关联已有对象」后可配置关联对象/来源标识/字段映射",
+      "actual": "PASS。采纳方式可切换；关联目标对象「演示设备台账（来源属性 5）」；来源标识字段「设备编码」；映射 设备编码 → 设备编码；校验问题清零，可进入核对。",
+      "passed": true,
+      "evidence": "retest-5d.json; screens/r-5d-confirm.png"
+    },
+    {
+      "step": "5c. link-existing：采纳写入内核",
+      "expected": "核对确认后写入内部 draft",
+      "actual": "PASS。确认框显示「设备 · 业务对象 · decision adopt · 关联已有对象 演示设备台账 · 1 个来源」；确认后「已写入内核 draft（内部修订 3）」。",
+      "passed": true,
+      "evidence": "screens/r-5d-committed.png; retest-5d.json"
+    },
+    {
+      "step": "5d. link-existing：发布采纳结果为新版本（复测 3fffd750）",
+      "expected": "发布成功 1.1 → 1.2，来源/绑定随版本生效",
+      "actual": "PASS（12-14 复测）。发布无错误，面板变为「演示设备台账（ot-demo-0001）· 版本 1.2 · 已发布生效修订 2」。内核读回 /models/active?typeId=ot-demo-0001 → 200：version=1.2、status=published、revision=2、digest 47bd3f2bbdb7be9a；definition 中 bindings 含 `binding-file-88dd80b9a72d6a4944bb4235`「文件来源：recognition-equipment.xlsx / 设备表」，sourceEntity=设备表、sourceKey=设备编码、mappings=[ot-demo-0001-code ← 设备编码]、mappingStatus=mapped，assetRef 带 taskId/fileId/dataSetId。→ 来源与绑定确实随 1.2 版本生效。",
+      "passed": true,
+      "evidence": "screens/r-5d-published.png; r-5d-after-publish.txt; retest-5d.json; k-active-ot-demo-0001.json; k-demo-1.2-summary.json; k-ontology-list.png"
+    },
+    {
+      "step": "6. 版本列表复核",
+      "expected": "两个类型在本体列表显示 1.2",
+      "actual": "PASS。刷新目录后列表：「ot-acc-retest1212 版本 1.2 · 内核修订 2」「ot-demo-0001 版本 1.2 · 内核修订 2」。",
+      "passed": true,
+      "evidence": "k-ontology-list.txt; screens/k-ontology-list.png"
+    },
+    {
+      "step": "7. 接口读回：models/active 对新建类型不可用",
+      "expected": "models/active?typeId=<类型> 返回该类型生效版本",
+      "actual": "FAIL。ot-demo-0001 → 200（version 1.2）；ot-acc-retest1212 → **502**「本体数据服务返回的不是对象类型版本。」；另试 /models/{id}/{ver} → 400「本体数据接口路径无效」、/models?typeId=… → 400「本体数据查询参数无效」。同一批发布、同一列表里两者都是 published 1.2，但 active 查询对一个成功一个 502。",
+      "passed": false,
+      "evidence": "k-retest-type-readback.json; k-active-ot-demo-0001.json"
+    }
+  ],
+  "defects": [
+    {
+      "severity": "medium",
+      "title": "models/active 对「新建后经文件采纳发布」的类型返回 502，对演示类型正常",
+      "detail": "同一次发布后：GET /metaontoos-platform/ontology-kernel-api/models/active?typeId=ot-demo-0001 → 200（version 1.2, published, revision 2）；GET …/models/active?typeId=ot-acc-retest1212 → 502 {\"message\":\"本体数据服务返回的不是对象类型版本。\"}。而 /models?pageSize=50 明确列出 ot-acc-retest1212 的 1.0/1.1/1.2 均为 published（1.2 digest 7083253676dee06d）。推断：这类「由采纳产出」的类型的生效指针指向了工作区通道模型（cloud-platform/auto-*），而不是该类型自己的版本，导致按 typeId 取 active 时解析失败。影响：任何依赖 models/active 的消费方（数据服务、AI 中心、数据中心业务对象读新类型）都会拿不到该类型的生效版本。本次未继续深挖服务端状态（受只读边界限制）。",
+      "repro": "登录后 fetch：/metaontoos-platform/ontology-kernel-api/models/active?typeId=ot-acc-retest1212（头 x-metaontoos-account-match: <user.id>）→ 502；把 typeId 换成 ot-demo-0001 → 200。两次结果同时存在于 12-14 15:35 的同一会话。"
+    },
+    {
+      "severity": "medium",
+      "title": "重复采纳同一候选时被服务拒绝，提示无法指导用户",
+      "detail": "把已采纳过的「设备」候选再次采纳到 ot-acc-retest1212（该类型已有 设备编码 属性）时，服务返回「服务拒绝了采纳选择：目标对象、来源或属性映射不完整/不唯一，请重新核对。」＋「服务已明确拒绝此操作；候选选择与关联配置已保留。」。两类信息都不说明是哪一项冲突（属性已存在？映射不唯一？），用户只能盲试；而换一个未采纳过的「位置」候选立刻成功。建议在候选卡片上直接标注「目标类型已存在同名属性」并禁用勾选。",
+      "repro": "识别面板 → 目标类型 ot-acc-retest1212（已有 设备编码）→ 勾选「设备」→ 核对采纳变更 → 确认采纳并写入内核 → 观察两条红色提示。"
+    },
+    {
+      "severity": "medium",
+      "title": "「平台记录」只能维护工作区当前生效的那一个类型",
+      "detail": "12-11 22:03 观测：平台记录的对象类型下拉只剩工作区生效类型 ot-accept-20261211214052-a，ot-demo-0001 不在其中；同页业务对象浏览器仍可切两个类型。结果：其它类型成为生效版本后，原类型实例在该面板无法新增/编辑。",
+      "repro": "数据中心 → 业务对象 → 页面底部「平台记录」→ 观察对象类型下拉只有一项。"
+    },
+    {
+      "severity": "low",
+      "title": "业务对象页默认切到最新发布的类型，空态易被误读为数据丢失",
+      "detail": "新类型发布后业务对象页默认选中最新类型并显示「当前条件下没有可读取的对象。」，之前的设备记录「消失」，需手动切回 ot demo 0001。空态未提示「其它类型仍有数据」。",
+      "repro": "数据中心 → 业务对象 → 默认类型为最新发布类型且列表为空；切类型后数据出现。"
+    },
+    {
+      "severity": "low",
+      "title": "对象实例维护入口不在本体中心",
+      "detail": "本体中心无「对象实例」菜单；实例新增/编辑在 数据中心 →「业务对象」→ 页面底部「平台记录」。功能可用但入口隐蔽。",
+      "repro": "本体中心找不到实例维护；需切数据中心 → 业务对象 → 滚到底部。"
+    },
+    {
+      "severity": "low",
+      "title": "「解析警告 1 条」没有内容入口",
+      "detail": "任务详情显示「解析警告 1 条」，但无展开/查看入口，用户无法判断是否影响候选质量。",
+      "repro": "识别面板 → 打开 recognition-equipment.xlsx 任务 → 文件区「解析警告 1 条」。"
+    },
+    {
+      "severity": "low",
+      "title": "「关联目标对象」只有类型级选项，文案易误解为实例列表",
+      "detail": "link-existing 配置区「已有关联对象 / 选择目标对象类型中的对象」下拉只有「演示设备台账（来源属性 5）」一项，没有具体设备实例。ADR 0024 下单类型模型只有一个对象，行为可能符合设计，但文案会让用户以为能挑具体实例。",
+      "repro": "识别面板 → 采纳方式切「采纳并关联已有对象」→ 观察「已有关联对象」下拉。"
+    }
+  ],
+  "screenshots": [
+    "screens/after-login.png",
+    "screens/20-instance-form-filled.png",
+    "screens/21-instance-edit-filled.png",
+    "screens/80-instance-list.png",
+    "screens/81-instance-detail.png",
+    "screens/30-recognition-list.png",
+    "screens/31-file-selected.png",
+    "screens/90-analysis-finished.png",
+    "screens/91-candidates.png",
+    "screens/a6-published.png",
+    "screens/r-4c-confirm.png",
+    "screens/r-4c-committed.png",
+    "screens/r-4c-published.png",
+    "screens/r-5d-configured.png",
+    "screens/r-5d-confirm.png",
+    "screens/r-5d-committed.png",
+    "screens/r-5d-published.png",
+    "screens/k-ontology-list.png"
+  ],
+  "notes": {
+    "fixedSinceLastRound": [
+      "12-11 环境缺陷 KERNEL_NOT_READY（工作区快照为空）→ 12-12 复测消失",
+      "12-12「发布采纳结果为新版本 → 模型版本不存在。」→ 12-14 在 3fffd750 上两次发布均成功（1.1→1.2）"
+    ],
+    "writesPerformed": [
+      "平台记录 DEV-ACC-b：创建（修订 1）+ 更新运行状态（修订 2）",
+      "识别任务 recognition-equipment.xlsx：上传 1 次；AI 分析若干次",
+      "新建对象类型 ot-acc-retest1212 并发布 1.0；采纳「位置」候选 → 发布 1.2",
+      "ot-demo-0001：登记文件来源（auto-reg-10be4c75fa5936be5505df1a）+ 采纳并关联已有对象 → 发布 1.2"
+    ],
+    "notPerformed": ["未删除数据", "未部署", "未执行 git", "未压测", "未触碰本机 3103", "未记录密码明文", "未直连数据库改数据"],
+    "drivers": ["cdp.mjs", "02-readback.mjs", "03-recognition.mjs", "08-verify-instance.mjs", "09-analysis.mjs", "10-create-publish-type.mjs", "11-adopt.mjs", "13-link2.mjs", "15-retest-publish.mjs", "16-readback.mjs", "17-inspect-definition.mjs", "18-retest-type-readback.mjs"]
+  }
+}

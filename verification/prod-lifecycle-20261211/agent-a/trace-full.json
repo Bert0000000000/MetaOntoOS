@@ -1,0 +1,329 @@
+{
+  "cmd": "full",
+  "runId": "20261211-214052",
+  "typeModelId": "ot-accept-20261211214052-a",
+  "typeName": "验收工单-20261211-214052",
+  "startedAt": "2026-12-11T13:40:53.095Z",
+  "baseline": {
+    "summary": "",
+    "rows": [],
+    "typeRows": [
+      "ot-demo-0001版本 1.0 · 内核修订 2ot-demo-0001"
+    ],
+    "noActiveHint": [],
+    "bodyText": "HuntianOS\n新会话\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\n插件\n自动化任务\n更多\n工作区\n个人工作区\n工作台操作员\n官方网站\n退出登录\n设置\n\nNEO4J · 本体库\n\n本体列表\n\n每个对象类型是一份独立的本体，包含自己的属性、语义、关系、动作与数据绑定。列表按类型列出版本；点开即可编辑并发布该类型的新版本。\n\n上传文档识别\n新建 / 编辑本体\n\n共 1 个版本 · 本页 1 个对象类型\n\not-demo-0001版本 1.0 · 内核修订 2ot-demo-0001\n发消息或创建任务, / 调用指令, @ 文件或对话\n工作区内修改\nDeepSeek-V4-Pro\nLow"
+  },
+  "modelsAfter10": {
+    "status": 200,
+    "body": {
+      "engine": "neo4j",
+      "authorizationRevision": "7",
+      "dataRevision": "15",
+      "items": [
+        {
+          "modelId": "ot-accept-20261211214052-a",
+          "version": "1.0",
+          "digest": "fa68f01d22eae15512c15f9517ee254276d478ea97fce9fd7596699453262b09",
+          "revision": 5,
+          "status": "published",
+          "active": true,
+          "activeInModel": true,
+          "objectTypeId": "ot-accept-20261211214052-a",
+          "objectTypeName": "验收工单-20261211-214052"
+        },
+        {
+          "modelId": "ot-demo-0001",
+          "version": "1.0",
+          "digest": "b092ec93b746f92b693d0daae4f0e7a330f72c9a091637d4f8ce7fbcc89e2858",
+          "revision": 2,
+          "status": "published",
+          "active": true,
+          "activeInModel": true,
+          "objectTypeId": "ot-demo-0001",
+          "objectTypeName": "演示设备台账"
+        }
+      ],
+      "pagination": {
+        "page": 1,
+        "pageSize": 50,
+        "total": 2,
+        "totalPages": 1
+      }
+    }
+  },
+  "activeAfter10": {
+    "status": 404,
+    "body": {
+      "message": "当前工作区没有可读取的已发布 active 模型。"
+    }
+  },
+  "activeByTypeAfter10": {
+    "status": 200,
+    "body": {
+      "revision": 5,
+      "status": "published",
+      "digest": "fa68f01d22eae15512c15f9517ee254276d478ea97fce9fd7596699453262b09",
+      "definition": {
+        "modelId": "ot-accept-20261211214052-a",
+        "version": "1.0",
+        "objectTypes": [
+          {
+            "id": "ot-accept-20261211214052-a",
+            "properties": [
+              {
+                "id": "property-ac7223ae-c692-4371-8505-9a17ba4194ea",
+                "kind": "string",
+                "required": false,
+                "name": "工单编号",
+                "key": "workOrderNo",
+                "origin": "source",
+                "description": ""
+              },
+              {
+                "id": "property-872ce6fb-518a-4759-bab6-691fcb9a1c93",
+                "kind": "number",
+                "required": false,
+                "name": "计划工时",
+                "key": "plannedHours",
+                "origin": "source",
+                "description": ""
+              },
+              {
+                "id": "property-b830b682-452a-43a0-9ca0-13553703c5de",
+                "kind": "date",
+                "required": false,
+                "name": "开工日期",
+                "key": "startDate",
+                "origin": "source",
+                "description": ""
+              }
+            ],
+            "name": "验收工单-20261211-214052",
+            "key": "20261211_214052",
+            "parentId": "",
+            "description": ""
+          }
+        ],
+        "relationTypes": [],
+        "sections": {
+          "source": {
+            "schemaVersion": 2,
+            "working": {
+              "objects": [
+                {
+                  "id": "ot-accept-20261211214052-a",
+                  "name": "验收工单-20261211-214052",
+                  "key": "20261211_214052",
+                  "parentId": "",
+                  "description": "",
+                  "identifier": "",
+                  "lifecycle": [
+                    "active",
+                    "inactive"
+                  ],
+                  "semanticRefs": [],
+                  "properties": [
+                    {
+                      "id": "property-ac7223ae-c692-4371-8505-9a17ba4194ea",
+                      "name": "工单编号",
+                      "key": "workOrderNo",
+                      "type": "string",
+                      "origin": "source",
+                      "required": false,
+                      "description": "",
+                      "defaultRule": null
+                    },
+                    {
+                      "id": "property-872ce6fb-518a-4759-bab6-691fcb9a1c93",
+                      "name": "计划工时",
+                      "key": "plannedHours",
+                      "type": "number",
+                      "origin": "source",
+                      "required": false,
+                      "description": "",
+                      "defaultRule": null
+                    },
+                    {
+                      "id": "property-b830b682-452a-43a0-9ca0-13553703c5de",
+                      "name": "开工日期",
+                      "key": "startDate",
+                      "type": "date",
+                      "origin": "source",
+                      "required": false,
+                      "description": "",
+                      "defaultRule": null
+                    }
+                  ]
+                }
+              ],
+              "relations": [],
+              "actions": [],
+              "flows": [],
+              "bindings": [],
+              "rules": [],
+              "identityRules": [],
+              "valueRules": [],
+              "measures": []
+            },
+            "semantics": {
+              "items": []
+            },
+            "releases": []
+          },
+          "snapshot": {
+            "revision": 0,
+            "updatedAt": "2026-12-11T13:42:46.392Z"
+          }
+        }
+      }
+    }
+  },
+  "ok": false,
+  "error": "NEW_VERSION_DIALOG_MISSING",
+  "finishedAt": "2026-12-11T13:43:19.582Z",
+  "samples": [
+    {
+      "step": "login",
+      "expected": "登录成功进入工作台",
+      "actual": "成功，用时 544ms，落到 https://192.144.136.178/workbench",
+      "passed": true,
+      "evidence": "https://192.144.136.178/workbench"
+    },
+    {
+      "step": "step1 登录后读取本体列表",
+      "expected": "页面真实列出对象类型与版本",
+      "actual": "summary=\"\"; rows=0; typeRows=1; 演示类型可见=true",
+      "passed": true,
+      "evidence": {
+        "baseline": {
+          "summary": "",
+          "rows": [],
+          "typeRows": [
+            "ot-demo-0001版本 1.0 · 内核修订 2ot-demo-0001"
+          ],
+          "noActiveHint": [],
+          "bodyText": "HuntianOS\n新会话\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\n插件\n自动化任务\n更多\n工作区\n个人工作区\n工作台操作员\n官方网站\n退出登录\n设置\n\nNEO4J · 本体库\n\n本体列表\n\n每个对象类型是一份独立的本体，包含自己的属性、语义、关系、动作与数据绑定。列表按类型列出版本；点开即可编辑并发布该类型的新版本。\n\n上传文档识别\n新建 / 编辑本体\n\n共 1 个版本 · 本页 1 个对象类型\n\not-demo-0001版本 1.0 · 内核修订 2ot-demo-0001\n发消息或创建任务, / 调用指令, @ 文件或对话\n工作区内修改\nDeepSeek-V4-Pro\nLow"
+        }
+      }
+    },
+    {
+      "step": "step2a 点击「新建 / 编辑本体」",
+      "expected": "出现新建本体对话框",
+      "actual": "{\"found\":true}",
+      "passed": true,
+      "evidence": {
+        "found": true
+      }
+    },
+    {
+      "step": "step2b 创建对象类型草稿",
+      "expected": "草稿创建并进入工作台，展示标识 ot-accept-20261211214052-a",
+      "actual": "已进入工作台；引导=\"已创建对象类型草稿  请添加属性后保存并发布。对象类型「验收工单-20261211-214052」的标识就是本体标识 ot-accept-20261211214052-a；发布后成为该类型的当前生效版本。\"；摘要=\"本体版本 1.0 · 草稿 · 未保存\"",
+      "passed": true,
+      "evidence": {
+        "guide": "已创建对象类型草稿\n\n请添加属性后保存并发布。对象类型「验收工单-20261211-214052」的标识就是本体标识 ot-accept-20261211214052-a；发布后成为该类型的当前生效版本。",
+        "summary": "本体版本 1.0 · 草稿 · 未保存"
+      }
+    },
+    {
+      "step": "step3 新增属性 工单编号",
+      "expected": "属性 workOrderNo 以 文本 类型保存",
+      "actual": "已保存（类型下拉=文本）",
+      "passed": true,
+      "evidence": {
+        "name": "工单编号",
+        "key": "workOrderNo",
+        "type": "文本"
+      }
+    },
+    {
+      "step": "step3 新增属性 计划工时",
+      "expected": "属性 plannedHours 以 数值 类型保存",
+      "actual": "已保存（类型下拉=数值）",
+      "passed": true,
+      "evidence": {
+        "name": "计划工时",
+        "key": "plannedHours",
+        "type": "数值"
+      }
+    },
+    {
+      "step": "step3 新增属性 开工日期",
+      "expected": "属性 startDate 以 日期 类型保存",
+      "actual": "已保存（类型下拉=日期）",
+      "passed": true,
+      "evidence": {
+        "name": "开工日期",
+        "key": "startDate",
+        "type": "日期"
+      }
+    },
+    {
+      "step": "step3d 三个属性可见",
+      "expected": "属性表出现 3 行",
+      "actual": "表内 3 行",
+      "passed": true,
+      "evidence": {
+        "propCount": 3
+      }
+    },
+    {
+      "step": "step3e 保存草稿",
+      "expected": "提示已保存并显示内核修订",
+      "actual": "本体版本 1.0 · 草稿 · 已保存 · 内核修订 4\n定义摘要",
+      "passed": true,
+      "evidence": {
+        "summarySaved": "本体版本 1.0 · 草稿 · 已保存 · 内核修订 4\n定义摘要"
+      }
+    },
+    {
+      "step": "step3f 发布校验",
+      "expected": "校验通过且无阻塞问题",
+      "actual": "校验通过  绑定修订 4，修改任一输入后须重新保存与校验。",
+      "passed": true,
+      "evidence": {
+        "checkText": "校验通过\n\n绑定修订 4，修改任一输入后须重新保存与校验。"
+      }
+    },
+    {
+      "step": "step4 发布 1.0",
+      "expected": "页面显示已发布并成为生效版本",
+      "actual": "本体版本 1.0 · 已发布 · 只读 · 内核修订 5\n定义摘要",
+      "passed": true,
+      "evidence": {
+        "summaryPublished": "本体版本 1.0 · 已发布 · 只读 · 内核修订 5\n定义摘要"
+      }
+    },
+    {
+      "step": "step5a 内核目录包含新类型",
+      "expected": "/models 出现 ot-accept-20261211214052-a",
+      "actual": "status=200, 包含=true",
+      "passed": true,
+      "evidence": {
+        "status": 200
+      }
+    }
+  ],
+  "defects": [
+    {
+      "severity": "blocker",
+      "title": "流程在某一步被阻断",
+      "detail": "NEW_VERSION_DIALOG_MISSING",
+      "repro": "见 trace 与截图"
+    }
+  ],
+  "screenshots": [
+    "screens/30-login-filled.png",
+    "screens/20-baseline-list.png",
+    "screens/21-create-dialog.png",
+    "screens/22-type-draft-created.png",
+    "screens/40-property-modal-workOrderNo.png",
+    "screens/40-property-modal-plannedHours.png",
+    "screens/40-property-modal-startDate.png",
+    "screens/41-three-properties.png",
+    "screens/42-publish-check.png",
+    "screens/43-publish-confirm.png",
+    "screens/44-published-1.0.png",
+    "screens/45-no-version-dialog.png"
+  ]
+}

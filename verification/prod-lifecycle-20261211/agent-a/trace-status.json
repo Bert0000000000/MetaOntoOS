@@ -1,0 +1,14 @@
+{
+  "cmd": "status",
+  "runId": "20261211-171535",
+  "typeModelId": "ot-accept-20261211171535-a",
+  "typeName": "验收工单-20261211-171535",
+  "startedAt": "2026-12-11T09:49:11.445Z",
+  "authorized": false,
+  "loginFormVisible": true,
+  "ok": true,
+  "finishedAt": "2026-12-11T09:49:16.544Z",
+  "samples": [],
+  "defects": [],
+  "screenshots": []
+}

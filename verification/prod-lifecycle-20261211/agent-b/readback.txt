@@ -1,0 +1,28 @@
+对象实例读回记录（objectId = DEV-ACC-b）
+==========================================
+
+【21:36 · 经「平台记录」面板读取】PASS
+当前记录
+修订 2 · 模型 ot-demo-0001 / 1.0
+ot-demo-0001-code      DEV-ACC-b
+ot-demo-0001-name      验收设备 b
+ot-demo-0001-status    在用-改
+ot-demo-0001-amount    12345.67
+ot-demo-0001-location  DEV-ACC-b
+
+同页「业务对象」列表行：DEV-ACC-b 业务记录 · 修订 2
+其余演示数据：DEV-001…DEV-005（各 修订 1，空压机 等）
+
+【22:22 · 经「数据中心 → 业务对象」按类型 + 关键字复核】PASS
+对象类型固定为 ot demo 0001 · 1.0 · 当前版本（下拉 value=1）
+搜索关键字 DEV-ACC-b → 列表行 "DEV-ACC-b业务记录 · 修订 2"
+工作区 数据修订 18 · 授权修订 7
+
+【22:03 / 22:07 两次失败尝试的说明】
+这两次之所以读不到，是因为平台记录面板的对象类型下拉此时只剩
+"ot-accept-20261211214052-a · 验收工单-20261211-214052"（其它 agent 发布后成为
+工作区生效本体），ot-demo-0001 不在可选范围内，读取 DEV-ACC-b 自然为空。
+这本身作为缺陷记录在 evidence.json（medium：平台记录只能维护工作区生效的那一个类型），
+并不代表实例数据丢失——22:22 通过可切换类型的业务对象浏览器复核，记录仍然存在且为修订 2。
+
+详见 verify-instance.json / verify-instance.txt / screens/80-instance-list.png / screens/81-instance-detail.png

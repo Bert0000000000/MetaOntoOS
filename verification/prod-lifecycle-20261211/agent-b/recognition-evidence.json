@@ -1,0 +1,87 @@
+{
+  "runId": "retest1212",
+  "step": "recognition",
+  "samples": [
+    {
+      "step": "recognition/open",
+      "expected": "打开识别候选审核面板",
+      "actual": "clicked",
+      "passed": true
+    },
+    {
+      "step": "recognition/task-list",
+      "expected": "识别任务列表可读取",
+      "actual": "ready=true attempts=1 text=本体中心 · 文件辅助建模\n\n识别候选审核\n\n读取识别任务的文件、候选定义与来源证据；采纳只经内核模型变更命令写入内部 draft，不自动发布。可先把文件来源登记到目标对象类型，再把采纳草稿显式发布为新版本。\n\n×\n识别任务\n\n任务与候选数据来自识别服务，模型写入走内核命令。\n\n上传文档识别\n从文件开始建模\n选择或拖拽识别文件\n支持 .xlsx/.csv/.docx/.pdf\n1–4 个文件 · 单文件 ≤8 MiB · 合计 ≤16 ",
+      "passed": true
+    },
+    {
+      "step": "recognition/select",
+      "expected": "选择真实文件 recognition-equipment.xlsx",
+      "actual": "已选择 1 个文件：recognition-equipment.xlsx",
+      "passed": true
+    },
+    {
+      "step": "recognition/upload",
+      "expected": "点击「上传并解析」",
+      "actual": "clicked",
+      "passed": true
+    },
+    {
+      "step": "recognition/parse",
+      "expected": "上传后解析生成任务",
+      "actual": "outcome=parsed 15ms",
+      "passed": true
+    },
+    {
+      "step": "recognition/task",
+      "expected": "打开识别任务并读到候选概况",
+      "actual": "opened=no-task head=本体中心 · 文件辅助建模 |  | 识别候选审核 |  | 读取识别任务的文件、候选定义与来源证据；采纳只经内核模型变更命令写入内部 draft，不自动发布。可先把文件来源登记到目标对象类型，再把采纳草稿显式发布为新版本。 |  | × | 识别任务 |  | 任务与候选数据来自识别服务，模型写入走内核命令。 |  | 上传文档识别 | 从文件开始建模 | 选择或拖拽识别文件 | 支持 .xlsx/.csv/.docx/.pdf | 1–4 个文件 · 单文件 ≤8 MiB · 合计 ≤16 MiB | 上传并解析 |  | 上传后自动解析并生成识别任务；未完成的任务保留在识别任务列表中。 |  | recognition-equipment.xlsx | 已解析 · 修订",
+      "passed": false
+    },
+    {
+      "step": "recognition/analyze-start",
+      "expected": "触发 AI 分析",
+      "actual": "{\"ok\":true,\"label\":\"开始 AI 分析\"}",
+      "passed": true
+    },
+    {
+      "step": "recognition/analyze",
+      "expected": "AI 分析产出候选",
+      "actual": "result=done 6094ms candidates=0",
+      "passed": false,
+      "analysisMs": 6094,
+      "candidates": "0"
+    }
+  ],
+  "screenshots": [
+    "screens/30-recognition-list.png",
+    "screens/31-file-selected.png",
+    "screens/32-task-open.png",
+    "screens/33-analysis-result.png"
+  ],
+  "timeline": [
+    {
+      "attempt": 1,
+      "at": "2026-12-12T01:15:20.932Z",
+      "notReady": false,
+      "excerpt": "本体中心 · 文件辅助建模\n\n识别候选审核\n\n读取识别任务的文件、候选定义与来源证据；采纳只经内核模型变更命令写入内部 draft，不自动发布。可先把文件来源登记到目标对象类型，再把采纳草稿显式发布为新版本。\n\n×\n识别任务\n\n任务与候选数据来自识别服务，模型写入走内核命令。\n\n上传文档识别\n从文件开始建模\n选择或拖拽"
+    }
+  ],
+  "login": {
+    "ok": true,
+    "reusedSession": true,
+    "url": "https://192.144.136.178/workbench"
+  },
+  "ontologyEntry": true,
+  "timelineExcerpt": "本体中心 · 文件辅助建模\n\n识别候选审核\n\n读取识别任务的文件、候选定义与来源证据；采纳只经内核模型变更命令写入内部 draft，不自动发布。可先把文件来源登记到目标对象类型，再把采纳草稿显式发布为新版本。\n\n×\n识别任务\n\n任务与候选数据来自识别服务，模型写入走内核命令。\n\n上传文档识别\n从文件开始建模\n选择或拖拽识别文件\n支持 .xlsx/.csv/.docx/.pdf\n1–4 个文件 · 单文件 ≤8 MiB · 合计 ≤16 MiB\n上传并解析\n\n上传后自动解析并生成识别任务；未完成的任务保留在识别任务列表中。\n\n暂无可审核的识别任务。\n\n选择一个识别任务\n\n从左侧选择任务查看文件、候选定义与来源证据。也可以用 #ontology-recognition=<taskId> 直接打开。\n\n采纳只经内核 adoptRecognitionCandidates 命令；不调用旧识别直写草稿接口。\n\n关闭识别审核",
+  "existingTasks": null,
+  "parseMs": 15,
+  "analysisStart": {
+    "ok": true,
+    "label": "开始 AI 分析"
+  },
+  "analysisMs": 6094,
+  "candidateCount": "0",
+  "candidatesText": "候选定义 0\n\n候选按对象、关系与语义口径分组呈现；采纳前须由业务人员核对定义与证据。\n\n该任务尚无候选定义。",
+  "finishedAt": "2026-12-12T01:15:33.159Z"
+}

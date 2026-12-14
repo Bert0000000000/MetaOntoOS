@@ -1,0 +1,129 @@
+{
+  "probe": "ontology-create",
+  "samples": [],
+  "screenshots": [
+    "screens/40-ontology-landing.png",
+    "screens/41-create-dialog.png"
+  ],
+  "buttons": [
+    {
+      "l": "HuntianOS",
+      "d": false
+    },
+    {
+      "l": "新会话Ctrl+Alt+N",
+      "d": false
+    },
+    {
+      "l": "平台首页",
+      "d": false
+    },
+    {
+      "l": "本体中心",
+      "d": false
+    },
+    {
+      "l": "数据中心",
+      "d": false
+    },
+    {
+      "l": "AI 中心",
+      "d": false
+    },
+    {
+      "l": "应用中心",
+      "d": false
+    },
+    {
+      "l": "共享配置",
+      "d": false
+    },
+    {
+      "l": "插件",
+      "d": false
+    },
+    {
+      "l": "自动化任务",
+      "d": false
+    },
+    {
+      "l": "更多",
+      "d": false
+    },
+    {
+      "l": "工作台操作员",
+      "d": false
+    },
+    {
+      "l": "设置",
+      "d": false
+    },
+    {
+      "l": "上传文档识别",
+      "d": false
+    },
+    {
+      "l": "新建 / 编辑本体",
+      "d": false
+    },
+    {
+      "l": "ot-accept-20261211214052-a版本 1.1 · 内核修订 ",
+      "d": false
+    },
+    {
+      "l": "ot-demo-0001版本 1.0 · 内核修订 2ot-demo-0001",
+      "d": false
+    },
+    {
+      "l": "展开对话",
+      "d": false
+    },
+    {
+      "l": "工作区内修改",
+      "d": false
+    },
+    {
+      "l": "DeepSeek-V4-ProLow",
+      "d": false
+    }
+  ],
+  "dialog": "{\"label\":\"新建本体\",\"text\":\"新建本体\\n新建本体（对象类型）\\n\\n一个本体就是一个对象类型。创建后进入工作台，添加属性后保存并发布该类型自己的版本。\\n\\n本体标识（对象类型标识）\\n1–128 个 ASCII 字符，不能包含空格、控制字符、% 或路径符号；创建后不可修改。\\n本体名称\\n面向业务的显示名，可使用中文。\\n取消\\n确认创建\"}",
+  "fields": [
+    {
+      "t": "BUTTON",
+      "n": "",
+      "al": "取消新建本体",
+      "l": "",
+      "d": false
+    },
+    {
+      "t": "INPUT",
+      "n": "type-model-id",
+      "al": null,
+      "l": "例如：ot-accept-0001",
+      "d": false
+    },
+    {
+      "t": "INPUT",
+      "n": "type-model-name",
+      "al": null,
+      "l": "例如：验收对象",
+      "d": false
+    },
+    {
+      "t": "BUTTON",
+      "n": "",
+      "al": null,
+      "l": "取消",
+      "d": false
+    },
+    {
+      "t": "BUTTON",
+      "n": "",
+      "al": null,
+      "l": "确认创建",
+      "d": false
+    }
+  ],
+  "finishedAt": "2026-12-11T13:49:45.696Z"
+}

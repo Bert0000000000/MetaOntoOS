@@ -1,0 +1,464 @@
+{
+  "cmd": "resume11",
+  "runId": "20261211-214052",
+  "typeModelId": "ot-accept-20261211214052-a",
+  "typeName": "验收工单-20261211-214052",
+  "startedAt": "2026-12-11T13:46:15.466Z",
+  "summaryBefore": "本体版本 1.0 · 已发布 · 只读 · 内核修订 5\n定义摘要",
+  "treeLabel": "未发布草稿",
+  "topbar": {
+    "found": true,
+    "disabled": true
+  },
+  "versionPageText": "HuntianOS\n新会话\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\n插件\n自动化任务\n更多\n工作区\n个人工作区\n工作台操作员\n官方网站\n退出登录\n设置\n本体中心\n/\n本体版本\n返回本体列表\n刷新目录\n\n业务模型与本体\n本体中心\n\n本体目录\n本体图谱\n语义与口径\n动作与编排\n数据源绑定\n本体版本\n一体化建模\n\n围绕同一业务对象维护含义、结构、动作、来源和版本。\n\nONTOLOGY WORKBENCH\n\n本体工作台\n\n从业务对象出发，定义含义、结构、业务运转与数据对应。\n\n上传文档识别\n新建本体版本草稿\n保存草稿\n发布校验\n发布本体版本\n本体版本 1.0 · 已发布 · 只读 · 内核修订 5\n定义摘要\n本体版本\n\n每个对象类型独立版本。保存为草稿、校验后发布；发布后该版本只读，历史版本保留。\n\n数据中心消费者影响摘要\n候选版本\n1.0\n分析范围\n0 个数据资产 · 0 个映射运行\nBreaking\n0 项\n新增定义\n4 项\nBreaking 清单\n\n当前分析范围内没有已登记映射运行会被此候选定义破坏；这不代表不存在未登记消费者，请结合下方范围与提示核对。\n\n新增定义（4 项）\n消费者（0 项）\n\n当前分析范围内没有可登记的消费者；这只表示没有已登记的映射运行、应用动作或数据服务引用，不代表不存在外部消费者。\n\n不完整/截断提示\nNO_MAPPING_RUNS: 当前工作区没有引用该模型的映射运行，breaking 清单为空只表示没有已登记消费者。\n\n只读分析，不写库；生成于 2026/12/11 21:48:14。\n\n内核修订号\n读取历史修订\n新版本标识\n复制到新版本\n本体版本记录\n刷新目录\n\n共 1 个版本 · 本页 1 个\n\n版本 1.0 · 内核修订 5\n已发布 · 当前版本\n上一页\n1 / 1\n下一页\n本体版本\n\n本体版本是该对象类型的不可变发布快照；发布后只读。数据服务与应用动作保持显式 pin 的版本，不自动升级。\n\n发布本体版本 v1.0\n发消息或创建任务, / 调用指令, @ 文件或对话\n工作区内修改\nDeepSeek-V4-Pro\nLow",
+  "versionsText": "HuntianOS\n新会话\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\n插件\n自动化任务\n更多\n工作区\n个人工作区\n工作台操作员\n官方网站\n退出登录\n设置\n本体中心\n/\n本体版本\n返回本体列表\n刷新目录\n\n业务模型与本体\n本体中心\n\n本体目录\n本体图谱\n语义与口径\n动作与编排\n数据源绑定\n本体版本\n一体化建模\n\n围绕同一业务对象维护含义、结构、动作、来源和版本。\n\nONTOLOGY WORKBENCH\n\n本体工作台\n\n从业务对象出发，定义含义、结构、业务运转与数据对应。\n\n上传文档识别\n新建本体版本草稿\n保存草稿\n发布校验\n发布本体版本\n本体版本 1.1 · 已发布 · 只读 · 内核修订 3\n定义摘要\n\n本体版本已发布，成为该对象类型的当前生效版本。\n\n提交已确认并读回修订 3。\n\n本体版本\n\n每个对象类型独立版本。保存为草稿、校验后发布；发布后该版本只读，历史版本保留。\n\n数据中心消费者影响摘要\n候选版本\n1.1\n分析范围\n0 个数据资产 · 0 个映射运行\nBreaking\n0 项\n新增定义\n5 项\nBreaking 清单\n\n当前分析范围内没有已登记映射运行会被此候选定义破坏；这不代表不存在未登记消费者，请结合下方范围与提示核对。\n\n新增定义（5 项）\n消费者（0 项）\n\n当前分析范围内没有可登记的消费者；这只表示没有已登记的映射运行、应用动作或数据服务引用，不代表不存在外部消费者。\n\n不完整/截断提示\nNO_MAPPING_RUNS: 当前工作区没有引用该模型的映射运行，breaking 清单为空只表示没有已登记消费者。\n\n只读分析，不写库；生成于 2026/12/11 21:48:33。\n\n内核修订号\n读取历史修订\n新版本标识\n复制到新版本\n本体版本记录\n刷新目录\n\n共 2 个版本 · 本页 2 个\n\n版本 1.0 · 内核修订 5\n已发布\n版本 1.1 · 内核修订 3\n已发布 · 当前版本\n上一页\n1 / 1\n下一页\n本体版本\n\n本体版本是该对象类型的不可变发布快照；发布后只读。数据服务与应用动作保持显式 pin 的版本，不自动升级。\n\n发布本体版本 v1.1\n发消息或创建任务, / 调用指令, @ 文件或对话\n工作区内修改\nDeepSeek-V4-Pro\nLow",
+  "modelsFinal": {
+    "status": 400,
+    "body": {
+      "message": "本体数据查询参数无效。"
+    }
+  },
+  "activeFinal": {
+    "status": 404,
+    "body": {
+      "message": "当前工作区没有可读取的已发布 active 模型。"
+    }
+  },
+  "activeByTypeFinal": {
+    "status": 200,
+    "body": {
+      "revision": 3,
+      "status": "published",
+      "digest": "23a26fc31dcdc6aa41852b953aeae7f768b649ccbcffdc863b81525f5dde3e38",
+      "definition": {
+        "modelId": "ot-accept-20261211214052-a",
+        "version": "1.1",
+        "objectTypes": [
+          {
+            "id": "ot-accept-20261211214052-a",
+            "properties": [
+              {
+                "id": "property-ac7223ae-c692-4371-8505-9a17ba4194ea",
+                "kind": "string",
+                "required": false,
+                "name": "工单编号",
+                "key": "workOrderNo",
+                "origin": "source",
+                "description": ""
+              },
+              {
+                "id": "property-872ce6fb-518a-4759-bab6-691fcb9a1c93",
+                "kind": "number",
+                "required": false,
+                "name": "计划工时",
+                "key": "plannedHours",
+                "origin": "source",
+                "description": ""
+              },
+              {
+                "id": "property-b830b682-452a-43a0-9ca0-13553703c5de",
+                "kind": "date",
+                "required": false,
+                "name": "开工日期",
+                "key": "startDate",
+                "origin": "source",
+                "description": ""
+              },
+              {
+                "id": "property-b573cfec-1686-461d-82b1-f1777bcc0857",
+                "kind": "number",
+                "required": false,
+                "name": "实际工时",
+                "key": "actualHours",
+                "origin": "source",
+                "description": ""
+              }
+            ],
+            "name": "验收工单-20261211-214052",
+            "key": "20261211_214052",
+            "parentId": "",
+            "description": ""
+          }
+        ],
+        "relationTypes": [],
+        "sections": {
+          "source": {
+            "schemaVersion": 2,
+            "working": {
+              "objects": [
+                {
+                  "id": "ot-accept-20261211214052-a",
+                  "name": "验收工单-20261211-214052",
+                  "key": "20261211_214052",
+                  "parentId": "",
+                  "description": "",
+                  "identifier": "",
+                  "lifecycle": [
+                    "active",
+                    "inactive"
+                  ],
+                  "semanticRefs": [],
+                  "properties": [
+                    {
+                      "id": "property-ac7223ae-c692-4371-8505-9a17ba4194ea",
+                      "name": "工单编号",
+                      "key": "workOrderNo",
+                      "type": "string",
+                      "origin": "source",
+                      "required": false,
+                      "description": "",
+                      "defaultRule": null
+                    },
+                    {
+                      "id": "property-872ce6fb-518a-4759-bab6-691fcb9a1c93",
+                      "name": "计划工时",
+                      "key": "plannedHours",
+                      "type": "number",
+                      "origin": "source",
+                      "required": false,
+                      "description": "",
+                      "defaultRule": null
+                    },
+                    {
+                      "id": "property-b830b682-452a-43a0-9ca0-13553703c5de",
+                      "name": "开工日期",
+                      "key": "startDate",
+                      "type": "date",
+                      "origin": "source",
+                      "required": false,
+                      "description": "",
+                      "defaultRule": null
+                    },
+                    {
+                      "id": "property-b573cfec-1686-461d-82b1-f1777bcc0857",
+                      "name": "实际工时",
+                      "key": "actualHours",
+                      "type": "number",
+                      "origin": "source",
+                      "required": false,
+                      "description": "",
+                      "defaultRule": null
+                    }
+                  ]
+                }
+              ],
+              "relations": [],
+              "actions": [],
+              "flows": [],
+              "bindings": [],
+              "rules": [],
+              "identityRules": [],
+              "valueRules": [],
+              "measures": []
+            },
+            "semantics": {
+              "items": []
+            },
+            "releases": []
+          },
+          "snapshot": {
+            "revision": 0,
+            "updatedAt": "2026-12-11T13:48:25.754Z"
+          }
+        }
+      }
+    }
+  },
+  "myVersions": [],
+  "finalList": {
+    "typeRows": [
+      "ot-accept-20261211214052-a版本 1.1 · 内核修订 3ot-accept-20261211214052-a",
+      "ot-demo-0001版本 1.0 · 内核修订 2ot-demo-0001"
+    ],
+    "bodyText": "HuntianOS\n新会话\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\n插件\n自动化任务\n更多\n工作区\n个人工作区\n工作台操作员\n官方网站\n退出登录\n设置\n\nNEO4J · 本体库\n\n本体列表\n\n每个对象类型是一份独立的本体，包含自己的属性、语义、关系、动作与数据绑定。列表按类型列出版本；点开即可编辑并发布该类型的新版本。\n\n上传文档识别\n新建 / 编辑本体\n\n共 3 个版本 · 本页 2 个对象类型\n\not-accept-20261211214052-a版本 1.1 · 内核修订 3ot-accept-20261211214052-a\not-demo-0001版本 1.0 · 内核修订 2ot-demo-0001\n发消息或创建任务, / 调用指令, @ 文件或对话\n工作区内修改\nDeepSeek-V4-Pro\nLow"
+  },
+  "ok": true,
+  "finishedAt": "2026-12-11T13:48:41.489Z",
+  "samples": [
+    {
+      "step": "会话复用",
+      "expected": "已登录会话直接进入工作台",
+      "actual": "无需重新登录",
+      "passed": true,
+      "evidence": {}
+    },
+    {
+      "step": "resume 从本体列表打开已发布类型",
+      "expected": "点开 ot-accept-20261211214052-a 进入工作台",
+      "actual": "已打开",
+      "passed": true,
+      "evidence": {}
+    },
+    {
+      "step": "step6-入口 本体版本页的「新版本标识」",
+      "expected": "可在该页填入 1.1",
+      "actual": "{\"found\":true,\"value\":\"1.1\"}",
+      "passed": true,
+      "evidence": {
+        "found": true,
+        "value": "1.1"
+      }
+    },
+    {
+      "step": "step6a 创建 1.1 版本草稿",
+      "expected": "编辑器切到 1.1 草稿，1.0 内容被复制",
+      "actual": "本体版本 1.1 · 草稿 · 未保存",
+      "passed": true,
+      "evidence": {
+        "summary11": "本体版本 1.1 · 草稿 · 未保存"
+      }
+    },
+    {
+      "step": "step6b 1.1 复制了 1.0 的属性",
+      "expected": "属性表沿用 3 个属性",
+      "actual": "表内 0 行",
+      "passed": false,
+      "evidence": {
+        "copiedProps": 0
+      }
+    },
+    {
+      "step": "step6c 1.1 新增第四个属性",
+      "expected": "属性表 3 → 4 行",
+      "actual": "表内 4 行",
+      "passed": true,
+      "evidence": {
+        "props11": 4
+      }
+    },
+    {
+      "step": "step6d 保存 1.1 草稿",
+      "expected": "显示已保存与内核修订",
+      "actual": "本体版本 1.1 · 草稿 · 已保存 · 内核修订 2\n定义摘要",
+      "passed": true,
+      "evidence": {
+        "saved11": "本体版本 1.1 · 草稿 · 已保存 · 内核修订 2\n定义摘要"
+      }
+    },
+    {
+      "step": "step6e 1.1 发布校验",
+      "expected": "校验通过",
+      "actual": "校验通过  绑定修订 2，修改任一输入后须重新保存与校验。",
+      "passed": true,
+      "evidence": {
+        "check11": "校验通过\n\n绑定修订 2，修改任一输入后须重新保存与校验。"
+      }
+    },
+    {
+      "step": "step6f 发布 1.1",
+      "expected": "1.1 发布成功并成为生效版本",
+      "actual": "本体版本 1.1 · 已发布 · 只读 · 内核修订 3\n定义摘要",
+      "passed": true,
+      "evidence": {
+        "summaryP11": "本体版本 1.1 · 已发布 · 只读 · 内核修订 3\n定义摘要"
+      }
+    },
+    {
+      "step": "step7a 页面版本目录同时列出 1.0 与 1.1",
+      "expected": "两个版本都在页面上可见",
+      "actual": "含1.0=true, 含1.1=true",
+      "passed": true,
+      "evidence": {
+        "versionsText": "HuntianOS\n新会话\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\n插件\n自动化任务\n更多\n工作区\n个人工作区\n工作台操作员\n官方网站\n退出登录\n设置\n本体中心\n/\n本体版本\n返回本体列表\n刷新目录\n\n业务模型与本体\n本体中心\n\n本体目录\n本体图谱\n语义与口径\n动作与编排\n数据源绑定\n本体版本\n一体化建模\n\n围绕同一业务对象维护含义、结构、动作、来源和版本。\n\nONTOLOGY WORKBENCH\n\n本体工作台\n\n从业务对象出发，定义含义、结构、业务运转与数据对应。\n\n上传文档识别\n新建本体版本草稿\n保存草稿\n发布校验\n发布本体版本\n本体版本 1.1 · 已发布 · 只读 · 内核修订 3\n定义摘要\n\n本体版本已发布，成为该对象类型的当前生效版本。\n\n提交已确认并读回修订 3。\n\n本体版本\n\n每个对象类型独立版本。保存为草稿、校验后发布；发布后该版本只读，历史版本保留。\n\n数据中心消费者影响摘要\n候选版本\n1.1\n分析范围\n0 个数据资产 · 0 个映射运行\nBreaking\n0 项\n新增定义\n5 项\nBreaking 清单\n\n当前分析范围内没有已登记映射运行会被此候选定义破坏；这不代表不存在未登记消费者，请结合下方范围与提示核对。\n\n新增定义（5 项）\n消费者（0 项）\n\n当前分析范围内没有可登记的消费者；这只表示没有已登记的映射运行、应用动作或数据服务引用，不代表不存在外部消费者。\n\n不完整/截断提示\nNO_MAPPING_RUNS: 当前工作区没有引用该模型的映射运行，breaking 清单为空只表示没有已登记消费者。\n\n只读分析，不写库；生成于 2026/12/11 21:48:33。\n\n内核修订号\n读取历史修订\n新版本标识\n复制到新版本\n本体版本记录\n刷新目录\n\n共 2 个版本 · 本页 2 个\n\n版本 1.0 · 内核修订 5\n已发布\n版本 1.1 · 内核修订 3\n已发布 · 当前版本\n上一页\n1 / 1\n下一页\n本体版本\n\n本体版本是该对象类型的不可变发布快照；发布后只读。数据服务与应用动作保持显式 pin 的版本，不自动升级。\n\n发布本体版本 v1.1\n发消息或创建任务, / 调用指令, @ 文件或对话\n工作区内修改\nDeepSeek-V4-Pro\nLow"
+      }
+    },
+    {
+      "step": "step7b 内核目录返回两个版本",
+      "expected": "/models 含该类型 1.0 与 1.1",
+      "actual": "接口版本=无",
+      "passed": false,
+      "evidence": {
+        "mine": []
+      }
+    },
+    {
+      "step": "step7c 生效版本与页面一致",
+      "expected": "接口 active 为 1.1，且与页面「已发布」相符",
+      "actual": "active={\"message\":\"当前工作区没有可读取的已发布 active 模型。\"}",
+      "passed": false,
+      "evidence": {
+        "active": {
+          "message": "当前工作区没有可读取的已发布 active 模型。"
+        },
+        "activeByType": {
+          "revision": 3,
+          "status": "published",
+          "digest": "23a26fc31dcdc6aa41852b953aeae7f768b649ccbcffdc863b81525f5dde3e38",
+          "definition": {
+            "modelId": "ot-accept-20261211214052-a",
+            "version": "1.1",
+            "objectTypes": [
+              {
+                "id": "ot-accept-20261211214052-a",
+                "properties": [
+                  {
+                    "id": "property-ac7223ae-c692-4371-8505-9a17ba4194ea",
+                    "kind": "string",
+                    "required": false,
+                    "name": "工单编号",
+                    "key": "workOrderNo",
+                    "origin": "source",
+                    "description": ""
+                  },
+                  {
+                    "id": "property-872ce6fb-518a-4759-bab6-691fcb9a1c93",
+                    "kind": "number",
+                    "required": false,
+                    "name": "计划工时",
+                    "key": "plannedHours",
+                    "origin": "source",
+                    "description": ""
+                  },
+                  {
+                    "id": "property-b830b682-452a-43a0-9ca0-13553703c5de",
+                    "kind": "date",
+                    "required": false,
+                    "name": "开工日期",
+                    "key": "startDate",
+                    "origin": "source",
+                    "description": ""
+                  },
+                  {
+                    "id": "property-b573cfec-1686-461d-82b1-f1777bcc0857",
+                    "kind": "number",
+                    "required": false,
+                    "name": "实际工时",
+                    "key": "actualHours",
+                    "origin": "source",
+                    "description": ""
+                  }
+                ],
+                "name": "验收工单-20261211-214052",
+                "key": "20261211_214052",
+                "parentId": "",
+                "description": ""
+              }
+            ],
+            "relationTypes": [],
+            "sections": {
+              "source": {
+                "schemaVersion": 2,
+                "working": {
+                  "objects": [
+                    {
+                      "id": "ot-accept-20261211214052-a",
+                      "name": "验收工单-20261211-214052",
+                      "key": "20261211_214052",
+                      "parentId": "",
+                      "description": "",
+                      "identifier": "",
+                      "lifecycle": [
+                        "active",
+                        "inactive"
+                      ],
+                      "semanticRefs": [],
+                      "properties": [
+                        {
+                          "id": "property-ac7223ae-c692-4371-8505-9a17ba4194ea",
+                          "name": "工单编号",
+                          "key": "workOrderNo",
+                          "type": "string",
+                          "origin": "source",
+                          "required": false,
+                          "description": "",
+                          "defaultRule": null
+                        },
+                        {
+                          "id": "property-872ce6fb-518a-4759-bab6-691fcb9a1c93",
+                          "name": "计划工时",
+                          "key": "plannedHours",
+                          "type": "number",
+                          "origin": "source",
+                          "required": false,
+                          "description": "",
+                          "defaultRule": null
+                        },
+                        {
+                          "id": "property-b830b682-452a-43a0-9ca0-13553703c5de",
+                          "name": "开工日期",
+                          "key": "startDate",
+                          "type": "date",
+                          "origin": "source",
+                          "required": false,
+                          "description": "",
+                          "defaultRule": null
+                        },
+                        {
+                          "id": "property-b573cfec-1686-461d-82b1-f1777bcc0857",
+                          "name": "实际工时",
+                          "key": "actualHours",
+                          "type": "number",
+                          "origin": "source",
+                          "required": false,
+                          "description": "",
+                          "defaultRule": null
+                        }
+                      ]
+                    }
+                  ],
+                  "relations": [],
+                  "actions": [],
+                  "flows": [],
+                  "bindings": [],
+                  "rules": [],
+                  "identityRules": [],
+                  "valueRules": [],
+                  "measures": []
+                },
+                "semantics": {
+                  "items": []
+                },
+                "releases": []
+              },
+              "snapshot": {
+                "revision": 0,
+                "updatedAt": "2026-12-11T13:48:25.754Z"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "step": "step8 发布后回到本体列表",
+      "expected": "列表出现该类型且版本号可读",
+      "actual": "typeRows=[\"ot-accept-20261211214052-a版本 1.1 · 内核修订 3ot-accept-20261211214052-a\",\"ot-demo-0001版本 1.0 · 内核修订 2ot-demo-0001\"]",
+      "passed": true,
+      "evidence": {
+        "finalList": {
+          "typeRows": [
+            "ot-accept-20261211214052-a版本 1.1 · 内核修订 3ot-accept-20261211214052-a",
+            "ot-demo-0001版本 1.0 · 内核修订 2ot-demo-0001"
+          ],
+          "bodyText": "HuntianOS\n新会话\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\n插件\n自动化任务\n更多\n工作区\n个人工作区\n工作台操作员\n官方网站\n退出登录\n设置\n\nNEO4J · 本体库\n\n本体列表\n\n每个对象类型是一份独立的本体，包含自己的属性、语义、关系、动作与数据绑定。列表按类型列出版本；点开即可编辑并发布该类型的新版本。\n\n上传文档识别\n新建 / 编辑本体\n\n共 3 个版本 · 本页 2 个对象类型\n\not-accept-20261211214052-a版本 1.1 · 内核修订 3ot-accept-20261211214052-a\not-demo-0001版本 1.0 · 内核修订 2ot-demo-0001\n发消息或创建任务, / 调用指令, @ 文件或对话\n工作区内修改\nDeepSeek-V4-Pro\nLow"
+        }
+      }
+    }
+  ],
+  "defects": [
+    {
+      "severity": "minor",
+      "title": "同一屏状态自相矛盾：页头写「已发布·只读」，左下对象树仍标「未发布草稿」",
+      "detail": "打开已发布的 ot-accept-20261211214052-a 1.0 时，编辑器摘要为「本体版本 1.0 · 已发布 · 只读 · 内核修订 5 定义摘要」，而左下对象树中同名对象下方标签显示「未发布草稿」。普通用户会直接怀疑“到底发布了没”。两者其实指不同层（类型版本发布 vs 对象级发布），但页面没有任何说明或区分。",
+      "repro": "1) 本体列表 → 点开已发布的类型；2) 看页头「本体版本 1.0 · 已发布 · 只读」；3) 看左下对象树同名对象下方的灰色标签。"
+    },
+    {
+      "severity": "minor",
+      "title": "发布 1.0 后顶栏「新建本体版本草稿」置灰，建 1.1 的可用入口藏在「本体版本」页",
+      "detail": "发布成功后编辑器进入只读，顶栏「新建本体版本草稿」「保存草稿」「发布校验」「发布本体版本」全部 disabled，点不动且没有说明原因。真正可用的入口是左侧导航「本体版本」页的「新版本标识」+「复制到新版本」。第一次发布的用户会以为无法继续建版本。",
+      "repro": "1) 发布任意类型 1.0；2) 观察顶栏「新建本体版本草稿」为禁用态；3) 点击无反应、无提示；4) 需自行发现要切到「本体版本」页。"
+    }
+  ],
+  "screenshots": [
+    "screens/44b-opened-published-1.0.png",
+    "screens/45-version-page.png",
+    "screens/47-version-1.1-draft.png",
+    "screens/48-version-1.1-copied-properties.png",
+    "screens/46-property-modal-1.1.png",
+    "screens/49-version-1.1-check.png",
+    "screens/50-publish-1.1-confirm.png",
+    "screens/51-published-1.1.png",
+    "screens/52-version-directory.png",
+    "screens/53-final-list.png"
+  ]
+}

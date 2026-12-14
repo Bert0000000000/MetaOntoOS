@@ -1,0 +1,41 @@
+{
+  "step": "verify-instance",
+  "objectId": "DEV-ACC-b",
+  "samples": [
+    {
+      "step": "verify/pick-type",
+      "actual": "picked=ot demo 0001 · 1.0 · 当前版本 options=[{\"v\":\"0\",\"t\":\"ot accept 20261211214052 a · 1.1 · 当前版本\"},{\"v\":\"1\",\"t\":\"ot demo 0001 · 1.0 · 当前版本\"}]",
+      "passed": true
+    },
+    {
+      "step": "verify/list",
+      "actual": "search=searched rows=[\"DEV-ACC-b业务记录 · 修订 2\"]",
+      "passed": true
+    },
+    {
+      "step": "verify/detail",
+      "actual": "revision=18 detail=象 |  | 业务对象 |  | 按对象类型查看业务对象与关系，追溯每项记录来自哪份数据；字段与历史数据均遵守当前权限。 |  | 重新读取 |  | 本体权威存储 · 已就绪 |  | 对象类型 | ot accept 20261211214052 a · 1.1 · 当前版本 | ot demo 0001 · 1.0 · 当前版本 | 对象关系 | 每页 | 10 | 20 | 50 | 全部类型 | ot demo 0001 | 搜索全部已发布记录 | 搜索 | 清除 | 当前按「DEV-ACC-b」过滤全部记录 |  | 数据修订 18 · 授权修订 7 |  | 对象\t编码\t名称\t状态\t类型与修订 |  | DEV-ACC-b | 业务记录 · 修订 2 | \tDEV-ACC-b\t验收设备 b\t在用-改\tot demo 0001 · 修订 2 | 上一页 | 第 1 / 1 页 ",
+      "passed": true
+    }
+  ],
+  "screenshots": [
+    "screens/80-instance-list.png",
+    "screens/81-instance-detail.png"
+  ],
+  "modelOptions": [
+    {
+      "v": "0",
+      "t": "ot accept 20261211214052 a · 1.1 · 当前版本"
+    },
+    {
+      "v": "1",
+      "t": "ot demo 0001 · 1.0 · 当前版本"
+    }
+  ],
+  "rows": [
+    "DEV-ACC-b业务记录 · 修订 2"
+  ],
+  "detail": "象\n\n业务对象\n\n按对象类型查看业务对象与关系，追溯每项记录来自哪份数据；字段与历史数据均遵守当前权限。\n\n重新读取\n\n本体权威存储 · 已就绪\n\n对象类型\not accept 20261211214052 a · 1.1 · 当前版本\not demo 0001 · 1.0 · 当前版本\n对象关系\n每页\n10\n20\n50\n全部类型\not demo 0001\n搜索全部已发布记录\n搜索\n清除\n当前按「DEV-ACC-b」过滤全部记录\n\n数据修订 18 · 授权修订 7\n\n对象\t编码\t名称\t状态\t类型与修订\n\nDEV-ACC-b\n业务记录 · 修订 2\n\tDEV-ACC-b\t验收设备 b\t在用-改\tot demo 0001 · 修订 2\n上一页\n第 1 / 1 页 · 共 1 项\n下一页\nDEV-ACC-b\n关闭详情\n历史修订\n读取修订\n读取最新\n\not-demo-0001 · 修订 2 · 模型 ot-demo-0001 / 1.0\n\n可读取字段\not-demo-0001-code\nDEV-ACC-b\not-demo-0001-name\n验收设备 b\not-demo-0001-status\n在用-改\not-demo-0001-amount\n12345.67\not-demo-0001-location\nDEV-ACC-b\n路径查询\n\n在已发布本体版本内查找两个业务对象之间的路径。服务端按当前权限逐节点核验，只返回完整可读路径；当前接口不按关系类型或方向过滤。\n\n起点对象\n终点对象\n最大深度\n1 跳\n2 跳\n3 跳\n4 跳\n最多路径\n5 条\n10 条\n20 条\n查询路径\n平台记录\n\n按当前本体版本创建或更新业务对象。写入只经语义内核命令路径，带并发修订核对与字段级授权；提交后以服务端读回为准。\n\n对象类型\not-accept-20261211214052-a · 验收工单-20261211-214052\n对象 ID\n读取记录\n读取历史\n\n活动模型 ot-accept-20261211214052-a · 1.1 · 提交修订 0\n\n创建记录\n\n更新会替换整条记录：未填写的非必填字段将从新修订中移除。\n\n工单编号\n· string\n计划工时\n· number\n开工日期\n· date\n实际工时\n· number\n创建记录\n\n提交后在这里显示内核回执、读回值与重放状态。\n\n历史修订\n\n读取历史后在这里按修订查看字段值。\n\n删除\n\n内核暂不支持删除平台记录：语义内核命令集尚无删除语义。删除入口保留用于明确说明该边界，不会伪造删除或直接修改存储。\n\n尝试删除（将明确拒绝）\n发消息或创建任务, / 调用指令, @ 文件或对话\n工作区内修改\nDeepSeek-V4-Pro\nLow",
+  "revision": "18",
+  "finishedAt": "2026-12-11T14:06:54.668Z"
+}

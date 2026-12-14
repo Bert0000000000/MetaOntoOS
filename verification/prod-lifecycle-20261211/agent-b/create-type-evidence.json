@@ -1,0 +1,25 @@
+{
+  "step": "create-type",
+  "modelId": "ot-acc-2128",
+  "modelName": "验收设备台账 2128",
+  "samples": [
+    {
+      "step": "create-type/submit",
+      "actual": "submit=clicked created=true",
+      "passed": true
+    },
+    {
+      "step": "create-type/unblocks-recognition",
+      "actual": "open=clicked notReady=true text=本体中心 · 文件辅助建模 |  | 识别候选审核 |  | 读取识别任务的文件、候选定义与来源证据；采纳只经内核模型变更命令写入内部 draft，不自动发布。可先把文件来源登记到目标对象类型，再把采纳草稿显式发布为新版本。 |  | × | 识别任务 |  | 任务与候选数据来自识别服务，模型写入走内核命令。 |  | 上传文档识别 | 从文件开始建模 | 选择或拖拽识别文件 | 支持 .xlsx/.csv/.docx/.pdf | 1–4 个文件 · 单文件 ≤8 MiB · 合计 ≤16 MiB | 上传并解",
+      "passed": false
+    }
+  ],
+  "screenshots": [
+    "screens/50-create-type-filled.png",
+    "screens/51-after-create.png",
+    "screens/52-recognition-after-create.png"
+  ],
+  "landing": "HuntianOS\n新会话\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\n插件\n自动化任务\n更多\n工作区\n个人工作区\n工作台操作员\n官方网站\n退出登录\n设置\n本体中心\n/\n本体目录\n/\n验收设备台账 2128\n返回本体列表\n刷新目录\n\n业务模型与本体\n本体中心\n\n本体目录\n本体图谱\n语义与口径\n动作与编排\n数据源绑定\n本体版本\n一体化建模\n\n围绕同一业务对象维护含义、结构、动作、来源和版本。\n\nONTOLOGY WORKBENCH\n\n本体工作台\n\n从业务对象出发，定义含义、结构、业务运转与数据对应。\n\n上传文档识别\n新建本体版本草稿\n保存草稿\n发布校验\n发布本体版本\n本体版本 1.0 · 草稿 · 未保存\n已创建对象类型草稿\n\n请添加属性后保存并发布。对象类型「验收设备台账 2128」的标识就是本体标识 ot-acc-2128；发布后成为该类型的当前生效版本。\n\n本体 1\n+ 创建\n查看草稿箱\n0\n\n父子组织层级\n\n验收设备台账 2128\n未发布草稿\n1级\n\n父子归属不继承属性与动作。\n\nOBJECT DEFINITION\n\n验收设备台账 2128\n\n未发布草稿\n\n尚未填写业务说明\n\n技术标识\nactive\ninactive\n\n组织路径：验收设备台账 2128\n\n创建子对象\n修改对象\n删除对象\n来源数据\n\n查看数据中心提供的对象数据与来源映射（只读）。\n\n查看数据摘要\n概览\n属性\n关联语义\n关系\n动作与编排\n数据源绑定\n规则与取值\n数据摘要\n版本\n0\n属性 →\n0\n关系 →\n0\n动作 →\n0\n来源绑定 →\n对象的业务含义\n\n尚未填写业务说明\n\n关联语义\n\n暂无对象级语义关联。属性也可以单独引用语义与口径。\n\n维护关联语义\n业务运转与数据对应\n\n尚未定义动作；0 个编排。\n\n来源绑定 0 项。数据由数据中心提供；本体中心只维护对象与来源的对应定义。\n\n查看数据源绑定\n发消息或创建任务, / 调用指令, @ 文件或对话\n工作区内修改\nDeepSeek-V4-Pro\nLow",
+  "recognitionBlocked": true,
+  "finishedAt": "2026-12-11T13:51:10.526Z"
+}

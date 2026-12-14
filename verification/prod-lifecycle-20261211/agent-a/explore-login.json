@@ -1,0 +1,42 @@
+{
+  "url": "https://192.144.136.178/login",
+  "title": "HuntianOS",
+  "text": "HuntianOS\n返回官网\nYOUR ENTERPRISE. CONNECTED.\n业务的下一步，\n从共同的认知开始。\n\n连接业务模型、数据与智能协作。\n让每一个行动，都有业务依据。\n\nONTOLOGY\nDATA\nINTELLIGENCE\nWORKSPACE ACCESS\n登录平台\n\n进入你的企业智能工作台。\n\n工作邮箱\n密码\n登录并进入工作台\n\n使用管理员为你开通的工作账号。\n\n希望了解平台？与我们沟通\n© 2026 HuntianOS\n企业本体操作平台",
+  "inputs": [
+    {
+      "type": "email",
+      "name": "email",
+      "id": "",
+      "placeholder": "请输入工作邮箱",
+      "autocomplete": "username"
+    },
+    {
+      "type": "password",
+      "name": "password",
+      "id": "",
+      "placeholder": "请输入密码",
+      "autocomplete": "current-password"
+    }
+  ],
+  "buttons": [
+    {
+      "text": "登录并进入工作台",
+      "type": "submit",
+      "testid": null
+    }
+  ],
+  "links": [
+    {
+      "text": "HuntianOS",
+      "href": "/"
+    },
+    {
+      "text": "返回官网",
+      "href": "/"
+    },
+    {
+      "text": "希望了解平台？与我们沟通",
+      "href": "/#contact"
+    }
+  ]
+}
