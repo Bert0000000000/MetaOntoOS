@@ -74,7 +74,7 @@ export function semanticCommand(input:unknown):Omit<Command,'workspaceId'> {
    // version, not a public id. Rejecting `discovery.version` made every type adopted from a file
    // candidate unpublishable: the draft was written by the adoption channel, but saving it as a
    // user version failed with INVALID_REQUEST before the kernel ever saw it.
-   if(key==='version'&&typeof item==='number'&&['execution','runtime','discovery'].includes(path[path.length-1]??''))continue;
+ if(key==='version'&&typeof item==='number'&&(['execution','runtime'].includes(path[path.length-1]??'')||path[path.length-1]==='discovery'))continue;
   if(['id','modelId','version','typeId','objectId','relationId','roleId'].includes(key))publicSemanticId(item);
   else if(key==='digest'&&(typeof item!=='string'||!/^[a-f0-9]{64}$/.test(item)))invalid();
   else if(key==='objectTypeIds'){if(!Array.isArray(item))invalid();(item as unknown[]).forEach(publicSemanticId);}
