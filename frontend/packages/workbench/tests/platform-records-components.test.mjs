@@ -280,3 +280,27 @@ test('the panel uses a single-column narrow layout',()=>{
  const css=readFileSync(new URL('../src/features/data/semantic-data.css',import.meta.url),'utf8');
  assert.match(css,/@media\(max-width:760px\)\{[\s\S]*?\.moo-platform-record-grid\{grid-template-columns:minmax\(0,1fr\)\}/);
 });
+
+test('the large multi-type selector shows business names from the kernel directory while keeping type ids as values',async()=>{
+ const mfgRef=ref('ot-mfg-0001','1.1','b'),retRef=ref('ot-ret-0002','1.1','c');
+ const mfgType=objectType('ot-mfg-0001',[property('ot-mfg-0001-code','设备编码','string',true)]);
+ const retType=objectType('ot-ret-0002',[property('ot-ret-0002-title','标题','string',true)]);
+ const cat={...catalog,models:[catalogEntry(retRef,[retType]),catalogEntry(mfgRef,[mfgType])]};
+ const records=new Map([[`${mfgRef.modelId}@${mfgRef.version}`,definitionFor(mfgRef,[mfgType])],[`${retRef.modelId}@${retRef.version}`,definitionFor(retRef,[retType])]]);
+ const namedKernel={
+  models:async query=>{assert.equal(query.page,1);return{engine:'neo4j',dataRevision:'rev-3',authorizationRevision:'auth',pagination:{page:1,pageSize:50,total:2,totalPages:1},items:[
+   {modelId:mfgRef.modelId,version:mfgRef.version,digest:mfgRef.digest,revision:2,status:'published',active:true,objectTypeId:mfgRef.modelId,objectTypeName:'制造设备台账'},
+   {modelId:mfgRef.modelId,version:'1.0',digest:mfgRef.digest,revision:1,status:'published',active:false,objectTypeId:mfgRef.modelId,objectTypeName:'制造设备台账'},
+   {modelId:retRef.modelId,version:retRef.version,digest:retRef.digest,revision:2,status:'published',active:true,objectTypeId:retRef.modelId,objectTypeName:'验收工单'},
+  ]};},
+  model:async(modelId,version)=>({definition:records.get(`${modelId}@${version}`),revision:2,status:'published',digest:modelId===mfgRef.modelId?mfgRef.digest:retRef.digest}),
+ };
+ const view=mount({}, {catalog:cat,kernel:namedKernel});await view.flush();
+ const options=typeOptions(view);
+ assert.deepEqual(options.map(option=>option.value),[optionValue(mfgRef,'ot-mfg-0001'),optionValue(retRef,'ot-ret-0002')]);
+ assert.deepEqual(options.map(option=>option.text),['制造设备台账（ot-mfg-0001）','验收工单（ot-ret-0002）']);
+ selectType(view,optionValue(mfgRef,'ot-mfg-0001'));await view.flush();
+ assert.match(dataText(view.tree),/当前类型 ot-mfg-0001 · 所在模型 ot-mfg-0001 \/ 1\.1/);
+ assert.match(dataText(view.tree),/设备编码/);
+ view.unmount();
+});

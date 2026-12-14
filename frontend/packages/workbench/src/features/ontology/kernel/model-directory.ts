@@ -1,4 +1,4 @@
-import type {ModelDirectory,ModelDirectoryItem} from '../../../contracts/ontology-kernel.ts';
+import type {ModelDirectory,ModelDirectoryItem,OntologyKernelService} from '../../../contracts/ontology-kernel.ts';
 
 /**
  * The version records that belong to one ontology. Publishing surfaces scope the kernel directory
@@ -68,4 +68,43 @@ export function typeDirectoryRows(items: readonly ModelDirectoryItem[]): {rows:T
   ...(typeof item.objectTypeName==='string'&&item.objectTypeName.trim()?{objectTypeName:item.objectTypeName.trim()}:{})}))
   .sort((left,right)=>left.modelId.localeCompare(right.modelId,'zh-CN'));
  return {rows,hiddenInternal};
+}
+
+/** Client page size for the object-type-first landing. */
+export const TYPE_DIRECTORY_PAGE_SIZE=12;
+/** Bounded kernel scan for the type-first landing; 40 pages x 50 versions = 2000 versions. */
+export const TYPE_DIRECTORY_MAX_PAGES=40;
+
+export interface TypeDirectoryListing{
+ rows:TypeDirectoryRow[];
+ hiddenInternal:number;
+ totalVersions:number;
+ dataRevision:string;
+ totalPages:number;
+}
+
+/**
+ * Build the object-type-first landing from the WHOLE bounded kernel directory.
+ *
+ * The kernel directory is paginated by model VERSION, not by object type. Grouping each raw page
+ * in isolation shows a type's old and active versions on adjacent pages, duplicates rows and makes
+ * the page count describe versions instead of types. The landing therefore pins one dataRevision
+ * across all pages, groups once globally, and paginates the resulting type rows in the browser.
+ */
+export async function loadTypeDirectory(
+ service:Pick<OntologyKernelService,'models'>,
+ {pageSize=50,maxPages=TYPE_DIRECTORY_MAX_PAGES,signal}:{pageSize?:number;maxPages?:number;signal?:AbortSignal}={},
+):Promise<TypeDirectoryListing>{
+ if(!Number.isSafeInteger(pageSize)||pageSize<1||pageSize>50)throw Error('对象类型目录分页大小无效。');
+ const first=await service.models({page:1,pageSize},signal);
+ const rawPages=Math.max(1,first.pagination.totalPages);
+ if(rawPages>maxPages)throw Object.assign(Error(`本体模型目录超过 ${maxPages} 页，暂无法完整汇总对象类型；请先审计或缩小目录范围。`),{code:'MODEL_DIRECTORY_TOO_LARGE'});
+ const rest=rawPages>1?await Promise.all(Array.from({length:rawPages-1},(_,index)=>service.models({page:index+2,pageSize,dataRevision:first.dataRevision},signal))):[];
+ if(rest.some(page=>page.dataRevision!==first.dataRevision))throw Object.assign(Error('对象类型目录在读取期间发生变化，请重新读取。'),{code:'MODEL_DIRECTORY_CHANGED'});
+ const items=[...first.items,...rest.flatMap(page=>page.items)];
+ const {rows,hiddenInternal}=typeDirectoryRows(items);
+ return {
+  rows,hiddenInternal,totalVersions:items.length,dataRevision:first.dataRevision,
+  totalPages:Math.max(1,Math.ceil(rows.length/TYPE_DIRECTORY_PAGE_SIZE)),
+ };
 }

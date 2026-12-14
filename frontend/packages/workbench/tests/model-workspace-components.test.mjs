@@ -4,7 +4,7 @@ import React from 'react';
 import {modelComponentDriver,dataButton,dataText,findDataElement} from './model-workspace-component-driver.mjs';
 import {canonicalModelDigest} from '../src/services/model-contract-validation.ts';
 import {ModelWorkspaceSession} from '../src/features/ontology/kernel/workspace-state.ts';
-import {ownModelDirectory} from '../src/features/ontology/kernel/model-directory.ts';
+import {ownModelDirectory,typeDirectoryRows,loadTypeDirectory,TYPE_DIRECTORY_PAGE_SIZE} from '../src/features/ontology/kernel/model-directory.ts';
 const driver=modelComponentDriver();
 const definition={modelId:'供应模型',version:'1',objectTypes:[{id:'产品',properties:[]}],relationTypes:[]};
 const record=async(revision=1,status='draft',def=definition)=>({definition:structuredClone(def),revision,status,digest:await canonicalModelDigest(def)});
@@ -664,4 +664,46 @@ test('containing version context labels the object tree, title and version tab w
   assert.equal(dataButton(historyView.tree,'前往「本体版本」页创建下一版本'),null,'a historical revision does not offer the next-version action from here');
   assert.equal(opened,1);
  }finally{historyView.unmount();}
+});
+
+test('the type-first landing groups the whole version-paged directory before paging by object type',async()=>{
+ // Local production scale exposes a boundary bug: a type with its old version at the end of raw
+ // page 1 and its active version at the start of raw page 2 must still be ONE row on ONE page.
+ const items=[];
+ const type=(n,versions)=>versions.forEach((version,index)=>items.push({modelId:`ot-t${String(n).padStart(2,'0')}`,version,digest:String.fromCharCode(96+n).repeat(64),revision:index+1,status:'published',active:version==='1.1',objectTypeId:`ot-t${String(n).padStart(2,'0')}`,objectTypeName:`类型 ${n}`}));
+ type(1,['1.0']);
+ for(let n=2;n<=13;n++)type(n,['1.0','1.1']); // 25 raw versions: T01 at index 0; T11 straddles page 1/2 at pageSize 20
+ const rawPage=(page,pageSize)=>items.slice((page-1)*pageSize,page*pageSize);
+ // Prove the old per-page grouping is wrong on this real shape (T11 old on page 1, active on page 2).
+ const first=rawPage(1,20),second=rawPage(2,20);
+ assert.equal(first.at(-1).modelId,'ot-t11');
+ assert.equal(first.at(-1).version,'1.0');
+ assert.equal(second[0].modelId,'ot-t11');
+ assert.equal(second[0].version,'1.1');
+ const oldPerPage=[...typeDirectoryRows(first).rows,...typeDirectoryRows(second).rows];
+ assert.equal(oldPerPage.filter(row=>row.modelId==='ot-t11').length,2,'per-page grouping duplicates the boundary type');
+
+ const calls=[];
+ const api={models:async query=>{calls.push(query);const page=query.page??1,pageSize=query.pageSize??20;return{engine:'neo4j',dataRevision:'rev-7',authorizationRevision:'auth',items:rawPage(page,pageSize),pagination:{page,pageSize,total:items.length,totalPages:Math.ceil(items.length/pageSize)}};},activeModel:async()=>{throw Object.assign(Error('no workspace model'),{status:404});},model:async()=>null,checkModel:async()=>null,command:async()=>{throw Error('not used');},operation:async()=>null};
+ const listing=await loadTypeDirectory(api,{pageSize:20});
+ assert.equal(listing.rows.length,13);
+ assert.equal(new Set(listing.rows.map(row=>row.modelId)).size,13);
+ assert.equal(listing.rows.find(row=>row.modelId==='ot-t11').version,'1.1');
+ assert.equal(listing.rows.find(row=>row.modelId==='ot-t11').active,true);
+ assert.ok(calls.every(call=>call.dataRevision===undefined||call.dataRevision==='rev-7'),'all pages are pinned to the first data revision');
+ assert.equal(listing.totalPages,Math.ceil(13/TYPE_DIRECTORY_PAGE_SIZE));
+
+ const view=driver.mount(driver.OntologyModelWorkspace,{service:api});
+ try{
+  await view.waitFor(tree=>/共 13 个/.test(dataText(tree))&&/第 1 \/ 2 页/.test(dataText(tree)),{label:'global type listing first page'});
+  let text=dataText(view.tree);
+  assert.equal(findDataElement(view.tree,e=>e.props['aria-label']==='可管理的对象类型').props.children.length,TYPE_DIRECTORY_PAGE_SIZE);
+  const next=dataButton(view.tree,'下一页');assert.ok(next);
+  next.props.onClick();await view.flush();
+  text=dataText(view.tree);
+  assert.match(text,/第 2 \/ 2 页/);
+  assert.equal(findDataElement(view.tree,e=>e.props['aria-label']==='可管理的对象类型').props.children.length,1);
+  assert.match(text,/类型 13/);
+  assert.doesNotMatch(text,/ot-t11/,'the boundary type appears only on page 1, not duplicated at the bottom of page 2');
+ }finally{view.unmount();}
 });

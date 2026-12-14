@@ -4,7 +4,7 @@ import type {RecognitionService} from '../../../contracts/recognition.ts';
 import {ModelWorkspaceSession,bindModelWorkspaceReloadProtection} from './workspace-state.ts';
 import {ObjectTypeDirectory} from './ObjectTypeDirectory.tsx';
 import {modelError} from './model-messages.ts';
-import {typeDirectoryRows} from './model-directory.ts';
+import {TYPE_DIRECTORY_PAGE_SIZE,loadTypeDirectory,type TypeDirectoryListing} from './model-directory.ts';
 import {OntologyWorkbenchEditor} from './workbench/OntologyWorkbenchEditor.tsx';
 import {RecognitionToolPanel} from './workbench/RecognitionToolPanel.tsx';
 import {ontologyDisplayName,objectTypeDisplayName} from './ontology-display.ts';
@@ -61,6 +61,9 @@ export function OntologyModelWorkspace({service,identityKey,initialPage,initialT
   // container id inside the workbench and then adding a second `object-*` object.
   const [createOpen,setCreateOpen]=useState(false),[createId,setCreateId]=useState(''),[createName,setCreateName]=useState(''),[createError,setCreateError]=useState('');
  const [pendingObjectId,setPendingObjectId]=useState<string|undefined>(undefined);
+ const [typeListing,setTypeListing]=useState<{owner:typeof owner;listing?:TypeDirectoryListing;busy:boolean;error?:string}|null>(null);
+ const [typePage,setTypePage]=useState(1);
+ const [typeDirectoryEpoch,setTypeDirectoryEpoch]=useState(0);
  const [activeSnapshot,setActiveSnapshot]=useState<{record?:ModelRecord;busy:boolean;error?:string}>({busy:true});
  const activeGeneration=useRef(0);
  const loadActiveRef=useRef<()=>Promise<void>>(async()=>{});
@@ -149,9 +152,35 @@ export function OntologyModelWorkspace({service,identityKey,initialPage,initialT
   // ADR 0024 fallback: without a workspace-wide model, the landing lists object types (one active
   // version per type) straight from the bounded kernel directory.
   const directory=session.snapshot.directory;
-  const directoryTypes=directory?typeDirectoryRows(directory.items):undefined;
-  const typeRows=directoryTypes?.rows??[],hiddenInternal=directoryTypes?.hiddenInternal??0;
   const editor=session.snapshot.editor;
+  const directoryRevision=directory?.dataRevision;
+  // The kernel directory pages by model VERSION (a type can span a page boundary). The landing is
+  // object-type-first, so load the whole bounded directory at one pinned revision and page the
+  // grouped type rows here. Never group individual raw pages: that duplicates types at boundaries.
+  useEffect(()=>{
+   if(editor||!directoryRevision)return;
+   const abort=new AbortController();let live=true;const generation=owner;
+   setTypeListing(current=>current?.owner===generation?{...current,busy:true,error:undefined}:{owner:generation,busy:true});
+   void (async()=>{
+    try{
+     const listing=await loadTypeDirectory(service,{signal:abort.signal});
+     if(!live)return;
+     setTypeListing({owner:generation,listing,busy:false});
+     setTypePage(page=>Math.min(Math.max(1,page),listing.totalPages));
+    }catch(error){
+     if(live&&!abort.signal.aborted)setTypeListing({owner:generation,busy:false,error:modelError(error)});
+    }
+   })();
+   return()=>{live=false;abort.abort();};
+  },[editor,service,directoryRevision,typeDirectoryEpoch]);
+  const currentListing=typeListing?.owner===owner?typeListing:null;
+  const typeRows=currentListing?.listing?.rows??[];
+  const hiddenInternal=currentListing?.listing?.hiddenInternal??0;
+  const totalTypes=currentListing?.listing?.rows.length??0;
+  const typeTotalPages=currentListing?.listing?.totalPages??1;
+  const clampedTypePage=Math.min(Math.max(1,typePage),typeTotalPages);
+  const visibleTypeRows=typeRows.slice((clampedTypePage-1)*TYPE_DIRECTORY_PAGE_SIZE,clampedTypePage*TYPE_DIRECTORY_PAGE_SIZE);
+  const reloadTypeListing=()=>{setTypeListing(current=>current?{...current,error:undefined,busy:true}:null);void session.loadDirectory(1,true);setTypeDirectoryEpoch(value=>value+1);};
  const content=editor
   ?<OntologyWorkbenchEditor session={session} identityKey={identityKey} initialPage={initialPage} initialTab={initialTab} initialObjectId={pendingObjectId??initialObjectId} onOpenArchive={onOpenArchive} onOpenDataCenter={onOpenDataCenter} onOpenRecognition={openRecognition} dataPreview={dataPreview} dataCenterImpact={dataCenterImpact} canWrite={canWrite}/>
   :<section className="ontology-model-landing" aria-label="本体列表">
@@ -168,20 +197,21 @@ export function OntologyModelWorkspace({service,identityKey,initialPage,initialT
      ?<ObjectTypeDirectory record={activeSnapshot.record} busy={activeSnapshot.busy} error={activeSnapshot.error} disabled={!!session.snapshot.pending} onOpen={openObject} onRefresh={()=>void loadActiveRef.current()}/>
      :<section className="model-type-list" aria-label="对象类型列表">
       {activeSnapshot.error&&<p className="moo-object-muted" role="status">当前工作区按对象类型读取，不再有跨类型的统一生效版本。</p>}
-      {session.snapshot.directoryError&&<p role="alert" className="model-error">{session.snapshot.directoryError}<button type="button" onClick={()=>void session.loadDirectory(1,true)}>重新读取</button></p>}
-      {directory
+      {currentListing?.error&&<p role="alert" className="model-error">{currentListing.error}<button type="button" onClick={reloadTypeListing}>重新读取</button></p>}
+      {!currentListing?.error&&session.snapshot.directoryError&&<p role="alert" className="model-error">{session.snapshot.directoryError}<button type="button" onClick={reloadTypeListing}>重新读取</button></p>}
+      {currentListing?.listing
        ?<>
-        <p className="moo-object-muted" role="status">本页 {typeRows.length} 个对象类型{hiddenInternal>0?` · 已隐藏 ${hiddenInternal} 个内部工作副本`:''}</p>
-        {typeRows.length?<ul className="model-object-list" aria-label="可管理的对象类型">{typeRows.map(row=>{
+        <p className="moo-object-muted" role="status">本页 {visibleTypeRows.length} 个对象类型 · 共 {totalTypes} 个{hiddenInternal>0?` · 已隐藏 ${hiddenInternal} 个内部工作副本`:''}</p>
+        {visibleTypeRows.length?<ul className="model-object-list" aria-label="可管理的对象类型">{visibleTypeRows.map(row=>{
          const displayName=row.objectTypeName||objectTypeDisplayName(row.modelId),stateLabel=row.status==='published'?(row.active?'当前生效':'已发布'):'草稿';
          return <li key={row.modelId}><button type="button" className="model-object-row" title={`${displayName}（${row.modelId}）`} disabled={!!session.snapshot.pending} onClick={()=>void session.open({modelId:row.modelId,version:row.version})}>
           <span className="model-object-name">{displayName}</span>
           <span className="model-object-meta"><span>{stateLabel}</span><span>版本 {row.version} · 内核修订 {row.revision}</span>{displayName!==row.modelId&&<code title="对象类型标识">{row.modelId}</code>}</span>
          </button></li>;
-        })}</ul>:<p role="status">{hiddenInternal>0?'本页只有内部工作副本，已隐藏；请刷新或查看其他页。':'本页没有对象类型。'}</p>}
-        {directory.pagination.totalPages>1&&<div className="model-type-pager"><button type="button" disabled={(directory.pagination.page??1)<=1} onClick={()=>void session.loadDirectory((directory.pagination.page??1)-1)}>上一页</button><span>第 {directory.pagination.page} / {directory.pagination.totalPages} 页</span><button type="button" disabled={(directory.pagination.page??1)>=directory.pagination.totalPages} onClick={()=>void session.loadDirectory((directory.pagination.page??1)+1)}>下一页</button></div>}
-       </>
-       :<p role="status">正在读取对象类型…</p>}
+        })}</ul>:<p role="status">{hiddenInternal>0?'目录中只有内部工作副本，已隐藏；请刷新或检查内核目录。':'目录中没有对象类型。'}</p>}
+        {typeTotalPages>1&&<div className="model-type-pager"><button type="button" disabled={currentListing.busy||clampedTypePage<=1} onClick={()=>setTypePage(Math.max(1,clampedTypePage-1))}>上一页</button><span>第 {clampedTypePage} / {typeTotalPages} 页</span><button type="button" disabled={currentListing.busy||clampedTypePage>=typeTotalPages} onClick={()=>setTypePage(Math.min(typeTotalPages,clampedTypePage+1))}>下一页</button></div>}
+        </>
+        :<p role="status">{currentListing?.busy?'正在汇总对象类型目录…':'正在读取对象类型…'}</p>}
      </section>}
    </main>
   </section>;

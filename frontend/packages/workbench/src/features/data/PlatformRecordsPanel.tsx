@@ -4,6 +4,7 @@ import type {SemanticCatalog} from '../../contracts/semantic-data.ts';
 import type {PlatformRecord,PlatformRecordHistory,PlatformRecordValues,PlatformRecordWriteInput,PlatformRecordWriteResult,PlatformRecordsService} from '../../contracts/platform-records.ts';
 import {useWorkbenchUI} from '../../ui/WorkbenchUI';
 import {platformRecordTypes} from '../../services/semantic-type-selection.ts';
+import {loadTypeDirectory} from '../ontology/kernel/model-directory.ts';
 
 const errorText=(error:unknown)=>{const value=error as {message?:string;code?:string;status?:number};return [value.message??'平台记录请求失败。',value.status,value.code].filter(Boolean).join(' · ');};
 const aborted=(error:unknown)=>(error as {name?:string})?.name==='AbortError';
@@ -13,9 +14,10 @@ const propertyLabel=(property:PropertyDefinition)=>property.name||property.id;
 type RecordTypeOption=ReturnType<typeof platformRecordTypes>[number];
 /** The DOM value and every local state key carry the declaring model AND the selected type. */
 const optionKey=(option:RecordTypeOption)=>JSON.stringify([option.modelId,option.version,option.typeId]);
-const optionLabel=(option:RecordTypeOption)=>{
+const optionLabel=(option:RecordTypeOption,names:Record<string,string>={})=>{
  const source=option.modelId!==option.typeId||option.ambiguous?` · 来自 ${option.modelId} / ${option.version}`:'';
- return `${option.typeId}${source}${option.ambiguous?' · 存在歧义':''}`;
+  const name=names[option.typeId];
+  return `${name?`${name}（${option.typeId}）`:option.typeId}${source}${option.ambiguous?' · 存在歧义':''}`;
 };
 
 /**
@@ -36,6 +38,7 @@ export function PlatformRecordsPanel({service,kernel,catalog,identityKey}:{servi
  const owner=identity.current;
  const options=platformRecordTypes(catalog.models);
  const [selected,setSelected]=useState<{owner:typeof owner;key:string}|null>(null);
+ const [typeNames,setTypeNames]=useState<{owner:typeof owner;names:Record<string,string>}|null>(null);
  // No selection (or a vanished one) falls back to the first active type; old workspaceActive markers are never consulted.
  const selectedOption=options.find(option=>selected?.owner===owner&&optionKey(option)===selected.key)??options[0];
  const selectionKey=selectedOption?optionKey(selectedOption):'';
@@ -48,6 +51,22 @@ export function PlatformRecordsPanel({service,kernel,catalog,identityKey}:{servi
  const [removeError,setRemoveError]=useState('');
  const [notice,setNotice]=useState('');
  const [busy,setBusy]=useState(false);
+
+ // The semantic catalog carries only type ids. Enrich the multi-type selector with the kernel
+ // directory's business names (paging by VERSION, so load the whole bounded directory at one
+ // pinned revision). Older mocked/host services without `models` simply keep type-id labels.
+ useEffect(()=>{
+  if(!kernel||typeof kernel.models!=='function')return;
+  const abort=new AbortController();let live=true;
+  void loadTypeDirectory(kernel,{signal:abort.signal}).then(listing=>{
+   if(!live||identity.current!==owner)return;
+   const names:Record<string,string>={};
+   for(const row of listing.rows){const name=row.objectTypeName?.trim();if(name&&!names[row.modelId])names[row.modelId]=name;if(row.objectTypeId&&name&&!names[row.objectTypeId])names[row.objectTypeId]=name;}
+   setTypeNames({owner,names});
+  }).catch(()=>{/* Display labels are optional enrichment; never turn a name lookup into a write blocker. */});
+  return()=>{live=false;abort.abort();};
+ },[owner,kernel]);
+ const currentTypeNames=typeNames?.owner===owner?typeNames.names:{};
 
  useEffect(()=>{
   setObjectId(null);setForm(null);setRecord(null);setHistory(null);setWrite(null);setRemoveError('');setNotice('');
@@ -139,7 +158,7 @@ export function PlatformRecordsPanel({service,kernel,catalog,identityKey}:{servi
   {options.length===0&&<p role="status">当前没有可维护的已发布且生效的对象类型。请先在本体中心发布并生效一个对象类型。</p>}
   {selectedOption&&<>
    <div className="moo-platform-records-controls">
-    <label>对象类型<select name="platform-record-type" value={selectionKey} onChange={event=>chooseType(event.target.value)}>{options.map(option=>{const key=optionKey(option);return <option key={key} value={key}>{optionLabel(option)}</option>;})}</select></label>
+    <label>对象类型<select name="platform-record-type" value={selectionKey} onChange={event=>chooseType(event.target.value)}>{options.map(option=>{const key=optionKey(option);return <option key={key} value={key}>{optionLabel(option,currentTypeNames)}</option>;})}</select></label>
     {selectedType&&<><label>对象 ID<Input name="platform-record-object" aria-label="平台记录对象 ID" maxLength={128} value={currentObjectId} onChange={event=>changeObjectId(event.target.value)} placeholder="输入对象 ID 后读取或创建"/></label>
     <div className="moo-platform-record-actions"><Button size="sm" variant="outline" type="button" disabled={busy||!currentObjectId.trim()} onClick={read}>读取记录</Button><Button size="sm" variant="ghost" type="button" disabled={busy||!currentObjectId.trim()} onClick={loadHistory}>读取历史</Button></div></>}
    </div>
